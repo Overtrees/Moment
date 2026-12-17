@@ -524,7 +524,10 @@ struct MdBlockView: View {
                                     block: block,
                                     align: tableAlign(
                                         aligns, ci),
-                                    wide: wideTop)
+                                    wide: wideTop,
+                                    editor: editor,
+                                    tableRaw: lv,
+                                    cellOrdinal: ci)
                             }
                         }
                         MdTableSeparator(
@@ -542,7 +545,16 @@ struct MdBlockView: View {
                                         block: block,
                                         align: tableAlign(
                                             aligns, ci),
-                                        wide: wideTop)
+                                        wide: wideTop,
+                                        editor: editor,
+                                        tableRaw: lv,
+                                        cellOrdinal:
+                                            head.count
+                                            + rows.prefix(ri)
+                                                .reduce(0) {
+                                                    $0
+                                                    + $1.count
+                                                } + ci)
                                 }
                             }
                             if ri < rows.count - 1 {
@@ -708,6 +720,12 @@ struct MdTableCellView: View {
     var block: BlockState
     var align: Alignment
     var wide: Bool
+    /// 预览点按宿主（线 X 项5）：非 nil 时挂
+    /// cell 字符点按（落 cell 内被点簇位）并
+    /// 回写 cell 帧账；nil = 纯呈现（导出面）。
+    var editor: EditorModel? = nil
+    var tableRaw: [String: Any] = [:]
+    var cellOrdinal: Int = -1
     /// 列对齐落段落样式（frame 对齐不达文本）。
     private var textAlignment: NSTextAlignment {
         align == .center ? .center
@@ -720,12 +738,13 @@ struct MdTableCellView: View {
                 : T.mdTableFontSize,
             weight: isHead ? .bold : .regular,
             style: .subheadline)
+        let builtAttr = MdRender.attributed(
+            cell, base: font, block: block, dark: cs == .dark,
+            baseColor: T.textMainUI,
+            lineHeightFactor: T.mdTableLineHeight,
+            textAlignment: textAlignment)
         MdTextGroupView(
-            attr: MdRender.attributed(
-                cell, base: font, block: block, dark: cs == .dark,
-                baseColor: T.textMainUI,
-                lineHeightFactor: T.mdTableLineHeight,
-                textAlignment: textAlignment),
+            attr: builtAttr,
             interactive: MdRender.hasInteractive(cell),
             textColor: T.textMainUI,
             displayBlockId: block.id,
@@ -740,7 +759,15 @@ struct MdTableCellView: View {
             onOpenURL: { url in
                 MdRender.openLink(url, via: openURL)
                 return .handled
-            })
+            },
+            onCharTap: editor != nil
+                ? { idx in
+                    editor?.handleMdTableCellTap(
+                        block, table: tableRaw,
+                        ordinal: cellOrdinal,
+                        segs: cell, charIdx: idx,
+                        attr: builtAttr)
+                } : nil)
             .frame(minHeight: font.pointSize
                        * T.mdTableLineHeight)
             .padding(.horizontal, wide
@@ -755,6 +782,17 @@ struct MdTableCellView: View {
             .background(isHead
                 ? Rectangle().fill(T.fillSubtle)
                 : Rectangle().fill(Color.clear))
+            // cell 帧入账（mdPreview 坐标系，同公式
+            // 面帧先例）：块级点按按 cell 帧定 cell。
+            .onGeometryChange(for: CGRect.self) {
+                $0.frame(in: .named("mdPreview"))
+            } action: { f in
+                if editor != nil, cellOrdinal >= 0,
+                   f.width > 0 {
+                    block.mdTableCellFrames[
+                        cellOrdinal] = f
+                }
+            }
     }
 }
 
@@ -849,150 +887,6 @@ struct MdCalloutView: View {
         case "caution": return Icons.exclamationmarkOctagonFill
         default: return Icons.infoCircleFill
         }
-    }
-}
-
-/// MD 源段落的预览面：整块点按回源码编辑。
-struct MdPreviewView: View {
-    @ObservedObject var editor: EditorModel
-    var block: BlockState
-    // P-06 伴生（IL197 规矩）：本批 body 内新增
-    // Lang.t 消费（无障碍自定义动作名），必持
-    // LangStore 观察防语言切换冻结。
-    @EnvironmentObject private var langStore: LangStore
-    // 语义字体喂点（fix_dynamic_type_follow）。
-    @ScaledMetric(relativeTo: .callout)
-    private var f16: CGFloat = 16
-
-    /// 顶层子块帧账（预览坐标系）：点按分工的
-    /// 几何单点——整盒高 boxH 与各子帧 maxY
-    /// （内容底缘）。判据（任务28 改判，用户真机
-    /// 「标题预览态很难点进编辑」）：落点在内容
-    /// 底缘内（含字形下半）→ 回编辑态；超过内
-    /// 容底缘的尾部空白带 → below 路。旧「过半
-    /// 即下」口径（2026-12-07 双端统一）下单行
-    /// 标题盒高约 42pt、半界 21pt 落在字形中
-    /// 部，自然点按恒过半跳下方行首，进编辑只
-    /// 剩上半窄带。下方落点仍由尾部空白带与行
-    /// 间 gap 热区承接，不丢 below 路。
-    @StateObject private var frameStore =
-        FrameStore()
-
-    private final class FrameStore:
-        ObservableObject {
-        @Published var frames: [Int: CGRect] = [:]
-        /// 整盒高（含内边距），点按过半判据的分母。
-        @Published var boxH: CGFloat = 0
-    }
-
-    var body: some View {
-        let raws = editor.mdBlocks(for: block)
-        VStack(alignment: .leading, spacing: 6) {
-            if raws.isEmpty {
-                // 解析为空（如全文是未被引用的定义行）：
-                // 原文兜底呈现，避免空白块被误认内容
-                // 丢失（审计 D-R1；Web 有原文兜底）。
-                Text(block.text)
-                    .font(FontFactory.font(size: f16, weight: .regular))
-                    .foregroundStyle(T.textMain)
-                    .frame(maxWidth: .infinity,
-                           alignment: .leading)
-            }
-            ForEach(Array(raws.enumerated()),
-                    id: \.offset) { idx, raw in
-                MdBlockView(raw: raw, block: block,
-                            library: editor.library,
-                            topLevel: true,
-                            editor: editor,
-                            fitWidth: MdInk
-                                .topFitWidth(raw),
-                            taskBase: raws.prefix(idx)
-                                .reduce(0) {
-                                    $0 + MdBlockView
-                                        .taskCount(in: $1)
-                                })
-                    .padding(.top,
-                             headingExtraTop(raw, idx))
-                    .onGeometryChange(
-                        for: CGRect.self
-                    ) { proxy in
-                        proxy.frame(in: .named(
-                            "mdPreview"))
-                    } action: { frame in
-                        if frameStore.frames[idx]
-                            != frame {
-                            frameStore.frames[idx] =
-                                frame
-                            // 墨迹界喂拾起留白归一
-                            // （MdInk 单点入账）。
-                            MdInk.noteInk(
-                                block: block,
-                                raws: raws,
-                                frames: frameStore
-                                    .frames,
-                                kind: editor.mdKind(
-                                    for: block))
-                        }
-                    }
-            }
-        }
-        // 空骨架预览（空标题/待办/列表）最小命中
-        // 高 44，非空预览几何不变。
-        .frame(maxWidth: .infinity,
-               minHeight: EditorModel
-                   .mdSkeletonEmpty(block.text)
-                   ? 44 : nil,
-               alignment: .topLeading)
-        // 整盒高（含内边距）：过半判据的分母，与下方
-        // gesture 同一坐标系（.local 于本 contentShape）。
-        .onGeometryChange(for: CGFloat.self) { proxy in
-            proxy.size.height
-        } action: { h in
-            if frameStore.boxH != h {
-                frameStore.boxH = h
-            }
-        }
-        .coordinateSpace(name: "mdPreview")
-        // 公式面帧到达重入墨迹账（面帧与子块帧
-        // 到达序不定，noteInk 缺席暂缓）。
-        .onChange(of: block.mdMathFaceFrames) {
-            _ in
-            MdInk.noteInk(
-                block: block, raws: raws,
-                frames: frameStore.frames,
-                kind: editor.mdKind(for: block))
-        }
-        // P-06：预览内容保留子元素朗读、补「编辑」
-        // 自定义动作（点按进编辑的无障碍等价路）。
-        .accessibilityElement(children: .contain)
-        .accessibilityAction(
-            named: Text(Lang.t("cardmenu.edit"))) {
-            editor.beginMdEdit(block)
-        }
-        .contentShape(Rectangle())
-        // 点按分工（设计 §5.6，任务28 改判内容底
-        // 缘判据，见 frameStore 注）：落点在内容
-        // 底缘内 → 回编辑态；尾部空白带 →
-        // focusBelowMd 下方行首落点、MD 块保持
-        // 渲染态。勾选钮等子级 Button 自行消费、
-        // 不达本手势。决策记行（y/底缘/去向），
-        // 点按分工异常可读断点。
-        .gesture(SpatialTapGesture().onEnded {
-            value in
-            let contentBottom = frameStore.frames
-                .values.map(\.maxY).max()
-                ?? frameStore.boxH
-            // 墨迹命中判据单点（线G）：空白带点按不劫持他段会话。
-            let verdict = EditorModel.mdPreviewTapVerdict(location: value.location, frames: Array(frameStore.frames.values), boxH: frameStore.boxH)
-            DiagLog.shared.log(.info, "EDIT md tap \(block.id) x=\(Int(value.location.x)) y=\(Int(value.location.y)) bottom=\(Int(contentBottom)) edit=\(editor.editingBlockId ?? "nil") -> \(verdict.rawValue)")
-            switch verdict {
-            case .below: editor.focusBelowMd(block)
-            case .miss: break
-            case .edit:
-                if value.location.x < 48 { editor.beginMdEdit(block, mathStart: 0, openLen: 0, tex: "") }
-                else { editor.beginMdEdit(block) }
-            }
-        })
     }
 }
 

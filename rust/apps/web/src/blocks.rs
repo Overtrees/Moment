@@ -414,7 +414,7 @@ fn InlineNode(node: Node) -> Element {
         if ty == "formula" || ty == "mathBlock" {
             let tex = node.plain_text();
             return rsx! {
-                span { class: "{cls}", MathSpan { tex, display: false } }
+                span { class: "{cls}", MathSpan { tex, display: false, src: None } }
             };
         }
         if ty == "bulleted-list" || ty == "numbered-list" {
@@ -1723,45 +1723,749 @@ fn PaintedText(text: String) -> Element {
     }
 }
 
+/// 预览段源区间（UTF-16 半开区间，桥侧落点口径）：
+/// 渲染段标注 data-src-start/end，canvas 点按以
+/// caretRangeFromPoint 取段内偏移回源码落点（线 X
+/// 项5，Math start 先例推广到全段）。
+type SrcRange = Option<(usize, usize)>;
+
+/// 带源区间标注的行内段（预览渲染专用形）：解析树
+/// 除 Math 外不带源跨度（mark_grammar 头注登记），
+/// 标注在渲染期以 core 跨度 + 字面顺序对账派生
+/// （与 iOS mdPreviewSourceCaret 同规），对账失败
+/// 段不挂属性、桥侧回落段尾。
+#[derive(Clone, PartialEq, Debug)]
+enum AnnSeg {
+    Text(String, SrcRange),
+    Code(String, SrcRange),
+    Strong(Vec<AnnSeg>),
+    Em(Vec<AnnSeg>),
+    Underline(Vec<AnnSeg>),
+    Del(String, SrcRange),
+    Highlight(String, SrcRange),
+    Sup(String, SrcRange),
+    Sub(String, SrcRange),
+    Link {
+        href: String,
+        children: Vec<AnnSeg>,
+    },
+    Image {
+        src: String,
+        alt: String,
+    },
+    Wiki {
+        target: String,
+        label: String,
+    },
+    FootRef {
+        id: String,
+        ref_id: String,
+        number: usize,
+    },
+    Atom {
+        kind: String,
+        callout_type: Option<String>,
+        attrs: serde_json::Value,
+        children: Vec<AnnSeg>,
+    },
+    Math {
+        tex: String,
+        display: bool,
+        src: SrcRange,
+    },
+    Break,
+}
+
+/// 带源区间标注的块（预览渲染专用形，与 AnnSeg 同批）。
+#[derive(Clone, PartialEq, Debug)]
+enum AnnBlock {
+    Code {
+        lang: Option<String>,
+        code: String,
+        src: SrcRange,
+    },
+    Heading {
+        level: u8,
+        segs: Vec<AnnSeg>,
+    },
+    Para {
+        segs: Vec<AnnSeg>,
+    },
+    Math {
+        tex: String,
+        src: SrcRange,
+    },
+    Quote {
+        blocks: Vec<AnnBlock>,
+    },
+    Callout {
+        style: &'static str,
+        title: String,
+        folding: Option<char>,
+        blocks: Vec<AnnBlock>,
+    },
+    List {
+        ordered: bool,
+        start: u64,
+        items: Vec<AnnItem>,
+    },
+    Table {
+        head: Vec<AnnCell>,
+        align: Vec<u8>,
+        rows: Vec<Vec<AnnCell>>,
+    },
+    Divider,
+    Footnotes {
+        items: Vec<AnnFnItem>,
+    },
+}
+
+#[derive(Clone, PartialEq, Debug)]
+struct AnnItem {
+    checked: Option<bool>,
+    segs: Vec<AnnSeg>,
+    sub: Vec<AnnBlock>,
+}
+
+#[derive(Clone, PartialEq, Debug)]
+struct AnnCell {
+    segs: Vec<AnnSeg>,
+    src: SrcRange,
+}
+
+#[derive(Clone, PartialEq, Debug)]
+struct AnnFnItem {
+    id: String,
+    ref_ids: Vec<String>,
+    blocks: Vec<AnnBlock>,
+}
+
+/// 源区间标注器：cursor（标量）随渲染序推进，
+/// 普通文找字面、标记认 core 跨度内文（最近最
+/// 内层优先），与 iOS 对账同规；出口统一折
+/// UTF-16（桥侧选区口径）。
+struct SrcAnnotator {
+    chars: Vec<char>,
+    u16: Vec<usize>,
+    spans: Vec<moment_core::MarkSpan>,
+    cursor: usize,
+}
+
+impl SrcAnnotator {
+    fn new(text: &str) -> Self {
+        let chars: Vec<char> = text.chars().collect();
+        let mut u16 = vec![0usize];
+        for c in &chars {
+            u16.push(u16.last().unwrap() + c.len_utf16());
+        }
+        Self {
+            chars,
+            u16,
+            spans: moment_core::inline_mark_spans(text),
+            cursor: 0,
+        }
+    }
+
+    fn range(&self, s: usize, e: usize) -> SrcRange {
+        let n = self.chars.len();
+        Some((self.u16[s.min(n)], self.u16[e.min(n)]))
+    }
+
+    fn plain(&self, s: usize, e: usize) -> String {
+        let n = self.chars.len();
+        self.chars[s.min(n)..e.min(n)].iter().collect()
+    }
+
+    fn find_text_at(&self, t: &str, from: usize) -> Option<usize> {
+        let tc: Vec<char> = t.chars().collect();
+        if tc.is_empty() || from + tc.len() > self.chars.len() {
+            return None;
+        }
+        let mut i = from;
+        while i + tc.len() <= self.chars.len() {
+            if self.chars[i..i + tc.len()] == tc[..] {
+                return Some(i);
+            }
+            i += 1;
+        }
+        None
+    }
+
+    /// 字面定位并推进 cursor 至命中末尾。
+    fn find_text(&mut self, t: &str) -> Option<(usize, usize)> {
+        let at = self.find_text_at(t, self.cursor)?;
+        let end = at + t.chars().count();
+        self.cursor = end;
+        Some((at, end))
+    }
+
+    /// 标记跨度匹配：回 (inner_start, inner_end,
+    /// match_pos, full_end)（标量）。
+    fn mark_span(
+        &self,
+        kinds: &[moment_core::MarkKind],
+        inner_text: &str,
+        href: Option<&str>,
+    ) -> Option<(usize, usize, usize, usize)> {
+        let inner_len = inner_text.chars().count();
+        let mut best: Option<(usize, (usize, usize, usize, usize))> = None;
+        for sp in &self.spans {
+            if !kinds.contains(&sp.kind) || sp.end <= self.cursor {
+                continue;
+            }
+            if let Some(h) = href {
+                if sp.href.as_deref() != Some(h) {
+                    continue;
+                }
+            }
+            let inner = self.plain(sp.inner_start, sp.inner_end);
+            let mp = if self.cursor >= sp.inner_start
+                && self.cursor < sp.inner_end
+                && self.plain(self.cursor, self.cursor + inner_len) == inner_text
+            {
+                Some(self.cursor)
+            } else if sp.start >= self.cursor && inner.starts_with(inner_text) {
+                Some(sp.inner_start)
+            } else {
+                None
+            };
+            if let Some(mp) = mp {
+                let score = (sp.start - self.cursor) * 100000
+                    + (sp.inner_end - sp.inner_start);
+                if best.map_or(true, |(bs, _)| score < bs) {
+                    best = Some((score, (sp.inner_start, sp.inner_end, mp, sp.end)));
+                }
+            }
+        }
+        best.map(|(_, v)| v)
+    }
+
+    /// 跳过一类不透明跨度（图片/脚注引用）：cursor
+    /// 推进至最近同型跨度末尾，保持后续对账序。
+    fn skip_span(&mut self, kind: moment_core::MarkKind) {
+        if let Some(sp) = self
+            .spans
+            .iter()
+            .filter(|sp| sp.kind == kind && sp.end > self.cursor)
+            .min_by_key(|sp| sp.start)
+        {
+            self.cursor = sp.end;
+        }
+    }
+
+    fn seg_plain(seg: &InlineSeg) -> String {
+        match seg {
+            InlineSeg::Text(t)
+            | InlineSeg::Code(t)
+            | InlineSeg::Del(t)
+            | InlineSeg::Highlight(t)
+            | InlineSeg::Sup(t)
+            | InlineSeg::Sub(t) => t.clone(),
+            InlineSeg::Strong(c) | InlineSeg::Em(c) | InlineSeg::Underline(c) => {
+                c.iter().map(Self::seg_plain).collect()
+            }
+            InlineSeg::Link { children, .. } => {
+                children.iter().map(Self::seg_plain).collect()
+            }
+            InlineSeg::Math { tex, .. } => tex.clone(),
+            InlineSeg::Wiki { label, .. } => label.clone(),
+            InlineSeg::Break => "\n".to_string(),
+            _ => String::new(),
+        }
+    }
+
+    fn segs_plain(segs: &[InlineSeg]) -> String {
+        segs.iter().map(Self::seg_plain).collect()
+    }
+
+    /// 无标注转换（原子子段：原子面点按走面板、
+    /// 不入源码落点账）。
+    fn ann_plain(segs: &[InlineSeg]) -> Vec<AnnSeg> {
+        segs.iter()
+            .map(|s| match s {
+                InlineSeg::Text(t) => AnnSeg::Text(t.clone(), None),
+                InlineSeg::Code(t) => AnnSeg::Code(t.clone(), None),
+                InlineSeg::Strong(c) => AnnSeg::Strong(Self::ann_plain(c)),
+                InlineSeg::Em(c) => AnnSeg::Em(Self::ann_plain(c)),
+                InlineSeg::Underline(c) => AnnSeg::Underline(Self::ann_plain(c)),
+                InlineSeg::Del(t) => AnnSeg::Del(t.clone(), None),
+                InlineSeg::Highlight(t) => AnnSeg::Highlight(t.clone(), None),
+                InlineSeg::Sup(t) => AnnSeg::Sup(t.clone(), None),
+                InlineSeg::Sub(t) => AnnSeg::Sub(t.clone(), None),
+                InlineSeg::Link { href, children } => AnnSeg::Link {
+                    href: href.clone(),
+                    children: Self::ann_plain(children),
+                },
+                InlineSeg::Image { src, alt } => AnnSeg::Image {
+                    src: src.clone(),
+                    alt: alt.clone(),
+                },
+                InlineSeg::Wiki { target, label } => AnnSeg::Wiki {
+                    target: target.clone(),
+                    label: label.clone(),
+                },
+                InlineSeg::FootRef { id, ref_id, number } => AnnSeg::FootRef {
+                    id: id.clone(),
+                    ref_id: ref_id.clone(),
+                    number: *number,
+                },
+                InlineSeg::Atom {
+                    kind,
+                    callout_type,
+                    attrs,
+                    children,
+                } => AnnSeg::Atom {
+                    kind: kind.clone(),
+                    callout_type: callout_type.clone(),
+                    attrs: attrs.clone(),
+                    children: Self::ann_plain(children),
+                },
+                InlineSeg::Math { tex, display, .. } => AnnSeg::Math {
+                    tex: tex.clone(),
+                    display: *display,
+                    src: None,
+                },
+                InlineSeg::Break => AnnSeg::Break,
+            })
+            .collect()
+    }
+
+    fn annotate_segs(&mut self, segs: &[InlineSeg]) -> Vec<AnnSeg> {
+        segs.iter().map(|s| self.annotate_seg(s)).collect()
+    }
+
+    /// 标记型段标注：认跨度则 cursor 入内文标子
+    /// 段、出跨度推进至 full_end；不认则子段字面
+    /// 对账（回落不丢标注）。
+    fn annotate_marked(
+        &mut self,
+        kinds: &[moment_core::MarkKind],
+        children: &[InlineSeg],
+        href: Option<&str>,
+    ) -> Vec<AnnSeg> {
+        let inner_text = Self::segs_plain(children);
+        if let Some((_, _, mp, fe)) = self.mark_span(kinds, &inner_text, href) {
+            self.cursor = mp;
+            let ann = self.annotate_segs(children);
+            self.cursor = fe.max(self.cursor);
+            ann
+        } else {
+            self.annotate_segs(children)
+        }
+    }
+
+    fn annotate_leaf(
+        &mut self,
+        kinds: &[moment_core::MarkKind],
+        t: &str,
+    ) -> SrcRange {
+        if let Some((is, ie, _, fe)) = self.mark_span(kinds, t, None) {
+            self.cursor = fe;
+            self.range(is, ie)
+        } else {
+            self.find_text(t).and_then(|(s, e)| self.range(s, e))
+        }
+    }
+
+    fn annotate_seg(&mut self, seg: &InlineSeg) -> AnnSeg {
+        use moment_core::MarkKind as K;
+        match seg {
+            InlineSeg::Text(t) => {
+                let src = self.find_text(t).and_then(|(s, e)| self.range(s, e));
+                AnnSeg::Text(t.clone(), src)
+            }
+            InlineSeg::Code(t) => {
+                let src = self.annotate_leaf(&[K::Code], t);
+                AnnSeg::Code(t.clone(), src)
+            }
+            InlineSeg::Strong(c) => {
+                AnnSeg::Strong(self.annotate_marked(&[K::Bold, K::BoldItalic], c, None))
+            }
+            InlineSeg::Em(c) => {
+                AnnSeg::Em(self.annotate_marked(&[K::Italic, K::BoldItalic], c, None))
+            }
+            InlineSeg::Underline(c) => AnnSeg::Underline(self.annotate_segs(c)),
+            InlineSeg::Del(t) => {
+                let src = self.annotate_leaf(&[K::Strikethrough], t);
+                AnnSeg::Del(t.clone(), src)
+            }
+            InlineSeg::Highlight(t) => {
+                let src = self.annotate_leaf(&[K::Highlight], t);
+                AnnSeg::Highlight(t.clone(), src)
+            }
+            InlineSeg::Sup(t) => {
+                let src = self.find_text(t).and_then(|(s, e)| self.range(s, e));
+                AnnSeg::Sup(t.clone(), src)
+            }
+            InlineSeg::Sub(t) => {
+                let src = self.find_text(t).and_then(|(s, e)| self.range(s, e));
+                AnnSeg::Sub(t.clone(), src)
+            }
+            InlineSeg::Link { href, children } => {
+                let ann = self.annotate_marked(&[K::Link], children, Some(href));
+                AnnSeg::Link {
+                    href: href.clone(),
+                    children: ann,
+                }
+            }
+            InlineSeg::Image { src, alt } => {
+                self.skip_span(K::Image);
+                AnnSeg::Image {
+                    src: src.clone(),
+                    alt: alt.clone(),
+                }
+            }
+            InlineSeg::Wiki { target, label } => {
+                if let Some(at) = self.find_text_at("[[", self.cursor) {
+                    if let Some(close) = self.find_text_at("]]", at) {
+                        self.cursor = close + 2;
+                    }
+                }
+                AnnSeg::Wiki {
+                    target: target.clone(),
+                    label: label.clone(),
+                }
+            }
+            InlineSeg::FootRef { id, ref_id, number } => {
+                self.skip_span(K::Footnote);
+                AnnSeg::FootRef {
+                    id: id.clone(),
+                    ref_id: ref_id.clone(),
+                    number: *number,
+                }
+            }
+            InlineSeg::Atom {
+                kind,
+                callout_type,
+                attrs,
+                children,
+            } => {
+                if let Some(at) = self.find_text_at("[[moment-", self.cursor) {
+                    if let Some(close) = self.find_text_at("]]", at) {
+                        self.cursor = close + 2;
+                    }
+                }
+                AnnSeg::Atom {
+                    kind: kind.clone(),
+                    callout_type: callout_type.clone(),
+                    attrs: attrs.clone(),
+                    children: Self::ann_plain(children),
+                }
+            }
+            InlineSeg::Math {
+                tex,
+                display,
+                start,
+                end,
+            } => {
+                let open = if *display { 2 } else { 1 };
+                let src = self.range(start + open, end.saturating_sub(open));
+                self.cursor = (*end).max(self.cursor);
+                AnnSeg::Math {
+                    tex: tex.clone(),
+                    display: *display,
+                    src,
+                }
+            }
+            InlineSeg::Break => {
+                if self.chars.get(self.cursor) == Some(&'\n') {
+                    self.cursor += 1;
+                }
+                AnnSeg::Break
+            }
+        }
+    }
+
+    fn seg_src_extent(seg: &AnnSeg) -> SrcRange {
+        match seg {
+            AnnSeg::Text(_, r)
+            | AnnSeg::Code(_, r)
+            | AnnSeg::Del(_, r)
+            | AnnSeg::Highlight(_, r)
+            | AnnSeg::Sup(_, r)
+            | AnnSeg::Sub(_, r) => *r,
+            AnnSeg::Math { src, .. } => *src,
+            AnnSeg::Strong(c) | AnnSeg::Em(c) | AnnSeg::Underline(c) => {
+                Self::segs_src_extent(c)
+            }
+            AnnSeg::Link { children, .. } => Self::segs_src_extent(children),
+            _ => None,
+        }
+    }
+
+    fn segs_src_extent(segs: &[AnnSeg]) -> SrcRange {
+        let mut out: SrcRange = None;
+        for s in segs {
+            if let Some((a, b)) = Self::seg_src_extent(s) {
+                out = Some(match out {
+                    None => (a, b),
+                    Some((x, y)) => (x.min(a), y.max(b)),
+                });
+            }
+        }
+        out
+    }
+
+    fn annotate_cell(&mut self, segs: &[InlineSeg]) -> AnnCell {
+        let ann = self.annotate_segs(segs);
+        let src = Self::segs_src_extent(&ann).or_else(|| {
+            // 空 cell：下一竖线后首非空格位（零宽区间）。
+            let n = self.chars.len();
+            let mut p = self.cursor;
+            while p < n && self.chars[p] != '|' {
+                p += 1;
+            }
+            let mut q = (p + 1).min(n);
+            while q < n && self.chars[q] == ' ' {
+                q += 1;
+            }
+            self.cursor = q;
+            self.range(q, q)
+        });
+        AnnCell { segs: ann, src }
+    }
+
+    fn skip_table_separator(&mut self) {
+        let n = self.chars.len();
+        let mut e = self.cursor;
+        while e < n && self.chars[e] != '\n' {
+            e += 1;
+        }
+        let mut e2 = e + 1;
+        while e2 < n && self.chars[e2] != '\n' {
+            e2 += 1;
+        }
+        if e + 1 <= e2 && self.plain(e + 1, e2).contains("---") {
+            self.cursor = (e2 + 1).min(n);
+        }
+    }
+
+    fn code_range(&mut self, code: &str) -> SrcRange {
+        if code.is_empty() {
+            let f = self
+                .find_text_at("```", self.cursor)
+                .or_else(|| self.find_text_at("~~~", self.cursor))?;
+            let n = self.chars.len();
+            let mut e = f;
+            while e < n && self.chars[e] != '\n' {
+                e += 1;
+            }
+            let s = (e + 1).min(n);
+            self.cursor = s;
+            return self.range(s, s);
+        }
+        self.find_text(code).and_then(|(s, e)| self.range(s, e))
+    }
+
+    fn math_block_range(&mut self, tex: &str) -> SrcRange {
+        let (s, e) = self.find_text(tex)?;
+        if self.chars.get(e) == Some(&'$') {
+            self.cursor = (e + 2).min(self.chars.len());
+        }
+        self.range(s, e)
+    }
+
+    fn annotate_blocks(&mut self, blocks: &[MdBlock]) -> Vec<AnnBlock> {
+        blocks.iter().map(|b| self.annotate_block(b)).collect()
+    }
+
+    fn annotate_block(&mut self, b: &MdBlock) -> AnnBlock {
+        match b {
+            MdBlock::Code { lang, code } => {
+                let src = self.code_range(code);
+                AnnBlock::Code {
+                    lang: lang.clone(),
+                    code: code.clone(),
+                    src,
+                }
+            }
+            MdBlock::Heading {
+                level,
+                segs,
+                body_start,
+                end,
+                ..
+            } => {
+                self.cursor = *body_start;
+                let ann = self.annotate_segs(segs);
+                self.cursor = (*end).max(self.cursor);
+                AnnBlock::Heading {
+                    level: *level,
+                    segs: ann,
+                }
+            }
+            MdBlock::Para { segs } => AnnBlock::Para {
+                segs: self.annotate_segs(segs),
+            },
+            MdBlock::Math { tex } => {
+                let src = self.math_block_range(tex);
+                AnnBlock::Math {
+                    tex: tex.clone(),
+                    src,
+                }
+            }
+            MdBlock::Quote { blocks } => AnnBlock::Quote {
+                blocks: self.annotate_blocks(blocks),
+            },
+            MdBlock::Callout {
+                style,
+                title,
+                folding,
+                blocks,
+            } => AnnBlock::Callout {
+                style,
+                title: title.clone(),
+                folding: *folding,
+                blocks: self.annotate_blocks(blocks),
+            },
+            MdBlock::List {
+                ordered,
+                start,
+                items,
+            } => AnnBlock::List {
+                ordered: *ordered,
+                start: *start,
+                items: items
+                    .iter()
+                    .map(|it| AnnItem {
+                        checked: it.checked,
+                        segs: self.annotate_segs(&it.segs),
+                        sub: self.annotate_blocks(&it.sub),
+                    })
+                    .collect(),
+            },
+            MdBlock::Table { head, align, rows } => {
+                let head_ann: Vec<AnnCell> =
+                    head.iter().map(|c| self.annotate_cell(c)).collect();
+                if !head.is_empty() {
+                    self.skip_table_separator();
+                }
+                let rows_ann: Vec<Vec<AnnCell>> = rows
+                    .iter()
+                    .map(|r| r.iter().map(|c| self.annotate_cell(c)).collect())
+                    .collect();
+                AnnBlock::Table {
+                    head: head_ann,
+                    align: align.clone(),
+                    rows: rows_ann,
+                }
+            }
+            MdBlock::Divider => {
+                // 推进过分隔线行（后续对账序不乱）。
+                let n = self.chars.len();
+                let mut i = self.cursor;
+                while i < n {
+                    let mut j = i;
+                    while j < n && self.chars[j] != '\n' {
+                        j += 1;
+                    }
+                    let line: String = self.chars[i..j].iter().collect();
+                    let t = line.trim();
+                    if t.len() >= 3
+                        && t.chars().all(|c| c == t.chars().next().unwrap())
+                        && matches!(t.chars().next(), Some('-' | '*' | '_'))
+                    {
+                        self.cursor = (j + 1).min(n);
+                        break;
+                    }
+                    i = j + 1;
+                }
+                AnnBlock::Divider
+            }
+            MdBlock::Footnotes { items } => AnnBlock::Footnotes {
+                items: items
+                    .iter()
+                    .map(|it| AnnFnItem {
+                        id: it.id.clone(),
+                        ref_ids: it.ref_ids.clone(),
+                        blocks: self.annotate_blocks(&it.blocks),
+                    })
+                    .collect(),
+            },
+        }
+    }
+}
+
+/// 预览块标注入口（MdPreview 单点调用）：解析树
+/// + 源文 → 带 data-src 区间的渲染树。
+fn annotate_md_blocks(text: &str, blocks: &[MdBlock]) -> Vec<AnnBlock> {
+    SrcAnnotator::new(text).annotate_blocks(blocks)
+}
+
+/// run-in 判定 Ann 形：结构抽取（首段 Strong
+/// 纯文本 + 次段文本）后交 core 文本形单源判定，
+/// 规则不双写（线 X 项5 标注树适配）。
+fn ann_runin_lead(segs: &[AnnSeg]) -> bool {
+    let Some(AnnSeg::Strong(children)) = segs.first() else {
+        return false;
+    };
+    let mut lead = String::new();
+    for c in children {
+        match c {
+            AnnSeg::Text(t, _) => lead.push_str(t),
+            _ => return false,
+        }
+    }
+    let next = match segs.get(1) {
+        Some(AnnSeg::Text(t, _)) => t.as_str(),
+        _ => return false,
+    };
+    moment_core::substitute::is_runin_lead_text(&lead, next)
+}
+
 #[component]
-fn InlineSegs(segs: Vec<InlineSeg>) -> Element {
+fn InlineSegs(segs: Vec<AnnSeg>) -> Element {
     let nav = try_use_context::<WikiNav>();
     // 三替身判定单源（core::substitute）：段首 run-in
     // 只认本段列首位；键值 chip 认行内代码文本形。
-    let runin = moment_core::substitute::is_runin_lead(&segs);
+    let runin = ann_runin_lead(&segs);
     rsx! {
         for (i, seg) in segs.iter().enumerate() {
             match seg {
-                InlineSeg::Text(t) => rsx! { span { key: "t{i}", PaintedText { text: t.clone() } } },
-                InlineSeg::Code(t) => {
+                AnnSeg::Text(t, src) => match src {
+                    Some((ss, se)) => rsx! { span { key: "t{i}", "data-src-start": "{ss}", "data-src-end": "{se}", PaintedText { text: t.clone() } } },
+                    None => rsx! { span { key: "t{i}", PaintedText { text: t.clone() } } },
+                },
+                AnnSeg::Code(t, src) => {
                     let cls = if moment_core::substitute::is_kv_chip(t) {
                         "mn-kv-chip"
                     } else {
                         ""
                     };
-                    rsx! { code { key: "c{i}", class: "{cls}", "{t}" } }
+                    match src {
+                        Some((ss, se)) => rsx! { code { key: "c{i}", class: "{cls}", "data-src-start": "{ss}", "data-src-end": "{se}", "{t}" } },
+                        None => rsx! { code { key: "c{i}", class: "{cls}", "{t}" } },
+                    }
                 },
-                InlineSeg::Strong(children) => {
+                AnnSeg::Strong(children) => {
                     let cls = if i == 0 && runin { "mn-runin" } else { "" };
                     rsx! {
                         strong { key: "s{i}", class: "{cls}", InlineSegs { segs: children.clone() } }
                     }
                 },
-                InlineSeg::Em(children) => rsx! {
+                AnnSeg::Em(children) => rsx! {
                     em { key: "e{i}", InlineSegs { segs: children.clone() } }
                 },
-                InlineSeg::Underline(children) => rsx! {
+                AnnSeg::Underline(children) => rsx! {
                     u { key: "n{i}", InlineSegs { segs: children.clone() } }
                 },
-                InlineSeg::Del(t) => rsx! {
-                    del { key: "d{i}", class: "moment-strikethrough", "{t}" }
+                AnnSeg::Del(t, src) => match src {
+                    Some((ss, se)) => rsx! { del { key: "d{i}", class: "moment-strikethrough", "data-src-start": "{ss}", "data-src-end": "{se}", "{t}" } },
+                    None => rsx! { del { key: "d{i}", class: "moment-strikethrough", "{t}" } },
                 },
-                InlineSeg::Highlight(t) => rsx! {
-                    span { key: "h{i}", class: "moment-highlight", PaintedText { text: t.clone() } }
+                AnnSeg::Highlight(t, src) => match src {
+                    Some((ss, se)) => rsx! { span { key: "h{i}", class: "moment-highlight", "data-src-start": "{ss}", "data-src-end": "{se}", PaintedText { text: t.clone() } } },
+                    None => rsx! { span { key: "h{i}", class: "moment-highlight", PaintedText { text: t.clone() } } },
                 },
-                InlineSeg::Sup(t) => rsx! { sup { key: "u{i}", "{t}" } },
-                InlineSeg::Sub(t) => rsx! { sub { key: "b{i}", "{t}" } },
-                InlineSeg::Link { href, children } => {
+                AnnSeg::Sup(t, src) => match src {
+                    Some((ss, se)) => rsx! { sup { key: "u{i}", "data-src-start": "{ss}", "data-src-end": "{se}", "{t}" } },
+                    None => rsx! { sup { key: "u{i}", "{t}" } },
+                },
+                AnnSeg::Sub(t, src) => match src {
+                    Some((ss, se)) => rsx! { sub { key: "b{i}", "data-src-start": "{ss}", "data-src-end": "{se}", "{t}" } },
+                    None => rsx! { sub { key: "b{i}", "{t}" } },
+                },
+                AnnSeg::Link { href, children } => {
                     // C-30：MD 预览链接过协议白名单，被拦只
                     // 渲染子段（span 保 key，与文本段同形态）
                     let safe = safe_http_url(href);
@@ -1780,7 +2484,7 @@ fn InlineSegs(segs: Vec<InlineSeg>) -> Element {
                         rsx! { a { key: "l{i}", href: "{safe}", InlineSegs { segs: children.clone() } } }
                     }
                 },
-                InlineSeg::Image { src, alt } => {
+                AnnSeg::Image { src, alt } => {
                     // C-30：MD 预览图 src 过图片白名单，被拦
                     // 保留 img 元素、src 置空（原版同形态）
                     // D-22：同 BlobMedia 口径懒加载
@@ -1802,7 +2506,7 @@ fn InlineSegs(segs: Vec<InlineSeg>) -> Element {
                     );
                     rsx! { img { key: "g{i}", class: "img-rsv", src: "{safe}", style: "{rsv_style}", onmounted: move |evt| crate::imgsize::track_img_load(evt), alt: "{alt}", loading: "lazy", decoding: "async" } }
                 },
-                InlineSeg::Wiki { target, label } => {
+                AnnSeg::Wiki { target, label } => {
                     let target = target.clone();
                     rsx! {
                         a {
@@ -1822,7 +2526,7 @@ fn InlineSegs(segs: Vec<InlineSeg>) -> Element {
                         }
                     }
                 }
-                InlineSeg::FootRef { id, ref_id, number } => rsx! {
+                AnnSeg::FootRef { id, ref_id, number } => rsx! {
                     sup { key: "f{i}", class: "footnote-ref",
                         a {
                             href: "#{id}",
@@ -1832,8 +2536,8 @@ fn InlineSegs(segs: Vec<InlineSeg>) -> Element {
                         }
                     }
                 },
-                InlineSeg::Math { tex, display, .. } => rsx! {
-                    MathSpan { key: "m{i}", tex: tex.clone(), display: *display }
+                AnnSeg::Math { tex, display, src } => rsx! {
+                    MathSpan { key: "m{i}", tex: tex.clone(), display: *display, src: *src }
                 },
                 // 行内原子预览面（core InlineSeg::Atom）：按
                 // kind 分发（quote/callout/codeBlock），不以
@@ -1841,7 +2545,7 @@ fn InlineSegs(segs: Vec<InlineSeg>) -> Element {
                 // callout_type=None，旧口径会误落 quote 面。
                 // 类名与 HTML 导出保真面同源（mn-atom-
                 // inline…）；未知 kind 恒基面不隐字。
-                InlineSeg::Atom { kind, callout_type, attrs, children } => {
+                AnnSeg::Atom { kind, callout_type, attrs, children } => {
                     // 类名单集 mn-atom（消 mn-atom-inline 分叉），
                     // 与 atom_face_class 同名同口径逐型分发。
                     let cls = match kind.as_str() {
@@ -1895,7 +2599,7 @@ fn InlineSegs(segs: Vec<InlineSeg>) -> Element {
                         }
                     }
                 },
-                InlineSeg::Break => rsx! { br { key: "r{i}" } },
+                AnnSeg::Break => rsx! { br { key: "r{i}" } },
             }
         }
     }
@@ -1966,7 +2670,7 @@ pub fn warm_render_paths(md_texts: &[&str], tex_samples: &[(&str, bool)]) -> usi
 /// .math-block 类的 span（CSS 令其 display:block，几何与原版
 /// 的段中块式一致），而非行内包裹。
 #[component]
-fn MathSpan(tex: String, display: bool) -> Element {
+fn MathSpan(tex: String, display: bool, src: SrcRange) -> Element {
     match mathml_cached(&tex, display) {
         Ok(ml) => {
             crate::diag::log_once("math-render-ok", "MATH", "mathml render ok");
@@ -1975,11 +2679,18 @@ fn MathSpan(tex: String, display: bool) -> Element {
             // 面开面板认 tex 原文，MathML textContent
             // 丢 ^/_ 等结构符（x^2 读成 x2），缺此属性
             // 面板初值即损、回写定位不到旧文。
+            // data-src 区间（线 X 项5，Math start 先例）：
+            // 内文区间（定界符内），桥侧公式面仍走面板、
+            // 区间供落点对账与探针判读。
+            let src_attr = match src {
+                Some((ss, se)) => format!(" data-src-start=\"{ss}\" data-src-end=\"{se}\""),
+                None => String::new(),
+            };
             let html = if display {
-                format!("<span class=\"{class}\" role=\"math\">{ml}</span>")
+                format!("<span class=\"{class}\" role=\"math\"{src_attr}>{ml}</span>")
             } else {
                 format!(
-                    "<span class=\"{class}\" role=\"math\" data-tex=\"{}\">{ml}</span>",
+                    "<span class=\"{class}\" role=\"math\" data-tex=\"{}\"{src_attr}>{ml}</span>",
                     moment_core::escape_attr(&tex)
                 )
             };
@@ -2011,14 +2722,21 @@ fn MathSpan(tex: String, display: bool) -> Element {
 
 /// 块级公式（独占段落的 $$…$$）：.math-block 居中成块。
 #[component]
-fn MathBlock(tex: String) -> Element {
+fn MathBlock(tex: String, src: SrcRange) -> Element {
     match mathml_cached(&tex, true) {
         Ok(ml) => {
             crate::diag::log_once("math-render-ok", "MATH", "mathml render ok");
-            rsx! {
-                div { class: "math-block", role: "math",
-                    span { dangerous_inner_html: "{ml}" }
-                }
+            match src {
+                Some((ss, se)) => rsx! {
+                    div { class: "math-block", role: "math", "data-src-start": "{ss}", "data-src-end": "{se}",
+                        span { dangerous_inner_html: "{ml}" }
+                    }
+                },
+                None => rsx! {
+                    div { class: "math-block", role: "math",
+                        span { dangerous_inner_html: "{ml}" }
+                    }
+                },
             }
         }
         Err(e) => {
@@ -2272,7 +2990,7 @@ struct MdParseCache {
 /// .todo-text，与真型 todo 块 .todo-row 同几何同完成态
 /// （editor.css 任务行规格单点）；普通项形态不变。
 #[component]
-fn MdListItem(item: MdItem) -> Element {
+fn MdListItem(item: AnnItem) -> Element {
     match item.checked {
         Some(checked) => rsx! {
             // 与真型 todo 同构件：.todo-row/.todo-checkbox/
@@ -2306,7 +3024,7 @@ fn MdListItem(item: MdItem) -> Element {
 }
 
 #[component]
-fn MdBlocks(blocks: Vec<MdBlock>) -> Element {
+fn MdBlocks(blocks: Vec<AnnBlock>) -> Element {
     rsx! {
         for (i, b) in blocks.iter().enumerate() {
             MdBlockView { key: "{i}", block: b.clone() }
@@ -2315,20 +3033,26 @@ fn MdBlocks(blocks: Vec<MdBlock>) -> Element {
 }
 
 #[component]
-fn MdBlockView(block: MdBlock) -> Element {
+fn MdBlockView(block: AnnBlock) -> Element {
     match block {
         // 语言 chip（任务39）：lang 同步落 data-lang，
         // CSS pre[data-lang]::after 绘 chip（不入布局）；
         // 无语言不挂属性、不出 chip。
-        MdBlock::Code { lang, code } => match lang {
-            Some(l) => rsx! {
+        AnnBlock::Code { lang, code, src } => match (lang, src) {
+            (Some(l), Some((ss, se))) => rsx! {
+                pre { "data-lang": "{l}", "data-src-start": "{ss}", "data-src-end": "{se}",
+                    code { class: "language-{l}", "{code}" }
+                }
+            },
+            (Some(l), None) => rsx! {
                 pre { "data-lang": "{l}",
                     code { class: "language-{l}", "{code}" }
                 }
             },
-            None => rsx! { pre { code { "{code}" } } },
+            (None, Some((ss, se))) => rsx! { pre { "data-src-start": "{ss}", "data-src-end": "{se}", code { "{code}" } } },
+            (None, None) => rsx! { pre { code { "{code}" } } },
         },
-        MdBlock::Heading { level, segs, .. } => rsx! {
+        AnnBlock::Heading { level, segs } => rsx! {
             match level {
                 1 => rsx! { h1 { InlineSegs { segs } } },
                 2 => rsx! { h2 { InlineSegs { segs } } },
@@ -2338,17 +3062,17 @@ fn MdBlockView(block: MdBlock) -> Element {
                 _ => rsx! { h6 { InlineSegs { segs } } },
             }
         },
-        MdBlock::Para { segs } => rsx! {
+        AnnBlock::Para { segs } => rsx! {
             p { InlineSegs { segs } }
         },
-        MdBlock::Math { tex } => rsx! {
-            MathBlock { tex: tex.clone() }
+        AnnBlock::Math { tex, src } => rsx! {
+            MathBlock { tex: tex.clone(), src }
         },
-        MdBlock::Divider => rsx! { hr {} },
-        MdBlock::Quote { blocks } => rsx! {
+        AnnBlock::Divider => rsx! { hr {} },
+        AnnBlock::Quote { blocks } => rsx! {
             blockquote { MdBlocks { blocks } }
         },
-        MdBlock::Callout {
+        AnnBlock::Callout {
             style,
             title,
             folding,
@@ -2386,7 +3110,7 @@ fn MdBlockView(block: MdBlock) -> Element {
                 }
             }
         }
-        MdBlock::List {
+        AnnBlock::List {
             ordered,
             start,
             items,
@@ -2426,12 +3150,12 @@ fn MdBlockView(block: MdBlock) -> Element {
                 }
             }
         }
-        MdBlock::Table { head, align, rows } => {
-            let align_style = |i: usize| -> &'static str {
+        AnnBlock::Table { head, align, rows } => {
+            let align_class = |i: usize| -> &'static str {
                 match align.get(i) {
-                    Some(1) => "text-align:center",
-                    Some(2) => "text-align:right",
-                    _ => "text-align:left",
+                    Some(1) => "mn-al-c",
+                    Some(2) => "mn-al-r",
+                    _ => "mn-al-l",
                 }
             };
             // 面框 wrap（fix/table-style-parity）：
@@ -2449,7 +3173,10 @@ fn MdBlockView(block: MdBlock) -> Element {
                     thead {
                         tr {
                             for (i, h) in head.iter().enumerate() {
-                                th { style: "{align_style(i)}", InlineSegs { segs: h.clone() } }
+                                match h.src {
+                                    Some((ss, se)) => rsx! { th { class: "{align_class(i)}", "data-src-start": "{ss}", "data-src-end": "{se}", InlineSegs { segs: h.segs.clone() } } },
+                                    None => rsx! { th { class: "{align_class(i)}", InlineSegs { segs: h.segs.clone() } } },
+                                }
                             }
                         }
                     }
@@ -2457,7 +3184,10 @@ fn MdBlockView(block: MdBlock) -> Element {
                         for row in rows.iter() {
                             tr {
                                 for (i, cell) in row.iter().enumerate() {
-                                    td { style: "{align_style(i)}", InlineSegs { segs: cell.clone() } }
+                                    match cell.src {
+                                        Some((ss, se)) => rsx! { td { class: "{align_class(i)}", "data-src-start": "{ss}", "data-src-end": "{se}", InlineSegs { segs: cell.segs.clone() } } },
+                                        None => rsx! { td { class: "{align_class(i)}", InlineSegs { segs: cell.segs.clone() } } },
+                                    }
                                 }
                             }
                         }
@@ -2466,7 +3196,7 @@ fn MdBlockView(block: MdBlock) -> Element {
                 }
             }
         }
-        MdBlock::Footnotes { items } => rsx! {
+        AnnBlock::Footnotes { items } => rsx! {
             section { class: "footnotes", "aria-label": "{crate::i18n::t(\"aria.footnotes\")}",
                 ol {
                     for item in items.iter() {
@@ -2658,8 +3388,96 @@ pub fn MdPreview(text: String) -> Element {
             "md preview nested list rendered inside parent item",
         );
     }
-    if blocks.len() == 1 {
-        if let MdBlock::Para { segs } = &blocks[0] {
+    // 源区间标注（线 X 项5）：渲染段挂 data-src-*
+    // 供桥侧点按映射；标注对账失败段不挂属性。
+    let ann_blocks = annotate_md_blocks(&text, &blocks);
+    // 标注覆盖记账（线 X 项5 判读面）：段区间命中
+    // 数/总段数，桥侧回落率可读（log_once 去重）。
+    {
+        fn count_ann(b: &AnnBlock) -> (usize, usize) {
+            fn segs(s: &[AnnSeg]) -> (usize, usize) {
+                let mut hit = 0;
+                let mut tot = 0;
+                for x in s {
+                    match x {
+                        AnnSeg::Text(_, r)
+                        | AnnSeg::Code(_, r)
+                        | AnnSeg::Del(_, r)
+                        | AnnSeg::Highlight(_, r)
+                        | AnnSeg::Sup(_, r)
+                        | AnnSeg::Sub(_, r) => {
+                            tot += 1;
+                            if r.is_some() { hit += 1; }
+                        }
+                        AnnSeg::Strong(c)
+                        | AnnSeg::Em(c)
+                        | AnnSeg::Underline(c) => {
+                            let (h, t) = segs(c);
+                            hit += h; tot += t;
+                        }
+                        AnnSeg::Link { children, .. } => {
+                            let (h, t) = segs(children);
+                            hit += h; tot += t;
+                        }
+                        AnnSeg::Math { src, .. } => {
+                            tot += 1;
+                            if src.is_some() { hit += 1; }
+                        }
+                        _ => {}
+                    }
+                }
+                (hit, tot)
+            }
+            match b {
+                AnnBlock::Para { segs: s }
+                | AnnBlock::Heading { segs: s, .. } => segs(s),
+                AnnBlock::Code { src, .. } => {
+                    (usize::from(src.is_some()), 1)
+                }
+                AnnBlock::Math { src, .. } => {
+                    (usize::from(src.is_some()), 1)
+                }
+                AnnBlock::Quote { blocks } => blocks
+                    .iter().map(count_ann)
+                    .fold((0, 0), |(h, t), (h2, t2)| (h + h2, t + t2)),
+                AnnBlock::Callout { blocks, .. } => blocks
+                    .iter().map(count_ann)
+                    .fold((0, 0), |(h, t), (h2, t2)| (h + h2, t + t2)),
+                AnnBlock::List { items, .. } => items
+                    .iter()
+                    .map(|it| {
+                        let (h, t) = segs(&it.segs);
+                        let (h2, t2) = it.sub.iter().map(count_ann)
+                            .fold((0, 0), |(a, b), (c, d)| (a + c, b + d));
+                        (h + h2, t + t2)
+                    })
+                    .fold((0, 0), |(h, t), (h2, t2)| (h + h2, t + t2)),
+                AnnBlock::Table { head, rows, .. } => {
+                    let mut hit = 0;
+                    let mut tot = 0;
+                    for c in head.iter().chain(rows.iter().flatten()) {
+                        tot += 1;
+                        if c.src.is_some() { hit += 1; }
+                    }
+                    (hit, tot)
+                }
+                AnnBlock::Footnotes { items } => items
+                    .iter()
+                    .flat_map(|it| it.blocks.iter().map(count_ann))
+                    .fold((0, 0), |(h, t), (h2, t2)| (h + h2, t + t2)),
+                _ => (0, 0),
+            }
+        }
+        let (hit, tot) = ann_blocks.iter().map(count_ann)
+            .fold((0, 0), |(h, t), (h2, t2)| (h + h2, t + t2));
+        crate::diag::log_once(
+            &format!("md-ann-{hit}-{tot}"),
+            "RENDER",
+            &format!("md preview annotate hit={hit} total={tot}"),
+        );
+    }
+    if ann_blocks.len() == 1 {
+        if let AnnBlock::Para { segs } = &ann_blocks[0] {
             let segs = segs.clone();
             return rsx! {
                 p {
@@ -2674,10 +3492,10 @@ pub fn MdPreview(text: String) -> Element {
     }
     rsx! {
         div { class: "md-preview block markdown-render",
-            if blocks.is_empty() {
+            if ann_blocks.is_empty() {
                 p { "{text}" }
             } else {
-                MdBlocks { blocks }
+                MdBlocks { blocks: ann_blocks }
             }
         }
     }
@@ -2690,6 +3508,141 @@ pub fn MdPreview(text: String) -> Element {
 /// 实现在 core::md（解析单点），此处仅委托。
 pub fn md_is_block_preview(text: &str) -> bool {
     moment_core::md::md_is_block_preview(text)
+}
+
+// ===== 预览源区间标注测试（线 X 项5）=====
+#[cfg(test)]
+mod src_annotator_tests {
+    use super::*;
+
+    fn ann(text: &str) -> Vec<AnnBlock> {
+        annotate_md_blocks(text, &parse_md_document(text))
+    }
+
+    fn first_para_segs(blocks: &[AnnBlock]) -> &[AnnSeg] {
+        match &blocks[0] {
+            AnnBlock::Para { segs } => segs,
+            other => panic!("expected Para, got {other:?}"),
+        }
+    }
+
+    /// ZWJ 前缀 + 粗体：标注区间恒 UTF-16 真值
+    /// （家庭 8 + ** 2 → b 内文 [10,11)）；负对照：
+    /// 标量直用得 [7,8) 必红（旧直用形态）。
+    #[test]
+    fn zwj_prefix_bold_inner_utf16() {
+        let text = "👨‍👩‍👧**b** 尾";
+        let blocks = ann(text);
+        let segs = first_para_segs(&blocks);
+        let strong = segs
+            .iter()
+            .find_map(|s| match s {
+                AnnSeg::Strong(c) => Some(c),
+                _ => None,
+            })
+            .expect("strong seg");
+        match &strong[0] {
+            AnnSeg::Text(t, src) => {
+                assert_eq!(t, "b");
+                assert_eq!(*src, Some((10, 11)));
+                assert_ne!(*src, Some((7, 8)), "scalar direct-use must differ");
+            }
+            other => panic!("expected Text, got {other:?}"),
+        }
+        // 首段普通文区间 = 家庭 UTF-16 长。
+        match &segs[0] {
+            AnnSeg::Text(_, src) => assert_eq!(*src, Some((0, 8))),
+            other => panic!("expected Text, got {other:?}"),
+        }
+    }
+
+    /// 普通文段中偏移：段区间起点 + 段内偏移回
+    /// 源码真字位（桥侧同式复刻断言）。
+    #[test]
+    fn plain_seg_mid_offset_lands() {
+        let text = "甲乙丙丁戊";
+        let blocks = ann(text);
+        let segs = first_para_segs(&blocks);
+        match &segs[0] {
+            AnnSeg::Text(_, Some((s, e))) => {
+                assert_eq!((*s, *e), (0, 5));
+                let units: Vec<u16> = text.encode_utf16().collect();
+                assert_eq!(String::from_utf16(&units[s + 2..s + 3]).unwrap(), "丙");
+            }
+            other => panic!("expected annotated Text, got {other:?}"),
+        }
+    }
+
+    /// 代码块区间 = 代码文真位（围栏后首字起）；
+    /// 表格 cell 区间认内文首（标记 cell 落内文）。
+    #[test]
+    fn code_and_table_ranges() {
+        let text = "```\nlet a = 1;\nlet b = 2;\n```";
+        let blocks = ann(text);
+        match &blocks[0] {
+            AnnBlock::Code { src, .. } => {
+                assert_eq!(*src, Some((4, 4 + 21)));
+            }
+            other => panic!("expected Code, got {other:?}"),
+        }
+        let text = "| 列 | 值 |\n| --- | --- |\n| **粗** | 尾 |";
+        let blocks = ann(text);
+        match &blocks[0] {
+            AnnBlock::Table { head, rows, .. } => {
+                assert_eq!(head.len(), 2);
+                let cell = &rows[0][0];
+                // **粗** 内文「粗」UTF-16 位：表头行 11
+                // + 分隔行 13 + "| **" 4 = 28。
+                assert_eq!(cell.src, Some((28, 29)));
+            }
+            other => panic!("expected Table, got {other:?}"),
+        }
+    }
+
+    /// 粗体领起段：粗体内文 [2,3) + 普通文
+    /// [5,10) 双标注（生产探针面）。
+    #[test]
+    fn bold_lead_para_annotated() {
+        let text = "**粗**甲乙丙丁戊";
+        let blocks = ann(text);
+        let segs = first_para_segs(&blocks);
+        let strong = segs
+            .iter()
+            .find_map(|s| match s {
+                AnnSeg::Strong(c) => Some(c),
+                _ => None,
+            })
+            .expect("strong seg");
+        match &strong[0] {
+            AnnSeg::Text(t, src) => {
+                assert_eq!(t, "粗");
+                assert_eq!(*src, Some((2, 3)));
+            }
+            other => panic!("expected Text, got {other:?}"),
+        }
+        let tail = segs
+            .iter()
+            .find_map(|s| match s {
+                AnnSeg::Text(t, src) if t == "甲乙丙丁戊" => Some(*src),
+                _ => None,
+            })
+            .expect("tail seg");
+        assert_eq!(tail, Some((5, 10)));
+    }
+
+    /// 对账失败段不挂区间（转义文面与源字面不
+    /// 同）：桥侧回落段尾的判别面。
+    #[test]
+    fn transliterated_text_unannotated() {
+        let text = "a\\&b 尾";
+        let blocks = ann(text);
+        let segs = first_para_segs(&blocks);
+        let any_src = segs.iter().any(|s| match s {
+            AnnSeg::Text(_, r) => r.is_some(),
+            _ => false,
+        });
+        assert!(!any_src, "escape text must stay unannotated: {segs:?}");
+    }
 }
 
 // ===== Markdown 渲染回归测试（第八批车道 A） =====

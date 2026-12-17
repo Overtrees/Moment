@@ -136,7 +136,7 @@ pub(super) fn MergedListPreview(
                     );
                     return;
                 }
-                merged_list_enter(md_ctx, doc, title, data, &persist_click, &bids_click, "click");
+                merged_list_enter(md_ctx, doc, title, data, &persist_click, &bids_click, "click", None);
             },
             onkeydown: move |e: Event<KeyboardData>| {
                 if let Some(ord) = focused_checkbox_ordinal(&bids_attr_key) {
@@ -148,7 +148,7 @@ pub(super) fn MergedListPreview(
                     return;
                 }
                 if md_enter_key(&e) {
-                    merged_list_enter(md_ctx, doc, title, data, &persist_key, &bids_key, "key");
+                    merged_list_enter(md_ctx, doc, title, data, &persist_key, &bids_key, "key", None);
                 }
             },
             crate::blocks::MdPreview { text }
@@ -173,6 +173,7 @@ pub(super) fn merged_list_enter(
     persist: &PersistHandle,
     bids: &[String],
     via: &str,
+    caret_off: Option<usize>,
 ) {
     let Some(c) = ctx else { return };
     let first = bids.first().cloned().unwrap_or_default();
@@ -213,26 +214,31 @@ pub(super) fn merged_list_enter(
     }
     let mut s = c.0;
     s.set(Some(first.clone()));
+    // 落点：有坐标（pointerup 映射偏移，相对合并
+    // 源码 UTF-16）落被点位；无坐标（键盘/程序
+    // 化 click）落合并源码末尾（原版 collapse(false)
+    // 口径，线 X 项5 前恒此路）。同步武装桥的挂载
+    // 守卫（本组件随即卸载，spawn/eval 与旧
+    // setTimeout 60ms 均在此竞速丢失，见
+    // sync_arm_md_focus）。
+    let text_len = doc
+        .read()
+        .iter()
+        .find(|n| n.id.as_deref() == Some(first.as_str()))
+        .map(|n| n.plain_text().encode_utf16().count())
+        .unwrap_or(0);
+    let caret = caret_off
+        .map(|o| o.min(text_len))
+        .unwrap_or(text_len);
     diag::log(
         "EDIT",
         &format!(
-            "md preview -> source edit {first} form=list-group caret=end offset={} (merged={ok}, {} blocks) via={via}",
-            doc.read()
-                .iter()
-                .find(|n| n.id.as_deref() == Some(first.as_str()))
-                .map(|n| n.plain_text().encode_utf16().count())
-                .unwrap_or(0),
-            bids.len()
+            "md preview -> source edit {first} form=list-group caret={caret} offset={caret} (merged={ok}, {} blocks) via={via} src={}",
+            bids.len(),
+            if caret_off.is_some() { "pointer" } else { "fallback" }
         ),
     );
-    // 落点 = 合并源码末尾（原版 use-editor-dom.js:117-135
-    // 对 .md-preview.block 还原后 selectNodeContents +
-    // collapse(false)；M9 审计的 focusOffset 1 是元素
-    // 节点偏移=唯一文本子节点之后，即末尾，复测见
-    // 第八批探针）。同步武装桥的挂载守卫（本组件随即
-    // 卸载，spawn/eval 与旧 setTimeout 60ms 均在此竞
-    // 速丢失，见 sync_arm_md_focus）。
-    sync_arm_md_focus(&first);
+    sync_arm_md_focus_at(&first, caret);
 }
 
 /// 渲染段（web-editor-text-run S2，设计 §2.1）：顶层块序
@@ -1692,11 +1698,27 @@ pub(super) fn enter_md_source(
     s.set(Some(bid.to_string()));
     diag::log(
         "EDIT",
-        &format!("md preview -> source edit {bid} form={form} caret=end offset={caret_off}"),
+        &format!("md preview -> source edit {bid} form={form} caret={caret_off} offset={caret_off} src=enter"),
     );
-    // 同步武装（不再 setTimeout 硬等，与 list-group 同路，
-    // 见 sync_arm_md_focus）。
-    sync_arm_md_focus(bid);
+    // 同步武装真实落点（线 X 项5：旧恒 sync_arm_md_focus
+    // 落末尾、caret_off 只入日志；无坐标入口由调用方
+    // 传文本长即末尾口径不变）。
+    sync_arm_md_focus_at(bid, caret_off);
+}
+
+/// UTF-16 偏移起的子串（落点偏移恒 UTF-16 口径，
+/// 线 X 项3）：off 落代理对中间向下吸附最近字符
+/// 界（与 iOS charOffset 同政策），越界回空串。
+pub(super) fn utf16_from(src: &str, off: usize) -> String {
+    let mut acc = 0usize;
+    for (byte, ch) in src.char_indices() {
+        let w = ch.len_utf16();
+        if acc + w > off {
+            return src[byte..].to_string();
+        }
+        acc += w;
+    }
+    String::new()
 }
 
 /// MD 渲染态的键盘进入口径（与点击同入）：回车/空格视
@@ -1750,7 +1772,13 @@ pub(super) fn md_seed_sel_len(act: &str, src: &str, off: usize) -> usize {
         // 种子后紧跟粗体闭合标记，非 src 结尾形态）。
         let seed = crate::i18n::t("editor.table_col1");
         let seed_len = seed.encode_utf16().count();
-        let at: String = src.chars().skip(off).take(seed.chars().count()).collect();
+        // off 为 UTF-16 落点偏移：按 UTF-16 跳过
+        // （线 X 项3，旧 chars().skip 标量跳过在
+        // 星平面前缀下错位一格）。
+        let at: String = utf16_from(src, off)
+            .chars()
+            .take(seed.chars().count())
+            .collect();
         return if at == seed { seed_len } else { 0 };
     }
     let key = match act {
@@ -1782,10 +1810,6 @@ pub(super) fn sync_arm_md_focus_sel(bid: &str, off: usize, len: usize) {
             );
         }
     }
-}
-
-fn sync_arm_md_focus(bid: &str) {
-    sync_arm_md_focus_at(bid, usize::MAX);
 }
 
 /// md 分类 → 桥侧 kind 名（甲线契约 data-mdkind 的取值
@@ -1905,6 +1929,28 @@ fn is_math_edit_source(plain: &str) -> bool {
         return true;
     }
     !t[2..].contains("$$")
+}
+
+#[cfg(test)]
+mod utf16_offset_tests {
+    use super::utf16_from;
+
+    /// UTF-16 偏移跳过（线 X 项3）：星平面/ZWJ 前缀
+    /// 下落真字位；负对照：标量 skip 旧形态差一格。
+    #[test]
+    fn utf16_from_astral_and_zwj() {
+        // 😀 = 2 UTF-16 / 1 标量：off=2 落 a。
+        assert_eq!(utf16_from("😀ab", 2), "ab");
+        assert_ne!(utf16_from("😀ab", 2), "b");
+        // 切代理对（off=1）向下吸附字符首。
+        assert_eq!(utf16_from("😀ab", 1), "😀ab");
+        // ZWJ 家庭 = 8 UTF-16 / 5 标量：off=8 落 *。
+        assert_eq!(utf16_from("👨‍👩‍👧**b**", 8), "**b**");
+        assert_eq!(utf16_from("👨‍👩‍👧**b**", 10), "b**");
+        // 越界回空、0 回全文。
+        assert_eq!(utf16_from("甲乙", 99), "");
+        assert_eq!(utf16_from("甲乙", 0), "甲乙");
+    }
 }
 
 #[cfg(test)]
