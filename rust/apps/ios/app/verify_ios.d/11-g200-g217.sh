@@ -9128,11 +9128,15 @@ need("SPANPASTE-9 web-image-span", "sendReplaceSpan(nspan, '', 'paste-image')" i
 wf = open("../../../../.github/workflows/ios-simulator.yml", encoding="utf-8").read()
 build = open("build-app2.d/01-core.sh", encoding="utf-8").read()
 need("SPANPASTE-10 scene", '"linex-c2": openLineXC2Scene()' in src.get("MomentSimScenes.swift", "") and "MomentSimLineXC2.swift" in build and "LINEX-C2 PASS" in wf and "func planStructured()" in src.get("MomentSimLineXC2.swift", ""))
+# 成员解析按 id 不按实例（快照换实例后 === 锚失配→旧文本重建，景实证）
+lay = src.get("MomentEditorRunLayout.swift", "")
+res = lay[lay.index("func resolveMembersFromModel("):lay.index("func captureAnchorRun(")]
+need("SPANPASTE-11 resolve-by-id", "$0.id == b.id" in res and "=== b" not in res and "=== anchor" not in res and "instancesChanged" in res)
 print("SPANPASTE FAIL: " + "; ".join(problems) if problems else "SPANPASTE OK")
 PYEOF
 )
 if [ "$SPANOUT" = "SPANPASTE OK" ]; then
-  ok "SPANPASTE-1..10 三面跨段先判/结构化单点与收敛投递/复用 removeSegments·focusJunction/selLocal 钳制仅单段支/恰一步历史/UndoSel 跨段形/双端捕获恢复/跨段派生/Web 图片先删选区/景登记"
+  ok "SPANPASTE-1..11 三面跨段先判/结构化单点与收敛投递/复用 removeSegments·focusJunction/selLocal 钳制仅单段支/恰一步历史/UndoSel 跨段形/双端捕获恢复/跨段派生/Web 图片先删选区/景登记/成员解析按id"
 else
   bad "SPANPASTE 跨段粘贴撤销机制漂移：$SPANOUT"
 fi
