@@ -656,10 +656,9 @@
         && host.contains(preSel.getRangeAt(0).startContainer)) {
       preCaret = caretInfo(host).offset;
     } else {
-      const pr = document.createRange();
-      pr.selectNodeContents(host);
-      pr.setEndAfter(sp);
-      preCaret = pr.toString().length;
+      // 原子后位认源码坐标单点（§77：Range 计长
+      // 不计 <br> 与源码坐标分叉，mdTextUpto 同口径）。
+      preCaret = mdTextUpto(host, sp, sp.childNodes.length).length;
     }
     focusHost(ta);
     if (initialText !== undefined) {

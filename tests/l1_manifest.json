@@ -51,6 +51,7 @@
    "probe_batch3",
    "probe_block_compat",
    "probe_bottom_slot_stack",
+   "probe_card_blank_kb",
    "probe_card_face_align",
    "probe_caret_anchor_normalize",
    "probe_caret_cover_seq",
@@ -409,6 +410,16 @@
    "tier": "baseline",
    "live": true,
    "ios_slice": "slash",
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_card_blank_kb",
+   "file": "tests/probe_card_blank_kb.mjs",
+   "level": "L1",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": "kb-card-blank",
    "contract": "probe",
    "lock_contract": "behavior"
   },
