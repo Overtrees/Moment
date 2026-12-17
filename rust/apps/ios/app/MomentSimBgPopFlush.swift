@@ -14,8 +14,9 @@ extension AuditMdRunner {
     // 支 pop 动画 350ms > 220ms 生效窗、且 runner
     // 强引用 ed，session-end saveNow 恰在生效后
     // 救援，测不出析构丢失；本景以 animated:false
-    // 模拟快速滑回在生效窗内完成卸载。
-    // pop 后重进断言的目标篇 id（景内单例态）。
+    // 模拟快速滑回在生效窗内完成卸载。pop 先行
+    // 记账后置，记账耗时不把 pop 推出窗；窗证据
+    // 行（pop 时刻生效未跑）只作账面、不计 PASS。
     private func bgcPopNowRelease() {
         BgPopState.memoId = ed.item.id
         EditorHostingController.active?
@@ -46,60 +47,60 @@ extension AuditMdRunner {
             EditorHostingController.active != nil
         }) { _ in }
     }
-    private func bgcPopLeg1(attempt: Int) {
-        let idx = 2 + attempt
-        let hex = BgSheetView.bgColors[idx]
+    func planBgPopFlush() {
+        stepWait(30, { self.bgcUI != nil }) { ok in
+            self.log("bgpop setup"
+                + " \(ok ? "ok" : "FAIL")"
+                + " memo=\(self.ed.item.id)")
+            self.bgFlush()
+        }
+        // 腿1：点色 → 生效窗内 pop+释放 → 落盘须
+        // 已是所选色（意图即落盘），重进回读+渲染
+        // 同色。修复前：session-end saveNow 存旧色、
+        // 生效回调的防抖落盘随析构丢失。
         bgcOpenSheet("pf")
         step(1.0) {
-            let f = self.bgcUI?.bgDotFrames[idx]
+            let f = self.bgcUI?.bgDotFrames[2]
                 ?? .zero
             self.bgcTap("dot-pf", f.midX, f.midY)
         }
         stepFast(40, {
             self.bgcUI?.bgClosing == true
         }) { ok in
+            let hex = BgSheetView.bgColors[2]
             let inWindow = ok
                 && self.ed?.bgColor != hex
+            self.bgcPopNowRelease()
             self.log("bgpop pf-window"
-                + " attempt=\(attempt)"
                 + " inwindow=\(inWindow ? 1 : 0)")
-            self.bgFlush()
-            if !inWindow && attempt < 2 {
-                self.bgcWaitDismissed()
-                self.bgcPopLeg1(attempt: attempt + 1)
-                return
-            }
             self.log("bgpop pf-tap"
                 + " \(ok ? "landed" : "FAIL")")
             self.bgFlush()
-            self.bgcPopNowRelease()
-            self.step(1.8) {
-                let p = self.bgcPersistedById()
-                self.log("bgpop persisted"
-                    + " \(p == hex ? "PASS" : "FAIL")"
-                    + " stored=\(p ?? "nil")")
-                self.bgFlush()
-            }
-            self.bgcRepushById()
-            self.stepWait(8, {
-                self.ed != nil
-                    && self.ed.bgColor == hex
-            }) { ok2 in
-                self.log("bgpop reenter"
-                    + " \(ok2 ? "PASS" : "FAIL")"
-                    + " bg=\(self.ed?.bgColor ?? "nil")")
-                self.bgFlush()
-            }
-            self.step(1.0) {
-                let (ok3, rgb) = self.bgcRendered(hex)
-                self.log("bgpop rendered"
-                    + " \(ok3 ? "PASS" : "FAIL") \(rgb)")
-                self.bgFlush()
-                self.bgcPopLeg2(attempt: 0)
-            }
         }
-    }
-    private func bgcPopLeg2(attempt: Int) {
+        let hex2 = BgSheetView.bgColors[2]
+        step(1.8) {
+            let p = self.bgcPersistedById()
+            self.log("bgpop persisted"
+                + " \(p == hex2 ? "PASS" : "FAIL")"
+                + " stored=\(p ?? "nil")")
+            self.bgFlush()
+        }
+        bgcRepushById()
+        stepWait(8, {
+            self.ed != nil && self.ed.bgColor == hex2
+        }) { ok in
+            self.log("bgpop reenter"
+                + " \(ok ? "PASS" : "FAIL")"
+                + " bg=\(self.ed?.bgColor ?? "nil")")
+            self.bgFlush()
+        }
+        step(1.0) {
+            let (ok, rgb) = self.bgcRendered(hex2)
+            self.log("bgpop rendered"
+                + " \(ok ? "PASS" : "FAIL") \(rgb)")
+            self.bgFlush()
+        }
+        // 腿2：移除色同窗 pop，落盘须已摘除。
         bgcOpenSheet("pr")
         stepWait(10, {
             (self.bgcUI?.bgRemoveFrame?.width ?? 0)
@@ -113,53 +114,29 @@ extension AuditMdRunner {
         }) { ok in
             let inWindow = ok
                 && self.ed?.bgColor != nil
+            self.bgcPopNowRelease()
             self.log("bgpop pr-window"
-                + " attempt=\(attempt)"
                 + " inwindow=\(inWindow ? 1 : 0)")
-            self.bgFlush()
-            if !inWindow && attempt < 2 {
-                // 生效已跑（色已摘）：正常重选一色
-                // 落定后再试移除腿。
-                self.bgcWaitDismissed()
-                self.bgcOpenSheet("pr")
-                self.step(1.0) {
-                    let f = self.bgcUI?.bgDotFrames[2]
-                        ?? .zero
-                    self.bgcTap("dot-pr", f.midX, f.midY)
-                }
-                self.bgcWaitDismissed()
-                self.stepWait(8, {
-                    self.ed?.bgColor
-                        == BgSheetView.bgColors[2]
-                }) { _ in }
-                self.bgcPopLeg2(attempt: attempt + 1)
-                return
-            }
             self.log("bgpop pr-tap"
                 + " \(ok ? "landed" : "FAIL")")
             self.bgFlush()
-            self.bgcPopNowRelease()
-            self.step(1.8) {
-                let p = self.bgcPersistedById()
-                self.log("bgpop remove-persisted"
-                    + " \(p == nil ? "PASS" : "FAIL")"
-                    + " stored=\(p ?? "nil")")
-                self.bgFlush()
-            }
-            self.bgcRepushById()
-            self.stepWait(8, {
-                self.ed != nil
-                    && self.ed.bgColor == nil
-            }) { ok2 in
-                self.log("bgpop remove-reenter"
-                    + " \(ok2 ? "PASS" : "FAIL")"
-                    + " bg=\(self.ed?.bgColor ?? "nil")")
-                self.bgFlush()
-                self.bgcPopLeg3()
-            }
         }
-    }
-    private func bgcPopLeg3() {
+        step(1.8) {
+            let p = self.bgcPersistedById()
+            self.log("bgpop remove-persisted"
+                + " \(p == nil ? "PASS" : "FAIL")"
+                + " stored=\(p ?? "nil")")
+            self.bgFlush()
+        }
+        bgcRepushById()
+        stepWait(8, {
+            self.ed != nil && self.ed.bgColor == nil
+        }) { ok in
+            self.log("bgpop remove-reenter"
+                + " \(ok ? "PASS" : "FAIL")"
+                + " bg=\(self.ed?.bgColor ?? "nil")")
+            self.bgFlush()
+        }
         // 腿3：取消关闭不改色（正常选色落定后开表
         // 点遮罩取消，落盘与模型恒保持所选色）。
         bgcOpenSheet("pc")
@@ -194,25 +171,6 @@ extension AuditMdRunner {
                 + " stored=\(p ?? "nil")")
             self.bgFlush()
         }
-    }
-    func planBgPopFlush() {
-        stepWait(30, { self.bgcUI != nil }) { ok in
-            self.log("bgpop setup"
-                + " \(ok ? "ok" : "FAIL")"
-                + " memo=\(self.ed.item.id)")
-            self.bgFlush()
-        }
-        // 腿1：点色 → 生效窗内 pop+释放 → 落盘须
-        // 已是所选色（意图即落盘），重进回读+渲染
-        // 同色。修复前：onDisappear/session-end
-        // saveNow 存旧色、生效回调的防抖落盘随析构
-        // 丢失，本腿必红。窗内判据：pop 时刻模型
-        // bgColor 尚未翻转为所选色（生效未跑）；
-        // CI 慢拍使生效先跑时换色重试（≤3 次），
-        // 窗证据行不计入 PASS 计数。
-        // 腿2/腿3 由腿1/腿2 收尾闭包链式入队
-        // （重试入队不越序）。
-        bgcPopLeg1(attempt: 0)
     }
 }
 #endif
