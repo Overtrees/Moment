@@ -274,6 +274,7 @@ mod tests {
             image_plain: String::new(),
             img_alt: String::new(),
             att_name: String::new(),
+            caption: String::new(),
         };
         for (src, want) in [
             ("**粗**", "**粗**"),
@@ -296,7 +297,6 @@ mod tests {
                 &HashMap::new(),
                 &HashMap::new(),
                 &labels,
-                &HashMap::new(),
             );
             assert!(md.contains(want), "src={src} want={want} md={md}");
         }
@@ -311,7 +311,6 @@ mod tests {
             &HashMap::new(),
             &HashMap::new(),
             &labels,
-            &HashMap::new(),
         );
         assert!(md.contains("粗斜") && md.contains("**"), "{md}");
         // 公式往返：children 公式原子导出为原子 MD
@@ -326,7 +325,6 @@ mod tests {
             &HashMap::new(),
             &HashMap::new(),
             &labels,
-            &HashMap::new(),
         );
         assert!(md.contains("x+1"), "{md}");
     }

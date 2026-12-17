@@ -207,7 +207,6 @@
   "export.pdf_failed": "PDF export failed. Please try again.",
   "export.title": "Export Note",
   "export.video": "Video",
-  "export.itc_caption_prefix": "Note: ",
   "export.header_aria": "Note header",
   "export.gallery_aria": "Image gallery",
   "export.itc_empty": "Tap to view full text",

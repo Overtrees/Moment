@@ -5604,7 +5604,7 @@ sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
 echo "---"
-echo "§89 MD 导出整链单源锁（导出整链下沉批：core export_md 唯一拼装、Web 门面注入、卡臂冻结登记）"
+echo "§89 MD 导出整链单源锁（导出下沉 A 改判：core export_md 唯一拼装含卡臂单源、注入面退役、Web 门面薄转）"
 python3 - "$WEB" <<'PYEOF'
 import pathlib, sys
 web = pathlib.Path(sys.argv[1])
@@ -5619,30 +5619,36 @@ if not core_path.exists():
     core = ""
 else:
     core = core_path.read_text(encoding="utf-8")
-# core 定义恰一 + 往返探针/分叉裁定测在位
+# core 定义恰一 + 往返探针/分叉裁定/卡臂单源测在位
+# （下沉 A：卡臂归 core card_block_md 单源、注入面退役）
 if core.count("pub fn memo_to_markdown(") != 1:
     bad("core memo_to_markdown 定义应恰一处")
 for needle in ("roundtrip_export_reparses",
                "divergence_rulings_text_arms",
-               "card_blocks_injected_verbatim",
-               "EXPORT_MD_CARD_TYPES"):
+               "card_arms_single_source",
+               "EXPORT_MD_CARD_TYPES",
+               "pub fn is_export_md_card_block(",
+               "fn card_block_md("):
     if needle not in core:
         bad(f"core export_md 缺 {needle}")
+if "card_blocks: &" in core:
+    bad("core memo_to_markdown 注入参 card_blocks 回潮（下沉 A 已退役）")
 exp = (web / "src/editor/export.rs").read_text(encoding="utf-8")
-# Web 门面消费 core + 卡臂登记保留
+# Web 门面薄转 core + caption 模板标签注入
 for needle in ("moment_core::memo_to_markdown(",
-               "moment_core::is_export_md_card_block(",
-               "fn card_block_md("):
+               '"export.md_caption"'):
     if needle not in exp:
-        bad(f"export.rs 门面/卡臂缺 {needle}")
-# 非卡臂旧实现零残留（复活即红，负对照）
+        bad(f"export.rs 门面缺 {needle}")
+# 旧注入面与非卡臂旧实现零残留（复活即红，负对照）
 for name in ("fn block_md_str(", "fn list_item_md(",
              "fn md_inline_node(", "fn md_wraps(",
-             "fn list_md(", "fn md_image("):
+             "fn list_md(", "fn md_image(",
+             "moment_core::is_export_md_card_block(",
+             "fn card_block_md("):
     if name in exp:
-        bad(f"export.rs 非卡臂旧实现残留 {name}（应下沉 core）")
+        bad(f"export.rs 旧实现/注入面残留 {name}（应下沉 core）")
 if not fail:
-    print("✓ §89 MD 导出单源：core 定义恰一 + 往返/分叉/卡臂注入测在位、Web 门面消费、非卡臂零残留、卡臂冻结登记")
+    print("✓ §89 MD 导出单源：core 定义恰一 + 往返/分叉/卡臂单源测在位、Web 门面薄转、注入面与旧实现零残留")
 sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1

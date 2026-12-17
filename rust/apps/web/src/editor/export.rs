@@ -1006,16 +1006,12 @@ fn export_img_html(
     }
 }
 
-/// 链接/音乐卡（原版 renderLinkCard 口径）。
+/// 链接/音乐卡（下沉 A：模板与统一判定单源
+/// core `export_link_card_html`，本面只抽 meta
+/// 字段与本地化回退标签；未解析骨架判定先行）。
 fn export_link_card_html(node: &Node, is_music: bool, out: &mut String) {
-    // 未解析音乐卡（用户 2026-12-09 裁定）：编
-    // 辑页呈 loading 骨架、模型导出此前以 URL
-    // 充标题出 URL 卡——判定与模板走 core 单
-    // 源（music_card_export_is_skeleton /
-    // export_music_skeleton_html），与 iOS 导出
-    // 同构；已解析卡不入本支、不回退。快照路
-    // 本就克隆编辑页骨架 DOM、本支补模型渲染
-    // 路（兜底/列表多选）与之对齐。
+    // 未解析音乐卡（用户 2026-12-09 裁定）：判
+    // 定与模板走 core 单源，已解析卡不入本支。
     if is_music
         && moment_core::music_card_export_is_skeleton(
             node.status.as_deref().unwrap_or(""),
@@ -1033,12 +1029,6 @@ fn export_link_card_html(node: &Node, is_music: bool, out: &mut String) {
         ));
         return;
     }
-    let url = node.url.as_deref().unwrap_or("").trim().to_string();
-    // C-30：统一走共享白名单（大小写不敏感 + 混淆防护），
-    // 卡片场景再收紧为仅 http(s)——相对引用/mailto 不成
-    // 卡链（收紧判定单源在 core safe_http_only_url，
-    // A6 下沉）。
-    let url = moment_core::safe_http_only_url(&url);
     let meta = node.meta.clone().unwrap_or(Value::Null);
     let mget = |k: &str| {
         meta.get(k)
@@ -1046,148 +1036,56 @@ fn export_link_card_html(node: &Node, is_music: bool, out: &mut String) {
             .unwrap_or("")
             .to_string()
     };
-    let title = {
-        let t = mget("title");
-        if !t.is_empty() {
-            t
-        } else {
-            let n = mget("name");
-            if !n.is_empty() {
-                n
-            } else if !url.is_empty() {
-                url.clone()
-            } else if is_music {
-                crate::i18n::t("export.music_link")
-            } else {
-                crate::i18n::t("export.web_link")
-            }
-        }
-    };
-    let subtitle = mget("subtitle");
-    let source = mget("source");
-    // C-30：封面走共享图片白名单并以净化值作 src（此前
-    // 前缀口径放行 data:image/svg+xml 等，与原版不符）
-    let cover = moment_core::safe_image_url(&mget("cover"));
-    let cover_ok = !cover.is_empty();
-    let label = if is_music { "🎵" } else { "🔗" };
-    let mut card = String::from("<span class=\"lkc-card\">");
-    if cover_ok {
-        card.push_str(&format!(
-            "<span class=\"lkc-cover\"><img class=\"lkc-cover-image\" src=\"{}\" alt=\"\"></span>",
-            moment_core::escape_attr(&cover)
-        ));
-    }
-    card.push_str(&format!(
-        "<span class=\"lkc-body{}\"><span class=\"lkc-title\">{}</span>",
-        if cover_ok { " has-cover" } else { "" },
-        moment_core::escape_text(&title)
-    ));
-    if !subtitle.is_empty() {
-        card.push_str(&format!(
-            "<span class=\"lkc-subtitle\">{}</span>",
-            moment_core::escape_text(&subtitle)
-        ));
-    }
-    card.push_str(&format!(
-        "<span class=\"lkc-source\"><span class=\"lkc-source-icon\">{label}</span>"
-    ));
-    if !source.is_empty() {
-        card.push_str(&format!(
-            "<span class=\"lkc-source-dot\"></span><span class=\"lkc-source-text\">{}</span>",
-            moment_core::escape_text(&source)
-        ));
-    }
-    card.push_str("</span></span></span>");
-    out.push_str(&format!(
-        "<div class=\"note-media note-link-card{}\">{}</div>",
-        if is_music { " note-music-card" } else { "" },
-        if url.is_empty() {
-            card.clone()
-        } else {
-            format!(
-                "<a class=\"lkc-link\" href=\"{}\" target=\"_blank\" rel=\"noopener noreferrer\">{}</a>",
-                moment_core::escape_attr(&url),
-                card
-            )
-        }
+    out.push_str(&moment_core::export_link_card_html(
+        is_music,
+        node.url.as_deref().unwrap_or(""),
+        &mget("title"),
+        &mget("name"),
+        &mget("subtitle"),
+        &mget("source"),
+        &mget("type"),
+        &mget("cover"),
+        &crate::i18n::t("export.music_link"),
+        &crate::i18n::t("export.web_link"),
     ));
 }
 
-/// 文件卡（附件非图片形 / musicCard 带 fileId 的音频附件
-/// 文件行共用）：文件名 + MIME·大小 + 下载链接（文件缺失
-/// 时纯卡片无链接）。
+/// 文件卡（下沉 A：模板与 meta 拼法单源 core
+/// `export_file_card_html`，本面只查文件表与
+/// 节点名）。
 fn export_file_card_html(
     node: &Node,
     files: &std::collections::HashMap<String, ExportFile>,
     out: &mut String,
 ) {
     let f = crate::blocks::file_id(node).and_then(|id| files.get(&id));
-    let name = f
-        .map(|x| x.name.clone())
-        .or_else(|| node.name.clone())
-        .unwrap_or_else(|| crate::i18n::t("export.att_name"));
-    let meta = f.map(|x| {
-        if x.size > 0 {
-            format!("{} · {}", x.mime, moment_core::format_bytes(x.size as u64))
-        } else {
-            x.mime.clone()
-        }
-    });
-    let card = format!(
-        "<span class=\"attachment-icon\">📎</span><span class=\"attachment-info\"><span class=\"attachment-name\">{}</span>{}</span><span class=\"attachment-hint\">{}</span>",
-        moment_core::escape_text(&name),
-        meta.map(|m| format!(
-            "<span class=\"attachment-meta\">{}</span>",
-            moment_core::escape_text(&m)
-        ))
-        .unwrap_or_default(),
-        moment_core::escape_text(&crate::i18n::t("export.att_download"))
-    );
-    out.push_str("<div class=\"note-media attachment-card\">");
-    match f {
-        Some(file) => out.push_str(&format!(
-            "<a href=\"{}\" download=\"{}\">{}</a>",
-            file.data_url,
-            moment_core::escape_attr(&file.name),
-            card
-        )),
-        None => out.push_str(&format!(
-            "<span class=\"attachment-card-inner\">{}</span>",
-            card
-        )),
-    }
-    out.push_str("</div>");
+    out.push_str(&moment_core::export_file_card_html(
+        f.is_some(),
+        f.map(|x| x.name.as_str()).unwrap_or(""),
+        f.map(|x| x.mime.as_str()).unwrap_or(""),
+        f.map(|x| x.size as i64).unwrap_or(0),
+        f.map(|x| x.data_url.as_str()).unwrap_or(""),
+        node.name.as_deref().unwrap_or(""),
+        &crate::i18n::t("export.att_name"),
+        &crate::i18n::t("export.att_download"),
+    ));
 }
 
-/// 视频块（原版无此块、本应用扩展形态）：文件形出可播放
-/// 的 <video>（data: 内嵌），URL 形过 http(s) 白名单直出，
-/// 皆无时占位（与编辑器 media.video_no_src 占位同义）。
+/// 视频块（下沉 A：文件优先 + http(s) 白名单 +
+/// preload/aria-label 单源 core
+/// `export_video_html`，本面只查文件表与 URL）。
 fn export_video_html(
     node: &Node,
     files: &std::collections::HashMap<String, ExportFile>,
     out: &mut String,
 ) {
     let f = crate::blocks::file_id(node).and_then(|id| files.get(&id));
-    if let Some(file) = f {
-        out.push_str(&format!(
-            "<div class=\"note-media note-video\"><video controls src=\"{}\" aria-label=\"{}\"></video></div>",
-            file.data_url,
-            moment_core::escape_attr(&file.name)
-        ));
-        return;
-    }
-    let url = node.url.as_deref().unwrap_or("").trim();
-    let safe = moment_core::safe_http_only_url(url);
-    if !safe.is_empty() {
-        out.push_str(&format!(
-            "<div class=\"note-media note-video\"><video controls src=\"{}\"></video></div>",
-            moment_core::escape_attr(&safe)
-        ));
-        return;
-    }
-    out.push_str(&format!(
-        "<div class=\"media-placeholder\">{}</div>",
-        moment_core::escape_text(&crate::i18n::t("export.video_failed"))
+    out.push_str(&moment_core::export_video_html(
+        f.is_some(),
+        f.map(|x| x.name.as_str()).unwrap_or(""),
+        f.map(|x| x.data_url.as_str()).unwrap_or(""),
+        node.url.as_deref().unwrap_or(""),
+        &crate::i18n::t("export.video_failed"),
     ));
 }
 
@@ -1377,32 +1275,19 @@ fn block_html(
                 _ => export_file_card_html(node, files, out),
             }
         }
-        "imgTextCard" => {
+        // 图文卡/行（下沉 A：图片链与模板单源 core
+        // `export_img_text_html`，本面只查文件表与
+        // attrs.url；URL 回退补齐跨端存量图）。
+        "imgTextCard" | "imageTextRow" => {
             let f = crate::blocks::file_id(node).and_then(|id| files.get(&id));
-            let text = node.plain_text();
-            out.push_str("<figure class=\"note-media img-text-card\">");
-            export_img_html(f, "itc-image", out);
-            out.push_str(&format!(
-                "<figcaption class=\"itc-text\">{}</figcaption></figure>",
-                if text.is_empty() {
-                    format!("<span class=\"muted\">{}</span>", moment_core::escape_text(&crate::i18n::t("export.card_text_hint")))
-                } else {
-                    moment_core::escape_text(&text)
-                }
-            ));
-        }
-        "imageTextRow" => {
-            let f = crate::blocks::file_id(node).and_then(|id| files.get(&id));
-            let text = node.plain_text();
-            out.push_str("<figure class=\"note-media img-text-row\"><div class=\"itr-img\">");
-            export_img_html(f, "itr-image", out);
-            out.push_str(&format!(
-                "</div><figcaption class=\"itr-text\">{}</figcaption></figure>",
-                if text.is_empty() {
-                    format!("<span class=\"muted\">{}</span>", moment_core::escape_text(&crate::i18n::t("export.card_text_hint")))
-                } else {
-                    moment_core::escape_text(&text)
-                }
+            out.push_str(&moment_core::export_img_text_html(
+                ty == "imageTextRow",
+                &node.plain_text(),
+                &crate::i18n::t("export.card_text_hint"),
+                &crate::i18n::t("export.img_failed"),
+                f.map(|x| x.data_url.as_str()).unwrap_or(""),
+                f.map(|x| x.name.as_str()).unwrap_or(""),
+                node.attrs.url.as_deref().unwrap_or(""),
             ));
         }
         "link-card" => export_link_card_html(node, false, out),
@@ -1472,10 +1357,8 @@ fn block_html(
 /// （原版 export.js toSemanticMarkdown 口径与分叉
 /// 裁定见 core 模块头），本面只做平台注入——文件
 /// 表/附件名表（manifest）/本地化文案/卡块预渲染。
-/// 卡臂冻结登记：imgTextCard/imageTextRow/link-card/
-/// musicCard/embedCard 五型臂仍在本文件
-/// `card_block_md` 原样持有、按块下标预渲染注入
-/// core，卡块机制与臂行为本批不动。
+/// 卡臂已下沉 core（下沉 A）：五型臂单源
+/// core `card_block_md`，本面不再预渲染注入。
 pub(crate) fn memo_to_markdown(
     title: &str,
     doc: &[Node],
@@ -1519,28 +1402,8 @@ pub(crate) fn memo_to_markdown(
         image_plain: crate::i18n::t("export.md_image_plain"),
         img_alt: crate::i18n::t("export.img_alt"),
         att_name: crate::i18n::t("export.att_name"),
+        caption: crate::i18n::t("export.md_caption"),
     };
-    let card_blocks: std::collections::HashMap<usize, String> =
-        doc.iter()
-            .enumerate()
-            .filter(|(_, node)| {
-                moment_core::is_export_md_card_block(
-                    node.node_type.as_deref().unwrap_or(""),
-                )
-            })
-            .map(|(i, node)| {
-                (
-                    i,
-                    card_block_md(
-                        node,
-                        files,
-                        &core_files,
-                        &att_names,
-                        &labels,
-                    ),
-                )
-            })
-            .collect();
     let doc_value = match serde_json::to_value(doc) {
         Ok(v) => v,
         Err(e) => {
@@ -1559,83 +1422,7 @@ pub(crate) fn memo_to_markdown(
         &core_files,
         &att_names,
         &labels,
-        &card_blocks,
     )
-}
-
-/// MD 导出卡臂（冻结登记，见 `memo_to_markdown`
-/// 门面注）：五卡型臂行为与下沉前逐字一致，仅
-/// 图片式改消费 core `export_md_image` 单点。
-fn card_block_md(
-    node: &Node,
-    files: &std::collections::HashMap<String, ExportFile>,
-    core_files: &std::collections::HashMap<
-        String,
-        moment_core::ExportMdFile,
-    >,
-    att_names: &std::collections::HashMap<String, String>,
-    labels: &moment_core::ExportMdLabels,
-) -> String {
-    let ty = node.node_type.as_deref().unwrap_or("paragraph");
-    let text = node.plain_text();
-    match ty {
-        "imgTextCard" | "imageTextRow" => {
-            let fid = crate::blocks::file_id(node);
-            let img = moment_core::export_md_image(
-                fid.as_ref().and_then(|id| core_files.get(id)),
-                fid.as_ref()
-                    .and_then(|id| att_names.get(id))
-                    .map(String::as_str),
-                labels,
-            );
-            let caption = text.trim();
-            if caption.is_empty() {
-                img
-            } else {
-                format!(
-                    "{img}\n\n{}",
-                    crate::i18n::tf(
-                        "export.md_caption",
-                        &[("caption", caption)]
-                    )
-                )
-            }
-        }
-        // 带 fileId 的 musicCard 是音频附件文件行：与
-        // attachment 非图片形同口径（📎 名），不走链接卡臂。
-        "musicCard"
-            if crate::blocks::file_id(node)
-                .map(|id| files.contains_key(&id))
-                .unwrap_or(false) =>
-        {
-            let name = crate::blocks::file_id(node)
-                .and_then(|id| files.get(&id))
-                .map(|x| x.name.clone())
-                .unwrap_or_else(|| crate::i18n::t("export.att_name"));
-            format!("📎 {name}")
-        }
-        "link-card" | "musicCard" => {
-            let url = node.url.as_deref().unwrap_or("").trim().to_string();
-            if !(url.starts_with("http://")
-                || url.starts_with("https://"))
-            {
-                return text;
-            }
-            let label = node
-                .meta
-                .as_ref()
-                .and_then(|m| m.get("title").or_else(|| m.get("name")))
-                .and_then(|v| v.as_str())
-                .filter(|s| !s.is_empty())
-                .unwrap_or(&url)
-                .replace('\\', "\\\\")
-                .replace('[', "\\[")
-                .replace(']', "\\]");
-            format!("[{}]({})", label, moment_core::md_url(&url))
-        }
-        // embedCard：下沉前走默认臂正文原样，冻结保留。
-        _ => text,
-    }
 }
 
 /// 浏览器下载一段文本（原版下载口径：a[download] 挂进 body
@@ -2285,12 +2072,17 @@ mod tests {
             },
         );
         let html = doc_to_html("t", &doc, "", None, "", &bare_assets(), &files, None);
+        // 下沉 A 统一：双形带 preload="metadata"
+        // （core export_video_html 单源），断言锁
+        // 行为（可播 + preload + 源）不锁属性序。
         assert!(
-            html.contains("<video controls src=\"data:video/mp4;base64,AAAA\""),
+            html.contains("<video controls")
+                && html.contains("preload=\"metadata\"")
+                && html.contains("src=\"data:video/mp4;base64,AAAA\""),
             "video file arm missing: {html}"
         );
         assert!(
-            html.contains("<video controls src=\"https://example.com/clip.mp4\""),
+            html.contains("src=\"https://example.com/clip.mp4\""),
             "video url arm missing: {html}"
         );
         assert!(

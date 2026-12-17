@@ -922,12 +922,12 @@ pub fn md_heading_escape(title: String) -> String {
 /// 经本函数。doc_json 为块 JSON 数组串；files_json
 /// 为 fid → {name,mime,dataUrl} 对象串；
 /// att_names_json 为 fid → 名对象串；labels_json
-/// 为 {imageNamed,imagePlain,imgAlt,attName} 本地
-/// 化文案对象串；card_blocks_json 为卡块下标（字
-/// 符串键）→ 平台预渲染串对象串（卡臂冻结、原
-/// 生侧预渲染注入，见 core export_md 模块头）。
-/// 任一入参非法 JSON 回空串（合法文档恒非空、
-/// 至少一个换行，空串可判失败，门面记 Diag）。
+/// 为 {imageNamed,imagePlain,imgAlt,attName,
+/// caption} 本地化文案对象串（卡臂已下沉 core，
+/// 平台预渲染注入面退役，见 core export_md 模
+/// 块头）。任一入参非法 JSON 回空串（合法文档
+/// 恒非空、至少一个换行，空串可判失败，门面
+/// 记 Diag）。
 #[uniffi::export]
 pub fn export_markdown_json(
     title: String,
@@ -935,7 +935,6 @@ pub fn export_markdown_json(
     files_json: String,
     att_names_json: String,
     labels_json: String,
-    card_blocks_json: String,
 ) -> String {
     let Ok(doc) =
         serde_json::from_str::<serde_json::Value>(&doc_json)
@@ -960,25 +959,12 @@ pub fn export_markdown_json(
     >(&labels_json) else {
         return String::new();
     };
-    let Ok(card_raw) = serde_json::from_str::<
-        std::collections::HashMap<String, String>,
-    >(&card_blocks_json) else {
-        return String::new();
-    };
-    let card_blocks: std::collections::HashMap<usize, String> =
-        card_raw
-            .into_iter()
-            .filter_map(|(k, v)| {
-                k.parse::<usize>().ok().map(|i| (i, v))
-            })
-            .collect();
     moment_core::memo_to_markdown(
         &title,
         &doc,
         &files,
         &att_names,
         &labels,
-        &card_blocks,
     )
 
 }
@@ -1291,6 +1277,112 @@ pub fn export_gallery_html(
     inner: String,
 ) -> String {
     moment_core::export_gallery_html(&aria_label, &inner)
+}
+
+/// HTML 导出链接/音乐卡臂单源直出（下沉 A）：
+/// core export_link_card_html 为唯一实现（哔哩
+/// 哔哩隐/has-cover 统一），meta 字段与本地化
+/// 回退标签由原生派生面喂参；未解析骨架判定
+/// 先行（music_card_export_is_skeleton）。
+#[uniffi::export]
+#[allow(clippy::too_many_arguments)]
+pub fn export_link_card_html(
+    is_music: bool,
+    url: String,
+    meta_title: String,
+    meta_name: String,
+    subtitle: String,
+    source: String,
+    meta_type: String,
+    cover: String,
+    music_label: String,
+    web_label: String,
+) -> String {
+    moment_core::export_link_card_html(
+        is_music,
+        &url,
+        &meta_title,
+        &meta_name,
+        &subtitle,
+        &source,
+        &meta_type,
+        &cover,
+        &music_label,
+        &web_label,
+    )
+}
+
+/// HTML 导出文件卡臂单源直出（下沉 A）：core
+/// export_file_card_html 为唯一实现（meta 拼
+/// 法统一），文件表查取与节点名由原生喂参。
+#[uniffi::export]
+#[allow(clippy::too_many_arguments)]
+pub fn export_file_card_html(
+    has_file: bool,
+    file_name: String,
+    mime: String,
+    size: i64,
+    data_url: String,
+    node_name: String,
+    fallback_name: String,
+    download_label: String,
+) -> String {
+    moment_core::export_file_card_html(
+        has_file,
+        &file_name,
+        &mime,
+        size,
+        &data_url,
+        &node_name,
+        &fallback_name,
+        &download_label,
+    )
+}
+
+/// HTML 导出图文卡/行臂单源直出（下沉 A）：
+/// core export_img_text_html 为唯一实现（文件
+/// →URL→占位链统一），文件与 URL 原始串由原
+/// 生派生面喂参。
+#[uniffi::export]
+#[allow(clippy::too_many_arguments)]
+pub fn export_img_text_html(
+    is_row: bool,
+    text: String,
+    empty_label: String,
+    img_failed_label: String,
+    file_data_url: String,
+    file_name: String,
+    url: String,
+) -> String {
+    moment_core::export_img_text_html(
+        is_row,
+        &text,
+        &empty_label,
+        &img_failed_label,
+        &file_data_url,
+        &file_name,
+        &url,
+    )
+}
+
+/// HTML 导出视频臂单源直出（下沉 A）：core
+/// export_video_html 为唯一实现（文件优先 +
+/// http(s) 白名单 + preload/aria-label）。
+#[uniffi::export]
+pub fn export_video_html(
+    has_file: bool,
+    file_name: String,
+    data_url: String,
+    url: String,
+    placeholder_label: String,
+) -> String {
+    moment_core::export_video_html(
+        has_file,
+        &file_name,
+        &data_url,
+        &url,
+        &placeholder_label,
+    )
 }
 
 /// 音乐卡未解析骨架导出判定单源直出（用户
@@ -1974,8 +2066,8 @@ mod tests {
     #[test]
     fn export_markdown_ffi_contract() {
         // MD 导出整链单源锁（导出整链下沉批）：FFI
-        // 面与 core export_md 面逐字相等（含卡块预
-        // 渲染注入、文件表/文案注入）；非法 JSON
+        // 面与 core export_md 面逐字相等（含卡臂
+        // core 单源、文件表/文案注入）；非法 JSON
         // 任一面回空串负对照（合法文档恒非空）。
         let doc = serde_json::json!([
             {"type":"heading","attrs":{"level":2},
@@ -1998,19 +2090,14 @@ mod tests {
             image_plain: "[图片]".into(),
             img_alt: "图片".into(),
             att_name: "附件".into(),
+            caption: "说明：{caption}".into(),
         };
-        let mut cards = std::collections::HashMap::new();
-        cards.insert(
-            2usize,
-            "[示例站](https://example.com)".to_string(),
-        );
         let expect = moment_core::memo_to_markdown(
             "篇题",
             &doc,
             &files,
             &std::collections::HashMap::new(),
             &labels,
-            &cards,
         );
         let got = super::export_markdown_json(
             "篇题".into(),
@@ -2018,20 +2105,18 @@ mod tests {
             r#"{"img1":{"name":"图.png","mime":"image/png","dataUrl":"data:image/png;base64,AAA="}}"#
                 .into(),
             "{}".into(),
-            r#"{"imageNamed":"[图片：{name}]","imagePlain":"[图片]","imgAlt":"图片","attName":"附件"}"#
+            r#"{"imageNamed":"[图片：{name}]","imagePlain":"[图片]","imgAlt":"图片","attName":"附件","caption":"说明：{caption}"}"#
                 .into(),
-            r#"{"2":"[示例站](https://example.com)"}"#.into(),
         );
         assert_eq!(got, expect);
         assert!(got.contains("## **题**"), "{got}");
         assert!(got.contains("![图.png](data:image/png"), "{got}");
         assert!(got.contains("[示例站](https://example.com)"), "{got}");
         for bad in [
-            ("x", "{}", "{}", "{}", "{}"),
-            ("[]", "x", "{}", "{}", "{}"),
-            ("[]", "{}", "x", "{}", "{}"),
-            ("[]", "{}", "{}", "x", "{}"),
-            ("[]", "{}", "{}", "{}", "x"),
+            ("x", "{}", "{}", "{}"),
+            ("[]", "x", "{}", "{}"),
+            ("[]", "{}", "x", "{}"),
+            ("[]", "{}", "{}", "x"),
         ] {
             assert_eq!(
                 super::export_markdown_json(
@@ -2040,7 +2125,6 @@ mod tests {
                     bad.1.into(),
                     bad.2.into(),
                     bad.3.into(),
-                    bad.4.into(),
                 ),
                 ""
             );
@@ -2050,7 +2134,6 @@ mod tests {
             super::export_markdown_json(
                 "".into(),
                 "[]".into(),
-                "{}".into(),
                 "{}".into(),
                 "{}".into(),
                 "{}".into(),
@@ -2750,6 +2833,15 @@ mod tests {
         // export_music_skeleton_html（23514）两
         // 条，92→94，其余逐值不变（bindgen 重生
         // diff 纯新增实证）。
+        // 2026-12-17 导出下沉 A：新增卡臂四函数
+        // （export_link_card_html 51445 /
+        // export_file_card_html 9966 /
+        // export_img_text_html 27106 /
+        // export_video_html 20781），100→104；
+        // export_markdown_json 签名瘦身（删
+        // card_blocks_json 注入参）checksum
+        // 30654→6272，其余逐值不变（bindgen 重
+        // 生 diff 纯增量 + 本项实证）。
         // 2026-12-14 线 I3 标记文法单源：新增
         // inline_mark_spans_json（42690）/
         // marked_children_json（51582）两条，94→96，
@@ -2787,6 +2879,10 @@ mod tests {
             assert_eq!(uniffi_moment_ffi_checksum_func_export_figure_html(), 22783);
             assert_eq!(uniffi_moment_ffi_checksum_func_export_gallery_html(), 54838);
             assert_eq!(uniffi_moment_ffi_checksum_func_export_music_skeleton_html(), 23514);
+            assert_eq!(uniffi_moment_ffi_checksum_func_export_link_card_html(), 51445);
+            assert_eq!(uniffi_moment_ffi_checksum_func_export_file_card_html(), 9966);
+            assert_eq!(uniffi_moment_ffi_checksum_func_export_img_text_html(), 27106);
+            assert_eq!(uniffi_moment_ffi_checksum_func_export_video_html(), 20781);
             assert_eq!(uniffi_moment_ffi_checksum_func_music_card_export_is_skeleton(), 46873);
             assert_eq!(uniffi_moment_ffi_checksum_func_export_heading_html(), 46531);
             assert_eq!(uniffi_moment_ffi_checksum_func_export_img_html(), 52138);
@@ -2821,7 +2917,7 @@ mod tests {
             assert_eq!(uniffi_moment_ffi_checksum_func_weather_parse_qweather_geo(), 28931);
             assert_eq!(uniffi_moment_ffi_checksum_func_weather_parse_ipapi(), 38409);
             assert_eq!(uniffi_moment_ffi_checksum_func_build_zip(), 63974);
-            assert_eq!(uniffi_moment_ffi_checksum_func_export_markdown_json(), 30654);
+            assert_eq!(uniffi_moment_ffi_checksum_func_export_markdown_json(), 6272);
             // 2026-12-09 行内原子一期 core：新增
             // inline_atom_md_line_children_json/
             // paragraph_sources_json 两条，94→96，

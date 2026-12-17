@@ -3,11 +3,8 @@
 // exportMarkdownJson 消费，分叉裁定见 core
 // 模块头），本面只做平台注入——块 JSON
 // （flushedNode 当下真值）/文件表/附件名表/
-// 本地化文案/卡块预渲染。卡臂冻结登记：
-// imgTextCard/imageTextRow/link-card/musicCard/
-// embedCard 五型臂仍在本文件 cardBlock 原样
-// 持有、按块下标预渲染注入 core，卡块机制与
-// 臂行为本批不动（mdRuns 折回随卡臂保留）。
+// 本地化文案。卡臂已下沉 core（下沉 A），
+// 平台预渲染注入面退役。
 // MD 无 chrome/背景属形态必然（Web MD 同）。
 import Foundation
 
@@ -29,17 +26,12 @@ enum ExportMarkdown {
             "imagePlain": Lang.t("export.md_image_plain"),
             "imgAlt": Lang.t("export.img_alt"),
             "attName": Lang.t("export.att_name"),
+            "caption": Lang.t("export.md_caption"),
         ]
-        var cardBlocks: [String: String] = [:]
-        for (i, b) in ctx.blocks.enumerated()
-        where isCardBlock(b.type) {
-            cardBlocks[String(i)] = cardBlock(b, ctx: ctx)
-        }
         guard let docJson = jsonString(doc),
               let filesJson = jsonString(files),
               let attNamesJson = jsonString(ctx.fileNames),
-              let labelsJson = jsonString(labels),
-              let cardBlocksJson = jsonString(cardBlocks)
+              let labelsJson = jsonString(labels)
         else {
             // 注入序列化失败即整篇无从导出：决策
             // 记行、以空文档面回落，不静默丢篇。
@@ -52,8 +44,7 @@ enum ExportMarkdown {
             docJson: docJson,
             filesJson: filesJson,
             attNamesJson: attNamesJson,
-            labelsJson: labelsJson,
-            cardBlocksJson: cardBlocksJson)
+            labelsJson: labelsJson)
         if out.isEmpty {
             // core 合法文档恒非空（至少一换行）：
             // 空串 = FFI 入参被拒，记行留账。
@@ -64,147 +55,11 @@ enum ExportMarkdown {
         return out
     }
 
-    /// 卡块型全集（与 core EXPORT_MD_CARD_TYPES
-    /// 同集，冻结登记）。
-    private static func isCardBlock(_ ty: String) -> Bool {
-        ["imgTextCard", "imageTextRow", "link-card",
-         "musicCard", "embedCard"].contains(ty)
-    }
-
     private static func jsonString(_ obj: Any) -> String? {
         guard JSONSerialization.isValidJSONObject(obj),
               let data = try? JSONSerialization.data(
                 withJSONObject: obj)
         else { return nil }
         return String(data: data, encoding: .utf8)
-    }
-
-    /// MD 导出卡臂（冻结登记，见文件头）：五卡型
-    /// 臂行为与下沉前逐字一致。
-    static func cardBlock(_ b: BlockState,
-                          ctx: ExportContext) -> String {
-        switch b.type {
-        case "imgTextCard", "imageTextRow":
-            let img = mdImage(file: ctx.file(for: b),
-                fallbackName: b.fileId.flatMap {
-                    ctx.fileNames[$0]
-                })
-            let caption = b.text.trimmingCharacters(
-                in: .whitespacesAndNewlines)
-            return caption.isEmpty ? img
-                : img + "\n\n"
-                    + Lang.t("export.itc_caption_prefix")
-                    + caption
-        case "link-card", "musicCard":
-            let url = (b.node["url"] as? String ?? "")
-                .trimmingCharacters(
-                    in: .whitespacesAndNewlines)
-            guard url.hasPrefix("http://")
-                || url.hasPrefix("https://") else {
-                return mdRuns(b.runs)
-            }
-            let meta = b.node["meta"] as? [String: Any]
-                ?? [:]
-            var label = (meta["title"] as? String) ?? ""
-            if label.isEmpty {
-                label = (meta["name"] as? String) ?? ""
-            }
-            if label.isEmpty { label = url }
-            label = label
-                .replacingOccurrences(of: "\\", with: "\\\\")
-                .replacingOccurrences(of: "[", with: "\\[")
-                .replacingOccurrences(of: "]", with: "\\]")
-            return "[\(label)](\(mdUrl(value: url)))"
-        default:
-            // embedCard：下沉前走默认臂 runs 折回，
-            // 冻结保留。
-            return mdRuns(b.runs)
-        }
-    }
-
-    /// 图片式（图文卡臂用；非卡图片臂已下沉
-    /// core export_md_image）。
-    static func mdImage(file: ExportFileEntry?,
-                        fallbackName: String?) -> String {
-        if let f = file {
-            return "![\(mdAlt(value: f.name))](\(mdUrl(value: f.dataURL)))"
-        }
-        if let n = fallbackName, !n.isEmpty {
-            return Lang.tf("export.md_image_named", ["name": n])
-        }
-        return Lang.t("export.md_image_plain")
-    }
-
-    // ── runs → MD 源形折回（随卡臂保留）──
-
-    /// 行内折回单点（卡臂面）：包裹序 粗→斜→删
-    /// →码（闭序镜像）；高亮 == 字面（runs 键与
-    /// 字面 == 同面）；下划线无字面包裹对、折纯
-    /// 文本；链接 [文字](url)（url 含 ) 或空白
-    /// 走尖角形、文字转义 \ [ ] 与换行折空格）；
-    /// 公式段原样透传。非卡文本臂同规折回已下
-    /// 沉 core export_md。
-    static func mdRuns(_ runs: [[String: Any]]) -> String {
-        runs.map { mdRun($0) }.joined()
-    }
-
-    private static func mdRun(_ r: [String: Any]) -> String {
-        // 原子段压平正文（卡臂面；非卡文本臂
-        // MD 往返归 core export_md 原子臂）。
-        if let a = r["_atom"] as? [String: Any] {
-            return BlockState.atomPlainText(a)
-        }
-        if let tex = r["mathTex"] as? String {
-            return "$\(tex)$"
-        }
-        let text = r["text"] as? String ?? ""
-        var body = ""
-        for seg in ExportMathSplit.split(text) {
-            switch seg {
-            case .math(let tex, let display):
-                body += display ? "$$\(tex)$$" : "$\(tex)$"
-            case .text(let t):
-                body += mdText(t, run: r)
-            }
-        }
-        if let link = r["_link"] as? String {
-            let label = mdLinkText(text: body)
-            if link.contains(")") || link.contains(" ")
-                || link.contains("\t") || link.contains("\n") {
-                return "[\(label)](<\(link)>)"
-            }
-            return "[\(label)](\(link))"
-        }
-        return body
-    }
-
-    private static func mdText(_ text: String,
-                               run r: [String: Any]) -> String {
-        // 高亮双读取或（I1）：字段整段与字面 ==
-        // 切分任一为真包一层 ==，同在不双包。
-        let fieldHi = r["highlight"] as? Bool == true
-        let segs = ExportInlines.highlightSegments(text)
-            .map { ($0.0 || fieldHi, $0.1) }
-        return segs.map { hi, seg in
-            var s = wrapMarks(seg, run: r)
-            if hi { s = "==\(s)==" }
-            return s
-        }.joined()
-    }
-
-    /// 包裹对单源在 core md_wrap_marks（A6 下
-    /// 沉）：包裹序粗→斜→删→码、行内码反引号
-    /// 升级、空回空；本点只读 runs 标记键喂参。
-    /// 包裹对单源在 core md_wrap_marks（Phase 3b
-    /// A6 已落，经 FFI mdWrapMarks 消费）；本点只
-    /// 读 runs 标记键喂参，随卡臂保留。
-    private static func wrapMarks(_ text: String,
-                                  run r: [String: Any]) -> String {
-        mdWrapMarks(
-            text: text,
-            bold: r["bold"] as? Bool == true,
-            italic: r["italic"] as? Bool == true,
-            strikethrough: r["strikethrough"] as? Bool == true,
-            code: r["code"] as? Bool == true)
     }
 }

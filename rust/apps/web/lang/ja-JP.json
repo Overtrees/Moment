@@ -207,7 +207,6 @@
   "export.pdf_failed": "PDF の書き出しに失敗しました。もう一度お試しください。",
   "export.title": "メモをエクスポート",
   "export.video": "動画",
-  "export.itc_caption_prefix": "説明：",
   "export.header_aria": "メモのヘッダー",
   "export.gallery_aria": "画像ギャラリー",
   "export.itc_empty": "タップして全文を表示",

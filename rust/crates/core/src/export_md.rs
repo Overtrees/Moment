@@ -14,16 +14,18 @@
 //! 注入（字节解析与语言包是平台面）；文案模板
 //! `image_named` 含 `{name}` 占位。
 //!
-//! 卡块冻结登记（本批不动卡臂）：`imgTextCard` /
-//! `imageTextRow` / `link-card` / `musicCard` /
-//! `embedCard` 五型的导出臂仍双端各持（Web
-//! `card_block_md`、iOS `ExportMarkdown.cardBlock`），
-//! 平台按块下标预渲染经 `card_blocks` 注入、本模块
-//! 原样入文档（空串同其他块过滤）。平台漏供某卡
-//! 块时回落行内折回（内容不丢、不冒充卡臂形态）。
-//! 卡臂双端分叉（图文说明前缀键、链接卡非 http
-//! 回退、embedCard 文本面）随冻结登记、待卡块解
-//! 冻批另议。
+//! 卡块臂已下沉本模块（导出下沉 A，2026-12-17
+//! 用户裁定）：`imgTextCard` / `imageTextRow` /
+//! `link-card` / `musicCard` / `embedCard` 五型
+//! 臂单源于 `card_block_md`，平台预渲染注入面
+//! 退役。分叉统一：图文说明走标签模板
+//! `labels.caption`（`{caption}` 占位，双端同
+//! 值）；带 fileId 的 musicCard 统一 Web 文件行
+//! （`📎 名`）；链接卡非 http(s) 回退与
+//! embedCard 统一 core 行内折回（保标记，Web
+//! 旧纯文本丢标记收口）；iOS `mdImage` 本地副
+//! 本删除、统一 `export_md_image`。卡块判定/
+//! 编辑/拾起机制不动。
 //!
 //! 分叉裁定（注账，core 口径为准）：
 //! - 文本臂行内折回取 iOS 口径：heading/todo/quote/
@@ -97,7 +99,8 @@ pub struct ExportMdFile {
 /// MD 导出本地化文案（平台语言包注入；键面：
 /// `export.md_image_named` 模板含 `{name}`、
 /// `export.md_image_plain`、`export.img_alt`、
-/// `export.att_name`）。
+/// `export.att_name`、`export.md_caption` 模板
+/// 含 `{caption}`）。
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct ExportMdLabels {
@@ -105,10 +108,11 @@ pub struct ExportMdLabels {
     pub image_plain: String,
     pub img_alt: String,
     pub att_name: String,
+    pub caption: String,
 }
 
-/// 卡块型全集（冻结登记，见模块头）：本模块不持
-/// 其导出臂，平台预渲染经 `card_blocks` 注入。
+/// 卡块型全集（下沉 A 后由本模块 `card_block_md`
+/// 单源承接，见模块头）。
 pub const EXPORT_MD_CARD_TYPES: [&str; 5] = [
     "imgTextCard",
     "imageTextRow",
@@ -117,7 +121,7 @@ pub const EXPORT_MD_CARD_TYPES: [&str; 5] = [
     "embedCard",
 ];
 
-/// 该块型是否为冻结卡臂面（平台据此预渲染注入）。
+/// 该块型是否为卡臂面（本模块分发用）。
 pub fn is_export_md_card_block(ty: &str) -> bool {
     EXPORT_MD_CARD_TYPES.contains(&ty)
 }
@@ -125,15 +129,14 @@ pub fn is_export_md_card_block(ty: &str) -> bool {
 /// 语义 Markdown 文档（整链单源）：标题行（转义、
 /// 空标题不插）+ 逐块臂，非空块 `\n\n` 连接，
 /// 尾部空白收净后恰一个 `\n`（空文档回 `"\n"`）。
-/// `doc` 为块 JSON 数组（非数组按空文档）；
-/// `card_blocks` 为卡块下标 → 平台预渲染串。
+/// `doc` 为块 JSON 数组（非数组按空文档）；卡块
+/// 臂由本模块 `card_block_md` 单源承接（下沉 A）。
 pub fn memo_to_markdown(
     title: &str,
     doc: &Value,
     files: &HashMap<String, ExportMdFile>,
     att_names: &HashMap<String, String>,
     labels: &ExportMdLabels,
-    card_blocks: &HashMap<usize, String>,
 ) -> String {
     let ctx = Ctx {
         files,
@@ -142,17 +145,8 @@ pub fn memo_to_markdown(
     };
     let mut blocks: Vec<String> = Vec::new();
     if let Some(nodes) = doc.as_array() {
-        for (i, node) in nodes.iter().enumerate() {
-            let ty = block_type(node);
-            let s = if is_export_md_card_block(ty) {
-                match card_blocks.get(&i) {
-                    Some(rendered) => rendered.clone(),
-                    // 平台漏供：内容回落行内折回，不丢字。
-                    None => block_inline_md(node),
-                }
-            } else {
-                block_md(node, &ctx)
-            };
+        for node in nodes {
+            let s = block_md(node, &ctx);
             if !s.is_empty() {
                 blocks.push(s);
             }
@@ -300,6 +294,9 @@ fn block_md(node: &Value, ctx: &Ctx) -> String {
             }
         }
         "video" => video_md(node, ctx),
+        ty if is_export_md_card_block(ty) => {
+            card_block_md(node, ctx)
+        }
         "codeBlock" => {
             let text = plain_text(node);
             let fence = md_fence(&text);
@@ -320,6 +317,85 @@ fn block_md(node: &Value, ctx: &Ctx) -> String {
         }
         // paragraph（含存 MD 源码的段）/未知块：行内
         // 折回即 MD 源形（无标记时恒等原文）。
+        _ => block_inline_md(node),
+    }
+}
+
+/// MD 卡臂单源（下沉 A，见模块头统一账）：图文
+/// 卡图片式走 `export_md_image`、说明走标签模
+/// 板；带 fileId 且文件在表的 musicCard 是音频
+/// 附件文件行（`📎 名`，与 attachment 非图片
+/// 形同口径）；链接/音乐卡 http(s) 出链接式
+/// （标签 meta.title→meta.name→URL、`\[]`
+/// 转义），非 http(s) 回落行内折回保标记；
+/// embedCard 行内折回。
+fn card_block_md(node: &Value, ctx: &Ctx) -> String {
+    match block_type(node) {
+        "imgTextCard" | "imageTextRow" => {
+            let fid = file_id(node);
+            let img = export_md_image(
+                fid.and_then(|id| ctx.files.get(id)),
+                fid.and_then(|id| ctx.att_names.get(id))
+                    .map(String::as_str),
+                ctx.labels,
+            );
+            let caption = plain_text(node);
+            let caption = caption.trim();
+            if caption.is_empty() {
+                img
+            } else if ctx.labels.caption.is_empty() {
+                // 标签模板缺失（旧注入面）：说明原文
+                // 直出、不丢字（平台现行注入恒带模板）。
+                format!("{img}\n\n{caption}")
+            } else {
+                format!(
+                    "{img}\n\n{}",
+                    ctx.labels.caption.replace("{caption}", caption)
+                )
+            }
+        }
+        "musicCard"
+            if file_id(node)
+                .and_then(|id| ctx.files.get(id))
+                .is_some() =>
+        {
+            let name = file_id(node)
+                .and_then(|id| ctx.files.get(id))
+                .map(|f| f.name.clone())
+                .unwrap_or_else(|| ctx.labels.att_name.clone());
+            format!("📎 {name}")
+        }
+        "link-card" | "musicCard" => {
+            let url = top_str(node, "url").unwrap_or("").trim();
+            if !(url.starts_with("http://")
+                || url.starts_with("https://"))
+            {
+                return block_inline_md(node);
+            }
+            let meta = node.get("meta");
+            let mget = |k: &str| {
+                meta.and_then(|m| m.get(k))
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
+            };
+            let label = {
+                let t = mget("title");
+                if !t.is_empty() {
+                    t
+                } else {
+                    let n = mget("name");
+                    if !n.is_empty() {
+                        n
+                    } else {
+                        url
+                    }
+                }
+            }
+            .replace('\\', "\\\\")
+            .replace('[', "\\[")
+            .replace(']', "\\]");
+            format!("[{}]({})", label, md_url(url))
+        }
         _ => block_inline_md(node),
     }
 }
@@ -758,6 +834,7 @@ mod tests {
             image_plain: "[图片]".into(),
             img_alt: "图片".into(),
             att_name: "附件".into(),
+            caption: "说明：{caption}".into(),
         }
     }
 
@@ -771,7 +848,6 @@ mod tests {
             &HashMap::new(),
             &HashMap::new(),
             &labels(),
-            &HashMap::new(),
         )
     }
 
@@ -927,7 +1003,6 @@ mod tests {
             &files,
             &att_names,
             &labels(),
-            &HashMap::new(),
         );
         assert_eq!(
             md,
@@ -945,39 +1020,65 @@ mod tests {
         assert!(!md.contains("data:video"), "{md}");
     }
 
-    /// 卡臂冻结边界：预渲染串原样入文档（空串
-    /// 过滤）；漏供回落行内折回、且不出卡臂形态
-    /// （链接卡不出 [标题](url)）——core 不持卡臂
-    /// 的负对照。
+    /// 卡臂单源金值（下沉 A）：五型臂 core 直出
+    /// ——链接卡链接式、图文卡图片式+说明模板、
+    /// musicCard 带 fileId 文件行、非 http(s)
+    /// 链接卡与 embedCard 行内折回保标记（统一
+    /// 项负对照：旧 Web 纯文本丢标记形不得复现）。
     #[test]
-    fn card_blocks_injected_verbatim() {
+    fn card_arms_single_source() {
+        let mut files = HashMap::new();
+        files.insert(
+            "img1".to_string(),
+            ExportMdFile {
+                name: "图.png".into(),
+                mime: "image/png".into(),
+                data_url: "data:image/png;base64,AAA=".into(),
+            },
+        );
+        files.insert(
+            "aud1".to_string(),
+            ExportMdFile {
+                name: "歌.mp3".into(),
+                mime: "audio/mpeg".into(),
+                data_url: "data:audio/mpeg;base64,BBBB".into(),
+            },
+        );
         let doc = json!([
             {"type":"paragraph","children":[{"text":"前"}]},
             {"type":"link-card","url":"https://example.com",
-             "meta":{"title":"示例站"},
+             "meta":{"title":"示例[站]"},
              "children":[{"text":"卡文"}]},
-            {"type":"imgTextCard","attrs":{"fileId":"x"}},
-            {"type":"embedCard","children":[{"text":"嵌入文"}]}
+            {"type":"imgTextCard","attrs":{"fileId":"img1"},
+             "children":[{"text":" 图注 "}]},
+            {"type":"imageTextRow","attrs":{"fileId":"gone"}},
+            {"type":"musicCard","attrs":{"fileId":"aud1"},
+             "url":"https://music.example/s"},
+            {"type":"musicCard","url":"https://music.example/t",
+             "meta":{"name":"歌名"}},
+            {"type":"link-card","url":"ftp://example.com/x",
+             "children":[{"text":"粗卡文","bold":true}]},
+            {"type":"embedCard","children":[
+                {"text":"嵌入","italic":true},{"text":"文"}]}
         ]);
-        let mut cards = HashMap::new();
-        cards.insert(1usize, "[示例站](https://example.com)".to_string());
-        cards.insert(2usize, String::new());
         let md = memo_to_markdown(
             "",
             &doc,
-            &HashMap::new(),
+            &files,
             &HashMap::new(),
             &labels(),
-            &cards,
         );
         assert_eq!(
             md,
-            "前\n\n[示例站](https://example.com)\n\n嵌入文\n"
+            "前\n\n[示例\\[站\\]](https://example.com)\n\n\
+             ![图.png](data:image/png;base64,AAA=)\n\n说明：图注\n\n\
+             [图片]\n\n📎 歌.mp3\n\n[歌名](https://music.example/t)\n\n\
+             **粗卡文**\n\n*嵌入*文\n"
         );
-        // 漏供：卡文折回在位、卡形态缺席。
-        let md2 = export("", doc);
-        assert!(md2.contains("卡文"), "{md2}");
-        assert!(!md2.contains("[示例站]"), "{md2}");
+        // 负对照：musicCard 文件行不出链接式、
+        // 非 http 链接卡不出 [..](ftp..) 死链。
+        assert!(!md.contains("data:audio"), "{md}");
+        assert!(!md.contains("ftp://"), "{md}");
         for ty in EXPORT_MD_CARD_TYPES {
             assert!(is_export_md_card_block(ty));
         }

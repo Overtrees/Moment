@@ -16,6 +16,7 @@ fn labels() -> ExportMdLabels {
         image_plain: "[图片]".into(),
         img_alt: "图片".into(),
         att_name: "附件".into(),
+        caption: "说明：{caption}".into(),
     }
 }
 
@@ -26,7 +27,6 @@ fn export_doc(doc: serde_json::Value) -> String {
         &HashMap::new(),
         &HashMap::new(),
         &labels(),
-        &HashMap::new(),
     )
 }
 

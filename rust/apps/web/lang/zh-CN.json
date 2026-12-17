@@ -207,7 +207,6 @@
   "export.pdf_failed": "PDF 导出失败，请重试。",
   "export.title": "导出笔记",
   "export.video": "视频",
-  "export.itc_caption_prefix": "说明：",
   "export.header_aria": "笔记页眉",
   "export.gallery_aria": "图片画廊",
   "export.itc_empty": "点击查看完整文本",
