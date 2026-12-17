@@ -178,13 +178,30 @@ def check_landscape(path, geom_path):
     bg_med = tuple(median([v[i] for v in bg_vals]) for i in range(3))
 
     def non_bg_ratio(box):
+        # 玻璃钮填充与浅底色差小（约 12–20），
+        # 阈 25 只剩字形+描边约 13%（首跑实
+        # 证）；阈 12 纳入玻璃面，纯底区仍约 0。
         vals = region_stats(img, box)
-        hit = sum(1 for v in vals if dist(v, bg_med) > 25)
+        hit = sum(1 for v in vals if dist(v, bg_med) > 12)
         return hit / len(vals) if vals else 0
 
-    # 返回钮应在顶栏左（39,30）46 框
-    back_ratio = non_bg_ratio((S(16), S(7), S(62), S(53)))
-    back_ok = back_ratio > 0.25
+    # 返回钮应在顶栏左：横屏 leading 安全区
+    # （灵动岛侧约 62pt）内缩后钮心右移，固定
+    # 39 框会落空（首跑实证）。以头像帧顶为
+    # 纵锚，在左区滑窗找 46pt 玻璃钮像素簇。
+    if "avatar" in g:
+        ax, ay, aw, ah = rect(g["avatar"])
+        top = ay
+    else:
+        top = 7
+    best = 0.0
+    x = 0
+    while x + 46 <= 260:
+        r = non_bg_ratio((S(x), S(top), S(x + 46), S(top + 46)))
+        best = max(best, r)
+        x += 8
+    back_ratio = best
+    back_ok = back_ratio > 0.30
     print(f"{'PASS' if back_ok else 'FAIL'} landscape-back-topleft ratio={back_ratio:.3f}")
     if not back_ok:
         fails.append("landscape-back")
