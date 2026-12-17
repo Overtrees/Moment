@@ -387,9 +387,15 @@ extension AuditMdRunner {
                 // 末块滚到键盘顶缘上方约 46 处：新
                 // 建行落点在目标线之下，reveal 必须
                 // 真补推才达标（滚太高新行天然可
-                // 见、景测不到场景二）。
+                // 见、景测不到场景二）。滚位认
+                // kbTop 相对量：写死 500 在 Duo
+                // 矮屏（kbTop=374）越过键盘顶、点
+                // 按钳回内容行不建行（CI
+                // 50058502040 定因）。
                 let w0 = tv.convert(f, to: nil)
-                let dy = w0.maxY - 500
+                let kbT = KbAvoidProbe.kbTop
+                let dy = w0.maxY
+                    - (kbT > 0 ? kbT - 46 : 500)
                 if dy > 0 {
                     sv.setContentOffset(
                         CGPoint(
@@ -399,8 +405,11 @@ extension AuditMdRunner {
                 }
             }
             let win = tv.convert(f, to: nil)
-            let y = min(win.maxY + 36,
-                        KbAvoidProbe.kbTop - 24)
+            // 点按认末块下方热区带中点（块底与
+            // 键盘顶之间）：钳制下限防越界、上
+            // 限防落回块内。
+            let y = min(win.maxY + 18,
+                        KbAvoidProbe.kbTop - 8)
             self.log("kbavoidtail blank"
                 + " x=\(Int(win.minX + 40))"
                 + " y=\(Int(y))")
