@@ -128,6 +128,7 @@ enum DiagCoverage {
             anchors: ["APP home rows derived",
                       "APP search capsule",
                       "HOME groups assemble",
+                      "HOME grid empty reveal",
                       "HOME avatar source",
                       "HOME avatar account refresh",
                       "HOME avatar edited",

@@ -33,6 +33,11 @@ extension ListView {
     /// = 段距 14 + 头内顶距 8 = 22，与 Web 行
     /// 距 + padding-top 同账）。
     var gridHome: some View {
+        // 空态揭示（iPad 横屏交叉验证定因）：空
+        // 态块在纵排尾部、键盘在位时整块落键盘
+        // 下方不可见。空态边沿滚动揭示到视口中
+        // 部（占位公式不动），决策行记账。
+        ScrollViewReader { proxy in
         ScrollView {
             VStack(spacing: 0) {
                 // 顶占位不变量：首卡顶 = 头像底 79
@@ -101,6 +106,7 @@ extension ListView {
                     if visibleMemos.isEmpty
                         && library.didLoad {
                         gridEmpty
+                            .id("gridEmpty")
                     }
                 }
                 .padding(.leading, 24)
@@ -114,6 +120,18 @@ extension ListView {
             .frame(maxWidth: .infinity)
         }
         .scrollDismissesKeyboard(.interactively)
+        .onChange(of: visibleMemos.isEmpty
+                  && library.didLoad) { empty in
+            guard empty else { return }
+            DiagLog.shared.log(.info,
+                "HOME grid empty reveal"
+                + " form=\(duo.homeForm.rawValue)")
+            withAnimation {
+                proxy.scrollTo("gridEmpty",
+                               anchor: .center)
+            }
+        }
+        }
     }
 
     private var gridColumns: [GridItem] {
