@@ -142,7 +142,7 @@ extension EditorModel {
                 // 复判至持焦或焦点意图被取代。
                 func retry(_ attempt: Int) {
                     let delays: [Double] =
-                        [0.35, 0.9, 1.8]
+                        [0.35, 0.9, 1.8, 3.5]
                     guard attempt < delays.count
                     else { return }
                     DispatchQueue.main.asyncAfter(
@@ -156,19 +156,21 @@ extension EditorModel {
                               let tv = self
                                   .tvForBlock(bid)
                         else { return }
-                        if tv.isFirstResponder {
-                            return
+                        // 持焦也续链：辞焦可能晚于
+                        // 本拍（CI 50161368926：重试
+                        // 拍 FR 在位、链停后被辞）。
+                        if !tv.isFirstResponder {
+                            self.focusBlockId = bid
+                            let ok = tv
+                                .becomeFirstResponder()
+                            self.presentRun(
+                                anchorId: bid,
+                                reason: "panel-close-retry")
+                            DiagLog.shared.log(.info,
+                                "EDIT panel focus \(bid) "
+                                + "retry=\(ok ? 1 : 0) "
+                                + "n=\(attempt) src=panel")
                         }
-                        self.focusBlockId = bid
-                        let ok = tv
-                            .becomeFirstResponder()
-                        self.presentRun(
-                            anchorId: bid,
-                            reason: "panel-close-retry")
-                        DiagLog.shared.log(.info,
-                            "EDIT panel focus \(bid) "
-                            + "retry=\(ok ? 1 : 0) "
-                            + "n=\(attempt) src=panel")
                         retry(attempt + 1)
                     }
                 }
