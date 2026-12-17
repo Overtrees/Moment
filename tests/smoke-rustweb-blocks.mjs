@@ -336,8 +336,8 @@ const m9 = await page.evaluate(() => {
   };
 });
 console.log('M9:', JSON.stringify(m9));
-// 代码块源码 DOM 现带尾随换行（B 线标注形态）：光标在代码内容尾 = len 或 len-1（尾随 \n 前）
-ok('M9 preview->source caret lands at block end (orig behavior)', m9.on && (m9.charOff === m9.len || (m9.charOff === m9.len - 1 && m9.tail === '\n')));
+// 代码块源码 DOM 现带尾随 ZWSP 锚（B 线标注形态）：光标在代码内容尾 = len 或 len-1（ZWSP 锚前）
+ok('M9 preview->source caret lands at block end (orig behavior)', m9.on && (m9.charOff === m9.len || (m9.charOff === m9.len - 1 && m9.tail === '​')));
 await page.evaluate(() => { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); });
 await page.waitForTimeout(500);
 
