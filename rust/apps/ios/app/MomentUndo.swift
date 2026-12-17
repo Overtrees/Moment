@@ -20,10 +20,42 @@ import Foundation
 /// 选区记录（F-11）：历史条目所附的操作前选区，
 /// 偏移为字符口径（与 EditorModel.pendingCaret-
 /// Offset 的消费面 tv.text.count 同单位）。
+/// 跨段形（线X C2 项6）：endBlockId/endLocation
+/// 记选区尾端（块 + 块内字符偏移）；单段选区
+/// endBlockId == blockId、endLocation ==
+/// location + length（旧三参构造经便利 init 同
+/// 值填充，向后兼容全部既有构造点）。跨段选区
+/// length 无单块语义、恒记 0，恢复面认
+/// isCrossSegment 走双端投递。
 struct UndoSel: Equatable {
     var blockId: String
     var location: Int
     var length: Int
+    var endBlockId: String
+    var endLocation: Int
+
+    init(blockId: String, location: Int,
+         length: Int) {
+        self.blockId = blockId
+        self.location = location
+        self.length = length
+        self.endBlockId = blockId
+        self.endLocation = location + length
+    }
+
+    init(blockId: String, location: Int,
+         endBlockId: String, endLocation: Int) {
+        self.blockId = blockId
+        self.location = location
+        self.length = 0
+        self.endBlockId = endBlockId
+        self.endLocation = endLocation
+    }
+
+    /// 跨段判据：尾端块异于首端块。
+    var isCrossSegment: Bool {
+        endBlockId != blockId
+    }
 }
 
 /// 历史条目：载荷 + 规范键 + 附带选区。

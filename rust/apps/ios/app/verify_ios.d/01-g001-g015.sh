@@ -1280,7 +1280,7 @@ for code, want in exp.items():
 sh_lines = pathlib.Path(sys.argv[2]).read_text(
     encoding="utf-8").splitlines()
 if sum(1 for ln in sh_lines
-       if "MomentSettingsAdvanced.swift" in ln) != 232:  # 合流 1.3.7/188 SZ216 拆 MomentSimKbCornerDump+MomentSimSearchRotate 入册 230→232（此前 187 拆四文件 226→230）
+       if "MomentSettingsAdvanced.swift" in ln) != 233:  # 线X C2 项6 MomentSimLineXC2 入册 232→233（合流 1.3.7/188 SZ216 拆 MomentSimKbCornerDump+MomentSimSearchRotate 入册 230→232；此前 187 拆四文件 226→230）
     ok = False
 if sum(1 for ln in sh_lines
        if '"$OUT/settings_advanced.o"' in ln) != 2:

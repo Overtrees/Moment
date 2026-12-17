@@ -946,6 +946,22 @@
       + ' f=' + span.ord[1].bid + '@' + span.ord[1].off + ' len=' + d.text.length);
   });
 
+  // 图片粘贴发送单点：逐项读 b64 发 pasteImage op
+  // （锚块 id 由调用方定——普通粘贴为目标块、跨段
+  // 选区粘贴为删后接合块）。
+  function pasteImageItems(items, bid) {
+    items.forEach((it) => {
+      const f = it.getAsFile();
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const b64 = String(reader.result || '').split(',')[1] || '';
+        dioxus.send(JSON.stringify({ op: 'pasteImage', id: bid, name: f.name || 'image.png', mime: f.type || 'image/png', b64: b64 }));
+      };
+      reader.readAsDataURL(f);
+    });
+  }
+
   root.addEventListener('paste', (e) => {
     const el = editableOf(e);
     if (!el) return;
@@ -981,6 +997,17 @@
     if (nspan) {
       const pt = cd.getData('text/plain');
       if (pt) { e.preventDefault(); sendReplaceSpan(nspan, pt, 'paste'); return; }
+      // 无纯文本（线X C2 项6 Web 残留格）：图片粘贴先经
+      // replaceRange 删跨段选区再成块（锚 = 选区首端块、
+      // 即删后接合块），选中文本不残留；无图片时维持选
+      // 区收拢到起点放行下行分流（无插入物时不删选区）。
+      const spanImgItems = cd.items ? Array.from(cd.items).filter((it) => it.kind === 'file' && it.type && it.type.indexOf('image/') === 0) : [];
+      if (spanImgItems.length) {
+        e.preventDefault();
+        sendReplaceSpan(nspan, '', 'paste-image');
+        pasteImageItems(spanImgItems, nspan.ord[0].bid);
+        return;
+      }
       placeNativeAt(nspan.ord[0]);
     }
     const text = cd.getData('text/plain');
@@ -1038,16 +1065,7 @@
     const imgItems = cd.items ? Array.from(cd.items).filter((it) => it.kind === 'file' && it.type && it.type.indexOf('image/') === 0) : [];
     if (imgItems.length) {
       e.preventDefault();
-      imgItems.forEach((it) => {
-        const f = it.getAsFile();
-        if (!f) return;
-        const reader = new FileReader();
-        reader.onload = () => {
-          const b64 = String(reader.result || '').split(',')[1] || '';
-          dioxus.send(JSON.stringify({ op: 'pasteImage', id: el.dataset.bid, name: f.name || 'image.png', mime: f.type || 'image/png', b64: b64 }));
-        };
-        reader.readAsDataURL(f);
-      });
+      pasteImageItems(imgItems, el.dataset.bid);
       return;
     }
     if (text) {

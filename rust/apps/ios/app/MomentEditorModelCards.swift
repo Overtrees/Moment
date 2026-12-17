@@ -223,10 +223,14 @@ extension EditorModel {
     func pasteCard(block: BlockState, url: String,
                    remain: String,
                    beforeRuns: [[String: Any]],
-                   afterRuns: [[String: Any]]) {
+                   afterRuns: [[String: Any]],
+                   recordHistory: Bool = true) {
         guard let i = blocks.firstIndex(
             where: { $0 === block }) else { return }
-        pushHistory()
+        // 跨段成卡（线X C2 项6）：协调器已在收敛
+        // 前恰压一次历史，本面抑制内层记录、全
+        // 程恰一步。
+        if recordHistory { pushHistory() }
         block.runs = beforeRuns
         block.text = beforeRuns.compactMap {
             $0["text"] as? String
@@ -295,22 +299,25 @@ extension EditorModel {
         startResolveCard(card)
     }
 
-    /// 粘贴分流（Web paste 口径）：整段是裸 URL、或内嵌
-    /// 媒体 URL 时成卡并消费粘贴；其余放行原生粘贴。
-    /// before/after 由调用方按当前选区切好。
-    func handlePaste(block: BlockState, text: String,
-                     beforeRuns: [[String: Any]],
-                     afterRuns: [[String: Any]]) -> Bool {
+    /// 成卡判定单点（线X C2 项6 抽取）：整段是
+    /// 裸 URL、或内嵌媒体 URL 时回 (url, 余文)；
+    /// 其余 nil（放行原生粘贴）。单块分流
+    /// handlePaste 与跨段分流（协调器收敛前先
+    /// 判成卡、非卡回落原生跨段替换）共用本
+    /// 点，判定口径零分叉。
+    func pasteCardTarget(block: BlockState,
+                         text: String)
+        -> (url: String, remain: String)? {
         // 块型守卫（M-02）：codeBlock 内粘贴恒留字
         // 面、不走成卡判定——Web 代码块全路（打字
         // 换行/多行粘贴/斜杠）皆字面口径，成卡会改
         // 写块 children 并在块后插卡、毁代码内容。
-        // 返回 false 后上层走 super.paste 原生插入，
+        // 返回 nil 后上层走 super.paste 原生插入，
         // shouldChange 的 codeBlock 支放行块内换行。
-        if pasteStaysLiteral(block) { return false }
+        if pasteStaysLiteral(block) { return nil }
         let trimmed = text.trimmingCharacters(
             in: .whitespacesAndNewlines)
-        if trimmed.isEmpty { return false }
+        if trimmed.isEmpty { return nil }
         let mediaHosts = Self.musicHosts
             + ["b23.tv", "xiaohongshu.com", "xhslink.com"]
         // 整段裸 URL（无空白、scheme 开头、含域名点）。
@@ -319,10 +326,7 @@ extension EditorModel {
             || trimmed.hasPrefix("https://"),
            let url = Self.extractCardURL(trimmed),
            url == trimmed {
-            pasteCard(block: block, url: url, remain: "",
-                      beforeRuns: beforeRuns,
-                      afterRuns: afterRuns)
-            return true
+            return (url, "")
         }
         // 内嵌媒体 URL：提 URL 成卡，余文成段。
         if let url = Self.extractCardURL(trimmed),
@@ -330,13 +334,25 @@ extension EditorModel {
                url.contains($0) }) {
             let remain = trimmed.replacingOccurrences(
                 of: url, with: "")
-            pasteCard(block: block, url: url,
-                      remain: remain,
-                      beforeRuns: beforeRuns,
-                      afterRuns: afterRuns)
-            return true
+            return (url, remain)
         }
-        return false
+        return nil
+    }
+
+    /// 粘贴分流（Web paste 口径）：成卡判定命中
+    /// 即成卡并消费粘贴；其余放行原生粘贴。
+    /// before/after 由调用方按当前选区切好。
+    func handlePaste(block: BlockState, text: String,
+                     beforeRuns: [[String: Any]],
+                     afterRuns: [[String: Any]]) -> Bool {
+        guard let target = pasteCardTarget(
+            block: block, text: text)
+        else { return false }
+        pasteCard(block: block, url: target.url,
+                  remain: target.remain,
+                  beforeRuns: beforeRuns,
+                  afterRuns: afterRuns)
+        return true
     }
 
     /// 列表项段首退格（Web 口径）：空项删项；首项转段落

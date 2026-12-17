@@ -536,15 +536,12 @@ final class EditorModel: ObservableObject {
             DiagLog.shared.log(.info,
                 "EDIT undo core " + event)
         }
-        // 步进落点派生接线（fix_redo_caret_real_
-        // path）：撤销步进时以载荷前后态的单单元
-        // 文本差分派生重做落点——真实路径的组字
-        // 提交不经馈入面、存储偏移不可作主，差分
-        // 取自两态本身（deriveAfterSel 静态面、
-        // 无自引用捕获）。
+        // 步进落点派生接线（fix_redo_caret_real_path）：
+        // 以载荷前后态文本差分派生重做落点（deriveSpanSels
+        // 静态面；单单元与旧 deriveAfterSel 逐值等价）。
         history.selDeriver = { before, after in
-            EditorModel.deriveAfterSel(
-                before: before, after: after)
+            EditorModel.deriveSpanSels(
+                before: before, after: after)?.after
         }
         title = item.title
         blocks = item.blocks
@@ -852,6 +849,8 @@ final class EditorModel: ObservableObject {
     /// 致回车/插入后跳段首（D4 实证机制）。
     var pendingCaretOffset: Int? { didSet { caretIntentGen &+= 1 } }
     var pendingSelectionLength = 0 { didSet { caretIntentGen &+= 1 } }
+    /// 跨段选区恢复待投递（线X C2 项6，History 面消费）。
+    var pendingSpanRestore: UndoSel?
     private(set) var caretIntentGen = 0
     /// 异步清账单点：代次已变（新意图在位）不碰。
     func clearCaretIntent(ifGen gen: Int) {

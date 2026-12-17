@@ -676,6 +676,8 @@ jobs:
                 wait_done "$CONTAINER/Documents/audit-mid4.txt" 60 || true ;;
               undo-blocks)
                 wait_done "$CONTAINER/Documents/audit-undo-blocks.txt" 120 || true ;;
+              linex-c2)
+                wait_done "$CONTAINER/Documents/audit-md-linex-c2.txt" 240 || true ;;
               *) wait_ready "$UDID" "$scene" 30 || true ;;
             esac
             bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}.png" || true
@@ -862,6 +864,13 @@ jobs:
               cp "$CONTAINER/Documents/audit-undo-blocks.txt" audit-undo-blocks.txt 2>/dev/null || true
               cat audit-undo-blocks.txt || true
               grep -a -q "DONE fails=0" audit-undo-blocks.txt && echo "UNDO-BLOCKS PASS" || { echo "UNDO-BLOCKS FAIL"; exit 1; }
+            fi
+            if [ "$scene" = "linex-c2" ]; then
+              # 跨段粘贴/撤销选区（线X C2 项6）：四案+两负对照逐项 PASS、零 FAIL、DONE fails=0
+              cat "audit-md-${scene}.txt" || true
+              P=$(grep -a -c "linex-c2 .* PASS" "audit-md-${scene}.txt" || true)
+              echo "LINEX-C2 pass=$P"
+              [ "$P" -ge 24 ] && ! grep -a -q "linex-c2 .* FAIL" "audit-md-${scene}.txt" && grep -a -q "DONE fails=0" "audit-md-${scene}.txt" && echo "LINEX-C2 PASS $P" || { echo "LINEX-C2 FAIL"; exit 1; }
             fi
             cp "$CONTAINER/Documents/audit-mid4.txt" "sim-iphone-audit-mid4.txt" 2>/dev/null || true
             cp "$CONTAINER"/Documents/slash-*.png . 2>/dev/null || true

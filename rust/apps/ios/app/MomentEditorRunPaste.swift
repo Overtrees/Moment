@@ -11,7 +11,12 @@ extension RunCoordinator {
     // ── 粘贴面 ─────────────────────────────────
 
     /// 粘贴图片成块（块协调器同点）：锚 = 光标
-    /// 段（列表游程锚宿主列表块）。
+    /// 段（列表游程锚宿主列表块）。跨段选区在
+    /// 场时先收敛为接合点再走既有单块成块路
+    /// （线X C2 项6：旧形无视选区、选中文本残
+    /// 留）；收敛经 insertPastedImage 的 prepare
+    /// 钩在附件入店成功、历史恰压一次之后执
+    /// 行，入店失败零改动。
     func handlePasteImage(data: Data) -> Bool {
         guard let ed = editor else { return false }
         let anchor = listHost
@@ -19,6 +24,19 @@ extension RunCoordinator {
                 tvRef?.selectedRange.location ?? 0)?.block
             ?? members.first
         guard let anchor else { return false }
+        if let tv = tvRef,
+           runMap.segmentIndices(
+               intersecting: tv.selectedRange).count > 1 {
+            let range = tv.selectedRange
+            ed.insertPastedImage(
+                block: anchor, data: data,
+                prepare: { [weak self] in
+                    _ = self?.collapseSpanToJunction(
+                        tv: tv, range: range)
+                })
+            presentFromModel(reason: "span-paste")
+            return true
+        }
         ed.insertPastedImage(block: anchor, data: data)
         return true
     }
@@ -29,8 +47,37 @@ extension RunCoordinator {
     /// 粘贴走 shouldChange 的 insertLines 支）。
     func handlePaste(text: String, tv: UITextView)
         -> Bool {
-        guard listHost == nil, let ed = editor,
-              let caret = runMap.locate(
+        guard listHost == nil, let ed = editor
+        else { return false }
+        // 跨段选区（线X C2 项6）：成卡判定先行
+        // ——非卡回落原生粘贴，shouldChange 的
+        // replaceRunSpan 支恰一步历史整段替换；
+        // 成卡则历史恰压一次后收敛为接合点，
+        // 再走既有单块成卡路（内层 pushHistory
+        // 抑制）。旧形以首段段界钳制选区尾、尾
+        // 段选中文本残留成重复文。
+        let range = tv.selectedRange
+        if runMap.segmentIndices(
+               intersecting: range).count > 1 {
+            guard let caret = runMap.locate(
+                      range.location),
+                  let target = ed.pasteCardTarget(
+                      block: caret.block, text: text)
+            else { return false }
+            ed.pushHistory()
+            guard let j = collapseSpanToJunction(
+                      tv: tv, range: range)
+            else { return false }
+            ed.pasteCard(
+                block: j.block, url: target.url,
+                remain: target.remain,
+                beforeRuns: j.beforeRuns,
+                afterRuns: j.afterRuns,
+                recordHistory: false)
+            presentFromModel(reason: "span-paste")
+            return true
+        }
+        guard let caret = runMap.locate(
                 tv.selectedRange.location),
               let seg = runMap.segment(
                 forBlockId: caret.block.id)
@@ -105,8 +152,18 @@ extension RunCoordinator {
     func handlePasteInlines(
         children: [[String: Any]],
         tv: UITextView) -> Bool {
-        guard let ed = editor,
-              let caret = runMap.locate(
+        guard let ed = editor else { return false }
+        // 跨段选区（线X C2 项6）：结构化单点
+        // replaceRunSpanRuns 整段替换；旧形以首
+        // 段段界钳制选区尾、尾段选中文本残留。
+        let range = tv.selectedRange
+        if runMap.segmentIndices(
+               intersecting: range).count > 1 {
+            return replaceRunSpanRuns(
+                tv: tv, range: range,
+                children: children)
+        }
+        guard let caret = runMap.locate(
                 tv.selectedRange.location),
               let seg = runMap.segment(
                 forBlockId: caret.block.id)
@@ -363,6 +420,36 @@ extension EditorModel {
         }.count
         guard atoms > 0 else { return false }
         pushHistory()
+        let caret = applyPastedInlinesSplice(
+            block: b, beforeRuns: beforeRuns,
+            payloadRuns: payloadRuns,
+            afterRuns: afterRuns)
+        noteFocusSessionBegan(b.id)
+        focusBlockId = b.id
+        focusCaretEnd = false
+        pendingCaretOffset = caret
+        pendingSelectionLength = 0
+        scheduleSave()
+        DiagLog.shared.log(.info,
+            "EDIT clip paste structured \(b.id)"
+            + " atoms=\(atoms) caret=\(caret)")
+        return true
+    }
+
+    /// 结构化 splice 核（单段 insertPasted-
+    /// Inlines 与跨段 replaceRunSpanRuns 共
+    /// 用）：before+载荷+after 入块 runs/text、
+    /// 物化映射换算落点、node 原地换 children
+    /// （attrs 与未建模键全保）。不记历史、不
+    /// 定焦点——两面由调用方按其路径承接（单
+    /// 段面 pushHistory+pending 投递、跨段面
+    /// pushHistory+段删除+focusJunction）。回
+    /// 载荷末接合处字符偏移。
+    func applyPastedInlinesSplice(
+        block b: BlockState,
+        beforeRuns: [[String: Any]],
+        payloadRuns: [[String: Any]],
+        afterRuns: [[String: Any]]) -> Int {
         b.runs = beforeRuns + payloadRuns
             + afterRuns
         b.text = b.runs.compactMap {
@@ -378,23 +465,12 @@ extension EditorModel {
         if let map = materializeMixSegment(b) {
             caret = mapMixOffset(map, caret)
         }
-        // node 原地换 children：attrs（标题 level/
-        // todo checked 等）与未建模键全保。
         var node = b.node
         node["children"] = BlockState
             .childrenFrom(runs: b.runs)
         b.node = node
         b.nodeVersion += 1
-        noteFocusSessionBegan(b.id)
-        focusBlockId = b.id
-        focusCaretEnd = false
-        pendingCaretOffset = caret
-        pendingSelectionLength = 0
-        scheduleSave()
-        DiagLog.shared.log(.info,
-            "EDIT clip paste structured \(b.id)"
-            + " atoms=\(atoms) caret=\(caret)")
-        return true
+        return caret
     }
 
     /// 未聚焦存量打开物化（登记②根治）：含原子

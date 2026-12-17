@@ -2608,7 +2608,7 @@ def need(name, cond):
 # 123.md §二；其后 SZ216 拆分 RunSpan 入
 need("GH219-1 file", len(hint) > 1000)
 need("GH219-1 build-count",
-     build.count("MomentGestureHint.swift") == 232)  # 合流 1.3.7/188 SZ216 拆 MomentSimKbCornerDump+MomentSimSearchRotate 入册 230→232（此前 187 拆四文件 226→230）
+     build.count("MomentGestureHint.swift") == 233)  # 线X C2 项6 MomentSimLineXC2 入册 232→233（合流 1.3.7/188 SZ216 拆 MomentSimKbCornerDump+MomentSimSearchRotate 入册 230→232；此前 187 拆四文件 226→230）
 need("GH219-1 build-obj",
      build.count("gesture_hint.o") == 2)
 need("GH219-1 build-primary",
@@ -4886,7 +4886,7 @@ for code in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
 # primary 补登 + SZ216 拆 RunPaste/WidthCappedLayout 入册：206→209；
 # 第六合流 MdFace/IOS27 入册各增一遍 + AppIntents const-values 抽取遍：209→212；子页大屏批 SubpageLayout 入册 + DuoRail 补登：212→214；SZ216 拆 MomentEditorHeaderCapsule 入册增一遍：214→215；2026-12-12 四支合流 MomentSimNext 入册：215→216。
 need("MS218-8 passes",
-     sh.count("swift-frontend -frontend -c") == 235)  # 空笔记两新文件入册增两遍 225→227；kb景分册入册增一遍 227→228；合流 1.3.7/187 SZ216 拆四文件入册增四遍 229→233；合流 1.3.7/188 SZ216 拆 MomentSimKbCornerDump+MomentSimSearchRotate 入册增两遍 233→235
+     sh.count("swift-frontend -frontend -c") == 236)  # 线X C2 项6 MomentSimLineXC2 入册增一遍 235→236；空笔记两新文件入册增两遍 225→227；kb景分册入册增一遍 227→228；合流 1.3.7/187 SZ216 拆四文件入册增四遍 229→233；合流 1.3.7/188 SZ216 拆 MomentSimKbCornerDump+MomentSimSearchRotate 入册增两遍 233→235
 need("MS218-8 primary-multi",
      sh.count('-primary-file "$HERE/MomentHomeMultiSelect.swift"') == 1)
 need("MS218-8 primary-core",
@@ -8957,8 +8957,8 @@ need("EMPTYNOTE-7 marker-startup", "moment_empty_new_note_v1" in en and "runEmpt
 need("EMPTYNOTE-8 diag-decision", "EDIT empty-new discard" in en and "EDIT empty-new keep" in en and "EDIT empty-new startup" in en and '"EDIT empty-new discard"' in src.get("MomentDiagCoverage.swift", ""))
 scenes = src.get("MomentSimScenes.swift", "") + src.get("MomentSimEmptyNote.swift", "")
 need("EMPTYNOTE-9 sim-scene", '"empty-note"' in scenes and all(k in scenes for k in ["pristine-discard", "title-keep", "body-keep", "avatar-keep", "bg-keep", "edit-delete-discard", "tag-keep", "bgimg-keep", "undo-discard", "existing-keep"]) and scenes.count("empty-note ") >= 1)
-# EMPTYNOTE-10 遍数锚（合流 1.3.7/188 SZ216 拆 MomentSimKbCornerDump+MomentSimSearchRotate 入册 230→232；此前 187 拆四文件 226→230）
-need("EMPTYNOTE-10 build-register", build.count("MomentEmptyNote.swift") == 232 and build.count("MomentSimEmptyNote.swift") == 232 and '-primary-file "$HERE/MomentEmptyNote.swift"' in build and '-primary-file "$HERE/MomentSimEmptyNote.swift"' in build and '"$OUT/emptynote.o"' in build and '"$OUT/simemptynote.o"' in build)
+# EMPTYNOTE-10 遍数锚（线X C2 项6 MomentSimLineXC2 入册 232→233；合流 1.3.7/188 SZ216 拆 MomentSimKbCornerDump+MomentSimSearchRotate 入册 230→232；此前 187 拆四文件 226→230）
+need("EMPTYNOTE-10 build-register", build.count("MomentEmptyNote.swift") == 233 and build.count("MomentSimEmptyNote.swift") == 233 and '-primary-file "$HERE/MomentEmptyNote.swift"' in build and '-primary-file "$HERE/MomentSimEmptyNote.swift"' in build and '"$OUT/emptynote.o"' in build and '"$OUT/simemptynote.o"' in build)
 need("EMPTYNOTE-12 startup-race", "startup deferred" in en and en.count("runEmptyNewNoteStartupCleanup()") >= 1)
 need("EMPTYNOTE-11 negative-existing", "emptyNewNote" not in src.get("MomentLibraryPersist.swift", "") and en.count("func closeSession") == 1)
 print("EMPTYNOTE FAIL: " + "; ".join(problems) if problems else "EMPTYNOTE OK")
@@ -9087,4 +9087,52 @@ if [ "$BGPOPOUT" = "BGPOP OK" ]; then
   ok "BGPOP-1..8 收键盘单点/无文本面矩阵/文本adjunct保留/列数宽门/设备底距/满高限高/景登记/不退卡编辑负对照"
 else
   bad "BGPOP 输入态弹窗机制漂移：$BGPOPOUT"
+fi
+
+echo "[SPANPASTE] 跨段粘贴/撤销选区锁（线X C2 项6：粘贴三面 selLocal 钳制尾段残留、撤销选区单段钳制丢跨段尾两病根治——结构化走 replaceRunSpanRuns 单点、成卡/图片先收敛接合点全程恰一步历史、UndoSel 跨段形双端捕获与恢复、Web 图片粘贴先删选区）"
+SPANOUT=$(python3 - <<'PYEOF'
+import glob
+src = {f: open(f, encoding="utf-8").read() for f in glob.glob("*.swift")}
+all_src = "\n".join(src.values())
+problems = []
+def need(name, cond):
+    if not cond: problems.append(name)
+rp = src.get("MomentEditorRunPaste.swift", "")
+rs = src.get("MomentEditorRunSpan.swift", "")
+undo = src.get("MomentUndo.swift", "")
+hist = src.get("MomentEditorModelHistory.swift", "")
+cards = src.get("MomentEditorModelCards.swift", "")
+blocks = src.get("MomentEditorModelBlocks.swift", "")
+model = src.get("MomentEditorModel.swift", "")
+# 三粘贴面跨段先判（segmentIndices count>1 恰三处：图片/文本/结构化）
+need("SPANPASTE-1 three-span-guards", rp.count("count > 1") == 3 and rp.count("segmentIndices(") >= 3)
+# 结构化单点与收敛/投递三件在 RunSpan，粘贴面只调用不自算
+need("SPANPASTE-2 span-single-points", "func replaceRunSpanRuns(" in rs and "func collapseSpanToJunction(" in rs and "func applySpanSelection(" in rs and "replaceRunSpanRuns(" in rp and "collapseSpanToJunction(" in rp)
+need("SPANPASTE-3 span-reuse", "removeSegments(" in rs and "focusJunction(" in rs and "applyPastedInlinesSplice(" in rs and "func applyPastedInlinesSplice(" in rp)
+# selLocal 钳制只剩单段支两处、跨段支零残留（跨段判定后至函数单段支前无 selLocal）
+need("SPANPASTE-4 sellocal-single-only", rp.count("seg.range.length - caret.local") == 2 and "selLocal" not in rs)
+seg = rp[rp.index("func handlePaste(text:"):rp.index("func copyRuns(")]
+need("SPANPASTE-4b card-branch-no-sellocal", "selLocal" not in seg.split("guard let caret")[0])
+seg2 = rp[rp.index("func handlePasteInlines("):]
+need("SPANPASTE-4c inlines-branch-no-sellocal", "selLocal" not in seg2.split("guard let caret")[0])
+# 恰一步历史：成卡判定单点 + recordHistory 抑制 + 图片 prepare 钩
+need("SPANPASTE-5 one-history", "func pasteCardTarget(" in cards and "recordHistory: Bool = true" in cards and "recordHistory: false" in rp and "prepare: (() -> Void)? = nil" in blocks and "prepare: { [weak self] in" in rp)
+# UndoSel 跨段形 + 双端捕获/恢复/派生接线
+need("SPANPASTE-6 undosel-span", "var endBlockId: String" in undo and "var endLocation: Int" in undo and "var isCrossSegment: Bool" in undo and "endBlockId = blockId" in undo)
+need("SPANPASTE-7 capture-restore", "rc.runMap.locate(\n                       r.location + r.length)" in hist and "sel.isCrossSegment" in hist and "pendingSpanRestore" in hist and "applyPendingSpanRestore()" in hist and "var pendingSpanRestore: UndoSel?" in model)
+need("SPANPASTE-8 derive-span", "static func deriveSpanSels(" in hist and "deriveSpanSels(" in model and "spanSel ?? currentSel()" in hist)
+# Web 图片跨段先删选区（sendReplaceSpan paste-image 在 placeNativeAt 收拢之前）
+js = open("../../web/src/editor/js/canvas.js", encoding="utf-8").read()
+need("SPANPASTE-9 web-image-span", "sendReplaceSpan(nspan, '', 'paste-image')" in js and js.index("paste-image") < js.index("placeNativeAt(nspan.ord[0])") and "function pasteImageItems(" in js)
+# 景登记：场景名 + 景文件入构建清单 + workflow 判定
+wf = open("../../../../.github/workflows/ios-simulator.yml", encoding="utf-8").read()
+build = open("build-app2.d/01-core.sh", encoding="utf-8").read()
+need("SPANPASTE-10 scene", '"linex-c2": openLineXC2Scene()' in src.get("MomentSimScenes.swift", "") and "MomentSimLineXC2.swift" in build and "LINEX-C2 PASS" in wf and "func planStructured()" in src.get("MomentSimLineXC2.swift", ""))
+print("SPANPASTE FAIL: " + "; ".join(problems) if problems else "SPANPASTE OK")
+PYEOF
+)
+if [ "$SPANOUT" = "SPANPASTE OK" ]; then
+  ok "SPANPASTE-1..10 三面跨段先判/结构化单点与收敛投递/复用 removeSegments·focusJunction/selLocal 钳制仅单段支/恰一步历史/UndoSel 跨段形/双端捕获恢复/跨段派生/Web 图片先删选区/景登记"
+else
+  bad "SPANPASTE 跨段粘贴撤销机制漂移：$SPANOUT"
 fi
