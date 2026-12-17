@@ -211,7 +211,7 @@ jobs:
           test -n "$UDID"
           # idb 工具链(brew+pip)与 boot/install 并行,不串行烧时
           IDB_PID=""
-          case "$AUDIT" in *kb-avoid*|*atom-tap-real*|*mark-tap-real*|*wrap-tap-real*|*md-mark-preview*|*caret-feel*|*existing-block*|*sel-pingpong*|*caret-align*|*enter-caret*|*bg-popup-kb*|*search-hold-form*|*search-hold-portrait*|*search-rotate*)
+          case "$AUDIT" in *kb-avoid*|*atom-tap-real*|*mark-tap-real*|*wrap-tap-real*|*md-mark-preview*|*caret-feel*|*existing-block*|*sel-pingpong*|*caret-align*|*enter-caret*|*bg-popup-kb*|*search-hold-form*|*search-hold-portrait*|*search-rotate*|*linex-b*)
             ( brew install facebook/fb/idb-companion 2>&1 | tail -3 || brew install facebook/fb/idb-companion 2>&1 | tail -3; python3 -m venv /tmp/idbvenv && /tmp/idbvenv/bin/pip install --quiet fb-idb 2>&1 | tail -3; ls /tmp/idbvenv/bin/idb ) &
             IDB_PID=$! ;;
           esac
@@ -482,6 +482,28 @@ jobs:
                 grep -a -q "mdprev commit src-preserved" "$CONTAINER/Documents/audit-md-${scene}.txt" && echo "mdprev commit OK" || echo "mdprev commit MISSING"
                 grep -a -q "mdprev plain-edit" "$CONTAINER/Documents/audit-md-${scene}.txt" && echo "mdprev plain-edit OK" || echo "mdprev plain-edit MISSING"
                 [ "$GOT" = "bold highlight hashtag link footnote " ] && grep -a -q "mdprev commit src-preserved" "$CONTAINER/Documents/audit-md-${scene}.txt" && grep -a -q "mdprev plain-edit" "$CONTAINER/Documents/audit-md-${scene}.txt" && echo "MD MARK PREVIEW ALL MATCH 5/5" || { echo "MD MARK PREVIEW MISMATCH"; exit 1; }
+                ;;
+              linex-b)
+                # 线 X 路 B：折算+预览映射六面真触摸，逐面等 verdict 再 tap 下一面。
+                for i in $(seq 1 60); do [ "$(grep -a -c "linexb target" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null || echo 0)" -ge 6 ] && break; sleep 2; done
+                cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
+                export PATH=/tmp/idbvenv/bin:$PATH
+                for face in mark head tail code table fallback; do
+                  LINE=$(grep -a -m1 "linexb target $face " "$CONTAINER/Documents/audit-md-${scene}.txt" || true)
+                  echo "target $face: $LINE"
+                  TX=$(echo "$LINE" | sed -E 's/.* x=([0-9]+).*/\1/')
+                  TY=$(echo "$LINE" | sed -E 's/.* y=([0-9]+).*/\1/')
+                  idb ui tap --udid "$UDID" "$TX" "$TY" || echo "idb tap FAILED $face"
+                  for i in $(seq 1 30); do grep -a -q "linexb verdict $face " "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
+                  echo "--- verdict $face"; grep -a "linexb verdict $face " "$CONTAINER/Documents/audit-md-${scene}.txt" || true
+                  sleep 2
+                done
+                bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
+                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 90 || true
+                cp "$CONTAINER/Documents/audit-md-${scene}.txt" "audit-md-${scene}.txt" 2>/dev/null || true
+                cp "$CONTAINER/Library/Application Support/diag/today.json" sim-diag.json 2>/dev/null || find "$CONTAINER" -name today.json -exec cp {} sim-diag.json \; 2>/dev/null || true
+                cat "audit-md-${scene}.txt" || true
+                grep -a -q "linexb ALL PASS" "audit-md-${scene}.txt" && echo "LINEXB PASS" || { echo "LINEXB FAIL"; grep -a "linexb FAIL" "audit-md-${scene}.txt" || true; exit 1; }
                 ;;
               existing-block)
                 for i in $(seq 1 60); do [ "$(grep -a -c "existing target" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null || echo 0)" -ge 4 ] && break; sleep 2; done

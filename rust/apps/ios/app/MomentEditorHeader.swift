@@ -440,6 +440,10 @@ private func activateTitleFromCapsule(
        ui.titleDraft.unicodeScalars.count > duo.titleLimit {
         let full = ui.titleDraft
         let disp = scalarPrefix(full, duo.titleLimit) + "…"
+        // 标题落点标量口径双端保留（线 X 项3 登
+        // 记待裁定）：截断与落点皆标量计数、Web
+        // 同口径；落点吸附最近簇界未做——单端吸
+        // 附破双端一致，待双端同裁再动。
         let caret = TitleTapCaret
             .caretScalarIndex(
                 fullScalarCount:

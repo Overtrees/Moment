@@ -132,24 +132,19 @@ extension EditorModel {
     /// （钳制在全文界内），BMP 文本恒等。
     static func utf16Offset(text: String,
                             charOffset: Int) -> Int {
-        let clamped = min(max(charOffset, 0),
-                          text.count)
-        return text.prefix(clamped).utf16.count
+        ScalarGrapheme.utf16Offset(
+            text: text, graphemeOffset: charOffset)
     }
 
     /// UTF-16 偏移 → 字符口径偏移（与 pendingCaret-
     /// Offset 消费面 tv.text.count 同单位；越界钳
-    /// 制、切代理对时回退为原值——BMP 文本恒等）。
+    /// 制；切代理对/落簇内向下吸附最近簇界——线
+    /// X 项3 整替旧「切代理对回退原值」形态，该
+    /// 形态把 UTF-16 数冒充簇数、落点可差数簇）。
     static func charOffset(text: String,
                            utf16Offset: Int) -> Int {
-        let u = text.utf16
-        let clamped = min(max(utf16Offset, 0), u.count)
-        let ui = u.index(u.startIndex,
-                         offsetBy: clamped)
-        guard let si = String.Index(ui, within: text)
-        else { return clamped }
-        return text.distance(from: text.startIndex,
-                             to: si)
+        ScalarGrapheme.graphemeOffset(
+            text: text, utf16Offset: utf16Offset)
     }
 
     /// 当前选区（历史条目附带，F-11）：编辑中块视

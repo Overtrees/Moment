@@ -86,6 +86,20 @@ final class BlockState: ObservableObject, Identifiable {
     /// 居中帧。非 Published 量测面。
     @Published var mdMathFaceFrames:
         [String: CGRect] = [:]
+    /// 表格 cell 帧账（mdPreview 坐标系，键 =
+    /// cell 序位行主序）：MdTableCellView 几何
+    /// 回写，块级点按按 cell 帧定 cell（线 X
+    /// 项5）。量测面、非 Published（只在点按
+    /// 时读）。
+    var mdTableCellFrames: [Int: CGRect] = [:]
+    /// 预览子块帧账（mdPreview 坐标系，键 =
+    /// 顶层子块序位）+ 预览盒窗原点：MdPreview-
+    /// View FrameStore 几何回写（与 cell 帧同
+    /// 形），模拟器景按产品几何算点按目标
+    /// （代码面 SwiftUI Text 无 UIKit 承载可
+    /// 寻）。量测面、非 Published。
+    var mdPreviewSubFrames: [Int: CGRect] = [:]
+    var mdPreviewGlobalOrigin: CGPoint = .zero
     @Published var nodeVersion = 0
     /// 图文块「编辑」信号（长按菜单 → ImgTextBlockView 开
     /// 全文编辑面板）。

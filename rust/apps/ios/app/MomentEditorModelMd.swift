@@ -5,6 +5,29 @@ import Foundation
 import SwiftUI
 import UIKit
 extension EditorModel {
+    // ── 标量↔簇折算单点（线 X 项3）──
+    /// core 源区间（标量口径）→ iOS 落点（簇口
+    /// 径）：簇内标量向下吸附簇首。实现体在
+    /// ScalarGrapheme（纯函数单点、宿主测直跑），
+    /// 本面只作 EditorModel 入口别名——消费面
+    /// （inlineMarkSpans/mdHeadingSpans/beginMd-
+    /// Edit 公式入口/toggle）全经此点，不再直用
+    /// 标量数查簇表。
+    static func graphemeOffset(
+        text: String, scalarOffset: Int) -> Int {
+        ScalarGrapheme.graphemeOffset(
+            text: text, scalarOffset: scalarOffset)
+    }
+
+    /// 簇偏移 → 标量偏移（簇界精确）：簇口径
+    /// 派生值回 core 标量口径入口（如公式扫描
+    /// 命中簇位 → beginMdEdit 标量契约）时用。
+    static func scalarOffset(
+        text: String, graphemeOffset: Int) -> Int {
+        ScalarGrapheme.scalarOffset(
+            text: text, graphemeOffset: graphemeOffset)
+    }
+
     // ── MD 预览（E16 接线；解析走 core 同一解析器） ──
     /// 段落 MD 分类：FFI 经有效分类单点 effectiveMdKind
     /// （Hashtag 文件，含标签段改判 rich 失焦转预览）；
@@ -568,15 +591,16 @@ extension EditorModel {
         }
         pushHistory()
         let oldChars = Array(block.text)
-        var scalarAcc = 0
-        var at: Int? = nil
-        for (i, ch) in oldChars.enumerated() {
-            if scalarAcc == flipAt {
-                at = i
-                break
-            }
-            scalarAcc += ch.unicodeScalars.count
-        }
+        // flipAt 标量 → 簇下标经折算单点（线 X
+        // 项3：旧标量累积扫描整替；标记字符为
+        // ASCII 且两侧括号、恒在簇界，折算精确）。
+        let at: Int? = flipAt >= 0
+            && flipAt <= block.text
+                .unicodeScalars.count
+            ? Self.graphemeOffset(
+                text: block.text,
+                scalarOffset: flipAt)
+            : nil
         block.text = newText
         // runs 同位改写（标记字符必在某 run 内；
         // 跨 run 边界时该字符自属一 run 的首/尾
@@ -605,110 +629,6 @@ extension EditorModel {
             + "done=\(done ? 1 : 0)")
     }
 
-    /// 预览点按去向判据单点（线G，用户
-    /// 2026-12-15 真机：加粗后光标跳首行引用
-    /// 自动进编辑）：旧形态整盒 contentShape
-    /// 任意点（尾部/间隙空白、内容底缘上方的
-    /// 空带）恒 beginMdEdit，空白点按劫持他段
-    /// 编辑会话跳首行。现认墨迹帧：落点须在
-    /// 任一子块帧外扩 8/6pt 内才进编辑；内容
-    /// 底缘下尾带走 below；余空白 miss 不动作
-    /// （不劫持会话）。帧账未达（空）回落旧
-    /// 底缘判据，不误杀首拍点按。
-    enum MdPreviewTapVerdict: String {
-        case edit, below, miss
-    }
-    static func mdPreviewTapVerdict(
-        location: CGPoint, frames: [CGRect],
-        boxH: CGFloat) -> MdPreviewTapVerdict {
-        let bottom = frames.map(\.maxY).max() ?? boxH
-        if bottom > 0, location.y > bottom {
-            return .below
-        }
-        guard !frames.isEmpty else { return .edit }
-        let hit = frames.contains {
-            $0.insetBy(dx: -8, dy: -6)
-                .contains(location)
-        }
-        return hit ? .edit : .miss
-    }
-
-    /// 点按预览回源码（Web 口径）：光标恒落源码末尾。
-    func beginMdEdit(_ block: BlockState) {
-        // 预览→编辑迁移记行（fix_math_render_
-        // chain）：与 EDIT md leave / branch 行
-        // 成链——点按预览回源码的唯一具名入口，
-        // 在此记行即全覆盖（含行面驱动同体）。
-        DiagLog.shared.log(.info,
-            "EDIT md enter \(block.id)")
-        noteFocusSessionBegan(block.id)
-        focusBlockId = block.id
-        focusCaretEnd = true
-    }
-
-    /// 渲染态点公式回编辑态·源区间精确口径
-    /// （§5.9② + 公式源区间线 2026-12-05）：解
-    /// 析树 Math 段自带 start（相对块全文的字符
-    /// 偏移、含开定界符），点按面以区间直入——
-    /// 光标落 start + openLen（定界符之后、TeX
-    /// 首字位）。落点赋值单点：扫描口径（下）与
-    /// 区间口径共用本入口，同 tex 重复出现时区
-    /// 间口径命中被点段本身、无首命中歧义。
-    func beginMdEdit(_ block: BlockState,
-                     mathStart: Int, openLen: Int,
-                     tex: String) {
-        DiagLog.shared.log(.info,
-            "EDIT md enter \(block.id) "
-            + "math@\(mathStart)+\(openLen) "
-            + "tex=\(String(tex.prefix(24)))")
-        noteFocusSessionBegan(block.id)
-        focusBlockId = block.id
-        focusCaretEnd = false
-        pendingCaretOffset = mathStart + openLen
-        pendingSelectionLength = 0
-    }
-
-    /// 渲染态点公式图回编辑态（§5.9②）：光标
-    /// 落该公式 TeX 区间内（开定界符之后、TeX
-    /// 首字位）。源区间由源文本定界符扫描派生
-    /// （块级 MdBlock::Math 无段区间面，tex 即
-    /// 匹配键；同名公式取首个命中）；命中后经
-    /// 区间入口落点，未命中回落 beginMdEdit
-    /// 末尾口径。
-    func beginMdEdit(_ block: BlockState,
-                     mathTex tex: String) {
-        if let span = Self.mathSourceSpan(
-            tex: tex, in: block.text) {
-            beginMdEdit(block, mathStart: span.start,
-                        openLen: span.openLen, tex: tex)
-            return
-        }
-        beginMdEdit(block)
-    }
-
-    /// 公式源区间扫描：$$…$$ 优先、$…$ 次之，
-    /// 返回开定界符的字符起点与长度（字符口
-    /// 径，与 pendingCaretOffset 同口径）。
-    static func mathSourceSpan(
-        tex: String, in text: String)
-        -> (start: Int, openLen: Int)? {
-        guard !tex.isEmpty else { return nil }
-        let chars = Array(text)
-        for delim in ["$$", "$"] {
-            let pat = Array(delim + tex + delim)
-            guard pat.count <= chars.count
-            else { continue }
-            var i = 0
-            while i + pat.count <= chars.count {
-                if Array(chars[i..<(i + pat.count)])
-                    == pat {
-                    return (i, delim.count)
-                }
-                i += 1
-            }
-        }
-        return nil
-    }
 
     /// 行内标记跨度（定界符 + 内文，UTF16）：core
     /// mark_grammar 文法单源（线 I3，FFI
@@ -729,7 +649,10 @@ extension EditorModel {
     }
 
     /// 全文行内标记跨度：core 逐行扫描、围栏/$$
-    /// 块内跳过；字符偏移换算 UTF16。
+    /// 块内跳过；core 跨度为标量偏移，经折算单
+    /// 点先转簇再查 u16 表（线 X 项3：旧形态标
+    /// 量数直作簇下标，ZWJ/组合符前缀下跨度整
+    /// 体错位、物化错字）。
     static func inlineMarkSpans(_ text: String)
         -> [InlineMarkSpan] {
         guard let arr = (try? JSONSerialization
@@ -737,13 +660,14 @@ extension EditorModel {
                 inlineMarkSpansJson(text: text).utf8)))
             as? [[String: Any]], !arr.isEmpty
         else { return [] }
-        let chars = Array(text); var u16 = [0]
-        for c in chars {
-            u16.append(u16.last! + String(c).utf16.count)
-        }
+        let u16 = ScalarGrapheme.utf16Boundaries(text)
+        let starts = ScalarGrapheme.scalarStarts(text)
         func range(_ a: Int, _ b: Int) -> NSRange {
-            let lo = max(0, min(a, chars.count))
-            let hi = max(lo, min(b, chars.count))
+            let lo = ScalarGrapheme.graphemeOffset(
+                scalarStarts: starts, scalarOffset: a)
+            let hi = max(lo, ScalarGrapheme
+                .graphemeOffset(scalarStarts: starts,
+                                scalarOffset: b))
             return NSRange(location: u16[lo],
                            length: u16[hi] - u16[lo])
         }
@@ -793,8 +717,18 @@ extension EditorModel {
         guard let arr = (try? JSONSerialization.jsonObject(
             with: Data(mdParseJson(text: text).utf8))) as? [Any]
         else { return [] }
-        let chars = Array(text); var u16 = [0]
-        for c in chars { u16.append(u16.last! + String(c).utf16.count) }
+        let chars = Array(text)
+        let u16 = ScalarGrapheme.utf16Boundaries(text)
+        let starts = ScalarGrapheme.scalarStarts(text)
+        // core Heading 源区间为标量口径：先经折
+        // 算单点转簇，行首回扫与骨架切分皆在簇
+        // 坐标内做（线 X 项3）。
+        func g(_ s: Int) -> Int {
+            ScalarGrapheme.graphemeOffset(
+                scalarStarts: starts, scalarOffset: s)
+        }
+        // 入参恒簇坐标（walk 入口已折算），直查
+        // u16 表、不再二次折算。
         func range(_ a: Int, _ b: Int) -> NSRange {
             let lo = max(0, min(a, chars.count))
             let hi = max(lo, min(b, chars.count))
@@ -815,10 +749,12 @@ extension EditorModel {
             if let d = node as? [String: Any] {
                 if let h = d["Heading"] as? [String: Any],
                    let level = h["level"] as? Int,
-                   let start = h["start"] as? Int,
-                   let end = h["end"] as? Int,
-                   let bs = h["body_start"] as? Int,
-                   let be = h["body_end"] as? Int {
+                   let startS = h["start"] as? Int,
+                   let endS = h["end"] as? Int,
+                   let bsS = h["body_start"] as? Int,
+                   let beS = h["body_end"] as? Int {
+                    let start = g(startS), end = g(endS)
+                    let bs = g(bsS), be = g(beS)
                     var ls = min(start, chars.count)
                     while ls > 0, chars[ls - 1] != "\n" { ls -= 1 }
                     out.append(MdHeadingSpan(level: level,
@@ -909,13 +845,20 @@ extension EditorModel {
             return ns.length
         }
         let cs = Array(line)
+        // 以下计数按簇走、出口折 UTF-16 真值
+        // （线 X 项3：旧形态直出簇数，标注标签含
+        // 多标量簇时骨架区短一截）。
+        func u16Len(_ graphemes: Int) -> Int {
+            ScalarGrapheme.utf16Count(
+                ofPrefixGraphemes: graphemes, in: cs)
+        }
         var i = 0
         // 标题：#{1,6} + 空格
         if cs.first == "#" {
             var h = 0
             while h < cs.count, cs[h] == "#" { h += 1 }
             if h <= 6, h < cs.count, cs[h] == " " {
-                return h + 1
+                return u16Len(h + 1)
             }
             return nil
         }
@@ -936,7 +879,7 @@ extension EditorModel {
                     if e < cs.count, cs[e] == " " {
                         e += 1
                     }
-                    return e
+                    return u16Len(e)
                 }
             }
             while p < cs.count, cs[p] == ">" {
@@ -945,7 +888,7 @@ extension EditorModel {
                     p += 1
                 }
             }
-            return p
+            return u16Len(p)
         }
         // 列表标记（可缩进）：- [ ] / - [x] /
         // - / 数字.
@@ -956,15 +899,15 @@ extension EditorModel {
             if s + 5 < cs.count, cs[s + 2] == "[",
                cs[s + 4] == "]",
                cs[s + 5] == " " {
-                return s + 6
+                return u16Len(s + 6)
             }
-            return s + 2
+            return u16Len(s + 2)
         }
         var d = s
         while d < cs.count, cs[d].isNumber { d += 1 }
         if d > s, d + 1 < cs.count, cs[d] == ".",
            cs[d + 1] == " " {
-            return d + 2
+            return u16Len(d + 2)
         }
         return nil
     }

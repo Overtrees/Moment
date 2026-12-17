@@ -682,10 +682,13 @@ pub(super) fn handle_bridge_msg(
             // 事件非可信激活、Dioxus onclick 进入链未达
             // 同族根治，与画布落焦 pointerup 主路同口
             // 径）。与 enter_md_source 同单点语义：置
-            // MdEdit + 同步武装落点守卫，落点源码末尾；
-            // 同 bid 已在编辑恒幂等（click 兜底随后到达
-            // 不重置）。checkbox 翻勾/面面板/wiki 导航
-            // 由桥侧分流不发本 op。列表组（bids≥2）同走
+            // MdEdit + 同步武装落点守卫；落点认桥侧
+            // 映射偏移 off（data-src 对账 + 段内偏移，
+            // UTF-16，线 X 项5），无 off 回落源码末
+            // 尾；同 bid 已在编辑恒幂等（click 兜底
+            // 随后到达不重置，桥侧另有 click 抑制）。
+            // checkbox 翻勾/面面板/wiki 导航由桥侧分
+            // 流不发本 op。列表组（bids≥2）同走
             // merged_list_enter 合并单点：只置首块
             // MdEdit 会单行进源码、组员留预览，且本路先
             // 于 click 卸载 md-hit，onclick 合并永不达
@@ -699,6 +702,10 @@ pub(super) fn handle_bridge_msg(
                         .collect()
                 })
                 .unwrap_or_default();
+            let map_off: Option<usize> = v
+                .get("off")
+                .and_then(|x| x.as_u64())
+                .map(|o| o as usize);
             if bids.len() >= 2 && bids[0] == bid {
                 if md_edit.read().as_deref() != Some(bid) {
                     super::render::merged_list_enter(
@@ -709,23 +716,28 @@ pub(super) fn handle_bridge_msg(
                         persist,
                         &bids,
                         "pointerup",
+                        map_off,
                     );
                 }
             } else if md_edit.read().as_deref() != Some(bid) {
-                let off = doc
+                let text_len = doc
                     .read()
                     .iter()
                     .find(|n| n.id.as_deref() == Some(bid))
                     .map(|n| n.plain_text().encode_utf16().count())
                     .unwrap_or(0);
+                let off = map_off
+                    .map(|o| o.min(text_len))
+                    .unwrap_or(text_len);
                 md_edit.set(Some(bid.to_string()));
                 diag::log(
                     "EDIT",
                     &format!(
-                        "md preview -> source edit {bid} form=single caret=end offset={off} via=pointerup"
+                        "md preview -> source edit {bid} form=single caret={off} offset={off} via=pointerup src={}",
+                        if map_off.is_some() { "pointer" } else { "fallback" }
                     ),
                 );
-                sync_arm_md_focus_at(bid, usize::MAX);
+                sync_arm_md_focus_at(bid, off);
             }
         }
         "markEdit" => {

@@ -33,6 +33,10 @@
 .markdown-render tbody tr:last-child td:first-child, .editor-body tbody tr:last-child td:first-child { border-bottom-left-radius: var(--md-face-radius); }
 .markdown-render tbody tr:last-child td:last-child, .editor-body tbody tr:last-child td:last-child { border-bottom-right-radius: var(--md-face-radius); }
 .markdown-render th, .editor-body th { text-align: left; font-weight: var(--font-weight-bold); padding: var(--md-table-cell-pad-v) var(--md-table-cell-pad-h); font-size: var(--md-table-head-size); color: var(--text-main); background: var(--fill-subtle); border-bottom: var(--md-table-separator-w) solid var(--md-table-separator); vertical-align: middle; overflow-wrap: anywhere; min-width: var(--md-table-cell-min-w); max-width: var(--md-table-cell-max-w); }
+/* 表格列对齐类（线 X 项5：内联 style 收口类名，§39 F-2 普查不增长） */
+.markdown-render .mn-al-l, .editor-body .mn-al-l { text-align: left; }
+.markdown-render .mn-al-c, .editor-body .mn-al-c { text-align: center; }
+.markdown-render .mn-al-r, .editor-body .mn-al-r { text-align: right; }
 .markdown-render td, .editor-body td { padding: var(--md-table-cell-pad-v) var(--md-table-cell-pad-h); border-bottom: var(--md-table-separator-w) solid var(--md-table-separator); vertical-align: middle; overflow-wrap: anywhere; min-width: var(--md-table-cell-min-w); max-width: var(--md-table-cell-max-w); }
 .markdown-render tbody tr:last-child td, .editor-body tbody tr:last-child td { border-bottom: none; }
 .markdown-render tbody tr:active, .editor-body tbody tr:active { background: var(--fill-hover); }
