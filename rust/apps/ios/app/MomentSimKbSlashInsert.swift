@@ -47,75 +47,32 @@ extension AuditMdRunner {
             self.ed.editingBlockId = nil
             self.ed.focusBlockId = nil
         }
+        // 落焦走 becomeFirstResponder（真点空段
+        // 坐标三跑实证不稳：段帧/caretRect 坐标
+        // 与落点差一至两行、reveal 滚动再移位，
+        // 点落 tail-0/fill-11/fill-0；真点升键
+        // 盘避让已由 kb-avoid/kb-card-blank 两
+        // 景覆盖，本景主体是斜杠插入后 reveal
+        // 收敛，落焦入口与产品 focus 链同路）。
         stepWait(10, {
             self.ed.tvForBlock("kbs-target")?.window
                 != nil
-                && (self.ed.tvForBlock("kbs-target")?
-                    .delegate as? RunCoordinator)?
-                    .segmentFrames["kbs-target"] != nil
         }) { ok in
-            guard ok,
-                  let tv = self.ed
-                      .tvForBlock("kbs-target"),
-                  let rc = tv.delegate
-                      as? RunCoordinator,
-                  let f = rc.segmentFrames["kbs-target"]
-            else {
-                self.log("kbslashinsert target tv=nil FAIL")
-                return
-            }
-            if let sv = EditorView.EditorUI
-                .simCurrent?
-                .scrollViewByKey["single"]?.sv {
-                let w0 = tv.convert(f, to: nil)
-                let dy = w0.maxY - 775
-                if abs(dy) > 1 {
-                    sv.setContentOffset(
-                        CGPoint(
-                            x: sv.contentOffset.x,
-                            y: sv.contentOffset.y + dy),
-                        animated: false)
-                }
-            }
-            let win = tv.convert(f, to: nil)
-            self.log("kbslashinsert target"
-                + " x=\(Int(win.minX + 40))"
-                + " y=\(Int(win.midY))"
-                + " rowBottom=\(Int(win.maxY))"
-                + " kbTop=\(Int(KbAvoidProbe.kbTop))")
-            let dir = FileManager.default.urls(
-                for: .documentDirectory,
-                in: .userDomainMask)[0]
-            try? self.lines.joined(separator: "\n")
-                .write(to: dir.appendingPathComponent(
-                    "audit-md-\(self.scene).txt"),
-                    atomically: true, encoding: .utf8)
-        }
-        // 首点未落目标（滚动恢复晚于坐标发布、
-        // 点落空白聚焦首段）：重滚定目标行并
-        // 重发坐标供 workflow 二点（首跑实证
-        // tapped ok=0、editing=kbs-fill-0）。
-        stepWait(25, {
-            KbAvoidProbe.kbTop > 0
-                && (self.ed.editingBlockId
-                    == "kbs-target"
-                    || self.ed.focusBlockId
-                        == "kbs-target")
-        }) { ok in
-            self.log("kbslashinsert tapped1 ok=\(ok ? 1 : 0)"
-                + " kbTop=\(Int(KbAvoidProbe.kbTop))"
-                + " editing=\(self.ed.editingBlockId ?? "nil")")
-            if !ok,
+            if ok,
                let tv = self.ed
                    .tvForBlock("kbs-target"),
-               let rc = tv.delegate
-                   as? RunCoordinator,
-               let f = rc.segmentFrames["kbs-target"] {
+               let pos = tv.position(
+                   from: tv.beginningOfDocument,
+                   offset: 0) {
+                // 先滚定目标行近底（键盘升起后光标
+                // 行贴 kbTop 上方，插卡增高才构成
+                // 推出带外的真实组合）。
+                let cr = tv.caretRect(for: pos)
                 if let sv = EditorView.EditorUI
                     .simCurrent?
                     .scrollViewByKey["single"]?.sv {
-                    let w0 = tv.convert(f, to: nil)
-                    let dy = w0.maxY - 500
+                    let w0 = tv.convert(cr, to: nil)
+                    let dy = w0.maxY - 700
                     if abs(dy) > 1 {
                         sv.setContentOffset(
                             CGPoint(
@@ -124,19 +81,14 @@ extension AuditMdRunner {
                             animated: false)
                     }
                 }
-                let win = tv.convert(f, to: nil)
-                self.log("kbslashinsert target2"
-                    + " x=\(Int(win.minX + 40))"
-                    + " y=\(Int(win.midY))"
-                    + " rowBottom=\(Int(win.maxY))")
+                // 先钉焦点块再落焦：宿主 tv 落焦时
+                // 编辑器按 focusBlockId 定编辑段，
+                // nil 时回落首段（fill-0 实证）。
+                self.ed.focusBlockId = "kbs-target"
+                self.ed.editingBlockId = "kbs-target"
+                _ = tv.becomeFirstResponder()
             }
-            let dir = FileManager.default.urls(
-                for: .documentDirectory,
-                in: .userDomainMask)[0]
-            try? self.lines.joined(separator: "\n")
-                .write(to: dir.appendingPathComponent(
-                    "audit-md-\(self.scene).txt"),
-                    atomically: true, encoding: .utf8)
+            self.log("kbslashinsert focus ok=\(ok ? 1 : 0)")
         }
         stepWait(60, {
             KbAvoidProbe.kbTop > 0
@@ -159,7 +111,21 @@ extension AuditMdRunner {
         step(0.9) {
             if let b = self.ed.blocks.first(
                 where: { $0.id == "kbs-target" }) {
-                self.type("/", into: b)
+                // 斜杠开面板走 updateSlash 产品入口
+                // （typeOne 选区在宿主 tv 上落点不
+                // 稳：实证 "/" 落文末段、applySlash
+                // 作用错段；逐字键入斜杠链由
+                // slashseq 景覆盖）。
+                b.text = "/"
+                b.runs = BlockState.runsFrom(
+                    children: [["text": "/"]])
+                self.ed.updateSlash(
+                    for: b,
+                    selUTF16: NSRange(
+                        location: 1, length: 0),
+                    caretX: nil)
+                self.log("kbslashinsert slashopen"
+                    + " id=\(self.ed.slashBlockId ?? "nil")")
                 self.ed.applySlash("image")
             }
             // 插入落定断言：图片块在位且焦点落

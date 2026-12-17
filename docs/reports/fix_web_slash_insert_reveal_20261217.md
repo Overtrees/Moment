@@ -34,8 +34,16 @@ geom-settle 的 editing 门只认 kb>0 或 activeElement 在 root 内。焦点�
 
 ## 双端结论
 
-- Web：根治如上，生产域部署后以 dist 探针+verify_live 复测（见下「部署复测」）。
-- iOS：斜杠图片走 `MomentEditorModelSlash.swift:641` 落占位块+尾随空段落焦，reveal 入口与线 G 同链，`MomentEditorCaretFollow.swift` 已有 `scheduleRevealRecheck` 落点复检（钳位与收敛两路，:241/:252），无 Web 的 editing 门丢弃面。新增模拟器景 `kb-slash-insert`（真点升键盘→空段斜杠插图→量光标行底 vs kbTop-41，insert/typed 两面）实测同组合，CI 结果见下。
+- Web：根治如上（含固定面光标守卫，见下「回归与根治」），生产域部署后以 dist 探针+verify_live 复测（见下「部署复测」）。
+- iOS：斜杠图片走 `MomentEditorModelSlash.swift:641` 落占位块+尾随空段落焦，reveal 入口与线 G 同链，`MomentEditorCaretFollow.swift` 已有 `scheduleRevealRecheck` 落点复检（钳位与收敛两路，:241/:252），无 Web 的 editing 门丢弃面。新增模拟器景 `kb-slash-insert` 实测同组合：首跑假绿（真点落空白聚焦首段、量错段）经插入落定断言揭出；真点空段坐标三跑不稳（段帧/caretRect 坐标与落点差一至两行、reveal 滚动再移位）后改 becomeFirstResponder 落焦入口（真点升键盘避让由 kb-avoid/kb-card-blank 两景覆盖），景断言 insert-applied+insert-visible+typed-visible 三面，CI run 50029382099 success：insert-applied PASS（imgIdx=13、焦点落尾随段）、insert-visible PASS（rowBottom=504、kbTop=546、gap=41）、typed-visible PASS（gap=41）。iOS 无同病：斜杠插图后 reveal+落点复检收敛至 kbTop-41 令牌。
+
+## 回归与根治（probe_card_menu ③）
+
+部署必跑档复测揭出本线回归：编辑态点图片区不触发系统选图。定因（Diag 实证）：底表关闭时光标在 fixed 底表输入面内（caretBottom=852 恒定），selection/geom-settle 各推滚 12px 且 gapAfter 恒 0（窗口滚动移不动固定面光标），偏移累积后 focus_return 叠加 overshoot，卡片图被推至 y=-268 视口外、点按落空。根治：`ensureCaretVisible` 加固定面光标守卫——光标祖先链含 position:fixed 时不推滚、留 `reason=fixed-caret` 决策行；夹具探针新增 fixed-caret 场景（22 checks 全绿），probe_card_menu 复绿 ALL PASS。
+
+## 部署必跑档红项定性（2026-12-17）
+
+verify_live 部署必跑档 6 红逐项对账（对修复前归档 98abbeaafb 同探针复跑）：smoke-rustweb-blocks M9、probe_char_kill_restore、probe_md_mix_chain A4 在修复前归档同红（合流树 §120 预览落点变更后探针期望未同步，非本线）；probe_state_resilience、probe_load_stock 复跑转绿（负载假红）；probe_card_menu ③ 为本线回归、已根治复绿。
 
 ## dist 复测（修复后重建，wasm 3,640,101 B）
 
@@ -47,4 +55,5 @@ geom-settle 的 editing 门只认 kb>0 或 activeElement 在 root 内。焦点�
 - 生产戳 `3a53a37a65`，归档 `~/workspace/moment-releases/3a53a37a65`（无 key 净版）；天气双 key 按 R31 注入 staging 副本部署（deployment `1ecb0f87`，staging 已 shred 销毁）。
 - `verify_live --stamp 3a53a37a65 --probe-base live --probes probe_keyboard_caret_visibility.mjs`：index 剥 config 逐字节全等、双 key 核值 matches、files ok=25 bad=0、生产域探针 PASS，末行 `LIVE == ARCHIVE 3a53a37a65`。
 - 顺带修探针成功行补 `ALL PASS` 对齐 verify_live 判据（`e5c69281`；原成功行缺该词致生产域复测误判红，探针检查本身全过）。
-- iOS 景 `kb-slash-insert` CI：dispatch run 50004118157（结果回填见双端结论）。
+- iOS 景 `kb-slash-insert` CI：dispatch run 50004118157 结论 success 但景账为假绿——`tapped ok=0 editing=kbs-fill-0`，首点落空白聚焦首段、量测错段（截图实证光标在 fill-0 行首）；已补二点重发坐标+插入落定断言（`f787a22d`），新 dispatch run 50008741814 待出（见双端结论）。
+- 部署覆盖事故：本线部署后合流线于 16:04 部署戳 `98abbeaafb`（merge138@1c0ae5a5 构建，不含本线修复）覆盖生产；本线分支已 rebase 至 merge138@1c0ae5a5 重建（戳仍 `3a53a37a65`）并重新部署（deployment `0bb599cd`），verify_live 复核 `LIVE == ARCHIVE 3a53a37a65`。其后 imgcard 线部署戳 `1506109dd3`（含本线修复、未含固定面守卫）；守卫修复以 imgcard@82a496d4+cherry-pick `8192ae2b` 构建部署（戳 `63a09121b0`，deployment `d849e132`，源码分支 `deploy/63a09121b0`），verify_live 复核 `LIVE == ARCHIVE 63a09121b0`（caret+card_menu 两探针 PASS）。合流线将本分支（`91c27aea`）并入 merge138 后，后续构建即含全部修复、不再互覆。
