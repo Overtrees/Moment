@@ -240,6 +240,11 @@ extension AuditMdRunner {
                             animated: false)
                     }
                 }
+                // 先钉焦点块再落焦：宿主 tv 落焦时
+                // 编辑器按 focusBlockId 定编辑段，
+                // nil 时回落首段（fill-0 实证）。
+                self.ed.focusBlockId = "kbs-target"
+                self.ed.editingBlockId = "kbs-target"
                 _ = tv.becomeFirstResponder()
             }
             self.log("kbslashinsert focus ok=\(ok ? 1 : 0)")
