@@ -127,7 +127,9 @@ jobs:
           # 48779422784，cargo 仅 168s）；boot 回截图步。
 
       - name: 构建 arm64-sim Moment.app
-        run: bash scripts/revyl-sim-build.sh 2>&1 | tee sim-build.log
+        run: |
+          set -o pipefail
+          bash scripts/revyl-sim-build.sh 2>&1 | tee sim-build.log
 
       - name: 模拟器启动+多场景截图
         timeout-minutes: 35
