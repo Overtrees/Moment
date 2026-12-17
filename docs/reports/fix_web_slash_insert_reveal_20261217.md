@@ -42,6 +42,9 @@ geom-settle 的 editing 门只认 kb>0 或 activeElement 在 root 内。焦点�
 - `probe_keyboard_caret_visibility.mjs ../rust/apps/web/dist`：PASS 4/4（dist-tap over=-154、dist-kb-shrink over=-12、dist-typing over=-12、dist-geom-grow over=-12，scrollY 511→745）。
 - dist 真斜杠链路（`probe_slash_insert_dist.mjs`，假覆盖式键盘 vvBottom=500）：斜杠插入图片占位卡（h=74）后 insert+300/1000/2000ms 光标恒可见（over=-13、scrollY 511→594），Diag 含 `caret visible scroll why=focus delta=83 … gapAfter=13` 与新增 `caret visible verified why=focus caretBottom=487 vvBottom=500 gap=13`。
 
-## 部署复测
+## 部署复测（2026-12-17 15:5x）
 
-（部署后回填：verify_live、生产戳。）
+- 生产戳 `3a53a37a65`，归档 `~/workspace/moment-releases/3a53a37a65`（无 key 净版）；天气双 key 按 R31 注入 staging 副本部署（deployment `1ecb0f87`，staging 已 shred 销毁）。
+- `verify_live --stamp 3a53a37a65 --probe-base live --probes probe_keyboard_caret_visibility.mjs`：index 剥 config 逐字节全等、双 key 核值 matches、files ok=25 bad=0、生产域探针 PASS，末行 `LIVE == ARCHIVE 3a53a37a65`。
+- 顺带修探针成功行补 `ALL PASS` 对齐 verify_live 判据（`e5c69281`；原成功行缺该词致生产域复测误判红，探针检查本身全过）。
+- iOS 景 `kb-slash-insert` CI：dispatch run 50004118157（结果回填见双端结论）。
