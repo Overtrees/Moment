@@ -1164,8 +1164,20 @@ jobs:
             # Duo 显示口无 "LCD (primary)" 名（四跑实证
             # display port 基础设施红）：折叠主屏认显示
             # id 1，与下方 Duo 折叠景同口径。
-            if [ "$label" = "duo" ]; then shot "$udid" "sim-${label}-springboard.png" 1 || true
-            else shot "$udid" "sim-${label}-springboard.png" || true; fi
+            # 主屏截图 simctl io 偶发抖动（run 49985169398
+            # 首拍缺失整步红）：三重试吸收，终败仍硬红。
+            shot_retry() { # udid file display?
+              local i
+              for i in 1 2 3; do
+                if [ -n "${3:-}" ]; then bounded 60 xcrun simctl io "$1" screenshot --display="$3" "$2" || true
+                else bounded 60 xcrun simctl io "$1" screenshot "$2" || true; fi
+                [ -s "$2" ] && { sips -g pixelWidth -g pixelHeight "$2" 2>/dev/null | tr '\n' ' '; echo " <- $2"; return 0; }
+                echo "shot retry $i $2"; sleep 5
+              done
+              echo "::error::截图缺失 $2"; exit 1
+            }
+            if [ "$label" = "duo" ]; then shot_retry "$udid" "sim-${label}-springboard.png" 1
+            else shot_retry "$udid" "sim-${label}-springboard.png"; fi
             # iPad 图标回落补景（2026-12-17 自验登记项）：上图为
             # actool car（含 pad 档）基线；此处按生产链编译
             # accord car（iphone-only，10-tail.sh 同参），核
@@ -1201,7 +1213,7 @@ jobs:
               install_app "$udid" || exit 1
               bounded 30 xcrun simctl terminate "$udid" com.canopies.moment || true
               sleep 3
-              shot "$udid" "sim-ipad-springboard-prodcar.png" || true
+              shot_retry "$udid" "sim-ipad-springboard-prodcar.png"
               python3 -m pip install --quiet --break-system-packages pillow 2>/dev/null || python3 -m pip install --quiet pillow || true
               python3 scripts/ipad_icon_scan.py --selftest | tee -a icon-ipad-prodcar.txt
               python3 scripts/ipad_icon_scan.py sim-ipad-springboard-prodcar.png sim-ipad-springboard.png | tee -a icon-ipad-prodcar.txt
