@@ -126,16 +126,26 @@ extension EditorModel {
                 "EDIT panel focus \(bid) "
                 + "became=\(became) src=panel")
             // SwiftUI 焦点辞让竞速兜底：面板移除
-            // 拍可能把刚夺的焦再辞掉（link-cancel
-            // 景 fr=0），下一拍仍未持焦则再夺+投递。
+            // 动画完成拍可能把刚夺的焦再辞掉
+            // （link-cancel 景 fr=0，CI
+            // 50151057696：close 同拍 FR 在位、
+            // 移除落定后被辞，下一拍重试见 FR
+            // 在位而跳过）。延 0.35s 待移除落定
+            // 再判；辞焦可能连带清 focusBlockId，
+            // 认领条件认 editingBlockId 同块并
+            // 回写 focusBlockId。
             if became != 2 {
-                DispatchQueue.main.async {
+                DispatchQueue.main.asyncAfter(
+                    deadline: .now() + 0.35) {
                     [weak self] in
                     guard let self,
-                          self.focusBlockId == bid,
+                          self.focusBlockId == bid
+                            || self.editingBlockId
+                                == bid,
                           let tv = self.tvForBlock(bid),
                           !tv.isFirstResponder
                     else { return }
+                    self.focusBlockId = bid
                     let ok = tv.becomeFirstResponder()
                     self.presentRun(
                         anchorId: bid,
