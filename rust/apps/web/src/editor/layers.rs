@@ -875,15 +875,22 @@ pub(super) fn BgSheetLayer(
 ) -> Element {
     let bg_sheet_state = *bg_open.read();
     let bg_closing_state = *bg_closing.read();
-    // 背景色：选色/移除在点按时点同步生效
-    // （apply_bg_color 落库），底表出场动画纯视觉
-    // （线 H：延迟 pending 生效退役，iOS 同机制
-    // 实锤跨周期泄漏/跳过）。
+    // 背景色：选色/移除走底表出场动画（原版 BgSheet
+    // closeWithAnim(afterClose) 口径）——点击只发起关
+    // 闭，颜色在 220ms 后底表卸载时点才经
+    // BgAfter::Apply 生效（apply_bg_color 落库）。
     let set_bg = {
         let memo_id = memo_id.clone();
         move |color: Option<String>| {
-            apply_bg_color(data, bg, &memo_id, color);
-            animate_bg_close(bg_open, bg_closing, bg_gen);
+            animate_bg_close(
+                bg_open,
+                bg_closing,
+                bg_gen,
+                BgAfter::Apply(color),
+                data,
+                bg,
+                memo_id.clone(),
+            );
         }
     };
     if bg_sheet_state {
@@ -893,7 +900,10 @@ pub(super) fn BgSheetLayer(
                     // MODAL 量测（审计 §6-4 补 open 行，与
                     // animate_bg_close 的 close 行成对）。
                     onmounted: move |_| diag::log_modal("sheet-bg", "open"),
-                    onclick: move |_| animate_bg_close(bg_open, bg_closing, bg_gen),
+                    onclick: {
+                        let memo_id = memo_id.clone();
+                        move |_| animate_bg_close(bg_open, bg_closing, bg_gen, BgAfter::None, data, bg, memo_id.clone())
+                    },
                 }
                 div { class: if bg_closing_state { "sheet-wrap is-closing" } else { "sheet-wrap" },
                     div { class: "bg-sheet",

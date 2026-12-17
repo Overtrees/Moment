@@ -46,8 +46,11 @@ pub(in crate::editor) fn use_esc_close(
     bg_open: Signal<bool>,
     bg_closing: Signal<bool>,
     bg_gen: Signal<u32>,
+    data: Signal<BackupFile>,
+    bg: Signal<Option<String>>,
     mut link_for: Signal<Option<String>>,
     mut panel: Signal<Option<(String, String, f64, f64, f64)>>,
+    memo_id: String,
 ) {
 // Esc 关闭浮层（编辑态审计 B12，原版菜单组件的 document
 // 级 Esc 口径）：监听具名登记，卸载时在 use_drop 里摘除。
@@ -62,7 +65,9 @@ pub(in crate::editor) fn use_esc_close(
 // __mnEsc 对 .slash-link-form 内的事件直接放行（防
 // 本链与 input 处理竞态连关面板），链内 link-form
 // 分支只作焦点不在 input 时的兜底。
+let memo_id_esc = memo_id.clone();
 use_effect(move || {
+    let memo_id_esc = memo_id_esc.clone();
     spawn(async move {
         let mut eval = document::eval(
             "if (window.__mnEsc) document.removeEventListener('keydown', window.__mnEsc, true); const f = (e) => { if (e.key !== 'Escape') return; if (e.target && e.target.closest && e.target.closest('.slash-link-form')) return; if (document.querySelector('.image-text-sheet, .card-menu-panel, .editor-export-panel, .editor-menu-panel, .bg-sheet, .slash-link-form, #slash-panel')) e.preventDefault(); dioxus.send('esc'); }; window.__mnEsc = f; document.addEventListener('keydown', f, true);",
@@ -94,7 +99,7 @@ use_effect(move || {
                     animate_menu_close(menu_open, menu_closing, menu_gen, MenuAfter::None, show_export, export_closing, export_gen, export_anim, bg_open);
                 } else if *bg_open.read() {
                     diag::log("EDIT", "esc -> bg-sheet");
-                    animate_bg_close(bg_open, bg_closing, bg_gen);
+                    animate_bg_close(bg_open, bg_closing, bg_gen, BgAfter::None, data, bg, memo_id_esc.clone());
                 } else if link_for.read().is_some() {
                     diag::log("EDIT", "esc -> link-form");
                     link_for.set(None);

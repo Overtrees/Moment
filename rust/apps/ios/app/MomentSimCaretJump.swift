@@ -678,19 +678,19 @@ extension AuditMdRunner {
 // 背景色保持景（线 H，用户 2026-12-17 真机报
 // 8 色选后瞬间变回默认、图片正常）：真点按全
 // 链——更多→背景行→色点（workflow idb 逐个真
-// 点本景落盘坐标），逐色断言模型生效+落盘保持；
-// pop 重进回读保持；点色后立即 pop 的快速退出
-// 单独一支；图↔色互切不串、移除色回落默认。
-// 旧景（undo-blocks 等）直调模型生效单点绕过
-// 点按路，本景只认真点按序列。修复前复现账
-// （CI 49951933767）：c0 永不生效、c4–c7 错
-// 周期迟到一拍；修复后首轮（49958010791）
-// 同型迟到经点按时刻对账定性为 idb 驱动停滞
-// 使断言窗错位（dot-c2 迟到 48s），断言改锚
-// 底表卸载落地后复验——延迟 pending 生效的
-// 跨周期泄漏/跳过由代码机制定因（开表直写
-// bgClosing 与 onAppear 重置交错、pop 窗内
-// 落盘随模型析构丢失），本景锁修复后行为。
+// 点本景落盘坐标），逐色断言模型生效+落盘保持
+// +渲染面底色逐值（memo-background 层解析色
+// = memoBgUI(hex)）；pop 重进回读+渲染保持；
+// 点色后立即 pop 的快速退出单独一支；图↔色
+// 互切不串、移除色回落默认。旧景（undo-blocks
+// 等）直调模型生效单点绕过点按路，本景只认真
+// 点按序列。定因账（自验批 a0f9ce86 对账）：
+// 根因 = 线 D 采样链清链误清备忘背景层合法满
+// 幅绘制面（模型/落盘全对、渲染被抹，图片面
+// 有 contents 不受清），修复 = 清链豁免该层；
+// 本景早期轮次的错周期迟到经点按时刻对账定
+// 性为 idb 驱动停滞使断言窗错位（49958010791
+// dot-c2 迟到 48s），断言改锚底表卸载落地。
 extension AuditMdRunner {
     private var bgcUI: EditorView.EditorUI? {
         EditorView.EditorUI.simCurrent
@@ -779,6 +779,47 @@ extension AuditMdRunner {
             self.bgcUI?.showBgSheet == false
         }) { _ in }
     }
+    /// 渲染面判读（线 H 根因锁）：备忘背景层
+    /// （memo-background）底色解析值须等于
+    /// memoBgUI(hex)——采样链清链误清合法满幅
+    /// 绘制面时模型/落盘全对而渲染回默认，本
+    /// 断言是唯一能红的面（自验批定因）。
+    private func bgcRendered(_ hex: String)
+        -> (Bool, String) {
+        func find(_ v: UIView) -> UIView? {
+            if v.accessibilityIdentifier
+                == "memo-background" { return v }
+            for c in v.subviews {
+                if let r = find(c) { return r }
+            }
+            return nil
+        }
+        let win = UIApplication.shared
+            .connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .flatMap(\.windows)
+            .first(where: \.isKeyWindow)
+        guard let win, let bgv = find(win),
+              let bgc = bgv.backgroundColor else {
+            return (false, "layer-missing")
+        }
+        var r: CGFloat = 0, g: CGFloat = 0
+        var b: CGFloat = 0, a: CGFloat = 0
+        bgc.resolvedColor(with: bgv.traitCollection)
+            .getRed(&r, green: &g, blue: &b, alpha: &a)
+        var er: CGFloat = 0, eg: CGFloat = 0
+        var eb: CGFloat = 0, ea: CGFloat = 0
+        T.memoBgUI(hex)
+            .resolvedColor(with: bgv.traitCollection)
+            .getRed(&er, green: &eg, blue: &eb,
+                    alpha: &ea)
+        let ok = a > 0.95
+            && abs(r - er) < 0.02
+            && abs(g - eg) < 0.02
+            && abs(b - eb) < 0.02
+        return (ok, "rgb=\(Int(r * 255)),"
+            + "\(Int(g * 255)),\(Int(b * 255))")
+    }
     private func bgcPick(_ idx: Int, _ tag: String) {
         bgcOpenSheet(tag)
         step(1.0) {
@@ -799,6 +840,12 @@ extension AuditMdRunner {
             self.log("bgcolor c\(idx) persisted"
                 + " \(p == hex ? "PASS" : "FAIL")"
                 + " stored=\(p ?? "nil")")
+            self.bgFlush()
+        }
+        step(1.0) {
+            let (ok, rgb) = self.bgcRendered(hex)
+            self.log("bgcolor c\(idx) rendered"
+                + " \(ok ? "PASS" : "FAIL") \(rgb)")
             self.bgFlush()
         }
     }
@@ -842,6 +889,12 @@ extension AuditMdRunner {
             self.log("bgcolor reenter"
                 + " \(ok ? "PASS" : "FAIL")"
                 + " bg=\(self.ed.bgColor ?? "nil")")
+            self.bgFlush()
+        }
+        step(1.0) {
+            let (ok, rgb) = self.bgcRendered(hex7)
+            self.log("bgcolor reenter-rendered"
+                + " \(ok ? "PASS" : "FAIL") \(rgb)")
             self.bgFlush()
         }
         // 生命周期竞态：点色落定（bgClosing 置位）

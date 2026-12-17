@@ -1833,17 +1833,17 @@ if census @f "$IMGCORE" 'backgroundMaxPixel: Double = 4096' P @f "$MDECALL" \
 else
   bad "BG164-7 背景解码桶漂移"
 fi
-# BG164-8 选色同步生效（线 H，188 真机 8 色变回默认根治）：色点/移除钮点按时点
-# 同步 applyBgSheetColor、关闭编排只卸载——pending 延迟生效机制零残留（负面对照）、
-# EditorView 主文件生效调用零（生效只在 Panels 点按面）、L1 双行（apply 带 src /
-# init 回读）锁「写入→落盘→回读」断点。行为面由 bg-color-hold 景 24 判据守。
-if census @f "$EVIEWALL" 'bgPendingApply' A 'bgPendingColor' A \
-   'editor.applyBgSheetColor(hex)' P 'editor.applyBgSheetColor(nil)' P \
-   @f "$EVIEW" 'applyBgSheetColor' A \
-   @f "$EMODELALL" '"EDIT bg color apply hex=' P '"EDIT bg load color=' P; then
-  ok "BG164-8 选色同步生效（pending 零残留 + 点按面生效 + L1 双行）"
+# BG164-8 背景色链断点锁（线 H 对账：根因 = 采样链清链误清备忘背景层，修复 =
+# 清链豁免）：豁免标识与清链豁免判据在位 + L1 双行（apply 带 src / init 回读）
+# 锁「写入→落盘→回读」断点 + bg-color-hold 景渲染面断言登记。行为面由景
+# 33 判据（逐色生效/落盘/渲染+重进+互切+移除）守。
+if census @f "$IMGVALL" 'accessibilityIdentifier = "memo-background"' P \
+   @f "$EMODELALL" '"EDIT bg color apply hex=' P '"EDIT bg load color=' P \
+   @f MomentStatusBarRoot.swift 'memo-background' P \
+   @f MomentSimCaretJump.swift 'bgcRendered' P; then
+  ok "BG164-8 背景色链断点锁（清链豁免 + L1 双行 + 渲染断言登记）"
 else
-  bad "BG164-8 选色生效机制漂移"
+  bad "BG164-8 背景色链断点漂移"
 fi
 echo "[165] 桥实况调度根治（fix_live_activity_scheduling：连接态长驻退役——起落只归实际调用、静默窗 5s 收口、启动清扫遗留；组号沿革：本线自编 [160] LA160，0.9.84 组版按合流序顺延改判 [165] LA165（BG 线同批自编 [160] 先行顺延 [164]），锁值/判据一字不动）"
 # LA165-1 调度纯核心行为表驱动：MomentLive Activity.swift 与内嵌断言体一起以宿主 swiftc编译运行——
