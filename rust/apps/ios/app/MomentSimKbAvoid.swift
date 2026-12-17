@@ -216,17 +216,20 @@ extension AuditMdRunner {
             guard ok,
                   let tv = self.ed
                       .tvForBlock("kbs-target"),
-                  let rc = tv.delegate
-                      as? RunCoordinator,
-                  let f = rc.segmentFrames["kbs-target"]
+                  let pos = tv.position(
+                      from: tv.beginningOfDocument,
+                      offset: 0)
             else {
                 self.log("kbslashinsert target tv=nil FAIL")
                 return
             }
+            // 坐标认 caretRect 真实渲染行（空段段
+            // 帧与渲染面差约两行高，首跑实证）。
+            let cr = tv.caretRect(for: pos)
             if let sv = EditorView.EditorUI
                 .simCurrent?
                 .scrollViewByKey["single"]?.sv {
-                let w0 = tv.convert(f, to: nil)
+                let w0 = tv.convert(cr, to: nil)
                 let dy = w0.maxY - 775
                 if abs(dy) > 1 {
                     sv.setContentOffset(
@@ -236,7 +239,7 @@ extension AuditMdRunner {
                         animated: false)
                 }
             }
-            let win = tv.convert(f, to: nil)
+            let win = tv.convert(cr, to: nil)
             self.log("kbslashinsert target"
                 + " x=\(Int(win.minX + 40))"
                 + " y=\(Int(win.midY))"
@@ -267,13 +270,17 @@ extension AuditMdRunner {
             if !ok,
                let tv = self.ed
                    .tvForBlock("kbs-target"),
-               let rc = tv.delegate
-                   as? RunCoordinator,
-               let f = rc.segmentFrames["kbs-target"] {
+               let pos = tv.position(
+                   from: tv.beginningOfDocument,
+                   offset: 0) {
+                // 坐标认 caretRect 真实渲染行（段帧
+                // 对空段与渲染面差约两行高，二点
+                // 实证点落 fill-11）。
+                let cr = tv.caretRect(for: pos)
                 if let sv = EditorView.EditorUI
                     .simCurrent?
                     .scrollViewByKey["single"]?.sv {
-                    let w0 = tv.convert(f, to: nil)
+                    let w0 = tv.convert(cr, to: nil)
                     let dy = w0.maxY - 500
                     if abs(dy) > 1 {
                         sv.setContentOffset(
@@ -283,7 +290,7 @@ extension AuditMdRunner {
                             animated: false)
                     }
                 }
-                let win = tv.convert(f, to: nil)
+                let win = tv.convert(cr, to: nil)
                 self.log("kbslashinsert target2"
                     + " x=\(Int(win.minX + 40))"
                     + " y=\(Int(win.midY))"
