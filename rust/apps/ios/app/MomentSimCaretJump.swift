@@ -684,9 +684,13 @@ extension AuditMdRunner {
 // 旧景（undo-blocks 等）直调模型生效单点绕过
 // 点按路，本景只认真点按序列。修复前复现账
 // （CI 49951933767）：c0 永不生效、c4–c7 错
-// 周期迟到一拍——延迟 pending 生效跨底表周期
-// 泄漏/跳过实锤；点按同步生效修复后本景为
-// 回归锁。
+// 周期迟到一拍；修复后首轮（49958010791）
+// 同型迟到经点按时刻对账定性为 idb 驱动停滞
+// 使断言窗错位（dot-c2 迟到 48s），断言改锚
+// 底表卸载落地后复验——延迟 pending 生效的
+// 跨周期泄漏/跳过由代码机制定因（开表直写
+// bgClosing 与 onAppear 重置交错、pop 窗内
+// 落盘随模型析构丢失），本景锁修复后行为。
 extension AuditMdRunner {
     private var bgcUI: EditorView.EditorUI? {
         EditorView.EditorUI.simCurrent
@@ -765,13 +769,24 @@ extension AuditMdRunner {
             }
         }
     }
+    /// 落地锚定：底表卸载 = 色点真点落地证据。
+    /// workflow idb 驱动偶发数十秒停滞（CI
+    /// 49958010791 dot-c2 迟到 48s），断言窗锚
+    /// 落地而非锚点按日志时刻，驱动延迟不冒充
+    /// 产品红；点按落空时底表不卸载、断言照红。
+    private func bgcWaitDismissed() {
+        stepWait(40, {
+            self.bgcUI?.showBgSheet == false
+        }) { _ in }
+    }
     private func bgcPick(_ idx: Int, _ tag: String) {
         bgcOpenSheet(tag)
-        step(0.6) {
+        step(1.0) {
             let f = self.bgcUI?.bgDotFrames[idx]
                 ?? .zero
             self.bgcTap("dot-\(tag)", f.midX, f.midY)
         }
+        bgcWaitDismissed()
         let hex = BgSheetView.bgColors[idx]
         stepWait(8, { self.ed.bgColor == hex }) { ok in
             self.log("bgcolor c\(idx) applied"
@@ -833,12 +848,12 @@ extension AuditMdRunner {
         // 后立即 pop，生效若依赖 220ms 后回调+
         // 防抖落盘，本支必红。
         bgcOpenSheet("rx")
-        step(0.3) {
+        step(1.0) {
             let f = self.bgcUI?.bgDotFrames[3]
                 ?? .zero
             self.bgcTap("dot-rx", f.midX, f.midY)
         }
-        stepFast(6, {
+        stepFast(40, {
             self.bgcUI?.bgClosing == true
         }) { ok in
             self.log("bgcolor rx-tap"
@@ -865,11 +880,12 @@ extension AuditMdRunner {
             self.bgFlush()
         }
         bgcOpenSheet("ic")
-        step(0.3) {
+        step(1.0) {
             let f = self.bgcUI?.bgDotFrames[1]
                 ?? .zero
             self.bgcTap("dot-ic", f.midX, f.midY)
         }
+        bgcWaitDismissed()
         let hex1 = BgSheetView.bgColors[1]
         stepWait(8, {
             self.ed.bgColor == hex1
@@ -908,6 +924,7 @@ extension AuditMdRunner {
             let f = self.bgcUI?.bgRemoveFrame ?? .zero
             self.bgcTap("remove", f.midX, f.midY)
         }
+        bgcWaitDismissed()
         stepWait(8, { self.ed.bgColor == nil }) { ok in
             self.log("bgcolor remove-applied"
                 + " \(ok ? "PASS" : "FAIL")"
