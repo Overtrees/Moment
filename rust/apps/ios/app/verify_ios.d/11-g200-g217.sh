@@ -2616,7 +2616,7 @@ def need(name, cond):
 # 123.md §二；其后 SZ216 拆分 RunSpan 入
 need("GH219-1 file", len(hint) > 1000)
 need("GH219-1 build-count",
-     build.count("MomentGestureHint.swift") == 241)  # 合流 1.3.8 SZ216 拆 MomentHomeGridEmpty+线M MomentSimHomeGrid 入册 233→235（此前自验批入册 232→233）
+     build.count("MomentGestureHint.swift") == 247)  # 合流 1.3.8 SZ216 拆 MomentHomeGridEmpty+线M MomentSimHomeGrid 入册 233→235（此前自验批入册 232→233）
 need("GH219-1 build-obj",
      build.count("gesture_hint.o") == 2)
 need("GH219-1 build-primary",
@@ -4513,7 +4513,10 @@ need("SEL238-1 drag-consumes-rule",
 need("SEL238-2 text-no-assignment",
      "isSelectable =" not in text
      and "isSelectable =" not in tview)
-allowed = {"MomentMdViews.swift"}
+# 改判（线 X 项5 拆分，2026-12-17）：文本组
+# 承载自 MdViews 拆至 MdTextGroupView，赋值单
+# 源随迁、MdViews 零残留（stray 普查同守）。
+allowed = {"MomentMdTextGroupView.swift"}
 stray = []
 assign_re = re.compile(r"isSelectable\s*=[^=]")
 for p in glob.glob("*.swift"):
@@ -4894,7 +4897,7 @@ for code in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
 # primary 补登 + SZ216 拆 RunPaste/WidthCappedLayout 入册：206→209；
 # 第六合流 MdFace/IOS27 入册各增一遍 + AppIntents const-values 抽取遍：209→212；子页大屏批 SubpageLayout 入册 + DuoRail 补登：212→214；SZ216 拆 MomentEditorHeaderCapsule 入册增一遍：214→215；2026-12-12 四支合流 MomentSimNext 入册：215→216。
 need("MS218-8 passes",
-     sh.count("swift-frontend -frontend -c") == 244)  # 合流 1.3.8 SZ216 拆 MomentHomeGridEmpty+线M MomentSimHomeGrid 入册增两遍 236→238；此前自验批入册增一遍 235→236
+     sh.count("swift-frontend -frontend -c") == 250)  # 合流 1.3.8 SZ216 拆 MomentHomeGridEmpty+线M MomentSimHomeGrid 入册增两遍 236→238；此前自验批入册增一遍 235→236
 need("MS218-8 primary-multi",
      sh.count('-primary-file "$HERE/MomentHomeMultiSelect.swift"') == 1)
 need("MS218-8 primary-core",
@@ -5902,11 +5905,11 @@ def rd(p):
 coremd = rd("../../../crates/core/src/md.rs")
 ffirs = rd("../../../crates/ffi/src/lib.rs")
 bindings = rd("../bindings/moment_ffi.swift")
-modelmd = rd("MomentEditorModelMd.swift")
+modelmd = rd("MomentEditorModelMd.swift") + rd("MomentEditorModelMdEnter.swift")
 mdviews = rd("MomentMdViews.swift")
 mathviews = rd("MomentMathViews.swift")
 marks = rd("MomentMarks.swift")
-blockviews = rd("MomentMdBlockViews.swift")
+blockviews = rd("MomentMdBlockViews.swift") + rd("MomentMdPreviewView.swift")  # 线 X 项5 拆分合读面（MdPreviewView 迁出）
 dualstate = rd("MomentBridgeUITestMdDualState.swift")
 problems = []
 def need(name, cond):
@@ -5941,11 +5944,15 @@ need("RD252-2 old-checksum-gone",
 need("RD252-3 range-entry",
      "mathStart: Int, openLen: Int" in modelmd
      and "math@\\(mathStart)+\\(openLen)" in modelmd
+     and "Self.graphemeOffset(" in modelmd
+     and "scalarOffset: mathStart) + openLen"
+         in modelmd
      and "pendingCaretOffset = mathStart + openLen"
-         in modelmd)
+         not in modelmd)
 need("RD252-3 scan-delegates",
-     "beginMdEdit(block, mathStart: span.start,"
-         in modelmd)
+     "beginMdEdit(block, mathStart: Self"
+         in modelmd
+     and "graphemeOffset: span.start)" in modelmd)
 need("RD252-3 old-diag-gone",
      "math=\\(String(tex.prefix(24)))" not in modelmd)
 # RD252-4 点按面：MdMathView 区间直入分支、
@@ -5972,7 +5979,7 @@ need("RD252-4 marks-ordinal",
 # 列表/Callout/顶层 MdBlockView 4 + MdCalloutView
 # 1），任一透传摘除即红，判据强于旧 >=3。
 need("RD252-4 blockview-passthrough",
-     blockviews.count("editor: editor") == 9)
+     blockviews.count("editor: editor") == 11)
 need("RD252-4 bare-mathview-gone",
      "MdMathView(tex: tex)" not in mdviews)
 # RD252-5 景步：精确落点步在位（双段同 tex、
@@ -6012,7 +6019,7 @@ drag = rd("MomentDrag.swift")
 lift = rd("MomentDragLift.swift")
 model = rd("MomentEditorModel.swift")
 modelnav = rd("MomentEditorModelNav.swift")
-modelmd = rd("MomentEditorModelMd.swift")
+modelmd = rd("MomentEditorModelMd.swift") + rd("MomentEditorModelMdEnter.swift")  # 线 X 项3/5 拆分合读面（beginMdEdit 族迁 MdEnter）
 modelslash = rd("MomentEditorModelSlash.swift")
 runcoord = rd("MomentEditorRunCoordinator.swift") + rd("MomentEditorRunView.swift")  # SZ216 拆分随迁（2026-12-17 合流 1.3.8：shouldAllowSelectionPress 迁 RunView，判据不变）
 textcoord = rd("MomentEditorTextCoordinator.swift")
@@ -6021,7 +6028,7 @@ rowdrag = rd("MomentEditorBlockRowDrag.swift")
 runrow = rd("MomentEditorRunRow.swift")
 dragexport = rd("MomentEditorModelDragExport.swift")
 slash = rd("MomentEditorModelSlash.swift")
-modelmd = rd("MomentEditorModelMd.swift")
+modelmd = rd("MomentEditorModelMd.swift") + rd("MomentEditorModelMdEnter.swift")  # 同上合读面
 detect = rd("MomentEditorModelSlashDetect.swift")
 menus = rd("MomentEditorMenus.swift") + rd("MomentEditorMdBar.swift")  # SZ216 合读面（mdBarLayer 迁 MdBar）
 diagcov = rd("MomentDiagCoverage.swift")
@@ -6093,7 +6100,7 @@ need("KB256-4 stamp-single-point",
      modelnav.count("func noteFocusSessionBegan") == 1
      and "noteFocusSessionBegan(bid)" in runcoord
      and "noteFocusSessionBegan(" in textcoord
-     and modelmd.count("noteFocusSessionBegan(block.id)") == 2
+     and modelmd.count("noteFocusSessionBegan(block.id)") == 3
      and "noteFocusSessionBegan(b.id)" in modelslash)
 need("KB256-4 converge-triage",
      "pressStart: CFAbsoluteTime? = nil" in modelnav
@@ -6486,7 +6493,7 @@ need("RD253-15 selection-paste",
 # 移单点三面共读、旧定值退役。
 textcoord253 = rd("MomentEditorTextCoordinator.swift")
 marks253 = rd("MomentMarks.swift")
-mdviews253 = rd("MomentMdBlockViews.swift")
+mdviews253 = rd("MomentMdBlockViews.swift") + rd("MomentMdPreviewView.swift") + rd("MomentMdTextGroupView.swift")  # 线 X 项5 拆分合读面（预览/文本组迁出）
 layout253 = rd("MomentMdWidthCappedLayout.swift")
 mdsegs253 = rd("MomentMdViews.swift")
 bviews253 = rd("MomentBlockViews.swift")
@@ -7754,7 +7761,7 @@ need("MD41-9 face-topgap",
      and "(!isFirst || hasPrev)" in runmap)
 # MD41-12..13（合流顺延，原8..11） 全 Md 块同类异常统一（空骨架/空预览）
 mdviews = rd("MomentMdViews.swift")
-mdblocks = rd("MomentMdBlockViews.swift")
+mdblocks = rd("MomentMdBlockViews.swift") + rd("MomentMdPreviewView.swift")  # 线 X 项5 拆分合读面
 need("MD41-10 empty-preview-height",
      "groups.isEmpty" in mdviews
      and "base.lineHeight" in mdviews
@@ -7908,7 +7915,8 @@ need("MID4-7 ink-fitwidth",
      and '"Heading", "Para"' in ink
      and '"checked"' in ink
      and ".topFitWidth(raw)"
-         in rd("MomentMdBlockViews.swift"))
+         in (rd("MomentMdBlockViews.swift")
+             + rd("MomentMdPreviewView.swift")))
 need("MID4-8 ink-math-divider",
      "mdMathFaceFrames" in mathv
      and 'name == "Divider"' in ink
@@ -8585,7 +8593,8 @@ TAPFACEOUT=$(python3 - <<'PYEOF'
 import glob
 src = {p: open(p, encoding="utf-8").read() for p in glob.glob("Moment*.swift")}
 tv = src.get("MomentEditorTextView.swift","")
-hashf = src.get("MomentEditorHashtag.swift","")
+# 改判（线 X 项5 体量锁拆册）：预览映射族自 Hashtag 拆至 MomentEditorMdPreviewMap.swift，合读面随迁、判据本体不变。
+hashf = src.get("MomentEditorHashtag.swift","") + src.get("MomentEditorMdPreviewMap.swift","")
 panels = src.get("MomentEditorViewPanels.swift","")
 problems = []
 def need(name, cond):
@@ -8884,9 +8893,10 @@ src = {p: open(p, encoding="utf-8").read() for p in glob.glob("Moment*.swift")}
 problems = []
 def need(name, cond):
     if not cond: problems.append(name)
-need("CARETJUMP-1 ink-verdict", "mdPreviewTapVerdict" in src.get("MomentEditorModelMd.swift","") and "case edit, below, miss" in src.get("MomentEditorModelMd.swift",""))
-need("CARETJUMP-2 gesture-uses-verdict", "mdPreviewTapVerdict(" in src.get("MomentMdBlockViews.swift","") and "case .miss:" in src.get("MomentMdBlockViews.swift",""))
-need("CARETJUMP-3 glyph-hit", "EDIT md char tap miss" in src.get("MomentMdViews.swift","") and "lineFragmentUsedRect" in src.get("MomentMdViews.swift",""))
+# 改判（线 X 项3/5 拆分）：判据随 beginMdEdit 族迁 MdEnter、整盒手势迁 MdPreviewView、字形命中迁 MdTextGroupView，锁面随迁、判据不变。
+need("CARETJUMP-1 ink-verdict", "mdPreviewTapVerdict" in src.get("MomentEditorModelMdEnter.swift","") and "case edit, below, miss" in src.get("MomentEditorModelMdEnter.swift",""))
+need("CARETJUMP-2 gesture-uses-verdict", "mdPreviewTapVerdict(" in src.get("MomentMdPreviewView.swift","") and "case .miss:" in src.get("MomentMdPreviewView.swift",""))
+need("CARETJUMP-3 glyph-hit", "EDIT md char tap miss" in src.get("MomentMdTextGroupView.swift","") and "lineFragmentUsedRect" in src.get("MomentMdTextGroupView.swift",""))
 need("CARETJUMP-4 drift-focus", "drift 弃写后落焦回原段" in src.get("MomentEditorHashtag.swift",""))
 need("CARETJUMP-5 begin-intent-first", "会话归属认意图/既有编辑段优先" in src.get("MomentEditorRunCoordinator.swift",""))
 scenes = src.get("MomentSimScenes.swift","") + src.get("MomentSimAuditMd.swift","") + src.get("MomentSimCaretJump.swift","")
@@ -8974,7 +8984,7 @@ need("EMPTYNOTE-8 diag-decision", "EDIT empty-new discard" in en and "EDIT empty
 scenes = src.get("MomentSimScenes.swift", "") + src.get("MomentSimEmptyNote.swift", "")
 need("EMPTYNOTE-9 sim-scene", '"empty-note"' in scenes and all(k in scenes for k in ["pristine-discard", "title-keep", "body-keep", "avatar-keep", "bg-keep", "edit-delete-discard", "tag-keep", "bgimg-keep", "undo-discard", "existing-keep"]) and scenes.count("empty-note ") >= 1)
 # EMPTYNOTE-10 遍数锚（合流 1.3.8 SZ216 拆 MomentHomeGridEmpty+线M MomentSimHomeGrid 入册 233→235；此前自验批入册 232→233）
-need("EMPTYNOTE-10 build-register", build.count("MomentEmptyNote.swift") == 241 and build.count("MomentSimEmptyNote.swift") == 241 and '-primary-file "$HERE/MomentEmptyNote.swift"' in build and '-primary-file "$HERE/MomentSimEmptyNote.swift"' in build and '"$OUT/emptynote.o"' in build and '"$OUT/simemptynote.o"' in build)
+need("EMPTYNOTE-10 build-register", build.count("MomentEmptyNote.swift") == 247 and build.count("MomentSimEmptyNote.swift") == 247 and '-primary-file "$HERE/MomentEmptyNote.swift"' in build and '-primary-file "$HERE/MomentSimEmptyNote.swift"' in build and '"$OUT/emptynote.o"' in build and '"$OUT/simemptynote.o"' in build)
 need("EMPTYNOTE-12 startup-race", "startup deferred" in en and en.count("runEmptyNewNoteStartupCleanup()") >= 1)
 need("EMPTYNOTE-11 negative-existing", "emptyNewNote" not in src.get("MomentLibraryPersist.swift", "") and en.count("func closeSession") == 1)
 print("EMPTYNOTE FAIL: " + "; ".join(problems) if problems else "EMPTYNOTE OK")
@@ -9001,7 +9011,7 @@ def need(name, cond):
 scenes = src.get("MomentSimScenes.swift", "")
 sv = src.get("MomentSimSelfVerify.swift", "")
 need("SELFVERIFY-1 scenes", all(k in scenes for k in ['"selfverify-dark"', '"selfverify-avatar"', '"selfverify-export-fail"', '"selfverify-editor-landscape"']) and all(k in sv for k in ["openSelfVerifyDarkScene", "openSelfVerifyAvatarScene", "openSelfVerifyExportFailScene", "openSelfVerifyEditorLandscapeScene"]))
-need("SELFVERIFY-2 build-register", build.count("MomentSimSelfVerify.swift") == 241 and '-primary-file "$HERE/MomentSimSelfVerify.swift"' in build and '"$OUT/simselfverify.o"' in build)
+need("SELFVERIFY-2 build-register", build.count("MomentSimSelfVerify.swift") == 247 and '-primary-file "$HERE/MomentSimSelfVerify.swift"' in build and '"$OUT/simselfverify.o"' in build)
 need("SELFVERIFY-3 editor-form-singlepoint", "duo.homeForm == .duoRail" in src.get("MomentEditorHeader.swift", "") and "if duo.hasRail" not in src.get("MomentEditorHeader.swift", ""))
 need("SELFVERIFY-4 search-gap-token", "duo.kbCapsuleGap" in src.get("MomentHomeHeader.swift", ""))
 need("SELFVERIFY-5 export-rollback-asserts", all(k in sv for k in ["fallback-valid", "file-rollback", "lib-rollback", "inject-cleared", "success-control"]))
@@ -9312,4 +9322,87 @@ if [ "$SPANOUT" = "SPANPASTE OK" ]; then
   ok "SPANPASTE-1..11 三面跨段先判/结构化单点与收敛投递/复用 removeSegments·focusJunction/selLocal 钳制仅单段支/恰一步历史/UndoSel 跨段形/双端捕获恢复/跨段派生/Web 图片先删选区/景登记/成员解析按id"
 else
   bad "SPANPASTE 跨段粘贴撤销机制漂移：$SPANOUT"
+fi
+echo "[266] 标量↔簇折算单点锁（SCALAR，宿主真跑归 TREE）（线 X 项3：core 标量口径与 iOS 簇口径分叉，ZWJ/星平面前缀下跨度与落点整体错位；折算单点 ScalarGrapheme 整替三消费面直用）"
+SCALARD=$(mktemp -d)
+if [ -f tests/scalar_grapheme_main.swift ]; then
+  cp tests/scalar_grapheme_main.swift "$SCALARD/main.swift"
+  SWIFTC_SCALAR=""
+  for c in "$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/swiftc" \
+           "/opt/tc/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/swiftc" \
+           "$(command -v swiftc 2>/dev/null)"; do
+    if [ -n "$c" ] && [ -x "$c" ]; then SWIFTC_SCALAR="$c"; break; fi
+  done
+  SCALAR_RUN=""
+  if [ -n "$SWIFTC_SCALAR" ] \
+     && "$SWIFTC_SCALAR" -O -o "$SCALARD/scalar_test" \
+          MomentScalarGrapheme.swift "$SCALARD/main.swift" 2>"$SCALARD/err.log"; then
+    SCALAR_RUN=$("$SCALARD/scalar_test" 2>/dev/null)
+  fi
+  case "$SCALAR_RUN" in *SCALARGRAPHEME_PASS*) SCALAR_RUN_OK=1;; *) SCALAR_RUN_OK=0;; esac
+  if [ "$SCALAR_RUN_OK" = 1 ]; then
+    ok "SCALAR-1 折算纯函数宿主真跑（往返恒等/吸附/ZWJ 语料/负对照旧直用差值）"
+  else
+    bad "SCALAR-1 折算纯函数宿主真跑失败（swiftc=$SWIFTC_SCALAR）"
+    sed 's/^/    SCALAR-1: /' "$SCALARD/err.log" 2>/dev/null | head -5
+  fi
+else
+  bad "SCALAR-1 宿主测文件 tests/scalar_grapheme_main.swift 缺失"
+fi
+rm -rf "$SCALARD"
+SCALAROUT=$(python3 - <<'PYEOF'
+import glob
+src = {f: open(f, encoding="utf-8").read() for f in glob.glob("*.swift")}
+all_src = "\n".join(src.values())
+problems = []
+def need(name, cond):
+    if not cond: problems.append(name)
+sg = src.get("MomentScalarGrapheme.swift", "")
+md = src.get("MomentEditorModelMd.swift", "")
+ent = src.get("MomentEditorModelMdEnter.swift", "")
+his = src.get("MomentEditorModelHistory.swift", "")
+nav = src.get("MomentEditorModelNav.swift", "")
+need("SCALAR-2 single-point-def", "enum ScalarGrapheme" in sg and "static func scalarStarts" in sg and sg.count("static func graphemeOffset") >= 3 and "static func scalarOffset" in sg and "static func utf16Boundaries" in sg)
+need("SCALAR-3 spans-via-point", "ScalarGrapheme.scalarStarts(text)" in md and "ScalarGrapheme.graphemeOffset(" in md and "ScalarGrapheme.utf16Boundaries(text)" in md)
+need("SCALAR-4 formula-entry-fold", "Self.graphemeOffset(\n                text: block.text,\n                scalarOffset: mathStart) + openLen" in ent and "scalarOffset(text: block.text," in ent)
+need("SCALAR-5 no-direct-use", "pendingCaretOffset = mathStart + openLen" not in all_src and "scalarOffset: mathStart) + openLen" in ent)
+need("SCALAR-6 charoffset-snap", "ScalarGrapheme.graphemeOffset(" in his and "ScalarGrapheme.utf16Offset(" in his)
+need("SCALAR-7 hitoffset-cluster-bounds", ".utf16Boundaries(tv.text)" in nav and "for off in start...end" not in nav)
+need("SCALAR-8 scene", '"linex-b"' in all_src and "func planLineXB()" in all_src and "linexb ALL PASS" in all_src)
+need("SCALAR-9 host-test-present", "SCALARGRAPHEME_PASS" in open("tests/scalar_grapheme_main.swift", encoding="utf-8").read())
+print("SCALAR FAIL: " + "; ".join(problems) if problems else "SCALAR OK")
+PYEOF
+)
+if [ "$SCALAROUT" = "SCALAR OK" ]; then
+  ok "SCALAR-2..9 折算单点定义/三消费面经单点/公式入口折算/旧直用零残留/charOffset 吸附/hitOffset 簇界/景登记/宿主测在位"
+else
+  bad "SCALAR 折算机制漂移：$SCALAROUT"
+fi
+
+echo "[267] MD 预览点按映射锁（MDPREV）（线 X 项5：预览点按恒段尾，映射单点 mdPreviewSourceCaret 落被点簇位，块级整盒手势走帧映射）"
+MDPREVOUT=$(python3 - <<'PYEOF'
+import glob
+src = {f: open(f, encoding="utf-8").read() for f in glob.glob("*.swift")}
+all_src = "\n".join(src.values())
+problems = []
+def need(name, cond):
+    if not cond: problems.append(name)
+mp = src.get("MomentEditorMdPreviewMap.swift", "")
+ent = src.get("MomentEditorModelMdEnter.swift", "")
+pv = src.get("MomentMdPreviewView.swift", "")
+tg = src.get("MomentMdTextGroupView.swift", "")
+need("MDPREV-1 map-single-point", "func mdPreviewSourceCaret(" in mp and "struct MdPreviewTapMap" in mp)
+need("MDPREV-2 caret-entry", "caretChar: Int," in ent and "src=\\(src)" in ent and "caret=end" in ent and "src=fallback" in ent)
+need("MDPREV-3 route-not-tail", "func routeMdPreviewTap(" in mp and "func handleMdPreviewCharTap(" in mp and "EDIT md preview map" in mp)
+need("MDPREV-4 block-frames", "func handleMdPreviewBlockTap(" in mp and "func mdCodeBlockCaret(" in mp and "func mdTableCellSourceStart(" in mp and "static func tapCarrier(atWindowPoint" in tg)
+need("MDPREV-5 no-x48", "x < 48" not in pv and "handleMdPreviewBlockTap" in pv)
+need("MDPREV-6 cell-frames", "mdTableCellFrames" in src.get("MomentLibraryTypes.swift", "") and "handleMdTableCellTap" in mp)
+need("MDPREV-7 scene-faces", all(("linexb target " + f) in all_src or ("target(\"" + f + "\"") in all_src for f in ["mark", "head", "tail", "code", "table", "fallback"]) and "linexb verdict" in all_src)
+print("MDPREV FAIL: " + "; ".join(problems) if problems else "MDPREV OK")
+PYEOF
+)
+if [ "$MDPREVOUT" = "MDPREV OK" ]; then
+  ok "MDPREV-1..7 映射单点/落点入口/分发非恒尾/块级帧映射/x48 退役/cell 帧账/景六面登记"
+else
+  bad "MDPREV 预览映射机制漂移：$MDPREVOUT"
 fi

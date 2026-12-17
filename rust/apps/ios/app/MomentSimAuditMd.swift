@@ -124,6 +124,7 @@ final class AuditMdRunner {
         case "mix-head-bold": planMixHeadBold()
         case "mark-tap-real": planMarkTapReal(); case "wrap-tap-real": planWrapTapReal()
         case "md-mark-preview": planMdMarkPreview()
+        case "linex-b": planLineXB()
         case "slash-head": planSlashHead()
         case "atom-input-overflow": planAtomInputOverflow()
         case "caret-anchor": planCaretAnchor(); case "formula-caret": planFormulaCaret(); case "kb-avoid": planKbAvoid(); case "kb-avoid-tail": planKbAvoidTail(); case "kb-card-blank": planKbCardBlank(); case "edit-bar": planEditBar(); case "caret-jump-head": planCaretJumpHead(); case "atom-panel": planAtomPanel(); case "callout-parity": planCalloutParity(); case "bg-popup-kb": planBgPopupKb(); case "linex-a": planLineXA(); case "linex-c1": planLineXC1()

@@ -1036,8 +1036,15 @@ def seg(text, start_pat):
                 return text[i:k + 1]
     return text[i:]
 
-if emodel.count("static func utf16Offset") != 1:
-    problems.append("AU129-1 utf16Offset def != 1")
+# 改判（线 X 项3 折算单点，2026-12-17）：纯
+# 折算点 ScalarGrapheme.utf16Offset 入 EMODELALL
+# 合读面，定义恒 2（EditorModel API 委托单点 +
+# 纯函数单点）；单源判据不降——EditorModel 侧
+# 必须委托 ScalarGrapheme、无第二套折算实现。
+if emodel.count("static func utf16Offset") != 2:
+    problems.append("AU129-1 utf16Offset def != 2")
+if "ScalarGrapheme.utf16Offset(" not in emodel:
+    problems.append("AU129-1 utf16Offset not delegating")
 if etext.count("EditorModel.utf16Offset(") != 5:
     problems.append("AU129-1 utf16Offset uses != 5 (%d)"
                     % etext.count("EditorModel.utf16Offset("))

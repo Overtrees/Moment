@@ -51,7 +51,7 @@ export PATH=$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin:$HOME/tools
   "$OUT/mdface.o" "$OUT/atom_kind.o" \
   "$OUT/duorail.o" \
   "$OUT/subpage_layout.o" \
-  "$OUT/mdviews.o" \
+  "$OUT/mdviews.o" "$OUT/md_text_group_view.o" "$OUT/md_preview_view.o" \
   "$OUT/math_engine.o" "$OUT/math_raster.o" \
   "$OUT/math_store.o" "$OUT/math_views.o" \
   "$OUT/blockviews.o" \
@@ -62,9 +62,9 @@ export PATH=$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin:$HOME/tools
   "$OUT/persistedledger.o" \
   "$OUT/editorview.o" "$OUT/editor_blockrow.o" "$OUT/editor_header.o" "$OUT/editor_header_capsule.o" "$OUT/editor_menus.o" "$OUT/editor_mdbar.o" \
   "$OUT/editorview_panels.o" "$OUT/editor_panelfocus.o" "$OUT/editorview_content.o" "$OUT/editor_caretfollow.o" \
-  "$OUT/editormodel.o" "$OUT/editormodel_trace.o" "$OUT/editormodel_md.o" "$OUT/editor_modelmd_handoff.o" "$OUT/editor_mixmap.o" "$OUT/editormodel_history.o" "$OUT/editormodel_blocks.o" "$OUT/editormodel_nav.o" "$OUT/editormodel_slash.o" "$OUT/editormodel_slashdetect.o" "$OUT/editormodel_slashcmds.o" "$OUT/editormodel_cards.o" "$OUT/editormodel_dragexport.o" \
+  "$OUT/editormodel.o" "$OUT/editormodel_trace.o" "$OUT/editormodel_md.o" "$OUT/editormodel_md_enter.o" "$OUT/scalar_grapheme.o" "$OUT/editor_modelmd_handoff.o" "$OUT/editor_mixmap.o" "$OUT/editormodel_history.o" "$OUT/editormodel_blocks.o" "$OUT/editormodel_nav.o" "$OUT/editormodel_slash.o" "$OUT/editormodel_slashdetect.o" "$OUT/editormodel_slashcmds.o" "$OUT/editormodel_cards.o" "$OUT/editormodel_dragexport.o" \
   "$OUT/icons.o" \
-  "$OUT/home.o" "$OUT/simscenes.o" "$OUT/simkbscenes.o" "$OUT/simkbcorner.o" "$OUT/simhomegrid.o" "$OUT/simkbcornerdump.o" "$OUT/simsearchrotate.o" "$OUT/simlinexa.o" "$OUT/simlinexc1.o" "$OUT/simauditmd.o" "$OUT/simslashseq.o" "$OUT/simauditplain.o" "$OUT/simnext.o" "$OUT/caretenter.o" "$OUT/simkbavoid.o" "$OUT/mixheadbold.o" "$OUT/undoblocks.o" "$OUT/linexc2.o" "$OUT/caretjump.o" "$OUT/calloutparity.o" "$OUT/emptynote.o" "$OUT/simemptynote.o" "$OUT/simselfverify.o" \
+  "$OUT/home.o" "$OUT/simscenes.o" "$OUT/simkbscenes.o" "$OUT/simkbcorner.o" "$OUT/simhomegrid.o" "$OUT/simkbcornerdump.o" "$OUT/simsearchrotate.o" "$OUT/simlinexa.o" "$OUT/simlinexc1.o" "$OUT/simauditmd.o" "$OUT/simslashseq.o" "$OUT/simauditplain.o" "$OUT/simnext.o" "$OUT/caretenter.o" "$OUT/simkbavoid.o" "$OUT/mixheadbold.o" "$OUT/undoblocks.o" "$OUT/linexc2.o" "$OUT/sim_linex_b.o" "$OUT/caretjump.o" "$OUT/calloutparity.o" "$OUT/emptynote.o" "$OUT/simemptynote.o" "$OUT/simselfverify.o" \
   "$OUT/homeperf.o" \
   "$OUT/homeheader.o" \
   "$OUT/homerows.o" \
@@ -76,7 +76,7 @@ export PATH=$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin:$HOME/tools
   "$OUT/statusbar_engine.o" "$OUT/statusbar_root.o" \
   "$OUT/statusbar_pixel.o" \
   "$IOSDIR/../../target/aarch64-apple-ios/ios/libmoment_ffi.a" \
-  "$OUT/stub.o" "$OUT/bridge_scenarios_restore.o" "$OUT/bridge_uitest_slash.o" "$OUT/bridge_uitest_entersplit.o" "$OUT/bridge_uitest_mddualstate.o" "$OUT/bridge_uitest_mddualstatecycles.o" "$OUT/bridge_uitest_mathsteps.o" "$OUT/bridge_uitest_settingsroutes.o" "$OUT/bridge_uitest_tapmatrix.o" "$OUT/bridge_uitest_coverbucket.o" "$OUT/editor_seatnav.o" "$OUT/editor_transitionhost.o" "$OUT/nav_swipeback.o" "$OUT/bridge_uitest_bg.o" "$OUT/bridge_uitest_bgsheet.o" "$OUT/bridge_uitest_title.o" "$OUT/memo_background.o" "$OUT/bridge_pairing.o" "$OUT/bridge_uitest_homeactions.o" "$OUT/bridge_uitest_undotail.o" "$OUT/editortext_coordinator.o" "$OUT/md_blockviews.o" "$OUT/md_widthcappedlayout.o" "$OUT/bridge_scenarios_lang.o" "$OUT/editor_blockrowdrag.o" "$OUT/bridge_scenarios_perfseed.o" "$OUT/bridge_opscommand.o" "$OUT/splash.o"
+  "$OUT/stub.o" "$OUT/bridge_scenarios_restore.o" "$OUT/bridge_uitest_slash.o" "$OUT/bridge_uitest_entersplit.o" "$OUT/bridge_uitest_mddualstate.o" "$OUT/bridge_uitest_mddualstatecycles.o" "$OUT/bridge_uitest_mathsteps.o" "$OUT/bridge_uitest_settingsroutes.o" "$OUT/bridge_uitest_tapmatrix.o" "$OUT/bridge_uitest_coverbucket.o" "$OUT/editor_seatnav.o" "$OUT/editor_transitionhost.o" "$OUT/nav_swipeback.o" "$OUT/bridge_uitest_bg.o" "$OUT/bridge_uitest_bgsheet.o" "$OUT/bridge_uitest_title.o" "$OUT/memo_background.o" "$OUT/bridge_pairing.o" "$OUT/bridge_uitest_homeactions.o" "$OUT/bridge_uitest_undotail.o" "$OUT/editortext_coordinator.o" "$OUT/md_blockviews.o" "$OUT/editor_md_preview_map.o" "$OUT/md_widthcappedlayout.o" "$OUT/bridge_scenarios_lang.o" "$OUT/editor_blockrowdrag.o" "$OUT/bridge_scenarios_perfseed.o" "$OUT/bridge_opscommand.o" "$OUT/splash.o"
 python3 "$SKILL/scripts/check-macho.py" "$OUT/Moment"
 # checksum 双侧奇偶门·产物面（0.9.133 闪退根治，
 # 机制见 build-app2.sh 头注）：链接后对最终二进制

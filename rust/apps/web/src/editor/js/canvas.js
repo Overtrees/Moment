@@ -346,7 +346,26 @@
         contentBottom, child.getBoundingClientRect().bottom);
     }
     if (contentBottom <= rect.top) contentBottom = rect.bottom;
-    if (e.clientY <= contentBottom) return;
+    if (e.clientY <= contentBottom) {
+      // pointerup 主路已发 mdEnter（映射落点在
+      // 飞）：抑制同手势合成 click，防 Dioxus
+      // onclick 无坐标进入覆盖落点（线 X 项5）。
+      // 坐标差 ≤2px 且 1s 内同手势（与 canvasTap
+      // 去重同口径）；键盘/程序化 click 无已发
+      // 记录、照常放行走无坐标入口。
+      if (mdEnterSent && Date.now() - mdEnterSent.t <= 1000) {
+        const ddx = e.clientX - mdEnterSent.x;
+        const ddy = e.clientY - mdEnterSent.y;
+        if (ddx * ddx + ddy * ddy <= 4) {
+          mdEnterSent = null;
+          e.preventDefault();
+          e.stopPropagation();
+          if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
+          mdNote('md preview click suppressed after pointerup enter');
+        }
+      }
+      return;
+    }
     e.preventDefault();
     e.stopPropagation();
     if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
@@ -481,6 +500,59 @@
   // 面不经此路；尾部空白带仍归上方捕获 click 的
   // focusBelow 分流（内容底缘判据同口径先行）。
   let mdHitPress = null;
+  // 最近一次 mdEnter 已发记录（线 X 项5）：pointerup
+  // 主路进源码后，同手势合成 click 须抑制——Dioxus
+  // onclick 的无坐标进入（恒末尾）不得覆盖映射落点。
+  let mdEnterSent = null;
+  // 预览点按源码偏移（线 X 项5）：caretRangeFromPoint
+  // 取被点段（data-src-start/end，UTF-16）+ 段内
+  // 偏移（段首至落点的文本长，钳段界）；无标注段
+  // 回 null（Rust 回落末尾）。pre 段文本含换行、
+  // Range 文本长天然按行列累计，不另算行列。
+  function mdPreviewSrcOffset(hit, x, y) {
+    if (!document.caretRangeFromPoint) return null;
+    const r = document.caretRangeFromPoint(x, y);
+    if (!r || !hit.contains(r.startContainer)) return null;
+    let el = r.startContainer.nodeType === 1
+      ? r.startContainer : r.startContainer.parentElement;
+    let start = null, end = null;
+    while (el && el !== hit) {
+      if (el.dataset && el.dataset.srcStart !== undefined) {
+        const s = parseInt(el.dataset.srcStart, 10);
+        const e2 = parseInt(el.dataset.srcEnd, 10);
+        if (Number.isFinite(s) && s >= 0
+            && Number.isFinite(e2) && e2 >= s) {
+          start = s; end = e2; break;
+        }
+      }
+      el = el.parentElement;
+    }
+    if (start === null) return null;
+    const intra = document.createRange();
+    intra.setStart(el, 0);
+    intra.setEnd(r.startContainer, r.startOffset);
+    // 段内偏移按文本节点逐段计长（Range.toString
+    // 不计 <br> 等非文本节点、与源码坐标分叉，
+    // §77 锁）：intersectsNode 认部分相交节点，
+    // 终点文本节点按 endOffset 截取。
+    let intraLen = 0;
+    const walker = document.createTreeWalker(
+      el, NodeFilter.SHOW_TEXT);
+    let tn;
+    while ((tn = walker.nextNode())) {
+      if (!intra.intersectsNode(tn)) {
+        if (intraLen > 0) break;
+        continue;
+      }
+      if (tn === intra.endContainer) {
+        intraLen += intra.endOffset;
+        break;
+      }
+      intraLen += tn.textContent.length;
+    }
+    const off = start + Math.min(intraLen, end - start);
+    return off;
+  }
   root.addEventListener('pointerdown', (e) => {
     mdHitPress = null;
     if ((e.isPrimary !== undefined && !e.isPrimary)
@@ -489,13 +561,22 @@
     if (!t || !t.closest) return;
     const hit = t.closest('.md-hit');
     if (!hit || !root.contains(hit)) return;
-    if (t.closest('input[type="checkbox"], .todo-checkbox, '
-        + '[role="checkbox"], a, strong, em, s, del, code, u, '
-        + 'mark.moment-highlight, span.moment-highlight, '
-        + 'span.mn-tag-text, sup.footnote-ref, .math-inline, '
-        + 'span.mn-atom')) return;
+    const excl = t.closest(
+      'input[type="checkbox"], .todo-checkbox, '
+      + '[role="checkbox"], a, strong, em, s, del, code, u, '
+      + 'mark.moment-highlight, span.moment-highlight, '
+      + 'span.mn-tag-text, sup.footnote-ref, .math-inline, '
+      + 'span.mn-atom');
+    // 块代码 pre>code 不入标记排除（线 X 项5：块
+    // 代码点按走映射落行列位；行内 code 仍走面
+    // 板排除）。
+    if (excl && !(excl.tagName === 'CODE'
+        && excl.closest('pre'))) return;
+    // 落点在重排前几何上记账（pointerdown 坐标），
+    // 与 tapLand 同口径。
+    const off = mdPreviewSrcOffset(hit, e.clientX, e.clientY);
     mdHitPress = { hit, x: e.clientX, y: e.clientY,
-      t: Date.now(), id: e.pointerId };
+      t: Date.now(), id: e.pointerId, off };
   }, true);
   root.addEventListener('pointerup', (e) => {
     const p = mdHitPress;
@@ -518,11 +599,15 @@
     // merged_list_enter 合并回首块再进源码，只置首块
     // MdEdit 会单行进源码、组员留预览（2026-12-14 合
     // 流红定因：pointerup 先于 click 卸载 md-hit，
-    // onclick 合并路永不达）。
-    dioxus.send(JSON.stringify(
-      { op: 'mdEnter', id: bids[0], bids }));
+    // onclick 合并路永不达）。映射偏移 off 随 op
+    // 下传（线 X 项5，无标注段不带 off、Rust 回落
+    // 末尾）；已发记录供 click 抑制对账。
+    const msg = { op: 'mdEnter', id: bids[0], bids };
+    if (p.off !== null && p.off !== undefined) msg.off = p.off;
+    dioxus.send(JSON.stringify(msg));
+    mdEnterSent = { x: e.clientX, y: e.clientY, t: Date.now() };
     mdNote('md preview pointerup enter bid=' + bids[0]
-      + ' group=' + bids.length);
+      + ' group=' + bids.length + ' off=' + p.off);
   }, true);
   root.addEventListener('pointercancel', () => { mdHitPress = null; }, true);
 

@@ -107,6 +107,9 @@ cat MomentEditorModelSlashCmds.swift \
   MomentEditorModel.swift \
   MomentEditorModelTrace.swift \
   MomentEditorModelMd.swift \
+  MomentEditorModelMdEnter.swift \
+  MomentScalarGrapheme.swift \
+  MomentEditorMdPreviewMap.swift \
   MomentEditorModelMdHandoff.swift \
   MomentEditorModelHistory.swift \
   MomentEditorModelBlocks.swift \
@@ -176,7 +179,7 @@ cat MomentBridgeOps.swift MomentBridgeOpsCommand.swift > "$BOPSALL"
 ETEXTALL=$(mktemp /tmp/moment_editortext_family.XXXXXX)
 cat MomentEditorTextView.swift MomentEditorText.swift MomentEditorTextCoordinator.swift > "$ETEXTALL"
 MDVIEWSALL=$(mktemp /tmp/moment_mdviews_family.XXXXXX)
-cat MomentMdViews.swift MomentMdBlockViews.swift MomentMdWidthCappedLayout.swift > "$MDVIEWSALL"
+cat MomentMdViews.swift MomentMdTextGroupView.swift MomentMdBlockViews.swift MomentMdPreviewView.swift MomentMdWidthCappedLayout.swift > "$MDVIEWSALL"
 IMGVALL=$(mktemp /tmp/moment_imageviews_family.XXXXXX)
 cat MomentImageViews.swift MomentMemoBackground.swift > "$IMGVALL"
 # 转场族合读面（尾批 F 道：三件 核心/SeatNav/TransitionHost，

@@ -10,6 +10,7 @@
    "smoke-rustweb-editor2",
    "smoke-rustweb-gaps",
    "probe_md_bistate",
+   "probe_md_preview_caret",
    "probe_md_blur_commit",
    "probe_char_p0_fence_hr",
    "probe_bridge_input",
@@ -814,6 +815,16 @@
   {
    "name": "probe_md_bistate",
    "file": "tests/probe_md_bistate.mjs",
+   "level": "L1",
+   "tier": "deploy",
+   "live": true,
+   "ios_slice": "md-bistate",
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_md_preview_caret",
+   "file": "tests/probe_md_preview_caret.mjs",
    "level": "L1",
    "tier": "deploy",
    "live": true,

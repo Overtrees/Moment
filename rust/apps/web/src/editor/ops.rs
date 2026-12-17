@@ -1576,6 +1576,13 @@ pub(super) fn strip_md_prefixes(text: &str) -> String {
 /// 逐条镜像其 JS 正则语义）：对段落首叶文本（S3 字面口径
 /// 下即整段纯文本）判定。(.+) 不跨行——多行文本只看首行，
 /// 首行之外的内容在原版转换时一并丢弃，此处同口径。
+/// 落点偏移长（恒 UTF-16 口径，JS 选区单位）：
+/// 智能前缀转换后光标落正文末尾，标量计数在
+/// 星平面/ZWJ 文本下提前落点（线 X 项3）。
+fn caret_utf16_len(text: &str) -> usize {
+    text.encode_utf16().count()
+}
+
 pub(super) enum PrefixHit {
     Heading(u8, String),
     Quote(String),
@@ -1705,7 +1712,7 @@ pub(super) fn apply_smart_prefix(
                 return Some((bid, focus_id, 0, None));
             }
             PrefixHit::Heading(level, text) => {
-                let len = text.chars().count();
+                let len = caret_utf16_len(&text);
                 let kids = vec![text_node(&text)];
                 let html = inlines_to_editor_html_painted(&kids);
                 let n = &mut d[i];
@@ -1718,7 +1725,7 @@ pub(super) fn apply_smart_prefix(
                 return Some((bid.clone(), bid, len, Some(html)));
             }
             PrefixHit::Quote(text) => {
-                let len = text.chars().count();
+                let len = caret_utf16_len(&text);
                 let kids = vec![text_node(&text)];
                 let html = inlines_to_editor_html_painted(&kids);
                 let n = &mut d[i];
@@ -1730,7 +1737,7 @@ pub(super) fn apply_smart_prefix(
                 return Some((bid.clone(), bid, len, Some(html)));
             }
             PrefixHit::Todo(text) => {
-                let len = text.chars().count();
+                let len = caret_utf16_len(&text);
                 let kids = vec![text_node(&text)];
                 let html = inlines_to_editor_html_painted(&kids);
                 let n = &mut d[i];
@@ -4228,6 +4235,22 @@ pub(crate) fn recover_pending_input(doc: &mut Vec<Node>, updated_at: &str) -> us
         &format!("pending input tail applied x{n} (stash newer than persisted)"),
     );
     n
+}
+
+#[cfg(test)]
+mod caret_len_tests {
+    use super::caret_utf16_len;
+
+    /// 落点长 UTF-16 真值（线 X 项3）：星平面/ZWJ
+    /// 文本下与标量计数分叉，负对照标量值必红。
+    #[test]
+    fn caret_len_utf16_truth() {
+        assert_eq!(caret_utf16_len("😀题"), 3);
+        assert_ne!(caret_utf16_len("😀题"), "😀题".chars().count());
+        assert_eq!(caret_utf16_len("👨‍👩‍👧题"), 9);
+        assert_eq!(caret_utf16_len("标题"), 2);
+        assert_eq!(caret_utf16_len(""), 0);
+    }
 }
 
 #[cfg(test)]

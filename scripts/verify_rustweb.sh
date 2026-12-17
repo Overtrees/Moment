@@ -6838,6 +6838,50 @@ print("✓ §119 新建未编辑不保存：指纹单源+延迟落盘+漏斗门+
 PYEOF119
 [ $? -ne 0 ] && FAIL=1
 
+echo "§120 MD 预览点按落点映射 + UTF-16 落点折算（线 X 项3/项5）"
+gate python3 - "$WEB" <<'PYEOF120'
+import pathlib, sys
+web = pathlib.Path(sys.argv[1]); fail = []
+blocks = (web / "src/blocks.rs").read_text(encoding="utf-8")
+render = (web / "src/editor/render.rs").read_text(encoding="utf-8")
+disp = (web / "src/editor/dispatch.rs").read_text(encoding="utf-8")
+ops = (web / "src/editor/ops.rs").read_text(encoding="utf-8")
+canvas = (web / "src/editor/js/canvas.js").read_text(encoding="utf-8")
+for needle in ("fn annotate_md_blocks(", "struct SrcAnnotator",
+               "enum AnnSeg", "fn ann_runin_lead(",
+               '"data-src-start"', "src_annotator_tests"):
+    if needle not in blocks:
+        fail.append("blocks 缺 " + needle)
+for needle in ("pub(super) fn utf16_from(", "utf16_from(src, off)",
+               "sync_arm_md_focus_at(bid, caret_off)",
+               "src=enter", "utf16_offset_tests"):
+    if needle not in render:
+        fail.append("render 缺 " + needle)
+for needle in ('v.get("off")', "sync_arm_md_focus_at(bid, off)"):
+    if needle not in disp:
+        fail.append("dispatch 缺 " + needle)
+for needle in ("fn caret_utf16_len(", "caret_len_tests"):
+    if needle not in ops:
+        fail.append("ops 缺 " + needle)
+for needle in ("function mdPreviewSrcOffset(", "mdEnterSent",
+               "caretRangeFromPoint"):
+    if needle not in canvas:
+        fail.append("canvas 缺 " + needle)
+# 负对照：旧恒末尾/标量落点形态零残留
+if "sync_arm_md_focus_at(bid, usize::MAX)" in disp or "sync_arm_md_focus_at(bid, usize::MAX)" in render:
+    fail.append("mdEnter 恒 usize::MAX 旧形态残留")
+if "chars().skip(off)" in render:
+    fail.append("render 标量 skip 旧形态残留")
+if ops.count("text.chars().count()") > 0 and "caret_utf16_len(&text)" not in ops:
+    fail.append("ops 智能前缀落点未走 UTF-16 单点")
+if not (web.parent.parent.parent / "tests/probe_md_preview_caret.mjs").exists():
+    fail.append("探针 probe_md_preview_caret 未入册")
+if fail:
+    print("§120 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §120 预览落点映射：标注单点+data-src/canvas 段内偏移/mdEnter 认真实偏移/UTF-16 折算三面/负对照旧形态零残留/探针入册")
+PYEOF120
+[ $? -ne 0 ] && FAIL=1
+
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"
