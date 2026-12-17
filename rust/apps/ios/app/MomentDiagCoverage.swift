@@ -132,6 +132,7 @@ enum DiagCoverage {
                     "MomentSimUndoBlocks.swift",
                     "MomentSimLineXC2.swift",
                     "MomentSimCaretJump.swift",
+                    "MomentSimBgPopFlush.swift",
                     "MomentSimCalloutParity.swift",
                     "MomentSimEmptyNote.swift",
                     "MomentSimSelfVerify.swift",

@@ -65,14 +65,20 @@ final class AuditMdRunner {
         pushEditor = push
         // bg-color-hold 须真库项（落盘/重进回读
         // 断言认 memos 镜像）：走 library.create
-        // 建真篇，其余景沿合成项。
-        if scene == "bg-color-hold" {
+        // 建真篇，其余景沿合成项。bg-pop-flush
+        // 同须真库项（pop 析构后认落盘镜像）。
+        if scene == "bg-color-hold"
+            || scene == "bg-pop-flush" {
             let item = library.create()
             ed = EditorModel(item: item,
                              library: library)
             ed.wantsInitialFocus = false
             push(ed)
-            planBgColorHold()
+            if scene == "bg-pop-flush" {
+                planBgPopFlush()
+            } else {
+                planBgColorHold()
+            }
             step(0, { self.flush() })
             runNext()
             return

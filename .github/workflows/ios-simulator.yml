@@ -247,7 +247,7 @@ jobs:
           test -n "$UDID"
           # idb 工具链(brew+pip)与 boot/install 并行,不串行烧时
           IDB_PID=""
-          case "$AUDIT" in *kb-avoid*|*kb-card-blank*|*atom-tap-real*|*mark-tap-real*|*wrap-tap-real*|*md-mark-preview*|*caret-feel*|*existing-block*|*sel-pingpong*|*caret-align*|*enter-caret*|*bg-popup-kb*|*bg-color-hold*|*search-hold-form*|*search-hold-portrait*|*search-rotate*|*selfverify-avatar*|*linex-b*)
+          case "$AUDIT" in *kb-avoid*|*kb-card-blank*|*atom-tap-real*|*mark-tap-real*|*wrap-tap-real*|*md-mark-preview*|*caret-feel*|*existing-block*|*sel-pingpong*|*caret-align*|*enter-caret*|*bg-popup-kb*|*bg-color-hold*|*bg-pop-flush*|*search-hold-form*|*search-hold-portrait*|*search-rotate*|*selfverify-avatar*|*linex-b*)
             ( brew install facebook/fb/idb-companion 2>&1 | tail -3 || brew install facebook/fb/idb-companion 2>&1 | tail -3; python3 -m venv /tmp/idbvenv && /tmp/idbvenv/bin/pip install --quiet fb-idb 2>&1 | tail -3; ls /tmp/idbvenv/bin/idb ) &
             IDB_PID=$! ;;
           esac
@@ -722,7 +722,7 @@ jobs:
                 sleep 3
                 bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 150 || true ;;
-              bg-color-hold)
+              bg-color-hold|bg-pop-flush)
                 export PATH=/tmp/idbvenv/bin:$PATH
                 TAPPED=0
                 for i in $(seq 1 150); do
@@ -926,6 +926,17 @@ jobs:
               P=$(grep -a -c "bgcolor .* PASS" "audit-md-${scene}.txt" || true)
               echo "BG-COLOR-HOLD pass=$P"
               [ "$P" = "33" ] && ! grep -a -q "bgcolor .* FAIL" "audit-md-${scene}.txt" && echo "BG-COLOR-HOLD PASS 33/33" || { echo "BG-COLOR-HOLD FAIL"; exit 1; }
+            fi
+            if [ "$scene" = "bg-pop-flush" ]; then
+              # 线 N pop 窗根治：点色/移除后 220ms 生效窗内真 pop 卸载+模型析构，
+              # 落盘/重进/渲染三面 + 移除两面 + 取消保持共 6 判据；另认 L1
+              # stage 决策行（意图即落盘）在生产 Diag 在位。
+              cat "audit-md-${scene}.txt" || true
+              P=$(grep -a -c "bgpop .* PASS" "audit-md-${scene}.txt" || true)
+              cp "$CONTAINER/Library/Application Support/diag/today.json" sim-diag.json 2>/dev/null || true
+              S=$(grep -a -c "EDIT bg color stage" sim-diag.json || true)
+              echo "BG-POP-FLUSH pass=$P stage=$S"
+              [ "$P" = "6" ] && ! grep -a -q "bgpop .* FAIL" "audit-md-${scene}.txt" && [ "$S" -ge 1 ] && echo "BG-POP-FLUSH PASS 6/6" || { echo "BG-POP-FLUSH FAIL"; exit 1; }
             fi
             if [ "$scene" = "linex-a" ]; then
               # 线X路A：浏览快照五面 + 物化映射四面 + 行为两面 PASS 11/11、零 FAIL
