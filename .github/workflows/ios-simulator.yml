@@ -668,7 +668,7 @@ jobs:
               search-rotate)
                 export PATH=/tmp/idbvenv/bin:$PATH
                 run_search_rotate || exit 1 ;;
-              audit-md-a|audit-md-b|audit-md-mix|audit-md-matrix|audit-md-slashseq|first-line-quote|existing-mix|mix-head-bold|atom-input-overflow|caret-anchor|formula-caret|slash-head|edit-bar|caret-jump-head|atom-panel|callout-parity|home-search-kb|search-hold|search-hold-raw|kb-search-*|kb-plain-field|imgtext-sheet-kb*|kb-paint-appearance|next-*|atom-all*|launch-underlay|launch-underlay-top)
+              audit-md-a|audit-md-b|audit-md-mix|audit-md-matrix|audit-md-slashseq|first-line-quote|existing-mix|mix-head-bold|atom-input-overflow|caret-anchor|formula-caret|slash-head|edit-bar|caret-jump-head|atom-panel|callout-parity|home-search-kb|home-grid-cols|search-hold|search-hold-raw|kb-search-*|kb-plain-field|imgtext-sheet-kb*|kb-paint-appearance|next-*|atom-all*|launch-underlay|launch-underlay-top)
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 240 || true ;;
               empty-note)
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 420 || true ;;
@@ -803,6 +803,16 @@ jobs:
               [ "$W" = "2" ] && echo "KB-CORNER2 PASS $scene whitesegs=0" || { echo "KB-CORNER2 FAIL $scene white-band"; exit 1; }
               ;;
             esac
+            if [ "$scene" = "home-grid-cols" ]; then
+              # 二列网格列数门禁（feat/grid-2col）：景内按窗尺寸公式
+              # 判读 wide/cols（≥600 入网格、≥1100 四列/≥768 三列/余二列），
+              # PASS 恰 1 零 FAIL；Duo 展开竖 669 须 cols=2、折叠 466 须单列。
+              cat "audit-md-${scene}.txt" || true
+              P=$(grep -a -c "grid-cols PASS" "audit-md-${scene}.txt" || true)
+              echo "GRID-COLS pass=$P"
+              [ "$P" = "1" ] && ! grep -a -q "grid-cols FAIL" "audit-md-${scene}.txt" || { echo "GRID-COLS FAIL"; exit 1; }
+              echo "GRID-COLS PASS"
+            fi
             if [ "$scene" = "launch-underlay" ]; then
               # 启动卡死根治冷启门禁（fix_ios_launch_underlay_spin）：
               # 景内 foreign=0/surface=1/load 判定 PASS 恰 1 零 FAIL +
