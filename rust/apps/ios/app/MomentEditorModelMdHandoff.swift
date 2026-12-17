@@ -247,17 +247,12 @@ extension EditorModel {
         }
     }
 
-    /// 物化偏移映射读面（旧偏移钳制后查表）。
-    func mapMixOffset(_ map: [Int],
-                      _ x: Int) -> Int {
-        map[max(0, min(x, map.count - 1))]
-    }
-
     /// 含原子段先物化（斜杠缺口/forge/拆段共用）：
     /// 纯文本段回 nil 零改动保双态，含原子段物化
-    /// 字面 MD 并回偏移表供落点/选区换算。
+    /// 字面 MD 并回结构化映射供落点/选区换算
+    /// （映射读面在 MomentEditorModelMixMap）。
     func materializeAtomSegment(
-        _ b: BlockState) -> [Int]? {
+        _ b: BlockState) -> MixMap? {
         guard segmentHasInlineAtom(b)
         else { return nil }
         return materializeMixSegment(b)
@@ -489,15 +484,11 @@ extension EditorModel {
         var s = selStart, l = selLen
         var at = slashTokenStart
         if let map = materializeMixSegment(b) {
-            func m(_ x: Int) -> Int {
-                map[max(0, min(x, map.count - 1))]
-            }
             if l > 0 {
-                let e = m(s + l)
-                s = m(s)
-                l = max(0, e - s)
+                (s, l) = mapMixRange(
+                    map, start: s, len: l)
             }
-            at = m(at)
+            at = mapMixOffset(map, at)
         }
         if l > 0 {
             pendingSelectionLength = 0
@@ -533,8 +524,9 @@ extension EditorModel {
     /// 栏逐行豁免逐字保留（F2-5）、余行照常；表
     /// 格判据 core 同源 mdClassify 双行验分隔行
     /// （table_aligns），未闭合围栏按段尾闭合。
-    /// 回旧→新偏移表，无可物化回 nil 零改动。
-    func materializeMixSegment( _ b: BlockState) -> [Int]? {
+    /// 回结构化映射（偏移表 + 组跨度表，线X
+    /// 项2），无可物化回 nil 零改动。
+    func materializeMixSegment( _ b: BlockState) -> MixMap? {
         struct Cell {
             var ch: Character
             var run: [String: Any]
@@ -590,6 +582,7 @@ extension EditorModel {
         }
         var outCells: [Cell] = []
         var map = [Int](repeating: -1, count: oldLen + 1)
+        var groups: [MixMap.Group] = []
         var changed = false
         var lineAtoms = 0
         var markCount = 0
@@ -600,14 +593,18 @@ extension EditorModel {
             map[c.old] = outCells.count
             outCells.append(c)
         }
-        // 整组升格原子：组首旧偏移落原子前、余
-        // 旧偏移落原子后（行首插入新原子居前、
-        // 行尾居后，与骨架升格同口径）。
-        func emitAtom(_ group: [Cell], node: [String: Any]) {
+        // 整组升格原子（线X项2 正文首感知）：
+        // 旧偏移 ≤ 正文首落原子前、> 正文首落
+        // 原子后——旧单值右吸附（组首前、余全
+        // 后）使组内选区起点塌零长、正文首光
+        // 标跳至原子后不连续。组跨度入表供区
+        // 间扩张（mapMixRange）。
+        func emitAtom(_ group: [Cell], node: [String: Any], bodyStart: Int) {
             let at = outCells.count
-            for (i, c) in group.enumerated() {
-                map[c.old] = i == 0 ? at : at + 1
+            for c in group {
+                map[c.old] = c.old <= bodyStart ? at : at + 1
             }
+            groups.append(MixMap.Group( oldStart: group.first?.old ?? oldLen, oldEnd: (group.last?.old ?? oldLen - 1) + 1, bodyStart: bodyStart, newPos: at))
             outCells.append(Cell( ch: Character( BlockState.atomPlaceholder), run: BlockState.inlineAtomRun(node), old: group.first?.old ?? oldLen))
             changed = true
             lineAtoms += 1
@@ -681,7 +678,9 @@ extension EditorModel {
                         node: BlockState
                             .makeInlineAtom(
                                 type: "formula",
-                                text: tex))
+                                text: tex),
+                        bodyStart: l[f.fs].old
+                            + (f.is_ - f.fs))
                     markCount += 1
                     i = f.fe
                     continue
@@ -804,10 +803,14 @@ extension EditorModel {
                                 $0 == "`" || $0 == "~"
                             })))
                     if lang != nil { codeLangs += 1 }
+                    // 正文首 = 开行后首行首（围栏
+                    // 正文逐字保，行首空白属正文）。
                     emitAtom(group, node: BlockState
                         .makeInlineAtom(
                             type: "codeBlock",
-                            text: eff[0], lang: lang))
+                            text: eff[0], lang: lang),
+                        bodyStart: (group.first?.old
+                            ?? oldLen) + l.count + 1)
                     if last < breaks.count {
                         emit(breaks[last])
                     }
@@ -840,19 +843,68 @@ extension EditorModel {
                     body.append(t)
                     j += 1
                 }
-                emitAtom(group, node: BlockState .makeInlineAtom( type: "callout", variant: variant, children: markedLinesKids(body)))
+                // 正文首：头行尾巴首字；尾巴空则
+                // 续行正文首（无续行回组止）。
+                var calloutBody = (group.last?.old
+                    ?? oldLen - 1) + 1
+                if !tail.isEmpty {
+                    let tc = Array(text)
+                    if let closeIdx = tc
+                        .firstIndex(of: "]") {
+                        var k = closeIdx + 1
+                        if k < tc.count,
+                           tc[k] == "+"
+                            || tc[k] == "-" {
+                            k += 1
+                        }
+                        while k < tc.count,
+                              tc[k] == " " {
+                            k += 1
+                        }
+                        calloutBody = (l.first?.old
+                            ?? oldLen) + k
+                    }
+                } else if i + 1 < lines.count,
+                          let nl = lines[i + 1].first {
+                    let nc = Array(
+                        lineText(lines[i + 1]))
+                    var k = 0
+                    while k < nc.count,
+                          nc[k] == " "
+                            || nc[k] == "\t" {
+                        k += 1
+                    }
+                    if k < nc.count, nc[k] == ">" {
+                        k += 1
+                        if k < nc.count,
+                           nc[k] == " " {
+                            k += 1
+                        }
+                    }
+                    calloutBody = nl.old + k
+                }
+                emitAtom(group, node: BlockState .makeInlineAtom( type: "callout", variant: variant, children: markedLinesKids(body)), bodyStart: calloutBody)
                 i = j - 1
                 if i < breaks.count { emit(breaks[i]) }
                 i += 1; continue
             }
-            // 单行骨架升格（逐型）。
+            // 单行骨架升格（逐型；正文首随型传
+            // emitAtom，divider 无正文回组止）。
             var node: [String: Any]?
+            var bodyStart = (l.last?.old
+                ?? oldLen - 1) + 1
             if mdLines, !hasAtom(l) {
+                let base = l.first?.old ?? oldLen
+                let lead = text.prefix(
+                    while: { $0 == " "
+                        || $0 == "\t" }).count
                 let hashes = text.prefix( while: { $0 == "#" }).count
                 if (1...3).contains(hashes), text.dropFirst(hashes) .hasPrefix(" ") {
                     node = BlockState.makeInlineAtom( type: "heading\(hashes)", children: markedKids(String( text.dropFirst( hashes + 1))))
+                    bodyStart = base + hashes + 1
                 } else if trimmed.hasPrefix("> "), !trimmed.hasPrefix( "> [!") {
                     node = BlockState.makeInlineAtom( type: "quote", children: markedKids(String( trimmed.dropFirst(2))))
+                    bodyStart = base + lead + 2
                 } else if trimmed.hasPrefix( "- [ ] ")
                     || trimmed.hasPrefix( "- [x] ")
                     || trimmed.hasPrefix( "- [X] ") {
@@ -864,21 +916,26 @@ extension EditorModel {
                         n["attrs"] = attrs
                     }
                     node = n
+                    bodyStart = base + lead + 6
                 } else if trimmed.hasPrefix("- ")
                     || trimmed.hasPrefix("+ ") {
                     node = BlockState.makeInlineAtom( type: "bulletList", children: markedKids(String( trimmed.dropFirst(2))))
+                    bodyStart = base + lead + 2
                 } else if let dot = trimmed .firstIndex(of: "."), dot > trimmed.startIndex, trimmed[..<dot].allSatisfy( { $0.isNumber }), trimmed[trimmed.index( after: dot)...] .hasPrefix(" ") {
                     var n = BlockState.makeInlineAtom( type: "numberList", children: markedKids(String( trimmed[trimmed.index( dot, offsetBy: 2)...])))
                     let start = Int(trimmed[..<dot]) ?? 1 // 起始号入 attrs.start 保真（F1，>1 才落键同 core/atomWithBody）
                     if start > 1 { var a = n["attrs"] as? [String: Any] ?? [:]; a["start"] = start; n["attrs"] = a }
                     node = n
+                    bodyStart = base + lead
+                        + trimmed[..<dot].count + 2
                 } else if ["---", "***", "___"] .contains(trimmed) {
                     node = BlockState.makeInlineAtom( type: "divider", text: "")
                 } else if trimmed.hasPrefix("$$"), trimmed.hasSuffix("$$"), trimmed.count > 4 {
                     node = BlockState.makeInlineAtom( type: "mathBlock", text: String(trimmed .dropFirst(2) .dropLast(2)))
+                    bodyStart = base + lead + 2
                 }
             }
-            if let node, !l.isEmpty { emitAtom(l, node: node) } else { emitPlain(l) }
+            if let node, !l.isEmpty { emitAtom(l, node: node, bodyStart: bodyStart) } else { emitPlain(l) }
             if i < breaks.count { emit(breaks[i]) }
             i += 1
         }
@@ -908,10 +965,11 @@ extension EditorModel {
         b.nodeVersion += 1
         DiagLog.shared.log(.info, "EDIT mix materialize \(b.id) "
             + "lineAtoms=\(lineAtoms) "
+            + "groups=\(groups.count) "
             + "marks=\(markCount) "
             + "exempt=\(exemptLines) langs=\(codeLangs) "
             + "grammar=core-mark "
             + "len=\(oldLen)->\(outCells.count)")
-        return map
+        return MixMap(offsets: map, groups: groups)
     }
 }

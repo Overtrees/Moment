@@ -733,7 +733,7 @@ jobs:
               selfverify-dark|selfverify-export-fail|selfverify-editor-landscape)
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 240 || true
                 cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true ;;
-              audit-md-a|audit-md-b|audit-md-mix|audit-md-matrix|audit-md-slashseq|first-line-quote|existing-mix|mix-head-bold|atom-input-overflow|caret-anchor|formula-caret|slash-head|edit-bar|caret-jump-head|atom-panel|callout-parity|home-search-kb|home-grid-cols|search-hold|search-hold-raw|kb-search-*|kb-plain-field|imgtext-sheet-kb*|kb-paint-appearance|next-*|atom-all*|launch-underlay|launch-underlay-top)
+              audit-md-a|audit-md-b|audit-md-mix|audit-md-matrix|audit-md-slashseq|first-line-quote|existing-mix|mix-head-bold|atom-input-overflow|caret-anchor|formula-caret|slash-head|edit-bar|caret-jump-head|atom-panel|callout-parity|home-search-kb|home-grid-cols|linex-a|search-hold|search-hold-raw|kb-search-*|kb-plain-field|imgtext-sheet-kb*|kb-paint-appearance|next-*|atom-all*|launch-underlay|launch-underlay-top)
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 240 || true ;;
               empty-note)
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 420 || true ;;
@@ -853,6 +853,13 @@ jobs:
               P=$(grep -a -c "bgcolor .* PASS" "audit-md-${scene}.txt" || true)
               echo "BG-COLOR-HOLD pass=$P"
               [ "$P" = "33" ] && ! grep -a -q "bgcolor .* FAIL" "audit-md-${scene}.txt" && echo "BG-COLOR-HOLD PASS 33/33" || { echo "BG-COLOR-HOLD FAIL"; exit 1; }
+            fi
+            if [ "$scene" = "linex-a" ]; then
+              # 线X路A：浏览快照五面 + 物化映射四面 + 行为两面 PASS 11/11、零 FAIL
+              cat "audit-md-${scene}.txt" || true
+              P=$(grep -a -c "linex-a .* PASS" "audit-md-${scene}.txt" || true)
+              echo "LINEX-A pass=$P"
+              [ "$P" = "11" ] && ! grep -a -q "linex-a .* FAIL" "audit-md-${scene}.txt" && echo "LINEX-A PASS 11/11" || { echo "LINEX-A FAIL"; exit 1; }
             fi
             if [ "$scene" = "empty-note" ]; then
               cp "$CONTAINER/Library/Application Support/diag/today.json" sim-diag.json 2>/dev/null || true
