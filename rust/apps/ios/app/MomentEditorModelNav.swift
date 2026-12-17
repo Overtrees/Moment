@@ -522,8 +522,11 @@ extension EditorModel {
     }
 
     /// 行内目标列 hit-test（Web caretRangeFromPoint
-    /// 的原生等价）：逐偏移取 caretRect 窗口 X、取
-    /// 最近者；X 超行尾钳到行末偏移。
+    /// 的原生等价）：逐簇界偏移取 caretRect 窗口
+    /// X、取最近者；X 超行尾钳到行末偏移。候选
+    /// 只迭代簇界（线 X 项3：旧逐 UTF-16 偏移
+    /// 迭代、候选可落代理对/ZWJ 簇中间，落点
+    /// 再由系统钳制不可控）。
     func hitOffset(tv: EditorTextView, line: LineBox,
                    xWindow: CGFloat) -> Int {
         let len = (tv.text as NSString).length
@@ -533,7 +536,10 @@ extension EditorModel {
         guard end > start else { return start }
         var best = start
         var bestD = CGFloat.greatestFiniteMagnitude
-        for off in start...end {
+        let candidates = ScalarGrapheme
+            .utf16Boundaries(tv.text)
+            .filter { $0 >= start && $0 <= end }
+        for off in candidates {
             guard let pos = tv.position(
                 from: tv.beginningOfDocument, offset: off)
             else { continue }
