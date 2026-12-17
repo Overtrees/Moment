@@ -53,6 +53,34 @@ extension AuditMdRunner {
         }
         return pt
     }
+    /// 目标块活 TV：注册表优先，缺席时窗内游走
+    /// 认 runMap 含目标段的 TV（link-cancel 后
+    /// handoff 重建使注册表短暂失配、产品焦已
+    /// 恢复而景读 fr=0，CI 50141657847 实证）。
+    func xc1TV() -> UITextView? {
+        func walk(_ v: UIView) -> UITextView? {
+            if let tv = v as? UITextView,
+               tv.isFirstResponder,
+               let rc = tv.delegate
+                   as? RunCoordinator,
+               rc.runMap.segment(
+                   forBlockId: "xc1-target") != nil {
+                return tv
+            }
+            for sub in v.subviews {
+                if let r = walk(sub) { return r }
+            }
+            return nil
+        }
+        if let w = UIApplication.shared
+            .connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .first?.windows.first,
+           let fr = walk(w) {
+            return fr
+        }
+        return self.ed.tvForBlock("xc1-target")
+    }
     func xc1CaretChar(_ tv: UITextView) -> Int {
         guard let rc = tv.delegate as? RunCoordinator,
               let loc = rc.runMap.locate(
@@ -150,11 +178,10 @@ extension AuditMdRunner {
         // workflow 点保存：断言 tv 持焦且落点原子后。
         stepWait(120, {
             self.ed.atomEdit == nil
-                && (self.ed.tvForBlock("xc1-target")?
+                && (self.xc1TV()?
                     .isFirstResponder ?? false)
         }) { ok in
-            guard let tv = self.ed
-                .tvForBlock("xc1-target")
+            guard let tv = self.xc1TV()
             else {
                 self.log("linexc1 save-focus FAIL")
                 self.xc1Flush()
@@ -215,11 +242,10 @@ extension AuditMdRunner {
         }
         stepWait(120, {
             self.ed.atomEdit == nil
-                && (self.ed.tvForBlock("xc1-target")?
+                && (self.xc1TV()?
                     .isFirstResponder ?? false)
         }) { ok in
-            guard let tv = self.ed
-                .tvForBlock("xc1-target")
+            guard let tv = self.xc1TV()
             else {
                 self.log("linexc1 cancel-restore FAIL")
                 self.xc1Flush()
@@ -264,11 +290,10 @@ extension AuditMdRunner {
         }
         stepWait(120, {
             self.ed.linkFormBlockId == nil
-                && (self.ed.tvForBlock("xc1-target")?
+                && (self.xc1TV()?
                     .isFirstResponder ?? false)
         }) { ok in
-            guard let tv = self.ed
-                .tvForBlock("xc1-target")
+            guard let tv = self.xc1TV()
             else {
                 self.log("linexc1 link-cancel FAIL")
                 self.xc1Flush()
