@@ -2,7 +2,7 @@
 # 出包门（用户 2026-11-26 立规；2026-12-06 默认改为契约 + 本批相关）。
 # 四阶骨架仍在：① cargo → ② 重建 iOS FFI → ③ 构建 ipa →
 # ④ verify 断言。默认不再每次全仓 cargo / 全量 verify：
-#   - 契约：始终编 ipa；第 4 阶始终跑 ARTIFACT [5][8][49][233]
+#   - 契约：始终编 ipa；第 4 阶始终跑 ARTIFACT [5][8][49][233][265]
 #   - 按改动点 + 联动消费方：cargo / FFI / TREE 组
 #   - --full，或改到棵切面（壳 / 绑定 / 编辑器架构 / 门禁脚本 /
 #     bindings）时，回退旧四阶全量
@@ -34,14 +34,14 @@ usage() {
   --dry-run    只打印计划，不编不测
   切片…       显式点切片（与 tests/run_ios_scenarios.sh 同名）
 
-始终：第 3 阶编 ipa；第 4 阶 ARTIFACT [5][8][49][233]。
+始终：第 3 阶编 ipa；第 4 阶 ARTIFACT [5][8][49][233][265]。
 按改动：cargo 只测 moment-core / storage / ffi；FFI 重建仅核心有改；
         TREE 组按切片映射。棵切或 --full 才全量。
 USAGE
 }
 
 # ARTIFACT：与 verify_ios_static_extract.py 清单一致
-ARTIFACT_GROUPS=(5 8 49 233)
+ARTIFACT_GROUPS=(5 8 49 233 265)
 
 # TREE 组 → 切片（空格）。组题盘点自 verify 合读面，切片名对齐
 # tests/run_ios_scenarios.sh 的 SLICES_DEF，避免两套口径打架。

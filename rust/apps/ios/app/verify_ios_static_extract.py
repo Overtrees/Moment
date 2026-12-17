@@ -35,8 +35,11 @@ SRC = sys.argv[1] if len(sys.argv) > 1 else "verify_ios.sh"
 # APPB 定义源）；[49] 签名面 AMFI 读已签二进制 +
 # macho-entitle；[233] 产物语言包 md5 对账（2026
 # -12-04 前置治理自 [9] 迁出：[9] 唯一产物依赖
-# 子检；[9] 其余子检纯源码面，自此整组入静态段）。
-ARTIFACT = {5, 8, 49, 233}
+# 子检；[9] 其余子检纯源码面，自此整组入静态段）；
+# [265] 包内核对机器门（B5，2026-12-17：读产物
+# Info.plist/二进制/未剥侧档跑版本+parity+标记串
+# 三项断言，标记串登记面在现行 release 报告）。
+ARTIFACT = {5, 8, 49, 233, 265}
 # TREE（工具链环境依赖）：组内以宿主 swiftc 抽段编
 # 译/运行纯函数段（$HOME/ios-native 或 /opt/tc 或
 # PATH swiftc 三路探活），普通 Linux CI 无 Swift
