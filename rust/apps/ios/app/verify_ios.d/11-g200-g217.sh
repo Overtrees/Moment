@@ -8961,6 +8961,7 @@ need("EMPTYNOTE-9 sim-scene", '"empty-note"' in scenes and all(k in scenes for k
 need("EMPTYNOTE-10 build-register", build.count("MomentEmptyNote.swift") == 232 and build.count("MomentSimEmptyNote.swift") == 232 and '-primary-file "$HERE/MomentEmptyNote.swift"' in build and '-primary-file "$HERE/MomentSimEmptyNote.swift"' in build and '"$OUT/emptynote.o"' in build and '"$OUT/simemptynote.o"' in build)
 need("EMPTYNOTE-12 startup-race", "startup deferred" in en and en.count("runEmptyNewNoteStartupCleanup()") >= 1)
 need("EMPTYNOTE-11 negative-existing", "emptyNewNote" not in src.get("MomentLibraryPersist.swift", "") and en.count("func closeSession") == 1)
+need("EMPTYNOTE-13 empty-text-normalize", 'kids.allSatisfy' in en and '== ""' in en and 'd["children"] = [Any]()' in en and 'stripIds($0)' in en)
 print("EMPTYNOTE FAIL: " + "; ".join(problems) if problems else "EMPTYNOTE OK")
 PYEOF
 )
