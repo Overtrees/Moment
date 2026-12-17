@@ -119,9 +119,14 @@ extension EditorView {
             // 段帧就绪判据（场景二）：游程 tv 的
             // 目标段未布局时 caretRect 不可信
             // （回落矩形/旧段几何），认未就绪。
+            // 段首光标基线认首行字形中心单源
+            // （线 G），中心未落定同样认未就绪，
+            // 量测与就绪同源同拍。
             let segReady: Bool
             if let rc = tv.delegate as? RunCoordinator {
                 segReady = rc.segmentFrames[bid] != nil
+                    && rc.segmentFirstLineCenters[bid]
+                        != nil
             } else {
                 segReady = true
             }
@@ -164,6 +169,20 @@ extension EditorView {
         } else if rowTop < targetTop {
             delta = rowTop - targetTop
         } else {
+            // 复检在途时到达标分支 = 动画后实际
+            // 落点复核通过（线 G：收敛认实际量
+            // 测、不认推滚算术），记 L1 对账行。
+            if ui.followRetryLeft > 0 {
+                DiagLog.shared.logOnce(
+                    "caret-reveal-verified-\(surface)"
+                        + "-\(key)",
+                    .info,
+                    "EDIT caret reveal verified "
+                    + "key=\(key) surface=\(surface) "
+                    + "caretBottom=\(Int(rowBottom)) "
+                    + "kbTop=\(Int(kbTop)) "
+                    + "target=\(Int(targetBottom))")
+            }
             ui.followRetryLeft = 0
             return
         }
@@ -209,7 +228,20 @@ extension EditorView {
                     x: sv.contentOffset.x, y: clamped)
             }
             if want - clamped <= 0.5 {
-                ui.followRetryLeft = 0
+                // 实际落点复检（线 G 2026-12-17
+                // 真机：clamped=0 算术收敛却光标
+                // 仍在键盘顶下 46pt）：收敛不认推
+                // 滚算术，动画落定后重测光标实际
+                // 落点，未达标再推（与钳位复检同
+                // 账池有界）；量测单源修复后本复
+                // 检兜住内容高回缩/偏移被布局重置
+                // 等一切落点分叉。达标由重裁决的
+                // 无 delta 分支清账并记 verified
+                // 行。用户手势滚动中不复检。
+                scheduleRevealRecheck(
+                    proxy, surface: surface,
+                    scope: scope, reason: reason,
+                    delay: duration + 0.06)
             } else {
                 // 钳位残差复检：钳制读的 contentSize
                 // 可能仍滞后布局一拍（几何落定触发
@@ -217,9 +249,10 @@ extension EditorView {
                 // 后不由本层保证），100ms 后重裁决收
                 // 敛残差，有界（与就绪重试同账池）。
                 // 用户手势滚动中不复检（不抢回）。
-                scheduleClampRecheck(
+                scheduleRevealRecheck(
                     proxy, surface: surface,
-                    scope: scope, reason: reason)
+                    scope: scope, reason: reason,
+                    delay: 0.1)
             }
             return
         }
@@ -295,16 +328,18 @@ extension EditorView {
             deadline: .now() + 0.05, execute: work)
     }
 
-    /// 钳位残差复检排程：与就绪重试同账池
-    /// （followRetryLeft 20 拍有界），100ms 一
-    /// 拍等 contentSize 入账后重裁决；复检时
-    /// 用户正手势滚动则放弃（手动守卫同界，
-    /// 不抢回）。
-    func scheduleClampRecheck(
+    /// reveal 复检排程（钳位残差与实际落点
+    /// 共用）：与就绪重试同账池（followRetry-
+    /// Left 20 拍有界），delay 后重裁决；复检
+    /// 时用户正手势滚动则放弃（手动守卫同
+    /// 界，不抢回）。重裁决达标清账，未达标
+    /// 再推并再排复检，账池耗尽即停。
+    func scheduleRevealRecheck(
         _ proxy: ScrollViewProxy,
         surface: String,
         scope: Range<Int>?,
-        reason: CaretFollowReason) {
+        reason: CaretFollowReason,
+        delay: TimeInterval) {
         guard ui.followRetryWork == nil else { return }
         if ui.followRetryLeft <= 0 {
             ui.followRetryLeft = 20
@@ -323,6 +358,6 @@ extension EditorView {
         }
         ui.followRetryWork = work
         DispatchQueue.main.asyncAfter(
-            deadline: .now() + 0.1, execute: work)
+            deadline: .now() + delay, execute: work)
     }
 }

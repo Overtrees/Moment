@@ -7875,13 +7875,13 @@ need("MID4-4 sel-note-caret",
 # 旧 ==4 单触发计数口径退役，判据强度不变。
 # MID4-5 改判（合流 1.3.7/187，线 E）：调用点
 # 8 触发面 + 3 重裁决漏斗（settleFollowCaret/
-# scheduleFollowRetry/scheduleClampRecheck）= 11，
+# scheduleFollowRetry/scheduleRevealRecheck）= 11，
 # 仍全汇 followCaret 单点裁决；settle 键盘门在位。
 need("MID4-5 wide-follow-single",
      content.count("followCaret(proxy") == 11
      and "func settleFollowCaret(" in content
      and "func scheduleFollowRetry(" in content
-     and "func scheduleClampRecheck(" in content
+     and "func scheduleRevealRecheck(" in content
      and content.count("onChange(of: kbFollowSig)") == 4
      and 'surface: "col0"' in content
      and 'surface: "col1"' in content
@@ -8826,12 +8826,14 @@ need("KBAVOID-10 tail-scene", '"kb-avoid-tail"' in scenes and "func planKbAvoidT
 need("KBAVOID-11 margin-token", "caretRevealMargin" in vc and "kbCapsuleGap" in vc and "capsuleH + 1 + 8" not in vc)
 need("KBAVOID-12 reveal-readiness-retry", "func scheduleFollowRetry(" in vc and "segmentFrames[bid]" in vc and "followRetryLeft" in src.get("MomentEditorView.swift", ""))
 need("KBAVOID-13 user-scroll-gesture", "isDragging" in vc and "isDecelerating" in vc and "userGesture" in vc)
-need("KBAVOID-14 clamp-recheck", "func scheduleClampRecheck(" in vc and "want - clamped > 0.5" in vc and "scheduleClampRecheck(" in vc)
+need("KBAVOID-14 clamp-recheck", "func scheduleRevealRecheck(" in vc and "want - clamped > 0.5" in vc and "scheduleRevealRecheck(" in vc and "scheduleClampRecheck" not in vc)
+need("KBAVOID-15 card-blank-scene", '"kb-card-blank"' in scenes and "func planKbCardBlank()" in scenes and scenes.count("kbcardblank ") >= 5 and "clampconsist" in scenes and "blank-stable" in scenes and "caretseg" in scenes)
+need("KBAVOID-16 verify-landing", "EDIT caret reveal verified" in vc and "duration + 0.06" in vc and "segmentFirstLineCenters[bid]" in vc and "segmentFirstLineCenters[" in src.get("MomentEditorTextView.swift", "") and "$0.range.location == offset" in src.get("MomentEditorTextView.swift", ""))
 print("KBAVOID FAIL: " + "; ".join(problems) if problems else "KBAVOID OK")
 PYEOF
 )
 if [ "$KBAVOIDOUT" = "KBAVOID OK" ]; then
-  ok "KBAVOID-1..14 键盘触发路/现取矩形/delta钳域/手动守卫/面板签名/真点景/落定补推/L1决策行/尾行景/边距令牌/就绪重试/手势分类/钳位复检"
+  ok "KBAVOID-1..16 键盘触发路/现取矩形/delta钳域/手动守卫/面板签名/真点景/落定补推/L1决策行/尾行景/边距令牌/就绪重试/手势分类/钳位复检/卡片空白建行景/落点复检与基线单源"
 else
   bad "KBAVOID 键盘避让机制漂移：$KBAVOIDOUT"
 fi
