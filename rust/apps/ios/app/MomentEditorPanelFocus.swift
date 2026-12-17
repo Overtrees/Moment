@@ -135,26 +135,44 @@ extension EditorModel {
             // 认领条件认 editingBlockId 同块并
             // 回写 focusBlockId。
             if became != 2 {
-                DispatchQueue.main.asyncAfter(
-                    deadline: .now() + 0.35) {
-                    [weak self] in
-                    guard let self,
-                          self.focusBlockId == bid
-                            || self.editingBlockId
-                                == bid,
-                          let tv = self.tvForBlock(bid),
-                          !tv.isFirstResponder
+                // 有界重试链：移除落定与 handoff
+                // 重建都可能在夺焦后辞焦（CI
+                // 50156369926：+0.35s 时 FR 在位
+                // 跳过、handoff 后 FR 丢失）。逐拍
+                // 复判至持焦或焦点意图被取代。
+                func retry(_ attempt: Int) {
+                    let delays: [Double] =
+                        [0.35, 0.9, 1.8]
+                    guard attempt < delays.count
                     else { return }
-                    self.focusBlockId = bid
-                    let ok = tv.becomeFirstResponder()
-                    self.presentRun(
-                        anchorId: bid,
-                        reason: "panel-close-retry")
-                    DiagLog.shared.log(.info,
-                        "EDIT panel focus \(bid) "
-                        + "retry=\(ok ? 1 : 0) "
-                        + "src=panel")
+                    DispatchQueue.main.asyncAfter(
+                        deadline: .now()
+                            + delays[attempt]) {
+                        [weak self] in
+                        guard let self,
+                              self.focusBlockId == bid
+                                || self.editingBlockId
+                                    == bid,
+                              let tv = self
+                                  .tvForBlock(bid)
+                        else { return }
+                        if tv.isFirstResponder {
+                            return
+                        }
+                        self.focusBlockId = bid
+                        let ok = tv
+                            .becomeFirstResponder()
+                        self.presentRun(
+                            anchorId: bid,
+                            reason: "panel-close-retry")
+                        DiagLog.shared.log(.info,
+                            "EDIT panel focus \(bid) "
+                            + "retry=\(ok ? 1 : 0) "
+                            + "n=\(attempt) src=panel")
+                        retry(attempt + 1)
+                    }
                 }
+                retry(0)
             }
         }
         DiagLog.shared.log(.info,
