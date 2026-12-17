@@ -9146,11 +9146,13 @@ need("SELFVERIFY-5 export-rollback-asserts", all(k in sv for k in ["fallback-val
 need("SELFVERIFY-6 avatar-realpress", "anchor-target" in sv and "picker-presented" in sv and "avatar press attach" in sv)
 need("SELFVERIFY-7 memo-bg-chain-exempt", 'accessibilityIdentifier = "memo-background"' in src.get("MomentMemoBackground.swift", "") and '"memo-background"' in src.get("MomentStatusBarRoot.swift", ""))
 need("SELFVERIFY-8 grid-empty-reveal", "ScrollViewReader" in src.get("MomentHomeGrid.swift", "") and 'scrollTo("gridEmpty"' in src.get("MomentHomeGrid.swift", "") and "HOME grid empty reveal" in src.get("MomentDiagCoverage.swift", ""))
+wf = open("../../../../.github/workflows/ios-simulator.yml", encoding="utf-8", errors="ignore").read()
+need("SELFVERIFY-9 ipad-icon-prodcar", "sim-ipad-springboard-prodcar.png" in wf and "ipad_icon_scan.py" in wf and "prodcar idiom-pad zero confirmed" in wf and "--target-device iphone" in build)
 print("SELFVERIFY FAIL: " + "; ".join(problems) if problems else "SELFVERIFY OK")
 PYEOF
 )
 if [ "$SELFVERIFYOUT" = "SELFVERIFY OK" ]; then
-  ok "SELFVERIFY-1..8 四景/build登记/形态单点/间距令牌/回滚断言/真长按靶/备忘背景清链豁免/网格空态揭示"
+  ok "SELFVERIFY-1..9 四景/build登记/形态单点/间距令牌/回滚断言/真长按靶/备忘背景清链豁免/网格空态揭示/iPad图标生产car回落"
 else
   bad "SELFVERIFY 自验批机制漂移：$SELFVERIFYOUT"
 fi

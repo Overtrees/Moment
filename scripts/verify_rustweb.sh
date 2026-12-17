@@ -6763,14 +6763,22 @@ for needle in ("requestCaretVisible('geom-settle')",
                "reason=user-scrolled",
                "why === 'geom-settle'",
                "geomRO.disconnect()",
-               "geomMO.disconnect()"):
+               "geomMO.disconnect()",
+               # fix_web_slash_insert_reveal：转运期选区在 root 内
+               # 认编辑会话、丢弃留决策行、落点复检收敛
+               "root.contains(sel.focusNode)",
+               "reason=no-editing",
+               "function scheduleRevealRecheck(why, fresh)",
+               "caret visible verified"):
     if needle not in js["core.js"]:
         fail.append("core geom-settle 缺 " + needle[:50])
 probe_src = (web.parent.parent.parent / "tests/probe_keyboard_caret_visibility.mjs").read_text(encoding="utf-8")
 for needle in ("geom settle: image grow pushes caret back above kb",
                "manual guard: geom grow does not steal scroll",
                "MN_NEG_GEOM",
-               "dist geom grow pushes caret back above kb"):
+               "dist geom grow pushes caret back above kb",
+               "slash insert transit: geom settle pushes caret in band",
+               "reveal recheck: caret lands back in band"):
     if needle not in probe_src:
         fail.append("探针 geom-settle 缺 " + needle[:50])
 if fail:
