@@ -34,6 +34,7 @@ extension ListView {
                 + " cols=\(nav.homeCols)"
                 + " expectWide=\(expectWide ? 1 : 0)"
                 + " expectCols=\(expectCols)"
+                + "\nDONE"
             let dir = FileManager.default.urls(
                 for: .documentDirectory,
                 in: .userDomainMask).first
