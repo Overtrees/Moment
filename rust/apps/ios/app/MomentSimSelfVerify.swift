@@ -254,6 +254,9 @@ extension ListView {
     // idb 真长按（--duration 0.8）→ 编辑态 →
     // 真点按 → 选图面。景内轮询状态落账。
     func openSelfVerifyAvatarScene() {
+        // 长按状态行是 trace 档（默认关）：景内
+        // 开档使 began 决策行入账可断言。
+        DiagLog.shared.setTraceEnabled(true)
         let item = svMemo(
             id: "sim-selfverify-avatar",
             title: "头像自验",
@@ -314,11 +317,17 @@ extension ListView {
                     stage = 2
                     lines.append(
                         "PASS editing-on")
+                    let beganLine = DiagLog.shared
+                        .today.last(where: {
+                            $0.text.contains(
+                                "avatar press"
+                                + " state=began")
+                        })?.text ?? ""
                     lines.append(
-                        (svDiagCount(
-                            "avatar press state=began")
-                            >= 1 ? "PASS" : "FAIL")
-                        + " press-began")
+                        (beganLine.isEmpty
+                         ? "FAIL" : "PASS")
+                        + " press-began "
+                        + beganLine)
                     dump()
                 }
                 if stage == 2 {
