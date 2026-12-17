@@ -4,6 +4,9 @@ import Foundation
 import SwiftUI
 import UIKit
 #if MOMENT_SIM_SCREENSHOTS
+enum BgPopState {
+    static var memoId = ""
+}
 extension AuditMdRunner {
     // ── bg-pop-flush（线 N）：点色后 220ms 生效
     // 窗内真 pop 卸载 + 释放 runner 强引用使模型
@@ -12,9 +15,9 @@ extension AuditMdRunner {
     // 强引用 ed，session-end saveNow 恰在生效后
     // 救援，测不出析构丢失；本景以 animated:false
     // 模拟快速滑回在生效窗内完成卸载。
-    private var popMemoId = ""
+    // pop 后重进断言的目标篇 id（景内单例态）。
     private func bgcPopNowRelease() {
-        popMemoId = ed.item.id
+        BgPopState.memoId = ed.item.id
         EditorHostingController.active?
             .navigationController?
             .popViewController(animated: false)
@@ -22,7 +25,7 @@ extension AuditMdRunner {
     }
     private func bgcPersistedById() -> String? {
         library.memos.first {
-            $0.id == popMemoId
+            $0.id == BgPopState.memoId
         }?.bgColor
     }
     private func bgcRepushById() {
@@ -31,7 +34,7 @@ extension AuditMdRunner {
         }) { _ in
             guard let item = self.library.memos
                 .first(where: {
-                    $0.id == self.popMemoId
+                    $0.id == BgPopState.memoId
                 }) else { return }
             let fresh = EditorModel(
                 item: item, library: self.library)
