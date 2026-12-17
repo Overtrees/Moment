@@ -351,11 +351,12 @@ extension AuditMdRunner {
                         }
                         return nil
                     }
-                    guard let w = UIApplication.shared
+                    let winScene = UIApplication.shared
                         .connectedScenes
                         .compactMap {
                             $0 as? UIWindowScene
-                        }.first?.windows.first
+                        }.first
+                    guard let w = winScene?.windows.first
                     else { return nil }
                     return walk(w)
                 }
