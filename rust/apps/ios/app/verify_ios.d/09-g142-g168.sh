@@ -1801,8 +1801,8 @@ BG164FILES=$(grep -l 'setBgImage' ./*.swift \
 if census @f "$EVIEWALL" 'Lang.t("bg.image_add")' P 'Lang.t("bg.image_change")' P \
    'Lang.t("bg.image_remove")' P 'ui.showBgImagePicker = true' P 'editor.setBgImage(fid)' P \
    'mirror.bgImageFileId != nil' P \
-   && [ "$BG164FILES" = "MomentBridgeScenariosSnapshot.swift MomentBridgeUITestBgSheet.swift MomentEditorBg.swift MomentEditorModel.swift MomentEditorModelHistory.swift MomentEditorView.swift MomentEditorViewPanels.swift MomentSimCaretJump.swift MomentSimEmptyNote.swift " ]; then
-  ok "BG164-5 底表三路可达（选/换/移除 + 直达选图 + 豁免只限底表面；setBgImage 文件集 = 模型核心+历史扩展/编辑页（含 Panels 分册）/桥场景快照夹具/桥自检底表场景；线 H 改判：bg-color-hold 景图↔色互切经 setBgImage 单点，MomentSimCaretJump 与 MomentSimEmptyNote 同为景夹具面入集；线 N 改判：背景面拆册 MomentEditorBg 入集）"
+   && [ "$BG164FILES" = "MomentBridgeScenariosSnapshot.swift MomentBridgeUITestBgSheet.swift MomentEditorBg.swift MomentEditorModel.swift MomentEditorModelHistory.swift MomentEditorView.swift MomentEditorViewPanels.swift MomentSimBgColorHold.swift MomentSimEmptyNote.swift " ]; then
+  ok "BG164-5 底表三路可达（选/换/移除 + 直达选图 + 豁免只限底表面；setBgImage 文件集 = 模型核心+历史扩展/编辑页（含 Panels 分册）/桥场景快照夹具/桥自检底表场景；线 H 改判：bg-color-hold 景图↔色互切经 setBgImage 单点，MomentSimBgColorHold（SZ216 自 SimCaretJump 拆册）与 MomentSimEmptyNote 同为景夹具面入集；线 N 改判：背景面拆册 MomentEditorBg 入集）"
 else
   bad "BG164-5 底表图面漂移"
 fi
@@ -1840,7 +1840,7 @@ fi
 if census @f "$IMGVALL" 'accessibilityIdentifier = "memo-background"' P \
    @f "$EMODELALL" '"EDIT bg color apply hex=' P '"EDIT bg load color=' P \
    @f MomentStatusBarRoot.swift 'memo-background' P \
-   @f MomentSimCaretJump.swift 'bgcRendered' P; then
+   @f MomentSimBgColorHold.swift 'bgcRendered' P; then
   ok "BG164-8 背景色链断点锁（清链豁免 + L1 双行 + 渲染断言登记）"
 else
   bad "BG164-8 背景色链断点漂移"

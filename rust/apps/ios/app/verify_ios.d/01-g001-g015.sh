@@ -914,6 +914,7 @@ FILE_EXEMPT = {"MomentBridgeUITest.swift",
                "MomentSimMixHeadBold.swift",
                # 线 G 景分册（2026-12-15）：sim 夹具字面量面同性质豁免随立
                "MomentSimCaretJump.swift",
+               "MomentSimBgColorHold.swift",
                "MomentSimCalloutParity.swift",
                # 线 D 白角判别景（2026-12-16）：sim 夹具字面量面（几何排查夹具正文）同性质豁免随立；SZ216 拆分 Dump 分册同性质随迁（2026-12-17 合流）
                "MomentSimKbCornerScenes.swift",
@@ -1291,7 +1292,7 @@ for code, want in exp.items():
 sh_lines = pathlib.Path(sys.argv[2]).read_text(
     encoding="utf-8").splitlines()
 if sum(1 for ln in sh_lines
-       if "MomentSettingsAdvanced.swift" in ln) != 250:  # SZ216拆MomentSimKbSlashInsert入册 249→250；线N入册 MomentSimBgPopFlush+MomentEditorBg 247→249；合流 1.3.8 SZ216 拆 MomentHomeGridEmpty+线M MomentSimHomeGrid 入册 233→235（此前自验批入册 232→233）
+       if "MomentSettingsAdvanced.swift" in ln) != 251:  # SZ216拆MomentSimBgColorHold入册 250→251；SZ216拆MomentSimKbSlashInsert入册 249→250；线N入册 MomentSimBgPopFlush+MomentEditorBg 247→249；合流 1.3.8 SZ216 拆 MomentHomeGridEmpty+线M MomentSimHomeGrid 入册 233→235（此前自验批入册 232→233）
     ok = False
 if sum(1 for ln in sh_lines
        if '"$OUT/settings_advanced.o"' in ln) != 2:

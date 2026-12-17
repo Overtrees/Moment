@@ -60,8 +60,11 @@ extension AuditMdRunner {
         // 生效回调的防抖落盘随析构丢失。
         bgcOpenSheet("pf")
         step(1.0) {
-            let f = self.bgcUI?.bgDotFrames[2]
-                ?? .zero
+            guard let f = self.bgcDotFrame(2) else {
+                self.log("bgpop pf dotframe FAIL")
+                self.bgFlush()
+                return
+            }
             self.bgcTap("dot-pf", f.midX, f.midY)
         }
         stepFast(40, {
@@ -141,8 +144,11 @@ extension AuditMdRunner {
         // 点遮罩取消，落盘与模型恒保持所选色）。
         bgcOpenSheet("pc")
         step(1.0) {
-            let f = self.bgcUI?.bgDotFrames[5]
-                ?? .zero
+            guard let f = self.bgcDotFrame(5) else {
+                self.log("bgpop pc dotframe FAIL")
+                self.bgFlush()
+                return
+            }
             self.bgcTap("dot-pc", f.midX, f.midY)
         }
         bgcWaitDismissed()
