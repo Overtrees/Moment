@@ -187,12 +187,30 @@ extension AuditMdRunner {
             } else {
                 self.log("linexb target plain tv=nil")
             }
-            // 代码面：横滚容器内文本帧 + 等宽列。
+            // 代码面：文本视图选区帧优先（与普通
+            // 面同口径），无则标签帧+等宽列；两路
+            // 皆空记候选标签诊断（不静默 miss）。
             func codePoint() -> CGPoint? {
+                if let tv = findTV({
+                    $0.contains("let a = 1")
+                }), let p = charPoint(tv, "b") {
+                    return p
+                }
+                var cands: [String] = []
                 func walk(_ v: UIView) -> UIView? {
-                    if let l = v.accessibilityLabel,
-                       l.contains("let a = 1") {
-                        return v
+                    let texts = [
+                        v.accessibilityLabel,
+                        (v as? UILabel)?.text,
+                    ].compactMap { $0 }
+                    for t in texts {
+                        if t.contains("let a") {
+                            return v
+                        }
+                        if t.contains("let")
+                            || t.contains("code") {
+                            cands.append(
+                                String(t.prefix(24)))
+                        }
                     }
                     for sub in v.subviews {
                         if let r = walk(sub) {
@@ -203,12 +221,17 @@ extension AuditMdRunner {
                 }
                 guard let w = win(),
                       let v = walk(w)
-                else { return nil }
+                else {
+                    self.log("linexb code cand "
+                        + cands.prefix(4)
+                            .joined(separator: "|"))
+                    return nil
+                }
                 let f = v.convert(v.bounds, to: nil)
                 let charW = f.width / 10
                 let lineH = f.height / 2
                 return CGPoint(
-                    x: f.minX + charW * 4.2,
+                    x: f.minX + charW * 4.5,
                     y: f.minY + lineH * 1.5)
             }
             target("code", codePoint(), 19)
@@ -228,7 +251,7 @@ extension AuditMdRunner {
             self.snap("linexb", "before")
             self.mhbDump()
         }
-        for _ in 0..<70 {
+        for _ in 0..<220 {
             step(1) {
                 guard faceIdx < faces.count else {
                     return
@@ -258,7 +281,7 @@ extension AuditMdRunner {
                 if face.name == "mark" {
                     guard let st = self.ed.atomEdit
                     else {
-                        if faceWait > 25 {
+                        if faceWait > 20 {
                             finish(false, "panel-miss")
                         }
                         return
@@ -306,14 +329,28 @@ extension AuditMdRunner {
                       let tv = self.ed.tvForBlock(
                         face.block)
                 else {
-                    if faceWait > 25 {
+                    if faceWait > 20 {
                         finish(false, "edit-miss "
                             + "editing="
                             + "\(self.ed.editingBlockId ?? "nil")")
                     }
                     return
                 }
-                let gotU16 = tv.selectedRange.location
+                // 文本组 TV 可含前块文本+分隔符
+                // （连续文本块共用一 TV）：选区位
+                // 须减块文在 TV 内的起点才是块内
+                // 坐标（首跑 head/tail 恒 +6 即锚
+                // 块 5 字+分隔，产品落点无误）。
+                let tvText = tv.attributedText?
+                    .string ?? ""
+                let blkRange = (tvText as NSString)
+                    .range(of: b.text)
+                let blkStart = blkRange.location
+                    == NSNotFound ? -1
+                    : blkRange.location
+                let gotU16 = blkStart >= 0
+                    ? tv.selectedRange.location
+                        - blkStart : -1
                 let expectU16 = EditorModel
                     .utf16Offset(text: b.text,
                                  charOffset: face.expect)
@@ -321,12 +358,16 @@ extension AuditMdRunner {
                 if gotU16 == expectU16 {
                     finish(true, "caretU16=\(gotU16) "
                         + "expect=\(face.expect) "
+                        + "blkStart=\(blkStart) "
                         + "negctrl-end=\(endU16) "
                         + "distinct="
                         + "\(expectU16 != endU16 ? 1 : 0)")
-                } else if faceWait > 25 {
+                } else if faceWait > 20 {
                     finish(false, "caretU16=\(gotU16) "
-                        + "expectU16=\(expectU16)")
+                        + "expectU16=\(expectU16) "
+                        + "blkStart=\(blkStart) "
+                        + "tvLen="
+                        + "\((tvText as NSString).length)")
                 }
             }
         }
