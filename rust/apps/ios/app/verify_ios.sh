@@ -147,7 +147,7 @@ cat MomentBlockViews.swift MomentCardBlockView.swift MomentAttachmentBlocks.swif
 # 派生/头像/滚动/ListView 主体/ListView 行扩展/ListView 网格扩展；
 # 原以 "$HOMEALL" 直读单文件的断言面统一改读本面）。
 HOMEALL=$(mktemp /tmp/moment_home_family.XXXXXX)
-cat MomentHomeDerive.swift MomentHomeAvatar.swift MomentHomeScroll.swift MomentHome.swift MomentHomeListRows.swift MomentHomeGrid.swift > "$HOMEALL"
+cat MomentHomeDerive.swift MomentHomeAvatar.swift MomentHomeScroll.swift MomentHome.swift MomentHomeListRows.swift MomentHomeGrid.swift MomentHomeGridEmpty.swift > "$HOMEALL"
 # 设置族合读面（第二轮拆分·设置+写景道：五件，拼接序 = 旧单文件
 # 声明序 核心/备份/天气/手势/语言；原以 SETVIEWS 直读单文件的
 # 断言面统一改读本面——段锚跨册按旧序成立、计数守恒；

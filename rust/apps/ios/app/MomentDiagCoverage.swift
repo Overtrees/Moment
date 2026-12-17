@@ -100,6 +100,7 @@ enum DiagCoverage {
                     "MomentHomeScroll.swift",
                     "MomentHomeListRows.swift",
                     "MomentHomeGrid.swift",
+                    "MomentHomeGridEmpty.swift",
                     "MomentHomeRows.swift",
                     "MomentHomeHeader.swift",
                     "MomentHomeMultiSelect.swift",
