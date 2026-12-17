@@ -107,6 +107,11 @@ extension EditorModel {
             focusCaretEnd = false
             pendingCaretOffset = min(max(off, 0), cap)
             pendingSelectionLength = max(0, len)
+            // 同拍呈现投递：面板辞焦后仅写意图靠
+            // 认领管线在斜杠在位时不达（link-cancel
+            // 景实证 fr=0），present 单点同拍落焦。
+            presentRun(anchorId: bid,
+                       reason: "panel-close")
         }
         DiagLog.shared.log(.info,
             "EDIT panel close restore=\(mode) "

@@ -240,6 +240,8 @@ extension AuditMdRunner {
         }
         stepWait(60, {
             self.ed.linkFormBlockId == nil
+                && (self.ed.tvForBlock("xc1-target")?
+                    .isFirstResponder ?? false)
         }) { ok in
             guard let tv = self.ed
                 .tvForBlock("xc1-target")

@@ -47,6 +47,7 @@ final class RunCoordinator: NSObject,
     /// 景负对照（纯颜色 repaint 不得增）。
     var attrGen = 0
     var layoutMeasureCount = 0
+    var attrSnap: RunLayoutSig.AttrSnap?
     /// 编辑面几何记行签名（面高变化才记，量测
     /// 判读整段包裹）。
     var faceLogSig = ""

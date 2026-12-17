@@ -18,39 +18,70 @@ enum RunLayoutSig {
         "L\(Int(width))x\(Int(height))|\(textHash)"
             + "|\(style)|a\(attrGen)|e\(epoch)"
     }
-    /// 属性变更是否影响布局量测：区间内任一 run 含
-    /// .font/.paragraphStyle 即是（颜色/下划线等纯
-    /// 涂装不入）。
-    static func affectsLayout(
+    /// 属性变更是否影响布局量测：willProcess 快照
+    /// 区间内逐 run 的 .font/.paragraphStyle 值，
+    /// didProcess 对账——值变才 bump（区间内本就
+    /// 含字体时纯颜色 repaint 不误 bump，景负对
+    /// 照实证枚举存在性判据不够）。
+    struct AttrSnap {
+        var range: NSRange
+        var vals: [(UIFont?, NSParagraphStyle?)]
+    }
+    static func snapshot(
         _ storage: NSTextStorage,
-        range: NSRange) -> Bool {
+        range: NSRange) -> AttrSnap? {
         let r = NSIntersectionRange(
             range, NSRange(location: 0,
                            length: storage.length))
-        guard r.length > 0 else { return false }
-        var hit = false
+        guard r.length > 0 else { return nil }
+        var vals: [(UIFont?, NSParagraphStyle?)] = []
         storage.enumerateAttributes(
-            in: r, options: []) { attrs, _, stop in
-            if attrs[.font] != nil
-                || attrs[.paragraphStyle] != nil {
-                hit = true
-                stop.pointee = true
-            }
+            in: r, options: []) { attrs, _, _ in
+            vals.append((attrs[.font] as? UIFont,
+                         attrs[.paragraphStyle]
+                            as? NSParagraphStyle))
         }
-        return hit
+        return AttrSnap(range: r, vals: vals)
+    }
+    static func layoutAttrsChanged(
+        _ storage: NSTextStorage,
+        snap: AttrSnap?) -> Bool {
+        guard let snap else { return false }
+        guard let now = snapshot(storage,
+                                 range: snap.range)
+        else { return true }
+        guard now.vals.count == snap.vals.count
+        else { return true }
+        for (a, b) in zip(snap.vals, now.vals) {
+            if a.0 != b.0 || a.1 != b.1 { return true }
+        }
+        return false
     }
 }
 
 extension RunCoordinator: NSTextStorageDelegate {
     func textStorage(
         _ textStorage: NSTextStorage,
+        willProcessEditing editedMask: NSTextStorage
+            .EditActions,
+        range editedRange: NSRange,
+        changeInLength delta: Int) {
+        attrSnap = editedMask
+            .contains(.editedAttributes)
+            ? RunLayoutSig.snapshot(
+                textStorage, range: editedRange)
+            : nil
+    }
+    func textStorage(
+        _ textStorage: NSTextStorage,
         didProcessEditing editedMask: NSTextStorage
             .EditActions,
         range editedRange: NSRange,
         changeInLength delta: Int) {
+        defer { attrSnap = nil }
         guard editedMask.contains(.editedAttributes),
-              RunLayoutSig.affectsLayout(
-                textStorage, range: editedRange)
+              RunLayoutSig.layoutAttrsChanged(
+                textStorage, snap: attrSnap)
         else { return }
         attrGen &+= 1
         DiagLog.shared.log(.trace,
@@ -64,13 +95,26 @@ extension BlockTextView.Coordinator:
     NSTextStorageDelegate {
     func textStorage(
         _ textStorage: NSTextStorage,
+        willProcessEditing editedMask: NSTextStorage
+            .EditActions,
+        range editedRange: NSRange,
+        changeInLength delta: Int) {
+        attrSnap = editedMask
+            .contains(.editedAttributes)
+            ? RunLayoutSig.snapshot(
+                textStorage, range: editedRange)
+            : nil
+    }
+    func textStorage(
+        _ textStorage: NSTextStorage,
         didProcessEditing editedMask: NSTextStorage
             .EditActions,
         range editedRange: NSRange,
         changeInLength delta: Int) {
+        defer { attrSnap = nil }
         guard editedMask.contains(.editedAttributes),
-              RunLayoutSig.affectsLayout(
-                textStorage, range: editedRange)
+              RunLayoutSig.layoutAttrsChanged(
+                textStorage, snap: attrSnap)
         else { return }
         attrGen &+= 1
         DiagLog.shared.log(.trace,
