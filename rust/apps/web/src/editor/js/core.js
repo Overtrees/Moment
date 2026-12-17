@@ -284,12 +284,27 @@
       && /auto|scroll/.test(getComputedStyle(col).overflowY);
     if (why === 'geom-settle') {
       // 几何补推只在编辑会话中裁决：覆盖式键盘在位
-      // （kb>0）或编辑宿主聚焦（resize 型键盘 vv 与
-      // innerHeight 同缩、kb 恒 0，靠聚焦判编辑会话）；
-      // 会话外（焦点已离开编辑器）定高不抢滚动。
+      // （kb>0）、编辑宿主聚焦（resize 型键盘 vv 与
+      // innerHeight 同缩、kb 恒 0，靠聚焦判编辑会话），
+      // 或选区仍在编辑器内（焦点转运期：斜杠面板点按
+      // 失焦、键盘下落、focus_req 未落的窗口里选区仍在
+      // root 内——fix_web_slash_insert_reveal 定因：转运
+      // 期卡片定高被本门静默丢弃、焦点恢复又因
+      // caret-in-block 跳过落焦触发，光标行被推出带外
+      // 无补推）；会话外（选区与焦点都已离开）定高不抢
+      // 滚动，丢弃留决策行不静默。
       const editing = band.kb > 0
-        || (document.activeElement && root.contains(document.activeElement));
-      if (!editing) return;
+        || (document.activeElement && root.contains(document.activeElement))
+        || (sel.focusNode && root.contains(sel.focusNode));
+      if (!editing) {
+        geomDecisionNote('skip-noedit', 'caret visible skip why=geom-settle reason=no-editing'
+          + ' caretBottom=' + Math.round(rect.bottom)
+          + ' vvBottom=' + Math.round(band.bottom)
+          + ' gap=' + Math.round(band.bottom - rect.bottom)
+          + ' kb=' + Math.round(band.kb)
+          + ' scroller=' + (colScrolls ? 'column' : 'window'));
+        return;
+      }
       if (geomManualScrollers.has(scrollerKeyOf(anchorEl))) {
         geomDecisionNote('skip-manual', 'caret visible skip why=geom-settle reason=user-scrolled'
           + ' caretBottom=' + Math.round(rect.bottom)
@@ -327,6 +342,45 @@
       + ' scroller=' + (colScrolls ? 'column' : 'window');
     if (why === 'geom-settle') geomDecisionNote('scroll', noteText);
     else mnNote(noteText);
+    scheduleRevealRecheck(why, why !== 'geom-settle');
+  }
+  // 落点复检（fix_web_slash_insert_reveal，与 iOS 线 G
+  // scheduleRevealRecheck 同语义）：reveal 量测时卡片高
+  // 度未落定（骨架→落定）或滚动锚定补偿会使实际落点
+  // 仍在带外且无后续触发面——滚动后 150ms 复量、仍在
+  // 带外再推，至多 3 轮；reveal 后用户手势滚走（手动
+  // 账新增）即停，不强拉。达标留 L1 行认落点事实。
+  let revealRecheckTimer = 0;
+  let revealRecheckLeft = 0;
+  let revealManualMarkAtStart = 0;
+  function scheduleRevealRecheck(why, fresh) {
+    if (fresh) {
+      revealManualMarkAtStart = geomManualScrollers.size;
+      revealRecheckLeft = 3;
+    } else if (revealRecheckLeft < 1) {
+      revealRecheckLeft = 1;
+    }
+    if (revealRecheckTimer) clearTimeout(revealRecheckTimer);
+    revealRecheckTimer = setTimeout(() => {
+      revealRecheckTimer = 0;
+      if (geomManualScrollers.size > revealManualMarkAtStart) return;
+      const sel = window.getSelection();
+      if (!sel || !sel.rangeCount || !sel.isCollapsed) return;
+      const rect = caretFocusRect();
+      if (!rect || (!rect.height && !rect.top && !rect.bottom)) return;
+      const band = vvBand();
+      if (rect.bottom <= band.bottom - 12 && rect.top >= band.top + 8) {
+        geomDecisionNote('verified', 'caret visible verified why=' + why
+          + ' caretBottom=' + Math.round(rect.bottom)
+          + ' vvBottom=' + Math.round(band.bottom)
+          + ' gap=' + Math.round(band.bottom - rect.bottom)
+          + ' kb=' + Math.round(band.kb));
+        return;
+      }
+      if (revealRecheckLeft <= 0) return;
+      revealRecheckLeft -= 1;
+      ensureCaretVisible('geom-settle');
+    }, 150);
   }
   let caretVisRaf = 0;
   let caretVisWhy = '';
@@ -348,6 +402,9 @@
     if (caretVisRaf) cancelAnimationFrame(caretVisRaf);
     caretVisRaf = 0;
     caretVisWhy = '';
+    if (revealRecheckTimer) clearTimeout(revealRecheckTimer);
+    revealRecheckTimer = 0;
+    revealRecheckLeft = 0;
   });
   if (window.visualViewport) {
     onGlobal(window.visualViewport, 'resize', () => requestCaretVisible('vv-resize'));

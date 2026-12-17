@@ -247,7 +247,7 @@ jobs:
           test -n "$UDID"
           # idb 工具链(brew+pip)与 boot/install 并行,不串行烧时
           IDB_PID=""
-          case "$AUDIT" in *kb-avoid*|*kb-card-blank*|*atom-tap-real*|*mark-tap-real*|*wrap-tap-real*|*md-mark-preview*|*caret-feel*|*existing-block*|*sel-pingpong*|*caret-align*|*enter-caret*|*bg-popup-kb*|*bg-color-hold*|*search-hold-form*|*search-hold-portrait*|*search-rotate*|*selfverify-avatar*|*linex-b*)
+          case "$AUDIT" in *kb-avoid*|*kb-card-blank*|*kb-slash-insert*|*atom-tap-real*|*mark-tap-real*|*wrap-tap-real*|*md-mark-preview*|*caret-feel*|*existing-block*|*sel-pingpong*|*caret-align*|*enter-caret*|*bg-popup-kb*|*bg-color-hold*|*search-hold-form*|*search-hold-portrait*|*search-rotate*|*selfverify-avatar*|*linex-b*)
             ( brew install facebook/fb/idb-companion 2>&1 | tail -3 || brew install facebook/fb/idb-companion 2>&1 | tail -3; python3 -m venv /tmp/idbvenv && /tmp/idbvenv/bin/pip install --quiet fb-idb 2>&1 | tail -3; ls /tmp/idbvenv/bin/idb ) &
             IDB_PID=$! ;;
           esac
@@ -657,6 +657,18 @@ jobs:
                 sleep 3
                 bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 150 || true ;;
+              kb-slash-insert)
+                for i in $(seq 1 60); do grep -q -a "kbslashinsert target" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
+                cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
+                bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-before.png" || true
+                TX=$(grep -a -m 1 "kbslashinsert target" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*x=([0-9]+).*/\1/')
+                TY=$(grep -a -m 1 "kbslashinsert target" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*y=([0-9]+).*/\1/')
+                echo "idb tap $TX $TY"
+                export PATH=/tmp/idbvenv/bin:$PATH
+                idb ui tap --udid "$UDID" "$TX" "$TY" && echo "idb tap ok" || echo "idb tap FAILED"
+                sleep 3
+                bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
+                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 150 || true ;;
               kb-avoid-tail)
                 for i in $(seq 1 60); do grep -q -a "kbavoidtail target" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
                 cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
@@ -850,6 +862,12 @@ jobs:
               P=$(grep -a -c "kbavoid .* PASS" "audit-md-${scene}.txt" || true)
               echo "KB-AVOID pass=$P"
               [ "$P" = "4" ] && ! grep -a -q "kbavoid .* FAIL" "audit-md-${scene}.txt" && echo "KB-AVOID PASS 4/4" || { echo "KB-AVOID FAIL"; exit 1; }
+            fi
+            if [ "$scene" = "kb-slash-insert" ]; then
+              cat "audit-md-${scene}.txt" || true
+              P=$(grep -a -c "kbslashinsert .* PASS" "audit-md-${scene}.txt" || true)
+              echo "KB-SLASH-INSERT pass=$P"
+              [ "$P" = "2" ] && ! grep -a -q "kbslashinsert .* FAIL" "audit-md-${scene}.txt" && echo "KB-SLASH-INSERT PASS 2/2" || { echo "KB-SLASH-INSERT FAIL"; exit 1; }
             fi
             if [ "$scene" = "kb-avoid-tail" ]; then
               cat "audit-md-${scene}.txt" || true
