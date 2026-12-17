@@ -223,7 +223,7 @@ extension AuditMdRunner {
                     withAttributes: [.font: font]).width
                 return CGPoint(
                     x: o.x + f.minX + padH
-                        + charW * 4.75,
+                        + charW * 4.25,
                     y: o.y + f.minY + padV
                         + lineH * 1.5)
             }
@@ -305,7 +305,7 @@ extension AuditMdRunner {
                     withAttributes: [.font: font]).width
                 return CGPoint(
                     x: o.x + f.minX + padH
-                        + charW * 4.75,
+                        + charW * 4.25,
                     y: o.y + f.minY + padV
                         + lineH * 1.5)
             }
