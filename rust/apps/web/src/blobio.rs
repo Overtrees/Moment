@@ -169,7 +169,14 @@ pub(crate) async fn image_size_blob(blob: &web_sys::Blob) -> Option<(u32, u32)> 
             }
             let h = u16::from_be_bytes([sof[1], sof[2]]) as u32;
             let w = u16::from_be_bytes([sof[3], sof[4]]) as u32;
-            return (w > 0 && h > 0).then_some((w, h));
+            // SOF 为存储尺寸：EXIF 方向在头窗 APP1
+            // 内（恒在文件头段），以头窗定向与整头
+            // 解析同口径（线 Q：定向后尺寸单源）。
+            let oriented = match crate::imgsize::jpeg_head_orientation(&head) {
+                Some(5..=8) => (h, w),
+                _ => (w, h),
+            };
+            return (w > 0 && h > 0).then_some(oriented);
         }
         i = after_marker + seg_len;
         if i >= size {

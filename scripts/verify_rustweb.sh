@@ -1592,7 +1592,18 @@ grep -q '.itr-img img{width:100%;height:100%;object-fit:cover;margin:0;border-ra
 [ "$(grep -c 'blob_url_typed(&blob, "image/svg+xml")' "$BLKC")" -eq 1 ] || bad "blocks.rs BlobMedia 的 SVG typed Blob URL 须恰一处"
 grep -q 'crate::imgsize::is_svg(&head)' "$BLKC" || bad "blocks.rs BlobMedia 未以 imgsize::is_svg 分流 SVG"
 grep -q 'pub fn is_svg' "$ISZ" || bad "imgsize.rs 缺 is_svg 嗅探单点"
-[ $FAIL -eq 0 ] && ok "图文卡满宽/SVG 解码锁：卡 width:100% 显式、图区 468 钳双处同值、cover 四件在位、BlobMedia SVG typed 单点"
+# EXIF 定向单源锁（线 Q）：字节解析须返回定向后尺寸
+# （与浏览器 natural 同值），三格式解析同走 orient_size；
+# 深埋 SOF 的 Blob 走查以头窗方向定向；封面回填共享缓存
+# 须带尺寸（None 毒化预留面）；尺寸缓存键 v2（v1 存未
+# 定向值，换键重建）。行为锁在 imgsize 单测
+# （jpeg_exif_orientation_orients_size 负对照判红）。
+grep -q 'fn exif_orientation' "$ISZ" || bad "imgsize.rs 缺 EXIF 方向解析单点"
+[ "$(grep -c 'orient_size(' "$ISZ")" -ge 5 ] || bad "imgsize.rs 三格式解析未同走 orient_size 定向"
+grep -q 'jpeg_head_orientation' "$WEB/src/blobio.rs" || bad "blobio 深埋 SOF 走查未以头窗 EXIF 方向定向"
+grep -q 'moment_imgsize_v2' "$ISZ" || bad "imgsize 尺寸缓存键未升 v2（v1 未定向值残留）"
+grep -q 'record_media(' "$WEB/src/list.rs" && grep -q 'image_size_blob(&b)' "$WEB/src/list.rs" || bad "list.rs 封面回填共享缓存未带解析尺寸"
+[ $FAIL -eq 0 ] && ok "图文卡满宽/SVG 解码锁：卡 width:100% 显式、图区 468 钳双处同值、cover 四件在位、BlobMedia SVG typed 单点、EXIF 定向单源"
 
 # --- 29) 浮动面安全区两侧公式锁（fix_web_float_safearea_sides，2026-11-28；节号沿革：本线自带 §25，0.9.69 合并时 §24–§28 先到、本节改号 §29） ---
 # 救援普查（fix_rescue_safearea_census §3）登记的层外同
@@ -6782,14 +6793,22 @@ for needle in ("requestCaretVisible('geom-settle')",
                "reason=user-scrolled",
                "why === 'geom-settle'",
                "geomRO.disconnect()",
-               "geomMO.disconnect()"):
+               "geomMO.disconnect()",
+               # fix_web_slash_insert_reveal：转运期选区在 root 内
+               # 认编辑会话、丢弃留决策行、落点复检收敛
+               "root.contains(sel.focusNode)",
+               "reason=no-editing",
+               "function scheduleRevealRecheck(why, fresh)",
+               "caret visible verified"):
     if needle not in js["core.js"]:
         fail.append("core geom-settle 缺 " + needle[:50])
 probe_src = (web.parent.parent.parent / "tests/probe_keyboard_caret_visibility.mjs").read_text(encoding="utf-8")
 for needle in ("geom settle: image grow pushes caret back above kb",
                "manual guard: geom grow does not steal scroll",
                "MN_NEG_GEOM",
-               "dist geom grow pushes caret back above kb"):
+               "dist geom grow pushes caret back above kb",
+               "slash insert transit: geom settle pushes caret in band",
+               "reveal recheck: caret lands back in band"):
     if needle not in probe_src:
         fail.append("探针 geom-settle 缺 " + needle[:50])
 if fail:

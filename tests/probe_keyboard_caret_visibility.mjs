@@ -118,6 +118,20 @@ if (!arg) {
     m = await measure('neg-geom-grow');
     console.log(JSON.stringify(m));
     check('neg-control: geom trigger off leaves caret covered', m.over !== null && m.over > -12, m);
+    // 转运期负对照（fix_web_slash_insert_reveal）：失焦+kb
+    // 下落窗口定高，触发摘除时光标须留在带外（复红）。
+    await page.evaluate(() => {
+      document.activeElement && document.activeElement.blur();
+      window.__setKb(852);
+    });
+    await wait(400);
+    await page.evaluate(() => {
+      document.getElementById('kb-img').style.height = '1400px';
+    });
+    await wait(900);
+    m = await measure('neg-transit-grow');
+    console.log(JSON.stringify(m));
+    check('neg-control: transit grow leaves caret covered', m.over !== null && m.over > -12, m);
     await browser.close();
     const badNeg = results.filter((r) => !r.ok);
     if (badNeg.length) { console.error('FAIL neg-control: ' + badNeg.map((b) => b.name).join('; ')); process.exit(1); }
@@ -173,6 +187,45 @@ if (!arg) {
   console.log(JSON.stringify(m));
   check('typing after manual scroll restores caret follow', m.over !== null && m.over <= -12, m);
 
+  // 斜杠插入转运期（fix_web_slash_insert_reveal）：面板点按
+  // 失焦+键盘下落的转运窗口里卡片定高，选区仍在 root 内
+  // ——geom-settle 不得被 editing 门静默丢弃；焦点恢复因
+  // caret-in-block 跳过时也无落焦触发面兜底。
+  const notesBeforeTransit = await geomNotes();
+  await page.evaluate(() => {
+    document.activeElement && document.activeElement.blur();
+    window.__setKb(852);
+  });
+  await wait(400);
+  await page.evaluate(() => {
+    document.getElementById('kb-img').style.height = '1400px';
+  });
+  await wait(900);
+  m = await measure('slash-transit-grow');
+  console.log(JSON.stringify(m));
+  check('slash insert transit: geom settle pushes caret in band', m.over !== null && m.over <= -12, m);
+  const notesAfterTransit = (await geomNotes()).slice(notesBeforeTransit.length);
+  console.log(JSON.stringify({ label: 'transit-notes', notesAfterTransit }));
+  check('slash insert transit decision note logged', notesAfterTransit.some((n) => n.includes('caret visible scroll why=geom-settle')), notesAfterTransit);
+
+  // 落点复检（fix_web_slash_insert_reveal）：reveal 后滚动
+  // 锚定补偿把页面拉回（程序性回滚、无手势账），150ms
+  // 复检须再推并留 verified 行认落点。
+  await page.evaluate(() => window.__setKb(500));
+  await wait(60);
+  await page.evaluate(() => window.scrollBy(0, -68));
+  await wait(700);
+  m = await measure('reveal-recheck');
+  console.log(JSON.stringify(m));
+  check('reveal recheck: caret lands back in band', m.over !== null && m.over <= -12, m);
+  const notesAfterRecheck = await geomNotes();
+  console.log(JSON.stringify({ label: 'recheck-notes', notesAfterRecheck }));
+  check('reveal recheck verified note logged', notesAfterRecheck.some((n) => n.includes('caret visible verified')), notesAfterRecheck);
+  // 复位图高并等 settle 落定，避免文末段 tap 与几何滚动竞态
+  await page.evaluate(() => { document.getElementById('kb-img').style.height = ''; });
+  await wait(900);
+
+  m = await measure('pre-kb-520');
   const syBefore = m.scrollY;
   await page.evaluate(() => window.__setKb(520));
   await wait(500);
@@ -186,9 +239,15 @@ if (!arg) {
   check('kb down clears kb var', m.kbVar === '(unset)', m);
 
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-  await wait(200);
+  await wait(300);
   await page.locator('[data-bid="kb-last"]').tap({ position: { x: 40, y: 13 } });
   await wait(500);
+  // tap 落点与几何滚动竞态时二次点按稳定落点（本段锁的是
+  // 文末 kb 上推、非 tap 落点本身）
+  if ((await measure('last-tap-1')).anchorBid !== 'kb-last') {
+    await page.locator('[data-bid="kb-last"]').tap({ position: { x: 40, y: 13 } });
+    await wait(500);
+  }
   await page.evaluate(() => window.__setKb(500));
   await wait(600);
   m = await measure('last-line-kb-up');
@@ -319,4 +378,4 @@ if (!arg) {
 await browser.close();
 const bad = results.filter((r) => !r.ok);
 if (bad.length) { console.error('FAIL keyboard caret visibility: ' + bad.map((b) => b.name).join('; ')); process.exitCode = 1; }
-else console.log('PASS keyboard caret visibility (' + results.length + ' checks)');
+else console.log('ALL PASS keyboard caret visibility (' + results.length + ' checks)');

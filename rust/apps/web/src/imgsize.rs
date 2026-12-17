@@ -95,11 +95,138 @@ pub fn parse_image_size(bytes: &[u8]) -> Option<(u32, u32)> {
     }
 }
 
+/// EXIF 方向（TIFF IFD0 标签 0x0112）：手机竖拍
+/// JPEG 的 SOF 存的是未旋转像素尺寸、显示尺寸由
+/// EXIF 方向决定（5–8 宽高互换）。字节解析若只认
+/// SOF，预留宽高比与浏览器 naturalWidth/Height
+/// （已定向）相反——Fill 型 cover 裁成横条、Capped/
+/// Natural 型盒高错位（线 Q 实证：EXIF6 竖图卡高
+/// 202px 裁切 vs 无 EXIF 同像素 642px）。解析器统
+/// 一返回定向后尺寸，与 track_img_load 的 natural
+/// 回填同源同值。TIFF 入参为 TIFF 头起始字节
+/// （JPEG APP1 的 `Exif\0\0` 之后 / PNG eXIf 块 /
+/// WebP EXIF 块）；任何结构不符安全回 None。
+fn exif_orientation(tiff: &[u8]) -> Option<u16> {
+    let le = match tiff.get(0..2)? {
+        b"II" => true,
+        b"MM" => false,
+        _ => return None,
+    };
+    let u16at = |off: usize| -> Option<u16> {
+        let s = tiff.get(off..off + 2)?;
+        Some(if le {
+            u16::from_le_bytes([s[0], s[1]])
+        } else {
+            u16::from_be_bytes([s[0], s[1]])
+        })
+    };
+    let u32at = |off: usize| -> Option<u32> {
+        let s = tiff.get(off..off + 4)?;
+        Some(if le {
+            u32::from_le_bytes([s[0], s[1], s[2], s[3]])
+        } else {
+            u32::from_be_bytes([s[0], s[1], s[2], s[3]])
+        })
+    };
+    if u16at(2)? != 42 {
+        return None;
+    }
+    let ifd = u32at(4)? as usize;
+    let count = u16at(ifd)? as usize;
+    // 条数上限防坏形越界走查（真实 IFD0 条数远小于此）。
+    if count > 512 {
+        return None;
+    }
+    for n in 0..count {
+        let e = ifd + 2 + n * 12;
+        if u16at(e)? == 0x0112 {
+            // type SHORT(3) count 1：值在条目值域前
+            // 2 字节（按 TIFF 字节序读即得方向值）。
+            if u16at(e + 2)? == 3 && u32at(e + 4)? >= 1 {
+                let v = u16at(e + 8)?;
+                if (1..=8).contains(&v) {
+                    return Some(v);
+                }
+            }
+            return None;
+        }
+    }
+    None
+}
+
+/// 按 EXIF 方向把存储尺寸换算为显示尺寸：方向
+/// 5–8 为转置族（90°/270° 旋转），宽高互换；
+/// 1–4 与无方向恒等。
+fn orient_size(size: (u32, u32), orientation: Option<u16>) -> (u32, u32) {
+    match orientation {
+        Some(5..=8) => (size.1, size.0),
+        _ => size,
+    }
+}
+
+/// JPEG 头窗内的 EXIF 方向（段走查 APP1）：深埋
+/// SOF 的 Blob 走查路（blobio）以此把走查所得存
+/// 储尺寸定向，与整头解析同口径。
+pub(crate) fn jpeg_head_orientation(b: &[u8]) -> Option<u16> {
+    if b.len() < 4 || b[0] != 0xFF || b[1] != 0xD8 {
+        return None;
+    }
+    let mut i = 2usize;
+    loop {
+        if b.get(i)? != &0xFF {
+            return None;
+        }
+        let mut j = i + 1;
+        while b.get(j) == Some(&0xFF) {
+            j += 1;
+        }
+        let marker = *b.get(j)?;
+        i = j + 1;
+        if marker == 0xD8 || marker == 0xD9 || marker == 0x01 || (0xD0..=0xD7).contains(&marker) {
+            continue;
+        }
+        // SOS 起为熵编码数据，段走查到此为止。
+        if marker == 0xDA {
+            return None;
+        }
+        let seg_len = u16::from_be_bytes([*b.get(i)?, *b.get(i + 1)?]) as usize;
+        if seg_len < 2 {
+            return None;
+        }
+        if marker == 0xE1 {
+            if let Some(payload) = b.get(i + 2..i + seg_len) {
+                if let Some(tiff) = payload.strip_prefix(b"Exif\0\0") {
+                    return exif_orientation(tiff);
+                }
+            }
+        }
+        i += seg_len;
+    }
+}
+
 fn parse_png(b: &[u8]) -> Option<(u32, u32)> {
     if b.len() < 24 || b.get(0..8)? != b"\x89PNG\r\n\x1a\n" || b.get(12..16)? != b"IHDR" {
         return None;
     }
-    Some((be32(b, 16)?, be32(b, 20)?))
+    let size = (be32(b, 16)?, be32(b, 20)?);
+    // eXIf 块（IHDR 后逐块走查，块长 u32be 含数
+    // 据不含长/型/CRC）：命中即定向，与 JPEG 同口径。
+    let mut off = 8usize;
+    loop {
+        // 头窗截断（块头不全）：已得 IHDR 尺寸即
+        // 落定，不因尾部缺失整图失败。
+        let Some(len) = be32(b, off) else { return Some(size) };
+        let len = len as usize;
+        let Some(ty) = b.get(off + 4..off + 8) else { return Some(size) };
+        if ty == b"eXIf" {
+            let Some(data) = b.get(off + 8..off + 8 + len) else { return Some(size) };
+            return Some(orient_size(size, exif_orientation(data)));
+        }
+        if ty == b"IEND" || ty == b"IDAT" {
+            return Some(size);
+        }
+        off += 12 + len;
+    }
 }
 
 fn parse_gif(b: &[u8]) -> Option<(u32, u32)> {
@@ -116,25 +243,43 @@ fn parse_jpeg(b: &[u8]) -> Option<(u32, u32)> {
     }
     // 段走查：FF <marker> <len:u16be（含自身 2 字节）>
     // <payload len-2>；SOFn 段 payload 首 5 字节为
-    // precision(1) + height(2) + width(2)。
+    // precision(1) + height(2) + width(2)。SOF 给存
+    // 储尺寸、APP1 EXIF 给方向，两者齐备（或走查
+    // 到 SOS）才落定定向后尺寸——EXIF 段序在 SOF
+    // 前后皆可，单认 SOF 即返会漏定向（线 Q）。
     let mut i = 2usize;
+    let mut sof: Option<(u32, u32)> = None;
+    let mut orientation: Option<u16> = None;
     loop {
-        if b.get(i)? != &0xFF {
-            return None;
+        // 头窗截断/段界不齐：已得 SOF 即落定，
+        // 不因尾部缺失整图失败。
+        match b.get(i) {
+            Some(&0xFF) => {}
+            _ => return sof.map(|s| orient_size(s, orientation)),
         }
         let mut j = i + 1;
         while b.get(j) == Some(&0xFF) {
             j += 1;
         }
-        let marker = *b.get(j)?;
+        let Some(&marker) = b.get(j) else {
+            return sof.map(|s| orient_size(s, orientation));
+        };
         i = j + 1;
         // 无长度字段的独立标记：SOI / EOI / TEM / RSTn
         if marker == 0xD8 || marker == 0xD9 || marker == 0x01 || (0xD0..=0xD7).contains(&marker) {
             continue;
         }
-        let seg_len = u16::from_be_bytes([*b.get(i)?, *b.get(i + 1)?]) as usize;
+        // SOS 起为熵编码数据：走查止于此，已得 SOF
+        // 即以现行方向落定。
+        if marker == 0xDA {
+            return sof.map(|s| orient_size(s, orientation));
+        }
+        let (Some(&l0), Some(&l1)) = (b.get(i), b.get(i + 1)) else {
+            return sof.map(|s| orient_size(s, orientation));
+        };
+        let seg_len = u16::from_be_bytes([l0, l1]) as usize;
         if seg_len < 2 {
-            return None;
+            return sof.map(|s| orient_size(s, orientation));
         }
         if matches!(
             marker,
@@ -142,7 +287,19 @@ fn parse_jpeg(b: &[u8]) -> Option<(u32, u32)> {
         ) {
             let h = u16::from_be_bytes([*b.get(i + 3)?, *b.get(i + 4)?]) as u32;
             let w = u16::from_be_bytes([*b.get(i + 5)?, *b.get(i + 6)?]) as u32;
-            return Some((w, h));
+            sof = Some((w, h));
+            if orientation.is_some() {
+                return Some(orient_size((w, h), orientation));
+            }
+        } else if marker == 0xE1 && orientation.is_none() {
+            if let Some(payload) = b.get(i + 2..i + seg_len) {
+                if let Some(tiff) = payload.strip_prefix(b"Exif\0\0") {
+                    orientation = exif_orientation(tiff);
+                    if let Some(s) = sof {
+                        return Some(orient_size(s, orientation));
+                    }
+                }
+            }
         }
         i += seg_len;
     }
@@ -152,24 +309,41 @@ fn parse_webp(b: &[u8]) -> Option<(u32, u32)> {
     if b.get(0..4)? != b"RIFF" || b.get(8..12)? != b"WEBP" {
         return None;
     }
-    match b.get(12..16)? {
-        b"VP8X" => Some((le24(b, 24)? + 1, le24(b, 27)? + 1)),
+    let size = match b.get(12..16)? {
+        b"VP8X" => (le24(b, 24)? + 1, le24(b, 27)? + 1),
         b"VP8 " => {
             if b.get(23..26)? != b"\x9d\x01\x2a" {
                 return None;
             }
             let w = (le16(b, 26)? & 0x3FFF) as u32;
             let h = (le16(b, 28)? & 0x3FFF) as u32;
-            Some((w, h))
+            (w, h)
         }
         b"VP8L" => {
             if b.get(20)? != &0x2F {
                 return None;
             }
             let v = u32::from_le_bytes(b.get(21..25)?.try_into().ok()?);
-            Some(((v & 0x3FFF) + 1, ((v >> 14) & 0x3FFF) + 1))
+            ((v & 0x3FFF) + 1, ((v >> 14) & 0x3FFF) + 1)
         }
-        _ => None,
+        _ => return None,
+    };
+    // EXIF 块定向（与 JPEG/PNG 同口径）：RIFF 块
+    // 走查（型 4 + 长 u32le，数据奇数长补 1 字节
+    // 对齐）；EXIF 块数据为 TIFF 头（个别写出方带
+    // `Exif\0\0` 前缀，两形皆认）。
+    let mut off = 12usize;
+    loop {
+        // 头窗截断：已得尺寸即落定（与 PNG/JPEG 同口径）。
+        let Some(ty) = b.get(off..off + 4) else { return Some(size) };
+        let Some(lenb) = b.get(off + 4..off + 8) else { return Some(size) };
+        let len = u32::from_le_bytes(lenb.try_into().ok()?) as usize;
+        if ty == b"EXIF" {
+            let Some(data) = b.get(off + 8..off + 8 + len) else { return Some(size) };
+            let tiff = data.strip_prefix(b"Exif\0\0").unwrap_or(data);
+            return Some(orient_size(size, exif_orientation(tiff)));
+        }
+        off += 8 + len + (len % 2);
     }
 }
 
@@ -220,7 +394,10 @@ pub fn parse_data_uri_size(uri: &str) -> Option<(u32, u32)> {
 
 // ── 尺寸缓存（URL / fileId 双键，localStorage 持久）──
 
-const CACHE_KEY: &str = "moment_imgsize_v1";
+// v2（线 Q）：v1 表内 EXIF 图存的是未定向尺寸，
+// 与定向后解析口径冲突，换键整表重建（尺寸可由
+// 载入/字节解析随时重建，只损失一次预留机会）。
+const CACHE_KEY: &str = "moment_imgsize_v2";
 /// 条数上限：超限整表清空自愈（尺寸可随时由 load /
 /// 字节解析重建，清表只损失一次预留机会）。
 const CACHE_CAP: usize = 400;
@@ -479,6 +656,96 @@ mod tests {
             parse_image_size(&jpeg_with_sof(0xC2, 200, 1024, 768)),
             Some((1024, 768))
         );
+    }
+
+    fn exif_tiff(orientation: u16, le: bool) -> Vec<u8> {
+        // TIFF 头 + IFD0 单条目（0x0112 SHORT 1）
+        let mut v = Vec::new();
+        let u16b = |x: u16| if le { x.to_le_bytes() } else { x.to_be_bytes() };
+        let u32b = |x: u32| if le { x.to_le_bytes() } else { x.to_be_bytes() };
+        v.extend_from_slice(if le { b"II" } else { b"MM" });
+        v.extend_from_slice(&u16b(42));
+        v.extend_from_slice(&u32b(8));
+        v.extend_from_slice(&u16b(1));
+        v.extend_from_slice(&u16b(0x0112));
+        v.extend_from_slice(&u16b(3));
+        v.extend_from_slice(&u32b(1));
+        v.extend_from_slice(&u16b(orientation));
+        v.extend_from_slice(&u16b(0));
+        v.extend_from_slice(&u32b(0));
+        v
+    }
+
+    fn jpeg_with_exif(orientation: u16, le: bool, w: u16, h: u16, exif_first: bool) -> Vec<u8> {
+        let mut app1 = vec![0xFF, 0xE1];
+        let mut payload = b"Exif\0\0".to_vec();
+        payload.extend_from_slice(&exif_tiff(orientation, le));
+        app1.extend_from_slice(&((payload.len() + 2) as u16).to_be_bytes());
+        app1.extend_from_slice(&payload);
+        let mut sof = vec![0xFF, 0xC0];
+        sof.extend_from_slice(&17u16.to_be_bytes());
+        sof.push(8);
+        sof.extend_from_slice(&h.to_be_bytes());
+        sof.extend_from_slice(&w.to_be_bytes());
+        sof.extend_from_slice(&[0u8; 10]);
+        let mut v = vec![0xFF, 0xD8];
+        if exif_first {
+            v.extend_from_slice(&app1);
+            v.extend_from_slice(&sof);
+        } else {
+            v.extend_from_slice(&sof);
+            v.extend_from_slice(&app1);
+        }
+        v.extend_from_slice(&[0xFF, 0xDA]);
+        v
+    }
+
+    #[test]
+    fn jpeg_exif_orientation_orients_size() {
+        // 存储 1600x900 + 方向 6（转置族）→ 显示 900x1600，
+        // 与浏览器 naturalWidth/Height 同值（线 Q 锁）。
+        assert_eq!(
+            parse_image_size(&jpeg_with_exif(6, true, 1600, 900, true)),
+            Some((900, 1600))
+        );
+        // 大端 TIFF + EXIF 在 SOF 之后：同落定。
+        assert_eq!(
+            parse_image_size(&jpeg_with_exif(8, false, 1600, 900, false)),
+            Some((900, 1600))
+        );
+        // 方向 3（180°，非转置）：尺寸恒等。
+        assert_eq!(
+            parse_image_size(&jpeg_with_exif(3, true, 1600, 900, true)),
+            Some((1600, 900))
+        );
+        // 方向 1：恒等。
+        assert_eq!(
+            parse_image_size(&jpeg_with_exif(1, true, 800, 600, true)),
+            Some((800, 600))
+        );
+        // 头窗方向单点（blobio 深埋 SOF 路同口径）。
+        assert_eq!(
+            jpeg_head_orientation(&jpeg_with_exif(6, true, 1600, 900, true)),
+            Some(6)
+        );
+        assert_eq!(jpeg_head_orientation(&jpeg_with_sof(0xC0, 14, 800, 600)), None);
+    }
+
+    #[test]
+    fn png_exif_chunk_orients_size() {
+        let mut v = png_bytes(1600, 900);
+        // 补 IHDR CRC 位（解析器不验 CRC，占位 4 字节）
+        v.extend_from_slice(&[0, 0, 0, 0]);
+        let tiff = exif_tiff(6, true);
+        v.extend_from_slice(&(tiff.len() as u32).to_be_bytes());
+        v.extend_from_slice(b"eXIf");
+        v.extend_from_slice(&tiff);
+        v.extend_from_slice(&[0, 0, 0, 0]);
+        v.extend_from_slice(&0u32.to_be_bytes());
+        v.extend_from_slice(b"IEND");
+        assert_eq!(parse_image_size(&v), Some((900, 1600)));
+        // 无 eXIf：恒等。
+        assert_eq!(parse_image_size(&png_bytes(1600, 900)), Some((1600, 900)));
     }
 
     #[test]
