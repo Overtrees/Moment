@@ -472,6 +472,36 @@ else:
 sys.exit(1 if fail else 0)
 PYEOF
 
+# --- 11b) 背景色暂存落盘静态锁（线 N pop 窗根治） ---
+# 选色意图须在关闭发起时点暂存落库（stage_bg_color +
+# spawn_forever 不随卸载取消），渲染只在关闭完成翻转
+# （render_bg_color）；取消关闭撤销暂存、卸载 use_drop
+# 补发、退出指纹认暂存值。旧形态 apply_bg_color（意图
+# 只活在 220ms 计时任务、卸载即丢）零残留。
+gate python3 - "$WEB" <<'PYEOF'
+import pathlib, sys
+web = pathlib.Path(sys.argv[1])
+sheets = (web / "src/editor/sheets.rs").read_text(encoding="utf-8")
+editor = (web / "src/editor.rs").read_text(encoding="utf-8")
+overlay = (web / "src/editor/hooks/overlay.rs").read_text(encoding="utf-8")
+fail = False
+checks = [
+    ("stage_bg_color" in sheets, "stage_bg_color 暂存单点在位"),
+    ("spawn_forever" in sheets, "暂存落库 spawn_forever（不随卸载取消）"),
+    ("render_bg_color" in sheets, "render_bg_color 渲染翻转单点在位"),
+    ("bg stage cancel" in sheets, "取消关闭撤销暂存留痕在位"),
+    ("bg_staged" in overlay, "bg_staged 暂存信号登记在位"),
+    ("bg stage flush" in editor, "卸载 use_drop 暂存补发在位"),
+    ("eff_bg" in editor, "退出指纹认暂存值在位"),
+    ("apply_bg_color" not in sheets and "apply_bg_color" not in editor,
+     "旧 apply_bg_color 单点零残留"),
+]
+for ok, name in checks:
+    print(("✓ " if ok else "✗ ") + "背景色暂存锁：" + name)
+    fail = fail or not ok
+sys.exit(1 if fail else 0)
+PYEOF
+
 # --- 12) 页面过渡统一机制静态锁（2026-11-24 顶栏根治） ---
 # 全应用页面过渡只有一套机制（diagnose_settings_topbar
 # .md）：前进 go 即刻挂载、返回 go_back 本页本体在流内

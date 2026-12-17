@@ -89,45 +89,30 @@ pub(super) fn cancel_menu_close(mut menu_gen: Signal<u32>, mut menu_closing: Sig
     menu_closing.set(false);
 }
 
-/// 背景色生效（原 set_bg 的落库半边，现由底表关闭完成
-/// 时点调用）：写 memo.bgColor、根背景同任务
-/// 同步、落库保存。根背景先行值即本篇有效背景，与
-/// App 派生同值（派生已是页面状态纯函数，见 main.rs
-/// 根色模型注）。
-pub(super) fn apply_bg_color(
+/// 背景色意图暂存（线 N pop 窗根治，关闭发起时点
+/// 调用）：选色/移除色意图同步写总数据并以
+/// spawn_forever 落库（任务不随编辑器卸载取消），
+/// 渲染（bg 信号/根背景）仍在关闭完成时点翻转。
+/// 旧口径意图只活在 220ms 计时任务里：编辑器在
+/// 窗内卸载即任务被取消、颜色永不落库（spawn 依
+/// 附组件作用域，bridge.rs 清理教训同证）。暂存
+/// 后任一后续落盘（关闭保存/防抖）经 data 克隆
+/// 恒认意图值，析构无可丢失。
+pub(super) fn stage_bg_color(
     mut data: Signal<BackupFile>,
-    mut bg: Signal<Option<String>>,
     memo_id: &str,
     color: Option<String>,
 ) {
-    bg.set(color.clone());
     let mut memo = persist::memo_clone(&data.read(), memo_id);
     if let Some(m) = memo.as_mut() {
-        match &color {
-            Some(c) => {
-                m.bg_color = Some(c.clone());
-            }
-            None => {
-                m.bg_color = None;
-            }
-        }
+        m.bg_color = color.clone();
     }
     if let Some(m) = &memo {
         apply_memo_to_data(data, m);
     }
-    // 发起任务内同步生效（背景同步根治）：根背景先行
-    // 写入，中心/顶带/底带同帧达新色；先行值即本篇有
-    // 效背景、与 App 派生同值，派生 effect 随后重申
-    // 同值（Diag 的 APP root bg 记录仍是单次派生口
-    // 径）。顶部渐变已回落 base.css 基础规则、不消费
-    // 根色变量，无同任务刷新可言（改写装置已移除，
-    // 见 scheme effect 注）。
-    let t = effective_bg(&color);
-    let t = t.as_str();
-    crate::apply_root_bg(Some(t));
-    diag::log("EDIT", &format!("bg -> {color:?} src=sheet"));
+    diag::log("EDIT", &format!("bg stage {color:?} src=sheet"));
     let envelope = persist::Envelope::of(&data.read());
-    spawn(async move {
+    dioxus_core::spawn_forever(async move {
         if let Some(m) = memo {
             let delta = persist::MemoDelta {
                 upsert: Some(m),
@@ -140,16 +125,43 @@ pub(super) fn apply_bg_color(
     });
 }
 
+/// 背景色渲染生效（底表关闭完成时点调用）：bg 信
+/// 号与根背景同任务同步翻转；落库已由暂存时点
+/// 完成，本点只管呈现。根背景先行值即本篇有效背景，与 App
+/// 派生同值（派生已是页面状态纯函数，见 main.rs
+/// 根色模型注）。
+pub(super) fn render_bg_color(
+    mut bg: Signal<Option<String>>,
+    color: Option<String>,
+) {
+    bg.set(color.clone());
+    // 发起任务内同步生效（背景同步根治）：根背景先行
+    // 写入，中心/顶带/底带同帧达新色；先行值即本篇有
+    // 效背景、与 App 派生同值，派生 effect 随后重申
+    // 同值（Diag 的 APP root bg 记录仍是单次派生口
+    // 径）。顶部渐变已回落 base.css 基础规则、不消费
+    // 根色变量，无同任务刷新可言（改写装置已移除，
+    // 见 scheme effect 注）。
+    let t = effective_bg(&color);
+    let t = t.as_str();
+    crate::apply_root_bg(Some(t));
+    diag::log("EDIT", &format!("bg -> {color:?} src=sheet"));
+}
+
 /// 背景色底表关闭动画（原版 BgSheet closeWithAnim 口
 /// 径）：置 closing 态（.sheet-wrap.is-closing：opacity
 /// 200ms ease + transform 250ms 弹簧 → +20px），220ms
-/// 后卸载；选色/移除经 BgAfter::Apply 在完成时点才生
-/// 效。重排语义同菜单（代际守卫、旧回调作废）。
+/// 后卸载。选色/移除意图在发起时点即暂存落库（线
+/// N：意图即落盘），渲染经 BgAfter::Apply 在完成时
+/// 点翻转；取消关闭（BgAfter::None 重排）撤销未消
+/// 费暂存、总数据回落现渲染色。重排语义同菜单（代
+/// 际守卫、旧回调作废）。
 #[allow(clippy::too_many_arguments)]
 pub(super) fn animate_bg_close(
     mut bg_open: Signal<bool>,
     mut bg_closing: Signal<bool>,
     mut bg_gen: Signal<u32>,
+    mut bg_staged: Signal<Option<Option<String>>>,
     after: BgAfter,
     data: Signal<BackupFile>,
     bg: Signal<Option<String>>,
@@ -161,6 +173,24 @@ pub(super) fn animate_bg_close(
     let gen = *bg_gen.read() + 1;
     bg_gen.set(gen);
     bg_closing.set(true);
+    // 意图暂存/撤销（线 N）：Apply 发起即暂存落
+    // 库；None 发起（遮罩/Esc 取消）若暂存未消费
+    // 则撤销——总数据回落现渲染色并落库，与旧口
+    // 径「取消即不生效」逐项等价。
+    match &after {
+        BgAfter::Apply(color) => {
+            bg_staged.set(Some(color.clone()));
+            stage_bg_color(data, &memo_id, color.clone());
+        }
+        BgAfter::None => {
+            if bg_staged.read().is_some() {
+                bg_staged.set(None);
+                let cur = bg.read().clone();
+                diag::log("EDIT", "bg stage cancel src=sheet");
+                stage_bg_color(data, &memo_id, cur);
+            }
+        }
+    }
     // MODAL 量测：关闭发起时点（底表尚在场）记 close 行，
     // 与 scrim onmounted 的 open 行成对；卸载完成行
     // 「bg sheet closed」保留原位。
@@ -175,7 +205,8 @@ pub(super) fn animate_bg_close(
         bg_closing.set(false);
         diag::trace("EDIT", "bg sheet closed");
         if let BgAfter::Apply(color) = after {
-            apply_bg_color(data, bg, &memo_id, color);
+            bg_staged.set(None);
+            render_bg_color(bg, color);
         }
     });
 }

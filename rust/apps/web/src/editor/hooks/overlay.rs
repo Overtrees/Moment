@@ -12,6 +12,12 @@ pub(in crate::editor) struct MenuSignals {
     pub(in crate::editor) menu_gen: Signal<u32>,
     pub(in crate::editor) bg_closing: Signal<bool>,
     pub(in crate::editor) bg_gen: Signal<u32>,
+    /// 背景色暂存意图（线 N pop 窗根治）：选色在
+    /// 关闭发起时点即暂存并落库，220ms 编排只管
+    /// 渲染生效；None = 无暂存，Some(c) = 待生效
+    /// 意图（c 为 None 即移除色）。卸载时 use_drop
+    /// 据此补发落盘，取消关闭据此撤销暂存。
+    pub(in crate::editor) bg_staged: Signal<Option<Option<String>>>,
 }
 
 pub(in crate::editor) fn use_menu_signals() -> MenuSignals {
@@ -25,7 +31,8 @@ let menu_closing = use_signal(|| false);
 let menu_gen = use_signal(|| 0u32);
 let bg_closing = use_signal(|| false);
 let bg_gen = use_signal(|| 0u32);
-    MenuSignals { menu_open, bg_open, menu_closing, menu_gen, bg_closing, bg_gen }
+let bg_staged = use_signal(|| Option::<Option<String>>::None);
+    MenuSignals { menu_open, bg_open, menu_closing, menu_gen, bg_closing, bg_gen, bg_staged }
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -46,6 +53,7 @@ pub(in crate::editor) fn use_esc_close(
     bg_open: Signal<bool>,
     bg_closing: Signal<bool>,
     bg_gen: Signal<u32>,
+    bg_staged: Signal<Option<Option<String>>>,
     data: Signal<BackupFile>,
     bg: Signal<Option<String>>,
     mut link_for: Signal<Option<String>>,
@@ -99,7 +107,7 @@ use_effect(move || {
                     animate_menu_close(menu_open, menu_closing, menu_gen, MenuAfter::None, show_export, export_closing, export_gen, export_anim, bg_open);
                 } else if *bg_open.read() {
                     diag::log("EDIT", "esc -> bg-sheet");
-                    animate_bg_close(bg_open, bg_closing, bg_gen, BgAfter::None, data, bg, memo_id_esc.clone());
+                    animate_bg_close(bg_open, bg_closing, bg_gen, bg_staged, BgAfter::None, data, bg, memo_id_esc.clone());
                 } else if link_for.read().is_some() {
                     diag::log("EDIT", "esc -> link-form");
                     link_for.set(None);

@@ -719,23 +719,10 @@ struct EditorView: View {
             // 落定前打开由上方 showMenu 兜底即时建。
             if !ui.menuBuilt { ui.menuBuilt = true }
         }
-        .onChange(of: ui.bgClosing) { closing in
-            // 出场编排：220ms 后（gen 仍有效且仍在出场
-            // 态）才应用待生效颜色并卸载底表。
-            guard closing else { return }
-            let gen = ui.bgGen
-            DispatchQueue.main.asyncAfter(
-                deadline: .now() + 0.22) {
-                guard ui.bgGen == gen, ui.bgClosing else {
-                    return
-                }
-                if ui.bgPendingApply {
-                    editor.applyBgSheetColor(ui.bgPendingColor)
-                }
-                ui.showBgSheet = false
-                ui.bgClosing = false
-            }
-        }
+        // 底表关闭编排（线 N 暂存落盘+离场收口）：
+        // 修饰器单点，见 MomentEditorBg。
+        .modifier(BgCloseOrchestration(
+            editor: editor, ui: ui))
         .background(GeometryReader { geo in
             Color.clear
                 .onAppear {

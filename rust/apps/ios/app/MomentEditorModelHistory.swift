@@ -917,12 +917,18 @@ extension EditorModel {
         var it = item
         it.title = title
         it.blocks = blocks
-        if let bg = bgColor {
+        // 背景落盘认暂存意图（线 N）：暂存生效时
+        // 色与清图按 apply 语义写（选色恒清图），
+        // 渲染仍认 bgColor 至生效时点——落盘面与
+        // 渲染面分工，意图在任一落盘点不丢。
+        let effBg = stagedBgApply
+            ? stagedBgColor : bgColor
+        if let bg = effBg {
             it.raw["bgColor"] = bg
         } else {
             it.raw.removeValue(forKey: "bgColor")
         }
-        if let fid = bgImageFileId {
+        if !stagedBgApply, let fid = bgImageFileId {
             it.raw["bgImage"] = ["fileId": fid]
         } else {
             it.raw.removeValue(forKey: "bgImage")
@@ -961,38 +967,5 @@ extension EditorModel {
         refreshLiveUpdatedAt()
     }
 
-    /// 背景底表颜色面生效单点（生产调用点 = 底表
-    /// 关闭编排）：选色/移除色恒同步清图——底表
-    /// 选择语义互斥（一次只选定一个背景），图只
-    /// 由 setBgImage 引入；呈现的「图优先」只管
-    /// 图在位时的覆盖派生、不管选择。旧 setBgColor
-    /// 即本面（调用点唯一，随图面扩容改名收口）。
-    /// L1 决策行记生效色值与来源面（sheet/sim/
-    /// bridge），与 init 回读行对账锁「写入→
-    /// 落盘→回读」断点（线 H 对账补强）。
-    func applyBgSheetColor(_ hex: String?,
-                           src: String = "sheet") {
-        pushHistory()
-        bgColor = hex
-        bgImageFileId = nil
-        DiagLog.shared.log(.info,
-            "EDIT bg color apply hex=\(hex ?? "-") src=\(src)")
-        scheduleSave()
-    }
-
-    /// 背景图生效单点（选图回程/移除图片）：fid
-    /// 非空 = 设/换图（不清色——色是移除图后的
-    /// 回落面）；nil = 移除图片（回落色/默认）。
-    /// 设/换/移除三态各记一行 Diag（只记 fid）。
-    func setBgImage(_ fid: String?) {
-        let action = fid == nil
-            ? "remove"
-            : (bgImageFileId == nil ? "set" : "change")
-        pushHistory()
-        bgImageFileId = fid
-        DiagLog.shared.log(.info,
-            "EDIT bg image \(action) fid=\(fid ?? "-")")
-        scheduleSave()
-    }
 
 }

@@ -65,7 +65,8 @@ use dispatch::{
 use layers::{BgSheetLayer, CardMenuLayer, MenuLayer, TextSheetLayer, TitleDock};
 use sheets::{
     animate_bg_close, animate_menu_close, animate_text_sheet_close, bg_color_name,
-    cancel_menu_close, darken_hex, is_dark_mode, save_sheet_text, BgAfter, MenuAfter, BG_COLORS,
+    cancel_menu_close, darken_hex, is_dark_mode, save_sheet_text, stage_bg_color, BgAfter,
+    MenuAfter, BG_COLORS,
 };
 use model::{
     apply_memo_layout, backlinks_cached, char_count, clear_type_fields, editable_units,
@@ -300,7 +301,7 @@ pub fn Editor(
     let mut updated_sig = use_signal(|| memo.updated_at.clone());
     let Columns { avatar_url, dom_set, bg, twopane, wide } = hooks::use_columns(data, memo_id.clone(), doc, bg_init, layout_init, avatar_held, layout_sig);
 
-    let MenuSignals { mut menu_open, bg_open, mut menu_closing, mut menu_gen, bg_closing, bg_gen } = hooks::use_menu_signals();
+    let MenuSignals { mut menu_open, bg_open, mut menu_closing, mut menu_gen, bg_closing, bg_gen, bg_staged } = hooks::use_menu_signals();
 
     // 编辑页失败提示走失败 toast 通道（failtoast，
     // 用户 2026-12-08 裁定去除原错误徽章浮点）：失败
@@ -362,7 +363,7 @@ pub fn Editor(
 
     hooks::use_scroll_watch(panel, title_editing, ed_scroll, show_export, export_closing, menu_open, export_gen, export_anim, export_to_menu, menu_closing, menu_gen, bg_open);
 
-    hooks::use_esc_close(text_sheet, text_sheet_closing, text_sheet_gen, card_menu, card_edit, show_export, export_closing, menu_open, export_gen, export_anim, export_to_menu, menu_closing, menu_gen, bg_open, bg_closing, bg_gen, data, bg, link_for, panel, memo_id.clone());
+    hooks::use_esc_close(text_sheet, text_sheet_closing, text_sheet_gen, card_menu, card_edit, show_export, export_closing, menu_open, export_gen, export_anim, export_to_menu, menu_closing, menu_gen, bg_open, bg_closing, bg_gen, bg_staged, data, bg, link_for, panel, memo_id.clone());
 
     hooks::use_resume_watch(show_export, export_closing, menu_open, export_gen, export_anim, export_to_menu);
 
@@ -393,7 +394,16 @@ pub fn Editor(
     // __mnEsc 仍为 function、html/body 内联背景永久残留）。
     // 清理必须在 use_drop 闭包内同步直调（sync_editor_cleanup）。
     // html/body 根背景由 App 派生，不在此处碰。
+    let memo_id_drop = memo_id.clone();
     use_drop(move || {
+        // 卸载收口（线 N）：暂存意图未消费即补发落
+        // 盘（spawn_forever 不随卸载取消）——暂存时
+        // 点的落库已由 stage 发起，本处只作同值重申
+        // 与断点留痕，防暂存落库在途被整页卸载吞没。
+        if let Some(c) = bg_staged.read().clone() {
+            diag::log("EDIT", &format!("bg stage flush {c:?} src=drop"));
+            stage_bg_color(data, &memo_id_drop, c);
+        }
         sync_editor_cleanup();
         // 清理后普查（结果侧证据，诊断覆盖补齐）：stage/编辑
         // 器根/离页层计数与 body 子节点成行；#body-before-bg
@@ -447,10 +457,18 @@ pub fn Editor(
                 // 值）与创建指纹比对，决策记 Diag。
                 let discard = match &new_note_fp {
                     Some(initial) => {
+                        // 退出指纹认暂存意图（线 N）：点
+                        // 色即编辑，暂存未渲染生效时指
+                        // 纹亦须见所选色，防新建空篇被
+                        // 误判等值丢弃。
+                        let eff_bg = bg_staged
+                            .read()
+                            .clone()
+                            .unwrap_or_else(|| bg.read().clone());
                         let now = crate::new_note::Fingerprint::of(
                             &d,
                             &title.read(),
-                            &bg.read(),
+                            &eff_bg,
                             &avatar_url.read(),
                         );
                         if now == *initial {
@@ -876,7 +894,7 @@ pub fn Editor(
             }
             CardMenuLayer { card_menu, card_edit, sel_block, doc, title, data, persist: persist.clone() }
             MenuLayer { memo_id: memo_id.clone(), memo_updated: updated_sig.read().clone(), doc, title, data, manifest, persist: persist.clone(), menu_open, menu_closing, menu_gen, show_export, export_closing, export_gen, export_anim, export_to_menu, bg_open, twopane, hist, hist_idx, hist_clock, epoch, avatar_url, bg, focus_req, focus_hint, ed_msg: ed_status.msg, ed_seq: ed_status.seq, ed_kind: ed_status.kind, layout_sig }
-            BgSheetLayer { bg_open, bg_closing, bg_gen, bg, bg_state: bg_state.clone(), data, memo_id: memo_id.clone() }
+            BgSheetLayer { bg_open, bg_closing, bg_gen, bg_staged, bg, bg_state: bg_state.clone(), data, memo_id: memo_id.clone() }
             // A-3 登记（批 14，2026-11-25 判定不做）：编辑页根
             // 节点层级与原版差一层——原版两层（.editor-stage
             // 动画+背景 / 内容），Rust 三层（.editor-stage →
