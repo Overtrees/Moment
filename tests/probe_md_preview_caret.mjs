@@ -7,7 +7,7 @@
 // （转义文）回落段尾。落点认选区实测，不认日志
 // 自述（diag src=enter 仅作旁证一格）。
 // 用法：node probe_md_preview_caret.mjs [base]
-import { baseArg, makeChecker, launchBrowser, mobilePage, zipStore, diagHas } from './lib/harness.mjs';
+import { baseArg, makeChecker, launchBrowser, mobilePage, zipStore, diagHas, waitSplash } from './lib/harness.mjs';
 
 const base = baseArg();
 const browser = await launchBrowser();
@@ -34,13 +34,16 @@ const fixtureZip = zipStore([
 const { page } = await mobilePage(browser, { init: ['hint'], pageerror: 'log160' });
 await page.goto(base, { waitUntil: 'load' });
 await page.waitForSelector('.list-item', { timeout: 20000 });
+await waitSplash(page);
 await page.$eval('h1.page-title', (e) => e.click());
 await page.waitForSelector('.page-content', { timeout: 8000 });
-await page.click('.set-row:has-text("备份与恢复")');
+// 开屏层偶发拦截命中测试（splash svg 驻留期），
+// DOM 直点与 h1 同口径、真 pointer 面在点按脸部。
+await page.$eval('.set-row:has-text("备份与恢复")', (e) => e.click());
 await page.waitForSelector('#file-import', { state: 'attached', timeout: 8000 });
 await page.setInputFiles('#file-import', { name: 'md_preview_caret_fixture.zip', mimeType: 'application/zip', buffer: fixtureZip });
 await page.waitForSelector('.backup-modal', { timeout: 8000 });
-await page.click('.backup-modal .backup-btn.secondary:has-text("替换导入")');
+await page.$eval('.backup-modal .backup-btn.secondary:has-text("替换导入")', (e) => e.click());
 await page.waitForFunction(() => document.querySelector('.backup-toast')?.innerText.includes('已导入'), null, { timeout: 15000 });
 ok('夹具导入成功', true);
 
@@ -83,15 +86,29 @@ ok('转义文不挂区间（对账失败回落面）',
   !ann.fallback.some((x) => x.text.includes('&')), JSON.stringify(ann.fallback));
 
 // ---------- 真 pointer 点按 → 落点实测 ----------
+// 选区偏移量测：文本节点长 + <br>/块级边界各计
+// 一换行（源码坐标含 \n，纯文本游走会少计行界——
+// 代码面实测差 2 即此因，量测口径非产品落点）。
 const caretOff = () => page.evaluate(() => {
   const el = document.querySelector('.editor-body [data-btype="mdsrc"]');
   const s = window.getSelection();
   if (!el || !s.rangeCount || !el.contains(s.anchorNode)) return null;
-  const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-  let acc = 0; let n = null;
+  const BLOCK = new Set(['DIV', 'P', 'PRE', 'LI', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'BLOCKQUOTE', 'TR']);
+  const w = document.createTreeWalker(el, NodeFilter.SHOW_ALL);
+  let acc = 0; let n = null; let started = false;
   while ((n = w.nextNode())) {
-    if (n === s.anchorNode) return { bid: el.dataset.bid, off: acc + s.anchorOffset };
-    acc += n.textContent.length;
+    if (n === s.anchorNode) {
+      if (n.nodeType === 3) return { bid: el.dataset.bid, off: acc + s.anchorOffset };
+      // 锚点在元素上：计入其前子节点文本与行界
+      let inner = 0;
+      for (let i = 0; i < s.anchorOffset && i < n.childNodes.length; i++) {
+        inner += n.childNodes[i].textContent.length;
+      }
+      return { bid: el.dataset.bid, off: acc + inner };
+    }
+    if (n.nodeType === 3) { acc += n.textContent.length; started = true; }
+    else if (n.nodeType === 1 && n.tagName === 'BR') { acc += 1; started = true; }
+    else if (n.nodeType === 1 && BLOCK.has(n.tagName) && started) { acc += 1; }
   }
   return null;
 });
@@ -119,7 +136,15 @@ const charCenter = (bids, needle, occ = 0) => page.evaluate(([bids, needle, occ]
   return null;
 }, [bids, needle, occ]);
 const tapFace = async (name, bids, needle, expectOff, occ = 0) => {
-  const pt = await charCenter(bids, needle, occ);
+  // 坐标稳定门：面板开合/滚动动画期量测会漂移，
+  // 两次量测一致（<1px）才点（真 pointer 不变）。
+  let pt = await charCenter(bids, needle, occ);
+  for (let i = 0; i < 6 && pt; i++) {
+    await page.waitForTimeout(250);
+    const pt2 = await charCenter(bids, needle, occ);
+    if (pt2 && Math.abs(pt2.x - pt.x) < 1 && Math.abs(pt2.y - pt.y) < 1) { pt = pt2; break; }
+    pt = pt2;
+  }
   ok(`${name} 点按坐标取得`, !!pt, JSON.stringify(pt));
   if (!pt) return;
   await page.mouse.click(pt.x, pt.y);
@@ -144,7 +169,7 @@ const tapFace = async (name, bids, needle, expectOff, occ = 0) => {
 }
 // 代码行：点第二行 b → 19
 await tapFace('代码行面', 'pc-code', 'b', 19);
-ok('diag 旁证 src=enter 在位', await diagHas(page, 'src=enter', 8, 400));
+ok('diag 旁证 src=pointer 在位', await diagHas(page, 'src=pointer', 8, 400));
 // 普通文段中：点丙 → 7（负对照段尾 10）
 await tapFace('普通文段中面', 'pc-plain', '丙', 7);
 const cMid = await caretOff();
@@ -152,5 +177,5 @@ ok('中部 tap 负对照 ≠ 段尾 10', cMid?.off !== 10, JSON.stringify(cMid))
 // 回落面：转义文点 b → 段尾 12
 await tapFace('回落面', 'pc-fallback', 'b', 12);
 
-done();
 await browser.close();
+done('ALL PASS', (f) => `PROBE FAILURES: ${f}`);

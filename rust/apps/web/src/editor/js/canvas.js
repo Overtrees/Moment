@@ -561,11 +561,17 @@
     if (!t || !t.closest) return;
     const hit = t.closest('.md-hit');
     if (!hit || !root.contains(hit)) return;
-    if (t.closest('input[type="checkbox"], .todo-checkbox, '
-        + '[role="checkbox"], a, strong, em, s, del, code, u, '
-        + 'mark.moment-highlight, span.moment-highlight, '
-        + 'span.mn-tag-text, sup.footnote-ref, .math-inline, '
-        + 'span.mn-atom')) return;
+    const excl = t.closest(
+      'input[type="checkbox"], .todo-checkbox, '
+      + '[role="checkbox"], a, strong, em, s, del, code, u, '
+      + 'mark.moment-highlight, span.moment-highlight, '
+      + 'span.mn-tag-text, sup.footnote-ref, .math-inline, '
+      + 'span.mn-atom');
+    // 块代码 pre>code 不入标记排除（线 X 项5：块
+    // 代码点按走映射落行列位；行内 code 仍走面
+    // 板排除）。
+    if (excl && !(excl.tagName === 'CODE'
+        && excl.closest('pre'))) return;
     // 落点在重排前几何上记账（pointerdown 坐标），
     // 与 tapLand 同口径。
     const off = mdPreviewSrcOffset(hit, e.clientX, e.clientY);
