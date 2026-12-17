@@ -35,7 +35,7 @@ geom-settle 的 editing 门只认 kb>0 或 activeElement 在 root 内。焦点�
 ## 双端结论
 
 - Web：根治如上（含固定面光标守卫，见下「回归与根治」），生产域部署后以 dist 探针+verify_live 复测（见下「部署复测」）。
-- iOS：斜杠图片走 `MomentEditorModelSlash.swift:641` 落占位块+尾随空段落焦，reveal 入口与线 G 同链，`MomentEditorCaretFollow.swift` 已有 `scheduleRevealRecheck` 落点复检（钳位与收敛两路，:241/:252），无 Web 的 editing 门丢弃面。新增模拟器景 `kb-slash-insert` 实测同组合：首跑假绿（真点落空白聚焦首段、量错段）经插入落定断言揭出；真点空段坐标三跑不稳（段帧/caretRect 坐标与落点差一至两行、reveal 滚动再移位）后改 becomeFirstResponder 落焦入口（真点升键盘避让由 kb-avoid/kb-card-blank 两景覆盖），景断言 insert-applied+insert-visible+typed-visible 三面，CI run 50019251729 待出。
+- iOS：斜杠图片走 `MomentEditorModelSlash.swift:641` 落占位块+尾随空段落焦，reveal 入口与线 G 同链，`MomentEditorCaretFollow.swift` 已有 `scheduleRevealRecheck` 落点复检（钳位与收敛两路，:241/:252），无 Web 的 editing 门丢弃面。新增模拟器景 `kb-slash-insert` 实测同组合：首跑假绿（真点落空白聚焦首段、量错段）经插入落定断言揭出；真点空段坐标三跑不稳（段帧/caretRect 坐标与落点差一至两行、reveal 滚动再移位）后改 becomeFirstResponder 落焦入口（真点升键盘避让由 kb-avoid/kb-card-blank 两景覆盖），景断言 insert-applied+insert-visible+typed-visible 三面，CI run 50029382099 success：insert-applied PASS（imgIdx=13、焦点落尾随段）、insert-visible PASS（rowBottom=504、kbTop=546、gap=41）、typed-visible PASS（gap=41）。iOS 无同病：斜杠插图后 reveal+落点复检收敛至 kbTop-41 令牌。
 
 ## 回归与根治（probe_card_menu ③）
 
