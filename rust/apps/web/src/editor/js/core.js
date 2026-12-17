@@ -300,9 +300,19 @@
         return;
       }
     }
+    // 独立滚动栏的可见区是栏 rect 与 vv 带的交集：只认 vv
+    // 带时光标落在栏折叠外、vv 带内会误判可见不补推（线 P
+    // 双栏面）。栏滚动时判界收紧至交集，滚动量仍按差值。
+    let effTop = band.top;
+    let effBottom = band.bottom;
+    if (colScrolls) {
+      const cr = col.getBoundingClientRect();
+      effTop = Math.max(effTop, cr.top);
+      effBottom = Math.min(effBottom, cr.bottom);
+    }
     let delta = 0;
-    if (rect.bottom > band.bottom - 12) delta = rect.bottom - (band.bottom - 12);
-    else if (rect.top < band.top + 8) delta = rect.top - (band.top + 8);
+    if (rect.bottom > effBottom - 12) delta = rect.bottom - (effBottom - 12);
+    else if (rect.top < effTop + 8) delta = rect.top - (effTop + 8);
     if (!delta) return;
     // 滚动量向外取整：分数像素布局（图片自然高折算等）
     // 下原样滚动会被滚动器钳到整数、终局边距差 1px
@@ -322,7 +332,7 @@
       + ' delta=' + Math.round(delta)
       + ' caretBottom=' + Math.round(rect.bottom)
       + ' vvBottom=' + Math.round(band.bottom)
-      + ' gapAfter=' + (after ? Math.round(band.bottom - after.bottom) : -999)
+      + ' gapAfter=' + (after ? Math.round(effBottom - after.bottom) : -999)
       + ' kb=' + Math.round(band.kb)
       + ' scroller=' + (colScrolls ? 'column' : 'window');
     if (why === 'geom-settle') geomDecisionNote('scroll', noteText);
@@ -778,24 +788,64 @@
   let arrowManual = false;
   function resetArrowGoal() { arrowGoalX = null; arrowManual = false; }
 
+  // 方向键导航序列（线 P 异常1）：可编辑块 + md 预览段
+  // （.md-hit）按文档序。预览段不在 editableBlocks 内，旧
+  // 序列跨段跳跃恒跳过预览段——链接段源码 ArrowDown 跳过
+  // md 光标行段落入后段、续打随之错段（2026-12-17 云端
+  // 双栏验证实证）。预览段落点：单段预览经 focusBlock 激
+  // 活为普通段落形（active 渲染回可编辑面、焦点转移提交
+  // 链同拍收口）+ 预览映射偏移落点（mdPreviewSrcOffset
+  // 单点、与点按同账）；列表组预览走 mdEnter 合并单点
+  // （与点按同路）。落点决策记 Diag（L1 编辑会话面）。
+  function navTargets() {
+    const out = [];
+    root.querySelectorAll('[data-bid], .md-hit').forEach((n) => {
+      if (n.classList && n.classList.contains('md-hit')) {
+        const bids = (n.dataset.bids || '').split(',').filter(Boolean);
+        if (bids.length) out.push({ el: n, bid: bids[0], bids, preview: true });
+      } else if (n.isContentEditable) {
+        out.push({ el: n, bid: n.dataset.bid, preview: false });
+      }
+    });
+    return out;
+  }
+  function landPreview(t, off, dir) {
+    if (t.bids.length >= 2) {
+      const msg = { op: 'mdEnter', id: t.bid, bids: t.bids };
+      if (off !== null && off !== undefined) msg.off = off;
+      dioxus.send(JSON.stringify(msg));
+    } else {
+      dioxus.send(JSON.stringify({ op: 'focusBlock', id: t.bid, collapsed: true }));
+      if (typeof window.__mnFocusAtMount === 'function') {
+        window.__mnFocusAtMount(t.bid, off === null || off === undefined ? 0 : off);
+      }
+    }
+    mnNote('caret nav preview land bid=' + t.bid + ' dir=' + dir
+      + ' off=' + (off === null || off === undefined ? '-' : off)
+      + ' group=' + t.bids.length);
+  }
   function crossBlockArrow(e, el) {
     if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return false;
     if (document.getElementById('slash-panel')) return false;
     const sel = window.getSelection();
     if (!sel.rangeCount || !sel.isCollapsed) return false;
-    const blocks = editableBlocks();
-    const idx = blocks.indexOf(el);
+    const nav = navTargets();
+    const idx = nav.findIndex((t) => !t.preview && t.bid === el.dataset.bid);
     if (idx < 0) return false;
     const key = e.key;
     if (key === 'ArrowLeft' || key === 'ArrowRight') {
       if (key === 'ArrowLeft') {
         if (caretInfo(el).offset !== 0 || idx === 0) return false;
         e.preventDefault();
-        setCaretEdge(blocks[idx - 1], true);
+        const t = nav[idx - 1];
+        if (t.preview) landPreview(t, t.bids.length >= 2 ? undefined : 1000000000, 'left');
+        else setCaretEdge(t.el, true);
       } else {
-        if (textAfterCaret(el) !== '' || idx === blocks.length - 1) return false;
+        if (textAfterCaret(el) !== '' || idx === nav.length - 1) return false;
         e.preventDefault();
-        setCaretEdge(blocks[idx + 1], false);
+        const t = nav[idx + 1];
+        if (t.preview) landPreview(t, 0, 'right');
+        else setCaretEdge(t.el, false);
       }
       dioxus.send(JSON.stringify({ op: 'caretMove', dir: key === 'ArrowLeft' ? 'left' : 'right', id: el.dataset.bid }));
       return true;
@@ -820,12 +870,15 @@
       return true;
     }
     const ti = up ? idx - 1 : idx + 1;
-    if (ti < 0 || ti >= blocks.length) return false;
+    if (ti < 0 || ti >= nav.length) return false;
     e.preventDefault();
-    const target = blocks[ti];
-    const tb = lineBoxes(target);
+    const t = nav[ti];
+    const tb = lineBoxes(t.el);
     const line = up ? tb[tb.length - 1] : tb[0];
-    if (!setCaretByPoint(target, gx, (line.top + line.bottom) / 2)) setCaretEdge(target, !up);
+    const y = (line.top + line.bottom) / 2;
+    if (t.preview) {
+      landPreview(t, mdPreviewSrcOffset(t.el, gx, y), up ? 'up' : 'down');
+    } else if (!setCaretByPoint(t.el, gx, y)) setCaretEdge(t.el, !up);
     arrowManual = true;
     dioxus.send(JSON.stringify({ op: 'caretMove', dir: up ? 'up' : 'down', id: el.dataset.bid }));
     return true;

@@ -1024,11 +1024,26 @@ pub(super) fn op_replace_range(
         diag::log("EDIT", "replaceRange: endpoint not editable unit");
         return;
     };
-    let ((s_loc, s_off), (e_loc, e_off)) = if ia <= ie {
+    let ((s_loc, s_off), (mut e_loc, mut e_off)) = if ia <= ie {
         ((a_loc, a_off), (f_loc, f_off))
     } else {
         ((f_loc, f_off), (a_loc, a_off))
     };
+    // 终点段首归一（线 P 异常2）：跨段选区终点落在后段段
+    // 首（e_off==0）是拖拽至行尾/Shift+Down 至行首的原生
+    // 终点形态，视觉选区只覆盖前段、后段未被选中；块模型
+    // 无段间字符，后段不得作 tail 并入插入末列被吞（粘贴
+    // 替换占位段吞光标行段实证）。终点归一至前一可编辑单
+    // 元段尾：后段整段保存（类型/身份不变）；回车时不立空
+    // 尾段、光标落后段段首（end_start_bid 承接）。
+    let (si, ei) = if ia <= ie { (ia, ie) } else { (ie, ia) };
+    let mut end_start_bid: Option<String> = None;
+    if e_off == 0 && ei > si {
+        end_start_bid = node_at(&d, e_loc).id.clone();
+        e_loc = units[ei - 1];
+        let pk = node_at(&d, e_loc).children.clone().unwrap_or_default();
+        e_off = inlines_len(&pk);
+    }
     let s_kids = node_at(&d, s_loc).children.clone().unwrap_or_default();
     let (head, _) = split_inlines_at(&s_kids, s_off);
     let e_kids = node_at(&d, e_loc).children.clone().unwrap_or_default();
@@ -1095,7 +1110,9 @@ pub(super) fn op_replace_range(
         // 区移除，避免其非受控 DOM 残留旧文与模型脱节）；
         // 非回车且尾为空时不立空块——全选清空后只留首段一
         // 个空段承载光标。
-        let tail_col: Option<Vec<Node>> = if enter {
+        // 终点段首归一时尾恒空且后段原样保存：回车不立空
+        // 尾段（光标落后段段首，见下方 caret 覆写）。
+        let tail_col: Option<Vec<Node>> = if enter && end_start_bid.is_none() {
             Some(tail)
         } else if tail.iter().all(|n| n.plain_text().is_empty()) {
             None
@@ -1209,7 +1226,12 @@ pub(super) fn op_replace_range(
             }
         }
         doc.set(out);
-        let (caret_id, caret_final) = if caret_in_tail {
+        let (caret_id, caret_final) = if enter {
+            match &end_start_bid {
+                Some(bid) => (bid.clone(), 0),
+                None => (tail_id.clone(), caret_off),
+            }
+        } else if caret_in_tail {
             (tail_id.clone(), caret_off)
         } else {
             (seg_ids[caret_col].clone(), caret_off)
@@ -1228,8 +1250,9 @@ pub(super) fn op_replace_range(
         diag::log(
             "EDIT",
             &format!(
-                "replace range {a_bid}@{a_off}..{f_bid}@{f_off} ins={}B enter={enter} atoms kept={atoms_kept}",
-                text.len()
+                "replace range {a_bid}@{a_off}..{f_bid}@{f_off} ins={}B enter={enter} atoms kept={atoms_kept} endnorm={}",
+                text.len(),
+                if end_start_bid.is_some() { 1 } else { 0 }
             ),
         );
         return;
@@ -1240,8 +1263,12 @@ pub(super) fn op_replace_range(
     let (caret_unit, caret_off);
     if enter {
         result.push(head);
-        result.push(tail);
-        caret_unit = 1;
+        // 终点段首归一：后段原样保存承接回车落点，不立空
+        // 尾段（光标覆写至后段段首，见下方 focus_req）。
+        if end_start_bid.is_none() {
+            result.push(tail);
+        }
+        caret_unit = result.len() - 1;
         caret_off = 0;
     } else {
         let mut first = head;
@@ -1373,17 +1400,28 @@ pub(super) fn op_replace_range(
     }
     doc.set(out);
 
-    let caret_id = result_ids[caret_unit].clone();
+    let (caret_id, caret_final) = if enter {
+        match &end_start_bid {
+            Some(bid) => (bid.clone(), 0),
+            None => (result_ids[caret_unit].clone(), caret_off),
+        }
+    } else {
+        (result_ids[caret_unit].clone(), caret_off)
+    };
     let unit0_caret = if caret_unit == 0 {
         caret_off
     } else {
         inlines_len(&result[0])
     };
     dom_set.set(Some((s_id.clone(), inlines_to_editor_html_painted(&result[0]), unit0_caret)));
-    focus_req.set(Some((caret_id, caret_off)));
+    focus_req.set(Some((caret_id, caret_final)));
     diag::log(
         "EDIT",
-        &format!("replace range {a_bid}@{a_off}..{f_bid}@{f_off} ins={}B enter={enter}", text.len()),
+        &format!(
+            "replace range {a_bid}@{a_off}..{f_bid}@{f_off} ins={}B enter={enter} endnorm={}",
+            text.len(),
+            if end_start_bid.is_some() { 1 } else { 0 }
+        ),
     );
 }
 

@@ -11,6 +11,7 @@
    "smoke-rustweb-gaps",
    "probe_md_bistate",
    "probe_md_preview_caret",
+   "probe_caret_landing",
    "probe_md_blur_commit",
    "probe_char_p0_fence_hr",
    "probe_bridge_input",
@@ -430,6 +431,16 @@
    "tier": "nightly",
    "live": false,
    "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_caret_landing",
+   "file": "tests/probe_caret_landing.mjs",
+   "level": "L1",
+   "tier": "deploy",
+   "live": true,
+   "ios_slice": "linex-c2",
    "contract": "probe",
    "lock_contract": "behavior"
   },
