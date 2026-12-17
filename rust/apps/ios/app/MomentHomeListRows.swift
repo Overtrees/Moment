@@ -24,10 +24,7 @@ extension ListView {
     }
     func syncHomeSize(_ s: CGSize) {
         if s.width != nav.homeW { nav.homeW = s.width }
-        // 宽谓词 600（2026-12-17 二列网格）：与
-        // chromeScale 1.18 档同界，600–767 竖屏入
-        // 网格 2 列（Duo 展开竖 669 形态收敛）；
-        // 横屏 h≤560 入网格不变。Web base.css 同值。
+        // 宽谓词 600 与 chromeScale 1.18 同界（二列网格，Web 同值）。
         let wide = s.width >= 600
             || (s.width > s.height && s.height <= 560)
         let prevWide = nav.homeWide
@@ -40,13 +37,8 @@ extension ListView {
             // regressions_0957）。
             nav.scroll.offset = 0
         }
-        // 4 列阈值 1100（2026-12-10 网格优化）：
-        // 1280 才切时容器 1240 封顶令 1240–1279
-        // 卡宽恒 388、1280 单步跳 287.5（−26%）；
-        // 1100 切入后卡宽全程 245.8–287.5 窄带，
-        // 无巨卡无跳变。Web base.css 同值。
-        let cols = s.width >= 1100 ? 4
-            : (s.width >= 768 ? 3 : 2)
+        // 列数公式：1100 四列（卡宽窄带无跳变）、768 三列、余二列；Web 同值。
+        let cols = s.width >= 1100 ? 4 : (s.width >= 768 ? 3 : 2)
         // 列数切换走布局动画自然过渡（旋转/展
         // 开折叠时卡片重排不硬跳）；首帧量测
         // prev 与新值同为初值时无动画副作用。

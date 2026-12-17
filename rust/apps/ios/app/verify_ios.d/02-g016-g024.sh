@@ -20,7 +20,7 @@ fi
 # primary/全遍输入/链接增一遍，209→211；此前 209（2026-12-09 合流三新文件 NavSwipeBack/Handoff/InlineHighlight 入册各增一遍，201→204；
 # 第五合流 MomentDragLift primary 补登 + SZ216 拆 MomentEditorRunPaste/MomentMdWidthCappedLayout
 # 入册各增一遍，204→207；第六合流任务39 MomentMdFace 入册增一遍，207→208；第六合流任务37 MomentIOS27 入册增一遍，208→209；例外登记：LiveOpsWidget 仅小组件遍 2、LiveOpsAttributes 兼两面 211、MomentIOS27 兼 const-values 抽取遍 210）、每.o 提及恰 2（产出 +
-# 链接，例外 stub.o 3）。锚值随遍数增减时只改此处一数。
+# 链接，例外 stub.o 3）。锚值随遍数增减时只改此处一数（2026-12-17 feat/grid-2col SZ216 拆 MomentSimHomeGrid 入册增一遍，232→233）。
 if python3 - "$SH" <<'PYEOF'
 import collections, glob, pathlib, re, sys
 sh = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
@@ -32,15 +32,15 @@ prim = set(re.findall(
 objs = collections.Counter(re.findall(
     r'"\$OUT/([A-Za-z0-9_]+\.o)"', sh))
 exc = {"MomentLiveOpsWidget.swift": 2,
-       "MomentLiveOpsAttributes.swift": 234,
-       "MomentIOS27.swift": 233}
+       "MomentLiveOpsAttributes.swift": 235,
+       "MomentIOS27.swift": 234}
 bad = []
 if set(refs) != disk:
     bad.append(f"refs-disk={sorted(set(refs) ^ disk)}")
 if prim != disk:
     bad.append(f"primary-disk={sorted(prim ^ disk)}")
 for name in sorted(disk):
-    want = exc.get(name, 232)
+    want = exc.get(name, 233)
     if refs[name] != want:
         bad.append(f"{name} refs={refs[name]} want {want}")
 for name, n in sorted(objs.items()):
