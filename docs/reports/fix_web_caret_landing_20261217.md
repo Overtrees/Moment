@@ -47,7 +47,7 @@
 - 探针双引擎全绿（Chromium + WebKit，修复后 dist）：A 面 7 例（双栏/即时/同栏/块级/md 光标行/栏折叠/ArrowUp 入预览/右边界入预览）、B 面 8 例（三击/拖拽/Shift+Down/键盘选/md 光标行/空占位/回车/单行）全过；决策行对账 `caret nav preview land … off=13`、`replace range … endnorm=1`（drag/shiftdown/enter/single 四路）。
 - 负对照双向实证：摘 core.js 导航纳入段复红 A-mdnext×3/A-mdup×3/A-mdedge×2（B 面绿）；摘 ops.rs 终点归一复红 B-drag×3/B-shiftdown×3/B-enter×2/B-single×2（A 面绿）；双修复在位全绿。
 - 整档：`verify_rustweb.sh` ALL PASS（含 §121）；iOS `verify_ios_static.sh` STATIC ALL PASS（含 CARETLAND-1..4、AU129-2 改判）。
-- iOS 模拟器景：CI run 50011212721（linex-c2 案7/案8 随跑）。
+- iOS 模拟器景：push CI 50011212721 success（32m20s，核心景+KB 触发景）；audit dispatch 50017017145 success，LINEX-C2 PASS 46（案7 endseg-multi/enter/single 九项、案8 arrow-up/down 四项逐项 PASS，DONE fails=0）。
 - 截图：`~/workspace/your_files/web-caret-landing/`（A-mdnext-typed、A-mdup-typed、A-mdedge-landed、B-drag-pasted、B-enter-entered、B-single-pasted 等修复后图；修复前证据为负对照日志落点账）。
 
 ## 部署与遗留
