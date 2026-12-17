@@ -132,6 +132,8 @@ final class LineXC2Runner {
         planImage()
         planSingleNeg()
         planListSpan()
+        planEndAtSegStart()
+        planArrowPreview()
         DispatchQueue.main.asyncAfter(
             deadline: .now() + 1.5) { self.runNext() }
     }
@@ -631,6 +633,207 @@ final class LineXC2Runner {
                     + "sel=\(tv.selectedRange.location)"
                     + "+\(tv.selectedRange.length) "
                     + self.stateDetail(tv, rc))
+        }
+    }
+
+    // ── 案7 终点段首归一（线 P 异常2）─────────
+    // 选区 A@0..B@0（终点在后段段首、后段未被
+    // 选中）× {多行粘贴、回车、单行粘贴}：后段
+    // 恒原样保存成独立段，不得并入插入末行被
+    // 吞；回车不立空尾段、光标落后段段首。
+    private func selectEndAtSegStart() -> NSRange? {
+        guard let (tv, rc) = tvRc(),
+              let s = rc.runMap.offset(
+                  blockId: "lc2-a", local: 0),
+              let e = rc.runMap.offset(
+                  blockId: "lc2-b", local: 0)
+        else { return nil }
+        _ = tv.becomeFirstResponder()
+        ed.landEditingSession(
+            to: "lc2-a", via: "linex-c2")
+        let r = NSRange(location: s, length: e - s)
+        tv.selectedRange = r
+        return r
+    }
+
+    private func planEndAtSegStart() {
+        // E1 多行粘贴。
+        reset3("endseg-multi")
+        step(0.3) {
+            guard let r = self.selectEndAtSegStart(),
+                  let (tv, _) = self.tvRc(),
+                  let del = tv.delegate
+            else {
+                self.check("endseg-multi-setup", false)
+                return
+            }
+            let consumed = del.textView?(
+                tv, shouldChangeTextIn: r,
+                replacementText: "X1\nX2") ?? true
+            self.check("endseg-multi-consumed",
+                       !consumed)
+        }
+        step(0.7) {
+            guard let (tv, rc) = self.tvRc()
+            else {
+                self.check("endseg-multi-tv", false)
+                return
+            }
+            self.check(
+                "endseg-multi-doc",
+                self.texts()
+                    == ["X1", "X2", "BBBB", "CCCC"],
+                "texts=\(self.texts())")
+            let loc = rc.runMap.locate(
+                tv.selectedRange.location)
+            self.check(
+                "endseg-multi-caret",
+                loc?.block.text == "X2"
+                    && loc?.local == 2
+                    && tv.selectedRange.length == 0,
+                "sel=\(tv.selectedRange.location)"
+                    + "+\(tv.selectedRange.length) "
+                    + self.stateDetail(tv, rc))
+        }
+        // E2 回车。
+        reset3("endseg-enter")
+        step(0.3) {
+            guard let r = self.selectEndAtSegStart(),
+                  let (tv, _) = self.tvRc(),
+                  let del = tv.delegate
+            else {
+                self.check("endseg-enter-setup", false)
+                return
+            }
+            let consumed = del.textView?(
+                tv, shouldChangeTextIn: r,
+                replacementText: "\n") ?? true
+            self.check("endseg-enter-consumed",
+                       !consumed)
+        }
+        step(0.7) {
+            guard let (tv, rc) = self.tvRc()
+            else {
+                self.check("endseg-enter-tv", false)
+                return
+            }
+            self.check(
+                "endseg-enter-doc",
+                self.texts() == ["", "BBBB", "CCCC"],
+                "texts=\(self.texts())")
+            let loc = rc.runMap.locate(
+                tv.selectedRange.location)
+            self.check(
+                "endseg-enter-caret",
+                loc?.block.id == "lc2-b"
+                    && loc?.local == 0
+                    && tv.selectedRange.length == 0,
+                "sel=\(tv.selectedRange.location)"
+                    + "+\(tv.selectedRange.length) "
+                    + self.stateDetail(tv, rc))
+        }
+        // E3 单行粘贴。
+        reset3("endseg-single")
+        step(0.3) {
+            guard let r = self.selectEndAtSegStart(),
+                  let (tv, _) = self.tvRc(),
+                  let del = tv.delegate
+            else {
+                self.check("endseg-single-setup", false)
+                return
+            }
+            let consumed = del.textView?(
+                tv, shouldChangeTextIn: r,
+                replacementText: "XY") ?? true
+            self.check("endseg-single-consumed",
+                       !consumed)
+        }
+        step(0.7) {
+            guard let (tv, rc) = self.tvRc()
+            else {
+                self.check("endseg-single-tv", false)
+                return
+            }
+            self.check(
+                "endseg-single-doc",
+                self.texts() == ["XY", "BBBB", "CCCC"],
+                "texts=\(self.texts())")
+            let loc = rc.runMap.locate(
+                tv.selectedRange.location)
+            self.check(
+                "endseg-single-caret",
+                loc?.block.id == "lc2-a"
+                    && loc?.local == 2
+                    && tv.selectedRange.length == 0,
+                "sel=\(tv.selectedRange.location)"
+                    + "+\(tv.selectedRange.length) "
+                    + self.stateDetail(tv, rc))
+        }
+    }
+
+    // ── 案8 方向键入预览段（线 P 异常1 iOS 面）──
+    // 预览段在导航序列内不跳段：↓ 落段首、↑ 落
+    // 段尾（focusCaretEnd 按方向置，旧恒段首使
+    // ↑ 错行）。落点列精确映射待预览承载命中面
+    // 暴露，登记遗留、本景锁行边缘落点。
+    private func planArrowPreview() {
+        step(0.2) {
+            self.ed.blocks = [
+                self.para("lc2-a", "AAAA"),
+                self.para("lc2-md", "光标**目标**行"),
+                self.para("lc2-c", "CCCC"),
+            ]
+            self.resetHistory()
+        }
+        stepWait("tv-arrow-preview") {
+            self.ed.tvForBlock("lc2-a") != nil
+                && self.ed.tvForBlock("lc2-c") != nil
+        } body: {}
+        step(0.4) {
+            guard let tv = self.ed.tvForBlock("lc2-c")
+            else {
+                self.check("arrow-up-setup", false)
+                return
+            }
+            _ = tv.becomeFirstResponder()
+            self.ed.landEditingSession(
+                to: "lc2-c", via: "linex-c2")
+            self.ed.focusCaretEnd = false
+            tv.selectedRange = NSRange(
+                location: 0, length: 0)
+            let consumed = self.ed.crossBlockArrow(
+                tv: tv, blockId: "lc2-c", dir: "↑")
+            self.check("arrow-up-consumed", consumed)
+            self.check(
+                "arrow-up-focus",
+                self.ed.focusBlockId == "lc2-md"
+                    && self.ed.focusCaretEnd,
+                "focus=\(self.ed.focusBlockId ?? "nil") "
+                    + "caretEnd=\(self.ed.focusCaretEnd)")
+        }
+        step(0.7) {
+            guard let tv = self.ed.tvForBlock("lc2-a")
+            else {
+                self.check("arrow-down-setup", false)
+                return
+            }
+            _ = tv.becomeFirstResponder()
+            self.ed.landEditingSession(
+                to: "lc2-a", via: "linex-c2")
+            // 清上案落点旗残留：本案断言认本趟写入。
+            self.ed.focusCaretEnd = false
+            let len = (tv.text as NSString).length
+            tv.selectedRange = NSRange(
+                location: len, length: 0)
+            let consumed = self.ed.crossBlockArrow(
+                tv: tv, blockId: "lc2-a", dir: "↓")
+            self.check("arrow-down-consumed", consumed)
+            self.check(
+                "arrow-down-focus",
+                self.ed.focusBlockId == "lc2-md"
+                    && !self.ed.focusCaretEnd,
+                "focus=\(self.ed.focusBlockId ?? "nil") "
+                    + "caretEnd=\(self.ed.focusCaretEnd)")
         }
     }
 }

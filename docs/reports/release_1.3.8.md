@@ -13,6 +13,7 @@
 - 线 M 首页网格二列（feat/grid-2col @ e3840fad）：600–767 宽二列（home-grid-cols 景）。
 - 线 X 编辑面七项尾巴（子线直取最新提交，父线汇总职责由合流线承接，逐项状态见下表）。
 - 门禁三线：线 I B1′/B2′ 省时变体落码（gate/b1b2-variant @ 114d4188）、线 J B4 同景图 D6+B5 包内核对 ARTIFACT [265]（gate/b4b5 @ 3e93dc00）、线 K B3 L1 src 全域化（gate/b3-src @ ee30f852，iOS/Web 双端普查锁）。
+- 线 P 光标落点双异常根治（fix/web-caret-landing @ 6f586f66）：Web 方向键导航纳入 md 预览段+替换终点段首归一（probe_caret_landing 入部署必跑档、§121 锁）；iOS 同病三面归一+方向键入预览段按向落点（linex-c2 案7/案8、CARETLAND 锁）。Web 生产部署随合流入 main 后执行。
 - 合流树工程账：SZ216 拆分（MomentHomeGridEmpty、MomentEditorPanelFocus、MomentEditorRunSig、MomentScalarGrapheme、MomentEditorMdPreviewMap、MomentMdTextGroupView、MomentMdPreviewView、MomentEditorModelMdEnter 等分册，纯搬移零行为变更）、构建遍锚 233→247、SCALAR [266] 归 TREE 宿主真跑、MDPREV [267]、DD211 src 普查随合流补齐 G/C2 新增 L1 记行点、CI 构建步 pipefail 防 tee 掩红、SimHomeGrid 跨文件调 openHomeManyScene 去 private。
 
 ## 线 X 七项逐项状态
@@ -28,6 +29,10 @@
 | 7 | handleLayout 属性级陈旧 | 路 C1 @ 6287d87e | 已根治入包（RunSig 影子账对账+ATTRGEN 锁+linex-c1 景） |
 
 caret 高 26 不随字号、斜杠令牌撤销粒度两项为待裁定项，不在本包范围。
+
+## 同景图账（B4，verify_docs D6 机器核对）
+
+同景图账：线 P 光标落点 `~/workspace/your_files/web-caret-landing/`（修复后：A-mdnext-typed.png、A-mdup-typed.png、A-mdedge-landed.png、B-drag-pasted.png、B-enter-entered.png、B-single-pasted.png；修复前证据为负对照日志落点账，见 fix_web_caret_landing_20261217.md）。其余线同景图指针出包门达成后回填。
 
 ## 验证
 

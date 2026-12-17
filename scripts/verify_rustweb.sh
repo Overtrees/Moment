@@ -7041,6 +7041,34 @@ print("✓ §120 预览落点映射：标注单点+data-src/canvas 段内偏移/
 PYEOF120
 [ $? -ne 0 ] && FAIL=1
 
+echo "§121 光标落点双异常（线 P：方向键跨预览落点+替换终点段首归一）"
+gate python3 - "$WEB" <<'PYEOF121'
+import pathlib, sys
+web = pathlib.Path(sys.argv[1]); fail = []
+core = (web / "src/editor/js/core.js").read_text(encoding="utf-8")
+ops = (web / "src/editor/ops.rs").read_text(encoding="utf-8")
+for needle in ("function navTargets(", "function landPreview(",
+               "caret nav preview land", "mdPreviewSrcOffset(t.el, gx, y)",
+               "effBottom = Math.min(effBottom, cr.bottom)"):
+    if needle not in core:
+        fail.append("core 缺 " + needle)
+for needle in ("终点段首归一", "end_start_bid", "endnorm="):
+    if needle not in ops:
+        fail.append("ops 缺 " + needle)
+# 负对照：导航恒认可编辑块旧形态零残留
+if "const blocks = editableBlocks();\n    const idx = blocks.indexOf(el);" in core:
+    fail.append("crossBlockArrow 旧导航序列残留")
+if not (web.parent.parent.parent / "tests/probe_caret_landing.mjs").exists():
+    fail.append("探针 probe_caret_landing 未入册")
+manifest = (web.parent.parent.parent / "tests/l1_manifest.json").read_text(encoding="utf-8")
+if '"probe_caret_landing"' not in manifest:
+    fail.append("l1_manifest 未登记 probe_caret_landing")
+if fail:
+    print("§121 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §121 光标落点：导航序列纳入预览段+映射落点单点/reveal 判界栏求交/终点段首归一+endnorm 决策行/旧序列零残留/探针入册")
+PYEOF121
+[ $? -ne 0 ] && FAIL=1
+
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"

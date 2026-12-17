@@ -54,6 +54,7 @@ CONFIG_RE = re.compile(rb"<script>[^<]*__APP_CONFIG__.*?</script>", re.S)
 DEFAULT_L1 = [
     "probe_md_bistate.mjs",        # 双态呈现/套用（L1 双态提交链）
     "probe_md_preview_caret.mjs",  # 预览点按落点映射（L1 双态提交链，线 X 项5）
+    "probe_caret_landing.mjs",     # 方向键跨预览落点+替换终点段首归一（L1 编辑会话，线 P）
     "probe_md_blur_commit.mjs",    # 焦点转移提交/回车链
     "probe_char_slash_items.mjs",  # 斜杠套用特征
     "probe_char_p0_fence_hr.mjs",  # /code 围栏 + --- 原子块

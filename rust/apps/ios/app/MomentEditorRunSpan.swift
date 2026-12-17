@@ -34,16 +34,33 @@ extension RunCoordinator {
         else { return nil }
         let head = start.block
         let tail = end.block
+        // 终点段首归一（线 P 异常2，Web op_replace_
+        // range 同账）：选区终点落在后段段首（拖拽
+        // 至行尾/Shift+Down 至行首的原生终点形态）
+        // 时后段未被选中，块模型无段间字符，后段
+        // 不得作尾并入插入末行被吞——后段原样保
+        // 存，尾行内归零、删除面只到后段之前。
+        let headIdx0 = runMap.segments.firstIndex {
+            $0.block.id == head.id
+        } ?? 0
+        let tailIdx0 = runMap.segments.firstIndex {
+            $0.block.id == tail.id
+        } ?? headIdx0
+        let endAtSegStart = end.local == 0
+            && tailIdx0 > headIdx0
         let storage = tv.textStorage
         let headAttr = storage.attributedSubstring(
             from: NSRange(
                 location: headSeg.range.location,
                 length: start.local))
-        let tailAttr = storage.attributedSubstring(
-            from: NSRange(
-                location: tailSeg.range.location
-                    + end.local,
-                length: tailSeg.range.length - end.local))
+        let tailAttr = endAtSegStart
+            ? NSAttributedString()
+            : storage.attributedSubstring(
+                from: NSRange(
+                    location: tailSeg.range.location
+                        + end.local,
+                    length: tailSeg.range.length
+                        - end.local))
         let lines = text
             .replacingOccurrences(of: "\r\n", with: "\n")
             .components(separatedBy: "\n")
@@ -84,9 +101,16 @@ extension RunCoordinator {
             head.text = merged.string
             head.nodeVersion += 1
             if tailIdx > headIdx {
-                deleted = tailIdx - headIdx
-                removeSegments(
-                    from: headIdx + 1, through: tailIdx)
+                // 终点段首归一：后段（tail）原样保
+                // 存，删除面只到其前一段。
+                let through = endAtSegStart
+                    ? tailIdx - 1 : tailIdx
+                if through >= headIdx + 1 {
+                    deleted = through - headIdx
+                    removeSegments(
+                        from: headIdx + 1,
+                        through: through)
+                }
             }
             let caret = headAttr.length
                 + (lines[0] as NSString).length
@@ -95,14 +119,17 @@ extension RunCoordinator {
             DiagLog.shared.log(.info,
                 "EDIT replace run-span head=\(head.id) "
                 + "tail=\(tail.id) del=\(deleted) "
-                + "lines=1")
+                + "lines=1 endnorm=\(endAtSegStart ? 1 : 0)")
             ed.scheduleSave()
             presentFromModel(reason: "span")
             return (head, EditorModel.charOffset(
                 text: head.text, utf16Offset: caret))
         }
         // 多行：首段吃首行、中间行成新块、尾段吃
-        // 末行 + 尾（尾段恒存活保型）。
+        // 末行 + 尾（尾段恒存活保型）。终点段首归
+        // 一时尾段原样保存不吃末行：次行起逐行成
+        // 新块（末行空=回车形态不立空块、光标落
+        // 尾段段首），光标落末新块行尾。
         let headMerged = NSMutableAttributedString(
             attributedString: headAttr)
         headMerged.append(plainAttr(
@@ -113,32 +140,65 @@ extension RunCoordinator {
                 && head.checked)
         head.text = headMerged.string
         head.nodeVersion += 1
-        let tailBase = Marks.baseFont(for: tail)
-        let tailMerged = NSMutableAttributedString()
-        tailMerged.append(plainAttr(
-            lines[lines.count - 1], base: tailBase,
-            block: tail))
-        tailMerged.append(tailAttr)
-        tail.runs = Marks.runs(
-            from: tailMerged, base: tailBase,
-            suppressStrikethrough: tail.type == "todo"
-                && tail.checked)
-        tail.text = tailMerged.string
-        tail.nodeVersion += 1
+        if !endAtSegStart {
+            let tailBase = Marks.baseFont(for: tail)
+            let tailMerged = NSMutableAttributedString()
+            tailMerged.append(plainAttr(
+                lines[lines.count - 1], base: tailBase,
+                block: tail))
+            tailMerged.append(tailAttr)
+            tail.runs = Marks.runs(
+                from: tailMerged, base: tailBase,
+                suppressStrikethrough: tail.type == "todo"
+                    && tail.checked)
+            tail.text = tailMerged.string
+            tail.nodeVersion += 1
+        }
         // 全覆盖中间段整删（首尾之间的段）。
         if tailIdx > headIdx + 1 {
             deleted = tailIdx - headIdx - 1
             removeSegments(
                 from: headIdx + 1, through: tailIdx - 1)
         }
-        // 中间行新块（插于首段后、尾段前）。
+        // 中间行新块（插于首段后、尾段前）；归一
+        // 时末行亦成新块（非空时）。
         var newBlocks: [BlockState] = []
-        for line in lines[1..<lines.count - 1] {
+        let midEnd = endAtSegStart
+            ? lines.count : lines.count - 1
+        for li in 1..<midEnd {
+            // 归一回车形态：末行空不立空块。
+            if endAtSegStart, li == lines.count - 1,
+               lines[li].isEmpty {
+                continue
+            }
             newBlocks.append(makeSpanBlock(
-                text: line, head: head))
+                text: lines[li], head: head))
         }
         if !newBlocks.isEmpty {
             insertBlocks(newBlocks, after: head)
+        }
+        if endAtSegStart {
+            if let last = newBlocks.last {
+                let caret = (last.text as NSString).length
+                focusJunction(ed, block: last,
+                              utf16: caret)
+                DiagLog.shared.log(.info,
+                    "EDIT replace run-span head=\(head.id) "
+                    + "tail=\(tail.id) del=\(deleted) "
+                    + "lines=\(lines.count) endnorm=1")
+                ed.scheduleSave()
+                presentFromModel(reason: "span")
+                return (last, EditorModel.charOffset(
+                    text: last.text, utf16Offset: caret))
+            }
+            focusJunction(ed, block: tail, utf16: 0)
+            DiagLog.shared.log(.info,
+                "EDIT replace run-span head=\(head.id) "
+                + "tail=\(tail.id) del=\(deleted) "
+                + "lines=\(lines.count) endnorm=1")
+            ed.scheduleSave()
+            presentFromModel(reason: "span")
+            return (tail, 0)
         }
         let caret = (lines[lines.count - 1]
             as NSString).length
@@ -146,7 +206,7 @@ extension RunCoordinator {
         DiagLog.shared.log(.info,
             "EDIT replace run-span head=\(head.id) "
             + "tail=\(tail.id) del=\(deleted) "
-            + "lines=\(lines.count)")
+            + "lines=\(lines.count) endnorm=0")
         ed.scheduleSave()
         presentFromModel(reason: "span")
         return (tail, EditorModel.charOffset(
@@ -179,17 +239,30 @@ extension RunCoordinator {
         else { return nil }
         let head = start.block
         let tail = end.block
+        // 终点段首归一（线 P 异常2）：终点在后段段
+        // 首时后段未被选中——收敛面尾归零、后段原
+        // 样保存，删除面只到其前一段。
+        let headIdx = runMap.segments.firstIndex {
+            $0.block.id == head.id
+        } ?? 0
+        let tailIdx = runMap.segments.firstIndex {
+            $0.block.id == tail.id
+        } ?? headIdx
+        let endAtSegStart = end.local == 0
+            && tailIdx > headIdx
         let storage = tv.textStorage
         let headAttr = storage.attributedSubstring(
             from: NSRange(
                 location: headSeg.range.location,
                 length: start.local))
-        let tailAttr = storage.attributedSubstring(
-            from: NSRange(
-                location: tailSeg.range.location
-                    + end.local,
-                length: tailSeg.range.length
-                    - end.local))
+        let tailAttr = endAtSegStart
+            ? NSAttributedString()
+            : storage.attributedSubstring(
+                from: NSRange(
+                    location: tailSeg.range.location
+                        + end.local,
+                    length: tailSeg.range.length
+                        - end.local))
         let beforeRuns = Marks.runs(
             from: headAttr,
             base: Marks.baseFont(for: head),
@@ -210,17 +283,15 @@ extension RunCoordinator {
                 head.type == "todo" && head.checked)
         head.text = merged.string
         head.nodeVersion += 1
-        let headIdx = runMap.segments.firstIndex {
-            $0.block.id == head.id
-        } ?? 0
-        let tailIdx = runMap.segments.firstIndex {
-            $0.block.id == tail.id
-        } ?? headIdx
         var deleted = 0
         if tailIdx > headIdx {
-            deleted = tailIdx - headIdx
-            removeSegments(
-                from: headIdx + 1, through: tailIdx)
+            let through = endAtSegStart
+                ? tailIdx - 1 : tailIdx
+            if through >= headIdx + 1 {
+                deleted = through - headIdx
+                removeSegments(
+                    from: headIdx + 1, through: through)
+            }
         }
         let caretChar = EditorModel.charOffset(
             text: head.text,
@@ -228,7 +299,9 @@ extension RunCoordinator {
         DiagLog.shared.log(.info,
             "EDIT spanpaste collapse head=\(head.id) "
             + "tail=\(tail.id) del=\(deleted) "
-            + "caret=\(caretChar) src=editor-run")
+            + "caret=\(caretChar) "
+            + "endnorm=\(endAtSegStart ? 1 : 0) "
+            + "src=editor-run")
         return (head, beforeRuns, afterRuns, caretChar)
     }
 
@@ -266,17 +339,30 @@ extension RunCoordinator {
             $0["_atom"] != nil
         }.count
         guard atoms > 0 else { return false }
+        // 终点段首归一（线 P 异常2）：终点在后段段
+        // 首时后段未被选中——splice 尾归零、后段
+        // 原样保存，删除面只到其前一段。
+        let headIdx = runMap.segments.firstIndex {
+            $0.block.id == head.id
+        } ?? 0
+        let tailIdx = runMap.segments.firstIndex {
+            $0.block.id == tail.id
+        } ?? headIdx
+        let endAtSegStart = end.local == 0
+            && tailIdx > headIdx
         let storage = tv.textStorage
         let headAttr = storage.attributedSubstring(
             from: NSRange(
                 location: headSeg.range.location,
                 length: start.local))
-        let tailAttr = storage.attributedSubstring(
-            from: NSRange(
-                location: tailSeg.range.location
-                    + end.local,
-                length: tailSeg.range.length
-                    - end.local))
+        let tailAttr = endAtSegStart
+            ? NSAttributedString()
+            : storage.attributedSubstring(
+                from: NSRange(
+                    location: tailSeg.range.location
+                        + end.local,
+                    length: tailSeg.range.length
+                        - end.local))
         let beforeRuns = Marks.runs(
             from: headAttr,
             base: Marks.baseFont(for: head),
@@ -292,17 +378,15 @@ extension RunCoordinator {
             block: head, beforeRuns: beforeRuns,
             payloadRuns: payloadRuns,
             afterRuns: afterRuns)
-        let headIdx = runMap.segments.firstIndex {
-            $0.block.id == head.id
-        } ?? 0
-        let tailIdx = runMap.segments.firstIndex {
-            $0.block.id == tail.id
-        } ?? headIdx
         var deleted = 0
         if tailIdx > headIdx {
-            deleted = tailIdx - headIdx
-            removeSegments(
-                from: headIdx + 1, through: tailIdx)
+            let through = endAtSegStart
+                ? tailIdx - 1 : tailIdx
+            if through >= headIdx + 1 {
+                deleted = through - headIdx
+                removeSegments(
+                    from: headIdx + 1, through: through)
+            }
         }
         ed.noteFocusSessionBegan(head.id)
         focusJunction(
@@ -312,7 +396,9 @@ extension RunCoordinator {
         DiagLog.shared.log(.info,
             "EDIT spanpaste structured head=\(head.id) "
             + "tail=\(tail.id) del=\(deleted) "
-            + "atoms=\(atoms) caret=\(caretChar) src=editor-run")
+            + "atoms=\(atoms) caret=\(caretChar) "
+            + "endnorm=\(endAtSegStart ? 1 : 0) "
+            + "src=editor-run")
         ed.scheduleSave()
         presentFromModel(reason: "span-paste")
         return true

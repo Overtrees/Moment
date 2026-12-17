@@ -1052,7 +1052,11 @@ if "min(off, tv.text.count)" in etext:
     problems.append("AU129-1 legacy direct caret residue")
 
 cb = seg(emodel, "func crossBlockArrow")
-if "focusCaretEnd = false" not in cb:
+# 改判（线 P，2026-12-17）：兜底支落点旗由恒 false
+# 改按方向置（↑ 段尾、↓ 段首）——恒 false 使 ↑
+# 入 md 预览段落源码段首错行；锁的机制 = 兜底支
+# 显式置旗不吃残留（A-4），判据随形态改判。
+if "focusCaretEnd = up" not in cb:
     problems.append("AU129-2 crossBlockArrow flag missing")
 # 改判（文本层原生化重构 S1，2026-12-05，R51）：
 # navFocus 随游程边缘键共用落焦单点由 private

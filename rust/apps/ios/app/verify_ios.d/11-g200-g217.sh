@@ -8989,6 +8989,30 @@ else
   bad "KBAVOID 键盘避让机制漂移：$KBAVOIDOUT"
 fi
 
+echo "[CARETLAND] 光标落点双异常锁（线 P）：终点段首归一三面/endnorm决策行/回车不切分/方向键入预览段按向落点/景登记"
+CARETLANDOUT=$(python3 - <<'PYEOF'
+import glob
+src = {p: open(p, encoding="utf-8").read() for p in glob.glob("Moment*.swift")}
+problems = []
+def need(name, cond):
+    if not cond: problems.append(name)
+span = src.get("MomentEditorRunSpan.swift", "")
+coord = src.get("MomentEditorRunCoordinator.swift", "")
+nav = src.get("MomentEditorModelNav.swift", "")
+scene = src.get("MomentSimLineXC2.swift", "")
+need("CARETLAND-1 endnorm-span", span.count("endAtSegStart") >= 6 and span.count("endnorm=") >= 3)
+need("CARETLAND-2 endnorm-enter", "终点段首归一" in coord and "$0.range.location == endOff" in coord)
+need("CARETLAND-3 arrow-preview-dir", "focusCaretEnd = up" in nav)
+need("CARETLAND-4 scene", "func planEndAtSegStart()" in scene and "func planArrowPreview()" in scene and scene.count("endseg-") >= 9 and scene.count("arrow-") >= 4)
+print("CARETLAND FAIL: " + "; ".join(problems) if problems else "CARETLAND OK")
+PYEOF
+)
+if [ "$CARETLANDOUT" = "CARETLAND OK" ]; then
+  ok "CARETLAND-1..4 终点段首归一/回车不切分/方向键入预览段按向落点/linex-c2 景登记"
+else
+  bad "CARETLAND 光标落点机制漂移：$CARETLANDOUT"
+fi
+
 echo "[EDITBAR] 半透明充能长条去除锁（线E 2026-12-15 用户裁定）：RunRow长条渲染/chargeInsets零残留、arm时刻武装复检+编辑中不arm双守卫、原子面/MD编辑面/选中描边保留、edit-bar五型景登记"
 EDITBAROUT=$(python3 - <<'PYEOF'
 import glob

@@ -891,11 +891,11 @@ jobs:
               [ "$P" = "7" ] && ! grep -a -q "linexc1 .* FAIL" "audit-md-${scene}.txt" && echo "LINEX-C1 PASS 7/7" || { echo "LINEX-C1 FAIL"; exit 1; }
             fi
             if [ "$scene" = "linex-c2" ]; then
-                          # 跨段粘贴/撤销选区（线X C2 项6）：四案+两负对照逐项 PASS、零 FAIL、DONE fails=0
+                          # 跨段粘贴/撤销选区（线X C2 项6）+终点段首归一/方向键入预览段（线 P）：逐项 PASS、零 FAIL、DONE fails=0
                           cat "audit-md-${scene}.txt" || true
                           P=$(grep -a -c "linex-c2 .* PASS" "audit-md-${scene}.txt" || true)
                           echo "LINEX-C2 pass=$P"
-                          [ "$P" -ge 24 ] && ! grep -a -q "linex-c2 .* FAIL" "audit-md-${scene}.txt" && grep -a -q "DONE fails=0" "audit-md-${scene}.txt" && echo "LINEX-C2 PASS $P" || { echo "LINEX-C2 FAIL"; exit 1; }
+                          [ "$P" -ge 37 ] && ! grep -a -q "linex-c2 .* FAIL" "audit-md-${scene}.txt" && grep -a -q "DONE fails=0" "audit-md-${scene}.txt" && echo "LINEX-C2 PASS $P" || { echo "LINEX-C2 FAIL"; exit 1; }
                         fi
             if [ "$scene" = "callout-parity" ]; then
               cat "audit-md-${scene}.txt" || true

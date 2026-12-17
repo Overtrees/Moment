@@ -105,7 +105,7 @@
 
 按文件名前缀分组。每组先给用途，组内逐份列文件名与一句话用途（= 各报告标题行原文，不再二次手写）。全量覆盖，不遗漏。
 
-### fix_* — 修复线（348 份）
+### fix_* — 修复线（349 份）
 
 单点缺陷或机制问题的定因、根治落码与防回归断言记录，是 reports 的主体。
 
@@ -399,6 +399,7 @@
 - `fix_web_boot_slow_hang_20261211.md` — Web 加载慢/卡死根治（2026-12-11）
 - `fix_web_boot_under_3s_20261212.md` — Web 启动 3 秒内根治（2026-12-12）
 - `fix_web_caret_cover_text_20261214.md` — fix_web_caret_cover_text（2026-12-14 线 V）
+- `fix_web_caret_landing_20261217.md` — 线 P：Web 光标落点两异常根治（2026-12-17）
 - `fix_web_data_risk_notice_20261203.md` — P-04 备份页常驻数据风险提示（2026-12-03）
 - `fix_web_dino_blur_20261214.md` — 线 U Web 恐龙深色糊团（2026-12-14）
 - `fix_web_dino_dark_light_20261214.md` — 线 N Web 恐龙头像同步 iOS 定版（2026-12-14）

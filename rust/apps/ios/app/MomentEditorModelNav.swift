@@ -364,14 +364,19 @@ extension EditorModel {
             }
             let unit = units[nIdx]
             guard let tv2 = tvForBlock(unit.block.id) else {
-                // 目标视图未注册（理论不可达：整页同
-                // 帧渲染）：退 focusBlockId 块首落焦。
-                // 落点旗同置块首（audit_full_20261129
-                // A-4）：旧形态只写 focusBlockId，
-                // focusCaretEnd 吃模型级残留值，落点
-                // 随上次操作漂移、与本注不符。
+                // 目标视图未注册：md 预览段恒走本支
+                // （预览面无文本视图注册，线 P 异常1
+                // iOS 面）——预览段在导航序列内不跳
+                // 段，落焦意图激活回源码。落点旗按
+                // 方向置（↑ 段尾、↓ 段首，行边缘落
+                // 点）：旧恒 false 使 ↑ 入预览段落源
+                // 码段首（错行）；audit_full_20261129
+                // A-4 残留旗教训同守（显式置旗）。
+                // 目标列精确映射待预览承载命中面暴
+                // 露给导航（点按映射单点在预览面
+                // 内），登记遗留不冒充。
                 focusBlockId = unit.block.id
-                focusCaretEnd = false
+                focusCaretEnd = up
                 DiagLog.shared.log(
                     .info,
                     "EDIT caret cross-block \(dir) from \(blockId)")

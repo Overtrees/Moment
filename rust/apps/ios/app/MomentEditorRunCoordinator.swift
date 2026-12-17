@@ -369,6 +369,22 @@ final class RunCoordinator: NSObject,
                 // 行粘贴跨段同走 replaceRunSpan 的
                 // 行分发。
                 if text == "\n" {
+                    // 终点段首归一（线 P 异常2）：选
+                    // 区终点在后段段首时分隔符已在
+                    // 位——回车不切分，整段替换 "\n"
+                    // 的归一支直接落光标于后段段首
+                    // （两拍切分会多立一空段）。
+                    let endOff = range.location
+                        + range.length
+                    if let k = runMap.segments
+                        .firstIndex(where: {
+                            $0.range.location == endOff
+                        }), k > idxs.lowerBound {
+                        replaceRunSpan(
+                            tv: tv, range: range,
+                            text: text)
+                        return false
+                    }
                     guard let junction = replaceRunSpan(
                         tv: tv, range: range, text: "")
                     else { return false }
