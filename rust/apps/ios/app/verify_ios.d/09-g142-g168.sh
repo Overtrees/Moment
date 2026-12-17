@@ -1862,6 +1862,29 @@ if census @f "$EMODELALL" 'func stageBgSheetColor' P 'func flushStagedBg' P \
 else
   bad "BG164-9 pop 窗暂存漂移"
 fi
+# SIMTAP-1 景真点链锁（线 S：BG-COLOR-HOLD 三层红同类残留一次改齐——
+# 估式坐标落空/动画期陈旧帧/idb 派发停滞 108s 超等待窗）：真点与采样
+# 认实测帧通道（moreBtnFrame/bgRowFrame/逐钮帧/backBtnFrame），估式
+# 回落改显式 FAIL frame-missing 零回潮；idb 依赖等待窗与轮询环统一
+# 锚 120s；设备常数改窗高派生。行为面由各景真点断言守，负对照 =
+# 本锁 A 腿（任一估式回潮即红）。
+if census @f MomentSimBgColorHold.swift 'frame-missing' P 'w - 39' A 'f.maxY - 35' A \
+   @f MomentSimCaretJump.swift 'bgpop more FAIL' P 'bgpop bgrow FAIL' P 'w - 39' A 'menuPanelH ?? 272' A 'stepWait(120' '>=3' \
+   @f MomentSimLineXC1.swift 'atomPanelSaveFrame' P 'atomPanelCancelFrame' P 'maxX - 40' A 'maxX - 130' A 'stepWait(120' '>=7' \
+   @f MomentEditorPanelFocus.swift 'panelSaveFrameProbe' P 'panelCancelFrameProbe' P \
+   @f MomentSimKbAvoid.swift 'winH - 99' P 'maxY - 775' A 'stepWait(120' '>=6' \
+   @f MomentSimKbSlashInsert.swift 'winH - 174' P 'maxY - 700' A 'stepWait(120' P \
+   @f MomentSimCaretEnter.swift 'stepWait(120' '>=2' \
+   @f MomentSimBgPopFlush.swift 'stepFast(120' '>=2' 'frame-missing' P \
+   @f MomentSimSelfVerify.swift 'backBtnFrame' P 'winW - 39' A \
+   @f MomentEditorHeader.swift 'backBtnFrame' P \
+   @f MomentSimNext.swift '0..<120' P \
+   @f MomentSimMixHeadBold.swift '0..<120' '>=2' \
+   @f MomentSimAuditMd.swift '0..<120' P; then
+  ok "SIMTAP-1 景真点链锁（实测帧通道 + 估式零回潮 + 等待窗锚 120s）"
+else
+  bad "SIMTAP-1 景真点链漂移"
+fi
 echo "[165] 桥实况调度根治（fix_live_activity_scheduling：连接态长驻退役——起落只归实际调用、静默窗 5s 收口、启动清扫遗留；组号沿革：本线自编 [160] LA160，0.9.84 组版按合流序顺延改判 [165] LA165（BG 线同批自编 [160] 先行顺延 [164]），锁值/判据一字不动）"
 # LA165-1 调度纯核心行为表驱动：MomentLive Activity.swift 与内嵌断言体一起以宿主 swiftc编译运行——
 # 首工作 start 恰一次/活跃期 refresh不重建/末次结束落窗、窗前 tick 不收口、窗到零；负对照三件：

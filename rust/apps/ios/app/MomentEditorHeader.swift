@@ -236,6 +236,9 @@ private var backButton: some View {
     // 无障碍标签（audit_full_20261129 G-9）：
     // 包内既有 editor.back_aria 键此前零消费。
     .accessibilityLabel(Lang.t("editor.back_aria"))
+    // 返回钮帧量测（线 S）：自检采样认实测帧，
+    // 非 @Published 回写与 moreBtnFrame 同纪律。
+    .modifier(FrameMeasure { ui.backBtnFrame = $0 })
 }
 
 /// 标题坞（原 iPhone 布局单点）：非紧凑态头像 72

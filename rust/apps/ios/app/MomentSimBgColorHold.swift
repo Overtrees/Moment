@@ -65,7 +65,10 @@ extension AuditMdRunner {
     }
     func bgcOpenSheet(_ tag: String,
                               _ attempt: Int = 0) {
-        stepWait(30, {
+        // 等帧窗 120s 锚 idb 派发延迟上界（线 S）：
+        // 帧未量得不回落估式坐标，超时显式 FAIL
+        // 记 frame-missing，红可归因。
+        stepWait(120, {
             guard let f = self.bgcUI?.moreBtnFrame
             else { return false }
             return f.width > 0 && f.height > 0
@@ -90,15 +93,12 @@ extension AuditMdRunner {
                 self.bgFlush()
                 self.bgcTap("more-\(tag)", f.midX, f.midY)
             } else {
-                let win = UIApplication.shared
-                    .connectedScenes
-                    .compactMap { $0 as? UIWindowScene }
-                    .flatMap(\.windows)
-                    .first(where: \.isKeyWindow)
-                let w = win?.bounds.width ?? 393
-                let top = win?.safeAreaInsets.top ?? 59
-                self.bgcTap("more-\(tag)", w - 39,
-                            top + 30)
+                // 帧缺失显式 FAIL（线 S）：旧回落
+                // 安全区估式正是 CI 50030099753
+                // 落空点，静默点估式不可归因。
+                self.log("bgcolor more-frame FAIL"
+                    + " frame-missing tag=\(tag)")
+                self.bgFlush()
             }
         }
         // 导出面板误开恢复：等菜单面在位后，导出
@@ -172,9 +172,14 @@ extension AuditMdRunner {
                 self.bgFlush()
                 self.bgcTap("bgrow-\(tag)", f.midX, f.midY)
             } else {
-                let f = ui?.menuPanelFrame ?? .zero
-                self.bgcTap("bgrow-\(tag)", f.midX,
-                            f.maxY - 35)
+                // 稳定帧未量得显式 FAIL（线 S）：旧
+                // 回落面板帧推算在动画期陈旧落错
+                // 行（CI 50037584257），不静默点。
+                self.log("bgcolor bgrow-frame FAIL"
+                    + " frame-missing tag=\(tag)"
+                    + " showMenu=\(ui?.showMenu == true ? 1 : 0)"
+                    + " showExport=\(ui?.showExport == true ? 1 : 0)")
+                self.bgFlush()
             }
         }
         // 等待窗 120s 锚 idb 派发延迟：真点由
@@ -434,11 +439,17 @@ extension AuditMdRunner {
         }
         // 移除色回落默认（真点移除钮）。
         bgcOpenSheet("rm")
-        stepWait(10, {
+        stepWait(120, {
             (self.bgcUI?.bgRemoveFrame?.width ?? 0)
                 > 0
         }) { _ in
-            let f = self.bgcUI?.bgRemoveFrame ?? .zero
+            guard let f = self.bgcUI?.bgRemoveFrame,
+                  f.width > 0 else {
+                self.log("bgcolor remove-frame FAIL"
+                    + " frame-missing")
+                self.bgFlush()
+                return
+            }
             self.bgcTap("remove", f.midX, f.midY)
         }
         bgcWaitDismissed()

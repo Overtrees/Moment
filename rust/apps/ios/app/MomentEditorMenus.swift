@@ -776,12 +776,14 @@ extension EditorView {
                 .padding(.horizontal, 14)
                 .frame(minWidth: 76, minHeight: 44)
                 .dialogButtonGlass()
+                .background { panelCancelFrameProbe }
                 Button(Lang.t("slash.link_insert")) { submitLinkForm() }
                     .font(FontFactory.font(size: f13, weight: .bold))
                     .foregroundStyle(T.onAccent)
                     .padding(.horizontal, 14)
                     .frame(minWidth: 76, minHeight: 44)
                     .dialogButtonGlass(tint: T.accent)
+                    .background { panelSaveFrameProbe }
             }
             .background { panelBtnFrameProbe }
         }

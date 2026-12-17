@@ -621,7 +621,7 @@ jobs:
                 idb ui tap --udid "$UDID" "$TX" "$TY" || echo "idb tap FAILED"
                 sleep 3
                 echo "--- diag after tap"; grep -a -o "EDIT [^\"]*" "$CONTAINER/Library/Application Support/diag/today.json" 2>/dev/null | tail -15 || true
-                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 180 || true
+                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 360 || true
                 bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
                 cp "$CONTAINER/Library/Application Support/diag/today.json" sim-diag.json 2>/dev/null || find "$CONTAINER" -name today.json -exec cp {} sim-diag.json \; 2>/dev/null || true
                 cp "$CONTAINER/Documents/audit-md-${scene}.txt" "audit-md-${scene}.txt" 2>/dev/null || true
@@ -644,7 +644,7 @@ jobs:
                 sleep 3
                 for i in $(seq 1 5); do grep -q -a "kbavoid tapped ok=1" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; idb ui tap --udid "$UDID" "$TX" "$TY" && echo "idb re-tap $i ok" || echo "idb re-tap $i FAILED"; sleep 3; done
                 bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
-                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 150 || true ;;
+                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 300 || true ;;
               kb-avoid)
                 for i in $(seq 1 60); do grep -q -a "kbavoid target" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
                 cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
@@ -656,10 +656,10 @@ jobs:
                 idb ui tap --udid "$UDID" "$TX" "$TY" && echo "idb tap ok" || echo "idb tap FAILED"
                 sleep 3
                 bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
-                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 150 || true ;;
+                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 300 || true ;;
               kb-slash-insert)
                 # 落焦走 becomeFirstResponder（真点空段坐标三跑不稳实证），workflow 只等景 DONE
-                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 180 || true ;;
+                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 300 || true ;;
               kb-avoid-tail)
                 for i in $(seq 1 60); do grep -q -a "kbavoidtail target" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
                 cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
@@ -688,7 +688,7 @@ jobs:
                 idb ui tap --udid "$UDID" "$TX" "$TY" && echo "idb tap blank ok" || echo "idb tap blank FAILED"
                 sleep 3
                 bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-blank.png" || true
-                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 180 || true ;;
+                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 360 || true ;;
               kb-card-blank)
                 for i in $(seq 1 60); do grep -q -a "kbcardblank card " "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
                 cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
@@ -708,27 +708,27 @@ jobs:
                 idb ui tap --udid "$UDID" "$TX" "$TY" && echo "idb tap blank ok" || echo "idb tap blank FAILED"
                 sleep 3
                 bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-blank.png" || true
-                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 180 || true ;;
+                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 360 || true ;;
               bg-popup-kb)
-                for i in $(seq 1 60); do grep -q -a "bgpop more" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
+                for i in $(seq 1 150); do grep -q -a "bgpop more" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
                 cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
                 bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-before.png" || true
                 export PATH=/tmp/idbvenv/bin:$PATH
                 TX=$(grep -a -m 1 "bgpop more" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.* x=([0-9]+).*/\1/')
                 TY=$(grep -a -m 1 "bgpop more" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.* y=([0-9]+).*/\1/')
                 idb ui tap --udid "$UDID" "$TX" "$TY" && echo "idb tap more ok" || echo "idb tap more FAILED"
-                for i in $(seq 1 60); do grep -q -a "bgpop bgrow" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
+                for i in $(seq 1 150); do grep -q -a "bgpop bgrow" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
                 cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
                 TX=$(grep -a -m 1 "bgpop bgrow" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.* x=([0-9]+).*/\1/')
                 TY=$(grep -a -m 1 "bgpop bgrow" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.* y=([0-9]+).*/\1/')
                 idb ui tap --udid "$UDID" "$TX" "$TY" && echo "idb tap bgrow ok" || echo "idb tap bgrow FAILED"
                 sleep 3
                 bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
-                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 150 || true ;;
+                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 240 || true ;;
               bg-color-hold|bg-pop-flush)
                 export PATH=/tmp/idbvenv/bin:$PATH
                 TAPPED=0
-                for i in $(seq 1 400); do
+                for i in $(seq 1 600); do
                   F="$CONTAINER/Documents/audit-md-${scene}.txt"
                   if [ -f "$F" ]; then
                     N=$(grep -a -c "bgcolor tap " "$F" || true)
@@ -746,7 +746,7 @@ jobs:
                   sleep 2
                 done
                 bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-end.png" || true
-                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 60 || true ;;
+                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 120 || true ;;
               search-hold-form)
                 export PATH=/tmp/idbvenv/bin:$PATH
                 case ",$TARGETS," in
@@ -795,7 +795,7 @@ jobs:
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 240 || true
                 cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true ;;
               audit-md-a|audit-md-b|audit-md-mix|audit-md-matrix|audit-md-slashseq|first-line-quote|existing-mix|mix-head-bold|atom-input-overflow|caret-anchor|formula-caret|slash-head|edit-bar|caret-jump-head|atom-panel|callout-parity|home-search-kb|home-grid-cols|linex-a|linex-c1|linex-c2|linex-b|search-hold|search-hold-raw|kb-search-*|kb-corner2-*|kb-plain-field|imgtext-sheet-kb*|kb-paint-appearance|next-*|atom-all*|launch-underlay|launch-underlay-top)
-                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 240 || true ;;
+                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 600 || true ;;
               empty-note)
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 420 || true ;;
               audit-mid4)
@@ -1095,7 +1095,7 @@ jobs:
               cat "audit-md-${scene}.txt" || true
               P=$(grep -a -c "^PASS" "audit-md-${scene}.txt" || true)
               echo "SELFVERIFY-DARK inapp pass=$P"
-              [ "$P" = "5" ] && ! grep -a -q "^FAIL" "audit-md-${scene}.txt" || { echo "SELFVERIFY-DARK INAPP FAIL"; exit 1; }
+              [ "$P" = "6" ] && ! grep -a -q "^FAIL" "audit-md-${scene}.txt" || { echo "SELFVERIFY-DARK INAPP FAIL"; exit 1; }
               python3 -m pip install --quiet pillow 2>/dev/null || pip3 install --quiet pillow || true
               python3 scripts/dark_scene_scan.py --selftest || { echo "DARK-SCAN SELFTEST FAIL"; exit 1; }
               LIGHT_ARG=""

@@ -227,5 +227,17 @@ extension EditorView {
             .onAppear { editor.atomPanelBtnFrame = geo.frame(in: .global) }
             .onChange(of: geo.frame(in: .global)) { editor.atomPanelBtnFrame = $0 } }
     }
+    // 逐钮帧探针（线 S）：保存/取消钮各挂一支，
+    // 真点坐标认逐钮实测帧不认行内偏移。
+    var panelSaveFrameProbe: some View {
+        GeometryReader { geo in Color.clear
+            .onAppear { editor.atomPanelSaveFrame = geo.frame(in: .global) }
+            .onChange(of: geo.frame(in: .global)) { editor.atomPanelSaveFrame = $0 } }
+    }
+    var panelCancelFrameProbe: some View {
+        GeometryReader { geo in Color.clear
+            .onAppear { editor.atomPanelCancelFrame = geo.frame(in: .global) }
+            .onChange(of: geo.frame(in: .global)) { editor.atomPanelCancelFrame = $0 } }
+    }
 
 }

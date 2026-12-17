@@ -166,6 +166,8 @@ extension AuditMdRunner {
                 }
                 self.ed.atomPanelFrame = nil
                 self.ed.atomPanelBtnFrame = nil
+                self.ed.atomPanelSaveFrame = nil
+                self.ed.atomPanelCancelFrame = nil
                 self.ed.atomEdit =
                     EditorModel.AtomEditState(
                         blockId: "am-target",
@@ -600,55 +602,82 @@ extension AuditMdRunner {
                         f.minY < winH - 1 ? f.minY : 0
                 }
             }
-        stepWait(30, {
-            BgPopupProbe.kbTop > 0
-                && self.ed.editingBlockId != nil
+        // 真点认实测帧（线 S）：••• 与背景行复用
+        // moreBtnFrame/bgRowFrame 量测通道，删安
+        // 全区估式与面板推算（与 BgColorHold 已
+        // 根治落空估式逐字相同）；帧缺失显式
+        // FAIL frame-missing 不静默落空。等待窗
+        // 120s 锚 idb 派发延迟上界（108s 实证）。
+        stepWait(120, {
+            guard BgPopupProbe.kbTop > 0,
+                  self.ed.editingBlockId != nil,
+                  let f = EditorView.EditorUI
+                      .simCurrent?.moreBtnFrame
+            else { return false }
+            return f.width > 0 && f.height > 0
         }) { ok in
-            let win = UIApplication.shared
-                .connectedScenes
-                .compactMap { $0 as? UIWindowScene }
-                .flatMap(\.windows)
-                .first(where: \.isKeyWindow)
-            let w = win?.bounds.width ?? 393
-            let top = win?.safeAreaInsets.top ?? 59
-            self.log("bgpop more x=\(Int(w - 39))"
-                + " y=\(Int(top + 30))"
+            guard ok,
+                  let f = EditorView.EditorUI
+                      .simCurrent?.moreBtnFrame,
+                  f.width > 0 else {
+                self.log("bgpop more FAIL"
+                    + " frame-missing"
+                    + " kbTop=\(Int(BgPopupProbe.kbTop))"
+                    + " editing=\(self.ed.editingBlockId ?? "nil")")
+                self.bgFlush()
+                return
+            }
+            self.log("bgpop more x=\(Int(f.midX))"
+                + " y=\(Int(f.midY))"
                 + " kbTop=\(Int(BgPopupProbe.kbTop))"
                 + " editing=\(self.ed.editingBlockId ?? "nil")"
-                + " ok=\(ok ? 1 : 0)")
+                + " ok=1")
             self.bgFlush()
         }
-        stepWait(40, {
-            EditorView.EditorUI.simCurrent?
-                .showMenu == true
+        // 背景行认稳定帧：面板进场动画期行帧逐帧
+        // 漂移，连续两轮轮询不变才认落定（与
+        // BgColorHold 同判据，CI 50043618063）。
+        var bgRowLast: CGRect? = nil
+        var bgRowStable = 0
+        stepWait(120, {
+            guard let ui = EditorView.EditorUI
+                      .simCurrent,
+                  ui.showMenu, !ui.showExport,
+                  let f = ui.bgRowFrame,
+                  f.width > 0, f.height > 0 else {
+                bgRowLast = nil
+                bgRowStable = 0
+                return false
+            }
+            if f == bgRowLast {
+                bgRowStable += 1
+            } else {
+                bgRowLast = f
+                bgRowStable = 0
+            }
+            return bgRowStable >= 2
         }) { ok in
             let ui = EditorView.EditorUI.simCurrent
-            let f = ui?.menuPanelFrame ?? .zero
-            // 背景行 = 面板末行：面板顶 = safeTop+56，
-            // 内容高 menuPanelH 实测，末行中心 =
-            // 顶+内容高-35（frame 受键盘期限高钳制，
-            // 不认 frame.maxY，run49549773672 实证
-            // 点中导出行）。
-            let win = UIApplication.shared
-                .connectedScenes
-                .compactMap { $0 as? UIWindowScene }
-                .flatMap(\.windows)
-                .first(where: \.isKeyWindow)
-            let top = (win?.safeAreaInsets.top ?? 62)
-                + 56
-            let bgY = top + (ui?.menuPanelH ?? 272)
-                - 35
+            guard ok, let f = ui?.bgRowFrame,
+                  f.width > 0 else {
+                self.log("bgpop bgrow FAIL"
+                    + " frame-missing"
+                    + " menu=\(ui?.showMenu == true ? 1 : 0)"
+                    + " kbTop=\(Int(BgPopupProbe.kbTop))")
+                self.bgFlush()
+                return
+            }
             self.log("bgpop bgrow"
                 + " x=\(Int(f.midX))"
-                + " y=\(Int(bgY))"
+                + " y=\(Int(f.midY))"
                 + " frameY=\(Int(f.minY))"
                 + " frameH=\(Int(f.height))"
                 + " panelH=\(Int(ui?.menuPanelH ?? 0))"
-                + " menu=\(ok ? 1 : 0)"
+                + " menu=1"
                 + " kbTop=\(Int(BgPopupProbe.kbTop))")
             self.bgFlush()
         }
-        stepWait(40, {
+        stepWait(120, {
             EditorView.EditorUI.simCurrent?
                 .showBgSheet == true
         }) { ok in

@@ -107,8 +107,9 @@ extension AuditMdRunner {
                 + " y=\(Int(pt.y))")
             self.xc1Flush()
         }
-        // workflow 真点原子开面板。
-        stepWait(60, { self.ed.atomEdit != nil }) { ok in
+        // workflow 真点原子开面板。idb 依赖等待窗
+        // 120s 锚派发延迟上界（线 S，108s 实证）。
+        stepWait(120, { self.ed.atomEdit != nil }) { ok in
             guard ok, let pf = self.ed.atomPanelFrame
             else {
                 self.log("linexc1 panel-open FAIL")
@@ -121,7 +122,7 @@ extension AuditMdRunner {
             self.xc1Flush()
         }
         // workflow 点草稿框：断言面板框持焦。
-        stepWait(60, {
+        stepWait(120, {
             guard let tv = self.ed
                 .tvForBlock("xc1-target")
             else { return false }
@@ -132,15 +133,22 @@ extension AuditMdRunner {
             let pass = ok
             self.log("linexc1 draft-focus"
                 + " \(pass ? "PASS" : "FAIL")")
-            if let bf = self.ed.atomPanelBtnFrame {
+            // 保存钮认逐钮实测帧（线 S）：行帧内
+            // 偏移假设钮宽间距，布局变更即落空；
+            // 帧缺失显式 FAIL 不静默发坐标。
+            if let sf = self.ed.atomPanelSaveFrame,
+               sf.width > 0 {
                 self.log("linexc1 save"
-                    + " x=\(Int(bf.maxX - 40))"
-                    + " y=\(Int(bf.midY))")
+                    + " x=\(Int(sf.midX))"
+                    + " y=\(Int(sf.midY))")
+            } else {
+                self.log("linexc1 save FAIL"
+                    + " frame-missing")
             }
             self.xc1Flush()
         }
         // workflow 点保存：断言 tv 持焦且落点原子后。
-        stepWait(60, {
+        stepWait(120, {
             self.ed.atomEdit == nil
                 && (self.ed.tvForBlock("xc1-target")?
                     .isFirstResponder ?? false)
@@ -181,20 +189,24 @@ extension AuditMdRunner {
                 + " y=\(Int(pt.y))")
             self.xc1Flush()
         }
-        stepWait(60, { self.ed.atomEdit != nil }) { ok in
+        stepWait(120, { self.ed.atomEdit != nil }) { ok in
             let snap = self.ed.prePanelCaret
             self.log("linexc1 snapshot"
                 + " at=\(snap?.offset ?? -1)"
                 + "+\(snap?.selLen ?? -1)"
                 + " open=\(ok ? 1 : 0)")
-            if let bf = self.ed.atomPanelBtnFrame {
+            if let cf = self.ed.atomPanelCancelFrame,
+               cf.width > 0 {
                 self.log("linexc1 cancel"
-                    + " x=\(Int(bf.maxX - 130))"
-                    + " y=\(Int(bf.midY))")
+                    + " x=\(Int(cf.midX))"
+                    + " y=\(Int(cf.midY))")
+            } else {
+                self.log("linexc1 cancel FAIL"
+                    + " frame-missing")
             }
             self.xc1Flush()
         }
-        stepWait(60, {
+        stepWait(120, {
             self.ed.atomEdit == nil
                 && (self.ed.tvForBlock("xc1-target")?
                     .isFirstResponder ?? false)
@@ -225,20 +237,25 @@ extension AuditMdRunner {
             self.type("/", into: self.target())
         }
         step(0.8) { self.ed.applySlash("link") }
-        stepWait(20, {
+        stepWait(120, {
             self.ed.linkFormBlockId != nil
-                && self.ed.atomPanelBtnFrame != nil
+                && (self.ed.atomPanelCancelFrame?
+                    .width ?? 0) > 0
         }) { ok in
             self.log("linexc1 link-open"
                 + " \(ok ? "PASS" : "FAIL")")
-            if let bf = self.ed.atomPanelBtnFrame {
+            if let cf = self.ed.atomPanelCancelFrame,
+               cf.width > 0 {
                 self.log("linexc1 linkcancel"
-                    + " x=\(Int(bf.maxX - 130))"
-                    + " y=\(Int(bf.midY))")
+                    + " x=\(Int(cf.midX))"
+                    + " y=\(Int(cf.midY))")
+            } else {
+                self.log("linexc1 linkcancel FAIL"
+                    + " frame-missing")
             }
             self.xc1Flush()
         }
-        stepWait(60, {
+        stepWait(120, {
             self.ed.linkFormBlockId == nil
                 && (self.ed.tvForBlock("xc1-target")?
                     .isFirstResponder ?? false)

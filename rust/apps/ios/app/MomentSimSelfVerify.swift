@@ -172,11 +172,25 @@ extension ListView {
                 + " avatar=\(Int(af.minX)),"
                 + "\(Int(af.minY)),\(Int(af.width))"
                 + "x\(Int(af.height))")
-            let iconY = af.minY + 23
-            lines.append(
-                "geom back=39,\(Int(iconY))"
-                + " more=\(Int(winW - 39)),"
-                + "\(Int(iconY))")
+            // 返回/更多采样点认逐钮实测帧中心
+            // （线 S）：旧布局常数派生（39/winW-39/
+            // avatar+23）顶栏布局变更即采样错位；
+            // 帧缺失记 FAIL 不发估式几何。
+            let backF = EditorView.EditorUI
+                .simCurrent?.backBtnFrame
+            let moreF = EditorView.EditorUI
+                .simCurrent?.moreBtnFrame
+            let framesOk = (backF?.width ?? 0) > 0
+                && (moreF?.width ?? 0) > 0
+            chk("header-frames", framesOk,
+                framesOk ? "" : "frame-missing")
+            if framesOk, let backF, let moreF {
+                lines.append(
+                    "geom back=\(Int(backF.midX)),"
+                    + "\(Int(backF.midY))"
+                    + " more=\(Int(moreF.midX)),"
+                    + "\(Int(moreF.midY))")
+            }
             if let field = svFindTitleField() {
                 chk("title-field", true)
                 let ff = field.convert(

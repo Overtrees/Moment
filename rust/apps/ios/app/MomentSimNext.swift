@@ -973,7 +973,7 @@ extension AuditMdRunner { // 已有笔记真机形态：混排段+引用/代码�
                     continue }
                 let w = tv.convert(f, to: nil); self.log("existing target \(bid) x=\(Int(w.minX + 40)) y=\(Int(w.midY))") }
             self.snap("existing", "before"); dump() }
-        var plain2Sent = false; for _ in 0..<70 { step(1) { if let st = self.ed.atomEdit {
+        var plain2Sent = false; for _ in 0..<120 { // 环 120s 锚 idb 延迟（线 S） step(1) { if let st = self.ed.atomEdit {
                 self.log("existing opened \(st.type):\(st.atomId)"); self.ed.atomEdit = nil }
             self.log("existing poll edit=\(self.ed.editingBlockId ?? "nil") focus=\(self.ed.focusBlockId ?? "nil")")
             if !plain2Sent, self.ed.editingBlockId == "ex-code", let tv = self.ed.tvForBlock("ex-plain"),

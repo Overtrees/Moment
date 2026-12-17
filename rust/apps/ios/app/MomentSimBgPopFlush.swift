@@ -67,7 +67,10 @@ extension AuditMdRunner {
             }
             self.bgcTap("dot-pf", f.midX, f.midY)
         }
-        stepFast(40, {
+        // 等待窗 120s 锚 idb 派发延迟（线 S）：
+        // 40s 窗小于 48s/108s 停滞实证，快轮询
+        // 粒度不变、窗内 pop 语义不变。
+        stepFast(120, {
             self.bgcUI?.bgClosing == true
         }) { ok in
             let hex = BgSheetView.bgColors[2]
@@ -105,14 +108,20 @@ extension AuditMdRunner {
         }
         // 腿2：移除色同窗 pop，落盘须已摘除。
         bgcOpenSheet("pr")
-        stepWait(10, {
+        stepWait(120, {
             (self.bgcUI?.bgRemoveFrame?.width ?? 0)
                 > 0
         }) { _ in
-            let f = self.bgcUI?.bgRemoveFrame ?? .zero
+            guard let f = self.bgcUI?.bgRemoveFrame,
+                  f.width > 0 else {
+                self.log("bgpop remove-frame FAIL"
+                    + " frame-missing")
+                self.bgFlush()
+                return
+            }
             self.bgcTap("remove-pf", f.midX, f.midY)
         }
-        stepFast(40, {
+        stepFast(120, {
             self.bgcUI?.bgClosing == true
         }) { ok in
             let inWindow = ok

@@ -79,7 +79,10 @@ extension AuditMdRunner {
                 .simCurrent?
                 .scrollViewByKey["single"]?.sv {
                 let w0 = tv.convert(f, to: nil)
-                let dy = w0.maxY - 775
+                // 目标行底锚窗高派生（线 S）：874 高设备
+                // winH-99=775 逐值不变，不认设备常数。
+                let winH = tv.window?.bounds.height ?? 874
+                let dy = w0.maxY - (winH - 99)
                 if abs(dy) > 1 {
                     sv.setContentOffset(
                         CGPoint(
@@ -104,7 +107,7 @@ extension AuditMdRunner {
                     atomically: true, encoding: .utf8)
         }
         // workflow idb 真点窗口：等键盘升起+落焦。
-        stepWait(80, {
+        stepWait(120, {
             KbAvoidProbe.kbTop > 0
                 && (self.ed.editingBlockId
                     == "kba-target"
@@ -254,7 +257,7 @@ extension AuditMdRunner {
                     "audit-md-\(self.scene).txt"),
                     atomically: true, encoding: .utf8)
         }
-        stepWait(40, {
+        stepWait(120, {
             KbAvoidProbe.kbTop > 0
                 && (self.ed.editingBlockId
                     == "kbt-target"
@@ -320,7 +323,7 @@ extension AuditMdRunner {
                     "audit-md-\(self.scene).txt"),
                     atomically: true, encoding: .utf8)
         }
-        stepWait(80, {
+        stepWait(120, {
             self.ed.editingBlockId == KbAvoidTailMid.id
                 || self.ed.focusBlockId
                     == KbAvoidTailMid.id
@@ -409,7 +412,7 @@ extension AuditMdRunner {
                     "audit-md-\(self.scene).txt"),
                     atomically: true, encoding: .utf8)
         }
-        stepWait(40, {
+        stepWait(120, {
             self.ed.blocks.count
                 > KbAvoidTailMid.blockCount
                 && (self.ed.editingBlockId
@@ -602,7 +605,7 @@ extension AuditMdRunner {
                     "audit-md-\(self.scene).txt"),
                     atomically: true, encoding: .utf8)
         }
-        stepWait(40, {
+        stepWait(120, {
             KbAvoidProbe.kbTop > 0
                 && (self.ed.editingBlockId
                     == "kbc-card-7"
@@ -665,7 +668,7 @@ extension AuditMdRunner {
                     "audit-md-\(self.scene).txt"),
                     atomically: true, encoding: .utf8)
         }
-        stepWait(40, {
+        stepWait(120, {
             self.ed.blocks.count
                 > KbCardBlankState.blockCount
                 && (self.ed.editingBlockId

@@ -413,11 +413,7 @@ struct EditorView: View {
         /// 导出面板实测内容高（同 bgSheetH 机制）：
         /// 帧高 = min(实测, 视口 − 67)，超高内滚。
         @Published var exportPanelH: CGFloat = 0
-        /// ••• 菜单面板帧（window 坐标，面板呈现
-        /// 处 GeometryReader 回写，非 @Published
-        /// 量测通道，与 viewW/viewH 同纪律）：自
-        /// 检驱动 menuPanel 面的 frame/renderedH
-        /// 来源（U1）。
+        /// ••• 菜单面板帧（window 坐标，GeometryReader 回写量测通道）：自检 menuPanel 面 frame 来源（U1）。
         var menuPanelFrame: CGRect? = nil
         /// ••• 钮帧（window 坐标，钮面 Geometry-
         /// Reader 回写，非 @Published 量测通道）：
@@ -433,6 +429,8 @@ struct EditorView: View {
         /// 落错行实证 CI 50037584257/50043618063）。
         var bgRowFrame: CGRect? = nil
         var exportBackFrame: CGRect? = nil
+        /// 返回钮帧量测通道（线 S）：采样认实测帧不认布局常数。
+        var backBtnFrame: CGRect? = nil
     }
 
     // 编辑页口径（Web .detail/.editor-fab/.editor-title-dock）：

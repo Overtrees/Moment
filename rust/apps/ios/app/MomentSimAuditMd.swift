@@ -797,7 +797,7 @@ extension AuditMdRunner { // sel-pingpong：真机 08-04 形态，13字普通末
             self.log("selping target below x=\(Int(w.midX)) y=\(Int(w.maxY + 90))")
             self.log("selping target plain x=\(Int(caretX)) y=\(Int(w.midY)) seg=\(self.fmt(w.minX)),\(self.fmt(w.minY)),\(self.fmt(w.width))x\(self.fmt(w.height))")
             self.snap("selping", "before"); dump() }
-        for _ in 0..<60 { step(1) { self.log("selping poll edit=\(self.ed.editingBlockId ?? "nil") focus=\(self.ed.focusBlockId ?? "nil") sel=\(self.ed.tvForBlock("sp-plain")?.selectedRange.location ?? -1) blocks=\(self.ed.blocks.map(\.id).joined(separator: ","))"); dump() } }
+        for _ in 0..<120 { step(1) { self.log("selping poll edit=\(self.ed.editingBlockId ?? "nil") focus=\(self.ed.focusBlockId ?? "nil") sel=\(self.ed.tvForBlock("sp-plain")?.selectedRange.location ?? -1) blocks=\(self.ed.blocks.map(\.id).joined(separator: ","))"); dump() } }
         step(0.5) { self.log("selping \(self.ed.editingBlockId == "sp-plain" ? "PASS settled" : "FAIL not-settled") edit=\(self.ed.editingBlockId ?? "nil")"); self.snap("selping", "after"); dump() }
     }
 }

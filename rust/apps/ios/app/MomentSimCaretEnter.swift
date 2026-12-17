@@ -89,8 +89,9 @@ extension AuditMdRunner {
             if ok { self.ceTarget("ca-plain", "align") }
             else { self.log("ce align FAIL no-tv") }
         }
-        // 等 workflow 真 tap 落编辑态（最长 40s）。
-        stepWait(40, {
+        // 等 workflow 真 tap 落编辑态（窗 120s 锚
+        // idb 派发延迟上界，线 S）。
+        stepWait(120, {
             self.ed.editingBlockId == "ca-plain"
         }) { ok in
             self.log("ce align tapped ok=\(ok ? 1 : 0)")
@@ -199,7 +200,7 @@ extension AuditMdRunner {
             if ok { self.ceTarget("ce-plain", "enter") }
             else { self.log("ce enter FAIL no-tv") }
         }
-        stepWait(40, {
+        stepWait(120, {
             self.ed.editingBlockId == "ce-plain"
         }) { ok in
             self.log("ce enter tapped ok=\(ok ? 1 : 0)")

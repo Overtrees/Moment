@@ -672,7 +672,7 @@ extension AuditMdRunner {
             self.snap("marktap", "before")
             self.mhbDump()
         }
-        for _ in 0..<90 {
+        for _ in 0..<120 {
             step(1) {
                 if let st = self.ed.atomEdit {
                     self.log("marktap opened"
@@ -784,7 +784,7 @@ extension AuditMdRunner {
         // 认；闩锁防 editing 持续逐秒重记。
         var mdOpened = 0
         var mdPlainLogged = false
-        for _ in 0..<90 {
+        for _ in 0..<120 {
             step(1) {
                 if let st = self.ed.atomEdit {
                     mdOpened += 1

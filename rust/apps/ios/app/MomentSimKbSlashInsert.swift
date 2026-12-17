@@ -72,7 +72,9 @@ extension AuditMdRunner {
                     .simCurrent?
                     .scrollViewByKey["single"]?.sv {
                     let w0 = tv.convert(cr, to: nil)
-                    let dy = w0.maxY - 700
+                    // 锚窗高派生（线 S）：874-174=700 逐值不变。
+                    let winH = tv.window?.bounds.height ?? 874
+                    let dy = w0.maxY - (winH - 174)
                     if abs(dy) > 1 {
                         sv.setContentOffset(
                             CGPoint(
@@ -90,7 +92,7 @@ extension AuditMdRunner {
             }
             self.log("kbslashinsert focus ok=\(ok ? 1 : 0)")
         }
-        stepWait(60, {
+        stepWait(120, {
             KbAvoidProbe.kbTop > 0
                 && (self.ed.editingBlockId
                     == "kbs-target"

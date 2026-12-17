@@ -953,6 +953,10 @@ final class EditorModel: ObservableObject {
     /// 面板/按钮行帧量测通道（线H）：回写 window 系帧供景断言。
     var atomPanelFrame: CGRect? = nil
     var atomPanelBtnFrame: CGRect? = nil
+    /// 面板保存/取消逐钮帧（线 S）：真点认逐钮
+    /// 实测帧中心，不认按钮行帧内偏移估式。
+    var atomPanelSaveFrame: CGRect? = nil
+    var atomPanelCancelFrame: CGRect? = nil
     /// 文本视图弱注册表（block.id → EditorTextView）：
     /// 方向键落焦须直接对目标视图 becomeFirstRes-
     /// ponder + 定选区（手势/按键内同步，不走 focus-

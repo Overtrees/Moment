@@ -925,8 +925,7 @@ extension EditorView {
                     mono: ["codeBlock", "formula",
                            "mathBlock"].contains(
                             editor.atomEdit?.type ?? "")))
-                // 正文框定高 96（线H）：旧 minHeight 72
-                // 弹性撑高抢高顶按钮出框；长草稿框内自滚。
+                // 正文框定高 96（线H）：防弹性撑高顶按钮出框。
                 .frame(height: 96)
                 .padding(.horizontal, 7)
                 .padding(.vertical, 4)
@@ -941,8 +940,7 @@ extension EditorView {
                 .scrollContentBackground(.hidden)
                 .focused($atomDraftFocused)
         }
-        // 内容自然高+按钮账（44+10+24）回写
-        // atomPanelH；测整面板封顶后长不回来。
+        // 内容自然高+按钮账（44+10+24）回写 atomPanelH。
         .onGeometryChange(for: CGFloat.self) {
             $0.size.height
         } action: { newH in
@@ -967,6 +965,7 @@ extension EditorView {
                 .padding(.horizontal, 14)
                 .frame(minWidth: 76, minHeight: 44)
                 .dialogButtonGlass()
+                .background { panelCancelFrameProbe }
                 Button(Lang.t("action.save")) {
                     editor.commitAtomEdit()
                 }
@@ -976,6 +975,7 @@ extension EditorView {
                 .padding(.horizontal, 14)
                 .frame(minWidth: 76, minHeight: 44)
                 .dialogButtonGlass(tint: T.accent)
+                .background { panelSaveFrameProbe }
             }
             .background { panelBtnFrameProbe }
         }
