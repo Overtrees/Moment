@@ -8974,10 +8974,10 @@ echo "[SELFVERIFY] 自验批锁（2026-12-17）：深色/头像/导出失败/横
 SELFVERIFYOUT=$(python3 - <<'PYEOF'
 import glob
 src = {}
-for f in glob.glob("rust/apps/ios/app/*.swift"):
-    src[f.split("/")[-1]] = open(f, encoding="utf-8", errors="ignore").read()
+for f in glob.glob("*.swift"):
+    src[f] = open(f, encoding="utf-8", errors="ignore").read()
 build = ""
-for f in sorted(glob.glob("rust/apps/ios/app/build-app2.d/*.sh")):
+for f in sorted(glob.glob("build-app2.d/*.sh")):
     build += open(f, encoding="utf-8", errors="ignore").read()
 problems = []
 def need(name, cond):
