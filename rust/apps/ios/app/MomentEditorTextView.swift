@@ -287,6 +287,37 @@ final class EditorTextView: UITextView {
     ) -> (baseline: CGFloat, font: UIFont)? {
         guard let lm = textLayoutManager,
               bounds.width > 0 else { return nil }
+        // 段首 offset 基线认段帧首行字形中心单
+        // 源（线 G 2026-12-17 真机：卡片-only
+        // 笔记点空白建行，reveal 钳制账 clamped=0
+        // 却光标仍在键盘顶下 46pt）。旧路经
+        // textLayoutFragment(for:) 取片段：文末
+        // offset（尾随空段段首 == 存储长度）处
+        // 片段归属是边界语义，真机 27.3 回落前
+        // 段（卡片）片段、行选择再落包含行 =
+        // 卡片末行，基线低估约一空行高
+        // （padV+行高≈46pt），reveal 按低估矩形
+        // 推滚、算术收敛而实际落点未达标。就绪
+        // 判据（segmentFrames）与字形中心同出
+        // 枚举 ensuresLayout 单源（computeSeg-
+        // mentFrames），段首基线改认该中心反推，
+        // 量测与就绪同源、不再认片段边界归属；
+        // 中心未落定（布局未跑）回落旧路。
+        if let rc = runCoordinator,
+           let seg = rc.runMap.segments.first(
+               where: { $0.range.location == offset }),
+           let center = rc.segmentFirstLineCenters[
+               seg.block.id] {
+            let f = (offset < textStorage.length
+                ? textStorage.attribute(
+                    .font, at: offset,
+                    effectiveRange: nil) as? UIFont
+                : nil) ?? font
+            if let f {
+                return (center
+                    + (f.ascender + f.descender) / 2, f)
+            }
+        }
         let docStart = lm.documentRange.location
         guard let loc = lm.location(
             docStart, offsetBy: max(0, offset))

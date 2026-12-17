@@ -756,7 +756,7 @@ jobs:
               cat "audit-md-${scene}.txt" || true
               P=$(grep -a -c "kbcardblank .* PASS" "audit-md-${scene}.txt" || true)
               echo "KB-CARD-BLANK pass=$P"
-              [ "$P" = "5" ] && ! grep -a -q "kbcardblank .* FAIL" "audit-md-${scene}.txt" && echo "KB-CARD-BLANK PASS 5/5" || { echo "KB-CARD-BLANK FAIL"; exit 1; }
+              [ "$P" = "7" ] && ! grep -a -q "kbcardblank .* FAIL" "audit-md-${scene}.txt" && echo "KB-CARD-BLANK PASS 7/7" || { echo "KB-CARD-BLANK FAIL"; exit 1; }
             fi
             if [ "$scene" = "edit-bar" ]; then
               # 充能长条去除：五型行首+孤儿pressingId+长文本换行，

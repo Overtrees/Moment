@@ -768,6 +768,19 @@ extension AuditMdRunner {
                 + " offset=\(Int(offset))"
                 + " maxY=\(Int(maxY))"
                 + " atLimit=\(atLimit ? 1 : 0)")
+            // 量测同源：光标底须落在目标段帧底
+            // 邻域（线 G 定因面：文末空段基线回
+            // 落卡片末行时 caretBottom 低于段帧
+            // 底约一空行高，reveal 按低估矩形推
+            // 滚假收敛）。段帧与基线同源后
+            // caretBottom ≈ segBottom+5。
+            let caretseg = segBottom > 0
+                && rowBottom >= segBottom - 2
+                && rowTop <= segBottom + 2
+            self.log("kbcardblank \(tag)-caretseg "
+                + "\(caretseg ? "PASS" : "FAIL")"
+                + " caretBottom=\(Int(rowBottom))"
+                + " segBottom=\(Int(segBottom))")
         }
         if tag == "blank" {
             // 落定稳定：终局偏移不回缩（回缩超
