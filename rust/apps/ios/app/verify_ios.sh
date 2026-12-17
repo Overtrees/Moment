@@ -396,6 +396,7 @@ hasE() { grep -qE -- "$1" "$2"; }
 . "verify_ios.d/09-g142-g168.sh"
 . "verify_ios.d/10-g169-g199.sh"
 . "verify_ios.d/11-g200-g217.sh"
+. "verify_ios.d/12-g265.sh"
 
 # ── 统一收口（2026-12-07 补）：此前仅 01/09 段内有
 # 边界断点（红即 exit 1），11 段等后续段的 bad 只置
