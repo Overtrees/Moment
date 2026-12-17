@@ -1,6 +1,6 @@
 # Moment 全链路工作流（交接手册）
 
-> **文档元信息**：状态【现行】· 适用端【双端】· 最近核对 2026-12-16
+> **文档元信息**：状态【现行】· 适用端【双端】· 最近核对 2026-12-17
 > 定位：全链路工作流交接手册：接管清单、双机分工、落码到交付的命令链、质量门与大批量任务多代理并行批处理机制（8.15）。
 > 事实源：做事流程以本文为准；更新触发：流程、机位或质量门变更时。
 
@@ -1067,7 +1067,7 @@ detached worktree 同口径：HEAD 为 main 祖先且 dirty 属
    均不替代；报绿须标层级（注入模拟 / CDP 真序列 /
    真机），不得互相冒充。
 
-### 8.18 键盘采样面判别链（2026-12-16 定案）
+### 8.18 键盘采样面判别链（2026-12-16 定案，12-17 真机终判通过）
 
 玻璃键盘角区异常先判别再落码：①逐层几何账（frame/
 safeAreaInsets、角区图层账）实证排除安全区/帧适配缺陷；
@@ -1076,7 +1076,143 @@ safeAreaInsets、角区图层账）实证排除安全区/帧适配缺陷；
 在位且帧延展到键盘顶之下、祖先链全透明、无满幅不透明
 前挡层；④四景（搜索/天气×浅/深）像素达标（角区=页底色、
 whitesegs=0）才入包。判别景转产品前逐层对齐层差（R55）。
-判据与事件见 `DEVELOPMENT.md` 六·采样双条件。
+判据与事件见 `DEVELOPMENT.md` 六·采样双条件；红线口径
+R53（`DEVELOPMENT.md` 一.20）。本节下文为可复用机制全账，
+事件证据链见 `docs/reports/fix_ios_launch_underlay_spin_20261216.md`
+与六·采样双条件、六·序位战。
+
+**8.18.1 远程键盘 backdrop 采样模型**
+
+系统玻璃键盘的 backdrop 只采样应用窗层级内的 **UIKit
+绘制面**（layer contents 承载的绘制）：
+
+- **进采样面**：contents 承载的 UIKit 绘制（UIView 自绘、
+  UITextView 内容绘制、卡片真实绘制呈磨砂即此理）。
+- **不进采样面**：SwiftUI 色层（`Color`/`T.bg` 类视图）与
+  `backgroundColor`——涂任何色都无效，涂色机器整套已退役
+  （六·采样双条件-02）。窗背/过渡背/容器背同理不采样。
+- **无面回落**：键盘圆角外角区采不到绘制面时系统回落
+  纯白 (255,255,255)，即「两侧白角」形态；键盘内磨砂区
+  采到页底色呈正常色，故白只出现在圆角外三角。
+- **取面规则**：backdrop 自后向前取首个不透明面——采样
+  链上任一不透明层（祖先链或满幅前挡层）都会被取作
+  采样面截断其后绘制面（8.18.2）。
+
+推论：键盘下必须有一张延展到键盘顶之下的 UIKit 绘制面，
+且它与键盘之间不得有不透明层。编辑页天然满足（UITextView
+绘制满幅），首页/设置页只有 SwiftUI 色层，故白角只在
+非编辑面出现——新面接入键盘时先按此模型查绘制面。
+
+**8.18.2 双条件：承载面 + 采样链无不透明前挡**
+
+R53 双条件须同时成立，缺一即白：
+
+1. **承载面在位**：根 ZStack 背层 `KbBackdropSurface`
+   （`MomentStatusBarRoot.swift`，`MomentApp.swift` 根组装）
+   ——UIViewRepresentable 绘制面，`backgroundColor=T.bgUI`
+   （动态色浅深自适应，单点 `MomentTokens.swift`）、
+   `isOpaque=true`、不交互、identifier `kb-backdrop-surface`
+   认面，`ignoresSafeArea([.container, .keyboard])` 满幅延展
+   到键盘下。放置与序位归 SwiftUI 所有（ZStack 背层恒在
+   内容之下），结构上不可能盖内容。
+2. **采样链无不透明前挡**：面→窗祖先链全透明，且窗内
+   无满幅不透明前挡层。教训实锤：导航 `HostingView` 白底
+   满幅层（frame=窗 bounds、layer.contents=nil、底色不透明）
+   会被 backdrop **取作采样面**（不只是挡）——面在位、
+   coverage 曾报在位、角区仍采白。故前挡判定须认
+   「满幅 + 无 contents + 底色 alpha>0.95」三事实并清之。
+
+窗本体除外：窗底色单点 `T.bgUI`（`MomentSplashHost.swift`
+退出开屏后落定）作兜底，链清后窗底色亦可被采样
+（藏面负对照实证，8.18.4），与承载面同色视觉零变化。
+
+**8.18.3 三点收敛：清链单点与复位时序**
+
+清链实现单点 `KbBackdropChain.clear(window:trait:)`：
+认面后清面→窗祖先链底色+非不透明，再全窗扫满幅无
+contents 不透明层清之（窗本体与面本体除外）。容器侧
+`applyBackdrop()` 另清容器→窗链并调清链单点，只写属性、
+不改层级，布局期幂等。
+
+SwiftUI 会在布局/更新后复位宿主底色（导航 HostingView
+白底、平台宿主不透明），单点清链时序赶不上复位，故
+三调用点收敛——任一时点复位，下个调用点即重认：
+
+| 调用点 | 时点 | 覆盖的复位 |
+|---|---|---|
+| 容器布局 `applyBackdrop()`（`ContainerViewController.viewDidLayoutSubviews`） | 容器布局落定 | 容器/宿主底色复位 |
+| 面更新 `KbBackdropSurface.updateUIView` | SwiftUI 更新面 | 平台宿主不透明复位 |
+| 托管布局落定 `StatusBarHostingController.viewDidLayoutSubviews` | SwiftUI 布局落定后 | 导航 HostingView 白底复位 |
+
+新宿主/新导航层接入时按此表核：复位发生在哪个时点之后，
+清链调用点须在其后；缺时点即补调用点，不在消费方打补丁。
+
+**8.18.4 判别方法（定因 proven 才落码）**
+
+按序执行，结论未出不落码（R55 层差对齐同查）：
+
+1. **几何账排除适配缺陷**：逐层 frame/safeAreaInsets
+   （容器 bounds=窗 bounds、键盘前后 safeAreaInsets.bottom
+   恒定、布局引导一步落定无振荡）；纯 `UIHostingController`
+   交叉对照同达标即排除容器缺陷。采样换色不算根治，
+   证适配缺陷则绘制面方案降掩盖不入包（六·采样双条件-03）。
+2. **采样矩阵认面**：候选面满幅红 + 剥离其余满幅底色，
+   角区红=该面在采样面内（景 `kb-corner2`，
+   `MomentSimKbCornerScenes.swift`）。窗根红底判别同理：
+   角区变红证角区透到键盘下、白源在采样链而非键盘窗
+   本地层（键盘窗树各层 bg=nil、无本地白层与裁切证据，
+   子视图树原文判读确认）。
+3. **图层账认前挡**：景 dump `OPAQUE-LAYERS` 清单 +
+   子视图树原文（`MomentSimKbCornerDump.swift`）：逐层
+   bg/alpha/frame 对账，满幅无 contents 不透明层即前挡
+   嫌疑；修复前后 count 对照（如 3→2）留账。
+4. **藏面负对照**：藏承载面后决策行须报 `none:hidden`、
+   角区须透窗底（红底判别下 REDSCAN>阈值）——判定链对
+   面缺席可检出才算非假绿；负对照三面同红（景判定 FAIL
+   + 决策行报因 + 像素红）才算判定有效（R54）。
+5. **像素账验收**：四景（搜索/天气×浅/深）角区像素=页底色、
+   whitesegs=0（`scripts/kb_pixel_scan.py`）；深色景须等
+   外观落定再截，落定超时红是场景时序红非产品红，
+   分开记账。
+
+**8.18.5 门禁与复用清单（现行景口径）**
+
+- **决策行**：`APP kb decision coverage=<码> src=<面>
+  host= style= kbTop= surfaceBottom= firstResponder=`
+  （`kbDecisionLog`，didShow 单行 info 常开）。coverage
+  认三事实：面在位（identifier+帧延展+可见+不透明）+
+  祖先链透明 + 无前挡 → `repr-surface`；缺失按因报
+  `none:no-surface|hidden|frame|translucent|chain-opaque:<类名>`。
+  `src=search|weather|editor` 认第一响应者宿主链事实
+  （安全输入祖先=weather、UITextView=editor），不靠
+  kbTop 猜面；真机对账三路 src 分面读断点。
+- **序位判定认事实**（R54）：identifier 认面 + 子视图序位
+  + 祖先链，不认类名子串；coverage 须含序位在内容之下，
+  只查在位不够（六·序位战-03）。
+- **景口径**：kb-corner2 四景像素 + launch-underlay 冷启景
+  （foreign=0、surface=1、内容像素扫描）+ launch-underlay-top
+  负对照，现行入 CI 景门禁随包跑；升为出包常驻硬门为
+  B1/B2 待裁定项，裁定前按现行景口径执行、不写成常驻硬门。
+- **真机终判**：188 真机日志（2026-12-17）11 行 kb decision
+  全 `coverage=repr-surface`、src 三路对账成立，白角目视
+  解决——本链真机层已闭环；后续改动采样链须重走四景+
+  真机对账，不得以模拟器绿替代。
+
+**8.18.6 禁区**
+
+- **外来子视图序位战**：禁止向 SwiftUI 托管视图插入外来
+  满幅子视图并以序位复位维持——平台宿主 index0 每趟重钉，
+  外来子视图被顶到内容之上满幅盖内容（启动盖层病源，
+  六·序位战-01）。背景面归 SwiftUI 所有权或根视图自绘
+  contents，无子视图。
+- **涂色叠补丁**：不在采样面的层涂色无效；禁止祖先链逐层
+  涂色、落定重涂、私有类名遍历涂色机器复活。
+- **遮罩**：不用渐变遮罩/内容下沉柔化掩盖角区（用户裁定）；
+  键盘顶边直线是玻璃面板顶边锐利→磨砂过渡，非裁剪，
+  不以遮罩处理。
+- **布局期层级变更**：`viewDidLayoutSubviews` 内零
+  addSubview/insertSubview/removeFromSuperview（KBW-15 锁）；
+  容器只记入窗账，不安装任何外来子视图。
 
 ### 8.19 几何落定补推链（2026-12-16）
 
