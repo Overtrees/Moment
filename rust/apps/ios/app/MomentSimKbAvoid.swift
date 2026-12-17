@@ -381,38 +381,45 @@ extension AuditMdRunner {
                 self.log("kbavoidtail blank none FAIL")
                 return
             }
+            // 滚位与点按认行底实测带（CI
+            // 50058502040 定因）：segment 帧底
+            // （332）比末行真实底（截图对账
+            // ≈385）低约 53（行内边距+后续行），
+            // 旧点按 seg底+18=350 落末行文本带、
+            // 热区在键盘顶 374 之下不可达，无
+            // md-below 决策行。滚位把段底停到
+            // kbTop-90（留 ≥72 带吸收段/行差），
+            // 点按认 kbTop-24 热区带（键盘顶上
+            // 方、末行之下），新建行落点仍在目
+            // 标线之下、reveal 须真补推。
+            let kbT = KbAvoidProbe.kbTop
+            guard kbT > 0 else {
+                self.log("kbavoidtail blank FAIL"
+                    + " kbTop-missing")
+                return
+            }
             if let sv = EditorView.EditorUI
                 .simCurrent?
                 .scrollViewByKey["single"]?.sv {
-                // 末块滚到键盘顶缘上方约 46 处：新
-                // 建行落点在目标线之下，reveal 必须
-                // 真补推才达标（滚太高新行天然可
-                // 见、景测不到场景二）。滚位认
-                // kbTop 相对量：写死 500 在 Duo
-                // 矮屏（kbTop=374）越过键盘顶、点
-                // 按钳回内容行不建行（CI
-                // 50058502040 定因）。
                 let w0 = tv.convert(f, to: nil)
-                let kbT = KbAvoidProbe.kbTop
-                let dy = w0.maxY
-                    - (kbT > 0 ? kbT - 46 : 500)
-                if dy > 0 {
+                let dy = w0.maxY - (kbT - 90)
+                if abs(dy) > 1 {
                     sv.setContentOffset(
                         CGPoint(
                             x: sv.contentOffset.x,
-                            y: sv.contentOffset.y + dy),
+                            y: max(0,
+                                sv.contentOffset.y
+                                    + dy)),
                         animated: false)
                 }
             }
             let win = tv.convert(f, to: nil)
-            // 点按认末块下方热区带中点（块底与
-            // 键盘顶之间）：钳制下限防越界、上
-            // 限防落回块内。
-            let y = min(win.maxY + 18,
-                        KbAvoidProbe.kbTop - 8)
+            let y = kbT - 24
             self.log("kbavoidtail blank"
                 + " x=\(Int(win.minX + 40))"
-                + " y=\(Int(y))")
+                + " y=\(Int(y))"
+                + " segBottom=\(Int(win.maxY))"
+                + " kbTop=\(Int(kbT))")
             let dir = FileManager.default.urls(
                 for: .documentDirectory,
                 in: .userDomainMask)[0]
