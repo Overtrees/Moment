@@ -58,7 +58,7 @@
 - **标题胶囊**（已打包归档）：`docs/archive/title-capsule/`（链首 INDEX）；现行口径 `DESIGN.md` 编辑器节。
 - **重构波次与数据面（12-07→09）**：Phase 0–4 与波次 1/2 全量落地、纯 SQLite 默认切换、附件无上限与真流式；结论报告 `docs/retrospect-2026-12-07-16.md` 第二节，现行口径 `DEVELOPMENT.md` 二、`ARCHITECTURE.md` 三。
 - **行内原子与物化身份（12-09→14）**：引用/callout 一期→短代码二期→全型原子化（除表格）、混排物化与 I1–I5 身份链；链尾结论见回顾第三节，现行口径 `DEVELOPMENT.md` 六·物化身份保真、六·选区锚单源。
-- **键盘系统（12-11→16，在途）**：避让落定补推已入 187 合流树（`fix_web_geom_settle_20261216.md` 为 Web 同族结论报告）、白角采样面未定案、启动盖层已定因根治；链形入 `docs/WORKFLOW.md` 8.18–8.19，现行口径 `DEVELOPMENT.md` 一.20–一.21；真机终判未报，不打包。
+- **键盘系统（12-11→17）**：避让落定补推已入 188（`fix_web_geom_settle_20261216.md` 为 Web 同族结论报告）、白角采样面+链双通定案且 188 真机终判通过（2026-12-17 日志 11 行 coverage=repr-surface、src 三路对账）、启动盖层已定因根治；可复用机制全账入 `docs/WORKFLOW.md` 8.18（采样模型/双条件/三点收敛/判别/门禁/禁区）、8.19 避让链，现行口径 `DEVELOPMENT.md` 一.20–一.21（R53/R54）；事件证据链 `fix_ios_launch_underlay_spin_20261216.md`。
 - **搜索与大屏形态（12-09→13）**：搜索形态分流 `fix_search_form_split_landscape_rail_20261211.md`、顶栏动态尺寸 `fix_ios_topbar_scale_20261213.md`、MD 样式融合 `md_style_fusion_ios_20261209.md`；现行口径 `DESIGN.md` 四。
 - **探针与门禁演进（12-07→16）**：分级口径（L1 常开/L2 锁一致/L3 按需）、云端拼音三层 `feat_cloud_ime_verify_20261215.md`、verify_live 37/37；现行口径 `TESTING.md`、`docs/WORKFLOW.md` 8.17/8.21、教训 51–96 见 `DEVELOPMENT.md` 六章。
 
