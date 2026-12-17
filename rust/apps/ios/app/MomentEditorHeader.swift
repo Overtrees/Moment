@@ -336,7 +336,8 @@ private var headerOverlay: some View {
 /// 旧链缺失、Esc 对卡编辑态无出口）。
 private func handleEscape() {
     if editor.linkFormBlockId != nil {
-        linkFieldFocused = false
+        // linkFieldFocused 复位归 linkFormPanel
+        // onDisappear（本面不在 EditorView 作用域）。
         editor.closePanel(restore: .snapshot,
                           via: "link-esc")
         return

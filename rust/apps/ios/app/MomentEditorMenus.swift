@@ -794,6 +794,7 @@ extension EditorView {
         .overlayCard()
         .background { panelFrameProbe }
         .onAppear { linkFieldFocused = true }
+        .onDisappear { linkFieldFocused = false }
     }
 
     private func submitLinkForm() {
