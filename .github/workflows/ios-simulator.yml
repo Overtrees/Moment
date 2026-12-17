@@ -939,8 +939,10 @@ jobs:
             xcrun assetutil --info "$APPDIR/Assets.car" 2>/dev/null | grep -iE '"Name"|Idiom|Scale|PixelWidth|Appearance' | head -80 | tee -a "icon-${label}.txt" || true
             bounded 30 xcrun simctl terminate "$udid" com.canopies.moment || true
             sleep 2
-            if [ "$label" = "duo" ]; then shot "$udid" "sim-${label}-springboard.png" "LCD (primary)" || true
-            else shot "$udid" "sim-${label}-springboard.png" || true; fi
+            # springboard 图为图标回落旁证、非门禁：shot 内 exit 须子壳隔离，
+            # 否则 Duo display 抖动（NSPOSIX 3/22）整步陪葬（2026-12-17 实测五连）。
+            if [ "$label" = "duo" ]; then ( shot "$udid" "sim-${label}-springboard.png" "LCD (primary)" ) || true
+            else ( shot "$udid" "sim-${label}-springboard.png" ) || true; fi
             bounded 30 xcrun simctl privacy "$udid" grant location com.canopies.moment || true
             bounded 30 xcrun simctl privacy "$udid" grant notifications com.canopies.moment || true
             if [ -n "${HINGE_PID:-}" ]; then wait "$HINGE_PID" || true; HINGE_PID=""; phase hinge-ready; fi
