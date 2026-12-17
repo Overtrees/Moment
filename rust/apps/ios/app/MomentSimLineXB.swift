@@ -187,52 +187,45 @@ extension AuditMdRunner {
             } else {
                 self.log("linexb target plain tv=nil")
             }
-            // 代码面：文本视图选区帧优先（与普通
-            // 面同口径），无则标签帧+等宽列；两路
-            // 皆空记候选标签诊断（不静默 miss）。
+            // 代码面：产品几何单点（子块帧账+
+            // 窗原点回写，与 mdCodeBlockCaret 同
+            // 常量逆算第二行 b 中心；代码面为
+            // SwiftUI Text、UIKit 层无承载可寻，
+            // 首两跑 view 搜索恒 miss 实证）。
             func codePoint() -> CGPoint? {
-                if let tv = findTV({
-                    $0.contains("let a = 1")
-                }), let p = charPoint(tv, "b") {
-                    return p
-                }
-                var cands: [String] = []
-                func walk(_ v: UIView) -> UIView? {
-                    let texts = [
-                        v.accessibilityLabel,
-                        (v as? UILabel)?.text,
-                    ].compactMap { $0 }
-                    for t in texts {
-                        if t.contains("let a") {
-                            return v
-                        }
-                        if t.contains("let")
-                            || t.contains("code") {
-                            cands.append(
-                                String(t.prefix(24)))
-                        }
-                    }
-                    for sub in v.subviews {
-                        if let r = walk(sub) {
-                            return r
-                        }
-                    }
-                    return nil
-                }
-                guard let w = win(),
-                      let v = walk(w)
+                guard let b = self.ed.blocks.first(
+                    where: { $0.id == "lb-code" })
+                else { return nil }
+                let raws = self.ed.mdBlocks(for: b)
+                guard let idx = raws.firstIndex(
+                    where: {
+                        ($0 as? [String: Any])?["Code"]
+                            != nil
+                    }),
+                    let f = b.mdPreviewSubFrames[idx]
                 else {
-                    self.log("linexb code cand "
-                        + cands.prefix(4)
-                            .joined(separator: "|"))
+                    self.log("linexb code frames="
+                        + "\(b.mdPreviewSubFrames.count) "
+                        + "raws=\(raws.count)")
                     return nil
                 }
-                let f = v.convert(v.bounds, to: nil)
-                let charW = f.width / 10
-                let lineH = f.height / 2
+                let o = b.mdPreviewGlobalOrigin
+                let wide = Marks.spreadWidth > 0
+                let padV: CGFloat = wide ? 10 : 12
+                let padH: CGFloat = wide ? 12 : 14
+                let lineH = max(f.height - padV * 2, 1)
+                    / 2
+                let font = FontFactory.derivedMono(
+                    pointSize: FontFactory.scaledSize(
+                        13, style: .subheadline),
+                    weight: .regular)
+                let charW = ("M" as NSString).size(
+                    withAttributes: [.font: font]).width
                 return CGPoint(
-                    x: f.minX + charW * 4.5,
-                    y: f.minY + lineH * 1.5)
+                    x: o.x + f.minX + padH
+                        + charW * 4.5,
+                    y: o.y + f.minY + padV
+                        + lineH * 1.5)
             }
             target("code", codePoint(), 19)
             let cellTV = findTV { $0 == "尾" }
