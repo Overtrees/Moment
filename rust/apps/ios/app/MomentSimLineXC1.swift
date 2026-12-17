@@ -72,10 +72,11 @@ extension AuditMdRunner {
             }
             return nil
         }
-        if let w = UIApplication.shared
+        let winScene = UIApplication.shared
             .connectedScenes
             .compactMap { $0 as? UIWindowScene }
-            .first?.windows.first,
+            .first
+        if let w = winScene?.windows.first,
            let fr = walk(w) {
             return fr
         }
