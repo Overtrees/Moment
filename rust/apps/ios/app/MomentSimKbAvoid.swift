@@ -250,7 +250,54 @@ extension AuditMdRunner {
                     "audit-md-\(self.scene).txt"),
                     atomically: true, encoding: .utf8)
         }
-        stepWait(80, {
+        // 首点未落目标（滚动恢复晚于坐标发布、
+        // 点落空白聚焦首段）：重滚定目标行并
+        // 重发坐标供 workflow 二点（首跑实证
+        // tapped ok=0、editing=kbs-fill-0）。
+        stepWait(25, {
+            KbAvoidProbe.kbTop > 0
+                && (self.ed.editingBlockId
+                    == "kbs-target"
+                    || self.ed.focusBlockId
+                        == "kbs-target")
+        }) { ok in
+            self.log("kbslashinsert tapped1 ok=\(ok ? 1 : 0)"
+                + " kbTop=\(Int(KbAvoidProbe.kbTop))"
+                + " editing=\(self.ed.editingBlockId ?? "nil")")
+            if !ok,
+               let tv = self.ed
+                   .tvForBlock("kbs-target"),
+               let rc = tv.delegate
+                   as? RunCoordinator,
+               let f = rc.segmentFrames["kbs-target"] {
+                if let sv = EditorView.EditorUI
+                    .simCurrent?
+                    .scrollViewByKey["single"]?.sv {
+                    let w0 = tv.convert(f, to: nil)
+                    let dy = w0.maxY - 500
+                    if abs(dy) > 1 {
+                        sv.setContentOffset(
+                            CGPoint(
+                                x: sv.contentOffset.x,
+                                y: sv.contentOffset.y + dy),
+                            animated: false)
+                    }
+                }
+                let win = tv.convert(f, to: nil)
+                self.log("kbslashinsert target2"
+                    + " x=\(Int(win.minX + 40))"
+                    + " y=\(Int(win.midY))"
+                    + " rowBottom=\(Int(win.maxY))")
+            }
+            let dir = FileManager.default.urls(
+                for: .documentDirectory,
+                in: .userDomainMask)[0]
+            try? self.lines.joined(separator: "\n")
+                .write(to: dir.appendingPathComponent(
+                    "audit-md-\(self.scene).txt"),
+                    atomically: true, encoding: .utf8)
+        }
+        stepWait(60, {
             KbAvoidProbe.kbTop > 0
                 && (self.ed.editingBlockId
                     == "kbs-target"
@@ -274,6 +321,19 @@ extension AuditMdRunner {
                 self.type("/", into: b)
                 self.ed.applySlash("image")
             }
+            // 插入落定断言：图片块在位且焦点落
+            // 尾随段（防点未落目标时量错段假绿）。
+            let imgIdx = self.ed.blocks.firstIndex(
+                where: { $0.type == "image" })
+            let fid = self.ed.focusBlockId
+            let applied = imgIdx != nil && fid != nil
+                && self.ed.blocks.firstIndex(
+                    where: { $0.id == fid })
+                    == (imgIdx ?? -2) + 1
+            self.log("kbslashinsert insert-applied "
+                + "\(applied ? "PASS" : "FAIL")"
+                + " imgIdx=\(imgIdx.map(String.init) ?? "nil")"
+                + " focus=\(fid ?? "nil")")
         }
         step(1.5) { self.kbSlashInsertMeasure("insert") }
         step(0.6) {
