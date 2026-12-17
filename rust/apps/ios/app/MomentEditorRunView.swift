@@ -62,6 +62,8 @@ struct RunTextView: UIViewRepresentable {
         tv.textDragInteraction?.isEnabled = false
         tv.delegate = coord
         tv.textStorage.delegate = coord
+        coord.attrShadow = RunLayoutSig.shadow(
+            tv.textStorage)
         // 游程布局委托（段面饰片段工厂）：委托为
         // 游程专属实例（携 RunDecorContext）；标签
         // 涂装为纯属性、无片段面（HT236 改判）。
