@@ -180,6 +180,13 @@ final class MemoBackgroundLayerView: UIView {
     private func commonInit() {
         isUserInteractionEnabled = false
         clipsToBounds = true
+        // 采样链清链豁免标识（自验批定因）：本层
+        // 是合法满幅绘制面（备忘底色/背景图），
+        // KbBackdropChain.front 不得按「满幅不透
+        // 明无 contents」判据清其底色——188 起清
+        // 链误清致自定义底色瞬间回默认（线 H 同
+        // 根因）。
+        accessibilityIdentifier = "memo-background"
         imageView.contentMode = .scaleAspectFill
         imageView.clipsToBounds = true
         // 延展层（extend 态专用、恒居本体之下）：
