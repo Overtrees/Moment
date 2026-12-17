@@ -32,10 +32,15 @@ caret 高 26 不随字号、斜杠令牌撤销粒度两项为待裁定项，不�
 
 ## 同景图账（B4，verify_docs D6 机器核对）
 
-同景图账：线 P 光标落点 `~/workspace/your_files/web-caret-landing/`（修复后：A-mdnext-typed.png、A-mdup-typed.png、A-mdedge-landed.png、B-drag-pasted.png、B-enter-entered.png、B-single-pasted.png；修复前证据为负对照日志落点账，见 fix_web_caret_landing_20261217.md）。其余线同景图指针出包门达成后回填。
+同景图账：线 P 光标落点 `~/workspace/your_files/web-caret-landing/`（修复后：A-mdnext-typed.png、A-mdup-typed.png、A-mdedge-landed.png、B-drag-pasted.png、B-enter-entered.png、B-single-pasted.png；修复前证据为负对照日志落点账，见 fix_web_caret_landing_20261217.md）。其余线同景图：`~/workspace/your_files/release-189-20261217/`（kb-card-blank 前后对、kb-avoid-tail 前后对、bg-color-hold、kb-corner2 四景、launch-underlay-top；188 白角修复前对照见 release-187-20261217 与真机照片）。
 
 ## 验证
 
-（出包门达成后回填：静态整档、tree 真编译、Web 整档、CI 固定包 run 号与景判定、IPA 字节数与 sha256、包内核对 [265]、同景图指针。）
+- 合入 main：9fab689a（9030652c..9fab689a 推送）。
+- 静态整档 verify_ios_static.sh RC=0；verify_docs RC=0（release 一致性 1.3.8、D6 同景图账合规）；tree 真编译 build-app2 RC=0、Web build+verify_rustweb RC=0。
+- CI 固定包（严格 Xcode 27.2 模拟器）：run 50063552994 success（kb-avoid-tail/kb-avoid/kb-card-blank）；run 50058502040 BG-COLOR-HOLD PASS 33/33、KB-CARD-BLANK PASS 7/7、kb-corner2 四景 whitesegs=0、LAUNCH-TOP 负对照 PASS（该轮唯一红 kb-avoid-tail Duo 空白建行已根治并由 50063552994 同景绿覆盖）；run 50054370142 success（bg 景真点修复轮）。
+- IPA：本机交叉编译 Moment-1.3.8-189.ipa 6,047,720 B，sha256 47b8fd0c9f862e1166210ec7e5d62b4ff27117e7c13530671c9db9ee56eaf930。
+- 包内核对 ARTIFACT [265]：CFBundleShortVersionString=1.3.8、CFBundleVersion=189、CFBundleIdentifier=com.canopies.moment；包内分项（未压缩字节）：Moment 主二进制 9,529,873、Assets.car 802,040、mathjax-svg.js.deflate 615,354、开屏向量 JSON 35,570/35,569、语言包 5 份 30,668–39,674、AppIntents 元数据 10,619、Info.plist 3,364；二进制含 editor.menuPanel/EDIT bg/kb decision/moreBtn/bgRow 锚点面。本包不含：caret 高随字号、斜杠令牌撤销粒度（待裁定）、M 线 Duo 展开景（登记补景）、WidgetKit 扩展（签名 profile 不覆盖扩展 id）。
+- 同景图：`~/workspace/your_files/release-189-20261217/`（kb-card-blank 前后、kb-avoid-tail 前后、bg-color-hold、kb-corner2 四景、launch-underlay-top，共 10 张，取自 CI 产物 17124321732/17119409904）。
 
 未验项：真机终判全部未报——卡片空白建行上推（caret reveal 终局 caretBottom≤kbTop-41）、背景色 8 色保持与重进保持、避让三路全账、头像长按换图、深色+降低透明度、搜索久置首点与旋转手感、S1 export_fail_probe 真机实跑、线 X 七项真机手感（斜杠浏览/物化/预览点按/跨段粘贴撤销/面板保存）、Web geom-settle Safari 三点、iOS 27 面（Siri/Shortcuts/Foundation Models）。Duo/iPad 按 2026-12-17 裁定以模拟器+代码层交叉验证为准，不列真机终判。
