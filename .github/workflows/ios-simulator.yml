@@ -533,6 +533,12 @@ jobs:
                   TX=$(echo "$LINE" | sed -E 's/.* x=([0-9]+).*/\1/')
                   TY=$(echo "$LINE" | sed -E 's/.* y=([0-9]+).*/\1/')
                   idb ui tap --udid "$UDID" "$TX" "$TY" || echo "idb tap FAILED $face"
+                  for i in $(seq 1 30); do grep -a -q "linexb verdict $face " "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
+                  if ! grep -a -q "linexb verdict $face " "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null; then
+                    # 首 tap 可能落空（派发抖动/布局微移），同点补 tap 一次（断言口径不变）。
+                    echo "re-tap $face"
+                    idb ui tap --udid "$UDID" "$TX" "$TY" || echo "idb re-tap FAILED $face"
+                  fi
                   for i in $(seq 1 150); do grep -a -q "linexb verdict $face " "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
                   echo "--- verdict $face"; grep -a "linexb verdict $face " "$CONTAINER/Documents/audit-md-${scene}.txt" || true
                   sleep 5
