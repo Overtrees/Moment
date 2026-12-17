@@ -211,7 +211,7 @@ jobs:
           test -n "$UDID"
           # idb 工具链(brew+pip)与 boot/install 并行,不串行烧时
           IDB_PID=""
-          case "$AUDIT" in *kb-avoid*|*atom-tap-real*|*mark-tap-real*|*wrap-tap-real*|*md-mark-preview*|*caret-feel*|*existing-block*|*sel-pingpong*|*caret-align*|*enter-caret*|*bg-popup-kb*|*search-hold-form*|*search-hold-portrait*|*search-rotate*)
+          case "$AUDIT" in *kb-avoid*|*kb-card-blank*|*atom-tap-real*|*mark-tap-real*|*wrap-tap-real*|*md-mark-preview*|*caret-feel*|*existing-block*|*sel-pingpong*|*caret-align*|*enter-caret*|*bg-popup-kb*|*search-hold-form*|*search-hold-portrait*|*search-rotate*)
             ( brew install facebook/fb/idb-companion 2>&1 | tail -3 || brew install facebook/fb/idb-companion 2>&1 | tail -3; python3 -m venv /tmp/idbvenv && /tmp/idbvenv/bin/pip install --quiet fb-idb 2>&1 | tail -3; ls /tmp/idbvenv/bin/idb ) &
             IDB_PID=$! ;;
           esac
@@ -628,6 +628,26 @@ jobs:
                 sleep 3
                 bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-blank.png" || true
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 180 || true ;;
+              kb-card-blank)
+                for i in $(seq 1 60); do grep -q -a "kbcardblank card " "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
+                cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
+                bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-before.png" || true
+                TX=$(grep -a -m 1 "kbcardblank card " "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*x=([0-9]+).*/\1/')
+                TY=$(grep -a -m 1 "kbcardblank card " "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*y=([0-9]+).*/\1/')
+                echo "idb tap card $TX $TY"
+                export PATH=/tmp/idbvenv/bin:$PATH
+                idb ui tap --udid "$UDID" "$TX" "$TY" && echo "idb tap card ok" || echo "idb tap card FAILED"
+                sleep 3
+                bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-card.png" || true
+                for i in $(seq 1 60); do grep -q -a "kbcardblank blank " "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
+                cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
+                TX=$(grep -a -m 1 "kbcardblank blank " "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*x=([0-9]+).*/\1/')
+                TY=$(grep -a -m 1 "kbcardblank blank " "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*y=([0-9]+).*/\1/')
+                echo "idb tap blank $TX $TY"
+                idb ui tap --udid "$UDID" "$TX" "$TY" && echo "idb tap blank ok" || echo "idb tap blank FAILED"
+                sleep 3
+                bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-blank.png" || true
+                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 180 || true ;;
               bg-popup-kb)
                 for i in $(seq 1 60); do grep -q -a "bgpop more" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
                 cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
@@ -731,6 +751,12 @@ jobs:
               P=$(grep -a -c "kbavoidtail .* PASS" "audit-md-${scene}.txt" || true)
               echo "KB-AVOID-TAIL pass=$P"
               [ "$P" = "7" ] && ! grep -a -q "kbavoidtail .* FAIL" "audit-md-${scene}.txt" && echo "KB-AVOID-TAIL PASS 7/7" || { echo "KB-AVOID-TAIL FAIL"; exit 1; }
+            fi
+            if [ "$scene" = "kb-card-blank" ]; then
+              cat "audit-md-${scene}.txt" || true
+              P=$(grep -a -c "kbcardblank .* PASS" "audit-md-${scene}.txt" || true)
+              echo "KB-CARD-BLANK pass=$P"
+              [ "$P" = "5" ] && ! grep -a -q "kbcardblank .* FAIL" "audit-md-${scene}.txt" && echo "KB-CARD-BLANK PASS 5/5" || { echo "KB-CARD-BLANK FAIL"; exit 1; }
             fi
             if [ "$scene" = "edit-bar" ]; then
               # 充能长条去除：五型行首+孤儿pressingId+长文本换行，

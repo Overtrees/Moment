@@ -8827,11 +8827,12 @@ need("KBAVOID-11 margin-token", "caretRevealMargin" in vc and "kbCapsuleGap" in 
 need("KBAVOID-12 reveal-readiness-retry", "func scheduleFollowRetry(" in vc and "segmentFrames[bid]" in vc and "followRetryLeft" in src.get("MomentEditorView.swift", ""))
 need("KBAVOID-13 user-scroll-gesture", "isDragging" in vc and "isDecelerating" in vc and "userGesture" in vc)
 need("KBAVOID-14 clamp-recheck", "func scheduleClampRecheck(" in vc and "want - clamped > 0.5" in vc and "scheduleClampRecheck(" in vc)
+need("KBAVOID-15 card-blank-scene", '"kb-card-blank"' in scenes and "func planKbCardBlank()" in scenes and scenes.count("kbcardblank ") >= 5 and "clampconsist" in scenes and "blank-stable" in scenes)
 print("KBAVOID FAIL: " + "; ".join(problems) if problems else "KBAVOID OK")
 PYEOF
 )
 if [ "$KBAVOIDOUT" = "KBAVOID OK" ]; then
-  ok "KBAVOID-1..14 键盘触发路/现取矩形/delta钳域/手动守卫/面板签名/真点景/落定补推/L1决策行/尾行景/边距令牌/就绪重试/手势分类/钳位复检"
+  ok "KBAVOID-1..15 键盘触发路/现取矩形/delta钳域/手动守卫/面板签名/真点景/落定补推/L1决策行/尾行景/边距令牌/就绪重试/手势分类/钳位复检/卡片空白建行景"
 else
   bad "KBAVOID 键盘避让机制漂移：$KBAVOIDOUT"
 fi

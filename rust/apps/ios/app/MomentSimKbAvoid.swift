@@ -503,4 +503,270 @@ enum KbAvoidTailMid {
     static var blockCount = 0
 }
 
+extension AuditMdRunner {
+    /// 卡片-only 空白建行景（线 G，2026-12-17
+    /// 真机：正文只有卡片时点下方空白新建行不
+    /// 自动上推，reveal 终局 caretBottom=524
+    /// kbTop=478 clamped=0 却未达 target=437）：
+    /// 种子 = 四张 callout 卡（游程内有面段、
+    /// 标题带+面内距几何），真点末卡升键盘 →
+    /// 真点末卡下方空白（focusHotZone →
+    /// focusBelowMd 新建空段并入同游程）→
+    /// 多拍采样光标矩形/段帧/偏移钳制账，断言
+    /// 终局 caretBottom≤kbTop-41 且钳制判定与
+    /// 实际落点一致（未达标时须真抵可滚上限，
+    /// 有余量未推即不一致）、落定后偏移不回缩
+    /// 把光标拉回键盘下。
+    func planKbCardBlank() {
+        KbAvoidProbe.token = NotificationCenter
+            .default.addObserver(
+                forName: UIResponder
+                    .keyboardWillChangeFrameNotification,
+                object: nil, queue: .main) { n in
+                if let f = n.userInfo?[UIResponder
+                    .keyboardFrameEndUserInfoKey]
+                    as? CGRect {
+                    let winH = UIApplication.shared
+                        .connectedScenes
+                        .compactMap { $0 as? UIWindowScene }
+                        .flatMap(\.windows)
+                        .first(where: \.isKeyWindow)?
+                        .bounds.height ?? 0
+                    KbAvoidProbe.kbTop =
+                        f.minY < winH - 1 ? f.minY : 0
+                }
+            }
+        step(0.9) {
+            self.ed.blocks = (0..<4).map { i in
+                BlockState(node: [
+                    "id": "kbc-card-\(i)",
+                    "type": "callout",
+                    "calloutType": "info",
+                    "children": [[
+                        "text": "卡片第\(i)张正文，"
+                            + "带面段落占位高度，"
+                            + "模拟只有卡片的笔记正文区，"
+                            + "下方空白点按新建一行。",
+                    ]],
+                ])
+            }
+            self.ed.editingBlockId = nil
+            self.ed.focusBlockId = nil
+        }
+        stepWait(10, {
+            self.ed.tvForBlock("kbc-card-3")?.window
+                != nil
+                && (self.ed.tvForBlock("kbc-card-3")?
+                    .delegate as? RunCoordinator)?
+                    .segmentFrames["kbc-card-3"] != nil
+        }) { ok in
+            guard ok,
+                  let tv = self.ed
+                      .tvForBlock("kbc-card-3"),
+                  let rc = tv.delegate
+                      as? RunCoordinator,
+                  let f = rc.segmentFrames["kbc-card-3"]
+            else {
+                self.log("kbcardblank target tv=nil FAIL")
+                return
+            }
+            // 末卡滚定下半部再发点按坐标（真点前
+            // 末卡必在屏内）。
+            if let sv = EditorView.EditorUI
+                .simCurrent?
+                .scrollViewByKey["single"]?.sv {
+                let w0 = tv.convert(f, to: nil)
+                let dy = w0.maxY - 640
+                if dy > 0 {
+                    sv.setContentOffset(
+                        CGPoint(
+                            x: sv.contentOffset.x,
+                            y: sv.contentOffset.y + dy),
+                        animated: false)
+                }
+            }
+            let win = tv.convert(f, to: nil)
+            self.log("kbcardblank card"
+                + " x=\(Int(win.minX + 60))"
+                + " y=\(Int(win.midY))"
+                + " rowBottom=\(Int(win.maxY))")
+            let dir = FileManager.default.urls(
+                for: .documentDirectory,
+                in: .userDomainMask)[0]
+            try? self.lines.joined(separator: "\n")
+                .write(to: dir.appendingPathComponent(
+                    "audit-md-\(self.scene).txt"),
+                    atomically: true, encoding: .utf8)
+        }
+        stepWait(40, {
+            KbAvoidProbe.kbTop > 0
+                && (self.ed.editingBlockId
+                    == "kbc-card-3"
+                    || self.ed.focusBlockId
+                        == "kbc-card-3")
+        }) { ok in
+            self.log("kbcardblank cardtapped"
+                + " ok=\(ok ? 1 : 0)"
+                + " kbTop=\(Int(KbAvoidProbe.kbTop))"
+                + " editing=\(self.ed.editingBlockId ?? "nil")")
+        }
+        step(1.5) { self.kbCardBlankMeasure("cardtap") }
+        step(0.6) {
+            // 末卡下方空白坐标：末段窗底 + 30 落
+            // focusHotZone（上界钳键盘顶上方，
+            // 点按必达热区不落键盘面）。
+            KbCardBlankState.blockCount =
+                self.ed.blocks.count
+            guard let tv = self.ed
+                      .tvForBlock("kbc-card-3"),
+                  tv.window != nil,
+                  let rc = tv.delegate
+                      as? RunCoordinator,
+                  let f = rc.segmentFrames["kbc-card-3"]
+            else {
+                self.log("kbcardblank blank none FAIL")
+                return
+            }
+            let win = tv.convert(f, to: nil)
+            let y = min(win.maxY + 30,
+                        KbAvoidProbe.kbTop - 30)
+            self.log("kbcardblank blank"
+                + " x=\(Int(win.minX + 60))"
+                + " y=\(Int(y))"
+                + " cardBottom=\(Int(win.maxY))")
+            let dir = FileManager.default.urls(
+                for: .documentDirectory,
+                in: .userDomainMask)[0]
+            try? self.lines.joined(separator: "\n")
+                .write(to: dir.appendingPathComponent(
+                    "audit-md-\(self.scene).txt"),
+                    atomically: true, encoding: .utf8)
+        }
+        stepWait(40, {
+            self.ed.blocks.count
+                > KbCardBlankState.blockCount
+                && (self.ed.editingBlockId
+                    == self.ed.blocks.last?.id
+                    || self.ed.focusBlockId
+                        == self.ed.blocks.last?.id)
+        }) { ok in
+            self.log("kbcardblank blanktapped"
+                + " ok=\(ok ? 1 : 0)"
+                + " editing=\(self.ed.editingBlockId ?? "nil")")
+            if !ok {
+                self.log("kbcardblank blank-create"
+                    + " FAIL notcreated")
+            }
+        }
+        step(0.4) { self.kbCardBlankMeasure("blank-s1") }
+        step(0.6) { self.kbCardBlankMeasure("blank-s2") }
+        step(1.0) { self.kbCardBlankMeasure("blank") }
+        step(0.6) {
+            // 续打一字后复量：首字落入空段钳制
+            // 解除、行高恢复，跟随须仍达标（空段
+            // 几何与有字几何双面同锁）。
+            let bid = self.ed.editingBlockId
+                ?? self.ed.focusBlockId ?? ""
+            if let b = self.ed.blocks.first(
+                where: { $0.id == bid }) {
+                self.type("续", into: b)
+            }
+        }
+        step(1.2) { self.kbCardBlankMeasure("typed") }
+    }
+
+    func kbCardBlankMeasure(_ tag: String) {
+        let bid = self.ed.editingBlockId
+            ?? self.ed.focusBlockId ?? "kbc-card-3"
+        var rowTop: CGFloat = -1
+        var rowBottom: CGFloat = -1
+        var caretH: CGFloat = -1
+        var segBottom: CGFloat = -1
+        if let tv = self.ed.tvForBlock(bid),
+           tv.window != nil,
+           let pos = tv.position(
+               from: tv.beginningOfDocument,
+               offset: tv.selectedRange.location
+                   + tv.selectedRange.length) {
+            let r = tv.convert(
+                tv.caretRect(for: pos), to: nil)
+            rowTop = r.minY
+            rowBottom = r.maxY
+            caretH = r.height
+            if let rc = tv.delegate
+                as? RunCoordinator,
+               let f = rc.segmentFrames[bid] {
+                segBottom = tv.convert(f, to: nil).maxY
+            }
+        }
+        let kbTop = KbAvoidProbe.kbTop
+        var offset: CGFloat = -1
+        var maxY: CGFloat = -1
+        var contentH: CGFloat = -1
+        if let ui = EditorView.EditorUI.simCurrent,
+           let sv = ui.scrollViewByKey["single"]?.sv {
+            let adj = sv.adjustedContentInset
+            maxY = max(-adj.top,
+                sv.contentSize.height
+                    + adj.bottom - sv.bounds.height)
+            offset = sv.contentOffset.y
+            contentH = sv.contentSize.height
+        }
+        self.log("kbcardblank \(tag)-metrics"
+            + " bid=\(bid)"
+            + " caretTop=\(Int(rowTop))"
+            + " caretBottom=\(Int(rowBottom))"
+            + " caretH=\(Int(caretH))"
+            + " segBottom=\(Int(segBottom))"
+            + " kbTop=\(Int(kbTop))"
+            + " offset=\(Int(offset))"
+            + " maxY=\(Int(maxY))"
+            + " contentH=\(Int(contentH))")
+        if tag == "blank-s1" {
+            KbCardBlankState.s1Offset = offset
+            KbCardBlankState.s1Bottom = rowBottom
+        }
+        if tag == "blank" || tag == "typed" {
+            let visible = kbTop > 0 && rowBottom > 0
+                && rowBottom <= kbTop - 41 + 2
+                && rowTop >= 120
+            self.log("kbcardblank \(tag)-visible "
+                + "\(visible ? "PASS" : "FAIL")"
+                + " caretBottom=\(Int(rowBottom))"
+                + " kbTop=\(Int(kbTop))"
+                + " gap=\(Int(kbTop - rowBottom))")
+            // 钳制一致性：未达标时须真抵可滚上限
+            // （offset==maxY）；有余量未推即产品
+            // clamped 判定与实际落点脱钩。
+            let atLimit = maxY > 0
+                && offset >= maxY - 0.5
+            let consist = visible || atLimit
+            self.log("kbcardblank \(tag)-clampconsist "
+                + "\(consist ? "PASS" : "FAIL")"
+                + " offset=\(Int(offset))"
+                + " maxY=\(Int(maxY))"
+                + " atLimit=\(atLimit ? 1 : 0)")
+        }
+        if tag == "blank" {
+            // 落定稳定：终局偏移不回缩（回缩超
+            // 2pt 且光标随之沉回目标线下即落定
+            // 后被拉回，线 G 嫌疑面）。
+            let stable = offset
+                >= KbCardBlankState.s1Offset - 2
+                || rowBottom <= kbTop - 39
+            self.log("kbcardblank blank-stable "
+                + "\(stable ? "PASS" : "FAIL")"
+                + " s1Offset=\(Int(KbCardBlankState.s1Offset))"
+                + " offset=\(Int(offset))")
+        }
+        self.snap("kbcardblank", tag)
+    }
+}
+
+enum KbCardBlankState {
+    static var blockCount = 0
+    static var s1Offset: CGFloat = -1
+    static var s1Bottom: CGFloat = -1
+}
+
 #endif

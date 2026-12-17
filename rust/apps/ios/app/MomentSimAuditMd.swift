@@ -69,6 +69,7 @@ final class AuditMdRunner {
         ed = EditorModel(item: item, library: library)
         ed.wantsInitialFocus = scene != "kb-avoid"
             && scene != "kb-avoid-tail"
+            && scene != "kb-card-blank"
         push(ed)
         switch scene {
         case "audit-md-a":
@@ -107,7 +108,7 @@ final class AuditMdRunner {
         case "md-mark-preview": planMdMarkPreview()
         case "slash-head": planSlashHead()
         case "atom-input-overflow": planAtomInputOverflow()
-        case "caret-anchor": planCaretAnchor(); case "formula-caret": planFormulaCaret(); case "kb-avoid": planKbAvoid(); case "kb-avoid-tail": planKbAvoidTail(); case "edit-bar": planEditBar(); case "caret-jump-head": planCaretJumpHead(); case "atom-panel": planAtomPanel(); case "callout-parity": planCalloutParity(); case "bg-popup-kb": planBgPopupKb()
+        case "caret-anchor": planCaretAnchor(); case "formula-caret": planFormulaCaret(); case "kb-avoid": planKbAvoid(); case "kb-avoid-tail": planKbAvoidTail(); case "kb-card-blank": planKbCardBlank(); case "edit-bar": planEditBar(); case "caret-jump-head": planCaretJumpHead(); case "atom-panel": planAtomPanel(); case "callout-parity": planCalloutParity(); case "bg-popup-kb": planBgPopupKb()
         default:
             planMix(lift: scene == "audit-md-lift")
         }
