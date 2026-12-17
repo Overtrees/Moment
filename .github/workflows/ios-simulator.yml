@@ -929,7 +929,10 @@ jobs:
               xcrun simctl spawn "$UDID" launchctl list 2>/dev/null | grep -i moment || echo "moment process NOT RUNNING"
               cp "$CONTAINER/Library/Application Support/diag/today.json" sim-diag.json 2>/dev/null || true
               grep -a -o 'EDIT [^"]*\|APP [^"]*' sim-diag.json 2>/dev/null | tail -20 || true
-              ls -lt ~/Library/Logs/DiagnosticReports/ 2>/dev/null | head -8 || true
+              ls -lt ~/Library/Logs/DiagnosticReports/ 2>/dev/null | grep -i moment | head -5 || echo "no Moment crash report in DiagnosticReports"
+              find ~/Library/Developer/CoreSimulator/Devices/"$UDID" -name '*.ips' -mmin -30 2>/dev/null | head -5
+              for f in $(find ~/Library/Logs/DiagnosticReports ~/Library/Developer/CoreSimulator/Devices/"$UDID" -name '*[Mm]oment*.ips' -mmin -30 2>/dev/null | head -2); do echo "== $f"; head -c 3000 "$f"; echo; done
+              bounded 60 xcrun simctl io "$UDID" screenshot --display=3 "sim-iphone-${scene}-disp3.png" || true
               P=$(grep -a -c "bgcolor .* PASS" "audit-md-${scene}.txt" || true)
               echo "BG-COLOR-HOLD pass=$P"
               [ "$P" = "33" ] && ! grep -a -q "bgcolor .* FAIL" "audit-md-${scene}.txt" && echo "BG-COLOR-HOLD PASS 33/33" || { echo "BG-COLOR-HOLD FAIL"; exit 1; }
