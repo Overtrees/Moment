@@ -17,7 +17,7 @@ import { L, baseArg, makeChecker, launchBrowser, mobilePage, zipStore, sleep } f
 
 const base = baseArg();
 const browser = await launchBrowser();
-const { ok, done } = makeChecker();
+const { ok, finish } = makeChecker();
 const { ctx, page } = await mobilePage(browser, {
   ctx: { viewport: { width: 1280, height: 900 } },
   init: ['hint'],
@@ -124,12 +124,12 @@ const measureAll = () => page.evaluate(() => {
 let m = await measureAll();
 L(JSON.stringify(m));
 const near = (a, b) => Math.abs(a - b) <= 2;
-ok(m['ih-card-exif'].natural === '900x1600', 'EXIF 图浏览器 natural 为定向后 900x1600（夹具有效性）');
-ok(near(m['ih-card-exif'].h, m['ih-card-plain'].h), `图文卡 EXIF/无EXIF 盒高一致 exif=${m['ih-card-exif'].h} plain=${m['ih-card-plain'].h}`);
-ok(near(m['ih-img-exif'].h, m['ih-img-plain'].h), `独立图 EXIF/无EXIF 盒高一致 exif=${m['ih-img-exif'].h} plain=${m['ih-img-plain'].h}`);
-ok(near(m['ih-md-exif'].h, m['ih-md-plain'].h), `MD 图 EXIF/无EXIF 盒高一致 exif=${m['ih-md-exif'].h} plain=${m['ih-md-plain'].h}`);
-ok(m['ih-card-exif'].style.includes('aspect-ratio:900/1600'), '图文卡 EXIF 预留比 == 显示比 900/1600');
-ok(m['ih-md-exif'].style.includes('aspect-ratio:900/1600'), 'MD 图 EXIF 预留比 == 显示比 900/1600');
+ok('EXIF 图浏览器 natural 为定向后 900x1600（夹具有效性）', m['ih-card-exif'].natural === '900x1600');
+ok(`图文卡 EXIF/无EXIF 盒高一致 exif=${m['ih-card-exif'].h} plain=${m['ih-card-plain'].h}`, near(m['ih-card-exif'].h, m['ih-card-plain'].h));
+ok(`独立图 EXIF/无EXIF 盒高一致 exif=${m['ih-img-exif'].h} plain=${m['ih-img-plain'].h}`, near(m['ih-img-exif'].h, m['ih-img-plain'].h));
+ok(`MD 图 EXIF/无EXIF 盒高一致 exif=${m['ih-md-exif'].h} plain=${m['ih-md-plain'].h}`, near(m['ih-md-exif'].h, m['ih-md-plain'].h));
+ok('图文卡 EXIF 预留比 == 显示比 900/1600', m['ih-card-exif'].style.includes('aspect-ratio:900/1600'));
+ok('MD 图 EXIF 预留比 == 显示比 900/1600', m['ih-md-exif'].style.includes('aspect-ratio:900/1600'));
 
 // MD 源码往返：进源码再退出，盒高稳定。
 const mdBefore = m['ih-md-exif'].h;
@@ -138,8 +138,8 @@ await sleep(700);
 await page.locator('[data-bid="ih-p9"]').tap({ position: { x: 40, y: 10 } }).catch(() => {});
 await sleep(900);
 m = await measureAll();
-ok(near(m['ih-md-exif'].h, mdBefore), `MD 源码往返后 EXIF 图盒高稳定 before=${mdBefore} after=${m['ih-md-exif'].h}`);
+ok(`MD 源码往返后 EXIF 图盒高稳定 before=${mdBefore} after=${m['ih-md-exif'].h}`, near(m['ih-md-exif'].h, mdBefore));
 
 await ctx.close();
 await browser.close();
-done();
+finish();
