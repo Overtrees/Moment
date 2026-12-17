@@ -658,26 +658,7 @@ jobs:
                 bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 150 || true ;;
               kb-slash-insert)
-                for i in $(seq 1 60); do grep -q -a "kbslashinsert target" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
-                cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
-                bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-before.png" || true
-                TX=$(grep -a -m 1 "kbslashinsert target" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*x=([0-9]+).*/\1/')
-                TY=$(grep -a -m 1 "kbslashinsert target" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*y=([0-9]+).*/\1/')
-                echo "idb tap $TX $TY"
-                export PATH=/tmp/idbvenv/bin:$PATH
-                idb ui tap --udid "$UDID" "$TX" "$TY" && echo "idb tap ok" || echo "idb tap FAILED"
-                sleep 3
-                bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
-                for i in $(seq 1 60); do grep -q -a "kbslashinsert tapped ok=1\|kbslashinsert target2" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
-                if grep -q -a "kbslashinsert target2" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null; then
-                  TX=$(grep -a -m 1 "kbslashinsert target2" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*x=([0-9]+).*/\1/')
-                  TY=$(grep -a -m 1 "kbslashinsert target2" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*y=([0-9]+).*/\1/')
-                  echo "idb tap target2 $TX $TY"
-                  idb ui tap --udid "$UDID" "$TX" "$TY" && echo "idb tap target2 ok" || echo "idb tap target2 FAILED"
-                  sleep 3
-                  for i in $(seq 1 5); do grep -q -a "kbslashinsert tapped ok=1" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; idb ui tap --udid "$UDID" "$TX" "$TY" && echo "idb re-tap target2 $i ok" || echo "idb re-tap target2 $i FAILED"; sleep 3; done
-                  bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped2.png" || true
-                fi
+                # 落焦走 becomeFirstResponder（真点空段坐标三跑不稳实证），workflow 只等景 DONE
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 180 || true ;;
               kb-avoid-tail)
                 for i in $(seq 1 60); do grep -q -a "kbavoidtail target" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done

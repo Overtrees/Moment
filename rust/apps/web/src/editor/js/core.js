@@ -282,6 +282,24 @@
       ? anchorEl.closest('.editor-column') : null;
     const colScrolls = col && col.scrollHeight > col.clientHeight + 1
       && /auto|scroll/.test(getComputedStyle(col).overflowY);
+    // 固定面光标守卫：光标落在 position:fixed 祖先内
+    // （底表/弹窗输入面）时窗口滚动移不动它，推滚只
+    // 累积偏移、关表焦点回落再叠加 overshoot 把卡片
+    // 图推出视口（probe_card_menu ③ 实证：sheet 关
+    // 闭 selection/settle 各推 12px gapAfter 恒 0，
+    // focus_return 后 img 落 y=-268）。固定面光标不
+    // 推滚、留决策行。
+    let fixedCaret = false;
+    for (let n = anchorEl; n && n !== root; n = n.parentElement) {
+      if (getComputedStyle(n).position === 'fixed') { fixedCaret = true; break; }
+    }
+    if (fixedCaret) {
+      geomDecisionNote('skip-fixed', 'caret visible skip why=' + why + ' reason=fixed-caret'
+        + ' caretBottom=' + Math.round(rect.bottom)
+        + ' vvBottom=' + Math.round(band.bottom)
+        + ' kb=' + Math.round(band.kb));
+      return;
+    }
     if (why === 'geom-settle') {
       // 几何补推只在编辑会话中裁决：覆盖式键盘在位
       // （kb>0）、编辑宿主聚焦（resize 型键盘 vv 与

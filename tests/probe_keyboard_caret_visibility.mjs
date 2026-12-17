@@ -221,6 +221,48 @@ if (!arg) {
   const notesAfterRecheck = await geomNotes();
   console.log(JSON.stringify({ label: 'recheck-notes', notesAfterRecheck }));
   check('reveal recheck verified note logged', notesAfterRecheck.some((n) => n.includes('caret visible verified')), notesAfterRecheck);
+
+  // 固定面光标守卫（fix_web_slash_insert_reveal 回归
+  // probe_card_menu ③）：光标落在 fixed 底表面内时
+  // 窗口滚动移不动它，reveal/settle 不得推滚累积
+  // 偏移（关表焦点回落叠加 overshoot 把卡片图推
+  // 出视口），留 reason=fixed-caret 决策行。
+  await page.evaluate(() => {
+    const sheet = document.createElement('div');
+    sheet.id = 'kb-fixed-sheet';
+    sheet.style.cssText = 'position:fixed;left:0;right:0;bottom:0;height:120px;background:#fff;z-index:50';
+    sheet.textContent = '底表输入面文字';
+    document.getElementById('editor-root').appendChild(sheet);
+    const sel = window.getSelection();
+    const range = document.createRange();
+    range.setStart(sheet.firstChild, 3);
+    range.collapse(true);
+    sel.removeAllRanges();
+    sel.addRange(range);
+  });
+  await wait(200);
+  const syFixed0 = (await measure('fixed-pre')).scrollY;
+  await page.evaluate(() => window.__setKb(500));
+  await wait(300);
+  await growImg(1500);
+  await wait(700);
+  m = await measure('fixed-caret');
+  console.log(JSON.stringify(m));
+  check('fixed caret: reveal does not scroll window', Math.abs(m.scrollY - syFixed0) <= 1, { ...m, syFixed0 });
+  const fixedNotes = await page.evaluate(() => window.__notes.filter((n) => n.includes('reason=fixed-caret')));
+  console.log(JSON.stringify({ label: 'fixed-notes', fixedNotes }));
+  check('fixed caret skip note logged', fixedNotes.length > 0, fixedNotes);
+  await page.evaluate(() => {
+    document.getElementById('kb-fixed-sheet').remove();
+    const sel = window.getSelection();
+    const range = document.createRange();
+    range.selectNodeContents(document.querySelector('[data-bid="kb-target"]'));
+    range.collapse(false);
+    sel.removeAllRanges();
+    sel.addRange(range);
+    window.__setKb(852);
+  });
+  await wait(400);
   // 复位图高并等 settle 落定，避免文末段 tap 与几何滚动竞态
   await page.evaluate(() => { document.getElementById('kb-img').style.height = ''; });
   await wait(900);

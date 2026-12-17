@@ -6758,7 +6758,8 @@ for needle in ("requestCaretVisible('geom-settle')",
                "root.contains(sel.focusNode)",
                "reason=no-editing",
                "function scheduleRevealRecheck(why, fresh)",
-               "caret visible verified"):
+               "caret visible verified",
+               "reason=fixed-caret"):
     if needle not in js["core.js"]:
         fail.append("core geom-settle 缺 " + needle[:50])
 probe_src = (web.parent.parent.parent / "tests/probe_keyboard_caret_visibility.mjs").read_text(encoding="utf-8")

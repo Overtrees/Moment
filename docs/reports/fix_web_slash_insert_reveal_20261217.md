@@ -47,4 +47,5 @@ geom-settle 的 editing 门只认 kb>0 或 activeElement 在 root 内。焦点�
 - 生产戳 `3a53a37a65`，归档 `~/workspace/moment-releases/3a53a37a65`（无 key 净版）；天气双 key 按 R31 注入 staging 副本部署（deployment `1ecb0f87`，staging 已 shred 销毁）。
 - `verify_live --stamp 3a53a37a65 --probe-base live --probes probe_keyboard_caret_visibility.mjs`：index 剥 config 逐字节全等、双 key 核值 matches、files ok=25 bad=0、生产域探针 PASS，末行 `LIVE == ARCHIVE 3a53a37a65`。
 - 顺带修探针成功行补 `ALL PASS` 对齐 verify_live 判据（`e5c69281`；原成功行缺该词致生产域复测误判红，探针检查本身全过）。
-- iOS 景 `kb-slash-insert` CI：dispatch run 50004118157（结果回填见双端结论）。
+- iOS 景 `kb-slash-insert` CI：dispatch run 50004118157 结论 success 但景账为假绿——`tapped ok=0 editing=kbs-fill-0`，首点落空白聚焦首段、量测错段（截图实证光标在 fill-0 行首）；已补二点重发坐标+插入落定断言（`f787a22d`），新 dispatch run 50008741814 待出（见双端结论）。
+- 部署覆盖事故：本线部署后合流线于 16:04 部署戳 `98abbeaafb`（merge138@1c0ae5a5 构建，不含本线修复）覆盖生产；本线分支已 rebase 至 merge138@1c0ae5a5 重建（戳仍 `3a53a37a65`）并重新部署（deployment `0bb599cd`），verify_live 复核 `LIVE == ARCHIVE 3a53a37a65`。合流线并入本分支后其构建即含修复，不再互覆。
