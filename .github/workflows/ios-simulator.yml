@@ -948,7 +948,7 @@ jobs:
                       if im.get("name") == "Moment":
                           offs.append(fr.get("imageOffset", 0))
           import glob, subprocess
-          bins = glob.glob("**/Moment.app/Moment", recursive=True)
+          bins = glob.glob("**/Moment.unstripped", recursive=True) or glob.glob("**/Moment.app/Moment", recursive=True)
           if bins and offs:
               addrs = [hex(0x100000000 + o) for o in offs]
               out = subprocess.run(["xcrun", "atos", "-o", bins[0], "-l", "0x100000000"] + addrs, capture_output=True, text=True)

@@ -153,7 +153,7 @@ T_SWIFT=$SECONDS
 echo "swift sources: ${#SOURCES[@]} + bindings"
 xcrun swiftc \
   -target arm64-apple-ios17.0-simulator -sdk "$SDK" \
-  -module-name MomentMain -swift-version 5 -parse-as-library -Osize -Xlinker -dead_strip -num-threads "$(sysctl -n hw.ncpu 2>/dev/null || echo 4)" -D MOMENT_SIM_SCREENSHOTS \
+  -module-name MomentMain -swift-version 5 -parse-as-library -Osize -g -Xlinker -dead_strip -num-threads "$(sysctl -n hw.ncpu 2>/dev/null || echo 4)" -D MOMENT_SIM_SCREENSHOTS \
   -I "$ROOT/rust/apps/ios/bindings" \
   -Xcc -fmodule-map-file="$ROOT/rust/apps/ios/bindings/moment_ffiFFI.modulemap" \
   "${SOURCES[@]}" "$ROOT/rust/apps/ios/bindings/moment_ffi.swift" \
@@ -171,6 +171,9 @@ chmod 755 "$APP/Moment"
 # strip 本地符号（swift 符号表是大头）：install
 # 拷贝/签名校验量随体积降；截图判读不需符号。
 ls -lh "$APP/Moment"
+# 未 strip 副本留仓根供崩溃帧 atos 符号化（CI 判别用，
+# 不进 .app 包体）。
+cp "$APP/Moment" "$OUT/Moment.unstripped"
 xcrun strip -x "$APP/Moment" || strip -x "$APP/Moment"
 ls -lh "$APP/Moment"
 T_WAIT=$SECONDS
