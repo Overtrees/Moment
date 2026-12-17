@@ -115,7 +115,12 @@ extension ListView {
                     ? DuoChrome.landscapeRailReserve
                     : 24)
                 .frame(maxWidth: 1240)
-                .padding(.bottom, 20)
+                // 空态时内容高 < 视口高、ScrollView
+                // 不可滚、scrollTo 空转（首修实证）：
+                // 空态加底垫使内容可滚，揭示锚点
+                // 才生效。
+                .padding(.bottom, visibleMemos.isEmpty
+                    && library.didLoad ? 520 : 20)
             }
             .frame(maxWidth: .infinity)
         }
@@ -126,9 +131,16 @@ extension ListView {
             DiagLog.shared.log(.info,
                 "HOME grid empty reveal"
                 + " form=\(duo.homeForm.rawValue)")
-            withAnimation {
-                proxy.scrollTo("gridEmpty",
-                               anchor: .center)
+            // 锚点取视口上三分位：键盘占下半，
+            // 空态块整块落在键盘顶之上。
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 0.15) {
+                withAnimation {
+                    proxy.scrollTo(
+                        "gridEmpty",
+                        anchor: UnitPoint(
+                            x: 0.5, y: 0.3))
+                }
             }
         }
         }
