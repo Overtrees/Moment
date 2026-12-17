@@ -627,9 +627,28 @@ extension AuditMdRunner {
                 self.log("kbcardblank blank none FAIL")
                 return
             }
+            // 末段底滚定键盘顶上方 44：面底约
+            // +12、游程视图底约 +14，空白点取
+            // kbTop-16 必落 focusHotZone（x 取左
+            // 侧避居中胶囊钮）；新建行光标底约
+            // kbTop、须真补推约 41 才达目标线
+            // （滚太高新行天然可见、景测不到）。
+            if let sv = EditorView.EditorUI
+                .simCurrent?
+                .scrollViewByKey["single"]?.sv {
+                let w0 = tv.convert(f, to: nil)
+                let dy = w0.maxY
+                    - (KbAvoidProbe.kbTop - 44)
+                if abs(dy) > 1 {
+                    sv.setContentOffset(
+                        CGPoint(
+                            x: sv.contentOffset.x,
+                            y: sv.contentOffset.y + dy),
+                        animated: false)
+                }
+            }
             let win = tv.convert(f, to: nil)
-            let y = min(win.maxY + 30,
-                        KbAvoidProbe.kbTop - 30)
+            let y = KbAvoidProbe.kbTop - 16
             self.log("kbcardblank blank"
                 + " x=\(Int(win.minX + 60))"
                 + " y=\(Int(y))"
