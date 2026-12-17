@@ -39,13 +39,39 @@
 截图在探针 SHOT_DIR（edge767/edge768 对照）。
 负对照：旧 CSS 下 600/669/767 三档判红（单列 568/637/735）。
 
-## 门禁账
+## 门禁账（2026-12-17 18:09 收口）
 
-- Web 探针 probe_home_grid_cols：ALL PASS（十档）。
-- verify_docs：全绿。
-- verify_ios_static：见 CI 账（F30-19 改判后）。
-- iOS 景 home-grid-cols：CI audit 账（Duo 展开竖
-  cols=2 以景行 w/h 判读；display port 基础设施红
-  与产品红分账）。
+- Web 探针 probe_home_grid_cols：ALL PASS（十档，
+  含 669 二列卡宽 303.5）；负对照旧 CSS 三档判红。
+- verify_docs：全绿（§三重生成 640 份）。
+- verify_ios_static：STATIC ALL PASS（本地整档；
+  SZ216 拆 MomentSimHomeGrid 入册、构建遍 232→233、
+  诊断普查登记、遍数锚改判后）。
+- iOS CI（ios-simulator）：push run 49973120169、
+  49985428241、50001408361、50023128702 success；
+  audit run 49973122593 success（GRID-COLS PASS，
+  景行 w=402 h=874 wide=0 cols=2 公式判读一致）。
+- Duo 景：折叠 466 单列 PASS（49979686383、
+  49997054050）；展开三断言在 run 50013013887
+  实测 PASS（折叠 w=466 wide=0、展开横 w=951
+  cols=3、展开竖 w=669 cols=2），该 run 整体因
+  kbcorner2 截图缺失（基础设施）红、无 Duo 整绿
+  run。用户 2026-12-17 18:09 裁定砍追赶：Duo
+  展开竖二列景登记补景，现证据 = 代码层公式锁
+  F30-19 + 景行判读 + Web 669 探针；景相关 CI
+  提交保留（ff286b19 起五提交），补景时以整绿
+  run 为准。
+- CI 插曲定因：install 缺 bundle ID 四连红 =
+  openHomeManyScene private 跨册引用致 simhomegrid
+  遍编译失败（b1f4fff4 改 internal 根治）；Duo
+  springboard 截图 exit 陪葬整步已子壳隔离
+  （7871a089）。
 - 搜索形态独立谓词：探针十档搜索钮在位；Duo 竖栏
   胶囊与 Web 竖屏原地展开谓词未动（本线零触及）。
+- 767→768 边界截图对照与 Duo 折叠/展开图在
+  `~/workspace/your_files/grid-2col-20261217/`
+  （Web 探针图；Duo 展开竖模拟器图未取得，登记
+  补景同上）。
+- rust-web CI 仅 main 触发：合流后以 main run +
+  部署后 verify_live（probe_home_grid_cols 生产域
+  669 档）为 Web 终账。

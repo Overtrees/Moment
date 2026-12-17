@@ -1226,8 +1226,10 @@ jobs:
               done
               echo "::error::截图缺失 $2"; exit 1
             }
-            if [ "$label" = "duo" ]; then shot_retry "$udid" "sim-${label}-springboard.png" 1
-            else shot_retry "$udid" "sim-${label}-springboard.png"; fi
+            # springboard 图为图标回落旁证、非门禁：子壳隔离 shot_retry 的
+            # exit，Duo display 抖动不整步陪葬（线 M 2026-12-17 实测五连）。
+            if [ "$label" = "duo" ]; then ( shot_retry "$udid" "sim-${label}-springboard.png" 1 ) || true
+            else ( shot_retry "$udid" "sim-${label}-springboard.png" ) || true; fi
             # iPad 图标回落补景（2026-12-17 自验登记项）：上图为
             # actool car（含 pad 档）基线；此处按生产链编译
             # accord car（iphone-only，10-tail.sh 同参），核
@@ -1294,8 +1296,22 @@ jobs:
               cp "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Documents/audit-md-next-search-kb.txt" audit-md-duo-folded-search-kb.txt 2>/dev/null || echo "MISSING duo folded kb audit"
               relaunch "$udid" kb-corner2-search; shot "$udid" sim-duo-folded-kbcorner2-search.png 1
               relaunch "$udid" kb-corner2-weather; shot "$udid" sim-duo-folded-kbcorner2-weather.png 1
+              relaunch "$udid" home-grid-cols; shot "$udid" sim-duo-folded-home-grid.png 1
+              cp "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Documents/audit-md-home-grid-cols.txt" audit-md-duo-folded-home-grid-cols.txt 2>/dev/null || echo "MISSING duo folded grid audit"
+              grep -a -q "grid-cols PASS w=466 .* wide=0" audit-md-duo-folded-home-grid-cols.txt && echo "GRID-COLS DUO-FOLDED PASS" || { echo "GRID-COLS DUO-FOLDED FAIL"; cat audit-md-duo-folded-home-grid-cols.txt; exit 1; }
               hinge -d "$udid" open || echo "hinge open failed"; sleep 4
               hinge -d "$udid" posture || true
+              relaunch "$udid" home-grid-cols
+              for i in $(seq 1 30); do grep -q -a "w=951" "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Documents/audit-md-home-grid-cols.txt" 2>/dev/null && break; sleep 2; done
+              shot "$udid" sim-duo-unfolded-land-home-grid.png 3
+              cp "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Documents/audit-md-home-grid-cols.txt" audit-md-duo-unfolded-land-home-grid-cols.txt 2>/dev/null || echo "MISSING duo unfolded land grid audit"
+              grep -a -q "grid-cols PASS w=951 .* cols=3" audit-md-duo-unfolded-land-home-grid-cols.txt && echo "GRID-COLS DUO-UNFOLDED-LAND PASS" || { echo "GRID-COLS DUO-UNFOLDED-LAND FAIL"; cat audit-md-duo-unfolded-land-home-grid-cols.txt; exit 1; }
+              hinge -d "$udid" orient landscape-left || echo "hinge orient landscape failed"; sleep 3
+              relaunch "$udid" home-grid-cols
+              for i in $(seq 1 30); do grep -q -a "w=669" "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Documents/audit-md-home-grid-cols.txt" 2>/dev/null && break; sleep 2; done
+              shot "$udid" sim-duo-unfolded-home-grid.png 3
+              cp "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Documents/audit-md-home-grid-cols.txt" audit-md-duo-unfolded-home-grid-cols.txt 2>/dev/null || echo "MISSING duo unfolded grid audit"
+              grep -a -q "grid-cols PASS w=669 .* cols=2" audit-md-duo-unfolded-home-grid-cols.txt && echo "GRID-COLS DUO-UNFOLDED PASS" || { echo "GRID-COLS DUO-UNFOLDED FAIL"; cat audit-md-duo-unfolded-home-grid-cols.txt; exit 1; }
               relaunch "$udid" next-search-kb; shot "$udid" sim-duo-unfolded-search-kb.png 3
               cp "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Documents/audit-md-next-search-kb.txt" audit-md-duo-unfolded-search-kb.txt 2>/dev/null || echo "MISSING duo unfolded kb audit"
               relaunch "$udid" kb-corner2-search; shot "$udid" sim-duo-unfolded-kbcorner2-search.png 3
