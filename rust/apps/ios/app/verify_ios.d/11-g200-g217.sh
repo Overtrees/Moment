@@ -2608,7 +2608,7 @@ def need(name, cond):
 # 123.md §二；其后 SZ216 拆分 RunSpan 入
 need("GH219-1 file", len(hint) > 1000)
 need("GH219-1 build-count",
-     build.count("MomentGestureHint.swift") == 232)  # 合流 1.3.7/188 SZ216 拆 MomentSimKbCornerDump+MomentSimSearchRotate 入册 230→232（此前 187 拆四文件 226→230）
+     build.count("MomentGestureHint.swift") == 233)  # 自验批 MomentSimSelfVerify 入册 232→233（此前合流 1.3.7/188 SZ216 拆入册 230→232）
 need("GH219-1 build-obj",
      build.count("gesture_hint.o") == 2)
 need("GH219-1 build-primary",
@@ -8957,8 +8957,8 @@ need("EMPTYNOTE-7 marker-startup", "moment_empty_new_note_v1" in en and "runEmpt
 need("EMPTYNOTE-8 diag-decision", "EDIT empty-new discard" in en and "EDIT empty-new keep" in en and "EDIT empty-new startup" in en and '"EDIT empty-new discard"' in src.get("MomentDiagCoverage.swift", ""))
 scenes = src.get("MomentSimScenes.swift", "") + src.get("MomentSimEmptyNote.swift", "")
 need("EMPTYNOTE-9 sim-scene", '"empty-note"' in scenes and all(k in scenes for k in ["pristine-discard", "title-keep", "body-keep", "avatar-keep", "bg-keep", "edit-delete-discard", "tag-keep", "bgimg-keep", "undo-discard", "existing-keep"]) and scenes.count("empty-note ") >= 1)
-# EMPTYNOTE-10 遍数锚（合流 1.3.7/188 SZ216 拆 MomentSimKbCornerDump+MomentSimSearchRotate 入册 230→232；此前 187 拆四文件 226→230）
-need("EMPTYNOTE-10 build-register", build.count("MomentEmptyNote.swift") == 232 and build.count("MomentSimEmptyNote.swift") == 232 and '-primary-file "$HERE/MomentEmptyNote.swift"' in build and '-primary-file "$HERE/MomentSimEmptyNote.swift"' in build and '"$OUT/emptynote.o"' in build and '"$OUT/simemptynote.o"' in build)
+# EMPTYNOTE-10 遍数锚（自验批 MomentSimSelfVerify 入册 232→233；此前合流 1.3.7/188 SZ216 拆 MomentSimKbCornerDump+MomentSimSearchRotate 入册 230→232）
+need("EMPTYNOTE-10 build-register", build.count("MomentEmptyNote.swift") == 233 and build.count("MomentSimEmptyNote.swift") == 233 and '-primary-file "$HERE/MomentEmptyNote.swift"' in build and '-primary-file "$HERE/MomentSimEmptyNote.swift"' in build and '"$OUT/emptynote.o"' in build and '"$OUT/simemptynote.o"' in build)
 need("EMPTYNOTE-12 startup-race", "startup deferred" in en and en.count("runEmptyNewNoteStartupCleanup()") >= 1)
 need("EMPTYNOTE-11 negative-existing", "emptyNewNote" not in src.get("MomentLibraryPersist.swift", "") and en.count("func closeSession") == 1)
 print("EMPTYNOTE FAIL: " + "; ".join(problems) if problems else "EMPTYNOTE OK")
@@ -8968,6 +8968,35 @@ if [ "$EMPTYNOTEOUT" = "EMPTYNOTE OK" ]; then
   ok "EMPTYNOTE-1..12 指纹/武装单点/收口双点/防复活/硬删/标记启动清理/景/build登记"
 else
   bad "EMPTYNOTE 新建空笔记丢弃机制漂移：$EMPTYNOTEOUT"
+fi
+
+echo "[SELFVERIFY] 自验批锁（2026-12-17）：深色/头像/导出失败/横屏形态四景登记+build遍数+编辑页形态单点+搜索胶囊间距令牌"
+SELFVERIFYOUT=$(python3 - <<'PYEOF'
+import glob
+src = {}
+for f in glob.glob("rust/apps/ios/app/*.swift"):
+    src[f.split("/")[-1]] = open(f, encoding="utf-8", errors="ignore").read()
+build = ""
+for f in sorted(glob.glob("rust/apps/ios/app/build-app2.d/*.sh")):
+    build += open(f, encoding="utf-8", errors="ignore").read()
+problems = []
+def need(name, cond):
+    if not cond: problems.append(name)
+scenes = src.get("MomentSimScenes.swift", "")
+sv = src.get("MomentSimSelfVerify.swift", "")
+need("SELFVERIFY-1 scenes", all(k in scenes for k in ['"selfverify-dark"', '"selfverify-avatar"', '"selfverify-export-fail"', '"selfverify-editor-landscape"']) and all(k in sv for k in ["openSelfVerifyDarkScene", "openSelfVerifyAvatarScene", "openSelfVerifyExportFailScene", "openSelfVerifyEditorLandscapeScene"]))
+need("SELFVERIFY-2 build-register", build.count("MomentSimSelfVerify.swift") == 233 and '-primary-file "$HERE/MomentSimSelfVerify.swift"' in build and '"$OUT/simselfverify.o"' in build)
+need("SELFVERIFY-3 editor-form-singlepoint", "duo.homeForm == .duoRail" in src.get("MomentEditorHeader.swift", "") and "if duo.hasRail" not in src.get("MomentEditorHeader.swift", ""))
+need("SELFVERIFY-4 search-gap-token", "duo.kbCapsuleGap" in src.get("MomentHomeHeader.swift", ""))
+need("SELFVERIFY-5 export-rollback-asserts", all(k in sv for k in ["fallback-valid", "file-rollback", "lib-rollback", "inject-cleared", "success-control"]))
+need("SELFVERIFY-6 avatar-realpress", "anchor-target" in sv and "picker-presented" in sv and "avatar press attach" in sv)
+print("SELFVERIFY FAIL: " + "; ".join(problems) if problems else "SELFVERIFY OK")
+PYEOF
+)
+if [ "$SELFVERIFYOUT" = "SELFVERIFY OK" ]; then
+  ok "SELFVERIFY-1..6 四景/build登记/形态单点/间距令牌/回滚断言/真长按靶"
+else
+  bad "SELFVERIFY 自验批机制漂移：$SELFVERIFYOUT"
 fi
 
 echo "[SLIM] 包体瘦身锁（2026-12-15 用户裁定全套）：-Osize 双链同档/dead_strip 双链/strip-all 入包+未剥侧档/check 与 parity 剥前跑/mathjax deflate/负对照 -Onone 与明文 js 入包零残留"

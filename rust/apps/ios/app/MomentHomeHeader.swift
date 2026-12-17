@@ -703,7 +703,7 @@ struct HomeSearchKeyboardCapsule: View {
                 .padding(.bottom, (searchFocus.wrappedValue != nil)
                          ? max(0, kb.bottom
                                - geo.safeAreaInsets.bottom)
-                           + 1 : 0)
+                           + duo.kbCapsuleGap : 0)
                 .opacity((searchFocus.wrappedValue != nil) ? 1 : 0)
                 .allowsHitTesting((searchFocus.wrappedValue != nil))
                 .animation(kbAnim.animation,
