@@ -76,8 +76,7 @@ extension ListView {
             }
             return nil
         }
-        for w in UIApplication.shared.windows
-        where w.window != nil {
+        for w in UIApplication.shared.windows {
             if let r = find(w) { return r }
         }
         return nil
@@ -189,6 +188,44 @@ extension ListView {
                     + "\(Int(ff.width + 40))x66")
             } else {
                 chk("title-field", false)
+            }
+            // 备忘背景面在位且底色未被采样链清
+            // 链误清（188 回归锁）：认标识找层、
+            // 解析色与 memoBgUI 深档逐值对账。
+            func findBg(_ v: UIView) -> UIView? {
+                if v.accessibilityIdentifier
+                    == "memo-background" {
+                    return v
+                }
+                for c in v.subviews {
+                    if let r = findBg(c) {
+                        return r
+                    }
+                }
+                return nil
+            }
+            if let bgv = findBg(win),
+               let bgc = bgv.backgroundColor {
+                var r: CGFloat = 0, g: CGFloat = 0
+                var b: CGFloat = 0, a: CGFloat = 0
+                bgc.resolvedColor(
+                    with: bgv.traitCollection)
+                    .getRed(&r, green: &g,
+                            blue: &b, alpha: &a)
+                let er = 201.0 / 255 * 0.55
+                let eg = 214.0 / 255 * 0.55
+                let eb = 192.0 / 255 * 0.55
+                chk("bg-surface",
+                    a > 0.95
+                    && abs(Double(r) - er) < 0.02
+                    && abs(Double(g) - eg) < 0.02
+                    && abs(Double(b) - eb) < 0.02,
+                    "rgb=\(Int(r * 255)),"
+                    + "\(Int(g * 255)),"
+                    + "\(Int(b * 255))")
+            } else {
+                chk("bg-surface", false,
+                    "memo-background missing")
             }
             let branch = DiagLog.shared.today
                 .last(where: {

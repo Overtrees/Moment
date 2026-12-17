@@ -890,7 +890,7 @@ jobs:
               cat "audit-md-${scene}.txt" || true
               P=$(grep -a -c "^PASS" "audit-md-${scene}.txt" || true)
               echo "SELFVERIFY-DARK inapp pass=$P"
-              [ "$P" = "4" ] && ! grep -a -q "^FAIL" "audit-md-${scene}.txt" || { echo "SELFVERIFY-DARK INAPP FAIL"; exit 1; }
+              [ "$P" = "5" ] && ! grep -a -q "^FAIL" "audit-md-${scene}.txt" || { echo "SELFVERIFY-DARK INAPP FAIL"; exit 1; }
               python3 -m pip install --quiet pillow 2>/dev/null || pip3 install --quiet pillow || true
               python3 scripts/dark_scene_scan.py --selftest || { echo "DARK-SCAN SELFTEST FAIL"; exit 1; }
               LIGHT_ARG=""

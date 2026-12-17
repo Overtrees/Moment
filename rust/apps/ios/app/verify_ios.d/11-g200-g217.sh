@@ -8990,11 +8990,12 @@ need("SELFVERIFY-3 editor-form-singlepoint", "duo.homeForm == .duoRail" in src.g
 need("SELFVERIFY-4 search-gap-token", "duo.kbCapsuleGap" in src.get("MomentHomeHeader.swift", ""))
 need("SELFVERIFY-5 export-rollback-asserts", all(k in sv for k in ["fallback-valid", "file-rollback", "lib-rollback", "inject-cleared", "success-control"]))
 need("SELFVERIFY-6 avatar-realpress", "anchor-target" in sv and "picker-presented" in sv and "avatar press attach" in sv)
+need("SELFVERIFY-7 memo-bg-chain-exempt", 'accessibilityIdentifier = "memo-background"' in src.get("MomentMemoBackground.swift", "") and '"memo-background"' in src.get("MomentStatusBarRoot.swift", ""))
 print("SELFVERIFY FAIL: " + "; ".join(problems) if problems else "SELFVERIFY OK")
 PYEOF
 )
 if [ "$SELFVERIFYOUT" = "SELFVERIFY OK" ]; then
-  ok "SELFVERIFY-1..6 四景/build登记/形态单点/间距令牌/回滚断言/真长按靶"
+  ok "SELFVERIFY-1..7 四景/build登记/形态单点/间距令牌/回滚断言/真长按靶/备忘背景清链豁免"
 else
   bad "SELFVERIFY 自验批机制漂移：$SELFVERIFYOUT"
 fi
