@@ -77,6 +77,8 @@ struct MdPreviewView: View {
                             != frame {
                             frameStore.frames[idx] =
                                 frame
+                            block.mdPreviewSubFrames[idx]
+                                = frame
                             // 墨迹界喂拾起留白归一
                             // （MdInk 单点入账）。
                             MdInk.noteInk(
@@ -111,6 +113,7 @@ struct MdPreviewView: View {
         } action: { o in
             if frameStore.globalOrigin != o {
                 frameStore.globalOrigin = o
+                block.mdPreviewGlobalOrigin = o
             }
         }
         .coordinateSpace(name: "mdPreview")

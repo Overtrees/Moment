@@ -187,52 +187,45 @@ extension AuditMdRunner {
             } else {
                 self.log("linexb target plain tv=nil")
             }
-            // 代码面：文本视图选区帧优先（与普通
-            // 面同口径），无则标签帧+等宽列；两路
-            // 皆空记候选标签诊断（不静默 miss）。
+            // 代码面：产品几何单点（子块帧账+
+            // 窗原点回写，与 mdCodeBlockCaret 同
+            // 常量逆算第二行 b 中心；代码面为
+            // SwiftUI Text、UIKit 层无承载可寻，
+            // 首两跑 view 搜索恒 miss 实证）。
             func codePoint() -> CGPoint? {
-                if let tv = findTV({
-                    $0.contains("let a = 1")
-                }), let p = charPoint(tv, "b") {
-                    return p
-                }
-                var cands: [String] = []
-                func walk(_ v: UIView) -> UIView? {
-                    let texts = [
-                        v.accessibilityLabel,
-                        (v as? UILabel)?.text,
-                    ].compactMap { $0 }
-                    for t in texts {
-                        if t.contains("let a") {
-                            return v
-                        }
-                        if t.contains("let")
-                            || t.contains("code") {
-                            cands.append(
-                                String(t.prefix(24)))
-                        }
-                    }
-                    for sub in v.subviews {
-                        if let r = walk(sub) {
-                            return r
-                        }
-                    }
-                    return nil
-                }
-                guard let w = win(),
-                      let v = walk(w)
+                guard let b = self.ed.blocks.first(
+                    where: { $0.id == "lb-code" })
+                else { return nil }
+                let raws = self.ed.mdBlocks(for: b)
+                guard let idx = raws.firstIndex(
+                    where: {
+                        ($0 as? [String: Any])?["Code"]
+                            != nil
+                    }),
+                    let f = b.mdPreviewSubFrames[idx]
                 else {
-                    self.log("linexb code cand "
-                        + cands.prefix(4)
-                            .joined(separator: "|"))
+                    self.log("linexb code frames="
+                        + "\(b.mdPreviewSubFrames.count) "
+                        + "raws=\(raws.count)")
                     return nil
                 }
-                let f = v.convert(v.bounds, to: nil)
-                let charW = f.width / 10
-                let lineH = f.height / 2
+                let o = b.mdPreviewGlobalOrigin
+                let wide = Marks.spreadWidth > 0
+                let padV: CGFloat = wide ? 10 : 12
+                let padH: CGFloat = wide ? 12 : 14
+                let lineH = max(f.height - padV * 2, 1)
+                    / 2
+                let font = FontFactory.derivedMono(
+                    pointSize: FontFactory.scaledSize(
+                        13, style: .subheadline),
+                    weight: .regular)
+                let charW = ("M" as NSString).size(
+                    withAttributes: [.font: font]).width
                 return CGPoint(
-                    x: f.minX + charW * 4.5,
-                    y: f.minY + lineH * 1.5)
+                    x: o.x + f.minX + padH
+                        + charW * 4.5,
+                    y: o.y + f.minY + padV
+                        + lineH * 1.5)
             }
             target("code", codePoint(), 19)
             let cellTV = findTV { $0 == "尾" }
@@ -251,13 +244,25 @@ extension AuditMdRunner {
             self.snap("linexb", "before")
             self.mhbDump()
         }
-        for _ in 0..<220 {
+        var sawEditing = false
+        var tvWaitLogged = false
+        for _ in 0..<400 {
             step(1) {
                 guard faceIdx < faces.count else {
                     return
                 }
                 let face = faces[faceIdx]
                 faceWait += 1
+                // 等待预算自入编辑起算（面始含 CI
+                // tap 前的空转 tick，第三跑 code 面
+                // 入编辑后 10s 内被提前判 miss、
+                // CI 随即 tap 下一面撞未落定布局
+                // 级联 commit-other-block）。
+                if self.ed.editingBlockId
+                    == face.block, !sawEditing {
+                    sawEditing = true
+                    faceWait = 0
+                }
                 func finish(_ ok: Bool,
                             _ detail: String) {
                     verdicts[face.name] = ok
@@ -277,11 +282,13 @@ extension AuditMdRunner {
                     self.mhbDump()
                     faceIdx += 1
                     faceWait = 0
+                    sawEditing = false
+                    tvWaitLogged = false
                 }
                 if face.name == "mark" {
                     guard let st = self.ed.atomEdit
                     else {
-                        if faceWait > 20 {
+                        if faceWait > 30 {
                             finish(false, "panel-miss")
                         }
                         return
@@ -322,17 +329,64 @@ extension AuditMdRunner {
                         + "map=\(mapCaret)")
                     return
                 }
+                // TV 查找双路：注册表优先，缺席时
+                // 窗口游走按块文特征找活 TV（代码
+                // 块编辑 TV 注册键与块 id 不齐时
+                // 注册表恒空——第三跑 diag 实证
+                // 产品 sel=19 已落而景读不到 TV）。
+                func walkTV(_ needle: String)
+                    -> UITextView? {
+                    func walk(_ v: UIView)
+                        -> UITextView? {
+                        if let t = v as? UITextView,
+                           let s = t.attributedText?
+                               .string,
+                           s.contains(needle) {
+                            return t
+                        }
+                        for sub in v.subviews {
+                            if let r = walk(sub) {
+                                return r
+                            }
+                        }
+                        return nil
+                    }
+                    guard let w = UIApplication.shared
+                        .connectedScenes
+                        .compactMap {
+                            $0 as? UIWindowScene
+                        }.first?.windows.first
+                    else { return nil }
+                    return walk(w)
+                }
+                let blk = self.ed.blocks.first(
+                    where: { $0.id == face.block })
+                let regTV = self.ed.tvForBlock(
+                    face.block)
+                let tv: UITextView? = regTV ?? blk
+                    .flatMap {
+                        walkTV(String(
+                            $0.text.prefix(12)))
+                    }
                 guard self.ed.editingBlockId
                         == face.block,
-                      let b = self.ed.blocks.first(
-                        where: { $0.id == face.block }),
-                      let tv = self.ed.tvForBlock(
-                        face.block)
+                      let b = blk,
+                      let tv
                 else {
-                    if faceWait > 20 {
+                    if self.ed.editingBlockId
+                        == face.block, tv == nil,
+                       !tvWaitLogged {
+                        tvWaitLogged = true
+                        self.log("linexb tvwait "
+                            + "\(face.name) "
+                            + "reg=\(regTV != nil ? 1 : 0)")
+                        self.mhbDump()
+                    }
+                    if faceWait > 30 {
                         finish(false, "edit-miss "
                             + "editing="
-                            + "\(self.ed.editingBlockId ?? "nil")")
+                            + "\(self.ed.editingBlockId ?? "nil")"
+                            + " tv=\(tv != nil ? 1 : 0)")
                     }
                     return
                 }
@@ -357,12 +411,13 @@ extension AuditMdRunner {
                 let endU16 = (b.text as NSString).length
                 if gotU16 == expectU16 {
                     finish(true, "caretU16=\(gotU16) "
+                        + "tv=\(regTV != nil ? "reg" : "walk") "
                         + "expect=\(face.expect) "
                         + "blkStart=\(blkStart) "
                         + "negctrl-end=\(endU16) "
                         + "distinct="
                         + "\(expectU16 != endU16 ? 1 : 0)")
-                } else if faceWait > 20 {
+                } else if faceWait > 30 {
                     finish(false, "caretU16=\(gotU16) "
                         + "expectU16=\(expectU16) "
                         + "blkStart=\(blkStart) "
