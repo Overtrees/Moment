@@ -370,6 +370,11 @@ extension AuditMdRunner {
                         self.log("linexb target2 "
                             + "\(face.name) miss")
                     }
+                    // log 只入内存，须即时落盘 CI
+                    // 才读得到（CI 50076706858：
+                    // target2 随 verdict 才刷盘，
+                    // CI 全程回落旧 target）。
+                    self.mhbDump()
                 }
                 func finish(_ ok: Bool,
                             _ detail: String) {
