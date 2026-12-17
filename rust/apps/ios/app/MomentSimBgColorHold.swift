@@ -143,7 +143,17 @@ extension AuditMdRunner {
                 // （CI 49951933767 c4 步）重发一轮，
                 // 防景侧假红冒充产品红。
                 if attempt == 0 {
+                    // 重试步插队首：append 落队尾会
+                    // 排在本色断言步之后，断言先跑
+                    // 假红且重试时状态已错位（CI
+                    // 50037584257 队列错位定因）。
+                    let mark = self.steps.count
                     self.bgcOpenSheet(tag, 1)
+                    let retry = Array(
+                        self.steps[mark...])
+                    self.steps.removeSubrange(mark...)
+                    self.steps.insert(
+                        contentsOf: retry, at: 0)
                 } else {
                     let ui = self.bgcUI
                     self.log("bgcolor sheet-\(tag) FAIL"

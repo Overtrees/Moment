@@ -99,13 +99,13 @@
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
 <<<<<<< HEAD
-## 三、历史归档：docs/reports/（645 份）与 docs/archive/（313 份）
+## 三、历史归档：docs/reports/（648 份）与 docs/archive/（313 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
 按文件名前缀分组。每组先给用途，组内逐份列文件名与一句话用途（= 各报告标题行原文，不再二次手写）。全量覆盖，不遗漏。
 
-### fix_* — 修复线（349 份）
+### fix_* — 修复线（351 份）
 
 单点缺陷或机制问题的定因、根治落码与防回归断言记录，是 reports 的主体。
 
@@ -125,6 +125,7 @@
 - `fix_backup_zip_cap.md` — 备份 ZIP 50MiB 上限顶穿根治（fix_backup_zip_cap）
 - `fix_banner_editor_stack_20261207.md` — 无痕横幅编辑页特有透明叠字定因与修复（2026-12-07）
 - `fix_banner_hint_slot_20261208.md` — 无痕横幅黑块修复：手势提示条纳入底部槽位协调（2026-12-08）
+- `fix_bg_pop_flush_20261217.md` — 背景色 pop 窗丢失根治（线 N，2026-12-17）
 - `fix_bridge_calls_safearea.md` — 桥设置页「最近调用」底部实心栏根治（fix_bridge_calls_safearea）
 - `fix_bridge_pairing_inapp.md` — MCP 桥配对去 Safari 跳转、改 App 内确认（fix_bridge_pairing_inapp）
 - `fix_bridge_pairing_state.md` — 桥配对状态根治：中继已 paired、App 仍显示未配对
@@ -442,6 +443,7 @@
 - `fix_web_secondary_text_aa.md` — 应用内次级文字对比度蚀线核查与根治（fix_web_secondary_text_aa，2026-12-01）
 - `fix_web_seed_import_toast_20261212.md` — Web 替换导入后种子篇复活根治 + iOS 模拟器 CI 连红定因（2026-12-12）
 - `fix_web_slash_head_mix_20261214.md` — Web 行首斜杠插入无法同行混排根治（2026-12-14）
+- `fix_web_slash_insert_reveal_20261217.md` — Web 斜杠插入图片占位卡回推不足根治（线 O，2026-12-17）
 - `fix_web_splash_icon_race_20261211.md` — Web 浅色开屏偶发深图标根治（2026-12-11）
 - `fix_web_storage_mode.md` — Web 存储模式判定根治（fix_web_storage_mode，2026-12-01）
 - `fix_web_storage_probes_red_20261212.md` — 存储三支探针红定因（2026-12-12）

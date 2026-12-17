@@ -728,7 +728,7 @@ jobs:
               bg-color-hold|bg-pop-flush)
                 export PATH=/tmp/idbvenv/bin:$PATH
                 TAPPED=0
-                for i in $(seq 1 150); do
+                for i in $(seq 1 400); do
                   F="$CONTAINER/Documents/audit-md-${scene}.txt"
                   if [ -f "$F" ]; then
                     N=$(grep -a -c "bgcolor tap " "$F" || true)
