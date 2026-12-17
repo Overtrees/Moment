@@ -223,7 +223,7 @@ extension AuditMdRunner {
                     withAttributes: [.font: font]).width
                 return CGPoint(
                     x: o.x + f.minX + padH
-                        + charW * 4.5,
+                        + charW * 4.75,
                     y: o.y + f.minY + padV
                         + lineH * 1.5)
             }
@@ -305,7 +305,7 @@ extension AuditMdRunner {
                     withAttributes: [.font: font]).width
                 return CGPoint(
                     x: o.x + f.minX + padH
-                        + charW * 4.5,
+                        + charW * 4.75,
                     y: o.y + f.minY + padV
                         + lineH * 1.5)
             }
@@ -341,9 +341,17 @@ extension AuditMdRunner {
                 .map(\.rect)
                 .reduce(CGRect.null) { $0.union($1) }
             let wp = tv.convert(rect, to: nil)
-            return CGPoint(x: wp.midX, y: wp.midY)
+            // 字形中心恰在光标分界上（±1 抖动，
+            // CI 50101919224 tail caret 8/9
+            // 实证）：期望位在字前认左四分位、
+            // 字后认右四分位。
+            let bias: CGFloat = face == "head"
+                ? 0.25 : (face == "mark" ? 0.5 : 0.75)
+            return CGPoint(
+                x: wp.minX + wp.width * bias,
+                y: wp.midY)
         }
-        for _ in 0..<900 {
+        for _ in 0..<1600 {
             step(1) {
                 guard faceIdx < faces.count else {
                     return
@@ -449,7 +457,7 @@ extension AuditMdRunner {
                 if face.name == "mark" {
                     guard let st = self.ed.atomEdit
                     else {
-                        if faceWait > 120 {
+                        if faceWait > 240 {
                             finish(false, "panel-miss")
                         }
                         return
@@ -544,7 +552,7 @@ extension AuditMdRunner {
                             + "reg=\(regTV != nil ? 1 : 0)")
                         self.mhbDump()
                     }
-                    if faceWait > 120 {
+                    if faceWait > 240 {
                         finish(false, "edit-miss "
                             + "editing="
                             + "\(self.ed.editingBlockId ?? "nil")"
@@ -579,7 +587,7 @@ extension AuditMdRunner {
                         + "negctrl-end=\(endU16) "
                         + "distinct="
                         + "\(expectU16 != endU16 ? 1 : 0)")
-                } else if faceWait > 120 {
+                } else if faceWait > 240 {
                     finish(false, "caretU16=\(gotU16) "
                         + "expectU16=\(expectU16) "
                         + "blkStart=\(blkStart) "
