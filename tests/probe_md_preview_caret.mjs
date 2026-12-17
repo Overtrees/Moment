@@ -49,6 +49,10 @@ ok('夹具导入成功', true);
 
 await page.goto(base + '?open=pc-main', { waitUntil: 'load' });
 await page.waitForSelector('.editor-body .md-hit', { timeout: 15000 });
+// 开屏驻留期（品牌地板 1.5s）覆层拦截命中测试：真
+// pointer 点按须等开屏退场（与真用户路径同口径，
+// 线 T 定因：新戳启动快、700ms 定时点按落驻留窗）。
+await waitSplash(page, { swallow: false });
 await page.waitForTimeout(700);
 
 // ---------- 标注面：data-src 区间（UTF-16 口径） ----------
