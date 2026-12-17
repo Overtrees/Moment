@@ -237,12 +237,14 @@
 - 建议内容：A8 的同景图要求机器化——release 报告缺同景图指针时 verify_docs 判红。
 - 实证与代价：2026-12-16 线 E/F 图缺口靠人工交代发现；机器门可防漏，但图文件命名与指针格式需先定规范，属新增约束需裁定。
 - 建议落点（裁定后）：`scripts/verify_docs.sh` 新增 D6 + `DEVELOPMENT.md` 7.6 检查面。
+- 裁定回填（2026-12-17）：用户批准纳入。已落地：同景图账规范入 `DEVELOPMENT.md` 7.6（指针格式+配对声明+图命名单点）、D6 入 verify_docs（生效版 1.3.7 起硬查、存量回填 2 份/豁免登记 20 份逐份点名）、登记册 `docs/REGISTRY_CHECKLIST.md` #12；负对照（删节/删配对词/删豁免登记）三路判红实证。
 
 ### B5 包内核对机器化入 ARTIFACT 组
 
 - 建议内容：A7 的三项核对（版本串/FFI parity/所称机制在包）做成 smoke ARTIFACT 组自动断言，所称机制以 release 报告登记的标记串清单为准。
 - 实证与代价：2026-12-15 漏包靠人工纠正；机器化需维护标记串登记面（新机制登记负担），是否机器化需裁定。A7 先以人工核对账生效。
 - 建议落点（裁定后）：`verify_ios_static_extract.py` ARTIFACT 清单 + `docs/REGISTRY_CHECKLIST.md` 新增册。
+- 裁定回填（2026-12-17）：用户批准纳入。已落地：ARTIFACT 组 [265]（Info.plist 版本/build 与版本源一致、FFI parity 未剥产物面复核、release 报告标记串在包/退役串零命中）、抽取器 MANIFEST 与 smoke ARTIFACT 清单同步、登记册 #11、R56 验证方式改机器门；负对照（改标记串/退役串回潮/改版本源串/parity 靶污染）四路判红实证，188 包三项全绿。
 
 ## 五、现行红线事件式表述精炼改写表（纳入 A 类口径更新）
 
