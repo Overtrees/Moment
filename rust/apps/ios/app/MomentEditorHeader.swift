@@ -292,7 +292,11 @@ private var railHeaderOverlay: some View {
 
 @ViewBuilder
 private var headerOverlay: some View {
-  if duo.hasRail {
+  // 形态单点：hasRail 单判会把手机横屏灵动岛
+  // 侧安全区（可达 ≥60）误认 Duo 竖栏，须经
+  // homeForm 先判横屏（DuoChrome.homeForm 注
+  // 同账；自验批 Duo 交叉审计定因）。
+  if duo.homeForm == .duoRail {
     railHeaderOverlay
   } else {
     HStack(alignment: .top, spacing: 0) {

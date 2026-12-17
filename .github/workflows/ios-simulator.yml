@@ -211,7 +211,7 @@ jobs:
           test -n "$UDID"
           # idb 工具链(brew+pip)与 boot/install 并行,不串行烧时
           IDB_PID=""
-          case "$AUDIT" in *kb-avoid*|*atom-tap-real*|*mark-tap-real*|*wrap-tap-real*|*md-mark-preview*|*caret-feel*|*existing-block*|*sel-pingpong*|*caret-align*|*enter-caret*|*bg-popup-kb*|*bg-color-hold*|*search-hold-form*|*search-hold-portrait*|*search-rotate*)
+          case "$AUDIT" in *kb-avoid*|*atom-tap-real*|*mark-tap-real*|*wrap-tap-real*|*md-mark-preview*|*caret-feel*|*existing-block*|*sel-pingpong*|*caret-align*|*enter-caret*|*bg-popup-kb*|*bg-color-hold*|*search-hold-form*|*search-hold-portrait*|*search-rotate*|*selfverify-avatar*)
             ( brew install facebook/fb/idb-companion 2>&1 | tail -3 || brew install facebook/fb/idb-companion 2>&1 | tail -3; python3 -m venv /tmp/idbvenv && /tmp/idbvenv/bin/pip install --quiet fb-idb 2>&1 | tail -3; ls /tmp/idbvenv/bin/idb ) &
             IDB_PID=$! ;;
           esac
@@ -690,6 +690,29 @@ jobs:
               search-rotate)
                 export PATH=/tmp/idbvenv/bin:$PATH
                 run_search_rotate || exit 1 ;;
+              selfverify-avatar)
+                # 头像真长按：景发布锚点靶 → idb 长按
+                # （--duration 0.8）→ 编辑态 → 真点按
+                # → 选图面；景内断言落账，冷启 attach
+                # 干净（无 timeout/failed 行）。
+                export PATH=/tmp/idbvenv/bin:$PATH
+                idb ui tap --help 2>&1 | grep -i duration || echo "idb tap duration flag not shown"
+                for i in $(seq 1 60); do grep -q -a "anchor-target" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
+                cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
+                bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-before.png" || true
+                TX=$(grep -a -m 1 "anchor-target" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*x=([0-9]+).*/\1/')
+                TY=$(grep -a -m 1 "anchor-target" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*y=([0-9]+).*/\1/')
+                echo "idb longpress $TX $TY"
+                idb ui tap --udid "$UDID" --duration 0.8 "$TX" "$TY" && echo "idb longpress ok" || echo "idb longpress FAILED"
+                for i in $(seq 1 30); do grep -q -a "editing-on" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
+                bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-editing.png" || true
+                idb ui tap --udid "$UDID" "$TX" "$TY" && echo "idb tap ok" || echo "idb tap FAILED"
+                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 120 || true
+                bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-picker.png" || true
+                cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true ;;
+              selfverify-dark|selfverify-export-fail|selfverify-editor-landscape)
+                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 240 || true
+                cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true ;;
               audit-md-a|audit-md-b|audit-md-mix|audit-md-matrix|audit-md-slashseq|first-line-quote|existing-mix|mix-head-bold|atom-input-overflow|caret-anchor|formula-caret|slash-head|edit-bar|caret-jump-head|atom-panel|callout-parity|home-search-kb|search-hold|search-hold-raw|kb-search-*|kb-plain-field|imgtext-sheet-kb*|kb-paint-appearance|next-*|atom-all*|launch-underlay|launch-underlay-top)
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 240 || true ;;
               empty-note)
@@ -891,6 +914,37 @@ jobs:
               cat audit-undo-blocks.txt || true
               grep -a -q "DONE fails=0" audit-undo-blocks.txt && echo "UNDO-BLOCKS PASS" || { echo "UNDO-BLOCKS FAIL"; exit 1; }
             fi
+            if [ "$scene" = "selfverify-dark" ]; then
+              cat "audit-md-${scene}.txt" || true
+              P=$(grep -a -c "^PASS" "audit-md-${scene}.txt" || true)
+              echo "SELFVERIFY-DARK inapp pass=$P"
+              [ "$P" = "5" ] && ! grep -a -q "^FAIL" "audit-md-${scene}.txt" || { echo "SELFVERIFY-DARK INAPP FAIL"; exit 1; }
+              python3 -m pip install --quiet pillow 2>/dev/null || pip3 install --quiet pillow || true
+              python3 scripts/dark_scene_scan.py --selftest || { echo "DARK-SCAN SELFTEST FAIL"; exit 1; }
+              LIGHT_ARG=""
+              [ -f sim-iphone-dino-light-line22.png ] && LIGHT_ARG="sim-iphone-dino-light-line22.png"
+              python3 scripts/dark_scene_scan.py "sim-iphone-${scene}.png" "audit-md-${scene}.txt" $LIGHT_ARG && echo "SELFVERIFY-DARK PASS" || { echo "SELFVERIFY-DARK FAIL"; exit 1; }
+            fi
+            if [ "$scene" = "selfverify-avatar" ]; then
+              cat "audit-md-${scene}.txt" || true
+              P=$(grep -a -c "^PASS" "audit-md-${scene}.txt" || true)
+              echo "SELFVERIFY-AVATAR pass=$P"
+              cp "$CONTAINER/Library/Application Support/diag/today.json" sim-diag-selfverify-avatar.json 2>/dev/null || find "$CONTAINER" -name today.json -exec cp {} sim-diag-selfverify-avatar.json \; 2>/dev/null || true
+              grep -a -o 'avatar press [^"]*' sim-diag-selfverify-avatar.json 2>/dev/null | head -20 || true
+              [ "$P" = "6" ] && ! grep -a -q "^FAIL" "audit-md-${scene}.txt" && echo "SELFVERIFY-AVATAR PASS 6/6" || { echo "SELFVERIFY-AVATAR FAIL"; exit 1; }
+            fi
+            if [ "$scene" = "selfverify-export-fail" ]; then
+              cat "audit-md-${scene}.txt" || true
+              P=$(grep -a -c "^PASS" "audit-md-${scene}.txt" || true)
+              echo "SELFVERIFY-EXPORT-FAIL pass=$P"
+              [ "$P" = "20" ] && ! grep -a -q "^FAIL" "audit-md-${scene}.txt" && echo "SELFVERIFY-EXPORT-FAIL PASS 20/20" || { echo "SELFVERIFY-EXPORT-FAIL FAIL"; exit 1; }
+            fi
+            if [ "$scene" = "selfverify-editor-landscape" ]; then
+              cat "audit-md-${scene}.txt" || true
+              grep -a -q "^PASS landscape-form" "audit-md-${scene}.txt" || { echo "SELFVERIFY-LANDSCAPE FORM FAIL"; exit 1; }
+              python3 -m pip install --quiet pillow 2>/dev/null || pip3 install --quiet pillow || true
+              python3 scripts/dark_scene_scan.py --landscape "sim-iphone-${scene}.png" "audit-md-${scene}.txt" && echo "SELFVERIFY-LANDSCAPE PASS" || { echo "SELFVERIFY-LANDSCAPE FAIL"; exit 1; }
+            fi
             cp "$CONTAINER/Documents/audit-mid4.txt" "sim-iphone-audit-mid4.txt" 2>/dev/null || true
             cp "$CONTAINER"/Documents/slash-*.png . 2>/dev/null || true
             ls slash-*.png 2>/dev/null | wc -l || true
@@ -957,7 +1011,10 @@ jobs:
             xcrun assetutil --info "$APPDIR/Assets.car" 2>/dev/null | grep -iE '"Name"|Idiom|Scale|PixelWidth|Appearance' | head -80 | tee -a "icon-${label}.txt" || true
             bounded 30 xcrun simctl terminate "$udid" com.canopies.moment || true
             sleep 2
-            if [ "$label" = "duo" ]; then shot "$udid" "sim-${label}-springboard.png" "LCD (primary)" || true
+            # Duo 显示口无 "LCD (primary)" 名（四跑实证
+            # display port 基础设施红）：折叠主屏认显示
+            # id 1，与下方 Duo 折叠景同口径。
+            if [ "$label" = "duo" ]; then shot "$udid" "sim-${label}-springboard.png" 1 || true
             else shot "$udid" "sim-${label}-springboard.png" || true; fi
             bounded 30 xcrun simctl privacy "$udid" grant location com.canopies.moment || true
             bounded 30 xcrun simctl privacy "$udid" grant notifications com.canopies.moment || true

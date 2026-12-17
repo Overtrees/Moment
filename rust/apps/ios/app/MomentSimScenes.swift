@@ -74,6 +74,10 @@ extension ListView {
                 case "undo-blocks": openUndoBlocksScene()
                 case "glass-subtitle-dark", "glass-subtitle-light": openGlassSubtitleScene(dark: scene.hasSuffix("-dark"))
                 case "dino-dark-line12", "dino-light-line22", "dino-light-white4": openDinoLineScene(dark: scene.hasPrefix("dino-dark"))
+                case "selfverify-dark": openSelfVerifyDarkScene()
+                case "selfverify-avatar": openSelfVerifyAvatarScene()
+                case "selfverify-export-fail": openSelfVerifyExportFailScene()
+                case "selfverify-editor-landscape": openSelfVerifyEditorLandscapeScene()
                 case "audit-md-a", "audit-md-b",
                      "audit-md-mix", "audit-md-lift",
                      "audit-md-matrix", "audit-md-slashseq", "atom-tap-real", "caret-feel", "first-line-quote", "existing-block", "existing-mix", "sel-pingpong", "caret-align", "enter-caret", "mix-head-bold", "mark-tap-real", "wrap-tap-real", "md-mark-preview", "slash-head", "atom-input-overflow", "caret-anchor", "formula-caret", "kb-avoid", "kb-avoid-tail", "edit-bar", "caret-jump-head", "atom-panel", "callout-parity", "bg-popup-kb", "bg-color-hold":
