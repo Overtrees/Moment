@@ -24,7 +24,7 @@ on:
         required: false
         default: ''
   push:
-    branches: [main, 'feat/**', 'fix/**', 'audit/**']
+    branches: [main, 'feat/**', 'fix/**', 'audit/**', 'gate/**']
     paths:
       - 'rust/apps/ios/**'
       - 'rust/crates/**'
@@ -51,7 +51,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 1
+          # B2′ 路径触发须 push 前后 diff，浅克隆取不到 before
+          fetch-depth: 0
 
       - name: 选择 Xcode（严格 27，优先 27.2，无 27 硬失败）
         run: |
@@ -133,10 +134,43 @@ jobs:
         env:
           TARGETS: ${{ inputs.targets }}
           AUDIT: ${{ inputs.audit }}
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE_SHA: ${{ github.event.before }}
         run: |
           set -uo pipefail
           bounded() { local t=$1; shift; echo "+ bounded ${t}s $*"; perl -e 'alarm shift; exec @ARGV' "$t" "$@"; local rc=$?; echo "rc=$rc"; return $rc; }
           T0=$(date +%s); phase() { echo "== PHASE $1 elapsed=$(( $(date +%s) - T0 ))s =="; }
+          # B1′/B2′ 省时变体（2026-12-17 入册，WORKFLOW §8.18.5）：
+          # 采样面文件清单单点维护于此。push diff 触及清单→补跑
+          # kb-corner2 天气/深色三景（audit 段）且核心景照跑；
+          # 清单外改动只跑核心景复用扫描（B1′/B2′ 边际秒级）。
+          # dispatch audit 恒按入参跑（不经触发判定）。
+          KB_SURFACE_FILES="rust/apps/ios/app/MomentStatusBarRoot.swift rust/apps/ios/app/MomentApp.swift rust/apps/ios/app/MomentSplashHost.swift rust/apps/ios/app/MomentTokens.swift rust/apps/ios/app/MomentSimKbCornerScenes.swift rust/apps/ios/app/MomentSimKbCornerDump.swift scripts/kb_pixel_scan.py scripts/launch_content_scan.py .github/workflows/ios-simulator.yml"
+          AUDIT_ORIG="$AUDIT"
+          RUN_CORE=0
+          if [ "$EVENT_NAME" = "push" ]; then
+            RUN_CORE=1
+            KB_TRIGGER=0
+            if [ -n "$BEFORE_SHA" ] && [ "$BEFORE_SHA" != "0000000000000000000000000000000000000000" ] && CHANGED=$(git diff --name-only "$BEFORE_SHA" HEAD 2>/dev/null); then
+              for f in $KB_SURFACE_FILES; do
+                case "
+          $CHANGED
+          " in *"
+          $f
+          "*) KB_TRIGGER=1; echo "KB-TRIGGER hit $f";; esac
+              done
+            else
+              KB_TRIGGER=1; echo "KB-TRIGGER diff-unavailable conservative=1"
+            fi
+            if [ "$KB_TRIGGER" = "1" ]; then
+              AUDIT="kb-corner2-weather,kb-corner2-search-dark,kb-corner2-weather-dark"
+              echo "KB-TRIGGER scenes=$AUDIT"
+            else
+              echo "KB-TRIGGER miss core-scans-only"
+            fi
+          elif [ -z "$AUDIT" ]; then
+            RUN_CORE=1
+          fi
           # 场景落定条件等待（2026-12-11 加速）：app 写
           # Documents/sim-ready.txt（场景名+时刻），轮询
           # 代替固定 sleep；超时硬失败不静默截图。
@@ -1036,8 +1070,10 @@ jobs:
             ls slash-*.png 2>/dev/null | wc -l || true
           done
           ls -lh sim-*.png audit-md-*.txt || true
-          elif [ -z "$TARGETS" ]; then
-          # 核心精简景（push 默认，合流复验口径）
+          fi
+          if [ -z "$TARGETS" ] && [ "$RUN_CORE" = "1" ]; then
+          # 核心精简景（push 默认，合流复验口径；B2′ 触发时与
+          # audit 三景同轮跑，dispatch audit 不跑核心景）
           cat sim-targets.txt
           UDID=$(awk -F'\t' '$1=="iphone"{print $3}' sim-targets.txt)
           echo "iphone udid=$UDID"
@@ -1070,9 +1106,35 @@ jobs:
             bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}.png" || { sleep 3; bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}.png"; }
             test -s "sim-iphone-${scene}.png"
           done
+          # B1′/B2′ 复用扫描（2026-12-17 入册）：核心景现成截图
+          # 直接扫，边际秒级。判定失效由合成负对照自测锁：纯
+          # 底色图 launch 扫描须红、白带图角区扫描须检出。
+          phase core-scan-selftest
+          python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet --break-system-packages pillow || python3 -m pip install --quiet --user pillow
+          python3 - <<'PYEOF'
+          from PIL import Image
+          Image.new("RGB", (1206, 2622), (218, 227, 240)).save("scan-selftest-purebg.png")
+          im = Image.new("RGB", (1206, 2622), (218, 227, 240))
+          for x in (2, 1203):
+              for y in range(1600, 1750):
+                  im.putpixel((x, y), (255, 255, 255))
+          im.save("scan-selftest-whiteband.png")
+          PYEOF
+          if python3 scripts/launch_content_scan.py scan-selftest-purebg.png; then echo "SCAN-SELFTEST FAIL purebg-not-red"; exit 1; else echo "SCAN-SELFTEST PASS purebg-red"; fi
+          python3 scripts/kb_pixel_scan.py scan-selftest-whiteband.png 546 > scan-selftest-kb.txt
+          cat scan-selftest-kb.txt
+          W=$(grep -a -c "whitesegs=\[\]" scan-selftest-kb.txt || true)
+          [ "$W" = "0" ] && echo "SCAN-SELFTEST PASS whiteband-detected" || { echo "SCAN-SELFTEST FAIL whiteband-missed"; exit 1; }
+          phase core-b1-scan
+          python3 scripts/launch_content_scan.py sim-iphone-home.png || { echo "B1-CORE FAIL home pure-page-bg"; exit 1; }
+          phase core-b2-scan
+          python3 scripts/kb_pixel_scan.py sim-iphone-home-search-hit.png 546 > kb-scan-core-search-hit.txt
+          cat kb-scan-core-search-hit.txt
+          W=$(grep -a -c "whitesegs=\[\]" kb-scan-core-search-hit.txt || true)
+          [ "$W" = "2" ] && echo "B2-CORE PASS search-hit whitesegs=0" || { echo "B2-CORE FAIL search-hit white-band"; exit 1; }
           phase core-done
           ls -lh sim-*.png
-          else
+          elif [ -n "$TARGETS" ] && [ -z "$AUDIT_ORIG" ]; then
           # 形态矩阵（workflow_dispatch targets 指定时）
           cat sim-targets.txt
           ( brew install artemnovichkov/tap/hinge 2>&1 | tail -2 || echo "hinge install failed" ) &
