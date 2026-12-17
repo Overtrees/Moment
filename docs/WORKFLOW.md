@@ -1192,7 +1192,8 @@ SwiftUI 会在布局/更新后复位宿主底色（导航 HostingView
 - **景口径**：kb-corner2 四景像素 + launch-underlay 冷启景
   （foreign=0、surface=1、内容像素扫描）+ launch-underlay-top
   负对照，现行入 CI 景门禁随包跑；升为出包常驻硬门为
-  B1/B2 待裁定项，裁定前按现行景口径执行、不写成常驻硬门。
+  B1/B2 用户 2026-12-17 裁定暂缓（B 类只入 A 类、B 类维持
+  总册待裁定登记未生效），按现行景口径执行、不写成常驻硬门。
 - **真机终判**：188 真机日志（2026-12-17）11 行 kb decision
   全 `coverage=repr-surface`、src 三路对账成立，白角目视
   解决——本链真机层已闭环；后续改动采样链须重走四景+
