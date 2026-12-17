@@ -62,9 +62,9 @@ export PATH=$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin:$HOME/tools
   "$OUT/persistedledger.o" \
   "$OUT/editorview.o" "$OUT/editor_blockrow.o" "$OUT/editor_header.o" "$OUT/editor_header_capsule.o" "$OUT/editor_menus.o" "$OUT/editor_mdbar.o" \
   "$OUT/editorview_panels.o" "$OUT/editorview_content.o" "$OUT/editor_caretfollow.o" \
-  "$OUT/editormodel.o" "$OUT/editormodel_trace.o" "$OUT/editormodel_md.o" "$OUT/editor_modelmd_handoff.o" "$OUT/editormodel_history.o" "$OUT/editormodel_blocks.o" "$OUT/editormodel_nav.o" "$OUT/editormodel_slash.o" "$OUT/editormodel_slashdetect.o" "$OUT/editormodel_slashcmds.o" "$OUT/editormodel_cards.o" "$OUT/editormodel_dragexport.o" \
+  "$OUT/editormodel.o" "$OUT/editormodel_trace.o" "$OUT/editormodel_md.o" "$OUT/editor_modelmd_handoff.o" "$OUT/editor_mixmap.o" "$OUT/editormodel_history.o" "$OUT/editormodel_blocks.o" "$OUT/editormodel_nav.o" "$OUT/editormodel_slash.o" "$OUT/editormodel_slashdetect.o" "$OUT/editormodel_slashcmds.o" "$OUT/editormodel_cards.o" "$OUT/editormodel_dragexport.o" \
   "$OUT/icons.o" \
-  "$OUT/home.o" "$OUT/simscenes.o" "$OUT/simkbscenes.o" "$OUT/simkbcorner.o" "$OUT/simkbcornerdump.o" "$OUT/simsearchrotate.o" "$OUT/simauditmd.o" "$OUT/simslashseq.o" "$OUT/simauditplain.o" "$OUT/simnext.o" "$OUT/caretenter.o" "$OUT/simkbavoid.o" "$OUT/mixheadbold.o" "$OUT/undoblocks.o" "$OUT/caretjump.o" "$OUT/calloutparity.o" "$OUT/emptynote.o" "$OUT/simemptynote.o" \
+  "$OUT/home.o" "$OUT/simscenes.o" "$OUT/simkbscenes.o" "$OUT/simkbcorner.o" "$OUT/simkbcornerdump.o" "$OUT/simsearchrotate.o" "$OUT/simlinexa.o" "$OUT/simauditmd.o" "$OUT/simslashseq.o" "$OUT/simauditplain.o" "$OUT/simnext.o" "$OUT/caretenter.o" "$OUT/simkbavoid.o" "$OUT/mixheadbold.o" "$OUT/undoblocks.o" "$OUT/caretjump.o" "$OUT/calloutparity.o" "$OUT/emptynote.o" "$OUT/simemptynote.o" \
   "$OUT/homeperf.o" \
   "$OUT/homeheader.o" \
   "$OUT/homerows.o" \

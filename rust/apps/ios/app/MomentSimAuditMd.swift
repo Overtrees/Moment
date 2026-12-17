@@ -107,7 +107,7 @@ final class AuditMdRunner {
         case "md-mark-preview": planMdMarkPreview()
         case "slash-head": planSlashHead()
         case "atom-input-overflow": planAtomInputOverflow()
-        case "caret-anchor": planCaretAnchor(); case "formula-caret": planFormulaCaret(); case "kb-avoid": planKbAvoid(); case "kb-avoid-tail": planKbAvoidTail(); case "edit-bar": planEditBar(); case "caret-jump-head": planCaretJumpHead(); case "atom-panel": planAtomPanel(); case "callout-parity": planCalloutParity(); case "bg-popup-kb": planBgPopupKb()
+        case "caret-anchor": planCaretAnchor(); case "formula-caret": planFormulaCaret(); case "kb-avoid": planKbAvoid(); case "kb-avoid-tail": planKbAvoidTail(); case "edit-bar": planEditBar(); case "caret-jump-head": planCaretJumpHead(); case "atom-panel": planAtomPanel(); case "callout-parity": planCalloutParity(); case "bg-popup-kb": planBgPopupKb(); case "linex-a": planLineXA()
         default:
             planMix(lift: scene == "audit-md-lift")
         }

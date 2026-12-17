@@ -2608,7 +2608,7 @@ def need(name, cond):
 # 123.md §二；其后 SZ216 拆分 RunSpan 入
 need("GH219-1 file", len(hint) > 1000)
 need("GH219-1 build-count",
-     build.count("MomentGestureHint.swift") == 232)  # 合流 1.3.7/188 SZ216 拆 MomentSimKbCornerDump+MomentSimSearchRotate 入册 230→232（此前 187 拆四文件 226→230）
+     build.count("MomentGestureHint.swift") == 234)  # 线X路A MomentEditorModelMixMap+MomentSimLineXA 入册各增一遍 232→234（此前合流 1.3.7/188 230→232）
 need("GH219-1 build-obj",
      build.count("gesture_hint.o") == 2)
 need("GH219-1 build-primary",
@@ -4886,7 +4886,7 @@ for code in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
 # primary 补登 + SZ216 拆 RunPaste/WidthCappedLayout 入册：206→209；
 # 第六合流 MdFace/IOS27 入册各增一遍 + AppIntents const-values 抽取遍：209→212；子页大屏批 SubpageLayout 入册 + DuoRail 补登：212→214；SZ216 拆 MomentEditorHeaderCapsule 入册增一遍：214→215；2026-12-12 四支合流 MomentSimNext 入册：215→216。
 need("MS218-8 passes",
-     sh.count("swift-frontend -frontend -c") == 235)  # 空笔记两新文件入册增两遍 225→227；kb景分册入册增一遍 227→228；合流 1.3.7/187 SZ216 拆四文件入册增四遍 229→233；合流 1.3.7/188 SZ216 拆 MomentSimKbCornerDump+MomentSimSearchRotate 入册增两遍 233→235
+     sh.count("swift-frontend -frontend -c") == 237)  # 线X路A MomentEditorModelMixMap+MomentSimLineXA 入册增两遍 235→237；此前空笔记两新文件入册增两遍 225→227；kb景分册入册增一遍 227→228；合流 1.3.7/187 SZ216 拆四文件入册增四遍 229→233；合流 1.3.7/188 SZ216 拆 MomentSimKbCornerDump+MomentSimSearchRotate 入册增两遍 233→235
 need("MS218-8 primary-multi",
      sh.count('-primary-file "$HERE/MomentHomeMultiSelect.swift"') == 1)
 need("MS218-8 primary-core",
@@ -8957,8 +8957,8 @@ need("EMPTYNOTE-7 marker-startup", "moment_empty_new_note_v1" in en and "runEmpt
 need("EMPTYNOTE-8 diag-decision", "EDIT empty-new discard" in en and "EDIT empty-new keep" in en and "EDIT empty-new startup" in en and '"EDIT empty-new discard"' in src.get("MomentDiagCoverage.swift", ""))
 scenes = src.get("MomentSimScenes.swift", "") + src.get("MomentSimEmptyNote.swift", "")
 need("EMPTYNOTE-9 sim-scene", '"empty-note"' in scenes and all(k in scenes for k in ["pristine-discard", "title-keep", "body-keep", "avatar-keep", "bg-keep", "edit-delete-discard", "tag-keep", "bgimg-keep", "undo-discard", "existing-keep"]) and scenes.count("empty-note ") >= 1)
-# EMPTYNOTE-10 遍数锚（合流 1.3.7/188 SZ216 拆 MomentSimKbCornerDump+MomentSimSearchRotate 入册 230→232；此前 187 拆四文件 226→230）
-need("EMPTYNOTE-10 build-register", build.count("MomentEmptyNote.swift") == 232 and build.count("MomentSimEmptyNote.swift") == 232 and '-primary-file "$HERE/MomentEmptyNote.swift"' in build and '-primary-file "$HERE/MomentSimEmptyNote.swift"' in build and '"$OUT/emptynote.o"' in build and '"$OUT/simemptynote.o"' in build)
+# EMPTYNOTE-10 遍数锚（线X路A MomentEditorModelMixMap+MomentSimLineXA 入册各增一遍 232→234；此前合流 1.3.7/188 230→232）
+need("EMPTYNOTE-10 build-register", build.count("MomentEmptyNote.swift") == 234 and build.count("MomentSimEmptyNote.swift") == 234 and '-primary-file "$HERE/MomentEmptyNote.swift"' in build and '-primary-file "$HERE/MomentSimEmptyNote.swift"' in build and '"$OUT/emptynote.o"' in build and '"$OUT/simemptynote.o"' in build)
 need("EMPTYNOTE-12 startup-race", "startup deferred" in en and en.count("runEmptyNewNoteStartupCleanup()") >= 1)
 need("EMPTYNOTE-11 negative-existing", "emptyNewNote" not in src.get("MomentLibraryPersist.swift", "") and en.count("func closeSession") == 1)
 need("EMPTYNOTE-13 empty-text-normalize", 'kids.allSatisfy' in en and '== ""' in en and 'd["children"] = [Any]()' in en and 'stripIds($0)' in en)
@@ -9088,4 +9088,69 @@ if [ "$BGPOPOUT" = "BGPOP OK" ]; then
   ok "BGPOP-1..8 收键盘单点/无文本面矩阵/文本adjunct保留/列数宽门/设备底距/满高限高/景登记/不退卡编辑负对照"
 else
   bad "BGPOP 输入态弹窗机制漂移：$BGPOPOUT"
+fi
+
+echo "[SLASHBRW] 浏览斜杠快照刷新锁（线X项1：同块只更新锚不刷快照致执行落旧位；快照单点刷新+锚X移出纵向条件+applySlash活选区兜底+撤销/重做整关）"
+SLASHBRWOUT=$(python3 - <<'PYEOF'
+import glob
+src = {f: open(f, encoding="utf-8").read() for f in glob.glob("*.swift")}
+all_src = "\n".join(src.values())
+problems = []
+def need(name, cond):
+    if not cond: problems.append(name)
+nav = src.get("MomentEditorModelNav.swift", "")
+det = src.get("MomentEditorModelSlashDetect.swift", "")
+sla = src.get("MomentEditorModelSlash.swift", "")
+his = src.get("MomentEditorModelHistory.swift", "")
+# 浏览分支段：refresh 在 return 前、锚 X 写在纵向位移条件前（顺序断言）
+brw = det[det.index("if slashBrowse {"):]
+brw = brw[:brw.index('invalidateSlashSession(\n                reason: "browseMovedBlock")')]
+need("SLASHBRW-1 refresh-before-return", "refreshBrowseSnapshot(" in brw and brw.index("refreshBrowseSnapshot(") < brw.index("return"))
+need("SLASHBRW-2 anchorx-outside-ycond", "slashAnchorX = caretX" in brw and brw.index("slashAnchorX = caretX") < brw.index("abs(caretLineTop"))
+need("SLASHBRW-3 refresh-single-point", nav.count("func refreshBrowseSnapshot(") == 1 and nav.count("func applyBrowseSnapshot(") == 1 and "EDIT slash browse refresh" in nav)
+need("SLASHBRW-4 apply-live-fetch", sla.index("browseLiveRefreshOrClose()") < sla.index("executeSlash(act, target: target") and "liveTextSelection()" in nav and 'reason: "browseLiveMismatch"' in nav)
+undo_seg = his[his.index("func undo()"):]
+undo_seg = undo_seg[:undo_seg.index("func redo()")]
+redo_seg = his[his.index("func redo()"):]
+redo_seg = redo_seg[:redo_seg.index("var wordCount")]
+need("SLASHBRW-5 undo-redo-close", 'invalidateSlashSession(reason: "undo")' in undo_seg and 'invalidateSlashSession(reason: "redo")' in redo_seg)
+need("SLASHBRW-6 scene", "func planLineXA()" in all_src and '"linex-a"' in src.get("MomentSimScenes.swift", "") and 'case "linex-a": planLineXA()' in src.get("MomentSimAuditMd.swift", ""))
+print("SLASHBRW FAIL: " + "; ".join(problems) if problems else "SLASHBRW OK")
+PYEOF
+)
+if [ "$SLASHBRWOUT" = "SLASHBRW OK" ]; then
+  ok "SLASHBRW-1..6 浏览分支刷新在return前/锚X移出纵向条件/快照单点+trace/applySlash活选区兜底/撤销重做整关/linex-a景登记"
+else
+  bad "SLASHBRW 浏览快照机制漂移：$SLASHBRWOUT"
+fi
+
+echo "[MIXMAP] 物化结构化映射锁（线X项2：emitAtom单值右吸附致组内选区塌零长；正文首感知点映射+区间扩张保整原子+五面改调+Web同病双修）"
+MIXMAPOUT=$(python3 - <<'PYEOF'
+import glob
+src = {f: open(f, encoding="utf-8").read() for f in glob.glob("*.swift")}
+problems = []
+def need(name, cond):
+    if not cond: problems.append(name)
+mm = src.get("MomentEditorModelMixMap.swift", "")
+hand = src.get("MomentEditorModelMdHandoff.swift", "")
+need("MIXMAP-1 structured-map", "struct MixMap" in mm and "var groups: [Group]" in mm and "func mapMixRange(" in mm)
+need("MIXMAP-2 body-head-point", "cx <= g.bodyStart" in mm and "g.newPos + 1" in mm)
+need("MIXMAP-3 emit-bodyStart", "bodyStart: Int" in hand and hand.count("bodyStart:") == 6 and "MixMap.Group(" in hand and hand.count("emitAtom(") == 5)
+need("MIXMAP-4 five-surfaces", src.get("MomentEditorModelSlashDetect.swift", "").count("mapMixRange(") == 2 and src.get("MomentEditorModelSlash.swift", "").count("mapMixRange(") == 1 and src.get("MomentAtomKind.swift", "").count("mapMixRange(") == 1 and hand.count("mapMixRange(") == 1)
+all_prod = "".join(src.get(f, "") for f in ["MomentEditorModelSlashDetect.swift", "MomentEditorModelSlash.swift", "MomentAtomKind.swift", "MomentEditorModelMdHandoff.swift"])
+need("MIXMAP-5 negative-paired-residue", "mapMixOffset(map, s + l)" not in all_prod and "mapMixOffset(map, ls + ll)" not in all_prod and "map[max(0, min(x, map.count" not in all_prod)
+need("MIXMAP-6 diag", "groups=" in hand and "EDIT mix range expand" in mm and "expand=" in mm)
+need("MIXMAP-7 promote-body-head", "skeletonBodyStart(" in src.get("MomentAtomKind.swift", "") and "tokAt == 0" not in src.get("MomentAtomKind.swift", ""))
+ops = open("../../web/src/editor/ops.rs", encoding="utf-8").read()
+need("MIXMAP-8 web-body-head", "$body_start_rel:expr" in ops and ops.count("map_group!(") == 3)
+need("MIXMAP-9 web-opaque-side", "tok_pos == old_off + plen" in ops and "fn mix_tok_body_head_linex()" in ops)
+wf = open("../../../../.github/workflows/ios-simulator.yml", encoding="utf-8").read()
+need("MIXMAP-10 workflow-scene", "linex-a" in wf and "LINEX-A PASS 11/11" in wf)
+print("MIXMAP FAIL: " + "; ".join(problems) if problems else "MIXMAP OK")
+PYEOF
+)
+if [ "$MIXMAPOUT" = "MIXMAP OK" ]; then
+  ok "MIXMAP-1..10 结构化映射/正文首点映射/emitAtom四发射bodyStart/五面区间改调/成对点映射负对照/Diag groups+扩张/promote正文首/Web map_group+opaque同侧/景门"
+else
+  bad "MIXMAP 物化映射机制漂移：$MIXMAPOUT"
 fi

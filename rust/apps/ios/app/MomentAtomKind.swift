@@ -362,9 +362,8 @@ extension EditorModel {
         var tokAt = slashTokenStart
         if let map = materializeAtomSegment(b) {
             if l > 0 {
-                let e = mapMixOffset(map, s + l)
-                s = mapMixOffset(map, s)
-                l = max(0, e - s)
+                (s, l) = mapMixRange(
+                    map, start: s, len: l)
             }
             tokAt = mapMixOffset(map, tokAt)
         }
@@ -719,7 +718,16 @@ extension EditorModel {
             ? [host] : hosts).map {
             BlockState.inlineAtomRun($0) }
         let newRun = BlockState.inlineAtomRun(node)
-        b.runs = tokAt == 0
+        // 落点正文首感知（线X项2）：≤ 正文首居
+        // 前、其后居后；旧 tokAt==0 二分使正文
+        // 首落点恒居宿主后。
+        let bodyStart = Self.skeletonBodyStart(
+            text: b.text, kind: kind,
+            shortQuote: shortQuote)
+        let before = tokAt < bodyStart
+            || (tokAt == bodyStart
+                && bodyStart < b.text.count)
+        b.runs = before
             ? [newRun] + hostRuns
             : hostRuns + [newRun]
         b.text = b.runs.compactMap {
@@ -735,7 +743,7 @@ extension EditorModel {
         focusBlockId = b.id
         focusCaretEnd = false
         pendingCaretOffset =
-            tokAt == 0 ? 1 : hostRuns.count + 1
+            before ? 1 : hostRuns.count + 1
         pendingSelectionLength = 0
         DiagLog.shared.log(.info,
             "EDIT atom skeleton-promote \(hostAct)"

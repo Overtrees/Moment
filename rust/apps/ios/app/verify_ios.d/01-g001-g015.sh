@@ -917,7 +917,9 @@ FILE_EXEMPT = {"MomentBridgeUITest.swift",
                # 线 D 白角判别景（2026-12-16）：sim 夹具字面量面（几何排查夹具正文）同性质豁免随立；SZ216 拆分 Dump 分册同性质随迁（2026-12-17 合流）
                "MomentSimKbCornerScenes.swift",
                "MomentSimKbCornerDump.swift",
-               "MomentSimSearchRotate.swift"}
+               "MomentSimSearchRotate.swift",
+               # 线X路A景分册（2026-12-17）：sim 夹具字面量面同性质豁免随立
+               "MomentSimLineXA.swift"}
 FUNC_SPANS = {"envHeaderText", "buildExportFile",
               "mdBlock", "htmlBlock",
               "applyInlineSlash", "applyLink",
@@ -1280,7 +1282,7 @@ for code, want in exp.items():
 sh_lines = pathlib.Path(sys.argv[2]).read_text(
     encoding="utf-8").splitlines()
 if sum(1 for ln in sh_lines
-       if "MomentSettingsAdvanced.swift" in ln) != 232:  # 合流 1.3.7/188 SZ216 拆 MomentSimKbCornerDump+MomentSimSearchRotate 入册 230→232（此前 187 拆四文件 226→230）
+       if "MomentSettingsAdvanced.swift" in ln) != 234:  # 线X路A MomentEditorModelMixMap+MomentSimLineXA 入册各增一遍 232→234（此前合流 1.3.7/188 SZ216 拆 MomentSimKbCornerDump+MomentSimSearchRotate 入册 230→232）
     ok = False
 if sum(1 for ln in sh_lines
        if '"$OUT/settings_advanced.o"' in ln) != 2:
