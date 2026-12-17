@@ -917,7 +917,9 @@ FILE_EXEMPT = {"MomentBridgeUITest.swift",
                # 线 D 白角判别景（2026-12-16）：sim 夹具字面量面（几何排查夹具正文）同性质豁免随立；SZ216 拆分 Dump 分册同性质随迁（2026-12-17 合流）
                "MomentSimKbCornerScenes.swift",
                "MomentSimKbCornerDump.swift",
-               "MomentSimSearchRotate.swift"}
+               "MomentSimSearchRotate.swift",
+               # 线 X 路 B 景（2026-12-17）：sim 夹具字面量面同性质豁免随立
+               "MomentSimLineXB.swift"}
 FUNC_SPANS = {"envHeaderText", "buildExportFile",
               "mdBlock", "htmlBlock",
               "applyInlineSlash", "applyLink",
@@ -1280,7 +1282,7 @@ for code, want in exp.items():
 sh_lines = pathlib.Path(sys.argv[2]).read_text(
     encoding="utf-8").splitlines()
 if sum(1 for ln in sh_lines
-       if "MomentSettingsAdvanced.swift" in ln) != 232:  # 合流 1.3.7/188 SZ216 拆 MomentSimKbCornerDump+MomentSimSearchRotate 入册 230→232（此前 187 拆四文件 226→230）
+       if "MomentSettingsAdvanced.swift" in ln) != 238:  # 线 X 路 B 六新文件入册增六遍 232→238（此前合流 1.3.7/188 入册 230→232）
     ok = False
 if sum(1 for ln in sh_lines
        if '"$OUT/settings_advanced.o"' in ln) != 2:
@@ -1556,7 +1558,7 @@ want = [
     (seg, "let spec = SlashCmds.spec(act)", 1),
     (seg, "spec?.sourceSuffix ?? specPrefix", 1),
     (seg, '"$$"', 0),
-    (em, "pendingCaretOffset = caret", 1),
+    (em, "pendingCaretOffset = caret", 3),  # 线 X 项3/5 改判：公式入口折算经 caret 变量 + 坐标入口新增（原 1 = 斜杠面）
 ]
 bad = [p for t, p, n in want if t.count(p) != n]
 print("MATH046 FAIL " + ";".join(bad) if bad else "MATH046 OK")

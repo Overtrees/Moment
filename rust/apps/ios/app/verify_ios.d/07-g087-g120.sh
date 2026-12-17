@@ -655,8 +655,8 @@ for code in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
 # 其后随入册增长至 199；0.9.123 SZ216 拆分
 # 2026-12-09 合流三新文件入册各增一遍：201→204；第五合流 DragLift primary 补登 +
 # SZ216 拆两文件入册各增一遍：204→207；第六合流任务39 MomentMdFace 入册增一遍，207→208；第六合流 MomentIOS27 入册：208→209；子页大屏批 SubpageLayout 入册 + DuoRail 补登：209→211。
-if sh.count("MomentTextSize.swift") != 232:  # 合流 1.3.7/188 SZ216 拆 MomentSimKbCornerDump+MomentSimSearchRotate 入册 230→232（此前 187 拆四文件 226→230）
-    problems.append("build passes != 232")
+if sh.count("MomentTextSize.swift") != 238:  # 线 X 路 B 六新文件入册增六遍 232→238（此前合流 1.3.7/188 入册 230→232）
+    problems.append("build passes != 238")
 if 'primary-file "$HERE/MomentTextSize.swift"' not in sh:
     problems.append("textsize primary missing")
 if sh.count("textsize.o") != 2:
