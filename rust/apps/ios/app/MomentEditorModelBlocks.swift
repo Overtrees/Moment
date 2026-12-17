@@ -142,7 +142,9 @@ extension EditorModel {
     /// 粘贴图片成块（E17）：存附件后在当前块后插图片
     /// 块；图后非文本块则补尾随空段并落焦（原子块收尾
     /// 口径），是文本块则落焦其首。
-    func insertPastedImage(block: BlockState, data: Data) {
+    func insertPastedImage(
+        block: BlockState, data: Data,
+        prepare: (() -> Void)? = nil) {
         // 入店失败不成块：不留引用空附件的死块。
         guard let fid = library.storeAttachment(data)
         else {
@@ -151,6 +153,11 @@ extension EditorModel {
             return
         }
         pushHistory()
+        // 跨段粘贴收敛钩（线X C2 项6）：入店成功
+        // 且历史已压（快照为收敛前态）后、成块
+        // 前执行选区收敛——入店失败时零改动，全
+        // 程恰一步历史。
+        prepare?()
         let b = BlockState(node: [
             "id": "b-" + UUID().uuidString
                 .prefix(8).lowercased(),

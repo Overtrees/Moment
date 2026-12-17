@@ -43,6 +43,20 @@ extension EditorModel {
     private static func payloadTextUnits(
         _ payload: [String: Any]) -> [String: String] {
         var out: [String: String] = [:]
+        for u in payloadTextUnitList(payload) {
+            out[u.id] = u.text
+        }
+        return out
+    }
+
+    /// 载荷文本单元有序表（线X C2 项6 跨段派生
+    /// 面）：与 payloadTextUnits 同集同文本口
+    /// 径，另保文档序——多单元差分按序对齐前
+    /// 后缀单元、中间区即变更区。
+    private static func payloadTextUnitList(
+        _ payload: [String: Any])
+        -> [(id: String, text: String)] {
+        var out: [(id: String, text: String)] = []
         func ownText(_ node: [String: Any]) -> String {
             var s = ""
             for c in node["children"]
@@ -70,7 +84,7 @@ extension EditorModel {
         }
         func walk(_ node: [String: Any]) {
             if let id = node["id"] as? String {
-                out[id] = ownText(node)
+                out.append((id, ownText(node)))
             }
             for c in node["children"]
                     as? [[String: Any]] ?? []
@@ -121,6 +135,132 @@ extension EditorModel {
             after: hit.a)?.after
     }
 
+    /// 多单元步进落点派生（线X C2 项6）：两快照
+    /// 文本单元按文档序对齐——同 id 同文本的前
+    /// 后缀单元之外即变更区。before = 前态变更
+    /// 区选区（首单元以与后态首单元的公共字符
+    /// 前缀定起点、尾单元以与后态尾单元的公共
+    /// 字符后缀定终点，跨多单元即跨段选区）；
+    /// after = 后态变更区之末的接合光标。单单
+    /// 元同 id 变更委托 undoDerivedSels，与
+    /// deriveAfterSel 逐值等价（重做落点行为不
+    /// 变）；纯增删单元时 before/after 落变更区
+    /// 相邻存活单元的接合位。标题变更不派生
+    /// （与 deriveAfterSel 同守卫）。消费面恰
+    /// 二：selDeriver 取 after 作重做落点（跨段
+    /// 粘贴无实时抓取时仍落接合处）；统一事务
+    /// 捕获取 before 作未注册跨段变更的撤销选
+    /// 区（捕获时刻实时选区已是变更后态、不可
+    /// 作操作前选区）。
+    static func deriveSpanSels(
+        before: [String: Any],
+        after: [String: Any]) -> UndoDerivedSels? {
+        guard (before["title"] as? String)
+                == (after["title"] as? String)
+        else { return nil }
+        let b = payloadTextUnitList(before)
+        let a = payloadTextUnitList(after)
+        let m = min(b.count, a.count)
+        var p = 0
+        while p < m, b[p].id == a[p].id,
+              b[p].text == a[p].text { p += 1 }
+        var s = 0
+        while s < m - p,
+              b[b.count - 1 - s].id
+                == a[a.count - 1 - s].id,
+              b[b.count - 1 - s].text
+                == a[a.count - 1 - s].text { s += 1 }
+        let bm = Array(b[p..<(b.count - s)])
+        let am = Array(a[p..<(a.count - s)])
+        if bm.isEmpty && am.isEmpty { return nil }
+        if bm.count == 1, am.count == 1,
+           bm[0].id == am[0].id {
+            return undoDerivedSels(
+                blockId: bm[0].id, before: bm[0].text,
+                after: am[0].text)
+        }
+        func charPrefix(_ x: String,
+                        _ y: String) -> Int {
+            let xc = Array(x), yc = Array(y)
+            var n = 0
+            while n < min(xc.count, yc.count),
+                  xc[n] == yc[n] { n += 1 }
+            return n
+        }
+        func charSuffix(_ x: String, _ y: String,
+                        cap: Int) -> Int {
+            let xc = Array(x), yc = Array(y)
+            var n = 0
+            while n < min(xc.count, yc.count, cap),
+                  xc[xc.count - 1 - n]
+                    == yc[yc.count - 1 - n] { n += 1 }
+            return n
+        }
+        // before 选区：前态变更区全跨。
+        let beforeSel: UndoSel?
+        if let bf = bm.first, let bl = bm.last {
+            let start = am.first.map {
+                charPrefix(bf.text, $0.text)
+            } ?? 0
+            if bl.id != bf.id {
+                let end = bl.text.count - (am.last
+                    .map {
+                        charSuffix(bl.text, $0.text,
+                                   cap: bl.text.count)
+                    } ?? 0)
+                beforeSel = UndoSel(
+                    blockId: bf.id, location: start,
+                    endBlockId: bl.id,
+                    endLocation: max(0, end))
+            } else {
+                let end = bf.text.count - (am.last
+                    .map {
+                        charSuffix(bf.text, $0.text,
+                                   cap: bf.text.count
+                                       - start)
+                    } ?? 0)
+                beforeSel = UndoSel(
+                    blockId: bf.id, location: start,
+                    length: max(0, end - start))
+            }
+        } else if p > 0 {
+            beforeSel = UndoSel(
+                blockId: b[p - 1].id,
+                location: b[p - 1].text.count,
+                length: 0)
+        } else if p < b.count {
+            beforeSel = UndoSel(
+                blockId: b[p].id, location: 0,
+                length: 0)
+        } else {
+            beforeSel = nil
+        }
+        // after 光标：后态变更区之末（接合处）。
+        let afterSel: UndoSel?
+        if let al = am.last {
+            let loc = al.text.count - (bm.last.map {
+                charSuffix(al.text, $0.text,
+                           cap: al.text.count)
+            } ?? 0)
+            afterSel = UndoSel(
+                blockId: al.id,
+                location: max(0, loc), length: 0)
+        } else if p < a.count {
+            afterSel = UndoSel(
+                blockId: a[p].id, location: 0,
+                length: 0)
+        } else if p > 0 {
+            afterSel = UndoSel(
+                blockId: a[p - 1].id,
+                location: a[p - 1].text.count,
+                length: 0)
+        } else {
+            afterSel = nil
+        }
+        return UndoDerivedSels(before: beforeSel,
+                               after: afterSel)
+    }
+
     /// 字符口径偏移 → UTF-16 偏移（charOffset 的
     /// 逆，audit_full_20261129 A-1）：pendingCaret-
     /// Offset/pendingSelectionLength 全链为字符计
@@ -161,29 +301,34 @@ extension EditorModel {
         if let bid = editingBlockId,
            let tv = tvForBlock(bid) {
             // 游程视图（文本层原生化重构）：选区为
-            // 游程坐标——先经 RunMap 归属到块、再
-            // 以块文本做字符换算（UndoSel 恒块内
-            // 字符口径，restoreSelection 的投递面
-            // 不变）。
-            if let rc = tv.delegate as? RunCoordinator,
-               let seg = rc.runMap.segment(
-                   forBlockId: bid) {
+            // 游程坐标——两端各经 RunMap locate 归
+            // 属到块、再以各块文本做字符换算（线X
+            // C2 项6：跨段选区两端分属两块，旧形
+            // 以编辑块段界钳制尾端、撤销恢复恒丢
+            // 跨段尾；UndoSel 恒块内字符口径）。
+            if let rc = tv.delegate as? RunCoordinator {
                 let r = tv.selectedRange
-                let locU = max(0, r.location
-                    - seg.range.location)
-                let endU = max(locU, min(
-                    r.location + r.length,
-                    seg.range.location
-                        + seg.range.length)
-                    - seg.range.location)
-                let text = seg.block.text
-                let loc = Self.charOffset(
-                    text: text, utf16Offset: locU)
-                let end = Self.charOffset(
-                    text: text, utf16Offset: endU)
-                return UndoSel(blockId: bid,
-                               location: loc,
-                               length: end - loc)
+                if let s = rc.runMap.locate(r.location),
+                   let e = rc.runMap.locate(
+                       r.location + r.length) {
+                    let loc = Self.charOffset(
+                        text: s.block.text,
+                        utf16Offset: s.local)
+                    let end = Self.charOffset(
+                        text: e.block.text,
+                        utf16Offset: e.local)
+                    if s.block.id == e.block.id {
+                        return UndoSel(
+                            blockId: s.block.id,
+                            location: loc,
+                            length: max(0, end - loc))
+                    }
+                    return UndoSel(
+                        blockId: s.block.id,
+                        location: loc,
+                        endBlockId: e.block.id,
+                        endLocation: end)
+                }
             }
             let text = tv.text ?? ""
             let r = tv.selectedRange
@@ -406,9 +551,17 @@ extension EditorModel {
                 + via)
             return
         }
+        // 未注册跨段变更（线X C2 项6）：捕获时刻
+        // 实时选区已是变更后态，作操作前选区恒
+        // 错位——多单元差分派生的 before 跨段选
+        // 区才是变更前选区真值，派生在位时以之
+        // 记账（显式 pushHistory 的 op 基线同键
+        // 去重、不受此面影响）。
+        let spanSel = Self.deriveSpanSels(
+            before: base, after: cur)?.before
         let r = history.recordOpBoundary(
             payload: base, key: baseKey,
-            sel: currentSel())
+            sel: spanSel ?? currentSel())
         DiagLog.shared.log(.info,
             "EDIT undo capture via=" + via
             + " r=\(r == .pushed ? "push" : "dedup")"
@@ -523,6 +676,33 @@ extension EditorModel {
     /// 本单元则清焦点请求。返回判读串供 Diag。
     private func restoreSelection(_ sel: UndoSel?)
         -> String {
+        // 跨段选区（线X C2 项6）：单块 pending 投
+        // 递表达不了双端——首端经既有投递落光标
+        // 与会话，尾端随 pendingSpanRestore 在
+        // presentRun 后由协调器按新 runMap 双端
+        // 偏移直设 selectedRange（applySpan-
+        // Selection）。任一端在恢复后文档中不存
+        // 在则落下方单块恢复（首端优先）。
+        if let sel, sel.isCrossSegment,
+           let startUnit = textUnit(id: sel.blockId),
+           let endUnit = textUnit(
+               id: sel.endBlockId) {
+            let loc = min(max(sel.location, 0),
+                          startUnit.chars)
+            let endLoc = min(max(sel.endLocation, 0),
+                             endUnit.chars)
+            focusBlockId = startUnit.id
+            focusCaretEnd = false
+            pendingCaretOffset = loc
+            pendingSelectionLength = 0
+            pendingSpanRestore = UndoSel(
+                blockId: startUnit.id, location: loc,
+                endBlockId: endUnit.id,
+                endLocation: endLoc)
+            return "\(startUnit.id)@\(loc).."
+                + "\(endUnit.id)@\(endLoc)"
+        }
+        pendingSpanRestore = nil
         if let sel, let unit = textUnit(id: sel.blockId) {
             let loc = min(max(sel.location, 0),
                           unit.chars)
@@ -585,8 +765,30 @@ extension EditorModel {
         focusBlockId = nil
         pendingCaretOffset = nil
         pendingSelectionLength = 0
+        pendingSpanRestore = nil
         DiagLog.shared.log(.info,
             "EDIT focus revoke \(revoked) via=\(via)")
+    }
+
+    /// 跨段选区恢复投递（线X C2 项6）：present-
+    /// Run 同拍重建 runMap 并把光标/会话落到选
+    /// 区首端后，按新映射双端偏移直设 tv 选区
+    /// ——不经 pending 单块投递（其长度口径只
+    /// 达本块）。协调器缺席（游程未注册）时选
+    /// 区首端光标已由 pending 投递承接、尾端
+    /// 记 miss 行留账。
+    private func applyPendingSpanRestore() {
+        guard let span = pendingSpanRestore
+        else { return }
+        pendingSpanRestore = nil
+        if let tv = tvForBlock(span.blockId),
+           let rc = tv.runCoordinator {
+            rc.applySpanSelection(span, tv: tv)
+        } else {
+            DiagLog.shared.log(.warn,
+                "EDIT undo span-restore miss "
+                + "\(span.blockId)..\(span.endBlockId)")
+        }
     }
 
     /// 撤销漏斗单点（F-12）：菜单 / Cmd+Z / 三指
@@ -611,6 +813,7 @@ extension EditorModel {
             presentRun(anchorId: anchor,
                        reason: "undo")
         }
+        applyPendingSpanRestore()
         syncHistoryFlags()
         DiagLog.shared.log(.trace,
             "EDIT undo 余栈 undo=\(history.undoDepth) "
@@ -636,6 +839,7 @@ extension EditorModel {
             presentRun(anchorId: anchor,
                        reason: "redo")
         }
+        applyPendingSpanRestore()
         syncHistoryFlags()
         DiagLog.shared.log(.trace,
             "EDIT redo 余栈 undo=\(history.undoDepth) "

@@ -153,6 +153,211 @@ extension RunCoordinator {
             text: tail.text, utf16Offset: caret))
     }
 
+    // ── 跨段粘贴面（线X C2 项6）──────────────
+
+    /// 跨段选区收敛为接合点：首段 before + 尾段
+    /// after 合入首段、中间与尾段整删，恰
+    /// replaceRunSpan 单行空替换的模型语义（不
+    /// 含历史与呈现——历史由调用方在收敛前恰
+    /// 压一次、呈现由调用方在单块路径后统一
+    /// presentFromModel）。回接合块与双端 runs
+    /// 供成卡单块路径切分复用；caretChar 为接
+    /// 合处字符偏移。
+    func collapseSpanToJunction(
+        tv: UITextView, range: NSRange
+    ) -> (block: BlockState,
+          beforeRuns: [[String: Any]],
+          afterRuns: [[String: Any]],
+          caretChar: Int)? {
+        guard let start = runMap.locate(range.location),
+              let end = runMap.locate(
+                  range.location + range.length),
+              let headSeg = runMap.segment(
+                  forBlockId: start.block.id),
+              let tailSeg = runMap.segment(
+                  forBlockId: end.block.id)
+        else { return nil }
+        let head = start.block
+        let tail = end.block
+        let storage = tv.textStorage
+        let headAttr = storage.attributedSubstring(
+            from: NSRange(
+                location: headSeg.range.location,
+                length: start.local))
+        let tailAttr = storage.attributedSubstring(
+            from: NSRange(
+                location: tailSeg.range.location
+                    + end.local,
+                length: tailSeg.range.length
+                    - end.local))
+        let beforeRuns = Marks.runs(
+            from: headAttr,
+            base: Marks.baseFont(for: head),
+            suppressStrikethrough:
+                head.type == "todo" && head.checked)
+        let afterRuns = Marks.runs(
+            from: tailAttr,
+            base: Marks.baseFont(for: tail),
+            suppressStrikethrough:
+                tail.type == "todo" && tail.checked)
+        let merged = NSMutableAttributedString(
+            attributedString: headAttr)
+        merged.append(tailAttr)
+        head.runs = Marks.runs(
+            from: merged,
+            base: Marks.baseFont(for: head),
+            suppressStrikethrough:
+                head.type == "todo" && head.checked)
+        head.text = merged.string
+        head.nodeVersion += 1
+        let headIdx = runMap.segments.firstIndex {
+            $0.block.id == head.id
+        } ?? 0
+        let tailIdx = runMap.segments.firstIndex {
+            $0.block.id == tail.id
+        } ?? headIdx
+        var deleted = 0
+        if tailIdx > headIdx {
+            deleted = tailIdx - headIdx
+            removeSegments(
+                from: headIdx + 1, through: tailIdx)
+        }
+        let caretChar = EditorModel.charOffset(
+            text: head.text,
+            utf16Offset: headAttr.length)
+        DiagLog.shared.log(.info,
+            "EDIT spanpaste collapse head=\(head.id) "
+            + "tail=\(tail.id) del=\(deleted) "
+            + "caret=\(caretChar)")
+        return (head, beforeRuns, afterRuns, caretChar)
+    }
+
+    /// 结构化跨段粘贴单点（线X C2 项6）：首段
+    /// before + 载荷 runs + 尾段 after splice
+    /// 入首段（模型 splice 核与单段结构化粘贴
+    /// 共用 applyPastedInlinesSplice），中间与
+    /// 尾段整删、历史恰压一次、落点落载荷末
+    /// 接合处。字面宿主（代码块）/无原子载荷
+    /// 回 false，调用方回落纯文本跨段粘贴
+    /// （shouldChange 的 replaceRunSpan 支）。
+    func replaceRunSpanRuns(
+        tv: UITextView, range: NSRange,
+        children: [[String: Any]]) -> Bool {
+        guard let ed = editor,
+              let start = runMap.locate(range.location),
+              let end = runMap.locate(
+                  range.location + range.length),
+              let headSeg = runMap.segment(
+                  forBlockId: start.block.id),
+              let tailSeg = runMap.segment(
+                  forBlockId: end.block.id)
+        else { return false }
+        let head = start.block
+        let tail = end.block
+        guard !ed.pasteStaysLiteral(head) else {
+            DiagLog.shared.log(.info,
+                "EDIT spanpaste literal-host "
+                + "\(head.id) type=\(head.type)")
+            return false
+        }
+        let payloadRuns = BlockState.runsFrom(
+            children: children)
+        let atoms = payloadRuns.filter {
+            $0["_atom"] != nil
+        }.count
+        guard atoms > 0 else { return false }
+        let storage = tv.textStorage
+        let headAttr = storage.attributedSubstring(
+            from: NSRange(
+                location: headSeg.range.location,
+                length: start.local))
+        let tailAttr = storage.attributedSubstring(
+            from: NSRange(
+                location: tailSeg.range.location
+                    + end.local,
+                length: tailSeg.range.length
+                    - end.local))
+        let beforeRuns = Marks.runs(
+            from: headAttr,
+            base: Marks.baseFont(for: head),
+            suppressStrikethrough:
+                head.type == "todo" && head.checked)
+        let afterRuns = Marks.runs(
+            from: tailAttr,
+            base: Marks.baseFont(for: tail),
+            suppressStrikethrough:
+                tail.type == "todo" && tail.checked)
+        ed.pushHistory()
+        let caretChar = ed.applyPastedInlinesSplice(
+            block: head, beforeRuns: beforeRuns,
+            payloadRuns: payloadRuns,
+            afterRuns: afterRuns)
+        let headIdx = runMap.segments.firstIndex {
+            $0.block.id == head.id
+        } ?? 0
+        let tailIdx = runMap.segments.firstIndex {
+            $0.block.id == tail.id
+        } ?? headIdx
+        var deleted = 0
+        if tailIdx > headIdx {
+            deleted = tailIdx - headIdx
+            removeSegments(
+                from: headIdx + 1, through: tailIdx)
+        }
+        ed.noteFocusSessionBegan(head.id)
+        focusJunction(
+            ed, block: head,
+            utf16: EditorModel.utf16Offset(
+                text: head.text, charOffset: caretChar))
+        DiagLog.shared.log(.info,
+            "EDIT spanpaste structured head=\(head.id) "
+            + "tail=\(tail.id) del=\(deleted) "
+            + "atoms=\(atoms) caret=\(caretChar)")
+        ed.scheduleSave()
+        presentFromModel(reason: "span-paste")
+        return true
+    }
+
+    /// 跨段选区恢复投递（线X C2 项6）：按现行
+    /// runMap 双端偏移直设 tv.selectedRange
+    /// （restoreAnchorRun 双端形态），字符偏移
+    /// 经 utf16Offset 换算、段界钳制由
+    /// runMap.offset 承接。任一端不在本游程
+    /// 回 false（调用方已由 pending 投递落首
+    /// 端光标，尾端缺失记 miss 行）。
+    @discardableResult
+    func applySpanSelection(
+        _ sel: UndoSel, tv: UITextView) -> Bool {
+        guard let sSeg = runMap.segment(
+                  forBlockId: sel.blockId),
+              let eSeg = runMap.segment(
+                  forBlockId: sel.endBlockId),
+              let sOff = runMap.offset(
+                  blockId: sel.blockId,
+                  local: EditorModel.utf16Offset(
+                      text: sSeg.block.text,
+                      charOffset: sel.location)),
+              let eOff = runMap.offset(
+                  blockId: sel.endBlockId,
+                  local: EditorModel.utf16Offset(
+                      text: eSeg.block.text,
+                      charOffset: sel.endLocation)),
+              eOff >= sOff
+        else {
+            DiagLog.shared.log(.warn,
+                "EDIT undo span-restore miss "
+                + "\(sel.blockId)..\(sel.endBlockId)")
+            return false
+        }
+        tv.selectedRange = NSRange(
+            location: sOff, length: eOff - sOff)
+        DiagLog.shared.log(.info,
+            "EDIT undo span-restore "
+            + "\(sel.blockId)@\(sel.location).."
+            + "\(sel.endBlockId)@\(sel.endLocation)")
+        return true
+    }
+
     /// 接合落点投递：focusBlockId 意图 + pending-
     /// CaretOffset（字符口径，消费面换算单点）。
     private func focusJunction(

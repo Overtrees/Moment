@@ -733,7 +733,7 @@ jobs:
               selfverify-dark|selfverify-export-fail|selfverify-editor-landscape)
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 240 || true
                 cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true ;;
-              audit-md-a|audit-md-b|audit-md-mix|audit-md-matrix|audit-md-slashseq|first-line-quote|existing-mix|mix-head-bold|atom-input-overflow|caret-anchor|formula-caret|slash-head|edit-bar|caret-jump-head|atom-panel|callout-parity|home-search-kb|home-grid-cols|linex-a|linex-c1|search-hold|search-hold-raw|kb-search-*|kb-plain-field|imgtext-sheet-kb*|kb-paint-appearance|next-*|atom-all*|launch-underlay|launch-underlay-top)
+              audit-md-a|audit-md-b|audit-md-mix|audit-md-matrix|audit-md-slashseq|first-line-quote|existing-mix|mix-head-bold|atom-input-overflow|caret-anchor|formula-caret|slash-head|edit-bar|caret-jump-head|atom-panel|callout-parity|home-search-kb|home-grid-cols|linex-a|linex-c1|linex-c2|search-hold|search-hold-raw|kb-search-*|kb-plain-field|imgtext-sheet-kb*|kb-paint-appearance|next-*|atom-all*|launch-underlay|launch-underlay-top)
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 240 || true ;;
               empty-note)
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 420 || true ;;
@@ -741,6 +741,8 @@ jobs:
                 wait_done "$CONTAINER/Documents/audit-mid4.txt" 60 || true ;;
               undo-blocks)
                 wait_done "$CONTAINER/Documents/audit-undo-blocks.txt" 120 || true ;;
+              linex-c2)
+                wait_done "$CONTAINER/Documents/audit-md-linex-c2.txt" 240 || true ;;
               *) wait_ready "$UDID" "$scene" 30 || true ;;
             esac
             bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}.png" || true
@@ -830,6 +832,13 @@ jobs:
               echo "LINEX-C1 pass=$P"
               [ "$P" = "7" ] && ! grep -a -q "linexc1 .* FAIL" "audit-md-${scene}.txt" && echo "LINEX-C1 PASS 7/7" || { echo "LINEX-C1 FAIL"; exit 1; }
             fi
+            if [ "$scene" = "linex-c2" ]; then
+                          # 跨段粘贴/撤销选区（线X C2 项6）：四案+两负对照逐项 PASS、零 FAIL、DONE fails=0
+                          cat "audit-md-${scene}.txt" || true
+                          P=$(grep -a -c "linex-c2 .* PASS" "audit-md-${scene}.txt" || true)
+                          echo "LINEX-C2 pass=$P"
+                          [ "$P" -ge 24 ] && ! grep -a -q "linex-c2 .* FAIL" "audit-md-${scene}.txt" && grep -a -q "DONE fails=0" "audit-md-${scene}.txt" && echo "LINEX-C2 PASS $P" || { echo "LINEX-C2 FAIL"; exit 1; }
+                        fi
             if [ "$scene" = "callout-parity" ]; then
               cat "audit-md-${scene}.txt" || true
               P=$(grep -a -c "callout-parity .* PASS" "audit-md-${scene}.txt" || true)

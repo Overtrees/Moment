@@ -454,41 +454,41 @@ extension RunCoordinator {
         guard let ed = editor else { return }
         let current = parent.blocks
         let resolved: [BlockState]?
-        if let host = parent.listHost {
-            guard let anchor = current.first(
-                where: { b in
-                    host.itemStates.contains(
-                        where: { $0 === b })
-                })
-            else { return }
-            resolved = RunFormation.listSlices(
-                host: host).first(where: {
-                    $0.contains(
-                        where: { $0 === anchor })
-                })
+        // 身份按 id（线X-C2 景实证）：快照换实例时
+        // === 锚失配致旧文本重建，按 id 解析回填。
+        if let staleHost = parent.listHost {
+            let host = ed.blocks.first(
+                where: { $0.id == staleHost.id }) ?? staleHost
+            parent.listHost = host
+            guard let anchor = current.first(where: { b in
+                host.itemStates.contains(where: { $0.id == b.id })
+            }) else { return }
+            resolved = RunFormation.listSlices(host: host).first(
+                where: { $0.contains(where: { $0.id == anchor.id }) })
         } else {
-            guard let anchor = current.first(
-                where: { b in
-                    ed.blocks.contains(
-                        where: { $0 === b })
-                })
-            else { return }
+            guard let anchor = current.first(where: { b in
+                ed.blocks.contains(where: { $0.id == b.id })
+            }) else { return }
             resolved = RunFormation.units(
                 for: ed.blocks, editor: ed)
                 .compactMap { unit -> [BlockState]? in
                     guard case .run(let bs) = unit
                     else { return nil }
                     return bs.contains(
-                        where: { $0 === anchor })
-                        ? bs : nil
+                        where: { $0.id == anchor.id }) ? bs : nil
                 }.first
         }
-        guard let resolved,
-              resolved.map(\.id) != current.map(\.id)
-        else { return }
-        DiagLog.shared.log(.info,
-            "EDIT run members resolve "
-            + "\(current.count)->\(resolved.count)")
+        guard let resolved else { return }
+        let idsChanged = resolved.map(\.id) != current.map(\.id)
+        // id 集未变但实例已换同样回填（旧文本即旧文档）。
+        let instancesChanged = resolved.count != current.count
+            || zip(resolved, current).contains(where: { $0 !== $1 })
+        guard idsChanged || instancesChanged else { return }
+        if idsChanged {
+            DiagLog.shared.log(.info,
+                "EDIT run members resolve "
+                + "\(current.count)->\(resolved.count)")
+        }
         parent.blocks = resolved
     }
     /// 重建前选区锚捕获（块身份 + 块内偏移）：

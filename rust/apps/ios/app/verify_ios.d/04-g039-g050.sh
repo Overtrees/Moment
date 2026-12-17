@@ -281,11 +281,15 @@ if census @e E43SEG_SLASH "$E43SEG_SLASH" 'block.type != "heading"' =1 'block.ty
 else
   bad "E43-4 斜杠守卫集漂移"
 fi
-# E43-5 粘贴块型守卫（M-02）：handlePaste 段内留字面早退恰 1。改判（2026-12-08
+# E43-5 粘贴块型守卫（M-02）：成卡判定段内留字面早退恰 1。改判（2026-12-08
 # mdios 单点化）：codeBlock 直判整替为 pasteStaysLiteral 单点（代码块+MD 编辑态
 # 同守，行为超集），锁随机制改判锁单点消费 + 单点定义含 codeBlock 支。
-E43SEG_PASTE=$(awk '/func handlePaste\(block/ {f=1} f {print} f && /^    }$/ {exit}' "$EMODELALL")
-if census @e E43SEG_PASTE "$E43SEG_PASTE" 'if pasteStaysLiteral(block) { return false }' =1 \
+# 改判（线X C2 项6）：成卡判定抽 pasteCardTarget 单点（单块分流与跨段分流共
+# 用），守卫随判定迁入单点（return nil），handlePaste 只委托单点恰 1。
+E43SEG_PASTE=$(awk '/func pasteCardTarget/ {f=1} f {print} f && /^    }$/ {exit}' "$EMODELALL")
+E43SEG_HP=$(awk '/func handlePaste\(block/ {f=1} f {print} f && /^    }$/ {exit}' "$EMODELALL")
+if census @e E43SEG_PASTE "$E43SEG_PASTE" 'if pasteStaysLiteral(block) { return nil }' =1 \
+   && census @e E43SEG_HP "$E43SEG_HP" 'pasteCardTarget(' =1 \
    && census @f "$EMODELALL" '|| isMdEditing(block)' =1; then
   ok "E43-5 粘贴 codeBlock 守卫在位（M-02）"
 else
@@ -1050,6 +1054,62 @@ let t10 = h10.performUndo(currentPayload: "A1",
                           currentSel: nil)
 check(t10?.sel == selTrue,
       "h10 nil sel does not erase")
+
+// 跨段选区往返（线X C2 项6）：单段便利构造
+// end==start 向后兼容；跨段 sel 经撤销保全、
+// 重做落接合光标、再撤销经 selBefore 转存
+// 仍回跨段 sel（往返对称）；派生面在位时重
+// 做落点认派生接合位、不认实时抓取缺席。
+let selSingle = UndoSel(blockId: "b1", location: 2,
+                        length: 3)
+check(!selSingle.isCrossSegment
+      && selSingle.endBlockId == "b1"
+      && selSingle.endLocation == 5,
+      "h11 single-seg end==start compat")
+let selSpan = UndoSel(blockId: "b1", location: 2,
+                      endBlockId: "b3", endLocation: 1)
+check(selSpan.isCrossSegment && selSpan.length == 0,
+      "h11 span sel shape")
+var h11 = UndoHistoryCore<String>()
+_ = h11.recordOpBoundary(payload: "S0", key: "S0",
+                         sel: selSpan)
+let junction = UndoSel(blockId: "b1", location: 4,
+                       length: 0)
+let u11 = h11.performUndo(currentPayload: "S1",
+                          currentKey: "S1",
+                          currentSel: junction)
+check(u11?.payload == "S0" && u11?.sel == selSpan,
+      "h11 undo restores span sel")
+let r11 = h11.performRedo(currentPayload: "S0",
+                          currentKey: "S0",
+                          currentSel: selSpan)
+check(r11?.payload == "S1" && r11?.sel == junction,
+      "h11 redo lands junction")
+let u11b = h11.performUndo(currentPayload: "S1",
+                           currentKey: "S1",
+                           currentSel: junction)
+check(u11b?.sel == selSpan,
+      "h11 second undo span sel via selBefore")
+var h12 = UndoHistoryCore<String>()
+h12.selDeriver = { _, _ in junction }
+_ = h12.recordOpBoundary(payload: "S0", key: "S0",
+                         sel: selSpan)
+_ = h12.performUndo(currentPayload: "S1",
+                    currentKey: "S1", currentSel: nil)
+let r12 = h12.performRedo(currentPayload: "S0",
+                          currentKey: "S0",
+                          currentSel: nil)
+check(r12?.sel == junction,
+      "h12 derived junction without live sel")
+let d12 = undoDerivedSels(blockId: "b1",
+                          before: "ABselH",
+                          after: "ABPAYH")
+check(d12?.before == UndoSel(blockId: "b1",
+                             location: 2, length: 3)
+      && d12?.after == UndoSel(blockId: "b1",
+                               location: 5,
+                               length: 0),
+      "h12 single-unit derive unchanged")
 
 if failures == 0 {
     print("UNDO_CORE_PASS")

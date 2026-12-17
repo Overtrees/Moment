@@ -73,6 +73,7 @@ extension ListView {
                 case "statusbar-flip": openStatusBarFlipScene()
                 case "audit-plain": openAuditPlainScene()
                 case "undo-blocks": openUndoBlocksScene()
+                case "linex-c2": openLineXC2Scene()
                 case "glass-subtitle-dark", "glass-subtitle-light": openGlassSubtitleScene(dark: scene.hasSuffix("-dark"))
                 case "dino-dark-line12", "dino-light-line22", "dino-light-white4": openDinoLineScene(dark: scene.hasPrefix("dino-dark"))
                 case "selfverify-dark": openSelfVerifyDarkScene()
