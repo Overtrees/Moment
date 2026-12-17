@@ -9,3 +9,7 @@ patch 定版 1.3.1（build 181）：九支合流——线 A iOS 键盘升起光�
 包：Moment-1.3.1.ipa 15,174,762 B，sha256 0ebc9cb690cc8fe798c5a12e485d65583289b6d666c1af3c6fe16863d561446a，Info.plist 1.3.1/181，FFI parity 100。GitHub Release v1.3.1 附包 digest 一致。文叔叔链接待云浏览器上传后补记。
 
 未验项：真机双端终判（键盘避让、行首续打/删空、长条去除、深切浅涂色、加粗跳首行、面板按钮、callout 样式、标题胶囊/黑边）；probe_insert_caret_multiline 存量红（旧戳同红）处置待裁定。
+
+## 同景图账（B4，verify_docs D6 机器核对；2026-12-17 回填）
+
+同景图账：`~/workspace/your_files/kb-avoid-sim/`（修复前：sim-iphone-kb-avoid-before.png；修复后：sim-iphone-kb-avoid.png、sim-iphone-kb-avoid-tapped.png，audit 六景截图同目录）

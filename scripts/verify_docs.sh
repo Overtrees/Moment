@@ -472,5 +472,94 @@ else:
           f"证据/归档层 {n_evi_ok}/{n_evi} "
           f"份状态标注齐全")
 
+# --- D6) 同景图账（硬，B4 机器门 2026-12-17 立） ---
+# 规范单点见 DEVELOPMENT.md 7.6「同景图账规范」：每份
+# release 报告须登记同景图账——「## 同景图账」节内一行
+# 「同景图账：」+ 反引号路径（目录以 / 结尾或 .png 文件）
+# + 修复前/修复后配对声明；确无图者写「同景图账：无图
+# （理由：…）」显式声明，不许静默缺失。生效版 1.3.7 起
+# 硬查；生效前存量逐份登记豁免（下表点名 + 理由），
+# 已回填规范节的存量报告同按格式硬查。图目录本体在
+# 仓外 your_files、CI 检不出，D6 只锁登记格式与配对
+# 声明，目录实存由交付时本地核对（规范 7.6 明示）。
+D6_EFFECTIVE = (1, 3, 7)
+D6_EXEMPT = {
+    # B4 生效前历史版：当期未立同景图账面，图随交付
+    # 消息发出、未入仓登记；逐份点名不静默放行。
+    "release_1.0.0.md": "B4 生效前历史版，无同景图账面",
+    "release_1.0.1.md": "B4 生效前历史版，无同景图账面",
+    "release_1.0.2.md": "B4 生效前历史版，无同景图账面",
+    "release_1.0.3.md": "B4 生效前历史版，正文仅记截图随终局补记、无图指针",
+    "release_1.0.4.md": "B4 生效前历史版，无同景图账面",
+    "release_1.0.6.md": "B4 生效前历史版，正文记 CI 截图达标、无图目录指针",
+    "release_1.0.7.md": "B4 生效前历史版，无同景图账面",
+    "release_1.0.8.md": "B4 生效前历史版，正文记截图量测登记、无图目录指针",
+    "release_1.0.9.md": "B4 生效前历史版，无同景图账面",
+    "release_1.1.0.md": "B4 生效前历史版，无同景图账面",
+    "release_1.1.2.md": "B4 生效前历史版，无同景图账面",
+    "release_1.1.3.md": "B4 生效前历史版，无同景图账面",
+    "release_1.1.6.md": "B4 生效前历史版，正文记 CI 截图步账、无图目录指针",
+    "release_1.1.8.md": "B4 生效前历史版，正文记矩阵截图判读、无图目录指针",
+    "release_1.1.9.md": "B4 生效前历史版，无同景图账面",
+    "release_1.2.0.md": "B4 生效前历史版，无同景图账面",
+    "release_1.3.0.md": "B4 生效前历史版，正文记生产 e2e 单图、无修复前后同景对",
+    "release_1.3.2.md": "B4 生效前历史版，无同景图账面",
+    "release_1.3.3.md": "B4 生效前历史版，无同景图账面",
+    "release_1.3.6.md": "B4 生效前历史版，无同景图账面",
+}
+D6_PTR = re.compile(
+    r"^同景图账：.*?`([^`]+)`", re.M)
+d6_bad = []
+d6_checked = d6_exempted = 0
+for p in rel_files:
+    vm = re.fullmatch(
+        r"release_(\d+)\.(\d+)\.(\d+)\.md", p.name)
+    if not vm:
+        continue  # 命名问题归 D4
+    v = tuple(int(x) for x in vm.groups())
+    t = texts[p]
+    has_sec = "## 同景图账" in t
+    if not has_sec:
+        if v >= D6_EFFECTIVE:
+            d6_bad.append(
+                f"{p.name}（缺「## 同景图账」节，"
+                f"B4 规范见 DEVELOPMENT 7.6）")
+        elif p.name in D6_EXEMPT:
+            d6_exempted += 1
+        else:
+            d6_bad.append(
+                f"{p.name}（无同景图账节且未登记 D6 豁免，"
+                f"回填或入豁免表点名理由）")
+        continue
+    d6_checked += 1
+    m = D6_PTR.search(t)
+    if re.search(r"^同景图账：无图（理由：.+）", t, re.M):
+        continue  # 显式无图声明（理由必填）
+    if not m:
+        d6_bad.append(
+            f"{p.name}（同景图账节缺「同景图账：`路径`」"
+            f"指针行）")
+        continue
+    ptr = m.group(1)
+    if not (ptr.endswith("/") or ptr.endswith(".png")):
+        d6_bad.append(
+            f"{p.name}（同景图指针「{ptr}」须为目录"
+            f"（/ 结尾）或 .png 文件）")
+        continue
+    line = next((l for l in t.splitlines()
+                 if l.startswith("同景图账：")), "")
+    if "修复前" not in line or "修复后" not in line:
+        d6_bad.append(
+            f"{p.name}（同景图账指针行缺修复前/修复后"
+            f"配对声明）")
+if d6_bad:
+    for b in d6_bad:
+        print(f"✗ 同景图账：{b}")
+    fail = True
+else:
+    print(f"✓ 同景图账：{d6_checked} 份 release 报告指针与"
+          f"配对声明合规，生效前存量豁免 {d6_exempted} 份"
+          f"（逐份点名见 D6_EXEMPT 表）")
+
 sys.exit(1 if fail else 0)
 PYEOF

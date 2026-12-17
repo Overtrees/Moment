@@ -43,3 +43,24 @@
 - 修复首页搜索与天气设置页键盘圆角处露出白边的问题
 - 修复编辑长笔记时点按最后一行、或在文末新建一行后，光标行被键盘遮挡的问题
 
+
+## 同景图账（B4，verify_docs D6 机器核对；2026-12-17 回填）
+
+同景图账：`~/workspace/your_files/release-187-20261217/`（修复前：search-before-p2-dead.png 及用户真机照片/日志（冷启卡死、白角、避让遮挡）；修复后：d-search-light-corners.png、d-weather-dark-corners.png、e-tap-after.png、e-blank-after.png、search-after-p2-expanded.png、launch-after.png 等同目录全图）
+
+## 包内核对账（B5，ARTIFACT [265] 机器核对；2026-12-17 回填）
+
+在包标记串（逐串须在产物二进制命中）：
+
+- `KbBackdropChain` — 线 D 清链单点（三点收敛）
+- `KbBackdropSurface` — 线 D 承载面
+- `chain-opaque` — kb decision 前挡原因码（采样链判定在包）
+- `kb decision` — 键盘决策行（src 分面行本体）
+- `EDIT caret reveal` — 线 E 避让决策行
+- `verdict=ok` — 搜索焦点裁决行
+- `capsule open` — 搜索胶囊开启行（旋转修复面）
+
+零命中标记串（退役机制，逐串须在产物二进制零命中）：
+
+- `installKbUnderlay` — 启动盖层安装面整退役
+- `avatar press attach timeout` — 头像旧 5s 轮询超时行整退役
