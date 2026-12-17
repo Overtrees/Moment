@@ -113,13 +113,39 @@ extension EditorModel {
             // 退役旧意图），再写 focusBlockId 并同
             // 拍 present 投递 pending；夺焦失败时
             // focusBlockId 在位、认领管线有界重试。
-            if let tv = tvForBlock(bid),
-               !tv.isFirstResponder {
-                tv.becomeFirstResponder()
+            var became = -1
+            if let tv = tvForBlock(bid) {
+                became = tv.isFirstResponder ? 2
+                    : (tv.becomeFirstResponder()
+                        ? 1 : 0)
             }
             focusBlockId = bid
             presentRun(anchorId: bid,
                        reason: "panel-close")
+            DiagLog.shared.log(.info,
+                "EDIT panel focus \(bid) "
+                + "became=\(became) src=panel")
+            // SwiftUI 焦点辞让竞速兜底：面板移除
+            // 拍可能把刚夺的焦再辞掉（link-cancel
+            // 景 fr=0），下一拍仍未持焦则再夺+投递。
+            if became != 2 {
+                DispatchQueue.main.async {
+                    [weak self] in
+                    guard let self,
+                          self.focusBlockId == bid,
+                          let tv = self.tvForBlock(bid),
+                          !tv.isFirstResponder
+                    else { return }
+                    let ok = tv.becomeFirstResponder()
+                    self.presentRun(
+                        anchorId: bid,
+                        reason: "panel-close-retry")
+                    DiagLog.shared.log(.info,
+                        "EDIT panel focus \(bid) "
+                        + "retry=\(ok ? 1 : 0) "
+                        + "src=panel")
+                }
+            }
         }
         DiagLog.shared.log(.info,
             "EDIT panel close restore=\(mode) "
