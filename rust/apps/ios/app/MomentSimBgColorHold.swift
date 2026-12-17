@@ -74,7 +74,15 @@ extension AuditMdRunner {
             // moreBtn 量测通道）：安全区估式在
             // Duo 双屏窗与布局安全区脱钩落空
             // （CI 50030099753 定因）。
-            if let f = self.bgcUI?.moreBtnFrame,
+            if self.bgcUI?.showMenu == true {
+                // 菜单已开（上轮误开导出等残留态）：
+                // 不再点 •••，点按 toggle 会关菜单
+                // 使恢复路断链（CI 50043618063）。
+                self.log("bgcolor more-skip tag=\(tag)"
+                    + " showExport="
+                    + "\(self.bgcUI?.showExport == true ? 1 : 0)")
+                self.bgFlush()
+            } else if let f = self.bgcUI?.moreBtnFrame,
                f.width > 0 {
                 self.log("bgcolor more-frame tag=\(tag)"
                     + " f=\(Int(f.minX)),\(Int(f.minY))"
@@ -93,26 +101,63 @@ extension AuditMdRunner {
                             top + 30)
             }
         }
-        // 导出面板误开恢复：点导出头返回钮回菜单
-        // （面板同锚位宽 246、返回钮在左上 46
-        // 钮位，认 menuPanelFrame 左上推算，仅
-        // 恢复路用）。
-        step(0.3) {
-            guard let ui = self.bgcUI,
-                  ui.showMenu, ui.showExport,
-                  let f = ui.menuPanelFrame else {
-                return
+        // 导出面板误开恢复：等菜单面在位后，导出
+        // 在位则真点返回钮实测帧回菜单（帧稳定
+        // 判据同背景行，防动画期坐标陈旧）。
+        stepWait(30, {
+            self.bgcUI?.showMenu == true
+        }) { _ in }
+        var backLast: CGRect? = nil
+        var backStable = 0
+        stepWait(30, {
+            guard let ui = self.bgcUI else {
+                return false
             }
+            if !ui.showExport { return true }
+            guard let f = ui.exportBackFrame,
+                  f.width > 0 else { return false }
+            if f == backLast {
+                backStable += 1
+            } else {
+                backLast = f
+                backStable = 0
+            }
+            return backStable >= 2
+        }) { _ in
+            guard let ui = self.bgcUI,
+                  ui.showExport,
+                  let f = ui.exportBackFrame,
+                  f.width > 0 else { return }
+            self.log("bgcolor expback-frame tag=\(tag)"
+                + " f=\(Int(f.minX)),\(Int(f.minY))"
+                + ",\(Int(f.width))x\(Int(f.height))")
+            self.bgFlush()
             self.bgcTap("expback-\(tag)",
-                        f.minX + 30, f.minY + 30)
+                        f.midX, f.midY)
         }
+        // 背景行真点须认稳定帧：面板进场动画期
+        // 行帧逐帧漂移（147,238,213x49 →
+        // 127,270,232x54），动画期采样 tap 落
+        // 导出行（CI 50043618063 定因）。连续
+        // 两轮轮询帧不变才认落定。
+        var rowLast: CGRect? = nil
+        var rowStable = 0
         stepWait(30, {
             guard let ui = self.bgcUI,
                   ui.showMenu, !ui.showExport,
-                  let f = ui.bgRowFrame else {
+                  let f = ui.bgRowFrame,
+                  f.width > 0, f.height > 0 else {
+                rowLast = nil
+                rowStable = 0
                 return false
             }
-            return f.height > 0 && f.width > 0
+            if f == rowLast {
+                rowStable += 1
+            } else {
+                rowLast = f
+                rowStable = 0
+            }
+            return rowStable >= 2
         }) { _ in
             let ui = self.bgcUI
             // 背景行真点认行实测帧中心（bgRowFrame

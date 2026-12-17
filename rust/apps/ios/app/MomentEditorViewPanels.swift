@@ -573,6 +573,10 @@ extension EditorView {
                 // P-06：图标返回钮补无障碍标签。
                 .accessibilityLabel(
                     Lang.t("export.back_aria"))
+                // 返回钮帧量测（自检真点通道）。
+                .modifier(FrameMeasure {
+                    ui.exportBackFrame = $0
+                })
                 Text(Lang.t("export.title"))
                     .font(FontFactory.font(size: f15, weight: .bold))
                     .foregroundStyle(T.textMain)
