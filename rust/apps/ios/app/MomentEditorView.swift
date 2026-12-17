@@ -119,13 +119,13 @@ struct EditorView: View {
         /// setBgImage 单点生效。
         @Published var showBgImagePicker = false
         /// 背景底表出场态（Web .sheet-wrap.is-closing）：
-        /// 关闭先播 220ms 出场（opacity→0 + 下移 20），
-        /// 卸载时点才应用待生效颜色（原版 closeWithAnim
-        /// 口径）；gen 防快速重入时旧回调误卸载新开的表。
+        /// 关闭先播 220ms 出场（opacity→0 + 下移 20）
+        /// 再卸载，纯视觉编排——选色在点按时点同步
+        /// 生效（线 H 根治：延迟 pending 生效跨周期
+        /// 泄漏/跳过，188 真机 8 色变回默认）；gen
+        /// 防快速重入时旧回调误卸载新开的表。
         @Published var bgClosing = false
         var bgGen = 0
-        var bgPendingApply = false
-        var bgPendingColor: String? = nil
         /// 底安全区（body 的 GeometryReader 喂入，背景
         /// 底表悬浮间距与卡内底距按 Web 口径含 safe）。
         var safeBottom: CGFloat = 0
@@ -306,13 +306,12 @@ struct EditorView: View {
                 + "src=notify h=\(Int(height))")
         }
 
-        /// 发起背景底表关闭：只置出场态，实际卸载与
-        /// 颜色生效由 EditorView 的 onChange 编排。
-        func beginBgClose(apply: Bool, color: String?) {
+        /// 发起背景底表关闭：只置出场态，卸载由
+        /// EditorView 的 onChange 编排；颜色生效在
+        /// 点按时点同步完成、不经本编排（线 H）。
+        func beginBgClose() {
             if bgClosing { return }
             bgGen += 1
-            bgPendingApply = apply
-            bgPendingColor = color
             bgClosing = true
         }
         @Published var showAttachChoice = false
@@ -512,8 +511,7 @@ struct EditorView: View {
                                    maxHeight: .infinity)
                             .contentShape(Rectangle())
                             .onTapGesture {
-                                ui.beginBgClose(
-                                    apply: false, color: nil)
+                                ui.beginBgClose()
                             }
                             // P-06：遮罩冗余关闭路隐藏。
                             .accessibilityHidden(true)
@@ -582,7 +580,7 @@ struct EditorView: View {
         // open 与菜单背景行同两写（bgClosing 先置、
         // showBgSheet 后置），removeImage 与底表
         // 移除钮同调模型单点 setBgImage(nil)，close
-        // 走 beginBgClose 不生效路；状态 presented-
+        // 走 beginBgClose 纯卸载路；状态 presented-
         // Branch 读 BgSheetView 呈报通道（派生完成
         // 更新才推进），与 modelFid（模型现值）对
         // 读即分判「派生未达 / 呈现未随」。
@@ -596,8 +594,7 @@ struct EditorView: View {
                         ui.showBgSheet = true
                     },
                     "close": { _ in
-                        ui.beginBgClose(
-                            apply: false, color: nil)
+                        ui.beginBgClose()
                     },
                     "removeImage": { _ in
                         editor.setBgImage(nil)
@@ -723,16 +720,14 @@ struct EditorView: View {
         }
         .onChange(of: ui.bgClosing) { closing in
             // 出场编排：220ms 后（gen 仍有效且仍在出场
-            // 态）才应用待生效颜色并卸载底表。
+            // 态）卸载底表。颜色已在点按时点同步生效，
+            // 本回调只管卸载（线 H：延迟生效退役）。
             guard closing else { return }
             let gen = ui.bgGen
             DispatchQueue.main.asyncAfter(
                 deadline: .now() + 0.22) {
                 guard ui.bgGen == gen, ui.bgClosing else {
                     return
-                }
-                if ui.bgPendingApply {
-                    editor.applyBgSheetColor(ui.bgPendingColor)
                 }
                 ui.showBgSheet = false
                 ui.bgClosing = false

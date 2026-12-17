@@ -173,8 +173,9 @@ struct BgSheetView: View {
                       spacing: 12) {
                 ForEach(Self.bgColors, id: \.self) { hex in
                     Button {
-                        ui.beginBgClose(
-                            apply: true, color: hex)
+                        // 点按同步生效、关闭纯视觉（线 H）
+                        editor.applyBgSheetColor(hex)
+                        ui.beginBgClose()
                     } label: {
                         // 选中态 = 生效态（feat_bg_image_
                         // option）：图在位时图优先、色点
@@ -300,8 +301,8 @@ struct BgSheetView: View {
                     .frame(height: 0.5)
                     .padding(.top, 4)
                 Button(role: .destructive) {
-                    ui.beginBgClose(
-                        apply: true, color: nil)
+                    editor.applyBgSheetColor(nil) // 同步生效同色点（线 H）
+                    ui.beginBgClose()
                 } label: {
                     VStack(spacing: 2) {
                         HStack(spacing: 6) {

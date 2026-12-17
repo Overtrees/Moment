@@ -99,7 +99,7 @@ use_effect(move || {
                     animate_menu_close(menu_open, menu_closing, menu_gen, MenuAfter::None, show_export, export_closing, export_gen, export_anim, bg_open);
                 } else if *bg_open.read() {
                     diag::log("EDIT", "esc -> bg-sheet");
-                    animate_bg_close(bg_open, bg_closing, bg_gen, BgAfter::None, data, bg, memo_id_esc.clone());
+                    animate_bg_close(bg_open, bg_closing, bg_gen);
                 } else if link_for.read().is_some() {
                     diag::log("EDIT", "esc -> link-form");
                     link_for.set(None);

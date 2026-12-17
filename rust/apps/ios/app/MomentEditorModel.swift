@@ -550,6 +550,7 @@ final class EditorModel: ObservableObject {
         blocks = item.blocks
         bgColor = item.bgColor
         bgImageFileId = item.bgImageFileId
+        DiagLog.shared.log(.info, "EDIT bg load color=\(bgColor ?? "-") fid=\(bgImageFileId ?? "-") src=item") // L1 回读行（线 H）
         // 双栏决议（Web hooks/columns.rs 口径）：mode 在位
         // 优先；有 layout 无 mode 默认 independent（G-2）；
         // 无 layout 读用户级默认（开关切换时写入）。

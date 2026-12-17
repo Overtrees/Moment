@@ -738,16 +738,22 @@ extension EditorModel {
         refreshLiveUpdatedAt()
     }
 
-    /// 背景底表颜色面生效单点（唯一调用点 = 底表
-    /// 关闭编排）：选色/移除色恒同步清图——底表
-    /// 选择语义互斥（一次只选定一个背景），图只
-    /// 由 setBgImage 引入；呈现的「图优先」只管
-    /// 图在位时的覆盖派生、不管选择。旧 setBgColor
-    /// 即本面（调用点唯一，随图面扩容改名收口）。
-    func applyBgSheetColor(_ hex: String?) {
+    /// 背景底表颜色面生效单点（生产调用点 = 底表
+    /// 色点/移除钮点按时点同步生效，线 H）：选色/
+    /// 移除色恒同步清图——底表选择语义互斥（一次
+    /// 只选定一个背景），图只由 setBgImage 引入；
+    /// 呈现的「图优先」只管图在位时的覆盖派生、
+    /// 不管选择。旧 setBgColor 即本面（调用点唯一，
+    /// 随图面扩容改名收口）。L1 决策行记生效色值
+    /// 与来源面（sheet/sim/bridge），与 init 回读
+    /// 行对账锁「写入→落盘→回读」断点（线 H）。
+    func applyBgSheetColor(_ hex: String?,
+                           src: String = "sheet") {
         pushHistory()
         bgColor = hex
         bgImageFileId = nil
+        DiagLog.shared.log(.info,
+            "EDIT bg color apply hex=\(hex ?? "-") src=\(src)")
         scheduleSave()
     }
 

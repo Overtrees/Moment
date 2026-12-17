@@ -679,11 +679,14 @@ extension AuditMdRunner {
 // 8 色选后瞬间变回默认、图片正常）：真点按全
 // 链——更多→背景行→色点（workflow idb 逐个真
 // 点本景落盘坐标），逐色断言模型生效+落盘保持；
-// pop 重进回读保持；点色后 220ms 窗内立即 pop
-// 的生命周期竞态单独一支；图↔色互切不串、移除
-// 色回落默认。旧景（undo-blocks 等）直调
-// applyBgSheetColor 绕过关闭编排，本景只认真
-// 点按序列。
+// pop 重进回读保持；点色后立即 pop 的快速退出
+// 单独一支；图↔色互切不串、移除色回落默认。
+// 旧景（undo-blocks 等）直调模型生效单点绕过
+// 点按路，本景只认真点按序列。修复前复现账
+// （CI 49951933767）：c0 永不生效、c4–c7 错
+// 周期迟到一拍——延迟 pending 生效跨底表周期
+// 泄漏/跳过实锤；点按同步生效修复后本景为
+// 回归锁。
 extension AuditMdRunner {
     private var bgcUI: EditorView.EditorUI? {
         EditorView.EditorUI.simCurrent
@@ -714,7 +717,8 @@ extension AuditMdRunner {
             return false
         }))
     }
-    private func bgcOpenSheet(_ tag: String) {
+    private func bgcOpenSheet(_ tag: String,
+                              _ attempt: Int = 0) {
         stepWait(30, { self.bgcUI != nil }) { _ in
             let win = UIApplication.shared
                 .connectedScenes
@@ -749,14 +753,21 @@ extension AuditMdRunner {
                 && ui.bgDotFrames[0].width > 0
         }) { ok in
             if !ok {
-                self.log("bgcolor sheet-\(tag) FAIL")
-                self.bgFlush()
+                // 开表两试：菜单/背景行真点偶发落空
+                // （CI 49951933767 c4 步）重发一轮，
+                // 防景侧假红冒充产品红。
+                if attempt == 0 {
+                    self.bgcOpenSheet(tag, 1)
+                } else {
+                    self.log("bgcolor sheet-\(tag) FAIL")
+                    self.bgFlush()
+                }
             }
         }
     }
     private func bgcPick(_ idx: Int, _ tag: String) {
         bgcOpenSheet(tag)
-        step(0.3) {
+        step(0.6) {
             let f = self.bgcUI?.bgDotFrames[idx]
                 ?? .zero
             self.bgcTap("dot-\(tag)", f.midX, f.midY)

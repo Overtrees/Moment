@@ -1,7 +1,8 @@
 //! 浮层动画与底表组（批 14 二轮自 editor.rs 拆出）：菜单 /
-//! 背景色底表 / 图文全文面板的关闭动画与去向（MenuAfter /
-//! BgAfter）、背景色生效落库、图文面板文本写回与背景色
-//! 色板。只做文件组织，行为不变。
+//! 背景色底表 / 图文全文面板的关闭动画与去向（MenuAfter）、
+//! 背景色生效落库、图文面板文本写回与背景色色板。只做
+//! 文件组织，行为不变。线 H：背景色选色改为点按时点
+//! 同步生效，关闭动画纯视觉（延迟 pending 生效退役）。
 
 use super::*;
 
@@ -14,15 +15,6 @@ pub(super) enum MenuAfter {
     None,
     Export,
     Bg,
-}
-
-/// 背景色底表关闭完成后的动作（原版 BgSheet
-/// closeWithAnim 的 afterClose 口径）：选色/移除在动画播
-/// 满、底表卸载时点才生效，不是点击瞬间。
-#[derive(Clone, PartialEq)]
-pub(super) enum BgAfter {
-    None,
-    Apply(Option<String>),
 }
 
 /// 编辑菜单关闭动画（原版 closeEditorMenu 口径）：置
@@ -125,7 +117,7 @@ pub(super) fn apply_bg_color(
     let t = effective_bg(&color);
     let t = t.as_str();
     crate::apply_root_bg(Some(t));
-    diag::log("EDIT", &format!("bg -> {color:?}"));
+    diag::log("EDIT", &format!("bg -> {color:?} src=sheet"));
     let envelope = persist::Envelope::of(&data.read());
     spawn(async move {
         if let Some(m) = memo {
@@ -143,17 +135,14 @@ pub(super) fn apply_bg_color(
 /// 背景色底表关闭动画（原版 BgSheet closeWithAnim 口
 /// 径）：置 closing 态（.sheet-wrap.is-closing：opacity
 /// 200ms ease + transform 250ms 弹簧 → +20px），220ms
-/// 后卸载；选色/移除经 BgAfter::Apply 在完成时点才生
-/// 效。重排语义同菜单（代际守卫、旧回调作废）。
-#[allow(clippy::too_many_arguments)]
+/// 后卸载，纯视觉编排——选色/移除在点按时点已同步
+/// 生效（线 H：延迟 pending 生效跨周期泄漏/跳过根
+/// 治，iOS 同机制实锤）。重排语义同菜单（代际守卫、
+/// 旧回调作废）。
 pub(super) fn animate_bg_close(
     mut bg_open: Signal<bool>,
     mut bg_closing: Signal<bool>,
     mut bg_gen: Signal<u32>,
-    after: BgAfter,
-    data: Signal<BackupFile>,
-    bg: Signal<Option<String>>,
-    memo_id: String,
 ) {
     if !*bg_open.read() {
         return;
@@ -174,9 +163,6 @@ pub(super) fn animate_bg_close(
         bg_open.set(false);
         bg_closing.set(false);
         diag::trace("EDIT", "bg sheet closed");
-        if let BgAfter::Apply(color) = after {
-            apply_bg_color(data, bg, &memo_id, color);
-        }
     });
 }
 

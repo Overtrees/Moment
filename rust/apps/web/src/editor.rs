@@ -64,8 +64,9 @@ use dispatch::{
 };
 use layers::{BgSheetLayer, CardMenuLayer, MenuLayer, TextSheetLayer, TitleDock};
 use sheets::{
-    animate_bg_close, animate_menu_close, animate_text_sheet_close, bg_color_name,
-    cancel_menu_close, darken_hex, is_dark_mode, save_sheet_text, BgAfter, MenuAfter, BG_COLORS,
+    animate_bg_close, animate_menu_close, animate_text_sheet_close, apply_bg_color,
+    bg_color_name, cancel_menu_close, darken_hex, is_dark_mode, save_sheet_text, MenuAfter,
+    BG_COLORS,
 };
 use model::{
     apply_memo_layout, backlinks_cached, char_count, clear_type_fields, editable_units,

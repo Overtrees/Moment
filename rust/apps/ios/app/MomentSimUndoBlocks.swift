@@ -129,7 +129,7 @@ final class UndoBlocksRunner {
                 .expandedText.contains("quote-new") == true)
 
         // 5 背景色 undo/redo（快照全集）
-        ed.applyBgSheetColor("#FF0000")
+        ed.applyBgSheetColor("#FF0000", src: "sim")
         check("bg-set", ed.bgColor == "#FF0000")
         ed.undo()
         check("bg-undo", ed.bgColor == nil)

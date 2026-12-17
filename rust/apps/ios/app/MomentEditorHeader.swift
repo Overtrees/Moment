@@ -357,7 +357,7 @@ private func handleEscape() {
         return
     }
     if ui.showBgSheet {
-        ui.beginBgClose(apply: false, color: nil)
+        ui.beginBgClose()
         return
     }
     if ui.showMenu || ui.showExport {
