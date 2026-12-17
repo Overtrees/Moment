@@ -179,6 +179,10 @@ extension EditorModel {
     /// 值落盘保留并摘标记。切后台/完成胶囊/
     /// 图片页压栈不经本点（非退出，标记续存）。
     func closeSession(via: String) {
+        // 会话收口先消费暂存意图（线 N）：指纹判
+        // 定与 saveNow 认生效值，点色即编辑不被
+        // 空篇丢弃误判、所选色不随会话收口丢失。
+        flushStagedBg(src: "session")
         guard var session = emptyNewNote else {
             saveNow()
             return

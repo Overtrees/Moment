@@ -1801,8 +1801,8 @@ BG164FILES=$(grep -l 'setBgImage' ./*.swift \
 if census @f "$EVIEWALL" 'Lang.t("bg.image_add")' P 'Lang.t("bg.image_change")' P \
    'Lang.t("bg.image_remove")' P 'ui.showBgImagePicker = true' P 'editor.setBgImage(fid)' P \
    'mirror.bgImageFileId != nil' P \
-   && [ "$BG164FILES" = "MomentBridgeScenariosSnapshot.swift MomentBridgeUITestBgSheet.swift MomentEditorModel.swift MomentEditorModelHistory.swift MomentEditorView.swift MomentEditorViewPanels.swift MomentSimCaretJump.swift MomentSimEmptyNote.swift " ]; then
-  ok "BG164-5 底表三路可达（选/换/移除 + 直达选图 + 豁免只限底表面；setBgImage 文件集 = 模型核心+历史扩展/编辑页（含 Panels 分册）/桥场景快照夹具/桥自检底表场景；线 H 改判：bg-color-hold 景图↔色互切经 setBgImage 单点，MomentSimCaretJump 与 MomentSimEmptyNote 同为景夹具面入集）"
+   && [ "$BG164FILES" = "MomentBridgeScenariosSnapshot.swift MomentBridgeUITestBgSheet.swift MomentEditorBg.swift MomentEditorModel.swift MomentEditorModelHistory.swift MomentEditorView.swift MomentEditorViewPanels.swift MomentSimCaretJump.swift MomentSimEmptyNote.swift " ]; then
+  ok "BG164-5 底表三路可达（选/换/移除 + 直达选图 + 豁免只限底表面；setBgImage 文件集 = 模型核心+历史扩展/编辑页（含 Panels 分册）/桥场景快照夹具/桥自检底表场景；线 H 改判：bg-color-hold 景图↔色互切经 setBgImage 单点，MomentSimCaretJump 与 MomentSimEmptyNote 同为景夹具面入集；线 N 改判：背景面拆册 MomentEditorBg 入集）"
 else
   bad "BG164-5 底表图面漂移"
 fi
@@ -1844,6 +1844,23 @@ if census @f "$IMGVALL" 'accessibilityIdentifier = "memo-background"' P \
   ok "BG164-8 背景色链断点锁（清链豁免 + L1 双行 + 渲染断言登记）"
 else
   bad "BG164-8 背景色链断点漂移"
+fi
+# BG164-9 pop 窗暂存锁（线 N：点色后 220ms 生效窗内 pop
+# 完成+模型析构，旧口径生效回调的防抖落盘随析构丢失）：
+# 暂存单点 stageBgSheetColor（同步落盘）+ preparedItem 认
+# 暂存值 + 离场收口 flushStagedBg 两点（onDisappear/
+# closeSession）+ 生效消费守卫 + L1 stage 行 + bg-pop-
+# flush 景登记。行为面由景 6 判据（窗内 pop 落盘/重进/
+# 渲染+移除两面+取消保持）守。
+if census @f "$EMODELALL" 'func stageBgSheetColor' P 'func flushStagedBg' P \
+   '"EDIT bg color stage hex=' P 'stagedBgApply' P \
+   @f MomentEditorBg.swift 'BgCloseOrchestration' P 'flushStagedBg(' P \
+   @f MomentEditorView.swift 'BgCloseOrchestration(' P \
+   @f MomentEmptyNote.swift 'flushStagedBg(src: "session")' P \
+   @f MomentSimBgPopFlush.swift 'planBgPopFlush' P 'bgcPopNowRelease' P; then
+  ok "BG164-9 pop 窗暂存锁（暂存落盘单点 + preparedItem 认意图 + 离场收口两点 + 景登记）"
+else
+  bad "BG164-9 pop 窗暂存漂移"
 fi
 echo "[165] 桥实况调度根治（fix_live_activity_scheduling：连接态长驻退役——起落只归实际调用、静默窗 5s 收口、启动清扫遗留；组号沿革：本线自编 [160] LA160，0.9.84 组版按合流序顺延改判 [165] LA165（BG 线同批自编 [160] 先行顺延 [164]），锁值/判据一字不动）"
 # LA165-1 调度纯核心行为表驱动：MomentLive Activity.swift 与内嵌断言体一起以宿主 swiftc编译运行——

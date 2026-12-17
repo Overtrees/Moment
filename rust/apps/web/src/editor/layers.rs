@@ -868,6 +868,7 @@ pub(super) fn BgSheetLayer(
     bg_open: Signal<bool>,
     bg_closing: Signal<bool>,
     bg_gen: Signal<u32>,
+    bg_staged: Signal<Option<Option<String>>>,
     bg: Signal<Option<String>>,
     bg_state: Option<String>,
     data: Signal<BackupFile>,
@@ -878,7 +879,7 @@ pub(super) fn BgSheetLayer(
     // 背景色：选色/移除走底表出场动画（原版 BgSheet
     // closeWithAnim(afterClose) 口径）——点击只发起关
     // 闭，颜色在 220ms 后底表卸载时点才经
-    // BgAfter::Apply 生效（apply_bg_color 落库）。
+    // BgAfter::Apply 生效（暂存落库+完成时渲染）。
     let set_bg = {
         let memo_id = memo_id.clone();
         move |color: Option<String>| {
@@ -886,6 +887,7 @@ pub(super) fn BgSheetLayer(
                 bg_open,
                 bg_closing,
                 bg_gen,
+                bg_staged,
                 BgAfter::Apply(color),
                 data,
                 bg,
@@ -902,7 +904,7 @@ pub(super) fn BgSheetLayer(
                     onmounted: move |_| diag::log_modal("sheet-bg", "open"),
                     onclick: {
                         let memo_id = memo_id.clone();
-                        move |_| animate_bg_close(bg_open, bg_closing, bg_gen, BgAfter::None, data, bg, memo_id.clone())
+                        move |_| animate_bg_close(bg_open, bg_closing, bg_gen, bg_staged, BgAfter::None, data, bg, memo_id.clone())
                     },
                 }
                 div { class: if bg_closing_state { "sheet-wrap is-closing" } else { "sheet-wrap" },

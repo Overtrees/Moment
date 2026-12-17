@@ -692,10 +692,10 @@ extension AuditMdRunner {
 // 性为 idb 驱动停滞使断言窗错位（49958010791
 // dot-c2 迟到 48s），断言改锚底表卸载落地。
 extension AuditMdRunner {
-    private var bgcUI: EditorView.EditorUI? {
+    var bgcUI: EditorView.EditorUI? {
         EditorView.EditorUI.simCurrent
     }
-    private func bgcTap(_ tag: String,
+    func bgcTap(_ tag: String,
                         _ x: CGFloat, _ y: CGFloat) {
         log("bgcolor tap tag=\(tag)"
             + " x=\(Int(x)) y=\(Int(y))")
@@ -709,7 +709,7 @@ extension AuditMdRunner {
     /// 快轮询步（20ms）：rapidexit 支须在点按落
     /// 定后 220ms 生效窗内 pop，stepWait 的
     /// 250ms 轮询粒度不够。
-    private func stepFast(
+    func stepFast(
         _ timeout: Double,
         _ cond: @escaping () -> Bool,
         _ body: @escaping (Bool) -> Void) {
@@ -721,7 +721,7 @@ extension AuditMdRunner {
             return false
         }))
     }
-    private func bgcOpenSheet(_ tag: String,
+    func bgcOpenSheet(_ tag: String,
                               _ attempt: Int = 0) {
         stepWait(30, { self.bgcUI != nil }) { _ in
             let win = UIApplication.shared
@@ -774,7 +774,7 @@ extension AuditMdRunner {
     /// 49958010791 dot-c2 迟到 48s），断言窗锚
     /// 落地而非锚点按日志时刻，驱动延迟不冒充
     /// 产品红；点按落空时底表不卸载、断言照红。
-    private func bgcWaitDismissed() {
+    func bgcWaitDismissed() {
         stepWait(40, {
             self.bgcUI?.showBgSheet == false
         }) { _ in }
@@ -784,7 +784,7 @@ extension AuditMdRunner {
     /// memoBgUI(hex)——采样链清链误清合法满幅
     /// 绘制面时模型/落盘全对而渲染回默认，本
     /// 断言是唯一能红的面（自验批定因）。
-    private func bgcRendered(_ hex: String)
+    func bgcRendered(_ hex: String)
         -> (Bool, String) {
         func find(_ v: UIView) -> UIView? {
             if v.accessibilityIdentifier
@@ -992,5 +992,6 @@ extension AuditMdRunner {
             self.bgFlush()
         }
     }
+
 }
 #endif

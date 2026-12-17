@@ -95,6 +95,20 @@ final class EditorModel: ObservableObject {
             name: name ?? Lang.t("imgpage.untitled"))
     }
     @Published var bgColor: String?
+    /// 背景色暂存意图（线 N pop 窗根治）：底表选色
+    /// 在关闭发起时点即暂存并同步落盘（意图即落
+    /// 盘），220ms 出场编排只管关表面与渲染生效
+    /// （applyBgSheetColor 消费暂存）。旧口径意图
+    /// 只存 EditorUI、生效回调 + 防抖落盘两段异步
+    /// 均可被 pop 析构吞没：pop 在生效窗内完成时
+    /// onDisappear/session-end 的 saveNow 存旧色，
+    /// 生效回调虽强引用模型至 +220ms，其
+    /// scheduleSave 的弱引用工作项在模型析构后
+    /// 空转，所选色永不落盘。暂存使 preparedItem
+    /// 恒认意图值，任一落盘点（stage 同步落盘/
+    /// saveNow/防抖）都存所选色，析构无可丢失。
+    var stagedBgApply = false
+    var stagedBgColor: String? = nil
     /// 背景图引用（feat_bg_image_option）：附件
     /// fileId、nil = 无图。与 bgColor 并存（选图
     /// 不清色、作回落），呈现派生图优先；生效与
