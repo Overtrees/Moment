@@ -2692,14 +2692,23 @@ fn materialize_mix_inner(
     let mut new_off = 0usize;
     let mut new_tok = tok_pos;
     let mut tok_mapped = false;
-    // 组单位 tok 换算：组首落原子前、组内余位落原子后。
+    // 组单位 tok 换算（线X项2 正文首感知）：组内
+    // 偏移 ≤ 正文首落原子前、> 正文首落原子后
+    // ——旧单值右吸附（组首前、余全后）使正文首
+    // 光标跳至原子后不连续。无正文组 body_start
+    // = 组长：组内落点归前、组尾界归后。
     macro_rules! map_group {
-        ($group_old_len:expr, $atom_plain_len:expr) => {
+        ($group_old_len:expr, $atom_plain_len:expr, $body_start_rel:expr) => {
             if !tok_mapped
                 && tok_pos >= old_off
                 && tok_pos <= old_off + $group_old_len
             {
-                new_tok = if tok_pos == old_off {
+                let rel = tok_pos - old_off;
+                let body_start = $body_start_rel;
+                new_tok = if rel < body_start
+                    || (rel == body_start
+                        && body_start < $group_old_len)
+                {
                     new_off
                 } else {
                     new_off + $atom_plain_len
@@ -2796,7 +2805,13 @@ fn materialize_mix_inner(
                     &body,
                     lang.as_deref(),
                 );
-                map_group!(group_len, u16len(&body));
+                // 正文首 = 开行后首行首（围栏正文
+                // 逐字保，行首空白属正文）。
+                map_group!(
+                    group_len,
+                    u16len(&body),
+                    u16len(&line_plain(&lines[i])) + 1
+                );
                 new_off += u16len(&body);
                 out.push(atom);
                 changed = true;
@@ -2848,7 +2863,44 @@ fn materialize_mix_inner(
                 marked_lines_nodes(&body),
             );
             let body_text = atom.plain_text();
-            map_group!(group_len, u16len(&body_text));
+            // 正文首（u16）：头行 ']' 后首个非空
+            // 白位；尾巴空则续行正文首（跳 '>' 与
+            // 一空格，与 body 构造同式）；无正文
+            // 回组长（组尾界归后）。
+            let head_plain = line_plain(line);
+            let body_start_rel = {
+                let mut idx = head_plain
+                    .find(']')
+                    .map(|c| c + 1)
+                    .unwrap_or(head_plain.len());
+                idx += head_plain[idx..].len()
+                    - head_plain[idx..]
+                        .trim_start()
+                        .len();
+                if idx < head_plain.len() {
+                    u16len(&head_plain[..idx])
+                } else if j > i + 1 {
+                    let next =
+                        line_plain(&lines[i + 1]);
+                    let mut k = next.len()
+                        - next.trim_start().len();
+                    if next[k..].starts_with('>') {
+                        k += 1;
+                    }
+                    if next[k..].starts_with(' ') {
+                        k += 1;
+                    }
+                    u16len(&head_plain) + 1
+                        + u16len(&next[..k])
+                } else {
+                    group_len
+                }
+            };
+            map_group!(
+                group_len,
+                u16len(&body_text),
+                body_start_rel
+            );
             new_off += u16len(&body_text);
             out.push(atom);
             changed = true;
@@ -2860,75 +2912,104 @@ fn materialize_mix_inner(
             seq += 1;
             let mid = Some(format!("{id}-mat{seq}"));
             let hashes = plain.chars().take_while(|c| *c == '#').count();
-            let atom: Option<Node> = if !allow_skeleton || !line_pure(line) {
-                None
-            } else if (1..=3).contains(&hashes)
-                && plain[hashes..].starts_with(' ')
-            {
-                Some(moment_core::make_heading_atom(
-                    mid,
-                    hashes as i64,
-                    marked_child_nodes(&plain[hashes + 1..]),
-                ))
-            } else if trimmed.starts_with("> ") && !trimmed.starts_with("> [!")
-            {
-                Some(moment_core::make_quote_atom(
-                    mid,
-                    marked_child_nodes(&trimmed[2..]),
-                ))
-            } else if trimmed.starts_with("- [ ] ")
-                || trimmed.starts_with("- [x] ")
-                || trimmed.starts_with("- [X] ")
-            {
-                Some(moment_core::make_todo_atom(
-                    mid,
-                    !trimmed.starts_with("- [ ]"),
-                    marked_child_nodes(&trimmed[6..]),
-                ))
-            } else if trimmed.starts_with("- ") || trimmed.starts_with("+ ") {
-                Some(moment_core::make_list_atom(
-                    mid,
-                    false,
-                    1,
-                    vec![moment_core::make_list_item(
-                        Some(format!("{id}-mat{seq}-item")),
-                        marked_child_nodes(&trimmed[2..]),
-                    )],
-                ))
-            } else if let Some(dot) = trimmed.find('.') {
-                let (num, rest) = trimmed.split_at(dot);
-                if !num.is_empty()
-                    && num.chars().all(|c| c.is_ascii_digit())
-                    && rest.starts_with(". ")
+            // 正文首随型（u16，线X项2）：行首空白
+            // + 型前缀长；divider 无正文回行长。
+            let lead16 =
+                u16len(&plain[..plain.len() - plain.trim_start().len()]);
+            let (atom, body_start_rel): (Option<Node>, usize) =
+                if !allow_skeleton || !line_pure(line) {
+                    (None, 0)
+                } else if (1..=3).contains(&hashes)
+                    && plain[hashes..].starts_with(' ')
                 {
-                    Some(moment_core::make_list_atom(
-                        mid,
-                        true,
-                        num.parse::<u64>().unwrap_or(1).max(1),
-                        vec![moment_core::make_list_item(
-                            Some(format!("{id}-mat{seq}-item")),
-                            marked_child_nodes(&rest[2..]),
-                        )],
-                    ))
+                    (
+                        Some(moment_core::make_heading_atom(
+                            mid,
+                            hashes as i64,
+                            marked_child_nodes(&plain[hashes + 1..]),
+                        )),
+                        hashes + 1,
+                    )
+                } else if trimmed.starts_with("> ")
+                    && !trimmed.starts_with("> [!")
+                {
+                    (
+                        Some(moment_core::make_quote_atom(
+                            mid,
+                            marked_child_nodes(&trimmed[2..]),
+                        )),
+                        lead16 + 2,
+                    )
+                } else if trimmed.starts_with("- [ ] ")
+                    || trimmed.starts_with("- [x] ")
+                    || trimmed.starts_with("- [X] ")
+                {
+                    (
+                        Some(moment_core::make_todo_atom(
+                            mid,
+                            !trimmed.starts_with("- [ ]"),
+                            marked_child_nodes(&trimmed[6..]),
+                        )),
+                        lead16 + 6,
+                    )
+                } else if trimmed.starts_with("- ")
+                    || trimmed.starts_with("+ ")
+                {
+                    (
+                        Some(moment_core::make_list_atom(
+                            mid,
+                            false,
+                            1,
+                            vec![moment_core::make_list_item(
+                                Some(format!("{id}-mat{seq}-item")),
+                                marked_child_nodes(&trimmed[2..]),
+                            )],
+                        )),
+                        lead16 + 2,
+                    )
+                } else if let Some(dot) = trimmed.find('.') {
+                    let (num, rest) = trimmed.split_at(dot);
+                    if !num.is_empty()
+                        && num.chars().all(|c| c.is_ascii_digit())
+                        && rest.starts_with(". ")
+                    {
+                        (
+                            Some(moment_core::make_list_atom(
+                                mid,
+                                true,
+                                num.parse::<u64>().unwrap_or(1).max(1),
+                                vec![moment_core::make_list_item(
+                                    Some(format!("{id}-mat{seq}-item")),
+                                    marked_child_nodes(&rest[2..]),
+                                )],
+                            )),
+                            lead16 + dot + 2,
+                        )
+                    } else {
+                        (None, 0)
+                    }
+                } else if ["---", "***", "___"].contains(&trimmed) {
+                    (
+                        Some(moment_core::make_divider_atom(mid)),
+                        u16len(&plain),
+                    )
+                } else if trimmed.starts_with("$$")
+                    && trimmed.ends_with("$$")
+                    && trimmed.len() > 4
+                {
+                    (
+                        Some(moment_core::make_math_block_atom(
+                            mid,
+                            &trimmed[2..trimmed.len() - 2],
+                        )),
+                        lead16 + 2,
+                    )
                 } else {
-                    None
-                }
-            } else if ["---", "***", "___"].contains(&trimmed) {
-                Some(moment_core::make_divider_atom(mid))
-            } else if trimmed.starts_with("$$")
-                && trimmed.ends_with("$$")
-                && trimmed.len() > 4
-            {
-                Some(moment_core::make_math_block_atom(
-                    mid,
-                    &trimmed[2..trimmed.len() - 2],
-                ))
-            } else {
-                None
-            };
+                    (None, 0)
+                };
             if let Some(atom) = atom {
                 let plen = u16len(&atom.plain_text());
-                map_group!(u16len(&plain), plen);
+                map_group!(u16len(&plain), plen, body_start_rel);
                 new_off += plen;
                 out.push(atom);
                 changed = true;
@@ -3007,17 +3088,22 @@ fn materialize_mix_inner(
                                 && tok_pos >= old_off
                                 && tok_pos <= old_off + plen
                             {
-                                // 原子内落点整归原子后（与
-                                // split_inlines_at 同口径）；
-                                // link 内未物化时线性平移。
+                                // 原子内落点归原子前、恰在
+                                // 原子尾界归后（线X项2：与
+                                // split_inlines_at 异型节点
+                                // 整归尾侧同侧——劈点在原
+                                // 子内时原子整入尾半，tok
+                                // 在原子前）；旧形态内落点
+                                // 归后与劈分口径分叉。link
+                                // 内未物化时线性平移。
                                 new_tok = if n.node_type.as_deref()
                                     == Some("link")
                                 {
                                     new_off + (tok_pos - old_off)
-                                } else if tok_pos == old_off {
-                                    new_off
-                                } else {
+                                } else if tok_pos == old_off + plen {
                                     new_off + plen
+                                } else {
+                                    new_off
                                 };
                                 tok_mapped = true;
                             }
@@ -5645,6 +5731,77 @@ mod merge_forward_tests {
         )
         .unwrap();
         assert_eq!(host[0].attrs.lang.as_deref(), Some("swift"));
+    }
+
+    /// 线X项2：组内 tok 三位正文首感知 + 原子内
+    /// tok 与 split_inlines_at 落侧一致（旧单值右
+    /// 吸附：正文首 tok 落原子后、原子内 tok 归后
+    /// 与劈分归尾侧分叉，负对照即旧值）。
+    #[test]
+    fn mix_tok_body_head_linex() {
+        let quote_atom = |id: &str, t: &str| Node {
+            node_type: Some("quote".into()),
+            id: Some(id.into()),
+            children: Some(vec![text_node(t)]),
+            ..Default::default()
+        };
+        // 组内三位：旧文「旧\n> abc」（u16 旧0
+        // \n1 >2 空3 a4 b5 c6），物化新文「旧\n
+        // abc(原子)」，组新位=2、原子 plain 长 3。
+        let seg = vec![
+            quote_atom("q1", "旧"),
+            text_node("\n> abc"),
+        ];
+        for (tok, want, tag) in [
+            (3usize, 2usize, "骨架内"),
+            (4, 2, "正文首"),
+            (5, 5, "正文内"),
+            (7, 5, "组尾界"),
+        ] {
+            let (out, new_tok) =
+                materialize_mix_inlines(&seg, tok, "m")
+                    .unwrap();
+            assert_eq!(
+                out.iter()
+                    .map(|n| n.plain_text())
+                    .collect::<String>(),
+                "旧\nabc"
+            );
+            assert_eq!(new_tok, want, "{tag} tok={tok}");
+        }
+        // 原子内 tok 两路落侧：既有原子「旧引」
+        // （plen2）+ 标记行迫物化。tok=1 在原子
+        // 内：物化归原子前（0），split 劈分原子
+        // 整归尾侧（tok 在原子前）——同侧。
+        let seg = vec![
+            quote_atom("q1", "旧引"),
+            text_node("\n**粗**"),
+        ];
+        let (_, new_tok) =
+            materialize_mix_inlines(&seg, 1, "m").unwrap();
+        assert_eq!(new_tok, 0, "原子内 tok 归前");
+        let (head, tail) = split_inlines_at(&seg, 1);
+        assert!(
+            head.iter().all(|n| n.node_type.as_deref()
+                != Some("quote")),
+            "劈分原子不入头侧"
+        );
+        assert_eq!(
+            tail[0].node_type.as_deref(),
+            Some("quote"),
+            "劈分原子整归尾侧"
+        );
+        // tok=2 恰原子尾界：物化归后（2），劈分
+        // 原子整归头侧——同侧。
+        let (_, new_tok) =
+            materialize_mix_inlines(&seg, 2, "m").unwrap();
+        assert_eq!(new_tok, 2, "原子尾界 tok 归后");
+        let (head, _) = split_inlines_at(&seg, 2);
+        assert_eq!(
+            head[0].node_type.as_deref(),
+            Some("quote"),
+            "劈分尾界原子归头侧"
+        );
     }
 
     /// I3 文法单源：__/_/***、嵌套、转义、链接/

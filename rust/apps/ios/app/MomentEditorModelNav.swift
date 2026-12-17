@@ -609,6 +609,70 @@ extension EditorModel {
             "SLASH close id=\(bid) via=\(reason)")
     }
 
+    /// 浏览快照刷新单点（线X项1）：浏览面板在
+    /// 位时同块打字/移光标/改选区，快照（零长
+    /// token 落选区尾、选区起长）随活选区刷新
+    /// ——旧形态同块只更新锚不刷快照，执行落
+    /// 开面板时旧位。换算与 updateSlash 尾段
+    /// 同式（UTF16→字符）；快照真变化才记
+    /// trace，同值零噪音。
+    func refreshBrowseSnapshot(
+        block: BlockState, selUTF16: NSRange) {
+        let ns = block.text as NSString
+        let start16 = min(selUTF16.location,
+                          ns.length)
+        let end16 = min(selUTF16.location
+            + selUTF16.length, ns.length)
+        let selStart = ns.substring(
+            to: start16).count
+        let caret = ns.substring(to: end16).count
+        applyBrowseSnapshot(block: block,
+                            selStart: selStart,
+                            selLen: caret - selStart)
+    }
+
+    /// 浏览快照落值单点（字符口径）：refresh
+    /// 与 applySlash 活选区兜底共用，变化判读
+    /// 与 Diag 记行只在此处。
+    func applyBrowseSnapshot(
+        block: BlockState, selStart: Int,
+        selLen: Int) {
+        let tokenStart = selStart + selLen
+        guard slashTokenStart != tokenStart
+                || slashTokenLen != 0
+                || slashSelStart != selStart
+                || slashSelLen != selLen
+        else { return }
+        slashTokenStart = tokenStart
+        slashTokenLen = 0
+        slashSelStart = selStart
+        slashSelLen = selLen
+        DiagLog.shared.log(.trace,
+            "EDIT slash browse refresh "
+            + "\(block.id) tok=\(tokenStart) "
+            + "sel=\(selStart)+\(selLen)")
+    }
+
+    /// 浏览执行前活选区兜底（线X项1）：
+    /// applySlash 浏览时现取 liveTextSelection
+    /// ——块不符（焦点已移、面板残留）整关不
+    /// 执行，相符刷新快照再执行；非浏览恒放
+    /// 行。回 false = 已失效、调用方停执行。
+    func browseLiveRefreshOrClose() -> Bool {
+        guard slashBrowse else { return true }
+        guard let sel = liveTextSelection(),
+              sel.block.id == slashBlockId
+        else {
+            invalidateSlashSession(
+                reason: "browseLiveMismatch")
+            return false
+        }
+        applyBrowseSnapshot(block: sel.block,
+                            selStart: sel.start,
+                            selLen: sel.len)
+        return true
+    }
+
     /// MD 双态单点派生（见 MdSessionState 注）。
     func mdSessionState(
         for block: BlockState) -> MdSessionState {

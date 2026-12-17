@@ -437,9 +437,8 @@ extension EditorModel {
         if act == "hashtag",
            let map = materializeAtomSegment(b) {
             if l > 0 {
-                let e = mapMixOffset(map, s + l)
-                s = mapMixOffset(map, s)
-                l = max(0, e - s)
+                (s, l) = mapMixRange(
+                    map, start: s, len: l)
             }
             at0 = mapMixOffset(map, at0)
         }
@@ -529,6 +528,8 @@ extension EditorModel {
                 reason: "targetMissing")
             return
         }
+        // 浏览执行前活选区兜底（线X项1）：块不符整关。
+        guard browseLiveRefreshOrClose() else { return }
         executeSlash(act, target: target,
                      parentList: parentList, via: "token")
     }

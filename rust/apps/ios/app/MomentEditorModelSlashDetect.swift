@@ -51,21 +51,24 @@ extension EditorModel {
         // 方 close，不再按块限定）。
         if slashBrowse {
             if slashBlockId == block.id {
+                // 快照随活选区刷新（线X项1）：同
+                // 块打字/移光标/改选区，执行落点
+                // 认当前位不认开面板时旧位。
+                refreshBrowseSnapshot(
+                    block: block, selUTF16: selUTF16)
                 // 面板锚动态跟随输入行（用户
-                // 2026-12-08 裁定：胶囊面板参考 /
-                // 面板做法）：浏览面板在位时打字/
-                // 移光标/滚动使输入行移位，锚随
-                // 光标行窗位刷新（同值不写、会话
-                // 发布只在真移位时发生）。
+                // 2026-12-08 裁定）：锚 X 随光标
+                // 横移即时跟随（不绑纵向位移条
+                // 件），纵向锚只在行真移位时写。
+                if let caretX {
+                    slashAnchorX = caretX
+                }
                 if let caretLineTop,
                    let caretLineBottom,
                    abs(caretLineTop
                        - slashAnchorTopY) > 0.5 {
                     slashAnchorTopY = caretLineTop
                     slashAnchorBottomY = caretLineBottom
-                    if let caretX {
-                        slashAnchorX = caretX
-                    }
                     slashAnchorBlockId = block.id
                 }
                 return
@@ -657,18 +660,15 @@ extension EditorModel {
             act, on: b, seed: seed, via: via) {
             return
         }
-        // 混排物化：落点/选区按映射表换算。
+        // 混排物化：选区区间映射（组相交扩张
+        // 保整原子）、落点点映射正文首感知。
         var at0 = slashTokenStart
         if let map = materializeMixSegment(b) {
-            func m(_ x: Int) -> Int {
-                map[max(0, min(x, map.count - 1))]
-            }
             if l > 0 {
-                let e = m(s + l)
-                s = m(s)
-                l = max(0, e - s)
+                (s, l) = mapMixRange(
+                    map, start: s, len: l)
             }
-            at0 = m(at0)
+            at0 = mapMixOffset(map, at0)
         }
         // 选区含原子保身份（I4）：不压平入正文，
         // 种子原子落选区首、选区全保。
@@ -947,9 +947,8 @@ extension EditorModel {
         var at = linkTokenStart
         if let map = materializeAtomSegment(b) {
             if ll > 0 {
-                let e = mapMixOffset(map, ls + ll)
-                ls = mapMixOffset(map, ls)
-                ll = max(0, e - ls)
+                (ls, ll) = mapMixRange(
+                    map, start: ls, len: ll)
             }
             at = mapMixOffset(map, at)
         }

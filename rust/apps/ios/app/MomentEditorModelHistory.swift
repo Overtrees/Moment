@@ -598,6 +598,9 @@ extension EditorModel {
             currentPayload: cur,
             currentKey: snapshotKey(cur),
             currentSel: currentSel()) else { return }
+        // 面板在位撤销整关（线X项1）：撤销后快
+        // 照坐标已失效，残留面板不得再执行。
+        invalidateSlashSession(reason: "undo")
         applySnapshot(target.payload)
         let restored = restoreSelection(target.sel)
         // 步进呈现直达（fix_ios_undo_blocks）：
@@ -624,6 +627,8 @@ extension EditorModel {
             currentPayload: cur,
             currentKey: snapshotKey(cur),
             currentSel: currentSel()) else { return }
+        // 面板在位重做整关（线X项1，同撤销）。
+        invalidateSlashSession(reason: "redo")
         applySnapshot(target.payload)
         let restored = restoreSelection(target.sel)
         if let anchor = focusBlockId
