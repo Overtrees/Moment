@@ -136,7 +136,7 @@ extension ListView {
 
     /// 首页满笔记场景：内存注入 18 篇今日文本笔记
     /// 并展开子列判读横屏网格。不落库。
-    private func openHomeManyScene(
+    func openHomeManyScene(
         search: String? = nil) {
         let titles = ["周末小旅行计划", "装修踩坑清单",
             "读书摘录", "会议纪要", "购物清单",
