@@ -197,7 +197,7 @@ enum MdRender {
                     "hashtag-preview-paint-"
                     + block.id, .info,
                     "EDIT hashtag preview-paint "
-                    + "\(block.id) n=\(n)")
+                    + "\(block.id) n=\(n) src=md-view")
             }
         }
         return m
@@ -233,7 +233,7 @@ enum MdRender {
         guard !s.isEmpty, let u = URL(string: s) else {
             DiagLog.shared.log(.info,
                 "MD link blocked scheme="
-                + (url.scheme ?? "-"))
+                + (url.scheme ?? "- src=md-view"))
             return
         }
         open(u)
@@ -399,7 +399,7 @@ final class MdAnchorRegistry {
             from: tv)
         DiagLog.shared.log(.info,
             "MD footref \(refId) def anchor missing block="
-            + (host.blockId ?? "-"))
+            + (host.blockId ?? "- src=md-view"))
     }
 
     /// 脚注 ↩ 回链：在承载串内按字符区间定位引用点
@@ -408,7 +408,7 @@ final class MdAnchorRegistry {
         guard let tv = hosts[refId]?.tv,
               let s = tv.attributedText else {
             DiagLog.shared.log(.info,
-                "MD footback \(refId) no carrier")
+                "MD footback \(refId) no carrier src=md-view")
             return
         }
         var hit: NSRange?
@@ -426,7 +426,7 @@ final class MdAnchorRegistry {
                 windowRect: tv.convert(tv.bounds, to: nil),
                 from: tv)
             DiagLog.shared.log(.info,
-                "MD footback \(refId) range missing")
+                "MD footback \(refId) range missing src=md-view")
             return
         }
         let glyphs = tv.layoutManager.glyphRange(
@@ -668,7 +668,7 @@ struct MdTextGroupView: UIViewRepresentable {
             // 字形命中守卫（线G）：characterIndex 对空白点钳制最近字符，落点须在行片段外扩 8/6pt 内，防空白误映射进编辑劫持会话。
             var lineRect = tv.layoutManager.lineFragmentUsedRect(forGlyphAt: tv.layoutManager.glyphIndexForCharacter(at: idx), effectiveRange: nil)
             lineRect.origin.x += tv.textContainerInset.left - tv.textContainer.lineFragmentPadding; lineRect.origin.y += tv.textContainerInset.top
-            guard lineRect.insetBy(dx: -8, dy: -6).contains(g.location(in: tv)) else { DiagLog.shared.log(.info, "EDIT md char tap miss idx=\(idx)"); return }
+            guard lineRect.insetBy(dx: -8, dy: -6).contains(g.location(in: tv)) else { DiagLog.shared.log(.info, "EDIT md char tap miss idx=\(idx) src=md-view"); return }
             if let n = s.attribute(
                 Marks.mathTapIndexKey, at: idx,
                 effectiveRange: nil) as? Int,

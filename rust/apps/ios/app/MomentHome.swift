@@ -984,7 +984,7 @@ struct ListView: View {
                     OpsStep.weatherRefresh) {
                     DiagLog.shared.logOnce(
                         "ops-skip-weather", .info,
-                        "OPS skip step="
+                        "OPS skip step= src=ops"
                         + OpsStep.weatherRefresh)
                 } else {
                     WeatherService.shared.refreshIfNeeded()

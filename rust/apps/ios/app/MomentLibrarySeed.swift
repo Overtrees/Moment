@@ -85,7 +85,7 @@ extension Library {
                     forKey: key)
             } catch {
                 DiagLog.shared.log(.error,
-                    "SEED marker adopt failed: \(error)")
+                    "SEED marker adopt failed: \(error) src=library-seed")
                 return
             }
         }

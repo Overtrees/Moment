@@ -586,7 +586,7 @@ extension EditorModel {
         pendingCaretOffset = nil
         pendingSelectionLength = 0
         DiagLog.shared.log(.info,
-            "EDIT focus revoke \(revoked) via=\(via)")
+            "EDIT focus revoke \(revoked) via=\(via) src=editor-focus")
     }
 
     /// 撤销漏斗单点（F-12）：菜单 / Cmd+Z / 三指

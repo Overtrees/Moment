@@ -26,7 +26,7 @@ extension EditorModel {
         if block.hasAtomRun {
             DiagLog.shared.logOnce(
                 "atom-kind-gate-\(block.id)", .info,
-                "EDIT atom kind-gate none \(block.id)")
+                "EDIT atom kind-gate none \(block.id) src=editor-atom")
             return "none"
         }
         if block.mdCacheText == block.text { return block.mdCacheKind }
@@ -504,7 +504,7 @@ extension EditorModel {
             // 同一时 below 路在此留可读断点。
             DiagLog.shared.log(.info,
                 "EDIT md below \(block.id) "
-                + "-> stale-instance")
+                + "-> stale-instance src=editor-md")
             return
         }
         var created = false
@@ -526,7 +526,7 @@ extension EditorModel {
         }
         DiagLog.shared.log(.info,
             "EDIT md below \(block.id) -> "
-            + "\(target.id)\(created ? " new" : "")")
+            + "\(target.id)\(created ? " new" : "") src=editor-md")
         focusBlockId = target.id
         focusCaretEnd = false
         pendingCaretOffset = 0
@@ -563,7 +563,7 @@ extension EditorModel {
         else {
             DiagLog.shared.log(.warn,
                 "EDIT md task toggle \(block.id) "
-                + "ord=\(ordinal) miss")
+                + "ord=\(ordinal) miss src=editor-md")
             return
         }
         pushHistory()
@@ -602,7 +602,7 @@ extension EditorModel {
         DiagLog.shared.log(.info,
             "EDIT md task toggle \(block.id) "
             + "ord=\(ordinal) "
-            + "done=\(done ? 1 : 0)")
+            + "done=\(done ? 1 : 0) src=editor-md")
     }
 
     /// 预览点按去向判据单点（线G，用户

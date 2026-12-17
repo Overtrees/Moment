@@ -136,7 +136,7 @@ extension EditorModel {
         if isMusic {
             DiagLog.shared.log(.info,
                 "MUSIC resolve start \(block.id) "
-                + "platform=\(platform) from=\(fromStatus)")
+                + "platform=\(platform) from=\(fromStatus) src=editor-card")
         }
         Task { @MainActor in
             let meta = await self.fetchLinkMeta(url)
@@ -145,7 +145,7 @@ extension EditorModel {
                 if isMusic {
                     DiagLog.shared.log(.info,
                         "MUSIC resolve \(block.id) abort "
-                        + "reason=url-changed")
+                        + "reason=url-changed src=editor-card")
                 }
                 return
             }
@@ -177,7 +177,7 @@ extension EditorModel {
                     "MUSIC resolve \(block.id) "
                     + "platform=\(platform) "
                     + "\(fromStatus)->\(newStatus) "
-                    + "ms=\(ms) title=\(title)")
+                    + "ms=\(ms) title=\(title) src=editor-card")
             }
         }
     }

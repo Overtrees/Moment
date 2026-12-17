@@ -127,7 +127,7 @@ final class EditorTextView: UITextView {
                 + " caret=\(caretOff)"
                 + " aff=\(selectionAffinity == .backward ? "b" : "f")"
                 + " x=\(Int(point.x))"
-                + " y=\(Int(point.y))")
+                + " y=\(Int(point.y)) src=editor-text")
             return
         }
         let ok = becomeFirstResponder()
@@ -136,7 +136,7 @@ final class EditorTextView: UITextView {
             "EDIT gesture=tap verdict="
             + (ok ? "focus" : "failed")
             + " caret=\(caretOff)"
-            + " x=\(Int(point.x)) y=\(Int(point.y))")
+            + " x=\(Int(point.x)) y=\(Int(point.y)) src=editor-text")
     }
 
     /// 点按落点同拍刷 typing（程序化选区不触发
@@ -626,7 +626,7 @@ final class EditorTextView: UITextView {
                 "EDIT atom tap veto nav="
                 + "\(navEditor == nil ? 0 : 1)"
                 + " atomEdit="
-                + "\(navEditor?.atomEdit == nil ? 0 : 1)")
+                + "\(navEditor?.atomEdit == nil ? 0 : 1) src=editor-atom")
             return false
         }
         let point = g.location(in: self)
@@ -708,7 +708,7 @@ final class EditorTextView: UITextView {
                 + "x=\(Int(point.x)) y=\(Int(point.y)) "
                 + "faces=\(faces.count) "
                 + "nearest=\(nearest?.0 ?? "none")"
-                + "@\(nd)")
+                + "@\(nd) src=editor-atom")
             return false
         }
         // 面板锚认被点面窗帧（滚动后 winMinY 陈

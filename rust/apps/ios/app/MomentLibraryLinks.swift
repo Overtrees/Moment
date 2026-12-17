@@ -26,7 +26,7 @@ extension Library {
         else {
             DiagLog.shared.logOnce(
                 "wiki-nav-encode-failed", .warn,
-                "WIKI nav candidates encode failed")
+                "WIKI nav candidates encode failed src=library-wiki")
             return nil
         }
         guard let id = wikiNavMatchIdJson(
@@ -50,7 +50,7 @@ extension Library {
         else {
             DiagLog.shared.logOnce(
                 "wiki-backlinks-encode-failed", .warn,
-                "WIKI backlinks candidates encode failed")
+                "WIKI backlinks candidates encode failed src=library-wiki")
             return []
         }
         let idsJson = wikiBacklinkIdsJson(
@@ -62,7 +62,7 @@ extension Library {
         else {
             DiagLog.shared.logOnce(
                 "wiki-backlinks-decode-failed", .warn,
-                "WIKI backlinks ids decode failed")
+                "WIKI backlinks ids decode failed src=library-wiki")
             return []
         }
         let byId = Dictionary(

@@ -167,7 +167,7 @@ extension ListView {
         exitMultiSelect()
         DiagLog.shared.log(.info,
             "APP multi export start format=\(format) "
-            + "package=\(package) n=\(ctxs.count)")
+            + "package=\(package) n=\(ctxs.count) src=home-multi")
         switch (package, format) {
         case (.single, "md"), (.single, "html"):
             let ctx = ctxs[0]

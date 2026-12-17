@@ -272,7 +272,7 @@ extension RunCoordinator {
                 DiagLog.shared.logOnce(
                     "run-sync-fallback", .info,
                     "EDIT run sync-fallback "
-                    + "\(targetId ?? "")")
+                    + "\(targetId ?? "") src=editor-run")
             }
         }
         pendingEdit = nil
@@ -340,7 +340,7 @@ extension RunCoordinator {
                 // 重建、决策行入账。
                 DiagLog.shared.log(.warn,
                     "EDIT run rebuild sync-mismatch "
-                    + "\(block.id)")
+                    + "\(block.id) src=editor-run")
                 lastSignature = ""
             }
         }
@@ -357,7 +357,7 @@ extension RunCoordinator {
                 block: seg.block).tags {
                 DiagLog.shared.log(.info,
                     "EDIT hashtag commit-form "
-                    + "\(seg.block.id) n=\(n)")
+                    + "\(seg.block.id) n=\(n) src=editor-hashtag")
             }
         }
         if reason != "didChange" {

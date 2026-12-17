@@ -90,7 +90,7 @@ enum BridgeBackupTools {
             DiagLog.shared.log(.error,
                 "BRIDGE restore failed target="
                 + "\(snapshotId) reason=\(reason) "
-                + "rollback=\(rollbackId)")
+                + "rollback=\(rollbackId) src=bridge")
             return .failure(BridgeToolError(
                 code: "snapshot_failed",
                 message: "restore failed (\(reason)); "

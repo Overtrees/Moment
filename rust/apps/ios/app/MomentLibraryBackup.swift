@@ -584,7 +584,7 @@ extension Library {
         }
         guard let lib else {
             DiagLog.shared.log(.error,
-                "BRIDGE restore failed: 库未打开")
+                "BRIDGE restore failed: 库未打开 src=library-backup")
             return .failed(reason: "closed")
         }
         do {
@@ -593,7 +593,7 @@ extension Library {
         } catch {
             DiagLog.shared.log(.error,
                 "BRIDGE restore validate failed: "
-                + "\(error)")
+                + "\(error) src=library-backup")
             return .failed(reason: "validate")
         }
         let result: String
@@ -605,7 +605,7 @@ extension Library {
                      detail: "bridge-snapshot")
             DiagLog.shared.log(.error,
                 "BRIDGE restore import failed: "
-                + "\(error)")
+                + "\(error) src=library-backup")
             return .failed(reason: "import")
         }
         recordOp(kind: "import", ok: true,
@@ -623,7 +623,7 @@ extension Library {
         } catch {
             DiagLog.shared.log(.error,
                 "BRIDGE restore reload failed: "
-                + "\(error)")
+                + "\(error) src=library-backup")
         }
         guard let json = try? lib.listMemosJson()
         else {

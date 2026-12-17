@@ -312,7 +312,7 @@ extension EditorModel {
                 "hashtag-preview-kind-\(blockId)",
                 .info,
                 "EDIT hashtag preview-kind "
-                + "\(blockId) n=\(tags)")
+                + "\(blockId) n=\(tags) src=editor-hashtag")
         }
         return ("rich", tags)
     }
@@ -499,7 +499,7 @@ extension EditorModel {
         guard let b = found else {
             DiagLog.shared.log(.warn,
                 "EDIT mark edit commit miss "
-                + "\(st.blockId)")
+                + "\(st.blockId) src=editor-hashtag")
             return
         }
         let chars = Array(b.text)
@@ -634,7 +634,7 @@ extension EditorModel {
         } else {
             DiagLog.shared.log(.info,
                 "EDIT md mark tap fallback "
-                + "\(block.id) run=\(target)")
+                + "\(block.id) run=\(target) src=editor-hashtag")
             beginMdEdit(block)
         }
     }
@@ -905,7 +905,7 @@ extension EditorModel {
         guard let b = found else {
             DiagLog.shared.log(.warn,
                 "EDIT md mark edit commit miss "
-                + "\(st.blockId)")
+                + "\(st.blockId) src=editor-hashtag")
             return
         }
         let chars = Array(b.text)

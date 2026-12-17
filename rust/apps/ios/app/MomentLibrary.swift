@@ -274,7 +274,7 @@ final class Library: ObservableObject {
             // 留痕层自身失效也要留痕（S1）。
             DiagLog.shared.logOnce(
                 "sentinel-write", .warn,
-                "LAUNCH sentinel write failed")
+                "LAUNCH sentinel write failed src=library-launch")
         }
     }
 
@@ -427,7 +427,7 @@ final class Library: ObservableObject {
         guard isReadOnly else { return false }
         DiagLog.shared.logOnce(
             "readonly-block-\(kind)", .warn,
-            "READONLY write-blocked kind=\(kind)")
+            "READONLY write-blocked kind=\(kind) src=library-readonly")
         let text = Lang.t("rescue.readonly_write_blocked")
         if Thread.isMainThread {
             notice = text
@@ -451,7 +451,7 @@ final class Library: ObservableObject {
         guard isReadOnly else { return false }
         DiagLog.shared.logOnce(
             "readonly-entry-\(kind)", .warn,
-            "READONLY entry-blocked kind=\(kind)")
+            "READONLY entry-blocked kind=\(kind) src=library-readonly")
         let text = Lang.t("rescue.readonly_banner")
         if Thread.isMainThread {
             notice = text
@@ -488,7 +488,7 @@ final class Library: ObservableObject {
             return true
         } catch {
             DiagLog.shared.log(.warn,
-                "RESCUE readonly direct failed: \(error)")
+                "RESCUE readonly direct failed: \(error) src=rescue")
         }
         do {
             let dir = readOnlyCopyDir()
@@ -593,7 +593,7 @@ final class Library: ObservableObject {
             OpsStep.watchdog) {
             DiagLog.shared.logOnce(
                 "ops-skip-watchdog", .info,
-                "OPS skip step=" + OpsStep.watchdog)
+                "OPS skip step= src=ops" + OpsStep.watchdog)
             return
         }
         let work = DispatchWorkItem { [weak self] in

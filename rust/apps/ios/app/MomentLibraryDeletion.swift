@@ -264,7 +264,7 @@ extension Library {
         guard let last = stagedIds.last else {
             DiagLog.shared.log(.warn,
                 "批量软删零登记（全数落盘失败或"
-                + "只读）n=\(items.count)")
+                + "只读）n=\(items.count) src=library-recycle")
             return
         }
         undoToastGroup = stagedIds
@@ -412,7 +412,7 @@ extension Library {
             DiagLog.shared.log(.warn,
                 "ATTACH reclaim skipped memo=\(id)"
                 + "（引用扫描未成，孤儿保留"
-                + "待下次定删）")
+                + "待下次定删） src=library-attach")
         } else if r.count > 0 {
             // 端侧派生/注册面随回收 id 集同摘：
             // 缩略图磁盘缓存 + 名册/类型注册表
@@ -508,7 +508,7 @@ extension Library {
             return
         case .stale:
             DiagLog.shared.log(.info,
-                "定删跳过（轮次已变）id=\(id)")
+                "定删跳过（轮次已变）id=\(id) src=library-recycle")
             return
         case .commit:
             break
@@ -583,7 +583,7 @@ extension Library {
             DiagLog.shared.log(.info,
                 "RECYCLE autopurge skip readonly"
                 + " enabled=\(enabled ? 1 : 0)"
-                + " due=\(plan.count)")
+                + " due=\(plan.count) src=library-recycle")
             return
         }
         var purged = 0

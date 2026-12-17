@@ -399,7 +399,7 @@ final class ProfileAvatarStore: ObservableObject {
                 hasEdited: false, hasAccount: hasAccount)
             DiagLog.shared.log(.info,
                 "HOME avatar edited reset"
-                + " fallback=\(fallback.rawValue)")
+                + " fallback=\(fallback.rawValue) src=home-avatar")
         }
         recompute(logTransition: true)
     }

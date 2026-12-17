@@ -338,7 +338,7 @@ struct ItemImageView: View {
             owner: faceOwnerBox.id)
         DiagLog.shared.log(.info,
             "UITEST face image.item register "
-            + "instance=\(faceInstance)")
+            + "instance=\(faceInstance) src=media")
     }
 
     /// 注销本面（只认属主，注册表语义防误
@@ -770,7 +770,7 @@ struct PhotoPicker: UIViewControllerRepresentable {
                             at: url, to: dst)
                     } catch {
                         DiagLog.shared.log(.error,
-                            "ATTACH video fetch copy failed: \(error)")
+                            "ATTACH video fetch copy failed: \(error) src=media")
                         return
                     }
                     DispatchQueue.main.async {

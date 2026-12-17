@@ -273,12 +273,12 @@ final class RunCoordinator: NSObject,
                 DiagLog.shared.log(.info,
                     "EDIT hashtag commit-form "
                     + "\(seg.block.id) n=\(n) "
-                    + "via=endEditing")
+                    + "via=endEditing src=editor-hashtag")
             }
         }
         if let eid, ed.focusBlockId == eid {
             DiagLog.shared.log(.info,
-                "EDIT md transfer hold \(eid)")
+                "EDIT md transfer hold \(eid) src=editor-md")
         } else if let eid {
             // 仅 MD 段记（常态段落不入账、噪音
             // 有界，块面同守卫）；物化不分型别
@@ -652,7 +652,7 @@ final class RunCoordinator: NSObject,
                             "EDIT compose shift "
                             + "\(targetId) "
                             + "delta=\(delta) "
-                            + "via=marked-start")
+                            + "via=marked-start src=editor-run")
                     }
                     runMap.shift(
                         afterBlockId: targetId,
@@ -680,7 +680,7 @@ final class RunCoordinator: NSObject,
     func textViewDidChangeSelection(_ tv: UITextView) {
         DiagLog.shared.logOnce("sel-step-\(tv.selectedRange.location)-\(editor?.editingBlockId ?? "nil")-\(editor?.focusBlockId ?? "nil")", .info, "EDIT sel-step enter sel=\(tv.selectedRange.location) edit=\(editor?.editingBlockId ?? "nil") focus=\(editor?.focusBlockId ?? "nil")")
         guard let ed = editor else { return }
-        if presentingFromModel { DiagLog.shared.logOnce("sel-presenting-hold", .info, "EDIT sel presenting hold sel=\(tv.selectedRange.location)"); return }
+        if presentingFromModel { DiagLog.shared.logOnce("sel-presenting-hold", .info, "EDIT sel presenting hold sel=\(tv.selectedRange.location) src=editor-run"); return }
         // 组字期选区不迁移会话（任务28）：marked
         // 中间态非焦点转移事实（与下方 commit-
         // other-block 的组字守卫同口径）——旧形
@@ -709,7 +709,7 @@ final class RunCoordinator: NSObject,
                 DiagLog.shared.logOnce(
                     "run-sel-pending-edit", .info,
                     "EDIT sel pending-edit hold "
-                    + "\(pendingEdit?.blockId ?? "")")
+                    + "\(pendingEdit?.blockId ?? "") src=editor-run")
             } else if unsyncedDelta(tv) != 0 {
                 // 不经 shouldChange 的原生写入
                 // 在途（RunSpan 二报注）：长度差
@@ -717,7 +717,7 @@ final class RunCoordinator: NSObject,
                 DiagLog.shared.logOnce(
                     "run-sel-unsynced", .info,
                     "EDIT sel unsynced hold "
-                    + "delta=\(unsyncedDelta(tv))")
+                    + "delta=\(unsyncedDelta(tv)) src=editor-run")
             }
             noteCaretWinBottom(tv)
             return
@@ -758,7 +758,7 @@ final class RunCoordinator: NSObject,
                         DiagLog.shared.log(.info,
                             "EDIT hashtag commit-form "
                             + "\(prev) n=\(n) "
-                            + "via=commit-other-block")
+                            + "via=commit-other-block src=editor-hashtag")
                     }
                     if ed.mdKind(for: prevSeg.block)
                         != "none" {
@@ -792,7 +792,7 @@ final class RunCoordinator: NSObject,
                     let to = caret.block.id
                     DiagLog.shared.log(.info,
                         "EDIT md transfer defer "
-                        + "\(prev) to=\(to)")
+                        + "\(prev) to=\(to) src=editor-md")
                     DispatchQueue.main.async {
                         DiagLog.shared.crumb("EDIT md transfer fire to=\(to) focus=\(ed.focusBlockId ?? "nil")")
                         if ed.focusBlockId == to {
@@ -992,7 +992,7 @@ final class RunCoordinator: NSObject,
         DiagLog.shared.log(.info,
             "EDIT sel run veto \(hitId) "
             + "editing=\(allow ? 1 : 0) "
-            + "allow=\(allow ? 1 : 0)")
+            + "allow=\(allow ? 1 : 0) src=editor-run")
         return allow
     }
 }

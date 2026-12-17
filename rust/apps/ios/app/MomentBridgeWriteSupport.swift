@@ -97,12 +97,12 @@ final class BridgeWriteSupport {
         } catch let e as BridgeToolError {
             DiagLog.shared.log(.error,
                 "BRIDGE snapshot failed reason=\(reason) "
-                + "err=\(e.message)")
+                + "err=\(e.message) src=bridge")
             return .failure(e)
         } catch {
             DiagLog.shared.log(.error,
                 "BRIDGE snapshot failed reason=\(reason) "
-                + "err=\(error)")
+                + "err=\(error) src=bridge")
             return .failure(BridgeToolError(
                 code: "snapshot_failed",
                 message: "pre-write snapshot failed: "

@@ -524,7 +524,7 @@ extension EditorModel {
         else {
             DiagLog.shared.log(.warn,
                 "EDIT slash target missing "
-                + "\(slashBlockId ?? "?")")
+                + "\(slashBlockId ?? "?") src=editor-slash")
             invalidateSlashSession(
                 reason: "targetMissing")
             return
@@ -549,7 +549,7 @@ extension EditorModel {
         else {
             DiagLog.shared.log(.warn,
                 "EDIT slash veto unknown act=\(act) "
-                + "via=\(via) \(target.id)")
+                + "via=\(via) \(target.id) src=editor-slash")
             return
         }
         // 组字查询清除：套用前清 marked（查询非
@@ -575,7 +575,7 @@ extension EditorModel {
             pushHistory()
         }
         DiagLog.shared.log(.info,
-            "EDIT md apply \(act) via=\(via)")
+            "EDIT md apply \(act) via=\(via) src=editor-slash")
         // 行内原子插入（atomSlashActs 单源）：有
         // 同行伙伴落原子，空段/整段选区回块级本
         // 体；列表项 bullet/number 整表换型优先。
@@ -745,7 +745,7 @@ extension EditorModel {
         guard Self.mdForgeActs.contains(act) else {
             DiagLog.shared.log(.warn,
                 "EDIT slash veto forge act=\(act) "
-                + "\(b.id)")
+                + "\(b.id) src=editor-slash")
             return
         }
         // 含原子段守卫（F2-2/3）：paragraph 先物

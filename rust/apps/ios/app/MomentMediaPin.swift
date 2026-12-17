@@ -355,7 +355,7 @@ extension MediaDecode {
             if n > 0 {
                 DiagLog.shared.log(.info,
                     "IMG pin drop reason=memory "
-                    + "n=\(n)")
+                    + "n=\(n) src=media")
             }
         }
     }

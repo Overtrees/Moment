@@ -287,7 +287,7 @@ extension EditorModel {
            tv.markedTextRange != nil {
             DiagLog.shared.log(.info,
                 "EDIT mix commit skip marked "
-                + "\(b.id) via=\(via)")
+                + "\(b.id) via=\(via) src=editor-md")
             return false
         }
         guard materializeMixSegment(b) != nil
@@ -335,7 +335,7 @@ extension EditorModel {
                 at: max(0, min(caret, b.text.count)))
             DiagLog.shared.log(.info,
                 "EDIT md forge veto \(act) "
-                + "atom-identity \(b.id)")
+                + "atom-identity \(b.id) src=editor-md")
             return true
         }
     }
@@ -480,7 +480,7 @@ extension EditorModel {
             pendingSelectionLength = selLen
             DiagLog.shared.log(.info,
                 "EDIT slash formula veto "
-                + "sel-atom-preserve \(b.id)")
+                + "sel-atom-preserve \(b.id) src=editor-md")
             return true
         }
         guard markKeys.contains(act), b.runs.contains(where: {

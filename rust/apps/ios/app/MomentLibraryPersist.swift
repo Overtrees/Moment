@@ -228,7 +228,7 @@ extension Library {
                 DiagLog.shared.log(.info,
                     "MEMO persist coverchg "
                     + "id=\(it.id) "
-                    + "\(oldKey)->\(newKey)")
+                    + "\(oldKey)->\(newKey) src=library-persist")
             }
         }
         persistedLedger.record(id: it.id,
@@ -279,13 +279,13 @@ extension Library {
                 id: id) else {
             DiagLog.shared.log(.warn,
                 "MEMO persist rollback skip "
-                + "id=\(id)（无落盘账）")
+                + "id=\(id)（无落盘账） src=library-persist")
             return
         }
         memos[idx].blocks = blocks
         touchMemos()
         DiagLog.shared.log(.warn,
-            "MEMO persist rollback id=\(id)")
+            "MEMO persist rollback id=\(id) src=library-persist")
     }
 
     /// 派生数据版本（0.9.48，治 S1 趟基数）：memos 与
@@ -422,7 +422,7 @@ extension Library {
                 ?? Data()
         } catch {
             DiagLog.shared.logErrorOnce(
-                "ATTACH read failed id=\(id): \(error)")
+                "ATTACH read failed id=\(id): \(error) src=library-attach")
             return Data()
         }
     }
@@ -466,7 +466,7 @@ extension Library {
             LaunchStep.attachTypes) {
             DiagLog.shared.logOnce(
                 "ops-skip-attachtypes", .info,
-                "OPS skip step=\(LaunchStep.attachTypes)")
+                "OPS skip step=\(LaunchStep.attachTypes) src=ops")
             return
         }
         // 步痕只在加载期记（loadStepMark 守卫）：

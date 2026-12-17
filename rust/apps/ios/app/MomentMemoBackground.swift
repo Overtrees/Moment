@@ -417,7 +417,7 @@ final class MemoBackgroundLayerView: UIView {
                 DiagLog.shared.log(.info,
                     "BGAPPLY stale drop fid=\(fid)"
                     + " gen=\(gen)"
-                    + " cur=\(self.generation)")
+                    + " cur=\(self.generation) src=media-bg")
                 return
             }
             self.visual = v

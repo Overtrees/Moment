@@ -112,12 +112,12 @@ final class MomentLiveOps {
                detail: String = "") -> String? {
         guard osSupportsLive else {
             DiagLog.shared.log(.info,
-                "OPS live skip reason=unsupported-os")
+                "OPS live skip reason=unsupported-os src=liveops")
             return nil
         }
         guard activitiesEnabled else {
             DiagLog.shared.log(.info,
-                "OPS live skip reason=disabled")
+                "OPS live skip reason=disabled src=liveops")
             return nil
         }
         #if canImport(ActivityKit)
@@ -153,7 +153,7 @@ final class MomentLiveOps {
             return id
         } catch {
             DiagLog.shared.log(.warn,
-                "OPS live skip reason=request-failed")
+                "OPS live skip reason=request-failed src=liveops")
             return nil
         }
         #endif
@@ -424,7 +424,7 @@ final class MomentLiveOps {
                 // 后续工作到达时从 .start 重试。
                 bridgeScheduler = BridgeLiveScheduler()
                 DiagLog.shared.log(.info,
-                    "BRIDGE live unavailable")
+                    "BRIDGE live unavailable src=liveops")
             }
         case .refresh:
             bridgeLiveStep = label

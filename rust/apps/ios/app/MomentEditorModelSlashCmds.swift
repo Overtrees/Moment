@@ -127,7 +127,7 @@ enum SlashCmds {
               !rows.isEmpty
         else {
             DiagLog.shared.log(.warn,
-                "EDIT slash specs decode failed")
+                "EDIT slash specs decode failed src=editor-slash")
             return []
         }
         DiagLog.shared.log(.trace,
@@ -202,7 +202,7 @@ enum SlashCmds {
                 RowsPayload.self, from: payloadData)
         else {
             DiagLog.shared.log(.warn,
-                "EDIT slash rows decode failed")
+                "EDIT slash rows decode failed src=editor-slash")
             return []
         }
         var items = payload.rows

@@ -796,7 +796,7 @@ enum Marks {
                 .info,
                 "EDIT typing inherit \(block.id) "
                     + "marks=\(marks.joined(separator: ",")) "
-                    + "sel=\(selection.length > 0 ? 1 : 0)")
+                    + "sel=\(selection.length > 0 ? 1 : 0) src=md-mark")
         }
         let built = attributed(runs: [run], base: base,
                                dark: dark,

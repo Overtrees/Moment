@@ -200,7 +200,7 @@ final class OpsDirectives: ObservableObject {
         guard index < sources.count else {
             DiagLog.shared.logOnce(
                 "ops-fetch-fail", .warn,
-                "OPS directives fetch failed")
+                "OPS directives fetch failed src=ops")
             completion(outcome)
             return
         }

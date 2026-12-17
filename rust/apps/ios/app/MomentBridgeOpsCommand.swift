@@ -160,7 +160,7 @@ enum BridgeOpsCommandStore {
             DiagLog.shared.log(.info,
                 "BRIDGEOPS expired id="
                 + "\(cmd.commandId) launches="
-                + "\(launches)")
+                + "\(launches) src=bridge-ops")
             return nil
         }
         return cmd

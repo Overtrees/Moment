@@ -77,7 +77,7 @@ extension EditorModel {
             guard b.rowW > 0, b.height > 0 else {
                 DiagLog.shared.log(.warn,
                     "DRAG geom missing id=\(b.id) "
-                    + "fallback=dy")
+                    + "fallback=dy src=editor-drag")
                 return
             }
             rects.append(DragTargetRect(

@@ -471,7 +471,7 @@ final class PermCenter: NSObject, ObservableObject,
             locRequestPending = false
             DiagLog.shared.log(.info,
                 "SET perm request kind=location"
-                + " result=\(s.token)")
+                + " result=\(s.token) src=settings-perm")
         }
     }
 
@@ -608,7 +608,7 @@ final class PermCenter: NSObject, ObservableObject,
             if log {
                 DiagLog.shared.log(.info,
                     "SET perm request kind=\(kind.token)"
-                    + " result=\(status.token)")
+                    + " result=\(status.token) src=settings-perm")
             }
         }
         if Thread.isMainThread {

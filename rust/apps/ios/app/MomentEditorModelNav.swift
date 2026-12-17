@@ -105,7 +105,7 @@ extension EditorModel {
         editingBlockId = blockId
         DiagLog.shared.log(.info,
             "EDIT session land \(blockId) "
-            + "from=\(prev) via=\(via)")
+            + "from=\(prev) via=\(via) src=editor-session")
     }
 
     /// 拾起收敛选区（0.9.49，Web pickup 的

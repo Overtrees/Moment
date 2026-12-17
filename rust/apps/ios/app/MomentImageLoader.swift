@@ -229,7 +229,7 @@ final class ImageLoader: ObservableObject {
                lane: MediaDecode.Lane = .standard) {
         DiagLog.shared.log(.info,
             "IMG retry "
-            + "\(gate.currentKey?.diagTag ?? "none")")
+            + "\(gate.currentKey?.diagTag ?? "none") src=media")
         gate.resetForRetry()
         failed = false
         load(fileId: fileId, urlString: urlString,

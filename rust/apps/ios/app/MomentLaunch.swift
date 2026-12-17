@@ -369,7 +369,7 @@ enum OrphanSweep {
             DiagLog.shared.log(.info,
                 "ATTACH sweep notrun"
                 + " dbopen=\(library.isDbOpen ? 1 : 0)"
-                + " inflight=\(inFlight ? 1 : 0)")
+                + " inflight=\(inFlight ? 1 : 0) src=library-attach")
             return
         }
         inFlight = true
@@ -381,7 +381,7 @@ enum OrphanSweep {
                 DispatchQueue.main.async {
                     inFlight = false
                     DiagLog.shared.log(.warn,
-                        "ATTACH sweep failed: \(error)")
+                        "ATTACH sweep failed: \(error) src=library-attach")
                 }
                 return
             }
@@ -419,7 +419,7 @@ enum OrphanSweep {
                 if stats.skipped {
                     DiagLog.shared.log(.warn,
                         "ATTACH sweep skipped"
-                        + "（引用扫描未成，孤儿保留待下次）")
+                        + "（引用扫描未成，孤儿保留待下次） src=library-attach")
                 } else {
                     if stats.count > 0 {
                         var registryChanged = false

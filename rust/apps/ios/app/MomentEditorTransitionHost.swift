@@ -158,7 +158,7 @@ final class EditorTransitionHost {
             }
             DiagLog.shared.log(.info,
                 "BGPREP timeout fid=\(fid) ms="
-                + "\(Self.bgPrepTimeoutMs)")
+                + "\(Self.bgPrepTimeoutMs) src=bg-prep")
             proceed()
         }
     }
@@ -221,7 +221,7 @@ final class EditorTransitionHost {
                 onTimeout: {
                     DiagLog.shared.log(.error,
                         "TRANSITION attach missing "
-                        + "kind=\(kind)")
+                        + "kind=\(kind) src=editor-transition")
                 })
             return
         }

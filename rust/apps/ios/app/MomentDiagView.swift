@@ -122,7 +122,7 @@ struct DiagView: View {
                                        DiagLog.shared.log(
                                            .info,
                                            "DIAG autodel -> "
-                                           + "\($0 ? "on" : "off")")
+                                           + "\($0 ? "on" : "off") src=diag-view")
                                        // 删除结果即时反映
                                        // 到呈现快照（快照模
                                        // 型下页内结构变更的
@@ -444,7 +444,7 @@ struct DiagView: View {
                                         + "hash=\(v.hash)")
                                 } else {
                                     DiagLog.shared.log(.error,
-                                        "DIAG verify failed")
+                                        "DIAG verify failed src=diag-view")
                                 }
                             }
                             .font(FontFactory.font(size: f13, weight: .bold))
@@ -534,7 +534,7 @@ struct DiagView: View {
                             .applyAutodelete()
                         DiagLog.shared.log(.info,
                             "DIAG autodel -> "
-                            + (v ? "on" : "off"))
+                            + (v ? "on" : "off src=diag-view"))
                         refreshSnap()
                     },
                     "openToday": { _ in

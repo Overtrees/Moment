@@ -328,7 +328,7 @@ struct RescueView: View {
     /// 本身的既定行为，非救援写面）。
     private func tryNormal() {
         DiagLog.shared.log(.info,
-            "RESCUE action normal-retry")
+            "RESCUE action normal-retry src=rescue")
         Library.recordRescueAction("normal-retry")
         DiagLog.shared.log(.info, "RESCUE exit to=normal")
         // 只读态回页后走此路：先复位只读句柄（关

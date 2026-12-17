@@ -131,7 +131,7 @@ final class GestureHintCenter: ObservableObject {
         skipLogged.insert(kind)
         DiagLog.shared.log(.info,
             "HINT skip kind=\(kind.rawValue) "
-            + "reason=\(reason)")
+            + "reason=\(reason) src=hint")
     }
 
     /// 自检复位（editor.gestureHint 面 reset 动

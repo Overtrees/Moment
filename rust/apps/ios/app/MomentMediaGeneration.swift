@@ -126,7 +126,7 @@ extension MediaDecode {
             key, maxPixel: coverMaxPixel))
         MediaThumbStore.remove(fid: fid)
         DiagLog.shared.log(.info,
-            "IMG invalidate fid=\(fid) gen=\(gen)")
+            "IMG invalidate fid=\(fid) gen=\(gen) src=media")
         NotificationCenter.default.post(
             name: contentChangedNotification,
             object: nil, userInfo: ["fid": fid])
@@ -167,7 +167,7 @@ extension MediaDecode {
         MediaThumbStore.removeAll()
         DiagLog.shared.log(.info,
             "IMG invalidate all reason=\(reason) "
-            + "gen=\(gen)")
+            + "gen=\(gen) src=media")
         NotificationCenter.default.post(
             name: contentChangedNotification,
             object: nil, userInfo: [:])

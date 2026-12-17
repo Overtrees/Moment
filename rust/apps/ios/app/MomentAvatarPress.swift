@@ -302,7 +302,7 @@ struct AvatarPressAnchor: UIViewRepresentable {
                 if !anomalyWarned {
                     anomalyWarned = true
                     DiagLog.shared.log(.warn,
-                        "\(latest.tag) avatar press attach failed (in window, no host ancestor)")
+                        "\(latest.tag) avatar press attach failed (in window, no host ancestor) src=avatar-press")
                 }
                 return
             }

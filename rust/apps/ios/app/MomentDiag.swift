@@ -554,7 +554,7 @@ final class DiagLog: ObservableObject {
         if merged.count > 60 {
             DiagLog.shared.log(.warn,
                 "DIAG archives truncated "
-                + "dropped=\(merged.count - 60) keep=60")
+                + "dropped=\(merged.count - 60) keep=60 src=diag")
         }
         archives = Array(merged.prefix(60))
         if UserDefaults.standard.bool(
@@ -703,7 +703,7 @@ final class DiagLog: ObservableObject {
         if archives.count > 60 {
             DiagLog.shared.log(.warn,
                 "DIAG archives truncated "
-                + "dropped=\(archives.count - 60) keep=60")
+                + "dropped=\(archives.count - 60) keep=60 src=diag")
         }
         archives = Array(archives.prefix(60))
         today = []
@@ -733,7 +733,7 @@ final class DiagLog: ObservableObject {
         if da > 0 || dt > 0 {
             DiagLog.shared.log(.info,
                 "DIAG autodel removed archives=\(da) "
-                + "entries=\(dt)")
+                + "entries=\(dt) src=diag")
             // 结构变更置脏（R3）：与加载期同口径经
             // 结构 flush 落盘（设置页开关触发亦然）。
             structuralDirty = true

@@ -100,7 +100,7 @@ extension EditorModel {
             RunFormation.isRunType(b) {
             DiagLog.shared.log(.warn,
                 "EDIT run present \(reason) "
-                + "miss \(anchorId)")
+                + "miss \(anchorId) src=editor-run")
         }
     }
 
@@ -870,7 +870,7 @@ extension EditorModel {
             // 不同一时退出路在此留可读断点。
             DiagLog.shared.log(.warn,
                 "EDIT exit list-item \(item.id) "
-                + "list=\(list.id) -> stale-item")
+                + "list=\(list.id) -> stale-item src=editor-block")
             return
         }
         pushHistory()
@@ -930,7 +930,7 @@ extension EditorModel {
             + "list=\(list.id) idx=\(idx) "
             + "trailing=\(trailing.count) "
             + "remain=\(list.itemStates.count) "
-            + "-> \(p.id)")
+            + "-> \(p.id) src=editor-block")
         // 列表侧呈现直达（锚 = 存续首项；新段落
         // 的行形成走行重建承接）。
         if let survivor = list.itemStates.first {

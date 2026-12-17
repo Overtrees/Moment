@@ -396,7 +396,7 @@ enum NoteAI {
             else {
                 DiagLog.shared.log(.info,
                     "SYS27 ai \(kind) unavailable "
-                    + "\(model.availability)")
+                    + "\(model.availability) src=sys27")
                 return nil
             }
             do {
@@ -410,18 +410,18 @@ enum NoteAI {
                         in: .whitespacesAndNewlines)
                 DiagLog.shared.log(.info,
                     "SYS27 ai \(kind) ok "
-                    + "chars=\(out.count)")
+                    + "chars=\(out.count) src=sys27")
                 return out.isEmpty ? nil : out
             } catch {
                 DiagLog.shared.log(.warn,
                     "SYS27 ai \(kind) failed "
-                    + "\(error)")
+                    + "\(error) src=sys27")
                 return nil
             }
         }
         #endif
         DiagLog.shared.log(.info,
-            "SYS27 ai \(kind) unavailable "
+            "SYS27 ai \(kind) unavailable  src=sys27"
             + availabilityNote())
         return nil
     }
@@ -446,7 +446,7 @@ extension ListView {
                     openMemo(memo)
                 } else {
                     DiagLog.shared.log(.warn,
-                        "SYS27 open missing id=\(id)")
+                        "SYS27 open missing id=\(id) src=sys27")
                 }
             case .create(let text):
                 DiagLog.shared.log(.info,

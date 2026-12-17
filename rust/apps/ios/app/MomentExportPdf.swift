@@ -158,7 +158,7 @@ final class PdfMaker: NSObject, WKNavigationDelegate {
             }
             DiagLog.shared.log(.info,
                 "EXPORT pdf route=fallback-draw"
-                    + " reason=print-failed")
+                    + " reason=print-failed src=export-pdf")
             guard let self else { completion(nil); return }
             let maker = PdfDrawMaker()
             self.drawMaker = maker
@@ -180,7 +180,7 @@ final class PdfMaker: NSObject, WKNavigationDelegate {
         guard let first = ctxs.first else {
             DiagLog.shared.log(.info,
                 "EXPORT pdf route=fallback"
-                    + " reason=empty-ctxs")
+                    + " reason=empty-ctxs src=export-pdf")
             completion(nil)
             return
         }
@@ -202,7 +202,7 @@ final class PdfMaker: NSObject, WKNavigationDelegate {
             DiagLog.shared.log(.info,
                 "EXPORT pdf route=fallback-draw"
                     + " reason=print-failed"
-                    + " docs=\(ctxs.count)")
+                    + " docs=\(ctxs.count) src=export-pdf")
             guard let self else { completion(nil); return }
             let maker = PdfDrawMaker()
             self.drawMaker = maker
@@ -382,7 +382,7 @@ final class PdfMaker: NSObject, WKNavigationDelegate {
                 DiagLog.shared.log(.info,
                     "EXPORT pdf split fallback"
                         + " reason=segment-js"
-                        + " segments=\(segs.count)")
+                        + " segments=\(segs.count) src=export-pdf")
                 self.finishRender(wv, content: content)
             }
         }
@@ -667,14 +667,14 @@ final class PdfMaker: NSObject, WKNavigationDelegate {
     /// create 失败出口单点（自然失败与受控注入共用）。
     private func failCreate(reason: String) {
         DiagLog.shared.log(.error,
-            "PDF make create failed: " + reason)
+            "PDF make create failed:  src=export-pdf" + reason)
         finish(nil)
     }
 
     /// nav 失败出口单点（didFail 与受控注入共用）。
     private func failNav(_ error: Error) {
         DiagLog.shared.log(.error,
-            "PDF make nav failed: \(error)")
+            "PDF make nav failed: \(error) src=export-pdf")
         finish(nil)
     }
 }
@@ -829,7 +829,7 @@ final class ExportSharePreviewRenderer: NSObject,
         if let reason {
             DiagLog.shared.log(.warn,
                 "EXPORT share preview fallback "
-                + "reason=\(reason)")
+                + "reason=\(reason) src=export-pdf")
         }
         settleWork?.cancel()
         settleWork = nil

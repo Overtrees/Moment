@@ -165,7 +165,7 @@ private struct NativeSplashArtwork {
             // 面。现降级为根色底 + 空图元（见
             // degraded），Diag 记行留证，永不 trap。
             DiagLog.shared.log(.error,
-                "SPLASH artwork decode failed theme=\(theme)")
+                "SPLASH artwork decode failed theme=\(theme) src=app-splash")
             return degraded(theme: theme)
         }
 
