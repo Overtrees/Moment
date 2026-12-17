@@ -61,6 +61,7 @@ struct RunTextView: UIViewRepresentable {
         tv.adjustsFontForContentSizeCategory = true
         tv.textDragInteraction?.isEnabled = false
         tv.delegate = coord
+        tv.textStorage.delegate = coord
         // 游程布局委托（段面饰片段工厂）：委托为
         // 游程专属实例（携 RunDecorContext）；标签
         // 涂装为纯属性、无片段面（HT236 改判）。
@@ -106,8 +107,13 @@ struct RunTextView: UIViewRepresentable {
         let w = proposal.width
             ?? (UIScreen.main.bounds.width - 32)
         if let lm = tv.textLayoutManager {
-            let sig = "\(Int(w))|"
-                + "\(tv.textStorage.string.hashValue)"
+            let sig = RunLayoutSig.make(
+                width: w, height: 0,
+                textHash: tv.textStorage.string.hashValue,
+                style: tv.traitCollection
+                    .userInterfaceStyle.rawValue,
+                attrGen: context.coordinator.attrGen,
+                epoch: FontHub.shared.epoch)
             if context.coordinator.sizeLayoutSig != sig {
                 context.coordinator.sizeLayoutSig = sig
                 lm.ensureLayout(for: lm.documentRange)

@@ -115,6 +115,7 @@ struct BlockTextView: UIViewRepresentable {
         // UIKit 默认 true——长按分工走手势层仲
         // 裁（见文件头机制注），本面无门。
         tv.delegate = context.coordinator
+        tv.textStorage.delegate = context.coordinator
         // 行内标签为纯属性涂装（HT236 改判）：无
         // 布局委托安装面——片段用系统默认类，涂
         // 装单点见 MomentEditorHashtag.swift。
@@ -165,8 +166,13 @@ struct BlockTextView: UIViewRepresentable {
         // 同一文本+宽度只做一次（签名缓存），滚动期
         // 的重复量测不再反复全量布局。
         if let lm = tv.textLayoutManager {
-            let sig = "\(Int(w))|"
-                + "\(tv.textStorage.string.hashValue)"
+            let sig = RunLayoutSig.make(
+                width: w, height: 0,
+                textHash: tv.textStorage.string.hashValue,
+                style: tv.traitCollection
+                    .userInterfaceStyle.rawValue,
+                attrGen: context.coordinator.attrGen,
+                epoch: FontHub.shared.epoch)
             if context.coordinator.laidOutSig != sig {
                 context.coordinator.laidOutSig = sig
                 lm.ensureLayout(for: lm.documentRange)

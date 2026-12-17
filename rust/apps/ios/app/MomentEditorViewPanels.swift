@@ -928,6 +928,7 @@ extension EditorView {
                                       lineWidth: 1)
                 }
                 .scrollContentBackground(.hidden)
+                .focused($atomDraftFocused)
         }
         // 内容自然高+按钮账（44+10+24）回写
         // atomPanelH；测整面板封顶后长不回来。
@@ -943,7 +944,9 @@ extension EditorView {
             HStack(spacing: 8) {
                 Spacer()
                 Button(Lang.t("action.cancel")) {
-                    editor.atomEdit = nil
+                    editor.closePanel(
+                        restore: .snapshot,
+                        via: "atom-cancel")
                     DiagLog.shared.log(.info,
                         "EDIT atom edit cancel")
                 }
@@ -974,6 +977,7 @@ extension EditorView {
         .overlayCard()
         .background { panelFrameProbe }
         .onAppear {
+            atomDraftFocused = true
             DiagLog.shared.log(.info,
                 "EDIT atom panel layout type="
                 + (editor.atomEdit?.type ?? "-")

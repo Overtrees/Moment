@@ -420,6 +420,8 @@ extension EditorModel {
             linkSelLen = slashSelLen
             linkTokenStart = slashTokenStart
             linkTokenLen = slashTokenLen
+            capturePanelCaret(blockId: b.id,
+                              via: "link-open")
             linkFormBlockId = b.id
             return
         }

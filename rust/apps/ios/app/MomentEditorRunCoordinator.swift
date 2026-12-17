@@ -42,6 +42,11 @@ final class RunCoordinator: NSObject,
     /// 截断不重算——公式/代码空骨架面只裹首行
     /// 真机实证）。
     var sizeLayoutSig = ""
+    /// 属性代次（线X 项7）：storage delegate 在字体/
+    /// 段落样式直写时 bump，入布局签名；量测计数供
+    /// 景负对照（纯颜色 repaint 不得增）。
+    var attrGen = 0
+    var layoutMeasureCount = 0
     /// 编辑面几何记行签名（面高变化才记，量测
     /// 判读整段包裹）。
     var faceLogSig = ""

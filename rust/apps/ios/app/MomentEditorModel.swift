@@ -934,8 +934,9 @@ final class EditorModel: ObservableObject {
         var srcOrigFull: String = ""; var srcOrigUrl: String = ""
     }
     @Published var atomEdit: AtomEditState?
-    /// 面板/按钮行帧量测通道（线H，非 @Published）：
-    /// 呈现处回写 window 系帧，景断言按钮在框内。
+    /// 面板开启前光标快照（线X 项4，PanelFocus 单点读写）。
+    var prePanelCaret: PanelCaretSnapshot?
+    /// 面板/按钮行帧量测通道（线H）：回写 window 系帧供景断言。
     var atomPanelFrame: CGRect? = nil
     var atomPanelBtnFrame: CGRect? = nil
     /// 文本视图弱注册表（block.id → EditorTextView）：

@@ -718,6 +718,8 @@ extension EditorModel {
         guard BlockState.isInlineAtom(atom) else {
             return
         }
+        capturePanelCaret(blockId: block.id,
+                          via: "atom-open")
         atomEdit = AtomEditState(
             blockId: block.id,
             atomId: atom["id"] as? String ?? "",
@@ -740,7 +742,8 @@ extension EditorModel {
     /// 节点（身份保）；草稿空=整删。落点回后。
     func commitAtomEdit() {
         guard let st = atomEdit else { return }
-        atomEdit = nil
+        // 会话清零归 closePanel 单点（线X 项4）：
+        // 各分流终局经关闭单点写落点意图。
         // 标记面分流写回单点 commitMarkEdit。
         if st.srcFullLen > 0 { commitMdMarkEdit(st); return }
         if !st.markKind.isEmpty {
@@ -764,6 +767,8 @@ extension EditorModel {
             DiagLog.shared.log(.warn,
                 "EDIT atom edit commit miss "
                 + "\(st.blockId)")
+            closePanel(restore: .snapshot,
+                       via: "atom-miss")
             return
         }
         var pos = 0
@@ -782,13 +787,13 @@ extension EditorModel {
             DiagLog.shared.log(.warn,
                 "EDIT atom edit commit noatom "
                 + "\(st.blockId) atom=\(st.atomId)")
+            closePanel(restore: .snapshot,
+                       via: "atom-noatom")
             return
         }
         pushHistory()
-        // 单行门（短代码同 isInlineAtom 内容门、
-        // 行内公式同理）：草稿换行归一为空格，
-        // 不产多行代码/公式原子；归一记行。
-        // mathBlock tex 允多行（块级围栏同语义）。
+        var landing = hit.offset + 1
+        // 单行门：草稿换行归一空格（mathBlock 除外允多行）。
         var draft = st.draft
         if st.type == "codeBlock"
             || st.type == "formula"
@@ -813,14 +818,12 @@ extension EditorModel {
            BlockState.atomEmptyDeletes(orig) {
             removeRunRange(b, start: hit.offset,
                            len: 1)
-            pendingCaretOffset = hit.offset
+            landing = hit.offset
             DiagLog.shared.log(.info,
                 "EDIT atom edit delete \(b.id) "
                 + "atom=\(st.atomId)")
         } else {
-            // 写回单点：逐型正文位 + 级别/勾选/
-            // 起始号/变体，身份与媒体字段全保；
-            // divider/媒体空草稿只去装饰/说明。
+            // 写回单点：逐型正文位+级别/勾选/起始号/变体，身份全保。
             let node = atomEditNode(
                 orig: orig, draft: draft,
                 origDraft: st.origDraft,
@@ -832,7 +835,7 @@ extension EditorModel {
             b.runs[hit.index] =
                 BlockState.inlineAtomRun(node)
             b.nodeVersion += 1
-            pendingCaretOffset = hit.offset + 1
+            landing = hit.offset + 1
             DiagLog.shared.log(.info,
                 "EDIT atom edit commit \(b.id) "
                 + "type=\(st.type) "
@@ -841,9 +844,9 @@ extension EditorModel {
                 + "checked=\(st.checked ? 1 : 0) "
                 + "lang=\(st.lang.isEmpty ? "-" : st.lang) len=\(draft.count)")
         }
-        focusBlockId = b.id
-        focusCaretEnd = false
-        pendingSelectionLength = 0
+        closePanel(restore: .landing(
+            blockId: b.id, offset: landing, selLen: 0),
+            via: "atom-save")
         scheduleSave()
         presentRun(anchorId: b.id,
                    reason: "atom-edit")
@@ -898,15 +901,15 @@ extension EditorModel {
             }
         }
         guard let b = found
-        else { linkFormBlockId = nil; return false }
+        else {
+            closePanel(restore: .snapshot,
+                       via: "link-miss")
+            return false
+        }
         let trimmed = url.trimmingCharacters(
             in: .whitespaces)
-        // 校验面（SL-16 随 B-04 批对齐）：Web
-        // submit_slash_link 以 URL 解析 + 协议白
-        // 名单（http:/https:）判；旧原生仅前缀判，
-        // 「http://」空串、内含空白等不可解析形也
-        // 放行（判定面更宽）。改解析口径：可解析、
-        // scheme 为 http/https、host 非空才过。
+        // 校验面（SL-16）：URL 可解析、scheme 为
+        // http/https、host 非空才过（Web 同口径）。
         guard let parsed = URL(string: trimmed),
               let scheme = parsed.scheme?.lowercased(),
               scheme == "http" || scheme == "https",
@@ -920,17 +923,13 @@ extension EditorModel {
                 "EDIT md link invalid \(bid)")
             return false
         }
-        linkFormBlockId = nil
+        // linkFormBlockId 清零归尾段 closePanel 单点。
         invalidateSlashSession(reason: "linkSubmit")
         SlashCmds.recordRecent("link")
         pushHistory()
-        // F-13 提交时剥 token：打开时只记账未剥，
-        // 此刻剥除，再以打开同式换算（adjustedSel
-        // + trimmedSel，序列与旧即时剥离逐字同）把
-        // 快照选区映射到剥后坐标。无选区插入点
-        // linkTokenStart 在剥后坐标系同位，不变。
-        // 校验不过的提交在上方已 return，token 与
-        // 正文俱在、不丢字。
+        // F-13 提交时剥 token：打开时只记账，此刻
+        // 剥除并以同式换算映射选区到剥后坐标；校
+        // 验不过已 return，token 与正文俱在。
         removeRunRange(b, start: linkTokenStart,
                        len: linkTokenLen)
         var (ls, ll) = adjustedSel(linkSelStart,
@@ -938,11 +937,8 @@ extension EditorModel {
                                    tokenStart: linkTokenStart,
                                    tokenLen: linkTokenLen)
         (ls, ll) = trimmedSel(b, ls, ll)
-        // link 入含原子段先物化（F2-2）：既有字面
-        // MD 转真混排，选区/落点按表换算；无选区
-        // 种子落 _link runs（下方），不落字面
-        // [种子](url) 原始骨架。取消路零副作用
-        // 不变（物化只在提交成功后）。
+        // link 入含原子段先物化（F2-2）：选区/落
+        // 点按表换算；物化只在提交成功后。
         let atomSeg = segmentHasInlineAtom(b)
         var at = linkTokenStart
         if let map = materializeAtomSegment(b) {
@@ -955,14 +951,16 @@ extension EditorModel {
         }
         linkSelStart = ls
         linkSelLen = ll
+        var landingOff = at
+        var landingLen = 0
         if linkSelLen > 0 {
             markRunRange(b, start: linkSelStart,
                          len: linkSelLen, key: "_link",
                          value: trimmed)
             markRunRange(b, start: linkSelStart,
                          len: linkSelLen, key: "underline")
-            pendingCaretOffset = linkSelStart + linkSelLen
-            pendingSelectionLength = 0
+            landingOff = linkSelStart + linkSelLen
+            landingLen = 0
         } else {
             let esc = trimmed
                 .replacingOccurrences(of: "(", with: "%28")
@@ -977,22 +975,25 @@ extension EditorModel {
                     "text": seed, "_link": trimmed,
                     "underline": true,
                 ])
-                pendingCaretOffset = at
+                landingOff = at
             } else {
                 let literal = "[\(seed)](\(esc))"
                 insertRun(b, at: at,
                           run: ["text": literal])
-                pendingCaretOffset = at + 1
+                landingOff = at + 1
             }
-            pendingSelectionLength = seed.count
+            landingLen = seed.count
             DiagLog.shared.log(.info, "EDIT slash inline seed selected act=link len=\(seed.count) \(b.id)")
         }
-        focusBlockId = b.id
-        focusCaretEnd = false
+        closePanel(restore: .landing(
+            blockId: b.id, offset: landingOff,
+            selLen: landingLen), via: "link-save")
         scheduleSave()
         DiagLog.shared.log(.info,
             "EDIT md link apply \(b.id) "
             + "sel=\(linkSelLen)")
+        presentRun(anchorId: b.id,
+                   reason: "link-apply")
         return true
     }
 }

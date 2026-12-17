@@ -336,7 +336,9 @@ private var headerOverlay: some View {
 /// 旧链缺失、Esc 对卡编辑态无出口）。
 private func handleEscape() {
     if editor.linkFormBlockId != nil {
-        editor.linkFormBlockId = nil
+        linkFieldFocused = false
+        editor.closePanel(restore: .snapshot,
+                          via: "link-esc")
         return
     }
     if editor.slashBlockId != nil {

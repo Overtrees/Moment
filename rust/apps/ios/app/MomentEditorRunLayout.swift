@@ -17,30 +17,6 @@ import Foundation
 import SwiftUI
 import UIKit
 extension RunCoordinator {
-    /// 装饰上下文刷新（reloadRun 尾段）：段表 +
-    /// 列表标记账与 RunMap 同拍更新。
-    func refreshDecorContext() {
-        let ctx = RunDecorContext()
-        ctx.segments = runMap.segments.map {
-            ($0.block, $0.range)
-        }
-        if let host = parent.listHost {
-            ctx.isList = true
-            ctx.numbered = host.type == "numbered-list"
-            ctx.listStart = editor?.listStart(of: host)
-                ?? 1
-            // 切片序号偏移：标记序号按宿主全项序
-            // 计（切片首项在宿主中的下标）。
-            if let firstId = runMap.segments
-                .first?.block.id {
-                ctx.indexOffset = host.itemStates
-                    .firstIndex(where: {
-                        $0.id == firstId
-                    }) ?? 0
-            }
-        }
-        layoutDelegate.context = ctx
-    }
     /// 布局主入口（layoutSubviews 钩）：签名未
     /// 变（宽 + 文本哈希）则跳过全量量测（滚动
     /// 期零扰，与 sizeThatFits 的 laidOutSig 同
@@ -55,10 +31,14 @@ extension RunCoordinator {
         // 本，面帧截断首行后缓存命中永不收敛
         // （公式/代码首次插入面只裹首行、闭合
         // 行落面外真机实证）。
-        let sig = "L\(Int(tv.bounds.width))"
-            + "x\(Int(tv.bounds.height))|"
-            + "\(tv.textStorage.string.hashValue)|"
-            + "\(tv.traitCollection.userInterfaceStyle.rawValue)"
+        let sig = RunLayoutSig.make(
+            width: tv.bounds.width,
+            height: tv.bounds.height,
+            textHash: tv.textStorage.string.hashValue,
+            style: tv.traitCollection
+                .userInterfaceStyle.rawValue,
+            attrGen: attrGen,
+            epoch: FontHub.shared.epoch)
         if sig == laidOutSig && !segmentFrames.isEmpty {
             // 手势引擎未武装（首帧早于入窗）时
             // 签名命中也重试注册：入窗后首拍布
@@ -69,6 +49,7 @@ extension RunCoordinator {
             return
         }
         laidOutSig = sig
+        layoutMeasureCount &+= 1
         lm.ensureLayout(for: lm.documentRange)
         computeSegmentFrames(tv)
         computeSegmentBoxes(tv)

@@ -1,28 +1,10 @@
-// ── 正文行内标签蓝字（HT236 呈现改判，用户
-// 2026-12-05 21:35 终裁）──
-// 定因与沿革：编辑面行内渲染的唯一通道是 runs
-// 模型（Marks.attributed 构建、Marks.runs(from:)
-// 回读字体特征），`#标题` 纯文本不产生任何标记；
-// HT236（2026-12-04）补齐解析 + 涂装、形态为
-// 胶囊包裹（定制片段绘制底/边 + 渲染态去 # 抑
-// 制），0.9.122 装机判读证胶囊在正文面呈现仍
-// 异常（胶囊底与文字错位），用户改判：编辑页
-// 正文区回到蓝字形——`#` + 标签蓝文本、无胶
-// 囊背景/描边/内距；卡面（首页卡片等 SwiftUI
-// .glass-tag 路径）保留胶囊原有形态、与正文
-// 面分流（本文件只供正文面）。同日早间「胶囊
-// 去 #」（18:28 裁定）的正文部分随本改判推
-// 翻、卡面部分保留。
-//
-// 呈现机制（整替）：涂装只写显示层属性——
-// .momentHashtag 标记（标签段记账：涂装对账
-// 与桥景回读单点）+ 全段（含 `#` 本体）前景
-// 标签蓝（T.glassLabelAccentUI，与卡面 chip
-// 字色同源）。胶囊时代的片段绘制（Hashtag-
-// PillLayoutFragment/Delegate/install）与
-// `#` 字形抑制（首字透明前景 + kern 进宽补
-// 偿）整段退役、零残留：正文面片段回归系统
-// 默认（单块面）与游程段面饰片段（RunDecor-
+// ── 正文行内标签蓝字（HT236 改判，用户 2026-12-05）──
+// 编辑页正文区 `#`+标签蓝文本、无胶囊底/边/内距；
+// 卡面保留胶囊形与正文面分流（本文件只供正文面）。
+// 涂装只写显示层属性：.momentHashtag 标记 + 全段
+// 前景标签蓝（与卡面 chip 字色同源）。胶囊片段绘
+// 制与 `#` 字形抑制整段退役零残留：正文面片段回
+// 归系统默认与游程段面饰片段（RunDecor-
 // Fragment 直继系统片段类）。
 //
 // 成形时机（轮4统一）：字面派生恒涂、不分编辑
@@ -462,6 +444,8 @@ extension EditorModel {
     /// atomEdit 会话）：草稿 = 标记正文，链接
     /// 附 URL 位。
     func openMarkEdit(face: InlineTapFace) {
+        capturePanelCaret(blockId: face.block.id,
+                          via: "mark-open")
         atomEdit = AtomEditState(
             blockId: face.block.id, atomId: "",
             type: face.type, variant: "",
@@ -500,6 +484,8 @@ extension EditorModel {
             DiagLog.shared.log(.warn,
                 "EDIT mark edit commit miss "
                 + "\(st.blockId)")
+            closePanel(restore: .snapshot,
+                       via: "mark-miss")
             return
         }
         let chars = Array(b.text)
@@ -512,9 +498,11 @@ extension EditorModel {
                 "EDIT mark edit commit drift "
                 + "\(b.id) type=\(st.markKind) "
                 + "at=\(lo)+\(st.markLen)")
-            // drift 弃写后落焦回原段（线G）：防面板辞焦后陈旧 focusBlockId 被认领跳他段。
-            focusBlockId = b.id; focusCaretEnd = false
-            pendingCaretOffset = min(max(lo, 0), chars.count); pendingSelectionLength = 0
+            // drift 弃写后落焦回原段（线G）：经关闭单点写意图，防面板辞焦后陈旧 focusBlockId 被认领跳他段。
+            closePanel(restore: .landing(
+                blockId: b.id,
+                offset: min(max(lo, 0), chars.count),
+                selLen: 0), via: "mark-drift")
             return
         }
         pushHistory()
@@ -545,10 +533,9 @@ extension EditorModel {
             }
             insertRun(b, at: lo, run: nr)
         }
-        pendingCaretOffset = lo + draft.count
-        focusBlockId = b.id
-        focusCaretEnd = false
-        pendingSelectionLength = 0
+        closePanel(restore: .landing(
+            blockId: b.id, offset: lo + draft.count,
+            selLen: 0), via: "mark-save")
         scheduleSave()
         DiagLog.shared.log(.info,
             "EDIT mark edit commit \(b.id) "
@@ -862,6 +849,8 @@ extension EditorModel {
             sp.fullStart..<min(
                 chars.count,
                 sp.fullStart + sp.fullLen)])
+        capturePanelCaret(blockId: block.id,
+                          via: "mdmark-open")
         atomEdit = AtomEditState(
             blockId: block.id, atomId: "",
             type: face.kind, variant: "",
@@ -906,6 +895,8 @@ extension EditorModel {
             DiagLog.shared.log(.warn,
                 "EDIT md mark edit commit miss "
                 + "\(st.blockId)")
+            closePanel(restore: .none,
+                       via: "mdmark-miss")
             return
         }
         let chars = Array(b.text)
@@ -918,6 +909,8 @@ extension EditorModel {
                 "EDIT md mark edit commit drift "
                 + "\(b.id) type=\(st.markKind) "
                 + "span=\(fs)+\(st.srcFullLen)")
+            closePanel(restore: .none,
+                       via: "mdmark-drift")
             return
         }
         let draft = st.draft
@@ -944,6 +937,8 @@ extension EditorModel {
                         "EDIT md mark edit commit "
                         + "drift \(b.id) "
                         + "type=footnote def")
+                    closePanel(restore: .none,
+                               via: "mdmark-drift")
                     return
                 }
                 removeRunRange(b, start: st.markStart,
@@ -992,6 +987,8 @@ extension EditorModel {
             + "type=\(st.markKind) "
             + "span=\(fs)+\(st.srcFullLen) "
             + "len=\(draft.count) src-preserved")
+        // 预览态不落焦（既有口径）：关闭单点只清会话。
+        closePanel(restore: .none, via: "mdmark-save")
         presentRun(anchorId: b.id,
                    reason: "md-mark-edit")
     }

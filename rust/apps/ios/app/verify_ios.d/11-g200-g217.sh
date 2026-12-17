@@ -9088,3 +9088,67 @@ if [ "$BGPOPOUT" = "BGPOP OK" ]; then
 else
   bad "BGPOP 输入态弹窗机制漂移：$BGPOPOUT"
 fi
+
+echo "[PANELFOCUS] 面板焦点恢复单点锁（线X 项4：开启记 prePanelCaret 快照、关闭统一 closePanel 写意图，保存落点/取消快照；三 commit 与取消点普查经单点，miss/noatom/drift 经单点恢复，草稿框 FocusState 夺焦，linkFieldFocused 提交/取消复位）"
+PFOUT=$(python3 - <<'PYEOF'
+import glob
+src = {f: open(f, encoding="utf-8").read() for f in glob.glob("*.swift")}
+all_src = "\n".join(src.values())
+prod = {f: s for f, s in src.items() if "BridgeUITest" not in f and "Sim" not in f}
+problems = []
+def need(name, cond):
+    if not cond: problems.append(name)
+pf = src.get("MomentEditorPanelFocus.swift", "")
+need("PANELFOCUS-1 snapshot-capture", "struct PanelCaretSnapshot" in pf and "func capturePanelCaret" in pf and "EDIT panel caret capture" in pf and "src=panel" in pf)
+need("PANELFOCUS-2 close-single-point", pf.count("func closePanel") == 1 and "EDIT panel close restore=" in pf and "case landing" in pf and "case snapshot" in pf)
+opens = all_src.count("capturePanelCaret(blockId:") - all_src.count("func capturePanelCaret(blockId:")
+need("PANELFOCUS-3 open-points", opens == 4)
+need("PANELFOCUS-4 commit-routes", all_src.count('via: "atom-save"') == 1 and all_src.count('via: "mark-save"') == 1 and all_src.count('via: "link-save"') == 1)
+need("PANELFOCUS-5 miss-routes", all(v in all_src for v in ['via: "atom-miss"', 'via: "atom-noatom"', 'via: "mark-miss"', 'via: "mark-drift"', 'via: "link-miss"']))
+need("PANELFOCUS-6 cancel-census", all(v in all_src for v in ['via: "atom-cancel"', 'via: "link-cancel"', 'via: "link-esc"']))
+# 生产面取消写点普查：atomEdit=nil / linkFormBlockId=nil 只许在 closePanel 单点内
+bad_writes = []
+for f, s in prod.items():
+    if f == "MomentEditorPanelFocus.swift": continue
+    if "atomEdit = nil" in s: bad_writes.append(f + ":atomEdit")
+    if "linkFormBlockId = nil" in s: bad_writes.append(f + ":linkForm")
+need("PANELFOCUS-7 no-direct-cancel-writes", not bad_writes)
+need("PANELFOCUS-8 draft-focusstate", "@FocusState var atomDraftFocused" in all_src and ".focused($atomDraftFocused)" in all_src and "atomDraftFocused = true" in all_src)
+need("PANELFOCUS-9 linkfocus-reset", all_src.count("linkFieldFocused = false") >= 3)
+need("PANELFOCUS-10 link-presentRun", 'reason: "link-apply"' in all_src)
+need("PANELFOCUS-11 sim-scene", '"linex-c1"' in all_src and "func planLineXC1()" in all_src and all_src.count("linexc1 ") >= 8)
+print("PANELFOCUS FAIL: " + "; ".join(problems) if problems else "PANELFOCUS OK")
+PYEOF
+)
+if [ "$PFOUT" = "PANELFOCUS OK" ]; then
+  ok "PANELFOCUS-1..11 快照捕获/关闭单点/四开启点/三commit经单点/miss恢复/取消普查/无直写取消/草稿夺焦/link焦点复位/link presentRun/景登记"
+else
+  bad "PANELFOCUS 面板焦点机制漂移：$PFOUT"
+fi
+
+echo "[ATTRGEN] 属性代次布局签名锁（线X 项7：storage delegate 在字体/段落样式直写时 bump attrGen、颜色不 bump；handleLayout 与双 sizeThatFits 共用 RunLayoutSig 单点含 attrGen+epoch；RunLayout 体量拆分）"
+AGOUT=$(python3 - <<'PYEOF'
+import glob
+src = {f: open(f, encoding="utf-8").read() for f in glob.glob("*.swift")}
+all_src = "\n".join(src.values())
+problems = []
+def need(name, cond):
+    if not cond: problems.append(name)
+sig = src.get("MomentEditorRunSig.swift", "")
+need("ATTRGEN-1 sig-single-point", sig.count("static func make(") == 1 and "a\\(attrGen)" in sig and "e\\(epoch)" in sig)
+need("ATTRGEN-2 layout-uses-sig", "RunLayoutSig.make(" in src.get("MomentEditorRunLayout.swift", "") and "attrGen: attrGen" in src.get("MomentEditorRunLayout.swift", ""))
+need("ATTRGEN-3 sizefits-uses-sig", src.get("MomentEditorRunView.swift", "").count("RunLayoutSig.make(") == 1 and src.get("MomentEditorText.swift", "").count("RunLayoutSig.make(") == 1)
+need("ATTRGEN-4 delegate-both", sig.count("NSTextStorageDelegate {") == 2 and sig.count("didProcessEditing") == 2)
+need("ATTRGEN-5 bump-gate", ".editedAttributes" in sig and "attrs[.font]" in sig and "attrs[.paragraphStyle]" in sig and ".foregroundColor" not in sig)
+need("ATTRGEN-6 delegate-installed", all_src.count("textStorage.delegate =") == 2)
+need("ATTRGEN-7 measure-counter", "layoutMeasureCount" in all_src and "layoutMeasureCount &+= 1" in src.get("MomentEditorRunLayout.swift", ""))
+need("ATTRGEN-8 runlayout-split", "func refreshDecorContext" in sig and "func refreshDecorContext" not in src.get("MomentEditorRunLayout.swift", ""))
+need("ATTRGEN-9 sim-negative", "attrgen-color-neg" in all_src and "addAttribute(\n                .foregroundColor" in all_src)
+print("ATTRGEN FAIL: " + "; ".join(problems) if problems else "ATTRGEN OK")
+PYEOF
+)
+if [ "$AGOUT" = "ATTRGEN OK" ]; then
+  ok "ATTRGEN-1..9 sig单点含attrGen+epoch/布局与双sizeThatFits共用/双delegate装配/字体段落门颜色负对照/量测计数/拆文件/景负对照"
+else
+  bad "ATTRGEN 属性代次机制漂移：$AGOUT"
+fi

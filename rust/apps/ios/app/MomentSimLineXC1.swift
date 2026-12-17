@@ -1,0 +1,326 @@
+// 线X C1 景（linex-c1）：项4 面板焦点恢复 +
+// 项7 属性代次。真触摸 idb tap（坐标实帧派生）
+// 开原子面板→点草稿框断言面板框持焦→保存断
+// 言主 tv isFirstResponder 且 selectedRange
+// ==原子后；取消变体断言落点==开启前快照；
+// 链接取消变体断言斜杠面板在位且 tv 持焦；
+// 项7 活存储字体直写（文本不变）断言段帧同
+// 拍更新，负对照纯颜色 repaint 量测计数不变。
+import Foundation
+import SwiftUI
+import UIKit
+#if MOMENT_SIM_SCREENSHOTS
+
+extension AuditMdRunner {
+    func xc1Flush() {
+        let dir = FileManager.default.urls(
+            for: .documentDirectory,
+            in: .userDomainMask)[0]
+        try? lines.joined(separator: "\n")
+            .write(to: dir.appendingPathComponent(
+                "audit-md-\(scene).txt"),
+                atomically: true, encoding: .utf8)
+    }
+    func xc1AtomPoint(_ tv: UITextView)
+        -> CGPoint? {
+        var pt: CGPoint? = nil
+        let full = NSRange(
+            location: 0,
+            length: tv.textStorage.length)
+        tv.textStorage.enumerateAttribute(
+            Marks.atomKey, in: full
+        ) { value, range, stop in
+            guard value != nil,
+                  let p0 = tv.position(
+                    from: tv.beginningOfDocument,
+                    offset: range.location),
+                  let p1 = tv.position(
+                    from: tv.beginningOfDocument,
+                    offset: range.location
+                        + range.length),
+                  let tr = tv.textRange(
+                    from: p0, to: p1)
+            else { return }
+            let rects = tv.selectionRects(for: tr)
+            if let r = rects.first(where: {
+                $0.rect.width > 1
+            }) {
+                pt = tv.convert(
+                    CGPoint(x: r.rect.midX,
+                            y: r.rect.midY), to: nil)
+                stop.pointee = true
+            }
+        }
+        return pt
+    }
+    func xc1CaretChar(_ tv: UITextView) -> Int {
+        guard let rc = tv.delegate as? RunCoordinator,
+              let loc = rc.runMap.locate(
+                tv.selectedRange.location),
+              loc.block.id == "xc1-target"
+        else { return -1 }
+        return EditorModel.charOffset(
+            text: loc.block.text, utf16: loc.local)
+    }
+    func planLineXC1() {
+        step(0.9) {
+            self.ed.wantsInitialFocus = false
+            self.ed.blocks = [
+                self.para("xc1-fill-0",
+                    "填充段落，把目标行放进可视域。"),
+                BlockState(node: [
+                    "id": "xc1-target",
+                    "type": "paragraph",
+                    "children": [
+                        ["text": "前文甲乙"],
+                        ["id": "xc1q",
+                         "type": "quote",
+                         "children": [
+                            ["text": "引文"]]],
+                        ["text": "后文续打丙丁"],
+                    ]]),
+                self.para("xc1-tail",
+                    "下方长尾段落。"),
+            ]
+            self.ed.editingBlockId = nil
+            self.ed.focusBlockId = nil
+        }
+        stepWait(12, {
+            guard let tv = self.ed
+                .tvForBlock("xc1-target"),
+                  let rc = tv.delegate
+                    as? RunCoordinator
+            else { return false }
+            return rc.segmentFrames["xc1-target"]
+                != nil && tv.window != nil
+        }) { ok in
+            guard ok,
+                  let tv = self.ed
+                    .tvForBlock("xc1-target"),
+                  let pt = self.xc1AtomPoint(tv)
+            else {
+                self.log("linexc1 seed FAIL")
+                self.xc1Flush()
+                return
+            }
+            self.log("linexc1 atom x=\(Int(pt.x))"
+                + " y=\(Int(pt.y))")
+            self.xc1Flush()
+        }
+        // workflow 真点原子开面板。
+        stepWait(60, { self.ed.atomEdit != nil }) { ok in
+            guard ok, let pf = self.ed.atomPanelFrame
+            else {
+                self.log("linexc1 panel-open FAIL")
+                self.xc1Flush()
+                return
+            }
+            self.log("linexc1 draft"
+                + " x=\(Int(pf.midX))"
+                + " y=\(Int(pf.minY + 90))")
+            self.xc1Flush()
+        }
+        // workflow 点草稿框：断言面板框持焦。
+        stepWait(60, {
+            guard let tv = self.ed
+                .tvForBlock("xc1-target")
+            else { return false }
+            return !tv.isFirstResponder
+                && self.ed.atomEdit != nil
+                && Self.xc1PanelHoldsFocus(tv)
+        }) { ok in
+            let pass = ok
+            self.log("linexc1 draft-focus"
+                + " \(pass ? "PASS" : "FAIL")")
+            if let bf = self.ed.atomPanelBtnFrame {
+                self.log("linexc1 save"
+                    + " x=\(Int(bf.maxX - 40))"
+                    + " y=\(Int(bf.midY))")
+            }
+            self.xc1Flush()
+        }
+        // workflow 点保存：断言 tv 持焦且落点原子后。
+        stepWait(60, {
+            self.ed.atomEdit == nil
+                && (self.ed.tvForBlock("xc1-target")?
+                    .isFirstResponder ?? false)
+        }) { ok in
+            guard let tv = self.ed
+                .tvForBlock("xc1-target")
+            else {
+                self.log("linexc1 save-focus FAIL")
+                self.xc1Flush()
+                return
+            }
+            let caret = self.xc1CaretChar(tv)
+            // 前文甲乙(4)+原子(1)=5。
+            let pass = ok && caret == 5
+            self.log("linexc1 save-focus"
+                + " \(pass ? "PASS" : "FAIL")"
+                + " caret=\(caret) want=5"
+                + " fr=\(tv.isFirstResponder ? 1 : 0)")
+            // 取消变体预置：落点先移至 2。
+            self.ed.pendingCaretOffset = 2
+            self.ed.pendingSelectionLength = 0
+            self.ed.focusBlockId = "xc1-target"
+            self.ed.presentRun(
+                anchorId: "xc1-target",
+                reason: "linexc1-preset")
+            self.xc1Flush()
+        }
+        step(1.2) {
+            guard let tv = self.ed
+                .tvForBlock("xc1-target"),
+                  let pt = self.xc1AtomPoint(tv)
+            else {
+                self.log("linexc1 atom2 FAIL")
+                self.xc1Flush()
+                return
+            }
+            self.log("linexc1 atom2 x=\(Int(pt.x))"
+                + " y=\(Int(pt.y))")
+            self.xc1Flush()
+        }
+        stepWait(60, { self.ed.atomEdit != nil }) { ok in
+            let snap = self.ed.prePanelCaret
+            self.log("linexc1 snapshot"
+                + " at=\(snap?.offset ?? -1)"
+                + "+\(snap?.selLen ?? -1)"
+                + " open=\(ok ? 1 : 0)")
+            if let bf = self.ed.atomPanelBtnFrame {
+                self.log("linexc1 cancel"
+                    + " x=\(Int(bf.maxX - 130))"
+                    + " y=\(Int(bf.midY))")
+            }
+            self.xc1Flush()
+        }
+        stepWait(60, {
+            self.ed.atomEdit == nil
+                && (self.ed.tvForBlock("xc1-target")?
+                    .isFirstResponder ?? false)
+        }) { ok in
+            guard let tv = self.ed
+                .tvForBlock("xc1-target")
+            else {
+                self.log("linexc1 cancel-restore FAIL")
+                self.xc1Flush()
+                return
+            }
+            let caret = self.xc1CaretChar(tv)
+            let want = self.lines.last(where: {
+                $0.hasPrefix("linexc1 snapshot")
+            }).flatMap {
+                Int($0.split(separator: "=")
+                    .dropFirst().first?
+                    .split(separator: "+").first ?? "")
+            } ?? -1
+            let pass = ok && caret == want && want >= 0
+            self.log("linexc1 cancel-restore"
+                + " \(pass ? "PASS" : "FAIL")"
+                + " caret=\(caret) want=\(want)")
+            self.xc1Flush()
+        }
+        // 链接取消变体：斜杠 link 开表单→取消。
+        step(1.0) {
+            self.type("/", into: self.target())
+        }
+        step(0.8) { self.ed.applySlash("link") }
+        stepWait(20, {
+            self.ed.linkFormBlockId != nil
+                && self.ed.atomPanelBtnFrame != nil
+        }) { ok in
+            self.log("linexc1 link-open"
+                + " \(ok ? "PASS" : "FAIL")")
+            if let bf = self.ed.atomPanelBtnFrame {
+                self.log("linexc1 linkcancel"
+                    + " x=\(Int(bf.maxX - 130))"
+                    + " y=\(Int(bf.midY))")
+            }
+            self.xc1Flush()
+        }
+        stepWait(60, {
+            self.ed.linkFormBlockId == nil
+        }) { ok in
+            guard let tv = self.ed
+                .tvForBlock("xc1-target")
+            else {
+                self.log("linexc1 link-cancel FAIL")
+                self.xc1Flush()
+                return
+            }
+            let pass = ok
+                && self.ed.slashBlockId != nil
+                && tv.isFirstResponder
+            self.log("linexc1 link-cancel"
+                + " \(pass ? "PASS" : "FAIL")"
+                + " slash=\(self.ed.slashBlockId ?? "nil")"
+                + " fr=\(tv.isFirstResponder ? 1 : 0)")
+            self.xc1Flush()
+        }
+        // 项7：字体直写同拍更新 + 颜色负对照。
+        step(1.0) {
+            guard let tv = self.ed
+                .tvForBlock("xc1-target"),
+                  let rc = tv.delegate
+                    as? RunCoordinator,
+                  let seg = rc.runMap.segment(
+                    forBlockId: "xc1-target")
+            else {
+                self.log("linexc1 attrgen FAIL")
+                self.xc1Flush()
+                return
+            }
+            let h0 = rc.segmentFrames["xc1-target"]?
+                .height ?? 0
+            let m0 = rc.layoutMeasureCount
+            let g0 = rc.attrGen
+            tv.textStorage.beginEditing()
+            tv.textStorage.addAttribute(
+                .font,
+                value: FontFactory.baseFont(size: 30),
+                range: seg.range)
+            tv.textStorage.endEditing()
+            rc.handleLayout()
+            let h1 = rc.segmentFrames["xc1-target"]?
+                .height ?? 0
+            let pass = rc.attrGen > g0
+                && rc.layoutMeasureCount > m0
+                && h1 > h0 + 2
+            self.log("linexc1 attrgen"
+                + " \(pass ? "PASS" : "FAIL")"
+                + " gen=\(g0)->\(rc.attrGen)"
+                + " meas=\(m0)->\(rc.layoutMeasureCount)"
+                + " h=\(Int(h0))->\(Int(h1))")
+            let m1 = rc.layoutMeasureCount
+            let g1 = rc.attrGen
+            tv.textStorage.beginEditing()
+            tv.textStorage.addAttribute(
+                .foregroundColor,
+                value: UIColor.red,
+                range: seg.range)
+            tv.textStorage.endEditing()
+            rc.handleLayout()
+            let neg = rc.attrGen == g1
+                && rc.layoutMeasureCount == m1
+            self.log("linexc1 attrgen-color-neg"
+                + " \(neg ? "PASS" : "FAIL")"
+                + " gen=\(rc.attrGen)"
+                + " meas=\(rc.layoutMeasureCount)")
+            self.snap("linex-c1", "attrgen")
+            self.xc1Flush()
+        }
+    }
+    static func xc1PanelHoldsFocus(
+        _ mainTv: UITextView) -> Bool {
+        var found = false
+        func walk(_ v: UIView) {
+            if v !== mainTv, v.isFirstResponder {
+                found = true
+            }
+            v.subviews.forEach(walk)
+        }
+        if let win = mainTv.window { walk(win) }
+        return found
+    }
+}
+#endif

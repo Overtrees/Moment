@@ -36,10 +36,8 @@ struct EditorView: View {
     @Environment(\.accessibilityReduceMotion)
     private var reduceMotion
     @FocusState var linkFieldFocused: Bool
-    // 文字大小跟随系统（Dynamic Type 全量实装，
-    // impl_dynamic_type_full）：无语义样式等值
-    // 的字号走 ScaledMetric 相对缩放（基准值与
-    // 既有定值逐值一致、默认档不变）。
+    @FocusState var atomDraftFocused: Bool
+    // 字号走 ScaledMetric 相对缩放（基准与既有定值逐值一致）。
     @ScaledMetric(relativeTo: .caption2)
     var f10: CGFloat = 10
     @ScaledMetric(relativeTo: .caption)
