@@ -40,11 +40,32 @@ extension ListView {
             }
             return nil
         }
-        for w in UIApplication.shared.windows
-        where w.window != nil {
+        for w in UIApplication.shared.windows {
             if let r = find(w) { return r }
         }
         return nil
+    }
+
+    /// 锚点未找到时的层级账（类名含 Avatar/
+    /// Press 的视图计数），供景侧定因不猜。
+    private func svAnchorCensus() -> String {
+        var hits: [String] = []
+        func walk(_ v: UIView) {
+            let name = NSStringFromClass(
+                type(of: v))
+            if name.contains("Avatar")
+                || name.contains("Press") {
+                hits.append(name)
+            }
+            for c in v.subviews { walk(c) }
+        }
+        for w in UIApplication.shared.windows {
+            walk(w)
+        }
+        return "wins="
+            + "\(UIApplication.shared.windows.count)"
+            + " hits="
+            + hits.joined(separator: ",")
     }
 
     private func svFindTitleField() -> UIView? {
@@ -102,8 +123,12 @@ extension ListView {
             ed.slashBrowse = true
             ed.slashBlockId = "sim-selfverify-dark-b"
         }
-        DispatchQueue.main.asyncAfter(
-            deadline: .now() + 4) { [self] in
+        // 锚点轮询落定（编辑页入场动画后锚点
+        // 才入窗，单发 +4s 实测落空）：12s 内
+        // 找到即发布几何，超时带层级账 FAIL。
+        func publish(_ left: Int) {
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 0.5) { [self] in
             var lines: [String] = []
             func chk(_ name: String, _ ok: Bool,
                      _ extra: String = "") {
@@ -114,12 +139,27 @@ extension ListView {
             }
             guard let anchor = svFindAnchor(),
                   let win = anchor.window else {
-                chk("anchor-in-window", false)
+                if left > 0 {
+                    publish(left - 1)
+                    return
+                }
+                chk("anchor-in-window", false,
+                    svAnchorCensus()
+                    + " bgColor="
+                    + (ed.bgColor ?? "nil"))
                 lines.append(
                     "DONE selfverify-dark")
                 svWrite("selfverify-dark", lines)
                 return
             }
+            lines.append(
+                "bgColor=" + (ed.bgColor ?? "nil"))
+            lines.append(
+                "bgapply="
+                + (DiagLog.shared.today.last(
+                    where: {
+                        $0.text.contains("BGAPPLY")
+                    })?.text ?? "none"))
             chk("anchor-in-window", true)
             chk("dark-trait",
                 anchor.traitCollection
@@ -165,6 +205,11 @@ extension ListView {
             svWrite("selfverify-dark", lines)
             DiagLog.shared.log(.info,
                 "SIM selfverify-dark geom ready")
+            }
+        }
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 3) {
+            publish(24)
         }
     }
 
