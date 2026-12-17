@@ -803,7 +803,7 @@ jobs:
                 wait_done "$CONTAINER/Documents/audit-md-linex-c2.txt" 240 || true ;;
               *) wait_ready "$UDID" "$scene" 30 || true ;;
             esac
-            bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}.png" || true
+            bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}.png" || bounded 60 xcrun simctl io "$UDID" screenshot --display=1 "sim-iphone-${scene}.png" || true
             case "$scene" in
               measure-*) wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 30 || true ;;
               kb-*|home-search-kb)
@@ -1105,7 +1105,11 @@ jobs:
             # 截屏 simctl 偶发挂死超 60s alarm
             # （run 49766797258 home 景实锤）：
             # 失败重试一次，文件仍须非空才过。
-            bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}.png" || { sleep 3; bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}.png"; }
+            # Duo 双屏时 simctl 拒选屏（rc=22
+            # Cannot choose between 2 displays，
+            # run 49987401976 实锤）：重试带
+            # --display=1（primary LCD）兜底。
+            bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}.png" || { sleep 3; bounded 60 xcrun simctl io "$UDID" screenshot --display=1 "sim-iphone-${scene}.png" || bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}.png"; }
             test -s "sim-iphone-${scene}.png"
           done
           # B1′/B2′ 复用扫描（2026-12-17 入册）：核心景现成截图
