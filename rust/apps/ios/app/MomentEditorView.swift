@@ -402,18 +402,18 @@ struct EditorView: View {
         /// 超出内滚——矮高 × 大字号组合下底表不再顶出屏外。
         @Published var bgSheetH: CGFloat = 0
         /// 背景底表呈报分支量测通道（fix_bg_sheet_
-        /// remove_stale_r2）：BgSheetView 在其更新
-        /// 落定点（onAppear/镜像变更钩子）回写最近
-        /// 所呈分支（image/add），非 @Published、不
-        /// 触发重演算（与 menuPanelFrame 同纪律）；
-        /// 自检驱动 editor.bgSheet 面据此判读派生
-        /// 是否同拍呈现。
+        /// remove_stale_r2）：BgSheetView 落定点回写
+        /// 所呈分支（image/add），非 Published 同
+        /// 纪律；自检面据此判派生是否同拍呈现。
         var bgSheetPresentedBranch: String = ""
         var bgSheetColumns: Int = 0
+        /// 底表色点/移除钮窗帧量测通道（bg-color-
+        /// hold 景真点落点，非 Published 同纪律）。
+        var bgDotFrames: [CGRect] = []
+        var bgRemoveFrame: CGRect? = nil
         var deviceSafeBottom: CGFloat = 0
         /// 导出面板实测内容高（同 bgSheetH 机制）：
-        /// 帧高 = min(实测, 视口 − 67)，超高内滚；
-        /// 默认档内容恒低于上限、呈现逐值不变。
+        /// 帧高 = min(实测, 视口 − 67)，超高内滚。
         @Published var exportPanelH: CGFloat = 0
         /// ••• 菜单面板帧（window 坐标，面板呈现
         /// 处 GeometryReader 回写，非 @Published

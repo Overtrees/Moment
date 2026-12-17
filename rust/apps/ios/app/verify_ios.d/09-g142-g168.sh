@@ -1801,8 +1801,8 @@ BG164FILES=$(grep -l 'setBgImage' ./*.swift \
 if census @f "$EVIEWALL" 'Lang.t("bg.image_add")' P 'Lang.t("bg.image_change")' P \
    'Lang.t("bg.image_remove")' P 'ui.showBgImagePicker = true' P 'editor.setBgImage(fid)' P \
    'mirror.bgImageFileId != nil' P \
-   && [ "$BG164FILES" = "MomentBridgeScenariosSnapshot.swift MomentBridgeUITestBgSheet.swift MomentEditorModel.swift MomentEditorModelHistory.swift MomentEditorView.swift MomentEditorViewPanels.swift MomentSimEmptyNote.swift " ]; then
-  ok "BG164-5 底表三路可达（选/换/移除 + 直达选图 + 豁免只限底表面；setBgImage 文件集 = 模型核心+历史扩展/编辑页（含 Panels 分册）/桥场景快照夹具/桥自检底表场景）"
+   && [ "$BG164FILES" = "MomentBridgeScenariosSnapshot.swift MomentBridgeUITestBgSheet.swift MomentEditorModel.swift MomentEditorModelHistory.swift MomentEditorView.swift MomentEditorViewPanels.swift MomentSimCaretJump.swift MomentSimEmptyNote.swift " ]; then
+  ok "BG164-5 底表三路可达（选/换/移除 + 直达选图 + 豁免只限底表面；setBgImage 文件集 = 模型核心+历史扩展/编辑页（含 Panels 分册）/桥场景快照夹具/桥自检底表场景；线 H 改判：bg-color-hold 景图↔色互切经 setBgImage 单点，MomentSimCaretJump 与 MomentSimEmptyNote 同为景夹具面入集）"
 else
   bad "BG164-5 底表图面漂移"
 fi
@@ -1832,6 +1832,18 @@ if census @f "$IMGCORE" 'backgroundMaxPixel: Double = 4096' P @f "$MDECALL" \
   ok "BG164-7 背景解码桶（4096 单点 + 解码面同源）"
 else
   bad "BG164-7 背景解码桶漂移"
+fi
+# BG164-8 背景色链断点锁（线 H 对账：根因 = 采样链清链误清备忘背景层，修复 =
+# 清链豁免）：豁免标识与清链豁免判据在位 + L1 双行（apply 带 src / init 回读）
+# 锁「写入→落盘→回读」断点 + bg-color-hold 景渲染面断言登记。行为面由景
+# 33 判据（逐色生效/落盘/渲染+重进+互切+移除）守。
+if census @f "$IMGVALL" 'accessibilityIdentifier = "memo-background"' P \
+   @f "$EMODELALL" '"EDIT bg color apply hex=' P '"EDIT bg load color=' P \
+   @f MomentStatusBarRoot.swift 'memo-background' P \
+   @f MomentSimCaretJump.swift 'bgcRendered' P; then
+  ok "BG164-8 背景色链断点锁（清链豁免 + L1 双行 + 渲染断言登记）"
+else
+  bad "BG164-8 背景色链断点漂移"
 fi
 echo "[165] 桥实况调度根治（fix_live_activity_scheduling：连接态长驻退役——起落只归实际调用、静默窗 5s 收口、启动清扫遗留；组号沿革：本线自编 [160] LA160，0.9.84 组版按合流序顺延改判 [165] LA165（BG 线同批自编 [160] 先行顺延 [164]），锁值/判据一字不动）"
 # LA165-1 调度纯核心行为表驱动：MomentLive Activity.swift 与内嵌断言体一起以宿主 swiftc编译运行——

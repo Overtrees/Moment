@@ -178,7 +178,7 @@ final class EmptyNoteRunner {
         // 5 只改背景保存。
         planCreate()
         step(0.3) {
-            self.editor?.applyBgSheetColor("#123456")
+            self.editor?.applyBgSheetColor("#123456", src: "sim")
         }
         step(1.0) {}
         planCloseAndAssert("bg-keep",
@@ -213,7 +213,7 @@ final class EmptyNoteRunner {
         // 9 改背景后撤销回初始指纹：等值丢弃。
         planCreate()
         step(0.3) {
-            self.editor?.applyBgSheetColor("#654321")
+            self.editor?.applyBgSheetColor("#654321", src: "sim")
         }
         step(1.0) { self.editor?.undo() }
         step(1.0) {}

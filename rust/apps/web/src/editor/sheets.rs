@@ -125,7 +125,7 @@ pub(super) fn apply_bg_color(
     let t = effective_bg(&color);
     let t = t.as_str();
     crate::apply_root_bg(Some(t));
-    diag::log("EDIT", &format!("bg -> {color:?}"));
+    diag::log("EDIT", &format!("bg -> {color:?} src=sheet"));
     let envelope = persist::Envelope::of(&data.read());
     spawn(async move {
         if let Some(m) = memo {

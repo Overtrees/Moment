@@ -306,7 +306,7 @@ extension BridgeScenarios {
                     done(out)
                     return
                 }
-                ed.applyBgSheetColor("#d4e8d0")
+                ed.applyBgSheetColor("#d4e8d0", src: "bridge")
                 ctx.poll(timeoutMs: 15_000) {
                     bgSurface("appliedColor")
                         == "#d4e8d0"
@@ -364,7 +364,7 @@ extension BridgeScenarios {
                     done(out)
                     return
                 }
-                ed.applyBgSheetColor(nil)
+                ed.applyBgSheetColor(nil, src: "bridge")
                 ctx.poll(timeoutMs: 15_000) {
                     bgSurface("appliedColor") == "-"
                         && bgSurface("appliedFid")

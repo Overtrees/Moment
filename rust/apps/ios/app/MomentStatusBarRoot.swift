@@ -115,7 +115,13 @@ enum KbBackdropChain {
             }
         }
         func front(_ v: UIView) {
+            // 合法满幅绘制面豁免：备忘背景层
+            // （memo-background）底色是产品绘制
+            // 面而非宿主前挡层，清之即自定义底
+            // 色被抹（自验批定因、线 H 同根因）。
             if v !== window, v !== surface,
+               v.accessibilityIdentifier
+                   != "memo-background",
                v.frame == window.bounds,
                v.layer.contents == nil,
                let bg = v.backgroundColor {
