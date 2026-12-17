@@ -84,7 +84,7 @@ FRONTEND="$(xcrun --find swiftc | sed 's|/swiftc$|/swift-frontend|')"
 "$FRONTEND" -frontend -c "$OUT/conststub/stubs.swift" \
   -primary-file "$APP_DIR/MomentIOS27.swift" \
   -target arm64-apple-ios17.0-simulator -sdk "$SDK" \
-  -module-name MomentMain -swift-version 5 -parse-as-library -Onone -D MOMENT_SIM_SCREENSHOTS \
+  -module-name MomentMain -swift-version 5 -parse-as-library -Onone -D MOMENT_SIM_SCREENSHOTS -g \
   -const-gather-protocols-file "$APP_DIR/appintents-protocols.json" \
   -emit-const-values-path "$OUT/constvalues/MomentIOS27.swiftconstvalues" \
   -o "$OUT/conststub/ios27.o"
@@ -153,7 +153,7 @@ T_SWIFT=$SECONDS
 echo "swift sources: ${#SOURCES[@]} + bindings"
 xcrun swiftc \
   -target arm64-apple-ios17.0-simulator -sdk "$SDK" \
-  -module-name MomentMain -swift-version 5 -parse-as-library -Osize -g -Xlinker -dead_strip -num-threads "$(sysctl -n hw.ncpu 2>/dev/null || echo 4)" -D MOMENT_SIM_SCREENSHOTS \
+  -module-name MomentMain -swift-version 5 -parse-as-library -Osize -Xlinker -dead_strip -num-threads "$(sysctl -n hw.ncpu 2>/dev/null || echo 4)" -D MOMENT_SIM_SCREENSHOTS -g \
   -I "$ROOT/rust/apps/ios/bindings" \
   -Xcc -fmodule-map-file="$ROOT/rust/apps/ios/bindings/moment_ffiFFI.modulemap" \
   "${SOURCES[@]}" "$ROOT/rust/apps/ios/bindings/moment_ffi.swift" \

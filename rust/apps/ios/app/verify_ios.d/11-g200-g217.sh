@@ -2744,7 +2744,7 @@ def need(name, cond):
 # 123.md §二；其后 SZ216 拆分 RunSpan 入
 need("GH219-1 file", len(hint) > 1000)
 need("GH219-1 build-count",
-     build.count("MomentGestureHint.swift") == 249)  # 线N入册 247→249；合流 1.3.8 SZ216 拆 MomentHomeGridEmpty+线M MomentSimHomeGrid 入册 233→235（此前自验批入册 232→233）
+     build.count("MomentGestureHint.swift") == 250)  # SZ216拆MomentSimKbSlashInsert入册 249→250；线N入册 247→249；合流 1.3.8 SZ216 拆 MomentHomeGridEmpty+线M MomentSimHomeGrid 入册 233→235（此前自验批入册 232→233）
 need("GH219-1 build-obj",
      build.count("gesture_hint.o") == 2)
 need("GH219-1 build-primary",
@@ -5025,7 +5025,7 @@ for code in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
 # primary 补登 + SZ216 拆 RunPaste/WidthCappedLayout 入册：206→209；
 # 第六合流 MdFace/IOS27 入册各增一遍 + AppIntents const-values 抽取遍：209→212；子页大屏批 SubpageLayout 入册 + DuoRail 补登：212→214；SZ216 拆 MomentEditorHeaderCapsule 入册增一遍：214→215；2026-12-12 四支合流 MomentSimNext 入册：215→216。
 need("MS218-8 passes",
-     sh.count("swift-frontend -frontend -c") == 252)  # 线N入册增两遍 250→252；合流 1.3.8 SZ216 拆 MomentHomeGridEmpty+线M MomentSimHomeGrid 入册增两遍 236→238；此前自验批入册增一遍 235→236
+     sh.count("swift-frontend -frontend -c") == 253)  # SZ216拆MomentSimKbSlashInsert入册增一遍 252→253；线N入册增两遍 250→252；合流 1.3.8 SZ216 拆 MomentHomeGridEmpty+线M MomentSimHomeGrid 入册增两遍 236→238；此前自验批入册增一遍 235→236
 need("MS218-8 primary-multi",
      sh.count('-primary-file "$HERE/MomentHomeMultiSelect.swift"') == 1)
 need("MS218-8 primary-core",
@@ -8753,7 +8753,7 @@ import glob, re
 src = {p: open(p, encoding="utf-8").read() for p in glob.glob("Moment*.swift")}
 atom = src.get("MomentAtomKind.swift","")
 detect = src.get("MomentEditorModelSlashDetect.swift","")
-scenes = src.get("MomentSimScenes.swift","") + src.get("MomentSimAuditMd.swift","") + src.get("MomentSimCaretEnter.swift","") + src.get("MomentSimKbAvoid.swift","") + src.get("MomentSimSlashSeq.swift","")
+scenes = src.get("MomentSimScenes.swift","") + src.get("MomentSimAuditMd.swift","") + src.get("MomentSimCaretEnter.swift","") + src.get("MomentSimKbAvoid.swift","") + src.get("MomentSimKbSlashInsert.swift","") + src.get("MomentSimSlashSeq.swift","")
 problems = []
 def need(name, cond):
     if not cond: problems.append(name)
@@ -8796,7 +8796,7 @@ need("GLASSSUB-3 consumers", all("T.glassSubtitle" in src.get(c, "") for c in co
      and sum(src.get(c, "").count("T.glassSubtitle") for c in consumers) >= 26)
 need("GLASSSUB-4 content-face-negative", "T.glassSubtitle" not in src.get("MomentHomeGrid.swift", "")
      and "T.glassSubtitle" not in src.get("MomentCardBlockView.swift", ""))
-scenes = src.get("MomentSimScenes.swift", "") + src.get("MomentSimCaretEnter.swift", "") + src.get("MomentSimKbAvoid.swift", "") + src.get("MomentSimSlashSeq.swift", "")
+scenes = src.get("MomentSimScenes.swift", "") + src.get("MomentSimCaretEnter.swift", "") + src.get("MomentSimKbAvoid.swift", "") + src.get("MomentSimKbSlashInsert.swift", "") + src.get("MomentSimSlashSeq.swift", "")
 need("GLASSSUB-5 sim-scenes", '"glass-subtitle-dark"' in scenes and '"glass-subtitle-light"' in scenes
      and "func openGlassSubtitleScene" in scenes)
 print("GLASSSUB FAIL: " + "; ".join(problems) if problems else "GLASSSUB OK")
@@ -8822,7 +8822,7 @@ need("DINODARK-2 color-unchanged", "dyn(0x8A9BB0, 0xE5E7EB)" in tok and "T.iconM
 need("DINODARK-3 avatar-consume", "Self.strokeWidth(" in av and "colorScheme == .dark" in av and "lineWidth: 22" not in av)
 need("DINODARK-4 export-consume", "DinoView.strokeWidth(" in src.get("MomentExportPdfDraw.swift", "")
      and "setLineWidth(22" not in src.get("MomentExportPdfDraw.swift", ""))
-scenes = src.get("MomentSimScenes.swift", "") + src.get("MomentSimCaretEnter.swift", "") + src.get("MomentSimKbAvoid.swift", "") + src.get("MomentSimSlashSeq.swift", "")
+scenes = src.get("MomentSimScenes.swift", "") + src.get("MomentSimCaretEnter.swift", "") + src.get("MomentSimKbAvoid.swift", "") + src.get("MomentSimKbSlashInsert.swift", "") + src.get("MomentSimSlashSeq.swift", "")
 need("DINODARK-5 sim-scenes", '"dino-dark-line12"' in scenes and '"dino-light-line22"' in scenes
      and "func openDinoLineScene" in scenes)
 print("DINODARK FAIL: " + "; ".join(problems) if problems else "DINODARK OK")
@@ -8901,7 +8901,7 @@ need("CARETANCHOR-4 forge-content-coord", "contentCol" in src.get("MomentEditorM
 # 即红（基线 f8eee36d 同红实证）；改锁真值 + upstream 归前行变量。
 need("CARETANCHOR-5 affinity", "selectionAffinity == .backward" in src.get("MomentEditorTextView.swift","") and "let upstream = offset > 0" in src.get("MomentEditorTextView.swift",""))
 need("CARETANCHOR-6 undo-units", "item.nestedList" in src.get("MomentEditorModelHistory.swift","") and "\\u{FFFC}" in src.get("MomentEditorModelHistory.swift",""))
-scenes = src.get("MomentSimScenes.swift","") + src.get("MomentSimAuditMd.swift","") + src.get("MomentSimCaretEnter.swift","") + src.get("MomentSimKbAvoid.swift","") + src.get("MomentSimSlashSeq.swift","")
+scenes = src.get("MomentSimScenes.swift","") + src.get("MomentSimAuditMd.swift","") + src.get("MomentSimCaretEnter.swift","") + src.get("MomentSimKbAvoid.swift","") + src.get("MomentSimKbSlashInsert.swift","") + src.get("MomentSimSlashSeq.swift","")
 need("CARETANCHOR-7 sim-scene", '"caret-anchor"' in scenes and "func planCaretAnchor()" in scenes and scenes.count("caret-anchor ") >= 5)
 print("CARETANCHOR FAIL: " + "; ".join(problems) if problems else "CARETANCHOR OK")
 PYEOF
@@ -8969,7 +8969,7 @@ need("KBAVOID-3 delta-offset-clamp", "sv.contentOffset = CGPoint(" in vc and "ad
 need("KBAVOID-4 user-scroll-guard", "reason=userScrolled" in vc and "kbVisibleAtUserScroll" in vc and "caretEventAt" in src.get("MomentEditorModel.swift", ""))
 need("KBAVOID-5 panel-sig", "editor.slashBlockId != nil" in vc and "editor.atomEdit != nil" in vc)
 need("KBAVOID-6 negative-old-sig-only", "onChange(of: caretScrollSig)" in vc and vc.count("reason: .keyboard") == 5)
-scenes = src.get("MomentSimScenes.swift", "") + src.get("MomentSimCaretEnter.swift", "") + src.get("MomentSimKbAvoid.swift", "") + src.get("MomentSimSlashSeq.swift", "")
+scenes = src.get("MomentSimScenes.swift", "") + src.get("MomentSimCaretEnter.swift", "") + src.get("MomentSimKbAvoid.swift", "") + src.get("MomentSimKbSlashInsert.swift", "") + src.get("MomentSimSlashSeq.swift", "")
 need("KBAVOID-7 sim-scene", '"kb-avoid"' in scenes and "func planKbAvoid()" in scenes and scenes.count("kbavoid ") >= 4)
 need("KBAVOID-8 settle-refollow", "func settleFollowCaret(" in vc and vc.count("settleFollowCaret(") == 5 and "guard ui.kbVisible else { return }" in vc)
 need("KBAVOID-9 diag-decision", "EDIT caret reveal key=" in vc and "caretBottom=" in vc and "targetOffset=" in vc and "clamped=" in vc and "logOnce(" in vc and "EDIT caret scroll key=" not in vc)
@@ -9026,7 +9026,7 @@ need("EDITBAR-1 bar-removed", ".fill(T.pressBg)" not in row and "chargeInsets" n
 need("EDITBAR-2 arm-recheck", "disarmed-at-arm" in src.get("MomentDrag.swift","") and "if !row.enabled()" in src.get("MomentDrag.swift",""))
 need("EDITBAR-3 arm-editing-guard", "press arm skip editing" in src.get("MomentEditorModelDragExport.swift","") and "guard editingBlockId != id" in src.get("MomentEditorModelDragExport.swift",""))
 need("EDITBAR-4 faces-kept", "layoutFaceLayers" in src.get("MomentEditorRunDecor.swift","") and "InlineAtomFace" in src.get("MomentMdFace.swift","") and "selectedBlockId == block.id" in src.get("MomentEditorBlockRow.swift","") and ".brightness(editor.pressingId" in src.get("MomentEditorBlockRow.swift",""))
-scenes = src.get("MomentSimScenes.swift","") + src.get("MomentSimAuditMd.swift","") + src.get("MomentSimCaretEnter.swift","") + src.get("MomentSimKbAvoid.swift","") + src.get("MomentSimSlashSeq.swift","")
+scenes = src.get("MomentSimScenes.swift","") + src.get("MomentSimAuditMd.swift","") + src.get("MomentSimCaretEnter.swift","") + src.get("MomentSimKbAvoid.swift","") + src.get("MomentSimKbSlashInsert.swift","") + src.get("MomentSimSlashSeq.swift","")
 need("EDITBAR-5 sim-scene", '"edit-bar"' in scenes and "func planEditBar()" in scenes and all(k in scenes for k in ['"quote"', '"callout"', '"codeBlock"', '"formula"', '"mathBlock"']))
 need("EDITBAR-6 negative-orphan-render", all_src.count(".fill(T.pressBg)") == 0)
 print("EDITBAR FAIL: " + "; ".join(problems) if problems else "EDITBAR OK")
@@ -9136,7 +9136,7 @@ need("EMPTYNOTE-8 diag-decision", "EDIT empty-new discard" in en and "EDIT empty
 scenes = src.get("MomentSimScenes.swift", "") + src.get("MomentSimEmptyNote.swift", "")
 need("EMPTYNOTE-9 sim-scene", '"empty-note"' in scenes and all(k in scenes for k in ["pristine-discard", "title-keep", "body-keep", "avatar-keep", "bg-keep", "edit-delete-discard", "tag-keep", "bgimg-keep", "undo-discard", "existing-keep"]) and scenes.count("empty-note ") >= 1)
 # EMPTYNOTE-10 遍数锚（合流 1.3.8 SZ216 拆 MomentHomeGridEmpty+线M MomentSimHomeGrid 入册 233→235；此前自验批入册 232→233）
-need("EMPTYNOTE-10 build-register", build.count("MomentEmptyNote.swift") == 249 and build.count("MomentSimEmptyNote.swift") == 249 and '-primary-file "$HERE/MomentEmptyNote.swift"' in build and '-primary-file "$HERE/MomentSimEmptyNote.swift"' in build and '"$OUT/emptynote.o"' in build and '"$OUT/simemptynote.o"' in build)
+need("EMPTYNOTE-10 build-register", build.count("MomentEmptyNote.swift") == 250 and build.count("MomentSimEmptyNote.swift") == 250 and '-primary-file "$HERE/MomentEmptyNote.swift"' in build and '-primary-file "$HERE/MomentSimEmptyNote.swift"' in build and '"$OUT/emptynote.o"' in build and '"$OUT/simemptynote.o"' in build)
 need("EMPTYNOTE-12 startup-race", "startup deferred" in en and en.count("runEmptyNewNoteStartupCleanup()") >= 1)
 need("EMPTYNOTE-11 negative-existing", "emptyNewNote" not in src.get("MomentLibraryPersist.swift", "") and en.count("func closeSession") == 1)
 print("EMPTYNOTE FAIL: " + "; ".join(problems) if problems else "EMPTYNOTE OK")
@@ -9163,7 +9163,7 @@ def need(name, cond):
 scenes = src.get("MomentSimScenes.swift", "")
 sv = src.get("MomentSimSelfVerify.swift", "")
 need("SELFVERIFY-1 scenes", all(k in scenes for k in ['"selfverify-dark"', '"selfverify-avatar"', '"selfverify-export-fail"', '"selfverify-editor-landscape"']) and all(k in sv for k in ["openSelfVerifyDarkScene", "openSelfVerifyAvatarScene", "openSelfVerifyExportFailScene", "openSelfVerifyEditorLandscapeScene"]))
-need("SELFVERIFY-2 build-register", build.count("MomentSimSelfVerify.swift") == 249 and '-primary-file "$HERE/MomentSimSelfVerify.swift"' in build and '"$OUT/simselfverify.o"' in build)
+need("SELFVERIFY-2 build-register", build.count("MomentSimSelfVerify.swift") == 250 and '-primary-file "$HERE/MomentSimSelfVerify.swift"' in build and '"$OUT/simselfverify.o"' in build)
 need("SELFVERIFY-3 editor-form-singlepoint", "duo.homeForm == .duoRail" in src.get("MomentEditorHeader.swift", "") and "if duo.hasRail" not in src.get("MomentEditorHeader.swift", ""))
 need("SELFVERIFY-4 search-gap-token", "duo.kbCapsuleGap" in src.get("MomentHomeHeader.swift", ""))
 need("SELFVERIFY-5 export-rollback-asserts", all(k in sv for k in ["fallback-valid", "file-rollback", "lib-rollback", "inject-cleared", "success-control"]))
