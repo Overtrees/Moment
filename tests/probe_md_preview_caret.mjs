@@ -149,8 +149,14 @@ const tapFace = async (name, bids, needle, expectOff, occ = 0) => {
   if (!pt) return;
   await page.mouse.click(pt.x, pt.y);
   await page.waitForFunction((b) => document.querySelector('[data-btype="mdsrc"]')?.dataset.bid === b, bids, { timeout: 8000 }).catch(() => {});
-  await page.waitForTimeout(350);
-  const c = await caretOff();
+  // 落点轮询至稳定（批跑负载下固定等待会读到未落定选区）：连续两次同值才判
+  let c = await caretOff();
+  for (let i = 0; i < 12; i++) {
+    await page.waitForTimeout(250);
+    const c2 = await caretOff();
+    if (c2?.bid === c?.bid && c2?.off === c?.off && c2?.bid === bids) { c = c2; break; }
+    c = c2;
+  }
   ok(`${name} 落点偏移=${expectOff} ±0`, c?.bid === bids && c?.off === expectOff, JSON.stringify(c));
 };
 
