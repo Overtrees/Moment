@@ -793,6 +793,12 @@ config 逐字节 + 其余文件 md5 + sw VERSION + 天气 key 仓外
   进编辑页不崩、键盘升起关键控件可见可点），
   **不得让装机者当第一测试人**——构造期崩溃类
   故障必须在交付前被桥景拦截。
+- **采样/层级固定包（B1′/B2′，2026-12-17 入册）**：
+  出包前 dispatch audit 必跑 `launch-underlay-top`
+  负对照（判定失效须红）与 kb-corner2 四景
+  （search/weather×浅/深）全量像素账；push 核心景
+  复用扫描（B1′/B2′）与路径触发三景不替代出包
+  固定包。判据见 §8.18.5。
 - **装机后一趟**：`export_probe` 全项（现行 127 项）
   + 核心桥景 `md_dual_state` / `md_dual_state_cycles` /
   `hashtag_pill_roundtrip` / `enter_split` /
@@ -1189,11 +1195,17 @@ SwiftUI 会在布局/更新后复位宿主底色（导航 HostingView
 - **序位判定认事实**（R54）：identifier 认面 + 子视图序位
   + 祖先链，不认类名子串；coverage 须含序位在内容之下，
   只查在位不够（六·序位战-03）。
-- **景口径**：kb-corner2 四景像素 + launch-underlay 冷启景
-  （foreign=0、surface=1、内容像素扫描）+ launch-underlay-top
-  负对照，现行入 CI 景门禁随包跑；升为出包常驻硬门为
-  B1/B2 用户 2026-12-17 裁定暂缓（B 类只入 A 类、B 类维持
-  总册待裁定登记未生效），按现行景口径执行、不写成常驻硬门。
+- **景口径（B1′/B2′ 省时变体，2026-12-17 用户批准入册）**：
+  冷启像素扫描复用 push 核心景现成截图 `sim-iphone-home.png`
+  跑 `launch_content_scan.py`（B1′，每 push 自动覆盖，边际
+  秒级）；搜索·浅角区扫描复用 `sim-iphone-home-search-hit.png`
+  跑 `kb_pixel_scan.py` whitesegs 判据（B2′）；两道扫描判定
+  失效由合成负对照自测锁（纯底色图须红、白带图须检出，
+  CI 核心景段 `SCAN-SELFTEST`）。kb-corner2 天气·浅/搜索·深/
+  天气·深三景改路径触发：push diff 触及采样面文件清单
+  （workflow 内 `KB_SURFACE_FILES` 单点维护）才跑，清单外
+  零边际；dispatch audit 恒按入参跑。出包固定包（§8.6）
+  必跑 launch-underlay-top 负对照与 kb-corner2 四景全量。
 - **真机终判**：188 真机日志（2026-12-17）11 行 kb decision
   全 `coverage=repr-surface`、src 三路对账成立，白角目视
   解决——本链真机层已闭环；后续改动采样链须重走四景+
