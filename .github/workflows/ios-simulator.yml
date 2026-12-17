@@ -733,7 +733,7 @@ jobs:
               selfverify-dark|selfverify-export-fail|selfverify-editor-landscape)
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 240 || true
                 cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true ;;
-              audit-md-a|audit-md-b|audit-md-mix|audit-md-matrix|audit-md-slashseq|first-line-quote|existing-mix|mix-head-bold|atom-input-overflow|caret-anchor|formula-caret|slash-head|edit-bar|caret-jump-head|atom-panel|callout-parity|home-search-kb|home-grid-cols|linex-a|search-hold|search-hold-raw|kb-search-*|kb-plain-field|imgtext-sheet-kb*|kb-paint-appearance|next-*|atom-all*|launch-underlay|launch-underlay-top)
+              audit-md-a|audit-md-b|audit-md-mix|audit-md-matrix|audit-md-slashseq|first-line-quote|existing-mix|mix-head-bold|atom-input-overflow|caret-anchor|formula-caret|slash-head|edit-bar|caret-jump-head|atom-panel|callout-parity|home-search-kb|home-grid-cols|linex-a|linex-c1|search-hold|search-hold-raw|kb-search-*|kb-plain-field|imgtext-sheet-kb*|kb-paint-appearance|next-*|atom-all*|launch-underlay|launch-underlay-top)
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 240 || true ;;
               empty-note)
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 420 || true ;;
@@ -824,6 +824,12 @@ jobs:
               echo "ATOM-PANEL pass=$P"
               [ "$P" = "10" ] && ! grep -a -q "atom-panel .* FAIL" "audit-md-${scene}.txt" && echo "ATOM-PANEL PASS 10/10" || { echo "ATOM-PANEL FAIL"; exit 1; }
             fi
+            if [ "$scene" = "linex-c1" ]; then
+              cat "audit-md-${scene}.txt" || true
+              P=$(grep -a -c "linexc1 .* PASS" "audit-md-${scene}.txt" || true)
+              echo "LINEX-C1 pass=$P"
+              [ "$P" = "7" ] && ! grep -a -q "linexc1 .* FAIL" "audit-md-${scene}.txt" && echo "LINEX-C1 PASS 7/7" || { echo "LINEX-C1 FAIL"; exit 1; }
+            fi
             if [ "$scene" = "callout-parity" ]; then
               cat "audit-md-${scene}.txt" || true
               P=$(grep -a -c "callout-parity .* PASS" "audit-md-${scene}.txt" || true)
@@ -861,6 +867,12 @@ jobs:
               echo "LINEX-A pass=$P"
               [ "$P" = "11" ] && ! grep -a -q "linex-a .* FAIL" "audit-md-${scene}.txt" && echo "LINEX-A PASS 11/11" || { echo "LINEX-A FAIL"; exit 1; }
             fi
+            if [ "$scene" = "linex-c1" ]; then
+                          cat "audit-md-${scene}.txt" || true
+                          P=$(grep -a -c "linexc1 .* PASS" "audit-md-${scene}.txt" || true)
+                          echo "LINEX-C1 pass=$P"
+                          [ "$P" = "7" ] && ! grep -a -q "linexc1 .* FAIL" "audit-md-${scene}.txt" && echo "LINEX-C1 PASS 7/7" || { echo "LINEX-C1 FAIL"; exit 1; }
+                        fi
             if [ "$scene" = "empty-note" ]; then
               cp "$CONTAINER/Library/Application Support/diag/today.json" sim-diag.json 2>/dev/null || true
               grep -a -o 'EDIT empty-new[^"]*' sim-diag.json 2>/dev/null | tail -30 || true

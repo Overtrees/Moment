@@ -935,8 +935,9 @@ final class EditorModel: ObservableObject {
         var srcOrigFull: String = ""; var srcOrigUrl: String = ""
     }
     @Published var atomEdit: AtomEditState?
-    /// 面板/按钮行帧量测通道（线H，非 @Published）：
-    /// 呈现处回写 window 系帧，景断言按钮在框内。
+    /// 面板开启前光标快照（线X 项4，PanelFocus 单点读写）。
+    var prePanelCaret: PanelCaretSnapshot?
+    /// 面板/按钮行帧量测通道（线H）：回写 window 系帧供景断言。
     var atomPanelFrame: CGRect? = nil
     var atomPanelBtnFrame: CGRect? = nil
     /// 文本视图弱注册表（block.id → EditorTextView）：
@@ -955,26 +956,6 @@ final class EditorModel: ObservableObject {
     var slashTokenStart: Int {
         get { slashSession.tokenStart }
         set { slashSession.tokenStart = newValue }
-    }
-    var slashTokenLen: Int {
-        get { slashSession.tokenLen }
-        set { slashSession.tokenLen = newValue }
-    }
-    var slashSelStart: Int {
-        get { slashSession.selStart }
-        set { slashSession.selStart = newValue }
-    }
-    var slashSelLen: Int {
-        get { slashSession.selLen }
-        set { slashSession.selLen = newValue }
-    }
-    /// 浏览模式（入口③）：工具栏钮开面板无 token，
-    /// 快照零长 token + 当前选区预置，执行走
-    /// applySlash 单点；updateSlash 浏览态对触发块
-    /// 跳过重判，焦点离块即失效。
-    var slashBrowse: Bool {
-        get { slashSession.browse }
-        set { slashSession.browse = newValue }
     }
     /// 选区条状态（MD 菜单入口②③分流源）：当
     /// 前聚焦文本视图的选区所在块与「有非零选

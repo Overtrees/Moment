@@ -921,7 +921,9 @@ FILE_EXEMPT = {"MomentBridgeUITest.swift",
                # 自验批景（2026-12-17）：sim 夹具字面量面同性质豁免随立
                "MomentSimSelfVerify.swift",
                # 线X路A景分册（2026-12-17）：sim 夹具字面量面同性质豁免随立
-               "MomentSimLineXA.swift"}
+               "MomentSimLineXA.swift",
+               # 线X路C1景分册（2026-12-17）：sim 夹具字面量面同性质豁免随立
+               "MomentSimLineXC1.swift"}
 FUNC_SPANS = {"envHeaderText", "buildExportFile",
               "mdBlock", "htmlBlock",
               "applyInlineSlash", "applyLink",
@@ -1284,7 +1286,7 @@ for code, want in exp.items():
 sh_lines = pathlib.Path(sys.argv[2]).read_text(
     encoding="utf-8").splitlines()
 if sum(1 for ln in sh_lines
-       if "MomentSettingsAdvanced.swift" in ln) != 237:  # 合流 1.3.8 SZ216 拆 MomentHomeGridEmpty+线M MomentSimHomeGrid 入册 233→235（此前自验批入册 232→233）
+       if "MomentSettingsAdvanced.swift" in ln) != 240:  # 合流 1.3.8 SZ216 拆 MomentHomeGridEmpty+线M MomentSimHomeGrid 入册 233→235（此前自验批入册 232→233）
     ok = False
 if sum(1 for ln in sh_lines
        if '"$OUT/settings_advanced.o"' in ln) != 2:

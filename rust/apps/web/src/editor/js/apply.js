@@ -648,17 +648,53 @@
     if (rect.bottom + 6 + wrapH > vh - 8) {
       wrap.style.top = Math.max(band.top + 8, Math.min(rect.top - wrapH - 6, vh - wrapH - 8)) + 'px';
     }
+    // 开启前光标快照（线X 项4）：选区在宿主内认其
+    // 偏移，否则认原子后位；取消回焦此快照。
+    const preSel = window.getSelection();
+    let preCaret = null;
+    if (preSel && preSel.rangeCount
+        && host.contains(preSel.getRangeAt(0).startContainer)) {
+      preCaret = caretInfo(host).offset;
+    } else {
+      const pr = document.createRange();
+      pr.selectNodeContents(host);
+      pr.setEndAfter(sp);
+      preCaret = pr.toString().length;
+    }
     focusHost(ta);
     if (initialText !== undefined) {
       ta.setSelectionRange(ta.value.length, ta.value.length);
     } else ta.select();
     let done = false;
-    const commit = (save, via) => {
+    // 回焦判据（线X 项4）：焦点仍在浮层域内（事件目
+    // 标在 wrap 内或焦点已落 body）才回焦；用户已点
+    // 他段（relatedTarget/activeElement 为他可编辑
+    // 宿主）不抢——保存路经 __mnNoStealBid 令后续
+    // dom_set 只换 HTML 不落焦。
+    const focusInPanel = (target) => {
+      if (target && wrap.contains(target)) return true;
+      const ae = document.activeElement;
+      if (!ae || ae === document.body || wrap.contains(ae)) return true;
+      return !(ae.isContentEditable && ae !== host);
+    };
+    const restoreCaret = () => {
+      focusHost(host);
+      const [pn, po] = rangePoint(host, preCaret ?? 0);
+      const r = document.createRange();
+      r.setStart(pn, po);
+      r.collapse(true);
+      const s2 = window.getSelection();
+      s2.removeAllRanges();
+      s2.addRange(r);
+    };
+    const commit = (save, via, target) => {
       if (done) return;
       done = true;
       const text = ta.value;
+      const refocus = focusInPanel(target);
       closeAtomEditor();
       if (save) {
+        if (!refocus) window.__mnNoStealBid = host.dataset.bid;
         dioxus.send(JSON.stringify({
           op: 'atomEdit', id: host.dataset.bid, atomId: node.id, text,
           ...(node.type === 'callout' ? { calloutType: variant } : {}),
@@ -666,9 +702,12 @@
         }));
         mnNote('inline atom edit save via=' + via + ' type=' + node.type
           + (node.type === 'callout' ? ' variant=' + variant : '')
-          + (node.type === 'codeBlock' ? ' lang=' + (codeLang || '-') : ''));
+          + (node.type === 'codeBlock' ? ' lang=' + (codeLang || '-') : '')
+          + ' refocus=' + (refocus ? 1 : 0));
       } else {
-        mnNote('inline atom edit cancelled via=' + via);
+        if (refocus) restoreCaret();
+        mnNote('inline atom edit cancelled via=' + via
+          + ' refocus=' + (refocus ? 1 : 0));
       }
     };
     // 双钮 pointerdown 压焦点转移，同 chip：取消钮
@@ -692,7 +731,7 @@
     // 内（双钮/chip 键盘落焦）不提交。
     ta.addEventListener('blur', (be) => {
       if (be.relatedTarget && wrap.contains(be.relatedTarget)) return;
-      commit(true, 'blur');
+      commit(true, 'blur', be.relatedTarget);
     });
     mnNote('inline atom edit open type=' + node.type);
   };
@@ -1201,6 +1240,13 @@
     if (!el) return;
     el.innerHTML = html;
     decorateAtoms(el);
+    // 失焦提交防抢回（线X 项4）：用户已点他段时
+    // dom_set 只换 HTML、不落焦（一次性旗消费即清）。
+    if (window.__mnNoStealBid === bid) {
+      window.__mnNoStealBid = null;
+      mnNote('dom set no-steal bid=' + bid);
+      return;
+    }
     window.__mnFocus(bid, offset);
   };
   // 行内派生重涂（web-editor-text-run S1）：Rust 在同步

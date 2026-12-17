@@ -42,6 +42,12 @@ final class RunCoordinator: NSObject,
     /// 截断不重算——公式/代码空骨架面只裹首行
     /// 真机实证）。
     var sizeLayoutSig = ""
+    /// 属性代次（线X 项7）：storage delegate 在字体/
+    /// 段落样式直写时 bump，入布局签名；量测计数供
+    /// 景负对照（纯颜色 repaint 不得增）。
+    var attrGen = 0
+    var layoutMeasureCount = 0
+    var attrSnap: RunLayoutSig.AttrSnap?
     /// 编辑面几何记行签名（面高变化才记，量测
     /// 判读整段包裹）。
     var faceLogSig = ""
@@ -961,38 +967,4 @@ final class RunCoordinator: NSObject,
     /// ShouldBegin 否决点的游程等价形态）：游程
     /// 视图与拾起共用一视图，否决须按触点段裁
     /// 决——触点段为正在编辑段才放行选区长按，
-    /// 其余段否决、长按归 DragPressEngine 拾起
-    /// （与块面「非本块编辑中即否决」逐段同
-    /// 值）。裁决与记行同点同值（EDIT sel run
-    /// veto 行）。
-    func shouldAllowSelectionPress(
-        tv: UITextView, point: CGPoint) -> Bool {
-        guard let ed = editor else { return true }
-        // 触点 → 段：按段帧纵向定位（段帧由布局
-        // 面喂入；未喂入时以光标段近似——布局未
-        // 成的窗口内拾起亦未注册，否决从严）。
-        var hitId: String? = nil
-        let sorted = runMap.segments.sorted {
-            (segmentFrames[$0.block.id]?.minY ?? 0)
-                < (segmentFrames[$1.block.id]?.minY ?? 0)
-        }
-        for seg in sorted {
-            if let f = segmentFrames[seg.block.id],
-               point.y < f.maxY {
-                hitId = seg.block.id
-                break
-            }
-        }
-        if hitId == nil {
-            hitId = sorted.last?.block.id
-        }
-        guard let hitId else { return true }
-        let allow = ed.isEditingTextBlock(
-            hitId, isText: true)
-        DiagLog.shared.log(.info,
-            "EDIT sel run veto \(hitId) "
-            + "editing=\(allow ? 1 : 0) "
-            + "allow=\(allow ? 1 : 0)")
-        return allow
-    }
 }

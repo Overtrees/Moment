@@ -61,6 +61,7 @@ struct RunTextView: UIViewRepresentable {
         tv.adjustsFontForContentSizeCategory = true
         tv.textDragInteraction?.isEnabled = false
         tv.delegate = coord
+        tv.textStorage.delegate = coord
         // 游程布局委托（段面饰片段工厂）：委托为
         // 游程专属实例（携 RunDecorContext）；标签
         // 涂装为纯属性、无片段面（HT236 改判）。
@@ -106,8 +107,13 @@ struct RunTextView: UIViewRepresentable {
         let w = proposal.width
             ?? (UIScreen.main.bounds.width - 32)
         if let lm = tv.textLayoutManager {
-            let sig = "\(Int(w))|"
-                + "\(tv.textStorage.string.hashValue)"
+            let sig = RunLayoutSig.make(
+                width: w, height: 0,
+                textHash: tv.textStorage.string.hashValue,
+                style: tv.traitCollection
+                    .userInterfaceStyle.rawValue,
+                attrGen: context.coordinator.attrGen,
+                epoch: FontHub.shared.epoch)
             if context.coordinator.sizeLayoutSig != sig {
                 context.coordinator.sizeLayoutSig = sig
                 lm.ensureLayout(for: lm.documentRange)
@@ -637,3 +643,40 @@ struct RunTextView: UIViewRepresentable {
             coordinator: coordinator)
     }
 }
+
+extension RunCoordinator {
+    // SZ216 体量拆分迁入（自 MomentEditorRunCoordinator 选区按压裁决，纯搬移零行为变更）
+    /// 其余段否决、长按归 DragPressEngine 拾起
+    /// （与块面「非本块编辑中即否决」逐段同
+    /// 值）。裁决与记行同点同值（EDIT sel run
+    /// veto 行）。
+    func shouldAllowSelectionPress(
+        tv: UITextView, point: CGPoint) -> Bool {
+        guard let ed = editor else { return true }
+        // 触点 → 段：按段帧纵向定位（段帧由布局
+        // 面喂入；未喂入时以光标段近似——布局未
+        // 成的窗口内拾起亦未注册，否决从严）。
+        var hitId: String? = nil
+        let sorted = runMap.segments.sorted {
+            (segmentFrames[$0.block.id]?.minY ?? 0)
+                < (segmentFrames[$1.block.id]?.minY ?? 0)
+        }
+        for seg in sorted {
+            if let f = segmentFrames[seg.block.id],
+               point.y < f.maxY {
+                hitId = seg.block.id
+                break
+            }
+        }
+        if hitId == nil {
+            hitId = sorted.last?.block.id
+        }
+        guard let hitId else { return true }
+        let allow = ed.isEditingTextBlock(
+            hitId, isText: true)
+        DiagLog.shared.log(.info,
+            "EDIT sel run veto \(hitId) "
+            + "editing=\(allow ? 1 : 0) "
+            + "allow=\(allow ? 1 : 0)")
+        return allow
+    }}

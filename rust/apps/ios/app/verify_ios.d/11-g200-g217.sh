@@ -2616,7 +2616,7 @@ def need(name, cond):
 # 123.md §二；其后 SZ216 拆分 RunSpan 入
 need("GH219-1 file", len(hint) > 1000)
 need("GH219-1 build-count",
-     build.count("MomentGestureHint.swift") == 237)  # 合流 1.3.8 SZ216 拆 MomentHomeGridEmpty+线M MomentSimHomeGrid 入册 233→235（此前自验批入册 232→233）
+     build.count("MomentGestureHint.swift") == 240)  # 合流 1.3.8 SZ216 拆 MomentHomeGridEmpty+线M MomentSimHomeGrid 入册 233→235（此前自验批入册 232→233）
 need("GH219-1 build-obj",
      build.count("gesture_hint.o") == 2)
 need("GH219-1 build-primary",
@@ -4471,7 +4471,7 @@ import re
 emodel = rd("MomentEditorModel.swift")
 tview = rd("MomentEditorTextView.swift")
 coord = rd("MomentEditorTextCoordinator.swift")
-runcoord = rd("MomentEditorRunCoordinator.swift")
+runcoord = rd("MomentEditorRunCoordinator.swift") + rd("MomentEditorRunView.swift")  # SZ216 拆分随迁（2026-12-17 合流 1.3.8：shouldAllowSelectionPress 迁 RunView，判据不变）
 rowdrag = rd("MomentEditorBlockRowDrag.swift")
 drag = rd("MomentDrag.swift")
 lift = rd("MomentDragLift.swift")
@@ -4588,7 +4588,7 @@ def rd(p):
 text = rd("MomentEditorText.swift")
 tview = rd("MomentEditorTextView.swift")
 coord = rd("MomentEditorTextCoordinator.swift")
-runcoord = rd("MomentEditorRunCoordinator.swift")
+runcoord = rd("MomentEditorRunCoordinator.swift") + rd("MomentEditorRunView.swift")  # SZ216 拆分随迁（2026-12-17 合流 1.3.8：shouldAllowSelectionPress 迁 RunView，判据不变）
 dcov = rd("MomentDiagCoverage.swift")
 sel = rd("MomentBridgeScenariosWriteSelect.swift")
 problems = []
@@ -4894,7 +4894,7 @@ for code in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
 # primary 补登 + SZ216 拆 RunPaste/WidthCappedLayout 入册：206→209；
 # 第六合流 MdFace/IOS27 入册各增一遍 + AppIntents const-values 抽取遍：209→212；子页大屏批 SubpageLayout 入册 + DuoRail 补登：212→214；SZ216 拆 MomentEditorHeaderCapsule 入册增一遍：214→215；2026-12-12 四支合流 MomentSimNext 入册：215→216。
 need("MS218-8 passes",
-     sh.count("swift-frontend -frontend -c") == 240)  # 合流 1.3.8 SZ216 拆 MomentHomeGridEmpty+线M MomentSimHomeGrid 入册增两遍 236→238；此前自验批入册增一遍 235→236
+     sh.count("swift-frontend -frontend -c") == 243)  # 合流 1.3.8 SZ216 拆 MomentHomeGridEmpty+线M MomentSimHomeGrid 入册增两遍 236→238；此前自验批入册增一遍 235→236
 need("MS218-8 primary-multi",
      sh.count('-primary-file "$HERE/MomentHomeMultiSelect.swift"') == 1)
 need("MS218-8 primary-core",
@@ -5359,7 +5359,7 @@ def rd(p):
         return ""
 runmap = rd("MomentEditorRunMap.swift")
 runview = rd("MomentEditorRunView.swift")
-runcoord = rd("MomentEditorRunCoordinator.swift")
+runcoord = rd("MomentEditorRunCoordinator.swift") + rd("MomentEditorRunView.swift")  # SZ216 拆分随迁（2026-12-17 合流 1.3.8：shouldAllowSelectionPress 迁 RunView，判据不变）
 runspan = rd("MomentEditorRunSpan.swift")
 runkeys = rd("MomentEditorRunKeys.swift")
 text = rd("MomentEditorText.swift")
@@ -5468,7 +5468,7 @@ def rd(p):
     except OSError:
         return ""
 runview = rd("MomentEditorRunView.swift")
-runcoord = rd("MomentEditorRunCoordinator.swift")
+runcoord = rd("MomentEditorRunCoordinator.swift") + rd("MomentEditorRunView.swift")  # SZ216 拆分随迁（2026-12-17 合流 1.3.8：shouldAllowSelectionPress 迁 RunView，判据不变）
 runspan = rd("MomentEditorRunSpan.swift")
 runlayout = rd("MomentEditorRunLayout.swift")
 runrow = rd("MomentEditorRunRow.swift")
@@ -5555,10 +5555,12 @@ need("RD249-6 refresh-scoped",
      in body
      and "markedRanges(in: storage)" not in body)
 # RD249-7 选区行序增量枚举：全量 ensure 退役
-# （负对照）、枚举无 ensuresLayout 预热。
+# （负对照）、枚举无 ensuresLayout 预热。负对照
+# 认协调器本体文件（SZ216 拆分后 runcoord 为合
+# 读面，RunView 的片段绘制 ensure 合法不在此列）。
 need("RD249-7 lineindex-incr",
      "ensureLayout(for: lm.documentRange)"
-     not in runcoord)
+     not in rd("MomentEditorRunCoordinator.swift"))
 # RD249-8 快照捕获换原语（121 改判）：片段直
 # 绘 + 墨量回读；drawHierarchy 整面退役（负对
 # 照：运行面零残留——它只重放图层已提交内容、
@@ -5616,7 +5618,7 @@ def rd(p):
 runview = rd("MomentEditorRunView.swift")
 runlayout = rd("MomentEditorRunLayout.swift")
 runrow = rd("MomentEditorRunRow.swift")
-runcoord = rd("MomentEditorRunCoordinator.swift")
+runcoord = rd("MomentEditorRunCoordinator.swift") + rd("MomentEditorRunView.swift")  # SZ216 拆分随迁（2026-12-17 合流 1.3.8：shouldAllowSelectionPress 迁 RunView，判据不变）
 runspan = rd("MomentEditorRunSpan.swift")
 inline = rd("MomentEditorInline.swift")
 hashtag = rd("MomentEditorHashtag.swift")
@@ -5752,7 +5754,7 @@ def rd(p):
 runview = rd("MomentEditorRunView.swift")
 runlayout = rd("MomentEditorRunLayout.swift")
 runrow = rd("MomentEditorRunRow.swift")
-runcoord = rd("MomentEditorRunCoordinator.swift")
+runcoord = rd("MomentEditorRunCoordinator.swift") + rd("MomentEditorRunView.swift")  # SZ216 拆分随迁（2026-12-17 合流 1.3.8：shouldAllowSelectionPress 迁 RunView，判据不变）
 runspan = rd("MomentEditorRunSpan.swift")
 runmap = rd("MomentEditorRunMap.swift")
 inline = rd("MomentEditorInline.swift")
@@ -6012,7 +6014,7 @@ model = rd("MomentEditorModel.swift")
 modelnav = rd("MomentEditorModelNav.swift")
 modelmd = rd("MomentEditorModelMd.swift")
 modelslash = rd("MomentEditorModelSlash.swift")
-runcoord = rd("MomentEditorRunCoordinator.swift")
+runcoord = rd("MomentEditorRunCoordinator.swift") + rd("MomentEditorRunView.swift")  # SZ216 拆分随迁（2026-12-17 合流 1.3.8：shouldAllowSelectionPress 迁 RunView，判据不变）
 textcoord = rd("MomentEditorTextCoordinator.swift")
 runlayout = rd("MomentEditorRunLayout.swift")
 rowdrag = rd("MomentEditorBlockRowDrag.swift")
@@ -7357,7 +7359,7 @@ def rd(p):
 modelmd = rd("MomentEditorModelMd.swift")
 modelblocks = rd("MomentEditorModelBlocks.swift")
 textcoord = rd("MomentEditorTextCoordinator.swift")
-runcoord = rd("MomentEditorRunCoordinator.swift")
+runcoord = rd("MomentEditorRunCoordinator.swift") + rd("MomentEditorRunView.swift")  # SZ216 拆分随迁（2026-12-17 合流 1.3.8：shouldAllowSelectionPress 迁 RunView，判据不变）
 diagcov = rd("MomentDiagCoverage.swift")
 mddual = rd("MomentBridgeUITestMdDualState.swift")
 cycles = rd("MomentBridgeUITestMdDualStateCycles.swift")
@@ -7845,7 +7847,7 @@ menus = rd("MomentEditorMenus.swift") + rd("MomentEditorMdBar.swift")  # SZ216 �
 duo = rd("MomentDuoRail.swift")
 nav = rd("MomentEditorModelNav.swift")
 runkeys = rd("MomentEditorRunKeys.swift")
-runcoord = rd("MomentEditorRunCoordinator.swift")
+runcoord = rd("MomentEditorRunCoordinator.swift") + rd("MomentEditorRunView.swift")  # SZ216 拆分随迁（2026-12-17 合流 1.3.8：shouldAllowSelectionPress 迁 RunView，判据不变）
 textcoord = rd("MomentEditorTextCoordinator.swift")
 content = rd("MomentEditorViewContent.swift") + rd("MomentEditorCaretFollow.swift")  # SZ216 合读面
 model = rd("MomentEditorModel.swift")
@@ -8972,7 +8974,7 @@ need("EMPTYNOTE-8 diag-decision", "EDIT empty-new discard" in en and "EDIT empty
 scenes = src.get("MomentSimScenes.swift", "") + src.get("MomentSimEmptyNote.swift", "")
 need("EMPTYNOTE-9 sim-scene", '"empty-note"' in scenes and all(k in scenes for k in ["pristine-discard", "title-keep", "body-keep", "avatar-keep", "bg-keep", "edit-delete-discard", "tag-keep", "bgimg-keep", "undo-discard", "existing-keep"]) and scenes.count("empty-note ") >= 1)
 # EMPTYNOTE-10 遍数锚（合流 1.3.8 SZ216 拆 MomentHomeGridEmpty+线M MomentSimHomeGrid 入册 233→235；此前自验批入册 232→233）
-need("EMPTYNOTE-10 build-register", build.count("MomentEmptyNote.swift") == 237 and build.count("MomentSimEmptyNote.swift") == 237 and '-primary-file "$HERE/MomentEmptyNote.swift"' in build and '-primary-file "$HERE/MomentSimEmptyNote.swift"' in build and '"$OUT/emptynote.o"' in build and '"$OUT/simemptynote.o"' in build)
+need("EMPTYNOTE-10 build-register", build.count("MomentEmptyNote.swift") == 240 and build.count("MomentSimEmptyNote.swift") == 240 and '-primary-file "$HERE/MomentEmptyNote.swift"' in build and '-primary-file "$HERE/MomentSimEmptyNote.swift"' in build and '"$OUT/emptynote.o"' in build and '"$OUT/simemptynote.o"' in build)
 need("EMPTYNOTE-12 startup-race", "startup deferred" in en and en.count("runEmptyNewNoteStartupCleanup()") >= 1)
 need("EMPTYNOTE-11 negative-existing", "emptyNewNote" not in src.get("MomentLibraryPersist.swift", "") and en.count("func closeSession") == 1)
 print("EMPTYNOTE FAIL: " + "; ".join(problems) if problems else "EMPTYNOTE OK")
@@ -8999,7 +9001,7 @@ def need(name, cond):
 scenes = src.get("MomentSimScenes.swift", "")
 sv = src.get("MomentSimSelfVerify.swift", "")
 need("SELFVERIFY-1 scenes", all(k in scenes for k in ['"selfverify-dark"', '"selfverify-avatar"', '"selfverify-export-fail"', '"selfverify-editor-landscape"']) and all(k in sv for k in ["openSelfVerifyDarkScene", "openSelfVerifyAvatarScene", "openSelfVerifyExportFailScene", "openSelfVerifyEditorLandscapeScene"]))
-need("SELFVERIFY-2 build-register", build.count("MomentSimSelfVerify.swift") == 237 and '-primary-file "$HERE/MomentSimSelfVerify.swift"' in build and '"$OUT/simselfverify.o"' in build)
+need("SELFVERIFY-2 build-register", build.count("MomentSimSelfVerify.swift") == 240 and '-primary-file "$HERE/MomentSimSelfVerify.swift"' in build and '"$OUT/simselfverify.o"' in build)
 need("SELFVERIFY-3 editor-form-singlepoint", "duo.homeForm == .duoRail" in src.get("MomentEditorHeader.swift", "") and "if duo.hasRail" not in src.get("MomentEditorHeader.swift", ""))
 need("SELFVERIFY-4 search-gap-token", "duo.kbCapsuleGap" in src.get("MomentHomeHeader.swift", ""))
 need("SELFVERIFY-5 export-rollback-asserts", all(k in sv for k in ["fallback-valid", "file-rollback", "lib-rollback", "inject-cleared", "success-control"]))
@@ -9196,4 +9198,67 @@ if [ "$MIXMAPOUT" = "MIXMAP OK" ]; then
   ok "MIXMAP-1..10 结构化映射/正文首点映射/emitAtom四发射bodyStart/五面区间改调/成对点映射负对照/Diag groups+扩张/promote正文首/Web map_group+opaque同侧/景门"
 else
   bad "MIXMAP 物化映射机制漂移：$MIXMAPOUT"
+fi
+echo "[PANELFOCUS] 面板焦点恢复单点锁（线X 项4：开启记 prePanelCaret 快照、关闭统一 closePanel 写意图，保存落点/取消快照；三 commit 与取消点普查经单点，miss/noatom/drift 经单点恢复，草稿框 FocusState 夺焦，linkFieldFocused 提交/取消复位）"
+PFOUT=$(python3 - <<'PYEOF'
+import glob
+src = {f: open(f, encoding="utf-8").read() for f in glob.glob("*.swift")}
+all_src = "\n".join(src.values())
+prod = {f: s for f, s in src.items() if "BridgeUITest" not in f and "Sim" not in f}
+problems = []
+def need(name, cond):
+    if not cond: problems.append(name)
+pf = src.get("MomentEditorPanelFocus.swift", "")
+need("PANELFOCUS-1 snapshot-capture", "struct PanelCaretSnapshot" in pf and "func capturePanelCaret" in pf and "EDIT panel caret capture" in pf and "src=panel" in pf)
+need("PANELFOCUS-2 close-single-point", pf.count("func closePanel") == 1 and "EDIT panel close restore=" in pf and "case landing" in pf and "case snapshot" in pf)
+opens = all_src.count("capturePanelCaret(blockId:") - all_src.count("func capturePanelCaret(blockId:")
+need("PANELFOCUS-3 open-points", opens == 4)
+need("PANELFOCUS-4 commit-routes", all_src.count('via: "atom-save"') == 1 and all_src.count('via: "mark-save"') == 1 and all_src.count('via: "link-save"') == 1)
+need("PANELFOCUS-5 miss-routes", all(v in all_src for v in ['via: "atom-miss"', 'via: "atom-noatom"', 'via: "mark-miss"', 'via: "mark-drift"', 'via: "link-miss"']))
+need("PANELFOCUS-6 cancel-census", all(v in all_src for v in ['via: "atom-cancel"', 'via: "link-cancel"', 'via: "link-esc"']))
+# 生产面取消写点普查：atomEdit=nil / linkFormBlockId=nil 只许在 closePanel 单点内
+bad_writes = []
+for f, s in prod.items():
+    if f == "MomentEditorPanelFocus.swift": continue
+    if "atomEdit = nil" in s: bad_writes.append(f + ":atomEdit")
+    if "linkFormBlockId = nil" in s: bad_writes.append(f + ":linkForm")
+need("PANELFOCUS-7 no-direct-cancel-writes", not bad_writes)
+need("PANELFOCUS-8 draft-focusstate", "@FocusState var atomDraftFocused" in all_src and ".focused($atomDraftFocused)" in all_src and "atomDraftFocused = true" in all_src)
+need("PANELFOCUS-9 linkfocus-reset", all_src.count("linkFieldFocused = false") >= 3)
+need("PANELFOCUS-10 link-presentRun", 'reason: "link-apply"' in all_src)
+need("PANELFOCUS-11 sim-scene", '"linex-c1"' in all_src and "func planLineXC1()" in all_src and all_src.count("linexc1 ") >= 8)
+print("PANELFOCUS FAIL: " + "; ".join(problems) if problems else "PANELFOCUS OK")
+PYEOF
+)
+if [ "$PFOUT" = "PANELFOCUS OK" ]; then
+  ok "PANELFOCUS-1..11 快照捕获/关闭单点/四开启点/三commit经单点/miss恢复/取消普查/无直写取消/草稿夺焦/link焦点复位/link presentRun/景登记"
+else
+  bad "PANELFOCUS 面板焦点机制漂移：$PFOUT"
+fi
+
+echo "[ATTRGEN] 属性代次布局签名锁（线X 项7：storage delegate 在字体/段落样式直写时 bump attrGen、颜色不 bump；handleLayout 与双 sizeThatFits 共用 RunLayoutSig 单点含 attrGen+epoch；RunLayout 体量拆分）"
+AGOUT=$(python3 - <<'PYEOF'
+import glob
+src = {f: open(f, encoding="utf-8").read() for f in glob.glob("*.swift")}
+all_src = "\n".join(src.values())
+problems = []
+def need(name, cond):
+    if not cond: problems.append(name)
+sig = src.get("MomentEditorRunSig.swift", "")
+need("ATTRGEN-1 sig-single-point", sig.count("static func make(") == 1 and "a\\(attrGen)" in sig and "e\\(epoch)" in sig)
+need("ATTRGEN-2 layout-uses-sig", "RunLayoutSig.make(" in src.get("MomentEditorRunLayout.swift", "") and "attrGen: attrGen" in src.get("MomentEditorRunLayout.swift", ""))
+need("ATTRGEN-3 sizefits-uses-sig", src.get("MomentEditorRunView.swift", "").count("RunLayoutSig.make(") == 1 and src.get("MomentEditorText.swift", "").count("RunLayoutSig.make(") == 1)
+need("ATTRGEN-4 delegate-both", sig.count("NSTextStorageDelegate {") == 2 and sig.count("didProcessEditing") == 2 and sig.count("willProcessEditing") == 2)
+need("ATTRGEN-5 bump-gate", ".editedAttributes" in sig and "willProcessEditing" in sig and "layoutAttrsChanged" in sig and "attrs[.font]" in sig and "attrs[.paragraphStyle]" in sig and ".foregroundColor" not in sig)
+need("ATTRGEN-6 delegate-installed", all_src.count("textStorage.delegate =") == 2)
+need("ATTRGEN-7 measure-counter", "layoutMeasureCount" in all_src and "layoutMeasureCount &+= 1" in src.get("MomentEditorRunLayout.swift", ""))
+need("ATTRGEN-8 runlayout-split", "func refreshDecorContext" in sig and "func refreshDecorContext" not in src.get("MomentEditorRunLayout.swift", ""))
+need("ATTRGEN-9 sim-negative", "attrgen-color-neg" in all_src and "addAttribute(\n                .foregroundColor" in all_src)
+print("ATTRGEN FAIL: " + "; ".join(problems) if problems else "ATTRGEN OK")
+PYEOF
+)
+if [ "$AGOUT" = "ATTRGEN OK" ]; then
+  ok "ATTRGEN-1..9 sig单点含attrGen+epoch/布局与双sizeThatFits共用/双delegate装配/字体段落门颜色负对照/量测计数/拆文件/景负对照"
+else
+  bad "ATTRGEN 属性代次机制漂移：$AGOUT"
 fi

@@ -124,41 +124,6 @@ extension EditorModel {
     /// 口径）。参数化（F-13）：即时剥离（applyInline-
     /// Slash 传 slash* 快照）与提交延迟剥离（apply-
     /// Link 传 link* 快照）共用同一换算，两路落点同。
-    func adjustedSel(_ s0: Int, _ l0: Int,
-                             tokenStart ts: Int,
-                             tokenLen tl: Int) -> (Int, Int) {
-        var s = s0
-        var l = l0
-        let te = ts + tl
-        if s >= te {
-            s -= tl
-        } else if s + l > ts {
-            let overlap = min(s + l, te) - max(s, ts)
-            l = max(0, l - overlap)
-            if s > ts { s = ts }
-        }
-        return (s, l)
-    }
-
-    /// 选区首尾空白外置（Web 口径）：全空白选区不收缩。
-    func trimmedSel(_ b: BlockState, _ s: Int,
-                            _ l: Int) -> (Int, Int) {
-        let cs = Array(b.text)
-        guard l > 0, s >= 0, s + l <= cs.count
-        else { return (s, l) }
-        var lead = 0
-        while lead < l && cs[s + lead].isWhitespace {
-            lead += 1
-        }
-        var trail = 0
-        while trail < l - lead
-            && cs[s + l - 1 - trail].isWhitespace {
-            trail += 1
-        }
-        if lead + trail >= l { return (s, l) }
-        return (s + lead, l - lead - trail)
-    }
-
     /// runs 按行切分（行内标记随行保留）：以 run
     /// 文本内的 \n 为界、标记键随片段复制；行集
     /// 尾随空行按 Rust lines() 口径摘一（全文以
@@ -420,6 +385,8 @@ extension EditorModel {
             linkSelLen = slashSelLen
             linkTokenStart = slashTokenStart
             linkTokenLen = slashTokenLen
+            capturePanelCaret(blockId: b.id,
+                              via: "link-open")
             linkFormBlockId = b.id
             return
         }

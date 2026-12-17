@@ -1,0 +1,197 @@
+// ── 面板焦点恢复单点（线X 项4）──
+// 面板（原子/标记/链接表单）开启时记 prePanelCaret
+// 快照（锚块+簇偏移+选长）；关闭统一经 closePanel
+// 写落点意图：保存以提交落点恢复、取消/未命中以快
+// 照恢复。三 commit 与全部取消点只经此点写意图，
+// 不再各写 focus/pending（旧形态取消只清会话、焦
+// 点辞面板后无落点，tv 失焦不回、光标跳段首）。
+import Foundation
+import SwiftUI
+import UIKit
+
+extension EditorModel {
+    /// 面板开启前光标快照（簇口径，与 pending 同域）。
+    struct PanelCaretSnapshot {
+        var blockId: String
+        var offset: Int
+        var selLen: Int
+    }
+    /// 关闭恢复形态：landing=提交落点；snapshot=开启
+    /// 前快照（取消/未命中）；none=不落焦（MD 预览
+    /// 面板保预览态）。
+    enum PanelRestore {
+        case landing(blockId: String, offset: Int,
+                     selLen: Int)
+        case snapshot
+        case none
+    }
+    /// 开启点快照捕获单点：活 tv 选区换算簇偏移
+    /// （游程经 RunMap locate、块面直换）；tv 不可达
+    /// 回退 pending 意图/段首，恒有账不空。
+    func capturePanelCaret(blockId: String,
+                           via: String) {
+        var off = pendingCaretOffset ?? 0
+        var len = pendingSelectionLength
+        if let tv = tvForBlock(blockId) {
+            let sel = tv.selectedRange
+            if let rc = tv.runCoordinator,
+               let loc = rc.runMap.locate(sel.location),
+               loc.block.id == blockId {
+                off = Self.charOffset(
+                    text: loc.block.text,
+                    utf16: loc.local)
+                len = Self.charOffset(
+                    text: loc.block.text,
+                    utf16: loc.local + sel.length) - off
+            } else if tv.runCoordinator == nil,
+                      let b = blockById(blockId) {
+                off = Self.charOffset(text: b.text,
+                                      utf16: sel.location)
+                len = Self.charOffset(
+                    text: b.text,
+                    utf16: sel.location + sel.length) - off
+            }
+        }
+        prePanelCaret = PanelCaretSnapshot(
+            blockId: blockId, offset: max(0, off),
+            selLen: max(0, len))
+        DiagLog.shared.log(.info,
+            "EDIT panel caret capture \(blockId) "
+            + "at=\(max(0, off))+\(max(0, len)) "
+            + "via=\(via) src=panel")
+    }
+    /// UTF16 偏移 → 簇偏移（块文本域钳制）。
+    static func charOffset(text: String,
+                           utf16: Int) -> Int {
+        let u = max(0, min(utf16, text.utf16.count))
+        return String(decoding: text.utf16.prefix(u),
+                      as: UTF16.self).count
+    }
+    func blockById(_ id: String) -> BlockState? {
+        if let b = blocks.first(where: { $0.id == id }) {
+            return b
+        }
+        for l in blocks where l.isList {
+            if let it = l.itemStates.first(
+                where: { $0.id == id }) { return it }
+        }
+        return nil
+    }
+    /// 面板关闭单点：清会话 + 按恢复形态写落点意图
+    /// （focusBlockId/pending 三件同写，present 由
+    /// 调用方按提交形态补）。快照缺失/锚块已亡回退
+    /// 落点块段首并记行，不静默丢焦。
+    func closePanel(restore: PanelRestore,
+                    via: String) {
+        let wasAtom = atomEdit != nil
+        atomEdit = nil
+        linkFormBlockId = nil
+        var target: (String, Int, Int)? = nil
+        var mode = "none"
+        switch restore {
+        case .landing(let bid, let off, let len):
+            target = (bid, off, len); mode = "landing"
+        case .snapshot:
+            mode = "snapshot"
+            if let s = prePanelCaret,
+               blockById(s.blockId) != nil {
+                target = (s.blockId, s.offset, s.selLen)
+            }
+        case .none:
+            break
+        }
+        prePanelCaret = nil
+        if let (bid, off, len) = target {
+            let cap = blockById(bid)?.text.count ?? 0
+            focusBlockId = bid
+            focusCaretEnd = false
+            pendingCaretOffset = min(max(off, 0), cap)
+            pendingSelectionLength = max(0, len)
+            // 同拍呈现投递：面板辞焦后仅写意图靠
+            // 认领管线在斜杠在位时不达（link-cancel
+            // 景实证 fr=0），present 单点同拍落焦。
+            presentRun(anchorId: bid,
+                       reason: "panel-close")
+        }
+        DiagLog.shared.log(.info,
+            "EDIT panel close restore=\(mode) "
+            + "via=\(via) atom=\(wasAtom ? 1 : 0) "
+            + "to=\(target?.0 ?? "-") "
+            + "at=\(target?.1 ?? -1)+\(target?.2 ?? 0) "
+            + "src=panel")
+    }
+}
+
+extension EditorModel {
+    // SZ216 体量拆分迁入（自 MomentEditorModel 斜杠会话代理、MomentEditorModelSlash 选区助手，纯搬移零行为变更）
+    var slashTokenLen: Int {
+        get { slashSession.tokenLen }
+        set { slashSession.tokenLen = newValue }
+    }
+    var slashSelStart: Int {
+        get { slashSession.selStart }
+        set { slashSession.selStart = newValue }
+    }
+    var slashSelLen: Int {
+        get { slashSession.selLen }
+        set { slashSession.selLen = newValue }
+    }
+    /// 浏览模式（入口③）：工具栏钮开面板无 token，
+    /// 快照零长 token + 当前选区预置，执行走
+    /// applySlash 单点；updateSlash 浏览态对触发块
+    /// 跳过重判，焦点离块即失效。
+    var slashBrowse: Bool {
+        get { slashSession.browse }
+        set { slashSession.browse = newValue }
+    }
+    func adjustedSel(_ s0: Int, _ l0: Int,
+                             tokenStart ts: Int,
+                             tokenLen tl: Int) -> (Int, Int) {
+        var s = s0
+        var l = l0
+        let te = ts + tl
+        if s >= te {
+            s -= tl
+        } else if s + l > ts {
+            let overlap = min(s + l, te) - max(s, ts)
+            l = max(0, l - overlap)
+            if s > ts { s = ts }
+        }
+        return (s, l)
+    }
+
+    /// 选区首尾空白外置（Web 口径）：全空白选区不收缩。
+    func trimmedSel(_ b: BlockState, _ s: Int,
+                            _ l: Int) -> (Int, Int) {
+        let cs = Array(b.text)
+        guard l > 0, s >= 0, s + l <= cs.count
+        else { return (s, l) }
+        var lead = 0
+        while lead < l && cs[s + lead].isWhitespace {
+            lead += 1
+        }
+        var trail = 0
+        while trail < l - lead
+            && cs[s + l - 1 - trail].isWhitespace {
+            trail += 1
+        }
+        if lead + trail >= l { return (s, l) }
+        return (s + lead, l - lead - trail)
+    }
+
+}
+
+extension EditorView {
+    // SZ216 体量拆分迁入（自 MomentEditorViewPanels 面板帧探针，纯搬移零行为变更）
+    var panelFrameProbe: some View {
+        GeometryReader { geo in Color.clear
+            .onAppear { editor.atomPanelFrame = geo.frame(in: .global) }
+            .onChange(of: geo.frame(in: .global)) { editor.atomPanelFrame = $0 } }
+    }
+    var panelBtnFrameProbe: some View {
+        GeometryReader { geo in Color.clear
+            .onAppear { editor.atomPanelBtnFrame = geo.frame(in: .global) }
+            .onChange(of: geo.frame(in: .global)) { editor.atomPanelBtnFrame = $0 } }
+    }
+
+}

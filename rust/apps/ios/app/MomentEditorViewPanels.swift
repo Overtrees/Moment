@@ -767,17 +767,6 @@ extension EditorView {
     /// 保存双钮；草稿清空语义见 commit 单点。
     /// 面板/按钮行帧探针（线H）：window 系帧回
     /// 写模型通道，景断言按钮底 ≤ 面板底−边距。
-    var panelFrameProbe: some View {
-        GeometryReader { geo in Color.clear
-            .onAppear { editor.atomPanelFrame = geo.frame(in: .global) }
-            .onChange(of: geo.frame(in: .global)) { editor.atomPanelFrame = $0 } }
-    }
-    var panelBtnFrameProbe: some View {
-        GeometryReader { geo in Color.clear
-            .onAppear { editor.atomPanelBtnFrame = geo.frame(in: .global) }
-            .onChange(of: geo.frame(in: .global)) { editor.atomPanelBtnFrame = $0 } }
-    }
-
     func atomEditPanel(maxH: CGFloat)
         -> some View {
         // 按钮行钉底（线H）：滚动区只含标题/chip/URL/
@@ -942,6 +931,7 @@ extension EditorView {
                                       lineWidth: 1)
                 }
                 .scrollContentBackground(.hidden)
+                .focused($atomDraftFocused)
         }
         // 内容自然高+按钮账（44+10+24）回写
         // atomPanelH；测整面板封顶后长不回来。
@@ -957,7 +947,9 @@ extension EditorView {
             HStack(spacing: 8) {
                 Spacer()
                 Button(Lang.t("action.cancel")) {
-                    editor.atomEdit = nil
+                    editor.closePanel(
+                        restore: .snapshot,
+                        via: "atom-cancel")
                     DiagLog.shared.log(.info,
                         "EDIT atom edit cancel")
                 }
@@ -988,6 +980,7 @@ extension EditorView {
         .overlayCard()
         .background { panelFrameProbe }
         .onAppear {
+            atomDraftFocused = true
             DiagLog.shared.log(.info,
                 "EDIT atom panel layout type="
                 + (editor.atomEdit?.type ?? "-")

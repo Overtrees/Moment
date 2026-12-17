@@ -37,7 +37,7 @@ export PATH=$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin:$HOME/tools
   "$OUT/weather.o" \
   "$OUT/textsize.o" \
   "$OUT/export_context.o" "$OUT/export_files.o" "$OUT/export_styles.o" "$OUT/export_chrome.o" "$OUT/export_inlines.o" "$OUT/export_blocks.o" "$OUT/export_html.o" "$OUT/export_markdown.o" "$OUT/export_pdf.o" "$OUT/bridge_export_probe.o" "$OUT/bridge_export_probe_fixture.o" "$OUT/bridge_export_probe_pdf.o" "$OUT/bridge_export_probe_bg.o" "$OUT/bridge_export_probe_pixel.o" "$OUT/export_pdf_draw.o" "$OUT/export_pdf_draw_blocks.o" "$OUT/export_pdf_draw_flow.o" "$OUT/export_pdf_draw_media.o" "$OUT/input_latency.o" \
-  "$OUT/gesture_hint.o" "$OUT/editor_inline.o" "$OUT/editor_inline_highlight.o" "$OUT/editor_runmap.o" "$OUT/editor_runview.o" "$OUT/editor_runcoord.o" "$OUT/editor_runpaste.o" "$OUT/editor_runspan.o" "$OUT/editor_runkeys.o" "$OUT/editor_runlayout.o" "$OUT/editor_rundecor.o" "$OUT/editor_runrow.o" \
+  "$OUT/gesture_hint.o" "$OUT/editor_inline.o" "$OUT/editor_inline_highlight.o" "$OUT/editor_runmap.o" "$OUT/editor_runview.o" "$OUT/editor_runcoord.o" "$OUT/editor_runpaste.o" "$OUT/editor_runspan.o" "$OUT/editor_runkeys.o" "$OUT/editor_runlayout.o" "$OUT/editor_runsig.o" "$OUT/editor_rundecor.o" "$OUT/editor_runrow.o" \
   "$OUT/video.o" \
   "$OUT/imgpage.o" \
   "$OUT/diag.o" "$OUT/ios27.o" \
@@ -61,10 +61,10 @@ export PATH=$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin:$HOME/tools
   "$OUT/library.o" "$OUT/library_load.o" "$OUT/library_deletion.o" "$OUT/library_persist.o" "$OUT/library_backup.o" "$OUT/library_links.o" "$OUT/library_types.o" "$OUT/library_seed.o" "$OUT/home_derive.o" "$OUT/home_avatar.o" "$OUT/home_scroll.o" "$OUT/home_listrows.o" "$OUT/home_grid.o" "$OUT/home_grid_empty.o" "$OUT/home_multiselect.o" "$OUT/multi_export_core.o" \
   "$OUT/persistedledger.o" \
   "$OUT/editorview.o" "$OUT/editor_blockrow.o" "$OUT/editor_header.o" "$OUT/editor_header_capsule.o" "$OUT/editor_menus.o" "$OUT/editor_mdbar.o" \
-  "$OUT/editorview_panels.o" "$OUT/editorview_content.o" "$OUT/editor_caretfollow.o" \
+  "$OUT/editorview_panels.o" "$OUT/editor_panelfocus.o" "$OUT/editorview_content.o" "$OUT/editor_caretfollow.o" \
   "$OUT/editormodel.o" "$OUT/editormodel_trace.o" "$OUT/editormodel_md.o" "$OUT/editor_modelmd_handoff.o" "$OUT/editor_mixmap.o" "$OUT/editormodel_history.o" "$OUT/editormodel_blocks.o" "$OUT/editormodel_nav.o" "$OUT/editormodel_slash.o" "$OUT/editormodel_slashdetect.o" "$OUT/editormodel_slashcmds.o" "$OUT/editormodel_cards.o" "$OUT/editormodel_dragexport.o" \
   "$OUT/icons.o" \
-  "$OUT/home.o" "$OUT/simscenes.o" "$OUT/simkbscenes.o" "$OUT/simkbcorner.o" "$OUT/simhomegrid.o" "$OUT/simkbcornerdump.o" "$OUT/simsearchrotate.o" "$OUT/simlinexa.o" "$OUT/simauditmd.o" "$OUT/simslashseq.o" "$OUT/simauditplain.o" "$OUT/simnext.o" "$OUT/caretenter.o" "$OUT/simkbavoid.o" "$OUT/mixheadbold.o" "$OUT/undoblocks.o" "$OUT/caretjump.o" "$OUT/calloutparity.o" "$OUT/emptynote.o" "$OUT/simemptynote.o" "$OUT/simselfverify.o" \
+  "$OUT/home.o" "$OUT/simscenes.o" "$OUT/simkbscenes.o" "$OUT/simkbcorner.o" "$OUT/simhomegrid.o" "$OUT/simkbcornerdump.o" "$OUT/simsearchrotate.o" "$OUT/simlinexa.o" "$OUT/simlinexc1.o" "$OUT/simauditmd.o" "$OUT/simslashseq.o" "$OUT/simauditplain.o" "$OUT/simnext.o" "$OUT/caretenter.o" "$OUT/simkbavoid.o" "$OUT/mixheadbold.o" "$OUT/undoblocks.o" "$OUT/caretjump.o" "$OUT/calloutparity.o" "$OUT/emptynote.o" "$OUT/simemptynote.o" "$OUT/simselfverify.o" \
   "$OUT/homeperf.o" \
   "$OUT/homeheader.o" \
   "$OUT/homerows.o" \

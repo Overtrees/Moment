@@ -763,8 +763,13 @@ extension EditorView {
                 // radius 999；取消钮边 --border-color，
                 // 提交钮边透明（同盒）。
                 Button(Lang.t("action.cancel")) {
-                    // 回命令列表（Web 口径，与 Esc 同）。
-                    editor.linkFormBlockId = nil
+                    // 回命令列表（Web 口径，与 Esc 同）：
+                    // 经关闭单点以快照恢复 tv 焦点，
+                    // 斜杠会话在位不变。
+                    linkFieldFocused = false
+                    editor.closePanel(
+                        restore: .snapshot,
+                        via: "link-cancel")
                 }
                 .font(FontFactory.font(size: f13, weight: .bold))
                 .foregroundStyle(T.textMain)
@@ -789,10 +794,12 @@ extension EditorView {
         .overlayCard()
         .background { panelFrameProbe }
         .onAppear { linkFieldFocused = true }
+        .onDisappear { linkFieldFocused = false }
     }
 
     private func submitLinkForm() {
         if editor.applyLink(url: ui.linkDraft) {
+            linkFieldFocused = false
             ui.linkDraft = ""
             ui.linkError = false
         } else {
