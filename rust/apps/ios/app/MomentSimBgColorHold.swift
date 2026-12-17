@@ -93,31 +93,44 @@ extension AuditMdRunner {
                             top + 30)
             }
         }
+        // 导出面板误开恢复：点导出头返回钮回菜单
+        // （面板同锚位宽 246、返回钮在左上 46
+        // 钮位，认 menuPanelFrame 左上推算，仅
+        // 恢复路用）。
+        step(0.3) {
+            guard let ui = self.bgcUI,
+                  ui.showMenu, ui.showExport,
+                  let f = ui.menuPanelFrame else {
+                return
+            }
+            self.bgcTap("expback-\(tag)",
+                        f.minX + 30, f.minY + 30)
+        }
         stepWait(30, {
             guard let ui = self.bgcUI,
-                  ui.showMenu,
-                  let f = ui.menuPanelFrame else {
+                  ui.showMenu, !ui.showExport,
+                  let f = ui.bgRowFrame else {
                 return false
             }
             return f.height > 0 && f.width > 0
         }) { _ in
             let ui = self.bgcUI
-            let f = ui?.menuPanelFrame ?? .zero
-            // 背景行纵位认面板实测帧底缘上 35（帧为
-            // 窗坐标）：旧式 top+56+menuPanelH 在
-            // Duo 折叠面帧顶与估式脱钩时落空（CI
-            // 50024190599 定因：开表两试皆空后
-            // bgDotFrames 越界 trap）。
-            let bgY = f.height > 0 ? f.maxY - 35
-                : (62 + 56 + (ui?.menuPanelH ?? 272)
-                    - 35)
-            self.log("bgcolor bgrow-frame tag=\(tag)"
-                + " f=\(Int(f.minX)),\(Int(f.minY))"
-                + ",\(Int(f.width))x\(Int(f.height))"
-                + " panelH=\(Int(ui?.menuPanelH ?? -1))"
-                + " showMenu=\(ui?.showMenu == true ? 1 : 0)")
-            self.bgFlush()
-            self.bgcTap("bgrow-\(tag)", f.midX, bgY)
+            // 背景行真点认行实测帧中心（bgRowFrame
+            // 量测通道）：面板帧推算在开动画期陈
+            // 旧落错行（CI 50037584257 c0 落导出
+            // 行定因）。
+            if let f = ui?.bgRowFrame, f.width > 0 {
+                self.log("bgcolor bgrow-frame tag=\(tag)"
+                    + " f=\(Int(f.minX)),\(Int(f.minY))"
+                    + ",\(Int(f.width))x\(Int(f.height))"
+                    + " showMenu=\(ui?.showMenu == true ? 1 : 0)")
+                self.bgFlush()
+                self.bgcTap("bgrow-\(tag)", f.midX, f.midY)
+            } else {
+                let f = ui?.menuPanelFrame ?? .zero
+                self.bgcTap("bgrow-\(tag)", f.midX,
+                            f.maxY - 35)
+            }
         }
         stepWait(30, {
             guard let ui = self.bgcUI,

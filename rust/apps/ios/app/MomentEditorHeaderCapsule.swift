@@ -185,6 +185,28 @@ var moreBtnAnchor: some View {
 }
 
 
+/// 帧量测修饰器（自检真点通道）：把宿主面
+/// .global 帧回写闭包，非 @Published 量测
+/// 纪律（与 menuPanelFrame 同型）。
+struct FrameMeasure: ViewModifier {
+    let report: (CGRect) -> Void
+    func body(content: Content) -> some View {
+        content.background {
+            GeometryReader { geo in
+                Color.clear
+                    .onAppear {
+                        report(geo.frame(in: .global))
+                    }
+                    .onChange(
+                        of: geo.frame(in: .global)
+                    ) { f in
+                        report(f)
+                    }
+            }
+        }
+    }
+}
+
 /// 无文本面打开收键盘呈现层单点
 /// （fix_ios_editor_popup_kb）：全部入口经
 /// 状态位收口，不逐钮打补丁；文本 adjunct

@@ -427,6 +427,12 @@ struct EditorView: View {
         /// 布局安全区脱钩，估式落空实证 CI
         /// 50030099753）。
         var moreBtnFrame: CGRect? = nil
+        /// 菜单背景行帧（window 坐标，行面
+        /// GeometryReader 回写，非 @Published
+        /// 量测通道）：自检真点认实测行帧，不
+        /// 认面板帧推算（开动画期面板帧陈旧
+        /// 推算落错行实证 CI 50037584257）。
+        var bgRowFrame: CGRect? = nil
     }
 
     // 编辑页口径（Web .detail/.editor-fab/.editor-title-dock）：

@@ -484,6 +484,10 @@ extension EditorView {
                         ui.showBgSheet = true
                     }
                     .padding(.top, 4)
+                    // 背景行帧量测（自检真点通道）。
+                    .modifier(FrameMeasure {
+                        ui.bgRowFrame = $0
+                    })
                 }
                 .padding(7)
                 .frame(width: 246)
