@@ -46,6 +46,7 @@ extension ListView {
                 case "headings", "caret-blank":
                     openVerifyScene(scene)
                 case "home-many": openHomeManyScene()
+                case "home-grid-cols": openHomeGridColsScene()
                 case "home-search": openHomeManyScene(search: "")
                 case "home-search-hit":
                     openHomeManyScene(search: "旅行")

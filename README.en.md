@@ -75,7 +75,7 @@ $$
 
 ### 👀 Read
 - Home is grouped by time, with pinning and expand/collapse for long groups, and full-text search at the top covers Chinese and English alike
-- Portrait phones keep the timeline list; on landscape, tablets, and wide desktops the home becomes a card grid (three columns, four from 1100px up). When there is enough width, the editor becomes two-column, while narrow landscape screens keep the editor single-column: in two-column mode each column is an independent container you can edit, scroll, and mix blocks in separately — no block ever spans both columns; saving, undo/redo, and export preserve the left-to-right content order
+- Portrait phones keep the timeline list; from 600px up the home becomes a card grid (two columns, three from 768px, four from 1100px; narrow landscape follows the same formula). When there is enough width, the editor becomes two-column, while narrow landscape screens keep the editor single-column: in two-column mode each column is an independent container you can edit, scroll, and mix blocks in separately — no block ever spans both columns; saving, undo/redo, and export preserve the left-to-right content order
 - Tap an image to open its image page at full size; double-tap or pinch to zoom, and GIFs play automatically
 - Image-text cards detect file types automatically: images show the original, other files open on tap
 - Returning from the editor, the home view slides in following from the right

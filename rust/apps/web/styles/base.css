@@ -501,11 +501,13 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
 }
 
 
-/* Mynote 专属看板密度：窄屏竖屏保留时间线胶囊；横屏与宽屏切换为三列方形笔记卡。 */
-@media (min-width: 768px), (orientation: landscape) and (max-height: 560px) {
+/* Mynote 专属看板密度：窄屏竖屏保留时间线胶囊；宽≥600 与横屏切换为方形笔记卡网格。
+   列数公式与 iOS syncHomeSize 同值（2026-12-17 二列网格）：≥1100 四列、≥768 三列、余二列；
+   600 与 chromeScale 1.18 档同界，横屏小宽（667）二列顺带修复卡宽低于舒适带。 */
+@media (min-width: 600px), (orientation: landscape) and (max-height: 560px) {
     .container {
         display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         align-items: start;
         gap: 14px;
         padding-left: 24px;
@@ -743,6 +745,13 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
     }
 }
 
+
+/* 3 列阈值 768（2026-12-17 二列网格：600–767 二列、768 起三列，与 iOS 同值）。 */
+@media (min-width: 768px) {
+    .container {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
 
 /* 4 列阈值 1100（2026-12-10 网格优化，与 iOS
    syncHomeSize 同值）：1280 才切时容器 1240 封顶
