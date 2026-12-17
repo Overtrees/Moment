@@ -316,10 +316,11 @@ extension AuditMdRunner {
             case "fallback": needle = "b"
             default: return nil
             }
-            guard let w = UIApplication.shared
+            let winScene = UIApplication.shared
                 .connectedScenes
                 .compactMap { $0 as? UIWindowScene }
-                .first?.windows.first,
+                .first
+            guard let w = winScene?.windows.first,
                 let tv = walk(w),
                 let s = tv.attributedText?.string
             else { return nil }
