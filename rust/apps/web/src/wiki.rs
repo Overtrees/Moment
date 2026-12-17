@@ -23,14 +23,14 @@ pub fn memo_wiki_targets(memo: &Memo) -> HashSet<String> {
         diag::log_once(
             &format!("wiki-targets-skipped:{}", memo.id),
             "WIKI",
-            &format!("memo {} wiki targets 0 (all skipped)", memo.id),
+            &format!("memo {} wiki targets 0 (all skipped) src=wiki", memo.id),
         );
     }
     if !out.is_empty() {
         diag::log_once(
             &format!("wiki-targets:{}:{}", memo.id, out.len()),
             "WIKI",
-            &format!("memo {} wiki targets {}", memo.id, out.len()),
+            &format!("memo {} wiki targets {} src=wiki", memo.id, out.len()),
         );
     }
     out

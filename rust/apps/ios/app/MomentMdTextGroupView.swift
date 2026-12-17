@@ -279,7 +279,7 @@ struct MdTextGroupView: UIViewRepresentable {
             // 字形命中守卫（线G）：characterIndex 对空白点钳制最近字符，落点须在行片段外扩 8/6pt 内，防空白误映射进编辑劫持会话。
             var lineRect = tv.layoutManager.lineFragmentUsedRect(forGlyphAt: tv.layoutManager.glyphIndexForCharacter(at: idx), effectiveRange: nil)
             lineRect.origin.x += tv.textContainerInset.left - tv.textContainer.lineFragmentPadding; lineRect.origin.y += tv.textContainerInset.top
-            guard lineRect.insetBy(dx: -8, dy: -6).contains(point) else { DiagLog.shared.log(.info, "EDIT md char tap miss idx=\(idx)"); return false }
+            guard lineRect.insetBy(dx: -8, dy: -6).contains(point) else { DiagLog.shared.log(.info, "EDIT md char tap miss idx=\(idx) src=md-view"); return false }
             if let n = s.attribute(
                 Marks.mathTapIndexKey, at: idx,
                 effectiveRange: nil) as? Int,

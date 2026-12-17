@@ -308,7 +308,7 @@ enum ClipboardInlines {
             -> [[String: Any]]? {
             DiagLog.shared.log(.info,
                 "EDIT clip paste reject why=\(why)"
-                + " bytes=\(data.count)")
+                + " bytes=\(data.count) src=editor-paste")
             return nil
         }
         guard data.count <= maxBytes else {
@@ -529,7 +529,7 @@ extension EditorModel {
                 + " changed=\(changed)"
                 + " chars=\(chars)"
                 + " deferred=\(deferred)"
-                + " cap=\(maxSegments)/\(maxChars)")
+                + " cap=\(maxSegments)/\(maxChars) src=editor-md")
         }
     }
 

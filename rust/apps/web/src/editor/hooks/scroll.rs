@@ -51,7 +51,7 @@ use_effect(move || {
                     diag::log_once(
                         "s7-guard",
                         "EDIT",
-                        "scrolled flip suppressed while editing title (S7)",
+                        "scrolled flip suppressed while editing title (S7) src=editor-scroll",
                     );
                 }
             } else if (y > 30.0) != (*ed_scroll.peek() > 30.0) {
@@ -82,7 +82,7 @@ use_effect(move || {
             // 并在菜单/导出在场时回记结果行（链路留痕）。
             if prog {
                 if *show_export.read() || *menu_open.read() {
-                    diag::log("EDIT", &format!("app scroll y={y:.0} -> menu close skipped"));
+                    diag::log("EDIT", &format!("app scroll y={y:.0} -> menu close skipped src=editor-scroll"));
                 }
             } else if *show_export.read() {
                 animate_export_close(show_export, export_closing, menu_open, export_gen, export_anim, export_to_menu, false);

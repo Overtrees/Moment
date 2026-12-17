@@ -790,7 +790,7 @@
       // 时 user-select:none，防系统选区抢跑（仅本次按压，
       // 双击选词不受影响）。
       if (kind === 'text' && caretInUnit(u)) {
-        mnNote('drag veto: caret in text unit (touch)');
+        mnNote('drag veto: caret in text unit (touch) src=editor-js-bridge');
         return;
       }
       press = { unit: u, pointerId: e.pointerId, x: e.clientX, y: e.clientY, type: 'touch', kind, timer: 0 };
@@ -818,7 +818,7 @@
     // 下次 pointerdown）。
     if (press.kind === 'text') {
       if (d2 > 36) {
-        mnNote('drag veto: text press moved >6px (selection)');
+        mnNote('drag veto: text press moved >6px (selection) src=editor-js-bridge');
         pressNote('press cancel move');
         clearPress();
       }

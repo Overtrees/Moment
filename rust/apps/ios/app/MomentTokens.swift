@@ -685,7 +685,7 @@ enum GlassFace {
             + (system ? "system" : "composite")
             + " reason=" + reason
             + " os=\(v.majorVersion).\(v.minorVersion).\(v.patchVersion)"
-            + " reduceTransparency=\(reduce ? 1 : 0)")
+            + " reduceTransparency=\(reduce ? 1 : 0) src=design-glass")
     }
 }
 

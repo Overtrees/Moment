@@ -369,7 +369,7 @@ extension BridgeCoordinator {
                 ? "no_pid" : "sign_failed"
             DiagLog.shared.log(.warn,
                 "BRIDGE revoke relay=skipped "
-                + "reason=\(why)")
+                + "reason=\(why) src=bridge-pairing")
         }
         identity.clearPairing()
         identity.deleteDeviceKey()

@@ -291,7 +291,7 @@ enum PdfDrawEngine {
     /// draw 失败出口单点（自然失败与受控注入共用）。
     static func failDraw(reason: String) -> URL? {
         DiagLog.shared.log(.error,
-            "PDF draw failed: \(reason)")
+            "PDF draw failed: \(reason) src=export-pdf")
         return nil
     }
 

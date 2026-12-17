@@ -613,7 +613,7 @@ enum InlineDerive {
             block: block, markedRange: markedRange)
         if let n = res.inlineMarks {
             DiagLog.shared.log(.info,
-                "EDIT inline mark \(block.id) n=\(n)")
+                "EDIT inline mark \(block.id) n=\(n) src=editor-mark")
         }
         res.tags = HashtagTagPaint.refresh(
             storage: storage, range: range,

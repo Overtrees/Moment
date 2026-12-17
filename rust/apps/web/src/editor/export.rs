@@ -87,7 +87,7 @@ pub(super) fn animate_export_close(
             // 已被更新的关闭/重开取代，本回调作废（弃置记行，
             // feat_web_diag_decision_coverage：此前静默、面板
             // 不收口时无从分辨是弃置还是丢失）
-            diag::log("EDIT", &format!("export close discarded: stale gen {gen}"));
+            diag::log("EDIT", &format!("export close discarded: stale gen {gen} src=editor-export"));
             return;
         }
         show_export.set(false);
@@ -142,7 +142,7 @@ pub(super) fn settle_export_on_resume(
             show_export.set(false);
             export_closing.set(false);
             export_anim.set(EXPORT_ANIM_IDLE);
-            diag::log("EDIT", "export panel closed on resume");
+            diag::log("EDIT", "export panel closed on resume src=editor-export");
             if !back_to_menu {
                 menu_open.set(false);
                 spawn(async move {
@@ -199,7 +199,7 @@ pub(super) fn begin_export_open(
             // 开场期间已被关闭/重开取代：不得把关闭中的
             // 面板翻回可见，也不再装焦点/陷阱（弃置记行，
             // feat_web_diag_decision_coverage）
-            diag::log("EDIT", &format!("export open discarded: stale gen {gen}"));
+            diag::log("EDIT", &format!("export open discarded: stale gen {gen} src=editor-export"));
             return;
         }
         export_closing.set(false);
@@ -1411,7 +1411,7 @@ pub(crate) fn memo_to_markdown(
             // 以空文档面回落（标题行仍出），不静默。
             diag::log(
                 "EDIT",
-                &format!("export md doc serialize failed: {e}"),
+                &format!("export md doc serialize failed: {e} src=editor-export"),
             );
             Value::Array(Vec::new())
         }

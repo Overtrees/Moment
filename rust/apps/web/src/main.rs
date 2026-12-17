@@ -718,7 +718,7 @@ impl Nav {
         diag::log(
             "APP",
             &format!(
-                "subpage layout tier={tier} page={page} vw={vw} vh={vh} col={col} wide={wide} scale={scale}"
+                "subpage layout tier={tier} page={page} vw={vw} vh={vh} col={col} wide={wide} scale={scale} src=boot"
             ),
         );
     }
@@ -774,7 +774,7 @@ impl Nav {
                     // 作废，TRANS 只有命中行、读不出弃置发生过。
                     diag::log(
                         "APP",
-                        &format!("TRANS editor unload discarded: stale gen={g}"),
+                        &format!("TRANS editor unload discarded: stale gen={g} src=trans"),
                     );
                 }
                 if let Some((id, restore)) = hit {
@@ -857,7 +857,7 @@ impl Nav {
                     // 代际弃置记行（feat_web_diag_decision_coverage）。
                     diag::log(
                         "APP",
-                        &format!("TRANS page unload discarded: stale gen={g}"),
+                        &format!("TRANS page unload discarded: stale gen={g} src=trans"),
                     );
                 }
                 if let Some((name, dest)) = hit {
@@ -939,7 +939,7 @@ impl Nav {
             diag::log_once(
                 &format!("nav-go-noop-{target}"),
                 "APP",
-                &format!("nav go noop: already on {target}"),
+                &format!("nav go noop: already on {target} src=boot"),
             );
             return;
         }
@@ -976,7 +976,7 @@ impl Nav {
             diag::log_once(
                 &format!("nav-back-noop-{dest}"),
                 "APP",
-                &format!("nav go_back noop: cur={cur} dest={dest}"),
+                &format!("nav go_back noop: cur={cur} dest={dest} src=boot"),
             );
             return;
         }
@@ -1650,7 +1650,7 @@ fn run_stock_migration(raw: &mut serde_json::Value) -> StockLoadOutcome {
     if !valid {
         diag::log(
             "APP",
-            "MIGRATE d3 aborted: validation failed, stock untouched",
+            "MIGRATE d3 aborted: validation failed, stock untouched src=migrate",
         );
         return StockLoadOutcome {
             changed: false,
@@ -3413,7 +3413,7 @@ fn App() -> Element {
                                 };
                                 diag::log(
                                     "APP",
-                                    &format!("seed guide refresh skipped: {reason}"),
+                                    &format!("seed guide refresh skipped: {reason} src=seed"),
                                 );
                             }
                             // 种子置顶一次性调整（pin-guide）：
@@ -3452,7 +3452,7 @@ fn App() -> Element {
                                 // 跳过记行（feat_web_diag_decision_coverage）。
                                 diag::log(
                                     "APP",
-                                    "seed pin swap skipped: preconditions unmet",
+                                    "seed pin swap skipped: preconditions unmet src=seed",
                                 );
                             }
                             // 种子播种判定（2026-12-03
@@ -3473,7 +3473,7 @@ fn App() -> Element {
                             diag::log(
                                 "APP",
                                 &format!(
-                                    "seed gate memos={} settled={}",
+                                    "seed gate memos={} settled={} src=seed",
                                     parsed.memos.len(),
                                     parsed.seed_demo_backfilled
                                 ),
@@ -3491,7 +3491,7 @@ fn App() -> Element {
                                 parsed.seed_demo_backfilled = true;
                                 diag::log(
                                     "APP",
-                                    "seed gate stamped stock library (marker migration)",
+                                    "seed gate stamped stock library (marker migration) src=seed",
                                 );
                                 true
                             } else {
@@ -3502,7 +3502,7 @@ fn App() -> Element {
                             if seed_planted {
                                 diag::log(
                                     "APP",
-                                    "seed planted (empty library, 8 memos)",
+                                    "seed planted (empty library, 8 memos) src=boot",
                                 );
                             }
                             // 块混搭种子篇存量一次性追加
@@ -3518,7 +3518,7 @@ fn App() -> Element {
                             diag::log(
                                 "APP",
                                 &format!(
-                                    "seed mix append changed={} present={} settled={}",
+                                    "seed mix append changed={} present={} settled={} src=boot",
                                     seed_mix_changed,
                                     mix_present,
                                     parsed.seed_mix_appended
@@ -3533,7 +3533,7 @@ fn App() -> Element {
                             diag::log(
                                 "APP",
                                 &format!(
-                                    "seed studio append changed={} present={} settled={}",
+                                    "seed studio append changed={} present={} settled={} src=boot",
                                     seed_studio_changed,
                                     studio_present,
                                     parsed.seed_studio_appended
@@ -3570,7 +3570,7 @@ fn App() -> Element {
                                             diag::log(
                                                 "APP",
                                                 &format!(
-                                                    "QUARANTINE holds {holds} entries key={}",
+                                                    "QUARANTINE holds {holds} entries key={} src=quarantine",
                                                     idb::QUARANTINE_KEY
                                                 ),
                                             );
@@ -3598,7 +3598,7 @@ fn App() -> Element {
                                         quarantine_blocked = true;
                                         diag::log(
                                             "APP",
-                                            "QUARANTINE store failed; stock write-back skipped",
+                                            "QUARANTINE store failed; stock write-back skipped src=quarantine",
                                         );
                                     }
                                 }
@@ -3681,7 +3681,7 @@ fn App() -> Element {
                         ),
                         Err(e) => diag::log_warn(
                             "APP",
-                            &format!("seed sample persist failed: {e:?}"),
+                            &format!("seed sample persist failed: {e:?} src=seed"),
                         ),
                     }
                 }
@@ -3726,11 +3726,11 @@ fn App() -> Element {
                     // 此前静默（含命中篇在回收集被排除的情形）。
                     diag::log(
                         "APP",
-                        &format!("deep link open={open} -> miss (not found or recycled)"),
+                        &format!("deep link open={open} -> miss (not found or recycled) src=boot"),
                     );
                 }
                 if let Some(id) = hit {
-                    diag::log("APP", &format!("deep link open={open} -> {id}"));
+                    diag::log("APP", &format!("deep link open={open} -> {id} src=boot"));
                     // 与 open_memo 同口径（S1）：存当前滚动位置
                     //（启动时为 0）并回顶，再打开
                     let y = web_sys::window()
@@ -4049,7 +4049,7 @@ fn App() -> Element {
         persist::register_new_note_gate(&now.to_string(), initial);
         diag::log(
             "APP",
-            &format!("new memo id={now} deferred persist (discard if unedited)"),
+            &format!("new memo id={now} deferred persist (discard if unedited) src=new-note"),
         );
         open_memo(now.to_string());
     };
@@ -4215,7 +4215,7 @@ fn App() -> Element {
                                         // 误读为数据损坏。
                                         Ok(None) => snapshot_export_state.set(4),
                                         Err(e) => {
-                                            diag::log("EXPORT", &format!("snapshot failed: {e}"));
+                                            diag::log("EXPORT", &format!("snapshot failed: {e} src=export"));
                                             snapshot_export_state.set(3);
                                         }
                                     }
@@ -4830,7 +4830,7 @@ fn App() -> Element {
                                             diag::log(
                                                 "EDIT",
                                                 &format!(
-                                                    "new note discard via=wiki-nav id={src} fingerprint equal"
+                                                    "new note discard via=wiki-nav id={src} fingerprint equal src=new-note"
                                                 ),
                                             );
                                             let envelope = {
@@ -4876,7 +4876,7 @@ fn App() -> Element {
                                             diag::log(
                                                 "EDIT",
                                                 &format!(
-                                                    "new note keep via=wiki-nav id={src} diff={}",
+                                                    "new note keep via=wiki-nav id={src} diff={} src=new-note",
                                                     fp.diff_fields(&initial)
                                                         .join(",")
                                                 ),
@@ -4945,7 +4945,7 @@ fn App() -> Element {
                                 diag::log(
                                     "WIKI",
                                     &format!(
-                                        "create '{requested}' id={now} deferred persist (discard if unedited)"
+                                        "create '{requested}' id={now} deferred persist (discard if unedited) src=new-note"
                                     ),
                                 );
                                 open_memo(now.to_string());
@@ -5764,7 +5764,7 @@ fn LanguageView(
                                         move |_| {
                                             if i18n::current() == code {
                                                 // 同语言跳过记行（feat_web_diag_decision_coverage）。
-                                                diag::log("LANG", &format!("apply {code} skipped: already current"));
+                                                diag::log("LANG", &format!("apply {code} skipped: already current src=i18n"));
                                                 return;
                                             }
                                             failed.set(false);

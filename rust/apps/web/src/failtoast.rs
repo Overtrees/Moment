@@ -72,7 +72,7 @@ fn show(kind: &'static str, message: &str, detail: &str, cap: usize) {
     crate::diag::log(
         "FAILTOAST",
         &format!(
-            "show {kind} msg={}{}",
+            "show {kind} msg={}{} src=failtoast",
             trunc_chars(message, 300),
             if det.is_empty() {
                 String::new()

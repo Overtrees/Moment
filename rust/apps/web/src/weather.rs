@@ -99,28 +99,28 @@ pub fn cached() -> Option<WeatherData> {
     let d: serde_json::Value = match serde_json::from_str(&raw) {
         Ok(v) => v,
         Err(_) => {
-            diag::log("WEATHER", "cache discard reason=parse");
+            diag::log("WEATHER", "cache discard reason=parse src=weather");
             return None;
         }
     };
     if d.get("v").and_then(|v| v.as_i64()) != Some(CACHE_VERSION) {
-        diag::log("WEATHER", "cache discard reason=version");
+        diag::log("WEATHER", "cache discard reason=version src=weather");
         return None;
     }
     if d.get("lang").and_then(|v| v.as_str()) != Some(crate::i18n::current().as_str()) {
-        diag::log("WEATHER", "cache discard reason=lang");
+        diag::log("WEATHER", "cache discard reason=lang src=weather");
         return None;
     }
     let Some(ts) = d.get("ts").and_then(|v| v.as_f64()) else {
-        diag::log("WEATHER", "cache discard reason=field");
+        diag::log("WEATHER", "cache discard reason=field src=weather");
         return None;
     };
     if js_sys::Date::now() - ts > CACHE_TTL_MS {
-        diag::log("WEATHER", "cache discard reason=ttl");
+        diag::log("WEATHER", "cache discard reason=ttl src=weather");
         return None;
     }
     if d.get("temp").and_then(|v| v.as_i64()).is_none() {
-        diag::log("WEATHER", "cache discard reason=field");
+        diag::log("WEATHER", "cache discard reason=field src=weather");
         return None;
     }
     Some(WeatherData {
@@ -256,7 +256,7 @@ pub async fn fetch_weather() -> Option<WeatherData> {
     if IN_FLIGHT.swap(true, std::sync::atomic::Ordering::SeqCst) {
         // 并发弃置记行（feat_web_diag_decision_coverage）：
         // 此前静默回 None，天气不出时分不出「在飞被弃」与「链失败」。
-        diag::log("WEATHER", "fetch skipped: already in flight");
+        diag::log("WEATHER", "fetch skipped: already in flight src=weather");
         return None;
     }
     let out = fetch_weather_inner().await;
@@ -286,7 +286,7 @@ async fn fetch_weather_inner() -> Option<WeatherData> {
         }
     };
     let Some((lat, lng)) = coords else {
-        diag::log("WEATHER", "locate failed (gps + ip)");
+        diag::log("WEATHER", "locate failed (gps + ip) src=weather");
         return None;
     };
     let key = qweather_key();
@@ -294,7 +294,7 @@ async fn fetch_weather_inner() -> Option<WeatherData> {
         // 与原版仓库构建同行为：无注入 key 不发请求
         // （原版此门在彩云兜底之前——无和风 key 时彩云
         // 亦不走，单体原文同序）。
-        diag::log_warn("WEATHER", "no api key injected, skip qweather");
+        diag::log_warn("WEATHER", "no api key injected, skip qweather src=weather");
         return None;
     }
     if let Some(w) = fetch_qweather(lat, lng, &key, &ip_city).await {
@@ -325,18 +325,18 @@ async fn fetch_qweather(
         "https://jq3dna235e.re.qweatherapi.com/v7/weather/now?location={lng},{lat}&key={key}&lang={lang}"
     );
     let Some(qw) = fetch_json(&now_url).await else {
-        diag::log("WEATHER", "qweather now failed");
+        diag::log("WEATHER", "qweather now failed src=weather");
         return None;
     };
     let (temp, condition) = match moment_core::weather::parse_qweather_now(&qw) {
         QweatherNowParse::Ok { temp, condition } => (temp, condition),
         QweatherNowParse::MissingNow => {
             // now 缺失静默转彩云此前无行（feat_web_diag_decision_coverage）。
-            diag::log("WEATHER", "qweather now missing, falling back to caiyun");
+            diag::log("WEATHER", "qweather now missing, falling back to caiyun src=weather");
             return None;
         }
         QweatherNowParse::BadTemp => {
-            diag::log("WEATHER", "qweather temp unparsable, falling back to caiyun");
+            diag::log("WEATHER", "qweather temp unparsable, falling back to caiyun src=weather");
             return None;
         }
         // Rejected（401/403）/ BadCode / BadText：
@@ -344,7 +344,7 @@ async fn fetch_qweather(
         // （BadText 为 A6 分叉裁定新失败面：text 缺
         // 失旧以空串继续、现转彩云，见 core 注账）。
         _ => {
-            diag::log("WEATHER", "qweather now failed");
+            diag::log("WEATHER", "qweather now failed src=weather");
             return None;
         }
     };
@@ -363,7 +363,7 @@ async fn fetch_qweather(
     }
     if city.is_empty() {
         // 反查失败回落记行（feat_web_diag_decision_coverage）。
-        diag::log("WEATHER", "city lookup failed, falling back to ip city");
+        diag::log("WEATHER", "city lookup failed, falling back to ip city src=weather");
         city = ip_city.to_string();
     }
     let w = WeatherData {
@@ -390,7 +390,7 @@ async fn fetch_qweather(
 async fn fetch_caiyun(lat: f64, lng: f64, ip_city: &str) -> Option<WeatherData> {
     let key = caiyun_key();
     if key.is_empty() {
-        diag::log("WEATHER", "caiyun fallback skipped (no key)");
+        diag::log("WEATHER", "caiyun fallback skipped (no key) src=weather");
         return None;
     }
     let url = format!(
@@ -409,7 +409,7 @@ async fn fetch_caiyun(lat: f64, lng: f64, ip_city: &str) -> Option<WeatherData> 
         condition,
     } = parsed
     else {
-        diag::log("WEATHER", "caiyun fallback failed");
+        diag::log("WEATHER", "caiyun fallback failed src=weather");
         return None;
     };
     let w = WeatherData {

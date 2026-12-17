@@ -184,7 +184,7 @@ enum ExportContextBuilder {
             // 策记行留账（红线第 9 条），导出按平
             // 色续行、不阻断。
             DiagLog.shared.log(.error,
-                "EXPORT bg missing fid=\(fid)")
+                "EXPORT bg missing fid=\(fid) src=export")
         }
         let traits = UITraitCollection(
             userInterfaceStyle: dark ? .dark : .light)

@@ -762,7 +762,7 @@ extension EditorModel {
         pendingSelectionLength = 0
         pendingSpanRestore = nil
         DiagLog.shared.log(.info,
-            "EDIT focus revoke \(revoked) via=\(via)")
+            "EDIT focus revoke \(revoked) via=\(via) src=editor-focus")
     }
 
     /// 跨段选区恢复投递（线X C2 项6）：present-
@@ -782,7 +782,7 @@ extension EditorModel {
         } else {
             DiagLog.shared.log(.warn,
                 "EDIT undo span-restore miss "
-                + "\(span.blockId)..\(span.endBlockId)")
+                + "\(span.blockId)..\(span.endBlockId) src=editor-run")
         }
     }
 

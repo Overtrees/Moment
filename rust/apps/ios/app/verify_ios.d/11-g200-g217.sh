@@ -1649,6 +1649,7 @@ for m in re.finditer(r"DiagCoverageEntry\(", cov):
     e["exempt"] = field_str("exempt")
     e["decision"] = field_arr("decision")
     e["decisionNote"] = field_str("decisionNote")
+    e["srcExempt"] = field_arr("srcExempt")
     # mcp 允许 Swift 形态的相邻字面量 + 拼接：
     # 连读全部段（单字面量解析会只得首段）。
     mm = re.search(r"mcp:\s*", seg)
@@ -1688,15 +1689,52 @@ all_lits = module_literals(sorted(texts.keys()))
 
 def anchor_hit(lits, a):
     for L in lits:
-        if not L.startswith(a):
-            continue
-        if len(L) == len(a):
-            return True
-        if not (a[-1].isascii() and a[-1].isalpha()):
-            return True
-        if L[len(a)] not in _string.ascii_letters:
+        if fmt_anchor_match(L, a):
             return True
     return False
+
+def module_anchor_candidates(files):
+    # B3 改判：锚可跨字面量分段（fmt 由多段拼接），
+    # 候选 = 单段字面量 ∪ 每记行点拼接 fmt。
+    cands = []
+    for f in files:
+        text = texts.get(f, "")
+        for a, b in call_spans(
+                text,
+                r"DiagLog\.shared\.(?:log|logOnce|logErrorOnce)\("):
+            span = text[a:b + 1]
+            lits = literals(span)
+            cands.extend(lits)
+            lm = re.search(r"\.(info|warn|error|trace)\b", span)
+            if lm:
+                i = 0; parts = []
+                while i < len(span):
+                    c = span[i]
+                    if c == "/" and i + 1 < len(span) and span[i + 1] == "/":
+                        j = span.find("\n", i); i = len(span) if j < 0 else j; continue
+                    if c == '"':
+                        lit, ni = read_string(span, i)
+                        if i >= lm.end():
+                            parts.append(lit)
+                        i = ni; continue
+                    i += 1
+                cands.append("".join(parts))
+            else:
+                cands.append("".join(lits))
+    return cands
+
+def fmt_anchor_match(fmt, a):
+    # B3 改判（2026-12-17）：行首插值占位（如宿主
+    # 前缀 \(host)）不击败锚登记——剥除行首占位
+    # 与空格后做前缀+词界匹配，判据其余不变。
+    L = fmt.lstrip("\x00 ")
+    if not L.startswith(a):
+        return False
+    if len(L) == len(a):
+        return True
+    if not (a[-1].isascii() and a[-1].isalpha()):
+        return True
+    return L[len(a)] not in _string.ascii_letters
 
 # 场景注册表：桥场景 id + UITest 场景 name
 scenario_ids = set()
@@ -1731,7 +1769,7 @@ for e in entries:
     mod = e["module"]
     if e["exempt"]:
         continue
-    lits = module_literals(e["files"])
+    lits = module_anchor_candidates(e["files"])
     if e["decision"]:
         for a in e["decision"]:
             if not anchor_hit(lits, a):
@@ -1772,6 +1810,96 @@ for e in entries:
             problems.append(
                 f"{mod}: mcp unknown kind {kind!r}")
 
+# B3 src 全域普查（2026-12-17 改判）：L1 记行点
+# = 非 trace 级 DiagLog 记行点中，fmt 命中本模块
+# decision 锚或决策词表者。每点须 fmt 含 src=
+# 来源面字段，或命中本模块 srcExempt 登记锚；
+# srcExempt 锚须实存于一个无 src 的 L1 点且理由
+# 非空（过期豁免判红）。trace 级属 L3 流水、
+# 分级豁免不入普查。负对照：摘任一 src= → 恰红
+# 一；给已有 src 的点加豁免 → 过期豁免恰红一；
+# 新增决策词行不带 src 不登记 → 恰红一。
+SRC_KW = ["discard", "skip", "deny", "stale", "drop",
+          "frozen", "notrun", "reject", "suppress",
+          "gate", "coalesce", "defer", "abort",
+          "veto", "fallback", "degrade", "expire",
+          "timeout", "miss", "decision", "verdict",
+          "reveal", "blocked", "hold", "retry",
+          "cancel", "ignore", "bail", "unavailable",
+          "failed"]
+
+def call_sites(text):
+    out = []
+    for a, b in call_spans(
+            text,
+            r"DiagLog\.shared\.(?:log|logOnce|logErrorOnce)\("):
+        span = text[a:b + 1]
+        lm = re.search(r"\.(info|warn|error|trace)\b", span)
+        level = lm.group(1) if lm else "error"
+        lits = literals(span)
+        if lm:
+            # fmt = 级别 token 之后的字面量拼接
+            # （logOnce 的键字面量在级别之前）
+            pos = 0
+            fmt_lits = []
+            # 逐字面量定位：重扫 span 取位置
+            i = 0
+            spans_lit = []
+            while i < len(span):
+                c = span[i]
+                if c == "/" and i + 1 < len(span) and span[i + 1] == "/":
+                    j = span.find("\n", i); i = len(span) if j < 0 else j; continue
+                if c == '"':
+                    lit, ni = read_string(span, i)
+                    spans_lit.append((lit, i)); i = ni; continue
+                i += 1
+            fmt = "".join(l for l, p in spans_lit if p >= lm.end())
+        else:
+            fmt = "".join(lits)
+        line = text.count("\n", 0, a) + 1
+        out.append((line, level, fmt))
+    return out
+
+for e in entries:
+    mod = e["module"]
+    if e["exempt"]:
+        continue
+    exempts = []
+    for item in e.get("srcExempt", []):
+        if "|" not in item:
+            problems.append(f"{mod}: srcExempt 缺理由分隔 {item!r}")
+            continue
+        ea, er = item.split("|", 1)
+        if not er.strip():
+            problems.append(f"{mod}: srcExempt 理由为空 {item!r}")
+        exempts.append(ea)
+    exempt_used = set()
+    for f in e["files"]:
+        text = texts.get(f, "")
+        for line, level, fmt in call_sites(text):
+            if level == "trace":
+                continue
+            is_anchor = any(fmt_anchor_match(fmt, a)
+                            for a in e["decision"])
+            low = fmt.lower()
+            is_kw = any(re.search(r"\b" + k, low)
+                        for k in SRC_KW)
+            if not (is_anchor or is_kw):
+                continue
+            if "src=" in fmt:
+                continue
+            hit = [ea for ea in exempts
+                   if fmt_anchor_match(fmt, ea)]
+            if hit:
+                exempt_used.update(hit)
+                continue
+            problems.append(
+                f"{mod}: L1 记行点缺 src {f}:{line} {fmt[:60]!r}")
+    for ea in exempts:
+        if ea not in exempt_used:
+            problems.append(
+                f"{mod}: srcExempt 过期或锚失效 {ea!r}")
+
 if problems:
     for p in problems:
         print("DD211 " + p)
@@ -1780,7 +1908,7 @@ print("DD211 OK")
 PYEOF
 )
 if [ "$DD211OUT" = "DD211 OK" ]; then
-  ok "DD211 诊断决策层覆盖全过（21 非豁免模块 × 决策锚实存/判读归属 + MCP 路径逐 token 验真）"
+  ok "DD211 诊断决策层覆盖全过（21 非豁免模块 × 决策锚实存/判读归属 + MCP 路径逐 token 验真 + B3 src 全域普查：L1 记行点 src 齐全/豁免登记有效）"
 else
   bad "DD211 诊断决策层覆盖漂移：$DD211OUT"
 fi

@@ -148,7 +148,7 @@ pub(in crate::editor) fn use_history_watch(
                     diag::log(
                         "EDIT",
                         &format!(
-                            "hist watch: registered {:?} step idx={}",
+                            "hist watch: registered {:?} step idx={} src=editor-history-watch",
                             kind,
                             *hist_idx.peek()
                         ),

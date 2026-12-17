@@ -69,7 +69,7 @@ struct RunTextView: UIViewRepresentable {
             lm.delegate = coord.layoutDelegate
             DiagLog.shared.logOnce(
                 "edit-hashtag-layout-ok", .info,
-                "EDIT hashtag layout delegate=1")
+                "EDIT hashtag layout delegate=1 src=editor-hashtag")
         }
         tv.onLayoutSubviews = { [weak coord] in
             coord?.handleLayout()
@@ -387,7 +387,7 @@ struct RunTextView: UIViewRepresentable {
             if coord.reloadSkipSig != skipKey {
                 coord.reloadSkipSig = skipKey
                 DiagLog.shared.log(.info,
-                    "EDIT run reload-skip why=\(why)")
+                    "EDIT run reload-skip why=\(why) src=editor-run")
             }
         } else {
             // 无变更轮：内容核对无异、签名消费。
@@ -533,7 +533,7 @@ struct RunTextView: UIViewRepresentable {
             where: { $0.id == targetId }) else {
             DiagLog.shared.log(.warn,
                 "EDIT focus claim skip \(targetId) "
-                + "why=non-member")
+                + "why=non-member src=editor-focus")
             return
         }
         if coordinator.focusClaimFor != targetId {
@@ -543,7 +543,7 @@ struct RunTextView: UIViewRepresentable {
         guard tv.window != nil else {
             DiagLog.shared.log(.warn,
                 "EDIT focus claim skip \(targetId) "
-                + "why=no-window")
+                + "why=no-window src=editor-focus")
             return
         }
         DiagLog.shared.crumb(
@@ -677,6 +677,6 @@ extension RunCoordinator {
         DiagLog.shared.log(.info,
             "EDIT sel run veto \(hitId) "
             + "editing=\(allow ? 1 : 0) "
-            + "allow=\(allow ? 1 : 0)")
+            + "allow=\(allow ? 1 : 0) src=editor-run")
         return allow
     }}

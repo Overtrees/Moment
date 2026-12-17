@@ -783,7 +783,7 @@ final class StatusBarEngine {
             pixelDeferServed = true
             DiagLog.shared.log(.info,
                 "STATUSBAR fallback surface="
-                + "\(surface.rawValue) px=\(pixelDeferPx)")
+                + "\(surface.rawValue) px=\(pixelDeferPx) src=statusbar")
             return (fallback, false, pixelDeferPx)
         }
         pixelDeferSince = now
@@ -796,7 +796,7 @@ final class StatusBarEngine {
         }
         DiagLog.shared.log(.info,
             "STATUSBAR defer surface="
-            + "\(surface.rawValue) px=\(px)")
+            + "\(surface.rawValue) px=\(px) src=statusbar")
         let work = DispatchWorkItem { [weak self] in
             self?.evaluate()
         }

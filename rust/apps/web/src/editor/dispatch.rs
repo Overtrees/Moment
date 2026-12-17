@@ -240,7 +240,7 @@ pub(super) fn handle_bridge_msg(
             // 桥内决策回传（feat_web_diag_decision_coverage）：
             // JS 侧仲裁/守卫否决经 __mnNote 发来，收口记行。
             let note = v.get("note").and_then(|x| x.as_str()).unwrap_or("");
-            diag::log("EDIT", &format!("js note: {note}"));
+            diag::log("EDIT", &format!("js note: {note} src=editor-dispatch"));
         }
         "undo" | "redo" => {
             let sync = v.get("sync").map(|s| s.to_string());
@@ -536,7 +536,7 @@ pub(super) fn handle_bridge_msg(
                     Err(why) => {
                         diag::log(
                             "EDIT",
-                            &format!("clip paste reject why={why}"),
+                            &format!("clip paste reject why={why} src=editor-dispatch"),
                         );
                         None
                     }
@@ -624,7 +624,7 @@ pub(super) fn handle_bridge_msg(
             }
             panel.set(None);
             link_for.set(Some(bid.to_string()));
-            diag::log("EDIT", &format!("slash link form {bid}"));
+            diag::log("EDIT", &format!("slash link form {bid} src=editor-dispatch"));
         }
         "slashClose" => {
             if panel.read().is_some() {
@@ -781,7 +781,7 @@ pub(super) fn handle_bridge_msg(
                 diag::log(
                     "EDIT",
                     &format!(
-                        "inline face edit miss {bid} kind={kind} occ={occurrence}"
+                        "inline face edit miss {bid} kind={kind} occ={occurrence} src=editor-dispatch"
                     ),
                 );
             }
@@ -945,7 +945,7 @@ pub(super) fn handle_bridge_msg(
             if !applied {
                 diag::log_warn(
                     "EDIT",
-                    &format!("inline atom edit discarded: atom {atom_id} gone in {bid}"),
+                    &format!("inline atom edit discarded: atom {atom_id} gone in {bid} src=editor-dispatch"),
                 );
             }
         }
@@ -1062,7 +1062,7 @@ pub(super) fn handle_bridge_msg(
                 diag::log_once(
                     &format!("focus-block-{bid}"),
                     "EDIT",
-                    &format!("focus block {bid}"),
+                    &format!("focus block {bid} src=editor-dispatch"),
                 );
             }
         }
@@ -1154,7 +1154,7 @@ pub(super) fn handle_bridge_msg(
                     Err(why) => {
                         diag::log(
                             "EDIT",
-                            &format!("clip paste reject why={why}"),
+                            &format!("clip paste reject why={why} src=editor-dispatch"),
                         );
                         None
                     }
@@ -1288,7 +1288,7 @@ pub(super) fn handle_bridge_msg(
                 let size = bytes.len();
                 let Some(blob) = crate::blobio::blob_from_bytes(&bytes, &mime)
                 else {
-                    diag::log("EDIT", "pasteImage: blob construct failed");
+                    diag::log("EDIT", "pasteImage: blob construct failed src=editor-dispatch");
                     return;
                 };
                 drop(bytes);
@@ -1318,7 +1318,7 @@ pub(super) fn handle_bridge_msg(
                             &crate::i18n::t("attach.save_failed"),
                             Some(&format!("{e:?}")),
                         );
-                        diag::log("EDIT", "pasteImage: blob read failed");
+                        diag::log("EDIT", "pasteImage: blob read failed src=editor-dispatch");
                         return;
                     }
                     Err(crate::attach::StoreErr::Put(e)) => {
@@ -1326,7 +1326,7 @@ pub(super) fn handle_bridge_msg(
                             &crate::i18n::t("attach.save_failed"),
                             Some(&format!("{e:?}")),
                         );
-                        diag::log("EDIT", "pasteImage: idb put failed");
+                        diag::log("EDIT", "pasteImage: idb put failed src=editor-dispatch");
                         return;
                     }
                 };
@@ -1412,7 +1412,7 @@ pub(super) fn handle_bridge_msg(
                 }
             }
         }
-        _ => diag::log("EDIT", &format!("unknown op: {op}")),
+        _ => diag::log("EDIT", &format!("unknown op: {op} src=editor-dispatch")),
     }
     // 智能前缀扫描（原版在输入防抖尾部跑：文本落模型后扫
     // 全 doc 转首个命中段落）。挂在文本类消息（打字同步/

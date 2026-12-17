@@ -688,7 +688,7 @@
     // 常态点图面按定案不开选图器（防误触），此前该路无
     // 任何行、Diag 读不出门禁拦下过；只记行、不改落点。
     if (!cardEditing && t.closest('.itc-img-wrap, .itr-img, .gallery-grid img, .atomic-placeholder')) {
-      mnNote('card gate: image tap in normal state, picker blocked bid=' + bid);
+      mnNote('card gate: image tap in normal state, picker blocked bid=' + bid + ' src=editor-js-bridge');
     }
     if (wtype === 'imgTextCard' || wtype === 'imageTextRow') {
       if (t.closest('.itc-text, .itr-text')) {

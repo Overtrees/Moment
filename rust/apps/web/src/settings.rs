@@ -261,7 +261,7 @@ pub(crate) fn SettingsView(
         diag::log_once(
             &format!("backup-stale:{}", backup_fresh_label),
             "BACKUP",
-            &format!("freshness stale shown: {backup_fresh_label}"),
+            &format!("freshness stale shown: {backup_fresh_label} src=settings"),
         );
     }
     // 进/出场（原版 SettingsView 口径）：动画只挂内容层，
@@ -746,7 +746,7 @@ pub(crate) fn BackupView(
                                                 // 覆盖门（B-2）：声明附件缺条目在
                                                 // 校验段即拒，不进确认弹窗——落库
                                                 // 只会留悬空引用。
-                                                diag::log("IMPORT", &format!("validate incomplete attachments missing={} ids={}", vpkg.missing_attachments.len(), vpkg.missing_attachments.join(",")));
+                                                diag::log("IMPORT", &format!("validate incomplete attachments missing={} ids={} src=settings", vpkg.missing_attachments.len(), vpkg.missing_attachments.join(",")));
                                                 push_history("restore", false, &i18n::t("backup.hist_import_failed"), &name);
                                                 toast.show("error", i18n::t("status.import_incomplete"));
                                             }
@@ -1065,7 +1065,7 @@ async fn apply_import(
         Ok((pkg, _)) if !pkg.missing_attachments.is_empty() => {
             // 覆盖门（B-2）：与校验段同判据的落库前最后一
             // 道——声明附件缺条目整包拒绝、现有数据未动。
-            diag::log("IMPORT", &format!("incomplete attachments missing={} ids={}", pkg.missing_attachments.len(), pkg.missing_attachments.join(",")));
+            diag::log("IMPORT", &format!("incomplete attachments missing={} ids={} src=settings", pkg.missing_attachments.len(), pkg.missing_attachments.join(",")));
             push_history("restore", false, &i18n::t("backup.hist_import_failed"), &file_name);
             toast.show("error", i18n::t("status.import_incomplete"));
         }
@@ -1190,7 +1190,7 @@ async fn build_export_zip(
             None => {
                 diag::log(
                     "EXPORT",
-                    &format!("attachment {id} listed but unreadable, skipped"),
+                    &format!("attachment {id} listed but unreadable, skipped src=settings"),
                 );
             }
         }
@@ -1226,7 +1226,7 @@ async fn apply_merge_import(
         diag::log(
             "IMPORT",
             &format!(
-                "merge incomplete attachments missing={} ids={}",
+                "merge incomplete attachments missing={} ids={} src=settings",
                 pkg.missing_attachments.len(),
                 pkg.missing_attachments.join(",")
             ),
@@ -1386,7 +1386,7 @@ async fn handle_export(
         None => {
             // 清单回落记行（feat_web_diag_decision_coverage）：
             // 此前全坏回落空清单恒静默，导出缺附件登记读不出因。
-            diag::log("EXPORT", "manifest parse failed, exporting with empty manifest");
+            diag::log("EXPORT", "manifest parse failed, exporting with empty manifest src=settings");
             Default::default()
         }
     };

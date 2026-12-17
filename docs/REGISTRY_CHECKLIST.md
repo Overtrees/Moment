@@ -17,7 +17,7 @@
 | 2 ★ | I5 全量 CJK 门（[9]） | 全 App `*.swift` 中文字符串字面量逐个归类：界面文案走五语语言包键；数据值/日志值按「文件 + 值集」限定归类并注沿革 | verify [9]（静态段） |
 | 3 ★ | MD64 承载额度（[231]） | 新图面/媒体面：动图走 AnimImageView 的消费计数、静态图 `Image(uiImage:` 的 HOMEALL 残留额度、降采样带桶调用点计数 | verify [231]（静态段） |
 | 4 ★ | AX218 裁定册（[232]） | 新 Button：有无障碍标签，或 label 为自定义视图时入普查 REGISTRY 裁定；新 onTapGesture 面：处置（已治/遮罩隐藏/登记豁免）；新图面命中点随 imageFaceA11y 收口 | verify [232]（静态段） |
-| 5 ★ | DiagCoverage（DC181 [181] / DD211 [211]） | 新文件/新模块/新注册面/新桥景：`MomentDiagCoverage.swift` 的 entries 认领（文件恰一、注册面恰一、探针恰一）+ 记行锚实存 + decision 决策记行（或 decisionNote）+ 来源面字段核对（同机制多消费面决策行须带 src 面字段、字段缺失判诊断缺陷）+ mcp token 验真 | verify [181]/[211]（静态段） |
+| 5 ★ | DiagCoverage（DC181 [181] / DD211 [211]） | 新文件/新模块/新注册面/新桥景：`MomentDiagCoverage.swift` 的 entries 认领（文件恰一、注册面恰一、探针恰一）+ 记行锚实存 + decision 决策记行（或 decisionNote）+ 来源面字段核对（B3 全域化：全部 L1 记行点须带 `src=` 面字段或登记 srcExempt 带理由，面名认宿主/触发事实，trace 级 L3 豁免；字段缺失判诊断缺陷）+ mcp token 验真 | verify [181]/[211]（静态段）；Web 同口径 §54（diag_coverage.manifest 第六段 srcExempt） |
 | 6 ★ | 五语语言包（[9]/[198]） | 新 UI 文案键五语齐补才许引用；值非空、值 ≠ 键名；a11y 键另入 AX218-1 清单 | verify [9]/[198]（静态段） |
 | 7 | 构建接线（build-app2） | 新 Swift 文件入构建遍；`MomentDiagCoverage.swift` 在构建脚本的出现计数（DC181-1 钉 178；0.9.112 合流随 PDF 单次生成重构删补录两文件改判 178→176，HT236 线新增两文件各一遍 primary 再改判 176→178、全册计数锁同步）随接线增减同步改判；总遍数期望归 [240] MS218-8（静态段），改判须同步其血统注记 | verify [181]/[240]（静态段）+ [242] 拼接语法（静态段）+ 构建冒烟 |
 | 8 | 工厂种子与指南 | 种子集篇目/试行条（原生 g 序 / Web dg 序）增删同步双端与 [214]/[220] 锁；已播种不回填口径不变 | verify [214]/[220] |

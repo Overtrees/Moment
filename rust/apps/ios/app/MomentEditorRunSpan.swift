@@ -228,7 +228,7 @@ extension RunCoordinator {
         DiagLog.shared.log(.info,
             "EDIT spanpaste collapse head=\(head.id) "
             + "tail=\(tail.id) del=\(deleted) "
-            + "caret=\(caretChar)")
+            + "caret=\(caretChar) src=editor-run")
         return (head, beforeRuns, afterRuns, caretChar)
     }
 
@@ -312,7 +312,7 @@ extension RunCoordinator {
         DiagLog.shared.log(.info,
             "EDIT spanpaste structured head=\(head.id) "
             + "tail=\(tail.id) del=\(deleted) "
-            + "atoms=\(atoms) caret=\(caretChar)")
+            + "atoms=\(atoms) caret=\(caretChar) src=editor-run")
         ed.scheduleSave()
         presentFromModel(reason: "span-paste")
         return true
@@ -346,7 +346,7 @@ extension RunCoordinator {
         else {
             DiagLog.shared.log(.warn,
                 "EDIT undo span-restore miss "
-                + "\(sel.blockId)..\(sel.endBlockId)")
+                + "\(sel.blockId)..\(sel.endBlockId) src=editor-run")
             return false
         }
         tv.selectedRange = NSRange(
@@ -354,7 +354,7 @@ extension RunCoordinator {
         DiagLog.shared.log(.info,
             "EDIT undo span-restore "
             + "\(sel.blockId)@\(sel.location).."
-            + "\(sel.endBlockId)@\(sel.endLocation)")
+            + "\(sel.endBlockId)@\(sel.endLocation) src=editor-run")
         return true
     }
 
@@ -477,7 +477,7 @@ extension RunCoordinator {
                 DiagLog.shared.logOnce(
                     "run-sync-fallback", .info,
                     "EDIT run sync-fallback "
-                    + "\(targetId ?? "")")
+                    + "\(targetId ?? "") src=editor-run")
             }
         }
         pendingEdit = nil
@@ -531,7 +531,7 @@ extension RunCoordinator {
                 if let n = rp.tags {
                     DiagLog.shared.log(.info,
                         "EDIT hashtag derive "
-                        + "\(block.id) n=\(n)")
+                        + "\(block.id) n=\(n) src=md-view")
                 }
                 if rp.changed {
                     refreshTypingAttributes(
@@ -545,7 +545,7 @@ extension RunCoordinator {
                 // 重建、决策行入账。
                 DiagLog.shared.log(.warn,
                     "EDIT run rebuild sync-mismatch "
-                    + "\(block.id)")
+                    + "\(block.id) src=editor-run")
                 lastSignature = ""
             }
         }
@@ -562,7 +562,7 @@ extension RunCoordinator {
                 block: seg.block).tags {
                 DiagLog.shared.log(.info,
                     "EDIT hashtag commit-form "
-                    + "\(seg.block.id) n=\(n)")
+                    + "\(seg.block.id) n=\(n) src=editor-hashtag")
             }
         }
         if reason != "didChange" {

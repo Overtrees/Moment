@@ -91,7 +91,7 @@ final class LangStore: ObservableObject {
         pack = newCode == "zh-CN" ? base
             : Self.loadPack(newCode)
         DiagLog.shared.log(.info,
-            "LANG applied \(newCode)")
+            "LANG applied \(newCode) src=settings-lang")
     }
 
     /// 点选「跟随系统」：写偏好 + 按系统语言解析。

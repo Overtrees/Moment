@@ -609,7 +609,7 @@ private func avatarTapAction() {
     guard editor.isCardEditing(
         EditorModel.avatarEditId) else {
         DiagLog.shared.log(.info,
-            "EDIT avatar tap gated \(editor.item.id)")
+            "EDIT avatar tap gated \(editor.item.id) src=editor-header")
         return
     }
     if editor.avatarTapIsEnterTail() {

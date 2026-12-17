@@ -140,9 +140,9 @@ pub(crate) fn soft_delete_memo(
     let Some(memo) = memo else {
         // 软删守卫记行（feat_web_diag_decision_coverage）。
         if !found {
-            diag::log("APP", &format!("delete memo {mid} skipped: not found"));
+            diag::log("APP", &format!("delete memo {mid} skipped: not found src=recycle"));
         } else if already {
-            diag::log("APP", &format!("delete memo {mid} skipped: already deleted"));
+            diag::log("APP", &format!("delete memo {mid} skipped: already deleted src=recycle"));
         }
         return;
     };
@@ -250,9 +250,9 @@ pub(crate) fn restore_pending_deletion(
     let Some(memo) = memo else {
         // 恢复守卫记行（feat_web_diag_decision_coverage）。
         if !found {
-            diag::log("APP", &format!("recycle restore id={id} skipped: not found"));
+            diag::log("APP", &format!("recycle restore id={id} skipped: not found src=recycle"));
         } else if not_deleted {
-            diag::log("APP", &format!("recycle restore id={id} skipped: not deleted"));
+            diag::log("APP", &format!("recycle restore id={id} skipped: not deleted src=recycle"));
         }
         return false;
     };
@@ -356,11 +356,11 @@ pub(crate) fn commit_pending_deletion(
     match commit_verdict(registered_at, armed_at) {
         CommitVerdict::Commit => {}
         CommitVerdict::Absent => {
-            diag::log("APP", &format!("recycle purge skipped id={id} (absent)"));
+            diag::log("APP", &format!("recycle purge skipped id={id} (absent) src=recycle"));
             return false;
         }
         CommitVerdict::Stale => {
-            diag::log("APP", &format!("recycle purge skipped id={id} (stale)"));
+            diag::log("APP", &format!("recycle purge skipped id={id} (stale) src=recycle"));
             return false;
         }
     }
@@ -403,14 +403,14 @@ async fn reclaim_after_purge(backup: BackupFile, mut manifest: Signal<String>) {
     if stored.is_empty() {
         // 空集跳过记行（feat_web_diag_decision_coverage）：
         // 此前与「回收了 0 个」不可分。
-        diag::log("ATTACH", "reclaim skipped: no stored attachments");
+        diag::log("ATTACH", "reclaim skipped: no stored attachments src=recycle");
         return;
     }
     // 删后全库快照 = 漏斗已落盘的 backup 克隆（含回
     // 收集内的篇，其引用仍算引用）。
     let orphans = orphan_attachment_ids(&backup, &stored);
     if orphans.is_empty() {
-        diag::log("ATTACH", "reclaim skipped: no orphans (all referenced)");
+        diag::log("ATTACH", "reclaim skipped: no orphans (all referenced) src=recycle");
         return;
     }
     let _ = persist::delete_attachments(&orphans).await;
@@ -717,7 +717,7 @@ pub(crate) fn RecycleBinView(
                                     autopurge_on.set(on);
                                     let persisted = set_autopurge_enabled(on);
                                     diag::log("RECYCLE", &format!(
-                                        "autopurge_toggle -> {} event=tap from={} verdict=apply dest=localStorage:{} persisted={} reason={}",
+                                        "autopurge_toggle -> {} event=tap from={} verdict=apply dest=localStorage:{} persisted={} reason={} src=recycle",
                                         if on { "on" } else { "off" },
                                         if from { "on" } else { "off" },
                                         AUTOPURGE_PREF_KEY,

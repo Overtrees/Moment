@@ -492,12 +492,12 @@ extension EditorView {
                 forWikiTarget: target) {
                 DiagLog.shared.log(.info,
                     "WIKI nav '\(target)' "
-                    + "from \(editor.item.id) -> \(m.id)")
+                    + "from \(editor.item.id) -> \(m.id) src=editor-nav")
                 onOpenMemo?(m)
             } else {
                 DiagLog.shared.logOnce(
                     "wiki-miss:\(target)", .info,
-                    "WIKI nav '\(target)' miss")
+                    "WIKI nav '\(target)' miss src=editor-nav")
             }
         }
     }

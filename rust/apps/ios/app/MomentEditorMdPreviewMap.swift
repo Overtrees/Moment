@@ -101,7 +101,7 @@ extension EditorModel {
         } else {
             DiagLog.shared.log(.info,
                 "EDIT md mark tap fallback "
-                + "\(block.id) run=\(run)")
+                + "\(block.id) run=\(run) src=editor-hashtag")
             fallback()
         }
     }
@@ -845,7 +845,7 @@ extension EditorModel {
         guard let b = found else {
             DiagLog.shared.log(.warn,
                 "EDIT md mark edit commit miss "
-                + "\(st.blockId)")
+                + "\(st.blockId) src=editor-hashtag")
             closePanel(restore: .none,
                        via: "mdmark-miss")
             return

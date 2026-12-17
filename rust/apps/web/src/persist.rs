@@ -406,7 +406,7 @@ pub fn request_readonly_open() {
     #[cfg(feature = "sqlite-backend")]
     {
         READONLY_OPEN_REQ.store(true, Ordering::Relaxed);
-        crate::diag::log("SQLITE", "readonly_open requested while occupied");
+        crate::diag::log("SQLITE", "readonly_open requested while occupied src=persist");
         crate::tab_lock::wake("readonly-open");
     }
 }
@@ -440,7 +440,7 @@ pub fn is_occupied() -> bool {
 pub fn nudge_retry() {
     #[cfg(feature = "sqlite-backend")]
     {
-        crate::diag::log("SQLITE", "occupied retry requested (nudge)");
+        crate::diag::log("SQLITE", "occupied retry requested (nudge) src=persist");
         crate::tab_lock::wake("nudge");
     }
 }
@@ -490,7 +490,7 @@ fn writes_blocked() -> bool {
         crate::diag::log_once(
             &format!("write-blocked-{ro}-{un}-{source}"),
             "SQLITE",
-            &format!("write_blocked: readonly={ro} unavailable={un} source={source}"),
+            &format!("write_blocked: readonly={ro} unavailable={un} source={source} src=persist"),
         );
     }
     ro || un
@@ -583,7 +583,7 @@ fn install_truth_face_once() {
     }
     let cb = Closure::wrap(Box::new(|| {
         wasm_bindgen_futures::future_to_promise(async {
-            crate::diag::log("SQLITE", "truth face read");
+            crate::diag::log("SQLITE", "truth face read src=persist");
             let out = match truth_snapshot().await {
                 Some((memos_json, manifest_raw)) => serde_json::json!({
                     "memos_json": memos_json,
@@ -601,7 +601,7 @@ fn install_truth_face_once() {
         cb.as_ref().unchecked_ref(),
     );
     cb.forget();
-    crate::diag::log("SQLITE", "truth face installed (moment_truth_v1=1)");
+    crate::diag::log("SQLITE", "truth face installed (moment_truth_v1=1) src=persist");
 }
 
 /// 信封现值（BackupFile 去 memos 的字段集）：保存链自
@@ -781,7 +781,7 @@ fn gate_memo_delta(delta: &MemoDelta) -> Option<MemoDelta> {
         if flag {
             crate::diag::log(
                 "EDIT",
-                &format!("new note discard: fingerprint equal, persisted copy deleted id={id}"),
+                &format!("new note discard: fingerprint equal, persisted copy deleted id={id} src=new-note"),
             );
             Some(MemoDelta {
                 upsert: None,
@@ -801,7 +801,7 @@ fn gate_memo_delta(delta: &MemoDelta) -> Option<MemoDelta> {
             crate::diag::log(
                 "EDIT",
                 &format!(
-                    "new note first persist id={id} diff={}",
+                    "new note first persist id={id} diff={} src=new-note",
                     diff.join(",")
                 ),
             );
@@ -850,7 +850,7 @@ fn gate_backup_full(
     crate::diag::log(
         "EDIT",
         &format!(
-            "new note discard: stripped from full save ids={}",
+            "new note discard: stripped from full save ids={} src=new-note",
             drop_ids.join(",")
         ),
     );
@@ -961,7 +961,7 @@ async fn seq_acquire(key: &str, kind: SeqKind) -> Turn {
                 crate::diag::log(
                     "SAVE",
                     &format!(
-                        "savegen coalesce key={key} gen={} replaced_gen={}",
+                        "savegen coalesce key={key} gen={} replaced_gen={} src=persist",
                         outcome.ticket.gen, replaced.gen
                     ),
                 );
@@ -1046,7 +1046,7 @@ fn seq_cancel(ticket: &moment_core::SaveTicket) {
             crate::diag::log_warn(
                 "SAVE",
                 &format!(
-                    "savegen cancel-advance borrow-conflict key={} gen={}",
+                    "savegen cancel-advance borrow-conflict key={} gen={} src=persist",
                     ticket.key, ticket.gen
                 ),
             );
@@ -1057,7 +1057,7 @@ fn seq_cancel(ticket: &moment_core::SaveTicket) {
                 crate::diag::log(
                     "SAVE",
                     &format!(
-                        "savegen cancel-advance key={} gen={} epoch={} state=running next_gen={}",
+                        "savegen cancel-advance key={} gen={} epoch={} state=running next_gen={} src=persist",
                         ticket.key,
                         ticket.gen,
                         ticket.epoch,
@@ -1075,7 +1075,7 @@ fn seq_cancel(ticket: &moment_core::SaveTicket) {
                 crate::diag::log(
                     "SAVE",
                     &format!(
-                        "savegen cancel-advance key={} gen={} epoch={} state=queued",
+                        "savegen cancel-advance key={} gen={} epoch={} state=queued src=persist",
                         ticket.key, ticket.gen, ticket.epoch
                     ),
                 );
@@ -1093,7 +1093,7 @@ fn seq_cancel(ticket: &moment_core::SaveTicket) {
 fn report_save_failure(what: &str, err: &JsValue) {
     crate::diag::log(
         "SAVE",
-        &format!("save failed user-notified what={what} err={err:?}"),
+        &format!("save failed user-notified what={what} err={err:?} src=persist"),
     );
     crate::failtoast::notice_warn(
         &crate::i18n::t("failtoast.save_write"),
@@ -1387,7 +1387,7 @@ fn cancel_session_registration(reg: SessionRegistration, what: &str) {
     crate::diag::log(
         "SAVE",
         &format!(
-            "session registration released (cancelled) what={what} manifest_touch={touch}"
+            "session registration released (cancelled) what={what} manifest_touch={touch} src=persist"
         ),
     );
 }
@@ -1566,7 +1566,7 @@ pub async fn put_attachment_blob(id: &str, blob: &web_sys::Blob) -> Result<(), J
     if let Err(e) = &result {
         crate::diag::log(
             "SAVE",
-            &format!("attach put failed id={id} err={e:?}"),
+            &format!("attach put failed id={id} err={e:?} src=persist"),
         );
     }
     result
@@ -2280,7 +2280,7 @@ mod sqlite {
             if err {
                 crate::diag::log(
                     "SQLITE",
-                    "storage worker prewarm error, spawning fresh",
+                    "storage worker prewarm error, spawning fresh src=persist",
                 );
                 return None;
             }
@@ -2291,7 +2291,7 @@ mod sqlite {
         });
         let worker = match prewarmed {
             Some(w) => {
-                crate::diag::log("SQLITE", "storage worker prewarm adopted");
+                crate::diag::log("SQLITE", "storage worker prewarm adopted src=persist");
                 w
             }
             None => {
@@ -2431,7 +2431,7 @@ mod sqlite {
                     crate::diag::log_warn(
                         "SQLITE",
                         &format!(
-                            "rpc timeout cmd={cmd_owned} id={id} after {timeout_ms}ms"
+                            "rpc timeout cmd={cmd_owned} id={id} after {timeout_ms}ms src=persist"
                         ),
                     );
                     let err = JsValue::from_str(&format!(
@@ -2776,7 +2776,7 @@ mod sqlite {
         if let Some(err) = v.get("renormalize_error").and_then(|s| s.as_str()) {
             crate::diag::log_warn(
                 "SQLITE",
-                &format!("renormalize failed, startup continues: {err}"),
+                &format!("renormalize failed, startup continues: {err} src=persist"),
             );
         }
         let quarantined = v
@@ -2881,7 +2881,7 @@ mod sqlite {
                         crate::diag::log(
                             "SQLITE",
                             &format!(
-                                "sqlite init recovered after re-probes (unavailable={unavail_strikes} failed={failed_strikes})"
+                                "sqlite init recovered after re-probes (unavailable={unavail_strikes} failed={failed_strikes}) src=persist"
                             ),
                         );
                     }
@@ -2894,7 +2894,7 @@ mod sqlite {
                         crate::diag::log(
                             "SQLITE",
                             &format!(
-                                "tab lock not held at ready claim={claim:?} (broadcast+poll fallback for waiters)"
+                                "tab lock not held at ready claim={claim:?} (broadcast+poll fallback for waiters) src=persist"
                             ),
                         );
                     }
@@ -2913,7 +2913,7 @@ mod sqlite {
                         crate::diag::log_warn(
                             "SQLITE",
                             &format!(
-                                "storage occupied by another tab; waiting for takeover; install {}",
+                                "storage occupied by another tab; waiting for takeover; install {} src=persist",
                                 info.diag_tail()
                             ),
                         );
@@ -2930,7 +2930,7 @@ mod sqlite {
                         contradiction_probed = true;
                         crate::diag::log_warn(
                             "SQLITE",
-                            "occupied but web lock held (no current holder); probing holder snapshot",
+                            "occupied but web lock held (no current holder); probing holder snapshot src=persist",
                         );
                         let snap = crate::occupied_snapshot::request_with_timeout(
                             &pool, 3_000,
@@ -2939,13 +2939,13 @@ mod sqlite {
                         if snap.is_some() {
                             crate::diag::log(
                                 "SQLITE",
-                                "contradiction probe: legacy holder alive, entering readonly",
+                                "contradiction probe: legacy holder alive, entering readonly src=persist",
                             );
                             return WaitOutcome::ReadonlyOpen;
                         }
                         crate::diag::log_warn(
                             "SQLITE",
-                            "contradiction probe: no holder response, false-occupied suspected (stale handle or engine refusal); exits shown immediately",
+                            "contradiction probe: no holder response, false-occupied suspected (stale handle or engine refusal); exits shown immediately src=persist",
                         );
                     }
                     // 只读打开请求可能在尝试在途时到达：
@@ -2965,7 +2965,7 @@ mod sqlite {
                     crate::diag::log(
                         "SQLITE",
                         &format!(
-                            "occupied wait wake reason={reason} retries={retries}"
+                            "occupied wait wake reason={reason} retries={retries} src=persist"
                         ),
                     );
                     if READONLY_OPEN_REQ.swap(false, Ordering::Relaxed) {
@@ -2984,7 +2984,7 @@ mod sqlite {
                         crate::diag::log(
                             "SQLITE",
                             &format!(
-                                "sqlite unavailable strike {unavail_strikes}/{UNAVAILABLE_REPROBES}, re-probing with fresh worker; install {}",
+                                "sqlite unavailable strike {unavail_strikes}/{UNAVAILABLE_REPROBES}, re-probing with fresh worker; install {} src=persist",
                                 info.diag_tail()
                             ),
                         );
@@ -3008,14 +3008,14 @@ mod sqlite {
                         crate::diag::log(
                             "SQLITE",
                             &format!(
-                                "worker init failed, re-probing with fresh worker: {e}"
+                                "worker init failed, re-probing with fresh worker: {e} src=persist"
                             ),
                         );
                         reset_bridge();
                         sleep_ms(400).await;
                         continue;
                     }
-                    crate::diag::log("SQLITE", &format!("worker init failed: {e}"));
+                    crate::diag::log("SQLITE", &format!("worker init failed: {e} src=persist"));
                     crate::tab_lock::release_all();
                     set_occupied(false);
                     return WaitOutcome::Failed;
@@ -3044,7 +3044,7 @@ mod sqlite {
         crate::diag::log_warn(
             "SQLITE",
             &format!(
-                "session idb fallback: sqlite unavailable {} attempts={attempts}",
+                "session idb fallback: sqlite unavailable {} attempts={attempts} src=persist",
                 info.diag_tail()
             ),
         );
@@ -3052,7 +3052,7 @@ mod sqlite {
         if let Err(e) = crate::idb::save_fallback_marker(ts).await {
             crate::diag::log_warn(
                 "SQLITE",
-                &format!("session fallback marker save failed: {e:?}"),
+                &format!("session fallback marker save failed: {e:?} src=persist"),
             );
         }
         crate::idb::load_state().await
@@ -3068,13 +3068,13 @@ mod sqlite {
         set_session_fallback(false);
         crate::diag::log_warn(
             "SQLITE",
-            "session idb fallback: sqlite hard-failure",
+            "session idb fallback: sqlite hard-failure src=persist",
         );
         let ts = js_sys::Date::now() as i64;
         if let Err(e) = crate::idb::save_fallback_marker(ts).await {
             crate::diag::log_warn(
                 "SQLITE",
-                &format!("session fallback marker save failed: {e:?}"),
+                &format!("session fallback marker save failed: {e:?} src=persist"),
             );
         }
         crate::idb::load_state().await
@@ -3110,13 +3110,13 @@ mod sqlite {
                     let fnv = moment_core::fnv1a_64(memos_json.as_bytes());
                     crate::diag::log(
                         "SQLITE",
-                        &format!("snapshot served memos={n} fnv={fnv:016x}"),
+                        &format!("snapshot served memos={n} fnv={fnv:016x} src=persist"),
                     );
                 }
                 None => {
                     crate::diag::log_warn(
                         "SQLITE",
-                        "snapshot refused: holder truth unavailable",
+                        "snapshot refused: holder truth unavailable src=persist",
                     );
                 }
             }
@@ -3143,13 +3143,13 @@ mod sqlite {
         let pool = resolve_pool_id().await;
         crate::diag::log(
             "SQLITE",
-            "snapshot requested from holder (sqlite truth)",
+            "snapshot requested from holder (sqlite truth) src=persist",
         );
         let snapshot = crate::occupied_snapshot::request(&pool).await;
         if snapshot.is_none() {
             crate::diag::log_warn(
                 "SQLITE",
-                "snapshot unavailable: holder did not respond",
+                "snapshot unavailable: holder did not respond src=persist",
             );
         }
         snapshot
@@ -3173,7 +3173,7 @@ mod sqlite {
             notify_state();
             crate::diag::log_warn(
                 "SQLITE",
-                "readonly_open aborted: no holder snapshot, staying occupied",
+                "readonly_open aborted: no holder snapshot, staying occupied src=persist",
             );
             return None;
         };
@@ -3186,7 +3186,7 @@ mod sqlite {
         crate::diag::log(
             "SQLITE",
             &format!(
-                "enter_readonly source=occupied memos={n} fnv={fnv:016x} via=holder-sqlite"
+                "enter_readonly source=occupied memos={n} fnv={fnv:016x} via=holder-sqlite src=persist"
             ),
         );
         Some((memos_json, manifest_raw))
@@ -3216,13 +3216,13 @@ mod sqlite {
                 }
                 crate::diag::log(
                     "SQLITE",
-                    &format!("takeover watcher wake reason={reason}"),
+                    &format!("takeover watcher wake reason={reason} src=persist"),
                 );
                 reset_bridge();
                 if let InitOutcome::Ready = bridge_init().await {
                     crate::diag::log(
                         "SQLITE",
-                        "readonly takeover available: holder released, probe init ready",
+                        "readonly takeover available: holder released, probe init ready src=persist",
                     );
                     set_takeover_ready(true);
                     return;
@@ -3293,7 +3293,7 @@ mod sqlite {
         else {
             crate::diag::log(
                 "SQLITE",
-                "migrate skipped: stock normalization validation failed, idb load",
+                "migrate skipped: stock normalization validation failed, idb load src=persist",
             );
             return MigrateFlow::FallbackIdb;
         };
@@ -3324,7 +3324,7 @@ mod sqlite {
                 Err(_) => {
                     crate::diag::log(
                         "SQLITE",
-                        "migrate skipped: quarantine store failed, idb load",
+                        "migrate skipped: quarantine store failed, idb load src=persist",
                     );
                     return MigrateFlow::FallbackIdb;
                 }
@@ -3355,7 +3355,7 @@ mod sqlite {
                 MigrateFlow::Done { migrated: true }
             }
             Err(e) => {
-                crate::diag::log("SQLITE", &format!("migrate failed: {e}"));
+                crate::diag::log("SQLITE", &format!("migrate failed: {e} src=persist"));
                 MigrateFlow::FallbackIdb
             }
         }
@@ -3408,7 +3408,7 @@ mod sqlite {
                 // Diag 分不出「未迁移」与「状态不可达」。
                 crate::diag::log_warn(
                     "SQLITE",
-                    &format!("migration_status rpc failed: {e}, treating as not migrated"),
+                    &format!("migration_status rpc failed: {e}, treating as not migrated src=persist"),
                 );
                 serde_json::Value::Null
             }
@@ -3436,7 +3436,7 @@ mod sqlite {
                 if js_sys::Date::now() - t_wait > 5000.0 {
                     crate::diag::log_warn(
                         "SQLITE",
-                        "fallback marker read timeout, treating as none this boot",
+                        "fallback marker read timeout, treating as none this boot src=persist",
                     );
                     break None;
                 }
@@ -3457,7 +3457,7 @@ mod sqlite {
                 marker_forced = true;
             } else {
                 let _ = crate::idb::clear_fallback_marker().await;
-                crate::diag::log("SQLITE", "session fallback marker stale, cleared");
+                crate::diag::log("SQLITE", "session fallback marker stale, cleared src=persist");
             }
         }
         // IDB 全量组装读按需（fix_web_boot_perf）：稳态
@@ -3494,12 +3494,12 @@ mod sqlite {
                 force_migrate = true;
                 crate::diag::log_warn(
                     "SQLITE",
-                    "caliber gate: pre-restore library epoch stale, force re-migrate from idb",
+                    "caliber gate: pre-restore library epoch stale, force re-migrate from idb src=persist",
                 );
             } else {
                 crate::diag::log_warn(
                     "SQLITE",
-                    "caliber gate: library epoch stale but idb empty, keeping sqlite library",
+                    "caliber gate: library epoch stale but idb empty, keeping sqlite library src=persist",
                 );
             }
         }
@@ -3512,7 +3512,7 @@ mod sqlite {
                         let _ = crate::idb::clear_fallback_marker().await;
                         crate::diag::log(
                             "SQLITE",
-                            "session fallback recovered: idb re-migrated to sqlite",
+                            "session fallback recovered: idb re-migrated to sqlite src=persist",
                         );
                     }
                     if !did && marker_forced {
@@ -3524,13 +3524,13 @@ mod sqlite {
                         let _ = crate::idb::clear_fallback_marker().await;
                         crate::diag::log(
                             "SQLITE",
-                            "session fallback marker cleared: no idb state to recover",
+                            "session fallback marker cleared: no idb state to recover src=persist",
                         );
                     }
                     if did && epoch_forced {
                         crate::diag::log(
                             "SQLITE",
-                            "caliber gate recovered: idb re-migrated to sqlite",
+                            "caliber gate recovered: idb re-migrated to sqlite src=persist",
                         );
                     }
                 }
@@ -3543,7 +3543,7 @@ mod sqlite {
                         // 败不见处置。
                         crate::diag::log_warn(
                             "SQLITE",
-                            "session fallback recovery deferred: migration fell back to idb load, marker kept",
+                            "session fallback recovery deferred: migration fell back to idb load, marker kept src=persist",
                         );
                     }
                     return idb_state;
@@ -3579,7 +3579,7 @@ mod sqlite {
                     // （feat_web_diag_decision_coverage）。
                     crate::diag::log(
                         "SQLITE",
-                        "load decision: both backends empty, no persisted state (seed path)",
+                        "load decision: both backends empty, no persisted state (seed path) src=persist",
                     );
                     // 双空亦为真值收口：持有者供空快照诚
                     // 实（种子由持有者播种落盘后快照自含）。
@@ -3601,12 +3601,12 @@ mod sqlite {
                             ),
                             Err(e) => crate::diag::log_warn(
                                 "SQLITE",
-                                &format!("idb mirror converge failed after migrate: {e:?}"),
+                                &format!("idb mirror converge failed after migrate: {e:?} src=persist"),
                             ),
                         },
                         Err(e) => crate::diag::log_warn(
                             "SQLITE",
-                            &format!("idb mirror converge parse failed: {e}"),
+                            &format!("idb mirror converge parse failed: {e} src=persist"),
                         ),
                     }
                 }
@@ -3645,7 +3645,7 @@ mod sqlite {
                 Some((memos_json, manifest_raw))
             }
             Err(e) => {
-                crate::diag::log("SQLITE", &format!("load_all failed: {e}"));
+                crate::diag::log("SQLITE", &format!("load_all failed: {e} src=persist"));
                 hard_failure_state().await
             }
         }
@@ -3695,11 +3695,11 @@ mod sqlite {
         let json = serde_json::to_string(backup).map_err(|e| {
             // 主写失败记行（feat_web_diag_decision_coverage）：
             // 此前主写失败只有 Err 上抛、与镜像失败记行不对称。
-            crate::diag::log_warn("SQLITE", &format!("save_sync serialize failed: {e}"));
+            crate::diag::log_warn("SQLITE", &format!("save_sync serialize failed: {e} src=persist"));
             JsValue::from_str(&format!("save serialize: {e}"))
         })?;
         let rep = save_sync_rpc(&json).await.map_err(|e| {
-            crate::diag::log_warn("SQLITE", &format!("save_sync failed: {e}"));
+            crate::diag::log_warn("SQLITE", &format!("save_sync failed: {e} src=persist"));
             JsValue::from_str(&e)
         })?;
         let (up, del, un, ms) = sync_counts(&rep);
@@ -3828,7 +3828,7 @@ mod sqlite {
             ),
             Err(e) => crate::diag::log_warn(
                 "SQLITE",
-                &format!("attach dirty set failed: {e:?}"),
+                &format!("attach dirty set failed: {e:?} src=persist"),
             ),
         }
     }
@@ -3847,7 +3847,7 @@ mod sqlite {
             ),
             Err(e) => crate::diag::log_warn(
                 "SQLITE",
-                &format!("attach dirty clear failed: {e:?}"),
+                &format!("attach dirty clear failed: {e:?} src=persist"),
             ),
         }
     }
@@ -3949,7 +3949,7 @@ mod sqlite {
                 // coverage）：跳过因可由 Diag 直接读出。
                 crate::diag::log(
                     "SQLITE",
-                    &format!("reconcile skipped: {reason}"),
+                    &format!("reconcile skipped: {reason} src=persist"),
                 );
                 return Vec::new();
             }
@@ -4138,7 +4138,7 @@ mod sqlite {
         else {
             crate::diag::log_warn(
                 "SQLITE",
-                "attach reconcile skipped: manifest unparseable",
+                "attach reconcile skipped: manifest unparseable src=persist",
             );
             return None;
         };
@@ -4147,7 +4147,7 @@ mod sqlite {
             Err(e) => {
                 crate::diag::log_warn(
                     "SQLITE",
-                    &format!("attach reconcile skipped: memos parse {e}"),
+                    &format!("attach reconcile skipped: memos parse {e} src=persist"),
                 );
                 return None;
             }
@@ -4375,7 +4375,7 @@ mod sqlite {
                                             crate::diag::log_warn(
                                                 "SQLITE",
                                                 &format!(
-                                                    "attach reconcile manifest prune failed: {e:?} (retry next launch)"
+                                                    "attach reconcile manifest prune failed: {e:?} (retry next launch) src=persist"
                                                 ),
                                             );
                                         }
@@ -4389,7 +4389,7 @@ mod sqlite {
                                     ),
                                     None => crate::diag::log_warn(
                                         "SQLITE",
-                                        "attach reconcile manifest prune skipped: raw form (retry next launch)",
+                                        "attach reconcile manifest prune skipped: raw form (retry next launch) src=persist",
                                     ),
                                 }
                             }
@@ -4436,7 +4436,7 @@ mod sqlite {
             crate::diag::log(
                 "SQLITE",
                 &format!(
-                    "attach reconcile drift extra={bytes_removed} converged reclaim={} [{}] pruned={}{deferred_note} setfp={fp:016x}",
+                    "attach reconcile drift extra={bytes_removed} converged reclaim={} [{}] pruned={}{deferred_note} setfp={fp:016x} src=persist",
                     reclaimed.len(),
                     reclaimed.join(","),
                     pruned.len(),
@@ -4447,7 +4447,7 @@ mod sqlite {
             crate::diag::log_warn(
                 "SQLITE",
                 &format!(
-                    "attach reconcile drift missing={} [{}] extra_removed={bytes_removed} reclaim={} [{}] pruned={}{deferred_note} setfp={fp:016x}",
+                    "attach reconcile drift missing={} [{}] extra_removed={bytes_removed} reclaim={} [{}] pruned={}{deferred_note} setfp={fp:016x} src=persist",
                     missing.len(),
                     missing.join(","),
                     reclaimed.len(),

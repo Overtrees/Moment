@@ -604,7 +604,7 @@
       if (p.v !== 1 || p.kind !== 'moment-inlines'
         || typeof p.plain !== 'string' || !Array.isArray(p.inlines)
         || clipPlainOf(p.inlines) !== p.plain) {
-        mnNote('clip paste reject why=js-schema');
+        mnNote('clip paste reject why=js-schema src=editor-js-bridge');
         return null;
       }
       return p;
@@ -1013,7 +1013,7 @@
       // 其意图以宿主口径补齐：焦点恒在宿主、段落身份只能
       // 由组字起点段（compositionstart 锚点段）给出。
       if (composing && composingBid && el.dataset.bid === composingBid) {
-        mnNote('sync defer composing bid=' + composingBid);
+        mnNote('sync defer composing bid=' + composingBid + ' src=editor-js-bridge');
         return;
       }
       map[el.dataset.bid] = el.innerHTML;

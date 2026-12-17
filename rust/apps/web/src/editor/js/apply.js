@@ -333,7 +333,7 @@
         s2.removeAllRanges(); s2.addRange(r);
         had = true;
       }
-      mnNote('link apply fallback caret bid=' + bid + ' pos=' + pos);
+      mnNote('link apply fallback caret bid=' + bid + ' pos=' + pos + ' src=editor-js-bridge');
     }
     const sel = window.getSelection();
     let linkLiteral = false;
@@ -384,7 +384,7 @@
       const el = root.querySelector('[data-bid="' + bid + '"]');
       if (!el) {
         if (tries++ < 10) { setTimeout(attempt, 50); }
-        else { mnNote('focus retry exhausted bid=' + bid); }
+        else { mnNote('focus retry exhausted bid=' + bid + ' src=editor-js-bridge'); }
         return;
       }
       // 陷阱 2（S2）：先聚焦宿主、再在段落内以文本游走置
@@ -1033,7 +1033,7 @@
         return;
       }
       if (++tries < 90) requestAnimationFrame(attempt);
-      else mnNote('inline atom edit open via slash-head-insert missed id=' + atomId);
+      else mnNote('inline atom edit open via slash-head-insert missed id=' + atomId + ' src=editor-js-bridge');
     };
     attempt();
   };
@@ -1262,7 +1262,7 @@
   window.__mnPaint = (bid, html) => {
     const el = root.querySelector('[data-bid="' + bid + '"]');
     if (!el) return;
-    if (composing) { mnNote('inline paint skip composing bid=' + bid); return; }
+    if (composing) { mnNote('inline paint skip composing bid=' + bid + ' src=editor-js-bridge'); return; }
     const tpl = document.createElement('template');
     tpl.innerHTML = html;
     const norm = (s) => (s || '').replace(/\u200b/g, '').replace(/\u00a0/g, ' ');
@@ -1299,13 +1299,13 @@
     if (candText !== domText) {
       mnNote('inline paint skip stale bid=' + bid +
         ' cand=' + JSON.stringify(candText.slice(-16)) +
-        ' dom=' + JSON.stringify(domText.slice(-16)));
+        ' dom=' + JSON.stringify(domText.slice(-16)) + ' src=editor-js-bridge');
       return;
     }
     const sig = (n) => [...n.querySelectorAll('span.mn-tag-text, mark.moment-highlight, span.mn-atom, strong, em, s, code, b, i, a')]
       .map((e) => e.tagName + ':' + e.textContent + ':' + (e.getAttribute('data-mn-atom') || e.getAttribute('href') || '')).join('|');
     if (sig(tpl.content) === sig(el)) {
-      mnNote('inline paint skip same bid=' + bid);
+      mnNote('inline paint skip same bid=' + bid + ' src=editor-js-bridge');
       return;
     }
     const sel = window.getSelection();
@@ -1343,7 +1343,7 @@
     if (!mnMdFocusGuard) return;
     // 撤防原因回传（feat_web_diag_decision_coverage）：
     // 此前四路撤防（按键/点按/组字/焦点转他块）不可分。
-    mnNote('focus guard disarmed reason=' + (reason || 'cleanup') + ' bid=' + mnMdFocusGuard.bid);
+    mnNote('focus guard disarmed reason=' + (reason || 'cleanup') + ' bid=' + mnMdFocusGuard.bid + ' src=editor-js-bridge');
     mnMdFocusGuard.observer.disconnect();
     mnMdFocusGuard = null;
   };

@@ -199,7 +199,7 @@ extension EditorModel {
             DiagLog.shared.log(
                 ok ? .info : .error,
                 "EDIT empty-new discard id=\(item.id)"
-                + " via=\(via) ok=\(ok ? 1 : 0)")
+                + " via=\(via) ok=\(ok ? 1 : 0) src=library-empty")
             if ok {
                 library.clearEmptyNewNoteMarker(
                     id: item.id)
@@ -280,7 +280,7 @@ extension Library {
             // 话内退出判不依赖标记、照常收口。
             DiagLog.shared.log(.error,
                 "EDIT empty-new marker write failed"
-                + " id=\(id): \(error)")
+                + " id=\(id): \(error) src=library-empty")
         }
     }
 
@@ -373,7 +373,7 @@ extension Library {
         if writeBlocked("delete") {
             DiagLog.shared.log(.warn,
                 "EDIT empty-new startup skip"
-                + " readonly id=\(marker.id)")
+                + " readonly id=\(marker.id) src=library-empty")
             return
         }
         // 分阶发布窗内用户已打开该篇（首段先
@@ -384,7 +384,7 @@ extension Library {
             == marker.id {
             DiagLog.shared.log(.warn,
                 "EDIT empty-new startup deferred"
-                + " seated id=\(marker.id)")
+                + " seated id=\(marker.id) src=library-empty")
             return
         }
         let item = memos.first { $0.id == marker.id }
@@ -416,7 +416,7 @@ extension Library {
             DiagLog.shared.log(
                 ok ? .info : .error,
                 "EDIT empty-new startup discard"
-                + " id=\(marker.id) ok=\(ok ? 1 : 0)")
+                + " id=\(marker.id) ok=\(ok ? 1 : 0) src=library-empty")
             if ok {
                 clearEmptyNewNoteMarker(id: marker.id)
             }
@@ -424,7 +424,7 @@ extension Library {
             clearEmptyNewNoteMarker(id: marker.id)
             DiagLog.shared.log(.info,
                 "EDIT empty-new startup keep"
-                + " id=\(marker.id) reason=diverged")
+                + " id=\(marker.id) reason=diverged src=library-empty")
         }
     }
 }

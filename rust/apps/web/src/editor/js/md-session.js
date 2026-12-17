@@ -881,7 +881,7 @@
           const sel = window.getSelection();
           if (sel && sel.rangeCount && sel.anchorNode
               && cur.contains(sel.anchorNode)) {
-            mnNote('slash focus restore skipped caret-in-block bid=' + keepBid);
+            mnNote('slash focus restore skipped caret-in-block bid=' + keepBid + ' src=editor-js-bridge');
             return;
           }
           if (typeof window.__mnFocus === 'function') window.__mnFocus(keepBid, keepOff);
@@ -1005,7 +1005,7 @@
       // 算用户失焦、不提交。mdCommit 自行 blur 以
       // mdCommitting 标记防重复提交。
       if (!document.contains(e.target)) {
-        mnNote('focus focusout structural-skip bid=' + el.dataset.bid);
+        mnNote('focus focusout structural-skip bid=' + el.dataset.bid + ' src=editor-js-bridge');
       } else {
         dioxus.send(JSON.stringify({ op: 'blurBlock', id: el.dataset.bid }));
         if (el.dataset.btype === 'mdsrc' && !mdCommitting.has(el.dataset.bid)) {

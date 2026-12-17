@@ -41,7 +41,7 @@ pub(crate) fn make_js_file(bytes: &[u8], name: &str, mime: &str) -> Option<web_s
     if f.is_none() {
         // 构造失败记行（feat_web_diag_decision_coverage）：
         // 此前 backup 路静默、blocks 路才有 file-error 行。
-        crate::diag::log("EXPORT", &format!("make file failed: {name}"));
+        crate::diag::log("EXPORT", &format!("make file failed: {name} src=share"));
     }
     f
 }
@@ -67,7 +67,7 @@ pub(crate) fn make_js_file_from_blob(
     )
     .ok();
     if f.is_none() {
-        crate::diag::log("EXPORT", &format!("make file failed: {name}"));
+        crate::diag::log("EXPORT", &format!("make file failed: {name} src=share"));
     }
     f
 }
@@ -136,15 +136,15 @@ pub(crate) fn download_blob(blob: &web_sys::Blob, name: &str) -> bool {
     // 调用方多不查返回值——下载实际未投递时 Diag 还呈
     // 成功象；失败因在此收口记一行。
     let Some(window) = web_sys::window() else {
-        crate::diag::log("EXPORT", &format!("download failed {name}: no window"));
+        crate::diag::log("EXPORT", &format!("download failed {name}: no window src=share"));
         return false;
     };
     let Some(doc) = window.document() else {
-        crate::diag::log("EXPORT", &format!("download failed {name}: no document"));
+        crate::diag::log("EXPORT", &format!("download failed {name}: no document src=share"));
         return false;
     };
     let Ok(url) = web_sys::Url::create_object_url_with_blob(blob) else {
-        crate::diag::log("EXPORT", &format!("download failed {name}: object url"));
+        crate::diag::log("EXPORT", &format!("download failed {name}: object url src=share"));
         return false;
     };
     let mut delivered = false;
@@ -155,7 +155,7 @@ pub(crate) fn download_blob(blob: &web_sys::Blob, name: &str) -> bool {
         a.click();
         delivered = true;
     } else {
-        crate::diag::log("EXPORT", &format!("download failed {name}: anchor create"));
+        crate::diag::log("EXPORT", &format!("download failed {name}: anchor create src=share"));
     }
     let _ = web_sys::Url::revoke_object_url(&url);
     delivered
@@ -172,7 +172,7 @@ pub(crate) fn download_bytes(bytes: &[u8], name: &str, mime: &str) -> bool {
     match web_sys::Blob::new_with_u8_array_sequence_and_options(&parts, &opts) {
         Ok(blob) => download_blob(&blob, name),
         Err(_) => {
-            crate::diag::log("EXPORT", &format!("download failed {name}: blob construct"));
+            crate::diag::log("EXPORT", &format!("download failed {name}: blob construct src=share"));
             false
         }
     }

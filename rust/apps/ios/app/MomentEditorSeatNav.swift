@@ -223,7 +223,7 @@ final class BridgeNavigationChannel {
         func reject(_ e: BridgeNavError) {
             DiagLog.shared.log(.warn,
                 "BRIDGE nav open rejected memo=\(memoId) "
-                + "code=\(e.code)")
+                + "code=\(e.code) src=bridge-nav")
             completion(.failure(e))
         }
         guard let host, let library, let openLinked
@@ -278,7 +278,7 @@ final class BridgeNavigationChannel {
             "BRIDGE nav request close")
         func reject(_ e: BridgeNavError) {
             DiagLog.shared.log(.warn,
-                "BRIDGE nav close rejected code=\(e.code)")
+                "BRIDGE nav close rejected code=\(e.code) src=bridge-nav")
             completion(.failure(e))
         }
         guard let host else {

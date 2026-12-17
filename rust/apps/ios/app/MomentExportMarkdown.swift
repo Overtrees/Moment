@@ -36,7 +36,7 @@ enum ExportMarkdown {
             // 注入序列化失败即整篇无从导出：决策
             // 记行、以空文档面回落，不静默丢篇。
             DiagLog.shared.log(.error,
-                "EXPORT md inject serialize failed")
+                "EXPORT md inject serialize failed src=export")
             return "\n"
         }
         let out = exportMarkdownJson(
@@ -49,7 +49,7 @@ enum ExportMarkdown {
             // core 合法文档恒非空（至少一换行）：
             // 空串 = FFI 入参被拒，记行留账。
             DiagLog.shared.log(.error,
-                "EXPORT md core rejected inject")
+                "EXPORT md core rejected inject src=export")
             return "\n"
         }
         return out

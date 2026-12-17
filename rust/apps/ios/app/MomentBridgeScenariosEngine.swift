@@ -79,7 +79,7 @@ enum BridgeScenarioJournal {
         if kept.count < sorted.count {
             DiagLog.shared.log(.info,
                 "SCENARIO journal prune dropped="
-                + "\(sorted.count - kept.count)")
+                + "\(sorted.count - kept.count) src=bridge-scenario")
         }
         guard let data = try? JSONEncoder()
             .encode(kept) else { return false }
@@ -535,7 +535,7 @@ final class BridgeScenarioEngine {
         DiagLog.shared.log(
             code == "ok" ? .info : .warn,
             "SCENARIO run end run=\(ctx.shortId) "
-            + "code=\(code)")
+            + "code=\(code) src=bridge-scenario")
         releaseClaim(ctx)
     }
 
@@ -634,7 +634,7 @@ final class BridgeScenarioEngine {
             DiagLog.shared.log(.warn,
                 "SCENARIO run end run="
                 + "\(String(run.runId.prefix(8))) "
-                + "code=scenario_missing")
+                + "code=scenario_missing src=bridge-scenario")
             return
         }
         // 挂起超 7 天自动过期关单（方案 §2.1）。
@@ -647,7 +647,7 @@ final class BridgeScenarioEngine {
             DiagLog.shared.log(.warn,
                 "SCENARIO run end run="
                 + "\(String(run.runId.prefix(8))) "
-                + "code=expired")
+                + "code=expired src=bridge-scenario")
             return
         }
         // bootMode 预期：M3a 跨重启景恒预期
@@ -665,7 +665,7 @@ final class BridgeScenarioEngine {
             DiagLog.shared.log(.info,
                 "SCENARIO resume deferred run="
                 + "\(String(run.runId.prefix(8))) "
-                + "reason=safe_mode_expected")
+                + "reason=safe_mode_expected src=bridge-scenario")
             return
         }
         if via == "boot", library.bootIsSafe {
@@ -686,7 +686,7 @@ final class BridgeScenarioEngine {
             DiagLog.shared.log(.warn,
                 "SCENARIO run end run="
                 + "\(String(run.runId.prefix(8))) "
-                + "code=resume_condition_mismatch")
+                + "code=resume_condition_mismatch src=bridge-scenario")
             return
         }
         guard activeCtx == nil else {
@@ -755,7 +755,7 @@ final class BridgeScenarioEngine {
             DiagLog.shared.log(.warn,
                 "SCENARIO resume deferred run="
                 + "\(String(run.runId.prefix(8))) "
-                + "reason=busy")
+                + "reason=busy src=bridge-scenario")
             return
         }
         DispatchQueue.main.asyncAfter(

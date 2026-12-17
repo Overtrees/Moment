@@ -335,7 +335,7 @@ pub(crate) async fn store_attachment(
             crate::diag::log(
                 "ATTACH",
                 &format!(
-                    "attach dedup hit: reuse {cand} for {name} {size}B (skip store)"
+                    "attach dedup hit: reuse {cand} for {name} {size}B (skip store) src=attach-store"
                 ),
             );
             return Ok(Stored::Reused(cand));
@@ -343,7 +343,7 @@ pub(crate) async fn store_attachment(
         crate::diag::log(
             "ATTACH",
             &format!(
-                "attach dedup candidate {cand} bytes differ for {name}, storing new"
+                "attach dedup candidate {cand} bytes differ for {name}, storing new src=attach-store"
             ),
         );
     }
@@ -353,7 +353,7 @@ pub(crate) async fn store_attachment(
             if is_storage_full_msg(&format!("{e:?}")) {
                 crate::diag::log_warn(
                     "ATTACH",
-                    &format!("attach storage full: {name} {size}B"),
+                    &format!("attach storage full: {name} {size}B src=attach-store"),
                 );
                 StoreErr::StorageFull
             } else {

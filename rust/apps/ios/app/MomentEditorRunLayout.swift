@@ -76,7 +76,7 @@ extension RunCoordinator {
                 layoutEmptyLogged = true
                 DiagLog.shared.log(.warn,
                     "EDIT run layout empty segs="
-                    + "\(runMap.segments.count)")
+                    + "\(runMap.segments.count) src=editor-run")
             }
         } else if layoutEmptyLogged {
             layoutEmptyLogged = false
@@ -487,7 +487,7 @@ extension RunCoordinator {
         if idsChanged {
             DiagLog.shared.log(.info,
                 "EDIT run members resolve "
-                + "\(current.count)->\(resolved.count)")
+                + "\(current.count)->\(resolved.count) src=editor-run")
         }
         parent.blocks = resolved
     }
@@ -549,7 +549,7 @@ extension RunCoordinator {
             let caretBlockId = runMap.locate(
                 tv.selectedRange.location)?.block.id
             guard caretBlockId != fid else {
-                DiagLog.shared.logOnce("deliver-hold-\(fid)", .info, "EDIT deliver hold \(fid) sel=\(tv.selectedRange.location)")
+                DiagLog.shared.logOnce("deliver-hold-\(fid)", .info, "EDIT deliver hold \(fid) sel=\(tv.selectedRange.location) src=editor-run")
                 // 光标已在落点段（重建选区复位
                 // 入新段）亦须同拍迁移会话：
                 // 程序化落点无选区回调、editing-

@@ -223,7 +223,7 @@ final class DragPressEngine: NSObject,
            hit is UIButton {
             DiagLog.shared.logOnce(
                 "drag-press-button", .info,
-                "DRAG press reject button")
+                "DRAG press reject button src=editor-drag")
             return false
         }
         var disarmedId: String?
@@ -574,7 +574,7 @@ struct DragPressAnchor: UIViewRepresentable {
                     DiagLog.shared.logOnce(
                         "drag-anchor-nosv", .warn,
                         "DRAG anchor attach deferred "
-                        + "(no sv ancestor yet)")
+                        + "(no sv ancestor yet) src=editor-drag")
                     treeWait = ViewTreeWait.shared.wait(
                         condition: { [weak view] in
                             guard let view else {

@@ -55,7 +55,7 @@ extension Library {
                         "LAUNCH renormalize \(report)")
                 } else {
                     DiagLog.shared.log(.warn,
-                        "LAUNCH renormalize report missing")
+                        "LAUNCH renormalize report missing src=library-launch")
                 }
                 DispatchQueue.main.async {
                     self.timing = "启动中 · 已开库，读数据…"
@@ -88,7 +88,7 @@ extension Library {
                     + " incomplete="
                     + "\(seedGateIncomplete ? 1 : 0)"
                     + " readonly="
-                    + "\(seedGateReadonly ? 1 : 0)")
+                    + "\(seedGateReadonly ? 1 : 0) src=library-seed")
                 if memoCount == 0 && !seedGateMarker {
                     // 播种触发（2026-12-03 用户改
                     // 判，supersede 2026-12-02 的
@@ -129,7 +129,7 @@ extension Library {
                                 seedFailures += 1
                                 DiagLog.shared.log(.error,
                                     "SEED first fill failed:"
-                                    + " \(error)")
+                                    + " \(error) src=library-seed")
                             }
                         }
                         for m in [Self.mixSeedMemo(now: Date()),
@@ -141,7 +141,7 @@ extension Library {
                                 seedFailures += 1
                                 DiagLog.shared.log(.error,
                                     "SEED first fill failed:"
-                                    + " \(error)")
+                                    + " \(error) src=library-seed")
                             }
                         }
                         if seedFailures == 0 {
@@ -192,7 +192,7 @@ extension Library {
                     Self.setSeedMarker(
                         Self.demoBackfillKey, lib: lib)
                     DiagLog.shared.log(.info,
-                        "SEED gate stamp stock library")
+                        "SEED gate stamp stock library src=library-seed")
                 }
                 // 非空库零播种（2026-12-02 改判，
                 // 2026-12-03 续存）：存量一次性补
@@ -220,7 +220,7 @@ extension Library {
                     } catch {
                         DiagLog.shared.log(.error,
                             "SEED guide refresh failed:"
-                            + " \(error)")
+                            + " \(error) src=library-seed")
                     }
                 }
                 // demo 五篇正文常规粗体一次性刷新
@@ -240,7 +240,7 @@ extension Library {
                     } catch {
                         DiagLog.shared.log(.error,
                             "SEED demo bold refresh "
-                            + "failed: \(error)")
+                            + "failed: \(error) src=library-seed")
                     }
                 }
                 // 块混搭种子篇存量一次性追加
@@ -258,7 +258,7 @@ extension Library {
                     } catch {
                         DiagLog.shared.log(.error,
                             "SEED mix append failed:"
-                            + " \(error)")
+                            + " \(error) src=library-seed")
                     }
                 }
                 if memoCount > 0,
@@ -272,7 +272,7 @@ extension Library {
                     } catch {
                         DiagLog.shared.log(.error,
                             "SEED mix refresh failed:"
-                            + " \(error)")
+                            + " \(error) src=library-seed")
                     }
                 }
                 // 同行混排种子篇存量一次性追加
@@ -288,7 +288,7 @@ extension Library {
                     } catch {
                         DiagLog.shared.log(.error,
                             "SEED studio append failed:"
-                            + " \(error)")
+                            + " \(error) src=library-seed")
                     }
                 }
                 // 分阶 reload（fix_scroll_arch_
@@ -647,7 +647,7 @@ extension Library {
                     != genBox.value {
                 DiagLog.shared.log(.info,
                     "LAUNCH staged rest skipped "
-                    + "(mirror superseded)")
+                    + "(mirror superseded) src=library-launch")
             } else {
                 let mirrorById = Dictionary(
                     self.memos.map { ($0.id, $0) },

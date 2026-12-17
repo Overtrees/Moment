@@ -100,7 +100,7 @@ pub fn t(key: &str) -> String {
     diag::log_once(
         &format!("i18n-missing-{key}"),
         "LANG",
-        &format!("missing key {key}, falling back to key name"),
+        &format!("missing key {key}, falling back to key name src=i18n"),
     );
     key.to_string()
 }
@@ -179,7 +179,7 @@ pub async fn init_lang() {
             Err(e) => {
                 // 缓存包解析失败记行（feat_web_diag_decision_coverage）：
                 // 此前静默跳过、与「无缓存」不可分。
-                diag::log("LANG", &format!("init {saved} cache pack parse failed: {e}"));
+                diag::log("LANG", &format!("init {saved} cache pack parse failed: {e} src=i18n"));
             }
         }
     }
@@ -188,7 +188,7 @@ pub async fn init_lang() {
             set_pack(&saved, map);
             diag::log("LANG", &format!("init {saved} refreshed from network"));
         }
-        Err(e) => diag::log("LANG", &format!("init {saved} refresh failed: {e}")),
+        Err(e) => diag::log("LANG", &format!("init {saved} refresh failed: {e} src=i18n")),
     }
 }
 
@@ -207,7 +207,7 @@ pub async fn apply_lang(code: &str) -> Result<(), String> {
         Err(e) => {
             // 点选路下载失败记行（feat_web_diag_decision_coverage）：
             // 此前只有 init 路有失败行、点选路静默上抛。
-            diag::log("LANG", &format!("apply {code} failed: {e}"));
+            diag::log("LANG", &format!("apply {code} failed: {e} src=i18n"));
             return Err(e);
         }
     };

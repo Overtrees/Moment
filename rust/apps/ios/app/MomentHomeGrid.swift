@@ -123,7 +123,7 @@ extension ListView {
             guard empty else { return }
             DiagLog.shared.log(.info,
                 "HOME grid empty reveal"
-                + " form=\(duo.homeForm.rawValue)")
+                + " form=\(duo.homeForm.rawValue) src=home")
             withAnimation {
                 proxy.scrollTo("gridEmpty",
                                anchor: .center)

@@ -28,7 +28,7 @@ func shareAttachmentFile(library: Library,
         let data = library.attachmentData(fid)
         guard !data.isEmpty else {
             DiagLog.shared.log(.warn,
-                "ATT open \(fid) -> missing")
+                "ATT open \(fid) -> missing src=editor-attach")
             return
         }
         let type = library.attachmentTypes[fid] ?? ""
@@ -43,7 +43,7 @@ func shareAttachmentFile(library: Library,
         } catch {
             DiagLog.shared.log(.error,
                 "ATT open \(fid) \(meta) "
-                + "-> error \(error)")
+                + "-> error \(error) src=editor-attach")
             return
         }
         DispatchQueue.main.async {
@@ -51,12 +51,12 @@ func shareAttachmentFile(library: Library,
                 if let error {
                     DiagLog.shared.log(.error,
                         "ATT open \(fid) \(meta) "
-                        + "-> error \(error)")
+                        + "-> error \(error) src=editor-attach")
                 } else {
                     DiagLog.shared.log(.info,
                         "ATT open \(fid) \(meta) -> "
                         + (completed ? "shared"
-                                     : "cancelled"))
+                                     : "cancelled src=editor-attach"))
                 }
             }
             state.url = URL(fileURLWithPath: path)

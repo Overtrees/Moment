@@ -447,7 +447,7 @@ enum BridgeScenarios {
                             action: "expand") else {
             DiagLog.shared.log(.error,
                 "SCENARIO rowlookup missing "
-                + "memo=\(memoId)")
+                + "memo=\(memoId) src=bridge-scenario")
             done(false)
             return
         }
@@ -463,7 +463,7 @@ enum BridgeScenarios {
             guard presented else {
                 DiagLog.shared.log(.error,
                     "SCENARIO rowlookup timeout "
-                    + "memo=\(memoId)")
+                    + "memo=\(memoId) src=bridge-scenario")
                 done(false)
                 return
             }

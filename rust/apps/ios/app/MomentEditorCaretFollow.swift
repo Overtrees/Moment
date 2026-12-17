@@ -98,7 +98,7 @@ extension EditorView {
                     + "-\(Int(ui.userScrollAt))",
                 .info,
                 "EDIT caret reveal skip surface="
-                + "\(surface) reason=userScrolled")
+                + "\(surface) reason=userScrolled src=editor-caret")
             return
         }
         guard let win = ui.scrollWinByKey[surface],
@@ -181,7 +181,7 @@ extension EditorView {
                     + "key=\(key) surface=\(surface) "
                     + "caretBottom=\(Int(rowBottom)) "
                     + "kbTop=\(Int(kbTop)) "
-                    + "target=\(Int(targetBottom))")
+                    + "target=\(Int(targetBottom)) src=editor-caret")
             }
             ui.followRetryLeft = 0
             return
@@ -218,7 +218,7 @@ extension EditorView {
                 + "delta=\(Int(delta)) "
                 + "targetOffset=\(Int(clamped)) "
                 + "clamped=\(want - clamped > 0.5 ? 1 : 0) "
-                + "clampShort=\(Int(want - clamped))")
+                + "clampShort=\(Int(want - clamped)) src=editor-caret")
             UIView.animate(
                 withDuration: duration,
                 delay: 0,
@@ -273,7 +273,7 @@ extension EditorView {
             + "kbTop=\(Int(kbTop)) "
             + "target=\(Int(targetBottom)) "
             + "delta=\(Int(delta)) "
-            + "markerY=\(Int(markerY))")
+            + "markerY=\(Int(markerY)) src=editor-caret")
         withAnimation(.easeOut(duration: duration)) {
             proxy.scrollTo(
                 "caret-scroll-bottom-\(surface)",

@@ -452,7 +452,7 @@ final class BridgeCoordinator: ObservableObject {
             + "opsDisabled=\(opsDisabled ? 1 : 0)")
         if opsDisabled {
             DiagLog.shared.log(.warn,
-                "BRIDGE tools_rejected reason=ops_disabled")
+                "BRIDGE tools_rejected reason=ops_disabled src=bridge")
             setState("opsDisabled", reason: "ops")
             return
         }
@@ -491,7 +491,7 @@ final class BridgeCoordinator: ObservableObject {
             "BRIDGE enable set=\(on ? 1 : 0)")
         if opsDisabled {
             DiagLog.shared.log(.warn,
-                "BRIDGE tools_rejected reason=ops_disabled")
+                "BRIDGE tools_rejected reason=ops_disabled src=bridge")
             setState("opsDisabled", reason: "toggle")
             return
         }
@@ -568,7 +568,7 @@ final class BridgeCoordinator: ObservableObject {
             sessionUpAt = nil
             DiagLog.shared.log(.warn,
                 "BRIDGE session down reason=\(reason) "
-                + "dur=\(Int(Date().timeIntervalSince(up)))s")
+                + "dur=\(Int(Date().timeIntervalSince(up)))s src=bridge")
         }
         guard enabled, !opsDisabled, isPaired else {
             setState(enabled ? "unpaired" : "off",
@@ -903,7 +903,7 @@ final class BridgeCoordinator: ObservableObject {
         case "resume_rejected":
             resumeInFlight = false
             DiagLog.shared.log(.info,
-                "BRIDGE resume fallback")
+                "BRIDGE resume fallback src=bridge")
             if let nonce = heldChallengeNonce {
                 heldChallengeNonce = nil
                 answerChallenge(nonce: nonce)

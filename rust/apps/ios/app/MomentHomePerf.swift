@@ -299,7 +299,7 @@ final class HomeCardDerivations {
                    where: { $0.contains("#") }) {
                 DiagLog.shared.log(.warn,
                     "HOME tagscan memo=\(memo.id) "
-                    + "hash=1 tags=0")
+                    + "hash=1 tags=0 src=home")
             }
             return entry
         }

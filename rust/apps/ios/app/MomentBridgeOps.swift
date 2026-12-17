@@ -303,7 +303,7 @@ enum BridgeOpsTools {
             .forceSafeMode
             || OpsDirectives.cached().forceSafeMode
         DiagLog.shared.log(.info,
-            "RESCUE action normal-retry via=bridge")
+            "RESCUE action normal-retry via=bridge src=bridge-ops")
         Library.recordRescueAction("normal-retry")
         DiagLog.shared.log(.info,
             "RESCUE exit to=normal")

@@ -181,7 +181,7 @@ final class MathImageStore: ObservableObject {
                 return
             }
             DiagLog.shared.log(.warn,
-                "MATH inline timeout '\(job.tex)'")
+                "MATH inline timeout '\(job.tex)' src=md-math")
             self.finishCurrent(
                 nil, reason: "timeout")
         }
@@ -266,7 +266,7 @@ final class MathImageStore: ObservableObject {
         case .failed, nil:
             DiagLog.shared.log(.warn,
                 "MATH inline failed '\(tex)' "
-                + "reason=\(reason)")
+                + "reason=\(reason) src=md-math")
         case .pending:
             break
         }

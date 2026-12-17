@@ -51,6 +51,13 @@ struct DiagCoverageEntry {
     let decision: [String]
     let decisionNote: String
     let mcp: String
+    /// srcExempt：L1 决策行 src 字段豁免登记
+    /// （B3 全域化，2026-12-17）：元素形态
+    /// 「锚|理由」——锚须命中本模块一个无 src
+    /// 的 L1 记行点（锚失效或记行点已补 src
+    /// 即过期豁免、普查判红）；trace 级记行
+    /// 点属 L3 流水、不入本表（分级口径豁免）。
+    let srcExempt: [String]
 
     init(module: String, files: [String],
          surfaces: [String], probes: [String],
@@ -59,7 +66,8 @@ struct DiagCoverageEntry {
          cover: String,
          decision: [String] = [],
          decisionNote: String = "",
-         mcp: String = "") {
+         mcp: String = "",
+         srcExempt: [String] = []) {
         self.module = module
         self.files = files
         self.surfaces = surfaces
@@ -72,6 +80,7 @@ struct DiagCoverageEntry {
         self.decision = decision
         self.decisionNote = decisionNote
         self.mcp = mcp
+        self.srcExempt = srcExempt
     }
 }
 
@@ -91,7 +100,7 @@ enum DiagCoverage {
             decision: ["SPLASH artwork",
                        "NAVSWIPE deny"],
             decisionNote: "右滑返回裁决（2026-12-09 原生右滑）：放行记 NAVSWIPE begin/finish/cancel、否决记 NAVSWIPE deny reason=root/transition 带栈深，不返回时 Diag 直接读出否决因",
-            mcp: "diag:SPLASH; diag:NAVSWIPE; tool:app_state"),
+            mcp: "diag:SPLASH; diag:NAVSWIPE; tool:app_state", srcExempt: ["NAVSWIPE cancel progress=%.2f|用户取消动作结果行，非守卫裁决"]),
         DiagCoverageEntry(
             module: "home",
             files: ["MomentHome.swift",
@@ -181,7 +190,7 @@ enum DiagCoverage {
                        "APP multi haptic",
                        "HOME avatar source",
                        "HOME avatar account refresh",
-                       "APP multi export start"],
+                       "APP multi export start", "APP search focus verdict=failed-reset reason=noKeyboard", "APP search focus verdict=ok attempt=", "APP search focus verdict=retry reason=noKeyboard", "APP search focus verdict=userDismiss", "HOME avatar edited reset fallback="],
             mcp: "diag:HOME derive; diag:HOME tagscan;"
                 + " diag:APP home rows;"
                 + " diag:APP home rowcover;"
@@ -355,13 +364,13 @@ enum DiagCoverage {
                        "EDIT spanpaste collapse",
                        "EDIT spanpaste structured",
                        "EDIT undo span-restore",
-                       "EDIT bgsheet derive"],
+                       "EDIT bgsheet derive", "avatar press attach failed", "ATT open", "DRAG anchor attach deferred (no sv ancestor yet)", "DRAG geom missing id=", "DRAG press reject button", "EDIT atom edit commit miss", "EDIT atom insert veto codeBlock multiline", "EDIT atom kind-gate none", "EDIT atom tap miss x=", "EDIT atom tap veto nav=", "EDIT avatar tap gated", "EDIT caret reveal key=", "EDIT caret reveal skip surface=", "EDIT clip paste reject why=", "EDIT deliver hold", "EDIT exit list-item", "EDIT focus claim skip", "EDIT gesture=tap verdict=focusfailed caret=", "EDIT gesture=tap verdict=move caret=", "EDIT mark edit commit miss", "EDIT md apply", "EDIT md below", "EDIT md forge veto", "EDIT md mark edit commit miss", "EDIT md mark tap fallback", "EDIT md task toggle", "EDIT md transfer defer", "EDIT md transfer hold", "EDIT mix commit skip marked", "EDIT mix open materialize scanned=", "EDIT run sync-fallback", "EDIT sel pending-edit hold", "EDIT sel presenting hold sel=", "EDIT sel unsynced hold delta=", "EDIT slash browse miss", "EDIT slash formula veto sel-atom-preserve", "EDIT slash rows decode failed", "EDIT slash specs decode failed", "EDIT slash target missing", "EDIT slash veto forge act=", "EDIT slash veto unknown act=", "MUSIC resolve", "WIKI nav '"],
             decisionNote: "游程呈现链（fix_run_decor_carrier 改判）：模型 op（split/merge/insert/exit/toggle/span）与收敛门共用呈现单点 presentFromModel——op 记行（EDIT split / EDIT slash / EDIT todo toggle）后必有 EDIT run present <reason> 同拍落账，present 缺失 = 呈现断（miss 行 = 锚无协调器、deferred=composing = 组字挡回待收敛网）；成员集自模型真值解析（fix_run_present_residuals_20261205 F-1）：present 重建前 EDIT run members resolve a->b 定缓存 struct 陈旧成员已被回填（split 拍必有 1->2、present split members=2 为收敛真值）；重载门被挡轮 EDIT run reload-skip（why=composing/focus、签名不消费留下轮收敛）；布局面 EDIT run layout first/empty/recover 定段帧首达；片段链 EDIT run frag factory（契约三参签名修通后）→ EDIT run decor draw 定工厂与绘制达位；标签涂装（HT236 改判为纯属性蓝字、胶囊绘制面退役）：EDIT hashtag form / EDIT hashtag tags / EDIT hashtag derive 定成形与刷新段数达位（pilldraw 行随绘制面退役、改判血统 fix_native_123_verdicts_20261205 件 2）；含标签段失焦转预览（fix3 改判）：EDIT hashtag preview-kind（有效分类改判 rich）→ EDIT md leave → EDIT hashtag preview-paint（预览涂装达位）三行成链，缺环即断点；拾起捕获 EDIT drag snap 的 box/img 双尺寸 + px 墨量定捕获面（ok=0 why=blank = 片段直绘未出墨）；MD 悬浮条（0.9.125 恢复悬浮形态、附件条退役）：EDIT kb visible 行（携键盘真高 h）定条的显隐与停靠同源达位（缺行 = 通知喂入断、条无从挂载/停靠）、完成收口仍 EDIT donecapsule done 单点（EditorModel.finishEditingSession）。回车同步链（fix_plain_text_enter_sync）：未同步原生写入分发前 EDIT run flush-enter 对账（目标段/delta/pending）→ EDIT split → EDIT session land 落点同拍迁移会话 → 组字 EDIT compose shift via=marked-start 认光标段、缺账同步 EDIT run sync-point 认插入点段，四行成链缺环即断点。桥检测 = scenario:hashtag_pill_roundtrip + scenario:enter_split + diag:EDIT run present / EDIT run frag / EDIT hashtag tags / EDIT run flush-enter / EDIT session land",
             mcp: "diag:EDIT; tool:editor_get_state;"
                 + " tool:metrics_input_latency;"
                 + " surface:editor.view;"
                 + " scenario:editor_selection_crossline;"
-                + " scenario:editor_body_tap_focus"),
+                + " scenario:editor_body_tap_focus", srcExempt: ["DRAG drop id=|结果行非决策（动作/计数结果，无裁决）", "DRAG cancel id=|结果行非决策（动作/计数结果，无裁决）", "单篇导出|结果行非决策（动作/计数结果，无裁决）", "单篇导出 html ok bytes=|结果行非决策（动作/计数结果，无裁决）", "EDIT atom edit cancel|用户取消动作结果行，非守卫裁决"]),
         DiagCoverageEntry(
             module: "background",
             files: ["MomentEditorTransition.swift",
@@ -379,7 +388,7 @@ enum DiagCoverage {
             failNote: "", exempt: "", cover: "",
             decision: ["BRIDGE nav open rejected",
                        "BRIDGE nav close rejected",
-                       "BGPREP timeout"],
+                       "BGPREP timeout", "TRANSITION attach missing kind="],
             decisionNote: "背景就绪门（fix_bg_first_entry_flash）：图背景篇呈现前备妥派生的等待/回落决策逐次记 BGPREP（cache 零等待/async 实等/failed 照常呈现/timeout 确定性回落），冷首入窗口的分段时长由 media 模块 BGTIME 账判读；桥检测 = scenario:bg_first_entry_flash + diag:BGPREP",
             mcp: "diag:BGAPPLY; diag:BGPREP;"
                 + " scenario:bg_apply_instant;"
@@ -412,7 +421,7 @@ enum DiagCoverage {
             failNote: "", exempt: "", cover: "",
             decision: ["MATH inline failed",
                        "EDIT typing inherit",
-                       "EDIT hashtag preview-paint"],
+                       "EDIT hashtag preview-paint", "EDIT md char tap miss idx=", "MATH inline timeout '", "MATH jsc init failed reason=asset", "MATH jsc init failed reason=inflate", "MATH jsc init failed reason=version ver=", "MD footback", "MD footref", "MD link blocked scheme=-"],
             mcp: "diag:MATH; surface:editor.blockRow"),
         DiagCoverageEntry(
             module: "media",
@@ -455,10 +464,10 @@ enum DiagCoverage {
             failNote: "", exempt: "", cover: "",
             decision: ["IMG invalidate",
                        "BGAPPLY stale drop",
-                       "UITEST face image.item register"],
+                       "UITEST face image.item register", "ATTACH video fetch copy failed:", "IMG pin drop reason=memory n=", "IMG retry"],
             decisionNote: "封面链决策点已由 fix/cover-register-forensics 线交付并补登（0.9.101 定案）：源变更（library MEMO persist coverchg / 编辑路 EDIT card replace image）→ 呈报（home APP home rowsync）→ 行派生（home APP home rowcover）→ 登记/注销（本模块 face register/unregister），非事件由相邻两点记行有无直接读出；桥检测 = scenario:media_content_convergence + diag 逐点检索",
             mcp: "diag:IMG; diag:BGAPPLY;"
-                + " scenario:media_content_convergence"),
+                + " scenario:media_content_convergence", srcExempt: ["BGTIME|结果行非决策（动作/计数结果，无裁决）", "ATTACH picker cancel|用户取消动作结果行，非守卫裁决"]),
         DiagCoverageEntry(
             module: "imagepage",
             files: ["MomentImagePage.swift"],
@@ -532,7 +541,7 @@ enum DiagCoverage {
                        "MEMO persist rollback",
                        "OPS skip step=",
                        "EDIT empty-new discard",
-                       "EDIT empty-new startup keep"],
+                       "EDIT empty-new startup keep", "ATTACH read failed id=", "ATTACH reclaim skipped memo=", "ATTACH sweep failed:", "BRIDGE restore failed: 库未打开", "BRIDGE restore import failed:", "BRIDGE restore reload failed:", "BRIDGE restore validate failed:", "EDIT empty-new marker write failed id=", "EDIT empty-new startup deferred seated id=", "EDIT empty-new startup discard id=", "EDIT empty-new startup skip readonly id=", "LAUNCH renormalize report missing", "LAUNCH sentinel write failed", "READONLY entry-blocked kind=", "RESCUE readonly direct failed:", "SEED demo bold refresh failed:", "SEED first fill failed:", "SEED guide refresh failed:", "SEED marker adopt failed:", "SEED mix append failed:", "SEED mix refresh failed:", "SEED studio append failed:", "WIKI backlinks candidates encode failed", "WIKI backlinks ids decode failed", "WIKI nav candidates encode failed"],
             mcp: "diag:LAUNCH; diag:SEED; diag:ATTACH;"
                 + " diag:MEMO;"
                 + " tool:app_state; tool:notes_list;"
@@ -595,7 +604,7 @@ enum DiagCoverage {
             mcp: "diag:LANG; diag:FONT;"
                 + " tool:settings_get;"
                 + " surface:settings.view;"
-                + " surface:settings.advanced"),
+                + " surface:settings.advanced", srcExempt: ["FONT system ->|结果行非决策（动作/计数结果，无裁决）"]),
         DiagCoverageEntry(
             module: "permissions",
             files: ["MomentPermissions.swift"],
@@ -629,7 +638,7 @@ enum DiagCoverage {
                       "settings.diaglog#total",
                       "settings.diaglog#lines"],
             failNote: "", exempt: "", cover: "",
-            decision: ["DIAG autodel"],
+            decision: ["DIAG autodel", "DIAG archives truncated dropped=", "DIAG verify failed"],
             decisionNote: "Diag 冻结写盘的 ops 跳步行在 MomentDiag.swift 内以无前缀 logOnce 调用书写、普查字面量不可见，其登记归 home/library 两模块的同名行",
             mcp: "diag:DIAG; tool:diag_search;"
                 + " surface:settings.diag"),
@@ -736,9 +745,9 @@ enum DiagCoverage {
                       "settings.bridge#callsCount"],
             failNote: "", exempt: "", cover: "",
             decision: ["BRIDGE tools_rejected",
-                       "BRIDGE session down"],
+                       "BRIDGE session down", "BRIDGE restore failed target=", "BRIDGE resume fallback", "BRIDGE revoke relay=skipped reason=", "BRIDGE snapshot failed reason=", "BRIDGEOPS expired id=", "RESCUE action normal-retry via=bridge", "SCENARIO journal prune dropped=", "SCENARIO resume deferred run=", "SCENARIO rowlookup missing memo=", "SCENARIO rowlookup timeout memo=", "SCENARIO run end run="],
             mcp: "diag:BRIDGE; tool:bridge_status;"
-                + " tool:diag_search"),
+                + " tool:diag_search", srcExempt: ["UITEST restore failed item=|探针/测试驱动结果汇总行，非产品决策行"]),
         DiagCoverageEntry(
             module: "liveops",
             files: ["MomentLiveOps.swift",
@@ -773,7 +782,7 @@ enum DiagCoverage {
             decision: ["WEATHER discard",
                        "WEATHER cache discard",
                        "WEATHER citysrc geoapi miss",
-                       "WEATHER no api key"],
+                       "WEATHER no api key", "WEATHER caiyun fallback failed", "WEATHER caiyun skipped (no key)", "WEATHER custom key rejected provider=", "WEATHER locate failed (gps + ip)", "WEATHER qweather now failed"],
             mcp: "diag:WEATHER;"
                 + " scenario:weather_lang_roundtrip;"
                 + " surface:settings.weather"),
@@ -788,7 +797,7 @@ enum DiagCoverage {
                       "RESCUE exit"],
             readout: [],
             failNote: "", exempt: "", cover: "",
-            decision: ["OPS directives fetch failed"],
+            decision: ["OPS directives fetch failed", "RESCUE action normal-retry"],
             decisionNote: "disableSteps 的跳步决策行在各消费模块（OPS skip step= 已分别登记于 diag/home/library 三模块），forceSafeMode 的进入经 library 模块 RESCUE enter 行判读",
             mcp: "diag:OPS; tool:ops_get_effective;"
                 + " tool:rescue_status;"
@@ -819,7 +828,7 @@ enum DiagCoverage {
             exempt: "", cover: "",
             decision: ["STATUSBAR settle stop",
                        "STATUSBAR fallback",
-                       "STATUSBAR defer"],
+                       "STATUSBAR defer", "APP kb decision"],
             mcp: "diag:STATUSBAR; tool:uitest_measure"),
         DiagCoverageEntry(
             module: "export",
@@ -870,8 +879,8 @@ enum DiagCoverage {
                        "PDF make nav failed",
                        "EXPORT pdf render", "EXPORT bg",
                        "EXPORT bg missing",
-                       "PDF draw failed"],
-            mcp: "diag:PDF make; tool:export_probe; tool:export_fail_probe"),
+                       "PDF draw failed", "EXPORT md core rejected inject", "EXPORT md inject serialize failed", "EXPORT pdf route=fallback reason=empty-ctxs", "EXPORT pdf route=fallback-draw reason=print-failed", "EXPORT pdf split fallback reason=segment-js segments=", "EXPORT share preview fallback reason="],
+            mcp: "diag:PDF make; tool:export_probe; tool:export_fail_probe", srcExempt: ["EXPORT probe checks=|探针/测试驱动结果汇总行，非产品决策行", "EXPORT failprobe checks=|探针/测试驱动结果汇总行，非产品决策行"]),
         DiagCoverageEntry(
             module: "video",
             files: ["MomentVideoViews.swift"],
@@ -881,8 +890,8 @@ enum DiagCoverage {
                       "VIDEO play failed"],
             readout: [],
             failNote: "", exempt: "", cover: "",
-            decision: ["VIDEO play failed"],
-            mcp: "diag:VIDEO; surface:editor.blockRow"),
+            decision: ["VIDEO play failed", "ATTACH import done-after-cancel", "ATTACH import drop cross-memo", "ATTACH import failed", "VIDEO prepare missing fid="],
+            mcp: "diag:VIDEO; surface:editor.blockRow", srcExempt: ["ATTACH import cancel|用户取消动作结果行，非守卫裁决"]),
         DiagCoverageEntry(
             module: "designdata",
             files: ["MomentIcons.swift",
@@ -935,7 +944,7 @@ enum DiagCoverage {
             readout: [],
             failNote: "",
             exempt: "", cover: "",
-            decision: ["SYS27 ai"],
+            decision: ["SYS27 ai", "SYS27 open missing id="],
             decisionNote: "Foundation Models 不可用/失败逐因落 SYS27 ai unavailable/failed 行（机型/系统/模型三守卫），降级不静默；Spotlight 索引/删除差分逐点有行",
             mcp: "diag:SYS27"),
     ]

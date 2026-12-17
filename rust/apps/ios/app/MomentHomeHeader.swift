@@ -611,14 +611,14 @@ final class SearchFocusGate {
                     + " attempt=\(attempt)"
                     + " holds=\(holds ? 1 : 0)"
                     + " kb=\(self.keyboardVisible ? 1 : 0)"
-                    + " seen=\(self.keyboardSeen ? 1 : 0)")
+                    + " seen=\(self.keyboardSeen ? 1 : 0) src=home-search")
                 return
             }
             if self.keyboardSeen {
                 self.verifying = false
                 DiagLog.shared.log(.info,
                     "APP search focus "
-                    + "verdict=userDismiss")
+                    + "verdict=userDismiss src=home-search")
                 return
             }
             if attempt >= 2 {
@@ -630,13 +630,13 @@ final class SearchFocusGate {
                 DiagLog.shared.log(.info,
                     "APP search focus "
                     + "verdict=failed-reset "
-                    + "reason=noKeyboard")
+                    + "reason=noKeyboard src=home-search")
                 setFocused(false)
                 return
             }
             DiagLog.shared.log(.info,
                 "APP search focus verdict=retry"
-                + " reason=noKeyboard")
+                + " reason=noKeyboard src=home-search")
             // 同值再置 true 可能被焦点系统当无变化
             // 吞掉；先辞后置跨 runloop 强制重施加。
             // attempt2 见证清账：attempt1 的

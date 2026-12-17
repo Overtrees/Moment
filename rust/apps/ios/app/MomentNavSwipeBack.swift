@@ -180,13 +180,13 @@ final class NavSwipeBackGate: NSObject,
         let depth = nav.viewControllers.count
         if depth <= 1 {
             DiagLog.shared.log(.info,
-                "NAVSWIPE deny reason=root stack=\(depth)")
+                "NAVSWIPE deny reason=root stack=\(depth) src=app-navswipe")
             return false
         }
         if nav.transitionCoordinator != nil {
             DiagLog.shared.log(.info,
                 "NAVSWIPE deny reason=transition "
-                + "stack=\(depth)")
+                + "stack=\(depth) src=app-navswipe")
             return false
         }
         return true

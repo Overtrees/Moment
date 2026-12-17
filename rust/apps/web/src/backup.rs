@@ -99,7 +99,7 @@ impl BackupProvider for FileProvider {
             // 取消/无文件此前静默 None，与「没点导入」不可分。
             diag::log(
                 "IMPORT",
-                &format!("provider={} fetch -> none (cancelled or no file)", self.id().as_str()),
+                &format!("provider={} fetch -> none (cancelled or no file) src=backup", self.id().as_str()),
             );
         }
         if let Some((name, bytes)) = &got {
@@ -154,7 +154,7 @@ async fn try_share_zip(bytes: &[u8], filename: &str) -> ShareOutcome {
             // 此前异常名在此被丢弃、回落下载原因不可读。
             diag::log(
                 "EXPORT",
-                &format!("share failed ({en}), falling back to download"),
+                &format!("share failed ({en}), falling back to download src=backup"),
             );
             ShareOutcome::Fallback
         }

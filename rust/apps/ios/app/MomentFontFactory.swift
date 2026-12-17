@@ -200,7 +200,7 @@ final class FontHub: ObservableObject {
                 "FONT override -> "
                     + "\(new?.rawValue ?? "system") "
                     + "(effective unchanged) "
-                    + "epoch=\(epoch)")
+                    + "epoch=\(epoch) src=settings-font")
             return
         }
         category = eff
@@ -209,7 +209,7 @@ final class FontHub: ObservableObject {
             .info,
             "FONT override -> "
                 + "\(new?.rawValue ?? "system") "
-                + "epoch=\(epoch)")
+                + "epoch=\(epoch) src=settings-font")
     }
 
     /// 宿主 trait 同步（App 档的 SwiftUI 环境送

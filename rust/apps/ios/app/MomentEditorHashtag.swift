@@ -312,7 +312,7 @@ extension EditorModel {
                 "hashtag-preview-kind-\(blockId)",
                 .info,
                 "EDIT hashtag preview-kind "
-                + "\(blockId) n=\(tags)")
+                + "\(blockId) n=\(tags) src=editor-hashtag")
         }
         return ("rich", tags)
     }
@@ -501,7 +501,7 @@ extension EditorModel {
         guard let b = found else {
             DiagLog.shared.log(.warn,
                 "EDIT mark edit commit miss "
-                + "\(st.blockId)")
+                + "\(st.blockId) src=editor-hashtag")
             closePanel(restore: .snapshot,
                        via: "mark-miss")
             return

@@ -116,7 +116,7 @@ final class MathJaxEngine {
         else {
             dead = true
             DiagLog.shared.log(.error,
-                "MATH jsc init failed reason=asset")
+                "MATH jsc init failed reason=asset src=md-math")
             return .failure(.jscInit)
         }
         guard let raw = try? (packed as NSData)
@@ -126,7 +126,7 @@ final class MathJaxEngine {
         else {
             dead = true
             DiagLog.shared.log(.error,
-                "MATH jsc init failed reason=inflate")
+                "MATH jsc init failed reason=inflate src=md-math")
             return .failure(.jscInit)
         }
         ctx.exceptionHandler = { [weak self] _, exc in
@@ -145,7 +145,7 @@ final class MathJaxEngine {
             dead = true
             DiagLog.shared.log(.error,
                 "MATH jsc init failed reason=version "
-                + "ver=\(ver ?? "nil")")
+                + "ver=\(ver ?? "nil") src=md-math")
             return .failure(.jscInit)
         }
         context = ctx

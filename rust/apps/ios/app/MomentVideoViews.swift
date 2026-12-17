@@ -304,7 +304,7 @@ struct VideoBlockView: View {
                 guard !data.isEmpty else {
                     DiagLog.shared.log(.warn,
                         "VIDEO prepare missing "
-                        + "fid=\(fid) bytes=0")
+                        + "fid=\(fid) bytes=0 src=video")
                     DispatchQueue.main.async {
                         guard holder.preparedKey == key
                         else { return }
@@ -409,7 +409,7 @@ struct VideoBlockView: View {
                 else { return }
                 target.failed = true
                 DiagLog.shared.log(.warn,
-                    "VIDEO play failed key=\(key)")
+                    "VIDEO play failed key=\(key) src=video")
             }
         }
     }
@@ -494,7 +494,7 @@ extension EditorModel {
                 guard let self else { return }
                 if job.cancelled {
                     DiagLog.shared.log(.info,
-                        "ATTACH import done-after-cancel \(job.name)")
+                        "ATTACH import done-after-cancel \(job.name) src=attach-import")
                     return
                 }
                 self.pendingImports.removeAll { $0 === job }
@@ -502,7 +502,7 @@ extension EditorModel {
                     job.failed = true
                     self.pendingImports.append(job)
                     DiagLog.shared.log(.error,
-                        "ATTACH import failed \(job.name)")
+                        "ATTACH import failed \(job.name) src=attach-import")
                     return
                 }
                 lib.registerAttachmentName(fid, job.name)
@@ -510,7 +510,7 @@ extension EditorModel {
                 // 已换篇则不串块（附件已入店可复用）。
                 guard self.item.id == itemId else {
                     DiagLog.shared.log(.warn,
-                        "ATTACH import drop cross-memo \(job.name)")
+                        "ATTACH import drop cross-memo \(job.name) src=attach-import")
                     return
                 }
                 if job.isVideo {

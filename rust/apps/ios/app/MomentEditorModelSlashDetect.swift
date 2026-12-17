@@ -265,7 +265,7 @@ extension EditorModel {
     func openSlashBrowse() {
         guard let sel = liveTextSelection() else {
             DiagLog.shared.log(.warn,
-                "EDIT slash browse miss")
+                "EDIT slash browse miss src=editor-slash")
             return
         }
         slashTokenStart = sel.start + sel.len
@@ -412,7 +412,7 @@ extension EditorModel {
     func applySlashFromSelection(_ act: String) {
         guard let sel = liveTextSelection() else {
             DiagLog.shared.log(.warn,
-                "EDIT md apply \(act) via=sel miss")
+                "EDIT md apply \(act) via=sel miss src=editor-slash")
             return
         }
         if Self.mdForgeActs.contains(act),
@@ -482,7 +482,7 @@ extension EditorModel {
         SlashCmds.recordRecent(act)
         pushHistory()
         DiagLog.shared.log(.info,
-            "EDIT md apply \(act) via=span")
+            "EDIT md apply \(act) via=span src=editor-md")
         var atomSkipped = 0
         for b in targets.reversed() {
             // 多段非 paragraph forge 入含原子段跳过
@@ -493,7 +493,7 @@ extension EditorModel {
                 atomSkipped += 1
                 DiagLog.shared.log(.info,
                     "EDIT md forge veto \(act) "
-                    + "atom-identity \(b.id) via=span")
+                    + "atom-identity \(b.id) via=span src=editor-slash")
                 continue
             }
             slashTokenStart = b === from
@@ -510,7 +510,7 @@ extension EditorModel {
             "EDIT md apply span \(act) "
             + "units=\(targets.count) "
             + "skipped=\(range.count - targets.count) "
-            + "atomSkipped=\(atomSkipped)")
+            + "atomSkipped=\(atomSkipped) src=editor-slash")
         scheduleSave()
         return true
     }
@@ -554,7 +554,7 @@ extension EditorModel {
                     DiagLog.shared.log(.info,
                         "EDIT atom insert veto "
                         + "codeBlock multiline "
-                        + "\(b.id) via=slash")
+                        + "\(b.id) via=slash src=editor-atom")
                     return false
                 }
             }
@@ -766,7 +766,7 @@ extension EditorModel {
         guard let b = found else {
             DiagLog.shared.log(.warn,
                 "EDIT atom edit commit miss "
-                + "\(st.blockId)")
+                + "\(st.blockId) src=editor-atom")
             closePanel(restore: .snapshot,
                        via: "atom-miss")
             return

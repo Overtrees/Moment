@@ -114,7 +114,7 @@ final class WeatherService: NSObject, ObservableObject,
                     customKeyRejected.insert(name)
                     DiagLog.shared.log(.warn,
                         "WEATHER custom key rejected "
-                        + "provider=\(name)")
+                        + "provider=\(name) src=weather")
                 }
             } else {
                 customKeyRejected.remove(name)
@@ -227,7 +227,7 @@ final class WeatherService: NSObject, ObservableObject,
             DiagLog.shared.logOnce(
                 "weather-cache-discard-v", .info,
                 "WEATHER cache discard reason=version"
-                + " v=\(String(describing: obj["v"]))")
+                + " v=\(String(describing: obj["v"])) src=weather")
             return nil
         }
         guard (obj["lang"] as? String)
@@ -236,7 +236,7 @@ final class WeatherService: NSObject, ObservableObject,
                 "weather-cache-discard-lang", .info,
                 "WEATHER cache discard reason=lang"
                 + " cache=\(String(describing: obj["lang"]))"
-                + " cur=\(LangStore.shared.code)")
+                + " cur=\(LangStore.shared.code) src=weather")
             return nil
         }
         return (Now(temp: temp,
@@ -367,7 +367,7 @@ final class WeatherService: NSObject, ObservableObject,
         guard let (lat, lng) = coords else {
             lastFailReason = "locate"
             DiagLog.shared.log(.info,
-                "WEATHER locate failed (gps + ip)")
+                "WEATHER locate failed (gps + ip) src=weather")
             logPresent()
             return
         }
@@ -375,7 +375,7 @@ final class WeatherService: NSObject, ObservableObject,
         if qwKey.isEmpty {
             lastFailReason = "nokey"
             DiagLog.shared.log(.warn,
-                "WEATHER no api key, skip")
+                "WEATHER no api key, skip src=weather")
             logPresent()
             return
         }
@@ -402,7 +402,7 @@ final class WeatherService: NSObject, ObservableObject,
                         + " provider=qweather"
                         + " gen=\(gen)/\(self.keyGeneration)"
                         + " langGen=\(langGen)"
-                        + "/\(self.langGeneration)")
+                        + "/\(self.langGeneration) src=weather")
                 }
             }
             return
@@ -424,7 +424,7 @@ final class WeatherService: NSObject, ObservableObject,
                         + " provider=caiyun"
                         + " gen=\(gen)/\(self.keyGeneration)"
                         + " langGen=\(langGen)"
-                        + "/\(self.langGeneration)")
+                        + "/\(self.langGeneration) src=weather")
                 }
             }
             return
@@ -458,7 +458,7 @@ final class WeatherService: NSObject, ObservableObject,
             + "&lang=\(Self.qweatherLang())"
         guard let qw = await fetchJSON(nowURL) else {
             DiagLog.shared.log(.info,
-                "WEATHER qweather now failed")
+                "WEATHER qweather now failed src=weather")
             return nil
         }
         // 载荷解析单源在 core weather::parse_
@@ -481,7 +481,7 @@ final class WeatherService: NSObject, ObservableObject,
               let text = parsed["condition"] as? String
         else {
             DiagLog.shared.log(.info,
-                "WEATHER qweather now failed kind="
+                "WEATHER qweather now failed kind= src=weather"
                 + kind)
             return nil
         }
@@ -507,7 +507,7 @@ final class WeatherService: NSObject, ObservableObject,
                     + " provider=qweather"
                     + " gen=\(gen)/\(self.keyGeneration)"
                     + " langGen=\(langGen)"
-                    + "/\(self.langGeneration)")
+                    + "/\(self.langGeneration) src=weather")
                 return
             }
             self.writeCache(w)
@@ -568,7 +568,7 @@ final class WeatherService: NSObject, ObservableObject,
         // 城市名不准时可直接对因。
         DiagLog.shared.log(.info,
             "WEATHER citysrc geoapi miss"
-            + " code=\(geoCode)")
+            + " code=\(geoCode) src=weather")
         if let city = await geocoderCity(lat: lat,
                                          lng: lng),
            !city.isEmpty {
@@ -602,7 +602,7 @@ final class WeatherService: NSObject, ObservableObject,
         let key = Self.key("caiyun")
         if key.isEmpty {
             DiagLog.shared.log(.info,
-                "WEATHER caiyun skipped (no key)")
+                "WEATHER caiyun skipped (no key) src=weather")
             return nil
         }
         let urlStr = "https://api.caiyunapp.com/v2.6/"
@@ -618,7 +618,7 @@ final class WeatherService: NSObject, ObservableObject,
               let raw = String(data: data, encoding: .utf8)
         else {
             DiagLog.shared.log(.info,
-                "WEATHER caiyun fallback failed")
+                "WEATHER caiyun fallback failed src=weather")
             return nil
         }
         // 载荷解析单源在 core weather::parse_caiyun
@@ -638,7 +638,7 @@ final class WeatherService: NSObject, ObservableObject,
         guard kind == "ok",
               let temp = parsed["temp"] as? Int else {
             DiagLog.shared.log(.info,
-                "WEATHER caiyun fallback failed")
+                "WEATHER caiyun fallback failed src=weather")
             return nil
         }
         // 状况存键不存文（G-5）：命中映射表存
@@ -662,7 +662,7 @@ final class WeatherService: NSObject, ObservableObject,
                     + " provider=caiyun"
                     + " gen=\(gen)/\(self.keyGeneration)"
                     + " langGen=\(langGen)"
-                    + "/\(self.langGeneration)")
+                    + "/\(self.langGeneration) src=weather")
                 return
             }
             self.writeCache(w)

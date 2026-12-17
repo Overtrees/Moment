@@ -366,7 +366,7 @@
       // br 占位恒摘（上屏后残留会入同步 HTML 成尾换行）。
       parent.querySelectorAll(':scope > br').forEach((b) => b.remove());
       if (parent.textContent.replace(/\u200b/g, '') !== '') {
-        mnNote('ime caret anchor restore skip committed');
+        mnNote('ime caret anchor restore skip committed src=editor-js-bridge');
         return;
       }
       const t = document.createTextNode('\u200b');
@@ -386,12 +386,12 @@
     // 屏（落点文本自身即锚），不在空节点/原位再塞 ZWSP
     // 分隔正文；空 = 取消，恢复锚保几何落点。
     if (e && e.data) {
-      mnNote('ime caret anchor restore skip committed dataLen=' + e.data.length);
+      mnNote('ime caret anchor restore skip committed dataLen=' + e.data.length + ' src=editor-js-bridge');
       return;
     }
     if (root.contains(an)) {
       if (an.data !== '') {
-        mnNote('ime caret anchor restore skip committed len=' + an.data.length);
+        mnNote('ime caret anchor restore skip committed len=' + an.data.length + ' src=editor-js-bridge');
         return;
       }
       an.insertData(0, '\u200b');

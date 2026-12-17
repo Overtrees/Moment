@@ -283,7 +283,7 @@ fn record(key: &str, w: u32, h: u32) {
             // 此前清表决策无行，尺寸预留突然全失时读不出原因。
             crate::diag::log(
                 "IMGSIZE",
-                &format!("size cache full ({}), cleared", CACHE_CAP),
+                &format!("size cache full ({}), cleared src=imgsize", CACHE_CAP),
             );
             c.clear();
         }
@@ -317,7 +317,7 @@ fn load_cache() -> HashMap<String, (u32, u32)> {
             Ok(m) => m,
             Err(_) => {
                 // 解析失败回空表记行（feat_web_diag_decision_coverage）。
-                crate::diag::log("IMGSIZE", "size cache parse failed, starting empty");
+                crate::diag::log("IMGSIZE", "size cache parse failed, starting empty src=imgsize");
                 HashMap::new()
             }
         },
@@ -366,7 +366,7 @@ static PARSE_FAIL_COUNT: AtomicU32 = AtomicU32::new(0);
 pub fn note_parse_failed(fid: &str) {
     let n = PARSE_FAIL_COUNT.fetch_add(1, Ordering::Relaxed) + 1;
     if n % 20 == 1 {
-        crate::diag::log("IMGSIZE", &format!("parse failed {fid} (#{n})"));
+        crate::diag::log("IMGSIZE", &format!("parse failed {fid} (#{n}) src=imgsize"));
     }
 }
 

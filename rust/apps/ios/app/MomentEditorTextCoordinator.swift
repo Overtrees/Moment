@@ -516,7 +516,7 @@ extension BlockTextView {
                             ? "EDIT hashtag commit-form "
                                 + "\(parent.block.id) n=\(n)"
                             : "EDIT hashtag derive "
-                                + "\(parent.block.id) n=\(n)")
+                                + "\(parent.block.id) n=\(n) src=editor-hashtag")
                 }
                 if rp.changed {
                     // 输入属性按标记继承派生（Marks.

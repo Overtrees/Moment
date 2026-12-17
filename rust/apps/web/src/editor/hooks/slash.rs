@@ -58,11 +58,11 @@ pub(in crate::editor) fn use_slash_click(
                                 Some(vec![text_node(&text)]);
                             doc.set(d.clone());
                             persist.call(d, title.read().clone(), data);
-                            diag::log("EDIT", &format!("slash inline src {act} {bid}"));
+                            diag::log("EDIT", &format!("slash inline src {act} {bid} src=editor-slash-fx"));
                         } else {
                             diag::log_warn(
                                 "EDIT",
-                                &format!("slash inline src {act} discarded: block {bid} gone"),
+                                &format!("slash inline src {act} discarded: block {bid} gone src=editor-slash-fx"),
                             );
                         }
                         return;
@@ -133,13 +133,13 @@ pub(in crate::editor) fn use_slash_click(
                         }
                         diag::log(
                             "EDIT",
-                            &format!("slash inline {act} {bid} seed_sel={caret_len}"),
+                            &format!("slash inline {act} {bid} seed_sel={caret_len} src=editor-slash-fx"),
                         );
                     } else {
                         // 目标块已消失（feat_web_diag_decision_coverage）
                         diag::log_warn(
                             "EDIT",
-                            &format!("slash inline {act} discarded: block {bid} gone"),
+                            &format!("slash inline {act} discarded: block {bid} gone src=editor-slash-fx"),
                         );
                     }
                 });
@@ -283,7 +283,7 @@ pub(in crate::editor) fn use_link_submit(
                 } else {
                     diag::log_warn(
                         "EDIT",
-                        &format!("slash link discarded: block {bid} gone"),
+                        &format!("slash link discarded: block {bid} gone src=editor-slash-fx"),
                     );
                 }
             });
