@@ -9443,11 +9443,15 @@ need("SPANPASTE-10 scene", '"linex-c2": openLineXC2Scene()' in src.get("MomentSi
 lay = src.get("MomentEditorRunLayout.swift", "")
 res = lay[lay.index("func resolveMembersFromModel("):lay.index("func captureAnchorRun(")]
 need("SPANPASTE-11 resolve-by-id", "$0.id == b.id" in res and "=== b" not in res and "=== anchor" not in res and "instancesChanged" in res)
+# 跨段恢复投递序：未持焦不消费（defer），两投递单点收尾消费
+need("SPANPASTE-12 span-deliver-order", "span-restore defer" in hist and "applyPendingSpanRestore()" in lay and "applyPendingSpanRestore()" in src.get("MomentEditorRunView.swift", ""))
+# textUnit 文本单元判据含列表项（isText 不含 list-item，撤销恢复恒 fallback @0）
+need("SPANPASTE-13 textunit-listitem", 'b.isText || b.type == "list-item"' in hist)
 print("SPANPASTE FAIL: " + "; ".join(problems) if problems else "SPANPASTE OK")
 PYEOF
 )
 if [ "$SPANOUT" = "SPANPASTE OK" ]; then
-  ok "SPANPASTE-1..11 三面跨段先判/结构化单点与收敛投递/复用 removeSegments·focusJunction/selLocal 钳制仅单段支/恰一步历史/UndoSel 跨段形/双端捕获恢复/跨段派生/Web 图片先删选区/景登记/成员解析按id"
+  ok "SPANPASTE-1..13 三面跨段先判/结构化单点与收敛投递/复用 removeSegments·focusJunction/selLocal 钳制仅单段支/恰一步历史/UndoSel 跨段形/双端捕获恢复/跨段派生/Web 图片先删选区/景登记/成员解析按id/跨段恢复投递序/textUnit含列表项"
 else
   bad "SPANPASTE 跨段粘贴撤销机制漂移：$SPANOUT"
 fi

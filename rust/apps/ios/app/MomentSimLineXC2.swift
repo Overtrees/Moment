@@ -190,6 +190,17 @@ final class LineXC2Runner {
         return r
     }
 
+    /// 投递链状态账（失败判读：焦点意图/持焦/
+    /// 段数/跨段 pending 是否在位）。
+    private func stateDetail(_ tv: EditorTextView,
+                             _ rc: RunCoordinator) -> String {
+        "focus=\(ed.focusBlockId ?? "nil") "
+            + "pend=\(ed.pendingCaretOffset ?? -1) "
+            + "fr=\(tv.isFirstResponder) "
+            + "segs=\(rc.runMap.segments.count) "
+            + "spanPend=\(ed.pendingSpanRestore != nil)"
+    }
+
     private func texts() -> [String] {
         ed.blocks.map { $0.text }
     }
@@ -223,7 +234,8 @@ final class LineXC2Runner {
                 sel == self.origSel && segs >= 2,
                 "sel=\(sel.location)+\(sel.length) "
                     + "orig=\(self.origSel.location)+\(self.origSel.length) "
-                    + "segs=\(segs)")
+                    + "segs=\(segs) "
+                    + self.stateDetail(tv, rc))
             self.check(
                 "\(tag)-undo-onestep",
                 !self.ed.canUndo,
@@ -597,11 +609,12 @@ final class LineXC2Runner {
                 "items=\(items) "
                     + "sel=\(tv.selectedRange.location)"
                     + "+\(tv.selectedRange.length) "
-                    + "segs=\(segs)")
+                    + "segs=\(segs) "
+                    + self.stateDetail(tv, rc))
         }
         step(0.3) { self.ed.redo() }
         step(0.7) {
-            guard let (tv, _) = self.tvRc()
+            guard let (tv, rc) = self.tvRc()
             else {
                 self.check("list-redo-tv", false)
                 return
@@ -616,7 +629,8 @@ final class LineXC2Runner {
                                    length: 0),
                 "items=\(items) "
                     + "sel=\(tv.selectedRange.location)"
-                    + "+\(tv.selectedRange.length)")
+                    + "+\(tv.selectedRange.length) "
+                    + self.stateDetail(tv, rc))
         }
     }
 }

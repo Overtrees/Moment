@@ -454,8 +454,7 @@ extension RunCoordinator {
         guard let ed = editor else { return }
         let current = parent.blocks
         let resolved: [BlockState]?
-        // 身份按 id（线X-C2 景实证）：快照换实例时
-        // === 锚失配致旧文本重建，按 id 解析回填。
+        // 身份按 id（线X-C2 景实证）：快照换实例时 === 锚失配致旧文本重建。
         if let staleHost = parent.listHost {
             let host = ed.blocks.first(
                 where: { $0.id == staleHost.id }) ?? staleHost
@@ -463,8 +462,7 @@ extension RunCoordinator {
             guard let anchor = current.first(where: { b in
                 host.itemStates.contains(where: { $0.id == b.id })
             }) else { return }
-            resolved = RunFormation.listSlices(host: host).first(
-                where: { $0.contains(where: { $0.id == anchor.id }) })
+            resolved = RunFormation.listSlices(host: host).first(where: { $0.contains(where: { $0.id == anchor.id }) })
         } else {
             guard let anchor = current.first(where: { b in
                 ed.blocks.contains(where: { $0.id == b.id })
@@ -480,7 +478,7 @@ extension RunCoordinator {
         }
         guard let resolved else { return }
         let idsChanged = resolved.map(\.id) != current.map(\.id)
-        // id 集未变但实例已换同样回填（旧文本即旧文档）。
+        // 实例已换同样回填（旧文本即旧文档）。
         let instancesChanged = resolved.count != current.count
             || zip(resolved, current).contains(where: { $0 !== $1 })
         guard idsChanged || instancesChanged else { return }
@@ -603,6 +601,8 @@ extension RunCoordinator {
                 "EDIT caret deliver consumed "
                 + "pending block=\(fid)")
         }
+        // 跨段选区恢复收尾（线X C2）：恒为最后一笔。
+        ed.applyPendingSpanRestore()
     }
     /// 投递成功退役 focus 意图（公式后光标修复）：旧路 focus 长驻致 didEnd 误判转移、辞焦无光标。
     private func retireDeliveredFocus(
