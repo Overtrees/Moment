@@ -247,6 +247,7 @@ extension AuditMdRunner {
         var sawEditing = false
         var tvWaitLogged = false
         var target2Done = false
+        var finalLogged = false
         // 逐面新鲜目标点：面间编辑↔预览切换会
         // 改上方块高，景始一次性目标点在后段面
         // 陈旧落错块（CI 50068487145 fallback
@@ -398,6 +399,32 @@ extension AuditMdRunner {
                     sawEditing = false
                     tvWaitLogged = false
                     target2Done = false
+                    // 末面完成即记总账并落盘：循环
+                    // 余 tick 不该挡 CI 读总账（900
+                    // tick 尾巴超 wait_done 窗，
+                    // CI 50084028708 六面全 ok 仍
+                    // LINEXB FAIL 实证）。
+                    if faceIdx == faces.count,
+                       !finalLogged {
+                        finalLogged = true
+                        let need = ["span",
+                                    "materialize",
+                                    "formula-zwj",
+                                    "formula-ab",
+                                    "mark", "head",
+                                    "tail", "code",
+                                    "table",
+                                    "fallback"]
+                        let bad = need.filter {
+                            verdicts[$0] != true
+                        }
+                        self.log(bad.isEmpty
+                            ? "linexb ALL PASS"
+                            : "linexb FAIL "
+                                + bad.joined(
+                                    separator: ","))
+                        self.mhbDump()
+                    }
                 }
                 if face.name == "mark" {
                     guard let st = self.ed.atomEdit
