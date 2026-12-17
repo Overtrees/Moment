@@ -774,21 +774,33 @@ extension EditorModel {
     /// Run 同拍重建 runMap 并把光标/会话落到选
     /// 区首端后，按新映射双端偏移直设 tv 选区
     /// ——不经 pending 单块投递（其长度口径只
-    /// 达本块）。协调器缺席（游程未注册）时选
-    /// 区首端光标已由 pending 投递承接、尾端
-    /// 记 miss 行留账。
-    private func applyPendingSpanRestore() {
+    /// 达本块）。投递序（景实证）：首端 tv 未
+    /// 持焦时光标投递在后续认领拍才落（成卡/
+    /// 图片撤销后首端行未持焦、尾段行持焦），
+    /// 本拍直设选区会被认领投递的光标覆写——
+    /// 未持焦/协调器缺席/双端段未齐时不消费、
+    /// 留 pending，由光标投递单点（deliver-
+    /// FocusCaret / deliverCaret）收尾同拍消费，
+    /// 跨段选区恒为投递链最后一笔。撤销聚焦
+    /// 请求（done/失焦收口）仍清 pending。
+    func applyPendingSpanRestore() {
         guard let span = pendingSpanRestore
         else { return }
-        pendingSpanRestore = nil
-        if let tv = tvForBlock(span.blockId),
-           let rc = tv.runCoordinator {
-            rc.applySpanSelection(span, tv: tv)
-        } else {
-            DiagLog.shared.log(.warn,
-                "EDIT undo span-restore miss "
+        guard let tv = tvForBlock(span.blockId),
+              let rc = tv.runCoordinator,
+              tv.isFirstResponder,
+              rc.runMap.segment(
+                  forBlockId: span.blockId) != nil,
+              rc.runMap.segment(
+                  forBlockId: span.endBlockId) != nil
+        else {
+            DiagLog.shared.log(.trace,
+                "EDIT undo span-restore defer "
                 + "\(span.blockId)..\(span.endBlockId)")
+            return
         }
+        pendingSpanRestore = nil
+        rc.applySpanSelection(span, tv: tv)
     }
 
     /// 撤销漏斗单点（F-12）：菜单 / Cmd+Z / 三指

@@ -620,6 +620,9 @@ struct RunTextView: UIViewRepresentable {
         coord.refreshTypingAttributes(
             tv, for: target, reason: "deliver")
         coord.noteCaretWinBottom(tv)
+        // 跨段选区恢复收尾（线X C2）：认领投递落
+        // 光标后同拍消费，恒为投递链最后一笔。
+        ed.applyPendingSpanRestore()
     }
 
     private func attemptPendingFocusClaim(
