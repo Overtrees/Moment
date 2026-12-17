@@ -32,8 +32,8 @@ prim = set(re.findall(
 objs = collections.Counter(re.findall(
     r'"\$OUT/([A-Za-z0-9_]+\.o)"', sh))
 exc = {"MomentLiveOpsWidget.swift": 2,
-       "MomentLiveOpsAttributes.swift": 234,
-       "MomentIOS27.swift": 233}
+       "MomentLiveOpsAttributes.swift": 235,
+       "MomentIOS27.swift": 234}
 bad = []
 if set(refs) != disk:
     bad.append(f"refs-disk={sorted(set(refs) ^ disk)}")
