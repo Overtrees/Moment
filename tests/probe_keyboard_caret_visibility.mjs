@@ -378,4 +378,4 @@ if (!arg) {
 await browser.close();
 const bad = results.filter((r) => !r.ok);
 if (bad.length) { console.error('FAIL keyboard caret visibility: ' + bad.map((b) => b.name).join('; ')); process.exitCode = 1; }
-else console.log('PASS keyboard caret visibility (' + results.length + ' checks)');
+else console.log('ALL PASS keyboard caret visibility (' + results.length + ' checks)');
