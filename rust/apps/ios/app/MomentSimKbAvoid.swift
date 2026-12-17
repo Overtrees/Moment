@@ -270,7 +270,21 @@ extension AuditMdRunner {
         step(0.9) {
             if let b = self.ed.blocks.first(
                 where: { $0.id == "kbs-target" }) {
-                self.type("/", into: b)
+                // 斜杠开面板走 updateSlash 产品入口
+                // （typeOne 选区在宿主 tv 上落点不
+                // 稳：实证 "/" 落文末段、applySlash
+                // 作用错段；逐字键入斜杠链由
+                // slashseq 景覆盖）。
+                b.text = "/"
+                b.runs = BlockState.runsFrom(
+                    children: [["text": "/"]])
+                self.ed.updateSlash(
+                    for: b,
+                    selUTF16: NSRange(
+                        location: 1, length: 0),
+                    caretX: nil)
+                self.log("kbslashinsert slashopen"
+                    + " id=\(self.ed.slashBlockId ?? "nil")")
                 self.ed.applySlash("image")
             }
             // 插入落定断言：图片块在位且焦点落
