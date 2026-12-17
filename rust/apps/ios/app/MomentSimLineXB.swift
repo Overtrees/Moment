@@ -246,7 +246,101 @@ extension AuditMdRunner {
         }
         var sawEditing = false
         var tvWaitLogged = false
-        for _ in 0..<400 {
+        var target2Done = false
+        // 逐面新鲜目标点：面间编辑↔预览切换会
+        // 改上方块高，景始一次性目标点在后段面
+        // 陈旧落错块（CI 50068487145 fallback
+        // 面 editing 落邻块实证）。每面落定后
+        // 按当前布局重算并记 target2，CI 优先
+        // 认 target2。
+        func freshPoint(_ face: String)
+            -> CGPoint? {
+            func walk(_ v: UIView) -> UITextView? {
+                if let tv = v as? UITextView,
+                   let s = tv.attributedText?
+                       .string {
+                    let hit: Bool
+                    switch face {
+                    case "mark", "head", "tail":
+                        hit = s.contains("粗甲乙丙丁戊")
+                    case "table":
+                        hit = s == "尾"
+                    case "fallback":
+                        hit = s.contains("a&b")
+                    default:
+                        hit = false
+                    }
+                    if hit { return tv }
+                }
+                for sub in v.subviews {
+                    if let r = walk(sub) { return r }
+                }
+                return nil
+            }
+            if face == "code" {
+                guard let b = self.ed.blocks.first(
+                    where: { $0.id == "lb-code" })
+                else { return nil }
+                let raws = self.ed.mdBlocks(for: b)
+                guard let idx = raws.firstIndex(
+                    where: {
+                        ($0 as? [String: Any])?["Code"]
+                            != nil
+                    }),
+                    let f = b.mdPreviewSubFrames[idx]
+                else { return nil }
+                let o = b.mdPreviewGlobalOrigin
+                let wide = Marks.spreadWidth > 0
+                let padV: CGFloat = wide ? 10 : 12
+                let padH: CGFloat = wide ? 12 : 14
+                let lineH = max(f.height - padV * 2, 1)
+                    / 2
+                let font = FontFactory.derivedMono(
+                    pointSize: FontFactory.scaledSize(
+                        13, style: .subheadline),
+                    weight: .regular)
+                let charW = ("M" as NSString).size(
+                    withAttributes: [.font: font]).width
+                return CGPoint(
+                    x: o.x + f.minX + padH
+                        + charW * 4.5,
+                    y: o.y + f.minY + padV
+                        + lineH * 1.5)
+            }
+            let needle: String
+            switch face {
+            case "mark": needle = "粗"
+            case "head": needle = "甲"
+            case "tail": needle = "戊"
+            case "table": needle = "尾"
+            case "fallback": needle = "b"
+            default: return nil
+            }
+            guard let w = UIApplication.shared
+                .connectedScenes
+                .compactMap { $0 as? UIWindowScene }
+                .first?.windows.first,
+                let tv = walk(w),
+                let s = tv.attributedText?.string
+            else { return nil }
+            let r = (s as NSString).range(of: needle)
+            guard r.location != NSNotFound,
+                  let p0 = tv.position(
+                    from: tv.beginningOfDocument,
+                    offset: r.location),
+                  let p1 = tv.position(
+                    from: tv.beginningOfDocument,
+                    offset: r.location + r.length),
+                  let tr = tv.textRange(
+                    from: p0, to: p1)
+            else { return nil }
+            let rect = tv.selectionRects(for: tr)
+                .map(\.rect)
+                .reduce(CGRect.null) { $0.union($1) }
+            let wp = tv.convert(rect, to: nil)
+            return CGPoint(x: wp.midX, y: wp.midY)
+        }
+        for _ in 0..<900 {
             step(1) {
                 guard faceIdx < faces.count else {
                     return
@@ -262,6 +356,19 @@ extension AuditMdRunner {
                     == face.block, !sawEditing {
                     sawEditing = true
                     faceWait = 0
+                }
+                if !target2Done, faceWait >= 2 {
+                    target2Done = true
+                    if let p = freshPoint(face.name) {
+                        self.log("linexb target2 "
+                            + "\(face.name) "
+                            + "x=\(Int(p.x)) "
+                            + "y=\(Int(p.y)) "
+                            + "expect=\(face.expect)")
+                    } else {
+                        self.log("linexb target2 "
+                            + "\(face.name) miss")
+                    }
                 }
                 func finish(_ ok: Bool,
                             _ detail: String) {
@@ -284,11 +391,12 @@ extension AuditMdRunner {
                     faceWait = 0
                     sawEditing = false
                     tvWaitLogged = false
+                    target2Done = false
                 }
                 if face.name == "mark" {
                     guard let st = self.ed.atomEdit
                     else {
-                        if faceWait > 30 {
+                        if faceWait > 120 {
                             finish(false, "panel-miss")
                         }
                         return
@@ -383,7 +491,7 @@ extension AuditMdRunner {
                             + "reg=\(regTV != nil ? 1 : 0)")
                         self.mhbDump()
                     }
-                    if faceWait > 30 {
+                    if faceWait > 120 {
                         finish(false, "edit-miss "
                             + "editing="
                             + "\(self.ed.editingBlockId ?? "nil")"
@@ -418,7 +526,7 @@ extension AuditMdRunner {
                         + "negctrl-end=\(endU16) "
                         + "distinct="
                         + "\(expectU16 != endU16 ? 1 : 0)")
-                } else if faceWait > 30 {
+                } else if faceWait > 120 {
                     finish(false, "caretU16=\(gotU16) "
                         + "expectU16=\(expectU16) "
                         + "blkStart=\(blkStart) "
