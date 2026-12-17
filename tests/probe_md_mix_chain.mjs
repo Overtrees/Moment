@@ -137,7 +137,7 @@ await page.keyboard.type('字');
 await page.waitForTimeout(400);
 await clickText('尾段');
 const html2 = await hitHtml('mi-a');
-ok('A4 粗标记内打字落入 strong', !!html2 && /<strong[^>]*><span>粗字<\/span><\/strong>/.test(html2),
+ok('A4 粗标记内打字落入 strong', !!html2 && /<strong[^>]*><span[^>]*>粗字<\/span><\/strong>/.test(html2),
   html2?.slice(0, 300));
 // A5 破坏标记：删一个 * 后字面呈现不丢字不崩
 await clickBid('mi-a');

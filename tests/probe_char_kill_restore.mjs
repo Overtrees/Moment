@@ -119,6 +119,8 @@ await openMemo('kr-md');
   await page.waitForFunction(() => document.querySelector('[data-btype="mdsrc"]')?.dataset.bid === 'kr-h',
     null, { timeout: 10000 }).catch(() => {});
   await page.waitForTimeout(500);
+  // 预览点按落点认被点字（项5 根治后不再恒段尾）：显式 End 到段尾再打字，保本探针「段尾续写」意图
+  await page.keyboard.press('End');
   await page.keyboard.type('改');
   await page.waitForTimeout(500);
   await page.keyboard.press('Enter');
@@ -144,6 +146,7 @@ await openMemo('kr-uncommit');
   await page.waitForFunction(() => document.querySelector('[data-btype="mdsrc"]')?.dataset.bid === 'kr-h2',
     null, { timeout: 10000 }).catch(() => {});
   await page.waitForTimeout(500);
+  await page.keyboard.press('End');
   await page.keyboard.type('未提交');
   await page.waitForTimeout(2500); // 给任何自动落盘留窗；不回车、不离页
   await reloadEditor();
