@@ -104,12 +104,12 @@ extension AuditMdRunner {
         // 导出面板误开恢复：等菜单面在位后，导出
         // 在位则真点返回钮实测帧回菜单（帧稳定
         // 判据同背景行，防动画期坐标陈旧）。
-        stepWait(30, {
+        stepWait(120, {
             self.bgcUI?.showMenu == true
         }) { _ in }
         var backLast: CGRect? = nil
         var backStable = 0
-        stepWait(30, {
+        stepWait(120, {
             guard let ui = self.bgcUI else {
                 return false
             }
@@ -142,7 +142,7 @@ extension AuditMdRunner {
         // 两轮轮询帧不变才认落定。
         var rowLast: CGRect? = nil
         var rowStable = 0
-        stepWait(30, {
+        stepWait(120, {
             guard let ui = self.bgcUI,
                   ui.showMenu, !ui.showExport,
                   let f = ui.bgRowFrame,
@@ -177,7 +177,12 @@ extension AuditMdRunner {
                             f.maxY - 35)
             }
         }
-        stepWait(30, {
+        // 等待窗 120s 锚 idb 派发延迟：真点由
+        // workflow 轮询量测文件后派发，idb 停滞
+        // 实测达 108s（CI 50050217749 c3），30s
+        // 窗会在点按执行前先超时误判落空。断言
+        // 口径不变（落地锚定+33/33）。
+        stepWait(120, {
             guard let ui = self.bgcUI,
                   ui.showBgSheet else { return false }
             return ui.bgDotFrames.count >= 8
@@ -219,7 +224,7 @@ extension AuditMdRunner {
     /// 落地而非锚点按日志时刻，驱动延迟不冒充
     /// 产品红；点按落空时底表不卸载、断言照红。
     func bgcWaitDismissed() {
-        stepWait(40, {
+        stepWait(120, {
             self.bgcUI?.showBgSheet == false
         }) { _ in }
     }
@@ -362,7 +367,7 @@ extension AuditMdRunner {
             }
             self.bgcTap("dot-rx", f.midX, f.midY)
         }
-        stepFast(40, {
+        stepFast(120, {
             self.bgcUI?.bgClosing == true
         }) { ok in
             self.log("bgcolor rx-tap"
