@@ -974,6 +974,10 @@ jobs:
               grep -a -q "grid-cols PASS w=466 .* wide=0" audit-md-duo-folded-home-grid-cols.txt && echo "GRID-COLS DUO-FOLDED PASS" || { echo "GRID-COLS DUO-FOLDED FAIL"; cat audit-md-duo-folded-home-grid-cols.txt; exit 1; }
               hinge -d "$udid" open || echo "hinge open failed"; sleep 4
               hinge -d "$udid" posture || true
+              relaunch "$udid" home-grid-cols; shot "$udid" sim-duo-unfolded-land-home-grid.png 3
+              cp "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Documents/audit-md-home-grid-cols.txt" audit-md-duo-unfolded-land-home-grid-cols.txt 2>/dev/null || echo "MISSING duo unfolded land grid audit"
+              grep -a -q "grid-cols PASS w=951 .* cols=3" audit-md-duo-unfolded-land-home-grid-cols.txt && echo "GRID-COLS DUO-UNFOLDED-LAND PASS" || { echo "GRID-COLS DUO-UNFOLDED-LAND FAIL"; cat audit-md-duo-unfolded-land-home-grid-cols.txt; exit 1; }
+              hinge -d "$udid" orient portrait || echo "hinge orient portrait failed"; sleep 3
               relaunch "$udid" home-grid-cols; shot "$udid" sim-duo-unfolded-home-grid.png 3
               cp "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Documents/audit-md-home-grid-cols.txt" audit-md-duo-unfolded-home-grid-cols.txt 2>/dev/null || echo "MISSING duo unfolded grid audit"
               grep -a -q "grid-cols PASS w=669 .* cols=2" audit-md-duo-unfolded-home-grid-cols.txt && echo "GRID-COLS DUO-UNFOLDED PASS" || { echo "GRID-COLS DUO-UNFOLDED FAIL"; cat audit-md-duo-unfolded-home-grid-cols.txt; exit 1; }
