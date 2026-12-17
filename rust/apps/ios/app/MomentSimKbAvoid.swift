@@ -537,7 +537,10 @@ extension AuditMdRunner {
                 }
             }
         step(0.9) {
-            self.ed.blocks = (0..<4).map { i in
+            // 八卡使光标贴可滚上限（真机钳制面：
+            // 首 reveal clampShort=87，余量过大
+            // 的景测不到钳位收敛路径）。
+            self.ed.blocks = (0..<8).map { i in
                 BlockState(node: [
                     "id": "kbc-card-\(i)",
                     "type": "callout",
@@ -554,18 +557,18 @@ extension AuditMdRunner {
             self.ed.focusBlockId = nil
         }
         stepWait(10, {
-            self.ed.tvForBlock("kbc-card-3")?.window
+            self.ed.tvForBlock("kbc-card-7")?.window
                 != nil
-                && (self.ed.tvForBlock("kbc-card-3")?
+                && (self.ed.tvForBlock("kbc-card-7")?
                     .delegate as? RunCoordinator)?
-                    .segmentFrames["kbc-card-3"] != nil
+                    .segmentFrames["kbc-card-7"] != nil
         }) { ok in
             guard ok,
                   let tv = self.ed
-                      .tvForBlock("kbc-card-3"),
+                      .tvForBlock("kbc-card-7"),
                   let rc = tv.delegate
                       as? RunCoordinator,
-                  let f = rc.segmentFrames["kbc-card-3"]
+                  let f = rc.segmentFrames["kbc-card-7"]
             else {
                 self.log("kbcardblank target tv=nil FAIL")
                 return
@@ -601,9 +604,9 @@ extension AuditMdRunner {
         stepWait(40, {
             KbAvoidProbe.kbTop > 0
                 && (self.ed.editingBlockId
-                    == "kbc-card-3"
+                    == "kbc-card-7"
                     || self.ed.focusBlockId
-                        == "kbc-card-3")
+                        == "kbc-card-7")
         }) { ok in
             self.log("kbcardblank cardtapped"
                 + " ok=\(ok ? 1 : 0)"
@@ -618,11 +621,11 @@ extension AuditMdRunner {
             KbCardBlankState.blockCount =
                 self.ed.blocks.count
             guard let tv = self.ed
-                      .tvForBlock("kbc-card-3"),
+                      .tvForBlock("kbc-card-7"),
                   tv.window != nil,
                   let rc = tv.delegate
                       as? RunCoordinator,
-                  let f = rc.segmentFrames["kbc-card-3"]
+                  let f = rc.segmentFrames["kbc-card-7"]
             else {
                 self.log("kbcardblank blank none FAIL")
                 return
@@ -696,7 +699,7 @@ extension AuditMdRunner {
 
     func kbCardBlankMeasure(_ tag: String) {
         let bid = self.ed.editingBlockId
-            ?? self.ed.focusBlockId ?? "kbc-card-3"
+            ?? self.ed.focusBlockId ?? "kbc-card-7"
         var rowTop: CGFloat = -1
         var rowBottom: CGFloat = -1
         var caretH: CGFloat = -1
