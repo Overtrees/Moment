@@ -933,6 +933,8 @@ jobs:
             fi
             if [ "$scene" = "linex-c1" ]; then
               cat "audit-md-${scene}.txt" || true
+              cp "$CONTAINER/Library/Application Support/diag/today.json" sim-diag.json 2>/dev/null || true
+              grep -a -o 'EDIT [^"]*' sim-diag.json 2>/dev/null | tail -40 || true
               P=$(grep -a -c "linexc1 .* PASS" "audit-md-${scene}.txt" || true)
               echo "LINEX-C1 pass=$P"
               [ "$P" = "7" ] && ! grep -a -q "linexc1 .* FAIL" "audit-md-${scene}.txt" && echo "LINEX-C1 PASS 7/7" || { echo "LINEX-C1 FAIL"; exit 1; }

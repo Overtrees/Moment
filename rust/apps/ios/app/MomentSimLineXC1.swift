@@ -163,10 +163,17 @@ extension AuditMdRunner {
             let caret = self.xc1CaretChar(tv)
             // 前文甲乙(4)+原子(1)=5。
             let pass = ok && caret == 5
+            let locId = (tv.delegate as? RunCoordinator)?
+                .runMap.locate(
+                    tv.selectedRange.location)?
+                .block.id ?? "nil"
             self.log("linexc1 save-focus"
                 + " \(pass ? "PASS" : "FAIL")"
                 + " caret=\(caret) want=5"
-                + " fr=\(tv.isFirstResponder ? 1 : 0)")
+                + " fr=\(tv.isFirstResponder ? 1 : 0)"
+                + " sel=\(tv.selectedRange.location)"
+                + " loc=\(locId)"
+                + " edit=\(self.ed.editingBlockId ?? "nil")")
             // 取消变体预置：落点先移至 2。
             self.ed.pendingCaretOffset = 2
             self.ed.pendingSelectionLength = 0
