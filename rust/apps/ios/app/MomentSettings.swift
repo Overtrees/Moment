@@ -663,7 +663,7 @@ struct SettingsView: View {
                                 .font(FontFactory.font(size: f16, weight: .bold))
                                 .foregroundStyle(T.textMain)
                             Spacer()
-                            Text("1.3.7")
+                            Text("1.3.8")
                                 .font(FontFactory.font(size: f14, weight: .regular))
                                 .foregroundStyle(T.textSecondary)
                         }
