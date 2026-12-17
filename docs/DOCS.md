@@ -98,7 +98,7 @@
 
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
-## 三、历史归档：docs/reports/（639 份）与 docs/archive/（313 份）
+## 三、历史归档：docs/reports/（640 份）与 docs/archive/（313 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
@@ -609,7 +609,7 @@
 - `release_1.3.6.md` — 1.3.6 合流账（2026-12-15）
 - `release_1.3.7.md` — 1.3.7 合流账（2026-12-17，build 188 覆盖包）
 
-### feat_* — 功能线（24 份）
+### feat_* — 功能线（25 份）
 
 新功能的方案与落地记录。
 
@@ -619,6 +619,7 @@
 - `feat_diag_archive_date_cards.md` — 历史归档日期卡片改版（feat_diag_archive_date_cards）
 - `feat_empty_new_note_discard_20261215.md` — 新建空笔记退出不保存（双端，2026-12-15）
 - `feat_font_weight_system_two_grade.md` — 字重两档改判（feat_font_weight_system_two_grade）
+- `feat_grid_2col_20261217.md` — 二列网格落码（600–767）（2026-12-17）
 - `feat_guide_refresh.md` — feat_guide_refresh —— 使用指南更新 + 老用户一次性刷新落地报告
 - `feat_home_b_tuning_coverimg.md` — 首页线 B 调优三项 + 封面 CoverImg 同形异步根治（feat/home-b-tuning-coverimg，2026-11-29）
 - `feat_home_grid_opt_20261210.md` — 首页网格优化（2026-12-10）
