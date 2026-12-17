@@ -46,11 +46,8 @@ pub(in crate::editor) fn use_esc_close(
     bg_open: Signal<bool>,
     bg_closing: Signal<bool>,
     bg_gen: Signal<u32>,
-    data: Signal<BackupFile>,
-    bg: Signal<Option<String>>,
     mut link_for: Signal<Option<String>>,
     mut panel: Signal<Option<(String, String, f64, f64, f64)>>,
-    memo_id: String,
 ) {
 // Esc 关闭浮层（编辑态审计 B12，原版菜单组件的 document
 // 级 Esc 口径）：监听具名登记，卸载时在 use_drop 里摘除。
@@ -65,9 +62,7 @@ pub(in crate::editor) fn use_esc_close(
 // __mnEsc 对 .slash-link-form 内的事件直接放行（防
 // 本链与 input 处理竞态连关面板），链内 link-form
 // 分支只作焦点不在 input 时的兜底。
-let memo_id_esc = memo_id.clone();
 use_effect(move || {
-    let memo_id_esc = memo_id_esc.clone();
     spawn(async move {
         let mut eval = document::eval(
             "if (window.__mnEsc) document.removeEventListener('keydown', window.__mnEsc, true); const f = (e) => { if (e.key !== 'Escape') return; if (e.target && e.target.closest && e.target.closest('.slash-link-form')) return; if (document.querySelector('.image-text-sheet, .card-menu-panel, .editor-export-panel, .editor-menu-panel, .bg-sheet, .slash-link-form, #slash-panel')) e.preventDefault(); dioxus.send('esc'); }; window.__mnEsc = f; document.addEventListener('keydown', f, true);",
