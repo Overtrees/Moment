@@ -118,9 +118,9 @@ enum ExportBlocks {
         case "imgTextCard", "imageTextRow":
             return imgTextHTML(b, ctx: ctx)
         case "link-card":
-            return linkCardHTML(b, isMusic: false)
+            return linkCardHTML(b, isMusic: false, ctx: ctx)
         case "musicCard":
-            return linkCardHTML(b, isMusic: true)
+            return linkCardHTML(b, isMusic: true, ctx: ctx)
         case "video":
             return videoHTML(b, ctx: ctx)
         case "bulleted-list", "numbered-list":
@@ -215,6 +215,9 @@ enum ExportBlocks {
             inner: s)
     }
 
+    /// 附件卡（下沉 A）：图片形 figure 分发留本
+    /// 面，非图片形模板与 meta 拼法走 core
+    /// exportFileCardHtml 单源。
     static func attachmentHTML(_ b: BlockState,
                                ctx: ExportContext) -> String {
         let f = ctx.file(for: b)
@@ -226,74 +229,42 @@ enum ExportBlocks {
                 + "</figure>"
         }
         let attrs = b.node["attrs"] as? [String: Any]
-        let name = f?.name
-            ?? (attrs?["name"] as? String)
-            ?? Lang.t("media.attachment")
-        var meta = ""
-        if let f {
-            meta = "<span class=\"attachment-meta\">"
-                + escapeText(text: f.mime.isEmpty
-                    ? ExportFormat.bytes(f.size)
-                    : "\(f.mime) · "
-                        + ExportFormat.bytes(f.size))
-                + "</span>"
-        }
-        let card = "<span class=\"attachment-icon\">📎</span>"
-            + "<span class=\"attachment-info\">"
-            + "<span class=\"attachment-name\">"
-            + escapeText(text: name) + "</span>" + meta
-            + "</span><span class=\"attachment-hint\">"
-            + escapeText(text: Lang.t("export.att_download"))
-            + "</span>"
-        var s = "<div class=\"note-media attachment-card\">"
-        if let f {
-            s += "<a href=\"\(f.dataURL)\" "
-                + "download=\"\(escapeAttr(text: f.name))\">"
-                + card + "</a>"
-        } else {
-            s += "<span class=\"attachment-card-inner\">"
-                + card + "</span>"
-        }
-        return s + "</div>"
+        return exportFileCardHtml(
+            hasFile: f != nil,
+            fileName: f?.name ?? "",
+            mime: f?.mime ?? "",
+            size: Int64(f?.size ?? 0),
+            dataUrl: f?.dataURL ?? "",
+            nodeName: attrs?["name"] as? String ?? "",
+            fallbackName: Lang.t("media.attachment"),
+            downloadLabel: Lang.t("export.att_download"))
     }
 
+    /// 图文卡/行（下沉 A）：图片链与模板走 core
+    /// exportImgTextHtml 单源，本面只喂文件与
+    /// imageURL 原始串。
     static func imgTextHTML(_ b: BlockState,
                             ctx: ExportContext) -> String {
-        let isRow = b.type == "imageTextRow"
-        let text = b.text
-        let caption = text.isEmpty
-            ? "<span class=\"muted\">"
-                + escapeText(text: Lang.t("export.itc_empty"))
-                + "</span>"
-            : escapeText(text: text)
-        if isRow {
-            return "<figure class=\"note-media img-text-row\">"
-                + "<div class=\"itr-img\">"
-                + imgHTML(file: ctx.file(for: b),
-                          url: b.imageURL, cls: "itr-image")
-                + "</div><figcaption class=\"itr-text\">"
-                + caption + "</figcaption></figure>"
-        }
-        return "<figure class=\"note-media img-text-card\">"
-            + imgHTML(file: ctx.file(for: b),
-                      url: b.imageURL, cls: "itc-image")
-            + "<figcaption class=\"itc-text\">"
-            + caption + "</figcaption></figure>"
+        let f = ctx.file(for: b)
+        return exportImgTextHtml(
+            isRow: b.type == "imageTextRow",
+            text: b.text,
+            emptyLabel: Lang.t("export.itc_empty"),
+            imgFailedLabel: Lang.t("export.img_failed"),
+            fileDataUrl: f?.dataURL ?? "",
+            fileName: f?.name ?? "",
+            url: b.imageURL ?? "")
     }
 
-    /// 链接/音乐卡（Web export_link_card_html 逐
-    /// 项同构）：url 过 http(s) 收紧白名单；标题
-    /// 链 title→name→url→类型回退（Lang）；封面
-    /// 过图片白名单；副标题哔哩哔哩隐（编辑页卡
-    /// 面同规）；来源行图标 + 来源（空不强造）。
+    /// 链接/音乐卡（下沉 A）：模板与统一判定
+    /// （哔哩哔哩隐/has-cover）走 core
+    /// exportLinkCardHtml 单源，本面只抽 meta
+    /// 字段；未解析骨架判定先行（core 单源）；
+    /// 带 fileId 且文件在表的 musicCard 是音频
+    /// 附件文件行、走文件卡（与 Web 同口径）。
     static func linkCardHTML(_ b: BlockState,
-                             isMusic: Bool) -> String {
-        // 未解析音乐卡（用户 2026-12-09 裁定）：
-        // 编辑页呈 loading 骨架、导出此前以 URL
-        // 充标题——判定与模板走 core 单源 FFI
-        // （musicCardExportIsSkeleton /
-        // exportMusicSkeletonHtml），与 Web 模型
-        // 导出逐字同构；已解析卡不入本支。
+                             isMusic: Bool,
+                             ctx: ExportContext) -> String {
         if isMusic {
             let meta = b.node["meta"]
                 as? [String: Any] ?? [:]
@@ -305,90 +276,49 @@ enum ExportBlocks {
                 hasFile: b.fileId != nil) {
                 return exportMusicSkeletonHtml(url: rawUrl)
             }
+            if let f = ctx.file(for: b) {
+                return exportFileCardHtml(
+                    hasFile: true,
+                    fileName: f.name,
+                    mime: f.mime,
+                    size: Int64(f.size),
+                    dataUrl: f.dataURL,
+                    nodeName: "",
+                    fallbackName: Lang.t("media.attachment"),
+                    downloadLabel: Lang.t("export.att_download"))
+            }
         }
-        // 卡链收紧判定单源在 core safe_http_only_
-        // url（A6 下沉）：全集白名单再收紧仅
-        // http(s)，相对引用/mailto 不成卡链。
-        let url = safeHttpOnlyUrl(
-            url: b.node["url"] as? String ?? "")
         let meta = b.node["meta"] as? [String: Any] ?? [:]
         func mget(_ k: String) -> String {
             meta[k] as? String ?? ""
         }
-        var title = mget("title")
-        if title.isEmpty { title = mget("name") }
-        if title.isEmpty {
-            title = url.isEmpty
-                ? Lang.t(isMusic ? "export.music_link"
-                         : "export.web_link")
-                : url
-        }
-        var subtitle = mget("subtitle")
-        let source = mget("source")
-        let isBili = source == "哔哩哔哩"
-            || (mget("type") == "video"
-                && (url.contains("bilibili")
-                    || url.contains("b23.tv")))
-        if isBili { subtitle = "" }
-        let cover = safeImageUrl(url: mget("cover"))
-        var card = "<span class=\"lkc-card\">"
-        if !cover.isEmpty {
-            card += "<span class=\"lkc-cover\">"
-                + "<img class=\"lkc-cover-image\" "
-                + "src=\"\(escapeAttr(text: cover))\" alt=\"\">"
-                + "</span>"
-        }
-        card += "<span class=\"lkc-body\">"
-            + "<span class=\"lkc-title\">"
-            + escapeText(text: title) + "</span>"
-        if !subtitle.isEmpty {
-            card += "<span class=\"lkc-subtitle\">"
-                + escapeText(text: subtitle) + "</span>"
-        }
-        card += "<span class=\"lkc-source\">"
-            + "<span class=\"lkc-source-icon\">"
-            + (isMusic ? "🎵" : "🔗") + "</span>"
-        if !source.isEmpty {
-            card += "<span class=\"lkc-source-dot\"></span>"
-                + "<span class=\"lkc-source-text\">"
-                + escapeText(text: source) + "</span>"
-        }
-        card += "</span></span>"
-        let inner = url.isEmpty ? card
-            : "<a class=\"lkc-link\" "
-                + "href=\"\(escapeAttr(text: url))\" "
-                + "target=\"_blank\" "
-                + "rel=\"noopener noreferrer\">"
-                + card + "</a>"
-        return "<div class=\"note-media note-link-card"
-            + (isMusic ? " note-music-card" : "")
-            + "\">" + inner + "</div>"
+        return exportLinkCardHtml(
+            isMusic: isMusic,
+            url: b.node["url"] as? String ?? "",
+            metaTitle: mget("title"),
+            metaName: mget("name"),
+            subtitle: mget("subtitle"),
+            source: mget("source"),
+            metaType: mget("type"),
+            cover: mget("cover"),
+            musicLabel: Lang.t("export.music_link"),
+            webLabel: Lang.t("export.web_link"))
     }
 
-    /// 视频（原生独有块型）：url 形出 video 元素、
-    /// fileId 形出 data: 内嵌 video、皆无出无源
-    /// 占位（编辑页无源面同文案）——绝不空链接
-    /// （审计 S2-b 收口）。
+    /// 视频（下沉 A）：文件优先 + http(s) 白名单
+    /// + preload/aria-label 走 core
+    /// exportVideoHtml 单源，本面只喂文件与 URL
+    /// 原始串（node.url → imageURL）。
     static func videoHTML(_ b: BlockState,
                           ctx: ExportContext) -> String {
-        let raw = (b.node["url"] as? String)
-            ?? b.imageURL
-        if let raw {
-            let safe = safeHttpUrl(url: raw)
-            if !safe.isEmpty {
-                return "<div class=\"note-media note-video\">"
-                    + "<video controls preload=\"metadata\" "
-                    + "src=\"\(escapeAttr(text: safe))\"></video></div>"
-            }
-        }
-        if let f = ctx.file(for: b) {
-            return "<div class=\"note-media note-video\">"
-                + "<video controls preload=\"metadata\" "
-                + "src=\"\(f.dataURL)\"></video></div>"
-        }
-        return "<div class=\"media-placeholder\">"
-            + escapeText(text: Lang.t("media.video_no_src"))
-            + "</div>"
+        let f = ctx.file(for: b)
+        return exportVideoHtml(
+            hasFile: f != nil,
+            fileName: f?.name ?? "",
+            dataUrl: f?.dataURL ?? "",
+            url: (b.node["url"] as? String)
+                ?? b.imageURL ?? "",
+            placeholderLabel: Lang.t("media.video_no_src"))
     }
 
     /// 列表（Web block_html 列表臂同构）：ol 的

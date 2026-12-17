@@ -1608,6 +1608,25 @@ public func exportFigureHtml(cssClass: String, inner: String) -> String {
 })
 }
 /**
+ * HTML 导出文件卡臂单源直出（下沉 A）：core
+ * export_file_card_html 为唯一实现（meta 拼
+ * 法统一），文件表查取与节点名由原生喂参。
+ */
+public func exportFileCardHtml(hasFile: Bool, fileName: String, mime: String, size: Int64, dataUrl: String, nodeName: String, fallbackName: String, downloadLabel: String) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_export_file_card_html(
+        FfiConverterBool.lower(hasFile),
+        FfiConverterString.lower(fileName),
+        FfiConverterString.lower(mime),
+        FfiConverterInt64.lower(size),
+        FfiConverterString.lower(dataUrl),
+        FfiConverterString.lower(nodeName),
+        FfiConverterString.lower(fallbackName),
+        FfiConverterString.lower(downloadLabel),$0
+    )
+})
+}
+/**
  * 导出文件名单源直出（Phase 3 A3）：core
  * export_filename 为唯一实现，fallback 为空标题
  * 回退词（原生传 editor.untitled 本地化词）。
@@ -1662,6 +1681,48 @@ public func exportImgHtml(cssClass: String, src: String, alt: String) -> String 
 })
 }
 /**
+ * HTML 导出图文卡/行臂单源直出（下沉 A）：
+ * core export_img_text_html 为唯一实现（文件
+ * →URL→占位链统一），文件与 URL 原始串由原
+ * 生派生面喂参。
+ */
+public func exportImgTextHtml(isRow: Bool, text: String, emptyLabel: String, imgFailedLabel: String, fileDataUrl: String, fileName: String, url: String) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_export_img_text_html(
+        FfiConverterBool.lower(isRow),
+        FfiConverterString.lower(text),
+        FfiConverterString.lower(emptyLabel),
+        FfiConverterString.lower(imgFailedLabel),
+        FfiConverterString.lower(fileDataUrl),
+        FfiConverterString.lower(fileName),
+        FfiConverterString.lower(url),$0
+    )
+})
+}
+/**
+ * HTML 导出链接/音乐卡臂单源直出（下沉 A）：
+ * core export_link_card_html 为唯一实现（哔哩
+ * 哔哩隐/has-cover 统一），meta 字段与本地化
+ * 回退标签由原生派生面喂参；未解析骨架判定
+ * 先行（music_card_export_is_skeleton）。
+ */
+public func exportLinkCardHtml(isMusic: Bool, url: String, metaTitle: String, metaName: String, subtitle: String, source: String, metaType: String, cover: String, musicLabel: String, webLabel: String) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_export_link_card_html(
+        FfiConverterBool.lower(isMusic),
+        FfiConverterString.lower(url),
+        FfiConverterString.lower(metaTitle),
+        FfiConverterString.lower(metaName),
+        FfiConverterString.lower(subtitle),
+        FfiConverterString.lower(source),
+        FfiConverterString.lower(metaType),
+        FfiConverterString.lower(cover),
+        FfiConverterString.lower(musicLabel),
+        FfiConverterString.lower(webLabel),$0
+    )
+})
+}
+/**
  * HTML 导出列表臂单源直出（导出分臂批）：core
  * export_list_html 为唯一实现，items 为逐项已
  * 渲染内容。
@@ -1682,22 +1743,21 @@ public func exportListHtml(ordered: Bool, start: Int64, items: [String]) -> Stri
  * 经本函数。doc_json 为块 JSON 数组串；files_json
  * 为 fid → {name,mime,dataUrl} 对象串；
  * att_names_json 为 fid → 名对象串；labels_json
- * 为 {imageNamed,imagePlain,imgAlt,attName} 本地
- * 化文案对象串；card_blocks_json 为卡块下标（字
- * 符串键）→ 平台预渲染串对象串（卡臂冻结、原
- * 生侧预渲染注入，见 core export_md 模块头）。
- * 任一入参非法 JSON 回空串（合法文档恒非空、
- * 至少一个换行，空串可判失败，门面记 Diag）。
+ * 为 {imageNamed,imagePlain,imgAlt,attName,
+ * caption} 本地化文案对象串（卡臂已下沉 core，
+ * 平台预渲染注入面退役，见 core export_md 模
+ * 块头）。任一入参非法 JSON 回空串（合法文档
+ * 恒非空、至少一个换行，空串可判失败，门面
+ * 记 Diag）。
  */
-public func exportMarkdownJson(title: String, docJson: String, filesJson: String, attNamesJson: String, labelsJson: String, cardBlocksJson: String) -> String {
+public func exportMarkdownJson(title: String, docJson: String, filesJson: String, attNamesJson: String, labelsJson: String) -> String {
     return try!  FfiConverterString.lift(try! rustCall() {
     uniffi_moment_ffi_fn_func_export_markdown_json(
         FfiConverterString.lower(title),
         FfiConverterString.lower(docJson),
         FfiConverterString.lower(filesJson),
         FfiConverterString.lower(attNamesJson),
-        FfiConverterString.lower(labelsJson),
-        FfiConverterString.lower(cardBlocksJson),$0
+        FfiConverterString.lower(labelsJson),$0
     )
 })
 }
@@ -1761,6 +1821,22 @@ public func exportTodoHtml(checked: Bool, checkHtml: String, inner: String) -> S
         FfiConverterBool.lower(checked),
         FfiConverterString.lower(checkHtml),
         FfiConverterString.lower(inner),$0
+    )
+})
+}
+/**
+ * HTML 导出视频臂单源直出（下沉 A）：core
+ * export_video_html 为唯一实现（文件优先 +
+ * http(s) 白名单 + preload/aria-label）。
+ */
+public func exportVideoHtml(hasFile: Bool, fileName: String, dataUrl: String, url: String, placeholderLabel: String) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_export_video_html(
+        FfiConverterBool.lower(hasFile),
+        FfiConverterString.lower(fileName),
+        FfiConverterString.lower(dataUrl),
+        FfiConverterString.lower(url),
+        FfiConverterString.lower(placeholderLabel),$0
     )
 })
 }
@@ -2487,6 +2563,9 @@ private var initializationResult: InitializationResult = {
     if (uniffi_moment_ffi_checksum_func_export_figure_html() != 22783) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_moment_ffi_checksum_func_export_file_card_html() != 9966) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_moment_ffi_checksum_func_export_filename() != 10377) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -2499,10 +2578,16 @@ private var initializationResult: InitializationResult = {
     if (uniffi_moment_ffi_checksum_func_export_img_html() != 52138) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_moment_ffi_checksum_func_export_img_text_html() != 27106) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_func_export_link_card_html() != 51445) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_moment_ffi_checksum_func_export_list_html() != 14468) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_moment_ffi_checksum_func_export_markdown_json() != 30654) {
+    if (uniffi_moment_ffi_checksum_func_export_markdown_json() != 6272) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_func_export_media_placeholder_html() != 40149) {
@@ -2518,6 +2603,9 @@ private var initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_func_export_todo_html() != 52028) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_func_export_video_html() != 20781) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_func_format_bytes() != 1634) {

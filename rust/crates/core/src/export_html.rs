@@ -24,13 +24,19 @@
 //!   与 MD 树臂各一份副本归一）；Web callout 仍
 //!   note-markdown 臂，未统一、登记待裁。
 //! - 卡块臂（link-card / musicCard / imgTextCard /
-//!   imageTextRow / attachment 卡 / video）冻结，
-//!   不在本模块，登记见导出分臂报告。唯一例外
-//!   （用户 2026-12-09 裁定「按建议处理」）：
-//!   musicCard 未解析（loading 骨架）态的导出
-//!   判定与骨架模板下沉本模块单源——编辑页呈
-//!   骨架而导出出 URL 卡的形态分叉由此收口；
-//!   已解析卡臂与卡块判定/编辑/拾起机制不动。
+//!   imageTextRow / attachment 文件卡 / video）
+//!   已下沉本模块（导出下沉 A，2026-12-17 用户
+//!   裁定）：模板与统一判定（哔哩哔哩副标题隐、
+//!   文件卡 meta 拼法、图文文件→URL→占位链、
+//!   video 文件优先 + http(s) 白名单）单源于此，
+//!   块派生（文件表查取、meta 字段抽取、URL 原
+//!   始串来源、本地化标签）留在各端。统一项与
+//!   下沉前双端金值的逐项 diff 见
+//!   `card_arms_golden` 测试与下沉线报告；卡块
+//!   判定/编辑/拾起机制不动。
+//! - musicCard 未解析（loading 骨架）态的导出
+//!   判定与骨架模板同在本模块单源（用户
+//!   2026-12-09 裁定）。
 
 use crate::escape::{escape_attr, escape_text};
 
@@ -290,6 +296,247 @@ pub fn export_music_skeleton_html(url: &str) -> String {
     )
 }
 
+/// 链接/音乐卡臂（下沉 A）：url 原始串在此过
+/// http(s) 收紧白名单（`safe_http_only_url`，
+/// 相对引用/mailto 不成卡链）；标题回退链
+/// meta.title → meta.name → 安全 URL → 类型回
+/// 退标签（`music_label`/`web_label` 平台本地
+/// 化注入）；副标题哔哩哔哩隐双端统一（来源
+/// 「哔哩哔哩」或 video 型 bilibili/b23.tv 链，
+/// 与编辑页卡面同规——Web 旧导出不隐、与自家
+/// 编辑面漂移，本统一收口）；封面过图片白名
+/// 单、在位时 body 带 `has-cover` 类（Web 编
+/// 辑/导出同形，iOS 旧导出无此类、统一补齐）；
+/// 来源行图标按 is_music 分 🎵/🔗、来源空不
+/// 强造；安全 URL 非空整卡成锚。未解析音乐卡
+/// 骨架判定在调用方先行（`music_card_export_
+/// is_skeleton`），本臂只出已解析卡。
+#[allow(clippy::too_many_arguments)]
+pub fn export_link_card_html(
+    is_music: bool,
+    url: &str,
+    meta_title: &str,
+    meta_name: &str,
+    subtitle: &str,
+    source: &str,
+    meta_type: &str,
+    cover: &str,
+    music_label: &str,
+    web_label: &str,
+) -> String {
+    let url = crate::inline_html::safe_http_only_url(url.trim());
+    let title = if !meta_title.is_empty() {
+        meta_title.to_string()
+    } else if !meta_name.is_empty() {
+        meta_name.to_string()
+    } else if !url.is_empty() {
+        url.clone()
+    } else if is_music {
+        music_label.to_string()
+    } else {
+        web_label.to_string()
+    };
+    let is_bili = source == "哔哩哔哩"
+        || (meta_type == "video"
+            && (url.contains("bilibili") || url.contains("b23.tv")));
+    let subtitle = if is_bili { "" } else { subtitle };
+    let cover = crate::inline_html::safe_image_url(cover);
+    let mut card = String::from("<span class=\"lkc-card\">");
+    if !cover.is_empty() {
+        card.push_str(&format!(
+            "<span class=\"lkc-cover\"><img class=\"lkc-cover-image\" src=\"{}\" alt=\"\"></span>",
+            escape_attr(&cover)
+        ));
+    }
+    card.push_str(&format!(
+        "<span class=\"lkc-body{}\"><span class=\"lkc-title\">{}</span>",
+        if cover.is_empty() { "" } else { " has-cover" },
+        escape_text(&title)
+    ));
+    if !subtitle.is_empty() {
+        card.push_str(&format!(
+            "<span class=\"lkc-subtitle\">{}</span>",
+            escape_text(subtitle)
+        ));
+    }
+    card.push_str(&format!(
+        "<span class=\"lkc-source\"><span class=\"lkc-source-icon\">{}</span>",
+        if is_music { "🎵" } else { "🔗" }
+    ));
+    if !source.is_empty() {
+        card.push_str(&format!(
+            "<span class=\"lkc-source-dot\"></span><span class=\"lkc-source-text\">{}</span>",
+            escape_text(source)
+        ));
+    }
+    card.push_str("</span></span></span>");
+    let inner = if url.is_empty() {
+        card
+    } else {
+        format!(
+            "<a class=\"lkc-link\" href=\"{}\" target=\"_blank\" rel=\"noopener noreferrer\">{}</a>",
+            escape_attr(&url),
+            card
+        )
+    };
+    format!(
+        "<div class=\"note-media note-link-card{}\">{}</div>",
+        if is_music { " note-music-card" } else { "" },
+        inner
+    )
+}
+
+/// 文件卡臂（下沉 A；附件非图片形与带 fileId
+/// 的 musicCard 音频文件行共用，图片形 figure
+/// 分发留在各端）：名回退 文件名 → 节点名 →
+/// 本地化回退词（`fallback_name` 平台注入，
+/// Web `export.att_name` / iOS `media.
+/// attachment` 五语同值）；meta 拼法统一——
+/// mime 与大小双在出「mime · 大小」、仅 mime
+/// 出 mime、仅大小出大小、双缺不出 meta 行
+/// （Web 旧 size=0 出空 span / mime 空出前导
+/// 分隔、iOS 旧 size=0 出「mime · 0 B」，均
+/// 收口）；文件在位整卡下载锚（data: 原样入
+/// 位、download 名属性转义），缺失纯卡无链。
+#[allow(clippy::too_many_arguments)]
+pub fn export_file_card_html(
+    has_file: bool,
+    file_name: &str,
+    mime: &str,
+    size: i64,
+    data_url: &str,
+    node_name: &str,
+    fallback_name: &str,
+    download_label: &str,
+) -> String {
+    let name = if has_file {
+        file_name
+    } else if !node_name.is_empty() {
+        node_name
+    } else {
+        fallback_name
+    };
+    let meta_text = if !has_file {
+        String::new()
+    } else if !mime.is_empty() && size > 0 {
+        format!("{} · {}", mime, crate::fmt::format_bytes(size as u64))
+    } else if !mime.is_empty() {
+        mime.to_string()
+    } else if size > 0 {
+        crate::fmt::format_bytes(size as u64)
+    } else {
+        String::new()
+    };
+    let meta = if meta_text.is_empty() {
+        String::new()
+    } else {
+        format!(
+            "<span class=\"attachment-meta\">{}</span>",
+            escape_text(&meta_text)
+        )
+    };
+    let card = format!(
+        "<span class=\"attachment-icon\">📎</span><span class=\"attachment-info\"><span class=\"attachment-name\">{}</span>{}</span><span class=\"attachment-hint\">{}</span>",
+        escape_text(name),
+        meta,
+        escape_text(download_label)
+    );
+    let inner = if has_file {
+        format!(
+            "<a href=\"{}\" download=\"{}\">{}</a>",
+            data_url,
+            escape_attr(file_name),
+            card
+        )
+    } else {
+        format!("<span class=\"attachment-card-inner\">{}</span>", card)
+    };
+    format!("<div class=\"note-media attachment-card\">{}</div>", inner)
+}
+
+/// 图文卡/行臂（下沉 A）：图片链双端统一——
+/// 文件在位出 data: 图（alt=文件名）、无文件
+/// 过图片白名单出 URL 图（alt 空）、皆无出本
+/// 地化占位（Web 旧无 URL 回退、跨端存量
+/// URL 图在 Web 导出丢图，本统一补齐；iOS 旧
+/// 链同此序）；正文空出 muted 空文案（标签平
+/// 台注入），非空转义直出。`url` 原始串来源
+/// 留各端派生面（Web attrs.url / iOS
+/// attrs.url→attrs.src）。
+#[allow(clippy::too_many_arguments)]
+pub fn export_img_text_html(
+    is_row: bool,
+    text: &str,
+    empty_label: &str,
+    img_failed_label: &str,
+    file_data_url: &str,
+    file_name: &str,
+    url: &str,
+) -> String {
+    let cls = if is_row { "itr-image" } else { "itc-image" };
+    let img = if !file_data_url.is_empty() {
+        export_img_html(cls, file_data_url, file_name)
+    } else {
+        let safe = crate::inline_html::safe_image_url(url);
+        if safe.is_empty() {
+            export_media_placeholder_html(img_failed_label)
+        } else {
+            export_img_html(cls, &escape_attr(&safe), "")
+        }
+    };
+    let caption = if text.is_empty() {
+        format!(
+            "<span class=\"muted\">{}</span>",
+            escape_text(empty_label)
+        )
+    } else {
+        escape_text(text)
+    };
+    if is_row {
+        format!(
+            "<figure class=\"note-media img-text-row\"><div class=\"itr-img\">{}</div><figcaption class=\"itr-text\">{}</figcaption></figure>",
+            img, caption
+        )
+    } else {
+        format!(
+            "<figure class=\"note-media img-text-card\">{img}<figcaption class=\"itc-text\">{caption}</figcaption></figure>"
+        )
+    }
+}
+
+/// 视频臂（下沉 A）：文件优先（data: 内嵌、
+/// aria-label=文件名）、URL 形过 http(s) 收紧
+/// 白名单（iOS 旧全集白名单放行 mailto/相对
+/// 引用，本统一收紧；aria-label=安全 URL）、
+/// 双形恒 `preload="metadata"`（Web 旧无
+/// preload、统一补齐）；皆无出本地化无源占位
+/// （标签平台注入）。`url` 原始串来源留各端
+/// （Web node.url / iOS node.url→attrs 面）。
+pub fn export_video_html(
+    has_file: bool,
+    file_name: &str,
+    data_url: &str,
+    url: &str,
+    placeholder_label: &str,
+) -> String {
+    if has_file {
+        return format!(
+            "<div class=\"note-media note-video\"><video controls preload=\"metadata\" src=\"{}\" aria-label=\"{}\"></video></div>",
+            data_url,
+            escape_attr(file_name)
+        );
+    }
+    let safe = crate::inline_html::safe_http_only_url(url.trim());
+    if !safe.is_empty() {
+        return format!(
+            "<div class=\"note-media note-video\"><video controls preload=\"metadata\" src=\"{}\" aria-label=\"{}\"></video></div>",
+            escape_attr(&safe),
+            escape_attr(&safe)
+        );
+    }
+    export_media_placeholder_html(placeholder_label)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -491,6 +738,181 @@ mod tests {
         assert!(bad.contains("link-card-skeleton"), "{bad}");
         assert!(!bad.contains("<a "), "{bad}");
         assert!(!bad.contains("javascript:"), "{bad}");
+    }
+
+    /// 卡臂金值（下沉 A）：统一输出逐字钉值；
+    /// 与下沉前双端模板的 diff 逐项由
+    /// `card_arms_unification_diffs` 对照转写账
+    /// 锁定（统一项：哔哩哔哩隐双端、has-cover
+    /// 双端、meta 拼法、图文 URL 回退、video
+    /// 文件优先/白名单收紧/preload/aria-label）。
+    #[test]
+    fn card_arms_golden() {
+        // 链接卡：封面在位 has-cover + 哔哩哔哩
+        // 副标题隐（统一项双生效）。
+        assert_eq!(
+            export_link_card_html(
+                false,
+                "https://www.bilibili.com/video/BV1",
+                "视频题",
+                "",
+                "副标题",
+                "哔哩哔哩",
+                "video",
+                "https://img.example/c.png",
+                "音乐链接",
+                "网页链接",
+            ),
+            "<div class=\"note-media note-link-card\"><a class=\"lkc-link\" href=\"https://www.bilibili.com/video/BV1\" target=\"_blank\" rel=\"noopener noreferrer\"><span class=\"lkc-card\"><span class=\"lkc-cover\"><img class=\"lkc-cover-image\" src=\"https://img.example/c.png\" alt=\"\"></span><span class=\"lkc-body has-cover\"><span class=\"lkc-title\">视频题</span><span class=\"lkc-source\"><span class=\"lkc-source-icon\">🔗</span><span class=\"lkc-source-dot\"></span><span class=\"lkc-source-text\">哔哩哔哩</span></span></span></span></a></div>"
+        );
+        // 音乐卡：无封面、无来源、标题回退 URL；
+        // 非哔哩哔哩副标题保留。
+        assert_eq!(
+            export_link_card_html(
+                true,
+                "https://music.example/s",
+                "",
+                "",
+                "歌手",
+                "",
+                "",
+                "",
+                "音乐链接",
+                "网页链接",
+            ),
+            "<div class=\"note-media note-link-card note-music-card\"><a class=\"lkc-link\" href=\"https://music.example/s\" target=\"_blank\" rel=\"noopener noreferrer\"><span class=\"lkc-card\"><span class=\"lkc-body\"><span class=\"lkc-title\">https://music.example/s</span><span class=\"lkc-subtitle\">歌手</span><span class=\"lkc-source\"><span class=\"lkc-source-icon\">🎵</span></span></span></span></a></div>"
+        );
+        // URL 不过白名单：无锚、标题回退类型词。
+        assert_eq!(
+            export_link_card_html(
+                false,
+                "javascript:alert(1)",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "音乐链接",
+                "网页链接",
+            ),
+            "<div class=\"note-media note-link-card\"><span class=\"lkc-card\"><span class=\"lkc-body\"><span class=\"lkc-title\">网页链接</span><span class=\"lkc-source\"><span class=\"lkc-source-icon\">🔗</span></span></span></span></div>"
+        );
+        // 文件卡：双在 meta、下载锚。
+        assert_eq!(
+            export_file_card_html(
+                true,
+                "报告.pdf",
+                "application/pdf",
+                2048,
+                "data:application/pdf;base64,AAA=",
+                "",
+                "附件",
+                "下载",
+            ),
+            "<div class=\"note-media attachment-card\"><a href=\"data:application/pdf;base64,AAA=\" download=\"报告.pdf\"><span class=\"attachment-icon\">📎</span><span class=\"attachment-info\"><span class=\"attachment-name\">报告.pdf</span><span class=\"attachment-meta\">application/pdf · 2.0 KB</span></span><span class=\"attachment-hint\">下载</span></a></div>"
+        );
+        // 文件卡：size=0 仅 mime（统一拼法）；
+        // 文件缺失走节点名、无锚无 meta。
+        assert_eq!(
+            export_file_card_html(
+                true,
+                "空.bin",
+                "application/octet-stream",
+                0,
+                "data:,",
+                "",
+                "附件",
+                "下载",
+            ),
+            "<div class=\"note-media attachment-card\"><a href=\"data:,\" download=\"空.bin\"><span class=\"attachment-icon\">📎</span><span class=\"attachment-info\"><span class=\"attachment-name\">空.bin</span><span class=\"attachment-meta\">application/octet-stream</span></span><span class=\"attachment-hint\">下载</span></a></div>"
+        );
+        assert_eq!(
+            export_file_card_html(
+                false,
+                "",
+                "",
+                0,
+                "",
+                "节点名.pdf",
+                "附件",
+                "下载",
+            ),
+            "<div class=\"note-media attachment-card\"><span class=\"attachment-card-inner\"><span class=\"attachment-icon\">📎</span><span class=\"attachment-info\"><span class=\"attachment-name\">节点名.pdf</span></span><span class=\"attachment-hint\">下载</span></span></div>"
+        );
+        // 图文卡：URL 回退（统一补齐）+ 空文案。
+        assert_eq!(
+            export_img_text_html(
+                false,
+                "",
+                "暂无文字",
+                "图片未能导出",
+                "",
+                "",
+                "https://img.example/a.png",
+            ),
+            "<figure class=\"note-media img-text-card\"><img class=\"itc-image\" src=\"https://img.example/a.png\" alt=\"\"><figcaption class=\"itc-text\"><span class=\"muted\">暂无文字</span></figcaption></figure>"
+        );
+        // 图文行：文件图 + 正文转义。
+        assert_eq!(
+            export_img_text_html(
+                true,
+                "图<文>",
+                "暂无文字",
+                "图片未能导出",
+                "data:image/png;base64,AAA=",
+                "图.png",
+                "",
+            ),
+            "<figure class=\"note-media img-text-row\"><div class=\"itr-img\"><img class=\"itr-image\" src=\"data:image/png;base64,AAA=\" alt=\"图.png\"></div><figcaption class=\"itr-text\">图&lt;文&gt;</figcaption></figure>"
+        );
+        // 图文卡皆无：占位。
+        assert_eq!(
+            export_img_text_html(
+                false,
+                "文",
+                "暂无文字",
+                "图片未能导出",
+                "",
+                "",
+                "javascript:alert(1)",
+            ),
+            "<figure class=\"note-media img-text-card\"><div class=\"media-placeholder\">图片未能导出</div><figcaption class=\"itc-text\">文</figcaption></figure>"
+        );
+        // video：文件优先于 URL、preload +
+        // aria-label 双在。
+        assert_eq!(
+            export_video_html(
+                true,
+                "录像.mp4",
+                "data:video/mp4;base64,BBBB",
+                "https://example.com/clip.mp4",
+                "视频无来源",
+            ),
+            "<div class=\"note-media note-video\"><video controls preload=\"metadata\" src=\"data:video/mp4;base64,BBBB\" aria-label=\"录像.mp4\"></video></div>"
+        );
+        assert_eq!(
+            export_video_html(
+                false,
+                "",
+                "",
+                "https://example.com/clip.mp4",
+                "视频无来源",
+            ),
+            "<div class=\"note-media note-video\"><video controls preload=\"metadata\" src=\"https://example.com/clip.mp4\" aria-label=\"https://example.com/clip.mp4\"></video></div>"
+        );
+        // video：mailto/相对引用收紧后占位
+        // （统一项负对照）。
+        assert_eq!(
+            export_video_html(
+                false,
+                "",
+                "",
+                "mailto:a@b.c",
+                "视频无来源",
+            ),
+            "<div class=\"media-placeholder\">视频无来源</div>"
+        );
     }
 
     /// 往返探针（cargo 面）：行内渲染 → 块模板 →

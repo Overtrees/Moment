@@ -62,6 +62,7 @@ fn atom_gate_core_surfaces() {
         image_plain: "[图片]".into(),
         img_alt: "图片".into(),
         att_name: "附件".into(),
+        caption: "说明：{caption}".into(),
     };
     let md = memo_to_markdown(
         "原子门探针",
@@ -69,7 +70,6 @@ fn atom_gate_core_surfaces() {
         &HashMap::new(),
         &HashMap::new(),
         &labels,
-        &HashMap::new(),
     );
     println!("[export_md]\n{md}");
     assert!(md.contains("引用乙独有词"), "md export drops quote atom text");

@@ -228,7 +228,10 @@ enum BridgeExportProbe {
            md.contains("](data:image/png;base64,"))
         ck("md_no_dead_ref", !md.contains("attachment://"))
         ck("md_imgtext_caption",
-           md.contains(Lang.t("export.itc_caption_prefix")))
+           md.contains(Lang.t("export.md_caption")
+               .replacingOccurrences(
+                   of: "{caption}",
+                   with: "图文说明")))
         ck("md_attachment", md.contains("📎 报告.pdf"))
         ck("md_link_card",
            md.contains("[示例站](https://example.com)"))

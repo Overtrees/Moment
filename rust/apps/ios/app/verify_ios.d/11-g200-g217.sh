@@ -1332,14 +1332,14 @@ want = [
     (ffi, "pub fn run_phase0_checks", 0),
     (bind, "func renderMathml", 0),
     (bind, "func runPhase0Checks", 0),
-    (ffi, "assert_eq!(uniffi_moment_ffi_checksum", 100),
+    (ffi, "assert_eq!(uniffi_moment_ffi_checksum", 104),
 ]
 bad = [p for tx, p, n in want if tx.count(p) != n]
 print("DB208 FAIL " + ";".join(bad) if bad else "DB208 OK")
 PYEOF
 )
 if [ "$DB208OUT" = "DB208 OK" ]; then
-  ok "DB208-4 FFI getMeta/setMeta/removeMeta 三方法齐备（bindings + 契约断言 100（线 I3 文法单源 +2、run-in/kv chip +2、第六合流附件文件面 +2、未解析音乐骨架 +2、行内原子 core +2），Phase 3 +19/Phase 4 回收 +4/Phase 3b +16/ios_sync 入店 +1/摘要回退 +1/导出整链 +16，退役两死导出零残留）"
+  ok "DB208-4 FFI getMeta/setMeta/removeMeta 三方法齐备（bindings + 契约断言 104（导出下沉 A 卡臂 +4、线 I3 文法单源 +2、run-in/kv chip +2、第六合流附件文件面 +2、未解析音乐骨架 +2、行内原子 core +2），Phase 3 +19/Phase 4 回收 +4/Phase 3b +16/ios_sync 入店 +1/摘要回退 +1/导出整链 +16，退役两死导出零残留）"
 else
   bad "DB208-4 FFI meta 面漂移（$DB208OUT）"
 fi
@@ -2329,17 +2329,22 @@ need("EX217-4 token-resolved", styles.count("css(T.") >= 15
      and "resolvedColor" in styles)
 hexes = re.findall(r"#[0-9a-fA-F]{6}\b", styles)
 need("EX217-4 css-hex<=1", len(hexes) <= 1)
-# EX217-5 卡面字段逐类（导出整链合流改判：
-# gallery/callout/todo 模板下沉 core export_html，
-# 锁 core 模板字面 + Swift FFI 委托在位、本地模板
-# 零残留；卡臂字段 lkc/attachment/img-text/music
-# 冻结仍锁 Swift 面。）
+# EX217-5 卡面字段逐类（导出下沉 A 改判，
+# 2026-12-17 用户裁定：卡臂四模板同下沉 core
+# export_html，锁 core 模板字面 + Swift FFI
+# 委托在位、本地模板零残留。）
 core_html = rd("../../../crates/core/src/export_html.rs")
 for tok in ["lkc-title", "lkc-subtitle",
             "lkc-source", "attachment-card", "img-text-card",
             "img-text-row", "note-music-card", "<video",
             "<pre><code>"]:
-    need("EX217-5 card:" + tok, tok in blocks)
+    need("EX217-5 card:" + tok, tok in core_html)
+for fn in ["exportLinkCardHtml(", "exportFileCardHtml(",
+           "exportImgTextHtml(", "exportVideoHtml("]:
+    need("EX217-5 delegate:" + fn, fn in blocks)
+for tok in ["lkc-title", "attachment-card",
+            "img-text-card", "note-music-card"]:
+    need("EX217-5 noresidue:" + tok, tok not in blocks)
 for tok, fn in [("gallery-grid", "exportGalleryHtml("),
                 ("note-callout", "exportCalloutHtml("),
                 ("todo-checkbox", "exportTodoHtml(")]:
@@ -2370,7 +2375,7 @@ need("EX217-8 no-fixed-size",
 keys = ["export.img_failed", "export.att_download",
         "export.itc_empty", "export.gallery_aria",
         "export.header_aria", "export.music_link",
-        "export.web_link", "export.itc_caption_prefix",
+        "export.web_link", "export.md_caption",
         "export.video"]
 for code in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
     pack = json.load(open("../../web/lang/%s.json" % code,
@@ -2391,22 +2396,25 @@ for t in ["heading", "quote", "callout", "todo", "codeBlock",
           "bulleted-list", "numbered-list", "embedCard"]:
     need("EX217-12 html-block:" + t, ('case "%s"' % t) in blocks
          or ('"%s", ' % t) in blocks or ('"%s":' % t) in blocks)
-# EX217-12 改判（导出整链下沉批）：MD 非卡臂
-# （callout 变体头/📎/待办/围栏）下沉 core
-# export_md 锁 core 面；Swift 面锁门面委托 +
-# 卡臂冻结登记（cardBlock/mdRuns 保留）+ 非卡
-# 臂旧实现零残留（list/mdImage 非卡面复活即红，
-# mdImage 随图文卡臂保留不在此列）。
+# EX217-12 改判（导出下沉 A，2026-12-17 用户
+# 裁定）：MD 卡臂同下沉 core（card_block_md
+# 单源、平台预渲染注入面退役）；Swift 面锁门
+# 面委托 + caption 模板标签注入；旧卡臂实现
+# （cardBlock/mdRuns/isCardBlock/mdImage 本地
+# 副本）零残留，复活即红。
 for tok in ["> [!{variant}]", "📎 {}", "- [{}] {}",
             "md_fence(&text)", "pub fn memo_to_markdown(",
-            "roundtrip_export_reparses"]:
+            "roundtrip_export_reparses", "fn card_block_md("]:
     need("EX217-12 md-core:" + tok, tok in core_md)
-for tok in ["exportMarkdownJson(", "func cardBlock(",
-            "func mdRuns(", "isCardBlock"]:
+for tok in ["exportMarkdownJson(",
+            'Lang.t("export.md_caption")']:
     need("EX217-12 md-facade:" + tok, tok in md)
 for tok in ["static func list(", "case \"callout\":",
             "case \"codeBlock\":", "case \"gallery\":",
-            "case \"attachment\":", "case \"video\":"]:
+            "case \"attachment\":", "case \"video\":",
+            "func cardBlock(", "func mdRuns(",
+            "isCardBlock", "func mdImage(",
+            "cardBlocksJson"]:
     need("EX217-12 md-noresidue:" + tok, tok not in md)
 # EX217-13 桥检测路四点
 need("EX217-13 toolname", '"export_probe"' in proto)
@@ -8421,7 +8429,11 @@ def need(name, cond):
 need("MIXHEAD-19 core-field", "pub highlight: Option<bool>" in model and '"highlight"' in mig and "highlight_field_roundtrip_and_dual_read" in model)
 need("MIXHEAD-20 dual-read-or", "let hi = hi || marks.highlight" in ihtml and "m.highlight = true" in ihtml and "mark_to_literal" not in ihtml and "hi || field_hi" in emd and "hi || field_hi" in blocks)
 need("MIXHEAD-21 materialize-field", "marked_children(text, true)" in ops and "MarkKind::Highlight" in ops and "n.highlight = Some(true)" in ops and "highlight_field=" in ops and "m.highlight = true" in iatom and '"highlight" => node.highlight' in ied and "fn literal_mark_spans" not in ops)  # 合流改判注血统：I1 旧字面扫描退役，文法归 I3 core 单源、字段落位归 I1
-need("MIXHEAD-22 ios-runs-export-dual", '"highlight"' in lib.split("func runsEqual")[-1].split("func childrenFrom")[0] and "segHi || fieldHi" in exp and "$0.0 || fieldHi" in expmd and "segHi || fieldHi" in pdf)
+# MIXHEAD-22 改判（导出下沉 A，2026-12-17）：iOS MD
+# 面 mdRuns 退役、MD 双读归 core export_md
+# （hi || field_hi，MIXHEAD-20 同锁 core 面），
+# 本腿 MD 位改锁 core、iOS 门面零本地双读残留。
+need("MIXHEAD-22 ios-runs-export-dual", '"highlight"' in lib.split("func runsEqual")[-1].split("func childrenFrom")[0] and "segHi || fieldHi" in exp and "hi || field_hi" in emd and "fieldHi" not in expmd and "segHi || fieldHi" in pdf)
 print("MIXHEAD-I1 FAIL: " + "; ".join(problems) if problems else "MIXHEAD-I1 OK")
 PYEOF
 )
