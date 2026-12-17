@@ -637,7 +637,14 @@ extension EditorModel {
         id: String) -> (id: String, chars: Int)? {
         func find(_ b: BlockState)
             -> (id: String, chars: Int)? {
-            if b.id == id, b.isText {
+            // 文本单元判据含列表项（线X C2 景实
+            // 证）：isText 不含 list-item，撤销选
+            // 区恢复对列表项恒落空走 fallback @0
+            // （单块/跨段双支同病）；列表项在
+            // firstTextUnit/payload 单元表/runMap
+            // 段三面本就是文本单元，本判据对齐。
+            if b.id == id,
+               b.isText || b.type == "list-item" {
                 return (b.id, b.text.count)
             }
             for item in b.itemStates {
