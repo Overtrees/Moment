@@ -40,17 +40,23 @@ def locate(img):
                 pts.append((x, y))
     if len(pts) < 200:
         return None
-    # 最大密度窗：以点集质心为种子收 200px 窗内点（图标簇）
-    cx = sum(p[0] for p in pts) / len(pts)
-    cy = sum(p[1] for p in pts) / len(pts)
-    for _ in range(3):
-        near = [p for p in pts if abs(p[0] - cx) < 120 and abs(p[1] - cy) < 120]
-        if not near:
-            return None
-        cx = sum(p[0] for p in near) / len(near)
-        cy = sum(p[1] for p in near) / len(near)
-    xs = [p[0] for p in near]
-    ys = [p[1] for p in near]
+    # 最密 140x140 窗定位图标簇（主屏多蓝图标，质心法会被拖偏）
+    cell = 70
+    grid = {}
+    for x, y in pts:
+        grid.setdefault((x // cell, y // cell), []).append((x, y))
+    best = None
+    for (gx, gy), members in grid.items():
+        win = []
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                win += grid.get((gx + dx, gy + dy), [])
+        if best is None or len(win) > len(best):
+            best = win
+    if not best or len(best) < 200:
+        return None
+    xs = [p[0] for p in best]
+    ys = [p[1] for p in best]
     return (min(xs), min(ys), max(xs), max(ys))
 
 
