@@ -1185,7 +1185,7 @@ jobs:
               home-scroll-disc)
                 run_scroll_disc || exit 1 ;;
               home-grid-swipe|home-grid-swipe-portrait)
-                run_grid_swipe || exit 1 ;;
+                run_grid_swipe || { cp "$CONTAINER/Library/Application Support/diag/today.json" "sim-diag-${scene}.json" 2>/dev/null || find "$CONTAINER" -name today.json -exec cp {} "sim-diag-${scene}.json" \; 2>/dev/null || true; grep -a -o 'HOME grid panbridge[^"]*\|HOME grid swipe[^"]*\|APP home scrollprobe attach[^"]*' "sim-diag-${scene}.json" 2>/dev/null | head -60 || true; exit 1; } ;;
               home-list-swipe)
                 run_list_swipe || exit 1 ;;
               selfverify-avatar)
