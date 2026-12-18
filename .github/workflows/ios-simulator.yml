@@ -739,16 +739,18 @@ jobs:
             grep -a -o 'APP home scrollprobe[^"]*' "sim-diag-${scene}-disc.json" 2>/dev/null | head -10 || true
             grep -a "gridswipe snap phase=7" "$f" | tail -5 || true
             wait_verify "gridswipe scrollclose PASS" || return 1
-            # 滚回顶部复位（判别滚动后卡行上移，
-            # 阶段 8 靶发布须卡在屏；走间隙点，
-            # A/B 两世界均可滚）。
-            BX=50
-            echo "DISC scroll-back $BX $EY $BX $SY"
-            idb ui swipe --udid "$UDID" --duration 0.6 "$BX" "$EY" "$BX" "$SY" || echo "idb vswipe FAILED"
-            sleep 2
-            idb ui swipe --udid "$UDID" --duration 0.6 "$BX" "$EY" "$BX" "$SY" || echo "idb vswipe FAILED"
-            sleep 3
-            grep -a "gridswipe snap phase=8" "$f" | tail -2 || true
+            # 滚回复位（滚动后卡行上移，阶段 8
+            # 靶发布须卡在屏）：中屏起手下滑循环
+            # 至靶发布或偏移回落（顶边起手会落
+            # 页眉覆盖层、单次下滑压不住上滚
+            # 惯性）。
+            for i in $(seq 1 6); do
+              grep -a -q "gridswipe target8 " "$f" 2>/dev/null && break
+              echo "DISC scroll-back try$i 50 120 50 340"
+              idb ui swipe --udid "$UDID" --duration 0.6 50 120 50 340 || echo "idb vswipe FAILED"
+              sleep 2
+              grep -a "gridswipe snap phase=8" "$f" | tail -1 || true
+            done
             # 阶段 8 单开互斥（同行 2→3）
             wait_target target8 || return 1
             swipe_lr 260 "" || { echo "GRIDSWIPE FAIL reveal8"; return 1; }
