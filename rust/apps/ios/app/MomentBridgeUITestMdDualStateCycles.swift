@@ -368,6 +368,16 @@ enum UITestScenarioMdDualStateCycles {
         let body = seed.hasSuffix("/")
             ? String(seed.dropLast()) : seed
         UITestShared.feedBlockText(ed, block, body)
+        // feed 只写模型：经呈现单点按模型重建
+        // 段界（与 inline 步同口径），不靠重载门
+        // 签名副作用收敛（持焦门挡下时段账陈旧、
+        // 选区入口静默落空）。
+        if let tv = ed.tvForBlock(block.id),
+           let rc = tv.delegate as? RunCoordinator {
+            rc.presentFromModel(
+                reason: "uitest-feed",
+                deliverCaret: false)
+        }
         // 预览源段先回编辑面（点按同体入口），
         // 再整段选区走选区入口。
         ed.beginMdEdit(block)
@@ -384,8 +394,18 @@ enum UITestScenarioMdDualStateCycles {
             return seg.range.length
                 == (block.text as NSString).length
         } done: { ready in
-            if ready,
-               let tv = ed.tvForBlock(block.id) {
+            let tv = ed.tvForBlock(block.id)
+            let rc = tv?.delegate as? RunCoordinator
+            let segLen = rc?.runMap.segment(
+                forBlockId: block.id)?.range.length
+                ?? -1
+            ctx.store["selectForgeDiag"] =
+                "ready=\(ready ? 1 : 0) segLen=\(segLen) "
+                + "modelLen=\((block.text as NSString).length) "
+                + "fr=\(tv?.isFirstResponder == true ? 1 : 0) "
+                + "focus=\(ed.focusBlockId ?? "nil") "
+                + "editing=\(ed.editingBlockId ?? "nil")"
+            if ready, let tv {
                 tv.selectedRange = NSRange(
                     location: segOffset(tv, block.id),
                     length: (block.text as NSString)
@@ -608,7 +628,10 @@ enum UITestScenarioMdDualStateCycles {
                                 c.1, c.2) {
                         out.assertions.append(a(
                             c.0, block.text == c.3,
-                            c.3, block.text))
+                            c.3, block.text + " | "
+                                + ((ctx.store[
+                                    "selectForgeDiag"]
+                                    as? String) ?? "no-diag")))
                         ed.commitMdEdit(block)
                         run(idx + 1)
                     }
