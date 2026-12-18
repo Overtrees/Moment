@@ -559,9 +559,10 @@ jobs:
               for i2 in $(seq 1 12); do
                 grep -a -q "gridswipe $1 " "$f" 2>/dev/null && return 0
                 echo "idb scroll gridswipe for $1 try$i2"
-                idb ui swipe --udid "$UDID" --duration 0.25 426 300 426 140 || echo "idb scroll FAILED"
+                idb ui swipe --udid "$UDID" --duration 0.5 300 300 300 180 || echo "idb scroll FAILED"
                 sleep 3
               done
+              bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-scroll-$1.png" || true
               grep -a -q "gridswipe $1 " "$f" 2>/dev/null
             }
             # 阶段 1 半程回弹：滑 55（<74 半程）松手
