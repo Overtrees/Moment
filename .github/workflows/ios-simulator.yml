@@ -568,14 +568,15 @@ jobs:
               bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-scroll-$1.png" || true
               grep -a -q "gridswipe $1 " "$f" 2>/dev/null
             }
-            # 阶段 1 半程回弹：滑 44 松手回弹
-            # （预测量≈44+88×0.25=66<74 不开；
-            # 12pt 在 0.14s 到达不误入长按）
+            # 阶段 1 半程回弹：滑 36 松手回弹
+            # （预测量≈36+90×0.25=58.5<74 不开；
+            # 12pt 在 0.13s 到达；误入多选由景
+            # 退出续试、verdict 逐试账判读）
             wait_target target1 || return 1
             for rtry in 1 2 3 4 5; do
               grep -a -q "gridswipe rebound PASS" "$f" 2>/dev/null && break
-              echo "idb swipe gridswipe rebound try$rtry $((TX+22)) $TY $((TX-22)) $TY"
-              idb ui swipe --udid "$UDID" --duration 0.5 "$((TX+22))" "$TY" "$((TX-22))" "$TY" || echo "idb swipe FAILED"
+              echo "idb swipe gridswipe rebound try$rtry $((TX+18)) $TY $((TX-18)) $TY"
+              idb ui swipe --udid "$UDID" --duration 0.4 "$((TX+18))" "$TY" "$((TX-18))" "$TY" || echo "idb swipe FAILED"
               sleep 3
             done
             if ! grep -a -q "gridswipe rebound PASS" "$f" 2>/dev/null; then

@@ -89,6 +89,46 @@ extension ListView {
                 $0.text.contains(needle)
             }.count
         }
+        // 回弹逐试扫描：Diag 有序序列中找
+        // axis=1 id=sim-many-0 行，其后首个
+        // settled id=sim-many-0 行之前无 open
+        // id=sim-many-0、无 multi enter
+        // id=sim-many-0，即该试半程回弹成立。
+        func reboundCleanTry() -> Bool {
+            let ev = DiagLog.shared.today
+            var i = 0
+            while i < ev.count {
+                guard ev[i].text.contains(
+                    "HOME grid swipe axis=1"
+                    + " id=sim-many-0") else {
+                    i += 1
+                    continue
+                }
+                var j = i + 1
+                var clean = false
+                while j < ev.count {
+                    let t = ev[j].text
+                    if t.contains(
+                        "HOME grid swipe open"
+                        + " id=sim-many-0")
+                        || t.contains(
+                            "APP multi enter"
+                            + " id=sim-many-0") {
+                        break
+                    }
+                    if t.contains(
+                        "HOME grid swipe settled"
+                        + " id=sim-many-0") {
+                        clean = true
+                        break
+                    }
+                    j += 1
+                }
+                if clean { return true }
+                i += 1
+            }
+            return false
+        }
         func settledMs() -> [Int] {
             DiagLog.shared.today.compactMap { e in
                 guard e.text.contains(
@@ -223,15 +263,19 @@ extension ListView {
                     where: { $0.id == "sim-many-2" })
                 switch phase {
                 case 1:
-                    // 回弹须无开史：快甩开后再关不算
-                    // 半程回弹（预测量含速度，原生
-                    // 同口径，驱动以慢拖判读）。
-                    if has("HOME grid swipe close"
-                           + " id=sim-many-0"), pin0,
-                       !has("HOME grid swipe open"
-                            + " id=sim-many-0"),
-                       !has("APP multi enter"
-                            + " id=sim-many-0") {
+                    // 误入多选即退出续试（长按判读
+                    // 由阶段 4 承担，同阶段 2 口径）。
+                    if multiSelect.active {
+                        exitMultiSelect()
+                    }
+                    // 回弹逐试账（线 V 判别轮修）：
+                    // 一次 axis=1 拖拽至其 settled
+                    // 间无 open、无 multi enter 即
+                    // 半程回弹成立。旧历史门
+                    // !has(multi enter) 一旦误入
+                    // 多选永久封死，后续干净试
+                    // 亦判不了（50283278912 实证）。
+                    if pin0, reboundCleanTry() {
                         advance(
                             "gridswipe rebound PASS")
                     }
