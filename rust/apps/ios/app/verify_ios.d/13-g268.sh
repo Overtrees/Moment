@@ -1,20 +1,28 @@
-# verify_ios 分段 13：组 [266]（CI 红根治静态门，线 AB）。
-echo "[266] CI 景门禁静态锁（等待窗令牌单点/实测帧通道/环境单点/景注册表完整；负对照：任一硬编码短窗、估式坐标、pillow 散写、注册表缺景回潮即红）"
+# verify_ios 分段 13：组 [268]（CI 红根治静态门，线 AB）。
+echo "[268] CI 景门禁静态锁（等待窗令牌单点/实测帧通道/环境单点/景注册表完整；负对照：任一硬编码短窗、估式坐标、pillow 散写、注册表缺景回潮即红）"
 WF266="../../../../.github/workflows/ios-simulator.yml"
 LIB266="../../../../scripts/sim_ci_lib.sh"
 REG266="../../../../scripts/sim_scenes.tsv"
 ALLOW266="../../../../scripts/sim_coord_allowlist.txt"
 # 腿一：等待窗令牌单点——workflow env 定义四令牌、lib 消费、
 # workflow 内无 wait_done/wait_ready 硬编码数值窗。
-for tok in SIM_DISPATCH_BUDGET SIM_READY_BUDGET SIM_SETTLE_BUDGET SIM_INSTALL_BUDGET; do
-  grep -q "^  $tok:" "$WF266" && grep -q "$tok" "$LIB266" \
-    && ok "令牌 $tok 单点在位" || bad "令牌 $tok 缺失（workflow env 与 sim_ci_lib 须同在）"
-done
+tok268=$(python3 - "$WF266" "$LIB266" <<'PYEOF'
+import sys
+wf = open(sys.argv[1]).read(); lib = open(sys.argv[2]).read()
+bad = [t for t in ("SIM_DISPATCH_BUDGET", "SIM_READY_BUDGET",
+       "SIM_SETTLE_BUDGET", "SIM_INSTALL_BUDGET")
+       if wf.count("\n  " + t + ":") != 1 or lib.count(t) < 1]
+print(",".join(bad))
+PYEOF
+)
+[ -z "$tok268" ] && ok "四令牌单点在位（workflow env 恰一定义 + lib 消费）" \
+  || bad "令牌缺失/重复：$tok268"
 hard266=$(grep -E 'wait_done "[^"]+" [0-9]+|wait_ready [^|]* [0-9]+( |\|)' "$WF266" || true)
 [ -z "$hard266" ] && ok "workflow 无硬编码等待窗（全走令牌/注册表）" \
   || bad "workflow 硬编码等待窗回潮：$(echo "$hard266" | head -2 | tr '\n' ' ')"
-grep -q 'scene_budget' "$WF266" && ok "wait_done 预算认注册表 scene_budget" \
-  || bad "wait_done 未认注册表预算"
+sb268=$(python3 -c "import sys; print(open(sys.argv[1]).read().count('scene_budget'))" "$WF266")
+[ "$sb268" -ge 5 ] && ok "wait_done 预算认注册表 scene_budget（$sb268 处）" \
+  || bad "wait_done 未认注册表预算（scene_budget $sb268 处）"
 # 腿二：实测帧通道——Sim 景文件禁 bounds 比例估算点按点；
 # workflow idb 点按禁字面数值坐标。白名单条须带 owner:deadline。
 est266=$(grep -nE 'bounds\.(width|height) \* 0\.' MomentSim*.swift || true)
@@ -35,8 +43,9 @@ fi
 pil266=$(grep -E 'pip[0-9]* install.*pillow' "$WF266" | grep -vc '/tmp/simvenv/bin/pip' || true)
 [ "$pil266" = "0" ] && ok "pillow 安装单点（venv 步，job 间同式）" \
   || bad "pillow 安装散写回潮（非 venv 式 $pil266 处）"
-grep -q 'sim-versions.txt' "$WF266" && ok "环境版本清单入 sim-versions.txt" \
-  || bad "环境版本清单缺失"
+sv268=$(python3 -c "import sys; print(open(sys.argv[1]).read().count('sim-versions.txt'))" "$WF266")
+[ "$sv268" -ge 3 ] && ok "环境版本清单入 sim-versions.txt（$sv268 处）" \
+  || bad "环境版本清单缺失（$sv268 处）"
 # 腿四：景注册表完整——workflow audit case 景名均在注册表
 # （模式景 kb-search-* 等以族登记）、预算 ≥ 派发令牌、
 # quarantine 条带 owner:deadline、surfaces 非空。
@@ -91,7 +100,16 @@ PYEOF
 for f266 in ../../../../scripts/sim_consumer_scenes.sh ../../../../scripts/ci_divergence.sh ../../../../scripts/regen_counts.sh; do
   [ -f "$f266" ] && ok "机器在位 $f266" || bad "机器缺失 $f266"
 done
-grep -q 'sim_consumer_scenes' "$WF266" && ok "workflow 默认消费方景计算在位" \
-  || bad "workflow 消费方景计算缺失"
-grep -q 'SCENE-INCONCLUSIVE\|scene_inconclusive' "$WF266" && ok "INCONCLUSIVE 判读分流在位" \
-  || bad "INCONCLUSIVE 判读分流缺失"
+leg5268=$(python3 - "$WF266" <<'PYEOF'
+import sys
+wf = open(sys.argv[1]).read()
+bad = []
+if wf.count("sim_consumer_scenes") < 1:
+    bad.append("消费方景计算缺失")
+if wf.count("scene_inconclusive") + wf.count("SCENE-INCONCLUSIVE") < 2:
+    bad.append("INCONCLUSIVE 判读分流缺失")
+print("；".join(bad))
+PYEOF
+)
+[ -z "$leg5268" ] && ok "消费方景计算 + INCONCLUSIVE 判读分流在位" \
+  || bad "腿五缺失：$leg5268"

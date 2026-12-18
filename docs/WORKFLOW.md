@@ -1267,14 +1267,14 @@ proven 才落码，未复现写未闭并记录路径差异；③机制解释
   按 diff 计算），全矩阵仅合流门禁（`full_matrix` 入参 / merge
   分支 / main）。改动面无景消费时回退核心景并登记
   `REGISTRY-GAP` 补映射；新景入 workflow 必须同步登记注册表
-  （消费面 + DONE 预算），verify_ios [266] 组锁。
+  （消费面 + DONE 预算），verify_ios [268] 组锁。
 - **等待窗令牌**：派发/落定/install 预算单点
   `scripts/sim_ci_lib.sh`（令牌值按派发停滞实测分布定版），
   景等待一律消费令牌或注册表 `done_budget_s`；硬编码短窗
-  入景即红（[266] 腿一）。
+  入景即红（[268] 腿一）。
 - **实测帧通道**：景真点坐标只许认实测帧（场景写出的
   x=/y=、caretRect、布局片段矩形）；比例估算与字面数值
-  坐标入景即红（[266] 腿二，白名单须带 owner:deadline）。
+  坐标入景即红（[268] 腿二，白名单须带 owner:deadline）。
 - **落定判读**：verdict 只认 DONE 落定后的量测；量测缺失/
   未 DONE 判 `SCENE-INCONCLUSIVE`（景侧无结论）不与产品
   FAIL 同判，核心景无结论仍判红；INCONCLUSIVE 景登记
@@ -1287,5 +1287,5 @@ proven 才落码，未复现写未闭并记录路径差异；③机制解释
   超时；构建产物 bundle 完整性在 build 步校验；Python
   依赖 venv 单点安装、版本入 `sim-versions.txt` 清单。
 - **合入前本地门**：`bash scripts/verify_docs.sh` 与
-  verify_ios [266] 组必跑；计数/清单红时一键再生
+  verify_ios [268] 组必跑；计数/清单红时一键再生
   `bash scripts/regen_counts.sh` 后复跑。
