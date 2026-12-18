@@ -575,7 +575,7 @@ jobs:
             wait_verify "gridswipe rebound PASS" || return 1
             # 阶段 2 过半吸附 + 点置顶（钮宽量测）
             wait_target target2 || return 1
-            swipe_lr 260 "" || { echo "GRIDSWIPE FAIL reveal2"; return 1; }
+            swipe_lr 260 "" || { echo "GRIDSWIPE FAIL reveal2"; cp "/tmp/ax-${scene}-cur.txt" "audit-ax-${scene}-fail2.txt" 2>/dev/null || true; bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-fail2.png" || true; cat "$f" || true; grep -a -E "删除|取消置顶|Delete|Unpin" "/tmp/ax-${scene}-cur.txt" | head -5 || true; return 1; }
             cp "/tmp/ax-${scene}-cur.txt" "audit-ax-${scene}-2.txt" 2>/dev/null || true
             bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-reveal.png" || true
             tap_ax "取消置顶|Unpin" || return 1

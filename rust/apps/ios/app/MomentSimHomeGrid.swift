@@ -114,6 +114,10 @@ extension ListView {
                 + " pin0=\(m0?.pinned == true ? 1 : 0)"
                 + " alive1=\(alive1 ? 1 : 0)"
                 + " settled=\(settledMs())"
+                + " lastSwipe="
+                + (DiagLog.shared.today.last {
+                    $0.text.contains("HOME grid swipe")
+                }?.text ?? "none")
                 + " cols=\(nav.homeCols)"
                 + " form=\(duo.homeForm.rawValue)"
         }
