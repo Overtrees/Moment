@@ -1212,7 +1212,7 @@ jobs:
               P=$(grep -a -c "^PASS" "audit-md-${scene}.txt" || true)
               echo "SELFVERIFY-DARK inapp pass=$P"
               [ "$P" = "6" ] && ! grep -a -q "^FAIL" "audit-md-${scene}.txt" || { echo "SELFVERIFY-DARK INAPP FAIL"; exit 1; }
-              python3 -m pip install --quiet pillow 2>/dev/null || pip3 install --quiet pillow || true
+              python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet --break-system-packages pillow || python3 -m pip install --quiet --user pillow
               python3 scripts/dark_scene_scan.py --selftest || { echo "DARK-SCAN SELFTEST FAIL"; exit 1; }
               LIGHT_ARG=""
               [ -f sim-iphone-dino-light-line22.png ] && LIGHT_ARG="sim-iphone-dino-light-line22.png"
@@ -1235,7 +1235,7 @@ jobs:
             if [ "$scene" = "selfverify-editor-landscape" ]; then
               cat "audit-md-${scene}.txt" || true
               grep -a -q "^PASS landscape-form" "audit-md-${scene}.txt" || { echo "SELFVERIFY-LANDSCAPE FORM FAIL"; exit 1; }
-              python3 -m pip install --quiet pillow 2>/dev/null || pip3 install --quiet pillow || true
+              python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet --break-system-packages pillow || python3 -m pip install --quiet --user pillow
               python3 scripts/dark_scene_scan.py --landscape "sim-iphone-${scene}.png" "audit-md-${scene}.txt" && echo "SELFVERIFY-LANDSCAPE PASS" || { echo "SELFVERIFY-LANDSCAPE FAIL"; exit 1; }
             fi
             cp "$CONTAINER/Documents/audit-mid4.txt" "sim-iphone-audit-mid4.txt" 2>/dev/null || true
