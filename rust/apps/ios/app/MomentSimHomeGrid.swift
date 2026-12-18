@@ -930,6 +930,40 @@ extension ListView {
                     flush(done: true)
                     return
                 }
+                // 靶未发布前滚回顶部：共享种子场景
+                // 程序化偏移 360 会把首行靶推出
+                // 屏外（列表形态靶行在顶部）。
+                if !published, !nav.homeWide,
+                   let win = UIApplication.shared
+                       .windows.first(where: {
+                           $0.isKeyWindow
+                       }) {
+                    var best: UIScrollView?
+                    var bestArea: CGFloat = -1
+                    func visit(_ v: UIView) {
+                        if let sv = v as? UIScrollView {
+                            let a = sv.bounds.width
+                                * sv.bounds.height
+                            if a > bestArea {
+                                bestArea = a
+                                best = sv
+                            }
+                        }
+                        for s in v.subviews {
+                            visit(s)
+                        }
+                    }
+                    visit(win)
+                    if let sv = best {
+                        sv.setContentOffset(
+                            CGPoint(
+                                x: 0,
+                                y: -sv
+                                    .adjustedContentInset
+                                    .top),
+                            animated: false)
+                    }
+                }
                 if !published, !nav.homeWide,
                    let f = rowFrameStore
                        .frames[targetId()] {
