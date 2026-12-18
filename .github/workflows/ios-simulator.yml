@@ -1451,13 +1451,13 @@ jobs:
               cat "audit-md-${scene}.txt" || true
               P=$(grep -a -c -E "gridswipe (rebound|pin|delete|multi|flick|tapclose|scrollclose|mutex|close3|overdrag) PASS" "audit-md-${scene}.txt" || true)
               cp "$CONTAINER/Library/Application Support/diag/today.json" "sim-diag-${scene}.json" 2>/dev/null || find "$CONTAINER" -name today.json -exec cp {} "sim-diag-${scene}.json" \; 2>/dev/null || true
-              D1=$(grep -a -c "APP row pin tap sim-many-0 pinned=false" "sim-diag-${scene}.json" 2>/dev/null || true)
-              D2=$(grep -a -c "软删提交 id=sim-many-1" "sim-diag-${scene}.json" 2>/dev/null || true)
-              D3=$(grep -a -c "APP multi enter id=sim-many-2" "sim-diag-${scene}.json" 2>/dev/null || true)
-              D4=$(grep -a -c "HOME grid swipe open id=sim-many-0 w=148" "sim-diag-${scene}.json" 2>/dev/null || true)
-              D5=$(grep -a -c "HOME grid swipe settled" "sim-diag-${scene}.json" 2>/dev/null || true)
-              D6=$(grep -a -c "HOME grid swipe close id=sim-many-3" "sim-diag-${scene}.json" 2>/dev/null || true)
-              D7=$(grep -a -c "HOME grid swipe close id=sim-many-2" "sim-diag-${scene}.json" 2>/dev/null || true)
+              D1=$(grep -a -o "APP row pin tap sim-many-0 pinned=false" "sim-diag-${scene}.json" 2>/dev/null | wc -l | tr -d " ")
+              D2=$(grep -a -o "软删提交 id=sim-many-1" "sim-diag-${scene}.json" 2>/dev/null | wc -l | tr -d " ")
+              D3=$(grep -a -o "APP multi enter id=sim-many-2" "sim-diag-${scene}.json" 2>/dev/null | wc -l | tr -d " ")
+              D4=$(grep -a -o "HOME grid swipe open id=sim-many-0 w=148" "sim-diag-${scene}.json" 2>/dev/null | wc -l | tr -d " ")
+              D5=$(grep -a -o "HOME grid swipe settled" "sim-diag-${scene}.json" 2>/dev/null | wc -l | tr -d " ")
+              D6=$(grep -a -o "HOME grid swipe close id=sim-many-3" "sim-diag-${scene}.json" 2>/dev/null | wc -l | tr -d " ")
+              D7=$(grep -a -o "HOME grid swipe close id=sim-many-2" "sim-diag-${scene}.json" 2>/dev/null | wc -l | tr -d " ")
               echo "GRIDSWIPE scene=$scene pass=$P pin=$D1 del=$D2 multi=$D3 open148=$D4 settled=$D5 close3=$D6 close2=$D7"
               [ "$P" = "10" ] && ! grep -a -q "gridswipe .* FAIL" "audit-md-${scene}.txt" && [ "$D1" -ge 1 ] && [ "$D2" -ge 1 ] && [ "$D3" -ge 1 ] && [ "$D4" -ge 1 ] && [ "$D5" -ge 1 ] && [ "$D6" -ge 2 ] && [ "$D7" -ge 1 ] && echo "GRIDSWIPE GATE PASS $scene" || { echo "GRIDSWIPE GATE FAIL $scene"; exit 1; }
             fi
@@ -1470,9 +1470,9 @@ jobs:
               cat "audit-md-${scene}.txt" || true
               P=$(grep -a -c "listswipe .* PASS" "audit-md-${scene}.txt" || true)
               cp "$CONTAINER/Library/Application Support/diag/today.json" "sim-diag-${scene}.json" 2>/dev/null || find "$CONTAINER" -name today.json -exec cp {} "sim-diag-${scene}.json" \; 2>/dev/null || true
-              D1=$(grep -a -c "APP multi enter id=sim-many-0" "sim-diag-${scene}.json" 2>/dev/null || true)
-              D2=$(grep -a -c "软删提交 id=sim-many-0" "sim-diag-${scene}.json" 2>/dev/null || true)
-              D3=$(grep -a -c "APP row pin tap sim-many-1 pinned=true" "sim-diag-${scene}.json" 2>/dev/null || true)
+              D1=$(grep -a -o "APP multi enter id=sim-many-0" "sim-diag-${scene}.json" 2>/dev/null | wc -l | tr -d " ")
+              D2=$(grep -a -o "软删提交 id=sim-many-0" "sim-diag-${scene}.json" 2>/dev/null | wc -l | tr -d " ")
+              D3=$(grep -a -o "APP row pin tap sim-many-1 pinned=true" "sim-diag-${scene}.json" 2>/dev/null | wc -l | tr -d " ")
               echo "LISTSWIPE pass=$P multi=$D1 del=$D2 pin=$D3"
               [ "$P" = "3" ] && ! grep -a -q "listswipe .* FAIL" "audit-md-${scene}.txt" && [ "$D1" -ge 1 ] && [ "$D2" -ge 1 ] && [ "$D3" -ge 1 ] && echo "LISTSWIPE GATE PASS" || { echo "LISTSWIPE GATE FAIL"; exit 1; }
               if [ -f /tmp/grid-btnw.txt ] && [ -f /tmp/list-btnw.txt ]; then
