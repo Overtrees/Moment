@@ -6758,7 +6758,7 @@ js = {n: (web / f"src/editor/js/{n}").read_text(encoding="utf-8")
 css = (web / "styles/editor.css").read_text(encoding="utf-8")
 render = (web / "src/editor/render.rs").read_text(encoding="utf-8")
 for needle in ("function focusHost(el)", "host.focus({ preventScroll: true })",
-               "function vvBand()", "function ensureCaretVisible(why)",
+               "function vvBand()", "function ensureCaretVisible(why, intent)",
                "function requestCaretVisible(why)",
                "onGlobal(window.visualViewport, 'resize'",
                "onGlobal(document, 'selectionchange', () => requestCaretVisible('selection'))",
@@ -6803,6 +6803,33 @@ for needle in ("requestCaretVisible('geom-settle')",
                "reason=fixed-caret"):
     if needle not in js["core.js"]:
         fail.append("core geom-settle 缺 " + needle[:50])
+# 滚动仲裁锁（fix_web_kb_dismiss_scroll_jitter）：reveal 只认
+# 光标意图（落焦/选区位移/键盘升起跃迁/旋转），手动账在位
+# 非意图触发 skip-manual，S8 回顶后会话结束 skip-session
+# （斜杠转运 geom-settle 窗口例外），转场 leaving 期
+# skip-transition；旧口径 vv-resize 清手动账零残留。
+for needle in ("function caretIntentOf(why)",
+               "reason=session-ended",
+               "reason=transition",
+               "editSessionEndedAt",
+               "band.kb - arbLastKb > 60",
+               "arbLastVvH - vvH > 120"):
+    if needle not in js["core.js"]:
+        fail.append("core 仲裁缺 " + needle[:50])
+if "editSessionEnded = true" not in js["md-session.js"]:
+    fail.append("md-session S8 未置会话结束标记")
+if "if (why !== 'geom-settle') geomManualScrollers.clear();" in js["core.js"]:
+    fail.append("旧口径 vv-resize 清手动账残留")
+if not (web.parent.parent.parent / "tests/probe_kb_dismiss_scroll_jitter.mjs").exists():
+    fail.append("探针 probe_kb_dismiss_scroll_jitter 未入册")
+jitter_src = (web.parent.parent.parent / "tests/probe_kb_dismiss_scroll_jitter.mjs").read_text(encoding="utf-8")
+for needle in ("B no reveal scroll after blur-dismiss",
+               "C no prog scroll during manual scroll",
+               "D no reveal scroll during leaving transition",
+               "T transit geom settle still pushes caret in band",
+               "E kb rise still pushes caret after fix"):
+    if needle not in jitter_src:
+        fail.append("探针 jitter 缺 " + needle[:50])
 probe_src = (web.parent.parent.parent / "tests/probe_keyboard_caret_visibility.mjs").read_text(encoding="utf-8")
 for needle in ("geom settle: image grow pushes caret back above kb",
                "manual guard: geom grow does not steal scroll",

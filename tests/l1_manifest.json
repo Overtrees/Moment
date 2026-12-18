@@ -79,6 +79,7 @@
    "probe_img_reserve",
    "probe_inline_paint",
    "probe_itc_fill",
+   "probe_kb_dismiss_scroll_jitter",
    "probe_keyboard_caret_visibility",
    "probe_launch_readability",
    "probe_lift_surface",
@@ -761,6 +762,16 @@
    "level": "L3",
    "tier": "nightly",
    "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_kb_dismiss_scroll_jitter",
+   "file": "tests/probe_kb_dismiss_scroll_jitter.mjs",
+   "level": "L1",
+   "tier": "nightly",
+   "live": false,
    "ios_slice": null,
    "contract": "probe",
    "lock_contract": "behavior"
