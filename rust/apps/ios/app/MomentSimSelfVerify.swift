@@ -646,5 +646,219 @@ extension ListView {
         }
         }
     }
+
+    // ── 桥测转模拟器景（线 Y，2026-12-18 用户
+    // 裁定桥测四项转模拟器验）：进程内直调桥
+    // 测面同一驱动核/探针（UITestDriver、
+    // BridgeExportProbe、BridgeScenarioTools），
+    // 不经中继配对——锁的 L1/L2 决策与桥景
+    // 同体，证据层为模拟器层。sim 构建同开
+    // MOMENT_BRIDGE_TESTS（revyl-sim-build.sh）；
+    // 生产包两旗皆关，本段零残留。
+
+    func openBridgeExportProbeScene() {
+        #if MOMENT_BRIDGE_TESTS
+        BridgeExportProbe.run { payload in
+            var lines: [String] = []
+            let checks = payload["checks"]
+                as? [[String: Any]] ?? []
+            for c in checks {
+                let name = c["name"] as? String
+                    ?? "?"
+                let pass = c["pass"] as? Bool
+                    ?? false
+                let detail = c["detail"]
+                    as? String ?? ""
+                lines.append(
+                    "\(pass ? "PASS" : "FAIL") "
+                    + "export-probe \(name)"
+                    + (detail.isEmpty
+                        ? "" : " \(detail)"))
+            }
+            let passed = payload["passed"]
+                as? Int ?? -1
+            let failed = payload["failed"]
+                as? Int ?? -1
+            lines.append(
+                "TOTAL export-probe "
+                + "n=\(checks.count) "
+                + "passed=\(passed) "
+                + "failed=\(failed)")
+            lines.append(
+                "DONE bridge-export-probe")
+            self.svWrite("bridge-export-probe",
+                         lines)
+        }
+        #else
+        svWrite("bridge-export-probe", [
+            "FAIL export-probe "
+            + "bridge-tests-not-compiled",
+            "DONE bridge-export-probe"])
+        #endif
+    }
+
+    func openBridgeUITestScene(
+        _ scene: String, scenario: String) {
+        #if MOMENT_BRIDGE_TESTS
+        switch UITestDriver.shared.begin(
+            scenario: scenario, library: library) {
+        case .failure(let e):
+            svWrite(scene, [
+                "FAIL uitest begin \(e.code) "
+                + e.message,
+                "DONE \(scene) code=begin_failed"])
+        case .success(let runId):
+            pollBridgeUITest(scene: scene,
+                            runId: runId, left: 240)
+        }
+        #else
+        svWrite(scene, [
+            "FAIL uitest bridge-tests-not-compiled",
+            "DONE \(scene) code=not_compiled"])
+        #endif
+    }
+
+    #if MOMENT_BRIDGE_TESTS
+    private func pollBridgeUITest(
+        scene: String, runId: String, left: Int) {
+        guard let job = UITestDriver.shared
+            .job(runId) else {
+            svWrite(scene, [
+                "FAIL uitest job-missing",
+                "DONE \(scene) code=job_missing"])
+            return
+        }
+        if job.status == "running" {
+            guard left > 0 else {
+                svWrite(scene, [
+                    "FAIL uitest timeout",
+                    "DONE \(scene) code=timeout"])
+                return
+            }
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 2) {
+                self.pollBridgeUITest(
+                    scene: scene, runId: runId,
+                    left: left - 1)
+            }
+            return
+        }
+        var lines: [String] = []
+        for rec in job.stepRecords {
+            let label = rec["label"] as? String
+                ?? "?"
+            let ok = rec["ok"] as? Bool ?? false
+            lines.append(
+                "\(ok ? "PASS" : "FAIL") "
+                + "step \(label)")
+            let asserts = rec["assertions"]
+                as? [[String: Any]] ?? []
+            for a in asserts {
+                let name = a["name"] as? String
+                    ?? "?"
+                let pass = a["pass"] as? Bool
+                    ?? false
+                let exp = a["expected"]
+                    as? String ?? ""
+                let act = a["actual"]
+                    as? String ?? ""
+                lines.append(
+                    "\(pass ? "PASS" : "FAIL") "
+                    + "assert \(name)"
+                    + (pass ? ""
+                        : " expected=\(exp) "
+                        + "actual=\(act)"))
+            }
+        }
+        lines.append(
+            "DONE \(scene) code=\(job.code) "
+            + "status=\(job.status)")
+        svWrite(scene, lines)
+    }
+    #endif
+
+    func openBridgeScenarioScene(
+        _ scene: String, scenario: String) {
+        #if MOMENT_BRIDGE_TESTS
+        switch BridgeScenarioTools.run(
+            ["scenario": scenario],
+            library: library) {
+        case .failure(let e):
+            svWrite(scene, [
+                "FAIL scenario begin \(e.code) "
+                + e.message,
+                "DONE \(scene) code=begin_failed"])
+        case .success(let payload):
+            let runId = payload["runId"]
+                as? String ?? ""
+            pollBridgeScenario(scene: scene,
+                               runId: runId,
+                               left: 240)
+        }
+        #else
+        svWrite(scene, [
+            "FAIL scenario bridge-tests-not-compiled",
+            "DONE \(scene) code=not_compiled"])
+        #endif
+    }
+
+    #if MOMENT_BRIDGE_TESTS
+    private func pollBridgeScenario(
+        scene: String, runId: String, left: Int) {
+        guard let run = BridgeScenarioJournal
+            .run(runId) else {
+            svWrite(scene, [
+                "FAIL scenario run-missing",
+                "DONE \(scene) code=run_missing"])
+            return
+        }
+        if run.status == "running" {
+            guard left > 0 else {
+                svWrite(scene, [
+                    "FAIL scenario timeout",
+                    "DONE \(scene) code=timeout"])
+                return
+            }
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 2) {
+                self.pollBridgeScenario(
+                    scene: scene, runId: runId,
+                    left: left - 1)
+            }
+            return
+        }
+        var lines: [String] = []
+        if let data = run.stepsJSON.data(
+            using: .utf8),
+           let steps = try? JSONSerialization
+            .jsonObject(with: data)
+            as? [[String: Any]] {
+            for rec in steps {
+                let label = rec["label"]
+                    as? String ?? "?"
+                let ok = rec["ok"] as? Bool
+                    ?? false
+                lines.append(
+                    "\(ok ? "PASS" : "FAIL") "
+                    + "step \(label)")
+                let asserts = rec["assertions"]
+                    as? [[String: Any]] ?? []
+                for a in asserts {
+                    let name = a["name"]
+                        as? String ?? "?"
+                    let pass = a["pass"]
+                        as? Bool ?? false
+                    lines.append(
+                        "\(pass ? "PASS" : "FAIL") "
+                        + "assert \(name)")
+                }
+            }
+        }
+        lines.append(
+            "DONE \(scene) code=\(run.code) "
+            + "status=\(run.status)")
+        svWrite(scene, lines)
+    }
+    #endif
 }
 #endif

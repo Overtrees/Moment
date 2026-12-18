@@ -837,6 +837,9 @@ jobs:
               selfverify-dark|selfverify-export-fail|selfverify-editor-landscape)
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 240 || true
                 cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true ;;
+              bridge-export-probe|bridge-uitest-*|bridge-scenario-*)
+                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 600 || true
+                cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true ;;
               audit-md-a|audit-md-b|audit-md-mix|audit-md-matrix|audit-md-slashseq|first-line-quote|existing-mix|mix-head-bold|atom-input-overflow|caret-anchor|formula-caret|slash-head|edit-bar|caret-jump-head|atom-panel|callout-parity|home-search-kb|home-grid-cols|linex-a|linex-c2|linex-b|search-hold|search-hold-raw|kb-search-*|kb-corner2-*|kb-plain-field|imgtext-sheet-kb*|kb-paint-appearance|next-*|atom-all*|launch-underlay|launch-underlay-top)
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 600 || true ;;
               empty-note)
@@ -1161,6 +1164,20 @@ jobs:
               echo "SELFVERIFY-EXPORT-FAIL pass=$P"
               [ "$P" = "20" ] && ! grep -a -q "^FAIL" "audit-md-${scene}.txt" && echo "SELFVERIFY-EXPORT-FAIL PASS 20/20" || { echo "SELFVERIFY-EXPORT-FAIL FAIL"; exit 1; }
             fi
+            if [ "$scene" = "bridge-export-probe" ]; then
+              cat "audit-md-${scene}.txt" || true
+              N=$(grep -a -o "TOTAL export-probe n=[0-9]*" "audit-md-${scene}.txt" | grep -o "[0-9]*" || true)
+              F=$(grep -a -o "failed=[0-9]*" "audit-md-${scene}.txt" | grep -o "[0-9]*" || true)
+              P=$(grep -a -c "^PASS" "audit-md-${scene}.txt" || true)
+              echo "BRIDGE-EXPORT-PROBE n=$N pass=$P failed=$F"
+              [ "$F" = "0" ] && [ "$P" = "$N" ] && [ "$N" -ge 127 ] 2>/dev/null && echo "BRIDGE-EXPORT-PROBE PASS $N/$N" || { echo "BRIDGE-EXPORT-PROBE FAIL"; exit 1; }
+            fi
+            case "$scene" in bridge-uitest-*|bridge-scenario-*)
+              cat "audit-md-${scene}.txt" || true
+              P=$(grep -a -c "^PASS" "audit-md-${scene}.txt" || true)
+              echo "BRIDGE-SIM $scene pass=$P"
+              grep -a -q "^DONE $scene code=ok" "audit-md-${scene}.txt" && ! grep -a -q "^FAIL" "audit-md-${scene}.txt" && echo "BRIDGE-SIM $scene PASS" || { echo "BRIDGE-SIM $scene FAIL"; exit 1; } ;;
+            esac
             if [ "$scene" = "selfverify-editor-landscape" ]; then
               cat "audit-md-${scene}.txt" || true
               grep -a -q "^PASS landscape-form" "audit-md-${scene}.txt" || { echo "SELFVERIFY-LANDSCAPE FORM FAIL"; exit 1; }

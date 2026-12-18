@@ -9163,6 +9163,8 @@ def need(name, cond):
 scenes = src.get("MomentSimScenes.swift", "")
 sv = src.get("MomentSimSelfVerify.swift", "")
 need("SELFVERIFY-1 scenes", all(k in scenes for k in ['"selfverify-dark"', '"selfverify-avatar"', '"selfverify-export-fail"', '"selfverify-editor-landscape"']) and all(k in sv for k in ["openSelfVerifyDarkScene", "openSelfVerifyAvatarScene", "openSelfVerifyExportFailScene", "openSelfVerifyEditorLandscapeScene"]))
+need("BRIDGESIM-1 scenes", all(k in scenes for k in ['"bridge-export-probe"', '"bridge-uitest-md-dual-state"', '"bridge-uitest-md-dual-state-cycles"', '"bridge-uitest-hashtag-pill"', '"bridge-uitest-enter-split"', '"bridge-scenario-selection-crossline"']) and all(k in sv for k in ["openBridgeExportProbeScene", "openBridgeUITestScene", "openBridgeScenarioScene", "UITestDriver.shared.begin", "BridgeExportProbe.run", "BridgeScenarioTools.run"]))
+need("BRIDGESIM-2 sim-build-flag", "-D MOMENT_BRIDGE_TESTS" in open("../../../../scripts/revyl-sim-build.sh", encoding="utf-8").read())
 need("SELFVERIFY-2 build-register", build.count("MomentSimSelfVerify.swift") == 251 and '-primary-file "$HERE/MomentSimSelfVerify.swift"' in build and '"$OUT/simselfverify.o"' in build)
 need("SELFVERIFY-3 editor-form-singlepoint", "duo.homeForm == .duoRail" in src.get("MomentEditorHeader.swift", "") and "if duo.hasRail" not in src.get("MomentEditorHeader.swift", ""))
 need("SELFVERIFY-4 search-gap-token", "duo.kbCapsuleGap" in src.get("MomentHomeHeader.swift", ""))

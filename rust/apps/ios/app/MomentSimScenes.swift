@@ -79,6 +79,12 @@ extension ListView {
                 case "selfverify-dark": openSelfVerifyDarkScene()
                 case "selfverify-avatar": openSelfVerifyAvatarScene()
                 case "selfverify-export-fail": openSelfVerifyExportFailScene()
+                case "bridge-export-probe": openBridgeExportProbeScene()
+                case "bridge-uitest-md-dual-state": openBridgeUITestScene(scene, scenario: "md_dual_state")
+                case "bridge-uitest-md-dual-state-cycles": openBridgeUITestScene(scene, scenario: "md_dual_state_cycles")
+                case "bridge-uitest-hashtag-pill": openBridgeUITestScene(scene, scenario: "hashtag_pill_roundtrip")
+                case "bridge-uitest-enter-split": openBridgeUITestScene(scene, scenario: "enter_split")
+                case "bridge-scenario-selection-crossline": openBridgeScenarioScene(scene, scenario: "editor_selection_crossline")
                 case "selfverify-editor-landscape": openSelfVerifyEditorLandscapeScene()
                 case "audit-md-a", "audit-md-b",
                      "audit-md-mix", "audit-md-lift",

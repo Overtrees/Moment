@@ -153,7 +153,7 @@ T_SWIFT=$SECONDS
 echo "swift sources: ${#SOURCES[@]} + bindings"
 xcrun swiftc \
   -target arm64-apple-ios17.0-simulator -sdk "$SDK" \
-  -module-name MomentMain -swift-version 5 -parse-as-library -Osize -Xlinker -dead_strip -num-threads "$(sysctl -n hw.ncpu 2>/dev/null || echo 4)" -D MOMENT_SIM_SCREENSHOTS -g \
+  -module-name MomentMain -swift-version 5 -parse-as-library -Osize -Xlinker -dead_strip -num-threads "$(sysctl -n hw.ncpu 2>/dev/null || echo 4)" -D MOMENT_SIM_SCREENSHOTS -D MOMENT_BRIDGE_TESTS -g \
   -I "$ROOT/rust/apps/ios/bindings" \
   -Xcc -fmodule-map-file="$ROOT/rust/apps/ios/bindings/moment_ffiFFI.modulemap" \
   "${SOURCES[@]}" "$ROOT/rust/apps/ios/bindings/moment_ffi.swift" \
