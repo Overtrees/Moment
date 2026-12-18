@@ -104,6 +104,7 @@
 | 景红 | cycles inline 首项 storage 段串谓词不可满足 | feed 后经呈现单点按模型重建 runMap 段界，认段长==模型 UTF16 长且 segOffset 两拍稳定（`1798c339`，50273475127 PASS 106） |
 | 景红/假红 | hashtag 步 5 聚焦认领耗尽（tv 卸载、editing=nil） | 步 note 入审计行拆分守卫；认领耗尽有界重发 `beginMdEdit`，`refocus_claimed` 携 attempts 取证（`c3f1b902`，50279923719 PASS） |
 | 产品红（Diag） | 游程面组字提交拍 `commit-form` 行缺失（主 repaint 已成形、二次 repaint 无增量） | 发射单点改认主 repaint 成形增量与光标段补漏之并，无增量不记行（`411355ce`，50279923719 PASS） |
+| 合流门禁 | SZ216 体量锁红（6 文件 >1000 行：ExportProbePdf/Hashtag/Cycles/MdDualState/Editor/SimSelfVerify） | 按作用拆分迁册（像素判读→Chrome、公式两步→MathSteps、行内八项→Slash、coreTap→TapFocus、待办几何→Pixel、桥景入口→新册 MomentSimBridgeScenes 并入 build 登记 255→256 遍），锁随迁合读面，`verify_ios_static.sh` 本地 STATIC ALL PASS |
 | 基础设施 | r6 编译红（闭合缺失） | `221d9c75` 修 |
 | 基础设施 | r7 主 PDF bytes=0 簇 | r8 内容 129/129、r9 PASS 129/129，基础设施抖动 |
 
@@ -111,7 +112,7 @@
 
 1. 定向绿账面已齐：S1 20/20（50216437079）、export 129/129（r9 50249072361）、md-dual PASS 71（r8/r9）、crossline PASS 27（r2–r4）、enter-split PASS 31/31（50240482863）、cycles PASS 106（50273475127）、hashtag PASS 36（50279923719）。按 13:52 口径（红项定向轮绿 + 已绿账面有效）合入；push 触发轮按 16:00 口径取消、只跑消费方景定向轮。
 2. 合入对象：分支（代码头 `411355ce`，其后仅报告定稿提交）合入 `origin/main` `5d6c1e2a`。merge-tree 预检仅一处内容冲突：`rust/apps/ios/app/verify_ios.d/11-g200-g217.sh`；解冲突保留线 Y BRIDGESIM 静态锁与 main 侧新增锁，不删断言。本报告与判别账随合入提交；产品码变更仅 `411355ce` 的 Diag 发射单点修复（组字提交拍 `commit-form` 记行认主 repaint 成形增量），其余为探针/景/报告。
-3. 合流门禁：main 推送触发整档一次（ios-simulator 全 audit + moment-rust-web），双绿为准；整档红则按红项定向轮处置、不在本线范围外扩围。合入提交号与整档 run 号在合流后回报主线。
+3. 合流门禁：main 推送触发整档一次（ios-simulator 全 audit + moment-rust-web），双绿为准；整档红则按红项定向轮处置、不在本线范围外扩围。合入提交号与整档 run 号在合流后回报主线。合入后首轮 moment-rust-web 静态段 SZ216 红已按 §7 拆分根治（本地静态全绿），以修复提交后的整档双绿为准。
 4. 删 worktree `Moment-liney` 与分支 `fix/liney-bridge-sim`（本地 + 远端）。
 5. 回报：四项结论、轮次 run 号、红项定性、销账登记、合入提交号。
 

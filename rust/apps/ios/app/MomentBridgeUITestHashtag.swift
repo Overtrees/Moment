@@ -44,7 +44,7 @@ import UIKit
 
 enum UITestScenarioHashtag {
 
-    private static func a(
+    static func a(
         _ name: String, _ pass: Bool,
         _ expected: String, _ actual: String
     ) -> UITestAssertion {
@@ -64,7 +64,7 @@ enum UITestScenarioHashtag {
         return (ed, block, tv)
     }
 
-    private static func marks(
+    static func marks(
         _ tv: UITextView) -> [NSRange] {
         HashtagTagPaint.markedRanges(
             in: tv.textStorage)
@@ -100,7 +100,7 @@ enum UITestScenarioHashtag {
     /// 「不可编辑 + 呈现文本逐值」在关键窗口子
     /// 树现取活承载，标记/前景/像素判读皆读其
     /// 真 textStorage（非派生重算冒充呈现）。
-    private static func previewCarrier(
+    static func previewCarrier(
         text: String) -> UITextView? {
         var win: UIWindow?
         for scene in UIApplication.shared
@@ -380,316 +380,7 @@ enum UITestScenarioHashtag {
                     done(out)
                 }
             },
-            // 步 4：像素判读——窗口整页渲染采样：
-            // 预览承载（fix3 改判：失焦静态面）
-            // 段矩形内须有标签蓝墨（字形以 accent
-            // 绘出）、且绝大部分内点与段外背景同
-            // 色（无整片填充的像素证据；旧胶囊填
-            // 充/圆角判读随改判退役）。
-            UITestStep(
-                kind: "assert",
-                label: "tag pixel readout") {
-                ctx, done in
-                var out = UITestStepOutcome()
-                guard let tv = previewCarrier(
-                        text: "#标题"),
-                      let lm = tv.textLayoutManager,
-                      let window = tv.window
-                else {
-                    out.ok = false
-                    out.note = "pixel surface unavailable"
-                    done(out)
-                    return
-                }
-                let range = marks(tv).first
-                guard let range,
-                      let segStart = lm.location(
-                        lm.documentRange.location,
-                        offsetBy: range.location),
-                      let segEnd = lm.location(
-                        segStart,
-                        offsetBy: range.length),
-                      let segRange = NSTextRange(
-                        location: segStart, end: segEnd)
-                else {
-                    out.ok = false
-                    out.note = "no tag range"
-                    done(out)
-                    return
-                }
-                var segRect: CGRect?
-                lm.enumerateTextSegments(
-                    in: segRange, type: .standard,
-                    options: []
-                ) { _, rect, _, _ in
-                    segRect = rect
-                    return false
-                }
-                guard let segRect else {
-                    out.ok = false
-                    out.note = "no segment rect"
-                    done(out)
-                    return
-                }
-                // 段矩形即字形域（改判后无横向外
-                // 扩、无行高钳制：旧 0.34 pad 与
-                // 1.62 高比为胶囊几何、已退役）。
-                let winSeg = tv.convert(
-                    segRect.offsetBy(
-                        dx: tv.textContainerInset.left,
-                        dy: tv.textContainerInset.top),
-                    to: nil)
-                // 像素落定等待（线 Y）：预览行高
-                // 动画/滚动落定前整窗渲染可整片
-                // 无墨，轮询扫描至蓝墨在位再判读。
-                var lastBluePx = 0
-                var lastWinBlue = 0
-                var lastChipPx = 0
-                var lastGrid = "0/0"
-                var lastSeg = ""
-                func scan() -> Bool {
-                    guard let px = Self.windowPixels(
-                        window) else {
-                        return false
-                    }
-                    func sample(_ p: CGPoint)
-                        -> (Int, Int, Int)? {
-                        let x = Int(p.x), y = Int(p.y)
-                        guard x >= 0, y >= 0,
-                              x < px.w, y < px.h
-                        else { return nil }
-                        let i = (y * px.w + x) * 4
-                        return (Int(px.buf[i]),
-                                Int(px.buf[i + 1]),
-                                Int(px.buf[i + 2]))
-                    }
-                    func dist(
-                        _ c1: (Int, Int, Int)?,
-                        _ c2: (Int, Int, Int)?) -> Int {
-                        guard let c1, let c2 else {
-                            return -1
-                        }
-                        return abs(c1.0 - c2.0)
-                            + abs(c1.1 - c2.1)
-                            + abs(c1.2 - c2.2)
-                    }
-                    // 背景参照：段首左侧 3pt（本景源块
-                    // 文本以标签起头、段首即行首、其左
-                    // 为容器留白）；取不到回退段上方。
-                    let bgRef = sample(CGPoint(
-                            x: winSeg.minX - 3,
-                            y: winSeg.midY))
-                        ?? sample(CGPoint(
-                            x: winSeg.midX,
-                            y: winSeg.minY - 4))
-                    // 内点网格采样：蓝墨 = 蓝通道显著
-                    // 高于红/绿（accent 双主题值
-                    // #005BBB/#72B7FF 皆满足、页面背
-                    // 景 #DAE3F0 的蓝红差仅 22、不达
-                    // 门）；异色 = 与背景参照距 > 24
-                    // （填充面会令几乎全部内点异色、
-                    // 纯字形只占笔画小 share）。
-                    var blue = 0
-                    var filled = 0
-                    var total = 0
-                    for fx in stride(from: 0.12,
-                                     through: 0.88,
-                                     by: 0.095) {
-                        for fy in stride(from: 0.2,
-                                         through: 0.8,
-                                         by: 0.2) {
-                            let p = CGPoint(
-                                x: winSeg.minX
-                                    + winSeg.width
-                                    * CGFloat(fx),
-                                y: winSeg.minY
-                                    + winSeg.height
-                                    * CGFloat(fy))
-                            guard let c = sample(p)
-                            else { continue }
-                            total += 1
-                            if c.2 - c.0 > 60,
-                               c.2 - c.1 > 30 {
-                                blue += 1
-                            }
-                            if dist(c, bgRef) > 24 {
-                                filled += 1
-                            }
-                        }
-                    }
-                    // 蓝墨簇扫描（线 Y 改判：承载
-                    // tv 矩与段矩邻域在模拟器整片落
-                    // 背景——r8/r9 实证全窗蓝墨
-                    // 387/439 而段矩 ±80 内 0，可见
-                    // 预览行与承载命中面错位；判读
-                    // 面改认全窗蓝墨连通簇中距段矩
-                    // 最近者 + 簇包围盒外扩 chip 合
-                    // 成色计数，锁「蓝字形落 chip
-                    // 底」行为）。
-                    let chipComp: (Int, Int, Int)? =
-                        bgRef.map { bg in
-                            (Int(Double(bg.0) * 0.9),
-                             Int(Double(bg.1) * 0.9
-                                 + 122.0 * 0.1),
-                             Int(Double(bg.2) * 0.9
-                                 + 255.0 * 0.1))
-                        }
-                    // 16pt 网格连通簇（8 邻域并查）。
-                    var cells: [String: (n: Int,
-                        x0: Int, y0: Int,
-                        x1: Int, y1: Int)] = [:]
-                    for y in 0..<px.h {
-                        for x in 0..<px.w {
-                            let i = (y * px.w + x) * 4
-                            let r = Int(px.buf[i])
-                            let g = Int(px.buf[i + 1])
-                            let b = Int(px.buf[i + 2])
-                            guard b - r > 60,
-                                  b - g > 30
-                            else { continue }
-                            let k = "\(x / 16),\(y / 16)"
-                            if var c = cells[k] {
-                                c.n += 1
-                                c.x0 = min(c.x0, x)
-                                c.y0 = min(c.y0, y)
-                                c.x1 = max(c.x1, x)
-                                c.y1 = max(c.y1, y)
-                                cells[k] = c
-                            } else {
-                                cells[k] = (1, x, y, x, y)
-                            }
-                        }
-                    }
-                    var visited = Set<String>()
-                    var best: (n: Int, x0: Int,
-                        y0: Int, x1: Int, y1: Int)?
-                    var bestDist = 1e18
-                    for k in cells.keys
-                    where !visited.contains(k) {
-                        var stack = [k]
-                        visited.insert(k)
-                        var comp = (n: 0, x0: Int.max,
-                            y0: Int.max, x1: Int.min,
-                            y1: Int.min)
-                        while let cur = stack.popLast() {
-                            guard let c = cells[cur]
-                            else { continue }
-                            comp.n += c.n
-                            comp.x0 = min(comp.x0, c.x0)
-                            comp.y0 = min(comp.y0, c.y0)
-                            comp.x1 = max(comp.x1, c.x1)
-                            comp.y1 = max(comp.y1, c.y1)
-                            let parts = cur.split(
-                                separator: ",")
-                            guard parts.count == 2,
-                                  let cx = Int(parts[0]),
-                                  let cy = Int(parts[1])
-                            else { continue }
-                            for dx in -1...1 {
-                                for dy in -1...1 {
-                                    let nk = "\(cx + dx),"
-                                        + "\(cy + dy)"
-                                    if cells[nk] != nil,
-                                       !visited
-                                           .contains(nk) {
-                                        visited.insert(nk)
-                                        stack.append(nk)
-                                    }
-                                }
-                            }
-                        }
-                        guard comp.n >= 10 else {
-                            continue
-                        }
-                        let ccx = Double(comp.x0
-                            + comp.x1) / 2
-                        let ccy = Double(comp.y0
-                            + comp.y1) / 2
-                        let d = abs(ccx
-                            - Double(winSeg.midX))
-                            + abs(ccy
-                                - Double(winSeg.midY))
-                        if d < bestDist {
-                            bestDist = d
-                            best = comp
-                        }
-                    }
-                    var bluePx = 0
-                    var chipPx = 0
-                    if let comp = best {
-                        bluePx = comp.n
-                        if let cc = chipComp {
-                            let cx0 = max(0, comp.x0 - 8)
-                            let cx1 = min(px.w,
-                                          comp.x1 + 9)
-                            let cy0 = max(0, comp.y0 - 6)
-                            let cy1 = min(px.h,
-                                          comp.y1 + 7)
-                            for y in cy0..<cy1 {
-                                for x in cx0..<cx1 {
-                                    let i = (y * px.w
-                                        + x) * 4
-                                    let r = Int(px.buf[i])
-                                    let g = Int(
-                                        px.buf[i + 1])
-                                    let b = Int(
-                                        px.buf[i + 2])
-                                    if !(b - r > 60
-                                         && b - g > 30),
-                                       abs(r - cc.0)
-                                           + abs(g - cc.1)
-                                           + abs(b - cc.2)
-                                           < 20 {
-                                        chipPx += 1
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    let segDesc = "seg=(\(Int(winSeg.minX)),"
-                        + "\(Int(winSeg.minY)),"
-                        + "\(Int(winSeg.width))x"
-                        + "\(Int(winSeg.height)))"
-                    var winBlue = 0
-                    for i in stride(from: 0,
-                                    to: px.buf.count,
-                                    by: 4) {
-                        let r = Int(px.buf[i])
-                        let g = Int(px.buf[i + 1])
-                        let b = Int(px.buf[i + 2])
-                        if b - r > 60, b - g > 30 {
-                            winBlue += 1
-                        }
-                    }
-                    lastWinBlue = winBlue
-                    lastBluePx = bluePx
-                    lastChipPx = chipPx
-                    lastGrid = "\(blue)/\(total)"
-                    lastSeg = segDesc
-                    return bluePx >= 10
-                        && chipPx >= 50
-                }
-                ctx.poll(timeoutMs: 8000) {
-                    scan()
-                } done: { _ in
-                    out.assertions.append(a(
-                        "tag_blue_ink_present",
-                        lastBluePx >= 10,
-                        "blue ink px >= 10",
-                        "bluePx=\(lastBluePx) winBlue="
-                            + "\(lastWinBlue) grid="
-                            + lastGrid + " " + lastSeg))
-                    out.assertions.append(a(
-                        "tag_fill_present",
-                        lastChipPx >= 50,
-                        "chip px >= 50",
-                        "chipPx=\(lastChipPx) grid="
-                            + lastGrid + " " + lastSeg))
-                    out.ok = out.assertions
-                        .allSatisfy { $0.pass }
-                    done(out)
-                }
-            },
+            pixelStep(),
             // 步 5：预览回编辑（beginMdEdit 点按
             // 同体入口）后选区可入标签内任意偏移
             // （标签是显示层、文本仍是普通字
@@ -1151,40 +842,6 @@ enum UITestScenarioHashtag {
         ]
     }
 
-    /// 窗口整页渲染 → RGBA 像素缓冲（scale 1、
-    /// 点==像素；CG 位图上下翻转在采样侧换算）。
-    private static func windowPixels(
-        _ window: UIWindow
-    ) -> (buf: [UInt8], w: Int, h: Int)? {
-        let size = window.bounds.size
-        guard size.width > 0, size.height > 0
-        else { return nil }
-        let fmt = UIGraphicsImageRendererFormat()
-        fmt.scale = 1
-        fmt.opaque = true
-        let img = UIGraphicsImageRenderer(
-            size: size, format: fmt).image { _ in
-            window.drawHierarchy(
-                in: window.bounds,
-                afterScreenUpdates: true)
-        }
-        guard let cg = img.cgImage else { return nil }
-        let w = cg.width, h = cg.height
-        var buf = [UInt8](repeating: 0,
-                           count: w * h * 4)
-        guard let ctx = CGContext(
-            data: &buf, width: w, height: h,
-            bitsPerComponent: 8, bytesPerRow: w * 4,
-            space: CGColorSpaceCreateDeviceRGB(),
-            bitmapInfo: CGImageAlphaInfo
-                .premultipliedLast.rawValue)
-        else { return nil }
-        ctx.translateBy(x: 0, y: CGFloat(h))
-        ctx.scaleBy(x: 1, y: -1)
-        ctx.draw(cg, in: CGRect(x: 0, y: 0,
-                                width: w, height: h))
-        return (buf, w, h)
-    }
 }
 
 // ── home_card_tagonly（fix_hashtag_fullchain_

@@ -566,6 +566,242 @@ extension BridgeExportProbe {
     }
 }
 
+extension BridgeExportProbe {
+    /// bandScan 同趟像素面上，带底行下首个合勾选签名的行组 →（圆左缘，文起点，带左缘）页宽分数。
+    /// 签名 = 首墨相对带左偏移 ∈ [0.010, 0.065]（比例制下 = (8k + (44k − dk)/2)/612 ≈ 0.048；
+    /// 旧带 [0.010, 0.045] 按未比例化值推导、改判同批放宽）∧ 首墨簇宽 ≤0.075（圆径分数 =
+    /// d/393 ≈ 0.056 + 描边；旧 0.055 同因改判）∧ 簇后空缺 ≥0.010 后再起墨（文起点）；
+    /// 段落行首墨贴带左或无此空缺 → 不成行。
+    static func todoRowFrame(
+        doc: PDFDocument,
+        bg: (CGFloat, CGFloat, CGFloat),
+        code: (CGFloat, CGFloat, CGFloat))
+        -> (circle: Double, text: Double,
+            bandLeft: Double)? {
+        guard let s = bandScan(doc: doc,
+              code: code, bg: bg,
+              minRunFrac: 0.25)
+        else { return nil }
+        let w = s.w, px = s.px
+        func ink(_ x: Int, _ y: Int) -> Bool {
+            let o = (y * w + x) * 4
+            return max(
+                abs(CGFloat(px[o]) / 255 - bg.0),
+                abs(CGFloat(px[o + 1]) / 255
+                    - bg.1),
+                abs(CGFloat(px[o + 2]) / 255
+                    - bg.2)) > 0.08
+        }
+        var groups: [(Int, Int)] = []
+        var cur: (Int, Int)? = nil
+        var gap = 0
+        for y in (s.bottomPx + 1)..<s.h {
+            var has = false
+            for x in s.leftPx...s.rightPx
+            where ink(x, y) {
+                has = true
+                break
+            }
+            if has {
+                cur = cur.map { ($0.0, y) }
+                    ?? (y, y)
+                gap = 0
+            } else if cur != nil {
+                gap += 1
+                if gap > 3 {
+                    groups.append(cur!)
+                    cur = nil
+                    gap = 0
+                }
+            }
+        }
+        if let cur { groups.append(cur) }
+        let minH = Int(0.02 * Double(w))
+        for g in groups
+        where g.1 - g.0 + 1 >= minH {
+            var proj = [Bool](repeating: false,
+                              count: w)
+            for y in g.0...g.1 {
+                for x in s.leftPx...s.rightPx
+                where ink(x, y) { proj[x] = true }
+            }
+            guard let c0 = (s.leftPx...s.rightPx)
+                .first(where: { proj[$0] })
+            else { continue }
+            let off = c0 - s.leftPx
+            guard off >= Int(0.010 * Double(w)),
+                  off <= Int(0.065 * Double(w))
+            else { continue }
+            var empty = 0
+            var t0: Int? = nil
+            var gapStart = 0
+            for x in c0...s.rightPx {
+                if proj[x] {
+                    if empty
+                        >= Int(0.010 * Double(w)) {
+                        t0 = x
+                        gapStart = x - empty
+                        break
+                    }
+                    empty = 0
+                } else { empty += 1 }
+            }
+            guard let t0,
+                  gapStart - c0
+                      <= Int(0.075 * Double(w))
+            else { continue }
+            return (Double(c0) / Double(w),
+                    Double(t0) / Double(w),
+                    Double(s.leftPx) / Double(w))
+        }
+        return nil
+    }
+
+    /// 待办两点期望（fix_export_todo_inset 立、fix_export_fidelity_full_20261205 改判）：
+    /// 期望 = 编辑页宽比例绝对值——圆左 = (16 + 8 + (44 − D)/2)/393、文 = 78/393
+    /// （D = 编辑页派生 min(title2 22, 30)、编辑页刻度）。改判血统（R51）：旧式以实测
+    /// 带左为锚按打印管线基准（76.4724 CSS px / 61.35pt）缩放推导，其分母即 0.9.117
+    /// 装机被用户判退的打印推导量尺（实测 t=0.180 在旧式下「达标」、编辑页同位 0.198
+    /// 判不足）；新式分母换编辑页基准宽 393、两生成面同式，缩放由被测面自身比例制承担。
+    /// 注：编辑页真值 78/393 = 0.198 系代码值（16 + 62）与用户截图逐像素量测（78.0pt）
+    /// 双证；主线先前以视觉定位估得的 0.220 系量测误差、本批更正（报告 §二）。
+    static func todoGeoExpect()
+        -> (circle: Double, text: Double) {
+        let d = Double(min(Marks.dynFont(
+            size: 22, style: .title2)
+            .pointSize, 30))
+        let circle = (16 + 8 + (44 - d) / 2) / 393
+        return (circle, 78 / 393)
+    }
+
+    /// 待办行几何判读（fix_export_todo_
+    /// inset）：几何夹具产物上量圆左缘与
+    /// 文起点对账 todoGeoExpect（容差
+    /// ±0.011 覆盖栅格量化与字形左承口）；
+    /// 双面共用（draw 分流名、期望同式）。
+    /// 旧形态下两点差期望 0.02–0.07 必红。
+    /// 圆径同趟入判（fix_export_print_
+    /// scale_20261205，见函数内注）。
+    static func pdfTodoGeoChecks(
+        data: Data?, ctx: ExportContext,
+        draw: Bool,
+        ck: (String, Bool, String) -> Void) {
+        let name = draw ? "pdf_draw_todo_geo"
+            : "pdf_todo_geo"
+        guard let data, !data.isEmpty,
+              let doc = PDFDocument(data: data),
+              let code = geoCodeExpect(),
+              let bg = parseCSSColor(ctx.pageBgCSS),
+              let f = todoRowFrame(doc: doc,
+                  bg: bg, code: code)
+        else {
+            ck(name, false, "no-row")
+            DiagLog.shared.log(.error, draw
+                ? "EXPORT pdf draw todogeo row=none"
+                : "EXPORT pdf todogeo row=none")
+            return
+        }
+        let exp = todoGeoExpect()
+        // 圆径断言（fix_export_print_scale_
+        // 20261205 补齐量面）：此前两面只量圆
+        // 左缘/文起点——圆在槽内居中、径缩水
+        // 时左缘位移仅半个径差、藏在 ±0.011
+        // 容差内（118 装机实测径 ×0.807 而本
+        // 项绿），径量测自此入判据：期望 =
+        // 编辑页比例 D/393、容差 ±0.006（径
+        // 差 0.0111 的缺陷读数必在带外、栅格
+        // 量化 ±2px≈0.003 在带内）。
+        let dMeas = todoRowDiameter(doc: doc,
+            bg: bg, code: code) ?? -1
+        let dExp = todoDiamExpect()
+        let ok = abs(f.circle - exp.circle)
+                <= 0.011
+            && abs(f.text - exp.text) <= 0.011
+            && abs(dMeas - dExp) <= 0.006
+        let detail = String(format:
+            "c=%.3f t=%.3f expc=%.3f expt=%.3f"
+            + " d=%.3f expd=%.3f",
+            f.circle, f.text, exp.circle,
+            exp.text, dMeas, dExp)
+        ck(name, ok, detail)
+        DiagLog.shared.log(ok ? .info : .error, draw
+            ? "EXPORT pdf draw todogeo " + detail
+            : "EXPORT pdf todogeo " + detail)
+    }
+
+    /// 自绘内容列几何判读（fix_export_geo_converge2 立、fix_export_fidelity_full_20261205
+    /// 判据改判）：几何夹具（makeGeoContext 同面）经 PdfDrawMaker 直绘，代码带左缘/列宽
+    /// 分数须与打印面同带（编辑页比例规格：内缩 16/393 ≈ 0.041、列宽 361/393 ≈ 0.919）。
+    /// 改判血统（R51）：旧带 [0.082, 0.118]/[0.76, 0.84] 按 61.35 收敛规格（0.100/0.800）
+    /// 推导、该量尺已随用户 2026-12-05 裁退役；新带 = 编辑页比例 ±0.010。分数同入
+    /// detail 与 Diag 记行（EXPORT pdf draw geoband），量测器与打印面共用 codeBandFrame 单点。
+    static func pdfDrawGeoBandChecks(
+        data: Data?, ctx: ExportContext,
+        ck: (String, Bool, String) -> Void) {
+        guard let data, !data.isEmpty,
+              let doc = PDFDocument(data: data),
+              let code = geoCodeExpect(),
+              let bg = parseCSSColor(ctx.pageBgCSS),
+              let f = codeBandFrame(doc: doc,
+                  code: code, bg: bg,
+                  minRunFrac: 0.40)
+        else {
+            ck("pdf_draw_geo_band", false,
+               "no-band")
+            DiagLog.shared.log(.error,
+                "EXPORT pdf draw geoband band=none")
+            return
+        }
+        let width = f.right - f.left
+        let okL = f.left >= 0.031
+            && f.left <= 0.051
+        let okW = width >= 0.899 && width <= 0.939
+        let detail = String(format:
+            "l=%.3f w=%.3f", f.left, width)
+        ck("pdf_draw_geo_band", okL && okW,
+           detail)
+        DiagLog.shared.log(
+            okL && okW ? .info : .error,
+            "EXPORT pdf draw geoband " + detail)
+    }
+
+    /// 自绘内容几何负对照（fix_export_geo_
+    /// converge2）：无代码块的同形夹具
+    /// （makeDrawGeoControlContext）直绘产物
+    /// 上，量测器须报无带——证带量测在自绘
+    /// 面不虚报（页眉胶囊/头像等近色面不冒充
+    /// 代码带）；量出带或无产物即本项红。仪
+    /// 器对窄带偏移的灵敏度由打印面 pdf_geo_
+    /// narrow_control 同器证明（codeBandFrame
+    /// 共用单点），本项守虚报面。
+    static func pdfDrawGeoControlChecks(
+        data: Data?, ctx: ExportContext,
+        ck: (String, Bool, String) -> Void) {
+        guard let data, !data.isEmpty,
+              let doc = PDFDocument(data: data),
+              let code = geoCodeExpect(),
+              let bg = parseCSSColor(ctx.pageBgCSS)
+        else {
+            ck("pdf_draw_geo_noband_control",
+               false, "no-pdf")
+            DiagLog.shared.log(.error,
+                "EXPORT pdf draw geoband control"
+                    + " no-pdf")
+            return
+        }
+        let f = codeBandFrame(doc: doc,
+            code: code, bg: bg, minRunFrac: 0.25)
+        let clean = f == nil
+        ck("pdf_draw_geo_noband_control", clean,
+           clean ? "band=none" : "band=found")
+        DiagLog.shared.log(
+            clean ? .info : .error,
+            "EXPORT pdf draw geoband control "
+                + (clean ? "band=none"
+                         : "band=found"))
+    }
+}
+
 /// 探针 HTML 量测器（fix_pdf_bgcanvas）：离屏
 /// 高视口 WebView 加载导出文档、导航完成落定
 /// 一拍后经 JS 读包装层/背景层几何矩形。自持
@@ -631,6 +867,120 @@ private final class ProbeHtmlMeasurer:
                  didFail navigation: WKNavigation!,
                  withError error: Error) {
         fire([:])
+    }
+}
+
+/// 自绘内容几何 stage 编排（fix_export_geo_
+/// converge2，与判读同居本册）：几何夹具与
+/// 无带对照夹具各经 PdfDrawMaker 直绘一册
+/// 串行续制；实例自持在制 Maker 与两项
+/// once 守卫——每轮探针一实例，实制与看门
+/// 狗 nil 兜底共用同一守卫（先到者落检查、
+/// 后到者跳过），与主册各 stage 守卫同纪律。
+final class DrawGeoStageRunner {
+    private var maker: PdfDrawMaker?
+    private var bandDone = false
+    private var controlDone = false
+    private var todoCtlDone = false
+
+    func run(ck: @escaping (String, Bool, String) -> Void,
+             done: @escaping () -> Void) {
+        let geoCtx = BridgeExportProbe
+            .makeGeoContext()
+        let m1 = PdfDrawMaker()
+        maker = m1
+        m1.make(ctx: geoCtx,
+                fileName:
+                    "export-probe-draw-geo.pdf") {
+            url in
+            self.maker = nil
+            self.bandOnce(
+                data: url.flatMap {
+                    try? Data(contentsOf: $0)
+                }, ctx: geoCtx, ck: ck)
+            let ctlCtx = BridgeExportProbe
+                .makeDrawGeoControlContext()
+            let m2 = PdfDrawMaker()
+            self.maker = m2
+            m2.make(ctx: ctlCtx,
+                    fileName:
+                        "export-probe-draw-geoctl.pdf") {
+                url2 in
+                self.maker = nil
+                self.controlOnce(
+                    data: url2.flatMap {
+                        try? Data(contentsOf: $0)
+                    }, ctx: ctlCtx, ck: ck)
+                // 待办负对照续制（fix_export_
+                // todo_inset）：无待办几何夹具
+                // 直绘一册、待办量测须报无行。
+                let ntCtx = BridgeExportProbe
+                    .makeGeoNoTodoContext()
+                let m3 = PdfDrawMaker()
+                self.maker = m3
+                m3.make(ctx: ntCtx,
+                        fileName:
+                            "export-probe-draw-geont.pdf") {
+                    url3 in
+                    self.maker = nil
+                    self.todoControlOnce(
+                        data: url3.flatMap {
+                            try? Data(contentsOf: $0)
+                        }, ctx: ntCtx, ck: ck)
+                    done()
+                }
+            }
+        }
+    }
+
+    /// 看门狗兜底：stage 未达/未完时以 nil
+    /// 落两项红（已落不重落，守卫共用）。
+    func failClosed(
+        ck: (String, Bool, String) -> Void) {
+        bandOnce(data: nil,
+            ctx: BridgeExportProbe
+                .makeGeoContext(), ck: ck)
+        controlOnce(data: nil,
+            ctx: BridgeExportProbe
+                .makeDrawGeoControlContext(),
+            ck: ck)
+        todoControlOnce(data: nil,
+            ctx: BridgeExportProbe
+                .makeGeoNoTodoContext(),
+            ck: ck)
+    }
+
+    private func bandOnce(
+        data: Data?, ctx: ExportContext,
+        ck: (String, Bool, String) -> Void) {
+        guard !bandDone else { return }
+        bandDone = true
+        BridgeExportProbe.pdfDrawGeoBandChecks(
+            data: data, ctx: ctx, ck: ck)
+        BridgeExportProbe.pdfTodoGeoChecks(
+            data: data, ctx: ctx, draw: true,
+            ck: ck)
+    }
+
+    private func todoControlOnce(
+        data: Data?, ctx: ExportContext,
+        ck: (String, Bool, String) -> Void) {
+        guard !todoCtlDone else { return }
+        todoCtlDone = true
+        BridgeExportProbe
+            .pdfTodoGeoControlChecks(
+                data: data, ctx: ctx, draw: true,
+                ck: ck)
+    }
+
+    private func controlOnce(
+        data: Data?, ctx: ExportContext,
+        ck: (String, Bool, String) -> Void) {
+        guard !controlDone else { return }
+        controlDone = true
+        BridgeExportProbe
+            .pdfDrawGeoControlChecks(
+                data: data, ctx: ctx, ck: ck)
     }
 }
 #endif

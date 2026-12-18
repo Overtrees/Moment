@@ -245,4 +245,80 @@ enum UITestScenarioBodyTapFocus {
         ]
     }
 }
+
+// ── S1 截断态点按共用步（SZ216 体量拆分自
+// MomentBridgeUITestEditor.swift 迁入，判读
+// 逐字不变）：coreTap 与正文点按落焦景同为
+// 点按落焦判读面。
+extension UITestScenarioS1 {
+    /// 步 5/8 共用：截断态点按 + 两行成对断言
+    /// + 失败判读映射（方案 §4.1）：只有 via
+    /// 无 begin = 置焦未落（原 bug 复发形态）；
+    /// 两行皆无 = 注册动作未达（驱动侧问题）；
+    /// begin 有但回读不对 = 提交链问题（步 3/
+    /// 6 的回读断言管辖）。
+    static func coreTap(
+        ctx: UITestRunContext,
+        done: @escaping (UITestStepOutcome) -> Void) {
+        var out = UITestStepOutcome()
+        guard let cap = ctx.surface(
+            "editor.titleCapsule") else {
+            out.ok = false
+            out.note = "surface_missing: "
+                + "editor.titleCapsule"
+            done(out)
+            return
+        }
+        cap.actions["tap"]?(nil)
+        var via: [DiagEntry] = []
+        var begin: [DiagEntry] = []
+        ctx.poll(timeoutMs: 5000) {
+            let w = ctx.windowEntries()
+            via = w.filter {
+                $0.text.contains(
+                    "EDIT title focus via=capsule")
+            }
+            begin = w.filter {
+                $0.text.contains(
+                    "EDIT title session begin")
+            }
+            return !via.isEmpty && !begin.isEmpty
+        } done: { _ in
+            out.assertions.append(assertion(
+                "via_seen_once", via.count == 1,
+                "EDIT title focus via=capsule x1",
+                via.first?.text ?? "none"))
+            out.assertions.append(assertion(
+                "begin_seen_once", begin.count == 1,
+                "EDIT title session begin x1",
+                begin.first?.text ?? "none"))
+            if let v = via.first, let b = begin.first {
+                out.assertions.append(assertion(
+                    "pair_ordered", v.ts <= b.ts,
+                    "via before begin",
+                    "via=\(v.ts) begin=\(b.ts)"))
+            }
+            out.ok = out.assertions
+                .allSatisfy { $0.pass }
+            if !out.ok {
+                if !via.isEmpty && begin.isEmpty {
+                    out.note = "diagnosis: via only "
+                        + "- focus did not land "
+                        + "(original bug shape)"
+                } else if via.isEmpty
+                    && begin.isEmpty {
+                    out.note = "diagnosis: neither "
+                        + "line - registered action "
+                        + "did not reach the entry "
+                        + "(driver side)"
+                } else if via.isEmpty {
+                    out.note = "diagnosis: begin "
+                        + "without via - focus set "
+                        + "outside the entry"
+                }
+            }
+            done(out)
+        }
+    }
+}
 #endif

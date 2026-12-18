@@ -2403,6 +2403,7 @@ html = rd("MomentExportHtml.swift")
 md = rd("MomentExportMarkdown.swift")
 probe = rd("MomentBridgeExportProbe.swift") \
     + rd("MomentBridgeExportProbePdf.swift") \
+    + rd("MomentBridgeExportProbePixel.swift") \
     + rd("MomentBridgeExportProbeBg.swift") \
     + rd("MomentBridgeExportProbeFixture.swift")
 # （audit_export_md_fidelity_20261205 改判注血
@@ -2744,7 +2745,7 @@ def need(name, cond):
 # 123.md §二；其后 SZ216 拆分 RunSpan 入
 need("GH219-1 file", len(hint) > 1000)
 need("GH219-1 build-count",
-     build.count("MomentGestureHint.swift") == 255)  # 线W入册 MomentSimKbEmptyTail+MomentSimWatchdog+MomentLibraryWatchdog+MomentEditorRunLayoutFill 251→255；SZ216拆MomentSimBgColorHold入册 250→251；SZ216拆MomentSimKbSlashInsert入册 249→250；线N入册 247→249；合流 1.3.8 SZ216 拆 MomentHomeGridEmpty+线M MomentSimHomeGrid 入册 233→235（此前自验批入册 232→233）
+     build.count("MomentGestureHint.swift") == 256)  # 线W入册 MomentSimKbEmptyTail+MomentSimWatchdog+MomentLibraryWatchdog+MomentEditorRunLayoutFill 251→255；SZ216拆MomentSimBgColorHold入册 250→251；SZ216拆MomentSimKbSlashInsert入册 249→250；线N入册 247→249；合流 1.3.8 SZ216 拆 MomentHomeGridEmpty+线M MomentSimHomeGrid 入册 233→235（此前自验批入册 232→233）
 need("GH219-1 build-obj",
      build.count("gesture_hint.o") == 2)
 need("GH219-1 build-primary",
@@ -3452,7 +3453,7 @@ else
 fi
 # PR234-22 自绘内容几何守覆盖（fix_export_geo_converge2：双面守扩展到自绘出口——几何带判读 +
 # 无带负对照 + 对照夹具 + stage接线 + draw geoband 记行锚登记）
-if census @f MomentBridgeExportProbePdf.swift 'func pdfDrawGeoBandChecks(' P 'pdf_draw_geo_band' P \
+if census @f MomentBridgeExportProbePixel.swift 'func pdfDrawGeoBandChecks(' P 'pdf_draw_geo_band' P \
    'func pdfDrawGeoControlChecks(' P 'pdf_draw_geo_noband_control' P 'EXPORT pdf draw geoband' P \
    'final class DrawGeoStageRunner' P @f MomentBridgeExportProbeFixture.swift 'makeDrawGeoControlContext' P \
    @f MomentBridgeExportProbe.swift 'drawGeoRunner.run(' P @f MomentDiagCoverage.swift \
@@ -3471,7 +3472,7 @@ else
 fi
 # PR234-24 待办行几何守覆盖（fix_export_todo_inset_20261204：用户 116 装机实报面补检测路——
 # 待办行量测器 + 期望推导 + 双面判读 +双面负对照 + 无待办夹具 + HTML 直读判读 +
-if census @f MomentBridgeExportProbePdf.swift 'func todoRowFrame(' P 'func todoGeoExpect(' P \
+if census @f MomentBridgeExportProbePixel.swift 'func todoRowFrame(' P 'func todoGeoExpect(' P \
    'func pdfTodoGeoChecks(' P 'pdf_draw_todo_geo' P 'DrawGeoStageRunner' P @f \
    MomentBridgeExportProbeBg.swift 'func pdfTodoGeoControlChecks(' P 'pdf_todo_geo_control' P \
    'func htmlTodoGeoChecks(' P @f MomentBridgeExportProbe.swift 'html_todo_geo' P @f \
@@ -3504,7 +3505,7 @@ fi
 if census @f MomentExportStyles.swift 'calc(21.6285cqw' P 'width:11.7048%;aspect-ratio:1/1' P \
    'width:26.7658%;aspect-ratio:1/1' P 'padding:24px 16px 40px' =0 @f MomentExportPdfDraw.swift \
    'var scaleK: CGFloat' P @f MomentExportPdfDrawMedia.swift '85 \* (PdfDrawEngine.pageW' P @f \
-   MomentBridgeExportProbePdf.swift '78 / 393' P 'let base = draw' =0 'bandLeft \* (base' =0; then
+   MomentBridgeExportProbePixel.swift '78 / 393' P 'let base = draw' =0 'bandLeft \* (base' =0; then
   ok "PR234-27 编辑页比例制总锁（双面比例构造 + 期望编辑页推导 + 旧量尺清零）"
 else
   bad "PR234-27 编辑页比例制总锁缺件"
@@ -3515,7 +3516,7 @@ if census @f MomentExportStyles.swift 'container-type:inline-size' P '%.4fcqw' P
    '.todo-check{grid-area:1/1;position:relative}' P '[0-9]vw' =0 'position:absolute;left:50%;top:50%' =0 @f \
    MomentExportHtml.swift 'container-type:inline-size' P @f MomentExportBlocks.swift 'todo-check' P @f \
    MomentBridgeExportProbePixel.swift 'pdf_todo_checked_glyph' P 'pdf_todo_unchecked_hollow' P \
-   'pdf_header_back_left' P @f MomentBridgeExportProbePdf.swift 'todoRowDiameter' P @f \
+   'pdf_header_back_left' P @f MomentBridgeExportProbePixel.swift 'todoRowDiameter' P @f \
    MomentBridgeExportProbe.swift 'pdfTodoPixelChecks' P; then
   ok "PR234-28 打印面 cqw 量尺 + 待办绘画序 + 像素/页眉/圆径判读落位"
 else
@@ -4475,7 +4476,7 @@ marks = rd("MomentMarks.swift")
 tokens = rd("MomentTokens.swift")
 driver = rd("MomentBridgeUITestDriver.swift")
 decor = rd("MomentEditorRunDecor.swift")
-scen = rd("MomentBridgeUITestHashtag.swift")
+scen = rd("MomentBridgeUITestHashtag.swift") + rd("MomentBridgeUITestChrome.swift")  # SZ216 拆分合读面（像素判读步迁 Chrome 册）
 problems = []
 def need(name, cond):
     if not cond:
@@ -5025,7 +5026,7 @@ for code in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
 # primary 补登 + SZ216 拆 RunPaste/WidthCappedLayout 入册：206→209；
 # 第六合流 MdFace/IOS27 入册各增一遍 + AppIntents const-values 抽取遍：209→212；子页大屏批 SubpageLayout 入册 + DuoRail 补登：212→214；SZ216 拆 MomentEditorHeaderCapsule 入册增一遍：214→215；2026-12-12 四支合流 MomentSimNext 入册：215→216。
 need("MS218-8 passes",
-     sh.count("swift-frontend -frontend -c") == 258)  # 线W入册增四遍 254→258；SZ216拆MomentSimBgColorHold入册增一遍 253→254；SZ216拆MomentSimKbSlashInsert入册增一遍 252→253；线N入册增两遍 250→252；合流 1.3.8 SZ216 拆 MomentHomeGridEmpty+线M MomentSimHomeGrid 入册增两遍 236→238；此前自验批入册增一遍 235→236
+     sh.count("swift-frontend -frontend -c") == 259)  # 线Y SZ216 拆 BridgeScenes 入册增一遍 258→259；线W入册增四遍 254→258；SZ216拆MomentSimBgColorHold入册增一遍 253→254；SZ216拆MomentSimKbSlashInsert入册增一遍 252→253；线N入册增两遍 250→252；合流 1.3.8 SZ216 拆 MomentHomeGridEmpty+线M MomentSimHomeGrid 入册增两遍 236→238；此前自验批入册增一遍 235→236
 need("MS218-8 primary-multi",
      sh.count('-primary-file "$HERE/MomentHomeMultiSelect.swift"') == 1)
 need("MS218-8 primary-core",
@@ -5762,7 +5763,7 @@ tokens = rd("MomentTokens.swift")
 marks = rd("MomentMarks.swift")
 driver = rd("MomentBridgeUITestDriver.swift")
 entersplit = rd("MomentBridgeUITestEnterSplit.swift")
-mddual = rd("MomentBridgeUITestMdDualState.swift")
+mddual = rd("MomentBridgeUITestMdDualState.swift") + rd("MomentBridgeUITestMathSteps.swift")  # SZ216 拆分合读面（公式两步迁 MathSteps 册）
 appall = ""
 for p in glob.glob("Moment*.swift"):
     appall += rd(p)
@@ -6041,7 +6042,7 @@ mdviews = rd("MomentMdViews.swift")
 mathviews = rd("MomentMathViews.swift")
 marks = rd("MomentMarks.swift")
 blockviews = rd("MomentMdBlockViews.swift") + rd("MomentMdPreviewView.swift")  # 线 X 项5 拆分合读面（MdPreviewView 迁出）
-dualstate = rd("MomentBridgeUITestMdDualState.swift")
+dualstate = rd("MomentBridgeUITestMdDualState.swift") + rd("MomentBridgeUITestMathSteps.swift")  # SZ216 拆分合读面（公式两步迁 MathSteps 册）
 problems = []
 def need(name, cond):
     if not cond:
@@ -6417,7 +6418,7 @@ menus = rd("MomentEditorMenus.swift") + rd("MomentEditorMdBar.swift")  # SZ216 �
 bar253 = (menus.split("var mdBarLayer", 1)[1]
           if "var mdBarLayer" in menus else "")
 diagcov = rd("MomentDiagCoverage.swift")
-cycles = rd("MomentBridgeUITestMdDualStateCycles.swift")
+cycles = rd("MomentBridgeUITestMdDualStateCycles.swift") + rd("MomentBridgeUITestSlash.swift")  # SZ216 拆分合读面（行内八项步迁 Slash 册）
 driver = rd("MomentBridgeUITestDriver.swift")
 cmddefs = rd("MomentEditorModelSlashCmds.swift")
 emodel = slash + modelmd + detect + menus
@@ -7504,8 +7505,8 @@ modelblocks = rd("MomentEditorModelBlocks.swift")
 textcoord = rd("MomentEditorTextCoordinator.swift")
 runcoord = rd("MomentEditorRunCoordinator.swift") + rd("MomentEditorRunView.swift")  # SZ216 拆分随迁（2026-12-17 合流 1.3.8：shouldAllowSelectionPress 迁 RunView，判据不变）
 diagcov = rd("MomentDiagCoverage.swift")
-mddual = rd("MomentBridgeUITestMdDualState.swift")
-cycles = rd("MomentBridgeUITestMdDualStateCycles.swift")
+mddual = rd("MomentBridgeUITestMdDualState.swift") + rd("MomentBridgeUITestMathSteps.swift")  # SZ216 拆分合读面（公式两步迁 MathSteps 册）
+cycles = rd("MomentBridgeUITestMdDualStateCycles.swift") + rd("MomentBridgeUITestSlash.swift")  # SZ216 拆分合读面（行内八项步迁 Slash 册）
 uieditor = rd("MomentBridgeUITestEditor.swift")
 problems = []
 def need(name, cond):
@@ -9147,7 +9148,7 @@ need("EMPTYNOTE-8 diag-decision", "EDIT empty-new discard" in en and "EDIT empty
 scenes = src.get("MomentSimScenes.swift", "") + src.get("MomentSimEmptyNote.swift", "")
 need("EMPTYNOTE-9 sim-scene", '"empty-note"' in scenes and all(k in scenes for k in ["pristine-discard", "title-keep", "body-keep", "avatar-keep", "bg-keep", "edit-delete-discard", "tag-keep", "bgimg-keep", "undo-discard", "existing-keep"]) and scenes.count("empty-note ") >= 1)
 # EMPTYNOTE-10 遍数锚（线W入册增四遍 251→255；合流 1.3.8 SZ216 拆 MomentHomeGridEmpty+线M MomentSimHomeGrid 入册 233→235；此前自验批入册 232→233）
-need("EMPTYNOTE-10 build-register", build.count("MomentEmptyNote.swift") == 255 and build.count("MomentSimEmptyNote.swift") == 255 and '-primary-file "$HERE/MomentEmptyNote.swift"' in build and '-primary-file "$HERE/MomentSimEmptyNote.swift"' in build and '"$OUT/emptynote.o"' in build and '"$OUT/simemptynote.o"' in build)
+need("EMPTYNOTE-10 build-register", build.count("MomentEmptyNote.swift") == 256 and build.count("MomentSimEmptyNote.swift") == 256 and '-primary-file "$HERE/MomentEmptyNote.swift"' in build and '-primary-file "$HERE/MomentSimEmptyNote.swift"' in build and '"$OUT/emptynote.o"' in build and '"$OUT/simemptynote.o"' in build)
 need("EMPTYNOTE-12 startup-race", "startup deferred" in en and en.count("runEmptyNewNoteStartupCleanup()") >= 1)
 need("EMPTYNOTE-11 negative-existing", "emptyNewNote" not in src.get("MomentLibraryPersist.swift", "") and en.count("func closeSession") == 1)
 print("EMPTYNOTE FAIL: " + "; ".join(problems) if problems else "EMPTYNOTE OK")
@@ -9172,11 +9173,11 @@ problems = []
 def need(name, cond):
     if not cond: problems.append(name)
 scenes = src.get("MomentSimScenes.swift", "")
-sv = src.get("MomentSimSelfVerify.swift", "")
+sv = src.get("MomentSimSelfVerify.swift", "") + src.get("MomentSimBridgeScenes.swift", "")  # SZ216 拆分合读面（桥景入口迁 BridgeScenes 册）
 need("SELFVERIFY-1 scenes", all(k in scenes for k in ['"selfverify-dark"', '"selfverify-avatar"', '"selfverify-export-fail"', '"selfverify-editor-landscape"']) and all(k in sv for k in ["openSelfVerifyDarkScene", "openSelfVerifyAvatarScene", "openSelfVerifyExportFailScene", "openSelfVerifyEditorLandscapeScene"]))
 need("BRIDGESIM-1 scenes", all(k in scenes for k in ['"bridge-export-probe"', '"bridge-uitest-md-dual-state"', '"bridge-uitest-md-dual-state-cycles"', '"bridge-uitest-hashtag-pill"', '"bridge-uitest-enter-split"', '"bridge-scenario-selection-crossline"']) and all(k in sv for k in ["openBridgeExportProbeScene", "openBridgeUITestScene", "openBridgeScenarioScene", "UITestDriver.shared.begin", "BridgeExportProbe.run", "BridgeScenarioTools.run"]))
 need("BRIDGESIM-2 sim-build-flag", "-D MOMENT_BRIDGE_TESTS" in open("../../../../scripts/revyl-sim-build.sh", encoding="utf-8").read())
-need("SELFVERIFY-2 build-register", build.count("MomentSimSelfVerify.swift") == 255 and '-primary-file "$HERE/MomentSimSelfVerify.swift"' in build and '"$OUT/simselfverify.o"' in build)
+need("SELFVERIFY-2 build-register", build.count("MomentSimSelfVerify.swift") == 256 and '-primary-file "$HERE/MomentSimSelfVerify.swift"' in build and '"$OUT/simselfverify.o"' in build and build.count("MomentSimBridgeScenes.swift") == 256 and '-primary-file "$HERE/MomentSimBridgeScenes.swift"' in build and '"$OUT/simbridgescenes.o"' in build)
 need("SELFVERIFY-3 editor-form-singlepoint", "duo.homeForm == .duoRail" in src.get("MomentEditorHeader.swift", "") and "if duo.hasRail" not in src.get("MomentEditorHeader.swift", ""))
 need("SELFVERIFY-4 search-gap-token", "duo.kbCapsuleGap" in src.get("MomentHomeHeader.swift", ""))
 need("SELFVERIFY-5 export-rollback-asserts", all(k in sv for k in ["fallback-valid", "file-rollback", "lib-rollback", "inject-cleared", "success-control"]))
