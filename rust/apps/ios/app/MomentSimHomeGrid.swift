@@ -34,6 +34,7 @@ extension ListView {
                 && (!expectWide
                     || nav.homeCols == expectCols)
                 && (!land || nav.homeCols == 3)
+            let duo = DuoChrome.shared
             let line = "grid-cols"
                 + " \(pass ? "PASS" : "FAIL")"
                 + " w=\(Int(s.width))"
@@ -44,6 +45,11 @@ extension ListView {
                 + " cols=\(nav.homeCols)"
                 + " expectWide=\(expectWide ? 1 : 0)"
                 + " expectCols=\(expectCols)"
+                + " form=\(duo.homeForm.rawValue)"
+                + " safeT=\(Int(duo.insets.top))"
+                + " safeB=\(Int(duo.insets.bottom))"
+                + " safeL=\(Int(duo.insets.leading))"
+                + " safeR=\(Int(duo.insets.trailing))"
                 + "\nDONE"
             let dir = FileManager.default.urls(
                 for: .documentDirectory,

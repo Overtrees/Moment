@@ -20,6 +20,11 @@ final class DuoChrome: ObservableObject {
     static let shared = DuoChrome()
     @Published private(set) var barTrailing: CGFloat = 0
     @Published private(set) var winSize: CGSize = .zero
+    /// 四边安全区全量（形态判定与景量测同源；
+    /// barTrailing 为其 trailing 派生、旧消费
+    /// 不变）。
+    @Published private(set) var insets: EdgeInsets
+        = EdgeInsets()
 
     var hasRail: Bool { barTrailing >= 60 }
 
@@ -167,10 +172,16 @@ final class DuoChrome: ObservableObject {
     func update(size: CGSize, insets: EdgeInsets) {
         let bar = insets.trailing
         guard abs(bar - barTrailing) > 0.5
-            || size != winSize else { return }
+            || size != winSize
+            || abs(insets.top - self.insets.top) > 0.5
+            || abs(insets.bottom - self.insets.bottom)
+                > 0.5
+            || abs(insets.leading - self.insets.leading)
+                > 0.5 else { return }
         let prevForm = homeForm
         barTrailing = bar
         winSize = size
+        self.insets = insets
         if homeForm != prevForm {
             // 形态切换清键盘通知账（旋转 churn
             // 使 willHide/didShow 账跨形态陈旧，
