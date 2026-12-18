@@ -275,6 +275,7 @@ mod tests {
             img_alt: String::new(),
             att_name: String::new(),
             caption: String::new(),
+            ..Default::default()
         };
         for (src, want) in [
             ("**粗**", "**粗**"),

@@ -389,7 +389,9 @@ body{margin:0;color:var(--text-main);font-size:var(--font-body);font-weight:var(
 .todo-check{grid-area:1/1;position:relative}
 .note-todo.is-checked .todo-text{color:var(--text-muted);text-decoration:line-through}
 .note-callout{margin:.75em 0;padding:12px 3.8781%;font-size:var(--font-callout);line-height:var(--line-callout);border-radius:var(--radius-md-face)}
-.note-callout .callout-title{font-weight:700;font-size:var(--font-callout-title);color:var(--text-main);margin-bottom:4px}
+.callout-header{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.callout-icon{display:inline-flex;flex:0 0 auto;width:24px;height:24px;align-items:center;justify-content:center;border-radius:999px;background:var(--glass-control-bg);border:.5px solid var(--glass-control-border);font-weight:700;font-size:var(--font-small);line-height:1}
+.note-callout .callout-title{font-weight:700;font-size:var(--font-callout-title);color:var(--text-main);line-height:1.2}
 .editor-body pre{max-width:100%;overflow:auto;padding:12px 3.8781%;border:.5px solid var(--md-face-border);border-radius:var(--radius-md-face);background:var(--code-bg);font-size:var(--font-code);line-height:var(--line-code);font-family:ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
 .editor-body code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.88em;background:var(--md-face-inline-code-bg);padding:1px 5px;border-radius:var(--radius-md-inline)}
 .editor-body pre{margin:.65em 0}.editor-body pre code{background:transparent;padding:0;font-size:inherit}
@@ -439,8 +441,8 @@ mark.moment-highlight{background:var(--fill-highlight);color:var(--text-main);bo
 .mn-atom{display:inline-block;margin:0 4px;max-width:100%;vertical-align:baseline;padding:3px 10px;border-radius:var(--radius-md-inline-face);overflow-wrap:anywhere}
 .mn-atom-quote{background:var(--md-face-bg);border:.5px solid var(--md-face-border);font-size:var(--font-quote);line-height:var(--line-quote);color:var(--text-main)}
 .mn-atom-mark{font-weight:700;color:var(--label-accent);margin-right:2px}
-.mn-atom-callout{font-size:var(--font-callout);line-height:var(--line-callout);color:var(--text-main)}
-.mn-atom-chip{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;margin-right:6px;border-radius:999px;background:var(--glass-control-bg);border:.5px solid var(--glass-control-border);font-weight:700;font-size:var(--font-small);line-height:1;vertical-align:-4px}
+.mn-atom-callout{position:relative;padding-left:34px;font-size:var(--font-callout);line-height:var(--line-callout);color:var(--text-main)}
+.mn-atom-chip{position:absolute;left:10px;top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:999px;background:var(--glass-control-bg);border:.5px solid var(--glass-control-border);font-weight:700;font-size:var(--font-small);line-height:1}
 .mn-atom-title{font-weight:700;font-size:var(--font-callout-title)}
 .mn-atom-code{background:var(--code-bg);border:.5px solid var(--md-face-border);border-radius:var(--radius-md-inline);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:var(--font-code);color:var(--text-main);white-space:pre-wrap}
 .mn-atom-code code{background:none;padding:0;font-size:inherit}

@@ -27,6 +27,11 @@ enum ExportMarkdown {
             "imgAlt": Lang.t("export.img_alt"),
             "attName": Lang.t("export.att_name"),
             "caption": Lang.t("export.md_caption"),
+            "calloutNote": Lang.t("callout.note"),
+            "calloutTip": Lang.t("callout.tip"),
+            "calloutWarning": Lang.t("callout.warning"),
+            "calloutImportant": Lang.t("callout.important"),
+            "calloutCaution": Lang.t("callout.caution"),
         ]
         guard let docJson = jsonString(doc),
               let filesJson = jsonString(files),

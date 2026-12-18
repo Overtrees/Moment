@@ -736,7 +736,10 @@ extension BridgeExportProbe {
                      "pdf_draw_census",
                      "pdf_draw_census_absent",
                      "pdf_draw_visual",
-                     "pdf_draw_bg_lastpage"]
+                     "pdf_draw_bg_lastpage",
+                     "pdf_draw_md_tree",
+                     "pdf_draw_callout_chip",
+                     "pdf_draw_callout_chip_single"]
         // 失败分段（fix_pdf_draw_probe_chain）：
         // 旧形把 nil/空/不可解析三态塌成同一
         // no-pdf、且普查记行位于 guard 之后——
@@ -846,11 +849,103 @@ extension BridgeExportProbe {
             ck("pdf_draw_bg_lastpage", false,
                "no-render")
         }
+        // 线 AE2 MD 树绘制锁：源符号字面零泄漏
+        // （旧回落形出 | --- / [!NOTE] 原文）。
+        ck("pdf_draw_md_tree",
+           !flat.contains("[!")
+               && !flat.contains("|---"),
+           "src-leak-absent")
+        // 线 AE2 标注图标像素锁：chip 语义色墨
+        // 质心与标题行同轴（Δ≤3pt）、单行标注
+        // 图标在位（旧形两面恒缺/偏下）。
+        let chipTyped = pdfCalloutChip(
+            doc: doc, anchor: "警告",
+            accent: (173, 95, 0)) { sel, k in
+            let d = 24 * k
+            return CGRect(
+                x: sel.minX - 8 * k - d,
+                y: sel.midY - d / 2,
+                width: d, height: d)
+        }
+        ck("pdf_draw_callout_chip", chipTyped.0,
+           chipTyped.1)
+        let chipSingle = pdfCalloutChip(
+            doc: doc, anchor: "自绘单行提示",
+            accent: (28, 122, 52)) { sel, k in
+            let d = 24 * k
+            return CGRect(
+                x: sel.minX,
+                y: sel.maxY + 4,
+                width: d, height: d)
+        }
+        ck("pdf_draw_callout_chip_single",
+           chipSingle.0, chipSingle.1)
         DiagLog.shared.log(
             missing.isEmpty ? .info : .error,
             "EXPORT pdf draw layers censusMissing="
                 + "\(missing.count) pages="
                 + "\(doc.pageCount)")
+    }
+
+    /// 标注 chip 像素判读（线 AE2）：锚文本
+    /// 选区定位页、按 zone 闭包算 chip 区（PDF
+    /// 坐标），渲染数语义色像素并量质心纵偏
+    /// （与区中心 Δ≤3pt 判居中）；无墨判缺失。
+    private static func pdfCalloutChip(
+        doc: PDFDocument, anchor: String,
+        accent: (Int, Int, Int),
+        zone: (CGRect, CGFloat) -> CGRect)
+        -> (Bool, String) {
+        let sels = doc.findString(anchor, withOptions: [])
+        guard let sel = sels.first,
+              let page = sel.pages.first
+        else { return (false, "no-anchor") }
+        let pageBounds = page.bounds(for: .mediaBox)
+        let selBounds = sel.bounds(for: page)
+        guard selBounds.width > 0 else {
+            return (false, "no-sel")
+        }
+        let k = pageBounds.width / 393
+        let z = zone(selBounds, k)
+        let scale: CGFloat = 3
+        let size = CGSize(
+            width: pageBounds.width * scale,
+            height: pageBounds.height * scale)
+        let img = page.thumbnail(of: size, for: .mediaBox)
+        guard let cg = img.cgImage else {
+            return (false, "no-render")
+        }
+        let crop = CGRect(
+            x: (z.minX - pageBounds.minX) * scale,
+            y: (pageBounds.maxY - z.maxY) * scale,
+            width: z.width * scale,
+            height: z.height * scale)
+        guard let part = cg.cropping(to: crop),
+              let (w, h, px) = rgbaPixels(
+                  UIImage(cgImage: part)),
+              w > 2, h > 2
+        else { return (false, "no-crop") }
+        var count = 0
+        var sumY = 0.0
+        for y in 0..<h {
+            for x in 0..<w {
+                let i = (y * w + x) * 4
+                let dr = Int(px[i]) - accent.0
+                let dg = Int(px[i + 1]) - accent.1
+                let db = Int(px[i + 2]) - accent.2
+                if dr * dr + dg * dg + db * db < 3600 {
+                    count += 1
+                    sumY += Double(y)
+                }
+            }
+        }
+        guard count > 20 else {
+            return (false, "ink=\(count)")
+        }
+        let centroidPt = (sumY / Double(count)) / Double(scale)
+        let dy = abs(centroidPt - Double(z.height) / 2)
+        return (dy <= 3,
+                "ink=\(count) dy=\(String(format: "%.1f", dy))")
     }
 
 }

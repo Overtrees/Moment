@@ -801,6 +801,7 @@ Diag 日志体系、打点与诊断页相关专项。
 - `tune_longpress_feel_20261203.md` — 长按手感全面调优（tune_longpress_feel_20261203）
 - `verify_0.9.107_install_20261203.md` — 0.9.107 装机桥验证报告（2026-12-03 晚）
 - `verify_bridge_sim_liney_20261218.md` — 线 Y 桥测四项转模拟器验汇总（2026-12-18）
+- `verify_export_card_crosscheck_20261218.md` — 线 AE 导出抽验交叉验证（2026-12-18）
 - `verify_ios_sim_next_period_20261212.md` — iOS 下期模拟器补验三项（2026-12-12）
 - `verify_ios_slash_all_mix_matrix_20261212.md` — iOS 斜杠全项 + 混排矩阵验证（2026-12-12）
 - `verify_ipad_icon_fallback_20261217.md` — iPad 图标回落补景报告（2026-12-17）

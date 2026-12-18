@@ -2064,7 +2064,7 @@ B, N = "var(--font-weight-bold)", "var(--font-weight-normal)"
 REG = {"styles/base.css": {B: 14, N: 2}, "styles/editor.css": {B: 42},
        "styles/panels.css": {B: 13, N: 2}, "styles/splash.css": {}, "styles/tokens.css": {},
        "index.html": {"400": 2, "700": 5},
-       "src/settings.rs": {B: 2}, "src/editor/export.rs": {B: 10}}
+       "src/settings.rs": {B: 2}, "src/editor/export.rs": {B: 12}}  # 线AE2 callout 头行 chip/标题两处粗体变量入册 10→12
 for rel, want in REG.items():
     got = census((web/rel).read_text(encoding="utf-8"))
     if got != want: bad(f"{rel} font-weight 普查 {got} != 登记集 {want}")
@@ -5819,6 +5819,58 @@ for name in ("fn block_md_str(", "fn list_item_md(",
         bad(f"export.rs 旧实现/注入面残留 {name}（应下沉 core）")
 if not fail:
     print("✓ §89 MD 导出单源：core 定义恰一 + 往返/分叉/卡臂单源测在位、Web 门面薄转、注入面与旧实现零残留")
+sys.exit(1 if fail else 0)
+PYEOF
+[ $? -ne 0 ] && FAIL=1
+
+echo "§89b 导出抽验根治锁（线 AE：MD 解析树单源渲染、卡臂缺失文件行/URL 回退、公式面单源、callout 变体卡、列表递归、清单名回退；旧字面直出/整块消失形复活即红）"
+python3 - "$WEB" <<'PYEOF'
+import pathlib, sys
+web = pathlib.Path(sys.argv[1])
+fail = False
+def bad(msg):
+    global fail
+    fail = True
+    print("✗ §89b " + msg)
+core_html = (web / "../../crates/core/src/export_html.rs").read_text(encoding="utf-8")
+core_md = (web / "../../crates/core/src/export_md.rs").read_text(encoding="utf-8")
+exp = (web / "src/editor/export.rs").read_text(encoding="utf-8")
+for needle in ("pub fn export_md_tree_html(", "pub fn export_math_html(",
+               "md_tree_export_golden", "md-table-wrap"):
+    if needle not in core_html:
+        bad(f"core export_html 缺 {needle}")
+for needle in ('"musicCard" if file_id(node).is_some()',
+               "safe_image_url(raw_url)", '"mathBlock" =>'):
+    if needle not in core_md:
+        bad(f"core export_md 缺 {needle}")
+for needle in ("moment_core::export_md_tree_html(",
+               "moment_core::export_callout_html(",
+               "moment_core::export_math_html(",
+               "has_inline_atom(node)",
+               "fn list_html(", "fn manifest_att_names(",
+               "export_card_sample_crosscheck"):
+    if needle not in exp:
+        bad(f"export.rs 缺 {needle}")
+# 线 AE2 三缺陷锁：MD 标准降级面、callout 头行
+# chip 模板与居中 CSS、原子 chip 居中规则。
+for needle in ("fn inline_atom_md(", "fn block_atom_md(",
+               "md_export_standard_forms_reparse_visible"):
+    if needle not in core_md:
+        bad(f"core export_md 缺 {needle}")
+for needle in ("pub fn callout_glyph(", "callout-header",
+               "callout-icon"):
+    if needle not in core_html:
+        bad(f"core export_html 缺 {needle}")
+for needle in (".callout-header{display:flex;align-items:center",
+               "--md-face-callout-chip-inline:18px",
+               "top:50%"):
+    if needle not in exp:
+        bad(f"export.rs 兜底 CSS 缺 {needle}")
+for banned in ('"note-text note-markdown"', "files.contains_key(&id)"):
+    if banned in exp:
+        bad(f"export.rs 旧形残留 {banned}（线 AE 已根治）")
+if not fail:
+    print("✓ §89b 导出抽验根治：MD 树/公式单源、卡臂回退链、变体卡、列表递归、清单名回退在位，旧形零残留")
 sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1

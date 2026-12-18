@@ -63,6 +63,7 @@ fn atom_gate_core_surfaces() {
         img_alt: "图片".into(),
         att_name: "附件".into(),
         caption: "说明：{caption}".into(),
+        ..Default::default()
     };
     let md = memo_to_markdown(
         "原子门探针",

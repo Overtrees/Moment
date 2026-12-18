@@ -2091,6 +2091,7 @@ mod tests {
             img_alt: "图片".into(),
             att_name: "附件".into(),
             caption: "说明：{caption}".into(),
+            ..Default::default()
         };
         let expect = moment_core::memo_to_markdown(
             "篇题",

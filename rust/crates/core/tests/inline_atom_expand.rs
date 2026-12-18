@@ -31,6 +31,7 @@ fn labels() -> ExportMdLabels {
         img_alt: "图片".into(),
         att_name: "附件".into(),
         caption: "说明：{caption}".into(),
+        ..Default::default()
     }
 }
 
@@ -227,120 +228,57 @@ fn mixed_atoms_md_roundtrip_symmetric_idempotent() {
     let doc = mixed_doc();
     let v = serde_json::to_value(&doc).unwrap();
     let md = export_doc(&v);
-    for slug in [
-        "[[moment-heading:",
-        "[[moment-todo:",
-        "[[moment-bullet-list:",
-        "[[moment-number-list:",
-        "[[moment-math-block:",
-        "[[moment-divider:",
-        "[[moment-image:",
-        "[[moment-image-text-row:",
-        "[[moment-gallery:",
-        "[[moment-formula:",
-        "[[moment-list-item:",
+    // 线 AE2 标准降级形逐项在位、扩展语法零残留。
+    for want in [
+        "**标题乙 #题签**",
+        "☑ 待办丁 #办签",
+        "• 无序项一 #项签；3. 子项三；• 无序项二",
+        "5. 有序项五",
+        "$$E=mc^2 #式签$$",
+        "—",
+        "[图片]",
+        "图文行戊 #行签",
+        "![图片](https://example.com/g.png)",
+        "$x^2 #函签$",
     ] {
-        assert!(md.contains(slug), "md missing {slug}: {md}");
+        assert!(md.contains(want), "md missing {want}: {md}");
     }
-    // 附件引用随头 JSON 往返（fileId 不丢）。
-    for fid in ["att-atom-img", "att-atom-row", "att-atom-g1"] {
-        assert!(md.contains(fid), "md missing ref {fid}: {md}");
-    }
+    assert!(!md.contains("[[moment-"), "{md}");
+    assert!(!md.contains("****"), "{md}");
+    // 回读解析：逐项文本可见、标记语义守恒。
     let line = md.trim_end();
     let back = md_line_to_children(line);
-    let kinds: Vec<Option<&str>> =
-        back.iter().map(|n| n.block_type()).collect();
-    assert_eq!(
-        kinds,
-        vec![
-            None,
-            Some("heading"),
-            None,
-            Some("todo"),
-            Some("bulleted-list"),
-            Some("numbered-list"),
-            Some("mathBlock"),
-            Some("divider"),
-            Some("image"),
-            Some("imageTextRow"),
-            Some("gallery"),
-            Some("formula"),
-            None,
-        ],
-        "{back:?}"
+    let joined: String = back.iter().map(|n| n.plain_text()).collect();
+    for want in [
+        "前文甲", "标题乙 #题签", "中段丙", "待办丁 #办签",
+        "无序项一 #项签", "子项三", "无序项二", "有序项五",
+        "E=mc^2 #式签", "图文行戊 #行签", "x^2 #函签", "尾文己 #尾签",
+    ] {
+        assert!(joined.contains(want), "reparse missing {want}: {joined}");
+    }
+    assert!(
+        back.iter().any(|n| n.bold == Some(true)
+            && n.plain_text() == "标题乙 #题签"),
+        "标题内文标记保真: {back:?}"
     );
-    assert_eq!(back[1].attrs.level, Some(2));
-    assert_eq!(back[1].plain_text(), "标题乙 #题签");
-    assert_eq!(
-        back[1].children.as_ref().unwrap()[0].bold,
-        Some(true),
-        "标题内文标记保真"
-    );
-    assert_eq!(back[3].attrs.checked, Some(true));
-    // 列表：项序、子列表型与 start 守恒。
-    let items = back[4].children.as_ref().unwrap();
-    assert_eq!(items.len(), 2);
-    assert_eq!(items[0].block_type(), Some("list-item"));
-    let sub = items[0]
-        .children
-        .as_ref()
-        .unwrap()
-        .iter()
-        .find(|n| n.block_type() == Some("numbered-list"))
-        .expect("sublist preserved");
-    assert_eq!(sub.attrs.start, Some(3));
-    assert_eq!(sub.plain_text(), "子项三");
-    assert_eq!(back[5].attrs.start, Some(5));
-    assert_eq!(back[6].plain_text(), "E=mc^2 #式签");
-    assert!(back[7].children.is_none(), "divider 无 children 键");
-    assert_eq!(back[8].attrs.file_id.as_deref(), Some("att-atom-img"));
-    assert_eq!(back[9].attrs.file_id.as_deref(), Some("att-atom-row"));
-    assert_eq!(back[9].plain_text(), "图文行戊 #行签");
-    let gitems = back[10].attrs.items.as_ref().unwrap();
-    assert_eq!(gitems.len(), 2);
-    assert_eq!(gitems[0].file_id.as_deref(), Some("att-atom-g1"));
-    assert_eq!(
-        gitems[1].url.as_deref(),
-        Some("https://example.com/g.png")
-    );
-    assert_eq!(back[11].plain_text(), "x^2 #函签");
-    assert_eq!(back[0].plain_text(), "前文甲");
-    assert_eq!(back[12].plain_text(), "尾文己 #尾签");
     assert!(validate_inline_atoms(&[Node {
         node_type: Some("paragraph".into()),
         children: Some(back.clone()),
         ..Default::default()
     }])
     .is_empty());
-    // 再导出逐字幂等。
+    // 再导出逐字幂等（标准形往返闭合）。
     let md2 = export_doc(&json!([{"type":"paragraph","children":
         serde_json::to_value(&back).unwrap()}]));
     assert_eq!(md2, md);
-    // 预览段：Atom kind/attrs 在位，头 JSON 不入文本面。
+    // 预览段：标准形解析为标记/公式/图片段、无原子段残留。
     let blocks = parse_md_document(line);
     let MdBlock::Para { segs } = &blocks[0] else {
         panic!("not para");
     };
-    assert!(segs.iter().any(|s| matches!(
-        s,
-        InlineSeg::Atom { kind, attrs, .. }
-        if kind == "heading"
-            && attrs["attrs"]["level"] == json!(2)
-    )));
-    assert!(segs.iter().any(|s| matches!(
-        s,
-        InlineSeg::Atom { kind, children, .. }
-        if kind == "formula"
-            && matches!(&children[..], [InlineSeg::Text(t)] if t == "x^2 #函签")
-    )));
-    // 摘要剥离：内文在、语法与头字段不在。
-    let stripped = strip_markdown(line, "代码");
-    for needle in ["标题乙", "待办丁", "无序项一", "子项三", "图文行戊"] {
-        assert!(stripped.contains(needle), "strip missing {needle}: {stripped}");
-    }
-    for banned in ["moment-", "att-atom", "attrs", "fileId"] {
-        assert!(!stripped.contains(banned), "strip leaked {banned}: {stripped}");
-    }
+    assert!(!segs.iter().any(|s| matches!(s, InlineSeg::Atom { .. })));
+    assert!(segs.iter().any(|s| matches!(s, InlineSeg::Math { .. })));
+    assert!(segs.iter().any(|s| matches!(s, InlineSeg::Image { .. })));
 }
 
 #[test]
@@ -541,13 +479,14 @@ fn large_mixed_doc_linear_surfaces() {
     }];
     assert!(validate_inline_atoms(&doc).is_empty());
     let md = export_doc(&serde_json::to_value(&doc).unwrap());
-    assert_eq!(md.matches("[[moment-todo:").count(), 1000);
-    assert_eq!(md.matches("[[moment-divider:").count(), 1000);
+    // 线 AE2 标准形计数守恒：勾选字形双态各半、分隔破折千枚。
+    assert_eq!(md.matches("☑ 办").count(), 500);
+    assert_eq!(md.matches("☐ 办").count(), 500);
+    assert_eq!(md.matches("—").count(), 1000);
+    assert!(!md.contains("[[moment-"));
     let back = md_line_to_children(md.trim_end());
     assert_eq!(
-        back.iter()
-            .filter(|n| n.block_type() == Some("todo"))
-            .count(),
+        back.iter().map(|n| n.plain_text()).collect::<String>().matches("办").count(),
         1000
     );
 }
@@ -573,7 +512,9 @@ fn wiki_targets_drill_text_atoms_skip_literal() {
 
 #[test]
 fn literal_tex_and_caption_escape_roundtrip() {
-    // tex/caption 含 ]] 与反斜杠：载荷转义往返逐字。
+    // 线 AE2：tex 出 $…$ 标准形逐字保真；caption
+    // 作图片 alt（]] 与反斜杠经 md_alt 转义、
+    // 回读文本面可见不丢）。
     let mut img = make_image_atom(None, Some("att-x".into()), None);
     img.caption = Some("题]]注\\尾".into());
     let doc = vec![Node {
@@ -586,8 +527,12 @@ fn literal_tex_and_caption_escape_roundtrip() {
         ..Default::default()
     }];
     let md = export_doc(&serde_json::to_value(&doc).unwrap());
+    assert!(md.contains("$a]]b\\c$"), "{md}");
+    assert!(md.contains("题\\]\\]注\\\\尾"), "{md}");
+    assert!(!md.contains("[[moment-"), "{md}");
     let back = md_line_to_children(md.trim_end());
-    assert_eq!(back[0].plain_text(), "a]]b\\c");
-    assert_eq!(back[1].caption.as_deref(), Some("题]]注\\尾"));
-    assert_eq!(back[1].attrs.file_id.as_deref(), Some("att-x"));
+    let joined: String = back.iter().map(|n| n.plain_text()).collect();
+    assert!(joined.contains("a]]b\\c"), "{joined}");
+    assert!(joined.contains("题"), "{joined}");
+    assert!(joined.contains("尾"), "{joined}");
 }

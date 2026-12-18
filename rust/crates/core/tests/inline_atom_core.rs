@@ -17,6 +17,7 @@ fn labels() -> ExportMdLabels {
         img_alt: "图片".into(),
         att_name: "附件".into(),
         caption: "说明：{caption}".into(),
+        ..Default::default()
     }
 }
 
@@ -44,11 +45,12 @@ fn bold(t: &str) -> Node {
     }
 }
 
-/// 导出保真：混排段落出扩展语法（引用/callout 变体/
-/// 内文标记全在），不再压平；块级 quote/callout 仍出
-/// 块级形（负对照，块级形态保留）。
+/// 导出可用（线 AE2 改判）：混排原子出标准 MD
+/// 降级面（引用中文引号/callout 粗体标题领起，
+/// 内文标记全在、外部渲染可见）；块级与独占
+/// 原子出块级形；扩展语法零残留（负对照）。
 #[test]
-fn export_md_atoms_use_extension_syntax() {
+fn export_md_atoms_use_standard_forms() {
     let doc = json!([
         {"type":"paragraph","children":[
             {"text":"前文甲"},
@@ -64,28 +66,32 @@ fn export_md_atoms_use_extension_syntax() {
     ]);
     let md = export_doc(doc);
     assert!(
-        md.contains("前文甲[[moment-quote:**引用乙**]]中段丙"),
+        md.contains("前文甲“**引用乙**”中段丙"),
         "{md}"
     );
     assert!(
-        md.contains("[[moment-callout:warning:标注丁]]尾文戊"),
+        md.contains("**Warning** 标注丁尾文戊"),
         "{md}"
     );
     assert!(md.contains("> 块级引"), "{md}");
-    assert!(md.contains("> [!TIP]"), "{md}");
-    // attrs.calloutType 旧形读面兼容（导出归一顶层语义）。
+    assert!(md.contains("> [!TIP]\n> 块级注"), "{md}");
+    assert!(!md.contains("[[moment-"), "{md}");
+    // attrs.calloutType 旧形读面兼容：独占原子出块级标注形。
     let legacy = export_doc(json!([{"type":"paragraph","children":[
         {"type":"callout","attrs":{"calloutType":"caution"},
          "children":[{"text":"旧形"}]}]}]));
     assert!(
-        legacy.contains("[[moment-callout:caution:旧形]]"),
+        legacy.contains("> [!CAUTION]\n> 旧形"),
         "{legacy}"
     );
 }
 
-/// 往返保真：导出行 → md_line_to_children 回节点，
-/// 原子型/变体/内文标记/外层文本语义守恒；再导出
-/// 逐字幂等。内文含 `]]` 与多行同样往返。
+/// 往返可见（线 AE2）：导出行 → md_line_to_children
+/// 回节点，文本与标记语义守恒（原子身份降级为
+/// 标准形文本/标记、内容不丢）；再导出幂等。
+/// 内文含 `]]` 与多行同样往返。旧扩展语法导入
+/// 解析保留由 md_preview_seg_atom_and_wiki_untouched
+/// 与 code_lang 旧形例续锁。
 #[test]
 fn md_roundtrip_children_semantics_and_idempotent() {
     let children = vec![
@@ -98,24 +104,18 @@ fn md_roundtrip_children_semantics_and_idempotent() {
     let doc = json!([{"type":"paragraph","children":
         serde_json::to_value(&children).unwrap()}]);
     let md = export_doc(doc);
+    assert!(!md.contains("[[moment-"), "{md}");
     let line = md.trim_end();
     let back = md_line_to_children(line);
-    let kinds: Vec<Option<&str>> = back.iter().map(|n| n.block_type()).collect();
-    assert_eq!(
-        kinds,
-        vec![None, Some("quote"), None, Some("callout"), None],
-        "{back:?}"
+    let joined: String = back.iter().map(|n| n.plain_text()).collect();
+    for want in ["前文甲", "引用乙", "含]]与", "两行", "中段丙", "标注丁", "尾文戊"] {
+        assert!(joined.contains(want), "missing {want}: {joined}");
+    }
+    assert!(
+        back.iter().any(|n| n.bold == Some(true)
+            && n.plain_text() == "引用乙"),
+        "内文粗体标记保真: {back:?}"
     );
-    assert_eq!(back[1].plain_text(), "引用乙含]]与\n两行");
-    assert_eq!(
-        back[1].children.as_ref().unwrap()[0].bold,
-        Some(true),
-        "内文粗体标记保真"
-    );
-    assert_eq!(back[3].callout_type.as_deref(), Some("warning"));
-    assert_eq!(back[3].plain_text(), "标注丁");
-    assert_eq!(back[0].plain_text(), "前文甲");
-    assert_eq!(back[4].plain_text(), "尾文戊");
     // 再导出幂等（语义往返闭合）。
     let md2 = export_doc(json!([{"type":"paragraph","children":
         serde_json::to_value(&back).unwrap()}]));

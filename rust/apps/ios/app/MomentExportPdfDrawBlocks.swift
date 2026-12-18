@@ -103,6 +103,14 @@ extension PdfDrawFlow {
             advance(base.pointSize * 0.65)
             return
         }
+        // MD 源段落走解析树绘制（线 AE2：回落面
+        // 旧形只绘源文本 runs，表格/标注/列表等
+        // MD 块出字面源符号，与打印主路/编辑页
+        // 分叉；判据与 HTML 臂 ExportMdTree 同门）。
+        if ExportMdTree.isMdSource(b) {
+            drawMdTree(b)
+            return
+        }
         let base = Marks.baseFont(for: b)
         let attr = Marks.withRhythm(
             attributedWithMathSplit(b, base: base),
@@ -124,8 +132,16 @@ extension PdfDrawFlow {
     func attributedWithMathSplit(
         _ b: BlockState, base: UIFont
     ) -> NSAttributedString {
+        attributedWithMathSplit(runs: b.runs, base: base)
+    }
+
+    /// runs 版（MD 树绘制同路消费：解析树段经
+    /// MdRender.runs 派生 runs 后同走公式切分）。
+    func attributedWithMathSplit(
+        runs: [[String: Any]], base: UIFont
+    ) -> NSAttributedString {
         let out = NSMutableAttributedString()
-        for r in b.runs {
+        for r in runs {
             if r["_atom"] != nil || r["mathTex"] != nil
                 || r["code"] as? Bool == true {
                 out.append(Marks.attributed(
@@ -163,7 +179,7 @@ extension PdfDrawFlow {
         }
         return out.length > 0 ? out
             : Marks.attributed(
-                runs: cutHighlight(b.runs),
+                runs: cutHighlight(runs),
                 base: base, dark: theme.dark)
     }
 
@@ -322,6 +338,8 @@ extension PdfDrawFlow {
             ?? ""
         let k = scaleK
         let innerW = colW - 28 * k
+        let chipD = T.mdFaceCalloutChip * k
+        let titleW = innerW - chipD - 8 * k
         let titleAttr = NSAttributedString(
             string: b.calloutTitle,
             attributes: [
@@ -334,11 +352,12 @@ extension PdfDrawFlow {
                 base: base, dark: theme.dark),
             block: b)
         let titleH = b.calloutTitle.isEmpty ? 0
-            : measureText(titleAttr, width: innerW)
+            : measureText(titleAttr, width: titleW)
+        let headerH = max(chipD, titleH)
         let bodyH = measureText(bodyAttr,
                                 width: innerW)
-        let total = 12 + titleH
-            + (titleH > 0 ? 4 : 0) + bodyH + 12
+        let total = 12 + headerH
+            + (bodyH > 0 ? 4 : 0) + bodyH + 12
         keepTogether(height: total)
         guard let c = pageCtx else { return }
         let rect = CGRect(x: colX, y: cursor,
@@ -350,13 +369,27 @@ extension PdfDrawFlow {
         c.addPath(path)
         c.fillPath()
         advance(12)
+        // 头行：chip 与标题垂直居中同轴（单行
+        // 正文为空时头行独存、图标恒在位）。
+        drawCalloutChip(variant: v, rect: CGRect(
+            x: colX + 14 * k,
+            y: cursor + (headerH - chipD) / 2,
+            width: chipD, height: chipD))
         if titleH > 0 {
-            flowText(titleAttr, x: colX + 14 * k,
-                     width: innerW)
-            advance(4)
+            let y0 = cursor
+            advance((headerH - titleH) / 2)
+            flowText(titleAttr,
+                     x: colX + 14 * k + chipD + 8 * k,
+                     width: titleW)
+            cursorY = y0 + headerH
+        } else {
+            advance(headerH)
         }
-        flowText(bodyAttr, x: colX + 14 * k,
-                 width: innerW)
+        if bodyH > 0 {
+            advance(4)
+            flowText(bodyAttr, x: colX + 14 * k,
+                     width: innerW)
+        }
         advance(12 + 12)
     }
 

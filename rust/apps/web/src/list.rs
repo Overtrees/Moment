@@ -1796,6 +1796,7 @@ pub(crate) fn multi_export_go(
                 &page_bg,
                 &assets,
                 &files,
+                &ex::manifest_att_names(&manifest_raw),
                 memo.layout.as_ref(),
             );
             let md = ex::memo_to_markdown(&title, &memo.doc, &files, &manifest_raw);
@@ -1806,6 +1807,7 @@ pub(crate) fn multi_export_go(
                 avatar.as_deref(),
                 &page_bg,
                 &files,
+                &ex::manifest_att_names(&manifest_raw),
             );
             items.push(Item { title, eff, html, md, section });
         }
