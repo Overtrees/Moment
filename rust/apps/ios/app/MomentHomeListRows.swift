@@ -23,12 +23,10 @@ extension ListView {
         StatusBarEngine.shared.inputChanged()
     }
     func syncHomeSize(_ s: CGSize) {
-        // homeW 保留量测宽（安全区内宽）供页眉居中布局，不作判定源。
+        // homeW 保留量测宽供页眉居中布局，不作判定源。
         if s.width != nav.homeW { nav.homeW = s.width }
-        // 判定源单点收口：wide/cols 读 DuoChrome.winSize 窗宽，
-        // 与 chromeScale/homeForm 同源（量测宽判宽度会令 852
-        // 横屏误落二列、Duo 展开网格消失）。探针未首报时以
-        // 量测尺寸兜底，winSize 变化由 body onChange 重派生。
+        // 判定源单点：wide/cols 读 DuoChrome.winSize
+        // 窗宽（量测宽判宽会令横屏误列、Duo 网格消失）。
         let win = DuoChrome.shared.winSize
         let w = win.width > 0 ? win : s
         // 手机横屏谓词（与 homeForm 同界）：横屏保底入网格。
@@ -39,14 +37,14 @@ extension ListView {
         let prevCols = nav.homeCols
         if wide != nav.homeWide {
             nav.homeWide = wide
-            // 形态切换 = 承载滚动视图整体替换：距顶量归零，
-            // 新容器重挂后直读真值（fix_home_regressions_0957）。
+            // 形态切换承载整体替换：距顶量归零重读真值。
             nav.scroll.offset = 0
         }
-        // 列数公式（按窗宽）：1600 五列、950 四列、余
-        // 三列（手机横屏同落三列）；Web 同值。切换走布局动画。
-        let cols = w.width >= 1600 ? 5
-            : (w.width >= 950 ? 4 : 3)
+        // 列数单点 gridCols；未首报时通用公式兜底。
+        let cols = win.width > 0
+            ? DuoChrome.shared.gridCols
+            : (w.width >= 1600 ? 5
+                : (w.width >= 1130 ? 4 : 3))
         if cols != nav.homeCols {
             withAnimation(.spring(
                 response: 0.42,
@@ -54,7 +52,7 @@ extension ListView {
                 nav.homeCols = cols
             }
         }
-        // 形态/列数决策记账：真变时记一行（winW/geoW 双口径）。
+        // 形态/列数真变记一行（winW/geoW 双口径）。
         if wide != prevWide || cols != prevCols {
             DiagLog.shared.log(.info,
                 "HOME grid wide=\(wide ? 1 : 0) "
@@ -62,6 +60,8 @@ extension ListView {
                 + "land=\(land ? 1 : 0) "
                 + "winW=\(Int(w.width)) "
                 + "geoW=\(Int(s.width)) "
+                + "cap=\(Int(DuoChrome.shared.gridContainerCap)) "
+                + "f4=\(DuoChrome.shared.gridForcedFour ? 1 : 0) "
                 + "h=\(Int(w.height))")
         }
     }

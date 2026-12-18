@@ -81,6 +81,41 @@ final class DuoChrome: ObservableObject {
     var searchUsesKeyboardCapsule: Bool {
         homeForm != .inline
     }
+    /// 网格列数单点（2026-12-18 平滑公式，
+    /// 取代 950 四列阈值的 −26% 卡宽台阶）：
+    /// 通用窗宽路径三列容器封顶 856（卡宽上限
+    /// 260），四列阈值后移至卡宽连续点 1130
+    /// （四列卡 =(1130−90)/4=260.0，台阶≈0）；
+    /// ≥1600 五列（容器 1240 四列卡 291→五列
+    /// 卡 291，连续）。设备裁定以形态谓词强制
+    /// 四列：Duo 展开横（duoRail 且宽>高）与
+    /// iPad 横屏（pad 且宽>高）恒四列，不随通
+    /// 用阈值后移；Duo 展开竖 669 与 iPad 竖
+    /// 768–834 落通用三列。消费方（syncHome
+    /// Size/网格框/页眉收轴）只读本派生与
+    /// gridContainerCap，禁散布阈值谓词。Web
+    /// 无设备谓词、纯窗宽同公式（--grid-cap
+    /// 令牌同值）。
+    var gridForcedFour: Bool {
+        let land = winSize.width > winSize.height
+        if homeForm == .duoRail && land { return true }
+        if UIDevice.current.userInterfaceIdiom == .pad
+            && land { return true }
+        return false
+    }
+    var gridCols: Int {
+        if winSize.width >= 1600 { return 5 }
+        if gridForcedFour { return 4 }
+        return winSize.width >= 1130 ? 4 : 3
+    }
+    /// 网格容器上限单点：三列档封顶 856 使卡
+    /// 宽上限 260（内容 808：(808−28)/3=260）；
+    /// 四/五列档 1240（iOS 无 ≥1600 硬件，五
+    /// 列档不放宽与 Web 1560 的差异为不可达
+    /// 档保底）。网格框与页眉收轴同消费本值。
+    var gridContainerCap: CGFloat {
+        gridCols == 3 ? 856 : 1240
+    }
     /// 手机横屏右侧竖栏顶距（旧紧凑顶栏顶距
     /// 4 贴顶，用户实报）：20。右距与内容预
     /// 留不再自定常数，统一由中心线令牌反推

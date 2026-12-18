@@ -502,12 +502,15 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
 
 
 /* Mynote 专属看板密度：窄屏竖屏保留时间线胶囊；宽≥600 与横屏切换为方形笔记卡网格。
-   列数公式与 iOS syncHomeSize 同值（2026-12-18 三档公式）：
-   ≥1600 五列、≥950 四列、余三列（手机横屏同落三列）；
-   600 与 chromeScale 1.18 档同界。 */
+   列数公式与 iOS DuoChrome.gridCols 通用路径同值（2026-12-18
+   平滑公式）：≥1600 五列、≥1130 四列（卡宽连续点）、余三列
+   （手机横屏同落三列）；三列容器封顶 --grid-cap 856 卡宽
+   上限 260，950 台阶 −26% 消除；600 与 chromeScale 1.18 档
+   同界。Web 无 Duo/iPad 设备谓词，951/1024 窗走通用三列。 */
 @media (min-width: 600px), (orientation: landscape) and (max-height: 560px) {
     .container {
         display: grid;
+        max-width: var(--grid-cap);
         grid-template-columns: repeat(3, minmax(0, 1fr));
         align-items: start;
         gap: 14px;
@@ -747,21 +750,24 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
 }
 
 
-/* 4 列阈值 950（2026-12-18 三档公式，与 iOS
-   syncHomeSize 同值）：Duo 展开横 951、iPad 横
-   1024–1366 四列。列切换过渡：
+/* 4 列阈值 1130（2026-12-18 平滑公式，与 iOS
+   通用路径同值）：三列封顶卡 260 与四列卡
+   (1130−90)/4=260 连续，950 台阶消除；Duo 展开
+   横/iPad 横四列为 iOS 设备谓词，Web 同宽窗走
+   通用三列封顶。列切换过渡：
    grid-template-columns 不可插值，卡面以 transform
    /opacity 短过渡承接重排感知（reduced-motion
    全局规则已覆盖）。 */
-@media (min-width: 950px) {
+@media (min-width: 1130px) {
     .container {
         grid-template-columns: repeat(4, minmax(0, 1fr));
     }
 }
 
-/* 5 列阈值 1600（2026-12-18 三档公式）：容器上限
-   令牌 --container-cap 同档放宽 1560，页眉收轴
-   同源消费、框缘对齐不变。 */
+/* 5 列阈值 1600（2026-12-18 平滑公式）：容器上限
+   令牌 --grid-cap 同档放宽 1560（四列卡 291→五
+   列卡 291 连续），页眉收轴同源消费、框缘对齐
+   不变。 */
 @media (min-width: 1600px) {
     .container {
         grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -854,22 +860,38 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
     }
 }
 @media (min-width: 1280px) {
-    /* W-4（按优执行，有意偏离原版）：超宽下头部同受 1240 居中
+    /* W-4（按优执行，有意偏离原版）：超宽下头部同受居中
        列约束——头像所在 .page-title 的左右内距、搜索胶囊/面板
-       的 right 同取 (100vw-1240)/2，与 .container 边框盒左右缘
-       同轴（1280 时恰为 20px，与旧值无缝衔接）。紧凑标题胶囊
-       走 .page-title.compact 自有内距（特异度更高），不受此
-       规则影响。 */
+       的 right 同取 (100vw−cap)/2，与 .container 边框盒左右缘
+       同轴（1280 时恰为 20px，与旧值无缝衔接）；cap 读
+       --grid-cap 令牌（本档 1240/1560 与旧 --container-cap
+       逐值相同）。紧凑标题胶囊走 .page-title.compact 自有
+       内距（特异度更高），不受此规则影响。 */
     .page-title {
-        padding-left: calc((100vw - var(--container-cap)) / 2);
-        padding-right: calc((100vw - var(--container-cap)) / 2);
+        padding-left: calc((100vw - var(--grid-cap)) / 2);
+        padding-right: calc((100vw - var(--grid-cap)) / 2);
     }
     .glass-search-trigger,
     .glass-search-panel {
-        right: calc((100vw - var(--container-cap)) / 2);
+        right: calc((100vw - var(--grid-cap)) / 2);
     }
 }
 
+@media (min-width: 856px) and (max-width: 1279px) {
+    /* 平滑公式收轴同步：三列封顶 856 档网格边框盒
+       左缘 =(100vw−856)/2，页眉内距同取该值保框缘
+       对齐；896 宽处恰 20px 与基值无缝衔接，max
+       兜底未封顶区间逐值不变（1130–1279 封顶
+       1240 未生效、内距仍 20）。 */
+    .page-title {
+        padding-left: max(20px, calc((100vw - var(--grid-cap)) / 2));
+        padding-right: max(20px, calc((100vw - var(--grid-cap)) / 2));
+    }
+    .glass-search-trigger,
+    .glass-search-panel {
+        right: max(20px, calc((100vw - var(--grid-cap)) / 2));
+    }
+}
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
         animation-duration: 0.01ms !important;
