@@ -563,8 +563,7 @@ enum UITestScenarioHashtag {
                     var visited = Set<String>()
                     var best: (n: Int, x0: Int,
                         y0: Int, x1: Int, y1: Int)?
-                    var bestDist = Double.greatest
-                        .finiteMagnitude
+                    var bestDist = 1e18
                     for k in cells.keys
                     where !visited.contains(k) {
                         var stack = [k]
