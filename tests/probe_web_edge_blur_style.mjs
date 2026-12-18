@@ -28,7 +28,11 @@ for (const scheme of ['light', 'dark']) {
     return { card: pick('.list-item'), trigger: pick('.glass-search-trigger') };
   });
   for (const [label, v] of [['卡片', m.card], ['搜索钮', m.trigger]]) {
-    ok(`${scheme} ${label} 边缘三件套在位`, !!v && v.shadow !== 'none' && (v.shadow.match(/inset/g) || []).length >= 3, JSON.stringify(v));
+    // 三件套 = 顶缘高光 inset + 内描边 inset + 卡影（外投影层）；
+    // 令牌 --inset-glass 单源即 2 inset（线 AF 期望对齐令牌）。
+    const insets = v ? (v.shadow.match(/inset/g) || []).length : 0;
+    const hasOuter = !!v && v.shadow.split(',').some((s) => !s.includes('inset') && s.trim() !== 'none');
+    ok(`${scheme} ${label} 边缘三件套在位`, !!v && v.shadow !== 'none' && insets >= 2 && hasOuter, JSON.stringify(v));
     ok(`${scheme} ${label} 描边在位(0.5px 计算取整≤1px)`, !!v && parseFloat(v.border) <= 1 && parseFloat(v.border) > 0, JSON.stringify(v));
   }
   if (process.env.MOMENT_SHOT_DIR) {

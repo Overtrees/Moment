@@ -368,32 +368,71 @@ enum UITestScenarioMdDualStateCycles {
         let body = seed.hasSuffix("/")
             ? String(seed.dropLast()) : seed
         UITestShared.feedBlockText(ed, block, body)
-        // 预览源段先回编辑面（点按同体入口），
-        // 再整段选区走选区入口。
-        ed.beginMdEdit(block)
-        ctx.poll(timeoutMs: 5000) {
-            guard let tv = ed.tvForBlock(block.id),
-                  tv.isFirstResponder
-            else { return false }
-            if tv.text == block.text { return true }
-            guard let rc = tv.delegate
-                as? RunCoordinator,
-                  let seg = rc.runMap.segment(
-                      forBlockId: block.id)
-            else { return false }
-            return seg.range.length
-                == (block.text as NSString).length
-        } done: { ready in
-            if ready,
-               let tv = ed.tvForBlock(block.id) {
-                tv.selectedRange = NSRange(
-                    location: segOffset(tv, block.id),
-                    length: (block.text as NSString)
-                        .length)
-                ed.applySlashFromSelection(act)
+        // feed 只写模型：经呈现单点按模型重建
+        // 段界（与 inline 步同口径），不靠重载门
+        // 签名副作用收敛（持焦门挡下时段账陈旧、
+        // 选区入口静默落空）。聚焦认领耗尽（认领
+        // 三试未落、focus/editing 双清）时按用户
+        // 重 tap 等价有界重发 beginMdEdit（与
+        // hashtag 步 5 同口径，上限 3 次）。
+        func attempt(_ n: Int) {
+            if let tv = ed.tvForBlock(block.id),
+               let rc = tv.delegate
+                   as? RunCoordinator {
+                rc.presentFromModel(
+                    reason: "uitest-feed",
+                    deliverCaret: false)
             }
-            done()
+            // 预览源段先回编辑面（点按同体入
+            // 口），再整段选区走选区入口。
+            ed.beginMdEdit(block)
+            ctx.poll(timeoutMs: 5000) {
+                guard let tv = ed.tvForBlock(
+                          block.id),
+                      tv.isFirstResponder
+                else { return false }
+                if tv.text == block.text {
+                    return true
+                }
+                guard let rc = tv.delegate
+                    as? RunCoordinator,
+                      let seg = rc.runMap.segment(
+                          forBlockId: block.id)
+                else { return false }
+                return seg.range.length
+                    == (block.text as NSString).length
+            } done: { ready in
+                let tv = ed.tvForBlock(block.id)
+                let rc = tv?.delegate
+                    as? RunCoordinator
+                let segLen = rc?.runMap.segment(
+                    forBlockId: block.id)?
+                    .range.length ?? -1
+                ctx.store["selectForgeDiag"] =
+                    "ready=\(ready ? 1 : 0) "
+                    + "attempts=\(n) segLen=\(segLen) "
+                    + "modelLen=\((block.text as NSString).length) "
+                    + "fr=\(tv?.isFirstResponder == true ? 1 : 0) "
+                    + "focus=\(ed.focusBlockId ?? "nil") "
+                    + "editing=\(ed.editingBlockId ?? "nil")"
+                if ready, let tv {
+                    tv.selectedRange = NSRange(
+                        location: segOffset(
+                            tv, block.id),
+                        length: (block.text
+                            as NSString).length)
+                    ed.applySlashFromSelection(act)
+                    done()
+                } else if n < 3,
+                          ed.focusBlockId == nil,
+                          ed.editingBlockId == nil {
+                    attempt(n + 1)
+                } else {
+                    done()
+                }
+            }
         }
+        attempt(1)
     }
 
     static func steps() -> [UITestStep] {
@@ -608,7 +647,10 @@ enum UITestScenarioMdDualStateCycles {
                                 c.1, c.2) {
                         out.assertions.append(a(
                             c.0, block.text == c.3,
-                            c.3, block.text))
+                            c.3, block.text + " | "
+                                + ((ctx.store[
+                                    "selectForgeDiag"]
+                                    as? String) ?? "no-diag")))
                         ed.commitMdEdit(block)
                         run(idx + 1)
                     }

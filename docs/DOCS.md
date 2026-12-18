@@ -806,6 +806,7 @@ Diag 日志体系、打点与诊断页相关专项。
 - `verify_ios_slash_all_mix_matrix_20261212.md` — iOS 斜杠全项 + 混排矩阵验证（2026-12-12）
 - `verify_ipad_icon_fallback_20261217.md` — iPad 图标回落补景报告（2026-12-17）
 - `verify_live_2026-11-26.md` — 活体验证报告 · 2026-11-26（Web 全量回归 + 原生接线深核）
+- `verify_web_safari_af_20261218.md` — 线 AF：Web Safari 余项生产域交叉验证报告（2026-12-18）
 - `verify_web_slash_mix_matrix_20261212.md` — Web 斜杠全项 + 混排矩阵验证（2026-12-12）
 
 ### docs/archive/ — 归档打包（313 份）

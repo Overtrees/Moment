@@ -269,7 +269,52 @@
     geomNoteLastAt = now;
     mnNote(text);
   }
-  function ensureCaretVisible(why) {
+  // 滚动仲裁（fix_web_kb_dismiss_scroll_jitter）：reveal 只认
+  // 光标意图触发——程序落焦、选区光标位移（点按/打字）、
+  // 键盘升起跃迁（kb 升 >60，或同宽 vv 高骤降 >120 覆盖
+  // resize 型键盘）、旋转（宽变）。工具栏伸缩的 vv 抖动、
+  // 收键盘的 vv 回涨、转场期 resize 都不是光标意图：手动
+  // 滚动账在位时一律不抢滚（skip-manual）；失焦真离开
+  // （S8 回顶已执行）后会话结束、reveal 全抑制
+  // （skip-session）；转场 leaving 期抑制（skip-transition）。
+  // 旧口径 vv-resize 清手动账且自身无守卫：收键盘 vv 回涨
+  // 把 S8 回顶拽回光标处与 forceTop 重试互搏、手动滚动期
+  // 工具栏 vv 连发把页面反复拽回光标（2026-12-18 真机
+  // 日志 delta 递减链 306/235/138/1/104…）。
+  let editSessionEnded = false;
+  let editSessionEndedAt = 0;
+  let arbLastKb = -1;
+  let arbLastVvH = -1;
+  let arbLastVvW = -1;
+  let arbLastCaretNode = null;
+  let arbLastCaretOffset = -1;
+  function caretIntentOf(why) {
+    const band = vvBand();
+    const vv = window.visualViewport;
+    const vvH = vv ? vv.height : window.innerHeight;
+    const vvW = vv ? vv.width : window.innerWidth;
+    let intent = false;
+    if (why === 'focus') intent = true;
+    else if (why === 'selection') {
+      const sel = window.getSelection();
+      if (sel && sel.focusNode
+        && (sel.focusNode !== arbLastCaretNode || sel.focusOffset !== arbLastCaretOffset)) intent = true;
+    } else if (why === 'vv-resize' || why === 'win-resize') {
+      if (arbLastKb >= 0 && band.kb - arbLastKb > 60) intent = true;
+      else if (arbLastVvW >= 0 && vvW !== arbLastVvW) intent = true;
+      else if (arbLastVvH > 0 && arbLastVvH - vvH > 120) intent = true;
+    }
+    arbLastKb = band.kb;
+    arbLastVvH = vvH;
+    arbLastVvW = vvW;
+    const sel2 = window.getSelection();
+    if (sel2 && sel2.focusNode) {
+      arbLastCaretNode = sel2.focusNode;
+      arbLastCaretOffset = sel2.focusOffset;
+    }
+    return intent;
+  }
+  function ensureCaretVisible(why, intent) {
     if (composing) return;
     const sel = window.getSelection();
     if (!sel || !sel.rangeCount || (!sel.isCollapsed && why !== 'focus')) return;
@@ -300,6 +345,44 @@
         + ' kb=' + Math.round(band.kb));
       return;
     }
+    if (document.querySelector('.editor-stage.leaving')) {
+      geomDecisionNote('skip-transition', 'caret visible skip why=' + why + ' reason=transition'
+        + ' caretBottom=' + Math.round(rect.bottom)
+        + ' vvBottom=' + Math.round(band.bottom)
+        + ' kb=' + Math.round(band.kb));
+      return;
+    }
+    if (editSessionEnded) {
+      const ae = document.activeElement;
+      if (ae && root.contains(ae)) editSessionEnded = false;
+      else {
+        // 转运例外（fix_web_slash_insert_reveal）：斜杠面板
+        // 点按失焦后焦点恢复前的窗口里卡片定高，geom-settle
+        // 仍须补推——面板在位或失焦后 1200ms 内、选区仍在
+        // root 时放行 geom-settle；vv/win/selection 拽回源
+        // 一律抑制。窗口外定高不抢滚动（会话真结束）。
+        const transit = why === 'geom-settle'
+          && sel.focusNode && root.contains(sel.focusNode)
+          && (document.getElementById('slash-panel')
+            || Date.now() - editSessionEndedAt < 1200);
+        if (!transit) {
+          geomDecisionNote('skip-session', 'caret visible skip why=' + why + ' reason=session-ended'
+            + ' caretBottom=' + Math.round(rect.bottom)
+            + ' vvBottom=' + Math.round(band.bottom)
+            + ' kb=' + Math.round(band.kb));
+          return;
+        }
+      }
+    }
+    if (!intent && geomManualScrollers.has(scrollerKeyOf(anchorEl))) {
+      geomDecisionNote('skip-manual', 'caret visible skip why=' + why + ' reason=user-scrolled'
+        + ' caretBottom=' + Math.round(rect.bottom)
+        + ' vvBottom=' + Math.round(band.bottom)
+        + ' gap=' + Math.round(band.bottom - rect.bottom)
+        + ' kb=' + Math.round(band.kb)
+        + ' scroller=' + (colScrolls ? 'column' : 'window'));
+      return;
+    }
     if (why === 'geom-settle') {
       // 几何补推只在编辑会话中裁决：覆盖式键盘在位
       // （kb>0）、编辑宿主聚焦（resize 型键盘 vv 与
@@ -323,15 +406,8 @@
           + ' scroller=' + (colScrolls ? 'column' : 'window'));
         return;
       }
-      if (geomManualScrollers.has(scrollerKeyOf(anchorEl))) {
-        geomDecisionNote('skip-manual', 'caret visible skip why=geom-settle reason=user-scrolled'
-          + ' caretBottom=' + Math.round(rect.bottom)
-          + ' vvBottom=' + Math.round(band.bottom)
-          + ' gap=' + Math.round(band.bottom - rect.bottom)
-          + ' kb=' + Math.round(band.kb)
-          + ' scroller=' + (colScrolls ? 'column' : 'window'));
-        return;
-      }
+      // 手动滚动守卫已由仲裁单点统一裁决（上 skip-manual），
+      // 本处只留编辑会话门。
     }
     // 独立滚动栏的可见区是栏 rect 与 vv 带的交集：只认 vv
     // 带时光标落在栏折叠外、vv 带内会误判可见不补推（线 P
@@ -370,7 +446,7 @@
       + ' scroller=' + (colScrolls ? 'column' : 'window');
     if (why === 'geom-settle') geomDecisionNote('scroll', noteText);
     else mnNote(noteText);
-    scheduleRevealRecheck(why, why !== 'geom-settle');
+    scheduleRevealRecheck(why, !!intent);
   }
   // 落点复检（fix_web_slash_insert_reveal，与 iOS 线 G
   // scheduleRevealRecheck 同语义）：reveal 量测时卡片高
@@ -392,6 +468,8 @@
     revealRecheckTimer = setTimeout(() => {
       revealRecheckTimer = 0;
       if (geomManualScrollers.size > revealManualMarkAtStart) return;
+      // 锚定补偿的程序性回滚不算用户接管（复检正是为它
+      // 设的）；用户接管恒有手势账，上行已停链。
       const sel = window.getSelection();
       if (!sel || !sel.rangeCount || !sel.isCollapsed) return;
       const rect = caretFocusRect();
@@ -412,18 +490,26 @@
   }
   let caretVisRaf = 0;
   let caretVisWhy = '';
+  let caretVisIntent = false;
   function requestCaretVisible(why) {
-    // 光标意图触发（选区/落焦/键盘升降）清手动守卫账；
-    // geom-settle 不清账（守卫正是为它设的）。
-    if (why !== 'geom-settle') geomManualScrollers.clear();
+    // 只有光标意图触发清手动守卫账并复活编辑会话；工具栏
+    // vv 抖动、收键盘 vv 回涨、geom-settle 都不清账。
+    const intent = caretIntentOf(why);
+    if (intent) {
+      geomManualScrollers.clear();
+      editSessionEnded = false;
+    }
     caretVisWhy = why;
+    caretVisIntent = caretVisIntent || intent;
     if (caretVisRaf) return;
     caretVisRaf = requestAnimationFrame(() => {
       caretVisRaf = 0;
       const w = caretVisWhy;
+      const it = caretVisIntent;
       caretVisWhy = '';
+      caretVisIntent = false;
       syncKbVar();
-      ensureCaretVisible(w);
+      ensureCaretVisible(w, it);
     });
   }
   bridgeDisposers.push(() => {

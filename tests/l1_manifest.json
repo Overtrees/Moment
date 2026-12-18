@@ -79,6 +79,7 @@
    "probe_img_reserve",
    "probe_inline_paint",
    "probe_itc_fill",
+   "probe_kb_dismiss_scroll_jitter",
    "probe_keyboard_caret_visibility",
    "probe_launch_readability",
    "probe_lift_surface",
@@ -191,7 +192,8 @@
    "probe_safearea",
    "probe_scroll_perf",
    "probe_splash_anim_webkit",
-   "probe_splash_swupdate"
+   "probe_splash_swupdate",
+   "probe_web_safari_af"
   ]
  },
  "retired_20261207": [
@@ -761,6 +763,16 @@
    "level": "L3",
    "tier": "nightly",
    "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_kb_dismiss_scroll_jitter",
+   "file": "tests/probe_kb_dismiss_scroll_jitter.mjs",
+   "level": "L1",
+   "tier": "nightly",
+   "live": false,
    "ios_slice": null,
    "contract": "probe",
    "lock_contract": "behavior"
@@ -2040,6 +2052,16 @@
    "file": "tests/probe_insert_caret_multiline.mjs",
    "level": "L1",
    "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_web_safari_af",
+   "file": "tests/probe_web_safari_af.mjs",
+   "level": "L2",
+   "tier": "ondemand",
    "live": true,
    "ios_slice": null,
    "contract": "probe",
