@@ -773,7 +773,7 @@ jobs:
             wait_done "$f" 60 || true
             cat "$f" || true
             local P
-            P=$(grep -a -c "gridswipe .* PASS" "$f" || true)
+            P=$(grep -a -c -E "gridswipe (rebound|pin|delete|multi|flick|tapclose|scrollclose|mutex|close3|overdrag) PASS" "$f" || true)
             echo "GRIDSWIPE pass=$P"
             [ "$P" = "10" ] && ! grep -a -q "gridswipe .* FAIL" "$f" && echo "GRIDSWIPE PASS 10/10" || { echo "GRIDSWIPE FAIL"; return 1; }
           }
@@ -1449,7 +1449,7 @@ jobs:
               # open w=148/settled/滚动收起行），任
               # 一缺失即红。
               cat "audit-md-${scene}.txt" || true
-              P=$(grep -a -c "gridswipe .* PASS" "audit-md-${scene}.txt" || true)
+              P=$(grep -a -c -E "gridswipe (rebound|pin|delete|multi|flick|tapclose|scrollclose|mutex|close3|overdrag) PASS" "audit-md-${scene}.txt" || true)
               cp "$CONTAINER/Library/Application Support/diag/today.json" "sim-diag-${scene}.json" 2>/dev/null || find "$CONTAINER" -name today.json -exec cp {} "sim-diag-${scene}.json" \; 2>/dev/null || true
               D1=$(grep -a -c "APP row pin tap sim-many-0 pinned=false" "sim-diag-${scene}.json" 2>/dev/null || true)
               D2=$(grep -a -c "软删提交 id=sim-many-1" "sim-diag-${scene}.json" 2>/dev/null || true)
