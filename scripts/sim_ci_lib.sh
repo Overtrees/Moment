@@ -1,0 +1,108 @@
+#!/usr/bin/env bash
+# Sim CI 公共库（线 AB）：等待窗令牌单点 + 驱动/量测 helper。
+# 令牌实测依据（docs/reports/ci_red_classification_20261218.md）：
+#   idb 派发停滞实证上界 113s（线 S）→ 派发预算 120s；
+#   冷 daemon install 可超 300s（run 48773610107）→ install 总预算 600s；
+#   冷启 ready 可超 60s（run 49744643164）→ ready 预算 120s。
+# 景等待一律消费令牌或注册表 done_budget_s；静态门禁
+# verify_ios.d/13-g266.sh 禁硬编码短窗。
+SIM_DISPATCH_BUDGET=${SIM_DISPATCH_BUDGET:-120}
+SIM_READY_BUDGET=${SIM_READY_BUDGET:-120}
+SIM_SETTLE_BUDGET=${SIM_SETTLE_BUDGET:-180}
+SIM_INSTALL_BUDGET=${SIM_INSTALL_BUDGET:-600}
+SIM_REGISTRY=${SIM_REGISTRY:-scripts/sim_scenes.tsv}
+
+bounded() { local t=$1; shift; echo "+ bounded ${t}s $*"; perl -e 'alarm shift; exec @ARGV' "$t" "$@"; local rc=$?; echo "rc=$rc"; return $rc; }
+T0=${T0:-$(date +%s)}
+phase() { echo "== PHASE $1 elapsed=$(( $(date +%s) - T0 ))s =="; }
+
+# 注册表查询：scene_budget <scene> 输出 done_budget_s（缺失回退 SIM_SETTLE_BUDGET 并登记）
+scene_budget() {
+  local b
+  b=$(awk -F'\t' -v s="$1" '$1==s{print $4; exit}' "$SIM_REGISTRY" 2>/dev/null)
+  if [ -z "$b" ]; then echo "REGISTRY-GAP scene=$1 budget-fallback=$SIM_SETTLE_BUDGET" >&2; b=$SIM_SETTLE_BUDGET; fi
+  echo "$b"
+}
+scene_core() { awk -F'\t' -v s="$1" '$1==s{print $3; exit}' "$SIM_REGISTRY" 2>/dev/null; }
+scene_quarantine() { awk -F'\t' -v s="$1" '$1==s{print $6; exit}' "$SIM_REGISTRY" 2>/dev/null; }
+scene_verdict_kind() { awk -F'\t' -v s="$1" '$1==s{print $7; exit}' "$SIM_REGISTRY" 2>/dev/null; }
+
+# 场景落定条件等待：app 写 Documents/sim-ready.txt（场景名+时刻）
+wait_ready() { # udid scene [timeout_s]
+  local udid=$1 scene=$2 limit=${3:-$SIM_READY_BUDGET} start=$(date +%s) container ready
+  container=$(xcrun simctl get_app_container "$udid" com.canopies.moment data 2>/dev/null || true)
+  while [ $(( $(date +%s) - start )) -lt "$limit" ]; do
+    ready=$(cat "$container/Documents/sim-ready.txt" 2>/dev/null || true)
+    case "$ready" in "$scene "*) echo "ready $scene after $(( $(date +%s) - start ))s"; return 0;; esac
+    sleep 0.5
+  done
+  echo "::error::场景 $scene 落定超时 ${limit}s（ready=${ready}）"; return 1
+}
+clear_ready() { # udid
+  local container
+  container=$(xcrun simctl get_app_container "$1" com.canopies.moment data 2>/dev/null || true)
+  [ -n "$container" ] && rm -f "$container/Documents/sim-ready.txt" || true
+}
+# 量测文件 DONE 条件等待
+wait_done() { # file timeout_s
+  local start=$(date +%s)
+  while [ $(( $(date +%s) - start )) -lt "$2" ]; do
+    grep -q '^DONE' "$1" 2>/dev/null && { echo "done $1 after $(( $(date +%s) - start ))s"; return 0; }
+    sleep 2
+  done
+  echo "::error::量测 $1 DONE 超时 $2s"; return 1
+}
+# 设备 booted 状态轮询（bootstatus -b 在此 runner 恒 alarm 142，
+# 不可作硬门；simctl list 状态轮询可用）
+wait_booted() { # udid
+  local start=$(date +%s) st
+  while [ $(( $(date +%s) - start )) -lt "$SIM_READY_BUDGET" ]; do
+    st=$(xcrun simctl list devices 2>/dev/null | grep "$1" | grep -o 'Booted' | head -1)
+    [ "$st" = "Booted" ] && { echo "booted $1 after $(( $(date +%s) - start ))s"; return 0; }
+    sleep 2
+  done
+  echo "booted-wait timeout $1 (continue, install retries absorb)"
+  return 0
+}
+# install：先 boot+等 Booted，再在总预算内重试（冷 daemon
+# Missing bundle ID 由重试吸收；总预算耗尽硬失败不假绿）
+install_app() { # udid
+  phase "install-start"
+  bounded 60 xcrun simctl boot "$1" || true
+  wait_booted "$1"
+  local start=$(date +%s) i=0
+  while [ $(( $(date +%s) - start )) -lt "$SIM_INSTALL_BUDGET" ]; do
+    i=$((i+1))
+    if bounded 300 xcrun simctl install "$1" build-sim/Moment.app; then phase "install-done"; return 0; fi
+    echo "install retry $i $1 elapsed=$(( $(date +%s) - start ))s"
+    sleep 5
+  done
+  echo "::error::install 预算耗尽 ${SIM_INSTALL_BUDGET}s $1"; return 1
+}
+launch_app() { # udid scene
+  bounded 60 xcrun simctl launch "$1" com.canopies.moment -momentScene "$2" && return 0
+  echo "launch retry $2"
+  xcrun simctl terminate "$1" com.canopies.moment || true
+  bounded 60 xcrun simctl launch "$1" com.canopies.moment -momentScene "$2"
+}
+# INCONCLUSIVE 登记（线 AB）：量测缺失/未落定/基础设施签名
+# 判景侧无结论，不与产品 FAIL 同判。核心景 inconclusive
+# 仍使整轮红（冒烟层必须有结论）；audit 景登记清单并在
+# 汇总步点名，归假红登记册跟踪。
+INCONCLUSIVE_FILE=${INCONCLUSIVE_FILE:-sim-inconclusive.txt}
+scene_inconclusive() { # scene reason
+  echo "SCENE-INCONCLUSIVE scene=$1 reason=$2 quarantine=$(scene_quarantine "$1")"
+  echo "$1 $2" >> "$INCONCLUSIVE_FILE"
+}
+inconclusive_gate() {
+  [ -f "$INCONCLUSIVE_FILE" ] || return 0
+  echo "== INCONCLUSIVE 清单（景侧无结论，非产品红）=="
+  cat "$INCONCLUSIVE_FILE"
+  local core_bad=0 s r
+  while read -r s r; do
+    [ "$(scene_core "$s")" = "1" ] && { echo "INCONCLUSIVE-CORE scene=$s"; core_bad=1; }
+  done < "$INCONCLUSIVE_FILE"
+  [ "$core_bad" = "1" ] && { echo "::error::核心景无结论，整轮判红"; return 1; }
+  echo "INCONCLUSIVE audit 景不判产品红（登记假红登记册跟踪）"
+  return 0
+}

@@ -1,0 +1,4 @@
+# 估式坐标白名单（线 AB）：每条须带理由与归属/期限。
+# 格式：<file>:<line-substring> # 理由 owner:deadline
+# 实测帧派生（认已量测矩形内的选点）非估算：
+MomentSimLineXB.swift:wp.minX + wp.width * bias # wp 为实测词帧，bias 选帧内左四分位（线 S 定因点） owner:line-ab:2026-12-25

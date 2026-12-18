@@ -39,12 +39,17 @@ def dist(a, b):
 def parse_geom(path):
     g = {}
     for line in open(path, encoding="utf-8", errors="ignore"):
-        if not line.startswith("geom "):
-            continue
-        for tok in line.split()[1:]:
-            if "=" in tok:
-                k, v = tok.split("=", 1)
-                g[k] = v
+        if line.startswith("geom "):
+            for tok in line.split()[1:]:
+                if "=" in tok:
+                    k, v = tok.split("=", 1)
+                    g[k] = v
+        elif " win=" in line:
+            # win 令牌在 form 行（景写 form=... win=WxH）：
+            # scale 认窗宽，漏解析即 scale 错位、采样框落空
+            for tok in line.split():
+                if tok.startswith("win="):
+                    g["win"] = tok.split("=", 1)[1]
     return g
 
 
