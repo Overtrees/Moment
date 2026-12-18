@@ -134,6 +134,33 @@ enum SubpageLayout {
             winWidth: DuoChrome.shared.winSize.width)
     }
 
+    /// 子页页头钮心对齐单点（线 AD，用户
+    /// 2026-12-18 问子页是否同步对齐、扩围
+    /// 横屏全页面统一）：竖栏形态（Duo 三形
+    /// 态 + 手机横屏）子页页头钮入右竖栏列，
+    /// 与编辑页竖栏同构——返回在上、右槽钮
+    /// 在下、钮距 railSpacing、列几何同消费
+    /// railColumnWidth/railTrailingPad/
+    /// railOffsetX/railTopPad 令牌，钮心恒对
+    /// 齐中心线（Duo 认系统状态环心 48；手
+    /// 机横屏认安全区右缘 48，与首页竖栏钮
+    /// 心同列——首页横屏钮心距屏右缘实测
+    /// 115.2，安全区右缘内缩 67.2）；标题坞
+    /// 居中不变。inline 形态（手机竖屏/
+    /// iPad）钮贴内容列缘逐值不变。旧机制
+    /// 钮列贴内容列缘（横距 16）：系统竖栏
+    /// 形态内容列被安全区内缩，回收页右钮
+    /// 心距屏右缘 123（折叠）/181（展开
+    /// 横），展开竖 43.1 偏环心 4.6，手机横
+    /// 屏 106 偏首页栏列 9.2。
+    enum HeaderAlign {
+        case column, rail
+    }
+    static var headerAlign: HeaderAlign {
+        DuoChrome.shared.homeForm == .inline
+            ? .column : .rail
+    }
+
     private static var lastLogged: String = ""
 
     /// 布局决策记行（ChromeView 出现/窗宽变化单
@@ -142,15 +169,19 @@ enum SubpageLayout {
     static func logDecision(column: SubpageColumn) {
         let t = tier
         let win = DuoChrome.shared.winSize
+        let align = headerAlign == .rail
+            ? "rail" : "column"
         let key = "\(t.name)-\(Int(win.width))"
-            + "-\(Int(column.cap(t)))"
+            + "-\(Int(column.cap(t)))-\(align)"
         guard key != lastLogged else { return }
         lastLogged = key
         DiagLog.shared.log(.info,
             "SUBPAGE tier=\(t.name) win="
             + "\(Int(win.width))x\(Int(win.height))"
             + " cap=\(Int(column.cap(t))) scale="
-            + "\(t.chromeScale)")
+            + "\(t.chromeScale) align=\(align) railC="
+            + "\(Int(DuoChrome.railCenterFromTrailing))"
+            + " src=subpage")
     }
 }
 

@@ -86,41 +86,68 @@ struct ChromeView<Content: View>: View {
     }
     @ViewBuilder var content: () -> Content
 
+    /// 页头左槽钮（返回本形/页面覆盖）：两对齐
+    /// 形态共用同一钮体，几何只由外层横距定。
+    @ViewBuilder private var leadingButton: some View {
+        if let leadingOverride = leadingOverride {
+            leadingOverride
+        } else {
+            Button(action: onBack) {
+                Image(systemName: Icons.chevronLeft)
+                    .font(FontFactory.font(
+                        size: f17
+                            * tier.chromeScale,
+                        weight: .bold))
+                    .foregroundStyle(T.textMain)
+                    .frame(
+                        width: 46 * tier.chromeScale,
+                        height: 46 * tier.chromeScale)
+                    .glassControl(radius: Radius.pill)
+            }
+            // 无障碍标签（audit_full_20261129
+            // G-9）：纯图标钮 VoiceOver 只读
+            // 图形名——设置族通用返回钮补通用
+            // 返回键（五语 common.back_aria）。
+            .accessibilityLabel(
+                Lang.t("common.back_aria"))
+        }
+    }
+
     var body: some View {
         ZStack(alignment: .top) {
             content()
-            HStack {
-                if let leadingOverride = leadingOverride {
-                    leadingOverride
-                } else {
-                    Button(action: onBack) {
-                        Image(systemName: Icons.chevronLeft)
-                            .font(FontFactory.font(
-                                size: f17
-                                    * tier.chromeScale,
-                                weight: .bold))
-                            .foregroundStyle(T.textMain)
-                            .frame(
-                                width: 46 * tier.chromeScale,
-                                height: 46 * tier.chromeScale)
-                            .glassControl(radius: Radius.pill)
+            if SubpageLayout.headerAlign == .rail {
+                // 竖栏形态（线 AD）：页头钮入右竖
+                // 栏列，与编辑页竖栏同构——返回
+                // 在上、右槽钮在下、钮距
+                // railSpacing、列几何同令牌，钮
+                // 心恒对齐中心线；标题坞居中不
+                // 变。机制单点在 SubpageLayout。
+                VStack(spacing: DuoChrome.railSpacing) {
+                    leadingButton
+                    if let trailing = trailing {
+                        trailing
                     }
-                    // 无障碍标签（audit_full_20261129
-                    // G-9）：纯图标钮 VoiceOver 只读
-                    // 图形名——设置族通用返回钮补通用
-                    // 返回键（五语 common.back_aria）。
-                    .accessibilityLabel(
-                        Lang.t("common.back_aria"))
                 }
-                Spacer()
-                if let trailing = trailing {
-                    trailing
+                .frame(width: duo.railColumnWidth)
+                .padding(.top, duo.railTopPad)
+                .padding(.trailing, duo.railTrailingPad)
+                .offset(x: duo.railOffsetX)
+                .frame(maxWidth: .infinity,
+                       alignment: .topTrailing)
+            } else {
+                HStack {
+                    leadingButton
+                    Spacer()
+                    if let trailing = trailing {
+                        trailing
+                    }
                 }
+                .padding(.horizontal, 16)
+                .padding(.top, duo.chromeTopPad)
+                .frame(maxWidth: column?.cap(tier)
+                       ?? .infinity)
             }
-            .padding(.horizontal, 16)
-            .padding(.top, duo.chromeTopPad)
-            .frame(maxWidth: column?.cap(tier)
-                   ?? .infinity)
             CompactTitle(text: title)
                 .padding(.top, duo.chromeTopPad + 4)
         }

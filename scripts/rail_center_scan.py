@@ -252,83 +252,106 @@ SUBPAGE_RAIL_FORMS = {"folded", "unfolded-portrait",
                       "unfolded-land", "phone-land"}
 
 
-def subpage_scan(path, form, expect, parity_home):
+RAIL_TOP = {"folded": 188.0, "unfolded-land": 188.0,
+            "unfolded-portrait": 98.0, "phone-land": 20.0}
+
+
+def subpage_scan(path, form, expect, parity_home,
+                 expect_center=48.0, expect_count=None):
     im = Image.open(path).convert("RGB")
     w, _ = im.size
     scale = w / PT_W[form]
     width_pt = PT_W[form]
-    # 左钮：左区 340pt 内、带顶 <120pt 的最上圆。
+    # 左钮：左区 340pt 内、带顶 <120pt 的最上圆
+    # （竖栏形态页头钮已入右栏，左量测仅作审计）。
     lefts = [c for c in zone_circles(im, scale, 0, 340, 200)
              if c[1] < 120]
     left_cx = lefts[0][0] if lefts else None
-    # 右钮：右区 340pt 内、带顶 <260pt、钮心距右缘
-    # 25–260pt 的最上圆（设置页无右钮 → None）。
+    # 右栏钮：右区 340pt 内、带顶 <340pt、钮心距
+    # 右缘 25–260pt 的圆（自上而下：返回、右槽）。
     rights = [c for c in zone_circles(
-        im, scale, width_pt - 340, width_pt, 320)
-        if c[1] < 260
+        im, scale, width_pt - 340, width_pt, 380)
+        if c[1] < 340
         and 25 <= width_pt - c[0] <= 260]
-    right_cx = rights[0][0] if rights else None
     ring_pt = None
     if form in ("folded", "unfolded-portrait",
                 "unfolded-land"):
         rcx = ring_center(im, form, scale)
         ring_pt = rcx / scale if rcx is not None else None
     left_from = round(left_cx, 2) if left_cx else None
-    right_from = (round(width_pt - right_cx, 2)
-                  if right_cx else None)
+    rights_from = [round(width_pt - c[0], 2)
+                   for c in rights]
+    rights_top = [round(c[1], 1) for c in rights]
     ring_from = (round(width_pt - ring_pt, 2)
                  if ring_pt else None)
     print(f"SUBPAGE-CENTER form={form} "
           f"leftFromLeft={left_from} "
-          f"rightFromRight={right_from} "
+          f"rightsFromRight={rights_from} "
+          f"rightsTop={rights_top} "
           f"ringFromRight={ring_from}")
-    if left_cx is None:
-        print(f"SUBPAGE-CENTER form={form} FAIL left-missing")
-        return 1
     if not expect:
         print(f"SUBPAGE-CENTER form={form} MEASURE")
         return 0
     ok = True
     if form in SUBPAGE_RAIL_FORMS:
+        if not rights:
+            print(f"SUBPAGE-CENTER form={form} FAIL "
+                  "rail-missing")
+            return 1
+        if expect_count is not None:
+            ok = ok and len(rights) == expect_count
+        ok = ok and abs(rights[0][1]
+                        - RAIL_TOP[form]) <= 4.0
+        if len(rights) >= 2:
+            gap = rights[1][1] - rights[0][2]
+            ok = ok and abs(gap - 14.0) <= 4.0
         if form == "phone-land":
-            # 手机横屏：右钮心与首页竖栏钮心同列
-            # （parity 首页截图实测），左钮镜像。
-            if parity_home is None or right_cx is None:
+            # 手机横屏：栏钮心与首页竖栏钮心同列
+            # （parity 首页截图实测锚定）。
+            if parity_home is None:
                 print("SUBPAGE-CENTER phone-land FAIL "
                       "parity-missing")
                 return 1
             him = Image.open(parity_home).convert("RGB")
             hs = him.size[0] / PT_W[form]
             hc = [c for c in zone_circles(
-                him, hs, width_pt - 340, width_pt, 320)
-                if c[1] < 260
+                him, hs, width_pt - 340, width_pt, 380)
+                if c[1] < 340
                 and 25 <= width_pt - c[0] <= 260]
             if not hc:
                 print("SUBPAGE-CENTER phone-land FAIL "
                       "home-measure-missing")
                 return 1
             home_from = width_pt - hc[0][0]
-            ok = abs(right_from - home_from) <= 1.0 \
-                and abs(left_from - right_from) <= 1.0
+            ok = ok and all(
+                abs(r - home_from) <= 1.0
+                for r in rights_from)
             print(f"SUBPAGE-CENTER phone-land "
                   f"homeFromRight={home_from:.2f} "
                   f"{'PASS' if ok else 'FAIL'}")
         else:
-            ok = abs(left_from - 48.0) <= 1.0
-            if right_cx is not None:
-                ok = ok and abs(right_from - 48.0) <= 1.0
-                if ring_pt is not None:
-                    ok = ok and abs(
-                        right_cx - ring_pt) <= 1.0
+            ok = ok and all(
+                abs(r - expect_center) <= 1.0
+                for r in rights_from)
+            if ring_pt is not None \
+                    and expect_center == 48.0:
+                ok = ok and all(
+                    abs(c[0] - ring_pt) <= 1.0
+                    for c in rights)
             print(f"SUBPAGE-CENTER form={form} "
-                  f"expect=48 {'PASS' if ok else 'FAIL'}")
+                  f"expect={expect_center} "
+                  f"{'PASS' if ok else 'FAIL'}")
     else:
         # iPad inline：列缘口径期望（cap 1020 居中）。
+        if left_cx is None:
+            print(f"SUBPAGE-CENTER form={form} FAIL "
+                  "left-missing")
+            return 1
         inset = (width_pt - 1020.0) / 2
         exp = inset + 16 + 23 * 1.3
         ok = abs(left_from - exp) <= 1.5
-        if right_cx is not None:
-            ok = ok and abs(right_from - exp) <= 1.5
+        if rights:
+            ok = ok and abs(rights_from[0] - exp) <= 1.5
         print(f"SUBPAGE-CENTER form={form} "
               f"expectCol={exp:.2f} "
               f"{'PASS' if ok else 'FAIL'}")
@@ -342,8 +365,17 @@ def main() -> int:
         if "--parity-home" in sys.argv:
             parity = sys.argv[
                 sys.argv.index("--parity-home") + 1]
+        ec = 48.0
+        if "--expect-center" in sys.argv:
+            ec = float(sys.argv[
+                sys.argv.index("--expect-center") + 1])
+        cnt = None
+        if "--expect-count" in sys.argv:
+            cnt = int(sys.argv[
+                sys.argv.index("--expect-count") + 1])
         return subpage_scan(
-            path, form, "--expect" in sys.argv, parity)
+            path, form, "--expect" in sys.argv, parity,
+            ec, cnt)
     expect = None
     if "--expect-from-right" in sys.argv:
         expect = float(
