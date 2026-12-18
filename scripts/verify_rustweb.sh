@@ -5823,6 +5823,43 @@ sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
 
+echo "§89b 导出抽验根治锁（线 AE：MD 解析树单源渲染、卡臂缺失文件行/URL 回退、公式面单源、callout 变体卡、列表递归、清单名回退；旧字面直出/整块消失形复活即红）"
+python3 - "$WEB" <<'PYEOF'
+import pathlib, sys
+web = pathlib.Path(sys.argv[1])
+fail = False
+def bad(msg):
+    global fail
+    fail = True
+    print("✗ §89b " + msg)
+core_html = (web / "../../crates/core/src/export_html.rs").read_text(encoding="utf-8")
+core_md = (web / "../../crates/core/src/export_md.rs").read_text(encoding="utf-8")
+exp = (web / "src/editor/export.rs").read_text(encoding="utf-8")
+for needle in ("pub fn export_md_tree_html(", "pub fn export_math_html(",
+               "md_tree_export_golden", "md-table-wrap"):
+    if needle not in core_html:
+        bad(f"core export_html 缺 {needle}")
+for needle in ('"musicCard" if file_id(node).is_some()',
+               "safe_image_url(raw_url)", '"mathBlock" =>'):
+    if needle not in core_md:
+        bad(f"core export_md 缺 {needle}")
+for needle in ("moment_core::export_md_tree_html(",
+               "moment_core::export_callout_html(",
+               "moment_core::export_math_html(",
+               "has_inline_atom(node)",
+               "fn list_html(", "fn manifest_att_names(",
+               "export_card_sample_crosscheck"):
+    if needle not in exp:
+        bad(f"export.rs 缺 {needle}")
+for banned in ('"note-text note-markdown"', "files.contains_key(&id)"):
+    if banned in exp:
+        bad(f"export.rs 旧形残留 {banned}（线 AE 已根治）")
+if not fail:
+    print("✓ §89b 导出抽验根治：MD 树/公式单源、卡臂回退链、变体卡、列表递归、清单名回退在位，旧形零残留")
+sys.exit(1 if fail else 0)
+PYEOF
+[ $? -ne 0 ] && FAIL=1
+
 # --- 90) MD 节奏调优锁（2026-12-09 用户裁定双端按
 # 交互/UIUX 调优）：段距 .5em（pitch 36）、标题
 # .65em/.3em（2026-12-10 真机判读收紧，旧 1.1em 退役）、引用/代码/callout .65em、列表 .3em、

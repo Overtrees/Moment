@@ -538,6 +538,7 @@ pub(super) fn MenuLayer(
                     &page_bg,
                     &assets,
                     &files,
+                    &manifest_att_names(&manifest_raw),
                     layout_anchor.as_ref(),
                 );
                 let untitled = crate::i18n::t("editor.untitled");
@@ -637,6 +638,7 @@ pub(super) fn MenuLayer(
                     &page_bg,
                     &assets,
                     &files,
+                    &manifest_att_names(&manifest_raw),
                     layout_anchor.as_ref(),
                 );
                 diag::log("EDIT", &format!("export pdf doc {}B", html.len()));

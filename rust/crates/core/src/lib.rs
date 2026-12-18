@@ -108,6 +108,7 @@ pub use export_html::{
     export_media_placeholder_html, export_music_skeleton_html,
     export_paragraph_html, export_quote_html, export_todo_html,
     export_video_html, music_card_export_is_skeleton,
+    export_md_tree_html, ExportMdTreeLabels, export_math_html,
 };
 pub use fmt::{compact_for, count_label, format_bytes};
 pub use preview::{

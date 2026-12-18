@@ -125,6 +125,14 @@ enum ExportBlocks {
             return videoHTML(b, ctx: ctx)
         case "bulleted-list", "numbered-list":
             return listHTML(b, ctx: ctx)
+        case "mathBlock", "formula":
+            // 块级公式 typed 形：公式面单源（裸
+            // tex 直出与编辑页公式面分叉，线 AE）。
+            return "<div class=\"note-text\">"
+                + ExportMath.html(
+                    tex: b.expandedText,
+                    display: b.type == "mathBlock")
+                + "</div>"
         case "embedCard":
             // 编辑页兜底段落（纯文本）同形。
             let t = escapeText(text: b.expandedText)
@@ -229,13 +237,20 @@ enum ExportBlocks {
                 + "</figure>"
         }
         let attrs = b.node["attrs"] as? [String: Any]
+        // 名回退链与编辑页文件行同源：节点名 →
+        // 清单名（字节缺失时清单名在位不丢，线
+        // AE）→ 本地化回退词（模板承接末级）。
+        let nodeName = (attrs?["name"] as? String)
+            .flatMap { $0.isEmpty ? nil : $0 }
+            ?? b.fileId.flatMap { ctx.fileNames[$0] }
+            ?? ""
         return exportFileCardHtml(
             hasFile: f != nil,
             fileName: f?.name ?? "",
             mime: f?.mime ?? "",
             size: Int64(f?.size ?? 0),
             dataUrl: f?.dataURL ?? "",
-            nodeName: attrs?["name"] as? String ?? "",
+            nodeName: nodeName,
             fallbackName: Lang.t("media.attachment"),
             downloadLabel: Lang.t("export.att_download"))
     }
@@ -276,14 +291,18 @@ enum ExportBlocks {
                 hasFile: b.fileId != nil) {
                 return exportMusicSkeletonHtml(url: rawUrl)
             }
-            if let f = ctx.file(for: b) {
+            // 带 fileId 恒音频附件文件行（编辑页同
+            // 判）：字节缺失亦文件行、名走清单回
+            // 退，不得落链接臂丢名（线 AE）。
+            if let fid = b.fileId {
+                let f = ctx.file(for: b)
                 return exportFileCardHtml(
-                    hasFile: true,
-                    fileName: f.name,
-                    mime: f.mime,
-                    size: Int64(f.size),
-                    dataUrl: f.dataURL,
-                    nodeName: "",
+                    hasFile: f != nil,
+                    fileName: f?.name ?? "",
+                    mime: f?.mime ?? "",
+                    size: Int64(f?.size ?? 0),
+                    dataUrl: f?.dataURL ?? "",
+                    nodeName: ctx.fileNames[fid] ?? "",
                     fallbackName: Lang.t("media.attachment"),
                     downloadLabel: Lang.t("export.att_download"))
             }

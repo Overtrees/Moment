@@ -537,6 +537,528 @@ pub fn export_video_html(
     export_media_placeholder_html(placeholder_label)
 }
 
+/// MD 解析树导出标签（平台语言包注入）：图片失败
+/// 占位词 + callout 标题表（键 = 变体名或解析树
+/// 给出的 `md.callout.*` 键，平台双键同填）。
+#[derive(Debug, Clone, Default)]
+pub struct ExportMdTreeLabels {
+    pub img_failed: String,
+    pub callout_titles: std::collections::HashMap<String, String>,
+}
+
+/// MD 源段落 → HTML（双态 MD 内容的导出面单源，
+/// 线 AE）：解析走 core `parse_md_document`（与
+/// 编辑页预览同树），块形逐项对 iOS
+/// ExportMdTree（标题梯/段落/代码/块公式/引用
+/// 递归/标注变体/列表任务项/表格/脚注/分隔
+/// 线）；行内段经 Node 转换复用 `inlines_to_html`
+/// 单源，图片段独立成图（attachment:// 经文件
+/// 表出 data:、URL 过图片白名单、皆无出占位，
+/// 不留死引用），display 公式段独立成块。任务
+/// 项出 li>input[type=checkbox]（Web 编辑面
+/// MdPreview 同形；iOS 圆形勾选面为其编辑面
+/// 同形、双端分叉登记）。折叠标注恒展开（静
+/// 态文档内容完整优先，与 iOS 同口径）。
+pub fn export_md_tree_html(
+    text: &str,
+    files: &std::collections::HashMap<
+        String,
+        crate::export_md::ExportMdFile,
+    >,
+    nested_code: bool,
+    note_class: bool,
+    labels: &ExportMdTreeLabels,
+) -> String {
+    let ctx = MdTreeCtx {
+        files,
+        nested_code,
+        note_class,
+        labels,
+    };
+    crate::md::parse_md_document(text)
+        .iter()
+        .map(|b| md_block_html(b, &ctx, false))
+        .collect()
+}
+
+struct MdTreeCtx<'a> {
+    files: &'a std::collections::HashMap<
+        String,
+        crate::export_md::ExportMdFile,
+    >,
+    nested_code: bool,
+    note_class: bool,
+    labels: &'a ExportMdTreeLabels,
+}
+
+fn md_block_html(
+    b: &crate::md::MdBlock,
+    ctx: &MdTreeCtx,
+    nested: bool,
+) -> String {
+    use crate::md::MdBlock;
+    match b {
+        MdBlock::Heading { level, segs, .. } => {
+            export_heading_html(
+                *level as i64,
+                if nested {
+                    "md-tree"
+                } else {
+                    "note-text note-heading md-tree"
+                },
+                &md_segs_html(segs, ctx),
+            )
+        }
+        MdBlock::Para { segs } => {
+            let inner = md_segs_html(segs, ctx);
+            if inner.is_empty() {
+                String::new()
+            } else {
+                export_paragraph_html(
+                    if nested {
+                        "md-para"
+                    } else {
+                        "note-text note-paragraph"
+                    },
+                    &inner,
+                )
+            }
+        }
+        MdBlock::Code { lang, code } => export_code_block_html(
+            code,
+            ctx.nested_code,
+            lang.as_deref(),
+        ),
+        MdBlock::Math { tex } => {
+            let m = export_math_html(tex, true);
+            if nested {
+                m
+            } else {
+                format!("<div class=\"note-text\">{m}</div>")
+            }
+        }
+        MdBlock::Quote { blocks } => {
+            let inner: String = blocks
+                .iter()
+                .map(|b| md_block_html(b, ctx, true))
+                .collect();
+            export_quote_html(&inner, !nested)
+        }
+        MdBlock::Callout {
+            style,
+            title,
+            blocks,
+            ..
+        } => {
+            let v = crate::inline_atom::normalize_callout_variant(
+                Some(style),
+            );
+            let title = if title.is_empty() {
+                ctx.labels
+                    .callout_titles
+                    .get(v)
+                    .cloned()
+                    .unwrap_or_default()
+            } else if let Some(t) =
+                ctx.labels.callout_titles.get(title)
+            {
+                t.clone()
+            } else if title.starts_with("md.callout.") {
+                // 解析树默认标题键未入表：回变体默认
+                // 标题，不泄漏键名。
+                ctx.labels
+                    .callout_titles
+                    .get(v)
+                    .cloned()
+                    .unwrap_or_default()
+            } else {
+                title.clone()
+            };
+            let inner: String = blocks
+                .iter()
+                .map(|b| md_block_html(b, ctx, true))
+                .collect();
+            export_callout_html(v, &title, &inner)
+        }
+        MdBlock::List {
+            ordered,
+            start,
+            items,
+        } => md_list_html(*ordered, *start, items, ctx),
+        MdBlock::Table { head, align, rows } => {
+            md_table_html(head, align, rows, ctx)
+        }
+        MdBlock::Divider => {
+            export_divider_html(ctx.note_class, !nested)
+        }
+        MdBlock::Footnotes { items } => {
+            let mut s =
+                String::from("<div class=\"md-footnotes\">");
+            for (i, item) in items.iter().enumerate() {
+                s.push_str("<div class=\"md-fn\">");
+                s.push_str(&format!(
+                    "<span class=\"md-fn-num\">{}. </span>",
+                    i + 1
+                ));
+                s.push_str("<span class=\"md-fn-body\">");
+                for b in &item.blocks {
+                    s.push_str(&md_block_html(b, ctx, true));
+                }
+                s.push_str("</span>");
+                if !item.ref_ids.is_empty() {
+                    s.push(' ');
+                    s.push_str(
+                        &item
+                            .ref_ids
+                            .iter()
+                            .map(|_| {
+                                "<span class=\"md-fn-back\">↩</span>"
+                            })
+                            .collect::<Vec<_>>()
+                            .join(" "),
+                    );
+                }
+                s.push_str("</div>");
+            }
+            s.push_str("</div>");
+            s
+        }
+    }
+}
+
+fn md_list_html(
+    ordered: bool,
+    start: u64,
+    items: &[crate::md::MdItem],
+    ctx: &MdTreeCtx,
+) -> String {
+    let tag = if ordered { "ol" } else { "ul" };
+    let mut s = if ordered && start > 1 {
+        format!("<ol start=\"{start}\">")
+    } else {
+        format!("<{tag}>")
+    };
+    for item in items {
+        let mut body = md_segs_html(&item.segs, ctx);
+        for b in &item.sub {
+            body.push_str(&md_block_html(b, ctx, true));
+        }
+        match item.checked {
+            Some(c) => {
+                s.push_str(&format!(
+                    "<li><input type=\"checkbox\" disabled{}>{}</li>",
+                    if c { " checked" } else { "" },
+                    body
+                ));
+            }
+            None => {
+                s.push_str("<li>");
+                s.push_str(&body);
+                s.push_str("</li>");
+            }
+        }
+    }
+    s.push_str(&format!("</{tag}>"));
+    s
+}
+
+fn md_table_html(
+    head: &[Vec<crate::md::InlineSeg>],
+    align: &[u8],
+    rows: &[Vec<Vec<crate::md::InlineSeg>>],
+    ctx: &MdTreeCtx,
+) -> String {
+    let align = |ci: usize| match align.get(ci) {
+        Some(1) => "center",
+        Some(2) => "right",
+        _ => "left",
+    };
+    let mut s = String::from(
+        "<div class=\"md-table-wrap\"><table class=\"md-table\"><thead><tr>",
+    );
+    for (ci, cell) in head.iter().enumerate() {
+        s.push_str(&format!(
+            "<th style=\"text-align:{}\">{}</th>",
+            align(ci),
+            md_segs_html(cell, ctx)
+        ));
+    }
+    s.push_str("</tr></thead><tbody>");
+    for row in rows {
+        s.push_str("<tr>");
+        for (ci, cell) in row.iter().enumerate() {
+            s.push_str(&format!(
+                "<td style=\"text-align:{}\">{}</td>",
+                align(ci),
+                md_segs_html(cell, ctx)
+            ));
+        }
+        s.push_str("</tr>");
+    }
+    s.push_str("</tbody></table></div>");
+    s
+}
+
+/// 公式面单源：MathML（render_mathml），硬错
+/// 误回退原码面（$ 定界保留，与编辑器失败呈
+/// 现同为可见原码）。typed mathBlock/formula
+/// 块臂与 MD 解析树共用。
+pub fn export_math_html(tex: &str, display: bool) -> String {
+    match crate::mathml::render_mathml(tex, display) {
+        Ok(ml) => format!(
+            "<span class=\"{}\">{}</span>",
+            if display { "math-display" } else { "math-inline" },
+            ml
+        ),
+        Err(_) => {
+            let src = if display {
+                format!("$${tex}$$")
+            } else {
+                format!("${tex}$")
+            };
+            format!(
+                "<span class=\"math-source\">{}</span>",
+                escape_text(&src)
+            )
+        }
+    }
+}
+
+fn md_image_html(src: &str, ctx: &MdTreeCtx) -> String {
+    let fid = src.strip_prefix("attachment://").unwrap_or(src);
+    if let Some(f) = ctx.files.get(fid) {
+        return export_img_html("md-image", &f.data_url, &f.name);
+    }
+    let safe = crate::inline_html::safe_image_url(src);
+    if safe.is_empty() {
+        export_media_placeholder_html(&ctx.labels.img_failed)
+    } else {
+        export_img_html("md-image", &escape_attr(&safe), "")
+    }
+}
+
+/// 段内分组（与 iOS segsHTML 同规）：Image 段
+/// 独立成图、display 公式独立成块、Wiki/脚注
+/// 引用/上下标/硬换行直出，余者聚成 Node 组经
+/// inlines_to_html 单源渲染。
+fn md_segs_html(
+    segs: &[crate::md::InlineSeg],
+    ctx: &MdTreeCtx,
+) -> String {
+    use crate::md::InlineSeg;
+    let mut out = String::new();
+    let mut cur: Vec<crate::model::Node> = Vec::new();
+    let mut flush = |cur: &mut Vec<crate::model::Node>,
+                     out: &mut String| {
+        if !cur.is_empty() {
+            out.push_str(&crate::inline_html::inlines_to_html(cur));
+            cur.clear();
+        }
+    };
+    for seg in segs {
+        match seg {
+            InlineSeg::Image { src, .. } => {
+                flush(&mut cur, &mut out);
+                out.push_str(&md_image_html(src, ctx));
+            }
+            InlineSeg::Math { tex, display, .. }
+                if *display =>
+            {
+                flush(&mut cur, &mut out);
+                out.push_str(&export_math_html(tex, true));
+            }
+            InlineSeg::Wiki { label, .. } => {
+                flush(&mut cur, &mut out);
+                out.push_str(&format!(
+                    "<span class=\"wiki-link\">{}</span>",
+                    escape_text(label)
+                ));
+            }
+            InlineSeg::FootRef {
+                id,
+                ref_id,
+                number,
+            } => {
+                flush(&mut cur, &mut out);
+                out.push_str(&format!(
+                    "<sup class=\"footnote-ref\"><a href=\"#{}\" id=\"{}\">{}</a></sup>",
+                    escape_attr(id),
+                    escape_attr(ref_id),
+                    number
+                ));
+            }
+            InlineSeg::Sup(s) => {
+                flush(&mut cur, &mut out);
+                out.push_str(&format!(
+                    "<sup>{}</sup>",
+                    escape_text(s)
+                ));
+            }
+            InlineSeg::Sub(s) => {
+                flush(&mut cur, &mut out);
+                out.push_str(&format!(
+                    "<sub>{}</sub>",
+                    escape_text(s)
+                ));
+            }
+            InlineSeg::Break => {
+                flush(&mut cur, &mut out);
+                out.push_str("<br>");
+            }
+            _ => {
+                md_seg_to_nodes(seg, MdMarks::default(), &mut cur);
+            }
+        }
+    }
+    flush(&mut cur, &mut out);
+    out
+}
+
+#[derive(Clone, Copy, Default)]
+struct MdMarks {
+    bold: bool,
+    italic: bool,
+    underline: bool,
+    strikethrough: bool,
+    code: bool,
+    highlight: bool,
+}
+
+fn md_text_node(text: &str, m: MdMarks) -> crate::model::Node {
+    crate::model::Node {
+        text: Some(text.to_string()),
+        bold: m.bold.then_some(true),
+        italic: m.italic.then_some(true),
+        underline: m.underline.then_some(true),
+        strikethrough: m.strikethrough.then_some(true),
+        code: m.code.then_some(true),
+        highlight: m.highlight.then_some(true),
+        ..Default::default()
+    }
+}
+
+/// InlineSeg → Node（标记累积；字面段 Del/
+/// Highlight/Code 内容不作嵌套解析，与解析层
+/// stash 口径同）。
+fn md_seg_to_nodes(
+    seg: &crate::md::InlineSeg,
+    m: MdMarks,
+    out: &mut Vec<crate::model::Node>,
+) {
+    use crate::md::InlineSeg;
+    match seg {
+        InlineSeg::Text(s) => out.push(md_text_node(s, m)),
+        InlineSeg::Code(s) => out.push(md_text_node(
+            s,
+            MdMarks { code: true, ..m },
+        )),
+        InlineSeg::Strong(kids) => {
+            for k in kids {
+                md_seg_to_nodes(
+                    k,
+                    MdMarks { bold: true, ..m },
+                    out,
+                );
+            }
+        }
+        InlineSeg::Em(kids) => {
+            for k in kids {
+                md_seg_to_nodes(
+                    k,
+                    MdMarks { italic: true, ..m },
+                    out,
+                );
+            }
+        }
+        InlineSeg::Underline(kids) => {
+            for k in kids {
+                md_seg_to_nodes(
+                    k,
+                    MdMarks { underline: true, ..m },
+                    out,
+                );
+            }
+        }
+        InlineSeg::Del(s) => out.push(md_text_node(
+            s,
+            MdMarks { strikethrough: true, ..m },
+        )),
+        InlineSeg::Highlight(s) => out.push(md_text_node(
+            s,
+            MdMarks { highlight: true, ..m },
+        )),
+        InlineSeg::Link { href, children } => {
+            let mut kids = Vec::new();
+            for k in children {
+                md_seg_to_nodes(k, m, &mut kids);
+            }
+            out.push(crate::model::Node {
+                node_type: Some("link".to_string()),
+                url: Some(href.clone()),
+                children: Some(kids),
+                ..Default::default()
+            });
+        }
+        InlineSeg::Math { tex, display, .. } => {
+            out.push(crate::model::Node {
+                node_type: Some(
+                    if *display { "mathBlock" } else { "formula" }
+                        .to_string(),
+                ),
+                children: Some(vec![md_text_node(
+                    tex,
+                    MdMarks::default(),
+                )]),
+                ..Default::default()
+            });
+        }
+        InlineSeg::Atom {
+            kind,
+            callout_type,
+            attrs,
+            children,
+        } => {
+            let mut kids = Vec::new();
+            for k in children {
+                md_seg_to_nodes(k, MdMarks::default(), &mut kids);
+            }
+            let node_attrs: crate::model::Attrs = attrs
+                .get("attrs")
+                .and_then(|a| {
+                    serde_json::from_value(a.clone()).ok()
+                })
+                .unwrap_or_default();
+            out.push(crate::model::Node {
+                node_type: Some(kind.clone()),
+                callout_type: callout_type.clone(),
+                attrs: node_attrs,
+                url: attrs
+                    .get("url")
+                    .and_then(|v| v.as_str())
+                    .map(str::to_string),
+                children: Some(kids),
+                ..Default::default()
+            });
+        }
+        // 直出面段（Image/Wiki/FootRef/Sup/Sub/
+        // Break）顶层由 md_segs_html 分组承接；
+        // 嵌标记容器内出现时以文本面保字不丢。
+        InlineSeg::Image { alt, .. } => {
+            out.push(md_text_node(alt, m))
+        }
+        InlineSeg::Wiki { label, .. } => {
+            out.push(md_text_node(label, m))
+        }
+        InlineSeg::FootRef { number, .. } => {
+            out.push(md_text_node(&number.to_string(), m))
+        }
+        InlineSeg::Sup(s) | InlineSeg::Sub(s) => {
+            out.push(md_text_node(s, m))
+        }
+        InlineSeg::Break => out.push(md_text_node("\n", m)),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -942,5 +1464,66 @@ mod tests {
             .collect();
         assert_eq!(text, "普通 加粗 尾");
         assert!(back.iter().any(|n| n.bold == Some(true)));
+    }
+
+    /// MD 解析树导出（线 AE）：表格/块公式/标注/
+    /// 任务列表/脚注/图片段逐块成形，顺序与源
+    /// 一致；负对照：源符号（| 分隔、$$ 定界、
+    /// [!WARNING] 标记）不字面泄漏、死引用
+    /// attachment:// 不残留。
+    #[test]
+    fn md_tree_export_golden() {
+        let mut files = std::collections::HashMap::new();
+        files.insert(
+            "img1".to_string(),
+            crate::export_md::ExportMdFile {
+                name: "图.png".into(),
+                mime: "image/png".into(),
+                data_url: "data:image/png;base64,AAA=".into(),
+            },
+        );
+        let mut titles = std::collections::HashMap::new();
+        titles.insert("warning".to_string(), "警告".to_string());
+        let labels = ExportMdTreeLabels {
+            img_failed: "图片未能导出".into(),
+            callout_titles: titles,
+        };
+        let src = "## 树标题\n\n正文 **粗** 与 $x^2$ 式\n\n\
+                   | 名称 | 数值 |\n| --- | ---: |\n| 甲 | 1 |\n\n\
+                   $$E=mc^2$$\n\n> [!WARNING]\n> 注意这行\n\n\
+                   - [x] 已办\n- [ ] 未办\n\n\
+                   ![图](attachment://img1)\n\n\
+                   脚注引用[^a]\n\n[^a]: 脚注体";
+        let html = export_md_tree_html(src, &files, false, false, &labels);
+        for want in [
+            "<h2>树标题</h2>",
+            "<b>粗</b>",
+            "mn-atom-formula",
+            "<msup><mi>x</mi><mn>2</mn></msup>",
+            "<table class=\"md-table\">",
+            "<th style=\"text-align:left\">名称</th>",
+            "<td style=\"text-align:right\">1</td>",
+            "math-display",
+            "note-callout",
+            "<div class=\"callout-title\">警告</div>",
+            "注意这行",
+            "<input type=\"checkbox\" disabled checked>",
+            "<input type=\"checkbox\" disabled>",
+            "src=\"data:image/png;base64,AAA=\"",
+            "footnote-ref",
+            "md-footnotes",
+            "脚注体",
+        ] {
+            assert!(html.contains(want), "missing {want}: {html}");
+        }
+        for banned in ["| ---", "$$", "[!WARNING]", "attachment://"] {
+            assert!(!html.contains(banned), "leaked {banned}: {html}");
+        }
+        // 顺序守恒：标题 < 表格 < 公式 < 标注 < 列表。
+        let pos = |n: &str| html.find(n).unwrap();
+        assert!(pos("树标题") < pos("md-table"));
+        assert!(pos("md-table") < pos("math-display"));
+        assert!(pos("math-display") < pos("note-callout"));
+        assert!(pos("note-callout") < pos("已办"));
     }
 }

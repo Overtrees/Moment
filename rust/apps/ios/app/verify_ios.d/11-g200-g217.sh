@@ -9578,3 +9578,24 @@ if [ "$MDPREVOUT" = "MDPREV OK" ]; then
 else
   bad "MDPREV 预览映射机制漂移：$MDPREVOUT"
 fi
+
+echo "[AE-EXPORT] 导出抽验根治锁（线 AE：musicCard 带 fileId 恒文件行+清单名回退、附件清单名回退、mathBlock/formula 块公式面；旧链接臂丢名/裸 tex 形复活即红）"
+AEEXPORT=$(python3 - <<'PYEOF'
+import glob
+src = {p: open(p, encoding="utf-8").read() for p in glob.glob("Moment*.swift")}
+blocks = src.get("MomentExportBlocks.swift", "")
+problems = []
+def need(name, cond):
+    if not cond: problems.append(name)
+need("AE-1 music-file-row", "if let fid = b.fileId {" in blocks and "ctx.fileNames[fid]" in blocks)
+need("AE-2 att-name-fallback", "ctx.fileNames[$0]" in blocks)
+need("AE-3 math-block-arm", 'case "mathBlock", "formula":' in blocks and "ExportMath.html(" in blocks)
+need("AE-4 skeleton-first", "musicCardExportIsSkeleton(" in blocks)
+print("AE-EXPORT FAIL: " + "; ".join(problems) if problems else "AE-EXPORT OK")
+PYEOF
+)
+if [ "$AEEXPORT" = "AE-EXPORT OK" ]; then
+  ok "AE-EXPORT 1..4 musicCard文件行/清单名回退/块公式面/骨架判定先行"
+else
+  bad "AE-EXPORT 导出抽验机制漂移：$AEEXPORT"
+fi

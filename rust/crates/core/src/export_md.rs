@@ -297,6 +297,21 @@ fn block_md(node: &Value, ctx: &Ctx) -> String {
         ty if is_export_md_card_block(ty) => {
             card_block_md(node, ctx)
         }
+        // 块级公式 typed 形（mathBlock 落块）：出
+        // $$ 围栏保公式语义（裸 tex 直出会丢定界
+        // 符、回读成普通文本）；内文已带 $$ 定界
+        // 的存量形不叠围栏。
+        "mathBlock" => {
+            let tex = plain_text(node);
+            let tex = tex.trim();
+            if tex.is_empty() {
+                String::new()
+            } else if tex.starts_with("$$") && tex.ends_with("$$") {
+                tex.to_string()
+            } else {
+                format!("$${tex}$$")
+            }
+        }
         "codeBlock" => {
             let text = plain_text(node);
             let fence = md_fence(&text);
@@ -333,12 +348,35 @@ fn card_block_md(node: &Value, ctx: &Ctx) -> String {
     match block_type(node) {
         "imgTextCard" | "imageTextRow" => {
             let fid = file_id(node);
-            let img = export_md_image(
-                fid.and_then(|id| ctx.files.get(id)),
-                fid.and_then(|id| ctx.att_names.get(id))
-                    .map(String::as_str),
-                ctx.labels,
-            );
+            // 图片链与 HTML 臂同序：文件 → URL 白名
+            // 单图 → 本地化占位（URL 回退下沉 A 只
+            // 补了 HTML 臂，MD 臂跨端存量 URL 图
+            // 曾丢图出占位，线 AE 补齐）。
+            let img = match fid.and_then(|id| ctx.files.get(id)) {
+                Some(f) => export_md_image(Some(f), None, ctx.labels),
+                None => {
+                    let raw_url = attr_str(node, "url")
+                        .or_else(|| attr_str(node, "src"))
+                        .unwrap_or("");
+                    let safe = safe_image_url(raw_url);
+                    if safe.is_empty() {
+                        export_md_image(
+                            None,
+                            fid.and_then(|id| {
+                                ctx.att_names.get(id)
+                            })
+                            .map(String::as_str),
+                            ctx.labels,
+                        )
+                    } else {
+                        format!(
+                            "![{}]({})",
+                            ctx.labels.img_alt,
+                            md_url(&safe)
+                        )
+                    }
+                }
+            };
             let caption = plain_text(node);
             let caption = caption.trim();
             if caption.is_empty() {
@@ -354,16 +392,13 @@ fn card_block_md(node: &Value, ctx: &Ctx) -> String {
                 )
             }
         }
-        "musicCard"
-            if file_id(node)
-                .and_then(|id| ctx.files.get(id))
-                .is_some() =>
-        {
-            let name = file_id(node)
-                .and_then(|id| ctx.files.get(id))
-                .map(|f| f.name.clone())
-                .unwrap_or_else(|| ctx.labels.att_name.clone());
-            format!("📎 {name}")
+        // 带 fileId 的 musicCard 恒音频附件文件行
+        // （编辑页文件行同判）：文件字节缺失时名
+        // 走附件名回退链（清单名在位不丢），不得
+        // 落链接臂——无 URL 时链接臂回落行内折回
+        // 为空、整块消失（线 AE 定因）。
+        "musicCard" if file_id(node).is_some() => {
+            format!("📎 {}", att_name(node, ctx))
         }
         "link-card" | "musicCard" => {
             let url = top_str(node, "url").unwrap_or("").trim();
@@ -1079,6 +1114,43 @@ mod tests {
         // 非 http 链接卡不出 [..](ftp..) 死链。
         assert!(!md.contains("data:audio"), "{md}");
         assert!(!md.contains("ftp://"), "{md}");
+        // 线 AE：musicCard 带 fileId 但字节缺失
+        // → 文件行出清单名（整块不消失）；图文行
+        // URL 图回退与 HTML 臂同链；mathBlock 块
+        // 出 $$ 围栏。负对照：缺失文件不出链接
+        // 式充标题、URL 图不出占位、公式不出裸
+        // tex。
+        let mut att_names = HashMap::new();
+        att_names.insert(
+            "gone1".to_string(),
+            "丢失的歌.mp3".to_string(),
+        );
+        let doc2 = json!([
+            {"type":"musicCard","attrs":{"fileId":"gone1"}},
+            {"type":"imageTextRow","attrs":{"url":"https://img.example/r.png"},
+             "children":[{"text":"行图注"}]},
+            {"type":"mathBlock","children":[{"text":"a^2+b^2=c^2"}]},
+            {"type":"mathBlock","children":[{"text":"$$x$$"}]}
+        ]);
+        let md2 = memo_to_markdown(
+            "",
+            &doc2,
+            &HashMap::new(),
+            &att_names,
+            &labels(),
+        );
+        assert_eq!(
+            md2,
+            "📎 丢失的歌.mp3\n\n\
+             ![图片](https://img.example/r.png)\n\n说明：行图注\n\n\
+             $$a^2+b^2=c^2$$\n\n$$x$$\n",
+            "got: {:?}",
+            md2
+        );
+        // 占位形 "[图片]" 独行不得出现（图片式
+        // "![图片](url)" 不在此列）。
+        assert!(!md2.contains("[图片]\n"), "{md2}");
+        assert!(!md2.contains("音乐链接"), "{md2}");
         for ty in EXPORT_MD_CARD_TYPES {
             assert!(is_export_md_card_block(ty));
         }

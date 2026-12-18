@@ -685,9 +685,9 @@ pub(crate) async fn collect_export_files(
 /// 三行高 12/距 8/圆角 6），静态文档无脉冲；
 /// lkc-* span 块级化与 iOS 导出样式同构（此前
 /// 兜底面缺失、span 内联塌陷）。
-const EXPORT_FALLBACK_CSS: &str = r#":root{color-scheme:light dark;--primary-bg:Canvas;--text-main:CanvasText;--text-secondary:GrayText;--border-color:GrayText;--glass-content-bg:Canvas;--glass-content-border:GrayText;--fill-subtle:Canvas;--color-accent:LinkText;--md-face-bg:Canvas;--md-face-code-bg:Canvas;--md-face-nested-bg:Canvas;--md-face-math-bg:Canvas;--md-face-border:GrayText;--md-face-radius:18px;--md-face-inline-radius:8px;--md-face-chip-radius:999px;--md-face-quote-text-x:34px;--md-face-quote-mark-x:13px;--md-face-quote-mark-y:9px;--md-table-font-size:14px;--md-table-head-size:13px;--md-table-line-height:1.75;--md-table-cell-pad-v:9px;--md-table-cell-pad-h:12px;--md-table-min-w:160px;--md-table-cell-max-w:288px;--md-table-margin-v:.8em;--md-table-separator-w:1px;--md-table-separator:var(--border-color);--md-face-highlight-bg:rgba(255,204,0,.30);--md-face-tag-bg:Canvas;--glass-label-accent:LinkText;--glass-control-fg:CanvasText;--md-heading-h1:26px;--md-heading-h2:21px;--md-heading-h3:18px;--md-text-muted:GrayText;--md-checkbox-border:#73737a;--md-checkbox-checked:#0066cc;--md-checkbox-check:#ffffff;--font-family-base:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;--font-family-mono:ui-monospace,Menlo,Consolas,monospace;--font-11:11px;--font-12:12px;--font-13:13px;--font-14:14px;--font-24:24px;--font-weight-normal:400;--font-weight-bold:700;--radius-10:10px;--radius-12:12px;--radius-14:14px;--radius-18:18px;--radius-22:22px;--radius-32:32px;--radius-6:6px;--radius-999:999px;--radius-circle:50%;--color-icon-muted:#8A9BB0;--dino-stroke-width:22px;--dino-outline-width:30px;--dino-outline-color:#fff}
+const EXPORT_FALLBACK_CSS: &str = r#":root{color-scheme:light dark;--primary-bg:Canvas;--text-main:CanvasText;--text-secondary:GrayText;--border-color:GrayText;--glass-content-bg:Canvas;--glass-content-border:GrayText;--fill-subtle:Canvas;--color-accent:LinkText;--md-face-bg:Canvas;--md-face-code-bg:Canvas;--md-face-nested-bg:Canvas;--md-face-math-bg:Canvas;--md-face-border:GrayText;--md-face-radius:18px;--md-face-inline-radius:8px;--md-face-chip-radius:999px;--md-face-quote-text-x:34px;--md-face-quote-mark-x:13px;--md-face-quote-mark-y:9px;--md-table-font-size:14px;--md-table-head-size:13px;--md-table-line-height:1.75;--md-table-cell-pad-v:9px;--md-table-cell-pad-h:12px;--md-table-min-w:160px;--md-table-cell-max-w:288px;--md-table-margin-v:.8em;--md-table-separator-w:1px;--md-table-separator:var(--border-color);--md-face-highlight-bg:rgba(255,204,0,.30);--callout-note-bg:rgba(0,122,255,.07);--callout-warning-bg:rgba(255,149,0,.09);--callout-tip-bg:rgba(52,199,89,.09);--callout-important-bg:rgba(175,82,222,.08);--callout-caution-bg:rgba(224,67,58,.07);--font-callout-title:15px;--math-fail:#c0392b;--md-face-tag-bg:Canvas;--glass-label-accent:LinkText;--glass-control-fg:CanvasText;--md-heading-h1:26px;--md-heading-h2:21px;--md-heading-h3:18px;--md-text-muted:GrayText;--md-checkbox-border:#73737a;--md-checkbox-checked:#0066cc;--md-checkbox-check:#ffffff;--font-family-base:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;--font-family-mono:ui-monospace,Menlo,Consolas,monospace;--font-11:11px;--font-12:12px;--font-13:13px;--font-14:14px;--font-24:24px;--font-weight-normal:400;--font-weight-bold:700;--radius-10:10px;--radius-12:12px;--radius-14:14px;--radius-18:18px;--radius-22:22px;--radius-32:32px;--radius-6:6px;--radius-999:999px;--radius-circle:50%;--color-icon-muted:#8A9BB0;--dino-stroke-width:22px;--dino-outline-width:30px;--dino-outline-color:#fff}
 @media(prefers-color-scheme:dark){:root{--primary-bg:Canvas;--text-main:CanvasText;--text-secondary:GrayText;--glass-content-bg:Canvas;--glass-content-border:GrayText;--border-color:GrayText;--fill-subtle:Canvas;--md-face-highlight-bg:rgba(255,204,0,.35);--md-checkbox-border:#b5b5bb;--md-checkbox-checked:#0a84ff;--color-icon-muted:#E5E7EB;--dino-stroke-width:12px;--dino-outline-width:12px;--dino-outline-color:transparent}}
-*{box-sizing:border-box}html{background:var(--primary-bg);color:var(--text-main);font:16px/1.75 var(--font-family-base)}body{margin:0;background:var(--primary-bg);color:var(--text-main);overflow-wrap:anywhere}.editor-body{min-height:0}.editor-body p{margin:0 0 .5em}.editor-body h1,.editor-body h2,.editor-body h3,.editor-body h4{line-height:1.28;margin:.65em 0 .3em}.editor-body h1{font-size:var(--md-heading-h1)}.editor-body h2{font-size:var(--md-heading-h2)}.editor-body h3{font-size:var(--md-heading-h3)}.editor-body blockquote{position:relative;width:fit-content;max-width:100%;margin:.65em 0;padding:12px 14px 12px var(--md-face-quote-text-x);border:.5px solid var(--md-face-border);border-radius:var(--md-face-radius);background:var(--md-face-bg);font-size:15px}.editor-body blockquote::before{content:'\201C';position:absolute;left:var(--md-face-quote-mark-x);top:var(--md-face-quote-mark-y);color:var(--glass-label-accent);font-size:20px;font-weight:var(--font-weight-bold);line-height:1}.editor-body pre{position:relative;width:fit-content;max-width:100%;overflow:auto;padding:12px 14px;border:.5px solid var(--md-face-border);border-radius:var(--md-face-radius);background:var(--md-face-code-bg)}.editor-body pre[data-lang]{padding-right:76px}.editor-body pre[data-lang]::after{content:attr(data-lang);position:absolute;top:8px;right:10px;padding:1px 8px;border-radius:var(--md-face-chip-radius);color:var(--md-text-muted);font-size:11px}.editor-body code{font-family:var(--font-family-mono);font-size:.88em;background:var(--fill-subtle);padding:.12em .4em;border-radius:var(--md-face-inline-radius)}.editor-body pre code{background:transparent;padding:0}.editor-body .callout{width:fit-content;max-width:100%;border-radius:var(--md-face-radius);padding:12px 14px;margin:.65em 0}.editor-body .callout-icon{display:inline-flex;width:24px;height:24px;align-items:center;justify-content:center;border-radius:var(--md-face-chip-radius);background:var(--glass-control-bg);border:.5px solid var(--glass-control-border)}.editor-body table{width:max-content;min-width:var(--md-table-min-w);border-collapse:separate;border-spacing:0;font-size:var(--md-table-font-size);line-height:var(--md-table-line-height)}.editor-body th{text-align:left;font-weight:var(--font-weight-bold);padding:var(--md-table-cell-pad-v) var(--md-table-cell-pad-h);font-size:var(--md-table-head-size);color:var(--text-main);background:var(--fill-subtle);border-bottom:var(--md-table-separator-w) solid var(--md-table-separator);vertical-align:middle;overflow-wrap:anywhere;max-width:var(--md-table-cell-max-w)}.editor-body .mn-al-l{text-align:left}.editor-body .mn-al-c{text-align:center}.editor-body .mn-al-r{text-align:right}.editor-body td{padding:var(--md-table-cell-pad-v) var(--md-table-cell-pad-h);border-bottom:var(--md-table-separator-w) solid var(--md-table-separator);vertical-align:middle;overflow-wrap:anywhere;max-width:var(--md-table-cell-max-w)}.editor-body .math-block{width:fit-content;max-width:100%;margin:.75em auto;padding:12px 14px;text-align:center;background:var(--md-face-math-bg);border:.5px solid var(--md-face-border);border-radius:var(--md-face-radius)}.editor-body .moment-highlight{padding:1px 3px;border-radius:6px;background:var(--md-face-highlight-bg);color:var(--text-main);font-weight:var(--font-weight-bold)}.editor-body .mn-tag-text{color:var(--glass-label-accent);background:var(--md-face-tag-bg);border-radius:var(--md-face-chip-radius);padding:1px 7px}.editor-body .img-text-card,.editor-body .img-text-row,.editor-body .link-card-block,.editor-body .link-card-err,.editor-body .attachment-file{margin:8px 0;overflow:hidden;border:1px solid var(--glass-content-border);border-radius:var(--radius-22);background:var(--glass-content-bg)}.editor-body .itc-img-wrap img,.editor-body .lkc-cover img{display:block;width:100%;max-width:100%;height:auto;object-fit:cover;margin:0;border-radius:0}.editor-body .itc-text{padding:12px 14px;font-size:var(--font-14);white-space:pre-wrap}.editor-body .img-text-row{display:flex;min-height:181px;max-height:196px}.editor-body .itr-img{flex:0 0 50%;overflow:hidden}.editor-body .itr-img img{width:100%;height:100%;object-fit:cover;margin:0;border-radius:0;display:block}.editor-body .itr-text{flex:1;overflow:hidden;padding:10px 14px;font-size:var(--font-14);white-space:pre-wrap}.editor-body .atomic[data-type="gallery"]{margin:8px 0}.editor-body .atomic[data-type="image"]{margin:8px 0}.editor-body .atomic.attachment img{max-width:100%;border-radius:var(--radius-22)}.editor-body .attachment-file{display:flex;align-items:center;gap:10px;padding:16px 20px}.editor-body .att-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.editor-body .lkc-cover{width:100%;aspect-ratio:2.4/1;overflow:hidden}.editor-body .lkc-body{padding:10px 14px 12px}.editor-body .lkc-title{font-size:var(--font-14);font-weight:var(--font-weight-bold);line-height:1.4}.editor-body .lkc-subtitle,.editor-body .lkc-source{font-size:var(--font-12);color:var(--text-secondary)}.editor-body .todo-checkbox{accent-color:var(--color-accent)}.editor-body .mn-atom-quote,.editor-body .mn-atom-callout{display:inline-block;box-sizing:border-box;max-width:100%;vertical-align:baseline;white-space:pre-wrap;overflow-wrap:anywhere;border-radius:var(--md-face-inline-face-radius);padding:3px 10px;margin:0 4px;position:relative}.editor-body .mn-atom-quote{background:var(--md-face-bg);border:.5px solid var(--md-face-border);padding-left:24px}.editor-body .mn-atom-quote::before{content:'\201C';position:absolute;left:8px;top:0;color:var(--glass-label-accent);font-weight:var(--font-weight-bold)}.editor-body .mn-atom-callout{padding-left:34px;font-size:14px}.editor-body .mn-atom-callout::before{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:var(--md-face-callout-chip-inline);height:var(--md-face-callout-chip-inline);display:inline-flex;align-items:center;justify-content:center;border-radius:var(--md-face-chip-radius);background:var(--glass-control-bg);border:.5px solid var(--glass-control-border);font-weight:var(--font-weight-bold);font-size:10px;line-height:1}.editor-body .mn-atom-callout-note{background:rgba(0,122,255,.07)}.editor-body .mn-atom-callout-note::before{content:'i';color:#005bbb}.editor-body .mn-atom-callout-warning{background:rgba(255,149,0,.09)}.editor-body .mn-atom-callout-warning::before{content:'!';color:#ad5f00}.editor-body .mn-atom-callout-tip{background:rgba(52,199,89,.09)}.editor-body .mn-atom-callout-tip::before{content:'\2713';color:#1c7a34}.editor-body .mn-atom-callout-important{background:rgba(175,82,222,.08)}.editor-body .mn-atom-callout-important::before{content:'\2605';color:#8436aa}.editor-body .mn-atom-callout-caution{background:rgba(224,67,58,.07)}.editor-body .mn-atom-callout-caution::before{content:'\2715';color:#b3261e}.editor-body .mn-atom-code{display:inline-block;box-sizing:border-box;max-width:100%;vertical-align:baseline;white-space:pre-wrap;overflow-wrap:anywhere;border-radius:var(--md-face-inline-radius);padding:1px 8px;margin:0 2px;background:var(--md-face-code-bg);border:.5px solid var(--md-face-border);font-family:var(--font-family-mono);font-size:.88em}.editor-body .mn-atom-code code{background:transparent;padding:0}.editor-body .mn-atom-code[data-lang]:not([data-lang=""])::after{content:attr(data-lang);margin-left:6px;padding:0 6px;border-radius:var(--md-face-chip-radius);color:var(--md-text-muted);font-size:11px}.editor-body .mn-atom-heading,.editor-body .mn-atom-todo,.editor-body .mn-atom-bullet,.editor-body .mn-atom-number,.editor-body .mn-atom-formula,.editor-body .mn-atom-math,.editor-body .mn-atom-imagetextrow{display:inline-block;box-sizing:border-box;max-width:100%;vertical-align:baseline;white-space:pre-wrap;overflow-wrap:anywhere;margin:0 2px}.editor-body .mn-atom-heading{font-weight:var(--font-weight-bold);line-height:1.28}.editor-body .mn-atom-heading1{font-size:var(--md-heading-h1)}.editor-body .mn-atom-heading2{font-size:var(--md-heading-h2)}.editor-body .mn-atom-heading3{font-size:var(--md-heading-h3)}.editor-body .mn-atom-todo,.editor-body .mn-atom-bullet,.editor-body .mn-atom-number{position:relative;padding:1px 8px 1px 26px;border-radius:var(--md-face-inline-radius);background:var(--fill-subtle)}.editor-body .mn-atom-todo::before{content:"";position:absolute;left:7px;top:.32em;width:13px;height:13px;border:1.5px solid var(--text-secondary);border-radius:50%;box-sizing:border-box}.editor-body .mn-atom-bullet::before{content:"\2022";position:absolute;left:10px;top:0;font-weight:var(--font-weight-bold)}.editor-body .mn-atom-number::before{content:attr(data-num) ".";position:absolute;left:7px;top:0;color:var(--text-secondary);font-weight:var(--font-weight-bold)}.editor-body .mn-atom-formula,.editor-body .mn-atom-math{background:var(--md-face-math-bg);border:.5px solid var(--md-face-border);border-radius:var(--md-face-inline-radius);padding:1px 8px;font-style:italic}.editor-body .mn-atom-divider{display:inline-block;width:72px;max-width:40%;height:1px;vertical-align:middle;margin:0 6px;background:var(--border-color)}.editor-body .mn-atom-image,.editor-body .mn-atom-gallery{display:inline-block;box-sizing:border-box;max-width:100%;vertical-align:baseline;margin:0 2px;padding:10px 14px;border:.5px dashed var(--glass-content-border);border-radius:var(--radius-22);background:var(--glass-content-bg);color:var(--text-secondary)}.editor-body .mn-atom-imagetextrow{padding:6px 12px;border:1px solid var(--glass-content-border);border-radius:var(--radius-22);background:var(--glass-content-bg)}.editor-body .md-table-wrap{width:fit-content;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;margin:var(--md-table-margin-v) 0;font-size:var(--md-table-font-size);line-height:var(--md-table-line-height);border-radius:var(--md-face-radius);background:var(--md-face-bg);border:.5px solid var(--md-face-border)}.editor-body thead tr th:first-child{border-top-left-radius:var(--md-face-radius)}.editor-body thead tr th:last-child{border-top-right-radius:var(--md-face-radius)}.editor-body tbody tr:last-child td:first-child{border-bottom-left-radius:var(--md-face-radius)}.editor-body tbody tr:last-child td:last-child{border-bottom-right-radius:var(--md-face-radius)}.editor-body tbody tr:last-child td{border-bottom:none}.editor-body .note-media{margin:8px 0}.editor-body .note-link-card{overflow:hidden;border:1px solid var(--glass-content-border);border-radius:var(--radius-32);background:var(--glass-content-bg)}.editor-body .lkc-link{display:block;text-decoration:none;color:inherit}.editor-body .lkc-card,.editor-body .lkc-cover,.editor-body .lkc-body,.editor-body .lkc-title,.editor-body .lkc-subtitle,.editor-body .lkc-source{display:block}.editor-body .link-card-skeleton{display:block}.editor-body .link-card-skeleton-cover{display:block;width:100%;aspect-ratio:2.4/1;background:var(--glass-content-bg);box-shadow:inset 0 -1px var(--border-color)}.editor-body .link-card-skeleton-body{padding:10px 14px 12px;display:flex;flex-direction:column;gap:8px}.editor-body .link-card-skeleton-line{display:block;height:12px;border-radius:var(--radius-6);background:var(--border-color)}.editor-body h4{font-size:17px}.editor-body h5{font-size:13px;line-height:1.28;margin:.65em 0 .3em}.editor-body h6{font-size:11px;line-height:1.28;margin:.65em 0 .3em}.editor-body s,.editor-body del{background:rgba(127,127,127,.06);padding:0 2px}.editor-body ul{margin:.3em 0;padding-left:1.2em}.editor-body ol{margin:.3em 0;padding-left:1.4em}.editor-body li{padding:2px 0}.editor-body hr{border:0;height:1px;margin:.85em 0;background:linear-gradient(to right,transparent,var(--border-color),transparent)}.editor-body a{color:var(--color-accent);text-decoration:underline;text-decoration-thickness:.08em;text-underline-offset:.16em}.editor-body .wiki-link{text-decoration:underline dotted;text-underline-offset:.18em}.editor-body pre{font-family:var(--font-family-mono);font-size:13px;line-height:1.6;margin:.65em 0;white-space:pre}.editor-body .math-inline{display:inline-flex;align-items:baseline;line-height:1;padding:2px 0;overflow-x:auto}.editor-body .callout-note{background:rgba(0,122,255,.07)}.editor-body .callout-warning{background:rgba(255,149,0,.09)}.editor-body .callout-tip{background:rgba(52,199,89,.09)}.editor-body .callout-important{background:rgba(175,82,222,.08)}.editor-body .callout-caution{background:rgba(224,67,58,.07)}.editor-body .md-footnotes{border-top:1px solid var(--border-color);margin-top:1.2em;padding-top:.7em;font-size:13px;color:var(--text-secondary)}img{max-width:100%}@media print{body{print-color-adjust:exact;-webkit-print-color-adjust:exact}}"#;
+*{box-sizing:border-box}html{background:var(--primary-bg);color:var(--text-main);font:16px/1.75 var(--font-family-base)}body{margin:0;background:var(--primary-bg);color:var(--text-main);overflow-wrap:anywhere}.editor-body{min-height:0}.editor-body p{margin:0 0 .5em}.editor-body h1,.editor-body h2,.editor-body h3,.editor-body h4{line-height:1.28;margin:.65em 0 .3em}.editor-body h1{font-size:var(--md-heading-h1)}.editor-body h2{font-size:var(--md-heading-h2)}.editor-body h3{font-size:var(--md-heading-h3)}.editor-body blockquote{position:relative;width:fit-content;max-width:100%;margin:.65em 0;padding:12px 14px 12px var(--md-face-quote-text-x);border:.5px solid var(--md-face-border);border-radius:var(--md-face-radius);background:var(--md-face-bg);font-size:15px}.editor-body blockquote::before{content:'\201C';position:absolute;left:var(--md-face-quote-mark-x);top:var(--md-face-quote-mark-y);color:var(--glass-label-accent);font-size:20px;font-weight:var(--font-weight-bold);line-height:1}.editor-body pre{position:relative;width:fit-content;max-width:100%;overflow:auto;padding:12px 14px;border:.5px solid var(--md-face-border);border-radius:var(--md-face-radius);background:var(--md-face-code-bg)}.editor-body pre[data-lang]{padding-right:76px}.editor-body pre[data-lang]::after{content:attr(data-lang);position:absolute;top:8px;right:10px;padding:1px 8px;border-radius:var(--md-face-chip-radius);color:var(--md-text-muted);font-size:11px}.editor-body code{font-family:var(--font-family-mono);font-size:.88em;background:var(--fill-subtle);padding:.12em .4em;border-radius:var(--md-face-inline-radius)}.editor-body pre code{background:transparent;padding:0}.editor-body .callout{width:fit-content;max-width:100%;border-radius:var(--md-face-radius);padding:12px 14px;margin:.65em 0}.editor-body .callout-icon{display:inline-flex;width:24px;height:24px;align-items:center;justify-content:center;border-radius:var(--md-face-chip-radius);background:var(--glass-control-bg);border:.5px solid var(--glass-control-border)}.editor-body table{width:max-content;min-width:var(--md-table-min-w);border-collapse:separate;border-spacing:0;font-size:var(--md-table-font-size);line-height:var(--md-table-line-height)}.editor-body th{text-align:left;font-weight:var(--font-weight-bold);padding:var(--md-table-cell-pad-v) var(--md-table-cell-pad-h);font-size:var(--md-table-head-size);color:var(--text-main);background:var(--fill-subtle);border-bottom:var(--md-table-separator-w) solid var(--md-table-separator);vertical-align:middle;overflow-wrap:anywhere;max-width:var(--md-table-cell-max-w)}.editor-body .mn-al-l{text-align:left}.editor-body .mn-al-c{text-align:center}.editor-body .mn-al-r{text-align:right}.editor-body td{padding:var(--md-table-cell-pad-v) var(--md-table-cell-pad-h);border-bottom:var(--md-table-separator-w) solid var(--md-table-separator);vertical-align:middle;overflow-wrap:anywhere;max-width:var(--md-table-cell-max-w)}.editor-body .math-block{width:fit-content;max-width:100%;margin:.75em auto;padding:12px 14px;text-align:center;background:var(--md-face-math-bg);border:.5px solid var(--md-face-border);border-radius:var(--md-face-radius)}.editor-body .moment-highlight{padding:1px 3px;border-radius:6px;background:var(--md-face-highlight-bg);color:var(--text-main);font-weight:var(--font-weight-bold)}.editor-body .mn-tag-text{color:var(--glass-label-accent);background:var(--md-face-tag-bg);border-radius:var(--md-face-chip-radius);padding:1px 7px}.editor-body .img-text-card,.editor-body .img-text-row,.editor-body .link-card-block,.editor-body .link-card-err,.editor-body .attachment-file{margin:8px 0;overflow:hidden;border:1px solid var(--glass-content-border);border-radius:var(--radius-22);background:var(--glass-content-bg)}.editor-body .itc-img-wrap img,.editor-body .lkc-cover img{display:block;width:100%;max-width:100%;height:auto;object-fit:cover;margin:0;border-radius:0}.editor-body .itc-text{padding:12px 14px;font-size:var(--font-14);white-space:pre-wrap}.editor-body .img-text-row{display:flex;min-height:181px;max-height:196px}.editor-body .itr-img{flex:0 0 50%;overflow:hidden}.editor-body .itr-img img{width:100%;height:100%;object-fit:cover;margin:0;border-radius:0;display:block}.editor-body .itr-text{flex:1;overflow:hidden;padding:10px 14px;font-size:var(--font-14);white-space:pre-wrap}.editor-body .atomic[data-type="gallery"]{margin:8px 0}.editor-body .atomic[data-type="image"]{margin:8px 0}.editor-body .atomic.attachment img{max-width:100%;border-radius:var(--radius-22)}.editor-body .attachment-file{display:flex;align-items:center;gap:10px;padding:16px 20px}.editor-body .att-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.editor-body .attachment-card{margin:8px 0;overflow:hidden;border:1px solid var(--glass-content-border);border-radius:var(--radius-32);background:var(--glass-content-bg)}.editor-body .attachment-card a,.editor-body .attachment-card-inner{display:flex;align-items:center;gap:10px;padding:16px 20px;text-decoration:none;color:inherit}.editor-body .attachment-icon{flex:0 0 auto}.editor-body .attachment-info{flex:1;overflow:hidden}.editor-body .attachment-name{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.editor-body .attachment-meta{display:block;font-size:var(--font-small);color:var(--text-secondary)}.editor-body .attachment-hint{flex:0 0 auto;font-size:var(--font-small);color:var(--text-secondary)}.editor-body .lkc-cover{width:100%;aspect-ratio:2.4/1;overflow:hidden}.editor-body .lkc-body{padding:10px 14px 12px}.editor-body .lkc-title{font-size:var(--font-14);font-weight:var(--font-weight-bold);line-height:1.4}.editor-body .lkc-subtitle,.editor-body .lkc-source{font-size:var(--font-12);color:var(--text-secondary)}.editor-body .todo-checkbox{accent-color:var(--color-accent)}.editor-body .mn-atom-quote,.editor-body .mn-atom-callout{display:inline-block;box-sizing:border-box;max-width:100%;vertical-align:baseline;white-space:pre-wrap;overflow-wrap:anywhere;border-radius:var(--md-face-inline-face-radius);padding:3px 10px;margin:0 4px;position:relative}.editor-body .mn-atom-quote{background:var(--md-face-bg);border:.5px solid var(--md-face-border);padding-left:24px}.editor-body .mn-atom-quote::before{content:'\201C';position:absolute;left:8px;top:0;color:var(--glass-label-accent);font-weight:var(--font-weight-bold)}.editor-body .mn-atom-callout{padding-left:34px;font-size:14px}.editor-body .mn-atom-callout::before{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:var(--md-face-callout-chip-inline);height:var(--md-face-callout-chip-inline);display:inline-flex;align-items:center;justify-content:center;border-radius:var(--md-face-chip-radius);background:var(--glass-control-bg);border:.5px solid var(--glass-control-border);font-weight:var(--font-weight-bold);font-size:10px;line-height:1}.editor-body .mn-atom-callout-note{background:rgba(0,122,255,.07)}.editor-body .mn-atom-callout-note::before{content:'i';color:#005bbb}.editor-body .mn-atom-callout-warning{background:rgba(255,149,0,.09)}.editor-body .mn-atom-callout-warning::before{content:'!';color:#ad5f00}.editor-body .mn-atom-callout-tip{background:rgba(52,199,89,.09)}.editor-body .mn-atom-callout-tip::before{content:'\2713';color:#1c7a34}.editor-body .mn-atom-callout-important{background:rgba(175,82,222,.08)}.editor-body .mn-atom-callout-important::before{content:'\2605';color:#8436aa}.editor-body .mn-atom-callout-caution{background:rgba(224,67,58,.07)}.editor-body .mn-atom-callout-caution::before{content:'\2715';color:#b3261e}.editor-body .mn-atom-code{display:inline-block;box-sizing:border-box;max-width:100%;vertical-align:baseline;white-space:pre-wrap;overflow-wrap:anywhere;border-radius:var(--md-face-inline-radius);padding:1px 8px;margin:0 2px;background:var(--md-face-code-bg);border:.5px solid var(--md-face-border);font-family:var(--font-family-mono);font-size:.88em}.editor-body .mn-atom-code code{background:transparent;padding:0}.editor-body .mn-atom-code[data-lang]:not([data-lang=""])::after{content:attr(data-lang);margin-left:6px;padding:0 6px;border-radius:var(--md-face-chip-radius);color:var(--md-text-muted);font-size:11px}.editor-body .mn-atom-heading,.editor-body .mn-atom-todo,.editor-body .mn-atom-bullet,.editor-body .mn-atom-number,.editor-body .mn-atom-formula,.editor-body .mn-atom-math,.editor-body .mn-atom-imagetextrow{display:inline-block;box-sizing:border-box;max-width:100%;vertical-align:baseline;white-space:pre-wrap;overflow-wrap:anywhere;margin:0 2px}.editor-body .mn-atom-heading{font-weight:var(--font-weight-bold);line-height:1.28}.editor-body .mn-atom-heading1{font-size:var(--md-heading-h1)}.editor-body .mn-atom-heading2{font-size:var(--md-heading-h2)}.editor-body .mn-atom-heading3{font-size:var(--md-heading-h3)}.editor-body .mn-atom-todo,.editor-body .mn-atom-bullet,.editor-body .mn-atom-number{position:relative;padding:1px 8px 1px 26px;border-radius:var(--md-face-inline-radius);background:var(--fill-subtle)}.editor-body .mn-atom-todo::before{content:"";position:absolute;left:7px;top:.32em;width:13px;height:13px;border:1.5px solid var(--text-secondary);border-radius:50%;box-sizing:border-box}.editor-body .mn-atom-bullet::before{content:"\2022";position:absolute;left:10px;top:0;font-weight:var(--font-weight-bold)}.editor-body .mn-atom-number::before{content:attr(data-num) ".";position:absolute;left:7px;top:0;color:var(--text-secondary);font-weight:var(--font-weight-bold)}.editor-body .mn-atom-formula,.editor-body .mn-atom-math{background:var(--md-face-math-bg);border:.5px solid var(--md-face-border);border-radius:var(--md-face-inline-radius);padding:1px 8px;font-style:italic}.editor-body .mn-atom-divider{display:inline-block;width:72px;max-width:40%;height:1px;vertical-align:middle;margin:0 6px;background:var(--border-color)}.editor-body .mn-atom-image,.editor-body .mn-atom-gallery{display:inline-block;box-sizing:border-box;max-width:100%;vertical-align:baseline;margin:0 2px;padding:10px 14px;border:.5px dashed var(--glass-content-border);border-radius:var(--radius-22);background:var(--glass-content-bg);color:var(--text-secondary)}.editor-body .mn-atom-imagetextrow{padding:6px 12px;border:1px solid var(--glass-content-border);border-radius:var(--radius-22);background:var(--glass-content-bg)}.editor-body .md-table-wrap{width:fit-content;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;margin:var(--md-table-margin-v) 0;font-size:var(--md-table-font-size);line-height:var(--md-table-line-height);border-radius:var(--md-face-radius);background:var(--md-face-bg);border:.5px solid var(--md-face-border)}.editor-body thead tr th:first-child{border-top-left-radius:var(--md-face-radius)}.editor-body thead tr th:last-child{border-top-right-radius:var(--md-face-radius)}.editor-body tbody tr:last-child td:first-child{border-bottom-left-radius:var(--md-face-radius)}.editor-body tbody tr:last-child td:last-child{border-bottom-right-radius:var(--md-face-radius)}.editor-body tbody tr:last-child td{border-bottom:none}.editor-body .note-media{margin:8px 0}.editor-body .note-link-card{overflow:hidden;border:1px solid var(--glass-content-border);border-radius:var(--radius-32);background:var(--glass-content-bg)}.editor-body .lkc-link{display:block;text-decoration:none;color:inherit}.editor-body .lkc-card,.editor-body .lkc-cover,.editor-body .lkc-body,.editor-body .lkc-title,.editor-body .lkc-subtitle,.editor-body .lkc-source{display:block}.editor-body .link-card-skeleton{display:block}.editor-body .link-card-skeleton-cover{display:block;width:100%;aspect-ratio:2.4/1;background:var(--glass-content-bg);box-shadow:inset 0 -1px var(--border-color)}.editor-body .link-card-skeleton-body{padding:10px 14px 12px;display:flex;flex-direction:column;gap:8px}.editor-body .link-card-skeleton-line{display:block;height:12px;border-radius:var(--radius-6);background:var(--border-color)}.editor-body h4{font-size:17px}.editor-body h5{font-size:13px;line-height:1.28;margin:.65em 0 .3em}.editor-body h6{font-size:11px;line-height:1.28;margin:.65em 0 .3em}.editor-body s,.editor-body del{background:rgba(127,127,127,.06);padding:0 2px}.editor-body ul{margin:.3em 0;padding-left:1.2em}.editor-body ol{margin:.3em 0;padding-left:1.4em}.editor-body li{padding:2px 0}.editor-body hr{border:0;height:1px;margin:.85em 0;background:linear-gradient(to right,transparent,var(--border-color),transparent)}.editor-body a{color:var(--color-accent);text-decoration:underline;text-decoration-thickness:.08em;text-underline-offset:.16em}.editor-body .wiki-link{text-decoration:underline dotted;text-underline-offset:.18em}.editor-body pre{font-family:var(--font-family-mono);font-size:13px;line-height:1.6;margin:.65em 0;white-space:pre}.editor-body .math-inline{display:inline-flex;align-items:baseline;line-height:1;padding:2px 0;overflow-x:auto}.editor-body .callout-note{background:rgba(0,122,255,.07)}.editor-body .callout-warning{background:rgba(255,149,0,.09)}.editor-body .callout-tip{background:rgba(52,199,89,.09)}.editor-body .callout-important{background:rgba(175,82,222,.08)}.editor-body .callout-caution{background:rgba(224,67,58,.07)}.editor-body .md-footnotes{border-top:1px solid var(--border-color);margin-top:1.2em;padding-top:.7em;font-size:13px;color:var(--text-secondary)}.editor-body .note-callout{width:fit-content;max-width:100%;margin:.65em 0;padding:12px 14px;border-radius:var(--md-face-radius);font-size:14px}.editor-body .note-callout .callout-title{font-weight:700;font-size:var(--font-callout-title);color:var(--text-main);margin-bottom:4px}.editor-body .math-display{display:block;width:fit-content;max-width:100%;text-align:center;margin:.75em auto;padding:12px 14px;overflow-x:auto;background:var(--md-face-math-bg);border:.5px solid var(--md-face-border);border-radius:var(--md-face-radius)}.editor-body .math-source{color:var(--math-fail);font-family:var(--font-family-mono)}.editor-body .md-fn{margin:3px 0}.editor-body .md-fn-num{margin-right:6px}.editor-body .md-fn-back{color:var(--color-accent);margin-left:5px}.editor-body .md-image{max-width:100%}img{max-width:100%}@media print{body{print-color-adjust:exact;-webkit-print-color-adjust:exact}}"#;
 
 /// 导出外壳/页眉/打印样式（原版 snapshotStyles 的固定部分）。
 /// 打印面内容横向总内缩与原生收敛规格同值（fix_export_geo_converge2，
@@ -765,6 +765,7 @@ pub(crate) fn doc_to_html(
     page_bg: &str,
     assets: &ExportAssets,
     files: &std::collections::HashMap<String, ExportFile>,
+    att_names: &std::collections::HashMap<String, String>,
     cols_anchor: Option<&moment_core::MemoLayout>,
 ) -> String {
     let name = {
@@ -793,16 +794,16 @@ pub(crate) fn doc_to_html(
             if boundary >= 1 && boundary < doc.len() {
                 c.push_str("<div class=\"editor-column\" data-editor-column=\"left\">");
                 for n in &doc[..boundary] {
-                    block_html(n, files, &mut c);
+                    block_html(n, files, att_names, &mut c);
                 }
                 c.push_str("</div><div class=\"editor-column\" data-editor-column=\"right\">");
                 for n in &doc[boundary..] {
-                    block_html(n, files, &mut c);
+                    block_html(n, files, att_names, &mut c);
                 }
                 c.push_str("</div>");
             } else {
                 for n in doc {
-                    block_html(n, files, &mut c);
+                    block_html(n, files, att_names, &mut c);
                 }
             }
             c
@@ -869,10 +870,11 @@ pub(crate) fn doc_to_html(
 fn blocks_content_html(
     doc: &[Node],
     files: &std::collections::HashMap<String, ExportFile>,
+    att_names: &std::collections::HashMap<String, String>,
 ) -> String {
     let mut c = String::new();
     for n in doc {
-        block_html(n, files, &mut c);
+        block_html(n, files, att_names, &mut c);
     }
     c
 }
@@ -930,6 +932,7 @@ pub(crate) fn doc_section_html(
     avatar_url: Option<&str>,
     page_bg: &str,
     files: &std::collections::HashMap<String, ExportFile>,
+    att_names: &std::collections::HashMap<String, String>,
 ) -> String {
     let name = {
         let t = title.trim();
@@ -940,7 +943,7 @@ pub(crate) fn doc_section_html(
         "<section class=\"export-section\" style=\"background-color:{};color:var(--text-main,CanvasText)\"><main class=\"moment-export-shell\">{}<div class=\"editor-body\">{}</div></main></section>",
         moment_core::escape_attr(page_bg),
         manual_header_html(name, subtitle, avatar_url),
-        blocks_content_html(doc, files)
+        blocks_content_html(doc, files, att_names)
     )
 }
 
@@ -1056,16 +1059,30 @@ fn export_link_card_html(node: &Node, is_music: bool, out: &mut String) {
 fn export_file_card_html(
     node: &Node,
     files: &std::collections::HashMap<String, ExportFile>,
+    att_names: &std::collections::HashMap<String, String>,
     out: &mut String,
 ) {
     let f = crate::blocks::file_id(node).and_then(|id| files.get(&id));
+    // 名回退链与编辑页文件行同源：节点名 → 清单
+    // 名（字节缺失时清单名在位不丢，线 AE）→
+    // 本地化回退词（core 模板承接末级）。
+    let node_name = node
+        .name
+        .as_deref()
+        .filter(|s| !s.is_empty())
+        .or_else(|| {
+            crate::blocks::file_id(node)
+                .and_then(|id| att_names.get(&id))
+                .map(String::as_str)
+        })
+        .unwrap_or("");
     out.push_str(&moment_core::export_file_card_html(
         f.is_some(),
         f.map(|x| x.name.as_str()).unwrap_or(""),
         f.map(|x| x.mime.as_str()).unwrap_or(""),
         f.map(|x| x.size as i64).unwrap_or(0),
         f.map(|x| x.data_url.as_str()).unwrap_or(""),
-        node.name.as_deref().unwrap_or(""),
+        node_name,
         &crate::i18n::t("export.att_name"),
         &crate::i18n::t("export.att_download"),
     ));
@@ -1130,6 +1147,22 @@ fn inlines_to_html_atoms(nodes: &[Node]) -> String {
                 }
             } else if matches!(
                 n.node_type.as_deref(),
+                Some("formula" | "mathBlock")
+            ) {
+                // 公式原子面渲染 MathML（线 AE：旧纯
+                // 文本面出裸 tex，与编辑页公式面分
+                // 叉；core 公式面单源）。
+                let display =
+                    n.node_type.as_deref() == Some("mathBlock");
+                out.push_str(&format!(
+                    "<span class=\"{cls}\">{}</span>",
+                    moment_core::export_math_html(
+                        &n.plain_text(),
+                        display
+                    )
+                ));
+            } else if matches!(
+                n.node_type.as_deref(),
                 Some("quote" | "callout" | "heading" | "todo")
             ) {
                 let inner = inlines_to_html_atoms(
@@ -1154,9 +1187,105 @@ fn inlines_to_html_atoms(nodes: &[Node]) -> String {
     out
 }
 
+/// 列表 HTML 递归单点（与 iOS listHTML 同构）：
+/// 项内容 = 非列表子节点行内渲染 + 嵌套子列表
+/// 递归入 li；项自身 text 在首。
+fn list_html(
+    node: &Node,
+    files: &std::collections::HashMap<String, ExportFile>,
+    att_names: &std::collections::HashMap<String, String>,
+) -> String {
+    let ty = node.node_type.as_deref().unwrap_or("");
+    let items: Vec<String> = node
+        .children
+        .as_deref()
+        .unwrap_or(&[])
+        .iter()
+        .map(|it| {
+            let mut kids: Vec<Node> = Vec::new();
+            if let Some(t) = &it.text {
+                kids.push(Node {
+                    text: Some(t.clone()),
+                    ..Default::default()
+                });
+            }
+            let mut nested = String::new();
+            for k in it.children.as_deref().unwrap_or(&[]) {
+                match k.node_type.as_deref() {
+                    Some("bulleted-list" | "numbered-list") => {
+                        nested.push_str(&list_html(k, files, att_names));
+                    }
+                    _ => kids.push(k.clone()),
+                }
+            }
+            format!("{}{}", inlines_to_html_atoms(&kids), nested)
+        })
+        .collect();
+    moment_core::export_list_html(
+        ty == "numbered-list",
+        list_start(node) as i64,
+        &items,
+    )
+}
+
+/// MD 源段落导出渲染（core 解析树单源）：文件表
+/// 转 core 形、标注标题双键（变体名与
+/// md.callout.* 键）同填语言包值。
+fn md_tree_html(
+    text: &str,
+    files: &std::collections::HashMap<String, ExportFile>,
+) -> String {
+    let core_files: std::collections::HashMap<
+        String,
+        moment_core::ExportMdFile,
+    > = files
+        .iter()
+        .map(|(fid, f)| {
+            (
+                fid.clone(),
+                moment_core::ExportMdFile {
+                    name: f.name.clone(),
+                    mime: f.mime.clone(),
+                    data_url: f.data_url.clone(),
+                },
+            )
+        })
+        .collect();
+    let mut titles = std::collections::HashMap::new();
+    for v in ["note", "tip", "important", "warning", "caution"] {
+        titles.insert(
+            v.to_string(),
+            crate::i18n::t(&format!("callout.{v}")),
+        );
+    }
+    // 解析树默认标题键（md.callout.* 语言包同键
+    // 直填，含白名单外样式的默认题）。
+    for k in [
+        "abstract", "bug", "caution", "danger", "example",
+        "failure", "important", "info", "note", "question",
+        "quote", "success", "tip", "todo", "warning",
+    ] {
+        titles.insert(
+            format!("md.callout.{k}"),
+            crate::i18n::t(&format!("md.callout.{k}")),
+        );
+    }
+    moment_core::export_md_tree_html(
+        text,
+        &core_files,
+        false,
+        false,
+        &moment_core::ExportMdTreeLabels {
+            img_failed: crate::i18n::t("export.img_failed"),
+            callout_titles: titles,
+        },
+    )
+}
+
 fn block_html(
     node: &Node,
     files: &std::collections::HashMap<String, ExportFile>,
+    att_names: &std::collections::HashMap<String, String>,
     out: &mut String,
 ) {
     let ty = node.node_type.as_deref().unwrap_or("paragraph");
@@ -1176,42 +1305,50 @@ fn block_html(
             ));
         }
         "quote" => {
-            // 审计 E-16：原版 quote 走 div.note-text 包
-            // blockquote，内容为纯文本转义（不带行内
-            // 标记）、\n→<br>。
-            let t = moment_core::escape_text(&node.plain_text()).replace('\n', "<br>");
-            out.push_str(&moment_core::export_quote_html(&t, true));
+            // 行内标记保真（线 AE 与 iOS 同改判）：编
+            // 辑页引用面渲染标记，兜底走行内渲染单
+            // 点（旧纯文本压平丢粗/斜/码/高亮）。
+            out.push_str(&moment_core::export_quote_html(&inner, true));
         }
         "callout" => {
-            // 审计 E-16：原版 renderBlock 中 callout 与
-            // code_block/列表同组走 note-markdown 臂
-            // （export.js 显式 case，非 default 兜底、
-            // 亦非 quote 的 blockquote 形态）。
-            out.push_str(&format!(
-                "<div class=\"note-text note-markdown\">{inner}</div>"
+            // 变体卡单源（线 AE 统一：旧 note-markdown
+            // 裸 div 丢变体标题/底色，与编辑页标注
+            // 卡分叉；core 模板 + 变体标题语言键与
+            // 编辑面同源）。
+            let v = crate::blocks::callout_variant(node);
+            out.push_str(&moment_core::export_callout_html(
+                v,
+                &crate::i18n::t(&format!("callout.{v}")),
+                &inner,
             ));
         }
         "todo" => {
-            // 审计 E-16：原版 renderBlock 结构——
-            // div.note-text.note-todo[.is-checked] 包
-            // span.todo-checkbox[.is-checked]（勾选含
-            // ✓）+ span.todo-text（纯文本转义、\n→<br>）。
+            // 结构同 E-16；正文行内标记保真（同
+            // quote 臂改判）。
             let c = crate::blocks::todo_checked(node);
-            let t = moment_core::escape_text(&node.plain_text()).replace('\n', "<br>");
             // 勾形分叉：Web 裸 ✓（iOS span 包裹），
             // core 模板 check_html 入参承接。
-            out.push_str(&moment_core::export_todo_html(c, "✓", &t));
+            out.push_str(&moment_core::export_todo_html(c, "✓", &inner));
         }
         "paragraph" => {
-            // 审计 E-16：原版 div.note-text.note-paragraph
-            // 包 renderMarkdownBlock(节点文本)。Rust 无
-            // marked 等价的字符串渲染器，内容沿用
-            // inlines_to_html(children)——此为渲染器差
-            // 非结构差（定论见 scope_batch6_rest E-16）。
-            out.push_str(&moment_core::export_paragraph_html(
-                "note-text note-paragraph",
-                &inner,
-            ));
+            // MD 源段落分发（线 AE，与编辑页预览同
+            // 门：无行内原子 ∧ md_classify 在位）：
+            // 双态 MD 内容存储形 = paragraph + MD
+            // 源文本，编辑页经解析树呈现；兜底旧分
+            // 发按 runs 直出、表格/公式/标题源符号
+            // 字面入导出（列表多选导出恒走本路）—
+            // 改走 core MD 解析树单源渲染。
+            let plain = node.plain_text();
+            if !crate::blocks::has_inline_atom(node)
+                && crate::blocks::md_classify(&plain).is_some()
+            {
+                out.push_str(&md_tree_html(&plain, files));
+            } else {
+                out.push_str(&moment_core::export_paragraph_html(
+                    "note-text note-paragraph",
+                    &inner,
+                ));
+            }
         }
         "image" => {
             let f = crate::blocks::file_id(node).and_then(|id| files.get(&id));
@@ -1272,7 +1409,7 @@ fn block_html(
                     export_img_html(Some(file), "standalone-image", out);
                     out.push_str("</figure>");
                 }
-                _ => export_file_card_html(node, files, out),
+                _ => export_file_card_html(node, files, att_names, out),
             }
         }
         // 图文卡/行（下沉 A：图片链与模板单源 core
@@ -1293,18 +1430,30 @@ fn block_html(
         "link-card" => export_link_card_html(node, false, out),
         "musicCard" => {
             // 带 fileId 的 musicCard 在编辑器里是音频附件
-            // 文件行（blocks.rs 同口径），导出走文件卡；
-            // 其余才是链接/音乐卡。
-            if crate::blocks::file_id(node)
-                .map(|id| files.contains_key(&id))
-                .unwrap_or(false)
-            {
-                export_file_card_html(node, files, out)
+            // 文件行（blocks.rs 同口径），导出走文件卡
+            // （字节缺失亦文件行、名走清单回退，线
+            // AE）；其余才是链接/音乐卡。
+            if crate::blocks::file_id(node).is_some() {
+                export_file_card_html(node, files, att_names, out)
             } else {
                 export_link_card_html(node, true, out)
             }
         }
         "video" => export_video_html(node, files, out),
+        // 块级公式 typed 形：公式面单源（裸 tex
+        // 直出与编辑页公式面分叉，线 AE）。
+        "mathBlock" => {
+            out.push_str(&format!(
+                "<div class=\"note-text\">{}</div>",
+                moment_core::export_math_html(&node.plain_text(), true)
+            ));
+        }
+        "formula" => {
+            out.push_str(&format!(
+                "<div class=\"note-text\">{}</div>",
+                moment_core::export_math_html(&node.plain_text(), false)
+            ));
+        }
         "codeBlock" => {
             // 分叉：Web <pre> 直包（iOS <pre><code>），
             // core nested_code 入参承接。
@@ -1330,19 +1479,11 @@ fn block_html(
         }
         "bulleted-list" | "numbered-list" => {
             // E-17 ①：start>1 出 <ol start="N">（marked
-            // 口径，core export_list_html 单源）。
-            let items: Vec<String> = node
-                .children
-                .as_deref()
-                .unwrap_or(&[])
-                .iter()
-                .map(|it| inlines_to_html_atoms(it.children.as_deref().unwrap_or(&[])))
-                .collect();
-            out.push_str(&moment_core::export_list_html(
-                ty == "numbered-list",
-                list_start(node) as i64,
-                &items,
-            ));
+            // 口径，core export_list_html 单源）；嵌套
+            // 子列表递归入 li（线 AE：旧行内原子面
+            // 把子列表压成芯片、与编辑页嵌套结构
+            // 分叉，与 iOS listHTML 同构）。
+            out.push_str(&list_html(node, files, att_names));
         }
         _ => {
             if !inner.is_empty() {
@@ -1350,6 +1491,29 @@ fn block_html(
             }
         }
     }
+}
+
+/// manifest 附件名表单点（fileId → 名）：MD/HTML
+/// 双导出共用——文件字节缺失时名回退链的清单
+/// 面（编辑页文件行同源，线 AE 补 HTML 面）。
+pub(crate) fn manifest_att_names(
+    manifest_raw: &str,
+) -> std::collections::HashMap<String, String> {
+    let manifest: Value =
+        serde_json::from_str(manifest_raw).unwrap_or(Value::Null);
+    manifest
+        .get("attachments")
+        .and_then(Value::as_object)
+        .map(|atts| {
+            atts.iter()
+                .filter_map(|(fid, e)| {
+                    e.get("name")
+                        .and_then(Value::as_str)
+                        .map(|n| (fid.clone(), n.to_string()))
+                })
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 /// 语义 Markdown 导出门面（导出整链下沉批）：文档
@@ -1365,22 +1529,7 @@ pub(crate) fn memo_to_markdown(
     files: &std::collections::HashMap<String, ExportFile>,
     manifest_raw: &str,
 ) -> String {
-    let manifest: Value =
-        serde_json::from_str(manifest_raw).unwrap_or(Value::Null);
-    let att_names: std::collections::HashMap<String, String> =
-        manifest
-            .get("attachments")
-            .and_then(Value::as_object)
-            .map(|atts| {
-                atts.iter()
-                    .filter_map(|(fid, e)| {
-                        e.get("name")
-                            .and_then(Value::as_str)
-                            .map(|n| (fid.clone(), n.to_string()))
-                    })
-                    .collect()
-            })
-            .unwrap_or_default();
+    let att_names = manifest_att_names(manifest_raw);
     let core_files: std::collections::HashMap<
         String,
         moment_core::ExportMdFile,
@@ -1556,6 +1705,7 @@ mod tests {
             "",
             &assets,
             &std::collections::HashMap::new(),
+            &std::collections::HashMap::new(),
             None,
         );
         assert!(html.contains(
@@ -1575,9 +1725,14 @@ mod tests {
         assert!(html.contains(
             "<div class=\"note-text note-todo\"><span class=\"todo-checkbox\" aria-hidden=\"true\"></span><span class=\"todo-text\">未办</span></div>"
         ));
+        // callout 变体卡单源（线 AE）：变体底色 +
+        // 标题（callout.note）+ 正文，与编辑页标
+        // 注卡同形；负对照旧 note-markdown 裸 div
+        // 不复现。
         assert!(html.contains(
-            "<div class=\"note-text note-markdown\">提示</div>"
+            "<div class=\"note-callout\" style=\"background:var(--callout-note-bg)\"><div class=\"callout-title\">注意</div><div>提示</div></div>"
         ));
+        assert!(!html.contains("note-markdown")); 
     }
 
     /// E-17 ②③：真实列表节点导出——与 measure_e17_list_export
@@ -1715,6 +1870,7 @@ mod tests {
             "",
             &assets,
             &std::collections::HashMap::new(),
+            &std::collections::HashMap::new(),
             None,
         );
         assert!(html.contains("<ol start=\"3\">"), "missing start attr: {html}");
@@ -1834,7 +1990,7 @@ mod tests {
         .unwrap();
         let html = doc_to_html(
             "t", &doc, "", None, "", &bare_assets(),
-            &std::collections::HashMap::new(), None,
+            &std::collections::HashMap::new(), &std::collections::HashMap::new(), None,
         );
         assert!(html.contains("<span class=\"mn-atom mn-atom-quote\">引文</span>"), "{html}");
         assert!(html.contains("mn-atom-callout mn-atom-callout-warning"), "{html}");
@@ -1861,7 +2017,7 @@ mod tests {
         .unwrap();
         let html_lang = doc_to_html(
             "t", &doc_lang, "", None, "", &bare_assets(),
-            &std::collections::HashMap::new(), None,
+            &std::collections::HashMap::new(), &std::collections::HashMap::new(), None,
         );
         assert!(
             html_lang.contains(
@@ -1881,7 +2037,7 @@ mod tests {
         .unwrap();
         let html2 = doc_to_html(
             "t", &plain, "", None, "", &bare_assets(),
-            &std::collections::HashMap::new(), None,
+            &std::collections::HashMap::new(), &std::collections::HashMap::new(), None,
         );
         assert!(!html2.contains("<span class=\"mn-atom"), "{html2}");
         // 扩集逐型导出面（2026-12-12）：heading/todo/列表/
@@ -1901,7 +2057,7 @@ mod tests {
         .unwrap();
         let html3 = doc_to_html(
             "t", &doc3, "", None, "", &bare_assets(),
-            &std::collections::HashMap::new(), None,
+            &std::collections::HashMap::new(), &std::collections::HashMap::new(), None,
         );
         for cls in [
             "mn-atom-heading1", "mn-atom-todo", "mn-atom-bullet",
@@ -1946,6 +2102,7 @@ mod tests {
             "",
             &assets,
             &std::collections::HashMap::new(),
+            &std::collections::HashMap::new(),
             None,
         );
         let hs = html.find("<html").unwrap();
@@ -1962,6 +2119,7 @@ mod tests {
             None,
             "",
             &bare_assets(),
+            &std::collections::HashMap::new(),
             &std::collections::HashMap::new(),
             None,
         );
@@ -2000,6 +2158,7 @@ mod tests {
             "",
             &assets,
             &std::collections::HashMap::new(),
+            &std::collections::HashMap::new(),
             None,
         );
         assert!(
@@ -2024,6 +2183,7 @@ mod tests {
             None,
             "",
             &bare_assets(),
+            &std::collections::HashMap::new(),
             &std::collections::HashMap::new(),
             None,
         );
@@ -2071,7 +2231,7 @@ mod tests {
                 size: 3,
             },
         );
-        let html = doc_to_html("t", &doc, "", None, "", &bare_assets(), &files, None);
+        let html = doc_to_html("t", &doc, "", None, "", &bare_assets(), &files, &std::collections::HashMap::new(), None);
         // 下沉 A 统一：双形带 preload="metadata"
         // （core export_video_html 单源），断言锁
         // 行为（可播 + preload + 源）不锁属性序。
@@ -2125,6 +2285,7 @@ mod tests {
             None,
             "",
             &bare_assets(),
+            &std::collections::HashMap::new(),
             &std::collections::HashMap::new(),
             None,
         );
@@ -2181,6 +2342,7 @@ mod tests {
             "",
             &bare_assets(),
             &std::collections::HashMap::new(),
+            &std::collections::HashMap::new(),
             None,
         );
         // 骨架恰一份、三行齐、锚保留链接本体。
@@ -2234,6 +2396,7 @@ mod tests {
             "",
             &bare_assets(),
             &std::collections::HashMap::new(),
+            &std::collections::HashMap::new(),
             None,
         );
         assert!(html.contains("图片未能导出"), "img placeholder: {html}");
@@ -2266,5 +2429,159 @@ mod tests {
             !css.contains("background:var(--md-face-highlight-bg)}"),
             "mark without color regressed"
         );
+    }
+
+    /// 线 AE 导出抽验：全块型样本（含卡片混排）
+    /// 导出 HTML 兜底 + MD 逐块对照样本块清单
+    /// ——完整性（每块在位）、顺序（与样本序一
+    /// 致）、字段（卡题/副题/来源/封面/文件名）
+    /// 逐项断言；负对照：源符号字面泄漏、整块
+    /// 消失、清单名丢失均判红。样本产物同时落
+    /// 盘供报告截图（AE_EXPORT_DIR 环境变量在位
+    /// 时写 HTML/MD 两份）。
+    #[test]
+    fn export_card_sample_crosscheck() {
+        use super::{doc_to_html, memo_to_markdown, ExportAssets, ExportFile};
+        use moment_core::Node;
+        let doc: Vec<Node> = serde_json::from_str(
+            r#"[
+              {"type":"heading","attrs":{"level":2},"children":[{"text":"抽验标题"}]},
+              {"type":"paragraph","children":[{"text":"正文含 "},{"text":"粗体","bold":true},{"text":" 尾"}]},
+              {"type":"paragraph","children":[{"text":"公式 "},{"type":"formula","children":[{"text":"x^2"}]},{"text":" 尾"}]},
+              {"type":"paragraph","children":[{"text":"| 名称 | 数值 |\n| --- | ---: |\n| 甲 | 1 |\n| 乙 | 2 |"}]},
+              {"type":"paragraph","children":[{"text":"$$E=mc^2$$"}]},
+              {"type":"mathBlock","children":[{"text":"a^2+b^2=c^2"}]},
+              {"type":"table","children":[{"text":"格一"},{"text":"格二"}]},
+              {"type":"quote","children":[{"text":"引","bold":true},{"text":"言"}]},
+              {"type":"todo","attrs":{"checked":true},"children":[{"text":"办","bold":true},{"text":"完"}]},
+              {"type":"callout","calloutType":"warning","children":[{"text":"注意这行"}]},
+              {"type":"codeBlock","attrs":{"lang":"rust"},"children":[{"text":"let x = 1;"}]},
+              {"type":"bulleted-list","children":[
+                {"type":"list-item","children":[{"text":"父项"},
+                  {"type":"bulleted-list","children":[
+                    {"type":"list-item","children":[{"text":"子项"}]}]}]},
+                {"type":"list-item","children":[{"text":"次项"}]}]},
+              {"type":"link-card","url":"https://example.com/a","meta":{"title":"示例站","subtitle":"副标题文","source":"Example","type":"article","cover":"https://img.example/c.png"},"children":[{"text":"卡文"}]},
+              {"type":"musicCard","url":"https://music.example/s","meta":{"title":"歌名","subtitle":"歌手","source":"网易云"},"children":[]},
+              {"type":"musicCard","attrs":{"fileId":"gone1"},"children":[]},
+              {"type":"musicCard","attrs":{"fileId":"aud1"},"url":"https://music.example/t","children":[]},
+              {"type":"imgTextCard","attrs":{"fileId":"img1"},"children":[{"text":"图注文"}]},
+              {"type":"imageTextRow","attrs":{"url":"https://img.example/r.png"},"children":[{"text":"行图注"}]},
+              {"type":"embedCard","children":[{"text":"嵌入文"}]},
+              {"type":"video","url":"https://example.com/clip.mp4"},
+              {"type":"gallery","attrs":{"items":[{"fileId":"img1"},{"url":"https://img.example/g.png"}]}},
+              {"type":"attachment","attrs":{"fileId":"pdf1"}},
+              {"type":"divider"},
+              {"type":"paragraph","children":[{"text":"尾段"}]}
+            ]"#,
+        )
+        .unwrap();
+        let mut files = std::collections::HashMap::new();
+        files.insert("img1".to_string(), ExportFile { name: "图.png".into(), mime: "image/png".into(), data_url: "data:image/png;base64,AAA=".into(), size: 3 });
+        files.insert("aud1".to_string(), ExportFile { name: "歌.mp3".into(), mime: "audio/mpeg".into(), data_url: "data:audio/mpeg;base64,BBBB".into(), size: 4 });
+        files.insert("pdf1".to_string(), ExportFile { name: "报告.pdf".into(), mime: "application/pdf".into(), data_url: "data:application/pdf;base64,CCCC".into(), size: 2048 });
+        let manifest = r#"{"attachments":{"gone1":{"name":"丢失的歌.mp3","type":"audio/mpeg"}}}"#;
+        let assets = ExportAssets {
+            css: String::new(), snapshot_html: None, chrome_html: None,
+            header_height: 0.0, dark: false, vars: Vec::new(),
+            root_font_size: String::new(), layout: "single".to_string(),
+        };
+        let html = doc_to_html("抽验篇", &doc, "", None, "", &assets, &files, &super::manifest_att_names(manifest), None);
+        let md = memo_to_markdown("抽验篇", &doc, &files, manifest);
+        if let Ok(dir) = std::env::var("AE_EXPORT_DIR") {
+            std::fs::create_dir_all(&dir).unwrap();
+            std::fs::write(format!("{dir}/sample.html"), &html).unwrap();
+            std::fs::write(format!("{dir}/sample.md"), &md).unwrap();
+        }
+        // HTML 逐块在位 + 字段 + 顺序（认正文区，
+        // 样式表同名类不入序账）。
+        let html = html
+            .split("<div class=\"editor-body\">")
+            .nth(1)
+            .unwrap_or("")
+            .to_string();
+        let html_wants = [
+            "<h2>抽验标题</h2>",
+            "<b>粗体</b>",
+            "mn-atom-formula\"><span class=\"math-inline\"><math",
+            "<table class=\"md-table\">",
+            "<td style=\"text-align:right\">1</td>",
+            "math-display",
+            "math-display",
+            "格一格二",
+            "<blockquote><b>引</b>言</blockquote>",
+            "<span class=\"todo-text\"><b>办</b>完</span>",
+            "var(--callout-warning-bg)",
+            "<div class=\"callout-title\">警告</div>",
+            "<pre data-lang=\"rust\" class=\"language-rust\">let x = 1;</pre>",
+            "<li>父项<ul><li>子项</li></ul></li>",
+            "lkc-cover-image\" src=\"https://img.example/c.png\"",
+            "lkc-title\">示例站</span>",
+            "lkc-subtitle\">副标题文</span>",
+            "lkc-source-text\">Example</span>",
+            "lkc-title\">歌名</span>",
+            "attachment-name\">丢失的歌.mp3</span>",
+            "attachment-name\">歌.mp3</span>",
+            "itc-text\">图注文</figcaption>",
+            "itr-image\" src=\"https://img.example/r.png\"",
+            "itr-text\">行图注</figcaption>",
+            "<p>嵌入文</p>",
+            "<video controls preload=\"metadata\" src=\"https://example.com/clip.mp4\"",
+            "gallery-image\" src=\"https://img.example/g.png\"",
+            "attachment-name\">报告.pdf</span>",
+            "attachment-meta\">application/pdf · 2.0 KB</span>",
+            "<hr>",
+            "尾段",
+        ];
+        let mut last = 0usize;
+        for w in html_wants {
+            let p = html[last..]
+                .find(w)
+                .map(|o| last + o)
+                .unwrap_or_else(|| panic!("HTML missing/out-of-order {w}"));
+            last = p;
+        }
+        for banned in ["| ---", "$$E=mc^2$$", "[!WARNING]", "attachment://", "mn-atom-bullet", "note-markdown", "<p>a^2+b^2=c^2</p>"] {
+            assert!(!html.contains(banned), "HTML leaked {banned}");
+        }
+        // $$ 段与 typed mathBlock 两处块公式都在位。
+        assert!(html.matches("math-display").count() >= 2, "{html}");
+        // MD 逐块在位 + 顺序。
+        let md_wants = [
+            "## 抽验标题",
+            "正文含 **粗体** 尾",
+            "[[moment-formula:{}\\nx^2]]",
+            "| 名称 | 数值 |",
+            "$$E=mc^2$$",
+            "$$a^2+b^2=c^2$$",
+            "格一格二",
+            "> **引**言",
+            "- [x] **办**完",
+            "> [!WARNING]",
+            "```rust",
+            "- 父项\n  - 子项",
+            "[示例站](https://example.com/a)",
+            "[歌名](https://music.example/s)",
+            "📎 丢失的歌.mp3",
+            "📎 歌.mp3",
+            "说明：图注文",
+            "![图片](https://img.example/r.png)",
+            "说明：行图注",
+            "嵌入文",
+            "[https://example.com/clip.mp4](https://example.com/clip.mp4)",
+            "![图片](https://img.example/g.png)",
+            "📎 报告.pdf",
+            "---",
+            "尾段",
+        ];
+        let mut last = 0usize;
+        for w in md_wants {
+            let p = md[last..]
+                .find(w)
+                .map(|o| last + o)
+                .unwrap_or_else(|| panic!("MD missing/out-of-order {w}:\n{md}"));
+            last = p;
+        }
+        assert!(!md.contains("data:audio"), "MD leaked audio data: {md}");
     }
 }
