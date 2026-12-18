@@ -556,11 +556,11 @@ jobs:
               # 目标卡滚入屏内（横屏一屏约一行余）：
               # 纵滑至景发布 target 为止。
               local i2
-              for i2 in $(seq 1 8); do
+              for i2 in $(seq 1 12); do
                 grep -a -q "gridswipe $1 " "$f" 2>/dev/null && return 0
                 echo "idb scroll gridswipe for $1 try$i2"
-                idb ui swipe --udid "$UDID" 426 320 426 90 || echo "idb scroll FAILED"
-                sleep 2
+                idb ui swipe --udid "$UDID" --duration 0.5 426 300 426 140 || echo "idb scroll FAILED"
+                sleep 3
               done
               grep -a -q "gridswipe $1 " "$f" 2>/dev/null
             }

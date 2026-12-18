@@ -105,7 +105,10 @@ struct MultiGridCardFace<Content: View>: View {
         // 内容卡无投影，裁剪不损卡面。
         .clipShape(RoundedRectangle(
             cornerRadius: Radius.grid))
-        .gesture(swipeDrag)
+        // 与 ScrollView 纵滚同时仲裁：纵向占
+        // 优时滚动照常（卡面拖拽不吞滚动），
+        // 横向占优时本手势捕获揭示。
+        .simultaneousGesture(swipeDrag)
         .onChange(of: store.active) { _, _ in
             closeReveal()
         }

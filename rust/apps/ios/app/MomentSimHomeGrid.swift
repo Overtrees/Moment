@@ -118,6 +118,10 @@ extension ListView {
                 + (DiagLog.shared.today.last {
                     $0.text.contains("HOME grid swipe")
                 }?.text ?? "none")
+                + " tgtY="
+                + "\(Int(rowFrameStore.frames[
+                    targetIdForSnap(phase)]?.midY
+                    ?? -1))"
                 + " cols=\(nav.homeCols)"
                 + " form=\(duo.homeForm.rawValue)"
         }
@@ -146,6 +150,18 @@ extension ListView {
             case 7: return "sim-many-4"
             case 8: return publishedB
                 ? "sim-many-5" : "sim-many-4"
+            case 9: return "sim-many-5"
+            default: return "sim-many-6"
+            }
+        }
+        func targetIdForSnap(_ p: Int) -> String {
+            switch p {
+            case 1, 2: return "sim-many-0"
+            case 3: return "sim-many-1"
+            case 4: return "sim-many-2"
+            case 5, 6: return "sim-many-3"
+            case 7: return "sim-many-4"
+            case 8: return "sim-many-5"
             case 9: return "sim-many-5"
             default: return "sim-many-6"
             }
@@ -297,7 +313,7 @@ extension ListView {
                             stable = 0
                             lastFrame = f
                         }
-                        if stable >= 3 {
+                        if stable >= 2 {
                             published = true
                             let tag = phase == 8
                                 && publishedB
