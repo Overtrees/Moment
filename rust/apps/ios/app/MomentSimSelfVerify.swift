@@ -503,9 +503,10 @@ extension ListView {
             // （FrameMeasure 全局帧，线 S 纪律：
             // SwiftUI 钮无 UIButton 实体、视图树
             // 猎钮恒空）；帧缺失记 FAIL 不发估式
-            // 几何。判读：返回/更多钮心同列（栏
-            // 列右距 20、列宽 56×缩放，钮心距右
-            // 缘 20+28×缩放 ±4）、更多在返回下、
+            // 几何。判读：返回/更多钮心同列对齐
+            // 中心线令牌（钮心距右缘
+            // railCenterFromTrailing=48 ±4，旧右
+            // 距 20 式 53 已退役）、更多在返回下、
             // 返回顶距认安全区顶+chromeTopPad
             // （±4）。
             let backF = EditorView.EditorUI
@@ -525,7 +526,7 @@ extension ListView {
                     + "w=\(Int(moreF.width)) "
                     + "h=\(Int(moreF.height))")
                 let expectCx = duo.winSize.width
-                    - 20 - 28 * duo.chromeScale
+                    - DuoChrome.railCenterFromTrailing
                 let expectTop = duo.insets.top
                     + duo.chromeTopPad
                 let railOK =

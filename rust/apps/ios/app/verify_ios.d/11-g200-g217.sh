@@ -7145,7 +7145,10 @@ need("RD253-55 pickup-preview-padding",
 # titleDock 单点双消费（普通/竖栏同坞）、头像恒
 # 72、竖栏段零 avatarButton。负对照：判定/延展/
 # 双消费任一缺失或头像回迁竖栏即红；非竖栏设
-# 备 hasRail 恒假。
+# 备 hasRail 恒假。中心线改判（2026-12-18 展开
+# 竖钮偏左根治）：字面量 48 改认中心线令牌
+# railCenterFromTrailing（三形态环心像素量测
+# 47.7–48.0），修正式锁令牌形、旧字面量式退役。
 eh253 = rd("MomentEditorHeader.swift")
 rail253 = eh253.split("railHeaderOverlay", 1)[-1].split(
     "headerOverlay", 1)[0]
@@ -7186,7 +7189,9 @@ need("RD253-56 duo-rail-immersive",
      and "chromeScale" in rd("MomentSettings.swift")
      and "var railCenterOffsetX" in rd(
          "MomentDuoRail.swift")
-     and "barTrailing / 2 - 48" in rd(
+     and "railCenterFromTrailing" in rd(
+         "MomentDuoRail.swift")
+     and "barTrailing / 2 - Self.railCenterFromTrailing" in rd(
          "MomentDuoRail.swift")
      and "railOffsetX" in rd(
          "MomentHomeHeader.swift")

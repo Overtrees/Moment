@@ -1383,6 +1383,29 @@ if census @f MomentDuoRail.swift 'duoUnfoldedPortrait' PF 'winSize.width < 768' 
 else
   bad "F30-35 Duo 展开竖判定漂移"
 fi
+# F30-36 竖栏中心线锁（2026-12-18 用户实报展开竖钮偏左）：
+# 系统状态环心距右缘 48 为中心线单点令牌，三形态钮心同对
+# 齐——系统竖栏 offset 认令牌、应用竖栏右距由中心线反推
+# （中心线 − 列宽/2）、网格预留随右距反推（列宽+右距+14）；
+# 旧双源静态量 landscapeRailTrailingPad/Reserve 退役零残
+# 留；消费方（页眉/编辑竖栏）零中心线散布、只读 pad/offset
+# 令牌；景坐标认令牌（sim 景零字面量中心）；CI 像素扫描
+# rail_center_scan 锁环心-钮心 Δ≤1pt。负对照：右距回写死
+# 常数、预留回认静态量、消费方散布中心线、扫描步缺失任一
+# 即红。
+if census @f MomentDuoRail.swift 'railCenterFromTrailing: CGFloat = 48' PF \
+   '- railColumnWidth / 2' PF 'railColumnWidth + railTrailingPad + 14' PF \
+   'barTrailing / 2 - Self.railCenterFromTrailing' PF 'railC=' PF \
+   'landscapeRailTrailingPad' =0F 'landscapeRailReserve' =0F \
+   @f "$HHDR" 'railCenterFromTrailing' =0F \
+   @f MomentEditorHeader.swift 'railCenterFromTrailing' =0F \
+   @f MomentSimKbScenes.swift 'railCenterFromTrailing' PF 'landscapeRailTrailingPad' =0F \
+   @f MomentSimSearchRotate.swift 'railTrailingPad' PF 'landscapeRailTrailingPad' =0F \
+   @f ../../../../.github/workflows/ios-simulator.yml 'rail_center_scan' P; then
+  ok "F30-36 竖栏中心线单点（环心48/右距预留反推/旧静态量退役/像素扫描在位）"
+else
+  bad "F30-36 竖栏中心线漂移或旧右距回潮"
+fi
 # F30-26 搜索形态分流锁（2026-12-11 用户真机终判）：形态判定单点
 # DuoChrome.homeForm（Duo 竖栏 > 手机横屏高≤560 > inline），消费方
 # 只读 homeForm/searchUsesKeyboardCapsule；inline 字段宽焦点派生

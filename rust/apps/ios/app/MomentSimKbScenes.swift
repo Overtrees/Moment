@@ -529,14 +529,14 @@ extension ListView {
                 top = safe.top
                     + DuoChrome.landscapeRailTopPad
                 cx = duo.winSize.width - safe.right
-                    - DuoChrome
-                        .landscapeRailTrailingPad
+                    - duo.railTrailingPad
                     - btn / 2
                 cy = top + btn
                     + DuoChrome.railSpacing + btn / 2
             } else {
                 top = DuoChrome.railTop
-                cx = duo.winSize.width - 48
+                cx = duo.winSize.width
+                    - DuoChrome.railCenterFromTrailing
                 cy = top + btn
                     + DuoChrome.railSpacing + btn / 2
             }

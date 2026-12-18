@@ -81,24 +81,37 @@ final class DuoChrome: ObservableObject {
     var searchUsesKeyboardCapsule: Bool {
         homeForm != .inline
     }
-    /// 手机横屏右侧竖栏几何单点：顶距 20（旧
-    /// 紧凑顶栏顶距 4 贴顶，用户实报）、右距
-    /// 20；内容区右预留 = 右距+钮径 56+间隙
-    /// 14，网格右内距同消费防卡面钻栏下。
+    /// 手机横屏右侧竖栏顶距（旧紧凑顶栏顶距
+    /// 4 贴顶，用户实报）：20。右距与内容预
+    /// 留不再自定常数，统一由中心线令牌反推
+    /// （见 railCenterFromTrailing）。
     static let landscapeRailTopPad: CGFloat = 20
-    static let landscapeRailTrailingPad: CGFloat = 20
-    static let landscapeRailReserve: CGFloat = 90
+
+    /// 竖栏中心线单点：系统状态环心距窗口
+    /// trailing 边 48pt（三形态截图像素圆拟
+    /// 合：折叠 47.84、展开横 48.00、展开竖
+    /// 47.67；折叠全幅 466 环心 x=418 同账）。
+    /// 三竖栏形态钮心恒对齐此线：系统竖栏经
+    /// railCenterOffsetX 探入安全区对齐环心；
+    /// 应用竖栏右距由中心线反推（中心线 −
+    /// 列宽/2），禁各形态自定右距——旧展开
+    /// 竖右距写死 20 致钮心距右缘 53、偏环
+    /// 心 5.2pt（用户 2026-12-18 实报偏左，
+    /// 像素量测环心 621.3pt/钮心 615.8pt）。
+    static let railCenterFromTrailing: CGFloat = 48
 
     /// 竖栏几何令牌单点（三竖栏形态同消费，
     /// 禁消费方按形态散算）：系统竖栏（Duo
     /// 折叠/展开横，trailing 安全区在位）列宽
     /// = 安全区宽、钮列以 offset 探入安全区
-    /// 外对齐系统簇中心线、顶距 railTop 落簇
-    /// 下；应用竖栏（手机横屏/Duo 展开竖，
-    /// 无 trailing 安全区）列宽 = 首页栏钮径
+    /// 外对齐中心线、顶距 railTop 落簇下；
+    /// 应用竖栏（手机横屏/Duo 展开竖，无
+    /// trailing 安全区）列宽 = 首页栏钮径
     /// 56×缩放（编辑钮 46×缩放同列居中、两
-    /// 页钮心同线）、右距 20、offset 0。顶距：
-    /// 手机横屏 20；Duo 展开竖认 chromeTopPad
+    /// 页钮心同线）、右距 = 中心线 − 列宽/2
+    /// （手机横屏 48−28=20 逐值不变；展开竖
+    /// 48−33.04≈15）、offset 0。顶距：手机
+    /// 横屏 20；Duo 展开竖认 chromeTopPad
     /// （状态栏横置于顶、安全区已排除其高，
     /// 钮列与标题坞顶同线）。
     var railColumnWidth: CGFloat {
@@ -112,7 +125,9 @@ final class DuoChrome: ObservableObject {
         return chromeTopPad
     }
     var railTrailingPad: CGFloat {
-        hasRail ? 0 : Self.landscapeRailTrailingPad
+        hasRail ? 0
+            : Self.railCenterFromTrailing
+                - railColumnWidth / 2
     }
     var railOffsetX: CGFloat {
         hasRail ? barTrailing + railCenterOffsetX : 0
@@ -120,12 +135,13 @@ final class DuoChrome: ObservableObject {
     /// 网格内容右预留单点：系统竖栏内容已在
     /// 安全区内、右内距恒 24；应用竖栏须自
     /// 预留列宽+右距+间隙 14 防卡面钻栏下
-    /// （手机横屏 56+20+14=90 与旧
-    /// landscapeRailReserve 逐值等价）。
+    /// （右距随中心线反推：手机横屏
+    /// 56+20+14=90 逐值不变，展开竖
+    /// 66.08+14.96+14≈95，卡右缘与栏列左界
+    /// 间隙恒 14）。
     var railContentReserve: CGFloat {
         hasRail ? 24
-            : railColumnWidth
-                + Self.landscapeRailTrailingPad + 14
+            : railColumnWidth + railTrailingPad + 14
     }
 
     /// 大屏铬面缩放令牌（用户 2026-12-09 裁定，
@@ -193,16 +209,15 @@ final class DuoChrome: ObservableObject {
     static let railTop: CGFloat = 188
     static let railSpacing: CGFloat = 14
 
-    /// 系统簇中心线距窗口 trailing 边 48pt（27.2
-    /// 折叠全幅 466 截图量测：摄像头/时钟/WiFi
-    /// 中心 x=418）。安全区竖栏宽约 84、栏心
-    /// x=424，簇心不在栏心——钮按栏心居中即
-    /// 偏右约 6pt（用户 2026-12-09 实报）。钮列
-    /// 水平修正 = barTrailing/2 − 48，钮心恒对
-    /// 齐簇中心线；首页/编辑/子页竖栏钮同消费
-    /// 此单点，禁各页自算。
+    /// 系统竖栏钮列水平修正：安全区竖栏宽约
+    /// 84、栏心距右缘 42，系统状态环心距右
+    /// 缘 48（railCenterFromTrailing）不在栏
+    /// 心——钮按栏心居中即偏右约 6pt（用户
+    /// 2026-12-09 实报）。修正 = barTrailing/2
+    /// − 中心线，钮心恒对齐环心；首页/编辑/
+    /// 子页竖栏钮同消费此单点，禁各页自算。
     var railCenterOffsetX: CGFloat {
-        barTrailing / 2 - 48
+        barTrailing / 2 - Self.railCenterFromTrailing
     }
 
     /// 大屏顶距令牌：iPhone 基准 7（安全区已含
@@ -269,7 +284,8 @@ final class DuoChrome: ObservableObject {
             + "\(Int(insets.trailing)) rail="
             + "\(hasRail ? 1 : 0) duoP="
             + "\(duoUnfoldedPortrait ? 1 : 0) form="
-            + "\(homeForm.rawValue)")
+            + "\(homeForm.rawValue) railC="
+            + "\(Int(Self.railCenterFromTrailing))")
     }
 }
 

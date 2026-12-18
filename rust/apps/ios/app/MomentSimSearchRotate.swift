@@ -136,8 +136,7 @@ extension ListView {
                 let safe = win?.safeAreaInsets ?? .zero
                 let btn = 56 * duo.chromeScale
                 cx = duo.winSize.width - safe.right
-                    - DuoChrome
-                        .landscapeRailTrailingPad
+                    - duo.railTrailingPad
                     - btn / 2
                 cy = safe.top
                     + DuoChrome.landscapeRailTopPad
