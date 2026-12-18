@@ -117,3 +117,20 @@ Web 950–1129 窗三列封顶目视（云端截图代）。
   5d84f75e）：景判读合并平滑公式与形态期望双锁，
   F30 定向复绿；展开竖 duoRail 宽<高，强制四列谓词
   不受影响。
+
+## 合入与部署账
+
+- 合入 main `22e8c194`（merge(gridsmooth)），推送后
+  main 双轮：moment-rust-web 50263574170 success、
+  ios-simulator 50263574396（核心景，含合并后景判读）。
+- Web 部署：生产戳 `0e92fa6698`（归档
+  `~/workspace/moment-releases/0e92fa6698`，无 key 干净
+  版）；staging 注入天气双 key 后部署，staging 已销毁。
+  verify_live：`LIVE == ARCHIVE 0e92fa6698`（index 剥
+  config 逐字节全等、sw VERSION 一致、25 文件 md5
+  全等、天气双 key 核值 True），生产域网格探针
+  probe_home_grid_cols PASS。
+- 真机终判点（下版包）：横屏首页三列目视不变；日志
+  `HOME grid … cap=856 f4=0`（横屏）与旋转后列数/
+  卡宽平滑；Web 950–1129 窗三列封顶目视（云端截图
+  代，见效果图）。
