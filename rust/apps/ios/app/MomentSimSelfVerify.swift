@@ -485,49 +485,50 @@ extension ListView {
             lines.append(
                 (form == "duoRail" ? "PASS" : "FAIL")
                 + " duoportrait-form")
-            // 右侧竖栏钮帧：窗右 160 带内 ≥40 宽
-            // UIButton 按 y 序（返回在上、更多在
-            // 下）；钮心须在栏列内（右距 20、列宽
-            // 56×缩放）。
-            var btns: [(x: CGFloat, y: CGFloat,
-                        w: CGFloat, h: CGFloat)] = []
-            func hunt(_ v: UIView) {
-                if v is UIButton {
-                    let fr = v.convert(v.bounds,
-                                       to: nil)
-                    if fr.width >= 40
-                        && fr.minX
-                            > duo.winSize.width - 160
-                        && fr.minY < 400 {
-                        btns.append((fr.minX, fr.minY,
-                                     fr.width,
-                                     fr.height))
-                    }
-                }
-                v.subviews.forEach(hunt)
-            }
-            UIApplication.shared.windows
-                .filter { $0.windowLevel == .normal }
-                .forEach(hunt)
-            btns.sort { $0.y < $1.y }
-            for (i, b) in btns.enumerated() {
+            // 右侧竖栏钮帧认逐钮实测帧通道
+            // （FrameMeasure 全局帧，线 S 纪律：
+            // SwiftUI 钮无 UIButton 实体、视图树
+            // 猎钮恒空）；帧缺失记 FAIL 不发估式
+            // 几何。判读：返回/更多钮心同列（栏
+            // 列右距 20、列宽 56×缩放，钮心距右
+            // 缘 20+28×缩放 ±4）、更多在返回下、
+            // 返回顶距认安全区顶+chromeTopPad
+            // （±4）。
+            let backF = EditorView.EditorUI
+                .simCurrent?.backBtnFrame
+            let moreF = EditorView.EditorUI
+                .simCurrent?.moreBtnFrame
+            if let backF, let moreF,
+               backF.width > 0, moreF.width > 0 {
                 lines.append(
-                    "btn\(i) x=\(Int(b.x)) "
-                    + "y=\(Int(b.y)) "
-                    + "w=\(Int(b.w)) h=\(Int(b.h))")
+                    "btn back x=\(Int(backF.minX)) "
+                    + "y=\(Int(backF.minY)) "
+                    + "w=\(Int(backF.width)) "
+                    + "h=\(Int(backF.height))")
+                lines.append(
+                    "btn more x=\(Int(moreF.minX)) "
+                    + "y=\(Int(moreF.minY)) "
+                    + "w=\(Int(moreF.width)) "
+                    + "h=\(Int(moreF.height))")
+                let expectCx = duo.winSize.width
+                    - 20 - 28 * duo.chromeScale
+                let expectTop = duo.insets.top
+                    + duo.chromeTopPad
+                let railOK =
+                    abs(backF.midX - expectCx) <= 4
+                    && abs(moreF.midX - expectCx)
+                        <= 4
+                    && moreF.minY > backF.minY
+                    && abs(backF.minY - expectTop)
+                        <= 4
+                lines.append(
+                    (railOK ? "PASS" : "FAIL")
+                    + " duoportrait-railbtns")
+            } else {
+                lines.append(
+                    "FAIL duoportrait-railbtns"
+                    + " frame-missing")
             }
-            let colW = 56 * duo.chromeScale
-            let colMinX = duo.winSize.width - 20
-                - colW
-            let railOK = btns.count >= 2
-                && btns[0].x >= colMinX - 2
-                && btns[0].x + btns[0].w
-                    <= duo.winSize.width - 18
-                && btns[1].y > btns[0].y
-                && btns[1].x >= colMinX - 2
-            lines.append(
-                (railOK ? "PASS" : "FAIL")
-                + " duoportrait-railbtns")
             if let anchor = svFindAnchor() {
                 let f = anchor.convert(
                     anchor.bounds, to: nil)
