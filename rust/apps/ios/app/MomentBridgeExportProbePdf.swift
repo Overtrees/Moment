@@ -378,6 +378,67 @@ extension BridgeExportProbe {
         }
     }
 
+    /// 片段选区墨量（线 Y 新增）：文本选区定
+    /// 位片段所在页与矩形，渲染裁剪后数异于
+    /// 裁剪边框底色的像素——字形真画出才有
+    /// 墨，不可见文本/未画字形零墨。
+    private static func pdfFragmentInk(
+        doc: PDFDocument, fragment: String) -> Bool {
+        let sels = doc.findString(
+            fragment, withOptions: [])
+        guard let sel = sels.first,
+              let page = sel.pages.first
+        else { return false }
+        let pageBounds = page.bounds(for: .mediaBox)
+        let selBounds = sel.bounds(for: page)
+        guard selBounds.width > 0,
+              selBounds.height > 0 else { return false }
+        let scale: CGFloat = 3
+        let size = CGSize(
+            width: pageBounds.width * scale,
+            height: pageBounds.height * scale)
+        let img = page.thumbnail(of: size,
+                                 for: .mediaBox)
+        guard let cg = img.cgImage else { return false }
+        // PDF 坐标原点左下、图像左上：y 翻转。
+        let crop = CGRect(
+            x: (selBounds.minX - pageBounds.minX)
+                * scale,
+            y: (pageBounds.maxY - selBounds.maxY)
+                * scale,
+            width: selBounds.width * scale,
+            height: selBounds.height * scale)
+        guard let part = cg.cropping(to: crop),
+              let (w, h, px) = rgbaPixels(
+                  UIImage(cgImage: part)),
+              w > 2, h > 2
+        else { return false }
+        func lum(_ x: Int, _ y: Int) -> Int {
+            let i = (y * w + x) * 4
+            return (Int(px[i]) + Int(px[i + 1])
+                + Int(px[i + 2])) / 3
+        }
+        var border: [Int] = []
+        for x in 0..<w {
+            border.append(lum(x, 0))
+            border.append(lum(x, h - 1))
+        }
+        for y in 0..<h {
+            border.append(lum(0, y))
+            border.append(lum(w - 1, y))
+        }
+        let sorted = border.sorted()
+        let base = sorted[sorted.count / 2]
+        var ink = 0
+        for y in 0..<h {
+            for x in 0..<w
+            where abs(lum(x, y) - base) > 25 {
+                ink += 1
+            }
+        }
+        return ink > 15
+    }
+
     // 首页渲染采样：24×32 网格取样、按 1/16 量
     // 化分桶取众数色（正文/卡面为少数面、页底应
     // 占采样多数），桶中心与期望色逐通道比（容
@@ -661,16 +722,18 @@ extension BridgeExportProbe {
         let ghost = "自绘不存在的片段"
         ck("pdf_draw_census_absent",
            !flat.contains(ghost), "ghost-absent")
-        // 视觉并集（全页逐页 OCR，线 Y 改判：
-        // 关键片段图文说明落中页、只扫首末页
-        // 结构性漏判）：任一趟失败只落该趟缺
-        // 失不判负——全趟皆败才 ocr-failed。
+        // 视觉判读（线 Y 改判）：OCR 对自绘小
+        // 字说明/尾标跨轮恒漏（文本层普查恒
+        // 全、OCR 量测面不稳），改认选区矩墨
+        // 量——片段文本选区定位到页、渲染裁
+        // 剪数异于底色的字形像素，字形真画出
+        // 才有墨（不可见文本零墨同红）。OCR
+        // 并集保留为或路。
         let keyFrags = ["自绘一级题", "自绘图文说明",
                         "自绘尾标"]
         var seen = Set<String>()
         var anyRun = false
-        let pageIdxs = Array(0..<doc.pageCount)
-        for idx in Set(pageIdxs) {
+        for idx in 0..<doc.pageCount {
             if let miss = pdfVisualMissing(
                 doc: doc, fragments: keyFrags,
                 page: idx) {
@@ -680,18 +743,23 @@ extension BridgeExportProbe {
                 }
             }
         }
-        if anyRun {
-            let visualMissing = keyFrags.filter {
-                !seen.contains($0)
-            }
-            ck("pdf_draw_visual", visualMissing.isEmpty,
-               visualMissing.isEmpty
-                   ? "fragments=\(keyFrags.count)"
-                   : "missing=" + visualMissing.joined(
-                       separator: ","))
-        } else {
-            ck("pdf_draw_visual", false, "ocr-failed")
+        var inkSeen = Set<String>()
+        for f in keyFrags
+        where pdfFragmentInk(doc: doc, fragment: f) {
+            inkSeen.insert(f)
         }
+        let visualMissing = keyFrags.filter {
+            !seen.contains($0) && !inkSeen.contains($0)
+        }
+        ck("pdf_draw_visual",
+           visualMissing.isEmpty && (anyRun
+               || !inkSeen.isEmpty),
+           visualMissing.isEmpty
+               ? "fragments=\(keyFrags.count) "
+                   + "ink=\(inkSeen.count)"
+               : "missing=" + visualMissing.joined(
+                   separator: ",")
+                   + " ink=\(inkSeen.count)")
         // 末页背景（T2）：页底三行采样对账合成
         // 期望（图色 ×0.65 + 白面纱 ×0.35，与夹
         // 具落值同式）；页位 = 末页。

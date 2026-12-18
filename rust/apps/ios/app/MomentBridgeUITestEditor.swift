@@ -570,9 +570,19 @@ enum UITestShared {
             tv.isFirstResponder
         } done: { focused in
             guard focused else { done(false); return }
+            // 光标落目标段段尾（线 Y 改判：游
+            // 程 tv 的 textStorage 末是游程末段
+            // 尾、非本段尾，恒认段界）。
+            var caret = tv.textStorage.length
+            if let rc = tv.delegate
+                as? RunCoordinator,
+               let seg = rc.runMap.segment(
+                   forBlockId: block.id) {
+                caret = seg.range.location
+                    + seg.range.length
+            }
             tv.selectedRange = NSRange(
-                location: tv.textStorage.length,
-                length: 0)
+                location: caret, length: 0)
             UITestScenarioUndoRedo
                 .typeViaDelegateChain(tv, "\n")
             done(true)
@@ -595,8 +605,17 @@ enum UITestShared {
             guard sent else { done(false, []); return }
             let acc = mid()
             ctx.poll(timeoutMs: 5000) {
-                ed.tvForBlock(block.id)?.text
-                    == block.text
+                guard let t = ed.tvForBlock(block.id)
+                else { return false }
+                if t.text == block.text { return true }
+                guard let rc = t.delegate
+                    as? RunCoordinator,
+                      let seg = rc.runMap.segment(
+                          forBlockId: block.id)
+                else { return false }
+                return (t.textStorage.string
+                    as NSString).substring(
+                        with: seg.range) == block.text
             } done: { converged in
                 guard converged else {
                     done(false, acc)

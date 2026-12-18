@@ -238,11 +238,12 @@ enum UITestScenarioEnterSplit {
                     "…乙丙 | 空",
                     "\(tail.text) | "
                         + "\(nb?.text ?? "none")"))
+                // 会话落地认 editingBlockId（focus
+                // 意图投递后退役、不作判据）。
                 out.assertions.append(a(
                     "session_landed_on_new",
                     nb != nil
-                        && ed.editingBlockId == nb?.id
-                        && ed.focusBlockId == nb?.id,
+                        && ed.editingBlockId == nb?.id,
                     nb?.id ?? "none",
                     "editing="
                         + "\(ed.editingBlockId ?? "nil")"))

@@ -115,6 +115,28 @@ enum UITestScenarioMdDualStateCycles {
         }
         let c = cases[idx]
         var acc = acc
+        // 空段首插产原子集（quote/callout/
+        // code/math）：空段选入产原子非骨架，
+        // forge 面改整段选区入口（种子文全选
+        // 回 forge），余项空段选入 + 键入。
+        if EditorModel.emptyHeadAtomActs
+            .contains(c.act) {
+            selectForge(ctx, ed, block,
+                        "种子文", c.act) {
+                var acc = acc
+                acc.append(a(
+                    "forge_\(c.act)_editing",
+                    ed.isMdEditing(block), "editing",
+                    "editing="
+                        + "\(ed.editingBlockId ?? "nil")"))
+                acc.append(a(
+                    "forge_\(c.act)_text",
+                    block.text == c.want, c.want,
+                    block.text))
+                proceed(acc)
+            }
+            return
+        }
         UITestShared.feedBlockText(
             ed, block, "/")
         ed.applySlash(c.act)
@@ -250,10 +272,19 @@ enum UITestScenarioMdDualStateCycles {
                 "editing="
                     + "\(ed.editingBlockId ?? "nil")"))
             // 视图与模型收敛后发第二拍（空项/
-            // 空行提交）。
+            // 空行提交；收敛认段文本同值）。
             ctx.poll(timeoutMs: 5000) {
-                ed.tvForBlock(block.id)?.text
-                    == block.text
+                guard let t = ed.tvForBlock(block.id)
+                else { return false }
+                if t.text == block.text { return true }
+                guard let rc = t.delegate
+                    as? RunCoordinator,
+                      let seg = rc.runMap.segment(
+                          forBlockId: block.id)
+                else { return false }
+                return (t.textStorage.string
+                    as NSString).substring(
+                        with: seg.range) == block.text
             } done: { converged in
                 guard converged else {
                     var fail = acc1

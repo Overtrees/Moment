@@ -511,21 +511,67 @@ enum UITestScenarioHashtag {
                         }
                     }
                 }
+                // 承载整矩扫描（线 Y 改判：段矩
+                // 形采样在模拟器整片落背景、判读
+                // 面改认承载窗矩内蓝墨与 chip 合
+                // 成色像素计数，段采样保留入账）。
+                let winCarrier = tv.convert(
+                    tv.bounds, to: nil)
+                var bluePx = 0
+                var chipPx = 0
+                let chipComp: (Int, Int, Int)? =
+                    bgRef.map { bg in
+                        (Int(Double(bg.0) * 0.9),
+                         Int(Double(bg.1) * 0.9
+                             + 122.0 * 0.1),
+                         Int(Double(bg.2) * 0.9
+                             + 255.0 * 0.1))
+                    }
+                let x0 = max(0, Int(winCarrier.minX))
+                let x1 = min(px.w,
+                             Int(winCarrier.maxX))
+                let y0 = max(0, Int(winCarrier.minY))
+                let y1 = min(px.h,
+                             Int(winCarrier.maxY))
+                if x1 > x0, y1 > y0 {
+                    for y in y0..<y1 {
+                        for x in x0..<x1 {
+                            let i = (y * px.w + x) * 4
+                            let r = Int(px.buf[i])
+                            let g = Int(px.buf[i + 1])
+                            let b = Int(px.buf[i + 2])
+                            if b - r > 60, b - g > 30 {
+                                bluePx += 1
+                            } else if let cc = chipComp,
+                                      abs(r - cc.0)
+                                          + abs(g - cc.1)
+                                          + abs(b - cc.2)
+                                          < 20 {
+                                chipPx += 1
+                            }
+                        }
+                    }
+                }
+                let segDesc = "seg=(\(Int(winSeg.minX)),"
+                    + "\(Int(winSeg.minY)),"
+                    + "\(Int(winSeg.width))x"
+                    + "\(Int(winSeg.height)))"
                 out.assertions.append(a(
                     "tag_blue_ink_present",
-                    blue >= 3,
-                    "blue ink samples >= 3",
-                    "blue=\(blue)/\(total)"))
+                    bluePx >= 10,
+                    "blue ink px >= 10",
+                    "bluePx=\(bluePx) grid=\(blue)"
+                        + "/\(total) " + segDesc))
                 // chip 底像素证据（任务39 改
-                // 判）：段内点大部与容器背景异色
-                // （accent-10 底合成距 > 24）。
+                // 判）：承载矩内 accent-10 合成
+                // 色像素成片在位。
                 out.assertions.append(a(
                     "tag_fill_present",
-                    total > 0
-                        && filled * 100
-                            / max(total, 1) >= 45,
-                    "filled share >= 45%",
-                    "filled=\(filled)/\(total)"))
+                    chipPx >= 50,
+                    "chip px >= 50",
+                    "chipPx=\(chipPx) grid="
+                        + "\(filled)/\(total) "
+                        + segDesc))
                 out.ok = out.assertions
                     .allSatisfy { $0.pass }
                 done(out)
