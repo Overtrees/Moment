@@ -139,8 +139,15 @@ def scan_workflow_dedup(text):
 def scan_ios_sim_boot(text):
     """冷 daemon 不变量：launch_app 单源重试面，
     禁 launch 30s alarm 直调（run 48999938224 整步
-    142）；bootstatus -b 恒 142 不得作 booted 硬门。"""
+    142）；bootstatus -b 恒 142 不得作 booted 硬门。
+    线 AB 改判：launch_app 定义单源在
+    scripts/sim_ci_lib.sh（workflow 三 job 同源
+    source），计数认 workflow+lib 合并面。"""
     bad = []
+    lib_path = ROOT / "scripts/sim_ci_lib.sh"
+    lib = lib_path.read_text(encoding="utf-8") \
+        if lib_path.exists() else ""
+    both = text + "\n" + lib
     # 并发分组锁（2026-12-15）：group 须含 event_name 与
     # inputs.targets/audit，push 与 dispatch、不同拆分组合
     # 不得同组互取消/串行（audit queued 72 分钟前科）。
@@ -150,7 +157,7 @@ def scan_ios_sim_boot(text):
             or "inputs.targets" not in grp[0] \
             or "inputs.audit" not in grp[0]:
         bad.append("concurrency 分组未按 event+targets+audit 拆")
-    if text.count("launch_app()") != 1:
+    if both.count("launch_app()") != 1:
         bad.append("launch_app 定义缺失/重复")
     # 行为锁（2026-12-16 改判）：audit 景循环新增
     # launch_app 调用点后写死 ==2 误杀；不变量是
@@ -159,9 +166,9 @@ def scan_ios_sim_boot(text):
     # 首试+重试），调用点 >=2（audit/core 两分支）。
     if text.count('launch_app "$UDID"') < 2:
         bad.append("audit/core 分支未走 launch_app")
-    if text.count("xcrun simctl launch") != 2:
+    if both.count("xcrun simctl launch") != 2:
         bad.append("simctl launch 直调回潮（须 launch_app 单源）")
-    if "bounded 30 xcrun simctl launch" in text:
+    if "bounded 30 xcrun simctl launch" in both:
         bad.append("launch 30s alarm 直调回潮（须 launch_app）")
     if "boot_ready" in text:
         bad.append("bootstatus 硬门回潮（恒 142，误杀）")
