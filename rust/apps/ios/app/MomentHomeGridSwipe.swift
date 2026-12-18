@@ -350,11 +350,20 @@ struct GridPanBridge: UIViewRepresentable {
     final class BridgeView: UIView {
         weak var coordinator: Coordinator?
         private weak var installedSV: UIScrollView?
+        /// 入树等待登记（与 HomeScrollProbe 同
+        /// 式）：滚动视图未落定或形态切换重建
+        /// 时逐帧复查，达成即安装——安装时机不
+        /// 依赖 SwiftUI 更新节拍。
+        private var treeWait: ViewTreeWait.Token?
 
         override func didMoveToWindow() {
             super.didMoveToWindow()
             if window == nil {
                 installedSV = nil
+                if let t = treeWait {
+                    ViewTreeWait.shared.cancel(t)
+                    treeWait = nil
+                }
             } else {
                 tryInstall()
             }
@@ -367,9 +376,31 @@ struct GridPanBridge: UIViewRepresentable {
                sv.window != nil {
                 return
             }
+            installedSV = nil
             guard let root = owningRootView(),
                   let sv = Self.findScroll(root)
-            else { return }
+            else {
+                if treeWait == nil {
+                    treeWait = ViewTreeWait.shared.wait(
+                        condition: { [weak self] in
+                            guard let self,
+                                  let root =
+                                    self.owningRootView()
+                            else { return false }
+                            return Self.findScroll(root)
+                                != nil
+                        },
+                        action: { [weak self] in
+                            self?.treeWait = nil
+                            self?.tryInstall()
+                        })
+                }
+                return
+            }
+            if let t = treeWait {
+                ViewTreeWait.shared.cancel(t)
+                treeWait = nil
+            }
             installedSV = sv
             coordinator.install(on: sv)
         }
