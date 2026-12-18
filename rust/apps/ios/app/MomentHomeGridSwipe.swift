@@ -373,27 +373,19 @@ struct GridPanBridge: UIViewRepresentable {
 
         func tryInstall() {
             guard window != nil,
-                  let coordinator else { return }
-            if let sv = installedSV,
-               sv.window != nil,
-               let root = owningRootView(),
-               Self.findScroll(root) === sv {
-                armWait()
-                return
+                  let coordinator,
+                  let root = owningRootView()
+            else { return }
+            // 识别器挂宿主视图（入窗即装、恒在
+            // 命中链上），滚动视图只作纵滚 pan
+            // 失败关系绑定对象、重建时重绑——
+            // 收触不依赖滚动视图落定时机。
+            coordinator.install(on: root)
+            if let sv = Self.findScroll(root),
+               sv !== installedSV {
+                installedSV = sv
+                coordinator.bindScrollPan(sv)
             }
-            installedSV = nil
-            guard let root = owningRootView(),
-                  let sv = Self.findScroll(root)
-            else {
-                armWait()
-                return
-            }
-            if let t = treeWait {
-                ViewTreeWait.shared.cancel(t)
-                treeWait = nil
-            }
-            installedSV = sv
-            coordinator.install(on: sv)
             armWait()
         }
 
@@ -470,27 +462,40 @@ struct GridPanBridge: UIViewRepresentable {
             self.isGrid = isGrid
         }
 
-        func install(on sv: UIScrollView) {
-            if self.sv === sv, hPan != nil { return }
-            self.sv = sv
+        private weak var rootView: UIView?
+
+        func install(on root: UIView) {
+            rootView = root
+            if hPan != nil { return }
             let pan = UIPanGestureRecognizer(
                 target: self,
                 action: #selector(handlePan(_:)))
             pan.delegate = self
             pan.maximumNumberOfTouches = 1
-            sv.addGestureRecognizer(pan)
-            sv.panGestureRecognizer.require(toFail: pan)
+            root.addGestureRecognizer(pan)
             hPan = pan
             let tapG = UITapGestureRecognizer(
                 target: self,
                 action: #selector(handleTap(_:)))
             tapG.delegate = self
-            tapG.require(toFail: sv.panGestureRecognizer)
             tapG.require(toFail: pan)
-            sv.addGestureRecognizer(tapG)
+            root.addGestureRecognizer(tapG)
             tap = tapG
             DiagLog.shared.log(.info,
                 "HOME grid panbridge install"
+                + " src=grid")
+        }
+
+        func bindScrollPan(_ sv: UIScrollView) {
+            self.sv = sv
+            guard let pan = hPan else { return }
+            sv.panGestureRecognizer.require(toFail: pan)
+            tap?.require(
+                toFail: sv.panGestureRecognizer)
+            DiagLog.shared.log(.info,
+                "HOME grid panbridge bind"
+                + " w=\(Int(sv.bounds.width))"
+                + " h=\(Int(sv.bounds.height))"
                 + " src=grid")
         }
 
@@ -533,11 +538,10 @@ struct GridPanBridge: UIViewRepresentable {
             _ g: UIGestureRecognizer) -> Bool {
             guard g === hPan,
                   let pan = g as? UIPanGestureRecognizer,
-                  let sv,
                   let id = candidateId else {
                 return g !== hPan
             }
-            let t = pan.translation(in: sv)
+            let t = pan.translation(in: rootView)
             let horizontal = abs(t.x) >= abs(t.y)
             DiagLog.shared.log(.trace,
                 "HOME grid panbridge begin horiz="
@@ -558,15 +562,15 @@ struct GridPanBridge: UIViewRepresentable {
 
         @objc private func handlePan(
             _ pan: UIPanGestureRecognizer) {
-            guard let sv, let id = candidateId
+            guard let id = candidateId
             else { return }
             let state = store.gridSwipeState(for: id)
-            let tx = pan.translation(in: sv).x
+            let tx = pan.translation(in: rootView).x
             switch pan.state {
             case .changed:
                 state.applyDrag(dx: tx)
             case .ended:
-                let vx = pan.velocity(in: sv).x
+                let vx = pan.velocity(in: rootView).x
                 state.endDrag(
                     predictedDx: tx + vx * 0.25,
                     store: store, id: id)
