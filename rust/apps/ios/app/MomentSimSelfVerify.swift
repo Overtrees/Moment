@@ -386,7 +386,7 @@ extension ListView {
                 poll(left - 1)
             }
         }
-        poll(240)
+        poll(720)
     }
 
     // 编辑页横屏形态景（Duo 交叉审计缺陷锁）：

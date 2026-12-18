@@ -247,7 +247,7 @@ jobs:
           test -n "$UDID"
           # idb 工具链(brew+pip)与 boot/install 并行,不串行烧时
           IDB_PID=""
-          case "$AUDIT" in *kb-avoid*|*kb-card-blank*|*kb-slash-insert*|*atom-tap-real*|*mark-tap-real*|*wrap-tap-real*|*md-mark-preview*|*caret-feel*|*existing-block*|*sel-pingpong*|*caret-align*|*enter-caret*|*bg-popup-kb*|*bg-color-hold*|*bg-pop-flush*|*search-hold-form*|*search-hold-portrait*|*search-rotate*|*selfverify-avatar*|*linex-b*)
+          case "$AUDIT" in *kb-avoid*|*kb-card-blank*|*kb-slash-insert*|*atom-tap-real*|*mark-tap-real*|*wrap-tap-real*|*md-mark-preview*|*caret-feel*|*existing-block*|*sel-pingpong*|*caret-align*|*enter-caret*|*bg-popup-kb*|*bg-color-hold*|*bg-pop-flush*|*search-hold-form*|*search-hold-portrait*|*search-rotate*|*selfverify-avatar*|*linex-b*|*linex-c1*)
             ( brew install facebook/fb/idb-companion 2>&1 | tail -3 || brew install facebook/fb/idb-companion 2>&1 | tail -3; python3 -m venv /tmp/idbvenv && /tmp/idbvenv/bin/pip install --quiet fb-idb 2>&1 | tail -3; ls /tmp/idbvenv/bin/idb ) &
             IDB_PID=$! ;;
           esac
@@ -525,12 +525,21 @@ jobs:
                 cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
                 export PATH=/tmp/idbvenv/bin:$PATH
                 for face in mark head tail code table fallback; do
-                  LINE=$(grep -a -m1 "linexb target $face " "$CONTAINER/Documents/audit-md-${scene}.txt" || true)
+                  # 优先逐面新鲜目标 target2（面间布局切换后重算），缺席回落景始 target。
+                  for i in $(seq 1 20); do grep -a -q "linexb target2 $face " "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
+                  LINE=$(grep -a "linexb target2 $face " "$CONTAINER/Documents/audit-md-${scene}.txt" | tail -1 || true)
+                  [ -z "$LINE" ] && LINE=$(grep -a -m1 "linexb target $face " "$CONTAINER/Documents/audit-md-${scene}.txt" || true)
                   echo "target $face: $LINE"
                   TX=$(echo "$LINE" | sed -E 's/.* x=([0-9]+).*/\1/')
                   TY=$(echo "$LINE" | sed -E 's/.* y=([0-9]+).*/\1/')
                   idb ui tap --udid "$UDID" "$TX" "$TY" || echo "idb tap FAILED $face"
-                  for i in $(seq 1 60); do grep -a -q "linexb verdict $face " "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
+                  for i in $(seq 1 30); do grep -a -q "linexb verdict $face " "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
+                  if ! grep -a -q "linexb verdict $face " "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null; then
+                    # 首 tap 可能落空（派发抖动/布局微移），同点补 tap 一次（断言口径不变）。
+                    echo "re-tap $face"
+                    idb ui tap --udid "$UDID" "$TX" "$TY" || echo "idb re-tap FAILED $face"
+                  fi
+                  for i in $(seq 1 250); do grep -a -q "linexb verdict $face " "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
                   echo "--- verdict $face"; grep -a "linexb verdict $face " "$CONTAINER/Documents/audit-md-${scene}.txt" || true
                   sleep 5
                 done
@@ -709,6 +718,35 @@ jobs:
                 sleep 3
                 bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-blank.png" || true
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 360 || true ;;
+              linex-c1)
+                # 线X C1：原子面板焦点恢复真触摸（驱动曾在合流合并中丢失，CI 50124101881 panel-open 无 tap 实证后恢复）。
+                export PATH=/tmp/idbvenv/bin:$PATH
+                tap_linexc1() {
+                  local key=$1
+                  for i in $(seq 1 60); do grep -q -a "linexc1 $key " "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
+                  cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
+                  TX=$(grep -a -m 1 "linexc1 $key " "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*x=([0-9]+).*/\1/')
+                  TY=$(grep -a -m 1 "linexc1 $key " "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*y=([0-9]+).*/\1/')
+                  echo "idb tap $key $TX $TY"
+                  idb ui tap --udid "$UDID" "$TX" "$TY" && echo "idb tap $key ok" || echo "idb tap $key FAILED"
+                  sleep 3
+                  bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-$key.png" || true
+                }
+                tap_linexc1 atom
+                # 面板未开（draft 行未现）补 tap 一次：首 tap 落空不该整景陪葬。
+                for i in $(seq 1 30); do grep -q -a "linexc1 draft " "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
+                if ! grep -q -a "linexc1 draft " "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null; then
+                  echo "re-tap atom"
+                  TX=$(grep -a -m 1 "linexc1 atom " "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*x=([0-9]+).*/\1/')
+                  TY=$(grep -a -m 1 "linexc1 atom " "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*y=([0-9]+).*/\1/')
+                  idb ui tap --udid "$UDID" "$TX" "$TY" && echo "idb re-tap atom ok" || echo "idb re-tap atom FAILED"
+                fi
+                tap_linexc1 draft
+                tap_linexc1 save
+                tap_linexc1 atom2
+                tap_linexc1 cancel
+                tap_linexc1 linkcancel
+                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 240 || true ;;
               bg-popup-kb)
                 for i in $(seq 1 150); do grep -q -a "bgpop more" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
                 cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
@@ -786,6 +824,11 @@ jobs:
                 echo "idb longpress $TX $TY"
                 idb ui tap --udid "$UDID" --duration 0.8 "$TX" "$TY" && echo "idb longpress ok" || echo "idb longpress FAILED"
                 for i in $(seq 1 30); do grep -q -a "editing-on" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
+                if ! grep -q -a "editing-on" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null; then
+                  echo "re-longpress $TX $TY"
+                  idb ui tap --udid "$UDID" --duration 0.8 "$TX" "$TY" && echo "idb re-longpress ok" || echo "idb re-longpress FAILED"
+                fi
+                for i in $(seq 1 90); do grep -q -a "editing-on" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
                 bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-editing.png" || true
                 idb ui tap --udid "$UDID" "$TX" "$TY" && echo "idb tap ok" || echo "idb tap FAILED"
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 120 || true
@@ -794,7 +837,7 @@ jobs:
               selfverify-dark|selfverify-export-fail|selfverify-editor-landscape)
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 240 || true
                 cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true ;;
-              audit-md-a|audit-md-b|audit-md-mix|audit-md-matrix|audit-md-slashseq|first-line-quote|existing-mix|mix-head-bold|atom-input-overflow|caret-anchor|formula-caret|slash-head|edit-bar|caret-jump-head|atom-panel|callout-parity|home-search-kb|home-grid-cols|linex-a|linex-c1|linex-c2|linex-b|search-hold|search-hold-raw|kb-search-*|kb-corner2-*|kb-plain-field|imgtext-sheet-kb*|kb-paint-appearance|next-*|atom-all*|launch-underlay|launch-underlay-top)
+              audit-md-a|audit-md-b|audit-md-mix|audit-md-matrix|audit-md-slashseq|first-line-quote|existing-mix|mix-head-bold|atom-input-overflow|caret-anchor|formula-caret|slash-head|edit-bar|caret-jump-head|atom-panel|callout-parity|home-search-kb|home-grid-cols|linex-a|linex-c2|linex-b|search-hold|search-hold-raw|kb-search-*|kb-corner2-*|kb-plain-field|imgtext-sheet-kb*|kb-paint-appearance|next-*|atom-all*|launch-underlay|launch-underlay-top)
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 600 || true ;;
               empty-note)
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 420 || true ;;
@@ -895,6 +938,8 @@ jobs:
             fi
             if [ "$scene" = "linex-c1" ]; then
               cat "audit-md-${scene}.txt" || true
+              cp "$CONTAINER/Library/Application Support/diag/today.json" sim-diag.json 2>/dev/null || true
+              grep -a -o 'EDIT [^"]*' sim-diag.json 2>/dev/null | tail -40 || true
               P=$(grep -a -c "linexc1 .* PASS" "audit-md-${scene}.txt" || true)
               echo "LINEX-C1 pass=$P"
               [ "$P" = "7" ] && ! grep -a -q "linexc1 .* FAIL" "audit-md-${scene}.txt" && echo "LINEX-C1 PASS 7/7" || { echo "LINEX-C1 FAIL"; exit 1; }

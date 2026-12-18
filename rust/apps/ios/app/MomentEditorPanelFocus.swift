@@ -126,25 +126,57 @@ extension EditorModel {
                 "EDIT panel focus \(bid) "
                 + "became=\(became) src=panel")
             // SwiftUI 焦点辞让竞速兜底：面板移除
-            // 拍可能把刚夺的焦再辞掉（link-cancel
-            // 景 fr=0），下一拍仍未持焦则再夺+投递。
+            // 动画完成拍可能把刚夺的焦再辞掉
+            // （link-cancel 景 fr=0，CI
+            // 50151057696：close 同拍 FR 在位、
+            // 移除落定后被辞，下一拍重试见 FR
+            // 在位而跳过）。延 0.35s 待移除落定
+            // 再判；辞焦可能连带清 focusBlockId，
+            // 认领条件认 editingBlockId 同块并
+            // 回写 focusBlockId。
             if became != 2 {
-                DispatchQueue.main.async {
-                    [weak self] in
-                    guard let self,
-                          self.focusBlockId == bid,
-                          let tv = self.tvForBlock(bid),
-                          !tv.isFirstResponder
+                // 有界重试链：移除落定与 handoff
+                // 重建都可能在夺焦后辞焦（CI
+                // 50156369926：+0.35s 时 FR 在位
+                // 跳过、handoff 后 FR 丢失）。逐拍
+                // 复判至持焦或焦点意图被取代。
+                func retry(_ attempt: Int) {
+                    let delays: [Double] =
+                        [0.35, 0.9, 1.8, 3.5]
+                    guard attempt < delays.count
                     else { return }
-                    let ok = tv.becomeFirstResponder()
-                    self.presentRun(
-                        anchorId: bid,
-                        reason: "panel-close-retry")
-                    DiagLog.shared.log(.info,
-                        "EDIT panel focus \(bid) "
-                        + "retry=\(ok ? 1 : 0) "
-                        + "src=panel")
+                    DispatchQueue.main.asyncAfter(
+                        deadline: .now()
+                            + delays[attempt]) {
+                        [weak self] in
+                        guard let self,
+                              self.focusBlockId == bid
+                                || self.editingBlockId
+                                    == bid
+                                || self.slashBlockId
+                                    == bid,
+                              let tv = self
+                                  .tvForBlock(bid)
+                        else { return }
+                        // 持焦也续链：辞焦可能晚于
+                        // 本拍（CI 50161368926：重试
+                        // 拍 FR 在位、链停后被辞）。
+                        if !tv.isFirstResponder {
+                            self.focusBlockId = bid
+                            let ok = tv
+                                .becomeFirstResponder()
+                            self.presentRun(
+                                anchorId: bid,
+                                reason: "panel-close-retry")
+                            DiagLog.shared.log(.info,
+                                "EDIT panel focus \(bid) "
+                                + "retry=\(ok ? 1 : 0) "
+                                + "n=\(attempt) src=panel")
+                        }
+                        retry(attempt + 1)
+                    }
                 }
+                retry(0)
             }
         }
         DiagLog.shared.log(.info,
