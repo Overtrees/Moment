@@ -498,7 +498,8 @@ jobs:
               # (可空，缺省 dist/2)：自卡内起滑向
               # 左，旋转映射回落。起滑须钳入靶卡
               # 内（过拖 340 对称起滑越卡缘落邻卡）。
-              local dist=$1 dur=$2 soff=${3:-$((dist/2))}
+              local dist=$1 dur=$2
+              local soff=${3:-$((dist/2))}
               for rot in win win win rotA rotB; do
                 if [ "$WW" -le "$WH" ] && [ "$rot" != "win" ]; then break; fi
                 case $rot in
