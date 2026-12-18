@@ -14,8 +14,10 @@ from PIL import Image
 def load(path):
     im = Image.open(path).convert("RGB")
     w, h = im.size
-    # pt 宽按形态图宽推：截图物理宽/3（@3x）或 /2（@2x）
-    scale = 3 if w >= 1200 else 2
+    # pt 宽按已知设备宽匹配倍率（iPad @2x 2064px=1032pt，
+    # 旧 w>=1200→@3x 误判使 iPad 量测全缩 2/3）
+    scale = min((2, 3), key=lambda s: min(
+        abs(w / s - pt) for pt in (402, 466, 669, 874, 951, 1032, 1376)))
     return im, w, h, scale
 
 
