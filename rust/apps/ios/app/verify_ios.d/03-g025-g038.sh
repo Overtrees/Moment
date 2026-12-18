@@ -1425,6 +1425,18 @@ if census @f MomentSubpageLayout.swift 'headerAlign' PF 'homeForm == .inline' PF
 else
   bad "F30-37 子页页头对齐漂移"
 fi
+# F30-38 双列内容宽谓词（线 AD 改判）：双列判定
+# 单点认内容可用宽 ≥2×260+槽距（不认方向），
+# 设置/回收/卡片三消费同谓词；内容框消费竖栏
+# 尾距补差防卡面钻钮下；双列扫描入 CI（展开
+# 竖/iPad 竖双列+折叠/手机竖屏单列负对照）。
+# 负对照口径：谓词改回档位判定（self==.large）
+# 或补差消费删去，本锁红。
+if grep -q "static let minColumnWidth: CGFloat = 260" rust/apps/ios/app/MomentSubpageLayout.swift && grep -q "func twoColumn(" rust/apps/ios/app/MomentSubpageLayout.swift && grep -q "twoColumn(.wide, gutter: 28)" rust/apps/ios/app/MomentSubpageLayout.swift && grep -q "twoColumn(.wide, gutter: 20)" rust/apps/ios/app/MomentSubpageLayout.swift && grep -q "railTrailingExtra" rust/apps/ios/app/MomentSubpageLayout.swift && grep -q "settings_twocol_scan.py" .github/workflows/ios-simulator.yml; then
+  ok "F30-38 双列内容宽谓词单点（260 下限+三消费同源+尾距补差+双列扫描入 CI）"
+else
+  bad "F30-38 双列内容宽谓词缺（minColumnWidth/twoColumn/补差/扫描步缺一）"
+fi
 # F30-26 搜索形态分流锁（2026-12-11 用户真机终判）：形态判定单点
 # DuoChrome.homeForm（Duo 竖栏 > 手机横屏高≤560 > inline），消费方
 # 只读 homeForm/searchUsesKeyboardCapsule；inline 字段宽焦点派生

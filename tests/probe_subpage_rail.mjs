@@ -32,8 +32,30 @@ const settingsBody = `
 <div style="background:var(--primary-bg);min-height:100vh">
 <button class="editor-fab left" id="back">‹</button>
 <div class="page-title compact" id="title">设置</div>
-<div class="page-content"><div class="backup-card"><div class="set-row"><span>外观</span></div></div></div>
+<div class="page-content cq"><div class="set-groups">
+<div class="set-group set-g-appearance" id="gAppearance"><div class="section-header section-head-tight">外观</div><div class="backup-card"><div class="set-row"><span>外观</span></div></div><div class="page-gap"></div></div>
+<div class="set-group set-g-data" id="gData"><div class="section-header section-head-tight">数据</div><div class="backup-card"><div class="set-row"><span>备份</span></div></div><div class="page-gap"></div></div>
+<div class="set-group set-g-tips" id="gTips"><div class="section-header section-head-tight">技巧</div><div class="backup-card"><div class="set-row"><span>手势</span></div></div><div class="page-gap"></div></div>
+<div class="set-group set-g-about" id="gAbout"><div class="section-header section-head-tight">关于</div><div class="backup-card"><div class="set-row"><span>版本</span></div></div></div>
+</div></div>
 </div>`;
+const cardGridBody = `
+<div style="background:var(--primary-bg);min-height:100vh">
+<div class="page-content page-content-wide cq">
+<div class="backup-card recycle-entries" id="entries">
+<div class="recycle-row" id="r1"><div class="item-left"><div class="item-title">条目一</div></div></div><div class="about-div"></div>
+<div class="recycle-row" id="r2"><div class="item-left"><div class="item-title">条目二</div></div></div><div class="about-div"></div>
+<div class="recycle-row" id="r3"><div class="item-left"><div class="item-title">条目三</div></div></div>
+</div>
+<div class="backup-card gesture-grid" id="gestures">
+<div class="gesture-row" id="gr1"><div class="item-left"><div class="gesture-name">手势一</div></div></div><div class="about-div"></div>
+<div class="gesture-row" id="gr2"><div class="item-left"><div class="gesture-name">手势二</div></div></div>
+</div>
+<div class="list-group lang-group" id="langs">
+<div class="list-item" id="l1"><div class="item-left">简体中文</div></div>
+<div class="list-item" id="l2"><div class="item-left">English</div></div>
+</div>
+</div></div>`;
 const recycleBody = `
 <div class="recycle-page">
 <button class="editor-fab left" id="back">‹</button>
@@ -58,7 +80,7 @@ async function render(browser, body, vp, safe) {
   await page.waitForTimeout(150);
   const rects = await page.evaluate(() => {
     const out = {};
-    for (const id of ['back', 'more', 'edit', 'confirm', 'capsule', 'dock', 'panel', 'title', 'purge', 'restore']) {
+    for (const id of ['back', 'more', 'edit', 'confirm', 'capsule', 'dock', 'panel', 'title', 'purge', 'restore', 'gAppearance', 'gData', 'gTips', 'gAbout', 'r1', 'r2', 'r3', 'gr1', 'gr2', 'l1', 'l2']) {
       const el = document.getElementById(id);
       if (!el) continue;
       const r = el.getBoundingClientRect();
@@ -97,6 +119,16 @@ for (const safe of [0, 67]) {
     ok(`land-settings-${tag} back-top`, Math.abs(rects.back.y - 20) <= 1, `top=${rects.back.y}`);
     const titleCenter = safe + (rects.vw - 2 * safe) / 2;
     ok(`land-settings-${tag} title-center`, Math.abs(rects.title.cx - titleCenter) <= 1.5, `titleCx=${rects.title.cx.toFixed(2)} expect=${titleCenter}`);
+    ok(`land-settings-${tag} twocol`, rects.gData.x > rects.gAppearance.x + 200 && Math.abs(rects.gData.y - rects.gAppearance.y) <= 1 && rects.gAppearance.w >= 260 && rects.gData.w >= 260, `appX=${rects.gAppearance.x} dataX=${rects.gData.x} appW=${rects.gAppearance.w} dataW=${rects.gData.w}`);
+    ok(`land-settings-${tag} twocol-leftstack`, Math.abs(rects.gTips.x - rects.gAppearance.x) <= 1 && Math.abs(rects.gAbout.x - rects.gAppearance.x) <= 1 && rects.gTips.y > rects.gAppearance.y && rects.gAbout.y > rects.gTips.y, `tipsX=${rects.gTips.x} aboutX=${rects.gAbout.x}`);
+    await ctx.close();
+  }
+  { // 卡片页双列网格横屏
+    const { page, ctx, rects } = await render(browser, cardGridBody, LAND, safe);
+    await page.screenshot({ path: `${SHOT}/web-land-cardgrids-${tag}.png` });
+    ok(`land-cards-${tag} recycle-grid`, rects.r2.x > rects.r1.x + 200 && Math.abs(rects.r2.y - rects.r1.y) <= 1 && rects.r1.w >= 260, `r1x=${rects.r1.x} r2x=${rects.r2.x} r1w=${rects.r1.w}`);
+    ok(`land-cards-${tag} gesture-grid`, rects.gr2.x > rects.gr1.x + 200 && Math.abs(rects.gr2.y - rects.gr1.y) <= 1, `gr1x=${rects.gr1.x} gr2x=${rects.gr2.x}`);
+    ok(`land-cards-${tag} lang-grid`, rects.l2.x > rects.l1.x + 200 && Math.abs(rects.l2.y - rects.l1.y) <= 1, `l1x=${rects.l1.x} l2x=${rects.l2.x}`);
     await ctx.close();
   }
   { // 回收页横屏（普通态双钮）
@@ -131,6 +163,18 @@ for (const safe of [0, 67]) {
   ok('port-editor back-left', Math.abs(rects.back.cx - 39) <= 1, `cx=${rects.back.cx}`);
   ok('port-editor more-right', Math.abs((rects.vw - rects.more.cx) - 39) <= 1, `fromRight=${(rects.vw - rects.more.cx).toFixed(2)}`);
   ok('port-editor tops', Math.abs(rects.back.y - 7) <= 1 && Math.abs(rects.more.y - 7) <= 1, `backTop=${rects.back.y} moreTop=${rects.more.y}`);
+  await ctx.close();
+}
+{
+  const { page, ctx, rects } = await render(browser, settingsBody, PORT, 0);
+  await page.screenshot({ path: `${SHOT}/web-port-settings.png` });
+  ok('port-settings singlecol', Math.abs(rects.gData.x - rects.gAppearance.x) <= 1 && rects.gData.y > rects.gAppearance.y + 20, `appX=${rects.gAppearance.x} dataX=${rects.gData.x} dataY=${rects.gData.y} appY=${rects.gAppearance.y}`);
+  await ctx.close();
+}
+{
+  const { page, ctx, rects } = await render(browser, cardGridBody, PORT, 0);
+  await page.screenshot({ path: `${SHOT}/web-port-cardgrids.png` });
+  ok('port-cards singlecol', Math.abs(rects.r2.x - rects.r1.x) <= 1 && rects.r2.y > rects.r1.y + 20, `r1x=${rects.r1.x} r2x=${rects.r2.x} r2y=${rects.r2.y}`);
   await ctx.close();
 }
 {

@@ -1402,6 +1402,8 @@ jobs:
               bounded 60 hinge -d "$udid" orient portrait || true; sleep 2
               relaunch "$udid" home-search-hit;  shot "$udid" sim-iphone-portrait-search-hit.png
               relaunch "$udid" home-search-empty; shot "$udid" sim-iphone-portrait-search-empty.png
+              relaunch "$udid" subpage-settings; shot "$udid" sim-iphone-portrait-subpage-settings.png
+              python3 scripts/settings_twocol_scan.py sim-iphone-portrait-subpage-settings.png 1 || { echo "TWOCOL IPHONE-PORTRAIT FAIL"; exit 1; }
               bounded 60 hinge -d "$udid" orient landscape-left || echo "hinge orient failed"; sleep 3
               relaunch "$udid" home; shot "$udid" sim-iphone-landscape-home.png
               # 手机横屏恒三列门禁（fix/grid-landscape-3col）：852 横屏量测宽
@@ -1420,6 +1422,7 @@ jobs:
               relaunch "$udid" editor-mix; shot "$udid" sim-iphone-landscape-editor.png
               relaunch "$udid" subpage-settings; shot "$udid" sim-iphone-landscape-subpage-settings.png
               python3 scripts/rail_center_scan.py sim-iphone-landscape-subpage-settings.png phone-land --subpage --expect --expect-count 1 --parity-home sim-iphone-landscape-home-grid.png || { echo "SUBPAGE-CENTER IPHONE-LAND SETTINGS FAIL"; exit 1; }
+              python3 scripts/settings_twocol_scan.py sim-iphone-landscape-subpage-settings.png 2 || { echo "TWOCOL IPHONE-LAND FAIL"; exit 1; }
               relaunch "$udid" recycle; shot "$udid" sim-iphone-landscape-subpage-recycle.png
               python3 scripts/rail_center_scan.py sim-iphone-landscape-subpage-recycle.png phone-land --subpage --expect --expect-count 2 --parity-home sim-iphone-landscape-home-grid.png || { echo "SUBPAGE-CENTER IPHONE-LAND RECYCLE FAIL"; exit 1; }
             elif [ "$label" = "ipad" ]; then
@@ -1430,6 +1433,7 @@ jobs:
               grep -a -q "grid-cols PASS" audit-md-ipad-portrait-home-grid-cols.txt && echo "GRID-COLS IPAD-PORTRAIT PASS" || { echo "GRID-COLS IPAD-PORTRAIT FAIL"; cat audit-md-ipad-portrait-home-grid-cols.txt; exit 1; }
               relaunch "$udid" subpage-settings; shot "$udid" sim-ipad-portrait-subpage-settings.png
               python3 scripts/rail_center_scan.py sim-ipad-portrait-subpage-settings.png ipad-portrait --subpage --expect || { echo "SUBPAGE-CENTER IPAD-PORTRAIT SETTINGS FAIL"; exit 1; }
+              python3 scripts/settings_twocol_scan.py sim-ipad-portrait-subpage-settings.png 2 || { echo "TWOCOL IPAD-PORTRAIT FAIL"; exit 1; }
               relaunch "$udid" recycle; shot "$udid" sim-ipad-portrait-subpage-recycle.png
               python3 scripts/rail_center_scan.py sim-ipad-portrait-subpage-recycle.png ipad-portrait --subpage --expect || { echo "SUBPAGE-CENTER IPAD-PORTRAIT RECYCLE FAIL"; exit 1; }
               bounded 60 hinge -d "$udid" orient landscape-left || echo "hinge orient failed"; sleep 3
@@ -1439,6 +1443,7 @@ jobs:
               grep -a -q "grid-cols PASS" audit-md-ipad-landscape-home-grid-cols.txt && echo "GRID-COLS IPAD-LANDSCAPE PASS" || { echo "GRID-COLS IPAD-LANDSCAPE FAIL"; cat audit-md-ipad-landscape-home-grid-cols.txt; exit 1; }
               relaunch "$udid" subpage-settings; shot "$udid" sim-ipad-landscape-subpage-settings.png
               python3 scripts/rail_center_scan.py sim-ipad-landscape-subpage-settings.png ipad-land --subpage --expect || { echo "SUBPAGE-CENTER IPAD-LAND SETTINGS FAIL"; exit 1; }
+              python3 scripts/settings_twocol_scan.py sim-ipad-landscape-subpage-settings.png 2 || { echo "TWOCOL IPAD-LAND FAIL"; exit 1; }
               relaunch "$udid" recycle; shot "$udid" sim-ipad-landscape-subpage-recycle.png
               python3 scripts/rail_center_scan.py sim-ipad-landscape-subpage-recycle.png ipad-land --subpage --expect || { echo "SUBPAGE-CENTER IPAD-LAND RECYCLE FAIL"; exit 1; }
             else
@@ -1456,6 +1461,7 @@ jobs:
               # 子页页头钮心（线 AD）：竖栏形态页头钮入右栏列（返回上/右槽下），像素量测钮心 Δ≤1pt + 栏顶/钮距断言。
               relaunch "$udid" subpage-settings; shot "$udid" sim-duo-folded-subpage-settings.png 1
               python3 scripts/rail_center_scan.py sim-duo-folded-subpage-settings.png folded --subpage --expect --expect-count 1 || { echo "SUBPAGE-CENTER DUO-FOLDED SETTINGS FAIL"; exit 1; }
+              python3 scripts/settings_twocol_scan.py sim-duo-folded-subpage-settings.png 1 || { echo "TWOCOL DUO-FOLDED FAIL"; exit 1; }
               relaunch "$udid" recycle; shot "$udid" sim-duo-folded-subpage-recycle.png 1
               python3 scripts/rail_center_scan.py sim-duo-folded-subpage-recycle.png folded --subpage --expect --expect-count 2 || { echo "SUBPAGE-CENTER DUO-FOLDED RECYCLE FAIL"; exit 1; }
               # hinge open 冷启可超 30s（run 50216451236：30s alarm
@@ -1476,6 +1482,7 @@ jobs:
               python3 scripts/rail_center_scan.py sim-duo-unfolded-land-home-grid.png unfolded-land || { echo "RAIL-CENTER DUO-UNFOLDED-LAND FAIL"; exit 1; }
               relaunch "$udid" subpage-settings; shot "$udid" sim-duo-unfolded-land-subpage-settings.png 3
               python3 scripts/rail_center_scan.py sim-duo-unfolded-land-subpage-settings.png unfolded-land --subpage --expect --expect-count 1 || { echo "SUBPAGE-CENTER DUO-LAND SETTINGS FAIL"; exit 1; }
+              python3 scripts/settings_twocol_scan.py sim-duo-unfolded-land-subpage-settings.png 2 || { echo "TWOCOL DUO-LAND FAIL"; exit 1; }
               relaunch "$udid" recycle; shot "$udid" sim-duo-unfolded-land-subpage-recycle.png 3
               python3 scripts/rail_center_scan.py sim-duo-unfolded-land-subpage-recycle.png unfolded-land --subpage --expect --expect-count 2 || { echo "SUBPAGE-CENTER DUO-LAND RECYCLE FAIL"; exit 1; }
               for attempt in 1 2; do
@@ -1505,6 +1512,7 @@ jobs:
               if python3 scripts/rail_center_scan.py sim-duo-unfolded-editor.png unfolded-portrait --expect-from-right 53; then echo "RAIL-CENTER NEG FAIL old-center-accepted"; exit 1; else echo "RAIL-CENTER NEG PASS"; fi
               relaunch "$udid" subpage-settings; shot "$udid" sim-duo-unfolded-subpage-settings.png 3
               python3 scripts/rail_center_scan.py sim-duo-unfolded-subpage-settings.png unfolded-portrait --subpage --expect --expect-count 1 || { echo "SUBPAGE-CENTER DUO-UP SETTINGS FAIL"; exit 1; }
+              python3 scripts/settings_twocol_scan.py sim-duo-unfolded-subpage-settings.png 2 || { echo "TWOCOL DUO-UP FAIL"; exit 1; }
               relaunch "$udid" recycle; shot "$udid" sim-duo-unfolded-subpage-recycle.png 3
               python3 scripts/rail_center_scan.py sim-duo-unfolded-subpage-recycle.png unfolded-portrait --subpage --expect --expect-count 2 || { echo "SUBPAGE-CENTER DUO-UP RECYCLE FAIL"; exit 1; }
               # 负对照：旧钮心 43 在修复后截图上须 FAIL。

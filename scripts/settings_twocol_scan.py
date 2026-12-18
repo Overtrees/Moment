@@ -1,0 +1,85 @@
+#!/usr/bin/env python3
+"""设置首页双列量测（线 AD）：截图水平剖面找卡面列跨。
+
+用法：settings_twocol_scan.py <png> <expect 1|2>
+双列判据：存在剖面含 2 段卡面跨、各 ≥250pt；
+单列判据：所有剖面至多 1 段卡面跨。
+截断量测：双列时右列卡内文字墨迹右缘距卡右缘 ≥8pt
+（值文本右内距约 19pt，贴边即截断嫌疑）。
+"""
+import sys
+from PIL import Image
+
+
+def load(path):
+    im = Image.open(path).convert("RGB")
+    w, h = im.size
+    # pt 宽按形态图宽推：截图物理宽/3（@3x）或 /2（@2x）
+    scale = 3 if w >= 1200 else 2
+    return im, w, h, scale
+
+
+def lum(px):
+    return 0.299 * px[0] + 0.587 * px[1] + 0.114 * px[2]
+
+
+def main():
+    path, expect = sys.argv[1], int(sys.argv[2])
+    im, W, H, S = load(path)
+    px = im.load()
+    corners = [lum(px[4, 4]), lum(px[W - 5, 4]), lum(px[4, H - 5]), lum(px[W - 5, H - 5])]
+    bg = sorted(corners)[1]
+    two = None
+    profiles = 0
+    for ypt in range(90, int(H / S) - 40, 8):
+        y = int(ypt * S)
+        spans = []
+        run = None
+        for x in range(0, W, 2):
+            card = lum(px[x, y]) > bg + 10
+            if card and run is None:
+                run = x
+            if not card and run is not None:
+                if (x - run) / S >= 80:
+                    spans.append((run / S, x / S))
+                run = None
+        if run is not None and (W - run) / S >= 80:
+            spans.append((run / S, W / S))
+        if spans:
+            profiles += 1
+        if len(spans) >= 2:
+            widths = [b - a for a, b in spans]
+            if min(widths) >= 250:
+                two = (ypt, spans)
+                break
+    if expect == 2:
+        if not two:
+            print(f"TWOCOL FAIL expect=2 no-two-span profiles={profiles}")
+            return 1
+        ypt, spans = two
+        widths = [round(b - a, 1) for a, b in spans]
+        # 截断量测：右列卡跨内逐行墨迹右缘
+        rx0, rx1 = spans[-1]
+        worst = 999.0
+        for yy in range(int(90 * S), int((H / S - 40) * S), 3):
+            ink_right = None
+            for x in range(int(rx0 * S), int(rx1 * S)):
+                if lum(px[x, yy]) < bg - 40:
+                    ink_right = x / S
+            if ink_right is not None:
+                worst = min(worst, rx1 - ink_right)
+        print(f"TWOCOL PASS cols=2 widths={widths} y={ypt} inkMarginMin={worst:.1f}")
+        if worst < 8:
+            print(f"TWOCOL TRUNC-FAIL inkMarginMin={worst:.1f} <8")
+            return 1
+        return 0
+    else:
+        if two:
+            print(f"TWOCOL FAIL expect=1 two-span={two}")
+            return 1
+        print(f"TWOCOL PASS cols=1 profiles={profiles}")
+        return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

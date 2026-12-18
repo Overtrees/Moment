@@ -692,7 +692,7 @@ pub(crate) fn RecycleBinView(
                 style: if is_selecting { "visibility:hidden;opacity:0;pointer-events:none;" } else { "visibility:visible;opacity:1;pointer-events:none;" },
                 "{i18n::t(\"recycle.title\")}"
             }
-            div { class: "{content_class}",
+            div { class: "{content_class} cq",
                 div {
                     class: if is_selecting { "recycle-body selecting" } else { "recycle-body" },
                     // [218] 概要卡（用户 2026-12-07 裁定形态）：
@@ -747,7 +747,7 @@ pub(crate) fn RecycleBinView(
                             div { class: "recycle-empty", "{i18n::t(\"recycle.empty\")}" }
                         }
                     } else {
-                        div { class: "backup-card",
+                        div { class: "backup-card recycle-entries",
                             for (idx, (e, checked, title, meta)) in rows.iter().enumerate() {
                                 if idx > 0 {
                                     div { class: "about-div" }

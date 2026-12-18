@@ -5738,8 +5738,8 @@ fn LanguageView(
     rsx! {
         div { style: "background:var(--primary-bg);min-height:100vh;",
             PageHead { title: i18n::t("lang.title"), on_back }
-            div { class: "{content_class}",
-                div { class: "list-group",
+            div { class: "{content_class} cq",
+                div { class: "list-group lang-group",
                     for lang in i18n::LANGS {
                         {
                             let code = lang.code.to_string();
