@@ -461,9 +461,26 @@ extension ListView {
                     .frames[targetId()] {
                     lastKnown[targetId()] = cur
                 }
+                // 末知帧兜底防陈旧：重排后目标帧
+                // 缺失而末知帧中心已被另一卡活帧
+                // 覆盖时，末知帧已陈旧，不发布
+                // （驱动会滑错卡）。
+                let liveF = rowFrameStore
+                    .frames[targetId()]
+                let staleFallback = liveF == nil
+                    && (lastKnown[targetId()].map {
+                        lk in
+                        rowFrameStore.frames.contains {
+                            $0.key != targetId()
+                                && $0.value.contains(
+                                    CGPoint(
+                                        x: lk.midX,
+                                        y: lk.midY))
+                        }
+                    } ?? false)
                 if !published, nav.homeWide,
-                   let f = rowFrameStore
-                       .frames[targetId()]
+                   !staleFallback,
+                   let f = liveF
                        ?? lastKnown[targetId()] {
                     let win = UIApplication.shared
                         .windows.first(where: {
