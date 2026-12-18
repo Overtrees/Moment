@@ -255,8 +255,17 @@ struct MultiGridCardFace<Content: View>: View {
                     if abs(dx) < 10 && abs(dy) < 10 {
                         return
                     }
-                    swipe.axis = abs(dx) > abs(dy)
+                    // 横向优先判向（斜向首段不误
+                    // 锁纵轴，与原生滚动仲裁同向）。
+                    swipe.axis = abs(dx) >= abs(dy)
                         ? 1 : 2
+                } else if swipe.axis == 2,
+                          abs(dx) > 30,
+                          abs(dx) > abs(dy) * 1.5 {
+                    // 首段斜向误锁纵轴后横向明
+                    // 显占优时改锁横轴（真手指拖
+                    // 拽轨迹同口径恢复）。
+                    swipe.axis = 1
                 }
                 guard swipe.axis == 1 else { return }
                 let base: CGFloat = swipe.revealed
