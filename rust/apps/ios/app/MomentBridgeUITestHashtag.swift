@@ -582,9 +582,10 @@ enum UITestScenarioHashtag {
                         "chip px >= 50",
                         "chipPx=\(lastChipPx) grid="
                             + lastGrid + " " + lastSeg))
-                out.ok = out.assertions
-                    .allSatisfy { $0.pass }
-                done(out)
+                    out.ok = out.assertions
+                        .allSatisfy { $0.pass }
+                    done(out)
+                }
             },
             // 步 5：预览回编辑（beginMdEdit 点按
             // 同体入口）后选区可入标签内任意偏移
