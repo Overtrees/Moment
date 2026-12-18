@@ -5,19 +5,115 @@ import Foundation
 import SwiftUI
 import UIKit
 
-/// 网格卡左滑揭示状态（单卡一份，Face 以
-/// StateObject 持有）：拖拽位移/揭示态/轴向
-/// 锁定/吸附起时（动画时长量测）。
+/// 网格卡左滑揭示状态（单卡一份，注册表
+/// 在 MultiSelectStore，Face 呈现与
+/// GridPanBridge 拖拽驱动同读一份）：拖拽
+/// 位移/揭示态/定轴标记/吸附起时（动画时
+/// 长量测）。吸附与收起逻辑单点在本类，
+/// Face 与桥共用，不双写。
 final class GridCardSwipeState: ObservableObject {
     @Published var dragX: CGFloat = 0
     @Published var revealed = false
-    var axis = 0
-    /// 上帧位移幅值与本拖拽定轴行已记标记：
-    /// DragGesture 被取消时 onEnded 不调用，
-    /// axis 靠新拖拽检测复位（幅值回落判据）。
-    var prevMag: CGFloat = 0
     var axisLogged = false
     var snapStart: Date?
+
+    /// 揭示宽（双钮 74×2，与原生单钮同值）。
+    static let revealW: CGFloat = 148
+    /// 吸附弹簧（原生量级约 0.3s、不过冲）。
+    static var snapAnim: Animation {
+        .spring(response: 0.32,
+                dampingFraction: 0.88)
+    }
+
+    private func logSettled(id: String) {
+        guard let t0 = snapStart else { return }
+        snapStart = nil
+        let ms = Int(Date().timeIntervalSince(t0)
+                     * 1000)
+        DiagLog.shared.log(.info,
+            "HOME grid swipe settled id=\(id)"
+            + " ms=\(ms) src=grid")
+    }
+
+    /// 收起单点（钮动作/点按他处/滚动/互斥
+    /// 同出此点）：同步复位定轴标记，动画收
+    /// 起并记 close/settled 决策行。
+    func closeReveal(store: MultiSelectStore,
+                     id: String) {
+        axisLogged = false
+        guard revealed || dragX != 0 else { return }
+        if store.gridRevealId == id {
+            store.gridRevealId = nil
+        }
+        snapStart = Date()
+        withAnimation(Self.snapAnim) {
+            revealed = false
+            dragX = 0
+        } completion: {
+            self.logSettled(id: id)
+        }
+        DiagLog.shared.log(.info,
+            "HOME grid swipe close id=\(id)"
+            + " src=grid")
+    }
+
+    /// 横向拖拽定轴（桥 shouldBegin 横向占
+    /// 优时调用）：L1 决策行每拖拽至多一行。
+    func beginHorizontalDrag(id: String) {
+        guard !axisLogged else { return }
+        axisLogged = true
+        DiagLog.shared.log(.info,
+            "HOME grid swipe axis=1"
+            + " id=\(id) src=grid")
+    }
+
+    /// 橡皮筋：揭示宽内 1:1 跟指，超出按
+    /// 0.35 阻尼衰减、钳在揭示宽外 48 内
+    /// （原生 overscroll 曲线同型）。
+    private func rubber(_ raw: CGFloat) -> CGFloat {
+        if raw >= -Self.revealW {
+            return min(0, raw)
+        }
+        return max(-Self.revealW - 48,
+                   -Self.revealW
+                   + (raw + Self.revealW) * 0.35)
+    }
+
+    func applyDrag(dx: CGFloat) {
+        let base: CGFloat = revealed
+            ? -Self.revealW : 0
+        dragX = rubber(base + dx)
+    }
+
+    /// 拖拽落点吸附：预测终点过揭示宽半即
+    /// 开（位移过半与 flick 速度同入预测量，
+    /// 原生同口径）；未过半走收起单点。
+    func endDrag(predictedDx: CGFloat,
+                 store: MultiSelectStore,
+                 id: String) {
+        axisLogged = false
+        let base: CGFloat = revealed
+            ? -Self.revealW : 0
+        let predicted = base + predictedDx
+        let open = predicted < -Self.revealW / 2
+        snapStart = Date()
+        if open {
+            store.gridRevealId = id
+            withAnimation(Self.snapAnim) {
+                revealed = true
+                dragX = -Self.revealW
+            } completion: {
+                self.logSettled(id: id)
+            }
+            DiagLog.shared.log(.info,
+                "HOME grid swipe open"
+                + " id=\(id)"
+                + " w=\(Int(Self.revealW))"
+                + " src=grid")
+        } else {
+            closeReveal(store: store, id: id)
+        }
+    }
 }
 
 struct MultiGridCardFace<Content: View>: View {
@@ -28,18 +124,13 @@ struct MultiGridCardFace<Content: View>: View {
     let onOpen: () -> Void
     let onPin: () -> Void
     let onDelete: () -> Void
+    /// 左滑状态由注册表单点持有（桥驱动与
+    /// 本面呈现同读一份）。
+    @ObservedObject var swipe: GridCardSwipeState
     @ViewBuilder let content: () -> Content
 
-    @StateObject private var swipe = GridCardSwipeState()
-
-    /// 左滑钮宽（与原生 swipeActions 单钮同
-    /// 值 74，双钮相贴、置顶内删除贴尾缘）。
-    private static var btnW: CGFloat { 74 }
-    private var revealW: CGFloat { Self.btnW * 2 }
-    /// 吸附弹簧（原生量级约 0.3s、不过冲）。
-    private static var snapAnim: Animation {
-        .spring(response: 0.32,
-                dampingFraction: 0.88)
+    private var revealW: CGFloat {
+        GridCardSwipeState.revealW
     }
 
     private var shownW: CGFloat {
@@ -47,36 +138,8 @@ struct MultiGridCardFace<Content: View>: View {
     }
 
     private func closeReveal() {
-        // 收起落点同步复位轴向（取消残留不带
-        // 入下一次拖拽）。
-        swipe.axis = 0
-        swipe.axisLogged = false
-        swipe.prevMag = 0
-        guard swipe.revealed || swipe.dragX != 0
-        else { return }
-        if store.gridRevealId == memo.id {
-            store.gridRevealId = nil
-        }
-        swipe.snapStart = Date()
-        withAnimation(Self.snapAnim) {
-            swipe.revealed = false
-            swipe.dragX = 0
-        } completion: {
-            settled()
-        }
-        DiagLog.shared.log(.info,
-            "HOME grid swipe close id=\(memo.id)"
-            + " src=grid")
-    }
-
-    private func settled() {
-        guard let t0 = swipe.snapStart else { return }
-        swipe.snapStart = nil
-        let ms = Int(Date().timeIntervalSince(t0)
-                     * 1000)
-        DiagLog.shared.log(.info,
-            "HOME grid swipe settled id=\(memo.id)"
-            + " ms=\(ms) src=grid")
+        swipe.closeReveal(store: store,
+                          id: memo.id)
     }
 
     var body: some View {
@@ -115,10 +178,10 @@ struct MultiGridCardFace<Content: View>: View {
         // 内容卡无投影，裁剪不损卡面。
         .clipShape(RoundedRectangle(
             cornerRadius: Radius.grid))
-        // 与 ScrollView 纵滚同时仲裁：纵向占
-        // 优时滚动照常（卡面拖拽不吞滚动），
-        // 横向占优时本手势捕获揭示。
-        .simultaneousGesture(swipeDrag)
+        // 拖拽仲裁归 GridPanBridge（UIKit 显式
+        // 失败关系：纵滚 pan 认横向 pan 失败
+        // 才开始、横向占优横向 pan 捕获揭示）；
+        // 本面只呈现状态与点按/长按。
         .onChange(of: store.active) { _, _ in
             closeReveal()
         }
@@ -247,96 +310,213 @@ struct MultiGridCardFace<Content: View>: View {
         .disabled(shownW < revealW - 1)
     }
 
-    /// 橡皮筋：揭示宽内 1:1 跟指，超出按
-    /// 0.35 阻尼衰减、钳在揭示宽外 48 内
-    /// （原生 overscroll 曲线同型）。
-    private func rubber(_ raw: CGFloat) -> CGFloat {
-        if raw >= -revealW { return min(0, raw) }
-        return max(-revealW - 48,
-                   -revealW + (raw + revealW) * 0.35)
-    }
-
-    private var swipeDrag: some Gesture {
-        DragGesture(minimumDistance: 10)
-            .onChanged { v in
-                let dx = v.translation.width
-                let dy = v.translation.height
-                let mag = max(abs(dx), abs(dy))
-                // 新拖拽检测复位：上次拖拽被取消
-                // （onEnded 未调用）时 axis 残留；
-                // 本帧幅值回落至 <30 且较上帧跌
-                // 超 40 即新拖拽，先复位再定轴。
-                if swipe.axis != 0, mag < 30,
-                   mag < swipe.prevMag - 40 {
-                    swipe.axis = 0
-                    swipe.axisLogged = false
-                }
-                swipe.prevMag = mag
-                if swipe.axis == 0 {
-                    if abs(dx) < 10 && abs(dy) < 10 {
-                        return
-                    }
-                    // 横向优先判向（斜向首段不误
-                    // 锁纵轴，与原生滚动仲裁同向）。
-                    swipe.axis = abs(dx) >= abs(dy)
-                        ? 1 : 2
-                    // L1 决策行：定轴时刻记一行
-                    // （每拖拽至多一行），拒绝路径
-                    // 在 Diag 可读断点。
-                    if !swipe.axisLogged {
-                        swipe.axisLogged = true
-                        DiagLog.shared.log(.info,
-                            "HOME grid swipe axis="
-                            + "\(swipe.axis)"
-                            + " id=\(memo.id)"
-                            + " src=grid")
-                    }
-                } else if swipe.axis == 2,
-                          abs(dx) > 30,
-                          abs(dx) > abs(dy) * 1.5 {
-                    // 首段斜向误锁纵轴后横向明
-                    // 显占优时改锁横轴（真手指拖
-                    // 拽轨迹同口径恢复）。
-                    swipe.axis = 1
-                }
-                guard swipe.axis == 1 else { return }
-                let base: CGFloat = swipe.revealed
-                    ? -revealW : 0
-                swipe.dragX = rubber(base + dx)
-            }
-            .onEnded { v in
-                defer {
-                    swipe.axis = 0
-                    swipe.axisLogged = false
-                    swipe.prevMag = 0
-                }
-                guard swipe.axis == 1 else { return }
-                let base: CGFloat = swipe.revealed
-                    ? -revealW : 0
-                // 吸附判据：预测终点过揭示宽半
-                // 即开（位移过半与 flick 速度同
-                // 入预测量，原生同口径）。
-                let predicted = base
-                    + v.predictedEndTranslation.width
-                let open = predicted < -revealW / 2
-                swipe.snapStart = Date()
-                if open {
-                    store.gridRevealId = memo.id
-                    withAnimation(Self.snapAnim) {
-                        swipe.revealed = true
-                        swipe.dragX = -revealW
-                    } completion: {
-                        settled()
-                    }
-                    DiagLog.shared.log(.info,
-                        "HOME grid swipe open"
-                        + " id=\(memo.id)"
-                        + " w=\(Int(revealW))"
-                        + " src=grid")
-                } else {
-                    closeReveal()
-                }
-            }
-    }
 }
 
+/// 网格滚动仲裁桥（线 V 根治）：SwiftUI 手势
+/// 仲裁下卡面 DragGesture 识别即令 ScrollView
+/// 纵滚 pan 失败、ScrollView 点按识别器令纵
+/// 滚 pan 永不开始（判别景实证 pan=failed/
+/// possible、List 原生 pan 正常）。本桥以
+/// UIKit 显式失败关系整替仲裁：横向 pan 只
+/// 在卡面起手且横向占优时开始，纵滚 pan 认
+/// 横向 pan 失败才开始（纵向拖拽横向 pan
+/// 失败、纵滚照常）；点按识别器认纵滚 pan
+/// 与横向 pan 失败才触发（静止点按才收起，
+/// 拖拽不误触）。卡面点按/长按仍走 SwiftUI
+/// （移动即失败、与纵滚原生共存同口径）。
+struct GridPanBridge: UIViewRepresentable {
+    var store: MultiSelectStore
+    var frames: () -> [String: CGRect]
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(store: store, frames: frames)
+    }
+
+    func makeUIView(context: Context) -> BridgeView {
+        let v = BridgeView()
+        v.isUserInteractionEnabled = false
+        v.coordinator = context.coordinator
+        return v
+    }
+
+    func updateUIView(_ v: BridgeView,
+                      context: Context) {
+        context.coordinator.store = store
+        context.coordinator.frames = frames
+        v.coordinator = context.coordinator
+        v.tryInstall()
+    }
+
+    final class BridgeView: UIView {
+        weak var coordinator: Coordinator?
+        private weak var installedSV: UIScrollView?
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            if window == nil {
+                installedSV = nil
+            } else {
+                tryInstall()
+            }
+        }
+
+        func tryInstall() {
+            guard window != nil,
+                  let coordinator else { return }
+            if let sv = installedSV,
+               sv.window != nil {
+                return
+            }
+            guard let root = owningRootView(),
+                  let sv = Self.findScroll(root)
+            else { return }
+            installedSV = sv
+            coordinator.install(on: sv)
+        }
+
+        private func owningRootView() -> UIView? {
+            var r: UIResponder? = self
+            while let cur = r {
+                if let vc = cur as? UIViewController {
+                    return vc.view
+                }
+                r = cur.next
+            }
+            return nil
+        }
+
+        private static func findScroll(_ v: UIView)
+            -> UIScrollView? {
+            var best: UIScrollView?
+            var bestArea: CGFloat = -1
+            func visit(_ v: UIView) {
+                if let sv = v as? UIScrollView {
+                    let a = sv.bounds.width
+                        * sv.bounds.height
+                    if a > bestArea {
+                        bestArea = a
+                        best = sv
+                    }
+                }
+                for sub in v.subviews { visit(sub) }
+            }
+            visit(v)
+            return best
+        }
+    }
+
+    final class Coordinator: NSObject,
+        UIGestureRecognizerDelegate {
+        var store: MultiSelectStore
+        var frames: () -> [String: CGRect]
+        private weak var sv: UIScrollView?
+        private var hPan: UIPanGestureRecognizer?
+        private var tap: UITapGestureRecognizer?
+        private var candidateId: String?
+        private var axis2Logged = false
+
+        init(store: MultiSelectStore,
+             frames: @escaping () -> [String: CGRect]) {
+            self.store = store
+            self.frames = frames
+        }
+
+        func install(on sv: UIScrollView) {
+            if self.sv === sv, hPan != nil { return }
+            self.sv = sv
+            let pan = UIPanGestureRecognizer(
+                target: self,
+                action: #selector(handlePan(_:)))
+            pan.delegate = self
+            pan.maximumNumberOfTouches = 1
+            sv.addGestureRecognizer(pan)
+            sv.panGestureRecognizer.require(toFail: pan)
+            hPan = pan
+            let tapG = UITapGestureRecognizer(
+                target: self,
+                action: #selector(handleTap(_:)))
+            tapG.delegate = self
+            tapG.require(toFail: sv.panGestureRecognizer)
+            tapG.require(toFail: pan)
+            sv.addGestureRecognizer(tapG)
+            tap = tapG
+        }
+
+        private func cardId(at loc: CGPoint)
+            -> String? {
+            frames().first {
+                $0.value.contains(loc)
+            }?.key
+        }
+
+        func gestureRecognizer(
+            _ g: UIGestureRecognizer,
+            shouldReceive touch: UITouch) -> Bool {
+            if g === hPan {
+                candidateId = cardId(
+                    at: touch.location(in: nil))
+                axis2Logged = false
+            }
+            return true
+        }
+
+        func gestureRecognizerShouldBegin(
+            _ g: UIGestureRecognizer) -> Bool {
+            guard g === hPan,
+                  let pan = g as? UIPanGestureRecognizer,
+                  let sv,
+                  let id = candidateId else {
+                return g !== hPan
+            }
+            let t = pan.translation(in: sv)
+            let horizontal = abs(t.x) >= abs(t.y)
+            if horizontal {
+                store.gridSwipeState(for: id)
+                    .beginHorizontalDrag(id: id)
+            } else if !axis2Logged {
+                axis2Logged = true
+                DiagLog.shared.log(.info,
+                    "HOME grid swipe axis=2"
+                    + " id=\(id) src=grid")
+            }
+            return horizontal
+        }
+
+        @objc private func handlePan(
+            _ pan: UIPanGestureRecognizer) {
+            guard let sv, let id = candidateId
+            else { return }
+            let state = store.gridSwipeState(for: id)
+            let tx = pan.translation(in: sv).x
+            switch pan.state {
+            case .changed:
+                state.applyDrag(dx: tx)
+            case .ended:
+                let vx = pan.velocity(in: sv).x
+                state.endDrag(
+                    predictedDx: tx + vx * 0.25,
+                    store: store, id: id)
+                candidateId = nil
+            case .cancelled, .failed:
+                state.endDrag(predictedDx: tx,
+                              store: store, id: id)
+                candidateId = nil
+            default:
+                break
+            }
+        }
+
+        @objc private func handleTap(
+            _ tapG: UITapGestureRecognizer) {
+            // 点按他处收起（原生同行为）：排队
+            // 收起令卡面点按先行消化（揭示开时
+            // 卡面点按只收起不打开），空区点按
+            // 由本收起落点。
+            DispatchQueue.main.async { [store] in
+                if store.gridRevealId != nil {
+                    store.gridRevealId = nil
+                }
+            }
+        }
+    }
+}

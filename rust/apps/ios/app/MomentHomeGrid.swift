@@ -120,17 +120,13 @@ extension ListView {
             .frame(maxWidth: .infinity)
         }
         .scrollDismissesKeyboard(.interactively)
-        // 点按他处收起网格左滑（原生同行为）：
-        // 同步点按只排队收起——卡面点按先行消
-        // 化（揭示开时只收起不打开），空区点按
-        // 由本排队收起落点。
-        .simultaneousGesture(TapGesture().onEnded {
-            DispatchQueue.main.async {
-                if multiSelect.gridRevealId != nil {
-                    multiSelect.gridRevealId = nil
-                }
-            }
-        })
+        // 滚动仲裁桥（线 V 根治）：横向左滑与
+        // 纵滚的失败关系、点按他处收起均由桥
+        // 以 UIKit 显式仲裁单点承担（见
+        // GridPanBridge 头注）。
+        .background(GridPanBridge(
+            store: multiSelect,
+            frames: { rowFrameStore.frames }))
         .onChange(of: gridEmptyReady) { empty in
             guard empty else { return }
             DiagLog.shared.log(.info,

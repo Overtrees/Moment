@@ -42,6 +42,17 @@ final class MultiSelectStore: ObservableObject {
     /// 点：新卡揭示即关旧卡，与 List 左滑单开
     /// 同口径；MultiGridCardTail 读写）。
     @Published var gridRevealId: String?
+    /// 网格卡左滑状态注册表（单卡一份、按 id
+    /// 复用）：Face 呈现与 GridPanBridge 拖拽
+    /// 驱动同读一份，桥经本表定位被拖卡状态。
+    var gridSwipeStates: [String: GridCardSwipeState] = [:]
+    func gridSwipeState(for id: String)
+        -> GridCardSwipeState {
+        if let s = gridSwipeStates[id] { return s }
+        let s = GridCardSwipeState()
+        gridSwipeStates[id] = s
+        return s
+    }
     /// 已选格式（面板两段间传递）。
     var format = "md"
     /// PDF 生成器持有（PdfMaker 自持离屏 WebView，
@@ -697,7 +708,9 @@ struct MultiGridCardTail: ViewModifier {
         MultiGridCardFace(
             memo: memo, store: store,
             expand: expand, onOpen: onOpen,
-            onPin: onPin, onDelete: onDelete) {
+            onPin: onPin, onDelete: onDelete,
+            swipe: store.gridSwipeState(
+                for: memo.id)) {
             content
         }
     }
