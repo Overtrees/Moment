@@ -5,17 +5,19 @@ import SwiftUI
 #if MOMENT_SIM_SCREENSHOTS
 extension ListView {
     /// 首页网格列数景（2026-12-17 二列网格，
-    /// 2026-12-18 判定源改窗宽 + 列数公式
-    /// 600/950/1600 三档）：满笔记首页落定
-    /// 后读窗尺寸（判定源）、量测宽
-    /// （nav.homeW，安全区内宽，仅记账）与
-    /// nav 派生，按公式（窗宽 ≥600 或手机
-    /// 横屏入网格；≥1600 五列、≥950 四列、
-    /// 余三列）判读 wide/cols，写 audit 行
-    /// 供 CI 断言。手机横屏须 cols=3（852
-    /// 横屏量测宽约 734 亦三列）；Duo 展开
-    /// 竖 669 须 cols=3、展开横 951 须
-    /// cols=4；折叠 466 须单列。
+    /// 2026-12-18 判定源改窗宽；同日平滑公式
+    /// 改判）：满笔记首页落定后读窗尺寸（判
+    /// 定源）、量测宽（nav.homeW，安全区内
+    /// 宽）与 nav 派生，按平滑公式独立判读
+    /// wide/cols/cap/cardW，写 audit 行供 CI
+    /// 断言。公式：≥1600 五列；Duo 展开横
+    /// （duoRail 宽>高）与 iPad 横屏（pad 宽
+    /// >高）形态谓词强制四列；余 ≥1130 四
+    /// 列、余三列；三列容器封顶 856（卡宽
+    /// 上限 260）、余 1240。手机横屏须
+    /// cols=3；Duo 展开竖 669 须 cols=3、
+    /// 展开横 951 须 cols=4 f4=1；iPad 横
+    /// 须 f4=1；折叠 466 须单列。
     func openHomeGridColsScene() {
         openHomeManyScene()
         DispatchQueue.main.asyncAfter(
@@ -28,12 +30,36 @@ extension ListView {
             let land = s.width > s.height
                 && s.height <= 560
             let expectWide = s.width >= 600 || land
+            // 独立判读：设备事实（idiom/形态/窗
+            // 尺寸）重算平滑公式，不读产品派生。
+            let forced = (s.width > s.height)
+                && (UIDevice.current
+                    .userInterfaceIdiom == .pad
+                    || DuoChrome.shared.homeForm
+                        == .duoRail)
             let expectCols = s.width >= 1600 ? 5
-                : (s.width >= 950 ? 4 : 3)
+                : (forced ? 4
+                    : (s.width >= 1130 ? 4 : 3))
+            let expectCap: CGFloat =
+                expectCols == 3 ? 856 : 1240
+            let trailPad: CGFloat = land
+                ? DuoChrome.landscapeRailReserve : 24
+            let contentW = min(mw, expectCap)
+                - 24 - trailPad
+            let cardW = expectWide
+                ? (contentW
+                    - CGFloat(expectCols - 1) * 14)
+                    / CGFloat(expectCols)
+                : 0
             let pass = nav.homeWide == expectWide
                 && (!expectWide
                     || nav.homeCols == expectCols)
                 && (!land || nav.homeCols == 3)
+                && (!expectWide
+                    || DuoChrome.shared
+                        .gridContainerCap == expectCap)
+                && (!expectWide || expectCols != 3
+                    || cardW <= 260.5)
             let line = "grid-cols"
                 + " \(pass ? "PASS" : "FAIL")"
                 + " w=\(Int(s.width))"
@@ -44,6 +70,9 @@ extension ListView {
                 + " cols=\(nav.homeCols)"
                 + " expectWide=\(expectWide ? 1 : 0)"
                 + " expectCols=\(expectCols)"
+                + " cap=\(Int(expectCap))"
+                + " f4=\(forced ? 1 : 0)"
+                + " cardW=\(String(format: "%.1f", cardW))"
                 + "\nDONE"
             let dir = FileManager.default.urls(
                 for: .documentDirectory,
