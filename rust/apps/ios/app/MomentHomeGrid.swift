@@ -120,13 +120,6 @@ extension ListView {
             .frame(maxWidth: .infinity)
         }
         .scrollDismissesKeyboard(.interactively)
-        // 滚动仲裁桥（线 V 根治）：横向左滑与
-        // 纵滚的失败关系、点按他处收起均由桥
-        // 以 UIKit 显式仲裁单点承担（见
-        // GridPanBridge 头注）。
-        .background(GridPanBridge(
-            store: multiSelect,
-            frames: { rowFrameStore.frames }))
         .onChange(of: gridEmptyReady) { empty in
             guard empty else { return }
             DiagLog.shared.log(.info,

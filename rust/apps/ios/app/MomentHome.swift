@@ -963,6 +963,15 @@ struct ListView: View {
             .background(HomeScrollProbe { d in
                 noteHomeScrolled(d)
             })
+            // 网格左滑仲裁桥接线（线 V）：与滚动
+            // 探针同根挂载，安装时机同探针（形态
+            // 切换重建滚动视图时入树等待逐帧复
+            // 查）；仅网格形态生效，列表形态横向
+            // 拖拽仍归原生 swipeActions。
+            .background(GridPanBridge(
+                store: multiSelect,
+                frames: { rowFrameStore.frames },
+                isGrid: { nav.homeWide }))
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(isPresented: Binding(
                 get: { nav.dest != nil },

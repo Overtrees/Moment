@@ -327,9 +327,11 @@ struct MultiGridCardFace<Content: View>: View {
 struct GridPanBridge: UIViewRepresentable {
     var store: MultiSelectStore
     var frames: () -> [String: CGRect]
+    var isGrid: () -> Bool
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(store: store, frames: frames)
+        Coordinator(store: store, frames: frames,
+                    isGrid: isGrid)
     }
 
     func makeUIView(context: Context) -> BridgeView {
@@ -440,6 +442,7 @@ struct GridPanBridge: UIViewRepresentable {
         UIGestureRecognizerDelegate {
         var store: MultiSelectStore
         var frames: () -> [String: CGRect]
+        var isGrid: () -> Bool
         private weak var sv: UIScrollView?
         private var hPan: UIPanGestureRecognizer?
         private var tap: UITapGestureRecognizer?
@@ -447,9 +450,11 @@ struct GridPanBridge: UIViewRepresentable {
         private var axis2Logged = false
 
         init(store: MultiSelectStore,
-             frames: @escaping () -> [String: CGRect]) {
+             frames: @escaping () -> [String: CGRect],
+             isGrid: @escaping () -> Bool) {
             self.store = store
             self.frames = frames
+            self.isGrid = isGrid
         }
 
         func install(on sv: UIScrollView) {
@@ -487,8 +492,13 @@ struct GridPanBridge: UIViewRepresentable {
             _ g: UIGestureRecognizer,
             shouldReceive touch: UITouch) -> Bool {
             if g === hPan {
-                candidateId = cardId(
-                    at: touch.location(in: nil))
+                // 列表形态横向拖拽归原生
+                // swipeActions：候选恒空，纵滚
+                // pan 不受失败关系牵制开始。
+                candidateId = isGrid()
+                    ? cardId(
+                        at: touch.location(in: nil))
+                    : nil
                 axis2Logged = false
                 DiagLog.shared.log(.trace,
                     "HOME grid panbridge recv cand="
@@ -551,6 +561,7 @@ struct GridPanBridge: UIViewRepresentable {
 
         @objc private func handleTap(
             _ tapG: UITapGestureRecognizer) {
+            guard isGrid() else { return }
             // 点按他处收起（原生同行为）：排队
             // 收起令卡面点按先行消化（揭示开时
             // 卡面点按只收起不打开），空区点按
