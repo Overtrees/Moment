@@ -1425,6 +1425,7 @@ jobs:
               python3 scripts/settings_twocol_scan.py sim-iphone-landscape-subpage-settings.png 2 || { echo "TWOCOL IPHONE-LAND FAIL"; exit 1; }
               relaunch "$udid" recycle; shot "$udid" sim-iphone-landscape-subpage-recycle.png
               python3 scripts/rail_center_scan.py sim-iphone-landscape-subpage-recycle.png phone-land --subpage --expect --expect-count 2 --parity-home sim-iphone-landscape-home-grid.png || { echo "SUBPAGE-CENTER IPHONE-LAND RECYCLE FAIL"; exit 1; }
+              grep -a -q "SUBPAGE tier=.*align=rail" "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Library/Application Support/diag/today.json" || { echo "SUBPAGE-ALIGN IPHONE-LAND FAIL"; exit 1; }
             elif [ "$label" = "ipad" ]; then
               bounded 60 hinge -d "$udid" orient portrait || true; sleep 2
               relaunch "$udid" home-search-hit; shot "$udid" sim-ipad-portrait-search-hit.png
@@ -1436,6 +1437,7 @@ jobs:
               python3 scripts/settings_twocol_scan.py sim-ipad-portrait-subpage-settings.png 2 || { echo "TWOCOL IPAD-PORTRAIT FAIL"; exit 1; }
               relaunch "$udid" recycle; shot "$udid" sim-ipad-portrait-subpage-recycle.png
               python3 scripts/rail_center_scan.py sim-ipad-portrait-subpage-recycle.png ipad-portrait --subpage --expect || { echo "SUBPAGE-CENTER IPAD-PORTRAIT RECYCLE FAIL"; exit 1; }
+              grep -a -q "SUBPAGE tier=.*align=column" "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Library/Application Support/diag/today.json" || { echo "SUBPAGE-ALIGN IPAD-PORTRAIT FAIL"; exit 1; }
               bounded 60 hinge -d "$udid" orient landscape-left || echo "hinge orient failed"; sleep 3
               relaunch "$udid" home-search-empty; shot "$udid" sim-ipad-landscape-search-empty.png
               relaunch "$udid" home-grid-cols; shot "$udid" sim-ipad-landscape-home-grid.png
@@ -1446,6 +1448,7 @@ jobs:
               python3 scripts/settings_twocol_scan.py sim-ipad-landscape-subpage-settings.png 2 || { echo "TWOCOL IPAD-LAND FAIL"; exit 1; }
               relaunch "$udid" recycle; shot "$udid" sim-ipad-landscape-subpage-recycle.png
               python3 scripts/rail_center_scan.py sim-ipad-landscape-subpage-recycle.png ipad-land --subpage --expect || { echo "SUBPAGE-CENTER IPAD-LAND RECYCLE FAIL"; exit 1; }
+              grep -a -q "SUBPAGE tier=.*align=column" "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Library/Application Support/diag/today.json" || { echo "SUBPAGE-ALIGN IPAD-LAND FAIL"; exit 1; }
             else
               relaunch "$udid" next-search-kb; shot "$udid" sim-duo-folded-search-kb.png 1
               cp "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Documents/audit-md-next-search-kb.txt" audit-md-duo-folded-search-kb.txt 2>/dev/null || echo "MISSING duo folded kb audit"
@@ -1464,6 +1467,7 @@ jobs:
               python3 scripts/settings_twocol_scan.py sim-duo-folded-subpage-settings.png 1 || { echo "TWOCOL DUO-FOLDED FAIL"; exit 1; }
               relaunch "$udid" recycle; shot "$udid" sim-duo-folded-subpage-recycle.png 1
               python3 scripts/rail_center_scan.py sim-duo-folded-subpage-recycle.png folded --subpage --expect --expect-count 2 || { echo "SUBPAGE-CENTER DUO-FOLDED RECYCLE FAIL"; exit 1; }
+              grep -a -q "SUBPAGE tier=.*align=rail" "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Library/Application Support/diag/today.json" || { echo "SUBPAGE-ALIGN DUO-FOLDED FAIL"; exit 1; }
               # hinge open 冷启可超 30s（run 50216451236：30s alarm
               # 杀开合致审计停留折叠行）：120s 有界 + 失败在
               # attempt 轮内重开；展开后首启偶发 ready 超时
@@ -1485,6 +1489,7 @@ jobs:
               python3 scripts/settings_twocol_scan.py sim-duo-unfolded-land-subpage-settings.png 2 || { echo "TWOCOL DUO-LAND FAIL"; exit 1; }
               relaunch "$udid" recycle; shot "$udid" sim-duo-unfolded-land-subpage-recycle.png 3
               python3 scripts/rail_center_scan.py sim-duo-unfolded-land-subpage-recycle.png unfolded-land --subpage --expect --expect-count 2 || { echo "SUBPAGE-CENTER DUO-LAND RECYCLE FAIL"; exit 1; }
+              grep -a -q "SUBPAGE tier=.*align=rail" "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Library/Application Support/diag/today.json" || { echo "SUBPAGE-ALIGN DUO-LAND FAIL"; exit 1; }
               for attempt in 1 2; do
                 bounded 60 hinge -d "$udid" orient landscape-left || echo "hinge orient landscape failed"; sleep 3
                 relaunch "$udid" home-grid-cols
@@ -1515,6 +1520,7 @@ jobs:
               python3 scripts/settings_twocol_scan.py sim-duo-unfolded-subpage-settings.png 2 || { echo "TWOCOL DUO-UP FAIL"; exit 1; }
               relaunch "$udid" recycle; shot "$udid" sim-duo-unfolded-subpage-recycle.png 3
               python3 scripts/rail_center_scan.py sim-duo-unfolded-subpage-recycle.png unfolded-portrait --subpage --expect --expect-count 2 || { echo "SUBPAGE-CENTER DUO-UP RECYCLE FAIL"; exit 1; }
+              grep -a -q "SUBPAGE tier=.*align=rail" "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Library/Application Support/diag/today.json" || { echo "SUBPAGE-ALIGN DUO-UP FAIL"; exit 1; }
               # 负对照：旧钮心 43 在修复后截图上须 FAIL。
               if python3 scripts/rail_center_scan.py sim-duo-unfolded-subpage-recycle.png unfolded-portrait --subpage --expect --expect-center 43; then echo "SUBPAGE-CENTER NEG FAIL old-center-accepted"; exit 1; else echo "SUBPAGE-CENTER NEG PASS"; fi
               relaunch "$udid" kb-corner2-search; shot "$udid" sim-duo-unfolded-kbcorner2-search.png 3

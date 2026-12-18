@@ -206,12 +206,16 @@ def zone_circles(im, scale, x_lo_pt, x_hi_pt, y_hi_pt):
     colors, counts = np.unique(flat, axis=0, return_counts=True)
     bg = colors[counts.argmax()]
     diff = np.abs(zone - bg).max(axis=2) > 8
-    # 逐行宽 40–80pt 差段按横向重叠聚类成圆（同行
+    # 逐行宽 20–80pt 差段按横向重叠聚类成圆（同行
     # 标题胶囊宽段被宽度门滤除，不与钮段并带）。
+    # 段宽下限 20：46pt 子页钮弦宽 ≥40 的行带仅
+    # 约 23pt 高，40 下限会把整圆聚类高度压到
+    # 35 门下漏检（线 AD 折叠设置景实证）；圆判
+    # 定改认聚类最大段宽 ≥40 + 带高 35–85。
     clusters = []
     for y in range(diff.shape[0]):
         segs = [(lo, hi) for lo, hi in row_runs(diff[y])
-                if 40 <= (hi - lo + 1) / scale <= 80]
+                if 20 <= (hi - lo + 1) / scale <= 80]
         for lo, hi in segs:
             hit = None
             for c in clusters:
@@ -224,16 +228,20 @@ def zone_circles(im, scale, x_lo_pt, x_hi_pt, y_hi_pt):
             if hit is None:
                 clusters.append({"lo": lo, "hi": hi,
                                  "first_y": y, "last_y": y,
-                                 "centers": []})
+                                 "centers": [],
+                                 "maxw": 0.0})
                 hit = clusters[-1]
             hit["lo"] = min(hit["lo"], lo)
             hit["hi"] = max(hit["hi"], hi)
             hit["last_y"] = y
+            hit["maxw"] = max(hit["maxw"],
+                              (hi - lo + 1) / scale)
             hit["centers"].append((lo + hi) / 2)
     out = []
     for c in clusters:
         hpt = (c["last_y"] - c["first_y"] + 1) / scale
-        if 35 <= hpt <= 85 and len(c["centers"]) >= 5:
+        if 35 <= hpt <= 85 and c["maxw"] >= 40 \
+                and len(c["centers"]) >= 5:
             cx = float(np.median(c["centers"]))
             out.append(((cx + x0) / scale,
                         c["first_y"] / scale,
