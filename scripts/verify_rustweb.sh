@@ -6181,11 +6181,11 @@ def rd(p):
 fail = []
 checks = [
     ("rust/crates/core/src/inline_atom.rs",
-     ("INLINE_ATOM_TYPES", "moment-quote", "moment-callout",
+     ("INLINE_ATOM_TYPES", "moment-quote", "moment-callout", "atom_to_md",
       "paragraph_summary_source", "paragraph_tag_source",
       "validate_inline_atoms", "md_line_to_children")),
     ("rust/crates/core/src/md.rs", ("InlineSeg::Atom", "scan_atom_md_at")),
-    ("rust/crates/core/src/export_md.rs", ("atom_to_md",)),
+    ("rust/crates/core/src/export_md.rs", ("inline_atom_md", "block_atom_md")),  # 线AE2 导出改标准形、扩展语法退役出导出面（导入兼容 atom_to_md 在 inline_atom.rs）
     ("rust/crates/core/src/inline_html.rs",
      ("mn-atom-inline", "data-moment-atom", "data-callout-type")),
     ("rust/crates/core/tests/inline_atom_core.rs",
@@ -6439,7 +6439,7 @@ checks = [
     ("rust/apps/web/src/editor/export.rs",
      ("mn-atom-code",)),
     ("rust/crates/core/tests/inline_code_atom_gate_probe.rs",
-     ("moment-code",)),
+     ("code_atom_gate_core_five_segments", "InlineSeg::Code")),  # 线AE2 标准形门（扩展语法 moment-code 退役出导出面）
 ]
 for path, needles in checks:
     src = rd(path)
