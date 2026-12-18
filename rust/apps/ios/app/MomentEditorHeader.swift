@@ -276,10 +276,10 @@ private var railHeaderOverlay: some View {
             backButton
             moreCapsule
         }
-        .frame(width: duo.barTrailing)
-        .padding(.top, DuoChrome.railTop)
-        .offset(x: duo.barTrailing
-                    + duo.railCenterOffsetX)
+        .frame(width: duo.railColumnWidth)
+        .padding(.top, duo.railTopPad)
+        .padding(.trailing, duo.railTrailingPad)
+        .offset(x: duo.railOffsetX)
     }
     .frame(maxWidth: .infinity, alignment: .topTrailing)
     .background {

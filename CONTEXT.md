@@ -89,6 +89,17 @@
   令牌（iOS gridContainerCap、Web --grid-cap）；Web
   铬面 1.18 档阈值 600 与 iOS 同谓词。账见
   `docs/reports/fix_grid_smooth_20261218.md`。
+- **Duo 形态口径（2026-12-18）**：形态单点
+  `DuoChrome.homeForm`——Duo 折叠/展开横走系统竖栏
+  （trailing 安全区 ≥60）、展开竖走应用竖栏（几何签
+  名认领：竖屏宽 600–767、高 ≤1024、顶安全区 ≥40），
+  两者同 duoRail：页眉头像/搜索入右侧竖栏、搜索贴键
+  盘胶囊、编辑页返回/更多入栏且标题坞居中原布局；
+  手机横屏 phoneLandscapeRail、余 inline。竖栏几何
+  令牌单点（railColumnWidth/railTopPad/railOffsetX/
+  railContentReserve），网格竖栏形态顶占位 20、右预
+  留认令牌。账见
+  `docs/reports/fix_duo_unfolded_portrait_rail_20261218.md`。
 - **iOS 现行包 1.3.7/188 已交付**（main `0a4d31bf`，Release
   v1.3.7 已覆盖，IPA 5,990,073 B）：合入启动盖层根治、
   键盘两侧白面+链双通（四景像素达标、适配缺陷实证排除）、

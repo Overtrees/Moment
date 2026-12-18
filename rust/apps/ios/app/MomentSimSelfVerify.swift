@@ -441,12 +441,133 @@ extension ListView {
                         + "\(Int(f.width))x"
                         + "\(Int(f.height))")
                 }
+                // 返回钮实测帧供像素扫描认框
+                // （横屏双侧安全区使固定框落空，
+                // 扫描认 FrameMeasure 帧不认
+                // 常数框）。
+                if let bf = EditorView.EditorUI
+                    .simCurrent?.backBtnFrame,
+                   bf.width > 0 {
+                    lines.append(
+                        "geom back="
+                        + "\(Int(bf.minX)),"
+                        + "\(Int(bf.minY)),"
+                        + "\(Int(bf.width))x"
+                        + "\(Int(bf.height))")
+                }
                 lines.append(
                     "DONE selfverify-editor-landscape")
                 svWrite(
                     "selfverify-editor-landscape",
                     lines)
             }
+        }
+    }
+
+    // Duo 展开竖编辑页竖栏景（2026-12-18 用
+    // 户裁定展开竖页眉入栏）：展开竖冷启直开
+    // 编辑页，断言形态 duoRail、返回/更多钮
+    // 落右侧竖栏区（x>winW−160、更多在返回
+    // 下）、标题坞头像居中于内容区（中心 x
+    // 距窗心 ≤60）。旧判定展开竖 inline 时
+    // 形态与钮位双红（负对照）。
+    func openSelfVerifyEditorDuoPortraitScene() {
+        let item = svMemo(
+            id: "sim-selfverify-duoportrait",
+            title: "展开竖竖栏自验",
+            text: "Duo 展开竖编辑页竖栏自验正文。",
+            bg: nil)
+        let ed = EditorModel(item: item,
+                             library: library)
+        nav.editorHost.pushEditor(ed, kind: "open") {
+            item in openLinkedMemo(item)
+        }
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 4) { [self] in
+            let duo = DuoChrome.shared
+            var lines: [String] = []
+            let form = duo.homeForm.rawValue
+            lines.append(
+                "form=\(form) win="
+                + "\(Int(duo.winSize.width))x"
+                + "\(Int(duo.winSize.height))"
+                + " safeT=\(Int(duo.insets.top))"
+                + " safeR="
+                + "\(Int(duo.insets.trailing))"
+                + " duoP="
+                + "\(duo.duoUnfoldedPortrait ? 1 : 0)")
+            lines.append(
+                (form == "duoRail" ? "PASS" : "FAIL")
+                + " duoportrait-form")
+            // 右侧竖栏钮帧认逐钮实测帧通道
+            // （FrameMeasure 全局帧，线 S 纪律：
+            // SwiftUI 钮无 UIButton 实体、视图树
+            // 猎钮恒空）；帧缺失记 FAIL 不发估式
+            // 几何。判读：返回/更多钮心同列（栏
+            // 列右距 20、列宽 56×缩放，钮心距右
+            // 缘 20+28×缩放 ±4）、更多在返回下、
+            // 返回顶距认安全区顶+chromeTopPad
+            // （±4）。
+            let backF = EditorView.EditorUI
+                .simCurrent?.backBtnFrame
+            let moreF = EditorView.EditorUI
+                .simCurrent?.moreBtnFrame
+            if let backF, let moreF,
+               backF.width > 0, moreF.width > 0 {
+                lines.append(
+                    "btn back x=\(Int(backF.minX)) "
+                    + "y=\(Int(backF.minY)) "
+                    + "w=\(Int(backF.width)) "
+                    + "h=\(Int(backF.height))")
+                lines.append(
+                    "btn more x=\(Int(moreF.minX)) "
+                    + "y=\(Int(moreF.minY)) "
+                    + "w=\(Int(moreF.width)) "
+                    + "h=\(Int(moreF.height))")
+                let expectCx = duo.winSize.width
+                    - 20 - 28 * duo.chromeScale
+                let expectTop = duo.insets.top
+                    + duo.chromeTopPad
+                let railOK =
+                    abs(backF.midX - expectCx) <= 4
+                    && abs(moreF.midX - expectCx)
+                        <= 4
+                    && moreF.minY > backF.minY
+                    && abs(backF.minY - expectTop)
+                        <= 4
+                lines.append(
+                    (railOK ? "PASS" : "FAIL")
+                    + " duoportrait-railbtns")
+            } else {
+                lines.append(
+                    "FAIL duoportrait-railbtns"
+                    + " frame-missing")
+            }
+            if let anchor = svFindAnchor() {
+                let f = anchor.convert(
+                    anchor.bounds, to: nil)
+                let cx = f.midX
+                lines.append(
+                    "geom avatar="
+                    + "\(Int(f.minX)),"
+                    + "\(Int(f.minY)),"
+                    + "\(Int(f.width))x"
+                    + "\(Int(f.height))"
+                    + " centerX=\(Int(cx))")
+                lines.append(
+                    (abs(cx - duo.winSize.width / 2)
+                        <= 60 ? "PASS" : "FAIL")
+                    + " duoportrait-dockcenter")
+            } else {
+                lines.append(
+                    "FAIL duoportrait-dockcenter"
+                    + " anchor=nil")
+            }
+            lines.append(
+                "DONE selfverify-editor-duoportrait")
+            svWrite(
+                "selfverify-editor-duoportrait",
+                lines)
         }
     }
 

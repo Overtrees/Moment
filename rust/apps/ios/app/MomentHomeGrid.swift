@@ -46,10 +46,12 @@ extension ListView {
                 // + Web 间距 56 = 135（窄屏行
                 // inset 3 故占位 132，网格无 inset
                 // 故 135；fix_home_search_layout）。
-                // 手机横屏右侧竖栏：内容用全高、
-                // 顶占位 20，右预留见容器内距。
+                // 竖栏形态（手机横屏/Duo 页眉入
+                // 栏）：页眉不在顶部占位、内容用
+                // 全高，顶占位 20，右预留见容器
+                // 内距（Duo 展开竖入栏同口径）。
                 Color.clear.frame(height:
-                    duo.homeForm == .phoneLandscapeRail
+                    duo.homeForm != .inline
                     ? 20 : 135)
                 VStack(spacing: 14) {
                     if library.isReadOnly {
@@ -112,8 +114,8 @@ extension ListView {
                 }
                 .padding(.leading, 24)
                 .padding(.trailing, duo.homeForm
-                    == .phoneLandscapeRail
-                    ? DuoChrome.landscapeRailReserve
+                    != .inline
+                    ? duo.railContentReserve
                     : 24)
                 .frame(maxWidth: duo.gridContainerCap)
                 .animation(.spring(

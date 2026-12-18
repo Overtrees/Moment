@@ -171,6 +171,7 @@
 - `fix_duo_search_avatar_size_20261210.md` — Duo 首页搜索钮尺寸对齐头像（2026-12-10）
 - `fix_duo_title_avatar_restore_20261209.md` — Duo 标题坞恢复原布局 + 首页竖栏对齐（2026-12-09）
 - `fix_duo_unfolded_grid3_20261210.md` — Duo 展开首页 3 列逻辑核实（2026-12-10）
+- `fix_duo_unfolded_portrait_rail_20261218.md` — Duo 展开竖屏页眉入状态栏侧边栏（2026-12-18）
 - `fix_dynamic_type_follow.md` — 文字大小「真跟随系统」全面排查根治（fix_dynamic_type_follow）
 - `fix_e3_liststart_type.md` — E3 批 listStart 类型错误修复
 - `fix_editor_crossline_selection_20261204.md` — 编辑页正文选区不能跨行——定因与根治（fix_editor_crossline_selection，2026-12-04）
