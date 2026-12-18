@@ -320,9 +320,16 @@ extension ListView {
         } else if mode.contains("editor") {
             // 编辑页对照面（安全区排查三路对
             // 照）：推编辑页+聚焦文本视图升键
-            // 盘，几何/角区账同口径 dump。
+            // 盘，几何/角区账同口径 dump。纯色
+            // 背景锁面（线 W，2026-12-18 真机
+            // 日志编辑页 coverage=chain-opaque:
+            // front:MemoBackgroundLayerView）：
+            // 备忘底色 #e8d0d4 纯色态，角区像
+            // 素须与底色对账（workflow 像素扫
+            // 描判读）；-off 负对照另清备忘层
+            // 底色，角区须脱离底色判红。
             let now = Clock.isoNow()
-            let item = MemoItem(
+            var item = MemoItem(
                 id: "sim-kbgeom", title: "kb-geom",
                 pinned: false, createdAt: now,
                 updatedAt: now,
@@ -332,6 +339,22 @@ extension ListView {
                     "children": [[
                         "text": "几何排查正文"]],
                 ])])
+            item.raw["bgColor"] = "#e8d0d4"
+            if mode.hasSuffix("-off") {
+                DispatchQueue.main.asyncAfter(
+                    deadline: .now() + 3) {
+                    func clearMemoBg(_ v: UIView) {
+                        if v.accessibilityIdentifier
+                            == "memo-background" {
+                            v.backgroundColor = .clear
+                            v.isOpaque = false
+                        }
+                        v.subviews.forEach(clearMemoBg)
+                    }
+                    UIApplication.shared.windows
+                        .forEach(clearMemoBg)
+                }
+            }
             let ed = EditorModel(item: item,
                                  library: library)
             nav.editorHost.pushEditor(
