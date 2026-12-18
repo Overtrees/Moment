@@ -34,6 +34,7 @@
   - 展开竖编辑页 Δ=0.50 PASS；负对照 `--expect-from-right 53` 得 buttonsFromRight=[48.17, 48.17] FAIL → NEG PASS。
   - DUO-UNFOLDED-EDITOR 3/3、GRID-COLS 三形态、搜索胶囊 FORM/KBGAP 全绿。
 - push 核心轮 50260589188 success。静态锁 F30-36 新增、RD253-56 中心线改判（字面量式退役认令牌式），本地 select 30/253 全绿。
+- 与线 AA 合流后树复跑：duo 轮 50266787544 success（四形态扫描数值逐项同上，GRID-COLS 三形态 PASS，NEG PASS），push 轮 50266789448 success。合流冲突一处（DuoRail 注释区）已解；线 AA 网格景预留期望改认中心线反推（旧静态量退役连带），F30-36 覆盖面补该景。
 
 修复前后同景图：`~/workspace/your_files/rail-center-20261218/up-{editor,home}-before-after.png`（红=环心、蓝=钮心；修复前蓝偏左 5.5pt，修复后重合）。
 
