@@ -260,8 +260,11 @@ SUBPAGE_RAIL_FORMS = {"folded", "unfolded-portrait",
                       "unfolded-land", "phone-land"}
 
 
+# phone-land 顶距认 hasRail 分支（横屏尾随安全区 ≥60 时
+# railTopPad=188，与首页/编辑页同令牌同落点，实测首页
+# 栏钮顶 188、子页 189.7 同列同顶）。
 RAIL_TOP = {"folded": 188.0, "unfolded-land": 188.0,
-            "unfolded-portrait": 98.0, "phone-land": 20.0}
+            "unfolded-portrait": 98.0, "phone-land": 188.0}
 
 
 def subpage_scan(path, form, expect, parity_home,

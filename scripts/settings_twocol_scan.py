@@ -63,7 +63,8 @@ def main():
         worst = 999.0
         for yy in range(int(90 * S), int((H / S - 40) * S), 3):
             ink_right = None
-            for x in range(int(rx0 * S), int(rx1 * S)):
+            # 内区扫描：卡缘描边 3pt 不计墨（描边本身贴边非截断）
+            for x in range(int(rx0 * S), int((rx1 - 3) * S)):
                 if lum(px[x, yy]) < bg - 40:
                     ink_right = x / S
             if ink_right is not None:
