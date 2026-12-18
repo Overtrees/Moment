@@ -566,9 +566,12 @@ jobs:
             }
             # 阶段 1 半程回弹：滑 55（<74 半程）松手
             wait_target target1 || return 1
-            echo "idb swipe gridswipe rebound $((TX+27)) $TY $((TX-27)) $TY"
-            idb ui swipe --udid "$UDID" "$((TX+27))" "$TY" "$((TX-27))" "$TY" || echo "idb swipe FAILED"
-            sleep 2
+            for rtry in 1 2 3; do
+              grep -a -q "gridswipe rebound PASS" "$f" 2>/dev/null && break
+              echo "idb swipe gridswipe rebound try$rtry $((TX+27)) $TY $((TX-27)) $TY"
+              idb ui swipe --udid "$UDID" "$((TX+27))" "$TY" "$((TX-27))" "$TY" || echo "idb swipe FAILED"
+              sleep 3
+            done
             if ! grep -a -q "gridswipe rebound PASS" "$f" 2>/dev/null; then
               echo "REPRO longpress probe for menu/multi evidence"
               idb ui tap --udid "$UDID" --duration 0.9 "$TX" "$TY" || echo "idb longpress FAILED"
