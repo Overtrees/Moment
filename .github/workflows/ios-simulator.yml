@@ -508,6 +508,8 @@ jobs:
                 if [ -n "$dur" ]; then idb ui swipe --udid "$UDID" --duration "$dur" "$SX" "$SY" "$EX" "$EY" || idb ui swipe --udid "$UDID" "$SX" "$SY" "$EX" "$EY" || echo "idb swipe FAILED"; else idb ui swipe --udid "$UDID" "$SX" "$SY" "$EX" "$EY" || echo "idb swipe FAILED"; fi
                 sleep 2
                 idb ui describe-all --udid "$UDID" > "/tmp/ax-${scene}-cur.txt" 2>&1 || true
+                cp "/tmp/ax-${scene}-cur.txt" "audit-ax-${scene}-swipe-${rot}.txt" 2>/dev/null || true
+                bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-swipe-${rot}.png" || true
                 C=$(python3 /tmp/axfind.py "/tmp/ax-${scene}-cur.txt" "删除|Delete" || true)
                 [ -n "$C" ] && return 0
               done

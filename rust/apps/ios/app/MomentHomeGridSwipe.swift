@@ -209,6 +209,7 @@ struct MultiGridCardFace<Content: View>: View {
                     .font(FontFactory.font(
                         size: 17, weight: .bold))
                     .opacity(iconP)
+                    .accessibilityHidden(true)
                 Text(title)
                     .font(FontFactory.font(
                         size: 13, weight: .regular))
@@ -222,6 +223,9 @@ struct MultiGridCardFace<Content: View>: View {
             .clipped()
         }
         .buttonStyle(.plain)
+        // 钮名显式单点：图标+文字组合标签会拼
+        // 入符号名，辅助功能与景判读均认纯标题。
+        .accessibilityLabel(title)
         .disabled(shownW < revealW - 1)
     }
 
