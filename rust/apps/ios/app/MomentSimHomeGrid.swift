@@ -119,6 +119,17 @@ extension ListView {
                 + " pin0=\(m0?.pinned == true ? 1 : 0)"
                 + " alive1=\(alive1 ? 1 : 0)"
                 + " alive2=\(alive2 ? 1 : 0)"
+                // 滚动判别字段（线 V 判别账 E 节）：
+                // scrollOff=探针发布距顶量、attach=
+                // 探针挂载行数、reveal=当前揭示卡；
+                // 与 tgtY（网格真滚动独立证人）合读
+                // 分 A 派发/B 仲裁/C 探针未挂网格。
+                + " scrollOff="
+                + "\(Int(nav.scroll.offset))"
+                + " attach="
+                + "\(hasCount("APP home scrollprobe attach"))"
+                + " reveal="
+                + "\(multiSelect.gridRevealId ?? "nil")"
                 + " settled=\(settledMs())"
                 + " lastSwipe="
                 + (DiagLog.shared.today.last {
@@ -358,11 +369,29 @@ extension ListView {
                                 && publishedB
                                 ? "target8b"
                                 : "target\(phase)"
+                            // 卡间隙靶（线 V 判别账 E
+                            // 节）：卡 2/3 同行帧间隙中
+                            // 心，非卡面起手滚动判别
+                            // B（卡面仲裁取消 pan）用；
+                            // 帧缺失记 -1，驱动回落卡面。
+                            let f2 = rowFrameStore
+                                .frames["sim-many-2"]
+                            let f3 = rowFrameStore
+                                .frames["sim-many-3"]
+                            let gapX = (f2 != nil
+                                && f3 != nil)
+                                ? Int((f2!.maxX
+                                    + f3!.minX) / 2)
+                                : -1
+                            let gapY = f3 != nil
+                                ? Int(f3!.midY) : -1
                             lines.append(
                                 "gridswipe \(tag) id="
                                 + "\(targetId())"
                                 + " x=\(Int(f.midX))"
                                 + " y=\(Int(f.midY))"
+                                + " gapX=\(gapX)"
+                                + " gapY=\(gapY)"
                                 + " winW="
                                 + "\(Int(win.width))"
                                 + " winH="

@@ -643,26 +643,57 @@ jobs:
             # 再纵滚（Diag close 计数判读，
             # 不滚入屏外行）。
             wait_target target7 || return 1
+            GX=$(grep -a -m 1 "gridswipe target7 " "$f" | sed -E 's/.*gapX=([0-9-]+).*/\1/')
+            GY=$(grep -a -m 1 "gridswipe target7 " "$f" | sed -E 's/.*gapY=([0-9-]+).*/\1/')
+            echo "GRIDSWIPE disc gap target GX=$GX GY=$GY"
             swipe_lr 260 "" || { echo "GRIDSWIPE FAIL reveal7"; return 1; }
             bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-scrollclose-open.png" || true
-            # 纵滚收起：0.15s 快纵滑、重试 3 次
-            # （每次后查 scrollclose 计数判读）。
-            for vtry in 1 2 3; do
-              grep -a -q "gridswipe scrollclose PASS" "$f" 2>/dev/null && break
-              for rot in win rotA rotB; do
-                if [ "$WW" -le "$WH" ] && [ "$rot" != "win" ]; then break; fi
-                case $rot in
-                  win) SX=$TX; SY=$((TY+120)); [ "$SY" -gt $((WH-30)) ] && SY=$((WH-30)); EX=$TX; EY=$((TY-160)); [ "$EY" -lt 30 ] && EY=30 ;;
-                  rotA) SX=$((TY+120)); SY=$((WW-TX)); EX=$((TY-160)); EY=$((WW-TX)) ;;
-                  rotB) SX=$((WH-TY-120)); SY=$TX; EX=$((WH-TY+160)); EY=$TX ;;
-                esac
-                echo "idb vswipe gridswipe try$vtry $rot $SX $SY $EX $EY"
-                idb ui swipe --udid "$UDID" --duration 0.15 "$SX" "$SY" "$EX" "$EY" || echo "idb vswipe FAILED"
-                break
-              done
-              sleep 2
-            done
+            # 阶段 7 判别组合（线 V 判别账 E 节）：
+            # 卡面 0.6s 连续步进 → 卡间隙 0.6s →
+            # 间隙分段四步；snap scrollOff/attach/
+            # tgtY 合读定 A 派发/B 仲裁/C 探针。
+            SY=$((TY+120)); [ "$SY" -gt $((WH-30)) ] && SY=$((WH-30)); EY=$((TY-160)); [ "$EY" -lt 30 ] && EY=30
+            echo "DISC card-surface 0.6s $TX $SY $TX $EY"
+            idb ui swipe --udid "$UDID" --duration 0.6 "$TX" "$SY" "$TX" "$EY" || echo "idb vswipe FAILED"
+            sleep 2
+            bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-disc-card.png" || true
+            grep -a "gridswipe snap phase=7" "$f" | tail -3 || true
+            if ! grep -a -q "gridswipe scrollclose PASS" "$f" 2>/dev/null; then
+              if [ "$GX" != "-1" ] && [ -n "$GX" ]; then
+                GSY=$((GY+100)); [ "$GSY" -gt $((WH-30)) ] && GSY=$((WH-30)); GEY=$((GY-160)); [ "$GEY" -lt 30 ] && GEY=30
+                echo "DISC gap 0.6s $GX $GSY $GX $GEY"
+                idb ui swipe --udid "$UDID" --duration 0.6 "$GX" "$GSY" "$GX" "$GEY" || echo "idb vswipe FAILED"
+                sleep 2
+                bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-disc-gap.png" || true
+                grep -a "gridswipe snap phase=7" "$f" | tail -3 || true
+                if ! grep -a -q "gridswipe scrollclose PASS" "$f" 2>/dev/null; then
+                  echo "DISC gap segmented 4x60pt"
+                  for seg in 1 2 3 4; do
+                    idb ui swipe --udid "$UDID" --duration 0.3 "$GX" $((GY+60)) "$GX" "$GY" || echo "idb vswipe FAILED"
+                    sleep 1
+                  done
+                  sleep 2
+                  bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-disc-seg.png" || true
+                  grep -a "gridswipe snap phase=7" "$f" | tail -3 || true
+                fi
+              else
+                echo "DISC gap target unavailable GX=$GX"
+              fi
+            fi
+            cp "$CONTAINER/Library/Application Support/diag/today.json" "sim-diag-${scene}-disc.json" 2>/dev/null || find "$CONTAINER" -name today.json -exec cp {} "sim-diag-${scene}-disc.json" \; 2>/dev/null || true
+            grep -a -o 'APP home scrollprobe[^"]*' "sim-diag-${scene}-disc.json" 2>/dev/null | head -10 || true
+            grep -a "gridswipe snap phase=7" "$f" | tail -5 || true
             wait_verify "gridswipe scrollclose PASS" || return 1
+            # 滚回顶部复位（判别滚动后卡行上移，
+            # 阶段 8 靶发布须卡在屏；走间隙点，
+            # A/B 两世界均可滚）。
+            BX=$TX; [ "$GX" != "-1" ] && [ -n "$GX" ] && BX=$GX
+            echo "DISC scroll-back $BX $EY $BX $SY"
+            idb ui swipe --udid "$UDID" --duration 0.6 "$BX" "$EY" "$BX" "$SY" || echo "idb vswipe FAILED"
+            sleep 2
+            idb ui swipe --udid "$UDID" --duration 0.6 "$BX" "$EY" "$BX" "$SY" || echo "idb vswipe FAILED"
+            sleep 3
+            grep -a "gridswipe snap phase=8" "$f" | tail -2 || true
             # 阶段 8 单开互斥（同行 2→3）
             wait_target target8 || return 1
             swipe_lr 260 "" || { echo "GRIDSWIPE FAIL reveal8"; return 1; }
