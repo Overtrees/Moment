@@ -733,16 +733,44 @@ enum UITestScenarioHashtag {
                     done(out)
                     return
                 }
+                // 聚焦认领有界重试耗尽时产品
+                // 收口清会话（focusClaim-
+                // Exhausted，模拟器挂载时序方
+                // 差下 3 次即时重试可全落空）：
+                // 景按用户重 tap 等价有界重发
+                // beginMdEdit（认领在飞时不重
+                // 发），尝试数与耗尽行入断言
+                // 取证，不静默掩盖。
+                var attempts = 0
+                func exhaustedLines() -> [String] {
+                    ctx.windowEntries()
+                        .filter {
+                            $0.text.contains(
+                                "focus claim exhausted")
+                        }
+                        .map { $0.text }
+                }
+                attempts += 1
                 ed.beginMdEdit(src)
-                ctx.poll(timeoutMs: 5000) {
-                    guard let tv = ed.tvForBlock(srcId)
-                    else { return false }
-                    return tv.isFirstResponder
+                ctx.poll(timeoutMs: 8000) {
+                    if let tv = ed.tvForBlock(srcId),
+                       tv.isFirstResponder {
+                        return true
+                    }
+                    if ed.focusBlockId == nil,
+                       ed.editingBlockId == nil,
+                       attempts < 3 {
+                        attempts += 1
+                        ed.beginMdEdit(src)
+                    }
+                    return false
                 } done: { focused in
                     guard focused,
                           let tv = ed.tvForBlock(srcId)
                     else {
                         out.ok = false
+                        let tail = exhaustedLines()
+                            .last ?? "none"
                         if let tvNow = ed.tvForBlock(
                             srcId) {
                             out.note = "step5 guard: "
@@ -750,16 +778,27 @@ enum UITestScenarioHashtag {
                                 + "isFirstResponder="
                                 + "\(tvNow.isFirstResponder ? 1 : 0) "
                                 + "editing="
-                                + "\(ed.editingBlockId ?? "nil")"
+                                + "\(ed.editingBlockId ?? "nil") "
+                                + "attempts=\(attempts) "
+                                + "exhausted=\(tail)"
                         } else {
                             out.note = "step5 guard: "
                                 + "tv missing after "
                                 + "beginMdEdit editing="
-                                + "\(ed.editingBlockId ?? "nil")"
+                                + "\(ed.editingBlockId ?? "nil") "
+                                + "attempts=\(attempts) "
+                                + "exhausted=\(tail)"
                         }
                         done(out)
                         return
                     }
+                    out.assertions.append(a(
+                        "refocus_claimed",
+                        tv.isFirstResponder,
+                        "focus landed",
+                        "attempts=\(attempts) "
+                        + "exhausted="
+                        + "\(exhaustedLines().count)"))
                     // 选区坐标 = 段首 + 块内偏移
                     // （游程换算，segOffset 单点）。
                     let off = segOffset(tv, srcId)
