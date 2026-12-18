@@ -1,0 +1,42 @@
+# 线 AB 收口报告：CI 红根治（2026-12-18）
+
+> 状态：证据层历史记录（修复报告）· 适用端 iOS · 最近核对 2026-12-18
+
+分类账：`docs/reports/ci_red_classification_20261218.md`（143 轮逐轮定性：真红 45、假红 98，假红占 68.5%）。本报告记根治八项+消费方景映射的落码与验证账。验证层级：严格 27.2 模拟器 CI（GitHub Actions xcode-27）；假红率新 30 轮对比待合入后滚动回报（基线近 60 轮 25 绿/19 红/9 取消）。
+
+## 根治落码
+
+1. **等待窗单源**：令牌 `SIM_DISPATCH_BUDGET=120`（idb 派发停滞实证上界 113s）、`SIM_READY_BUDGET=120`、`SIM_SETTLE_BUDGET=180`、`SIM_INSTALL_BUDGET=600` 定义于 workflow env、消费于 `scripts/sim_ci_lib.sh`；景 DONE 预算认注册表 `done_budget_s`（`scene_budget`）。verify_ios [266] 腿一锁硬编码短窗回潮（负对照实证判红）。
+2. **实测帧通道强制**：[266] 腿二禁 bounds 比例估算点按与 idb 字面数值坐标；存量一处（MomentSimAuditPlain 0.55 比例点按）改认 caretRect 实测矩形；白名单 `scripts/sim_coord_allowlist.txt` 须带 owner:deadline。
+3. **落定判读**：量测缺失/未 DONE 判 `SCENE-INCONCLUSIVE`（景侧无结论）不与产品 FAIL 同判；核心景无结论仍判红；截图型景以注册表 verdict 列区分。INCONCLUSIVE 清单每轮汇总点名并登记 `docs/ci-false-red-registry.md`。
+4. **同头分叉处置**：失败步自动跑 `scripts/ci_divergence.sh` 输出同头绿轮数与红景清单；定向轮复跑一次定性（复绿入册、复红转产品线），禁止整档重跑凑绿（WORKFLOW §8.22）。
+5. **CI 结构**：单 job 拆 build / scenes / matrix 三 job 并行各自超时（30/60/60 分钟）；构建产物 bundle 完整性在 build 步校验、失败重编一次（8 轮 bundle-id 假红归因前移）；install 改 boot+Booted 轮询+总预算重试。
+6. **环境钉版**：pillow 改 venv 单点安装（原三式散写 11 处，PEP668 假红源），版本入 `sim-versions.txt`；Xcode 27.2/SDK/runtime 严格校验沿用；本地/CI 腿差异：本地无 xcode-27 runner 与 idb 派发面，景判读以 CI 为准，差异登记于本报告。
+7. **计数/清单门**：verify_docs 失败输出指向一键再生 `scripts/regen_counts.sh`（DOCS §三再生+景注册表自检）；合入前本地 verify_docs 与 [266] 组必跑写入 WORKFLOW §8.22。
+8. **假红登记册**：`docs/ci-false-red-registry.md` 逐景登记机制类/根治状态/归属/期限，与注册表 quarantine 列同步（kb-corner2 三景、home-grid-swipe、bridge 系，期限 2026-12-25）。
+
+**消费方景映射**（用户 2026-12-18 16:00）：`scripts/sim_scenes.tsv` 87 景登记消费面；`scripts/sim_consumer_scenes.sh` 按 diff 计算消费方景（workflow 变更只认 case 标签点名景+结构代表集）；CI 默认消费方景+核心精简景，全矩阵仅合流门禁（`full_matrix` / merge 分支 / main）；改动面无景消费登记 `REGISTRY-GAP`。分类账实测：非消费方红仅 1/105 轮，但核心景非消费方执行占 27–29% 槽位——映射后 push 轮只跑消费方 audit 景。
+
+## 验证账
+
+- 静态门 [266]：17 项全绿；五负对照（硬编码窗/估式坐标/pillow 散写/注册表缺景/预算短窗）逐一判红、恢复复绿。
+- push 轮 50255039198（rebase 前头）：build/scenes 双绿；消费方计算输出 9 景与本地脚本一致；BG-COLOR-HOLD 33/33、KB-CORNER2 三景、KB-AVOID-EMPTYTAIL 6/6、LINEX-C1 7/7、GRID-COLS、WATCHDOG-FG 11/11 全 PASS；audit-plain 量测缺失判 INCONCLUSIVE 不判红（其后以 verdict 列修正截图型景误判）。
+- 同头三连跑（kb-avoid-emptytail / selfverify-editor-landscape / bg-color-hold + Duo matrix）：见下表回填。
+- liney hashtag/export 与 gridswipe 景在各自线分支上，三连跑复证归线 Y/V 合入 AB 后执行，登记册期限 2026-12-25 内完成；本线注册表已预登记其消费面与 quarantine。
+
+| 轮次 | run | scenes | matrix | 结论 |
+|---|---|---|---|---|
+| push（rebase 前） | 50255039198 | success | skipped | 绿 |
+| 同头 1 | 待回填 | | | |
+| 同头 2 | 待回填 | | | |
+| 同头 3 | 待回填 | | | |
+
+## 假红率对比口径
+
+基线：近 60 轮 ios-simulator 25 绿 / 19 红 / 9 取消 / 7 进行中（分类账窗口）。根治后新 30 轮（合入 main 起计）按同口径回报：绿/红/取消数、假红机制类分布、INCONCLUSIVE 景数。取消轮（job 取消记 failure）以三 job 拆分与各自超时收敛，统计时单列不并入红。
+
+## 遗留
+
+- scenes job 排队等待（xcode-27 runner 池与并行线争用）为基础设施容量问题，非本线机制面；job 拆分使单轮占用 runner 时长缩短（build 10 分钟与 scenes 并行排队）。
+- INCONCLUSIVE 景（kb-corner2 量测链、selfverify 像素落定标记）按登记册期限根治，未根治前每轮清单点名。
+- 全矩阵合流门禁时长：87 景全量在 scenes job 50 分钟步超时内可能不足，合流时以 full_matrix 轮实测为准，必要时按设备再拆 scenes job（注册表 device 列已备）。

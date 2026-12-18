@@ -759,16 +759,8 @@ extension ListView {
                 + "tv=\(Int(tv.bounds.width))x"
                 + "\(Int(tv.bounds.height))")
             let g = SimTapGesture()
-            // 实测帧通道（线 AB）：点按点认 caretRect 实测矩形
-            // 中心，不认 bounds 比例估算。
-            let mid = tv.textStorage.length / 2
-            if let pos = tv.position(
-                from: tv.beginningOfDocument, offset: mid) {
-                let cr = tv.caretRect(for: pos)
-                g.pt = CGPoint(x: cr.midX, y: cr.midY)
-            } else {
-                g.pt = CGPoint(x: 1, y: 1)
-            }
+            // 实测帧通道（线 AB）：点按点认 caretRect 实测矩形中心。
+            if let pos = tv.position(from: tv.beginningOfDocument, offset: tv.textStorage.length / 2) { let cr = tv.caretRect(for: pos); g.pt = CGPoint(x: cr.midX, y: cr.midY) } else { g.pt = CGPoint(x: 1, y: 1) }
             tv.perform(
                 Selector(("handleEditTap:")), with: g)
             DispatchQueue.main.asyncAfter(
@@ -924,7 +916,7 @@ extension AuditMdRunner {
                 let base = tv.runCoordinator?.runMap.segment(forBlockId: bid)?.range.location ?? 0
                 if let pos = tv.position(from: tv.beginningOfDocument, offset: base + off) {
                     tv.selectedTextRange = tv.textRange(from: pos, to: pos)
-                    let cr = tv.caretRect(for: pos)
+                    let cr = tv.caretRect(for: pos)  // 实测帧（线 AB）
                     self.log("existingmix \(bid) caret x=\(self.fmt(cr.minX)) y=\(self.fmt(cr.minY)) h=\(self.fmt(cr.height)) gapH=4.0") }
                 self.snap("existingmix-\(bid)", "caret")
                 self.type("/", into: b) }

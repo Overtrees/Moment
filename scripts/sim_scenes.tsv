@@ -89,3 +89,4 @@ kb-search-empty	iphone	0	600	rust/apps/ios/app/MomentHomeHeader;rust/apps/ios/ap
 imgtext-sheet-kb	iphone	0	600	rust/apps/ios/app/MomentEditor;rust/apps/ios/app/MomentSimKbScenes	-	done
 kb-plain-field	iphone	0	600	rust/apps/ios/app/MomentStatusBarRoot;rust/apps/ios/app/MomentSimKbScenes	-	done
 kb-paint-appearance	iphone	0	600	rust/apps/ios/app/MomentStatusBarRoot;rust/apps/ios/app/MomentSimKbScenes	-	done
+selfverify-editor-duoportrait	duo	0	240	rust/apps/ios/app/MomentDuoRail;rust/apps/ios/app/MomentEditorView;rust/apps/ios/app/MomentSimSelfVerify	-	done
