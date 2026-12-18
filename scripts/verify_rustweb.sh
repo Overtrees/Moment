@@ -2064,7 +2064,7 @@ B, N = "var(--font-weight-bold)", "var(--font-weight-normal)"
 REG = {"styles/base.css": {B: 14, N: 2}, "styles/editor.css": {B: 42},
        "styles/panels.css": {B: 13, N: 2}, "styles/splash.css": {}, "styles/tokens.css": {},
        "index.html": {"400": 2, "700": 5},
-       "src/settings.rs": {B: 2}, "src/editor/export.rs": {B: 10}}
+       "src/settings.rs": {B: 2}, "src/editor/export.rs": {B: 12}}  # 线AE2 callout 头行 chip/标题两处粗体变量入册 10→12
 for rel, want in REG.items():
     got = census((web/rel).read_text(encoding="utf-8"))
     if got != want: bad(f"{rel} font-weight 普查 {got} != 登记集 {want}")
@@ -5851,6 +5851,21 @@ for needle in ("moment_core::export_md_tree_html(",
                "export_card_sample_crosscheck"):
     if needle not in exp:
         bad(f"export.rs 缺 {needle}")
+# 线 AE2 三缺陷锁：MD 标准降级面、callout 头行
+# chip 模板与居中 CSS、原子 chip 居中规则。
+for needle in ("fn inline_atom_md(", "fn block_atom_md(",
+               "md_export_standard_forms_reparse_visible"):
+    if needle not in core_md:
+        bad(f"core export_md 缺 {needle}")
+for needle in ("pub fn callout_glyph(", "callout-header",
+               "callout-icon"):
+    if needle not in core_html:
+        bad(f"core export_html 缺 {needle}")
+for needle in (".callout-header{display:flex;align-items:center",
+               "--md-face-callout-chip-inline:18px",
+               "top:50%"):
+    if needle not in exp:
+        bad(f"export.rs 兜底 CSS 缺 {needle}")
 for banned in ('"note-text note-markdown"', "files.contains_key(&id)"):
     if banned in exp:
         bad(f"export.rs 旧形残留 {banned}（线 AE 已根治）")

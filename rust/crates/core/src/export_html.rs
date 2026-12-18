@@ -155,16 +155,40 @@ pub fn export_media_placeholder_html(
     )
 }
 
+/// callout 变体图标字形（导出面字形等价物单源：
+/// 与 iOS 原子 chip / Web ::before 同字形集；
+/// 编辑页 SF 符号无跨端等价物、导出以字形
+/// chip 承接，用户 2026-12-18 实报图标缺失/
+/// 偏下改判入模板）。
+pub fn callout_glyph(variant: &str) -> &'static str {
+    match variant {
+        "tip" => "✓",
+        "warning" => "!",
+        "important" => "★",
+        "caution" => "✕",
+        _ => "i",
+    }
+}
+
 /// 标注变体卡（iOS typed / MD 树双消费归一）：
 /// variant 须已过五变体白名单（各端派生面承接），
-/// title 在此转义，inner 为已渲染正文。
+/// title 在此转义，inner 为已渲染正文。头行 =
+/// 圆形图标 chip + 标题（CSS .callout-header
+/// flex 居中、chip 与标题同轴；正文空时头行
+/// 独存、图标恒在位——单行标注不丢图标）。
 pub fn export_callout_html(
     variant: &str,
     title: &str,
     inner: &str,
 ) -> String {
+    let body = if inner.is_empty() {
+        String::new()
+    } else {
+        format!("<div class=\"callout-body\">{inner}</div>")
+    };
     format!(
-        "<div class=\"note-callout\" style=\"background:var(--callout-{variant}-bg)\"><div class=\"callout-title\">{}</div><div>{inner}</div></div>",
+        "<div class=\"note-callout\" style=\"background:var(--callout-{variant}-bg)\"><div class=\"callout-header\"><span class=\"callout-icon\" aria-hidden=\"true\" style=\"color:var(--callout-{variant}-icon)\">{}</span><span class=\"callout-title\">{}</span></div>{body}</div>",
+        callout_glyph(variant),
         escape_text(title)
     )
 }
@@ -1143,7 +1167,7 @@ mod tests {
         );
         assert_eq!(
             export_callout_html("warning", "警告", "正文"),
-            "<div class=\"note-callout\" style=\"background:var(--callout-warning-bg)\"><div class=\"callout-title\">警告</div><div>正文</div></div>"
+            "<div class=\"note-callout\" style=\"background:var(--callout-warning-bg)\"><div class=\"callout-header\"><span class=\"callout-icon\" aria-hidden=\"true\" style=\"color:var(--callout-warning-icon)\">!</span><span class=\"callout-title\">警告</span></div><div class=\"callout-body\">正文</div></div>"
         );
         // code / divider 分叉双形；lang 落 data-lang
         // chip + language- 类，无语言/非法恒旧形。
@@ -1505,7 +1529,7 @@ mod tests {
             "<td style=\"text-align:right\">1</td>",
             "math-display",
             "note-callout",
-            "<div class=\"callout-title\">警告</div>",
+            "<span class=\"callout-title\">警告</span>",
             "注意这行",
             "<input type=\"checkbox\" disabled checked>",
             "<input type=\"checkbox\" disabled>",

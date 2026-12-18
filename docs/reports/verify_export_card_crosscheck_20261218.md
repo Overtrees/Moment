@@ -71,12 +71,65 @@
 
 ## 5. 覆盖边界
 
-- PDF 自绘面未纳入本次 HTML/MD 抽验（用户裁定面为 HTML、MD 各一份）；PDF 面既有 EX217/S1 账不变。
+- PDF 自绘面未纳入第一阶段 HTML/MD 抽验（用户裁定面为 HTML、MD 各一份）；PDF 面既有 EX217/S1 账不变。第二阶段扩围已纳入 PDF（§7）。
 - typed table 不可达证据见 §1.3；样本内 typed table 压平形不判红。
 - 真机层：按用户 21:19 裁定销账为代码+模拟器交叉验证；下版包真机终判清单不列导出项（用户已改派）。
-- 修复合入即入下版包候选，不阻塞出包（出包等线 V+AD 合入，用户 21:10 裁定）。
 
 ## 6. 产物
 
 - 样本导出：sample 的 HTML 与 MD 两份产物与 HTML 渲染截图（`~/workspace/your_files/export-audit-20261218/`，截图目视核对：标题/粗体/公式/表格/双块公式/引用/todo/callout/代码/嵌套列表/链接卡封面+标题+副标题+来源/音乐卡/文件卡三张/图文卡/图文行/视频/图库/分隔线/尾段逐块在位、顺序与样本块清单一致）。
 - 样本图为生成图替换外部 URL 与占位 data: 后渲染（导出文件本体不含生成图，替换仅供目视）。
+
+## 7. 第二阶段：三缺陷扩围（用户 2026-12-18 21:47 实报、21:49 终判口径）
+
+用户真机实报三缺陷，本线升级为 MD/PDF/HTML 三格式全面排查专线；终判口径裁定：三格式导出目视终判由助手模拟器判断，能模拟器判的都模拟器判，判读结论逐项标注证据层，仅模拟器判不了的面单列留用户。22:19 裁定：导出修复作下版包门禁，AE 绿了合入再一起出包（与线 V/AD 同级关键路径）。
+
+### 7.1 缺陷① MD 不可用：复现与定因
+
+- 复现：全块型样本导出 MD 后，Moment 自身 `parse_md_document` 回读逐块成立，但标准渲染器（python-markdown 实测）下行内原子恒出字面 `[[moment-quote:**引用原子**]]`、`[[moment-code:{...}]]` 等自家扩展语法，外部工具渲染不出；文本标记首尾空白贴定界符（`**式 **`）不满足 CommonMark flanking、外部恒字面。
+- 定因：`export_md.rs` 原子臂出自家扩展语法 `[[moment-…]]`（`inline_atom::atom_to_md`），设计口径为「他家工具显字面量」；用户实报改判须标准形。导入侧扩展语法解析保留，旧导出文件回读不破。
+- 修复：原子改标准 MD 降级面。段落独占原子出块级形（quote→引用行、callout→`> [!V]`、codeBlock→围栏+lang、heading→ATX、todo→`- [x]`、列表→真列表、mathBlock→`$$tex$$`、formula→`$tex$`、divider→`---`、image/gallery→图片式、imageTextRow→卡臂）；混排原子行内降级（quote→`“…”`、callout→`**标题** 内文`、code→行内码段、heading→粗体、todo→`☑/☐`、列表→`•/◦/n.` 扁平连接、formula→`$tex$`、divider→`—`、image→图片式）。`md_wrap_marks` 首尾空白移出包裹对（语义恒等、回读仍成标记）。callout 五变体标题经标签注入（双端语言包同键）。
+- 断言：`md_export_standard_forms_reparse_visible`（标准形逐项在位、`[[moment-` 零残留负对照、回读解析块型/文本双账、顺序账）；`inline_atom_expand` 三测试改判标准形（回读可见+幂等、计数守恒、tex/caption 保真）；`code_atom_gate` 改判码段字面保真；Web 交叉断言 MD 期望改标准形 + `md_no_extension` 探针锁。
+
+### 7.2 缺陷②③ callout 图标偏下/单行缺失：定因与修复
+
+- 定因（代码实证）：编辑页基准为 24pt 圆形玻璃 chip 与标题行垂直居中、行内原子 chip 认面高整体居中。导出分叉四处：①core `export_callout_html` 只出标题 div、无 chip（块 callout 与 MD 树 callout 双端 HTML 恒缺图标，单行标题形亦然）；②iOS HTML 原子 chip `vertical-align:-4px` 贴首行基线偏下、非整体居中；③Web 兜底 CSS 缺 `.callout-header` flex 规则与图标色变量（快照 DOM 头行不对齐）；④PDF 主路为 HTML 打印（HTML 缺图标即 PDF 缺图标），PDF 自绘回落 `drawCallout` 只绘标题文本、无 chip。
+- 修复：core 模板改头行结构（`callout-header` 内字形 chip + 标题，字形 note i/tip ✓/warning !/important ★/caution ✕ 单源 `callout_glyph`，正文空时头行独存、图标恒在位）；Web 兜底 CSS 补头行 flex 居中 + svg 尺寸 + `--callout-*-icon` 双色变量 + `--md-face-callout-chip-inline:18px`（旧缺失致原子 chip 塌 10px）；iOS 导出样式补头行样式、原子 chip 改绝对定位整体居中（`top:50% + translateY(-50%)`）；PDF 自绘 `drawCallout` 绘玻璃圆 + SF 符号（认标题行高居中，`drawCalloutChip` 单点）。
+- 附带根治：PDF 自绘回落 MD 源段落旧形只绘源文本 runs（表格等 MD 块出字面）；新增 `MomentExportPdfDrawMd.swift` 解析树绘制（判据与 HTML 臂 ExportMdTree 同门，节点集 Heading/Para/Code/Math/Quote/Callout/List/Table/Divider/Footnotes 全集，表格自绘网格、图片段认 attachment:// 与预取图），`drawParagraph` 加 MD 源分发。
+- 断言：core 模板金值改判头行形；Web 交叉断言加 chip 在位 + 居中 CSS 锁；iOS 探针 `html_callout_chip`、`pdf_draw_md_tree`（源符号零泄漏）、`pdf_draw_callout_chip`/`pdf_draw_callout_chip_single`（语义色墨质心与标题行同轴 Δ≤3pt、单行在位）；静态锁 AE2 1..8 与 §89b 增项。
+
+### 7.3 三格式逐块型覆盖账
+
+| 块型 | MD | HTML | PDF（打印主路/自绘回落） |
+|---|---|---|---|
+| 标题 | ATX | hN 模板 | 打印同 HTML / 自绘标题字阶 |
+| 文本段（标记） | 标记折回（空白移出包裹） | 行内渲染 | 同左 / runs 绘制 |
+| MD 源段（表格/公式/标题/列表/标注/代码/脚注） | 源形恒等 | MD 解析树单源 | 打印同 HTML / 解析树自绘（本线补齐） |
+| 引用 | `> ` 行 | blockquote 面 | 同左 / 玻璃面+引号标 |
+| callout（块） | `> [!V]` | 头行 chip+标题+正文（本线补 chip） | 打印同 HTML / 自绘 chip+标题+正文（本线补 chip） |
+| todo | `- [x]` | 勾选面 | 同左 / 圆勾选面 |
+| 列表（嵌套） | 真列表递归 | ul/ol 递归 | 同左 / 标记+递归 |
+| 代码块 | 围栏+lang | pre+lang chip | 同左 / 代码面+lang 尾标 |
+| 公式（块/行内） | `$$..$$`/`$..$` | MathML 面 | 同左 / 栅格真绘+TeX 衬底 |
+| 图片/画廊 | 图片式（文件→URL→占位） | img/网格 | 同左 / 位图绘制或占位 |
+| 卡片五型 | 卡臂单源（链接式/文件行/图片式+说明） | 卡模板单源 | 同左 / 卡面自绘 |
+| 附件/视频 | 文件行/链接式 | 文件卡/video | 同左 / 文件卡自绘 |
+| 分隔线 | `---` | hr | 同左 / 线条 |
+| 行内原子（独占） | 块级标准形（本线） | 原子面 | 同左 / 原子栅格面 |
+| 行内原子（混排） | 行内标准降级（本线） | 原子面（chip 居中本线修） | 同左 / 原子栅格面 |
+
+顺序三格式均 doc 序守恒；字段（卡题/副题/来源/封面/文件名）HTML/PDF 全在位，MD 链接卡只出链接式为下沉 A 既定语义。
+
+### 7.4 模拟器目视判读（证据层：模拟器渲染层）
+
+- HTML（chromium 渲染样本）：块 callout 图标与标题同行居中，像素量测 Δ=0px（icon 中心 782.44 = title 中心 782.44）；单行原子 `!` 图标在位居中；多行原子 `i` 图标位于面高正中（top:50% + translateY(-50%)，chip 18px）；全块型逐块在位、顺序与样本清单一致。修复前对照：第一阶段渲染图 callout 只有标题无图标。
+- MD（标准渲染器 python-markdown + Moment 回读双账）：标准渲染逐块可见（表格成表、标注成引用、列表成列表、代码围栏、链接/文件行/图片式在位）；公式 `$..$` 在无数学扩展的标准渲染器下为字面（标准形本身，Moment 回读成公式段，core 断言已锁）。Moment 回读：`md_export_standard_forms_reparse_visible` 全绿。
+- PDF（chromium 打印渲染）：三页渲染图逐块在位，callout 图标与标题同行；自绘回落面由 iOS 探针像素锁在 CI 模拟器景判读（质心 Δ≤3pt）。
+- 模拟器判不了的面（留用户）：真机分享面板呈现、系统文件预览（QuickLook）与第三方 App 打开 MD 的渲染差异——属系统/第三方渲染面，模拟器无等价物；导出文件本体已由上述三层判读覆盖。
+
+### 7.5 门禁账
+
+- Rust：core lib 219 passed；workspace 全量绿（2026-12-18 实跑）；Web export 21 passed。
+- iOS 静态：STATIC ALL PASS（含 AE-EXPORT 1..4 + AE2 1..8、B16-1b 构建名单集合恒等 257 遍锚值随新文件入册更新）。
+- CI 定向轮：Web 轮与 iOS export_probe 消费方景（合入后以 CI 为准）。
+- 产物：`~/workspace/your_files/export-audit-20261218/` 下 ae2-html-render.png、ae2-callout-block.png、ae2-callout-atoms.png、ae2-md-std-render.png、ae2-pdf-render.png、ae2-sample.pdf、sample.html、sample.md。

@@ -191,6 +191,32 @@ pub fn md_wrap_marks(
     if text.is_empty() {
         return String::new();
     }
+    // 首尾空白移出包裹对（线 AE2：`** 粗 **` 首尾
+    // 空白贴定界符不满足 CommonMark flanking、
+    // 外部渲染恒字面；空白在外语义恒等、解析
+    // 回读仍成标记）。纯空白段不包裹。
+    if bold || italic || strikethrough {
+        let lead_len = text.len() - text.trim_start().len();
+        let trail_len = text.len() - text.trim_end().len();
+        if lead_len + trail_len >= text.len() {
+            return text.to_string();
+        }
+        if lead_len > 0 || trail_len > 0 {
+            let (lead, rest) = text.split_at(lead_len);
+            let (core, trail) =
+                rest.split_at(rest.len() - trail_len);
+            return format!(
+                "{lead}{}{trail}",
+                md_wrap_marks(
+                    core,
+                    bold,
+                    italic,
+                    strikethrough,
+                    code
+                )
+            );
+        }
+    }
     let mut open = String::new();
     let mut close = String::new();
     if bold {

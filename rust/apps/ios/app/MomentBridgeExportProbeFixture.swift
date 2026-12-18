@@ -415,7 +415,10 @@ extension BridgeExportProbe {
                    "自绘下标", "自绘引言首段",
                    "自绘引言加粗", "自绘引言尾段",
                    "自绘引言次行", "自绘图文说明",
-                   "自绘已办", "自绘未办"]
+                   "自绘已办", "自绘未办",
+                   "自绘标注正文", "列甲", "格甲",
+                   "自绘MD提示", "自绘MD项一",
+                   "自绘单行提示"]
         for i in 1...12 {
             out.append(String(format: "自绘段%02d", i))
         }
@@ -468,6 +471,18 @@ extension BridgeExportProbe {
                    "children": [["text": "自绘已办"]]]),
             block(["type": "todo",
                    "children": [["text": "自绘未办"]]]),
+            // 线 AE2：typed 标注（chip 像素锁）+
+            // MD 源段（表格/标注/列表树绘制锁）+
+            // 单行 MD 标注（单行图标在位锁）。
+            block(["type": "callout",
+                   "calloutType": "warning",
+                   "children": [["text": "自绘标注正文"]]]),
+            block(["type": "paragraph", "children": [
+                ["text": "| 列甲 | 列乙 |\n| --- | --- |\n| 格甲 | 格乙 |\n\n> [!NOTE]\n> 自绘MD提示\n\n- 自绘MD项一\n- 自绘MD项二"],
+            ]]),
+            block(["type": "paragraph", "children": [
+                ["text": "> [!TIP]\n> 自绘单行提示"],
+            ]]),
             block(["type": "image",
                    "attrs": ["fileId": "probe-img"]]),
         ]
@@ -720,7 +735,8 @@ extension BridgeExportProbe {
                && !mdBody.contains("```"))
         ck("html_md_callout",
            mdBody.contains("note-callout")
-               && mdBody.contains("自定义注意标题"))
+               && mdBody.contains("自定义注意标题")
+               && mdBody.contains("callout-icon"))
         ck("html_md_table",
            mdBody.contains("md-table")
                && mdBody.contains("甲一"))

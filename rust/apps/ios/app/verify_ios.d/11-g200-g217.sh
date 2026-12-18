@@ -2745,7 +2745,7 @@ def need(name, cond):
 # 123.md §二；其后 SZ216 拆分 RunSpan 入
 need("GH219-1 file", len(hint) > 1000)
 need("GH219-1 build-count",
-     build.count("MomentGestureHint.swift") == 256)  # 线W入册 MomentSimKbEmptyTail+MomentSimWatchdog+MomentLibraryWatchdog+MomentEditorRunLayoutFill 251→255；SZ216拆MomentSimBgColorHold入册 250→251；SZ216拆MomentSimKbSlashInsert入册 249→250；线N入册 247→249；合流 1.3.8 SZ216 拆 MomentHomeGridEmpty+线M MomentSimHomeGrid 入册 233→235（此前自验批入册 232→233）
+     build.count("MomentGestureHint.swift") == 257)  # 线W入册 MomentSimKbEmptyTail+MomentSimWatchdog+MomentLibraryWatchdog+MomentEditorRunLayoutFill 251→255；SZ216拆MomentSimBgColorHold入册 250→251；SZ216拆MomentSimKbSlashInsert入册 249→250；线N入册 247→249；合流 1.3.8 SZ216 拆 MomentHomeGridEmpty+线M MomentSimHomeGrid 入册 233→235（此前自验批入册 232→233）
 need("GH219-1 build-obj",
      build.count("gesture_hint.o") == 2)
 need("GH219-1 build-primary",
@@ -5026,7 +5026,7 @@ for code in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
 # primary 补登 + SZ216 拆 RunPaste/WidthCappedLayout 入册：206→209；
 # 第六合流 MdFace/IOS27 入册各增一遍 + AppIntents const-values 抽取遍：209→212；子页大屏批 SubpageLayout 入册 + DuoRail 补登：212→214；SZ216 拆 MomentEditorHeaderCapsule 入册增一遍：214→215；2026-12-12 四支合流 MomentSimNext 入册：215→216。
 need("MS218-8 passes",
-     sh.count("swift-frontend -frontend -c") == 259)  # 线Y SZ216 拆 BridgeScenes 入册增一遍 258→259；线W入册增四遍 254→258；SZ216拆MomentSimBgColorHold入册增一遍 253→254；SZ216拆MomentSimKbSlashInsert入册增一遍 252→253；线N入册增两遍 250→252；合流 1.3.8 SZ216 拆 MomentHomeGridEmpty+线M MomentSimHomeGrid 入册增两遍 236→238；此前自验批入册增一遍 235→236
+     sh.count("swift-frontend -frontend -c") == 260)  # 线AE2 MomentExportPdfDrawMd 入册增一遍 259→260；线Y SZ216 拆 BridgeScenes 入册增一遍 258→259；线W入册增四遍 254→258；SZ216拆MomentSimBgColorHold入册增一遍 253→254；SZ216拆MomentSimKbSlashInsert入册增一遍 252→253；线N入册增两遍 250→252；合流 1.3.8 SZ216 拆 MomentHomeGridEmpty+线M MomentSimHomeGrid 入册增两遍 236→238；此前自验批入册增一遍 235→236
 need("MS218-8 primary-multi",
      sh.count('-primary-file "$HERE/MomentHomeMultiSelect.swift"') == 1)
 need("MS218-8 primary-core",
@@ -8622,7 +8622,7 @@ problems = []
 def need(name, cond):
     if not cond: problems.append(name)
 need("FENLANG-1 core-field-normalize", "pub lang: Option<String>" in core_model and "pub fn normalize_code_lang" in core_atom and "pub fn code_lang" in core_atom and "CODE_LANG_CHIPS" in core_atom and "make_code_atom(id: Option<String>, code: &str, lang: Option<&str>)" in core_atom)
-need("FENLANG-2 md-head-roundtrip", '"attrs": {"lang": lang}' in core_emd and "lang_ok" in core_atom and "code_lang_field_roundtrip_and_stock_dual_read" in core_atom and "code_lang_export_roundtrip" in core_emd)
+need("FENLANG-2 md-head-roundtrip", "normalize_code_lang" in core_emd and "lang_ok" in core_atom and "code_lang_field_roundtrip_and_stock_dual_read" in core_atom and "code_lang_export_roundtrip" in core_emd)
 need("FENLANG-3 classify-lang", "Code {\n        lang: Option<String>," in core_md and "normalize_code_lang(Some(&info))" in core_md)
 # 合流改判注血统：物化本体 I3 迁 Handoff、lang 收字段随迁；I4 forge 含原子否决保原原子（lang 随原节点保），keepLang 原子化路退役
 need("FENLANG-4 ios-materialize-promote-forge", "langs=\\(codeLangs)" in handoff and "codeLang = BlockState.normalizeCodeLang" in atom and "atom-identity" in handoff and "normalizeCodeLang" in lib and "atomLang" in lib)
@@ -9148,7 +9148,7 @@ need("EMPTYNOTE-8 diag-decision", "EDIT empty-new discard" in en and "EDIT empty
 scenes = src.get("MomentSimScenes.swift", "") + src.get("MomentSimEmptyNote.swift", "")
 need("EMPTYNOTE-9 sim-scene", '"empty-note"' in scenes and all(k in scenes for k in ["pristine-discard", "title-keep", "body-keep", "avatar-keep", "bg-keep", "edit-delete-discard", "tag-keep", "bgimg-keep", "undo-discard", "existing-keep"]) and scenes.count("empty-note ") >= 1)
 # EMPTYNOTE-10 遍数锚（线W入册增四遍 251→255；合流 1.3.8 SZ216 拆 MomentHomeGridEmpty+线M MomentSimHomeGrid 入册 233→235；此前自验批入册 232→233）
-need("EMPTYNOTE-10 build-register", build.count("MomentEmptyNote.swift") == 256 and build.count("MomentSimEmptyNote.swift") == 256 and '-primary-file "$HERE/MomentEmptyNote.swift"' in build and '-primary-file "$HERE/MomentSimEmptyNote.swift"' in build and '"$OUT/emptynote.o"' in build and '"$OUT/simemptynote.o"' in build)
+need("EMPTYNOTE-10 build-register", build.count("MomentEmptyNote.swift") == 257 and build.count("MomentSimEmptyNote.swift") == 257 and '-primary-file "$HERE/MomentEmptyNote.swift"' in build and '-primary-file "$HERE/MomentSimEmptyNote.swift"' in build and '"$OUT/emptynote.o"' in build and '"$OUT/simemptynote.o"' in build)
 need("EMPTYNOTE-12 startup-race", "startup deferred" in en and en.count("runEmptyNewNoteStartupCleanup()") >= 1)
 need("EMPTYNOTE-11 negative-existing", "emptyNewNote" not in src.get("MomentLibraryPersist.swift", "") and en.count("func closeSession") == 1)
 print("EMPTYNOTE FAIL: " + "; ".join(problems) if problems else "EMPTYNOTE OK")
@@ -9177,7 +9177,7 @@ sv = src.get("MomentSimSelfVerify.swift", "") + src.get("MomentSimBridgeScenes.s
 need("SELFVERIFY-1 scenes", all(k in scenes for k in ['"selfverify-dark"', '"selfverify-avatar"', '"selfverify-export-fail"', '"selfverify-editor-landscape"']) and all(k in sv for k in ["openSelfVerifyDarkScene", "openSelfVerifyAvatarScene", "openSelfVerifyExportFailScene", "openSelfVerifyEditorLandscapeScene"]))
 need("BRIDGESIM-1 scenes", all(k in scenes for k in ['"bridge-export-probe"', '"bridge-uitest-md-dual-state"', '"bridge-uitest-md-dual-state-cycles"', '"bridge-uitest-hashtag-pill"', '"bridge-uitest-enter-split"', '"bridge-scenario-selection-crossline"']) and all(k in sv for k in ["openBridgeExportProbeScene", "openBridgeUITestScene", "openBridgeScenarioScene", "UITestDriver.shared.begin", "BridgeExportProbe.run", "BridgeScenarioTools.run"]))
 need("BRIDGESIM-2 sim-build-flag", "-D MOMENT_BRIDGE_TESTS" in open("../../../../scripts/revyl-sim-build.sh", encoding="utf-8").read())
-need("SELFVERIFY-2 build-register", build.count("MomentSimSelfVerify.swift") == 256 and '-primary-file "$HERE/MomentSimSelfVerify.swift"' in build and '"$OUT/simselfverify.o"' in build and build.count("MomentSimBridgeScenes.swift") == 256 and '-primary-file "$HERE/MomentSimBridgeScenes.swift"' in build and '"$OUT/simbridgescenes.o"' in build)
+need("SELFVERIFY-2 build-register", build.count("MomentSimSelfVerify.swift") == 257 and '-primary-file "$HERE/MomentSimSelfVerify.swift"' in build and '"$OUT/simselfverify.o"' in build and build.count("MomentSimBridgeScenes.swift") == 257 and '-primary-file "$HERE/MomentSimBridgeScenes.swift"' in build and '"$OUT/simbridgescenes.o"' in build)
 need("SELFVERIFY-3 editor-form-singlepoint", "duo.homeForm == .duoRail" in src.get("MomentEditorHeader.swift", "") and "if duo.hasRail" not in src.get("MomentEditorHeader.swift", ""))
 need("SELFVERIFY-4 search-gap-token", "duo.kbCapsuleGap" in src.get("MomentHomeHeader.swift", ""))
 need("SELFVERIFY-5 export-rollback-asserts", all(k in sv for k in ["fallback-valid", "file-rollback", "lib-rollback", "inject-cleared", "success-control"]))
@@ -9591,11 +9591,27 @@ need("AE-1 music-file-row", "if let fid = b.fileId {" in blocks and "ctx.fileNam
 need("AE-2 att-name-fallback", "ctx.fileNames[$0]" in blocks)
 need("AE-3 math-block-arm", 'case "mathBlock", "formula":' in blocks and "ExportMath.html(" in blocks)
 need("AE-4 skeleton-first", "musicCardExportIsSkeleton(" in blocks)
+# 线 AE2 三缺陷锁：MD 标准形（core 降级面在位）、
+# callout 头行 chip（样式+自绘+探针像素锁）、
+# PDF 回落 MD 树绘制（新分册注册+分发在位）。
+styles = src.get("MomentExportStyles.swift", "")
+need("AE2-1 chip-absolute-center", ".mn-atom-chip{position:absolute" in styles and "translateY(-50%)" in styles)
+need("AE2-2 callout-header-css", ".callout-header{display:flex;align-items:center" in styles)
+pdfmd = src.get("MomentExportPdfDrawMd.swift", "")
+need("AE2-3 pdf-md-tree", "func drawMdTree" in pdfmd and "ExportMdTree.isMdSource(b)" in src.get("MomentExportPdfDrawBlocks.swift", ""))
+need("AE2-4 pdf-callout-chip", "func drawCalloutChip" in pdfmd and "drawCalloutChip(variant:" in src.get("MomentExportPdfDrawBlocks.swift", ""))
+need("AE2-5 probe-chip-locks", "pdf_draw_callout_chip" in src.get("MomentBridgeExportProbePdf.swift", "") and "md_no_extension" in src.get("MomentBridgeExportProbe.swift", ""))
+core_md = open("../../../crates/core/src/export_md.rs", encoding="utf-8").read()
+need("AE2-6 md-standard-forms", "fn inline_atom_md" in core_md and "fn block_atom_md" in core_md)
+core_html = open("../../../crates/core/src/export_html.rs", encoding="utf-8").read()
+need("AE2-7 callout-glyph-template", "fn callout_glyph" in core_html and "callout-header" in core_html)
+build = open("build-app2.d/01-core.sh", encoding="utf-8").read()
+need("AE2-8 pdfmd-registered", "MomentExportPdfDrawMd.swift" in build)
 print("AE-EXPORT FAIL: " + "; ".join(problems) if problems else "AE-EXPORT OK")
 PYEOF
 )
 if [ "$AEEXPORT" = "AE-EXPORT OK" ]; then
-  ok "AE-EXPORT 1..4 musicCard文件行/清单名回退/块公式面/骨架判定先行"
+  ok "AE-EXPORT 1..4+AE2 1..8 musicCard文件行/清单名回退/块公式面/骨架判定先行/MD标准形/callout图标居中/PDF树绘制"
 else
   bad "AE-EXPORT 导出抽验机制漂移：$AEEXPORT"
 fi

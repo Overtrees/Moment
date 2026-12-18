@@ -109,6 +109,36 @@ pub struct ExportMdLabels {
     pub img_alt: String,
     pub att_name: String,
     pub caption: String,
+    /// callout 五变体标题（线 AE2：行内 callout
+    /// 原子标准 MD 降级面 `**标题**` 取此；空
+    /// 值回变体英文名、不泄漏键名）。
+    pub callout_note: String,
+    pub callout_tip: String,
+    pub callout_warning: String,
+    pub callout_important: String,
+    pub callout_caution: String,
+}
+
+/// callout 变体标题（标签注入优先、空回英文名）。
+fn callout_title(labels: &ExportMdLabels, variant: &str) -> String {
+    let t = match variant {
+        "tip" => &labels.callout_tip,
+        "warning" => &labels.callout_warning,
+        "important" => &labels.callout_important,
+        "caution" => &labels.callout_caution,
+        _ => &labels.callout_note,
+    };
+    if t.is_empty() {
+        match variant {
+            "tip" => "Tip".to_string(),
+            "warning" => "Warning".to_string(),
+            "important" => "Important".to_string(),
+            "caution" => "Caution".to_string(),
+            _ => "Note".to_string(),
+        }
+    } else {
+        t.clone()
+    }
 }
 
 /// 卡块型全集（下沉 A 后由本模块 `card_block_md`
@@ -233,7 +263,7 @@ fn block_md(node: &Value, ctx: &Ctx) -> String {
             format!(
                 "{} {}",
                 "#".repeat(lv as usize),
-                block_inline_md(node)
+                block_inline_md(node, ctx)
             )
         }
         "todo" => {
@@ -244,10 +274,10 @@ fn block_md(node: &Value, ctx: &Ctx) -> String {
             format!(
                 "- [{}] {}",
                 if checked { "x" } else { " " },
-                block_inline_md(node)
+                block_inline_md(node, ctx)
             )
         }
-        "quote" => md_quote_lines(&block_inline_md(node)),
+        "quote" => md_quote_lines(&block_inline_md(node, ctx)),
         "divider" => "---".to_string(),
         "decorative_divider" => match attr_str(node, "text") {
             Some(t) if !t.is_empty() => format!("---{t}---"),
@@ -264,6 +294,7 @@ fn block_md(node: &Value, ctx: &Ctx) -> String {
             let mut out = String::new();
             list_md(
                 node,
+                ctx,
                 block_type(node) == "numbered-list",
                 0,
                 &mut out,
@@ -327,12 +358,17 @@ fn block_md(node: &Value, ctx: &Ctx) -> String {
             let variant = callout_variant(node).to_uppercase();
             format!(
                 "> [!{variant}]\n{}",
-                md_quote_lines(&block_inline_md(node))
+                md_quote_lines(&block_inline_md(node, ctx))
             )
         }
-        // paragraph（含存 MD 源码的段）/未知块：行内
-        // 折回即 MD 源形（无标记时恒等原文）。
-        _ => block_inline_md(node),
+        // paragraph 独占原子：出块级标准形（线
+        // AE2）；含存 MD 源码的段/未知块行内折回
+        // 即 MD 源形（无标记时恒等原文）。
+        "paragraph" => match sole_atom(node) {
+            Some(atom) => block_atom_md(atom, ctx),
+            None => block_inline_md(node, ctx),
+        },
+        _ => block_inline_md(node, ctx),
     }
 }
 
@@ -405,7 +441,7 @@ fn card_block_md(node: &Value, ctx: &Ctx) -> String {
             if !(url.starts_with("http://")
                 || url.starts_with("https://"))
             {
-                return block_inline_md(node);
+                return block_inline_md(node, ctx);
             }
             let meta = node.get("meta");
             let mget = |k: &str| {
@@ -431,7 +467,7 @@ fn card_block_md(node: &Value, ctx: &Ctx) -> String {
             .replace(']', "\\]");
             format!("[{}]({})", label, md_url(url))
         }
-        _ => block_inline_md(node),
+        _ => block_inline_md(node, ctx),
     }
 }
 
@@ -544,6 +580,7 @@ fn video_md(node: &Value, ctx: &Ctx) -> String {
 /// 计数、非法按 1，嵌套子列表各用自身 start）。
 fn list_md(
     node: &Value,
+    ctx: &Ctx,
     ordered: bool,
     depth: usize,
     out: &mut String,
@@ -575,7 +612,7 @@ fn list_md(
             "{}{} {}\n",
             "  ".repeat(depth),
             mark,
-            list_item_md(item)
+            list_item_md(item, ctx)
         ));
         if let Some(subs) =
             item.get("children").and_then(Value::as_array)
@@ -583,10 +620,10 @@ fn list_md(
             for s in subs {
                 match block_type(s) {
                     "bulleted-list" => {
-                        list_md(s, false, depth + 1, out)
+                        list_md(s, ctx, false, depth + 1, out)
                     }
                     "numbered-list" => {
-                        list_md(s, true, depth + 1, out)
+                        list_md(s, ctx, true, depth + 1, out)
                     }
                     _ => {}
                 }
@@ -597,10 +634,10 @@ fn list_md(
 
 /// 列表项自身行内内容的 MD 源形（子列表不在本
 /// 行内、由 `list_md` 递归单独成行）。
-fn list_item_md(item: &Value) -> String {
+fn list_item_md(item: &Value, ctx: &Ctx) -> String {
     let mut out = String::new();
     if item.get("text").is_some() {
-        inline_node_md(item, false, &mut out);
+        inline_node_md(item, ctx, false, &mut out);
     }
     if let Some(kids) =
         item.get("children").and_then(Value::as_array)
@@ -612,7 +649,7 @@ fn list_item_md(item: &Value) -> String {
             ) {
                 continue;
             }
-            inline_node_md(k, false, &mut out);
+            inline_node_md(k, ctx, false, &mut out);
         }
     }
     out
@@ -620,110 +657,347 @@ fn list_item_md(item: &Value) -> String {
 
 /// 块的行内面 MD 源形：自身 text（带本节点标记）
 /// + 子节点逐个折回。
-fn block_inline_md(node: &Value) -> String {
+fn block_inline_md(node: &Value, ctx: &Ctx) -> String {
     let mut out = String::new();
     if node.get("text").is_some() {
-        inline_node_md(node, false, &mut out);
+        inline_node_md(node, ctx, false, &mut out);
     }
     if let Some(kids) =
         node.get("children").and_then(Value::as_array)
     {
         for k in kids {
-            inline_node_md(k, false, &mut out);
+            inline_node_md(k, ctx, false, &mut out);
         }
     }
     out
 }
 
-/// 原子头 JSON：节点字段面（剥 type/id/children/
-/// text），键序由 serde_json Map 字典序定值、导出
-/// 幂等。非对象节点回 `{}`。
-fn atom_header_json(node: &Value) -> String {
-    let mut obj = node.as_object().cloned().unwrap_or_default();
-    for k in ["type", "id", "children", "text"] {
-        obj.remove(k);
+/// 段落独占原子判定：children 恰一原子节点、
+/// 余者皆空白文本（自身 text 空）时回该原子。
+/// 独占原子出块级标准 MD 形（引用/标注/围栏/
+/// 标题/任务/列表/公式/分隔/媒体各归其块形，
+/// 外部渲染与回读解析双通）。
+fn sole_atom<'a>(node: &'a Value) -> Option<&'a Value> {
+    if top_str(node, "text").is_some_and(|t| !t.trim().is_empty()) {
+        return None;
     }
-    Value::Object(obj).to_string()
+    let kids = node.get("children").and_then(Value::as_array)?;
+    let mut atom: Option<&Value> = None;
+    for k in kids {
+        if k.get("type").is_some()
+            && crate::inline_atom::is_inline_atom_type(block_type(k))
+        {
+            if atom.is_some() {
+                return None;
+            }
+            atom = Some(k);
+        } else if k.get("text").is_some()
+            && k.get("type").is_none()
+            && top_str(k, "text").is_some_and(|t| t.trim().is_empty())
+        {
+            continue;
+        } else {
+            return None;
+        }
+    }
+    atom
 }
 
-/// 列表原子内文：逐项 `[[moment-list-item:…]]` 拼
-/// 接。项内文按 children 序折回——行内节点走
-/// inline_node_md、子列表走原子臂递归（序守恒，
-/// 不似块级 list_md 子列表另行）；项自身 text 在首。
-fn list_atom_inner_md(node: &Value) -> String {
-    let mut out = String::new();
-    if let Some(items) = node.get("children").and_then(Value::as_array) {
-        for item in items {
-            let mut inner = String::new();
-            if item.get("text").is_some() {
-                inline_node_md(item, false, &mut inner);
+/// 原子图片式（image 原子与图文行共用链）：文件
+/// → URL 白名单 → 本地化占位，与块级图片臂同序；
+/// caption 在位作 alt（编辑面说明字不丢、转义
+/// 走 md_alt 单源）。
+fn atom_image_md(node: &Value, ctx: &Ctx) -> String {
+    let fid = file_id(node);
+    let caption = top_str(node, "caption")
+        .filter(|c| !c.trim().is_empty())
+        .map(md_alt);
+    if let Some(f) = fid.and_then(|id| ctx.files.get(id)) {
+        return match caption {
+            Some(c) => {
+                format!("![{}]({})", c, md_url(&f.data_url))
             }
+            None => export_md_image(Some(f), None, ctx.labels),
+        };
+    }
+    let raw_url = attr_str(node, "url")
+        .or_else(|| attr_str(node, "src"))
+        .or_else(|| top_str(node, "url"))
+        .unwrap_or("");
+    let safe = safe_image_url(raw_url);
+    if !safe.is_empty() {
+        return format!(
+            "![{}]({})",
+            caption.unwrap_or_else(|| ctx.labels.img_alt.clone()),
+            md_url(&safe)
+        );
+    }
+    match caption {
+        Some(c) => ctx
+            .labels
+            .image_named
+            .replace("{name}", &c),
+        None => export_md_image(
+            None,
+            fid.and_then(|id| ctx.att_names.get(id))
+                .map(String::as_str),
+            ctx.labels,
+        ),
+    }
+}
+
+/// 独占原子块级标准形（线 AE2：原扩展语法
+/// `[[moment-…]]` 外部工具恒字面不可用，用户
+/// 2026-12-18 实报改判标准形；导入侧扩展语法
+/// 解析保留、旧导出文件回读不破）。
+fn block_atom_md(node: &Value, ctx: &Ctx) -> String {
+    match block_type(node) {
+        "quote" => md_quote_lines(&block_inline_md(node, ctx)),
+        "callout" => {
+            let variant =
+                callout_variant(node).to_uppercase();
+            let inner = block_inline_md(node, ctx);
+            if inner.trim().is_empty() {
+                format!("> [!{variant}]")
+            } else {
+                format!(
+                    "> [!{variant}]\n{}",
+                    md_quote_lines(&inner)
+                )
+            }
+        }
+        "codeBlock" => {
+            let text = plain_text(node);
+            let fence = md_fence(&text);
+            let lang =
+                crate::inline_atom::normalize_code_lang(
+                    attr_str(node, "lang"),
+                )
+                .unwrap_or_default();
+            format!("{fence}{lang}\n{text}\n{fence}")
+        }
+        "heading" => {
+            let lv = heading_level(node).clamp(1, 6);
+            format!(
+                "{} {}",
+                "#".repeat(lv as usize),
+                block_inline_md(node, ctx)
+            )
+        }
+        "todo" => {
+            let checked = attrs(node)
+                .and_then(|a| a.get("checked"))
+                .and_then(Value::as_bool)
+                .unwrap_or(false);
+            format!(
+                "- [{}] {}",
+                if checked { "x" } else { " " },
+                block_inline_md(node, ctx)
+            )
+        }
+        "bulleted-list" | "numbered-list" => {
+            let mut out = String::new();
+            list_md(
+                node,
+                ctx,
+                block_type(node) == "numbered-list",
+                0,
+                &mut out,
+            );
+            while out.ends_with('\n') {
+                out.pop();
+            }
+            out
+        }
+        "mathBlock" => {
+            let tex = plain_text(node);
+            let tex = tex.trim();
+            if tex.is_empty() {
+                String::new()
+            } else if tex.starts_with("$$") && tex.ends_with("$$") {
+                tex.to_string()
+            } else {
+                format!("$${tex}$$")
+            }
+        }
+        "formula" => {
+            let tex = plain_text(node);
+            let tex = tex.trim();
+            if tex.is_empty() {
+                String::new()
+            } else {
+                format!("${tex}$")
+            }
+        }
+        "divider" => "---".to_string(),
+        "image" => atom_image_md(node, ctx),
+        "gallery" => gallery_md(node, ctx),
+        "imageTextRow" => card_block_md(node, ctx),
+        _ => block_inline_md(node, ctx),
+    }
+}
+
+/// 列表原子行内降级：逐项 `• 项`（子项 `◦ 项`）
+/// 以 `；` 连接、项序与嵌套序守恒。
+fn list_atom_inline_md(node: &Value, ctx: &Ctx) -> String {
+    fn collect(
+        node: &Value,
+        ctx: &Ctx,
+        depth: usize,
+        out: &mut Vec<String>,
+    ) {
+        let Some(items) =
+            node.get("children").and_then(Value::as_array)
+        else {
+            return;
+        };
+        let ordered = block_type(node) == "numbered-list";
+        let start = attrs(node)
+            .and_then(|a| a.get("start"))
+            .and_then(Value::as_u64)
+            .filter(|&s| s >= 1)
+            .unwrap_or(1);
+        for (i, item) in items.iter().enumerate() {
+            let mark = if ordered {
+                format!("{}.", start + i as u64)
+            } else if depth == 0 {
+                "•".to_string()
+            } else {
+                "◦".to_string()
+            };
+            out.push(format!(
+                "{mark} {}",
+                list_item_md(item, ctx)
+            ));
             if let Some(kids) =
                 item.get("children").and_then(Value::as_array)
             {
                 for k in kids {
-                    inline_node_md(k, false, &mut inner);
+                    if matches!(
+                        block_type(k),
+                        "bulleted-list" | "numbered-list"
+                    ) {
+                        collect(k, ctx, depth + 1, out);
+                    }
                 }
             }
-            out.push_str(&crate::inline_atom::atom_to_md(
-                "list-item",
-                Some(&atom_header_json(item)),
-                &inner,
-            ));
         }
     }
-    out
+    let mut parts = Vec::new();
+    collect(node, ctx, 0, &mut parts);
+    parts.join("；")
+}
+
+/// 混排原子行内标准降级（线 AE2）：引用出中文
+/// 引号、callout 出粗体标题领起、代码出行内码
+/// 段、标题出粗体、待办出勾选字形、公式出
+/// $…$、分隔出破折、媒体出图片式——内容与
+/// 字段全在、外部渲染可见、回读解析成文。
+fn inline_atom_md(node: &Value, ctx: &Ctx) -> String {
+    match block_type(node) {
+        "quote" => {
+            format!(
+                "“{}”",
+                block_inline_md(node, ctx).replace('\n', " ")
+            )
+        }
+        "callout" => {
+            let title = callout_title(
+                ctx.labels,
+                callout_variant(node),
+            );
+            let inner =
+                block_inline_md(node, ctx).replace('\n', " ");
+            if inner.trim().is_empty() {
+                format!("**{title}**")
+            } else {
+                format!("**{title}** {inner}")
+            }
+        }
+        "codeBlock" => md_wrap_marks(
+            &plain_text(node),
+            false,
+            false,
+            false,
+            true,
+        ),
+        "heading" => {
+            let inner = block_inline_md(node, ctx);
+            // 内文已整段粗体时不叠包裹（**** 形
+            // 外部渲染虽成粗体但源形不可读）。
+            if inner.starts_with("**")
+                && inner.ends_with("**")
+                && inner.len() > 4
+            {
+                inner
+            } else {
+                format!("**{inner}**")
+            }
+        }
+        "todo" => {
+            let checked = attrs(node)
+                .and_then(|a| a.get("checked"))
+                .and_then(Value::as_bool)
+                .unwrap_or(false);
+            format!(
+                "{} {}",
+                if checked { "☑" } else { "☐" },
+                block_inline_md(node, ctx)
+            )
+        }
+        "bulleted-list" | "numbered-list" => {
+            list_atom_inline_md(node, ctx)
+        }
+        "formula" => {
+            let tex = plain_text(node);
+            let tex = tex.trim();
+            if tex.is_empty() {
+                String::new()
+            } else {
+                format!("${tex}$")
+            }
+        }
+        "mathBlock" => {
+            let tex = plain_text(node);
+            let tex = tex.trim();
+            if tex.is_empty() {
+                String::new()
+            } else {
+                format!("$${tex}$$")
+            }
+        }
+        "divider" => "—".to_string(),
+        "image" => atom_image_md(node, ctx),
+        "gallery" => gallery_md(node, ctx).replace('\n', " "),
+        "imageTextRow" => {
+            let img = atom_image_md(node, ctx);
+            let caption = plain_text(node);
+            let caption = caption.trim();
+            if caption.is_empty() {
+                img
+            } else {
+                format!("{img} {caption}")
+            }
+        }
+        _ => block_inline_md(node, ctx),
+    }
 }
 
 /// 行内节点 → MD 源形（`in_link` 时文本按链接
 /// 文字口径转义）。链接节点三面 URL 来源全认；
 /// 文本段带 `_link` 私有键（iOS runs 形）同按
 /// 链接包裹。
-fn inline_node_md(node: &Value, in_link: bool, out: &mut String) {
-    // 行内原子（白名单全型嵌段落 children）：出 MD
-    // 扩展语法保真（core::inline_atom 单源），不再压
-    // 平为纯文本。块级同型不经此臂（block_md 分发在
-    // 先，代码仍围栏、列表仍逐行、媒体仍文件表臂）；
-    // heading/todo/列表项内原子同此形。字面型内文取
-    // 纯文本不折标记（**/tex 逐字保真）；列表型内文
-    // 逐项 list-item 子语法（子列表递归同形、项序与
-    // 项内序守恒）；三期型头 JSON 为节点字段面（剥
-    // type/id/children/text，attrs 与顶层键全保，附件
-    // fileId/items 引用随头往返不丢）。
+fn inline_node_md(node: &Value, ctx: &Ctx, in_link: bool, out: &mut String) {
+    // 行内原子（白名单全型嵌段落 children）：出
+    // 标准 MD 降级面（线 AE2，用户 2026-12-18
+    // 实报原扩展语法外部不可用改判；独占原子由
+    // block_md 段落臂出块级形、混排在此行内
+    // 降级）。导入侧扩展语法解析保留、旧导出
+    // 文件回读不破（inline_atom 单源不动）。
     if node.get("type").is_some()
         && crate::inline_atom::is_inline_atom_type(block_type(node))
     {
-        let ty = block_type(node);
-        let inner = if crate::inline_atom::is_literal_atom_type(ty) {
-            plain_text(node)
-        } else if matches!(ty, "bulleted-list" | "numbered-list") {
-            list_atom_inner_md(node)
-        } else {
-            // 文本型与无内文型（divider/image/gallery
-            // 规范形内文恒空、存量带 children 折回保字）。
-            block_inline_md(node)
-        };
-        let header = if ty == "callout" {
-            top_str(node, "calloutType")
-                .or_else(|| attr_str(node, "calloutType"))
-                .map(str::to_string)
-        } else if crate::inline_atom::atom_md_has_header(ty) {
-            Some(atom_header_json(node))
-        } else if ty == "codeBlock" {
-            // 带语言走头 JSON 形（只载归一 lang 位，
-            // 余字段不入头）；无语言恒旧形逐字不变。
-            crate::inline_atom::normalize_code_lang(attr_str(node, "lang"))
-                .map(|lang| {
-                    serde_json::json!({"attrs": {"lang": lang}}).to_string()
-                })
-        } else {
-            None
-        };
-        out.push_str(&crate::inline_atom::atom_to_md(
-            ty,
-            header.as_deref(),
-            &inner,
-        ));
+        out.push_str(&inline_atom_md(node, ctx));
         return;
     }
     if block_type(node) == "link" && node.get("type").is_some() {
@@ -739,7 +1013,7 @@ fn inline_node_md(node: &Value, in_link: bool, out: &mut String) {
             node.get("children").and_then(Value::as_array)
         {
             for k in kids {
-                inline_node_md(k, true, out);
+                inline_node_md(k, ctx, true, out);
             }
         }
         out.push_str("](");
@@ -786,7 +1060,7 @@ fn inline_node_md(node: &Value, in_link: bool, out: &mut String) {
         node.get("children").and_then(Value::as_array)
     {
         for k in kids {
-            inline_node_md(k, in_link, out);
+            inline_node_md(k, ctx, in_link, out);
         }
     }
 }
@@ -870,6 +1144,11 @@ mod tests {
             img_alt: "图片".into(),
             att_name: "附件".into(),
             caption: "说明：{caption}".into(),
+            callout_note: "提示".into(),
+            callout_tip: "小贴士".into(),
+            callout_warning: "警告".into(),
+            callout_important: "重要".into(),
+            callout_caution: "注意".into(),
         }
     }
 
@@ -944,8 +1223,9 @@ mod tests {
         let md = export("", doc);
         assert!(md.contains("## **粗题**"), "{md}");
         assert!(md.contains("==高====字面====双读=="), "{md}");
-        // 公式段原样、标记只包普通段。
-        assert!(md.contains("**式 **$x^2$** 尾**"), "{md}");
+        // 公式段原样、标记只包普通段；首尾空白移
+        // 出包裹对（线 AE2，flanking 可渲染形）。
+        assert!(md.contains("**式** $x^2$ **尾**"), "{md}");
         assert!(!md.contains("****"), "empty mark wraps: {md}");
         assert!(md.contains("[链\\[接\\]](<https://a.b/c d>)"), "{md}");
         assert!(md.contains("[href链](https://a.b/h)"), "{md}");
@@ -1202,10 +1482,11 @@ mod tests {
         assert_eq!(again, md);
     }
 
-    /// 围栏语言往返（I2 止损）：块级 attrs.lang 随围
-    /// 栏开行导出、core 解析回 lang；原子带 lang 出头
-    /// 形、md_line_to_children 回字段；无语言双形逐字
-    /// 同存量（负对照）。
+    /// 围栏语言往返（I2 止损 + 线 AE2 标准形）：
+    /// 块级与独占原子 attrs.lang 随围栏开行导出、
+    /// core 解析回 lang；混排原子出行内码段（语
+    /// 言位行内无标准载体、内容不丢）；旧扩展语
+    /// 法导入解析保留（旧导出文件回读不破）。
     #[test]
     fn code_lang_export_roundtrip() {
         let doc = json!([
@@ -1215,21 +1496,26 @@ mod tests {
                 {"text":"前 "},
                 {"type":"codeBlock","id":"k1","attrs":{"lang":"swift"},
                  "children":[{"text":"let a = 1"}]},
-                {"text":" 后"}]}
+                {"text":" 后"}]},
+            {"type":"paragraph","children":[
+                {"type":"codeBlock","attrs":{"lang":"swift"},
+                 "children":[{"text":"let b = 2"}]}]}
         ]);
         let md = export("", doc);
         assert!(md.contains("```rust\nlet x = 1;"), "{md}");
-        assert!(
-            md.contains(
-                "[[moment-code:{\"attrs\":{\"lang\":\"swift\"}}\\nlet a = 1]]"
-            ),
-            "{md}"
-        );
+        assert!(md.contains("前 `let a = 1` 后"), "{md}");
+        assert!(md.contains("```swift\nlet b = 2\n```"), "{md}");
+        assert!(!md.contains("[[moment-"), "{md}");
         let blocks = crate::md::parse_md_document(&md);
         assert!(blocks.iter().any(|b| matches!(
             b,
             crate::md::MdBlock::Code { lang: Some(l), .. } if l == "rust"
         )));
+        assert!(blocks.iter().any(|b| matches!(
+            b,
+            crate::md::MdBlock::Code { lang: Some(l), .. } if l == "swift"
+        )));
+        // 旧扩展语法导入兼容：旧导出文件回读仍成原子。
         let kids = crate::inline_atom::md_line_to_children(
             "前 [[moment-code:{\"attrs\":{\"lang\":\"swift\"}}\\nlet a = 1]] 后",
         );
@@ -1241,16 +1527,148 @@ mod tests {
             crate::inline_atom::code_lang(atom).as_deref(),
             Some("swift")
         );
-        // 负对照：无语言块/原子导出逐字同存量形。
+        // 负对照：无语言块恒旧围栏形；独占无语言
+        // 原子同围栏形、混排出行内码段。
         let plain = export(
             "",
             json!([
                 {"type":"codeBlock","children":[{"text":"x"}]},
                 {"type":"paragraph","children":[
-                    {"type":"codeBlock","children":[{"text":"y"}]}]}
+                    {"type":"codeBlock","children":[{"text":"y"}]}]},
+                {"type":"paragraph","children":[
+                    {"text":"前 "},
+                    {"type":"codeBlock","children":[{"text":"z"}]},
+                    {"text":" 后"}]}
             ]),
         );
         assert!(plain.contains("```\nx\n```"), "{plain}");
-        assert!(plain.contains("[[moment-code:y]]"), "{plain}");
+        assert!(plain.contains("```\ny\n```"), "{plain}");
+        assert!(plain.contains("前 `z` 后"), "{plain}");
+        assert!(!plain.contains("[[moment-"), "{plain}");
+    }
+
+    /// 线 AE2 MD 可用性回归：原子混排/独占、MD
+    /// 源块、文本块导出后逐块标准形在位、回读
+    /// 解析逐块可见（块型与文本双账）、扩展语
+    /// 法零残留（负对照）。
+    #[test]
+    fn md_export_standard_forms_reparse_visible() {
+        let doc = json!([
+            {"type":"paragraph","children":[
+                {"text":"普通文本 "},{"text":"粗体","bold":true},{"text":" "},
+                {"text":"斜体","italic":true},{"text":" "},{"text":"code","code":true},
+                {"text":" "},{"type":"link","url":"https://example.com","children":[{"text":"链接"}]},
+                {"text":" 尾"}]},
+            {"type":"paragraph","children":[
+                {"text":"前 "},
+                {"type":"quote","children":[{"text":"引用原子","bold":true}]},
+                {"text":" 中 "},
+                {"type":"callout","calloutType":"warning","children":[{"text":"单行提示"}]},
+                {"text":" 后"}]},
+            {"type":"paragraph","children":[
+                {"text":"多行前 "},
+                {"type":"callout","calloutType":"note","children":[{"text":"第一行\n第二行"}]},
+                {"text":" 多行后"}]},
+            {"type":"paragraph","children":[
+                {"type":"callout","calloutType":"tip","children":[{"text":"独占提示"}]}]},
+            {"type":"paragraph","children":[
+                {"type":"quote","children":[{"text":"独占引用"}]}]},
+            {"type":"paragraph","children":[
+                {"type":"heading","attrs":{"level":2},"children":[{"text":"原子标题"}]},
+                {"text":" "},
+                {"type":"todo","attrs":{"checked":true},"children":[{"text":"原子待办"}]},
+                {"text":" "},
+                {"type":"formula","children":[{"text":"x^2"}]},
+                {"text":" "},
+                {"type":"mathBlock","children":[{"text":"E=mc^2"}]}]},
+            {"type":"paragraph","children":[
+                {"type":"bulleted-list","children":[
+                    {"type":"list-item","children":[{"text":"父项"},
+                        {"type":"bulleted-list","children":[
+                            {"type":"list-item","children":[{"text":"子项"}]}]}]},
+                    {"type":"list-item","children":[{"text":"次项"}]}]}]},
+            {"type":"paragraph","children":[{"text":"| 名称 | 数值 |\n| --- | ---: |\n| 甲 | 1 |"}]},
+            {"type":"paragraph","children":[{"text":"> [!NOTE] 单行源提示"}]},
+            {"type":"paragraph","children":[{"text":"> [!WARNING]\n> 多行源提示一\n> 多行源提示二"}]},
+            {"type":"paragraph","children":[{"text":"## 源标题\n\n源段落 **粗**"}]},
+            {"type":"paragraph","children":[{"text":"- 源父项\n  - 源子项\n- 源次项"}]},
+            {"type":"paragraph","children":[{"text":"```rust\nlet y = 2;\n```"}]},
+            {"type":"paragraph","children":[{"text":"$$a^2+b^2=c^2$$"}]},
+            {"type":"callout","calloutType":"tip","children":[{"text":"块单行提示"}]},
+            {"type":"callout","calloutType":"caution","children":[{"text":"块多行一\n块多行二"}]},
+            {"type":"quote","children":[{"text":"块引用"}]},
+            {"type":"codeBlock","attrs":{"lang":"python"},"children":[{"text":"print(1)"}]},
+            {"type":"mathBlock","children":[{"text":"\\int_0^1 x dx"}]}
+        ]);
+        let md = export("探针篇", doc);
+        // 标准形逐项在位 + 扩展语法零残留。
+        for want in [
+            "普通文本 **粗体** *斜体* `code` [链接](https://example.com) 尾",
+            "“**引用原子**”",
+            "**警告** 单行提示",
+            "**提示** 第一行 第二行",
+            "> [!TIP]\n> 独占提示",
+            "> 独占引用",
+            "**原子标题**",
+            "☑ 原子待办",
+            "$x^2$",
+            "$$E=mc^2$$",
+            "- 父项\n  - 子项\n- 次项",
+            "| 名称 | 数值 |",
+            "> [!NOTE] 单行源提示",
+            "> [!WARNING]\n> 多行源提示一\n> 多行源提示二",
+            "## 源标题",
+            "- 源父项\n  - 源子项\n- 源次项",
+            "```rust\nlet y = 2;\n```",
+            "$$a^2+b^2=c^2$$",
+            "> [!TIP]\n> 块单行提示",
+            "> [!CAUTION]\n> 块多行一\n> 块多行二",
+            "> 块引用",
+            "```python\nprint(1)\n```",
+            "$$\\int_0^1 x dx$$",
+        ] {
+            assert!(md.contains(want), "missing {want}:\n{md}");
+        }
+        assert!(!md.contains("[[moment-"), "{md}");
+        // 回读解析逐块可见：块型账 + 文本账。
+        let blocks = crate::md::parse_md_document(&md);
+        let dump = serde_json::to_string(&blocks).unwrap();
+        for want in [
+            "引用原子", "单行提示", "第一行", "第二行",
+            "独占提示", "独占引用", "原子标题", "原子待办",
+            "父项", "子项", "名称", "单行源提示",
+            "多行源提示一", "源标题", "源父项", "源子项",
+            "let y = 2;", "a^2+b^2=c^2", "块单行提示",
+            "块多行一", "块引用", "print(1)",
+        ] {
+            assert!(dump.contains(want), "reparse missing {want}: {dump}");
+        }
+        assert!(blocks.iter().any(|b| matches!(
+            b, crate::md::MdBlock::Table { .. }
+        )));
+        assert!(blocks.iter().any(|b| matches!(
+            b, crate::md::MdBlock::Callout { .. }
+        )));
+        assert!(blocks.iter().any(|b| matches!(
+            b, crate::md::MdBlock::Math { .. }
+        )));
+        assert!(blocks.iter().any(|b| matches!(
+            b, crate::md::MdBlock::List { .. }
+        )));
+        // 顺序账：关键块序单调。
+        let order = [
+            "普通文本", "引用原子", "独占提示", "独占引用",
+            "原子标题", "父项", "名称", "单行源提示",
+            "源标题", "源父项", "let y = 2;", "块单行提示",
+            "块引用", "print(1)",
+        ];
+        let mut last = 0usize;
+        for w in order {
+            let p = md[last..]
+                .find(w)
+                .map(|o| last + o)
+                .unwrap_or_else(|| panic!("order {w}:\n{md}"));
+            last = p;
+        }
     }
 }

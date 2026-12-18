@@ -87,6 +87,12 @@ enum BridgeExportProbe {
         ck("html_callout",
            html.contains("note-callout")
                && html.contains("--callout-warning-bg"))
+        // 线 AE2：头行圆形图标 chip 在位（旧形
+        // 只有标题 div、图标恒缺）。
+        ck("html_callout_chip",
+           html.contains("callout-header")
+               && html.contains(
+                   "style=\"color:var(--callout-warning-icon)\">!</span>"))
         ck("html_list_start",
            html.contains("<ol start=\"3\">"))
         ck("html_list_nested",
@@ -220,6 +226,9 @@ enum BridgeExportProbe {
         ck("md_highlight", md.contains("==高亮=="))
         ck("md_todo", md.contains("- [x]") && md.contains("- [ ]"))
         ck("md_callout", md.contains("> [!WARNING]"))
+        // 线 AE2：MD 恒标准形、扩展语法零残留。
+        ck("md_no_extension",
+           !md.contains("[[moment-"))
         ck("md_code_fence",
            md.contains("````\n含 ``` 围栏"))
         ck("md_list_start", md.contains("\n3. 甲项"))

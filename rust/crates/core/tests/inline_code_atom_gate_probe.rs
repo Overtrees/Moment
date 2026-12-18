@@ -38,6 +38,7 @@ fn labels() -> ExportMdLabels {
         img_alt: "图片".into(),
         att_name: "附件".into(),
         caption: "说明：{caption}".into(),
+        ..Default::default()
     }
 }
 
@@ -98,32 +99,33 @@ fn code_atom_gate_core_five_segments() {
     assert!(tags.contains("#引签") && tags.contains("#尾签"), "{tags}");
     assert!(!tags.contains("#码签"), "code literal tag leaked: {tags}");
 
-    // 3) MD 导出：代码原子出扩展语法（字面转义）、
-    // 一期 quote 共存；块级 codeBlock 仍围栏（负对照）。
+    // 3) MD 导出（线 AE2 标准形）：代码原子混排
+    // 出行内码段（字面 ** 不成标记）、quote 出
+    // 引号形；块级 codeBlock 仍围栏（负对照）；
+    // 扩展语法零残留。
     let md = export_doc(&doc);
     println!("[export_md]\n{md}");
     assert!(
-        md.contains("前文甲[[moment-code:let x = a\\]\\]b; // **代码独有词** <tag> #码签]]中段丙"),
+        md.contains("前文甲`let x = a]]b; // **代码独有词** <tag> #码签`中段丙"),
         "{md}"
     );
-    assert!(md.contains("[[moment-quote:引用丁 #引签]]尾文戊"), "{md}");
+    assert!(md.contains("\u{201c}引用丁 #引签\u{201d}尾文戊"), "{md}");
     assert!(md.contains("```\nlet block = 1;\n```"), "{md}");
+    assert!(!md.contains("[[moment-"), "{md}");
 
-    // 4) MD 导入落节点：五段型序/代码字面逐字回，
-    // 再导出幂等；预览段 Atom kind=codeBlock 且内文
-    // 为字面 Text（** 不成 Strong）。
+    // 4) MD 导入落节点：码段回读为 code 标记文本
+    // （字面逐字）、引文文本可见；再导出幂等；
+    // 预览段 Code 字面（** 不成 Strong）。
     let line = md.lines().next().unwrap();
     let back = md_line_to_children(line);
-    let kinds: Vec<Option<&str>> = back.iter().map(|n| n.block_type()).collect();
-    assert_eq!(
-        kinds,
-        vec![None, Some("codeBlock"), None, Some("quote"), None],
-        "{back:?}"
+    let joined: String = back.iter().map(|n| n.plain_text()).collect();
+    assert!(joined.contains(CODE), "{joined}");
+    assert!(joined.contains("引用丁 #引签"), "{joined}");
+    assert!(
+        back.iter().any(|n| n.code == Some(true)
+            && n.plain_text() == CODE),
+        "code mark lost: {back:?}"
     );
-    assert_eq!(back[1].plain_text(), CODE);
-    assert_eq!(back[0].plain_text(), "前文甲");
-    assert_eq!(back[2].plain_text(), "中段丙");
-    assert_eq!(back[3].plain_text(), "引用丁 #引签");
     let md2 = export_doc(&json!([{"type":"paragraph","children":
         serde_json::to_value(&back).unwrap()}]));
     assert_eq!(md2.trim_end(), line);
@@ -135,14 +137,11 @@ fn code_atom_gate_core_five_segments() {
     assert!(
         segs.iter().any(|s| matches!(
             s,
-            InlineSeg::Atom { kind, callout_type, children, .. }
-            if kind == "codeBlock"
-                && callout_type.is_none()
-                && matches!(&children[..],
-                    [InlineSeg::Text(t)] if t == CODE)
+            InlineSeg::Code(t) if t == CODE
         )),
-        "code atom seg mismatch"
+        "code seg mismatch"
     );
+    assert!(!segs.iter().any(|s| matches!(s, InlineSeg::Atom { .. })));
 
     // 5) HTML 导出保真面：span 标型 + code 字面转义；
     // 未知 typed 仍压平（负对照）。
