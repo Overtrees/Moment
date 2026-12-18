@@ -718,10 +718,13 @@ enum UITestScenarioMdDualStateCycles {
                     .allSatisfy { $0.pass }
                 done(out)
             },
-            // ── 行内八项选区套用：标记四项以
-            // runs 标记落选区、字面三项以定
-            // 界符包裹、link 经表单提交挂链；
-            // 文本除包裹外逐字不变。
+            // ── 行内八项选区套用：标记四项与
+            // 字面项同走字面定界符包裹（轮4
+            // 载体统一字面标记、InlineDerive
+            // 恒涂呈现，线 Y 改判锁现行载体；
+            // 含原子段落 runs 标记由原子段景
+            // 锁）、link 经表单提交挂链；文本
+            // 除包裹外逐字不变。
             UITestStep(
                 kind: "invoke",
                 label: "inline act cycles") {
@@ -757,31 +760,21 @@ enum UITestScenarioMdDualStateCycles {
                                 tv, pid),
                             length: 2)
                     }
-                    func marked(_ key: String)
-                        -> Bool {
-                        block.runs.contains {
-                            ($0["text"] as? String)
-                                == "种子"
-                                && ($0[key] as? Bool)
-                                    == true
-                        }
-                    }
-                    for (act, key) in [
-                        ("bold", "bold"),
-                        ("italic", "italic"),
-                        ("code", "code"),
+                    for (act, want) in [
+                        ("bold", "**种子**文"),
+                        ("italic", "*种子*文"),
+                        ("code", "`种子`文"),
                         ("strikethrough",
-                         "strikethrough"),
+                         "~~种子~~文"),
                     ] {
                         UITestShared.feedBlockText(
                             ed, block, "种子文")
                         select()
                         ed.applySlashFromSelection(act)
                         out.assertions.append(a(
-                            "inline_\(act)_marked",
-                            marked(key)
-                                && block.text == "种子文",
-                            "\(key) on 种子",
+                            "inline_\(act)_wrapped",
+                            block.text == want,
+                            want,
                             "\(block.runs)"))
                     }
                     for (act, want) in [

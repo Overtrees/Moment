@@ -779,7 +779,7 @@ enum UITestScenarioHashtag {
             // 步 6：并存——同段 ==高亮== 与 #标签：
             // 回车提交转预览后标签只落标签段（呈
             // 现坐标：定界符不进呈现，#标签 在
-            // 「高亮 与 」后下标 6 起长 3）、高亮
+            // 「高亮 与 」后下标 5 起长 3）、高亮
             // 底仍在、正文逐字不变（既有 acts 不
             // 回归）。尾段 focusBelowMd 为步 7 留
             // 空块。
@@ -822,7 +822,7 @@ enum UITestScenarioHashtag {
                                 text: "高亮 与 #标签")
                         else { return false }
                         return marks(carrier)
-                            == [NSRange(location: 6,
+                            == [NSRange(location: 5,
                                         length: 3)]
                             && ed.mdBranch(for: blank)
                                 == "preview"
@@ -849,7 +849,7 @@ enum UITestScenarioHashtag {
                         }
                         out.assertions.append(a(
                             "coexist_tag_formed", formed,
-                            "preview marks == [(6,3)]",
+                            "preview marks == [(5,3)]",
                             "\(carrierMarks) branch="
                                 + ed.mdBranch(
                                     for: blank)))
