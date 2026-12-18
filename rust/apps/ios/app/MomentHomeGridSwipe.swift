@@ -157,6 +157,7 @@ struct MultiGridCardFace<Content: View>: View {
                     MultiCheckCircle(
                         selected: store.selection
                             .contains(memo.id))
+                        .accessibilityHidden(true)
                 }
             }
             .scaleEffect(

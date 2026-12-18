@@ -262,6 +262,11 @@ extension ListView {
                 }
             }
             .aspectRatio(1, contentMode: .fit)
+            // P-06：备忘卡收为单一按钮元素（组合
+            // 点在卡面本体、修饰器之前——左滑钮须
+            // 保持独立无障碍元素，不入组合）。
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isButton)
             // 卡面手势收口 MultiGridCardTail
             // （impl_list_multiselect 迁入 + 多选
             // 增量）：点按（展开/打开）/长按进多选/
@@ -280,9 +285,6 @@ extension ListView {
                     resignSearch()
                     library.softRemove(memo)
                 }))
-            // P-06：备忘卡收为单一按钮元素。
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isButton)
         }
         // 行帧通道（U5）：只报帧；home.row 注
         // 册已收口 syncRowRegistry 对账单点
