@@ -37,6 +37,35 @@ extension AuditMdRunner {
               frames[idx].width > 0 else { return nil }
         return frames[idx]
     }
+    /// 色点点按认落定帧（线 AB）：底表进场动画期
+    /// 色点帧仍在移动（R1 dot-c0 实测 y=373 vs
+    /// 落定 299），单次量测点按落空致 bg=nil 假红。
+    /// 轮询至连续两读帧差 ≤1pt 才点，超时点最新帧
+    /// 并记账（断言照判，不静默）。
+    func bgcTapDotStable(_ idx: Int, _ tag: String,
+                         _ failLog: String) {
+        var last: CGRect?
+        stepWait(10, {
+            guard let f = self.bgcDotFrame(idx)
+            else { return false }
+            defer { last = f }
+            guard let p = last else { return false }
+            return abs(f.midX - p.midX) <= 1
+                && abs(f.midY - p.midY) <= 1
+        }) { ok in
+            guard let f = self.bgcDotFrame(idx)
+            else {
+                self.log(failLog)
+                self.bgFlush()
+                return
+            }
+            if !ok {
+                self.log("bgcolor dotstable timeout"
+                    + " tag=\(tag)")
+            }
+            self.bgcTap("dot-\(tag)", f.midX, f.midY)
+        }
+    }
     func bgcTap(_ tag: String,
                         _ x: CGFloat, _ y: CGFloat) {
         log("bgcolor tap tag=\(tag)"
@@ -276,20 +305,10 @@ extension AuditMdRunner {
     }
     private func bgcPick(_ idx: Int, _ tag: String) {
         bgcOpenSheet(tag)
-        step(1.0) {
-            // 开表失败时色点帧未量得：可选链不护
-            // 数组下标，须先判 count（CI
-            // 50024190599 trap 定因）。帧缺失记
-            // FAIL 续跑后续断言，不崩景。
-            guard let f = self.bgcDotFrame(idx) else {
-                self.log("bgcolor c\(idx) dotframe FAIL"
-                    + " dots="
-                    + "\(self.bgcUI?.bgDotFrames.count ?? -1)")
-                self.bgFlush()
-                return
-            }
-            self.bgcTap("dot-\(tag)", f.midX, f.midY)
-        }
+        bgcTapDotStable(idx, tag,
+            "bgcolor c\(idx) dotframe FAIL"
+            + " dots="
+            + "\(bgcUI?.bgDotFrames.count ?? -1)")
         bgcWaitDismissed()
         let hex = BgSheetView.bgColors[idx]
         stepWait(8, { self.ed.bgColor == hex }) { ok in
@@ -364,14 +383,8 @@ extension AuditMdRunner {
         // 后立即 pop，生效若依赖 220ms 后回调+
         // 防抖落盘，本支必红。
         bgcOpenSheet("rx")
-        step(1.0) {
-            guard let f = self.bgcDotFrame(3) else {
-                self.log("bgcolor rx dotframe FAIL")
-                self.bgFlush()
-                return
-            }
-            self.bgcTap("dot-rx", f.midX, f.midY)
-        }
+        bgcTapDotStable(3, "rx",
+            "bgcolor rx dotframe FAIL")
         stepFast(120, {
             self.bgcUI?.bgClosing == true
         }) { ok in
@@ -399,14 +412,8 @@ extension AuditMdRunner {
             self.bgFlush()
         }
         bgcOpenSheet("ic")
-        step(1.0) {
-            guard let f = self.bgcDotFrame(1) else {
-                self.log("bgcolor ic dotframe FAIL")
-                self.bgFlush()
-                return
-            }
-            self.bgcTap("dot-ic", f.midX, f.midY)
-        }
+        bgcTapDotStable(1, "ic",
+            "bgcolor ic dotframe FAIL")
         bgcWaitDismissed()
         let hex1 = BgSheetView.bgColors[1]
         stepWait(8, {
@@ -439,9 +446,14 @@ extension AuditMdRunner {
         }
         // 移除色回落默认（真点移除钮）。
         bgcOpenSheet("rm")
+        var rmLast: CGRect?
         stepWait(120, {
-            (self.bgcUI?.bgRemoveFrame?.width ?? 0)
-                > 0
+            guard let f = self.bgcUI?.bgRemoveFrame,
+                  f.width > 0 else { return false }
+            defer { rmLast = f }
+            guard let p = rmLast else { return false }
+            return abs(f.midX - p.midX) <= 1
+                && abs(f.midY - p.midY) <= 1
         }) { _ in
             guard let f = self.bgcUI?.bgRemoveFrame,
                   f.width > 0 else {
