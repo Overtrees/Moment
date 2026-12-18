@@ -494,13 +494,15 @@ jobs:
               [ "$ok" = "1" ] || { echo "GRIDSWIPE FAIL verify $1"; cat "$f" || true; return 1; }
             }
             swipe_lr() {
-              # $1=距离 $2=时长(可空)：自卡中心右偏
-              # 起滑向左，旋转映射回落。
-              local dist=$1 dur=$2
+              # $1=距离 $2=时长(可空) $3=起滑右偏
+              # (可空，缺省 dist/2)：自卡内起滑向
+              # 左，旋转映射回落。起滑须钳入靶卡
+              # 内（过拖 340 对称起滑越卡缘落邻卡）。
+              local dist=$1 dur=$2 soff=${3:-$((dist/2))}
               for rot in win win win rotA rotB; do
                 if [ "$WW" -le "$WH" ] && [ "$rot" != "win" ]; then break; fi
                 case $rot in
-                  win) SX=$((TX+dist/2)); SY=$TY; EX=$((TX-dist/2)); EY=$TY ;;
+                  win) SX=$((TX+soff)); SY=$TY; EX=$((SX-dist)); EY=$TY ;;
                   rotA) SX=$TY; SY=$((WW-TX-dist/2)); EX=$TY; EY=$((WW-TX+dist/2)) ;;
                   rotB) SX=$((WH-TY)); SY=$((TX+dist/2)); EX=$((WH-TY)); EY=$((TX-dist/2)) ;;
                 esac
@@ -565,12 +567,14 @@ jobs:
               bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-scroll-$1.png" || true
               grep -a -q "gridswipe $1 " "$f" 2>/dev/null
             }
-            # 阶段 1 半程回弹：滑 55（<74 半程）松手
+            # 阶段 1 半程回弹：滑 44 松手回弹
+            # （预测量≈44+88×0.25=66<74 不开；
+            # 12pt 在 0.14s 到达不误入长按）
             wait_target target1 || return 1
-            for rtry in 1 2 3; do
+            for rtry in 1 2 3 4 5; do
               grep -a -q "gridswipe rebound PASS" "$f" 2>/dev/null && break
-              echo "idb swipe gridswipe rebound try$rtry $((TX+27)) $TY $((TX-27)) $TY"
-              idb ui swipe --udid "$UDID" --duration 0.8 "$((TX+27))" "$TY" "$((TX-27))" "$TY" || echo "idb swipe FAILED"
+              echo "idb swipe gridswipe rebound try$rtry $((TX+22)) $TY $((TX-22)) $TY"
+              idb ui swipe --udid "$UDID" --duration 0.5 "$((TX+22))" "$TY" "$((TX-22))" "$TY" || echo "idb swipe FAILED"
               sleep 3
             done
             if ! grep -a -q "gridswipe rebound PASS" "$f" 2>/dev/null; then
@@ -640,16 +644,22 @@ jobs:
             wait_target target7 || return 1
             swipe_lr 260 "" || { echo "GRIDSWIPE FAIL reveal7"; return 1; }
             bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-scrollclose-open.png" || true
-            for rot in win rotA rotB; do
-              if [ "$WW" -le "$WH" ] && [ "$rot" != "win" ]; then break; fi
-              case $rot in
-                win) SX=$TX; SY=$((TY+120)); [ "$SY" -gt $((WH-30)) ] && SY=$((WH-30)); EX=$TX; EY=$((TY-160)); [ "$EY" -lt 30 ] && EY=30 ;;
-                rotA) SX=$((TY+120)); SY=$((WW-TX)); EX=$((TY-160)); EY=$((WW-TX)) ;;
-                rotB) SX=$((WH-TY-120)); SY=$TX; EX=$((WH-TY+160)); EY=$TX ;;
-              esac
-              echo "idb vswipe gridswipe $rot $SX $SY $EX $EY"
-              idb ui swipe --udid "$UDID" "$SX" "$SY" "$EX" "$EY" || echo "idb vswipe FAILED"
-              break
+            # 纵滚收起：0.15s 快纵滑、重试 3 次
+            # （每次后查 scrollclose 计数判读）。
+            for vtry in 1 2 3; do
+              grep -a -q "gridswipe scrollclose PASS" "$f" 2>/dev/null && break
+              for rot in win rotA rotB; do
+                if [ "$WW" -le "$WH" ] && [ "$rot" != "win" ]; then break; fi
+                case $rot in
+                  win) SX=$TX; SY=$((TY+120)); [ "$SY" -gt $((WH-30)) ] && SY=$((WH-30)); EX=$TX; EY=$((TY-160)); [ "$EY" -lt 30 ] && EY=30 ;;
+                  rotA) SX=$((TY+120)); SY=$((WW-TX)); EX=$((TY-160)); EY=$((WW-TX)) ;;
+                  rotB) SX=$((WH-TY-120)); SY=$TX; EX=$((WH-TY+160)); EY=$TX ;;
+                esac
+                echo "idb vswipe gridswipe try$vtry $rot $SX $SY $EX $EY"
+                idb ui swipe --udid "$UDID" --duration 0.15 "$SX" "$SY" "$EX" "$EY" || echo "idb vswipe FAILED"
+                break
+              done
+              sleep 2
             done
             wait_verify "gridswipe scrollclose PASS" || return 1
             # 阶段 8 单开互斥（同行 2→3）
@@ -657,7 +667,10 @@ jobs:
             swipe_lr 260 "" || { echo "GRIDSWIPE FAIL reveal8"; return 1; }
             wait_target target8b || return 1
             swipe_lr 260 "" || { echo "GRIDSWIPE FAIL reveal8b"; return 1; }
-            wait_verify "gridswipe mutex PASS" || return 1
+            # 互斥补滑：第二滑未开则补滑一次再判
+            # （verdict 认 Diag 计数，补滑不污染
+            # 计数口径）。
+            wait_verify "gridswipe mutex PASS" || { swipe_lr 260 "" || true; wait_verify "gridswipe mutex PASS" || return 1; }
             bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-mutex.png" || true
             # 阶段 9 点按收起第二卡
             wait_target target9 || return 1
@@ -665,7 +678,7 @@ jobs:
             wait_verify "gridswipe close3 PASS" || return 1
             # 阶段 10 过拖不删除（同行卡 2）
             wait_target target10 || return 1
-            swipe_lr 340 "" || { echo "GRIDSWIPE FAIL reveal10"; return 1; }
+            swipe_lr 340 "" 140 || { echo "GRIDSWIPE FAIL reveal10"; return 1; }
             bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-overdrag.png" || true
             wait_verify "gridswipe overdrag PASS" || return 1
             wait_done "$f" 60 || true

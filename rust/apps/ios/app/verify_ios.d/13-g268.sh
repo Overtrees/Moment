@@ -29,13 +29,15 @@ for f in glob.glob("../../web/lang/*.json"):
     langs[f] = json.load(open(f, encoding="utf-8"))
 need("GRIDSWIPE-6 lang-key", len(langs) == 5 and all("list.multi_select" in v for v in langs.values()))
 # 6 景登记 + CI 门禁 + Diag 锚
-need("GRIDSWIPE-7 scene-gate", all(k in scenes for k in ['"home-grid-swipe"', '"home-grid-swipe-portrait"', '"home-list-swipe"']) and "openHomeGridSwipeScene" in sim and "gridswipe scroll PASS" in sim and "GRIDSWIPE GATE PASS" in wf and "HOME grid swipe" in src.get("MomentDiagCoverage.swift", ""))
+need("GRIDSWIPE-7 scene-gate", all(k in scenes for k in ['"home-grid-swipe"', '"home-grid-swipe-portrait"', '"home-list-swipe"']) and "openHomeGridSwipeScene" in sim and "gridswipe scrollclose" in sim and "GRIDSWIPE GATE PASS" in wf and "HOME grid swipe" in src.get("MomentDiagCoverage.swift", ""))
 # 7 负对照：揭示钮动作走既有单点闭包（onPin/onDelete），不新开删除/置顶路径
 build = ""
 for f in sorted(glob.glob("build-app2.d/*.sh")):
     build += open(f, encoding="utf-8", errors="ignore").read()
 need("GRIDSWIPE-8 build-register", build.count("MomentHomeGridSwipe.swift") == 252 and '-primary-file "$HERE/MomentHomeGridSwipe.swift"' in build and '"$OUT/gridswipe.o"' in build)
 need("GRIDSWIPE-9 action-singlepoint", "closeReveal()\n                    onPin()" in ms and "closeReveal()\n                    onDelete()" in ms and "softRemove" not in src.get("MomentHomeGridSwipe.swift", ""))
+# 10 轴向取消残留复位单点 + 定轴 L1 决策行（线 V 判别账 P1/P2）
+need("GRIDSWIPE-10 axis-reset-diag", "mag < swipe.prevMag - 40" in ms and "HOME grid swipe axis=" in ms and ms.count("swipe.axis = 0") >= 3)
 print("GRIDSWIPE FAIL: " + "; ".join(problems) if problems else "GRIDSWIPE OK")
 PYEOF
 )

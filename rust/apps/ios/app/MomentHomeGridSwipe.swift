@@ -12,6 +12,11 @@ final class GridCardSwipeState: ObservableObject {
     @Published var dragX: CGFloat = 0
     @Published var revealed = false
     var axis = 0
+    /// 上帧位移幅值与本拖拽定轴行已记标记：
+    /// DragGesture 被取消时 onEnded 不调用，
+    /// axis 靠新拖拽检测复位（幅值回落判据）。
+    var prevMag: CGFloat = 0
+    var axisLogged = false
     var snapStart: Date?
 }
 
@@ -42,6 +47,11 @@ struct MultiGridCardFace<Content: View>: View {
     }
 
     private func closeReveal() {
+        // 收起落点同步复位轴向（取消残留不带
+        // 入下一次拖拽）。
+        swipe.axis = 0
+        swipe.axisLogged = false
+        swipe.prevMag = 0
         guard swipe.revealed || swipe.dragX != 0
         else { return }
         if store.gridRevealId == memo.id {
@@ -251,6 +261,17 @@ struct MultiGridCardFace<Content: View>: View {
             .onChanged { v in
                 let dx = v.translation.width
                 let dy = v.translation.height
+                let mag = max(abs(dx), abs(dy))
+                // 新拖拽检测复位：上次拖拽被取消
+                // （onEnded 未调用）时 axis 残留；
+                // 本帧幅值回落至 <30 且较上帧跌
+                // 超 40 即新拖拽，先复位再定轴。
+                if swipe.axis != 0, mag < 30,
+                   mag < swipe.prevMag - 40 {
+                    swipe.axis = 0
+                    swipe.axisLogged = false
+                }
+                swipe.prevMag = mag
                 if swipe.axis == 0 {
                     if abs(dx) < 10 && abs(dy) < 10 {
                         return
@@ -259,6 +280,17 @@ struct MultiGridCardFace<Content: View>: View {
                     // 锁纵轴，与原生滚动仲裁同向）。
                     swipe.axis = abs(dx) >= abs(dy)
                         ? 1 : 2
+                    // L1 决策行：定轴时刻记一行
+                    // （每拖拽至多一行），拒绝路径
+                    // 在 Diag 可读断点。
+                    if !swipe.axisLogged {
+                        swipe.axisLogged = true
+                        DiagLog.shared.log(.info,
+                            "HOME grid swipe axis="
+                            + "\(swipe.axis)"
+                            + " id=\(memo.id)"
+                            + " src=grid")
+                    }
                 } else if swipe.axis == 2,
                           abs(dx) > 30,
                           abs(dx) > abs(dy) * 1.5 {
@@ -273,7 +305,11 @@ struct MultiGridCardFace<Content: View>: View {
                 swipe.dragX = rubber(base + dx)
             }
             .onEnded { v in
-                defer { swipe.axis = 0 }
+                defer {
+                    swipe.axis = 0
+                    swipe.axisLogged = false
+                    swipe.prevMag = 0
+                }
                 guard swipe.axis == 1 else { return }
                 let base: CGFloat = swipe.revealed
                     ? -revealW : 0

@@ -218,6 +218,8 @@ extension ListView {
                     if has("HOME grid swipe close"
                            + " id=sim-many-0"), pin0,
                        !has("HOME grid swipe open"
+                            + " id=sim-many-0"),
+                       !has("APP multi enter"
                             + " id=sim-many-0") {
                         advance(
                             "gridswipe rebound PASS")
