@@ -144,13 +144,18 @@ extension ListView {
 
     /// 子页景导航（线 AD）：开屏盖层退场与设置呈现
     /// 竞争时单发 openSettings 可被吞（景截图停在
-    /// 首页实证两轮）；+2s 复核 dest 复派一次，落
-    /// 定信号在复派后仍有 3s 余量（settle 5s）。
+    /// 首页实证三轮）——被吞时 dest 已置位而 cover
+    /// 未出，复核 dest 无从分辨；+2s 无条件清位
+    /// 重派强制重新呈现，已呈现时仅多一次退场/
+    /// 入场动画，落定信号（settle 5s）在重派后
+    /// 仍有约 2s 余量。
     func openSubpageSettingsScene() {
         nav.openSettings()
         DispatchQueue.main.asyncAfter(
             deadline: .now() + 2) {
-            if nav.dest != .settings {
+            nav.dest = nil
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 0.4) {
                 nav.openSettings()
             }
         }
