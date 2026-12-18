@@ -142,6 +142,7 @@
    "probe_md_style_fusion",
    "probe_web_bigscreen_chrome",
    "probe_home_grid_cols",
+   "probe_subpage_rail",
    "probe_inline_atom_web",
    "probe_inline_code_atom_web",
    "probe_subpages_bigscreen",
@@ -1750,6 +1751,16 @@
   {
    "name": "probe_home_grid_cols",
    "file": "tests/probe_home_grid_cols.mjs",
+   "level": "L2",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_subpage_rail",
+   "file": "tests/probe_subpage_rail.mjs",
    "level": "L2",
    "tier": "nightly",
    "live": true,

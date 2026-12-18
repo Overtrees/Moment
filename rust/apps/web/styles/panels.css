@@ -299,6 +299,7 @@
 .advanced-page { background: var(--primary-bg); min-height: 100vh; }
 .advanced-page .page-title.compact { visibility: visible; opacity: 1; pointer-events: none; }
 .recycle-head-capsule { position: fixed; z-index: 3001; left: var(--editor-top-inset-left); top: calc(env(safe-area-inset-top) + 7px); display: flex; align-items: center; height: var(--chrome-fab); padding: 0 calc(16px * var(--chrome-scale)); border-radius: var(--radius-999); background: var(--glass-control-bg); backdrop-filter: var(--glass-control-filter); -webkit-backdrop-filter: var(--glass-control-filter); border: 0.5px solid var(--glass-control-border); font-size: calc(var(--font-14) * var(--chrome-scale)); font-weight: var(--font-weight-bold); color: var(--text-main); cursor: pointer; font-family: inherit; touch-action: manipulation; }
+.recycle-head-icon { display: none; align-items: center; justify-content: center; }
 .recycle-body.selecting { padding-bottom: 64px; }
 .recycle-row { display: flex; align-items: center; gap: 12px; padding: 14px 16px; }
 /* 概要卡（2026-12-07 用户裁定形态）：容量行/分隔线/
@@ -515,3 +516,49 @@
     .recycle-actions { padding-inline: calc((100vw - var(--subpage-col-wide)) / 2 + 36px); }
     .diag-export-btn { right: max(calc((100vw - var(--subpage-col-wide)) / 2 + 36px), env(safe-area-inset-right)); }
     body:has(.page-content) .backup-toast { left: max(calc((100vw - var(--subpage-col)) / 2 + 20px), env(safe-area-inset-left)); right: max(calc((100vw - var(--subpage-col)) / 2 + 20px), env(safe-area-inset-right)); }
+}
+/* 横屏竖栏子页/编辑页头入栏（线 AD，2026-12-18 横屏
+   全页面统一）：与首页竖栏同一媒体谓词（横屏+高≤560+
+   粗指针）；页头钮入右栏列——返回在上（顶 20 与首页
+   头像同顶）、右槽钮在下（钮距 14 同 iOS railSpacing），
+   钮心认中心线 48+安全区右缘（右距 = 48 − fab 半宽，
+   与首页 56 钮右距 20 同线）；回收全选胶囊居中于栏
+   列（translateX 50% 认中心线）；日志导出钮为右槽钮
+   同入栏列下位。标题胶囊居中由 base.css 同媒体
+   .page-title.compact 规则承接不变；底部动作对/toast
+   非页头钮、不入栏。非横屏逐值不变（本段仅媒体内）。 */
+@media (orientation: landscape) and (max-height: 560px) and (pointer: coarse) {
+    body .editor-fab.left, body:has(.page-content) .editor-fab.left, body .recycle-page .editor-fab.left, body .img-page .editor-fab.left, body .diag-log-page .editor-fab.left { left: auto; right: calc(48px + var(--rail-safe-right) - var(--chrome-fab) / 2); top: 20px; }
+    body .editor-fab.right { right: calc(48px + var(--rail-safe-right) - var(--chrome-fab) / 2); top: calc(20px + var(--chrome-fab) + 14px); }
+    .recycle-head-capsule { left: auto; right: calc(48px + var(--rail-safe-right) - var(--chrome-fab) / 2); top: 20px; width: var(--chrome-fab); padding: 0; border-radius: 50%; justify-content: center; }
+    .recycle-head-capsule .recycle-head-text { display: none; }
+    .recycle-head-capsule .recycle-head-icon { display: flex; }
+    .recycle-actions { padding-left: calc(16px + var(--rail-safe-left)); padding-right: calc(90px + var(--rail-safe-right)); }
+    .diag-export-btn { right: calc(48px + var(--rail-safe-right) - var(--chrome-fab) / 2); top: calc(20px + var(--chrome-fab) + 14px); }
+}
+/* 子页内容双列（线 AD 改判）：双列判定认内容可用
+   宽 ≥2×260+槽距（与 iOS SubpageTier.twoColumn
+   同谓词同下限），容器查询认 .page-content 内容
+   盒宽（安全区/栏预留/列钳已含在盒宽内）。设置
+   首页分组独立双栏（左外观/技巧/关于、右数据，
+   槽距 28）；回收条目/手势卡/语言卡独立卡双列
+   网格（槽距 20/20/16）；顺序表单页（备份/高
+   级/天气）内容特性不适合双列、保持单列。窄于
+   阈值逐值单列。 */
+.page-content.cq { container-type: inline-size; }
+@container (min-width: 608px) {
+    .set-groups { display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; align-items: start; }
+    .set-g-appearance { grid-column: 1; grid-row: 1; }
+    .set-g-data { grid-column: 2; grid-row: 1 / span 3; }
+    .set-g-tips { grid-column: 1; grid-row: 2; }
+    .set-g-about { grid-column: 1; grid-row: 3; }
+    .set-groups .page-gap { display: none; }
+}
+@container (min-width: 600px) {
+    .recycle-entries, .gesture-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; border: none; border-radius: 0; overflow: visible; }
+    .recycle-entries .about-div, .gesture-grid .about-div { display: none; }
+    .recycle-entries .recycle-row, .gesture-grid .gesture-row { background: var(--glass-content-bg); backdrop-filter: var(--glass-content-filter); -webkit-backdrop-filter: var(--glass-content-filter); border: 0.5px solid var(--glass-content-border); border-radius: var(--radius-28); corner-shape: round; }
+}
+@container (min-width: 596px) {
+    .lang-group { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+}

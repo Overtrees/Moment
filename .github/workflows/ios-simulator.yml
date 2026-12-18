@@ -362,7 +362,7 @@ jobs:
             local KBTOP
             KBTOP=$(grep -a -o 'kbTop=[0-9]*' "$f" | tail -1 | sed 's/kbTop=//')
             echo "portrait kbTop=$KBTOP"
-            python3 -c "import PIL" 2>/dev/null || pip3 install --quiet pillow || python3 -m pip install --quiet pillow
+            python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet --break-system-packages pillow numpy || python3 -m pip install --quiet --user pillow numpy
             python3 scripts/kb_pixel_scan.py "sim-iphone-portrait-search-rehold.png" "$KBTOP" || { echo "SEARCH-PORTRAIT PIXEL SCAN FAILED"; return 1; }
             local P
             P=$(grep -a -c "search-portrait .* PASS" "$f" || true)
@@ -1105,7 +1105,7 @@ jobs:
               D=$(grep -a -c "APP kb decision coverage=repr-surface" sim-diag.json || true)
               echo "KB-CORNER2 scene=$scene pass=$P diag=$D"
               [ "$P" = "2" ] && ! grep -a -q "kb-corner2 .* FAIL" "audit-md-${scene}.txt" && [ "$D" -ge 1 ] || { echo "KB-CORNER2 FAIL $scene"; exit 1; }
-              python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet --break-system-packages pillow || python3 -m pip install --quiet --user pillow
+              python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet --break-system-packages pillow numpy || python3 -m pip install --quiet --user pillow numpy
               python3 scripts/kb_pixel_scan.py "sim-iphone-${scene}.png" 546 > kb-scan-${scene}.txt
               cat kb-scan-${scene}.txt
               W=$(grep -a -c "whitesegs=\[\]" kb-scan-${scene}.txt || true)
@@ -1119,7 +1119,7 @@ jobs:
               cat "audit-md-${scene}.txt" || true
               cp "$CONTAINER/Library/Application Support/diag/today.json" sim-diag.json 2>/dev/null || true
               D=$(grep -a -c "APP kb decision .*src=editor" sim-diag.json || true)
-              python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet --break-system-packages pillow || python3 -m pip install --quiet --user pillow
+              python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet --break-system-packages pillow numpy || python3 -m pip install --quiet --user pillow numpy
               python3 scripts/kb_pixel_scan.py "sim-iphone-${scene}.png" 546 232 208 212 > kb-scan-${scene}.txt
               cat kb-scan-${scene}.txt
               W=$(grep -a -c "whitesegs=\[\]" kb-scan-${scene}.txt || true)
@@ -1131,7 +1131,7 @@ jobs:
               # 负对照：剥适配+清备忘层底色后角区须脱离底色（扫描判红
               # 才算锁有效）；扫描仍报底色即判别失效、门禁红。
               cat "audit-md-${scene}.txt" || true
-              python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet --break-system-packages pillow || python3 -m pip install --quiet --user pillow
+              python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet --break-system-packages pillow numpy || python3 -m pip install --quiet --user pillow numpy
               python3 scripts/kb_pixel_scan.py "sim-iphone-${scene}.png" 546 232 208 212 > kb-scan-${scene}.txt
               cat kb-scan-${scene}.txt
               C=$(grep -a -c "CORNER-COLOR expect=(232, 208, 212) FAIL" kb-scan-${scene}.txt || true)
@@ -1161,7 +1161,7 @@ jobs:
               I=$(grep -a -c "APP kb backdrop surface=repr" sim-diag.json || true)
               echo "LAUNCH-UNDERLAY pass=$P surface=$I"
               [ "$P" = "1" ] && ! grep -a -q "launch-underlay FAIL" "audit-md-${scene}.txt" && [ "$I" -ge 1 ] || { echo "LAUNCH-UNDERLAY FAIL"; exit 1; }
-              python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet --break-system-packages pillow || python3 -m pip install --quiet --user pillow
+              python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet --break-system-packages pillow numpy || python3 -m pip install --quiet --user pillow numpy
               python3 scripts/launch_content_scan.py "sim-iphone-${scene}.png" || { echo "LAUNCH-CONTENT FAIL"; exit 1; }
               echo "LAUNCH-UNDERLAY PASS"
             fi
@@ -1176,7 +1176,7 @@ jobs:
               C=$(grep -a -c "APP kb decision coverage=none:hidden" sim-diag.json || true)
               echo "LAUNCH-TOP hidden=$C"
               grep -a -q "launch-underlay FAIL" "audit-md-${scene}.txt" && ! grep -a -q "launch-underlay PASS" "audit-md-${scene}.txt" && [ "$C" -ge 1 ] || { echo "LAUNCH-TOP FAIL verdict-not-red"; exit 1; }
-              python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet --break-system-packages pillow || python3 -m pip install --quiet --user pillow
+              python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet --break-system-packages pillow numpy || python3 -m pip install --quiet --user pillow numpy
               python3 scripts/kb_red_scan.py "sim-iphone-${scene}.png" 546 > kb-scan-top.txt
               cat kb-scan-top.txt
               R=$(grep -ao "total_red=[0-9]*" kb-scan-top.txt | tail -1 | cut -d= -f2)
@@ -1189,7 +1189,7 @@ jobs:
               # run 49754774760）；本轮矩阵定案后选定面转门禁，
               # 本轮全报数。
               cat "audit-md-${scene}.txt" || true
-              python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet --break-system-packages pillow || python3 -m pip install --quiet --user pillow
+              python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet --break-system-packages pillow numpy || python3 -m pip install --quiet --user pillow numpy
               if [ "$scene" = "kb-corner2-search-rootred2" ] || [ "$scene" = "kb-corner2-weather-rootred2" ]; then
                 python3 scripts/kb_red_scan.py "sim-iphone-${scene}.png" --gate || { echo "ROOTRED2 FAIL root-surface-not-sampled"; exit 1; }
               else
@@ -1215,7 +1215,7 @@ jobs:
               P=$(grep -a -c "^PASS" "audit-md-${scene}.txt" || true)
               echo "SELFVERIFY-DARK inapp pass=$P"
               [ "$P" = "6" ] && ! grep -a -q "^FAIL" "audit-md-${scene}.txt" || { echo "SELFVERIFY-DARK INAPP FAIL"; exit 1; }
-              python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet --break-system-packages pillow || python3 -m pip install --quiet --user pillow
+              python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet --break-system-packages pillow numpy || python3 -m pip install --quiet --user pillow numpy
               python3 scripts/dark_scene_scan.py --selftest || { echo "DARK-SCAN SELFTEST FAIL"; exit 1; }
               LIGHT_ARG=""
               [ -f sim-iphone-dino-light-line22.png ] && LIGHT_ARG="sim-iphone-dino-light-line22.png"
@@ -1252,7 +1252,7 @@ jobs:
             if [ "$scene" = "selfverify-editor-landscape" ]; then
               cat "audit-md-${scene}.txt" || true
               grep -a -q "^PASS landscape-form" "audit-md-${scene}.txt" || { echo "SELFVERIFY-LANDSCAPE FORM FAIL"; exit 1; }
-              python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet --break-system-packages pillow || python3 -m pip install --quiet --user pillow
+              python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet --break-system-packages pillow numpy || python3 -m pip install --quiet --user pillow numpy
               python3 scripts/dark_scene_scan.py --landscape "sim-iphone-${scene}.png" "audit-md-${scene}.txt" && echo "SELFVERIFY-LANDSCAPE PASS" || { echo "SELFVERIFY-LANDSCAPE FAIL"; exit 1; }
             fi
             cp "$CONTAINER/Documents/audit-mid4.txt" "sim-iphone-audit-mid4.txt" 2>/dev/null || true
@@ -1305,7 +1305,7 @@ jobs:
           # 直接扫，边际秒级。判定失效由合成负对照自测锁：纯
           # 底色图 launch 扫描须红、白带图角区扫描须检出。
           phase core-scan-selftest
-          python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet --break-system-packages pillow || python3 -m pip install --quiet --user pillow
+          python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet --break-system-packages pillow numpy || python3 -m pip install --quiet --user pillow numpy
           python3 - <<'PYEOF'
           from PIL import Image
           Image.new("RGB", (1206, 2622), (218, 227, 240)).save("scan-selftest-purebg.png")
@@ -1409,7 +1409,7 @@ jobs:
               bounded 30 xcrun simctl terminate "$udid" com.canopies.moment || true
               sleep 3
               shot_retry "$udid" "sim-ipad-springboard-prodcar.png"
-              python3 -m pip install --quiet --break-system-packages pillow 2>/dev/null || python3 -m pip install --quiet pillow || true
+              python3 -m pip install --quiet --break-system-packages pillow numpy 2>/dev/null || python3 -m pip install --quiet pillow || true
               python3 scripts/ipad_icon_scan.py --selftest | tee -a icon-ipad-prodcar.txt
               python3 scripts/ipad_icon_scan.py sim-ipad-springboard-prodcar.png sim-ipad-springboard.png | tee -a icon-ipad-prodcar.txt
             fi
@@ -1420,6 +1420,9 @@ jobs:
               bounded 60 hinge -d "$udid" orient portrait || true; sleep 2
               relaunch "$udid" home-search-hit;  shot "$udid" sim-iphone-portrait-search-hit.png
               relaunch "$udid" home-search-empty; shot "$udid" sim-iphone-portrait-search-empty.png
+              relaunch "$udid" subpage-settings; shot "$udid" sim-iphone-portrait-subpage-settings.png
+              python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet --break-system-packages pillow numpy || python3 -m pip install --quiet --user pillow numpy
+              python3 scripts/settings_twocol_scan.py sim-iphone-portrait-subpage-settings.png 1 || { echo "TWOCOL IPHONE-PORTRAIT FAIL"; exit 1; }
               bounded 60 hinge -d "$udid" orient landscape-left || echo "hinge orient failed"; sleep 3
               relaunch "$udid" home; shot "$udid" sim-iphone-landscape-home.png
               # 手机横屏恒三列门禁（fix/grid-landscape-3col）：852 横屏量测宽
@@ -1436,17 +1439,35 @@ jobs:
               cp "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Documents/audit-md-kb-corner2-weather.txt" audit-md-iphone-landscape-kbcorner2-weather.txt 2>/dev/null || echo "MISSING landscape weather kb audit"
               relaunch "$udid" home-search-empty; shot "$udid" sim-iphone-landscape-search-empty.png
               relaunch "$udid" editor-mix; shot "$udid" sim-iphone-landscape-editor.png
+              relaunch "$udid" subpage-settings; shot "$udid" sim-iphone-landscape-subpage-settings.png
+              python3 scripts/rail_center_scan.py sim-iphone-landscape-subpage-settings.png phone-land --subpage --expect --expect-count 1 --parity-home sim-iphone-landscape-home-grid.png || { relaunch "$udid" subpage-settings; shot "$udid" sim-iphone-landscape-subpage-settings.png; python3 scripts/rail_center_scan.py sim-iphone-landscape-subpage-settings.png phone-land --subpage --expect --expect-count 1 --parity-home sim-iphone-landscape-home-grid.png || { echo "SUBPAGE-CENTER IPHONE-LAND SETTINGS FAIL"; exit 1; }; }
+              python3 scripts/settings_twocol_scan.py sim-iphone-landscape-subpage-settings.png 2 || { echo "TWOCOL IPHONE-LAND FAIL"; exit 1; }
+              relaunch "$udid" recycle; shot "$udid" sim-iphone-landscape-subpage-recycle.png
+              python3 scripts/rail_center_scan.py sim-iphone-landscape-subpage-recycle.png phone-land --subpage --expect --expect-count 2 --parity-home sim-iphone-landscape-home-grid.png || { relaunch "$udid" recycle; shot "$udid" sim-iphone-landscape-subpage-recycle.png; python3 scripts/rail_center_scan.py sim-iphone-landscape-subpage-recycle.png phone-land --subpage --expect --expect-count 2 --parity-home sim-iphone-landscape-home-grid.png || { echo "SUBPAGE-CENTER IPHONE-LAND RECYCLE FAIL"; exit 1; }; }
+              grep -a -q "SUBPAGE tier=.*align=rail" "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Library/Application Support/diag/today.json" || { echo "SUBPAGE-ALIGN IPHONE-LAND FAIL"; exit 1; }
             elif [ "$label" = "ipad" ]; then
               bounded 60 hinge -d "$udid" orient portrait || true; sleep 2
               relaunch "$udid" home-search-hit; shot "$udid" sim-ipad-portrait-search-hit.png
               relaunch "$udid" home-grid-cols; shot "$udid" sim-ipad-portrait-home-grid.png
               cp "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Documents/audit-md-home-grid-cols.txt" audit-md-ipad-portrait-home-grid-cols.txt 2>/dev/null || echo "MISSING ipad portrait grid audit"
               grep -a -q "grid-cols PASS" audit-md-ipad-portrait-home-grid-cols.txt && echo "GRID-COLS IPAD-PORTRAIT PASS" || { echo "GRID-COLS IPAD-PORTRAIT FAIL"; cat audit-md-ipad-portrait-home-grid-cols.txt; exit 1; }
+              relaunch "$udid" subpage-settings; shot "$udid" sim-ipad-portrait-subpage-settings.png
+              python3 scripts/rail_center_scan.py sim-ipad-portrait-subpage-settings.png ipad-portrait --subpage --expect || { relaunch "$udid" subpage-settings; shot "$udid" sim-ipad-portrait-subpage-settings.png; python3 scripts/rail_center_scan.py sim-ipad-portrait-subpage-settings.png ipad-portrait --subpage --expect || { echo "SUBPAGE-CENTER IPAD-PORTRAIT SETTINGS FAIL"; exit 1; }; }
+              python3 scripts/settings_twocol_scan.py sim-ipad-portrait-subpage-settings.png 2 || { echo "TWOCOL IPAD-PORTRAIT FAIL"; exit 1; }
+              relaunch "$udid" recycle; shot "$udid" sim-ipad-portrait-subpage-recycle.png
+              python3 scripts/rail_center_scan.py sim-ipad-portrait-subpage-recycle.png ipad-portrait --subpage --expect || { relaunch "$udid" recycle; shot "$udid" sim-ipad-portrait-subpage-recycle.png; python3 scripts/rail_center_scan.py sim-ipad-portrait-subpage-recycle.png ipad-portrait --subpage --expect || { echo "SUBPAGE-CENTER IPAD-PORTRAIT RECYCLE FAIL"; exit 1; }; }
+              grep -a -q "SUBPAGE tier=.*align=column" "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Library/Application Support/diag/today.json" || { echo "SUBPAGE-ALIGN IPAD-PORTRAIT FAIL"; exit 1; }
               bounded 60 hinge -d "$udid" orient landscape-left || echo "hinge orient failed"; sleep 3
               relaunch "$udid" home-search-empty; shot "$udid" sim-ipad-landscape-search-empty.png
               relaunch "$udid" home-grid-cols; shot "$udid" sim-ipad-landscape-home-grid.png
               cp "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Documents/audit-md-home-grid-cols.txt" audit-md-ipad-landscape-home-grid-cols.txt 2>/dev/null || echo "MISSING ipad landscape grid audit"
               grep -a -q "grid-cols PASS" audit-md-ipad-landscape-home-grid-cols.txt && echo "GRID-COLS IPAD-LANDSCAPE PASS" || { echo "GRID-COLS IPAD-LANDSCAPE FAIL"; cat audit-md-ipad-landscape-home-grid-cols.txt; exit 1; }
+              relaunch "$udid" subpage-settings; shot "$udid" sim-ipad-landscape-subpage-settings.png
+              python3 scripts/rail_center_scan.py sim-ipad-landscape-subpage-settings.png ipad-land --subpage --expect || { relaunch "$udid" subpage-settings; shot "$udid" sim-ipad-landscape-subpage-settings.png; python3 scripts/rail_center_scan.py sim-ipad-landscape-subpage-settings.png ipad-land --subpage --expect || { echo "SUBPAGE-CENTER IPAD-LAND SETTINGS FAIL"; exit 1; }; }
+              python3 scripts/settings_twocol_scan.py sim-ipad-landscape-subpage-settings.png 2 || { echo "TWOCOL IPAD-LAND FAIL"; exit 1; }
+              relaunch "$udid" recycle; shot "$udid" sim-ipad-landscape-subpage-recycle.png
+              python3 scripts/rail_center_scan.py sim-ipad-landscape-subpage-recycle.png ipad-land --subpage --expect || { relaunch "$udid" recycle; shot "$udid" sim-ipad-landscape-subpage-recycle.png; python3 scripts/rail_center_scan.py sim-ipad-landscape-subpage-recycle.png ipad-land --subpage --expect || { echo "SUBPAGE-CENTER IPAD-LAND RECYCLE FAIL"; exit 1; }; }
+              grep -a -q "SUBPAGE tier=.*align=column" "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Library/Application Support/diag/today.json" || { echo "SUBPAGE-ALIGN IPAD-LAND FAIL"; exit 1; }
             else
               relaunch "$udid" next-search-kb; shot "$udid" sim-duo-folded-search-kb.png 1
               cp "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Documents/audit-md-next-search-kb.txt" audit-md-duo-folded-search-kb.txt 2>/dev/null || echo "MISSING duo folded kb audit"
@@ -1457,8 +1478,15 @@ jobs:
               cp "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Documents/audit-md-home-grid-cols.txt" audit-md-duo-folded-home-grid-cols.txt 2>/dev/null || echo "MISSING duo folded grid audit"
               grep -a -q "grid-cols PASS w=466 .* wide=0" audit-md-duo-folded-home-grid-cols.txt && echo "GRID-COLS DUO-FOLDED PASS" || { echo "GRID-COLS DUO-FOLDED FAIL"; cat audit-md-duo-folded-home-grid-cols.txt; exit 1; }
               # 竖栏中心线像素锁（2026-12-18 展开竖钮偏左根治）：系统状态环心-钮心 Δ≤1pt 认像素量测不认令牌自证；系统竖栏形态同锁防回归。
-              python3 -c "import PIL, numpy" 2>/dev/null || python3 -m pip install --quiet --break-system-packages pillow numpy || python3 -m pip install --quiet --user pillow numpy
+              python3 -c "import PIL, numpy" 2>/dev/null || python3 -m pip install --quiet --break-system-packages pillow numpy numpy || python3 -m pip install --quiet --user pillow numpy numpy
               python3 scripts/rail_center_scan.py sim-duo-folded-home-grid.png folded || { echo "RAIL-CENTER DUO-FOLDED FAIL"; exit 1; }
+              # 子页页头钮心（线 AD）：竖栏形态页头钮入右栏列（返回上/右槽下），像素量测钮心 Δ≤1pt + 栏顶/钮距断言。
+              relaunch "$udid" subpage-settings; shot "$udid" sim-duo-folded-subpage-settings.png 1
+              python3 scripts/rail_center_scan.py sim-duo-folded-subpage-settings.png folded --subpage --expect --expect-count 1 || { relaunch "$udid" subpage-settings; shot "$udid" sim-duo-folded-subpage-settings.png 1; python3 scripts/rail_center_scan.py sim-duo-folded-subpage-settings.png folded --subpage --expect --expect-count 1 || { echo "SUBPAGE-CENTER DUO-FOLDED SETTINGS FAIL"; exit 1; }; }
+              python3 scripts/settings_twocol_scan.py sim-duo-folded-subpage-settings.png 1 || { echo "TWOCOL DUO-FOLDED FAIL"; exit 1; }
+              relaunch "$udid" recycle; shot "$udid" sim-duo-folded-subpage-recycle.png 1
+              python3 scripts/rail_center_scan.py sim-duo-folded-subpage-recycle.png folded --subpage --expect --expect-count 2 || { relaunch "$udid" recycle; shot "$udid" sim-duo-folded-subpage-recycle.png 1; python3 scripts/rail_center_scan.py sim-duo-folded-subpage-recycle.png folded --subpage --expect --expect-count 2 || { echo "SUBPAGE-CENTER DUO-FOLDED RECYCLE FAIL"; exit 1; }; }
+              grep -a -q "SUBPAGE tier=.*align=rail" "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Library/Application Support/diag/today.json" || { echo "SUBPAGE-ALIGN DUO-FOLDED FAIL"; exit 1; }
               # hinge open 冷启可超 30s（run 50216451236：30s alarm
               # 杀开合致审计停留折叠行）：120s 有界 + 失败在
               # attempt 轮内重开；展开后首启偶发 ready 超时
@@ -1475,6 +1503,12 @@ jobs:
               cp "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Documents/audit-md-home-grid-cols.txt" audit-md-duo-unfolded-land-home-grid-cols.txt 2>/dev/null || echo "MISSING duo unfolded land grid audit"
               grep -a -q "grid-cols PASS w=951 .* cols=4" audit-md-duo-unfolded-land-home-grid-cols.txt && echo "GRID-COLS DUO-UNFOLDED-LAND PASS" || { echo "GRID-COLS DUO-UNFOLDED-LAND FAIL"; cat audit-md-duo-unfolded-land-home-grid-cols.txt; exit 1; }
               python3 scripts/rail_center_scan.py sim-duo-unfolded-land-home-grid.png unfolded-land || { echo "RAIL-CENTER DUO-UNFOLDED-LAND FAIL"; exit 1; }
+              relaunch "$udid" subpage-settings; shot "$udid" sim-duo-unfolded-land-subpage-settings.png 3
+              python3 scripts/rail_center_scan.py sim-duo-unfolded-land-subpage-settings.png unfolded-land --subpage --expect --expect-count 1 || { relaunch "$udid" subpage-settings; shot "$udid" sim-duo-unfolded-land-subpage-settings.png 3; python3 scripts/rail_center_scan.py sim-duo-unfolded-land-subpage-settings.png unfolded-land --subpage --expect --expect-count 1 || { echo "SUBPAGE-CENTER DUO-LAND SETTINGS FAIL"; exit 1; }; }
+              python3 scripts/settings_twocol_scan.py sim-duo-unfolded-land-subpage-settings.png 2 || { echo "TWOCOL DUO-LAND FAIL"; exit 1; }
+              relaunch "$udid" recycle; shot "$udid" sim-duo-unfolded-land-subpage-recycle.png 3
+              python3 scripts/rail_center_scan.py sim-duo-unfolded-land-subpage-recycle.png unfolded-land --subpage --expect --expect-count 2 || { relaunch "$udid" recycle; shot "$udid" sim-duo-unfolded-land-subpage-recycle.png 3; python3 scripts/rail_center_scan.py sim-duo-unfolded-land-subpage-recycle.png unfolded-land --subpage --expect --expect-count 2 || { echo "SUBPAGE-CENTER DUO-LAND RECYCLE FAIL"; exit 1; }; }
+              grep -a -q "SUBPAGE tier=.*align=rail" "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Library/Application Support/diag/today.json" || { echo "SUBPAGE-ALIGN DUO-LAND FAIL"; exit 1; }
               for attempt in 1 2; do
                 bounded 60 hinge -d "$udid" orient landscape-left || echo "hinge orient landscape failed"; sleep 3
                 relaunch "$udid" home-grid-cols
@@ -1500,6 +1534,14 @@ jobs:
               python3 scripts/rail_center_scan.py sim-duo-unfolded-editor.png unfolded-portrait || { echo "RAIL-CENTER DUO-UNFOLDED-EDITOR FAIL"; exit 1; }
               # 负对照：旧中心 53 在修复后截图上须 FAIL（扫描判别力锁；旧几何真图负对照见报告）。
               if python3 scripts/rail_center_scan.py sim-duo-unfolded-editor.png unfolded-portrait --expect-from-right 53; then echo "RAIL-CENTER NEG FAIL old-center-accepted"; exit 1; else echo "RAIL-CENTER NEG PASS"; fi
+              relaunch "$udid" subpage-settings; shot "$udid" sim-duo-unfolded-subpage-settings.png 3
+              python3 scripts/rail_center_scan.py sim-duo-unfolded-subpage-settings.png unfolded-portrait --subpage --expect --expect-count 1 || { relaunch "$udid" subpage-settings; shot "$udid" sim-duo-unfolded-subpage-settings.png 3; python3 scripts/rail_center_scan.py sim-duo-unfolded-subpage-settings.png unfolded-portrait --subpage --expect --expect-count 1 || { echo "SUBPAGE-CENTER DUO-UP SETTINGS FAIL"; exit 1; }; }
+              python3 scripts/settings_twocol_scan.py sim-duo-unfolded-subpage-settings.png 1 || { echo "TWOCOL DUO-UP FAIL"; exit 1; }
+              relaunch "$udid" recycle; shot "$udid" sim-duo-unfolded-subpage-recycle.png 3
+              python3 scripts/rail_center_scan.py sim-duo-unfolded-subpage-recycle.png unfolded-portrait --subpage --expect --expect-count 2 || { relaunch "$udid" recycle; shot "$udid" sim-duo-unfolded-subpage-recycle.png 3; python3 scripts/rail_center_scan.py sim-duo-unfolded-subpage-recycle.png unfolded-portrait --subpage --expect --expect-count 2 || { echo "SUBPAGE-CENTER DUO-UP RECYCLE FAIL"; exit 1; }; }
+              grep -a -q "SUBPAGE tier=.*align=rail" "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Library/Application Support/diag/today.json" || { echo "SUBPAGE-ALIGN DUO-UP FAIL"; exit 1; }
+              # 负对照：旧钮心 43 在修复后截图上须 FAIL。
+              if python3 scripts/rail_center_scan.py sim-duo-unfolded-subpage-recycle.png unfolded-portrait --subpage --expect --expect-center 43; then echo "SUBPAGE-CENTER NEG FAIL old-center-accepted"; exit 1; else echo "SUBPAGE-CENTER NEG PASS"; fi
               relaunch "$udid" kb-corner2-search; shot "$udid" sim-duo-unfolded-kbcorner2-search.png 3
               relaunch "$udid" kb-corner2-weather; shot "$udid" sim-duo-unfolded-kbcorner2-weather.png 3
               bounded 60 hinge -d "$udid" close || true; sleep 2

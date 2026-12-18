@@ -1411,6 +1411,33 @@ if census @f MomentDuoRail.swift 'railCenterFromTrailing: CGFloat = 48' PF \
 else
   bad "F30-36 竖栏中心线漂移或旧右距回潮"
 fi
+# F30-37 子页页头入栏锁（线 AD，用户 2026-12-18 横屏全页面统一）：
+# 竖栏形态子页页头钮入右栏列（返回上/右槽下/钮距 railSpacing），
+# 列几何同消费竖栏令牌、形态派生单点 SubpageLayout.headerAlign；
+# inline 形态钮贴内容列缘逐值不变；消费方零中心线/形态散布；
+# SUBPAGE 决策行带 align/railC 分面；CI 子页像素扫描在位。负
+# 对照：子页自定横距、钮列回贴列缘、派生散布任一即红。
+if census @f MomentSubpageLayout.swift 'headerAlign' PF 'homeForm == .inline' PF 'align=' PF 'railC=' PF 'src=subpage' PF \
+   @f MomentSettings.swift 'headerAlign == .rail' PF 'railColumnWidth' PF 'railTopPad' PF 'railTrailingPad' PF 'railOffsetX' PF 'railSpacing' PF 'railCenterFromTrailing' =0F 'homeForm' =0F \
+   @f MomentRecycleBin.swift 'railCenterFromTrailing' =0F 'headerAlign' =0F \
+   @f ../../../../.github/workflows/ios-simulator.yml 'subpage --expect' P 'SUBPAGE-CENTER NEG' P; then
+  ok "F30-37 子页页头入栏（派生单点/栏列令牌同消费/像素扫描在位）"
+else
+  bad "F30-37 子页页头对齐漂移"
+fi
+# F30-38 双列内容宽谓词（线 AD 改判）：双列判定
+# 单点认内容可用宽 ≥2×290+槽距（不认方向），
+# 设置/回收/卡片三消费同谓词；内容框消费竖栏
+# 尾距补差防卡面钻钮下；双列扫描入 CI（展开
+# 竖/iPad 竖双列+折叠/手机竖屏单列负对照）。
+# 负对照口径：谓词改回档位判定（self==.large）
+# 或补差消费删去，本锁红。
+if census @f MomentSubpageLayout.swift 'minColumnWidth: CGFloat = 290' PF 'func twoColumn(' PF 'twoColumn(.wide, gutter: 28)' PF 'twoColumn(.wide, gutter: 20)' PF 'railTrailingExtra' PF 'twoCol=' PF 'usable=' PF \
+   @f ../../../../.github/workflows/ios-simulator.yml 'settings_twocol_scan.py' P; then
+  ok "F30-38 双列内容宽谓词单点（290 下限+三消费同源+尾距补差+双列扫描入 CI）"
+else
+  bad "F30-38 双列内容宽谓词缺（minColumnWidth/twoColumn/补差/扫描步缺一）"
+fi
 # F30-26 搜索形态分流锁（2026-12-11 用户真机终判）：形态判定单点
 # DuoChrome.homeForm（Duo 竖栏 > 手机横屏高≤560 > inline），消费方
 # 只读 homeForm/searchUsesKeyboardCapsule；inline 字段宽焦点派生

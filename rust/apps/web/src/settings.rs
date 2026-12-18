@@ -291,7 +291,9 @@ pub(crate) fn SettingsView(
                 style: "visibility:visible;opacity:1;pointer-events:none;",
                 "{i18n::t(\"settings.title\")}"
             }
-            div { class: "{content_class}",
+            div { class: "{content_class} cq",
+                div { class: "set-groups",
+                div { class: "set-group set-g-appearance",
                 div { class: "section-header section-head-tight", "{i18n::t(\"settings.appearance\")}" }
                 div { class: "list-group",
                     div { class: "swipe-wrapper",
@@ -336,6 +338,8 @@ pub(crate) fn SettingsView(
                     }
                 }
                 div { class: "page-gap" }
+                }
+                div { class: "set-group set-g-data",
                 div { class: "section-header section-head-tight", "{i18n::t(\"settings.data\")}" }
                 div { class: "backup-card",
                     div { class: "set-row", onclick: move |_| on_backup.call(()),
@@ -385,6 +389,8 @@ pub(crate) fn SettingsView(
                     }
                 }
                 div { class: "page-gap" }
+                }
+                div { class: "set-group set-g-tips",
                 // 手势评估独立栏（fix_settings_reorg，用户
                 // 2026-11-28 定案单独成栏）：栏标签改用
                 // 「使用技巧」新键（同日改判、与行拆键）、
@@ -404,6 +410,8 @@ pub(crate) fn SettingsView(
                     }
                 }
                 div { class: "page-gap" }
+                }
+                div { class: "set-group set-g-about",
                 div { class: "section-header section-head-tight", "{i18n::t(\"settings.about\")}" }
                 div { class: "backup-card",
                     div { class: "about-row",
@@ -415,6 +423,8 @@ pub(crate) fn SettingsView(
                         div { class: "item-title", "{i18n::t(\"settings.contact\")}" }
                         span { class: "about-val", style: "font-size:0.85rem;", "overcanopies@gmail.com" }
                     }
+                }
+                }
                 }
                 div { class: "settings-footer", "{i18n::t(\"settings.footer\")}" }
             }
@@ -476,8 +486,8 @@ pub(crate) fn GesturesView(
                 style: "visibility:visible;opacity:1;pointer-events:none;",
                 "{i18n::t(\"gestures.title\")}"
             }
-            div { class: "{content_class}",
-                div { class: "backup-card",
+            div { class: "{content_class} cq",
+                div { class: "backup-card gesture-grid",
                     for (i, (icon, name_key, desc_key)) in rows.iter().enumerate() {
                         if i > 0 {
                             div { class: "about-div" }

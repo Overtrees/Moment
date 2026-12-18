@@ -71,19 +71,56 @@ enum SubpageTier: Equatable {
     var rowPadV: CGFloat { chromeScale }
     var rowPadH: CGFloat { chromeScale }
 
-    /// 回收页条目列数：条目是独立卡语义，大屏双
-    /// 列网格；compact 单列逐值不变。
-    var recycleColumns: Int {
-        self == .compact ? 1 : 2
+    /// 双列最小列宽（线 AD 改判，用户
+    /// 2026-12-18）：设置行最长标签+值不截断
+    /// 量测下限 290（关于行标签 82+邮箱值 159.7+卡垫 38+间隙 8=287.7 实测，260 档邮箱截断）；双列判定认内容可用宽
+    /// ≥2×290+槽距，不认方向——Duo 展开竖
+    /// 内容宽约 550 入双列（列宽约 261），
+    /// 折叠 338/手机竖屏单列。
+    static let minColumnWidth: CGFloat = 290
+
+    /// 内容可用宽单点：安全区宽 − 竖栏尾距
+    /// 补差，钳列 cap，再扣双侧内容内距。
+    func usableContentWidth(
+        _ column: SubpageColumn
+    ) -> CGFloat {
+        let duo = DuoChrome.shared
+        let safeW = duo.winSize.width
+            - duo.insets.leading
+            - duo.insets.trailing
+        return min(safeW
+            - SubpageLayout.railTrailingExtra,
+            column.cap(self)) - 2 * contentPadH
     }
 
-    /// 独立卡页（语言/手势）网格列数，同上。
-    var cardColumns: Int { recycleColumns }
+    func twoColumn(
+        _ column: SubpageColumn,
+        gutter: CGFloat
+    ) -> Bool {
+        usableContentWidth(column)
+            >= 2 * Self.minColumnWidth + gutter
+    }
 
-    /// 设置首页双栏：分组彼此独立，large 档左右
-    /// 两栏分组（左外观/技巧/关于、右数据），
-    /// regular 以下单列。
-    var settingsTwoColumn: Bool { self == .large }
+    /// 回收页条目列数：条目独立卡语义，内容宽
+    /// 达双列阈值（槽距 20）双列网格。
+    var recycleColumns: Int {
+        twoColumn(.wide, gutter: 20) ? 2 : 1
+    }
+
+    /// 独立卡页（语言/手势）网格列数，同谓词
+    /// （槽距取两页较大者 20 保守同源）。
+    var cardColumns: Int {
+        twoColumn(.wide, gutter: 20) ? 2 : 1
+    }
+
+    /// 设置首页双栏：分组彼此独立，左右两栏
+    /// 分组（左外观/技巧/关于、右数据），槽
+    /// 距 28；权限页两组同谓词。顺序表单页
+    /// （备份/高级/天气表单）内容特性不适合
+    /// 双列，保持单列限宽。
+    var settingsTwoColumn: Bool {
+        twoColumn(.wide, gutter: 28)
+    }
 
     /// 自定义底 sheet 限宽（确认面/看门狗浮条）：
     /// compact 600 为既有值，大屏随档放宽。
@@ -134,6 +171,47 @@ enum SubpageLayout {
             winWidth: DuoChrome.shared.winSize.width)
     }
 
+    /// 子页页头钮心对齐单点（线 AD，用户
+    /// 2026-12-18 问子页是否同步对齐、扩围
+    /// 横屏全页面统一）：竖栏形态（Duo 三形
+    /// 态 + 手机横屏）子页页头钮入右竖栏列，
+    /// 与编辑页竖栏同构——返回在上、右槽钮
+    /// 在下、钮距 railSpacing、列几何同消费
+    /// railColumnWidth/railTrailingPad/
+    /// railOffsetX/railTopPad 令牌，钮心恒对
+    /// 齐中心线（Duo 认系统状态环心 48；手
+    /// 机横屏认安全区右缘 48，与首页竖栏钮
+    /// 心同列——首页横屏钮心距屏右缘实测
+    /// 115.2，安全区右缘内缩 67.2）；标题坞
+    /// 居中不变。inline 形态（手机竖屏/
+    /// iPad）钮贴内容列缘逐值不变。旧机制
+    /// 钮列贴内容列缘（横距 16）：系统竖栏
+    /// 形态内容列被安全区内缩，回收页右钮
+    /// 心距屏右缘 123（折叠）/181（展开
+    /// 横），展开竖 43.1 偏环心 4.6，手机横
+    /// 屏 106 偏首页栏列 9.2。
+    enum HeaderAlign {
+        case column, rail
+    }
+    static var headerAlign: HeaderAlign {
+        DuoChrome.shared.homeForm == .inline
+            ? .column : .rail
+    }
+
+    /// 竖栏形态内容尾距补差（线 AD）：栏列钮
+    /// 浮于内容右上，内容列右缘须让出栏预留
+    /// （同首页网格 railContentReserve 口径）
+    /// 防卡面钻钮下；系统竖栏形态内容已在安
+    /// 全区内、预留 24 与内容内距相抵补差
+    /// ≈0；应用竖栏（展开竖/手机横屏）补差
+    /// = 预留 − 内容内距。inline 恒 0。
+    static var railTrailingExtra: CGFloat {
+        guard headerAlign == .rail else { return 0 }
+        return max(0,
+            DuoChrome.shared.railContentReserve
+                - tier.contentPadH)
+    }
+
     private static var lastLogged: String = ""
 
     /// 布局决策记行（ChromeView 出现/窗宽变化单
@@ -142,15 +220,22 @@ enum SubpageLayout {
     static func logDecision(column: SubpageColumn) {
         let t = tier
         let win = DuoChrome.shared.winSize
+        let align = headerAlign == .rail
+            ? "rail" : "column"
+        let twoCol = t.settingsTwoColumn ? 1 : 0
         let key = "\(t.name)-\(Int(win.width))"
-            + "-\(Int(column.cap(t)))"
+            + "-\(Int(column.cap(t)))-\(align)-\(twoCol)"
         guard key != lastLogged else { return }
         lastLogged = key
         DiagLog.shared.log(.info,
             "SUBPAGE tier=\(t.name) win="
             + "\(Int(win.width))x\(Int(win.height))"
             + " cap=\(Int(column.cap(t))) scale="
-            + "\(t.chromeScale)")
+            + "\(t.chromeScale) align=\(align) railC="
+            + "\(Int(DuoChrome.railCenterFromTrailing))"
+            + " twoCol=\(twoCol) usable="
+            + "\(Int(t.usableContentWidth(column)))"
+            + " src=subpage")
     }
 }
 
@@ -171,6 +256,8 @@ struct SubpageContentFrame: ViewModifier {
             .padding(.top, topPad ? tier.contentTop : 0)
             .padding(.bottom, 40)
             .frame(maxWidth: column.cap(tier))
+            .padding(.trailing,
+                SubpageLayout.railTrailingExtra)
             .frame(maxWidth: .infinity)
     }
 }
