@@ -640,6 +640,9 @@ struct MultiListRowTail: ViewModifier {
                         in: .global)) { f in
                         frameStore.frames[memo.id] = f
                     }
+                    .onDisappear {
+                        frameStore.frames[memo.id] = nil
+                    }
             })
             // 选中高亮挂卡面形状层（Selection-
             // Tint 单点、行卡半径 cardL 与卡面

@@ -289,6 +289,12 @@ extension ListView {
                     in: .global)) { f in
                     rowFrameStore.frames[memo.id] = f
                 }
+                // 形态切换/行移除时清帧：陈旧帧
+                // （如列表全宽帧）残留会污染网格
+                // 左滑候选命中。
+                .onDisappear {
+                    rowFrameStore.frames[memo.id] = nil
+                }
         })
     }
 

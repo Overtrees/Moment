@@ -483,8 +483,16 @@ struct GridPanBridge: UIViewRepresentable {
 
         private func cardId(at loc: CGPoint)
             -> String? {
-            frames().first {
+            // 命中帧重叠（重排动画/帧通道瞬态）
+            // 时认中心最近者，不认字典序。
+            frames().filter {
                 $0.value.contains(loc)
+            }.min {
+                let a = hypot($0.value.midX - loc.x,
+                              $0.value.midY - loc.y)
+                let b = hypot($1.value.midX - loc.x,
+                              $1.value.midY - loc.y)
+                return a < b
             }?.key
         }
 
