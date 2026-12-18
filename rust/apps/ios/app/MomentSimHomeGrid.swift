@@ -42,8 +42,12 @@ extension ListView {
                     : (s.width >= 1130 ? 4 : 3))
             let expectCap: CGFloat =
                 expectCols == 3 ? 856 : 1240
+            // 手机横屏预留独立重算：中心线 48
+            // + 半钮 28 + 间隙 14 = 90（预留随
+            // 中心线反推，旧写死静态量已退役）。
             let trailPad: CGFloat = land
-                ? DuoChrome.landscapeRailReserve : 24
+                ? DuoChrome.railCenterFromTrailing
+                    + 28 + 14 : 24
             let contentW = min(mw, expectCap)
                 - 24 - trailPad
             let cardW = expectWide

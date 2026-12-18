@@ -1405,6 +1405,7 @@ if census @f MomentDuoRail.swift 'railCenterFromTrailing: CGFloat = 48' PF \
    @f MomentEditorHeader.swift 'railCenterFromTrailing' =0F \
    @f MomentSimKbScenes.swift 'railCenterFromTrailing' PF 'landscapeRailTrailingPad' =0F \
    @f MomentSimSearchRotate.swift 'railTrailingPad' PF 'landscapeRailTrailingPad' =0F \
+   @f MomentSimHomeGrid.swift 'landscapeRailReserve' =0F 'landscapeRailTrailingPad' =0F \
    @f ../../../../.github/workflows/ios-simulator.yml 'rail_center_scan' P; then
   ok "F30-36 竖栏中心线单点（环心48/右距预留反推/旧静态量退役/像素扫描在位）"
 else
