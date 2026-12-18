@@ -563,9 +563,16 @@ enum UITestShared {
         _ ctx: UITestRunContext,
         _ ed: EditorModel, _ block: BlockState,
         done: @escaping (Bool) -> Void) {
-        guard let tv = ed.tvForBlock(block.id)
-        else { done(false); return }
-        _ = tv.becomeFirstResponder()
+        // tv 注册随渲染拍到达（beginMdEdit 后
+        // 立即发回车时注册表可能未落）：先等
+        // tv 在位再落焦。
+        ctx.poll(timeoutMs: 5000) {
+            ed.tvForBlock(block.id) != nil
+        } done: { ready in
+            guard ready,
+                  let tv = ed.tvForBlock(block.id)
+            else { done(false); return }
+            _ = tv.becomeFirstResponder()
         ctx.poll(timeoutMs: 5000) {
             tv.isFirstResponder
         } done: { focused in
@@ -586,6 +593,7 @@ enum UITestShared {
             UITestScenarioUndoRedo
                 .typeViaDelegateChain(tv, "\n")
             done(true)
+        }
         }
     }
 

@@ -358,20 +358,19 @@ enum UITestScenarioEnterSplit {
                 }
                 UITestShared.feedBlockText(
                     ed, tail, "# 标题行")
+                // MD 行在位认行面注册（预览行不
+                // 注册编辑 tv，tv 认领在回编辑后）。
                 ctx.poll(timeoutMs: 5000) {
                     ed.mdKind(for: tail) != "none"
-                        && ed.tvForBlock(tailId)
-                            != nil
-                        && !(ed.tvForBlock(tailId)!
-                            .delegate
-                            is RunCoordinator)
+                        && UITestRegistry.shared.entry(
+                            id: "editor.blockRow",
+                            instance: tailId) != nil
                 } done: { single in
                     guard single,
                           let entry = UITestRegistry
                             .shared.entry(
                                 id: "editor.blockRow",
-                                instance: tailId),
-                          let tv = ed.tvForBlock(tailId)
+                                instance: tailId)
                     else {
                         out.ok = false
                         out.note = "md row not single"
@@ -382,6 +381,18 @@ enum UITestScenarioEnterSplit {
                     let countBefore = ed.blocks.count
                     let splitBefore = presentLines(
                         ctx, "split")
+                    ctx.poll(timeoutMs: 5000) {
+                        ed.tvForBlock(tailId) != nil
+                    } done: { tvReady in
+                        guard tvReady,
+                              let tv = ed.tvForBlock(
+                                  tailId)
+                        else {
+                            out.ok = false
+                            out.note = "md tv missing"
+                            done(out)
+                            return
+                        }
                     _ = tv.becomeFirstResponder()
                     ctx.poll(timeoutMs: 5000) {
                         tv.isFirstResponder
@@ -392,9 +403,17 @@ enum UITestScenarioEnterSplit {
                             done(out)
                             return
                         }
+                        var caret = tv.textStorage
+                            .length
+                        if let rc = tv.delegate
+                            as? RunCoordinator,
+                           let seg = rc.runMap.segment(
+                               forBlockId: tailId) {
+                            caret = seg.range.location
+                                + seg.range.length
+                        }
                         tv.selectedRange = NSRange(
-                            location: tv.textStorage
-                                .length,
+                            location: caret,
                             length: 0)
                         UITestScenarioUndoRedo
                             .typeViaDelegateChain(
@@ -435,6 +454,7 @@ enum UITestScenarioEnterSplit {
                                 .allSatisfy { $0.pass }
                             done(out)
                         }
+                    }
                     }
                 }
             },

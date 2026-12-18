@@ -439,139 +439,149 @@ enum UITestScenarioHashtag {
                         dx: tv.textContainerInset.left,
                         dy: tv.textContainerInset.top),
                     to: nil)
-                guard let px = Self.windowPixels(
-                    window) else {
-                    out.ok = false
-                    out.note = "window render failed"
-                    done(out)
-                    return
-                }
-                func sample(_ p: CGPoint)
-                    -> (Int, Int, Int)? {
-                    let x = Int(p.x), y = Int(p.y)
-                    guard x >= 0, y >= 0,
-                          x < px.w, y < px.h
-                    else { return nil }
-                    let i = (y * px.w + x) * 4
-                    return (Int(px.buf[i]),
-                            Int(px.buf[i + 1]),
-                            Int(px.buf[i + 2]))
-                }
-                func dist(
-                    _ c1: (Int, Int, Int)?,
-                    _ c2: (Int, Int, Int)?) -> Int {
-                    guard let c1, let c2 else {
-                        return -1
+                // 像素落定等待（线 Y）：预览行高
+                // 动画/滚动落定前整窗渲染可整片
+                // 无墨，轮询扫描至蓝墨在位再判读。
+                var lastBluePx = 0
+                var lastChipPx = 0
+                var lastGrid = "0/0"
+                var lastSeg = ""
+                func scan() -> Bool {
+                    guard let px = Self.windowPixels(
+                        window) else {
+                        return false
                     }
-                    return abs(c1.0 - c2.0)
-                        + abs(c1.1 - c2.1)
-                        + abs(c1.2 - c2.2)
-                }
-                // 背景参照：段首左侧 3pt（本景源块
-                // 文本以标签起头、段首即行首、其左
-                // 为容器留白）；取不到回退段上方。
-                let bgRef = sample(CGPoint(
-                        x: winSeg.minX - 3,
-                        y: winSeg.midY))
-                    ?? sample(CGPoint(
-                        x: winSeg.midX,
-                        y: winSeg.minY - 4))
-                // 内点网格采样：蓝墨 = 蓝通道显著
-                // 高于红/绿（accent 双主题值
-                // #005BBB/#72B7FF 皆满足、页面背
-                // 景 #DAE3F0 的蓝红差仅 22、不达
-                // 门）；异色 = 与背景参照距 > 24
-                // （填充面会令几乎全部内点异色、
-                // 纯字形只占笔画小 share）。
-                var blue = 0
-                var filled = 0
-                var total = 0
-                for fx in stride(from: 0.12,
-                                 through: 0.88,
-                                 by: 0.095) {
-                    for fy in stride(from: 0.2,
-                                     through: 0.8,
-                                     by: 0.2) {
-                        let p = CGPoint(
-                            x: winSeg.minX
-                                + winSeg.width
-                                * CGFloat(fx),
-                            y: winSeg.minY
-                                + winSeg.height
-                                * CGFloat(fy))
-                        guard let c = sample(p)
-                        else { continue }
-                        total += 1
-                        if c.2 - c.0 > 60,
-                           c.2 - c.1 > 30 {
-                            blue += 1
+                    func sample(_ p: CGPoint)
+                        -> (Int, Int, Int)? {
+                        let x = Int(p.x), y = Int(p.y)
+                        guard x >= 0, y >= 0,
+                              x < px.w, y < px.h
+                        else { return nil }
+                        let i = (y * px.w + x) * 4
+                        return (Int(px.buf[i]),
+                                Int(px.buf[i + 1]),
+                                Int(px.buf[i + 2]))
+                    }
+                    func dist(
+                        _ c1: (Int, Int, Int)?,
+                        _ c2: (Int, Int, Int)?) -> Int {
+                        guard let c1, let c2 else {
+                            return -1
                         }
-                        if dist(c, bgRef) > 24 {
-                            filled += 1
-                        }
+                        return abs(c1.0 - c2.0)
+                            + abs(c1.1 - c2.1)
+                            + abs(c1.2 - c2.2)
                     }
-                }
-                // 承载整矩扫描（线 Y 改判：段矩
-                // 形采样在模拟器整片落背景、判读
-                // 面改认承载窗矩内蓝墨与 chip 合
-                // 成色像素计数，段采样保留入账）。
-                let winCarrier = tv.convert(
-                    tv.bounds, to: nil)
-                var bluePx = 0
-                var chipPx = 0
-                let chipComp: (Int, Int, Int)? =
-                    bgRef.map { bg in
-                        (Int(Double(bg.0) * 0.9),
-                         Int(Double(bg.1) * 0.9
-                             + 122.0 * 0.1),
-                         Int(Double(bg.2) * 0.9
-                             + 255.0 * 0.1))
-                    }
-                let x0 = max(0, Int(winCarrier.minX))
-                let x1 = min(px.w,
-                             Int(winCarrier.maxX))
-                let y0 = max(0, Int(winCarrier.minY))
-                let y1 = min(px.h,
-                             Int(winCarrier.maxY))
-                if x1 > x0, y1 > y0 {
-                    for y in y0..<y1 {
-                        for x in x0..<x1 {
-                            let i = (y * px.w + x) * 4
-                            let r = Int(px.buf[i])
-                            let g = Int(px.buf[i + 1])
-                            let b = Int(px.buf[i + 2])
-                            if b - r > 60, b - g > 30 {
-                                bluePx += 1
-                            } else if let cc = chipComp,
-                                      abs(r - cc.0)
-                                          + abs(g - cc.1)
-                                          + abs(b - cc.2)
-                                          < 20 {
-                                chipPx += 1
+                    // 背景参照：段首左侧 3pt（本景源块
+                    // 文本以标签起头、段首即行首、其左
+                    // 为容器留白）；取不到回退段上方。
+                    let bgRef = sample(CGPoint(
+                            x: winSeg.minX - 3,
+                            y: winSeg.midY))
+                        ?? sample(CGPoint(
+                            x: winSeg.midX,
+                            y: winSeg.minY - 4))
+                    // 内点网格采样：蓝墨 = 蓝通道显著
+                    // 高于红/绿（accent 双主题值
+                    // #005BBB/#72B7FF 皆满足、页面背
+                    // 景 #DAE3F0 的蓝红差仅 22、不达
+                    // 门）；异色 = 与背景参照距 > 24
+                    // （填充面会令几乎全部内点异色、
+                    // 纯字形只占笔画小 share）。
+                    var blue = 0
+                    var filled = 0
+                    var total = 0
+                    for fx in stride(from: 0.12,
+                                     through: 0.88,
+                                     by: 0.095) {
+                        for fy in stride(from: 0.2,
+                                         through: 0.8,
+                                         by: 0.2) {
+                            let p = CGPoint(
+                                x: winSeg.minX
+                                    + winSeg.width
+                                    * CGFloat(fx),
+                                y: winSeg.minY
+                                    + winSeg.height
+                                    * CGFloat(fy))
+                            guard let c = sample(p)
+                            else { continue }
+                            total += 1
+                            if c.2 - c.0 > 60,
+                               c.2 - c.1 > 30 {
+                                blue += 1
+                            }
+                            if dist(c, bgRef) > 24 {
+                                filled += 1
                             }
                         }
                     }
+                    // 承载整矩扫描（线 Y 改判：段矩
+                    // 形采样在模拟器整片落背景、判读
+                    // 面改认承载窗矩内蓝墨与 chip 合
+                    // 成色像素计数，段采样保留入账）。
+                    let winCarrier = tv.convert(
+                        tv.bounds, to: nil)
+                    var bluePx = 0
+                    var chipPx = 0
+                    let chipComp: (Int, Int, Int)? =
+                        bgRef.map { bg in
+                            (Int(Double(bg.0) * 0.9),
+                             Int(Double(bg.1) * 0.9
+                                 + 122.0 * 0.1),
+                             Int(Double(bg.2) * 0.9
+                                 + 255.0 * 0.1))
+                        }
+                    let x0 = max(0, Int(winCarrier.minX))
+                    let x1 = min(px.w,
+                                 Int(winCarrier.maxX))
+                    let y0 = max(0, Int(winCarrier.minY))
+                    let y1 = min(px.h,
+                                 Int(winCarrier.maxY))
+                    if x1 > x0, y1 > y0 {
+                        for y in y0..<y1 {
+                            for x in x0..<x1 {
+                                let i = (y * px.w + x) * 4
+                                let r = Int(px.buf[i])
+                                let g = Int(px.buf[i + 1])
+                                let b = Int(px.buf[i + 2])
+                                if b - r > 60, b - g > 30 {
+                                    bluePx += 1
+                                } else if let cc = chipComp,
+                                          abs(r - cc.0)
+                                              + abs(g - cc.1)
+                                              + abs(b - cc.2)
+                                              < 20 {
+                                    chipPx += 1
+                                }
+                            }
+                        }
+                    }
+                    let segDesc = "seg=(\(Int(winSeg.minX)),"
+                        + "\(Int(winSeg.minY)),"
+                        + "\(Int(winSeg.width))x"
+                        + "\(Int(winSeg.height)))"
+                    lastBluePx = bluePx
+                    lastChipPx = chipPx
+                    lastGrid = "\(blue)/\(total)"
+                    lastSeg = segDesc
+                    return bluePx >= 10
                 }
-                let segDesc = "seg=(\(Int(winSeg.minX)),"
-                    + "\(Int(winSeg.minY)),"
-                    + "\(Int(winSeg.width))x"
-                    + "\(Int(winSeg.height)))"
-                out.assertions.append(a(
-                    "tag_blue_ink_present",
-                    bluePx >= 10,
-                    "blue ink px >= 10",
-                    "bluePx=\(bluePx) grid=\(blue)"
-                        + "/\(total) " + segDesc))
-                // chip 底像素证据（任务39 改
-                // 判）：承载矩内 accent-10 合成
-                // 色像素成片在位。
-                out.assertions.append(a(
-                    "tag_fill_present",
-                    chipPx >= 50,
-                    "chip px >= 50",
-                    "chipPx=\(chipPx) grid="
-                        + "\(filled)/\(total) "
-                        + segDesc))
+                ctx.poll(timeoutMs: 8000) {
+                    scan()
+                } done: { _ in
+                    out.assertions.append(a(
+                        "tag_blue_ink_present",
+                        lastBluePx >= 10,
+                        "blue ink px >= 10",
+                        "bluePx=\(lastBluePx) grid="
+                            + lastGrid + " " + lastSeg))
+                    out.assertions.append(a(
+                        "tag_fill_present",
+                        lastChipPx >= 50,
+                        "chip px >= 50",
+                        "chipPx=\(lastChipPx) grid="
+                            + lastGrid + " " + lastSeg))
                 out.ok = out.assertions
                     .allSatisfy { $0.pass }
                 done(out)

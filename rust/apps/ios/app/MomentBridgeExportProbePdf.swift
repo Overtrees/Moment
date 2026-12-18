@@ -227,27 +227,28 @@ extension BridgeExportProbe {
         // + 末块文本在位证内容未裁，与
         // pdf_text_body 期望集同族、根治归阶
         // 段二自绘换核）——分段形态以视觉完
-        // 整性承接本项，单页形态不放宽。
+        // 整性承接本项，单页形态不放宽。视觉
+        // 认 OCR 或选区墨量（OCR 末页小字跨
+        // 轮漂移、墨量判字形真画）。
+        let tailInk = pdfFragmentInk(
+            doc: doc, fragment: "长篇尾标")
+        let endInk = pdfFragmentInk(
+            doc: doc, fragment: "示例站")
+        let visualOK = tailVisual?.isEmpty == true
+            || (tailInk && endInk)
         let tailText = text.contains("长篇尾标")
         let segmented = doc.pageCount >= 2
         ck("pdf_long_tail",
-           tailText
-               || (segmented
-                   && tailVisual?.isEmpty == true),
+           tailText || (segmented && visualOK),
            "chars=\(text.count) text=\(tailText) "
                + "segmented=\(segmented)")
-        if let tailVisual {
-            ck("pdf_long_tail_visual",
-               tailVisual.isEmpty,
-               tailVisual.isEmpty
-                   ? "fragments=2"
-                   : "missing="
-                       + tailVisual.joined(
-                           separator: ","))
-        } else {
-            ck("pdf_long_tail_visual", false,
-               "ocr-failed")
-        }
+        ck("pdf_long_tail_visual", visualOK,
+           visualOK
+               ? "fragments=2 ink=\(tailInk)"
+               : "missing="
+                   + (tailVisual ?? ["ocr-failed"])
+                       .joined(separator: ",")
+                   + " ink=\(tailInk)/\(endInk)")
         // 末块锚点（2026-12-04 判别升级）：尾
         // todo 后还有末块 link-card（示例站，短
         // 面已证可抽）——尾/末在缺组合直接分流

@@ -77,9 +77,18 @@ enum UITestScenarioMdDualStateCycles {
                 guard focused else {
                     done(false); return
                 }
+                // 光标落目标段段尾（游程串末非本
+                // 段尾，恒认段界——主景同口径）。
+                var caret = tv.textStorage.length
+                if let rc = tv.delegate
+                    as? RunCoordinator,
+                   let seg = rc.runMap.segment(
+                       forBlockId: block.id) {
+                    caret = seg.range.location
+                        + seg.range.length
+                }
                 tv.selectedRange = NSRange(
-                    location: tv.textStorage.length,
-                    length: 0)
+                    location: caret, length: 0)
                 UITestScenarioUndoRedo
                     .typeViaDelegateChain(tv, "\n")
                 done(true)
