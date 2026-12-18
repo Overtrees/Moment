@@ -126,6 +126,33 @@ extension ListView {
                     sv.bounds.height,
                     sv.contentSize.height, count)
         }
+        // 阶段 8 入口滚回复位：阶段 7 纵滚后
+        // 靶行移出屏外，程序化回落至阶段 1
+        // 同偏移（360）使靶发布成立；阶段 8
+        // 判读仍走真左滑与 Diag 计数。
+        func scrollGridHome() {
+            guard let win = UIApplication.shared
+                .windows.first(where: {
+                    $0.isKeyWindow
+                }) else { return }
+            var best: UIScrollView?
+            var bestArea: CGFloat = -1
+            func visit(_ v: UIView) {
+                if let sv = v as? UIScrollView {
+                    let a = sv.bounds.width
+                        * sv.bounds.height
+                    if a > bestArea {
+                        bestArea = a
+                        best = sv
+                    }
+                }
+                for s in v.subviews { visit(s) }
+            }
+            visit(win)
+            best?.setContentOffset(
+                CGPoint(x: 0, y: 360),
+                animated: false)
+        }
         // 回弹逐试扫描：Diag 有序序列中找
         // axis=1 id=sim-many-0 行，其后首个
         // settled id=sim-many-0 行之前无 open
@@ -275,6 +302,7 @@ extension ListView {
         func advance(_ verdict: String) {
             lines.append(verdict)
             phase += 1
+            if phase == 8 { scrollGridHome() }
             published = false
             publishedB = false
             stable = 0
