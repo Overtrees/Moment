@@ -58,13 +58,4 @@ extension Library {
             suspendStartUptime: suspendStartUptime)
     }
 
-    func dismissWatchdog() {
-        if watchdogFired { watchdogFired = false }
-    }
-
-    /// 浮条「进入救援」：切安全模式页（来源标
-    /// watchdog，RESCUE enter 行在此补记——判定点
-    /// 的同名行只覆盖启动判定来源）。
-    /// 应用晚到就绪（didLoad 变真）时浮条自撤
-    /// （根视图 onChange 调用，对位 Web 轮询自撤）。
 }
