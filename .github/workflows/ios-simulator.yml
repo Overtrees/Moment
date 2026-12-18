@@ -247,7 +247,7 @@ jobs:
           test -n "$UDID"
           # idb 工具链(brew+pip)与 boot/install 并行,不串行烧时
           IDB_PID=""
-          case "$AUDIT" in *kb-avoid*|*kb-card-blank*|*kb-slash-insert*|*atom-tap-real*|*mark-tap-real*|*wrap-tap-real*|*md-mark-preview*|*caret-feel*|*existing-block*|*sel-pingpong*|*caret-align*|*enter-caret*|*bg-popup-kb*|*bg-color-hold*|*bg-pop-flush*|*search-hold-form*|*search-hold-portrait*|*search-rotate*|*selfverify-avatar*|*linex-b*|*home-grid-swipe*|*home-list-swipe*)
+          case "$AUDIT" in *kb-avoid*|*kb-card-blank*|*kb-slash-insert*|*atom-tap-real*|*mark-tap-real*|*wrap-tap-real*|*md-mark-preview*|*caret-feel*|*existing-block*|*sel-pingpong*|*caret-align*|*enter-caret*|*bg-popup-kb*|*bg-color-hold*|*bg-pop-flush*|*search-hold-form*|*search-hold-portrait*|*search-rotate*|*selfverify-avatar*|*linex-b*|*home-grid-swipe*|*home-list-swipe*|*home-scroll-disc*)
             ( brew install facebook/fb/idb-companion 2>&1 | tail -3 || brew install facebook/fb/idb-companion 2>&1 | tail -3; python3 -m venv /tmp/idbvenv && /tmp/idbvenv/bin/pip install --quiet fb-idb 2>&1 | tail -3; ls /tmp/idbvenv/bin/idb ) &
             IDB_PID=$! ;;
           esac
@@ -473,6 +473,46 @@ jobs:
           # 试旋转映射（同 search-form 口径），景
           # snap/AX 判读生效面。旧口径（无左滑）
           # 阶段 1 恒超时红并留长按菜单复现证据。
+          # 滚动判别驱动（线 V 判别账 E 节续）：
+          # 网格 HID 滚（内距/卡面/长时长）→
+          # 程序化偏移（景内）→ List HID 滚。
+          run_scroll_disc() {
+            local f="$CONTAINER/Documents/audit-md-${scene}.txt"
+            export PATH=/tmp/idbvenv/bin:$PATH
+            local i line TX TY WW WH
+            for i in $(seq 1 90); do grep -a -q "scrolldisc phaseA " "$f" 2>/dev/null && break; sleep 2; done
+            line=$(grep -a -m 1 "scrolldisc phaseA " "$f" || true)
+            [ -n "$line" ] || { echo "SCROLLDISC missing phaseA"; cat "$f" || true; return 1; }
+            TX=$(echo "$line" | sed -E 's/.* x=([0-9]+).*/\1/'); TY=$(echo "$line" | sed -E 's/.* y=([0-9]+).*/\1/')
+            WW=$(echo "$line" | sed -E 's/.*winW=([0-9]+).*/\1/'); WH=$(echo "$line" | sed -E 's/.*winH=([0-9]+).*/\1/')
+            echo "SCROLLDISC phaseA TX=$TX TY=$TY win ${WW}x${WH}"
+            echo "SCROLLDISC grid margin 0.6s"
+            idb ui swipe --udid "$UDID" --duration 0.6 50 $((TY+120)) 50 30 || echo "idb swipe FAILED"
+            sleep 3; grep -a "scrolldisc snap" "$f" | tail -2 || true
+            echo "SCROLLDISC grid card 0.6s"
+            idb ui swipe --udid "$UDID" --duration 0.6 "$TX" $((TY+120)) "$TX" 30 || echo "idb swipe FAILED"
+            sleep 3; grep -a "scrolldisc snap" "$f" | tail -2 || true
+            echo "SCROLLDISC grid margin 2.0s"
+            idb ui swipe --udid "$UDID" --duration 2.0 50 $((TY+120)) 50 30 || echo "idb swipe FAILED"
+            sleep 3; grep -a "scrolldisc snap" "$f" | tail -2 || true
+            bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-discA.png" || true
+            for i in $(seq 1 60); do grep -a -q "scrolldisc targetC " "$f" 2>/dev/null && break; sleep 2; done
+            line=$(grep -a -m 1 "scrolldisc targetC " "$f" || true)
+            [ -n "$line" ] || { echo "SCROLLDISC missing targetC"; cat "$f" || true; return 1; }
+            WW=$(echo "$line" | sed -E 's/.*winW=([0-9]+).*/\1/'); WH=$(echo "$line" | sed -E 's/.*winH=([0-9]+).*/\1/')
+            echo "SCROLLDISC phaseC win ${WW}x${WH}"
+            sleep 6
+            echo "SCROLLDISC list margin 0.6s"
+            idb ui swipe --udid "$UDID" --duration 0.6 50 500 50 150 || echo "idb swipe FAILED"
+            sleep 3; grep -a "scrolldisc snap" "$f" | tail -2 || true
+            echo "SCROLLDISC list card 0.6s"
+            idb ui swipe --udid "$UDID" --duration 0.6 196 500 196 150 || echo "idb swipe FAILED"
+            sleep 3; grep -a "scrolldisc snap" "$f" | tail -2 || true
+            bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-discC.png" || true
+            for i in $(seq 1 60); do grep -a -q '^DONE' "$f" 2>/dev/null && break; sleep 2; done
+            cat "$f" || true
+            grep -a -q "scrolldisc verdict" "$f" && echo "SCROLLDISC DONE" || { echo "SCROLLDISC FAIL no verdict"; return 1; }
+          }
           run_grid_swipe() {
             local f="$CONTAINER/Documents/audit-md-${scene}.txt"
             export PATH=/tmp/idbvenv/bin:$PATH
@@ -1134,6 +1174,8 @@ jobs:
               search-rotate)
                 export PATH=/tmp/idbvenv/bin:$PATH
                 run_search_rotate || exit 1 ;;
+              home-scroll-disc)
+                run_scroll_disc || exit 1 ;;
               home-grid-swipe|home-grid-swipe-portrait)
                 run_grid_swipe || exit 1 ;;
               home-list-swipe)

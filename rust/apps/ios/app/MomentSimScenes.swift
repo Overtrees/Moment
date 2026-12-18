@@ -47,6 +47,8 @@ extension ListView {
                     openVerifyScene(scene)
                 case "home-many": openHomeManyScene()
                 case "home-grid-cols": openHomeGridColsScene()
+                case "home-scroll-disc":
+                    openHomeScrollDiscScene()
                 case "home-grid-swipe":
                     openHomeGridSwipeScene(portrait: false)
                 case "home-grid-swipe-portrait":
