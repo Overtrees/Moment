@@ -634,10 +634,12 @@ jobs:
             wait_target target6 || return 1
             tap_card
             wait_verify "gridswipe tapclose PASS" || return 1
-            # 阶段 7 滚动收起：先开再纵滚
-            scroll_until target7 || true
+            # 阶段 7 滚动收起：同行卡 3 先开
+            # 再纵滚（Diag close 计数判读，
+            # 不滚入屏外行）。
             wait_target target7 || return 1
             swipe_lr 260 "" || { echo "GRIDSWIPE FAIL reveal7"; return 1; }
+            bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-scrollclose-open.png" || true
             for rot in win rotA rotB; do
               if [ "$WW" -le "$WH" ] && [ "$rot" != "win" ]; then break; fi
               case $rot in
@@ -650,8 +652,7 @@ jobs:
               break
             done
             wait_verify "gridswipe scrollclose PASS" || return 1
-            # 阶段 8 单开互斥（同行 4→5）
-            scroll_until target8 || true
+            # 阶段 8 单开互斥（同行 2→3）
             wait_target target8 || return 1
             swipe_lr 260 "" || { echo "GRIDSWIPE FAIL reveal8"; return 1; }
             wait_target target8b || return 1
@@ -661,9 +662,8 @@ jobs:
             # 阶段 9 点按收起第二卡
             wait_target target9 || return 1
             tap_card
-            wait_verify "gridswipe close5 PASS" || return 1
-            # 阶段 10 过拖不删除
-            scroll_until target10 || true
+            wait_verify "gridswipe close3 PASS" || return 1
+            # 阶段 10 过拖不删除（同行卡 2）
             wait_target target10 || return 1
             swipe_lr 340 "" || { echo "GRIDSWIPE FAIL reveal10"; return 1; }
             bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-overdrag.png" || true
@@ -1352,9 +1352,10 @@ jobs:
               D3=$(grep -a -c "APP multi enter id=sim-many-2" "sim-diag-${scene}.json" 2>/dev/null || true)
               D4=$(grep -a -c "HOME grid swipe open id=sim-many-0 w=148" "sim-diag-${scene}.json" 2>/dev/null || true)
               D5=$(grep -a -c "HOME grid swipe settled" "sim-diag-${scene}.json" 2>/dev/null || true)
-              D6=$(grep -a -c "HOME grid swipe close id=sim-many-4" "sim-diag-${scene}.json" 2>/dev/null || true)
-              echo "GRIDSWIPE scene=$scene pass=$P pin=$D1 del=$D2 multi=$D3 open148=$D4 settled=$D5 scrollclose=$D6"
-              [ "$P" = "10" ] && ! grep -a -q "gridswipe .* FAIL" "audit-md-${scene}.txt" && [ "$D1" -ge 1 ] && [ "$D2" -ge 1 ] && [ "$D3" -ge 1 ] && [ "$D4" -ge 1 ] && [ "$D5" -ge 1 ] && [ "$D6" -ge 1 ] && echo "GRIDSWIPE GATE PASS $scene" || { echo "GRIDSWIPE GATE FAIL $scene"; exit 1; }
+              D6=$(grep -a -c "HOME grid swipe close id=sim-many-3" "sim-diag-${scene}.json" 2>/dev/null || true)
+              D7=$(grep -a -c "HOME grid swipe close id=sim-many-2" "sim-diag-${scene}.json" 2>/dev/null || true)
+              echo "GRIDSWIPE scene=$scene pass=$P pin=$D1 del=$D2 multi=$D3 open148=$D4 settled=$D5 close3=$D6 close2=$D7"
+              [ "$P" = "10" ] && ! grep -a -q "gridswipe .* FAIL" "audit-md-${scene}.txt" && [ "$D1" -ge 1 ] && [ "$D2" -ge 1 ] && [ "$D3" -ge 1 ] && [ "$D4" -ge 1 ] && [ "$D5" -ge 1 ] && [ "$D6" -ge 2 ] && [ "$D7" -ge 1 ] && echo "GRIDSWIPE GATE PASS $scene" || { echo "GRIDSWIPE GATE FAIL $scene"; exit 1; }
             fi
             if [ "$scene" = "home-list-swipe" ]; then
               # 竖屏 List 左滑/长按回归门禁（线 V）：三

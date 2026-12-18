@@ -107,6 +107,9 @@ extension ListView {
             let alive1 = library.memos.contains {
                 $0.id == "sim-many-1"
             }
+            let alive2 = library.memos.contains {
+                $0.id == "sim-many-2"
+            }
             let tgtY = Int(rowFrameStore.frames[
                 targetIdForSnap(phase)]?.midY ?? -1)
             return "gridswipe snap phase=\(phase)"
@@ -115,6 +118,7 @@ extension ListView {
                 + " sel=\(multiSelect.selection.count)"
                 + " pin0=\(m0?.pinned == true ? 1 : 0)"
                 + " alive1=\(alive1 ? 1 : 0)"
+                + " alive2=\(alive2 ? 1 : 0)"
                 + " settled=\(settledMs())"
                 + " lastSwipe="
                 + (DiagLog.shared.today.last {
@@ -150,11 +154,14 @@ extension ListView {
             case 3: return "sim-many-1"
             case 4: return "sim-many-2"
             case 5, 6: return "sim-many-3"
-            case 7: return "sim-many-4"
+            // 阶段 7–10 认同行在屏卡 2/3
+            // 判读（Diag 决策行计数），不
+            // 依赖滚入屏外行（派发面收敛）。
+            case 7: return "sim-many-3"
             case 8: return publishedB
-                ? "sim-many-5" : "sim-many-4"
-            case 9: return "sim-many-5"
-            default: return "sim-many-6"
+                ? "sim-many-3" : "sim-many-2"
+            case 9: return "sim-many-3"
+            default: return "sim-many-2"
             }
         }
         func targetIdForSnap(_ p: Int) -> String {
@@ -163,10 +170,10 @@ extension ListView {
             case 3: return "sim-many-1"
             case 4: return "sim-many-2"
             case 5, 6: return "sim-many-3"
-            case 7: return "sim-many-4"
-            case 8: return "sim-many-5"
-            case 9: return "sim-many-5"
-            default: return "sim-many-6"
+            case 7: return "sim-many-3"
+            case 8: return "sim-many-2"
+            case 9: return "sim-many-3"
+            default: return "sim-many-2"
             }
         }
         func advance(_ verdict: String) {
@@ -201,8 +208,8 @@ extension ListView {
                     })?.pinned == true
                 let alive1 = library.memos.contains(
                     where: { $0.id == "sim-many-1" })
-                let alive7 = library.memos.contains(
-                    where: { $0.id == "sim-many-6" })
+                let alive2 = library.memos.contains(
+                    where: { $0.id == "sim-many-2" })
                 switch phase {
                 case 1:
                     // 回弹须无开史：快甩开后再关不算
@@ -268,24 +275,28 @@ extension ListView {
                     if multiSelect.active {
                         exitMultiSelect()
                     }
-                    if has("HOME grid swipe open"
-                           + " id=sim-many-4"),
-                       has("HOME grid swipe close"
-                           + " id=sim-many-4") {
+                    // Diag 计数判读：卡 3 第二次
+                    // open（阶段 5 flick 为一）后
+                    // 第二次 close（阶段 6 点按为
+                    // 一）即滚动收起成立。
+                    if hasCount("HOME grid swipe open"
+                           + " id=sim-many-3") >= 2,
+                       hasCount("HOME grid swipe close"
+                           + " id=sim-many-3") >= 2 {
                         advance(
                             "gridswipe scrollclose"
                             + " PASS")
                     }
                 case 8:
-                    if has("HOME grid swipe open"
-                           + " id=sim-many-5"),
-                       hasCount("HOME grid swipe close"
-                           + " id=sim-many-4") >= 2 {
+                    if hasCount("HOME grid swipe open"
+                           + " id=sim-many-3") >= 3,
+                       has("HOME grid swipe close"
+                           + " id=sim-many-2") {
                         advance(
                             "gridswipe mutex PASS")
-                    } else if hasCount(
+                    } else if has(
                         "HOME grid swipe open"
-                        + " id=sim-many-4") >= 2,
+                        + " id=sim-many-2"),
                         published, !publishedB {
                         publishedB = true
                         published = false
@@ -293,14 +304,15 @@ extension ListView {
                         lastFrame = nil
                     }
                 case 9:
-                    if has("HOME grid swipe close"
-                           + " id=sim-many-5") {
+                    if hasCount("HOME grid swipe close"
+                           + " id=sim-many-3") >= 3 {
                         advance(
-                            "gridswipe close5 PASS")
+                            "gridswipe close3 PASS")
                     }
                 default:
-                    if has("HOME grid swipe open"
-                           + " id=sim-many-6"), alive7 {
+                    if hasCount("HOME grid swipe open"
+                           + " id=sim-many-2") >= 2,
+                       alive2 {
                         lines.append(
                             "gridswipe overdrag PASS")
                         let ms = settledMs()
