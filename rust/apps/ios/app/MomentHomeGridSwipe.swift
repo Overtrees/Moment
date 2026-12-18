@@ -375,28 +375,17 @@ struct GridPanBridge: UIViewRepresentable {
             guard window != nil,
                   let coordinator else { return }
             if let sv = installedSV,
-               sv.window != nil {
+               sv.window != nil,
+               let root = owningRootView(),
+               Self.findScroll(root) === sv {
+                armWait()
                 return
             }
             installedSV = nil
             guard let root = owningRootView(),
                   let sv = Self.findScroll(root)
             else {
-                if treeWait == nil {
-                    treeWait = ViewTreeWait.shared.wait(
-                        condition: { [weak self] in
-                            guard let self,
-                                  let root =
-                                    self.owningRootView()
-                            else { return false }
-                            return Self.findScroll(root)
-                                != nil
-                        },
-                        action: { [weak self] in
-                            self?.treeWait = nil
-                            self?.tryInstall()
-                        })
-                }
+                armWait()
                 return
             }
             if let t = treeWait {
@@ -405,6 +394,30 @@ struct GridPanBridge: UIViewRepresentable {
             }
             installedSV = sv
             coordinator.install(on: sv)
+            armWait()
+        }
+
+        /// 常驻入树等待：滚动视图未落定或形态
+        /// 切换重建（最大滚动视图身份变化）时
+        /// 逐帧复查并重装，安装时机不依赖
+        /// SwiftUI 更新节拍。
+        private func armWait() {
+            guard window != nil, treeWait == nil
+            else { return }
+            treeWait = ViewTreeWait.shared.wait(
+                condition: { [weak self] in
+                    guard let self,
+                          let root =
+                            self.owningRootView(),
+                          let found =
+                            Self.findScroll(root)
+                    else { return false }
+                    return found !== self.installedSV
+                },
+                action: { [weak self] in
+                    self?.treeWait = nil
+                    self?.tryInstall()
+                })
         }
 
         private func owningRootView() -> UIView? {
