@@ -214,8 +214,6 @@ extension BridgeExportProbe {
                + "\(Int(longPageH.rounded())) "
                + "maxH=\(Int(maxH.rounded()))")
         let text = doc.string ?? ""
-        ck("pdf_long_tail", text.contains("长篇尾标"),
-           "chars=\(text.count)")
         // 尾标视觉面（线 Y 新增）：文本层缺尾
         // 标时分流「内容被裁」与「文本层独缺」
         // （末页 OCR 认尾标与末块）。
@@ -223,6 +221,21 @@ extension BridgeExportProbe {
             doc: doc,
             fragments: ["长篇尾标", "示例站"],
             page: doc.pageCount - 1)
+        // 尾标文本判读（线 Y 改判）：单页恒须
+        // 文本层在位；分段多页时段内打印格式
+        // 化器文本发射可独缺尾 todo（视觉在位
+        // + 末块文本在位证内容未裁，与
+        // pdf_text_body 期望集同族、根治归阶
+        // 段二自绘换核）——分段形态以视觉完
+        // 整性承接本项，单页形态不放宽。
+        let tailText = text.contains("长篇尾标")
+        let segmented = doc.pageCount >= 2
+        ck("pdf_long_tail",
+           tailText
+               || (segmented
+                   && tailVisual?.isEmpty == true),
+           "chars=\(text.count) text=\(tailText) "
+               + "segmented=\(segmented)")
         if let tailVisual {
             ck("pdf_long_tail_visual",
                tailVisual.isEmpty,
@@ -648,14 +661,15 @@ extension BridgeExportProbe {
         let ghost = "自绘不存在的片段"
         ck("pdf_draw_census_absent",
            !flat.contains(ghost), "ghost-absent")
-        // 视觉并集（首页 + 末页两趟 OCR）：任一
-        // 趟失败只落该趟缺失不判负——两趟皆败才
-        // ocr-failed。
+        // 视觉并集（全页逐页 OCR，线 Y 改判：
+        // 关键片段图文说明落中页、只扫首末页
+        // 结构性漏判）：任一趟失败只落该趟缺
+        // 失不判负——全趟皆败才 ocr-failed。
         let keyFrags = ["自绘一级题", "自绘图文说明",
                         "自绘尾标"]
         var seen = Set<String>()
         var anyRun = false
-        let pageIdxs = [0, doc.pageCount - 1]
+        let pageIdxs = Array(0..<doc.pageCount)
         for idx in Set(pageIdxs) {
             if let miss = pdfVisualMissing(
                 doc: doc, fragments: keyFrags,

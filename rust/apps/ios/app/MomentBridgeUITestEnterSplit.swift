@@ -157,11 +157,18 @@ enum UITestScenarioEnterSplit {
                                 && joined.contains("乙"),
                             "storage ∋ 甲段 ∧ 乙段",
                             joined))
+                        // 落点认会话落地（focus 意图
+                        // 投递后退役、恒 nil 不作判据）。
                         out.assertions.append(a(
                             "focus_on_tail",
-                            ed.focusBlockId == tail.id,
+                            ed.editingBlockId == tail.id
+                                || ed.focusBlockId
+                                    == tail.id,
                             tail.id,
-                            ed.focusBlockId ?? "none"))
+                            "editing="
+                                + "\(ed.editingBlockId ?? "nil")"
+                                + " focus="
+                                + "\(ed.focusBlockId ?? "none")"))
                         out.assertions.append(a(
                             "caret_at_tail_start",
                             tv.selectedRange.location

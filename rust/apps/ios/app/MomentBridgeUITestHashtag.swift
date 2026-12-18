@@ -287,7 +287,7 @@ enum UITestScenarioHashtag {
                     let markRange = carrierMarks.first
                     var headOK = false
                     var tailOK = false
-                    var fillFound = false
+                    var chipOK = false
                     if let carrier, let markRange {
                         headOK = isAccent(
                             carrier.textStorage
@@ -303,14 +303,38 @@ enum UITestScenarioHashtag {
                                         + markRange.length
                                         - 1,
                                     effectiveRange: nil))
+                        // chip 底（任务39 融合改判）：
+                        // 段背景 == mdFaceTagBgUI
+                        // 令牌值逐点对账。
+                        let chipWant = rgba(T
+                            .mdFaceTagBgUI
+                            .resolvedColor(
+                                with: traits))
                         carrier.textStorage
                             .enumerateAttribute(
                                 .backgroundColor,
                                 in: markRange,
                                 options: []
                             ) { v, _, _ in
-                                if v != nil {
-                                    fillFound = true
+                                guard let c = v
+                                    as? UIColor
+                                else { return }
+                                let got = rgba(c
+                                    .resolvedColor(
+                                        with: traits))
+                                if abs(got.0
+                                        - chipWant.0)
+                                        < 0.02,
+                                   abs(got.1
+                                        - chipWant.1)
+                                        < 0.02,
+                                   abs(got.2
+                                        - chipWant.2)
+                                        < 0.02,
+                                   abs(got.3
+                                        - chipWant.3)
+                                        < 0.02 {
+                                    chipOK = true
                                 }
                             }
                     }
@@ -321,11 +345,14 @@ enum UITestScenarioHashtag {
                         "head=\(headOK) "
                             + "tail=\(tailOK)"))
                     out.assertions.append(a(
-                        "tag_no_fill_attr", !fillFound,
-                        "no background attr on span",
-                        fillFound ? "present"
-                            : "absent"))
-                    let kindHit = ctx.windowEntries()
+                        "tag_chip_fill_attr", chipOK,
+                        "background == mdFaceTagBgUI",
+                        chipOK ? "chip"
+                            : "absent-or-diff"))
+                    // preview-kind 于键入步首评分类
+                    // 时 logOnce 落账（步窗口外），
+                    // 成链判读认本作业全程行集。
+                    let kindHit = DiagLog.shared.today
                         .contains {
                             $0.text.contains(
                                 "EDIT hashtag "
@@ -489,12 +516,15 @@ enum UITestScenarioHashtag {
                     blue >= 3,
                     "blue ink samples >= 3",
                     "blue=\(blue)/\(total)"))
+                // chip 底像素证据（任务39 改
+                // 判）：段内点大部与容器背景异色
+                // （accent-10 底合成距 > 24）。
                 out.assertions.append(a(
-                    "tag_fill_absent",
+                    "tag_fill_present",
                     total > 0
                         && filled * 100
-                            / max(total, 1) < 45,
-                    "filled share < 45%",
+                            / max(total, 1) >= 45,
+                    "filled share >= 45%",
                     "filled=\(filled)/\(total)"))
                 out.ok = out.assertions
                     .allSatisfy { $0.pass }

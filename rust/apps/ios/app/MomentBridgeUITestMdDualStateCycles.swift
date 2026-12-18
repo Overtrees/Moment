@@ -87,10 +87,13 @@ enum UITestScenarioMdDualStateCycles {
         }
     }
 
-    /// 一项块级循环：喂「种子文/」→ applySlash
-    /// （行点按同体）→ 编辑态 + 骨架逐字 → 真
-    /// 发回车 commit → 渲染态 + 逐字 → 行动作
-    /// 回编辑 → 逐字 → commitMdEdit 复位。
+    /// 一项块级循环：喂「/」→ applySlash
+    /// （行点按同体）→ 编辑态骨架 → 真链键
+    /// 入种子文逐字（线 Y 改判：段内有他文
+    /// 走行内原子，forge 面以空段选入锁之）
+    /// → 真发回车 commit → 渲染态 + 逐字 →
+    /// 行动作回编辑 → 逐字 → commitMdEdit
+    /// 复位。
     /// F10 改判（audit_md_menu_census_
     /// 20261205 F10、用户 2026-12-05 22:22
     /// 裁）：列表三项与代码项的回车改两拍——
@@ -113,17 +116,72 @@ enum UITestScenarioMdDualStateCycles {
         let c = cases[idx]
         var acc = acc
         UITestShared.feedBlockText(
-            ed, block, "种子文/")
+            ed, block, "/")
         ed.applySlash(c.act)
-        acc.append(a(
-            "forge_\(c.act)_text",
-            block.text == c.want, c.want,
-            block.text))
         acc.append(a(
             "forge_\(c.act)_editing",
             ed.isMdEditing(block), "editing",
             "editing="
                 + "\(ed.editingBlockId ?? "nil")"))
+        // 骨架落定后真链键入种子文（落点 =
+        // 骨架内容位：单行项段尾、围栏项内容
+        // 行首）。
+        ctx.poll(timeoutMs: 5000) {
+            guard let t = ed.tvForBlock(block.id)
+            else { return false }
+            if t.text == block.text { return true }
+            guard let rc = t.delegate
+                as? RunCoordinator,
+                  let seg = rc.runMap.segment(
+                      forBlockId: block.id)
+            else { return false }
+            return (t.textStorage.string
+                as NSString).substring(
+                    with: seg.range) == block.text
+        } done: { converged in
+            guard let tv = ed.tvForBlock(block.id)
+            else {
+                var acc = acc
+                acc.append(a(
+                    "forge_\(c.act)_text", false,
+                    c.want, "tv missing"))
+                done(acc)
+                return
+            }
+            _ = tv.becomeFirstResponder()
+            ctx.poll(timeoutMs: 5000) {
+                tv.isFirstResponder
+            } done: { focused in
+                if converged, focused {
+                    let caretInBlock: Int
+                    switch c.act {
+                    case "codeBlock": caretInBlock = 4
+                    case "mathBlock": caretInBlock = 3
+                    default:
+                        caretInBlock = (block.text
+                            as NSString).length
+                    }
+                    tv.selectedRange = NSRange(
+                        location: segOffset(
+                            tv, block.id)
+                            + caretInBlock,
+                        length: 0)
+                    UITestScenarioUndoRedo
+                        .typeViaDelegateChain(
+                            tv, "种子文")
+                }
+                ctx.poll(timeoutMs: 5000) {
+                    block.text == c.want
+                } done: { typed in
+                    var acc = acc
+                    acc.append(a(
+                        "forge_\(c.act)_text",
+                        typed && block.text == c.want,
+                        c.want, block.text))
+                    proceed(acc)
+                }
+            }
+        }
         // 提交收尾（两路共用）：等渲染态 →
         // 逐字 → 行动作回编辑 → 复位 → 次项。
         func finish(_ accIn: [UITestAssertion],
@@ -158,6 +216,7 @@ enum UITestScenarioMdDualStateCycles {
         }
         // F10 两拍项的续形后缀（列表 = 换行 +
         // 次项骨架；代码 = 尾随换行）。
+        func proceed(_ acc: [UITestAssertion]) {
         let contSuffix: String?
         switch c.act {
         case "bulletList": contSuffix = "\n- "
@@ -219,6 +278,49 @@ enum UITestScenarioMdDualStateCycles {
                             ? continued : c.want)
                 }
             }
+        }
+        }
+    }
+
+    /// 整段选区 forge（线 Y 改判）：strip 往
+    /// 返与同项幂等锁 forge 剥骨架面——段内
+    /// 有他文时 token 入口走行内原子，整段选
+    /// 区入口回 forge（分流单点同口径），以
+    /// 真选区 + 选区入口驱动。seed 尾随 token
+    /// 斜杠在此剥除（选区入口零长 token）。
+    private static func selectForge(
+        _ ctx: UITestRunContext,
+        _ ed: EditorModel, _ block: BlockState,
+        _ seed: String, _ act: String,
+        _ done: @escaping () -> Void) {
+        let body = seed.hasSuffix("/")
+            ? String(seed.dropLast()) : seed
+        UITestShared.feedBlockText(ed, block, body)
+        // 预览源段先回编辑面（点按同体入口），
+        // 再整段选区走选区入口。
+        ed.beginMdEdit(block)
+        ctx.poll(timeoutMs: 5000) {
+            guard let tv = ed.tvForBlock(block.id),
+                  tv.isFirstResponder
+            else { return false }
+            if tv.text == block.text { return true }
+            guard let rc = tv.delegate
+                as? RunCoordinator,
+                  let seg = rc.runMap.segment(
+                      forBlockId: block.id)
+            else { return false }
+            return seg.range.length
+                == (block.text as NSString).length
+        } done: { ready in
+            if ready,
+               let tv = ed.tvForBlock(block.id) {
+                tv.selectedRange = NSRange(
+                    location: segOffset(tv, block.id),
+                    length: (block.text as NSString)
+                        .length)
+                ed.applySlashFromSelection(act)
+            }
+            done()
         }
     }
 
@@ -306,8 +408,10 @@ enum UITestScenarioMdDualStateCycles {
                     "none",
                     ed.mdKind(for: block)))
                 ed.commitMdEdit(block)
+                // 线 Y 改判：段内有他文时 divider
+                // 走行内原子，选即渲染面以空段锁之。
                 UITestShared.feedBlockText(
-                    ed, block, "种子文/")
+                    ed, block, "/")
                 ed.applySlash("divider")
                 out.assertions.append(a(
                     "divider_text",
@@ -357,7 +461,7 @@ enum UITestScenarioMdDualStateCycles {
                 // 不新增块、焦点仍落同一尾随段。
                 let countBefore = ed.blocks.count
                 UITestShared.feedBlockText(
-                    ed, block, "种子文/")
+                    ed, block, "/")
                 ed.applySlash("divider")
                 out.assertions.append(a(
                     "divider_trail_reused",
@@ -396,41 +500,48 @@ enum UITestScenarioMdDualStateCycles {
                     done(out)
                     return
                 }
-                func roundtrip(
-                    _ name: String, _ seed: String,
-                    _ act: String, _ want: String) {
-                    UITestShared.feedBlockText(
-                        ed, block, seed)
-                    ed.applySlash(act)
-                    out.assertions.append(a(
-                        name, block.text == want,
-                        want, block.text))
-                    ed.commitMdEdit(block)
+                let cases: [(String, String,
+                              String, String)] = [
+                    // 标题 + 尾行（kind=rich）：
+                    // 套引用——旧骨架不漏成字面。
+                    ("mixed_heading_tail",
+                     "# 甲\n乙/", "quote",
+                     "> 甲\n> 乙"),
+                    // 围栏 + 尾随段（kind=code）：
+                    // 套普通文本——尾巴不丢、围
+                    // 栏剥净。
+                    ("mixed_fence_tail",
+                     "```\nx\n```\n尾巴/",
+                     "paragraph", "x\n尾巴"),
+                    // 嵌套列表：套标题——嵌套项
+                    // 内容不丢（摊平进行集）。
+                    ("mixed_nested_list",
+                     "- 甲\n  - 嵌乙/",
+                     "heading1", "# 甲\n嵌乙"),
+                    // 单行块级公式：重套公式块
+                    // ——不产嵌套围栏坏形。
+                    ("mixed_single_math",
+                     "$$x$$/", "mathBlock",
+                     "$$\nx\n$$"),
+                ]
+                func run(_ idx: Int) {
+                    guard idx < cases.count else {
+                        out.ok = out.assertions
+                            .allSatisfy { $0.pass }
+                        done(out)
+                        return
+                    }
+                    let c = cases[idx]
+                    selectForge(ctx, ed, block,
+                                c.1, c.2) {
+                        out.assertions.append(a(
+                            c.0, block.text == c.3,
+                            c.3, block.text))
+                        ed.commitMdEdit(block)
+                        run(idx + 1)
+                    }
                 }
-                // 标题 + 尾行（kind=rich）：套
-                // 引用——旧骨架不漏成字面。
-                roundtrip("mixed_heading_tail",
-                          "# 甲\n乙/", "quote",
-                          "> 甲\n> 乙")
-                // 围栏 + 尾随段（kind=code）：
-                // 套普通文本——尾巴不丢、围栏
-                // 剥净。
-                roundtrip("mixed_fence_tail",
-                          "```\nx\n```\n尾巴/",
-                          "paragraph", "x\n尾巴")
-                // 嵌套列表：套标题——嵌套项内
-                // 容不丢（摊平进行集）。
-                roundtrip("mixed_nested_list",
-                          "- 甲\n  - 嵌乙/",
-                          "heading1", "# 甲\n嵌乙")
-                // 单行块级公式：重套公式块——
-                // 不产嵌套围栏坏形。
-                roundtrip("mixed_single_math",
-                          "$$x$$/", "mathBlock",
-                          "$$\nx\n$$")
-                out.ok = out.assertions
-                    .allSatisfy { $0.pass }
-                done(out)
+                run(0)
             },
             // ── 同项幂等三件：callout 头（样
             // 式 + 自定义标题）、有序起始号、
@@ -453,30 +564,36 @@ enum UITestScenarioMdDualStateCycles {
                     done(out)
                     return
                 }
-                func idem(
-                    _ name: String, _ seed: String,
-                    _ act: String) {
-                    let want = String(
-                        seed.dropLast())
-                    UITestShared.feedBlockText(
-                        ed, block, seed)
-                    ed.applySlash(act)
-                    out.assertions.append(a(
-                        name, block.text == want,
-                        want, block.text))
-                    ed.commitMdEdit(block)
-                }
-                idem("callout_header_kept",
+                let cases: [(String, String,
+                              String)] = [
+                    ("callout_header_kept",
                      "> [!WARNING] 标题\n> 正文/",
-                     "callout")
-                idem("ordered_start_kept",
-                     "5. 甲\n6. 乙/", "numberList")
-                idem("code_fence_lang_kept",
+                     "callout"),
+                    ("ordered_start_kept",
+                     "5. 甲\n6. 乙/", "numberList"),
+                    ("code_fence_lang_kept",
                      "```swift\nlet a\n```/",
-                     "codeBlock")
-                out.ok = out.assertions
-                    .allSatisfy { $0.pass }
-                done(out)
+                     "codeBlock"),
+                ]
+                func run(_ idx: Int) {
+                    guard idx < cases.count else {
+                        out.ok = out.assertions
+                            .allSatisfy { $0.pass }
+                        done(out)
+                        return
+                    }
+                    let c = cases[idx]
+                    let want = String(c.1.dropLast())
+                    selectForge(ctx, ed, block,
+                                c.1, c.2) {
+                        out.assertions.append(a(
+                            c.0, block.text == want,
+                            want, block.text))
+                        ed.commitMdEdit(block)
+                        run(idx + 1)
+                    }
+                }
+                run(0)
             },
             // ── 勾选序号与解析对齐：围栏内伪
             // 任务不入序（翻序 1 = 有序项、围
@@ -598,7 +715,6 @@ enum UITestScenarioMdDualStateCycles {
                     for (act, want) in [
                         ("highlight", "==种子==文"),
                         ("hashtag", "#种子文"),
-                        ("formula", "$种子$文"),
                     ] {
                         UITestShared.feedBlockText(
                             ed, block, "种子文")
@@ -609,6 +725,28 @@ enum UITestScenarioMdDualStateCycles {
                             block.text == want, want,
                             block.text))
                     }
+                    // formula 部分选区走行内原子
+                    // （原子期分流）：选区文入原子
+                    // 正文、占位格承位、余文逐字。
+                    UITestShared.feedBlockText(
+                        ed, block, "种子文")
+                    select()
+                    ed.applySlashFromSelection("formula")
+                    let atom = block.runs.first {
+                        ($0["_atom"]
+                            as? [String: Any]) != nil
+                    }?["_atom"] as? [String: Any]
+                    out.assertions.append(a(
+                        "inline_formula_atom",
+                        atom != nil
+                            && BlockState.atomPlainText(
+                                atom ?? [:]) == "种子"
+                            && block.text
+                                == BlockState
+                                    .atomPlaceholder
+                                    + "文",
+                        "formula atom 种子 + ￼文",
+                        "\(block.runs)"))
                     UITestShared.feedBlockText(
                         ed, block, "种子文")
                     select()

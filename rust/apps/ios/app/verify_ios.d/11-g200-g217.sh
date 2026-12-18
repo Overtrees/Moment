@@ -4566,9 +4566,9 @@ need("HT236-8 suppression-retired",
      and "UIColor.clear" not in core)
 need("HT236-8 scenario-rejudged",
      "tag_color_formed" in scen
-     and "tag_no_fill_attr" in scen
+     and "tag_chip_fill_attr" in scen
      and "tag_blue_ink_present" in scen
-     and "tag_fill_absent" in scen
+     and "tag_fill_present" in scen
      and "pill_fragment_class" not in scen
      and "fontSize * 0.34" not in scen
      and "fontSize * 1.62" not in scen)
