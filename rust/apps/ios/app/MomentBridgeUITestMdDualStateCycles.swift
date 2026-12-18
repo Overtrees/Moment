@@ -276,7 +276,8 @@ enum UITestScenarioMdDualStateCycles {
         case "bulletList": contSuffix = "\n- "
         case "numberList": contSuffix = "\n2. "
         case "todo": contSuffix = "\n- [ ] "
-        case "codeBlock": contSuffix = "\n"
+        case "codeBlock", "mathBlock":
+            contSuffix = "\n"
         default: contSuffix = nil
         }
         sendEnter(ctx, ed, block) { sent in
@@ -345,6 +346,7 @@ enum UITestScenarioMdDualStateCycles {
                     }
                     finish(acc1,
                            c.act == "codeBlock"
+                            || c.act == "mathBlock"
                             ? continued : c.want)
                 }
             }

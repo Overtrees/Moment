@@ -518,12 +518,14 @@ enum UITestScenarioHashtag {
                         }
                     }
                     // 蓝墨簇扫描（线 Y 改判：承载
-                    // tv 矩在模拟器整片落背景——承载
-                    // 面命中与可见预览行不一致，r8
-                    // 实证全窗蓝墨 387 而承载矩内 0；
-                    // 判读面改认段矩邻域蓝墨簇 + 簇
-                    // 包围盒外扩 chip 合成色计数，
-                    // 锁「蓝字形落 chip 底」行为）。
+                    // tv 矩与段矩邻域在模拟器整片落
+                    // 背景——r8/r9 实证全窗蓝墨
+                    // 387/439 而段矩 ±80 内 0，可见
+                    // 预览行与承载命中面错位；判读
+                    // 面改认全窗蓝墨连通簇中距段矩
+                    // 最近者 + 簇包围盒外扩 chip 合
+                    // 成色计数，锁「蓝字形落 chip
+                    // 底」行为）。
                     let chipComp: (Int, Int, Int)? =
                         bgRef.map { bg in
                             (Int(Double(bg.0) * 0.9),
@@ -532,53 +534,115 @@ enum UITestScenarioHashtag {
                              Int(Double(bg.2) * 0.9
                                  + 255.0 * 0.1))
                         }
-                    let region = winSeg.insetBy(
-                        dx: -80, dy: -80)
-                    var bluePx = 0
-                    var chipPx = 0
-                    var bx0 = Int.max, by0 = Int.max
-                    var bx1 = Int.min, by1 = Int.min
-                    let x0 = max(0, Int(region.minX))
-                    let x1 = min(px.w,
-                                 Int(region.maxX))
-                    let y0 = max(0, Int(region.minY))
-                    let y1 = min(px.h,
-                                 Int(region.maxY))
-                    if x1 > x0, y1 > y0 {
-                        for y in y0..<y1 {
-                            for x in x0..<x1 {
-                                let i = (y * px.w + x) * 4
-                                let r = Int(px.buf[i])
-                                let g = Int(px.buf[i + 1])
-                                let b = Int(px.buf[i + 2])
-                                if b - r > 60, b - g > 30 {
-                                    bluePx += 1
-                                    bx0 = min(bx0, x)
-                                    by0 = min(by0, y)
-                                    bx1 = max(bx1, x)
-                                    by1 = max(by1, y)
-                                }
+                    // 16pt 网格连通簇（8 邻域并查）。
+                    var cells: [String: (n: Int,
+                        x0: Int, y0: Int,
+                        x1: Int, y1: Int)] = [:]
+                    for y in 0..<px.h {
+                        for x in 0..<px.w {
+                            let i = (y * px.w + x) * 4
+                            let r = Int(px.buf[i])
+                            let g = Int(px.buf[i + 1])
+                            let b = Int(px.buf[i + 2])
+                            guard b - r > 60,
+                                  b - g > 30
+                            else { continue }
+                            let k = "\(x / 16),\(y / 16)"
+                            if var c = cells[k] {
+                                c.n += 1
+                                c.x0 = min(c.x0, x)
+                                c.y0 = min(c.y0, y)
+                                c.x1 = max(c.x1, x)
+                                c.y1 = max(c.y1, y)
+                                cells[k] = c
+                            } else {
+                                cells[k] = (1, x, y, x, y)
                             }
                         }
                     }
-                    if bluePx > 0, let cc = chipComp {
-                        let cx0 = max(0, bx0 - 8)
-                        let cx1 = min(px.w, bx1 + 9)
-                        let cy0 = max(0, by0 - 6)
-                        let cy1 = min(px.h, by1 + 7)
-                        for y in cy0..<cy1 {
-                            for x in cx0..<cx1 {
-                                let i = (y * px.w + x) * 4
-                                let r = Int(px.buf[i])
-                                let g = Int(px.buf[i + 1])
-                                let b = Int(px.buf[i + 2])
-                                if !(b - r > 60
-                                     && b - g > 30),
-                                   abs(r - cc.0)
-                                       + abs(g - cc.1)
-                                       + abs(b - cc.2)
-                                       < 20 {
-                                    chipPx += 1
+                    var visited = Set<String>()
+                    var best: (n: Int, x0: Int,
+                        y0: Int, x1: Int, y1: Int)?
+                    var bestDist = Double.greatest
+                        .finiteMagnitude
+                    for k in cells.keys
+                    where !visited.contains(k) {
+                        var stack = [k]
+                        visited.insert(k)
+                        var comp = (n: 0, x0: Int.max,
+                            y0: Int.max, x1: Int.min,
+                            y1: Int.min)
+                        while let cur = stack.popLast() {
+                            guard let c = cells[cur]
+                            else { continue }
+                            comp.n += c.n
+                            comp.x0 = min(comp.x0, c.x0)
+                            comp.y0 = min(comp.y0, c.y0)
+                            comp.x1 = max(comp.x1, c.x1)
+                            comp.y1 = max(comp.y1, c.y1)
+                            let parts = cur.split(
+                                separator: ",")
+                            guard parts.count == 2,
+                                  let cx = Int(parts[0]),
+                                  let cy = Int(parts[1])
+                            else { continue }
+                            for dx in -1...1 {
+                                for dy in -1...1 {
+                                    let nk = "\(cx + dx),"
+                                        + "\(cy + dy)"
+                                    if cells[nk] != nil,
+                                       !visited
+                                           .contains(nk) {
+                                        visited.insert(nk)
+                                        stack.append(nk)
+                                    }
+                                }
+                            }
+                        }
+                        guard comp.n >= 10 else {
+                            continue
+                        }
+                        let ccx = Double(comp.x0
+                            + comp.x1) / 2
+                        let ccy = Double(comp.y0
+                            + comp.y1) / 2
+                        let d = abs(ccx
+                            - Double(winSeg.midX))
+                            + abs(ccy
+                                - Double(winSeg.midY))
+                        if d < bestDist {
+                            bestDist = d
+                            best = comp
+                        }
+                    }
+                    var bluePx = 0
+                    var chipPx = 0
+                    if let comp = best {
+                        bluePx = comp.n
+                        if let cc = chipComp {
+                            let cx0 = max(0, comp.x0 - 8)
+                            let cx1 = min(px.w,
+                                          comp.x1 + 9)
+                            let cy0 = max(0, comp.y0 - 6)
+                            let cy1 = min(px.h,
+                                          comp.y1 + 7)
+                            for y in cy0..<cy1 {
+                                for x in cx0..<cx1 {
+                                    let i = (y * px.w
+                                        + x) * 4
+                                    let r = Int(px.buf[i])
+                                    let g = Int(
+                                        px.buf[i + 1])
+                                    let b = Int(
+                                        px.buf[i + 2])
+                                    if !(b - r > 60
+                                         && b - g > 30),
+                                       abs(r - cc.0)
+                                           + abs(g - cc.1)
+                                           + abs(b - cc.2)
+                                           < 20 {
+                                        chipPx += 1
+                                    }
                                 }
                             }
                         }
