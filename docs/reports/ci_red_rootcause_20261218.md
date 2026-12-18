@@ -39,6 +39,8 @@
 
 同头 42eaae30：scenes 三连绿（R1d/R2c/R3c，含三景全 PASS：KB-AVOID-EMPTYTAIL 6/6、SELFVERIFY-LANDSCAPE、BG-COLOR-HOLD 33/33）；matrix 一绿（R2c）+ e8dd72ac 一绿（R1c，matrix 代码与 42eaae30 逐字节同，差异仅 scenes 驱动补 tap）；其余轮次为 runner 池排队取消（job 未分配 runner 即 cancelled，基础设施类，非判读红）。合入 main 后以 main 轮次续验。
 
+rebase 至 main 20e543a7 后端口轮（50361404866）：bridge-export-probe 两项红（pdf_draw_callout_chip no-anchor、chip_single dy=10.0，n=134 passed=132）——AB diff 不触导出/PDF 代码（18 文件清单无 export 面），为线 AE2 callout chip 像素锁在 main 现行代码上的存量真红（main 同代码同 verdict 派发同红），归 AE2 线处置，不阻塞 AB 合入；AB 侧 verdict 收集（BRIDGE_FAIL）按 main 原式保留，红不被 AB 机制吞没。
+
 ## 假红率对比口径
 
 基线：近 60 轮 ios-simulator 25 绿 / 19 红 / 9 取消 / 7 进行中（分类账窗口）。根治后新 30 轮（合入 main 起计）按同口径回报：绿/红/取消数、假红机制类分布、INCONCLUSIVE 景数。取消轮（job 取消记 failure）以三 job 拆分与各自超时收敛，统计时单列不并入红。
