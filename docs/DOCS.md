@@ -99,13 +99,13 @@
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
 <<<<<<< HEAD
-## 三、历史归档：docs/reports/（658 份）与 docs/archive/（313 份）
+## 三、历史归档：docs/reports/（660 份）与 docs/archive/（313 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
 按文件名前缀分组。每组先给用途，组内逐份列文件名与一句话用途（= 各报告标题行原文，不再二次手写）。全量覆盖，不遗漏。
 
-### fix_* — 修复线（358 份）
+### fix_* — 修复线（359 份）
 
 单点缺陷或机制问题的定因、根治落码与防回归断言记录，是 reports 的主体。
 
@@ -434,6 +434,7 @@
 - `fix_web_inline_click_edit_20261214.md` — Web 同行混排点击进编辑根治 + 面板统一（2026-12-14）
 - `fix_web_inline_formula_align_20261212.md` — Web 行内公式垂直对齐根治（2026-12-12）
 - `fix_web_insert_caret_jump_20261214.md` — Web 插入样式/原子块后光标跳上行行首根治（线 T，2026-12-14）
+- `fix_web_kb_dismiss_scroll_jitter_20261218.md` — Web 收键盘后上滚抖动根治（线 AG）
 - `fix_web_landscape_rail_20261211.md` — Web 手机横屏右侧竖栏（2026-12-11）
 - `fix_web_language_card_gap_20261211.md` — Web 语言页卡片上下间距（2026-12-11）
 - `fix_web_live_2red_20261212.md` — Web verify_live 两红根治（2026-12-12）
@@ -712,9 +713,9 @@ Diag 日志体系、打点与诊断页相关专项。
 - `diag_ios_editor_toolbar_dock_20261206.md` — 排查：iOS 原生编辑页工具栏 / 斜杠菜单位置异常（2026-12-06）
 - `diag_reachback_attribution.md` — Diag 回溯窗口异常定案（2026-11-28）
 
-### 其他单件 / 小组（91 份）
+### 其他单件 / 小组（92 份）
 
-未入上列命名线的单件与小组（本组前缀实况：deploy 18、inline 11、verify 8、chore 3、eval 3、ios 2、md 2、overhaul 2、pickup 2、probe 2、slash 2、subpages 2、align 1、atom 1、atomize 1、attach 1、block 1、bootok 1、deepdive 1、design 1、duo 1、editor 1、engineering-notes 1、export 1、gate 1、govern 1、harness 1、hybrid 1、infra 1、ios27 1、ipad 1、liney 1、list 1、measure 1、moment-visual-language 1、note 1、pdf 1、rename 1、scope 1、slim 1、spec 1、study 1、summary 1、table 1、triage 1、tune 1），各自主题见文件名与标题。
+未入上列命名线的单件与小组（本组前缀实况：deploy 18、inline 11、verify 9、chore 3、eval 3、ios 2、md 2、overhaul 2、pickup 2、probe 2、slash 2、subpages 2、align 1、atom 1、atomize 1、attach 1、block 1、bootok 1、deepdive 1、design 1、duo 1、editor 1、engineering-notes 1、export 1、gate 1、govern 1、harness 1、hybrid 1、infra 1、ios27 1、ipad 1、liney 1、list 1、measure 1、moment-visual-language 1、note 1、pdf 1、rename 1、scope 1、slim 1、spec 1、study 1、summary 1、table 1、triage 1、tune 1），各自主题见文件名与标题。
 
 - `align_card_face_text_image_20261204.md` — 卡面截断口径对齐（align_card_face_text_image，2026-12-04）
 - `atom_fidelity_20261209.md` — 旧端保真改造（任务 32，2026-12-09）
