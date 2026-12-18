@@ -1595,6 +1595,15 @@ body.mn-banner-present .editor-pad { padding-bottom: calc(env(safe-area-inset-bo
 .editor-menu-panel { transition: opacity var(--motion-fade) ease, transform var(--motion-pop) var(--motion-spring); }
 .editor-menu-panel.is-closing { opacity: 0; transform: translateY(-10px) scale(0.92); pointer-events: none; }
 .editor-export-panel { max-height: calc(100dvh - env(safe-area-inset-top) - 7px - var(--chrome-fab) - 6px - 8px); }
+/* 横屏竖栏编辑页头入栏（线 AD）：返回/更多 fab 入右
+   栏列（panels.css 同媒体段承接钮位）；标题坞居中于
+   内容区（左安全区缘至栏预留 90 间，与 iOS 竖栏标题
+   坞居中同口径）；菜单/导出面板锚栏列下位钮（右缘
+   与栏列右缘同线 20+安全区、顶在更多钮下 6）。 */
+@media (orientation: landscape) and (max-height: 560px) and (pointer: coarse) {
+    .editor-title-dock { left: var(--rail-safe-left); right: calc(90px + var(--rail-safe-right)); }
+    .editor-menu-panel, .editor-export-panel { right: calc(20px + var(--rail-safe-right)); top: calc(20px + var(--chrome-fab) * 2 + 20px); }
+}
 .menu-inner { padding: calc(7px * var(--chrome-scale)); }
 .menu-item { width: 100%; min-height: calc(50px * var(--chrome-scale)); border: none; background: transparent; border-radius: var(--radius-17); display: flex; align-items: center; gap: calc(11px * var(--chrome-scale)); padding: calc(8px * var(--chrome-scale)) calc(10px * var(--chrome-scale)); color: var(--text-main); font-family: inherit; cursor: pointer; text-align: left; box-sizing: border-box; }
 /* 菜单项上距修饰（audit_full_20261129 F-2）：

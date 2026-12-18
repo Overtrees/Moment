@@ -626,6 +626,15 @@ pub(crate) fn RecycleBinView(
             if is_selecting {
                 button {
                     class: "recycle-head-capsule",
+                    // 横屏竖栏形态转圆形图标钮（线 AD，
+                    // 同首页搜索钮先例）：文字 span 隐藏、
+                    // 图标 span 显形，aria-label 恒留全选
+                    // 语义；非横屏图标 span 隐藏逐值不变。
+                    aria_label: if all_selected {
+                        i18n::t("recycle.deselect_all")
+                    } else {
+                        i18n::t("recycle.select_all")
+                    },
                     onclick: move |_| {
                         if all_selected {
                             selection.write().clear();
@@ -636,10 +645,13 @@ pub(crate) fn RecycleBinView(
                             diag::trace("RECYCLE", &format!("select_all n={n}"));
                         }
                     },
-                    if all_selected {
-                        "{i18n::t(\"recycle.deselect_all\")}"
-                    } else {
-                        "{i18n::t(\"recycle.select_all\")}"
+                    span { class: "recycle-head-icon", dangerous_inner_html: "{icons::svg_markup(\"todo\", 20, \"2.5\", \"currentColor\")}" }
+                    span { class: "recycle-head-text",
+                        if all_selected {
+                            "{i18n::t(\"recycle.deselect_all\")}"
+                        } else {
+                            "{i18n::t(\"recycle.select_all\")}"
+                        }
                     }
                 }
             } else {

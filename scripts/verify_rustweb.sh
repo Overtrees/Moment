@@ -2180,6 +2180,25 @@ _main = read("src/main.rs")
 if "matchMedia('(orientation: landscape) and (max-height: 560px) and (pointer: coarse)')" not in _main \
         or _main.count("--search-kb") != 3:
     bad("键盘高监听未守卫于横屏媒体")
+# 线 AD 横屏全页面入栏：编辑/子页页头钮入右栏列
+# （返回上/右槽下、钮心 48+安全区、钮距 14），标题
+# 坞居中于内容区、菜单面板锚栏列；负对照：钮回左右
+# 顶角、胶囊回左槽、面板回顶行锚任一即红。
+_pan = read("styles/panels.css")
+_ed = read("styles/editor.css")
+for frag in ("right: calc(48px + var(--rail-safe-right) - var(--chrome-fab) / 2); top: 20px;",
+             "top: calc(20px + var(--chrome-fab) + 14px);",
+             ".recycle-head-capsule { left: auto; right: calc(48px + var(--rail-safe-right) - var(--chrome-fab) / 2); top: 20px; width: var(--chrome-fab); padding: 0; border-radius: 50%; justify-content: center; }",
+             ".recycle-head-capsule .recycle-head-text { display: none; }",
+             ".recycle-head-capsule .recycle-head-icon { display: flex; }",
+             ".recycle-actions { padding-left: calc(16px + var(--rail-safe-left)); padding-right: calc(90px + var(--rail-safe-right)); }",
+             ".diag-export-btn { right: calc(48px + var(--rail-safe-right) - var(--chrome-fab) / 2);"):
+    if frag not in _pan:
+        bad("横屏子页入栏几何缺失: %s" % frag)
+for frag in (".editor-title-dock { left: var(--rail-safe-left); right: calc(90px + var(--rail-safe-right)); }",
+             ".editor-menu-panel, .editor-export-panel { right: calc(20px + var(--rail-safe-right)); top: calc(20px + var(--chrome-fab) * 2 + 20px); }"):
+    if frag not in _ed:
+        bad("横屏编辑入栏几何缺失: %s" % frag)
 
 if not fail:
     print("✓ §39 图片页标题 12 字截断（Diag 记全名）+ 导出兜底 margin 对齐 + 死令牌 11 枚清零 + 内联样式 9 处迁全局表且普查棘轮在位")
