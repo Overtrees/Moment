@@ -8022,8 +8022,11 @@ need("MID4-4 sel-note-caret",
 # 8 触发面 + 3 重裁决漏斗（settleFollowCaret/
 # scheduleFollowRetry/scheduleRevealRecheck）= 11，
 # 仍全汇 followCaret 单点裁决；settle 键盘门在位。
+# MID4-5 再改判（线 W，2026-12-18）：落定复检
+# 漏斗 scheduleSettleRecheck 入列，11→12，仍全
+# 汇 followCaret 单点裁决（判据强度不变）。
 need("MID4-5 wide-follow-single",
-     content.count("followCaret(proxy") == 11
+     content.count("followCaret(proxy") == 12
      and "func settleFollowCaret(" in content
      and "func scheduleFollowRetry(" in content
      and "func scheduleRevealRecheck(" in content
