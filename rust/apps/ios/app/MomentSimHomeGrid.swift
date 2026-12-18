@@ -107,6 +107,8 @@ extension ListView {
             let alive1 = library.memos.contains {
                 $0.id == "sim-many-1"
             }
+            let tgtY = Int(rowFrameStore.frames[
+                targetIdForSnap(phase)]?.midY ?? -1)
             return "gridswipe snap phase=\(phase)"
                 + " multi="
                 + "\(multiSelect.active ? 1 : 0)"
@@ -118,10 +120,7 @@ extension ListView {
                 + (DiagLog.shared.today.last {
                     $0.text.contains("HOME grid swipe")
                 }?.text ?? "none")
-                + " tgtY="
-                + "\(Int(rowFrameStore.frames[
-                    targetIdForSnap(phase)]?.midY
-                    ?? -1))"
+                + " tgtY=\(tgtY)"
                 + " cols=\(nav.homeCols)"
                 + " form=\(duo.homeForm.rawValue)"
         }
