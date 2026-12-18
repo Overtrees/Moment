@@ -806,7 +806,12 @@ jobs:
               echo "idb swipe listswipe phase$phase $((TX+140)) $TY $((TX-140)) $TY"
               idb ui swipe --udid "$UDID" "$((TX+140))" "$TY" "$((TX-140))" "$TY" || idb ui swipe --udid "$UDID" --duration 0.4 "$((TX+140))" "$TY" "$((TX-140))" "$TY" || echo "idb swipe FAILED"
               sleep 2
-              idb ui describe-all --udid "$UDID" > "/tmp/ax-${scene}-$phase.txt" 2>&1 || true
+              for axtry in 1 2 3 4 5 6; do
+                idb ui describe-all --udid "$UDID" > "/tmp/ax-${scene}-$phase.txt" 2>&1 || true
+                grep -q "AXLabel" "/tmp/ax-${scene}-$phase.txt" && break
+                echo "ax describe retry $axtry"
+                sleep 2
+              done
               cp "/tmp/ax-${scene}-$phase.txt" "audit-ax-${scene}-$phase.txt" 2>/dev/null || true
               bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-swipe$phase.png" || true
               case $phase in
