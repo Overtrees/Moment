@@ -2744,7 +2744,7 @@ def need(name, cond):
 # 123.md §二；其后 SZ216 拆分 RunSpan 入
 need("GH219-1 file", len(hint) > 1000)
 need("GH219-1 build-count",
-     build.count("MomentGestureHint.swift") == 251)  # SZ216拆MomentSimBgColorHold入册 250→251；SZ216拆MomentSimKbSlashInsert入册 249→250；线N入册 247→249；合流 1.3.8 SZ216 拆 MomentHomeGridEmpty+线M MomentSimHomeGrid 入册 233→235（此前自验批入册 232→233）
+     build.count("MomentGestureHint.swift") == 252)  # SZ216拆MomentSimBgColorHold入册 250→251；SZ216拆MomentSimKbSlashInsert入册 249→250；线N入册 247→249；合流 1.3.8 SZ216 拆 MomentHomeGridEmpty+线M MomentSimHomeGrid 入册 233→235（此前自验批入册 232→233）
 need("GH219-1 build-obj",
      build.count("gesture_hint.o") == 2)
 need("GH219-1 build-primary",
@@ -2975,6 +2975,8 @@ TAP_EXEMPT = [
     # （行/卡本体 accessibilityElement .combine +
     # isButton，MomentHomeGrid 两面）、不在修饰器
     ("MomentHomeMultiSelect.swift",
+     "store.toggleFromRow(id: memo.id)"),
+    ("MomentHomeGridSwipe.swift",
      "store.toggleFromRow(id: memo.id)"),
     ("MomentSettingsBackup.swift", "cancelStagedMerge()"),
     ("MomentGestureHint.swift", "center.dismissByTap()"),
@@ -3943,9 +3945,7 @@ need("SH223-1 facade", "func selectionTint(_ selected: Bool" in tokens
 ltail = multi.split("struct MultiListRowTail")[1] \
     .split("struct MultiGridCardTail")[0] \
     if "struct MultiListRowTail" in multi else ""
-gtail = multi.split("struct MultiGridCardTail")[1] \
-    .split("extension MultiSelectStore")[0] \
-    if "struct MultiGridCardTail" in multi else ""
+gtail = rd("MomentHomeGridSwipe.swift")
 need("SH223-2 list", ".selectionTint(" in ltail
      and "radius: Radius.cardL" in ltail)
 need("SH223-2 grid", ".selectionTint(" in gtail
@@ -4889,7 +4889,7 @@ def rd(p):
 ctx = rd("MomentExportContext.swift")
 emodel = rd("MomentEditorModel.swift") \
     + rd("MomentEditorModelDragExport.swift")
-multi = rd("MomentHomeMultiSelect.swift")
+multi = rd("MomentHomeMultiSelect.swift") + rd("MomentHomeGridSwipe.swift")
 core = rd("MomentMultiExportCore.swift")
 home = rd("MomentHome.swift")
 grid = rd("MomentHomeGrid.swift")
@@ -4994,11 +4994,14 @@ need("MS218-5b overlay-leading",
      and ".topTrailing" not in multi)
 need("MS218-5b inset-anim",
      multi.count("value: store.active") >= 2)
-# MS218-6 手势仲裁：网格菜单仅非多选态挂载 +
+# MS218-6 手势仲裁（线 V 改判：网格长按菜单
+# 退役，左滑揭示+长按多选与 List 同口径）+
 # 行尾/网格尾收口修饰器（原位零残留）
-need("MS218-6 grid-menu-conditional",
-     "if !store.active" in multi
-     and ".contextMenu" in multi)
+need("MS218-6 grid-swipe-arbitration",
+     ".contextMenu" not in multi
+     and "DragGesture(minimumDistance: 10)" in multi
+     and "gridRevealId" in multi
+     and "minimumDuration: 0.45" in multi)
 need("MS218-6 tails", "MultiListRowTail(" in grid
      and "MultiGridCardTail(" in grid
      and ".swipeActions" not in grid
@@ -5025,7 +5028,7 @@ for code in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
 # primary 补登 + SZ216 拆 RunPaste/WidthCappedLayout 入册：206→209；
 # 第六合流 MdFace/IOS27 入册各增一遍 + AppIntents const-values 抽取遍：209→212；子页大屏批 SubpageLayout 入册 + DuoRail 补登：212→214；SZ216 拆 MomentEditorHeaderCapsule 入册增一遍：214→215；2026-12-12 四支合流 MomentSimNext 入册：215→216。
 need("MS218-8 passes",
-     sh.count("swift-frontend -frontend -c") == 254)  # SZ216拆MomentSimBgColorHold入册增一遍 253→254；SZ216拆MomentSimKbSlashInsert入册增一遍 252→253；线N入册增两遍 250→252；合流 1.3.8 SZ216 拆 MomentHomeGridEmpty+线M MomentSimHomeGrid 入册增两遍 236→238；此前自验批入册增一遍 235→236
+     sh.count("swift-frontend -frontend -c") == 255)  # SZ216拆MomentSimBgColorHold入册增一遍 253→254；SZ216拆MomentSimKbSlashInsert入册增一遍 252→253；线N入册增两遍 250→252；合流 1.3.8 SZ216 拆 MomentHomeGridEmpty+线M MomentSimHomeGrid 入册增两遍 236→238；此前自验批入册增一遍 235→236
 need("MS218-8 primary-multi",
      sh.count('-primary-file "$HERE/MomentHomeMultiSelect.swift"') == 1)
 need("MS218-8 primary-core",
@@ -9136,7 +9139,7 @@ need("EMPTYNOTE-8 diag-decision", "EDIT empty-new discard" in en and "EDIT empty
 scenes = src.get("MomentSimScenes.swift", "") + src.get("MomentSimEmptyNote.swift", "")
 need("EMPTYNOTE-9 sim-scene", '"empty-note"' in scenes and all(k in scenes for k in ["pristine-discard", "title-keep", "body-keep", "avatar-keep", "bg-keep", "edit-delete-discard", "tag-keep", "bgimg-keep", "undo-discard", "existing-keep"]) and scenes.count("empty-note ") >= 1)
 # EMPTYNOTE-10 遍数锚（合流 1.3.8 SZ216 拆 MomentHomeGridEmpty+线M MomentSimHomeGrid 入册 233→235；此前自验批入册 232→233）
-need("EMPTYNOTE-10 build-register", build.count("MomentEmptyNote.swift") == 251 and build.count("MomentSimEmptyNote.swift") == 251 and '-primary-file "$HERE/MomentEmptyNote.swift"' in build and '-primary-file "$HERE/MomentSimEmptyNote.swift"' in build and '"$OUT/emptynote.o"' in build and '"$OUT/simemptynote.o"' in build)
+need("EMPTYNOTE-10 build-register", build.count("MomentEmptyNote.swift") == 252 and build.count("MomentSimEmptyNote.swift") == 252 and '-primary-file "$HERE/MomentEmptyNote.swift"' in build and '-primary-file "$HERE/MomentSimEmptyNote.swift"' in build and '"$OUT/emptynote.o"' in build and '"$OUT/simemptynote.o"' in build)
 need("EMPTYNOTE-12 startup-race", "startup deferred" in en and en.count("runEmptyNewNoteStartupCleanup()") >= 1)
 need("EMPTYNOTE-11 negative-existing", "emptyNewNote" not in src.get("MomentLibraryPersist.swift", "") and en.count("func closeSession") == 1)
 print("EMPTYNOTE FAIL: " + "; ".join(problems) if problems else "EMPTYNOTE OK")
@@ -9163,7 +9166,7 @@ def need(name, cond):
 scenes = src.get("MomentSimScenes.swift", "")
 sv = src.get("MomentSimSelfVerify.swift", "")
 need("SELFVERIFY-1 scenes", all(k in scenes for k in ['"selfverify-dark"', '"selfverify-avatar"', '"selfverify-export-fail"', '"selfverify-editor-landscape"']) and all(k in sv for k in ["openSelfVerifyDarkScene", "openSelfVerifyAvatarScene", "openSelfVerifyExportFailScene", "openSelfVerifyEditorLandscapeScene"]))
-need("SELFVERIFY-2 build-register", build.count("MomentSimSelfVerify.swift") == 251 and '-primary-file "$HERE/MomentSimSelfVerify.swift"' in build and '"$OUT/simselfverify.o"' in build)
+need("SELFVERIFY-2 build-register", build.count("MomentSimSelfVerify.swift") == 252 and '-primary-file "$HERE/MomentSimSelfVerify.swift"' in build and '"$OUT/simselfverify.o"' in build)
 need("SELFVERIFY-3 editor-form-singlepoint", "duo.homeForm == .duoRail" in src.get("MomentEditorHeader.swift", "") and "if duo.hasRail" not in src.get("MomentEditorHeader.swift", ""))
 need("SELFVERIFY-4 search-gap-token", "duo.kbCapsuleGap" in src.get("MomentHomeHeader.swift", ""))
 need("SELFVERIFY-5 export-rollback-asserts", all(k in sv for k in ["fallback-valid", "file-rollback", "lib-rollback", "inject-cleared", "success-control"]))

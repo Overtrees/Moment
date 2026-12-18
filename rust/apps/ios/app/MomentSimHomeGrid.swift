@@ -48,19 +48,16 @@ extension ListView {
         }
     }
 
-    /// 网格卡左滑/长按景（线 V）：横屏网格与
-    /// 竖屏网格（iPad/Duo 展开）同口径——左滑
-    /// 揭示置顶/删除双钮、长按 0.45s 进多选、
-    /// 纵向滚动不误触揭示。景发布卡片实测帧
+    /// 网格卡左滑/长按景（线 V）：与竖屏 List
+    /// 原生 swipeActions 一比一对齐判读——半程
+    /// 回弹、过半吸附开（揭示宽 148 实测）、
+    /// 左滑置顶/删除、长按多选、flick 开、点
+    /// 按收起、滚动收起、单开互斥、过拖不删
+    /// 除、吸附动画时长量级。景发布卡片实测帧
     /// 靶并轮询模型/Diag 落账，workflow 以
-    /// idb 真左滑/真长按/真滚动 + AX 树判读
-    /// 双钮并真点。阶段：1 左滑 sim-many-0
-    /// 点置顶（种子先去置顶）；2 左滑
-    /// sim-many-1 点删除；3 长按 sim-many-2
-    /// 进多选（判读后景内退出多选）；4 对
-    /// sim-many-3 纵向滚动，窗口内不得出现
-    /// 该卡揭示决策行。旧口径（长按出菜单、
-    /// 无左滑）阶段 1 恒超时红。
+    /// idb 真拖拽/真长按/真滚动 + AX 树判读。
+    /// 旧口径（无左滑、长按出菜单）阶段 1 恒
+    /// 超时红。
     func openHomeGridSwipeScene(portrait: Bool) {
         DiagLog.shared.setTraceEnabled(true)
         let file = portrait
@@ -82,10 +79,20 @@ extension ListView {
                         encoding: .utf8)
             }
         }
-        func swipeOpen3() -> Bool {
+        func has(_ needle: String) -> Bool {
             DiagLog.shared.today.contains {
-                $0.text.contains(
-                    "HOME grid swipe open id=sim-many-3")
+                $0.text.contains(needle)
+            }
+        }
+        func settledMs() -> [Int] {
+            DiagLog.shared.today.compactMap { e in
+                guard e.text.contains(
+                    "HOME grid swipe settled"),
+                      let r = e.text.range(
+                        of: "ms=") else { return nil }
+                let tail = e.text[r.upperBound...]
+                return Int(tail.prefix(
+                    while: { $0.isNumber }))
             }
         }
         func snap(_ phase: Int) -> String {
@@ -101,7 +108,7 @@ extension ListView {
                 + " sel=\(multiSelect.selection.count)"
                 + " pin0=\(m0?.pinned == true ? 1 : 0)"
                 + " alive1=\(alive1 ? 1 : 0)"
-                + " swipeOpen3=\(swipeOpen3() ? 1 : 0)"
+                + " settled=\(settledMs())"
                 + " cols=\(nav.homeCols)"
                 + " form=\(duo.homeForm.rawValue)"
         }
@@ -122,25 +129,33 @@ extension ListView {
         }
         var phase = 1
         var published = false
-        var publishedAt = 0
+        var publishedB = false
         var lastFrame: CGRect?
         var stable = 0
         var lastSnap = ""
         func targetId() -> String {
-            phase == 1 ? "sim-many-0"
-                : phase == 2 ? "sim-many-1"
-                : phase == 3 ? "sim-many-2"
-                : "sim-many-3"
+            switch phase {
+            case 1, 2: return "sim-many-0"
+            case 3: return "sim-many-1"
+            case 4: return "sim-many-2"
+            case 5, 6: return "sim-many-3"
+            case 7: return "sim-many-4"
+            case 8: return publishedB
+                ? "sim-many-6" : "sim-many-5"
+            case 9: return "sim-many-6"
+            default: return "sim-many-7"
+            }
         }
         func advance(_ verdict: String) {
             lines.append(verdict)
             phase += 1
             published = false
+            publishedB = false
             stable = 0
             lastFrame = nil
             flush()
         }
-        func poll(_ left: Int, _ elapsed: Int) {
+        func poll(_ left: Int) {
             if left <= 0 {
                 lines.append(
                     "gridswipe FAIL timeout"
@@ -157,36 +172,107 @@ extension ListView {
                     lastSnap = s
                     flush()
                 }
-                if phase == 1,
-                   library.memos.first(where: {
-                       $0.id == "sim-many-0"
-                   })?.pinned == true {
-                    advance("gridswipe pin PASS")
-                } else if phase == 2,
-                          !library.memos.contains(
-                            where: {
-                                $0.id == "sim-many-1"
-                            }) {
-                    advance("gridswipe delete PASS")
-                } else if phase == 3,
-                          multiSelect.active,
-                          multiSelect.selection
-                              .contains("sim-many-2") {
-                    advance("gridswipe multi PASS")
-                    // 阶段 4 滚动判读在常态面。
-                    exitMultiSelect()
-                } else if phase == 4 {
-                    if swipeOpen3() {
-                        lines.append(
-                            "gridswipe scroll FAIL"
-                            + " swipe-open-on-scroll")
-                        flush(done: true)
-                        return
+                let pin0 = library.memos.first(
+                    where: {
+                        $0.id == "sim-many-0"
+                    })?.pinned == true
+                let alive1 = library.memos.contains(
+                    where: { $0.id == "sim-many-1" })
+                let alive7 = library.memos.contains(
+                    where: { $0.id == "sim-many-7" })
+                switch phase {
+                case 1:
+                    if has("HOME grid swipe close"
+                           + " id=sim-many-0"), !pin0 {
+                        advance(
+                            "gridswipe rebound PASS")
                     }
-                    if published,
-                       elapsed - publishedAt >= 24 {
+                case 2:
+                    if pin0 {
+                        if has("HOME grid swipe open"
+                               + " id=sim-many-0"
+                               + " w=148") {
+                            advance(
+                                "gridswipe pin PASS")
+                        } else {
+                            lines.append(
+                                "gridswipe pin FAIL"
+                                + " width")
+                            flush(done: true)
+                            return
+                        }
+                    }
+                case 3:
+                    if !alive1 {
+                        advance(
+                            "gridswipe delete PASS")
+                    }
+                case 4:
+                    if multiSelect.active,
+                       multiSelect.selection
+                           .contains("sim-many-2") {
+                        advance(
+                            "gridswipe multi PASS")
+                        exitMultiSelect()
+                    }
+                case 5:
+                    if has("HOME grid swipe open"
+                           + " id=sim-many-3") {
+                        advance(
+                            "gridswipe flick PASS")
+                    }
+                case 6:
+                    if has("HOME grid swipe close"
+                           + " id=sim-many-3") {
+                        advance(
+                            "gridswipe tapclose PASS")
+                    }
+                case 7:
+                    if has("HOME grid swipe open"
+                           + " id=sim-many-4"),
+                       has("HOME grid swipe close"
+                           + " id=sim-many-4") {
+                        advance(
+                            "gridswipe scrollclose"
+                            + " PASS")
+                    }
+                case 8:
+                    if has("HOME grid swipe open"
+                           + " id=sim-many-5"),
+                       has("HOME grid swipe open"
+                           + " id=sim-many-6"),
+                       has("HOME grid swipe close"
+                           + " id=sim-many-5") {
+                        advance(
+                            "gridswipe mutex PASS")
+                    } else if has(
+                        "HOME grid swipe open"
+                        + " id=sim-many-5"),
+                        published, !publishedB {
+                        publishedB = true
+                        published = false
+                        stable = 0
+                        lastFrame = nil
+                    }
+                case 9:
+                    if has("HOME grid swipe close"
+                           + " id=sim-many-6") {
+                        advance(
+                            "gridswipe close6 PASS")
+                    }
+                default:
+                    if has("HOME grid swipe open"
+                           + " id=sim-many-7"), alive7 {
                         lines.append(
-                            "gridswipe scroll PASS")
+                            "gridswipe overdrag PASS")
+                        let ms = settledMs()
+                        let okMs = ms.contains {
+                            $0 >= 120 && $0 <= 700
+                        }
+                        lines.append(
+                            "gridswipe anim"
+                            + (okMs ? " PASS" : " FAIL")
+                            + " ms=\(ms)")
                         flush(done: true)
                         return
                     }
@@ -211,10 +297,12 @@ extension ListView {
                         }
                         if stable >= 3 {
                             published = true
-                            publishedAt = elapsed
+                            let tag = phase == 8
+                                && publishedB
+                                ? "target8b"
+                                : "target\(phase)"
                             lines.append(
-                                "gridswipe target"
-                                + "\(phase) id="
+                                "gridswipe \(tag) id="
                                 + "\(targetId())"
                                 + " x=\(Int(f.midX))"
                                 + " y=\(Int(f.midY))"
@@ -230,12 +318,11 @@ extension ListView {
                         }
                     }
                 }
-                poll(left - 1, elapsed + 1)
+                poll(left - 1)
             }
         }
-        poll(600, 0)
+        poll(900)
     }
-
 
     /// 竖屏 List 左滑/长按回归景（线 V）：长按
     /// 进多选（真长按）→ 景内退出 → 左滑删除

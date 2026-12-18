@@ -1444,8 +1444,9 @@ for name, t in texts.items():
 # f13 / 条目消息 f12）随面板退役，toast 图标/文字均 regular，工厂粗体出口 117→113。
 # 改判（2026-12-09 第六合流尾巴批）：原子子编辑面板粗体出口 ×4（标题/
 # 变体 chip/取消/保存）+ Duo 竖栏首页搜索钮 ×1，113→118；原子化三期 chip 行粗体出口 ×1，118→119（2026-12-12 合流改判），旁路零判据不变。
-if outlets != 119:
-    problems.append("factory bold outlets != 119 (%d)" % outlets)
+# 改判（线 V）：网格左滑钮图标粗体出口 ×1，119→120。
+if outlets != 120:
+    problems.append("factory bold outlets != 120 (%d)" % outlets)
 dv_outlets = spans_with(texts.get("MomentDiagView.swift", ""),
                         "FontFactory.font(", ".bold")
 if dv_outlets != 11:

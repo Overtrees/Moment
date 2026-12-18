@@ -10,8 +10,9 @@ extension ListView {
     /// 先于框——1240 含内距、内容宽 1192，与 Web
     /// border-box 同账，框缘与页眉收轴同为
     /// (W−1240)/2，审计 L-1）；方卡 aspect 1/1、
-    /// radius 26；折叠组首卡叠卡呈现。左滑不可用，
-    /// 长按菜单补删除/置顶。
+    /// radius 26；折叠组首卡叠卡呈现。左滑揭示
+    /// 删除/置顶、长按进多选（与 List 同口径，
+    /// MultiGridCardTail 自研揭示）。
     ///
     /// 结构定案（fix_home_grid_landscape）：全跨
     /// 元素（横幅/公告/组标题/空状态）一律在
@@ -119,6 +120,17 @@ extension ListView {
             .frame(maxWidth: .infinity)
         }
         .scrollDismissesKeyboard(.interactively)
+        // 点按他处收起网格左滑（原生同行为）：
+        // 同步点按只排队收起——卡面点按先行消
+        // 化（揭示开时只收起不打开），空区点按
+        // 由本排队收起落点。
+        .simultaneousGesture(TapGesture().onEnded {
+            DispatchQueue.main.async {
+                if multiSelect.gridRevealId != nil {
+                    multiSelect.gridRevealId = nil
+                }
+            }
+        })
         .onChange(of: gridEmptyReady) { empty in
             guard empty else { return }
             DiagLog.shared.log(.info,
@@ -207,7 +219,7 @@ extension ListView {
     }
     /// 方卡（Web 宽屏口径）：aspect 1/1、radius 26、
     /// 内边距 14；折叠组首卡带两层幽灵叠卡、整卡点按
-    /// 展开；长按菜单补网格无左滑的删除/置顶。
+    /// 展开；左滑揭示删除/置顶、长按进多选。
     private func squareCard(
         _ memo: MemoItem, isImage: Bool,
         stacked: Bool, total: Int,
@@ -253,9 +265,9 @@ extension ListView {
             // 卡面手势收口 MultiGridCardTail
             // （impl_list_multiselect 迁入 + 多选
             // 增量）：点按（展开/打开）/长按进多选/
-            // contextMenu（打开/置顶/删除，置顶与
-            // 删除先辞焦 AUD-A-07 经闭包注入；菜单
-            // 仅非多选态挂载，仲裁见修饰器头注）。
+            // 左滑揭示置顶/删除（置顶与删除先辞焦
+            // AUD-A-07 经闭包注入；揭示/仲裁见修饰
+            // 器头注）。
             .modifier(MultiGridCardTail(
                 memo: memo, store: multiSelect,
                 expand: expand,

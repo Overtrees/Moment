@@ -38,6 +38,10 @@ final class MultiSelectStore: ObservableObject {
     /// 最近一次多选导出的清单（名:字节,逗号序=
     /// 勾选呈现序）——桥场景与 Diag 的对账面。
     @Published var lastManifest = ""
+    /// 网格卡左滑揭示中的卡 id（单揭示协调单
+    /// 点：新卡揭示即关旧卡，与 List 左滑单开
+    /// 同口径；MultiGridCardTail 读写）。
+    @Published var gridRevealId: String?
     /// 已选格式（面板两段间传递）。
     var format = "md"
     /// PDF 生成器持有（PdfMaker 自持离屏 WebView，
@@ -667,16 +671,22 @@ struct MultiListRowTail: ViewModifier {
 }
 
 /// 网格卡手势修饰（自 squareCard 迁入并加多选
-/// 增量）：点按同列表语义；长按进多选——与
-/// contextMenu 的共存裁定：菜单仅在非多选态挂
-/// 载，长按识别（0.45s）先于系统菜单呈现把模
-/// 式切走、菜单随之卸下，不与进入手势抢呈现；
-/// 多选态下菜单整体不在（勾选/栏承担全部动
-/// 作）。原菜单三项（打开/置顶/删除）在非多选
-/// 态逐项保留、行为不变。
+/// 增量）：与竖屏 List 原生 swipeActions 一比
+/// 一对齐——左滑揭示置顶/删除双钮（单钮 74、
+/// 相贴无间隙、贴卡右缘、钮区按卡圆角裁剪；
+/// 钮宽随揭示进度生长、标签渐显；拖拽 1:1
+/// 跟指、超揭示宽橡皮筋阻尼、松手过半或
+/// flick 吸附、全滑不触发；横向占优约 10pt
+/// 判向、纵向滚动不误触；滚动/点按他处收
+/// 起、单开互斥）、长按 0.45s 进多选、点按
+/// 打开/勾选。原 contextMenu 长按呈现已退役
+/// （系统菜单赢长按、多选被遮蔽不可达）；菜
+/// 单三项由点按（打开）与左滑（置顶/删除）
+/// 覆盖，辅助功能等价入口经
+/// accessibilityActions 保留。状态走
+/// ObservableObject（@State 宏插件缺失口径）。
 struct MultiGridCardTail: ViewModifier {
     let memo: MemoItem
-    @EnvironmentObject private var langStore: LangStore
     @ObservedObject var store: MultiSelectStore
     let expand: (() -> Void)?
     let onOpen: () -> Void
@@ -684,84 +694,12 @@ struct MultiGridCardTail: ViewModifier {
     let onDelete: () -> Void
 
     func body(content: Content) -> some View {
-        content
-            .contentShape(Rectangle())
-            .onTapGesture {
-                if store.active {
-                    store.toggleFromRow(id: memo.id)
-                } else if let expand {
-                    expand()
-                } else {
-                    onOpen()
-                }
-            }
-            .onLongPressGesture(
-                minimumDuration: 0.45,
-                maximumDistance: 12) {
-                if !store.active {
-                    store.enterFromRow(id: memo.id)
-                }
-            } onPressingChanged: { pressing in
-                if !store.active {
-                    store.pressingId = pressing
-                        ? memo.id : nil
-                }
-            }
-            // 选中高亮挂卡面形状层（Selection-
-            // Tint 单点、方卡半径 grid 与卡面
-            // glassCard 同值；旧裸 Color 矩形底
-            // 已退役，见 MultiListRowTail 同注）。
-            .selectionTint(
-                store.selection.contains(memo.id),
-                radius: Radius.grid)
-            // 勾选框改位让位（同 MultiListRowTail
-            // 口径）：卡本体左内缩 32、右缘不动，
-            // 勾选框居让位带内垂直居中；同弹簧。
-            .padding(.leading, store.active ? 32 : 0)
-            .overlay(alignment: .leading) {
-                if store.active {
-                    MultiCheckCircle(
-                        selected: store.selection
-                            .contains(memo.id))
-                }
-            }
-            .scaleEffect(
-                store.pressingId == memo.id ? 0.98 : 1)
-            .animation(.spring(response: 0.22,
-                               dampingFraction: 0.8),
-                       value: store.pressingId)
-            .animation(.spring(response: 0.22,
-                               dampingFraction: 0.8),
-                       value: store.selection)
-            .animation(.spring(response: 0.22,
-                               dampingFraction: 0.8),
-                       value: store.active)
-            .contextMenu {
-                if !store.active {
-                    Button {
-                        onOpen()
-                    } label: {
-                        Label(Lang.t("list.open"),
-                              systemImage: Icons.pencil)
-                    }
-                    Button {
-                        onPin()
-                    } label: {
-                        Label(memo.pinned
-                              ? Lang.t("action.unpin")
-                              : Lang.t("action.pin"),
-                              systemImage: memo.pinned
-                                ? Icons.pinSlash
-                                : Icons.pin)
-                    }
-                    Button(role: .destructive) {
-                        onDelete()
-                    } label: {
-                        Label(Lang.t("action.delete"),
-                              systemImage: Icons.trash)
-                    }
-                }
-            }
+        MultiGridCardFace(
+            memo: memo, store: store,
+            expand: expand, onOpen: onOpen,
+            onPin: onPin, onDelete: onDelete) {
+            content
+        }
     }
 }
 

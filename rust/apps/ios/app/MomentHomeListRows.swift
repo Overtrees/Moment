@@ -21,6 +21,8 @@ extension ListView {
             nav.scroll.offset = d
         }
         StatusBarEngine.shared.inputChanged()
+        // 网格左滑揭示随滚动收起（原生同行为）。
+        if multiSelect.gridRevealId != nil { multiSelect.gridRevealId = nil }
     }
     func syncHomeSize(_ s: CGSize) {
         if s.width != nav.homeW { nav.homeW = s.width }
