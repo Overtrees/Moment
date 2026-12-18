@@ -6,11 +6,12 @@ import UIKit
 extension ListView {
     // ── 首页宽屏网格（Web 口径）──────────────────
     /// 网格形态：ScrollView + 组块纵排（3/4/5 列、
-    /// gap 14、容器上限 1240 居中、左右 24；框序
-    /// = 内距先于框——1240 含内距、内容宽 1192，
-    /// 与 Web border-box 同账，框缘与页眉收轴同
-    /// 为 (W−1240)/2，审计 L-1；五列档容器不放
-    /// 宽，保页眉收轴零改动对齐）；方卡 aspect 1/1、
+    /// gap 14、容器上限 DuoChrome.gridContainer
+    /// Cap 居中、左右 24；框序 = 内距先于框——
+    /// 封顶含内距（三列 856 内容 808 卡宽上限
+    /// 260、四/五列 1240 内容 1192），与 Web
+    /// border-box 同账，框缘与页眉收轴同消费
+    /// cap 令牌 (W−cap)/2）；方卡 aspect 1/1、
     /// radius 26；折叠组首卡叠卡呈现。左滑不可用，
     /// 长按菜单补删除/置顶。
     ///
@@ -116,7 +117,11 @@ extension ListView {
                     != .inline
                     ? duo.railContentReserve
                     : 24)
-                .frame(maxWidth: 1240)
+                .frame(maxWidth: duo.gridContainerCap)
+                .animation(.spring(
+                    response: 0.42,
+                    dampingFraction: 0.86),
+                    value: duo.gridContainerCap)
                 .padding(.bottom, 20)
             }
             .frame(maxWidth: .infinity)

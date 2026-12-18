@@ -1260,13 +1260,14 @@ if [ "$F30MR25CODE" = 0 ]; then
 else
   bad "F30-25 最小行高归零缺失/漂移（见上 F30-25 行）"
 fi
-# F30-15 网格框序（审计 L-1）：gridHome 段内左内距 24/右内距（24 或横屏竖栏预留）必须先于 1240 框（1240 含内距、
-# 框缘与页眉收轴同轴）；框在内距前即内外反、≥1288 档卡宽与同轴同偏。
+# F30-15 网格框序（审计 L-1；平滑公式改判：框宽改读 gridContainerCap
+# 令牌单点）：gridHome 段内左内距 24/右内距（24 或横屏竖栏预留）必须先于
+# cap 框（封顶含内距、框缘与页眉收轴同消费 cap 同轴）；框在内距前即内外反。
 GH30=$(awk '/var gridHome/,/private var gridColumns/' "$HOMEALL")
 p30=$(echo "$GH30" | grep -n 'padding(.leading, 24)' | head -1 | cut -d: -f1)
-f30=$(echo "$GH30" | grep -n 'frame(maxWidth: 1240)' | head -1 | cut -d: -f1)
+f30=$(echo "$GH30" | grep -n 'frame(maxWidth: duo.gridContainerCap)' | head -1 | cut -d: -f1)
 if [ -n "$p30" ] && [ -n "$f30" ] && [ "$p30" -lt "$f30" ]; then
-  ok "F30-15 网格框序内距先于框（1240 含内距）"
+  ok "F30-15 网格框序内距先于框（cap 含内距）"
 else
   bad "F30-15 网格框序反（内距在框外，≥1288 档偏 24/12）"
 fi
@@ -1333,24 +1334,27 @@ if census @e GHX30 "$GHX30" '.gridCellColumns(' =0F && [ -n "$t30" ] && [ -n "$g
 else
   bad "F30-18 网格结构漂移（标题入网格或 gridCellColumns 回潮）"
 fi
-# F30-19 列数推导逐档锁（fix_home_grid_land-scape；2026-12-17 二列网格改判：
-# 宽谓词 768→600、列数公式加 2 列档，血统 feat/grid-2col；2026-12-18 判定源
-# 改读窗宽 + 列数公式改三档 600/950/1600 改判，血统 fix/grid-landscape-3col）：
-# 列数与宽屏谓词只许出自 syncHomeSize 一处，判定源 = DuoChrome.winSize 窗宽单源
-# （≥1600 五列、≥950 四列、余三列；宽屏 = 宽≥600 或横屏且
-# 高 ≤560，与 base.css 网格媒体段同值；homeW 量测宽只供布局不作判定）。
-# 负对照：判定源回退量测宽或旧档公式回潮任一即红。
+# F30-19 列数推导逐档锁（fix_home_grid_land-scape；2026-12-17 二列网格改判，
+# 血统 feat/grid-2col；2026-12-18 判定源改读窗宽三档改判，血统
+# fix/grid-landscape-3col；同日平滑公式改判，血统 fix/grid-smooth-950）：
+# 列数公式单点 DuoChrome.gridCols（≥1600 五列；Duo 展开横/iPad 横屏形态
+# 谓词 gridForcedFour 强制四列；通用 ≥1130 四列连续点、余三列；三列容器
+# 封顶 gridContainerCap 856 卡宽上限 260），syncHomeSize 只消费派生；
+# 宽屏谓词 = 宽≥600 或横屏且高 ≤560，与 base.css 网格媒体段同值；
+# homeW 量测宽只供布局不作判定。负对照：950 旧阈值回潮、判定源回退
+# 量测宽、公式散布消费方任一即红。
 SHS30=$(awk '/func syncHomeSize/,/^    }/' "$HOMEALL")
-if census @e SHS30 "$SHS30" 'DuoChrome.shared.winSize' PF 'w.width >= 1600 ? 5' PF 'w.width >= 950 ? 4 : 3' PF 'w.width >= 600' PF 'w.height <= 560' PF @f \
-   "$HOMEALL" 'count: nav.homeCols' =1F @e LV "$LV" 'nav.homeCols = ' =1F; then
-  ok "F30-19 列数推导单点（逐档公式 + 写点/消费点各 1）"
+if census @e SHS30 "$SHS30" 'DuoChrome.shared.winSize' PF 'DuoChrome.shared.gridCols' PF 'w.width >= 600' PF 'w.height <= 560' PF @f \
+   MomentDuoRail.swift 'var gridCols' PF 'winSize.width >= 1600' PF 'winSize.width >= 1130' PF 'var gridForcedFour' PF 'var gridContainerCap' PF '856' PF @f \
+   "$HOMEALL" 'count: nav.homeCols' =1F '950 ? 4' =0F @e LV "$LV" 'nav.homeCols = ' =1F; then
+  ok "F30-19 列数推导单点（平滑公式 + 写点/消费点各 1）"
 else
   bad "F30-19 列数推导分叉（公式漂移或第二写点/消费点）"
 fi
 # F30-19b 网格形态 Diag 锁（fix_duo_unfolded_grid3）：宽窄/列数真变记 HOME grid 行，
 # Duo 展开 cols 判读面；列数逻辑本身由 F30-19 锁（三档公式、
 # 手机横屏三列档 land= 分面在行、winW/geoW 双口径在行、无条数门槛）。
-if census @e SHS30 "$SHS30" 'HOME grid wide=' PF 'cols=' PF 'land=' PF 'winW=' PF 'geoW=' PF; then
+if census @e SHS30 "$SHS30" 'HOME grid wide=' PF 'cols=' PF 'land=' PF 'winW=' PF 'geoW=' PF 'cap=' PF 'f4=' PF; then
   ok "F30-19b 网格形态 Diag（wide/cols/w/h 判读行）"
 else
   bad "F30-19b 网格 Diag 缺失（展开列数无判读面）"

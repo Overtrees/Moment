@@ -246,11 +246,16 @@ struct HomeFloatingHeader: View {
             .animation(.easeOut(duration: 0.18),
                        value: compactP >= 1)
         }
-        // ≥1280 页眉同轴（C-A4，Web W-4 定案）：横内
-        // 距 = (W−1240)/2 与网格容器边框盒同轴；未满
-        // 或未量测时 20（1280 时恰 20、无缝衔接）。
-        .padding(.horizontal, nav.homeW >= 1280
-            ? (nav.homeW - 1240) / 2 : 20)
+        // 页眉同轴（C-A4，Web W-4 定案）：横内距
+        // = (W−cap)/2 与网格容器边框盒同轴，cap
+        // 读 DuoChrome.gridContainerCap 单点（平
+        // 滑公式三列封顶 856 时收轴同步、896 宽
+        // 处恰 20 无缝衔接）；未超封顶或未量测
+        // 时 20。页眉结构与样式不动，仅收轴数值
+        // 源改令牌（同 Web 线 U 口径）。
+        .padding(.horizontal, nav.homeW > duo.gridContainerCap
+            ? max(20, (nav.homeW - duo.gridContainerCap) / 2)
+            : 20)
         .padding(.top, duo.chromeTopPad)
         // 框高随大屏令牌：82 基准框装不下放大后
         // 头像+顶距（iPad 93.6+22）会居中溢出吃

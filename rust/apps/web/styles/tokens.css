@@ -570,6 +570,17 @@
    令牌；五列档（≥1600）放宽 1560，余档 1240。 */
 :root { --container-cap: 1240px; }
 @media (min-width: 1600px) { :root { --container-cap: 1560px; } }
+/* 网格平滑封顶单源（2026-12-18 平滑公式，与 iOS
+   DuoChrome.gridContainerCap 同值）：三列档封顶
+   856 使卡宽上限 260（内容 808：(808−28)/3=260），
+   四列阈值 1130 为卡宽连续点（(1130−90)/4=260）；
+   ≥1130 封顶 1240、≥1600 放宽 1560。Web 无设备
+   形态谓词、纯窗宽同公式（Duo/iPad 横屏强制四列
+   为 iOS 设备谓词，Web 951/1024 窗走通用三列封
+   顶）。网格容器与页眉收轴同消费本令牌。 */
+:root { --grid-cap: 856px; }
+@media (min-width: 1130px) { :root { --grid-cap: 1240px; } }
+@media (min-width: 1600px) { :root { --grid-cap: 1560px; } }
 /* 子页列宽档位（见 --subpage-col 注）：断点同上、
    只认窗宽。 */
 @media (min-width: 700px) { :root { --subpage-col: 720px; --subpage-col-wide: 880px; } }
