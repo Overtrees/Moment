@@ -140,7 +140,12 @@ Web 子页头胶囊入栏形态，18:26 追加子页内容双列，
 - LIVE 真页面（本地 dist）：设置返回钮心距右缘 48、
   双列 appW=326、回收返回钮心 48 PASS。
 - verify_rustweb ALL PASS（含 §39 横屏锁与线 AD 断
-  言）；生产域定向探针随部署回填。
+  言）。部署戳 2b825c39a5：verify_live 39/39、
+  LIVE == ARCHIVE 字节全等；同字节本地 dist 真页面
+  探针 ALL PASS（设置返回钮心 48、双列 326/326、
+  回收返回钮心 48）。生产域浏览器探针受本地隧道
+  ERR_TUNNEL_CONNECTION_FAILED 阻断未取得，生产
+  字节与归档全等为据。
 
 ## 真机终判点（下版包）
 

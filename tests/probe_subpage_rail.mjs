@@ -118,7 +118,8 @@ if (LIVE) {
     const t = btns.find((b) => b.textContent.includes('设置'));
     if (t) t.click();
   });
-  await page.waitForTimeout(1200);
+  await page.waitForSelector('.editor-fab.left', { timeout: 15000 }).catch(() => {});
+  await page.waitForTimeout(600);
   await page.screenshot({ path: `${SHOT}/live-land-settings.png` });
   const back1 = await fab('.editor-fab.left');
   ok('live-settings back-center', !!back1 && Math.abs(back1.fromRight - 48) <= 1, JSON.stringify(back1));
@@ -135,7 +136,8 @@ if (LIVE) {
     const t = rows.find((b) => b.textContent.includes('回收'));
     if (t) t.click();
   });
-  await page.waitForTimeout(1200);
+  await page.waitForSelector('.editor-fab.left', { timeout: 15000 }).catch(() => {});
+  await page.waitForTimeout(600);
   await page.screenshot({ path: `${SHOT}/live-land-recycle.png` });
   const back2 = await fab('.editor-fab.left');
   ok('live-recycle back-center', !!back2 && Math.abs(back2.fromRight - 48) <= 1, JSON.stringify(back2));
