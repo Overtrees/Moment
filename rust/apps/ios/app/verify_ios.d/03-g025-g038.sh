@@ -1426,15 +1426,15 @@ else
   bad "F30-37 子页页头对齐漂移"
 fi
 # F30-38 双列内容宽谓词（线 AD 改判）：双列判定
-# 单点认内容可用宽 ≥2×260+槽距（不认方向），
+# 单点认内容可用宽 ≥2×290+槽距（不认方向），
 # 设置/回收/卡片三消费同谓词；内容框消费竖栏
 # 尾距补差防卡面钻钮下；双列扫描入 CI（展开
 # 竖/iPad 竖双列+折叠/手机竖屏单列负对照）。
 # 负对照口径：谓词改回档位判定（self==.large）
 # 或补差消费删去，本锁红。
-if census @f MomentSubpageLayout.swift 'minColumnWidth: CGFloat = 260' PF 'func twoColumn(' PF 'twoColumn(.wide, gutter: 28)' PF 'twoColumn(.wide, gutter: 20)' PF 'railTrailingExtra' PF 'twoCol=' PF 'usable=' PF \
+if census @f MomentSubpageLayout.swift 'minColumnWidth: CGFloat = 290' PF 'func twoColumn(' PF 'twoColumn(.wide, gutter: 28)' PF 'twoColumn(.wide, gutter: 20)' PF 'railTrailingExtra' PF 'twoCol=' PF 'usable=' PF \
    @f ../../../../.github/workflows/ios-simulator.yml 'settings_twocol_scan.py' P; then
-  ok "F30-38 双列内容宽谓词单点（260 下限+三消费同源+尾距补差+双列扫描入 CI）"
+  ok "F30-38 双列内容宽谓词单点（290 下限+三消费同源+尾距补差+双列扫描入 CI）"
 else
   bad "F30-38 双列内容宽谓词缺（minColumnWidth/twoColumn/补差/扫描步缺一）"
 fi

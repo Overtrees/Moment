@@ -546,7 +546,7 @@
    级/天气）内容特性不适合双列、保持单列。窄于
    阈值逐值单列。 */
 .page-content.cq { container-type: inline-size; }
-@container (min-width: 548px) {
+@container (min-width: 608px) {
     .set-groups { display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; align-items: start; }
     .set-g-appearance { grid-column: 1; grid-row: 1; }
     .set-g-data { grid-column: 2; grid-row: 1 / span 3; }
@@ -554,11 +554,11 @@
     .set-g-about { grid-column: 1; grid-row: 3; }
     .set-groups .page-gap { display: none; }
 }
-@container (min-width: 540px) {
+@container (min-width: 600px) {
     .recycle-entries, .gesture-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; border: none; border-radius: 0; overflow: visible; }
     .recycle-entries .about-div, .gesture-grid .about-div { display: none; }
     .recycle-entries .recycle-row, .gesture-grid .gesture-row { background: var(--glass-content-bg); backdrop-filter: var(--glass-content-filter); -webkit-backdrop-filter: var(--glass-content-filter); border: 0.5px solid var(--glass-content-border); border-radius: var(--radius-28); corner-shape: round; }
 }
-@container (min-width: 536px) {
+@container (min-width: 596px) {
     .lang-group { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 }

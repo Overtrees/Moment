@@ -129,7 +129,7 @@ if (LIVE) {
     const ra = a.getBoundingClientRect(); const rd = d.getBoundingClientRect();
     return { ax: ra.x, dx: rd.x, aw: ra.width, dw: rd.width, ay: ra.y, dy: rd.y };
   });
-  ok('live-settings twocol', !!groups && groups.dx > groups.ax + 200 && groups.aw >= 260, JSON.stringify(groups));
+  ok('live-settings twocol', !!groups && groups.dx > groups.ax + 200 && groups.aw >= 290, JSON.stringify(groups));
   await page.evaluate(() => {
     const rows = [...document.querySelectorAll('.set-row, .list-item')];
     const t = rows.find((b) => b.textContent.includes('回收'));
@@ -182,14 +182,14 @@ for (const safe of [0, 67]) {
     ok(`land-settings-${tag} back-top`, Math.abs(rects.back.y - 20) <= 1, `top=${rects.back.y}`);
     const titleCenter = safe + (rects.vw - 2 * safe) / 2;
     ok(`land-settings-${tag} title-center`, Math.abs(rects.title.cx - titleCenter) <= 1.5, `titleCx=${rects.title.cx.toFixed(2)} expect=${titleCenter}`);
-    ok(`land-settings-${tag} twocol`, rects.gData.x > rects.gAppearance.x + 200 && Math.abs(rects.gData.y - rects.gAppearance.y) <= 1 && rects.gAppearance.w >= 260 && rects.gData.w >= 260, `appX=${rects.gAppearance.x} dataX=${rects.gData.x} appW=${rects.gAppearance.w} dataW=${rects.gData.w}`);
+    ok(`land-settings-${tag} twocol`, rects.gData.x > rects.gAppearance.x + 200 && Math.abs(rects.gData.y - rects.gAppearance.y) <= 1 && rects.gAppearance.w >= 290 && rects.gData.w >= 290, `appX=${rects.gAppearance.x} dataX=${rects.gData.x} appW=${rects.gAppearance.w} dataW=${rects.gData.w}`);
     ok(`land-settings-${tag} twocol-leftstack`, Math.abs(rects.gTips.x - rects.gAppearance.x) <= 1 && Math.abs(rects.gAbout.x - rects.gAppearance.x) <= 1 && rects.gTips.y > rects.gAppearance.y && rects.gAbout.y > rects.gTips.y, `tipsX=${rects.gTips.x} aboutX=${rects.gAbout.x}`);
     await ctx.close();
   }
   { // 卡片页双列网格横屏
     const { page, ctx, rects } = await render(browser, cardGridBody, LAND, safe);
     await page.screenshot({ path: `${SHOT}/web-land-cardgrids-${tag}.png` });
-    ok(`land-cards-${tag} recycle-grid`, rects.r2.x > rects.r1.x + 200 && Math.abs(rects.r2.y - rects.r1.y) <= 1 && rects.r1.w >= 260, `r1x=${rects.r1.x} r2x=${rects.r2.x} r1w=${rects.r1.w}`);
+    ok(`land-cards-${tag} recycle-grid`, rects.r2.x > rects.r1.x + 200 && Math.abs(rects.r2.y - rects.r1.y) <= 1 && rects.r1.w >= 290, `r1x=${rects.r1.x} r2x=${rects.r2.x} r1w=${rects.r1.w}`);
     ok(`land-cards-${tag} gesture-grid`, rects.gr2.x > rects.gr1.x + 200 && Math.abs(rects.gr2.y - rects.gr1.y) <= 1, `gr1x=${rects.gr1.x} gr2x=${rects.gr2.x}`);
     ok(`land-cards-${tag} lang-grid`, rects.l2.x > rects.l1.x + 200 && Math.abs(rects.l2.y - rects.l1.y) <= 1, `l1x=${rects.l1.x} l2x=${rects.l2.x}`);
     await ctx.close();
