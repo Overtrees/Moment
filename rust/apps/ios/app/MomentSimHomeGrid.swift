@@ -516,9 +516,15 @@ extension ListView {
                         .windows.first(where: {
                             $0.isKeyWindow
                         })?.bounds ?? .zero
+                    // B 靶认部分可见：惯性落定后靶
+                    // 卡中心可贴近顶边（仍在卡面
+                    // 内可滑），不滚回误收卡 2 揭示。
+                    let minY: CGFloat =
+                        (phase == 8 && publishedB)
+                        ? 0 : 60
                     let onScreen = f.midX > 0
                         && f.midX < win.width
-                        && f.midY > 60
+                        && f.midY > minY
                         && f.midY < win.height - 20
                     if onScreen {
                         if f == lastFrame {
