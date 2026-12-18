@@ -64,7 +64,12 @@
 
 ## 部署复验
 
-（部署后回填：新戳、verify_live、探针批结果）
+- 合入 main `4bbf4b51` + 索引再生 `3189ea60`；CI moment-rust-web 50314490729 success（首轮 50313486626 红于文档索引计数 657≠658，已再生修复）。
+- 构建：dist 6.4M、wasm 3,655,360 B；新戳 `1e81d3d476`（wasm md5 前 10 位），归档 `~/workspace/moment-releases/1e81d3d476`（无 key 干净版）；staging 注入天气双 key 后部署 production（deployment 7c8cbdec），staging 用后销毁。
+- `verify_live --stamp 1e81d3d476`：双 key 核值 matches、index 剥 config 逐字节全等、files ok=25 bad=0、sw VERSION 一致；探针批（landscape_rail/edge_blur/safari_af/caret_visibility/caret_landing/imgcard_exif/card_menu/kb_dismiss_scroll_jitter）全 PASS，末行 `LIVE == ARCHIVE 1e81d3d476`。
+- 途中一处判读修复：`probe_kb_dismiss_scroll_jitter` 成功行缺 `ALL PASS` 词致 verify_live 误判红（探针检查本身全过），成功行对齐判据后复绿（同线 O 先例）。
+- 本地新 dist 探针批（部署前）：landscape_rail ALL PASS（修复前同探针 FAIL 1，负对照成立）、edge_blur ALL PASS、safari_af AF ALL PASS、caret_visibility ALL PASS（4 checks）、caret_landing ALL PASS、imgcard_exif ALL PASS、card_menu ALL PASS、avatar_align ALL PASS、language_card_gap 6/6、scroll_fling reversals=0、card_blank_kb gap=12、export_pdf_roundtrip ALL PASS、pdf_preview_fit ALL PASS、kb_dismiss_scroll_jitter ALL PASS。
+- 截图：`~/workspace/your_files/web-safari-af-20261218/`（af-todo、af-cjk、af-slash-insert、af-dual-1920）。
 
 ## 覆盖边界
 

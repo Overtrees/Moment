@@ -214,4 +214,4 @@ check('F caret line screenshot captured', true, caretClip);
 await browser.close();
 const bad = results.filter((r) => !r.ok);
 if (bad.length) { console.error('FAIL: ' + bad.map((b) => b.name).join('; ')); process.exit(1); }
-console.log('PASS all kb-dismiss scroll jitter checks');
+console.log('ALL PASS kb-dismiss scroll jitter checks');
