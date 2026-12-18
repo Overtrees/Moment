@@ -24,9 +24,15 @@ WF_SCENES=""
 if [ "$WF_TOUCH" = "1" ]; then
   WF_DIFF=$(git diff "$BASE" "$HEAD" -- .github/workflows/ios-simulator.yml 2>/dev/null || true)
   WF_SCENES="kb-corner2-weather,kb-corner2-search-dark,kb-corner2-weather-dark,bg-color-hold,kb-avoid-emptytail,linex-c1,home-grid-cols,watchdog-fg"
+  # 只认 diff 中 case 标签行点名的景（非任意提及）
+  WF_CASES=$(printf '%s' "$WF_DIFF" | grep -oE '^[+-][[:space:]]+[a-z0-9][a-z0-9*|-]*\)' | tr -d '+- )' | tr '|' '\n' | sort -u)
   while IFS=$'\t' read -r scene device core budget surfaces quarantine; do
     case "$scene" in ''|'#'*) continue;; esac
-    case "$WF_DIFF" in *"$scene"*) WF_SCENES="$WF_SCENES,$scene";; esac
+    case "
+$WF_CASES
+" in *"
+$scene
+"*) WF_SCENES="$WF_SCENES,$scene";; esac
   done < "$REG"
 fi
 OUT=""
