@@ -133,3 +133,10 @@
 - iOS 静态：STATIC ALL PASS（含 AE-EXPORT 1..4 + AE2 1..8、B16-1b 构建名单集合恒等 257 遍锚值随新文件入册更新）。
 - CI 定向轮：Web 轮与 iOS export_probe 消费方景（合入后以 CI 为准）。
 - 产物：`~/workspace/your_files/export-audit-20261218/` 下 ae2-html-render.png、ae2-callout-block.png、ae2-callout-atoms.png、ae2-md-std-render.png、ae2-pdf-render.png、ae2-sample.pdf、sample.html、sample.md。
+
+### 7.6 合入与部署账（2026-12-18 23:5x 收口）
+
+- 合入 main：合并提交 `8d14353f`（第一阶段 `b5179e4e` + 第二阶段 `06ff0cfc`），其后三笔修复 `0e4ce357`（§97/§100 锁改判）、`0b119457`（docs 索引再生）、`60de828b`（PdfDrawMd `headCell:` 标签补齐，根治 iOS 轮 `50317338657` 编译红）。
+- CI 双绿（main 头 `60de828b`）：Web 轮 `50320984426` success；iOS 轮 `50320985382` success（构建步过、模拟器景全过）。
+- Web 部署生产域：归档 `~/workspace/moment-releases/a17e34c713`（干净版无 key），staging 注入天气双 key 后部署 canopies-moment（production），staging 已销毁；`verify_live.py --stamp a17e34c713` 末行 `LIVE == ARCHIVE a17e34c713`（index 剥 config 逐字节、sw VERSION 一致、双 key 核值 matches、部署必跑档 39/39 PASS）。日志 `~/workspace/your_files/export-audit-20261218/verify-live-a17e34c713.log`。
+- iOS 修复随下版包（出包在 V/AD/AE 三线齐后启动，本线已齐）。
