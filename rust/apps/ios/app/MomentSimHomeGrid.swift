@@ -201,8 +201,13 @@ extension ListView {
                     where: { $0.id == "sim-many-6" })
                 switch phase {
                 case 1:
+                    // 回弹须无开史：快甩开后再关不算
+                    // 半程回弹（预测量含速度，原生
+                    // 同口径，驱动以慢拖判读）。
                     if has("HOME grid swipe close"
-                           + " id=sim-many-0"), pin0 {
+                           + " id=sim-many-0"), pin0,
+                       !has("HOME grid swipe open"
+                            + " id=sim-many-0") {
                         advance(
                             "gridswipe rebound PASS")
                     }

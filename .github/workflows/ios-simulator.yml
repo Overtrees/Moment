@@ -569,7 +569,7 @@ jobs:
             for rtry in 1 2 3; do
               grep -a -q "gridswipe rebound PASS" "$f" 2>/dev/null && break
               echo "idb swipe gridswipe rebound try$rtry $((TX+27)) $TY $((TX-27)) $TY"
-              idb ui swipe --udid "$UDID" "$((TX+27))" "$TY" "$((TX-27))" "$TY" || echo "idb swipe FAILED"
+              idb ui swipe --udid "$UDID" --duration 0.8 "$((TX+27))" "$TY" "$((TX-27))" "$TY" || echo "idb swipe FAILED"
               sleep 3
             done
             if ! grep -a -q "gridswipe rebound PASS" "$f" 2>/dev/null; then
