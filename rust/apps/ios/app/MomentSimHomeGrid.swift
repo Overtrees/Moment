@@ -140,6 +140,10 @@ extension ListView {
         var lastFrame: CGRect?
         var stable = 0
         var lastSnap = ""
+        // 帧通道兜底：注册对账摘行会清帧而
+        // 视图仍在屏（GeometryReader 不重发
+        // onAppear），靶发布认末知帧兜底。
+        var lastKnown: [String: CGRect] = [:]
         func targetId() -> String {
             switch phase {
             case 1, 2: return "sim-many-0"
@@ -299,9 +303,14 @@ extension ListView {
                         return
                     }
                 }
+                if let cur = rowFrameStore
+                    .frames[targetId()] {
+                    lastKnown[targetId()] = cur
+                }
                 if !published, nav.homeWide,
                    let f = rowFrameStore
-                       .frames[targetId()] {
+                       .frames[targetId()]
+                       ?? lastKnown[targetId()] {
                     let win = UIApplication.shared
                         .windows.first(where: {
                             $0.isKeyWindow
