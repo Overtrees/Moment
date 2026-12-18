@@ -425,6 +425,10 @@ jobs:
             rm -f "$CONTAINER/Documents/audit-md-${scene}.txt" "$CONTAINER/Documents/audit-mid4.txt"
             launch_app "$UDID" "$scene"
             case "$scene" in
+              watchdog-fg)
+                # 看门狗前台感知景：真钩子时序约 30s+，等 DONE 180s。
+                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 180 || true
+                bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}.png" || true ;;
               atom-tap-real)
                 # 多原子逐面真触摸：9 点逐一 idb tap，
                 # opened 型/id 与 expect 逐一对应断言。
@@ -934,6 +938,14 @@ jobs:
               P=$(grep -a -c "kbcardblank .* PASS" "audit-md-${scene}.txt" || true)
               echo "KB-CARD-BLANK pass=$P"
               [ "$P" = "7" ] && ! grep -a -q "kbcardblank .* FAIL" "audit-md-${scene}.txt" && echo "KB-CARD-BLANK PASS 7/7" || { echo "KB-CARD-BLANK FAIL"; exit 1; }
+            fi
+            if [ "$scene" = "watchdog-fg" ]; then
+              # 看门狗前台感知（线 W）：裁决表 6 + 计时 2 + 真钩子时序 3
+              # = 11 PASS 零 FAIL；后台挂起不响、前台真挂死仍响。
+              cat "audit-md-${scene}.txt" || true
+              P=$(grep -a -c "watchdogfg .* PASS" "audit-md-${scene}.txt" || true)
+              echo "WATCHDOG-FG pass=$P"
+              [ "$P" = "11" ] && ! grep -a -q "watchdogfg .* FAIL" "audit-md-${scene}.txt" && echo "WATCHDOG-FG PASS 11/11" || { echo "WATCHDOG-FG FAIL"; exit 1; }
             fi
             if [ "$scene" = "kb-avoid-emptytail" ]; then
               # 文末空段独占游程避让（线 W）：空段落焦上推达标+段帧在位

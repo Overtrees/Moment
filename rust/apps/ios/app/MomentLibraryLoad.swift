@@ -325,7 +325,7 @@ extension Library {
                              - loadT0) * 1000)
                         DiagLog.shared.log(.info,
                             "LAUNCH reload ok ms=\(reloadMs)")
-                        let ready = Clock.ms()
+                        let ready = foregroundMs()
                         // S5 快照补写：判定点快照回
                         // 填篇数/附件数 + BOOT snap
                         // 证据行（全量发布后取数，

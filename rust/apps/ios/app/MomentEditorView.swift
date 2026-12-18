@@ -196,6 +196,17 @@ struct EditorView: View {
         /// 界重试等就绪再裁决，单飞取消旧账。
         var followRetryWork: DispatchWorkItem?
         var followRetryLeft: Int = 0
+        /// reveal 链账（线 W）：一次推滚+复检链的
+        /// 序号与终局事实——logOnce 键带链序号，
+        /// 同键二次收敛/钳位终局不被去重吞（真机
+        /// 日志复检收敛与否不可判读的根因）；终局
+        /// 值供 exhausted 行对账。
+        var followChainSeq: Int = 0
+        var followChainRevealed = false
+        var followLastClampShort: CGFloat = 0
+        var followLastCaretBottom: CGFloat = 0
+        var followLastKbTop: CGFloat = 0
+        var followLastTarget: CGFloat = 0
         private var kbTokens: [NSObjectProtocol] = []
 
         init() {
@@ -353,19 +364,7 @@ struct EditorView: View {
         /// 80ms，动画期不逐帧重排）；落定值与旧口径
         /// （安全区逐帧收缩框高）的稳态避让量一致。
         @Published var kbPad: CGFloat = 0
-        private var kbPadWork: DispatchWorkItem?
-        func settleKbPad(_ sb: CGFloat) {
-            kbPadWork?.cancel()
-            let work = DispatchWorkItem { [weak self] in
-                guard let self, self.kbPad != sb else {
-                    return
-                }
-                self.kbPad = sb
-            }
-            kbPadWork = work
-            DispatchQueue.main.asyncAfter(
-                deadline: .now() + 0.08, execute: work)
-        }
+        var kbPadWork: DispatchWorkItem?
         /// 斜杠/链接面板内容实测高（面板内 VStack
         /// onGeometryChange 回写，任务22 改内容高口
         /// 径与 menuPanelH 同机制）：帧高 = min(内
