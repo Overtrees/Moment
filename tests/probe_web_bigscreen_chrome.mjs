@@ -55,7 +55,10 @@ const tiers = [
   { name: 'duo669', w: 669, h: 951, scale: 1.18 },
   { name: 'foldopen768', w: 768, h: 1024, scale: 1.18 },
   { name: 'tablet884', w: 884, h: 1100, scale: 1.18 },
+  { name: 'duo951', w: 951, h: 669, scale: 1.18 },
+  { name: 'ipad1024', w: 1024, h: 768, scale: 1.3 },
   { name: 'pc1280', w: 1280, h: 800, scale: 1.3 },
+  { name: 'pc1600', w: 1600, h: 900, scale: 1.3 },
   { name: 'ultra2560', w: 2560, h: 1440, scale: 1.3 },
   { name: 'landscape844', w: 844, h: 390, scale: 1 },
 ];

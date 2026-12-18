@@ -1,9 +1,10 @@
 // 首页网格列数探针（feat/grid-2col，2026-12-17 二列网格；
-// 2026-12-18 横屏恒三列）：现行 styles 渲染首页容器夹具，
+// 2026-12-18 三档公式）：现行 styles 渲染首页容器夹具，
 // 多档视口断言列数公式（宽≥600 或横屏 h≤560 入网格；
-// ≥1100 四列、手机横屏或 ≥768 三列、竖屏余二列，与 iOS
-// syncHomeSize 同值），并复验搜索形态谓词不随网格动
-// （669 竖屏搜索仍原地展开面、横屏粗指针竖栏面独立）。
+// ≥1600 五列、≥950 四列、余三列，与 iOS syncHomeSize
+// 同值），并复验搜索形态谓词不随网格动（669 竖屏搜索
+// 仍原地展开面、横屏粗指针竖栏面独立）。边界档
+// 949/950、1599/1600 卡宽跳变由 ok 行数值留账。
 // 自服务：node tests/probe_home_grid_cols.mjs
 import { readFileSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
@@ -31,11 +32,17 @@ const tiers = [
   { name: 'duo-fold466', w: 466, h: 951, cols: 0 },
   { name: 'split554', w: 554, h: 900, cols: 0 },
   { name: 'edge599', w: 599, h: 900, cols: 0 },
-  { name: 'edge600', w: 600, h: 900, cols: 2 },
-  { name: 'duo-open669', w: 669, h: 951, cols: 2 },
-  { name: 'edge767', w: 767, h: 900, cols: 2 },
+  { name: 'edge600', w: 600, h: 900, cols: 3 },
+  { name: 'duo-open669', w: 669, h: 951, cols: 3 },
+  { name: 'edge767', w: 767, h: 900, cols: 3 },
   { name: 'edge768', w: 768, h: 1024, cols: 3 },
+  { name: 'edge949', w: 949, h: 1000, cols: 3 },
+  { name: 'edge950', w: 950, h: 1000, cols: 4 },
+  { name: 'duo-land951', w: 951, h: 669, cols: 4 },
   { name: 'pc1100', w: 1100, h: 800, cols: 4 },
+  { name: 'ipad1180', w: 1180, h: 820, cols: 4 },
+  { name: 'edge1599', w: 1599, h: 900, cols: 4 },
+  { name: 'pc1600', w: 1600, h: 900, cols: 5 },
   { name: 'land667', w: 667, h: 375, cols: 3 },
   { name: 'land734', w: 734, h: 372, cols: 3 },
   { name: 'land852', w: 852, h: 393, cols: 3 },
@@ -78,17 +85,52 @@ for (const t of tiers) {
     ok(p + '单列时间线（非网格）', m.display !== 'grid', JSON.stringify(m));
   } else {
     ok(p + `网格 ${t.cols} 列`, m.display === 'grid' && m.tracks === t.cols && (LIVE || m.inFirstRow === t.cols), JSON.stringify(m));
-    // 卡宽舒适带：竖屏宽档 200–360；手机横屏恒三列档卡宽随可用宽
-    // 收窄（667 横屏约 175，用户裁定接受），只锁下限防塌陷。
+    // 卡宽舒适带 160–360 全档（600 三列约 175、667 横屏约
+    // 175，用户裁定接受；边界跳变数值由本行留账）。
     if (!LIVE) {
-      const land = t.w > t.h && t.h <= 560;
-      ok(p + (land ? '横屏卡宽 ≥160' : '卡宽在舒适带 200–360'),
-        land ? (m.cardW >= 160 && m.cardW <= 360) : (m.cardW >= 200 && m.cardW <= 360),
+      ok(p + '卡宽在舒适带 160–360',
+        m.cardW >= 160 && m.cardW <= 360,
         String(m.cardW));
     }
   }
   ok(p + '搜索钮在位（形态谓词独立）', m.searchVisible, JSON.stringify(m));
   await page.screenshot({ path: path.join(SHOT, `${t.name}.png`) });
+  await ctx.close();
+}
+
+// 旋转/缩放瞬态：同页逐档改视口（含横竖互换），≥600 全程
+// 不得闪单列中间态，落定列数逐档同公式；页眉缘-网格缘
+// 差值（.page-title 内距 vs 容器边框盒左缘）逐档量测。
+if (!LIVE) {
+  const ctx = await browser.newContext({ viewport: { width: 402, height: 874 }, hasTouch: true, isMobile: true });
+  const page = await ctx.newPage();
+  await page.setContent(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>${css}</style></head><body>${body}</body></html>`);
+  const steps = [
+    { w: 402, h: 874, cols: 0 }, { w: 874, h: 402, cols: 3 },
+    { w: 599, h: 900, cols: 0 }, { w: 600, h: 900, cols: 3 },
+    { w: 949, h: 1000, cols: 3 }, { w: 950, h: 1000, cols: 4 },
+    { w: 1599, h: 900, cols: 4 }, { w: 1600, h: 900, cols: 5 },
+    { w: 852, h: 393, cols: 3 }, { w: 402, h: 874, cols: 0 },
+  ];
+  for (const s of steps) {
+    await page.setViewportSize({ width: s.w, height: s.h });
+    await page.waitForTimeout(120);
+    const m = await page.evaluate(() => {
+      const c = document.getElementById('container');
+      const cs = getComputedStyle(c);
+      const tracks = cs.gridTemplateColumns && cs.gridTemplateColumns !== 'none'
+        ? cs.gridTemplateColumns.split(' ').filter(Boolean).length : 0;
+      const cap = getComputedStyle(document.documentElement).getPropertyValue('--container-cap').trim();
+      return { display: cs.display, tracks, cap, contLeft: Math.round(c.getBoundingClientRect().left * 10) / 10 };
+    });
+    const p = `resize ${s.w}x${s.h} `;
+    if (s.cols === 0) ok(p + '单列', m.display !== 'grid', JSON.stringify(m));
+    else ok(p + `落定 ${s.cols} 列不闪单列`, m.display === 'grid' && m.tracks === s.cols, JSON.stringify(m));
+    if (s.w >= 1280) {
+      const expectLeft = (s.w - parseFloat(m.cap)) / 2;
+      ok(p + '网格缘=收轴缘（差值 0）', Math.abs(m.contLeft - expectLeft) < 1.5, `left=${m.contLeft} expect=${expectLeft} cap=${m.cap}`);
+    }
+  }
   await ctx.close();
 }
 await browser.close();

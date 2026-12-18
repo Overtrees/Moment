@@ -31,9 +31,9 @@ extension ListView {
         // 量测尺寸兜底，winSize 变化由 body onChange 重派生。
         let win = DuoChrome.shared.winSize
         let w = win.width > 0 ? win : s
-        // 手机横屏谓词（与 homeForm 同界）：横屏恒三列。
+        // 手机横屏谓词（与 homeForm 同界）：横屏保底入网格。
         let land = w.width > w.height && w.height <= 560
-        // 宽谓词 600 与 chromeScale 1.18 同界（二列网格，Web 同值）。
+        // 宽谓词 600 与 chromeScale 1.18 同界（网格入口，Web 同值）。
         let wide = w.width >= 600 || land
         let prevWide = nav.homeWide
         let prevCols = nav.homeCols
@@ -43,10 +43,10 @@ extension ListView {
             // 新容器重挂后直读真值（fix_home_regressions_0957）。
             nav.scroll.offset = 0
         }
-        // 列数公式（按窗宽）：1100 四列、手机横屏或 768
-        // 三列、竖屏余二列；Web 同值。切换走布局动画。
-        let cols = w.width >= 1100 ? 4
-            : (land || w.width >= 768 ? 3 : 2)
+        // 列数公式（按窗宽）：1600 五列、950 四列、余
+        // 三列（手机横屏同落三列）；Web 同值。切换走布局动画。
+        let cols = w.width >= 1600 ? 5
+            : (w.width >= 950 ? 4 : 3)
         if cols != nav.homeCols {
             withAnimation(.spring(
                 response: 0.42,

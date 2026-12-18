@@ -198,7 +198,7 @@
 - `fix_gc_scene_step5_adjudicate.md` — fix_gc_scene_step5_adjudicate — attachment_gc_roundtrip 步 5 裁定与注册表残留根治
 - `fix_glass_blur_census.md` — 玻璃模糊全面排查与根治（fix_glass_blur_census）
 - `fix_glass_showthrough_16.md` — 玻璃透出率再改判：三档统一 16%（fix/glass-showthrough-16）
-- `fix_grid_landscape_3col_20261218.md` — 首页网格判定源改窗宽 + 手机横屏恒三列（2026-12-18）
+- `fix_grid_landscape_3col_20261218.md` — 首页网格判定源改窗宽 + 列数三档公式（2026-12-18）
 - `fix_heading_gap_20261210.md` — 三档标题上下留白过大修复（2026-12-10）
 - `fix_home_card_spacing.md` — 首页竖屏卡片间距调优：图/文子列交界间距放大根治 + 同族排查（2026-11-27）
 - `fix_home_grid_landscape.md` — 首页网格横屏根治（标题占列 / 卡不满 3 列）+ iPad 同查 + 列表卡间距改判 12

@@ -160,7 +160,7 @@
            封顶+margin auto，媒体只管网格列数；窄屏
            100%<1240 逐值不变。 */
         width: 100%;
-        max-width: 1240px;
+        max-width: var(--container-cap);
         margin-inline: auto;
         padding: 46px 16px calc(20px + env(safe-area-inset-bottom));
     }
@@ -502,13 +502,13 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
 
 
 /* Mynote 专属看板密度：窄屏竖屏保留时间线胶囊；宽≥600 与横屏切换为方形笔记卡网格。
-   列数公式与 iOS syncHomeSize 同值（2026-12-17 二列网格、2026-12-18 横屏恒三列）：
-   ≥1100 四列、手机横屏或 ≥768 三列、竖屏余二列；
+   列数公式与 iOS syncHomeSize 同值（2026-12-18 三档公式）：
+   ≥1600 五列、≥950 四列、余三列（手机横屏同落三列）；
    600 与 chromeScale 1.18 档同界。 */
 @media (min-width: 600px), (orientation: landscape) and (max-height: 560px) {
     .container {
         display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-columns: repeat(3, minmax(0, 1fr));
         align-items: start;
         gap: 14px;
         padding-left: 24px;
@@ -747,32 +747,24 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
 }
 
 
-/* 3 列阈值 768（2026-12-17 二列网格：竖屏 600–767 二列、768 起三列，与 iOS 同值）。 */
-@media (min-width: 768px) {
-    .container {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-}
-
-/* 手机横屏恒三列（2026-12-18，与 iOS syncHomeSize land 档同谓词）：
-   横屏且高≤560 不论宽档恒三列（667 小屏横屏含在内）；置于 1100
-   档之前，≥1100 仍四列。 */
-@media (orientation: landscape) and (max-height: 560px) {
-    .container {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-}
-
-/* 4 列阈值 1100（2026-12-10 网格优化，与 iOS
-   syncHomeSize 同值）：1280 才切时容器 1240 封顶
-   令卡宽恒 388、1280 单步跳 287.5（−26%）；1100
-   切入后卡宽全程 245.8–287.5 窄带。列切换过渡：
+/* 4 列阈值 950（2026-12-18 三档公式，与 iOS
+   syncHomeSize 同值）：Duo 展开横 951、iPad 横
+   1024–1366 四列。列切换过渡：
    grid-template-columns 不可插值，卡面以 transform
    /opacity 短过渡承接重排感知（reduced-motion
    全局规则已覆盖）。 */
-@media (min-width: 1100px) {
+@media (min-width: 950px) {
     .container {
         grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+/* 5 列阈值 1600（2026-12-18 三档公式）：容器上限
+   令牌 --container-cap 同档放宽 1560，页眉收轴
+   同源消费、框缘对齐不变。 */
+@media (min-width: 1600px) {
+    .container {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
     }
 }
 .container .swipe-wrapper,
@@ -869,12 +861,12 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
        走 .page-title.compact 自有内距（特异度更高），不受此
        规则影响。 */
     .page-title {
-        padding-left: calc((100vw - 1240px) / 2);
-        padding-right: calc((100vw - 1240px) / 2);
+        padding-left: calc((100vw - var(--container-cap)) / 2);
+        padding-right: calc((100vw - var(--container-cap)) / 2);
     }
     .glass-search-trigger,
     .glass-search-panel {
-        right: calc((100vw - 1240px) / 2);
+        right: calc((100vw - var(--container-cap)) / 2);
     }
 }
 
