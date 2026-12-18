@@ -23,18 +23,62 @@ extension RunCoordinator {
             let id = seg.block.id
             let off = min(seg.range.location,
                           tv.textStorage.length)
-            guard let loc = lm.location(docStart,
-                                        offsetBy: off),
-                  let frag = lm.textLayoutFragment(
-                      for: loc)
-                    ?? lm.textLayoutFragment(
-                        for: lm.documentRange
-                            .endLocation)
-            else { continue }
+            let font = segmentFont(at: off, tv: tv)
+            // 段首在文档末（off==length）时以末字
+            // 位置取片段（endLocation 无片段可取）；
+            // 空文档（空段独占游程的常态）无任何
+            // 片段，按文本容器内距合成帧（光标渲
+            // 染落点同位）。
+            let locOff = off == tv.textStorage.length
+                && tv.textStorage.length > 0
+                ? off - 1 : off
+            let frag = lm.location(docStart,
+                                   offsetBy: locOff)
+                .flatMap {
+                    lm.textLayoutFragment(for: $0)
+                }
+            guard let frag else {
+                let h = font?.lineHeight
+                    ?? RunStyle
+                        .emptyParagraphLineHeight
+                let r = CGRect(
+                    x: tv.textContainerInset.left,
+                    y: tv.textContainerInset.top,
+                    width: 0, height: h)
+                frames[id] = r
+                if let font {
+                    centers[id] = r.minY
+                        + font.ascender
+                        - (font.ascender
+                           + font.descender) / 2
+                }
+                continue
+            }
             let fs = lm.offset(
                 from: docStart,
                 to: frag.rangeInElement.location)
-            let font = segmentFont(at: off, tv: tv)
+            // 段首落在片段末界之后（文末空段）：
+            // 空行在末片段之下合成，不取末行帧
+            // 冒充（末行属前段、帧位重叠）。
+            if off >= fs + frag.characterRange.length {
+                let h = font?.lineHeight
+                    ?? RunStyle
+                        .emptyParagraphLineHeight
+                let r = CGRect(
+                    x: frag.layoutFragmentFrame.origin.x
+                        + tv.textContainerInset.left,
+                    y: frag.layoutFragmentFrame.maxY
+                        + tv.textContainerInset.top,
+                    width: 0, height: h)
+                frames[id] = r
+                if let font {
+                    centers[id] = r.minY
+                        + font.ascender
+                        - (font.ascender
+                           + font.descender) / 2
+                }
+                continue
+            }
             let line = frag.textLineFragments
                 .first(where: {
                     let s = fs

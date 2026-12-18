@@ -35,7 +35,7 @@ extension AuditMdRunner {
                 }
             }
         step(0.9) {
-            var blocks: [BlockState] = (0..<12).map {
+            var blocks: [BlockState] = (0..<30).map {
                 self.para("kbe-fill-\($0)",
                     "填充段落第\($0)行，用于把文末压到屏幕下半部。")
             }
@@ -47,18 +47,18 @@ extension AuditMdRunner {
             self.ed.focusBlockId = nil
         }
         stepWait(10, {
-            self.ed.tvForBlock("kbe-fill-11")?.window
+            self.ed.tvForBlock("kbe-fill-29")?.window
                 != nil
-                && (self.ed.tvForBlock("kbe-fill-11")?
+                && (self.ed.tvForBlock("kbe-fill-29")?
                     .delegate as? RunCoordinator)?
-                    .segmentFrames["kbe-fill-11"] != nil
+                    .segmentFrames["kbe-fill-29"] != nil
         }) { ok in
             guard ok,
                   let tv = self.ed
-                      .tvForBlock("kbe-fill-11"),
+                      .tvForBlock("kbe-fill-29"),
                   let rc = tv.delegate
                       as? RunCoordinator,
-                  let f = rc.segmentFrames["kbe-fill-11"]
+                  let f = rc.segmentFrames["kbe-fill-29"]
             else {
                 self.log("kbemptytail target tv=nil FAIL")
                 return
@@ -94,9 +94,9 @@ extension AuditMdRunner {
         stepWait(120, {
             KbAvoidProbe.kbTop > 0
                 && (self.ed.editingBlockId
-                    == "kbe-fill-11"
+                    == "kbe-fill-29"
                     || self.ed.focusBlockId
-                        == "kbe-fill-11")
+                        == "kbe-fill-29")
         }) { ok in
             self.log("kbemptytail tapped"
                 + " ok=\(ok ? 1 : 0)"
@@ -119,20 +119,35 @@ extension AuditMdRunner {
                 self.log("kbemptytail blank none FAIL")
                 return
             }
-            let docEnd = sv.convert(
-                CGPoint(x: 0,
-                        y: sv.contentSize.height
-                            - (40 + ui.kbPad)),
-                to: nil)
-            let dy = docEnd.y
-                - (KbAvoidProbe.kbTop - 20)
-            if abs(dy) > 1 {
-                sv.setContentOffset(
-                    CGPoint(
-                        x: sv.contentOffset.x,
-                        y: sv.contentOffset.y + dy),
-                    animated: false)
+            // 空段光标底置键盘顶下 40（须真补推
+            // 才达目标线，verified 终局才有推滚
+            // 链可记）：段帧在位按帧底精确定位；
+            // 帧缺失（修复前复现面）滚至 maxY
+            // 使光标沉键盘后、visible 判红。
+            let adj = sv.adjustedContentInset
+            let maxY = max(-adj.top,
+                sv.contentSize.height
+                    + adj.bottom - sv.bounds.height)
+            var dy: CGFloat = 0
+            var docEndY: CGFloat = -1
+            if let tv = self.ed.tvForBlock("kbe-empty"),
+               let rc = tv.delegate
+                   as? RunCoordinator,
+               let f = rc.segmentFrames["kbe-empty"] {
+                let fb = tv.convert(f, to: nil).maxY
+                docEndY = fb
+                dy = fb - (KbAvoidProbe.kbTop + 40)
+            } else {
+                dy = maxY - sv.contentOffset.y
             }
+            let target = min(
+                max(sv.contentOffset.y + dy, -adj.top),
+                maxY)
+            sv.setContentOffset(
+                CGPoint(x: sv.contentOffset.x,
+                        y: target),
+                animated: false)
+            let docEnd = CGPoint(x: 0, y: docEndY)
             let y = KbAvoidProbe.kbTop - 16
             self.log("kbemptytail blank"
                 + " x=76"
