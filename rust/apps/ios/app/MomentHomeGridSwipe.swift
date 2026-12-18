@@ -100,6 +100,11 @@ struct MultiGridCardFace<Content: View>: View {
             card
                 .offset(x: swipe.dragX)
         }
+        // 卡面左移按格界裁剪（原生 List 单元
+        // 同口径）：不溢出格外、不压相邻卡；
+        // 内容卡无投影，裁剪不损卡面。
+        .clipShape(RoundedRectangle(
+            cornerRadius: Radius.grid))
         .gesture(swipeDrag)
         .onChange(of: store.active) { _, _ in
             closeReveal()

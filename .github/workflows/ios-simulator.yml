@@ -507,7 +507,12 @@ jobs:
                 echo "idb swipe gridswipe dist=$dist dur=${dur:-def} $rot $SX $SY $EX $EY win ${WW}x${WH}"
                 if [ -n "$dur" ]; then idb ui swipe --udid "$UDID" --duration "$dur" "$SX" "$SY" "$EX" "$EY" || idb ui swipe --udid "$UDID" "$SX" "$SY" "$EX" "$EY" || echo "idb swipe FAILED"; else idb ui swipe --udid "$UDID" "$SX" "$SY" "$EX" "$EY" || echo "idb swipe FAILED"; fi
                 sleep 2
-                idb ui describe-all --udid "$UDID" > "/tmp/ax-${scene}-cur.txt" 2>&1 || true
+                for axtry in 1 2 3 4 5 6; do
+                  idb ui describe-all --udid "$UDID" > "/tmp/ax-${scene}-cur.txt" 2>&1 || true
+                  grep -q "AXLabel" "/tmp/ax-${scene}-cur.txt" && break
+                  echo "ax describe retry $axtry"
+                  sleep 2
+                done
                 cp "/tmp/ax-${scene}-cur.txt" "audit-ax-${scene}-swipe-${rot}.txt" 2>/dev/null || true
                 bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-swipe-${rot}.png" || true
                 C=$(python3 /tmp/axfind.py "/tmp/ax-${scene}-cur.txt" "删除|Delete" || true)
@@ -580,7 +585,7 @@ jobs:
             swipe_lr 260 "" || { echo "GRIDSWIPE FAIL reveal2"; cp "/tmp/ax-${scene}-cur.txt" "audit-ax-${scene}-fail2.txt" 2>/dev/null || true; bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-fail2.png" || true; cat "$f" || true; grep -a -E "删除|取消置顶|Delete|Unpin" "/tmp/ax-${scene}-cur.txt" | head -5 || true; return 1; }
             cp "/tmp/ax-${scene}-cur.txt" "audit-ax-${scene}-2.txt" 2>/dev/null || true
             bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-reveal.png" || true
-            tap_ax "取消置顶|Unpin" || return 1
+            tap_ax "取消置顶|Unpin|Cancel" || return 1
             echo "$CW" > /tmp/grid-btnw.txt
             echo "GRIDSWIPE btnw=$CW"
             wait_verify "gridswipe pin PASS" || return 1
