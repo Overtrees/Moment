@@ -590,6 +590,13 @@ extension ListView {
                 .isEnabled == true ? 1 : 0
             let scrollEn = sv?.isScrollEnabled
                 == true ? 1 : 0
+            let recN = sv?.gestureRecognizers?
+                .count ?? -1
+            let hPan = sv?.gestureRecognizers?
+                .first {
+                    $0 is UIPanGestureRecognizer
+                        && $0 !== sv?.panGestureRecognizer
+                }?.state.rawValue ?? -1
             let wide = nav.homeWide ? 1 : 0
             let tgtY = Int(rowFrameStore
                 .frames["sim-many-3"]?.midY ?? -1)
@@ -600,6 +607,8 @@ extension ListView {
                 + " pan=\(pan)"
                 + " panEn=\(panEn)"
                 + " scrollEn=\(scrollEn)"
+                + " recN=\(recN)"
+                + " hPan=\(hPan)"
                 + " scrollOff=\(Int(nav.scroll.offset))"
                 + " tgtY=\(tgtY)"
                 + " wide=\(wide)"

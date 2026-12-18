@@ -440,6 +440,9 @@ struct GridPanBridge: UIViewRepresentable {
             tapG.require(toFail: pan)
             sv.addGestureRecognizer(tapG)
             tap = tapG
+            DiagLog.shared.log(.info,
+                "HOME grid panbridge install"
+                + " src=grid")
         }
 
         private func cardId(at loc: CGPoint)
@@ -456,6 +459,10 @@ struct GridPanBridge: UIViewRepresentable {
                 candidateId = cardId(
                     at: touch.location(in: nil))
                 axis2Logged = false
+                DiagLog.shared.log(.trace,
+                    "HOME grid panbridge recv cand="
+                    + "\(candidateId ?? "nil")"
+                    + " src=grid")
             }
             return true
         }
@@ -470,6 +477,11 @@ struct GridPanBridge: UIViewRepresentable {
             }
             let t = pan.translation(in: sv)
             let horizontal = abs(t.x) >= abs(t.y)
+            DiagLog.shared.log(.trace,
+                "HOME grid panbridge begin horiz="
+                + "\(horizontal ? 1 : 0)"
+                + " tx=\(Int(t.x)) ty=\(Int(t.y))"
+                + " src=grid")
             if horizontal {
                 store.gridSwipeState(for: id)
                     .beginHorizontalDrag(id: id)

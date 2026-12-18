@@ -517,6 +517,8 @@ jobs:
             GE=$(echo "$V" | sed -E 's/.*gridHidExcursion=([0-9-]+).*/\1/'); GP=$(echo "$V" | sed -E 's/.*gridPanSeen=([0-9]+).*/\1/')
             PD=$(echo "$V" | sed -E 's/.*progDelta=([0-9-]+).*/\1/'); LE=$(echo "$V" | sed -E 's/.*listHidExcursion=([0-9-]+).*/\1/'); LP=$(echo "$V" | sed -E 's/.*listPanSeen=([0-9]+).*/\1/')
             echo "SCROLLDISC gate gridExc=$GE gridPan=$GP prog=$PD listExc=$LE listPan=$LP"
+            cp "$CONTAINER/Library/Application Support/diag/today.json" "sim-diag-${scene}.json" 2>/dev/null || find "$CONTAINER" -name today.json -exec cp {} "sim-diag-${scene}.json" \; 2>/dev/null || true
+            grep -a -o 'HOME grid panbridge[^"]*\|HOME grid swipe axis[^"]*\|APP home scrollprobe attach[^"]*' "sim-diag-${scene}.json" 2>/dev/null | head -40 || true
             [ "$GE" -ge 100 ] && [ "$GP" = "1" ] && [ "$PD" = "200" ] && [ "$LE" -ge 100 ] && [ "$LP" = "1" ] && echo "SCROLLDISC PASS" || { echo "SCROLLDISC FAIL gate"; return 1; }
           }
           run_grid_swipe() {
