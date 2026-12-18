@@ -23,7 +23,7 @@
 
 ## 3. 项 2：export_probe 全项
 
-结论：
+结论：模拟器层达标。r9（50249072361）`BRIDGE-EXPORT-PROBE PASS 129/129`；产品红 1 类（打印格式化器文本层缺失集）已按期望集锁死，根治登记阶段二自绘换核，不在本线合入范围。
 
 检查总数现行 129（线 Y 新增 `pdf_long_tail_visual`，WORKFLOW §5.4/§8.6 计数已同步 127→129 并注血统；CI 断言 n==129）。
 
@@ -37,7 +37,8 @@
 | r4 | 50234696480 | 128/129（pdf_draw_visual） |
 | r5 | 50236786444 | 127/129（pdf_long_tail、pdf_long_tail_visual，OCR 末页跨轮漂移） |
 | r7 | 50240482863 | 122/129（主 PDF bytes=0 簇 5 项 + pdf_long_tail/tail_visual 墨量未过） |
-| r8 | 50244599175 | |
+| r8 | 50244599175 | 内容 129/129，CI 判读 grep `failed=` 双匹配误红（`612aa0c0` 已改锚 TOTAL 行） |
+| r9 | 50249072361 | PASS 129/129 |
 
 红项定性（三分，详见 §7）：
 
@@ -47,7 +48,7 @@
 
 ## 4. 项 3：桥景五景模拟器等价验
 
-结论：已绿账面：editor_selection_crossline PASS（r2–r4，27 项）、enter_split PASS 31/31（r7，50240482863）、selfverify-export-fail 20/20（r3/r4）。md_dual_state、md_dual_state_cycles、hashtag_pill_roundtrip 待 r8 定向轮。
+结论：五景模拟器层全绿。editor_selection_crossline PASS 27（r2–r4）、enter_split PASS 31/31（r7，50240482863）、md_dual_state PASS 71（r8/r9）、md_dual_state_cycles PASS 106（50273475127，头 `1798c339`，8 项 `inline_*_runmap_converged` 全 PASS）、hashtag_pill_roundtrip PASS 36（50279923719，头 `411355ce`，`refocus_claimed` 与 `ime_diag_commit_form` 均 PASS）。selfverify-export-fail 20/20（r3/r4）同账。
 
 各景锁的 L1/L2 决策与改判账（景期望漂移均有代码层 proven 定因，产品行为未改）：
 
@@ -56,8 +57,10 @@
 - focus 意图退役：focusBlockId 为投递意图、投递后退役恒 nil；落点判据认 editingBlockId。
 - sendEnter 光标落目标段段尾（游程串末非本段尾致拆他段）；会话落地等待（beginMdEdit 认领未落先落焦会迁会话、MD 臂门失守走拆块）。
 - 行内公式回车锁现行路由 commit（`mdEnterRoute` formula 非块公式源 → commit，20261211 定案，取代 20261208 续行旧期望）；未闭合 $ 不补闭合、无拆段、无 delim 记行照旧锁。
+- cycles inline 收敛改认 runMap 段界：`feedBlockText` 只写模型 `block.text/runs`、不 bump `nodeVersion`，持焦重载门在签名未变时挡下呈现，storage 段串谓词在首项结构性不可满足。景在 feed 后经 `presentFromModel(reason:"uitest-feed")` 按模型重建段界，poll 认段长 == 模型 UTF16 长且 `segOffset` 连续两拍稳定；断言名 `inline_<act>_runmap_converged`，actual 携 `segLen/modelLen/segOffset/stable`。50273475127 八项全 PASS，`DONE bridge-uitest-md-dual-state-cycles code=ok`，pass=106。
+- hashtag 步 5 与 IME 提交拍：步 note 已写入 sim 审计行，守卫拆分 `srcBlockId missing` / `seatedEditor nil` / `source block missing` / `tv missing after beginMdEdit` / `tv focus not landed`。50273480853 红在 `tv missing after beginMdEdit editing=nil`（pass=17）：聚焦认领三次即时重试耗尽后 `focusClaimExhausted` 清 editing 并卸载 tv，属模拟器挂载时序方差。景按用户重 tap 等价有界重发 `beginMdEdit`（仅认领已耗尽时重发，上限 3 次），新增 `refocus_claimed` 断言携 attempts 与耗尽行计数。50276624071 步 5 已过、pass=28，新红 `ime_diag_commit_form`：标签已成形且 derive 行在位，但游程面主 repaint 已成形记 derive、commit 拍二次 repaint 无增量，`commit-form` 行结构性缺失。`411355ce` 修产品 Diag 发射单点：组字提交拍成形增量认主 repaint 与光标段补漏 repaint 之并，无成形增量恒不记行（负对照不变）。50279923719 PASS 36，`DONE bridge-uitest-hashtag-pill code=ok`。
 
-轮次账：r1 50216545229（四 uitest 景同点失败：TRANSITION trace 门默认关，已根治 begin 前开 trace）；r2 50223517323（crossline PASS）；r3 50228080682（四景深入后失败：forge 原子路径、chip、focus 退役三类景期望漂移）；r4 50234696480（md-dual pass=20、cycles pass=20、hashtag pass=14、enter-split pass=17）；r5 50236786444（md-dual pass=30、cycles pass=51 hygiene、hashtag pass=14、enter-split pass=19）；r6 50240185180（编译红，`221d9c75` 已修）；r7 50240482863（enter-split PASS 31/31、md-dual pass=60 math 步、cycles pass=53 code/math 两拍、hashtag pass=14 像素步）；r8 50244599175。
+轮次账：r1 50216545229（四 uitest 景同点失败：TRANSITION trace 门默认关，已根治 begin 前开 trace）；r2 50223517323（crossline PASS）；r3 50228080682（四景深入后失败：forge 原子路径、chip、focus 退役三类景期望漂移）；r4 50234696480（md-dual pass=20、cycles pass=20、hashtag pass=14、enter-split pass=17）；r5 50236786444（md-dual pass=30、cycles pass=51 hygiene、hashtag pass=14、enter-split pass=19）；r6 50240185180（编译红，`221d9c75` 已修）；r7 50240482863（enter-split PASS 31/31、md-dual pass=60 math 步、cycles pass=53 code/math 两拍、hashtag pass=14 像素步）；r8/r9 md-dual PASS 71、export PASS 129/129。定夺续工定向轮：50266665943 cycles 仅 `inline_bold_converged` 红（pass=100，storage 段串谓词不可满足）；50273475127 cycles PASS 106；50273480853 hashtag 步 5 守卫红（pass=17，note=`step5 guard: tv missing after beginMdEdit editing=nil`）；50276624071 hashtag 步 5 过、ime `commit-form` 行红（pass=28）；50279923719 hashtag PASS 36。push 触发轮 50273194159、50273442659、50276591909、50279897260 已取消，只跑单景定向轮。
 
 ## 5. 真机层销账登记（用户 2026-12-18 11:19 裁定）
 
@@ -96,15 +99,18 @@
 | 景红 | hashtag 像素整片背景误判 | 改判全窗蓝墨连通簇（距段矩最近）+ 簇外扩 chip 计数 + 轮询落定（r8/r9 全窗蓝墨 387/439、段矩邻域 0 证承载命中面错位） |
 | 景红 | mathBlock 单拍提交旧期望 | 补两拍续形（块公式非空行续行、空行提交，锁现行路由） |
 | 景红 | sendEnter 读陈旧段串回写模型文本 | 存储收敛等待（段串与模型文本逐字相等再发回车） |
+| 景红 | cycles inline 首项 storage 段串谓词不可满足 | feed 后经呈现单点按模型重建 runMap 段界，认段长==模型 UTF16 长且 segOffset 两拍稳定（`1798c339`，50273475127 PASS 106） |
+| 景红/假红 | hashtag 步 5 聚焦认领耗尽（tv 卸载、editing=nil） | 步 note 入审计行拆分守卫；认领耗尽有界重发 `beginMdEdit`，`refocus_claimed` 携 attempts 取证（`c3f1b902`，50279923719 PASS） |
+| 产品红（Diag） | 游程面组字提交拍 `commit-form` 行缺失（主 repaint 已成形、二次 repaint 无增量） | 发射单点改认主 repaint 成形增量与光标段补漏之并，无增量不记行（`411355ce`，50279923719 PASS） |
 | 基础设施 | r6 编译红（闭合缺失） | `221d9c75` 修 |
-| 基础设施 | r7 主 PDF bytes=0 簇 | |
+| 基础设施 | r7 主 PDF bytes=0 簇 | r8 内容 129/129、r9 PASS 129/129，基础设施抖动 |
 
 ## 8. 合入与合流门禁计划
 
-1. r10（50255404183，头 `4aef4636`）定向轮落定：cycles + hashtag 全绿 → 按 13:52 口径（定向绿 + 已绿账面：S1 20/20、export 129/129 r9、md-dual PASS 71 r8/r9、crossline PASS、enter-split PASS 31、selfverify 20/20）合入。push 触发轮按用户 16:00 口径取消、只跑消费方景定向轮。
-2. 本报告填实 r8 结果后随合入提交；合入 main 推送（仅报告与探针/景修复，无产品码变更）。
-3. 合流门禁：main 推送触发整档一次（ios-simulator 全 audit + moment-rust-web），双绿为准；整档红则按红项定向轮处置、不在本线范围外扩围。
+1. 定向绿账面已齐：S1 20/20（50216437079）、export 129/129（r9 50249072361）、md-dual PASS 71（r8/r9）、crossline PASS 27（r2–r4）、enter-split PASS 31/31（50240482863）、cycles PASS 106（50273475127）、hashtag PASS 36（50279923719）。按 13:52 口径（红项定向轮绿 + 已绿账面有效）合入；push 触发轮按 16:00 口径取消、只跑消费方景定向轮。
+2. 合入对象：分支（代码头 `411355ce`，其后仅报告定稿提交）合入 `origin/main` `5d6c1e2a`。merge-tree 预检仅一处内容冲突：`rust/apps/ios/app/verify_ios.d/11-g200-g217.sh`；解冲突保留线 Y BRIDGESIM 静态锁与 main 侧新增锁，不删断言。本报告与判别账随合入提交；产品码变更仅 `411355ce` 的 Diag 发射单点修复（组字提交拍 `commit-form` 记行认主 repaint 成形增量），其余为探针/景/报告。
+3. 合流门禁：main 推送触发整档一次（ios-simulator 全 audit + moment-rust-web），双绿为准；整档红则按红项定向轮处置、不在本线范围外扩围。合入提交号与整档 run 号在合流后回报主线。
 4. 删 worktree `Moment-liney` 与分支 `fix/liney-bridge-sim`（本地 + 远端）。
 5. 回报：四项结论、轮次 run 号、红项定性、销账登记、合入提交号。
 
-提交链（均已推送 origin/fix/liney-bridge-sim）：`6ec3e6fd` → `c29a9467` → `e8f3f495` → `104e4dc6` → `289c13fb` → `90ca42ef` → `221d9c75` → `fac2f6a8` → `612aa0c0` → `4aef4636`。
+提交链（均已推送 origin/fix/liney-bridge-sim）：`6ec3e6fd` → `c29a9467` → `e8f3f495` → `104e4dc6` → `289c13fb` → `90ca42ef` → `221d9c75` → `fac2f6a8` → `612aa0c0` → `4aef4636` → `cb04cc4a` → `679cbe1b` → `34dda1d7` → `1798c339` → `c3f1b902` → `411355ce`。

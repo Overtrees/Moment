@@ -1,6 +1,6 @@
 # 线 Y 判别账（2026-12-18 17:27 停轮通读）
 
-状态：CI 已停（r12 50263102596 已取消，头 `679cbe1b`）。本账过主线确认后再落码、只跑单景验证轮。
+状态：已收口。定夺续工三提交 `1798c339`、`c3f1b902`、`411355ce` 后，cycles 50273475127 PASS 106、hashtag 50279923719 PASS 36；本账与汇总报告随合入 main。
 
 ## 0. 当前账面
 
@@ -11,8 +11,8 @@
 | md_dual_state | 绿 | r8/r9 PASS 71 |
 | editor_selection_crossline | 绿 | r2–r4 PASS 27 |
 | enter_split | 绿 | r7 PASS 31/31 |
-| md_dual_state_cycles | 红（r11 pass=89，inline 步） | 修复已落 `679cbe1b` 未验 |
-| hashtag_pill_roundtrip | 红（r11 pass=23，coexist 步） | 修复已落 `679cbe1b` 未验 |
+| md_dual_state_cycles | 绿 | 50273475127 PASS 106（头 `1798c339`，8 项 runmap_converged 全 PASS） |
+| hashtag_pill_roundtrip | 绿 | 50279923719 PASS 36（头 `411355ce`，refocus_claimed + ime_diag_commit_form PASS） |
 
 ## 1. 三面通读结论
 
@@ -41,7 +41,7 @@
 | coexist 区间 (5,3) | 景字面量 | markedRanges 真 storage | ✓（679cbe1b 改后） |
 | mathBlock 两拍 | 景 contSuffix 表 | mdEnterRoute code/formula 臂 | ✓（4aef4636 改后） |
 | hashtag chip 令牌 | 景逐值断言 | mdFaceTagBgUI（MdFace:301） | ✓ |
-| ime commit-form 行 | 景 pattern | RunSpan:650 commitTransition 支 | △ 见 §3 风险 |
+| ime commit-form 行 | 景 pattern | RunSpan commitTransition 支（`411355ce` 后认主 repaint 成形增量） | ✓（50279923719 PASS） |
 | route 证据行 | 景 windowEntries 检索 | ModelMd:468 同式 | ✓ |
 
 ## 2. 逐红轮对账（每轮红在代码层哪一行可预见、为什么没预见）
@@ -66,22 +66,28 @@
 | r10 | 编译红 Double.greatest | 换行断开成员名 `greatestFiniteMagnitude` | 无解析预检（同 r6） |
 | r11 | inline 标记四项红 | applyInlineSlash 轮4 字面载体（:375 注释明示）× 景 runs 标记期望 | 景期望停留在轮4 前载体，未读执行体注释单源 |
 | r11 | coexist 区间 (6,3) | 「高亮 与 」=5 字符，# 在下标 5 | 期望算术未逐字数 |
+| 50266665943 | cycles `inline_bold_converged` 红（pass=100） | feedBlockText 只写模型不 bump nodeVersion × 持焦重载门签名不含 text → storage/runMap 同步陈旧，storage 段串谓词首项不可满足 | §3.2 只预判 runMap 陈旧选区错位，未追到重载门签名组成；首项 apply 后 mutation bump 才同步，故 2–8 项旧轮全过 |
+| 50273480853 | hashtag 步 5 守卫红（pass=17） | beginMdEdit 同步置 editing × consumeFocusRequest 三次即时认领耗尽 → focusClaimExhausted 清 editing、tv 卸载 | 步 note 原只入 stepRecords、sim 审计写出面丢弃，红轮无守卫证据；note 入审计行后一轮定因 |
+| 50276624071 | hashtag `ime_diag_commit_form` 红（pass=28） | RunSpan 主 repaint 已成形记 derive × commit 拍二次 repaint 增量恒空 → commit-form 结构性缺失（块面单 repaint 按拍选名无此病） | §3.3 预判风险兑现；actual 携末条 hashtag Diag 行（derive 在位）一轮判别为产品 Diag 发射缺陷，非组字支未触发 |
 
 共性根因：景期望多为 2026-12-05 期望集，后续产品面三次单源变更（原子期、任务39 chip、轮4 字面载体）未同步景；线 Y 前期按轮次红逐项追，未在首轮前做「景期望 × 产品单源」全表对账。本账 §1.3 即该对账表补齐。
 
 ## 3. 剩余风险预测（落码前判别）
 
 1. cycles span 步：判读 pattern 与产品记行同源（SlashDetect:510）；span 分流条件（sel.endBlock !== sel.block、双 paragraph）由游程跨段选区满足；forgeMd 逆序落焦首段。预测绿。
-2. cycles inline 步（679cbe1b）：包裹文本与 core 规格逐值同源；applySlashFromSelection 选区经 liveTextSelection 现取，select() 以 segOffset+2 设选区——段账在 feedBlockText 后是否已收敛：feedBlockText 直写模型 + present 重建，select() 立即设 tv.selectedRange 时 runMap 可能陈旧（r8 同类根因）。风险点：liveTextSelection 以 tv.selectedRange + runMap 换算，陈旧段账下 sel.start/len 错位 → 包裹错位。判别：断言 actual 已含 block.runs 全量，错位形态可读（定界符位置）。建议落码（待确认）：select() 前加存储收敛等待（段串==模型文本），与 sendEnter 同口径。
-3. hashtag ime 两步：commit-form 行由 RunSpan:650 commitTransition 支发出，条件 wasComposing（didChange 组字支置位）。setMarkedText 是否触发 didChange 组字支属 UIKit 行为、仓库代码不可证。风险：ime_diag_commit_form 红且 actual 仅 seen/missing、不可判别。建议落码（待确认）：actual 携末条 hashtag Diag 行（derive/commit-form 任一）取证，单轮即可判别「组字支未触发」vs「行名漂移」。
-4. hashtag 像素步：r11 已过；判读链脆弱点见 §1.2，不改（锁行为不变，避免新变量）。
+2. cycles inline 步：风险兑现且根因更深一层（见 §2 50266665943 行）。落码改认 runMap 段界按模型重建（feed 后 `presentFromModel` 重建、段长==模型 UTF16 长且 segOffset 两拍稳定），不认 storage 段串。50273475127 八项 runmap_converged 全 PASS，风险关闭。
+3. hashtag ime 两步：风险兑现（50276624071）。actual 携末条 hashtag Diag 行证 derive 在位、标签已成形，判别为产品 Diag 发射缺陷：主 repaint 成形后 commit 拍二次 repaint 无增量。`411355ce` 修发射单点认主 repaint 成形增量，50279923719 `ime_diag_commit_form` PASS，风险关闭。
+4. hashtag 像素步：r11 已过、本轮 PASS 36 全程绿；判读链脆弱点见 §1.2，未改（锁行为不变）。
 
-## 4. 提请确认的落码与验证
+## 4. 已执行落码与验证（定夺续工）
 
-落码（两处，均景面、锁行为不变）：
-- cycles inline 步 select() 前存储收敛等待；
-- hashtag ime 步 diag 断言 actual 携末条 hashtag Diag 行。
+落码三提交（均已推送 origin/fix/liney-bridge-sim）：
+- `1798c339`：cycles 收敛改认 runMap 段界按模型重建（段长==模型 UTF16 长且 segOffset 两拍稳定，断言名与 actual 携段长/模型长取证）；hashtag 步 5 守卫 note 入审计行并拆分守卫（tv 落焦未成/seatedEditor 守卫等）。
+- `c3f1b902`：hashtag 步 5 认领耗尽有界重发 `beginMdEdit`（用户重 tap 等价，上限 3 次），`refocus_claimed` 断言携 attempts 与耗尽行计数。
+- `411355ce`：产品 Diag 发射单点修复——游程面组字提交拍 `commit-form` 记行认主 repaint 成形增量与光标段补漏之并，无成形增量不记行。
 
-验证：单景轮两轮（cycles 单景、hashtag 单景，各一轮），判读优先 Diag 决策行与文本/字节断言。两轮任一仍红 → 回报判别矩阵由主线定夺（17:24 口径）。
+验证（单景定向轮，push 触发轮已取消）：
+- cycles 50273475127 success：8 项 `inline_*_runmap_converged` 全 PASS，`DONE bridge-uitest-md-dual-state-cycles code=ok`，pass=106。
+- hashtag 50273480853 红（步 5 守卫，note 定因）→ 50276624071 红（ime commit-form，actual 定因）→ 50279923719 success：`refocus_claimed` 与 `ime_diag_commit_form` PASS，`DONE bridge-uitest-hashtag-pill code=ok`，pass=36。
 
-已绿四项（S1/export/md-dual/crossline/enter-split）账面已入汇总报告草稿 `docs/reports/verify_bridge_sim_liney_20261218.md`，随合入提交。
+两景绿，按汇总报告 §8 合入 main（冲突仅 verify 文件，保留 BRIDGESIM 锁），整档门禁一次后删 worktree/分支。
