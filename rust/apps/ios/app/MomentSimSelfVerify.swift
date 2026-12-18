@@ -695,6 +695,10 @@ extension ListView {
                         .map { "\($0.key)=\($0.value)" }
                         .joined(separator: " "))
             }
+            for e in DiagLog.shared.today
+            where e.text.contains("EXPORT") {
+                lines.append("DIAG \(e.text)")
+            }
             lines.append(
                 "DONE bridge-export-probe")
             self.svWrite("bridge-export-probe",
@@ -711,6 +715,10 @@ extension ListView {
     func openBridgeUITestScene(
         _ scene: String, scenario: String) {
         #if MOMENT_BRIDGE_TESTS
+        // TRANSITION 等步进判读行在 trace 档
+        // （默认关）：桥景判读依赖之，景侧显式
+        // 开 trace（真机桥会话同靠流水档在位）。
+        DiagLog.shared.setTraceEnabled(true)
         switch UITestDriver.shared.begin(
             scenario: scenario, library: library) {
         case .failure(let e):
@@ -791,6 +799,7 @@ extension ListView {
     func openBridgeScenarioScene(
         _ scene: String, scenario: String) {
         #if MOMENT_BRIDGE_TESTS
+        DiagLog.shared.setTraceEnabled(true)
         switch BridgeScenarioTools.run(
             ["scenario": scenario],
             library: library) {

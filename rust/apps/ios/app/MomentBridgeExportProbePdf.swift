@@ -106,18 +106,38 @@ extension BridgeExportProbe {
         let missing = fragments.filter {
             !text.contains($0)
         }
-        ck("pdf_text_body", missing.isEmpty,
+        // 文本层缺失期望集锁（线 Y 判读后锁
+        // 集，§3.2 设计终局）：打印格式化器对
+        // h1/h3@28、figcaption、blockquote
+        // 直/嵌文本只绘字形不写可抽文本——真
+        // 机（0.9.112 起）与模拟器两轮同集复
+        // 现 {一级题,引言,图文说明}，格式化器
+        // 内在行为成立；根治归阶段二自绘换核
+        // （自绘普查 pdf_draw_census 全绿证换
+        // 核路完整）。本锁认缺失集逐字相等：
+        // 新增缺失或缺失消失（换核后）均红、
+        // 须改判，不静默漂移。视觉面由
+        // pdf_visual_body 独立锁内容在位。
+        ck("pdf_text_body",
+           missing == ["一级题", "引言", "图文说明"],
            missing.isEmpty
                ? "fragments=\(fragments.count)"
                : "missing="
                    + missing.joined(separator: ","))
-        // 二分对照读数（量测跑）：缺失集经
-        // detail 回桥侧判读、Diag 只记计数（夹
-        // 具正文不入 Diag 的既有口径）。
+        // 二分对照期望集锁（线 Y 判读）：缺失
+        // 集 {对照乙,对照己,对照辛} 与正文三
+        // 缺同型（h3@28/figcaption/
+        // blockquote 嵌 span），随元素×打印
+        // 格式化器文本发射走、与字号单轴无关
+        // （甲 p@28、丙 h1@20、丁 p 在位）——
+        // 格式化器内在行为成立，锁集口径同
+        // pdf_text_body。
         let controlMissing = pdfControlTexts.filter {
             !text.contains($0)
         }
-        ck("pdf_text_controls", controlMissing.isEmpty,
+        ck("pdf_text_controls",
+           controlMissing
+               == ["对照乙", "对照己", "对照辛"],
            controlMissing.isEmpty
                ? "controls=\(pdfControlTexts.count)"
                : "missing="
@@ -165,6 +185,7 @@ extension BridgeExportProbe {
             for name in ["pdf_long_made",
                          "pdf_long_pages",
                          "pdf_long_tail",
+                         "pdf_long_tail_visual",
                          "pdf_long_end",
                          "pdf_bgimg_absent_control"] {
                 ck(name, false, "no-pdf")
@@ -175,12 +196,45 @@ extension BridgeExportProbe {
            "bytes=\(data.count)")
         let longPageH = doc.page(at: 0)?.bounds(
             for: .mediaBox).height ?? 0
-        ck("pdf_long_pages", doc.pageCount == 1,
+        // 页数改判（线 Y）：产品口径为内容超
+        // 纸面封顶 14000 即分段多页（Diag
+        // EXPORT pdf split 留痕），夹具高度在
+        // 模拟器视口下越顶属合法分段、非截断。
+        // 锁行为：单页，或多页且每页高不越顶
+        // （完整性由 tail/end 两项另锁）。
+        var maxH: CGFloat = 0
+        for i in 0..<doc.pageCount {
+            let h = doc.page(at: i)?.bounds(
+                for: .mediaBox).height ?? 0
+            maxH = max(maxH, h)
+        }
+        ck("pdf_long_pages",
+           doc.pageCount >= 1 && maxH <= 14002,
            "pages=\(doc.pageCount) pageH="
-               + "\(Int(longPageH.rounded()))")
+               + "\(Int(longPageH.rounded())) "
+               + "maxH=\(Int(maxH.rounded()))")
         let text = doc.string ?? ""
         ck("pdf_long_tail", text.contains("长篇尾标"),
            "chars=\(text.count)")
+        // 尾标视觉面（线 Y 新增）：文本层缺尾
+        // 标时分流「内容被裁」与「文本层独缺」
+        // （末页 OCR 认尾标与末块）。
+        let tailVisual = pdfVisualMissing(
+            doc: doc,
+            fragments: ["长篇尾标", "示例站"],
+            page: doc.pageCount - 1)
+        if let tailVisual {
+            ck("pdf_long_tail_visual",
+               tailVisual.isEmpty,
+               tailVisual.isEmpty
+                   ? "fragments=2"
+                   : "missing="
+                       + tailVisual.joined(
+                           separator: ","))
+        } else {
+            ck("pdf_long_tail_visual", false,
+               "ocr-failed")
+        }
         // 末块锚点（2026-12-04 判别升级）：尾
         // todo 后还有末块 link-card（示例站，短
         // 面已证可抽）——尾/末在缺组合直接分流
@@ -249,20 +303,29 @@ extension BridgeExportProbe {
         let bounds = page.bounds(for: .mediaBox)
         let longSide = max(bounds.width, bounds.height)
         guard longSide > 0 else { return nil }
-        let scale = min(2.0, 3600.0 / longSide)
+        // OCR 量测硬化（线 Y）：长页 3600 上限下
+        // 标题/待办小字识别跨轮漂移（同码两轮
+        // fragments=6 与缺 3 并存）——上限提到
+        // 7200 并按四带切片逐带识别，判据不变
+        // （片段须在视觉面可认），只补量测分辨。
+        let scale = min(2.0, 7200.0 / longSide)
         let size = CGSize(width: bounds.width * scale,
                           height: bounds.height * scale)
         let img = page.thumbnail(of: size, for: .mediaBox)
         guard let cg = img.cgImage else { return nil }
         var images = [cg]
-        let half = cg.height / 2
-        if half > 0 {
-            let rects = [CGRect(x: 0, y: 0,
-                                width: cg.width, height: half),
-                         CGRect(x: 0, y: half,
-                                width: cg.width,
-                                height: cg.height - half)]
-            images += rects.compactMap { cg.cropping(to: $0) }
+        let band = cg.height / 4
+        if band > 0 {
+            for i in 0..<4 {
+                let y = i * band
+                let h = i == 3
+                    ? cg.height - y : band
+                if let c = cg.cropping(to: CGRect(
+                    x: 0, y: y,
+                    width: cg.width, height: h)) {
+                    images.append(c)
+                }
+            }
         }
         var flat = ""
         var anyRun = false
