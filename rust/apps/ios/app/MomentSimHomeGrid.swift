@@ -418,6 +418,11 @@ extension ListView {
                             + " PASS")
                     }
                 case 8:
+                    // 靶未发布前逐轮滚回复位：单次
+                    // 程序化回落压不住阶段 7 上滚
+                    // 惯性（偏移回升），逐轮回落至
+                    // 靶帧稳定发布。
+                    if !published { scrollGridHome() }
                     if hasCount("HOME grid swipe open"
                            + " id=sim-many-3") >= 3,
                        has("HOME grid swipe close"
