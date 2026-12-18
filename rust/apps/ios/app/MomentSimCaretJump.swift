@@ -97,7 +97,16 @@ extension AuditMdRunner {
                 self.ceDump()
             }
         }
-        // drift 提交落焦回原段不跳首行。
+        // drift 提交落焦回原段不跳首行。断言锁
+        // 落点结果不锁在飞意图：落焦同拍投递完
+        // 成时 didBegin 退役意图（focus/pending
+        // 双清，CI 50379614195 截图实证光标已落
+        // am-target 偏移 2 而同拍读 focus=nil 误
+        // 红），同拍读意图与投递完成竞速。改有
+        // 界等落点落定：意图在飞（focus 指目标
+        // +pending=2）或已投递（目标段持焦且光
+        // 标簇偏移=2）任一成立，且会话不落首行
+        // 引用段。
         step(0.6) {
             self.ed.blocks = [
                 self.para("cj-quote", "> 引用文字"),
@@ -111,14 +120,52 @@ extension AuditMdRunner {
                 markStart: 2, markLen: 2,
                 markRun: ["text": "zz", "bold": true])
             self.ed.commitMarkEdit(st)
-            let ok = self.ed.focusBlockId
-                    == "am-target"
-                && self.ed.pendingCaretOffset == 2
+        }
+        stepWait(8, {
+            if self.ed.focusBlockId == "am-target",
+               self.ed.pendingCaretOffset == 2 {
+                return true
+            }
+            guard let tv = self.ed
+                    .tvForBlock("am-target"),
+                  tv.isFirstResponder,
+                  let rc = tv.delegate
+                    as? RunCoordinator,
+                  let loc = rc.runMap.locate(
+                    tv.selectedRange.location),
+                  loc.block.id == "am-target"
+            else { return false }
+            return EditorModel.charOffset(
+                text: loc.block.text,
+                utf16: loc.local) == 2
+        }) { landed in
+            var caret = -1
+            var caretBlock = "nil"
+            if let tv = self.ed
+                    .tvForBlock("am-target"),
+               let rc = tv.delegate
+                    as? RunCoordinator,
+               let loc = rc.runMap.locate(
+                tv.selectedRange.location) {
+                caretBlock = loc.block.id
+                caret = EditorModel.charOffset(
+                    text: loc.block.text,
+                    utf16: loc.local)
+            }
+            let ok = landed
+                && self.ed.editingBlockId
+                    != "cj-quote"
+                && self.ed.focusBlockId
+                    != "cj-quote"
+                && caretBlock != "cj-quote"
             self.log("caret-jump drift-focus "
                 + "\(ok ? "PASS" : "FAIL")"
                 + " focus=\(self.ed.focusBlockId ?? "nil")"
                 + " pending="
-                + "\(self.ed.pendingCaretOffset ?? -1)")
+                + "\(self.ed.pendingCaretOffset ?? -1)"
+                + " caret=\(caretBlock):\(caret)"
+                + " edit="
+                + "\(self.ed.editingBlockId ?? "nil")")
             self.snap("caret-jump", "drift")
             self.ceDump()
         }
