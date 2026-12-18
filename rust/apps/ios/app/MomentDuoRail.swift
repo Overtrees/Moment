@@ -20,17 +20,43 @@ final class DuoChrome: ObservableObject {
     static let shared = DuoChrome()
     @Published private(set) var barTrailing: CGFloat = 0
     @Published private(set) var winSize: CGSize = .zero
+    /// 四边安全区全量（形态判定与景量测同源；
+    /// barTrailing 为其 trailing 派生、旧消费
+    /// 不变）。
+    @Published private(set) var insets: EdgeInsets
+        = EdgeInsets()
 
     var hasRail: Bool { barTrailing >= 60 }
+
+    /// Duo 展开竖屏判定单点（用户 2026-12-18
+    /// 裁定展开竖页眉入状态栏侧边栏）：展开竖
+    /// 系统状态栏横置于顶、trailing 安全区为
+    /// 0，hasRail 不触发，须以几何签名认领——
+    /// 竖屏宽 600–767（iPhone 竖恒 <600、iPad
+    /// 全屏竖恒 ≥768）、高 ≤1024（iPad 分屏/
+    /// 台前窗高恒 ≥1024 且顶安全区为 iPad 档
+    /// 24）、顶安全区 ≥40（iPhone 档状态栏，
+    /// iPad 档 24 不入）。三条件同立才认领，
+    /// 任一漂移即回 inline（负对照：iPad 竖/
+    /// 分屏景 form 恒 inline）。
+    var duoUnfoldedPortrait: Bool {
+        winSize.height > winSize.width
+            && winSize.width >= 600
+            && winSize.width < 768
+            && winSize.height <= 1024
+            && insets.top >= 40
+            && !hasRail
+    }
 
     /// 首页形态单点（用户 2026-12-11 真机终判
     /// 分流，取代 12-10 全形态键盘胶囊）：手机
     /// 竖屏/iPad = inline（页眉原地向左展开）；
     /// 手机横屏（宽>高且高≤560，iPad 横屏高
     /// 恒 >560 不入）= 右侧竖栏页眉 + 键盘胶
-    /// 囊；Duo 折叠/展开（竖栏安全区在位）=
-    /// 系统竖栏页眉 + 键盘胶囊。消费方只读本
-    /// 派生，禁散布宽高/安全区谓词。
+    /// 囊；Duo 折叠/展开横（系统竖栏安全区在
+    /// 位）与 Duo 展开竖（几何签名认领，应用
+    /// 竖栏）= 竖栏页眉 + 键盘胶囊。消费方只
+    /// 读本派生，禁散布宽高/安全区谓词。
     enum HomeForm: String {
         case inline, phoneLandscapeRail, duoRail
     }
@@ -45,7 +71,9 @@ final class DuoChrome: ObservableObject {
             && winSize.height <= 560 {
             return .phoneLandscapeRail
         }
-        if hasRail { return .duoRail }
+        if hasRail || duoUnfoldedPortrait {
+            return .duoRail
+        }
         return .inline
     }
     /// 搜索呈现模式单点：inline 原地展开，其
@@ -60,6 +88,45 @@ final class DuoChrome: ObservableObject {
     static let landscapeRailTopPad: CGFloat = 20
     static let landscapeRailTrailingPad: CGFloat = 20
     static let landscapeRailReserve: CGFloat = 90
+
+    /// 竖栏几何令牌单点（三竖栏形态同消费，
+    /// 禁消费方按形态散算）：系统竖栏（Duo
+    /// 折叠/展开横，trailing 安全区在位）列宽
+    /// = 安全区宽、钮列以 offset 探入安全区
+    /// 外对齐系统簇中心线、顶距 railTop 落簇
+    /// 下；应用竖栏（手机横屏/Duo 展开竖，
+    /// 无 trailing 安全区）列宽 = 首页栏钮径
+    /// 56×缩放（编辑钮 46×缩放同列居中、两
+    /// 页钮心同线）、右距 20、offset 0。顶距：
+    /// 手机横屏 20；Duo 展开竖认 chromeTopPad
+    /// （状态栏横置于顶、安全区已排除其高，
+    /// 钮列与标题坞顶同线）。
+    var railColumnWidth: CGFloat {
+        hasRail ? barTrailing : 56 * chromeScale
+    }
+    var railTopPad: CGFloat {
+        if hasRail { return Self.railTop }
+        if homeForm == .phoneLandscapeRail {
+            return Self.landscapeRailTopPad
+        }
+        return chromeTopPad
+    }
+    var railTrailingPad: CGFloat {
+        hasRail ? 0 : Self.landscapeRailTrailingPad
+    }
+    var railOffsetX: CGFloat {
+        hasRail ? barTrailing + railCenterOffsetX : 0
+    }
+    /// 网格内容右预留单点：系统竖栏内容已在
+    /// 安全区内、右内距恒 24；应用竖栏须自
+    /// 预留列宽+右距+间隙 14 防卡面钻栏下
+    /// （手机横屏 56+20+14=90 与旧
+    /// landscapeRailReserve 逐值等价）。
+    var railContentReserve: CGFloat {
+        hasRail ? 24
+            : railColumnWidth
+                + Self.landscapeRailTrailingPad + 14
+    }
 
     /// 大屏铬面缩放令牌（用户 2026-12-09 裁定，
     /// 2026-12-13 全页顶栏审计统一）：全页面顶
@@ -167,10 +234,16 @@ final class DuoChrome: ObservableObject {
     func update(size: CGSize, insets: EdgeInsets) {
         let bar = insets.trailing
         guard abs(bar - barTrailing) > 0.5
-            || size != winSize else { return }
+            || size != winSize
+            || abs(insets.top - self.insets.top) > 0.5
+            || abs(insets.bottom - self.insets.bottom)
+                > 0.5
+            || abs(insets.leading - self.insets.leading)
+                > 0.5 else { return }
         let prevForm = homeForm
         barTrailing = bar
         winSize = size
+        self.insets = insets
         if homeForm != prevForm {
             // 形态切换清键盘通知账（旋转 churn
             // 使 willHide/didShow 账跨形态陈旧，
@@ -194,7 +267,9 @@ final class DuoChrome: ObservableObject {
             + "\(Int(insets.bottom)) safeL="
             + "\(Int(insets.leading)) safeR="
             + "\(Int(insets.trailing)) rail="
-            + "\(hasRail ? 1 : 0)")
+            + "\(hasRail ? 1 : 0) duoP="
+            + "\(duoUnfoldedPortrait ? 1 : 0) form="
+            + "\(homeForm.rawValue)")
     }
 }
 

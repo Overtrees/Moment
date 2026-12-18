@@ -148,18 +148,10 @@ struct HomeFloatingHeader: View {
                 .accessibilityLabel(
                     Lang.t("search.trigger"))
             }
-            .frame(width: duo.homeForm == .duoRail
-                   ? duo.barTrailing : railButtonSize)
-            .padding(.top, duo.homeForm == .duoRail
-                     ? DuoChrome.railTop
-                     : DuoChrome.landscapeRailTopPad)
-            .padding(.trailing,
-                     duo.homeForm == .duoRail ? 0
-                     : DuoChrome
-                        .landscapeRailTrailingPad)
-            .offset(x: duo.homeForm == .duoRail
-                    ? duo.barTrailing
-                        + duo.railCenterOffsetX : 0)
+            .frame(width: duo.railColumnWidth)
+            .padding(.top, duo.railTopPad)
+            .padding(.trailing, duo.railTrailingPad)
+            .offset(x: duo.railOffsetX)
             .opacity((searchFocus.wrappedValue != nil) ? 0 : 1)
             .allowsHitTesting(
                 !(searchFocus.wrappedValue != nil))
@@ -170,10 +162,7 @@ struct HomeFloatingHeader: View {
         // 含大屏缩放），与编辑页竖栏同口径顶对
         // 齐；旧 82 高框居中溢出列，钮位上移不在
         // 系统簇下方（用户 2026-12-09 实报）。
-        .frame(height: (duo.homeForm == .duoRail
-                        ? DuoChrome.railTop
-                        : DuoChrome
-                            .landscapeRailTopPad)
+        .frame(height: duo.railTopPad
                + railButtonSize
                + DuoChrome.railSpacing + railButtonSize,
                alignment: .top)

@@ -7178,9 +7178,9 @@ need("RD253-56 duo-rail-immersive",
          "MomentHomeHeader.swift")
      and "railSearchIcon" in rd(
          "MomentHomeHeader.swift")
-     and "DuoChrome.railTop" in rd(
+     and "railTopPad" in rd(
          "MomentHomeHeader.swift")
-     and "landscapeRailTopPad" in rd(
+     and "railColumnWidth" in rd(
          "MomentHomeHeader.swift")
      and "chromeScale" in rd("MomentHomeHeader.swift")
      and "chromeScale" in rd("MomentSettings.swift")
@@ -7188,9 +7188,9 @@ need("RD253-56 duo-rail-immersive",
          "MomentDuoRail.swift")
      and "barTrailing / 2 - 48" in rd(
          "MomentDuoRail.swift")
-     and "railCenterOffsetX" in rd(
+     and "railOffsetX" in rd(
          "MomentHomeHeader.swift")
-     and "railCenterOffsetX" in rd(
+     and "railOffsetX" in rd(
          "MomentEditorHeader.swift")
      and "var chromeTopPad" in rd(
          "MomentDuoRail.swift")

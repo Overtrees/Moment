@@ -971,7 +971,7 @@ fi
 # 135（无行 inset、同账）；页眉框 82 不动。
 # 改判（2026-12-09 大屏铬面批）：页眉框高 max(82, 头像 72×chromeScale
 # + 顶距令牌)，82 基准守恒、放大档框随头像长高防顶距被溢出吃掉。
-if census @e LV "$LV" '.frame(height: 132)' PF 'duo.homeForm == .phoneLandscapeRail' PF '? 20 : 135' PF @f "$HHDR" 'max(82, 72 * duo.chromeScale' PF; then
+if census @e LV "$LV" '.frame(height: 132)' PF 'duo.homeForm != .inline' PF '? 20 : 135' PF @f "$HHDR" 'max(82, 72 * duo.chromeScale' PF; then
   ok "F30-4 首卡顶距占位账（132/135、页眉框 max(82,72×scale+顶距)；页眉框改读 \$HHDR，fix_home_scroll_perf）"
 else
   bad "F30-4 顶占位值漂移"
@@ -1355,16 +1355,33 @@ if census @e SHS30 "$SHS30" 'HOME grid wide=' PF 'cols=' PF 'land=' PF 'winW=' P
 else
   bad "F30-19b 网格 Diag 缺失（展开列数无判读面）"
 fi
-# F30-19c 手机横屏右侧竖栏锁（2026-12-11 分流，取代横屏紧凑顶栏）：
-# homeCompact 谓词退役零残留；网格顶占位横屏 20/余 135、右预留竖栏
-# reserve 单点；页眉竖栏顶距/右距令牌单点。负对照：homeCompact 复活
-# 或占位回 72 任一即红。
+# F30-19c 竖栏几何令牌锁（2026-12-11 分流，2026-12-18 三形态
+# 令牌单点改判）：homeCompact 谓词退役零残留；网格顶占位竖栏形
+# 态 20/inline 135、右预留 railContentReserve 单点；页眉/编辑竖
+# 栏几何只读 DuoChrome 令牌（railColumnWidth/railTopPad/
+# railTrailingPad/railOffsetX），消费方零形态散算。负对照：
+# homeCompact 复活、占位回 72、消费方回写 barTrailing 几何任一即红。
 if census @f "$HOMEALL" 'homeCompact' =0F @f "$HHDR" 'homeCompact' =0F \
-   @e LV "$LV" 'landscapeRailReserve' PF '? 20 : 135' PF \
-   @f "$HHDR" 'landscapeRailTopPad' PF 'landscapeRailTrailingPad' PF; then
-  ok "F30-19c 横屏右侧竖栏（homeCompact 退役/占位20/右预留/顶右距令牌）"
+   @e LV "$LV" 'railContentReserve' PF '? 20 : 135' PF \
+   @f "$HHDR" 'railColumnWidth' PF 'railTopPad' PF 'railTrailingPad' PF 'railOffsetX' PF 'barTrailing' =0F \
+   @f MomentEditorHeader.swift 'railColumnWidth' PF 'railTopPad' PF 'railOffsetX' PF 'barTrailing' =0F; then
+  ok "F30-19c 竖栏几何令牌单点（homeCompact 退役/占位20/右预留/三形态令牌）"
 else
-  bad "F30-19c 横屏竖栏分叉或紧凑顶栏回潮"
+  bad "F30-19c 竖栏几何分叉或紧凑顶栏回潮"
+fi
+# F30-35 Duo 展开竖入栏锁（2026-12-18 用户裁定）：展开竖几何签名
+# 认领单点 duoUnfoldedPortrait（竖屏宽 600–767、高 ≤1024、顶安
+# 全区 ≥40、trailing <60），homeForm 消费认领入 duoRail；消费方
+# 零 669/签名散布；DUO chrome Diag 带 duoP 分面。负对照：认领
+# 谓词缺失、消费方散布宽带谓词、Diag 分面缺失任一即红。
+if census @f MomentDuoRail.swift 'duoUnfoldedPortrait' PF 'winSize.width < 768' PF \
+   'winSize.height <= 1024' PF 'insets.top >= 40' PF 'hasRail || duoUnfoldedPortrait' PF 'duoP=' PF \
+   @f "$HHDR" 'duoUnfoldedPortrait' =0F '669' =0F \
+   @f MomentEditorHeader.swift 'duoUnfoldedPortrait' =0F '669' =0F \
+   @e LV "$LV" 'duoUnfoldedPortrait' =0F; then
+  ok "F30-35 Duo 展开竖入栏（签名认领单点/消费方零散布/Diag duoP 分面）"
+else
+  bad "F30-35 Duo 展开竖判定漂移"
 fi
 # F30-26 搜索形态分流锁（2026-12-11 用户真机终判）：形态判定单点
 # DuoChrome.homeForm（Duo 竖栏 > 手机横屏高≤560 > inline），消费方

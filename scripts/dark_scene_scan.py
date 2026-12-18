@@ -182,9 +182,27 @@ def check_landscape(path, geom_path):
         hit = sum(1 for v in vals if dist(v, bg_med) > 25)
         return hit / len(vals) if vals else 0
 
-    # 返回钮应在顶栏左（39,30）46 框
-    back_ratio = non_bg_ratio((S(16), S(7), S(62), S(53)))
-    back_ok = back_ratio > 0.25
+    # 返回钮认景内实测帧（geom back=，FrameMeasure
+    # 通道）：帧须在顶栏左区（安全区内移后仍 <160，
+    # 固定框 (16,7)-(62,53) 在横屏双侧安全区 62
+    # 下整框落空、ratio 恒 0 假红）。判别认钮内
+    # 墨像素（lum<120，chevron 笔画实测 0.060、
+    # 空区对照 0.000）：玻璃面与页底色距 <25、
+    # 非底占比实测仅 0.107，认玻璃面占比必假红。
+    # 帧缺失记红不发估式几何。
+    if "back" in g:
+        bx, by, bw, bh = rect(g["back"])
+        box = (S(bx + 4), S(by + 4),
+               S(bx + bw - 4), S(by + bh - 4))
+        vals = region_stats(img, box)
+        back_ratio = (sum(1 for v in vals
+                          if lum(v) < 120)
+                      / len(vals) if vals else 0)
+        back_ok = (bx < 160 and by < 80
+                   and back_ratio > 0.02)
+    else:
+        back_ratio = 0
+        back_ok = False
     print(f"{'PASS' if back_ok else 'FAIL'} landscape-back-topleft ratio={back_ratio:.3f}")
     if not back_ok:
         fails.append("landscape-back")
