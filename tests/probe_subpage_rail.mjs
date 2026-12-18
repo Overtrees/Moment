@@ -95,6 +95,69 @@ async function render(browser, body, vp, safe) {
 const browser = await launchBrowser();
 const LAND = { width: 874, height: 402 };
 const PORT = { width: 402, height: 874 };
+const LIVE = process.env.BASE_URL || '';
+
+if (LIVE) {
+  // 真页面模式（verify_live 归档/生产域）：横屏视口真
+  // 路径 首页→头像菜单→设置→回收→编辑，量测页头钮心
+  // 与双列落点（无刘海视口钮心距右缘 48）。
+  const ctx = await browser.newContext({ viewport: LAND, hasTouch: true, isMobile: true });
+  const page = await ctx.newPage();
+  await page.goto(LIVE, { waitUntil: 'load', timeout: 30000 }).catch(() => {});
+  await page.waitForTimeout(3000);
+  const fab = async (sel) => page.evaluate((s) => {
+    const el = document.querySelector(s);
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    return { fromRight: innerWidth - (r.x + r.width / 2), y: r.y, w: r.width, h: r.height, bottom: r.bottom, x: r.x };
+  }, sel);
+  await page.click('.home-avatar-wrap', { timeout: 8000 }).catch(() => {});
+  await page.waitForTimeout(600);
+  await page.evaluate(() => {
+    const btns = [...document.querySelectorAll('.home-avatar-menu button, .home-avatar-menu div')];
+    const t = btns.find((b) => b.textContent.includes('设置'));
+    if (t) t.click();
+  });
+  await page.waitForTimeout(1200);
+  await page.screenshot({ path: `${SHOT}/live-land-settings.png` });
+  const back1 = await fab('.editor-fab.left');
+  ok('live-settings back-center', !!back1 && Math.abs(back1.fromRight - 48) <= 1, JSON.stringify(back1));
+  const groups = await page.evaluate(() => {
+    const a = document.querySelector('.set-g-appearance');
+    const d = document.querySelector('.set-g-data');
+    if (!a || !d) return null;
+    const ra = a.getBoundingClientRect(); const rd = d.getBoundingClientRect();
+    return { ax: ra.x, dx: rd.x, aw: ra.width, dw: rd.width, ay: ra.y, dy: rd.y };
+  });
+  ok('live-settings twocol', !!groups && groups.dx > groups.ax + 200 && groups.aw >= 260, JSON.stringify(groups));
+  await page.evaluate(() => {
+    const rows = [...document.querySelectorAll('.set-row, .list-item')];
+    const t = rows.find((b) => b.textContent.includes('回收'));
+    if (t) t.click();
+  });
+  await page.waitForTimeout(1200);
+  await page.screenshot({ path: `${SHOT}/live-land-recycle.png` });
+  const back2 = await fab('.editor-fab.left');
+  ok('live-recycle back-center', !!back2 && Math.abs(back2.fromRight - 48) <= 1, JSON.stringify(back2));
+  const edit = await fab('.editor-fab.right');
+  if (edit) {
+    ok('live-recycle edit-center', Math.abs(edit.fromRight - 48) <= 1 && Math.abs((edit.y - back2.bottom) - 14) <= 1, JSON.stringify(edit));
+    await page.click('.editor-fab.right', { timeout: 5000 }).catch(() => {});
+    await page.waitForTimeout(800);
+    await page.screenshot({ path: `${SHOT}/live-land-recycle-sel.png` });
+    const cap = await page.evaluate(() => {
+      const el = document.querySelector('.recycle-head-capsule');
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return { fromRight: innerWidth - (r.x + r.width / 2), w: r.width, h: r.height, icon: getComputedStyle(el.querySelector('.recycle-head-icon')).display, text: getComputedStyle(el.querySelector('.recycle-head-text')).display };
+    });
+    ok('live-recycle capsule-circle', !!cap && Math.abs(cap.fromRight - 48) <= 1 && Math.abs(cap.w - 46) <= 1 && cap.icon === 'flex' && cap.text === 'none', JSON.stringify(cap));
+  }
+  await ctx.close();
+  await browser.close();
+  chk.finish('SUBPAGE-RAIL-LIVE');
+  process.exit(0);
+}
 
 for (const safe of [0, 67]) {
   const tag = safe ? 'notch' : 'plain';
