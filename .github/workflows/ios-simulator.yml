@@ -497,7 +497,7 @@ jobs:
               # $1=距离 $2=时长(可空)：自卡中心右偏
               # 起滑向左，旋转映射回落。
               local dist=$1 dur=$2
-              for rot in win rotA rotB; do
+              for rot in win win win rotA rotB; do
                 if [ "$WW" -le "$WH" ] && [ "$rot" != "win" ]; then break; fi
                 case $rot in
                   win) SX=$((TX+dist/2)); SY=$TY; EX=$((TX-dist/2)); EY=$TY ;;

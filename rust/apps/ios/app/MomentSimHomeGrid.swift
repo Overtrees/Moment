@@ -326,7 +326,7 @@ extension ListView {
                             stable = 0
                             lastFrame = f
                         }
-                        if stable >= 2 {
+                        if stable >= 3 {
                             published = true
                             let tag = phase == 8
                                 && publishedB
