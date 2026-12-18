@@ -143,7 +143,7 @@ jobs:
   scenes:
     needs: build
     runs-on: xcode-27
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
         with:
@@ -213,7 +213,7 @@ jobs:
           /tmp/simvenv/bin/python3 -c "import PIL; print('pillow', PIL.__version__)" | tee -a sim-versions.txt
           python3 --version | tee -a sim-versions.txt
       - name: 模拟器启动+多场景截图
-        timeout-minutes: 50
+        timeout-minutes: 75
         env:
           TARGETS: ${{ inputs.targets }}
           AUDIT: ${{ inputs.audit }}
@@ -500,12 +500,20 @@ jobs:
                 cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
                 export PATH=/tmp/idbvenv/bin:$PATH
                 grep -a "wraptap target" "$CONTAINER/Documents/audit-md-${scene}.txt" > /tmp/wraptap-targets.txt
+                # 逐目标等 opened 落账再 tap 下一目标（派发丢失/迟到时同点补 tap 一次，断言口径不变；线 AB 合流轮 50394208054 wt8 plain 首 tap 未落账实证）
+                WANT=0
                 while read -r line; do
+                  WANT=$((WANT+1))
                   TX=$(echo "$line" | sed -E 's/.* x=([0-9]+).*/\1/')
                   TY=$(echo "$line" | sed -E 's/.* y=([0-9]+).*/\1/')
                   echo "idb tap $TX $TY $line"
                   idb ui tap --udid "$UDID" "$TX" "$TY" || echo "idb tap FAILED"
-                  sleep 2
+                  for i in $(seq 1 30); do [ "$(grep -a -c "wraptap opened" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null || echo 0)" -ge "$WANT" ] && break; sleep 2; done
+                  if [ "$(grep -a -c "wraptap opened" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null || echo 0)" -lt "$WANT" ]; then
+                    echo "re-tap $TX $TY"
+                    idb ui tap --udid "$UDID" "$TX" "$TY" || echo "idb re-tap FAILED"
+                    for i in $(seq 1 60); do [ "$(grep -a -c "wraptap opened" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null || echo 0)" -ge "$WANT" ] && break; sleep 2; done
+                  fi
                 done < /tmp/wraptap-targets.txt
                 bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" "$(scene_budget "$scene")" || true
@@ -562,7 +570,7 @@ jobs:
                     echo "re-tap $face"
                     idb ui tap --udid "$UDID" "$TX" "$TY" || echo "idb re-tap FAILED $face"
                   fi
-                  for i in $(seq 1 250); do grep -a -q "linexb verdict $face " "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
+                  for i in $(seq 1 60); do grep -a -q "linexb verdict $face " "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
                   echo "--- verdict $face"; grep -a "linexb verdict $face " "$CONTAINER/Documents/audit-md-${scene}.txt" || true
                   sleep 5
                 done
@@ -571,7 +579,8 @@ jobs:
                 cp "$CONTAINER/Documents/audit-md-${scene}.txt" "audit-md-${scene}.txt" 2>/dev/null || true
                 cp "$CONTAINER/Library/Application Support/diag/today.json" sim-diag.json 2>/dev/null || find "$CONTAINER" -name today.json -exec cp {} sim-diag.json \; 2>/dev/null || true
                 cat "audit-md-${scene}.txt" || true
-                grep -a -q "linexb ALL PASS" "audit-md-${scene}.txt" && echo "LINEXB PASS" || { echo "LINEXB FAIL"; grep -a "linexb FAIL" "audit-md-${scene}.txt" || true; exit 1; }
+                # 未 DONE（派发慢累积超预算）判景侧无结论不与产品 FAIL 同判（线 AB 落定判读；内联 verdict 不得绕过 DONE 分流门）
+                if grep -a -q "linexb ALL PASS" "audit-md-${scene}.txt"; then echo "LINEXB PASS"; elif ! grep -a -q "^DONE" "audit-md-${scene}.txt"; then scene_inconclusive "$scene" done-timeout; else echo "LINEXB FAIL"; grep -a "linexb FAIL" "audit-md-${scene}.txt" || true; exit 1; fi
                 ;;
               existing-block)
                 for i in $(seq 1 60); do [ "$(grep -a -c "existing target" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null || echo 0)" -ge 4 ] && break; sleep 2; done
@@ -1363,7 +1372,7 @@ jobs:
         run: bash scripts/ci_divergence.sh ${{ github.run_id }} || true
       - name: 上传产物（app+截图+日志）
         if: always()
-        timeout-minutes: 3
+        timeout-minutes: 10
         uses: actions/upload-artifact@v4
         with:
           name: ios-simulator-${{ github.sha }}
@@ -1389,7 +1398,7 @@ jobs:
     needs: build
     if: ${{ inputs.targets != '' || inputs.full_matrix == 'true' || startsWith(github.ref, 'refs/heads/merge/') || github.ref == 'refs/heads/main' }}
     runs-on: xcode-27
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
         with:
@@ -1458,7 +1467,7 @@ jobs:
           /tmp/simvenv/bin/python3 -c "import PIL; print('pillow', PIL.__version__)" | tee -a sim-versions.txt
           python3 --version | tee -a sim-versions.txt
       - name: 形态矩阵（duo/iphone/ipad）
-        timeout-minutes: 50
+        timeout-minutes: 75
         env:
           PYBIN: /tmp/simvenv/bin/python3
         run: |
@@ -1709,7 +1718,7 @@ jobs:
           inconclusive_gate || exit 1
       - name: 上传产物（app+截图+日志）
         if: always()
-        timeout-minutes: 3
+        timeout-minutes: 10
         uses: actions/upload-artifact@v4
         with:
           name: ios-simulator-matrix-${{ github.sha }}

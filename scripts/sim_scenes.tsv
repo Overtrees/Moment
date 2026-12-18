@@ -28,7 +28,7 @@ caret-anchor	iphone	0	600	rust/apps/ios/app/MomentEditorRun;rust/apps/ios/app/Mo
 caret-jump-head	iphone	0	600	rust/apps/ios/app/MomentEditorRun;rust/apps/ios/app/MomentEditorTextView;rust/apps/ios/app/MomentSimCaretJump	-	done
 formula-caret	iphone	0	600	rust/apps/ios/app/MomentEditorRun;rust/apps/ios/app/MomentEditorTextView;rust/apps/ios/app/MomentSimNext;rust/apps/ios/app/MomentSimAuditMd	-	done
 linex-a	iphone	0	600	rust/apps/ios/app/MomentEditorRun;rust/apps/ios/app/MomentEditorTextView;rust/apps/ios/app/MomentSimLineXA;rust/apps/ios/app/MomentEditorModel	-	done
-linex-b	iphone	0	600	rust/apps/ios/app/MomentEditorRun;rust/apps/ios/app/MomentEditorTextView;rust/apps/ios/app/MomentSimLineXB;rust/apps/ios/app/MomentEditorModel	-	done
+linex-b	iphone	0	900	rust/apps/ios/app/MomentEditorRun;rust/apps/ios/app/MomentEditorTextView;rust/apps/ios/app/MomentSimLineXB;rust/apps/ios/app/MomentEditorModel	-	done
 linex-c1	iphone	0	600	rust/apps/ios/app/MomentEditorRun;rust/apps/ios/app/MomentEditorPanelFocus;rust/apps/ios/app/MomentEditorTextView;rust/apps/ios/app/MomentSimLineXC1;rust/apps/ios/app/MomentEditorHeader	-	done
 linex-c2	iphone	0	600	rust/apps/ios/app/MomentEditorRun;rust/apps/ios/app/MomentEditorTextView;rust/apps/ios/app/MomentSimLineXC2;rust/apps/ios/app/MomentEditorModelHistory	-	done
 atom-tap-real	iphone	0	300	rust/apps/ios/app/MomentEditorRun;rust/apps/ios/app/MomentEditorTextView;rust/apps/ios/app/MomentSimNext;rust/apps/ios/app/MomentSimAuditMd	-	done
