@@ -873,7 +873,10 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
     }
     .glass-search-trigger,
     .glass-search-panel {
-        right: calc((100vw - var(--grid-cap)) / 2);
+        /* 安全区叠加（线 AF）：横屏竖栏形态下刘海侧 inset
+           须叠加，收轴值不得覆盖竖栏的 20+safe 叠加；
+           非竖栏形态 --rail-safe-right 未定义取 0 逐值不变。 */
+        right: calc((100vw - var(--grid-cap)) / 2 + var(--rail-safe-right, 0px));
     }
 }
 
@@ -889,7 +892,8 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
     }
     .glass-search-trigger,
     .glass-search-panel {
-        right: max(20px, calc((100vw - var(--grid-cap)) / 2));
+        /* 同上：收轴后叠加刘海侧安全区（线 AF）。 */
+        right: calc(max(20px, (100vw - var(--grid-cap)) / 2) + var(--rail-safe-right, 0px));
     }
 }
 @media (prefers-reduced-motion: reduce) {

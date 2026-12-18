@@ -192,7 +192,8 @@
    "probe_safearea",
    "probe_scroll_perf",
    "probe_splash_anim_webkit",
-   "probe_splash_swupdate"
+   "probe_splash_swupdate",
+   "probe_web_safari_af"
   ]
  },
  "retired_20261207": [
@@ -2051,6 +2052,16 @@
    "file": "tests/probe_insert_caret_multiline.mjs",
    "level": "L1",
    "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_web_safari_af",
+   "file": "tests/probe_web_safari_af.mjs",
+   "level": "L2",
+   "tier": "ondemand",
    "live": true,
    "ios_slice": null,
    "contract": "probe",
