@@ -149,9 +149,17 @@ extension ListView {
                 for s in v.subviews { visit(s) }
             }
             visit(win)
-            best?.setContentOffset(
-                CGPoint(x: 0, y: 360),
-                animated: false)
+            // 先以当前偏移落定杀惯性（减速中直
+            // 接改偏移会保留速度、停设后偏移
+            // 回升），再回落 360。
+            if let sv = best {
+                sv.setContentOffset(
+                    sv.contentOffset,
+                    animated: false)
+                sv.setContentOffset(
+                    CGPoint(x: 0, y: 360),
+                    animated: false)
+            }
         }
         // 回弹逐试扫描：Diag 有序序列中找
         // axis=1 id=sim-many-0 行，其后首个
