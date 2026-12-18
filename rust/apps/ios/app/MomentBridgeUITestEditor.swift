@@ -577,6 +577,24 @@ enum UITestShared {
             tv.isFirstResponder
         } done: { focused in
             guard focused else { done(false); return }
+            // 存储收敛等待：forge 后 present 重
+            // 建未达时段账陈旧，回车分发读陈旧
+            // 段串、同步把模型文本回写成陈旧段
+            // （线 Y r8 实证）——等段串与模型文
+            // 本逐字相等再发回车。
+            ctx.poll(timeoutMs: 5000) {
+                if tv.text == block.text {
+                    return true
+                }
+                guard let rc = tv.delegate
+                        as? RunCoordinator,
+                      let seg = rc.runMap.segment(
+                          forBlockId: block.id)
+                else { return false }
+                return (tv.textStorage.string
+                    as NSString).substring(
+                        with: seg.range) == block.text
+            } done: { _ in
             // 会话落地等待：beginMdEdit 认领未
             // 落时先落焦会把会话迁往光标段、MD
             // 臂门失守走拆块——等 editing 归本
@@ -600,6 +618,7 @@ enum UITestShared {
             UITestScenarioUndoRedo
                 .typeViaDelegateChain(tv, "\n")
             done(true)
+            }
             }
         }
         }

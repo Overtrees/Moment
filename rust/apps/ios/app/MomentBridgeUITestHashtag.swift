@@ -517,14 +517,13 @@ enum UITestScenarioHashtag {
                             }
                         }
                     }
-                    // 承载整矩扫描（线 Y 改判：段矩
-                    // 形采样在模拟器整片落背景、判读
-                    // 面改认承载窗矩内蓝墨与 chip 合
-                    // 成色像素计数，段采样保留入账）。
-                    let winCarrier = tv.convert(
-                        tv.bounds, to: nil)
-                    var bluePx = 0
-                    var chipPx = 0
+                    // 蓝墨簇扫描（线 Y 改判：承载
+                    // tv 矩在模拟器整片落背景——承载
+                    // 面命中与可见预览行不一致，r8
+                    // 实证全窗蓝墨 387 而承载矩内 0；
+                    // 判读面改认段矩邻域蓝墨簇 + 簇
+                    // 包围盒外扩 chip 合成色计数，
+                    // 锁「蓝字形落 chip 底」行为）。
                     let chipComp: (Int, Int, Int)? =
                         bgRef.map { bg in
                             (Int(Double(bg.0) * 0.9),
@@ -533,12 +532,18 @@ enum UITestScenarioHashtag {
                              Int(Double(bg.2) * 0.9
                                  + 255.0 * 0.1))
                         }
-                    let x0 = max(0, Int(winCarrier.minX))
+                    let region = winSeg.insetBy(
+                        dx: -80, dy: -80)
+                    var bluePx = 0
+                    var chipPx = 0
+                    var bx0 = Int.max, by0 = Int.max
+                    var bx1 = Int.min, by1 = Int.min
+                    let x0 = max(0, Int(region.minX))
                     let x1 = min(px.w,
-                                 Int(winCarrier.maxX))
-                    let y0 = max(0, Int(winCarrier.minY))
+                                 Int(region.maxX))
+                    let y0 = max(0, Int(region.minY))
                     let y1 = min(px.h,
-                                 Int(winCarrier.maxY))
+                                 Int(region.maxY))
                     if x1 > x0, y1 > y0 {
                         for y in y0..<y1 {
                             for x in x0..<x1 {
@@ -548,11 +553,31 @@ enum UITestScenarioHashtag {
                                 let b = Int(px.buf[i + 2])
                                 if b - r > 60, b - g > 30 {
                                     bluePx += 1
-                                } else if let cc = chipComp,
-                                          abs(r - cc.0)
-                                              + abs(g - cc.1)
-                                              + abs(b - cc.2)
-                                              < 20 {
+                                    bx0 = min(bx0, x)
+                                    by0 = min(by0, y)
+                                    bx1 = max(bx1, x)
+                                    by1 = max(by1, y)
+                                }
+                            }
+                        }
+                    }
+                    if bluePx > 0, let cc = chipComp {
+                        let cx0 = max(0, bx0 - 8)
+                        let cx1 = min(px.w, bx1 + 9)
+                        let cy0 = max(0, by0 - 6)
+                        let cy1 = min(px.h, by1 + 7)
+                        for y in cy0..<cy1 {
+                            for x in cx0..<cx1 {
+                                let i = (y * px.w + x) * 4
+                                let r = Int(px.buf[i])
+                                let g = Int(px.buf[i + 1])
+                                let b = Int(px.buf[i + 2])
+                                if !(b - r > 60
+                                     && b - g > 30),
+                                   abs(r - cc.0)
+                                       + abs(g - cc.1)
+                                       + abs(b - cc.2)
+                                       < 20 {
                                     chipPx += 1
                                 }
                             }
@@ -579,6 +604,7 @@ enum UITestScenarioHashtag {
                     lastGrid = "\(blue)/\(total)"
                     lastSeg = segDesc
                     return bluePx >= 10
+                        && chipPx >= 50
                 }
                 ctx.poll(timeoutMs: 8000) {
                     scan()

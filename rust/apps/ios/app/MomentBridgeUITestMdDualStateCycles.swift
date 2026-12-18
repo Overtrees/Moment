@@ -78,6 +78,20 @@ enum UITestScenarioMdDualStateCycles {
                     done(false); return
                 }
                 ctx.poll(timeoutMs: 5000) {
+                    if tv.text == block.text {
+                        return true
+                    }
+                    guard let rc = tv.delegate
+                            as? RunCoordinator,
+                          let seg = rc.runMap.segment(
+                              forBlockId: block.id)
+                    else { return false }
+                    return (tv.textStorage.string
+                        as NSString).substring(
+                            with: seg.range)
+                        == block.text
+                } done: { _ in
+                ctx.poll(timeoutMs: 5000) {
                     ed.editingBlockId == block.id
                 } done: { _ in
                 // 光标落目标段段尾（游程串末非本
@@ -95,6 +109,7 @@ enum UITestScenarioMdDualStateCycles {
                 UITestScenarioUndoRedo
                     .typeViaDelegateChain(tv, "\n")
                 done(true)
+                }
                 }
             }
         }
