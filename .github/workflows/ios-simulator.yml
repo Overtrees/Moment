@@ -486,14 +486,15 @@ jobs:
             TX=$(echo "$line" | sed -E 's/.* x=([0-9]+).*/\1/'); TY=$(echo "$line" | sed -E 's/.* y=([0-9]+).*/\1/')
             WW=$(echo "$line" | sed -E 's/.*winW=([0-9]+).*/\1/'); WH=$(echo "$line" | sed -E 's/.*winH=([0-9]+).*/\1/')
             echo "SCROLLDISC phaseA TX=$TX TY=$TY win ${WW}x${WH}"
-            echo "SCROLLDISC grid margin 0.6s"
-            idb ui swipe --udid "$UDID" --duration 0.6 50 $((TY+120)) 50 30 || echo "idb swipe FAILED"
+            SY=$((TY+120)); [ "$SY" -gt $((WH-30)) ] && SY=$((WH-30))
+            echo "SCROLLDISC grid margin 0.6s SY=$SY"
+            idb ui swipe --udid "$UDID" --duration 0.6 50 "$SY" 50 30 || echo "idb swipe FAILED"
             sleep 3; grep -a "scrolldisc snap" "$f" | tail -2 || true
-            echo "SCROLLDISC grid card 0.6s"
-            idb ui swipe --udid "$UDID" --duration 0.6 "$TX" $((TY+120)) "$TX" 30 || echo "idb swipe FAILED"
+            echo "SCROLLDISC grid card 0.6s SY=$SY"
+            idb ui swipe --udid "$UDID" --duration 0.6 "$TX" "$SY" "$TX" 30 || echo "idb swipe FAILED"
             sleep 3; grep -a "scrolldisc snap" "$f" | tail -2 || true
-            echo "SCROLLDISC grid margin 2.0s"
-            idb ui swipe --udid "$UDID" --duration 2.0 50 $((TY+120)) 50 30 || echo "idb swipe FAILED"
+            echo "SCROLLDISC grid margin 2.0s SY=$SY"
+            idb ui swipe --udid "$UDID" --duration 2.0 50 "$SY" 50 30 || echo "idb swipe FAILED"
             sleep 3; grep -a "scrolldisc snap" "$f" | tail -2 || true
             bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-discA.png" || true
             for i in $(seq 1 60); do grep -a -q "scrolldisc targetC " "$f" 2>/dev/null && break; sleep 2; done

@@ -622,7 +622,8 @@ extension ListView {
                     if pan == 1 || pan == 2 {
                         panSeenA = 1
                     }
-                    if !publishedA, nav.homeWide,
+                    if !publishedA, tick > 40,
+                       nav.homeWide,
                        let f = rowFrameStore
                            .frames["sim-many-3"] {
                         publishedA = true
