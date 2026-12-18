@@ -60,7 +60,10 @@ extension RunCoordinator {
             // 段首落在片段末界之后（文末空段）：
             // 空行在末片段之下合成，不取末行帧
             // 冒充（末行属前段、帧位重叠）。
-            if off >= fs + frag.characterRange.length {
+            let fragLen = lm.offset(
+                from: frag.rangeInElement.location,
+                to: frag.rangeInElement.endLocation)
+            if off >= fs + fragLen {
                 let h = font?.lineHeight
                     ?? RunStyle
                         .emptyParagraphLineHeight
