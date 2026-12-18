@@ -441,6 +441,20 @@ extension ListView {
                         + "\(Int(f.width))x"
                         + "\(Int(f.height))")
                 }
+                // 返回钮实测帧供像素扫描认框
+                // （横屏双侧安全区使固定框落空，
+                // 扫描认 FrameMeasure 帧不认
+                // 常数框）。
+                if let bf = EditorView.EditorUI
+                    .simCurrent?.backBtnFrame,
+                   bf.width > 0 {
+                    lines.append(
+                        "geom back="
+                        + "\(Int(bf.minX)),"
+                        + "\(Int(bf.minY)),"
+                        + "\(Int(bf.width))x"
+                        + "\(Int(bf.height))")
+                }
                 lines.append(
                     "DONE selfverify-editor-landscape")
                 svWrite(
