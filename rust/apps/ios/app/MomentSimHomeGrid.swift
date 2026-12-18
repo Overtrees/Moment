@@ -262,6 +262,12 @@ extension ListView {
                             "gridswipe tapclose PASS")
                     }
                 case 7:
+                    // 滚入派发误入多选同阶段 2
+                    // 口径退出（长按判读已由阶段
+                    // 4 承担）。
+                    if multiSelect.active {
+                        exitMultiSelect()
+                    }
                     if has("HOME grid swipe open"
                            + " id=sim-many-4"),
                        has("HOME grid swipe close"

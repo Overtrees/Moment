@@ -559,7 +559,7 @@ jobs:
               for i2 in $(seq 1 12); do
                 grep -a -q "gridswipe $1 " "$f" 2>/dev/null && return 0
                 echo "idb scroll gridswipe for $1 try$i2"
-                idb ui swipe --udid "$UDID" --duration 0.5 300 300 300 180 || echo "idb scroll FAILED"
+                idb ui swipe --udid "$UDID" 426 320 426 90 || echo "idb scroll FAILED"
                 sleep 3
               done
               bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-scroll-$1.png" || true
