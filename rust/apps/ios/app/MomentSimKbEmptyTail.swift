@@ -119,11 +119,14 @@ extension AuditMdRunner {
                 self.log("kbemptytail blank none FAIL")
                 return
             }
-            // 空段光标底置键盘顶下 40（须真补推
-            // 才达目标线，verified 终局才有推滚
-            // 链可记）：段帧在位按帧底精确定位；
-            // 帧缺失（修复前复现面）滚至 maxY
-            // 使光标沉键盘后、visible 判红。
+            // 空段光标底置键盘顶下 6（须真补推
+            // 约 47 才达目标线，verified 终局才
+            // 有推滚链可记；标题行底约在键盘顶
+            // 上 24，空白点取键盘顶上 6 落标题
+            // 之下空段区，不误焦标题）：段帧在
+            // 位按帧底精确定位；帧缺失（修复前
+            // 复现面）滚至 maxY 使光标沉键盘
+            // 后、visible 判红。
             let adj = sv.adjustedContentInset
             let maxY = max(-adj.top,
                 sv.contentSize.height
@@ -136,7 +139,7 @@ extension AuditMdRunner {
                let f = rc.segmentFrames["kbe-empty"] {
                 let fb = tv.convert(f, to: nil).maxY
                 docEndY = fb
-                dy = fb - (KbAvoidProbe.kbTop + 40)
+                dy = fb - (KbAvoidProbe.kbTop + 6)
             } else {
                 dy = maxY - sv.contentOffset.y
             }
@@ -148,7 +151,7 @@ extension AuditMdRunner {
                         y: target),
                 animated: false)
             let docEnd = CGPoint(x: 0, y: docEndY)
-            let y = KbAvoidProbe.kbTop - 16
+            let y = KbAvoidProbe.kbTop - 6
             self.log("kbemptytail blank"
                 + " x=76"
                 + " y=\(Int(y))"
