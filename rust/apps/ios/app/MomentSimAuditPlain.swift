@@ -759,8 +759,16 @@ extension ListView {
                 + "tv=\(Int(tv.bounds.width))x"
                 + "\(Int(tv.bounds.height))")
             let g = SimTapGesture()
-            g.pt = CGPoint(
-                x: tv.bounds.width * 0.55, y: 14)
+            // 实测帧通道（线 AB）：点按点认 caretRect 实测矩形
+            // 中心，不认 bounds 比例估算。
+            let mid = tv.textStorage.length / 2
+            if let pos = tv.position(
+                from: tv.beginningOfDocument, offset: mid) {
+                let cr = tv.caretRect(for: pos)
+                g.pt = CGPoint(x: cr.midX, y: cr.midY)
+            } else {
+                g.pt = CGPoint(x: 1, y: 1)
+            }
             tv.perform(
                 Selector(("handleEditTap:")), with: g)
             DispatchQueue.main.asyncAfter(

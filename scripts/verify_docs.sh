@@ -561,5 +561,7 @@ else:
           f"配对声明合规，生效前存量豁免 {d6_exempted} 份"
           f"（逐份点名见 D6_EXEMPT 表）")
 
+if fail:
+    print("再生：一键再生计数/清单 → bash scripts/regen_counts.sh（线 AB）")
 sys.exit(1 if fail else 0)
 PYEOF

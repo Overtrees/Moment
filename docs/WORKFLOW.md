@@ -1259,3 +1259,33 @@ proven 才落码，未复现写未闭并记录路径差异；③机制解释
 ④修后 search-hold 真点按与横屏/Duo 形态景复验，
 真机冷启/久置首点终判未报不记通过。见 `DEVELOPMENT.md`
 六·探针真路径。
+
+### 8.22 CI 景门禁链（2026-12-18）
+
+- **只跑消费方景**：景→消费面映射单点 `scripts/sim_scenes.tsv`；
+  CI 默认跑消费方景+核心精简景（映射 `scripts/sim_consumer_scenes.sh`
+  按 diff 计算），全矩阵仅合流门禁（`full_matrix` 入参 / merge
+  分支 / main）。改动面无景消费时回退核心景并登记
+  `REGISTRY-GAP` 补映射；新景入 workflow 必须同步登记注册表
+  （消费面 + DONE 预算），verify_ios [266] 组锁。
+- **等待窗令牌**：派发/落定/install 预算单点
+  `scripts/sim_ci_lib.sh`（令牌值按派发停滞实测分布定版），
+  景等待一律消费令牌或注册表 `done_budget_s`；硬编码短窗
+  入景即红（[266] 腿一）。
+- **实测帧通道**：景真点坐标只许认实测帧（场景写出的
+  x=/y=、caretRect、布局片段矩形）；比例估算与字面数值
+  坐标入景即红（[266] 腿二，白名单须带 owner:deadline）。
+- **落定判读**：verdict 只认 DONE 落定后的量测；量测缺失/
+  未 DONE 判 `SCENE-INCONCLUSIVE`（景侧无结论）不与产品
+  FAIL 同判，核心景无结论仍判红；INCONCLUSIVE 景登记
+  `docs/ci-false-red-registry.md` 跟踪根治。
+- **同头分叉**：同 headSha 一绿一红自动归假红候选，红景
+  定向轮带 trace 复跑一次定性（`scripts/ci_divergence.sh`，
+  复绿入登记册、复红转产品线）；禁止整档重跑凑绿，红项
+  定向轮口径不变。
+- **CI 结构**：build / scenes / matrix 三 job 并行、各自
+  超时；构建产物 bundle 完整性在 build 步校验；Python
+  依赖 venv 单点安装、版本入 `sim-versions.txt` 清单。
+- **合入前本地门**：`bash scripts/verify_docs.sh` 与
+  verify_ios [266] 组必跑；计数/清单红时一键再生
+  `bash scripts/regen_counts.sh` 后复跑。

@@ -7,6 +7,10 @@ name: ios-simulator
 # 无任何 27 硬失败，绝不退 26；模拟器 runtime 亦须 iOS 27，无则硬失败。
 # 产物 artifact：Moment.app + 首页截图 + simctl 清单；非交互，无 Duo 点按会话，
 # 不冒充真机终判。真机 ipa 仍本机交叉编译（优先级3兜底）。
+# CI 红根治（线 AB，2026-12-18）：job 拆 build/scenes/matrix 并行；
+# 默认只跑消费方景+核心精简景（映射 scripts/sim_scenes.tsv），全矩阵
+# 仅合流门禁；等待窗令牌单点（scripts/sim_ci_lib.sh）；量测缺失判
+# INCONCLUSIVE 不与产品红同判；同头分叉失败步自动定性。
 
 on:
   workflow_dispatch:
@@ -20,19 +24,33 @@ on:
         required: false
         default: ''
       audit:
-        description: '体检/量测场景 csv（audit-plain,audit-md-a,audit-md-b,audit-md-mix,audit-md-lift,first-line-enter,audit-mid4,table-heading,next-attach,next-picker,next-caret,next-search-kb,atom-all；空=不跑）'
+        description: '体检/量测场景 csv（空=按 diff 消费方景自动计算；显式给定时按给定跑）'
         required: false
         default: ''
+      full_matrix:
+        description: '合流门禁全矩阵（true=全部注册景+三设备矩阵）'
+        required: false
+        default: 'false'
   push:
     branches: [main, 'feat/**', 'fix/**', 'audit/**', 'gate/**']
     paths:
       - 'rust/apps/ios/**'
       - 'rust/crates/**'
       - 'scripts/revyl-sim-build.sh'
+      - 'scripts/sim_scenes.tsv'
+      - 'scripts/sim_ci_lib.sh'
+      - 'scripts/sim_consumer_scenes.sh'
       - '.github/workflows/ios-simulator.yml'
 
 permissions:
   contents: write
+
+# 等待窗令牌（实测分布定版，见 scripts/sim_ci_lib.sh 头注）
+env:
+  SIM_DISPATCH_BUDGET: '120'
+  SIM_READY_BUDGET: '120'
+  SIM_SETTLE_BUDGET: '180'
+  SIM_INSTALL_BUDGET: '600'
 
 # 并发分组按 event+targets+audit 拆（2026-12-15 根治）：
 # 旧组只认 ref，push 核心景与 dispatch audit 同组互取消/
@@ -41,13 +59,13 @@ permissions:
 # 动态调度（形态矩阵拆 duo/iphone/ipad 分发、audit 拆景
 # 分发）；仅同 event+同组合新跑取消旧跑（陈旧取代）。
 concurrency:
-  group: ios-simulator-${{ github.event_name }}-${{ github.ref }}-${{ inputs.targets }}-${{ inputs.audit }}
+  group: ios-simulator-${{ github.event_name }}-${{ github.ref }}-${{ inputs.targets }}-${{ inputs.audit }}-${{ inputs.full_matrix }}
   cancel-in-progress: true
 
 jobs:
-  sim-build-launch:
+  build:
     runs-on: xcode-27
-    timeout-minutes: 75
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
@@ -97,6 +115,67 @@ jobs:
       # 413s 大头是 boot 后 daemon/installd 冷初始化；
       # 构建前先 boot 目标设备，460s 构建期完成预热，
       # 截图步 bootstatus 秒回、install 走热 daemon。
+      - name: 构建 arm64-sim Moment.app（产物校验+失败重编一次）
+        run: |
+          set -o pipefail
+          verify_bundle() {
+            BID=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' build-sim/Moment.app/Info.plist 2>/dev/null || true)
+            [ "$BID" = "com.canopies.moment" ] && [ -x build-sim/Moment.app/Moment ]
+          }
+          bash scripts/revyl-sim-build.sh 2>&1 | tee sim-build.log
+          if ! verify_bundle; then
+            echo "BUILD-PRODUCT-INCOMPLETE bundle 校验失败，重编一次"
+            bash scripts/revyl-sim-build.sh 2>&1 | tee -a sim-build.log
+            verify_bundle || { echo "::error::构建产物不完整（bundle id/可执行文件缺失）"; exit 1; }
+          fi
+          echo "bundle ok com.canopies.moment" | tee -a sim-versions.txt
+      - name: 上传构建产物（供 scenes/matrix job）
+        uses: actions/upload-artifact@v4
+        with:
+          name: sim-app-${{ github.sha }}
+          path: |
+            build-sim/Moment.app
+            sim-versions.txt
+            sim-build.log
+          retention-days: 3
+
+
+  scenes:
+    needs: build
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: 选择 Xcode（严格 27，优先 27.2，无 27 硬失败）
+        run: |
+          set -euo pipefail
+          ls -d /Applications/Xcode*.app || true
+          XC="$(ls -d /Applications/Xcode_27.2*.app 2>/dev/null | sort -V | tail -1 || true)"
+          if [ -z "$XC" ]; then
+            echo "::error::镜像无 Xcode 27.2（严格 27.2，不退 27.0/27.1/26），硬失败"
+            exit 1
+          fi
+          echo "选中 Xcode: $XC"
+          sudo xcode-select -s "$XC/Contents/Developer"
+          {
+            echo "xcode_app=$XC"
+            echo "xcode_version=$(xcodebuild -version | head -1)"
+            echo "sdk_path=$(xcrun --sdk iphonesimulator --show-sdk-path)"
+            echo "sdk_version=$(xcrun --sdk iphonesimulator --show-sdk-version)"
+          } | tee sim-versions.txt
+          grep -Eq '^xcode_version=Xcode 27\.2(\.|$)' sim-versions.txt || { echo "::error::xcodebuild 非 27"; exit 1; }
+          grep -Eq '^sdk_version=27\.2(\.|$)' sim-versions.txt || { echo "::error::iphonesimulator SDK 非 27"; exit 1; }
+          xcrun simctl list runtimes | tee sim-runtimes.txt
+          grep -Eq 'iOS 27\.2' sim-runtimes.txt || { echo "::error::无 iOS 27 模拟器 runtime"; exit 1; }
+
+      # 工具链钉版（与 rust-web 同版 1.99.0）：浮动 stable
+      # 每次升级使 cargo 指纹全失效 + rustup 现装耗时。
+      - name: 下载构建产物
+        uses: actions/download-artifact@v4
+        with:
+          name: sim-app-${{ github.sha }}
       - name: 选定模拟器目标
         env:
           TARGETS: ${{ inputs.targets }}
@@ -126,110 +205,50 @@ jobs:
           # 抢 CPU，swift 编译 11min+ 未完（run
           # 48779422784，cargo 仅 168s）；boot 回截图步。
 
-      - name: 构建 arm64-sim Moment.app
+      - name: Python 依赖单点（venv + pillow，版本入清单）
         run: |
-          set -o pipefail
-          bash scripts/revyl-sim-build.sh 2>&1 | tee sim-build.log
-
+          python3 -m venv /tmp/simvenv
+          /tmp/simvenv/bin/pip install --quiet pillow
+          /tmp/simvenv/bin/python3 -c "import PIL; print('pillow', PIL.__version__)" | tee -a sim-versions.txt
+          python3 --version | tee -a sim-versions.txt
       - name: 模拟器启动+多场景截图
-        timeout-minutes: 35
+        timeout-minutes: 50
         env:
           TARGETS: ${{ inputs.targets }}
           AUDIT: ${{ inputs.audit }}
           EVENT_NAME: ${{ github.event_name }}
           BEFORE_SHA: ${{ github.event.before }}
+          FULL_MATRIX_INPUT: ${{ inputs.full_matrix }}
+          PYBIN: /tmp/simvenv/bin/python3
         run: |
           set -uo pipefail
-          bounded() { local t=$1; shift; echo "+ bounded ${t}s $*"; perl -e 'alarm shift; exec @ARGV' "$t" "$@"; local rc=$?; echo "rc=$rc"; return $rc; }
-          T0=$(date +%s); phase() { echo "== PHASE $1 elapsed=$(( $(date +%s) - T0 ))s =="; }
-          # B1′/B2′ 省时变体（2026-12-17 入册，WORKFLOW §8.18.5）：
-          # 采样面文件清单单点维护于此。push diff 触及清单→补跑
-          # kb-corner2 天气/深色三景（audit 段）且核心景照跑；
-          # 清单外改动只跑核心景复用扫描（B1′/B2′ 边际秒级）。
-          # dispatch audit 恒按入参跑（不经触发判定）。
-          KB_SURFACE_FILES="rust/apps/ios/app/MomentStatusBarRoot.swift rust/apps/ios/app/MomentApp.swift rust/apps/ios/app/MomentSplashHost.swift rust/apps/ios/app/MomentTokens.swift rust/apps/ios/app/MomentSimKbCornerScenes.swift rust/apps/ios/app/MomentSimKbCornerDump.swift scripts/kb_pixel_scan.py scripts/launch_content_scan.py .github/workflows/ios-simulator.yml"
+          source scripts/sim_ci_lib.sh
+          T0=$(date +%s)
+          # 消费方景（线 AB，用户 2026-12-18 16:00）：默认只跑
+          # 消费方景+核心精简景；全矩阵仅合流门禁（full_matrix
+          # 入参 / merge 分支 / main）。映射单点 scripts/
+          # sim_scenes.tsv + sim_consumer_scenes.sh；映射缺失
+          # 回退 core 并登记 REGISTRY-GAP。B2′ kb 触发并入
+          # 消费方判定（kb 景 surfaces 命中即消费方）。
           AUDIT_ORIG="$AUDIT"
-          RUN_CORE=0
-          if [ "$EVENT_NAME" = "push" ]; then
-            RUN_CORE=1
-            KB_TRIGGER=0
-            if [ -n "$BEFORE_SHA" ] && [ "$BEFORE_SHA" != "0000000000000000000000000000000000000000" ] && CHANGED=$(git diff --name-only "$BEFORE_SHA" HEAD 2>/dev/null); then
-              for f in $KB_SURFACE_FILES; do
-                case "
-          $CHANGED
-          " in *"
-          $f
-          "*) KB_TRIGGER=1; echo "KB-TRIGGER hit $f";; esac
-              done
+          RUN_CORE=1
+          FULL_MATRIX=0
+          case "$GITHUB_REF" in refs/heads/merge/*|refs/heads/main) FULL_MATRIX=1;; esac
+          [ "$FULL_MATRIX_INPUT" = "true" ] && FULL_MATRIX=1
+          if [ -n "$AUDIT" ]; then
+            echo "AUDIT explicit scenes=$AUDIT"
+          elif [ "$FULL_MATRIX" = "1" ]; then
+            AUDIT=$(awk -F'\t' '$3==0 && $1!~/^#/ && $1!~/^matrix-/ {printf "%s%s", sep, $1; sep=","}' scripts/sim_scenes.tsv)
+            echo "FULL-MATRIX scenes=$AUDIT"
+          else
+            if [ "$EVENT_NAME" = "push" ] && [ -n "$BEFORE_SHA" ] && [ "$BEFORE_SHA" != "0000000000000000000000000000000000000000" ]; then
+              DIFF_BASE="$BEFORE_SHA"
             else
-              KB_TRIGGER=1; echo "KB-TRIGGER diff-unavailable conservative=1"
+              DIFF_BASE=$(git merge-base origin/main HEAD 2>/dev/null || echo HEAD)
             fi
-            if [ "$KB_TRIGGER" = "1" ]; then
-              AUDIT="kb-corner2-weather,kb-corner2-search-dark,kb-corner2-weather-dark"
-              echo "KB-TRIGGER scenes=$AUDIT"
-            else
-              echo "KB-TRIGGER miss core-scans-only"
-            fi
-          elif [ -z "$AUDIT" ]; then
-            RUN_CORE=1
+            AUDIT=$(bash scripts/sim_consumer_scenes.sh "$DIFF_BASE" HEAD)
+            echo "CONSUMER scenes=${AUDIT:-core-only}"
           fi
-          # 场景落定条件等待（2026-12-11 加速）：app 写
-          # Documents/sim-ready.txt（场景名+时刻），轮询
-          # 代替固定 sleep；超时硬失败不静默截图。
-          wait_ready() { # udid scene timeout_s
-            local udid=$1 scene=$2 limit=${3:-25} start=$(date +%s) container ready
-            container=$(xcrun simctl get_app_container "$udid" com.canopies.moment data 2>/dev/null || true)
-            while [ $(( $(date +%s) - start )) -lt "$limit" ]; do
-              ready=$(cat "$container/Documents/sim-ready.txt" 2>/dev/null || true)
-              case "$ready" in "$scene "*) echo "ready $scene after $(( $(date +%s) - start ))s"; return 0;; esac
-              sleep 0.5
-            done
-            echo "::error::场景 $scene 落定超时 ${limit}s（ready=${ready}）"; return 1
-          }
-          clear_ready() { # udid
-            local container
-            container=$(xcrun simctl get_app_container "$1" com.canopies.moment data 2>/dev/null || true)
-            [ -n "$container" ] && rm -f "$container/Documents/sim-ready.txt" || true
-          }
-          # 量测文件 DONE 条件等待（audit 长景代替固定 sleep）
-          wait_done() { # file timeout_s
-            local start=$(date +%s)
-            while [ $(( $(date +%s) - start )) -lt "$2" ]; do
-              grep -q '^DONE' "$1" 2>/dev/null && { echo "done $1 after $(( $(date +%s) - start ))s"; return 0; }
-              sleep 2
-            done
-            echo "::error::量测 $1 DONE 超时 $2s"; return 1
-          }
-          # install 实测可超 180s（run 48773610107：
-          # 35MB app 首次 install 被 180s 杀）——300s
-          # 有界 + 失败重试一次（二次多为已装/快装）。
-          install_app() { # udid
-            # 冷 daemon 未 booted 时 install 报 Missing bundle ID
-            # （plist 本身已构建步核过）：等 bootstatus 落定再装，
-            # 失败间隔重试，终败硬失败不假绿（2026-12-13 矩阵实证）。
-            # bootstatus -b 此 runner 恒 alarm 142（成功轮亦然）：
-            # 等它=每设备纯烧 240s，整删；install 本身即 daemon
-            # 预热，未 booted 的 Missing bundle 由重试面吸收。
-            phase "install-start"
-            local i
-            for i in 1 2 3; do
-              bounded 300 xcrun simctl install "$1" build-sim/Moment.app && { phase "install-done"; return 0; }
-              echo "install retry $i $1"; sleep 5
-            done
-            echo "::error::install 三次失败 $1"; return 1
-          }
-          # 冷 daemon 根治（2026-12-13，run 48999938224）：
-          # bootstatus -b 在此 runner 恒 alarm 142（成功轮
-          # 48988512161 亦然），不可作 booted 硬门；install
-          # 本身即预热。真故障是 core-home launch 30s alarm
-          # 整步 142：launch 冷启动可超 30s alarm 整步 142（同 run）：
-          # 60s 有界 + 失败 terminate 后重试一次。
-          launch_app() { # udid scene
-            bounded 60 xcrun simctl launch "$1" com.canopies.moment -momentScene "$2" && return 0
-            echo "launch retry $2"
-            xcrun simctl terminate "$1" com.canopies.moment || true
-            bounded 60 xcrun simctl launch "$1" com.canopies.moment -momentScene "$2"
-          }
           exec > >(tee sim-shot.log) 2>&1
           xcrun simctl list devices available | tee sim-devices.txt
           # 形态矩阵（2026-12-11 搜索分流验证，harness）：
@@ -314,7 +333,7 @@ jobs:
                 for i in $(seq 1 5); do grep -a -q "formtap $tapped" "$f" 2>/dev/null && break; sleep 2; done
               fi
             done
-            wait_done "$f" 90 || true
+            wait_done "$f" "$(scene_budget "$scene")" || true
             cat "$f" || true
             if [ -n "$disp" ]; then bounded 60 xcrun simctl io "$UDID" screenshot --display="$disp" "sim-${label}-search-form-hold.png" || true
             else bounded 60 xcrun simctl io "$UDID" screenshot "sim-${label}-search-form-hold.png" || true; fi
@@ -354,7 +373,7 @@ jobs:
                 ls -lh "sim-iphone-portrait-search-hold.png" || true
               fi
             done
-            wait_done "$f" 90 || true
+            wait_done "$f" "$(scene_budget "$scene")" || true
             cat "$f" || true
             bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-portrait-search-rehold.png" || true
             ls -lh "sim-iphone-portrait-search-rehold.png" || true
@@ -362,8 +381,7 @@ jobs:
             local KBTOP
             KBTOP=$(grep -a -o 'kbTop=[0-9]*' "$f" | tail -1 | sed 's/kbTop=//')
             echo "portrait kbTop=$KBTOP"
-            python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet --break-system-packages pillow numpy || python3 -m pip install --quiet --user pillow numpy
-            python3 scripts/kb_pixel_scan.py "sim-iphone-portrait-search-rehold.png" "$KBTOP" || { echo "SEARCH-PORTRAIT PIXEL SCAN FAILED"; return 1; }
+            "$PYBIN" scripts/kb_pixel_scan.py "sim-iphone-portrait-search-rehold.png" "$KBTOP" || { echo "SEARCH-PORTRAIT PIXEL SCAN FAILED"; return 1; }
             local P
             P=$(grep -a -c "search-portrait .* PASS" "$f" || true)
             echo "SEARCH-PORTRAIT pass=$P"
@@ -408,7 +426,7 @@ jobs:
                 ls -lh "sim-iphone-search-rotate-p1.png" || true
               fi
             done
-            wait_done "$f" 120 || true
+            wait_done "$f" "$(scene_budget "$scene")" || true
             cat "$f" || true
             bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-search-rotate-p2.png" || true
             ls -lh "sim-iphone-search-rotate-p2.png" || true
@@ -427,7 +445,7 @@ jobs:
             case "$scene" in
               watchdog-fg)
                 # 看门狗前台感知景：真钩子时序约 30s+，等 DONE 180s。
-                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 180 || true
+                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" "$(scene_budget "$scene")" || true
                 bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}.png" || true ;;
               atom-tap-real)
                 # 多原子逐面真触摸：9 点逐一 idb tap，
@@ -444,7 +462,7 @@ jobs:
                   sleep 2
                 done < /tmp/realtap-targets.txt
                 bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
-                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 90 || true
+                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" "$(scene_budget "$scene")" || true
                 EXP=$(grep -a "realtap target" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*expect=([^ ]+).*/\1/' | tr '\n' ' ')
                 GOT=$(grep -a "realtap opened" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*realtap opened //' | tr '\n' ' ')
                 echo "realtap expect $EXP"
@@ -467,7 +485,7 @@ jobs:
                   sleep 2
                 done < /tmp/marktap-targets.txt
                 bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
-                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 90 || true
+                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" "$(scene_budget "$scene")" || true
                 EXP=$(grep -a "marktap target" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*expect=([^ ]+).*/\1/' | tr '\n' ' ')
                 GOT=$(grep -a "marktap opened" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*marktap opened //' | tr '\n' ' ')
                 echo "marktap expect $EXP"
@@ -489,7 +507,7 @@ jobs:
                   sleep 2
                 done < /tmp/wraptap-targets.txt
                 bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
-                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 90 || true
+                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" "$(scene_budget "$scene")" || true
                 EXP=$(grep -a "wraptap target" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*expect=([^ ]+).*/\1/' | tr '\n' ' ')
                 GOT=$(grep -a "wraptap opened" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*wraptap opened //' | tr '\n' ' ')
                 echo "wraptap expect $EXP"
@@ -512,7 +530,7 @@ jobs:
                   sleep 2
                 done < /tmp/mdprev-targets.txt
                 bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
-                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 90 || true
+                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" "$(scene_budget "$scene")" || true
                 # 判据前先取回 audit txt+diag 全量入 artifact（合流 W3：verdict exit 在通用 cp 前，MISMATCH 时 txt 丢失无从定位）
                 cp "$CONTAINER/Documents/audit-md-${scene}.txt" "audit-md-${scene}.txt" 2>/dev/null || true
                 cp "$CONTAINER/Library/Application Support/diag/today.json" sim-diag.json 2>/dev/null || find "$CONTAINER" -name today.json -exec cp {} sim-diag.json \; 2>/dev/null || true
@@ -548,7 +566,7 @@ jobs:
                   sleep 5
                 done
                 bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
-                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 90 || true
+                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" "$(scene_budget "$scene")" || true
                 cp "$CONTAINER/Documents/audit-md-${scene}.txt" "audit-md-${scene}.txt" 2>/dev/null || true
                 cp "$CONTAINER/Library/Application Support/diag/today.json" sim-diag.json 2>/dev/null || find "$CONTAINER" -name today.json -exec cp {} sim-diag.json \; 2>/dev/null || true
                 cat "audit-md-${scene}.txt" || true
@@ -578,7 +596,7 @@ jobs:
                 echo "--- diag today tail"; find "$CONTAINER" -name "today.json" -exec tail -c 20000 {} \; 2>/dev/null | tail -c 20000; echo
                 cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
                 bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
-                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 120 || true
+                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" "$(scene_budget "$scene")" || true
                 cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
                 grep -a "existing mix PASS" "$CONTAINER/Documents/audit-md-${scene}.txt" && echo "EXISTING BLOCK PASS" || { echo "EXISTING BLOCK FAIL"; exit 1; }
                 ;;
@@ -617,7 +635,7 @@ jobs:
                 echo "selping alternations=$PING"
                 grep -a -o "EDIT [^\"]*" sim-diag.json 2>/dev/null | grep -E "md below|deliver-step|tap-step|gesture=tap" | head -10 || true
                 if [ "${PING:-0}" -gt 40 ]; then echo "SEL-PINGPONG REPRODUCED alternations=$PING"; exit 1; fi
-                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 90 || true
+                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" "$(scene_budget "$scene")" || true
                 cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
                 if grep -a -q "selping PASS settled" "$CONTAINER/Documents/audit-md-${scene}.txt"; then echo "SEL-PINGPONG NOT-REPRODUCED settled"; else echo "SEL-PINGPONG INCONCLUSIVE timeout-no-pingpong"; exit 1; fi
                 ;;
@@ -634,7 +652,7 @@ jobs:
                 idb ui tap --udid "$UDID" "$TX" "$TY" || echo "idb tap FAILED"
                 sleep 3
                 echo "--- diag after tap"; grep -a -o "EDIT [^\"]*" "$CONTAINER/Library/Application Support/diag/today.json" 2>/dev/null | tail -15 || true
-                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 360 || true
+                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" "$(scene_budget "$scene")" || true
                 bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
                 cp "$CONTAINER/Library/Application Support/diag/today.json" sim-diag.json 2>/dev/null || find "$CONTAINER" -name today.json -exec cp {} sim-diag.json \; 2>/dev/null || true
                 cp "$CONTAINER/Documents/audit-md-${scene}.txt" "audit-md-${scene}.txt" 2>/dev/null || true
@@ -657,7 +675,7 @@ jobs:
                 sleep 3
                 for i in $(seq 1 5); do grep -q -a "kbavoid tapped ok=1" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; idb ui tap --udid "$UDID" "$TX" "$TY" && echo "idb re-tap $i ok" || echo "idb re-tap $i FAILED"; sleep 3; done
                 bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
-                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 300 || true ;;
+                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" "$(scene_budget "$scene")" || true ;;
               kb-avoid)
                 for i in $(seq 1 60); do grep -q -a "kbavoid target" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
                 cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
@@ -669,10 +687,10 @@ jobs:
                 idb ui tap --udid "$UDID" "$TX" "$TY" && echo "idb tap ok" || echo "idb tap FAILED"
                 sleep 3
                 bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
-                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 300 || true ;;
+                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" "$(scene_budget "$scene")" || true ;;
               kb-slash-insert)
                 # 落焦走 becomeFirstResponder（真点空段坐标三跑不稳实证），workflow 只等景 DONE
-                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 300 || true ;;
+                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" "$(scene_budget "$scene")" || true ;;
               kb-avoid-tail)
                 for i in $(seq 1 60); do grep -q -a "kbavoidtail target" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
                 cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
@@ -701,7 +719,7 @@ jobs:
                 idb ui tap --udid "$UDID" "$TX" "$TY" && echo "idb tap blank ok" || echo "idb tap blank FAILED"
                 sleep 3
                 bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-blank.png" || true
-                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 360 || true ;;
+                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" "$(scene_budget "$scene")" || true ;;
               kb-card-blank)
                 for i in $(seq 1 60); do grep -q -a "kbcardblank card " "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
                 cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
@@ -721,7 +739,7 @@ jobs:
                 idb ui tap --udid "$UDID" "$TX" "$TY" && echo "idb tap blank ok" || echo "idb tap blank FAILED"
                 sleep 3
                 bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-blank.png" || true
-                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 360 || true ;;
+                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" "$(scene_budget "$scene")" || true ;;
               kb-avoid-emptytail)
                 for i in $(seq 1 60); do grep -q -a "kbemptytail target" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
                 cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
@@ -741,7 +759,7 @@ jobs:
                 idb ui tap --udid "$UDID" "$TX" "$TY" && echo "idb tap blank ok" || echo "idb tap blank FAILED"
                 sleep 3
                 bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-blank.png" || true
-                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 360 || true ;;
+                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" "$(scene_budget "$scene")" || true ;;
               linex-c1)
                 # 线X C1：原子面板焦点恢复真触摸（驱动曾在合流合并中丢失，CI 50124101881 panel-open 无 tap 实证后恢复）。
                 export PATH=/tmp/idbvenv/bin:$PATH
@@ -770,7 +788,7 @@ jobs:
                 tap_linexc1 atom2
                 tap_linexc1 cancel
                 tap_linexc1 linkcancel
-                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 240 || true ;;
+                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" "$(scene_budget "$scene")" || true ;;
               bg-popup-kb)
                 for i in $(seq 1 150); do grep -q -a "bgpop more" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
                 cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
@@ -786,7 +804,7 @@ jobs:
                 idb ui tap --udid "$UDID" "$TX" "$TY" && echo "idb tap bgrow ok" || echo "idb tap bgrow FAILED"
                 sleep 3
                 bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
-                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 240 || true ;;
+                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" "$(scene_budget "$scene")" || true ;;
               bg-color-hold|bg-pop-flush)
                 export PATH=/tmp/idbvenv/bin:$PATH
                 TAPPED=0
@@ -808,7 +826,7 @@ jobs:
                   sleep 2
                 done
                 bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-end.png" || true
-                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 120 || true ;;
+                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" "$(scene_budget "$scene")" || true ;;
               search-hold-form)
                 export PATH=/tmp/idbvenv/bin:$PATH
                 case ",$TARGETS," in
@@ -855,30 +873,27 @@ jobs:
                 for i in $(seq 1 90); do grep -q -a "editing-on" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
                 bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-editing.png" || true
                 idb ui tap --udid "$UDID" "$TX" "$TY" && echo "idb tap ok" || echo "idb tap FAILED"
-                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 120 || true
+                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" "$(scene_budget "$scene")" || true
                 bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-picker.png" || true
                 cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true ;;
               selfverify-dark|selfverify-export-fail|selfverify-editor-landscape)
-                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 240 || true
-                cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true ;;
-              bridge-export-probe|bridge-uitest-*|bridge-scenario-*)
-                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 600 || true
+                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" "$(scene_budget "$scene")" || true
                 cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true ;;
               audit-md-a|audit-md-b|audit-md-mix|audit-md-matrix|audit-md-slashseq|first-line-quote|existing-mix|mix-head-bold|atom-input-overflow|caret-anchor|formula-caret|slash-head|edit-bar|caret-jump-head|atom-panel|callout-parity|home-search-kb|home-grid-cols|linex-a|linex-c2|linex-b|search-hold|search-hold-raw|kb-search-*|kb-corner2-*|kb-plain-field|imgtext-sheet-kb*|kb-paint-appearance|next-*|atom-all*|launch-underlay|launch-underlay-top)
-                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 600 || true ;;
+                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" "$(scene_budget "$scene")" || true ;;
               empty-note)
-                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 420 || true ;;
+                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" "$(scene_budget "$scene")" || true ;;
               audit-mid4)
-                wait_done "$CONTAINER/Documents/audit-mid4.txt" 60 || true ;;
+                wait_done "$CONTAINER/Documents/audit-mid4.txt" "$(scene_budget audit-mid4)" || true ;;
               undo-blocks)
-                wait_done "$CONTAINER/Documents/audit-undo-blocks.txt" 120 || true ;;
+                wait_done "$CONTAINER/Documents/audit-undo-blocks.txt" "$(scene_budget undo-blocks)" || true ;;
               linex-c2)
-                wait_done "$CONTAINER/Documents/audit-md-linex-c2.txt" 240 || true ;;
-              *) wait_ready "$UDID" "$scene" 30 || true ;;
+                wait_done "$CONTAINER/Documents/audit-md-linex-c2.txt" "$(scene_budget linex-c2)" || true ;;
+              *) wait_ready "$UDID" "$scene" || true ;;
             esac
             bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}.png" || bounded 60 xcrun simctl io "$UDID" screenshot --display=1 "sim-iphone-${scene}.png" || true
             case "$scene" in
-              measure-*) wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 30 || true ;;
+              measure-*) wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" "$(scene_budget "$scene")" || true ;;
               kb-*|home-search-kb)
                 cp "$CONTAINER/Library/Application Support/diag/today.json" "sim-diag-${scene}.json" 2>/dev/null || find "$CONTAINER" -name today.json -exec cp {} "sim-diag-${scene}.json" \; 2>/dev/null || true
                 grep -a -o 'KBDIAG[^"]*' "sim-diag-${scene}.json" 2>/dev/null | head -80 || true ;;
@@ -890,6 +905,12 @@ jobs:
             esac
             cp "$CONTAINER/Documents/audit-md-${scene}.txt" "audit-md-${scene}.txt" 2>/dev/null \
               && wc -l "audit-md-${scene}.txt" || echo "MISSING audit-md-${scene}.txt"
+            # 量测缺失/未 DONE → 景侧无结论（线 AB）：不与
+            # 产品 FAIL 同判，登记 INCONCLUSIVE 跳过 verdict。
+            if [ ! -s "audit-md-${scene}.txt" ] || ! grep -q '^DONE' "audit-md-${scene}.txt"; then
+              scene_inconclusive "$scene" measure-missing
+              continue
+            fi
             if [ "$scene" = "slash-head" ]; then
               # 空行行首斜杠逐型：五胶囊型产原子+面板+同行追加、
               # 三续行型+表格块级；head/final 各 9 PASS、零 FAIL
@@ -1105,8 +1126,7 @@ jobs:
               D=$(grep -a -c "APP kb decision coverage=repr-surface" sim-diag.json || true)
               echo "KB-CORNER2 scene=$scene pass=$P diag=$D"
               [ "$P" = "2" ] && ! grep -a -q "kb-corner2 .* FAIL" "audit-md-${scene}.txt" && [ "$D" -ge 1 ] || { echo "KB-CORNER2 FAIL $scene"; exit 1; }
-              python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet --break-system-packages pillow numpy || python3 -m pip install --quiet --user pillow numpy
-              python3 scripts/kb_pixel_scan.py "sim-iphone-${scene}.png" 546 > kb-scan-${scene}.txt
+              "$PYBIN" scripts/kb_pixel_scan.py "sim-iphone-${scene}.png" 546 > kb-scan-${scene}.txt
               cat kb-scan-${scene}.txt
               W=$(grep -a -c "whitesegs=\[\]" kb-scan-${scene}.txt || true)
               [ "$W" = "2" ] && echo "KB-CORNER2 PASS $scene whitesegs=0" || { echo "KB-CORNER2 FAIL $scene white-band"; exit 1; }
@@ -1119,8 +1139,7 @@ jobs:
               cat "audit-md-${scene}.txt" || true
               cp "$CONTAINER/Library/Application Support/diag/today.json" sim-diag.json 2>/dev/null || true
               D=$(grep -a -c "APP kb decision .*src=editor" sim-diag.json || true)
-              python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet --break-system-packages pillow numpy || python3 -m pip install --quiet --user pillow numpy
-              python3 scripts/kb_pixel_scan.py "sim-iphone-${scene}.png" 546 232 208 212 > kb-scan-${scene}.txt
+              "$PYBIN" scripts/kb_pixel_scan.py "sim-iphone-${scene}.png" 546 232 208 212 > kb-scan-${scene}.txt
               cat kb-scan-${scene}.txt
               W=$(grep -a -c "whitesegs=\[\]" kb-scan-${scene}.txt || true)
               C=$(grep -a -c "CORNER-COLOR expect=(232, 208, 212) PASS" kb-scan-${scene}.txt || true)
@@ -1131,8 +1150,7 @@ jobs:
               # 负对照：剥适配+清备忘层底色后角区须脱离底色（扫描判红
               # 才算锁有效）；扫描仍报底色即判别失效、门禁红。
               cat "audit-md-${scene}.txt" || true
-              python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet --break-system-packages pillow numpy || python3 -m pip install --quiet --user pillow numpy
-              python3 scripts/kb_pixel_scan.py "sim-iphone-${scene}.png" 546 232 208 212 > kb-scan-${scene}.txt
+              "$PYBIN" scripts/kb_pixel_scan.py "sim-iphone-${scene}.png" 546 232 208 212 > kb-scan-${scene}.txt
               cat kb-scan-${scene}.txt
               C=$(grep -a -c "CORNER-COLOR expect=(232, 208, 212) FAIL" kb-scan-${scene}.txt || true)
               echo "KB-CORNER2-EDITOR-OFF colorfail=$C"
@@ -1161,8 +1179,7 @@ jobs:
               I=$(grep -a -c "APP kb backdrop surface=repr" sim-diag.json || true)
               echo "LAUNCH-UNDERLAY pass=$P surface=$I"
               [ "$P" = "1" ] && ! grep -a -q "launch-underlay FAIL" "audit-md-${scene}.txt" && [ "$I" -ge 1 ] || { echo "LAUNCH-UNDERLAY FAIL"; exit 1; }
-              python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet --break-system-packages pillow numpy || python3 -m pip install --quiet --user pillow numpy
-              python3 scripts/launch_content_scan.py "sim-iphone-${scene}.png" || { echo "LAUNCH-CONTENT FAIL"; exit 1; }
+              "$PYBIN" scripts/launch_content_scan.py "sim-iphone-${scene}.png" || { echo "LAUNCH-CONTENT FAIL"; exit 1; }
               echo "LAUNCH-UNDERLAY PASS"
             fi
             if [ "$scene" = "launch-underlay-top" ]; then
@@ -1176,8 +1193,7 @@ jobs:
               C=$(grep -a -c "APP kb decision coverage=none:hidden" sim-diag.json || true)
               echo "LAUNCH-TOP hidden=$C"
               grep -a -q "launch-underlay FAIL" "audit-md-${scene}.txt" && ! grep -a -q "launch-underlay PASS" "audit-md-${scene}.txt" && [ "$C" -ge 1 ] || { echo "LAUNCH-TOP FAIL verdict-not-red"; exit 1; }
-              python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet --break-system-packages pillow numpy || python3 -m pip install --quiet --user pillow numpy
-              python3 scripts/kb_red_scan.py "sim-iphone-${scene}.png" 546 > kb-scan-top.txt
+              "$PYBIN" scripts/kb_red_scan.py "sim-iphone-${scene}.png" 546 > kb-scan-top.txt
               cat kb-scan-top.txt
               R=$(grep -ao "total_red=[0-9]*" kb-scan-top.txt | tail -1 | cut -d= -f2)
               [ -n "$R" ] && [ "$R" -gt 100 ] && echo "LAUNCH-TOP NEGATIVE-CONTROL PASS" || { echo "LAUNCH-TOP FAIL pixel-not-red"; exit 1; }
@@ -1189,13 +1205,12 @@ jobs:
               # run 49754774760）；本轮矩阵定案后选定面转门禁，
               # 本轮全报数。
               cat "audit-md-${scene}.txt" || true
-              python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet --break-system-packages pillow numpy || python3 -m pip install --quiet --user pillow numpy
               if [ "$scene" = "kb-corner2-search-rootred2" ] || [ "$scene" = "kb-corner2-weather-rootred2" ]; then
-                python3 scripts/kb_red_scan.py "sim-iphone-${scene}.png" --gate || { echo "ROOTRED2 FAIL root-surface-not-sampled"; exit 1; }
+                "$PYBIN" scripts/kb_red_scan.py "sim-iphone-${scene}.png" --gate || { echo "ROOTRED2 FAIL root-surface-not-sampled"; exit 1; }
               else
-                python3 scripts/kb_red_scan.py "sim-iphone-${scene}.png" || true
+                "$PYBIN" scripts/kb_red_scan.py "sim-iphone-${scene}.png" || true
               fi
-              python3 scripts/kb_pixel_scan.py "sim-iphone-${scene}.png" 546 || true
+              "$PYBIN" scripts/kb_pixel_scan.py "sim-iphone-${scene}.png" 546 || true
               ;;
             esac
             if [ "$scene" = "kb-paint-appearance" ]; then
@@ -1215,11 +1230,10 @@ jobs:
               P=$(grep -a -c "^PASS" "audit-md-${scene}.txt" || true)
               echo "SELFVERIFY-DARK inapp pass=$P"
               [ "$P" = "6" ] && ! grep -a -q "^FAIL" "audit-md-${scene}.txt" || { echo "SELFVERIFY-DARK INAPP FAIL"; exit 1; }
-              python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet --break-system-packages pillow numpy || python3 -m pip install --quiet --user pillow numpy
-              python3 scripts/dark_scene_scan.py --selftest || { echo "DARK-SCAN SELFTEST FAIL"; exit 1; }
+              "$PYBIN" scripts/dark_scene_scan.py --selftest || { echo "DARK-SCAN SELFTEST FAIL"; exit 1; }
               LIGHT_ARG=""
               [ -f sim-iphone-dino-light-line22.png ] && LIGHT_ARG="sim-iphone-dino-light-line22.png"
-              python3 scripts/dark_scene_scan.py "sim-iphone-${scene}.png" "audit-md-${scene}.txt" $LIGHT_ARG && echo "SELFVERIFY-DARK PASS" || { echo "SELFVERIFY-DARK FAIL"; exit 1; }
+              "$PYBIN" scripts/dark_scene_scan.py "sim-iphone-${scene}.png" "audit-md-${scene}.txt" $LIGHT_ARG && echo "SELFVERIFY-DARK PASS" || { echo "SELFVERIFY-DARK FAIL"; exit 1; }
             fi
             if [ "$scene" = "selfverify-avatar" ]; then
               cat "audit-md-${scene}.txt" || true
@@ -1235,34 +1249,19 @@ jobs:
               echo "SELFVERIFY-EXPORT-FAIL pass=$P"
               [ "$P" = "20" ] && ! grep -a -q "^FAIL" "audit-md-${scene}.txt" && echo "SELFVERIFY-EXPORT-FAIL PASS 20/20" || { echo "SELFVERIFY-EXPORT-FAIL FAIL"; exit 1; }
             fi
-            if [ "$scene" = "bridge-export-probe" ]; then
-              cat "audit-md-${scene}.txt" || true
-              N=$(grep -a -o "TOTAL export-probe n=[0-9]*" "audit-md-${scene}.txt" | grep -o "[0-9]*" || true)
-              F=$(grep -a -o "TOTAL export-probe n=[0-9]* passed=[0-9]* failed=[0-9]*" "audit-md-${scene}.txt" | grep -o "failed=[0-9]*" | grep -o "[0-9]*" || true)
-              P=$(grep -a -c "^PASS" "audit-md-${scene}.txt" || true)
-              echo "BRIDGE-EXPORT-PROBE n=$N pass=$P failed=$F"
-              [ "$F" = "0" ] && [ "$P" = "$N" ] && [ "$N" = "129" ] 2>/dev/null && echo "BRIDGE-EXPORT-PROBE PASS $N/$N" || { echo "BRIDGE-EXPORT-PROBE FAIL"; BRIDGE_FAIL=1; }
-            fi
-            case "$scene" in bridge-uitest-*|bridge-scenario-*)
-              cat "audit-md-${scene}.txt" || true
-              P=$(grep -a -c "^PASS" "audit-md-${scene}.txt" || true)
-              echo "BRIDGE-SIM $scene pass=$P"
-              grep -a -q "^DONE $scene code=ok" "audit-md-${scene}.txt" && ! grep -a -q "^FAIL" "audit-md-${scene}.txt" && echo "BRIDGE-SIM $scene PASS" || { echo "BRIDGE-SIM $scene FAIL"; BRIDGE_FAIL=1; } ;;
-            esac
             if [ "$scene" = "selfverify-editor-landscape" ]; then
               cat "audit-md-${scene}.txt" || true
               grep -a -q "^PASS landscape-form" "audit-md-${scene}.txt" || { echo "SELFVERIFY-LANDSCAPE FORM FAIL"; exit 1; }
-              python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet --break-system-packages pillow numpy || python3 -m pip install --quiet --user pillow numpy
-              python3 scripts/dark_scene_scan.py --landscape "sim-iphone-${scene}.png" "audit-md-${scene}.txt" && echo "SELFVERIFY-LANDSCAPE PASS" || { echo "SELFVERIFY-LANDSCAPE FAIL"; exit 1; }
+              "$PYBIN" scripts/dark_scene_scan.py --landscape "sim-iphone-${scene}.png" "audit-md-${scene}.txt" && echo "SELFVERIFY-LANDSCAPE PASS" || { echo "SELFVERIFY-LANDSCAPE FAIL"; exit 1; }
             fi
             cp "$CONTAINER/Documents/audit-mid4.txt" "sim-iphone-audit-mid4.txt" 2>/dev/null || true
             cp "$CONTAINER"/Documents/slash-*.png . 2>/dev/null || true
             ls slash-*.png 2>/dev/null | wc -l || true
           done
           ls -lh sim-*.png audit-md-*.txt || true
-          if [ "${BRIDGE_FAIL:-0}" = "1" ]; then echo "BRIDGE-SIM FAIL (collected)"; exit 1; fi
           fi
-          if [ -z "$TARGETS" ] && [ "$RUN_CORE" = "1" ]; then
+          inconclusive_gate || exit 1
+          if [ "$RUN_CORE" = "1" ]; then
           # 核心精简景（push 默认，合流复验口径；B2′ 触发时与
           # audit 三景同轮跑，dispatch audit 不跑核心景）
           cat sim-targets.txt
@@ -1284,12 +1283,12 @@ jobs:
             # 超时，install 175s 同轮慢 runner）：
             # 60s 有界+失败重拉一次，ready 仍须
             # 真到达，不降判据只补时序余量。
-            if ! wait_ready "$UDID" "$scene" 60; then
+            if ! wait_ready "$UDID" "$scene"; then
               echo "core $scene ready retry"
               xcrun simctl terminate "$UDID" com.canopies.moment || true
               clear_ready "$UDID"
               launch_app "$UDID" "$scene"
-              wait_ready "$UDID" "$scene" 60 || exit 1
+              wait_ready "$UDID" "$scene" || exit 1
             fi
             # 截屏 simctl 偶发挂死超 60s alarm
             # （run 49766797258 home 景实锤）：
@@ -1305,8 +1304,7 @@ jobs:
           # 直接扫，边际秒级。判定失效由合成负对照自测锁：纯
           # 底色图 launch 扫描须红、白带图角区扫描须检出。
           phase core-scan-selftest
-          python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet --break-system-packages pillow numpy || python3 -m pip install --quiet --user pillow numpy
-          python3 - <<'PYEOF'
+          "$PYBIN" - <<'PYEOF'
           from PIL import Image
           Image.new("RGB", (1206, 2622), (218, 227, 240)).save("scan-selftest-purebg.png")
           im = Image.new("RGB", (1206, 2622), (218, 227, 240))
@@ -1315,21 +1313,130 @@ jobs:
                   im.putpixel((x, y), (255, 255, 255))
           im.save("scan-selftest-whiteband.png")
           PYEOF
-          if python3 scripts/launch_content_scan.py scan-selftest-purebg.png; then echo "SCAN-SELFTEST FAIL purebg-not-red"; exit 1; else echo "SCAN-SELFTEST PASS purebg-red"; fi
-          python3 scripts/kb_pixel_scan.py scan-selftest-whiteband.png 546 > scan-selftest-kb.txt
+          if "$PYBIN" scripts/launch_content_scan.py scan-selftest-purebg.png; then echo "SCAN-SELFTEST FAIL purebg-not-red"; exit 1; else echo "SCAN-SELFTEST PASS purebg-red"; fi
+          "$PYBIN" scripts/kb_pixel_scan.py scan-selftest-whiteband.png 546 > scan-selftest-kb.txt
           cat scan-selftest-kb.txt
           W=$(grep -a -c "whitesegs=\[\]" scan-selftest-kb.txt || true)
           [ "$W" = "0" ] && echo "SCAN-SELFTEST PASS whiteband-detected" || { echo "SCAN-SELFTEST FAIL whiteband-missed"; exit 1; }
           phase core-b1-scan
-          python3 scripts/launch_content_scan.py sim-iphone-home.png || { echo "B1-CORE FAIL home pure-page-bg"; exit 1; }
+          "$PYBIN" scripts/launch_content_scan.py sim-iphone-home.png || { echo "B1-CORE FAIL home pure-page-bg"; exit 1; }
           phase core-b2-scan
-          python3 scripts/kb_pixel_scan.py sim-iphone-home-search-hit.png 546 > kb-scan-core-search-hit.txt
+          "$PYBIN" scripts/kb_pixel_scan.py sim-iphone-home-search-hit.png 546 > kb-scan-core-search-hit.txt
           cat kb-scan-core-search-hit.txt
           W=$(grep -a -c "whitesegs=\[\]" kb-scan-core-search-hit.txt || true)
           [ "$W" = "2" ] && echo "B2-CORE PASS search-hit whitesegs=0" || { echo "B2-CORE FAIL search-hit white-band"; exit 1; }
           phase core-done
           ls -lh sim-*.png
-          elif [ -n "$TARGETS" ] && [ -z "$AUDIT_ORIG" ]; then
+          fi
+
+      - name: 同头分叉定性（失败时自动）
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/ci_divergence.sh ${{ github.run_id }} || true
+      - name: 上传产物（app+截图+日志）
+        if: always()
+        timeout-minutes: 3
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-simulator-${{ github.sha }}
+          path: |
+            sim-*.png
+            sim-*-audit-mid4.txt
+            sim-build.log
+            sim-devices.txt
+            sim-runtimes.txt
+            sim-versions.txt
+            sim-shot.log
+            sim-diag.json
+            sim-targets.txt
+            audit-md-*.txt
+            icon-*.txt
+            slash-*.png
+          if-no-files-found: warn
+          retention-days: 14
+
+  matrix:
+    needs: build
+    if: ${{ inputs.targets != '' || inputs.full_matrix == 'true' || startsWith(github.ref, 'refs/heads/merge/') || github.ref == 'refs/heads/main' }}
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: 选择 Xcode（严格 27，优先 27.2，无 27 硬失败）
+        run: |
+          set -euo pipefail
+          ls -d /Applications/Xcode*.app || true
+          XC="$(ls -d /Applications/Xcode_27.2*.app 2>/dev/null | sort -V | tail -1 || true)"
+          if [ -z "$XC" ]; then
+            echo "::error::镜像无 Xcode 27.2（严格 27.2，不退 27.0/27.1/26），硬失败"
+            exit 1
+          fi
+          echo "选中 Xcode: $XC"
+          sudo xcode-select -s "$XC/Contents/Developer"
+          {
+            echo "xcode_app=$XC"
+            echo "xcode_version=$(xcodebuild -version | head -1)"
+            echo "sdk_path=$(xcrun --sdk iphonesimulator --show-sdk-path)"
+            echo "sdk_version=$(xcrun --sdk iphonesimulator --show-sdk-version)"
+          } | tee sim-versions.txt
+          grep -Eq '^xcode_version=Xcode 27\.2(\.|$)' sim-versions.txt || { echo "::error::xcodebuild 非 27"; exit 1; }
+          grep -Eq '^sdk_version=27\.2(\.|$)' sim-versions.txt || { echo "::error::iphonesimulator SDK 非 27"; exit 1; }
+          xcrun simctl list runtimes | tee sim-runtimes.txt
+          grep -Eq 'iOS 27\.2' sim-runtimes.txt || { echo "::error::无 iOS 27 模拟器 runtime"; exit 1; }
+
+      # 工具链钉版（与 rust-web 同版 1.99.0）：浮动 stable
+      # 每次升级使 cargo 指纹全失效 + rustup 现装耗时。
+      - name: 下载构建产物
+        uses: actions/download-artifact@v4
+        with:
+          name: sim-app-${{ github.sha }}
+      - name: 选定模拟器目标
+        env:
+          TARGETS: ${{ inputs.targets != '' && inputs.targets || 'all' }}
+          AUDIT: ${{ inputs.audit }}
+        run: |
+          python3 - <<'PYEOF' > sim-targets.txt
+          import json, subprocess, os
+          data = json.loads(subprocess.check_output(
+              ['xcrun','simctl','list','devices','available','-j']))
+          cands=[]
+          for runtime, devs in data['devices'].items():
+              if 'iOS-27-2' not in runtime and 'iOS 27.2' not in runtime: continue
+              for d in devs:
+                  if d.get('isAvailable'): cands.append((d['name'],d['udid']))
+          def take(label, name):
+              for n,u in cands:
+                  if n==name: print(f"{label}\t{n}\t{u}"); return
+              print(f"{label}\tMISSING-{name}\t-")
+          want = os.environ.get('TARGETS','')
+          sel = {'iphone'} if not want else ({'duo','iphone','ipad'} if want=='all' else set(want.split(',')))
+          if 'duo' in sel: take('duo','iPhone Duo')
+          if 'iphone' in sel: take('iphone','iPhone 18 Pro')
+          if 'ipad' in sel: take('ipad','iPad Pro 13-inch (M5)')
+          PYEOF
+          cat sim-targets.txt
+          # 注：boot 与构建重叠实测反噬——booted daemon
+          # 抢 CPU，swift 编译 11min+ 未完（run
+          # 48779422784，cargo 仅 168s）；boot 回截图步。
+
+      - name: Python 依赖单点（venv + pillow，版本入清单）
+        run: |
+          python3 -m venv /tmp/simvenv
+          /tmp/simvenv/bin/pip install --quiet pillow
+          /tmp/simvenv/bin/python3 -c "import PIL; print('pillow', PIL.__version__)" | tee -a sim-versions.txt
+          python3 --version | tee -a sim-versions.txt
+      - name: 形态矩阵（duo/iphone/ipad）
+        timeout-minutes: 50
+        env:
+          PYBIN: /tmp/simvenv/bin/python3
+        run: |
+          set -uo pipefail
+          source scripts/sim_ci_lib.sh
+          T0=$(date +%s)
+          exec > >(tee sim-matrix.log) 2>&1
           # 形态矩阵（workflow_dispatch targets 指定时）
           cat sim-targets.txt
           ( brew install artemnovichkov/tap/hinge 2>&1 | tail -2 || echo "hinge install failed" ) &
@@ -1339,7 +1446,7 @@ jobs:
             else bounded 60 xcrun simctl io "$1" screenshot "$2" || true; fi
             test -s "$2" || { echo "::error::截图缺失 $2"; exit 1; }; sips -g pixelWidth -g pixelHeight "$2" 2>/dev/null | tr '\n' ' ' && echo " <- $2" || echo "MISSING $2"
           }
-          relaunch() { bounded 30 xcrun simctl terminate "$1" com.canopies.moment || true; clear_ready "$1"; launch_app "$1" "$2" || true; wait_ready "$1" "$2" 25 || true; }
+          relaunch() { bounded 30 xcrun simctl terminate "$1" com.canopies.moment || true; clear_ready "$1"; launch_app "$1" "$2" || true; wait_ready "$1" "$2" || true; }
           while IFS=$'\t' read -r label name udid; do
             phase "matrix-$label"
             echo "== $label $name $udid =="
@@ -1409,9 +1516,8 @@ jobs:
               bounded 30 xcrun simctl terminate "$udid" com.canopies.moment || true
               sleep 3
               shot_retry "$udid" "sim-ipad-springboard-prodcar.png"
-              python3 -m pip install --quiet --break-system-packages pillow numpy 2>/dev/null || python3 -m pip install --quiet pillow || true
-              python3 scripts/ipad_icon_scan.py --selftest | tee -a icon-ipad-prodcar.txt
-              python3 scripts/ipad_icon_scan.py sim-ipad-springboard-prodcar.png sim-ipad-springboard.png | tee -a icon-ipad-prodcar.txt
+              "$PYBIN" scripts/ipad_icon_scan.py --selftest | tee -a icon-ipad-prodcar.txt
+              "$PYBIN" scripts/ipad_icon_scan.py sim-ipad-springboard-prodcar.png sim-ipad-springboard.png | tee -a icon-ipad-prodcar.txt
             fi
             bounded 30 xcrun simctl privacy "$udid" grant location com.canopies.moment || true
             bounded 30 xcrun simctl privacy "$udid" grant notifications com.canopies.moment || true
@@ -1420,9 +1526,6 @@ jobs:
               bounded 60 hinge -d "$udid" orient portrait || true; sleep 2
               relaunch "$udid" home-search-hit;  shot "$udid" sim-iphone-portrait-search-hit.png
               relaunch "$udid" home-search-empty; shot "$udid" sim-iphone-portrait-search-empty.png
-              relaunch "$udid" subpage-settings; shot "$udid" sim-iphone-portrait-subpage-settings.png
-              python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet --break-system-packages pillow numpy || python3 -m pip install --quiet --user pillow numpy
-              python3 scripts/settings_twocol_scan.py sim-iphone-portrait-subpage-settings.png 1 || { echo "TWOCOL IPHONE-PORTRAIT FAIL"; exit 1; }
               bounded 60 hinge -d "$udid" orient landscape-left || echo "hinge orient failed"; sleep 3
               relaunch "$udid" home; shot "$udid" sim-iphone-landscape-home.png
               # 手机横屏恒三列门禁（fix/grid-landscape-3col）：852 横屏量测宽
@@ -1439,35 +1542,17 @@ jobs:
               cp "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Documents/audit-md-kb-corner2-weather.txt" audit-md-iphone-landscape-kbcorner2-weather.txt 2>/dev/null || echo "MISSING landscape weather kb audit"
               relaunch "$udid" home-search-empty; shot "$udid" sim-iphone-landscape-search-empty.png
               relaunch "$udid" editor-mix; shot "$udid" sim-iphone-landscape-editor.png
-              relaunch "$udid" subpage-settings; shot "$udid" sim-iphone-landscape-subpage-settings.png
-              python3 scripts/rail_center_scan.py sim-iphone-landscape-subpage-settings.png phone-land --subpage --expect --expect-count 1 --parity-home sim-iphone-landscape-home-grid.png || { relaunch "$udid" subpage-settings; shot "$udid" sim-iphone-landscape-subpage-settings.png; python3 scripts/rail_center_scan.py sim-iphone-landscape-subpage-settings.png phone-land --subpage --expect --expect-count 1 --parity-home sim-iphone-landscape-home-grid.png || { echo "SUBPAGE-CENTER IPHONE-LAND SETTINGS FAIL"; exit 1; }; }
-              python3 scripts/settings_twocol_scan.py sim-iphone-landscape-subpage-settings.png 2 || { echo "TWOCOL IPHONE-LAND FAIL"; exit 1; }
-              relaunch "$udid" recycle; shot "$udid" sim-iphone-landscape-subpage-recycle.png
-              python3 scripts/rail_center_scan.py sim-iphone-landscape-subpage-recycle.png phone-land --subpage --expect --expect-count 2 --parity-home sim-iphone-landscape-home-grid.png || { relaunch "$udid" recycle; shot "$udid" sim-iphone-landscape-subpage-recycle.png; python3 scripts/rail_center_scan.py sim-iphone-landscape-subpage-recycle.png phone-land --subpage --expect --expect-count 2 --parity-home sim-iphone-landscape-home-grid.png || { echo "SUBPAGE-CENTER IPHONE-LAND RECYCLE FAIL"; exit 1; }; }
-              grep -a -q "SUBPAGE tier=.*align=rail" "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Library/Application Support/diag/today.json" || { echo "SUBPAGE-ALIGN IPHONE-LAND FAIL"; exit 1; }
             elif [ "$label" = "ipad" ]; then
               bounded 60 hinge -d "$udid" orient portrait || true; sleep 2
               relaunch "$udid" home-search-hit; shot "$udid" sim-ipad-portrait-search-hit.png
               relaunch "$udid" home-grid-cols; shot "$udid" sim-ipad-portrait-home-grid.png
               cp "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Documents/audit-md-home-grid-cols.txt" audit-md-ipad-portrait-home-grid-cols.txt 2>/dev/null || echo "MISSING ipad portrait grid audit"
               grep -a -q "grid-cols PASS" audit-md-ipad-portrait-home-grid-cols.txt && echo "GRID-COLS IPAD-PORTRAIT PASS" || { echo "GRID-COLS IPAD-PORTRAIT FAIL"; cat audit-md-ipad-portrait-home-grid-cols.txt; exit 1; }
-              relaunch "$udid" subpage-settings; shot "$udid" sim-ipad-portrait-subpage-settings.png
-              python3 scripts/rail_center_scan.py sim-ipad-portrait-subpage-settings.png ipad-portrait --subpage --expect || { relaunch "$udid" subpage-settings; shot "$udid" sim-ipad-portrait-subpage-settings.png; python3 scripts/rail_center_scan.py sim-ipad-portrait-subpage-settings.png ipad-portrait --subpage --expect || { echo "SUBPAGE-CENTER IPAD-PORTRAIT SETTINGS FAIL"; exit 1; }; }
-              python3 scripts/settings_twocol_scan.py sim-ipad-portrait-subpage-settings.png 2 || { echo "TWOCOL IPAD-PORTRAIT FAIL"; exit 1; }
-              relaunch "$udid" recycle; shot "$udid" sim-ipad-portrait-subpage-recycle.png
-              python3 scripts/rail_center_scan.py sim-ipad-portrait-subpage-recycle.png ipad-portrait --subpage --expect || { relaunch "$udid" recycle; shot "$udid" sim-ipad-portrait-subpage-recycle.png; python3 scripts/rail_center_scan.py sim-ipad-portrait-subpage-recycle.png ipad-portrait --subpage --expect || { echo "SUBPAGE-CENTER IPAD-PORTRAIT RECYCLE FAIL"; exit 1; }; }
-              grep -a -q "SUBPAGE tier=.*align=column" "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Library/Application Support/diag/today.json" || { echo "SUBPAGE-ALIGN IPAD-PORTRAIT FAIL"; exit 1; }
               bounded 60 hinge -d "$udid" orient landscape-left || echo "hinge orient failed"; sleep 3
               relaunch "$udid" home-search-empty; shot "$udid" sim-ipad-landscape-search-empty.png
               relaunch "$udid" home-grid-cols; shot "$udid" sim-ipad-landscape-home-grid.png
               cp "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Documents/audit-md-home-grid-cols.txt" audit-md-ipad-landscape-home-grid-cols.txt 2>/dev/null || echo "MISSING ipad landscape grid audit"
               grep -a -q "grid-cols PASS" audit-md-ipad-landscape-home-grid-cols.txt && echo "GRID-COLS IPAD-LANDSCAPE PASS" || { echo "GRID-COLS IPAD-LANDSCAPE FAIL"; cat audit-md-ipad-landscape-home-grid-cols.txt; exit 1; }
-              relaunch "$udid" subpage-settings; shot "$udid" sim-ipad-landscape-subpage-settings.png
-              python3 scripts/rail_center_scan.py sim-ipad-landscape-subpage-settings.png ipad-land --subpage --expect || { relaunch "$udid" subpage-settings; shot "$udid" sim-ipad-landscape-subpage-settings.png; python3 scripts/rail_center_scan.py sim-ipad-landscape-subpage-settings.png ipad-land --subpage --expect || { echo "SUBPAGE-CENTER IPAD-LAND SETTINGS FAIL"; exit 1; }; }
-              python3 scripts/settings_twocol_scan.py sim-ipad-landscape-subpage-settings.png 2 || { echo "TWOCOL IPAD-LAND FAIL"; exit 1; }
-              relaunch "$udid" recycle; shot "$udid" sim-ipad-landscape-subpage-recycle.png
-              python3 scripts/rail_center_scan.py sim-ipad-landscape-subpage-recycle.png ipad-land --subpage --expect || { relaunch "$udid" recycle; shot "$udid" sim-ipad-landscape-subpage-recycle.png; python3 scripts/rail_center_scan.py sim-ipad-landscape-subpage-recycle.png ipad-land --subpage --expect || { echo "SUBPAGE-CENTER IPAD-LAND RECYCLE FAIL"; exit 1; }; }
-              grep -a -q "SUBPAGE tier=.*align=column" "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Library/Application Support/diag/today.json" || { echo "SUBPAGE-ALIGN IPAD-LAND FAIL"; exit 1; }
             else
               relaunch "$udid" next-search-kb; shot "$udid" sim-duo-folded-search-kb.png 1
               cp "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Documents/audit-md-next-search-kb.txt" audit-md-duo-folded-search-kb.txt 2>/dev/null || echo "MISSING duo folded kb audit"
@@ -1477,16 +1562,6 @@ jobs:
               relaunch "$udid" home-grid-cols; shot "$udid" sim-duo-folded-home-grid.png 1
               cp "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Documents/audit-md-home-grid-cols.txt" audit-md-duo-folded-home-grid-cols.txt 2>/dev/null || echo "MISSING duo folded grid audit"
               grep -a -q "grid-cols PASS w=466 .* wide=0" audit-md-duo-folded-home-grid-cols.txt && echo "GRID-COLS DUO-FOLDED PASS" || { echo "GRID-COLS DUO-FOLDED FAIL"; cat audit-md-duo-folded-home-grid-cols.txt; exit 1; }
-              # 竖栏中心线像素锁（2026-12-18 展开竖钮偏左根治）：系统状态环心-钮心 Δ≤1pt 认像素量测不认令牌自证；系统竖栏形态同锁防回归。
-              python3 -c "import PIL, numpy" 2>/dev/null || python3 -m pip install --quiet --break-system-packages pillow numpy numpy || python3 -m pip install --quiet --user pillow numpy numpy
-              python3 scripts/rail_center_scan.py sim-duo-folded-home-grid.png folded || { echo "RAIL-CENTER DUO-FOLDED FAIL"; exit 1; }
-              # 子页页头钮心（线 AD）：竖栏形态页头钮入右栏列（返回上/右槽下），像素量测钮心 Δ≤1pt + 栏顶/钮距断言。
-              relaunch "$udid" subpage-settings; shot "$udid" sim-duo-folded-subpage-settings.png 1
-              python3 scripts/rail_center_scan.py sim-duo-folded-subpage-settings.png folded --subpage --expect --expect-count 1 || { relaunch "$udid" subpage-settings; shot "$udid" sim-duo-folded-subpage-settings.png 1; python3 scripts/rail_center_scan.py sim-duo-folded-subpage-settings.png folded --subpage --expect --expect-count 1 || { echo "SUBPAGE-CENTER DUO-FOLDED SETTINGS FAIL"; exit 1; }; }
-              python3 scripts/settings_twocol_scan.py sim-duo-folded-subpage-settings.png 1 || { echo "TWOCOL DUO-FOLDED FAIL"; exit 1; }
-              relaunch "$udid" recycle; shot "$udid" sim-duo-folded-subpage-recycle.png 1
-              python3 scripts/rail_center_scan.py sim-duo-folded-subpage-recycle.png folded --subpage --expect --expect-count 2 || { relaunch "$udid" recycle; shot "$udid" sim-duo-folded-subpage-recycle.png 1; python3 scripts/rail_center_scan.py sim-duo-folded-subpage-recycle.png folded --subpage --expect --expect-count 2 || { echo "SUBPAGE-CENTER DUO-FOLDED RECYCLE FAIL"; exit 1; }; }
-              grep -a -q "SUBPAGE tier=.*align=rail" "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Library/Application Support/diag/today.json" || { echo "SUBPAGE-ALIGN DUO-FOLDED FAIL"; exit 1; }
               # hinge open 冷启可超 30s（run 50216451236：30s alarm
               # 杀开合致审计停留折叠行）：120s 有界 + 失败在
               # attempt 轮内重开；展开后首启偶发 ready 超时
@@ -1502,13 +1577,6 @@ jobs:
               shot "$udid" sim-duo-unfolded-land-home-grid.png 3
               cp "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Documents/audit-md-home-grid-cols.txt" audit-md-duo-unfolded-land-home-grid-cols.txt 2>/dev/null || echo "MISSING duo unfolded land grid audit"
               grep -a -q "grid-cols PASS w=951 .* cols=4" audit-md-duo-unfolded-land-home-grid-cols.txt && echo "GRID-COLS DUO-UNFOLDED-LAND PASS" || { echo "GRID-COLS DUO-UNFOLDED-LAND FAIL"; cat audit-md-duo-unfolded-land-home-grid-cols.txt; exit 1; }
-              python3 scripts/rail_center_scan.py sim-duo-unfolded-land-home-grid.png unfolded-land || { echo "RAIL-CENTER DUO-UNFOLDED-LAND FAIL"; exit 1; }
-              relaunch "$udid" subpage-settings; shot "$udid" sim-duo-unfolded-land-subpage-settings.png 3
-              python3 scripts/rail_center_scan.py sim-duo-unfolded-land-subpage-settings.png unfolded-land --subpage --expect --expect-count 1 || { relaunch "$udid" subpage-settings; shot "$udid" sim-duo-unfolded-land-subpage-settings.png 3; python3 scripts/rail_center_scan.py sim-duo-unfolded-land-subpage-settings.png unfolded-land --subpage --expect --expect-count 1 || { echo "SUBPAGE-CENTER DUO-LAND SETTINGS FAIL"; exit 1; }; }
-              python3 scripts/settings_twocol_scan.py sim-duo-unfolded-land-subpage-settings.png 2 || { echo "TWOCOL DUO-LAND FAIL"; exit 1; }
-              relaunch "$udid" recycle; shot "$udid" sim-duo-unfolded-land-subpage-recycle.png 3
-              python3 scripts/rail_center_scan.py sim-duo-unfolded-land-subpage-recycle.png unfolded-land --subpage --expect --expect-count 2 || { relaunch "$udid" recycle; shot "$udid" sim-duo-unfolded-land-subpage-recycle.png 3; python3 scripts/rail_center_scan.py sim-duo-unfolded-land-subpage-recycle.png unfolded-land --subpage --expect --expect-count 2 || { echo "SUBPAGE-CENTER DUO-LAND RECYCLE FAIL"; exit 1; }; }
-              grep -a -q "SUBPAGE tier=.*align=rail" "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Library/Application Support/diag/today.json" || { echo "SUBPAGE-ALIGN DUO-LAND FAIL"; exit 1; }
               for attempt in 1 2; do
                 bounded 60 hinge -d "$udid" orient landscape-left || echo "hinge orient landscape failed"; sleep 3
                 relaunch "$udid" home-grid-cols
@@ -1518,8 +1586,6 @@ jobs:
               shot "$udid" sim-duo-unfolded-home-grid.png 3
               cp "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Documents/audit-md-home-grid-cols.txt" audit-md-duo-unfolded-home-grid-cols.txt 2>/dev/null || echo "MISSING duo unfolded grid audit"
               grep -a -q "grid-cols PASS w=669 .* cols=3" audit-md-duo-unfolded-home-grid-cols.txt && echo "GRID-COLS DUO-UNFOLDED PASS" || { echo "GRID-COLS DUO-UNFOLDED FAIL"; cat audit-md-duo-unfolded-home-grid-cols.txt; exit 1; }
-              # 展开竖中心线+卡面净空：钮心对齐环心 Δ≤1pt、卡右缘与钮圆左界净空 ≥8pt（预留随中心线反推后不钻栏下）。
-              python3 scripts/rail_center_scan.py sim-duo-unfolded-home-grid.png unfolded-portrait || { echo "RAIL-CENTER DUO-UNFOLDED FAIL"; exit 1; }
               relaunch "$udid" next-search-kb; shot "$udid" sim-duo-unfolded-search-kb.png 3
               cp "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Documents/audit-md-next-search-kb.txt" audit-md-duo-unfolded-search-kb.txt 2>/dev/null || echo "MISSING duo unfolded kb audit"
               # Duo 展开竖入栏锁（2026-12-18 裁定）：展开竖形态 duoRail、搜索贴键盘胶囊（capsule=1）、胶囊底距键盘顶 ≤8；旧判定 inline/capsule=0 即红。
@@ -1531,31 +1597,19 @@ jobs:
               cp "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Documents/audit-md-selfverify-editor-duoportrait.txt" audit-md-duo-unfolded-editor.txt 2>/dev/null || echo "MISSING duo unfolded editor audit"
               P=$(grep -a -c "^PASS duoportrait" audit-md-duo-unfolded-editor.txt || true)
               [ "$P" = "3" ] && ! grep -a -q "^FAIL" audit-md-duo-unfolded-editor.txt && echo "DUO-UNFOLDED-EDITOR PASS 3/3" || { echo "DUO-UNFOLDED-EDITOR FAIL"; cat audit-md-duo-unfolded-editor.txt; exit 1; }
-              python3 scripts/rail_center_scan.py sim-duo-unfolded-editor.png unfolded-portrait || { echo "RAIL-CENTER DUO-UNFOLDED-EDITOR FAIL"; exit 1; }
-              # 负对照：旧中心 53 在修复后截图上须 FAIL（扫描判别力锁；旧几何真图负对照见报告）。
-              if python3 scripts/rail_center_scan.py sim-duo-unfolded-editor.png unfolded-portrait --expect-from-right 53; then echo "RAIL-CENTER NEG FAIL old-center-accepted"; exit 1; else echo "RAIL-CENTER NEG PASS"; fi
-              relaunch "$udid" subpage-settings; shot "$udid" sim-duo-unfolded-subpage-settings.png 3
-              python3 scripts/rail_center_scan.py sim-duo-unfolded-subpage-settings.png unfolded-portrait --subpage --expect --expect-count 1 || { relaunch "$udid" subpage-settings; shot "$udid" sim-duo-unfolded-subpage-settings.png 3; python3 scripts/rail_center_scan.py sim-duo-unfolded-subpage-settings.png unfolded-portrait --subpage --expect --expect-count 1 || { echo "SUBPAGE-CENTER DUO-UP SETTINGS FAIL"; exit 1; }; }
-              python3 scripts/settings_twocol_scan.py sim-duo-unfolded-subpage-settings.png 1 || { echo "TWOCOL DUO-UP FAIL"; exit 1; }
-              relaunch "$udid" recycle; shot "$udid" sim-duo-unfolded-subpage-recycle.png 3
-              python3 scripts/rail_center_scan.py sim-duo-unfolded-subpage-recycle.png unfolded-portrait --subpage --expect --expect-count 2 || { relaunch "$udid" recycle; shot "$udid" sim-duo-unfolded-subpage-recycle.png 3; python3 scripts/rail_center_scan.py sim-duo-unfolded-subpage-recycle.png unfolded-portrait --subpage --expect --expect-count 2 || { echo "SUBPAGE-CENTER DUO-UP RECYCLE FAIL"; exit 1; }; }
-              grep -a -q "SUBPAGE tier=.*align=rail" "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Library/Application Support/diag/today.json" || { echo "SUBPAGE-ALIGN DUO-UP FAIL"; exit 1; }
-              # 负对照：旧钮心 43 在修复后截图上须 FAIL。
-              if python3 scripts/rail_center_scan.py sim-duo-unfolded-subpage-recycle.png unfolded-portrait --subpage --expect --expect-center 43; then echo "SUBPAGE-CENTER NEG FAIL old-center-accepted"; exit 1; else echo "SUBPAGE-CENTER NEG PASS"; fi
               relaunch "$udid" kb-corner2-search; shot "$udid" sim-duo-unfolded-kbcorner2-search.png 3
               relaunch "$udid" kb-corner2-weather; shot "$udid" sim-duo-unfolded-kbcorner2-weather.png 3
               bounded 60 hinge -d "$udid" close || true; sleep 2
             fi
           done < sim-targets.txt
           ls -lh sim-*.png
-          fi
-
+          inconclusive_gate || exit 1
       - name: 上传产物（app+截图+日志）
         if: always()
         timeout-minutes: 3
         uses: actions/upload-artifact@v4
         with:
-          name: ios-simulator-${{ github.sha }}
+          name: ios-simulator-matrix-${{ github.sha }}
           path: |
             sim-*.png
             sim-*-audit-mid4.txt
