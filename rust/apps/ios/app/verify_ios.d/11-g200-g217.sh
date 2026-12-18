@@ -4566,9 +4566,9 @@ need("HT236-8 suppression-retired",
      and "UIColor.clear" not in core)
 need("HT236-8 scenario-rejudged",
      "tag_color_formed" in scen
-     and "tag_no_fill_attr" in scen
+     and "tag_chip_fill_attr" in scen
      and "tag_blue_ink_present" in scen
-     and "tag_fill_absent" in scen
+     and "tag_fill_present" in scen
      and "pill_fragment_class" not in scen
      and "fontSize * 0.34" not in scen
      and "fontSize * 1.62" not in scen)
@@ -5861,8 +5861,11 @@ need("RD250-5 scenario-body",
      and "enter commits to preview" in mddual
      and "selection applies heading" in mddual
      and "browse opens and applies" in mddual
-     and "math para enter newline then empty commits"
-     in mddual)
+     and "math para enter commits" in mddual
+     and "enter_commits_preview" in mddual
+     and "text_literal_unchanged" in mddual
+     and "no_split" in mddual
+     and "no_delim_line" in mddual)
 if problems:
     print("RD250 FAIL: " + "; ".join(problems))
     sys.exit(1)
@@ -9171,6 +9174,8 @@ def need(name, cond):
 scenes = src.get("MomentSimScenes.swift", "")
 sv = src.get("MomentSimSelfVerify.swift", "")
 need("SELFVERIFY-1 scenes", all(k in scenes for k in ['"selfverify-dark"', '"selfverify-avatar"', '"selfverify-export-fail"', '"selfverify-editor-landscape"']) and all(k in sv for k in ["openSelfVerifyDarkScene", "openSelfVerifyAvatarScene", "openSelfVerifyExportFailScene", "openSelfVerifyEditorLandscapeScene"]))
+need("BRIDGESIM-1 scenes", all(k in scenes for k in ['"bridge-export-probe"', '"bridge-uitest-md-dual-state"', '"bridge-uitest-md-dual-state-cycles"', '"bridge-uitest-hashtag-pill"', '"bridge-uitest-enter-split"', '"bridge-scenario-selection-crossline"']) and all(k in sv for k in ["openBridgeExportProbeScene", "openBridgeUITestScene", "openBridgeScenarioScene", "UITestDriver.shared.begin", "BridgeExportProbe.run", "BridgeScenarioTools.run"]))
+need("BRIDGESIM-2 sim-build-flag", "-D MOMENT_BRIDGE_TESTS" in open("../../../../scripts/revyl-sim-build.sh", encoding="utf-8").read())
 need("SELFVERIFY-2 build-register", build.count("MomentSimSelfVerify.swift") == 255 and '-primary-file "$HERE/MomentSimSelfVerify.swift"' in build and '"$OUT/simselfverify.o"' in build)
 need("SELFVERIFY-3 editor-form-singlepoint", "duo.homeForm == .duoRail" in src.get("MomentEditorHeader.swift", "") and "if duo.hasRail" not in src.get("MomentEditorHeader.swift", ""))
 need("SELFVERIFY-4 search-gap-token", "duo.kbCapsuleGap" in src.get("MomentHomeHeader.swift", ""))

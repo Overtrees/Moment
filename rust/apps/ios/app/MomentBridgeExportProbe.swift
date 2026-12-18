@@ -740,8 +740,13 @@ enum BridgeExportProbe {
                 }
             }
         }
+        // 总超时兜底（fail-closed 不变）：模拟器
+        // 串行链（14 制）实测超 60s（线 Y 首跑
+        // 81s 完成、后段被兜底误杀成 no-pdf/
+        // no-measure 簇红），界放宽至 240s 仍有
+        // 界，真挂死仍按 nil 落红。
         DispatchQueue.main.asyncAfter(
-            deadline: .now() + 60) {
+            deadline: .now() + 240) {
             runPdfChecks(nil)
             runLongPdfChecks(nil)
             runBgTallChecks(nil)

@@ -167,6 +167,9 @@ enum UITestScenarioMdDualState {
             // ── 交互①：菜单选入 = 编辑态（forge
             // 待办：骨架逐字在位、type 恒 para-
             // graph、branch=editing、forge 行）。
+            // 线 Y 改判：段内有他文时斜杠待办走
+            // 行内原子（原子期分流单点），forge
+            // 面以空段选入 + 真链键入正文锁之。
             UITestStep(
                 kind: "invoke",
                 label: "forge todo enters editing") {
@@ -187,7 +190,7 @@ enum UITestScenarioMdDualState {
                     return
                 }
                 UITestShared.feedBlockText(
-                    ed, block, "买菜/db")
+                    ed, block, "/db")
                 panel.actions["applySelected"]?(nil)
                 ctx.waitDiag(
                     pattern: "EDIT md forge todo",
@@ -205,9 +208,9 @@ enum UITestScenarioMdDualState {
                         "paragraph",
                         after?.type ?? "none"))
                     out.assertions.append(a(
-                        "skeleton_text_verbatim",
-                        after?.text == "- [ ] 买菜",
-                        "- [ ] 买菜",
+                        "skeleton_empty_verbatim",
+                        after?.text == "- [ ] ",
+                        "- [ ] ",
                         after?.text ?? "none"))
                     out.assertions.append(a(
                         "editing_state",
@@ -225,9 +228,68 @@ enum UITestScenarioMdDualState {
                         ctx.state(
                             "editor.slashPanel",
                             "open") ?? "none"))
-                    out.ok = out.assertions
-                        .allSatisfy { $0.pass }
-                    done(out)
+                    ctx.poll(timeoutMs: 5000) {
+                        guard let t = ed.tvForBlock(pid)
+                        else { return false }
+                        if t.text == block.text {
+                            return true
+                        }
+                        guard let rc = t.delegate
+                            as? RunCoordinator,
+                              let seg = rc.runMap
+                                  .segment(
+                                      forBlockId: pid)
+                        else { return false }
+                        return (t.textStorage.string
+                            as NSString).substring(
+                                with: seg.range)
+                            == block.text
+                    } done: { converged in
+                        guard let tv = ed.tvForBlock(pid)
+                        else {
+                            out.assertions.append(a(
+                                "skeleton_text_verbatim",
+                                false, "- [ ] 买菜",
+                                "tv missing"))
+                            out.ok = false
+                            done(out)
+                            return
+                        }
+                        _ = tv.becomeFirstResponder()
+                        ctx.poll(timeoutMs: 5000) {
+                            tv.isFirstResponder
+                        } done: { focused in
+                            if converged, focused {
+                                tv.selectedRange = NSRange(
+                                    location: segOffset(
+                                        tv, pid)
+                                        + (block.text
+                                            as NSString)
+                                            .length,
+                                    length: 0)
+                                UITestScenarioUndoRedo
+                                    .typeViaDelegateChain(
+                                        tv, "买菜")
+                            }
+                            ctx.poll(timeoutMs: 5000) {
+                                block.text
+                                    == "- [ ] 买菜"
+                            } done: { typed in
+                                out.assertions.append(a(
+                                    "skeleton_text_verbatim",
+                                    typed
+                                        && block.text
+                                            == "- [ ] 买菜",
+                                    "- [ ] 买菜",
+                                    block.text))
+                                out.ok = out.assertions
+                                    .allSatisfy {
+                                        $0.pass
+                                    }
+                                done(out)
+                            }
+                        }
+                    }
                 }
             },
             // ── 交互②⑤（F10 改判注血统，
@@ -477,9 +539,10 @@ enum UITestScenarioMdDualState {
                     .allSatisfy { $0.pass }
                 done(out)
             },
-            // ── 入口②段级套用：选区所在整段装
-            // 进骨架（乙段选「自检」二字 → 标题
-            // 套全段、原文逐字不变）。
+            // ── 入口②段级套用：整段选区装进骨
+            // 架（乙段全选 → 标题套全段、原文逐
+            // 字不变；部分选区包原子、整段选区
+            // 回 forge——原子期分流单点）。
             UITestStep(
                 kind: "invoke",
                 label: "selection applies heading") {
@@ -513,7 +576,8 @@ enum UITestScenarioMdDualState {
                     }
                     tv.selectedRange = NSRange(
                         location: segOffset(tv, pid),
-                        length: 2)
+                        length: (baseText as NSString)
+                            .length)
                     ed.applySlashFromSelection(
                         "heading1")
                     out.assertions.append(a(
@@ -735,14 +799,16 @@ enum UITestScenarioMdDualState {
                     done(out)
                 }
             },
-            // ── 公式回车改判（2026-12-08 用户裁
-            // 定）：含公式段非空行回车续行留编
-            // 辑态、空行回车才提交转渲染；未闭
-            // 合 $ 不被补闭合（无拆段、无 delim
-            // 记行）。
+            // ── 公式回车（线 Y 改判锁现行路
+            // 由）：行内公式段回车整块提交转
+            // 渲染（mdEnterRoute formula 非块
+            // 公式源 → commit，20261211 定案，
+            // 取代 20261208 续行旧期望）；未闭
+            // 合 $ 不被补闭合（文本逐字不变、
+            // 无拆段、无 delim 记行）。
             UITestStep(
                 kind: "invoke",
-                label: "math para enter newline then empty commits") {
+                label: "math para enter commits") {
                 ctx, done in
                 var out = UITestStepOutcome()
                 guard let ed = UITestShared
@@ -783,33 +849,27 @@ enum UITestScenarioMdDualState {
                             done(out)
                             return
                         }
-                        // 首回车：非空行续行，仍
-                        // 编辑态、文本尾加换行。
+                        // 回车：行内公式段整块提交
+                        // 转渲染，文本逐字不变。
                         ctx.poll(timeoutMs: 5000) {
-                            block.text.hasSuffix("\n")
-                                && ed.isMdEditing(block)
-                        } done: { continued in
+                            ed.isMdPreview(block)
+                        } done: { back in
+                            let route = ctx
+                                .windowEntries().last {
+                                $0.text.contains(
+                                    "EDIT md route")
+                            }?.text ?? "no-route"
                             out.assertions.append(a(
-                                "enter_continues_line",
-                                continued,
-                                "editing+newline",
-                                block.text))
-                            // 空行再回车：提交转渲染。
-                            UITestShared.sendEnter(
-                                ctx, ed, block) { _ in
-                            ctx.poll(timeoutMs: 5000) {
-                                ed.isMdPreview(block)
-                            } done: { back in
-                            out.assertions.append(a(
-                                "empty_line_commits",
+                                "enter_commits_preview",
                                 back, "preview",
                                 "editing="
-                                    + "\(ed.editingBlockId ?? "nil")"))
+                                    + "\(ed.editingBlockId ?? "nil")"
+                                    + " | " + route))
                             out.assertions.append(a(
                                 "text_literal_unchanged",
                                 block.text
-                                    == "$x$ 与 $y\n",
-                                "$x$ 与 $y\\n", block.text))
+                                    == "$x$ 与 $y",
+                                "$x$ 与 $y", block.text))
                             out.assertions.append(a(
                                 "no_split",
                                 ed.blocks.count
@@ -827,10 +887,8 @@ enum UITestScenarioMdDualState {
                                 .allSatisfy { $0.pass }
                             done(out)
                             }
-                            }
                         }
                     }
-                }
             },
             // ── 公式点按精确落点（公式源区间线
             // 2026-12-05，§5.9② 改判）：解析树
