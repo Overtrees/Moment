@@ -96,3 +96,24 @@ Web 950–1129 窗三列封顶目视（云端截图代）。
 - 线 U 报告 fix_grid_landscape_3col_20261218.md
   三档公式被本文平滑公式取代（950 四列阈值退
   役）；设备落点裁定不变。
+
+## CI 定向轮账（消费方景，16:00 口径）
+
+- 分支推送轮 50244264866 success（核心景含 home-grid-cols）。
+- 设备段定向三轮并行 success：duo 50253046272（GRID-COLS
+  DUO-FOLDED/UNFOLDED-LAND/UNFOLDED PASS）、ipad
+  50253056936（IPAD-PORTRAIT/LANDSCAPE PASS）、iphone
+  50253064963（IPHONE-LANDSCAPE PASS）。全矩阵轮
+  50247839112 按 16:00 口径取消改定向。
+- 景审计实测（audit-md-*-home-grid-cols.txt）：
+  Duo 折叠 466 wide=0 单列；Duo 展开竖 669 cols=3
+  cap=856 f4=0 cardW=197.7；Duo 展开横 951 cols=4
+  cap=1240 f4=1 cardW=194.2（旋转 −1.8%）；iPad 竖
+  1032 cols=3 cap=856 cardW=260.0（封顶实证，旧公式
+  四列）；iPad 横 1376 cols=4 f4=1 cardW=287.5
+  （旋转 +10.6%）；iPhone 横 874 cols=3 cap=856
+  cardW=202.7。
+- 合入前已合并 main（线 Z Duo 展开竖入栏
+  5d84f75e）：景判读合并平滑公式与形态期望双锁，
+  F30 定向复绿；展开竖 duoRail 宽<高，强制四列谓词
+  不受影响。
