@@ -195,7 +195,8 @@ jobs:
                   if n==name: print(f"{label}\t{n}\t{u}"); return
               print(f"{label}\tMISSING-{name}\t-")
           want = os.environ.get('TARGETS','')
-          sel = {'iphone'} if not want else ({'duo','iphone','ipad'} if want=='all' else set(want.split(',')))
+          # scenes job 恒选 iphone（其景为 iphone 景；TARGETS 只管 matrix job 形态面）
+          sel = {'iphone'}
           if 'duo' in sel: take('duo','iPhone Duo')
           if 'iphone' in sel: take('iphone','iPhone 18 Pro')
           if 'ipad' in sel: take('ipad','iPad Pro 13-inch (M5)')
