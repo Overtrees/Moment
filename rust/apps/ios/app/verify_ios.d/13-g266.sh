@@ -67,9 +67,11 @@ for n in sorted(names):
     if n not in reg and n not in core:
         bad.append(f"景 {n} 未入注册表")
 for scene, f in reg.items():
-    if len(f) < 6:
+    if len(f) < 7:
         bad.append(f"注册表 {scene} 列数不足")
         continue
+    if f[6].strip() not in ('done', 'screenshot'):
+        bad.append(f"注册表 {scene} verdict 列错 {f[6]}")
     if not f[4].strip():
         bad.append(f"注册表 {scene} surfaces 空")
     try:

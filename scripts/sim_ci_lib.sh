@@ -25,6 +25,7 @@ scene_budget() {
 }
 scene_core() { awk -F'\t' -v s="$1" '$1==s{print $3; exit}' "$SIM_REGISTRY" 2>/dev/null; }
 scene_quarantine() { awk -F'\t' -v s="$1" '$1==s{print $6; exit}' "$SIM_REGISTRY" 2>/dev/null; }
+scene_verdict_kind() { awk -F'\t' -v s="$1" '$1==s{print $7; exit}' "$SIM_REGISTRY" 2>/dev/null; }
 
 # 场景落定条件等待：app 写 Documents/sim-ready.txt（场景名+时刻）
 wait_ready() { # udid scene [timeout_s]

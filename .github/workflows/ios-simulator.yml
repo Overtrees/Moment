@@ -907,7 +907,7 @@ jobs:
               && wc -l "audit-md-${scene}.txt" || echo "MISSING audit-md-${scene}.txt"
             # 量测缺失/未 DONE → 景侧无结论（线 AB）：不与
             # 产品 FAIL 同判，登记 INCONCLUSIVE 跳过 verdict。
-            if [ ! -s "audit-md-${scene}.txt" ] || ! grep -q '^DONE' "audit-md-${scene}.txt"; then
+            if [ "$(scene_verdict_kind "$scene")" != "screenshot" ] && { [ ! -s "audit-md-${scene}.txt" ] || ! grep -q '^DONE' "audit-md-${scene}.txt"; }; then
               scene_inconclusive "$scene" measure-missing
               continue
             fi
