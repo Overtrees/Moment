@@ -204,6 +204,7 @@ struct EditorView: View {
         var followChainSeq: Int = 0
         var followChainRevealed = false
         var followChainSettleChecked = false
+        var followSettleWork: DispatchWorkItem?
         var followLastClampShort: CGFloat = 0
         var followLastCaretBottom: CGFloat = 0
         var followLastKbTop: CGFloat = 0

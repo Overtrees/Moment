@@ -211,10 +211,10 @@ extension EditorView {
                 // 无增长即静默收口。
                 if !ui.followChainSettleChecked {
                     ui.followChainSettleChecked = true
-                    scheduleRevealRecheck(
+                    scheduleSettleRecheck(
                         proxy, surface: surface,
                         scope: scope, reason: reason,
-                        delay: 0.35, key: key)
+                        key: key)
                 }
             }
             ui.followRetryLeft = 0
@@ -231,6 +231,8 @@ extension EditorView {
             ui.followChainSeq += 1
             ui.followChainRevealed = true
             ui.followChainSettleChecked = false
+            ui.followSettleWork?.cancel()
+            ui.followSettleWork = nil
         }
         ui.followLastCaretBottom = rowBottom
         ui.followLastKbTop = kbTop
@@ -317,6 +319,8 @@ extension EditorView {
             ui.followChainSeq += 1
             ui.followChainRevealed = true
             ui.followChainSettleChecked = false
+            ui.followSettleWork?.cancel()
+            ui.followSettleWork = nil
         }
         ui.followLastCaretBottom = rowBottom
         ui.followLastKbTop = kbTop
@@ -452,5 +456,33 @@ extension EditorView {
         ui.followRetryWork = work
         DispatchQueue.main.asyncAfter(
             deadline: .now() + delay, execute: work)
+    }
+
+    /// 落定复检排程（线 W）：独立工作槽——中间
+    /// 收敛拍取消 followRetryWork 不得连带取消
+    /// 本复检（布局增长恰发生在中间拍之后时
+    /// 曾被取消、光标停在目标下 11pt 无触发
+    /// 路）。新链推滚取消本槽（新链自带落定
+    /// 复检），用户手势滚动放弃。
+    func scheduleSettleRecheck(
+        _ proxy: ScrollViewProxy,
+        surface: String,
+        scope: Range<Int>?,
+        reason: CaretFollowReason,
+        key: String) {
+        ui.followSettleWork?.cancel()
+        let work = DispatchWorkItem {
+            ui.followSettleWork = nil
+            if let sv = ui.scrollViewByKey[surface]?.sv,
+               sv.isDragging || sv.isTracking
+                || sv.isDecelerating {
+                return
+            }
+            followCaret(proxy, surface: surface,
+                        scope: scope, reason: reason)
+        }
+        ui.followSettleWork = work
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 0.35, execute: work)
     }
 }
