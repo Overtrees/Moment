@@ -799,14 +799,16 @@ enum UITestScenarioMdDualState {
                     done(out)
                 }
             },
-            // ── 公式回车改判（2026-12-08 用户裁
-            // 定）：含公式段非空行回车续行留编
-            // 辑态、空行回车才提交转渲染；未闭
-            // 合 $ 不被补闭合（无拆段、无 delim
-            // 记行）。
+            // ── 公式回车（线 Y 改判锁现行路
+            // 由）：行内公式段回车整块提交转
+            // 渲染（mdEnterRoute formula 非块
+            // 公式源 → commit，20261211 定案，
+            // 取代 20261208 续行旧期望）；未闭
+            // 合 $ 不被补闭合（文本逐字不变、
+            // 无拆段、无 delim 记行）。
             UITestStep(
                 kind: "invoke",
-                label: "math para enter newline then empty commits") {
+                label: "math para enter commits") {
                 ctx, done in
                 var out = UITestStepOutcome()
                 guard let ed = UITestShared
@@ -847,33 +849,27 @@ enum UITestScenarioMdDualState {
                             done(out)
                             return
                         }
-                        // 首回车：非空行续行，仍
-                        // 编辑态、文本尾加换行。
+                        // 回车：行内公式段整块提交
+                        // 转渲染，文本逐字不变。
                         ctx.poll(timeoutMs: 5000) {
-                            block.text.hasSuffix("\n")
-                                && ed.isMdEditing(block)
-                        } done: { continued in
+                            ed.isMdPreview(block)
+                        } done: { back in
+                            let route = ctx
+                                .windowEntries().last {
+                                $0.text.contains(
+                                    "EDIT md route")
+                            }?.text ?? "no-route"
                             out.assertions.append(a(
-                                "enter_continues_line",
-                                continued,
-                                "editing+newline",
-                                block.text))
-                            // 空行再回车：提交转渲染。
-                            UITestShared.sendEnter(
-                                ctx, ed, block) { _ in
-                            ctx.poll(timeoutMs: 5000) {
-                                ed.isMdPreview(block)
-                            } done: { back in
-                            out.assertions.append(a(
-                                "empty_line_commits",
+                                "enter_commits_preview",
                                 back, "preview",
                                 "editing="
-                                    + "\(ed.editingBlockId ?? "nil")"))
+                                    + "\(ed.editingBlockId ?? "nil")"
+                                    + " | " + route))
                             out.assertions.append(a(
                                 "text_literal_unchanged",
                                 block.text
-                                    == "$x$ 与 $y\n",
-                                "$x$ 与 $y\\n", block.text))
+                                    == "$x$ 与 $y",
+                                "$x$ 与 $y", block.text))
                             out.assertions.append(a(
                                 "no_split",
                                 ed.blocks.count
@@ -891,10 +887,8 @@ enum UITestScenarioMdDualState {
                                 .allSatisfy { $0.pass }
                             done(out)
                             }
-                            }
                         }
                     }
-                }
             },
             // ── 公式点按精确落点（公式源区间线
             // 2026-12-05，§5.9② 改判）：解析树

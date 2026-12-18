@@ -443,6 +443,7 @@ enum UITestScenarioHashtag {
                 // 动画/滚动落定前整窗渲染可整片
                 // 无墨，轮询扫描至蓝墨在位再判读。
                 var lastBluePx = 0
+                var lastWinBlue = 0
                 var lastChipPx = 0
                 var lastGrid = "0/0"
                 var lastSeg = ""
@@ -561,6 +562,18 @@ enum UITestScenarioHashtag {
                         + "\(Int(winSeg.minY)),"
                         + "\(Int(winSeg.width))x"
                         + "\(Int(winSeg.height)))"
+                    var winBlue = 0
+                    for i in stride(from: 0,
+                                    to: px.buf.count,
+                                    by: 4) {
+                        let r = Int(px.buf[i])
+                        let g = Int(px.buf[i + 1])
+                        let b = Int(px.buf[i + 2])
+                        if b - r > 60, b - g > 30 {
+                            winBlue += 1
+                        }
+                    }
+                    lastWinBlue = winBlue
                     lastBluePx = bluePx
                     lastChipPx = chipPx
                     lastGrid = "\(blue)/\(total)"
@@ -574,7 +587,8 @@ enum UITestScenarioHashtag {
                         "tag_blue_ink_present",
                         lastBluePx >= 10,
                         "blue ink px >= 10",
-                        "bluePx=\(lastBluePx) grid="
+                        "bluePx=\(lastBluePx) winBlue="
+                            + "\(lastWinBlue) grid="
                             + lastGrid + " " + lastSeg))
                     out.assertions.append(a(
                         "tag_fill_present",

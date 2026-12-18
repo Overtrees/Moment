@@ -230,8 +230,13 @@ extension BridgeExportProbe {
         // 整性承接本项，单页形态不放宽。视觉
         // 认 OCR 或选区墨量（OCR 末页小字跨
         // 轮漂移、墨量判字形真画）。
+        // 尾标文本层独缺时选区定位不到尾标本
+        // 身：以末块示例站选区为锚、扫其上方
+        // 尾 todo 带墨量（内容真画才有墨）。
         let tailInk = pdfFragmentInk(
             doc: doc, fragment: "长篇尾标")
+            || pdfInkAboveAnchor(
+                doc: doc, anchor: "示例站")
         let endInk = pdfFragmentInk(
             doc: doc, fragment: "示例站")
         let visualOK = tailVisual?.isEmpty == true
@@ -438,6 +443,64 @@ extension BridgeExportProbe {
             }
         }
         return ink > 15
+    }
+
+    /// 锚点上方带墨量（线 Y）：锚选区上方
+    /// 60pt 带（尾 todo 行）渲染数墨——尾部
+    /// 内容被裁时带内零墨、文本层独缺时字
+    /// 形墨在位。
+    private static func pdfInkAboveAnchor(
+        doc: PDFDocument, anchor: String) -> Bool {
+        let sels = doc.findString(
+            anchor, withOptions: [])
+        guard let sel = sels.first,
+              let page = sel.pages.first
+        else { return false }
+        let pageBounds = page.bounds(for: .mediaBox)
+        let selBounds = sel.bounds(for: page)
+        let scale: CGFloat = 3
+        let size = CGSize(
+            width: pageBounds.width * scale,
+            height: pageBounds.height * scale)
+        let img = page.thumbnail(of: size,
+                                 for: .mediaBox)
+        guard let cg = img.cgImage else { return false }
+        // PDF y 向上：锚上方带 = selBounds.maxY
+        // 起 60pt；图像 y 向下翻转。
+        let bandTop = min(pageBounds.maxY,
+                          selBounds.maxY + 60)
+        let crop = CGRect(
+            x: 0,
+            y: (pageBounds.maxY - bandTop) * scale,
+            width: pageBounds.width * scale,
+            height: (bandTop - selBounds.maxY)
+                * scale)
+        guard crop.height > 4,
+              let part = cg.cropping(to: crop),
+              let (w, h, px) = rgbaPixels(
+                  UIImage(cgImage: part)),
+              w > 2, h > 2
+        else { return false }
+        func lum(_ x: Int, _ y: Int) -> Int {
+            let i = (y * w + x) * 4
+            return (Int(px[i]) + Int(px[i + 1])
+                + Int(px[i + 2])) / 3
+        }
+        var border: [Int] = []
+        for x in 0..<w {
+            border.append(lum(x, 0))
+            border.append(lum(x, h - 1))
+        }
+        let sorted = border.sorted()
+        let base = sorted[sorted.count / 2]
+        var ink = 0
+        for y in 0..<h {
+            for x in 0..<w
+            where abs(lum(x, y) - base) > 25 {
+                ink += 1
+            }
+        }
+        return ink > 100
     }
 
     // 首页渲染采样：24×32 网格取样、按 1/16 量

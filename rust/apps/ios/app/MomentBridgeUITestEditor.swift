@@ -577,6 +577,13 @@ enum UITestShared {
             tv.isFirstResponder
         } done: { focused in
             guard focused else { done(false); return }
+            // 会话落地等待：beginMdEdit 认领未
+            // 落时先落焦会把会话迁往光标段、MD
+            // 臂门失守走拆块——等 editing 归本
+            // 块再发回车。
+            ctx.poll(timeoutMs: 5000) {
+                ed.editingBlockId == block.id
+            } done: { _ in
             // 光标落目标段段尾（线 Y 改判：游
             // 程 tv 的 textStorage 末是游程末段
             // 尾、非本段尾，恒认段界）。
@@ -593,6 +600,7 @@ enum UITestShared {
             UITestScenarioUndoRedo
                 .typeViaDelegateChain(tv, "\n")
             done(true)
+            }
         }
         }
     }

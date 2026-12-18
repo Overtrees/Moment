@@ -77,6 +77,9 @@ enum UITestScenarioMdDualStateCycles {
                 guard focused else {
                     done(false); return
                 }
+                ctx.poll(timeoutMs: 5000) {
+                    ed.editingBlockId == block.id
+                } done: { _ in
                 // 光标落目标段段尾（游程串末非本
                 // 段尾，恒认段界——主景同口径）。
                 var caret = tv.textStorage.length
@@ -92,6 +95,7 @@ enum UITestScenarioMdDualStateCycles {
                 UITestScenarioUndoRedo
                     .typeViaDelegateChain(tv, "\n")
                 done(true)
+                }
             }
         }
     }
@@ -225,7 +229,11 @@ enum UITestScenarioMdDualStateCycles {
                     "commit_\(c.act)_preview",
                     back, "preview",
                     "editing="
-                        + "\(ed.editingBlockId ?? "nil")"))
+                        + "\(ed.editingBlockId ?? "nil")"
+                        + " focus="
+                        + "\(ed.focusBlockId ?? "nil")"
+                        + " kind="
+                        + ed.mdKind(for: block)))
                 acc2.append(a(
                     "commit_\(c.act)_verbatim",
                     block.text == finalText,
@@ -271,15 +279,22 @@ enum UITestScenarioMdDualStateCycles {
             }
             var acc1 = acc
             let continued = c.want + suffix
+            let route = ctx.windowEntries().last {
+                $0.text.contains("EDIT md route")
+            }?.text ?? "no-route"
             acc1.append(a(
                 "continue_\(c.act)_text",
                 block.text == continued,
-                continued, block.text))
+                continued,
+                block.text + " | " + route))
             acc1.append(a(
                 "continue_\(c.act)_still_editing",
                 ed.isMdEditing(block), "editing",
                 "editing="
-                    + "\(ed.editingBlockId ?? "nil")"))
+                    + "\(ed.editingBlockId ?? "nil")"
+                    + " focus="
+                    + "\(ed.focusBlockId ?? "nil")"
+                    + " kind=" + ed.mdKind(for: block)))
             // 视图与模型收敛后发第二拍（空项/
             // 空行提交；收敛认段文本同值）。
             ctx.poll(timeoutMs: 5000) {
