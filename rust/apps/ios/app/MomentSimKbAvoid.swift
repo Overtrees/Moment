@@ -824,4 +824,5 @@ enum KbCardBlankState {
     static var s1Bottom: CGFloat = -1
 }
 
+
 #endif

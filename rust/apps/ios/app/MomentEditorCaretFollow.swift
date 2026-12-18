@@ -7,6 +7,22 @@ import Foundation
 import SwiftUI
 import UIKit
 
+extension EditorView.EditorUI {
+    // 键盘落定底距去抖应用（自 MomentEditorView 迁入，SZ216 体量拆分）。
+        func settleKbPad(_ sb: CGFloat) {
+            kbPadWork?.cancel()
+            let work = DispatchWorkItem { [weak self] in
+                guard let self, self.kbPad != sb else {
+                    return
+                }
+                self.kbPad = sb
+            }
+            kbPadWork = work
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 0.08, execute: work)
+        }
+}
+
 extension EditorView {
 
     /// 滚动跟随 1pt 底标记（各滚动面一份，id
@@ -145,7 +161,8 @@ extension EditorView {
             // 绪前、就绪后无触发，键盘全盖新行）。
             scheduleFollowRetry(
                 proxy, surface: surface,
-                scope: scope, reason: reason)
+                scope: scope, reason: reason,
+                key: key)
             return
         }
         // 就绪清账只清在途重试；预算在裁决收敛
@@ -169,19 +186,36 @@ extension EditorView {
         } else if rowTop < targetTop {
             delta = rowTop - targetTop
         } else {
-            // 复检在途时到达标分支 = 动画后实际
+            // 本链曾推滚而到达标分支 = 动画后实际
             // 落点复核通过（线 G：收敛认实际量
-            // 测、不认推滚算术），记 L1 对账行。
-            if ui.followRetryLeft > 0 {
+            // 测、不认推滚算术），记 L1 终局行；
+            // logOnce 键带链序号（线 W：同键二次
+            // 收敛曾被去重吞、日志不可判读）。
+            if ui.followChainRevealed {
                 DiagLog.shared.logOnce(
                     "caret-reveal-verified-\(surface)"
-                        + "-\(key)",
+                        + "-\(key)-\(ui.followChainSeq)",
                     .info,
                     "EDIT caret reveal verified "
                     + "key=\(key) surface=\(surface) "
                     + "caretBottom=\(Int(rowBottom)) "
                     + "kbTop=\(Int(kbTop)) "
-                    + "target=\(Int(targetBottom)) src=editor-caret")
+                    + "target=\(Int(targetBottom)) "
+                    + "chain=\(ui.followChainSeq) src=editor-caret")
+                ui.followChainRevealed = false
+                // 落定复检（线 W）：verified 采样在
+                // 推滚落点、布局增长（空游程高钳
+                // 制解除等）可在其后把光标再压下
+                // 约 11pt 而无触发路重裁决——链内
+                // 补一拍落定复检，增长则新链再推，
+                // 无增长即静默收口。
+                if !ui.followChainSettleChecked {
+                    ui.followChainSettleChecked = true
+                    scheduleSettleRecheck(
+                        proxy, surface: surface,
+                        scope: scope, reason: reason,
+                        key: key)
+                }
             }
             ui.followRetryLeft = 0
             return
@@ -190,6 +224,20 @@ extension EditorView {
             ? ui.kbAnimDuration : 0.2
         ui.followScrollUntil =
             CFAbsoluteTimeGetCurrent() + duration + 0.25
+        // 推滚链开账（线 W）：首推开新链、链内复
+        // 检再推同链；终局值逐推更新供 exhausted
+        // 行对账。
+        if !ui.followChainRevealed {
+            ui.followChainSeq += 1
+            ui.followChainRevealed = true
+            ui.followChainSettleChecked = false
+            ui.followSettleWork?.cancel()
+            ui.followSettleWork = nil
+        }
+        ui.followLastCaretBottom = rowBottom
+        ui.followLastKbTop = kbTop
+        ui.followLastTarget = targetBottom
+        ui.followLastClampShort = 0
         if let sv = ui.scrollViewByKey[surface]?.sv,
            sv.window != nil {
             let minY = -sv.adjustedContentInset.top
@@ -203,8 +251,10 @@ extension EditorView {
             // 路/光标底/键盘顶/目标/钳制裁决一行
             // 限频去重，真机复验对账面；逐帧流水
             // 不记）。
+            ui.followLastClampShort = want - clamped
             DiagLog.shared.logOnce(
                 "caret-reveal-\(surface)-\(key)"
+                    + "-\(ui.followChainSeq)"
                     + "-\(want - clamped > 0.5 ? 1 : 0)"
                     + "-\(Int(clamped / 8))",
                 .info,
@@ -218,7 +268,8 @@ extension EditorView {
                 + "delta=\(Int(delta)) "
                 + "targetOffset=\(Int(clamped)) "
                 + "clamped=\(want - clamped > 0.5 ? 1 : 0) "
-                + "clampShort=\(Int(want - clamped)) src=editor-caret")
+                + "clampShort=\(Int(want - clamped)) "
+                + "chain=\(ui.followChainSeq) src=editor-caret")
             UIView.animate(
                 withDuration: duration,
                 delay: 0,
@@ -241,7 +292,7 @@ extension EditorView {
                 scheduleRevealRecheck(
                     proxy, surface: surface,
                     scope: scope, reason: reason,
-                    delay: duration + 0.06)
+                    delay: duration + 0.06, key: key)
             } else {
                 // 钳位残差复检：钳制读的 contentSize
                 // 可能仍滞后布局一拍（几何落定触发
@@ -252,7 +303,7 @@ extension EditorView {
                 scheduleRevealRecheck(
                     proxy, surface: surface,
                     scope: scope, reason: reason,
-                    delay: 0.1)
+                    delay: 0.1, key: key)
             }
             return
         }
@@ -264,8 +315,20 @@ extension EditorView {
         let anchorY = min(0.95, max(0.05,
             (markerY - delta - win.minY)
                 / win.height))
+        if !ui.followChainRevealed {
+            ui.followChainSeq += 1
+            ui.followChainRevealed = true
+            ui.followChainSettleChecked = false
+            ui.followSettleWork?.cancel()
+            ui.followSettleWork = nil
+        }
+        ui.followLastCaretBottom = rowBottom
+        ui.followLastKbTop = kbTop
+        ui.followLastTarget = targetBottom
+        ui.followLastClampShort = 0
         DiagLog.shared.logOnce(
-            "caret-reveal-marker-\(surface)-\(key)",
+            "caret-reveal-marker-\(surface)-\(key)"
+                + "-\(ui.followChainSeq)",
             .info,
             "EDIT caret reveal key=\(key) "
             + "surface=\(surface) fallback=marker "
@@ -304,11 +367,34 @@ extension EditorView {
     /// 布局+键盘动画窗）；就绪即由 followCaret
     /// 清账。重试只等几何、不推滚，手动守卫在
     /// 重裁决时同界生效。
+    /// reveal 链终局行（线 W）：账池耗尽未收敛
+    /// 时记终局（钳位终值/几何未就绪），真机日
+    /// 志据此判读收敛与否，不被 logOnce 吞
+    /// （键带链序号、每链恰一行）。
+    func logRevealExhausted(surface: String,
+                            key: String,
+                            reason: String) {
+        DiagLog.shared.logOnce(
+            "caret-reveal-exhausted-\(surface)"
+                + "-\(key)-\(ui.followChainSeq)",
+            .warn,
+            "EDIT caret reveal exhausted "
+            + "key=\(key) surface=\(surface) "
+            + "reason=\(reason) "
+            + "clampShort=\(Int(ui.followLastClampShort)) "
+            + "caretBottom=\(Int(ui.followLastCaretBottom)) "
+            + "kbTop=\(Int(ui.followLastKbTop)) "
+            + "target=\(Int(ui.followLastTarget)) "
+            + "chain=\(ui.followChainSeq) src=editor-caret")
+        ui.followChainRevealed = false
+    }
+
     func scheduleFollowRetry(
         _ proxy: ScrollViewProxy,
         surface: String,
         scope: Range<Int>?,
-        reason: CaretFollowReason) {
+        reason: CaretFollowReason,
+        key: String) {
         // 已有在途重试不重复扣账：多触发路同拍
         // 涌入只认一拍，重试触发后由 followCaret
         // 再判就绪（未就绪再排下一拍）。
@@ -317,7 +403,12 @@ extension EditorView {
             ui.followRetryLeft = 20
         }
         ui.followRetryLeft -= 1
-        guard ui.followRetryLeft > 0 else { return }
+        guard ui.followRetryLeft > 0 else {
+            logRevealExhausted(surface: surface,
+                               key: key,
+                               reason: "geometry")
+            return
+        }
         let work = DispatchWorkItem {
             ui.followRetryWork = nil
             followCaret(proxy, surface: surface,
@@ -339,13 +430,19 @@ extension EditorView {
         surface: String,
         scope: Range<Int>?,
         reason: CaretFollowReason,
-        delay: TimeInterval) {
+        delay: TimeInterval,
+        key: String) {
         guard ui.followRetryWork == nil else { return }
         if ui.followRetryLeft <= 0 {
             ui.followRetryLeft = 20
         }
         ui.followRetryLeft -= 1
-        guard ui.followRetryLeft > 0 else { return }
+        guard ui.followRetryLeft > 0 else {
+            logRevealExhausted(surface: surface,
+                               key: key,
+                               reason: "clamp")
+            return
+        }
         let work = DispatchWorkItem {
             ui.followRetryWork = nil
             if let sv = ui.scrollViewByKey[surface]?.sv,
@@ -359,5 +456,33 @@ extension EditorView {
         ui.followRetryWork = work
         DispatchQueue.main.asyncAfter(
             deadline: .now() + delay, execute: work)
+    }
+
+    /// 落定复检排程（线 W）：独立工作槽——中间
+    /// 收敛拍取消 followRetryWork 不得连带取消
+    /// 本复检（布局增长恰发生在中间拍之后时
+    /// 曾被取消、光标停在目标下 11pt 无触发
+    /// 路）。新链推滚取消本槽（新链自带落定
+    /// 复检），用户手势滚动放弃。
+    func scheduleSettleRecheck(
+        _ proxy: ScrollViewProxy,
+        surface: String,
+        scope: Range<Int>?,
+        reason: CaretFollowReason,
+        key: String) {
+        ui.followSettleWork?.cancel()
+        let work = DispatchWorkItem {
+            ui.followSettleWork = nil
+            if let sv = ui.scrollViewByKey[surface]?.sv,
+               sv.isDragging || sv.isTracking
+                || sv.isDecelerating {
+                return
+            }
+            followCaret(proxy, surface: surface,
+                        scope: scope, reason: reason)
+        }
+        ui.followSettleWork = work
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 0.35, execute: work)
     }
 }

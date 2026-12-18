@@ -85,6 +85,22 @@ extension RunCoordinator {
                 + "\(segmentFrames.count)")
         }
     }
+    /// 段首字体读单点（CR258 守卫）：偏移以存
+    /// 储长度为界——尾随空行片段起点 == 长度
+    /// 时 attribute(at:) 必陷阱（0.9.123 闪退
+    /// 根因），越界回落视图字体；主量测与零
+    /// 长段补帧共用本点。
+    func segmentFont(at s: Int,
+                             tv: EditorTextView)
+        -> UIFont? {
+        (s < tv.textStorage.length
+            ? tv.textStorage
+                .attribute(.font, at: s,
+                           effectiveRange: nil)
+                as? UIFont
+            : nil) ?? tv.font
+    }
+
     /// 段帧量测：行片段的字符区间归属段（RunMap
     /// locate 单点）、typographicBounds 并集为段
     /// 文本矩形（视图坐标 = 容器坐标 + 内距）。
@@ -152,12 +168,8 @@ extension RunCoordinator {
                     // attribute(at: 长度) 必陷阱——
                     // 0.9.123 装机点开编辑页闪退根因；
                     // 越界走既有回落链（视图字体）。
-                    let font = (s < tv.textStorage.length
-                        ? tv.textStorage
-                            .attribute(.font, at: s,
-                                       effectiveRange: nil)
-                            as? UIFont
-                        : nil) ?? tv.font
+                    let font = segmentFont(at: s,
+                                           tv: tv)
                     if let font {
                         // glyphOrigin 相对行 typographic
                         // Bounds 原点，bounds 在片段内的
@@ -180,6 +192,10 @@ extension RunCoordinator {
             }
             return true
         }
+        // 零长段补帧（线 W，2026-12-18 真机日志）：
+        fillMissingSegmentFrames(
+            tv: tv, lm: lm, docStart: docStart,
+            frames: &frames, centers: &centers)
         segmentFrames = frames
         segmentFirstLineCenters = centers
     }
@@ -894,6 +910,7 @@ extension RunCoordinator {
         gestureEnginesArmed = false
     }
 }
+
 extension RunCoordinator {
     /// 段快照（拾起呈现面，设计稿 §3.6）：段盒
     /// 区域的文本图（段面饰/缘饰子视图同入镜、

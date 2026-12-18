@@ -425,6 +425,10 @@ jobs:
             rm -f "$CONTAINER/Documents/audit-md-${scene}.txt" "$CONTAINER/Documents/audit-mid4.txt"
             launch_app "$UDID" "$scene"
             case "$scene" in
+              watchdog-fg)
+                # 看门狗前台感知景：真钩子时序约 30s+，等 DONE 180s。
+                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 180 || true
+                bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}.png" || true ;;
               atom-tap-real)
                 # 多原子逐面真触摸：9 点逐一 idb tap，
                 # opened 型/id 与 expect 逐一对应断言。
@@ -718,6 +722,26 @@ jobs:
                 sleep 3
                 bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-blank.png" || true
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 360 || true ;;
+              kb-avoid-emptytail)
+                for i in $(seq 1 60); do grep -q -a "kbemptytail target" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
+                cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
+                bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-before.png" || true
+                TX=$(grep -a -m 1 "kbemptytail target" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*x=([0-9]+).*/\1/')
+                TY=$(grep -a -m 1 "kbemptytail target" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*y=([0-9]+).*/\1/')
+                echo "idb tap $TX $TY"
+                export PATH=/tmp/idbvenv/bin:$PATH
+                idb ui tap --udid "$UDID" "$TX" "$TY" && echo "idb tap ok" || echo "idb tap FAILED"
+                sleep 3
+                bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
+                for i in $(seq 1 60); do grep -q -a "kbemptytail blank " "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
+                cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
+                TX=$(grep -a -m 1 "kbemptytail blank " "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*x=([0-9]+).*/\1/')
+                TY=$(grep -a -m 1 "kbemptytail blank " "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*y=([0-9]+).*/\1/')
+                echo "idb tap blank $TX $TY"
+                idb ui tap --udid "$UDID" "$TX" "$TY" && echo "idb tap blank ok" || echo "idb tap blank FAILED"
+                sleep 3
+                bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-blank.png" || true
+                wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" 360 || true ;;
               linex-c1)
                 # 线X C1：原子面板焦点恢复真触摸（驱动曾在合流合并中丢失，CI 50124101881 panel-open 无 tap 实证后恢复）。
                 export PATH=/tmp/idbvenv/bin:$PATH
@@ -915,6 +939,25 @@ jobs:
               echo "KB-CARD-BLANK pass=$P"
               [ "$P" = "7" ] && ! grep -a -q "kbcardblank .* FAIL" "audit-md-${scene}.txt" && echo "KB-CARD-BLANK PASS 7/7" || { echo "KB-CARD-BLANK FAIL"; exit 1; }
             fi
+            if [ "$scene" = "watchdog-fg" ]; then
+              # 看门狗前台感知（线 W）：裁决表 6 + 计时 2 + 真钩子时序 3
+              # = 11 PASS 零 FAIL；后台挂起不响、前台真挂死仍响。
+              cat "audit-md-${scene}.txt" || true
+              P=$(grep -a -c "watchdogfg .* PASS" "audit-md-${scene}.txt" || true)
+              echo "WATCHDOG-FG pass=$P"
+              [ "$P" = "11" ] && ! grep -a -q "watchdogfg .* FAIL" "audit-md-${scene}.txt" && echo "WATCHDOG-FG PASS 11/11" || { echo "WATCHDOG-FG FAIL"; exit 1; }
+            fi
+            if [ "$scene" = "kb-avoid-emptytail" ]; then
+              # 文末空段独占游程避让（线 W）：空段落焦上推达标+段帧在位
+              # +续打复达标 6 PASS 零 FAIL，且生产 Diag verified 终局行
+              # 在位（复检收敛可判读、logOnce 不吞终局）。
+              cat "audit-md-${scene}.txt" || true
+              P=$(grep -a -c "kbemptytail .* PASS" "audit-md-${scene}.txt" || true)
+              cp "$CONTAINER/Library/Application Support/diag/today.json" sim-diag.json 2>/dev/null || true
+              V=$(grep -a -c "caret reveal verified key=kbe-empty" sim-diag.json || true)
+              echo "KB-AVOID-EMPTYTAIL pass=$P verified=$V"
+              [ "$P" = "6" ] && ! grep -a -q "kbemptytail .* FAIL" "audit-md-${scene}.txt" && [ "$V" -ge 1 ] && echo "KB-AVOID-EMPTYTAIL PASS 6/6" || { echo "KB-AVOID-EMPTYTAIL FAIL"; exit 1; }
+            fi
             if [ "$scene" = "edit-bar" ]; then
               # 充能长条去除：五型行首+孤儿pressingId+长文本换行，
               # 段帧不越容器/无面层 PASS 5/5、零 FAIL；截图判读无长条
@@ -1066,6 +1109,32 @@ jobs:
               [ "$W" = "2" ] && echo "KB-CORNER2 PASS $scene whitesegs=0" || { echo "KB-CORNER2 FAIL $scene white-band"; exit 1; }
               ;;
             esac
+            if [ "$scene" = "kb-corner2-editor" ]; then
+              # 编辑页纯色背景角采样锁面（线 W）：角区像素与备忘底色
+              # #e8d0d4 逐值对账（CORNER-COLOR）+ 白带为空 + 生产 Diag
+              # 编辑面决策行在位；真机目视无白角为终判、模拟器像素为锁。
+              cat "audit-md-${scene}.txt" || true
+              cp "$CONTAINER/Library/Application Support/diag/today.json" sim-diag.json 2>/dev/null || true
+              D=$(grep -a -c "APP kb decision .*src=editor" sim-diag.json || true)
+              python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet --break-system-packages pillow || python3 -m pip install --quiet --user pillow
+              python3 scripts/kb_pixel_scan.py "sim-iphone-${scene}.png" 546 232 208 212 > kb-scan-${scene}.txt
+              cat kb-scan-${scene}.txt
+              W=$(grep -a -c "whitesegs=\[\]" kb-scan-${scene}.txt || true)
+              C=$(grep -a -c "CORNER-COLOR expect=(232, 208, 212) PASS" kb-scan-${scene}.txt || true)
+              echo "KB-CORNER2-EDITOR diag=$D white=$W color=$C"
+              [ "$D" -ge 1 ] && [ "$W" = "2" ] && [ "$C" = "1" ] && echo "KB-CORNER2-EDITOR PASS" || { echo "KB-CORNER2-EDITOR FAIL"; exit 1; }
+            fi
+            if [ "$scene" = "kb-corner2-editor-off" ]; then
+              # 负对照：剥适配+清备忘层底色后角区须脱离底色（扫描判红
+              # 才算锁有效）；扫描仍报底色即判别失效、门禁红。
+              cat "audit-md-${scene}.txt" || true
+              python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet --break-system-packages pillow || python3 -m pip install --quiet --user pillow
+              python3 scripts/kb_pixel_scan.py "sim-iphone-${scene}.png" 546 232 208 212 > kb-scan-${scene}.txt
+              cat kb-scan-${scene}.txt
+              C=$(grep -a -c "CORNER-COLOR expect=(232, 208, 212) FAIL" kb-scan-${scene}.txt || true)
+              echo "KB-CORNER2-EDITOR-OFF colorfail=$C"
+              [ "$C" = "1" ] && echo "KB-CORNER2-EDITOR-OFF NEGATIVE-CONTROL PASS" || { echo "KB-CORNER2-EDITOR-OFF FAIL verdict-not-red"; exit 1; }
+            fi
             if [ "$scene" = "home-grid-cols" ]; then
               # 网格列数门禁（feat/grid-2col + fix/grid-landscape-3col）：
               # 景内按量测宽与手机横屏谓词判读 wide/cols（≥600 入网格、
@@ -1110,7 +1179,7 @@ jobs:
               R=$(grep -ao "total_red=[0-9]*" kb-scan-top.txt | tail -1 | cut -d= -f2)
               [ -n "$R" ] && [ "$R" -gt 100 ] && echo "LAUNCH-TOP NEGATIVE-CONTROL PASS" || { echo "LAUNCH-TOP FAIL pixel-not-red"; exit 1; }
             fi
-            case "$scene" in kb-corner2-search-winred|kb-corner2-search-rootred|kb-corner2-search-conred|kb-corner2-search-transred|kb-corner2-search-rootred2|kb-corner2-weather-winred|kb-corner2-weather-conred|kb-corner2-weather-transred|kb-corner2-weather-rootred2|kb-corner2-search-clearhost|kb-corner2-weather-clearhost|kb-corner2-search-clearhost-dark|kb-corner2-weather-clearhost-dark|kb-corner2-search-clearhost2|kb-corner2-weather-clearhost2|kb-corner2-search-reprbg|kb-corner2-weather-reprbg|kb-corner2-search-reprbg-dark|kb-corner2-weather-reprbg-dark|kb-corner2-search-reprbg|kb-corner2-weather-reprbg|kb-corner2-search-reprbg-dark|kb-corner2-weather-reprbg-dark|kb-corner2-search-drawbg|kb-corner2-weather-drawbg|kb-corner2-search-drawbg-dark|kb-corner2-weather-drawbg-dark|kb-corner2-search-bgonly|kb-corner2-weather-bgonly|kb-corner2-editor|kb-corner2-search-xhost)
+            case "$scene" in kb-corner2-search-winred|kb-corner2-search-rootred|kb-corner2-search-conred|kb-corner2-search-transred|kb-corner2-search-rootred2|kb-corner2-weather-winred|kb-corner2-weather-conred|kb-corner2-weather-transred|kb-corner2-weather-rootred2|kb-corner2-search-clearhost|kb-corner2-weather-clearhost|kb-corner2-search-clearhost-dark|kb-corner2-weather-clearhost-dark|kb-corner2-search-clearhost2|kb-corner2-weather-clearhost2|kb-corner2-search-reprbg|kb-corner2-weather-reprbg|kb-corner2-search-reprbg-dark|kb-corner2-weather-reprbg-dark|kb-corner2-search-reprbg|kb-corner2-weather-reprbg|kb-corner2-search-reprbg-dark|kb-corner2-weather-reprbg-dark|kb-corner2-search-drawbg|kb-corner2-weather-drawbg|kb-corner2-search-drawbg-dark|kb-corner2-weather-drawbg-dark|kb-corner2-search-bgonly|kb-corner2-weather-bgonly|kb-corner2-search-xhost)
               # 采样面判别矩阵（fix_ios_launch_underlay_spin）：候选面
               # 满幅红+剥离其余满幅底色，角红=该面在键盘 backdrop
               # 采样面内。winred 首跑实证窗级面不采样（角区白三角，

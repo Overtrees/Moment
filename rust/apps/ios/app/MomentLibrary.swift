@@ -95,13 +95,23 @@ final class Library: ObservableObject {
     /// 真出救援浮条；didLoad 变真自动撤（根视图
     /// onChange 调 dismissWatchdog）。
     @Published var watchdogFired = false
-    private var watchdogWork: DispatchWorkItem?
+    var watchdogWork: DispatchWorkItem?
     /// 两段式复查项与代际（fix_image_first_
     /// entry_flash）：首响只记 pending、宽限后
     /// 复查仍未 didLoad 才正式响；代际令重布
     /// 防/取消后的旧项自弃（与图片代际闸同式）。
-    private var watchdogRecheckWork: DispatchWorkItem?
-    private var watchdogGen = 0
+    var watchdogRecheckWork: DispatchWorkItem?
+    var watchdogGen = 0
+    /// 前台感知账（线 W，2026-12-18 真机日志
+    /// 后台唤醒误响）：最近回前台时刻（nil =
+    /// 当前不在前台）——复查执行时验宽限按前
+    /// 台时间流逝，未满重排，挂起期流逝不算宽
+    /// 限；挂起跨度累计供 SMOKE 首帧/数据计
+    /// 时剔除挂起（前台累计口径）。
+    var watchdogForegroundSince:
+        CFAbsoluteTime?
+    var suspendStartUptime: TimeInterval?
+    var suspendedAccumMs: Int = 0
     /// 看门狗阈值单一定义点（S8，与 Web 救援层
     /// 12 秒口径对齐）。
     static let watchdogSeconds: Double = 12
@@ -185,7 +195,11 @@ final class Library: ObservableObject {
     /// 兵「首帧」步痕（load 收尾面包屑）是两个口径，
     /// 区分见 load() 内步痕处注记（§5.1 b）。
     func markFirstFrame() {
-        if firstFrameMs == nil { firstFrameMs = Clock.ms() }
+        // 前台累计口径（线 W）：挂起跨度剔除，
+        // 后台唤醒的首帧不再记成千秒级耗时。
+        if firstFrameMs == nil {
+            firstFrameMs = foregroundMs()
+        }
     }
 
     var storeDir: String {
@@ -588,6 +602,25 @@ final class Library: ObservableObject {
         watchdogRecheckWork = nil
         watchdogGen += 1
         let gen = watchdogGen
+        // 布防时前台事实落账：后台启动布防时不
+        // 在前台（since=nil），回前台钩子置位；
+        // 前台布防且 since 未置时以布防时刻起算。
+        if UIApplication.shared.applicationState
+            == .active,
+           watchdogForegroundSince == nil {
+            watchdogForegroundSince =
+                CFAbsoluteTimeGetCurrent()
+        }
+        // 后台启动首布防：scenePhase 初值即后台、
+        // onChange 不触发，挂起起点在此落账（约
+        // 等于进程起算），前台累计自回前台起算。
+        if UIApplication.shared.applicationState
+            != .active,
+           suspendStartUptime == nil,
+           watchdogForegroundSince == nil {
+            suspendStartUptime = ProcessInfo
+                .processInfo.systemUptime
+        }
         guard !bootIsSafe else { return }
         if OpsDirectives.cached().isDisabled(
             OpsStep.watchdog) {
@@ -617,12 +650,61 @@ final class Library: ObservableObject {
             DiagLog.shared.log(.warn,
                 "RESCUE watchdog pending step="
                 + (step.isEmpty ? "-" : step))
-            let recheck = DispatchWorkItem {
-                [weak self] in
-                guard let self, !self.didLoad,
-                      !self.bootIsSafe,
-                      gen == self.watchdogGen
-                else { return }
+            // 复查执行体收口 scheduleWatchdog-
+            // Recheck 单点（前台感知裁决同点）。
+            self.scheduleWatchdogRecheck(gen: gen)
+        }
+        watchdogWork = work
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + Self.watchdogSeconds,
+            execute: work)
+    }
+
+    /// 宽限复查排程（线 W）：执行时经前台感知
+    /// 裁决单点——宽限未满（挂起流逝不算）重
+    /// 排剩余宽限并记 deferred 行，前台真挂死
+    /// 宽限满才正式响；回前台钩子重布防同代际
+    /// 取消本项，两路任一先行结论一致。
+    func scheduleWatchdogRecheck(
+        gen: Int,
+        delay: Double? = nil) {
+        let recheck = DispatchWorkItem {
+            [weak self] in
+            guard let self else { return }
+            // 前台自愈：回前台钩子未及置位而进程
+            // 已在前台时以此刻起算宽限（不误响、
+            // 不漏响）。
+            if self.watchdogForegroundSince == nil,
+               UIApplication.shared
+                   .applicationState == .active {
+                self.watchdogForegroundSince =
+                    CFAbsoluteTimeGetCurrent()
+            }
+            let now = CFAbsoluteTimeGetCurrent()
+            switch Self.watchdogRecheckDecision(
+                didLoad: self.didLoad,
+                bootIsSafe: self.bootIsSafe,
+                genOK: gen == self.watchdogGen,
+                foregroundSince:
+                    self.watchdogForegroundSince,
+                now: now,
+                grace: Self.watchdogGraceSeconds) {
+            case .drop:
+                return
+            case .reschedule(let after):
+                DiagLog.shared.logOnce(
+                    "watchdog-recheck-deferred-\(gen)",
+                    .info,
+                    "RESCUE watchdog recheck "
+                    + "deferred fg="
+                    + (self.watchdogForegroundSince
+                        .map {
+                            "\(Int(now - $0))"
+                        } ?? "-")
+                    + " after=\(String(format: "%.1f", after)) src=watchdog")
+                self.scheduleWatchdogRecheck(
+                    gen: gen, delay: after)
+            case .fire:
                 let step2 = LaunchSentinelStore
                     .load().step
                 DiagLog.shared.log(.error,
@@ -630,16 +712,13 @@ final class Library: ObservableObject {
                     + (step2.isEmpty ? "-" : step2))
                 self.watchdogFired = true
             }
-            self.watchdogRecheckWork = recheck
-            DispatchQueue.main.asyncAfter(
-                deadline: .now()
-                    + Self.watchdogGraceSeconds,
-                execute: recheck)
         }
-        watchdogWork = work
+        watchdogRecheckWork = recheck
         DispatchQueue.main.asyncAfter(
-            deadline: .now() + Self.watchdogSeconds,
-            execute: work)
+            deadline: .now()
+                + max(0.1, delay
+                    ?? Self.watchdogGraceSeconds),
+            execute: recheck)
     }
 
     func cancelWatchdog() {
@@ -662,9 +741,29 @@ final class Library: ObservableObject {
         watchdogRecheckWork?.cancel()
         watchdogRecheckWork = nil
         watchdogGen += 1
+        // 前台账（线 W）：挂起起点落账（重复挂
+        // 起不重记），前台时刻清零——复查宽限
+        // 自下次回前台重计。
+        watchdogForegroundSince = nil
+        if suspendStartUptime == nil {
+            suspendStartUptime = ProcessInfo
+                .processInfo.systemUptime
+        }
     }
 
     func watchdogSceneResumed() {
+        // 前台账（线 W）：挂起跨度入累计、回前
+        // 台时刻置位（复查宽限自此起算）；计时
+        // 账与看门狗布防同点但不随 didLoad 门
+        // 控（首帧量测在 didLoad 前亦须剔挂起）。
+        if let start = suspendStartUptime {
+            suspendedAccumMs += Int(
+                (ProcessInfo.processInfo
+                    .systemUptime - start) * 1000)
+            suspendStartUptime = nil
+        }
+        watchdogForegroundSince =
+            CFAbsoluteTimeGetCurrent()
         guard !didLoad, !bootIsSafe else { return }
         armWatchdog()
     }
