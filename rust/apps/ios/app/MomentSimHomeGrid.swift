@@ -84,6 +84,11 @@ extension ListView {
                 $0.text.contains(needle)
             }
         }
+        func hasCount(_ needle: String) -> Int {
+            DiagLog.shared.today.filter {
+                $0.text.contains(needle)
+            }.count
+        }
         func settledMs() -> [Int] {
             DiagLog.shared.today.compactMap { e in
                 guard e.text.contains(
@@ -122,11 +127,6 @@ extension ListView {
                         .landscapeRight)) { _ in }
         }
         openHomeManyScene()
-        if let i = library.memos.firstIndex(
-            where: { $0.id == "sim-many-0" }) {
-            library.memos[i].pinned = false
-            library.touchMemos()
-        }
         var phase = 1
         var published = false
         var publishedB = false
@@ -141,9 +141,9 @@ extension ListView {
             case 5, 6: return "sim-many-3"
             case 7: return "sim-many-4"
             case 8: return publishedB
-                ? "sim-many-6" : "sim-many-5"
-            case 9: return "sim-many-6"
-            default: return "sim-many-7"
+                ? "sim-many-5" : "sim-many-4"
+            case 9: return "sim-many-5"
+            default: return "sim-many-6"
             }
         }
         func advance(_ verdict: String) {
@@ -179,16 +179,16 @@ extension ListView {
                 let alive1 = library.memos.contains(
                     where: { $0.id == "sim-many-1" })
                 let alive7 = library.memos.contains(
-                    where: { $0.id == "sim-many-7" })
+                    where: { $0.id == "sim-many-6" })
                 switch phase {
                 case 1:
                     if has("HOME grid swipe close"
-                           + " id=sim-many-0"), !pin0 {
+                           + " id=sim-many-0"), pin0 {
                         advance(
                             "gridswipe rebound PASS")
                     }
                 case 2:
-                    if pin0 {
+                    if !pin0 {
                         if has("HOME grid swipe open"
                                + " id=sim-many-0"
                                + " w=148") {
@@ -239,15 +239,13 @@ extension ListView {
                 case 8:
                     if has("HOME grid swipe open"
                            + " id=sim-many-5"),
-                       has("HOME grid swipe open"
-                           + " id=sim-many-6"),
-                       has("HOME grid swipe close"
-                           + " id=sim-many-5") {
+                       hasCount("HOME grid swipe close"
+                           + " id=sim-many-4") >= 2 {
                         advance(
                             "gridswipe mutex PASS")
-                    } else if has(
+                    } else if hasCount(
                         "HOME grid swipe open"
-                        + " id=sim-many-5"),
+                        + " id=sim-many-4") >= 2,
                         published, !publishedB {
                         publishedB = true
                         published = false
@@ -256,13 +254,13 @@ extension ListView {
                     }
                 case 9:
                     if has("HOME grid swipe close"
-                           + " id=sim-many-6") {
+                           + " id=sim-many-5") {
                         advance(
-                            "gridswipe close6 PASS")
+                            "gridswipe close5 PASS")
                     }
                 default:
                     if has("HOME grid swipe open"
-                           + " id=sim-many-7"), alive7 {
+                           + " id=sim-many-6"), alive7 {
                         lines.append(
                             "gridswipe overdrag PASS")
                         let ms = settledMs()
