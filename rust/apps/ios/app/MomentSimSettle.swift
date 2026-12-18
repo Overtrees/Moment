@@ -1,0 +1,78 @@
+// 体检/首行量测场景（audit-plain + first-line-enter，
+// 2026-12-11 合流拆分：MomentSimScenes 超 1000 行
+// 上限，按作用拆出）。仅 sim 构建定义
+// MOMENT_SIM_SCREENSHOTS 时编入，生产包零残留
+// （build-app2 不登记本文件，与 MomentSimScenes
+// 同口径）。
+import Foundation
+import SwiftUI
+import UIKit
+
+#if MOMENT_SIM_SCREENSHOTS
+
+extension SimScene {
+    /// 场景落定信号（2026-12-11 模拟器加速）：
+    /// workflow 条件等待本文件（场景名+落定时刻）
+    /// 代替每景固定 sleep——固定等待既慢又曾截图
+    /// 时场景未落定（搜索首景时序前科）。settle 为
+    /// 导航派发后该景内部异步链的落定时长。
+    static func markReady(_ scene: String,
+                          after settle: Double) {
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + settle) {
+            let dir = FileManager.default.urls(
+                for: .documentDirectory,
+                in: .userDomainMask)[0]
+            let stamp = "\(scene) "
+                + "\(Int(Date().timeIntervalSince1970))"
+            try? stamp.write(
+                to: dir.appendingPathComponent(
+                    "sim-ready.txt"),
+                atomically: true, encoding: .utf8)
+            DiagLog.shared.log(
+                .info, "SIM ready \(stamp)")
+        }
+    }
+
+    static func settleSeconds(_ scene: String)
+        -> Double {
+        switch scene {
+        case "home-search", "home-search-hit",
+             "home-search-empty":
+            return 7
+        case "scroll-short", "scroll-long",
+             "statusbar-flip", "subpage-settings",
+             "recycle":
+            return 5
+        case "audit-mid4", "home-search-kb", "imgtext-sheet-kb", "imgtext-sheet-kb-dark", "kb-paint-appearance", "glass-subtitle-dark", "glass-subtitle-light", "dino-dark-line12", "dino-light-line22", "dino-light-white4", "kb-corner2-search", "kb-corner2-weather", "kb-corner2-search-off", "kb-corner2-weather-off", "kb-corner2-search-dark", "kb-corner2-weather-dark", "kb-corner2-search-winred", "kb-corner2-search-rootred", "kb-corner2-search-conred", "kb-corner2-search-transred", "kb-corner2-search-rootred2", "kb-corner2-weather-conred", "kb-corner2-weather-transred", "kb-corner2-weather-rootred2", "kb-corner2-weather-winred", "kb-corner2-search-clearhost", "kb-corner2-weather-clearhost", "kb-corner2-search-clearhost-dark", "kb-corner2-weather-clearhost-dark", "kb-corner2-search-clearhost2", "kb-corner2-weather-clearhost2", "kb-corner2-search-reprbg", "kb-corner2-weather-reprbg", "kb-corner2-search-reprbg-dark", "kb-corner2-weather-reprbg-dark", "kb-corner2-search-drawbg", "kb-corner2-weather-drawbg", "kb-corner2-search-drawbg-dark", "kb-corner2-weather-drawbg-dark", "kb-corner2-search-bgonly", "kb-corner2-weather-bgonly", "kb-corner2-editor", "kb-corner2-editor-off", "kb-corner2-search-xhost":
+            return 10
+        case "launch-underlay":
+            return 6
+        case "launch-underlay-top":
+            return 10
+        case "first-line-enter", "audit-plain",
+             "audit-md-mix", "audit-md-lift":
+            return 6
+        case "measure-kb":
+            return 9
+        case "measure-formula-light":
+            return 8
+        case "measure-formula-dark":
+            return 12
+        case "measure-formula-pending":
+            return 25
+        case "measure-plain-tap":
+            return 7
+        case "next-attach", "next-picker":
+            return 12
+        case "next-caret":
+            return 22
+        case "next-search-kb":
+            return 11
+        default:
+            return 2
+        }
+    }
+}
+
+#endif
