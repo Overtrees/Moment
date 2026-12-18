@@ -1085,6 +1085,11 @@
         // 窗口 600ms 覆盖滚动事件派发与平滑滚动尾流；窗口级
         // 编排滚动今后新增时同打此标。
         window.__mnProgScroll = { y: 0, until: Date.now() + 600 };
+        // 会话结束标记（fix_web_kb_dismiss_scroll_jitter）：
+        // 真离开回顶后 reveal 全抑制，免收键盘 vv 回涨把页
+        // 面拽回光标处与 forceTop 重试互搏；再落焦复活。
+        editSessionEnded = true;
+        editSessionEndedAt = Date.now();
         if (window.visualViewport) window.scrollTo(0, 0);
         dioxus.send(JSON.stringify({ op: 'forceTop' }));
         let retries = 0;
