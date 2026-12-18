@@ -203,6 +203,19 @@ extension EditorView {
                     + "target=\(Int(targetBottom)) "
                     + "chain=\(ui.followChainSeq) src=editor-caret")
                 ui.followChainRevealed = false
+                // 落定复检（线 W）：verified 采样在
+                // 推滚落点、布局增长（空游程高钳
+                // 制解除等）可在其后把光标再压下
+                // 约 11pt 而无触发路重裁决——链内
+                // 补一拍落定复检，增长则新链再推，
+                // 无增长即静默收口。
+                if !ui.followChainSettleChecked {
+                    ui.followChainSettleChecked = true
+                    scheduleRevealRecheck(
+                        proxy, surface: surface,
+                        scope: scope, reason: reason,
+                        delay: 0.35, key: key)
+                }
             }
             ui.followRetryLeft = 0
             return
@@ -217,6 +230,7 @@ extension EditorView {
         if !ui.followChainRevealed {
             ui.followChainSeq += 1
             ui.followChainRevealed = true
+            ui.followChainSettleChecked = false
         }
         ui.followLastCaretBottom = rowBottom
         ui.followLastKbTop = kbTop
@@ -302,6 +316,7 @@ extension EditorView {
         if !ui.followChainRevealed {
             ui.followChainSeq += 1
             ui.followChainRevealed = true
+            ui.followChainSettleChecked = false
         }
         ui.followLastCaretBottom = rowBottom
         ui.followLastKbTop = kbTop

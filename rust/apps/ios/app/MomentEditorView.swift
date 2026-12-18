@@ -203,6 +203,7 @@ struct EditorView: View {
         /// 值供 exhausted 行对账。
         var followChainSeq: Int = 0
         var followChainRevealed = false
+        var followChainSettleChecked = false
         var followLastClampShort: CGFloat = 0
         var followLastCaretBottom: CGFloat = 0
         var followLastKbTop: CGFloat = 0
