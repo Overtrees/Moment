@@ -17,7 +17,7 @@ wf = open("../../../../.github/workflows/ios-simulator.yml", encoding="utf-8", e
 # 1 contextMenu 退役：网格尾修饰器无菜单呈现、旧仲裁注记零残留
 need("GRIDSWIPE-1 menu-retired", ".contextMenu" not in ms and "菜单仅在非多选态" not in ms and "长按菜单补" not in grid)
 # 2 左滑揭示机制：拖拽/轴向锁定/钳位/吸附阈值/决策行
-need("GRIDSWIPE-2 swipe-mechanism", all(k in ms for k in ["DragGesture(minimumDistance: 10)", "btnW: CGFloat = 74", "func rubber", "* 0.35", "predictedEndTranslation", "-revealW / 2", "HOME grid swipe open", "HOME grid swipe settled", "src=grid", "response: 0.32"]))
+need("GRIDSWIPE-2 swipe-mechanism", all(k in ms for k in ["DragGesture(minimumDistance: 10)", "btnW: CGFloat { 74 }", "func rubber", "* 0.35", "predictedEndTranslation", "-revealW / 2", "HOME grid swipe open", "HOME grid swipe settled", "src=grid", "response: 0.32"]))
 # 3 单揭示协调单点：store 承载 + 修饰器读写
 need("GRIDSWIPE-3 single-reveal", "@Published var gridRevealId" in ms and ms.count("gridRevealId") >= 4)
 # 4 长按多选与 List 左滑回归面保留

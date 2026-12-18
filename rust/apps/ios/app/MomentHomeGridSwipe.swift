@@ -29,11 +29,13 @@ struct MultiGridCardFace<Content: View>: View {
 
     /// 左滑钮宽（与原生 swipeActions 单钮同
     /// 值 74，双钮相贴、置顶内删除贴尾缘）。
-    private static let btnW: CGFloat = 74
+    private static var btnW: CGFloat { 74 }
     private var revealW: CGFloat { Self.btnW * 2 }
     /// 吸附弹簧（原生量级约 0.3s、不过冲）。
-    private static let snapAnim = Animation.spring(
-        response: 0.32, dampingFraction: 0.88)
+    private static var snapAnim: Animation {
+        .spring(response: 0.32,
+                dampingFraction: 0.88)
+    }
 
     private var shownW: CGFloat {
         min(revealW, max(0, -swipe.dragX))
