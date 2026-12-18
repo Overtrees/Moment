@@ -749,9 +749,11 @@ extension PdfDrawFlow {
                     nil)
                 natural = max(natural, ceil(size.width))
             }
-            if ci < head.count { consider(head[ci], true) }
+            if ci < head.count {
+                consider(head[ci], headCell: true)
+            }
             for row in rows where ci < row.count {
-                consider(row[ci], false)
+                consider(row[ci], headCell: false)
             }
             widths.append(min(
                 T.mdTableCellMaxWidth * k,
