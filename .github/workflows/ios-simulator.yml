@@ -362,7 +362,7 @@ jobs:
             local KBTOP
             KBTOP=$(grep -a -o 'kbTop=[0-9]*' "$f" | tail -1 | sed 's/kbTop=//')
             echo "portrait kbTop=$KBTOP"
-            python3 -c "import PIL" 2>/dev/null || pip3 install --quiet pillow || python3 -m pip install --quiet pillow
+            python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet --break-system-packages pillow || python3 -m pip install --quiet --user pillow
             python3 scripts/kb_pixel_scan.py "sim-iphone-portrait-search-rehold.png" "$KBTOP" || { echo "SEARCH-PORTRAIT PIXEL SCAN FAILED"; return 1; }
             local P
             P=$(grep -a -c "search-portrait .* PASS" "$f" || true)
@@ -1403,6 +1403,7 @@ jobs:
               relaunch "$udid" home-search-hit;  shot "$udid" sim-iphone-portrait-search-hit.png
               relaunch "$udid" home-search-empty; shot "$udid" sim-iphone-portrait-search-empty.png
               relaunch "$udid" subpage-settings; shot "$udid" sim-iphone-portrait-subpage-settings.png
+              python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet --break-system-packages pillow || python3 -m pip install --quiet --user pillow
               python3 scripts/settings_twocol_scan.py sim-iphone-portrait-subpage-settings.png 1 || { echo "TWOCOL IPHONE-PORTRAIT FAIL"; exit 1; }
               bounded 60 hinge -d "$udid" orient landscape-left || echo "hinge orient failed"; sleep 3
               relaunch "$udid" home; shot "$udid" sim-iphone-landscape-home.png
