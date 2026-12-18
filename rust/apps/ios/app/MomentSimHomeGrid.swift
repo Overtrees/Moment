@@ -264,6 +264,8 @@ extension ListView {
         var phase = 1
         var published = false
         var publishedB = false
+        var open3AtB = -1
+        var close2AtB = -1
         var lastFrame: CGRect?
         var stable = 0
         var lastSnap = ""
@@ -421,12 +423,21 @@ extension ListView {
                     // 靶未发布前逐轮滚回复位：单次
                     // 程序化回落压不住阶段 7 上滚
                     // 惯性（偏移回升），逐轮回落至
-                    // 靶帧稳定发布。
-                    if !published { scrollGridHome() }
-                    if hasCount("HOME grid swipe open"
-                           + " id=sim-many-3") >= 3,
-                       has("HOME grid swipe close"
-                           + " id=sim-many-2") {
+                    // 靶帧稳定发布。B 靶发布后不再
+                    // 回落（滚动会误收卡 2 揭示）。
+                    if !published, !publishedB {
+                        scrollGridHome()
+                    }
+                    // 互斥判读认 B 靶后的新事件：
+                    // 历史 open 计数（阶段 7 重开）
+                    // 不得冒充互斥开卡 3。
+                    if publishedB,
+                       hasCount("HOME grid swipe open"
+                           + " id=sim-many-3")
+                           > open3AtB,
+                       hasCount("HOME grid swipe close"
+                           + " id=sim-many-2")
+                           > close2AtB {
                         advance(
                             "gridswipe mutex PASS")
                     } else if has(
@@ -437,6 +448,12 @@ extension ListView {
                         published = false
                         stable = 0
                         lastFrame = nil
+                        open3AtB = hasCount(
+                            "HOME grid swipe open"
+                            + " id=sim-many-3")
+                        close2AtB = hasCount(
+                            "HOME grid swipe close"
+                            + " id=sim-many-2")
                     }
                 case 9:
                     if hasCount("HOME grid swipe close"
