@@ -89,6 +89,43 @@ extension ListView {
                 $0.text.contains(needle)
             }.count
         }
+        // 最大滚动视图直读（判别用）：键窗子
+        // 树内面积最大 UIScrollView 的偏移/
+        // 内距/界高/内容高与滚动视图计数。
+        func svProbe() -> (off: CGFloat,
+                           inset: CGFloat,
+                           h: CGFloat, ch: CGFloat,
+                           n: Int) {
+            guard let win = UIApplication.shared
+                .windows.first(where: {
+                    $0.isKeyWindow
+                }) else {
+                return (-9999, -9999, -1, -1, 0)
+            }
+            var best: UIScrollView?
+            var bestArea: CGFloat = -1
+            var count = 0
+            func visit(_ v: UIView) {
+                if let sv = v as? UIScrollView {
+                    count += 1
+                    let a = sv.bounds.width
+                        * sv.bounds.height
+                    if a > bestArea {
+                        bestArea = a
+                        best = sv
+                    }
+                }
+                for s in v.subviews { visit(s) }
+            }
+            visit(win)
+            guard let sv = best else {
+                return (-9999, -9999, -1, -1, count)
+            }
+            return (sv.contentOffset.y,
+                    sv.adjustedContentInset.top,
+                    sv.bounds.height,
+                    sv.contentSize.height, count)
+        }
         // 回弹逐试扫描：Diag 有序序列中找
         // axis=1 id=sim-many-0 行，其后首个
         // settled id=sim-many-0 行之前无 open
@@ -170,6 +207,14 @@ extension ListView {
                 + "\(hasCount("APP home scrollprobe attach"))"
                 + " reveal="
                 + "\(multiSelect.gridRevealId ?? "nil")"
+                // 直读最大滚动视图真值（线 V 判别
+                // 轮二补）：与探针发布值对读分
+                // C 探针挂错/僵死 vs pan 未动。
+                + " svOff=\(Int(svProbe().off))"
+                + " svInset=\(Int(svProbe().inset))"
+                + " svH=\(Int(svProbe().h))"
+                + " svCH=\(Int(svProbe().ch))"
+                + " svN=\(svProbe().n)"
                 + " settled=\(settledMs())"
                 + " lastSwipe="
                 + (DiagLog.shared.today.last {
@@ -429,6 +474,13 @@ extension ListView {
                                 : -1
                             let gapY = f3 != nil
                                 ? Int(f3!.midY) : -1
+                            // 行间隙带中心（判别轮二
+                            // 补）：行底 +7，起手点在
+                            // 行间隙带内、触点始于非
+                            // 卡面（揭示面 offset 命中
+                            // 区不覆盖行间隙带）。
+                            let bandY = f3 != nil
+                                ? Int(f3!.maxY) + 7 : -1
                             lines.append(
                                 "gridswipe \(tag) id="
                                 + "\(targetId())"
@@ -436,6 +488,7 @@ extension ListView {
                                 + " y=\(Int(f.midY))"
                                 + " gapX=\(gapX)"
                                 + " gapY=\(gapY)"
+                                + " bandY=\(bandY)"
                                 + " winW="
                                 + "\(Int(win.width))"
                                 + " winH="
