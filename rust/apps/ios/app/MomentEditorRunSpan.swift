@@ -567,6 +567,11 @@ extension RunCoordinator {
             }
         }
         pendingEdit = nil
+        // 组字提交拍成形账：主 repaint 的 tags
+        // 增量供 commit-form 记行消费（块面同
+        // 口径：提交拍成形记 commit-form、直
+        // 打拍记 derive）。
+        var formedTargetN: Int? = nil
         if let targetId,
            let seg = runMap.segment(forBlockId: targetId) {
             let block = seg.block
@@ -614,7 +619,8 @@ extension RunCoordinator {
                 let rp = InlineDerive.repaint(
                     storage: storage, range: newRange,
                     block: block)
-                if let n = rp.tags {
+                formedTargetN = rp.tags
+                if let n = rp.tags, !commitTransition {
                     DiagLog.shared.log(.info,
                         "EDIT hashtag derive "
                         + "\(block.id) n=\(n) src=md-view")
@@ -635,17 +641,28 @@ extension RunCoordinator {
                 lastSignature = ""
             }
         }
-        // 组字提交拍对账兜底：字面派生恒涂（轮
-        // 4），主拍 repaint 已成形，本拍只补漏
-        // 并保留 commit-form 记行名（桥景判读）。
-        if commitTransition,
-           let caret = runMap.locate(
-               tv.selectedRange.location),
-           let seg = runMap.segment(
-               forBlockId: caret.block.id) {
-            if let n = InlineDerive.repaint(
-                storage: storage, range: seg.range,
-                block: seg.block).tags {
+        // 组字提交拍记行：成形增量认主 repaint
+        // 与光标段补漏 repaint 之并（主拍已成
+        // 形时补漏 repaint 增量恒空，旧形态只
+        // 认补漏增量致 commit-form 行结构性
+        // 缺失；块面单 repaint 按拍选名无此
+        // 病）。无成形增量恒不记行（负对照：
+        // 无标签组字提交不记）。
+        if commitTransition {
+            if let n = formedTargetN,
+               let targetId {
+                DiagLog.shared.log(.info,
+                    "EDIT hashtag commit-form "
+                    + "\(targetId) n=\(n) src=editor-hashtag")
+            }
+            if let caret = runMap.locate(
+                   tv.selectedRange.location),
+               let seg = runMap.segment(
+                   forBlockId: caret.block.id),
+               seg.block.id != targetId,
+               let n = InlineDerive.repaint(
+                   storage: storage, range: seg.range,
+                   block: seg.block).tags {
                 DiagLog.shared.log(.info,
                     "EDIT hashtag commit-form "
                     + "\(seg.block.id) n=\(n) src=editor-hashtag")
