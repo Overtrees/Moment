@@ -1022,9 +1022,11 @@ jobs:
               ;;
             esac
             if [ "$scene" = "home-grid-cols" ]; then
-              # 二列网格列数门禁（feat/grid-2col）：景内按窗尺寸公式
-              # 判读 wide/cols（≥600 入网格、≥1100 四列/≥768 三列/余二列），
-              # PASS 恰 1 零 FAIL；Duo 展开竖 669 须 cols=2、折叠 466 须单列。
+              # 网格列数门禁（feat/grid-2col + fix/grid-landscape-3col）：
+              # 景内按量测宽与手机横屏谓词判读 wide/cols（≥600 入网格、
+              # ≥1100 四列/手机横屏或 ≥768 三列/竖屏余二列），
+              # PASS 恰 1 零 FAIL；Duo 展开竖 669 须 cols=2、折叠 466 须单列；
+              # iPhone 横屏档另在形态矩阵横屏段断言 land=1 cols=3。
               cat "audit-md-${scene}.txt" || true
               P=$(grep -a -c "grid-cols PASS" "audit-md-${scene}.txt" || true)
               echo "GRID-COLS pass=$P"
@@ -1288,6 +1290,13 @@ jobs:
               relaunch "$udid" home-search-empty; shot "$udid" sim-iphone-portrait-search-empty.png
               hinge -d "$udid" orient landscape-left || echo "hinge orient failed"; sleep 3
               relaunch "$udid" home; shot "$udid" sim-iphone-landscape-home.png
+              # 手机横屏恒三列门禁（fix/grid-landscape-3col）：852 横屏量测宽
+              # （安全区内约 734）<768 仍须 cols=3，景内 land 档判读。
+              relaunch "$udid" home-grid-cols
+              for i in $(seq 1 30); do grep -q -a "land=1" "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Documents/audit-md-home-grid-cols.txt" 2>/dev/null && break; sleep 2; done
+              shot "$udid" sim-iphone-landscape-home-grid.png
+              cp "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Documents/audit-md-home-grid-cols.txt" audit-md-iphone-landscape-home-grid-cols.txt 2>/dev/null || echo "MISSING landscape grid audit"
+              grep -a -q "grid-cols PASS .* land=1 .* cols=3" audit-md-iphone-landscape-home-grid-cols.txt && echo "GRID-COLS IPHONE-LANDSCAPE PASS" || { echo "GRID-COLS IPHONE-LANDSCAPE FAIL"; cat audit-md-iphone-landscape-home-grid-cols.txt; exit 1; }
               relaunch "$udid" next-search-kb; shot "$udid" sim-iphone-landscape-search-kb.png
               cp "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Documents/audit-md-next-search-kb.txt" audit-md-iphone-landscape-search-kb.txt 2>/dev/null || echo "MISSING landscape kb audit"
               relaunch "$udid" kb-corner2-search; shot "$udid" sim-iphone-landscape-kbcorner2-search.png

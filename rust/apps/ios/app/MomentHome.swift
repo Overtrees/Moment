@@ -909,19 +909,19 @@ struct ListView: View {
             }
             .searchKeyboardHideSync(focused: searchFocused) {
                 resignSearch(src: "kbhide") }
-            // 页眉紧凑态迁移打点两钩（APP home
-            // compact / compactband）已随页眉迁入
-            // HomeFloatingHeader（fix_home_scroll_
-            // perf）：其观察值 compactP 只在页眉树
-            // 内随滚动变化，钩挂点随迁、行文不变。
+            // 页眉紧凑态打点两钩已随页眉迁入 HomeFloatingHeader
+            // （fix_home_scroll_perf），钩挂点随迁、行文不变。
             .overlay {
-                // 首页宽屏判定量测（Web 口径）：宽≥768
-                // 或横屏且高≤560 进网格；列数 ≥1100 四列。
+                // 首页量测：geo 宽供 homeW 布局，判定读窗宽单源。
                 GeometryReader { geo in
                     Color.clear
                         .onAppear { syncHomeSize(geo.size) }
                         .onChange(of: geo.size) { s in
                             syncHomeSize(s)
+                        }
+                        // 窗宽单源变化重派生（同帧竞序以此收敛）。
+                        .onChange(of: duo.winSize) { _ in
+                            syncHomeSize(CGSize(width: nav.homeW, height: 0))
                         }
                 }
                 .allowsHitTesting(false)

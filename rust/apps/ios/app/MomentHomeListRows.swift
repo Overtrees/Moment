@@ -23,27 +23,30 @@ extension ListView {
         StatusBarEngine.shared.inputChanged()
     }
     func syncHomeSize(_ s: CGSize) {
+        // homeW 保留量测宽（安全区内宽）供页眉居中布局，不作判定源。
         if s.width != nav.homeW { nav.homeW = s.width }
+        // 判定源单点收口：wide/cols 读 DuoChrome.winSize 窗宽，
+        // 与 chromeScale/homeForm 同源（量测宽判宽度会令 852
+        // 横屏误落二列、Duo 展开网格消失）。探针未首报时以
+        // 量测尺寸兜底，winSize 变化由 body onChange 重派生。
+        let win = DuoChrome.shared.winSize
+        let w = win.width > 0 ? win : s
+        // 手机横屏谓词（与 homeForm 同界）：横屏恒三列。
+        let land = w.width > w.height && w.height <= 560
         // 宽谓词 600 与 chromeScale 1.18 同界（二列网格，Web 同值）。
-        let wide = s.width >= 600
-            || (s.width > s.height && s.height <= 560)
+        let wide = w.width >= 600 || land
         let prevWide = nav.homeWide
         let prevCols = nav.homeCols
         if wide != nav.homeWide {
             nav.homeWide = wide
-            // 形态切换 = 承载滚动视图整体替换：距顶
-            // 量归零，新容器由 HomeScrollProbe 重挂
-            // 后直读其真值（无基线可重捕，fix_home_
-            // regressions_0957）。
+            // 形态切换 = 承载滚动视图整体替换：距顶量归零，
+            // 新容器重挂后直读真值（fix_home_regressions_0957）。
             nav.scroll.offset = 0
         }
-        // 列数公式：1100 四列（卡宽窄带无跳变）、768 三列、余二列；Web 同值。
-        let cols = s.width >= 1100 ? 4 : (s.width >= 768 ? 3 : 2)
-        // 列数切换走布局动画自然过渡（旋转/展
-        // 开折叠时卡片重排不硬跳）；首帧量测
-        // prev 与新值同为初值时无动画副作用。
-        // 形态（页眉/搜索分流）单点在 DuoChrome
-        // .homeForm，本处不再派生紧凑谓词。
+        // 列数公式（按窗宽）：1100 四列、手机横屏或 768
+        // 三列、竖屏余二列；Web 同值。切换走布局动画。
+        let cols = w.width >= 1100 ? 4
+            : (land || w.width >= 768 ? 3 : 2)
         if cols != nav.homeCols {
             withAnimation(.spring(
                 response: 0.42,
@@ -51,15 +54,15 @@ extension ListView {
                 nav.homeCols = cols
             }
         }
-        // 形态/列数决策记账（Duo 展开 3 列判读
-        // 面）：只在宽窄或列数真变时记一行，
-        // 展开/折叠重排可由 Diag 读出断点。
+        // 形态/列数决策记账：真变时记一行（winW/geoW 双口径）。
         if wide != prevWide || cols != prevCols {
             DiagLog.shared.log(.info,
                 "HOME grid wide=\(wide ? 1 : 0) "
                 + "cols=\(cols) "
-                + "w=\(Int(s.width)) "
-                + "h=\(Int(s.height))")
+                + "land=\(land ? 1 : 0) "
+                + "winW=\(Int(w.width)) "
+                + "geoW=\(Int(s.width)) "
+                + "h=\(Int(w.height))")
         }
     }
     /// 离开首页前的搜索辞焦（Web input 失焦即收

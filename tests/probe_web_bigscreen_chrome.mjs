@@ -1,8 +1,9 @@
 // Web 大屏动态尺寸探针（fix_web_bigscreen_chrome）：
 // 现行 styles 四表（tokens→base→editor→panels 同序）
 // 渲染编辑页顶栏+首页+子页页头夹具，多档视口断言
-// --chrome-scale 分档（<700:1 / ≥700:1.18 / ≥1000:1.3，
-// 高<560 横屏不放大）与各控件计算值同倍率，截图对照。
+// --chrome-scale 分档（<600:1 / ≥600:1.18 / ≥1000:1.3，
+// 高<560 横屏不放大；2026-12-18 与 iOS chromeScale 同谓词
+// 700→600 对齐）与各控件计算值同倍率，截图对照。
 // 自服务：node tests/probe_web_bigscreen_chrome.mjs
 import { readFileSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
@@ -49,6 +50,9 @@ const body = `
 const tiers = [
   { name: 'phone393', w: 393, h: 852, scale: 1 },
   { name: 'fold344', w: 344, h: 882, scale: 1 },
+  { name: 'edge599', w: 599, h: 900, scale: 1 },
+  { name: 'edge600', w: 600, h: 900, scale: 1.18 },
+  { name: 'duo669', w: 669, h: 951, scale: 1.18 },
   { name: 'foldopen768', w: 768, h: 1024, scale: 1.18 },
   { name: 'tablet884', w: 884, h: 1100, scale: 1.18 },
   { name: 'pc1280', w: 1280, h: 800, scale: 1.3 },

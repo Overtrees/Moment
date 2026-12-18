@@ -1,7 +1,8 @@
-// 首页网格列数探针（feat/grid-2col，2026-12-17 二列网格）：
-// 现行 styles 渲染首页容器夹具，多档视口断言列数公式
-// （宽≥600 或横屏 h≤560 入网格；≥1100 四列、≥768 三列、余二列，
-// 与 iOS syncHomeSize 同值），并复验搜索形态谓词不随网格动
+// 首页网格列数探针（feat/grid-2col，2026-12-17 二列网格；
+// 2026-12-18 横屏恒三列）：现行 styles 渲染首页容器夹具，
+// 多档视口断言列数公式（宽≥600 或横屏 h≤560 入网格；
+// ≥1100 四列、手机横屏或 ≥768 三列、竖屏余二列，与 iOS
+// syncHomeSize 同值），并复验搜索形态谓词不随网格动
 // （669 竖屏搜索仍原地展开面、横屏粗指针竖栏面独立）。
 // 自服务：node tests/probe_home_grid_cols.mjs
 import { readFileSync, mkdirSync } from 'node:fs';
@@ -35,7 +36,8 @@ const tiers = [
   { name: 'edge767', w: 767, h: 900, cols: 2 },
   { name: 'edge768', w: 768, h: 1024, cols: 3 },
   { name: 'pc1100', w: 1100, h: 800, cols: 4 },
-  { name: 'land667', w: 667, h: 375, cols: 2 },
+  { name: 'land667', w: 667, h: 375, cols: 3 },
+  { name: 'land734', w: 734, h: 372, cols: 3 },
   { name: 'land852', w: 852, h: 393, cols: 3 },
 ];
 
@@ -76,7 +78,14 @@ for (const t of tiers) {
     ok(p + '单列时间线（非网格）', m.display !== 'grid', JSON.stringify(m));
   } else {
     ok(p + `网格 ${t.cols} 列`, m.display === 'grid' && m.tracks === t.cols && (LIVE || m.inFirstRow === t.cols), JSON.stringify(m));
-    if (!LIVE) ok(p + '卡宽在舒适带 200–360', m.cardW >= 200 && m.cardW <= 360, String(m.cardW));
+    // 卡宽舒适带：竖屏宽档 200–360；手机横屏恒三列档卡宽随可用宽
+    // 收窄（667 横屏约 175，用户裁定接受），只锁下限防塌陷。
+    if (!LIVE) {
+      const land = t.w > t.h && t.h <= 560;
+      ok(p + (land ? '横屏卡宽 ≥160' : '卡宽在舒适带 200–360'),
+        land ? (m.cardW >= 160 && m.cardW <= 360) : (m.cardW >= 200 && m.cardW <= 360),
+        String(m.cardW));
+    }
   }
   ok(p + '搜索钮在位（形态谓词独立）', m.searchVisible, JSON.stringify(m));
   await page.screenshot({ path: path.join(SHOT, `${t.name}.png`) });

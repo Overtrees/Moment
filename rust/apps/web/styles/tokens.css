@@ -562,8 +562,9 @@
   :root { --motion-page-transition: 0ms; }
 }
 
-/* 大屏档位（见 --chrome-scale 注）：与 iOS 同值。 */
-@media (min-width: 700px) and (min-height: 560px) { :root { --chrome-scale: 1.18; } }
+/* 大屏档位（见 --chrome-scale 注）：与 iOS chromeScale 同谓词
+   （600/1000 分档、横屏手机高<560 回 1.0；2026-12-18 700→600 对齐）。 */
+@media (min-width: 600px) and (min-height: 560px) { :root { --chrome-scale: 1.18; } }
 @media (min-width: 1000px) and (min-height: 560px) { :root { --chrome-scale: 1.3; } }
 /* 子页列宽档位（见 --subpage-col 注）：断点同上、
    只认窗宽。 */

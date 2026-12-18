@@ -502,8 +502,9 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
 
 
 /* Mynote 专属看板密度：窄屏竖屏保留时间线胶囊；宽≥600 与横屏切换为方形笔记卡网格。
-   列数公式与 iOS syncHomeSize 同值（2026-12-17 二列网格）：≥1100 四列、≥768 三列、余二列；
-   600 与 chromeScale 1.18 档同界，横屏小宽（667）二列顺带修复卡宽低于舒适带。 */
+   列数公式与 iOS syncHomeSize 同值（2026-12-17 二列网格、2026-12-18 横屏恒三列）：
+   ≥1100 四列、手机横屏或 ≥768 三列、竖屏余二列；
+   600 与 chromeScale 1.18 档同界。 */
 @media (min-width: 600px), (orientation: landscape) and (max-height: 560px) {
     .container {
         display: grid;
@@ -746,8 +747,17 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
 }
 
 
-/* 3 列阈值 768（2026-12-17 二列网格：600–767 二列、768 起三列，与 iOS 同值）。 */
+/* 3 列阈值 768（2026-12-17 二列网格：竖屏 600–767 二列、768 起三列，与 iOS 同值）。 */
 @media (min-width: 768px) {
+    .container {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+/* 手机横屏恒三列（2026-12-18，与 iOS syncHomeSize land 档同谓词）：
+   横屏且高≤560 不论宽档恒三列（667 小屏横屏含在内）；置于 1100
+   档之前，≥1100 仍四列。 */
+@media (orientation: landscape) and (max-height: 560px) {
     .container {
         grid-template-columns: repeat(3, minmax(0, 1fr));
     }

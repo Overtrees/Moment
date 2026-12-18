@@ -1334,19 +1334,23 @@ else
   bad "F30-18 网格结构漂移（标题入网格或 gridCellColumns 回潮）"
 fi
 # F30-19 列数推导逐档锁（fix_home_grid_land-scape；2026-12-17 二列网格改判：
-# 宽谓词 768→600、列数公式加 2 列档，血统 feat/grid-2col）：列数与宽屏谓词只许
-# 出自 syncHomeSize 一处（≥1100 四列、≥768 三列、余二列；宽屏 = 宽≥600 或
-# 横屏且高 ≤560，与 base.css 网格媒体段同值）。
+# 宽谓词 768→600、列数公式加 2 列档，血统 feat/grid-2col；2026-12-18 横屏
+# 恒三列 + 判定源改读窗宽改判，血统 fix/grid-landscape-3col）：列数与宽屏
+# 谓词只许出自 syncHomeSize 一处，判定源 = DuoChrome.winSize 窗宽单源
+# （≥1100 四列、手机横屏或 ≥768 三列、余二列；宽屏 = 宽≥600 或横屏且
+# 高 ≤560，与 base.css 网格媒体段同值；homeW 量测宽只供布局不作判定）。
+# 负对照：判定源回退量测宽或 land 档删除任一即红。
 SHS30=$(awk '/func syncHomeSize/,/^    }/' "$HOMEALL")
-if census @e SHS30 "$SHS30" 's.width >= 1100 ? 4' PF 's.width >= 768 ? 3 : 2' PF 's.width >= 600' PF 's.height <= 560' PF @f \
+if census @e SHS30 "$SHS30" 'DuoChrome.shared.winSize' PF 'w.width >= 1100 ? 4' PF 'land || w.width >= 768 ? 3 : 2' PF 'w.width >= 600' PF 'w.height <= 560' PF @f \
    "$HOMEALL" 'count: nav.homeCols' =1F @e LV "$LV" 'nav.homeCols = ' =1F; then
   ok "F30-19 列数推导单点（逐档公式 + 写点/消费点各 1）"
 else
   bad "F30-19 列数推导分叉（公式漂移或第二写点/消费点）"
 fi
 # F30-19b 网格形态 Diag 锁（fix_duo_unfolded_grid3）：宽窄/列数真变记 HOME grid 行，
-# Duo 展开 cols 判读面；列数逻辑本身由 F30-19 锁（600–767 二列档、无条数门槛）。
-if census @e SHS30 "$SHS30" 'HOME grid wide=' PF 'cols=' PF; then
+# Duo 展开 cols 判读面；列数逻辑本身由 F30-19 锁（竖屏 600–767 二列档、
+# 手机横屏恒三列档 land= 分面在行、winW/geoW 双口径在行、无条数门槛）。
+if census @e SHS30 "$SHS30" 'HOME grid wide=' PF 'cols=' PF 'land=' PF 'winW=' PF 'geoW=' PF; then
   ok "F30-19b 网格形态 Diag（wide/cols/w/h 判读行）"
 else
   bad "F30-19b 网格 Diag 缺失（展开列数无判读面）"

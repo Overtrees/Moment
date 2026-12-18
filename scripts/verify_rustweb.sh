@@ -6073,7 +6073,7 @@ pan = (root/'rust/apps/web/styles/panels.css').read_text()
 title = (root/'rust/apps/web/src/editor/title.rs').read_text()
 fail=[]
 for n in ("--chrome-scale: 1;","--chrome-fab: calc(46px * var(--chrome-scale))",
-          "@media (min-width: 700px) and (min-height: 560px) { :root { --chrome-scale: 1.18; } }",
+          "@media (min-width: 600px) and (min-height: 560px) { :root { --chrome-scale: 1.18; } }",
           "@media (min-width: 1000px) and (min-height: 560px) { :root { --chrome-scale: 1.3; } }"):
     if n not in tok: fail.append(f"tokens 缺 {n}")
 for n in ("width: var(--chrome-fab)","width: var(--chrome-avatar)","height: var(--chrome-capsule-h)",
