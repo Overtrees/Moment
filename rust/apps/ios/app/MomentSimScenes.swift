@@ -115,6 +115,8 @@ extension ListView {
                     openAtomAllScene(partB: scene.hasSuffix("-b"))
                 case "recycle":
                     for m in library.memos.prefix(2) { library.softRemove(m) }; nav.openSettings()
+                case "subpage-settings":
+                    nav.openSettings()
                 case "empty-note": openEmptyNoteScene()
                 case "settings-permissions", "settings-backup",
                      "settings-backup-export",
