@@ -754,26 +754,18 @@ enum UITestScenarioMdDualStateCycles {
                         done(out)
                         return
                     }
-                    // feedBlockText 后段账可能
-                    // 陈旧（判别账 §3.2）：select
-                    // 前等存储收敛（段串==模型
-                    // 文本，与 sendEnter 同口径），
-                    // 逐项链式推进。
-                    func converged() -> Bool {
-                        if tv.text == block.text {
-                            return true
-                        }
-                        guard let rc = tv.delegate
-                                as? RunCoordinator,
-                              let seg = rc.runMap
-                                .segment(
-                                    forBlockId: pid)
-                        else { return false }
-                        return (tv.textStorage
-                            .string as NSString)
-                            .substring(with: seg.range)
-                            == block.text
-                    }
+                    // feedBlockText 只写模型、
+                    // storage 与 runMap 同步陈
+                    // 旧（持焦且签名未变时重载
+                    // 门挡 present，判别账 §3.2
+                    // 续定）：feed 后经呈现单点
+                    // 按模型重建段界（与真键入
+                    // didChange 同步等价、光标
+                    // 不投递），select 前认段长
+                    // == 模型 UTF16 长且
+                    // segOffset 连续两拍稳定；
+                    // 不认 storage 段串。逐项链
+                    // 式推进。
                     func select() {
                         tv.selectedRange = NSRange(
                             location: segOffset(
@@ -786,14 +778,62 @@ enum UITestScenarioMdDualStateCycles {
                         _ next: @escaping () -> Void) {
                         UITestShared.feedBlockText(
                             ed, block, "种子文")
+                        if let rc = tv.delegate
+                            as? RunCoordinator {
+                            rc.presentFromModel(
+                                reason: "uitest-feed",
+                                deliverCaret: false)
+                        }
+                        var lastOffset: Int? = nil
+                        var stableBeats = 0
+                        var segLen = -1
+                        var modelLen = -1
+                        var segOff = -1
                         ctx.poll(timeoutMs: 5000) {
-                            converged()
+                            modelLen = (block.text
+                                as NSString).length
+                            guard let rc = tv.delegate
+                                    as? RunCoordinator,
+                                  let seg = rc.runMap
+                                    .segment(
+                                        forBlockId: pid)
+                            else {
+                                segLen = -1
+                                segOff = -1
+                                stableBeats = 0
+                                lastOffset = nil
+                                return false
+                            }
+                            segLen = seg.range.length
+                            segOff = seg.range.location
+                            guard seg.range.length
+                                    == modelLen
+                            else {
+                                stableBeats = 0
+                                lastOffset = nil
+                                return false
+                            }
+                            if lastOffset
+                                == seg.range.location {
+                                stableBeats += 1
+                            } else {
+                                lastOffset
+                                    = seg.range.location
+                                stableBeats = 1
+                            }
+                            return stableBeats >= 2
                         } done: { ok in
                             out.assertions.append(a(
-                                "inline_\(act)_converged",
+                                "inline_\(act)"
+                                + "_runmap_converged",
                                 ok,
-                                "segment == model",
-                                tv.text ?? ""))
+                                "runMap segLen == "
+                                + "model UTF16 len, "
+                                + "segOffset stable x2",
+                                "segLen=\(segLen) "
+                                + "modelLen=\(modelLen) "
+                                + "segOffset=\(segOff) "
+                                + "stable=\(stableBeats)"))
                             select()
                             body()
                             next()

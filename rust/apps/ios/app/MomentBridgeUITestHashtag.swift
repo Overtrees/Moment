@@ -700,15 +700,36 @@ enum UITestScenarioHashtag {
                 label: "edit in tag + dissolve") {
                 ctx, done in
                 var out = UITestStepOutcome()
+                // 守卫退出 note 逐面区分（审计
+                // 行携 note，红时可判别守卫面：
+                // 夹具 id / seatedEditor 在席核
+                // 验 / 源块 / tv 落焦）。
                 guard let srcId = ctx.store[
-                        "srcBlockId"] as? String,
-                      let ed = UITestShared
-                        .seatedEditor(ctx),
-                      let src = ed.blocks.first(
+                        "srcBlockId"] as? String
+                else {
+                    out.ok = false
+                    out.note = "step5 guard: "
+                        + "srcBlockId missing"
+                    done(out)
+                    return
+                }
+                guard let ed = UITestShared
+                        .seatedEditor(ctx)
+                else {
+                    out.ok = false
+                    out.note = "step5 guard: "
+                        + "seatedEditor nil "
+                        + "(seat/fixture mismatch)"
+                    done(out)
+                    return
+                }
+                guard let src = ed.blocks.first(
                         where: { $0.id == srcId })
                 else {
                     out.ok = false
-                    out.note = "source block unavailable"
+                    out.note = "step5 guard: "
+                        + "source block missing "
+                        + "id=\(srcId)"
                     done(out)
                     return
                 }
@@ -722,7 +743,20 @@ enum UITestScenarioHashtag {
                           let tv = ed.tvForBlock(srcId)
                     else {
                         out.ok = false
-                        out.note = "refocus not landed"
+                        if let tvNow = ed.tvForBlock(
+                            srcId) {
+                            out.note = "step5 guard: "
+                                + "tv focus not landed "
+                                + "isFirstResponder="
+                                + "\(tvNow.isFirstResponder ? 1 : 0) "
+                                + "editing="
+                                + "\(ed.editingBlockId ?? "nil")"
+                        } else {
+                            out.note = "step5 guard: "
+                                + "tv missing after "
+                                + "beginMdEdit editing="
+                                + "\(ed.editingBlockId ?? "nil")"
+                        }
                         done(out)
                         return
                     }

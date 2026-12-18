@@ -767,9 +767,16 @@ extension ListView {
             let label = rec["label"] as? String
                 ?? "?"
             let ok = rec["ok"] as? Bool ?? false
+            // 步 note 入审计行：守卫退出面
+            // （如 seatedEditor/tv 落焦）只
+            // 有 note 无断言，旧审计行丢
+            // note 致红不可判别。
+            let note = rec["note"] as? String
             lines.append(
                 "\(ok ? "PASS" : "FAIL") "
-                + "step \(label)")
+                + "step \(label)"
+                + (note.map { " note=\($0)" }
+                    ?? ""))
             let asserts = rec["assertions"]
                 as? [[String: Any]] ?? []
             for a in asserts {
