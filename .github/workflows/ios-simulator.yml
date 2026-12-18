@@ -559,7 +559,7 @@ jobs:
               for i2 in $(seq 1 12); do
                 grep -a -q "gridswipe $1 " "$f" 2>/dev/null && return 0
                 echo "idb scroll gridswipe for $1 try$i2"
-                idb ui swipe --udid "$UDID" --duration 0.5 426 300 426 140 || echo "idb scroll FAILED"
+                idb ui swipe --udid "$UDID" --duration 0.25 426 300 426 140 || echo "idb scroll FAILED"
                 sleep 3
               done
               grep -a -q "gridswipe $1 " "$f" 2>/dev/null
@@ -627,7 +627,7 @@ jobs:
             for rot in win rotA rotB; do
               if [ "$WW" -le "$WH" ] && [ "$rot" != "win" ]; then break; fi
               case $rot in
-                win) SX=$TX; SY=$((TY+120)); EX=$TX; EY=$((TY-160)) ;;
+                win) SX=$TX; SY=$((TY+120)); [ "$SY" -gt $((WH-30)) ] && SY=$((WH-30)); EX=$TX; EY=$((TY-160)); [ "$EY" -lt 30 ] && EY=30 ;;
                 rotA) SX=$((TY+120)); SY=$((WW-TX)); EX=$((TY-160)); EY=$((WW-TX)) ;;
                 rotB) SX=$((WH-TY-120)); SY=$TX; EX=$((WH-TY+160)); EY=$TX ;;
               esac
