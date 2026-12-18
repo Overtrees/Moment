@@ -754,93 +754,145 @@ enum UITestScenarioMdDualStateCycles {
                         done(out)
                         return
                     }
+                    // feedBlockText 后段账可能
+                    // 陈旧（判别账 §3.2）：select
+                    // 前等存储收敛（段串==模型
+                    // 文本，与 sendEnter 同口径），
+                    // 逐项链式推进。
+                    func converged() -> Bool {
+                        if tv.text == block.text {
+                            return true
+                        }
+                        guard let rc = tv.delegate
+                                as? RunCoordinator,
+                              let seg = rc.runMap
+                                .segment(
+                                    forBlockId: pid)
+                        else { return false }
+                        return (tv.textStorage
+                            .string as NSString)
+                            .substring(with: seg.range)
+                            == block.text
+                    }
                     func select() {
                         tv.selectedRange = NSRange(
                             location: segOffset(
                                 tv, pid),
                             length: 2)
                     }
-                    for (act, want) in [
+                    func actStep(
+                        _ act: String,
+                        _ body: @escaping () -> Void,
+                        _ next: @escaping () -> Void) {
+                        UITestShared.feedBlockText(
+                            ed, block, "种子文")
+                        ctx.poll(timeoutMs: 5000) {
+                            converged()
+                        } done: { ok in
+                            out.assertions.append(a(
+                                "inline_\(act)_converged",
+                                ok,
+                                "segment == model",
+                                tv.text ?? ""))
+                            select()
+                            body()
+                            next()
+                        }
+                    }
+                    let wraps: [(String, String)] = [
                         ("bold", "**种子**文"),
                         ("italic", "*种子*文"),
                         ("code", "`种子`文"),
                         ("strikethrough",
                          "~~种子~~文"),
-                    ] {
-                        UITestShared.feedBlockText(
-                            ed, block, "种子文")
-                        select()
-                        ed.applySlashFromSelection(act)
-                        out.assertions.append(a(
-                            "inline_\(act)_wrapped",
-                            block.text == want,
-                            want,
-                            "\(block.runs)"))
-                    }
-                    for (act, want) in [
                         ("highlight", "==种子==文"),
                         ("hashtag", "#种子文"),
-                    ] {
-                        UITestShared.feedBlockText(
-                            ed, block, "种子文")
-                        select()
-                        ed.applySlashFromSelection(act)
-                        out.assertions.append(a(
-                            "inline_\(act)_wrapped",
-                            block.text == want, want,
-                            block.text))
+                    ]
+                    func runWraps(_ i: Int) {
+                        if i >= wraps.count {
+                            formulaStep()
+                            return
+                        }
+                        let (act, want) = wraps[i]
+                        actStep(act, {
+                            ed.applySlashFromSelection(
+                                act)
+                            out.assertions.append(a(
+                                "inline_\(act)_wrapped",
+                                block.text == want,
+                                want,
+                                "\(block.runs)"))
+                        }) { runWraps(i + 1) }
                     }
-                    // formula 部分选区走行内原子
-                    // （原子期分流）：选区文入原子
-                    // 正文、占位格承位、余文逐字。
-                    UITestShared.feedBlockText(
-                        ed, block, "种子文")
-                    select()
-                    ed.applySlashFromSelection("formula")
-                    let atom = block.runs.first {
-                        ($0["_atom"]
-                            as? [String: Any]) != nil
-                    }?["_atom"] as? [String: Any]
-                    out.assertions.append(a(
-                        "inline_formula_atom",
-                        atom != nil
-                            && BlockState.atomPlainText(
-                                atom ?? [:]) == "种子"
-                            && block.text
-                                == BlockState
-                                    .atomPlaceholder
-                                    + "文",
-                        "formula atom 种子 + ￼文",
-                        "\(block.runs)"))
-                    UITestShared.feedBlockText(
-                        ed, block, "种子文")
-                    select()
-                    ed.applySlashFromSelection("link")
-                    let opened = ed.linkFormBlockId
-                        == pid
-                    let applied = opened
-                        && ed.applyLink(
-                            url: "https://example.com")
-                    out.assertions.append(a(
-                        "inline_link_applied",
-                        applied && block.runs.contains {
-                            ($0["text"] as? String)
-                                == "种子"
-                                && ($0["_link"]
-                                    as? String)
-                                    == "https://example.com"
-                        } && block.text == "种子文",
-                        "_link on 种子",
-                        "\(block.runs)"))
-                    out.assertions.append(a(
-                        "link_diag_logged",
-                        diagCount(ctx,
-                            "EDIT md link apply") >= 1,
-                        "EDIT md link apply x1",
-                        "\(diagCount(ctx, "EDIT md link"))"))
-                    out.ok = out.assertions
-                        .allSatisfy { $0.pass }
-                    done(out)
+                    func formulaStep() {
+                        // formula 部分选区走行内
+                        // 原子（原子期分流）：选区
+                        // 文入原子正文、占位格承
+                        // 位、余文逐字。
+                        actStep("formula", {
+                            ed.applySlashFromSelection(
+                                "formula")
+                            let atom = block.runs
+                                .first {
+                                    ($0["_atom"] as?
+                                        [String: Any])
+                                        != nil
+                                }?["_atom"]
+                                as? [String: Any]
+                            out.assertions.append(a(
+                                "inline_formula_atom",
+                                atom != nil
+                                    && BlockState
+                                        .atomPlainText(
+                                            atom ?? [:])
+                                        == "种子"
+                                    && block.text
+                                        == BlockState
+                                            .atomPlaceholder
+                                            + "文",
+                                "formula atom 种子 + ￼文",
+                                "\(block.runs)"))
+                        }) { linkStep() }
+                    }
+                    func linkStep() {
+                        actStep("link", {
+                            ed.applySlashFromSelection(
+                                "link")
+                            let opened = ed
+                                .linkFormBlockId == pid
+                            let applied = opened
+                                && ed.applyLink(
+                                    url: "https://example.com")
+                            out.assertions.append(a(
+                                "inline_link_applied",
+                                applied
+                                    && block.runs
+                                        .contains {
+                                            ($0["text"]
+                                                as? String)
+                                                == "种子"
+                                                && ($0["_link"]
+                                                    as? String)
+                                                    == "https://example.com"
+                                        }
+                                    && block.text
+                                        == "种子文",
+                                "_link on 种子",
+                                "\(block.runs)"))
+                            out.assertions.append(a(
+                                "link_diag_logged",
+                                diagCount(ctx,
+                                    "EDIT md link apply")
+                                    >= 1,
+                                "EDIT md link apply x1",
+                                "\(diagCount(ctx, "EDIT md link"))"))
+                        }) {
+                            out.ok = out.assertions
+                                .allSatisfy { $0.pass }
+                            done(out)
+                        }
+                    }
+                    runWraps(0)
                 }
             },
             // ── 多段选区逐段套用（17:07 裁

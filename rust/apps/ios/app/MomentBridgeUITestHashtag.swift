@@ -960,12 +960,25 @@ enum UITestScenarioHashtag {
                                         + "commit-form "
                                         + blank.id)
                                 }
+                            // actual 携末条 hashtag
+                            // Diag 行取证（线 Y 判别
+                            // 账 §3.3）：单轮可判别
+                            // 组字支未触发 vs 行名
+                            // 漂移。
+                            let lastTagDiag = ctx
+                                .windowEntries()
+                                .last {
+                                    $0.text.contains(
+                                        "EDIT hashtag")
+                                }?.text ?? "none"
                             out.assertions.append(a(
                                 "ime_diag_commit_form",
                                 diagHit,
                                 "commit-form line",
-                                diagHit ? "seen"
-                                    : "missing"))
+                                (diagHit ? "seen"
+                                    : "missing")
+                                    + " last="
+                                    + lastTagDiag))
                             // 尾段回车提交转预览 +
                             // 下方落点留空块（步 8）。
                             UITestScenarioUndoRedo
