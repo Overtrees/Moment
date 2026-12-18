@@ -512,6 +512,13 @@ extension BridgeExportProbe {
             block(["type": "heading",
                    "attrs": ["level": 3],
                    "children": [["text": "三级题"]]]),
+            // 标记段与公式段分块（线 Y 定因）：
+            // 同段含 $x^2$ 时双态门（isMdSource=
+            // mdClassify 非 none）整段走 MD 解析
+            // 树、typed 标记键无通道被吞——编辑
+            // 页同门同行为，夹具混段属构造漂移。
+            // 分块后标记段锁 runs 行内渲染、公式
+            // 段锁 MD 树公式面，两路各锁其行为。
             block(["type": "paragraph", "children": [
                 ["text": "粗", "bold": true],
                 ["text": "斜", "italic": true],
@@ -521,6 +528,8 @@ extension BridgeExportProbe {
                 ["text": "x"],
                 ["text": "2", "sup": true],
                 ["text": "下", "sub": true],
+            ]]),
+            block(["type": "paragraph", "children": [
                 ["text": "公式 $x^2$ 在此"],
             ]]),
             block(["type": "paragraph", "children": [

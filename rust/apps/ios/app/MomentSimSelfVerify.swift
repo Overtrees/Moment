@@ -684,6 +684,17 @@ extension ListView {
                 + "n=\(checks.count) "
                 + "passed=\(passed) "
                 + "failed=\(failed)")
+            for key in ["renderInfo",
+                        "renderInfoLong",
+                        "renderInfoBg"] {
+                let info = payload[key]
+                    as? [String: Int] ?? [:]
+                lines.append(
+                    "INFO \(key) "
+                    + info.sorted { $0.key < $1.key }
+                        .map { "\($0.key)=\($0.value)" }
+                        .joined(separator: " "))
+            }
             lines.append(
                 "DONE bridge-export-probe")
             self.svWrite("bridge-export-probe",

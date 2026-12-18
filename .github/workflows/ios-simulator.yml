@@ -1170,13 +1170,13 @@ jobs:
               F=$(grep -a -o "failed=[0-9]*" "audit-md-${scene}.txt" | grep -o "[0-9]*" || true)
               P=$(grep -a -c "^PASS" "audit-md-${scene}.txt" || true)
               echo "BRIDGE-EXPORT-PROBE n=$N pass=$P failed=$F"
-              [ "$F" = "0" ] && [ "$P" = "$N" ] && [ "$N" -ge 127 ] 2>/dev/null && echo "BRIDGE-EXPORT-PROBE PASS $N/$N" || { echo "BRIDGE-EXPORT-PROBE FAIL"; exit 1; }
+              [ "$F" = "0" ] && [ "$P" = "$N" ] && [ "$N" -ge 127 ] 2>/dev/null && echo "BRIDGE-EXPORT-PROBE PASS $N/$N" || { echo "BRIDGE-EXPORT-PROBE FAIL"; BRIDGE_FAIL=1; }
             fi
             case "$scene" in bridge-uitest-*|bridge-scenario-*)
               cat "audit-md-${scene}.txt" || true
               P=$(grep -a -c "^PASS" "audit-md-${scene}.txt" || true)
               echo "BRIDGE-SIM $scene pass=$P"
-              grep -a -q "^DONE $scene code=ok" "audit-md-${scene}.txt" && ! grep -a -q "^FAIL" "audit-md-${scene}.txt" && echo "BRIDGE-SIM $scene PASS" || { echo "BRIDGE-SIM $scene FAIL"; exit 1; } ;;
+              grep -a -q "^DONE $scene code=ok" "audit-md-${scene}.txt" && ! grep -a -q "^FAIL" "audit-md-${scene}.txt" && echo "BRIDGE-SIM $scene PASS" || { echo "BRIDGE-SIM $scene FAIL"; BRIDGE_FAIL=1; } ;;
             esac
             if [ "$scene" = "selfverify-editor-landscape" ]; then
               cat "audit-md-${scene}.txt" || true
@@ -1189,6 +1189,7 @@ jobs:
             ls slash-*.png 2>/dev/null | wc -l || true
           done
           ls -lh sim-*.png audit-md-*.txt || true
+          if [ "${BRIDGE_FAIL:-0}" = "1" ]; then echo "BRIDGE-SIM FAIL (collected)"; exit 1; fi
           fi
           if [ -z "$TARGETS" ] && [ "$RUN_CORE" = "1" ]; then
           # 核心精简景（push 默认，合流复验口径；B2′ 触发时与
