@@ -223,7 +223,7 @@ extension AuditMdRunner {
                     withAttributes: [.font: font]).width
                 return CGPoint(
                     x: o.x + f.minX + padH
-                        + charW * 4.5,
+                        + charW * 4.25,
                     y: o.y + f.minY + padV
                         + lineH * 1.5)
             }
@@ -246,7 +246,112 @@ extension AuditMdRunner {
         }
         var sawEditing = false
         var tvWaitLogged = false
-        for _ in 0..<400 {
+        var target2Done = false
+        var finalLogged = false
+        var lastFreshPoint: CGPoint?
+        // 逐面新鲜目标点：面间编辑↔预览切换会
+        // 改上方块高，景始一次性目标点在后段面
+        // 陈旧落错块（CI 50068487145 fallback
+        // 面 editing 落邻块实证）。每面落定后
+        // 按当前布局重算并记 target2，CI 优先
+        // 认 target2。
+        func freshPoint(_ face: String)
+            -> CGPoint? {
+            func walk(_ v: UIView) -> UITextView? {
+                if let tv = v as? UITextView,
+                   let s = tv.attributedText?
+                       .string {
+                    let hit: Bool
+                    switch face {
+                    case "mark", "head", "tail":
+                        hit = s.contains("粗甲乙丙丁戊")
+                    case "table":
+                        hit = s == "尾"
+                    case "fallback":
+                        hit = s.contains("a&b")
+                    default:
+                        hit = false
+                    }
+                    if hit { return tv }
+                }
+                for sub in v.subviews {
+                    if let r = walk(sub) { return r }
+                }
+                return nil
+            }
+            if face == "code" {
+                guard let b = self.ed.blocks.first(
+                    where: { $0.id == "lb-code" })
+                else { return nil }
+                let raws = self.ed.mdBlocks(for: b)
+                guard let idx = raws.firstIndex(
+                    where: {
+                        ($0 as? [String: Any])?["Code"]
+                            != nil
+                    }),
+                    let f = b.mdPreviewSubFrames[idx]
+                else { return nil }
+                let o = b.mdPreviewGlobalOrigin
+                let wide = Marks.spreadWidth > 0
+                let padV: CGFloat = wide ? 10 : 12
+                let padH: CGFloat = wide ? 12 : 14
+                let lineH = max(f.height - padV * 2, 1)
+                    / 2
+                let font = FontFactory.derivedMono(
+                    pointSize: FontFactory.scaledSize(
+                        13, style: .subheadline),
+                    weight: .regular)
+                let charW = ("M" as NSString).size(
+                    withAttributes: [.font: font]).width
+                return CGPoint(
+                    x: o.x + f.minX + padH
+                        + charW * 4.25,
+                    y: o.y + f.minY + padV
+                        + lineH * 1.5)
+            }
+            let needle: String
+            switch face {
+            case "mark": needle = "粗"
+            case "head": needle = "甲"
+            case "tail": needle = "戊"
+            case "table": needle = "尾"
+            case "fallback": needle = "b"
+            default: return nil
+            }
+            let winScene = UIApplication.shared
+                .connectedScenes
+                .compactMap { $0 as? UIWindowScene }
+                .first
+            guard let w = winScene?.windows.first,
+                let tv = walk(w),
+                let s = tv.attributedText?.string
+            else { return nil }
+            let r = (s as NSString).range(of: needle)
+            guard r.location != NSNotFound,
+                  let p0 = tv.position(
+                    from: tv.beginningOfDocument,
+                    offset: r.location),
+                  let p1 = tv.position(
+                    from: tv.beginningOfDocument,
+                    offset: r.location + r.length),
+                  let tr = tv.textRange(
+                    from: p0, to: p1)
+            else { return nil }
+            let rect = tv.selectionRects(for: tr)
+                .map(\.rect)
+                .reduce(CGRect.null) { $0.union($1) }
+            let wp = tv.convert(rect, to: nil)
+            // 字形中心恰在光标分界上（±1 抖动，
+            // CI 50101919224 tail caret 8/9
+            // 实证）：期望位在字前认左四分位、
+            // 字后认右四分位。
+            let bias: CGFloat = face == "head"
+                ? 0.25 : (face == "mark" ? 0.5 : 0.75)
+            return CGPoint(
+                x: wp.minX + wp.width * bias,
+                y: wp.midY)
+        }
+        for _ in 0..<1600 {
             step(1) {
                 guard faceIdx < faces.count else {
                     return
@@ -262,6 +367,42 @@ extension AuditMdRunner {
                     == face.block, !sawEditing {
                     sawEditing = true
                     faceWait = 0
+                }
+                if !target2Done, faceWait >= 2 {
+                    // 布局落定判据：新鲜点连续两
+                    // tick 不变才记账（面间编辑↔
+                    // 预览切换动画未落定时点会漂，
+                    // CI 50089290645 table 面点按
+                    // 落空实证）；20 tick 未稳则记
+                    // 当前点兜底。
+                    let p = freshPoint(face.name)
+                    let stable = p != nil
+                        && lastFreshPoint != nil
+                        && abs(p!.x
+                            - lastFreshPoint!.x) < 1
+                        && abs(p!.y
+                            - lastFreshPoint!.y) < 1
+                    lastFreshPoint = p
+                    if stable || faceWait > 20 {
+                        target2Done = true
+                        if let p {
+                            self.log("linexb target2 "
+                                + "\(face.name) "
+                                + "x=\(Int(p.x)) "
+                                + "y=\(Int(p.y)) "
+                                + "expect="
+                                + "\(face.expect)")
+                        } else {
+                            self.log("linexb target2 "
+                                + "\(face.name) miss")
+                        }
+                        // log 只入内存，须即时落盘
+                        // CI 才读得到（CI
+                        // 50076706858：target2 随
+                        // verdict 才刷盘，CI 全程
+                        // 回落旧 target）。
+                        self.mhbDump()
+                    }
                 }
                 func finish(_ ok: Bool,
                             _ detail: String) {
@@ -284,11 +425,39 @@ extension AuditMdRunner {
                     faceWait = 0
                     sawEditing = false
                     tvWaitLogged = false
+                    target2Done = false
+                    lastFreshPoint = nil
+                    // 末面完成即记总账并落盘：循环
+                    // 余 tick 不该挡 CI 读总账（900
+                    // tick 尾巴超 wait_done 窗，
+                    // CI 50084028708 六面全 ok 仍
+                    // LINEXB FAIL 实证）。
+                    if faceIdx == faces.count,
+                       !finalLogged {
+                        finalLogged = true
+                        let need = ["span",
+                                    "materialize",
+                                    "formula-zwj",
+                                    "formula-ab",
+                                    "mark", "head",
+                                    "tail", "code",
+                                    "table",
+                                    "fallback"]
+                        let bad = need.filter {
+                            verdicts[$0] != true
+                        }
+                        self.log(bad.isEmpty
+                            ? "linexb ALL PASS"
+                            : "linexb FAIL "
+                                + bad.joined(
+                                    separator: ","))
+                        self.mhbDump()
+                    }
                 }
                 if face.name == "mark" {
                     guard let st = self.ed.atomEdit
                     else {
-                        if faceWait > 30 {
+                        if faceWait > 240 {
                             finish(false, "panel-miss")
                         }
                         return
@@ -383,7 +552,7 @@ extension AuditMdRunner {
                             + "reg=\(regTV != nil ? 1 : 0)")
                         self.mhbDump()
                     }
-                    if faceWait > 30 {
+                    if faceWait > 240 {
                         finish(false, "edit-miss "
                             + "editing="
                             + "\(self.ed.editingBlockId ?? "nil")"
@@ -418,7 +587,7 @@ extension AuditMdRunner {
                         + "negctrl-end=\(endU16) "
                         + "distinct="
                         + "\(expectU16 != endU16 ? 1 : 0)")
-                } else if faceWait > 30 {
+                } else if faceWait > 240 {
                     finish(false, "caretU16=\(gotU16) "
                         + "expectU16=\(expectU16) "
                         + "blkStart=\(blkStart) "

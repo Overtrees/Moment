@@ -374,6 +374,7 @@
 - `fix_settings_step4_witness.md` — 设置步 4 见证红四轮裁定：产线迁模型层（fix_settings_step4_witness）
 - `fix_settings_tap_dead.md` — 设置页点按无呈现急修 — fix_settings_tap_dead
 - `fix_sim_scene_once_empty_note_20261215.md` — empty-note 模拟器景三跑卡 harness 根治（2026-12-15）
+- `fix_sim_scene_tap_chain_20261218.md` — 线 S 收口：景真点链改齐与焦点链根治
 - `fix_sim_tap_chain_20261217.md` — 景真点链同类残留一次改齐（线 S，2026-12-17）
 - `fix_single_delete_crash.md` — 单删笔记闪退根治（fix_single_delete_crash）
 - `fix_slash_enter_webkit_20261208.md` — 斜杠真机异常：列表回车爆栈根治 + 标题骨架口径核账（2026-12-08）
