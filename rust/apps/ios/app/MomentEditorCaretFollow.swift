@@ -299,6 +299,14 @@ extension EditorView {
         let anchorY = min(0.95, max(0.05,
             (markerY - delta - win.minY)
                 / win.height))
+        if !ui.followChainRevealed {
+            ui.followChainSeq += 1
+            ui.followChainRevealed = true
+        }
+        ui.followLastCaretBottom = rowBottom
+        ui.followLastKbTop = kbTop
+        ui.followLastTarget = targetBottom
+        ui.followLastClampShort = 0
         DiagLog.shared.logOnce(
             "caret-reveal-marker-\(surface)-\(key)"
                 + "-\(ui.followChainSeq)",
