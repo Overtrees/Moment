@@ -450,6 +450,112 @@ extension ListView {
         }
     }
 
+    // Duo 展开竖编辑页竖栏景（2026-12-18 用
+    // 户裁定展开竖页眉入栏）：展开竖冷启直开
+    // 编辑页，断言形态 duoRail、返回/更多钮
+    // 落右侧竖栏区（x>winW−160、更多在返回
+    // 下）、标题坞头像居中于内容区（中心 x
+    // 距窗心 ≤60）。旧判定展开竖 inline 时
+    // 形态与钮位双红（负对照）。
+    func openSelfVerifyEditorDuoPortraitScene() {
+        let item = svMemo(
+            id: "sim-selfverify-duoportrait",
+            title: "展开竖竖栏自验",
+            text: "Duo 展开竖编辑页竖栏自验正文。",
+            bg: nil)
+        let ed = EditorModel(item: item,
+                             library: library)
+        nav.editorHost.pushEditor(ed, kind: "open") {
+            item in openLinkedMemo(item)
+        }
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 4) { [self] in
+            let duo = DuoChrome.shared
+            var lines: [String] = []
+            let form = duo.homeForm.rawValue
+            lines.append(
+                "form=\(form) win="
+                + "\(Int(duo.winSize.width))x"
+                + "\(Int(duo.winSize.height))"
+                + " safeT=\(Int(duo.insets.top))"
+                + " safeR="
+                + "\(Int(duo.insets.trailing))"
+                + " duoP="
+                + "\(duo.duoUnfoldedPortrait ? 1 : 0)")
+            lines.append(
+                (form == "duoRail" ? "PASS" : "FAIL")
+                + " duoportrait-form")
+            // 右侧竖栏钮帧：窗右 160 带内 ≥40 宽
+            // UIButton 按 y 序（返回在上、更多在
+            // 下）；钮心须在栏列内（右距 20、列宽
+            // 56×缩放）。
+            var btns: [(x: CGFloat, y: CGFloat,
+                        w: CGFloat, h: CGFloat)] = []
+            func hunt(_ v: UIView) {
+                if v is UIButton {
+                    let fr = v.convert(v.bounds,
+                                       to: nil)
+                    if fr.width >= 40
+                        && fr.minX
+                            > duo.winSize.width - 160
+                        && fr.minY < 400 {
+                        btns.append((fr.minX, fr.minY,
+                                     fr.width,
+                                     fr.height))
+                    }
+                }
+                v.subviews.forEach(hunt)
+            }
+            UIApplication.shared.windows
+                .filter { $0.windowLevel == .normal }
+                .forEach(hunt)
+            btns.sort { $0.y < $1.y }
+            for (i, b) in btns.enumerated() {
+                lines.append(
+                    "btn\(i) x=\(Int(b.x)) "
+                    + "y=\(Int(b.y)) "
+                    + "w=\(Int(b.w)) h=\(Int(b.h))")
+            }
+            let colW = 56 * duo.chromeScale
+            let colMinX = duo.winSize.width - 20
+                - colW
+            let railOK = btns.count >= 2
+                && btns[0].x >= colMinX - 2
+                && btns[0].x + btns[0].w
+                    <= duo.winSize.width - 18
+                && btns[1].y > btns[0].y
+                && btns[1].x >= colMinX - 2
+            lines.append(
+                (railOK ? "PASS" : "FAIL")
+                + " duoportrait-railbtns")
+            if let anchor = svFindAnchor() {
+                let f = anchor.convert(
+                    anchor.bounds, to: nil)
+                let cx = f.midX
+                lines.append(
+                    "geom avatar="
+                    + "\(Int(f.minX)),"
+                    + "\(Int(f.minY)),"
+                    + "\(Int(f.width))x"
+                    + "\(Int(f.height))"
+                    + " centerX=\(Int(cx))")
+                lines.append(
+                    (abs(cx - duo.winSize.width / 2)
+                        <= 60 ? "PASS" : "FAIL")
+                    + " duoportrait-dockcenter")
+            } else {
+                lines.append(
+                    "FAIL duoportrait-dockcenter"
+                    + " anchor=nil")
+            }
+            lines.append(
+                "DONE selfverify-editor-duoportrait")
+            svWrite(
+                "selfverify-editor-duoportrait",
+                lines)
+        }
+    }
+
     // 导出失败回滚景（S1 模拟器层）：create/
     // nav/draw 三支受控注入走真导出链。打印面
     // 失败断言回落自绘产物有效且无半截文件；

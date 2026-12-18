@@ -30,11 +30,27 @@ extension ListView {
             let expectWide = s.width >= 600 || land
             let expectCols = s.width >= 1600 ? 5
                 : (s.width >= 950 ? 4 : 3)
+            let duo = DuoChrome.shared
+            // 形态期望（Duo 展开竖入栏锁）：手机
+            // 横屏 phoneLandscapeRail；系统竖栏
+            // （safeR≥60）或展开竖签名（竖屏宽
+            // 600–767、高≤1024、顶安全区≥40）
+            // duoRail；余 inline。旧判定展开竖
+            // form=inline 即红（负对照）。
+            let duoP = s.height > s.width
+                && s.width >= 600 && s.width < 768
+                && s.height <= 1024
+                && duo.insets.top >= 40
+                && duo.insets.trailing < 60
+            let expectForm = land
+                ? "phoneLandscapeRail"
+                : (duo.insets.trailing >= 60 || duoP
+                   ? "duoRail" : "inline")
             let pass = nav.homeWide == expectWide
                 && (!expectWide
                     || nav.homeCols == expectCols)
                 && (!land || nav.homeCols == 3)
-            let duo = DuoChrome.shared
+                && duo.homeForm.rawValue == expectForm
             let line = "grid-cols"
                 + " \(pass ? "PASS" : "FAIL")"
                 + " w=\(Int(s.width))"
@@ -46,6 +62,7 @@ extension ListView {
                 + " expectWide=\(expectWide ? 1 : 0)"
                 + " expectCols=\(expectCols)"
                 + " form=\(duo.homeForm.rawValue)"
+                + " expectForm=\(expectForm)"
                 + " safeT=\(Int(duo.insets.top))"
                 + " safeB=\(Int(duo.insets.bottom))"
                 + " safeL=\(Int(duo.insets.leading))"
