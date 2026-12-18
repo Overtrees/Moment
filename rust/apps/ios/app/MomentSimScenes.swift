@@ -114,9 +114,9 @@ extension ListView {
                 case "atom-all", "atom-all-b":
                     openAtomAllScene(partB: scene.hasSuffix("-b"))
                 case "recycle":
-                    for m in library.memos.prefix(2) { library.softRemove(m) }; nav.openSettings()
+                    for m in library.memos.prefix(2) { library.softRemove(m) }; openSubpageSettingsScene()
                 case "subpage-settings":
-                    nav.openSettings()
+                    openSubpageSettingsScene()
                 case "empty-note": openEmptyNoteScene()
                 case "settings-permissions", "settings-backup",
                      "settings-backup-export",
@@ -140,6 +140,20 @@ extension ListView {
             }
         }
         attempt(15)
+    }
+
+    /// 子页景导航（线 AD）：开屏盖层退场与设置呈现
+    /// 竞争时单发 openSettings 可被吞（景截图停在
+    /// 首页实证两轮）；+2s 复核 dest 复派一次，落
+    /// 定信号在复派后仍有 3s 余量（settle 5s）。
+    func openSubpageSettingsScene() {
+        nav.openSettings()
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 2) {
+            if nav.dest != .settings {
+                nav.openSettings()
+            }
+        }
     }
 
     /// 首页满笔记场景：内存注入 18 篇今日文本笔记
