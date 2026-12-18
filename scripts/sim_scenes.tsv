@@ -90,3 +90,11 @@ imgtext-sheet-kb	iphone	0	600	rust/apps/ios/app/MomentEditor;rust/apps/ios/app/M
 kb-plain-field	iphone	0	600	rust/apps/ios/app/MomentStatusBarRoot;rust/apps/ios/app/MomentSimKbScenes	-	done
 kb-paint-appearance	iphone	0	600	rust/apps/ios/app/MomentStatusBarRoot;rust/apps/ios/app/MomentSimKbScenes	-	done
 selfverify-editor-duoportrait	duo	0	240	rust/apps/ios/app/MomentDuoRail;rust/apps/ios/app/MomentEditorView;rust/apps/ios/app/MomentSimSelfVerify	-	done
+bridge-export-probe	iphone	0	600	rust/apps/ios/app/MomentSimScenes;bridge/relay/worker.js	-	done
+bridge-uitest-enter-split	iphone	0	600	rust/apps/ios/app/MomentSimScenes	-	done
+bridge-uitest-hashtag-pill	iphone	0	600	rust/apps/ios/app/MomentSimScenes	-	done
+bridge-uitest-md-dual-state	iphone	0	600	rust/apps/ios/app/MomentSimScenes	-	done
+bridge-uitest-md-dual-state-cycles	iphone	0	600	rust/apps/ios/app/MomentSimScenes	-	done
+bridge-scenario-selection-crossline	iphone	0	600	rust/apps/ios/app/MomentSimScenes	-	done
+subpage-settings	iphone	0	240	rust/apps/ios/app/MomentSettingsWeather;rust/apps/ios/app/MomentDuoRail	-	screenshot
+recycle	iphone	0	240	rust/apps/ios/app/MomentHome;rust/apps/ios/app/MomentDuoRail	-	screenshot

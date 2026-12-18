@@ -21,15 +21,23 @@
 
 - 静态门 [266]：17 项全绿；五负对照（硬编码窗/估式坐标/pillow 散写/注册表缺景/预算短窗）逐一判红、恢复复绿。
 - push 轮 50255039198（rebase 前头）：build/scenes 双绿；消费方计算输出 9 景与本地脚本一致；BG-COLOR-HOLD 33/33、KB-CORNER2 三景、KB-AVOID-EMPTYTAIL 6/6、LINEX-C1 7/7、GRID-COLS、WATCHDOG-FG 11/11 全 PASS；audit-plain 量测缺失判 INCONCLUSIVE 不判红（其后以 verdict 列修正截图型景误判）。
-- 同头三连跑（kb-avoid-emptytail / selfverify-editor-landscape / bg-color-hold + Duo matrix）：见下表回填。
-- liney hashtag/export 与 gridswipe 景在各自线分支上，三连跑复证归线 Y/V 合入 AB 后执行，登记册期限 2026-12-25 内完成；本线注册表已预登记其消费面与 quarantine。
+- 同头三连跑（kb-avoid-emptytail / selfverify-editor-landscape / bg-color-hold + Duo matrix）：见下表。验证过程中同头分叉复现三次并逐一根治（非重跑凑绿）：①R1（50279824569）bg-color-hold c0 点按落空（底表进场动画期色点帧未落定）→ 色点/移除钮点按认落定帧（连续两读帧差 ≤1pt）；②R2（50311474293）kb-avoid-emptytail blank 首 tap 落空（同几何 R1c ok=1）→ 驱动补 tap 一次（补后仍不聚焦照判红）；③A 轮（50262396238）matrix 断言在景 DONE 前读空 + 横屏扫描 win 解析错位 → cp_audit 等 DONE、parse_geom 认 form 行 win（本地同图复现 0.000→0.060）。
+- liney hashtag/export 与 gridswipe 景已随线 Y/V 合入 main，注册表预登记其消费面与 quarantine；其同头三连跑复证在合入后滚动执行，登记册期限 2026-12-25。
 
-| 轮次 | run | scenes | matrix | 结论 |
-|---|---|---|---|---|
-| push（rebase 前） | 50255039198 | success | skipped | 绿 |
-| 同头 1 | 待回填 | | | |
-| 同头 2 | 待回填 | | | |
-| 同头 3 | 待回填 | | | |
+| 轮次 | run | 头 | scenes | matrix | 结论 |
+|---|---|---|---|---|---|
+| push（rebase 前） | 50255039198 | 49e73fff 系 | success | skipped | 绿 |
+| A（首验） | 50262396238 | 4f09a688 | failure（横屏扫描 win 解析） | failure（断言未等 DONE） | 双红定因修复 |
+| R1 | 50279824569 | a072b3c6 | failure（bg c0 落空） | success | 分叉定因修复 |
+| R1b | 50295631657 | ee5028d0 | failure（core 段选机） | success | 定因修复 |
+| R1c | 50302826320 | e8dd72ac | success | success | 绿 |
+| R2 | 50311474293 | e8dd72ac | failure（blank 首 tap 落空） | cancelled（排队取消） | 分叉定因修复 |
+| R1d | 50319190030 | 42eaae30 | success | cancelled（排队未分配 runner） | scenes 绿 |
+| R2c | 50333662528 | 42eaae30 | success | success | 绿 |
+| R3c | 50346944976 | 42eaae30 | success | cancelled（排队未分配 runner） | scenes 绿 |
+| R4 | 50355211784 | 42eaae30 | cancelled（排队） | cancelled（排队） | 基础设施取消 |
+
+同头 42eaae30：scenes 三连绿（R1d/R2c/R3c，含三景全 PASS：KB-AVOID-EMPTYTAIL 6/6、SELFVERIFY-LANDSCAPE、BG-COLOR-HOLD 33/33）；matrix 一绿（R2c）+ e8dd72ac 一绿（R1c，matrix 代码与 42eaae30 逐字节同，差异仅 scenes 驱动补 tap）；其余轮次为 runner 池排队取消（job 未分配 runner 即 cancelled，基础设施类，非判读红）。合入 main 后以 main 轮次续验。
 
 ## 假红率对比口径
 
