@@ -759,6 +759,14 @@ jobs:
                 echo "idb tap blank $TX $TY"
                 idb ui tap --udid "$UDID" "$TX" "$TY" && echo "idb tap blank ok" || echo "idb tap blank FAILED"
                 sleep 3
+                # 首 tap 落空补 tap 一次（R2 同头分叉：同几何 R1c ok=1、R2 ok=0，
+                # idb 派发落点方差；补 tap 后仍不聚焦由景 blank-focus 判红）。
+                for i in $(seq 1 15); do grep -q -a "kbemptytail blanktapped ok=1" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
+                if ! grep -q -a "kbemptytail blanktapped ok=1" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null; then
+                  echo "re-tap blank"
+                  idb ui tap --udid "$UDID" "$TX" "$TY" && echo "idb re-tap blank ok" || echo "idb re-tap blank FAILED"
+                  sleep 3
+                fi
                 bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-blank.png" || true
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" "$(scene_budget "$scene")" || true ;;
               linex-c1)
