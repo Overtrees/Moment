@@ -216,6 +216,12 @@ extension ListView {
                             "gridswipe rebound PASS")
                     }
                 case 2:
+                    // 慢拖派发偶发误入多选（触点
+                    // 驻留）：阶段 2 起点退出，长按
+                    // 进多选仍由阶段 4 真长按判读。
+                    if multiSelect.active {
+                        exitMultiSelect()
+                    }
                     if !pin0 {
                         if has("HOME grid swipe open"
                                + " id=sim-many-0"

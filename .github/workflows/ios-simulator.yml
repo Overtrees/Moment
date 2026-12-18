@@ -588,7 +588,17 @@ jobs:
             swipe_lr 260 "" || { echo "GRIDSWIPE FAIL reveal2"; cp "/tmp/ax-${scene}-cur.txt" "audit-ax-${scene}-fail2.txt" 2>/dev/null || true; bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-fail2.png" || true; cat "$f" || true; grep -a -E "删除|取消置顶|Delete|Unpin" "/tmp/ax-${scene}-cur.txt" | head -5 || true; return 1; }
             cp "/tmp/ax-${scene}-cur.txt" "audit-ax-${scene}-2.txt" 2>/dev/null || true
             bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-reveal.png" || true
-            tap_ax "取消置顶|Unpin|Cancel" || return 1
+            # 置顶钮按删除钮相对位点按（多选
+            # 栏 Cancel 小钮同名，AX 最小面积
+            # 判读会误选；双钮相贴、置顶在
+            # 删除左侧一钮宽）。
+            C=$(python3 /tmp/axfind.py "/tmp/ax-${scene}-cur.txt" "删除|Delete" || true)
+            [ -n "$C" ] || { echo "GRIDSWIPE FAIL ax-missing delete-for-pin"; return 1; }
+            CX=$(echo "$C" | awk '{print $1}'); CY=$(echo "$C" | awk '{print $2}'); CW=$(echo "$C" | awk '{print $3}')
+            PX=$((CX-CW))
+            echo "idb tap pin-by-delete win $PX $CY btnw=$CW"
+            idb ui tap --udid "$UDID" "$PX" "$CY" || echo "idb tap FAILED"
+            sleep 2
             echo "$CW" > /tmp/grid-btnw.txt
             echo "GRIDSWIPE btnw=$CW"
             wait_verify "gridswipe pin PASS" || return 1
