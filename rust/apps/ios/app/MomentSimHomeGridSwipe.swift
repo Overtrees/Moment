@@ -537,6 +537,14 @@ extension ListView {
                             "gridswipe anim"
                             + (okMs ? " PASS" : " FAIL")
                             + " ms=\(ms)")
+                        // 阶段 11 入口先退多选：阶
+                        // 段 7 慢滑可触发长按入多
+                        // 选（191 固定包实证），多
+                        // 选在位时长按变切换选、
+                        // 阶段 11 入选判读失真。
+                        if multiSelect.active {
+                            exitMultiSelect()
+                        }
                         // 阶段 11 入口：折叠文本组
                         // 使首卡带叠卡幽灵层（种子
                         // 场景默认全展开、无幽灵）。

@@ -522,6 +522,14 @@ extension BridgeExportProbe {
                     Double(t0) / Double(w),
                     Double(s.leftPx) / Double(w))
         }
+        // 行检无果诊断（191 假红登记跟进）：
+        // 分组数与首组几何入 Diag，使下轮
+        // row=none 可逐守卫判读断点。
+        DiagLog.shared.log(.error,
+            "EXPORT pdf todogeo groups="
+                + "\(groups.count)"
+                + " bandB=\(s.bottomPx)"
+                + " page=\(w)x\(s.h)")
         return nil
     }
 

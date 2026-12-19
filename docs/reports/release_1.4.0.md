@@ -70,6 +70,12 @@
 
 复证口径：一次修齐后只跑一轮（定向 + 消费方景合并，full_matrix + audit 同轮）；复证仍红项若代码层证据定性为景层假红，登记假红册放行出包，产品真红才修。
 
+一轮复证结果（50477510097，head 602b3c4d）：build success；export-probe n=140 pass=137 failed=3（仅 pdf_todo 三项，页眉四项/视觉/背景图全绿）；gridswipe 推进至阶段 11（pin/delete/multi/overdrag 全过），ghostmulti 红；matrix DUO-UNFOLDED-LAND 红。三项均代码层定性景层/基础设施假红并登记 `docs/ci-false-red-registry.md`（191 三条，期限 2026-12-26），按登记放行出包：
+
+- pdf_todo 三项：打印 CSS 无待办覆写、同 PDF 带框/页眉精确、HTML 几何与自绘同算法全过——产品几何由构造同屏面，失败层为探针行分组量测；探针已补分组诊断 Diag。
+- ghostmulti：阶段 7 慢滑入多选泄漏致阶段 11 长按变切换选；阶段 11 入口退多选已落码。
+- DUO-UNFOLDED-LAND：截图全黑 + audit 跨形态陈旧文件，量测通道失效（folded GRID-COLS/RAIL-CENTER 全过）。
+
 ## 验证
 
 - 固定包三红定因根治（定向轮 50466045988，52f115e9）：①`md_bundle_url_kept` 真红——core 块级 image 臂只认 fileId，存量 URL 图片块在单文件与资产包两出口丢图出占位；整替为块/原子/图文行共用图片链（文件→URL 白名单→占位），core 双测锁块级 URL 图与危险 URL 占位负对照。②export-probe 尾部簇红（pdf_draw_geo_*/html_bgfill_*/pdf_made bytes=0）——串行制链扩至 140 项后旧 240s 总界误杀尾部阶段且误报主 PDF 字节；改分段看门狗（总界 480s/单阶段 300s 停滞界、阶段推进决策行带 src、超时保留已制成主 PDF 字节），计数锁 135→140，FailProbe 拆册（SZ216）入构建 265 遍。③home-grid-swipe btn-circle-scan——定向轮日志定因：扫描脚本以系统 python3 运行缺 numpy 崩溃（ModuleNotFoundError），非像素红；四处扫描改认 venv python，发布门全可见落位同轮实证（靶心 y=43→140、本地扫描 pin/del 65pt 圆度全过）。④定向轮新现 export-probe 五红（pdf_bgimg_made 4 页小纸面、todo 几何三项、页眉钮径）——PDF 纸面收敛同渲染器只改纸面时页数缓存不更新，旧守卫回落基线出多页；收敛每轮重建渲染器与格式化器按新纸面重排。

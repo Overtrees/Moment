@@ -20,6 +20,9 @@ quarantine 景的量测无结论只登记不判产品红（核心景除外）；
 | linex-b | 景判读（1600 tick 循环全长超 wait_done 预算，ALL PASS 已落盘而 DONE 未到；内联 verdict 曾绕过 DONE 分流） | 末面完成即 flush 落 DONE、内联 verdict 认 DONE 分流、注册表预算 900s 已落码；复证进度：50435765869 scenes 内 DONE 落盘通过、50442635714 确认轮在跑；余下连跑确认并入下版出包固定包（2026-12-19 口径） | line-ab | 2026-12-25 |
 | matrix orient（iphone/ipad 横屏段） | 基础设施（hinge orient 瞬态失败被吞，景在错误方向跑误红产品，#1220 实证） | orient_retry（3 次重试+截图像素宽高回读）+失败登记 INCONCLUSIVE 跳过该方向门禁已落码（fix/matrix-orient-retry），待 matrix 定向轮复证 | line-ab | 2026-12-25 |
 | matrix 子页过渡帧（settings/recycle 截图） | 景判读（景 ready 固定 settle 不等导航 push 与页头形态落定，慢 runner 截图读到内联页头+内容未渲染过渡帧，#1223 recycle rail-missing 实证） | relaunch_subpage 等 SUBPAGE 决策行新行 align 认期望形态才截图扫描，未落定登记 INCONCLUSIVE 跳过该页门禁，已落码（fix/matrix-orient-retry），待 matrix 定向轮复证 | line-ab | 2026-12-25 |
+| bridge-export-probe pdf_todo_* 三项（191 固定包 50477510097） | 探针判读（打印栅格行分组启发式：分组间隙/圆偏守卫对打印面栅格脆弱） | 代码层定性：打印 CSS 无待办覆写（@media print 仅 shell/页眉/断页规则，MomentExportStyles.swift:507）、同 PDF 带框/页眉分数精确（l=0.041、header 0.041/0.959/0.116/0.183，page=612x1269）、HTML JS 几何 PASS（c=0.087 t=0.192 d=34.2）、自绘同算法 PASS、主 PDF OCR 认待办文——产品几何由构造同屏面，失败层为探针行分组量测。191 放行出包；探针行检诊断行已补（分组数/首组量测入 Diag），根治待下版固定包复证 | release-191 | 2026-12-26 |
+| home-grid-swipe ghostmulti（191 固定包 50477510097） | 景驱动（阶段 7 DISC2 0.6s 慢滑触发长按入多选、阶段 11 入口多选未退，长按变切换选而非入选 sim-many-0） | 代码层定性：阶段 4 多选入选 PASS 证产品长按机制成立，失败为景状态泄漏。阶段 11 入口退多选已落码（case10→11 转换 exitMultiSelect），待下版固定包复证；191 放行出包 | release-191 | 2026-12-26 |
+| matrix DUO-UNFOLDED-LAND grid-cols（191 固定包 50477510097） | 基础设施（截图全黑 sim 显示未就绪 + audit 文件跨形态复用读到 folded 陈旧裁决） | 代码层定性：audit 文件内容为 folded 几何（w=466 cols=3 PASS）、wait_done 0s 即回（陈旧 DONE）、截图全黑——量测通道失效非产品列数红（folded GRID-COLS PASS、RAIL-CENTER PASS）。191 放行出包；matrix 形态间 audit 文件清理待 line-ab 根治 | release-191 | 2026-12-26 |
 
 ## 登记纪律
 
