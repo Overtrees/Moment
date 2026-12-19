@@ -161,6 +161,12 @@ async fn try_share_zip(bytes: &[u8], filename: &str) -> ShareOutcome {
     }
 }
 
+/// 导入 input 复位单点（同文件重选须先清值，
+/// 否则 change 不触发）：备份与 MD 两导入面共用。
+fn reset_import_input(input: &web_sys::HtmlInputElement) {
+    input.set_value("");
+}
+
 /// 读导入文件：返回 (文件名, 字节)。文件名供历史条目 detail
 /// （原版 restore 条目 detail = file.name）。
 async fn pick_file_bytes() -> Option<(String, Vec<u8>)> {
@@ -172,6 +178,61 @@ async fn pick_file_bytes() -> Option<(String, Vec<u8>)> {
     let buf = JsFuture::from(file.array_buffer()).await.ok()?;
     let arr = js_sys::Uint8Array::new(&buf);
     let bytes = arr.to_vec();
-    input.set_value("");
+    reset_import_input(&input);
     Some((name, bytes))
+}
+
+/// MD 资产包导入取回（线 AM）：读 `md-file-import`
+/// input 的全部已选文件，相对路径取
+/// webkitRelativePath（文件夹选择时保目录结构，
+/// 散文件回落 basename），字节逐个读入。
+pub(crate) async fn fetch_md_import_files(
+) -> Vec<moment_core::MdImportFile> {
+    let mut out: Vec<moment_core::MdImportFile> = Vec::new();
+    let Some(window) = web_sys::window() else {
+        return out;
+    };
+    let Some(doc) = window.document() else {
+        return out;
+    };
+    let Some(input) = doc
+        .get_element_by_id("md-file-import")
+        .and_then(|el| el.dyn_into::<web_sys::HtmlInputElement>().ok())
+    else {
+        return out;
+    };
+    let Some(files) = input.files() else {
+        return out;
+    };
+    for i in 0..files.length() {
+        let Some(file) = files.get(i) else {
+            continue;
+        };
+        let rel = js_sys::Reflect::get(
+            &file,
+            &wasm_bindgen::JsValue::from_str("webkitRelativePath"),
+        )
+        .ok()
+        .and_then(|v| v.as_string())
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| file.name());
+        let Ok(buf) = JsFuture::from(file.array_buffer()).await else {
+            diag::log(
+                "IMPORT",
+                &format!("md import file read failed: {rel} src=md-import"),
+            );
+            continue;
+        };
+        let bytes = js_sys::Uint8Array::new(&buf).to_vec();
+        out.push(moment_core::MdImportFile {
+            path: rel,
+            bytes,
+        });
+    }
+    reset_import_input(&input);
+    diag::log(
+        "IMPORT",
+        &format!("md import fetched files={} src=md-import", out.len()),
+    );
+    out
 }

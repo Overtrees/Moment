@@ -127,6 +127,7 @@ enum DiagCoverage {
                     "MomentSimAuditPlain.swift",
                     "MomentSimSettle.swift",
                     "MomentSimNext.swift",
+                    "MomentSimExistingBlock.swift",
                     "MomentSimCaretEnter.swift",
                     "MomentSimKbAvoid.swift",
                     "MomentSimKbEmptyTail.swift",
@@ -145,7 +146,6 @@ enum DiagCoverage {
                     "MomentSimSelfVerify.swift",
                     "MomentSimBridgeScenes.swift",
                     "MomentSimSubpageAudit.swift",
-                    "MomentSimExistingBlock.swift",
                     "MomentSimLineXB.swift"],
             surfaces: ["home.view", "home.row",
                        "home.sublist",
@@ -202,7 +202,7 @@ enum DiagCoverage {
                        "APP multi haptic",
                        "HOME avatar source",
                        "HOME avatar account refresh",
-                       "APP multi export start", "APP search focus verdict=failed-reset reason=noKeyboard", "APP search focus verdict=ok attempt=", "APP search focus verdict=retry reason=noKeyboard", "APP search focus verdict=userDismiss", "HOME avatar edited reset fallback="],
+                       "APP multi export start", "多选导出 md-bundle 失败", "APP search focus verdict=failed-reset reason=noKeyboard", "APP search focus verdict=ok attempt=", "APP search focus verdict=retry reason=noKeyboard", "APP search focus verdict=userDismiss", "HOME avatar edited reset fallback="],
             mcp: "diag:HOME derive; diag:HOME tagscan;"
                 + " diag:APP home rows;"
                 + " diag:APP home rowcover;"
@@ -507,6 +507,7 @@ enum DiagCoverage {
                     "MomentLibraryDeletion.swift",
                     "MomentLibraryPersist.swift",
                     "MomentLibraryBackup.swift",
+                    "MomentLibraryMdImport.swift",
                     "MomentLibraryLinks.swift",
                     "MomentPersistedLedger.swift",
                     "MomentEmptyNote.swift",
@@ -536,6 +537,8 @@ enum DiagCoverage {
                       "批量撤销恢复",
                       "导出备份",
                       "导入备份",
+                      "IMPORT md plan",
+                      "IMPORT md ok",
                       "保存失败",
                       "RECYCLE autopurge check",
                       "RECYCLE autopurge skip",
@@ -558,7 +561,7 @@ enum DiagCoverage {
                        "MEMO persist rollback",
                        "OPS skip step=",
                        "EDIT empty-new discard",
-                       "EDIT empty-new startup keep", "ATTACH read failed id=", "ATTACH reclaim skipped memo=", "ATTACH sweep failed:", "BRIDGE restore failed: 库未打开", "BRIDGE restore import failed:", "BRIDGE restore reload failed:", "BRIDGE restore validate failed:", "EDIT empty-new marker write failed id=", "EDIT empty-new startup deferred seated id=", "EDIT empty-new startup discard id=", "EDIT empty-new startup skip readonly id=", "LAUNCH renormalize report missing", "LAUNCH sentinel write failed", "READONLY entry-blocked kind=", "RESCUE readonly direct failed:", "SEED demo bold refresh failed:", "SEED first fill failed:", "SEED guide refresh failed:", "SEED marker adopt failed:", "SEED mix append failed:", "SEED mix refresh failed:", "SEED studio append failed:", "WIKI backlinks candidates encode failed", "WIKI backlinks ids decode failed", "WIKI nav candidates encode failed"],
+                       "EDIT empty-new startup keep", "ATTACH read failed id=", "ATTACH reclaim skipped memo=", "ATTACH sweep failed:", "BRIDGE restore failed: 库未打开", "BRIDGE restore import failed:", "BRIDGE restore reload failed:", "BRIDGE restore validate failed:", "IMPORT md plan rejected:", "IMPORT md commit failed:", "IMPORT md stage", "IMPORT md reload failed:", "EDIT empty-new marker write failed id=", "EDIT empty-new startup deferred seated id=", "EDIT empty-new startup discard id=", "EDIT empty-new startup skip readonly id=", "LAUNCH renormalize report missing", "LAUNCH sentinel write failed", "READONLY entry-blocked kind=", "RESCUE readonly direct failed:", "SEED demo bold refresh failed:", "SEED first fill failed:", "SEED guide refresh failed:", "SEED marker adopt failed:", "SEED mix append failed:", "SEED mix refresh failed:", "SEED studio append failed:", "WIKI backlinks candidates encode failed", "WIKI backlinks ids decode failed", "WIKI nav candidates encode failed"],
             mcp: "diag:LAUNCH; diag:SEED; diag:ATTACH;"
                 + " diag:MEMO;"
                 + " tool:app_state; tool:notes_list;"
@@ -894,14 +897,15 @@ enum DiagCoverage {
                       "EXPORT pdf todopix",
                       "EXPORT pdf headergeo",
                       "EXPORT pdf mergedbg",
-                      "EXPORT share preview"],
+                      "EXPORT share preview",
+                      "EXPORT md bundle"],
             readout: [],
             failNote: "", exempt: "", cover: "",
             decision: ["PDF make create failed",
                        "PDF make nav failed",
                        "EXPORT pdf render", "EXPORT bg",
                        "EXPORT bg missing",
-                       "PDF draw failed", "EXPORT md core rejected inject", "EXPORT md inject serialize failed", "EXPORT pdf route=fallback reason=empty-ctxs", "EXPORT pdf route=fallback-draw reason=print-failed", "EXPORT pdf split fallback reason=segment-js segments=", "EXPORT share preview fallback reason="],
+                       "PDF draw failed", "EXPORT md core rejected inject", "EXPORT md inject serialize failed", "EXPORT md bundle core rejected inject", "EXPORT md bundle inject serialize failed", "EXPORT md bundle asset decode failed", "EXPORT pdf route=fallback reason=empty-ctxs", "EXPORT pdf route=fallback-draw reason=print-failed", "EXPORT pdf split fallback reason=segment-js segments=", "EXPORT share preview fallback reason="],
             mcp: "diag:PDF make; tool:export_probe; tool:export_fail_probe", srcExempt: ["EXPORT probe checks=|探针/测试驱动结果汇总行，非产品决策行", "EXPORT failprobe checks=|探针/测试驱动结果汇总行，非产品决策行"]),
         DiagCoverageEntry(
             module: "video",

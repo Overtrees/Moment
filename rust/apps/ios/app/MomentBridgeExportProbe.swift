@@ -245,6 +245,50 @@ enum BridgeExportProbe {
         ck("md_link_card",
            md.contains("[示例站](https://example.com)"))
         ck("md_math_kept", md.contains("$x^2$"))
+        // ── MD 资产包面（线 AM）：同夹具经资产包
+        // 出口——本地图相对引用、URL 图保持 URL、
+        // 同图多引用去重为一份资产、zip 条目序
+        // MD 在前。单文件面 md_img_embedded 仍锁
+        // 内嵌形，两形态并列不互冒。
+        let bundle = ExportMarkdown.assetBundle(ctx: ctx)
+        ck("md_bundle_made", bundle != nil)
+        if let bundle {
+            ck("md_bundle_relative_refs",
+               bundle.markdown.contains("](assets/img-")
+                   && !bundle.markdown.contains(
+                       "](data:image")
+                   && !bundle.markdown.contains(
+                       "data:image/png;base64,"))
+            ck("md_bundle_url_kept",
+               bundle.markdown.contains(
+                   "https://example.com/a.png")
+                   && bundle.markdown.contains(
+                       "https://example.com/b.png")
+                   && bundle.markdown.contains(
+                       "https://example.com/c.png"))
+            ck("md_bundle_dedupe",
+               bundle.assets.count == 1
+                   && bundle.assets[0].path
+                       .hasPrefix("assets/img-")
+                   && bundle.assets[0].path
+                       .hasSuffix(".png")
+                   && bundle.assets[0].mime == "image/png"
+                   && !bundle.assets[0].data.isEmpty,
+               "assets=\(bundle.assets.count)")
+            let zip = ExportMarkdown.bundleZipData(
+                ctx: ctx, mdName: "探针标题.md")
+            let mdNameAt = zip?.range(
+                of: Data("探针标题.md".utf8))
+            let assetAt = zip?.range(
+                of: Data(bundle.assets[0].path.utf8))
+            ck("md_bundle_zip_shape",
+               zip != nil
+                   && zip!.starts(with: [0x50, 0x4B])
+                   && mdNameAt != nil && assetAt != nil
+                   && mdNameAt!.lowerBound
+                       < assetAt!.lowerBound,
+               "zipBytes=\(zip?.count ?? 0)")
+        }
         // ── MD 双态面扩项（audit_export_md_
         // fidelity_20261205）：判读本体迁夹具
         // 文件 mdChecks（本文件体量锁分工）。
