@@ -182,3 +182,51 @@ if [ "$GRIDSWIPEOUT" = "GRIDSWIPE OK" ]; then
 else
   bad "GRIDSWIPE 网格左滑口径漂移：$GRIDSWIPEOUT"
 fi
+
+# PDFCORNERS：导出圆角比例制（fix_pdf_card_corners_20261219）
+# 块/卡面半径 cqw 单源、表格 px 族单列、行内半径字体族保留 px、
+# 自绘主题半径随 k 缩放、radiusCardL 认 cqw 解析。负对照：旧 px
+# 形（"\(Int(Radius.cardS))px"）复活即红。
+PDFCORNERSOUT=$(
+python3 - <<'PYEOF'
+import glob
+src = {}
+for f in glob.glob("Moment*.swift"):
+    src[f] = open(f, encoding="utf-8", errors="ignore").read()
+problems = []
+def need(name, cond):
+    if not cond: problems.append(name)
+sty = src.get("MomentExportStyles.swift", "")
+media = src.get("MomentExportPdfDrawMedia.swift", "")
+blocks = src.get("MomentExportPdfDrawBlocks.swift", "")
+need("PDFCORNERS-1 vars-cqw", all(k in sty for k in [
+    '"--radius-10", String(format:', 'Radius.mdImage / 393 * 100',
+    '"--radius-md-face", String(format:', 'T.mdFaceRadius / 393 * 100',
+    '"--radius-22", String(format:', 'Radius.cardS / 393 * 100',
+    '"--radius-32", String(format:', 'Radius.cardL / 393 * 100',
+    '"--radius-33", String(format:', 'Radius.titleCapsule / 393 * 100']))
+need("PDFCORNERS-2 table-px-family", '"--radius-md-table",' in sty
+    and sty.count("var(--radius-md-table)") >= 5
+    and ".md-table-wrap{" in sty
+    and "border-radius:var(--radius-md-table)" in sty)
+need("PDFCORNERS-3 inline-px-kept", all(k in sty for k in [
+    '"--radius-md-inline",', '"--radius-md-inline-face",',
+    '"--radius-md-highlight",'])
+    and 'T.mdFaceInlineRadius))px' in sty)
+need("PDFCORNERS-4 draw-scaled", all(k in media for k in [
+    "T.mdFaceRadius\n                * (PdfDrawEngine.pageW / 393)",
+    "Radius.cardS\n                * (PdfDrawEngine.pageW / 393)",
+    "min(Radius.titleCapsule"])
+    and "PdfDrawTheme.parseVW($0)" in blocks
+    and "Radius.cardL * scaleK" in blocks)
+need("PDFCORNERS-5 no-px-revival", '"\\(Int(Radius.cardS))px"' not in sty
+    and '"\\(Int(Radius.cardL))px"' not in sty
+    and sty.count('Int(T.mdFaceRadius))px') == 1)
+print("PDFCORNERS FAIL: " + "; ".join(problems) if problems else "PDFCORNERS OK")
+PYEOF
+)
+if [ "$PDFCORNERSOUT" = "PDFCORNERS OK" ]; then
+  ok "PDFCORNERS-1..5 圆角 cqw 单源/表格 px 族/行内保留/自绘缩放/旧形零残留"
+else
+  bad "PDFCORNERS 导出圆角口径漂移：$PDFCORNERSOUT"
+fi

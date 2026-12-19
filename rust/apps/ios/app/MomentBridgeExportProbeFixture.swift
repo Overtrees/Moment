@@ -310,7 +310,17 @@ extension BridgeExportProbe {
             "children": [["text": "几何已办"]]])
         let todoB = block(["type": "todo",
             "children": [["text": "几何未办"]]])
-        let all = [head, para, code, todoA, todoB]
+        // 圆角占比锁夹具（fix_pdf_card_
+        // corners_20261219）：图文卡 + 标注
+        // 卡供 html_corner_radius 量测。
+        let itc = block(["type": "imgTextCard",
+            "attrs": ["fileId": "probe-img"],
+            "text": "几何图文说明"])
+        let callout = block(["type": "callout",
+            "calloutType": "warning",
+            "children": [["text": "几何标注正文"]]])
+        let all = [head, para, code, todoA, todoB,
+                   itc, callout]
         let lightBg = ExportContextBuilder.cssColor(
             T.bgUI.resolvedColor(
                 with: UITraitCollection(

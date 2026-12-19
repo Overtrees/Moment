@@ -174,12 +174,26 @@ pub fn memo_to_markdown(
         labels,
     };
     let mut blocks: Vec<String> = Vec::new();
+    let mut prev_todo = false;
     if let Some(nodes) = doc.as_array() {
         for node in nodes {
             let s = block_md(node, &ctx);
-            if !s.is_empty() {
-                blocks.push(s);
+            if s.is_empty() {
+                continue;
             }
+            // 连续待办并为紧凑列表（线 AL：逐块
+            // 空行连接成松散列表、复选框与文本
+            // 脱节）。
+            let is_todo = block_type(node) == "todo";
+            if is_todo && prev_todo {
+                if let Some(last) = blocks.last_mut() {
+                    last.push('\n');
+                    last.push_str(&s);
+                    continue;
+                }
+            }
+            prev_todo = is_todo;
+            blocks.push(s);
         }
     }
     let esc = md_heading_escape(title);
@@ -189,8 +203,42 @@ pub fn memo_to_markdown(
     join_md_document(&blocks)
 }
 
+/// 图片式单点：data: 内嵌图出 HTML <img> 且
+/// base64 载荷 76 字符折行（线 AL 定因：单行
+/// 数 MB 的 data URI 使 iOS「文件」文本预览
+/// 空白、慢解析器数秒级卡顿；折行后行长
+/// 有界、WebKit/标准渲染器照常显图、回读
+/// 字节等价）。URL 图保持 MD 语法式。
+fn md_image_form(alt: &str, url: &str) -> String {
+    let is_data = url
+        .get(..5)
+        .is_some_and(|p| p.eq_ignore_ascii_case("data:"));
+    if is_data {
+        if let Some((head, payload)) = url.split_once(',') {
+            let b64ish = payload
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || "+/=".contains(c));
+            if b64ish {
+                let mut wrapped = String::with_capacity(payload.len() + payload.len() / 76 + 1);
+                let mut rest = payload;
+                while rest.len() > 76 {
+                    wrapped.push_str(&rest[..76]);
+                    wrapped.push('\n');
+                    rest = &rest[76..];
+                }
+                wrapped.push_str(rest);
+                let alt_esc = crate::escape::escape_attr(alt);
+                return format!(
+                    "<img src=\"{head},{wrapped}\" alt=\"{alt_esc}\">"
+                );
+            }
+        }
+    }
+    format!("![{}]({})", md_alt(alt), md_url(url))
+}
+
 /// 单个附件的 Markdown 图片式（有文件出
-/// `![名](data:)`、无文件出本地化占位）；卡臂
+/// 内嵌图式、无文件出本地化占位）；卡臂
 /// （图文卡）平台侧同消费本点，图片式不双份。
 pub fn export_md_image(
     file: Option<&ExportMdFile>,
@@ -198,14 +246,12 @@ pub fn export_md_image(
     labels: &ExportMdLabels,
 ) -> String {
     match file {
-        Some(f) => format!(
-            "![{}]({})",
-            md_alt(&f.name),
-            md_url(&f.data_url)
-        ),
+        Some(f) => md_image_form(&f.name, &f.data_url),
         None => match fallback_name {
             Some(n) if !n.is_empty() => {
-                labels.image_named.replace("{name}", n)
+                labels
+                    .image_named
+                    .replace("{name}", &md_alt(n))
             }
             _ => labels.image_plain.clone(),
         },
@@ -296,7 +342,7 @@ fn block_md(node: &Value, ctx: &Ctx) -> String {
                 node,
                 ctx,
                 block_type(node) == "numbered-list",
-                0,
+                "",
                 &mut out,
             );
             while out.ends_with('\n') {
@@ -582,7 +628,7 @@ fn list_md(
     node: &Value,
     ctx: &Ctx,
     ordered: bool,
-    depth: usize,
+    indent: &str,
     out: &mut String,
 ) {
     let Some(items) =
@@ -610,20 +656,25 @@ fn list_md(
         };
         out.push_str(&format!(
             "{}{} {}\n",
-            "  ".repeat(depth),
+            indent,
             mark,
             list_item_md(item, ctx)
         ));
+        // 子列表缩进认本项标记宽+1 空格（线
+        // AL：有序标记 "3." 宽 3，固定 2 空格
+        // 使子项被解析为同级续号）。
+        let child_indent =
+            format!("{}{}", indent, " ".repeat(mark.len() + 1));
         if let Some(subs) =
             item.get("children").and_then(Value::as_array)
         {
             for s in subs {
                 match block_type(s) {
                     "bulleted-list" => {
-                        list_md(s, ctx, false, depth + 1, out)
+                        list_md(s, ctx, false, &child_indent, out)
                     }
                     "numbered-list" => {
-                        list_md(s, ctx, true, depth + 1, out)
+                        list_md(s, ctx, true, &child_indent, out)
                     }
                     _ => {}
                 }
@@ -711,12 +762,10 @@ fn atom_image_md(node: &Value, ctx: &Ctx) -> String {
     let fid = file_id(node);
     let caption = top_str(node, "caption")
         .filter(|c| !c.trim().is_empty())
-        .map(md_alt);
+        .map(|c| c.to_string());
     if let Some(f) = fid.and_then(|id| ctx.files.get(id)) {
         return match caption {
-            Some(c) => {
-                format!("![{}]({})", c, md_url(&f.data_url))
-            }
+            Some(c) => md_image_form(&c, &f.data_url),
             None => export_md_image(Some(f), None, ctx.labels),
         };
     }
@@ -728,15 +777,21 @@ fn atom_image_md(node: &Value, ctx: &Ctx) -> String {
     if !safe.is_empty() {
         return format!(
             "![{}]({})",
-            caption.unwrap_or_else(|| ctx.labels.img_alt.clone()),
+            caption
+                .map(|c| md_alt(&c))
+                .unwrap_or_else(|| ctx.labels.img_alt.clone()),
             md_url(&safe)
         );
     }
     match caption {
+        // 标签形（[图片：{name}]）是括号文本面，caption
+        // 须经 md_alt 转义保回读不丢（AE2 锁：]] 与
+        // 反斜杠转义后文本面可见）；图片式两支的转义
+        // 已在 md_image_form/md_alt 发射点单源完成。
         Some(c) => ctx
             .labels
             .image_named
-            .replace("{name}", &c),
+            .replace("{name}", &md_alt(&c)),
         None => export_md_image(
             None,
             fid.and_then(|id| ctx.att_names.get(id))
@@ -801,7 +856,7 @@ fn block_atom_md(node: &Value, ctx: &Ctx) -> String {
                 node,
                 ctx,
                 block_type(node) == "numbered-list",
-                0,
+                "",
                 &mut out,
             );
             while out.ends_with('\n') {
@@ -1119,13 +1174,21 @@ fn text_run_md(node: &Value, in_link: bool, out: &mut String) {
                         mark("strikethrough"),
                         mark("code"),
                     );
-                    if hi {
-                        out.push_str("==");
-                        out.push_str(&wrapped);
-                        out.push_str("==");
+                    // 高亮/下划线出 HTML 标准形
+                    // （== == 与裸文本在标准渲染器
+                    // 字面/丢失，线 AL 全矩阵实证；
+                    // <mark>/<u> 双端回读同认）。
+                    let wrapped = if hi {
+                        format!("<mark>{wrapped}</mark>")
                     } else {
-                        out.push_str(&wrapped);
-                    }
+                        wrapped
+                    };
+                    let wrapped = if mark("underline") {
+                        format!("<u>{wrapped}</u>")
+                    } else {
+                        wrapped
+                    };
+                    out.push_str(&wrapped);
                 }
             }
         }
@@ -1185,7 +1248,7 @@ mod tests {
         assert_eq!(
             export("标题 #1", doc),
             "# 标题 \\#1\n\n### 三级题\n\n正文 **源码** 原样\n\n\
-             - [x] 已办\n\n- [ ] 未办\n\n> 引\n> 言\n\n---\n\n\
+             - [x] 已办\n- [ ] 未办\n\n> 引\n> 言\n\n---\n\n\
              ---✿---\n\n````\nlet s = \"```\";\n````\n\n\
              > [!WARNING]\n> 小心\n> 两行\n"
         );
@@ -1222,7 +1285,7 @@ mod tests {
         ]);
         let md = export("", doc);
         assert!(md.contains("## **粗题**"), "{md}");
-        assert!(md.contains("==高====字面====双读=="), "{md}");
+        assert!(md.contains("<mark>高</mark><mark>字面</mark><mark>双读</mark>"), "{md}");
         // 公式段原样、标记只包普通段；首尾空白移
         // 出包裹对（线 AE2，flanking 可渲染形）。
         assert!(md.contains("**式** $x^2$ **尾**"), "{md}");
@@ -1321,11 +1384,11 @@ mod tests {
         );
         assert_eq!(
             md,
-            "![图\\[1\\].png](data:image/png;base64,AAA=)\n\n\
+            "<img src=\"data:image/png;base64,AAA=\" alt=\"图[1].png\">\n\n\
              [图片：丢图.png]\n\n[图片]\n\n\
-             ![图\\[1\\].png](data:image/png;base64,AAA=)\n\
+             <img src=\"data:image/png;base64,AAA=\" alt=\"图[1].png\">\n\
              ![图片](https://x.y/a%20b.png)\n[图片：图片]\n\n\
-             ![图\\[1\\].png](data:image/png;base64,AAA=)\n\n\
+             <img src=\"data:image/png;base64,AAA=\" alt=\"图[1].png\">\n\n\
              📎 attrs名.pdf\n\n📎 顶层名.pdf\n\n📎 附件\n\n\
              📎 录像.mp4\n\n\
              [https://example.com/clip.mp4](https://example.com/clip.mp4)\n\n\
@@ -1386,7 +1449,7 @@ mod tests {
         assert_eq!(
             md,
             "前\n\n[示例\\[站\\]](https://example.com)\n\n\
-             ![图.png](data:image/png;base64,AAA=)\n\n说明：图注\n\n\
+             <img src=\"data:image/png;base64,AAA=\" alt=\"图.png\">\n\n说明：图注\n\n\
              [图片]\n\n📎 歌.mp3\n\n[歌名](https://music.example/t)\n\n\
              **粗卡文**\n\n*嵌入*文\n"
         );
@@ -1670,5 +1733,101 @@ mod tests {
                 .unwrap_or_else(|| panic!("order {w}:\n{md}"));
             last = p;
         }
+    }
+
+    /// 线 AL 全矩阵导出转储（AL_MATRIX_DOC 入参
+    /// JSON、AL_MATRIX_OUT 落盘；无 env 空跑）。
+    #[test]
+    fn al_matrix_dump() {
+        let (Ok(doc_path), Ok(out)) = (
+            std::env::var("AL_MATRIX_DOC"),
+            std::env::var("AL_MATRIX_OUT"),
+        ) else {
+            return;
+        };
+        let mut files: HashMap<String, ExportMdFile> = HashMap::new();
+        files.insert(
+            "img-small".into(),
+            ExportMdFile {
+                name: "小图.png".into(),
+                mime: "image/png".into(),
+                data_url: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==".into(),
+            },
+        );
+        files.insert(
+            "img-big".into(),
+            ExportMdFile {
+                name: "大图.jpg".into(),
+                mime: "image/jpeg".into(),
+                data_url: "data:image/jpeg;base64,__BIGB64__".into(),
+            },
+        );
+        files.insert(
+            "doc-pdf".into(),
+            ExportMdFile {
+                name: "报告.pdf".into(),
+                mime: "application/pdf".into(),
+                data_url: "data:application/pdf;base64,JVBERi0=".into(),
+            },
+        );
+        let doc_v: Value = serde_json::from_str(
+            &std::fs::read_to_string(&doc_path).unwrap(),
+        )
+        .unwrap();
+        let md = memo_to_markdown(
+            "AL 矩阵篇",
+            &doc_v,
+            &files,
+            &HashMap::new(),
+            &labels(),
+        );
+        std::fs::write(&out, md).expect("write matrix md");
+    }
+
+    /// 线 AL 锁：内嵌图折行形行长有界、回读
+    /// 字节等价；下划线/高亮出 HTML 标准形。
+    #[test]
+    fn al_wrapped_img_and_marks() {
+        let payload: String = "QUJD".repeat(50_000);
+        let mut files: HashMap<String, ExportMdFile> = HashMap::new();
+        files.insert(
+            "big".into(),
+            ExportMdFile {
+                name: "大图.jpg".into(),
+                mime: "image/jpeg".into(),
+                data_url: format!("data:image/jpeg;base64,{payload}"),
+            },
+        );
+        let doc = json!([
+            {"type":"image","attrs":{"fileId":"big"}},
+            {"type":"paragraph","children":[
+                {"text":"下划线文","underline":true},
+                {"text":"高亮文","highlight":true},
+                {"text":"双标文","underline":true,"bold":true}]}
+        ]);
+        let md = memo_to_markdown("AL锁", &doc, &files, &HashMap::new(), &labels());
+        assert!(md.lines().all(|l| l.chars().count() <= 200), "line too long");
+        assert!(md.contains("<img src=\"data:image/jpeg;base64,QUJD"), "{md:.80}");
+        assert!(md.contains("<u>下划线文</u>"), "{md}");
+        assert!(md.contains("<mark>高亮文</mark>"), "{md}");
+        assert!(md.contains("<u>**双标文**</u>"), "{md}");
+        // 回读：图片段在位且 src 归一后与原载荷等。
+        let blocks = crate::md::parse_md_document(&md);
+        let dump = serde_json::to_string(&blocks).unwrap();
+        assert!(dump.contains(&payload), "reparse payload lost");
+        assert!(dump.contains("Underline"), "{dump}");
+        assert!(dump.contains("Highlight"), "{dump}");
+        // 有序嵌套缩进认标记宽、连续待办紧凑。
+        let doc2 = json!([
+            {"type":"numbered-list","attrs":{"start":3},"children":[
+                {"type":"list-item","children":[{"text":"首项"},
+                    {"type":"numbered-list","children":[
+                        {"type":"list-item","children":[{"text":"子项"}]}]}]}]},
+            {"type":"todo","attrs":{"checked":true},"children":[{"text":"办一"}]},
+            {"type":"todo","attrs":{"checked":false},"children":[{"text":"办二"}]}
+        ]);
+        let md2 = export("", doc2);
+        assert!(md2.contains("3. 首项\n   1. 子项"), "{md2}");
+        assert!(md2.contains("- [x] 办一\n- [ ] 办二"), "{md2}");
     }
 }
