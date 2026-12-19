@@ -215,9 +215,23 @@
       if (rects && rects.length) return rects[rects.length - 1];
       const r = probe.getBoundingClientRect();
       if (r && (r.height || r.top || r.bottom)) return r;
+      // 无矩形兜底只认同文本节点相邻字符的行矩形
+      // （fix_web_selection_reveal_conflict）：旧口径回落
+      // 父元素矩形（整块高），reveal 按元素顶算 delta 过
+      // 冲大位移（真机 19:36:09 delta=-1687、光标落键盘
+      // 下 gapAfter=-157）。元素矩形不是光标行几何，量
+      // 不到行矩形就不滚（下一次 selectionchange/落焦
+      // 重量），绝不拿块几何冒充光标行。
+      const fn = sel.focusNode;
+      if (fn.nodeType === 3 && fn.textContent.length) {
+        const cp = document.createRange();
+        if (sel.focusOffset > 0) cp.setStart(fn, sel.focusOffset - 1);
+        else cp.setEnd(fn, 1);
+        const cr = cp.getBoundingClientRect();
+        if (cr && (cr.height || cr.top || cr.bottom)) return cr;
+      }
     } catch (_) {}
-    const el = sel.focusNode.nodeType === 1 ? sel.focusNode : sel.focusNode.parentElement;
-    return el && el.getBoundingClientRect ? el.getBoundingClientRect() : null;
+    return null;
   }
   // 手动滚动守卫（geom-settle 专用，与 iOS KBAVOID 手势
   // 分类同义）：只认手势期位移为手动滚动——滚轮、触摸纵
@@ -234,23 +248,66 @@
     if (target && root.contains(target)) geomManualScrollers.add(scrollerKeyOf(target));
   };
   onGlobal(window, 'wheel', (e) => markManualScroll(e.target), { passive: true });
+  // 选区拖动状态（fix_web_selection_reveal_conflict）：
+  // 指针/触摸在编辑区内按下且已位移（或选区已非折叠）
+  // 即拖选进行中——reveal 在手指下滚动会与原生选区拖动
+  // 互搏（内容在指针下移位、选区终点漂移、键盘振荡期
+  // vv 触发连发大位移，2026-12-19 真机 19:36:09
+  // delta=-1687）。拖选期 reveal 全抑制（skip-selecting
+  // 决策行）、选区变化不认光标意图不清手动账；松手后
+  // 一次落点复检补推（selReleasePending）。按下未位移
+  // 的静止按压（长按成选前）同样抑制：按下即落折叠光
+  // 标，reveal 在长按等待期滚动会带偏成选锚点。
+  let selPtrDown = false;
+  let selPtrMoved = false;
+  let selReleasePending = false;
+  const selPtrDownAt = (target) => {
+    if (target && root.contains(target)) { selPtrDown = true; selPtrMoved = false; }
+  };
+  const selPtrMoveMark = () => { if (selPtrDown) selPtrMoved = true; };
+  const selPtrUp = () => {
+    if (!selPtrDown) return;
+    selPtrDown = false;
+    selPtrMoved = false;
+    const sel = window.getSelection();
+    if (sel && sel.rangeCount && sel.focusNode && root.contains(sel.focusNode)) {
+      selReleasePending = true;
+      requestCaretVisible('selection');
+    }
+  };
+  function selectionDragActive() {
+    if (!selPtrDown) return false;
+    const sel = window.getSelection();
+    if (!sel || !sel.rangeCount || !sel.focusNode || !root.contains(sel.focusNode)) return false;
+    return true;
+  }
   let geomTouchY = null;
   onGlobal(window, 'touchstart', (e) => {
     geomTouchY = e.touches && e.touches[0] ? e.touches[0].clientY : null;
+    selPtrDownAt(e.target);
   }, { passive: true });
   onGlobal(window, 'touchmove', (e) => {
     const y = e.touches && e.touches[0] ? e.touches[0].clientY : null;
-    if (y !== null && geomTouchY !== null && Math.abs(y - geomTouchY) > 8) markManualScroll(e.target);
+    if (y !== null && geomTouchY !== null && Math.abs(y - geomTouchY) > 8) {
+      markManualScroll(e.target);
+      selPtrMoveMark();
+    }
   }, { passive: true });
-  onGlobal(window, 'touchend', () => { geomTouchY = null; }, { passive: true });
-  onGlobal(window, 'touchcancel', () => { geomTouchY = null; }, { passive: true });
+  onGlobal(window, 'touchend', () => { geomTouchY = null; selPtrUp(); }, { passive: true });
+  onGlobal(window, 'touchcancel', () => { geomTouchY = null; selPtrUp(); }, { passive: true });
   let geomPtr = null;
-  onGlobal(window, 'pointerdown', (e) => { geomPtr = { y: e.clientY, t: e.target }; }, { passive: true });
-  onGlobal(window, 'pointermove', (e) => {
-    if (geomPtr && e.buttons && Math.abs(e.clientY - geomPtr.y) > 8) markManualScroll(geomPtr.t);
+  onGlobal(window, 'pointerdown', (e) => {
+    geomPtr = { y: e.clientY, t: e.target };
+    selPtrDownAt(e.target);
   }, { passive: true });
-  onGlobal(window, 'pointerup', () => { geomPtr = null; }, { passive: true });
-  onGlobal(window, 'pointercancel', () => { geomPtr = null; }, { passive: true });
+  onGlobal(window, 'pointermove', (e) => {
+    if (geomPtr && e.buttons && Math.abs(e.clientY - geomPtr.y) > 8) {
+      markManualScroll(geomPtr.t);
+      selPtrMoveMark();
+    }
+  }, { passive: true });
+  onGlobal(window, 'pointerup', () => { geomPtr = null; selPtrUp(); }, { passive: true });
+  onGlobal(window, 'pointercancel', () => { geomPtr = null; selPtrUp(); }, { passive: true });
   onGlobal(window, 'keydown', (e) => {
     if (e.key !== 'PageDown' && e.key !== 'PageUp' && e.key !== 'Home' && e.key !== 'End') return;
     const a = document.activeElement;
@@ -297,7 +354,12 @@
     if (why === 'focus') intent = true;
     else if (why === 'selection') {
       const sel = window.getSelection();
-      if (sel && sel.focusNode
+      // 选区意图只认折叠光标位移（点按/打字）：非折叠选
+      // 区变化是选区操纵（拖选扩展/手柄调整），不是光标
+      // 意图——旧口径拖选期焦点位移认意图清手动账，随后
+      // vv/geom 触发在手指下滚页（fix_web_selection_
+      // reveal_conflict）。拖选进行中折叠位移同样不认。
+      if (sel && sel.isCollapsed && sel.focusNode && !selectionDragActive()
         && (sel.focusNode !== arbLastCaretNode || sel.focusOffset !== arbLastCaretOffset)) intent = true;
     } else if (why === 'vv-resize' || why === 'win-resize') {
       if (arbLastKb >= 0 && band.kb - arbLastKb > 60) intent = true;
@@ -314,12 +376,23 @@
     }
     return intent;
   }
-  function ensureCaretVisible(why, intent) {
+  function ensureCaretVisible(why, intent, allowRange) {
     if (composing) return;
     const sel = window.getSelection();
-    if (!sel || !sel.rangeCount || (!sel.isCollapsed && why !== 'focus')) return;
+    if (!sel || !sel.rangeCount || (!sel.isCollapsed && why !== 'focus' && !allowRange)) return;
     const rect = caretFocusRect();
     if (!rect || (!rect.height && !rect.top && !rect.bottom)) return;
+    // 拖选抑制（fix_web_selection_reveal_conflict）：手指
+    // 按下拖选期间 reveal 不滚页——原生选区拖动自带边缘
+    // 自动滚动，程序滚动只会让内容在指针下移位、选区终
+    // 点漂移。松手落点复检（allowRange）不在抑制内。
+    if (!allowRange && selectionDragActive()) {
+      geomDecisionNote('skip-selecting', 'caret visible skip why=' + why + ' reason=selection-drag'
+        + ' caretBottom=' + Math.round(rect.bottom)
+        + ' vvBottom=' + Math.round(vvBand().bottom)
+        + ' kb=' + Math.round(vvBand().kb));
+      return;
+    }
     const band = vvBand();
     const anchorEl = sel.focusNode.nodeType === 1
       ? sel.focusNode : sel.focusNode.parentElement;
@@ -437,7 +510,7 @@
       window.scrollBy(0, delta);
     }
     const after = caretFocusRect();
-    const noteText = 'caret visible scroll why=' + why
+    const noteText = 'caret visible scroll why=' + why + (allowRange ? ' rel=1' : '')
       + ' delta=' + Math.round(delta)
       + ' caretBottom=' + Math.round(rect.bottom)
       + ' vvBottom=' + Math.round(band.bottom)
@@ -446,7 +519,7 @@
       + ' scroller=' + (colScrolls ? 'column' : 'window');
     if (why === 'geom-settle') geomDecisionNote('scroll', noteText);
     else mnNote(noteText);
-    scheduleRevealRecheck(why, !!intent);
+    scheduleRevealRecheck(why, !!intent, !!allowRange);
   }
   // 落点复检（fix_web_slash_insert_reveal，与 iOS 线 G
   // scheduleRevealRecheck 同语义）：reveal 量测时卡片高
@@ -457,7 +530,9 @@
   let revealRecheckTimer = 0;
   let revealRecheckLeft = 0;
   let revealManualMarkAtStart = 0;
-  function scheduleRevealRecheck(why, fresh) {
+  let revealRecheckRange = false;
+  function scheduleRevealRecheck(why, fresh, allowRange) {
+    revealRecheckRange = !!allowRange;
     if (fresh) {
       revealManualMarkAtStart = geomManualScrollers.size;
       revealRecheckLeft = 3;
@@ -471,7 +546,7 @@
       // 锚定补偿的程序性回滚不算用户接管（复检正是为它
       // 设的）；用户接管恒有手势账，上行已停链。
       const sel = window.getSelection();
-      if (!sel || !sel.rangeCount || !sel.isCollapsed) return;
+      if (!sel || !sel.rangeCount || (!sel.isCollapsed && !revealRecheckRange)) return;
       const rect = caretFocusRect();
       if (!rect || (!rect.height && !rect.top && !rect.bottom)) return;
       const band = vvBand();
@@ -485,37 +560,54 @@
       }
       if (revealRecheckLeft <= 0) return;
       revealRecheckLeft -= 1;
-      ensureCaretVisible('geom-settle');
+      ensureCaretVisible('geom-settle', false, revealRecheckRange);
     }, 150);
   }
   let caretVisRaf = 0;
   let caretVisWhy = '';
   let caretVisIntent = false;
+  let caretVisRange = false;
   function requestCaretVisible(why) {
     // 只有光标意图触发清手动守卫账并复活编辑会话；工具栏
-    // vv 抖动、收键盘 vv 回涨、geom-settle 都不清账。
-    const intent = caretIntentOf(why);
+    // vv 抖动、收键盘 vv 回涨、geom-settle 都不清账。拖选
+    // 松手复检是一次性光标意图：认焦点端落点补推（含非
+    // 折叠选区），消费后即失效。
+    let intent = caretIntentOf(why);
+    let range = false;
+    if (why === 'selection' && selReleasePending) {
+      selReleasePending = false;
+      intent = true;
+      range = true;
+    }
     if (intent) {
       geomManualScrollers.clear();
       editSessionEnded = false;
     }
     caretVisWhy = why;
     caretVisIntent = caretVisIntent || intent;
+    caretVisRange = caretVisRange || range;
     if (caretVisRaf) return;
     caretVisRaf = requestAnimationFrame(() => {
       caretVisRaf = 0;
       const w = caretVisWhy;
       const it = caretVisIntent;
+      const rg = caretVisRange;
       caretVisWhy = '';
       caretVisIntent = false;
+      caretVisRange = false;
       syncKbVar();
-      ensureCaretVisible(w, it);
+      ensureCaretVisible(w, it, rg);
     });
   }
   bridgeDisposers.push(() => {
     if (caretVisRaf) cancelAnimationFrame(caretVisRaf);
     caretVisRaf = 0;
     caretVisWhy = '';
+    caretVisRange = false;
+    selPtrDown = false;
+    selPtrMoved = false;
+    selReleasePending = false;
+    revealRecheckRange = false;
     if (revealRecheckTimer) clearTimeout(revealRecheckTimer);
     revealRecheckTimer = 0;
     revealRecheckLeft = 0;

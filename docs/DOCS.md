@@ -103,13 +103,13 @@
 <<<<<<< HEAD
 <<<<<<< HEAD
 <<<<<<< HEAD
-## 三、历史归档：docs/reports/（674 份）与 docs/archive/（319 份）
+## 三、历史归档：docs/reports/（675 份）与 docs/archive/（319 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
 按文件名前缀分组。每组先给用途，组内逐份列文件名与一句话用途（= 各报告标题行原文，不再二次手写）。全量覆盖，不遗漏。报告结论状态随名录标注：被取代者标「→取代」指向承接报告，历史证据标「（历史证据）」（头注格式见 `DEVELOPMENT.md` 7.9）。
 
-### fix_* — 修复线（366 份）
+### fix_* — 修复线（367 份）
 
 单点缺陷或机制问题的定因、根治落码与防回归断言记录，是 reports 的主体。
 
@@ -461,6 +461,7 @@
 - `fix_web_search_restore_original_20261211.md` — Web 首页搜索恢复原有形态（2026-12-11）
 - `fix_web_secondary_text_aa.md` — 应用内次级文字对比度蚀线核查与根治（fix_web_secondary_text_aa，2026-12-01）
 - `fix_web_seed_import_toast_20261212.md` — Web 替换导入后种子篇复活根治 + iOS 模拟器 CI 连红定因（2026-12-12）
+- `fix_web_selection_reveal_conflict_20261219.md` — Web 上推与拖动选区冲突根治（线 AP，2026-12-19）
 - `fix_web_slash_head_mix_20261214.md` — Web 行首斜杠插入无法同行混排根治（2026-12-14）
 - `fix_web_slash_insert_reveal_20261217.md` — Web 斜杠插入图片占位卡回推不足根治（线 O，2026-12-17）
 - `fix_web_splash_icon_race_20261211.md` — Web 浅色开屏偶发深图标根治（2026-12-11）
