@@ -1,6 +1,7 @@
 # empty-note 模拟器景三跑卡 harness 根治（2026-12-15）
 
 > 状态：证据（2026-12-15）
+> 结论状态：历史证据
 
 根因：景入口挂首页 onAppear，每次关编辑回首页都重触发
 simScreenshotScene；empty-note 多例 runner 被新 runner 覆盖

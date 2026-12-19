@@ -1,6 +1,7 @@
 # 门禁治理：静态段三笔欠账补齐（fix_gate_static_coverage，2026-12-04）
 
 > 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+> 结论状态：现行
 
 分支 `chore/gate-static-coverage-20261204`（自 release/0.9.115 尖 3124df38 拉），产品代码零改动，改动面仅门禁本体：`verify_ios.d/11-g200-g217.sh`、`verify_ios_static_extract.py`（MANIFEST 注释）、`docs/REGISTRY_CHECKLIST.md`（登记指针）。
 

@@ -1,6 +1,7 @@
 # Actions ios-simulator 瓶颈根治（install+cargo，2026-12-11）
 
 > 状态：证据层历史记录（fix 报告）· 适用端 iOS · 最近核对 2026-12-11
+> 结论状态：已被 docs/reports/fix_ci_speed_20261213.md 取代
 
 基线：构建步 460s（cargo 66 crate 全编）、截图步 588s
 （boot+install+privacy 413s、8 景 169s），总约 18.3min

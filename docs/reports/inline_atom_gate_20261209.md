@@ -1,6 +1,7 @@
 # 行内原子旧版本降级止损门实测（任务 30，2026-12-09）
 
 > 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+> 结论状态：已被 docs/reports/inline_atom_gate_rerun_20261209.md 取代
 
 问题：引用+callout 行内原子一期（评估见任务 29 报告）若落盘为
 `paragraph.children` 内嵌 `{type:"quote",children:[{text}]}` /

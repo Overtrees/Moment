@@ -1,6 +1,7 @@
 # tree 探针「环境漂移」族逐件根治报告（2026-12-06）
 
 > 状态：证据层历史记录（修复账）· 适用端 Web · 最近核对 2026-12-06（2026-12-06 文档精简批自 deploy 分支/历史提交回收）
+> 结论状态：现行
 
 分支：`deploy/web-merge-batch7-20261205`。用户 2026-12-06 07:53 令：批七复跑翻红两件 + D-1 不许停在「定性漂移、登记待处置」，逐一根治。
 对象：probe_card_menu（长按拾起 no panel）、probe_undo_granularity（爆发文本落空 ""）、probe_bridge_input D-1（点击空块后 activeElement=BODY、键入落空）。
