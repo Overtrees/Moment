@@ -1,6 +1,7 @@
 # 定因报告：0.9.113 装机 export_probe 五红（56/61）逐项定因 + 打印管线行为总账（fix_pdf_probe_diagnosis）
 
 > 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-03）
+> 结论状态：已被 docs/reports/plan_pdf_selfdraw_20261204.md 取代
 
 日期：2026-12-04。分支：`fix/pdf-probe-observability-20261204`（基点 `release/0.9.113` 尖 `9dcf2fc1`，工作区 Moment-pdfdiag）。归 0.9.114 队列。
 触发：0.9.113 装机桥验（2026-12-04 15:01，原始输出 /tmp/ep_out.json）56/61，五红：pdf_bg_color、pdf_text_body、pdf_text_controls、pdf_visual_body、pdf_long_tail。已闭合面（pdf_made/pdf_long_made/pdf_long_pages/pdf_pages/pdf_text_title/pdf_images 全绿 + 用户真机实篇导出成功）不在本报告范围。

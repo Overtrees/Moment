@@ -1,6 +1,7 @@
 # Web 导出待办行对齐（fix_web_export_todo_align_20261204）
 
 > 状态：证据层历史记录 · 最近核对 2026-12-06（2026-12-06 主干合并批补标注）
+> 结论状态：现行
 
 > Web 分支：`fix/web-export-todo-align-20261204`（基点 = 生产戳 acd6ab92cb 对应仓内 HEAD `e5a8550d`）。归批六，部署由主线统一执行，本线不自合不自部署。派生自原生待办几何线留账（fix_export_todo_inset_20261204 §8）。
 

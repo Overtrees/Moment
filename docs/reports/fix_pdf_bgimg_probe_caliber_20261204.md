@@ -1,6 +1,7 @@
 # PDF 背景覆盖探针采样口径定因与根治（fix_pdf_bgimg_probe_caliber_20261204）
 
 > 状态：证据层记录——本线定因与修复的落码账，形成于落码时点；装机判读以 §5 确认清单为准，现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。
+> 结论状态：现行
 > 分支：`fix/pdf-bgimg-probe-caliber-20261204`（基点 feat/pdf-selfdraw-20261204 尖 b50accca，探针基线在此），归 0.9.114 队列。
 > 触发：2026-12-04 16:18 自绘小样包装机桥跑 export_probe——pdf_bgimg_made ✓，但 pdf_bgimg_cover_bottom match=0/36、pdf_bgimg_cover_right match=0/12 全灭，Diag 行 `EXPORT pdf bgcover bottom=0/36 right=0/12`；负对照 pdf_bgimg_absent_control 亦 FAIL 且 flat=0/36、tinted=0/36（无图长夹具页底采样既非平色也非合成色，采样面本身可疑）。同日 16:20 用户在同包上重导其实篇（带自定义背景图）确认背景图已正常全页覆盖——ff45912e 修复在真实文档路径 proven 生效（其后用户补充判读：该结论适用于长篇实篇；短篇半白为另一产品问题、另线处置，与本线量测面互不替代，见 §6 边界）。
 
