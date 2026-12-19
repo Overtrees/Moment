@@ -2210,6 +2210,7 @@ for frag in ("right: calc(48px + var(--rail-safe-right) - var(--chrome-fab) / 2)
              ".about-contact .about-val { white-space: nowrap; }",
              "@container (min-width: 424px) {",
              ".recycle-entries, .gesture-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px;",
+             ".recycle-body.empty { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }",
              "@container (min-width: 420px) {",
              ".lang-group { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }",
              ".diag-export-btn { right: calc(48px + var(--rail-safe-right) - var(--chrome-fab) / 2);"):
@@ -2230,6 +2231,12 @@ for frag in ('div { class: "backup-groups"', 'div { class: "backup-main"', 'div 
 for frag in ('div { class: "diag-groups"', 'div { class: "diag-main"', 'div { class: "diag-side"'):
     if frag not in _main:
         bad("诊断页双列分组缺失: %s" % frag)
+# 线 AQ 回收空态双列接线：空态类在场（CSS 网格
+# 上方 frag 锁、rsx 空类此处锁；空集退回全宽堆
+# 叠即红）。
+_rec = read("src/recycle.rs")
+if '"recycle-body empty"' not in _rec:
+    bad("回收空态双列类缺失")
 
 if not fail:
     print("✓ §39 图片页标题 12 字截断（Diag 记全名）+ 导出兜底 margin 对齐 + 死令牌 11 枚清零 + 内联样式 9 处迁全局表且普查棘轮在位")

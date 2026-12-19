@@ -540,6 +540,38 @@ pub(crate) fn RecycleBinView(
             diag::trace("RECYCLE", &format!("enter n={entry_count}"));
         }
     });
+    // 双列决策行（线 AQ）：入页量测容器内容宽与
+    // 条目网格实际 display，判据镜像 panels.css
+    // @container 424（2×202+20 与 iOS
+    // recycleColumns 同谓词）；真机日志可逐面读
+    // 双列是否落定。
+    let mut layout_logged = use_signal(|| false);
+    use_effect(move || {
+        if closing || *layout_logged.read() {
+            return;
+        }
+        layout_logged.set(true);
+        if let Some(raw) = diag::batch(
+            "(()=>{const pc=document.querySelector('.recycle-page .page-content');\
+             if(!pc)return '';const cs=getComputedStyle(pc);\
+             const w=pc.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);\
+             const en=document.querySelector('.recycle-entries');\
+             const d=en?getComputedStyle(en).display:'none';\
+             return [Math.round(w),d].join(' ');})()",
+        ) {
+            let mut it = raw.split_whitespace();
+            let usable: i64 = it.next().and_then(|v| v.parse().ok()).unwrap_or(0);
+            let disp = it.next().unwrap_or("?");
+            diag::log(
+                "RECYCLE",
+                &format!(
+                    "layout twoCol={} usable={usable} display={disp} empty={} src=recycle",
+                    if usable >= 424 { 1 } else { 0 },
+                    if entry_count == 0 { 1 } else { 0 }
+                ),
+            );
+        }
+    });
 
     // 勾选集与行集对账（派生）：失效 id 不计入呈现与
     // 动作目标（对齐原生 pruneSelection 的可观测语义）。
@@ -694,7 +726,16 @@ pub(crate) fn RecycleBinView(
             }
             div { class: "{content_class} cq",
                 div {
-                    class: if is_selecting { "recycle-body selecting" } else { "recycle-body" },
+                    // 空态类（线 AQ）：宽档概要卡与空
+                    // 态卡并排入双列网格（对齐 iOS
+                    // SPB-2），窄档堆叠逐值不变。
+                    class: if is_selecting {
+                        "recycle-body selecting"
+                    } else if entries.is_empty() {
+                        "recycle-body empty"
+                    } else {
+                        "recycle-body"
+                    },
                     // [218] 概要卡（用户 2026-12-07 裁定形态）：
                     // 容量行、分隔线、自动清理行（右侧绿色
                     // toggle，复用编辑器开关轨道/钮、开态走
