@@ -370,6 +370,7 @@ CUR_LAYER = [
     "docs/retrospect-2026-11-21-27.md",
     "docs/retrospect-2026-11-25-12-02.md",
     "docs/retrospect-2026-12-03-06.md",
+    "docs/retrospect-2026-12-17-19.md",
     "rust/apps/storage-worker/PHASE2_REPORT.md",
     "rust/apps/storage-worker/PHASE3_DESIGN.md",
     "rust/apps/storage-worker/PHASE3_REPORT.md",
@@ -759,7 +760,7 @@ else:
 # 主线将开关置 True 切全量强制。CI 浅检出无 HEAD~1
 # 时变更集为空、只警告——本地提交前跑本门是改动
 # 强制的主执法点，全量强制后此限自动消失。
-D8_STRICT_STOCK = False
+D8_STRICT_STOCK = True
 # 点名豁免（逐条点名 + 理由，收口后移除）：
 D8_EXEMPT = {
     # 出包线收尾中：验证节待回填，头注随 1.3.9 收口
@@ -816,7 +817,7 @@ for p in sorted((ROOT / "docs" / "reports").glob("*.md")):
         d8_bad.append(
             f"{rel}（新增/改动报告缺结论状态头注，"
             f"格式见 DEVELOPMENT 7.9）")
-    elif D8_STRICT_STOCK:
+    elif D8_STRICT_STOCK and p.name not in D8_EXEMPT:
         d8_bad.append(f"{rel}（存量报告缺结论状态头注）")
     else:
         d8_missing_stock += 1
@@ -831,8 +832,8 @@ else:
           f"取代目标全部实存")
 if d8_missing_stock:
     print(f"⚠ 报告结论状态：存量 {d8_missing_stock} 份缺头注"
-          f"（批 D 补标中，只警告不判红；批 D 收口后"
-          f"D8_STRICT_STOCK 置 True 切全量强制）")
+          f"（点名豁免中，只警告不判红；豁免件补标后"
+          f"移除 D8_EXEMPT 对应条目）")
 
 if fail:
     print("再生：一键再生计数/清单 → bash scripts/regen_counts.sh（线 AB）")
