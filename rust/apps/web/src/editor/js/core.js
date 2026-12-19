@@ -270,7 +270,13 @@
     selPtrDown = false;
     selPtrMoved = false;
     const sel = window.getSelection();
-    if (sel && sel.rangeCount && sel.focusNode && root.contains(sel.focusNode)) {
+    // 松手复检只认松手时选区非折叠（拖选/长按成选落点）。
+    // 块拖动拾起清选区、落点时选区折叠，不触发复检滚动
+    // （落位帧差门）；拖选回折叠的落点由折叠光标意图路径
+    // 覆盖，不需复检。
+    const rangeNow = !!(sel && sel.rangeCount && !sel.isCollapsed
+      && sel.focusNode && root.contains(sel.focusNode));
+    if (rangeNow) {
       selReleasePending = true;
       requestCaretVisible('selection');
     }
