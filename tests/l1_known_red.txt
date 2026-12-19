@@ -7,8 +7,7 @@
 # 2026-12-19 线 AQ 登记 probe_idb_split 环境红，同日线 AP
 # 复跑转绿（verify_live TMPDIR 档全绿 + 独立双跑 ALL
 # PASS）删行，现无登记红。
-# 2026-12-20 线 AU 部署复证登记 probe_drag_sort 环境红：同签名
-# （拖A 后落盘序/撤销后顺序两项）在归档 112719268b、8a0e8b4e9d、
-# ac7567c632 三档复跑同红，非 AU/AS/AP 回归；拖拽落点时序面待专线
-# 定因，修复后删行。
-probe_drag_sort.mjs
+# 2026-12-20 线 AV 定因根治 probe_drag_sort 环境红：探针
+# 终点落入边缘自动滚动带、固定视口 Y 随滚动漂移槽位，
+# 伺服锚定内容坐标后全绿删行（账见
+# docs/reports/fix_drag_sort_20261220.md），现无登记红。

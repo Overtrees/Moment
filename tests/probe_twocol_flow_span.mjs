@@ -397,16 +397,26 @@ async function dragBlock(fromBid, toBid, where = 'after') {
   await page.mouse.down();
   await page.waitForTimeout(380);
   const targetY = where === 'before' ? to.top + 3 : to.bottom - 3;
+  // 内容坐标锚（线 AV 同型）：落点槽位由指针内容坐标决
+  // 定，终点落入边缘自动滚动带时固定视口 Y 静止等待会
+  // 随滚动漂移槽位；终段伺服钉回目标内容坐标再松手
+  //（伺服同时给 rAF 落点落定的时间窗）。
+  const scrollSumOf = () => page.evaluate((b) => {
+    const body = document.querySelector('.editor-body');
+    const el = document.querySelector(`[data-wrapbid="${b}"], [data-bid="${b}"]`);
+    const col = el?.closest('.editor-column');
+    return window.scrollY + (body?.scrollTop || 0) + (col?.scrollTop || 0);
+  }, toBid);
+  const contentY = targetY + (await scrollSumOf());
   const steps = 14;
   for (let i = 1; i <= steps; i++) {
     await page.mouse.move(from.cx + (to.cx - from.cx) * (i / steps), from.cy + (targetY - from.cy) * (i / steps));
     await page.waitForTimeout(30);
   }
-  // 松手前落定：桥落点由 rAF 循环按最新指针位算（最近单
-  // 元 + 中点判前后），末步指针刚到、目标未落定时松手会
-  // 吃上一帧的竞争结果（F7c 对角相邻单元 it1/p6 实测偏
-  // 一格）；停 250ms 让落点在最终位（目标单元内、距 0）
-  await page.waitForTimeout(250);
+  for (let i = 0; i < 10; i++) {
+    await page.mouse.move(to.cx, contentY - (await scrollSumOf()));
+    await page.waitForTimeout(40);
+  }
   await page.mouse.up();
   await page.waitForTimeout(1000);
   return true;

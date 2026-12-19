@@ -161,6 +161,15 @@ async function mouseDrag(page, fromBid, toBid, toHalf /* 'top'|'bottom' */, samp
   const kind = await unitKindOf(page, fromBid);
   const to = await unitRect(page, toBid);
   const targetY = toHalf === 'top' ? to.top + 3 : to.bottom - 3;
+  // 目标内容坐标锚（线 AV）：rect 读取时刻的滚动总和，
+  // 终段伺服据此把视口 Y 换算回同一内容位（见下方）。
+  const scrollSumOf = () => page.evaluate((b) => {
+    const body = document.querySelector('.editor-body');
+    const el = body?.querySelector(`[data-bid="${b}"], [data-wrapbid="${b}"]`);
+    const col = el?.closest('.editor-column');
+    return window.scrollY + (body?.scrollTop || 0) + (col?.scrollTop || 0);
+  }, toBid);
+  const contentY = targetY + (await scrollSumOf());
   if (sampleSettle) {
     await page.evaluate((b) => {
       window.__ds = [];
@@ -214,12 +223,20 @@ async function mouseDrag(page, fromBid, toBid, toHalf /* 'top'|'bottom' */, samp
     await page.mouse.move(from.cx + (to.cx - from.cx) * (i / steps), from.cy + (targetY - from.cy) * (i / steps));
     await page.waitForTimeout(30);
   }
-  // 落点落定：computeTarget 认拾起时缓存 rect（metaRectNow），
-  // 终点须用拖前 targetY；松手前再发一次并等两帧，让
-  // rAF stepDrag 消费最终指针位（高负载下 move 事件
-  // 合并会使松手时 target 滞后一槽，8816aba79c 实测）。
-  await page.mouse.move(to.cx, targetY);
-  await page.waitForTimeout(200);
+  // 落点落定（线 AV 定因）：computeTarget 认拾起缓存 rect
+  // + 累计滚动量，即落点槽位由指针的内容坐标决定。终点
+  // 若落在边缘自动滚动带（64px）内，固定视口 Y 静止等
+  // 待会让页面持续滚动、内容坐标下行、槽位前移一槽
+  // （拖 A 实测 targetY=792/800，等待期滚动 228px 后落
+  // tc05 后而非 tc04 后；FLIP 空档与落盘一致、产品自洽，
+  // 属探针瞄准未锚定内容坐标）。故终段伺服：每帧按
+  // 当前滚动总和把指针钉回目标内容坐标，滚动收敛后槽
+  // 位即瞄准槽位，再松手。断言仍只认落盘序与瞄准槽位
+  // 一致（锁行为），伺服只改驱动坐标系。
+  for (let i = 0; i < 10; i++) {
+    await page.mouse.move(to.cx, contentY - (await scrollSumOf()));
+    await page.waitForTimeout(40);
+  }
   await page.mouse.up();
   await page.waitForTimeout(900);
   if (sampleSettle) {
