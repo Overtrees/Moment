@@ -291,9 +291,15 @@ extension ListView {
                 }
                 // 形态切换/行移除时清帧：陈旧帧
                 // （如列表全宽帧）残留会污染网格
-                // 左滑候选命中。
+                // 左滑候选命中。只清自己写下的
+                // 帧：重排动画同 id 新格先写新
+                // 帧时旧格消失不得误清。
                 .onDisappear {
-                    rowFrameStore.frames[memo.id] = nil
+                    if rowFrameStore.frames[memo.id]
+                        == geo.frame(in: .global) {
+                        rowFrameStore.frames[memo.id]
+                            = nil
+                    }
                 }
         })
     }

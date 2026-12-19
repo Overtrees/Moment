@@ -641,7 +641,15 @@ struct MultiListRowTail: ViewModifier {
                         frameStore.frames[memo.id] = f
                     }
                     .onDisappear {
-                        frameStore.frames[memo.id] = nil
+                        // 只清自己写下的帧：行重排/
+                        // 删除动画中同 id 新格先写
+                        // 新帧、旧格后消失时不得误
+                        // 清新帧（帧通道竞态）。
+                        if frameStore.frames[memo.id]
+                            == geo.frame(in: .global) {
+                            frameStore.frames[memo.id]
+                                = nil
+                        }
                     }
             })
             // 选中高亮挂卡面形状层（Selection-
