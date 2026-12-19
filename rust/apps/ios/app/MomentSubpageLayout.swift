@@ -1,6 +1,49 @@
 import Foundation
 import SwiftUI
 
+// ── 子页骨架标题胶囊（SZ216 拆分：自
+// MomentSettings.swift 迁入子页令牌文件，纯搬
+// 移零行为变更） ─────────────────────────
+// ── 子页骨架（Web 口径：左上玻璃返回圆钮 + 居中紧凑标题
+// 胶囊 + 内容 81 顶距） ─────────────────────────────
+struct CompactTitle: View {
+    var text: String
+    // 字体代次观察 + hub 派生喂点（fix_home_font_
+    // hub_follow：设置族同宿面，与 ListView 同式）。
+    @ObservedObject private var fontHub = FontHub.shared
+    // 语义字体喂点（fix_dynamic_type_follow 沿革）：
+    // headline = body 尺寸 + 粗体字重。
+    private var f17: CGFloat {
+        FontFactory.scaledSize(17, style: .body)
+            * SubpageLayout.tier.chromeScale
+    }
+    @ObservedObject private var duo = DuoChrome.shared
+    var body: some View {
+        Text(text)
+            // 单行不折（Web .page-title.compact 的
+            // nowrap 口径）：长名横向溢出由外层居中承
+            // 载。此前漏设，长文件名在胶囊内折成多行
+            // ——用户实报的图片页标题异形（排查 #2 只
+            // 对了「无截断」一半、漏了 nowrap 一半）。
+            .lineLimit(1)
+            .font(FontFactory.font(size: f17, weight: .bold))
+            .tracking(-0.3)
+            .foregroundStyle(T.textMain)
+            .padding(.horizontal,
+                     16 * SubpageLayout.tier.chromeScale)
+            .padding(.vertical,
+                     6 * SubpageLayout.tier.chromeScale)
+            // 材质档（Web .page-title.compact =
+            // --glass-overlay，base.css:85-111）：
+            // overlay 档（overlayCard），此前误用
+            // glassCard 内容档（B4 登记项；各子页
+            // 经 ChromeView 共用同一组件、Web 同
+            // 为 overlay，一并对齐）。
+            .overlayCard(radius: Radius.panelS)
+    }
+}
+
+
 // ── 子页大屏布局单点（fix_subpages_bigscreen_ios）──
 // 设置族/回收/诊断/日志/救援等子页此前只有 720
 // 居中钳一档：内容列居中了，但页头返回钮仍贴屏

@@ -3010,7 +3010,7 @@ for fn, src in files.items():
 SPOTS = [
     ("MomentEditorHeader.swift",
      '.accessibilityLabel(Lang.t("editor.avatar_aria"))'),
-    ("MomentDiagView.swift",
+    ("MomentSettings.swift",
      '.accessibilityLabel(Lang.t("common.back_aria"))'),
     ("MomentHomeHeader.swift", 'Lang.t("a11y.home_avatar")'),
     ("MomentHomeHeader.swift", 'Lang.t("empty.clear_search")'),

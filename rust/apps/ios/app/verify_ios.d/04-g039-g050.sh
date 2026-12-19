@@ -33,11 +33,11 @@ if census @f "$EVIEWALL" 'min(max(x, 12), max(12, viewW - panelW - 12))' P '> ge
 else
   bad "IPAD39-4 菜单锚定或视口钳制漂移"
 fi
-# IPAD39-5 DiagLogPage 设计形态：日志卡全宽全高帧（段内 ≥1）+ 页眉 46 命中方成对（段内恰2 = 返回钮
-# + 导出图标钮，用户 2026-11-28 改判导出由文字胶囊改图标、与返回同形态）——宽屏批刻意排除的全宽形态，
+# IPAD39-5 DiagLogPage 设计形态：日志卡全宽全高帧（段内 ≥1）+ 页眉 46 命中方（段内恰1 = 导出图标钮；
+# 返回钮归 ChromeView 单点，线 AI 页头入骨架后段内不再自持）——宽屏批刻意排除的全宽形态，
 # 不许被收窄居中批误伤。
 SEG39=$(awk '/^struct DiagLogPage/,/func exportAll/' "$DIAGVIEW")
-if census @e SEG39 "$SEG39" 'maxWidth: .infinity, maxHeight: .infinity' '>=1' 'width: 46' =2 'chromeScale' '>=2'; then
+if census @e SEG39 "$SEG39" 'maxWidth: .infinity, maxHeight: .infinity' '>=1' 'width: 46' =1 'chromeScale' '>=2'; then
   ok "IPAD39-5 DiagLogPage 全宽日志卡 + 页眉钮成对随档缩放守恒"
 else
   bad "IPAD39-5 DiagLogPage 形态漂移（全宽卡或页眉钮）"
@@ -66,10 +66,10 @@ fi
 # 改判（2026-12-09 子页/Duo 大屏批实测 9 处逐处点名：DiagLog 返回/
 # 导出 2 + 子页页头返回 1 + 导出面板返回/占位 2 + 编辑页眉返回/
 # 完成胶囊三段 4；46 基准守恒、缩放只经 chromeScale 令牌）。
-if census @+ =9 'width: 46' @f "$SRC" @f "$DIAGVIEW" @f "$SETALL" @f "$EVIEWALL" @.; then
-  ok "IPAD39-8 命中 46 基准九处守恒（随档缩放经令牌）"
+if census @+ =8 'width: 46' @f "$SRC" @f "$DIAGVIEW" @f "$SETALL" @f "$EVIEWALL" @.; then
+  ok "IPAD39-8 命中 46 基准八处守恒（随档缩放经令牌）"
 else
-  bad "IPAD39-8 命中 46 基准计数漂移（须恰 9）"
+  bad "IPAD39-8 命中 46 基准计数漂移（须恰 8）"
 fi
 
 echo "[40] 备份小批（BK-1 契约拆分 / BK-2 死字段清理 / BK-3 toast 后移，定案 impl_backup_tail.md）"

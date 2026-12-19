@@ -1075,8 +1075,8 @@ echo "[109] 上帝文件拆分 B11（refactor_godfile_split：段 37–42 设置
 # 恒恰一（回迁或复制第二份皆红）。WeatherView 去向定判：随设置族入本文件（设置页导航引用与各
 if census @f "$SRC" 'struct CompactTitle' =0 'struct SettingsView' =0 'struct BackupView' =0 \
    'struct GesturesView' =0 'struct WeatherView' =0 'struct LanguageView' =0 @f "$SETALL" \
-   'struct CompactTitle' =1 'struct SettingsView' =1 'struct BackupView' =1 'struct GesturesView' =1 \
-   'struct WeatherView' =1 'struct LanguageView' =1; then
+   'struct CompactTitle' =0 'struct SettingsView' =1 'struct BackupView' =1 'struct GesturesView' =1 \
+   'struct WeatherView' =1 'struct LanguageView' =1 @f MomentSubpageLayout.swift 'struct CompactTitle' =1; then
   ok "GS109-1 设置族单点落位（原文件段锚零残留 + 新文件定义恰一）"
 else
   bad "GS109-1 拆分落位漂移（SRC SettingsView 定义=$(grep -c 'struct SettingsView' "$SRC") SETVIEWS=$(grep -c 'struct SettingsView' "$SETALL")）"
