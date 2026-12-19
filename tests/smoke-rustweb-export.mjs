@@ -248,6 +248,12 @@ for (const format of ['pdf', 'markdown', 'html']) {
   await page.waitForSelector('.editor-export-panel', { timeout: 8000 });
   await page.waitForTimeout(400);
   await page.click(`[data-export-format="${format}"]`);
+  // 线 AS：MD/HTML 点按进子面板（形态/压缩），点导出钮才出文件。
+  if (format !== 'pdf') {
+    await page.waitForSelector('.export-go', { timeout: 8000 });
+    ok(`${format} 子面板在位`, await page.locator('.export-opt-group').count() >= 2);
+    await page.click('.export-go');
+  }
   await page.waitForTimeout(1800);
   if (format === 'pdf') {
     const cap = await page.evaluate(() => ({ seq: window.__seq, html: window.__exportHtml }));
@@ -286,6 +292,61 @@ for (const format of ['pdf', 'markdown', 'html']) {
   }
   await healthCheck(page, format, s0);
   ok(`${format} 全程无 pageerror`, errors.length === 0, errors.slice(0, 2).join(' | '));
+  await ctx.close();
+}
+
+// ---------- 线 AS：压缩子面板真路径 ----------
+// 行为锁：默认关导出 PNG 原图；体积优先+WebP
+// 后 PNG 截图类无损转 WebP（引用 mime 变、
+// 体积不增）；选项落盘（localStorage 键在位）；
+// PDF 路径不受选项影响（恒 PNG 原图）。
+{
+  const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true });
+  const page = await ctx.newPage();
+  await importAndOpen(page);
+  async function openMdSub() {
+    await page.click('.editor-fab.right');
+    await page.waitForSelector('.editor-menu-panel', { timeout: 8000 });
+    await page.locator('.editor-menu-panel .menu-item', { hasText: '导出' }).first().click();
+    await page.waitForSelector('.editor-export-panel', { timeout: 8000 });
+    await page.waitForTimeout(300);
+    await page.click('[data-export-format="markdown"]');
+    await page.waitForSelector('.export-go', { timeout: 8000 });
+  }
+  async function lastMd() {
+    return await page.evaluate(async () => {
+      const b = window.__blobs[window.__blobs.length - 1];
+      return b ? await b.text() : '';
+    });
+  }
+  await openMdSub();
+  await page.click('.export-go');
+  await page.waitForTimeout(1500);
+  const mdOff = await lastMd();
+  ok('AS 默认关 PNG 原图', /data:image\/png;base64,/.test(mdOff) && !mdOff.includes('data:image/webp'));
+  await openMdSub();
+  // 体积优先（第三个档位钮）→ 格式默认 JPEG，改选 WebP。
+  await page.locator('.export-opt-group .seg-btn', { hasText: '体积优先' }).click();
+  await page.locator('.export-opt-group .seg-btn', { hasText: 'WebP' }).click();
+  const persisted = await page.evaluate(() => localStorage.getItem('moment_export_image_opts_v1'));
+  ok('AS 选项落盘', !!persisted && persisted.includes('compact') && persisted.includes('webp'), persisted || '');
+  await page.click('.export-go');
+  await page.waitForTimeout(2500);
+  const mdCompact = await lastMd();
+  ok('AS 体积优先 WebP 引用', mdCompact.includes('data:image/webp;base64,'));
+  ok('AS 压缩体积不增', mdCompact.length <= mdOff.length, `${mdCompact.length} vs ${mdOff.length}`);
+  // PDF 保真：选项开着时 PDF 文档仍 PNG 原图。
+  await page.click('.editor-fab.right');
+  await page.waitForSelector('.editor-menu-panel', { timeout: 8000 });
+  await page.locator('.editor-menu-panel .menu-item', { hasText: '导出' }).first().click();
+  await page.waitForSelector('.editor-export-panel', { timeout: 8000 });
+  await page.waitForTimeout(300);
+  await page.click('[data-export-format="pdf"]');
+  await page.waitForTimeout(1800);
+  const pdfHtml = await page.evaluate(() => window.__exportHtml || '');
+  ok('AS PDF 恒原图', pdfHtml.includes('data:image/png') && !pdfHtml.includes('data:image/webp'));
+  // 复位关，避免污染后续段（新 context 本不共享，仍显式复位）。
+  await page.evaluate(() => localStorage.removeItem('moment_export_image_opts_v1'));
   await ctx.close();
 }
 

@@ -90,6 +90,8 @@ ok('export panel has MD/HTML/PDF', expText.includes('Markdown') && expText.inclu
 ok('export panel has MD bundle', expText.includes('Markdown 资产包'));
 const dlPromise = page.waitForEvent('download', { timeout: 15000 });
 await page.locator('.editor-export-choice[data-export-format="markdown"]').click();
+await page.waitForSelector('.export-go', { timeout: 8000 });
+await page.click('.export-go');
 const dl = await dlPromise;
 await dl.saveAs('/tmp/note-export.md');
 const md = await import('node:fs').then((fs) => fs.readFileSync('/tmp/note-export.md', 'utf8'));

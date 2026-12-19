@@ -361,10 +361,22 @@ pub(super) fn MenuLayer(
     // core 估算单源判定，MD 行明细文案据此引导
     // 资产包；判定记 Diag 决策行。
     let mut md_recommend = use_signal(|| false);
+    let mut export_sub = use_signal(|| 0u8);
+    let mut img_opts = use_signal(|| {
+        crate::editor::export::load_export_image_options()
+    });
+    let mut md_form_bundle = use_signal(|| false);
+    let mut md_form_user = use_signal(|| false);
+    let mut set_img_opts = move |opts: moment_core::ExportImageOptions| {
+        crate::editor::export::store_export_image_options(opts);
+        img_opts.set(opts);
+    };
+
     {
         let doc_sig = doc;
         use_effect(move || {
             if *show_export.read() {
+                export_sub.set(0);
                 let d = doc_sig.read().clone();
                 spawn(async move {
                     let (bytes, recommend) =
@@ -381,11 +393,11 @@ pub(super) fn MenuLayer(
             }
         });
     }
-    let md_detail_text = crate::i18n::t(if *md_recommend.read() {
-        "export.md_large_detail"
-    } else {
-        "export.md_detail"
-    });
+    let md_detail_text = crate::i18n::t("export.md_detail");
+    // 导出子面板（线 AS）：MD/HTML 入口合并——
+    // 点格式进子面板选形态/压缩/格式再导出；
+    // 选项持久化同源（load/store 单点），超阈
+    // 值时形态默认资产包（用户改选记 src=user）。
     // 全关关闭中（遮挡续修）：命中即刻释放——遮罩在卸载
     // 计时落定前不再拦截点按，计时停摆也锁不住页面；回
     // 菜单的关闭不释放（菜单仍在场，遮罩归菜单所有）。
@@ -457,9 +469,12 @@ pub(super) fn MenuLayer(
             } else {
                 t.trim().to_string()
             };
+            let image_opts = *img_opts.read();
+            let form_src = if *md_form_user.read() { "user" } else { "default" };
             spawn(async move {
                 let files = collect_export_files(&d, &manifest_raw).await;
-                let md = memo_to_markdown(&eff_title, &d, &files, &manifest_raw);
+                let md = memo_to_markdown(&eff_title, &d, &files, &manifest_raw, image_opts);
+                diag::log("EDIT", &format!("export md form=single src={form_src} tier={} format={} src=export", image_opts.tier.as_str(), image_opts.format.as_str()));
                 download_text(
                     &moment_core::export_filename(&eff_title, "md", &crate::i18n::t("export.filename_fallback")),
                     &md,
@@ -489,9 +504,12 @@ pub(super) fn MenuLayer(
             } else {
                 t.trim().to_string()
             };
+            let image_opts = *img_opts.read();
+            let form_src = if *md_form_user.read() { "user" } else { "default" };
             spawn(async move {
                 let files = collect_export_files(&d, &manifest_raw).await;
-                let bundle = memo_to_markdown_asset_bundle(&eff_title, &d, &files, &manifest_raw, "assets/");
+                let bundle = memo_to_markdown_asset_bundle(&eff_title, &d, &files, &manifest_raw, "assets/", image_opts);
+                diag::log("EDIT", &format!("export md form=bundle src={form_src} tier={} format={} src=export", image_opts.tier.as_str(), image_opts.format.as_str()));
                 let md_name = moment_core::export_filename(&eff_title, "md", &crate::i18n::t("export.filename_fallback"));
                 match md_bundle_zip(&md_name, &bundle) {
                     Some(zip) => {
@@ -590,6 +608,8 @@ pub(super) fn MenuLayer(
             let ed_status2 = ed_status;
             let memo_id = memo_id.clone();
             let layout_anchor = layout_sig.read().clone();
+            let image_opts = *img_opts.read();
+            diag::log("EDIT", &format!("export html form=html tier={} format={} src=export", image_opts.tier.as_str(), image_opts.format.as_str()));
             spawn(async move {
                 let assets = collect_export_assets(&subtitle, &t).await;
                 // 快照缺失才需要附件表走模型渲染 fallback
@@ -608,6 +628,7 @@ pub(super) fn MenuLayer(
                     &files,
                     &manifest_att_names(&manifest_raw),
                     layout_anchor.as_ref(),
+                    image_opts,
                 );
                 let untitled = crate::i18n::t("editor.untitled");
                 let eff_title = if t.trim().is_empty() {
@@ -698,6 +719,7 @@ pub(super) fn MenuLayer(
                 } else {
                     std::collections::HashMap::new()
                 };
+                // PDF 恒原图保真（线 AS）：打印链传关。
                 let html = doc_to_html(
                     &t,
                     &d,
@@ -708,6 +730,7 @@ pub(super) fn MenuLayer(
                     &files,
                     &manifest_att_names(&manifest_raw),
                     layout_anchor.as_ref(),
+                    moment_core::ExportImageOptions::default(),
                 );
                 diag::log("EDIT", &format!("export pdf doc {}B", html.len()));
                 // 原版 printAfterImages 口径：document.open 后
@@ -775,13 +798,25 @@ pub(super) fn MenuLayer(
                                 button {
                                     class: "export-back",
                                     aria_label: "{crate::i18n::t(\"export.back_aria\")}",
-                                    onclick: move |_| animate_export_close(show_export, export_closing, menu_open, export_gen, export_anim, export_to_menu, true),
+                                    onclick: move |_| {
+                                        if *export_sub.read() > 0 {
+                                            export_sub.set(0);
+                                        } else {
+                                            animate_export_close(show_export, export_closing, menu_open, export_gen, export_anim, export_to_menu, true);
+                                        }
+                                    },
                                     dangerous_inner_html: "{crate::icons::back_markup()}",
                                 }
                                 div { class: "export-title", "{crate::i18n::t(\"export.title\")}" }
                             }
+                            if *export_sub.read() == 0 {
                             div { class: "export-choices",
-                                button { class: "editor-export-choice", onclick: export_md,
+                                button { class: "editor-export-choice",
+                                    onclick: move |_| {
+                                        md_form_bundle.set(*md_recommend.read());
+                                        md_form_user.set(false);
+                                        export_sub.set(1);
+                                    },
                                     "data-export-format": "markdown",
                                     aria_label: "{crate::i18n::tf(\"export.as\", &[(\"label\", &crate::i18n::t(\"export.md\"))])}",
                                     span { class: "export-badge", "MD" }
@@ -791,17 +826,8 @@ pub(super) fn MenuLayer(
                                     }
                                     span { class: "export-chevron", "›" }
                                 }
-                                button { class: "editor-export-choice", onclick: export_md_bundle,
-                                    "data-export-format": "markdown-bundle",
-                                    aria_label: "{crate::i18n::tf(\"export.as\", &[(\"label\", &crate::i18n::t(\"export.md_bundle\"))])}",
-                                    span { class: "export-badge sm", "ZIP" }
-                                    span { class: "export-copy",
-                                        span { class: "export-label", "{crate::i18n::t(\"export.md_bundle\")}" }
-                                        span { class: "export-detail", "{crate::i18n::t(\"export.md_bundle_detail\")}" }
-                                    }
-                                    span { class: "export-chevron", "›" }
-                                }
-                                button { class: "editor-export-choice", onclick: export_html,
+                                button { class: "editor-export-choice",
+                                    onclick: move |_| export_sub.set(2),
                                     "data-export-format": "html",
                                     aria_label: "{crate::i18n::tf(\"export.as\", &[(\"label\", &crate::i18n::t(\"export.html\"))])}",
                                     span { class: "export-badge", "<>" }
@@ -821,6 +847,94 @@ pub(super) fn MenuLayer(
                                     }
                                     span { class: "export-chevron", "›" }
                                 }
+                            }
+                            } else {
+                            div { class: "export-choices",
+                                if *export_sub.read() == 1 && *md_recommend.read() {
+                                    span { class: "export-opt-guide", "{crate::i18n::t(\"export.large_guide\")}" }
+                                }
+                                if *export_sub.read() == 1 {
+                                div { class: "export-opt-group",
+                                    span { class: "export-opt-title", "{crate::i18n::t(\"export.md\")}" }
+                                    div { class: "seg-row export-seg-wrap",
+                                        button {
+                                            class: if !*md_form_bundle.read() { "seg-btn sel" } else { "seg-btn" },
+                                            onclick: move |_| { md_form_bundle.set(false); md_form_user.set(true); },
+                                            "{crate::i18n::t(\"export.form_single\")}"
+                                        }
+                                        button {
+                                            class: if *md_form_bundle.read() { "seg-btn sel" } else { "seg-btn" },
+                                            onclick: move |_| { md_form_bundle.set(true); md_form_user.set(true); },
+                                            "{crate::i18n::t(\"export.form_bundle\")}"
+                                        }
+                                    }
+                                    span { class: "export-opt-detail",
+                                        if *md_form_bundle.read() { "{crate::i18n::t(\"export.form_bundle_detail\")}" } else { "{crate::i18n::t(\"export.form_single_detail\")}" }
+                                    }
+                                }
+                                }
+                                div { class: "export-opt-group",
+                                    span { class: "export-opt-title", "{crate::i18n::t(\"export.compress\")}" }
+                                    div { class: "seg-row export-seg-wrap",
+                                        button {
+                                            class: if img_opts.read().tier == moment_core::ExportImageTier::Off { "seg-btn sel" } else { "seg-btn" },
+                                            onclick: move |_| set_img_opts(moment_core::ExportImageOptions { tier: moment_core::ExportImageTier::Off, format: img_opts.read().format }),
+                                            "{crate::i18n::t(\"export.compress_off\")}"
+                                        }
+                                        button {
+                                            class: if img_opts.read().tier == moment_core::ExportImageTier::HighFidelity { "seg-btn sel" } else { "seg-btn" },
+                                            onclick: move |_| set_img_opts(moment_core::ExportImageOptions { tier: moment_core::ExportImageTier::HighFidelity, format: moment_core::ExportImageTier::HighFidelity.default_format() }),
+                                            "{crate::i18n::t(\"export.compress_high\")}"
+                                        }
+                                        button {
+                                            class: if img_opts.read().tier == moment_core::ExportImageTier::Compact { "seg-btn sel" } else { "seg-btn" },
+                                            onclick: move |_| set_img_opts(moment_core::ExportImageOptions { tier: moment_core::ExportImageTier::Compact, format: moment_core::ExportImageTier::Compact.default_format() }),
+                                            "{crate::i18n::t(\"export.compress_compact\")}"
+                                        }
+                                    }
+                                    span { class: "export-opt-detail",
+                                        match img_opts.read().tier {
+                                            moment_core::ExportImageTier::Off => crate::i18n::t("export.compress_off_detail"),
+                                            moment_core::ExportImageTier::HighFidelity => crate::i18n::t("export.compress_high_detail"),
+                                            moment_core::ExportImageTier::Compact => crate::i18n::t("export.compress_compact_detail"),
+                                        }
+                                    }
+                                }
+                                div { class: "export-opt-group",
+                                    div { class: "seg-row export-seg-wrap",
+                                        button {
+                                            class: if img_opts.read().format == moment_core::ExportImageFormat::Jpeg { "seg-btn sel" } else { "seg-btn" },
+                                            disabled: !img_opts.read().compress_enabled(),
+                                            onclick: move |_| set_img_opts(moment_core::ExportImageOptions { tier: img_opts.read().tier, format: moment_core::ExportImageFormat::Jpeg }),
+                                            "JPEG"
+                                        }
+                                        button {
+                                            class: if img_opts.read().format == moment_core::ExportImageFormat::Webp { "seg-btn sel" } else { "seg-btn" },
+                                            disabled: !img_opts.read().compress_enabled(),
+                                            onclick: move |_| set_img_opts(moment_core::ExportImageOptions { tier: img_opts.read().tier, format: moment_core::ExportImageFormat::Webp }),
+                                            "WebP"
+                                        }
+                                    }
+                                    span { class: "export-opt-detail", "{crate::i18n::t(\"export.format_webp_note\")}" }
+                                    span { class: "export-opt-detail", "{crate::i18n::t(\"export.compress_scope\")}" }
+                                }
+                                if *export_sub.read() == 1 {
+                                    button { class: "export-go",
+                                        onclick: move |e| {
+                                            if *md_form_bundle.read() {
+                                                export_md_bundle(e);
+                                            } else {
+                                                export_md(e);
+                                            }
+                                        },
+                                        "{crate::i18n::t(\"export.go\")}"
+                                    }
+                                } else {
+                                    button { class: "export-go", onclick: export_html,
+                                        "{crate::i18n::t(\"export.go\")}"
+                                    }
+                                }
+                            }
                             }
                             div { class: "export-note", "{crate::i18n::t(\"export.pdf_note\")}" }
                         }

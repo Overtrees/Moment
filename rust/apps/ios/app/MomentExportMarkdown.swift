@@ -9,7 +9,12 @@
 import Foundation
 
 enum ExportMarkdown {
-    static func document(ctx: ExportContext) -> String {
+    /// optionsJSON 缺省关（探针/回落面恒原图）；
+    /// 生产导出面传 ExportImagePrefs.json。
+    static func document(
+        ctx: ExportContext,
+        optionsJSON: String = "{}"
+    ) -> String {
         let doc: [[String: Any]] = ctx.blocks.map {
             $0.flushedNode()
         }
@@ -49,7 +54,8 @@ enum ExportMarkdown {
             docJson: docJson,
             filesJson: filesJson,
             attNamesJson: attNamesJson,
-            labelsJson: labelsJson)
+            labelsJson: labelsJson,
+            optionsJson: optionsJSON)
         if out.isEmpty {
             // core 合法文档恒非空（至少一换行）：
             // 空串 = FFI 入参被拒，记行留账。
@@ -115,7 +121,8 @@ enum ExportMarkdown {
 
     static func assetBundle(
         ctx: ExportContext,
-        prefix: String = "assets/"
+        prefix: String = "assets/",
+        optionsJSON: String = "{}"
     ) -> AssetBundle? {
         let doc: [[String: Any]] = ctx.blocks.map {
             $0.flushedNode()
@@ -155,7 +162,8 @@ enum ExportMarkdown {
             filesJson: filesJson,
             attNamesJson: attNamesJson,
             labelsJson: labelsJson,
-            assetPrefix: prefix)
+            assetPrefix: prefix,
+            optionsJson: optionsJSON)
         guard !out.isEmpty,
               let data = out.data(using: .utf8),
               let obj = try? JSONSerialization.jsonObject(
@@ -190,9 +198,12 @@ enum ExportMarkdown {
     static func bundleZipData(
         ctx: ExportContext,
         prefix: String = "assets/",
-        mdName: String
+        mdName: String,
+        optionsJSON: String = "{}"
     ) -> Data? {
-        guard let bundle = assetBundle(ctx: ctx, prefix: prefix)
+        guard let bundle = assetBundle(
+            ctx: ctx, prefix: prefix,
+            optionsJSON: optionsJSON)
         else { return nil }
         var entries: [(name: String, data: Data)] = [
             (mdName, Data(bundle.markdown.utf8)),

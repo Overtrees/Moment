@@ -820,6 +820,112 @@ extension BridgeExportProbe {
                && !bundle!.markdown.contains("data:image")
                && bMaxLine <= 200,
            "assets=\(bundle?.assets.count ?? -1) maxLine=\(bMaxLine)")
+        imageOptionChecks(ck: ck)
+    }
+
+    /// 图片压缩面（线 AS）：真 JPEG 夹具（系统
+    /// 编码的渐变+噪声图）经真导出链——行为
+    /// 锁：关时逐字节等价、体积优先 WebP 更
+    /// 小且行长有界、高保真尺寸等价、资产包
+    /// .webp 扩展名、HTML 默认（PDF 出口同面）
+    /// 恒原图。
+    static func imageOptionChecks(
+        ck: (String, Bool, String) -> Void) {
+        let size = CGSize(width: 1200, height: 800)
+        let img = UIGraphicsImageRenderer(size: size)
+            .image { rc in
+                for y in stride(from: 0, to: 800, by: 8) {
+                    let c = UIColor(
+                        red: CGFloat(y) / 800,
+                        green: 0.45,
+                        blue: 1 - CGFloat(y) / 800,
+                        alpha: 1)
+                    c.setFill()
+                    rc.fill(CGRect(
+                        x: 0, y: CGFloat(y),
+                        width: 1200, height: 8))
+                }
+                var seed: UInt64 = 42
+                for _ in 0..<4000 {
+                    seed = seed &* 6364136223846793005
+                        &+ 1442695040888963407
+                    let x = CGFloat(seed % 1200)
+                    let y = CGFloat((seed >> 20) % 800)
+                    UIColor(white: CGFloat(seed % 100)
+                        / 100, alpha: 0.5).setFill()
+                    rc.fill(CGRect(x: x, y: y,
+                                   width: 3, height: 3))
+                }
+            }
+        guard let jpeg = img.jpegData(
+            compressionQuality: 0.98) else {
+            ck("img_opt_fixture", false, "jpeg nil")
+            return
+        }
+        let dataURL = "data:image/jpeg;base64,"
+            + jpeg.base64EncodedString()
+        let entry = ExportFileEntry(
+            name: "照片.jpg", mime: "image/jpeg",
+            size: jpeg.count, dataURL: dataURL)
+        var ctx = makeLargeContext()
+        ctx = ExportContext(
+            title: ctx.title, displayTitle: ctx.displayTitle,
+            subtitle: ctx.subtitle,
+            avatarDataURL: ctx.avatarDataURL,
+            dark: ctx.dark, pageBgCSS: ctx.pageBgCSS,
+            bgImageDataURL: nil, bgVeilCSS: ctx.bgVeilCSS,
+            bgVeilAlpha: 0, columns: nil,
+            blocks: [block(["type": "image",
+                            "attrs": ["fileId": "photo-0"]])],
+            files: ["photo-0": entry],
+            fileNames: [:], missingFiles: [],
+            langCode: ctx.langCode)
+        let off = ExportMarkdown.document(ctx: ctx)
+        let offExplicit = ExportMarkdown.document(
+            ctx: ctx,
+            optionsJSON: "{\"tier\":\"off\",\"format\":\"jpeg\"}")
+        ck("img_opt_off_identical", off == offExplicit
+            && off.contains(jpeg.base64EncodedString()
+                .prefix(64)))
+        let compact = ExportMarkdown.document(
+            ctx: ctx,
+            optionsJSON: "{\"tier\":\"compact\",\"format\":\"webp\"}")
+        let cMax = compact.split(separator: "\n")
+            .map(\.count).max() ?? 0
+        ck("img_opt_compact_webp",
+           compact.utf8.count < off.utf8.count
+               && compact.contains("data:image/webp")
+               && cMax <= 200,
+           "off=\(off.utf8.count) compact=\(compact.utf8.count) maxLine=\(cMax)")
+        let highURL = exportImageDataUrl(
+            dataUrl: dataURL,
+            optionsJson: "{\"tier\":\"high\",\"format\":\"jpeg\"}")
+        let highData = Data(base64Encoded: String(
+            highURL.dropFirst(
+                "data:image/jpeg;base64,".count)))
+        let highImg = highData.flatMap { UIImage(data: $0) }
+        ck("img_opt_high_dims",
+           highImg?.size == size
+               && (highData?.count ?? Int.max) < jpeg.count,
+           "dims=\(String(describing: highImg?.size)) bytes=\(highData?.count ?? -1)/\(jpeg.count)")
+        let bundle = ExportMarkdown.assetBundle(
+            ctx: ctx,
+            optionsJSON: "{\"tier\":\"compact\",\"format\":\"webp\"}")
+        ck("img_opt_bundle_webp",
+           bundle?.assets.first?.path.hasSuffix(".webp")
+               == true,
+           "path=\(bundle?.assets.first?.path ?? "-")")
+        // PDF 出口同面（ExportHtml.document 缺省
+        // 关）：恒原图保真；HTML 分享面传选项才压。
+        let pdfFace = ExportHtml.document(ctx: ctx)
+        let htmlFace = ExportHtml.document(
+            ctx: ctx,
+            imageOptionsJSON: "{\"tier\":\"compact\",\"format\":\"webp\"}")
+        ck("img_opt_pdf_fidelity",
+           pdfFace.contains(jpeg.base64EncodedString()
+                .prefix(64))
+               && !pdfFace.contains("data:image/webp")
+               && htmlFace.contains("data:image/webp"))
     }
 
     /// 大文件夹具：6 张约 3MB 合成 JPEG 字节

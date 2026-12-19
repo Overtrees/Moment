@@ -55,6 +55,9 @@ struct ExportContext {
     let missingFiles: [String]
     /// 文档语言（App 当下语言码）。
     let langCode: String
+    /// 图片压缩选项 JSON（线 AS）：HTML 臂消费；
+    /// 缺省关（PDF/探针恒原图保真）。
+    var imageOptionsJSON: String = "{}"
 
     func file(for block: BlockState) -> ExportFileEntry? {
         guard let fid = block.fileId else { return nil }

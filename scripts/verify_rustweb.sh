@@ -7269,6 +7269,27 @@ print("✓ §122 网格左滑：圆钮径 cqw 派生+揭示=钮径+18/Rust 同�
 PYEOF122
 [ $? -ne 0 ] && FAIL=1
 
+# --- 123) 内联样式扫描锁（线 AS）：新样式入样式表单点，
+# 禁 style= 内联属性新增——基线计数不增（layers.rs 6、
+# main.rs 13，2026-12-19 实测），导出子面板区零内联。
+gate python3 - "$WEB" <<'PYEOF123'
+import pathlib, sys
+web = pathlib.Path(sys.argv[1])
+base = {"src/editor/layers.rs": 6, "src/main.rs": 13}
+fail = []
+for rel, cap in base.items():
+    text = (web / rel).read_text(encoding="utf-8")
+    n = text.count("style:")
+    if n > cap:
+        fail.append(f"{rel} style: 计数 {n} > 基线 {cap}")
+layers = (web / "src/editor/layers.rs").read_text(encoding="utf-8")
+if "export-opt-group" in layers and "style:" in layers.split("export-opt-group")[1][:4000]:
+    fail.append("导出子面板区出现内联 style:")
+if fail:
+    print("§123 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §123 内联样式：基线不增+导出子面板区零内联")
+PYEOF123
+
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"

@@ -1075,6 +1075,7 @@ pub fn export_markdown_json(
     files_json: String,
     att_names_json: String,
     labels_json: String,
+    options_json: String,
 ) -> String {
     let Ok(doc) =
         serde_json::from_str::<serde_json::Value>(&doc_json)
@@ -1099,14 +1100,30 @@ pub fn export_markdown_json(
     >(&labels_json) else {
         return String::new();
     };
-    moment_core::memo_to_markdown(
+    moment_core::memo_to_markdown_with_options(
         &title,
         &doc,
         &files,
         &att_names,
         &labels,
+        moment_core::ExportImageOptions::from_json(&options_json),
     )
+}
 
+/// 导出图片 data URL 重压缩单点直出（线 AS）：
+/// HTML 臂图片发出面消费（MD 面经整链选项
+/// 同单点）；选项 JSON 同形
+/// `{"tier":"off|high|compact","format":"jpeg|webp"}`，
+/// 关时原文直回。PDF 路径不经本点（恒原图）。
+#[uniffi::export]
+pub fn export_image_data_url(
+    data_url: String,
+    options_json: String,
+) -> String {
+    moment_core::recompress_data_url(
+        &data_url,
+        moment_core::ExportImageOptions::from_json(&options_json),
+    )
 }
 
 /// 单文件 MD 体积估算（线 AO 面板引导单源）：
@@ -1155,6 +1172,7 @@ pub fn export_markdown_asset_bundle_json(
     att_names_json: String,
     labels_json: String,
     asset_prefix: String,
+    options_json: String,
 ) -> String {
     let Ok(doc) =
         serde_json::from_str::<serde_json::Value>(&doc_json)
@@ -1179,14 +1197,18 @@ pub fn export_markdown_asset_bundle_json(
     >(&labels_json) else {
         return String::new();
     };
-    let bundle = moment_core::memo_to_markdown_asset_bundle_prefixed(
-        &title,
-        &doc,
-        &files,
-        &att_names,
-        &labels,
-        &asset_prefix,
-    );
+    let bundle =
+        moment_core::memo_to_markdown_asset_bundle_prefixed_with_options(
+            &title,
+            &doc,
+            &files,
+            &att_names,
+            &labels,
+            &asset_prefix,
+            moment_core::ExportImageOptions::from_json(
+                &options_json,
+            ),
+        );
     let assets: Vec<serde_json::Value> = bundle
         .assets
         .iter()
@@ -2345,6 +2367,7 @@ mod tests {
             "{}".into(),
             r#"{"imageNamed":"[图片：{name}]","imagePlain":"[图片]","imgAlt":"图片","attName":"附件","caption":"说明：{caption}"}"#
                 .into(),
+            "{}".into(),
         );
         assert_eq!(got, expect);
         assert!(got.contains("## **题**"), "{got}");
@@ -2369,6 +2392,7 @@ mod tests {
                     bad.1.into(),
                     bad.2.into(),
                     bad.3.into(),
+                    "{}".into(),
                 ),
                 ""
             );
@@ -2382,9 +2406,57 @@ mod tests {
                 "{}".into(),
                 "{}".into(),
                 "{}".into(),
+                "{}".into(),
             ),
             "\u{feff}\n"
         );
+    }
+
+    #[test]
+    fn export_image_options_ffi_contract() {
+        // 线 AS：选项 JSON 经 FFI 生效——关时与
+        // core 默认逐字节等价、体积优先档产物
+        // 更小且 data URL 面正确；非法选项回关。
+        let (w, h) = (800usize, 600usize);
+        let mut px = vec![0u8; w * h * 3];
+        for y in 0..h {
+            for x in 0..w {
+                let i = (y * w + x) * 3;
+                px[i] = ((x * 200) / w) as u8;
+                px[i + 1] = ((y * 180) / h) as u8;
+                px[i + 2] = 128;
+            }
+        }
+        let mut jpg = Vec::new();
+        jpeg_encoder::Encoder::new(&mut jpg, 98)
+            .encode(
+                &px,
+                w as u16,
+                h as u16,
+                jpeg_encoder::ColorType::Rgb,
+            )
+            .unwrap();
+        let url = format!(
+            "data:image/jpeg;base64,{}",
+            moment_core::base64::encode(&jpg)
+        );
+        assert_eq!(
+            super::export_image_data_url(url.clone(), "{}".into()),
+            url
+        );
+        assert_eq!(
+            super::export_image_data_url(
+                url.clone(),
+                "bad json".into()
+            ),
+            url
+        );
+        let out = super::export_image_data_url(
+            url.clone(),
+            r#"{"tier":"compact","format":"webp"}"#.into(),
+        );
+        assert!(out.starts_with("data:image/webp;base64,"), "{out:.60}");
+        assert!(out.len() < url.len());
     }
 
     #[test]
@@ -2447,6 +2519,7 @@ mod tests {
             "{}".into(),
             labels_json.into(),
             "assets/".into(),
+            "{}".into(),
         );
         let parsed: serde_json::Value =
             serde_json::from_str(&got).expect("bundle json");
@@ -2466,6 +2539,7 @@ mod tests {
                 "{}".into(),
                 "{}".into(),
                 "assets/".into(),
+                "{}".into(),
             ),
             ""
         );
@@ -3299,8 +3373,11 @@ mod tests {
             assert_eq!(uniffi_moment_ffi_checksum_func_weather_parse_qweather_geo(), 28931);
             assert_eq!(uniffi_moment_ffi_checksum_func_weather_parse_ipapi(), 38409);
             assert_eq!(uniffi_moment_ffi_checksum_func_build_zip(), 63974);
-            assert_eq!(uniffi_moment_ffi_checksum_func_export_markdown_json(), 6272);
-            assert_eq!(uniffi_moment_ffi_checksum_func_export_markdown_asset_bundle_json(), 27759);
+            assert_eq!(uniffi_moment_ffi_checksum_func_export_markdown_json(), 45916);
+            assert_eq!(uniffi_moment_ffi_checksum_func_export_markdown_asset_bundle_json(), 61758);
+            // 线 AS：两导出函数增 options_json 参
+            // + 新增 export_image_data_url，108→109。
+            assert_eq!(uniffi_moment_ffi_checksum_func_export_image_data_url(), 26895);
             assert_eq!(uniffi_moment_ffi_checksum_func_md_single_file_estimate_json(), 51711);
             // 2026-12-09 行内原子一期 core：新增
             // inline_atom_md_line_children_json/

@@ -8,6 +8,7 @@ pub mod base64;
 pub mod backup_zip;
 pub mod escape;
 pub mod export_html;
+pub mod export_image;
 pub mod export_md;
 pub mod export_text;
 pub mod fmt;
@@ -90,11 +91,20 @@ pub use model::{
     attachment_refs_in_memo_json, Attrs, BgImageRef, GalleryEntry, Id, Memo,
     MemoLayout, Node, Timestamp,
 };
+pub use export_image::{
+    recompress_data_url, recompress_html_data_images,
+    recompress_image_bytes, ExportImageFormat,
+    ExportImageOptions, ExportImageTier, EXPORT_IMAGE_COMPACT_QUALITY,
+    EXPORT_IMAGE_HIGH_QUALITY_JPEG, EXPORT_IMAGE_HIGH_QUALITY_WEBP, EXPORT_IMAGE_MAX_EDGE,
+};
 pub use export_md::{
     estimate_single_file_md_bytes, export_md_image,
-    is_export_md_card_block, md_recommend_bundle, memo_to_markdown,
+    export_md_image_with_options, is_export_md_card_block,
+    md_recommend_bundle, memo_to_markdown,
     memo_to_markdown_asset_bundle,
-    memo_to_markdown_asset_bundle_prefixed, ExportMdFile,
+    memo_to_markdown_asset_bundle_prefixed,
+    memo_to_markdown_asset_bundle_prefixed_with_options,
+    memo_to_markdown_with_options, ExportMdFile,
     ExportMdLabels, MdAsset, MdAssetBundle, EXPORT_MD_CARD_TYPES,
     MD_SINGLE_FILE_BUNDLE_RECOMMEND_BYTES,
 };
@@ -117,7 +127,8 @@ pub use export_html::{
     export_media_placeholder_html, export_music_skeleton_html,
     export_paragraph_html, export_quote_html, export_todo_html,
     export_video_html, music_card_export_is_skeleton,
-    export_md_tree_html, ExportMdTreeLabels, export_math_html,
+    export_md_tree_html, export_md_tree_html_with_options,
+    ExportMdTreeLabels, export_math_html,
 };
 pub use fmt::{compact_for, count_label, format_bytes};
 pub use preview::{

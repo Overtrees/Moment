@@ -416,6 +416,15 @@ struct EditorView: View {
         @Published var exportPanelH: CGFloat = 0
         /// 单文件 MD 体积引导（线 AO）：面板呈现时经 core 估算单源判定。
         @Published var exportMdRecommendBundle = false
+        /// 导出子面板（线 AS，系统 sheet）：0 无、
+        /// 1 Markdown、2 HTML；形态默认随引导
+        /// （超阈值资产包），用户改选记 formUser。
+        @Published var exportSheetKind = 0
+        @Published var exportMdFormBundle = false
+        @Published var exportMdFormUser = false
+        /// 选项面重绘戳（偏好为 UserDefaults 单
+        /// 源，sheet 内切换后自增触发重绘）。
+        @Published var exportOptsStamp = 0
         /// ••• 菜单面板帧（window 坐标，GeometryReader 回写量测通道）：自检 menuPanel 面 frame 来源（U1）。
         var menuPanelFrame: CGRect? = nil
         /// ••• 钮帧（window 坐标，钮面 Geometry-
