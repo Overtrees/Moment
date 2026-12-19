@@ -1,0 +1,156 @@
+// 子页全量适配景（线 AI，2026-12-19）：日志视窗页
+// 返回钮真点链（横屏偶发无响应定因+修复后回归
+// 锁）。仅 sim 构建编入，生产包零残留。
+import Foundation
+import SwiftUI
+import UIKit
+
+#if MOMENT_SIM_SCREENSHOTS
+extension ListView {
+    /// 日志视窗页返回钮真点景（用户 2026-12-19
+    /// 190 真机实报：手机横屏点返回偶发无响应、
+    /// 竖屏正常）：导航预置 settings→advanced→
+    /// diag→today（各 nav init 景预置），景发布
+    /// 返回钮实测帧中心 + 窗 hitTest 命中链（定
+    /// 因：命中落点认序位事实），workflow idb
+    /// 真点按，五轮「点返回→回诊断页→重开」全
+    /// 通才 PASS。断言锁行为：真点按后 route
+    /// 回空（呈现真退场），不认程序化 dismiss。
+    func openSubpageDiaglogBacktapScene() {
+        var lines: [String] = []
+        func flush(done: Bool = false) {
+            var out = lines
+            if done { out.append("DONE") }
+            let dir = FileManager.default.urls(
+                for: .documentDirectory,
+                in: .userDomainMask)[0]
+            try? out.joined(separator: "\n").write(
+                to: dir.appendingPathComponent(
+                    "audit-md-subpage-diaglog-backtap.txt"),
+                atomically: true, encoding: .utf8)
+        }
+        func entry(_ id: String) -> UITestSurfaceEntry? {
+            UITestRegistry.shared.entry(
+                id: id, instance: "-")
+        }
+        func backEntry() -> UITestSurfaceEntry? {
+            entry("settings.diaglog.back")
+                ?? entry("chrome.back")
+        }
+        func frameText(_ f: CGRect?) -> String {
+            guard let f else { return "nil" }
+            return "\(Int(f.minX)),\(Int(f.minY)),"
+                + "\(Int(f.width)),\(Int(f.height))"
+        }
+        func hitChain(_ p: CGPoint) -> String {
+            guard let win = UIApplication.shared
+                .windows.first(where: { $0.isKeyWindow })
+            else { return "nowin" }
+            var v = win.hitTest(p, with: nil)
+            var names: [String] = []
+            var depth = 0
+            while let cur = v, depth < 8 {
+                names.append(
+                    String(describing: type(of: cur)))
+                v = cur.superview
+                depth += 1
+            }
+            return names.joined(separator: ">")
+        }
+        func routeNow() -> String {
+            entry("settings.diag")?
+                .state["route"]?() ?? "?"
+        }
+        func round(_ n: Int, _ hits: Int,
+                   _ tries: Int) {
+            guard tries > 0 else {
+                lines.append(
+                    "backtap round=\(n) noframe")
+                flush()
+                finish(hits)
+                return
+            }
+            guard let f = backEntry()?
+                .frameInWindow(), f.width > 0 else {
+                DispatchQueue.main.asyncAfter(
+                    deadline: .now() + 0.5) {
+                    round(n, hits, tries - 1)
+                }
+                return
+            }
+            let win = UIApplication.shared.windows
+                .first(where: { $0.isKeyWindow })
+            let ww = Int(win?.bounds.width ?? 0)
+            let wh = Int(win?.bounds.height ?? 0)
+            let c = CGPoint(x: f.midX, y: f.midY)
+            lines.append(
+                "backtap frame round=\(n) back="
+                + frameText(f)
+                + " export=" + frameText(
+                    entry("settings.diaglog.export")?
+                        .frameInWindow()
+                    ?? entry("chrome.trailing")?
+                        .frameInWindow())
+                + " card=" + frameText(
+                    entry("settings.diaglog.card")?
+                        .frameInWindow())
+                + " form="
+                + DuoChrome.shared.homeForm.rawValue)
+            lines.append(
+                "backtap hit round=\(n) chain="
+                + hitChain(c))
+            lines.append(
+                "backtap target\(n) x=\(Int(c.x))"
+                + " y=\(Int(c.y)) winW=\(ww) winH=\(wh)")
+            flush()
+            waitPop(n, hits, 24)
+        }
+        func waitPop(_ n: Int, _ hits: Int,
+                     _ tries: Int) {
+            if routeNow().isEmpty {
+                lines.append(
+                    "backtap tapped\(n) ok=1")
+                flush()
+                if n >= 5 {
+                    finish(hits + 1)
+                    return
+                }
+                DispatchQueue.main.asyncAfter(
+                    deadline: .now() + 1.2) {
+                    entry("settings.diag")?
+                        .actions["openToday"]?(nil)
+                    DispatchQueue.main.asyncAfter(
+                        deadline: .now() + 1.8) {
+                        round(n + 1, hits + 1, 20)
+                    }
+                }
+                return
+            }
+            guard tries > 0 else {
+                lines.append(
+                    "backtap tapped\(n) ok=0 route="
+                    + routeNow())
+                flush()
+                finish(hits)
+                return
+            }
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 0.5) {
+                waitPop(n, hits, tries - 1)
+            }
+        }
+        func finish(_ hits: Int) {
+            lines.append(hits >= 5
+                ? "backtap PASS hits=\(hits)/5"
+                : "backtap FAIL hits=\(hits)/5")
+            flush(done: true)
+        }
+        openSubpageSettingsScene()
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 6) {
+            round(1, 0, 30)
+        }
+        flush()
+    }
+}
+#endif

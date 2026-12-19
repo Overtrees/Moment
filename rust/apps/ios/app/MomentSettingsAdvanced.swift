@@ -31,6 +31,19 @@ struct AdvancedView: View {
         BridgeCoordinator.shared
 
     final class AdvancedNav: ObservableObject {
+        #if MOMENT_SIM_SCREENSHOTS
+        // 模拟器景预置（线 AI）：诊断/桥景直达
+        // 目标页（与行点按 open 同体）。
+        init() {
+            switch SimScene.current {
+            case "subpage-diaglog",
+                 "subpage-diaglog-backtap",
+                 "subpage-diag": route = .diag
+            case "subpage-bridge": route = .bridge
+            default: break
+            }
+        }
+        #endif
         /// 子页打开单点（fix_nav_push_animation，
         /// 与根 SettingsNav.open 同因同式）。
         func open(_ sub: Sub) {

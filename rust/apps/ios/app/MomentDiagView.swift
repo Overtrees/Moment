@@ -55,6 +55,16 @@ struct DiagView: View {
     }
 
     final class DiagUI: ObservableObject {
+        #if MOMENT_SIM_SCREENSHOTS
+        // 模拟器景预置（线 AI）：日志页景直达
+        // 当天视窗页（与行点按 open 同体）。
+        init() {
+            if SimScene.current
+                .hasPrefix("subpage-diaglog") {
+                route = .today
+            }
+        }
+        #endif
         @Published var levelOpen = false
         // trace 流水档开关现值（波次 2 Diag 分级）：
         // 初值取单例缓存，切换经 setTraceEnabled
@@ -762,6 +772,14 @@ struct DiagLogPage: View {
             .foregroundStyle(T.termText)
             .background(T.termBg,
                         in: RoundedRectangle(cornerRadius: Radius.panel))
+            // 自检帧锚（线 AI）：卡帧供返回钮命中
+            // 景对账遮挡（frameInWindow 真读）。
+            .background(UITestAnchor(
+                providesFrame: false) {
+                UITestSurfaceEntry(
+                    id: "settings.diaglog.card",
+                    kind: "control", instance: "-")
+            })
             // 间距对齐设置页口径（用户 2026-11-28
             // 实报）：横 20 / 顶 81 / 底 40 与宽屏
             // 720 钳改经设置族内容框单点接入，不再
@@ -793,6 +811,15 @@ struct DiagLogPage: View {
                 }
                 // P-06：图标返回钮补无障碍标签。
                 .accessibilityLabel(Lang.t("common.back_aria"))
+                // 自检帧锚（线 AI）：返回钮实测帧
+                // 供横屏真点景发布靶心（认实测帧
+                // 通道，不估式坐标）。
+                .background(UITestAnchor(
+                    providesFrame: false) {
+                    UITestSurfaceEntry(
+                        id: "settings.diaglog.back",
+                        kind: "control", instance: "-")
+                })
                 Spacer()
                 CompactTitle(text: fileName)
                     .padding(.top, 4)
@@ -828,6 +855,12 @@ struct DiagLogPage: View {
                         .glassControl(radius: Radius.pill)
                 }
                 .accessibilityLabel(Lang.t("diag.export"))
+                .background(UITestAnchor(
+                    providesFrame: false) {
+                    UITestSurfaceEntry(
+                        id: "settings.diaglog.export",
+                        kind: "control", instance: "-")
+                })
             }
             .padding(.horizontal, 16)
             .padding(.top,

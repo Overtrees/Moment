@@ -131,6 +131,12 @@ extension ListView {
                     for m in library.memos.prefix(2) { library.softRemove(m) }; openSubpageSettingsScene()
                 case "subpage-settings":
                     openSubpageSettingsScene()
+                case "subpage-diaglog-backtap":
+                    openSubpageDiaglogBacktapScene()
+                case "subpage-backup", "subpage-diag",
+                     "subpage-bridge", "subpage-advanced",
+                     "subpage-diaglog":
+                    openSubpageSettingsScene()
                 case "empty-note": openEmptyNoteScene()
                 case "settings-permissions", "settings-backup",
                      "settings-backup-export",
