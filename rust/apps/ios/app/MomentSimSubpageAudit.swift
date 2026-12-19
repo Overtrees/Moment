@@ -223,6 +223,10 @@ extension ListView {
                 }
                 return
             }
+            if tries % 8 == 0 {
+                entry("settings.advanced")?
+                    .actions["openDiag"]?(nil)
+            }
             DispatchQueue.main.asyncAfter(
                 deadline: .now() + 0.5) {
                 reopen(n, hits, tries - 1)
@@ -259,6 +263,13 @@ extension ListView {
                 }
                 return
             }
+            // 转场中写 route 会被 SwiftUI 丢弃
+            // （50451883016：openDiag 首发落空）：
+            // 每 4s 重发开页动作直至诊断面在位。
+            if tries % 8 == 0 {
+                entry("settings.advanced")?
+                    .actions["openDiag"]?(nil)
+            }
             DispatchQueue.main.asyncAfter(
                 deadline: .now() + 0.5) {
                 navDiag(tries - 1)
@@ -280,7 +291,7 @@ extension ListView {
                     .actions["openDiag"]?(nil)
                 DispatchQueue.main.asyncAfter(
                     deadline: .now() + 2) {
-                    navDiag(40)
+                    navDiag(90)
                 }
                 return
             }
