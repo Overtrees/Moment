@@ -3927,11 +3927,20 @@ fn App() -> Element {
             }
         });
     }
-    let multi_md_detail_text = i18n::t(if *multi_md_recommend.read() {
-        "export.md_large_detail"
-    } else {
-        "export.md_detail"
+    let multi_md_detail_text = i18n::t("export.md_detail");
+    // 多选导出子面板（线 AS）：MD/HTML 进选项
+    // 段（形态/压缩/格式），选项与编辑面板同
+    // 源持久化；超阈值形态默认资产包。
+    let mut multi_img_opts = use_signal(|| {
+        crate::editor::export::load_export_image_options()
     });
+    let mut multi_md_form_bundle = use_signal(|| false);
+    let mut multi_md_form_user = use_signal(|| false);
+    let mut set_multi_img_opts =
+        move |opts: moment_core::ExportImageOptions| {
+            crate::editor::export::store_export_image_options(opts);
+            multi_img_opts.set(opts);
+        };
     // 空状态呈现判定（P-U2）：本帧快照，rsx 与打点口径一致。
     let load_failed_now = *load_failed.read();
     let query_now = query.read().trim().to_string();
@@ -5140,12 +5149,9 @@ fn App() -> Element {
                         button {
                             class: "multi-row",
                             onclick: move |_| {
-                                multi_format.set("md".to_string());
-                                if multi_live_count > 1 {
-                                    multi_stage.set(2);
-                                } else {
-                                    list::multi_export_go(data, manifest, multi_active, multi_sel, multi_stage, multi_toast, "md".to_string(), "single");
-                                }
+                                multi_md_form_bundle.set(*multi_md_recommend.read());
+                                multi_md_form_user.set(false);
+                                multi_stage.set(3);
                             },
                             span { class: "multi-badge", "MD" }
                             span { class: "multi-row-main",
@@ -5155,30 +5161,7 @@ fn App() -> Element {
                         }
                         button {
                             class: "multi-row",
-                            onclick: move |_| {
-                                multi_format.set("md-bundle".to_string());
-                                if multi_live_count > 1 {
-                                    multi_stage.set(2);
-                                } else {
-                                    list::multi_export_go(data, manifest, multi_active, multi_sel, multi_stage, multi_toast, "md-bundle".to_string(), "single");
-                                }
-                            },
-                            span { class: "multi-badge", "ZIP" }
-                            span { class: "multi-row-main",
-                                span { class: "multi-row-title", "{i18n::t(\"export.md_bundle\")}" }
-                                span { class: "multi-row-detail", "{i18n::t(\"export.md_bundle_detail\")}" }
-                            }
-                        }
-                        button {
-                            class: "multi-row",
-                            onclick: move |_| {
-                                multi_format.set("html".to_string());
-                                if multi_live_count > 1 {
-                                    multi_stage.set(2);
-                                } else {
-                                    list::multi_export_go(data, manifest, multi_active, multi_sel, multi_stage, multi_toast, "html".to_string(), "single");
-                                }
-                            },
+                            onclick: move |_| multi_stage.set(4),
                             span { class: "multi-badge", "<>" }
                             span { class: "multi-row-main",
                                 span { class: "multi-row-title", "{i18n::t(\"export.html\")}" }
@@ -5192,14 +5175,109 @@ fn App() -> Element {
                                 if multi_live_count > 1 {
                                     multi_stage.set(2);
                                 } else {
-                                    list::multi_export_go(data, manifest, multi_active, multi_sel, multi_stage, multi_toast, "pdf".to_string(), "single");
+                                    list::multi_export_go(data, manifest, multi_active, multi_sel, multi_stage, multi_toast, "pdf".to_string(), "single", moment_core::ExportImageOptions::default());
                                 }
                             },
                             span { class: "multi-badge", "PDF" }
                             span { class: "multi-row-main",
                                 span { class: "multi-row-title", "{i18n::t(\"export.pdf\")}" }
-                                span { class: "multi-row-detail", "{i18n::t(\"export.pdf_file_note\")}" }
+                                span { class: "multi-row-detail", "{i18n::t(\"export.pdf_detail\")}" }
                             }
+                        }
+                    } else if *multi_stage.read() == 3 || *multi_stage.read() == 4 {
+                        div { class: "multi-sheet-title",
+                            if *multi_stage.read() == 3 { "{i18n::t(\"export.md\")}" } else { "{i18n::t(\"export.html\")}" }
+                        }
+                        if *multi_stage.read() == 3 && *multi_md_recommend.read() {
+                            span { class: "export-opt-guide", "{i18n::t(\"export.large_guide\")}" }
+                        }
+                        if *multi_stage.read() == 3 {
+                        div { class: "export-opt-group",
+                            div { class: "seg-row export-seg-wrap",
+                                button {
+                                    class: if !*multi_md_form_bundle.read() { "seg-btn sel" } else { "seg-btn" },
+                                    onclick: move |_| { multi_md_form_bundle.set(false); multi_md_form_user.set(true); },
+                                    "{i18n::t(\"export.form_single\")}"
+                                }
+                                button {
+                                    class: if *multi_md_form_bundle.read() { "seg-btn sel" } else { "seg-btn" },
+                                    onclick: move |_| { multi_md_form_bundle.set(true); multi_md_form_user.set(true); },
+                                    "{i18n::t(\"export.form_bundle\")}"
+                                }
+                            }
+                            span { class: "export-opt-detail",
+                                if *multi_md_form_bundle.read() { "{i18n::t(\"export.form_bundle_detail\")}" } else { "{i18n::t(\"export.form_single_detail\")}" }
+                            }
+                        }
+                        }
+                        div { class: "export-opt-group",
+                            span { class: "export-opt-title", "{i18n::t(\"export.compress\")}" }
+                            div { class: "seg-row export-seg-wrap",
+                                button {
+                                    class: if multi_img_opts.read().tier == moment_core::ExportImageTier::Off { "seg-btn sel" } else { "seg-btn" },
+                                    onclick: move |_| { let format = multi_img_opts.read().format; set_multi_img_opts(moment_core::ExportImageOptions { tier: moment_core::ExportImageTier::Off, format }); },
+                                    "{i18n::t(\"export.compress_off\")}"
+                                }
+                                button {
+                                    class: if multi_img_opts.read().tier == moment_core::ExportImageTier::HighFidelity { "seg-btn sel" } else { "seg-btn" },
+                                    onclick: move |_| set_multi_img_opts(moment_core::ExportImageOptions { tier: moment_core::ExportImageTier::HighFidelity, format: moment_core::ExportImageTier::HighFidelity.default_format() }),
+                                    "{i18n::t(\"export.compress_high\")}"
+                                }
+                                button {
+                                    class: if multi_img_opts.read().tier == moment_core::ExportImageTier::Compact { "seg-btn sel" } else { "seg-btn" },
+                                    onclick: move |_| set_multi_img_opts(moment_core::ExportImageOptions { tier: moment_core::ExportImageTier::Compact, format: moment_core::ExportImageTier::Compact.default_format() }),
+                                    "{i18n::t(\"export.compress_compact\")}"
+                                }
+                            }
+                            span { class: "export-opt-detail",
+                                match multi_img_opts.read().tier {
+                                    moment_core::ExportImageTier::Off => i18n::t("export.compress_off_detail"),
+                                    moment_core::ExportImageTier::HighFidelity => i18n::t("export.compress_high_detail"),
+                                    moment_core::ExportImageTier::Compact => i18n::t("export.compress_compact_detail"),
+                                }
+                            }
+                        }
+                        div { class: "export-opt-group",
+                            div { class: "seg-row export-seg-wrap",
+                                button {
+                                    class: if multi_img_opts.read().format == moment_core::ExportImageFormat::Jpeg { "seg-btn sel" } else { "seg-btn" },
+                                    disabled: !multi_img_opts.read().compress_enabled(),
+                                    onclick: move |_| { let tier = multi_img_opts.read().tier; set_multi_img_opts(moment_core::ExportImageOptions { tier, format: moment_core::ExportImageFormat::Jpeg }); },
+                                    "JPEG"
+                                }
+                                button {
+                                    class: if multi_img_opts.read().format == moment_core::ExportImageFormat::Webp { "seg-btn sel" } else { "seg-btn" },
+                                    disabled: !multi_img_opts.read().compress_enabled(),
+                                    onclick: move |_| { let tier = multi_img_opts.read().tier; set_multi_img_opts(moment_core::ExportImageOptions { tier, format: moment_core::ExportImageFormat::Webp }); },
+                                    "WebP"
+                                }
+                            }
+                            span { class: "export-opt-detail", "{i18n::t(\"export.format_webp_note\")}" }
+                            span { class: "export-opt-detail", "{i18n::t(\"export.compress_scope\")}" }
+                        }
+                        button { class: "export-go",
+                            onclick: move |_| {
+                                let opts = *multi_img_opts.read();
+                                if *multi_stage.read() == 3 {
+                                    let form = if *multi_md_form_bundle.read() { "md-bundle" } else { "md" };
+                                    crate::diag::log("APP", &format!("export md form={} src={} tier={} format={} src=home-multi", if *multi_md_form_bundle.read() { "bundle" } else { "single" }, if *multi_md_form_user.read() { "user" } else { "default" }, opts.tier.as_str(), opts.format.as_str()));
+                                    multi_format.set(form.to_string());
+                                    if multi_live_count > 1 {
+                                        multi_stage.set(2);
+                                    } else {
+                                        list::multi_export_go(data, manifest, multi_active, multi_sel, multi_stage, multi_toast, form.to_string(), "single", opts);
+                                    }
+                                } else {
+                                    crate::diag::log("APP", &format!("export html form=html tier={} format={} src=home-multi", opts.tier.as_str(), opts.format.as_str()));
+                                    multi_format.set("html".to_string());
+                                    if multi_live_count > 1 {
+                                        multi_stage.set(2);
+                                    } else {
+                                        list::multi_export_go(data, manifest, multi_active, multi_sel, multi_stage, multi_toast, "html".to_string(), "single", opts);
+                                    }
+                                }
+                            },
+                            "{i18n::t(\"export.go\")}"
                         }
                     } else {
                         div { class: "multi-sheet-title", "{i18n::t(\"list.multi_package\")}" }
@@ -5208,7 +5286,7 @@ fn App() -> Element {
                             disabled: multi_format.read().as_str() == "pdf",
                             onclick: move |_| {
                                 let f = multi_format.read().clone();
-                                list::multi_export_go(data, manifest, multi_active, multi_sel, multi_stage, multi_toast, f, "zip");
+                                list::multi_export_go(data, manifest, multi_active, multi_sel, multi_stage, multi_toast, f, "zip", *multi_img_opts.read());
                             },
                             span { class: "multi-badge", "ZIP" }
                             span { class: "multi-row-main",
@@ -5222,7 +5300,7 @@ fn App() -> Element {
                             class: "multi-row",
                             onclick: move |_| {
                                 let f = multi_format.read().clone();
-                                list::multi_export_go(data, manifest, multi_active, multi_sel, multi_stage, multi_toast, f, "merge");
+                                list::multi_export_go(data, manifest, multi_active, multi_sel, multi_stage, multi_toast, f, "merge", *multi_img_opts.read());
                             },
                             span { class: "multi-badge", "≡" }
                             span { class: "multi-row-main",

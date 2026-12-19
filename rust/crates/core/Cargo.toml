@@ -9,3 +9,9 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 chrono = { version = "0.4", default-features = false, features = ["std"] }
 zip = { version = "2", default-features = false, features = ["deflate"] }
+# 导出图片重压缩（线 AS）：纯 Rust 编解码双端同源
+# （libwebp C 链 wasm32 构建失效，不入）。
+zune-jpeg = "0.4"
+jpeg-encoder = "0.6"
+oxideav-webp = "0.4"
+png = "0.18"

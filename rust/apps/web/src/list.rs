@@ -1766,7 +1766,14 @@ pub(crate) fn multi_export_go(
     toast: Signal<Option<String>>,
     format: String,
     package: &'static str,
+    image_opts: moment_core::ExportImageOptions,
 ) {
+    // PDF 恒原图保真（线 AS）：打印链不经重压缩。
+    let image_opts = if format == "pdf" {
+        moment_core::ExportImageOptions::default()
+    } else {
+        image_opts
+    };
     use crate::editor::export as ex;
     let backup = data.read().clone();
     let sel_now = sel.read().clone();
@@ -1846,9 +1853,10 @@ pub(crate) fn multi_export_go(
                 &files,
                 &ex::manifest_att_names(&manifest_raw),
                 memo.layout.as_ref(),
+                image_opts,
             );
-            let md = ex::memo_to_markdown(&title, &memo.doc, &files, &manifest_raw);
-            let bundle = ex::memo_to_markdown_asset_bundle(&title, &memo.doc, &files, &manifest_raw, "assets/");
+            let md = ex::memo_to_markdown(&title, &memo.doc, &files, &manifest_raw, image_opts);
+            let bundle = ex::memo_to_markdown_asset_bundle(&title, &memo.doc, &files, &manifest_raw, "assets/", image_opts);
             let section = ex::doc_section_html(
                 &title,
                 &memo.doc,
@@ -1857,6 +1865,7 @@ pub(crate) fn multi_export_go(
                 &page_bg,
                 &files,
                 &ex::manifest_att_names(&manifest_raw),
+                image_opts,
             );
             items.push(Item { title, eff, html, md, section, bundle, files });
         }
@@ -1990,7 +1999,7 @@ pub(crate) fn multi_export_go(
                 let mut entries: Vec<(String, Vec<u8>)> = Vec::new();
                 for (idx, (memo, item)) in memos.iter().zip(items.iter()).enumerate() {
                     let prefix = format!("assets/note-{}/", idx + 1);
-                    let bundle = ex::memo_to_markdown_asset_bundle(&item.title, &memo.doc, &item.files, &manifest_raw, &prefix);
+                    let bundle = ex::memo_to_markdown_asset_bundle(&item.title, &memo.doc, &item.files, &manifest_raw, &prefix, image_opts);
                     docs.push(bundle.markdown.clone());
                     for asset in &bundle.assets {
                         entries.push((asset.path.clone(), asset.bytes.clone()));

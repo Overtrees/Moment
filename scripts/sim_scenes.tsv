@@ -107,3 +107,7 @@ subpage-diag	iphone	0	240	rust/apps/ios/app/MomentDiagView;rust/apps/ios/app/Mom
 subpage-bridge	iphone	0	240	rust/apps/ios/app/MomentBridgeSettings;rust/apps/ios/app/MomentSubpageLayout	-	screenshot
 subpage-advanced	iphone	0	240	rust/apps/ios/app/MomentSettingsAdvanced;rust/apps/ios/app/MomentSubpageLayout	-	screenshot
 subpage-diaglog	iphone	0	240	rust/apps/ios/app/MomentDiagView;rust/apps/ios/app/MomentSettings	-	screenshot
+panel-menu-dark	iphone	0	240	rust/apps/ios/app/MomentTokens;rust/apps/ios/app/MomentEditorViewPanels;rust/apps/ios/app/MomentSimCaretEnter	-	screenshot
+panel-export-dark	iphone	0	240	rust/apps/ios/app/MomentTokens;rust/apps/ios/app/MomentEditorViewPanels;rust/apps/ios/app/MomentSimCaretEnter	-	screenshot
+panel-slash-dark	iphone	0	240	rust/apps/ios/app/MomentTokens;rust/apps/ios/app/MomentEditorMenus;rust/apps/ios/app/MomentSimCaretEnter	-	screenshot
+panel-menu-light	iphone	0	240	rust/apps/ios/app/MomentTokens;rust/apps/ios/app/MomentEditorViewPanels;rust/apps/ios/app/MomentSimCaretEnter	-	screenshot

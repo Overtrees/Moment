@@ -279,7 +279,8 @@ extension EditorModel {
             let mdName = ExportFormat.fileName(
                 title: title, ext: "md")
             guard let zip = ExportMarkdown.bundleZipData(
-                ctx: ctx, mdName: mdName)
+                ctx: ctx, mdName: mdName,
+                optionsJSON: ExportImagePrefs.json)
             else {
                 DiagLog.shared.log(.error,
                     "单篇导出 md-bundle 失败 id=\(item.id)"
@@ -296,6 +297,7 @@ extension EditorModel {
                     + " id=\(item.id)"
                     + " embedded=\(ctx.files.count)"
                     + " missing=\(ctx.missingFiles.count)"
+                    + " \(ExportImagePrefs.diagFace)"
                     + " src=md-bundle")
                 return url
             } catch {
@@ -306,8 +308,12 @@ extension EditorModel {
             }
         }
         let content = format == "md"
-            ? ExportMarkdown.document(ctx: ctx)
-            : ExportHtml.document(ctx: ctx)
+            ? ExportMarkdown.document(
+                ctx: ctx,
+                optionsJSON: ExportImagePrefs.json)
+            : ExportHtml.document(
+                ctx: ctx,
+                imageOptionsJSON: ExportImagePrefs.json)
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent(ExportFormat.fileName(
                 title: title, ext: format))
@@ -318,7 +324,8 @@ extension EditorModel {
                 "单篇导出 \(format) ok bytes="
                 + "\(content.utf8.count) id=\(item.id)"
                 + " embedded=\(ctx.files.count)"
-                + " missing=\(ctx.missingFiles.count)")
+                + " missing=\(ctx.missingFiles.count)"
+                + " \(ExportImagePrefs.diagFace)")
             return url
         } catch {
             DiagLog.shared.log(.error,
@@ -335,7 +342,9 @@ extension EditorModel {
     func exportHTMLShare(
         completion: @escaping (URL?, String, UIImage?) -> Void) {
         let ctx = ExportContextBuilder.build(editor: self)
-        let content = ExportHtml.document(ctx: ctx)
+        let content = ExportHtml.document(
+            ctx: ctx,
+            imageOptionsJSON: ExportImagePrefs.json)
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent(ExportFormat.fileName(
                 title: title, ext: "html"))

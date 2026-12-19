@@ -11,7 +11,14 @@
 import Foundation
 
 enum ExportHtml {
-    static func document(ctx: ExportContext) -> String {
+    /// imageOptionsJSON 缺省关：PDF 出口复用本
+    /// 面恒原图保真（线 AS），HTML 分享面传偏好。
+    static func document(
+        ctx: ExportContext,
+        imageOptionsJSON: String = "{}"
+    ) -> String {
+        var ctx = ctx
+        ctx.imageOptionsJSON = imageOptionsJSON
         let mode = ctx.dark ? "dark" : "light"
         // --page-bg（2026-12-04 背景绘画域定
         // 因，fix_pdf_bgcanvas_20261204 改判）：
@@ -71,7 +78,13 @@ enum ExportHtml {
     /// 必然一致；逐篇差异只在底色与背景图）。
     static func mergedDocument(
         ctxs: [ExportContext],
-        pageBreaks: Bool) -> String {
+        pageBreaks: Bool,
+        imageOptionsJSON: String = "{}") -> String {
+        let ctxs = ctxs.map { c -> ExportContext in
+            var c = c
+            c.imageOptionsJSON = imageOptionsJSON
+            return c
+        }
         guard let first = ctxs.first,
               let last = ctxs.last else { return "" }
         let mode = first.dark ? "dark" : "light"

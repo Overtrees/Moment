@@ -501,6 +501,11 @@ RustBuffer uniffi_moment_ffi_fn_func_export_gallery_html(RustBuffer aria_label, 
 RustBuffer uniffi_moment_ffi_fn_func_export_heading_html(int64_t level, RustBuffer css_class, RustBuffer inner, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_EXPORT_IMAGE_DATA_URL
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_EXPORT_IMAGE_DATA_URL
+RustBuffer uniffi_moment_ffi_fn_func_export_image_data_url(RustBuffer data_url, RustBuffer options_json, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_EXPORT_IMG_HTML
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_EXPORT_IMG_HTML
 RustBuffer uniffi_moment_ffi_fn_func_export_img_html(RustBuffer css_class, RustBuffer src, RustBuffer alt, RustCallStatus *_Nonnull out_status
@@ -523,12 +528,12 @@ RustBuffer uniffi_moment_ffi_fn_func_export_list_html(int8_t ordered, int64_t st
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_EXPORT_MARKDOWN_ASSET_BUNDLE_JSON
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_EXPORT_MARKDOWN_ASSET_BUNDLE_JSON
-RustBuffer uniffi_moment_ffi_fn_func_export_markdown_asset_bundle_json(RustBuffer title, RustBuffer doc_json, RustBuffer files_json, RustBuffer att_names_json, RustBuffer labels_json, RustBuffer asset_prefix, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_moment_ffi_fn_func_export_markdown_asset_bundle_json(RustBuffer title, RustBuffer doc_json, RustBuffer files_json, RustBuffer att_names_json, RustBuffer labels_json, RustBuffer asset_prefix, RustBuffer options_json, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_EXPORT_MARKDOWN_JSON
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_EXPORT_MARKDOWN_JSON
-RustBuffer uniffi_moment_ffi_fn_func_export_markdown_json(RustBuffer title, RustBuffer doc_json, RustBuffer files_json, RustBuffer att_names_json, RustBuffer labels_json, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_moment_ffi_fn_func_export_markdown_json(RustBuffer title, RustBuffer doc_json, RustBuffer files_json, RustBuffer att_names_json, RustBuffer labels_json, RustBuffer options_json, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_EXPORT_MEDIA_PLACEHOLDER_HTML
@@ -1175,6 +1180,12 @@ uint16_t uniffi_moment_ffi_checksum_func_export_gallery_html(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_EXPORT_HEADING_HTML
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_EXPORT_HEADING_HTML
 uint16_t uniffi_moment_ffi_checksum_func_export_heading_html(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_EXPORT_IMAGE_DATA_URL
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_EXPORT_IMAGE_DATA_URL
+uint16_t uniffi_moment_ffi_checksum_func_export_image_data_url(void
     
 );
 #endif

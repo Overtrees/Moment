@@ -36,7 +36,7 @@ export PATH=$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin:$HOME/tools
   "$OUT/capped_scroll.o" \
   "$OUT/weather.o" \
   "$OUT/textsize.o" \
-  "$OUT/export_context.o" "$OUT/export_files.o" "$OUT/export_styles.o" "$OUT/export_chrome.o" "$OUT/export_inlines.o" "$OUT/export_blocks.o" "$OUT/export_html.o" "$OUT/export_markdown.o" "$OUT/export_pdf.o" "$OUT/export_share_preview.o" "$OUT/bridge_export_probe.o" "$OUT/bridge_export_probe_fixture.o" "$OUT/bridge_export_probe_pdf.o" "$OUT/bridge_export_probe_bg.o" "$OUT/bridge_export_probe_pixel.o" "$OUT/bridge_export_probe_header.o" "$OUT/bridge_export_probe_fail.o" "$OUT/export_pdf_draw.o" "$OUT/export_pdf_draw_blocks.o" "$OUT/export_pdf_draw_flow.o" "$OUT/export_pdf_draw_media.o" "$OUT/export_pdf_draw_md.o" "$OUT/input_latency.o" \
+  "$OUT/export_context.o" "$OUT/export_files.o" "$OUT/export_styles.o" "$OUT/export_chrome.o" "$OUT/export_inlines.o" "$OUT/export_blocks.o" "$OUT/export_html.o" "$OUT/export_markdown.o" "$OUT/export_image_options.o" "$OUT/export_panel.o" "$OUT/export_pdf.o" "$OUT/export_share_preview.o" "$OUT/bridge_export_probe.o" "$OUT/bridge_export_probe_fixture.o" "$OUT/bridge_export_probe_pdf.o" "$OUT/bridge_export_probe_bg.o" "$OUT/bridge_export_probe_pixel.o" "$OUT/bridge_export_probe_header.o" "$OUT/bridge_export_probe_fail.o" "$OUT/export_pdf_draw.o" "$OUT/export_pdf_draw_blocks.o" "$OUT/export_pdf_draw_flow.o" "$OUT/export_pdf_draw_media.o" "$OUT/export_pdf_draw_md.o" "$OUT/input_latency.o" \
   "$OUT/gesture_hint.o" "$OUT/editor_inline.o" "$OUT/editor_inline_highlight.o" "$OUT/editor_runmap.o" "$OUT/editor_runview.o" "$OUT/editor_runcoord.o" "$OUT/editor_runpaste.o" "$OUT/editor_runspan.o" "$OUT/editor_runkeys.o" "$OUT/editor_runlayout.o" "$OUT/editor_runlayoutfill.o" "$OUT/editor_runsig.o" "$OUT/editor_rundecor.o" "$OUT/editor_runrow.o" \
   "$OUT/video.o" \
   "$OUT/imgpage.o" \
@@ -58,7 +58,7 @@ export PATH=$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin:$HOME/tools
   "$OUT/card_blockview.o" "$OUT/attachment_blocks.o" \
   "$OUT/editortext.o" "$OUT/editortextview.o" "$OUT/editorhashtag.o" \
   "$OUT/settings.o" "$OUT/settings_backup.o" "$OUT/settings_weather.o" "$OUT/settings_gestures.o" "$OUT/settings_language.o" "$OUT/settings_advanced.o" \
-  "$OUT/library.o" "$OUT/librarywatchdog.o" "$OUT/library_load.o" "$OUT/library_deletion.o" "$OUT/library_persist.o" "$OUT/library_backup.o" "$OUT/library_mdimport.o" "$OUT/library_links.o" "$OUT/library_types.o" "$OUT/library_seed.o" "$OUT/home_derive.o" "$OUT/home_avatar.o" "$OUT/home_scroll.o" "$OUT/home_listrows.o" "$OUT/home_grid.o" "$OUT/home_grid_empty.o" "$OUT/home_multiselect.o" "$OUT/multi_export_core.o" \
+  "$OUT/library.o" "$OUT/librarywatchdog.o" "$OUT/library_load.o" "$OUT/library_deletion.o" "$OUT/library_persist.o" "$OUT/library_backup.o" "$OUT/library_mdimport.o" "$OUT/library_links.o" "$OUT/library_types.o" "$OUT/library_seed.o" "$OUT/home_derive.o" "$OUT/home_avatar.o" "$OUT/home_scroll.o" "$OUT/home_listrows.o" "$OUT/home_grid.o" "$OUT/home_grid_empty.o" "$OUT/home_multiselect.o" "$OUT/home_multi_export_options.o" "$OUT/multi_export_core.o" \
   "$OUT/persistedledger.o" \
   "$OUT/editorview.o" "$OUT/editor_blockrow.o" "$OUT/editor_header.o" "$OUT/editor_header_capsule.o" "$OUT/editor_menus.o" "$OUT/editor_mdbar.o" \
   "$OUT/editorview_panels.o" "$OUT/editor_panelfocus.o" "$OUT/editorview_content.o" "$OUT/editor_caretfollow.o" \

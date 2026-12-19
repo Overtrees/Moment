@@ -2068,9 +2068,10 @@ B, N = "var(--font-weight-bold)", "var(--font-weight-normal)"
 # panels.css bold 14→13：日志视窗导出钮文本改 SVG 图标带走 1 处（2026-12-08）
 # editor.css bold 39→42、export.rs 5→8：原子化三期全型面标题/todo/数学粗体三面各 +3（2026-12-12 合流改判）
 # export.rs bold 8→10：导出 parity 高亮字重对齐编辑面 +1、断言串同值 +1（2026-12-12 合流改判）
+# panels.css bold 13→15：线 AS 导出子面板标题/导出钮粗体两处入册（2026-12-19）
 # editor.css bold 32→35：任务39 引用引号标三面各 +1；35→36：尾巴4 多行 heading 行放大 +1（2026-12-09）；36→38：行内原子引用/callout 图标标各 +1；export.rs bold 2→4：导出兜底原子面同两标（2026-12-09）
 REG = {"styles/base.css": {B: 14, N: 2}, "styles/editor.css": {B: 42},
-       "styles/panels.css": {B: 13, N: 2}, "styles/splash.css": {}, "styles/tokens.css": {},
+       "styles/panels.css": {B: 15, N: 2}, "styles/splash.css": {}, "styles/tokens.css": {},
        "index.html": {"400": 2, "700": 5},
        "src/settings.rs": {B: 2}, "src/editor/export.rs": {B: 12}}  # 线AE2 callout 头行 chip/标题两处粗体变量入册 10→12
 for rel, want in REG.items():
@@ -5862,7 +5863,9 @@ if "card_blocks: &" in core:
     bad("core memo_to_markdown 注入参 card_blocks 回潮（下沉 A 已退役）")
 exp = (web / "src/editor/export.rs").read_text(encoding="utf-8")
 # Web 门面薄转 core + caption 模板标签注入
-for needle in ("moment_core::memo_to_markdown(",
+# 改判（线 AS）：门面改转 options 变体（同单源，core
+# memo_to_markdown 定义恰一不变、其委托 with_options）。
+for needle in ("moment_core::memo_to_markdown_with_options(",
                '"export.md_caption"'):
     if needle not in exp:
         bad(f"export.rs 门面缺 {needle}")
@@ -5900,7 +5903,7 @@ for needle in ('"musicCard" if file_id(node).is_some()',
                "safe_image_url(raw_url)", '"mathBlock" =>'):
     if needle not in core_md:
         bad(f"core export_md 缺 {needle}")
-for needle in ("moment_core::export_md_tree_html(",
+for needle in ("moment_core::export_md_tree_html_with_options(",  # 线 AS 改判：同单源 options 变体
                "moment_core::export_callout_html(",
                "moment_core::export_math_html(",
                "has_inline_atom(node)",
@@ -7268,6 +7271,98 @@ if fail:
 print("✓ §122 网格左滑：圆钮径 cqw 派生+揭示=钮径+18/Rust 同公式量测+幽灵随 --swipe-off 同移/旧挂载零残留/探针入册")
 PYEOF122
 [ $? -ne 0 ] && FAIL=1
+
+echo "§123 面板图标深色对比度令牌锁（线 AT）"
+gate python3 - "$WEB" <<'PYEOF123'
+import pathlib, re, sys
+web = pathlib.Path(sys.argv[1]); fail = []
+root = web.parent.parent.parent
+def strip_css(t):
+    return re.sub(r"/\*.*?\*/", "", t, flags=re.S)
+def lum(rgb):
+    def f(c):
+        c = c / 255
+        return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+    r, g, b = rgb
+    return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b)
+def cr(a, b):
+    la, lb = lum(a), lum(b)
+    return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
+def hx(h):
+    return tuple(int(h[i:i+2], 16) for i in (0, 2, 4))
+def blend(fg, bg, a):
+    return tuple(round(f * a + b * (1 - a)) for f, b in zip(fg, bg))
+tok = strip_css((web / "styles/tokens.css").read_text(encoding="utf-8"))
+dark_at = tok.find("@media (prefers-color-scheme: dark)")
+dark_tok = tok[dark_at:]
+def dark_hex(name):
+    m = re.search(re.escape(name) + r":\s*#([0-9a-fA-F]{6})", dark_tok)
+    return hx(m.group(1)) if m else None
+# 最坏界合成底：深色浮层 rgba(28,28,30,0.84) 压白背板
+worst = blend(hx("1c1c1e"), (255, 255, 255), 0.84)
+for name in ("--editor-menu-icon-color", "--panel-icon-purple", "--panel-icon-danger"):
+    v = dark_hex(name)
+    if v is None:
+        fail.append(f"tokens 深色缺 {name} 提亮档")
+    elif cr(v, worst) < 3.0:
+        fail.append(f"{name} 深色最差合成对比 {cr(v, worst):.2f} < 3.0")
+m = re.search(r"--panel-glyph-muted:\s*rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)", dark_tok)
+if not m:
+    fail.append("tokens 深色缺 --panel-glyph-muted")
+else:
+    fg = blend((int(m.group(1)), int(m.group(2)), int(m.group(3))), worst, float(m.group(4)))
+    if cr(fg, worst) < 3.0:
+        fail.append(f"--panel-glyph-muted 深色最差合成对比 {cr(fg, worst):.2f} < 3.0")
+# 双端同账：iOS 令牌深值与 Web 同值（区间判据的跨端锚）
+swift = (root / "rust/apps/ios/app/MomentTokens.swift").read_text(encoding="utf-8")
+for sname, cname in (("panelIcon", "--editor-menu-icon-color"),
+                     ("panelIconPurple", "--panel-icon-purple"),
+                     ("panelIconDanger", "--panel-icon-danger")):
+    sm = re.search(sname + r": Color \{ dyn\(0x[0-9A-Fa-f]+, 0x([0-9A-Fa-f]{6})\) \}", swift)
+    if not sm:
+        sm = re.search(sname + r": Color \{\s*dyn\(0x[0-9A-Fa-f]+, 0x([0-9A-Fa-f]{6})\)", swift)
+    cv = dark_hex(cname)
+    if not sm or cv is None or hx(sm.group(1)) != cv:
+        fail.append(f"iOS {sname} 深值与 Web {cname} 不同账")
+# 消费面单点：菜单/斜杠/导出图标走面板令牌、旧直引零残留
+layers = (web / "src/editor/layers.rs").read_text(encoding="utf-8")
+if 'stroke: "var(--color-accent)"' in layers or 'stroke: "var(--color-purple)"' in layers:
+    fail.append("layers 菜单图标仍直引旧令牌")
+editor_css = strip_css((web / "styles/editor.css").read_text(encoding="utf-8"))
+if ".menu-icon {" in editor_css and "color: var(--editor-menu-icon-color)" not in editor_css:
+    fail.append(".menu-icon 未走 --editor-menu-icon-color")
+if ".menu-item.dis { opacity: 0.3" in editor_css:
+    fail.append("禁用档 opacity 0.3 旧形态残留")
+if not (root / "tests/probe_panel_icon_contrast.mjs").exists():
+    fail.append("探针 probe_panel_icon_contrast 未入册")
+manifest = (root / "tests/l1_manifest.json").read_text(encoding="utf-8")
+if '"probe_panel_icon_contrast"' not in manifest:
+    fail.append("l1_manifest 未登记 probe_panel_icon_contrast")
+if fail:
+    print("§123 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §123 面板图标对比：深色提亮档最差合成全 ≥3.0/双端同账/消费面单点/禁用档 0.45/探针入册")
+PYEOF123
+[ $? -ne 0 ] && FAIL=1
+# --- 123) 内联样式扫描锁（线 AS）：新样式入样式表单点，
+# 禁 style= 内联属性新增——基线计数不增（layers.rs 6、
+# main.rs 13，2026-12-19 实测），导出子面板区零内联。
+gate python3 - "$WEB" <<'PYEOF124'
+import pathlib, sys
+web = pathlib.Path(sys.argv[1])
+base = {"src/editor/layers.rs": 6, "src/main.rs": 13}
+fail = []
+for rel, cap in base.items():
+    text = (web / rel).read_text(encoding="utf-8")
+    n = text.count("style:")
+    if n > cap:
+        fail.append(f"{rel} style: 计数 {n} > 基线 {cap}")
+layers = (web / "src/editor/layers.rs").read_text(encoding="utf-8")
+if "export-opt-group" in layers and "style:" in layers.split("export-opt-group")[1][:4000]:
+    fail.append("导出子面板区出现内联 style:")
+if fail:
+    print("§124 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §124 内联样式：基线不增+导出子面板区零内联")
+PYEOF124
 
 echo "---"
 if [ $FAIL -eq 0 ]; then

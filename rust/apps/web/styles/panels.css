@@ -222,7 +222,7 @@
 .seg-btn::after { content: ""; position: absolute; inset: -6px 0; }
 .seg-btn.sel { border-color: var(--fill-accent-35); background: var(--fill-accent-10); color: var(--color-accent); font-weight: var(--font-weight-bold); }
 .seg-row { display: flex; gap: 6px; flex-shrink: 0; }
-.row-chevron { color: var(--text-secondary); font-size: 1.125rem; opacity: 0.45; line-height: 1; }
+.row-chevron { color: var(--panel-glyph-muted); font-size: 1.125rem; line-height: 1; }
 .about-row { padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; }
 /* 设置页数据组：原版是一个卡片容器内多行 + 分隔线（不是每行一张卡） */
 .set-row { padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; transition: background-color 0.15s ease; }
@@ -353,6 +353,18 @@
 .export-detail { display: block; margin-top: 2px; color: var(--text-secondary); font-size: var(--font-11); }
 .export-chevron { padding-left: 4px; color: var(--color-placeholder-strong); font-size: var(--font-19); flex: none; }
 .export-note { flex: none; margin: 5px 4px 2px; padding: 9px 5px 2px; border-top: 0.5px solid var(--glass-overlay-border); color: var(--text-secondary); font-size: var(--font-10); line-height: 1.45; }
+/* 导出子面板（线 AS）：形态/压缩/格式选项组——
+   分段控件复用设置页 .seg-row/.seg-btn 语言，
+   本节只补组距与标题/说明层级、导出钮面，
+   取值全走既有令牌（深色态随令牌同账）。 */
+.export-opt-group { padding: 8px 9px 2px; }
+.export-opt-title { display: block; font-size: var(--font-14); font-weight: var(--font-weight-bold); margin-bottom: 6px; }
+.export-opt-detail { display: block; margin-top: 6px; color: var(--text-secondary); font-size: var(--font-11); line-height: 1.45; }
+.export-opt-guide { display: block; margin: 8px 9px 0; padding: 8px 9px; border-radius: var(--radius-14); background: var(--fill-accent-10); color: var(--color-accent); font-size: var(--font-11); line-height: 1.45; }
+.export-seg-wrap { display: flex; flex-wrap: wrap; }
+.seg-btn:disabled { opacity: 0.45; cursor: default; }
+.export-go { display: block; width: calc(100% - 18px); margin: 12px 9px 6px; min-height: 44px; border: none; border-radius: var(--radius-14); background: var(--color-accent); color: #fff; font-size: var(--font-14); font-weight: var(--font-weight-bold); font-family: inherit; cursor: pointer; transition: all 0.18s ease; }
+.export-go:active { transform: scale(0.975); }
 /* 诊断页（日志 UI 按用户指示保持原样） */
 .diag-body { background: #111; color: #7cfc9a; border-radius: var(--radius-28); padding: 12px; font-family: var(--font-family-mono); font-size: 11px; line-height: 1.55; white-space: pre-wrap; word-break: break-all; max-height: 52vh; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
 .diag-body::-webkit-scrollbar { display: none; }

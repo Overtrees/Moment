@@ -593,11 +593,36 @@ pub fn export_md_tree_html(
     note_class: bool,
     labels: &ExportMdTreeLabels,
 ) -> String {
+    export_md_tree_html_with_options(
+        text,
+        files,
+        nested_code,
+        note_class,
+        labels,
+        crate::export_image::ExportImageOptions::default(),
+    )
+}
+
+/// 带图片选项版（线 AS）：HTML 与 MD 同享重
+/// 压缩单点（选项开同压、关时逐字节不变）；
+/// PDF 路径不经本面。
+pub fn export_md_tree_html_with_options(
+    text: &str,
+    files: &std::collections::HashMap<
+        String,
+        crate::export_md::ExportMdFile,
+    >,
+    nested_code: bool,
+    note_class: bool,
+    labels: &ExportMdTreeLabels,
+    image_opts: crate::export_image::ExportImageOptions,
+) -> String {
     let ctx = MdTreeCtx {
         files,
         nested_code,
         note_class,
         labels,
+        image_opts,
     };
     crate::md::parse_md_document(text)
         .iter()
@@ -613,6 +638,7 @@ struct MdTreeCtx<'a> {
     nested_code: bool,
     note_class: bool,
     labels: &'a ExportMdTreeLabels,
+    image_opts: crate::export_image::ExportImageOptions,
 }
 
 fn md_block_html(
@@ -851,13 +877,27 @@ pub fn export_math_html(tex: &str, display: bool) -> String {
 fn md_image_html(src: &str, ctx: &MdTreeCtx) -> String {
     let fid = src.strip_prefix("attachment://").unwrap_or(src);
     if let Some(f) = ctx.files.get(fid) {
-        return export_img_html("md-image", &f.data_url, &f.name);
+        return export_img_html(
+            "md-image",
+            &crate::export_image::recompress_data_url(
+                &f.data_url,
+                ctx.image_opts,
+            ),
+            &f.name,
+        );
     }
     let safe = crate::inline_html::safe_image_url(src);
     if safe.is_empty() {
         export_media_placeholder_html(&ctx.labels.img_failed)
     } else {
-        export_img_html("md-image", &escape_attr(&safe), "")
+        export_img_html(
+            "md-image",
+            &escape_attr(&crate::export_image::recompress_data_url(
+                &safe,
+                ctx.image_opts,
+            )),
+            "",
+        )
     }
 }
 

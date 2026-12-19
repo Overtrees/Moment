@@ -83,6 +83,8 @@ async function runCase(colorScheme, label) {
   await page.waitForSelector('.editor-export-panel', { timeout: 8000 });
   await page.waitForTimeout(400);
   await page.click('[data-export-format="html"]');
+  await page.waitForSelector('.export-go', { timeout: 8000 });
+  await page.click('.export-go');
   await page.waitForTimeout(1500);
   const html = await page.evaluate(async () => {
     const b = window.__blobs.find((x) => x.type && x.type.includes('text/html'));
@@ -128,6 +130,8 @@ async function runCase(colorScheme, label) {
   await page.waitForSelector('.editor-export-panel', { timeout: 8000 });
   await page.waitForTimeout(400);
   await page.click('[data-export-format="markdown"]');
+  await page.waitForSelector('.export-go', { timeout: 8000 });
+  await page.click('.export-go');
   await page.waitForTimeout(1500);
   const md = await page.evaluate(async () => {
     const b = window.__blobs.find((x) => x.type && x.type.includes('text/markdown'));

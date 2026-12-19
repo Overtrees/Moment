@@ -32,15 +32,15 @@ prim = set(re.findall(
 objs = collections.Counter(re.findall(
     r'"\$OUT/([A-Za-z0-9_]+\.o)"', sh))
 exc = {"MomentLiveOpsWidget.swift": 2,
-       "MomentLiveOpsAttributes.swift": 269,  # fix_release191 SZ216拆MomentBridgeExportProbeHeader入册增一遍 268→269；fix_release191 SZ216拆MomentExportSharePreview入册增一遍 267→268；fix_release191 SZ216拆MomentBridgeExportFailProbe入册增一遍 266→267；fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册增一遍 260→261
-       "MomentIOS27.swift": 268}  # fix_release191 SZ216拆MomentBridgeExportProbeHeader入册增一遍 267→268；fix_release191 SZ216拆MomentExportSharePreview入册增一遍 266→267；fix_release191 SZ216拆MomentBridgeExportFailProbe入册增一遍 265→266；fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册增一遍 259→260
+       "MomentLiveOpsAttributes.swift": 272,  # fix_release191 SZ216拆MomentBridgeExportProbeHeader入册增一遍 268→269；fix_release191 SZ216拆MomentExportSharePreview入册增一遍 267→268；fix_release191 SZ216拆MomentBridgeExportFailProbe入册增一遍 266→267；fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册增一遍 260→261
+       "MomentIOS27.swift": 271}  # fix_release191 SZ216拆MomentBridgeExportProbeHeader入册增一遍 267→268；fix_release191 SZ216拆MomentExportSharePreview入册增一遍 266→267；fix_release191 SZ216拆MomentBridgeExportFailProbe入册增一遍 265→266；fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册增一遍 259→260
 bad = []
 if set(refs) != disk:
     bad.append(f"refs-disk={sorted(set(refs) ^ disk)}")
 if prim != disk:
     bad.append(f"primary-disk={sorted(prim ^ disk)}")
 for name in sorted(disk):
-    want = exc.get(name, 267)  # fix_release191 SZ216拆MomentBridgeExportProbeHeader入册增一遍 266→267；fix_release191 SZ216拆MomentExportSharePreview入册增一遍 265→266；fix_release191 SZ216拆MomentBridgeExportFailProbe入册增一遍 264→265；fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册 258→259；线AD SZ216拆MomentSimSettle 入册 257→258；线W入册 MomentSimKbEmptyTail+MomentSimWatchdog+MomentLibraryWatchdog+MomentEditorRunLayoutFill 251→255；SZ216拆MomentSimBgColorHold入册 250→251；SZ216拆MomentSimKbSlashInsert入册 249→250
+    want = exc.get(name, 270)  # fix_release191 SZ216拆MomentBridgeExportProbeHeader入册增一遍 266→267；fix_release191 SZ216拆MomentExportSharePreview入册增一遍 265→266；fix_release191 SZ216拆MomentBridgeExportFailProbe入册增一遍 264→265；fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册 258→259；线AD SZ216拆MomentSimSettle 入册 257→258；线W入册 MomentSimKbEmptyTail+MomentSimWatchdog+MomentLibraryWatchdog+MomentEditorRunLayoutFill 251→255；SZ216拆MomentSimBgColorHold入册 250→251；SZ216拆MomentSimKbSlashInsert入册 249→250
     if refs[name] != want:
         bad.append(f"{name} refs={refs[name]} want {want}")
 for name, n in sorted(objs.items()):
@@ -1002,8 +1002,8 @@ fi
 echo "[20] 修复批 J2（浮层 31 + MD 9，定案 plan_batch_j2_specs.md / impl_batch_j2.md）"
 # J20-1 共享 menuItem 度量（F03/F04/F05/F16）：高亮圆角 17、图标 20、标题 tracking -0.1、
 # 图标色参数。沿革：拆分 B13 后 menuItem 随 EditorHeader-View 迁 MomentEditorView.swift，三腿改指
-if census @f "$EVIEWALL" 'RowPressStyle(radius: 17)' P 'iconColor: Color? = nil' P 'iconColor: T.purple' P; then
-  ok "J20-1 menuItem 共享度量（radius 17/图标色参/背景行紫）"
+if census @f "$EVIEWALL" 'RowPressStyle(radius: 17)' P 'iconColor: Color? = nil' P 'iconColor: T.panelIconPurple' P; then
+  ok "J20-1 menuItem 共享度量（radius 17/图标色参/背景行紫面板令牌，线 AT 改判）"
 else
   bad "J20-1 menuItem 共享度量缺失"
 fi

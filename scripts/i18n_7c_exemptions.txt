@@ -127,3 +127,4 @@ zh-TW:weather.cond.moderate_rain
 zh-TW:weather.cond.moderate_snow
 zh-TW:weather.cond.storm_rain
 zh-TW:weather.cond.storm_snow
+zh-TW:export.compress_high

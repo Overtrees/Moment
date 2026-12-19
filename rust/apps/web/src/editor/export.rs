@@ -813,6 +813,7 @@ pub(crate) fn doc_to_html(
     files: &std::collections::HashMap<String, ExportFile>,
     att_names: &std::collections::HashMap<String, String>,
     cols_anchor: Option<&moment_core::MemoLayout>,
+    image_opts: moment_core::ExportImageOptions,
 ) -> String {
     let name = {
         let t = title.trim();
@@ -829,7 +830,12 @@ pub(crate) fn doc_to_html(
     // 成单列（audit_export_web_sync_20261203 缺口二）。
     let two_col = matches!(assets.layout.as_str(), "flow" | "independent");
     let content = match &assets.snapshot_html {
-        Some(s) => s.clone(),
+        // 快照面 data 图经重压缩单点（线 AS；
+        // PDF 调用方传关、恒原图）。
+        Some(s) => moment_core::recompress_html_data_images(
+            s,
+            image_opts,
+        ),
         None => {
             let mut c = String::new();
             let boundary = if two_col && doc.len() >= 2 {
@@ -840,16 +846,16 @@ pub(crate) fn doc_to_html(
             if boundary >= 1 && boundary < doc.len() {
                 c.push_str("<div class=\"editor-column\" data-editor-column=\"left\">");
                 for n in &doc[..boundary] {
-                    block_html(n, files, att_names, &mut c);
+                    block_html(n, files, att_names, image_opts, &mut c);
                 }
                 c.push_str("</div><div class=\"editor-column\" data-editor-column=\"right\">");
                 for n in &doc[boundary..] {
-                    block_html(n, files, att_names, &mut c);
+                    block_html(n, files, att_names, image_opts, &mut c);
                 }
                 c.push_str("</div>");
             } else {
                 for n in doc {
-                    block_html(n, files, att_names, &mut c);
+                    block_html(n, files, att_names, image_opts, &mut c);
                 }
             }
             c
@@ -917,10 +923,11 @@ fn blocks_content_html(
     doc: &[Node],
     files: &std::collections::HashMap<String, ExportFile>,
     att_names: &std::collections::HashMap<String, String>,
+    image_opts: moment_core::ExportImageOptions,
 ) -> String {
     let mut c = String::new();
     for n in doc {
-        block_html(n, files, att_names, &mut c);
+        block_html(n, files, att_names, image_opts, &mut c);
     }
     c
 }
@@ -979,6 +986,7 @@ pub(crate) fn doc_section_html(
     page_bg: &str,
     files: &std::collections::HashMap<String, ExportFile>,
     att_names: &std::collections::HashMap<String, String>,
+    image_opts: moment_core::ExportImageOptions,
 ) -> String {
     let name = {
         let t = title.trim();
@@ -989,7 +997,7 @@ pub(crate) fn doc_section_html(
         "<section class=\"export-section\" style=\"background-color:{};color:var(--text-main,CanvasText)\"><main class=\"moment-export-shell\">{}<div class=\"editor-body\">{}</div></main></section>",
         moment_core::escape_attr(page_bg),
         manual_header_html(name, subtitle, avatar_url),
-        blocks_content_html(doc, files, att_names)
+        blocks_content_html(doc, files, att_names, image_opts)
     )
 }
 
@@ -1039,12 +1047,13 @@ pub(crate) fn merged_doc_to_html(
 fn export_img_html(
     file: Option<&ExportFile>,
     class: &str,
+    image_opts: moment_core::ExportImageOptions,
     out: &mut String,
 ) {
     match file {
         Some(f) => out.push_str(&moment_core::export_img_html(
             class,
-            &f.data_url,
+            &moment_core::recompress_data_url(&f.data_url, image_opts),
             &f.name,
         )),
         None => out.push_str(
@@ -1280,6 +1289,7 @@ fn list_html(
 fn md_tree_html(
     text: &str,
     files: &std::collections::HashMap<String, ExportFile>,
+    image_opts: moment_core::ExportImageOptions,
 ) -> String {
     let core_files: std::collections::HashMap<
         String,
@@ -1316,7 +1326,7 @@ fn md_tree_html(
             crate::i18n::t(&format!("md.callout.{k}")),
         );
     }
-    moment_core::export_md_tree_html(
+    moment_core::export_md_tree_html_with_options(
         text,
         &core_files,
         false,
@@ -1325,6 +1335,7 @@ fn md_tree_html(
             img_failed: crate::i18n::t("export.img_failed"),
             callout_titles: titles,
         },
+        image_opts,
     )
 }
 
@@ -1332,6 +1343,7 @@ fn block_html(
     node: &Node,
     files: &std::collections::HashMap<String, ExportFile>,
     att_names: &std::collections::HashMap<String, String>,
+    image_opts: moment_core::ExportImageOptions,
     out: &mut String,
 ) {
     let ty = node.node_type.as_deref().unwrap_or("paragraph");
@@ -1388,7 +1400,7 @@ fn block_html(
             if !crate::blocks::has_inline_atom(node)
                 && crate::blocks::md_classify(&plain).is_some()
             {
-                out.push_str(&md_tree_html(&plain, files));
+                out.push_str(&md_tree_html(&plain, files, image_opts));
             } else {
                 out.push_str(&moment_core::export_paragraph_html(
                     "note-text note-paragraph",
@@ -1399,7 +1411,7 @@ fn block_html(
         "image" => {
             let f = crate::blocks::file_id(node).and_then(|id| files.get(&id));
             let mut img = String::new();
-            export_img_html(f, "standalone-image", &mut img);
+            export_img_html(f, "standalone-image", image_opts, &mut img);
             out.push_str(&moment_core::export_figure_html(
                 "note-media note-image",
                 &img,
@@ -1418,7 +1430,7 @@ fn block_html(
                 for item in &items {
                     match item {
                         crate::blocks::GalleryItem::File(id) => {
-                            export_img_html(files.get(id), "gallery-image", &mut inner)
+                            export_img_html(files.get(id), "gallery-image", image_opts, &mut inner)
                         }
                         // C-08/C-30：{url} 条目按原版 imageHtml
                         // 口径——过图片白名单，非空直出 img，
@@ -1434,7 +1446,11 @@ fn block_html(
                             } else {
                                 inner.push_str(&moment_core::export_img_html(
                                     "gallery-image",
-                                    &moment_core::escape_attr(&safe),
+                                    &moment_core::escape_attr(
+                                        &moment_core::recompress_data_url(
+                                            &safe, image_opts,
+                                        ),
+                                    ),
                                     &crate::i18n::t("export.img_alt"),
                                 ));
                             }
@@ -1452,7 +1468,7 @@ fn block_html(
             match f {
                 Some(file) if file.mime.starts_with("image/") => {
                     out.push_str("<figure class=\"note-media note-attachment-image\">");
-                    export_img_html(Some(file), "standalone-image", out);
+                    export_img_html(Some(file), "standalone-image", image_opts, out);
                     out.push_str("</figure>");
                 }
                 _ => export_file_card_html(node, files, att_names, out),
@@ -1468,7 +1484,10 @@ fn block_html(
                 &node.plain_text(),
                 &crate::i18n::t("export.card_text_hint"),
                 &crate::i18n::t("export.img_failed"),
-                f.map(|x| x.data_url.as_str()).unwrap_or(""),
+                &moment_core::recompress_data_url(
+                    f.map(|x| x.data_url.as_str()).unwrap_or(""),
+                    image_opts,
+                ),
                 f.map(|x| x.name.as_str()).unwrap_or(""),
                 node.attrs.url.as_deref().unwrap_or(""),
             ));
@@ -1563,6 +1582,33 @@ pub(crate) fn manifest_att_names(
 }
 
 /// 语义 Markdown 导出门面（导出整链下沉批）：文档
+/// 导出图片选项持久化（线 AS）：localStorage
+/// 单键 JSON（core `ExportImageOptions` 同形），
+/// 编辑面板与多选面板同源读写；缺省/非法回关。
+pub(crate) fn load_export_image_options(
+) -> moment_core::ExportImageOptions {
+    web_sys::window()
+        .and_then(|w| w.local_storage().ok().flatten())
+        .and_then(|st| {
+            st.get_item("moment_export_image_opts_v1").ok().flatten()
+        })
+        .map(|s| moment_core::ExportImageOptions::from_json(&s))
+        .unwrap_or_default()
+}
+
+pub(crate) fn store_export_image_options(
+    opts: moment_core::ExportImageOptions,
+) {
+    if let Some(st) = web_sys::window()
+        .and_then(|w| w.local_storage().ok().flatten())
+    {
+        let _ = st.set_item(
+            "moment_export_image_opts_v1",
+            &opts.to_json(),
+        );
+    }
+}
+
 /// 拼装单源在 core `export_md::memo_to_markdown`
 /// （原版 export.js toSemanticMarkdown 口径与分叉
 /// 裁定见 core 模块头），本面只做平台注入——文件
@@ -1574,15 +1620,17 @@ pub(crate) fn memo_to_markdown(
     doc: &[Node],
     files: &std::collections::HashMap<String, ExportFile>,
     manifest_raw: &str,
+    image_opts: moment_core::ExportImageOptions,
 ) -> String {
     let (core_files, att_names, labels, doc_value) =
         core_export_inputs(doc, files, manifest_raw);
-    moment_core::memo_to_markdown(
+    moment_core::memo_to_markdown_with_options(
         title,
         &doc_value,
         &core_files,
         &att_names,
         &labels,
+        image_opts,
     )
 }
 
@@ -1595,16 +1643,18 @@ pub(crate) fn memo_to_markdown_asset_bundle(
     files: &std::collections::HashMap<String, ExportFile>,
     manifest_raw: &str,
     asset_prefix: &str,
+    image_opts: moment_core::ExportImageOptions,
 ) -> moment_core::MdAssetBundle {
     let (core_files, att_names, labels, doc_value) =
         core_export_inputs(doc, files, manifest_raw);
-    moment_core::memo_to_markdown_asset_bundle_prefixed(
+    moment_core::memo_to_markdown_asset_bundle_prefixed_with_options(
         title,
         &doc_value,
         &core_files,
         &att_names,
         &labels,
         asset_prefix,
+        image_opts,
     )
 }
 
@@ -1813,6 +1863,7 @@ mod tests {
             &std::collections::HashMap::new(),
             &std::collections::HashMap::new(),
             None,
+        moment_core::ExportImageOptions::default(),
         );
         assert!(html.contains(
             "<div class=\"note-text note-paragraph\">正文</div>"
@@ -1880,6 +1931,7 @@ mod tests {
             &doc,
             &std::collections::HashMap::new(),
             "{}",
+            moment_core::ExportImageOptions::default(),
         );
         assert_eq!(
             md,
@@ -1922,6 +1974,7 @@ mod tests {
             &doc,
             &std::collections::HashMap::new(),
             "{}",
+            moment_core::ExportImageOptions::default(),
         );
         assert_eq!(
             md,
@@ -1937,7 +1990,7 @@ mod tests {
         let back2 = serde_json::to_string(&plain).unwrap();
         assert!(!back2.contains("start"), "phantom start written: {back2}");
         assert!(!back2.contains("attrs"), "phantom attrs written: {back2}");
-        let md2 = memo_to_markdown("", &plain, &std::collections::HashMap::new(), "{}");
+        let md2 = memo_to_markdown("", &plain, &std::collections::HashMap::new(), "{}", moment_core::ExportImageOptions::default());
         assert_eq!(md2, "\u{feff}1. 首项\n");
     }
 
@@ -1978,6 +2031,7 @@ mod tests {
             &std::collections::HashMap::new(),
             &std::collections::HashMap::new(),
             None,
+        moment_core::ExportImageOptions::default(),
         );
         assert!(html.contains("<ol start=\"3\">"), "missing start attr: {html}");
         assert!(html.contains("<ol><li>首项</li></ol>"), "start=1 must stay bare: {html}");
@@ -1996,7 +2050,7 @@ mod tests {
             ]"#,
         )
         .unwrap();
-        let md = memo_to_markdown("", &doc, &std::collections::HashMap::new(), "{}");
+        let md = memo_to_markdown("", &doc, &std::collections::HashMap::new(), "{}", moment_core::ExportImageOptions::default());
         assert_eq!(
             md,
             "\u{feff}```\nlet s = \"``\";\nlet t = 1;\n```\n\n````\n内含 ``` 围栏\n````\n"
@@ -2020,7 +2074,7 @@ mod tests {
             ]"#,
         )
         .unwrap();
-        let md = memo_to_markdown("", &doc, &std::collections::HashMap::new(), "{}");
+        let md = memo_to_markdown("", &doc, &std::collections::HashMap::new(), "{}", moment_core::ExportImageOptions::default());
         assert_eq!(
             md,
             "\u{feff}> [!WARNING]\n> 小心\n> 两行\n\n> [!TIP]\n> 诀窍\n\n> [!IMPORTANT]\n> 重要\n\n> [!CAUTION]\n> 警示\n\n> [!NOTE]\n> 未知变体\n\n> [!NOTE]\n> 缺失变体\n"
@@ -2040,7 +2094,7 @@ mod tests {
             ]"#,
         )
         .unwrap();
-        let md = memo_to_markdown("", &doc, &std::collections::HashMap::new(), "{}");
+        let md = memo_to_markdown("", &doc, &std::collections::HashMap::new(), "{}", moment_core::ExportImageOptions::default());
         assert_eq!(md, "\u{feff}```\nlet x = 1;\n```\n\n> [!NOTE]\n> 提示\n");
     }
 
@@ -2069,6 +2123,7 @@ mod tests {
             &doc,
             &std::collections::HashMap::new(),
             "{}",
+        moment_core::ExportImageOptions::default(),
         );
         assert_eq!(
             md,
@@ -2097,6 +2152,7 @@ mod tests {
         let html = doc_to_html(
             "t", &doc, "", None, "", &bare_assets(),
             &std::collections::HashMap::new(), &std::collections::HashMap::new(), None,
+        moment_core::ExportImageOptions::default(),
         );
         assert!(html.contains("<span class=\"mn-atom mn-atom-quote\">引文</span>"), "{html}");
         assert!(html.contains("mn-atom-callout mn-atom-callout-warning"), "{html}");
@@ -2124,6 +2180,7 @@ mod tests {
         let html_lang = doc_to_html(
             "t", &doc_lang, "", None, "", &bare_assets(),
             &std::collections::HashMap::new(), &std::collections::HashMap::new(), None,
+        moment_core::ExportImageOptions::default(),
         );
         assert!(
             html_lang.contains(
@@ -2144,6 +2201,7 @@ mod tests {
         let html2 = doc_to_html(
             "t", &plain, "", None, "", &bare_assets(),
             &std::collections::HashMap::new(), &std::collections::HashMap::new(), None,
+        moment_core::ExportImageOptions::default(),
         );
         assert!(!html2.contains("<span class=\"mn-atom"), "{html2}");
         // 扩集逐型导出面（2026-12-12）：heading/todo/列表/
@@ -2164,6 +2222,7 @@ mod tests {
         let html3 = doc_to_html(
             "t", &doc3, "", None, "", &bare_assets(),
             &std::collections::HashMap::new(), &std::collections::HashMap::new(), None,
+        moment_core::ExportImageOptions::default(),
         );
         for cls in [
             "mn-atom-heading1", "mn-atom-todo", "mn-atom-bullet",
@@ -2210,6 +2269,7 @@ mod tests {
             &std::collections::HashMap::new(),
             &std::collections::HashMap::new(),
             None,
+        moment_core::ExportImageOptions::default(),
         );
         let hs = html.find("<html").unwrap();
         let tag_end = hs + html[hs..].find('>').unwrap();
@@ -2228,6 +2288,7 @@ mod tests {
             &std::collections::HashMap::new(),
             &std::collections::HashMap::new(),
             None,
+        moment_core::ExportImageOptions::default(),
         );
         let hs2 = html2.find("<html").unwrap();
         let tag_end2 = hs2 + html2[hs2..].find('>').unwrap();
@@ -2266,6 +2327,7 @@ mod tests {
             &std::collections::HashMap::new(),
             &std::collections::HashMap::new(),
             None,
+        moment_core::ExportImageOptions::default(),
         );
         assert!(
             html.contains("editor-body export-cols export-cols-independent"),
@@ -2292,6 +2354,7 @@ mod tests {
             &std::collections::HashMap::new(),
             &std::collections::HashMap::new(),
             None,
+        moment_core::ExportImageOptions::default(),
         );
         assert!(
             !html1.contains("<div class=\"editor-column\""),
@@ -2337,7 +2400,7 @@ mod tests {
                 size: 3,
             },
         );
-        let html = doc_to_html("t", &doc, "", None, "", &bare_assets(), &files, &std::collections::HashMap::new(), None);
+        let html = doc_to_html("t", &doc, "", None, "", &bare_assets(), &files, &std::collections::HashMap::new(), None, moment_core::ExportImageOptions::default());
         // 下沉 A 统一：双形带 preload="metadata"
         // （core export_video_html 单源），断言锁
         // 行为（可播 + preload + 源）不锁属性序。
@@ -2355,7 +2418,7 @@ mod tests {
             html.contains("attachment-card") && html.contains("歌.mp3"),
             "music file arm missing: {html}"
         );
-        let md = memo_to_markdown("t", &doc, &files, "{}");
+        let md = memo_to_markdown("t", &doc, &files, "{}", moment_core::ExportImageOptions::default());
         assert!(md.contains("📎 录像.mp4"), "md video missing: {md}");
         assert!(md.contains("📎 歌.mp3"), "md music file missing: {md}");
         assert!(
@@ -2394,6 +2457,7 @@ mod tests {
             &std::collections::HashMap::new(),
             &std::collections::HashMap::new(),
             None,
+        moment_core::ExportImageOptions::default(),
         );
         // 占位文案经语言键拼期望（§55 兜底字面门：
         // 期望不写死译文，锁模板形 + 键解析双面）。
@@ -2450,6 +2514,7 @@ mod tests {
             &std::collections::HashMap::new(),
             &std::collections::HashMap::new(),
             None,
+        moment_core::ExportImageOptions::default(),
         );
         // 骨架恰一份、三行齐、锚保留链接本体。
         assert_eq!(
@@ -2504,6 +2569,7 @@ mod tests {
             &std::collections::HashMap::new(),
             &std::collections::HashMap::new(),
             None,
+        moment_core::ExportImageOptions::default(),
         );
         assert!(html.contains("图片未能导出"), "img placeholder: {html}");
         assert!(html.contains("空画廊"), "gallery placeholder: {html}");
@@ -2594,8 +2660,8 @@ mod tests {
             header_height: 0.0, dark: false, vars: Vec::new(),
             root_font_size: String::new(), layout: "single".to_string(),
         };
-        let html = doc_to_html("抽验篇", &doc, "", None, "", &assets, &files, &super::manifest_att_names(manifest), None);
-        let md = memo_to_markdown("抽验篇", &doc, &files, manifest);
+        let html = doc_to_html("抽验篇", &doc, "", None, "", &assets, &files, &super::manifest_att_names(manifest), None, moment_core::ExportImageOptions::default());
+        let md = memo_to_markdown("抽验篇", &doc, &files, manifest, moment_core::ExportImageOptions::default());
         if let Ok(dir) = std::env::var("AE_EXPORT_DIR") {
             std::fs::create_dir_all(&dir).unwrap();
             std::fs::write(format!("{dir}/sample.html"), &html).unwrap();

@@ -88,6 +88,15 @@
 
 > 本节核对：2026-12-19
 
+- **导出优化口径（2026-12-19 线 AS）**：导出面板
+  三行 Markdown/HTML/PDF，MD/HTML 点开子面板
+  （MD 含单文件/资产包形态，超 10MB 估算默认
+  资产包）；图片压缩双档（关/高保真 WebP q95
+  不缩放/体积优先 q80+长边 2048），JPEG 源按
+  档重编码、PNG 源 WebP 无损转码，选项双端持
+  久化、默认关逐字节等价；PDF 恒原图不经压缩
+  单点。账见
+  `docs/reports/impl_export_optimize_20261219.md`。
 - **首页网格口径（2026-12-18 平滑公式）**：判定按窗宽
   （iOS 读 DuoChrome.winSize 单源、Web 读视口宽）：
   <600 单列；通用路径 600–1129 三列（容器封顶 856、
@@ -144,22 +153,21 @@
 - **主干合并（2026-12-06）**：release/0.9.125 与 deploy 批七
   整树合入 `main`，`main` 为双端代码与文档真源；后续发布支
   自 `main` 分出、合回 `main`。处置账见 `docs/DOCS.md`。
-- **Web 生产现行戳 `112719268b`**（2026-12-19）：
-  verify_live 字节层 LIVE == ARCHIVE 全等（index 剥
-  config 逐字节、sw VERSION/md5、25 文件 md5、天气
-  双 key 仓外核值通过）；含线 AH Web 改动（展开竖
-  双列等 1.3.9 合流 Web 面）、同日后续合入（线 AL
-  导出、线 AJ 网格圆钮、existing-mix Web 骨架升格
-  根治）与线 AI 子页全量适配 Web 面（备份/诊断双
-  列、日志卡与代码块滚动条隐藏）。同日戳链：
-  `19c3076065`（AH 首部署）→ `749a123917`（main
-  合流部署）→ `8816aba79c` → `054ecfac12` →
-  `112719268b`（sw CORE 存储条目改源单点声明，
-  根治并发构建 sed 追加重复致 cache.addAll 整批
-  拒绝、SW 装不上），各戳字节层均 verify_live
-  全等；L1 探针 editor2/gaps 定向复绿，
-  probe_idb_split 本机 WebKit EGL 环境不可用
-  （浏览器启动失败，非产品红）。此前戳
+- **Web 生产现行戳 `ac7567c632`**（2026-12-20）：
+  含线 AU 多行直送输入边界收口（填充缺行根治，
+  `docs/reports/audit_web_line_gap_20261220.md`）、
+  线 AS 导出优化（重压缩双档+合并入口子面板）及
+  此前 AT/AQ/AP/AO Web 面；verify_live
+  LIVE == ARCHIVE 全等，deploy 档全过（新探针
+  probe_line_gap PASS），probe_drag_sort 为三档
+  归档同签名环境红已登记基线。同日戳链：
+  `19c3076065` → `749a123917` → `8816aba79c` →
+  `054ecfac12` → `112719268b`（sw CORE 存储条目
+  改源单点声明，根治并发构建 sed 追加重复致
+  cache.addAll 整批拒绝、SW 装不上）→
+  `72438a7ffc`（线 AQ 首部署）→ `137030090d`
+  → `8a0e8b4e9d` → `ac7567c632`，各戳字节层均 verify_live 全等。
+  此前戳
   `2b825c39a5`（2026-12-18）含线 AG 收键盘后
   上滚抖动根治，账见
   `docs/reports/fix_subpage_rail_center_20261218.md`。

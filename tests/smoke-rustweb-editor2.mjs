@@ -87,9 +87,13 @@ await page.locator('.editor-menu-panel .menu-item:has-text("导出笔记")').cli
 await page.waitForSelector('.editor-export-panel', { timeout: 8000 });
 const expText = await page.$eval('.editor-export-panel', (e) => e.innerText);
 ok('export panel has MD/HTML/PDF', expText.includes('Markdown') && expText.includes('HTML') && expText.includes('PDF'));
-ok('export panel has MD bundle', expText.includes('Markdown 资产包'));
 const dlPromise = page.waitForEvent('download', { timeout: 15000 });
 await page.locator('.editor-export-choice[data-export-format="markdown"]').click();
+await page.waitForSelector('.export-go', { timeout: 8000 });
+// AS 合并入口后资产包在 Markdown 子面板内（形态选项），不在一级面板
+const subText = await page.$eval('.editor-export-panel', (e) => e.innerText);
+ok('export panel has MD bundle', subText.includes('资产包'));
+await page.click('.export-go');
 const dl = await dlPromise;
 await dl.saveAs('/tmp/note-export.md');
 const md = await import('node:fs').then((fs) => fs.readFileSync('/tmp/note-export.md', 'utf8'));

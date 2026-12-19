@@ -915,6 +915,45 @@
     // 组字中的 beforeinput 是输入法自有，不接管。命中守卫
     // 同属非粘贴 beforeinput，旧粘贴事务一并作废。
     if (!e.isComposing && nativeSpanBeforeInput(e)) { musicPasteTx = null; return; }
+    // 多行 insertText/drop 路由（线 AU 2026-12-20 定因）：
+    // 直送多行文本（CDP insertText、听写、拖放）不经 paste
+    // 事件，浏览器原生插入把游程段元素逐行克隆成同
+    // data-bid 多元素，bid 键同步只取首段，其余行静默丢
+    // 失且 DOM 与模型分叉（56 行填充实测：DOM 56 元素共
+    // 1 bid、盘上仅首行）。多行文本在输入边界收口：普通
+    // 段走 pasteText 模型侧按行拆块（与粘贴多行同路），
+    // 源码/代码块走 Range 直插保 \n 数据；跨段选区已由
+    // 上方 nativeSpanBeforeInput 收口，不在此重复。
+    if (!e.isComposing && (e.inputType === 'insertText'
+        || e.inputType === 'insertReplacementText'
+        || e.inputType === 'insertFromDrop')) {
+      const raw = e.inputType === 'insertFromDrop'
+        ? (e.dataTransfer ? e.dataTransfer.getData('text/plain') : '')
+        : e.data;
+      if (typeof raw === 'string' && /[\r\n]/.test(raw)) {
+        const el = editableOf(e);
+        if (el) {
+          const text = raw.replace(/\r\n?/g, '\n');
+          const btype = el.dataset.btype;
+          e.preventDefault();
+          musicPasteTx = null;
+          if (btype === 'mdsrc' || btype === 'codeBlock') {
+            mdInsertTextRange(el, text);
+            processInput(el);
+          } else if (btype !== 'musicInput') {
+            const c = caretInfo(el);
+            dioxus.send(JSON.stringify({
+              op: 'pasteText', id: el.dataset.bid,
+              before: c.beforeHtml, after: c.afterHtml,
+              lines: text.split('\n'),
+            }));
+            mnNote('multiline insert routed pasteText bid=' + el.dataset.bid
+              + ' lines=' + text.split('\n').length + ' src=editor-js-bridge');
+          }
+          return;
+        }
+      }
+    }
     if (e.inputType !== 'insertFromPaste') { musicPasteTx = null; return; }
     const mi = engagedMusicInput();
     if (!mi) { musicPasteTx = null; return; }

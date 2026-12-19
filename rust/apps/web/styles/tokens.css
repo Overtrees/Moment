@@ -379,6 +379,13 @@
   --editor-menu-icon-size: 20px;
   --editor-menu-icon-slot-size: 24px;
   --editor-menu-icon-color: var(--color-accent);
+  /* 面板图标族（与 iOS T.panelIcon* 同值同账）：深色
+     玻璃面亮内容透出合成约 #404042 时 accent/purple/
+     danger 明暗同值对比 2.5–2.6:1 低于图形 3:1 下限，
+     深色各提亮一档（同色相族），浅色恒原值。 */
+  --panel-icon-purple: var(--color-purple);
+  --panel-icon-danger: var(--color-danger);
+  --panel-glyph-muted: rgba(98, 98, 103, 0.72);
   --editor-column-switch-width: 42px;
   --editor-column-switch-height: 26px;
   --editor-column-switch-inset: 3px;
@@ -468,6 +475,13 @@
        于深色为提亮一档（与浅色加深方向镜像）。 */
     --color-placeholder: #8e8e93;
     --color-placeholder-strong: #aeaeb2;
+    /* 面板图标深色提亮档（最差合成/常态深底对比）：
+       图标 #409cff 3.7/6.0、紫 #c77dff 3.9/6.3、
+       危险 #ff453a 3.0/5.0、弱字形 4.6/6.8。 */
+    --editor-menu-icon-color: #409cff;
+    --panel-icon-purple: #c77dff;
+    --panel-icon-danger: #ff453a;
+    --panel-glyph-muted: rgba(216, 216, 222, 0.72);
     --editor-column-switch-off-bg: #48484a;
     --glass-border: var(--glass-content-border);
     --glass-saturate: 1.35;

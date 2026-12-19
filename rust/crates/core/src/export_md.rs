@@ -177,7 +177,39 @@ pub fn memo_to_markdown(
     att_names: &HashMap<String, String>,
     labels: &ExportMdLabels,
 ) -> String {
-    memo_to_markdown_mode(title, doc, files, att_names, labels, None).0
+    memo_to_markdown_with_options(
+        title,
+        doc,
+        files,
+        att_names,
+        labels,
+        crate::export_image::ExportImageOptions::default(),
+    )
+}
+
+/// 带图片选项版（线 AS）：选项关时与
+/// `memo_to_markdown` 逐字节等价（重压缩单点
+/// 关时恒原文，回归锁）；开时照片类 JPEG 经
+/// `export_image` 单点降采样重编码，截图类
+/// PNG 不压。
+pub fn memo_to_markdown_with_options(
+    title: &str,
+    doc: &Value,
+    files: &HashMap<String, ExportMdFile>,
+    att_names: &HashMap<String, String>,
+    labels: &ExportMdLabels,
+    image_opts: crate::export_image::ExportImageOptions,
+) -> String {
+    memo_to_markdown_mode(
+        title,
+        doc,
+        files,
+        att_names,
+        labels,
+        None,
+        image_opts,
+    )
+    .0
 }
 
 /// 资产包资产条目（线 AM）：path 为 zip 内相对
@@ -230,6 +262,29 @@ pub fn memo_to_markdown_asset_bundle_prefixed(
     labels: &ExportMdLabels,
     asset_prefix: &str,
 ) -> MdAssetBundle {
+    memo_to_markdown_asset_bundle_prefixed_with_options(
+        title,
+        doc,
+        files,
+        att_names,
+        labels,
+        asset_prefix,
+        crate::export_image::ExportImageOptions::default(),
+    )
+}
+
+/// 带图片选项版（线 AS）：资产入表前经重压缩
+/// 单点（关时逐字节等价既有账）；压缩后资产
+/// 名/指纹按压缩字节计（内容哈希稳定名同源）。
+pub fn memo_to_markdown_asset_bundle_prefixed_with_options(
+    title: &str,
+    doc: &Value,
+    files: &HashMap<String, ExportMdFile>,
+    att_names: &HashMap<String, String>,
+    labels: &ExportMdLabels,
+    asset_prefix: &str,
+    image_opts: crate::export_image::ExportImageOptions,
+) -> MdAssetBundle {
     let (markdown, assets) = memo_to_markdown_mode(
         title,
         doc,
@@ -237,6 +292,7 @@ pub fn memo_to_markdown_asset_bundle_prefixed(
         att_names,
         labels,
         Some(sanitize_asset_prefix(asset_prefix)),
+        image_opts,
     );
     MdAssetBundle { markdown, assets }
 }
@@ -260,17 +316,22 @@ fn memo_to_markdown_mode(
     att_names: &HashMap<String, String>,
     labels: &ExportMdLabels,
     asset_prefix: Option<String>,
+    image_opts: crate::export_image::ExportImageOptions,
 ) -> (String, Vec<MdAsset>) {
     let ctx = Ctx {
         files,
         att_names,
         labels,
+        image_opts,
+        image_cache: RefCell::new(HashMap::new()),
         assets: asset_prefix.map(|prefix| {
             RefCell::new(AssetCollector {
                 prefix,
                 assets: Vec::new(),
                 by_bytes: HashMap::new(),
                 by_name: HashMap::new(),
+                image_opts,
+                image_cache: HashMap::new(),
             })
         }),
     };
@@ -311,7 +372,7 @@ fn memo_to_markdown_mode(
     let markdown = if ctx.asset_mode() {
         joined
     } else {
-        wrap_data_images_in_document(&joined)
+        wrap_data_images_in_document(&joined, image_opts)
     };
     // 文件头 UTF-8 BOM（线 AO）：无 BOM 时消费
     // 方（iOS「文件」文本预览等）靠采样探测编
@@ -492,8 +553,30 @@ pub fn export_md_image(
     fallback_name: Option<&str>,
     labels: &ExportMdLabels,
 ) -> String {
+    export_md_image_with_options(
+        file,
+        fallback_name,
+        labels,
+        crate::export_image::ExportImageOptions::default(),
+    )
+}
+
+/// 带图片选项版（线 AS）：平台卡臂同消费本点，
+/// 压缩经 `export_image` 单点（关时逐字节等价）。
+pub fn export_md_image_with_options(
+    file: Option<&ExportMdFile>,
+    fallback_name: Option<&str>,
+    labels: &ExportMdLabels,
+    image_opts: crate::export_image::ExportImageOptions,
+) -> String {
     match file {
-        Some(f) => md_image_form(&f.name, &f.data_url),
+        Some(f) => md_image_form(
+            &f.name,
+            &crate::export_image::recompress_data_url(
+                &f.data_url,
+                image_opts,
+            ),
+        ),
         None => match fallback_name {
             Some(n) if !n.is_empty() => {
                 labels
@@ -510,6 +593,12 @@ struct AssetCollector {
     assets: Vec<MdAsset>,
     by_bytes: HashMap<Vec<u8>, usize>,
     by_name: HashMap<String, usize>,
+    /// 图片重压缩选项（线 AS）：入表前经单点
+    /// 变换，去重与稳定名按变换后字节计。
+    image_opts: crate::export_image::ExportImageOptions,
+    /// 原字节指纹 → 变换结果缓存（同图多引用
+    /// 不重复编解码）。
+    image_cache: HashMap<u64, Option<(Vec<u8>, &'static str)>>,
 }
 
 impl AssetCollector {
@@ -595,6 +684,26 @@ impl AssetCollector {
         {
             return None;
         }
+        // 重压缩单点（线 AS）：命中换压缩字节与
+        // MIME 入表（扩展名随嗅探同源），未命中
+        // 原字节；缓存按原字节指纹。
+        if self.image_opts.compress_enabled() {
+            let key = crate::hash::fnv1a_64(&bytes)
+                ^ (bytes.len() as u64).rotate_left(32);
+            let hit = self
+                .image_cache
+                .entry(key)
+                .or_insert_with(|| {
+                    crate::export_image::recompress_image_bytes(
+                        &bytes,
+                        self.image_opts,
+                    )
+                })
+                .clone();
+            if let Some((out, out_mime)) = hit {
+                return Some(self.ref_for_bytes(out, out_mime, ""));
+            }
+        }
         Some(self.ref_for_bytes(bytes, &mime, ""))
     }
 }
@@ -603,6 +712,12 @@ struct Ctx<'a> {
     files: &'a HashMap<String, ExportMdFile>,
     att_names: &'a HashMap<String, String>,
     labels: &'a ExportMdLabels,
+    /// 图片重压缩选项（线 AS，单文件模式发出
+    /// 面消费；资产模式由收集器同账）。
+    image_opts: crate::export_image::ExportImageOptions,
+    /// data URL → 重压缩结果缓存（同图多引用
+    /// 不重复编解码）。
+    image_cache: RefCell<HashMap<String, String>>,
     assets: Option<RefCell<AssetCollector>>,
 }
 
@@ -626,6 +741,25 @@ impl Ctx<'_> {
     /// 内不留内嵌载荷，线 AO 矩阵定因）；解码失
     /// 败回折行式。内嵌模式与 http(s) 走
     /// `url_image_form`。
+    /// data URL 经重压缩单点（线 AS，带缓存；
+    /// 关时原文直回）。
+    fn recompressed_url(&self, url: &str) -> String {
+        if !self.image_opts.compress_enabled() || !is_data_url(url) {
+            return url.to_string();
+        }
+        if let Some(hit) = self.image_cache.borrow().get(url) {
+            return hit.clone();
+        }
+        let out = crate::export_image::recompress_data_url(
+            url,
+            self.image_opts,
+        );
+        self.image_cache
+            .borrow_mut()
+            .insert(url.to_string(), out.clone());
+        out
+    }
+
     fn url_image_form_ctx(&self, alt: &str, safe_url: &str) -> String {
         if let Some(collector) = &self.assets {
             if is_data_url(safe_url) {
@@ -641,7 +775,7 @@ impl Ctx<'_> {
                 }
             }
         }
-        url_image_form(alt, safe_url)
+        url_image_form(alt, &self.recompressed_url(safe_url))
     }
 
     /// 文件图片式（模式分流单点）：内嵌模式走既有
@@ -654,7 +788,10 @@ impl Ctx<'_> {
         fallback_name: Option<&str>,
     ) -> String {
         let Some(collector) = &self.assets else {
-            return md_image_form(alt, &file.data_url);
+            return md_image_form(
+                alt,
+                &self.recompressed_url(&file.data_url),
+            );
         };
         let is_data = file
             .data_url
@@ -1538,7 +1675,10 @@ fn inline_node_md(node: &Value, ctx: &Ctx, in_link: bool, out: &mut String) {
 /// data 定义表 label→URL）。
 enum DataImgRewrite<'a> {
     Asset(&'a RefCell<AssetCollector>),
-    Wrap(&'a HashMap<String, String>),
+    Wrap(
+        &'a HashMap<String, String>,
+        crate::export_image::ExportImageOptions,
+    ),
 }
 
 /// MD 源文本内 `data:` 图片外部化（资产模式）：
@@ -1558,12 +1698,18 @@ fn rewrite_data_images_in_source(text: &str, ctx: &Ctx) -> String {
 /// 引用式定义预收集后在使用点出 <img>、定义
 /// 行删除（定义 dest 无折行合法形，留定义即
 /// 单行数 MB 漏网）。围栏/行内代码内保留原文。
-fn wrap_data_images_in_document(text: &str) -> String {
+fn wrap_data_images_in_document(
+    text: &str,
+    image_opts: crate::export_image::ExportImageOptions,
+) -> String {
     if !text.to_ascii_lowercase().contains("data:") {
         return text.to_string();
     }
     let defs = collect_data_link_defs(text);
-    rewrite_data_images(text, &DataImgRewrite::Wrap(&defs))
+    rewrite_data_images(
+        text,
+        &DataImgRewrite::Wrap(&defs, image_opts),
+    )
 }
 
 /// 引用标签归一（CommonMark 标签匹配口径：首尾
@@ -1681,7 +1827,7 @@ fn rewrite_data_images(text: &str, mode: &DataImgRewrite) -> String {
                         continue;
                     }
                 }
-                DataImgRewrite::Wrap(defs) => {
+                DataImgRewrite::Wrap(defs, _) => {
                     // 已收集的 data 定义行整行删除（使
                     // 用点出折行 <img>）；非 data 定义
                     // 原样保留。
@@ -1750,8 +1896,8 @@ fn rewrite_data_images(text: &str, mode: &DataImgRewrite) -> String {
                 DataImgRewrite::Asset(collector) => {
                     try_rewrite_inline_image(text, &chars, i, collector)
                 }
-                DataImgRewrite::Wrap(defs) => {
-                    try_rewrite_image_wrap(text, &chars, i, defs)
+                DataImgRewrite::Wrap(defs, opts) => {
+                    try_rewrite_image_wrap(text, &chars, i, defs, *opts)
                 }
             };
             if let Some((end, replaced)) = hit {
@@ -2038,6 +2184,7 @@ fn try_rewrite_image_wrap(
     chars: &[(usize, char)],
     start: usize,
     defs: &HashMap<String, String>,
+    image_opts: crate::export_image::ExportImageOptions,
 ) -> Option<(usize, String)> {
     let mut depth = 0i32;
     let mut j = start + 1;
@@ -2070,7 +2217,15 @@ fn try_rewrite_image_wrap(
         if !is_data_url(dest) {
             return None;
         }
-        return Some((end, md_image_form(&alt, dest)));
+        return Some((
+            end,
+            md_image_form(
+                &alt,
+                &crate::export_image::recompress_data_url(
+                    dest, image_opts,
+                ),
+            ),
+        ));
     }
     if j + 1 < chars.len() && chars[j + 1].1 == '[' {
         let mut d2 = 0i32;
@@ -2102,10 +2257,26 @@ fn try_rewrite_image_wrap(
             label_raw
         };
         let url = defs.get(&normalize_link_label(label))?;
-        return Some((k + 1, md_image_form(&alt, url)));
+        return Some((
+            k + 1,
+            md_image_form(
+                &alt,
+                &crate::export_image::recompress_data_url(
+                    url, image_opts,
+                ),
+            ),
+        ));
     }
     let url = defs.get(&normalize_link_label(alt_raw))?;
-    Some((j + 1, md_image_form(&alt, url)))
+    Some((
+        j + 1,
+        md_image_form(
+            &alt,
+            &crate::export_image::recompress_data_url(
+                url, image_opts,
+            ),
+        ),
+    ))
 }
 
 fn try_rewrite_img_tag(
@@ -2188,7 +2359,12 @@ fn try_rewrite_img_tag(
                 DataImgRewrite::Asset(collector) => {
                     collector.borrow_mut().ref_for_data_url(value)?
                 }
-                DataImgRewrite::Wrap(_) => {
+                DataImgRewrite::Wrap(_, opts) => {
+                    // 重压缩单点在前（线 AS）：压缩
+                    // 后载荷同走折行收口。
+                    let value = crate::export_image::recompress_data_url(
+                        value, *opts,
+                    );
                     let (head, payload) = value.split_once(',')?;
                     format!("{head},{}", wrap_data_payload(payload))
                 }
@@ -3082,6 +3258,145 @@ mod tests {
         assert!(!md_recommend_bundle(
             estimate_single_file_md_bytes(&plain, &sizes)
         ));
+    }
+
+    /// 线 AS 夹具：真实 JPEG（照片类）+ 真实
+    /// PNG（截图类）文件表。
+    fn as_files() -> HashMap<String, ExportMdFile> {
+        let (w, h) = (1600usize, 1200usize);
+        let mut px = vec![0u8; w * h * 3];
+        for y in 0..h {
+            for x in 0..w {
+                let i = (y * w + x) * 3;
+                px[i] = ((x * 200) / w) as u8;
+                px[i + 1] = ((y * 180) / h) as u8;
+                px[i + 2] = 128;
+            }
+        }
+        let mut jpg = Vec::new();
+        jpeg_encoder::Encoder::new(&mut jpg, 98)
+            .encode(
+                &px,
+                w as u16,
+                h as u16,
+                jpeg_encoder::ColorType::Rgb,
+            )
+            .unwrap();
+        let mut png_bytes = Vec::new();
+        {
+            let mut enc =
+                png::Encoder::new(&mut png_bytes, 400, 300);
+            enc.set_color(png::ColorType::Rgb);
+            enc.set_depth(png::BitDepth::Eight);
+            let mut writer = enc.write_header().unwrap();
+            writer
+                .write_image_data(&vec![240u8; 400 * 300 * 3])
+                .unwrap();
+            writer.finish().unwrap();
+        }
+        let mut files: HashMap<String, ExportMdFile> = HashMap::new();
+        files.insert(
+            "photo".into(),
+            ExportMdFile {
+                name: "photo.jpg".into(),
+                mime: "image/jpeg".into(),
+                data_url: format!(
+                    "data:image/jpeg;base64,{}",
+                    crate::base64::encode(&jpg)
+                ),
+            },
+        );
+        files.insert(
+            "shot".into(),
+            ExportMdFile {
+                name: "shot.png".into(),
+                mime: "image/png".into(),
+                data_url: format!(
+                    "data:image/png;base64,{}",
+                    crate::base64::encode(&png_bytes)
+                ),
+            },
+        );
+        files
+    }
+
+    fn as_doc() -> Value {
+        json!([
+            {"type":"image","attrs":{"fileId":"photo"}},
+            {"type":"image","attrs":{"fileId":"shot"}},
+            {"type":"imgTextCard","attrs":{"fileId":"photo"},
+             "children":[{"text":"卡说明"}]}
+        ])
+    }
+
+    #[test]
+    fn as_off_byte_identical() {
+        // 关时逐字节等价（191 回归锁）：单文件
+        // 与资产包两形态同锁。
+        let files = as_files();
+        let doc = as_doc();
+        let off = crate::export_image::ExportImageOptions::default();
+        assert_eq!(
+            memo_to_markdown("AS", &doc, &files, &HashMap::new(), &labels()),
+            memo_to_markdown_with_options(
+                "AS", &doc, &files, &HashMap::new(), &labels(), off
+            )
+        );
+        assert_eq!(
+            memo_to_markdown_asset_bundle_prefixed(
+                "AS", &doc, &files, &HashMap::new(), &labels(), "assets/"
+            ),
+            memo_to_markdown_asset_bundle_prefixed_with_options(
+                "AS", &doc, &files, &HashMap::new(), &labels(), "assets/", off
+            )
+        );
+    }
+
+    #[test]
+    fn as_compact_line_bound_bom_shrink_and_png_lossless() {
+        let files = as_files();
+        let doc = as_doc();
+        let opts = crate::export_image::ExportImageOptions {
+            tier: crate::export_image::ExportImageTier::Compact,
+            format: crate::export_image::ExportImageFormat::Jpeg,
+        };
+        let md_off = memo_to_markdown(
+            "AS", &doc, &files, &HashMap::new(), &labels());
+        let md = memo_to_markdown_with_options(
+            "AS", &doc, &files, &HashMap::new(), &labels(), opts);
+        // 行长/BOM 不变量随压缩保持（AO 锁同面）。
+        let max_line =
+            md.lines().map(|l| l.chars().count()).max().unwrap_or(0);
+        assert!(max_line <= 200, "max line {max_line} > 200");
+        assert!(md.starts_with('\u{feff}'));
+        assert!(md.len() < md_off.len());
+        // 截图类 PNG → WebP 无损（mime 随转码）。
+        assert!(md.contains("data:image/webp;base64,"));
+        assert!(!md.contains("data:image/png;base64,"));
+        // 回读：图片与卡说明全在位。
+        let blocks = crate::md::parse_md_document(&md);
+        let dump = serde_json::to_string(&blocks).unwrap();
+        assert!(dump.contains("卡说明"));
+    }
+
+    #[test]
+    fn as_bundle_webp_ext_mime_and_refs() {
+        let files = as_files();
+        let doc = as_doc();
+        let opts = crate::export_image::ExportImageOptions {
+            tier: crate::export_image::ExportImageTier::Compact,
+            format: crate::export_image::ExportImageFormat::Webp,
+        };
+        let bundle = memo_to_markdown_asset_bundle_prefixed_with_options(
+            "AS", &doc, &files, &HashMap::new(), &labels(), "assets/", opts);
+        assert!(!bundle.assets.is_empty());
+        for a in &bundle.assets {
+            assert_eq!(a.mime, "image/webp");
+            assert!(a.name.ends_with(".webp"), "{}", a.name);
+            assert!(bundle.markdown.contains(&a.path));
+        }
+        // 去重：photo 两引用同资产一条。
+        assert_eq!(bundle.assets.len(), 2);
     }
 
     /// 线 AM 锁：资产包相对引用、去重、URL 保

@@ -57,6 +57,12 @@ final class MultiSelectStore: ObservableObject {
     /// 经 core 估算单源判定（选中篇合计），MD
     /// 行明细文案据此引导资产包。
     @Published var mdRecommendBundle = false
+    /// MD 子面板形态（线 AS）：默认随引导（超
+    /// 阈值资产包），用户改选记 mdFormUser。
+    @Published var mdFormBundle = false
+    @Published var mdFormUser = false
+    /// 选项面重绘戳（偏好 UserDefaults 单源）。
+    @Published var optsStamp = 0
     /// 已选格式（面板两段间传递）。
     var format = "md"
     /// PDF 生成器持有（PdfMaker 自持离屏 WebView，
@@ -65,7 +71,7 @@ final class MultiSelectStore: ObservableObject {
 }
 
 enum MultiSheetStage {
-    case none, format, package
+    case none, format, package, mdOptions, htmlOptions
 }
 
 /// 多选导出的打包方式（用户改判：多篇两选；单篇
@@ -186,13 +192,21 @@ extension ListView {
         exitMultiSelect()
         DiagLog.shared.log(.info,
             "APP multi export start format=\(format) "
-            + "package=\(package) n=\(ctxs.count) src=home-multi")
+            + "package=\(package) n=\(ctxs.count) "
+            + (format == "pdf"
+                ? "tier=off"
+                : ExportImagePrefs.diagFace)
+            + " src=home-multi")
         switch (package, format) {
         case (.single, "md"), (.single, "html"):
             let ctx = ctxs[0]
             let text = format == "md"
-                ? ExportMarkdown.document(ctx: ctx)
-                : ExportHtml.document(ctx: ctx)
+                ? ExportMarkdown.document(
+                    ctx: ctx,
+                    optionsJSON: ExportImagePrefs.json)
+                : ExportHtml.document(
+                    ctx: ctx,
+                    imageOptionsJSON: ExportImagePrefs.json)
             finishMultiExport(
                 data: Data(text.utf8),
                 name: ExportFormat.fileName(
@@ -217,9 +231,11 @@ extension ListView {
                     (name: names[i],
                      data: Data((format == "md"
                         ? ExportMarkdown.document(
-                            ctx: ctxs[i])
+                            ctx: ctxs[i],
+                            optionsJSON: ExportImagePrefs.json)
                         : ExportHtml.document(
-                            ctx: ctxs[i])).utf8))
+                            ctx: ctxs[i],
+                            imageOptionsJSON: ExportImagePrefs.json)).utf8))
                 }
             finishMultiExport(
                 data: MultiExportCore.zipData(
@@ -238,7 +254,9 @@ extension ListView {
         case (.merge, "md"):
             let merged = MultiExportCore.mergedMarkdown(
                 documents: ctxs.map {
-                    ExportMarkdown.document(ctx: $0)
+                    ExportMarkdown.document(
+                        ctx: $0,
+                        optionsJSON: ExportImagePrefs.json)
                 })
             finishMultiExport(
                 data: Data(merged.utf8),
@@ -252,7 +270,8 @@ extension ListView {
             let mdName = ExportFormat.fileName(
                 title: ctx.title, ext: "md")
             guard let zip = ExportMarkdown.bundleZipData(
-                ctx: ctx, mdName: mdName) else {
+                ctx: ctx, mdName: mdName,
+                optionsJSON: ExportImagePrefs.json) else {
                 DiagLog.shared.log(.error,
                     "多选导出 md-bundle 失败 src=md-bundle")
                 FailToast.shared.showError(
@@ -277,7 +296,8 @@ extension ListView {
             var entryNames: [String] = []
             for i in ctxs.indices {
                 guard let bundle = ExportMarkdown.assetBundle(
-                    ctx: ctxs[i]) else {
+                    ctx: ctxs[i],
+                    optionsJSON: ExportImagePrefs.json) else {
                     DiagLog.shared.log(.error,
                         "多选导出 md-bundle 失败 src=md-bundle")
                     FailToast.shared.showError(
@@ -310,7 +330,8 @@ extension ListView {
             for i in ctxs.indices {
                 guard let bundle = ExportMarkdown.assetBundle(
                     ctx: ctxs[i],
-                    prefix: "assets/note-\(i + 1)/") else {
+                    prefix: "assets/note-\(i + 1)/",
+                    optionsJSON: ExportImagePrefs.json) else {
                     DiagLog.shared.log(.error,
                         "多选导出 md-bundle 失败 src=md-bundle")
                     FailToast.shared.showError(
@@ -338,7 +359,8 @@ extension ListView {
                 entries: ctxs.map { $0.displayTitle })
         case (.merge, "html"):
             let merged = ExportHtml.mergedDocument(
-                ctxs: ctxs, pageBreaks: false)
+                ctxs: ctxs, pageBreaks: false,
+                imageOptionsJSON: ExportImagePrefs.json)
             finishMultiExport(
                 data: Data(merged.utf8),
                 name: ExportFormat.fileName(
@@ -536,10 +558,39 @@ extension ListView {
             .combined(with: .opacity))
     }
 
-    /// 导出面板（两段：格式 → 多篇打包）：行式选
-    /// 择，与编辑页导出选择同文案同明细键；打包段
-    /// 仅多篇到达。行按压态走 CardPressStyle。
+    /// 导出面板（格式 → 选项子面板 → 多篇打
+    /// 包）：MD/HTML 点按进系统 Form 选项段
+    /// （线 AS），PDF 直出；打包段仅多篇到达。
+    /// 行按压态走 CardPressStyle。
     var multiExportSheet: some View {
+        Group {
+            if multiSelect.sheetStage == .mdOptions
+                || multiSelect.sheetStage == .htmlOptions {
+                multiExportOptionsForm
+            } else {
+                multiExportStageList
+            }
+        }
+        .onAppear {
+            multiSelect.mdRecommendBundle =
+                ExportMarkdown.recommendBundle(
+                    docs: multiSelectedMemos.map {
+                        $0.blocks.map { $0.flushedNode() }
+                    },
+                    library: library,
+                    src: "home-multi")
+        }
+        // 系统 sheet 面（iOS 27 玻璃/旧系统材质）：
+        // 不刷实心 T.bg 盖系统面（fix_backup_dialog_glass）。
+        .presentationDetents([
+            multiSelect.sheetStage == .mdOptions
+                || multiSelect.sheetStage == .htmlOptions
+                ? .large
+                : .height(SubpageLayout.tier.sheetDetentH)])
+        .presentationDragIndicator(.visible)
+    }
+
+    var multiExportStageList: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(multiSelect.sheetStage == .format
                  ? Lang.t("export.title")
@@ -554,27 +605,22 @@ extension ListView {
                 multiExportRow(
                     badge: "MD",
                     title: Lang.t("export.md"),
-                    detail: Lang.t(multiSelect.mdRecommendBundle
-                        ? "export.md_large_detail"
-                        : "export.md_detail")) {
-                    chooseMultiFormat("md")
-                }
-                multiExportRow(
-                    badge: "ZIP",
-                    title: Lang.t("export.md_bundle"),
-                    detail: Lang.t("export.md_bundle_detail")) {
-                    chooseMultiFormat("md-bundle")
+                    detail: Lang.t("export.md_detail")) {
+                    multiSelect.mdFormBundle =
+                        multiSelect.mdRecommendBundle
+                    multiSelect.mdFormUser = false
+                    multiSelect.sheetStage = .mdOptions
                 }
                 multiExportRow(
                     badge: "<>",
                     title: Lang.t("export.html"),
                     detail: Lang.t("export.html_detail")) {
-                    chooseMultiFormat("html")
+                    multiSelect.sheetStage = .htmlOptions
                 }
                 multiExportRow(
                     badge: "PDF",
                     title: Lang.t("export.pdf"),
-                    detail: Lang.t("export.pdf_file_note")) {
+                    detail: Lang.t("export.pdf_detail")) {
                     chooseMultiFormat("pdf")
                 }
             } else {
@@ -599,20 +645,6 @@ extension ListView {
         }
         .frame(maxWidth: .infinity,
                alignment: .leading)
-        .onAppear {
-            multiSelect.mdRecommendBundle =
-                ExportMarkdown.recommendBundle(
-                    docs: multiSelectedMemos.map {
-                        $0.blocks.map { $0.flushedNode() }
-                    },
-                    library: library,
-                    src: "home-multi")
-        }
-        // 系统 sheet 面（iOS 27 玻璃/旧系统材质）：
-        // 不刷实心 T.bg 盖系统面（fix_backup_dialog_glass）。
-        .presentationDetents([.height(
-            SubpageLayout.tier.sheetDetentH)])
-        .presentationDragIndicator(.visible)
     }
 
     private func multiExportRow(

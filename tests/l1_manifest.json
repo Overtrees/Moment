@@ -41,7 +41,8 @@
    "probe_attach_queue",
    "probe_slash_enter_webkit",
    "probe_hybrid_render",
-   "probe_md_mix_chain"
+   "probe_md_mix_chain",
+   "probe_line_gap"
   ],
   "nightly": [
    "probe_a11y",
@@ -110,6 +111,7 @@
    "probe_attachment_failures",
    "probe_toast_dedup",
    "probe_attach_stream",
+   "probe_panel_icon_contrast",
    "probe_secondary_text_aa",
    "probe_shortcuts",
    "probe_splash_replica",
@@ -1141,6 +1143,16 @@
    "lock_contract": "behavior"
   },
   {
+   "name": "probe_panel_icon_contrast",
+   "file": "tests/probe_panel_icon_contrast.mjs",
+   "level": "L2",
+   "tier": "nightly",
+   "live": false,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
    "name": "probe_secondary_text_aa",
    "file": "tests/probe_secondary_text_aa.mjs",
    "level": "L3",
@@ -2095,6 +2107,16 @@
    "file": "tests/probe_web_safari_af.mjs",
    "level": "L2",
    "tier": "ondemand",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_line_gap",
+   "file": "tests/probe_line_gap.mjs",
+   "level": "L1",
+   "tier": "deploy",
    "live": true,
    "ios_slice": null,
    "contract": "probe",

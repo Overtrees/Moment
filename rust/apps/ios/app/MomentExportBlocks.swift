@@ -110,7 +110,8 @@ enum ExportBlocks {
                 cssClass: "note-media note-image",
                 inner: imgHTML(file: ctx.file(for: b),
                                url: b.imageURL,
-                               cls: "standalone-image"))
+                               cls: "standalone-image",
+                               optionsJSON: ctx.imageOptionsJSON))
         case "gallery":
             return galleryHTML(b, ctx: ctx)
         case "attachment":
@@ -182,17 +183,25 @@ enum ExportBlocks {
     /// 白名单直出（原生 image 块 attrs.url 面）。
     static func imgHTML(file: ExportFileEntry?,
                         url: String?,
-                        cls: String) -> String {
+                        cls: String,
+                        optionsJSON: String = "{}") -> String {
         if let f = file {
             return exportImgHtml(
-                cssClass: cls, src: f.dataURL, alt: f.name)
+                cssClass: cls,
+                src: exportImageDataUrl(
+                    dataUrl: f.dataURL,
+                    optionsJson: optionsJSON),
+                alt: f.name)
         }
         if let u = url {
             let safe = safeImageUrl(url: u)
             if !safe.isEmpty {
                 return exportImgHtml(
                     cssClass: cls,
-                    src: escapeAttr(text: safe), alt: "")
+                    src: escapeAttr(text: exportImageDataUrl(
+                        dataUrl: safe,
+                        optionsJson: optionsJSON)),
+                    alt: "")
             }
         }
         return exportMediaPlaceholderHtml(
@@ -211,10 +220,12 @@ enum ExportBlocks {
                 if let fid = item["fileId"] as? String {
                     s += imgHTML(file: ctx.files[fid],
                                  url: nil,
-                                 cls: "gallery-image")
+                                 cls: "gallery-image",
+                                 optionsJSON: ctx.imageOptionsJSON)
                 } else if let u = item["url"] as? String {
                     s += imgHTML(file: nil, url: u,
-                                 cls: "gallery-image")
+                                 cls: "gallery-image",
+                                 optionsJSON: ctx.imageOptionsJSON)
                 }
             }
         }
@@ -233,7 +244,8 @@ enum ExportBlocks {
             return "<figure class=\"note-media "
                 + "note-attachment-image\">"
                 + imgHTML(file: f, url: nil,
-                          cls: "standalone-image")
+                          cls: "standalone-image",
+                          optionsJSON: ctx.imageOptionsJSON)
                 + "</figure>"
         }
         let attrs = b.node["attrs"] as? [String: Any]
@@ -266,7 +278,11 @@ enum ExportBlocks {
             text: b.text,
             emptyLabel: Lang.t("export.itc_empty"),
             imgFailedLabel: Lang.t("export.img_failed"),
-            fileDataUrl: f?.dataURL ?? "",
+            fileDataUrl: f.map {
+                exportImageDataUrl(
+                    dataUrl: $0.dataURL,
+                    optionsJson: ctx.imageOptionsJSON)
+            } ?? "",
             fileName: f?.name ?? "",
             url: b.imageURL ?? "")
     }
@@ -514,10 +530,12 @@ enum ExportMdTree {
         }
         if let f = ctx.files[fid] {
             return ExportBlocks.imgHTML(
-                file: f, url: nil, cls: "md-image")
+                file: f, url: nil, cls: "md-image",
+                optionsJSON: ctx.imageOptionsJSON)
         }
         return ExportBlocks.imgHTML(
-            file: nil, url: src, cls: "md-image")
+            file: nil, url: src, cls: "md-image",
+            optionsJSON: ctx.imageOptionsJSON)
     }
 
     /// 标注（解析树形）：变体集与 typed 臂同

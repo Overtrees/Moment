@@ -1721,6 +1721,21 @@ public func exportHeadingHtml(level: Int64, cssClass: String, inner: String) -> 
 })
 }
 /**
+ * 导出图片 data URL 重压缩单点直出（线 AS）：
+ * HTML 臂图片发出面消费（MD 面经整链选项
+ * 同单点）；选项 JSON 同形
+ * `{"tier":"off|high|compact","format":"jpeg|webp"}`，
+ * 关时原文直回。PDF 路径不经本点（恒原图）。
+ */
+public func exportImageDataUrl(dataUrl: String, optionsJson: String) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_export_image_data_url(
+        FfiConverterString.lower(dataUrl),
+        FfiConverterString.lower(optionsJson),$0
+    )
+})
+}
+/**
  * HTML 导出图片元素单源直出（导出分臂批）：core
  * export_img_html 为唯一实现，src 为已净化值。
  */
@@ -1797,7 +1812,7 @@ public func exportListHtml(ordered: Bool, start: Int64, items: [String]) -> Stri
  * （门面记 Diag）。asset_prefix 为资产相对前缀
  * （单篇 `assets/`、合并包 `assets/note-<n>/`）。
  */
-public func exportMarkdownAssetBundleJson(title: String, docJson: String, filesJson: String, attNamesJson: String, labelsJson: String, assetPrefix: String) -> String {
+public func exportMarkdownAssetBundleJson(title: String, docJson: String, filesJson: String, attNamesJson: String, labelsJson: String, assetPrefix: String, optionsJson: String) -> String {
     return try!  FfiConverterString.lift(try! rustCall() {
     uniffi_moment_ffi_fn_func_export_markdown_asset_bundle_json(
         FfiConverterString.lower(title),
@@ -1805,7 +1820,8 @@ public func exportMarkdownAssetBundleJson(title: String, docJson: String, filesJ
         FfiConverterString.lower(filesJson),
         FfiConverterString.lower(attNamesJson),
         FfiConverterString.lower(labelsJson),
-        FfiConverterString.lower(assetPrefix),$0
+        FfiConverterString.lower(assetPrefix),
+        FfiConverterString.lower(optionsJson),$0
     )
 })
 }
@@ -1823,14 +1839,15 @@ public func exportMarkdownAssetBundleJson(title: String, docJson: String, filesJ
  * 恒非空、至少一个换行，空串可判失败，门面
  * 记 Diag）。
  */
-public func exportMarkdownJson(title: String, docJson: String, filesJson: String, attNamesJson: String, labelsJson: String) -> String {
+public func exportMarkdownJson(title: String, docJson: String, filesJson: String, attNamesJson: String, labelsJson: String, optionsJson: String) -> String {
     return try!  FfiConverterString.lift(try! rustCall() {
     uniffi_moment_ffi_fn_func_export_markdown_json(
         FfiConverterString.lower(title),
         FfiConverterString.lower(docJson),
         FfiConverterString.lower(filesJson),
         FfiConverterString.lower(attNamesJson),
-        FfiConverterString.lower(labelsJson),$0
+        FfiConverterString.lower(labelsJson),
+        FfiConverterString.lower(optionsJson),$0
     )
 })
 }
@@ -2666,6 +2683,9 @@ private var initializationResult: InitializationResult = {
     if (uniffi_moment_ffi_checksum_func_export_heading_html() != 46531) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_moment_ffi_checksum_func_export_image_data_url() != 26895) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_moment_ffi_checksum_func_export_img_html() != 52138) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -2678,10 +2698,10 @@ private var initializationResult: InitializationResult = {
     if (uniffi_moment_ffi_checksum_func_export_list_html() != 14468) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_moment_ffi_checksum_func_export_markdown_asset_bundle_json() != 27759) {
+    if (uniffi_moment_ffi_checksum_func_export_markdown_asset_bundle_json() != 61758) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_moment_ffi_checksum_func_export_markdown_json() != 6272) {
+    if (uniffi_moment_ffi_checksum_func_export_markdown_json() != 45916) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_func_export_media_placeholder_html() != 40149) {

@@ -721,9 +721,16 @@ private final class ProbeHtmlMeasurer:
 
     func webView(_ wv: WKWebView,
                  didFinish navigation: WKNavigation!) {
+        // 落定轮询：didFinish 后布局可能未落定
+        // （pageH=0 空读数假红实证 50509036855），
+        // 有界重试至 pageH>0 再判读。
+        poll(attempt: 0)
+    }
+
+    private func poll(attempt: Int) {
         DispatchQueue.main.asyncAfter(
             deadline: .now() + 0.3) { [weak self] in
-            guard let self else { return }
+            guard let self, !self.fired else { return }
             self.webView.evaluateJavaScript(
                 "(function(){var p=document.querySelector('.moment-export-page');var b=document.querySelector('.export-bg');var pr=p?p.getBoundingClientRect():null;var br=b?b.getBoundingClientRect():null;return {innerH:window.innerHeight,pageTop:pr?pr.top:-1,pageH:pr?pr.height:0,bgTop:br?br.top:-1,bgH:br?br.height:0,hasBg:b?1:0}})()")
             { obj, _ in
@@ -734,7 +741,11 @@ private final class ProbeHtmlMeasurer:
                             .doubleValue ?? -1
                     }
                 }
-                self.fire(out)
+                if (out["pageH"] ?? 0) > 0 || attempt >= 10 {
+                    self.fire(out)
+                } else {
+                    self.poll(attempt: attempt + 1)
+                }
             }
         }
     }
