@@ -113,29 +113,29 @@ orient_retry() { # udid landscape-left|portrait
 # settle 不等导航 push 与页头形态落定，截图读到过渡帧——
 # 内联页头+内容未渲染，SUBPAGE-CENTER 误红产品；settings
 # 同型靠扫描重试侥幸）。认 ChromeView onAppear 的 SUBPAGE
-# 决策行新行：调用前记行数，等新行出现且 align 认期望形态；
-# 预算内未落定返回 1，调用方登记 INCONCLUSIVE 跳过该页
-# 扫描门禁（verdict 只认落定标记后状态，线 AB 口径）。
-subpage_diag_count() { # udid
-  local c n
+# 决策行：调用前记末行，等末行变化且 align 认期望形态
+# （认末行内容不认行数：diag 文件轮转时行数会回落，行数
+# 比较永不成立，50448028680 实证）；预算内未落定返回 1，
+# 调用方登记 INCONCLUSIVE 跳过该页扫描门禁（verdict 只认
+# 落定标记后状态，线 AB 口径）。
+subpage_diag_last() { # udid
+  local c
   c=$(xcrun simctl get_app_container "$1" com.canopies.moment data 2>/dev/null || true)
-  [ -n "$c" ] || { echo 0; return; }
-  n=$(grep -a -c "SUBPAGE tier=" "$c/Library/Application Support/diag/today.json" 2>/dev/null || true)
-  echo "${n:-0}"
+  [ -n "$c" ] || { echo ""; return; }
+  grep -a "SUBPAGE tier=" "$c/Library/Application Support/diag/today.json" 2>/dev/null | tail -1 || true
 }
-wait_subpage_align() { # udid align mark
-  local udid=$1 want=$2 mark=$3 start=$(date +%s) c n line
+wait_subpage_align() { # udid align lastline
+  local udid=$1 want=$2 prev=$3 start=$(date +%s) c line
   c=$(xcrun simctl get_app_container "$udid" com.canopies.moment data 2>/dev/null || true)
   [ -n "$c" ] || return 1
   while [ $(( $(date +%s) - start )) -lt "$SIM_SETTLE_BUDGET" ]; do
-    n=$(grep -a -c "SUBPAGE tier=" "$c/Library/Application Support/diag/today.json" 2>/dev/null || echo 0)
-    if [ "${n:-0}" -gt "$mark" ]; then
-      line=$(grep -a "SUBPAGE tier=" "$c/Library/Application Support/diag/today.json" | tail -1)
-      case "$line" in *"align=$want"*) echo "subpage align=$want settled after $(( $(date +%s) - start ))s"; return 0;; esac
+    line=$(grep -a "SUBPAGE tier=" "$c/Library/Application Support/diag/today.json" 2>/dev/null | tail -1 || true)
+    if [ -n "$line" ] && [ "$line" != "$prev" ]; then
+      case "$line" in *"align=${want}"*) echo "subpage align=${want} settled after $(( $(date +%s) - start ))s"; return 0;; esac
     fi
     sleep 2
   done
-  echo "::error::subpage align=$want 落定超时 ${SIM_SETTLE_BUDGET}s（mark=$mark）"
+  echo "::error::subpage align=${want} 落定超时 ${SIM_SETTLE_BUDGET}s"
   return 1
 }
 # INCONCLUSIVE 登记（线 AB）：量测缺失/未落定/基础设施签名
