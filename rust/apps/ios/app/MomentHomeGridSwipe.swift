@@ -629,6 +629,4 @@ extension ListView {
         Array(repeating: GridItem(.flexible(), spacing: 14),
               count: nav.homeCols)
     }
-
-    @ViewBuilder
 }
