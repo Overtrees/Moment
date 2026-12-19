@@ -4,7 +4,7 @@
 // VERSION（版本号 + sha256）入仓为真源资产；构建时
 // build-app2.sh 只拷不打（iOS 构建链不引入 Node 依
 // 赖）。生产配置与 §0.4/§3.0 验证配置逐项同值：
-// mathjax-full 3.2.2 + TeX 输入 AllPackages + SVG 输
+// mathjax-full 3.2.2 + TeX 输入定制包表 + SVG 输
 // 出 fontCache=local + liteAdaptor 文档面；偏离任一
 // 项须先以 tests/mathcorpus 语料复跑对照不劣化。
 //
@@ -51,12 +51,60 @@ import { TeX } from "mathjax-full/js/input/tex.js";
 import { SVG } from "mathjax-full/js/output/svg.js";
 import { liteAdaptor } from "mathjax-full/js/adaptors/liteAdaptor.js";
 import { RegisterHTMLHandler } from "mathjax-full/js/handlers/html.js";
-import { AllPackages } from "mathjax-full/js/input/tex/AllPackages.js";
+// 包体积线（2026-12-19）定制包表：逐包判别后保留
+// 现行可渲且在原生栅格子集内的全部包；去除
+// configmacros（无用户 TeX 面）；action 保留：
+// 其宏现行抛错走失败面，去除会改走 noundefined
+// 红色字面渲染、非一比一（判别实证）。显式导入配置
+// 替代 AllPackages.js，连带去掉其 require 拖入但
+// 从未激活的 physics/setoptions/colorv2 死重
+// （三者宏现行走 noundefined 未定义路径，去除后
+// 路径不变）。判别账与门禁见
+// docs/reports/impl_ipa_size_slim_20261219.md。
+import "mathjax-full/js/input/tex/base/BaseConfiguration.js";
+import "mathjax-full/js/input/tex/action/ActionConfiguration.js";
+import "mathjax-full/js/input/tex/ams/AmsConfiguration.js";
+import "mathjax-full/js/input/tex/amscd/AmsCdConfiguration.js";
+import "mathjax-full/js/input/tex/bbox/BboxConfiguration.js";
+import "mathjax-full/js/input/tex/boldsymbol/BoldsymbolConfiguration.js";
+import "mathjax-full/js/input/tex/braket/BraketConfiguration.js";
+import "mathjax-full/js/input/tex/bussproofs/BussproofsConfiguration.js";
+import "mathjax-full/js/input/tex/cancel/CancelConfiguration.js";
+import "mathjax-full/js/input/tex/cases/CasesConfiguration.js";
+import "mathjax-full/js/input/tex/centernot/CenternotConfiguration.js";
+import "mathjax-full/js/input/tex/color/ColorConfiguration.js";
+import "mathjax-full/js/input/tex/colortbl/ColortblConfiguration.js";
+import "mathjax-full/js/input/tex/empheq/EmpheqConfiguration.js";
+import "mathjax-full/js/input/tex/enclose/EncloseConfiguration.js";
+import "mathjax-full/js/input/tex/extpfeil/ExtpfeilConfiguration.js";
+import "mathjax-full/js/input/tex/gensymb/GensymbConfiguration.js";
+import "mathjax-full/js/input/tex/html/HtmlConfiguration.js";
+import "mathjax-full/js/input/tex/mathtools/MathtoolsConfiguration.js";
+import "mathjax-full/js/input/tex/mhchem/MhchemConfiguration.js";
+import "mathjax-full/js/input/tex/newcommand/NewcommandConfiguration.js";
+import "mathjax-full/js/input/tex/noerrors/NoErrorsConfiguration.js";
+import "mathjax-full/js/input/tex/noundefined/NoUndefinedConfiguration.js";
+import "mathjax-full/js/input/tex/tagformat/TagFormatConfiguration.js";
+import "mathjax-full/js/input/tex/textcomp/TextcompConfiguration.js";
+import "mathjax-full/js/input/tex/textmacros/TextMacrosConfiguration.js";
+import "mathjax-full/js/input/tex/upgreek/UpgreekConfiguration.js";
+import "mathjax-full/js/input/tex/unicode/UnicodeConfiguration.js";
+import "mathjax-full/js/input/tex/verb/VerbConfiguration.js";
+const Packages = [
+  'base', 'action', 'ams', 'amscd', 'bbox',
+  'boldsymbol',
+  'braket', 'bussproofs', 'cancel', 'cases',
+  'centernot', 'color', 'colortbl', 'empheq',
+  'enclose', 'extpfeil', 'gensymb', 'html',
+  'mathtools', 'mhchem', 'newcommand', 'noerrors',
+  'noundefined', 'tagformat', 'textcomp',
+  'textmacros', 'upgreek', 'unicode', 'verb',
+];
 
 const adaptor = liteAdaptor();
 RegisterHTMLHandler(adaptor);
 const texJax = new TeX({
-  packages: AllPackages,
+  packages: Packages,
   formatError: (jax, err) => { throw err; },
 });
 const svgJax = new SVG({ fontCache: "local" });

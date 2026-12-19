@@ -1508,6 +1508,23 @@ struct HtmlTag {
     end: usize,
 }
 
+/// data: 图片源归一：折行导出形（线 AL）的
+/// base64 载荷含换行，入段前剥全部 ASCII
+/// 空白（data URI 空白无语义、严格解码器
+/// 拒收），非 data 源原样。
+fn normalize_image_src(src: &str) -> String {
+    if src
+        .get(..5)
+        .is_some_and(|p| p.eq_ignore_ascii_case("data:"))
+    {
+        src.chars()
+            .filter(|c| !c.is_ascii_whitespace())
+            .collect()
+    } else {
+        src.to_string()
+    }
+}
+
 fn html_tag_attr<'a>(tag: &'a HtmlTag, name: &str) -> Option<&'a str> {
     tag.attrs
         .iter()
@@ -1741,7 +1758,9 @@ fn handle_html_at(
             match name {
                 "br" | "hr" => vec![InlineSeg::Break],
                 "img" => vec![InlineSeg::Image {
-                    src: html_tag_attr(&tag, "src").unwrap_or("").to_string(),
+                    src: normalize_image_src(
+                        html_tag_attr(&tag, "src").unwrap_or(""),
+                    ),
                     alt: html_tag_attr(&tag, "alt").unwrap_or("").to_string(),
                 }],
                 _ => Vec::new(),
@@ -1932,7 +1951,7 @@ fn parse_inline_chars_raw(
             if let Some((alt_chars, href, end)) = parse_md_link_at(chars, i + 1) {
                 flush(&mut buf, &mut out);
                 out.push(InlineSeg::Image {
-                    src: href,
+                    src: normalize_image_src(&href),
                     alt: alt_chars.iter().collect(),
                 });
                 i = end;
@@ -1943,7 +1962,7 @@ fn parse_inline_chars_raw(
                 flush(&mut buf, &mut out);
                 ctx.ref_links_used += 1;
                 out.push(InlineSeg::Image {
-                    src: href,
+                    src: normalize_image_src(&href),
                     alt: alt_chars.iter().collect(),
                 });
                 i = end;
@@ -4959,5 +4978,6 @@ mod md_render_tests {
         // 删除/高亮 stash 内容不二次解析（公式字面）
         assert_eq!(dump("~~删 $a+b$~~"), "P[D(\"删 $a+b$\")]");
     }
+
 
 }

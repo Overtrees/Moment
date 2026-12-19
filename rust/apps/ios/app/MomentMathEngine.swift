@@ -1,6 +1,7 @@
 // 公式 JSC 渲染面（refactor_math_jsc_svg §3.3）：
 // JavaScriptCore 内 MathJax 3.2.2（TeX 输入
-// AllPackages + SVG 输出 fontCache=local +
+// 定制包表（逐包判别账见 impl_ipa_size_slim_
+// 20261219.md）+ SVG 输出 fontCache=local +
 // liteAdaptor，生产配置与语料验证配置逐项同
 // 值，§3.0 硬约束）同步 tex → SVG——旧快照链
 // 整类退役后的成像第一段：无视图、无承载、无
