@@ -100,7 +100,7 @@
 
 <<<<<<< HEAD
 <<<<<<< HEAD
-## 三、历史归档：docs/reports/（666 份）与 docs/archive/（313 份）
+## 三、历史归档：docs/reports/（667 份）与 docs/archive/（313 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
@@ -539,7 +539,7 @@
 - `audit_wide_list.md` — 宽屏列表页适配审计（Rust Web vs 原版）— 时间流分组 / 叠卡 / 卡片 / 头部元素
 - `audit_widescreen.md` — 大屏（PC / 平板 / 横屏）适配审计（审计线 E）
 
-### impl_* — 实现线（54 份）
+### impl_* — 实现线（55 份）
 
 已定案方案的落地实现报告：落点、口径对账与验收结果。
 
@@ -570,6 +570,7 @@
 - `impl_image_gesture_hint_20261203.md` — P-09 落地报告：加图门禁发现路径补强（impl_image_gesture_hint_20261203）
 - `impl_import_merge_20261203.md` — 合并导入 + 差异预览落地报告（产品审计 P-05，2026-12-03）
 - `impl_ios_entitlements_liveops.md` — iOS 权限声明拉满 + Live Activity 操作期保活（2026-11-27）
+- `impl_ipa_size_slim_20261219.md` — IPA 包体积压缩实施报告（2026-12-19）
 - `impl_ipad_fit8.md` — iPad 大屏贴合新 8 项根治报告（impl_ipad_fit8）
 - `impl_list_multiselect_20261203.md` — P-02 列表页多选 — 落地报告（2026-12-03）
 - `impl_liveops_design.md` — 实况按功能样式设计（impl_liveops_design）
