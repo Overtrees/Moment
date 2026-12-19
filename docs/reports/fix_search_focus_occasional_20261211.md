@@ -2,6 +2,7 @@
 
 状态：证据 · 已修复待合入，分支 fix/ios-search-focus-occasional；
 卡块冻结未触；真机终判未报。
+> 结论状态：已被 docs/reports/fix_ios_search_kb_autodismiss_20261216.md 取代
 
 用户真机 1.0.7 实报：首页搜索胶囊偶发点击弹不出键盘。
 
