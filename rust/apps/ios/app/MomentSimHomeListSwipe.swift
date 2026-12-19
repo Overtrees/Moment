@@ -220,11 +220,16 @@ extension ListView {
                 if phase == 1, multiSelect.active,
                    multiSelect.selection
                        .contains("sim-many-0") {
-                    lines.append(
-                        "listswipe longpress PASS")
-                    flush()
+                    // 判读行只在状态迁移点记一次：
+                    // 退出多选的 asyncAfter 窗内本
+                    // 条件电平持续成立，逐轮追加会
+                    // 使 PASS 计数溢出门禁等值
+                    // （run 50449762910 实证 P=4）。
                     if !exited {
                         exited = true
+                        lines.append(
+                            "listswipe longpress PASS")
+                        flush()
                         DispatchQueue.main.asyncAfter(
                             deadline: .now() + 1) {
                             exitMultiSelect()
