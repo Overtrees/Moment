@@ -1,0 +1,12 @@
+search-form form PASS form=phoneLandscapeRail win=874x402 scale=1.0
+search-form rail PASS btn cx=826 cy=286 top=188 safeT=0 safeR=62 ax=0
+formtap target1 x=826 y=286 winW=874 winH=402
+formtap tapped1
+search-form hold1 PASS focused=1 kb=1
+search-form hold2 PASS focused=1 kb=1 gapToKb=1 kbTop=178 kbH=224
+search-form typed PASS focused=1 kb=1 query=x
+search-form closed PASS focused=0 kb=0
+formtap target2 x=826 y=286 winW=874 winH=402
+formtap tapped2
+search-form rehold PASS focused=1 kb=1 gapToKb=1 kbTop=178 kbH=224
+DONE
