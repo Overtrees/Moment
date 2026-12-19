@@ -185,11 +185,19 @@ async function mouseDrag(page, fromBid, toBid, toHalf /* 'top'|'bottom' */, samp
         }) || null;
       };
       const loop = () => {
-        if (performance.now() - t0 > 3200) return;
+        if (performance.now() - t0 > 6000) return;
         const el = find();
         if (el) {
           const r = el.getBoundingClientRect();
-          window.__ds.push({ top: r.top, lifted: el.classList.contains('mn-lifted') });
+          const m = getComputedStyle(el).transform;
+          const ls = m && m.startsWith('matrix') ? parseFloat(m.slice(7)) : 1;
+          // 内容坐标：rect.top 是视口坐标，拖动自动滚动
+          // 会平移它；落位跳变须在内容坐标比较（视口顶 +
+          // 各滚动面 scrollTop），否则滚动量冒充帧差。
+          const body = document.querySelector('.editor-body');
+          const col = el.closest('.editor-column');
+          const sc = window.scrollY + (body?.scrollTop || 0) + (col?.scrollTop || 0);
+          window.__ds.push({ top: r.top, ctop: r.top + sc, lifted: el.classList.contains('mn-lifted'), ls });
         }
         requestAnimationFrame(loop);
       };
@@ -206,8 +214,27 @@ async function mouseDrag(page, fromBid, toBid, toHalf /* 'top'|'bottom' */, samp
     await page.mouse.move(from.cx + (to.cx - from.cx) * (i / steps), from.cy + (targetY - from.cy) * (i / steps));
     await page.waitForTimeout(30);
   }
+  // 落点落定：computeTarget 认拾起时缓存 rect（metaRectNow），
+  // 终点须用拖前 targetY；松手前再发一次并等两帧，让
+  // rAF stepDrag 消费最终指针位（高负载下 move 事件
+  // 合并会使松手时 target 滞后一槽，8816aba79c 实测）。
+  await page.mouse.move(to.cx, targetY);
+  await page.waitForTimeout(200);
   await page.mouse.up();
   await page.waitForTimeout(900);
+  if (sampleSettle) {
+    // 采样须等到落定帧（落位弹簧 260ms，首个非拾起帧
+    // 仍在弹簧行程中；认末两帧 top 稳定才读，高负载
+    // 下 rAF 节流会使固定等待读不到落定帧）。
+    await page.waitForFunction(() => {
+      const ds = window.__ds || [];
+      let lastLift = -1;
+      ds.forEach((s, i) => { if (s.lifted) lastLift = i; });
+      if (lastLift < 0) return false;
+      const post = ds.slice(lastLift + 1).filter((s) => !s.lifted && s.top !== 0);
+      return post.length >= 2 && Math.abs(post.at(-1).ctop - post.at(-2).ctop) < 0.05;
+    }, { timeout: 8000 }).catch(() => {});
+  }
   return true;
 }
 
@@ -223,13 +250,22 @@ ok('初始左栏 = 全序前 5 块', eq(dom0.left, order0.slice(0, 5)), dom0.lef
 
 // 拖 A：tc02 拖到 tc04 之后（栏内），并采样落位帧
 const expA = moved(order0, 'tc02', 'tc04');
+const fromA = await unitRect(page, 'tc02');
 ok('拖A 执行', await mouseDrag(page, 'tc02', 'tc04', 'bottom', true));
 const dsA = await page.evaluate(() => window.__ds || []);
 let lastLiftA = -1;
 dsA.forEach((s, i) => { if (s.lifted) lastLiftA = i; });
-const afterA = lastLiftA >= 0 ? dsA.slice(lastLiftA + 1).find((s) => !s.lifted && s.top !== 0) : null;
-ok('拖A 落位帧差 ≤2px', lastLiftA >= 0 && !!afterA && Math.abs(dsA[lastLiftA].top - afterA.top) <= 2,
-  lastLiftA >= 0 && afterA ? `lift=${dsA[lastLiftA].top.toFixed(1)} post=${afterA.top.toFixed(1)}` : `samples=${dsA.length} lastLift=${lastLiftA}`);
+// 落位帧认落定帧（采样窗末帧）：首个非拾起帧可能落在
+// 落位动画中途，帧差随采样密度漂移。拾起帧 rect 含
+// scale(ls) 变换（drag.js 拾起缩放绕抓取点补偿）：
+// rect.top = 布局 top + 抓取点偏移×(1-ls)，比较前须
+// 扣除该设计内位移，否则锁的是缩放量而非落位跳变
+// （8816aba79c 实测 2.1–2.3px 假红）。抓取点在单元
+// 中心（mouseDrag 以 from.cy 起拖）。
+const afterA = lastLiftA >= 0 ? dsA.slice(lastLiftA + 1).filter((s) => !s.lifted && s.top !== 0).at(-1) : null;
+const liftAdjA = lastLiftA >= 0 ? dsA[lastLiftA].ctop - (fromA.h / 2) * (1 - (dsA[lastLiftA].ls ?? 1)) : null;
+ok('拖A 落位帧差 ≤2px', lastLiftA >= 0 && !!afterA && Math.abs(liftAdjA - afterA.ctop) <= 2,
+  lastLiftA >= 0 && afterA ? `lift=${dsA[lastLiftA].ctop.toFixed(1)} adj=${liftAdjA.toFixed(1)} post=${afterA.ctop.toFixed(1)}` : `samples=${dsA.length} lastLift=${lastLiftA}`);
 const mA = await settle(() => readMemo(page, '双栏混排'), (v) => eq(v?.ids, expA)); // 探针债⑤：镜像收敛轮询，断言不变
 ok('拖A 后落盘序', eq(mA.ids, expA), mA.ids.join(','));
 // Diag 落盘为 1s 节流合并写（批10 T-F）：落位后 900ms 固定
