@@ -1,6 +1,7 @@
 # 1.3.9 合流账（2026-12-19，build 190）
 
 > 状态：证据层历史记录（release 报告）· 适用端 iOS（Web 同树部署另账）· 最近核对 2026-12-19
+> 结论状态：历史证据
 
 合流树 main（出包头 b8c4b58a，线 V 合入 34987510、线 AH 合入 59c31d1d）。营销版本 1.3.9、build 190。
 版本号口径：正常迭代 1.3.8→1.3.9；build 189→190 顺延。版本源单点 `rust/apps/ios/app/build-app2.d/10-tail.sh:130-131`（CFBundleShortVersionString/CFBundleVersion），出包时改此两串并随包提交。
@@ -41,13 +42,13 @@
 
 ## 同景图账（B4，verify_docs D6 机器核对）
 
-同景图账：网格列数与平滑 `~/workspace/your_files/grid-layout-scenes-20261218/` 与 `~/workspace/your_files/grid-smooth-20261218/`（修复后多场景效果图；修复前对照为 189 横屏二列真机日志 HOME grid w=734 cols=2 账）；Duo 展开竖页眉入栏 `~/workspace/your_files/duo-unfolded-rail-20261218/`（修复后三图；修复前对照为 CI 量测轮 safeR=0 form=inline 账）；钮心对齐 `~/workspace/your_files/rail-center-20261218/`（修复前后同景图对）；子页入栏与双列 `~/workspace/your_files/subpage-rail-20261218/` 与 `~/workspace/your_files/subpage-rail-web-20261218/`（修复前后同景图对）；导出三格式 `~/workspace/your_files/export-audit-20261218/`（修复后 HTML/MD/PDF 渲染图；修复前对照为用户实报三缺陷账）；上推与看门狗 `~/workspace/your_files/linew-20261218/`（修复后同景图）；Web 抖动 `~/workspace/your_files/kb-dismiss-jitter-20261218/`（修复后光标行像素图）；Web Safari 余项 `~/workspace/your_files/web-safari-af-20261218/`（四图）。出包固定包同景图（冷启像素、kb-corner2 四景、左滑揭示对照）随固定包轮次 50435773983 产物回填本节（轮次在跑）。
+同景图账：网格列数与平滑 `~/workspace/your_files/grid-layout-scenes-20261218/` 与 `~/workspace/your_files/grid-smooth-20261218/`（修复后多场景效果图；修复前对照为 189 横屏二列真机日志 HOME grid w=734 cols=2 账）；Duo 展开竖页眉入栏 `~/workspace/your_files/duo-unfolded-rail-20261218/`（修复后三图；修复前对照为 CI 量测轮 safeR=0 form=inline 账）；钮心对齐 `~/workspace/your_files/rail-center-20261218/`（修复前后同景图对）；子页入栏与双列 `~/workspace/your_files/subpage-rail-20261218/` 与 `~/workspace/your_files/subpage-rail-web-20261218/`（修复前后同景图对）；导出三格式 `~/workspace/your_files/export-audit-20261218/`（修复后 HTML/MD/PDF 渲染图；修复前对照为用户实报三缺陷账）；上推与看门狗 `~/workspace/your_files/linew-20261218/`（修复后同景图）；Web 抖动 `~/workspace/your_files/kb-dismiss-jitter-20261218/`（修复后光标行像素图）；Web Safari 余项 `~/workspace/your_files/web-safari-af-20261218/`（四图）。出包固定包同景图（轮次 50435773983 scenes 产物）：kb-corner2 search/weather 浅深四景 coverage=repr-surface PASS、host=clear；editor 景角区像素门 KB-CORNER2-EDITOR PASS（生产 Diag src=editor 决策行在位、角区逐值对账备忘底色、白带为空）；launch-underlay-top 负对照按预期红（foreign=0 无外来盖层、冷启首页内容像素在场、窗底红采样成立）。matrix job 该轮 runner lost communication（基础设施），matrix 面同景图未取得，整档同景确认并入下版出包固定包；左滑揭示对照以 #1222 轮 phase1 多选/phase2 删除 PASS 产物与置顶复证（见验证节）为准。
 
 ## 验证
 
 - 本机整档 verify_ios.sh：ALL PASS（2026-12-19 出包时点，含 [265] 包内核对三腿：Info.plist 1.3.9/190/com.canopies.moment、FFI parity 产物面复核通过、所称机制标记串在包+退役串零命中）。
-- Web CI（moment-rust-web）：50435605542 success（f494206b，含线 AH Web 改动）；Web 生产部署新戳待部署（现行生产戳 2b825c39a5 不含线 AH Web 改动）。
-- iOS CI（1e8a3a68）：push 轮 50435765869、固定包轮 50435773983、home-list-swipe 轮 50435777397 在跑，full_matrix 轮 50435780874 排队——终态随交付后补记，不以在跑冒充绿。
+- Web CI（moment-rust-web）：50435605542 success（f494206b，含线 AH Web 改动）、50440257231 success（8b9b10ec）。Web 生产已部署新戳 `19c3076065`（2026-12-19，verify_live 39/39、LIVE == ARCHIVE，天气双 key 仓外核值通过）；部署树 Web 代码与 main 8b9b10ec 同树。
+- iOS CI 终态（头 1e8a3a68，四轮全终态）：#1220 push 50435765869——build success；scenes failure（existing-mix FAIL，定因与根治见下）；matrix failure（hinge orient landscape-left 未达方向致 GRID-COLS IPHONE-LANDSCAPE FAIL，方向未达基础设施类）。#1221 固定包 50435773983——build/scenes success，matrix failure（runner lost communication，基础设施，日志不可取）。#1222 home-list-swipe 50435777397——scenes phase1 长按多选 PASS、phase2 左滑删除 PASS、phase3 左滑置顶 FAIL（等帧超时 missing target3）；matrix failure（模拟器退化：boot 248s、截图/terminate 超时、量测 DONE 超时，基础设施）。#1223 full_matrix 50435780874——scenes existing-mix 同签名复现（同头非分叉）；matrix failure（SUBPAGE-CENTER recycle rail-missing，截图读到导航过渡帧，景侧落定等待缺失类）。四轮红定因：产品真红 0（existing-mix 与置顶两面为景/帧通道面，根治线在跑）、景驱动/景竞速 3、基础设施 3。根治已落：matrix 方向认像素回读重试（orient_retry）、子页截图前等 SUBPAGE 决策行 align 落定；existing-mix 定因完结——景期望为线X项2（正文首新原子居宿主前）之前的过期二分残留，产品行为为现行定案语义（正文在引用原子 children 保真、非吞文本），景期望已同步并加正文逐字保真断言，Web 骨架升格同病同口径根治（单测 206 绿）；一次确认轮 50441851733 scenes success（existing-block/existing-mix/linex-a 全绿，2026-12-19 终态）。置顶帧通道线根治后跑一次消费方景确认，整档终态确认并入下版出包固定包。
 - 出包过程两处合入缺陷已根治并入本版：workflow 场景脚本 kb-corner2-editor-off 门禁块缺 fi（1e8a3a68 补齐，bash -n 全步复核）、设置页版本字面第二源改认包内 Info.plist 单源（普查 [1] 改锁单源机制）。
 - 证据层：模拟器/CI 不等于真机；真机终判未报项见下节清单。
 

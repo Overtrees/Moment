@@ -85,6 +85,59 @@ launch_app() { # udid scene
   xcrun simctl terminate "$1" com.canopies.moment || true
   bounded 60 xcrun simctl launch "$1" com.canopies.moment -momentScene "$2"
 }
+# orient 带重试与方向回读（#1220 matrix 实证：hinge orient 瞬态
+# 失败被 || echo 吞掉，景在错误方向跑、GRID-COLS 误红产品）。
+# 回读认截图像素宽高（横屏 w>h、竖屏 w<h），不认 hinge 自报；
+# 3 次未达方向返回 1，调用方登记 INCONCLUSIVE 跳过该方向门禁。
+orient_retry() { # udid landscape-left|portrait
+  local udid=$1 want=$2 i dims w h
+  for i in 1 2 3; do
+    bounded 60 hinge -d "$udid" orient "$want" || true
+    sleep 3
+    w=""; h=""
+    if bounded 60 xcrun simctl io "$udid" screenshot --display=1 /tmp/orient-check.png >/dev/null 2>&1; then
+      dims=$(sips -g pixelWidth -g pixelHeight /tmp/orient-check.png 2>/dev/null)
+      w=$(echo "$dims" | awk '/pixelWidth/{print $2}')
+      h=$(echo "$dims" | awk '/pixelHeight/{print $2}')
+      case "$want" in
+        landscape*) [ -n "$w" ] && [ -n "$h" ] && [ "$w" -gt "$h" ] && { echo "orient $want verified ${w}x${h} try=$i"; return 0; } ;;
+        portrait) [ -n "$w" ] && [ -n "$h" ] && [ "$w" -lt "$h" ] && { echo "orient $want verified ${w}x${h} try=$i"; return 0; } ;;
+      esac
+    fi
+    echo "orient $want retry $i (dims=${w:-?}x${h:-?})"
+  done
+  echo "::error::orient $want 3 次未达方向（基础设施）"
+  return 1
+}
+# 子页形态落定等待（#1223 matrix 实证：recycle 景 ready 固定
+# settle 不等导航 push 与页头形态落定，截图读到过渡帧——
+# 内联页头+内容未渲染，SUBPAGE-CENTER 误红产品；settings
+# 同型靠扫描重试侥幸）。认 ChromeView onAppear 的 SUBPAGE
+# 决策行：调用前记末行，等末行变化且 align 认期望形态
+# （认末行内容不认行数：diag 文件轮转时行数会回落，行数
+# 比较永不成立，50448028680 实证）；预算内未落定返回 1，
+# 调用方登记 INCONCLUSIVE 跳过该页扫描门禁（verdict 只认
+# 落定标记后状态，线 AB 口径）。
+subpage_diag_last() { # udid
+  local c
+  c=$(xcrun simctl get_app_container "$1" com.canopies.moment data 2>/dev/null || true)
+  [ -n "$c" ] || { echo ""; return; }
+  grep -a "SUBPAGE tier=" "$c/Library/Application Support/diag/today.json" 2>/dev/null | tail -1 || true
+}
+wait_subpage_align() { # udid align lastline
+  local udid=$1 want=$2 prev=$3 start=$(date +%s) c line
+  c=$(xcrun simctl get_app_container "$udid" com.canopies.moment data 2>/dev/null || true)
+  [ -n "$c" ] || return 1
+  while [ $(( $(date +%s) - start )) -lt "$SIM_SETTLE_BUDGET" ]; do
+    line=$(grep -a "SUBPAGE tier=" "$c/Library/Application Support/diag/today.json" 2>/dev/null | tail -1 || true)
+    if [ -n "$line" ] && [ "$line" != "$prev" ]; then
+      case "$line" in *"align=${want}"*) echo "subpage align=${want} settled after $(( $(date +%s) - start ))s"; return 0;; esac
+    fi
+    sleep 2
+  done
+  echo "::error::subpage align=${want} 落定超时 ${SIM_SETTLE_BUDGET}s"
+  return 1
+}
 # INCONCLUSIVE 登记（线 AB）：量测缺失/未落定/基础设施签名
 # 判景侧无结论，不与产品 FAIL 同判。核心景 inconclusive
 # 仍使整轮红（冒烟层必须有结论）；audit 景登记清单并在
