@@ -137,22 +137,20 @@
 - **主干合并（2026-12-06）**：release/0.9.125 与 deploy 批七
   整树合入 `main`，`main` 为双端代码与文档真源；后续发布支
   自 `main` 分出、合回 `main`。处置账见 `docs/DOCS.md`。
-- **Web 生产现行戳 `112719268b`**（2026-12-19）：
+- **Web 生产现行戳 `137030090d`**（2026-12-19 晚）：
+  含线 AQ 回收空态双列、线 AP 选区拖动与 reveal
+  冲突根治、线 AO MD 大文件行长单源收口 Web 面；
   verify_live 字节层 LIVE == ARCHIVE 全等（index 剥
-  config 逐字节、sw VERSION/md5、25 文件 md5、天气
-  双 key 仓外核值通过）；含线 AH Web 改动（展开竖
-  双列等 1.3.9 合流 Web 面）、同日后续合入（线 AL
-  导出、线 AJ 网格圆钮、existing-mix Web 骨架升格
-  根治）与线 AI 子页全量适配 Web 面（备份/诊断双
-  列、日志卡与代码块滚动条隐藏）。同日戳链：
-  `19c3076065`（AH 首部署）→ `749a123917`（main
-  合流部署）→ `8816aba79c` → `054ecfac12` →
+  config 逐字节、sw VERSION/md5、文件 md5、天气
+  双 key 仓外核值通过），L1 红仅 probe_idb_split
+  本机 WebKit 环境红（已登记 l1_known_red 基线，
+  前归档双跑同红实证）。同日戳链：`19c3076065` →
+  `749a123917` → `8816aba79c` → `054ecfac12` →
   `112719268b`（sw CORE 存储条目改源单点声明，
   根治并发构建 sed 追加重复致 cache.addAll 整批
-  拒绝、SW 装不上），各戳字节层均 verify_live
-  全等；L1 探针 editor2/gaps 定向复绿，
-  probe_idb_split 本机 WebKit EGL 环境不可用
-  （浏览器启动失败，非产品红）。此前戳
+  拒绝、SW 装不上）→ `72438a7ffc`（线 AQ 首部署）
+  → `137030090d`，各戳字节层均 verify_live 全等。
+  此前戳
   `2b825c39a5`（2026-12-18）含线 AG 收键盘后
   上滚抖动根治，账见
   `docs/reports/fix_subpage_rail_center_20261218.md`。
