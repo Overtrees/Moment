@@ -1864,7 +1864,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentStatusBarPixel.swift" \
   "$HERE/MomentBlockKind.swift" \
   "$HERE/MomentInputLatency.swift" \
-  "$HERE/MomentExportMarkdown.swift" -primary-file "$HERE/MomentExportImageOptions.swift" \
+  "$HERE/MomentExportMarkdown.swift" "$HERE/MomentExportPanel.swift" -primary-file "$HERE/MomentExportImageOptions.swift" \
   "$HERE/MomentVideoViews.swift" \
   "$HERE/MomentImagePage.swift" \
   "$HERE/MomentDiag.swift" \
@@ -1935,7 +1935,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentStatusBarPixel.swift" \
   "$HERE/MomentBlockKind.swift" \
   "$HERE/MomentInputLatency.swift" \
-  "$HERE/MomentExportMarkdown.swift" -primary-file "$HERE/MomentExportPanel.swift" \
+  "$HERE/MomentExportMarkdown.swift" "$HERE/MomentExportImageOptions.swift" -primary-file "$HERE/MomentExportPanel.swift" \
   "$HERE/MomentVideoViews.swift" \
   "$HERE/MomentImagePage.swift" \
   "$HERE/MomentDiag.swift" \
