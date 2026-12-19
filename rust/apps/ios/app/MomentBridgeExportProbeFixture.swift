@@ -793,7 +793,8 @@ extension BridgeExportProbe {
         ck("md_large_line_bound", maxLine <= 200,
            "maxLine=\(maxLine)")
         ck("md_large_bom",
-           md.utf8.starts(with: [0xEF, 0xBB, 0xBF]))
+           md.utf8.starts(with: [0xEF, 0xBB, 0xBF]),
+           "bom=\(md.utf8.starts(with: [0xEF, 0xBB, 0xBF]))")
         ck("md_large_elapsed", ms < 30_000, "ms=\(ms)")
         // 体积引导：FFI 估算单源对大夹具判真。
         let docs: [[[String: Any]]] = [
