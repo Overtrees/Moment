@@ -574,7 +574,7 @@
 - `impl_image_gesture_hint_20261203.md` — P-09 落地报告：加图门禁发现路径补强（impl_image_gesture_hint_20261203）
 - `impl_import_merge_20261203.md` — 合并导入 + 差异预览落地报告（产品审计 P-05，2026-12-03）
 - `impl_ios_entitlements_liveops.md` — iOS 权限声明拉满 + Live Activity 操作期保活（2026-11-27）（历史证据）
-- `impl_ipa_size_slim_20261219.md` — IPA 包体积压缩实施报告（2026-12-19）
+- `impl_ipa_size_slim_20261219.md` — IPA 包体积压缩实施报告（2026-12-19）（历史证据）
 - `impl_ipad_fit8.md` — iPad 大屏贴合新 8 项根治报告（impl_ipad_fit8）
 - `impl_list_multiselect_20261203.md` — P-02 列表页多选 — 落地报告（2026-12-03）
 - `impl_liveops_design.md` — 实况按功能样式设计（impl_liveops_design）
