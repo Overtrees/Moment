@@ -152,10 +152,13 @@ if [ "$SQLITE_BUILD" = "1" ]; then
   optimize_wasm dist/storage-worker/pkg/moment_storage_worker_bg.wasm
   cp ../storage-worker/web/worker.js dist/storage-worker/worker.js
   cp ../storage-worker/web/index.html dist/storage-worker/index.html
-  # 幂等守卫：并发构建交错时二次追加会使 CORE 出现重复
-  # URL，cache.addAll 对重复请求整批拒绝、SW 安装失败
-  # （2026-12-19 AM 部署实证：gaps 探针 SW 注册红）。
-  grep -q "storage-worker/worker.js" dist/sw.js || \
-  sed -i "s|'./lang/ko-KR.json',|'./lang/ko-KR.json',\n  './storage-worker/worker.js',\n  './storage-worker/pkg/moment_storage_worker.js',\n  './storage-worker/pkg/moment_storage_worker_bg.wasm',|" dist/sw.js
+  # 存储资产 CORE 条目在源 sw.js 单点声明（构建期 sed
+  # 追加在并发构建交错时会重复追加，cache.addAll 对
+  # 重复请求整批拒绝、SW 安装失败——2026-12-19 两次
+  # 实证：AM 部署与线 AI 部署 gaps 探针 SW 注册红）。
+else
+  # 无旗标调试构建无存储资产：删 CORE 三行防 addAll
+  # 整批拒绝（生产恒带旗标，此支不入部署）。
+  sed -i "/storage-worker\/worker.js/d; /moment_storage_worker/d" dist/sw.js
 fi
 echo "dist ready: $(du -sh dist | cut -f1) (wasm $(stat -c%s "dist/moment-web-${AF}_bg.wasm") B)"
