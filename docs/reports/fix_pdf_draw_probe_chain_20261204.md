@@ -1,6 +1,7 @@
 # PDF 自绘阶段一装机证伪定因 — Maker 产出与探针检查之间的断链
 
 > 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-03）
+> 结论状态：已被 docs/reports/fix_pdf_draw_invalid_bytes_20261204.md 取代
 
 - 日期：2026-12-04
 - 分支：`fix/pdf-draw-probe-chain-20261204`（自 `feat/pdf-selfdraw-20261204` @ b50accca 拉）

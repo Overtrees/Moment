@@ -1,6 +1,7 @@
 # 导出整链合流收口（2026-12-08）
 
 > 状态：证据层历史记录 · 适用端双端 · 最近核对 2026-12-08
+> 结论状态：历史证据
 
 基线：worktree `~/workspace/Moment-exp`，分支
 `feat/export-chain` @ `385b7a1`（MD 整链
