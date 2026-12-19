@@ -1,0 +1,14 @@
+/home/hatch/workspace/Moment-ipaslim/rust/target-opts/release/build/serde/1b7a5980cde9e5d4/out/serde-1b7a5980cde9e5d4.d: /home/hatch/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/lib.rs /home/hatch/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/integer128.rs /home/hatch/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/private/mod.rs /home/hatch/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/private/de.rs /home/hatch/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/private/ser.rs /home/hatch/workspace/Moment-ipaslim/rust/target-opts/release/build/serde/df5f164bd2c5ac13/out/private.rs
+
+/home/hatch/workspace/Moment-ipaslim/rust/target-opts/release/build/serde/1b7a5980cde9e5d4/out/libserde-1b7a5980cde9e5d4.rlib: /home/hatch/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/lib.rs /home/hatch/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/integer128.rs /home/hatch/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/private/mod.rs /home/hatch/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/private/de.rs /home/hatch/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/private/ser.rs /home/hatch/workspace/Moment-ipaslim/rust/target-opts/release/build/serde/df5f164bd2c5ac13/out/private.rs
+
+/home/hatch/workspace/Moment-ipaslim/rust/target-opts/release/build/serde/1b7a5980cde9e5d4/out/libserde-1b7a5980cde9e5d4.rmeta: /home/hatch/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/lib.rs /home/hatch/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/integer128.rs /home/hatch/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/private/mod.rs /home/hatch/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/private/de.rs /home/hatch/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/private/ser.rs /home/hatch/workspace/Moment-ipaslim/rust/target-opts/release/build/serde/df5f164bd2c5ac13/out/private.rs
+
+/home/hatch/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/lib.rs:
+/home/hatch/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/integer128.rs:
+/home/hatch/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/private/mod.rs:
+/home/hatch/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/private/de.rs:
+/home/hatch/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/private/ser.rs:
+/home/hatch/workspace/Moment-ipaslim/rust/target-opts/release/build/serde/df5f164bd2c5ac13/out/private.rs:
+
+# env-dep:OUT_DIR=/home/hatch/workspace/Moment-ipaslim/rust/target-opts/release/build/serde/df5f164bd2c5ac13/out

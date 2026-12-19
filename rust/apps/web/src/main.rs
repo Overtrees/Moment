@@ -5531,14 +5531,18 @@ fn DiagView(
         today_lines.join("\n")
     };
     let content_class = if closing {
-        "page-content page-slide-out"
+        "page-content cq page-content-wide page-slide-out"
     } else {
-        "page-content page-slide-in"
+        "page-content cq page-content-wide page-slide-in"
     };
     rsx! {
         div { class: "diag-page",
             PageHead { title: i18n::t("diag.title"), on_back }
             div { class: "{content_class}",
+                // 双栏分组（线 AI）：左设置卡+当天、右历史；容器查询
+                // ≥432 双列（panels.css .diag-groups），窄档单列不变。
+                div { class: "diag-groups",
+                div { class: "diag-main",
                 // 设置卡：自动删除行 + 说明、等级行 +
                 // 展开的四档选项（行/卡形态全走设置页既
                 // 有 .backup-card/.set-row/.seg-btn 口径）。
@@ -5642,8 +5646,10 @@ fn DiagView(
                     },
                     "{today_text}"
                 }
+                }
+                div { class: "diag-side",
                 div { class: "page-gap" }
-                div { class: "section-header", "{i18n::t(\"diag.history\")}" }
+                div { class: "section-header diag-history-head", "{i18n::t(\"diag.history\")}" }
                 if archives.is_empty() {
                     div { class: "diag-empty", "{i18n::t(\"diag.empty\")}" }
                 } else {
@@ -5672,6 +5678,8 @@ fn DiagView(
                             }
                         }
                     }
+                }
+                }
                 }
             }
         }

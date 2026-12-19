@@ -325,7 +325,7 @@ fn md_image_form(alt: &str, url: &str) -> String {
                     rest = &rest[76..];
                 }
                 wrapped.push_str(rest);
-                let alt_esc = crate::escape_attr(alt);
+                let alt_esc = crate::escape::escape_attr(alt);
                 return format!(
                     "<img src=\"{head},{wrapped}\" alt=\"{alt_esc}\">"
                 );
@@ -1039,6 +1039,8 @@ fn atom_image_md(node: &Value, ctx: &Ctx) -> String {
         );
     }
     match caption {
+        // 标签形经 placeholder 单源（内含 md_alt
+        // 转义，AE2 锁 ]] 与反斜杠回读不丢）。
         Some(c) => ctx.placeholder(Some(&c)),
         None => ctx.export_image(
             None,

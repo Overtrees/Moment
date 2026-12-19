@@ -27,7 +27,7 @@ C 形态违反 CommonMark 规范（`<>` 目的地禁换行），三渲染器中�
 
 ## 2. 全矩阵逐项账
 
-样本：全矩阵笔记经 core `memo_to_markdown` 真导出（`matrix-doc.json` → matrix2-small.md，多图大文件版 matrix2-big.md 1.65 MB / 最大行 109）。三渲染器逐项判读 + GFM 截图逐项目视。
+样本：全矩阵笔记经 core `memo_to_markdown` 真导出（`~/workspace/your_files/md-export-audit-20261219/matrix-doc.json` → `~/workspace/your_files/md-export-audit-20261219/matrix2-small.md`，多图大文件版 `~/workspace/your_files/md-export-audit-20261219/matrix2-big.md` 1.65 MB / 最大行 109）。三渲染器逐项判读 + GFM 截图逐项目视。
 
 ### 2.1 标准语法
 
@@ -113,6 +113,6 @@ C 形态违反 CommonMark 规范（`<>` 目的地禁换行），三渲染器中�
 
 - core 全量单测：221+ 绿（含 AL 锁、AE 锁改判、金值改判、mark_children 往返改判）。
 - 三渲染器矩阵：逐项结论见 §2；GFM 截图 `matrix2-gfm.png` 逐项目视（M11 嵌套、M12 复选框同行修复后复验）。
-- 样本与证据：`~/workspace/your_files/md-export-audit-20261219/`（matrix2-small.md、matrix2-big.md、三渲染器截图、matrix-doc.json）。
+- 样本与证据：`~/workspace/your_files/md-export-audit-20261219/`（`~/workspace/your_files/md-export-audit-20261219/matrix2-small.md`、`~/workspace/your_files/md-export-audit-20261219/matrix2-big.md`、三渲染器截图、`~/workspace/your_files/md-export-audit-20261219/matrix-doc.json`）。
 - 景：按用户 2026-12-19 口径，本线不新开景轮次；导出消费方景随出包一次跑（景断言已登记：MD 导出折行形行长守卫 + 矩阵逐项可见）。
 - 待真机终判：iOS「文件」打开多图大文件 MD 预览不空白（用户）；第三方 MD App 打开显图（用户顺带）。

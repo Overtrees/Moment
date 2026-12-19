@@ -704,9 +704,9 @@ pub(crate) fn BackupView(
         }
     });
     let content_class = if closing {
-        "page-content page-slide-out"
+        "page-content cq page-content-wide page-slide-out"
     } else {
-        "page-content page-slide-in"
+        "page-content cq page-content-wide page-slide-in"
     };
     let toast = Toast {
         msg: status,
@@ -732,6 +732,12 @@ pub(crate) fn BackupView(
                 "{i18n::t(\"settings.backup\")}"
             }
             div { class: "{content_class}",
+                // 双栏分组（线 AI，用户 2026-12-19 实报遗漏）：左主操作
+                // （hero/横幅/导出导入/风险注）、右操作历史；容器查询
+                // ≥432 双列（panels.css .backup-groups），窄档单列顺序
+                // 不变。历史为空时右栏不渲染、主栏全宽。
+                div { class: "backup-groups",
+                div { class: "backup-main",
                 div { class: "backup-hero",
                     div { class: "backup-hero-top",
                         div { class: "backup-hero-title", "{i18n::t(\"backup.hero_title\")}" }
@@ -930,7 +936,9 @@ pub(crate) fn BackupView(
                 // 警示色走 .warn 变体（iCloud 说明段 2026-12-14
                 // 用户裁定去除，导出弹窗描述已覆盖）。
                 div { class: "backup-note warn", "{i18n::t(\"backup.data_risk_note\")}" }
+                }
                 if !history.is_empty() {
+                    div { class: "backup-history",
                     div { class: "backup-section-title", "{i18n::t(\"backup.history\")}" }
                     div { class: "backup-card", style: "padding:2px 0;",
                         // 条目形态对齐原版 BackupView 渲染段（审计
@@ -981,6 +989,8 @@ pub(crate) fn BackupView(
                             }
                         }
                     }
+                    }
+                }
                 }
             }
             if let Some(m) = modal.read().as_ref() {

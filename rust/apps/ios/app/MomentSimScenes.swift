@@ -131,10 +131,15 @@ extension ListView {
                     for m in library.memos.prefix(2) { library.softRemove(m) }; openSubpageSettingsScene()
                 case "subpage-settings":
                     openSubpageSettingsScene()
+                case "subpage-diaglog-backtap":
+                    openSubpageDiaglogBacktapScene()
+                case "subpage-backup", "subpage-diag", "subpage-bridge",
+                     "subpage-advanced", "subpage-diaglog":
+                    seedSubpageAuditFixtures(scene: scene)
+                    openSubpageSettingsScene()
                 case "empty-note": openEmptyNoteScene()
                 case "settings-permissions", "settings-backup",
-                     "settings-backup-export",
-                     "settings-backup-export-dark":
+                     "settings-backup-export", "settings-backup-export-dark":
                     if scene.hasSuffix("-dark") {
                         UIApplication.shared.windows.first(
                             where: { $0.isKeyWindow })?
@@ -143,14 +148,11 @@ extension ListView {
                     nav.openSettings()
                 default:
                     if scene.hasPrefix("faces-") {
-                        openFacesScene(
-                            String(scene.dropFirst(6)))
+                        openFacesScene(String(scene.dropFirst(6)))
                     }
                 }
-                SimScene.markReady(
-                    scene,
-                    after: SimScene
-                        .settleSeconds(scene))
+                SimScene.markReady(scene,
+                    after: SimScene.settleSeconds(scene))
             }
         }
         attempt(15)
@@ -177,8 +179,7 @@ extension ListView {
 
     /// 首页满笔记场景：内存注入 18 篇今日文本笔记
     /// 并展开子列判读横屏网格。不落库。
-    func openHomeManyScene(
-        search: String? = nil) {
+    func openHomeManyScene(search: String? = nil) {
         let titles = ["周末小旅行计划", "装修踩坑清单",
             "读书摘录", "会议纪要", "购物清单",
             "灵感碎片", "工作复盘", "旅行照片说明",

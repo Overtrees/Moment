@@ -88,9 +88,20 @@ struct PdfDrawTheme {
             mdFaceQuoteMark: rz(T.mdFaceQuoteMarkUI),
             mdFaceMathBg: rz(T.mdFaceMathBgUI),
             mathFail: rz(T.mathFailUI),
-            radiusMdFace: T.mdFaceRadius,
-            radiusCard: Radius.cardS,
-            radiusPill: Radius.titleCapsule,
+            // 半径随页宽比例缩放（fix_pdf_
+            // card_corners_20261219）：自绘面
+            // 几何全程 ×k（页宽/393），半径
+            // 裸值在 612 纸面相对缩水至约
+            // 64%、与打印主路同病同修；胶囊
+            // 半径钳至胶囊半高（高为字体派生
+            // 量不缩放，超半高即全圆端）。
+            radiusMdFace: T.mdFaceRadius
+                * (PdfDrawEngine.pageW / 393),
+            radiusCard: Radius.cardS
+                * (PdfDrawEngine.pageW / 393),
+            radiusPill: min(Radius.titleCapsule
+                * (PdfDrawEngine.pageW / 393),
+                pillH / 2),
             pillH: pillH, headerH: headerH,
             todoD: todoD,
             varsMap: map)

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""生成 legacy 扁平图标母版（中值去噪）入 AppIcon.appiconset。
+"""生成 legacy 扁平图标母版（中值去噪 + 256 色量化）入 AppIcon.appiconset。
 
 合并形态（2026-12-15 用户裁定「合并+iphone-only」，账见
 docs/reports/fix_ios_assets_car_slim_20261215.md）：iOS 26+
@@ -8,6 +8,14 @@ docs/reports/fix_ios_assets_car_slim_20261215.md）：iOS 26+
 1024），其带渲染器 ±1/通道独立噪声、熵极高；MedianFilter(3)
 恰去该噪声，视觉无损（门：SSIM180≥0.99962、maxdiff≤7，
 180=60pt@3x 实际最大显示档）。
+
+量化（2026-12-19 包体积线）：中值去噪后 dark/tintable
+再 256 色量化（dark=MAXCOVERAGE、tintable=
+MEDIANCUT，均 FS 抖动），同门对基线复验；
+any 蓝渐变四种量化器（MEDIANCUT/MAXCOVERAGE/
+FASTOCTREE/LIBIMAGEQUANT）均不过门（SSIM180 最高
+0.999256<0.99962 或 maxdiff>7），不量化、保持中值
+母版。账见 docs/reports/impl_ipa_size_slim_20261219.md。
 
 可复现路径：以现行 accord（patched 与否皆可——fallback 开
 时同名 appiconset 被跳过）按旧形态编译基线 car → extract
@@ -113,6 +121,15 @@ def main():
                     APPICONSET, f"{name}.png")).convert("RGB")
             else:
                 cand = src.filter(ImageFilter.MedianFilter(3))
+                if name in ("dark", "tintable"):
+                    pal = cand.quantize(
+                        colors=256,
+                        method=(Image.MAXCOVERAGE
+                                if name == "dark"
+                                else Image.MEDIANCUT),
+                        dither=Image.FLOYDSTEINBERG)
+                    cand = pal.convert("RGB")
+                    cand.info["palette_image"] = pal
             s = ssim180(src, cand)
             maxd = max(abs(x - y) for p, q in
                        zip(src.getdata(), cand.getdata())
@@ -123,8 +140,9 @@ def main():
                   f"maxdiff={maxd} (≤{MAXDIFF_MAX}) "
                   f"{'PASS' if gate else 'FAIL'}")
             if not check_only and gate:
-                cand.save(os.path.join(APPICONSET, f"{name}.png"),
-                          optimize=True)
+                out_img = cand.info.get("palette_image", cand)
+                out_img.save(os.path.join(APPICONSET, f"{name}.png"),
+                             optimize=True)
                 print(f"  wrote {name}.png "
                       f"{os.path.getsize(os.path.join(APPICONSET, name + '.png'))} B")
         if not ok:

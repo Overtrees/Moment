@@ -50,8 +50,28 @@ enum ExportTheme {
             ("--check-border", css(T.checkBorderUI)),
             ("--check-checked", css(T.checkCheckedUI)),
             ("--math-fail", css(T.mathFailUI)),
-            ("--radius-10", "10px"),
-            ("--radius-md-face",
+            // 圆角族比例制（fix_pdf_card_
+            // corners_20261219）：块/卡面半径是
+            // 宽比例几何量，同 --media-gap/
+            // --todo-d 改判以 cqw 发出（值/393）
+            // ——px 字面在 765 打印布局面相对
+            // 缩水至约 51%（765 处应为 42.8
+            // 却恒 22），PDF 在手机预览按页宽
+            // 缩放后圆角明显偏尖、与编辑页不
+            // 一致（用户 2026-12-19 真机实报
+            // 图片卡右上近直角、全块型同病）。
+            // 表格面几何为 px 族（格垫/最小宽
+            // 皆 px、宽 fit-content 不随列宽
+            // 缩放），其半径单列 --radius-md-
+            // table 保持 px、与表格族同账；行
+            // 内半径（inline/highlight）随字
+            // 体族保持 px。393 宽处各值与编辑
+            // 页令牌逐值相等。
+            ("--radius-10", String(format:
+                "%.4fcqw", Radius.mdImage / 393 * 100)),
+            ("--radius-md-face", String(format:
+                "%.4fcqw", T.mdFaceRadius / 393 * 100)),
+            ("--radius-md-table",
              "\(Int(T.mdFaceRadius))px"),
             // 表格令牌族（fix/table-style-parity：
             // Web --md-table-* 同名同值，值出
@@ -78,9 +98,12 @@ enum ExportTheme {
              "\(Int(T.mdFaceInlineFaceRadius))px"),
             ("--radius-md-highlight",
              "\(Int(T.mdFaceHighlightRadius))px"),
-            ("--radius-22", "\(Int(Radius.cardS))px"),
-            ("--radius-32", "\(Int(Radius.cardL))px"),
-            ("--radius-33", "\(Int(Radius.titleCapsule))px"),
+            ("--radius-22", String(format:
+                "%.4fcqw", Radius.cardS / 393 * 100)),
+            ("--radius-32", String(format:
+                "%.4fcqw", Radius.cardL / 393 * 100)),
+            ("--radius-33", String(format:
+                "%.4fcqw", Radius.titleCapsule / 393 * 100)),
             // 媒体间隙（fix_export_fidelity_full_
             // 20261205 比例制改判）：导出几何按编
             // 辑页宽 393 的比例复刻——间隙以 cqw
@@ -464,12 +487,12 @@ mark.moment-highlight{background:var(--fill-highlight);color:var(--text-main);bo
 .md-checkbox::before{content:"";grid-area:1/1;width:var(--todo-d);height:var(--todo-d);box-sizing:border-box;border:1.5px solid var(--check-border);border-radius:50%}
 .md-checkbox.is-checked::before{background:var(--check-checked);border-color:var(--check-checked)}
 .md-task-body{flex:1;min-width:0}.md-task:has(.md-checkbox.is-checked) .md-task-body{color:var(--text-muted);text-decoration:line-through}.editor-body sup{color:var(--color-accent);text-decoration:underline}
-.md-table-wrap{width:fit-content;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;margin:var(--md-table-margin-v) 0;background:var(--md-face-bg);border:.5px solid var(--md-face-border);border-radius:var(--radius-md-face);font-size:var(--font-table);line-height:var(--md-table-line-height)}
+.md-table-wrap{width:fit-content;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;margin:var(--md-table-margin-v) 0;background:var(--md-face-bg);border:.5px solid var(--md-face-border);border-radius:var(--radius-md-table);font-size:var(--font-table);line-height:var(--md-table-line-height)}
 .md-table{width:max-content;min-width:var(--md-table-min-w);border-collapse:separate;border-spacing:0;font-size:var(--font-table);line-height:var(--md-table-line-height)}
-.md-table thead tr th:first-child{border-top-left-radius:var(--radius-md-face)}
-.md-table thead tr th:last-child{border-top-right-radius:var(--radius-md-face)}
-.md-table tbody tr:last-child td:first-child{border-bottom-left-radius:var(--radius-md-face)}
-.md-table tbody tr:last-child td:last-child{border-bottom-right-radius:var(--radius-md-face)}
+.md-table thead tr th:first-child{border-top-left-radius:var(--radius-md-table)}
+.md-table thead tr th:last-child{border-top-right-radius:var(--radius-md-table)}
+.md-table tbody tr:last-child td:first-child{border-bottom-left-radius:var(--radius-md-table)}
+.md-table tbody tr:last-child td:last-child{border-bottom-right-radius:var(--radius-md-table)}
 .md-table th{font-size:var(--font-table-head);font-weight:700;color:var(--text-main);background:var(--fill-subtle);padding:var(--md-table-cell-pad-v) var(--md-table-cell-pad-h);border-bottom:var(--md-table-separator-w) solid var(--md-table-separator);vertical-align:middle;overflow-wrap:anywhere;max-width:var(--md-table-cell-max-w)}
 .md-table td{font-size:var(--font-table);padding:var(--md-table-cell-pad-v) var(--md-table-cell-pad-h);vertical-align:middle;overflow-wrap:anywhere;max-width:var(--md-table-cell-max-w)}
 .md-table tbody tr:not(:last-child) td{border-bottom:var(--md-table-separator-w) solid var(--md-table-separator)}

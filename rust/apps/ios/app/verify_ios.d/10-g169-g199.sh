@@ -1445,12 +1445,13 @@ for name, t in texts.items():
 # 改判（2026-12-09 第六合流尾巴批）：原子子编辑面板粗体出口 ×4（标题/
 # 变体 chip/取消/保存）+ Duo 竖栏首页搜索钮 ×1，113→118；原子化三期 chip 行粗体出口 ×1，118→119（2026-12-12 合流改判），旁路零判据不变。
 # 改判（线 V）：网格左滑钮图标粗体出口 ×1，119→120。
-if outlets != 120:
-    problems.append("factory bold outlets != 120 (%d)" % outlets)
+# 改判（线 AI）：日志视窗页自持返回钮粗体出口随页头入 ChromeView 单点退役（DiagView 11→10），120→119。
+if outlets != 119:
+    problems.append("factory bold outlets != 119 (%d)" % outlets)
 dv_outlets = spans_with(texts.get("MomentDiagView.swift", ""),
                         "FontFactory.font(", ".bold")
-if dv_outlets != 11:
-    problems.append("DiagView bold outlets != 11 (%d)" % dv_outlets)
+if dv_outlets != 10:
+    problems.append("DiagView bold outlets != 10 (%d)" % dv_outlets)
 if problems:
     print("BS186 FAIL: " + "; ".join(problems))
     sys.exit(1)
@@ -1458,7 +1459,7 @@ print("BS186 OK")
 PYEOF
 )
 if [ "$BS186OUT" = "BS186 OK" ]; then
-  ok "BS186-1/2 粗体单源普查（旁路三形态单点外零、白名单扩展 1/4 与基准段 2 钉）+ 单点出口（boldVariant 定义/消费恰一、mono 出口、工厂粗体出口 119 钉含 DiagView 11）"
+  ok "BS186-1/2 粗体单源普查（旁路三形态单点外零、白名单扩展 1/4 与基准段 2 钉）+ 单点出口（boldVariant 定义/消费恰一、mono 出口、工厂粗体出口 119 钉含 DiagView 10）"
 else
   bad "BS186 粗体单源漂移：$BS186OUT"
 fi
@@ -1567,7 +1568,7 @@ else
   bad "CV188 封面桶/池漂移：$CV188OUT"
 fi
 echo
-echo "[189] 公式成像链整替锁（refactor_math_jsc_svg §3.6：WKWebView 快照链整类退役 → JavaScriptCore + MathJax-SVG + 原生栅格；生产配置硬约束 = mathjax-full 3.2.2 / TeX AllPackages / SVG fontCache=local / liteAdaptor，与门二验证配置逐项同值；本组锁新链机制面——JSC 接线与版本、确定性与度量、五文件退役零残留、裸 & 归一化表驱动、资产对账、store 收口单点、块级同换与判读改判，并续锁自 [183] 迁入的斜杠身份选中与时间账两锁（原 MC183-5/6））"
+echo "[189] 公式成像链整替锁（refactor_math_jsc_svg §3.6：WKWebView 快照链整类退役 → JavaScriptCore + MathJax-SVG + 原生栅格；生产配置硬约束 = mathjax-full 3.2.2 / TeX 定制包表（2026-12-19 包体积线逐包判别、语料复跑不劣化，MJ189-5b 锁）/ SVG fontCache=local / liteAdaptor；本组锁新链机制面——JSC 接线与版本、确定性与度量、五文件退役零残留、裸 & 归一化表驱动、资产对账、store 收口单点、块级同换与判读改判，并续锁自 [183] 迁入的斜杠身份选中与时间账两锁（原 MC183-5/6））"
 # MJ189-1 JSC 接线与版本：引擎面 JSContext+ 资产全局名/函数名 + 版本常量；store 以引擎 convert +
 # 栅格 rasterize 为作业体；资产自 Bundle mathjax 子目录读入。
 if census @f "$MENGINE" 'JSContext' P '__momentMathVersion' P 'momentMathConvert' P \
@@ -1671,6 +1672,19 @@ if census @f "$SH" 'mathjax asset injected' P 'mathjax-svg.js.deflate' P 'cp "$M
   ok "MJ189-5 MathJax 资产对账（3.2.2 + sha256 + deflate 入包往返恒等）"
 else
   bad "MJ189-5 资产对账漂移（v1=$MJ189V1 sha=$MJ189SHA）"
+fi
+# MJ189-5b 定制包表锁（包体积线 2026-12-19）：打包脚本显式 Packages 表在位、
+# AllPackages 导入零残留、未激活死重 physics/setoptions/colorv2 与无面
+# configmacros 不入包；action 保留（去除改失败面、非一比一，判别账见
+# impl_ipa_size_slim_20261219.md）。包表漂移即红。
+MJ189B="../tools/build_mathjax_bundle.mjs"
+if census @f "$MJ189B" 'const Packages = \[' P 'tex/AllPackages.js' =0 \
+   'PhysicsConfiguration' =0 'SetOptionsConfiguration' =0 \
+   'ColorV2Configuration' =0 'ConfigMacrosConfiguration' =0 \
+   'ActionConfiguration' P 'MhchemConfiguration' P; then
+  ok "MJ189-5b MathJax 定制包表（显式表 + 死重零残留 + action/mhchem 在位）"
+else
+  bad "MJ189-5b 定制包表漂移"
 fi
 # MJ189-6 store 收口单点：entries 赋值恰一处（finishCurrent 内）、ready 行 via=jsc、缓存键含
 # display 维度；收口分叉即红。

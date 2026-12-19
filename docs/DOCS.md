@@ -101,13 +101,14 @@
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
 <<<<<<< HEAD
-## 三、历史归档：docs/reports/（668 份）与 docs/archive/（319 份）
+<<<<<<< HEAD
+## 三、历史归档：docs/reports/（669 份）与 docs/archive/（319 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
 按文件名前缀分组。每组先给用途，组内逐份列文件名与一句话用途（= 各报告标题行原文，不再二次手写）。全量覆盖，不遗漏。报告结论状态随名录标注：被取代者标「→取代」指向承接报告，历史证据标「（历史证据）」（头注格式见 `DEVELOPMENT.md` 7.9）。
 
-### fix_* — 修复线（362 份）
+### fix_* — 修复线（363 份）
 
 单点缺陷或机制问题的定因、根治落码与防回归断言记录，是 reports 的主体。
 
@@ -330,6 +331,7 @@
 - `fix_pdf_bg_fullpage_20261204.md` — PDF 导出自定义背景图未覆盖全页：定因与根治（fix_pdf_bg_fullpage_20261204） →取代 `docs/reports/fix_pdf_bgcolor_fullpage_20261204.md`
 - `fix_pdf_bgcolor_fullpage_20261204.md` — PDF/HTML 背景全页覆盖根治（fix_pdf_bgcolor_fullpage_20261204）
 - `fix_pdf_bgimg_probe_caliber_20261204.md` — PDF 背景覆盖探针采样口径定因与根治（fix_pdf_bgimg_probe_caliber_20261204）
+- `fix_pdf_card_corners_20261219.md` — PDF 导出块卡片圆角修复（2026-12-19）
 - `fix_pdf_content_inset_20261204.md` — 导出内容列几何收敛根治（fix_pdf_content_inset_20261204） →取代 `docs/reports/fix_export_fidelity_full_20261205.md`
 - `fix_pdf_draw_invalid_bytes_20261204.md` — PDF 自绘字节无效定因根治 — 取数早于 EndPDFContext 的成形序缺陷
 - `fix_pdf_draw_probe_chain_20261204.md` — PDF 自绘阶段一装机证伪定因 — Maker 产出与探针检查之间的断链 →取代 `docs/reports/fix_pdf_draw_invalid_bytes_20261204.md`
@@ -572,10 +574,10 @@
 - `impl_image_gesture_hint_20261203.md` — P-09 落地报告：加图门禁发现路径补强（impl_image_gesture_hint_20261203）
 - `impl_import_merge_20261203.md` — 合并导入 + 差异预览落地报告（产品审计 P-05，2026-12-03）
 - `impl_ios_entitlements_liveops.md` — iOS 权限声明拉满 + Live Activity 操作期保活（2026-11-27）（历史证据）
+- `impl_ipa_size_slim_20261219.md` — IPA 包体积压缩实施报告（2026-12-19）
 - `impl_ipad_fit8.md` — iPad 大屏贴合新 8 项根治报告（impl_ipad_fit8）
 - `impl_list_multiselect_20261203.md` — P-02 列表页多选 — 落地报告（2026-12-03）
 - `impl_liveops_design.md` — 实况按功能样式设计（impl_liveops_design）
-- `impl_md_asset_bundle_20261219.md` — MD 资产包导出形态（线 AM）
 - `impl_media_enhance.md` — 媒体增强批：Gallery 删/排序 + 视频插入路径（F-14 / F-15）
 - `impl_multiselect_check_left_20261203.md` — P-02 多选勾选框改位 — 落地报告（2026-12-03）
 - `impl_pairing_qr.md` — 配对二维码：流向与载荷定案 + 落码清单（2026-11-27，只读设计、停门）（历史证据）
@@ -628,7 +630,7 @@
 - `release_1.3.6.md` — 1.3.6 合流账（2026-12-15）（历史证据）
 - `release_1.3.7.md` — 1.3.7 合流账（2026-12-17，build 188 覆盖包）（历史证据）
 - `release_1.3.8.md` — 1.3.8 合流账（2026-12-17，build 189）（历史证据）
-- `release_1.3.9.md` — 1.3.9 合流账（2026-12-19，build 190）
+- `release_1.3.9.md` — 1.3.9 合流账（2026-12-19，build 190）（历史证据）
 
 ### feat_* — 功能线（26 份）
 
