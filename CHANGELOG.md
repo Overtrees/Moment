@@ -9,7 +9,7 @@
 
 **本文目录**：
 
-- [阶段回顾（2026-11-21→27，Web/iOS 分章）](./docs/retrospect-2026-11-21-27.md)
+- [阶段回顾（2026-11-21→27，Web/iOS 分章）](./docs/archive/retrospect/retrospect-2026-11-21-27.md)
 - [Rust 版生产里程碑](#rust-版生产里程碑现行实现线上-canopies-momentpagesdev)
 - [iOS 原生版里程碑](#ios-原生版里程碑)
 - [Unreleased](#unreleased)

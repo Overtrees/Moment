@@ -23,7 +23,7 @@
 > 现状看 [`CONTEXT.md`](../CONTEXT.md)，红线全文看
 > [`DEVELOPMENT.md`](../DEVELOPMENT.md)，版本账看
 > [`CHANGELOG.md`](../CHANGELOG.md)，一周脉络与报告索引看
-> [`docs/retrospect-2026-11-21-27.md`](./retrospect-2026-11-21-27.md)。
+> [`docs/archive/retrospect/retrospect-2026-11-21-27.md`](./archive/retrospect/retrospect-2026-11-21-27.md)。
 >
 > **本文严禁写入任何密钥 / 令牌 / 密码的值。** 凭据一律只写
 > 「在哪、按什么规矩取用」，值只存在于钥匙串文件与各连接器
@@ -670,8 +670,8 @@ Diag 证据工作法见 4.5，逐批推送见 3.7；与本文
 批次）以 [`CONTEXT.md`](../CONTEXT.md)「当前状态」节为
 唯一维护点，本节不复述状态账，只记队列门控与推进
 规矩；逐版账在 `CHANGELOG.md` 与逐版 release 报告，
-专项报告全索引在 `docs/DOCS.md`，阶段回顾五期在
-`docs/retrospect-*.md`（索引见 DOCS §二）。
+专项报告全索引在 `docs/DOCS.md`，阶段回顾最近一期在
+`docs/retrospect-*.md`、旧五期已归档 `docs/archive/retrospect/`（索引见 DOCS §二）。
 
 队列门控（状态事实以 CONTEXT 为准，本节只记门）：
 

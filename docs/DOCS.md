@@ -36,12 +36,13 @@
 
 ### 阶段回顾
 
-- [`docs/retrospect-2026-11-21-27.md`](./retrospect-2026-11-21-27.md) — 2026-11-21→27 高密度迭代周的阶段回顾：事实脊柱、定案口径与该周 reports 索引。
-- [`docs/retrospect-2026-11-25-12-02.md`](./retrospect-2026-11-25-12-02.md) — 2026-11-25→12-02 阶段回顾：Web 与 iOS 分章按主题归并（定因/机制/断言锁编号），衔接上期。
-- [`docs/retrospect-2026-12-02-03.md`](./retrospect-2026-12-02-03.md) — 2026-12-02→03 阶段回顾（consolidate 汇总入册）。
-- [`docs/retrospect-2026-12-03-06.md`](./retrospect-2026-12-03-06.md) — 2026-12-03→06 阶段回顾：Web 批一至批七、原生 0.9.103→0.9.125、MD 双态与游程呈现（回顾截稿时双态尚未部署；其后部署与 0.9.126 以 `CONTEXT.md` / `CHANGELOG.md` 为准，回顾正文不回改）。承接注：本期正文「承上期」指向 11-25→12-02 期，12-02→03 期为过渡小期、承接以该期为据（正文不回改，索引层在此补记）。
-- [`docs/retrospect-2026-12-07-16.md`](./retrospect-2026-12-07-16.md) — 2026-12-07→16 阶段回顾：重构波次全量落地、行内原子全型混排、键盘避让/白角/盖层三轮根治、版本线 0.9.127→1.3.7/187 预备；第十节冲突更正清单、第十一节未闭环。
+- [`docs/archive/retrospect/retrospect-2026-11-21-27.md`](./archive/retrospect/retrospect-2026-11-21-27.md) — 2026-11-21→27 高密度迭代周的阶段回顾：事实脊柱、定案口径与该周 reports 索引。
+- [`docs/archive/retrospect/retrospect-2026-11-25-12-02.md`](./archive/retrospect/retrospect-2026-11-25-12-02.md) — 2026-11-25→12-02 阶段回顾：Web 与 iOS 分章按主题归并（定因/机制/断言锁编号），衔接上期。
+- [`docs/archive/retrospect/retrospect-2026-12-02-03.md`](./archive/retrospect/retrospect-2026-12-02-03.md) — 2026-12-02→03 阶段回顾（consolidate 汇总入册）。
+- [`docs/archive/retrospect/retrospect-2026-12-03-06.md`](./archive/retrospect/retrospect-2026-12-03-06.md) — 2026-12-03→06 阶段回顾：Web 批一至批七、原生 0.9.103→0.9.125、MD 双态与游程呈现（回顾截稿时双态尚未部署；其后部署与 0.9.126 以 `CONTEXT.md` / `CHANGELOG.md` 为准，回顾正文不回改）。承接注：本期正文「承上期」指向 11-25→12-02 期，12-02→03 期为过渡小期、承接以该期为据（正文不回改，索引层在此补记）。
+- [`docs/archive/retrospect/retrospect-2026-12-07-16.md`](./archive/retrospect/retrospect-2026-12-07-16.md) — 2026-12-07→16 阶段回顾：重构波次全量落地、行内原子全型混排、键盘避让/白角/盖层三轮根治、版本线 0.9.127→1.3.7/187 预备；第十节冲突更正清单、第十一节未闭环。
 - [`docs/retrospect-2026-12-17-19.md`](./retrospect-2026-12-17-19.md) — 2026-12-17→19 阶段回顾：白角双条件定案交付 188、189 出包与真机终判、十四线收口合入 1.3.9/190、导出三格式根治、CI 假红治理与记忆文档体系重构启动；逐线对账表在第五节。
+- 前五期（2026-11-21→12-16）已归档至 [`docs/archive/retrospect/`](./archive/retrospect/INDEX.md)（2026-12-19 移入，正文不回改；上列五条链接已改指归档址）。
 
 ### 主题链（reports 内按链查，结论先行）
 
@@ -57,7 +58,7 @@
 - **开屏**（已打包归档）：`docs/archive/splash/`（15 份 + INDEX）；现行口径 `CONTEXT.md` / `DESIGN.md`。
 - **状态栏**（已打包归档）：`docs/archive/statusbar/`（链首 INDEX）；现行口径 `DESIGN.md`。
 - **标题胶囊**（已打包归档）：`docs/archive/title-capsule/`（链首 INDEX）；现行口径 `DESIGN.md` 编辑器节。
-- **重构波次与数据面（12-07→09）**：Phase 0–4 与波次 1/2 全量落地、纯 SQLite 默认切换、附件无上限与真流式；结论报告 `docs/retrospect-2026-12-07-16.md` 第二节，现行口径 `DEVELOPMENT.md` 二、`ARCHITECTURE.md` 三。
+- **重构波次与数据面（12-07→09）**：Phase 0–4 与波次 1/2 全量落地、纯 SQLite 默认切换、附件无上限与真流式；结论报告 `docs/archive/retrospect/retrospect-2026-12-07-16.md` 第二节，现行口径 `DEVELOPMENT.md` 二、`ARCHITECTURE.md` 三。
 - **行内原子与物化身份（12-09→14）**：引用/callout 一期→短代码二期→全型原子化（除表格）、混排物化与 I1–I5 身份链；链尾结论见回顾第三节，现行口径 `DEVELOPMENT.md` 六·物化身份保真、六·选区锚单源。
 - **键盘系统（12-11→17）**：避让落定补推已入 188（`fix_web_geom_settle_20261216.md` 为 Web 同族结论报告）、白角采样面+链双通定案且 188 真机终判通过（2026-12-17 日志 11 行 coverage=repr-surface、src 三路对账）、启动盖层已定因根治；可复用机制全账入 `docs/WORKFLOW.md` 8.18（采样模型/双条件/三点收敛/判别/门禁/禁区）、8.19 避让链，现行口径 `DEVELOPMENT.md` 一.20–一.21（R53/R54）；事件证据链 `fix_ios_launch_underlay_spin_20261216.md`。
 - **搜索与大屏形态（12-09→13）**：搜索形态分流 `fix_search_form_split_landscape_rail_20261211.md`、顶栏动态尺寸 `fix_ios_topbar_scale_20261213.md`、MD 样式融合 `md_style_fusion_ios_20261209.md`；现行口径 `DESIGN.md` 四。
@@ -100,7 +101,7 @@
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
 <<<<<<< HEAD
-## 三、历史归档：docs/reports/（666 份）与 docs/archive/（313 份）
+## 三、历史归档：docs/reports/（666 份）与 docs/archive/（319 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
@@ -817,7 +818,7 @@ Diag 日志体系、打点与诊断页相关专项。
 - `verify_web_safari_af_20261218.md` — 线 AF：Web Safari 余项生产域交叉验证报告（2026-12-18）
 - `verify_web_slash_mix_matrix_20261212.md` — Web 斜杠全项 + 混排矩阵验证（2026-12-12） →取代 `docs/reports/audit_editor_inline_20261211.md`
 
-### docs/archive/ — 归档打包（313 份）
+### docs/archive/ — 归档打包（319 份）
 
 已执行完毕的历史链按链打包（链首 `INDEX.md` 为链索引，分组与挂接文档见第二节「历史链归档」）；全面审计原始分片（audit-full-parts，2026-12-02 自 `docs/reports/audit_parts/` 整组移入）亦在此层。原文不动，只作证据回溯。
 
@@ -837,6 +838,7 @@ Diag 日志体系、打点与诊断页相关专项。
 - `INDEX.md`（`docs/archive/landing/`）— 归档链索引：总落码清单（landing）
 - `INDEX.md`（`docs/archive/release-legacy/`）— 归档链索引：版本账（release-legacy）
 - `INDEX.md`（`docs/archive/repay/`）— 归档链索引：补丁债偿还（repay）
+- `INDEX.md`（`docs/archive/retrospect/`）— 归档链索引：阶段回顾（retrospect）
 - `INDEX.md`（`docs/archive/seed/`）— 归档链索引：演示种子集（seed）
 - `INDEX.md`（`docs/archive/selftest/`）— 归档链索引：UI 自检驱动与覆盖矩阵（selftest）
 - `INDEX.md`（`docs/archive/slash/`）— 归档链索引：斜杠菜单（slash）
@@ -1132,6 +1134,11 @@ Diag 日志体系、打点与诊断页相关专项。
 - `repay_patch_debt_4.md`（`docs/archive/repay/`）— 补丁债偿还批四（自救/桥/自检机制化批）报告
 - `repay_patch_debt_5.md`（`docs/archive/repay/`）— 补丁债偿还批五（Web 收口批）偿还报告
 - `restore_hashtag_20261204.md`（`docs/archive/hashtag/`）— 斜杠标签（hashtag）恢复 — restore_hashtag_20261204
+- `retrospect-2026-11-21-27.md`（`docs/archive/retrospect/`）— 阶段回顾：2026-11-21 → 2026-11-27
+- `retrospect-2026-11-25-12-02.md`（`docs/archive/retrospect/`）— 阶段回顾：2026-11-25 → 2026-12-02
+- `retrospect-2026-12-02-03.md`（`docs/archive/retrospect/`）— 阶段回顾：2026-12-02 → 2026-12-03
+- `retrospect-2026-12-03-06.md`（`docs/archive/retrospect/`）— 阶段回顾：2026-12-03 → 2026-12-06
+- `retrospect-2026-12-07-16.md`（`docs/archive/retrospect/`）— 阶段回顾：2026-12-07 → 2026-12-16
 - `scope_batch6_rest.md`（`docs/archive/audit-batches/`）— 批 6 余项范围核定（只读核定，未落码）
 - `verify_0.9.108_install_20261203.md`（`docs/archive/release-legacy/`）— 0.9.108 装机桥验证报告（2026-12-03 晚）
 
