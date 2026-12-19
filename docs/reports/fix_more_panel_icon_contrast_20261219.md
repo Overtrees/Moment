@@ -55,6 +55,7 @@
 
 - 首轮 `50496490918` build 红：AO 景 `largeChecks` ck 闭包缺第三参（main `50491594016` 同红，AO 合入未过 build），本线补参（`6d4e64bb`）。
 - 次轮 `50497008885` build 过、scenes 红三组定性：①`md_title/md_bom/md_large_bom` 真红——core 恒出 BOM（Rust 侧 FFI 测试实证），但 UniFFI Swift 提升 `String(bytes:encoding:.utf8)` 被 Foundation 解码吞首 BOM，iOS 落盘字节实际无 BOM（AO 修复在 iOS 未达文件）；根治于平台门面单点恢复 BOM（`d68004fe`），文件写 `.utf8` 保留 FEFF 字节。②`pdf_todo_*` 三项为 191 已登记景层假红（`docs/ci-false-red-registry.md` 期限 2026-12-26），非本线引入。③`bridge-uitest-enter-split`「tail tv unavailable」：focus/caret 前置断言全过后尾文本视图查找失败，与本线改动面无交集，待复跑分性（main `fc255d22` 同景绿）。
+- 复证轮：dispatch `50499416841`（显式 audit 四 panel 景+export-probe+enter-split）——panel 四景出图判读通过（深色菜单/导出/斜杠图标清晰、禁用档分档可辨，图落 `more-panel-contrast-20261219/sim-iphone-panel-*.png`），enter-split 同码 PASS（前红为景层抖动）；push `50500321369`（BOM 修复码）md 三项全过，余红仅 pdf_todo 登记假红三项。本地门禁：verify_rustweb ALL PASS（含 §123）、verify_ios_static ALL PASS、verify_docs 全绿、探针 `probe_panel_icon_contrast` ALL PASS。合入 main `2906af32`（2026-12-19 23:0x）；Web 部署与 verify_live 待父代理执行（见收口回报）。
 
 ## 边界登记
 
