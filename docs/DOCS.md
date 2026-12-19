@@ -103,13 +103,13 @@
 <<<<<<< HEAD
 <<<<<<< HEAD
 <<<<<<< HEAD
-## 三、历史归档：docs/reports/（671 份）与 docs/archive/（319 份）
+## 三、历史归档：docs/reports/（672 份）与 docs/archive/（319 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
 按文件名前缀分组。每组先给用途，组内逐份列文件名与一句话用途（= 各报告标题行原文，不再二次手写）。全量覆盖，不遗漏。报告结论状态随名录标注：被取代者标「→取代」指向承接报告，历史证据标「（历史证据）」（头注格式见 `DEVELOPMENT.md` 7.9）。
 
-### fix_* — 修复线（364 份）
+### fix_* — 修复线（365 份）
 
 单点缺陷或机制问题的定因、根治落码与防回归断言记录，是 reports 的主体。
 
@@ -207,6 +207,7 @@
 - `fix_glass_showthrough_16.md` — 玻璃透出率再改判：三档统一 16%（fix/glass-showthrough-16） →取代 `docs/reports/fix_ios_liquid_glass_20261210.md`
 - `fix_grid_landscape_3col_20261218.md` — 首页网格判定源改窗宽 + 列数三档公式（2026-12-18） →取代 `docs/reports/fix_grid_smooth_20261218.md`
 - `fix_grid_smooth_20261218.md` — 首页网格 950 台阶平滑（2026-12-18）
+- `fix_grid_swipe_button_size_20261219.md` — 线 AJ：网格左滑圆钮动态尺寸 + 叠卡幽灵白层根治（2026-12-19）（历史证据）
 - `fix_heading_gap_20261210.md` — 三档标题上下留白过大修复（2026-12-10）
 - `fix_home_card_spacing.md` — 首页竖屏卡片间距调优：图/文子列交界间距放大根治 + 同族排查（2026-11-27） →取代 `docs/reports/fix_home_spacer_minrow.md`
 - `fix_home_grid_landscape.md` — 首页网格横屏根治（标题占列 / 卡不满 3 列）+ iPad 同查 + 列表卡间距改判 12
