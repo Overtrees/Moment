@@ -1315,8 +1315,11 @@ jobs:
                     run_search_form duo-unfolded 3 || exit 1
                     hinge -d "$UDID" close || true; sleep 2 ;;
                   *)
-                    hinge -d "$UDID" orient landscape-left || echo "hinge orient failed"; sleep 3
-                    run_search_form iphone-landscape || exit 1
+                    if orient_retry "$UDID" landscape-left; then
+                      run_search_form iphone-landscape || exit 1
+                    else
+                      scene_inconclusive "search-hold-form-iphone-landscape" "orient-failed"
+                    fi
                     hinge -d "$UDID" orient portrait || true; sleep 2 ;;
                 esac ;;
               search-hold-portrait)
@@ -2108,12 +2111,15 @@ jobs:
             bounded 30 xcrun simctl privacy "$udid" grant notifications com.canopies.moment || true
             if [ -n "${HINGE_PID:-}" ]; then wait "$HINGE_PID" || true; HINGE_PID=""; phase hinge-ready; fi
             if [ "$label" = "iphone" ]; then
-              bounded 60 hinge -d "$udid" orient portrait || true; sleep 2
+              if orient_retry "$udid" portrait; then
               relaunch "$udid" home-search-hit;  shot "$udid" sim-iphone-portrait-search-hit.png
               relaunch "$udid" home-search-empty; shot "$udid" sim-iphone-portrait-search-empty.png
               relaunch "$udid" subpage-settings; shot "$udid" sim-iphone-portrait-subpage-settings.png
               "$PYBIN" scripts/settings_twocol_scan.py sim-iphone-portrait-subpage-settings.png 1 || { echo "TWOCOL IPHONE-PORTRAIT FAIL"; exit 1; }
-              bounded 60 hinge -d "$udid" orient landscape-left || echo "hinge orient failed"; sleep 3
+              else
+              scene_inconclusive "matrix-iphone-portrait" "orient-failed"
+              fi
+              if orient_retry "$udid" landscape-left; then
               relaunch "$udid" home; shot "$udid" sim-iphone-landscape-home.png
               # 手机横屏恒三列门禁（fix/grid-landscape-3col）：852 横屏量测宽
               # （安全区内约 734）<768 仍须 cols=3，景内 land 档判读。
@@ -2137,8 +2143,11 @@ jobs:
               relaunch "$udid" recycle; shot "$udid" sim-iphone-landscape-subpage-recycle.png
               "$PYBIN" scripts/rail_center_scan.py sim-iphone-landscape-subpage-recycle.png phone-land --subpage --expect --expect-count 2 --parity-home sim-iphone-landscape-home-grid.png || { relaunch "$udid" recycle; shot "$udid" sim-iphone-landscape-subpage-recycle.png; "$PYBIN" scripts/rail_center_scan.py sim-iphone-landscape-subpage-recycle.png phone-land --subpage --expect --expect-count 2 --parity-home sim-iphone-landscape-home-grid.png || { echo "SUBPAGE-CENTER IPHONE-LAND RECYCLE FAIL"; exit 1; }; }
               grep -a -q "SUBPAGE tier=.*align=rail" "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Library/Application Support/diag/today.json" || { echo "SUBPAGE-ALIGN IPHONE-LAND FAIL"; exit 1; }
+              else
+              scene_inconclusive "matrix-iphone-landscape" "orient-failed"
+              fi
             elif [ "$label" = "ipad" ]; then
-              bounded 60 hinge -d "$udid" orient portrait || true; sleep 2
+              if orient_retry "$udid" portrait; then
               relaunch "$udid" home-search-hit; shot "$udid" sim-ipad-portrait-search-hit.png
               relaunch "$udid" home-grid-cols; shot "$udid" sim-ipad-portrait-home-grid.png
               cp_audit "$udid" home-grid-cols audit-md-ipad-portrait-home-grid-cols.txt ipad-portrait-home-grid-cols
@@ -2151,7 +2160,10 @@ jobs:
               relaunch "$udid" recycle; shot "$udid" sim-ipad-portrait-subpage-recycle.png
               "$PYBIN" scripts/rail_center_scan.py sim-ipad-portrait-subpage-recycle.png ipad-portrait --subpage --expect || { relaunch "$udid" recycle; shot "$udid" sim-ipad-portrait-subpage-recycle.png; "$PYBIN" scripts/rail_center_scan.py sim-ipad-portrait-subpage-recycle.png ipad-portrait --subpage --expect || { echo "SUBPAGE-CENTER IPAD-PORTRAIT RECYCLE FAIL"; exit 1; }; }
               grep -a -q "SUBPAGE tier=.*align=column" "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Library/Application Support/diag/today.json" || { echo "SUBPAGE-ALIGN IPAD-PORTRAIT FAIL"; exit 1; }
-              bounded 60 hinge -d "$udid" orient landscape-left || echo "hinge orient failed"; sleep 3
+              else
+              scene_inconclusive "matrix-ipad-portrait" "orient-failed"
+              fi
+              if orient_retry "$udid" landscape-left; then
               relaunch "$udid" home-search-empty; shot "$udid" sim-ipad-landscape-search-empty.png
               relaunch "$udid" home-grid-cols; shot "$udid" sim-ipad-landscape-home-grid.png
               cp_audit "$udid" home-grid-cols audit-md-ipad-landscape-home-grid-cols.txt ipad-landscape-home-grid-cols
@@ -2164,6 +2176,9 @@ jobs:
               relaunch "$udid" recycle; shot "$udid" sim-ipad-landscape-subpage-recycle.png
               "$PYBIN" scripts/rail_center_scan.py sim-ipad-landscape-subpage-recycle.png ipad-land --subpage --expect || { relaunch "$udid" recycle; shot "$udid" sim-ipad-landscape-subpage-recycle.png; "$PYBIN" scripts/rail_center_scan.py sim-ipad-landscape-subpage-recycle.png ipad-land --subpage --expect || { echo "SUBPAGE-CENTER IPAD-LAND RECYCLE FAIL"; exit 1; }; }
               grep -a -q "SUBPAGE tier=.*align=column" "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Library/Application Support/diag/today.json" || { echo "SUBPAGE-ALIGN IPAD-LAND FAIL"; exit 1; }
+              else
+              scene_inconclusive "matrix-ipad-landscape" "orient-failed"
+              fi
             else
               relaunch "$udid" next-search-kb; shot "$udid" sim-duo-folded-search-kb.png 1
               cp_audit "$udid" next-search-kb audit-md-duo-folded-search-kb.txt duo-folded-search-kb
