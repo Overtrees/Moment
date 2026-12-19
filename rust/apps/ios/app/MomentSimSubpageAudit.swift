@@ -101,7 +101,16 @@ extension ListView {
                    _ tries: Int) {
             guard tries > 0 else {
                 lines.append(
-                    "backtap round=\(n) noframe")
+                    "backtap round=\(n) noframe"
+                    + " diaglog="
+                    + (entry("settings.diaglog")
+                        != nil ? "1" : "0")
+                    + " back="
+                    + (backEntry() != nil
+                        ? "1" : "0")
+                    + " frame=" + frameText(
+                        backEntry()?.frameInWindow())
+                    + " route=" + routeNow())
                 flush()
                 finish(hits)
                 return
@@ -181,10 +190,65 @@ extension ListView {
                 : "backtap FAIL hits=\(hits)/5")
             flush(done: true)
         }
+        // 导航动作驱动（复现轮 50440451165 教训：
+        // 三级预置连推在首帧未达日志页、景空等
+        // noframe）：设置呈现后逐级等自检面在位
+        // 再经产品动作开页（openDiag/openToday
+        // 与行点按同体），每级发布 nav 诊断行。
+        func navDiag(_ tries: Int) {
+            guard tries > 0 else {
+                lines.append(
+                    "backtap nav diag=0 route="
+                    + routeNow())
+                flush()
+                finish(0)
+                return
+            }
+            if entry("settings.diag") != nil {
+                lines.append("backtap nav diag=1")
+                flush()
+                entry("settings.diag")?
+                    .actions["openToday"]?(nil)
+                DispatchQueue.main.asyncAfter(
+                    deadline: .now() + 2) {
+                    round(1, 0, 40)
+                }
+                return
+            }
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 0.5) {
+                navDiag(tries - 1)
+            }
+        }
+        func navAdvanced(_ tries: Int) {
+            guard tries > 0 else {
+                lines.append(
+                    "backtap nav advanced=0")
+                flush()
+                finish(0)
+                return
+            }
+            if entry("settings.advanced") != nil {
+                lines.append(
+                    "backtap nav advanced=1")
+                flush()
+                entry("settings.advanced")?
+                    .actions["openDiag"]?(nil)
+                DispatchQueue.main.asyncAfter(
+                    deadline: .now() + 2) {
+                    navDiag(40)
+                }
+                return
+            }
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 0.5) {
+                navAdvanced(tries - 1)
+            }
+        }
         openSubpageSettingsScene()
         DispatchQueue.main.asyncAfter(
-            deadline: .now() + 6) {
-            round(1, 0, 30)
+            deadline: .now() + 4) {
+            navAdvanced(60)
         }
         flush()
     }
