@@ -1,6 +1,7 @@
 # 编辑页体检修复线3（iOS 中四项，2026-12-11）
 
 状态：证据 · 已修复待合入；基线 main 4a3e1b01，
+> 结论状态：历史证据
 分支 fix/ios-audit-mid4 独立 worktree，未合 main。
 来源 editor_full_audit_20261211 汇总 + 分面1
 A1/A2/A3 + 分面2 A6。卡块冻结未动，待办例外

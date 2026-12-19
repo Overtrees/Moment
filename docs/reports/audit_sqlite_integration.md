@@ -1,6 +1,7 @@
 # Mynote Web 端接入 SQLite 可行性评估
 
 > 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+> 结论状态：已被 docs/reports/fix_web_boot_perf_sqlite_default_20261208.md 取代
 
 
 评估范围：现行 Web 持久层（IndexedDB）替换为 SQLite 的收益、路线、迁移与风险。只评估，未改任何代码。结论分级：proven = 有代码/实测/官方文档直接支撑；inferred = 基于已证事实的推断。

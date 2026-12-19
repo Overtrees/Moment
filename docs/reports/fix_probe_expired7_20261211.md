@@ -1,6 +1,7 @@
 # 探针过期/自坏 7 支改锁行为（体检修复线5，2026-12-11）
 
 > 状态：证据层修复记录 · 适用端 Web · 基线 main `4a3e1b01` · 分支 `fix/probe-expired-7`
+> 结论状态：历史证据
 > 来源：分面3 `audit/editor-web` 报告 §三登记 7 支（与产品缺陷 A1–A4 分开）。
 > 方法：本地 dist `moment-web-8744da10ef`，Chromium headless-shell + WebKit（playwright-core，
 > WebKit 须先 `source ~/workspace/tools/probe-env/ensure-env.sh`）。逐支先复现基线红、再改判、再复跑。

@@ -1,6 +1,7 @@
 # Web 诊断决策覆盖：全量普查 + 补齐 + 普查锁（feat_web_diag_decision_coverage）
 
 > 状态：证据层历史记录 · 最近核对 2026-12-06（2026-12-06 主干合并批补标注）
+> 结论状态：现行
 
 红线第 8 条的 Web 版，补原生诊断审计（audit_diag_decision_coverage）§六登记的 gap（Web 无 DD211 等价普查锁）。基线 feat/web-splash-rust-page 尖 b93fd60b；分支 feat/web-diag-decision-coverage；不合 main、不部署，部署由主线排序。
 
