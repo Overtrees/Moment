@@ -1,6 +1,7 @@
 # 设计报告：PDF 自绘渲染（CoreText 直绘 CGPDFContext）阶段一——设计 + 真机小样（plan_pdf_selfdraw）
 
 > 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-03）
+> 结论状态：已被 docs/reports/plan_pdf_selfdraw_stage2_20261204.md 取代
 
 日期：2026-12-04。分支：`feat/pdf-selfdraw-20261204`（基线 = release/0.9.113 尖 `9dcf2fc1` + 定因线 PR234-12 可观测性升级 `0a558b1c` + bg 线背景覆盖修复 `ff45912e`，合流门 PASS @ `137aa01f`；两线锁号撞 PR234-12，合流改判 bg 探针锁为 PR234-13；探针文件双线合流后 1045 行破 SZ216，PDF 判读段拆分入册 `MomentBridgeExportProbePdf.swift`、构建接线全遍登记随迁）。
 立项：用户 2026-12-04 15:28 裁 D1=B——文本层特征化缺失集（figcaption 全形态 / 标题@28 / blockquote 非裸形态）定因为打印格式化器内在行为（fix_pdf_probe_diagnosis §一，夹具宇宙内 proven、发射侧无罪），打印面内无根治点，用户裁自绘生成案一并收齐 T1/T2/T3。

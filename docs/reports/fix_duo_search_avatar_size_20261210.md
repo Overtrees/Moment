@@ -2,6 +2,7 @@
 
 
 状态：证据 · 分支 fix/duo-search-avatar-size 未合 main；真机终判未报。
+> 结论状态：现行
 用户实报：Duo 首页搜索按钮大小尺寸需要对齐头像；适配须符合
 Moment UIUX 调性融合适配、不要硬配。
 

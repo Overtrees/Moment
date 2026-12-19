@@ -1,6 +1,7 @@
 # 定因报告：export_probe `pdf_text_body` 三片段缺失（fix_pdf_text_body）
 
 > 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-03）
+> 结论状态：已被 docs/reports/fix_pdf_text_layer_20261203.md 取代
 
 - 日期：2026-12-03
 - 分支：`fix/pdf-text-body-visual`（基点 0.9.106 组版尖 `52c99d29`，工作区 Moment-pdf-textbody）

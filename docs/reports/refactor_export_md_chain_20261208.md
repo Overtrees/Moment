@@ -1,6 +1,7 @@
 # MD 导出整链下沉 core 单源（2026-12-08）
 
 > 状态：证据层历史记录 · 适用端双端 · 最近核对 2026-12-08
+> 结论状态：现行
 
 基线：worktree `~/workspace/Moment-exp`，分支
 `feat/export-chain` @ `b5eec8d` 起步（与 HTML

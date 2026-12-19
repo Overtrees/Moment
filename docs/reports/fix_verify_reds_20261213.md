@@ -1,6 +1,7 @@
 # verify_live 红4支定因（fix_verify_reds，2026-12-13）
 
 > 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+> 结论状态：历史证据
 
 分支 `fix/verify-reds`，不合 main。verify_live deploy 档戳 `3ac149d55c` 红4支：probe_state_resilience 超时 240s、probe_load_stock FAILED 7、probe_recycle_bin 找不到 h1.page-title、probe_dualwrite_drift 未回报。
 

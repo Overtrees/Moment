@@ -1,6 +1,7 @@
 # 方案评估报告：PDF 甲支修复——打印面等价性核查与停报裁定（fix_pdf_text_layer）
 
 > 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-03）
+> 结论状态：已被 docs/reports/refactor_pdf_single_pass_20261204.md 取代
 
 日期：2026-12-03。分支：`fix/pdf-text-layer`（基点 `release/0.9.107` 尖 `4698dfdd`，工作区 Moment-pdf-textlayer）。
 触发：0.9.107 装机桥验 export_probe 57 项定叉——`pdf_visual_body` PASS、`pdf_text_body` 红，Diag `EXPORT pdf layers textMissing=3 visualMissing=0`，**甲支坐实（proven）**：h1「一级题」/ quote「引言」/ imgTextCard「图文说明」三段画进了 PDF 但不进文本层，属 `WKWebView.createPDF` 文本层保真缺陷；绘制侧乙支已排除（定因全文见 docs/reports/fix_pdf_text_body_20261203.md）。

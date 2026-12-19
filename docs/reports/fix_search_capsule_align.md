@@ -1,6 +1,7 @@
 # 搜索胶囊图文对齐 + 搜索文本粗体不明显 根治（fix_search_capsule_align）
 
 > 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+> 结论状态：现行
 
 
 基线 main 96e1b47（0.9.76），worktree `~/workspace/Moment-capsulealign`、分支

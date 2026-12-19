@@ -2,6 +2,7 @@
 
 > 状态：证据层历史记录（落码账）· 适用端 iOS 自绘 + Web
 > 导出往返 · 最近核对 2026-12-07
+> 结论状态：已被 docs/reports/fix_pdf_onepage_fidelity_20261209.md 取代
 
 用户裁定 PDF 自绘链保留、排期完成全链路通。依据
 `plan_pdf_selfdraw_stage2_20261204.md` 五项裁定与

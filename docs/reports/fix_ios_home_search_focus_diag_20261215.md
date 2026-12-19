@@ -2,6 +2,7 @@
 
 
 > 状态：证据（2026-12-15）
+> 结论状态：已被 docs/reports/audit_ios_home_search_chain_20261215.md 取代
 用户日志 2026-12-15_22-02.log（2001 行，18:13–22:02）零条 search 行。
 定因：搜索链 Diag（tap/open/close/verdict）全为 trace 档，trace 默认关
 （MomentDiag.swift log() 首行过滤），决策点误入流水档——日志无法区分

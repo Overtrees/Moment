@@ -1,6 +1,7 @@
 # 导出几何收敛扩展（fix_export_geometry_converge2_20261204）
 
 > 状态：证据层记录——本线普查、定因与收敛的落码账，形成于落码时点；装机判读以 §7 确认清单为准，现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。
+> 结论状态：已被 docs/reports/fix_export_fidelity_full_20261205.md 取代
 > 原生分支：`fix/pdf-content-inset-20261204`（续上一线 bd0437c1）；Web 分支：`fix/web-export-print-inset-20261204`（基点 = Web 批六线尖 b2b15853，部署归 Web 合流批）。
 > 触发：上一线（fix_pdf_content_inset）登记两笔收敛欠账——① 自绘引擎 margin=45 为平行提供者（与收敛规格差 16.35，阶段二换核即漂）；② Web 打印面总内缩 45.35 与原生收敛规格异值。用户 2026-12-04 20:11 裁「一起根治、留着干嘛」，否决两笔留置，本线同批收敛。同批追加：主线 20:17 装机探针实测 `pdf_paper_narrow_control` 红（115 在装包），本线按量法定罪纪律同批处置（§3）。
 

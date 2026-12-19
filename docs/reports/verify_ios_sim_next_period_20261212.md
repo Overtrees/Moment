@@ -1,6 +1,7 @@
 # iOS 下期模拟器补验三项（2026-12-12）
 
 状态：证据 · 待合入；真机终判未报。基线 main e1f8c450（1.1.0/172），分支 verify/ios-sim-next-period，严格 27.2（Xcode/SDK/runtime 三面 27.2，sim-versions.txt）。
+> 结论状态：历史证据
 
 ## 1 附件多选/视频占位（run 48922866538 success）
 

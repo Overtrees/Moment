@@ -1,6 +1,7 @@
 # 审计线 A：编辑页与菜单 UIUX 全面差异排查（2026-11-26）
 
 > 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+> 结论状态：历史证据
 
 
 基准链：原版归档（`~/workspace/.scratch/moment-original-archive-2026-11-25/`）→ Rust Web 现行（`rust/apps/web/`）→ 原生 iOS（`rust/apps/ios/app/MomentApp.swift`，下称 Swift）。
