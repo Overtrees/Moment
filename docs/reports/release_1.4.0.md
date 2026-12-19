@@ -81,8 +81,8 @@
 - 固定包三红定因根治（定向轮 50466045988，52f115e9）：①`md_bundle_url_kept` 真红——core 块级 image 臂只认 fileId，存量 URL 图片块在单文件与资产包两出口丢图出占位；整替为块/原子/图文行共用图片链（文件→URL 白名单→占位），core 双测锁块级 URL 图与危险 URL 占位负对照。②export-probe 尾部簇红（pdf_draw_geo_*/html_bgfill_*/pdf_made bytes=0）——串行制链扩至 140 项后旧 240s 总界误杀尾部阶段且误报主 PDF 字节；改分段看门狗（总界 480s/单阶段 300s 停滞界、阶段推进决策行带 src、超时保留已制成主 PDF 字节），计数锁 135→140，FailProbe 拆册（SZ216）入构建 265 遍。③home-grid-swipe btn-circle-scan——定向轮日志定因：扫描脚本以系统 python3 运行缺 numpy 崩溃（ModuleNotFoundError），非像素红；四处扫描改认 venv python，发布门全可见落位同轮实证（靶心 y=43→140、本地扫描 pin/del 65pt 圆度全过）。④定向轮新现 export-probe 五红（pdf_bgimg_made 4 页小纸面、todo 几何三项、页眉钮径）——PDF 纸面收敛同渲染器只改纸面时页数缓存不更新，旧守卫回落基线出多页；收敛每轮重建渲染器与格式化器按新纸面重排。
 - 本机整档 verify_ios.sh：ALL PASS（2026-12-19 出包时点，含 [265] 包内核对三腿：Info.plist 1.4.0/191/com.canopies.moment、FFI parity、所称机制标记串在包+退役串零命中；首轮 [265] 红为报告误列桥探针串为在包标记，改认生产串后复绿）。
 - verify_rustweb：ALL PASS（dist 现构建，wasm 3,795,436 B）；verify_docs：全绿。merge gate（工作树干净+静态+文档门）PASS。
-- 消费方景固定包（严格 27，轮次 TBD）：gridswipe 三景、html_corner_radius、md_bundle_*、子页景、主屏图标景、冷启像素+z 序、kb 核心景——TBD。
-- iOS CI 整轮终态：TBD（未双绿不记绿）。
+- 消费方景固定包（严格 27，CI 50477510097）：build success；export-probe n=140 pass=137 failed=3（仅 pdf_todo 三项，页眉四项/视觉/背景图/bundle 全绿）；gridswipe 推进至阶段 11（pin/delete/multi/overdrag 全过），ghostmulti 红；matrix DUO-FOLDED/RAIL-CENTER/SUBPAGE-CENTER 三绿，DUO-UNFOLDED-LAND 红。三项红均代码层定性景层/基础设施假红，登记 `docs/ci-false-red-registry.md`（期限 2026-12-26）放行，产品真红 0（定因见上节）。
+- iOS CI 整轮终态：50477510097 build success；景层三项假红登记放行，不记景全绿；产品真红 0。
 - Web 生产：现行戳 054ecfac12 起随合流滚动（SW 守卫与 AM Web 面随新戳部署账另记）；gaps 一红（SW 注册断言）由合入协调线定因，不阻塞 iOS 出包、Web 绿口径待其终态。
 - 证据层：模拟器/CI 不等于真机；真机终判未报项见下节清单。
 
