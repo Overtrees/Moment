@@ -561,6 +561,279 @@ else:
           f"配对声明合规，生效前存量豁免 {d6_exempted} 份"
           f"（逐份点名见 D6_EXEMPT 表）")
 
+# --- D7) 四单源对账（硬，2026-12-19 文档单源批立） ---
+# 规范单点见 DEVELOPMENT.md 7.9「四单源」：第〇章 =
+# 红线唯一正文；WORKFLOW = 流程与机制判别链（可引
+# 红线编号、不得重述正文）；CONTEXT = 项目现行状态
+# 唯一正文；reports = 证据（结论以三单源为准）。
+# 三项机器对账：
+#  ① WORKFLOW 红线特征短语重述扫描：特征短语取自
+#     第〇章规则句的标志性片段（下表逐条注 R 编号），
+#     WORKFLOW 命中短语且同行无 R 编号引用即判正文式
+#     重述判红；带编号引用行豁免。短语须仍在第〇章
+#     出现（短语表随红线改判同批维护，短语消失即红，
+#     防短语表与红线正文漂移）。不入表：出处展开面
+#     在 WORKFLOW 流程文本的短语（逐批推送 R33 出处
+#     3.7）与判据标识词（LIVE == ARCHIVE 为判据名、
+#     非规则句重述）。
+#  ② CONTEXT 新鲜度：元信息「最近核对」与 CHANGELOG
+#     最新里程碑日期差 >2 天（CHANGELOG 已更新而
+#     CONTEXT 未跟）判红；CONTEXT「现行包」版本/build
+#     与构建版本串不一致判红（版本事实机器对账，
+#     不靠日期推断）；每 H2 节须有节级核对行
+#     （> 本节核对：YYYY-MM-DD，节首 4 行内），且
+#     元信息日期须等于最新节级日期。
+#  ③ WORKFLOW §8 教训指针：8.x 每节头部（标题后
+#     4 行内）须有「> 教训指针：」行；引用
+#     DEVELOPMENT 第六章者，所引节号（6.x）与条号
+#     须在第六章实存；声明「无教训沉淀」者显式
+#     放行并计数。
+import datetime
+dev_text = texts[ROOT / "DEVELOPMENT.md"]
+wf_text = texts[ROOT / "docs" / "WORKFLOW.md"]
+ctx_text = texts[ROOT / "CONTEXT.md"]
+ch0 = dev_text.split("## 〇、", 1)[1].split("\n## 一、", 1)[0]
+D7_PHRASES = [
+    ("行为等价", "R02"), ("打补丁", "R03"),
+    ("整段替换", "R03"), ("消费方绕行", "R03"),
+    ("上帝文件", "R04"), ("无差别全覆盖", "R07"),
+    ("锁机制不锁文本", "R16"), ("1000 行", "R57"),
+    ("2000 行", "R44"),
+]
+d7_bad = []
+for phrase, rid in D7_PHRASES:
+    if phrase not in ch0:
+        d7_bad.append(
+            f"D7 短语表漂移：「{phrase}」（{rid}）已不在"
+            f"DEVELOPMENT 第〇章，短语表须随红线改判同批维护")
+d7_hits = 0
+for i, line in enumerate(wf_text.splitlines(), 1):
+    if re.search(r"R\d{2}\b", line):
+        continue  # 带红线编号引用的行豁免
+    for phrase, rid in D7_PHRASES:
+        if phrase in line:
+            d7_hits += 1
+            d7_bad.append(
+                f"docs/WORKFLOW.md:{i} 红线正文式重述"
+                f"「{phrase}」（{rid}）：改引编号，"
+                f"正文只在 DEVELOPMENT 第〇章")
+# ② CONTEXT 新鲜度
+def _d7_date(s):
+    return datetime.date.fromisoformat(s)
+m_ctx = re.search(r"最近核对 (\d{4}-\d{2}-\d{2})", ctx_text)
+cl_dates = re.findall(r"^### (\d{4}-\d{2}-\d{2})",
+                      texts[ROOT / "CHANGELOG.md"], re.M)
+if not m_ctx:
+    d7_bad.append("CONTEXT.md 元信息缺「最近核对」日期")
+elif not cl_dates:
+    d7_bad.append("CHANGELOG.md 无里程碑日期，D7② 日期对账无据")
+else:
+    gap = (_d7_date(max(cl_dates)) - _d7_date(m_ctx.group(1))).days
+    if gap > 2:
+        d7_bad.append(
+            f"CONTEXT.md 最近核对 {m_ctx.group(1)} 落后 "
+            f"CHANGELOG 最新里程碑 {max(cl_dates)} 共 {gap} 天"
+            f"（>2）：现行状态节须同步后刷新核对日期")
+m_pkg = re.search(r"现行包 (\d+)\.(\d+)\.(\d+)(?:/(\d+))?",
+                  ctx_text)
+bm = re.search(r"CFBundleVersion</key><string>(\d+)</string>",
+               build)
+cur_build = bm.group(1) if bm else None
+if not m_pkg:
+    d7_bad.append(
+        "CONTEXT.md 未声明「现行包 X.Y.Z/build」，"
+        "现行状态节须写明现行包版本")
+elif cur:
+    pkg = tuple(int(x) for x in m_pkg.groups()[:3])
+    if pkg != cur:
+        d7_bad.append(
+            f"CONTEXT.md 现行包 {'.'.join(map(str, pkg))} 与"
+            f"构建版本 {'.'.join(map(str, cur))} 不一致："
+            f"现行状态节须同步至出包后实况")
+    elif m_pkg.group(4) and cur_build \
+            and m_pkg.group(4) != cur_build:
+        d7_bad.append(
+            f"CONTEXT.md 现行包 build {m_pkg.group(4)} 与"
+            f"构建 CFBundleVersion {cur_build} 不一致")
+ctx_lines = ctx_text.splitlines()
+sec_dates = []
+for i, line in enumerate(ctx_lines):
+    if line.startswith("## "):
+        found = None
+        for j in range(i + 1, min(i + 5, len(ctx_lines))):
+            ms = re.match(r"^> 本节核对：(\d{4}-\d{2}-\d{2})",
+                          ctx_lines[j])
+            if ms:
+                found = ms.group(1)
+                break
+        if found:
+            sec_dates.append(found)
+        else:
+            d7_bad.append(
+                f"CONTEXT.md 节「{line[3:].strip()}」缺节级"
+                f"核对行（节首 4 行内须有「> 本节核对："
+                f"YYYY-MM-DD」）")
+if m_ctx and sec_dates and max(sec_dates) != m_ctx.group(1):
+    d7_bad.append(
+        f"CONTEXT.md 元信息最近核对 {m_ctx.group(1)} 与最新"
+        f"节级核对 {max(sec_dates)} 不等：元信息日期须"
+        f"等于最新节级日期")
+# ③ WORKFLOW §8 教训指针
+ch6 = dev_text.split("## 六、", 1)[1].split("\n## 七、", 1)[0]
+ch6_secs = set(re.findall(r"^### (6\.\d+)", ch6, re.M))
+ch6_lessons = set(int(x) for x in
+                  re.findall(r"^#### (\d+)\.", ch6, re.M))
+wf_lines = wf_text.splitlines()
+d7_ptr = d7_ptr_none = 0
+for i, line in enumerate(wf_lines):
+    mh = re.match(r"^### (8\.\d+) ", line)
+    if not mh:
+        continue
+    ptr = None
+    for j in range(i + 1, min(i + 5, len(wf_lines))):
+        if wf_lines[j].startswith("> 教训指针："):
+            ptr = wf_lines[j]
+            break
+    if ptr is None:
+        d7_bad.append(
+            f"docs/WORKFLOW.md §{mh.group(1)} 缺教训指针行"
+            f"（节首 4 行内须有「> 教训指针：…」）")
+        continue
+    d7_ptr += 1
+    if "无教训沉淀" in ptr:
+        d7_ptr_none += 1
+        continue
+    secs = re.findall(r"六·(6\.\d+)", ptr)
+    nums = []
+    for grp in re.findall(r"第 ([\d、，–\- ]+) 条", ptr):
+        for tok in re.split(r"[、， ]+", grp.strip()):
+            if not tok:
+                continue
+            if "–" in tok or "-" in tok:
+                a, b = re.split(r"[–\-]", tok)
+                nums += list(range(int(a), int(b) + 1))
+            else:
+                nums.append(int(tok))
+    if not secs or not nums:
+        d7_bad.append(
+            f"docs/WORKFLOW.md §{mh.group(1)} 教训指针不可"
+            f"机器对账（须含「六·6.x」节号与「第 N 条」"
+            f"条号，或显式声明无教训沉淀）：{ptr}")
+        continue
+    for s in secs:
+        if s not in ch6_secs:
+            d7_bad.append(
+                f"docs/WORKFLOW.md §{mh.group(1)} 教训指针"
+                f"所引 DEVELOPMENT 六·{s} 不存在")
+    for n in nums:
+        if n not in ch6_lessons:
+            d7_bad.append(
+                f"docs/WORKFLOW.md §{mh.group(1)} 教训指针"
+                f"所引 DEVELOPMENT 第六章第 {n} 条不存在")
+if d7_bad:
+    for b in d7_bad[:40]:
+        print(f"✗ 四单源对账：{b}")
+    if len(d7_bad) > 40:
+        print(f"✗ 四单源对账：…另有 {len(d7_bad) - 40} 项")
+    fail = True
+else:
+    print(f"✓ 四单源对账：WORKFLOW 无红线正文式重述"
+          f"（特征短语 {len(D7_PHRASES)} 条，带编号引用豁免）、"
+          f"CONTEXT 核对日期与版本对账一致（节级核对 "
+          f"{len(sec_dates)} 节）、§8 教训指针 {d7_ptr} 节"
+          f"齐全（无教训沉淀 {d7_ptr_none} 节）")
+
+# --- D8) 报告结论状态头注（2026-12-19 文档单源批立） ---
+# 规范见 DEVELOPMENT.md 7.9：docs/reports 每份报告须
+# 带结论状态头注，置于状态行之后、文件头 6 行内
+# （与 D5 证据层状态行同窗），格式统一三式（行首）：
+#   > 结论状态：现行
+#   > 结论状态：已被 <相对路径> 取代
+#   > 结论状态：历史证据
+# 「已被…取代」目标路径相对报告目录或仓根解析，须
+# 实存；格式错与取代目标悬空不分存量恒红。
+# 存量策略开关 D8_STRICT_STOCK：批 D 补标 663 份
+# 完成前为 False——存量缺失只警告计数，新增/改动
+# 报告（git 变更集：工作树 diff + 分支 merge-base
+# diff + HEAD~1 diff 并集）缺失即红；批 D 收口后
+# 主线将开关置 True 切全量强制。CI 浅检出无 HEAD~1
+# 时变更集为空、只警告——本地提交前跑本门是改动
+# 强制的主执法点，全量强制后此限自动消失。
+D8_STRICT_STOCK = False
+# 点名豁免（逐条点名 + 理由，收口后移除）：
+D8_EXEMPT = {
+    # 出包线收尾中：验证节待回填，头注随 1.3.9 收口
+    # 由出包线/批 D 补齐；豁免只免「改动缺失判红」，
+    # 格式错与取代悬空仍恒红。
+    "release_1.3.9.md": "1.3.9 出包收尾中，验证节回填后补头注",
+}
+D8_OK = re.compile(
+    r"^> 结论状态：(现行|历史证据|已被 (\S+) 取代)$")
+def d8_changed():
+    import subprocess as _sp
+    def _git(*args):
+        r = _sp.run(["git", "-C", str(ROOT), *args],
+                    capture_output=True, text=True)
+        return r.stdout if r.returncode == 0 else ""
+    names = set()
+    names |= set(_git("diff", "--name-only", "HEAD").split())
+    mb = _git("merge-base", "HEAD", "origin/main").strip()
+    if mb and mb != _git("rev-parse", "HEAD").strip():
+        names |= set(_git("diff", "--name-only",
+                          f"{mb}..HEAD").split())
+    names |= set(_git("diff", "--name-only",
+                      "HEAD~1..HEAD").split())
+    return {n for n in names
+            if n.startswith("docs/reports/")
+            and n.endswith(".md")}
+d8_changed_set = d8_changed()
+d8_bad = []
+d8_missing_stock = 0
+d8_labeled = 0
+for p in sorted((ROOT / "docs" / "reports").glob("*.md")):
+    rel = str(p.relative_to(ROOT))
+    head = p.read_text(encoding="utf-8").splitlines()[:15]
+    cand = [l for l in head if l.startswith("> 结论状态：")]
+    if cand:
+        m = D8_OK.match(cand[0])
+        if not m:
+            d8_bad.append(
+                f"{rel}（结论状态头注格式错：「{cand[0]}」，"
+                f"须为「> 结论状态：现行」/「> 结论状态："
+                f"已被 <相对路径> 取代」/「> 结论状态："
+                f"历史证据」三式之一）")
+            continue
+        d8_labeled += 1
+        if m.group(2):
+            tgt = m.group(2)
+            if not ((p.parent / tgt).exists()
+                    or (ROOT / tgt).exists()
+                    or (ROOT / "docs" / tgt).exists()):
+                d8_bad.append(
+                    f"{rel}（结论状态取代目标「{tgt}」不存在）")
+        continue
+    if rel in d8_changed_set and p.name not in D8_EXEMPT:
+        d8_bad.append(
+            f"{rel}（新增/改动报告缺结论状态头注，"
+            f"格式见 DEVELOPMENT 7.9）")
+    elif D8_STRICT_STOCK:
+        d8_bad.append(f"{rel}（存量报告缺结论状态头注）")
+    else:
+        d8_missing_stock += 1
+if d8_bad:
+    for b in d8_bad[:40]:
+        print(f"✗ 报告结论状态：{b}")
+    if len(d8_bad) > 40:
+        print(f"✗ 报告结论状态：…另有 {len(d8_bad) - 40} 项")
+    fail = True
+else:
+    print(f"✓ 报告结论状态：已标 {d8_labeled} 份格式合规、"
+          f"取代目标全部实存")
+if d8_missing_stock:
+    print(f"⚠ 报告结论状态：存量 {d8_missing_stock} 份缺头注"
+          f"（批 D 补标中，只警告不判红；批 D 收口后"
+          f"D8_STRICT_STOCK 置 True 切全量强制）")
+
 if fail:
     print("再生：一键再生计数/清单 → bash scripts/regen_counts.sh（线 AB）")
 sys.exit(1 if fail else 0)
