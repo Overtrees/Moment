@@ -514,6 +514,13 @@ extension BridgeExportProbe {
                     + String(format:
                         "l=%.3f w=%.3f back=%.3f",
                         lFrac, wFrac, bFrac))
+            // 圆角占比锁（fix_pdf_card_corners_20261219）：半径/卡宽
+            // 认编辑页 393 占比（22/361、18/361），px 旧形减半判红。
+            let (itcR, coR, preR) = (v["itcR"] ?? -1, v["coR"] ?? -1, v["preR"] ?? -1)
+            let okCorner = abs(itcR - 0.0609) <= 0.006 && abs(coR - 0.0499) <= 0.006 && abs(preR - 0.0499) <= 0.006
+            let cornerMsg = String(format: "itc=%.4f co=%.4f pre=%.4f", itcR, coR, preR)
+            ck("html_corner_radius", okCorner, cornerMsg)
+            DiagLog.shared.log(okCorner ? .info : .error, "EXPORT html corner radius " + cornerMsg)
             htmlTodoGeoChecks(values: v, ck: ck)
             let m2 = ProbeGeoMeasurer()
             m2.measure(html: htmlColumns) { v2 in
