@@ -57,7 +57,14 @@ enum ExportMarkdown {
                 "EXPORT md core rejected inject src=export")
             return "\n"
         }
-        return out
+        // core 文件头恒 UTF-8 BOM（线 AO 编码可
+        // 探测），但 UniFFI Swift 提升走
+        // String(bytes:encoding:.utf8)，Foundation
+        // 解码吞首 BOM——平台边界单点恢复，
+        // 使落盘字节与 core 单源一致（CI
+        // 50497008885 md_bom 红定因）。
+        return out.utf8.first == 0xEF
+            ? out : "\u{FEFF}" + out
     }
 
     /// 单文件体积引导（线 AO）：core 估算单源
