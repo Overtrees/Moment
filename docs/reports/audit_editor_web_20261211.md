@@ -1,6 +1,7 @@
 # Web 编辑页全矩阵体检（分面 3，2026-12-11）
 
 > 状态：证据层体检记录 · 适用端 Web · 基线 main `4a3e1b01` · 分支 `audit/editor-web`
+> 结论状态：历史证据
 > 方法：本机真浏览器（Chromium headless-shell + WebKit，playwright-core）跑本地 dist
 > （`moment-web-8744da10ef`，未碰生产），视口 393×852 为主、表格另测 1440×900 spread。
 > 复用既有探针 30 支 + 新探针 `tests/probe_editor_web_matrix.mjs`（缺口补齐，锁行为带负对照）。

@@ -2,6 +2,7 @@
 
 
 状态：证据 · 体检分面报告（2026-12-11 大合流入册）。
+> 结论状态：历史证据
 基线：main `4a3e1b01`，分支 `audit/editor-ios-md`（worktree `Moment-audit-ios-md`）。
 线 E（`Moment-firstline`）文件未碰。卡块只验不改。
 
