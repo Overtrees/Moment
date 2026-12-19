@@ -6,6 +6,7 @@
 > `fix_grid_landscape_3col_20261218.md` 三档公式取代——
 > 600–949 三列、950–1599 四列、≥1600 五列，iOS 判定源
 > 改读窗宽；本文只作历史账。
+> 结论状态：已被 docs/reports/fix_grid_landscape_3col_20261218.md 取代
 
 用户 2026-12-17 09:59 裁定按 600 阈值落码，依据
 `eval_u11_export_sink_grid2col_20261217.md` 第二节量测账。
