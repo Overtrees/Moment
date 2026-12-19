@@ -203,7 +203,6 @@
   "export.html_detail": "독립 웹페이지",
   "export.md": "Markdown",
   "export.md_detail": "텍스트 형식, 범용 호환",
-  "export.md_bundle": "Markdown 에셋 패키지",
   "export.bundle_failed": "에셋 패키지 내보내기에 실패했습니다. 다시 시도해 주세요.",
   "export.pdf": "PDF",
   "export.pdf_detail": "고정 레이아웃, 인쇄·보관용",

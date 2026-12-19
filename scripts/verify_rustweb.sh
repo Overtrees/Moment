@@ -2070,7 +2070,7 @@ B, N = "var(--font-weight-bold)", "var(--font-weight-normal)"
 # export.rs bold 8→10：导出 parity 高亮字重对齐编辑面 +1、断言串同值 +1（2026-12-12 合流改判）
 # editor.css bold 32→35：任务39 引用引号标三面各 +1；35→36：尾巴4 多行 heading 行放大 +1（2026-12-09）；36→38：行内原子引用/callout 图标标各 +1；export.rs bold 2→4：导出兜底原子面同两标（2026-12-09）
 REG = {"styles/base.css": {B: 14, N: 2}, "styles/editor.css": {B: 42},
-       "styles/panels.css": {B: 13, N: 2}, "styles/splash.css": {}, "styles/tokens.css": {},
+       "styles/panels.css": {B: 15, N: 2}  # 线AS 导出子面板标题/导出钮粗体两处入册 13→15, "styles/splash.css": {}, "styles/tokens.css": {},
        "index.html": {"400": 2, "700": 5},
        "src/settings.rs": {B: 2}, "src/editor/export.rs": {B: 12}}  # 线AE2 callout 头行 chip/标题两处粗体变量入册 10→12
 for rel, want in REG.items():
@@ -5862,7 +5862,9 @@ if "card_blocks: &" in core:
     bad("core memo_to_markdown 注入参 card_blocks 回潮（下沉 A 已退役）")
 exp = (web / "src/editor/export.rs").read_text(encoding="utf-8")
 # Web 门面薄转 core + caption 模板标签注入
-for needle in ("moment_core::memo_to_markdown(",
+# 改判（线 AS）：门面改转 options 变体（同单源，core
+# memo_to_markdown 定义恰一不变、其委托 with_options）。
+for needle in ("moment_core::memo_to_markdown_with_options(",
                '"export.md_caption"'):
     if needle not in exp:
         bad(f"export.rs 门面缺 {needle}")
@@ -5900,7 +5902,7 @@ for needle in ('"musicCard" if file_id(node).is_some()',
                "safe_image_url(raw_url)", '"mathBlock" =>'):
     if needle not in core_md:
         bad(f"core export_md 缺 {needle}")
-for needle in ("moment_core::export_md_tree_html(",
+for needle in ("moment_core::export_md_tree_html_with_options(",  # 线 AS 改判：同单源 options 变体
                "moment_core::export_callout_html(",
                "moment_core::export_math_html(",
                "has_inline_atom(node)",

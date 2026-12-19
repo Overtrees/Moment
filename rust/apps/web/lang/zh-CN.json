@@ -203,7 +203,6 @@
   "export.html_detail": "独立网页，浏览器打开",
   "export.md": "Markdown",
   "export.md_detail": "文本格式，通用兼容",
-  "export.md_bundle": "Markdown 资产包",
   "export.bundle_failed": "资产包导出失败，请重试。",
   "export.pdf": "PDF",
   "export.pdf_detail": "固定版式，打印存档",

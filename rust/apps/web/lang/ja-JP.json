@@ -203,7 +203,6 @@
   "export.html_detail": "独立したウェブページ",
   "export.md": "Markdown",
   "export.md_detail": "テキスト形式、汎用互換",
-  "export.md_bundle": "Markdown アセットパッケージ",
   "export.bundle_failed": "アセットパッケージの書き出しに失敗しました。もう一度お試しください。",
   "export.pdf": "PDF",
   "export.pdf_detail": "固定レイアウト、印刷・保存用",

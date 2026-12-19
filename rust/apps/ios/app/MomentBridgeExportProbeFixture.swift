@@ -793,7 +793,8 @@ extension BridgeExportProbe {
         ck("md_large_line_bound", maxLine <= 200,
            "maxLine=\(maxLine)")
         ck("md_large_bom",
-           md.utf8.starts(with: [0xEF, 0xBB, 0xBF]))
+           md.utf8.starts(with: [0xEF, 0xBB, 0xBF]),
+           "head=\(Array(md.utf8.prefix(3)))")
         ck("md_large_elapsed", ms < 30_000, "ms=\(ms)")
         // 体积引导：FFI 估算单源对大夹具判真。
         let docs: [[[String: Any]]] = [
@@ -886,7 +887,8 @@ extension BridgeExportProbe {
             optionsJSON: "{\"tier\":\"off\",\"format\":\"jpeg\"}")
         ck("img_opt_off_identical", off == offExplicit
             && off.contains(jpeg.base64EncodedString()
-                .prefix(64)))
+                .prefix(64)),
+           "bytes=\(off.utf8.count)")
         let compact = ExportMarkdown.document(
             ctx: ctx,
             optionsJSON: "{\"tier\":\"compact\",\"format\":\"webp\"}")
@@ -925,7 +927,8 @@ extension BridgeExportProbe {
            pdfFace.contains(jpeg.base64EncodedString()
                 .prefix(64))
                && !pdfFace.contains("data:image/webp")
-               && htmlFace.contains("data:image/webp"))
+               && htmlFace.contains("data:image/webp"),
+           "pdfBytes=\(pdfFace.utf8.count)")
     }
 
     /// 大文件夹具：6 张约 3MB 合成 JPEG 字节
