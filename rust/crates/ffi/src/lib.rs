@@ -2111,7 +2111,8 @@ mod tests {
         );
         assert_eq!(got, expect);
         assert!(got.contains("## **题**"), "{got}");
-        assert!(got.contains("![图.png](data:image/png"), "{got}");
+        assert!(got.contains("<img src=\"data:image/png"), "{got}");
+        assert!(got.contains("alt=\"图.png\""), "{got}");
         assert!(got.contains("[示例站](https://example.com)"), "{got}");
         for bad in [
             ("x", "{}", "{}", "{}"),
