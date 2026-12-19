@@ -231,10 +231,10 @@ bash rust/apps/ios/tools/doctor_ios_native.sh
 | `zip` | `build-app2.d/10-tail.sh` Payload 封包 | 宿主包管理器安装 `zip` |
 | `~/ios-native/bin/macho-entitle` | 主二进制 entitlements 嵌入+validate（缺失即 FATAL） | `cp rust/apps/ios/tools/macho_entitle.py ~/ios-native/bin/macho-entitle && chmod +x …`（仓内真源；原 workspace/ios-tools 路径不入 git） |
 | UIKitCore.tbd traitOverrides 族符号 | 公开 SDK 镜像独立 UIKitCore.tbd 无 Swift 导出，链接 FontHub/`traitOverrides` 会 undefined（0.9.74/0.9.106 实证） | `python3 rust/apps/ios/tools/patch_uikitcore_tbd.py --sdk $HOME/ios-native/iPhoneOS27.2.sdk`（幂等；首跑旁路 `.bak-moment`） |
-| `stub.c` `major <= 17` | 与 `-target arm64-apple-ios17.0` 对齐；阈值过低会把 17 API 当不可用 | 仓内 `rust/apps/ios/src/stub.c` 已对齐；doctor 锁阈值 |
+| `stub.c` 可用性真实现 | 旧阈值桩致真机 `#available(iOS 26)` 恒假（玻璃/FM 永不显形） | 仓内 `rust/apps/ios/src/stub.c` 转调 `_availability_version_check` 真实现；doctor 锁真实现标记 |
 | `xcrun` 垫片 + `ios-clang-link` | Linux 上 cc-rs / FFI 交叉编译找 SDK 与驱动 lld | 见技能 ios-dev-linux；`PATH` 含 `~/ios-native/bin` |
 | `accord` | Assets.car；缺则构建可不中断但 verify [8] 红 | 技能 / 本机 `~/ios-native/bin/accord` |
-| ios-dev-linux skill 脚本 | `check-macho.py` / `pack-ipa.py`；`build-app2.sh` 的 `SKILL=` 指向 | `~/workspace/custom-skills/ios-dev-linux` → 技能仓 |
+| ios-build skill 脚本 | `check-macho.py` / `pack-ipa.py`；`build-app2.sh` 的 `SKILL=` 指向 | `~/workspace/custom-skills/ios-build/references/linux` |
 
 **不在本预检范围（仍开放、勿假装已结）**：`BUNDLE_WIDGET_EXT=0` 过渡下的 appex 装机根治（侧载 profile 与 liveops bundle id 不匹配，见 `docs/reports/diag_appex_install.md`）；正式推送/iCloud 等开发者计划能力。
 

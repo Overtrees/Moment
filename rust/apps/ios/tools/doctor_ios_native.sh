@@ -8,7 +8,7 @@ IOSDIR=$(cd "$HERE/.." && pwd)
 ROOT=$(cd "$IOSDIR/../.." && pwd)
 NATIVE="${IOS_NATIVE:-$HOME/ios-native}"
 SDK="${SDKROOT:-$NATIVE/iPhoneOS27.2.sdk}"
-SKILL="${IOS_DEV_SKILL:-$HOME/workspace/custom-skills/ios-dev-linux}"
+SKILL="${IOS_DEV_SKILL:-$HOME/workspace/custom-skills/ios-build/references/linux}"
 ok=0; bad=0
 pass() { echo "  ✓ $*"; ok=$((ok+1)); }
 fail() { echo "  ✗ $*" >&2; bad=$((bad+1)); }
@@ -72,12 +72,12 @@ else
   fail "UIKitCore.tbd missing traitOverrides symbols — run: python3 $HERE/patch_uikitcore_tbd.py --sdk $SDK"
 fi
 
-# --- stub deploy-target alignment ---
+# --- stub availability true implementation (fb4cb3ab 整替旧阈值桩) ---
 STUB="$IOSDIR/src/stub.c"
-if [ -f "$STUB" ] && grep -q 'major <= 17' "$STUB"; then
-  pass "stub.c major<=17 (matches -target ios17.0)"
+if [ -f "$STUB" ] && grep -q '_availability_version_check' "$STUB" && grep -q '__isPlatformVersionAtLeast' "$STUB"; then
+  pass "stub.c availability true implementation (_availability_version_check)"
 elif [ -f "$STUB" ]; then
-  fail "stub.c present but major threshold != 17 — align with build-app2 COMMON target"
+  fail "stub.c present but not the _availability_version_check true implementation (old threshold stub breaks #available on device)"
 else
   fail "stub.c missing at $STUB"
 fi
@@ -86,7 +86,7 @@ fi
 if [ -f "$SKILL/scripts/check-macho.py" ] && [ -f "$SKILL/scripts/pack-ipa.py" ]; then
   pass "ios-dev-linux skill scripts (check-macho, pack-ipa)"
 else
-  fail "skill scripts missing at $SKILL/scripts — symlink custom-skills/ios-dev-linux"
+  fail "skill scripts missing at $SKILL/scripts — symlink custom-skills/ios-build/references/linux"
 fi
 
 # --- repo tools present ---
