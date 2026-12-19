@@ -1863,6 +1863,7 @@ mod tests {
             &std::collections::HashMap::new(),
             &std::collections::HashMap::new(),
             None,
+        moment_core::ExportImageOptions::default(),
         );
         assert!(html.contains(
             "<div class=\"note-text note-paragraph\">正文</div>"
@@ -2030,6 +2031,7 @@ mod tests {
             &std::collections::HashMap::new(),
             &std::collections::HashMap::new(),
             None,
+        moment_core::ExportImageOptions::default(),
         );
         assert!(html.contains("<ol start=\"3\">"), "missing start attr: {html}");
         assert!(html.contains("<ol><li>首项</li></ol>"), "start=1 must stay bare: {html}");
@@ -2121,6 +2123,7 @@ mod tests {
             &doc,
             &std::collections::HashMap::new(),
             "{}",
+        moment_core::ExportImageOptions::default(),
         );
         assert_eq!(
             md,
@@ -2149,6 +2152,7 @@ mod tests {
         let html = doc_to_html(
             "t", &doc, "", None, "", &bare_assets(),
             &std::collections::HashMap::new(), &std::collections::HashMap::new(), None,
+        moment_core::ExportImageOptions::default(),
         );
         assert!(html.contains("<span class=\"mn-atom mn-atom-quote\">引文</span>"), "{html}");
         assert!(html.contains("mn-atom-callout mn-atom-callout-warning"), "{html}");
@@ -2176,6 +2180,7 @@ mod tests {
         let html_lang = doc_to_html(
             "t", &doc_lang, "", None, "", &bare_assets(),
             &std::collections::HashMap::new(), &std::collections::HashMap::new(), None,
+        moment_core::ExportImageOptions::default(),
         );
         assert!(
             html_lang.contains(
@@ -2196,6 +2201,7 @@ mod tests {
         let html2 = doc_to_html(
             "t", &plain, "", None, "", &bare_assets(),
             &std::collections::HashMap::new(), &std::collections::HashMap::new(), None,
+        moment_core::ExportImageOptions::default(),
         );
         assert!(!html2.contains("<span class=\"mn-atom"), "{html2}");
         // 扩集逐型导出面（2026-12-12）：heading/todo/列表/
@@ -2216,6 +2222,7 @@ mod tests {
         let html3 = doc_to_html(
             "t", &doc3, "", None, "", &bare_assets(),
             &std::collections::HashMap::new(), &std::collections::HashMap::new(), None,
+        moment_core::ExportImageOptions::default(),
         );
         for cls in [
             "mn-atom-heading1", "mn-atom-todo", "mn-atom-bullet",
@@ -2262,6 +2269,7 @@ mod tests {
             &std::collections::HashMap::new(),
             &std::collections::HashMap::new(),
             None,
+        moment_core::ExportImageOptions::default(),
         );
         let hs = html.find("<html").unwrap();
         let tag_end = hs + html[hs..].find('>').unwrap();
@@ -2280,6 +2288,7 @@ mod tests {
             &std::collections::HashMap::new(),
             &std::collections::HashMap::new(),
             None,
+        moment_core::ExportImageOptions::default(),
         );
         let hs2 = html2.find("<html").unwrap();
         let tag_end2 = hs2 + html2[hs2..].find('>').unwrap();
@@ -2318,6 +2327,7 @@ mod tests {
             &std::collections::HashMap::new(),
             &std::collections::HashMap::new(),
             None,
+        moment_core::ExportImageOptions::default(),
         );
         assert!(
             html.contains("editor-body export-cols export-cols-independent"),
@@ -2344,6 +2354,7 @@ mod tests {
             &std::collections::HashMap::new(),
             &std::collections::HashMap::new(),
             None,
+        moment_core::ExportImageOptions::default(),
         );
         assert!(
             !html1.contains("<div class=\"editor-column\""),
@@ -2389,7 +2400,7 @@ mod tests {
                 size: 3,
             },
         );
-        let html = doc_to_html("t", &doc, "", None, "", &bare_assets(), &files, &std::collections::HashMap::new(), None);
+        let html = doc_to_html("t", &doc, "", None, "", &bare_assets(), &files, &std::collections::HashMap::new(), None, moment_core::ExportImageOptions::default());
         // 下沉 A 统一：双形带 preload="metadata"
         // （core export_video_html 单源），断言锁
         // 行为（可播 + preload + 源）不锁属性序。
@@ -2446,6 +2457,7 @@ mod tests {
             &std::collections::HashMap::new(),
             &std::collections::HashMap::new(),
             None,
+        moment_core::ExportImageOptions::default(),
         );
         // 占位文案经语言键拼期望（§55 兜底字面门：
         // 期望不写死译文，锁模板形 + 键解析双面）。
@@ -2502,6 +2514,7 @@ mod tests {
             &std::collections::HashMap::new(),
             &std::collections::HashMap::new(),
             None,
+        moment_core::ExportImageOptions::default(),
         );
         // 骨架恰一份、三行齐、锚保留链接本体。
         assert_eq!(
@@ -2556,6 +2569,7 @@ mod tests {
             &std::collections::HashMap::new(),
             &std::collections::HashMap::new(),
             None,
+        moment_core::ExportImageOptions::default(),
         );
         assert!(html.contains("图片未能导出"), "img placeholder: {html}");
         assert!(html.contains("空画廊"), "gallery placeholder: {html}");
@@ -2646,7 +2660,7 @@ mod tests {
             header_height: 0.0, dark: false, vars: Vec::new(),
             root_font_size: String::new(), layout: "single".to_string(),
         };
-        let html = doc_to_html("抽验篇", &doc, "", None, "", &assets, &files, &super::manifest_att_names(manifest), None);
+        let html = doc_to_html("抽验篇", &doc, "", None, "", &assets, &files, &super::manifest_att_names(manifest), None, moment_core::ExportImageOptions::default());
         let md = memo_to_markdown("抽验篇", &doc, &files, manifest, moment_core::ExportImageOptions::default());
         if let Ok(dir) = std::env::var("AE_EXPORT_DIR") {
             std::fs::create_dir_all(&dir).unwrap();
