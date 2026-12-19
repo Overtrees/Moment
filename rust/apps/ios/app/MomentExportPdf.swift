@@ -571,21 +571,28 @@ final class PdfMaker: NSObject, WKNavigationDelegate {
             let pageW = content.width
             var pageH = min(content.height + 2,
                             Self.pageHeightCap)
-            let baseRect = CGRect(
-                x: 0, y: 0, width: pageW, height: pageH)
-            let renderer = PdfSinglePageRenderer()
-            renderer.pageRectValue = baseRect
-            renderer.addPrintFormatter(
-                wv.viewPrintFormatter(),
-                startingAtPageAt: 0)
             // 纸面收敛（定因见函数头注）：报多页
             // 即放大纸面重排（封顶上限），原始页
             // 数留 rawPages 入记行供判读收敛是否
-            // 生效。无进展守卫：放大后页数纹丝不
-            // 动 = 重排未生效——回落基线几何逐页
-            // 1:1 出件，不连乘放大产巨页。内容超
-            // 上限时纸面已封顶、跳过收敛直接分片。
-            var prevN = 0
+            // 生效。每轮重建渲染器与格式化器：
+            // 191 固定包实证同渲染器只改纸面时
+            // 页数缓存不随纸面更新（放大后页数
+            // 纹丝不动、旧守卫回落基线出 4 页小
+            // 纸面），新鲜格式化器按新纸面重排
+            // 才收敛。内容超上限时纸面已封顶、
+            // 跳过收敛直接分片。
+            func makeRenderer()
+                -> PdfSinglePageRenderer {
+                let r = PdfSinglePageRenderer()
+                r.pageRectValue = CGRect(
+                    x: 0, y: 0, width: pageW,
+                    height: pageH)
+                r.addPrintFormatter(
+                    wv.viewPrintFormatter(),
+                    startingAtPageAt: 0)
+                return r
+            }
+            var renderer = makeRenderer()
             if content.height + 2
                 <= Self.pageHeightCap {
                 for _ in 0..<3 {
@@ -593,17 +600,9 @@ final class PdfMaker: NSObject, WKNavigationDelegate {
                     if n <= 0 { break }
                     if rawPages == 0 { rawPages = n }
                     if n == 1 { break }
-                    if n == prevN {
-                        pageH = content.height + 2
-                        renderer.pageRectValue = baseRect
-                        break
-                    }
-                    prevN = n
                     pageH = min(pageH * CGFloat(n),
                                 Self.pageHeightCap)
-                    renderer.pageRectValue = CGRect(
-                        x: 0, y: 0, width: pageW,
-                        height: pageH)
+                    renderer = makeRenderer()
                     if pageH >= Self.pageHeightCap {
                         break
                     }

@@ -718,7 +718,7 @@ jobs:
             # 圆钮像素门（线 AJ）：橙/红连通域
             # 须圆（包围盒比≈1、径 46–70pt、
             # 竖排同列）；旧矩形钮恒红。
-            python3 scripts/grid_swipe_pixel_scan.py circles "sim-iphone-${scene}-reveal.png" "$WW" "$WH" || { echo "GRIDSWIPE FAIL btn-circle-scan"; return 1; }
+            "$PYBIN" scripts/grid_swipe_pixel_scan.py circles "sim-iphone-${scene}-reveal.png" "$WW" "$WH" || { echo "GRIDSWIPE FAIL btn-circle-scan"; return 1; }
             # 置顶钮点按：圆钮竖排置顶在删除
             # 上方。先认置顶 AX 标签（避 en
             # unpin=Cancel 同名误选，不用裸
@@ -777,7 +777,7 @@ jobs:
             BS=$(grep -a -m 1 "gridswipe btnsize PASS" "$f" || true)
             CARDW=$(echo "$BS" | sed -E 's/.*card=([0-9]+).*/\1/')
             echo "GRIDSWIPE ghost target x=$TX y=$TY card=$CARDW"
-            python3 scripts/grid_swipe_pixel_scan.py ghost "sim-iphone-${scene}-multi.png" "$WW" "$WH" "$TX" "$TY" "$CARDW" || { echo "GRIDSWIPE FAIL ghost-align-scan"; return 1; }
+            "$PYBIN" scripts/grid_swipe_pixel_scan.py ghost "sim-iphone-${scene}-multi.png" "$WW" "$WH" "$TX" "$TY" "$CARDW" || { echo "GRIDSWIPE FAIL ghost-align-scan"; return 1; }
             # 阶段 5 flick 开（短距快速）
             wait_target target5 || return 1
             swipe_lr 70 "0.08" || swipe_lr 90 "0.08" || true
@@ -890,7 +890,7 @@ jobs:
             bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-ghostmulti.png" || true
             BS=$(grep -a -m 1 "gridswipe btnsize PASS" "$f" || true)
             CARDW=$(echo "$BS" | sed -E 's/.*card=([0-9]+).*/\1/')
-            python3 scripts/grid_swipe_pixel_scan.py ghost "sim-iphone-${scene}-ghostmulti.png" "$WW" "$WH" "$TX" "$TY" "$CARDW" || { echo "GRIDSWIPE FAIL ghost-multi-scan"; return 1; }
+            "$PYBIN" scripts/grid_swipe_pixel_scan.py ghost "sim-iphone-${scene}-ghostmulti.png" "$WW" "$WH" "$TX" "$TY" "$CARDW" || { echo "GRIDSWIPE FAIL ghost-multi-scan"; return 1; }
             # 阶段 12 叠卡幽灵左滑对齐：景内
             # 退出多选后真左滑揭示，截图认卡
             # 面右缘外白层露出条。
@@ -899,7 +899,7 @@ jobs:
             wait_verify "gridswipe ghostswipe PASS" || return 1
             bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-ghostswipe.png" || true
             REVW=$(echo "$BS" | sed -E 's/.* w=([0-9]+).*/\1/')
-            python3 scripts/grid_swipe_pixel_scan.py ghost-swipe "sim-iphone-${scene}-ghostswipe.png" "$WW" "$WH" "$TX" "$TY" "$CARDW" "$REVW" || { echo "GRIDSWIPE FAIL ghost-swipe-scan"; return 1; }
+            "$PYBIN" scripts/grid_swipe_pixel_scan.py ghost-swipe "sim-iphone-${scene}-ghostswipe.png" "$WW" "$WH" "$TX" "$TY" "$CARDW" "$REVW" || { echo "GRIDSWIPE FAIL ghost-swipe-scan"; return 1; }
             wait_done "$f" "$(scene_budget "$scene")" || true
             cat "$f" || true
             local P
