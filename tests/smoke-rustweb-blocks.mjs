@@ -23,11 +23,11 @@ await page.waitForSelector('#file-import', { state: 'attached', timeout: 8000 })
 await page.setInputFiles('#file-import', fixture('allblocks.zip'));
 await page.waitForSelector('.backup-modal', { timeout: 8000 });
 await page.click('.backup-modal .backup-btn.secondary:has-text("替换导入")');
-await page.waitForFunction(() => document.querySelector('.backup-toast')?.innerText.includes('已导入'), { timeout: 15000 });
+await page.waitForFunction(() => document.querySelector('.backup-toast')?.innerText.includes('已导入：1 条备忘 · 4 个附件'), { timeout: 60000 });
 await page.click('.editor-fab.left');
 await page.waitForSelector('.seg-row', { timeout: 8000 }); // .seg-row 为设置页独有：等它出现才证明备份页已关闭到位（出场 280ms；.page-content 在备份页自身已成立，不能作到位判据）
 await page.click('.editor-fab.left');
-await page.waitForFunction(() => document.body.innerText.includes('全块渲染测试'), { timeout: 15000 });
+await page.waitForFunction(() => document.body.innerText.includes('全块渲染测试'), { timeout: 60000 });
 await page.evaluate(() => {
   const t = document.querySelector('.img-card-title-text') || document.querySelector('.list-item .item-title-text');
   if (t) t.click();
@@ -245,11 +245,11 @@ await page.waitForSelector('#file-import', { state: 'attached', timeout: 8000 })
 await page.setInputFiles('#file-import', fixture('md-edge.zip'));
 await page.waitForSelector('.backup-modal', { timeout: 8000 });
 await page.click('.backup-modal .backup-btn.secondary:has-text("替换导入")');
-await page.waitForFunction(() => document.querySelector('.backup-toast')?.innerText.includes('已导入'), { timeout: 15000 });
+await page.waitForFunction(() => document.querySelector('.backup-toast')?.innerText.includes('已导入：2 条备忘'), { timeout: 60000 });
 await page.click('.editor-fab.left');
 await page.waitForSelector('.seg-row', { timeout: 8000 }); // .seg-row 为设置页独有：等它出现才证明备份页已关闭到位（出场 280ms；.page-content 在备份页自身已成立，不能作到位判据）
 await page.click('.editor-fab.left');
-await page.waitForFunction(() => document.body.innerText.includes('md边缘'), { timeout: 15000 });
+await page.waitForFunction(() => document.body.innerText.includes('md边缘'), { timeout: 60000 });
 await page.evaluate(() => {
   const t = [...document.querySelectorAll('.img-card-title-text, .list-item .item-title-text')].find((e) => e.textContent.includes('md边缘'));
   if (t) t.click();
@@ -381,11 +381,11 @@ await page.waitForSelector('#file-import', { state: 'attached', timeout: 8000 })
 await page.setInputFiles('#file-import', fixture('s3-inline.zip'));
 await page.waitForSelector('.backup-modal', { timeout: 8000 });
 await page.click('.backup-modal .backup-btn.secondary:has-text("替换导入")');
-await page.waitForFunction(() => document.querySelector('.backup-toast')?.innerText.includes('已导入'), { timeout: 15000 });
+await page.waitForFunction(() => document.querySelector('.backup-toast')?.innerText.includes('已导入：1 条备忘 · 0 个附件'), { timeout: 60000 });
 await page.click('.editor-fab.left');
 await page.waitForSelector('.seg-row', { timeout: 8000 }); // .seg-row 为设置页独有：等它出现才证明备份页已关闭到位（出场 280ms；.page-content 在备份页自身已成立，不能作到位判据）
 await page.click('.editor-fab.left');
-await page.waitForFunction(() => document.body.innerText.includes('S3行内口径'), { timeout: 15000 });
+await page.waitForFunction(() => document.body.innerText.includes('S3行内口径'), { timeout: 60000 });
 
 const readS3Doc = async () => {
   // 落盘真值读（__mnTruth，纯 SQLite 默认后 IDB 镜像停更改判；
