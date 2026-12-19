@@ -61,9 +61,14 @@ enum ExportMarkdown {
             // 空串 = FFI 入参被拒，记行留账。
             DiagLog.shared.log(.error,
                 "EXPORT md core rejected inject src=export")
-            return "\n"
+            return "\u{FEFF}\n"
         }
-        return out
+        // UniFFI String lift（String(bytes:encoding:
+        // .utf8)）会把 core 文件头 BOM 当字节序标记
+        // 吞掉——运输面丢失在此单点恢复，core 恒
+        // 带 BOM 的口径不变（线 AS CI 景实证）。
+        return out.hasPrefix("\u{FEFF}")
+            ? out : "\u{FEFF}" + out
     }
 
     /// 单文件体积引导（线 AO）：core 估算单源
@@ -190,7 +195,10 @@ enum ExportMarkdown {
             }
             assets.append((path, name, mime, bytes))
         }
-        return AssetBundle(markdown: markdown, assets: assets)
+        // 同 document 面：文件头 BOM 运输面恢复。
+        let md = markdown.hasPrefix("\u{FEFF}")
+            ? markdown : "\u{FEFF}" + markdown
+        return AssetBundle(markdown: md, assets: assets)
     }
 
     /// 资产包 zip 字节：MD 在前、资产按首次引用
