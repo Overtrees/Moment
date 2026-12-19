@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""生成 legacy 扁平图标母版（中值去噪 + 256 色量化）入 AppIcon.appiconset。
+"""生成 legacy 扁平图标母版（中值去噪 + 去色带）入 AppIcon.appiconset。
 
 合并形态（2026-12-15 用户裁定「合并+iphone-only」，账见
 docs/reports/fix_ios_assets_car_slim_20261215.md）：iOS 26+
@@ -9,13 +9,15 @@ docs/reports/fix_ios_assets_car_slim_20261215.md）：iOS 26+
 恰去该噪声，视觉无损（门：SSIM180≥0.99962、maxdiff≤7，
 180=60pt@3x 实际最大显示档）。
 
-量化（2026-12-19 包体积线）：中值去噪后 dark/tintable
-再 256 色量化（dark=MAXCOVERAGE、tintable=
-MEDIANCUT，均 FS 抖动），同门对基线复验；
-any 蓝渐变四种量化器（MEDIANCUT/MAXCOVERAGE/
-FASTOCTREE/LIBIMAGEQUANT）均不过门（SSIM180 最高
-0.999256<0.99962 或 maxdiff>7），不量化、保持中值
-母版。账见 docs/reports/impl_ipa_size_slim_20261219.md。
+去色带（2026-12-19 线 AN，用户裁定撤销 256 色量化、优化原
+图波浪纹）：背景渐变 8-bit 台阶（dark 24 级/带高约 43px）
+在中值去噪后成可见色带；中值后以 icon_deband.deband 回收
+平滑场+蓝噪声抖动量化打散台阶（输出与中值母版逐像素差
+≤1），门：dark 台阶段高 ≤16 且 flat3 ≤0.45、any flat3
+≤0.40（负对照：去色带前 dark step=44/flat3=0.77、any
+flat3=0.59 均红）。图层
+源同法处理（deband_layers.py），iOS 26 实时面与 legacy 面
+同治。账见 docs/reports/fix_icon_banding_20261219.md。
 
 可复现路径：以现行 accord（patched 与否皆可——fallback 开
 时同名 appiconset 被跳过）按旧形态编译基线 car → extract
@@ -34,13 +36,32 @@ import subprocess
 import sys
 import tempfile
 
+import numpy as np
 from PIL import Image, ImageFilter
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from icon_deband import banding_metrics, deband
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ACCORD = os.path.expanduser("~/ios-native/bin/accord")
 APPICONSET = os.path.join(HERE, "Assets.xcassets", "AppIcon.appiconset")
 SSIM180_MIN = 0.99962
 MAXDIFF_MAX = 7
+# 色带门（负对照：去色带前 dark step=44/flat3=0.77、量化版
+# step=87/flat3=0.83、any flat3=0.59 均红；tintable 底色平坦
+# 无渐变，不设色带门）。
+BAND_GATES = {
+    "any": {"flat3": 0.40},
+    "dark": {"max_step_band": 16, "flat3": 0.45},
+    "tintable": {},
+}
+# 抖动法按面选（体积/观感实测账见线 AN 报告）：垂直渐变面
+# Bayer 周期图案压缩友好；斜向蓝渐变面蓝噪声 4x4 颗粒。
+DEBAND_METHOD = {
+    "any": {"method": "blue", "block": 4},
+    "dark": {"method": "bayer"},
+    "tintable": {"method": "bayer"},
+}
 # extract 产物名含外观与 idiom 标记；any 无 Appearance 段。
 MARKS = {
     "any": ("UIAppearanceAny", "Idiom1"),
@@ -120,33 +141,30 @@ def main():
                 cand = Image.open(os.path.join(
                     APPICONSET, f"{name}.png")).convert("RGB")
             else:
-                cand = src.filter(ImageFilter.MedianFilter(3))
-                if name in ("dark", "tintable"):
-                    pal = cand.quantize(
-                        colors=256,
-                        method=(Image.MAXCOVERAGE
-                                if name == "dark"
-                                else Image.MEDIANCUT),
-                        dither=Image.FLOYDSTEINBERG)
-                    cand = pal.convert("RGB")
-                    cand.info["palette_image"] = pal
+                med = src.filter(ImageFilter.MedianFilter(3))
+                cand = Image.fromarray(
+                    deband(np.asarray(med), ref=np.asarray(src),
+                           ref_maxdiff=MAXDIFF_MAX,
+                           **DEBAND_METHOD[name]), "RGB")
             s = ssim180(src, cand)
             maxd = max(abs(x - y) for p, q in
                        zip(src.getdata(), cand.getdata())
                        for x, y in zip(p, q))
-            gate = s >= SSIM180_MIN and maxd <= MAXDIFF_MAX
+            bm = banding_metrics(np.asarray(cand))
+            band_ok = all(bm[k] <= v for k, v in BAND_GATES[name].items())
+            gate = s >= SSIM180_MIN and maxd <= MAXDIFF_MAX and band_ok
             ok = ok and gate
             print(f"{name}: SSIM180={s:.6f} (≥{SSIM180_MIN}) "
                   f"maxdiff={maxd} (≤{MAXDIFF_MAX}) "
+                  f"band={bm} gates={BAND_GATES[name]} "
                   f"{'PASS' if gate else 'FAIL'}")
             if not check_only and gate:
-                out_img = cand.info.get("palette_image", cand)
-                out_img.save(os.path.join(APPICONSET, f"{name}.png"),
-                             optimize=True)
+                cand.save(os.path.join(APPICONSET, f"{name}.png"),
+                          optimize=True)
                 print(f"  wrote {name}.png "
                       f"{os.path.getsize(os.path.join(APPICONSET, name + '.png'))} B")
         if not ok:
-            sys.exit("FATAL: 中值去噪母版未过 SSIM180/maxdiff 门，"
+            sys.exit("FATAL: 母版未过 SSIM180/maxdiff/色带门，"
                      "未写盘（--check 为已提交母版漂移）")
         print("legacy icon masters OK" + (" (check)" if check_only else ""))
     finally:

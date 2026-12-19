@@ -342,7 +342,9 @@ fi
 # 在位时 inspect 核对——facet AppIcon=Part245 图层栈、legacy
 # Part220 三外观（any/dark/tintable）同 Identifier 并存、idiom
 # 账只有 Idiom=1（Idiom=2 零残留）、LaunchBackground colorset、
-# 体积上限 900000B（实测 802040；旧形态 5663560 必红）。负对
+# 体积上限 1100000B（实测 1062296；2026-12-19 线 AN 去色带
+# 颗粒致 car 802040→1062296，观感优先于体积、账见
+# fix_icon_banding_20261219.md；旧形态 5663560 必红）。负对
 # 照：未 patch accord 吞 legacy → Part220=0 红；fallback 回潮
 # → 体积与 Idiom=2 双红。
 ACCORD_BIN="$HOME/ios-native/bin/accord"
@@ -355,11 +357,26 @@ if [ -x "$ACCORD_BIN" ] && [ -f "$APPB/Assets.car" ]; then
      'UIAppearanceDark' P 'ISAppearanceTintable' P 'Idiom=2' A \
      && census @e INSPECT "$INSPECT" 'Color.*"LaunchBackground"' P \
      && [ "$LEGACY220" -eq 3 ] && [ "$IDIOM2" -eq 0 ] \
-     && [ "$CARBYTES" -le 900000 ]; then
-    ok "car 合并形态：facet Part245 图层栈 + legacy Part220×3 三外观并存 + iphone-only（Idiom=2 零残留）+ colorset，${CARBYTES}B≤900000"
+     && [ "$CARBYTES" -le 1100000 ]; then
+    ok "car 合并形态：facet Part245 图层栈 + legacy Part220×3 三外观并存 + iphone-only（Idiom=2 零残留）+ colorset，${CARBYTES}B≤1100000"
   else
-    bad "car 合并形态漂移（bytes=$CARBYTES legacy220=$LEGACY220 idiom2=$IDIOM2；facet 须 Part245、legacy 三外观、iphone-only、≤900000B，未 patch accord 或 fallback 回潮）"
+    bad "car 合并形态漂移（bytes=$CARBYTES legacy220=$LEGACY220 idiom2=$IDIOM2；facet 须 Part245、legacy 三外观、iphone-only、≤1100000B，未 patch accord 或 fallback 回潮）"
   fi
+fi
+# 图标源哈希锁（线 AN：量化撤销+去色带后母版/图层钉版，防
+# 静默漂移；重生须走 deband_layers.py + gen_legacy_icon.py
+# 双门后同步改钉）。负对照：量化版 dark.png 哈希必红。
+ICONHASH=$(sha256sum \
+  "$ISRC/Assets.xcassets/AppIcon.appiconset/any.png" \
+  "$ISRC/Assets.xcassets/AppIcon.appiconset/dark.png" \
+  "$ISRC/Assets.xcassets/AppIcon.appiconset/tintable.png" \
+  "$ISRC/moment.icon/Assets/background-dark.png" \
+  "$ISRC/moment.icon/Assets/background-light.png" 2>/dev/null | awk '{print $1}' | tr '\n' ' ')
+if [ "$ICONHASH" = "b0439e6bc9c42db22d9ddec776454a998fa8a12d44ba49ca2dd35d0cd04f2d30 df25086d036ebd7a154fefce26e8154c8502c657e331c85e6267ed6da88b6fdc 43a65ae8417dee0c7403f470d85acc28aa3e45d270ab760f929e3ae77d445c34 2921d8ebcd0c506099b6213f656ae0d023a053143e5ff4460c83c4c05d9ed2d9 a4935cb2c411b925d24eaececfdaf4bca25790dc7b0a381f81da925b8e2ec9c2 " ] \
+   && [ -f "$ISRC/icon_deband.py" ] && [ -f "$ISRC/deband_layers.py" ]; then
+  ok "图标源哈希锁（去色带母版三外观+背景图层双钉版，deband 脚本在位）"
+else
+  bad "图标源哈希漂移（母版/图层被改或 deband 脚本缺失；重生走 deband_layers.py + gen_legacy_icon.py 双门后改钉）"
 fi
 # 状态栏声明口径（fix_statusbar_sampling 改判）：UIStatusBarStyle 保留 LightContent 只作开屏帧，
 # 字色决定权已翻 UIViewControllerBasedStatusBar Appearance=true 交承载链采样决定（[53]）；旧
