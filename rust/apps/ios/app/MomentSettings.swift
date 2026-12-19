@@ -38,6 +38,13 @@ struct ChromeView<Content: View>: View {
     // 标题入参为数据（文件名等）时不随语言变，
     // 不能只靠入参变更带动重演算。
     @EnvironmentObject private var langStore: LangStore
+    // 自检帧量测（线 AI）：锚视图 convert 帧在
+    // 设置 sheet 层级恒回原点（50446707262 实
+    // 证 back/card 全 0,0），改几何全局帧单点
+    // 量测（editor.view 同式），锚以 provides-
+    // Frame 读量测值。
+    @State private var backFrame: CGRect = .zero
+    @State private var trailingFrame: CGRect = .zero
     // 字体代次观察 + hub 派生喂点（fix_home_font_
     // hub_follow：设置族同宿面，与 ListView 同式）。
     @ObservedObject private var fontHub = FontHub.shared
@@ -72,19 +79,36 @@ struct ChromeView<Content: View>: View {
             .accessibilityLabel(
                 Lang.t("common.back_aria"))
             // 自检帧锚（线 AI）：返回钮实测帧单点。
-            .background(UITestAnchor(providesFrame: false) {
+            .onGeometryChange(for: CGRect.self,
+                of: { $0.frame(in: .global) }) {
+                backFrame = $0
+            }
+            .background(UITestAnchor(providesFrame: true) {
                 UITestSurfaceEntry(id: "chrome.back",
-                    kind: "control", instance: "-") })
+                    kind: "control", instance: "-",
+                    frameInWindow: {
+                        backFrame.width > 0
+                            ? backFrame : nil
+                    }) })
         }
     }
 
     /// 页头右槽钮（线 AI）：两形态共用渲染点+帧锚。
     @ViewBuilder private var trailingButton: some View {
         if let trailing = trailing {
-            trailing.background(UITestAnchor(
-                providesFrame: false) {
+            trailing
+                .onGeometryChange(for: CGRect.self,
+                    of: { $0.frame(in: .global) }) {
+                    trailingFrame = $0
+                }
+                .background(UITestAnchor(
+                providesFrame: true) {
                 UITestSurfaceEntry(id: "chrome.trailing",
-                    kind: "control", instance: "-") })
+                    kind: "control", instance: "-",
+                    frameInWindow: {
+                        trailingFrame.width > 0
+                            ? trailingFrame : nil
+                    }) })
         }
     }
 

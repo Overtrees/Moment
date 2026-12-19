@@ -742,13 +742,9 @@ struct DiagView: View {
 struct DiagLogPage: View {
     var stamp: String
     var entries: [DiagEntry]
-    // 导出取数面（audit_full_20261129 C-5）：呈现
-    // 仍吃导航时刻快照（fix_diag_page_perf 设计），
-    // 但单日导出旧形态同吃快照——开页后新记的行
-    // （含本页打开行与期间活动）不进导出文件，
-    // 排障回传恰丢最新段。导出改动作时刻直读：
-    // 当天页读 DiagLog.today、归档页按 stamp 回
-    // 查 archives（查无回退快照）。
+    // 导出取数面（C-5）：呈现吃导航快照，导出
+    // 改动作时刻直读（当天读 today、归档按
+    // stamp 回查，查无回退快照）。
     var isTodayPage = false
 
     private var liveEntries: [DiagEntry] {
@@ -764,6 +760,11 @@ struct DiagLogPage: View {
     // insets 单点（根探针量测），旋转/折叠
     // 即时重排（旧 GeometryReader 自持已退役）。
     @ObservedObject private var duo = DuoChrome.shared
+    // 自检帧量测（线 AI）：几何全局帧单点
+    // （ChromeView 同式，锚视图 convert 在
+    // sheet 层级回原点）。
+    @State private var cardFrame: CGRect = .zero
+    @State private var exportFrame: CGRect = .zero
     @AppStorage("diagLevel") private var level = "all"
     // 字体代次观察 + hub 派生喂点（fix_home_font_
     // hub_follow：设置族同宿面，与 ListView 同式）。
@@ -786,24 +787,15 @@ struct DiagLogPage: View {
 
     private var fileName: String { "\(stamp).log" }
 
-    /// 导出钮（ChromeView 右槽）：与返回钮同
-    /// 形态的 46 圆玻璃图标钮成对（用户
-    /// 2026-11-28 改判）；符号 square.and.
-    /// arrow.up 为全应用导出/分享统一符号。
-    /// 无障碍标签仍读「导出」（diag.export
-    /// 键转此一消费），导出行为与 Diag 打点
-    /// （exportAll 内 G6 行）不变。
+    /// 导出钮（ChromeView 右槽）：46 圆玻璃钮
+    /// 与返回钮成对；无障碍标签读「导出」。
     private var exportButton: some View {
         Button(action: exportAll) {
             Image(systemName: Icons.squareAndArrowUp)
                 .font(FontFactory.font(size: f17, weight: .bold))
                 .foregroundStyle(T.textMain)
-                // 光学居中（用户 2026-12-08
-                // 实报偏下）：square.and.arrow
-                // .up 字形视觉重心在下半（方
-                // 框），frame 几何居中仍显偏
-                // 下，上移 1.5pt 对齐返回钮光
-                // 学中心（模拟器截图量测）。
+                // 光学居中：字形重心偏下，上移
+                // 1.5pt 对齐返回钮光学中心。
                 .offset(y: -1.5)
                 .frame(width: 46
                        * SubpageLayout.tier
@@ -814,11 +806,19 @@ struct DiagLogPage: View {
                 .glassControl(radius: Radius.pill)
         }
         .accessibilityLabel(Lang.t("diag.export"))
+        .onGeometryChange(for: CGRect.self,
+            of: { $0.frame(in: .global) }) {
+            exportFrame = $0
+        }
         .background(UITestAnchor(
-            providesFrame: false) {
+            providesFrame: true) {
             UITestSurfaceEntry(
                 id: "settings.diaglog.export",
-                kind: "control", instance: "-")
+                kind: "control", instance: "-",
+                frameInWindow: {
+                    exportFrame.width > 0
+                        ? exportFrame : nil
+                })
         })
     }
 
@@ -841,13 +841,9 @@ struct DiagLogPage: View {
             // 全行统一绿色（不再给 error 行红字）；
             // 卡撑满页头下可用区、卡内滚动。
             ScrollView {
-                // 行距合成同诊断页当天卡（M6）：
-                // lineSpacing 6 + spacing 0。
-                // 惰性行栈（fix_diag_page_perf）：
-                // 原 VStack 急切构建全部行（归档/
-                // 当天整日行数同量级 2000），打开
-                // 即全量拼装+布局；改 LazyVStack
-                // 只构建可见行，行口径不变。
+                // 行距同当天卡（lineSpacing 6 +
+                // spacing 0）；惰性行栈只构建
+                // 可见行（整日约 2000 行）。
                 LazyVStack(alignment: .leading,
                            spacing: 0) {
                     let lines = diagFiltered(entries,
@@ -885,28 +881,26 @@ struct DiagLogPage: View {
             .background(T.termBg,
                         in: RoundedRectangle(cornerRadius: Radius.panel))
             // 自检帧锚（线 AI）：卡帧供返回钮命中
-            // 景对账遮挡（frameInWindow 真读）。
+            // 景对账遮挡（几何全局帧真读）。
+            .onGeometryChange(for: CGRect.self,
+                of: { $0.frame(in: .global) }) {
+                cardFrame = $0
+            }
             .background(UITestAnchor(
-                providesFrame: false) {
+                providesFrame: true) {
                 UITestSurfaceEntry(
                     id: "settings.diaglog.card",
-                    kind: "control", instance: "-")
+                    kind: "control", instance: "-",
+                    frameInWindow: {
+                        cardFrame.width > 0
+                            ? cardFrame : nil
+                    })
             })
-            // 间距对齐设置页口径（用户 2026-11-28
-            // 实报）：横 20 / 顶 81 / 底 40 与宽屏
-            // 720 钳改经设置族内容框单点接入，不再
-            // 手抄三值——顶距来源与设置页同源，口
-            // 径调整一处生效两页。此前 AUD-C-02 只
-            // 共用钳、三值仍自持（fix_diag_pages_
-            // narrow），本批收完；页头经
-            // ChromeView 单点（线 AI）。
+            // 间距经设置族内容框单点（横 20 /
+            // 顶 81 / 底 40 / 终端钳同源）。
             .settingsContentFrame(.terminal)
-            // 卡底距安全区项（S7）：Web .page-
-            // content 底 padding = calc(40px +
-            // safe)——内容框平 40 之上再叠安全区，
-            // 卡下缘距视口底 40 + 安全区。终端卡
-            // 全高贴底、与设置族滚动内容形态不
-            // 同，此项单独保留、不入内容框单点。
+            // 卡底距安全区项（S7）：内容框 40
+            // 之上再叠安全区，单独保留。
             .padding(.bottom, duo.insets.bottom)
         }
         .toolbar(.hidden, for: .navigationBar)

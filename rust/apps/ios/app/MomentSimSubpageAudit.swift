@@ -54,6 +54,7 @@ extension ListView {
     /// 回空（呈现真退场），不认程序化 dismiss。
     func openSubpageDiaglogBacktapScene() {
         var lines: [String] = []
+        var lastFrame: CGRect?
         func flush(done: Bool = false) {
             var out = lines
             if done { out.append("DONE") }
@@ -115,8 +116,22 @@ extension ListView {
                 finish(hits)
                 return
             }
+            // 帧稳定判据（50446707262 教训：锚帧
+            // 首帧停在原点 (0,0,46,46)、纯布局移
+            // 动不触发 updateUIView 刷新）：连续
+            // 两读等值且非原点才认帧，防陈旧帧
+            // 误点。
             guard let f = backEntry()?
-                .frameInWindow(), f.width > 0 else {
+                .frameInWindow(), f.width > 0,
+                f.minX > 0 || f.minY > 0 else {
+                DispatchQueue.main.asyncAfter(
+                    deadline: .now() + 0.5) {
+                    round(n, hits, tries - 1)
+                }
+                return
+            }
+            if lastFrame != f {
+                lastFrame = f
                 DispatchQueue.main.asyncAfter(
                     deadline: .now() + 0.5) {
                     round(n, hits, tries - 1)
@@ -150,9 +165,16 @@ extension ListView {
             flush()
             waitPop(n, hits, 24)
         }
+        // 退场判据认日志页锚在位（50446707262：
+        // 覆盖页的诊断页锚在 push 后注销、route
+        // 读回 "?" 永不回空）：日志页锚消失 =
+        // 呈现真退场。
+        func popped() -> Bool {
+            entry("settings.diaglog") == nil
+        }
         func waitPop(_ n: Int, _ hits: Int,
                      _ tries: Int) {
-            if routeNow().isEmpty {
+            if popped() {
                 lines.append(
                     "backtap tapped\(n) ok=1")
                 flush()
@@ -162,19 +184,17 @@ extension ListView {
                 }
                 DispatchQueue.main.asyncAfter(
                     deadline: .now() + 1.2) {
-                    entry("settings.diag")?
-                        .actions["openToday"]?(nil)
-                    DispatchQueue.main.asyncAfter(
-                        deadline: .now() + 1.8) {
-                        round(n + 1, hits + 1, 20)
-                    }
+                    reopen(n + 1, hits + 1, 30)
                 }
                 return
             }
             guard tries > 0 else {
                 lines.append(
                     "backtap tapped\(n) ok=0 route="
-                    + routeNow())
+                    + routeNow()
+                    + " diaglog="
+                    + (entry("settings.diaglog")
+                        != nil ? "1" : "0"))
                 flush()
                 finish(hits)
                 return
@@ -182,6 +202,30 @@ extension ListView {
             DispatchQueue.main.asyncAfter(
                 deadline: .now() + 0.5) {
                 waitPop(n, hits, tries - 1)
+            }
+        }
+        func reopen(_ n: Int, _ hits: Int,
+                    _ tries: Int) {
+            guard tries > 0 else {
+                lines.append(
+                    "backtap reopen\(n) diag=0")
+                flush()
+                finish(hits - 1)
+                return
+            }
+            if entry("settings.diag") != nil {
+                entry("settings.diag")?
+                    .actions["openToday"]?(nil)
+                lastFrame = nil
+                DispatchQueue.main.asyncAfter(
+                    deadline: .now() + 1.8) {
+                    round(n, hits, 40)
+                }
+                return
+            }
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 0.5) {
+                reopen(n, hits, tries - 1)
             }
         }
         func finish(_ hits: Int) {
