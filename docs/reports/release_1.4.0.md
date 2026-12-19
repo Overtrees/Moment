@@ -43,6 +43,33 @@
 
 同景图账：AJ 圆钮与白框 `~/workspace/your_files/gridbtn-20261219/`（修复前后像素对：圆度 0.38→1.00、白层 25.2pt→0）；AI 子页 `~/workspace/your_files/subpage-rail-20261218/` 与出包固定包子页景产物（修复后入栏双列，修复前对照为 190 真机四项实报账）；AK 圆角 `~/workspace/your_files/pdf-corners-20261219/`（pair-itc/callout/attach/table 并排+打印路径前后）；AN 图标 `~/workspace/your_files/icon-banding-20261219/`（原图/去色带/差分放大判读）；AM 资产包 `~/workspace/your_files/md-asset-bundle-20261219/`（GFM 渲染显图+矩阵样本 zip）；AL 全矩阵 `~/workspace/your_files/md-export-audit-20261219/`（三渲染器逐项判读图）。出包固定包同景图（轮次 TBD）：kb-corner2 四景、launch-underlay-top 负对照、冷启像素与 z 序、主屏图标景。
 
+## 定因矩阵与断言改判（191 固定包）
+
+剩余红一次定因（判别矩阵，2026-12-19）：
+
+| 红项 | 定性 | 代码层证据 | 处置 |
+|---|---|---|---|
+| pdf_header_* 四项（l=0.000/r=1.000/d=0.301） | 产品真红（PDF 纸面几何）+ 断言锁实现 | 同码三轮读数 0.260→0.301 漂移；落定两拍稳定抢跑（图片解码未毕）致内容高低估、纸面倍增过放大；页眉带按页高分数定带、纸面漂移即读数全漂 | 产品：落定加文档就绪门（readyState/图片 complete/字体 loaded 与尺寸稳定同立）、纸面二分收敛最小单页高；断言：页眉带改锚头像行组（相对关系） |
+| pdf_todo_geo / checked_glyph / unchecked_hollow | 产品真红（同上） | rows=none 与纸面几何漂移同轮共现；行检宽度相对、纸面漂移时行组并切 | 同上产品修 |
+| pdf_visual_body missing 三项 | 产品真红（同上） | OCR 缩放 min(2,7200/长边) 随纸面高漂移；文本层同集锁通过证内容在位 | 同上产品修 |
+| GRIDSWIPE pin verify 超时 | 景层假红（harness 起滑落间隙错卡） | reveal 图实证错卡展开、靶卡未动；起滑右偏 dist/2=130 > 卡半宽 112 落间隙、桥选邻卡；产品 reveal/pin 机制在错卡上正常（open d=65 ratio=37） | swipe 起滑右偏钳 60（默认与 reveal10 显式值同改） |
+| btn-circle-scan（前轮） | 基础设施红 | 日志 ModuleNotFoundError: numpy（系统 python3 非 venv） | 扫描改认 venv python，复证 PASS |
+| md_bundle_url_kept（前轮） | 产品真红 | core 块级 image 臂只认 fileId、URL 图丢图 | 统一图片链，复证 PASS |
+| export-probe 尾部簇（前轮） | 景层假红（探针总界误杀） | 阶段日志证尾部未达、主 PDF 已制成却误报 bytes=0 | 分段看门狗，复证 199s 完成 |
+| pdf_bgimg_made 4 页（前轮） | 产品真红（收敛缓存） | 同渲染器改纸面页数缓存不更新、旧守卫回落基线 | 每轮重建格式化器，复证 pages=1 |
+
+断言改判清单（锁代码/硬编值 → 锁行为，共 5 处；判据来源逐项附设计意图出处，禁止拿当前输出反推阈值）：
+
+1. bridge-export-probe 计数锁 `N=140` 精确值 → 下限 140 + 关键项在位 + 零失败。判据来源：关键项为各线登记的 L1 决策面（线 AM 资产包 md_bundle_url_kept、线 AK 页眉几何 pdf_header_btn_diam、线 AE 待办/视觉 pdf_todo_geo/pdf_visual_body、线 AL 高亮 md_highlight、callout chip pdf_draw_callout_chip、制成面 pdf_made/pdf_bgimg_made），登记面见探针 ck 注册（MomentBridgeExportProbe*.swift）与各线报告；下限防关键面静默删项、增项不红。
+2. pdf_header 页眉带 0.20h/0.30h 页高分数 → 锚头像行组。判据来源：MomentExportStyles.swift 页眉 CSS——`.moment-export-control` 与 `.moment-export-dock` 同 top:1.7812cqw、头像为 dock 首子，钮与头像同行对齐为设计本身；带宽 ±0.6×头像组高覆盖钮高（钮宽 11.7048% < 头像径，CSS 令牌可核）。
+3. gridswipe btnsize 揭示宽=钮径+18 等式 → trailingInset/leadGap 各 (0,20]。判据来源：MomentHomeGridSwipe.swift `GridSwipeMetrics.make`——trailingInset 为钮到卡缘内缩、leadGap 为卡内容到钮间隙，两令牌角色即留白须存在且有界；等式锁令牌精确和、区间锁令牌角色。
+4. SELFVERIFY-AVATAR 计数 6 精确值 → 下限 6 + 零失败。判据来源：MomentSimSelfVerify.swift 登记检查集（头像面 6 项），下限防删项、增项不红。
+5. SELFVERIFY-EXPORT-FAIL 计数 20 精确值 → 下限 20 + 零失败。判据来源：同上（导出失败面登记集 20 项）。
+
+保留的行为锁（审计确认非硬编）：钮径/头像径比例区间（±0.012 编辑页比例）、todo 圆径/左缘比例容差、BTN-CIRCLE 圆度与径区间、单长页 pages=1（用户裁定产品形态）、pdf_text_body 缺失集锁（格式化器内在行为、线 Y 裁定）、gridswipe 全可见发布门（相对卡面关系）。
+
+复证口径：一次修齐后只跑一轮（定向 + 消费方景合并，full_matrix + audit 同轮）；复证仍红项若代码层证据定性为景层假红，登记假红册放行出包，产品真红才修。
+
 ## 验证
 
 - 固定包三红定因根治（定向轮 50466045988，52f115e9）：①`md_bundle_url_kept` 真红——core 块级 image 臂只认 fileId，存量 URL 图片块在单文件与资产包两出口丢图出占位；整替为块/原子/图文行共用图片链（文件→URL 白名单→占位），core 双测锁块级 URL 图与危险 URL 占位负对照。②export-probe 尾部簇红（pdf_draw_geo_*/html_bgfill_*/pdf_made bytes=0）——串行制链扩至 140 项后旧 240s 总界误杀尾部阶段且误报主 PDF 字节；改分段看门狗（总界 480s/单阶段 300s 停滞界、阶段推进决策行带 src、超时保留已制成主 PDF 字节），计数锁 135→140，FailProbe 拆册（SZ216）入构建 265 遍。③home-grid-swipe btn-circle-scan——定向轮日志定因：扫描脚本以系统 python3 运行缺 numpy 崩溃（ModuleNotFoundError），非像素红；四处扫描改认 venv python，发布门全可见落位同轮实证（靶心 y=43→140、本地扫描 pin/del 65pt 圆度全过）。④定向轮新现 export-probe 五红（pdf_bgimg_made 4 页小纸面、todo 几何三项、页眉钮径）——PDF 纸面收敛同渲染器只改纸面时页数缓存不更新，旧守卫回落基线出多页；收敛每轮重建渲染器与格式化器按新纸面重排。
