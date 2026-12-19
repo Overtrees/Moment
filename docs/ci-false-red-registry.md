@@ -25,6 +25,9 @@ quarantine 景的量测无结论只登记不判产品红（核心景除外）；
 | matrix DUO-UNFOLDED-LAND twocol TRUNC（main 50502447455） | 景量测（inkMarginMin 阈值启发式：量测值 3.3<8 判截断） | 像素定性：同轮产物 sim-duo-unfolded-land-subpage-settings.png 设备尺度判读无截断/无重叠/无省略（Text size 行 detail 两行完整、与 Follow System 值间隙充足），TWOCOL cols=2 本身 PASS——量测阈值与实际墨迹面不对应，非产品截断红。192 固定包复证，量测口径校准归 line-ab | release-192 | 2026-12-26 |
 | matrix DUO-UNFOLDED-LAND grid-cols（191 固定包 50477510097） | 基础设施（截图全黑 sim 显示未就绪 + audit 文件跨形态复用读到 folded 陈旧裁决） | 代码层定性：audit 文件内容为 folded 几何（w=466 cols=3 PASS）、wait_done 0s 即回（陈旧 DONE）、截图全黑——量测通道失效非产品列数红（folded GRID-COLS PASS、RAIL-CENTER PASS）。191 放行出包；matrix 形态间 audit 文件清理待 line-ab 根治 | release-191 | 2026-12-26 |
 
+| matrix SUBPAGE-CENTER duo-unfolded-land bridge+diag（main 50519379923） | 景判读（bridge 景截图读到 Advanced 页：route settings→advanced→bridge 第二跳 push 未落定即截图，align 决策行认 Advanced 页 rail 形态放行；diag 景环检测误认内容面圆环 rightsFromRight=259.83） | 像素定性：bridge 产物图标题为 Advanced（MCP Bridge 行在位、桥页未呈现），所量返回钮为 Advanced 页钮且处 push 过渡位（钮心 44.0pt，settings/backup/diag 同轮钮心 48.7pt 像素圆拟合）；diag 产物图返回钮圆拟合钮心 48.7pt 与 settings 逐值同，CI 环检测 259.83 为误认。AS/AT 均未触 ChromeView/DuoRail/子页景代码（2906af32..451bb1d7 该面零 diff）。192 固定包复证；景落定门须认目标页标题/route 决策行而非仅 align 形态，归 line-ab | release-192 | 2026-12-26 |
+| search-rotate framesGate+hold2（main 50519379923） | 景驱动（framesGate 帧时门：over25=7 maxMs=965 为 runner 帧抖动；hold2 tap-dead：旋转后 idb 点按落 EditorTextView 未聚焦搜索，target 坐标旋转后陈旧） | 同轮产品面全过：formP1/holdP1/closedP1/formL 均 PASS（搜索形态/聚焦/收起/横屏形态成立），失败层为帧时量测与景驱动坐标。定向轮 50527559054 复证；坐标须旋转后按新帧重算，归 line-ab | release-192 | 2026-12-26 |
+
 ## 登记纪律
 
 - 新假红景先入册再隔离：机制类以日志证据定性（失败步+
