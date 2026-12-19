@@ -249,7 +249,9 @@ pub fn export_md_image(
         Some(f) => md_image_form(&f.name, &f.data_url),
         None => match fallback_name {
             Some(n) if !n.is_empty() => {
-                labels.image_named.replace("{name}", n)
+                labels
+                    .image_named
+                    .replace("{name}", &md_alt(n))
             }
             _ => labels.image_plain.clone(),
         },
@@ -785,7 +787,7 @@ fn atom_image_md(node: &Value, ctx: &Ctx) -> String {
         Some(c) => ctx
             .labels
             .image_named
-            .replace("{name}", &c),
+            .replace("{name}", &md_alt(&c)),
         None => export_md_image(
             None,
             fid.and_then(|id| ctx.att_names.get(id))
