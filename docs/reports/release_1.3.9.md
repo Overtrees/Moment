@@ -39,6 +39,10 @@
 - `installKbUnderlay`
 - `KbUnderlay`
 
+## 同景图账（B4，verify_docs D6 机器核对）
+
+同景图账：网格列数与平滑 `~/workspace/your_files/grid-layout-scenes-20261218/` 与 `~/workspace/your_files/grid-smooth-20261218/`（修复后多场景效果图；修复前对照为 189 横屏二列真机日志 HOME grid w=734 cols=2 账）；Duo 展开竖页眉入栏 `~/workspace/your_files/duo-unfolded-rail-20261218/`（修复后三图；修复前对照为 CI 量测轮 safeR=0 form=inline 账）；钮心对齐 `~/workspace/your_files/rail-center-20261218/`（修复前后同景图对）；子页入栏与双列 `~/workspace/your_files/subpage-rail-20261218/` 与 `~/workspace/your_files/subpage-rail-web-20261218/`（修复前后同景图对）；导出三格式 `~/workspace/your_files/export-audit-20261218/`（修复后 HTML/MD/PDF 渲染图；修复前对照为用户实报三缺陷账）；上推与看门狗 `~/workspace/your_files/linew-20261218/`（修复后同景图）；Web 抖动 `~/workspace/your_files/kb-dismiss-jitter-20261218/`（修复后光标行像素图）；Web Safari 余项 `~/workspace/your_files/web-safari-af-20261218/`（四图）。出包固定包同景图（冷启像素、kb-corner2 四景、左滑揭示对照）随固定包轮次产物回填本节。
+
 ## 验证
 
 - 合入 main：______（推送）。
