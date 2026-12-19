@@ -786,10 +786,14 @@ fn atom_image_md(node: &Value, ctx: &Ctx) -> String {
         );
     }
     match caption {
+        // 标签形（[图片：{name}]）是括号文本面，caption
+        // 须经 md_alt 转义保回读不丢（AE2 锁：]] 与
+        // 反斜杠转义后文本面可见）；图片式两支的转义
+        // 已在 md_image_form/md_alt 发射点单源完成。
         Some(c) => ctx
             .labels
             .image_named
-            .replace("{name}", &c),
+            .replace("{name}", &md_alt(&c)),
         None => export_md_image(
             None,
             fid.and_then(|id| ctx.att_names.get(id))
