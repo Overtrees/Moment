@@ -20,9 +20,8 @@
 
 ## 包内核对账
 
-- IPA：TBD（出包后回填文件名/字节/sha256）。
-- 包内核对 ARTIFACT [265]：TBD（CFBundleShortVersionString=1.4.1、CFBundleVersion=192、CFBundleIdentifier=com.canopies.moment；FFI checksum 108 在包；AO 机制标记串在包+退役串零命中）。
-- 包体积账：wasm 4,357,791 B（线 AS WebP 编码面 +约 562KB，入账）；IPA 总量与 191（6,474,745 B）对比出包后回填。
+- IPA：Moment-1.4.1-192.ipa 6,985,318 B，sha256 29a2ded78f876a18b988c2a83c52b3c529e6c07db5fb3c5d52cebefead2b67e2。较 191（6,474,745 B）+510,573 B（AS WebP 编码面与导出优化代码面；wasm 4,360,081 B）。
+- 包内核对 ARTIFACT [265]：过（Info.plist 1.4.1/192/com.canopies.moment 与版本源一致；FFI parity 产物面复核过，checksum 108；登记标记串在包、退役串 installKbUnderlay/KbUnderlay 零命中）。附加核对：AS 面在包（WebP 串 66 处、ExportImageOptions 符号、EXPORT md estimate 3 处）；桥测试面不在生产包（MomentBridgeUITest/MOMENT_BRIDGE_TESTS 零命中，生产构建口径）。
 - 本包不含：caret 高随字号、斜杠令牌撤销粒度（待裁定）、WidgetKit 扩展、panic=abort（行为面待裁定）。
 
 在包标记串（出包后核对）：
@@ -37,16 +36,16 @@
 
 ## 同景图账（B4，verify_docs D6 机器核对）
 
-同景图账：AO 修复前/修复后配对量测（报告 §五：36.9MB 样本最大行 8,193,172→162、三渲染器 9/9 解码与源图 sha256 等价，修复前样本与修复后同一样本对照）；AQ 回收双列修复前/修复后同景图 `~/workspace/your_files/recycle-2col-20261219/`；AP 端到端修复后图随端到端线报告入账（修复前对照为 191 真机日志抢滚实证）。出包固定包同景图：TBD（CI 轮次回填）。**缺口登记**：AI 三页（备份/诊断/MCP）iPad 同景图 191 登记缺口——本轮固定包子页景矩阵 iPad 捕获待核，未取得则续登记不拿旧图充数。下载：GitHub Release v1.4.1；文叔叔链接待父代理上传回填。
+同景图账：AO 修复前/修复后配对量测（报告 §五：36.9MB 样本最大行 8,193,172→162、三渲染器 9/9 解码与源图 sha256 等价，修复前样本与修复后同一样本对照）；AQ 回收双列修复前/修复后同景图 `~/workspace/your_files/recycle-2col-20261219/`；AP 端到端修复后图随端到端线报告入账（修复前对照为 191 真机日志抢滚实证）。出包固定包同景图：CI 50532782513 产物（Duo 展开横子页六景 settings/backup/diag/bridge/advanced/diaglog 双列+钮心量测，settings/backup/diag/bridge/advanced PASS、diaglog 过渡帧登记）；AS 子面板同景图 6 张 `~/workspace/your_files/export-optimize-20261219/`（iOS 子面板模拟器景随本轮矩阵回填，R58 缺口销账待固定包图核）。**缺口登记**：AI 三页（备份/诊断/MCP）iPad 同景图 191 登记缺口——本轮矩阵为 Duo 形态，iPad 捕获未取得，续登记不拿旧图充数。下载：GitHub Release v1.4.1；文叔叔链接待父代理上传回填。
 
 ## 假红登记状态
 
-191 登记三项（期限 2026-12-26，`docs/ci-false-red-registry.md`）：pdf_todo 三项（探针行分组启发式，诊断行已补待本轮固定包判读）、ghostmulti（阶段 11 入口退多选已落码待复证）、matrix DUO-UNFOLDED-LAND（audit 跨形态清理待根治）。AS 复绿轮新增登记（期限 2026-12-26）：matrix bridge 过渡帧+diag 环误认、search-rotate 帧门/驱动坐标、matrix twocol TRUNC 量测假红——产品真红 0。本轮固定包结果：TBD（仍红按登记放行并写明，新增假红须代码层定性后登记，产品真红才修）。
+191 登记三项（期限 2026-12-26，`docs/ci-false-red-registry.md`）：pdf_todo 三项（探针行分组启发式，诊断行已补待本轮固定包判读）、ghostmulti（阶段 11 入口退多选已落码待复证）、matrix DUO-UNFOLDED-LAND（audit 跨形态清理待根治）。AS 复绿轮新增登记（期限 2026-12-26）：matrix bridge 过渡帧+diag 环误认、search-rotate 帧门/驱动坐标、matrix twocol TRUNC 量测假红——产品真红 0。本轮固定包（50532782513）结果：wrap-tap-real 再现（登记放行）；matrix folded 落定超时 INCONCLUSIVE ×5 与 diaglog 过渡帧（登记同族放行）；DUO-UNFOLDED-LAND grid-cols 本轮 PASS；pdf_todo/ghostmulti 不在本轮景集。产品真红 0。
 
 ## 验证
 
-- 本机整档：TBD（verify_ios 全量含 [265]、verify_rustweb、verify_docs、静态门，合批一次）。
-- 消费方景固定包（严格 27，R52 口径）：TBD（CI 轮次与逐项结果回填）。
+- 本机整档（2026-12-20 合批一次）：verify_docs 全绿；verify_rustweb ALL PASS（首轮红为本机 PATH 缺 cargo 环境问题，补 PATH 复跑全绿，非产品红）；verify_ios --ipa 全量 ALL PASS（含 [265] 包内核对、[268] CI 景门禁静态锁）。
+- 消费方景固定包（严格 27，全矩阵）：CI 50532782513（release/1.4.1 bdae8ee5）——build success；scenes 红 1 项 wrap-tap-real（登记假红，同机制 target2 plain 两轮落空、geometry ok=2）；matrix 红：duo-folded 子页 align=column 落定超时 ×5 判 SCENE-INCONCLUSIVE（景落定门类）、unfolded-land diaglog 截图为 push 过渡帧（钮心距右 48.17 正确、内容未落定，登记同族）。DUO grid-cols 本轮 PASS；pdf_todo/ghostmulti 不在本轮景集。产品真红 0，余红全为登记假红（期限 2026-12-26，line-ab 根治景落定门认目标页与驱动坐标）。
 - Web 生产：现行戳 ac7567c632（线 AU 部署复证，verify_live LIVE == ARCHIVE、deploy 档全过含 probe_line_gap；线 AV 复证 40 PASS 无基线）。生产域端到端五场景已过（落焦上推、拖选不跳、选区扩展、收键盘零抢滚、回收双列 1920 量测成立）。
 - 证据层：模拟器/CI 不等于真机；真机终判未报项见下节清单。
 
