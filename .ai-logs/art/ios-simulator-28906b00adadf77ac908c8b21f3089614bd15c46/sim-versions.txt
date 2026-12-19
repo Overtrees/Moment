@@ -1,7 +1,0 @@
-xcode_app=/Applications/Xcode_27.2.0.app
-xcode_version=Xcode 27.2
-sdk_path=/Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk
-sdk_version=27.2
-bundle ok com.canopies.moment
-pillow 13.0.0
-Python 3.15.3

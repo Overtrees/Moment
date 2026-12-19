@@ -1878,7 +1878,7 @@ if census @f MomentSimBgColorHold.swift 'frame-missing' P 'w - 39' A 'f.maxY - 3
    @f MomentSimBgPopFlush.swift 'stepFast(120' '>=2' 'frame-missing' P \
    @f MomentSimSelfVerify.swift 'backBtnFrame' P 'winW - 39' A \
    @f MomentEditorHeader.swift 'backBtnFrame' P \
-   @f MomentSimNext.swift '0..<120' P \
+   @f MomentSimExistingBlock.swift '0..<120' P \
    @f MomentSimMixHeadBold.swift '0..<120' '>=2' \
    @f MomentSimAuditMd.swift '0..<120' P; then
   ok "SIMTAP-1 景真点链锁（实测帧通道 + 估式零回潮 + 等待窗锚 120s）"
