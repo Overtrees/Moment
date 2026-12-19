@@ -227,11 +227,7 @@ fn md_image_form(alt: &str, url: &str) -> String {
                     rest = &rest[76..];
                 }
                 wrapped.push_str(rest);
-                let alt_esc = alt
-                    .replace('&', "&amp;")
-                    .replace('<', "&lt;")
-                    .replace('>', "&gt;")
-                    .replace('"', "&quot;");
+                let alt_esc = crate::escape::escape_attr(alt);
                 return format!(
                     "<img src=\"{head},{wrapped}\" alt=\"{alt_esc}\">"
                 );
