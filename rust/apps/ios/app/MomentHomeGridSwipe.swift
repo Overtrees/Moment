@@ -478,6 +478,9 @@ struct GridPanBridge: UIViewRepresentable {
                 target: self,
                 action: #selector(handleTap(_:)))
             tapG.delegate = self
+            // 点按识别不取消视图触摸：揭示钮等
+            // 控件点按须照常触发。
+            tapG.cancelsTouchesInView = false
             tapG.require(toFail: pan)
             root.addGestureRecognizer(tapG)
             tap = tapG
@@ -530,8 +533,12 @@ struct GridPanBridge: UIViewRepresentable {
                     "HOME grid panbridge recv cand="
                     + "\(candidateId ?? "nil")"
                     + " src=grid")
+                return true
             }
-            return true
+            // 点按识别只在网格形态收触：列表
+            // 形态点按全归原生行与 swipeActions
+            // 钮，桥点按不入命中链。
+            return isGrid()
         }
 
         func gestureRecognizerShouldBegin(
