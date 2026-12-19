@@ -110,16 +110,23 @@
   railContentReserve），网格竖栏形态顶占位 20、右预
   留认令牌。账见
   `docs/reports/fix_duo_unfolded_portrait_rail_20261218.md`。
-- **iOS 现行包 1.4.0/191 出包中**（2026-12-19，出包头
-  `c88e09c6` 起）：合流线 AI（子页全量适配）、AJ（网格
+- **iOS 现行包 1.4.0/191 已出包**（2026-12-19，出包头
+  `c88e09c6` 起、main 头 13be0a8e）：GitHub Release
+  v1.4.0（Moment-1.4.0-191.ipa 6,474,745 B，sha256
+  71c29ac2…d8fd56）；文叔叔链接待补。合流线 AI（子页全量适配）、AJ（网格
   左滑圆钮+白框根治）、AL（MD 导出空白根治+全矩阵）、
   AK（PDF 圆角比例单源）、AM（MD 资产包新形态+导入
   回读）、AN（图标量化撤销+渐变去色带）、压缩两项
   （zip-9+MathJax 裁剪；opt-s/WMO 撤项）、190 收尾
   （CI 假红根治、置顶帧通道、Web 探针四红根治）、SW
   幂等守卫。跨版理由：资产包为功能级新形态。包内核对、
-  CI 终态与真机清单见 `docs/reports/release_1.4.0.md`
-  （出包后补记终态）。前版 1.3.9/190 真机终判未报，
+  CI 终态与真机清单见 `docs/reports/release_1.4.0.md`：
+  整档 verify_ios/rustweb/docs 全绿；一轮复证
+  50477510097 build success，export-probe 137/140、
+  gridswipe 至阶段 11、matrix 三绿一红——三项红
+  代码层定性景层/基础设施假红并登记
+  `docs/ci-false-red-registry.md` 放行（期限
+  2026-12-26）。前版 1.3.9/190 真机终判未报，
   遗留项并入 191 清单一趟测；1.3.8/189 真机终判基本
   通过（导出项除外，线 AE/AL 随 190/191）。本包不含：
   caret 高随字号、斜杠令牌撤销粒度（待裁定）、
