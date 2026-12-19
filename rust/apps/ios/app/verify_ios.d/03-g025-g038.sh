@@ -803,7 +803,8 @@ GH30=$(awk '/func groupHeader/{f=1} f{print} f&&/^    \}$/{exit}' "$HOMEALL")
 # gridCellColumns在首页网格退役，原终点锚失效；改以组内首个gridSublist 调用为界（组头块恒在其前）。
 GRIDH30=$(awk '/Text\(group\.title\)/,/gridSublist\(group: group, kind: "img"/' "$HOMEALL")
 AV30=$(awk '/^struct AvatarView/,/^extension Notification/' "$HOMEALL")
-CT30=$(awk '/^struct CompactTitle/,/^struct ChromeView/' "$SETALL")
+# CT30 改指沿革（线 AI SZ216 拆分）：CompactTitle 迁 MomentSubpageLayout.swift，取段改指该文件（段容不变）。
+CT30=$(awk '/^struct CompactTitle/,/^}$/' MomentSubpageLayout.swift)
 # F30-1 搜索胶囊单一真相 + 字段常驻：展开态由@FocusState 派生、旧 searchOpen
 # 标志的代码残留（声明/读写）零——注释中的历史记述不计；字段恒在层级：分支条件不得是焦点本身（同事
 if census @e LV "$LV" '@FocusState var searchFocus: SearchFieldID?' PF '@FocusState var searchFocused: Bool' AF @e CAP30 "$CAP30" 'if searchFocused {' AF 'if !(searchFocus.wrappedValue != nil)' AF \
@@ -1437,7 +1438,8 @@ fi
 # 照）。负对照口径：谓词改回档位判定
 # （self==.large）、补差消费删去、或联系行改
 # 回横排，本锁红。
-if census @f MomentSubpageLayout.swift 'minColumnWidth: CGFloat = 202' PF 'func twoColumn(' PF 'twoColumn(.wide, gutter: 28)' PF 'twoColumn(.wide, gutter: 20)' PF 'railTrailingExtra' PF 'twoCol=' PF 'stack=' PF 'usable=' PF 'settingsContactStacked' PF \
+if census @f MomentSubpageLayout.swift 'minColumnWidth: CGFloat = 202' PF 'func twoColumn(' PF 'twoColumn(.wide, gutter: 28)' PF 'twoColumn(.wide, gutter: 20)' PF 'twoColumn(.terminal, gutter: 28)' PF 'railTrailingExtra' PF 'twoCol=' PF 'stack=' PF 'usable=' PF ' col=' PF 'settingsContactStacked' PF \
+   'backupTwoColumn' PF 'diagTwoColumn' PF 'bridgeTwoColumn' PF 'advancedTwoColumn' PF \
    @f MomentSettings.swift 'SETTINGS contact form=' PF 'settingsContactStacked' P \
    @f ../../../../.github/workflows/ios-simulator.yml 'settings_twocol_scan.py' P 'contact_stack_scan.py' P; then
   ok "F30-38 双列内容宽谓词单点（202 下限+联系行上下叠令牌+三消费同源+尾距补差+双列/上下叠扫描入 CI）"
@@ -1511,12 +1513,12 @@ if census @a 4 "$SRC" "$SETALL" "$EVIEWALL" "$HOMEALL" 'cornerRadius: (28|30|999
 else
   bad "R31-2 手搓圆角字面对回潮或底表未走修饰器"
 fi
-# R31-3 glassControl 只许令牌：pill 总锚 18（2026-12-11 inline 展开面 glassControl pill +1，17→18；2026-12-10 搜索键盘胶囊 +1，16→17；2026-12-09 Duo 竖栏首页搜索钮 pill +1，15→16；此前收口 12 + 既有 2；fix_glass_blur_census+2：slash
+# R31-3 glassControl 只许令牌：pill 总锚 17（线 AI：日志视窗页自持返回钮 glassControl 随页头入 ChromeView 单点退役，18→17；2026-12-11 inline 展开面 glassControl pill +1，17→18；2026-12-10 搜索键盘胶囊 +1，16→17；2026-12-09 Duo 竖栏首页搜索钮 pill +1，15→16；此前收口 12 + 既有 2；fix_glass_blur_census+2：slash
 # 最近丸与备份类型徽章两枚手写 tint填充收编入 glassControl 单点；feat_diag_
 # SA78-2 合计式，不增棘轮存量）。再沿革：
 if census @f "$HOMEALL" 'glassControl(radius: Radius.controlS)' =4F \
-   && [ "$(( $(grep -cF 'glassControl(radius: Radius.pill)' "$SRC") + $(grep -cF 'glassControl(radius: Radius.pill)' "$BVIEWSALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$DIAGVIEW") + $(grep -cF 'glassControl(radius: Radius.pill)' "$SETALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$EVIEWALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$HOMEALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$HHDR") + $(grep -cF 'glassControl(radius: Radius.pill)' "$RBV") ))" = 18 ]; then
-  ok "R31-3 glassControl 令牌计数锚（pill 18 / controlS 4）"
+   && [ "$(( $(grep -cF 'glassControl(radius: Radius.pill)' "$SRC") + $(grep -cF 'glassControl(radius: Radius.pill)' "$BVIEWSALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$DIAGVIEW") + $(grep -cF 'glassControl(radius: Radius.pill)' "$SETALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$EVIEWALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$HOMEALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$HHDR") + $(grep -cF 'glassControl(radius: Radius.pill)' "$RBV") ))" = 17 ]; then
+  ok "R31-3 glassControl 令牌计数锚（pill 17 / controlS 4）"
 else
   bad "R31-3 glassControl 令牌计数漂移"
 fi

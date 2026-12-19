@@ -722,8 +722,8 @@ if census @e SETDEF "$SETDEF" 'SubpageContentFrame(column: column)' =1 \
    @f MomentDuoRail.swift 'return 7' =2 \
    @e IMGPAGE "$IMGPAGE" 'geo.size.height - 126' =1 's.height - 126' =1 'padding(.top, 126)' =1 @e CHROME \
    "$CHROME" 'padding(.top, duo.chromeTopPad)' =1 @e EDHDR "$EDHDR" 'padding(.top, duo.chromeTopPad)' =2 \
-   && [ "$(grep -h 'settingsContentFrame(' MomentApp.swift MomentSettings.swift MomentSettingsBackup.swift MomentSettingsWeather.swift MomentSettingsGestures.swift MomentSettingsLanguage.swift MomentBridgeSettings.swift MomentPermissions.swift MomentDiagView.swift MomentTokens.swift | grep -vc 'func settingsContentFrame')" = 10 ]; then
-  ok "SA78-1 顶距口径表（子页令牌单点 + 调用 10 / 图片页 126 三式 / 页头页眉 chromeTopPad 令牌基准 7）"
+   && [ "$(grep -h 'settingsContentFrame(' MomentApp.swift MomentSettings.swift MomentSettingsBackup.swift MomentSettingsWeather.swift MomentSettingsGestures.swift MomentSettingsLanguage.swift MomentBridgeSettings.swift MomentPermissions.swift MomentDiagView.swift MomentTokens.swift | grep -vc 'func settingsContentFrame')" = 13 ]; then
+  ok "SA78-1 顶距口径表（子页令牌单点 + 调用 13 / 图片页 126 三式 / 页头页眉 chromeTopPad 令牌基准 7）"
 else
   bad "SA78-1 顶距口径漂移"
 fi
@@ -731,11 +731,11 @@ fi
 # 外层/编辑量测写+onChange/备份确认内+外/图片页判定+顶底让+onChange）；
 # 改判（2026-12-08 FailToast 整替徽章）：徽章 geo.safeAreaInsets.bottom + 64 读点随浮点退役
 # （toast 底 16 靠根 ZStack safe 底、不读 geo），底读 10→9。
-if census @+ =9 'geo.safeAreaInsets.bottom' @f "$SRC" @f "$SETALL" @f "$IPAGE" @f "$DIAG" @f "$DIAGVIEW" @f \
+if census @+ =8 'geo.safeAreaInsets.bottom' @f "$SRC" @f "$SETALL" @f "$IPAGE" @f "$DIAG" @f "$DIAGVIEW" @f \
    "$EVIEWALL" @. @+ =0 'geo.safeAreaInsets.top' @f "$SRC" @f "$SETALL" @f "$IPAGE" @f "$DIAG" @f \
    "$DIAGVIEW" @f "$EVIEWALL" @. \
    && census @f "$EVIEWALL" 'ui.safeBottom =($| sb)' =2E @f MomentStatusBarEngine.swift  'view.safeAreaInsets.top' =1; then
-  ok "SA78-2 显式读数消费点普查（底读 9 / safeBottom 写 2 单点 / 顶读仅引擎 1）"
+  ok "SA78-2 显式读数消费点普查（底读 8 / safeBottom 写 2 单点 / 顶读仅引擎 1）"
 else
   bad "SA78-2 读数消费点漂移（bottom=$(( $(grep -c 'geo.safeAreaInsets.bottom' "$SRC") + $(grep -c 'geo.safeAreaInsets.bottom' "$SETALL") + $(grep -c 'geo.safeAreaInsets.bottom' "$IPAGE") + $(grep -c 'geo.safeAreaInsets.bottom' "$DIAG") + $(grep -c 'geo.safeAreaInsets.bottom' "$DIAGVIEW") + $(grep -c 'geo.safeAreaInsets.bottom' "$EVIEWALL") )) writes=$(grep -cE 'ui.safeBottom =($| sb)' "$EVIEWALL") top=$(( $(grep -c 'geo.safeAreaInsets.top' "$SRC") + $(grep -c 'geo.safeAreaInsets.top' "$SETALL") + $(grep -c 'geo.safeAreaInsets.top' "$IPAGE") + $(grep -c 'geo.safeAreaInsets.top' "$DIAG") + $(grep -c 'geo.safeAreaInsets.top' "$DIAGVIEW") + $(grep -c 'geo.safeAreaInsets.top' "$EVIEWALL") )) eng=$(grep -c 'view.safeAreaInsets.top' MomentStatusBarEngine.swift))"
 fi
@@ -1213,7 +1213,7 @@ src = open(sys.argv[2], encoding="utf-8").read()
 capf = open(sys.argv[3], encoding="utf-8").read()
 problems = []
 a = bset.find('Lang.t("bridge.recent_calls")')
-b = bset.find(".settingsContentFrame()", a)
+b = bset.find("var body: some View", a)  # 线 AI：最近调用组抽取后块尾锚改 body 起点（组内构造不变）
 block = bset[a:b] if a >= 0 and b > a else ""
 if not block:
     problems.append("recent-calls block missing")

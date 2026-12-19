@@ -33,11 +33,11 @@ if census @f "$EVIEWALL" 'min(max(x, 12), max(12, viewW - panelW - 12))' P '> ge
 else
   bad "IPAD39-4 菜单锚定或视口钳制漂移"
 fi
-# IPAD39-5 DiagLogPage 设计形态：日志卡全宽全高帧（段内 ≥1）+ 页眉 46 命中方成对（段内恰2 = 返回钮
-# + 导出图标钮，用户 2026-11-28 改判导出由文字胶囊改图标、与返回同形态）——宽屏批刻意排除的全宽形态，
+# IPAD39-5 DiagLogPage 设计形态：日志卡全宽全高帧（段内 ≥1）+ 页眉 46 命中方（段内恰1 = 导出图标钮；
+# 返回钮归 ChromeView 单点，线 AI 页头入骨架后段内不再自持）——宽屏批刻意排除的全宽形态，
 # 不许被收窄居中批误伤。
 SEG39=$(awk '/^struct DiagLogPage/,/func exportAll/' "$DIAGVIEW")
-if census @e SEG39 "$SEG39" 'maxWidth: .infinity, maxHeight: .infinity' '>=1' 'width: 46' =2 'chromeScale' '>=2'; then
+if census @e SEG39 "$SEG39" 'maxWidth: .infinity, maxHeight: .infinity' '>=1' 'width: 46' =1 'chromeScale' '>=2'; then
   ok "IPAD39-5 DiagLogPage 全宽日志卡 + 页眉钮成对随档缩放守恒"
 else
   bad "IPAD39-5 DiagLogPage 形态漂移（全宽卡或页眉钮）"
@@ -66,10 +66,10 @@ fi
 # 改判（2026-12-09 子页/Duo 大屏批实测 9 处逐处点名：DiagLog 返回/
 # 导出 2 + 子页页头返回 1 + 导出面板返回/占位 2 + 编辑页眉返回/
 # 完成胶囊三段 4；46 基准守恒、缩放只经 chromeScale 令牌）。
-if census @+ =9 'width: 46' @f "$SRC" @f "$DIAGVIEW" @f "$SETALL" @f "$EVIEWALL" @.; then
-  ok "IPAD39-8 命中 46 基准九处守恒（随档缩放经令牌）"
+if census @+ =8 'width: 46' @f "$SRC" @f "$DIAGVIEW" @f "$SETALL" @f "$EVIEWALL" @.; then
+  ok "IPAD39-8 命中 46 基准八处守恒（随档缩放经令牌）"
 else
-  bad "IPAD39-8 命中 46 基准计数漂移（须恰 9）"
+  bad "IPAD39-8 命中 46 基准计数漂移（须恰 8）"
 fi
 
 echo "[40] 备份小批（BK-1 契约拆分 / BK-2 死字段清理 / BK-3 toast 后移，定案 impl_backup_tail.md）"
@@ -527,7 +527,8 @@ fi
 # ：旧式以 build-app2.sh 中 MomentFontFactory.swift 出现repay_patch_debt_3.md）。改集合对账：
 # primary 集恒等期望集 E（本目录 *.swift具名登记），小组件两遍恒等
 # {Widget,红（负对照三组见偿还报告）。Marks.
-DT46OUT=$(python3 - "$SRC" "$SH" . "$DIAG" "$DIAGVIEW" "$MDVIEWSALL" "$SETALL" "$EVIEWALL" "$HOMEALL" "$HHDR" <<'PYEOF'
+# DT46-6 改指沿革（线 AI SZ216 拆分）：CompactTitle 迁 MomentSubpageLayout.swift，普查面增读该文件（名集不变）。
+DT46OUT=$(python3 - "$SRC" "$SH" . "$DIAG" "$DIAGVIEW" "$MDVIEWSALL" "$SETALL" "$EVIEWALL" "$HOMEALL" "$HHDR" MomentSubpageLayout.swift <<'PYEOF'
 import os, re, sys
 src_path, sh_path, appdir = sys.argv[1], sys.argv[2], sys.argv[3]
 fail = []
@@ -539,7 +540,7 @@ obs = {}
 # DiagView/DiagLogPage 迁 $DIAGVIEW，
 # 观察点普查扩读两新文件（名集/恰一不变）。
 # 其后拆分 B8 后 MdBlockView 随 Md 族迁
-for path in [src_path] + sys.argv[4:11]:
+for path in [src_path] + sys.argv[4:12]:
     for ln in open(path, encoding="utf-8").read().splitlines():
         m = re.match(r'(?:private\s+)?struct\s+(\w+)', ln)
         if m:
@@ -622,7 +623,7 @@ fi
 # HostingController）整树——ListView + 设置族导航目标全集（SettingsView/SetRow
 # 等族（diag_home_system_follow §4 根治：绕开计数逐名守恒、不得被顺手改动。计数口径位、注释行不计）
 # 。负对照：摘任一面观察行改判（refactor_math_jsc_svg §3.6）：块级
-DT467OUT=$(python3 - "$SRC" "$BSET" "$RESCUE" "$PERMF" "$VIDEO" "$IPAGE" "$DIAG" "$DIAGVIEW" "$MDECALL" "$TOKENS" "$MDVIEWSALL" "$BVIEWSALL" "$ETEXTALL" "$SETALL" "$LIBALL" "$EVIEWALL" "$EMODELALL" "$HOMEALL" "$IMGVALL" "$MMVIEWS" <<'PYEOF'
+DT467OUT=$(python3 - "$SRC" "$BSET" "$RESCUE" "$PERMF" "$VIDEO" "$IPAGE" "$DIAG" "$DIAGVIEW" "$MDECALL" "$TOKENS" "$MDVIEWSALL" "$BVIEWSALL" "$ETEXTALL" "$SETALL" "$LIBALL" "$EVIEWALL" "$EMODELALL" "$HOMEALL" "$IMGVALL" "$MMVIEWS" MomentSubpageLayout.swift <<'PYEOF'
 import re, sys
 # 改判（2026-12-08 FailToast 整替徽章）：根宿主面 ErrBadgeOverlay hub 派生喂点 6（f9–f14 面板
 # 字号集）随面板退役，FailToastOverlay 喂点 2（f14 文字 / f19 图标），观察恰一不变。
@@ -663,10 +664,10 @@ want_sm = {
 # f30/f15）、VideoBlockView +1（D-2/D-3 文案
 # f13）——判外面计数随新喂点改判，守恒口径不变。
 # 为同面文本喂点的恒等别名（展开 f15 /
-want_tot = [0, 0, 0, 0, 2, 1, 0, 0, 0, 0, 6, 25, 0, 0, 0, 30, 0, 0, 1, 1]
+want_tot = [0, 0, 0, 0, 2, 1, 0, 0, 0, 0, 6, 25, 0, 0, 0, 30, 0, 0, 1, 1, 0]  # 末位 = MomentSubpageLayout.swift（线 AI SZ216 拆分增读，ScaledMetric 零）
 der, obs, sm = {}, {}, {}
 fail = []
-for idx, p in enumerate(sys.argv[1:21]):
+for idx, p in enumerate(sys.argv[1:22]):
     cur = None
     tot = 0
     for ln in open(p, encoding="utf-8").read().splitlines():

@@ -110,12 +110,11 @@ struct BackupView: View {
         return right + seg3
     }
 
-    var body: some View {
-        ZStack(alignment: .bottom) {
-            ChromeView(title: Lang.t("settings.backup"),
-                       onBack: { dismiss() }) {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 0) {
+    /// 主操作组（线 AI 双栏抽取）：hero/横幅/
+    /// 导出导入/风险注本体与原单列逐字同体，
+    /// 只改组装方式。
+    private var mainGroup: some View {
+        VStack(alignment: .leading, spacing: 0) {
                         // 标题→描述间距 19（M2）：Web
                         // .backup-hero-title margin-bottom
                         // 5 + .backup-hero-top margin-bottom
@@ -208,7 +207,15 @@ struct BackupView: View {
                             .foregroundStyle(T.warning)
                             .padding(.horizontal, 4)
                             .padding(.top, 10)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
 
+    /// 操作历史组（线 AI 双栏右栏）：节标题+
+    /// 记录卡本体不变；双栏时节标题顶距收敛
+    /// 至栏顶口径（与权限页 permSection 同式）。
+    private var historyGroup: some View {
+        VStack(alignment: .leading, spacing: 0) {
                         if !ops.isEmpty {
                             // 节标题（S3）：Web 专用
                             // .backup-section-title 形态，
@@ -231,8 +238,37 @@ struct BackupView: View {
                             }
                             .glassCard(radius: Radius.panel)
                         }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    var body: some View {
+        ZStack(alignment: .bottom) {
+            ChromeView(title: Lang.t("settings.backup"),
+                       onBack: { dismiss() },
+                       column: .wide) {
+                ScrollView {
+                    // 双栏（线 AI，用户 2026-12-19
+                    // 实报遗漏）：左主操作、右操作
+                    // 历史；历史为空不立空右栏、回
+                    // 单列逐值不变。谓词认
+                    // backupTwoColumn 单源。
+                    if SubpageLayout.tier.backupTwoColumn
+                        && !ops.isEmpty {
+                        HStack(alignment: .top,
+                               spacing: 28) {
+                            mainGroup
+                            historyGroup
+                        }
+                        .settingsContentFrame(.wide)
+                    } else {
+                        VStack(alignment: .leading,
+                               spacing: 0) {
+                            mainGroup
+                            historyGroup
+                        }
+                        .settingsContentFrame(.wide)
                     }
-                    .settingsContentFrame()
                 }
             }
             if let toast = ui.toast {

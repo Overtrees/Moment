@@ -108,11 +108,10 @@ struct BridgeSettingsView: View {
         }
     }
 
-    var body: some View {
-        ChromeView(title: Lang.t("bridge.title"),
-                   onBack: { dismiss() }) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
+    /// 控制面组（线 AI 双栏抽取）：开关/通知/
+    /// 指纹/配对/密钥本体与原单列逐字同体。
+    private var controlGroup: some View {
+        VStack(alignment: .leading, spacing: 0) {
                     // 开关卡：系统 Toggle（行为等价、
                     // 系统更优口径），默认关。
                     HStack(alignment: .top, spacing: 12) {
@@ -230,6 +229,15 @@ struct BridgeSettingsView: View {
                         .padding(.top, 24)
                     }
 
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// 最近调用组（线 AI 双栏右栏）：监控面
+    /// 本体不变；双栏时顶距收敛至栏顶（原
+    /// 24 为单列组距）。
+    private var callsGroup: some View {
+        VStack(alignment: .leading, spacing: 0) {
                     // 最近调用（协调器环形留痕，只
                     // 记工具名/结果码/耗时，不记参数
                     // 与结果正文）。一卡式（用户
@@ -313,9 +321,36 @@ struct BridgeSettingsView: View {
                         .padding(.vertical, 14)
                         .glassCard(radius: Radius.panel)
                     }
-                    .padding(.top, 24)
+                    .padding(.top,
+                        SubpageLayout.tier.bridgeTwoColumn
+                            ? 0 : 24)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    var body: some View {
+        ChromeView(title: Lang.t("bridge.title"),
+                   onBack: { dismiss() },
+                   column: .wide) {
+            ScrollView {
+                // 双栏（线 AI，用户 2026-12-19 实报
+                // 遗漏）：左控制面、右最近调用监
+                // 控面；单列顺序逐值不变。谓词认
+                // bridgeTwoColumn 单源。
+                if SubpageLayout.tier.bridgeTwoColumn {
+                    HStack(alignment: .top, spacing: 28) {
+                        controlGroup
+                        callsGroup
+                    }
+                    .settingsContentFrame(.wide)
+                } else {
+                    VStack(alignment: .leading,
+                           spacing: 0) {
+                        controlGroup
+                        callsGroup
+                    }
+                    .settingsContentFrame(.wide)
                 }
-                .settingsContentFrame()
             }
         }
         .onAppear {

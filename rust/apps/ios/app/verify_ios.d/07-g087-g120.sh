@@ -655,8 +655,8 @@ for code in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
 # 其后随入册增长至 199；0.9.123 SZ216 拆分
 # 2026-12-09 合流三新文件入册各增一遍：201→204；第五合流 DragLift primary 补登 +
 # SZ216 拆两文件入册各增一遍：204→207；第六合流任务39 MomentMdFace 入册增一遍，207→208；第六合流 MomentIOS27 入册：208→209；子页大屏批 SubpageLayout 入册 + DuoRail 补登：209→211。
-if sh.count("MomentTextSize.swift") != 262:  # fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册增一遍 260→261；线W入册 MomentSimKbEmptyTail+MomentSimWatchdog+MomentLibraryWatchdog+MomentEditorRunLayoutFill 251→255；SZ216拆MomentSimBgColorHold入册 250→251；SZ216拆MomentSimKbSlashInsert入册 249→250；线N入册 247→249；合流 1.3.8 SZ216 拆 MomentHomeGridEmpty+线M MomentSimHomeGrid 入册 233→235（此前自验批入册 232→233）
-    problems.append("build passes != 262")
+if sh.count("MomentTextSize.swift") != 263:  # fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册增一遍 260→261；线W入册 MomentSimKbEmptyTail+MomentSimWatchdog+MomentLibraryWatchdog+MomentEditorRunLayoutFill 251→255；SZ216拆MomentSimBgColorHold入册 250→251；SZ216拆MomentSimKbSlashInsert入册 249→250；线N入册 247→249；合流 1.3.8 SZ216 拆 MomentHomeGridEmpty+线M MomentSimHomeGrid 入册 233→235（此前自验批入册 232→233）
+    problems.append("build passes != 263")
 if 'primary-file "$HERE/MomentTextSize.swift"' not in sh:
     problems.append("textsize primary missing")
 if sh.count("textsize.o") != 2:
@@ -1075,8 +1075,8 @@ echo "[109] 上帝文件拆分 B11（refactor_godfile_split：段 37–42 设置
 # 恒恰一（回迁或复制第二份皆红）。WeatherView 去向定判：随设置族入本文件（设置页导航引用与各
 if census @f "$SRC" 'struct CompactTitle' =0 'struct SettingsView' =0 'struct BackupView' =0 \
    'struct GesturesView' =0 'struct WeatherView' =0 'struct LanguageView' =0 @f "$SETALL" \
-   'struct CompactTitle' =1 'struct SettingsView' =1 'struct BackupView' =1 'struct GesturesView' =1 \
-   'struct WeatherView' =1 'struct LanguageView' =1; then
+   'struct CompactTitle' =0 'struct SettingsView' =1 'struct BackupView' =1 'struct GesturesView' =1 \
+   'struct WeatherView' =1 'struct LanguageView' =1 @f MomentSubpageLayout.swift 'struct CompactTitle' =1; then
   ok "GS109-1 设置族单点落位（原文件段锚零残留 + 新文件定义恰一）"
 else
   bad "GS109-1 拆分落位漂移（SRC SettingsView 定义=$(grep -c 'struct SettingsView' "$SRC") SETVIEWS=$(grep -c 'struct SettingsView' "$SETALL")）"
