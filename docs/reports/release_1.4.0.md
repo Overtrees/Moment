@@ -22,9 +22,9 @@
 
 ## 包内核对账
 
-- IPA：Moment-1.4.0-191.ipa 6,472,826 B，sha256 f0d85b4d0fb8a3e9c2af09a1c0f3dde3e25890f008bd5ac6c2ced97019480f92。
+- IPA：Moment-1.4.0-191.ipa 6,474,745 B，sha256 71c29ac2040dc9972e7865c3891be6714db824f353b2e4d976218f93f7d8fd56。
 - 包内核对 ARTIFACT [265]：CFBundleShortVersionString=1.4.0、CFBundleVersion=191、CFBundleIdentifier=com.canopies.moment；包内分项（未压缩字节）：Moment 主二进制 9,899,713、Assets.car 1,062,296、mathjax 608,852、语言包 lang 175,818、开屏向量 JSON 35,570/35,569、AppIntents 元数据 10,667、Info.plist 3,364。
-- 体积账：190 包 6,109,556 B → 191 包 6,472,826 B（+363,270）：主二进制 +251,104（AM 资产包/AI 子页/AJ 圆钮/AL 导出代码增长）、Assets.car +260,256（线 AN 去色带观感优先，量化撤销）、mathjax −6,573（裁剪）、lang +5,366（AM 五语键）；zip-9 已入封包。压缩两项合计 −17,631 B 被功能增长与去色带覆盖，如实记账。
+- 体积账：190 包 6,109,556 B → 191 包 6,474,745 B（+365,189）：主二进制 +251,104（AM 资产包/AI 子页/AJ 圆钮/AL 导出代码增长）、Assets.car +260,256（线 AN 去色带观感优先，量化撤销）、mathjax −6,573（裁剪）、lang +5,366（AM 五语键）；zip-9 已入封包。压缩两项合计 −17,631 B 被功能增长与去色带覆盖，如实记账。
 - 本包不含：caret 高随字号、斜杠令牌撤销粒度（待裁定）、WidgetKit 扩展（签名 profile 不覆盖扩展 id）、panic=abort（行为面待裁定）。
 
 在包标记串：
