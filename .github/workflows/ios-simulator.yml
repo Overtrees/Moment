@@ -1638,6 +1638,7 @@ jobs:
               C=$(grep -a -c "CORNER-COLOR expect=(232, 208, 212) FAIL" kb-scan-${scene}.txt || true)
               echo "KB-CORNER2-EDITOR-OFF colorfail=$C"
               [ "$C" = "1" ] && echo "KB-CORNER2-EDITOR-OFF NEGATIVE-CONTROL PASS" || { echo "KB-CORNER2-EDITOR-OFF FAIL verdict-not-red"; exit 1; }
+            fi
             if [ "$scene" = "home-grid-swipe" ] || [ "$scene" = "home-grid-swipe-portrait" ]; then
               # 网格卡左滑/长按门禁（线 V）：景内十阶
               # 段 PASS（回弹/置顶/删除/多选/flick/
