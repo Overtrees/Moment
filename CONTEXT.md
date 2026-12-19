@@ -121,8 +121,10 @@
   双列）、V（横屏网格左滑删除/置顶与长按多选）、
   AH（Duo 展开竖设置双列与联系行上下叠）；Web 线 AG
   （收键盘后上滚抖动）随生产戳上线、iOS 包不含。
-  包内核对 ARTIFACT [265] 三项对账见
-  `docs/reports/release_1.3.9.md`。本包不含：caret 高
+  包内核对 ARTIFACT [265] 三项对账与本机整档
+  verify_ios ALL PASS（出包时点）见
+  `docs/reports/release_1.3.9.md`；iOS CI 终态待
+  交付后补记（release 报告验证节）。本包不含：caret 高
   随字号、斜杠令牌撤销粒度（待裁定）、WidgetKit 扩展
   （签名 profile 不覆盖扩展 id）。真机终判未报（清单
   见 release 报告「真机终判清单」一节，一趟测完发
@@ -142,9 +144,9 @@
   含线 AG 收键盘后上滚抖动根治（reveal 仲裁单点）。
   此前戳 `1689723aca`（2026-12-16）为图卡异步定高
   光标补推根治批，账见 `fix_web_geom_settle_20261216.md`。
-  1.3.9 合流后 Web 是否已再部署：待核（release 报告
-  验证节 Web 部署戳未回填，部署后以 verify_live
-  末行戳为准回填本条）。
+  1.3.9 合流后 Web 新戳待部署（现行戳不含线 AH 的
+  Web 改动，release 报告验证节已回填此状态；部署后
+  以 verify_live 末行戳回填本条）。
 - **基线账（2026-12-05→07）**：双端 MD 双态生产化、
   重构全波次（Phase 0/波次 1/2、C2 保存世代、PDF
   全链路、W1/I1 编辑会话、Phase 2 瘦身、Phase 3
