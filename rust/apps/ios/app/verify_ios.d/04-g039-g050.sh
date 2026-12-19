@@ -527,7 +527,8 @@ fi
 # ：旧式以 build-app2.sh 中 MomentFontFactory.swift 出现repay_patch_debt_3.md）。改集合对账：
 # primary 集恒等期望集 E（本目录 *.swift具名登记），小组件两遍恒等
 # {Widget,红（负对照三组见偿还报告）。Marks.
-DT46OUT=$(python3 - "$SRC" "$SH" . "$DIAG" "$DIAGVIEW" "$MDVIEWSALL" "$SETALL" "$EVIEWALL" "$HOMEALL" "$HHDR" <<'PYEOF'
+# DT46-6 改指沿革（线 AI SZ216 拆分）：CompactTitle 迁 MomentSubpageLayout.swift，普查面增读该文件（名集不变）。
+DT46OUT=$(python3 - "$SRC" "$SH" . "$DIAG" "$DIAGVIEW" "$MDVIEWSALL" "$SETALL" "$EVIEWALL" "$HOMEALL" "$HHDR" MomentSubpageLayout.swift <<'PYEOF'
 import os, re, sys
 src_path, sh_path, appdir = sys.argv[1], sys.argv[2], sys.argv[3]
 fail = []
@@ -539,7 +540,7 @@ obs = {}
 # DiagView/DiagLogPage 迁 $DIAGVIEW，
 # 观察点普查扩读两新文件（名集/恰一不变）。
 # 其后拆分 B8 后 MdBlockView 随 Md 族迁
-for path in [src_path] + sys.argv[4:11]:
+for path in [src_path] + sys.argv[4:12]:
     for ln in open(path, encoding="utf-8").read().splitlines():
         m = re.match(r'(?:private\s+)?struct\s+(\w+)', ln)
         if m:
@@ -622,7 +623,7 @@ fi
 # HostingController）整树——ListView + 设置族导航目标全集（SettingsView/SetRow
 # 等族（diag_home_system_follow §4 根治：绕开计数逐名守恒、不得被顺手改动。计数口径位、注释行不计）
 # 。负对照：摘任一面观察行改判（refactor_math_jsc_svg §3.6）：块级
-DT467OUT=$(python3 - "$SRC" "$BSET" "$RESCUE" "$PERMF" "$VIDEO" "$IPAGE" "$DIAG" "$DIAGVIEW" "$MDECALL" "$TOKENS" "$MDVIEWSALL" "$BVIEWSALL" "$ETEXTALL" "$SETALL" "$LIBALL" "$EVIEWALL" "$EMODELALL" "$HOMEALL" "$IMGVALL" "$MMVIEWS" <<'PYEOF'
+DT467OUT=$(python3 - "$SRC" "$BSET" "$RESCUE" "$PERMF" "$VIDEO" "$IPAGE" "$DIAG" "$DIAGVIEW" "$MDECALL" "$TOKENS" "$MDVIEWSALL" "$BVIEWSALL" "$ETEXTALL" "$SETALL" "$LIBALL" "$EVIEWALL" "$EMODELALL" "$HOMEALL" "$IMGVALL" "$MMVIEWS" MomentSubpageLayout.swift <<'PYEOF'
 import re, sys
 # 改判（2026-12-08 FailToast 整替徽章）：根宿主面 ErrBadgeOverlay hub 派生喂点 6（f9–f14 面板
 # 字号集）随面板退役，FailToastOverlay 喂点 2（f14 文字 / f19 图标），观察恰一不变。
@@ -663,10 +664,10 @@ want_sm = {
 # f30/f15）、VideoBlockView +1（D-2/D-3 文案
 # f13）——判外面计数随新喂点改判，守恒口径不变。
 # 为同面文本喂点的恒等别名（展开 f15 /
-want_tot = [0, 0, 0, 0, 2, 1, 0, 0, 0, 0, 6, 25, 0, 0, 0, 30, 0, 0, 1, 1]
+want_tot = [0, 0, 0, 0, 2, 1, 0, 0, 0, 0, 6, 25, 0, 0, 0, 30, 0, 0, 1, 1, 0]  # 末位 = MomentSubpageLayout.swift（线 AI SZ216 拆分增读，ScaledMetric 零）
 der, obs, sm = {}, {}, {}
 fail = []
-for idx, p in enumerate(sys.argv[1:21]):
+for idx, p in enumerate(sys.argv[1:22]):
     cur = None
     tot = 0
     for ln in open(p, encoding="utf-8").read().splitlines():

@@ -722,8 +722,8 @@ if census @e SETDEF "$SETDEF" 'SubpageContentFrame(column: column)' =1 \
    @f MomentDuoRail.swift 'return 7' =2 \
    @e IMGPAGE "$IMGPAGE" 'geo.size.height - 126' =1 's.height - 126' =1 'padding(.top, 126)' =1 @e CHROME \
    "$CHROME" 'padding(.top, duo.chromeTopPad)' =1 @e EDHDR "$EDHDR" 'padding(.top, duo.chromeTopPad)' =2 \
-   && [ "$(grep -h 'settingsContentFrame(' MomentApp.swift MomentSettings.swift MomentSettingsBackup.swift MomentSettingsWeather.swift MomentSettingsGestures.swift MomentSettingsLanguage.swift MomentBridgeSettings.swift MomentPermissions.swift MomentDiagView.swift MomentTokens.swift | grep -vc 'func settingsContentFrame')" = 12 ]; then
-  ok "SA78-1 顶距口径表（子页令牌单点 + 调用 12 / 图片页 126 三式 / 页头页眉 chromeTopPad 令牌基准 7）"
+   && [ "$(grep -h 'settingsContentFrame(' MomentApp.swift MomentSettings.swift MomentSettingsBackup.swift MomentSettingsWeather.swift MomentSettingsGestures.swift MomentSettingsLanguage.swift MomentBridgeSettings.swift MomentPermissions.swift MomentDiagView.swift MomentTokens.swift | grep -vc 'func settingsContentFrame')" = 13 ]; then
+  ok "SA78-1 顶距口径表（子页令牌单点 + 调用 13 / 图片页 126 三式 / 页头页眉 chromeTopPad 令牌基准 7）"
 else
   bad "SA78-1 顶距口径漂移"
 fi
@@ -1213,7 +1213,7 @@ src = open(sys.argv[2], encoding="utf-8").read()
 capf = open(sys.argv[3], encoding="utf-8").read()
 problems = []
 a = bset.find('Lang.t("bridge.recent_calls")')
-b = bset.find(".settingsContentFrame(.wide)", a)
+b = bset.find("var body: some View", a)  # 线 AI：最近调用组抽取后块尾锚改 body 起点（组内构造不变）
 block = bset[a:b] if a >= 0 and b > a else ""
 if not block:
     problems.append("recent-calls block missing")
