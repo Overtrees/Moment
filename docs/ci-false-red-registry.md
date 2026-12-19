@@ -16,8 +16,9 @@ quarantine 景的量测无结论只登记不判产品红（核心景除外）；
 | Duo hinge/display 通道 | 基础设施（display port） | INCONCLUSIVE 分流已落地（matrix 景无结论登记） | line-ab | 2026-12-25 |
 | kb-slash-insert | 景驱动（kbTop=0 时点按） | 落定前置已由令牌窗覆盖，待复证 | line-ab | 2026-12-25 |
 | caret-jump-head | 景判读（drift 步同拍读在飞落焦意图，与投递完成退役竞速） | 已根治（a9115c3a 改锁落点结果+有界等落定；同头定向 scenes 三连绿 50394241212 / 50399003593 / 50404471632，matrix 首两轮排队取消、第三轮旧 50 分钟步超时，cb0bcd53 已升 75/90），观察期 | line-ab | 2026-12-25 |
-| wrap-tap-real | 景驱动（wt8 源码期 plain 坐标/区间在面开翻 editing 分支后失效，plain tap 两轮落空） | 景逐 tick 按现行分支重算 plain 区间并发布 target2、workflow plain 认 target2 新鲜坐标已落码，待同头连跑 3 次定向轮复证 | line-ab | 2026-12-25 |
-| linex-b | 景判读（1600 tick 循环全长超 wait_done 预算，ALL PASS 已落盘而 DONE 未到；内联 verdict 曾绕过 DONE 分流） | 末面完成即 flush 落 DONE、内联 verdict 认 DONE 分流、注册表预算 900s 已落码，待同头连跑 3 次定向轮复证 | line-ab | 2026-12-25 |
+| wrap-tap-real | 景驱动（wt8 源码期 plain 坐标/区间在面开翻 editing 分支后失效，plain tap 两轮落空） | 景逐 tick 按现行分支重算 plain 区间并发布 target2、workflow plain 认 target2 新鲜坐标已落码；三连复证进度 1/3（50426207850 定向轮 scenes 绿，WRAP TAP ALL MATCH 4/4），待同头再连跑 2 次定向轮 | line-ab | 2026-12-25 |
+| linex-b | 景判读（1600 tick 循环全长超 wait_done 预算，ALL PASS 已落盘而 DONE 未到；内联 verdict 曾绕过 DONE 分流） | 末面完成即 flush 落 DONE、内联 verdict 认 DONE 分流、注册表预算 900s 已落码；三连复证进度 1/3（50435765869 scenes 内 linex-b DONE 落盘通过，该轮 scenes 红于 existing-block 非本景），待同头再连跑 2 次定向轮 | line-ab | 2026-12-25 |
+| matrix orient（iphone/ipad 横屏段） | 基础设施（hinge orient 瞬态失败被吞，景在错误方向跑误红产品，#1220 实证） | orient_retry（3 次重试+截图像素宽高回读）+失败登记 INCONCLUSIVE 跳过该方向门禁已落码（fix/matrix-orient-retry），待 matrix 定向轮复证 | line-ab | 2026-12-25 |
 
 ## 登记纪律
 
