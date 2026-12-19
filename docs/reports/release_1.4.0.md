@@ -22,9 +22,9 @@
 
 ## 包内核对账
 
-- IPA：Moment-1.4.0-191.ipa 6,473,094 B，sha256 d2d0afafc7eec3725b40c26f089dd35d71e35c3fb2ca9e2c28bdd74cadb61e93。
+- IPA：Moment-1.4.0-191.ipa 6,472,826 B，sha256 f0d85b4d0fb8a3e9c2af09a1c0f3dde3e25890f008bd5ac6c2ced97019480f92。
 - 包内核对 ARTIFACT [265]：CFBundleShortVersionString=1.4.0、CFBundleVersion=191、CFBundleIdentifier=com.canopies.moment；包内分项（未压缩字节）：Moment 主二进制 9,899,713、Assets.car 1,062,296、mathjax 608,852、语言包 lang 175,818、开屏向量 JSON 35,570/35,569、AppIntents 元数据 10,667、Info.plist 3,364。
-- 体积账：190 包 6,109,556 B → 191 包 6,473,094 B（+363,538）：主二进制 +251,104（AM 资产包/AI 子页/AJ 圆钮/AL 导出代码增长）、Assets.car +260,256（线 AN 去色带观感优先，量化撤销）、mathjax −6,573（裁剪）、lang +5,366（AM 五语键）；zip-9 已入封包。压缩两项合计 −17,631 B 被功能增长与去色带覆盖，如实记账。
+- 体积账：190 包 6,109,556 B → 191 包 6,472,826 B（+363,270）：主二进制 +251,104（AM 资产包/AI 子页/AJ 圆钮/AL 导出代码增长）、Assets.car +260,256（线 AN 去色带观感优先，量化撤销）、mathjax −6,573（裁剪）、lang +5,366（AM 五语键）；zip-9 已入封包。压缩两项合计 −17,631 B 被功能增长与去色带覆盖，如实记账。
 - 本包不含：caret 高随字号、斜杠令牌撤销粒度（待裁定）、WidgetKit 扩展（签名 profile 不覆盖扩展 id）、panic=abort（行为面待裁定）。
 
 在包标记串：
@@ -45,7 +45,7 @@
 
 ## 验证
 
-- 固定包三红定因根治（定向轮 50466045988，52f115e9）：①`md_bundle_url_kept` 真红——core 块级 image 臂只认 fileId，存量 URL 图片块在单文件与资产包两出口丢图出占位；整替为块/原子/图文行共用图片链（文件→URL 白名单→占位），core 双测锁块级 URL 图与危险 URL 占位负对照。②export-probe 尾部簇红（pdf_draw_geo_*/html_bgfill_*/pdf_made bytes=0）——串行制链扩至 140 项后旧 240s 总界误杀尾部阶段且误报主 PDF 字节；改分段看门狗（总界 480s/单阶段 300s 停滞界、阶段推进决策行带 src、超时保留已制成主 PDF 字节），计数锁 135→140，FailProbe 拆册（SZ216）入构建 265 遍。③home-grid-swipe btn-circle-scan——固定偏移 360 下首行卡心 y=43、卡顶出屏，揭示圆钮上钮被屏顶裁切；发布门改认卡面全可见并按实测帧滚入落位（B 靶部分可见例外不变），门阻/滚动决策行带 src。
+- 固定包三红定因根治（定向轮 50466045988，52f115e9）：①`md_bundle_url_kept` 真红——core 块级 image 臂只认 fileId，存量 URL 图片块在单文件与资产包两出口丢图出占位；整替为块/原子/图文行共用图片链（文件→URL 白名单→占位），core 双测锁块级 URL 图与危险 URL 占位负对照。②export-probe 尾部簇红（pdf_draw_geo_*/html_bgfill_*/pdf_made bytes=0）——串行制链扩至 140 项后旧 240s 总界误杀尾部阶段且误报主 PDF 字节；改分段看门狗（总界 480s/单阶段 300s 停滞界、阶段推进决策行带 src、超时保留已制成主 PDF 字节），计数锁 135→140，FailProbe 拆册（SZ216）入构建 265 遍。③home-grid-swipe btn-circle-scan——定向轮日志定因：扫描脚本以系统 python3 运行缺 numpy 崩溃（ModuleNotFoundError），非像素红；四处扫描改认 venv python，发布门全可见落位同轮实证（靶心 y=43→140、本地扫描 pin/del 65pt 圆度全过）。④定向轮新现 export-probe 五红（pdf_bgimg_made 4 页小纸面、todo 几何三项、页眉钮径）——PDF 纸面收敛同渲染器只改纸面时页数缓存不更新，旧守卫回落基线出多页；收敛每轮重建渲染器与格式化器按新纸面重排。
 - 本机整档 verify_ios.sh：ALL PASS（2026-12-19 出包时点，含 [265] 包内核对三腿：Info.plist 1.4.0/191/com.canopies.moment、FFI parity、所称机制标记串在包+退役串零命中；首轮 [265] 红为报告误列桥探针串为在包标记，改认生产串后复绿）。
 - verify_rustweb：ALL PASS（dist 现构建，wasm 3,795,436 B）；verify_docs：全绿。merge gate（工作树干净+静态+文档门）PASS。
 - 消费方景固定包（严格 27，轮次 TBD）：gridswipe 三景、html_corner_radius、md_bundle_*、子页景、主屏图标景、冷启像素+z 序、kb 核心景——TBD。
