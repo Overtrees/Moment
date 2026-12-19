@@ -103,13 +103,13 @@
 <<<<<<< HEAD
 <<<<<<< HEAD
 <<<<<<< HEAD
-## 三、历史归档：docs/reports/（675 份）与 docs/archive/（319 份）
+## 三、历史归档：docs/reports/（676 份）与 docs/archive/（319 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
 按文件名前缀分组。每组先给用途，组内逐份列文件名与一句话用途（= 各报告标题行原文，不再二次手写）。全量覆盖，不遗漏。报告结论状态随名录标注：被取代者标「→取代」指向承接报告，历史证据标「（历史证据）」（头注格式见 `DEVELOPMENT.md` 7.9）。
 
-### fix_* — 修复线（367 份）
+### fix_* — 修复线（368 份）
 
 单点缺陷或机制问题的定因、根治落码与防回归断言记录，是 reports 的主体。
 
@@ -454,6 +454,7 @@
 - `fix_web_placeholder_aa.md` — 占位符色可读性根治（fix_web_placeholder_aa，2026-12-01）
 - `fix_web_popup_safearea.md` — Web 撤销提示弹窗底部实心栏 — 安全区全面排查 + 根治
 - `fix_web_quote_enter_cursor_20261210.md` — Web 引用回车光标落点修复（2026-12-10）
+- `fix_web_recycle_2col_20261219.md` — Web 回收页双列适配（线 AQ）
 - `fix_web_root_converge.md` — Web 根页面背景统一收敛（fix_web_root_converge）
 - `fix_web_scroll_fling_jitter_20261211.md` — Web 滚动松手抖动根治（线 K，2026-12-11）
 - `fix_web_search_blank_dismiss_20261211.md` — Web 首页搜索点空白不收起（2026-12-11，线 N）
