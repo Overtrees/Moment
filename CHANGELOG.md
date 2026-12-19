@@ -368,7 +368,7 @@ iOS 原生版于 2026-11-20 定案（阶段 1 spike 验证拼音、拖拽、
 - **1.3.8/189（12-18）**：真机终判基本通过（用户 12-18「除了导出，其他基本通过」）；导出三格式缺陷转 190 根治。
 - **1.3.9/190（12-19）**：十一线合流——面板焦点、网格窗宽公式、看门狗与上推、Duo 展开竖入栏、950 平滑、钮心 48、桥测转模拟器、导出三格式修复、子页入栏双列、横屏左滑多选、展开竖双列。本机整档 verify_ios ALL PASS 后出包双链接交付；真机终判清单已交付、未报。账见 `release_1.3.9.md`、`release_1.4.0.md`。
 
-- **1.4.0/191（12-19，现行可用包）**：八线合流——子页全量适配（AI）、网格左滑圆钮+白框（AJ）、MD 导出预览空白与全矩阵（AL）、PDF 圆角比例单源（AK）、MD 资产包新形态+导入回读（AM，跨版理由）、图标去色带（AN）、压缩两项（zip-9+MathJax）、190 收尾与 SW 幂等守卫。整档 verify_ios/rustweb/docs 全绿；一轮复证 50477510097 三项红代码层定性假红登记放行；GitHub Release v1.4.0 已发（6,474,745 B，sha256 71c29ac2…），文叔叔链接待补。真机终判清单 14 项（190 遗留 7+191 新项 7）未报。账见 `release_1.4.0.md`。
+- **1.4.0/191（12-19，现行可用包）**：八线合流——子页全量适配（AI）、网格左滑圆钮+白框（AJ）、MD 导出预览空白与全矩阵（AL）、PDF 圆角比例单源（AK）、MD 资产包新形态+导入回读（AM，跨版理由）、图标去色带（AN）、压缩两项（zip-9+MathJax）、190 收尾与 SW 幂等守卫。整档 verify_ios/rustweb/docs 全绿；一轮复证 50477510097 三项红代码层定性假红登记放行；GitHub Release v1.4.0 已发（6,474,745 B，sha256 71c29ac2…），文叔叔 https://c.wss.ink/f/seb3p2nxfv2（约 2026-12-20 19:18 CST 过期）。真机终判清单 14 项（190 遗留 7+191 新项 7）未报。账见 `release_1.4.0.md`。
 
 逐版账指针：`release_1.0.1.md`、`release_1.0.2.md`、`release_1.0.3.md`、`release_1.0.4.md`、`release_1.0.6.md`、`release_1.0.7.md`、`release_1.0.8.md`、`release_1.0.9.md`、`release_1.1.0.md`、`release_1.1.2.md`、`release_1.1.3.md`、`release_1.1.6.md`、`release_1.1.8.md`、`release_1.1.9.md`、`release_1.2.0.md`、`release_1.3.0.md`、`release_1.3.1.md`、`release_1.3.2.md`、`release_1.3.3.md`、`release_1.3.6.md`、`release_1.3.7.md`（187 覆盖包账，含 186 撤销账并入）、`release_1.3.8.md`、`release_1.3.9.md`、`release_1.4.0.md`。0.9.x 逐版账已打包 `docs/archive/release-legacy/`。
 
