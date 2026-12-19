@@ -106,13 +106,13 @@
 <<<<<<< HEAD
 <<<<<<< HEAD
 >>>>>>> fix/web-line-gap
-## 三、历史归档：docs/reports/（680 份）与 docs/archive/（319 份）
+## 三、历史归档：docs/reports/（681 份）与 docs/archive/（319 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
 按文件名前缀分组。每组先给用途，组内逐份列文件名与一句话用途（= 各报告标题行原文，不再二次手写）。全量覆盖，不遗漏。报告结论状态随名录标注：被取代者标「→取代」指向承接报告，历史证据标「（历史证据）」（头注格式见 `DEVELOPMENT.md` 7.9）。
 
-### fix_* — 修复线（370 份）
+### fix_* — 修复线（371 份）
 
 单点缺陷或机制问题的定因、根治落码与防回归断言记录，是 reports 的主体。
 
@@ -173,6 +173,7 @@
 - `fix_drag_pickup_round2.md` — 拖拽拾起第二轮全链定因与根治（0.9.47） →取代 `docs/reports/fix_drag_pickup_round3.md`
 - `fix_drag_pickup_round3.md` — 拖拽拾起第三轮根治落码报告（0.9.49）
 - `fix_drag_pickup_visual.md` — 拖拽拾起渲染根治报告（0.9.50）：卡片拾起多出白色背景块
+- `fix_drag_sort_20261220.md` — 线 AV：probe_drag_sort 既有红定因根治（2026-12-20）
 - `fix_duo_2col_stack_20261219.md` — 线 AH：Duo 展开竖设置双列 + 联系行上下叠（2026-12-19）
 - `fix_duo_folded_immersive_20261209.md` — Duo 折叠态侧边竖栏沉浸适配（2026-12-09） →取代 `docs/reports/fix_duo_unfolded_portrait_rail_20261218.md`
 - `fix_duo_rail_center_ipad_top_20261209.md` — Duo 竖栏钮心对齐系统簇 + iPad 顶距（2026-12-09） →取代 `docs/reports/fix_duo_rail_center_line_20261218.md`

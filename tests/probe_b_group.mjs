@@ -198,6 +198,16 @@ async function mouseDragText(page, fromBid, toBid, toHalf) {
   const to = await unitRect(page, toBid);
   if (!from || !to) return false;
   const targetY = toHalf === 'top' ? to.top + 3 : to.bottom - 3;
+  // 内容坐标锚（线 AV 同型）：落点槽位由指针内容坐标决
+  // 定，终点落入边缘自动滚动带时固定视口 Y 会随滚动漂
+  // 移槽位；终段伺服钉回目标内容坐标再松手。
+  const scrollSumOf = () => page.evaluate((b) => {
+    const body = document.querySelector('.editor-body');
+    const el = body?.querySelector(`[data-bid="${b}"], [data-wrapbid="${b}"]`);
+    const col = el?.closest('.editor-column');
+    return window.scrollY + (body?.scrollTop || 0) + (col?.scrollTop || 0);
+  }, toBid);
+  const contentY = targetY + (await scrollSumOf());
   await page.mouse.move(from.cx, from.cy);
   await page.mouse.down();
   await page.waitForTimeout(380); // 文本块桌面拾起 hold 280ms
@@ -205,6 +215,10 @@ async function mouseDragText(page, fromBid, toBid, toHalf) {
   for (let i = 1; i <= steps; i++) {
     await page.mouse.move(from.cx + (to.cx - from.cx) * (i / steps), from.cy + (targetY - from.cy) * (i / steps));
     await page.waitForTimeout(30);
+  }
+  for (let i = 0; i < 10; i++) {
+    await page.mouse.move(to.cx, contentY - (await scrollSumOf()));
+    await page.waitForTimeout(40);
   }
   await page.mouse.up();
   await page.waitForTimeout(900);
