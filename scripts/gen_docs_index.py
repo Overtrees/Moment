@@ -79,6 +79,27 @@ def h1_of(path):
     return m.group(1).strip()
 
 
+# 结论状态头注（DEVELOPMENT 7.9，D8 机器门）：名录随
+# 报告头注标注——被取代标「→取代」指向承接报告，
+# 历史证据标「（历史证据）」，现行与未标记者不加标
+# （未标存量由 verify_docs D8 警告计数，批 D 补标中）。
+CONCLUSION = re.compile(
+    r"^> 结论状态：(现行|历史证据|已被 (\S+) 取代)$", re.M)
+
+
+def conclusion_suffix(path):
+    m = CONCLUSION.search(
+        "\n".join(path.read_text(encoding="utf-8")
+                  .splitlines()[:15]))
+    if not m:
+        return ""
+    if m.group(2):
+        return f" →取代 `{m.group(2)}`"
+    if m.group(1) == "历史证据":
+        return "（历史证据）"
+    return ""
+
+
 def prefix_of(name):
     stem = name[:-3] if name.endswith(".md") else name
     return stem.split("_", 1)[0] if "_" in stem else stem
@@ -146,7 +167,9 @@ def build_section(root):
     out.append("")
     out.append("按文件名前缀分组。每组先给用途，组内逐份列文件名与"
                "一句话用途（= 各报告标题行原文，不再二次手写）。"
-               "全量覆盖，不遗漏。")
+               "全量覆盖，不遗漏。报告结论状态随名录标注：被取代者"
+               "标「→取代」指向承接报告，历史证据标「（历史证据）」"
+               "（头注格式见 `DEVELOPMENT.md` 7.9）。")
     for title, intro, files in buckets:
         if not files:
             continue
@@ -156,7 +179,8 @@ def build_section(root):
         out.append(intro)
         out.append("")
         for p in files:
-            out.append(f"- `{p.name}` — {h1_of(p)}")
+            out.append(f"- `{p.name}` — {h1_of(p)}"
+                       f"{conclusion_suffix(p)}")
     if archive:
         out.append("")
         out.append(f"### {ARCHIVE_TITLE.format(n=len(archive))}")
