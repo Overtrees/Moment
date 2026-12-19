@@ -69,7 +69,8 @@ extension EditorView {
                     ui.exportSheetKind = 2
                 }
                 exportChoice(badge: "PDF", label: "PDF",
-                             detail: Lang.t("export.pdf_detail")) {
+                             detail: Lang.t("export.pdf_detail"),
+                             chevron: false) {
                     ui.showMenu = false; ui.showExport = false
                     editor.exportPDF { url in
                         if let url { ui.shareURL = url }
@@ -282,6 +283,7 @@ extension EditorView {
 
     func exportChoice(badge: String, label: String,
                               detail: String,
+                              chevron: Bool = true,
                               action: @escaping () -> Void)
         -> some View {
         Button(action: action) {
@@ -314,10 +316,12 @@ extension EditorView {
                         .foregroundStyle(T.glassSubtitle)
                 }
                 Spacer()
-                Text("›")
-                    .font(FontFactory.font(size: f19, weight: .regular))
-                    .foregroundStyle(T.placeholderStrong)
-                    .padding(.leading, 4)
+                if chevron {
+                    Text("›")
+                        .font(FontFactory.font(size: f19, weight: .regular))
+                        .foregroundStyle(T.placeholderStrong)
+                        .padding(.leading, 4)
+                }
             }
             .padding(.horizontal, 9)
             .padding(.vertical, 6)

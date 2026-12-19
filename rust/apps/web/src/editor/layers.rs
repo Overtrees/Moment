@@ -845,7 +845,6 @@ pub(super) fn MenuLayer(
                                         span { class: "export-label", "{crate::i18n::t(\"export.pdf\")}" }
                                         span { class: "export-detail", "{crate::i18n::t(\"export.pdf_detail\")}" }
                                     }
-                                    span { class: "export-chevron", "›" }
                                 }
                             }
                             } else {
@@ -936,7 +935,9 @@ pub(super) fn MenuLayer(
                                 }
                             }
                             }
-                            div { class: "export-note", "{crate::i18n::t(\"export.pdf_note\")}" }
+                            if *export_sub.read() == 0 {
+                                div { class: "export-note", "{crate::i18n::t(\"export.pdf_note\")}" }
+                            }
                         }
                     }
                 } else {
