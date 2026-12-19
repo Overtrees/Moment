@@ -760,11 +760,9 @@ struct DiagLogPage: View {
     // insets 单点（根探针量测），旋转/折叠
     // 即时重排（旧 GeometryReader 自持已退役）。
     @ObservedObject private var duo = DuoChrome.shared
-    // 自检帧量测（线 AI）：几何全局帧单点
+    // 自检帧量测（线 AI）：几何全局帧入 PageUI
     // （ChromeView 同式，锚视图 convert 在
-    // sheet 层级回原点）。
-    @State private var cardFrame: CGRect = .zero
-    @State private var exportFrame: CGRect = .zero
+    // sheet 层级回原点；工具链 @State 禁区）。
     @AppStorage("diagLevel") private var level = "all"
     // 字体代次观察 + hub 派生喂点（fix_home_font_
     // hub_follow：设置族同宿面，与 ListView 同式）。
@@ -783,6 +781,8 @@ struct DiagLogPage: View {
 
     final class PageUI: ObservableObject {
         @Published var shareURL: URL?
+        @Published var cardFrame: CGRect = .zero
+        @Published var exportFrame: CGRect = .zero
     }
 
     private var fileName: String { "\(stamp).log" }
@@ -808,7 +808,7 @@ struct DiagLogPage: View {
         .accessibilityLabel(Lang.t("diag.export"))
         .onGeometryChange(for: CGRect.self,
             of: { $0.frame(in: .global) }) {
-            exportFrame = $0
+            ui.exportFrame = $0
         }
         .background(UITestAnchor(
             providesFrame: true) {
@@ -816,8 +816,8 @@ struct DiagLogPage: View {
                 id: "settings.diaglog.export",
                 kind: "control", instance: "-",
                 frameInWindow: {
-                    exportFrame.width > 0
-                        ? exportFrame : nil
+                    ui.exportFrame.width > 0
+                        ? ui.exportFrame : nil
                 })
         })
     }
@@ -884,7 +884,7 @@ struct DiagLogPage: View {
             // 景对账遮挡（几何全局帧真读）。
             .onGeometryChange(for: CGRect.self,
                 of: { $0.frame(in: .global) }) {
-                cardFrame = $0
+                ui.cardFrame = $0
             }
             .background(UITestAnchor(
                 providesFrame: true) {
@@ -892,8 +892,8 @@ struct DiagLogPage: View {
                     id: "settings.diaglog.card",
                     kind: "control", instance: "-",
                     frameInWindow: {
-                        cardFrame.width > 0
-                            ? cardFrame : nil
+                        ui.cardFrame.width > 0
+                            ? ui.cardFrame : nil
                     })
             })
             // 间距经设置族内容框单点（横 20 /

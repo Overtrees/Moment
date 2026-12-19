@@ -42,9 +42,13 @@ struct ChromeView<Content: View>: View {
     // 设置 sheet 层级恒回原点（50446707262 实
     // 证 back/card 全 0,0），改几何全局帧单点
     // 量测（editor.view 同式），锚以 provides-
-    // Frame 读量测值。
-    @State private var backFrame: CGRect = .zero
-    @State private var trailingFrame: CGRect = .zero
+    // Frame 读量测值。帧仓走 ObservableObject
+    // （工具链 @State 禁区）。
+    final class ChromeFrames: ObservableObject {
+        @Published var back: CGRect = .zero
+        @Published var trailing: CGRect = .zero
+    }
+    @StateObject private var frames = ChromeFrames()
     // 字体代次观察 + hub 派生喂点（fix_home_font_
     // hub_follow：设置族同宿面，与 ListView 同式）。
     @ObservedObject private var fontHub = FontHub.shared
@@ -81,14 +85,14 @@ struct ChromeView<Content: View>: View {
             // 自检帧锚（线 AI）：返回钮实测帧单点。
             .onGeometryChange(for: CGRect.self,
                 of: { $0.frame(in: .global) }) {
-                backFrame = $0
+                frames.back = $0
             }
             .background(UITestAnchor(providesFrame: true) {
                 UITestSurfaceEntry(id: "chrome.back",
                     kind: "control", instance: "-",
                     frameInWindow: {
-                        backFrame.width > 0
-                            ? backFrame : nil
+                        frames.back.width > 0
+                            ? frames.back : nil
                     }) })
         }
     }
@@ -99,15 +103,15 @@ struct ChromeView<Content: View>: View {
             trailing
                 .onGeometryChange(for: CGRect.self,
                     of: { $0.frame(in: .global) }) {
-                    trailingFrame = $0
+                    frames.trailing = $0
                 }
                 .background(UITestAnchor(
                 providesFrame: true) {
                 UITestSurfaceEntry(id: "chrome.trailing",
                     kind: "control", instance: "-",
                     frameInWindow: {
-                        trailingFrame.width > 0
-                            ? trailingFrame : nil
+                        frames.trailing.width > 0
+                            ? frames.trailing : nil
                     }) })
         }
     }
