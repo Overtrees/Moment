@@ -618,20 +618,22 @@ extension AuditMdRunner {
                                 .beginningOfDocument,
                             offset: pLoc + 3),
                            let tr = tv.textRange(
-                            from: p0, to: p1),
-                           let rect = tv
-                            .selectionRects(for: tr)
-                            .map(\.rect)
-                            .filter { $0.width > 0 }
-                            .first {
-                            let win = tv.convert(
-                                rect, to: nil)
-                            self.log("wraptap target2"
-                                + " plain x="
-                                + "\(Int(win.midX))"
-                                + " y="
-                                + "\(Int(win.midY))")
-                            self.mhbDump()
+                            from: p0, to: p1) {
+                            let rect = tv
+                                .selectionRects(for: tr)
+                                .map(\.rect)
+                                .filter { $0.width > 0 }
+                                .first
+                            if let rect {
+                                let win = tv.convert(
+                                    rect, to: nil)
+                                self.log("wraptap target2"
+                                    + " plain x="
+                                    + "\(Int(win.midX))"
+                                    + " y="
+                                    + "\(Int(win.midY))")
+                                self.mhbDump()
+                            }
                         }
                     }
                     if let pr = plainCaretRanges[want],
