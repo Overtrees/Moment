@@ -146,7 +146,6 @@ enum DiagCoverage {
                     "MomentSimSelfVerify.swift",
                     "MomentSimBridgeScenes.swift",
                     "MomentSimSubpageAudit.swift",
-                    "MomentSimExistingBlock.swift",
                     "MomentSimLineXB.swift"],
             surfaces: ["home.view", "home.row",
                        "home.sublist",
