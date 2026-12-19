@@ -143,6 +143,7 @@ extension ListView {
 
     /// 空态就绪门单点（SB-9 普查口径）：空态呈现
     /// 与揭示触发共用同一判据，勿再散写。
+    @ViewBuilder
     private func gridSublist(group: MemoGroup, kind: String,
                              memos: [MemoItem]) -> some View {
         let key = "\(group.id)-\(kind)"
