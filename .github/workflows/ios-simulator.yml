@@ -614,11 +614,16 @@ jobs:
             }
             swipe_lr() {
               # $1=距离 $2=时长(可空) $3=起滑右偏
-              # (可空，缺省 dist/2)：自卡内起滑向
+              # (可空，缺省 60)：自卡内起滑向
               # 左，旋转映射回落。起滑须钳入靶卡
               # 内（过拖 340 对称起滑越卡缘落邻卡）。
               local dist=$1 dur=$2
-              local soff=${3:-$((dist/2))}
+              # 起滑右偏钳 60：dist/2 对 260 距
+              # 为 130，横屏三列卡半宽约 112，
+              # 起滑落卡间隙被桥选邻卡（191 固
+              # 定包实证 reveal 错卡致 pin 验
+              # 超时）；60 恒在靶卡内。
+              local soff=${3:-60}
               for rot in win win win rotA rotB; do
                 if [ "$WW" -le "$WH" ] && [ "$rot" != "win" ]; then break; fi
                 case $rot in

@@ -595,17 +595,47 @@ final class PdfMaker: NSObject, WKNavigationDelegate {
             var renderer = makeRenderer()
             if content.height + 2
                 <= Self.pageHeightCap {
-                for _ in 0..<3 {
+                // 先倍增探单页纸面高上界，再二分
+                // 收敛到最小单页纸面：只倍增会把
+                // 纸面放大到打印内容高近两倍（页
+                // 眉区判读与 OCR 缩放随之漂移，
+                // 191 固定包实证），最小单页纸面
+                // ≈ 打印内容高才是目标几何。
+                var lo = pageH
+                var hi: CGFloat? = nil
+                for _ in 0..<4 {
                     let n = renderer.numberOfPages
                     if n <= 0 { break }
                     if rawPages == 0 { rawPages = n }
-                    if n == 1 { break }
+                    if n == 1 { hi = pageH; break }
+                    lo = pageH
                     pageH = min(pageH * CGFloat(n),
                                 Self.pageHeightCap)
                     renderer = makeRenderer()
                     if pageH >= Self.pageHeightCap {
+                        if renderer.numberOfPages
+                            == 1 {
+                            hi = pageH
+                        }
                         break
                     }
+                }
+                if let hiBound = hi {
+                    var hiV = hiBound
+                    for _ in 0..<8 {
+                        if hiV - lo <= 2 { break }
+                        let mid = (lo + hiV) / 2
+                        pageH = mid
+                        renderer = makeRenderer()
+                        if renderer.numberOfPages
+                            == 1 {
+                            hiV = mid
+                        } else {
+                            lo = mid
+                        }
+                    }
+                    pageH = hiV
+                    renderer = makeRenderer()
                 }
             }
             pages = renderer.numberOfPages
