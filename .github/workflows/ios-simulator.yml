@@ -823,7 +823,10 @@ jobs:
               echo "$C" | awk '{print $3}' > /tmp/list-btnw.txt
               echo "LISTSWIPE btnw=$(cat /tmp/list-btnw.txt)"
               if [ -n "$C" ]; then
-                CX=$(echo "$C" | awk '{print $1}'); CY=$(echo "$C" | awk '{print $2}')
+                # AX 命中多为钮下标签文本（中心低于
+                # 钮体）；点按纵坐标认行中心钮体，
+                # 横坐标认 AX 标签中心。
+                CX=$(echo "$C" | awk '{print $1}'); CY=$TY
               else
                 # 原生 swipeActions 按钮在 AX 树中
                 # 只以行 custom_actions 暴露、无
