@@ -2,6 +2,7 @@
 
 > 状态：证据层历史记录 · 适用端 iOS · 最近核对 2026-12-09 ·
 > 基线 d0aaee63（main）· 分支 fix/duo-folded-immersive
+> 结论状态：已被 docs/reports/fix_duo_unfolded_portrait_rail_20261218.md 取代
 
 ## 用户问题
 

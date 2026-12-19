@@ -2,6 +2,7 @@
 
 > 状态：证据层记录 · 适用端 iOS · 最近核对 2026-12-09 ·
 > 基线 main 71f7e02c · 分支 fix/ipad-codeblock-verify（未合 main）
+> 结论状态：历史证据
 
 设备：Revyl 模拟器 iPad Pro 13-inch (M4) / iOS 26.2
 （1032×1376pt，竖屏）。构建：Revyl 云构建

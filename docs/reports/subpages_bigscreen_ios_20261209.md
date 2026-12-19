@@ -4,6 +4,7 @@
 > 分支 fix/subpages-bigscreen-ios（不合 main）·
 > 提交 0a58b0da + 861d2e1d（+ 本报告笔）
 > 卡块冻结零触碰。
+> 结论状态：已被 docs/reports/fix_subpage_rail_center_20261218.md 取代
 
 ## 定因（通读 + iPad 实测）
 

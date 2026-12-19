@@ -2,6 +2,7 @@
 
 > 状态：证据层记录 · 适用端 iOS · 基线 main 97d5bb87 ·
 > 分支 fix/recycle-empty-grid（不合 main）· 卡块冻结零触碰。
+> 结论状态：已被 docs/reports/fix_subpage_rail_center_20261218.md 取代
 
 ## 定因
 
