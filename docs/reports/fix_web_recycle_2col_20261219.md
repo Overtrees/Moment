@@ -30,7 +30,7 @@
 - verify_rustweb §39 增锁：空态网格 CSS frag + rsx 空类 frag。
 - verify_rustweb ALL PASS（首轮 §51 因 shell PATH 无 cargo 假红，补 PATH 重跑全绿）。
 - 合入 `2c68c725`→main `5f15c81d` 已推送；部署戳 `72438a7ffc`（天气双 key 注入核对 matches），verify_live 字节全等、L1 37/39：`probe_recycle_bin` 单跑 ALL PASS（整档期导航抖动假红），`probe_idb_split` 前归档 112719268b 双跑同红（本机 WebKit 环境红，已登记 `tests/l1_known_red.txt`）。
-- 并行线 AO/AP 随后部署戳 `137030090d`（含本修复）；该戳 verify_live 复验结果见提交记录回填。
+- 并行线 AO/AP 随后部署戳 `137030090d`（含本修复，wasm 内 `recycle-body.empty` 在位）；verify_live(137030090d) 字节全等、双 key matches，L1 38/39：`probe_recycle_bin` PASS；`probe_idb_split` 转绿（基线 drift，该探针本机双向抖动，登记保留）；`probe_storage_mode` 整档红、单跑复跑 ALL PASS（多页接管时序抖动假红，与本修复面无关）。产品真红 0。
 
 ## 五、真机终判点
 
