@@ -357,6 +357,35 @@ pub(super) fn MenuLayer(
     let menu_closing_state = *menu_closing.read();
     let export_open = *show_export.read();
     let export_is_closing = *export_closing.read();
+    // 单文件 MD 体积引导（线 AO）：面板打开时经
+    // core 估算单源判定，MD 行明细文案据此引导
+    // 资产包；判定记 Diag 决策行。
+    let mut md_recommend = use_signal(|| false);
+    {
+        let doc_sig = doc;
+        use_effect(move || {
+            if *show_export.read() {
+                let d = doc_sig.read().clone();
+                spawn(async move {
+                    let (bytes, recommend) =
+                        crate::editor::export::md_single_file_recommend(&d).await;
+                    crate::diag::log(
+                        "EDIT",
+                        &format!(
+                            "export md estimate bytes={bytes} recommend={} src=export",
+                            if recommend { "bundle" } else { "single" }
+                        ),
+                    );
+                    md_recommend.set(recommend);
+                });
+            }
+        });
+    }
+    let md_detail_text = crate::i18n::t(if *md_recommend.read() {
+        "export.md_large_detail"
+    } else {
+        "export.md_detail"
+    });
     // 全关关闭中（遮挡续修）：命中即刻释放——遮罩在卸载
     // 计时落定前不再拦截点按，计时停摆也锁不住页面；回
     // 菜单的关闭不释放（菜单仍在场，遮罩归菜单所有）。
@@ -758,7 +787,7 @@ pub(super) fn MenuLayer(
                                     span { class: "export-badge", "MD" }
                                     span { class: "export-copy",
                                         span { class: "export-label", "{crate::i18n::t(\"export.md\")}" }
-                                        span { class: "export-detail", "{crate::i18n::t(\"export.md_detail\")}" }
+                                        span { class: "export-detail", "{md_detail_text}" }
                                     }
                                     span { class: "export-chevron", "›" }
                                 }

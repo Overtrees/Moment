@@ -582,14 +582,9 @@ fn export_gallery_ids(node: &Node) -> Vec<String> {
         .collect()
 }
 
-/// 收集文档引用的全部附件并解析为 data: URL（IDB 字节 +
-/// manifest 的 name/type）。缺失字节的附件不入表，渲染侧走
-/// 原版的占位/纯文本口径。
-pub(crate) async fn collect_export_files(
-    doc: &[Node],
-    manifest_raw: &str,
-) -> std::collections::HashMap<String, ExportFile> {
-    let manifest: Value = serde_json::from_str(manifest_raw).unwrap_or(Value::Null);
+/// 文档引用附件 id 全集（导出收集与体积估算共
+/// 用单点）：文件承载块 + 画廊条目，去重保序。
+fn export_doc_file_ids(doc: &[Node]) -> Vec<String> {
     let mut ids: Vec<String> = Vec::new();
     let mut push_id = |id: Option<String>| {
         if let Some(id) = id {
@@ -615,6 +610,57 @@ pub(crate) async fn collect_export_files(
             _ => {}
         }
     }
+    ids
+}
+
+/// 单文件 MD 体积引导（线 AO）：core 估算单源
+/// + 谓词，字节数只读 Blob 大小不读字节本体；
+/// 序列化失败回 (0,false) 并记 Diag（无引导
+/// 回落不静默）。
+pub(crate) async fn md_single_file_recommend(doc: &[Node]) -> (u64, bool) {
+    md_single_file_recommend_docs(&[doc.to_vec()]).await
+}
+
+/// 多篇版（多选面板）：选中篇合计估算（合并形
+/// 逐篇内嵌同口径，core 走查对文档数组同认）。
+pub(crate) async fn md_single_file_recommend_docs(
+    docs: &[Vec<Node>],
+) -> (u64, bool) {
+    let mut sizes: std::collections::HashMap<String, u64> =
+        std::collections::HashMap::new();
+    for doc in docs {
+        for id in export_doc_file_ids(doc) {
+            if sizes.contains_key(&id) {
+                continue;
+            }
+            if let Some(blob) = crate::persist::get_attachment_blob(&id).await {
+                sizes.insert(id, crate::blobio::blob_size(&blob) as u64);
+            }
+        }
+    }
+    let doc_value = match serde_json::to_value(docs) {
+        Ok(v) => v,
+        Err(e) => {
+            crate::diag::log(
+                "EXPORT",
+                &format!("export md estimate serialize err {e:?} src=export"),
+            );
+            return (0, false);
+        }
+    };
+    let bytes = moment_core::estimate_single_file_md_bytes(&doc_value, &sizes);
+    (bytes, moment_core::md_recommend_bundle(bytes))
+}
+
+/// 收集文档引用的全部附件并解析为 data: URL（IDB 字节 +
+/// manifest 的 name/type）。缺失字节的附件不入表，渲染侧走
+/// 原版的占位/纯文本口径。
+pub(crate) async fn collect_export_files(
+    doc: &[Node],
+    manifest_raw: &str,
+) -> std::collections::HashMap<String, ExportFile> {
+    let manifest: Value = serde_json::from_str(manifest_raw).unwrap_or(Value::Null);
+    let ids = export_doc_file_ids(doc);
     let mut out = std::collections::HashMap::new();
     for id in ids {
         let entry = manifest
@@ -1837,7 +1883,7 @@ mod tests {
         );
         assert_eq!(
             md,
-            "# 列表实测\n\n1. 甲项\n2. 乙项\n3. 丙项\n\n- 父项**粗体**与[链接](https://example.com)\n  - 子项一\n  - 子项二\n- 次项\n"
+            "\u{feff}# 列表实测\n\n1. 甲项\n2. 乙项\n3. 丙项\n\n- 父项**粗体**与[链接](https://example.com)\n  - 子项一\n  - 子项二\n- 次项\n"
         );
     }
 
@@ -1879,7 +1925,7 @@ mod tests {
         );
         assert_eq!(
             md,
-            "# 列表实测\n\n3. 甲项\n4. 乙项\n5. 丙项\n\n1. 外层\n   5. 内一\n   6. 内二\n"
+            "\u{feff}# 列表实测\n\n3. 甲项\n4. 乙项\n5. 丙项\n\n1. 外层\n   5. 内一\n   6. 内二\n"
         );
         // 无 start 存量节点：序列化不回写多余字段、导出按 1
         let plain: Vec<Node> = serde_json::from_str(
@@ -1892,7 +1938,7 @@ mod tests {
         assert!(!back2.contains("start"), "phantom start written: {back2}");
         assert!(!back2.contains("attrs"), "phantom attrs written: {back2}");
         let md2 = memo_to_markdown("", &plain, &std::collections::HashMap::new(), "{}");
-        assert_eq!(md2, "1. 首项\n");
+        assert_eq!(md2, "\u{feff}1. 首项\n");
     }
 
     /// E-17 ① HTML 导出：start>1 出 <ol start="N">（marked
@@ -1953,7 +1999,7 @@ mod tests {
         let md = memo_to_markdown("", &doc, &std::collections::HashMap::new(), "{}");
         assert_eq!(
             md,
-            "```\nlet s = \"``\";\nlet t = 1;\n```\n\n````\n内含 ``` 围栏\n````\n"
+            "\u{feff}```\nlet s = \"``\";\nlet t = 1;\n```\n\n````\n内含 ``` 围栏\n````\n"
         );
     }
 
@@ -1977,7 +2023,7 @@ mod tests {
         let md = memo_to_markdown("", &doc, &std::collections::HashMap::new(), "{}");
         assert_eq!(
             md,
-            "> [!WARNING]\n> 小心\n> 两行\n\n> [!TIP]\n> 诀窍\n\n> [!IMPORTANT]\n> 重要\n\n> [!CAUTION]\n> 警示\n\n> [!NOTE]\n> 未知变体\n\n> [!NOTE]\n> 缺失变体\n"
+            "\u{feff}> [!WARNING]\n> 小心\n> 两行\n\n> [!TIP]\n> 诀窍\n\n> [!IMPORTANT]\n> 重要\n\n> [!CAUTION]\n> 警示\n\n> [!NOTE]\n> 未知变体\n\n> [!NOTE]\n> 缺失变体\n"
         );
     }
 
@@ -1995,7 +2041,7 @@ mod tests {
         )
         .unwrap();
         let md = memo_to_markdown("", &doc, &std::collections::HashMap::new(), "{}");
-        assert_eq!(md, "```\nlet x = 1;\n```\n\n> [!NOTE]\n> 提示\n");
+        assert_eq!(md, "\u{feff}```\nlet x = 1;\n```\n\n> [!NOTE]\n> 提示\n");
     }
 
     /// E-17 ② 补充：列表项内其余行内标记的源形折回——斜 *、
@@ -2026,7 +2072,7 @@ mod tests {
         );
         assert_eq!(
             md,
-            "- *斜*~~删~~`码`[链](<https://example.com/a(b)>)\n"
+            "\u{feff}- *斜*~~删~~`码`[链](<https://example.com/a(b)>)\n"
         );
     }
 

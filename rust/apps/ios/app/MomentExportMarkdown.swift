@@ -60,6 +60,49 @@ enum ExportMarkdown {
         return out
     }
 
+    /// 单文件体积引导（线 AO）：core 估算单源
+    /// （mdSingleFileEstimateJson，阈值与谓词在
+    /// core），本面只注入块 JSON 与附件字节数
+    /// 表。估算失败按无引导回落并记决策行（不
+    /// 静默）；判定行带 src 分面。
+    /// 编辑页单篇入口（面板呈现时评估，src=export）。
+    static func recommendBundle(editor: EditorModel) -> Bool {
+        recommendBundle(
+            docs: [editor.blocks.map { $0.flushedNode() }],
+            library: editor.library, src: "export")
+    }
+
+    static func recommendBundle(
+        docs: [[[String: Any]]],
+        library: Library,
+        src: String
+    ) -> Bool {
+        guard let docJson = jsonString(docs),
+              let sizesJson = library.attachmentSizesJson()
+        else {
+            DiagLog.shared.log(.error,
+                "EXPORT md estimate inject failed src=\(src)")
+            return false
+        }
+        let out = mdSingleFileEstimateJson(
+            docJson: docJson, sizesJson: sizesJson)
+        guard let data = out.data(using: .utf8),
+              let obj = try? JSONSerialization.jsonObject(
+                with: data) as? [String: Any],
+              let bytes = obj["bytes"] as? NSNumber,
+              let recommend = obj["recommendBundle"] as? Bool
+        else {
+            DiagLog.shared.log(.error,
+                "EXPORT md estimate core rejected src=\(src)")
+            return false
+        }
+        DiagLog.shared.log(.info,
+            "EXPORT md estimate bytes=\(bytes.int64Value)"
+            + " recommend=\(recommend ? "bundle" : "single")"
+            + " src=\(src)")
+        return recommend
+    }
+
     /// 资产包清单（线 AM）：core 单源出正文 +
     /// 资产表（相对引用、内容哈希稳定名、去重），
     /// 本面只做平台注入与 JSON 解包。失败回 nil

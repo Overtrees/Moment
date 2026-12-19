@@ -212,7 +212,10 @@ enum BridgeExportProbe {
            ExportHtml.document(ctx: ctxBg)
                .contains("export-bg"))
         // ── MD 面 ──
-        ck("md_title", md.hasPrefix("# 探针标题"))
+        // 线 AO：文件头恒 UTF-8 BOM（编码可探
+        // 测），标题紧随 BOM。
+        ck("md_title", md.hasPrefix("\u{FEFF}# 探针标题"))
+        ck("md_bom", md.utf8.starts(with: [0xEF, 0xBB, 0xBF]))
         // MD 无 meta 属格式形态（Web memo_to_
         // markdown 同式：# 标题 + 块、无副行）——
         // 锁定缺失为设计、防误补。
@@ -304,6 +307,10 @@ enum BridgeExportProbe {
         // fidelity_20261205）：判读本体迁夹具
         // 文件 mdChecks（本文件体量锁分工）。
         mdChecks(ck: { n, p in ck(n, p) })
+        // ── MD 大文件面（线 AO）：6×约 3MB 合成
+        // 图经真导出链——行长有界/BOM/体积引导
+        // 判定/耗时上限（行为锁，不锁折行宽）。
+        largeChecks(ck: { n, p, d in ck(n, p, d) })
         // ── PDF 面（实制；PdfMaker 须自持到回调
         // ——静态位保留、完成即清） ──
         // 二分对照矩阵（2026-12-04 组版追加）：

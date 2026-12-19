@@ -1109,6 +1109,38 @@ pub fn export_markdown_json(
 
 }
 
+/// 单文件 MD 体积估算（线 AO 面板引导单源）：
+/// core `estimate_single_file_md_bytes` +
+/// `md_recommend_bundle` 为唯一实现。doc_json
+/// 为块 JSON 数组串；sizes_json 为 fid → 字节
+/// 数对象串（平台 attachmentSizesJson 同形，
+/// 只读长度不取字节）。回 JSON
+/// `{bytes, recommendBundle}`；任一入参非法
+/// 回空串（门面按无引导回落并记 Diag）。
+#[uniffi::export]
+pub fn md_single_file_estimate_json(
+    doc_json: String,
+    sizes_json: String,
+) -> String {
+    let Ok(doc) =
+        serde_json::from_str::<serde_json::Value>(&doc_json)
+    else {
+        return String::new();
+    };
+    let Ok(sizes) = serde_json::from_str::<
+        std::collections::HashMap<String, u64>,
+    >(&sizes_json) else {
+        return String::new();
+    };
+    let bytes =
+        moment_core::estimate_single_file_md_bytes(&doc, &sizes);
+    serde_json::json!({
+        "bytes": bytes,
+        "recommendBundle": moment_core::md_recommend_bundle(bytes),
+    })
+    .to_string()
+}
+
 /// MD 资产包导出单源直出（线 AM）：core
 /// `memo_to_markdown_asset_bundle_prefixed` 为唯一
 /// 实现。回 JSON `{markdown, assets:[{path, name,
@@ -2341,7 +2373,8 @@ mod tests {
                 ""
             );
         }
-        // 空文档合法面恒一换行，与失败空串可区分。
+        // 空文档合法面恒 BOM+一换行（线 AO），与
+        // 失败空串可区分。
         assert_eq!(
             super::export_markdown_json(
                 "".into(),
@@ -2350,7 +2383,36 @@ mod tests {
                 "{}".into(),
                 "{}".into(),
             ),
-            "\n"
+            "\u{feff}\n"
+        );
+    }
+
+    #[test]
+    fn md_single_file_estimate_ffi_contract() {
+        // 线 AO：估算 JSON 与 core 面同谓词；非法
+        // 入参回空串。
+        let doc = serde_json::json!([
+            {"type":"image","attrs":{"fileId":"a"}},
+            {"type":"image","attrs":{"fileId":"a"}},
+            {"type":"image","attrs":{"fileId":"a"}},
+            {"type":"image","attrs":{"fileId":"a"}},
+            {"type":"image","attrs":{"fileId":"a"}},
+            {"type":"image","attrs":{"fileId":"a"}}
+        ]);
+        let got = super::md_single_file_estimate_json(
+            doc.to_string(),
+            "{\"a\":3500000}".into(),
+        );
+        let v: serde_json::Value =
+            serde_json::from_str(&got).unwrap();
+        assert_eq!(v["recommendBundle"], true, "{got}");
+        assert!(v["bytes"].as_u64().unwrap() > 10_000_000);
+        assert_eq!(
+            super::md_single_file_estimate_json(
+                "bad".into(),
+                "{}".into()
+            ),
+            ""
         );
     }
 
@@ -3167,7 +3229,9 @@ mod tests {
         // （27759）/ import_md_bundle_zip（34207）/
         // md_import_plan_zip_json（59264）三条，
         // 104→107，其余逐值不变（bindgen 重生 diff
-        // 纯新增实证）。
+        // 纯新增实证）。2026-12-19 线 AO 单文件
+        // 估算：新增 md_single_file_estimate_json
+        // （51711），107→108。
         unsafe {
             use crate::*;
             assert_eq!(uniffi_moment_ffi_checksum_func_md_classify(), 9200);
@@ -3237,6 +3301,7 @@ mod tests {
             assert_eq!(uniffi_moment_ffi_checksum_func_build_zip(), 63974);
             assert_eq!(uniffi_moment_ffi_checksum_func_export_markdown_json(), 6272);
             assert_eq!(uniffi_moment_ffi_checksum_func_export_markdown_asset_bundle_json(), 27759);
+            assert_eq!(uniffi_moment_ffi_checksum_func_md_single_file_estimate_json(), 51711);
             // 2026-12-09 行内原子一期 core：新增
             // inline_atom_md_line_children_json/
             // paragraph_sources_json 两条，94→96，
