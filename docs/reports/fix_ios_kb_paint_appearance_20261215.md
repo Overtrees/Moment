@@ -1,6 +1,7 @@
 # fix_ios_kb_paint_appearance（2026-12-15）
 
 > 状态：证据层历史记录（修复报告）· 适用端 iOS · 最近核对 2026-12-15
+> 结论状态：已被 docs/reports/fix_ios_kb_corner_white_20261216.md 取代
 
 用户真机（1.3.0/180）：编辑页深色切浅色，键盘左右上角背景遮挡残留深色条。
 

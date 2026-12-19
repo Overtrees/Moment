@@ -1,6 +1,7 @@
 # 全面排查第二轮 · 编辑器线审计（只审计，未改代码）
 
 > 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+> 结论状态：已被 docs/reports/editor_full_audit_20261211.md 取代
 
 
 - 基线：HEAD 17d3c79；原生 `rust/apps/ios/app/MomentApp.swift` 13773 行；Web 真源 = 现行 `rust/apps/web`（styles/editor.css、styles/tokens.css、src/blocks.rs、src/editor/render.rs、src/editor/js/editor.js、src/editor/hooks/）。

@@ -1,6 +1,7 @@
 # iOS 键盘圆角外露根页面色统一根治（2026-12-14）
 
 > 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。
+> 结论状态：已被 docs/reports/fix_ios_kb_corner_white_20261216.md 取代
 
 状态：已落码分支 fix/ios-keyboard-corner，未合 main；模拟器景已入 audit 表待合流整档 Actions；真机终判归用户。
 
