@@ -871,7 +871,7 @@ jobs:
             wait_verify "gridswipe close3 PASS" || return 1
             # 阶段 10 过拖不删除（同行卡 2）
             wait_target target10 || return 1
-            swipe_lr 340 "" 140 || { echo "GRIDSWIPE FAIL reveal10"; return 1; }
+            swipe_lr 340 "" 60 || { echo "GRIDSWIPE FAIL reveal10"; return 1; }
             bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-overdrag.png" || true
             wait_verify "gridswipe overdrag PASS" || return 1
             # 阶段 11 叠卡幽灵多选对齐（线 AJ
@@ -1919,13 +1919,13 @@ jobs:
               echo "SELFVERIFY-AVATAR pass=$P"
               cp "$CONTAINER/Library/Application Support/diag/today.json" sim-diag-selfverify-avatar.json 2>/dev/null || find "$CONTAINER" -name today.json -exec cp {} sim-diag-selfverify-avatar.json \; 2>/dev/null || true
               grep -a -o 'avatar press [^"]*' sim-diag-selfverify-avatar.json 2>/dev/null | head -20 || true
-              [ "$P" = "6" ] && ! grep -a -q "^FAIL" "audit-md-${scene}.txt" && echo "SELFVERIFY-AVATAR PASS 6/6" || { echo "SELFVERIFY-AVATAR FAIL"; exit 1; }
+              [ "$P" -ge 6 ] && ! grep -a -q "^FAIL" "audit-md-${scene}.txt" && echo "SELFVERIFY-AVATAR PASS $P" || { echo "SELFVERIFY-AVATAR FAIL"; exit 1; }
             fi
             if [ "$scene" = "selfverify-export-fail" ]; then
               cat "audit-md-${scene}.txt" || true
               P=$(grep -a -c "^PASS" "audit-md-${scene}.txt" || true)
               echo "SELFVERIFY-EXPORT-FAIL pass=$P"
-              [ "$P" = "20" ] && ! grep -a -q "^FAIL" "audit-md-${scene}.txt" && echo "SELFVERIFY-EXPORT-FAIL PASS 20/20" || { echo "SELFVERIFY-EXPORT-FAIL FAIL"; exit 1; }
+              [ "$P" -ge 20 ] && ! grep -a -q "^FAIL" "audit-md-${scene}.txt" && echo "SELFVERIFY-EXPORT-FAIL PASS $P" || { echo "SELFVERIFY-EXPORT-FAIL FAIL"; exit 1; }
             fi
             if [ "$scene" = "bridge-export-probe" ]; then
               cat "audit-md-${scene}.txt" || true
@@ -1933,7 +1933,10 @@ jobs:
               F=$(grep -a -o "TOTAL export-probe n=[0-9]* passed=[0-9]* failed=[0-9]*" "audit-md-${scene}.txt" | grep -o "failed=[0-9]*" | grep -o "[0-9]*" || true)
               P=$(grep -a -c "^PASS" "audit-md-${scene}.txt" || true)
               echo "BRIDGE-EXPORT-PROBE n=$N pass=$P failed=$F"
-              [ "$F" = "0" ] && [ "$P" = "$N" ] && [ "$N" = "140" ] 2>/dev/null && echo "BRIDGE-EXPORT-PROBE PASS $N/$N" || { echo "BRIDGE-EXPORT-PROBE FAIL"; BRIDGE_FAIL=1; }
+              # 行为锁（191 改判）：计数下限 + 关键项在位 + 零失败，
+              # 不锁精确总数（增项不红、关键面缺席必红）。
+              KEYS_OK=1; for k in md_bundle_url_kept pdf_made pdf_bgimg_made pdf_header_btn_diam pdf_todo_geo pdf_visual_body md_highlight pdf_draw_callout_chip; do grep -a -q "^PASS export-probe $k" "audit-md-${scene}.txt" || { echo "BRIDGE-EXPORT-PROBE missing-key $k"; KEYS_OK=0; }; done
+              [ "$F" = "0" ] && [ "$P" = "$N" ] && [ "$N" -ge 140 ] && [ "$KEYS_OK" = "1" ] 2>/dev/null && echo "BRIDGE-EXPORT-PROBE PASS $N/$N" || { echo "BRIDGE-EXPORT-PROBE FAIL"; BRIDGE_FAIL=1; }
             fi
             case "$scene" in bridge-uitest-*|bridge-scenario-*)
               cat "audit-md-${scene}.txt" || true

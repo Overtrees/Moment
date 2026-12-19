@@ -639,7 +639,7 @@ python3 ~/workspace/custom-connectors/custom.moment-bridge/bin/client.py call-to
   `scenarios_run` 发起，结果走 `scenarios_get_result`。
 - `snapshot_restore_drill` 须显式 `armRestore: true`
   武装才执行恢复，未武装只做演练判读。
-- `export_probe` 为导出保真探针，现行 **140 项**（线 AM 增 md_bundle 资产包六项；线 AK 增 html_corner_radius 等几何面；线 Y 增 pdf_long_tail_visual），
+- `export_probe` 为导出保真探针，现行 **140 项起**（CI 行为锁：下限 140 + 关键项在位 + 零失败，不锁精确总数；线 AM 增 md_bundle 资产包六项；线 AK 增 html_corner_radius 等几何面；线 Y 增 pdf_long_tail_visual），
   每版装机后全项跑（见 8.6 发布 E2E 清单）；日常只在
   导出面改动时按 html/md/pdf 收窄，由
   `tests/run_ios_scenarios.sh` 点名。
@@ -818,7 +818,7 @@ config 逐字节 + 其余文件 md5 + sw VERSION + 天气 key 仓外
   （search/weather×浅/深）全量像素账；push 核心景
   复用扫描（B1′/B2′）与路径触发三景不替代出包
   固定包。判据见 §8.18.5。
-- **装机后一趟**：`export_probe` 全项（现行 140 项）
+- **装机后一趟**：`export_probe` 全项（现行 140 项起）
   + 核心桥景 `md_dual_state` / `md_dual_state_cycles` /
   `hashtag_pill_roundtrip` / `enter_split` /
   `editor_selection_crossline`；调用法见 5.4，

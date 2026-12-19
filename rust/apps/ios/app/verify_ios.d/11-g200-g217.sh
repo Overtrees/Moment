@@ -2404,6 +2404,7 @@ md = rd("MomentExportMarkdown.swift")
 probe = rd("MomentBridgeExportProbe.swift") \
     + rd("MomentBridgeExportProbePdf.swift") \
     + rd("MomentBridgeExportProbePixel.swift") \
+    + rd("MomentBridgeExportProbeHeader.swift") \
     + rd("MomentBridgeExportProbeBg.swift") \
     + rd("MomentBridgeExportProbeFixture.swift") \
     + rd("MomentBridgeExportFailProbe.swift")
@@ -2746,7 +2747,7 @@ def need(name, cond):
 # 123.md §二；其后 SZ216 拆分 RunSpan 入
 need("GH219-1 file", len(hint) > 1000)
 need("GH219-1 build-count",
-     build.count("MomentGestureHint.swift") == 265)  # fix_release191 SZ216拆MomentBridgeExportFailProbe入册增一遍 264→265；fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册增一遍 260→261；线W入册 MomentSimKbEmptyTail+MomentSimWatchdog+MomentLibraryWatchdog+MomentEditorRunLayoutFill 251→255；SZ216拆MomentSimBgColorHold入册 250→251；SZ216拆MomentSimKbSlashInsert入册 249→250；线N入册 247→249；合流 1.3.8 SZ216 拆 MomentHomeGridEmpty+线M MomentSimHomeGrid 入册 233→235（此前自验批入册 232→233）
+     build.count("MomentGestureHint.swift") == 267)  # fix_release191 SZ216拆MomentBridgeExportProbeHeader入册增一遍 266→267；fix_release191 SZ216拆MomentExportSharePreview入册增一遍 265→266；fix_release191 SZ216拆MomentBridgeExportFailProbe入册增一遍 264→265；fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册增一遍 260→261；线W入册 MomentSimKbEmptyTail+MomentSimWatchdog+MomentLibraryWatchdog+MomentEditorRunLayoutFill 251→255；SZ216拆MomentSimBgColorHold入册 250→251；SZ216拆MomentSimKbSlashInsert入册 249→250；线N入册 247→249；合流 1.3.8 SZ216 拆 MomentHomeGridEmpty+线M MomentSimHomeGrid 入册 233→235（此前自验批入册 232→233）
 need("GH219-1 build-obj",
      build.count("gesture_hint.o") == 2)
 need("GH219-1 build-primary",
@@ -3309,9 +3310,9 @@ fi
 echo "[234b] PDF 长文档尺寸落定（fix_pdf_longdoc_settle，2026-12-04：0.9.112 装机实报长篇导出直接失败——Diag 原因行「PDF make create failed: empty content size」定层：didFinish 同步单读 contentSize、长文档首布局未落定恒读 0；改判落定等待（挂窗后轮询至连续两读不变、有界超时、末值续行），量测读落定值与 AGENTS 量测纪律同型；探针补长文档夹具一例（短夹具布局早落定、竞态不显形））"
 # PR234-7 尺寸落定等待机制（2026-12-09 超限分割改判：落定出口
 # render→settled 分流；等待入口 + 轮询 + 稳定判据 + 拍数上限 + settle 读数入决策记行；
-# contentSize 读取收敛轮询单点、didFinish 直读形态清零）
+# contentSize 读取收敛轮询单点、didFinish 直读形态清零；191 SZ216 拆 MomentExportSharePreview 后本文件 contentSize 读取 2→1、分享预览面读取随迁新文件）
 if census @f MomentExportPdf.swift 'beginSettle' P 'settlePoll' P 'settleMaxTicks' P 'settleStable' P \
-   'settled(wv, content: settleLast)' P 'settle=' P 'wv.scrollView.contentSize' =2 'didFinish' '>=1'; then
+   'settled(wv, content: settleLast)' P 'settle=' P 'wv.scrollView.contentSize' =1 'didFinish' '>=1'; then
   ok "PR234-7 尺寸落定等待（轮询单点 + 稳定判据 + 有界上限 + settle 读数）"
 else
   bad "PR234-7 尺寸落定等待缺件"
@@ -3519,7 +3520,7 @@ if census @f MomentExportStyles.swift 'container-type:inline-size' P '%.4fcqw' P
    '.todo-check{grid-area:1/1;position:relative}' P '[0-9]vw' =0 'position:absolute;left:50%;top:50%' =0 @f \
    MomentExportHtml.swift 'container-type:inline-size' P @f MomentExportBlocks.swift 'todo-check' P @f \
    MomentBridgeExportProbePixel.swift 'pdf_todo_checked_glyph' P 'pdf_todo_unchecked_hollow' P \
-   'pdf_header_back_left' P @f MomentBridgeExportProbePixel.swift 'todoRowDiameter' P @f \
+   'todoRowDiameter' P @f MomentBridgeExportProbeHeader.swift 'pdf_header_back_left' P 'pdf_header_btn_diam' P @f \
    MomentBridgeExportProbe.swift 'pdfTodoPixelChecks' P; then
   ok "PR234-28 打印面 cqw 量尺 + 待办绘画序 + 像素/页眉/圆径判读落位"
 else
@@ -5030,7 +5031,7 @@ for code in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
 # primary 补登 + SZ216 拆 RunPaste/WidthCappedLayout 入册：206→209；
 # 第六合流 MdFace/IOS27 入册各增一遍 + AppIntents const-values 抽取遍：209→212；子页大屏批 SubpageLayout 入册 + DuoRail 补登：212→214；SZ216 拆 MomentEditorHeaderCapsule 入册增一遍：214→215；2026-12-12 四支合流 MomentSimNext 入册：215→216。
 need("MS218-8 passes",
-     sh.count("swift-frontend -frontend -c") == 268)  # fix_release191 SZ216拆MomentBridgeExportFailProbe入册增一遍 267→268；fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册增一遍 261→262；线AD SZ216拆MomentSimSettle 入册增一遍 260→261；线AE2 MomentExportPdfDrawMd 入册增一遍 259→260；线Y SZ216 拆 BridgeScenes 入册增一遍 258→259；线W入册增四遍 254→258；SZ216拆MomentSimBgColorHold入册增一遍 253→254；SZ216拆MomentSimKbSlashInsert入册增一遍 252→253；线N入册增两遍 250→252；合流 1.3.8 SZ216 拆 MomentHomeGridEmpty+线M MomentSimHomeGrid 入册增两遍 236→238；此前自验批入册增一遍 235→236
+     sh.count("swift-frontend -frontend -c") == 270)  # fix_release191 SZ216拆MomentBridgeExportProbeHeader入册增一遍 269→270；fix_release191 SZ216拆MomentExportSharePreview入册增一遍 268→269；fix_release191 SZ216拆MomentBridgeExportFailProbe入册增一遍 267→268；fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册增一遍 261→262；线AD SZ216拆MomentSimSettle 入册增一遍 260→261；线AE2 MomentExportPdfDrawMd 入册增一遍 259→260；线Y SZ216 拆 BridgeScenes 入册增一遍 258→259；线W入册增四遍 254→258；SZ216拆MomentSimBgColorHold入册增一遍 253→254；SZ216拆MomentSimKbSlashInsert入册增一遍 252→253；线N入册增两遍 250→252；合流 1.3.8 SZ216 拆 MomentHomeGridEmpty+线M MomentSimHomeGrid 入册增两遍 236→238；此前自验批入册增一遍 235→236
 need("MS218-8 primary-multi",
      sh.count('-primary-file "$HERE/MomentHomeMultiSelect.swift"') == 1)
 need("MS218-8 primary-core",
@@ -7025,7 +7026,7 @@ need("RD253-49 todo-vcenter-glyph-anchor",
 # 无图回落裸 URL。负对照：HTML 出口不再直走
 # exportFile 裸分享（Panels 无 html 裸调用）。
 app253 = rd("MomentApp.swift")
-pdf253 = rd("MomentExportPdf.swift")
+pdf253 = rd("MomentExportPdf.swift") + rd("MomentExportSharePreview.swift")
 panels253 = rd("MomentEditorViewPanels.swift")
 multi253 = rd("MomentHomeMultiSelect.swift")
 need("RD253-48 html-share-preview",
@@ -9152,7 +9153,7 @@ need("EMPTYNOTE-8 diag-decision", "EDIT empty-new discard" in en and "EDIT empty
 scenes = src.get("MomentSimScenes.swift", "") + src.get("MomentSimEmptyNote.swift", "")
 need("EMPTYNOTE-9 sim-scene", '"empty-note"' in scenes and all(k in scenes for k in ["pristine-discard", "title-keep", "body-keep", "avatar-keep", "bg-keep", "edit-delete-discard", "tag-keep", "bgimg-keep", "undo-discard", "existing-keep"]) and scenes.count("empty-note ") >= 1)
 # EMPTYNOTE-10 遍数锚（线W入册增四遍 251→255；合流 1.3.8 SZ216 拆 MomentHomeGridEmpty+线M MomentSimHomeGrid 入册 233→235；此前自验批入册 232→233）
-need("EMPTYNOTE-10 build-register", build.count("MomentEmptyNote.swift") == 265 and build.count("MomentSimEmptyNote.swift") == 265 and '-primary-file "$HERE/MomentEmptyNote.swift"' in build and '-primary-file "$HERE/MomentSimEmptyNote.swift"' in build and '"$OUT/emptynote.o"' in build and '"$OUT/simemptynote.o"' in build)
+need("EMPTYNOTE-10 build-register", build.count("MomentEmptyNote.swift") == 267 and build.count("MomentSimEmptyNote.swift") == 267 and '-primary-file "$HERE/MomentEmptyNote.swift"' in build and '-primary-file "$HERE/MomentSimEmptyNote.swift"' in build and '"$OUT/emptynote.o"' in build and '"$OUT/simemptynote.o"' in build)
 need("EMPTYNOTE-12 startup-race", "startup deferred" in en and en.count("runEmptyNewNoteStartupCleanup()") >= 1)
 need("EMPTYNOTE-11 negative-existing", "emptyNewNote" not in src.get("MomentLibraryPersist.swift", "") and en.count("func closeSession") == 1)
 print("EMPTYNOTE FAIL: " + "; ".join(problems) if problems else "EMPTYNOTE OK")
@@ -9181,7 +9182,7 @@ sv = src.get("MomentSimSelfVerify.swift", "") + src.get("MomentSimBridgeScenes.s
 need("SELFVERIFY-1 scenes", all(k in scenes for k in ['"selfverify-dark"', '"selfverify-avatar"', '"selfverify-export-fail"', '"selfverify-editor-landscape"']) and all(k in sv for k in ["openSelfVerifyDarkScene", "openSelfVerifyAvatarScene", "openSelfVerifyExportFailScene", "openSelfVerifyEditorLandscapeScene"]))
 need("BRIDGESIM-1 scenes", all(k in scenes for k in ['"bridge-export-probe"', '"bridge-uitest-md-dual-state"', '"bridge-uitest-md-dual-state-cycles"', '"bridge-uitest-hashtag-pill"', '"bridge-uitest-enter-split"', '"bridge-scenario-selection-crossline"']) and all(k in sv for k in ["openBridgeExportProbeScene", "openBridgeUITestScene", "openBridgeScenarioScene", "UITestDriver.shared.begin", "BridgeExportProbe.run", "BridgeScenarioTools.run"]))
 need("BRIDGESIM-2 sim-build-flag", "-D MOMENT_BRIDGE_TESTS" in open("../../../../scripts/revyl-sim-build.sh", encoding="utf-8").read())
-need("SELFVERIFY-2 build-register", build.count("MomentSimSelfVerify.swift") == 265 and '-primary-file "$HERE/MomentSimSelfVerify.swift"' in build and '"$OUT/simselfverify.o"' in build and build.count("MomentSimBridgeScenes.swift") == 265 and '-primary-file "$HERE/MomentSimBridgeScenes.swift"' in build and '"$OUT/simbridgescenes.o"' in build)
+need("SELFVERIFY-2 build-register", build.count("MomentSimSelfVerify.swift") == 267 and '-primary-file "$HERE/MomentSimSelfVerify.swift"' in build and '"$OUT/simselfverify.o"' in build and build.count("MomentSimBridgeScenes.swift") == 267 and '-primary-file "$HERE/MomentSimBridgeScenes.swift"' in build and '"$OUT/simbridgescenes.o"' in build)
 need("SELFVERIFY-3 editor-form-singlepoint", "duo.homeForm == .duoRail" in src.get("MomentEditorHeader.swift", "") and "if duo.hasRail" not in src.get("MomentEditorHeader.swift", ""))
 need("SELFVERIFY-4 search-gap-token", "duo.kbCapsuleGap" in src.get("MomentHomeHeader.swift", ""))
 need("SELFVERIFY-5 export-rollback-asserts", all(k in sv for k in ["fallback-valid", "file-rollback", "lib-rollback", "inject-cleared", "success-control"]))

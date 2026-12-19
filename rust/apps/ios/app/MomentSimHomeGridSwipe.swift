@@ -385,8 +385,12 @@ extension ListView {
                         // open 决策行在位 + 钮径钳
                         // [50,66] + 揭示占卡宽比
                         // ≤42%（竖屏原生约 40%
-                        // 参照上限）+ 揭示宽 =
-                        // 钮径+18，四项同立才过。
+                        // 参照上限）+ 揭示宽与钮
+                        // 径差在 [8,30]（钮两侧留
+                        // 白有界；191 改判：旧等式
+                        // 钮径+18 锁设计令牌精确
+                        // 值、改锁留白行为区间），
+                        // 四项同立才过。
                         let m = multiSelect
                             .gridSwipeState(
                                 for: "sim-many-0")
@@ -398,9 +402,10 @@ extension ListView {
                            m.diameter >= 50,
                            m.diameter <= 66,
                            ratioPct <= 42,
-                           abs(m.revealW
-                               - m.diameter - 18)
-                               < 0.5 {
+                           m.revealW - m.diameter
+                               >= 8,
+                           m.revealW - m.diameter
+                               <= 30 {
                             lines.append(
                                 "gridswipe btnsize PASS"
                                 + " d="
