@@ -59,10 +59,10 @@
   阶段报告与设计稿都在此目录
 - `rust/apps/ios` — iOS 原生版（SwiftUI + UniFFI 接 moment-core，
   测试签名 ipa 分发）：app 源码与 build/verify/smoke 脚本同目录；
-  阶段回顾见 [`docs/retrospect-2026-11-21-27.md`](./docs/retrospect-2026-11-21-27.md)
+  阶段回顾见 [`docs/archive/retrospect/retrospect-2026-11-21-27.md`](./docs/archive/retrospect/retrospect-2026-11-21-27.md)
 - `rust/apps/sqlite-spike` — 阶段一 spike 已退役（2026-11-25 瘦身：
   代码删除，仅留 `SPIKE_REPORT.md`）
-- `docs/` — 现行文档（DOCS 总索引、WORKFLOW、五期阶段回顾、用户向三份）与证据层 reports/、归档层 archive/
+- `docs/` — 现行文档（DOCS 总索引、WORKFLOW、最近一期阶段回顾、用户向三份；旧五期回顾已归档 archive/retrospect/）与证据层 reports/、归档层 archive/
 - 过程性审计与确诊报告统一在 `docs/reports/`（索引见
   `docs/DOCS.md`）；仓库根只保留现行文档（README / CONTEXT /
   CHANGELOG / TESTING + 开发/设计/架构三规范）

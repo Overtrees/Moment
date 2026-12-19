@@ -101,6 +101,25 @@ EXEMPT_FILE_TOKEN = {
      "开发规范.md"),
     ("docs/reports/feat_web_scrolltrace_diag_20261205.md",
      "docs/reports/diag_web_bg_seam_redux_20261205.md"),
+    # 以下七条 2026-12-19 阶段回顾归档批登记：旧五期
+    # 回顾自 docs/ 根移入 docs/archive/retrospect/，
+    # 归档层治理文档所引为移位前时点路径、属历史
+    # 记录正文不回改（现行址 docs/archive/retrospect/
+    # 同名文件，索引见该目录 INDEX.md）。
+    ("docs/archive/docs-governance/audit_docs_coverage_20261202.md",
+     "docs/retrospect-2026-11-25-12-02.md"),
+    ("docs/archive/docs-governance/docs-restructure-plan-20261216.md",
+     "docs/retrospect-2026-11-21-27.md"),
+    ("docs/archive/docs-governance/docs-restructure-plan-20261216.md",
+     "docs/retrospect-2026-11-25-12-02.md"),
+    ("docs/archive/docs-governance/docs-restructure-plan-20261216.md",
+     "docs/retrospect-2026-12-02-03.md"),
+    ("docs/archive/docs-governance/docs-restructure-plan-20261216.md",
+     "docs/retrospect-2026-12-03-06.md"),
+    ("docs/archive/docs-governance/plan_docs_platform_split_20261202.md",
+     "docs/retrospect-2026-11-21-27.md"),
+    ("docs/archive/docs-governance/plan_docs_platform_split_20261202.md",
+     "docs/retrospect-2026-11-25-12-02.md"),
 }
 
 def exempt(rel, tok):
@@ -367,9 +386,6 @@ CUR_LAYER = [
     "docs/user/troubleshooting.md",
     "docs/user/guide.en.md", "docs/user/data-safety.en.md",
     "docs/user/troubleshooting.en.md",
-    "docs/retrospect-2026-11-21-27.md",
-    "docs/retrospect-2026-11-25-12-02.md",
-    "docs/retrospect-2026-12-03-06.md",
     "docs/retrospect-2026-12-17-19.md",
     "rust/apps/storage-worker/PHASE2_REPORT.md",
     "rust/apps/storage-worker/PHASE3_DESIGN.md",
@@ -380,9 +396,7 @@ CUR_LAYER = [
     "rust/apps/ios/app/icon-src/README.md",
     "rust/crates/core/tests/fixtures/README.md",
     "docs/REGISTRY_CHECKLIST.md",
-    "docs/retrospect-2026-12-02-03.md",
     "rust/apps/ios/tools/accord/README.md",
-    "docs/retrospect-2026-12-07-16.md",
 ]
 TOC_EXEMPT = {"docs/DOCS.md", "CHANGELOG.md"}
 H4_EXEMPT = {"DEVELOPMENT.md"}

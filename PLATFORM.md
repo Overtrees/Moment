@@ -96,7 +96,7 @@ core 常量），两端实现文档只引用、不另存一份数值。
 | 首页封面派生 | 同规异法 | 按文档数据序派生第一张自有图，规则同文 | 同规则；解码池/同桶口径为原生实现面 | `DESIGN.md` 五 |
 | 双栏 | 同规异法 | 一份有序文档 + 分界点，宽屏流式不跨栏 | 独立容器实现同行为口径（独立滚动/混排） | `ARCHITECTURE.md` 四；`DESIGN.md` 四 |
 | 安全区与视口 | 同规异法 | 运行时 `env(safe-area-inset-*)` 取值，100dvh 路线已否决 | 系统 safe area 接口运行时取值 | `DESIGN.md` 七；`DEVELOPMENT.md` 一 |
-| 状态栏明暗 | 分治 | theme-color 面承载（开屏期缺席、交接拍 claim） | 带下亮度采样 + 根 VC 答 preferredStatusBarStyle | `docs/retrospect-2026-11-25-12-02.md` 二 |
+| 状态栏明暗 | 分治 | theme-color 面承载（开屏期缺席、交接拍 claim） | 带下亮度采样 + 根 VC 答 preferredStatusBarStyle | `docs/archive/retrospect/retrospect-2026-11-25-12-02.md` 二 |
 | 公式渲染 | 分治 | core 纯 Rust TeX→MathML（无 KaTeX/MathJax JS） | MathJax（JSC）出 SVG + 原生栅格，2026-12-01 改判分叉；门控/切分仍在 core 同治 | `docs/reports/refactor_math_jsc_svg.md` |
 | 天气 | 同规异法 | 和风主用 + 彩云兜底，key 仅部署时注入 staging | 同双源与状况文案五语口径，key 构建注入 + 设置页自填 | `DEVELOPMENT.md` 四；`docs/archive/weather/feat_weather_i18n.md` |
 | 存储后端 | 分治 | 纯 SQLite 默认（2026-12-08 用户裁定提前切换，停 IDB 镜像/备忘对账；IDB 只留 OPFS 不可用降级与 ?backend=idb 救援；带库纪元新鲜度门） | App 本地 SQLite（core） | `DEVELOPMENT.md` 二；`CONTEXT.md` 当前状态；`rust/apps/storage-worker/PHASE3_DESIGN.md` |
@@ -106,8 +106,8 @@ core 常量），两端实现文档只引用、不另存一份数值。
 | 测试与验证 | 分治 | 本机全链探针 + 生产域端测，Chromium/WebKit 口径分开标注 | 模拟器 Revyl/Actions 景 + smoke_ios 出包冒烟 + 真机终判；收官改动文件真类型检 | `TESTING.md`；`docs/WORKFLOW.md` 四（纪律层「设备匹配」同治，见 `DEVELOPMENT.md` 三） |
 | 部署与发布 | 分治 | Pages API 部署器出归档，verify_live 判 LIVE == ARCHIVE | 本机交叉编译现编 FFI + parity 双门出包，覆盖安装分发、交付前核包内含所称提交 | `docs/WORKFLOW.md` 三、5.3 |
 | 签名与平台能力（推送/实况/iCloud） | 分治 | 无此面 | 测试签名现行；正式能力等个人 Developer 账号一次办齐 | `CONTEXT.md` 当前状态；`docs/WORKFLOW.md` 七 |
-| 行内原子身份与物化 | 同治 | core Node 字段单源（highlight/lang/children 标记），物化逐行判定 | 同一 core 字段与判定口径，面层按端落地 | `DEVELOPMENT.md` 六（物化身份保真）；`docs/retrospect-2026-12-07-16.md` 三 |
-| 附件存储与流式 | 同规异法 | Blob 本体入店/回读/导出分块、存量双读，无上限只受浏览器存储约束 | spool + 增量指纹 + blob 增量写回读，无上限只受本地存储约束 | `docs/retrospect-2026-12-07-16.md` 二 |
+| 行内原子身份与物化 | 同治 | core Node 字段单源（highlight/lang/children 标记），物化逐行判定 | 同一 core 字段与判定口径，面层按端落地 | `DEVELOPMENT.md` 六（物化身份保真）；`docs/archive/retrospect/retrospect-2026-12-07-16.md` 三 |
+| 附件存储与流式 | 同规异法 | Blob 本体入店/回读/导出分块、存量双读，无上限只受浏览器存储约束 | spool + 增量指纹 + blob 增量写回读，无上限只受本地存储约束 | `docs/archive/retrospect/retrospect-2026-12-07-16.md` 二 |
 | 组字验证 | 同规异法 | 云端注入模拟 + 本地真组字序列 + 真机终判三层 | 本地真序列 + 真机九宫格终判 | `docs/WORKFLOW.md` 8.17 |
 | 搜索形态 | 同规异法 | 首页右上原地展开、自动聚焦、Esc/失焦收起不清空 | 手机竖屏/iPad 原地向左展开；横屏/Duo 胶囊跟随键盘贴上方 | `DESIGN.md` 四；`docs/reports/fix_search_form_split_landscape_rail_20261211.md` |
 | 大屏动态尺寸 | 同规异法 | 折叠/平板/PC/超大屏同令牌档（1.0/1.18/1.3） | Duo/iPad 头像、标题胶囊与顶栏控件同令牌档放大 | `DESIGN.md` 四；`docs/reports/fix_ios_topbar_scale_20261213.md` |
