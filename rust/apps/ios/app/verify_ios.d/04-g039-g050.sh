@@ -411,10 +411,10 @@ fi
 # T.textMain），合计面 onAccent 5→4（+ Rescue 1 用点 = 5 用点）。
 # 改判（2026-12-09 行内原子批）：原子面板变体选中 chip + 保存钮
 # onAccent ×2，合计面 4→6（+ Rescue 1 = 7 用点）。
-if census @+ =6 'T\.onAccent' @f "$SRC" @f "$DIAG" @f "$SETALL" @f "$EVIEWALL" @f "$HOMEALL" @. \
+if census @+ =7 'T\.onAccent'  # 线V 左滑钮标签 onAccent +1，6→7 @f "$SRC" @f "$DIAG" @f "$SETALL" @f "$EVIEWALL" @f "$HOMEALL" @. \
    && census @f MomentLiveOpsWidget.swift 'foregroundStyle(\.white)' =1 @f "$RESCUE" 'T\.onAccent' =1 @f  "$BSET" 'Color\.white' =1 \
    && [ "$(grep -h 'foregroundStyle(\.white)' $(ls ./*.swift | grep -v 'MomentLiveOpsWidget.swift') | wc -l | tr -d ' ')" = 0 ]; then
-  ok "DM45-2 .white 前景归零（扩展徽章例外 1 处）、onAccent 7 用点、二维码白底板单点"
+  ok "DM45-2 .white 前景归零（扩展徽章例外 1 处）、onAccent 8 用点、二维码白底板单点"
 else
   bad "DM45-2 .white 前景回潮或 onAccent/白底板计数漂移"
 fi

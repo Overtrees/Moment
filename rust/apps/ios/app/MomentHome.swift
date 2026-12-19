@@ -427,26 +427,6 @@ struct ListView: View {
     /// 装时经语言包解析。本体自原 assembleGroups
     /// 局部 bucket 逐字迁出——事实缓存与组装扫描
     /// 共用此单点，桶口径无第二实现。
-    private func groupBucketKey(_ d: Date, now: Date,
-                                cal: Calendar) -> String {
-        let days = cal.dateComponents(
-            [.day], from: cal.startOfDay(for: d),
-            to: cal.startOfDay(for: now)).day ?? 999
-        if days <= 0 { return "today" }
-        if days == 1 { return "yesterday" }
-        // 边界含端点（H1）：Web section_label 与
-        // 归档原版两真源同为 diff ≤7 入「过去
-        // 7天」、≤30 入「过去30天」；此前 <7/<30
-        // 把恰 7/30 天整的备忘错分下一档。
-        if days <= 7 { return "week" }
-        if days <= 30 { return "month" }
-        let y = cal.component(.year, from: d)
-        if y == cal.component(.year, from: now) {
-            return "m-\(cal.component(.month, from: d))"
-        }
-        return "y-\(y)"
-    }
-
     private func assembleGroups() -> [MemoGroup] {
         // 增量归组（fix_scroll_arch_debt D2）：
         // GroupsKey 门未变时本函数根本不被调用
@@ -963,6 +943,7 @@ struct ListView: View {
             .background(HomeScrollProbe { d in
                 noteHomeScrolled(d)
             })
+            .background(gridPanBridgeBackground)
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(isPresented: Binding(
                 get: { nav.dest != nil },

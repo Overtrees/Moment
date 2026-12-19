@@ -21,6 +21,8 @@ extension ListView {
             nav.scroll.offset = d
         }
         StatusBarEngine.shared.inputChanged()
+        // 网格左滑揭示随滚动收起（原生同行为）。
+        if multiSelect.gridRevealId != nil { multiSelect.gridRevealId = nil }
     }
     func syncHomeSize(_ s: CGSize) {
         // homeW 保留量测宽供页眉居中布局，不作判定源。
@@ -419,18 +421,6 @@ extension ListView {
     /// 手指路径（列表提示/网格钮）与桥
     /// home.sublist 展开动作同体——机制只此
     /// 一份、Diag 记行同点。
-    func expandSublist(key: String) {
-        nav.expandedKeys.insert(key)
-        DiagLog.shared.log(.trace,
-            "APP row expand tap \(key)")
-    }
-    /// 子列收起单点（与展开单点成对）。
-    func collapseSublist(key: String) {
-        nav.expandedKeys.remove(key)
-        DiagLog.shared.log(.trace,
-            "APP row collapse tap \(key)")
-    }
-    /// 展开提示重建（派生数据 → 旧同体闭包）：
     /// 仅 .expand 携带（计数、组键）；闭包体走
     /// expandSublist 单点。
     private func hintExpand(

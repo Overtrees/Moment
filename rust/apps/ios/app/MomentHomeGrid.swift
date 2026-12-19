@@ -12,8 +12,9 @@ extension ListView {
     /// 260、四/五列 1240 内容 1192），与 Web
     /// border-box 同账，框缘与页眉收轴同消费
     /// cap 令牌 (W−cap)/2）；方卡 aspect 1/1、
-    /// radius 26；折叠组首卡叠卡呈现。左滑不可用，
-    /// 长按菜单补删除/置顶。
+    /// radius 26；折叠组首卡叠卡呈现。左滑揭示
+    /// 删除/置顶、长按进多选（与 List 同口径，
+    /// MultiGridCardTail 自研揭示）。
     ///
     /// 结构定案（fix_home_grid_landscape）：全跨
     /// 元素（横幅/公告/组标题/空状态）一律在
@@ -142,16 +143,6 @@ extension ListView {
 
     /// 空态就绪门单点（SB-9 普查口径）：空态呈现
     /// 与揭示触发共用同一判据，勿再散写。
-    private var gridEmptyReady: Bool {
-        visibleMemos.isEmpty && library.didLoad
-    }
-
-    private var gridColumns: [GridItem] {
-        Array(repeating: GridItem(.flexible(), spacing: 14),
-              count: nav.homeCols)
-    }
-
-    @ViewBuilder
     private func gridSublist(group: MemoGroup, kind: String,
                              memos: [MemoItem]) -> some View {
         let key = "\(group.id)-\(kind)"
@@ -215,7 +206,7 @@ extension ListView {
     }
     /// 方卡（Web 宽屏口径）：aspect 1/1、radius 26、
     /// 内边距 14；折叠组首卡带两层幽灵叠卡、整卡点按
-    /// 展开；长按菜单补网格无左滑的删除/置顶。
+    /// 展开；左滑揭示删除/置顶、长按进多选。
     private func squareCard(
         _ memo: MemoItem, isImage: Bool,
         stacked: Bool, total: Int,
@@ -258,12 +249,17 @@ extension ListView {
                 }
             }
             .aspectRatio(1, contentMode: .fit)
+            // P-06：备忘卡收为单一按钮元素（组合
+            // 点在卡面本体、修饰器之前——左滑钮须
+            // 保持独立无障碍元素，不入组合）。
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isButton)
             // 卡面手势收口 MultiGridCardTail
             // （impl_list_multiselect 迁入 + 多选
             // 增量）：点按（展开/打开）/长按进多选/
-            // contextMenu（打开/置顶/删除，置顶与
-            // 删除先辞焦 AUD-A-07 经闭包注入；菜单
-            // 仅非多选态挂载，仲裁见修饰器头注）。
+            // 左滑揭示置顶/删除（置顶与删除先辞焦
+            // AUD-A-07 经闭包注入；揭示/仲裁见修饰
+            // 器头注）。
             .modifier(MultiGridCardTail(
                 memo: memo, store: multiSelect,
                 expand: expand,
@@ -276,9 +272,6 @@ extension ListView {
                     resignSearch()
                     library.softRemove(memo)
                 }))
-            // P-06：备忘卡收为单一按钮元素。
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isButton)
         }
         // 行帧通道（U5）：只报帧；home.row 注
         // 册已收口 syncRowRegistry 对账单点
@@ -293,6 +286,18 @@ extension ListView {
                 .onChange(of: geo.frame(
                     in: .global)) { f in
                     rowFrameStore.frames[memo.id] = f
+                }
+                // 形态切换/行移除时清帧：陈旧帧
+                // （如列表全宽帧）残留会污染网格
+                // 左滑候选命中。只清自己写下的
+                // 帧：重排动画同 id 新格先写新
+                // 帧时旧格消失不得误清。
+                .onDisappear {
+                    if rowFrameStore.frames[memo.id]
+                        == geo.frame(in: .global) {
+                        rowFrameStore.frames[memo.id]
+                            = nil
+                    }
                 }
         })
     }
@@ -960,4 +965,27 @@ enum ExpandCount {
         return compactFor(
             n: UInt64(n), lang: LangStore.shared.code)
     }
+}
+
+extension ListView {
+    func groupBucketKey(_ d: Date, now: Date,
+                                cal: Calendar) -> String {
+        let days = cal.dateComponents(
+            [.day], from: cal.startOfDay(for: d),
+            to: cal.startOfDay(for: now)).day ?? 999
+        if days <= 0 { return "today" }
+        if days == 1 { return "yesterday" }
+        // 边界含端点（H1）：Web section_label 与
+        // 归档原版两真源同为 diff ≤7 入「过去
+        // 7天」、≤30 入「过去30天」；此前 <7/<30
+        // 把恰 7/30 天整的备忘错分下一档。
+        if days <= 7 { return "week" }
+        if days <= 30 { return "month" }
+        let y = cal.component(.year, from: d)
+        if y == cal.component(.year, from: now) {
+            return "m-\(cal.component(.month, from: d))"
+        }
+        return "y-\(y)"
+    }
+
 }

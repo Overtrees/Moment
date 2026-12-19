@@ -267,7 +267,7 @@ jobs:
           test -n "$UDID"
           # idb 工具链(brew+pip)与 boot/install 并行,不串行烧时
           IDB_PID=""
-          case "$AUDIT" in *kb-avoid*|*kb-card-blank*|*kb-slash-insert*|*atom-tap-real*|*mark-tap-real*|*wrap-tap-real*|*md-mark-preview*|*caret-feel*|*existing-block*|*sel-pingpong*|*caret-align*|*enter-caret*|*bg-popup-kb*|*bg-color-hold*|*bg-pop-flush*|*search-hold-form*|*search-hold-portrait*|*search-rotate*|*selfverify-avatar*|*linex-b*|*linex-c1*)
+          case "$AUDIT" in *kb-avoid*|*kb-card-blank*|*kb-slash-insert*|*atom-tap-real*|*mark-tap-real*|*wrap-tap-real*|*md-mark-preview*|*caret-feel*|*existing-block*|*sel-pingpong*|*caret-align*|*enter-caret*|*bg-popup-kb*|*bg-color-hold*|*bg-pop-flush*|*search-hold-form*|*search-hold-portrait*|*search-rotate*|*selfverify-avatar*|*linex-b*|*linex-c1*|*home-grid-swipe*|*home-list-swipe*|*home-scroll-disc*)
             ( brew install facebook/fb/idb-companion 2>&1 | tail -3 || brew install facebook/fb/idb-companion 2>&1 | tail -3; python3 -m venv /tmp/idbvenv && /tmp/idbvenv/bin/pip install --quiet fb-idb 2>&1 | tail -3; ls /tmp/idbvenv/bin/idb ) &
             IDB_PID=$! ;;
           esac
@@ -436,6 +436,450 @@ jobs:
             P=$(grep -a -c "search-rotate .* PASS" "$f" || true)
             echo "SEARCH-ROTATE pass=$P"
             [ "$P" = "9" ] && ! grep -a -q "search-rotate .* FAIL" "$f" && echo "SEARCH-ROTATE PASS 9/9" || { echo "SEARCH-ROTATE FAIL"; return 1; }
+          }
+          # AX 树菜单项定位（线 V）：describe-all 输出
+          # 解析标签→帧中心，JSON 递归优先、正则兜底。
+          cat > /tmp/axfind.py <<'PYEOF'
+          import json,sys,re
+          path=sys.argv[1]; pats=sys.argv[2].split('|')
+          raw=open(path,errors='ignore').read()
+          def center(fr):
+              if isinstance(fr,str):
+                  nums=[float(x) for x in re.findall(r'-?\d+\.?\d*',fr)]
+                  if len(nums)>=4: return (nums[0]+nums[2]/2, nums[1]+nums[3]/2, nums[2]*nums[3], nums[2], nums[3])
+              if isinstance(fr,dict):
+                  try:
+                      o=fr.get('origin',fr); s=fr.get('size',fr)
+                      x=float(o.get('x',0)); y=float(o.get('y',0)); w=float(s.get('width',0)); h=float(s.get('height',0))
+                      if w>0 and h>0: return (x+w/2,y+h/2,w*h,w,h)
+                  except Exception: pass
+              return None
+          best=None
+          def consider(label,fr):
+              global best
+              if not label: return
+              lab=str(label).strip()
+              for p in pats:
+                  if lab==p or lab.startswith(p):
+                      c=center(fr)
+                      if c:
+                          cand=(c[2],c[0],c[1],lab,c[3],c[4])
+                          if best is None or cand[0]<best[0]: best=cand
+                      return
+          try:
+              data=json.loads(raw)
+              def walk(o):
+                  if isinstance(o,dict):
+                      consider(o.get('AXLabel') or o.get('AXTitle') or o.get('label') or o.get('title'), o.get('AXFrame') or o.get('frame'))
+                      for v in o.values(): walk(v)
+                  elif isinstance(o,list):
+                      for v in o: walk(v)
+              walk(data)
+          except Exception:
+              pass
+          if best is None:
+              for m in re.finditer(r'"AXLabel"\s*:\s*"([^"]*)"', raw):
+                  seg=raw[m.start():m.start()+600]
+                  fm=re.search(r'"AXFrame"\s*:\s*"\{\{([^}]*)\},\s*\{([^}]*)\}\}"', seg)
+                  if fm: consider(m.group(1), '{{'+fm.group(1)+'},{'+fm.group(2)+'}}')
+          if best: print(f"{int(best[1])} {int(best[2])} {int(best[4])} {int(best[5])} {best[3]}")
+          PYEOF
+          # 网格卡左滑/长按驱动（线 V）：原生对齐
+          # 十阶段真触摸——半程回弹/过半吸附点置
+          # 顶/左滑删除/长按多选/flick 开/点按收
+          # 起/滚动收起/单开互斥/过拖不删除/动画
+          # 时长（景内量测）。横屏 HID 坐标未命中
+          # 试旋转映射（同 search-form 口径），景
+          # snap/AX 判读生效面。旧口径（无左滑）
+          # 阶段 1 恒超时红并留长按菜单复现证据。
+          # 滚动判别驱动（线 V 判别账 E 节续）：
+          # 网格 HID 滚（内距/卡面/长时长）→
+          # 程序化偏移（景内）→ List HID 滚。
+          run_scroll_disc() {
+            local f="$CONTAINER/Documents/audit-md-${scene}.txt"
+            export PATH=/tmp/idbvenv/bin:$PATH
+            local i line TX TY WW WH
+            for i in $(seq 1 90); do grep -a -q "scrolldisc phaseA " "$f" 2>/dev/null && break; sleep 2; done
+            line=$(grep -a -m 1 "scrolldisc phaseA " "$f" || true)
+            [ -n "$line" ] || { echo "SCROLLDISC missing phaseA"; cat "$f" || true; return 1; }
+            TX=$(echo "$line" | sed -E 's/.* x=([0-9]+).*/\1/'); TY=$(echo "$line" | sed -E 's/.* y=([0-9]+).*/\1/')
+            WW=$(echo "$line" | sed -E 's/.*winW=([0-9]+).*/\1/'); WH=$(echo "$line" | sed -E 's/.*winH=([0-9]+).*/\1/')
+            echo "SCROLLDISC phaseA TX=$TX TY=$TY win ${WW}x${WH}"
+            SY=$((TY+120)); [ "$SY" -gt $((WH-30)) ] && SY=$((WH-30))
+            echo "SCROLLDISC grid margin 0.6s SY=$SY"
+            idb ui swipe --udid "$UDID" --duration 0.6 50 "$SY" 50 30 || echo "idb swipe FAILED"
+            sleep 3; grep -a "scrolldisc snap" "$f" | tail -2 || true
+            echo "SCROLLDISC grid card 0.6s SY=$SY"
+            idb ui swipe --udid "$UDID" --duration 0.6 "$TX" "$SY" "$TX" 30 || echo "idb swipe FAILED"
+            sleep 3; grep -a "scrolldisc snap" "$f" | tail -2 || true
+            echo "SCROLLDISC grid margin 2.0s SY=$SY"
+            idb ui swipe --udid "$UDID" --duration 2.0 50 "$SY" 50 30 || echo "idb swipe FAILED"
+            sleep 3; grep -a "scrolldisc snap" "$f" | tail -2 || true
+            bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-discA.png" || true
+            for i in $(seq 1 60); do grep -a -q "scrolldisc targetC " "$f" 2>/dev/null && break; sleep 2; done
+            line=$(grep -a -m 1 "scrolldisc targetC " "$f" || true)
+            [ -n "$line" ] || { echo "SCROLLDISC missing targetC"; cat "$f" || true; return 1; }
+            WW=$(echo "$line" | sed -E 's/.*winW=([0-9]+).*/\1/'); WH=$(echo "$line" | sed -E 's/.*winH=([0-9]+).*/\1/')
+            echo "SCROLLDISC phaseC win ${WW}x${WH}"
+            sleep 6
+            echo "SCROLLDISC list margin 0.6s"
+            idb ui swipe --udid "$UDID" --duration 0.6 50 500 50 150 || echo "idb swipe FAILED"
+            sleep 3; grep -a "scrolldisc snap" "$f" | tail -2 || true
+            echo "SCROLLDISC list card 0.6s"
+            idb ui swipe --udid "$UDID" --duration 0.6 196 500 196 150 || echo "idb swipe FAILED"
+            sleep 3; grep -a "scrolldisc snap" "$f" | tail -2 || true
+            bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-discC.png" || true
+            for i in $(seq 1 60); do grep -a -q '^DONE' "$f" 2>/dev/null && break; sleep 2; done
+            cat "$f" || true
+            V=$(grep -a -m 1 "scrolldisc verdict" "$f" || true)
+            [ -n "$V" ] || { echo "SCROLLDISC FAIL no verdict"; return 1; }
+            GE=$(echo "$V" | sed -E 's/.*gridHidExcursion=([0-9-]+).*/\1/'); GP=$(echo "$V" | sed -E 's/.*gridPanSeen=([0-9]+).*/\1/')
+            PD=$(echo "$V" | sed -E 's/.*progDelta=([0-9-]+).*/\1/'); LE=$(echo "$V" | sed -E 's/.*listHidExcursion=([0-9-]+).*/\1/'); LP=$(echo "$V" | sed -E 's/.*listPanSeen=([0-9]+).*/\1/')
+            echo "SCROLLDISC gate gridExc=$GE gridPan=$GP prog=$PD listExc=$LE listPan=$LP"
+            cp "$CONTAINER/Library/Application Support/diag/today.json" "sim-diag-${scene}.json" 2>/dev/null || find "$CONTAINER" -name today.json -exec cp {} "sim-diag-${scene}.json" \; 2>/dev/null || true
+            grep -a -o 'HOME grid panbridge[^"]*\|HOME grid swipe axis[^"]*\|APP home scrollprobe attach[^"]*' "sim-diag-${scene}.json" 2>/dev/null | head -40 || true
+            [ "$GE" -ge 100 ] && [ "$GP" = "1" ] && [ "$PD" = "200" ] && [ "$LE" -ge 100 ] && [ "$LP" = "1" ] && echo "SCROLLDISC PASS" || { echo "SCROLLDISC FAIL gate"; return 1; }
+          }
+          run_grid_swipe() {
+            local f="$CONTAINER/Documents/audit-md-${scene}.txt"
+            export PATH=/tmp/idbvenv/bin:$PATH
+            idb ui swipe --help 2>&1 | head -20 || echo "idb swipe help unavailable"
+            local phase line TX TY WW WH rot SX SY EX EY LX LY C CX CY CW ok i VERIFY LABELS
+            wait_target() {
+              for i in $(seq 1 90); do grep -a -q "gridswipe $1 " "$f" 2>/dev/null && break; grep -a -q '^DONE' "$f" 2>/dev/null && break; sleep 2; done
+              cat "$f" || true
+              line=$(grep -a -m 1 "gridswipe $1 " "$f" || true)
+              [ -n "$line" ] || { echo "GRIDSWIPE missing $1"; return 1; }
+              TX=$(echo "$line" | sed -E 's/.* x=([0-9]+).*/\1/')
+              TY=$(echo "$line" | sed -E 's/.* y=([0-9]+).*/\1/')
+              WW=$(echo "$line" | sed -E 's/.*winW=([0-9]+).*/\1/')
+              WH=$(echo "$line" | sed -E 's/.*winH=([0-9]+).*/\1/')
+            }
+            wait_verify() {
+              ok=0
+              for i in $(seq 1 20); do grep -a -q "$1" "$f" 2>/dev/null && { ok=1; break; }; grep -a -q "gridswipe .* FAIL" "$f" 2>/dev/null && break; sleep 2; done
+              [ "$ok" = "1" ] || { echo "GRIDSWIPE FAIL verify $1"; cat "$f" || true; return 1; }
+            }
+            swipe_lr() {
+              # $1=距离 $2=时长(可空) $3=起滑右偏
+              # (可空，缺省 dist/2)：自卡内起滑向
+              # 左，旋转映射回落。起滑须钳入靶卡
+              # 内（过拖 340 对称起滑越卡缘落邻卡）。
+              local dist=$1 dur=$2
+              local soff=${3:-$((dist/2))}
+              for rot in win win win rotA rotB; do
+                if [ "$WW" -le "$WH" ] && [ "$rot" != "win" ]; then break; fi
+                case $rot in
+                  win) SX=$((TX+soff)); SY=$TY; EX=$((SX-dist)); EY=$TY ;;
+                  rotA) SX=$TY; SY=$((WW-TX-dist/2)); EX=$TY; EY=$((WW-TX+dist/2)) ;;
+                  rotB) SX=$((WH-TY)); SY=$((TX+dist/2)); EX=$((WH-TY)); EY=$((TX-dist/2)) ;;
+                esac
+                echo "idb swipe gridswipe dist=$dist dur=${dur:-def} $rot $SX $SY $EX $EY win ${WW}x${WH}"
+                if [ -n "$dur" ]; then idb ui swipe --udid "$UDID" --duration "$dur" "$SX" "$SY" "$EX" "$EY" || idb ui swipe --udid "$UDID" "$SX" "$SY" "$EX" "$EY" || echo "idb swipe FAILED"; else idb ui swipe --udid "$UDID" --duration 0.4 "$SX" "$SY" "$EX" "$EY" || echo "idb swipe FAILED"; fi
+                sleep 2
+                for axtry in 1 2 3 4 5 6; do
+                  idb ui describe-all --udid "$UDID" > "/tmp/ax-${scene}-cur.txt" 2>&1 || true
+                  grep -q "AXLabel" "/tmp/ax-${scene}-cur.txt" && break
+                  echo "ax describe retry $axtry"
+                  sleep 2
+                done
+                cp "/tmp/ax-${scene}-cur.txt" "audit-ax-${scene}-swipe-${rot}.txt" 2>/dev/null || true
+                bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-swipe-${rot}.png" || true
+                C=$(python3 /tmp/axfind.py "/tmp/ax-${scene}-cur.txt" "删除|Delete" || true)
+                [ -n "$C" ] && return 0
+              done
+              return 1
+            }
+            tap_ax() {
+              C=$(python3 /tmp/axfind.py "/tmp/ax-${scene}-cur.txt" "$1" || true)
+              echo "ax center $1: $C"
+              [ -n "$C" ] || { echo "GRIDSWIPE FAIL ax-missing $1"; return 1; }
+              CX=$(echo "$C" | awk '{print $1}'); CY=$(echo "$C" | awk '{print $2}'); CW=$(echo "$C" | awk '{print $3}')
+              for rot in win rotA rotB; do
+                if [ "$WW" -le "$WH" ] && [ "$rot" != "win" ]; then break; fi
+                case $rot in
+                  win) LX=$CX; LY=$CY ;;
+                  rotA) LX=$CY; LY=$((WW-CX)) ;;
+                  rotB) LX=$((WH-CY)); LY=$CX ;;
+                esac
+                echo "idb tap $1 $rot $LX $LY"
+                idb ui tap --udid "$UDID" "$LX" "$LY" || echo "idb tap FAILED"
+                sleep 2
+                return 0
+              done
+            }
+            tap_card() {
+              for rot in win rotA rotB; do
+                if [ "$WW" -le "$WH" ] && [ "$rot" != "win" ]; then break; fi
+                case $rot in
+                  win) LX=$TX; LY=$TY ;;
+                  rotA) LX=$TY; LY=$((WW-TX)) ;;
+                  rotB) LX=$((WH-TY)); LY=$TX ;;
+                esac
+                echo "idb tap card $rot $LX $LY"
+                idb ui tap --udid "$UDID" "$LX" "$LY" || echo "idb tap FAILED"
+                sleep 2
+                return 0
+              done
+            }
+            scroll_until() {
+              # 目标卡滚入屏内（横屏一屏约一行余）：
+              # 纵滑至景发布 target 为止。
+              local i2
+              for i2 in $(seq 1 12); do
+                grep -a -q "gridswipe $1 " "$f" 2>/dev/null && return 0
+                echo "idb scroll gridswipe for $1 try$i2"
+                idb ui swipe --udid "$UDID" 426 320 426 90 || echo "idb scroll FAILED"
+                sleep 3
+              done
+              bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-scroll-$1.png" || true
+              grep -a -q "gridswipe $1 " "$f" 2>/dev/null
+            }
+            # 阶段 1 半程回弹：滑 36 松手回弹
+            # （预测量≈36+90×0.25=58.5<74 不开；
+            # 12pt 在 0.13s 到达；误入多选由景
+            # 退出续试、verdict 逐试账判读）
+            wait_target target1 || return 1
+            for rtry in 1 2 3 4 5; do
+              grep -a -q "gridswipe rebound PASS" "$f" 2>/dev/null && break
+              echo "idb swipe gridswipe rebound try$rtry $((TX+18)) $TY $((TX-18)) $TY"
+              idb ui swipe --udid "$UDID" --duration 0.4 "$((TX+18))" "$TY" "$((TX-18))" "$TY" || echo "idb swipe FAILED"
+              sleep 3
+            done
+            if ! grep -a -q "gridswipe rebound PASS" "$f" 2>/dev/null; then
+              echo "REPRO longpress probe for menu/multi evidence"
+              idb ui tap --udid "$UDID" --duration 0.9 "$TX" "$TY" || echo "idb longpress FAILED"
+              sleep 3
+              idb ui describe-all --udid "$UDID" > "/tmp/ax-${scene}-repro.txt" 2>&1 || true
+              cp "/tmp/ax-${scene}-repro.txt" "audit-ax-${scene}-repro.txt" 2>/dev/null || true
+              bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-repro.png" || true
+              grep -a -E "置顶|删除|打开|Pin|Delete|Open" "/tmp/ax-${scene}-repro.txt" | head -10 || true
+              cat "$f" || true
+            fi
+            wait_verify "gridswipe rebound PASS" || return 1
+            # 阶段 2 过半吸附 + 点置顶（钮宽量测）
+            wait_target target2 || return 1
+            swipe_lr 260 "" || { echo "GRIDSWIPE FAIL reveal2"; cp "/tmp/ax-${scene}-cur.txt" "audit-ax-${scene}-fail2.txt" 2>/dev/null || true; bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-fail2.png" || true; cat "$f" || true; grep -a -E "删除|取消置顶|Delete|Unpin" "/tmp/ax-${scene}-cur.txt" | head -5 || true; return 1; }
+            cp "/tmp/ax-${scene}-cur.txt" "audit-ax-${scene}-2.txt" 2>/dev/null || true
+            bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-reveal.png" || true
+            # 置顶钮按删除钮相对位点按（多选
+            # 栏 Cancel 小钮同名，AX 最小面积
+            # 判读会误选；双钮相贴、置顶在
+            # 删除左侧一钮宽）。
+            C=$(python3 /tmp/axfind.py "/tmp/ax-${scene}-cur.txt" "删除|Delete" || true)
+            [ -n "$C" ] || { echo "GRIDSWIPE FAIL ax-missing delete-for-pin"; return 1; }
+            CX=$(echo "$C" | awk '{print $1}'); CY=$(echo "$C" | awk '{print $2}'); CW=$(echo "$C" | awk '{print $3}')
+            PX=$((CX-CW))
+            echo "idb tap pin-by-delete win $PX $CY btnw=$CW"
+            idb ui tap --udid "$UDID" "$PX" "$CY" || echo "idb tap FAILED"
+            sleep 2
+            echo "$CW" > /tmp/grid-btnw.txt
+            echo "GRIDSWIPE btnw=$CW"
+            wait_verify "gridswipe pin PASS" || return 1
+            # 阶段 3 左滑删除
+            wait_target target3 || return 1
+            swipe_lr 260 "" || { echo "GRIDSWIPE FAIL reveal3"; return 1; }
+            tap_ax "删除|Delete" || return 1
+            wait_verify "gridswipe delete PASS" || return 1
+            # 阶段 4 长按多选
+            wait_target target4 || return 1
+            ok=0
+            for rot in win rotA rotB; do
+              if [ "$WW" -le "$WH" ] && [ "$rot" != "win" ]; then break; fi
+              case $rot in
+                win) LX=$TX; LY=$TY ;;
+                rotA) LX=$TY; LY=$((WW-TX)) ;;
+                rotB) LX=$((WH-TY)); LY=$TX ;;
+              esac
+              echo "idb longpress gridswipe $rot $LX $LY"
+              idb ui tap --udid "$UDID" --duration 0.9 "$LX" "$LY" || echo "idb longpress FAILED"
+              for i in $(seq 1 5); do grep -a -q "gridswipe multi PASS" "$f" 2>/dev/null && { ok=1; break; }; sleep 2; done
+              [ "$ok" = "1" ] && break
+            done
+            [ "$ok" = "1" ] || { echo "GRIDSWIPE FAIL multi"; cat "$f" || true; return 1; }
+            bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-multi.png" || true
+            # 阶段 5 flick 开（短距快速）
+            wait_target target5 || return 1
+            swipe_lr 70 "0.08" || swipe_lr 90 "0.08" || true
+            wait_verify "gridswipe flick PASS" || return 1
+            bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-flick.png" || true
+            # 阶段 6 点按收起
+            wait_target target6 || return 1
+            tap_card
+            wait_verify "gridswipe tapclose PASS" || return 1
+            # 阶段 7 滚动收起：同行卡 3 先开
+            # 再纵滚（Diag close 计数判读，
+            # 不滚入屏外行）。
+            wait_target target7 || return 1
+            GX=$(grep -a -m 1 "gridswipe target7 " "$f" | sed -E 's/.*gapX=([0-9-]+).*/\1/')
+            GY=$(grep -a -m 1 "gridswipe target7 " "$f" | sed -E 's/.*gapY=([0-9-]+).*/\1/')
+            echo "GRIDSWIPE disc gap target GX=$GX GY=$GY"
+            swipe_lr 260 "" || { echo "GRIDSWIPE FAIL reveal7"; return 1; }
+            bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-scrollclose-open.png" || true
+            # 阶段 7 判别组合二（线 V 判别账 E 节
+            # 续）：轮一间隙点被揭示面 offset 命
+            # 中区污染，本轮真非卡面起手：下滑
+            # （反向 pan）→ 左内距 → 行间隙带
+            # → 卡面；snap svOff 直读对读探针。
+            BY=$(grep -a -m 1 "gridswipe target7 " "$f" | sed -E 's/.*bandY=([0-9-]+).*/\1/')
+            echo "DISC2 bandY=$BY"
+            SY=$((TY+120)); [ "$SY" -gt $((WH-30)) ] && SY=$((WH-30)); EY=$((TY-160)); [ "$EY" -lt 30 ] && EY=30
+            echo "DISC2 down card-surface 0.6s $TX $EY $TX $SY"
+            idb ui swipe --udid "$UDID" --duration 0.6 "$TX" "$EY" "$TX" "$SY" || echo "idb vswipe FAILED"
+            sleep 2
+            bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-disc2-down.png" || true
+            grep -a "gridswipe snap phase=7" "$f" | tail -3 || true
+            if ! grep -a -q "gridswipe scrollclose PASS" "$f" 2>/dev/null; then
+              echo "DISC2 left-margin 0.6s 50 $SY 50 $EY"
+              idb ui swipe --udid "$UDID" --duration 0.6 50 "$SY" 50 "$EY" || echo "idb vswipe FAILED"
+              sleep 2
+              bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-disc2-margin.png" || true
+              grep -a "gridswipe snap phase=7" "$f" | tail -3 || true
+            fi
+            if ! grep -a -q "gridswipe scrollclose PASS" "$f" 2>/dev/null; then
+              if [ "$BY" != "-1" ] && [ -n "$BY" ]; then
+                echo "DISC2 row-band 0.6s $TX $BY $TX $EY"
+                idb ui swipe --udid "$UDID" --duration 0.6 "$TX" "$BY" "$TX" "$EY" || echo "idb vswipe FAILED"
+                sleep 2
+                bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-disc2-band.png" || true
+                grep -a "gridswipe snap phase=7" "$f" | tail -3 || true
+              else
+                echo "DISC2 band target unavailable BY=$BY"
+              fi
+            fi
+            if ! grep -a -q "gridswipe scrollclose PASS" "$f" 2>/dev/null; then
+              echo "DISC2 card-surface 0.6s $TX $SY $TX $EY"
+              idb ui swipe --udid "$UDID" --duration 0.6 "$TX" "$SY" "$TX" "$EY" || echo "idb vswipe FAILED"
+              sleep 2
+              bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-disc2-card.png" || true
+              grep -a "gridswipe snap phase=7" "$f" | tail -3 || true
+            fi
+            cp "$CONTAINER/Library/Application Support/diag/today.json" "sim-diag-${scene}-disc.json" 2>/dev/null || find "$CONTAINER" -name today.json -exec cp {} "sim-diag-${scene}-disc.json" \; 2>/dev/null || true
+            grep -a -o 'APP home scrollprobe[^"]*' "sim-diag-${scene}-disc.json" 2>/dev/null | head -10 || true
+            grep -a "gridswipe snap phase=7" "$f" | tail -5 || true
+            wait_verify "gridswipe scrollclose PASS" || return 1
+            # 滚回复位（滚动后卡行上移，阶段 8
+            # 靶发布须卡在屏）：中屏起手下滑循环
+            # 至靶发布或偏移回落（顶边起手会落
+            # 页眉覆盖层、单次下滑压不住上滚
+            # 惯性）。
+            for i in $(seq 1 6); do
+              grep -a -q "gridswipe target8 " "$f" 2>/dev/null && break
+              echo "DISC scroll-back try$i 50 120 50 340"
+              idb ui swipe --udid "$UDID" --duration 0.6 50 120 50 340 || echo "idb vswipe FAILED"
+              sleep 2
+              grep -a "gridswipe snap phase=8" "$f" | tail -1 || true
+            done
+            # 阶段 8 单开互斥（同行 2→3）
+            wait_target target8 || return 1
+            swipe_lr 260 "" || { echo "GRIDSWIPE FAIL reveal8"; return 1; }
+            wait_target target8b || return 1
+            swipe_lr 260 "" || { echo "GRIDSWIPE FAIL reveal8b"; return 1; }
+            # 互斥补滑：第二滑未开则补滑一次再判
+            # （verdict 认 Diag 计数，补滑不污染
+            # 计数口径）。
+            wait_verify "gridswipe mutex PASS" || { swipe_lr 260 "" || true; wait_verify "gridswipe mutex PASS" || return 1; }
+            bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-mutex.png" || true
+            # 阶段 9 点按收起第二卡
+            wait_target target9 || return 1
+            tap_card
+            wait_verify "gridswipe close3 PASS" || return 1
+            # 阶段 10 过拖不删除（同行卡 2）
+            wait_target target10 || return 1
+            swipe_lr 340 "" 140 || { echo "GRIDSWIPE FAIL reveal10"; return 1; }
+            bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-overdrag.png" || true
+            wait_verify "gridswipe overdrag PASS" || return 1
+            wait_done "$f" "$(scene_budget "$scene")" || true
+            cat "$f" || true
+            local P
+            P=$(grep -a -c -E "gridswipe (rebound|pin|delete|multi|flick|tapclose|scrollclose|mutex|close3|overdrag) PASS" "$f" || true)
+            echo "GRIDSWIPE pass=$P"
+            [ "$P" = "10" ] && ! grep -a -q "gridswipe .* FAIL" "$f" && echo "GRIDSWIPE PASS 10/10" || { echo "GRIDSWIPE FAIL"; return 1; }
+          }
+          # 竖屏 List 左滑/长按回归驱动（线 V）：真长按
+          # 进多选 → 景内退出 → 真左滑点删除 → 真左滑
+          # 点置顶，景内模型回读 PASS。
+          run_list_swipe() {
+            local f="$CONTAINER/Documents/audit-md-${scene}.txt"
+            export PATH=/tmp/idbvenv/bin:$PATH
+            idb ui swipe --help 2>&1 | head -20 || echo "idb swipe help unavailable"
+            local line TX TY C CX CY i
+            for i in $(seq 1 90); do grep -a -q "listswipe target1 " "$f" 2>/dev/null && break; grep -a -q '^DONE' "$f" 2>/dev/null && break; sleep 2; done
+            cat "$f" || true
+            line=$(grep -a -m 1 "listswipe target1 " "$f" || true)
+            [ -n "$line" ] || { echo "LISTSWIPE missing target1"; return 1; }
+            TX=$(echo "$line" | sed -E 's/.* x=([0-9]+).*/\1/'); TY=$(echo "$line" | sed -E 's/.* y=([0-9]+).*/\1/')
+            echo "idb longpress listswipe $TX $TY"
+            idb ui tap --udid "$UDID" --duration 0.9 "$TX" "$TY" || echo "idb longpress FAILED"
+            for i in $(seq 1 30); do grep -a -q "listswipe longpress PASS" "$f" 2>/dev/null && break; sleep 2; done
+            grep -a -q "listswipe longpress PASS" "$f" || { echo "LISTSWIPE FAIL longpress"; cat "$f" || true; return 1; }
+            bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-multi.png" || true
+            for i in $(seq 1 30); do grep -a -q "listswipe exited" "$f" 2>/dev/null && break; sleep 2; done
+            local phase LABELS VERIFY
+            for phase in 2 3; do
+              for i in $(seq 1 90); do grep -a -q "listswipe target$phase " "$f" 2>/dev/null && break; grep -a -q '^DONE' "$f" 2>/dev/null && break; sleep 2; done
+              cat "$f" || true
+              line=$(grep -a -m 1 "listswipe target$phase " "$f" || true)
+              [ -n "$line" ] || { echo "LISTSWIPE missing target$phase"; return 1; }
+              TX=$(echo "$line" | sed -E 's/.* x=([0-9]+).*/\1/'); TY=$(echo "$line" | sed -E 's/.* y=([0-9]+).*/\1/')
+              case $phase in
+                2) LABELS="删除|Delete"; VERIFY="listswipe swipe-delete PASS" ;;
+                3) LABELS="置顶|Pin"; VERIFY="listswipe swipe-pin PASS" ;;
+              esac
+              # 原生 swipeActions 须持续拖拽揭示：
+              # 突发步进间歇揭示失败（截图行未开），
+              # 认 0.4s 持续步进 + AX 钮标签在位
+              # 为揭示判据重试至多 3 次。
+              C=""
+              for swtry in 1 2 3; do
+                echo "idb swipe listswipe phase$phase try$swtry $((TX+140)) $TY $((TX-140)) $TY"
+                idb ui swipe --udid "$UDID" --duration 0.4 "$((TX+140))" "$TY" "$((TX-140))" "$TY" || echo "idb swipe FAILED"
+                sleep 2
+                for axtry in 1 2 3 4 5 6; do
+                  idb ui describe-all --udid "$UDID" > "/tmp/ax-${scene}-$phase.txt" 2>&1 || true
+                  grep -q "AXLabel" "/tmp/ax-${scene}-$phase.txt" && break
+                  echo "ax describe retry $axtry"
+                  sleep 2
+                done
+                C=$(python3 /tmp/axfind.py "/tmp/ax-${scene}-$phase.txt" "$LABELS" || true)
+                echo "ax center phase$phase try$swtry: $C"
+                [ -n "$C" ] && break
+              done
+              cp "/tmp/ax-${scene}-$phase.txt" "audit-ax-${scene}-$phase.txt" 2>/dev/null || true
+              bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-swipe$phase.png" || true
+              echo "ax center phase$phase: $C"
+              echo "$C" | awk '{print $3}' > /tmp/list-btnw.txt
+              echo "LISTSWIPE btnw=$(cat /tmp/list-btnw.txt)"
+              if [ -n "$C" ]; then
+                # AX 命中多为钮下标签文本（中心低于
+                # 钮体）；点按纵坐标认行中心钮体，
+                # 横坐标认 AX 标签中心。
+                CX=$(echo "$C" | awk '{print $1}'); CY=$TY
+              else
+                # 原生 swipeActions 按钮在 AX 树中
+                # 只以行 custom_actions 暴露、无
+                # 独立按钮元素；揭示后按行高与
+                # 右缘几何点按（删除最右、置顶次右，
+                # 截图留证）。
+                WW=$(echo "$line" | sed -E 's/.* winW=([0-9]+).*/\1/')
+                case $phase in
+                  2) CX=$((WW-37)) ;;
+                  3) CX=$((WW-111)) ;;
+                esac
+                CY=$TY
+                echo "LISTSWIPE ax-fallback phase$phase $CX $CY"
+              fi
+              idb ui tap --udid "$UDID" "$CX" "$CY" || echo "idb tap FAILED"
+              for i in $(seq 1 15); do grep -a -q "$VERIFY" "$f" 2>/dev/null && break; sleep 2; done
+              grep -a -q "$VERIFY" "$f" || { echo "LISTSWIPE FAIL phase$phase verify-missing"; cat "$f" || true; return 1; }
+              cat "$f" || true
+            done
+            wait_done "$f" "$(scene_budget "$scene")" || true
+            cat "$f" || true
+            local P
+            P=$(grep -a -c "listswipe .* PASS" "$f" || true)
+            echo "LISTSWIPE pass=$P"
+            [ "$P" = "3" ] && ! grep -a -q "listswipe .* FAIL" "$f" && echo "LISTSWIPE PASS 3/3" || { echo "LISTSWIPE FAIL"; return 1; }
           }
           for scene in $(echo "$AUDIT" | tr ',' ' '); do
             phase "audit-$scene"
@@ -881,6 +1325,12 @@ jobs:
               search-rotate)
                 export PATH=/tmp/idbvenv/bin:$PATH
                 run_search_rotate || exit 1 ;;
+              home-scroll-disc)
+                run_scroll_disc || exit 1 ;;
+              home-grid-swipe|home-grid-swipe-portrait)
+                run_grid_swipe || { cp "$CONTAINER/Library/Application Support/diag/today.json" "sim-diag-${scene}.json" 2>/dev/null || find "$CONTAINER" -name today.json -exec cp {} "sim-diag-${scene}.json" \; 2>/dev/null || true; grep -a -o 'HOME grid panbridge[^"]*\|HOME grid swipe[^"]*\|APP home scrollprobe attach[^"]*' "sim-diag-${scene}.json" 2>/dev/null | head -60 || true; exit 1; } ;;
+              home-list-swipe)
+                run_list_swipe || exit 1 ;;
               selfverify-avatar)
                 # 头像真长按：景发布锚点靶 → idb 长按
                 # （--duration 0.8）→ 编辑态 → 真点按
@@ -1188,6 +1638,78 @@ jobs:
               C=$(grep -a -c "CORNER-COLOR expect=(232, 208, 212) FAIL" kb-scan-${scene}.txt || true)
               echo "KB-CORNER2-EDITOR-OFF colorfail=$C"
               [ "$C" = "1" ] && echo "KB-CORNER2-EDITOR-OFF NEGATIVE-CONTROL PASS" || { echo "KB-CORNER2-EDITOR-OFF FAIL verdict-not-red"; exit 1; }
+            if [ "$scene" = "home-grid-swipe" ] || [ "$scene" = "home-grid-swipe-portrait" ]; then
+              # 网格卡左滑/长按门禁（线 V）：景内十阶
+              # 段 PASS（回弹/置顶/删除/多选/flick/
+              # 点按收起/滚动收起/互斥/收起/过拖/
+              # 动画时长）+ 生产 Diag 决策行对账
+              # （pin tap/软删提交/multi enter/swipe
+              # open w=148/settled/滚动收起行），任
+              # 一缺失即红。
+              cat "audit-md-${scene}.txt" || true
+              P=$(grep -a -c -E "gridswipe (rebound|pin|delete|multi|flick|tapclose|scrollclose|mutex|close3|overdrag) PASS" "audit-md-${scene}.txt" || true)
+              cp "$CONTAINER/Library/Application Support/diag/today.json" "sim-diag-${scene}.json" 2>/dev/null || find "$CONTAINER" -name today.json -exec cp {} "sim-diag-${scene}.json" \; 2>/dev/null || true
+              D1=$(grep -a -o "APP row pin tap sim-many-0 pinned=false" "sim-diag-${scene}.json" 2>/dev/null | wc -l | tr -d " ")
+              D2=$(grep -a -o "软删提交 id=sim-many-1" "sim-diag-${scene}.json" 2>/dev/null | wc -l | tr -d " ")
+              D3=$(grep -a -o "APP multi enter id=sim-many-2" "sim-diag-${scene}.json" 2>/dev/null | wc -l | tr -d " ")
+              D4=$(grep -a -o "HOME grid swipe open id=sim-many-0 w=148" "sim-diag-${scene}.json" 2>/dev/null | wc -l | tr -d " ")
+              D5=$(grep -a -o "HOME grid swipe settled" "sim-diag-${scene}.json" 2>/dev/null | wc -l | tr -d " ")
+              D6=$(grep -a -o "HOME grid swipe close id=sim-many-3" "sim-diag-${scene}.json" 2>/dev/null | wc -l | tr -d " ")
+              D7=$(grep -a -o "HOME grid swipe close id=sim-many-2" "sim-diag-${scene}.json" 2>/dev/null | wc -l | tr -d " ")
+              echo "GRIDSWIPE scene=$scene pass=$P pin=$D1 del=$D2 multi=$D3 open148=$D4 settled=$D5 close3=$D6 close2=$D7"
+              [ "$P" = "10" ] && ! grep -a -q "gridswipe .* FAIL" "audit-md-${scene}.txt" && [ "$D1" -ge 1 ] && [ "$D2" -ge 1 ] && [ "$D3" -ge 1 ] && [ "$D4" -ge 1 ] && [ "$D5" -ge 1 ] && [ "$D6" -ge 2 ] && [ "$D7" -ge 1 ] && echo "GRIDSWIPE GATE PASS $scene" || { echo "GRIDSWIPE GATE FAIL $scene"; exit 1; }
+            fi
+            if [ "$scene" = "home-list-swipe" ]; then
+              # 竖屏 List 左滑/长按回归门禁（线 V）：三
+              # 阶段 PASS + Diag 对账（multi enter/软删
+              # 提交/pin tap）+ 原生对齐账（网格钮宽
+              # vs 原生钮宽 ±3、删除钮底色像素采样
+              # Δ≤16/通道），任一缺失即红。
+              cat "audit-md-${scene}.txt" || true
+              P=$(grep -a -c "listswipe .* PASS" "audit-md-${scene}.txt" || true)
+              cp "$CONTAINER/Library/Application Support/diag/today.json" "sim-diag-${scene}.json" 2>/dev/null || find "$CONTAINER" -name today.json -exec cp {} "sim-diag-${scene}.json" \; 2>/dev/null || true
+              D1=$(grep -a -o "APP multi enter id=sim-many-0" "sim-diag-${scene}.json" 2>/dev/null | wc -l | tr -d " ")
+              D2=$(grep -a -o "软删提交 id=sim-many-0" "sim-diag-${scene}.json" 2>/dev/null | wc -l | tr -d " ")
+              D3=$(grep -a -o "APP row pin tap sim-many-1 pinned=true" "sim-diag-${scene}.json" 2>/dev/null | wc -l | tr -d " ")
+              echo "LISTSWIPE pass=$P multi=$D1 del=$D2 pin=$D3"
+              [ "$P" = "3" ] && ! grep -a -q "listswipe .* FAIL" "audit-md-${scene}.txt" && [ "$D1" -ge 1 ] && [ "$D2" -ge 1 ] && [ "$D3" -ge 1 ] && echo "LISTSWIPE GATE PASS" || { echo "LISTSWIPE GATE FAIL"; exit 1; }
+              if [ -f /tmp/grid-btnw.txt ] && [ -f /tmp/list-btnw.txt ]; then
+                GW=$(cat /tmp/grid-btnw.txt); LW=$(cat /tmp/list-btnw.txt)
+                echo "NATIVE-ALIGN btnw grid=$GW list=$LW"
+                python3 -c "import sys; sys.exit(0 if abs(int('$GW')-int('$LW'))<=3 else 1)" && echo "NATIVE-ALIGN btnw PASS" || { echo "NATIVE-ALIGN btnw FAIL"; exit 1; }
+                python3 - <<'PYEOF' || { echo "NATIVE-ALIGN color FAIL"; exit 1; }
+          import subprocess, sys
+          try:
+              from PIL import Image
+          except Exception:
+              print("NATIVE-ALIGN color SKIP no-PIL"); sys.exit(0)
+          def center(axfile):
+              out=subprocess.run(["python3","/tmp/axfind.py",axfile,"删除|Delete"],capture_output=True,text=True).stdout.split()
+              return (int(out[0]),int(out[1])) if len(out)>=2 else None
+          def sample(img, axfile, winw):
+              c=center(axfile)
+              if not c: return None
+              im=Image.open(img).convert("RGB")
+              scale=im.width/winw
+              x,y=int(c[0]*scale),int(c[1]*scale)
+              # 钮心偏下避图标/文字取底色
+              return im.getpixel((x, min(im.height-1, y+int(18*scale))))
+          import re
+          def winw(audit):
+              m=re.search(r'winW=(\d+)', open(audit,errors='ignore').read())
+              return int(m.group(1)) if m else 0
+          g=sample("sim-iphone-home-grid-swipe-reveal.png","audit-ax-home-grid-swipe-2.txt",winw("audit-md-home-grid-swipe.txt"))
+          l=sample("sim-iphone-home-list-swipe-swipe2.png","audit-ax-home-list-swipe-2.txt",winw("audit-md-home-list-swipe.txt"))
+          print("NATIVE-ALIGN color grid=",g,"list=",l)
+          if g and l:
+              d=max(abs(g[i]-l[i]) for i in range(3))
+              print("NATIVE-ALIGN color delta=",d)
+              sys.exit(0 if d<=16 else 1)
+          print("NATIVE-ALIGN color SKIP missing sample"); sys.exit(0)
+          PYEOF
+              else
+                echo "NATIVE-ALIGN SKIP btnw files missing"
+              fi
             fi
             if [ "$scene" = "home-grid-cols" ]; then
               # 网格列数门禁（feat/grid-2col + fix/grid-landscape-3col）：
@@ -1747,6 +2269,8 @@ jobs:
             sim-diag.json
             sim-targets.txt
             audit-md-*.txt
+            audit-ax-*.txt
+            sim-diag-*.json
             icon-*.txt
             slash-*.png
           if-no-files-found: warn

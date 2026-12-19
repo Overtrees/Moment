@@ -2062,7 +2062,7 @@ else
 fi
 # SD187-3 D2 两层增量在位 + MemoGroup 构造收口：HOMEF 内 MemoGroup( 恰 1（仅 group() 复用构建点——
 # 任何直构绕过复用即计数变 2 红）。
-if census @f "$HOMEALL" 'GroupFactsStore' P 'groupsById' P 'private func groupBucketKey' P \
+if census @f "$HOMEALL" 'GroupFactsStore' P 'groupsById' P 'func groupBucketKey' P \
    'HOME groups assemble' P 'MemoGroup(' =1; then
   ok "SD187-3 归组增量在位（事实缓存+组签名复用）、MemoGroup 构造收口单点（恰 1）"
 else

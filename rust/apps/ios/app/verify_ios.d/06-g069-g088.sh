@@ -195,9 +195,9 @@ if census @f "$TRANS" 'attachRetries' =0 @f "$DRAG" 'asyncRetried' =0 @f "$SRC" 
 else
   bad "PD71-2 手写重试回潮（TRANS=$(grep -c 'attachRetries' "$TRANS") DRAG=$(grep -c 'asyncRetried' "$DRAG") SRC=$(grep -c 'retries' "$SRC")）"
 fi
-# PD71-3 三消费点各恰一处经共享工具等待（A-5）：转场宿主/首页探针/拖拽锚点各 1 处wait；
+# PD71-3 消费点各恰一处经共享工具等待（A-5）：转场宿主/首页探针/拖拽锚点各 1 处wait，首页族另含线V仲裁桥入窗等待 1 处（合计 2）；
 # 探针与锚点各有 cancel 收口（离窗/达成注销），等待不悬挂。
-if census @f "$TRANS" 'ViewTreeWait.shared.wait' =1 @f "$HOMEALL" 'ViewTreeWait.shared.wait' =1 \
+if census @f "$TRANS" 'ViewTreeWait.shared.wait' =1 @f "$HOMEALL" 'ViewTreeWait.shared.wait' =2 \  # 线V 仲裁桥入窗等待为首页族第二消费点（探针+桥各 1）
    'ViewTreeWait.shared.cancel' '>=1' @f "$DRAG" 'ViewTreeWait.shared.wait' =1 'ViewTreeWait.shared.cancel' \
    '>=1'; then
   ok "PD71-3 三消费点收口（wait 各 1 + 探针/锚点 cancel 在位）"

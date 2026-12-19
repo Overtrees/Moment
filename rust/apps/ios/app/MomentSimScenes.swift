@@ -47,6 +47,14 @@ extension ListView {
                     openVerifyScene(scene)
                 case "home-many": openHomeManyScene()
                 case "home-grid-cols": openHomeGridColsScene()
+                case "home-scroll-disc":
+                    openHomeScrollDiscScene()
+                case "home-grid-swipe":
+                    openHomeGridSwipeScene(portrait: false)
+                case "home-grid-swipe-portrait":
+                    openHomeGridSwipeScene(portrait: true)
+                case "home-list-swipe":
+                    openHomeListSwipeScene()
                 case "home-search": openHomeManyScene(search: "")
                 case "home-search-hit":
                     openHomeManyScene(search: "旅行")
