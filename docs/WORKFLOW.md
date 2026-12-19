@@ -1277,15 +1277,19 @@ proven 才落码，未复现写未闭并记录路径差异；③机制解释
   坐标入景即红（[268] 腿二，白名单须带 owner:deadline）。
 - **落定判读**：verdict 只认 DONE 落定后的量测；量测缺失/
   未 DONE 判 `SCENE-INCONCLUSIVE`（景侧无结论）不与产品
-  FAIL 同判，核心景无结论仍判红；INCONCLUSIVE 景登记
+  FAIL 同判，核心景无结论仍判红；景内联 verdict 同样先认
+  DONE，不得以 `exit 1` 绕过分流门；INCONCLUSIVE 景登记
   `docs/ci-false-red-registry.md` 跟踪根治。
 - **同头分叉**：同 headSha 一绿一红自动归假红候选，红景
   定向轮带 trace 复跑一次定性（`scripts/ci_divergence.sh`，
   复绿入登记册、复红转产品线）；禁止整档重跑凑绿，红项
   定向轮口径不变。
 - **CI 结构**：build / scenes / matrix 三 job 并行、各自
-  超时；构建产物 bundle 完整性在 build 步校验；Python
-  依赖 venv 单点安装、版本入 `sim-versions.txt` 清单。
+  超时（build 30 分钟；scenes/matrix job 90 分钟、主步 75
+  分钟；产物上传 10 分钟）；步超时与景判读红分账，不得把
+  全矩阵时长不足记成景红；构建产物 bundle 完整性在 build
+  步校验；Python 依赖 venv 单点安装、版本入
+  `sim-versions.txt` 清单。
 - **合入前本地门**：`bash scripts/verify_docs.sh` 与
   verify_ios [268] 组必跑；计数/清单红时一键再生
   `bash scripts/regen_counts.sh` 后复跑。

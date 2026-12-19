@@ -506,10 +506,22 @@ jobs:
                   WANT=$((WANT+1))
                   TX=$(echo "$line" | sed -E 's/.* x=([0-9]+).*/\1/')
                   TY=$(echo "$line" | sed -E 's/.* y=([0-9]+).*/\1/')
+                  # plain 目标认面开后新鲜坐标 target2（宿主翻 editing 分支后源码期坐标失效，wt8 两轮落空实证）；缺席回落初始坐标
+                  case "$line" in *expect=plain*)
+                    for i in $(seq 1 30); do grep -a -q "wraptap target2 plain " "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
+                    LINE2=$(grep -a "wraptap target2 plain " "$CONTAINER/Documents/audit-md-${scene}.txt" | tail -1 || true)
+                    if [ -n "$LINE2" ]; then TX=$(echo "$LINE2" | sed -E 's/.* x=([0-9]+).*/\1/'); TY=$(echo "$LINE2" | sed -E 's/.* y=([0-9]+).*/\1/'); echo "plain target2 $LINE2"; fi
+                    ;;
+                  esac
                   echo "idb tap $TX $TY $line"
                   idb ui tap --udid "$UDID" "$TX" "$TY" || echo "idb tap FAILED"
                   for i in $(seq 1 30); do [ "$(grep -a -c "wraptap opened" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null || echo 0)" -ge "$WANT" ] && break; sleep 2; done
                   if [ "$(grep -a -c "wraptap opened" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null || echo 0)" -lt "$WANT" ]; then
+                    case "$line" in *expect=plain*)
+                      LINE2=$(grep -a "wraptap target2 plain " "$CONTAINER/Documents/audit-md-${scene}.txt" | tail -1 || true)
+                      if [ -n "$LINE2" ]; then TX=$(echo "$LINE2" | sed -E 's/.* x=([0-9]+).*/\1/'); TY=$(echo "$LINE2" | sed -E 's/.* y=([0-9]+).*/\1/'); fi
+                      ;;
+                    esac
                     echo "re-tap $TX $TY"
                     idb ui tap --udid "$UDID" "$TX" "$TY" || echo "idb re-tap FAILED"
                     for i in $(seq 1 60); do [ "$(grep -a -c "wraptap opened" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null || echo 0)" -ge "$WANT" ] && break; sleep 2; done

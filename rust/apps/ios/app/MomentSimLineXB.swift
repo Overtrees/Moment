@@ -452,6 +452,12 @@ extension AuditMdRunner {
                                 + bad.joined(
                                     separator: ","))
                         self.mhbDump()
+                        // 末面完成即 flush 落 DONE：
+                        // 1600 tick 循环全长超
+                        // wait_done 预算，余 tick
+                        // 不得挡 DONE（cb 轮六面
+                        // 全 ok 仍 DONE 超时实证）。
+                        self.flush()
                     }
                 }
                 if face.name == "mark" {

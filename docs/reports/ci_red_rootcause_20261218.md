@@ -10,7 +10,7 @@
 2. **实测帧通道强制**：[268] 腿二禁 bounds 比例估算点按与 idb 字面数值坐标；存量一处（MomentSimAuditPlain 0.55 比例点按）改认 caretRect 实测矩形；白名单 `scripts/sim_coord_allowlist.txt` 须带 owner:deadline。
 3. **落定判读**：量测缺失/未 DONE 判 `SCENE-INCONCLUSIVE`（景侧无结论）不与产品 FAIL 同判；核心景无结论仍判红；截图型景以注册表 verdict 列区分。INCONCLUSIVE 清单每轮汇总点名并登记 `docs/ci-false-red-registry.md`。
 4. **同头分叉处置**：失败步自动跑 `scripts/ci_divergence.sh` 输出同头绿轮数与红景清单；定向轮复跑一次定性（复绿入册、复红转产品线），禁止整档重跑凑绿（WORKFLOW §8.22）。
-5. **CI 结构**：单 job 拆 build / scenes / matrix 三 job 并行各自超时（30/60/60 分钟）；构建产物 bundle 完整性在 build 步校验、失败重编一次（8 轮 bundle-id 假红归因前移）；install 改 boot+Booted 轮询+总预算重试。
+5. **CI 结构**：单 job 拆 build / scenes / matrix 三 job 并行各自超时（build 30 分钟；scenes/matrix job 90 分钟、主步 75 分钟；产物上传 10 分钟）；构建产物 bundle 完整性在 build 步校验、失败重编一次（8 轮 bundle-id 假红归因前移）；install 改 boot+Booted 轮询+总预算重试。
 6. **环境钉版**：pillow 改 venv 单点安装（原三式散写 11 处，PEP668 假红源），版本入 `sim-versions.txt`；Xcode 27.2/SDK/runtime 严格校验沿用；本地/CI 腿差异：本地无 xcode-27 runner 与 idb 派发面，景判读以 CI 为准，差异登记于本报告。
 7. **计数/清单门**：verify_docs 失败输出指向一键再生 `scripts/regen_counts.sh`（DOCS §三再生+景注册表自检）；合入前本地 verify_docs 与 [268] 组必跑写入 WORKFLOW §8.22。
 8. **假红登记册**：`docs/ci-false-red-registry.md` 逐景登记机制类/根治状态/归属/期限，与注册表 quarantine 列同步（kb-corner2 三景、home-grid-swipe、bridge 系，期限 2026-12-25）。
@@ -49,7 +49,9 @@ rebase 至 main 20e543a7 后端口轮（50361404866）：bridge-export-probe 两
 
 同头三连绿验证：42eaae30 scenes 三连绿（50319190030 / 50333662528 / 50346944976 景 job 均 success，含 KB-AVOID-EMPTYTAIL 6/6、SELFVERIFY-LANDSCAPE、BG-COLOR-HOLD 33/33）；rebase 后 36cc3ab0 dispatch 全绿（50367853466）。
 
-main 合流后（merge 8ed0c069）：Web 两红为静态门组号 266 重号真红（AB 合入引入，70284550 组号 266→268 根治，Web 50379614143 success）；iOS 全矩阵轮 50379614195 景红 1（caret-jump-head drift 步同拍读在飞落焦意图，与投递完成退役竞速——产物截图实证光标已落 am-target 偏移 2、产品行为正确，断言改锁落点结果+有界等落定根治，登记册在册待三连定向复证）；matrix job 排队取消为基础设施。
+main 合流后（merge 8ed0c069）：Web 两红为静态门组号 266 重号真红（AB 合入引入，70284550 组号 266→268 根治，Web 50379614143 success）；iOS 全矩阵轮 50379614195 景红 1（caret-jump-head drift 步同拍读在飞落焦意图，与投递完成退役竞速——产物截图实证光标已落 am-target 偏移 2、产品行为正确，a9115c3a 断言改锁落点结果+有界等落定根治，同头定向 scenes 三连绿 50394241212 / 50399003593 / 50404471632 复证）；matrix job 排队取消为基础设施。
+
+main 全矩阵轮 50394208054（a9115c3a）五红定性：scenes 两红——wrap-tap-real wt8 plain 未落账、linex-b DONE 超时 600s；matrix 两红为负对照预期红（RAIL-CENTER-EXPECT 53.0 / SUBPAGE-CENTER 43.0 旧中心线判红即 NEG PASS，非真红），matrix 真失败为 50 分钟步超时+产物上传 3 分钟超时。cb0bcd53 机制补齐：linex-b 内联 verdict 认 DONE 分流+预算 900+逐面等待认派发令牌、wrap-tap 逐目标等 opened+补 tap、scenes/matrix job 90 分钟/主步 75 分钟、产物上传 10 分钟。cb 轮 50407709567 scenes 仍红 wrap-tap（wt8 plain 两 tap 落空）+ linex-b DONE 超时 900s 判 INCONCLUSIVE：逐行定因——wt8 源码期 plain 坐标/区间在 bold 面开翻 editing 分支后失效（同点补 tap 仍落空），景改逐 tick 按现行分支重算 plain 区间并发布 target2、workflow plain 认 target2；linex-b 六面 verdict 全 ok 且 ALL PASS 已落盘，DONE 未到因 1600 tick 循环全长超 wait_done 预算，景改末面完成即 flush 落 DONE。两项修复随修复轮复验，登记册期限 2026-12-25。
 
 对比结论：红轮假红率 68.5%（98/143）→ 新机制有判读轮次终局未定因假红 0/15，景红全部定因（机制缺陷 3 已根治、产品真红 1 正确暴露、景竞速 1 已根治待复证、静态门真红 1 已根治）。剩余噪声为 runner 排队取消 10/23 轮（43%），系 xcode-27 runner 池容量与并行线争用；三 job 拆分后取消在 job 级与判读红明确区分，不再冒充景红。新 30 轮口径滚动累计（分支 23 + main 合流轮），满 30 轮再报一版。
 

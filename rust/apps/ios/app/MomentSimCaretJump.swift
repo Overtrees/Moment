@@ -577,24 +577,79 @@ extension AuditMdRunner {
                     self.ed.atomEdit = nil
                     self.mhbDump()
                 } else if let want = pendingPlain,
-                          let pr = plainCaretRanges[
-                            want],
                           let tv = self.ed
                             .tvForBlock(want),
-                          tv.selectedRange.location
-                            > pr.location,
-                          tv.selectedRange.location
-                            <= pr.location
-                                + pr.length {
-                    plainOpened += 1
-                    pendingPlain = nil
-                    // opened 行格式恒定（workflow
-                    // 逐词对序），caret 另行记账。
-                    self.log("wraptap plain-caret"
-                        + " \(want) caret="
-                        + "\(tv.selectedRange.location)")
-                    self.log("wraptap opened plain")
-                    self.mhbDump()
+                          let b = self.ed.blocks
+                            .first(where: {
+                                $0.id == want }) {
+                    // 面开后宿主翻 editing 分支，
+                    // 源码期 plain 区间/坐标失效
+                    // （wt8 两轮 plain tap 落空
+                    // 实证）：逐 tick 按现行分支
+                    // 重算区间并发布 target2，
+                    // workflow 认新鲜坐标 tap。
+                    let rc = tv.delegate
+                        as? RunCoordinator
+                    let base = rc?.runMap.segment(
+                        forBlockId: want)?.range
+                        .location ?? 0
+                    if let f = InlineTapFaces.faces(
+                        blocks: [(b, base)]).first {
+                        var pLoc = f.storageRange
+                            .location
+                            + f.storageRange.length
+                        let ns = (tv.attributedText?
+                            .string ?? "") as NSString
+                        if pLoc < ns.length,
+                           ns.substring(with: NSRange(
+                            location: pLoc, length: 1))
+                            == " " {
+                            pLoc += 1
+                        }
+                        plainCaretRanges[want] = NSRange(
+                            location: pLoc, length: 3)
+                        if pLoc + 3 <= ns.length,
+                           let p0 = tv.position(
+                            from: tv
+                                .beginningOfDocument,
+                            offset: pLoc),
+                           let p1 = tv.position(
+                            from: tv
+                                .beginningOfDocument,
+                            offset: pLoc + 3),
+                           let tr = tv.textRange(
+                            from: p0, to: p1),
+                           let rect = tv
+                            .selectionRects(for: tr)
+                            .map(\.rect)
+                            .filter { $0.width > 0 }
+                            .first {
+                            let win = tv.convert(
+                                rect, to: nil)
+                            self.log("wraptap target2"
+                                + " plain x="
+                                + "\(Int(win.midX))"
+                                + " y="
+                                + "\(Int(win.midY))")
+                            self.mhbDump()
+                        }
+                    }
+                    if let pr = plainCaretRanges[want],
+                       tv.selectedRange.location
+                        > pr.location,
+                       tv.selectedRange.location
+                        <= pr.location + pr.length {
+                        plainOpened += 1
+                        pendingPlain = nil
+                        // opened 行格式恒定
+                        // （workflow 逐词对序），
+                        // caret 另行记账。
+                        self.log("wraptap plain-caret"
+                            + " \(want) caret="
+                            + "\(tv.selectedRange.location)")
+                        self.log("wraptap opened plain")
+                        self.mhbDump()
+                    }
                 }
             }
         }
