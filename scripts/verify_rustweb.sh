@@ -1015,6 +1015,14 @@ if [ -d "$DIST/storage-worker" ]; then
   for a in './storage-worker/worker.js' './storage-worker/pkg/moment_storage_worker.js' './storage-worker/pkg/moment_storage_worker_bg.wasm'; do
     grep -qF "'$a'," "$DIST/sw.js" || bad "dist/sw.js CORE 未纳入 Worker 资产：$a"
   done
+  # CORE 重复 URL 锁：cache.addAll 对重复请求整批拒绝、
+  # SW 安装失败（2026-12-19 并发构建交错追加实证）。
+  python3 - "$DIST/sw.js" <<'PYEOF' || bad "dist/sw.js CORE 含重复 URL（addAll 整批拒绝、SW 装不上）"
+import re, sys
+sw = open(sys.argv[1], encoding="utf-8").read()
+core = re.findall(r"'(\./[^']*)',", sw.split("];")[0])
+sys.exit(0 if len(core) == len(set(core)) else 1)
+PYEOF
   [ $FAIL -eq 0 ] && ok "阶段二静态锁：sqlite dist Worker 资产齐全且在 sw CORE 内"
 else
   echo "⊘ 阶段二 dist 级锁跳过（dist 无 storage-worker，非 sqlite 构建）"
