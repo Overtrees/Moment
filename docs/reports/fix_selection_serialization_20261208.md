@@ -1,6 +1,7 @@
 # 原生选区序列化 1 红根治（fix_selection_serialization_20261208）
 
 > 状态：证据层历史记录 · 适用端 Web · 最近核对 2026-12-08
+> 结论状态：现行
 
 W1 报告（`refactor_w1_editor_session_20261207.md` §3/§5）登记余 1 红：
 `probe_char_selection_span`「跨渲染块选区：选文含标题渲染文本」——原生

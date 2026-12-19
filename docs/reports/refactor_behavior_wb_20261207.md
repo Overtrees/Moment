@@ -1,6 +1,7 @@
 # 行为锁 W-b 数据面探针（2026-12-07）
 
 > 状态：证据层历史记录 · 适用端 Web · 最近核对 2026-12-07
+> 结论状态：现行
 
 审计 G1/G2/G4/G5 落地：三支新行为探针入 deploy 档
 （lock_contract=behavior），dualwatch 与 char_kill

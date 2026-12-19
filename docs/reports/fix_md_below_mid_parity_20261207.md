@@ -1,4 +1,5 @@
 > **文档元信息**：状态：证据 · 适用端【Web + iOS】· 最近核对 2026-12-07
+> 结论状态：现行
 > 实测环境：Chromium 1255（headless）+ `dist` @ HEAD `fd93248`，viewport 393×852 @2x。
 > Web 侧数值为 `node tests/probe_gap_below.mjs` 实跑；iOS 侧为
 > `build-app2.sh` 全量构建（SwiftUI 类型检查）+ `verify_ios.sh --ipa` 255 组，

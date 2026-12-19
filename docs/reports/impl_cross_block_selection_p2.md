@@ -1,6 +1,7 @@
 # 跨块选区二期落码报告（F-09 Shift+方向端点扩展 + 段内分段着色）
 
 > 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+> 结论状态：现行
 
 
 定案出处：`plan_cross_block_selection.md` §8.1 二期（任意端点键盘扩展 + 段内分段高亮）+ `impl_cross_block_selection_p1.md` §七待二期清单。地基 = 一期未提交落码（MomentXSel.swift / MomentXSelBridge.swift / MomentApp.swift·build-app2.sh·verify_ios.sh 的 XSel hunk），动工前 git status/diff 全量快照映射（/tmp 侧留痕），一期 hunk 只读核对、未回退；本批与一期 hunk 同文件处 disjoint 叠加。组版状态：未提交、未 bump，随 0.9.61 组版；verify 组号顺延 **[51] X51-1..5**（[50] 为一期组）。

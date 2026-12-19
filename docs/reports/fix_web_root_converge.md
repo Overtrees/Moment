@@ -1,6 +1,7 @@
 # Web 根页面背景统一收敛（fix_web_root_converge）
 
 > 状态：证据层历史记录 · 最近核对 2026-12-06（2026-12-06 主干合并批补标注）
+> 结论状态：现行
 
 2026-12-01 晚。分支 `fix/web-root-converge`（自 `fix/web-splash-safearea`
 尖 `8f0da051` 分，已快进并入 S11 锁 `f81c8365`）。触发：用户对深色开

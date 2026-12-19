@@ -1,6 +1,7 @@
 # 连删闪退全面排查 + 根治（fix_consecutive_delete_crash）
 
 > 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+> 结论状态：已被 docs/reports/fix_single_delete_crash.md 取代
 
 
 版本线：0.9.75 后修复批（基线 main 418daec，分支 fix/consecutive-delete-crash）。

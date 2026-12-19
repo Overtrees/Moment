@@ -1,6 +1,7 @@
 # 行内原子二期短代码 Web 路（2026-12-10）
 
 > 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+> 结论状态：现行
 
 基于 core 支 `feat/inline-code-atom-core` 7d610d66，
 分支 `feat/inline-code-atom-web` 独立 worktree 落地，

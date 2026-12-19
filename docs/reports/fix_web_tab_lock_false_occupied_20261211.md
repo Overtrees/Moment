@@ -1,6 +1,7 @@
 # Web 多标签锁定误报（2026-12-11，线 O）
 
 状态：证据 · 已修复待合入部署；真机 fir 浏览器终判未报。
+> 结论状态：已被 docs/reports/fix_web_tab_lock_occupied2_20261211.md 取代
 
 ## 症状与核实
 

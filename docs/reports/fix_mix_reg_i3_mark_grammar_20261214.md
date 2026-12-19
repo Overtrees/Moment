@@ -1,6 +1,7 @@
 # 线 I3：标记文法盲区换 core 解析器单源（2026-12-14）
 
 > 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+> 结论状态：现行
 
 分支 `fix/mix-reg-i3-mark-grammar`，基线 `fix/ios-mix-head-bold` 3cf44fad，不合 main。登记来源：fix_ios_mix_head_bold_20261214.md 登记未闭「stripDelims 升格正文标记语义丢失；inlineMarkSpans 文法盲区（__/_/***、嵌套、转义、链接/脚注跨度）换 core 解析器另线」，用户 2026-12-14 裁定并行推进。卡块冻结未碰；避开 caret/permission/backup/repro 文件面。
 

@@ -1,6 +1,7 @@
 # 登记线 I5：剪贴板 FFFC 原子身份恢复 + 未聚焦导入存量物化（2026-12-14）
 
 > 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+> 结论状态：现行
 
 分支 `fix/mix-reg-i5-clipboard-materialize`，基线 `fix/ios-mix-head-bold` 3cf44fad，不合 main。卡块冻结未碰；避开 caret/permission/backup/repro 文件面（MomentEditorTextView 只动 copy/cut/paste 区）。I1 highlight/I2 lang/I3 文法/I4 原子身份并行同触面未预合，合流对账点：MomentEditorRunPaste（I4 原子身份可能同触）、ops.rs insert_cols（I3 文法可能同触 materialize）、dispatch pasteInlines。
 

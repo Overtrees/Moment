@@ -1,6 +1,7 @@
 # MD 交互链 P0 两件修复（/code 围栏落点 + `---` 分割线焦点）
 
 > 状态：证据层历史记录（修复）· 适用端 Web（iOS 静态核实不同病）· 最近核对 2026-12-07
+> 结论状态：现行
 > 执行环境：本机 Chromium headless 1187；修复前主检出 dist（生产同版）、
 > 修复后 worktree dist（`feat/editor-state-overhaul`）；iOS 未真机执行，
 > 结论标注 [静态]。卡块机制未触碰。

@@ -1,6 +1,7 @@
 # B-4 根治：renormalize 逐篇隔离 + cmd_init 降级（fix_b4_renormalize_isolation）
 
 > 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-03）
+> 结论状态：现行
 
 - 日期：2026-12-03
 - 分支：`fix/b4-renormalize-isolation`（基点 main `cf612eb9`）

@@ -1,6 +1,7 @@
 # Web 过滚接缝 Diag 埋点（feat_web_scrolltrace_diag，2026-12-05）
 
 > 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-03）
+> 结论状态：历史证据
 
 基点：批六尖 16da0f2f；分支 `feat/web-scrolltrace-diag-20261205`。规格源：`docs/reports/diag_web_bg_seam_redux_20261205.md` §六（Diag 缺口节）。**本线只落 Diag 埋点，不落任何修法**——定因（H-A 画布/元素层绘制界面）未 proven 前不许动背景结构；本线未改任何背景/CSS/高度代码（git diff 可验：仅 diag.rs / verify_rustweb.sh / probe_editor_bg_seam.mjs / 本报告）。
 

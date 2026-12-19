@@ -3,6 +3,7 @@
 > 状态：证据层记录（分支 `fix/mix-reg-i2-fence-lang`，基线 `fix/ios-mix-head-bold` 的
 > `3cf44fad`），未合 main、未部署、未出包。证据层：静态门禁全绿 +
 > core 定向单测绿；Swift 编译/模拟器/Web 探针/真机终判未验（见「未验项」）。
+> 结论状态：现行
 > 登记来源：`fix_ios_mix_head_bold_20261214.md`「登记未闭」——
 > 「围栏语言 lang 无字段（core Attrs 无位）物化丢失登记；
 > callout 自定义标题无字段入 body 首行保真。」

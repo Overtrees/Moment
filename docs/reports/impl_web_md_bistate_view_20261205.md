@@ -1,6 +1,7 @@
 # Web MD 双态重构·乙线（渲染与点击交互）收口报告
 
 > 状态：证据层历史记录（落码与自查账；运行面验证归合流批）
+> 结论状态：历史证据
 > 分支：refactor/web-md-bistate-view-20261205（基点 refactor/web-editor-text-run-20261205 @ 166d17b4）
 > 范围：render.rs / editor.css 呈现面（list.rs 经通读判定零改动，见 §五）
 

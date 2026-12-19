@@ -3,6 +3,7 @@
 > 状态：证据层历史记录 · 适用端 Web / iOS CI ·
 > 最近核对 2026-12-12 · 基线 4afd674b（main）·
 > 分支 fix/web-seed-import-toast（未合 main）
+> 结论状态：现行
 
 ## 症状与定因（probe_seed_placeholder）
 

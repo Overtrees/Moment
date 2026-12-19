@@ -1,6 +1,7 @@
 # 0.9.81 首页单删闪退根治（fix_delete_crash_0981）
 
 > 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+> 结论状态：历史证据
 
 
 - 日期：2026-11-30。基线：main `ed6c501`（原生 0.9.81）。分支：`fix/delete-crash-0981`（worktree `Moment-delete-crash-0981`）。不推送、不出包（随下版组版；与 fix/redo-caret-real-path 线文件面不交叠，verify/Diag 冲突留组版）。

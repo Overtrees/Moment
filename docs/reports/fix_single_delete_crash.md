@@ -1,6 +1,7 @@
 # 单删笔记闪退根治（fix_single_delete_crash）
 
 > 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+> 结论状态：现行
 
 
 - 日期：2026-11-30。基线：main `9a0e252`（原生 0.9.78）。分支：`fix/single-delete-crash`（worktree `Moment-delete-crash2`）。不含 bump（组版笔处理）；不出包、不推送（主线组版）。

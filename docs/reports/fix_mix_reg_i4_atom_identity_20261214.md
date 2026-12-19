@@ -1,6 +1,7 @@
 # 原子身份与 children 标记保真（登记项 I4，2026-12-14）
 
 > 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+> 结论状态：现行
 
 分支 `fix/mix-reg-i4-atom-identity`，基线 `fix/ios-mix-head-bold` @ `3cf44fad`，独立 worktree `~/workspace/Moment-mix-reg-i4`，提交推远端、不合 main。卡块冻结未碰；避开 caret/permission/backup/repro 文件面。
 

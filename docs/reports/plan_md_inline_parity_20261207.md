@@ -1,4 +1,5 @@
 > **文档元信息**：状态：证据 · 适用端【双端 + 未来客户端】· 最近核对 2026-12-07
+> 结论状态：历史证据
 > 实测环境：Chromium 1255（headless）+ `dist` @ HEAD `9e90614`，viewport 393×852 @2x，
 > 正文 16px / 行高 28px。所有数值为 `getBoundingClientRect` 实读，非估算。
 > 复跑工具：`node tests/probe_inline_geometry.mjs http://localhost:8096/`

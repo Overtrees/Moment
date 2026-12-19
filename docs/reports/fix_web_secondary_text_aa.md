@@ -1,6 +1,7 @@
 # 应用内次级文字对比度蚀线核查与根治（fix_web_secondary_text_aa，2026-12-01）
 
 > 状态：证据层历史记录 · 最近核对 2026-12-06（2026-12-06 主干合并批补标注）
+> 结论状态：现行
 
 对象：应用内 `--text-secondary` 及同族次级文字令牌的全部消费面（Web）。缘起：启动层可读性线（audit_web_launch_readability §2 注记）提请另核——U4 裁定注释记 `--text-secondary #68686d` 压根底「实算 4.97:1」，同公式在现行根底 `#DAE3F0`（2026-11-28 加深定案）上复算仅 4.28:1。
 方法：量测先行——Simular Box "main" Chromium、iPhone 视口 393×852 @DSF 3；探针 `tests/probe_secondary_text_aa.mjs`（已登记 `run_all_tests.sh` / TESTING.md）注入生产四样式表原文（级联序 tokens→base→editor→panels，与 main.rs CSS 拼接同序）、以真实类名 + 真实祖先链复刻各消费面。样式表为生产级联本体，量值即生产量值。结论以探针当次实跑为准，不引全量回归背书（本轮 box 回归环境有系统性红留账）。

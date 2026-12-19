@@ -1,6 +1,7 @@
 # Web 保存世代队列取消守卫修复（体检 A3，2026-12-11）
 
 > 状态：证据 · 修复报告，独立分支待合流；卡块冻结未动。
+> 结论状态：现行
 
 - 基线：main `4a3e1b01`，独立 worktree 分支
   `fix/web-savegen-cancel-guard`，不合 main。

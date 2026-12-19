@@ -1,6 +1,7 @@
 # 滚动架构债三项根治（fix/scroll-arch-debt）
 
 > 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+> 结论状态：现行
 
 
 - 分支：fix/scroll-arch-debt（worktree Moment-scroll-debt），基线 main 465d0c7e（0.9.90），随 0.9.91 车；不推送、不出包。

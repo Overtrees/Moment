@@ -1,6 +1,7 @@
 # 第 6 步三版同红纠正线：封面登记真机路径取证（fix_cover_register_forensics）
 
 > 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+> 结论状态：历史证据
 
 
 - 分支 `fix/cover-register-forensics`（自 main b6ef782a），乘 0.9.101 / build 128。

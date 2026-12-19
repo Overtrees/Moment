@@ -1,6 +1,7 @@
 # iOS Liquid Glass 未显形排查与修复（2026-12-10）
 
 状态：证据 · 已修复待合入，分支 fix/ios-liquid-glass；卡块冻结未触；真机终判未报。
+> 结论状态：现行
 
 用户真机实报「iOS 上没看到 glass 效果」。任务 37 已接 `glassEffect`，本线定因与修复。
 

@@ -1,6 +1,7 @@
 # Phase 4 消融批：端侧重复下沉 core 单源（2026-12-07）
 
 > 状态：证据层历史记录 · 适用端双端 · 最近核对 2026-12-07
+> 结论状态：现行
 
 基线：worktree `~/workspace/Moment-p4`，分支
 `feat/phase4-ablation` @ `0731cf6` 起步，提交前已

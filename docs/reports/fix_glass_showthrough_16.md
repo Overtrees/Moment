@@ -1,6 +1,7 @@
 # 玻璃透出率再改判：三档统一 16%（fix/glass-showthrough-16）
 
 > 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+> 结论状态：已被 docs/reports/fix_ios_liquid_glass_20261210.md 取代
 
 
 > 本报告为独立报告（不并入 fix_glass_blur_census.md 改判节）：本轮是用户对

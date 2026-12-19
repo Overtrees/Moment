@@ -3,6 +3,7 @@
 
 状态：证据 · 已合入 main；真机终判未报。
 分支 fix/ios-attach-picker-video-async，基线 9bc49131。
+> 结论状态：现行
 
 ## 1 DocumentPicker 桥
 - 新增 DocumentPicker（UIViewControllerRepresentable，UIDocumentPickerViewController asCopy、allowsMultipleSelection），整替编辑页附件与设置备份导入两处 .fileImporter，仓内零残留（ATT-1 锁）。

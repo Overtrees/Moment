@@ -3,6 +3,7 @@
 > 状态：证据 · 修复报告。分支 `fix/web-flush-window`，基线 main
 > `4a3e1b01`，独立 worktree 未合 main。报告源
 > `editor_full_audit_20261211` 低项「失焦 0.6s 落盘窗」。
+> 结论状态：现行
 
 ## 口径纠正（代码定因）
 

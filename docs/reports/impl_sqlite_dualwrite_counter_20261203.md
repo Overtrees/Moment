@@ -1,6 +1,7 @@
 # SQLite 双写观察期计数落码报告（二三批·线D）
 
 > 状态：证据层历史记录 · 最近核对 2026-12-06（2026-12-06 主干合并批补标注）
+> 结论状态：已被 docs/reports/fix_web_boot_perf_sqlite_default_20261208.md 取代
 
 日期：2026-12-03。分支 `fix/sqlite-dualwrite-counter`（基底 `feat/web-splash-rust-page` @ 0099fccf）。
 结论先行：观察期计数已落码为代码内结构化计数面——每次冷启对账完成即记一笔（localStorage 落盘 + Diag 现值行双面），计数与对账结果严格绑定（不等不计全等、失败不充数、跳过不计数），出口现值（还差几次全等 / 已计天数 / 链是否未断 / 是否 ready）可在 Diag 行与救援层快照两面直读。断言三层齐：Rust 单测 130 全过（新增 7，含负对照）、verify_rustweb 新增 §56 静态锁（负对照实红）、tree 探针多次冷启实跑 ALL PASS。

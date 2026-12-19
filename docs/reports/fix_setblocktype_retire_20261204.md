@@ -1,6 +1,7 @@
 # setBlockType 整段去除（fix/setblocktype-retire，2026-12-04）
 
 > 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+> 结论状态：现行
 
 分支 `fix/setblocktype-retire-20261204`（自样式菜单退役线 `fix/style-menu-pickup-retire-20261204` @ abfa5f76 拉，同 worktree 续作）。
 裁定来源：用户 2026-12-04 20:51——setBlockType 产品消费方归零，「去除因为没有消费方」。

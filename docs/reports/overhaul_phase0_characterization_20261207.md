@@ -1,6 +1,7 @@
 # Phase 0 编辑页特征测试：覆盖矩阵与实跑账（线 B）
 
 > 状态：证据层历史记录（特征测试）· 适用端 Web · 最近核对 2026-12-07
+> 结论状态：历史证据
 > 执行环境：本机 Chromium headless（playwright-core 1.55.0 +
 > chromium_headless_shell 140.0.7339.16，经兼容软链挂探针写死的
 > `chromium_headless_shell-1255` 路径）；实跑对象 = 主检出

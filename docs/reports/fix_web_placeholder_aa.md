@@ -1,6 +1,7 @@
 # 占位符色可读性根治（fix_web_placeholder_aa，2026-12-01）
 
 > 状态：证据层历史记录 · 最近核对 2026-12-06（2026-12-06 主干合并批补标注）
+> 结论状态：现行
 
 对象：Web 全部占位符色消费面。缘起：次级文字线（fix_web_secondary_text_aa §1）量得 `--color-placeholder #c7c7cc` 压白卡 1.68:1、从未达 AA，系 iOS 系统占位符灰同值复刻，当时按系统蓝钮族同例登记未改；**用户 2026-12-01 18:28 裁定：改**——脱离系统复刻口径、按可读性定值。
 方法：量测先行——本机 Chromium headless shell（与 box 同引擎口径）、iPhone 视口 393×852 @DSF 3；探针 `tests/probe_secondary_text_aa.mjs` 本线扩 P 组（P1–P4，已登记 `run_all_tests.sh` / TESTING.md），注入生产四样式表原文级联、以真实类名 + 真实祖先链复刻各消费面，像素采样 + WCAG 公式双口径。结论以探针当次实跑为准，不引全量回归背书（本轮 box 回归环境有系统性红留账）。
