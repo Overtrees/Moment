@@ -39,11 +39,8 @@ struct ChromeView<Content: View>: View {
     // 不能只靠入参变更带动重演算。
     @EnvironmentObject private var langStore: LangStore
     // 自检帧量测（线 AI）：锚视图 convert 帧在
-    // 设置 sheet 层级恒回原点（50446707262 实
-    // 证 back/card 全 0,0），改几何全局帧单点
-    // 量测（editor.view 同式），锚以 provides-
-    // Frame 读量测值。帧仓走 ObservableObject
-    // （工具链 @State 禁区）。
+    // sheet 层级恒回原点，改几何全局帧量测；
+    // 帧仓走 ObservableObject（@State 禁区）。
     final class ChromeFrames: ObservableObject {
         @Published var back: CGRect = .zero
         @Published var trailing: CGRect = .zero
