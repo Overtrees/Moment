@@ -146,18 +146,20 @@
 - **主干合并（2026-12-06）**：release/0.9.125 与 deploy 批七
   整树合入 `main`，`main` 为双端代码与文档真源；后续发布支
   自 `main` 分出、合回 `main`。处置账见 `docs/DOCS.md`。
-- **Web 生产现行戳 `8a0e8b4e9d`**（2026-12-19 夜）：
-  含线 AT 更多/斜杠面板图标深色对比度令牌根治
-  （双端同值）及此前 AQ/AP/AO Web 面；
-  verify_live 字节层 LIVE == ARCHIVE 全等，L1
-  38 PASS，唯一红 probe_drag_sort 串行单跑复绿
-  （并跑时序抖动，产品真红 0）。同日戳链：
+- **Web 生产现行戳 `ac7567c632`**（2026-12-20）：
+  含线 AU 多行直送输入边界收口（填充缺行根治，
+  `docs/reports/audit_web_line_gap_20261220.md`）、
+  线 AS 导出优化（重压缩双档+合并入口子面板）及
+  此前 AT/AQ/AP/AO Web 面；verify_live
+  LIVE == ARCHIVE 全等，deploy 档全过（新探针
+  probe_line_gap PASS），probe_drag_sort 为三档
+  归档同签名环境红已登记基线。同日戳链：
   `19c3076065` → `749a123917` → `8816aba79c` →
   `054ecfac12` → `112719268b`（sw CORE 存储条目
   改源单点声明，根治并发构建 sed 追加重复致
   cache.addAll 整批拒绝、SW 装不上）→
   `72438a7ffc`（线 AQ 首部署）→ `137030090d`
-  → `8a0e8b4e9d`，各戳字节层均 verify_live 全等。
+  → `8a0e8b4e9d` → `ac7567c632`，各戳字节层均 verify_live 全等。
   此前戳
   `2b825c39a5`（2026-12-18）含线 AG 收键盘后
   上滚抖动根治，账见
