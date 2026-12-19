@@ -60,6 +60,107 @@ enum ExportMarkdown {
         return out
     }
 
+    /// 资产包清单（线 AM）：core 单源出正文 +
+    /// 资产表（相对引用、内容哈希稳定名、去重），
+    /// 本面只做平台注入与 JSON 解包。失败回 nil
+    /// 并记决策行（不静默回落单文件冒充资产包）。
+    struct AssetBundle {
+        let markdown: String
+        let assets: [(path: String, name: String,
+                      mime: String, data: Data)]
+    }
+
+    static func assetBundle(
+        ctx: ExportContext,
+        prefix: String = "assets/"
+    ) -> AssetBundle? {
+        let doc: [[String: Any]] = ctx.blocks.map {
+            $0.flushedNode()
+        }
+        var files: [String: [String: String]] = [:]
+        for (fid, f) in ctx.files {
+            files[fid] = [
+                "name": f.name,
+                "mime": f.mime,
+                "dataUrl": f.dataURL,
+            ]
+        }
+        let labels: [String: String] = [
+            "imageNamed": Lang.t("export.md_image_named"),
+            "imagePlain": Lang.t("export.md_image_plain"),
+            "imgAlt": Lang.t("export.img_alt"),
+            "attName": Lang.t("export.att_name"),
+            "caption": Lang.t("export.md_caption"),
+            "calloutNote": Lang.t("callout.note"),
+            "calloutTip": Lang.t("callout.tip"),
+            "calloutWarning": Lang.t("callout.warning"),
+            "calloutImportant": Lang.t("callout.important"),
+            "calloutCaution": Lang.t("callout.caution"),
+        ]
+        guard let docJson = jsonString(doc),
+              let filesJson = jsonString(files),
+              let attNamesJson = jsonString(ctx.fileNames),
+              let labelsJson = jsonString(labels)
+        else {
+            DiagLog.shared.log(.error,
+                "EXPORT md bundle inject serialize failed src=md-bundle")
+            return nil
+        }
+        let out = exportMarkdownAssetBundleJson(
+            title: ctx.title,
+            docJson: docJson,
+            filesJson: filesJson,
+            attNamesJson: attNamesJson,
+            labelsJson: labelsJson,
+            assetPrefix: prefix)
+        guard !out.isEmpty,
+              let data = out.data(using: .utf8),
+              let obj = try? JSONSerialization.jsonObject(
+                with: data) as? [String: Any],
+              let markdown = obj["markdown"] as? String,
+              let rawAssets = obj["assets"] as? [[String: Any]]
+        else {
+            DiagLog.shared.log(.error,
+                "EXPORT md bundle core rejected inject src=md-bundle")
+            return nil
+        }
+        var assets: [(path: String, name: String,
+                      mime: String, data: Data)] = []
+        for raw in rawAssets {
+            guard let path = raw["path"] as? String,
+                  let name = raw["name"] as? String,
+                  let mime = raw["mime"] as? String,
+                  let b64 = raw["dataBase64"] as? String,
+                  let bytes = Data(base64Encoded: b64)
+            else {
+                DiagLog.shared.log(.error,
+                    "EXPORT md bundle asset decode failed src=md-bundle")
+                return nil
+            }
+            assets.append((path, name, mime, bytes))
+        }
+        return AssetBundle(markdown: markdown, assets: assets)
+    }
+
+    /// 资产包 zip 字节：MD 在前、资产按首次引用
+    /// 序（core buildZip 确定性单源）。
+    static func bundleZipData(
+        ctx: ExportContext,
+        prefix: String = "assets/",
+        mdName: String
+    ) -> Data? {
+        guard let bundle = assetBundle(ctx: ctx, prefix: prefix)
+        else { return nil }
+        var entries: [(name: String, data: Data)] = [
+            (mdName, Data(bundle.markdown.utf8)),
+        ]
+        for asset in bundle.assets {
+            entries.append((asset.path, asset.data))
+        }
+        let zip = MultiExportCore.zipData(entries: entries)
+        return zip.isEmpty ? nil : zip
+    }
+
     private static func jsonString(_ obj: Any) -> String? {
         guard JSONSerialization.isValidJSONObject(obj),
               let data = try? JSONSerialization.data(

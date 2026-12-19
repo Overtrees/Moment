@@ -32,15 +32,15 @@ prim = set(re.findall(
 objs = collections.Counter(re.findall(
     r'"\$OUT/([A-Za-z0-9_]+\.o)"', sh))
 exc = {"MomentLiveOpsWidget.swift": 2,
-       "MomentLiveOpsAttributes.swift": 265,  # fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册增一遍 260→261
-       "MomentIOS27.swift": 264}  # fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册增一遍 259→260
+       "MomentLiveOpsAttributes.swift": 266,  # fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册增一遍 260→261
+       "MomentIOS27.swift": 265}  # fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册增一遍 259→260
 bad = []
 if set(refs) != disk:
     bad.append(f"refs-disk={sorted(set(refs) ^ disk)}")
 if prim != disk:
     bad.append(f"primary-disk={sorted(prim ^ disk)}")
 for name in sorted(disk):
-    want = exc.get(name, 263)  # fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册 258→259；线AD SZ216拆MomentSimSettle 入册 257→258；线W入册 MomentSimKbEmptyTail+MomentSimWatchdog+MomentLibraryWatchdog+MomentEditorRunLayoutFill 251→255；SZ216拆MomentSimBgColorHold入册 250→251；SZ216拆MomentSimKbSlashInsert入册 249→250
+    want = exc.get(name, 264)  # fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册 258→259；线AD SZ216拆MomentSimSettle 入册 257→258；线W入册 MomentSimKbEmptyTail+MomentSimWatchdog+MomentLibraryWatchdog+MomentEditorRunLayoutFill 251→255；SZ216拆MomentSimBgColorHold入册 250→251；SZ216拆MomentSimKbSlashInsert入册 249→250
     if refs[name] != want:
         bad.append(f"{name} refs={refs[name]} want {want}")
 for name, n in sorted(objs.items()):

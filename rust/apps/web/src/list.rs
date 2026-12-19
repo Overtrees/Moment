@@ -1754,6 +1754,8 @@ pub(crate) fn multi_export_go(
             html: String,
             md: String,
             section: String,
+            bundle: moment_core::MdAssetBundle,
+            files: std::collections::HashMap<String, ex::ExportFile>,
         }
         let mut items: Vec<Item> = Vec::new();
         for memo in &memos {
@@ -1800,6 +1802,7 @@ pub(crate) fn multi_export_go(
                 memo.layout.as_ref(),
             );
             let md = ex::memo_to_markdown(&title, &memo.doc, &files, &manifest_raw);
+            let bundle = ex::memo_to_markdown_asset_bundle(&title, &memo.doc, &files, &manifest_raw, "assets/");
             let section = ex::doc_section_html(
                 &title,
                 &memo.doc,
@@ -1809,7 +1812,7 @@ pub(crate) fn multi_export_go(
                 &files,
                 &ex::manifest_att_names(&manifest_raw),
             );
-            items.push(Item { title, eff, html, md, section });
+            items.push(Item { title, eff, html, md, section, bundle, files });
         }
         let first_eff = items.first().map(|i| i.eff.clone()).unwrap_or_default();
         let titles: Vec<String> = items.iter().map(|i| i.title.clone()).collect();
@@ -1885,6 +1888,86 @@ pub(crate) fn multi_export_go(
                     "APP",
                     &format!("multi export ok format=md package=merge entries={}", titles.join(",")),
                 );
+            }
+            // 线 AM 资产包三打包形：单篇根 MD+assets；
+            // ZIP 每篇一文件夹；合并根 MD + assets/note-<n>/ 分篇前缀。
+            ("single", "md-bundle") => {
+                let md_name = moment_core::export_filename(&first_eff, "md", &i18n::t("export.filename_fallback"));
+                match ex::md_bundle_zip(&md_name, &items[0].bundle) {
+                    Some(bytes) => {
+                        ex::download_bytes(
+                            &moment_core::export_filename(&first_eff, "zip", &i18n::t("export.filename_fallback")),
+                            &bytes,
+                            "application/zip",
+                        );
+                        multi_export_toast(toast, i18n::t("export.done"));
+                        diag::log("APP", &format!("multi export ok format=md-bundle package=single assets={} entries={md_name} src=md-bundle", items[0].bundle.assets.len()));
+                    }
+                    None => {
+                        crate::failtoast::notice_warn(&i18n::t("export.bundle_failed"), None);
+                        diag::log("APP", "multi export md bundle failed reason=zip src=md-bundle");
+                    }
+                }
+            }
+            ("zip", "md-bundle") => {
+                let names = moment_core::dedupe_filenames(
+                    items.iter().map(|i| moment_core::export_filename(&i.eff, "md", &i18n::t("export.filename_fallback"))).collect(),
+                );
+                let mut entries: Vec<(String, Vec<u8>)> = Vec::new();
+                let mut entry_names: Vec<String> = Vec::new();
+                for (i, n) in items.iter().zip(names.iter()) {
+                    let stem = n.strip_suffix(".md").unwrap_or(n);
+                    entries.push((format!("{stem}/{n}"), i.bundle.markdown.clone().into_bytes()));
+                    entry_names.push(format!("{stem}/{n}"));
+                    for asset in &i.bundle.assets {
+                        entries.push((format!("{stem}/{}", asset.path), asset.bytes.clone()));
+                    }
+                }
+                match moment_core::zip_store::build_zip(&entries) {
+                    Ok(bytes) => {
+                        ex::download_bytes(
+                            &moment_core::export_filename(&first_eff, "zip", &i18n::t("export.filename_fallback")),
+                            &bytes,
+                            "application/zip",
+                        );
+                        multi_export_toast(toast, i18n::t("export.done"));
+                        diag::log("APP", &format!("multi export ok format=md-bundle package=zip entries={} src=md-bundle", entry_names.join(",")));
+                    }
+                    Err(e) => {
+                        crate::failtoast::notice_warn(&i18n::t("export.bundle_failed"), None);
+                        diag::log("APP", &format!("multi export md bundle zip failed: {e} src=md-bundle"));
+                    }
+                }
+            }
+            ("merge", "md-bundle") => {
+                let mut docs: Vec<String> = Vec::new();
+                let mut entries: Vec<(String, Vec<u8>)> = Vec::new();
+                for (idx, (memo, item)) in memos.iter().zip(items.iter()).enumerate() {
+                    let prefix = format!("assets/note-{}/", idx + 1);
+                    let bundle = ex::memo_to_markdown_asset_bundle(&item.title, &memo.doc, &item.files, &manifest_raw, &prefix);
+                    docs.push(bundle.markdown.clone());
+                    for asset in &bundle.assets {
+                        entries.push((asset.path.clone(), asset.bytes.clone()));
+                    }
+                }
+                let merged = moment_core::merged_markdown(&docs);
+                let md_name = moment_core::export_filename(&first_eff, "md", &i18n::t("export.filename_fallback"));
+                entries.insert(0, (md_name, merged.into_bytes()));
+                match moment_core::zip_store::build_zip(&entries) {
+                    Ok(bytes) => {
+                        ex::download_bytes(
+                            &moment_core::export_filename(&first_eff, "zip", &i18n::t("export.filename_fallback")),
+                            &bytes,
+                            "application/zip",
+                        );
+                        multi_export_toast(toast, i18n::t("export.done"));
+                        diag::log("APP", &format!("multi export ok format=md-bundle package=merge entries={} src=md-bundle", titles.join(",")));
+                    }
+                    Err(e) => {
+                        crate::failtoast::notice_warn(&i18n::t("export.bundle_failed"), None);
+                        diag::log("APP", &format!("multi export md bundle zip failed: {e} src=md-bundle"));
+                    }
+                }
             }
             ("merge", "html") => {
                 let assets = ex::ExportAssets {

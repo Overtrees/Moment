@@ -1529,6 +1529,67 @@ pub(crate) fn memo_to_markdown(
     files: &std::collections::HashMap<String, ExportFile>,
     manifest_raw: &str,
 ) -> String {
+    let (core_files, att_names, labels, doc_value) =
+        core_export_inputs(doc, files, manifest_raw);
+    moment_core::memo_to_markdown(
+        title,
+        &doc_value,
+        &core_files,
+        &att_names,
+        &labels,
+    )
+}
+
+/// MD 资产包导出门面（线 AM）：core
+/// `memo_to_markdown_asset_bundle_prefixed` 单源，
+/// 本面只做平台注入（与单文件面同输入组装）。
+pub(crate) fn memo_to_markdown_asset_bundle(
+    title: &str,
+    doc: &[Node],
+    files: &std::collections::HashMap<String, ExportFile>,
+    manifest_raw: &str,
+    asset_prefix: &str,
+) -> moment_core::MdAssetBundle {
+    let (core_files, att_names, labels, doc_value) =
+        core_export_inputs(doc, files, manifest_raw);
+    moment_core::memo_to_markdown_asset_bundle_prefixed(
+        title,
+        &doc_value,
+        &core_files,
+        &att_names,
+        &labels,
+        asset_prefix,
+    )
+}
+
+/// 资产包 zip 组装（线 AM）：MD 在前、资产按
+/// 首次引用序，core `build_zip` 确定性单源。
+pub(crate) fn md_bundle_zip(
+    md_name: &str,
+    bundle: &moment_core::MdAssetBundle,
+) -> Option<Vec<u8>> {
+    let mut entries: Vec<(String, Vec<u8>)> = vec![(
+        md_name.to_string(),
+        bundle.markdown.clone().into_bytes(),
+    )];
+    for asset in &bundle.assets {
+        entries.push((asset.path.clone(), asset.bytes.clone()));
+    }
+    moment_core::zip_store::build_zip(&entries)
+        .ok()
+        .filter(|zip| !zip.is_empty())
+}
+
+fn core_export_inputs(
+    doc: &[Node],
+    files: &std::collections::HashMap<String, ExportFile>,
+    manifest_raw: &str,
+) -> (
+    std::collections::HashMap<String, moment_core::ExportMdFile>,
+    std::collections::HashMap<String, String>,
+    moment_core::ExportMdLabels,
+    Value,
+) {
     let att_names = manifest_att_names(manifest_raw);
     let core_files: std::collections::HashMap<
         String,
@@ -1570,13 +1631,7 @@ pub(crate) fn memo_to_markdown(
             Value::Array(Vec::new())
         }
     };
-    moment_core::memo_to_markdown(
-        title,
-        &doc_value,
-        &core_files,
-        &att_names,
-        &labels,
-    )
+    (core_files, att_names, labels, doc_value)
 }
 
 /// 浏览器下载一段文本（原版下载口径：a[download] 挂进 body

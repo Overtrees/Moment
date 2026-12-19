@@ -242,6 +242,96 @@ extension ListView {
                     title: ctxs[0].title, ext: "md"),
                 format: format, package: package,
                 entries: ctxs.map { $0.displayTitle })
+        case (.single, "md-bundle"):
+            // 资产包单篇（线 AM）：根 MD + assets/。
+            let ctx = ctxs[0]
+            let mdName = ExportFormat.fileName(
+                title: ctx.title, ext: "md")
+            guard let zip = ExportMarkdown.bundleZipData(
+                ctx: ctx, mdName: mdName) else {
+                DiagLog.shared.log(.error,
+                    "多选导出 md-bundle 失败 src=md-bundle")
+                FailToast.shared.showError(
+                    Lang.t("export.bundle_failed"))
+                return
+            }
+            finishMultiExport(
+                data: zip,
+                name: ExportFormat.fileName(
+                    title: ctx.title, ext: "zip"),
+                format: format, package: package,
+                entries: [mdName])
+        case (.zip, "md-bundle"):
+            // 资产包 ZIP：每篇一文件夹（MD 内引用
+            // 仍为 assets/，相对 MD 所在目录）。
+            let names = MultiExportCore.dedupeFileNames(
+                ctxs.map {
+                    ExportFormat.fileName(
+                        title: $0.title, ext: "md")
+                })
+            var entries: [(name: String, data: Data)] = []
+            var entryNames: [String] = []
+            for i in ctxs.indices {
+                guard let bundle = ExportMarkdown.assetBundle(
+                    ctx: ctxs[i]) else {
+                    DiagLog.shared.log(.error,
+                        "多选导出 md-bundle 失败 src=md-bundle")
+                    FailToast.shared.showError(
+                        Lang.t("export.bundle_failed"))
+                    return
+                }
+                let stem = (names[i] as NSString)
+                    .deletingPathExtension
+                entries.append((
+                    name: "\(stem)/\(names[i])",
+                    data: Data(bundle.markdown.utf8)))
+                entryNames.append("\(stem)/\(names[i])")
+                for asset in bundle.assets {
+                    entries.append((
+                        name: "\(stem)/\(asset.path)",
+                        data: asset.data))
+                }
+            }
+            finishMultiExport(
+                data: MultiExportCore.zipData(
+                    entries: entries),
+                name: ExportFormat.fileName(
+                    title: ctxs[0].title, ext: "zip"),
+                format: format, package: package,
+                entries: entryNames)
+        case (.merge, "md-bundle"):
+            // 资产包合并：根合并 MD + assets/note-<n>/。
+            var docs: [String] = []
+            var entries: [(name: String, data: Data)] = []
+            for i in ctxs.indices {
+                guard let bundle = ExportMarkdown.assetBundle(
+                    ctx: ctxs[i],
+                    prefix: "assets/note-\(i + 1)/") else {
+                    DiagLog.shared.log(.error,
+                        "多选导出 md-bundle 失败 src=md-bundle")
+                    FailToast.shared.showError(
+                        Lang.t("export.bundle_failed"))
+                    return
+                }
+                docs.append(bundle.markdown)
+                for asset in bundle.assets {
+                    entries.append((
+                        name: asset.path, data: asset.data))
+                }
+            }
+            let merged = MultiExportCore.mergedMarkdown(
+                documents: docs)
+            entries.insert((
+                name: ExportFormat.fileName(
+                    title: ctxs[0].title, ext: "md"),
+                data: Data(merged.utf8)), at: 0)
+            finishMultiExport(
+                data: MultiExportCore.zipData(
+                    entries: entries),
+                name: ExportFormat.fileName(
+                    title: ctxs[0].title, ext: "zip"),
+                format: format, package: package,
+                entries: ctxs.map { $0.displayTitle })
         case (.merge, "html"):
             let merged = ExportHtml.mergedDocument(
                 ctxs: ctxs, pageBreaks: false)
@@ -464,6 +554,12 @@ extension ListView {
                     chooseMultiFormat("md")
                 }
                 multiExportRow(
+                    badge: "ZIP",
+                    title: Lang.t("export.md_bundle"),
+                    detail: Lang.t("export.md_bundle_detail")) {
+                    chooseMultiFormat("md-bundle")
+                }
+                multiExportRow(
                     badge: "<>",
                     title: Lang.t("export.html"),
                     detail: Lang.t("export.html_detail")) {
@@ -479,13 +575,17 @@ extension ListView {
                 multiExportRow(
                     badge: "ZIP",
                     title: Lang.t("list.multi_zip"),
-                    detail: Lang.t("list.multi_zip_detail")) {
+                    detail: Lang.t(multiSelect.format == "md-bundle"
+                        ? "list.multi_md_bundle_zip_detail"
+                        : "list.multi_zip_detail")) {
                     chooseMultiPackage(.zip)
                 }
                 multiExportRow(
                     badge: "≡",
                     title: Lang.t("list.multi_merge"),
-                    detail: Lang.t("list.multi_merge_detail")) {
+                    detail: Lang.t(multiSelect.format == "md-bundle"
+                        ? "list.multi_md_bundle_merge_detail"
+                        : "list.multi_merge_detail")) {
                     chooseMultiPackage(.merge)
                 }
             }
