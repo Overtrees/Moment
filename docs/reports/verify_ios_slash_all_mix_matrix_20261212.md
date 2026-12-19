@@ -1,6 +1,7 @@
 # iOS 斜杠全项 + 混排矩阵验证（2026-12-12）
 
 状态：证据 · 待合入；真机终判未报。基线 main e1f8c450（1.1.0/172），分支 verify/ios-slash-all-items。
+> 结论状态：历史证据
 卡片块 imgTextCard/musicCard 冻结除外，余 24 项。
 
 ## 代码层盘点（插入路径三路）

@@ -1,6 +1,7 @@
 # iOS 键盘四角白色直角续修（线 P2，2026-12-11）
 
 状态：证据 · 已修复待合入；真机终判未报。
+> 结论状态：已被 docs/reports/fix_ios_kb_corner_white_20261216.md 取代
 
 用户 1.0.8 真机实报键盘问题依旧。包核实：Moment-1.0.8.ipa sha256 前16 86991b05039127e4，包内二进制含 `APP root backdrop bg=page` 字符串，线 P 68811cc1 确在包内，非旧包。
 

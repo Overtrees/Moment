@@ -41,16 +41,15 @@
 
 ## 同景图账（B4，verify_docs D6 机器核对）
 
-同景图账：网格列数与平滑 `~/workspace/your_files/grid-layout-scenes-20261218/` 与 `~/workspace/your_files/grid-smooth-20261218/`（修复后多场景效果图；修复前对照为 189 横屏二列真机日志 HOME grid w=734 cols=2 账）；Duo 展开竖页眉入栏 `~/workspace/your_files/duo-unfolded-rail-20261218/`（修复后三图；修复前对照为 CI 量测轮 safeR=0 form=inline 账）；钮心对齐 `~/workspace/your_files/rail-center-20261218/`（修复前后同景图对）；子页入栏与双列 `~/workspace/your_files/subpage-rail-20261218/` 与 `~/workspace/your_files/subpage-rail-web-20261218/`（修复前后同景图对）；导出三格式 `~/workspace/your_files/export-audit-20261218/`（修复后 HTML/MD/PDF 渲染图；修复前对照为用户实报三缺陷账）；上推与看门狗 `~/workspace/your_files/linew-20261218/`（修复后同景图）；Web 抖动 `~/workspace/your_files/kb-dismiss-jitter-20261218/`（修复后光标行像素图）；Web Safari 余项 `~/workspace/your_files/web-safari-af-20261218/`（四图）。出包固定包同景图（冷启像素、kb-corner2 四景、左滑揭示对照）随固定包轮次产物回填本节。
+同景图账：网格列数与平滑 `~/workspace/your_files/grid-layout-scenes-20261218/` 与 `~/workspace/your_files/grid-smooth-20261218/`（修复后多场景效果图；修复前对照为 189 横屏二列真机日志 HOME grid w=734 cols=2 账）；Duo 展开竖页眉入栏 `~/workspace/your_files/duo-unfolded-rail-20261218/`（修复后三图；修复前对照为 CI 量测轮 safeR=0 form=inline 账）；钮心对齐 `~/workspace/your_files/rail-center-20261218/`（修复前后同景图对）；子页入栏与双列 `~/workspace/your_files/subpage-rail-20261218/` 与 `~/workspace/your_files/subpage-rail-web-20261218/`（修复前后同景图对）；导出三格式 `~/workspace/your_files/export-audit-20261218/`（修复后 HTML/MD/PDF 渲染图；修复前对照为用户实报三缺陷账）；上推与看门狗 `~/workspace/your_files/linew-20261218/`（修复后同景图）；Web 抖动 `~/workspace/your_files/kb-dismiss-jitter-20261218/`（修复后光标行像素图）；Web Safari 余项 `~/workspace/your_files/web-safari-af-20261218/`（四图）。出包固定包同景图（冷启像素、kb-corner2 四景、左滑揭示对照）随固定包轮次 50435773983 产物回填本节（轮次在跑）。
 
 ## 验证
 
-- 合入 main：______（推送）。
-- 整档门禁：verify_ios_merge_gate.sh ______；CI 双绿：iOS ______、Web ______。
-- 出包固定包（B1′/B2′，§8.6）：launch-underlay-top 负对照 ______、kb-corner2 四景 whitesegs ______。
-- Web 部署戳 ______、verify_live ______。
-
-未验项：真机终判未报（见下清单）。Duo/iPad 按模拟器+代码层交叉验证为准，不列真机终判。
+- 本机整档 verify_ios.sh：ALL PASS（2026-12-19 出包时点，含 [265] 包内核对三腿：Info.plist 1.3.9/190/com.canopies.moment、FFI parity 产物面复核通过、所称机制标记串在包+退役串零命中）。
+- Web CI（moment-rust-web）：50435605542 success（f494206b，含线 AH Web 改动）；Web 生产部署新戳待部署（现行生产戳 2b825c39a5 不含线 AH Web 改动）。
+- iOS CI（1e8a3a68）：push 轮 50435765869、固定包轮 50435773983、home-list-swipe 轮 50435777397 在跑，full_matrix 轮 50435780874 排队——终态随交付后补记，不以在跑冒充绿。
+- 出包过程两处合入缺陷已根治并入本版：workflow 场景脚本 kb-corner2-editor-off 门禁块缺 fi（1e8a3a68 补齐，bash -n 全步复核）、设置页版本字面第二源改认包内 Info.plist 单源（普查 [1] 改锁单源机制）。
+- 证据层：模拟器/CI 不等于真机；真机终判未报项见下节清单。
 
 ## 真机终判清单（下版包一趟，测完发一份日志）
 

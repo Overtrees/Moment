@@ -26,12 +26,17 @@ Moment comes in two forms: the **Web app** (opened in a browser at canopies-mome
 
 - The home screen groups notes by date, most recent first; long groups can be collapsed, and important notes can be pinned to the top.
 - The search at the top finds notes by full text — Chinese and English alike.
-- The layout follows screen width: narrow screens get a timeline list, landscape/tablet gets three columns of square cards, and wide screens get four — the Web app follows the browser window width, the iOS app follows the device and its orientation.
+- The layout follows screen width: narrow screens get a single-column timeline, medium widths three columns of square cards, wider screens four, and extra-wide screens five — the Web app follows the browser window width, the iOS app follows the device and its orientation.
+- **Swipe (iOS only)**: on the home screen, swipe left on a card or list row to delete or pin it directly; long-press enters multi-select.
 - **Two-column editing**: on wide screens the editor splits into two columns — the left and right columns are independent areas where you can write different content and scroll separately, without affecting each other. The Web app shows this in a wide desktop browser window; the iOS app shows it on iPad; on phones, both are single-column.
 
 ## Exporting Notes (one difference)
 
-Any note can be exported on its own as Markdown, HTML, or PDF (from that note's export menu); long-press on the home screen to enter multi-select and export several notes either as a ZIP with one file per note or combined into a single file. Markdown suits further editing and moving elsewhere; HTML preserves the cards' laid-out appearance as far as possible, and PDF does the same while adapting pagination to the page, suiting sharing and printing.
+Any note can be exported on its own as Markdown, HTML, or PDF (from that note's export menu); long-press on the home screen to enter multi-select and export several notes either as a ZIP with one file per note or combined into a single file.
+
+- **Markdown**: written in standard Markdown, so exported files open and render in other Markdown apps — good for further editing and moving elsewhere. Moment-specific blocks become their closest standard equivalents (for example, callouts become standard alert-style quotes and inline quotes become quoted text), leaving no Moment-only markers behind; formulas are kept in `$...$` form for tools that support math rendering.
+- **HTML**: preserves the laid-out appearance of cards and callouts as far as possible, including callout icons (single-line callouts with only a title keep their icon too) — good for viewing in a browser or sharing.
+- **PDF**: keeps the same layout as HTML; long notes are set as one continuous long page, split between blocks only when too long — good for sharing and printing.
 
 - **The only difference is how the PDF is produced**: the Web app generates it through the browser's print flow (the print dialog opens; choose "Save as PDF"); the iOS app generates the PDF file directly in the app. Both preserve content and layout as far as possible, and PDF page breaks may differ from the on-screen layout.
 

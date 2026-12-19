@@ -1,6 +1,7 @@
 # Web 搜索缓存改 LRU 根治（fix_web_search_cache_lru_20261203）
 
 > 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+> 结论状态：现行
 
 开发者维度审计 P-W1（audit_dev_dimensions_20261203.md §二）的根治笔：Web 搜索文本缓存 `SEARCH_CACHE` 以 `len > 512 → 全清` 淘汰，规模档下每键回退全库重建搜索文本（旧「300 篇 600ms/键」病灶的复活路径）。本线改为容量有界 LRU 逐条淘汰 + 断言 + tree 探针 A/B 实证（分支 `fix/web-search-cache-lru`，基底生产分支 `feat/web-splash-rust-page` @ 0099fccf）。
 

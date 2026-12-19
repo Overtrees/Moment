@@ -1,6 +1,7 @@
 # 导出 MD 保真度全面排查（audit_export_md_fidelity_20261205）
 
 > 状态：证据层记录——本线通读、定因与根治的落码账，形成于落码时点；装机判读以合流批桥景 export_probe 扩项首跑为准，现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。
+> 结论状态：已被 docs/reports/verify_export_card_crosscheck_20261218.md 取代
 > 原生分支：`audit/export-md-fidelity-20261205`（基点 release/0.9.122 尖 `29c32c62`）。合流/组版归主线，本线不自合。
 
 基线：release/0.9.122 @ 29c32c62；分支 audit/export-md-fidelity-20261205。

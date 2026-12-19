@@ -1,6 +1,7 @@
 # 修复报告：PDF 增量叠加真机未接合——拒因记行 + 补录字体身份根治（fix_pdf_append_realdevice）
 
 > 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-03）
+> 结论状态：已被 docs/reports/refactor_pdf_single_pass_20261204.md 取代
 
 日期：2026-12-04。分支：`fix/pdf-append-realdevice`（基点 `release/0.9.109` 尖 `87ca0a7a`，工作区 Moment-pdf-append）。归 0.9.111 队列（0.9.110 冒烟中、不塞）。
 触发：0.9.109 装机桥验——浅色 export_probe 连跑 3 次确定性 56/57，Diag 三次皆 `EXPORT pdf supplement path=rebuild`：增量叠加主路在真机 WKWebView 产物上从未接合、恒回落重建路；视觉红与 0.9.108 同签名（仅缺「已办」），文本层全绿（textMissing=0、supplement added=4）未丢。

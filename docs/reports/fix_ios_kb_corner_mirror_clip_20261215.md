@@ -2,6 +2,7 @@
 
 
 > 状态：证据（2026-12-15）
+> 结论状态：已被 docs/reports/fix_ios_kb_corner_white_20261216.md 取代
 
 用户真机：编辑页键盘圆角达标，首页搜索/天气 SwiftUI TextField/SecureField 路径左右上角直角白。天气截图白矩形为 SecureField 系统抹除，保留安全输入。
 

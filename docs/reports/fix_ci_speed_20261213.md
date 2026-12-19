@@ -1,6 +1,7 @@
 # Actions ios-simulator 提速审计（2026-12-13）
 
 > 状态：证据层历史记录（fix 报告）· 适用端 iOS CI · 最近核对 2026-12-13
+> 结论状态：已被 docs/reports/ci_red_rootcause_20261218.md 取代
 
 ## 拆段（基线实测，fix_ios_sim_bottleneck_20261211 + 现行 workflow）
 

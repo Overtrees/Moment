@@ -1,6 +1,7 @@
 # 空白行光标变短修复（2026-12-10）
 
 状态：证据 · 已修复，分支 fix/caret-blank-line，未合 main；卡块冻结未触；真机终判未报。
+> 结论状态：已被 docs/reports/fix_ios_caret_align_enter_20261214.md 取代
 
 ## 定因
 

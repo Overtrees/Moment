@@ -1,6 +1,7 @@
 # 编辑页全面体检分面 4：同行混排 + 衔接流畅 + 代码层对账（双端，2026-12-11）
 
 > 状态：证据 · 审计报告，只审不改产品码；卡块冻结只验未改；线 E 首行文件未碰。
+> 结论状态：历史证据
 
 - 基线：main `4a3e1b01`，独立 worktree 分支 `audit/editor-inline`。
 - 方法：代码通读（core `inline_atom`/`substitute`/`save_gen`/`inline_editor`、Web

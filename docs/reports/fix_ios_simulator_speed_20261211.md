@@ -1,6 +1,7 @@
 # Actions ios-simulator 加速盘点（2026-12-11）
 
 > 状态：证据层历史记录（fix 报告）· 适用端 iOS · 最近核对 2026-12-11
+> 结论状态：已被 docs/reports/fix_ci_speed_20261213.md 取代
 
 用户要求加快模拟器验证、全面处理类似问题。基线 main `f7d1a187`，
 分支 `fix/ios-simulator-speed`，未合 main。
