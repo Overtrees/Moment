@@ -294,7 +294,10 @@ extension ListView {
         func navAdvanced(_ tries: Int) {
             guard tries > 0 else {
                 lines.append(
-                    "backtap nav advanced=0")
+                    "backtap nav advanced=0"
+                    + " settings="
+                    + (entry("settings.view")
+                        != nil ? "1" : "0"))
                 flush()
                 finish(0)
                 return
@@ -311,6 +314,13 @@ extension ListView {
                 }
                 return
             }
+            // 设置呈现落空自愈（50467831808：
+            // 旋转期呈现未达高级面）：设置面
+            // 不在位时每 10s 重发呈现动作。
+            if tries % 20 == 0,
+               entry("settings.view") == nil {
+                openSubpageSettingsScene()
+            }
             DispatchQueue.main.asyncAfter(
                 deadline: .now() + 0.5) {
                 navAdvanced(tries - 1)
@@ -319,7 +329,7 @@ extension ListView {
         openSubpageSettingsScene()
         DispatchQueue.main.asyncAfter(
             deadline: .now() + 4) {
-            navAdvanced(60)
+            navAdvanced(180)
         }
         flush()
     }
