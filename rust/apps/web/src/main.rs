@@ -5215,7 +5215,7 @@ fn App() -> Element {
                             div { class: "seg-row export-seg-wrap",
                                 button {
                                     class: if multi_img_opts.read().tier == moment_core::ExportImageTier::Off { "seg-btn sel" } else { "seg-btn" },
-                                    onclick: move |_| set_multi_img_opts(moment_core::ExportImageOptions { tier: moment_core::ExportImageTier::Off, format: multi_img_opts.read().format }),
+                                    onclick: move |_| { let format = multi_img_opts.read().format; set_multi_img_opts(moment_core::ExportImageOptions { tier: moment_core::ExportImageTier::Off, format }); },
                                     "{i18n::t(\"export.compress_off\")}"
                                 }
                                 button {
@@ -5242,13 +5242,13 @@ fn App() -> Element {
                                 button {
                                     class: if multi_img_opts.read().format == moment_core::ExportImageFormat::Jpeg { "seg-btn sel" } else { "seg-btn" },
                                     disabled: !multi_img_opts.read().compress_enabled(),
-                                    onclick: move |_| set_multi_img_opts(moment_core::ExportImageOptions { tier: multi_img_opts.read().tier, format: moment_core::ExportImageFormat::Jpeg }),
+                                    onclick: move |_| { let tier = multi_img_opts.read().tier; set_multi_img_opts(moment_core::ExportImageOptions { tier, format: moment_core::ExportImageFormat::Jpeg }); },
                                     "JPEG"
                                 }
                                 button {
                                     class: if multi_img_opts.read().format == moment_core::ExportImageFormat::Webp { "seg-btn sel" } else { "seg-btn" },
                                     disabled: !multi_img_opts.read().compress_enabled(),
-                                    onclick: move |_| set_multi_img_opts(moment_core::ExportImageOptions { tier: multi_img_opts.read().tier, format: moment_core::ExportImageFormat::Webp }),
+                                    onclick: move |_| { let tier = multi_img_opts.read().tier; set_multi_img_opts(moment_core::ExportImageOptions { tier, format: moment_core::ExportImageFormat::Webp }); },
                                     "WebP"
                                 }
                             }
