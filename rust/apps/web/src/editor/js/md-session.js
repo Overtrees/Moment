@@ -605,6 +605,13 @@
     inputDirty.forEach((dbid) => {
       const cur = root.querySelector('[data-bid="' + dbid + '"]');
       if (!cur) return;
+      // 重复 bid 决策行（线 AU）：同 bid 多元素 = DOM 已与
+      // 模型分叉（浏览器克隆段），同步只取首段会静默丢行；
+      // 输入边界已收口多行直送，此行作残余路径的可见账。
+      const dupN = root.querySelectorAll('[data-bid="' + dbid + '"]').length;
+      if (dupN > 1) {
+        mnNote('sync dup-bid bid=' + dbid + ' n=' + dupN + ' src=editor-js-bridge');
+      }
       if (cur.dataset.btype === 'musicInput') return;
       // 组字段落延后与 collectSync 同口径（S2 陷阱 1）。
       if (composing && composingBid && dbid === composingBid) return;
