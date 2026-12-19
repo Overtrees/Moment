@@ -36,7 +36,7 @@ const settingsBody = `
 <div class="set-group set-g-appearance" id="gAppearance"><div class="section-header section-head-tight">外观</div><div class="backup-card"><div class="set-row"><span>外观</span></div></div><div class="page-gap"></div></div>
 <div class="set-group set-g-data" id="gData"><div class="section-header section-head-tight">数据</div><div class="backup-card"><div class="set-row"><span>备份</span></div></div><div class="page-gap"></div></div>
 <div class="set-group set-g-tips" id="gTips"><div class="section-header section-head-tight">技巧</div><div class="backup-card"><div class="set-row"><span>手势</span></div></div><div class="page-gap"></div></div>
-<div class="set-group set-g-about" id="gAbout"><div class="section-header section-head-tight">关于</div><div class="backup-card"><div class="set-row"><span>版本</span></div></div></div>
+<div class="set-group set-g-about" id="gAbout"><div class="section-header section-head-tight">关于</div><div class="backup-card"><div class="about-row"><div class="item-title">版本</div><span class="about-val">2.2.8</span></div><div class="about-div"></div><div class="about-row about-contact" id="contactRow"><div class="item-title" id="contactLabel">联系方式</div><span class="about-val" id="contactEmail" style="font-size:0.85rem;">overcanopies@gmail.com</span></div></div></div>
 </div></div>
 </div>`;
 const cardGridBody = `
@@ -80,7 +80,7 @@ async function render(browser, body, vp, safe) {
   await page.waitForTimeout(150);
   const rects = await page.evaluate(() => {
     const out = {};
-    for (const id of ['back', 'more', 'edit', 'confirm', 'capsule', 'dock', 'panel', 'title', 'purge', 'restore', 'gAppearance', 'gData', 'gTips', 'gAbout', 'r1', 'r2', 'r3', 'gr1', 'gr2', 'l1', 'l2']) {
+    for (const id of ['back', 'more', 'edit', 'confirm', 'capsule', 'dock', 'panel', 'title', 'purge', 'restore', 'gAppearance', 'gData', 'gTips', 'gAbout', 'contactRow', 'contactLabel', 'contactEmail', 'r1', 'r2', 'r3', 'gr1', 'gr2', 'l1', 'l2']) {
       const el = document.getElementById(id);
       if (!el) continue;
       const r = el.getBoundingClientRect();
@@ -130,7 +130,7 @@ if (LIVE) {
     const ra = a.getBoundingClientRect(); const rd = d.getBoundingClientRect();
     return { ax: ra.x, dx: rd.x, aw: ra.width, dw: rd.width, ay: ra.y, dy: rd.y };
   });
-  ok('live-settings twocol', !!groups && groups.dx > groups.ax + 200 && groups.aw >= 290, JSON.stringify(groups));
+  ok('live-settings twocol', !!groups && groups.dx > groups.ax + 200 && groups.aw >= 202, JSON.stringify(groups));
   await page.evaluate(() => {
     const rows = [...document.querySelectorAll('.set-row, .list-item')];
     const t = rows.find((b) => b.textContent.includes('回收'));
@@ -184,14 +184,14 @@ for (const safe of [0, 67]) {
     ok(`land-settings-${tag} back-top`, Math.abs(rects.back.y - 20) <= 1, `top=${rects.back.y}`);
     const titleCenter = safe + (rects.vw - 2 * safe) / 2;
     ok(`land-settings-${tag} title-center`, Math.abs(rects.title.cx - titleCenter) <= 1.5, `titleCx=${rects.title.cx.toFixed(2)} expect=${titleCenter}`);
-    ok(`land-settings-${tag} twocol`, rects.gData.x > rects.gAppearance.x + 200 && Math.abs(rects.gData.y - rects.gAppearance.y) <= 1 && rects.gAppearance.w >= 290 && rects.gData.w >= 290, `appX=${rects.gAppearance.x} dataX=${rects.gData.x} appW=${rects.gAppearance.w} dataW=${rects.gData.w}`);
+    ok(`land-settings-${tag} twocol`, rects.gData.x > rects.gAppearance.x + 200 && Math.abs(rects.gData.y - rects.gAppearance.y) <= 1 && rects.gAppearance.w >= 202 && rects.gData.w >= 202, `appX=${rects.gAppearance.x} dataX=${rects.gData.x} appW=${rects.gAppearance.w} dataW=${rects.gData.w}`);
     ok(`land-settings-${tag} twocol-leftstack`, Math.abs(rects.gTips.x - rects.gAppearance.x) <= 1 && Math.abs(rects.gAbout.x - rects.gAppearance.x) <= 1 && rects.gTips.y > rects.gAppearance.y && rects.gAbout.y > rects.gTips.y, `tipsX=${rects.gTips.x} aboutX=${rects.gAbout.x}`);
     await ctx.close();
   }
   { // 卡片页双列网格横屏
     const { page, ctx, rects } = await render(browser, cardGridBody, LAND, safe);
     await page.screenshot({ path: `${SHOT}/web-land-cardgrids-${tag}.png` });
-    ok(`land-cards-${tag} recycle-grid`, rects.r2.x > rects.r1.x + 200 && Math.abs(rects.r2.y - rects.r1.y) <= 1 && rects.r1.w >= 290, `r1x=${rects.r1.x} r2x=${rects.r2.x} r1w=${rects.r1.w}`);
+    ok(`land-cards-${tag} recycle-grid`, rects.r2.x > rects.r1.x + 200 && Math.abs(rects.r2.y - rects.r1.y) <= 1 && rects.r1.w >= 202, `r1x=${rects.r1.x} r2x=${rects.r2.x} r1w=${rects.r1.w}`);
     ok(`land-cards-${tag} gesture-grid`, rects.gr2.x > rects.gr1.x + 200 && Math.abs(rects.gr2.y - rects.gr1.y) <= 1, `gr1x=${rects.gr1.x} gr2x=${rects.gr2.x}`);
     ok(`land-cards-${tag} lang-grid`, rects.l2.x > rects.l1.x + 200 && Math.abs(rects.l2.y - rects.l1.y) <= 1, `l1x=${rects.l1.x} l2x=${rects.l2.x}`);
     await ctx.close();
@@ -248,6 +248,33 @@ for (const safe of [0, 67]) {
   ok('port-recycle back-left', Math.abs(rects.back.cx - 39) <= 1, `cx=${rects.back.cx}`);
   ok('port-recycle edit-right', Math.abs((rects.vw - rects.edit.cx) - 39) <= 1, `fromRight=${(rects.vw - rects.edit.cx).toFixed(2)}`);
   await ctx.close();
+}
+{ // 线 AH：Duo 展开竖等价档（669 竖）双列+联系行上下叠；500 档新阈值双列（旧 608 阈值单列，负对照）
+  for (const [tag, vp] of [['duo-up', { width: 669, height: 951 }], ['narrow500', { width: 500, height: 800 }]]) {
+    const { page, ctx, rects } = await render(browser, settingsBody, vp, 0);
+    await page.screenshot({ path: `${SHOT}/web-${tag}-settings.png` });
+    ok(`${tag}-settings twocol`, rects.gData.x > rects.gAppearance.x + 150 && Math.abs(rects.gData.y - rects.gAppearance.y) <= 1 && rects.gAppearance.w >= 202 && rects.gData.w >= 202, `appX=${rects.gAppearance.x} dataX=${rects.gData.x} appW=${rects.gAppearance.w} dataW=${rects.gData.w}`);
+    const mail = await page.evaluate(() => {
+      const em = document.getElementById('contactEmail');
+      const lab = document.getElementById('contactLabel');
+      const cv = document.createElement('canvas').getContext('2d');
+      cv.font = getComputedStyle(em).font;
+      return { intrinsic: cv.measureText(em.textContent).width, w: em.getBoundingClientRect().width, scrollW: em.scrollWidth, clientW: em.clientWidth, emY: em.getBoundingClientRect().y, labBottom: lab.getBoundingClientRect().bottom, emX: em.getBoundingClientRect().x, labX: lab.getBoundingClientRect().x };
+    });
+    ok(`${tag}-contact stacked`, mail.emY >= mail.labBottom + 2 && Math.abs(mail.emX - mail.labX) <= 1, JSON.stringify(mail));
+    ok(`${tag}-contact email-full`, mail.w >= mail.intrinsic - 1 && mail.scrollW <= mail.clientW + 1, JSON.stringify(mail));
+    await ctx.close();
+  }
+  { // 手机竖屏 402：单列+联系行横排逐值不变
+    const { page, ctx, rects } = await render(browser, settingsBody, PORT, 0);
+    const mail = await page.evaluate(() => {
+      const em = document.getElementById('contactEmail');
+      const lab = document.getElementById('contactLabel');
+      return { emY: em.getBoundingClientRect().y, labY: lab.getBoundingClientRect().y, emX: em.getBoundingClientRect().x, labX: lab.getBoundingClientRect().x };
+    });
+    ok('port-contact inline', Math.abs(mail.emY - mail.labY) <= 4 && mail.emX > mail.labX + 100, JSON.stringify(mail));
+    await ctx.close();
+  }
 }
 await browser.close();
 chk.finish('SUBPAGE-RAIL');

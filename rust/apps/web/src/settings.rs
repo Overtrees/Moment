@@ -419,7 +419,7 @@ pub(crate) fn SettingsView(
                         span { class: "about-val", "2.2.8" }
                     }
                     div { class: "about-div" }
-                    div { class: "about-row",
+                    div { class: "about-row about-contact",
                         div { class: "item-title", "{i18n::t(\"settings.contact\")}" }
                         span { class: "about-val", style: "font-size:0.85rem;", "overcanopies@gmail.com" }
                     }

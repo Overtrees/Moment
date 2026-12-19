@@ -536,29 +536,35 @@
     .recycle-actions { padding-left: calc(16px + var(--rail-safe-left)); padding-right: calc(90px + var(--rail-safe-right)); }
     .diag-export-btn { right: calc(48px + var(--rail-safe-right) - var(--chrome-fab) / 2); top: calc(20px + var(--chrome-fab) + 14px); }
 }
-/* 子页内容双列（线 AD 改判）：双列判定认内容可用
-   宽 ≥2×260+槽距（与 iOS SubpageTier.twoColumn
-   同谓词同下限），容器查询认 .page-content 内容
-   盒宽（安全区/栏预留/列钳已含在盒宽内）。设置
-   首页分组独立双栏（左外观/技巧/关于、右数据，
-   槽距 28）；回收条目/手势卡/语言卡独立卡双列
-   网格（槽距 20/20/16）；顺序表单页（备份/高
-   级/天气）内容特性不适合双列、保持单列。窄于
-   阈值逐值单列。 */
+/* 子页内容双列（线 AH 改判，用户裁定 B）：双列
+   判定认内容可用宽 ≥2×202+槽距（与 iOS
+   SubpageTier.minColumnWidth 同值单源；202=
+   联系行上下叠后邮箱内在宽 159.7+卡垫上限
+   41.6，旧 290 横排下限随上下叠退役），容器
+   查询认 .page-content 内容盒宽（安全区/栏预
+   留/列钳已含在盒宽内）。设置首页分组独立双
+   栏（左外观/技巧/关于、右数据，槽距 28），
+   双列时联系行上下叠（标签上、邮箱下、完整
+   不截断）；回收条目/手势卡/语言卡独立卡双
+   列网格（槽距 20/20/16）；顺序表单页（备份/
+   高级/天气）内容特性不适合双列、保持单列。
+   窄于阈值逐值单列。 */
 .page-content.cq { container-type: inline-size; }
-@container (min-width: 608px) {
+@container (min-width: 432px) {
     .set-groups { display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; align-items: start; }
     .set-g-appearance { grid-column: 1; grid-row: 1; }
     .set-g-data { grid-column: 2; grid-row: 1 / span 3; }
     .set-g-tips { grid-column: 1; grid-row: 2; }
     .set-g-about { grid-column: 1; grid-row: 3; }
     .set-groups .page-gap { display: none; }
+    .about-contact { flex-direction: column; align-items: flex-start; gap: 6px; }
+    .about-contact .about-val { white-space: nowrap; }
 }
-@container (min-width: 600px) {
+@container (min-width: 424px) {
     .recycle-entries, .gesture-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; border: none; border-radius: 0; overflow: visible; }
     .recycle-entries .about-div, .gesture-grid .about-div { display: none; }
     .recycle-entries .recycle-row, .gesture-grid .gesture-row { background: var(--glass-content-bg); backdrop-filter: var(--glass-content-filter); -webkit-backdrop-filter: var(--glass-content-filter); border: 0.5px solid var(--glass-content-border); border-radius: var(--radius-28); corner-shape: round; }
 }
-@container (min-width: 596px) {
+@container (min-width: 420px) {
     .lang-group { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 }

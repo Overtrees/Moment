@@ -1425,16 +1425,22 @@ if census @f MomentSubpageLayout.swift 'headerAlign' PF 'homeForm == .inline' PF
 else
   bad "F30-37 子页页头对齐漂移"
 fi
-# F30-38 双列内容宽谓词（线 AD 改判）：双列判定
-# 单点认内容可用宽 ≥2×290+槽距（不认方向），
-# 设置/回收/卡片三消费同谓词；内容框消费竖栏
-# 尾距补差防卡面钻钮下；双列扫描入 CI（展开
-# 竖/iPad 竖双列+折叠/手机竖屏单列负对照）。
-# 负对照口径：谓词改回档位判定（self==.large）
-# 或补差消费删去，本锁红。
-if census @f MomentSubpageLayout.swift 'minColumnWidth: CGFloat = 290' PF 'func twoColumn(' PF 'twoColumn(.wide, gutter: 28)' PF 'twoColumn(.wide, gutter: 20)' PF 'railTrailingExtra' PF 'twoCol=' PF 'usable=' PF \
-   @f ../../../../.github/workflows/ios-simulator.yml 'settings_twocol_scan.py' P; then
-  ok "F30-38 双列内容宽谓词单点（290 下限+三消费同源+尾距补差+双列扫描入 CI）"
+# F30-38 双列内容宽谓词（线 AH 改判，用户裁定
+# B）：双列判定单点认内容可用宽 ≥2×202+槽距
+# （202=联系行上下叠后邮箱内在宽 159.7+卡垫
+# 上限 41.6，旧 290 横排下限退役），设置/回
+# 收/卡片三消费同谓词；联系行形态令牌
+# settingsContactStacked 与双列同决策，决策
+# 行带 stack= 与 SETTINGS contact 行；内容框
+# 消费竖栏尾距补差；双列+上下叠扫描入 CI
+# （展开竖双列上下叠+折叠/手机竖屏单列负对
+# 照）。负对照口径：谓词改回档位判定
+# （self==.large）、补差消费删去、或联系行改
+# 回横排，本锁红。
+if census @f MomentSubpageLayout.swift 'minColumnWidth: CGFloat = 202' PF 'func twoColumn(' PF 'twoColumn(.wide, gutter: 28)' PF 'twoColumn(.wide, gutter: 20)' PF 'railTrailingExtra' PF 'twoCol=' PF 'stack=' PF 'usable=' PF 'settingsContactStacked' PF \
+   @f MomentSettings.swift 'SETTINGS contact form=' PF 'settingsContactStacked' P \
+   @f ../../../../.github/workflows/ios-simulator.yml 'settings_twocol_scan.py' P 'contact_stack_scan.py' P; then
+  ok "F30-38 双列内容宽谓词单点（202 下限+联系行上下叠令牌+三消费同源+尾距补差+双列/上下叠扫描入 CI）"
 else
   bad "F30-38 双列内容宽谓词缺（minColumnWidth/twoColumn/补差/扫描步缺一）"
 fi

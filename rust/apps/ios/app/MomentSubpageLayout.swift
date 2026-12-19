@@ -71,13 +71,19 @@ enum SubpageTier: Equatable {
     var rowPadV: CGFloat { chromeScale }
     var rowPadH: CGFloat { chromeScale }
 
-    /// 双列最小列宽（线 AD 改判，用户
-    /// 2026-12-18）：设置行最长标签+值不截断
-    /// 量测下限 290（关于行标签 82+邮箱值 159.7+卡垫 38+间隙 8=287.7 实测，260 档邮箱截断）；双列判定认内容可用宽
-    /// ≥2×290+槽距，不认方向——Duo 展开竖
-    /// 内容宽约 550 入双列（列宽约 261），
-    /// 折叠 338/手机竖屏单列。
-    static let minColumnWidth: CGFloat = 290
+    /// 双列最小列宽（线 AH 改判，用户
+    /// 2026-12-19 裁定 B）：双列下联系行改
+    /// 上下叠（标签上、邮箱下），行需宽由
+    /// 横排的标签+邮箱降为邮箱单行内在宽
+    /// 159.7+卡垫上限档 2×16×1.3=41.6
+    /// =201.3，取 202；旧下限 290（横排
+    /// 82+159.7+38+8=287.7，260 档邮箱
+    /// 截断）随上下叠形态退役。双列判定
+    /// 认内容可用宽 ≥2×202+槽距，不认方
+    /// 向——Duo 展开竖可用宽 550 入双列
+    /// （列宽 261，邮箱完整），折叠
+    /// 334/手机竖屏单列。
+    static let minColumnWidth: CGFloat = 202
 
     /// 内容可用宽单点：安全区宽 − 竖栏尾距
     /// 补差，钳列 cap，再扣双侧内容内距。
@@ -120,6 +126,15 @@ enum SubpageTier: Equatable {
     /// 双列，保持单列限宽。
     var settingsTwoColumn: Bool {
         twoColumn(.wide, gutter: 28)
+    }
+
+    /// 设置联系行形态单点（线 AH，用户裁定
+    /// B）：双列时联系行上下叠（标签在上、
+    /// 邮箱在下、邮箱完整不截断），单列时
+    /// 横排逐值不变。与 settingsTwoColumn
+    /// 同决策同源，消费方只读本令牌。
+    var settingsContactStacked: Bool {
+        settingsTwoColumn
     }
 
     /// 自定义底 sheet 限宽（确认面/看门狗浮条）：
@@ -223,8 +238,9 @@ enum SubpageLayout {
         let align = headerAlign == .rail
             ? "rail" : "column"
         let twoCol = t.settingsTwoColumn ? 1 : 0
+        let stack = t.settingsContactStacked ? 1 : 0
         let key = "\(t.name)-\(Int(win.width))"
-            + "-\(Int(column.cap(t)))-\(align)-\(twoCol)"
+            + "-\(Int(column.cap(t)))-\(align)-\(twoCol)-\(stack)"
         guard key != lastLogged else { return }
         lastLogged = key
         DiagLog.shared.log(.info,
@@ -233,7 +249,7 @@ enum SubpageLayout {
             + " cap=\(Int(column.cap(t))) scale="
             + "\(t.chromeScale) align=\(align) railC="
             + "\(Int(DuoChrome.railCenterFromTrailing))"
-            + " twoCol=\(twoCol) usable="
+            + " twoCol=\(twoCol) stack=\(stack) usable="
             + "\(Int(t.usableContentWidth(column)))"
             + " src=subpage")
     }

@@ -674,6 +674,79 @@ struct SettingsView: View {
         }
     }
 
+    /// 联系行（线 AH，用户裁定 B）：双列时上下叠（标签
+    /// 上、邮箱下、完整不截断），单列横排逐值不变；形态
+    /// 只读 settingsContactStacked 令牌，纵距 6 同 M1。
+    private var contactRow: some View {
+        Group {
+            if SubpageLayout.tier.settingsContactStacked {
+                VStack(alignment: .leading, spacing: 6) {
+                    contactLabel
+                    contactEmail
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                HStack {
+                    contactLabel
+                    Spacer()
+                    contactEmail
+                }
+            }
+        }
+        .padding(.horizontal, 16 * SubpageLayout.tier.rowPadH)
+        .padding(.vertical, 14 * SubpageLayout.tier.rowPadV)
+        .onAppear { logContactDecision() }
+        .onChange(of: SubpageLayout.tier.settingsContactStacked) {
+            logContactDecision()
+        }
+    }
+
+    private var contactLabel: some View {
+        Text(Lang.t("settings.contact"))
+            .font(FontFactory.font(size: f16, weight: .bold))
+            .foregroundStyle(T.textMain)
+    }
+
+    private var contactEmail: some View {
+        // 值字号（M7）：Web 关于行内联 0.85rem ≈ 13.6。
+        Text("overcanopies@gmail.com")
+            .font(FontFactory.font(size: f13_6, weight: .regular))
+            .foregroundStyle(T.textSecondary)
+            .lineLimit(1)
+    }
+
+    /// 联系行决策行（L1，线 AH）：邮箱/标签内在宽经
+    /// FontFactory 单点量测，可用宽认列宽令牌派生（双列
+    /// 列宽=(可用宽−28)/2、卡垫 32×rowPadH，横排再扣
+    /// 标签宽+8）；trunc=1 即截断，景认 stacked+trunc=0。
+    private func logContactDecision() {
+        let tier = SubpageLayout.tier
+        let stacked = tier.settingsContactStacked
+        let usable = tier.usableContentWidth(.wide)
+        let colW = tier.settingsTwoColumn
+            ? (usable - 28) / 2 : usable
+        let inner = colW - 32 * tier.rowPadH
+        let emailW = ("overcanopies@gmail.com"
+            as NSString).size(withAttributes: [
+                .font: FontFactory.baseFont(
+                    size: f13_6)]).width
+        let labelW = (Lang.t("settings.contact")
+            as NSString).size(withAttributes: [
+                .font: FontFactory.baseFont(
+                    size: f16, weight: .bold)]).width
+        let avail = stacked
+            ? inner : inner - labelW - 8
+        let trunc = emailW > avail + 0.5 ? 1 : 0
+        DiagLog.shared.log(.info,
+            "SETTINGS contact form="
+            + (stacked ? "stacked" : "inline")
+            + " emailW=\(Int(emailW.rounded()))"
+            + " avail=\(Int(avail.rounded()))"
+            + " trunc=\(trunc)"
+            + " twoCol=\(tier.settingsTwoColumn ? 1 : 0)"
+            + " src=settings")
+    }
+
     private var aboutSection: some View {
         VStack(alignment: .leading, spacing: 0) {
                     // 组距账（S1）：手势卡与数据组
@@ -701,23 +774,7 @@ struct SettingsView: View {
                                  * SubpageLayout.tier
                                      .rowPadV)
                         rowDivider
-                        HStack {
-                            Text(Lang.t("settings.contact"))
-                                .font(FontFactory.font(size: f16, weight: .bold))
-                                .foregroundStyle(T.textMain)
-                            Spacer()
-                            Text("overcanopies@gmail.com")
-                                // 值字号（M7）：Web 关于
-                                // 行内联 0.85rem ≈ 13.6。
-                                .font(FontFactory.font(size: f13_6, weight: .regular))
-                                .foregroundStyle(T.textSecondary)
-                        }
-                        .padding(.horizontal, 16
-                                 * SubpageLayout.tier
-                                     .rowPadH)
-                        .padding(.vertical, 14
-                                 * SubpageLayout.tier
-                                     .rowPadV)
+                        contactRow
                     }
                     .glassCard(radius: Radius.panel)
         }
