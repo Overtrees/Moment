@@ -858,8 +858,11 @@ extension BridgeExportProbe {
         // 线 AE2 标注图标像素锁：chip 语义色墨
         // 质心与标题行同轴（Δ≤3pt）、单行标注
         // 图标在位（旧形两面恒缺/偏下）。
+        // 锚认 Lang 单源标题（产品 calloutTitle
+        // 同源）：硬编码中文锚在 en-US 模拟器恒
+        // no-anchor（191 固定包定因，产品无恙）。
         let chipTyped = pdfCalloutChip(
-            doc: doc, anchor: "警告",
+            doc: doc, anchor: Lang.t("callout.warning"),
             accent: (173, 95, 0)) { sel, k in
             let d = 24 * k
             return CGRect(
@@ -869,13 +872,18 @@ extension BridgeExportProbe {
         }
         ck("pdf_draw_callout_chip", chipTyped.0,
            chipTyped.1)
+        // 单行锚认头行标题同源、区认标题行同
+        // 轴（与 typed 同机制）：旧区锚正文选区
+        // 上缘，选区矩含行高留白致质心偏 10pt
+        // 假红（191 固定包定因）；锁行为=chip
+        // 与标题行同轴居中，不锁选区矩边缘。
         let chipSingle = pdfCalloutChip(
-            doc: doc, anchor: "自绘单行提示",
+            doc: doc, anchor: Lang.t("callout.tip"),
             accent: (28, 122, 52)) { sel, k in
             let d = 24 * k
             return CGRect(
-                x: sel.minX,
-                y: sel.maxY + 4,
+                x: sel.minX - 8 * k - d,
+                y: sel.midY - d / 2,
                 width: d, height: d)
         }
         ck("pdf_draw_callout_chip_single",

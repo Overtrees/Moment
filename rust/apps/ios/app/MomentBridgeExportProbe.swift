@@ -223,7 +223,10 @@ enum BridgeExportProbe {
         ck("md_inline_marks",
            md.contains("**粗**") && md.contains("*斜*")
                && md.contains("~~删~~"))
-        ck("md_highlight", md.contains("==高亮=="))
+        // 线 AL：高亮出 <mark> 标准形（== 字面
+        // 在 CommonMark/GFM 恒字面、丢失根治）。
+        ck("md_highlight",
+           md.contains("<mark>高亮</mark>"))
         ck("md_todo", md.contains("- [x]") && md.contains("- [ ]"))
         ck("md_callout", md.contains("> [!WARNING]"))
         // 线 AE2：MD 恒标准形、扩展语法零残留。
@@ -233,8 +236,16 @@ enum BridgeExportProbe {
            md.contains("````\n含 ``` 围栏"))
         ck("md_list_start", md.contains("\n3. 甲项"))
         ck("md_list_nested", md.contains("\n  - 子项"))
+        // 线 AL：内嵌图出折行 <img>（单行 data:
+        // URI 致文件预览空白根治），锁形+行长
+        // 有界（≤200，样本实测 109）。
+        let mdMaxLine = md.split(separator: "\n")
+            .map(\.count).max() ?? 0
         ck("md_img_embedded",
-           md.contains("](data:image/png;base64,"))
+           md.contains(
+               "<img src=\"data:image/png;base64,")
+               && mdMaxLine <= 200,
+           "maxLine=\(mdMaxLine)")
         ck("md_no_dead_ref", !md.contains("attachment://"))
         ck("md_imgtext_caption",
            md.contains(Lang.t("export.md_caption")

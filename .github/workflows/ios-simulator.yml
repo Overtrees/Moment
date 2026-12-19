@@ -1928,7 +1928,7 @@ jobs:
               F=$(grep -a -o "TOTAL export-probe n=[0-9]* passed=[0-9]* failed=[0-9]*" "audit-md-${scene}.txt" | grep -o "failed=[0-9]*" | grep -o "[0-9]*" || true)
               P=$(grep -a -c "^PASS" "audit-md-${scene}.txt" || true)
               echo "BRIDGE-EXPORT-PROBE n=$N pass=$P failed=$F"
-              [ "$F" = "0" ] && [ "$P" = "$N" ] && [ "$N" = "129" ] 2>/dev/null && echo "BRIDGE-EXPORT-PROBE PASS $N/$N" || { echo "BRIDGE-EXPORT-PROBE FAIL"; BRIDGE_FAIL=1; }
+              [ "$F" = "0" ] && [ "$P" = "$N" ] && [ "$N" = "135" ] 2>/dev/null && echo "BRIDGE-EXPORT-PROBE PASS $N/$N" || { echo "BRIDGE-EXPORT-PROBE FAIL"; BRIDGE_FAIL=1; }
             fi
             case "$scene" in bridge-uitest-*|bridge-scenario-*)
               cat "audit-md-${scene}.txt" || true

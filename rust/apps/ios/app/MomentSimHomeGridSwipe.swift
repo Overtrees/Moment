@@ -568,13 +568,37 @@ extension ListView {
                     // B 靶认部分可见：惯性落定后靶
                     // 卡中心可贴近顶边（仍在卡面
                     // 内可滑），不滚回误收卡 2 揭示。
+                    // 发布门认顶遮挡实况（191 定
+                    // 性）：旧魔法值 60 与横屏顶遮
+                    // 挡无关（竖栏形态顶无遮挡、
+                    // 网格顶垫 20），滚动偏移使靶
+                    // 心贴 60 时恒不发布致超时假
+                    // 红；改认安全区顶+网格顶垫
+                    // 20，并要求卡面下缘露出 ≥40
+                    // 可起手。门阻时记决策行可读。
+                    let winObj = UIApplication.shared
+                        .windows.first(where: {
+                            $0.isKeyWindow
+                        })
                     let minY: CGFloat =
                         (phase == 8 && publishedB)
-                        ? 0 : 60
+                        ? 0
+                        : (winObj?.safeAreaInsets.top
+                            ?? 0) + 20
                     let onScreen = f.midX > 0
                         && f.midX < win.width
                         && f.midY > minY
+                        && f.maxY > minY + 40
                         && f.midY < win.height - 20
+                    if !onScreen, stable == 0 {
+                        DiagLog.shared.log(.info,
+                            "SIM gridswipe gate phase="
+                            + "\(phase) midY="
+                            + "\(Int(f.midY)) minY="
+                            + "\(Int(minY)) maxY="
+                            + "\(Int(f.maxY))"
+                            + " src=sim-gridswipe")
+                    }
                     if onScreen {
                         if f == lastFrame {
                             stable += 1
