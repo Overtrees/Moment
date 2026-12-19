@@ -41,7 +41,8 @@
    "probe_attach_queue",
    "probe_slash_enter_webkit",
    "probe_hybrid_render",
-   "probe_md_mix_chain"
+   "probe_md_mix_chain",
+   "probe_line_gap"
   ],
   "nightly": [
    "probe_a11y",
@@ -2106,6 +2107,16 @@
    "file": "tests/probe_web_safari_af.mjs",
    "level": "L2",
    "tier": "ondemand",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_line_gap",
+   "file": "tests/probe_line_gap.mjs",
+   "level": "L1",
+   "tier": "deploy",
    "live": true,
    "ios_slice": null,
    "contract": "probe",
