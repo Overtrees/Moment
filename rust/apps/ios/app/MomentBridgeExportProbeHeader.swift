@@ -116,8 +116,7 @@ extension BridgeExportProbe {
         if let g = avGroup {
             let gh = max(g.1 - g.0 + 1, 1)
             let pad = Int(0.6 * Double(gh))
-            band = max(0, g.0 - pad)
-                ...min(h - 1, g.1 + pad)
+            band = max(0, g.0 - pad)...min(h - 1, g.1 + pad)
         } else {
             band = 0...Int(0.20 * Double(h))
         }
