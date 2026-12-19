@@ -635,15 +635,16 @@ jobs:
               bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-scroll-$1.png" || true
               grep -a -q "gridswipe $1 " "$f" 2>/dev/null
             }
-            # 阶段 1 半程回弹：滑 36 松手回弹
-            # （预测量≈36+90×0.25=58.5<74 不开；
-            # 12pt 在 0.13s 到达；误入多选由景
-            # 退出续试、verdict 逐试账判读）
+            # 阶段 1 半程回弹：滑 20 松手回弹
+            # （线 AJ 动态揭示宽约 68–84、吸附
+            # 阈值半宽约 34–42；预测量≈20+
+            # 40×0.25=30<34 不开；误入多选由
+            # 景退出续试、verdict 逐试账判读）
             wait_target target1 || return 1
             for rtry in 1 2 3 4 5; do
               grep -a -q "gridswipe rebound PASS" "$f" 2>/dev/null && break
-              echo "idb swipe gridswipe rebound try$rtry $((TX+18)) $TY $((TX-18)) $TY"
-              idb ui swipe --udid "$UDID" --duration 0.4 "$((TX+18))" "$TY" "$((TX-18))" "$TY" || echo "idb swipe FAILED"
+              echo "idb swipe gridswipe rebound try$rtry $((TX+10)) $TY $((TX-10)) $TY"
+              idb ui swipe --udid "$UDID" --duration 0.5 "$((TX+10))" "$TY" "$((TX-10))" "$TY" || echo "idb swipe FAILED"
               sleep 3
             done
             if ! grep -a -q "gridswipe rebound PASS" "$f" 2>/dev/null; then
@@ -662,20 +663,38 @@ jobs:
             swipe_lr 260 "" || { echo "GRIDSWIPE FAIL reveal2"; cp "/tmp/ax-${scene}-cur.txt" "audit-ax-${scene}-fail2.txt" 2>/dev/null || true; bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-fail2.png" || true; cat "$f" || true; grep -a -E "删除|取消置顶|Delete|Unpin" "/tmp/ax-${scene}-cur.txt" | head -5 || true; return 1; }
             cp "/tmp/ax-${scene}-cur.txt" "audit-ax-${scene}-2.txt" 2>/dev/null || true
             bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-reveal.png" || true
-            # 置顶钮按删除钮相对位点按（多选
-            # 栏 Cancel 小钮同名，AX 最小面积
-            # 判读会误选；双钮相贴、置顶在
-            # 删除左侧一钮宽）。
+            # 圆钮像素门（线 AJ）：橙/红连通域
+            # 须圆（包围盒比≈1、径 46–70pt、
+            # 竖排同列）；旧矩形钮恒红。
+            python3 scripts/grid_swipe_pixel_scan.py circles "sim-iphone-${scene}-reveal.png" "$WW" "$WH" || { echo "GRIDSWIPE FAIL btn-circle-scan"; return 1; }
+            # 置顶钮点按：圆钮竖排置顶在删除
+            # 上方。先认置顶 AX 标签（避 en
+            # unpin=Cancel 同名误选，不用裸
+            # Pin），缺席按删除钮相对位（同
+            # x、上移一钮高+钮距 10）回落。
             C=$(python3 /tmp/axfind.py "/tmp/ax-${scene}-cur.txt" "删除|Delete" || true)
             [ -n "$C" ] || { echo "GRIDSWIPE FAIL ax-missing delete-for-pin"; return 1; }
-            CX=$(echo "$C" | awk '{print $1}'); CY=$(echo "$C" | awk '{print $2}'); CW=$(echo "$C" | awk '{print $3}')
-            PX=$((CX-CW))
-            echo "idb tap pin-by-delete win $PX $CY btnw=$CW"
-            idb ui tap --udid "$UDID" "$PX" "$CY" || echo "idb tap FAILED"
+            CX=$(echo "$C" | awk '{print $1}'); CY=$(echo "$C" | awk '{print $2}'); CW=$(echo "$C" | awk '{print $3}'); CH=$(echo "$C" | awk '{print $4}')
+            # AX 钮帧圆度门：宽高差 ≤3pt、径
+            # 48–68pt（动态钮径钳 [50,66]）。
+            echo "GRIDSWIPE btngeom w=$CW h=$CH"
+            [ "$CW" -ge 48 ] && [ "$CW" -le 68 ] && [ "$CH" -ge 48 ] && [ "$CH" -le 68 ] || { echo "GRIDSWIPE FAIL btn-diameter"; return 1; }
+            DW=$((CW-CH)); [ "$DW" -lt 0 ] && DW=$((-DW))
+            [ "$DW" -le 3 ] || { echo "GRIDSWIPE FAIL btn-not-circle"; return 1; }
+            PC=$(python3 /tmp/axfind.py "/tmp/ax-${scene}-cur.txt" "取消置顶|置顶|Unpin" || true)
+            if [ -n "$PC" ]; then
+              PX=$(echo "$PC" | awk '{print $1}'); PY=$(echo "$PC" | awk '{print $2}')
+              echo "idb tap pin-ax win $PX $PY btnw=$CW"
+            else
+              PX=$CX; PY=$((CY-CH-10))
+              echo "idb tap pin-by-delete win $PX $PY btnw=$CW"
+            fi
+            idb ui tap --udid "$UDID" "$PX" "$PY" || echo "idb tap FAILED"
             sleep 2
             echo "$CW" > /tmp/grid-btnw.txt
             echo "GRIDSWIPE btnw=$CW"
             wait_verify "gridswipe pin PASS" || return 1
+            wait_verify "gridswipe btnsize PASS" || return 1
             # 阶段 3 左滑删除
             wait_target target3 || return 1
             swipe_lr 260 "" || { echo "GRIDSWIPE FAIL reveal3"; return 1; }
@@ -698,6 +717,15 @@ jobs:
             done
             [ "$ok" = "1" ] || { echo "GRIDSWIPE FAIL multi"; cat "$f" || true; return 1; }
             bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-multi.png" || true
+            # 叠卡幽灵对齐像素门（线 AJ 追加
+            # 项）：多选态靶卡卡面左侧白层错
+            # 位条 ≤5pt（幽灵随卡同移）；旧
+            # 口径白条约 26pt 恒红。几何认
+            # target4 帧中心 + btnsize 卡宽。
+            BS=$(grep -a -m 1 "gridswipe btnsize PASS" "$f" || true)
+            CARDW=$(echo "$BS" | sed -E 's/.*card=([0-9]+).*/\1/')
+            echo "GRIDSWIPE ghost target x=$TX y=$TY card=$CARDW"
+            python3 scripts/grid_swipe_pixel_scan.py ghost "sim-iphone-${scene}-multi.png" "$WW" "$WH" "$TX" "$TY" "$CARDW" || { echo "GRIDSWIPE FAIL ghost-align-scan"; return 1; }
             # 阶段 5 flick 开（短距快速）
             wait_target target5 || return 1
             swipe_lr 70 "0.08" || swipe_lr 90 "0.08" || true
@@ -789,6 +817,37 @@ jobs:
             swipe_lr 340 "" 140 || { echo "GRIDSWIPE FAIL reveal10"; return 1; }
             bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-overdrag.png" || true
             wait_verify "gridswipe overdrag PASS" || return 1
+            # 阶段 11 叠卡幽灵多选对齐（线 AJ
+            # 追加项）：折叠组首卡真长按进多
+            # 选，截图认卡面左侧白层错位条。
+            wait_target target11 || return 1
+            ok=0
+            for rot in win rotA rotB; do
+              if [ "$WW" -le "$WH" ] && [ "$rot" != "win" ]; then break; fi
+              case $rot in
+                win) LX=$TX; LY=$TY ;;
+                rotA) LX=$TY; LY=$((WW-TX)) ;;
+                rotB) LX=$((WH-TY)); LY=$TX ;;
+              esac
+              echo "idb longpress ghost11 $rot $LX $LY"
+              idb ui tap --udid "$UDID" --duration 0.9 "$LX" "$LY" || echo "idb longpress FAILED"
+              for i in $(seq 1 5); do grep -a -q "gridswipe ghostmulti PASS" "$f" 2>/dev/null && { ok=1; break; }; sleep 2; done
+              [ "$ok" = "1" ] && break
+            done
+            [ "$ok" = "1" ] || { echo "GRIDSWIPE FAIL ghostmulti"; cat "$f" || true; return 1; }
+            bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-ghostmulti.png" || true
+            BS=$(grep -a -m 1 "gridswipe btnsize PASS" "$f" || true)
+            CARDW=$(echo "$BS" | sed -E 's/.*card=([0-9]+).*/\1/')
+            python3 scripts/grid_swipe_pixel_scan.py ghost "sim-iphone-${scene}-ghostmulti.png" "$WW" "$WH" "$TX" "$TY" "$CARDW" || { echo "GRIDSWIPE FAIL ghost-multi-scan"; return 1; }
+            # 阶段 12 叠卡幽灵左滑对齐：景内
+            # 退出多选后真左滑揭示，截图认卡
+            # 面右缘外白层露出条。
+            wait_target target12 || return 1
+            swipe_lr 260 "" || { echo "GRIDSWIPE FAIL ghostreveal12"; return 1; }
+            wait_verify "gridswipe ghostswipe PASS" || return 1
+            bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-ghostswipe.png" || true
+            REVW=$(echo "$BS" | sed -E 's/.* w=([0-9]+).*/\1/')
+            python3 scripts/grid_swipe_pixel_scan.py ghost-swipe "sim-iphone-${scene}-ghostswipe.png" "$WW" "$WH" "$TX" "$TY" "$CARDW" "$REVW" || { echo "GRIDSWIPE FAIL ghost-swipe-scan"; return 1; }
             wait_done "$f" "$(scene_budget "$scene")" || true
             cat "$f" || true
             local P

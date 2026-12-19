@@ -6,11 +6,12 @@ import SwiftUI
 
 extension ListView {
     /// 网格卡左滑/长按景（线 V）：与竖屏 List
-    /// 原生 swipeActions 一比一对齐判读——半程
-    /// 回弹、过半吸附开（揭示宽 148 实测）、
-    /// 左滑置顶/删除、长按多选、flick 开、点
-    /// 按收起、滚动收起、单开互斥、过拖不删
-    /// 除、吸附动画时长量级。景发布卡片实测帧
+    /// 原生 swipeActions 同口径判读——半程
+    /// 回弹、过半吸附开（动态钮径/揭示宽/
+    /// 占宽比实测，线 AJ）、左滑置顶/删除、
+    /// 长按多选、flick 开、点按收起、滚动
+    /// 收起、单开互斥、过拖不删除、吸附动画
+    /// 时长量级。景发布卡片实测帧
     /// 靶并轮询模型/Diag 落账，workflow 以
     /// idb 真拖拽/真长按/真滚动 + AX 树判读。
     /// 旧口径（无左滑、长按出菜单）阶段 1 恒
@@ -231,6 +232,7 @@ extension ListView {
         var publishedB = false
         var open3AtB = -1
         var close2AtB = -1
+        var open0At12 = -1
         var lastFrame: CGRect?
         var stable = 0
         var lastSnap = ""
@@ -251,6 +253,10 @@ extension ListView {
             case 8: return publishedB
                 ? "sim-many-3" : "sim-many-2"
             case 9: return "sim-many-3"
+            // 阶段 11/12 叠卡幽灵对齐（线 AJ
+            // 追加项）：折叠组首卡 sim-many-0
+            // 带幽灵层，多选/左滑两态像素判读。
+            case 11, 12: return "sim-many-0"
             default: return "sim-many-2"
             }
         }
@@ -263,6 +269,7 @@ extension ListView {
             case 7: return "sim-many-3"
             case 8: return "sim-many-2"
             case 9: return "sim-many-3"
+            case 11, 12: return "sim-many-0"
             default: return "sim-many-2"
             }
         }
@@ -327,15 +334,47 @@ extension ListView {
                         exitMultiSelect()
                     }
                     if !pin0 {
+                        // 钮径动态判读（线 AJ）：
+                        // open 决策行在位 + 钮径钳
+                        // [50,66] + 揭示占卡宽比
+                        // ≤42%（竖屏原生约 40%
+                        // 参照上限）+ 揭示宽 =
+                        // 钮径+18，四项同立才过。
+                        let m = multiSelect
+                            .gridSwipeState(
+                                for: "sim-many-0")
+                            .metrics
+                        let ratioPct = Int(
+                            m.ratio * 100)
                         if has("HOME grid swipe open"
-                               + " id=sim-many-0"
-                               + " w=148") {
+                               + " id=sim-many-0"),
+                           m.diameter >= 50,
+                           m.diameter <= 66,
+                           ratioPct <= 42,
+                           abs(m.revealW
+                               - m.diameter - 18)
+                               < 0.5 {
+                            lines.append(
+                                "gridswipe btnsize PASS"
+                                + " d="
+                                + "\(Int(m.diameter))"
+                                + " w="
+                                + "\(Int(m.revealW))"
+                                + " card="
+                                + "\(Int(m.cardW))"
+                                + " ratio="
+                                + "\(ratioPct)"
+                                + " cols=\(m.cols)")
                             advance(
                                 "gridswipe pin PASS")
                         } else {
                             lines.append(
                                 "gridswipe pin FAIL"
-                                + " width")
+                                + " width d="
+                                + "\(Int(m.diameter))"
+                                + " w="
+                                + "\(Int(m.revealW))"
+                                + " ratio=\(ratioPct)")
                             flush(done: true)
                             return
                         }
@@ -424,7 +463,7 @@ extension ListView {
                         advance(
                             "gridswipe close3 PASS")
                     }
-                default:
+                case 10:
                     if hasCount("HOME grid swipe open"
                            + " id=sim-many-2") >= 2,
                        alive2 {
@@ -438,9 +477,64 @@ extension ListView {
                             "gridswipe anim"
                             + (okMs ? " PASS" : " FAIL")
                             + " ms=\(ms)")
+                        // 阶段 11 入口：折叠文本组
+                        // 使首卡带叠卡幽灵层（种子
+                        // 场景默认全展开、无幽灵）。
+                        if let g = groups.first(
+                            where: {
+                                $0.texts.contains {
+                                    $0.id
+                                        == "sim-many-0"
+                                }
+                            }) {
+                            nav.expandedKeys.remove(
+                                "\(g.id)-txt")
+                        }
+                        scrollGridHome()
+                        phase = 11
+                        published = false
+                        stable = 0
+                        lastFrame = nil
+                        flush()
+                    }
+                case 11:
+                    if multiSelect.active,
+                       multiSelect.selection
+                           .contains("sim-many-0") {
+                        lines.append(
+                            "gridswipe ghostmulti"
+                            + " PASS")
+                        flush()
+                        DispatchQueue.main
+                            .asyncAfter(
+                                deadline: .now()
+                                    + 2) {
+                            exitMultiSelect()
+                            open0At12 = hasCount(
+                                "HOME grid swipe open"
+                                + " id=sim-many-0")
+                            phase = 12
+                            published = false
+                            stable = 0
+                            lastFrame = nil
+                            lines.append(
+                                "gridswipe ghostexit")
+                            flush()
+                        }
+                        phase = 13
+                    }
+                case 12:
+                    if hasCount("HOME grid swipe open"
+                           + " id=sim-many-0")
+                        > open0At12 {
+                        lines.append(
+                            "gridswipe ghostswipe"
+                            + " PASS")
                         flush(done: true)
                         return
                     }
+                default:
+                    break
                 }
                 if let cur = rowFrameStore
                     .frames[targetId()] {
@@ -774,191 +868,6 @@ extension ListView {
             }
         }
         poll()
-    }
-
-    /// 竖屏 List 左滑/长按回归景（线 V）：长按
-    /// 进多选（真长按）→ 景内退出 → 左滑删除
-    /// → 左滑置顶。workflow 以 idb 真长按/真滑
-    /// 动 + AX 树点按左滑钮，景内轮询模型落账。
-    func openHomeListSwipeScene() {
-        DiagLog.shared.setTraceEnabled(true)
-        var lines: [String] = []
-        func flush(done: Bool = false) {
-            var out = lines
-            if done { out.append("DONE") }
-            let dir = FileManager.default.urls(
-                for: .documentDirectory,
-                in: .userDomainMask).first
-            if let dir {
-                try? out.joined(separator: "\n")
-                    .write(
-                        to: dir.appendingPathComponent(
-                            "audit-md-home-list-swipe"
-                            + ".txt"),
-                        atomically: true,
-                        encoding: .utf8)
-            }
-        }
-        func snap(_ phase: Int) -> String {
-            let m1 = library.memos.first {
-                $0.id == "sim-many-1"
-            }
-            let alive0 = library.memos.contains {
-                $0.id == "sim-many-0"
-            }
-            return "listswipe snap phase=\(phase)"
-                + " multi="
-                + "\(multiSelect.active ? 1 : 0)"
-                + " sel=\(multiSelect.selection.count)"
-                + " alive0=\(alive0 ? 1 : 0)"
-                + " pin1=\(m1?.pinned == true ? 1 : 0)"
-                + " wide=\(nav.homeWide ? 1 : 0)"
-        }
-        openHomeManyScene()
-        if let i = library.memos.firstIndex(
-            where: { $0.id == "sim-many-1" }) {
-            library.memos[i].pinned = false
-            library.touchMemos()
-        }
-        var phase = 1
-        var published = false
-        var lastFrame: CGRect?
-        var stable = 0
-        var lastSnap = ""
-        var exited = false
-        func targetId() -> String {
-            phase == 3 ? "sim-many-1" : "sim-many-0"
-        }
-        func poll(_ left: Int) {
-            if left <= 0 {
-                lines.append(
-                    "listswipe FAIL timeout"
-                    + " phase=\(phase)")
-                lines.append(snap(phase))
-                flush(done: true)
-                return
-            }
-            DispatchQueue.main.asyncAfter(
-                deadline: .now() + 0.5) { [self] in
-                let s = snap(phase)
-                if s != lastSnap {
-                    lines.append(s)
-                    lastSnap = s
-                    flush()
-                }
-                if phase == 1, multiSelect.active,
-                   multiSelect.selection
-                       .contains("sim-many-0") {
-                    lines.append(
-                        "listswipe longpress PASS")
-                    flush()
-                    if !exited {
-                        exited = true
-                        DispatchQueue.main.asyncAfter(
-                            deadline: .now() + 1) {
-                            exitMultiSelect()
-                            phase = 2
-                            published = false
-                            stable = 0
-                            lastFrame = nil
-                            lines.append(
-                                "listswipe exited")
-                            flush()
-                        }
-                    }
-                } else if phase == 2,
-                          !library.memos.contains(
-                            where: {
-                                $0.id == "sim-many-0"
-                            }) {
-                    lines.append(
-                        "listswipe swipe-delete PASS")
-                    phase = 3
-                    published = false
-                    stable = 0
-                    lastFrame = nil
-                    flush()
-                } else if phase == 3,
-                          library.memos.first(where: {
-                              $0.id == "sim-many-1"
-                          })?.pinned == true {
-                    lines.append(
-                        "listswipe swipe-pin PASS")
-                    flush(done: true)
-                    return
-                }
-                // 靶未发布前滚回顶部：共享种子场景
-                // 程序化偏移 360 会把首行靶推出
-                // 屏外（列表形态靶行在顶部）。
-                if !published, !nav.homeWide,
-                   let win = UIApplication.shared
-                       .windows.first(where: {
-                           $0.isKeyWindow
-                       }) {
-                    var best: UIScrollView?
-                    var bestArea: CGFloat = -1
-                    func visit(_ v: UIView) {
-                        if let sv = v as? UIScrollView {
-                            let a = sv.bounds.width
-                                * sv.bounds.height
-                            if a > bestArea {
-                                bestArea = a
-                                best = sv
-                            }
-                        }
-                        for s in v.subviews {
-                            visit(s)
-                        }
-                    }
-                    visit(win)
-                    if let sv = best {
-                        sv.setContentOffset(
-                            CGPoint(
-                                x: 0,
-                                y: -sv
-                                    .adjustedContentInset
-                                    .top),
-                            animated: false)
-                    }
-                }
-                if !published, !nav.homeWide,
-                   let f = rowFrameStore
-                       .frames[targetId()] {
-                    let win = UIApplication.shared
-                        .windows.first(where: {
-                            $0.isKeyWindow
-                        })?.bounds ?? .zero
-                    let onScreen = f.midX > 0
-                        && f.midX < win.width
-                        && f.midY > 80
-                        && f.midY < win.height - 40
-                    if onScreen {
-                        if f == lastFrame {
-                            stable += 1
-                        } else {
-                            stable = 0
-                            lastFrame = f
-                        }
-                        if stable >= 3 {
-                            published = true
-                            lines.append(
-                                "listswipe target"
-                                + "\(phase) id="
-                                + "\(targetId())"
-                                + " x=\(Int(f.midX))"
-                                + " y=\(Int(f.midY))"
-                                + " winW="
-                                + "\(Int(win.width))"
-                                + " winH="
-                                + "\(Int(win.height))")
-                            flush()
-                        }
-                    }
-                }
-                poll(left - 1)
-            }
-        }
-        poll(480)
     }
 
 }

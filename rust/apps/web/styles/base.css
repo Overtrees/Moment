@@ -255,7 +255,7 @@
        两卡共用 TagList 组件、共用本规则——单枚上限 = 标签区
        半宽（与宽屏图片卡既有 calc(50% - 2px) 同式，宽屏侧
        同值收敛于 .container .item-tag 一条，不再分卡各写）。 */
-    .item-tag { max-width: calc(50% - 2px); overflow: hidden; text-overflow: ellipsis; }
+    .item-tag { max-width: calc(50% - 2px); overflow: hidden; text-overflow: ellipsis; font-size: var(--font-10); padding: 0 5px; border-radius: var(--radius-999); line-height: 18px; white-space: nowrap; }
     .item-tag-more { display: none; }
     .item-title.new-card-title {
         color: var(--text-secondary);
@@ -721,8 +721,13 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
         isolation: isolate;
         border-radius: var(--radius-26);
     }
-    .container .card-expand-wrapper::before,
-    .container .card-expand-wrapper::after {
+    /* 叠卡幽灵层挂 swipe-wrapper 伪元素
+       （线 AJ 追加项根治）：随 --swipe-off
+       与卡同移、多选让位 left:32 同缩，恒
+       贴卡背；旧口径挂 expand-wrapper 不随
+       卡移、多选/左滑露白层错位。 */
+    .container .card-expand-wrapper > .swipe-wrapper::before,
+    .container .card-expand-wrapper > .swipe-wrapper::after {
         content: '';
         position: absolute;
         inset: 0;
@@ -730,22 +735,66 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
         border-radius: var(--radius-26);
         background: var(--glass-content-bg);
         pointer-events: none;
-    }
-    .container .card-expand-wrapper::before {
         z-index: 0;
+    }
+    .container .card-expand-wrapper > .swipe-wrapper::before {
         opacity: 0.68;
-        transform: translateY(7px) scale(0.94);
+        transform: translateX(var(--swipe-off, 0px)) translateY(7px) scale(0.94);
     }
-    .container .card-expand-wrapper::after {
-        z-index: 0;
+    .container .card-expand-wrapper > .swipe-wrapper::after {
         opacity: 0.86;
-        transform: translateY(4px) scale(0.97);
+        transform: translateX(var(--swipe-off, 0px)) translateY(4px) scale(0.97);
+    }
+    .container .card-expand-wrapper > .swipe-wrapper.multi-active::before,
+    .container .card-expand-wrapper > .swipe-wrapper.multi-active::after {
+        left: 32px;
+    }
+    /* 吸附动画期幽灵随卡同曲线（拖拽期 :active
+       在位、过渡关、逐帧直跟 --swipe-off）。 */
+    .container .card-expand-wrapper > .swipe-wrapper:not(:active)::before,
+    .container .card-expand-wrapper > .swipe-wrapper:not(:active)::after {
+        transition: transform 0.22s cubic-bezier(0.25,0.46,0.45,0.94), left 0.25s ease;
     }
     .container .card-expand-wrapper > .swipe-wrapper {
         position: relative;
         z-index: 1;
         width: 100%;
         height: 100%;
+    }
+    .container .swipe-wrapper .list-item,
+    .container .swipe-wrapper .img-card {
+        position: relative;
+        z-index: 1;
+    }
+    /* 网格左滑圆钮动态尺寸（线 AJ）：钮径
+       按卡面宽派生 clamp(50px, 29cqw, 66px)
+       （cqw 认 wrapper 内容宽=卡面宽），
+       揭示宽=钮径+18、占宽 ≤约 40%（竖屏
+       原生参照）；圆钮竖排置顶上/删除下，
+       图标与字号随钮径同比。Rust 揭示量测
+       同公式、探针锁一致。 */
+    .container .swipe-wrapper {
+        container-type: inline-size;
+    }
+    .container .swipe-actions {
+        --swipe-d: clamp(50px, 29cqw, 66px);
+        width: calc(var(--swipe-d) + 18px);
+        flex-direction: column;
+        align-items: flex-end;
+        justify-content: center;
+        gap: calc(var(--swipe-d) * 0.16);
+        padding: 0 10px 0 0;
+    }
+    .container .swipe-action-btn {
+        width: var(--swipe-d);
+        height: var(--swipe-d);
+        border-radius: 50%;
+        font-size: calc(var(--swipe-d) * 0.2);
+        gap: 2px;
+    }
+    .container .swipe-action-btn svg {
+        width: calc(var(--swipe-d) * 0.3);
+        height: calc(var(--swipe-d) * 0.3);
     }
 }
 

@@ -174,7 +174,8 @@
    "probe_first_line_mix",
    "probe_slash_head_mix",
    "probe_splash_portrait_narrow",
-   "probe_web_inline_click"
+   "probe_web_inline_click",
+   "probe_grid_swipe_btn"
   ],
   "baseline": [
    "probe_char_md_transitions",
@@ -1244,6 +1245,16 @@
    "level": "L3",
    "tier": "nightly",
    "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_grid_swipe_btn",
+   "file": "tests/probe_grid_swipe_btn.mjs",
+   "level": "L2",
+   "tier": "nightly",
+   "live": false,
    "ios_slice": null,
    "contract": "probe",
    "lock_contract": "behavior"

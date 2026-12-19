@@ -2132,7 +2132,7 @@ ceil = {
     "src/editor/layers.rs": 3,
     "src/editor/render.rs": 2,  # 3->2 选区浮条整删（2026-12-09 用户裁定），余 slash-panel 两处动态几何
     "src/icons.rs": 1,
-    "src/list.rs": 13,
+    "src/list.rs": 12,  # 13->12 标签胶囊静态样式迁 .item-tag（线 AJ F-2 棘轮，--swipe-off 动态变量 +1 净减）
     "src/main.rs": 11,
     "src/settings.rs": 20,
 }
@@ -7195,6 +7195,38 @@ if fail:
     print("§121 FAIL: " + "; ".join(fail)); sys.exit(1)
 print("✓ §121 光标落点：导航序列纳入预览段+映射落点单点/reveal 判界栏求交/终点段首归一+endnorm 决策行/旧序列零残留/探针入册")
 PYEOF121
+[ $? -ne 0 ] && FAIL=1
+
+echo "§122 网格左滑圆钮动态尺寸+叠卡幽灵同移（线 AJ）"
+gate python3 - "$WEB" <<'PYEOF122'
+import pathlib, sys
+web = pathlib.Path(sys.argv[1]); fail = []
+root = web.parent.parent.parent
+base = (web / "styles/base.css").read_text(encoding="utf-8")
+list_rs = (web / "src/list.rs").read_text(encoding="utf-8")
+for needle in ("--swipe-d: clamp(50px, 29cqw, 66px)",
+               "width: calc(var(--swipe-d) + 18px)",
+               "container-type: inline-size",
+               "translateX(var(--swipe-off, 0px))",
+               ".card-expand-wrapper > .swipe-wrapper::before"):
+    if needle not in base:
+        fail.append("base.css 缺 " + needle)
+for needle in ("measure_swipe_reveal", "Math.min(66,Math.max(50,r.width*0.29))",
+               '"--swipe-off:{offset}px;"', "snap_t"):
+    if needle not in list_rs:
+        fail.append("list.rs 缺 " + needle)
+# 负对照：幽灵挂 expand-wrapper 旧形态零残留
+if ".card-expand-wrapper::before" in base:
+    fail.append("幽灵仍挂 expand-wrapper（不随卡同移旧形态）")
+if not (root / "tests/probe_grid_swipe_btn.mjs").exists():
+    fail.append("探针 probe_grid_swipe_btn 未入册")
+manifest = (root / "tests/l1_manifest.json").read_text(encoding="utf-8")
+if '"probe_grid_swipe_btn"' not in manifest:
+    fail.append("l1_manifest 未登记 probe_grid_swipe_btn")
+if fail:
+    print("§122 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §122 网格左滑：圆钮径 cqw 派生+揭示=钮径+18/Rust 同公式量测+幽灵随 --swipe-off 同移/旧挂载零残留/探针入册")
+PYEOF122
 [ $? -ne 0 ] && FAIL=1
 
 echo "---"

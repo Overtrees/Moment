@@ -746,7 +746,6 @@ fn TagList(tags: Vec<String>) -> Element {
                     // 第 3 个与 +N 重复计数。
                     "data-tag-index": "{i}",
                     key: "{tag}-{i}",
-                    style: "font-size:var(--font-10);padding:0 5px;border-radius:var(--radius-999);line-height:18px;white-space:nowrap;",
                     // 呈现剥 #（tag_label 单点，值本体
                     // 不动；key 仍用原值保身份稳定）。
                     "{tag_label(tag)}"
@@ -755,7 +754,6 @@ fn TagList(tags: Vec<String>) -> Element {
             if tags.len() > 2 {
                 span {
                     class: "glass-tag item-tag item-tag-more",
-                    style: "font-size:var(--font-10);padding:0 5px;border-radius:var(--radius-999);line-height:18px;white-space:nowrap;",
                     "+{tags.len() - 2}"
                 }
             }
@@ -868,6 +866,30 @@ fn MultiCheck(selected: bool) -> Element {
     }
 }
 
+/// 揭示宽量测单点（线 AJ）：网格方卡认卡面
+/// 宽派生圆钮揭示宽，列表行恒 168。挂载与
+/// 按下两时点调用（旋转/缩放后按下即校准）。
+fn measure_swipe_reveal(mid: String, mut reveal: Signal<i32>) {
+    spawn(async move {
+        let js = format!(
+            "const w=document.querySelector('[data-mid=\"{mid}\"]');\
+             if(!w){{dioxus.send(168);}}else{{\
+             const c=w.querySelector('.list-item,.img-card');\
+             const r=(c||w).getBoundingClientRect();\
+             const grid=!!w.closest('.container')&&Math.abs(r.height-r.width)<3;\
+             if(!grid){{dioxus.send(168);}}else{{\
+             const d=Math.min(66,Math.max(50,r.width*0.29));\
+             dioxus.send(Math.round(d+18));}}}}"
+        );
+        let mut ev = document::eval(&js);
+        if let Ok(v) = ev.recv::<i64>().await {
+            if v > 0 {
+                reveal.set(v as i32);
+            }
+        }
+    });
+}
+
 #[component]
 pub(crate) fn MemoRow(
     memo: Memo,
@@ -921,11 +943,31 @@ pub(crate) fn MemoRow(
     // left 内缩驱动在 base.css .multi-active。
     let wrapper_multi = if multi_active { " multi-active" } else { "" };
     let offset = *off.read();
-    let p = (offset.unsigned_abs() as f64 / 168.0).min(1.0);
+    // 揭示宽动态单点（线 AJ）：列表行恒 168；
+    // 网格方卡按卡面宽派生圆钮径
+    // clamp(50, 卡宽×0.29, 66)+18（与 iOS
+    // GridSwipeMetrics 同公式同值、占宽
+    // ≤约 40%）。卡面宽经 eval 量测（挂载
+    // 与按下时刷新，旋转/缩放后按下即校准），
+    // CSS 钮径认 cqw 同公式、探针锁两值一致。
+    let reveal = use_signal(|| 168i32);
+    {
+        let mid = mid.clone();
+        use_effect(move || {
+            measure_swipe_reveal(mid.clone(), reveal);
+        });
+    }
+    let reveal_w = *reveal.read();
+    let snap_t = if reveal_w >= 168 {
+        55
+    } else {
+        reveal_w / 2
+    };
+    let p = (offset.unsigned_abs() as f64 / reveal_w as f64).min(1.0);
     let pin_p = ((p - 0.35) / 0.65).clamp(0.0, 1.0);
     let del_p = (p / 0.55).clamp(0.0, 1.0);
     let dragging = drag.read().is_some();
-    let pe = if offset == -168 { "auto" } else { "none" };
+    let pe = if offset == -reveal_w { "auto" } else { "none" };
     let trans = if dragging {
         "none"
     } else {
@@ -934,6 +976,8 @@ pub(crate) fn MemoRow(
 
     rsx! {
         div { class: "swipe-wrapper {wrapper_sel}{wrapper_multi}",
+            "data-mid": "{mid}",
+            style: "--swipe-off:{offset}px;",
             if multi_active {
                 MultiCheck { selected: multi_selected }
             }
@@ -994,6 +1038,7 @@ pub(crate) fn MemoRow(
                     onpointerdown: {
                         let mid = mid.clone();
                         move |e: Event<PointerData>| {
+                            measure_swipe_reveal(mid.clone(), reveal);
                             let (x, y) = ptr_xy(&e);
                             drag.set(Some((x, y, *off.read(), false)));
                             let my = *press_token.read() + 1;
@@ -1031,7 +1076,7 @@ pub(crate) fn MemoRow(
                             }
                             if eng {
                                 if dx.abs() > 8.0 { moved.set(true); }
-                                off.set((base + dx as i32).clamp(-168, 0));
+                                off.set((base + dx as i32).clamp(-reveal_w, 0));
                                 drag.set(Some((sx, sy, base, true)));
                             }
                         }
@@ -1041,7 +1086,7 @@ pub(crate) fn MemoRow(
                         pressing.set(false);
                         if drag.read().is_some() {
                             let cur = *off.read();
-                            off.set(if cur < -55 { -168 } else { 0 });
+                            off.set(if cur < -snap_t { -reveal_w } else { 0 });
                             drag.set(None);
                         }
                     },
@@ -1137,6 +1182,7 @@ pub(crate) fn MemoRow(
                     onpointerdown: {
                         let mid = mid.clone();
                         move |e: Event<PointerData>| {
+                            measure_swipe_reveal(mid.clone(), reveal);
                             let (x, y) = ptr_xy(&e);
                             drag.set(Some((x, y, *off.read(), false)));
                             let my = *press_token.read() + 1;
@@ -1174,7 +1220,7 @@ pub(crate) fn MemoRow(
                             }
                             if eng {
                                 if dx.abs() > 8.0 { moved.set(true); }
-                                off.set((base + dx as i32).clamp(-168, 0));
+                                off.set((base + dx as i32).clamp(-reveal_w, 0));
                                 drag.set(Some((sx, sy, base, true)));
                             }
                         }
@@ -1184,7 +1230,7 @@ pub(crate) fn MemoRow(
                         pressing.set(false);
                         if drag.read().is_some() {
                             let cur = *off.read();
-                            off.set(if cur < -55 { -168 } else { 0 });
+                            off.set(if cur < -snap_t { -reveal_w } else { 0 });
                             drag.set(None);
                         }
                     },

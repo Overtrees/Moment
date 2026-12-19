@@ -146,7 +146,14 @@ wf = open("../../../../.github/workflows/ios-simulator.yml", encoding="utf-8", e
 # 1 contextMenu 退役：网格尾修饰器无菜单呈现、旧仲裁注记零残留
 need("GRIDSWIPE-1 menu-retired", ".contextMenu" not in ms and "菜单仅在非多选态" not in ms and "长按菜单补" not in grid)
 # 2 左滑揭示机制：拖拽/轴向锁定/钳位/吸附阈值/决策行
-need("GRIDSWIPE-2 swipe-mechanism", all(k in ms for k in ["UIPanGestureRecognizer(", "74×2", "func rubber", "* 0.35", "predictedDx: tx + vx * 0.25", "-Self.revealW / 2", "HOME grid swipe open", "HOME grid swipe settled", "src=grid", "response: 0.32"]))
+need("GRIDSWIPE-2 swipe-mechanism", all(k in ms for k in ["UIPanGestureRecognizer(", "func rubber", "* 0.35", "predictedDx: tx + vx * 0.25", "-revealW / 2", "HOME grid swipe open", "HOME grid swipe settled", "src=grid", "response: 0.32"]))
+# 2b 动态圆钮（线 AJ）：钮径按卡宽派生钳 [50,66]、揭示=钮径+18、圆钮面、决策行带 d/ratio；固定 74×2 矩形口径退役零残留
+need("GRIDSWIPE-11 dynamic-circle", all(k in ms for k in ["struct GridSwipeMetrics", "cardW * 0.29", "min(66, max(50", "Circle().fill(color)", "trailingInset: 10, leadGap: 8", "d=\\(Int(metrics.diameter))", "ratio=", "setMetrics(cardW:"]) and "74×2" not in ms and "static let revealW" not in ms)
+# 2c 叠卡幽灵同变换（线 AJ 追加项）：幽灵层在 Face 内容内（Group 内、MultiGridCardTail 之前），多选让位/左滑 offset 同移
+gi = grid.find("Group {")
+si = grid.find("if stacked {")
+mi = grid.find(".modifier(MultiGridCardTail(")
+need("GRIDSWIPE-12 ghost-same-transform", 0 <= gi < si < mi and "gridswipe ghostmulti" in sim and "gridswipe ghostswipe" in sim and "grid_swipe_pixel_scan.py" in wf)
 # 3 单揭示协调单点：store 承载 + 修饰器读写
 need("GRIDSWIPE-3 single-reveal", "@Published var gridRevealId" in ms and ms.count("gridRevealId") >= 4)
 # 4 长按多选与 List 左滑回归面保留

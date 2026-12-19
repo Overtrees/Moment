@@ -1555,9 +1555,11 @@ fi
 # chip/取消钮底/取消描边/保存钮底），Capsule 8→12；Circle 9 不变。
 # 改判（fix_backup_dialog_glass 2026-12-14）：弹窗钮底/描边 Capsule 字面随
 # dialogButtonGlass 单点退役（原子面板/斜杠链接等 7 处），Capsule 12→5。
-if census @+ =5 'Capsule()' @f "$SRC" @f "$BVIEWSALL" @f "$DIAG" @f "$EVIEWALL" @f "$HOMEALL" @. @+ =10 \
+# 改判（线 AJ 2026-12-19）：网格左滑圆钮 Circle().fill 钮面+contentShape(Circle())
+# ×2，Circle 10→12。
+if census @+ =5 'Capsule()' @f "$SRC" @f "$BVIEWSALL" @f "$DIAG" @f "$EVIEWALL" @f "$HOMEALL" @. @+ =12 \
    'Circle()' @f "$SRC" @f "$BVIEWSALL" @f "$SETALL" @f "$EVIEWALL" @f "$HOMEALL" @.; then
-  ok "R31-8 Capsule 5 / Circle 10 计数锚（弹窗钮玻璃单点退役字面）"
+  ok "R31-8 Capsule 5 / Circle 12 计数锚（弹窗钮玻璃单点退役字面+网格左滑圆钮）"
 else
   bad "R31-8 隐式形状计数漂移"
 fi
