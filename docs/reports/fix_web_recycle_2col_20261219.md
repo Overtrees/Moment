@@ -28,7 +28,9 @@
 - 探针 probe_subpage_rail 新增空态夹具断言（行为锁：宽档两卡并排同顶、列宽≥202；窄档堆叠）：横屏 plain/notch 双档 PASS（sumW=410 emptyW=410），竖屏 stacked PASS；负对照旧 CSS 横屏两档红（两卡 840 全宽堆叠）。
 - 同景图（WebKit 本地渲染，`~/workspace/your_files/recycle-2col-20261219/`）：web-land-recycle-empty-before（两卡 812 堆叠）/ after（396+396 并排、槽距 20）/ web-port-recycle-empty-after（353 堆叠逐值不变）/ web-land-recycle-entries-after（非空网格不回归）。
 - verify_rustweb §39 增锁：空态网格 CSS frag + rsx 空类 frag。
-- 整档与生产部署账见提交记录（verify_rustweb ALL PASS、生产戳与 verify_live 39/39 于合入后回填本节）。
+- verify_rustweb ALL PASS（首轮 §51 因 shell PATH 无 cargo 假红，补 PATH 重跑全绿）。
+- 合入 `2c68c725`→main `5f15c81d` 已推送；部署戳 `72438a7ffc`（天气双 key 注入核对 matches），verify_live 字节全等、L1 37/39：`probe_recycle_bin` 单跑 ALL PASS（整档期导航抖动假红），`probe_idb_split` 前归档 112719268b 双跑同红（本机 WebKit 环境红，已登记 `tests/l1_known_red.txt`）。
+- 并行线 AO/AP 随后部署戳 `137030090d`（含本修复，wasm 内 `recycle-body.empty` 在位）；verify_live(137030090d) 字节全等、双 key matches，L1 38/39：`probe_recycle_bin` PASS；`probe_idb_split` 转绿（基线 drift，该探针本机双向抖动，登记保留）；`probe_storage_mode` 整档红、单跑复跑 ALL PASS（多页接管时序抖动假红，与本修复面无关）。产品真红 0。
 
 ## 五、真机终判点
 
