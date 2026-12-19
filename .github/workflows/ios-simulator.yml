@@ -822,8 +822,22 @@ jobs:
               echo "ax center phase$phase: $C"
               echo "$C" | awk '{print $3}' > /tmp/list-btnw.txt
               echo "LISTSWIPE btnw=$(cat /tmp/list-btnw.txt)"
-              [ -n "$C" ] || { echo "LISTSWIPE FAIL phase$phase ax-missing"; return 1; }
-              CX=$(echo "$C" | awk '{print $1}'); CY=$(echo "$C" | awk '{print $2}')
+              if [ -n "$C" ]; then
+                CX=$(echo "$C" | awk '{print $1}'); CY=$(echo "$C" | awk '{print $2}')
+              else
+                # 原生 swipeActions 按钮在 AX 树中
+                # 只以行 custom_actions 暴露、无
+                # 独立按钮元素；揭示后按行高与
+                # 右缘几何点按（删除最右、置顶次右，
+                # 截图留证）。
+                WW=$(echo "$line" | sed -E 's/.* winW=([0-9]+).*/\1/')
+                case $phase in
+                  2) CX=$((WW-37)) ;;
+                  3) CX=$((WW-111)) ;;
+                esac
+                CY=$TY
+                echo "LISTSWIPE ax-fallback phase$phase $CX $CY"
+              fi
               idb ui tap --udid "$UDID" "$CX" "$CY" || echo "idb tap FAILED"
               for i in $(seq 1 15); do grep -a -q "$VERIFY" "$f" 2>/dev/null && break; sleep 2; done
               grep -a -q "$VERIFY" "$f" || { echo "LISTSWIPE FAIL phase$phase verify-missing"; cat "$f" || true; return 1; }
