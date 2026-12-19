@@ -526,11 +526,16 @@ extension ListView {
             let cy: CGFloat
             let top: CGFloat
             if duo.homeForm == .phoneLandscapeRail {
-                top = safe.top
-                    + DuoChrome.landscapeRailTopPad
-                cx = duo.winSize.width - safe.right
-                    - duo.railTrailingPad
-                    - btn / 2
+                // 靶位认产品令牌单源：顶距走 railTopPad
+                // （hasRail 时 188 落系统簇下，非横屏
+                // 20；50454506717 实证旧式恒 20 致靶
+                // 落空钮上方 168pt），钮心认中心线
+                // railCenterFromTrailing（系统竖栏经
+                // offset 探入安全区对齐环心，安全区
+                // 反推式漏 offset 偏左 42pt）。
+                top = duo.railTopPad
+                cx = duo.winSize.width
+                    - DuoChrome.railCenterFromTrailing
                 cy = top + btn
                     + DuoChrome.railSpacing + btn / 2
             } else {
