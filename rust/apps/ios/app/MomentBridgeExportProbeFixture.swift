@@ -906,9 +906,12 @@ extension BridgeExportProbe {
             highURL.dropFirst(
                 "data:image/jpeg;base64,".count)))
         let highImg = highData.flatMap { UIImage(data: $0) }
+        // 高保真行为锁：尺寸与源等价（不缩放）、
+        // 体积不涨（重编码不更小保留原图，PSNR
+        // 锁在 core 测试面）。
         ck("img_opt_high_dims",
            highImg?.size == size
-               && (highData?.count ?? Int.max) < jpeg.count,
+               && (highData?.count ?? Int.max) <= jpeg.count,
            "dims=\(String(describing: highImg?.size)) bytes=\(highData?.count ?? -1)/\(jpeg.count)")
         let bundle = ExportMarkdown.assetBundle(
             ctx: ctx,
