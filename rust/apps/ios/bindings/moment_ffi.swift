@@ -617,6 +617,16 @@ public protocol MomentLibraryProtocol : AnyObject {
     func importBackup(zipPath: String) throws  -> String
     
     /**
+     * MD 资产包导入落库（线 AM）：重解析 zip →
+     * 逐资产经入店漏斗去重入店 → 改写临时
+     * fileId → 逐篇 upsert 新增笔记（永不替换/
+     * 合并整库）。资产入店存储不足整笔中止、不
+     * 建篇（已入店资产成孤儿待回收扫）。回统计
+     * 行 `notes=N images=M missing=K assets=A`。
+     */
+    func importMdBundleZip(zipPath: String, nowMs: Int64) throws  -> String
+    
+    /**
      * 全库聚合哈希（逐篇 FNV-1a 串联，跨端对账口径）。
      */
     func libraryHash() throws  -> UInt64
@@ -630,6 +640,16 @@ public protocol MomentLibraryProtocol : AnyObject {
      * 份时随包附出）。签名不变，Swift 侧双形兼容解析。
      */
     func listMemosJson() throws  -> String
+    
+    /**
+     * MD 资产包导入计划（线 AM）：只解析 zip 出
+     * 确认计数 JSON `{documents:[{title, sourceName,
+     * images, missing}], assets, missingRefs,
+     * warnings}`，不落库。解析拒绝（无 MD 文档 /
+     * 路径穿越 / 重复路径 / 非 UTF-8）回 Store
+     * 错误、message 为 core 拒绝因。
+     */
+    func mdImportPlanZipJson(zipPath: String) throws  -> String
     
     /**
      * 全部备忘内容载荷字节的 JSON 对象（id → 字
@@ -978,6 +998,23 @@ open func importBackup(zipPath: String)throws  -> String {
 }
     
     /**
+     * MD 资产包导入落库（线 AM）：重解析 zip →
+     * 逐资产经入店漏斗去重入店 → 改写临时
+     * fileId → 逐篇 upsert 新增笔记（永不替换/
+     * 合并整库）。资产入店存储不足整笔中止、不
+     * 建篇（已入店资产成孤儿待回收扫）。回统计
+     * 行 `notes=N images=M missing=K assets=A`。
+     */
+open func importMdBundleZip(zipPath: String, nowMs: Int64)throws  -> String {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeFfiError.lift) {
+    uniffi_moment_ffi_fn_method_momentlibrary_import_md_bundle_zip(self.uniffiClonePointer(),
+        FfiConverterString.lower(zipPath),
+        FfiConverterInt64.lower(nowMs),$0
+    )
+})
+}
+    
+    /**
      * 全库聚合哈希（逐篇 FNV-1a 串联，跨端对账口径）。
      */
 open func libraryHash()throws  -> UInt64 {
@@ -998,6 +1035,22 @@ open func libraryHash()throws  -> UInt64 {
 open func listMemosJson()throws  -> String {
     return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeFfiError.lift) {
     uniffi_moment_ffi_fn_method_momentlibrary_list_memos_json(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+    /**
+     * MD 资产包导入计划（线 AM）：只解析 zip 出
+     * 确认计数 JSON `{documents:[{title, sourceName,
+     * images, missing}], assets, missingRefs,
+     * warnings}`，不落库。解析拒绝（无 MD 文档 /
+     * 路径穿越 / 重复路径 / 非 UTF-8）回 Store
+     * 错误、message 为 core 拒绝因。
+     */
+open func mdImportPlanZipJson(zipPath: String)throws  -> String {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeFfiError.lift) {
+    uniffi_moment_ffi_fn_method_momentlibrary_md_import_plan_zip_json(self.uniffiClonePointer(),
+        FfiConverterString.lower(zipPath),$0
     )
 })
 }
@@ -1733,6 +1786,26 @@ public func exportListHtml(ordered: Bool, start: Int64, items: [String]) -> Stri
         FfiConverterBool.lower(ordered),
         FfiConverterInt64.lower(start),
         FfiConverterSequenceString.lower(items),$0
+    )
+})
+}
+/**
+ * MD 资产包导出单源直出（线 AM）：core
+ * `memo_to_markdown_asset_bundle_prefixed` 为唯一
+ * 实现。回 JSON `{markdown, assets:[{path, name,
+ * mime, dataBase64}]}`；任一入参非法 JSON 回空串
+ * （门面记 Diag）。asset_prefix 为资产相对前缀
+ * （单篇 `assets/`、合并包 `assets/note-<n>/`）。
+ */
+public func exportMarkdownAssetBundleJson(title: String, docJson: String, filesJson: String, attNamesJson: String, labelsJson: String, assetPrefix: String) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_export_markdown_asset_bundle_json(
+        FfiConverterString.lower(title),
+        FfiConverterString.lower(docJson),
+        FfiConverterString.lower(filesJson),
+        FfiConverterString.lower(attNamesJson),
+        FfiConverterString.lower(labelsJson),
+        FfiConverterString.lower(assetPrefix),$0
     )
 })
 }
@@ -2587,6 +2660,9 @@ private var initializationResult: InitializationResult = {
     if (uniffi_moment_ffi_checksum_func_export_list_html() != 14468) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_moment_ffi_checksum_func_export_markdown_asset_bundle_json() != 27759) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_moment_ffi_checksum_func_export_markdown_json() != 6272) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -2785,10 +2861,16 @@ private var initializationResult: InitializationResult = {
     if (uniffi_moment_ffi_checksum_method_momentlibrary_import_backup() != 981) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_moment_ffi_checksum_method_momentlibrary_import_md_bundle_zip() != 34207) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_moment_ffi_checksum_method_momentlibrary_library_hash() != 36935) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_method_momentlibrary_list_memos_json() != 24023) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_method_momentlibrary_md_import_plan_zip_json() != 59264) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_method_momentlibrary_memo_content_sizes_json() != 21746) {

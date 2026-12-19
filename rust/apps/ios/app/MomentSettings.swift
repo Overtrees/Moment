@@ -10,45 +10,6 @@ import Foundation
 import SwiftUI
 import UIKit
 
-// ── 子页骨架（Web 口径：左上玻璃返回圆钮 + 居中紧凑标题
-// 胶囊 + 内容 81 顶距） ─────────────────────────────
-struct CompactTitle: View {
-    var text: String
-    // 字体代次观察 + hub 派生喂点（fix_home_font_
-    // hub_follow：设置族同宿面，与 ListView 同式）。
-    @ObservedObject private var fontHub = FontHub.shared
-    // 语义字体喂点（fix_dynamic_type_follow 沿革）：
-    // headline = body 尺寸 + 粗体字重。
-    private var f17: CGFloat {
-        FontFactory.scaledSize(17, style: .body)
-            * SubpageLayout.tier.chromeScale
-    }
-    @ObservedObject private var duo = DuoChrome.shared
-    var body: some View {
-        Text(text)
-            // 单行不折（Web .page-title.compact 的
-            // nowrap 口径）：长名横向溢出由外层居中承
-            // 载。此前漏设，长文件名在胶囊内折成多行
-            // ——用户实报的图片页标题异形（排查 #2 只
-            // 对了「无截断」一半、漏了 nowrap 一半）。
-            .lineLimit(1)
-            .font(FontFactory.font(size: f17, weight: .bold))
-            .tracking(-0.3)
-            .foregroundStyle(T.textMain)
-            .padding(.horizontal,
-                     16 * SubpageLayout.tier.chromeScale)
-            .padding(.vertical,
-                     6 * SubpageLayout.tier.chromeScale)
-            // 材质档（Web .page-title.compact =
-            // --glass-overlay，base.css:85-111）：
-            // overlay 档（overlayCard），此前误用
-            // glassCard 内容档（B4 登记项；各子页
-            // 经 ChromeView 共用同一组件、Web 同
-            // 为 overlay，一并对齐）。
-            .overlayCard(radius: Radius.panelS)
-    }
-}
-
 struct ChromeView<Content: View>: View {
     var title: String
     var onBack: () -> Void
@@ -77,6 +38,14 @@ struct ChromeView<Content: View>: View {
     // 标题入参为数据（文件名等）时不随语言变，
     // 不能只靠入参变更带动重演算。
     @EnvironmentObject private var langStore: LangStore
+    // 自检帧量测（线 AI）：锚视图 convert 帧在
+    // sheet 层级恒回原点，改几何全局帧量测；
+    // 帧仓走 ObservableObject（@State 禁区）。
+    final class ChromeFrames: ObservableObject {
+        @Published var back: CGRect = .zero
+        @Published var trailing: CGRect = .zero
+    }
+    @StateObject private var frames = ChromeFrames()
     // 字体代次观察 + hub 派生喂点（fix_home_font_
     // hub_follow：设置族同宿面，与 ListView 同式）。
     @ObservedObject private var fontHub = FontHub.shared
@@ -110,6 +79,37 @@ struct ChromeView<Content: View>: View {
             // 返回键（五语 common.back_aria）。
             .accessibilityLabel(
                 Lang.t("common.back_aria"))
+            // 自检帧锚（线 AI）：返回钮实测帧单点。
+            .onGeometryChange(for: CGRect.self,
+                of: { $0.frame(in: .global) }) {
+                frames.back = $0
+            }
+            .background(UITestAnchor(providesFrame: true) {
+                UITestSurfaceEntry(id: "chrome.back",
+                    kind: "control", instance: "-",
+                    frameInWindow: {
+                        frames.back.width > 0
+                            ? frames.back : nil
+                    }) })
+        }
+    }
+
+    /// 页头右槽钮（线 AI）：两形态共用渲染点+帧锚。
+    @ViewBuilder private var trailingButton: some View {
+        if let trailing = trailing {
+            trailing
+                .onGeometryChange(for: CGRect.self,
+                    of: { $0.frame(in: .global) }) {
+                    frames.trailing = $0
+                }
+                .background(UITestAnchor(
+                providesFrame: true) {
+                UITestSurfaceEntry(id: "chrome.trailing",
+                    kind: "control", instance: "-",
+                    frameInWindow: {
+                        frames.trailing.width > 0
+                            ? frames.trailing : nil
+                    }) })
         }
     }
 
@@ -125,9 +125,7 @@ struct ChromeView<Content: View>: View {
                 // 变。机制单点在 SubpageLayout。
                 VStack(spacing: DuoChrome.railSpacing) {
                     leadingButton
-                    if let trailing = trailing {
-                        trailing
-                    }
+                    trailingButton
                 }
                 .frame(width: duo.railColumnWidth)
                 .padding(.top, duo.railTopPad)
@@ -139,9 +137,7 @@ struct ChromeView<Content: View>: View {
                 HStack {
                     leadingButton
                     Spacer()
-                    if let trailing = trailing {
-                        trailing
-                    }
+                    trailingButton
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, duo.chromeTopPad)
@@ -155,13 +151,13 @@ struct ChromeView<Content: View>: View {
         .onAppear {
             if let column {
                 SubpageLayout.logDecision(
-                    column: column)
+                    column: column, page: title)
             }
         }
         .onChange(of: duo.winSize) { _ in
             if let column {
                 SubpageLayout.logDecision(
-                    column: column)
+                    column: column, page: title)
             }
         }
         // 设置族右滑返回重申（feat_nav_swipe_back）：
@@ -430,6 +426,11 @@ struct SettingsView: View {
             case "kb-corner2-weather",
                  "kb-corner2-weather-dark",
                  "kb-corner2-weather-off": route = .weather
+            case "subpage-diaglog",
+                 "subpage-diaglog-backtap",
+                 "subpage-advanced": route = .advanced
+            case "subpage-backup": route = .backup
+            case "subpage-bridge": route = .advanced
             default: break
             }
         }

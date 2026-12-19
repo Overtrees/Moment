@@ -138,13 +138,22 @@
 - **主干合并（2026-12-06）**：release/0.9.125 与 deploy 批七
   整树合入 `main`，`main` 为双端代码与文档真源；后续发布支
   自 `main` 分出、合回 `main`。处置账见 `docs/DOCS.md`。
-- **Web 生产现行戳 `19c3076065`**（2026-12-19）：
-  verify_live 39/39、LIVE == ARCHIVE 字节全等；
-  含线 AH Web 改动（展开竖双列等 1.3.9 合流 Web 面，
-  Web 代码与 main 8b9b10ec 同树、CI #433 绿）。
-  此前戳 `2b825c39a5`（2026-12-18）含线 AG 收键盘后
-  上滚抖动根治，账见
-  `docs/reports/fix_subpage_rail_center_20261218.md`。
+- **Web 生产现行戳 `054ecfac12`**（2026-12-19）：
+  verify_live 字节层 LIVE == ARCHIVE 全等（index 剥
+  config 逐字节、sw VERSION/md5、25 文件 md5、天气
+  双 key 仓外核值通过）；含线 AH Web 改动（展开竖
+  双列等 1.3.9 合流 Web 面）与同日后续合入（线 AL
+  导出、线 AJ 网格圆钮、existing-mix Web 骨架升格
+  根治）。同日戳链：`19c3076065`（AH 首部署）→
+  `749a123917`（main 合流部署）→ `8816aba79c` →
+  `054ecfac12`，各戳字节层均 verify_live 全等；
+  L1 39 探针中 blocks/drag_sort/load_stock/
+  state_resilience 四红已定因根治（探针落定标记
+  竞速，产品无恙）并单跑复绿，全量 39/39 终态随
+  现行戳 verify_live 收口（editor2 探针待线 AM
+  导出面板形态同步）。此前戳 `2b825c39a5`
+  （2026-12-18）含线 AG 收键盘后上滚抖动根治，
+  账见 `docs/reports/fix_subpage_rail_center_20261218.md`。
 - **基线账（2026-12-05→07）**：双端 MD 双态生产化、
   重构全波次（Phase 0/波次 1/2、C2 保存世代、PDF
   全链路、W1/I1 编辑会话、Phase 2 瘦身、Phase 3

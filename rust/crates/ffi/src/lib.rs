@@ -47,6 +47,30 @@ impl From<serde_json::Error> for FfiError {
     }
 }
 
+/// MD 资产包 zip 读入 + core 计划解析（线 AM
+/// 两段共用：plan 只读计数、commit 重解析落库，
+/// 确认面与落库同源不漂移）。
+fn read_md_import_plan(
+    zip_path: &str,
+) -> Result<moment_core::MdImportPlan, FfiError> {
+    let bytes = std::fs::read(zip_path).map_err(|e| {
+        FfiError::Store {
+            message: e.to_string(),
+        }
+    })?;
+    let name = Path::new(zip_path)
+        .file_name()
+        .map(|n| n.to_string_lossy().to_string())
+        .unwrap_or_else(|| "bundle.zip".to_string());
+    moment_core::parse_md_import_files(vec![
+        moment_core::MdImportFile {
+            path: name,
+            bytes,
+        },
+    ])
+    .map_err(|message| FfiError::Store { message })
+}
+
 /// 原生侧的库句柄：内部持有一份打开的 Store（互斥保护，
 /// UniFFI 对象本身是 Send+Sync 要求）。
 #[derive(uniffi::Object)]
@@ -277,6 +301,122 @@ impl MomentLibrary {
                 }
             },
         )
+    }
+
+    /// MD 资产包导入计划（线 AM）：只解析 zip 出
+    /// 确认计数 JSON `{documents:[{title, sourceName,
+    /// images, missing}], assets, missingRefs,
+    /// warnings}`，不落库。解析拒绝（无 MD 文档 /
+    /// 路径穿越 / 重复路径 / 非 UTF-8）回 Store
+    /// 错误、message 为 core 拒绝因。
+    pub fn md_import_plan_zip_json(
+        &self,
+        zip_path: String,
+    ) -> Result<String, FfiError> {
+        let plan = read_md_import_plan(&zip_path)?;
+        let documents: Vec<serde_json::Value> = plan
+            .documents
+            .iter()
+            .map(|d| {
+                serde_json::json!({
+                    "title": d.title,
+                    "sourceName": d.source_name,
+                    "images": d.image_count,
+                    "missing": d.missing_count,
+                })
+            })
+            .collect();
+        Ok(serde_json::json!({
+            "documents": documents,
+            "assets": plan.assets.len(),
+            "missingRefs": plan.missing_refs,
+            "warnings": plan.warnings,
+        })
+        .to_string())
+    }
+
+    /// MD 资产包导入落库（线 AM）：重解析 zip →
+    /// 逐资产经入店漏斗去重入店 → 改写临时
+    /// fileId → 逐篇 upsert 新增笔记（永不替换/
+    /// 合并整库）。资产入店存储不足整笔中止、不
+    /// 建篇（已入店资产成孤儿待回收扫）。回统计
+    /// 行 `notes=N images=M missing=K assets=A`。
+    pub fn import_md_bundle_zip(
+        &self,
+        zip_path: String,
+        now_ms: i64,
+    ) -> Result<String, FfiError> {
+        use moment_storage::StoreAttachmentOutcome;
+        let plan = read_md_import_plan(&zip_path)?;
+        let ts = moment_core::Timestamp::from_millis(now_ms)
+            .ok_or_else(|| FfiError::Store {
+                message: "invalid timestamp".to_string(),
+            })?;
+        let store = self.lock_store();
+        let mut map: std::collections::HashMap<String, String> =
+            std::collections::HashMap::new();
+        for (idx, asset) in plan.assets.iter().enumerate() {
+            let new_id = format!("att-md-{now_ms}-{idx}");
+            let fid = match store.store_attachment(
+                &new_id,
+                &asset.bytes,
+                &asset.name,
+                &asset.mime,
+            )? {
+                StoreAttachmentOutcome::New(fid)
+                | StoreAttachmentOutcome::Reused(fid) => fid,
+                StoreAttachmentOutcome::StorageFull => {
+                    return Err(FfiError::Store {
+                        message: "storage full: md import"
+                            .to_string(),
+                    });
+                }
+            };
+            map.insert(asset.temp_id.clone(), fid);
+        }
+        let mut store = store;
+        let mut missing_total = 0usize;
+        for (idx, doc) in plan.documents.iter().enumerate() {
+            missing_total += doc.missing_count;
+            let mut nodes = doc.doc.clone();
+            moment_core::rewrite_md_import_file_ids(
+                &mut nodes,
+                &map,
+            );
+            let hash = moment_core::fnv1a_64(
+                doc.title.as_bytes(),
+            );
+            let memo = Memo {
+                id: moment_core::Id(format!(
+                    "m-md-{now_ms}-{idx}-{:08x}",
+                    (hash & 0xffff_ffff) as u32
+                )),
+                title: if doc.title.trim().is_empty() {
+                    None
+                } else {
+                    Some(doc.title.clone())
+                },
+                pinned: None,
+                created_at: ts.clone(),
+                updated_at: ts.clone(),
+                doc: nodes,
+                layout: None,
+                deleted_at: None,
+                bg_color: None,
+                bg_image: None,
+            };
+            store.upsert_memo(&memo)?;
+        }
+        Ok(format!(
+            "notes={} images={} missing={} assets={}",
+            plan.documents.len(),
+            plan.documents
+                .iter()
+                .map(|d| d.image_count)
+                .sum::<usize>(),
+            missing_total,
+            plan.assets.len()
+        ))
     }
 
     /// 附件流式落文件（分享/导出回读面）：
@@ -967,6 +1107,71 @@ pub fn export_markdown_json(
         &labels,
     )
 
+}
+
+/// MD 资产包导出单源直出（线 AM）：core
+/// `memo_to_markdown_asset_bundle_prefixed` 为唯一
+/// 实现。回 JSON `{markdown, assets:[{path, name,
+/// mime, dataBase64}]}`；任一入参非法 JSON 回空串
+/// （门面记 Diag）。asset_prefix 为资产相对前缀
+/// （单篇 `assets/`、合并包 `assets/note-<n>/`）。
+#[uniffi::export]
+pub fn export_markdown_asset_bundle_json(
+    title: String,
+    doc_json: String,
+    files_json: String,
+    att_names_json: String,
+    labels_json: String,
+    asset_prefix: String,
+) -> String {
+    let Ok(doc) =
+        serde_json::from_str::<serde_json::Value>(&doc_json)
+    else {
+        return String::new();
+    };
+    let Ok(files) = serde_json::from_str::<
+        std::collections::HashMap<
+            String,
+            moment_core::ExportMdFile,
+        >,
+    >(&files_json) else {
+        return String::new();
+    };
+    let Ok(att_names) = serde_json::from_str::<
+        std::collections::HashMap<String, String>,
+    >(&att_names_json) else {
+        return String::new();
+    };
+    let Ok(labels) = serde_json::from_str::<
+        moment_core::ExportMdLabels,
+    >(&labels_json) else {
+        return String::new();
+    };
+    let bundle = moment_core::memo_to_markdown_asset_bundle_prefixed(
+        &title,
+        &doc,
+        &files,
+        &att_names,
+        &labels,
+        &asset_prefix,
+    );
+    let assets: Vec<serde_json::Value> = bundle
+        .assets
+        .iter()
+        .map(|a| {
+            serde_json::json!({
+                "path": a.path,
+                "name": a.name,
+                "mime": a.mime,
+                "dataBase64": moment_core::base64::encode(&a.bytes),
+            })
+        })
+        .collect();
+    serde_json::json!({
+        "markdown": bundle.markdown,
+        "assets": assets,
+    })
+    .to_string()
 }
 
 /// 行内原子 MD 导入单源直出（一期 core 路）：整行
@@ -2111,8 +2316,13 @@ mod tests {
         );
         assert_eq!(got, expect);
         assert!(got.contains("## **题**"), "{got}");
-        assert!(got.contains("<img src=\"data:image/png"), "{got}");
-        assert!(got.contains("alt=\"图.png\""), "{got}");
+        // 线 AL：单文件 data 图出折行 HTML img
+        // （「文件」预览行长守卫），不再是 MD 图片式。
+        assert!(
+            got.contains("<img src=\"data:image/png;base64,")
+                && got.contains("alt=\"图.png\""),
+            "{got}"
+        );
         assert!(got.contains("[示例站](https://example.com)"), "{got}");
         for bad in [
             ("x", "{}", "{}", "{}"),
@@ -2142,6 +2352,106 @@ mod tests {
             ),
             "\n"
         );
+    }
+
+    #[test]
+    fn md_asset_bundle_ffi_contract() {
+        // 线 AM：资产包 JSON 与 core 面逐值相等；
+        // 导入 plan/commit 临时库往返（资产入店、
+        // 笔记新增、fileId 改写）。
+        let png: Vec<u8> = {
+            let mut v =
+                vec![0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A];
+            v.extend_from_slice(&[5u8; 12]);
+            v
+        };
+        let data_url = format!(
+            "data:image/png;base64,{}",
+            moment_core::base64::encode(&png)
+        );
+        let doc = serde_json::json!([
+            {"type":"paragraph","children":[{"text":"正文"}]},
+            {"type":"image","attrs":{"fileId":"f1"}}
+        ]);
+        let files_json = serde_json::json!({
+            "f1": {"name": "图.png", "mime": "image/png", "dataUrl": data_url}
+        })
+        .to_string();
+        let labels_json = r#"{"imageNamed":"[图片：{name}]","imagePlain":"[图片]","imgAlt":"图片","attName":"附件","caption":"说明：{caption}"}"#;
+        let got = super::export_markdown_asset_bundle_json(
+            "资产篇".into(),
+            doc.to_string(),
+            files_json,
+            "{}".into(),
+            labels_json.into(),
+            "assets/".into(),
+        );
+        let parsed: serde_json::Value =
+            serde_json::from_str(&got).expect("bundle json");
+        let md = parsed["markdown"].as_str().expect("markdown");
+        assert!(md.contains("](assets/img-"), "{md}");
+        let assets = parsed["assets"].as_array().expect("assets");
+        assert_eq!(assets.len(), 1);
+        assert_eq!(
+            assets[0]["dataBase64"].as_str().unwrap(),
+            moment_core::base64::encode(&png)
+        );
+        assert_eq!(
+            super::export_markdown_asset_bundle_json(
+                "".into(),
+                "x".into(),
+                "{}".into(),
+                "{}".into(),
+                "{}".into(),
+                "assets/".into(),
+            ),
+            ""
+        );
+        // 导入往返：资产包 zip → 临时库。
+        let dir = std::env::temp_dir().join(format!(
+            "moment-mdasset-ffi-{}",
+            std::process::id()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        let zip_path = dir.join("bundle.zip");
+        let mut entries: Vec<(String, Vec<u8>)> =
+            vec![("资产篇.md".into(), md.as_bytes().to_vec())];
+        entries.push((
+            assets[0]["path"].as_str().unwrap().to_string(),
+            png.clone(),
+        ));
+        std::fs::write(
+            &zip_path,
+            moment_core::zip_store::build_zip(&entries).unwrap(),
+        )
+        .unwrap();
+        let db_path = dir.join("lib.sqlite3");
+        let lib = super::MomentLibrary::open(
+            db_path.to_string_lossy().to_string(),
+        )
+        .expect("open lib");
+        let plan_json = lib
+            .md_import_plan_zip_json(
+                zip_path.to_string_lossy().to_string(),
+            )
+            .expect("plan");
+        let plan: serde_json::Value =
+            serde_json::from_str(&plan_json).unwrap();
+        assert_eq!(plan["documents"].as_array().unwrap().len(), 1);
+        assert_eq!(plan["assets"].as_u64().unwrap(), 1);
+        let stats = lib
+            .import_md_bundle_zip(
+                zip_path.to_string_lossy().to_string(),
+                1_700_000_000_000,
+            )
+            .expect("commit");
+        assert!(stats.contains("notes=1"), "{stats}");
+        assert!(stats.contains("assets=1"), "{stats}");
+        let list = lib.list_memos_json().expect("list");
+        assert!(list.contains("资产篇"), "{list}");
+        assert!(list.contains("att-md-1700000000000-0"), "{list}");
+        assert!(!list.contains("mdasset-asset-"), "{list}");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -2852,6 +3162,12 @@ mod tests {
         // multi_export_zip 销账删除、统一 main
         // build_zip 形，core 取 STORED 确定性口
         // 径）；HTML 导出块模板十三 +13 至 90。
+        // 2026-12-19 线 AM MD 资产包：新增
+        // export_markdown_asset_bundle_json
+        // （27759）/ import_md_bundle_zip（34207）/
+        // md_import_plan_zip_json（59264）三条，
+        // 104→107，其余逐值不变（bindgen 重生 diff
+        // 纯新增实证）。
         unsafe {
             use crate::*;
             assert_eq!(uniffi_moment_ffi_checksum_func_md_classify(), 9200);
@@ -2920,6 +3236,7 @@ mod tests {
             assert_eq!(uniffi_moment_ffi_checksum_func_weather_parse_ipapi(), 38409);
             assert_eq!(uniffi_moment_ffi_checksum_func_build_zip(), 63974);
             assert_eq!(uniffi_moment_ffi_checksum_func_export_markdown_json(), 6272);
+            assert_eq!(uniffi_moment_ffi_checksum_func_export_markdown_asset_bundle_json(), 27759);
             // 2026-12-09 行内原子一期 core：新增
             // inline_atom_md_line_children_json/
             // paragraph_sources_json 两条，94→96，
@@ -2944,8 +3261,10 @@ mod tests {
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_export_backup(), 8333);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_get_meta(), 56715);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_import_backup(), 981);
+            assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_import_md_bundle_zip(), 34207);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_library_hash(), 36935);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_list_memos_json(), 24023);
+            assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_md_import_plan_zip_json(), 59264);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_memo_content_sizes_json(), 21746);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_memo_count(), 6449);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_preview_merge_backup(), 23702);

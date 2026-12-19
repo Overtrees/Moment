@@ -746,7 +746,6 @@ fn TagList(tags: Vec<String>) -> Element {
                     // 第 3 个与 +N 重复计数。
                     "data-tag-index": "{i}",
                     key: "{tag}-{i}",
-                    style: "font-size:var(--font-10);padding:0 5px;border-radius:var(--radius-999);line-height:18px;white-space:nowrap;",
                     // 呈现剥 #（tag_label 单点，值本体
                     // 不动；key 仍用原值保身份稳定）。
                     "{tag_label(tag)}"
@@ -755,7 +754,6 @@ fn TagList(tags: Vec<String>) -> Element {
             if tags.len() > 2 {
                 span {
                     class: "glass-tag item-tag item-tag-more",
-                    style: "font-size:var(--font-10);padding:0 5px;border-radius:var(--radius-999);line-height:18px;white-space:nowrap;",
                     "+{tags.len() - 2}"
                 }
             }
@@ -868,6 +866,30 @@ fn MultiCheck(selected: bool) -> Element {
     }
 }
 
+/// 揭示宽量测单点（线 AJ）：网格方卡认卡面
+/// 宽派生圆钮揭示宽，列表行恒 168。挂载与
+/// 按下两时点调用（旋转/缩放后按下即校准）。
+fn measure_swipe_reveal(mid: String, mut reveal: Signal<i32>) {
+    spawn(async move {
+        let js = format!(
+            "const w=document.querySelector('[data-mid=\"{mid}\"]');\
+             if(!w){{dioxus.send(168);}}else{{\
+             const c=w.querySelector('.list-item,.img-card');\
+             const r=(c||w).getBoundingClientRect();\
+             const grid=!!w.closest('.container')&&Math.abs(r.height-r.width)<3;\
+             if(!grid){{dioxus.send(168);}}else{{\
+             const d=Math.min(66,Math.max(50,r.width*0.29));\
+             dioxus.send(Math.round(d+18));}}}}"
+        );
+        let mut ev = document::eval(&js);
+        if let Ok(v) = ev.recv::<i64>().await {
+            if v > 0 {
+                reveal.set(v as i32);
+            }
+        }
+    });
+}
+
 #[component]
 pub(crate) fn MemoRow(
     memo: Memo,
@@ -921,11 +943,31 @@ pub(crate) fn MemoRow(
     // left 内缩驱动在 base.css .multi-active。
     let wrapper_multi = if multi_active { " multi-active" } else { "" };
     let offset = *off.read();
-    let p = (offset.unsigned_abs() as f64 / 168.0).min(1.0);
+    // 揭示宽动态单点（线 AJ）：列表行恒 168；
+    // 网格方卡按卡面宽派生圆钮径
+    // clamp(50, 卡宽×0.29, 66)+18（与 iOS
+    // GridSwipeMetrics 同公式同值、占宽
+    // ≤约 40%）。卡面宽经 eval 量测（挂载
+    // 与按下时刷新，旋转/缩放后按下即校准），
+    // CSS 钮径认 cqw 同公式、探针锁两值一致。
+    let reveal = use_signal(|| 168i32);
+    {
+        let mid = mid.clone();
+        use_effect(move || {
+            measure_swipe_reveal(mid.clone(), reveal);
+        });
+    }
+    let reveal_w = *reveal.read();
+    let snap_t = if reveal_w >= 168 {
+        55
+    } else {
+        reveal_w / 2
+    };
+    let p = (offset.unsigned_abs() as f64 / reveal_w as f64).min(1.0);
     let pin_p = ((p - 0.35) / 0.65).clamp(0.0, 1.0);
     let del_p = (p / 0.55).clamp(0.0, 1.0);
     let dragging = drag.read().is_some();
-    let pe = if offset == -168 { "auto" } else { "none" };
+    let pe = if offset == -reveal_w { "auto" } else { "none" };
     let trans = if dragging {
         "none"
     } else {
@@ -934,6 +976,8 @@ pub(crate) fn MemoRow(
 
     rsx! {
         div { class: "swipe-wrapper {wrapper_sel}{wrapper_multi}",
+            "data-mid": "{mid}",
+            style: "--swipe-off:{offset}px;",
             if multi_active {
                 MultiCheck { selected: multi_selected }
             }
@@ -994,6 +1038,7 @@ pub(crate) fn MemoRow(
                     onpointerdown: {
                         let mid = mid.clone();
                         move |e: Event<PointerData>| {
+                            measure_swipe_reveal(mid.clone(), reveal);
                             let (x, y) = ptr_xy(&e);
                             drag.set(Some((x, y, *off.read(), false)));
                             let my = *press_token.read() + 1;
@@ -1031,7 +1076,7 @@ pub(crate) fn MemoRow(
                             }
                             if eng {
                                 if dx.abs() > 8.0 { moved.set(true); }
-                                off.set((base + dx as i32).clamp(-168, 0));
+                                off.set((base + dx as i32).clamp(-reveal_w, 0));
                                 drag.set(Some((sx, sy, base, true)));
                             }
                         }
@@ -1041,7 +1086,7 @@ pub(crate) fn MemoRow(
                         pressing.set(false);
                         if drag.read().is_some() {
                             let cur = *off.read();
-                            off.set(if cur < -55 { -168 } else { 0 });
+                            off.set(if cur < -snap_t { -reveal_w } else { 0 });
                             drag.set(None);
                         }
                     },
@@ -1137,6 +1182,7 @@ pub(crate) fn MemoRow(
                     onpointerdown: {
                         let mid = mid.clone();
                         move |e: Event<PointerData>| {
+                            measure_swipe_reveal(mid.clone(), reveal);
                             let (x, y) = ptr_xy(&e);
                             drag.set(Some((x, y, *off.read(), false)));
                             let my = *press_token.read() + 1;
@@ -1174,7 +1220,7 @@ pub(crate) fn MemoRow(
                             }
                             if eng {
                                 if dx.abs() > 8.0 { moved.set(true); }
-                                off.set((base + dx as i32).clamp(-168, 0));
+                                off.set((base + dx as i32).clamp(-reveal_w, 0));
                                 drag.set(Some((sx, sy, base, true)));
                             }
                         }
@@ -1184,7 +1230,7 @@ pub(crate) fn MemoRow(
                         pressing.set(false);
                         if drag.read().is_some() {
                             let cur = *off.read();
-                            off.set(if cur < -55 { -168 } else { 0 });
+                            off.set(if cur < -snap_t { -reveal_w } else { 0 });
                             drag.set(None);
                         }
                     },
@@ -1754,6 +1800,8 @@ pub(crate) fn multi_export_go(
             html: String,
             md: String,
             section: String,
+            bundle: moment_core::MdAssetBundle,
+            files: std::collections::HashMap<String, ex::ExportFile>,
         }
         let mut items: Vec<Item> = Vec::new();
         for memo in &memos {
@@ -1800,6 +1848,7 @@ pub(crate) fn multi_export_go(
                 memo.layout.as_ref(),
             );
             let md = ex::memo_to_markdown(&title, &memo.doc, &files, &manifest_raw);
+            let bundle = ex::memo_to_markdown_asset_bundle(&title, &memo.doc, &files, &manifest_raw, "assets/");
             let section = ex::doc_section_html(
                 &title,
                 &memo.doc,
@@ -1809,7 +1858,7 @@ pub(crate) fn multi_export_go(
                 &files,
                 &ex::manifest_att_names(&manifest_raw),
             );
-            items.push(Item { title, eff, html, md, section });
+            items.push(Item { title, eff, html, md, section, bundle, files });
         }
         let first_eff = items.first().map(|i| i.eff.clone()).unwrap_or_default();
         let titles: Vec<String> = items.iter().map(|i| i.title.clone()).collect();
@@ -1885,6 +1934,86 @@ pub(crate) fn multi_export_go(
                     "APP",
                     &format!("multi export ok format=md package=merge entries={}", titles.join(",")),
                 );
+            }
+            // 线 AM 资产包三打包形：单篇根 MD+assets；
+            // ZIP 每篇一文件夹；合并根 MD + assets/note-<n>/ 分篇前缀。
+            ("single", "md-bundle") => {
+                let md_name = moment_core::export_filename(&first_eff, "md", &i18n::t("export.filename_fallback"));
+                match ex::md_bundle_zip(&md_name, &items[0].bundle) {
+                    Some(bytes) => {
+                        ex::download_bytes(
+                            &moment_core::export_filename(&first_eff, "zip", &i18n::t("export.filename_fallback")),
+                            &bytes,
+                            "application/zip",
+                        );
+                        multi_export_toast(toast, i18n::t("export.done"));
+                        diag::log("APP", &format!("multi export ok format=md-bundle package=single assets={} entries={md_name} src=md-bundle", items[0].bundle.assets.len()));
+                    }
+                    None => {
+                        crate::failtoast::notice_warn(&i18n::t("export.bundle_failed"), None);
+                        diag::log("APP", "multi export md bundle failed reason=zip src=md-bundle");
+                    }
+                }
+            }
+            ("zip", "md-bundle") => {
+                let names = moment_core::dedupe_filenames(
+                    items.iter().map(|i| moment_core::export_filename(&i.eff, "md", &i18n::t("export.filename_fallback"))).collect(),
+                );
+                let mut entries: Vec<(String, Vec<u8>)> = Vec::new();
+                let mut entry_names: Vec<String> = Vec::new();
+                for (i, n) in items.iter().zip(names.iter()) {
+                    let stem = n.strip_suffix(".md").unwrap_or(n);
+                    entries.push((format!("{stem}/{n}"), i.bundle.markdown.clone().into_bytes()));
+                    entry_names.push(format!("{stem}/{n}"));
+                    for asset in &i.bundle.assets {
+                        entries.push((format!("{stem}/{}", asset.path), asset.bytes.clone()));
+                    }
+                }
+                match moment_core::zip_store::build_zip(&entries) {
+                    Ok(bytes) => {
+                        ex::download_bytes(
+                            &moment_core::export_filename(&first_eff, "zip", &i18n::t("export.filename_fallback")),
+                            &bytes,
+                            "application/zip",
+                        );
+                        multi_export_toast(toast, i18n::t("export.done"));
+                        diag::log("APP", &format!("multi export ok format=md-bundle package=zip entries={} src=md-bundle", entry_names.join(",")));
+                    }
+                    Err(e) => {
+                        crate::failtoast::notice_warn(&i18n::t("export.bundle_failed"), None);
+                        diag::log("APP", &format!("multi export md bundle zip failed: {e} src=md-bundle"));
+                    }
+                }
+            }
+            ("merge", "md-bundle") => {
+                let mut docs: Vec<String> = Vec::new();
+                let mut entries: Vec<(String, Vec<u8>)> = Vec::new();
+                for (idx, (memo, item)) in memos.iter().zip(items.iter()).enumerate() {
+                    let prefix = format!("assets/note-{}/", idx + 1);
+                    let bundle = ex::memo_to_markdown_asset_bundle(&item.title, &memo.doc, &item.files, &manifest_raw, &prefix);
+                    docs.push(bundle.markdown.clone());
+                    for asset in &bundle.assets {
+                        entries.push((asset.path.clone(), asset.bytes.clone()));
+                    }
+                }
+                let merged = moment_core::merged_markdown(&docs);
+                let md_name = moment_core::export_filename(&first_eff, "md", &i18n::t("export.filename_fallback"));
+                entries.insert(0, (md_name, merged.into_bytes()));
+                match moment_core::zip_store::build_zip(&entries) {
+                    Ok(bytes) => {
+                        ex::download_bytes(
+                            &moment_core::export_filename(&first_eff, "zip", &i18n::t("export.filename_fallback")),
+                            &bytes,
+                            "application/zip",
+                        );
+                        multi_export_toast(toast, i18n::t("export.done"));
+                        diag::log("APP", &format!("multi export ok format=md-bundle package=merge entries={} src=md-bundle", titles.join(",")));
+                    }
+                    Err(e) => {
+                        crate::failtoast::notice_warn(&i18n::t("export.bundle_failed"), None);
+                        diag::log("APP", &format!("multi export md bundle zip failed: {e} src=md-bundle"));
+                    }
+                }
             }
             ("merge", "html") => {
                 let assets = ex::ExportAssets {

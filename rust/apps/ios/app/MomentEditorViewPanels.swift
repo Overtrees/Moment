@@ -591,18 +591,20 @@ extension EditorView {
                 Rectangle().fill(T.glassBorder)
                     .frame(height: 0.5)
             }
-            // 选项列（Web .export-choices 口径，J2-F10）：
-            // 行间 gap 3、列首顶距 6。
+            // 选项列（Web .export-choices 口径，J2-F10）：行间 gap 3、列首顶距 6。
             VStack(spacing: 3) {
                 exportChoice(badge: "MD", label: "Markdown",
                              detail: Lang.t("export.md_detail")) {
-                    shareExported(editor.exportFile(
-                        format: "md"))
+                    shareExported(editor.exportFile(format: "md"))
+                }
+                exportChoice(badge: "ZIP",
+                             label: Lang.t("export.md_bundle"),
+                             detail: Lang.t("export.md_bundle_detail")) {
+                    shareExported(editor.exportFile(format: "md-bundle"))
                 }
                 exportChoice(badge: "<>", label: "HTML",
                              detail: Lang.t("export.html_detail")) {
-                    ui.showMenu = false
-                    ui.showExport = false
+                    ui.showMenu = false; ui.showExport = false
                     editor.exportHTMLShare {
                         url, title, image in
                         ui.sharePreviewTitle = title
@@ -612,18 +614,15 @@ extension EditorView {
                 }
                 exportChoice(badge: "PDF", label: "PDF",
                              detail: Lang.t("export.pdf_detail")) {
-                    ui.showMenu = false
-                    ui.showExport = false
+                    ui.showMenu = false; ui.showExport = false
                     editor.exportPDF { url in
                         if let url { ui.shareURL = url }
                     }
                 }
             }
             .padding(.top, 6)
-            // 尾注（Web .export-note 口径，J2-F14）：
-            // 10px/行高 1.45、外层 margin 5/4/2、内层
-            // padding 9/5/2、顶线挂内层顶缘；文案为
-            // iOS 口径改写（Web 原文是浏览器打印口径、
+            // 尾注（Web .export-note 口径，J2-F14）：10px/行高 1.45、外层 margin 5/4/2、内层
+            // padding 9/5/2、顶线挂内层顶缘；文案为 iOS 口径改写（Web 原文是浏览器打印口径、
             // 不适用，已登记改判）。
             Text(Lang.t("export.pdf_file_note"))
                 .font(FontFactory.font(size: f10, weight: .regular))

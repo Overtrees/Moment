@@ -527,7 +527,7 @@ fi
 # C-02 时为「直调钳 + 自持三值（顶 126/横 20手抄、底 40 + 安全区）」；同日续批（用户实报，
 # fix_diaglog_header_spacing.md）改整框
 LOGSEG=$(sed -n '/^struct DiagLogPage/,$p' "$DIAGVIEW")
-if census @e LOGSEG "$LOGSEG" 'settingsContentFrame(.terminal)' P '.padding(.bottom, geo.safeAreaInsets.bottom)' PF \
+if census @e LOGSEG "$LOGSEG" 'settingsContentFrame(.terminal)' P '.padding(.bottom, duo.insets.bottom)' PF \
    '40 + geo.safeAreaInsets.bottom' A; then
   ok "DG56-3 日志视窗页入收敛面（整框接入 + 安全区底距独立在位）"
 else
@@ -667,7 +667,7 @@ PFSEG_DIA=$(awk '/^struct DiagView/,/^struct DiagLogPage/' "$DIAGVIEW")
 if census @e PFSEG_SET "$PFSEG_SET" 'settingsContentFrame(' P @e PFSEG_BAK "$PFSEG_BAK" \
    'settingsContentFrame(' P @e PFSEG_GES "$PFSEG_GES" 'settingsContentFrame(' P @e PFSEG_WEA "$PFSEG_WEA" \
    'settingsContentFrame(' P @e PFSEG_LAN "$PFSEG_LAN" 'settingsContentFrame(' P @e PFSEG_DIA "$PFSEG_DIA" \
-   'settingsContentFrame(' P @f "$BSET" 'settingsContentFrame(' =1 @f "$PERMF" 'settingsContentFrame(' =1; then
+   'settingsContentFrame(' P @f "$BSET" 'settingsContentFrame(' =2 @f "$PERMF" 'settingsContentFrame(' =1; then
   ok "PF61-1 内容框消费全集（应接入 8 页逐段在位）"
 else
   bad "PF61-1 内容框消费全集缺页或漂移"
@@ -694,7 +694,7 @@ PFSEG_EDIT=$(awk '/^struct EditorView/,/^struct EditorHeaderView/' "$EVIEWALL")
 PFSEG_IMG=$(awk '/^struct ImagePageView/,/^@main/' "$IPAGE")
 if census @e PFSEG_HOME "$PFSEG_HOME" 'settingsContentFrame(' =0 @e PFSEG_EDIT "$PFSEG_EDIT" \
    'settingsContentFrame(' =0 @e PFSEG_IMG "$PFSEG_IMG" 'padding(.top, 126)' P 'settingsContentFrame(' =0 \
-   @f "$RESCUE" 'padding(.horizontal, 20)' =1 'subpageClamp(.standard)' =1F 'settingsContentFrame(' =0; then
+   @f "$RESCUE" 'padding(.horizontal, 20)' =1 'subpageClamp(.wide)' =1F 'settingsContentFrame(' =0; then
   ok "PF61-3 豁免/登记面守卫（首页/编辑页豁免 · 图片页公式面 · 救援入令牌钳）"
 else
   bad "PF61-3 豁免/登记面形态漂移"
@@ -758,7 +758,7 @@ fi
 # 。81 为顶距改判新值（用户 2026-11-28 裁定，fix_frame_top_inset_81.md），同入零残留防按新值手抄。
 # 改判（2026-12-09 子页大屏批）：内容框单点带列形态参，终端卡走
 # .terminal 列（宽列 cap），同源接入判据不变。
-if census @e DL59SEG "$DL59SEG" 'settingsContentFrame(.terminal)' P '.padding(.bottom, geo.safeAreaInsets.bottom)' PF \
+if census @e DL59SEG "$DL59SEG" 'settingsContentFrame(.terminal)' P '.padding(.bottom, duo.insets.bottom)' PF \
    'padding(.top, 126)' A 'padding(.top, 81)' A 'padding(.horizontal, 20)' A \
    '40 + geo.safeAreaInsets.bottom' A; then
   ok "DL59-2 黑卡间距同源（内容框单点 + 安全区底距，手抄字面零残留）"

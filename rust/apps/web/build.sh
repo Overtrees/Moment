@@ -152,6 +152,10 @@ if [ "$SQLITE_BUILD" = "1" ]; then
   optimize_wasm dist/storage-worker/pkg/moment_storage_worker_bg.wasm
   cp ../storage-worker/web/worker.js dist/storage-worker/worker.js
   cp ../storage-worker/web/index.html dist/storage-worker/index.html
+  # 幂等守卫：并发构建交错时二次追加会使 CORE 出现重复
+  # URL，cache.addAll 对重复请求整批拒绝、SW 安装失败
+  # （2026-12-19 AM 部署实证：gaps 探针 SW 注册红）。
+  grep -q "storage-worker/worker.js" dist/sw.js || \
   sed -i "s|'./lang/ko-KR.json',|'./lang/ko-KR.json',\n  './storage-worker/worker.js',\n  './storage-worker/pkg/moment_storage_worker.js',\n  './storage-worker/pkg/moment_storage_worker_bg.wasm',|" dist/sw.js
 fi
 echo "dist ready: $(du -sh dist | cut -f1) (wasm $(stat -c%s "dist/moment-web-${AF}_bg.wasm") B)"

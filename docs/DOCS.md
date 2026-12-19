@@ -102,13 +102,14 @@
 
 <<<<<<< HEAD
 <<<<<<< HEAD
-## 三、历史归档：docs/reports/（669 份）与 docs/archive/（319 份）
+<<<<<<< HEAD
+## 三、历史归档：docs/reports/（672 份）与 docs/archive/（319 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
 按文件名前缀分组。每组先给用途，组内逐份列文件名与一句话用途（= 各报告标题行原文，不再二次手写）。全量覆盖，不遗漏。报告结论状态随名录标注：被取代者标「→取代」指向承接报告，历史证据标「（历史证据）」（头注格式见 `DEVELOPMENT.md` 7.9）。
 
-### fix_* — 修复线（363 份）
+### fix_* — 修复线（365 份）
 
 单点缺陷或机制问题的定因、根治落码与防回归断言记录，是 reports 的主体。
 
@@ -206,6 +207,7 @@
 - `fix_glass_showthrough_16.md` — 玻璃透出率再改判：三档统一 16%（fix/glass-showthrough-16） →取代 `docs/reports/fix_ios_liquid_glass_20261210.md`
 - `fix_grid_landscape_3col_20261218.md` — 首页网格判定源改窗宽 + 列数三档公式（2026-12-18） →取代 `docs/reports/fix_grid_smooth_20261218.md`
 - `fix_grid_smooth_20261218.md` — 首页网格 950 台阶平滑（2026-12-18）
+- `fix_grid_swipe_button_size_20261219.md` — 线 AJ：网格左滑圆钮动态尺寸 + 叠卡幽灵白层根治（2026-12-19）（历史证据）
 - `fix_heading_gap_20261210.md` — 三档标题上下留白过大修复（2026-12-10）
 - `fix_home_card_spacing.md` — 首页竖屏卡片间距调优：图/文子列交界间距放大根治 + 同族排查（2026-11-27） →取代 `docs/reports/fix_home_spacer_minrow.md`
 - `fix_home_grid_landscape.md` — 首页网格横屏根治（标题占列 / 卡不满 3 列）+ iPad 同查 + 列表卡间距改判 12
@@ -395,6 +397,7 @@
 - `fix_sqlite_caliber_restore.md` — MOMENT_SQLITE 口径恢复（带旗标定案 + 新鲜度门）（2026-11-28） →取代 `docs/reports/fix_web_boot_perf_sqlite_default_20261208.md`
 - `fix_square_highlight_corners_20261204.md` — 直角高亮全面排查根治（fix_square_highlight_corners_20261204）
 - `fix_style_menu_pickup_retire_20261204.md` — 样式菜单骑拾起退役（fix/style-menu-pickup-retire，2026-12-04）
+- `fix_subpage_full_audit_20261219.md` — 线 AI：子页全量适配排查与补齐（2026-12-19）
 - `fix_subpage_rail_center_20261218.md` — 线 AD：横屏全页面竖栏统一对齐 + 子页内容双列（2026-12-18）
 - `fix_svg_image_page.md` — SVG 附件图片页解码死路（P2-7）— 定性与根治设计（停门稿）
 - `fix_table_enter_chip_20261210.md` — 表格回车丢格 + 代码 chip 压字修复（2026-12-10）
@@ -543,7 +546,7 @@
 - `audit_wide_list.md` — 宽屏列表页适配审计（Rust Web vs 原版）— 时间流分组 / 叠卡 / 卡片 / 头部元素（历史证据）
 - `audit_widescreen.md` — 大屏（PC / 平板 / 横屏）适配审计（审计线 E） →取代 `docs/reports/audit_landscape_wide.md`
 
-### impl_* — 实现线（55 份）
+### impl_* — 实现线（56 份）
 
 已定案方案的落地实现报告：落点、口径对账与验收结果。
 
@@ -578,6 +581,7 @@
 - `impl_ipad_fit8.md` — iPad 大屏贴合新 8 项根治报告（impl_ipad_fit8）
 - `impl_list_multiselect_20261203.md` — P-02 列表页多选 — 落地报告（2026-12-03）
 - `impl_liveops_design.md` — 实况按功能样式设计（impl_liveops_design）
+- `impl_md_asset_bundle_20261219.md` — MD 资产包导出形态（线 AM）
 - `impl_media_enhance.md` — 媒体增强批：Gallery 删/排序 + 视频插入路径（F-14 / F-15）
 - `impl_multiselect_check_left_20261203.md` — P-02 多选勾选框改位 — 落地报告（2026-12-03）
 - `impl_pairing_qr.md` — 配对二维码：流向与载荷定案 + 落码清单（2026-11-27，只读设计、停门）（历史证据）

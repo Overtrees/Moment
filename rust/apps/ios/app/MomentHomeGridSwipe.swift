@@ -5,6 +5,48 @@ import Foundation
 import SwiftUI
 import UIKit
 
+/// 网格左滑钮动态尺寸单点（线 AJ，用户
+/// 2026-12-19 真机实报：固定宽矩形双钮
+/// 在三列窄卡占宽约 70%）：圆形钮竖排，
+/// 钮径按卡宽派生（卡宽已编码列数与设备
+/// 形态：手机横屏三列/Duo 展开竖三列/
+/// Duo 展开横与 iPad 横四列/iPad 竖三列），
+/// 揭示总宽 = 钮径 + 尾距 10 + 前隙 8，
+/// 占卡宽比恒 ≤ 约 40%（竖屏 List 原生
+/// 揭示 148 / 行卡宽约 370 ≈ 40% 为上限
+/// 参照，iOS 27 模拟器 AX 帧实测单钮宽
+/// 74）。钮径钳 [50, 66] 保触摸目标与
+/// 图标+文字纵排可读；图标/字号随钮径
+/// 同比缩放。Web 网格面同公式同值
+/// （base.css --swipe-d 与 list.rs 揭示
+/// 量测同账）。
+struct GridSwipeMetrics: Equatable {
+    let cardW: CGFloat
+    let cols: Int
+    let diameter: CGFloat
+    let gap: CGFloat
+    let trailingInset: CGFloat
+    let leadGap: CGFloat
+    var revealW: CGFloat {
+        diameter + trailingInset + leadGap
+    }
+    var ratio: CGFloat {
+        cardW > 0 ? revealW / cardW : 0
+    }
+    var iconSize: CGFloat { diameter * 0.30 }
+    var labelSize: CGFloat { diameter * 0.20 }
+
+    static func make(cardW: CGFloat,
+                     cols: Int) -> GridSwipeMetrics {
+        let d = min(66, max(50, cardW * 0.29))
+        return GridSwipeMetrics(
+            cardW: cardW, cols: cols,
+            diameter: d,
+            gap: max(8, d * 0.16),
+            trailingInset: 10, leadGap: 8)
+    }
+}
+
 /// 网格卡左滑揭示状态（单卡一份，注册表
 /// 在 MultiSelectStore，Face 呈现与
 /// GridPanBridge 拖拽驱动同读一份）：拖拽
@@ -14,11 +56,26 @@ import UIKit
 final class GridCardSwipeState: ObservableObject {
     @Published var dragX: CGFloat = 0
     @Published var revealed = false
+    @Published var metrics =
+        GridSwipeMetrics.make(cardW: 210, cols: 3)
     var axisLogged = false
     var snapStart: Date?
 
-    /// 揭示宽（双钮 74×2，与原生单钮同值）。
-    static let revealW: CGFloat = 148
+    /// 揭示宽（动态钮径派生，见
+    /// GridSwipeMetrics；Face 量测卡宽后
+    /// 经 setMetrics 更新，桥拖拽同读）。
+    var revealW: CGFloat { metrics.revealW }
+
+    func setMetrics(cardW: CGFloat, cols: Int) {
+        let m = GridSwipeMetrics.make(
+            cardW: cardW, cols: cols)
+        guard m != metrics else { return }
+        metrics = m
+        if revealed {
+            dragX = -m.revealW
+        }
+    }
+
     /// 吸附弹簧（原生量级约 0.3s、不过冲）。
     static var snapAnim: Animation {
         .spring(response: 0.32,
@@ -71,17 +128,17 @@ final class GridCardSwipeState: ObservableObject {
     /// 0.35 阻尼衰减、钳在揭示宽外 48 内
     /// （原生 overscroll 曲线同型）。
     private func rubber(_ raw: CGFloat) -> CGFloat {
-        if raw >= -Self.revealW {
+        if raw >= -revealW {
             return min(0, raw)
         }
-        return max(-Self.revealW - 48,
-                   -Self.revealW
-                   + (raw + Self.revealW) * 0.35)
+        return max(-revealW - 48,
+                   -revealW
+                   + (raw + revealW) * 0.35)
     }
 
     func applyDrag(dx: CGFloat) {
         let base: CGFloat = revealed
-            ? -Self.revealW : 0
+            ? -revealW : 0
         dragX = rubber(base + dx)
     }
 
@@ -93,22 +150,25 @@ final class GridCardSwipeState: ObservableObject {
                  id: String) {
         axisLogged = false
         let base: CGFloat = revealed
-            ? -Self.revealW : 0
+            ? -revealW : 0
         let predicted = base + predictedDx
-        let open = predicted < -Self.revealW / 2
+        let open = predicted < -revealW / 2
         snapStart = Date()
         if open {
             store.gridRevealId = id
             withAnimation(Self.snapAnim) {
                 revealed = true
-                dragX = -Self.revealW
+                dragX = -revealW
             } completion: {
                 self.logSettled(id: id)
             }
             DiagLog.shared.log(.info,
                 "HOME grid swipe open"
                 + " id=\(id)"
-                + " w=\(Int(Self.revealW))"
+                + " w=\(Int(revealW))"
+                + " d=\(Int(metrics.diameter))"
+                + " ratio="
+                + "\(Int(metrics.ratio * 100))"
                 + " src=grid")
         } else {
             closeReveal(store: store, id: id)
@@ -129,12 +189,28 @@ struct MultiGridCardFace<Content: View>: View {
     @ObservedObject var swipe: GridCardSwipeState
     @ViewBuilder let content: () -> Content
 
+    private var metrics: GridSwipeMetrics {
+        swipe.metrics
+    }
+
     private var revealW: CGFloat {
-        GridCardSwipeState.revealW
+        metrics.revealW
     }
 
     private var shownW: CGFloat {
         min(revealW, max(0, -swipe.dragX))
+    }
+
+    private var revealProgress: CGFloat {
+        revealW > 0 ? shownW / revealW : 0
+    }
+
+    private var deleteProgress: CGFloat {
+        min(1, max(0, (revealProgress - 0.1) / 0.55))
+    }
+
+    private var pinProgress: CGFloat {
+        min(1, max(0, (revealProgress - 0.3) / 0.55))
     }
 
     private func closeReveal() {
@@ -144,28 +220,37 @@ struct MultiGridCardFace<Content: View>: View {
 
     var body: some View {
         ZStack(alignment: .trailing) {
-            HStack(spacing: 0) {
+            // 圆形钮竖排（线 AJ）：置顶上、
+            // 删除下，钮心同列贴卡右缘内距
+            // trailingInset；揭示进度驱动逐钮
+            // 缩放/渐显（删除先、置顶后，与
+            // 原生尾随钮先露同序），未露部分
+            // 由卡面覆盖。
+            VStack(spacing: metrics.gap) {
                 swipeButton(
                     title: memo.pinned
                         ? Lang.t("action.unpin")
                         : Lang.t("action.pin"),
                     icon: memo.pinned
                         ? Icons.pinSlash : Icons.pin,
-                    color: .orange) {
+                    color: .orange,
+                    progress: pinProgress) {
                     closeReveal()
                     onPin()
                 }
                 swipeButton(
                     title: Lang.t("action.delete"),
                     icon: Icons.trash,
-                    color: T.danger) {
+                    color: T.danger,
+                    progress: deleteProgress) {
                     closeReveal()
                     onDelete()
                 }
             }
-            .frame(width: shownW)
-            .clipShape(RoundedRectangle(
-                cornerRadius: Radius.grid))
+            .padding(.trailing,
+                     metrics.trailingInset)
+            .frame(width: shownW,
+                   alignment: .trailing)
             // 揭示未开时钮不入辅助功能树（卡面覆
             // 盖）；等价动作经卡面
             // accessibilityActions 承担。
@@ -173,6 +258,25 @@ struct MultiGridCardFace<Content: View>: View {
             card
                 .offset(x: swipe.dragX)
         }
+        // 卡宽量测单点：Face 帧宽即卡宽，
+        // 钮径/揭示宽随卡宽与列数派生
+        // （形态切换/旋转时 onChange 更新，
+        // 已揭示态 dragX 同步新揭示宽）。
+        .background(GeometryReader { geo in
+            Color.clear
+                .onAppear {
+                    swipe.setMetrics(
+                        cardW: geo.size.width,
+                        cols: DuoChrome.shared
+                            .gridCols)
+                }
+                .onChange(of: geo.size) { _, s in
+                    swipe.setMetrics(
+                        cardW: s.width,
+                        cols: DuoChrome.shared
+                            .gridCols)
+                }
+        })
         // 卡面左移按格界裁剪（原生 List 单元
         // 同口径）：不溢出格外、不压相邻卡；
         // 内容卡无投影，裁剪不损卡面。
@@ -279,31 +383,30 @@ struct MultiGridCardFace<Content: View>: View {
 
     private func swipeButton(
         title: String, icon: String,
-        color: Color,
+        color: Color, progress: CGFloat,
         action: @escaping () -> Void) -> some View {
-        let w = shownW / 2
-        let iconP = min(1, max(0, w / 24))
-        let labelP = min(1, max(0, (w - 28) / 24))
+        let d = metrics.diameter
         return Button(action: action) {
-            VStack(spacing: 3) {
+            VStack(spacing: 2) {
                 Image(systemName: icon)
                     .font(FontFactory.font(
-                        size: 17, weight: .bold))
-                    .opacity(iconP)
+                        size: metrics.iconSize,
+                        weight: .bold))
                     .accessibilityHidden(true)
                 Text(title)
                     .font(FontFactory.font(
-                        size: 13, weight: .regular))
-                    .opacity(labelP)
+                        size: metrics.labelSize,
+                        weight: .regular))
                     .lineLimit(1)
             }
             .foregroundStyle(T.onAccent)
-            .frame(width: w)
-            .frame(maxHeight: .infinity)
-            .background(color)
-            .clipped()
+            .frame(width: d, height: d)
+            .background(Circle().fill(color))
+            .contentShape(Circle())
         }
         .buttonStyle(.plain)
+        .scaleEffect(0.55 + 0.45 * progress)
+        .opacity(progress)
         // 钮名显式单点：图标+文字组合标签会拼
         // 入符号名，辅助功能与景判读均认纯标题。
         .accessibilityLabel(title)

@@ -32,15 +32,15 @@ prim = set(re.findall(
 objs = collections.Counter(re.findall(
     r'"\$OUT/([A-Za-z0-9_]+\.o)"', sh))
 exc = {"MomentLiveOpsWidget.swift": 2,
-       "MomentLiveOpsAttributes.swift": 264,  # fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册增一遍 260→261
-       "MomentIOS27.swift": 263}  # fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册增一遍 259→260
+       "MomentLiveOpsAttributes.swift": 266,  # fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册增一遍 260→261
+       "MomentIOS27.swift": 265}  # fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册增一遍 259→260
 bad = []
 if set(refs) != disk:
     bad.append(f"refs-disk={sorted(set(refs) ^ disk)}")
 if prim != disk:
     bad.append(f"primary-disk={sorted(prim ^ disk)}")
 for name in sorted(disk):
-    want = exc.get(name, 262)  # fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册 258→259；线AD SZ216拆MomentSimSettle 入册 257→258；线W入册 MomentSimKbEmptyTail+MomentSimWatchdog+MomentLibraryWatchdog+MomentEditorRunLayoutFill 251→255；SZ216拆MomentSimBgColorHold入册 250→251；SZ216拆MomentSimKbSlashInsert入册 249→250
+    want = exc.get(name, 264)  # fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册 258→259；线AD SZ216拆MomentSimSettle 入册 257→258；线W入册 MomentSimKbEmptyTail+MomentSimWatchdog+MomentLibraryWatchdog+MomentEditorRunLayoutFill 251→255；SZ216拆MomentSimBgColorHold入册 250→251；SZ216拆MomentSimKbSlashInsert入册 249→250
     if refs[name] != want:
         bad.append(f"{name} refs={refs[name]} want {want}")
 for name, n in sorted(objs.items()):
@@ -735,8 +735,9 @@ else
   bad "R19-12 救援页动作 3/5 接线缺失"
 fi
 # R19-14 救援页/看门狗浮条宽屏收窄（E-2，用户裁定；编号顺延避与救援批 R19-13 同号）：救援页内容框
-# 720 居中、浮条 600，各恰一处（与设置族 SettingsContainer 同口径）。
-if census @f "$RESCUE" 'subpageClamp(.standard)' =1F 'SubpageLayout.tier.sheetCap' =1F '.frame(maxWidth: 720)' =0F '.frame(maxWidth: 600)' =0F; then
+# 720 居中、浮条 600，各恰一处（与设置族 SettingsContainer 同口径）。线 AI 改判：救援页
+# 双栏（状态/动作分栏）入面，列形态 standard→wide（standard cap 下双栏谓词恒假），钳认 wide。
+if census @f "$RESCUE" 'subpageClamp(.wide)' =1F 'twoColumn(.wide, gutter: 28)' =1F 'SubpageLayout.tier.sheetCap' =1F '.frame(maxWidth: 720)' =0F '.frame(maxWidth: 600)' =0F; then
   ok "R19-14 救援页入子页令牌钳 + 看门狗浮条 sheetCap（手抄字面零残留）"
 else
   bad "R19-14 救援页宽屏收窄缺失或重复"
@@ -930,8 +931,8 @@ fi
 # 日志视窗页改判（用户 2026-11-28 裁定，定案 fix_frame_top_inset_81.md）：单点定义顶 126→81——
 # 以用户设置页上滑 ≈45pt 截图位置为标
 # SA78-2 合计式，不增棘轮存量）。
-if census @+ =9 'settingsContentFrame(' @f "$SETALL" @f "$DIAGVIEW" @f "$TOKENS" @. \
-   && census @f "$TOKENS" 'func settingsContentFrame' =1 'SubpageContentFrame(column: column)' =1 @f "$BSET"  'settingsContentFrame()' =1 'padding(.top, 126)' =0 @f "$IPAGE" 'padding(.top, 126)' =1; then
+if census @+ =11 'settingsContentFrame(' @f "$SETALL" @f "$DIAGVIEW" @f "$TOKENS" @. \
+   && census @f "$TOKENS" 'func settingsContentFrame' =1 'SubpageContentFrame(column: column)' =1 @f "$BSET"  'settingsContentFrame(.wide)' =2 'settingsContentFrame()' =0 'padding(.top, 126)' =0 @f "$IPAGE" 'padding(.top, 126)' =1; then
   ok "W18-8 设置族收敛子页令牌内容框（档位限宽单源，诊断/视窗页已入面）"
 else
   bad "W18-8 设置页容器收敛不齐（手抄 padding 回潮或页缺）"
@@ -939,13 +940,24 @@ fi
 # SPB-1 子页大屏令牌单点（fix_subpages_bigscreen_ios；2026-12-13 全页顶栏审计改判：
 # chromeScale 本地派生整删、直读 DuoChrome 单源，旧 case 返回值锁随机制退役）：
 # 档位阈值/列形态 cap 单点、Diag 决策行在位；消费面零手抄限宽字面（负对照）。
+# 线 AI 改判（用户 2026-12-19 实报）：四页双列谓词入锁（backup/diag/bridge/advanced
+# 各页消费）、DiagView terminal 内容框 2→3（双分支 2+视窗页 1）、日志视窗页走
+# ChromeView 单点+卡内滚动指示器隐藏×2（当天卡/视窗卡）、决策行 col= 分面在位；
+# 负对照=任一页退回单列自持或视窗页自持页头回潮，本锁红。
 if census @f MomentSubpageLayout.swift 'winWidth >= 1000' P 'winWidth >= 600' P \
    'DuoChrome.shared.chromeScale' P 'case .regular: return 1.18' =0 \
    'SUBPAGE tier=' P 'settingsTwoColumn' P 'recycleColumns' P \
    'minColumnWidth: CGFloat = 202' P 'settingsContactStacked' P \
+   'backupTwoColumn' P 'diagTwoColumn' P 'bridgeTwoColumn' P \
+   'advancedTwoColumn' P ' col=' P \
    && census @f MomentSettings.swift 'column?.cap(tier)' P 'settingsTwoColumn' P \
    @f MomentRecycleBin.swift 'recycleColumns > 1' P \
-   @f MomentDiagView.swift 'settingsContentFrame(.terminal)' =2 \
+   @f MomentDiagView.swift 'settingsContentFrame(.terminal)' =3 \
+   'ChromeView(title: fileName' P 'diagTwoColumn' P \
+   '.scrollIndicators(.hidden' =2 \
+   @f MomentSettingsBackup.swift 'backupTwoColumn' P \
+   @f MomentBridgeSettings.swift 'bridgeTwoColumn' P \
+   @f MomentSettingsAdvanced.swift 'advancedTwoColumn' P \
    && ! grep -F '.frame(maxWidth: 720)' MomentSettings.swift MomentRecycleBin.swift MomentDiagView.swift MomentRescue.swift >/dev/null \
    && ! grep -F '.frame(maxWidth: 600)' MomentRecycleBin.swift MomentSettingsBackup.swift MomentRescue.swift >/dev/null; then
   ok "SPB-1 子页大屏令牌单点（档位/缩放/列 cap/Diag + 手抄限宽零残留）"

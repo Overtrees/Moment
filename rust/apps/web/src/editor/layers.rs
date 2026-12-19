@@ -443,6 +443,45 @@ pub(super) fn MenuLayer(
             });
         }
     };
+    // 导出 MD 资产包（线 AM）：正文相对引用 +
+    // assets/ 图片原件整包 zip 下载（GitHub 等
+    // 相对引用渲染器显图；单文件面保留并列）。
+    let export_md_bundle = {
+        let memo_id = memo_id.clone();
+        move |_| {
+            animate_export_close(show_export, export_closing, menu_open, export_gen, export_anim, export_to_menu, false);
+            let t = title.read().clone();
+            let d = doc.read().clone();
+            let manifest_raw = manifest.read().clone();
+            let ed_status2 = ed_status;
+            let memo_id = memo_id.clone();
+            let eff_title = if t.trim().is_empty() {
+                crate::i18n::t("editor.untitled")
+            } else {
+                t.trim().to_string()
+            };
+            spawn(async move {
+                let files = collect_export_files(&d, &manifest_raw).await;
+                let bundle = memo_to_markdown_asset_bundle(&eff_title, &d, &files, &manifest_raw, "assets/");
+                let md_name = moment_core::export_filename(&eff_title, "md", &crate::i18n::t("export.filename_fallback"));
+                match md_bundle_zip(&md_name, &bundle) {
+                    Some(zip) => {
+                        download_bytes(
+                            &moment_core::export_filename(&eff_title, "zip", &crate::i18n::t("export.filename_fallback")),
+                            &zip,
+                            "application/zip",
+                        );
+                        ed_status2.show("success", crate::i18n::t("export.done"));
+                        diag::log("EDIT", &format!("export md bundle memo={memo_id} assets={} {}B src=md-bundle", bundle.assets.len(), zip.len()));
+                    }
+                    None => {
+                        crate::failtoast::notice_warn(&crate::i18n::t("export.bundle_failed"), None);
+                        diag::log("EDIT", &format!("export md bundle failed memo={memo_id} reason=zip src=md-bundle"));
+                    }
+                }
+            });
+        }
+    };
     // 双栏开关（原版 toggleIndependentColumns 口径）：layout
     // 写原版形状 {version:1, mode, left, right}（归一化后
     // left/right 即分界点前后），并记 localStorage 默认值
@@ -720,6 +759,16 @@ pub(super) fn MenuLayer(
                                     span { class: "export-copy",
                                         span { class: "export-label", "{crate::i18n::t(\"export.md\")}" }
                                         span { class: "export-detail", "{crate::i18n::t(\"export.md_detail\")}" }
+                                    }
+                                    span { class: "export-chevron", "›" }
+                                }
+                                button { class: "editor-export-choice", onclick: export_md_bundle,
+                                    "data-export-format": "markdown-bundle",
+                                    aria_label: "{crate::i18n::tf(\"export.as\", &[(\"label\", &crate::i18n::t(\"export.md_bundle\"))])}",
+                                    span { class: "export-badge sm", "ZIP" }
+                                    span { class: "export-copy",
+                                        span { class: "export-label", "{crate::i18n::t(\"export.md_bundle\")}" }
+                                        span { class: "export-detail", "{crate::i18n::t(\"export.md_bundle_detail\")}" }
                                     }
                                     span { class: "export-chevron", "›" }
                                 }

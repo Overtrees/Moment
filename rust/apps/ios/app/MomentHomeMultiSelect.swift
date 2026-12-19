@@ -242,6 +242,96 @@ extension ListView {
                     title: ctxs[0].title, ext: "md"),
                 format: format, package: package,
                 entries: ctxs.map { $0.displayTitle })
+        case (.single, "md-bundle"):
+            // 资产包单篇（线 AM）：根 MD + assets/。
+            let ctx = ctxs[0]
+            let mdName = ExportFormat.fileName(
+                title: ctx.title, ext: "md")
+            guard let zip = ExportMarkdown.bundleZipData(
+                ctx: ctx, mdName: mdName) else {
+                DiagLog.shared.log(.error,
+                    "多选导出 md-bundle 失败 src=md-bundle")
+                FailToast.shared.showError(
+                    Lang.t("export.bundle_failed"))
+                return
+            }
+            finishMultiExport(
+                data: zip,
+                name: ExportFormat.fileName(
+                    title: ctx.title, ext: "zip"),
+                format: format, package: package,
+                entries: [mdName])
+        case (.zip, "md-bundle"):
+            // 资产包 ZIP：每篇一文件夹（MD 内引用
+            // 仍为 assets/，相对 MD 所在目录）。
+            let names = MultiExportCore.dedupeFileNames(
+                ctxs.map {
+                    ExportFormat.fileName(
+                        title: $0.title, ext: "md")
+                })
+            var entries: [(name: String, data: Data)] = []
+            var entryNames: [String] = []
+            for i in ctxs.indices {
+                guard let bundle = ExportMarkdown.assetBundle(
+                    ctx: ctxs[i]) else {
+                    DiagLog.shared.log(.error,
+                        "多选导出 md-bundle 失败 src=md-bundle")
+                    FailToast.shared.showError(
+                        Lang.t("export.bundle_failed"))
+                    return
+                }
+                let stem = (names[i] as NSString)
+                    .deletingPathExtension
+                entries.append((
+                    name: "\(stem)/\(names[i])",
+                    data: Data(bundle.markdown.utf8)))
+                entryNames.append("\(stem)/\(names[i])")
+                for asset in bundle.assets {
+                    entries.append((
+                        name: "\(stem)/\(asset.path)",
+                        data: asset.data))
+                }
+            }
+            finishMultiExport(
+                data: MultiExportCore.zipData(
+                    entries: entries),
+                name: ExportFormat.fileName(
+                    title: ctxs[0].title, ext: "zip"),
+                format: format, package: package,
+                entries: entryNames)
+        case (.merge, "md-bundle"):
+            // 资产包合并：根合并 MD + assets/note-<n>/。
+            var docs: [String] = []
+            var entries: [(name: String, data: Data)] = []
+            for i in ctxs.indices {
+                guard let bundle = ExportMarkdown.assetBundle(
+                    ctx: ctxs[i],
+                    prefix: "assets/note-\(i + 1)/") else {
+                    DiagLog.shared.log(.error,
+                        "多选导出 md-bundle 失败 src=md-bundle")
+                    FailToast.shared.showError(
+                        Lang.t("export.bundle_failed"))
+                    return
+                }
+                docs.append(bundle.markdown)
+                for asset in bundle.assets {
+                    entries.append((
+                        name: asset.path, data: asset.data))
+                }
+            }
+            let merged = MultiExportCore.mergedMarkdown(
+                documents: docs)
+            entries.insert((
+                name: ExportFormat.fileName(
+                    title: ctxs[0].title, ext: "md"),
+                data: Data(merged.utf8)), at: 0)
+            finishMultiExport(
+                data: MultiExportCore.zipData(
+                    entries: entries),
+                name: ExportFormat.fileName(
+                    title: ctxs[0].title, ext: "zip"),
+                format: format, package: package,
+                entries: ctxs.map { $0.displayTitle })
         case (.merge, "html"):
             let merged = ExportHtml.mergedDocument(
                 ctxs: ctxs, pageBreaks: false)
@@ -464,6 +554,12 @@ extension ListView {
                     chooseMultiFormat("md")
                 }
                 multiExportRow(
+                    badge: "ZIP",
+                    title: Lang.t("export.md_bundle"),
+                    detail: Lang.t("export.md_bundle_detail")) {
+                    chooseMultiFormat("md-bundle")
+                }
+                multiExportRow(
                     badge: "<>",
                     title: Lang.t("export.html"),
                     detail: Lang.t("export.html_detail")) {
@@ -479,13 +575,17 @@ extension ListView {
                 multiExportRow(
                     badge: "ZIP",
                     title: Lang.t("list.multi_zip"),
-                    detail: Lang.t("list.multi_zip_detail")) {
+                    detail: Lang.t(multiSelect.format == "md-bundle"
+                        ? "list.multi_md_bundle_zip_detail"
+                        : "list.multi_zip_detail")) {
                     chooseMultiPackage(.zip)
                 }
                 multiExportRow(
                     badge: "≡",
                     title: Lang.t("list.multi_merge"),
-                    detail: Lang.t("list.multi_merge_detail")) {
+                    detail: Lang.t(multiSelect.format == "md-bundle"
+                        ? "list.multi_md_bundle_merge_detail"
+                        : "list.multi_merge_detail")) {
                     chooseMultiPackage(.merge)
                 }
             }
@@ -693,15 +793,15 @@ struct MultiListRowTail: ViewModifier {
 }
 
 /// 网格卡手势修饰（自 squareCard 迁入并加多选
-/// 增量）：与竖屏 List 原生 swipeActions 一比
-/// 一对齐——左滑揭示置顶/删除双钮（单钮 74、
-/// 相贴无间隙、贴卡右缘、钮区按卡圆角裁剪；
-/// 钮宽随揭示进度生长、标签渐显；拖拽 1:1
-/// 跟指、超揭示宽橡皮筋阻尼、松手过半或
-/// flick 吸附、全滑不触发；横向占优约 10pt
-/// 判向、纵向滚动不误触；滚动/点按他处收
-/// 起、单开互斥）、长按 0.45s 进多选、点按
-/// 打开/勾选。原 contextMenu 长按呈现已退役
+/// 增量）：与竖屏 List 原生 swipeActions 同
+/// 口径——左滑揭示置顶/删除双圆钮竖排（钮径
+/// 按卡宽动态派生、揭示占宽 ≤ 约 40%，见
+/// GridSwipeMetrics；钮随揭示进度缩放渐显；
+/// 拖拽 1:1 跟指、超揭示宽橡皮筋阻尼、松手
+/// 过半或 flick 吸附、全滑不触发；横向占优
+/// 约 10pt 判向、纵向滚动不误触；滚动/点按
+/// 他处收起、单开互斥）、长按 0.45s 进多选、
+/// 点按打开/勾选。原 contextMenu 长按呈现已退役
 /// （系统菜单赢长按、多选被遮蔽不可达）；菜
 /// 单三项由点按（打开）与左滑（置顶/删除）
 /// 覆盖，辅助功能等价入口经

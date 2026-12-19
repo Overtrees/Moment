@@ -22,10 +22,12 @@ Rust 版自 2026-11-21 架构转向（Rust Core + Dioxus DOM Web）起步，
 以下按生产戳倒序记用户可感知的变化；生产前批次记录见下方
 Unreleased 的 Rust 小节，原版版本史见再下方 2.x 各节。
 
-### 2026-12-19 · Web 生产戳 19c3076065
+### 2026-12-19 · Web 生产戳 054ecfac12
 
 - 1.3.9 合流 Web 面上线：含线 AH 展开竖双列等 Web
-  改动；verify_live 39/39、LIVE == ARCHIVE。账见
+  改动；同日戳链 19c3076065→749a123917→8816aba79c
+  →054ecfac12 随合流滚动部署，各戳 verify_live
+  字节层 LIVE == ARCHIVE 全等。账见
   `release_1.3.9.md` 验证节。
 
 ### 2026-12-16 · Web 生产戳 1689723aca

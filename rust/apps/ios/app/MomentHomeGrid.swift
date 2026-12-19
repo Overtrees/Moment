@@ -214,39 +214,46 @@ extension ListView {
         expand: (() -> Void)?, collapse: (() -> Void)?
     ) -> some View {
         ZStack {
-            if stacked {
-                RoundedRectangle(cornerRadius: Radius.grid)
-                    .fill(T.contentBg)
-                    .overlay {
-                        RoundedRectangle(cornerRadius: Radius.grid)
-                            .stroke(T.borderSoft,
-                                    lineWidth: 0.5)
-                    }
-                    .scaleEffect(0.94)
-                    .offset(y: 7)
-                    .opacity(0.68)
-                RoundedRectangle(cornerRadius: Radius.grid)
-                    .fill(T.contentBg)
-                    .overlay {
-                        RoundedRectangle(cornerRadius: Radius.grid)
-                            .stroke(T.borderSoft,
-                                    lineWidth: 0.5)
-                    }
-                    .scaleEffect(0.97)
-                    .offset(y: 4)
-                    .opacity(0.86)
-            }
             Group {
-                // 图文分类由 gridSublist 的 kind 下传
-                // （组分区同一次判定），卡内不再重探。
-                if isImage {
-                    squareImageCard(memo, expand: expand,
-                                    collapse: collapse,
-                                    total: total)
-                } else {
-                    squareTextCard(memo, total: total,
-                                   expand: expand,
-                                   collapse: collapse)
+                // 叠卡幽灵层与卡面同入 Face 内容
+                // （线 AJ 根治）：多选让位与左滑
+                // offset 只作用于 Face 内容，幽灵
+                // 在内容外不随卡同移、露白层错位
+                // （2026-12-19 真机实报）。
+                ZStack {
+                    if stacked {
+                        RoundedRectangle(cornerRadius: Radius.grid)
+                            .fill(T.contentBg)
+                            .overlay {
+                                RoundedRectangle(cornerRadius: Radius.grid)
+                                    .stroke(T.borderSoft,
+                                            lineWidth: 0.5)
+                            }
+                            .scaleEffect(0.94)
+                            .offset(y: 7)
+                            .opacity(0.68)
+                        RoundedRectangle(cornerRadius: Radius.grid)
+                            .fill(T.contentBg)
+                            .overlay {
+                                RoundedRectangle(cornerRadius: Radius.grid)
+                                    .stroke(T.borderSoft,
+                                        lineWidth: 0.5)
+                            }
+                            .scaleEffect(0.97)
+                            .offset(y: 4)
+                            .opacity(0.86)
+                    }
+                    // 图文分类由 gridSublist 的 kind 下传
+                    // （组分区同一次判定），卡内不再重探。
+                    if isImage {
+                        squareImageCard(memo, expand: expand,
+                                        collapse: collapse,
+                                        total: total)
+                    } else {
+                        squareTextCard(memo, total: total,
+                                       expand: expand,
+                                       collapse: collapse)
+                    }
                 }
             }
             .aspectRatio(1, contentMode: .fit)

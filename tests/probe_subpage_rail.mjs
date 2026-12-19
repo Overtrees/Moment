@@ -80,7 +80,7 @@ async function render(browser, body, vp, safe) {
   await page.waitForTimeout(150);
   const rects = await page.evaluate(() => {
     const out = {};
-    for (const id of ['back', 'more', 'edit', 'confirm', 'capsule', 'dock', 'panel', 'title', 'purge', 'restore', 'gAppearance', 'gData', 'gTips', 'gAbout', 'contactRow', 'contactLabel', 'contactEmail', 'r1', 'r2', 'r3', 'gr1', 'gr2', 'l1', 'l2']) {
+    for (const id of ['back', 'more', 'edit', 'confirm', 'capsule', 'dock', 'panel', 'title', 'purge', 'restore', 'gAppearance', 'gData', 'gTips', 'gAbout', 'contactRow', 'contactLabel', 'contactEmail', 'r1', 'r2', 'r3', 'gr1', 'gr2', 'l1', 'l2', 'bMain', 'bHist', 'dMain', 'dSide', 'dBody', 'dHistHead']) {
       const el = document.getElementById(id);
       if (!el) continue;
       const r = el.getBoundingClientRect();
@@ -273,6 +273,44 @@ for (const safe of [0, 67]) {
       return { emY: em.getBoundingClientRect().y, labY: lab.getBoundingClientRect().y, emX: em.getBoundingClientRect().x, labX: lab.getBoundingClientRect().x };
     });
     ok('port-contact inline', Math.abs(mail.emY - mail.labY) <= 4 && mail.emX > mail.labX + 100, JSON.stringify(mail));
+    await ctx.close();
+  }
+}
+{ // 线 AI：备份/诊断页双列（左主操作/设置+当天、右历史）+ 终端卡滚动条隐藏
+  const backupBody = `
+<div class="page-content cq page-content-wide"><div class="backup-groups">
+<div class="backup-main" id="bMain"><div class="backup-hero"><div class="backup-hero-title">备份</div></div><div class="backup-card"><div class="backup-row"><span>导出</span></div></div><div class="backup-note warn">风险提示</div></div>
+<div class="backup-history" id="bHist"><div class="backup-section-title">操作历史</div><div class="backup-card"><div class="backup-row"><span>导出成功</span></div></div></div>
+</div></div>`;
+  const diagBody = `
+<div class="page-content cq page-content-wide"><div class="diag-groups">
+<div class="diag-main" id="dMain"><div class="backup-card"><div class="set-row"><span>自动删除</span></div></div><div class="page-gap"></div><div class="section-header diag-today-head">今天</div><div class="diag-body diag-today" id="dBody">${'log line\n'.repeat(40)}</div></div>
+<div class="diag-side" id="dSide"><div class="page-gap"></div><div class="section-header diag-history-head" id="dHistHead">历史</div><div class="diag-archives"><button class="diag-archive-card"><span>2026-12-18</span></button></div></div>
+</div></div>`;
+  { // 横屏 874：双列（右栏在左栏右侧、顶对齐、列宽≥202）
+    const { page, ctx, rects } = await render(browser, backupBody, LAND, 0);
+    await page.screenshot({ path: `${SHOT}/web-land-backup.png` });
+    ok('land-backup twocol', rects.bHist.x > rects.bMain.x + 150 && Math.abs(rects.bHist.y - rects.bMain.y) <= 1 && rects.bMain.w >= 202 && rects.bHist.w >= 202, `mainX=${rects.bMain.x} histX=${rects.bHist.x} mainW=${rects.bMain.w} histW=${rects.bHist.w}`);
+    await ctx.close();
+  }
+  {
+    const { page, ctx, rects } = await render(browser, diagBody, LAND, 0);
+    await page.screenshot({ path: `${SHOT}/web-land-diag.png` });
+    ok('land-diag twocol', rects.dSide.x > rects.dMain.x + 150 && Math.abs(rects.dSide.y - rects.dMain.y) <= 1 && rects.dMain.w >= 202 && rects.dSide.w >= 202, `mainX=${rects.dMain.x} sideX=${rects.dSide.x} mainW=${rects.dMain.w} sideW=${rects.dSide.w}`);
+    const sb = await page.evaluate(() => getComputedStyle(document.getElementById('dBody')).scrollbarWidth);
+    ok('land-diag scrollbar-hidden', sb === 'none', `scrollbarWidth=${sb}`);
+    await ctx.close();
+  }
+  { // 竖屏 402：单列顺序不变（右栏落左栏下方）
+    const { page, ctx, rects } = await render(browser, backupBody, PORT, 0);
+    await page.screenshot({ path: `${SHOT}/web-port-backup.png` });
+    ok('port-backup singlecol', Math.abs(rects.bHist.x - rects.bMain.x) <= 1 && rects.bHist.y > rects.bMain.y + 20, `mainX=${rects.bMain.x} histX=${rects.bHist.x} histY=${rects.bHist.y}`);
+    await ctx.close();
+  }
+  {
+    const { page, ctx, rects } = await render(browser, diagBody, PORT, 0);
+    await page.screenshot({ path: `${SHOT}/web-port-diag.png` });
+    ok('port-diag singlecol', Math.abs(rects.dSide.x - rects.dMain.x) <= 1 && rects.dSide.y > rects.dMain.y + 20, `mainX=${rects.dMain.x} sideX=${rects.dSide.x} sideY=${rects.dSide.y}`);
     await ctx.close();
   }
 }

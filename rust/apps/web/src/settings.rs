@@ -634,6 +634,37 @@ pub(crate) fn BackupView(
         use_signal(|| Option::<moment_core::BackupPackage<web_sys::Blob>>::None);
     let mut pending_plan =
         use_signal(|| Option::<moment_core::MergePlan>::None);
+    // MD 资产包导入暂存（线 AM）：core 计划解析
+    // 结果，确认弹窗呈新增计数；与备份暂存互斥
+    // （任一暂存落位时清另一面）。
+    let mut pending_md_plan =
+        use_signal(|| Option::<moment_core::MdImportPlan>::None);
+    let md_plan_snap = pending_md_plan.read().clone();
+    let md_import_msg_text = match &md_plan_snap {
+        Some(p) => i18n::tf(
+            "backup.md_import_msg",
+            &[
+                ("n", &p.documents.len().to_string()),
+                (
+                    "m",
+                    &p.documents
+                        .iter()
+                        .map(|d| d.image_count)
+                        .sum::<usize>()
+                        .to_string(),
+                ),
+                (
+                    "k",
+                    &p.documents
+                        .iter()
+                        .map(|d| d.missing_count)
+                        .sum::<usize>()
+                        .to_string(),
+                ),
+            ],
+        ),
+        None => String::new(),
+    };
     // 确认弹窗的合并呈现快照（渲染期读，handler 内以
     // 信号本体为准）：摘要计数 + 冲突标题清单（呈现截
     // 6 条、余数折行，与原生底表同口径）。
@@ -673,9 +704,9 @@ pub(crate) fn BackupView(
         }
     });
     let content_class = if closing {
-        "page-content page-slide-out"
+        "page-content cq page-content-wide page-slide-out"
     } else {
-        "page-content page-slide-in"
+        "page-content cq page-content-wide page-slide-in"
     };
     let toast = Toast {
         msg: status,
@@ -701,6 +732,12 @@ pub(crate) fn BackupView(
                 "{i18n::t(\"settings.backup\")}"
             }
             div { class: "{content_class}",
+                // 双栏分组（线 AI，用户 2026-12-19 实报遗漏）：左主操作
+                // （hero/横幅/导出导入/风险注）、右操作历史；容器查询
+                // ≥432 双列（panels.css .backup-groups），窄档单列顺序
+                // 不变。历史为空时右栏不渲染、主栏全宽。
+                div { class: "backup-groups",
+                div { class: "backup-main",
                 div { class: "backup-hero",
                     div { class: "backup-hero-top",
                         div { class: "backup-hero-title", "{i18n::t(\"backup.hero_title\")}" }
@@ -832,6 +869,7 @@ pub(crate) fn BackupView(
                                                 }
                                                 pending.set(Some(bytes));
                                                 pending_name.set(name);
+                                                pending_md_plan.set(None);
                                                 modal.set(Some("import".to_string()));
                                             }
                                             Err(e) => {
@@ -848,6 +886,49 @@ pub(crate) fn BackupView(
                             },
                         }
                     }
+                    label { class: "backup-row no-border",
+                        span { class: "backup-row-icon", dangerous_inner_html: "{crate::icons::import_icon_markup()}" }
+                        div { class: "backup-row-left",
+                            div { class: "backup-row-title", "{i18n::t(\"backup.md_import_title\")}" }
+                            div { class: "backup-row-desc", "{i18n::t(\"backup.md_import_desc\")}" }
+                        }
+                        div { class: "backup-row-right",
+                            span { class: "backup-row-arrow", "›" }
+                        }
+                        input {
+                            id: "md-file-import",
+                            class: "hidden-input",
+                            r#type: "file",
+                            accept: ".zip,.md,.markdown,image/*",
+                            multiple: true,
+                            onchange: move |_| {
+                                spawn(async move {
+                                    let files = crate::backup::fetch_md_import_files().await;
+                                    if files.is_empty() {
+                                        return;
+                                    }
+                                    match moment_core::parse_md_import_files(files) {
+                                        Ok(plan) => {
+                                            diag::log("IMPORT", &format!(
+                                                "md import plan notes={} assets={} missing={} src=md-import",
+                                                plan.documents.len(),
+                                                plan.assets.len(),
+                                                plan.documents.iter().map(|d| d.missing_count).sum::<usize>()));
+                                            pending.set(None);
+                                            pending_pkg.set(None);
+                                            pending_plan.set(None);
+                                            pending_md_plan.set(Some(plan));
+                                            modal.set(Some("md-import".to_string()));
+                                        }
+                                        Err(e) => {
+                                            diag::log("IMPORT", &format!("md import plan rejected: {e} src=md-import"));
+                                            toast.show("error", i18n::t("status.md_import_invalid"));
+                                        }
+                                    }
+                                });
+                            },
+                        }
+                    }
                 }
                 // P-04 常驻数据风险提示：站点数据即全部
                 // 笔记，此前该警示只在救援层边界文案里、
@@ -855,7 +936,9 @@ pub(crate) fn BackupView(
                 // 警示色走 .warn 变体（iCloud 说明段 2026-12-14
                 // 用户裁定去除，导出弹窗描述已覆盖）。
                 div { class: "backup-note warn", "{i18n::t(\"backup.data_risk_note\")}" }
+                }
                 if !history.is_empty() {
+                    div { class: "backup-history",
                     div { class: "backup-section-title", "{i18n::t(\"backup.history\")}" }
                     div { class: "backup-card", style: "padding:2px 0;",
                         // 条目形态对齐原版 BackupView 渲染段（审计
@@ -906,6 +989,8 @@ pub(crate) fn BackupView(
                             }
                         }
                     }
+                    }
+                }
                 }
             }
             if let Some(m) = modal.read().as_ref() {
@@ -923,10 +1008,10 @@ pub(crate) fn BackupView(
                     // 型注）。
                     div { class: "backup-modal",
                         div { class: "backup-modal-title",
-                            if m == "export" { "{i18n::t(\"backup.sheet_export_title\")}" } else { "{i18n::t(\"backup.sheet_import_title\")}" }
+                            if m == "export" { "{i18n::t(\"backup.sheet_export_title\")}" } else if m == "md-import" { "{i18n::t(\"backup.md_import_title\")}" } else { "{i18n::t(\"backup.sheet_import_title\")}" }
                         }
                         div { class: "backup-modal-msg",
-                            if m == "export" { "{i18n::t(\"backup.export_msg\")}" } else { "{import_msg_text}" }
+                            if m == "export" { "{i18n::t(\"backup.export_msg\")}" } else if m == "md-import" { "{md_import_msg_text}" } else { "{import_msg_text}" }
                         }
                         if m != "export" && !conflict_rows.is_empty() {
                             // 冲突逐篇清单（P-05 差异预览）：
@@ -956,7 +1041,18 @@ pub(crate) fn BackupView(
                                     // 与块内 set 借用冲突）。
                                     let pend_pkg = pending_pkg.read().clone();
                                     let pend_plan = pending_plan.read().clone();
-                                    if kind.as_deref() == Some("export") {
+                                    if kind.as_deref() == Some("md-import") {
+                                        // MD 资产包导入（线 AM）：
+                                        // 只新增笔记，落库在
+                                        // apply_md_import。
+                                        let plan = pending_md_plan.read().clone();
+                                        pending_md_plan.set(None);
+                                        if let Some(plan) = plan {
+                                            spawn(async move {
+                                                apply_md_import(plan, data, manifest, toast, gen).await;
+                                            });
+                                        }
+                                    } else if kind.as_deref() == Some("export") {
                                         // 导出排除待删项（两态模型
                                         // 口径）：回收集内的备忘不进
                                         // ZIP，保持「已删除」语义与
@@ -995,7 +1091,7 @@ pub(crate) fn BackupView(
                                         }
                                     }
                                 },
-                                if m == "export" { "{i18n::t(\"backup.confirm_export\")}" } else if plan_snap.is_some() { "{i18n::t(\"backup.import_merge\")}" } else { "{i18n::t(\"backup.confirm_import\")}" }
+                                if m == "export" { "{i18n::t(\"backup.confirm_export\")}" } else if m == "md-import" { "{i18n::t(\"backup.md_import_confirm\")}" } else if plan_snap.is_some() { "{i18n::t(\"backup.import_merge\")}" } else { "{i18n::t(\"backup.confirm_import\")}" }
                             }
                             if m != "export" && plan_snap.is_some() {
                                 // 替换副钮（P-05 两模式并列）：
@@ -1028,6 +1124,7 @@ pub(crate) fn BackupView(
                                     pending.set(None);
                                     pending_pkg.set(None);
                                     pending_plan.set(None);
+                                    pending_md_plan.set(None);
                                 },
                                 "{i18n::t(\"action.cancel\")}"
                             }
@@ -1148,6 +1245,145 @@ async fn apply_import(
             push_history("restore", false, &i18n::t("backup.hist_import_failed"), &file_name);
             toast.show("error", i18n::t("status.import_invalid"));
         }
+    }
+}
+
+/// MD 资产包导入落库（线 AM）：逐资产经入店漏斗
+/// 去重入店 → 改写临时 fileId → 逐篇新增笔记
+/// （永不替换/合并整库）。资产入店存储不足整笔
+/// 中止、不建篇（已入店资产成孤儿待回收）。
+/// 空库导入置 seed 旗防演示回填（与替换导入
+/// 同纪律）。
+async fn apply_md_import(
+    plan: moment_core::MdImportPlan,
+    mut data: Signal<BackupFile>,
+    manifest: Signal<String>,
+    toast: Toast,
+    mut gen: Signal<u32>,
+) {
+    let now_ms = js_sys::Date::now() as i64;
+    let Some(ts) = moment_core::Timestamp::from_millis(now_ms) else {
+        diag::log("IMPORT", "md import invalid timestamp src=md-import");
+        toast.show("error", i18n::t("status.md_import_invalid"));
+        return;
+    };
+    let mut map: std::collections::HashMap<String, String> =
+        std::collections::HashMap::new();
+    for (idx, asset) in plan.assets.iter().enumerate() {
+        let arr = js_sys::Uint8Array::from(asset.bytes.as_slice());
+        let parts = js_sys::Array::new();
+        parts.push(&arr);
+        let opts = web_sys::BlobPropertyBag::new();
+        opts.set_type(&asset.mime);
+        let blob = match web_sys::Blob::new_with_u8_array_sequence_and_options(&parts, &opts) {
+            Ok(b) => b,
+            Err(e) => {
+                diag::log("IMPORT", &format!("md import blob failed: {e:?} src=md-import"));
+                toast.show("error", i18n::t("status.import_error"));
+                return;
+            }
+        };
+        let new_fid = format!("att-md-{now_ms}-{idx}");
+        match crate::attach::store_attachment(manifest, &asset.name, &asset.mime, &blob, new_fid).await {
+            Ok(stored) => {
+                map.insert(asset.temp_id.clone(), stored.fid().to_string());
+            }
+            Err(crate::attach::StoreErr::StorageFull) => {
+                diag::log("IMPORT", "md import storage full, aborted src=md-import");
+                toast.show("error", i18n::t("status.import_storage_full"));
+                return;
+            }
+            Err(e) => {
+                let detail = match e {
+                    crate::attach::StoreErr::Read(v) => format!("{v:?}"),
+                    crate::attach::StoreErr::Put(v) => format!("{v:?}"),
+                    crate::attach::StoreErr::StorageFull => "storage full".to_string(),
+                };
+                diag::log("IMPORT", &format!("md import store failed: {detail} src=md-import"));
+                toast.show("error", i18n::t("status.import_error"));
+                return;
+            }
+        }
+    }
+    let was_empty = data.read().memos.is_empty();
+    let mut new_memos: Vec<moment_core::Memo> = Vec::new();
+    let mut missing_total = 0usize;
+    for (idx, doc) in plan.documents.iter().enumerate() {
+        missing_total += doc.missing_count;
+        let mut nodes = doc.doc.clone();
+        moment_core::rewrite_md_import_file_ids(&mut nodes, &map);
+        new_memos.push(moment_core::Memo {
+            id: moment_core::Id(format!("{}", now_ms + idx as i64)),
+            title: if doc.title.trim().is_empty() {
+                None
+            } else {
+                Some(doc.title.clone())
+            },
+            pinned: None,
+            created_at: ts.clone(),
+            updated_at: ts.clone(),
+            doc: nodes,
+            layout: None,
+            deleted_at: None,
+            bg_color: None,
+            bg_image: None,
+        });
+    }
+    // 先落盘后入内存：保存失败不留内存/磁盘漂移。
+    let mut envelope = persist::Envelope::of(&data.read());
+    if was_empty {
+        envelope.seed_demo_backfilled = true;
+        envelope.seed_mix_appended = true;
+        envelope.seed_studio_appended = true;
+    }
+    for memo in &new_memos {
+        let delta = persist::MemoDelta {
+            upsert: Some(memo.clone()),
+            delete: None,
+            avatars_changed: false,
+            envelope: envelope.clone(),
+        };
+        if let Err(e) = persist::save_memo_delta(&delta).await {
+            diag::log("IMPORT", &format!("md import save failed: {e:?} src=md-import"));
+            toast.show("error", i18n::t(
+                if moment_core::attach::is_storage_full_msg(&format!("{e:?}")) {
+                    "status.import_storage_full"
+                } else {
+                    "status.import_error"
+                },
+            ));
+            return;
+        }
+    }
+    {
+        let mut backup = data.write();
+        backup.memos.extend(new_memos.iter().cloned());
+        if was_empty {
+            backup.seed_demo_backfilled = true;
+            backup.seed_mix_appended = true;
+            backup.seed_studio_appended = true;
+        }
+    }
+    gen.set(gen() + 1);
+    let images: usize = plan.documents.iter().map(|d| d.image_count).sum();
+    diag::log("IMPORT", &format!(
+        "md import ok notes={} images={} missing={} assets={} src=md-import",
+        new_memos.len(),
+        images,
+        missing_total,
+        plan.assets.len()
+    ));
+    if missing_total > 0 {
+        toast.show("success", i18n::tf("status.md_imported_missing", &[
+            ("n", &new_memos.len().to_string()),
+            ("m", &images.to_string()),
+            ("k", &missing_total.to_string()),
+        ]));
+    } else {
+        toast.show("success", i18n::tf("status.md_imported", &[
+            ("n", &new_memos.len().to_string()),
+            ("m", &images.to_string()),
+        ]));
     }
 }
 

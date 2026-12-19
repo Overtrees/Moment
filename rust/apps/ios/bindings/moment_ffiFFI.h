@@ -331,6 +331,11 @@ RustBuffer uniffi_moment_ffi_fn_method_momentlibrary_get_meta(void*_Nonnull ptr,
 RustBuffer uniffi_moment_ffi_fn_method_momentlibrary_import_backup(void*_Nonnull ptr, RustBuffer zip_path, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_METHOD_MOMENTLIBRARY_IMPORT_MD_BUNDLE_ZIP
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_METHOD_MOMENTLIBRARY_IMPORT_MD_BUNDLE_ZIP
+RustBuffer uniffi_moment_ffi_fn_method_momentlibrary_import_md_bundle_zip(void*_Nonnull ptr, RustBuffer zip_path, int64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_METHOD_MOMENTLIBRARY_LIBRARY_HASH
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_METHOD_MOMENTLIBRARY_LIBRARY_HASH
 uint64_t uniffi_moment_ffi_fn_method_momentlibrary_library_hash(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
@@ -339,6 +344,11 @@ uint64_t uniffi_moment_ffi_fn_method_momentlibrary_library_hash(void*_Nonnull pt
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_METHOD_MOMENTLIBRARY_LIST_MEMOS_JSON
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_METHOD_MOMENTLIBRARY_LIST_MEMOS_JSON
 RustBuffer uniffi_moment_ffi_fn_method_momentlibrary_list_memos_json(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_METHOD_MOMENTLIBRARY_MD_IMPORT_PLAN_ZIP_JSON
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_METHOD_MOMENTLIBRARY_MD_IMPORT_PLAN_ZIP_JSON
+RustBuffer uniffi_moment_ffi_fn_method_momentlibrary_md_import_plan_zip_json(void*_Nonnull ptr, RustBuffer zip_path, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_METHOD_MOMENTLIBRARY_MEMO_CONTENT_SIZES_JSON
@@ -509,6 +519,11 @@ RustBuffer uniffi_moment_ffi_fn_func_export_link_card_html(int8_t is_music, Rust
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_EXPORT_LIST_HTML
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_EXPORT_LIST_HTML
 RustBuffer uniffi_moment_ffi_fn_func_export_list_html(int8_t ordered, int64_t start, RustBuffer items, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_EXPORT_MARKDOWN_ASSET_BUNDLE_JSON
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_EXPORT_MARKDOWN_ASSET_BUNDLE_JSON
+RustBuffer uniffi_moment_ffi_fn_func_export_markdown_asset_bundle_json(RustBuffer title, RustBuffer doc_json, RustBuffer files_json, RustBuffer att_names_json, RustBuffer labels_json, RustBuffer asset_prefix, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_EXPORT_MARKDOWN_JSON
@@ -1182,6 +1197,12 @@ uint16_t uniffi_moment_ffi_checksum_func_export_list_html(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_EXPORT_MARKDOWN_ASSET_BUNDLE_JSON
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_EXPORT_MARKDOWN_ASSET_BUNDLE_JSON
+uint16_t uniffi_moment_ffi_checksum_func_export_markdown_asset_bundle_json(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_EXPORT_MARKDOWN_JSON
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_EXPORT_MARKDOWN_JSON
 uint16_t uniffi_moment_ffi_checksum_func_export_markdown_json(void
@@ -1578,6 +1599,12 @@ uint16_t uniffi_moment_ffi_checksum_method_momentlibrary_import_backup(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_METHOD_MOMENTLIBRARY_IMPORT_MD_BUNDLE_ZIP
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_METHOD_MOMENTLIBRARY_IMPORT_MD_BUNDLE_ZIP
+uint16_t uniffi_moment_ffi_checksum_method_momentlibrary_import_md_bundle_zip(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_METHOD_MOMENTLIBRARY_LIBRARY_HASH
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_METHOD_MOMENTLIBRARY_LIBRARY_HASH
 uint16_t uniffi_moment_ffi_checksum_method_momentlibrary_library_hash(void
@@ -1587,6 +1614,12 @@ uint16_t uniffi_moment_ffi_checksum_method_momentlibrary_library_hash(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_METHOD_MOMENTLIBRARY_LIST_MEMOS_JSON
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_METHOD_MOMENTLIBRARY_LIST_MEMOS_JSON
 uint16_t uniffi_moment_ffi_checksum_method_momentlibrary_list_memos_json(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_METHOD_MOMENTLIBRARY_MD_IMPORT_PLAN_ZIP_JSON
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_METHOD_MOMENTLIBRARY_MD_IMPORT_PLAN_ZIP_JSON
+uint16_t uniffi_moment_ffi_checksum_method_momentlibrary_md_import_plan_zip_json(void
     
 );
 #endif

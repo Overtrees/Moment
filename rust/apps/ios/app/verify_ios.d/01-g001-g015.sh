@@ -211,7 +211,7 @@ FFI_RS=../../../crates/ffi/src/lib.rs
 b_vals=$(grep -o '!= [0-9]*)' ../bindings/moment_ffi.swift | grep -o '[0-9]*' | sort -n)
 t_vals=$(grep -o 'checksum_[a-z0-9_]*(), [0-9]*)' "$FFI_RS" | awk -F', ' '{print $NF}' | tr -d ')' | sort -n)
 if [ -n "$b_vals" ] && [ "$b_vals" = "$t_vals" ]; then
-  ok "104 项 checksum 双向一致（导出下沉 A 卡臂四函数 +4 至 104；第六合流附件文件面 +2、线 I3 文法单源 +2 至 100；run-in/kv chip +2 至 98；行内原子 core 取材/MD 导入 +2 至 96；Phase 3 +19 至 52；Phase 4 回收四 52→56；Phase 3b A4 +2/A5 +1/A6 +13 至 72；ios_sync 入店 +1、摘要回退 +1 至 74；导出整链 MD +1/斜杠 +2/HTML 块模板十三 +13 至 90，任务36 流式文件面 +2 至 92，未解析音乐骨架判定+模板 +2 至 94，ZIP 重复面销账统一 buildZip）（改导出面未重生 bindings 会在此红）"
+  ok "107 项 checksum 双向一致（线 AM MD 资产包三函数 +3 至 107；导出下沉 A 卡臂四函数 +4 至 104；第六合流附件文件面 +2、线 I3 文法单源 +2 至 100；run-in/kv chip +2 至 98；行内原子 core 取材/MD 导入 +2 至 96；Phase 3 +19 至 52；Phase 4 回收四 52→56；Phase 3b A4 +2/A5 +1/A6 +13 至 72；ios_sync 入店 +1、摘要回退 +1 至 74；导出整链 MD +1/斜杠 +2/HTML 块模板十三 +13 至 90，任务36 流式文件面 +2 至 92，未解析音乐骨架判定+模板 +2 至 94，ZIP 重复面销账统一 buildZip）（改导出面未重生 bindings 会在此红）"
 else
   bad "checksum 不一致：bindings 与 ffi 契约测试表对不上"
 fi
@@ -1320,7 +1320,7 @@ for code, want in exp.items():
 sh_lines = pathlib.Path(sys.argv[2]).read_text(
     encoding="utf-8").splitlines()
 if sum(1 for ln in sh_lines
-       if "MomentSettingsAdvanced.swift" in ln) != 262:  # fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册增一遍 260→261；线W入册 MomentSimKbEmptyTail+MomentSimWatchdog+MomentLibraryWatchdog+MomentEditorRunLayoutFill 251→255；SZ216拆MomentSimBgColorHold入册 250→251；SZ216拆MomentSimKbSlashInsert入册 249→250；线N入册 MomentSimBgPopFlush+MomentEditorBg 247→249；合流 1.3.8 SZ216 拆 MomentHomeGridEmpty+线M MomentSimHomeGrid 入册 233→235（此前自验批入册 232→233）
+       if "MomentSettingsAdvanced.swift" in ln) != 264:  # fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册增一遍 260→261；线W入册 MomentSimKbEmptyTail+MomentSimWatchdog+MomentLibraryWatchdog+MomentEditorRunLayoutFill 251→255；SZ216拆MomentSimBgColorHold入册 250→251；SZ216拆MomentSimKbSlashInsert入册 249→250；线N入册 MomentSimBgPopFlush+MomentEditorBg 247→249；合流 1.3.8 SZ216 拆 MomentHomeGridEmpty+线M MomentSimHomeGrid 入册 233→235（此前自验批入册 232→233）
     ok = False
 if sum(1 for ln in sh_lines
        if '"$OUT/settings_advanced.o"' in ln) != 2:

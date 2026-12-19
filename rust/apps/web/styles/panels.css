@@ -354,7 +354,8 @@
 .export-chevron { padding-left: 4px; color: var(--color-placeholder-strong); font-size: var(--font-19); flex: none; }
 .export-note { flex: none; margin: 5px 4px 2px; padding: 9px 5px 2px; border-top: 0.5px solid var(--glass-overlay-border); color: var(--text-secondary); font-size: var(--font-10); line-height: 1.45; }
 /* 诊断页（日志 UI 按用户指示保持原样） */
-.diag-body { background: #111; color: #7cfc9a; border-radius: var(--radius-28); padding: 12px; font-family: var(--font-family-mono); font-size: 11px; line-height: 1.55; white-space: pre-wrap; word-break: break-all; max-height: 52vh; overflow-y: auto; overscroll-behavior: contain; }
+.diag-body { background: #111; color: #7cfc9a; border-radius: var(--radius-28); padding: 12px; font-family: var(--font-family-mono); font-size: 11px; line-height: 1.55; white-space: pre-wrap; word-break: break-all; max-height: 52vh; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.diag-body::-webkit-scrollbar { display: none; }
 /* 诊断页改版（2026-11-25，用户定案）：旧三钮操作区
    随按钮退役整块删除。根层底色/高
    度自组件内联样式收编至此（全局统一口径）；行/卡
@@ -546,11 +547,19 @@
    栏（左外观/技巧/关于、右数据，槽距 28），
    双列时联系行上下叠（标签上、邮箱下、完整
    不截断）；回收条目/手势卡/语言卡独立卡双
-   列网格（槽距 20/20/16）；顺序表单页（备份/
-   高级/天气）内容特性不适合双列、保持单列。
+   列网格（槽距 20/20/16）；备份页左主操作/
+   右历史、诊断页左设置+当天/右历史双列（线
+   AI，用户 2026-12-19 实报遗漏补齐，槽距
+   28 与 iOS 同谓词同下限）；高级页 Web 仅
+   诊断一入口、天气表单顺序单列（内容特性）。
    窄于阈值逐值单列。 */
 .page-content.cq { container-type: inline-size; }
 @container (min-width: 432px) {
+    .backup-groups, .diag-groups { display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; align-items: start; }
+    .backup-main, .backup-history, .diag-main, .diag-side { min-width: 0; }
+    .diag-side .page-gap { display: none; }
+    .diag-history-head { padding-top: 4px; }
+    .backup-history .backup-section-title { margin-top: 0; }
     .set-groups { display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; align-items: start; }
     .set-g-appearance { grid-column: 1; grid-row: 1; }
     .set-g-data { grid-column: 2; grid-row: 1 / span 3; }
