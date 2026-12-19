@@ -6312,7 +6312,7 @@ for n in ("max-width: var(--subpage-col); margin-inline: auto;",
           "body:has(.page-content) .editor-fab.left { left: max(calc((100vw - var(--subpage-col)) / 2 + 36px), env(safe-area-inset-left)); }",
           "width: var(--chrome-fab); height: var(--chrome-fab);"):
     if n not in pan: fail.append(f"panels 缺 {n}")
-if main.count("page-content-wide") != 4: fail.append("main.rs 宽列类 != 4（图片/日志视窗进出场）")
+if main.count("page-content-wide") != 6: fail.append("main.rs 宽列类 != 6（图片/诊断/日志视窗进出场，线AI 诊断页双列升宽档）")
 if rec.count("page-content-wide") != 2: fail.append("recycle.rs 宽列类 != 2")
 for n in ("fn log_subpage_layout","subpage layout tier=","Self::log_subpage_layout(target)","Self::log_subpage_layout(dest)"):
     if n not in main: fail.append(f"main.rs 缺 {n}")
