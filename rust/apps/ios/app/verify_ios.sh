@@ -128,6 +128,7 @@ cat MomentEditorBlockRow.swift \
   MomentEditorBlockRowDrag.swift \
   MomentEditorView.swift \
   MomentEditorViewPanels.swift \
+  MomentExportPanel.swift \
   MomentEditorViewContent.swift \
   MomentEditorCaretFollow.swift \
   MomentEditorHeader.swift \

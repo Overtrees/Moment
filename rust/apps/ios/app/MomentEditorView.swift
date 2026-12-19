@@ -416,14 +416,10 @@ struct EditorView: View {
         @Published var exportPanelH: CGFloat = 0
         /// 单文件 MD 体积引导（线 AO）：面板呈现时经 core 估算单源判定。
         @Published var exportMdRecommendBundle = false
-        /// 导出子面板（线 AS，系统 sheet）：0 无、
-        /// 1 Markdown、2 HTML；形态默认随引导
-        /// （超阈值资产包），用户改选记 formUser。
+        /// 导出子面板（线 AS）：0 无、1 MD、2 HTML；形态默认随引导。
         @Published var exportSheetKind = 0
         @Published var exportMdFormBundle = false
         @Published var exportMdFormUser = false
-        /// 选项面重绘戳（偏好为 UserDefaults 单
-        /// 源，sheet 内切换后自增触发重绘）。
         @Published var exportOptsStamp = 0
         /// ••• 菜单面板帧（window 坐标，GeometryReader 回写量测通道）：自检 menuPanel 面 frame 来源（U1）。
         var menuPanelFrame: CGRect? = nil
@@ -859,11 +855,9 @@ struct EditorView: View {
             Button(Lang.t("action.cancel"), role: .cancel) {}
         }
         .sheet(isPresented: Binding(
-            get: { ui.showAvatarPicker },
-            set: { ui.showAvatarPicker = $0 })) {
+            get: { ui.showAvatarPicker }, set: { ui.showAvatarPicker = $0 })) {
             PhotoPicker { data, _ in
-                // 统一转 JPEG data URL 存 avatars 通道
-                // （与 Web 文件直读形同为 data URL）。
+                // 统一转 JPEG data URL 存 avatars 通道。
                 if let img = UIImage(data: data),
                    let jpg = img.jpegData(
                     compressionQuality: 0.85) {
@@ -914,12 +908,10 @@ struct EditorView: View {
             .ignoresSafeArea()
         }
         .sheet(isPresented: Binding(
-            get: { editor.showReplacePicker },
-            set: { editor.showReplacePicker = $0 })) {
+            get: { editor.showReplacePicker }, set: { editor.showReplacePicker = $0 })) {
             PhotoPicker { data, pname in
                 guard let fid = editor.library
-                    .storeAttachment(
-                        data, name: pname)
+                    .storeAttachment(data, name: pname)
                 else {
                     DiagLog.shared.log(.error,
                         "换图未生效（附件入店失败）")
@@ -930,8 +922,7 @@ struct EditorView: View {
             .ignoresSafeArea()
         }
         // B-06（m-05）：系统 sheet 唤起前清斜杠会
-        // 话——Web openSlashImage/openSlashGallery
-        // 在 input.click 前 closeMenu；原生 sheet
+        // 话（Web 同口径 closeMenu）
         // 关闭后焦点回文本视图重跑 updateSlash，
         // 陈旧会话令面板在选图返回后复现（幽灵面
         // 板）。三 sheet 呈现真值任一转真即清面板

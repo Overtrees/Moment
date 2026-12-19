@@ -14,7 +14,10 @@ extension ListView {
         NavigationStack {
             Form {
                 if multiSelect.sheetStage == .mdOptions {
-                    Section(Lang.t("export.form_title")) {
+                    Group {
+                    Text(Lang.t("export.form_title"))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
                         Picker(
                             Lang.t("export.form_title"),
                             selection: Binding(
@@ -42,7 +45,10 @@ extension ListView {
                         }
                     }
                 }
-                Section(Lang.t("export.compress")) {
+                Group {
+                    Text(Lang.t("export.compress"))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
                     Picker(
                         Lang.t("export.compress"),
                         selection: Binding(
@@ -89,7 +95,7 @@ extension ListView {
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
-                Section {
+                Group {
                     Button(Lang.t("export.go")) {
                         multiExportOptionsGo()
                     }

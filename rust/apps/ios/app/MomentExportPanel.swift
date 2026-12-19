@@ -131,7 +131,10 @@ extension EditorView {
         NavigationStack {
             Form {
                 if ui.exportSheetKind == 1 {
-                    Section(Lang.t("export.form_title")) {
+                    Group {
+                    Text(Lang.t("export.form_title"))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
                         Picker(
                             Lang.t("export.form_title"),
                             selection: Binding(
@@ -159,7 +162,10 @@ extension EditorView {
                         }
                     }
                 }
-                Section(Lang.t("export.compress")) {
+                Group {
+                    Text(Lang.t("export.compress"))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
                     Picker(
                         Lang.t("export.compress"),
                         selection: Binding(
@@ -206,7 +212,7 @@ extension EditorView {
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
-                Section {
+                Group {
                     Button(Lang.t("export.go")) {
                         exportSheetGo()
                     }

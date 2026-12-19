@@ -824,38 +824,34 @@ extension BridgeExportProbe {
         imageOptionChecks(ck: ck)
     }
 
-    /// 图片压缩面（线 AS）：真 JPEG 夹具（系统
-    /// 编码的渐变+噪声图）经真导出链——行为
-    /// 锁：关时逐字节等价、体积优先 WebP 更
-    /// 小且行长有界、高保真尺寸等价、资产包
-    /// .webp 扩展名、HTML 默认（PDF 出口同面）
-    /// 恒原图。
+    /// 图片压缩面（线 AS）：真 JPEG 夹具经真
+    /// 导出链——关时逐字节等价、体积优先
+    /// WebP 更小且行长有界、高保真尺寸等价、
+    /// 资产包 .webp 扩展名、HTML 默认（PDF
+    /// 出口同面）恒原图。
     static func imageOptionChecks(
         ck: (String, Bool, String) -> Void) {
         let size = CGSize(width: 1200, height: 800)
         let img = UIGraphicsImageRenderer(size: size)
             .image { rc in
                 for y in stride(from: 0, to: 800, by: 8) {
-                    let c = UIColor(
-                        red: CGFloat(y) / 800,
+                    UIColor(red: CGFloat(y) / 800,
                         green: 0.45,
                         blue: 1 - CGFloat(y) / 800,
-                        alpha: 1)
-                    c.setFill()
-                    rc.fill(CGRect(
-                        x: 0, y: CGFloat(y),
+                        alpha: 1).setFill()
+                    rc.fill(CGRect(x: 0, y: CGFloat(y),
                         width: 1200, height: 8))
                 }
                 var seed: UInt64 = 42
                 for _ in 0..<4000 {
                     seed = seed &* 6364136223846793005
                         &+ 1442695040888963407
-                    let x = CGFloat(seed % 1200)
-                    let y = CGFloat((seed >> 20) % 800)
                     UIColor(white: CGFloat(seed % 100)
                         / 100, alpha: 0.5).setFill()
-                    rc.fill(CGRect(x: x, y: y,
-                                   width: 3, height: 3))
+                    rc.fill(CGRect(
+                        x: CGFloat(seed % 1200),
+                        y: CGFloat((seed >> 20) % 800),
+                        width: 3, height: 3))
                 }
             }
         guard let jpeg = img.jpegData(
@@ -883,15 +879,14 @@ extension BridgeExportProbe {
             langCode: ctx.langCode)
         let off = ExportMarkdown.document(ctx: ctx)
         let offExplicit = ExportMarkdown.document(
-            ctx: ctx,
-            optionsJSON: "{\"tier\":\"off\",\"format\":\"jpeg\"}")
+            ctx: ctx, optionsJSON:
+            "{\"tier\":\"off\",\"format\":\"jpeg\"}")
         ck("img_opt_off_identical", off == offExplicit
-            && off.contains(jpeg.base64EncodedString()
-                .prefix(64)),
+            && off.contains(jpeg.base64EncodedString().prefix(64)),
            "bytes=\(off.utf8.count)")
         let compact = ExportMarkdown.document(
-            ctx: ctx,
-            optionsJSON: "{\"tier\":\"compact\",\"format\":\"webp\"}")
+            ctx: ctx, optionsJSON:
+            "{\"tier\":\"compact\",\"format\":\"webp\"}")
         let cMax = compact.split(separator: "\n")
             .map(\.count).max() ?? 0
         ck("img_opt_compact_webp",
@@ -906,16 +901,12 @@ extension BridgeExportProbe {
             highURL.dropFirst(
                 "data:image/jpeg;base64,".count)))
         let highImg = highData.flatMap { UIImage(data: $0) }
-        // 高保真行为锁：像素尺寸与源等价（不缩
-        // 放；认 cgImage 像素面，UIImage.size 随
-        // scale 元数据漂移不作判据）、体积不涨
-        // （重编码不更小保留原图，PSNR 锁在
-        // core 测试面）。
+        // 高保真行为锁：像素尺寸与源等价（认
+        // cgImage 像素面）、体积不涨（PSNR 锁
+        // 在 core 测试面）。
         let srcImg = UIImage(data: jpeg)
-        let dimsEq = highImg?.cgImage?.width
-            == srcImg?.cgImage?.width
-            && highImg?.cgImage?.height
-                == srcImg?.cgImage?.height
+        let dimsEq = highImg?.cgImage?.width == srcImg?.cgImage?.width
+            && highImg?.cgImage?.height == srcImg?.cgImage?.height
         ck("img_opt_high_dims",
            dimsEq
                && (highData?.count ?? Int.max) <= jpeg.count,
@@ -927,15 +918,13 @@ extension BridgeExportProbe {
            bundle?.assets.first?.path.hasSuffix(".webp")
                == true,
            "path=\(bundle?.assets.first?.path ?? "-")")
-        // PDF 出口同面（ExportHtml.document 缺省
-        // 关）：恒原图保真；HTML 分享面传选项才压。
+        // PDF 出口同面（缺省关）：恒原图保真。
         let pdfFace = ExportHtml.document(ctx: ctx)
         let htmlFace = ExportHtml.document(
-            ctx: ctx,
-            imageOptionsJSON: "{\"tier\":\"compact\",\"format\":\"webp\"}")
+            ctx: ctx, imageOptionsJSON:
+            "{\"tier\":\"compact\",\"format\":\"webp\"}")
         ck("img_opt_pdf_fidelity",
-           pdfFace.contains(jpeg.base64EncodedString()
-                .prefix(64))
+           pdfFace.contains(jpeg.base64EncodedString().prefix(64))
                && !pdfFace.contains("data:image/webp")
                && htmlFace.contains("data:image/webp"),
            "pdfBytes=\(pdfFace.utf8.count)")
