@@ -4,3 +4,8 @@
 # 2026-12-07 存量 4 红根治批：bridge_input/canvas_focus/
 # slash_anchor/b_group 全修绿删行（账见
 # docs/reports/fix_known_red_20261207.md），现无登记红。
+# 2026-12-19 线 AQ 登记：probe_idb_split 本机 WebKit
+# 环境红（前一生产归档 112719268b 与现行 72438a7ffc
+# 双跑同红 FAILED 7/Timeout，AI 报告已记 WebKit EGL
+# 不可用），非产品回归；环境修复后删行。
+probe_idb_split.mjs
