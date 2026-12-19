@@ -28,7 +28,6 @@ opt-level = "s"
 # 提速；strip 保留（与 check-macho 的符号核查口径另行处理）。
 [profile.ios]
 inherits = "release"
-opt-level = "s"
 lto = false
 codegen-units = 16
 
