@@ -891,9 +891,11 @@ final class DrawGeoStageRunner {
     private var todoCtlDone = false
 
     func run(ck: @escaping (String, Bool, String) -> Void,
+             progress: @escaping (String) -> Void,
              done: @escaping () -> Void) {
         let geoCtx = BridgeExportProbe
             .makeGeoContext()
+        progress("draw-geo-band")
         let m1 = PdfDrawMaker()
         maker = m1
         m1.make(ctx: geoCtx,
@@ -907,6 +909,7 @@ final class DrawGeoStageRunner {
                 }, ctx: geoCtx, ck: ck)
             let ctlCtx = BridgeExportProbe
                 .makeDrawGeoControlContext()
+            progress("draw-geo-control")
             let m2 = PdfDrawMaker()
             self.maker = m2
             m2.make(ctx: ctlCtx,
@@ -923,6 +926,7 @@ final class DrawGeoStageRunner {
                 // 直绘一册、待办量测须报无行。
                 let ntCtx = BridgeExportProbe
                     .makeGeoNoTodoContext()
+                progress("draw-geo-notodo")
                 let m3 = PdfDrawMaker()
                 self.maker = m3
                 m3.make(ctx: ntCtx,

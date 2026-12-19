@@ -333,6 +333,23 @@ enum BridgeExportProbe {
         var renderInfo: [String: Int] = [:]
         var renderInfoLong: [String: Int] = [:]
         var renderInfoBg: [String: Int] = [:]
+        // 串行制链可观测性（191 固定包定因）：
+        // 阶段推进与主 PDF 字节独立留账，看门狗
+        // 超时只判未达阶段，不再把已制成主 PDF
+        // 误报为 bytes=0。阶段行锁 L1 决策
+        // 「探针卡在哪一制」，带 src 分面。
+        let probeStart = Date()
+        var mainPdfBytes = 0
+        var probeStage = "start"
+        var probeStageAt = probeStart
+        func markStage(_ stage: String) {
+            probeStage = stage
+            probeStageAt = Date()
+            DiagLog.shared.log(.info,
+                "EXPORT probe stage=\(stage) "
+                    + "elapsedMs=\(Int(Date().timeIntervalSince(probeStart) * 1000)) "
+                    + "src=export-probe")
+        }
         func payload(pdfBytes: Int) -> [String: Any] {
             ck("pdf_made", pdfBytes > 1000,
                "bytes=\(pdfBytes)")
@@ -342,7 +359,10 @@ enum BridgeExportProbe {
             DiagLog.shared.log(
                 failed.isEmpty ? .info : .error,
                 "EXPORT probe checks=\(checks.count) "
-                    + "failed=\(failed.count)")
+                    + "failed=\(failed.count) "
+                    + "stage=\(probeStage) "
+                    + "elapsedMs=\(Int(Date().timeIntervalSince(probeStart) * 1000)) "
+                    + "src=export-probe")
             var out: [String: Any] = [
                 "checks": checks,
                 "passed": checks.count - failed.count,
@@ -354,6 +374,10 @@ enum BridgeExportProbe {
             out["renderInfo"] = renderInfo
             out["renderInfoLong"] = renderInfoLong
             out["renderInfoBg"] = renderInfoBg
+            out["probeStage"] = probeStage
+            out["probeElapsedMs"] = Int(
+                Date().timeIntervalSince(probeStart)
+                    * 1000)
             return out
         }
         // 内容级检查只跑一次（实制完成与超时兜底
@@ -363,6 +387,7 @@ enum BridgeExportProbe {
         let runPdfChecks: (Data?) -> Void = { data in
             guard !pdfChecked else { return }
             pdfChecked = true
+            mainPdfBytes = data?.count ?? 0
             pdfContentChecks(data: data, ctx: ctx, ck: ck)
         }
         var longChecked = false
@@ -419,6 +444,7 @@ enum BridgeExportProbe {
             guard idx < bgShortVariants.count
             else { done(); return }
             let variant = bgShortVariants[idx]
+            markStage("bg-short-\(variant)")
             let m = PdfMaker()
             retainedMaker = m
             m.make(html: ExportHtml.document(
@@ -457,6 +483,7 @@ enum BridgeExportProbe {
         }
         func runPaperNarrowStage(
             done: @escaping () -> Void) {
+            markStage("paper-narrow")
             let m = PdfMaker()
             retainedMaker = m
             let html = ExportHtml.document(
@@ -510,6 +537,7 @@ enum BridgeExportProbe {
         }
         func runMergedStage(
             done: @escaping () -> Void) {
+            markStage("merged")
             let m = PdfMaker()
             retainedMaker = m
             m.make(html: ExportHtml.mergedDocument(
@@ -592,6 +620,7 @@ enum BridgeExportProbe {
                 return
             }
             htmlGeoChecked = true
+            markStage("html-geo")
             htmlGeoChecks(
                 htmlSingle: ExportHtml.document(
                     ctx: makeGeoContext()),
@@ -606,6 +635,7 @@ enum BridgeExportProbe {
         }
         func runGeoStage(
             done: @escaping () -> Void) {
+            markStage("geo-single")
             let m1 = PdfMaker()
             retainedMaker = m1
             m1.make(html: ExportHtml.document(
@@ -615,6 +645,7 @@ enum BridgeExportProbe {
                 runGeoPdf("single", url.flatMap {
                     try? Data(contentsOf: $0)
                 })
+                markStage("geo-columns")
                 let m2 = PdfMaker()
                 retainedMaker = m2
                 m2.make(html: ExportHtml.document(
@@ -626,6 +657,7 @@ enum BridgeExportProbe {
                     runGeoPdf("columns", url.flatMap {
                         try? Data(contentsOf: $0)
                     })
+                    markStage("geo-narrow")
                     let m3 = PdfMaker()
                     retainedMaker = m3
                     m3.make(html: geoNarrowHtml(
@@ -642,6 +674,7 @@ enum BridgeExportProbe {
                         // export_todo_inset）：
                         // 无待办几何夹具同链一
                         // 册、待办量测须报无行。
+                        markStage("geo-notodo")
                         let m4 = PdfMaker()
                         retainedMaker = m4
                         m4.make(html:
@@ -677,6 +710,7 @@ enum BridgeExportProbe {
                 return
             }
             htmlFillChecked = true
+            markStage("html-fill")
             htmlBgFillChecks(
                 htmlColor: ExportHtml.document(
                     ctx: makeBgShortContext("light")),
@@ -699,6 +733,7 @@ enum BridgeExportProbe {
                           "settleTicks": ticks]
         }
         DispatchQueue.main.async {
+            markStage("main-pdf")
             maker.make(html: pdfHtml,
                        fileName: "export-probe.pdf") { url in
                 let data = url.flatMap {
@@ -712,6 +747,7 @@ enum BridgeExportProbe {
                 // size。同趟第二制以长夹具走同一
                 // PdfMaker 链，落定等待与长纸面同
                 // 被覆盖，检查落 pdf_long_* 三项。
+                markStage("long-pdf")
                 let longMaker = PdfMaker()
                 retainedMaker = longMaker
                 longMaker.onRenderInfo = { pages, ticks in
@@ -735,6 +771,7 @@ enum BridgeExportProbe {
                     // 报），pdf_bgimg_* 以页底与右
                     // 缘像素采样断言全页覆盖；无背
                     // 景的长夹具同趟作负对照。
+                    markStage("bg-tall")
                     let bgMaker = PdfMaker()
                     retainedMaker = bgMaker
                     // 背景制渲染读数（fix_pdf_
@@ -770,6 +807,7 @@ enum BridgeExportProbe {
                                 // 具经 PdfDrawMaker
                                 // 直绘——与打印面分
                                 // 立判读。
+                                markStage("draw")
                                 let drawMaker =
                                     PdfDrawMaker()
                                 retainedDrawMaker =
@@ -788,7 +826,10 @@ enum BridgeExportProbe {
                                         }
                                     runDrawChecks(ddata)
                                     drawGeoRunner.run(
-                                        ck: ck) {
+                                        ck: ck,
+                                        progress: {
+                                            markStage($0)
+                                        }) {
                                         runHtmlFillStage {
                                             finish(payload(
                                                 pdfBytes:
@@ -805,13 +846,15 @@ enum BridgeExportProbe {
                 }
             }
         }
-        // 总超时兜底（fail-closed 不变）：模拟器
-        // 串行链（14 制）实测超 60s（线 Y 首跑
-        // 81s 完成、后段被兜底误杀成 no-pdf/
-        // no-measure 簇红），界放宽至 240s 仍有
-        // 界，真挂死仍按 nil 落红。
-        DispatchQueue.main.asyncAfter(
-            deadline: .now() + 240) {
+        // 分段看门狗（fail-closed 不变）：191
+        // 固定包串行链已扩至 140 项检查，旧
+        // 240s 总界在慢 runner 上误杀尾部阶段并
+        // 把已制成主 PDF 误报 bytes=0。现以
+        // 阶段推进为据：总界 480s（景预算 600s
+        // 内留启动与收尾余量）、单阶段 300s 无
+        // 推进判停滞；每 30s 检查、阶段龄 ≥60s
+        // 记等待行，真挂死仍按 nil 落红。
+        func failClosedTimeout() {
             runPdfChecks(nil)
             runLongPdfChecks(nil)
             runBgTallChecks(nil)
@@ -829,8 +872,39 @@ enum BridgeExportProbe {
             runDrawChecks(nil)
             drawGeoRunner.failClosed(ck: ck)
             failHtmlFill()
-            finish(payload(pdfBytes: 0))
+            finish(payload(pdfBytes: mainPdfBytes))
         }
+        var watchdogTick: (() -> Void)?
+        watchdogTick = {
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 30) {
+                guard !finished else { return }
+                let elapsed = Date()
+                    .timeIntervalSince(probeStart)
+                let stageAge = Date()
+                    .timeIntervalSince(probeStageAt)
+                if elapsed >= 480 || stageAge >= 300 {
+                    DiagLog.shared.log(.error,
+                        "EXPORT probe timeout "
+                            + "stage=\(probeStage) "
+                            + "elapsedMs=\(Int(elapsed * 1000)) "
+                            + "stageAgeMs=\(Int(stageAge * 1000)) "
+                            + "src=export-probe")
+                    failClosedTimeout()
+                    return
+                }
+                if stageAge >= 60 {
+                    DiagLog.shared.log(.info,
+                        "EXPORT probe waiting "
+                            + "stage=\(probeStage) "
+                            + "elapsedMs=\(Int(elapsed * 1000)) "
+                            + "stageAgeMs=\(Int(stageAge * 1000)) "
+                            + "src=export-probe")
+                }
+                watchdogTick?()
+            }
+        }
+        watchdogTick?()
     }
 
 }
@@ -844,142 +918,4 @@ enum BridgeExportProbe {
 /// （本文件体量锁余量收口，fix_pdf_content_
 /// inset）。
 
-
-// ── PDF 失败支桥路探针（diag-gap S1）：受控注入
-// PdfFailInject，经真链失败出口断言三条决策行
-// （create / nav / draw）。负对照：未注入时同
-// 窗口内不得新出这三条失败前缀。不动 export_
-// probe 成功面既有判据与计数。
-enum BridgeExportFailProbe {
-    private static var retainedMaker: PdfMaker?
-    private static var retainedDrawMaker: PdfDrawMaker?
-
-    static func run(
-        completion: @escaping ([String: Any]) -> Void) {
-        var checks: [[String: Any]] = []
-        func ck(_ name: String, _ pass: Bool,
-                _ detail: String = "") {
-            checks.append(["name": name, "pass": pass,
-                           "detail": detail])
-        }
-        func marker(_ tag: String) -> String {
-            let m = "EXPORT failprobe \(tag) "
-                + String(Int(Date().timeIntervalSince1970
-                    * 1000))
-            DiagLog.shared.log(.info, m)
-            return m
-        }
-        func after(_ mark: String,
-                   contains needle: String) -> Bool {
-            DiagLog.shared.loadIfNeeded()
-            let entries = DiagLog.shared.today
-            guard let idx = entries.lastIndex(where: {
-                $0.text == mark || $0.text.contains(mark)
-            }) else { return false }
-            let start = entries.index(after: idx)
-            return entries[start...].contains {
-                $0.text.contains(needle)
-            }
-        }
-        func finish() {
-            PdfFailInject.clear()
-            retainedMaker = nil
-            retainedDrawMaker = nil
-            let failed = checks.filter {
-                ($0["pass"] as? Bool) == false
-            }
-            DiagLog.shared.log(
-                failed.isEmpty ? .info : .error,
-                "EXPORT failprobe checks=\(checks.count) "
-                    + "failed=\(failed.count)")
-            completion([
-                "checks": checks,
-                "passed": checks.count - failed.count,
-                "failed": failed.count,
-            ])
-        }
-
-        // ── 负对照：武装后直接 take 消费、不经
-        // 导出出口——三条失败前缀不得新出；另验
-        // 未武装时 take* 皆空。
-        PdfFailInject.clear()
-        ck("fail_neg_take_idle_create",
-           PdfFailInject.takeCreateReason() == nil)
-        ck("fail_neg_take_idle_nav",
-           !PdfFailInject.takeNav())
-        ck("fail_neg_take_idle_draw",
-           !PdfFailInject.takeDraw())
-        PdfFailInject.arm(.createZeroPages)
-        _ = PdfFailInject.takeCreateReason()
-        PdfFailInject.arm(.nav)
-        _ = PdfFailInject.takeNav()
-        PdfFailInject.arm(.draw)
-        _ = PdfFailInject.takeDraw()
-        let mNeg = marker("neg")
-        ck("fail_neg_create",
-           !after(mNeg, contains: "PDF make create failed"),
-           "consumed inject must not log create")
-        ck("fail_neg_nav",
-           !after(mNeg, contains: "PDF make nav failed"),
-           "consumed inject must not log nav")
-        ck("fail_neg_draw",
-           !after(mNeg, contains: "PDF draw failed"),
-           "consumed inject must not log draw")
-
-        // ── create failed（zero pages）──
-        let mCreate = marker("create")
-        PdfFailInject.arm(.createZeroPages)
-        let makerCreate = PdfMaker()
-        retainedMaker = makerCreate
-        makerCreate.make(
-            html: "<html><body>x</body></html>",
-            fileName: "export-fail-create.pdf") { _ in
-            ck("fail_create_zero_pages",
-               after(mCreate,
-                     contains: "PDF make create failed: zero pages"),
-               "expect create failed zero pages")
-            PdfFailInject.clear()
-
-            // ── nav failed ──
-            let mNav = marker("nav")
-            PdfFailInject.arm(.nav)
-            let makerNav = PdfMaker()
-            retainedMaker = makerNav
-            makerNav.make(
-                html: "<html><body>y</body></html>",
-                fileName: "export-fail-nav.pdf") { _ in
-                ck("fail_nav",
-                   after(mNav,
-                         contains: "PDF make nav failed"),
-                   "expect nav failed")
-                PdfFailInject.clear()
-
-                // ── draw failed ──
-                let mDraw = marker("draw")
-                PdfFailInject.arm(.draw)
-                let ctx = BridgeExportProbe.makeContext(
-                    avatar: nil)
-                let drawMaker = PdfDrawMaker()
-                retainedDrawMaker = drawMaker
-                drawMaker.make(
-                    ctx: ctx,
-                    fileName: "export-fail-draw.pdf") { url in
-                    ck("fail_draw",
-                       after(mDraw,
-                             contains: "PDF draw failed"),
-                       "expect draw failed url=\(String(describing: url))")
-                    // 负对照续：注入已清，inject
-                    // 原因字面不得再出现。
-                    let mPost = marker("post")
-                    PdfFailInject.clear()
-                    ck("fail_neg_draw_inject_cleared",
-                       !after(mPost,
-                              contains: "PDF draw failed: inject"),
-                       "inject reason must not linger")
-                    finish()
-                }
-            }
-        }
-    }
-}
 #endif

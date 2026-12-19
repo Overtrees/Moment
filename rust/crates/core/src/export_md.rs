@@ -608,14 +608,12 @@ fn block_md(node: &Value, ctx: &Ctx) -> String {
             }
             out
         }
-        "image" => {
-            let fid = file_id(node);
-            ctx.export_image(
-                fid.and_then(|id| ctx.files.get(id)),
-                fid.and_then(|id| ctx.att_names.get(id))
-                    .map(String::as_str),
-            )
-        }
+        // 块级图片与原子图片共用同一图片链：
+        // 文件 → URL 白名单 → 本地化占位。旧块臂
+        // 只认 fileId，存量 URL 图片块在单文件与
+        // 资产包两出口都会丢图出占位（191 固定包
+        // md_bundle_url_kept 定因）。
+        "image" => image_node_md(node, ctx),
         "gallery" => gallery_md(node, ctx),
         "attachment" => {
             let fid = file_id(node);
@@ -1009,11 +1007,11 @@ fn sole_atom<'a>(node: &'a Value) -> Option<&'a Value> {
     atom
 }
 
-/// 原子图片式（image 原子与图文行共用链）：文件
-/// → URL 白名单 → 本地化占位，与块级图片臂同序；
+/// 图片节点式（块级 image、image 原子与图文行
+/// 共用链）：文件 → URL 白名单 → 本地化占位；
 /// caption 在位作 alt（编辑面说明字不丢、转义
 /// 走 md_alt 单源）。
-fn atom_image_md(node: &Value, ctx: &Ctx) -> String {
+fn image_node_md(node: &Value, ctx: &Ctx) -> String {
     let fid = file_id(node);
     let caption = top_str(node, "caption")
         .filter(|c| !c.trim().is_empty())
@@ -1134,7 +1132,7 @@ fn block_atom_md(node: &Value, ctx: &Ctx) -> String {
             }
         }
         "divider" => "---".to_string(),
-        "image" => atom_image_md(node, ctx),
+        "image" => image_node_md(node, ctx),
         "gallery" => gallery_md(node, ctx),
         "imageTextRow" => card_block_md(node, ctx),
         _ => block_inline_md(node, ctx),
@@ -1271,10 +1269,10 @@ fn inline_atom_md(node: &Value, ctx: &Ctx) -> String {
             }
         }
         "divider" => "—".to_string(),
-        "image" => atom_image_md(node, ctx),
+        "image" => image_node_md(node, ctx),
         "gallery" => gallery_md(node, ctx).replace('\n', " "),
         "imageTextRow" => {
-            let img = atom_image_md(node, ctx);
+            let img = image_node_md(node, ctx);
             let caption = plain_text(node);
             let caption = caption.trim();
             if caption.is_empty() {
@@ -2066,6 +2064,8 @@ mod tests {
             {"type":"image","attrs":{"fileId":"img1"}},
             {"type":"image","attrs":{"fileId":"gone"}},
             {"type":"image","attrs":{"fileId":""}},
+            {"type":"image","attrs":{"url":"https://example.com/block.png"}},
+            {"type":"image","attrs":{"url":"javascript:alert(1)"}},
             {"type":"gallery","attrs":{"items":[
                 {"fileId":"img1"},
                 {"url":"https://x.y/a b.png"},
@@ -2091,6 +2091,7 @@ mod tests {
             md,
             "<img src=\"data:image/png;base64,AAA=\" alt=\"图[1].png\">\n\n\
              [图片：丢图.png]\n\n[图片]\n\n\
+             ![图片](https://example.com/block.png)\n\n[图片]\n\n\
              <img src=\"data:image/png;base64,AAA=\" alt=\"图[1].png\">\n\
              ![图片](https://x.y/a%20b.png)\n[图片：图片]\n\n\
              <img src=\"data:image/png;base64,AAA=\" alt=\"图[1].png\">\n\n\
@@ -2572,6 +2573,7 @@ mod tests {
         );
         let doc = json!([
             {"type":"image","attrs":{"fileId":"f1"}},
+            {"type":"image","attrs":{"url":"https://example.com/block.png"}},
             {"type":"gallery","attrs":{"items":[{"fileId":"f1"},{"url":"https://example.com/y.png"}]}},
             {"type":"image","attrs":{"fileId":"bad"}},
             {"type":"paragraph","children":[{"text":src_text}]}
@@ -2596,7 +2598,9 @@ mod tests {
         assert!(!bundle.markdown.contains("data:image/png;base64,iVBORw0KGgo") || bundle.markdown.matches("data:image/png").count() == 2, "{}", bundle.markdown);
         // 坏 data 出占位、不产悬空引用。
         assert!(bundle.markdown.contains("[图片：坏图.png]"), "{}", bundle.markdown);
-        // URL 图保留。
+        // URL 图保留（块级 image 与 gallery 同链；
+        // 191 固定包 md_bundle_url_kept 定因）。
+        assert!(bundle.markdown.contains("https://example.com/block.png"));
         assert!(bundle.markdown.contains("https://example.com/y.png"));
         // 源文本：正文 data 图外部化，行内代码与围栏内保留原文。
         assert!(bundle.markdown.contains(&format!("![源]({path})")), "{}", bundle.markdown);

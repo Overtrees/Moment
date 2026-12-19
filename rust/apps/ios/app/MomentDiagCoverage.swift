@@ -871,6 +871,7 @@ enum DiagCoverage {
                     "MomentBridgeExportProbePdf.swift",
                     "MomentBridgeExportProbeBg.swift",
                     "MomentBridgeExportProbePixel.swift",
+                    "MomentBridgeExportFailProbe.swift",
                     "MomentExportPdfDraw.swift",
                     "MomentExportPdfDrawBlocks.swift",
                     "MomentExportPdfDrawFlow.swift",
@@ -906,7 +907,7 @@ enum DiagCoverage {
                        "EXPORT pdf render", "EXPORT bg",
                        "EXPORT bg missing",
                        "PDF draw failed", "EXPORT md core rejected inject", "EXPORT md inject serialize failed", "EXPORT md bundle core rejected inject", "EXPORT md bundle inject serialize failed", "EXPORT md bundle asset decode failed", "EXPORT pdf route=fallback reason=empty-ctxs", "EXPORT pdf route=fallback-draw reason=print-failed", "EXPORT pdf split fallback reason=segment-js segments=", "EXPORT share preview fallback reason="],
-            mcp: "diag:PDF make; tool:export_probe; tool:export_fail_probe", srcExempt: ["EXPORT probe checks=|探针/测试驱动结果汇总行，非产品决策行", "EXPORT failprobe checks=|探针/测试驱动结果汇总行，非产品决策行"]),
+            mcp: "diag:PDF make; tool:export_probe; tool:export_fail_probe", srcExempt: ["EXPORT failprobe checks=|探针/测试驱动结果汇总行，非产品决策行"]),
         DiagCoverageEntry(
             module: "video",
             files: ["MomentVideoViews.swift"],

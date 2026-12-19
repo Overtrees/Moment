@@ -88,11 +88,12 @@ extension ListView {
         // 靶行移出屏外，程序化回落至阶段 1
         // 同偏移（360）使靶发布成立；阶段 8
         // 判读仍走真左滑与 Diag 计数。
-        func scrollGridHome() {
+        func largestGridScrollView()
+            -> UIScrollView? {
             guard let win = UIApplication.shared
                 .windows.first(where: {
                     $0.isKeyWindow
-                }) else { return }
+                }) else { return nil }
             var best: UIScrollView?
             var bestArea: CGFloat = -1
             func visit(_ v: UIView) {
@@ -107,10 +108,16 @@ extension ListView {
                 for s in v.subviews { visit(s) }
             }
             visit(win)
+            return best
+        }
+        func scrollGridHome() {
             // 先以当前偏移落定杀惯性（减速中直
             // 接改偏移会保留速度、停设后偏移
-            // 回升），再回落 360。
-            if let sv = best {
+            // 回升），再回落 360 把靶行带回帧
+            // 通道范围；全可见落位由发布门
+            // scrollGridTargetIntoView 按实测
+            // 帧收口，不认固定偏移自证。
+            if let sv = largestGridScrollView() {
                 sv.setContentOffset(
                     sv.contentOffset,
                     animated: false)
@@ -118,6 +125,46 @@ extension ListView {
                     CGPoint(x: 0, y: 360),
                     animated: false)
             }
+        }
+        // 靶卡滚入全可见（191 定因）：固定偏移
+        // 360 下首行卡心 y=43、卡顶出屏，揭示
+        // 圆钮上钮被屏顶裁切致像素圆度门假红；
+        // 发布前按实测帧把卡面完整滚入顶/底
+        // 界内（帧为窗口坐标，偏移增量与帧
+        // 位移同量），钳制认滚动视图真实可达
+        // 域。落位后帧变化重置稳定计数，发布
+        // 仍认落定帧。
+        func scrollGridTargetIntoView(
+            frame f: CGRect, top: CGFloat,
+            bottom: CGFloat) {
+            guard let sv = largestGridScrollView()
+            else { return }
+            var delta: CGFloat = 0
+            if f.minY < top {
+                delta = f.minY - (top + 8)
+            } else if f.maxY > bottom {
+                delta = f.maxY - (bottom - 8)
+            }
+            guard abs(delta) > 0.5 else { return }
+            let minY = -sv.adjustedContentInset.top
+            let maxY = max(minY,
+                sv.contentSize.height
+                    - sv.bounds.height
+                    + sv.adjustedContentInset.bottom)
+            let targetY = min(max(
+                sv.contentOffset.y + delta, minY),
+                maxY)
+            sv.setContentOffset(
+                sv.contentOffset, animated: false)
+            sv.setContentOffset(
+                CGPoint(x: 0, y: targetY),
+                animated: false)
+            DiagLog.shared.log(.info,
+                "SIM gridswipe scroll phase="
+                + "\(phase) to=\(Int(targetY))"
+                + " minY=\(Int(f.minY))"
+                + " maxY=\(Int(f.maxY))"
+                + " src=sim-gridswipe")
         }
         // 回弹逐试扫描：Diag 有序序列中找
         // axis=1 id=sim-many-0 行，其后首个
@@ -424,12 +471,16 @@ extension ListView {
                             + " PASS")
                     }
                 case 8:
-                    // 全程逐轮滚回复位：阶段 7 上滚
-                    // 惯性速度在减速中保留、停设后
-                    // 偏移回升至靶行离屏；逐轮回落
-                    // 360 直至互斥推进（偏移已在
-                    // 360 时落定无变化、不误收揭示）。
-                    scrollGridHome()
+                    // 靶帧缺失时逐轮回落 360 把靶
+                    // 行带回帧通道（阶段 7 上滚惯
+                    // 性可使靶行离屏无帧）；帧在位
+                    // 后全可见落位归发布门按实测
+                    // 帧滚动，不再逐轮钉 360 与落
+                    // 位滚动互搏。
+                    if rowFrameStore
+                        .frames[targetId()] == nil {
+                        scrollGridHome()
+                    }
                     // 互斥判读认 B 靶后的新事件：
                     // 历史 open 计数（阶段 7 重开）
                     // 不得冒充互斥开卡 3。
@@ -565,47 +616,68 @@ extension ListView {
                         .windows.first(where: {
                             $0.isKeyWindow
                         })?.bounds ?? .zero
-                    // B 靶认部分可见：惯性落定后靶
-                    // 卡中心可贴近顶边（仍在卡面
-                    // 内可滑），不滚回误收卡 2 揭示。
-                    // 发布门认顶遮挡实况（191 定
-                    // 性）：旧魔法值 60 与横屏顶遮
-                    // 挡无关（竖栏形态顶无遮挡、
-                    // 网格顶垫 20），滚动偏移使靶
-                    // 心贴 60 时恒不发布致超时假
-                    // 红；改认安全区顶+网格顶垫
-                    // 20，并要求卡面下缘露出 ≥40
-                    // 可起手。门阻时记决策行可读。
+                    // 发布门认卡面全可见（191 定
+                    // 因）：旧门只认卡心越过顶界，
+                    // 固定偏移下首行卡心 y=43 时
+                    // 卡顶出屏、揭示圆钮上钮被屏
+                    // 顶裁切，像素圆度门假红；再
+                    // 旧魔法值 60 则同位恒不发布
+                    // 超时假红。现门认实测帧完整
+                    // 落入安全区顶+网格顶垫 20 与
+                    // 底界 20 内，未全可见时按帧
+                    // 滚入落位（落定帧才发布）。
+                    // B 靶例外认部分可见：惯性落
+                    // 定后靶卡中心可贴近顶边（仍
+                    // 在卡面内可滑），不滚回误收
+                    // 卡 2 揭示，判读认 Diag 计数
+                    // 不认像素圆度。门阻记决策行。
                     let winObj = UIApplication.shared
                         .windows.first(where: {
                             $0.isKeyWindow
                         })
-                    let minY: CGFloat =
-                        (phase == 8 && publishedB)
-                        ? 0
-                        : (winObj?.safeAreaInsets.top
+                    let topBound: CGFloat =
+                        (winObj?.safeAreaInsets.top
                             ?? 0) + 20
-                    let onScreen = f.midX > 0
-                        && f.midX < win.width
-                        && f.midY > minY
-                        && f.maxY > minY + 40
-                        && f.midY < win.height - 20
-                    if !onScreen, stable == 0 {
-                        DiagLog.shared.log(.info,
-                            "SIM gridswipe gate phase="
-                            + "\(phase) midY="
-                            + "\(Int(f.midY)) minY="
-                            + "\(Int(minY)) maxY="
-                            + "\(Int(f.maxY))"
-                            + " src=sim-gridswipe")
+                    let bottomBound = win.height - 20
+                    let isBTarget = phase == 8
+                        && publishedB
+                    let onScreen = isBTarget
+                        ? (f.midX > 0
+                            && f.midX < win.width
+                            && f.midY > 0
+                            && f.midY < bottomBound
+                            && f.maxY > 40)
+                        : (f.minX >= 0
+                            && f.maxX <= win.width
+                            && f.minY >= topBound
+                            && f.maxY <= bottomBound)
+                    if f == lastFrame {
+                        stable += 1
+                    } else {
+                        stable = 0
+                        lastFrame = f
+                    }
+                    if !onScreen {
+                        if stable == 0 {
+                            DiagLog.shared.log(.info,
+                                "SIM gridswipe gate phase="
+                                + "\(phase) midY="
+                                + "\(Int(f.midY)) minY="
+                                + "\(Int(f.minY)) maxY="
+                                + "\(Int(f.maxY)) top="
+                                + "\(Int(topBound))"
+                                + " bottom="
+                                + "\(Int(bottomBound))"
+                                + " src=sim-gridswipe")
+                        }
+                        if !isBTarget, stable == 1 {
+                            scrollGridTargetIntoView(
+                                frame: f,
+                                top: topBound,
+                                bottom: bottomBound)
+                        }
                     }
                     if onScreen {
-                        if f == lastFrame {
-                            stable += 1
-                        } else {
-                            stable = 0
-                            lastFrame = f
-                        }
                         if stable >= 3 {
                             published = true
                             let tag = phase == 8
