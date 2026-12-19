@@ -99,5 +99,5 @@ bridge-scenario-selection-crossline	iphone	0	600	rust/apps/ios/app/MomentSimScen
 subpage-settings	iphone	0	240	rust/apps/ios/app/MomentSettingsWeather;rust/apps/ios/app/MomentDuoRail	-	screenshot
 recycle	iphone	0	240	rust/apps/ios/app/MomentHome;rust/apps/ios/app/MomentDuoRail	-	screenshot
 home-grid-swipe-portrait	iphone	0	600	rust/apps/ios/app/MomentHomeGrid;rust/apps/ios/app/MomentHomeMultiSelect;rust/apps/ios/app/MomentHomeGridSwipe;rust/apps/ios/app/MomentSimHomeGrid	line-v:2026-12-25	done
-home-list-swipe	iphone	0	600	rust/apps/ios/app/MomentHomeListRows;rust/apps/ios/app/MomentHomeMultiSelect;rust/apps/ios/app/MomentHomeGridSwipe	line-v:2026-12-25	done
+home-list-swipe	iphone	0	600	rust/apps/ios/app/MomentHomeListRows;rust/apps/ios/app/MomentHomeMultiSelect;rust/apps/ios/app/MomentHomeGridSwipe;rust/apps/ios/app/MomentSimHomeListSwipe;rust/apps/ios/app/MomentSimHomeGridSwipe	line-v:2026-12-25	done
 home-scroll-disc	iphone	0	600	rust/apps/ios/app/MomentHomeGrid;rust/apps/ios/app/MomentHomeGridSwipe;rust/apps/ios/app/MomentSimHomeGrid	line-v:2026-12-25	done
