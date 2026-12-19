@@ -63,7 +63,11 @@ Web 面：公式走 Rust MathML（core render_mathml），不消费此 JS 资产
 282.1/270.4 ms，裁剪包 284.0/266.0 ms，输出字节全等（sink 同值），
 持平（差值在噪声内）。
 
-## 3. 图标源图量化（落）
+## 3. 图标源图量化（落，后撤销）
+
+> 2026-12-19 线 AN：用户目视量化后噪点波浪纹更多，本项整项
+> 撤销并改渐变去色带，账见 fix_icon_banding_20261219.md；
+> zip-9 与 MathJax 两项保留。以下为当时实施账，保留备查。
 
 legacy 母版生成脚本 `icon-src/gen_legacy_icon.py` 加量化步。现行门：
 SSIM180 ≥ 0.99962 且 maxdiff ≤ 7（对预渲染基线）。

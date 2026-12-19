@@ -103,13 +103,13 @@
 <<<<<<< HEAD
 <<<<<<< HEAD
 <<<<<<< HEAD
-## 三、历史归档：docs/reports/（672 份）与 docs/archive/（319 份）
+## 三、历史归档：docs/reports/（673 份）与 docs/archive/（319 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
 按文件名前缀分组。每组先给用途，组内逐份列文件名与一句话用途（= 各报告标题行原文，不再二次手写）。全量覆盖，不遗漏。报告结论状态随名录标注：被取代者标「→取代」指向承接报告，历史证据标「（历史证据）」（头注格式见 `DEVELOPMENT.md` 7.9）。
 
-### fix_* — 修复线（365 份）
+### fix_* — 修复线（366 份）
 
 单点缺陷或机制问题的定因、根治落码与防回归断言记录，是 reports 的主体。
 
@@ -220,6 +220,7 @@
 - `fix_home_spacer_minrow.md` — 首页组内图→文间距实测 58.47（设计 12）定因与根治：List 最小行高归零（2026-11-28）
 - `fix_i18n_audit_20261209.md` — 多语言全面排查（2026-12-09）（历史证据）
 - `fix_i18n_live_refresh.md` — 语言切换后文字大小展开块不即时生效 — 全面排查与根治（fix/i18n-live-refresh）
+- `fix_icon_banding_20261219.md` — 图标量化撤销 + 渐变去色带（线 AN，2026-12-19）
 - `fix_image_area_tap_matrix.md` — 图区点按矩阵根治（fix_image_area_tap_matrix）
 - `fix_image_card_face_delta.md` — 图片卡空态面色差定性与收口（fix/image-card-face-delta，2026-11-29）
 - `fix_image_card_load.md` — 根治：选了图片加载不出（图片加载身份键控）
