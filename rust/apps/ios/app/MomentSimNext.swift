@@ -994,7 +994,17 @@ extension AuditMdRunner { // 已有笔记真机形态：混排段+引用/代码�
             self.log("existing mix menu open=\(self.ed.slashBlockId ?? "nil") text=[\(b.text)]")
             guard ok else { self.log("existing mix FAIL wait-menu"); dump(); return }; self.ed.applySlash("heading1")
             let atoms = b.runs.compactMap { ($0["_atom"] as? [String: Any]).flatMap { BlockKind.canonicalAtomType($0) } }
-            self.log("existing mix \(atoms == ["quote", "heading"] ? "PASS" : "FAIL") atoms=\(atoms.joined(separator: ",")) text=[\(b.text)]"); self.log("DONE"); dump(); self.snap("existing", "after") }
+            // 正文首落点（偏移 2 = "> " 后）新原子
+            // 居宿主前（线X项2，与 linex-a
+            // lxBehaviorHeadInsert 同口径）；旧期望
+            // [quote,heading] 为项2前 tokAt==0 二
+            // 分残留。text 恒占位符，正文保真认引
+            // 用原子 plain 文。
+            let quoteBody = b.runs.compactMap { $0["_atom"] as? [String: Any] }
+                .first(where: { BlockKind.canonicalAtomType($0) == "quote" })
+                .map { BlockState.atomPlainText($0) } ?? ""
+            let mixPass = atoms == ["heading", "quote"] && quoteBody == "引用甲乙丙"
+            self.log("existing mix \(mixPass ? "PASS" : "FAIL") atoms=\(atoms.joined(separator: ",")) body=[\(quoteBody)] text=[\(b.text)]"); self.log("DONE"); dump(); self.snap("existing", "after") }
     }
 }
 #endif

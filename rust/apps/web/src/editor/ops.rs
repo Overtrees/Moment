@@ -3285,6 +3285,75 @@ fn promote_skeleton_atoms(plain: &str, id: String) -> Option<Vec<Node>> {
     }
 }
 
+/// 骨架正文首旧偏移（u16，iOS skeletonBodyStart
+/// 同口径）：按骨架型跳前缀（含行首空白）；无正
+/// 文（divider/空正文）回文本长，落点界判据据此
+/// 归原子后。供 insert_inline_atom 骨架升格支
+/// 正文首感知落点。
+fn skeleton_body_start_u16(plain: &str) -> usize {
+    let full = u16len(plain);
+    let lead = plain.len() - plain.trim_start_matches([' ', '\t']).len();
+    let rest = &plain[lead..];
+    let lead16 = u16len(&plain[..lead]);
+    // callout：'>' 头行 ']' 后首非空白；头行尾巴
+    // 空则续行正文首（跳 '>' 与一空格）。
+    if rest.starts_with("> [!") {
+        let Some(close) = rest.find(']') else {
+            return full;
+        };
+        let mut idx = close + 1;
+        if rest[idx..].starts_with(['+', '-']) {
+            idx += 1;
+        }
+        idx += rest[idx..].len() - rest[idx..].trim_start_matches(' ').len();
+        if idx < rest.len() && !rest[idx..].starts_with('\n') {
+            return lead16 + u16len(&rest[..idx]);
+        }
+        if idx < rest.len() {
+            let next = &rest[idx + 1..];
+            let mut k = next.len() - next.trim_start_matches([' ', '\t']).len();
+            if next[k..].starts_with('>') {
+                k += 1;
+                if next[k..].starts_with(' ') {
+                    k += 1;
+                }
+                return lead16 + u16len(&rest[..idx]) + 1 + u16len(&next[..k]);
+            }
+        }
+        return full;
+    }
+    if let Some(after) = rest.strip_prefix('>') {
+        let sp = after.len() - after.trim_start_matches(' ').len();
+        return lead16 + 1 + sp;
+    }
+    let hashes = rest.chars().take_while(|c| *c == '#').count();
+    if hashes > 0 {
+        return (lead16 + hashes + 1).min(full);
+    }
+    if rest.starts_with("- [ ] ") || rest.starts_with("- [x] ") || rest.starts_with("- [X] ") {
+        return lead16 + 6;
+    }
+    if rest.starts_with("- ") || rest.starts_with("+ ") {
+        return lead16 + 2;
+    }
+    if let Some(dot) = rest.find('.') {
+        let num = &rest[..dot];
+        if !num.is_empty()
+            && num.chars().all(|c| c.is_ascii_digit())
+            && rest[dot..].starts_with(". ")
+        {
+            return lead16 + dot + 2;
+        }
+    }
+    if rest.starts_with("```") || rest.starts_with("~~~") {
+        return match rest.find('\n') {
+            Some(nl) => lead16 + u16len(&rest[..=nl]),
+            None => full,
+        };
+    }
+    full
+}
+
 /// 行内原子插入：段内已有他文时斜杠全型（除表格/卡块）
 /// 不再整段转 MD 源码/占位块，而在令牌位插入原子子节
 /// 点与文本同行混排（2026-12-12 裁定扩集；一期引用+
@@ -3358,8 +3427,8 @@ pub(super) fn insert_inline_atom(
     // 不是块级 MD 源码骨架：原子可同行插入（code×formula
     // 实证 plain 含反引号被误判源码段、落 $$ 骨架吞段）。
     // 其余块级骨架（引用/标题/列表/callout 等）升格为
-    // 原子作同行伙伴：令牌在段首新原子居前、其余居后
-    // （骨架内容整保不拆，与既有原子内部令牌同口径）。
+    // 原子作同行伙伴：令牌 ≤ 正文首新原子居前、其后
+    // 居后（线X项2，骨架内容整保不拆，与物化路同口径）。
     // 无原子形骨架返回 None 回换项路。
     let host_atoms = if has_atom
         || matches!(
@@ -3372,7 +3441,15 @@ pub(super) fn insert_inline_atom(
     };
     if let Some(host) = host_atoms {
         let atom = make_atom_node(act, seed, id);
-        let out = if tok_pos == 0 {
+        // 落点正文首感知（线X项2，与物化 map_group!
+        // 及 iOS promoteSkeletonAtom 同口径）：令牌
+        // ≤ 正文首新原子居前、其后居后；旧 tok==0
+        // 二分使正文首落点恒居宿主后，与物化路分叉。
+        let body_start = skeleton_body_start_u16(&plain);
+        let before = tok_pos < body_start
+            || (tok_pos == body_start
+                && body_start < u16len(&plain));
+        let out = if before {
             let mut v = vec![atom];
             v.extend(host);
             v
@@ -3382,7 +3459,7 @@ pub(super) fn insert_inline_atom(
             v
         };
         // 光标落新原子后：居后即全长；居前只计新原子面。
-        let caret = if tok_pos == 0 {
+        let caret = if before {
             visible_len(&out[..1])
         } else {
             visible_len(&out)
@@ -5413,6 +5490,31 @@ mod merge_forward_tests {
         .unwrap();
         assert_eq!(out[0].node_type.as_deref(), Some("quote"));
         assert_eq!(out[0].plain_text(), "甲引用文字");
+        assert_eq!(out[1].node_type.as_deref(), Some("heading"));
+        // 正文首落点居前（线X项2，与物化路/iOS
+        // promoteSkeletonAtom 同口径）：tok=2 恰
+        // "> " 后正文首，新原子居宿主前且宿主
+        // 正文逐字保；tok=3 正文内居后（负对照）。
+        let (out, _) = insert_inline_atom(
+            &[text_node("> 引用甲乙丙")],
+            "heading1",
+            2,
+            "标题 1",
+            "h".into(),
+        )
+        .unwrap();
+        assert_eq!(out[0].node_type.as_deref(), Some("heading"));
+        assert_eq!(out[1].node_type.as_deref(), Some("quote"));
+        assert_eq!(out[1].plain_text(), "引用甲乙丙");
+        let (out, _) = insert_inline_atom(
+            &[text_node("> 引用甲乙丙")],
+            "heading1",
+            3,
+            "标题 1",
+            "h".into(),
+        )
+        .unwrap();
+        assert_eq!(out[0].node_type.as_deref(), Some("quote"));
         assert_eq!(out[1].node_type.as_deref(), Some("heading"));
         // 标题/待办骨架同升格；表格骨架恒 None（拆段路）。
         let (out, _) =
