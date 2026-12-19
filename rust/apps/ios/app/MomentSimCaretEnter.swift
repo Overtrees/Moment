@@ -727,6 +727,59 @@ extension ListView {
         }
     }
 
+    // 面板图标对比景（线 AT）：亮备忘底（玻璃面亮
+    // 内容透出最坏界）+ 深色，更多菜单/导出子面板/
+    // 斜杠面板三面同景判读图标可视性；浅色菜单景
+    // 判读提亮档不伤浅色。截图归 workflow 产物。
+    func openPanelContrastScene(kind: String,
+                                dark: Bool) {
+        if dark {
+            UIApplication.shared.windows.first(
+                where: { $0.isKeyWindow })?
+                .overrideUserInterfaceStyle = .dark
+        }
+        let blk = BlockState(node: [
+            "id": "sim-panelcontrast",
+            "type": "paragraph",
+            "children": [[
+                "text": "面板图标深色可视性对照正文，"
+                    + "菜单与斜杠面板同景判读。"]],
+        ])
+        let now = Clock.isoNow()
+        var item = MemoItem(
+            id: "sim-panel-contrast",
+            title: "无标题", pinned: false,
+            createdAt: now, updatedAt: now,
+            blocks: [blk])
+        item.raw["bgColor"] = "#E8E0D4"
+        let ed = EditorModel(item: item,
+                             library: library)
+        nav.editorHost.pushEditor(ed, kind: "open") {
+            item in openLinkedMemo(item)
+        }
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 2) {
+            switch kind {
+            case "export":
+                EditorView.EditorUI.simCurrent?
+                    .showMenu = true
+                EditorView.EditorUI.simCurrent?
+                    .showExport = true
+            case "slash":
+                ed.slashQuery = ""
+                ed.slashSel = 0
+                ed.slashBrowse = true
+                ed.slashBlockId = "sim-panelcontrast"
+            default:
+                EditorView.EditorUI.simCurrent?
+                    .showMenu = true
+            }
+            DiagLog.shared.log(.info,
+                "SIM panel-contrast kind=\(kind)"
+                + " dark=\(dark ? 1 : 0)")
+        }
+    }
+
     // 恐龙头像深线宽12/浅22景（线L）：编辑页
     // 头像面判读深色细线牙列/眼部、浅色不回归。
     func openDinoLineScene(dark: Bool) {

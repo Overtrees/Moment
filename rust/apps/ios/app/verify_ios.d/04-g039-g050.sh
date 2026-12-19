@@ -451,7 +451,7 @@ fi
 # W5 改判：斜杠面板为浮动玻璃面，副标题随线 K 切 glassSubtitle 单源（浅同
 # textSecondary/深提亮），锚改认新令牌、旧令牌回潮即红（GLASSSUB 同账）。
 SLASHROW=$(awk '/private func slashRow/,/private func linkFormPanel/' "$EVIEWALL")
-if census @f "$EMODELALL" 'static let all' P @e SLASHROW "$SLASHROW" 'T\.accent' P 'T\.textMain' P \
+if census @f "$EMODELALL" 'static let all' P @e SLASHROW "$SLASHROW" 'T\.panelIcon' P 'T\.textMain' P \
    'T\.glassSubtitle' P 'T\.textSecondary' A 'T\.fillHover' P 'Color(red:' A @f "$EVIEWALL" '.overlayCard()' P; then
   ok "DM45-6 斜杠 24 项单点 slashRow 全令牌 + 面板 overlayCard"
 else
