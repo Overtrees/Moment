@@ -273,6 +273,38 @@ extension EditorModel {
 
     func exportFile(format: String) -> URL? {
         let ctx = ExportContextBuilder.build(editor: self)
+        if format == "md-bundle" {
+            // 资产包形态（线 AM）：zip 字节落盘，
+            // 文件名含笔记名；失败不回落单文件冒充。
+            let mdName = ExportFormat.fileName(
+                title: title, ext: "md")
+            guard let zip = ExportMarkdown.bundleZipData(
+                ctx: ctx, mdName: mdName)
+            else {
+                DiagLog.shared.log(.error,
+                    "单篇导出 md-bundle 失败 id=\(item.id)"
+                    + " src=md-bundle")
+                return nil
+            }
+            let url = FileManager.default.temporaryDirectory
+                .appendingPathComponent(ExportFormat.fileName(
+                    title: title, ext: "zip"))
+            do {
+                try zip.write(to: url, options: .atomic)
+                DiagLog.shared.log(.info,
+                    "单篇导出 md-bundle ok bytes=\(zip.count)"
+                    + " id=\(item.id)"
+                    + " embedded=\(ctx.files.count)"
+                    + " missing=\(ctx.missingFiles.count)"
+                    + " src=md-bundle")
+                return url
+            } catch {
+                DiagLog.shared.log(.error,
+                    "单篇导出 md-bundle 失败: \(error)"
+                    + " src=md-bundle")
+                return nil
+            }
+        }
         let content = format == "md"
             ? ExportMarkdown.document(ctx: ctx)
             : ExportHtml.document(ctx: ctx)

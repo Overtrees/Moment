@@ -1332,14 +1332,14 @@ want = [
     (ffi, "pub fn run_phase0_checks", 0),
     (bind, "func renderMathml", 0),
     (bind, "func runPhase0Checks", 0),
-    (ffi, "assert_eq!(uniffi_moment_ffi_checksum", 104),
+    (ffi, "assert_eq!(uniffi_moment_ffi_checksum", 107),
 ]
 bad = [p for tx, p, n in want if tx.count(p) != n]
 print("DB208 FAIL " + ";".join(bad) if bad else "DB208 OK")
 PYEOF
 )
 if [ "$DB208OUT" = "DB208 OK" ]; then
-  ok "DB208-4 FFI getMeta/setMeta/removeMeta 三方法齐备（bindings + 契约断言 104（导出下沉 A 卡臂 +4、线 I3 文法单源 +2、run-in/kv chip +2、第六合流附件文件面 +2、未解析音乐骨架 +2、行内原子 core +2），Phase 3 +19/Phase 4 回收 +4/Phase 3b +16/ios_sync 入店 +1/摘要回退 +1/导出整链 +16，退役两死导出零残留）"
+  ok "DB208-4 FFI getMeta/setMeta/removeMeta 三方法齐备（bindings + 契约断言 107（线 AM MD 资产包 +3、导出下沉 A 卡臂 +4、线 I3 文法单源 +2、run-in/kv chip +2、第六合流附件文件面 +2、未解析音乐骨架 +2、行内原子 core +2），Phase 3 +19/Phase 4 回收 +4/Phase 3b +16/ios_sync 入店 +1/摘要回退 +1/导出整链 +16，退役两死导出零残留）"
 else
   bad "DB208-4 FFI meta 面漂移（$DB208OUT）"
 fi
@@ -2745,7 +2745,7 @@ def need(name, cond):
 # 123.md §二；其后 SZ216 拆分 RunSpan 入
 need("GH219-1 file", len(hint) > 1000)
 need("GH219-1 build-count",
-     build.count("MomentGestureHint.swift") == 260)  # 线W入册 MomentSimKbEmptyTail+MomentSimWatchdog+MomentLibraryWatchdog+MomentEditorRunLayoutFill 251→255；SZ216拆MomentSimBgColorHold入册 250→251；SZ216拆MomentSimKbSlashInsert入册 249→250；线N入册 247→249；合流 1.3.8 SZ216 拆 MomentHomeGridEmpty+线M MomentSimHomeGrid 入册 233→235（此前自验批入册 232→233）
+     build.count("MomentGestureHint.swift") == 261)  # 线W入册 MomentSimKbEmptyTail+MomentSimWatchdog+MomentLibraryWatchdog+MomentEditorRunLayoutFill 251→255；SZ216拆MomentSimBgColorHold入册 250→251；SZ216拆MomentSimKbSlashInsert入册 249→250；线N入册 247→249；合流 1.3.8 SZ216 拆 MomentHomeGridEmpty+线M MomentSimHomeGrid 入册 233→235（此前自验批入册 232→233）
 need("GH219-1 build-obj",
      build.count("gesture_hint.o") == 2)
 need("GH219-1 build-primary",
@@ -5029,7 +5029,7 @@ for code in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
 # primary 补登 + SZ216 拆 RunPaste/WidthCappedLayout 入册：206→209；
 # 第六合流 MdFace/IOS27 入册各增一遍 + AppIntents const-values 抽取遍：209→212；子页大屏批 SubpageLayout 入册 + DuoRail 补登：212→214；SZ216 拆 MomentEditorHeaderCapsule 入册增一遍：214→215；2026-12-12 四支合流 MomentSimNext 入册：215→216。
 need("MS218-8 passes",
-     sh.count("swift-frontend -frontend -c") == 263)  # 线AD SZ216拆MomentSimSettle 入册增一遍 260→261；线AE2 MomentExportPdfDrawMd 入册增一遍 259→260；线Y SZ216 拆 BridgeScenes 入册增一遍 258→259；线W入册增四遍 254→258；SZ216拆MomentSimBgColorHold入册增一遍 253→254；SZ216拆MomentSimKbSlashInsert入册增一遍 252→253；线N入册增两遍 250→252；合流 1.3.8 SZ216 拆 MomentHomeGridEmpty+线M MomentSimHomeGrid 入册增两遍 236→238；此前自验批入册增一遍 235→236
+     sh.count("swift-frontend -frontend -c") == 264)  # 线AM MomentLibraryMdImport 入册增一遍 263→264；线AD SZ216拆MomentSimSettle 入册增一遍 260→261；线AE2 MomentExportPdfDrawMd 入册增一遍 259→260；线Y SZ216 拆 BridgeScenes 入册增一遍 258→259；线W入册增四遍 254→258；SZ216拆MomentSimBgColorHold入册增一遍 253→254；SZ216拆MomentSimKbSlashInsert入册增一遍 252→253；线N入册增两遍 250→252；合流 1.3.8 SZ216 拆 MomentHomeGridEmpty+线M MomentSimHomeGrid 入册增两遍 236→238；此前自验批入册增一遍 235→236
 need("MS218-8 primary-multi",
      sh.count('-primary-file "$HERE/MomentHomeMultiSelect.swift"') == 1)
 need("MS218-8 primary-core",
@@ -9151,7 +9151,7 @@ need("EMPTYNOTE-8 diag-decision", "EDIT empty-new discard" in en and "EDIT empty
 scenes = src.get("MomentSimScenes.swift", "") + src.get("MomentSimEmptyNote.swift", "")
 need("EMPTYNOTE-9 sim-scene", '"empty-note"' in scenes and all(k in scenes for k in ["pristine-discard", "title-keep", "body-keep", "avatar-keep", "bg-keep", "edit-delete-discard", "tag-keep", "bgimg-keep", "undo-discard", "existing-keep"]) and scenes.count("empty-note ") >= 1)
 # EMPTYNOTE-10 遍数锚（线W入册增四遍 251→255；合流 1.3.8 SZ216 拆 MomentHomeGridEmpty+线M MomentSimHomeGrid 入册 233→235；此前自验批入册 232→233）
-need("EMPTYNOTE-10 build-register", build.count("MomentEmptyNote.swift") == 260 and build.count("MomentSimEmptyNote.swift") == 260 and '-primary-file "$HERE/MomentEmptyNote.swift"' in build and '-primary-file "$HERE/MomentSimEmptyNote.swift"' in build and '"$OUT/emptynote.o"' in build and '"$OUT/simemptynote.o"' in build)
+need("EMPTYNOTE-10 build-register", build.count("MomentEmptyNote.swift") == 261 and build.count("MomentSimEmptyNote.swift") == 261 and '-primary-file "$HERE/MomentEmptyNote.swift"' in build and '-primary-file "$HERE/MomentSimEmptyNote.swift"' in build and '"$OUT/emptynote.o"' in build and '"$OUT/simemptynote.o"' in build)
 need("EMPTYNOTE-12 startup-race", "startup deferred" in en and en.count("runEmptyNewNoteStartupCleanup()") >= 1)
 need("EMPTYNOTE-11 negative-existing", "emptyNewNote" not in src.get("MomentLibraryPersist.swift", "") and en.count("func closeSession") == 1)
 print("EMPTYNOTE FAIL: " + "; ".join(problems) if problems else "EMPTYNOTE OK")
@@ -9180,7 +9180,7 @@ sv = src.get("MomentSimSelfVerify.swift", "") + src.get("MomentSimBridgeScenes.s
 need("SELFVERIFY-1 scenes", all(k in scenes for k in ['"selfverify-dark"', '"selfverify-avatar"', '"selfverify-export-fail"', '"selfverify-editor-landscape"']) and all(k in sv for k in ["openSelfVerifyDarkScene", "openSelfVerifyAvatarScene", "openSelfVerifyExportFailScene", "openSelfVerifyEditorLandscapeScene"]))
 need("BRIDGESIM-1 scenes", all(k in scenes for k in ['"bridge-export-probe"', '"bridge-uitest-md-dual-state"', '"bridge-uitest-md-dual-state-cycles"', '"bridge-uitest-hashtag-pill"', '"bridge-uitest-enter-split"', '"bridge-scenario-selection-crossline"']) and all(k in sv for k in ["openBridgeExportProbeScene", "openBridgeUITestScene", "openBridgeScenarioScene", "UITestDriver.shared.begin", "BridgeExportProbe.run", "BridgeScenarioTools.run"]))
 need("BRIDGESIM-2 sim-build-flag", "-D MOMENT_BRIDGE_TESTS" in open("../../../../scripts/revyl-sim-build.sh", encoding="utf-8").read())
-need("SELFVERIFY-2 build-register", build.count("MomentSimSelfVerify.swift") == 260 and '-primary-file "$HERE/MomentSimSelfVerify.swift"' in build and '"$OUT/simselfverify.o"' in build and build.count("MomentSimBridgeScenes.swift") == 260 and '-primary-file "$HERE/MomentSimBridgeScenes.swift"' in build and '"$OUT/simbridgescenes.o"' in build)
+need("SELFVERIFY-2 build-register", build.count("MomentSimSelfVerify.swift") == 261 and '-primary-file "$HERE/MomentSimSelfVerify.swift"' in build and '"$OUT/simselfverify.o"' in build and build.count("MomentSimBridgeScenes.swift") == 261 and '-primary-file "$HERE/MomentSimBridgeScenes.swift"' in build and '"$OUT/simbridgescenes.o"' in build)
 need("SELFVERIFY-3 editor-form-singlepoint", "duo.homeForm == .duoRail" in src.get("MomentEditorHeader.swift", "") and "if duo.hasRail" not in src.get("MomentEditorHeader.swift", ""))
 need("SELFVERIFY-4 search-gap-token", "duo.kbCapsuleGap" in src.get("MomentHomeHeader.swift", ""))
 need("SELFVERIFY-5 export-rollback-asserts", all(k in sv for k in ["fallback-valid", "file-rollback", "lib-rollback", "inject-cleared", "success-control"]))

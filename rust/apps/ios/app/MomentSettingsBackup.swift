@@ -55,6 +55,11 @@ struct BackupView: View {
         @Published var backupBusy = false
         @Published var showImporter = false
         @Published var confirmImport = false
+        /// MD 资产包导入（线 AM）：picker 与确认
+        /// 底表独立态，与备份暂存互斥呈现。
+        @Published var showMdImporter = false
+        @Published var confirmMdImport = false
+        @Published var mdPlan: Library.MdImportPlanInfo?
         /// 合并差异预览（P-05）：stage 校验通过后
         /// 由 previewStagedMergeAsync 填入；非 nil
         /// 时确认底表呈合并/替换双钮，nil（预览失
@@ -191,6 +196,18 @@ struct BackupView: View {
                                 icon: Icons.squareAndArrowDown) {
                                 ui.showImporter = true
                             }
+                            Rectangle()
+                                .fill(T.borderSoft)
+                                .frame(height: 0.5)
+                                .padding(.horizontal, 18)
+                            BackupRow(
+                                title: Lang.t(
+                                    "backup.md_import_title"),
+                                desc: Lang.t(
+                                    "backup.md_import_desc"),
+                                icon: Icons.squareAndArrowDown) {
+                                ui.showMdImporter = true
+                            }
                         }
                         .glassCard(radius: Radius.panel)
                         .padding(.top, 18)
@@ -268,13 +285,15 @@ struct BackupView: View {
                 .transition(.move(edge: .bottom)
                     .combined(with: .opacity))
             }
-            if ui.confirmExport || ui.confirmImport {
+            if ui.confirmExport || ui.confirmImport
+                || ui.confirmMdImport {
                 backupConfirmSheet
                     .transition(.opacity)
                     .animation(.spring(response: 0.25,
                                        dampingFraction: 0.86),
                                value: ui.confirmExport
-                                   || ui.confirmImport)
+                                   || ui.confirmImport
+                                   || ui.confirmMdImport)
             }
         }
         .animation(.spring(response: 0.28,
@@ -311,6 +330,31 @@ struct BackupView: View {
                                          detail: "")
                         showToast(
                             Lang.t("status.import_invalid"),
+                            isError: true)
+                    }
+                }
+            }
+            .ignoresSafeArea()
+        }
+        .sheet(isPresented: Binding(
+            get: { ui.showMdImporter },
+            set: { ui.showMdImporter = $0 })) {
+            DocumentPicker(
+                types: [.zip, .folder, .item],
+                multi: true) { urls in
+                ui.showMdImporter = false
+                guard !urls.isEmpty else { return }
+                library.pickedImportName =
+                    urls.first?.lastPathComponent
+                ui.backupBusy = true
+                library.stageMdImportAsync(from: urls) { info in
+                    ui.backupBusy = false
+                    if let info {
+                        ui.mdPlan = info
+                        ui.confirmMdImport = true
+                    } else {
+                        showToast(
+                            Lang.t("status.md_import_invalid"),
                             isError: true)
                     }
                 }
@@ -376,7 +420,9 @@ struct BackupView: View {
     /// safe，与外层 scrim 底距叠加（Web 同账）。
     private var backupConfirmSheet: some View {
         let isExport = ui.confirmExport
+        let isMd = ui.confirmMdImport
         let mp = ui.mergePreview
+        let mdp = ui.mdPlan
         return GeometryReader { geo in
             ZStack(alignment: .bottom) {
                 Color.clear
@@ -394,27 +440,39 @@ struct BackupView: View {
                                 library.discardStagedImport()
                             }
                         }
+                        if ui.confirmMdImport {
+                            library.discardMdImport()
+                        }
                         ui.confirmExport = false
                         ui.confirmImport = false
+                        ui.confirmMdImport = false
                         ui.mergePreview = nil
+                        ui.mdPlan = nil
                     }
                     // P-06：遮罩为冗余关闭路、无障碍隐藏。
                     .accessibilityHidden(true)
                 VStack(spacing: 0) {
                     Text(isExport
                         ? Lang.t("backup.export_title")
-                        : Lang.t("backup.import_title"))
+                        : (isMd
+                            ? Lang.t("backup.md_import_title")
+                            : Lang.t("backup.import_title")))
                         .font(FontFactory.font(size: f18,
                                       weight: .bold))
                         .foregroundStyle(T.textMain)
                     Text(isExport
                         ? Lang.t("backup.export_msg")
-                        : (mp != nil
+                        : (isMd
+                            ? Lang.tf("backup.md_import_msg",
+                                      ["n": "\(mdp?.notes ?? 0)",
+                                       "m": "\(mdp?.images ?? 0)",
+                                       "k": "\(mdp?.missing ?? 0)"])
+                            : (mp != nil
                             ? Lang.tf("backup.merge_summary",
                                       ["a": "\(mp!.newMemos.count)",
                                        "s": "\(mp!.identicalCount)",
                                        "c": "\(mp!.conflicts.count)"])
-                            : Lang.t("backup.import_msg")))
+                            : Lang.t("backup.import_msg"))))
                         .font(FontFactory.font(size: f13, weight: .regular))
                         .lineSpacing(6)
                         .foregroundStyle(T.glassSubtitle)
@@ -460,12 +518,16 @@ struct BackupView: View {
                         Button {
                             ui.confirmExport = false
                             ui.confirmImport = false
+                            ui.confirmMdImport = false
                             ui.mergePreview = nil
+                            ui.mdPlan = nil
                             // 整包重活走后台（audit_
                             // perf_data F5）：收口分支
                             // 不变、回主线程执行，busy
                             // 期间入口行禁用防重入。
-                            if isExport {
+                            if isMd {
+                                runMdImport()
+                            } else if isExport {
                                 ui.backupBusy = true
                                 library.exportZipAsync { url in
                                     ui.backupBusy = false
@@ -495,9 +557,11 @@ struct BackupView: View {
                         } label: {
                             Text(isExport
                                 ? Lang.t("backup.confirm_export")
-                                : (mp != nil
+                                : (isMd
+                                    ? Lang.t("backup.md_import_confirm")
+                                    : (mp != nil
                                     ? Lang.t("backup.import_merge")
-                                    : Lang.t("backup.confirm_import")))
+                                    : Lang.t("backup.confirm_import"))))
                                 // 按钮字（M3）：Web
                                 // .backup-btn 14/650 →
                                 // 14/600 定案口径。
@@ -547,9 +611,14 @@ struct BackupView: View {
                                     library.discardStagedImport()
                                 }
                             }
+                            if ui.confirmMdImport {
+                                library.discardMdImport()
+                            }
                             ui.confirmExport = false
                             ui.confirmImport = false
+                            ui.confirmMdImport = false
                             ui.mergePreview = nil
+                            ui.mdPlan = nil
                         } label: {
                             Text(Lang.t("action.cancel"))
                                 .font(FontFactory.font(
@@ -606,6 +675,43 @@ struct BackupView: View {
                         Lang.t("backup.hist_restored"),
                         isError: false)
                 }
+            case .failure:
+                showToast(
+                    Lang.t("status.import_error"),
+                    isError: true)
+            }
+        }
+    }
+
+    /// MD 资产包导入执行（线 AM 确认底表主钮）：
+    /// 后台落库新增笔记，成功走 status.md_imported
+    /// 计数文案（缺失非零走 missing 变体）。
+    private func runMdImport() {
+        ui.backupBusy = true
+        library.commitMdImportAsync { outcome in
+            ui.backupBusy = false
+            switch outcome {
+            case .success(let notes, let images, let missing):
+                if missing > 0 {
+                    showToast(
+                        Lang.tf(
+                            "status.md_imported_missing",
+                            ["n": "\(notes)",
+                             "m": "\(images)",
+                             "k": "\(missing)"]),
+                        isError: false)
+                } else {
+                    showToast(
+                        Lang.tf(
+                            "status.md_imported",
+                            ["n": "\(notes)",
+                             "m": "\(images)"]),
+                        isError: false)
+                }
+            case .storageFull:
+                showToast(
+                    Lang.t("status.import_storage_full"),
+                    isError: true)
             case .failure:
                 showToast(
                     Lang.t("status.import_error"),

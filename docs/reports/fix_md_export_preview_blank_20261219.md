@@ -27,7 +27,7 @@ C 形态违反 CommonMark 规范（`<>` 目的地禁换行），三渲染器中�
 
 ## 2. 全矩阵逐项账
 
-样本：全矩阵笔记经 core `memo_to_markdown` 真导出（`matrix-doc.json` → `matrix2-small.md`，多图大文件版 `matrix2-big.md` 1.65 MB / 最大行 109）。三渲染器逐项判读 + GFM 截图逐项目视。
+样本：全矩阵笔记经 core `memo_to_markdown` 真导出（`matrix-doc.json` → matrix2-small.md，多图大文件版 matrix2-big.md 1.65 MB / 最大行 109）。三渲染器逐项判读 + GFM 截图逐项目视。
 
 ### 2.1 标准语法
 

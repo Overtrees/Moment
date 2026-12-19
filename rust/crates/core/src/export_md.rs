@@ -71,6 +71,7 @@
 //!   core 已落单源，本模块不另持副本；ZIP 写出
 //!   `build_zip` 与 MD 拼装无关、不碰。
 
+use std::cell::RefCell;
 use std::collections::HashMap;
 
 use serde::Deserialize;
@@ -168,10 +169,102 @@ pub fn memo_to_markdown(
     att_names: &HashMap<String, String>,
     labels: &ExportMdLabels,
 ) -> String {
+    memo_to_markdown_mode(title, doc, files, att_names, labels, None).0
+}
+
+/// 资产包资产条目（线 AM）：path 为 zip 内相对
+/// 路径（含资产前缀），name 为文件名本体。
+#[derive(Debug, Clone, PartialEq)]
+pub struct MdAsset {
+    pub path: String,
+    pub name: String,
+    pub mime: String,
+    pub bytes: Vec<u8>,
+}
+
+/// 资产包清单（core 单源）：正文 + 资产表，平台
+/// 各自打包 zip 交付。
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct MdAssetBundle {
+    pub markdown: String,
+    pub assets: Vec<MdAsset>,
+}
+
+/// 资产包形态（线 AM）：正文图片改相对引用
+/// `assets/<稳定名>`、图片原件入资产表；URL 图
+/// 保持 URL，坏 data 图与缺失文件同口径出本地化
+/// 占位（不产悬空引用）。
+pub fn memo_to_markdown_asset_bundle(
+    title: &str,
+    doc: &Value,
+    files: &HashMap<String, ExportMdFile>,
+    att_names: &HashMap<String, String>,
+    labels: &ExportMdLabels,
+) -> MdAssetBundle {
+    memo_to_markdown_asset_bundle_prefixed(
+        title,
+        doc,
+        files,
+        att_names,
+        labels,
+        "assets/",
+    )
+}
+
+/// 带资产前缀版（多选合并包以 `assets/note-<n>/`
+/// 分篇隔离）；前缀归一为安全相对路径，非法回落
+/// `assets/`。
+pub fn memo_to_markdown_asset_bundle_prefixed(
+    title: &str,
+    doc: &Value,
+    files: &HashMap<String, ExportMdFile>,
+    att_names: &HashMap<String, String>,
+    labels: &ExportMdLabels,
+    asset_prefix: &str,
+) -> MdAssetBundle {
+    let (markdown, assets) = memo_to_markdown_mode(
+        title,
+        doc,
+        files,
+        att_names,
+        labels,
+        Some(sanitize_asset_prefix(asset_prefix)),
+    );
+    MdAssetBundle { markdown, assets }
+}
+
+fn sanitize_asset_prefix(prefix: &str) -> String {
+    let parts: Vec<&str> = prefix
+        .split('/')
+        .filter(|s| !s.is_empty() && *s != "." && *s != "..")
+        .collect();
+    if parts.is_empty() {
+        "assets/".to_string()
+    } else {
+        format!("{}/", parts.join("/"))
+    }
+}
+
+fn memo_to_markdown_mode(
+    title: &str,
+    doc: &Value,
+    files: &HashMap<String, ExportMdFile>,
+    att_names: &HashMap<String, String>,
+    labels: &ExportMdLabels,
+    asset_prefix: Option<String>,
+) -> (String, Vec<MdAsset>) {
     let ctx = Ctx {
         files,
         att_names,
         labels,
+        assets: asset_prefix.map(|prefix| {
+            RefCell::new(AssetCollector {
+                prefix,
+                assets: Vec::new(),
+                by_bytes: HashMap::new(),
+                by_name: HashMap::new(),
+            })
+        }),
     };
     let mut blocks: Vec<String> = Vec::new();
     let mut prev_todo = false;
@@ -200,7 +293,12 @@ pub fn memo_to_markdown(
     if !esc.is_empty() {
         blocks.insert(0, format!("# {esc}"));
     }
-    join_md_document(&blocks)
+    let markdown = join_md_document(&blocks);
+    let assets = ctx
+        .assets
+        .map(|c| c.into_inner().assets)
+        .unwrap_or_default();
+    (markdown, assets)
 }
 
 /// 图片式单点：data: 内嵌图出 HTML <img> 且
@@ -227,11 +325,7 @@ fn md_image_form(alt: &str, url: &str) -> String {
                     rest = &rest[76..];
                 }
                 wrapped.push_str(rest);
-                let alt_esc = alt
-                    .replace('&', "&amp;")
-                    .replace('<', "&lt;")
-                    .replace('>', "&gt;")
-                    .replace('"', "&quot;");
+                let alt_esc = crate::escape_attr(alt);
                 return format!(
                     "<img src=\"{head},{wrapped}\" alt=\"{alt_esc}\">"
                 );
@@ -253,10 +347,106 @@ pub fn export_md_image(
         Some(f) => md_image_form(&f.name, &f.data_url),
         None => match fallback_name {
             Some(n) if !n.is_empty() => {
-                labels.image_named.replace("{name}", n)
+                labels
+                    .image_named
+                    .replace("{name}", &md_alt(n))
             }
             _ => labels.image_plain.clone(),
         },
+    }
+}
+
+struct AssetCollector {
+    prefix: String,
+    assets: Vec<MdAsset>,
+    by_bytes: HashMap<Vec<u8>, usize>,
+    by_name: HashMap<String, usize>,
+}
+
+impl AssetCollector {
+    /// 字节入表回相对引用路径：内容哈希稳定名、
+    /// 同字节去重、同名异字节序数消歧。
+    fn ref_for_bytes(
+        &mut self,
+        bytes: Vec<u8>,
+        mime_hint: &str,
+        name_hint: &str,
+    ) -> String {
+        if let Some(&idx) = self.by_bytes.get(&bytes) {
+            return self.assets[idx].path.clone();
+        }
+        let (sniff_ext, sniff_mime) =
+            crate::md_asset::sniff_image(&bytes)
+                .map(|(e, m)| (Some(e), Some(m)))
+                .unwrap_or((None, None));
+        let mime = sniff_mime
+            .map(str::to_string)
+            .unwrap_or_else(|| {
+                let m = mime_hint
+                    .split(';')
+                    .next()
+                    .unwrap_or("")
+                    .trim()
+                    .to_ascii_lowercase();
+                if m.starts_with("image/") {
+                    m
+                } else {
+                    crate::md_asset::mime_for_ext(
+                        &crate::md_asset::file_ext(name_hint),
+                    )
+                    .to_string()
+                }
+            });
+        let ext = sniff_ext
+            .map(str::to_string)
+            .or_else(|| {
+                crate::md_asset::ext_for_mime(&mime)
+                    .map(str::to_string)
+            })
+            .unwrap_or_else(|| {
+                let e = crate::md_asset::file_ext(name_hint);
+                let e: String = e
+                    .chars()
+                    .filter(|c| c.is_ascii_alphanumeric())
+                    .take(5)
+                    .collect();
+                if e.is_empty() {
+                    "bin".to_string()
+                } else {
+                    e
+                }
+            });
+        let stem = format!(
+            "img-{:016x}-{}",
+            crate::hash::fnv1a_64(&bytes),
+            bytes.len()
+        );
+        let mut name = format!("{stem}.{ext}");
+        let mut n = 2;
+        while self.by_name.contains_key(&name) {
+            name = format!("{stem}-{n}.{ext}");
+            n += 1;
+        }
+        let path = format!("{}{}", self.prefix, name);
+        self.by_bytes.insert(bytes.clone(), self.assets.len());
+        self.by_name.insert(name.clone(), self.assets.len());
+        self.assets.push(MdAsset {
+            path: path.clone(),
+            name,
+            mime,
+            bytes,
+        });
+        path
+    }
+
+    fn ref_for_data_url(&mut self, url: &str) -> Option<String> {
+        let (mime, bytes) = crate::md_asset::decode_data_url(url)?;
+        if crate::md_asset::sniff_image(&bytes).is_none()
+            && !mime.starts_with("image/")
+        {
+            return None;
+        }
+        Some(self.ref_for_bytes(bytes, &mime, ""))
     }
 }
 
@@ -264,6 +454,72 @@ struct Ctx<'a> {
     files: &'a HashMap<String, ExportMdFile>,
     att_names: &'a HashMap<String, String>,
     labels: &'a ExportMdLabels,
+    assets: Option<RefCell<AssetCollector>>,
+}
+
+impl Ctx<'_> {
+    fn asset_mode(&self) -> bool {
+        self.assets.is_some()
+    }
+
+    fn placeholder(&self, name: Option<&str>) -> String {
+        match name {
+            Some(n) if !n.is_empty() => self
+                .labels
+                .image_named
+                .replace("{name}", &md_alt(n)),
+            _ => self.labels.image_plain.clone(),
+        }
+    }
+
+    /// 文件图片式（模式分流单点）：内嵌模式走既有
+    /// `md_image_form`；资产模式 data 图入表出相对
+    /// 引用、URL 图保持 URL、坏 data 出占位。
+    fn file_image_form(
+        &self,
+        alt: &str,
+        file: &ExportMdFile,
+        fallback_name: Option<&str>,
+    ) -> String {
+        let Some(collector) = &self.assets else {
+            return md_image_form(alt, &file.data_url);
+        };
+        let is_data = file
+            .data_url
+            .get(..5)
+            .is_some_and(|p| p.eq_ignore_ascii_case("data:"));
+        if is_data {
+            let path = collector
+                .borrow_mut()
+                .ref_for_data_url(&file.data_url);
+            return match path {
+                Some(p) => {
+                    format!("![{}]({})", md_alt(alt), md_url(&p))
+                }
+                None => self.placeholder(
+                    fallback_name.or(Some(file.name.as_str())),
+                ),
+            };
+        }
+        let safe = safe_image_url(&file.data_url);
+        if !safe.is_empty() {
+            return format!("![{}]({})", md_alt(alt), md_url(&safe));
+        }
+        self.placeholder(fallback_name.or(Some(file.name.as_str())))
+    }
+
+    fn export_image(
+        &self,
+        file: Option<&ExportMdFile>,
+        fallback_name: Option<&str>,
+    ) -> String {
+        match file {
+            Some(f) => {
+                self.file_image_form(&f.name, f, fallback_name)
+            }
+            None => self.placeholder(fallback_name),
+        }
+    }
 }
 
 fn block_type(node: &Value) -> &str {
@@ -354,11 +610,10 @@ fn block_md(node: &Value, ctx: &Ctx) -> String {
         }
         "image" => {
             let fid = file_id(node);
-            export_md_image(
+            ctx.export_image(
                 fid.and_then(|id| ctx.files.get(id)),
                 fid.and_then(|id| ctx.att_names.get(id))
                     .map(String::as_str),
-                ctx.labels,
             )
         }
         "gallery" => gallery_md(node, ctx),
@@ -367,7 +622,7 @@ fn block_md(node: &Value, ctx: &Ctx) -> String {
             let file = fid.and_then(|id| ctx.files.get(id));
             match file {
                 Some(f) if f.mime.starts_with("image/") => {
-                    export_md_image(Some(f), None, ctx.labels)
+                    ctx.export_image(Some(f), None)
                 }
                 _ => format!("📎 {}", att_name(node, ctx)),
             }
@@ -437,20 +692,19 @@ fn card_block_md(node: &Value, ctx: &Ctx) -> String {
             // 补了 HTML 臂，MD 臂跨端存量 URL 图
             // 曾丢图出占位，线 AE 补齐）。
             let img = match fid.and_then(|id| ctx.files.get(id)) {
-                Some(f) => export_md_image(Some(f), None, ctx.labels),
+                Some(f) => ctx.export_image(Some(f), None),
                 None => {
                     let raw_url = attr_str(node, "url")
                         .or_else(|| attr_str(node, "src"))
                         .unwrap_or("");
                     let safe = safe_image_url(raw_url);
                     if safe.is_empty() {
-                        export_md_image(
+                        ctx.export_image(
                             None,
                             fid.and_then(|id| {
                                 ctx.att_names.get(id)
                             })
                             .map(String::as_str),
-                            ctx.labels,
                         )
                     } else {
                         format!(
@@ -559,10 +813,9 @@ fn gallery_md(node: &Value, ctx: &Ctx) -> String {
                 .and_then(Value::as_str)
                 .filter(|s| !s.is_empty())
             {
-                return Some(export_md_image(
+                return Some(ctx.export_image(
                     ctx.files.get(fid),
                     ctx.att_names.get(fid).map(String::as_str),
-                    ctx.labels,
                 ));
             }
             let url = item
@@ -767,8 +1020,8 @@ fn atom_image_md(node: &Value, ctx: &Ctx) -> String {
         .map(|c| c.to_string());
     if let Some(f) = fid.and_then(|id| ctx.files.get(id)) {
         return match caption {
-            Some(c) => md_image_form(&c, &f.data_url),
-            None => export_md_image(Some(f), None, ctx.labels),
+            Some(c) => ctx.file_image_form(&c, f, Some(&c)),
+            None => ctx.export_image(Some(f), None),
         };
     }
     let raw_url = attr_str(node, "url")
@@ -786,15 +1039,11 @@ fn atom_image_md(node: &Value, ctx: &Ctx) -> String {
         );
     }
     match caption {
-        Some(c) => ctx
-            .labels
-            .image_named
-            .replace("{name}", &c),
-        None => export_md_image(
+        Some(c) => ctx.placeholder(Some(&c)),
+        None => ctx.export_image(
             None,
             fid.and_then(|id| ctx.att_names.get(id))
                 .map(String::as_str),
-            ctx.labels,
         ),
     }
 }
@@ -1060,7 +1309,7 @@ fn inline_node_md(node: &Value, ctx: &Ctx, in_link: bool, out: &mut String) {
             .unwrap_or("");
         out.push('[');
         if node.get("text").is_some() {
-            text_run_md(node, true, out);
+            text_run_md(node, ctx, true, out);
         }
         if let Some(kids) =
             node.get("children").and_then(Value::as_array)
@@ -1092,7 +1341,7 @@ fn inline_node_md(node: &Value, ctx: &Ctx, in_link: bool, out: &mut String) {
     if node.get("text").is_some() {
         if let Some(link) = top_str(node, "_link") {
             let mut label = String::new();
-            text_run_md(node, true, &mut label);
+            text_run_md(node, ctx, true, &mut label);
             out.push('[');
             out.push_str(&label);
             out.push_str("](");
@@ -1106,7 +1355,7 @@ fn inline_node_md(node: &Value, ctx: &Ctx, in_link: bool, out: &mut String) {
             out.push(')');
             return;
         }
-        text_run_md(node, in_link, out);
+        text_run_md(node, ctx, in_link, out);
         return;
     }
     if let Some(kids) =
@@ -1118,14 +1367,470 @@ fn inline_node_md(node: &Value, ctx: &Ctx, in_link: bool, out: &mut String) {
     }
 }
 
+/// MD 源文本内 `data:` 图片外部化（资产模式）：
+/// 扫描 `![alt](data:…)`、引用式定义与
+/// `<img src="data:…">`，命中且严格解码成功者
+/// 换相对引用；围栏代码与行内代码段跳过、转义
+/// 尊重、坏串保留原文。
+fn rewrite_data_images_in_source(text: &str, ctx: &Ctx) -> String {
+    let Some(collector) = &ctx.assets else {
+        return text.to_string();
+    };
+    let chars: Vec<(usize, char)> = text.char_indices().collect();
+    let mut out = String::with_capacity(text.len());
+    let mut i = 0usize;
+    let mut fence: Option<(char, usize)> = None;
+    let byte_at = |idx: usize| -> usize {
+        chars.get(idx).map(|(b, _)| *b).unwrap_or(text.len())
+    };
+    let slice = |a: usize, b: usize| -> &str {
+        &text[byte_at(a)..byte_at(b)]
+    };
+    while i < chars.len() {
+        let at_line_start =
+            i == 0 || chars[i - 1].1 == '\n';
+        if at_line_start {
+            // 行级围栏判定与引用定义处理。
+            let mut j = i;
+            let mut spaces = 0;
+            while j < chars.len() && chars[j].1 == ' ' && spaces < 4 {
+                j += 1;
+                spaces += 1;
+            }
+            if spaces <= 3 && j < chars.len() {
+                let fc = chars[j].1;
+                if fc == '`' || fc == '~' {
+                    let mut k = j;
+                    while k < chars.len() && chars[k].1 == fc {
+                        k += 1;
+                    }
+                    if k - j >= 3 {
+                        match fence {
+                            None => fence = Some((fc, k - j)),
+                            Some((fch, flen))
+                                if fch == fc && k - j >= flen =>
+                            {
+                                fence = None;
+                            }
+                            _ => {}
+                        }
+                        let mut eol = k;
+                        while eol < chars.len() && chars[eol].1 != '\n' {
+                            eol += 1;
+                        }
+                        out.push_str(slice(i, eol));
+                        i = eol;
+                        continue;
+                    }
+                }
+            }
+            if fence.is_some() {
+                let mut eol = i;
+                while eol < chars.len() && chars[eol].1 != '\n' {
+                    eol += 1;
+                }
+                out.push_str(slice(i, eol));
+                i = eol;
+                continue;
+            }
+            if let Some((end, replaced)) =
+                try_rewrite_link_def(text, &chars, i, collector)
+            {
+                out.push_str(&replaced);
+                i = end;
+                continue;
+            }
+        }
+        let c = chars[i].1;
+        if c == '\\' {
+            out.push(c);
+            if i + 1 < chars.len() {
+                out.push(chars[i + 1].1);
+                i += 2;
+            } else {
+                i += 1;
+            }
+            continue;
+        }
+        if c == '`' {
+            let mut j = i;
+            while j < chars.len() && chars[j].1 == '`' {
+                j += 1;
+            }
+            let run = j - i;
+            let mut k = j;
+            let mut close: Option<usize> = None;
+            while k < chars.len() {
+                if chars[k].1 == '`' {
+                    let mut m = k;
+                    while m < chars.len() && chars[m].1 == '`' {
+                        m += 1;
+                    }
+                    if m - k == run {
+                        close = Some(m);
+                        break;
+                    }
+                    k = m;
+                } else {
+                    k += 1;
+                }
+            }
+            let end = close.unwrap_or(j);
+            out.push_str(slice(i, end));
+            i = end;
+            continue;
+        }
+        if c == '!' && i + 1 < chars.len() && chars[i + 1].1 == '[' {
+            if let Some((end, replaced)) =
+                try_rewrite_inline_image(text, &chars, i, collector)
+            {
+                out.push_str(&replaced);
+                i = end;
+                continue;
+            }
+        }
+        if c == '<' {
+            if let Some((end, replaced)) =
+                try_rewrite_img_tag(text, &chars, i, collector)
+            {
+                out.push_str(&replaced);
+                i = end;
+                continue;
+            }
+        }
+        out.push(c);
+        i += 1;
+    }
+    out
+}
+
+fn char_byte(chars: &[(usize, char)], text: &str, idx: usize) -> usize {
+    chars.get(idx).map(|(b, _)| *b).unwrap_or(text.len())
+}
+
+/// 解析 `(dest "title")` 的 dest 区：回
+/// (dest 起, dest 止, 括号后位置)；dest 为
+/// `data:` 且解码成功时由调用方替换 dest 区。
+fn parse_link_dest(
+    text: &str,
+    chars: &[(usize, char)],
+    open: usize,
+) -> Option<(usize, usize, usize)> {
+    let mut j = open + 1;
+    while j < chars.len()
+        && matches!(chars[j].1, ' ' | '\t' | '\n' | '\r')
+    {
+        j += 1;
+    }
+    if j >= chars.len() {
+        return None;
+    }
+    let (dest_start, dest_end, mut after) = if chars[j].1 == '<' {
+        let start = j + 1;
+        let mut k = start;
+        while k < chars.len() && chars[k].1 != '>' {
+            if chars[k].1 == '\n' || chars[k].1 == '<' {
+                return None;
+            }
+            k += 1;
+        }
+        if k >= chars.len() {
+            return None;
+        }
+        (start, k, k + 1)
+    } else {
+        let start = j;
+        let mut depth = 0i32;
+        let mut k = j;
+        let mut dest_end = j;
+        while k < chars.len() {
+            let ch = chars[k].1;
+            if ch == '\\' {
+                k += 2;
+                continue;
+            }
+            if ch == '(' {
+                depth += 1;
+            } else if ch == ')' {
+                if depth == 0 {
+                    break;
+                }
+                depth -= 1;
+            } else if ch.is_whitespace() && depth == 0 {
+                dest_end = k;
+                break;
+            }
+            k += 1;
+            dest_end = k;
+        }
+        (start, dest_end, k)
+    };
+    let mut depth = 0i32;
+    while after < chars.len() {
+        let ch = chars[after].1;
+        if ch == '\\' {
+            after += 2;
+            continue;
+        }
+        if ch == '(' {
+            depth += 1;
+        } else if ch == ')' {
+            if depth == 0 {
+                return Some((dest_start, dest_end, after + 1));
+            }
+            depth -= 1;
+        }
+        after += 1;
+    }
+    let _ = text;
+    None
+}
+
+fn try_rewrite_inline_image(
+    text: &str,
+    chars: &[(usize, char)],
+    start: usize,
+    collector: &RefCell<AssetCollector>,
+) -> Option<(usize, String)> {
+    let mut depth = 0i32;
+    let mut j = start + 1;
+    while j < chars.len() {
+        let ch = chars[j].1;
+        if ch == '\\' {
+            j += 2;
+            continue;
+        }
+        if ch == '[' {
+            depth += 1;
+        } else if ch == ']' {
+            depth -= 1;
+            if depth == 0 {
+                break;
+            }
+        }
+        j += 1;
+    }
+    if j >= chars.len() || depth != 0 {
+        return None;
+    }
+    if j + 1 >= chars.len() || chars[j + 1].1 != '(' {
+        return None;
+    }
+    let (ds, de, end) = parse_link_dest(text, chars, j + 1)?;
+    let dest = &text[char_byte(chars, text, ds)..char_byte(chars, text, de)];
+    if !dest
+        .get(..5)
+        .is_some_and(|p| p.eq_ignore_ascii_case("data:"))
+    {
+        return None;
+    }
+    let path = collector.borrow_mut().ref_for_data_url(dest)?;
+    let mut replaced = String::new();
+    replaced.push_str(
+        &text[char_byte(chars, text, start)..char_byte(chars, text, ds)],
+    );
+    replaced.push_str(&path);
+    replaced.push_str(
+        &text[char_byte(chars, text, de)..char_byte(chars, text, end)],
+    );
+    Some((end, replaced))
+}
+
+fn try_rewrite_link_def(
+    text: &str,
+    chars: &[(usize, char)],
+    start: usize,
+    collector: &RefCell<AssetCollector>,
+) -> Option<(usize, String)> {
+    let mut j = start;
+    let mut spaces = 0;
+    while j < chars.len() && chars[j].1 == ' ' && spaces < 4 {
+        j += 1;
+        spaces += 1;
+    }
+    if spaces > 3 || j >= chars.len() || chars[j].1 != '[' {
+        return None;
+    }
+    let mut depth = 0i32;
+    let mut k = j;
+    while k < chars.len() && chars[k].1 != '\n' {
+        let ch = chars[k].1;
+        if ch == '\\' {
+            k += 2;
+            continue;
+        }
+        if ch == '[' {
+            depth += 1;
+        } else if ch == ']' {
+            depth -= 1;
+            if depth == 0 {
+                break;
+            }
+        }
+        k += 1;
+    }
+    if k >= chars.len() || depth != 0 {
+        return None;
+    }
+    if k + 1 >= chars.len() || chars[k + 1].1 != ':' {
+        return None;
+    }
+    let mut m = k + 2;
+    while m < chars.len() && matches!(chars[m].1, ' ' | '\t') {
+        m += 1;
+    }
+    if m >= chars.len() {
+        return None;
+    }
+    let (ds, de, after) = if chars[m].1 == '<' {
+        let s = m + 1;
+        let mut e = s;
+        while e < chars.len() && chars[e].1 != '>' && chars[e].1 != '\n' {
+            e += 1;
+        }
+        if e >= chars.len() || chars[e].1 != '>' {
+            return None;
+        }
+        (s, e, e + 1)
+    } else {
+        let s = m;
+        let mut e = m;
+        while e < chars.len() && !chars[e].1.is_whitespace() {
+            e += 1;
+        }
+        (s, e, e)
+    };
+    let dest = &text[char_byte(chars, text, ds)..char_byte(chars, text, de)];
+    if !dest
+        .get(..5)
+        .is_some_and(|p| p.eq_ignore_ascii_case("data:"))
+    {
+        return None;
+    }
+    let path = collector.borrow_mut().ref_for_data_url(dest)?;
+    let mut replaced = String::new();
+    replaced.push_str(
+        &text[char_byte(chars, text, start)..char_byte(chars, text, ds)],
+    );
+    replaced.push_str(&path);
+    replaced.push_str(
+        &text[char_byte(chars, text, de)..char_byte(chars, text, after)],
+    );
+    Some((after, replaced))
+}
+
+fn try_rewrite_img_tag(
+    text: &str,
+    chars: &[(usize, char)],
+    start: usize,
+    collector: &RefCell<AssetCollector>,
+) -> Option<(usize, String)> {
+    let rest = &text[char_byte(chars, text, start)..];
+    if !rest
+        .get(..4)
+        .is_some_and(|p| p.eq_ignore_ascii_case("<img"))
+    {
+        return None;
+    }
+    let mut j = start + 4;
+    let mut quote: Option<char> = None;
+    while j < chars.len() {
+        let ch = chars[j].1;
+        match quote {
+            Some(q) if ch == q => quote = None,
+            Some(_) => {}
+            None if ch == '"' || ch == '\'' => quote = Some(ch),
+            None if ch == '>' => break,
+            _ => {}
+        }
+        j += 1;
+    }
+    if j >= chars.len() {
+        return None;
+    }
+    let tag_end = j + 1;
+    let tag = &text[char_byte(chars, text, start)..char_byte(chars, text, tag_end)];
+    let lower = tag.to_ascii_lowercase();
+    let mut search = 4usize;
+    loop {
+        let pos = lower[search..].find("src")? + search;
+        let before_ok = pos == 0
+            || !lower.as_bytes()[pos - 1].is_ascii_alphanumeric();
+        let mut k = pos + 3;
+        let bytes = tag.as_bytes();
+        while k < bytes.len() && (bytes[k] as char).is_whitespace() {
+            k += 1;
+        }
+        if before_ok && k < bytes.len() && bytes[k] == b'=' {
+            k += 1;
+            while k < bytes.len() && (bytes[k] as char).is_whitespace() {
+                k += 1;
+            }
+            if k >= bytes.len() {
+                return None;
+            }
+            let (vs, ve) = if bytes[k] == b'"' || bytes[k] == b'\'' {
+                let q = bytes[k];
+                let s = k + 1;
+                let mut e = s;
+                while e < bytes.len() && bytes[e] != q {
+                    e += 1;
+                }
+                if e >= bytes.len() {
+                    return None;
+                }
+                (s, e)
+            } else {
+                let s = k;
+                let mut e = k;
+                while e < bytes.len()
+                    && !(bytes[e] as char).is_whitespace()
+                    && bytes[e] != b'>'
+                {
+                    e += 1;
+                }
+                (s, e)
+            };
+            let value = &tag[vs..ve];
+            if !value
+                .get(..5)
+                .is_some_and(|p| p.eq_ignore_ascii_case("data:"))
+            {
+                return None;
+            }
+            let path = collector.borrow_mut().ref_for_data_url(value)?;
+            let mut replaced = String::new();
+            replaced.push_str(&tag[..vs]);
+            replaced.push_str(&path);
+            replaced.push_str(&tag[ve..]);
+            return Some((tag_end, replaced));
+        }
+        search = pos + 3;
+        if search >= lower.len() {
+            return None;
+        }
+    }
+}
+
 /// 文本段折回：公式段原样透传（标记不入公式内），
 /// 普通段高亮切分后逐段包裹标记（高亮键整段
 /// `==`、字面 `==` 切分同面）。
-fn text_run_md(node: &Value, in_link: bool, out: &mut String) {
-    let text = top_str(node, "text").unwrap_or("");
-    if text.is_empty() {
+fn text_run_md(node: &Value, ctx: &Ctx, in_link: bool, out: &mut String) {
+    let raw_text = top_str(node, "text").unwrap_or("");
+    if raw_text.is_empty() {
         return;
     }
+    let rewritten;
+    let text: &str = if ctx.asset_mode()
+        && raw_text
+            .to_ascii_lowercase()
+            .contains("data:")
+    {
+        rewritten = rewrite_data_images_in_source(raw_text, ctx);
+        &rewritten
+    } else {
+        raw_text
+    };
     for seg in split_math(text) {
         match seg {
             MathSegment::Math { tex, display } => {
@@ -1827,5 +2532,100 @@ mod tests {
         let md2 = export("", doc2);
         assert!(md2.contains("3. 首项\n   1. 子项"), "{md2}");
         assert!(md2.contains("- [x] 办一\n- [ ] 办二"), "{md2}");
+    }
+
+    /// 线 AM 锁：资产包相对引用、去重、URL 保
+    /// 留、坏 data 占位、源文本 data 图外部化
+    /// 与围栏负对照、zip 结构确定性。
+    #[test]
+    fn am_asset_bundle_forms() {
+        let png: Vec<u8> = {
+            let mut v = vec![0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A];
+            v.extend_from_slice(&[3u8; 16]);
+            v
+        };
+        let data_url = format!(
+            "data:image/png;base64,{}",
+            crate::base64::encode(&png)
+        );
+        let mut files: HashMap<String, ExportMdFile> = HashMap::new();
+        files.insert(
+            "f1".into(),
+            ExportMdFile {
+                name: "图一.png".into(),
+                mime: "image/png".into(),
+                data_url: data_url.clone(),
+            },
+        );
+        files.insert(
+            "bad".into(),
+            ExportMdFile {
+                name: "坏图.png".into(),
+                mime: "image/png".into(),
+                data_url: "data:image/png;base64,!!!".into(),
+            },
+        );
+        let src_text = format!(
+            "源图 ![源]({data_url}) 与代码 `![码]({data_url})` 尾\n\n```\n![栏]({data_url})\n```"
+        );
+        let doc = json!([
+            {"type":"image","attrs":{"fileId":"f1"}},
+            {"type":"gallery","attrs":{"items":[{"fileId":"f1"},{"url":"https://example.com/y.png"}]}},
+            {"type":"image","attrs":{"fileId":"bad"}},
+            {"type":"paragraph","children":[{"text":src_text}]}
+        ]);
+        let bundle = memo_to_markdown_asset_bundle(
+            "资产篇",
+            &doc,
+            &files,
+            &HashMap::new(),
+            &labels(),
+        );
+        assert_eq!(bundle.assets.len(), 1, "dedupe across arms");
+        assert_eq!(bundle.assets[0].bytes, png);
+        let path = &bundle.assets[0].path;
+        assert!(path.starts_with("assets/img-"), "{path}");
+        assert!(path.ends_with(".png"), "{path}");
+        assert!(
+            bundle.markdown.contains(&format!("]({path})")),
+            "{}",
+            bundle.markdown
+        );
+        assert!(!bundle.markdown.contains("data:image/png;base64,iVBORw0KGgo") || bundle.markdown.matches("data:image/png").count() == 2, "{}", bundle.markdown);
+        // 坏 data 出占位、不产悬空引用。
+        assert!(bundle.markdown.contains("[图片：坏图.png]"), "{}", bundle.markdown);
+        // URL 图保留。
+        assert!(bundle.markdown.contains("https://example.com/y.png"));
+        // 源文本：正文 data 图外部化，行内代码与围栏内保留原文。
+        assert!(bundle.markdown.contains(&format!("![源]({path})")), "{}", bundle.markdown);
+        assert!(bundle.markdown.contains("`![码](data:image/png"), "{}", bundle.markdown);
+        assert!(bundle.markdown.contains("![栏](data:image/png"), "{}", bundle.markdown);
+        // zip 结构：MD 在前、资产随后，确定性同字节。
+        let mut entries: Vec<(String, Vec<u8>)> = vec![(
+            "资产篇.md".into(),
+            bundle.markdown.clone().into_bytes(),
+        )];
+        for asset in &bundle.assets {
+            entries.push((asset.path.clone(), asset.bytes.clone()));
+        }
+        let zip1 = crate::zip_store::build_zip(&entries).expect("zip1");
+        let zip2 = crate::zip_store::build_zip(&entries).expect("zip2");
+        assert_eq!(zip1, zip2);
+        let mut archive =
+            zip::ZipArchive::new(std::io::Cursor::new(&zip1)).expect("archive");
+        assert_eq!(archive.len(), 2);
+        assert_eq!(archive.by_index(0).unwrap().name(), "资产篇.md");
+        assert_eq!(archive.by_index(1).unwrap().name(), path.as_str());
+        // 前缀版：合并包分篇前缀。
+        let prefixed = memo_to_markdown_asset_bundle_prefixed(
+            "资产篇",
+            &doc,
+            &files,
+            &HashMap::new(),
+            &labels(),
+            "assets/note-2/",
+        );
+        assert!(prefixed.assets[0].path.starts_with("assets/note-2/img-"));
+        assert!(prefixed.markdown.contains("](assets/note-2/img-"));
     }
 }

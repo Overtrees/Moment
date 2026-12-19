@@ -5113,6 +5113,22 @@ fn App() -> Element {
                         button {
                             class: "multi-row",
                             onclick: move |_| {
+                                multi_format.set("md-bundle".to_string());
+                                if multi_live_count > 1 {
+                                    multi_stage.set(2);
+                                } else {
+                                    list::multi_export_go(data, manifest, multi_active, multi_sel, multi_stage, multi_toast, "md-bundle".to_string(), "single");
+                                }
+                            },
+                            span { class: "multi-badge", "ZIP" }
+                            span { class: "multi-row-main",
+                                span { class: "multi-row-title", "{i18n::t(\"export.md_bundle\")}" }
+                                span { class: "multi-row-detail", "{i18n::t(\"export.md_bundle_detail\")}" }
+                            }
+                        }
+                        button {
+                            class: "multi-row",
+                            onclick: move |_| {
                                 multi_format.set("html".to_string());
                                 if multi_live_count > 1 {
                                     multi_stage.set(2);
@@ -5155,7 +5171,7 @@ fn App() -> Element {
                             span { class: "multi-row-main",
                                 span { class: "multi-row-title", "{i18n::t(\"list.multi_zip\")}" }
                                 span { class: "multi-row-detail",
-                                    if multi_format.read().as_str() == "pdf" { "{i18n::t(\"export.pdf_note\")}" } else { "{i18n::t(\"list.multi_zip_detail\")}" }
+                                    if multi_format.read().as_str() == "pdf" { "{i18n::t(\"export.pdf_note\")}" } else if multi_format.read().as_str() == "md-bundle" { "{i18n::t(\"list.multi_md_bundle_zip_detail\")}" } else { "{i18n::t(\"list.multi_zip_detail\")}" }
                                 }
                             }
                         }
@@ -5168,7 +5184,9 @@ fn App() -> Element {
                             span { class: "multi-badge", "≡" }
                             span { class: "multi-row-main",
                                 span { class: "multi-row-title", "{i18n::t(\"list.multi_merge\")}" }
-                                span { class: "multi-row-detail", "{i18n::t(\"list.multi_merge_detail\")}" }
+                                span { class: "multi-row-detail",
+                                    if multi_format.read().as_str() == "md-bundle" { "{i18n::t(\"list.multi_md_bundle_merge_detail\")}" } else { "{i18n::t(\"list.multi_merge_detail\")}" }
+                                }
                             }
                         }
                     }

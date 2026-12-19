@@ -19,6 +19,7 @@ pub mod mark_children;
 pub mod mark_grammar;
 pub mod mathml;
 pub mod md;
+pub mod md_asset;
 pub mod merge;
 pub mod migrate;
 pub mod model;
@@ -91,7 +92,13 @@ pub use model::{
 };
 pub use export_md::{
     export_md_image, is_export_md_card_block, memo_to_markdown,
-    ExportMdFile, ExportMdLabels, EXPORT_MD_CARD_TYPES,
+    memo_to_markdown_asset_bundle,
+    memo_to_markdown_asset_bundle_prefixed, ExportMdFile,
+    ExportMdLabels, MdAsset, MdAssetBundle, EXPORT_MD_CARD_TYPES,
+};
+pub use md_asset::{
+    parse_md_import_files, rewrite_md_import_file_ids,
+    MdImportAsset, MdImportDocument, MdImportFile, MdImportPlan,
 };
 pub use export_text::{
     dedupe_filenames, export_filename, join_md_document, md_alt,
