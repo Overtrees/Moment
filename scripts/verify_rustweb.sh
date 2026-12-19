@@ -6860,7 +6860,7 @@ js = {n: (web / f"src/editor/js/{n}").read_text(encoding="utf-8")
 css = (web / "styles/editor.css").read_text(encoding="utf-8")
 render = (web / "src/editor/render.rs").read_text(encoding="utf-8")
 for needle in ("function focusHost(el)", "host.focus({ preventScroll: true })",
-               "function vvBand()", "function ensureCaretVisible(why, intent)",
+               "function vvBand()", "function ensureCaretVisible(",
                "function requestCaretVisible(why)",
                "onGlobal(window.visualViewport, 'resize'",
                "onGlobal(document, 'selectionchange', () => requestCaretVisible('selection'))",
@@ -6900,7 +6900,7 @@ for needle in ("requestCaretVisible('geom-settle')",
                # 认编辑会话、丢弃留决策行、落点复检收敛
                "root.contains(sel.focusNode)",
                "reason=no-editing",
-               "function scheduleRevealRecheck(why, fresh)",
+               "function scheduleRevealRecheck(",
                "caret visible verified",
                "reason=fixed-caret"):
     if needle not in js["core.js"]:
@@ -6932,6 +6932,18 @@ for needle in ("B no reveal scroll after blur-dismiss",
                "E kb rise still pushes caret after fix"):
     if needle not in jitter_src:
         fail.append("探针 jitter 缺 " + needle[:50])
+if not (web.parent.parent.parent / "tests/probe_selection_reveal_drag.mjs").exists():
+    fail.append("探针 probe_selection_reveal_drag 未入册")
+seldrag_src = (web.parent.parent.parent / "tests/probe_selection_reveal_drag.mjs").read_text(encoding="utf-8")
+for needle in ("B no prog scroll during selection drag",
+               "C release recheck keeps focus end in band gap>=12",
+               "D empty-node caret no overshoot scroll",
+               "E typing follow still pushes caret in band"):
+    if needle not in seldrag_src:
+        fail.append("探针 seldrag 缺 " + needle[:50])
+for needle in ("selectionDragActive", "skip-selecting", "selReleasePending"):
+    if needle not in js["core.js"]:
+        fail.append("core 拖选仲裁缺 " + needle[:50])
 probe_src = (web.parent.parent.parent / "tests/probe_keyboard_caret_visibility.mjs").read_text(encoding="utf-8")
 for needle in ("geom settle: image grow pushes caret back above kb",
                "manual guard: geom grow does not steal scroll",

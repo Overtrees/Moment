@@ -81,6 +81,7 @@
    "probe_itc_fill",
    "probe_kb_dismiss_scroll_jitter",
    "probe_keyboard_caret_visibility",
+   "probe_selection_reveal_drag",
    "probe_launch_readability",
    "probe_lift_surface",
    "probe_lightbox_page",
@@ -772,6 +773,16 @@
   {
    "name": "probe_kb_dismiss_scroll_jitter",
    "file": "tests/probe_kb_dismiss_scroll_jitter.mjs",
+   "level": "L1",
+   "tier": "nightly",
+   "live": false,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_selection_reveal_drag",
+   "file": "tests/probe_selection_reveal_drag.mjs",
    "level": "L1",
    "tier": "nightly",
    "live": false,
