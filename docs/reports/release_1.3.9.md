@@ -1,0 +1,68 @@
+# 1.3.9 合流账（2026-12-19，build 190）
+
+> 状态：证据层历史记录（release 报告）· 适用端 iOS（Web 同树部署另账）· 最近核对 2026-12-19
+
+合流树 main（出包头 b8c4b58a，线 V 合入 34987510、线 AH 合入 59c31d1d）。营销版本 1.3.9、build 190。
+版本号口径：正常迭代 1.3.8→1.3.9；build 189→190 顺延。版本源单点 `rust/apps/ios/app/build-app2.d/10-tail.sh:130-131`（CFBundleShortVersionString/CFBundleVersion），出包时改此两串并随包提交。
+
+## 合流内容
+
+- 线 S 景真点链改齐（merge 402f035e）：产品红 1 项面板焦点重试链根治（链接面板点取消后焦点回编辑、斜杠后点色取消不丢焦点），景驱动实测帧通道与等待窗锚 120s/360s。
+- 线 U 首页网格列数新公式（db73813d）：判定源改窗宽（winSize），列数 <600 单列、600–949 三列、950–1599 四列、≥1600 五列双端同值；Web 铬面阈值 700→600；容器令牌单源。
+- 线 W 189 真机日志三项（2ba95e07）：键盘避让上推双层根治（空段段帧补帧+verified 后落定复检）；看门狗前台感知（后台唤醒回前台不再误响救援浮条、SMOKE 首帧剔除挂起跨度）；编辑页纯色背景角像素锁面常驻。
+- 线 Z Duo 展开竖页眉入侧边栏（5d84f75e）：几何签名认领 duoUnfoldedPortrait，展开竖走 duoRail，网格三列。
+- 线 AA 950 台阶平滑（22e8c194）：三列容器封顶 856、通用四列阈值 1130、Duo 展开横与 iPad 横屏形态谓词强制四列；边界卡宽连续（949→950 260→260）。
+- 线 AC Duo 竖栏钮心对齐系统状态环中心线（4ac16466）：中心线令牌 railCenterFromTrailing=48 单点，像素锁 Δ=0.50 PASS。
+- 线 Y 桥测四项转模拟器验（272ed196）：cycles 段界收敛 PASS 106、hashtag PASS 36、S1 export_fail_probe 20/20、export_probe 129/129。
+- 线 AE 导出三格式全面排查（8d14353f+修复链）：MD 导出改标准 MD 降级面（扩展语法零残留）；callout 图标居中 Δ=0px；单行 callout 图标补齐（PDF 自绘 drawCalloutChip+MomentExportPdfDrawMd）。
+- 线 AD 横屏全页面对齐+子页双列（156c06ce）：子页 ChromeView 栏形态页头钮入右栏列（钮心 48.17 Δ≤1pt）；双列谓词改判内容可用宽 ≥2×290+槽距；Web 横屏编辑/子页页头入栏、回收胶囊转圆钮、容器查询双列。
+- 线 AG Web 收键盘后上滚抖动（487da3e0+6a8e2860）：reveal 仲裁单点（只认光标意图触发）。Web 已随生产戳 2b825c39a5 上线；iOS 包不含本修复（Web 侧修复）。
+- 线 V 横屏网格左滑删除/置顶+长按多选（合入 34987510）：网格卡自研左滑揭示删除/置顶双钮（74×2、吸附/橡皮筋/单开互斥/滚动收起）、长按 0.45s 进多选、contextMenu 长按呈现退役；UIKit pan 仲裁桥（横向捕获/纵向放行、失败关系认滚动视图 pan）；列表左滑帧竞态修复（行帧消失只清自己写下的帧）。验证：横屏网格左滑多轮绿、竖屏左滑删除 PASS；竖屏左滑置顶景复证随包补跑（见未验项）。
+- 线 AH Duo 展开竖设置双列 B（合入 59c31d1d，用户 2026-12-19 裁定 B）：联系行双列上下叠（邮箱完整显示），双列下限 290→202；Web 容器阈值同值（432/424/420）+联系行上下叠；contact_stack_scan 像素锁。
+
+## 包内核对账
+
+- IPA：Moment-1.3.9-190.ipa 6,109,556 B，sha256 1cfba81e2727005d1728d5367c900a3cb401105205ef5cd808f57ffe7c0fdec9。
+- 包内核对 ARTIFACT [265]：CFBundleShortVersionString=1.3.9、CFBundleVersion=190、CFBundleIdentifier=com.canopies.moment；包内分项（未压缩字节）：Moment 主二进制 9,648,609、Assets.car 802,040、mathjax 615,425、语言包 lang 170,452、开屏向量 JSON 35,570/35,569、AppIntents 元数据 10,667、Info.plist 3,364。
+- 本包不含：caret 高随字号、斜杠令牌撤销粒度（待裁定）、WidgetKit 扩展（签名 profile 不覆盖扩展 id）。
+- 同景图：出包固定包轮次产物（见验证节）。
+
+在包标记串：
+- `HOME grid swipe axis=`
+- `HOME grid swipe open`
+- `HOME grid swipe settled`
+- `EDIT caret reveal verified`
+- `SETTINGS contact`
+- `HOME grid`
+
+零命中标记串：
+- `installKbUnderlay`
+- `KbUnderlay`
+
+## 验证
+
+- 合入 main：______（推送）。
+- 整档门禁：verify_ios_merge_gate.sh ______；CI 双绿：iOS ______、Web ______。
+- 出包固定包（B1′/B2′，§8.6）：launch-underlay-top 负对照 ______、kb-corner2 四景 whitesegs ______。
+- Web 部署戳 ______、verify_live ______。
+
+未验项：真机终判未报（见下清单）。Duo/iPad 按模拟器+代码层交叉验证为准，不列真机终判。
+
+## 真机终判清单（下版包一趟，测完发一份日志）
+
+1. **横屏三列+平滑**：横屏首页三列、搜索胶囊贴键盘、编辑页首行不被盖；旋转列数平滑不闪单列。日志 `HOME grid cols=3`、`cap=856 f4=0`、winW 读数。
+2. **左滑+多选（线 V，合入才测）**：横屏左滑出删除/置顶并触发、长按进多选、滚动不误触、点他处收起；竖屏对照。日志 `HOME grid swipe axis=` 决策行。
+3. **上推复测（线 W）**：卡片-only 笔记文末点空白建行、点尾行、回车建行各一次；一轮切九宫格。日志 `EDIT caret reveal verified` 且 caretBottom≤kbTop−41，无 `exhausted` 终局行。
+4. **看门狗后台唤醒（线 W）**：后台停留 10 分钟以上回前台，无救援浮条误响；日志 SMOKE 首帧为前台累计毫秒（非百万级）。
+5. **面板焦点（线 S）**：链接面板点取消后焦点回编辑；斜杠插图后点色取消不丢焦点。日志 `EDIT panel focus … src=panel`、重试拍 `retry=1`。
+6. **导出三格式真机面（线 AE）**：含卡片+callout（块与单行）笔记导出 MD/PDF/HTML 各一份，分享面板发出、系统文件预览/第三方 App 打开 MD 渲染逐块可见、callout 图标居中且单行图标在位。
+7. **子页入栏与双列（线 AD）**：手机横屏进设置/回收页，页头钮在右栏列、钮心与首页同线；设置首页横屏双列、竖屏单列；Web 横屏子页同看一遍。
+8. **展开竖双列（线 AH，合入才测）**：Duo 展开竖设置双列、联系行上下叠、邮箱完整显示。Duo 按模拟器+代码层终判口径，此项以模拟器同景图为准、真机不测。
+9. **iOS 27 面**：Siri 语音调用 App Intents、Shortcuts 真机运行三意图、Foundation Models 真机可用性。
+10. **Web 抖动复测（线 AG，已上线）**：Web 收键盘后上滚无抖动；点击卡片下方上推仍成立。另点一次 SW 更新提示（19:16 挂起）后复测冷启。
+11. **189 顺延项**：线 X 七项手感（斜杠浏览/物化/预览点按/跨段粘贴撤销/面板保存）、深色+降低透明度键盘角区、搜索久置首点与旋转手感。
+
+发回方式：一趟测完发一份日志；哪项不过直接开线根治，不过的不记通过。
+
+---
+

@@ -48,12 +48,14 @@ echo "[1] 版本串三处一致"
 v_sh=$(grep -o 'CFBundleShortVersionString</key><string>[^<]*' "$SH" | sed 's/.*<string>//')
 # 取值锚定 settings.version 标签之后首个数字 Text（AUD-C-06 改锚：旧法取全文件首个数字 Text、
 # 仅因现行文件恰一处而偶合正确，属锁文本不锁机制）。
-v_sw=$(awk '/settings\.version/{f=1} f' "$SETALL" | grep -o 'Text("[0-9][0-9.]*")' | head -1 | sed 's/Text("//; s/")//')
+# 设置页版本认包内 Info.plist 单源（bundle 读），禁数字字面第二源（1.3.9 出包根治：字面与版本源脱节）。
+v_sw=$(awk '/settings\.version/{f=1} f' "$SETALL" | grep -c 'CFBundleShortVersionString')
+v_lit=$(awk '/settings\.version/{f=1} f' "$SETALL" | grep -o 'Text("[0-9][0-9.]*")' | head -1)
 b_sh=$(grep -o 'CFBundleVersion</key><string>[^<]*' "$SH" | sed 's/.*<string>//')
-if [ -n "$v_sh" ] && [ "$v_sh" = "$v_sw" ]; then
-  ok "版本 $v_sh（脚本与设置页一致，build $b_sh）"
+if [ -n "$v_sh" ] && [ "$v_sw" -ge 1 ] && [ -z "$v_lit" ]; then
+  ok "版本 $v_sh（设置页认包内单源，build $b_sh）"
 else
-  bad "版本不一致：脚本=$v_sh 设置页=$v_sw"
+  bad "版本单源漂移：脚本=$v_sh bundle读=$v_sw 字面=$v_lit"
 fi
 
 echo "[2] 工具链禁区零回潮（本工具链 + iOS 27.2.1 定案）"
