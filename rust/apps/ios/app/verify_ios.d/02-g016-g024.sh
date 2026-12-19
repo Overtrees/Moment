@@ -1002,8 +1002,8 @@ fi
 echo "[20] 修复批 J2（浮层 31 + MD 9，定案 plan_batch_j2_specs.md / impl_batch_j2.md）"
 # J20-1 共享 menuItem 度量（F03/F04/F05/F16）：高亮圆角 17、图标 20、标题 tracking -0.1、
 # 图标色参数。沿革：拆分 B13 后 menuItem 随 EditorHeader-View 迁 MomentEditorView.swift，三腿改指
-if census @f "$EVIEWALL" 'RowPressStyle(radius: 17)' P 'iconColor: Color? = nil' P 'iconColor: T.purple' P; then
-  ok "J20-1 menuItem 共享度量（radius 17/图标色参/背景行紫）"
+if census @f "$EVIEWALL" 'RowPressStyle(radius: 17)' P 'iconColor: Color? = nil' P 'iconColor: T.panelIconPurple' P; then
+  ok "J20-1 menuItem 共享度量（radius 17/图标色参/背景行紫面板令牌，线 AT 改判）"
 else
   bad "J20-1 menuItem 共享度量缺失"
 fi

@@ -110,6 +110,7 @@
    "probe_attachment_failures",
    "probe_toast_dedup",
    "probe_attach_stream",
+   "probe_panel_icon_contrast",
    "probe_secondary_text_aa",
    "probe_shortcuts",
    "probe_splash_replica",
@@ -1133,6 +1134,16 @@
   {
    "name": "probe_search_cache",
    "file": "tests/probe_search_cache.mjs",
+   "level": "L2",
+   "tier": "nightly",
+   "live": false,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_panel_icon_contrast",
+   "file": "tests/probe_panel_icon_contrast.mjs",
    "level": "L2",
    "tier": "nightly",
    "live": false,

@@ -187,7 +187,7 @@ struct BgSheetView: View {
                                 .frame(width: 44, height: 44)
                                 .overlay(Circle().strokeBorder(
                                     selected
-                                        ? T.accent
+                                        ? T.panelIcon
                                         : T.dotBorder,
                                     lineWidth:
                                         selected
@@ -250,7 +250,7 @@ struct BgSheetView: View {
                         Text(Lang.t("bg.image_change"))
                             .font(FontFactory.font(size: f15, weight: .bold))
                             .tracking(-0.1)
-                            .foregroundStyle(T.accent)
+                            .foregroundStyle(T.panelIcon)
                             .frame(maxWidth: .infinity)
                             .frame(minHeight: 44)
                             .contentShape(Rectangle())
@@ -281,7 +281,7 @@ struct BgSheetView: View {
                             .font(FontFactory.font(size: f15, weight: .bold))
                             .tracking(-0.1)
                     }
-                    .foregroundStyle(T.accent)
+                    .foregroundStyle(T.panelIcon)
                     .frame(maxWidth: .infinity)
                     .frame(minHeight: 44)
                     .padding(.vertical, 8)
@@ -476,7 +476,7 @@ extension EditorView {
                              title: Lang.t("menu.bg"),
                              sub: Lang.t("menu.bg_sub"),
                              chevron: true,
-                             iconColor: T.purple) {
+                             iconColor: T.panelIconPurple) {
                         ui.showMenu = false
                         // 进场从出场态起播（Web sheet-wrap
                         // 首帧 is-closing 的等价处理）。
@@ -684,7 +684,7 @@ extension EditorView {
                     .font(FontFactory.font(size: badge == "PDF"
                         ? f9 : f11, weight: .bold))
                     .tracking(-0.2)
-                    .foregroundStyle(T.accent)
+                    .foregroundStyle(T.panelIcon)
                     // 徽章盒随徽章字同源缩放
                     // （impl_dt_layout_resilience）：定
                     // 尺寸 34 在大字号下「PDF」字宽溢出
@@ -733,14 +733,14 @@ extension EditorView {
                     // 24 槽压住标题文字——封顶至槽宽 24，
                     // 槽与行几何不动、默认档逐值不变。
                     .font(FontFactory.font(size: min(f20, 24), weight: .regular))
-                    .foregroundStyle(danger ? T.danger
-                                     : (iconColor ?? T.accent))
+                    .foregroundStyle(danger ? T.panelIconDanger
+                                     : (iconColor ?? T.panelIcon))
                     .frame(width: 24, height: 24)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
                         .font(FontFactory.font(size: f15, weight: .bold))
                         .tracking(-0.1)
-                        .foregroundStyle(danger ? T.danger
+                        .foregroundStyle(danger ? T.panelIconDanger
                                          : T.textMain)
                     if let sub {
                         Text(sub)
@@ -752,14 +752,14 @@ extension EditorView {
                 if chevron {
                     Text("›")
                         .font(FontFactory.font(size: f18, weight: .regular))
-                        .foregroundStyle(
-                            T.glassSubtitle.opacity(0.45))
+                        .foregroundStyle(T.panelGlyphMuted)
                 }
             }
             .padding(.horizontal, 10)
             .frame(minHeight: 50)
             .contentShape(Rectangle())
-            .opacity(dimmed ? 0.3 : 1)
+            // 禁用档 0.45（线 AT）：0.3 深色约 1.4:1 不可辨，0.45 与常态仍分档。
+            .opacity(dimmed ? 0.45 : 1)
         }
         .buttonStyle(RowPressStyle(radius: 17))
         // 置灰项仍可点（Web .dis 口径：点按关菜单、

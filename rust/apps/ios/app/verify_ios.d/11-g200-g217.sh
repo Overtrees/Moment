@@ -8809,8 +8809,11 @@ consumers = ["MomentEditorHeader.swift","MomentHomeHeader.swift","MomentEditorMe
  "MomentEditorViewPanels.swift","MomentSettingsBackup.swift","MomentRecycleBin.swift",
  "MomentHomeMultiSelect.swift","MomentEditorBlockRow.swift","MomentMdBlockViews.swift",
  "MomentBlockViews.swift"]
+# 线 AT 改判：弱字形两面（菜单 chevron/斜杠空态图标）改走 panelGlyphMuted，
+# 副标题文面仍 glassSubtitle 全消费；计数认两令牌合计（字形面迁移不算消费退潮）。
 need("GLASSSUB-3 consumers", all("T.glassSubtitle" in src.get(c, "") for c in consumers)
-     and sum(src.get(c, "").count("T.glassSubtitle") for c in consumers) >= 26)
+     and sum(src.get(c, "").count("T.glassSubtitle") + src.get(c, "").count("T.panelGlyphMuted") for c in consumers) >= 26
+     and sum(src.get(c, "").count("T.panelGlyphMuted") for c in consumers) >= 2)
 need("GLASSSUB-4 content-face-negative", "T.glassSubtitle" not in src.get("MomentHomeGrid.swift", "")
      and "T.glassSubtitle" not in src.get("MomentCardBlockView.swift", ""))
 scenes = src.get("MomentSimScenes.swift", "") + src.get("MomentSimCaretEnter.swift", "") + src.get("MomentSimKbAvoid.swift", "") + src.get("MomentSimKbSlashInsert.swift", "") + src.get("MomentSimSlashSeq.swift", "")
