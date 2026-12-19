@@ -143,9 +143,13 @@ openDiag/openToday 产品动作开页）并加 nav/noframe 诊断
 
 - **代码层**：全子页通读排查账（§一）；修复后逐页复核
   （双列谓词消费、页眉单点、指示器隐藏在位）。
-- **静态门禁**：本机 verify_ios 全量（ARTIFACT 类 [265]
-  本机无产物除外，归出包门禁）；verify_rustweb §39 扩展
-  锁（双列分组几何 + rsx 分组 + 滚动条隐藏 frag）。
+- **静态门禁**：本机 verify_ios 全量 1283 ✓，红仅
+  ARTIFACT 类（本机无 iOS 产物，归出包门禁）；静态锁改
+  判随变更同批（SPB-1/W18-8/R19-14/F30-38/PF61/SA78/
+  DG56/DL59/BC82/R31/BS186/IPAD39/AX218/DC181/SR-5/
+  DT46/MS218/B16-1b 等，计数与取段改指新结构）。
+  verify_rustweb ALL PASS（264 ✓，含 §39 双列分组/滚动
+  条 frag 与 §97 宽列类普查 4→6）。
 - **本地探针**：probe_subpage_rail.mjs 新增备份/诊断双列
   与滚动条断言——横屏双列 406/406、scrollbarWidth=none、
   竖屏单列逐值不变，全绿；旧 styles 负对照三项如期红
