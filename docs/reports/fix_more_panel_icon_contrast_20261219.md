@@ -51,6 +51,11 @@
 - 同景图：`~/workspace/your_files/more-panel-contrast-20261219/`（web-dark-before/after、web-light-after；iOS 景 panel-menu-dark/panel-export-dark/panel-slash-dark/panel-menu-light 入 sim_scenes.tsv 截图判读，亮备忘底最坏界同景）。
 - 门禁：verify_rustweb、verify_ios_static、verify_docs 合批（见合入账）；Web 合入即部署 verify_live。
 
+## CI 账（2026-12-19 22:3x 定因）
+
+- 首轮 `50496490918` build 红：AO 景 `largeChecks` ck 闭包缺第三参（main `50491594016` 同红，AO 合入未过 build），本线补参（`6d4e64bb`）。
+- 次轮 `50497008885` build 过、scenes 红三组定性：①`md_title/md_bom/md_large_bom` 真红——core 恒出 BOM（Rust 侧 FFI 测试实证），但 UniFFI Swift 提升 `String(bytes:encoding:.utf8)` 被 Foundation 解码吞首 BOM，iOS 落盘字节实际无 BOM（AO 修复在 iOS 未达文件）；根治于平台门面单点恢复 BOM（`d68004fe`），文件写 `.utf8` 保留 FEFF 字节。②`pdf_todo_*` 三项为 191 已登记景层假红（`docs/ci-false-red-registry.md` 期限 2026-12-26），非本线引入。③`bridge-uitest-enter-split`「tail tv unavailable」：focus/caret 前置断言全过后尾文本视图查找失败，与本线改动面无交集，待复跑分性（main `fc255d22` 同景绿）。
+
 ## 边界登记
 
 - 浅色玻璃压纯黑内容背板景（合成约 #CCCCCC）accent 约 2.50:1 为既有形态：浅色令牌值本批逐值不变，浅色典型背板（根底 #DAE3F0/白卡）≥3.9:1；探针该景只记不判。
