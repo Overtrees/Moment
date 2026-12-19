@@ -525,6 +525,7 @@ enum BridgeExportProbe {
                       "html_geo_chrome",
                       "html_geo_columns",
                       "html_geo_narrow_control",
+                      "html_corner_radius",
                       "html_todo_geo"] {
                 ck(n, false, "no-measure")
             }

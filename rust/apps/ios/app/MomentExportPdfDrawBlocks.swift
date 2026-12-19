@@ -710,11 +710,14 @@ extension PdfDrawFlow {
 
     // ── 阶段二共用取数（theme/vars/Marks 单源）──
     /// 卡半径 32（--radius-32 vars 单点，
-    /// theme 未设字段、经 varsMap 解析）。
+    /// theme 未设字段、经 varsMap 解析；
+    /// vars 已改 cqw 比例制、经 parseVW
+    /// 折 pt，px 旧形兼容回落）。
     var radiusCardL: CGFloat {
         theme.varsMap["--radius-32"]
-            .flatMap(PdfDrawTheme.parsePt)
-            ?? Radius.cardL
+            .flatMap { PdfDrawTheme.parseVW($0)
+                ?? PdfDrawTheme.parsePt($0) }
+            ?? Radius.cardL * scaleK
     }
     /// 画廊间隙（--media-gap cqw 折 pt）。
     var mediaGap: CGFloat {

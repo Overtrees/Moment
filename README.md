@@ -116,11 +116,15 @@ $$
 
 **首页**
 
-![首页](./screenshots/list-view.jpg?v=20261202)
+![首页](./screenshots/list-view.jpg?v=20261219)
 
 **编辑页**
 
-![编辑页](./screenshots/editor-view.jpg?v=20261202)
+![编辑页](./screenshots/editor-view.jpg?v=20261219)
+
+**搜索（Duo 展开态）**
+
+![搜索](./screenshots/search-duo.jpg?v=20261219)
 
 **设置页**
 
