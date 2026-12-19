@@ -2193,12 +2193,14 @@ for frag in ("right: calc(48px + var(--rail-safe-right) - var(--chrome-fab) / 2)
              ".recycle-head-capsule .recycle-head-icon { display: flex; }",
              ".recycle-actions { padding-left: calc(16px + var(--rail-safe-left)); padding-right: calc(90px + var(--rail-safe-right)); }",
              ".page-content.cq { container-type: inline-size; }",
-             "@container (min-width: 608px) {",
+             "@container (min-width: 432px) {",
              ".set-groups { display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; align-items: start; }",
              ".set-g-data { grid-column: 2; grid-row: 1 / span 3; }",
-             "@container (min-width: 600px) {",
+             ".about-contact { flex-direction: column; align-items: flex-start; gap: 6px; }",
+             ".about-contact .about-val { white-space: nowrap; }",
+             "@container (min-width: 424px) {",
              ".recycle-entries, .gesture-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px;",
-             "@container (min-width: 596px) {",
+             "@container (min-width: 420px) {",
              ".lang-group { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }",
              ".diag-export-btn { right: calc(48px + var(--rail-safe-right) - var(--chrome-fab) / 2);"):
     if frag not in _pan:

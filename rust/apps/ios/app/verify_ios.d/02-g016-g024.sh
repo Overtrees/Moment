@@ -942,6 +942,7 @@ fi
 if census @f MomentSubpageLayout.swift 'winWidth >= 1000' P 'winWidth >= 600' P \
    'DuoChrome.shared.chromeScale' P 'case .regular: return 1.18' =0 \
    'SUBPAGE tier=' P 'settingsTwoColumn' P 'recycleColumns' P \
+   'minColumnWidth: CGFloat = 202' P 'settingsContactStacked' P \
    && census @f MomentSettings.swift 'column?.cap(tier)' P 'settingsTwoColumn' P \
    @f MomentRecycleBin.swift 'recycleColumns > 1' P \
    @f MomentDiagView.swift 'settingsContentFrame(.terminal)' =2 \

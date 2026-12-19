@@ -1716,7 +1716,12 @@ jobs:
               if "$PYBIN" scripts/rail_center_scan.py sim-duo-unfolded-editor.png unfolded-portrait --expect-from-right 53; then echo "RAIL-CENTER NEG FAIL old-center-accepted"; exit 1; else echo "RAIL-CENTER NEG PASS"; fi
               relaunch "$udid" subpage-settings; shot "$udid" sim-duo-unfolded-subpage-settings.png 3
               "$PYBIN" scripts/rail_center_scan.py sim-duo-unfolded-subpage-settings.png unfolded-portrait --subpage --expect --expect-count 1 || { relaunch "$udid" subpage-settings; shot "$udid" sim-duo-unfolded-subpage-settings.png 3; "$PYBIN" scripts/rail_center_scan.py sim-duo-unfolded-subpage-settings.png unfolded-portrait --subpage --expect --expect-count 1 || { echo "SUBPAGE-CENTER DUO-UP SETTINGS FAIL"; exit 1; }; }
-              "$PYBIN" scripts/settings_twocol_scan.py sim-duo-unfolded-subpage-settings.png 1 || { echo "TWOCOL DUO-UP FAIL"; exit 1; }
+              "$PYBIN" scripts/settings_twocol_scan.py sim-duo-unfolded-subpage-settings.png 2 || { echo "TWOCOL DUO-UP FAIL"; exit 1; }
+              # 线 AH（用户裁定 B）：展开竖双列+联系行上下叠——像素锁上下叠与邮箱完整，Diag 锁决策（twoCol/stack 与 contact form/trunc）；单列旧形扫描须红（负对照认折叠图）。
+              "$PYBIN" scripts/contact_stack_scan.py sim-duo-unfolded-subpage-settings.png || { echo "CONTACT-STACK DUO-UP FAIL"; exit 1; }
+              if "$PYBIN" scripts/contact_stack_scan.py sim-duo-folded-subpage-settings.png; then echo "CONTACT-STACK NEG FAIL single-col-accepted"; exit 1; else echo "CONTACT-STACK NEG PASS"; fi
+              grep -a -q "SUBPAGE tier=.*twoCol=1 stack=1" "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Library/Application Support/diag/today.json" || { echo "SUBPAGE-TWOCOL DUO-UP FAIL"; exit 1; }
+              grep -a -q "SETTINGS contact form=stacked .*trunc=0" "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Library/Application Support/diag/today.json" || { echo "SETTINGS-CONTACT DUO-UP FAIL"; exit 1; }
               relaunch "$udid" recycle; shot "$udid" sim-duo-unfolded-subpage-recycle.png 3
               "$PYBIN" scripts/rail_center_scan.py sim-duo-unfolded-subpage-recycle.png unfolded-portrait --subpage --expect --expect-count 2 || { relaunch "$udid" recycle; shot "$udid" sim-duo-unfolded-subpage-recycle.png 3; "$PYBIN" scripts/rail_center_scan.py sim-duo-unfolded-subpage-recycle.png unfolded-portrait --subpage --expect --expect-count 2 || { echo "SUBPAGE-CENTER DUO-UP RECYCLE FAIL"; exit 1; }; }
               grep -a -q "SUBPAGE tier=.*align=rail" "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Library/Application Support/diag/today.json" || { echo "SUBPAGE-ALIGN DUO-UP FAIL"; exit 1; }
