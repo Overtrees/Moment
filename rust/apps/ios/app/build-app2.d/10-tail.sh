@@ -459,5 +459,5 @@ fi
 rm -rf "$OUT/Payload" && mkdir -p "$OUT/Payload"
 cp -r "$APP" "$OUT/Payload/"
 IPA=$OUT/Moment-stage2.ipa
-(cd "$OUT" && rm -f "$IPA" && zip -qr "$IPA" Payload)
+(cd "$OUT" && rm -f "$IPA" && zip -9 -qr "$IPA" Payload)
 ls -la "$IPA"
