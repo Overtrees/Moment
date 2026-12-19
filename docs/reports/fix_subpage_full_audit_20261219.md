@@ -143,13 +143,28 @@ openDiag/openToday 产品动作开页）并加 nav/noframe 诊断
 
 - **代码层**：全子页通读排查账（§一）；修复后逐页复核
   （双列谓词消费、页眉单点、指示器隐藏在位）。
-- **静态门禁**：本机 verify_ios 全量 1283 ✓，红仅
-  ARTIFACT 类（本机无 iOS 产物，归出包门禁）；静态锁改
-  判随变更同批（SPB-1/W18-8/R19-14/F30-38/PF61/SA78/
-  DG56/DL59/BC82/R31/BS186/IPAD39/AX218/DC181/SR-5/
-  DT46/MS218/B16-1b 等，计数与取段改指新结构）。
-  verify_rustweb ALL PASS（264 ✓，含 §39 双列分组/滚动
-  条 frag 与 §97 宽列类普查 4→6）。
+- **静态门禁**：本机 verify_ios 合流后全量 1296 ✓，红仅
+  ARTIFACT 类（本机无 iOS 产物，归出包门禁）与 SCALAR-1
+  一项 /tmp 写满环境红（cp 写 main.swift No space，非代
+  码红）；静态锁改判随变更同批（SPB-1/W18-8/R19-14/
+  F30-38/PF61/SA78/DG56/DL59/BC82/R31/BS186/IPAD39/
+  AX218/DC181/SR-5/DT46/MS218/B16-1b 等，计数与取段改
+  指新结构；合流收尾 SIMTAP 普查改指
+  MomentSimExistingBlock、DC181 认领新文件）。
+  verify_rustweb ALL PASS（含 §39 双列分组/滚动条 frag
+  与 §97 宽列类普查 4→6、§85 清单对账）。
+- **Web 部署**：生产戳 `112719268b`（2026-12-19），
+  verify_live 字节层 LIVE == ARCHIVE（index 剥 config
+  逐字节、sw VERSION/md5、25 文件 md5、天气双 key 核
+  值通过）。部署中定因并根治一例 SW 安装失败：sw CORE
+  存储条目构建期 sed 追加在并发构建交错时重复，
+  cache.addAll 对重复请求整批拒绝、SW 装不上（gaps
+  探针「service worker registered」红实证）——CORE 条
+  目改源 sw.js 单点声明、构建期不再追加，无旗标调试
+  构建删三行；verify_rustweb 阶段二 CORE 重复 URL 锁
+  在位。L1 探针 editor2/gaps 定向复绿；
+  probe_idb_split 本机 WebKit EGL 不可用（浏览器启动
+  失败），环境红非产品红。
 - **本地探针**：probe_subpage_rail.mjs 新增备份/诊断双列
   与滚动条断言——横屏双列 406/406、scrollbarWidth=none、
   竖屏单列逐值不变，全绿；旧 styles 负对照三项如期红

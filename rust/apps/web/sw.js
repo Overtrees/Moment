@@ -15,6 +15,9 @@ const CORE = [
   './lang/en-US.json',
   './lang/ja-JP.json',
   './lang/ko-KR.json',
+  './storage-worker/worker.js',
+  './storage-worker/pkg/moment_storage_worker.js',
+  './storage-worker/pkg/moment_storage_worker_bg.wasm',
 ];
 
 self.addEventListener('install', (e) => {

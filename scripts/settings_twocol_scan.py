@@ -60,17 +60,32 @@ def main():
             return 1
         ypt, spans = two
         widths = [round(b - a, 1) for a, b in spans]
-        # 截断量测：右列卡跨内逐行墨迹右缘
+        # 截断量测：右列卡跨内逐行墨迹右缘。卡右缘逐行
+        # 实测（首剖面常落在卡顶圆角区、跨右缘被圆角收
+        # 窄，拿它当全卡右缘会把中段墨迹误判贴边——
+        # 2026-12-19 duo-unfolded-land backup 实证：
+        # 首剖面 y=138 圆角区 rx1 偏小，inkMarginMin
+        # 7.7 假红，卡面本身无截断）。
         rx0, rx1 = spans[-1]
         worst = 999.0
         for yy in range(int(90 * S), int((H / S - 40) * S), 3):
+            # 本行卡右缘：卡跨内最右卡面像素（文字墨迹
+            # 是卡面内的暗像素、逐像素连续判会误断——
+            # 以最右卡面像素为准，卡外背景恒非卡面）。
+            row_r = None
+            for x in range(int((rx0 + 420) * S), int(rx0 * S), -2):
+                if lum(px[x, yy]) > bg + 10:
+                    row_r = x / S
+                    break
+            if row_r is None or row_r - rx0 < 200:
+                continue
             ink_right = None
             # 内区扫描：卡缘描边 3pt 不计墨（描边本身贴边非截断）
-            for x in range(int(rx0 * S), int((rx1 - 3) * S)):
+            for x in range(int(rx0 * S), int((row_r - 3) * S)):
                 if lum(px[x, yy]) < bg - 40:
                     ink_right = x / S
             if ink_right is not None:
-                worst = min(worst, rx1 - ink_right)
+                worst = min(worst, row_r - ink_right)
         print(f"TWOCOL PASS cols=2 widths={widths} y={ypt} inkMarginMin={worst:.1f}")
         if worst < 8:
             print(f"TWOCOL TRUNC-FAIL inkMarginMin={worst:.1f} <8")

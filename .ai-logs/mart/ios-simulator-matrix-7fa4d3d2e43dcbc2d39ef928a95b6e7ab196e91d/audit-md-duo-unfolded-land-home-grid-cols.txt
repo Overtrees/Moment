@@ -1,0 +1,2 @@
+grid-cols PASS w=951 h=669 mw=867 land=0 wide=1 cols=4 expectWide=1 expectCols=4 cap=1240 f4=1 cardW=194.2 form=duoRail expectForm=duoRail safeT=0 safeB=34 safeL=0 safeR=84
+DONE
