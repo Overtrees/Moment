@@ -29,8 +29,9 @@
 
 在包标记串：
 - `HOME grid swipe axis=`
+- `HOME grid swipe settled`
 - `EDIT caret reveal verified`
-- `EXPORT html corner radius`
+- `EDIT panel focus`
 - `src=md-bundle`
 - `src=md-import`
 
