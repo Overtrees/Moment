@@ -41,7 +41,7 @@
 
 ## 同景图账（B4，verify_docs D6 机器核对）
 
-同景图账：AJ 圆钮与白框 `~/workspace/your_files/gridbtn-20261219/`（修复前后像素对：圆度 0.38→1.00、白层 25.2pt→0）；AI 子页 `~/workspace/your_files/subpage-rail-20261218/` 与出包固定包子页景产物（修复后入栏双列，修复前对照为 190 真机四项实报账）；AK 圆角 `~/workspace/your_files/pdf-corners-20261219/`（pair-itc/callout/attach/table 并排+打印路径前后）；AN 图标 `~/workspace/your_files/icon-banding-20261219/`（原图/去色带/差分放大判读）；AM 资产包 `~/workspace/your_files/md-asset-bundle-20261219/`（GFM 渲染显图+矩阵样本 zip）；AL 全矩阵 `~/workspace/your_files/md-export-audit-20261219/`（三渲染器逐项判读图）。出包固定包同景图（轮次 TBD）：kb-corner2 四景、launch-underlay-top 负对照、冷启像素与 z 序、主屏图标景。
+同景图账：AJ 圆钮与白框 `~/workspace/your_files/gridbtn-20261219/`（修复前后像素对：圆度 0.38→1.00、白层 25.2pt→0）；AI 子页 `~/workspace/your_files/subpage-rail-20261218/` 与出包固定包子页景产物（修复后入栏双列，修复前对照为 190 真机四项实报账）；AK 圆角 `~/workspace/your_files/pdf-corners-20261219/`（pair-itc/callout/attach/table 并排+打印路径前后）；AN 图标 `~/workspace/your_files/icon-banding-20261219/`（原图/去色带/差分放大判读）；AM 资产包 `~/workspace/your_files/md-asset-bundle-20261219/`（GFM 渲染显图+矩阵样本 zip）；AL 全矩阵 `~/workspace/your_files/md-export-audit-20261219/`（三渲染器逐项判读图）。出包固定包同景图（轮次 50477510097）：kb-corner2 四景、launch-underlay-top 负对照、冷启像素与 z 序、主屏图标景随产物在账。**缺口登记**：AI 三页（备份/诊断/MCP）iPad 同景图未取得——本轮矩阵产物只有 Duo 子页图、无 iPad 子页捕获景，不拿旧图充数；补景登记：子页景矩阵新增 iPad 备份/诊断/MCP 三页捕获，随下版固定包回填。下载：GitHub Release v1.4.0；文叔叔 https://c.wss.ink/f/seb3p2nxfv2（约 2026-12-20 19:18 CST 过期）。
 
 ## 定因矩阵与断言改判（191 固定包）
 

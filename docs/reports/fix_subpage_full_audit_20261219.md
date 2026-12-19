@@ -195,8 +195,7 @@ openDiag/openToday 产品动作开页）并加 nav/noframe 诊断
 
 图目录：`~/workspace/your_files/subpage-audit-20261219/`
 （web-land-backup-before/after、web-land-diag-before/
-after、web-port-backup-after、web-port-diag-after）。iOS
-同景图随出包固定包回填。
+after、web-port-backup-after、web-port-diag-after）。iOS 同景图：191 固定包（50477510097）矩阵产物只有 Duo 子页图，备份/诊断/MCP 三页 iPad 捕获景未取得，缺口登记（不拿旧图充数）；补景：子页景矩阵新增 iPad 三页捕获，随下版固定包回填。
 
 ## 六、附带观察（不扩围）
 
