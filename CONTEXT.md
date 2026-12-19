@@ -138,15 +138,13 @@
 - **主干合并（2026-12-06）**：release/0.9.125 与 deploy 批七
   整树合入 `main`，`main` 为双端代码与文档真源；后续发布支
   自 `main` 分出、合回 `main`。处置账见 `docs/DOCS.md`。
-- **Web 生产现行戳 `2b825c39a5`**（2026-12-18）：
-  verify_live 39/39、LIVE == ARCHIVE 字节全等，账见
-  `docs/reports/fix_subpage_rail_center_20261218.md`；
-  含线 AG 收键盘后上滚抖动根治（reveal 仲裁单点）。
-  此前戳 `1689723aca`（2026-12-16）为图卡异步定高
-  光标补推根治批，账见 `fix_web_geom_settle_20261216.md`。
-  1.3.9 合流后 Web 新戳待部署（现行戳不含线 AH 的
-  Web 改动，release 报告验证节已回填此状态；部署后
-  以 verify_live 末行戳回填本条）。
+- **Web 生产现行戳 `19c3076065`**（2026-12-19）：
+  verify_live 39/39、LIVE == ARCHIVE 字节全等；
+  含线 AH Web 改动（展开竖双列等 1.3.9 合流 Web 面，
+  Web 代码与 main 8b9b10ec 同树、CI #433 绿）。
+  此前戳 `2b825c39a5`（2026-12-18）含线 AG 收键盘后
+  上滚抖动根治，账见
+  `docs/reports/fix_subpage_rail_center_20261218.md`。
 - **基线账（2026-12-05→07）**：双端 MD 双态生产化、
   重构全波次（Phase 0/波次 1/2、C2 保存世代、PDF
   全链路、W1/I1 编辑会话、Phase 2 瘦身、Phase 3
