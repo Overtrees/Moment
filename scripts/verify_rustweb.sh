@@ -7269,6 +7269,78 @@ print("✓ §122 网格左滑：圆钮径 cqw 派生+揭示=钮径+18/Rust 同�
 PYEOF122
 [ $? -ne 0 ] && FAIL=1
 
+echo "§123 面板图标深色对比度令牌锁（线 AT）"
+gate python3 - "$WEB" <<'PYEOF123'
+import pathlib, re, sys
+web = pathlib.Path(sys.argv[1]); fail = []
+root = web.parent.parent.parent
+def strip_css(t):
+    return re.sub(r"/\*.*?\*/", "", t, flags=re.S)
+def lum(rgb):
+    def f(c):
+        c = c / 255
+        return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+    r, g, b = rgb
+    return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b)
+def cr(a, b):
+    la, lb = lum(a), lum(b)
+    return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
+def hx(h):
+    return tuple(int(h[i:i+2], 16) for i in (0, 2, 4))
+def blend(fg, bg, a):
+    return tuple(round(f * a + b * (1 - a)) for f, b in zip(fg, bg))
+tok = strip_css((web / "styles/tokens.css").read_text(encoding="utf-8"))
+dark_at = tok.find("@media (prefers-color-scheme: dark)")
+dark_tok = tok[dark_at:]
+def dark_hex(name):
+    m = re.search(re.escape(name) + r":\s*#([0-9a-fA-F]{6})", dark_tok)
+    return hx(m.group(1)) if m else None
+# 最坏界合成底：深色浮层 rgba(28,28,30,0.84) 压白背板
+worst = blend(hx("1c1c1e"), (255, 255, 255), 0.84)
+for name in ("--editor-menu-icon-color", "--panel-icon-purple", "--panel-icon-danger"):
+    v = dark_hex(name)
+    if v is None:
+        fail.append(f"tokens 深色缺 {name} 提亮档")
+    elif cr(v, worst) < 3.0:
+        fail.append(f"{name} 深色最差合成对比 {cr(v, worst):.2f} < 3.0")
+m = re.search(r"--panel-glyph-muted:\s*rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)", dark_tok)
+if not m:
+    fail.append("tokens 深色缺 --panel-glyph-muted")
+else:
+    fg = blend((int(m.group(1)), int(m.group(2)), int(m.group(3))), worst, float(m.group(4)))
+    if cr(fg, worst) < 3.0:
+        fail.append(f"--panel-glyph-muted 深色最差合成对比 {cr(fg, worst):.2f} < 3.0")
+# 双端同账：iOS 令牌深值与 Web 同值（区间判据的跨端锚）
+swift = (root / "rust/apps/ios/app/MomentTokens.swift").read_text(encoding="utf-8")
+for sname, cname in (("panelIcon", "--editor-menu-icon-color"),
+                     ("panelIconPurple", "--panel-icon-purple"),
+                     ("panelIconDanger", "--panel-icon-danger")):
+    sm = re.search(sname + r": Color \{ dyn\(0x[0-9A-Fa-f]+, 0x([0-9A-Fa-f]{6})\) \}", swift)
+    if not sm:
+        sm = re.search(sname + r": Color \{\s*dyn\(0x[0-9A-Fa-f]+, 0x([0-9A-Fa-f]{6})\)", swift)
+    cv = dark_hex(cname)
+    if not sm or cv is None or hx(sm.group(1)) != cv:
+        fail.append(f"iOS {sname} 深值与 Web {cname} 不同账")
+# 消费面单点：菜单/斜杠/导出图标走面板令牌、旧直引零残留
+layers = (web / "src/editor/layers.rs").read_text(encoding="utf-8")
+if 'stroke: "var(--color-accent)"' in layers or 'stroke: "var(--color-purple)"' in layers:
+    fail.append("layers 菜单图标仍直引旧令牌")
+editor_css = strip_css((web / "styles/editor.css").read_text(encoding="utf-8"))
+if ".menu-icon {" in editor_css and "color: var(--editor-menu-icon-color)" not in editor_css:
+    fail.append(".menu-icon 未走 --editor-menu-icon-color")
+if ".menu-item.dis { opacity: 0.3" in editor_css:
+    fail.append("禁用档 opacity 0.3 旧形态残留")
+if not (root / "tests/probe_panel_icon_contrast.mjs").exists():
+    fail.append("探针 probe_panel_icon_contrast 未入册")
+manifest = (root / "tests/l1_manifest.json").read_text(encoding="utf-8")
+if '"probe_panel_icon_contrast"' not in manifest:
+    fail.append("l1_manifest 未登记 probe_panel_icon_contrast")
+if fail:
+    print("§123 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §123 面板图标对比：深色提亮档最差合成全 ≥3.0/双端同账/消费面单点/禁用档 0.45/探针入册")
+PYEOF123
+[ $? -ne 0 ] && FAIL=1
+
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"

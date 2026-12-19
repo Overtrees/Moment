@@ -10,15 +10,10 @@ import Foundation
 import SwiftUI
 import UIKit
 
-/// 图区高钳布局（fix_imgtextcard_fill_corners 高度核查改判）：子视图以「宽 = 提议宽、高
-/// 不限」量自然尺寸，容器高 = min(自然高,
-/// cap)，子视图按自然高垂直居中置入、超出
-/// 部分由容器 clipShape 裁去——Web .itc-
-/// img-wrap/img 的 max-height + overflow:
-/// hidden + object-fit:cover 的同步等价：
-/// 布局当场以容器宽派生高，无量测回写通道、
-/// 无首帧未钳特例（与 FlowLayout 同为本仓
-/// Layout 先例）。
+/// 图区高钳布局（fix_imgtextcard_fill_corners 改判）：子视图以宽=提议宽、高不限量
+/// 自然尺寸，容器高 = min(自然高, cap)，子视图垂直居中、超出由 clipShape 裁去
+/// （Web .itc-img-wrap max-height+overflow:hidden+object-fit:cover 等价）：
+/// 布局当场以容器宽派生高，无量测回写、无首帧未钳特例。
 struct HeightCappedLayout: Layout {
     var cap: CGFloat
 
@@ -57,13 +52,8 @@ struct HeightCappedLayout: Layout {
     }
 }
 
-/// 媒体卡几何单一令牌（用户 2026-11-28 改判，
-/// 两端同规；Web --media-gap 同值 4）：画廊瓦
-/// 间缝唯一出处（有图/空态两态同值）。媒体块
-/// （image/gallery）卡缘侧内缩同批退役（旧
-/// 36 对称内缩 → 无内缩、面与行盒同源），该
-/// 面无令牌消费点、只在此登记防回潮
-/// （fix_native_gallery_batch.md）。
+/// 媒体卡几何单一令牌（两端同规；Web --media-gap 同值 4）：画廊瓦间缝唯一出处
+/// （有图/空态同值）；媒体块卡缘侧内缩已退役，该面无令牌消费点、登记防回潮。
 enum MediaGeom {
     static let gap: CGFloat = 4
 }
@@ -111,6 +101,17 @@ enum T {
         dyn(0x005BBB, 0x72B7FF)
     }
     static var accent: Color { dyn(0x007AFF, 0x007AFF) }
+    /// 面板图标族（线 AT，更多/斜杠/卡菜单/导出徽章）：
+    /// accent/purple/danger 明暗同值在深色玻璃亮透出合成
+    /// （约 #404042）对比 2.5–2.6:1 低于图形 3:1 下限，
+    /// 深色提亮一档（同色相族）；accent 本体不动（填充面
+    /// 白字对比分工）。量测账见线 AT 报告。
+    static var panelIcon: Color { dyn(0x007AFF, 0x409CFF) }
+    static var panelIconPurple: Color { dyn(0xAF52DE, 0xC77DFF) }
+    static var panelIconDanger: Color { dyn(0xE0433A, 0xFF453A) }
+    /// 弱字形（chevron/空态图标）：alpha 双态 0.72
+    /// （旧 0.45 深约 2.8:1、浅约 2.0:1），仍弱于正文。
+    static var panelGlyphMuted: Color { dynA(0x68686D, 0.72, 0xD8D8DE, 0.72) }
     static var warning: Color { dyn(0xFF9500, 0xFF9500) }
     static var danger: Color { dyn(0xE0433A, 0xE0433A) }
     /// 成功色（Web --color-success #34C759，tokens.css:81

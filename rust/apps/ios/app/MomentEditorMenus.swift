@@ -477,8 +477,7 @@ extension EditorView {
         VStack(spacing: 0) {
             Image(systemName: Icons.magnifyingglass)
                 .font(FontFactory.font(size: f28, weight: .regular))
-                .foregroundStyle(
-                    T.glassSubtitle.opacity(0.45))
+                .foregroundStyle(T.panelGlyphMuted)
                 .padding(.bottom, 8)
             Text(Lang.t("slash.no_match"))
                 .font(FontFactory.font(size: f13, weight: .regular))
@@ -623,7 +622,7 @@ extension EditorView {
                     .font(FontFactory.font(
                         size: min(f20, 24) * cmd.iconScale,
                         weight: .regular))
-                    .foregroundStyle(T.accent)
+                    .foregroundStyle(T.panelIcon)
                     .frame(width: 24, height: 24)
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {

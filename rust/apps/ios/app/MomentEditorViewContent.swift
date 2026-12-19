@@ -724,7 +724,7 @@ extension EditorView {
                 // 字形封顶（impl_dt_layout_resilience）：
                 // 同 menuItem 口径，封顶至槽宽 24。
                 .font(FontFactory.font(size: min(f17, 24), weight: .regular))
-                .foregroundStyle(T.accent)
+                .foregroundStyle(T.panelIcon)
                 .frame(width: 24, height: 24)
             VStack(alignment: .leading, spacing: 1) {
                 Text(Lang.t("menu.twopane"))

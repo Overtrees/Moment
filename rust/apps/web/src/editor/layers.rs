@@ -235,7 +235,7 @@ pub(super) fn CardMenuLayer(
                                         }
                                     }
                                 },
-                                span { class: "menu-icon", crate::icons::Icon { name: "edit".to_string(), size: 20, stroke_width: "2.5".to_string(), stroke: "var(--color-accent)".to_string() } }
+                                span { class: "menu-icon", crate::icons::Icon { name: "edit".to_string(), size: 20, stroke_width: "2.5".to_string(), stroke: "var(--editor-menu-icon-color)".to_string() } }
                                 span { class: "menu-copy",
                                     span { class: "menu-title", "{crate::i18n::t(\"cardmenu.edit\")}" }
                                 }
@@ -300,7 +300,7 @@ pub(super) fn CardMenuLayer(
                                     }
                                 }
                             },
-                            span { class: "menu-icon", crate::icons::Icon { name: "del".to_string(), size: 20, stroke_width: "2.5".to_string(), stroke: "var(--color-danger)".to_string() } }
+                            span { class: "menu-icon", crate::icons::Icon { name: "del".to_string(), size: 20, stroke_width: "2.5".to_string(), stroke: "var(--panel-icon-danger)".to_string() } }
                             span { class: "menu-copy",
                                 span { class: "menu-title", "{crate::i18n::t(\"editor.delete_block\")}" }
                             }
@@ -864,7 +864,7 @@ pub(super) fn MenuLayer(
                         button {
                             class: if can_undo { "menu-item" } else { "menu-item dis" },
                             onclick: do_undo,
-                            span { class: "menu-icon", crate::icons::Icon { name: "undo".to_string(), size: 20, stroke_width: "2.5".to_string(), stroke: "var(--color-accent)".to_string() } }
+                            span { class: "menu-icon", crate::icons::Icon { name: "undo".to_string(), size: 20, stroke_width: "2.5".to_string(), stroke: "var(--editor-menu-icon-color)".to_string() } }
                             span { class: "menu-copy",
                                 span { class: "menu-title", "{crate::i18n::t(\"menu.undo\")}" }
                                 span { class: "menu-sub", "{crate::i18n::t(\"menu.undo_sub\")}" }
@@ -873,7 +873,7 @@ pub(super) fn MenuLayer(
                         button {
                             class: if can_redo { "menu-item" } else { "menu-item dis" },
                             onclick: do_redo,
-                            span { class: "menu-icon", crate::icons::Icon { name: "redo".to_string(), size: 20, stroke_width: "2.5".to_string(), stroke: "var(--color-accent)".to_string() } }
+                            span { class: "menu-icon", crate::icons::Icon { name: "redo".to_string(), size: 20, stroke_width: "2.5".to_string(), stroke: "var(--editor-menu-icon-color)".to_string() } }
                             span { class: "menu-copy",
                                 span { class: "menu-title", "{crate::i18n::t(\"menu.redo\")}" }
                                 span { class: "menu-sub", "{crate::i18n::t(\"menu.redo_sub\")}" }
@@ -901,7 +901,7 @@ pub(super) fn MenuLayer(
                             onclick: move |_| {
                                 animate_menu_close(menu_open, menu_closing, menu_gen, MenuAfter::None, show_export, export_closing, export_gen, export_anim, bg_open);
                             },
-                            span { class: "menu-icon", crate::icons::Icon { name: "attach".to_string(), size: 20, stroke_width: "2.5".to_string(), stroke: "var(--color-accent)".to_string() } }
+                            span { class: "menu-icon", crate::icons::Icon { name: "attach".to_string(), size: 20, stroke_width: "2.5".to_string(), stroke: "var(--editor-menu-icon-color)".to_string() } }
                             span { class: "menu-copy",
                                 span { class: "menu-title", "{crate::i18n::t(\"menu.attach\")}" }
                                 span { class: "menu-sub", "{crate::i18n::t(\"menu.attach_sub\")}" }
@@ -912,7 +912,7 @@ pub(super) fn MenuLayer(
                             button {
                                 class: "menu-item",
                                 onclick: open_export,
-                                span { class: "menu-icon", crate::icons::Icon { name: "export".to_string(), size: 20, stroke_width: "2.2".to_string(), stroke: "var(--color-accent)".to_string() } }
+                                span { class: "menu-icon", crate::icons::Icon { name: "export".to_string(), size: 20, stroke_width: "2.2".to_string(), stroke: "var(--editor-menu-icon-color)".to_string() } }
                                 span { class: "menu-copy",
                                     span { class: "menu-title", "{crate::i18n::t(\"menu.export\")}" }
                                     span { class: "menu-sub", "{crate::i18n::t(\"menu.export_sub\")}" }
@@ -927,7 +927,7 @@ pub(super) fn MenuLayer(
                                 // 才挂底表（菜单退场时序承接）
                                 animate_menu_close(menu_open, menu_closing, menu_gen, MenuAfter::Bg, show_export, export_closing, export_gen, export_anim, bg_open);
                             },
-                            span { class: "menu-icon", crate::icons::Icon { name: "palette".to_string(), size: 20, stroke_width: "2.5".to_string(), stroke: "var(--color-purple)".to_string() } }
+                            span { class: "menu-icon", crate::icons::Icon { name: "palette".to_string(), size: 20, stroke_width: "2.5".to_string(), stroke: "var(--panel-icon-purple)".to_string() } }
                             span { class: "menu-copy",
                                 span { class: "menu-title", "{crate::i18n::t(\"menu.bg\")}" }
                                 span { class: "menu-sub", "{crate::i18n::t(\"menu.bg_sub\")}" }
