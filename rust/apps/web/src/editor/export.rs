@@ -1824,7 +1824,7 @@ mod tests {
         );
         assert_eq!(
             md,
-            "# 列表实测\n\n3. 甲项\n4. 乙项\n5. 丙项\n\n1. 外层\n  5. 内一\n  6. 内二\n"
+            "# 列表实测\n\n3. 甲项\n4. 乙项\n5. 丙项\n\n1. 外层\n   5. 内一\n   6. 内二\n"
         );
         // 无 start 存量节点：序列化不回写多余字段、导出按 1
         let plain: Vec<Node> = serde_json::from_str(

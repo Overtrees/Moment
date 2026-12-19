@@ -302,6 +302,7 @@
 - `fix_md_below_mid_parity_20261207.md` — 块下方空白落点：跨端判据统一（fix_md_below_mid_parity）
 - `fix_md_cache_stale.md` — MD 预览缓存陈旧隐患：定性与根治（fix_md_cache_stale）
 - `fix_md_enter_blur_commit_20261207.md` — MD 回车链三断点 + AL-5 焦点转移提交（修复批线 1）
+- `fix_md_export_preview_blank_20261219.md` — MD 导出全面渲染排查与「文件」预览空白根治（线 AL）
 - `fix_md_heading_formula_edge_20261209.md` — 尾巴4：多行 heading 编辑态不放大 + 公式与链接同段不渲染（2026-12-09）
 - `fix_md_p0_fence_hr_20261207.md` — MD 交互链 P0 两件修复（/code 围栏落点 + `---` 分割线焦点）
 - `fix_md_parity_p1p2_20261207.md` — MD 预览双端对齐 P1/P2 四项根治（2026-12-07）
