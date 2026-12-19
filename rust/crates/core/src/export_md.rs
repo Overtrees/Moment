@@ -227,11 +227,7 @@ fn md_image_form(alt: &str, url: &str) -> String {
                     rest = &rest[76..];
                 }
                 wrapped.push_str(rest);
-                let alt_esc = alt
-                    .replace('&', "&amp;")
-                    .replace('<', "&lt;")
-                    .replace('>', "&gt;")
-                    .replace('"', "&quot;");
+                let alt_esc = crate::escape::escape_attr(alt);
                 return format!(
                     "<img src=\"{head},{wrapped}\" alt=\"{alt_esc}\">"
                 );
@@ -253,7 +249,9 @@ pub fn export_md_image(
         Some(f) => md_image_form(&f.name, &f.data_url),
         None => match fallback_name {
             Some(n) if !n.is_empty() => {
-                labels.image_named.replace("{name}", n)
+                labels
+                    .image_named
+                    .replace("{name}", &md_alt(n))
             }
             _ => labels.image_plain.clone(),
         },
