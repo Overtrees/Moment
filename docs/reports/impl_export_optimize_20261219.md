@@ -134,7 +134,24 @@ PNG 源恒走 WebP 无损转码（不缩放，像素全等），小字
 
 ## 五、同景图
 
-（Web 云端截图 + iOS 模拟器景回填。）
+Web 本地 dist 同景图（2026-12-19 本机
+Playwright 393×852，深浅各一）：
+`~/workspace/your_files/export-optimize-20261219/`
+下 web-panel-{light,dark}.png（三行面板）、
+web-md-sub-{light,dark}.png（MD 子面板：单文
+件形态、体积优先档、WebP 格式选中态）、
+web-html-sub-{light,dark}.png（HTML 子面板）。
+判读：三行文案为定版口径；子面板分段控件复
+用既有 seg 语言与令牌，深色随令牌；PDF 行无
+子面板箭头、PDF 说明仅列表态显示。iOS 子面
+板走系统 sheet+Form（MomentExportPanel），
+模拟器景随 192 固定包回填（R58 登记）。
+
+验证中根治两项：Web seg 钮读借用跨 set 致
+wasm AlreadyBorrowed panic（读值先落局部，
+探针 AS 段实证）；iOS MD 文件头 BOM 经
+UniFFI String lift 被吞（Swift 消费单点恢复，
+CI 景 md_bom/md_title 实证）。
 
 ## 六、真机终判点（192 一趟清单）
 

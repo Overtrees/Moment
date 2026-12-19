@@ -103,7 +103,7 @@
 <<<<<<< HEAD
 <<<<<<< HEAD
 <<<<<<< HEAD
-## 三、历史归档：docs/reports/（677 份）与 docs/archive/（319 份）
+## 三、历史归档：docs/reports/（678 份）与 docs/archive/（319 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
@@ -550,7 +550,7 @@
 - `audit_wide_list.md` — 宽屏列表页适配审计（Rust Web vs 原版）— 时间流分组 / 叠卡 / 卡片 / 头部元素（历史证据）
 - `audit_widescreen.md` — 大屏（PC / 平板 / 横屏）适配审计（审计线 E） →取代 `docs/reports/audit_landscape_wide.md`
 
-### impl_* — 实现线（56 份）
+### impl_* — 实现线（57 份）
 
 已定案方案的落地实现报告：落点、口径对账与验收结果。
 
@@ -574,6 +574,7 @@
 - `impl_editor_loop_e1.md` — E1 编辑回路根治批报告 →取代 `docs/reports/refactor_editor_native_text_run_20261205.md`
 - `impl_editor_robust_e4.md` — E4 编辑器健壮性批（F-18 / F-19① / F-17 / F-19② 量测）（历史证据）
 - `impl_entitlements_b.md` — 权限 B 段落码：声明拉满 + Live Activity 实况 + tree 签名实证（2026-11-27）
+- `impl_export_optimize_20261219.md` — MD/HTML 导出优化落地（线 AS，2026-12-19）
 - `impl_export_snapshot_rewrite_20261203.md` — 落码报告：原生导出三格式整链重写（对齐 Web 快照复刻） →取代 `docs/reports/export_chain_20261208.md`
 - `impl_gate_port_i18n.md` — Web 门禁向原生复刻：i18n 深检移植 + MD 文档门禁（2026-11-27）（历史证据）
 - `impl_i18n_i4i5.md` — i18n I4/I5 落地报告（全面审计批 5）
