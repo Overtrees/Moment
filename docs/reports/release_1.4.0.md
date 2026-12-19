@@ -1,0 +1,74 @@
+# 1.4.0 合流账（2026-12-19，build 191）
+
+> 状态：证据层历史记录（release 报告）· 适用端 iOS（Web 同树部署另账）· 最近核对 2026-12-19
+> 结论状态：现行
+
+合流树 main（出包头 c88e09c6 起，版本提交 00bd6686、doctor 锁改判 9340b09c）。营销版本 1.4.0、build 191。
+版本号口径：跨版 1.3.9→1.4.0——线 AM 资产包为新导出形态（功能级新增：资产包导出+导入回读双端），叠加五线真机缺陷修复，按内容判断跨版；build 190→191 顺延。版本源单点 `rust/apps/ios/app/build-app2.d/10-tail.sh:130-131`。
+
+## 合流内容
+
+- 线 AI 子页全量适配（合入 57939476）：备份/诊断日志/MCP 桥页按内容特性补双列；全子页逐形态（手机横屏/Duo 折叠/展开竖/展开横/iPad）页眉入栏排查补齐（今日日志预览页横屏页眉）；日志预览滚动条隐藏（不压圆角）；横屏返回钮命中区根治。报告 `docs/reports/fix_subpage_full_audit_20261219.md`。
+- 线 AJ 网格左滑圆钮+白框（合入 864584ca）：左滑双钮改圆钮竖排，钮径随卡宽动态（d=clamp(卡宽×0.29,50,66)、揭示=d+18、逐形态占宽 29–39%，参照竖屏原生约 40%），吸附/弹簧/橡皮筋手感不变；折叠组叠卡幽灵层移入卡面同变换，多选/左滑白层错位根治（像素账白层 25.2pt→0）。报告 `docs/reports/fix_grid_swipe_button_size_20261219.md`。
+- 线 AL MD 导出预览空白+全矩阵（合入 e556de34+回归根治 6468daaf）：内嵌图改折行 `<img>`（单行 MB 级 data URI 致 iOS 文件纯文本预览病态空白，样本最大行 824,666→109）；全矩阵 39 项四丢失根治（下划线→`<u>`、高亮→`<mark>`、有序嵌套缩进认标记宽、待办紧凑并行），断言锁行长≤200+回读字节等价。报告 `docs/reports/fix_md_export_preview_blank_20261219.md`。
+- 线 AK PDF 块卡片圆角（合入 26336fa9）：圆角变量族改 cqw 比例单源（绝对 px 在 765 打印视口相对缩水至约 51%），自绘回落半径×k 同修；量测图文卡半径占比 3.13%→6.09% 与编辑页逐值一致。报告 `docs/reports/fix_pdf_card_corners_20261219.md`。
+- 线 AM MD 资产包导出形态（合入 ff04230f）：MD 导出新增资产包形态（.md 相对引用 assets/ + zip 打包，单文件内嵌并列可选），导入回读（zip/散文件三级匹配、穿越路径拒绝、只新增不替换整库），core 单源清单、双端打包；往返等价断言（导出→导入→再导出正文逐字+图片字节等价）。报告 `docs/reports/impl_md_asset_bundle_20261219.md`。
+- 线 AN 图标去色带（20c74f7d）：图标量化撤销恢复原图（量化后噪点波浪纹更多，用户裁定恢复）；源图渐变区间约束回收平滑场+斜率门抖动去色带（dark Bayer/蓝斜面蓝噪声），car 732,904→1,062,296 B 观感优先，哈希锁+色带门入 [8]。报告 `docs/reports/fix_icon_banding_20261219.md`。
+- 包体积压缩（合入 e5e48280）：zip -9（−11,138 B）+ MathJax 定制裁剪（−6,493 B deflate 面，逐包判别去死重、渲染对照持平）；Rust opt-level="s" 性能门撤项（热路径 +13–25% 超出噪声）、Swift -wmo 无收益撤项（+762 B）；图标量化经线 AN 撤销。报告 `docs/reports/impl_ipa_size_slim_20261219.md`。
+- 190 收尾（合入 c4d80cfa/1c028d60/4c1250e6）：iOS CI 三处假红根治（matrix 方向认像素回读重试、子页截图前等落定决策行、existing-mix 景期望同步现行语义+正文保真断言）；置顶帧通道滚动锚定改目标驱动（复证 DONELISTSWIPE pass=3）；Web 探针四红根治（blocks/drag_sort/load_stock/state_resilience 均为探针落定竞速，产品无恙）。
+- SW 幂等守卫（989309cf）：sw CORE 存储 Worker 追加幂等守卫+重复 URL 静态锁（并发构建交错致 addAll 整批拒绝、SW 装不上根治）。
+- doctor 锁改判（9340b09c）：出包预检两锁改判现行真值（stub 真实现标记、ios-build skill 路径），WORKFLOW §2.6 同步。
+- 文档：记忆/文档体系重构五批收口、旧五期回顾归档、README 截图重拍（Duo 展开横四列/编辑页 MD 融合/搜索 Duo 形态）。
+
+## 包内核对账
+
+- IPA：Moment-1.4.0-191.ipa TBD B，sha256 TBD。
+- 包内核对 ARTIFACT [265]：CFBundleShortVersionString=1.4.0、CFBundleVersion=191、CFBundleIdentifier=com.canopies.moment；包内分项（未压缩字节）：TBD。
+- 体积账：190 包 6,109,556 B → 191 TBD B（zip-9 −11,138、MathJax −6,493、图标去色带 car 802,040→1,062,296 原图口径 +260,256 未压缩面，deflate 面实测为准；主二进制随 AM/AI/AJ 代码增长）。
+- 本包不含：caret 高随字号、斜杠令牌撤销粒度（待裁定）、WidgetKit 扩展（签名 profile 不覆盖扩展 id）、panic=abort（行为面待裁定）。
+
+在包标记串：
+- `HOME grid swipe axis=`
+- `EDIT caret reveal verified`
+- `EXPORT html corner radius`
+- `src=md-bundle`
+- `src=md-import`
+
+零命中标记串：
+- `installKbUnderlay`
+- `KbUnderlay`
+
+## 同景图账（B4，verify_docs D6 机器核对）
+
+同景图账：AJ 圆钮与白框 `~/workspace/your_files/gridbtn-20261219/`（修复前后像素对：圆度 0.38→1.00、白层 25.2pt→0）；AI 子页 `~/workspace/your_files/subpage-rail-20261218/` 与出包固定包子页景产物（修复后入栏双列，修复前对照为 190 真机四项实报账）；AK 圆角 `~/workspace/your_files/pdf-corners-20261219/`（pair-itc/callout/attach/table 并排+打印路径前后）；AN 图标 `~/workspace/your_files/icon-banding-20261219/`（原图/去色带/差分放大判读）；AM 资产包 `~/workspace/your_files/md-asset-bundle-20261219/`（GFM 渲染显图+矩阵样本 zip）；AL 全矩阵 `~/workspace/your_files/md-export-audit-20261219/`（三渲染器逐项判读图）。出包固定包同景图（轮次 TBD）：kb-corner2 四景、launch-underlay-top 负对照、冷启像素与 z 序、主屏图标景。
+
+## 验证
+
+- 本机整档 verify_ios.sh：TBD。
+- verify_rustweb：TBD；verify_docs：TBD。
+- 消费方景固定包（严格 27，轮次 TBD）：gridswipe 三景、html_corner_radius、md_bundle_*、子页景、主屏图标景、冷启像素+z 序、kb 核心景——TBD。
+- iOS CI 整轮终态：TBD（未双绿不记绿）。
+- Web 生产：现行戳 054ecfac12 起随合流滚动（SW 守卫与 AM Web 面随新戳部署账另记）；gaps 一红（SW 注册断言）由合入协调线定因，不阻塞 iOS 出包、Web 绿口径待其终态。
+- 证据层：模拟器/CI 不等于真机；真机终判未报项见下节清单。
+
+## 真机终判清单（191 一趟，190 遗留+本包新项合并，测完发一份日志）
+
+190 遗留（release_1.3.9 清单未报项，191 同测）：
+1. **横屏三列+平滑**：横屏首页三列、搜索胶囊贴键盘、旋转列数平滑不闪单列。日志 `HOME grid cols=3`、`cap=856 f4=0`。
+2. **上推复测（线 W）**：卡片-only 笔记文末点空白建行、点尾行、回车建行各一次；一轮切九宫格。日志 `EDIT caret reveal verified` 且 caretBottom≤kbTop−41，无 `exhausted`。
+3. **看门狗后台唤醒（线 W）**：后台停留 10 分钟以上回前台，无救援浮条误响；SMOKE 首帧为前台累计毫秒。
+4. **面板焦点（线 S）**：链接面板点取消后焦点回编辑；斜杠插图后点色取消不丢焦点。日志 `EDIT panel focus … src=panel`。
+5. **iOS 27 面**：Siri 语音调用 App Intents、Shortcuts 真机运行三意图、Foundation Models 真机可用性。
+6. **Web 抖动复测（线 AG，已上线）**：Web 收键盘后上滚无抖动；点击卡片下方上推仍成立；点 SW 更新提示后复测冷启。
+7. **189 顺延项**：线 X 七项手感、深色+降低透明度键盘角区、搜索久置首点与旋转手感。
+
+191 新项：
+8. **左滑圆钮（线 AJ）**：横屏网格左滑圆钮竖排、占位约三成卡宽、吸附手感与 190 一致；文本折叠卡多选+左滑无白层错位；长按进多选。
+9. **子页适配（线 AI）**：备份/诊断/MCP 桥页双列目视；今日日志预览横屏页眉入栏、滚动条不压圆角、横屏返回钮连点成功。
+10. **MD 文件预览（线 AL）**：多图笔记导出 MD（单文件）在「文件」App 打开不空白、第三方 MD App 显图。
+11. **PDF 圆角（线 AK）**：含标题胶囊+callout+行内原子+大图卡笔记导出 PDF，与编辑页并排目视四角半径一致；日志 route=print。
+12. **资产包（线 AM）**：导出资产包分享到「文件」解压显图、GitHub 网页打开显图、导入后编辑页图片可见；多选三打包形各一。
+13. **图标（线 AN）**：主屏图标目视（深色/着色两档无波浪纹、无量化噪点）；公式渲染目视（MathJax 定制包，含 mhchem/color）。
+14. **导出三格式真机面（线 AE 顺延）**：含卡片+callout 笔记导出 MD/PDF/HTML 各一份，分享面板发出、callout 图标居中且单行图标在位。
+
+发回方式：一趟测完发一份日志；哪项不过直接开线根治，不过的不记通过。
