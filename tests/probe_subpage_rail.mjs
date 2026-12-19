@@ -56,6 +56,15 @@ const cardGridBody = `
 <div class="list-item" id="l2"><div class="item-left">English</div></div>
 </div>
 </div></div>`;
+const recycleEmptyBody = `
+<div class="recycle-page">
+<button class="editor-fab left" id="back">‹</button>
+<div class="page-title compact" id="title">回收</div>
+<div class="page-content page-content-wide cq"><div class="recycle-body empty">
+<div class="backup-card recycle-summary-card" id="sumCard"><div class="recycle-capacity">共 0 项</div><div class="about-div"></div><div class="set-row recycle-autopurge-row"><div class="item-left"><div class="item-title"><span class="item-title-text">自动清理</span></div></div></div><div class="recycle-autopurge-note">超过 30 天自动删除。</div></div>
+<div class="backup-card" id="emptyCard"><div class="recycle-empty">回收站是空的</div></div>
+</div></div>
+</div>`;
 const recycleBody = `
 <div class="recycle-page">
 <button class="editor-fab left" id="back">‹</button>
@@ -80,7 +89,7 @@ async function render(browser, body, vp, safe) {
   await page.waitForTimeout(150);
   const rects = await page.evaluate(() => {
     const out = {};
-    for (const id of ['back', 'more', 'edit', 'confirm', 'capsule', 'dock', 'panel', 'title', 'purge', 'restore', 'gAppearance', 'gData', 'gTips', 'gAbout', 'contactRow', 'contactLabel', 'contactEmail', 'r1', 'r2', 'r3', 'gr1', 'gr2', 'l1', 'l2', 'bMain', 'bHist', 'dMain', 'dSide', 'dBody', 'dHistHead']) {
+    for (const id of ['back', 'more', 'edit', 'confirm', 'capsule', 'dock', 'panel', 'title', 'purge', 'restore', 'gAppearance', 'gData', 'gTips', 'gAbout', 'contactRow', 'contactLabel', 'contactEmail', 'r1', 'r2', 'r3', 'gr1', 'gr2', 'l1', 'l2', 'bMain', 'bHist', 'dMain', 'dSide', 'dBody', 'dHistHead', 'sumCard', 'emptyCard']) {
       const el = document.getElementById(id);
       if (!el) continue;
       const r = el.getBoundingClientRect();
@@ -196,6 +205,12 @@ for (const safe of [0, 67]) {
     ok(`land-cards-${tag} lang-grid`, rects.l2.x > rects.l1.x + 200 && Math.abs(rects.l2.y - rects.l1.y) <= 1, `l1x=${rects.l1.x} l2x=${rects.l2.x}`);
     await ctx.close();
   }
+  { // 回收空态双列网格横屏（线 AQ：概要卡与空态卡并排，对齐 iOS SPB-2）
+    const { page, ctx, rects } = await render(browser, recycleEmptyBody, LAND, safe);
+    await page.screenshot({ path: `${SHOT}/web-land-recycle-empty-${tag}.png` });
+    ok(`land-recycle-empty-${tag} sidebyside`, rects.emptyCard.x > rects.sumCard.x + 200 && Math.abs(rects.emptyCard.y - rects.sumCard.y) <= 1 && rects.sumCard.w >= 202 && rects.emptyCard.w >= 202, `sumX=${rects.sumCard.x} emptyX=${rects.emptyCard.x} sumW=${rects.sumCard.w} emptyW=${rects.emptyCard.w}`);
+    await ctx.close();
+  }
   { // 回收页横屏（普通态双钮）
     const { page, ctx, rects } = await render(browser, recycleBody, LAND, safe);
     await page.screenshot({ path: `${SHOT}/web-land-recycle-${tag}.png` });
@@ -240,6 +255,12 @@ for (const safe of [0, 67]) {
   const { page, ctx, rects } = await render(browser, cardGridBody, PORT, 0);
   await page.screenshot({ path: `${SHOT}/web-port-cardgrids.png` });
   ok('port-cards singlecol', Math.abs(rects.r2.x - rects.r1.x) <= 1 && rects.r2.y > rects.r1.y + 20, `r1x=${rects.r1.x} r2x=${rects.r2.x} r2y=${rects.r2.y}`);
+  await ctx.close();
+}
+{ // 回收空态竖屏对照：两卡全宽堆叠逐值不变（线 AQ）
+  const { page, ctx, rects } = await render(browser, recycleEmptyBody, PORT, 0);
+  await page.screenshot({ path: `${SHOT}/web-port-recycle-empty.png` });
+  ok('port-recycle-empty stacked', Math.abs(rects.emptyCard.x - rects.sumCard.x) <= 1 && rects.emptyCard.y > rects.sumCard.y + 20, `sumX=${rects.sumCard.x} emptyX=${rects.emptyCard.x} emptyY=${rects.emptyCard.y} sumY=${rects.sumCard.y}`);
   await ctx.close();
 }
 {
