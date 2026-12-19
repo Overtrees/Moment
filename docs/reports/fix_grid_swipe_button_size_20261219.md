@@ -123,3 +123,14 @@ ghost-swipe 像素门、置顶点按 AX 置顶标签优先。
    吸附手感与 190 一致。
 2. 文本折叠卡多选 + 左滑：无白层错位（与图文卡同观感）。
 3. Duo 展开竖/展开横、iPad：钮径随列数变化目视。
+
+## 合入账（2026-12-19 15:14）
+
+- 合入：main `864584ca`（分支 fix/grid-swipe-button-size 快进合入，已推送 origin）。
+- verify_ios（合流后全量，TMPDIR 落盘跑）：1285 项 ✓；红项 9 条全部为构建产物缺失类（ipa/Assets.car/Splash 向量/语言包/SG49-4/包内核对/Info.plist/FFI parity——本 worktree 未跑完整出包构建，产物由出包构建生成后复验）；静态段全绿（GRIDSWIPE-1..9、B16-1b、DT46-6、SR-5、SZ216-1、SIMTAP-1、DC181-2）。
+- verify_rustweb：ALL PASS（合流后复跑，§122 ✓）。
+- Swift 编译：build-app2 逐 primary 编译多遍零 error（每遍全模块 typecheck）；ListSwipe 新 primary 遍单跑 PASS-OK。完整链接+ipa 出包构建未在本线跑完（按父线口径不等待构建终态，出包时以 CI/出包构建为准）。
+- cargo test --workspace：全绿（moment-storage 两项初红为 /tmp tmpfs 满 ENOSPC，单跑均 PASS，与本线无关）。
+- 本地探针 probe_grid_swipe_btn：ALL PASS（四档 d/ratio：66.0/0.323、57.3/0.381、66.0/0.292、66.0/0.288；幽灵多选 left=32px、左滑 tx 随卡 -84.0）。
+- 像素量测：circles 修复后 66×66 ratio=1.00 PASS / 用户照片负对照 ratio=0.38 FAIL；ghost 修复后 whiteRun=0.0pt PASS / 负对照 25.2pt FAIL。
+- 景执行：未跑（12:23 口径，合并出包消费方景 home-grid-swipe / home-grid-swipe-portrait / home-list-swipe）。
