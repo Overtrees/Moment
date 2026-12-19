@@ -3291,6 +3291,7 @@ fn promote_skeleton_atoms(plain: &str, id: String) -> Option<Vec<Node>> {
 /// 归原子后。供 insert_inline_atom 骨架升格支
 /// 正文首感知落点。
 fn skeleton_body_start_u16(plain: &str) -> usize {
+    let u16len = |s: &str| s.encode_utf16().count();
     let full = u16len(plain);
     let lead = plain.len() - plain.trim_start_matches([' ', '\t']).len();
     let rest = &plain[lead..];
@@ -3448,7 +3449,7 @@ pub(super) fn insert_inline_atom(
         let body_start = skeleton_body_start_u16(&plain);
         let before = tok_pos < body_start
             || (tok_pos == body_start
-                && body_start < u16len(&plain));
+                && body_start < plain.encode_utf16().count());
         let out = if before {
             let mut v = vec![atom];
             v.extend(host);
