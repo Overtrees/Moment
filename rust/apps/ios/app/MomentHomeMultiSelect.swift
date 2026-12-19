@@ -53,6 +53,10 @@ final class MultiSelectStore: ObservableObject {
         gridSwipeStates[id] = s
         return s
     }
+    /// 单文件 MD 体积引导（线 AO）：面板呈现时
+    /// 经 core 估算单源判定（选中篇合计），MD
+    /// 行明细文案据此引导资产包。
+    @Published var mdRecommendBundle = false
     /// 已选格式（面板两段间传递）。
     var format = "md"
     /// PDF 生成器持有（PdfMaker 自持离屏 WebView，
@@ -550,7 +554,9 @@ extension ListView {
                 multiExportRow(
                     badge: "MD",
                     title: Lang.t("export.md"),
-                    detail: Lang.t("export.md_detail")) {
+                    detail: Lang.t(multiSelect.mdRecommendBundle
+                        ? "export.md_large_detail"
+                        : "export.md_detail")) {
                     chooseMultiFormat("md")
                 }
                 multiExportRow(
@@ -593,6 +599,15 @@ extension ListView {
         }
         .frame(maxWidth: .infinity,
                alignment: .leading)
+        .onAppear {
+            multiSelect.mdRecommendBundle =
+                ExportMarkdown.recommendBundle(
+                    docs: multiSelectedMemos.map {
+                        $0.blocks.map { $0.flushedNode() }
+                    },
+                    library: library,
+                    src: "home-multi")
+        }
         // 系统 sheet 面（iOS 27 玻璃/旧系统材质）：
         // 不刷实心 T.bg 盖系统面（fix_backup_dialog_glass）。
         .presentationDetents([.height(

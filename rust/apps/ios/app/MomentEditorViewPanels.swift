@@ -594,7 +594,7 @@ extension EditorView {
             // 选项列（Web .export-choices 口径，J2-F10）：行间 gap 3、列首顶距 6。
             VStack(spacing: 3) {
                 exportChoice(badge: "MD", label: "Markdown",
-                             detail: Lang.t("export.md_detail")) {
+                             detail: Lang.t(ui.exportMdRecommendBundle ? "export.md_large_detail" : "export.md_detail")) {
                     shareExported(editor.exportFile(format: "md"))
                 }
                 exportChoice(badge: "ZIP",
@@ -652,6 +652,7 @@ extension EditorView {
             }
         }
         }
+        .onAppear { ui.exportMdRecommendBundle = ExportMarkdown.recommendBundle(editor: editor) }
         .frame(width: 246, height: min(
             ui.exportPanelH > 0 ? ui.exportPanelH : 300,
             max(160, ui.fullViewH - 67)))

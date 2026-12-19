@@ -64,6 +64,14 @@
 //!   `attrs.calloutType`，白名单归一同双端旧口径）。
 //! - 空文本标记段不出包裹对（iOS 口径）；Web 旧
 //!   列表折回对空粗体出 `****`，归一不出。
+//! - 大文件行长与编码（线 AO，2026-12-19 真机
+//!   实报 33MB 级单文件在「文件」乱码/打不开）：
+//!   任意块型内嵌图经折行单源出行长有界形
+//!   （含混排原子、URL 形 data 图、MD 源文本
+//!   内 data 图行内式/<img>/引用式，文档级收
+//!   口）；文件头恒 UTF-8 BOM 使编码可探测
+//!   （导入入口剥离）；单文件体积估算与引导
+//!   资产包谓词单源于本模块、双端面板同消费。
 //! - 已落件复用（Phase 3b A6 导出可达 5 件）：
 //!   包裹对 `md_wrap_marks`、引用逐行
 //!   `md_quote_lines`、拼装尾规 `join_md_document`、
@@ -293,7 +301,25 @@ fn memo_to_markdown_mode(
     if !esc.is_empty() {
         blocks.insert(0, format!("# {esc}"));
     }
-    let markdown = join_md_document(&blocks);
+    let joined = join_md_document(&blocks);
+    // 单文件模式文档级折行收口（线 AO）：MD 源
+    // 文本内 data 图（行内式/<img>/引用式）与
+    // 各臂已折行形同走折行单源，行长有界不因
+    // 源文本形态漏网；资产模式源图已逐段外部
+    // 化、不再扫（围栏/行内代码内 data 图两模
+    // 式同保留原文）。
+    let markdown = if ctx.asset_mode() {
+        joined
+    } else {
+        wrap_data_images_in_document(&joined)
+    };
+    // 文件头 UTF-8 BOM（线 AO）：无 BOM 时消费
+    // 方（iOS「文件」文本预览等）靠采样探测编
+    // 码，MB 级 ASCII 载荷主导采样面使探测失
+    // 准、中文成乱码；BOM 使 UTF-8 可确定探
+    // 测。导入侧 parse 入口剥 BOM 回读等价。
+    let markdown =
+        format!("\u{feff}{}", markdown.trim_start_matches('\u{feff}'));
     let assets = ctx
         .assets
         .map(|c| c.into_inner().assets)
@@ -301,38 +327,161 @@ fn memo_to_markdown_mode(
     (markdown, assets)
 }
 
+/// data: URL 判定单点。
+fn is_data_url(url: &str) -> bool {
+    url.get(..5)
+        .is_some_and(|p| p.eq_ignore_ascii_case("data:"))
+}
+
+/// data: 载荷折行单点（线 AL 定因、线 AO 收口
+/// 全路）：剥既有折行空白后 76 字符折行，行长
+/// 有界是内嵌图单源不变量——任意块型/源文本
+/// 形态的 data 图都经此点，单行数 MB 的 data
+/// URI 使 iOS「文件」文本预览空白/乱码、慢
+/// 解析器数秒级卡顿。折行空白在 URL 解析与
+/// 回读归一（normalize_image_src）双侧无语义。
+/// `"` 百分号编码保属性形完整（data URL 解码
+/// 还原，base64 字母表无此字）。
+fn wrap_data_payload(payload: &str) -> String {
+    let flat: String = payload
+        .chars()
+        .filter(|c| !matches!(c, '\n' | '\r' | '\t'))
+        .collect();
+    let flat = flat.replace('"', "%22");
+    let mut wrapped =
+        String::with_capacity(flat.len() + flat.len() / 76 + 1);
+    let mut rest = flat.as_str();
+    while rest.len() > 76 {
+        // 76 字节切点可能落在多字节字符内（非
+        // base64 载荷）：回退到字符边界。
+        let mut cut = 76;
+        while !rest.is_char_boundary(cut) {
+            cut -= 1;
+        }
+        wrapped.push_str(&rest[..cut]);
+        wrapped.push('\n');
+        rest = &rest[cut..];
+    }
+    wrapped.push_str(rest);
+    wrapped
+}
+
 /// 图片式单点：data: 内嵌图出 HTML <img> 且
-/// base64 载荷 76 字符折行（线 AL 定因：单行
-/// 数 MB 的 data URI 使 iOS「文件」文本预览
-/// 空白、慢解析器数秒级卡顿；折行后行长
-/// 有界、WebKit/标准渲染器照常显图、回读
-/// 字节等价）。URL 图保持 MD 语法式。
+/// 载荷折行（wrap_data_payload）；URL 图保持
+/// MD 语法式。无逗号的畸形 data: 无载荷可折，
+/// 回 MD 式保原文可见。
 fn md_image_form(alt: &str, url: &str) -> String {
-    let is_data = url
-        .get(..5)
-        .is_some_and(|p| p.eq_ignore_ascii_case("data:"));
-    if is_data {
+    if is_data_url(url) {
         if let Some((head, payload)) = url.split_once(',') {
-            let b64ish = payload
-                .chars()
-                .all(|c| c.is_ascii_alphanumeric() || "+/=".contains(c));
-            if b64ish {
-                let mut wrapped = String::with_capacity(payload.len() + payload.len() / 76 + 1);
-                let mut rest = payload;
-                while rest.len() > 76 {
-                    wrapped.push_str(&rest[..76]);
-                    wrapped.push('\n');
-                    rest = &rest[76..];
-                }
-                wrapped.push_str(rest);
-                let alt_esc = crate::escape::escape_attr(alt);
-                return format!(
-                    "<img src=\"{head},{wrapped}\" alt=\"{alt_esc}\">"
-                );
-            }
+            let alt_esc = crate::escape::escape_attr(alt);
+            return format!(
+                "<img src=\"{head},{}\" alt=\"{alt_esc}\">",
+                wrap_data_payload(payload)
+            );
         }
     }
     format!("![{}]({})", md_alt(alt), md_url(url))
+}
+
+/// 白名单 URL 图式：data: 形（存量 URL 图块
+/// attrs.url 载 data:）同走折行单源，不得以
+/// `![alt](data:…)` 单行直出（线 AO 定因路
+/// 径）；http(s) 保持 MD 语法式。
+fn url_image_form(alt: &str, safe_url: &str) -> String {
+    if is_data_url(safe_url) {
+        md_image_form(alt, safe_url)
+    } else {
+        format!("![{}]({})", md_alt(alt), md_url(safe_url))
+    }
+}
+
+/// 行内降级换行压平：只压 <img> 标签外的换行，
+/// 载荷折行（行长有界不变量）不得被压平展开
+/// 成单行（线 AO 定因：混排画廊/引用/callout
+/// 原子的 blanket replace 展开折行、单行达
+/// 数百 KB 至 MB 级）。
+fn flatten_inline(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    let mut rest = s;
+    loop {
+        let lower = rest.to_ascii_lowercase();
+        let Some(pos) = lower.find("<img") else {
+            out.push_str(&rest.replace('\n', " "));
+            return out;
+        };
+        out.push_str(&rest[..pos].replace('\n', " "));
+        // 标签终点：引号感知扫到 '>'。
+        let tag = &rest[pos..];
+        let mut quote: Option<char> = None;
+        let mut end = tag.len();
+        for (i, c) in tag.char_indices() {
+            match quote {
+                Some(q) if c == q => quote = None,
+                Some(_) => {}
+                None if c == '"' || c == '\'' => quote = Some(c),
+                None if c == '>' => {
+                    end = i + 1;
+                    break;
+                }
+                _ => {}
+            }
+        }
+        out.push_str(&tag[..end]);
+        rest = &tag[end..];
+    }
+}
+
+/// 单文件 MD 引导资产包阈值（线 AO）：真机
+/// 实证 33MB 级单文件 MD 在系统文本预览打不
+/// 开/乱码，5MB 级同形态可开；阈值取 10MB
+/// （数量级低于实证失效面、高于日常单图文
+/// 件），仅作面板引导谓词、非正确性门——超
+/// 阈值仍可导出单文件，面板文案引导改资产包。
+pub const MD_SINGLE_FILE_BUNDLE_RECOMMEND_BYTES: u64 = 10_000_000;
+
+/// 单文件 MD 体积估算（面板引导单源，双端同
+/// 谓词）：递归走块 JSON——fileId 引用按文件
+/// 字节 base64 膨胀计（同文件多引用逐次计，
+/// 与单文件逐次内嵌同口径）、字符串按字节长
+/// 计（源文本 data 图载荷在字符串内同计）。
+/// 估算为引导量级、不锁精确值：不变量为加图
+/// 严格递增且增量不低于该图 base64 载荷长。
+pub fn estimate_single_file_md_bytes(
+    doc: &Value,
+    file_sizes: &HashMap<String, u64>,
+) -> u64 {
+    fn walk(v: &Value, sizes: &HashMap<String, u64>, acc: &mut u64) {
+        match v {
+            Value::Object(map) => {
+                for (k, val) in map {
+                    if k == "fileId" {
+                        if let Some(id) = val.as_str().filter(|s| !s.is_empty()) {
+                            if let Some(&size) = sizes.get(id) {
+                                let b64 = size.div_ceil(3) * 4;
+                                *acc += b64 + b64 / 76 + 64;
+                            }
+                        }
+                    }
+                    walk(val, sizes, acc);
+                }
+            }
+            Value::Array(items) => {
+                for it in items {
+                    walk(it, sizes, acc);
+                }
+            }
+            Value::String(s) => *acc += s.len() as u64,
+            _ => {}
+        }
+    }
+    let mut acc = 0u64;
+    walk(doc, file_sizes, &mut acc);
+    acc
+}
+
+/// 面板引导谓词单点：估算超阈值即引导资产包。
+pub fn md_recommend_bundle(estimate: u64) -> bool {
+    estimate > MD_SINGLE_FILE_BUNDLE_RECOMMEND_BYTES
 }
 
 /// 单个附件的 Markdown 图片式（有文件出
@@ -472,6 +621,29 @@ impl Ctx<'_> {
         }
     }
 
+    /// URL 图式（模式分流）：资产模式下 data: 形
+    /// URL 图同入资产表出相对引用（字节可得、包
+    /// 内不留内嵌载荷，线 AO 矩阵定因）；解码失
+    /// 败回折行式。内嵌模式与 http(s) 走
+    /// `url_image_form`。
+    fn url_image_form_ctx(&self, alt: &str, safe_url: &str) -> String {
+        if let Some(collector) = &self.assets {
+            if is_data_url(safe_url) {
+                if let Some(p) = collector
+                    .borrow_mut()
+                    .ref_for_data_url(safe_url)
+                {
+                    return format!(
+                        "![{}]({})",
+                        md_alt(alt),
+                        md_url(&p)
+                    );
+                }
+            }
+        }
+        url_image_form(alt, safe_url)
+    }
+
     /// 文件图片式（模式分流单点）：内嵌模式走既有
     /// `md_image_form`；资产模式 data 图入表出相对
     /// 引用、URL 图保持 URL、坏 data 出占位。
@@ -503,7 +675,7 @@ impl Ctx<'_> {
         }
         let safe = safe_image_url(&file.data_url);
         if !safe.is_empty() {
-            return format!("![{}]({})", md_alt(alt), md_url(&safe));
+            return url_image_form(alt, &safe);
         }
         self.placeholder(fallback_name.or(Some(file.name.as_str())))
     }
@@ -705,11 +877,7 @@ fn card_block_md(node: &Value, ctx: &Ctx) -> String {
                             .map(String::as_str),
                         )
                     } else {
-                        format!(
-                            "![{}]({})",
-                            ctx.labels.img_alt,
-                            md_url(&safe)
-                        )
+                        ctx.url_image_form_ctx(&ctx.labels.img_alt, &safe)
                     }
                 }
             };
@@ -796,12 +964,12 @@ fn callout_variant(node: &Value) -> &'static str {
     )
 }
 
-fn gallery_md(node: &Value, ctx: &Ctx) -> String {
+fn gallery_items_md(node: &Value, ctx: &Ctx) -> Vec<String> {
     let items = attrs(node)
         .and_then(|a| a.get("items"))
         .and_then(Value::as_array);
     let Some(items) = items else {
-        return String::new();
+        return Vec::new();
     };
     items
         .iter()
@@ -826,15 +994,14 @@ fn gallery_md(node: &Value, ctx: &Ctx) -> String {
                     .image_named
                     .replace("{name}", &ctx.labels.img_alt)
             } else {
-                format!(
-                    "![{}]({})",
-                    ctx.labels.img_alt,
-                    md_url(&safe)
-                )
+                ctx.url_image_form_ctx(&ctx.labels.img_alt, &safe)
             })
         })
-        .collect::<Vec<_>>()
-        .join("\n")
+        .collect()
+}
+
+fn gallery_md(node: &Value, ctx: &Ctx) -> String {
+    gallery_items_md(node, ctx).join("\n")
 }
 
 /// 附件显示名回退链（超集序，见模块头裁定）。
@@ -1028,13 +1195,8 @@ fn image_node_md(node: &Value, ctx: &Ctx) -> String {
         .unwrap_or("");
     let safe = safe_image_url(raw_url);
     if !safe.is_empty() {
-        return format!(
-            "![{}]({})",
-            caption
-                .map(|c| md_alt(&c))
-                .unwrap_or_else(|| ctx.labels.img_alt.clone()),
-            md_url(&safe)
-        );
+        let alt = caption.unwrap_or_else(|| ctx.labels.img_alt.clone());
+        return ctx.url_image_form_ctx(&alt, &safe);
     }
     match caption {
         // 标签形经 placeholder 单源（内含 md_alt
@@ -1200,7 +1362,7 @@ fn inline_atom_md(node: &Value, ctx: &Ctx) -> String {
         "quote" => {
             format!(
                 "“{}”",
-                block_inline_md(node, ctx).replace('\n', " ")
+                flatten_inline(&block_inline_md(node, ctx))
             )
         }
         "callout" => {
@@ -1209,7 +1371,7 @@ fn inline_atom_md(node: &Value, ctx: &Ctx) -> String {
                 callout_variant(node),
             );
             let inner =
-                block_inline_md(node, ctx).replace('\n', " ");
+                flatten_inline(&block_inline_md(node, ctx));
             if inner.trim().is_empty() {
                 format!("**{title}**")
             } else {
@@ -1270,7 +1432,10 @@ fn inline_atom_md(node: &Value, ctx: &Ctx) -> String {
         }
         "divider" => "—".to_string(),
         "image" => image_node_md(node, ctx),
-        "gallery" => gallery_md(node, ctx).replace('\n', " "),
+        // 画廊行内形：项间空格连接、各图载荷折行
+        // 原样保留（blanket 压平展开折行成单行，
+        // 线 AO 定因）。
+        "gallery" => gallery_items_md(node, ctx).join(" "),
         "imageTextRow" => {
             let img = image_node_md(node, ctx);
             let caption = plain_text(node);
@@ -1367,6 +1532,15 @@ fn inline_node_md(node: &Value, ctx: &Ctx, in_link: bool, out: &mut String) {
     }
 }
 
+/// 源文本 data 图改写模式：资产模式换相对引用
+/// （线 AM）；折行模式换折行 <img> 形（线 AO
+/// 单文件文档级收口，defs 为预收集的引用式
+/// data 定义表 label→URL）。
+enum DataImgRewrite<'a> {
+    Asset(&'a RefCell<AssetCollector>),
+    Wrap(&'a HashMap<String, String>),
+}
+
 /// MD 源文本内 `data:` 图片外部化（资产模式）：
 /// 扫描 `![alt](data:…)`、引用式定义与
 /// `<img src="data:…">`，命中且严格解码成功者
@@ -1376,6 +1550,70 @@ fn rewrite_data_images_in_source(text: &str, ctx: &Ctx) -> String {
     let Some(collector) = &ctx.assets else {
         return text.to_string();
     };
+    rewrite_data_images(text, &DataImgRewrite::Asset(collector))
+}
+
+/// 单文件文档级 data 图折行收口（线 AO）：源
+/// 文本行内式/<img>/引用式三形同走折行单源；
+/// 引用式定义预收集后在使用点出 <img>、定义
+/// 行删除（定义 dest 无折行合法形，留定义即
+/// 单行数 MB 漏网）。围栏/行内代码内保留原文。
+fn wrap_data_images_in_document(text: &str) -> String {
+    if !text.to_ascii_lowercase().contains("data:") {
+        return text.to_string();
+    }
+    let defs = collect_data_link_defs(text);
+    rewrite_data_images(text, &DataImgRewrite::Wrap(&defs))
+}
+
+/// 引用标签归一（CommonMark 标签匹配口径：首尾
+/// 空白剥、内部空白串折一空格、大小写不敏感）。
+fn normalize_link_label(raw: &str) -> String {
+    raw.split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .to_lowercase()
+}
+
+/// 预收集引用式 data 定义（围栏内不收）：行首
+/// `[label]: data:…`（尖括号形同认）。
+fn collect_data_link_defs(text: &str) -> HashMap<String, String> {
+    let mut defs = HashMap::new();
+    let mut fence: Option<(char, usize)> = None;
+    for line in text.lines() {
+        let trimmed = line.trim_start_matches(' ');
+        let indent = line.len() - trimmed.len();
+        if indent <= 3 {
+            if let Some(fc) = trimmed.chars().next() {
+                if fc == '`' || fc == '~' {
+                    let run = trimmed.chars().take_while(|c| *c == fc).count();
+                    if run >= 3 {
+                        match fence {
+                            None => fence = Some((fc, run)),
+                            Some((fch, flen)) if fch == fc && run >= flen => {
+                                fence = None;
+                            }
+                            _ => {}
+                        }
+                        continue;
+                    }
+                }
+            }
+        }
+        if fence.is_some() || indent > 3 {
+            continue;
+        }
+        let chars: Vec<(usize, char)> = line.char_indices().collect();
+        if let Some((label, dest, _)) = parse_link_def(line, &chars, 0) {
+            if is_data_url(&dest) {
+                defs.entry(normalize_link_label(&label)).or_insert(dest);
+            }
+        }
+    }
+    defs
+}
+
+fn rewrite_data_images(text: &str, mode: &DataImgRewrite) -> String {
     let chars: Vec<(usize, char)> = text.char_indices().collect();
     let mut out = String::with_capacity(text.len());
     let mut i = 0usize;
@@ -1433,12 +1671,39 @@ fn rewrite_data_images_in_source(text: &str, ctx: &Ctx) -> String {
                 i = eol;
                 continue;
             }
-            if let Some((end, replaced)) =
-                try_rewrite_link_def(text, &chars, i, collector)
-            {
-                out.push_str(&replaced);
-                i = end;
-                continue;
+            match mode {
+                DataImgRewrite::Asset(collector) => {
+                    if let Some((end, replaced)) =
+                        try_rewrite_link_def(text, &chars, i, collector)
+                    {
+                        out.push_str(&replaced);
+                        i = end;
+                        continue;
+                    }
+                }
+                DataImgRewrite::Wrap(defs) => {
+                    // 已收集的 data 定义行整行删除（使
+                    // 用点出折行 <img>）；非 data 定义
+                    // 原样保留。
+                    if let Some((label, dest, _)) =
+                        parse_link_def(text, &chars, i)
+                    {
+                        if is_data_url(&dest)
+                            && defs.contains_key(
+                                &normalize_link_label(&label),
+                            )
+                        {
+                            let mut eol = i;
+                            while eol < chars.len()
+                                && chars[eol].1 != '\n'
+                            {
+                                eol += 1;
+                            }
+                            i = eol;
+                            continue;
+                        }
+                    }
+                }
             }
         }
         let c = chars[i].1;
@@ -1481,9 +1746,15 @@ fn rewrite_data_images_in_source(text: &str, ctx: &Ctx) -> String {
             continue;
         }
         if c == '!' && i + 1 < chars.len() && chars[i + 1].1 == '[' {
-            if let Some((end, replaced)) =
-                try_rewrite_inline_image(text, &chars, i, collector)
-            {
+            let hit = match mode {
+                DataImgRewrite::Asset(collector) => {
+                    try_rewrite_inline_image(text, &chars, i, collector)
+                }
+                DataImgRewrite::Wrap(defs) => {
+                    try_rewrite_image_wrap(text, &chars, i, defs)
+                }
+            };
+            if let Some((end, replaced)) = hit {
                 out.push_str(&replaced);
                 i = end;
                 continue;
@@ -1491,7 +1762,7 @@ fn rewrite_data_images_in_source(text: &str, ctx: &Ctx) -> String {
         }
         if c == '<' {
             if let Some((end, replaced)) =
-                try_rewrite_img_tag(text, &chars, i, collector)
+                try_rewrite_img_tag(text, &chars, i, mode)
             {
                 out.push_str(&replaced);
                 i = end;
@@ -1636,12 +1907,25 @@ fn try_rewrite_inline_image(
     Some((end, replaced))
 }
 
-fn try_rewrite_link_def(
+/// 引用定义解析单点：行首 `[label]: dest` 回
+/// (label 原文, dest 原文, dest 后位置)；dest
+/// 区字节界经 char 索引回算由调用方取。
+fn parse_link_def(
     text: &str,
     chars: &[(usize, char)],
     start: usize,
-    collector: &RefCell<AssetCollector>,
-) -> Option<(usize, String)> {
+) -> Option<(String, String, usize)> {
+    let (label, ds, de, after) = parse_link_def_span(text, chars, start)?;
+    let dest = text[char_byte(chars, text, ds)..char_byte(chars, text, de)]
+        .to_string();
+    Some((label, dest, after))
+}
+
+fn parse_link_def_span(
+    text: &str,
+    chars: &[(usize, char)],
+    start: usize,
+) -> Option<(String, usize, usize, usize)> {
     let mut j = start;
     let mut spaces = 0;
     while j < chars.len() && chars[j].1 == ' ' && spaces < 4 {
@@ -1675,6 +1959,9 @@ fn try_rewrite_link_def(
     if k + 1 >= chars.len() || chars[k + 1].1 != ':' {
         return None;
     }
+    let label =
+        text[char_byte(chars, text, j + 1)..char_byte(chars, text, k)]
+            .to_string();
     let mut m = k + 2;
     while m < chars.len() && matches!(chars[m].1, ' ' | '\t') {
         m += 1;
@@ -1700,11 +1987,18 @@ fn try_rewrite_link_def(
         }
         (s, e, e)
     };
+    Some((label, ds, de, after))
+}
+
+fn try_rewrite_link_def(
+    text: &str,
+    chars: &[(usize, char)],
+    start: usize,
+    collector: &RefCell<AssetCollector>,
+) -> Option<(usize, String)> {
+    let (_, ds, de, after) = parse_link_def_span(text, chars, start)?;
     let dest = &text[char_byte(chars, text, ds)..char_byte(chars, text, de)];
-    if !dest
-        .get(..5)
-        .is_some_and(|p| p.eq_ignore_ascii_case("data:"))
-    {
+    if !is_data_url(dest) {
         return None;
     }
     let path = collector.borrow_mut().ref_for_data_url(dest)?;
@@ -1719,11 +2013,106 @@ fn try_rewrite_link_def(
     Some((after, replaced))
 }
 
+/// alt 原文去转义（`\]`/`\[`/`\\` 还原字面），
+/// 折行 <img> 的 alt 属性再经 escape_attr。
+fn unescape_md_alt(raw: &str) -> String {
+    let mut out = String::with_capacity(raw.len());
+    let mut chars = raw.chars();
+    while let Some(c) = chars.next() {
+        if c == '\\' {
+            if let Some(n) = chars.next() {
+                out.push(n);
+            }
+        } else {
+            out.push(c);
+        }
+    }
+    out
+}
+
+/// 折行模式图片改写：行内式 `![alt](data:…)`
+/// 与引用式（全式/折叠/快捷）同出折行 <img>；
+/// 非 data 或未命中定义回 None 保原文。
+fn try_rewrite_image_wrap(
+    text: &str,
+    chars: &[(usize, char)],
+    start: usize,
+    defs: &HashMap<String, String>,
+) -> Option<(usize, String)> {
+    let mut depth = 0i32;
+    let mut j = start + 1;
+    while j < chars.len() {
+        let ch = chars[j].1;
+        if ch == '\\' {
+            j += 2;
+            continue;
+        }
+        if ch == '[' {
+            depth += 1;
+        } else if ch == ']' {
+            depth -= 1;
+            if depth == 0 {
+                break;
+            }
+        }
+        j += 1;
+    }
+    if j >= chars.len() || depth != 0 {
+        return None;
+    }
+    let alt_raw =
+        &text[char_byte(chars, text, start + 2)..char_byte(chars, text, j)];
+    let alt = unescape_md_alt(alt_raw);
+    if j + 1 < chars.len() && chars[j + 1].1 == '(' {
+        let (ds, de, end) = parse_link_dest(text, chars, j + 1)?;
+        let dest =
+            &text[char_byte(chars, text, ds)..char_byte(chars, text, de)];
+        if !is_data_url(dest) {
+            return None;
+        }
+        return Some((end, md_image_form(&alt, dest)));
+    }
+    if j + 1 < chars.len() && chars[j + 1].1 == '[' {
+        let mut d2 = 0i32;
+        let mut k = j + 1;
+        while k < chars.len() {
+            let ch = chars[k].1;
+            if ch == '\\' {
+                k += 2;
+                continue;
+            }
+            if ch == '[' {
+                d2 += 1;
+            } else if ch == ']' {
+                d2 -= 1;
+                if d2 == 0 {
+                    break;
+                }
+            }
+            k += 1;
+        }
+        if k >= chars.len() || d2 != 0 {
+            return None;
+        }
+        let label_raw =
+            &text[char_byte(chars, text, j + 2)..char_byte(chars, text, k)];
+        let label = if label_raw.trim().is_empty() {
+            alt_raw
+        } else {
+            label_raw
+        };
+        let url = defs.get(&normalize_link_label(label))?;
+        return Some((k + 1, md_image_form(&alt, url)));
+    }
+    let url = defs.get(&normalize_link_label(alt_raw))?;
+    Some((j + 1, md_image_form(&alt, url)))
+}
+
 fn try_rewrite_img_tag(
     text: &str,
     chars: &[(usize, char)],
     start: usize,
-    collector: &RefCell<AssetCollector>,
+    mode: &DataImgRewrite,
 ) -> Option<(usize, String)> {
     let rest = &text[char_byte(chars, text, start)..];
     if !rest
@@ -1792,16 +2181,21 @@ fn try_rewrite_img_tag(
                 (s, e)
             };
             let value = &tag[vs..ve];
-            if !value
-                .get(..5)
-                .is_some_and(|p| p.eq_ignore_ascii_case("data:"))
-            {
+            if !is_data_url(value) {
                 return None;
             }
-            let path = collector.borrow_mut().ref_for_data_url(value)?;
+            let new_value = match mode {
+                DataImgRewrite::Asset(collector) => {
+                    collector.borrow_mut().ref_for_data_url(value)?
+                }
+                DataImgRewrite::Wrap(_) => {
+                    let (head, payload) = value.split_once(',')?;
+                    format!("{head},{}", wrap_data_payload(payload))
+                }
+            };
             let mut replaced = String::new();
             replaced.push_str(&tag[..vs]);
-            replaced.push_str(&path);
+            replaced.push_str(&new_value);
             replaced.push_str(&tag[ve..]);
             return Some((tag_end, replaced));
         }
@@ -1948,16 +2342,18 @@ mod tests {
             {"type":"callout","calloutType":"warning","children":[{"text":"小心\n两行"}]},
             {"type":"paragraph","children":[{"text":""}]}
         ]);
+        // 文件头恒带 UTF-8 BOM（线 AO 编码可探
+        // 测），金值含 BOM 前缀。
         assert_eq!(
             export("标题 #1", doc),
-            "# 标题 \\#1\n\n### 三级题\n\n正文 **源码** 原样\n\n\
+            "\u{feff}# 标题 \\#1\n\n### 三级题\n\n正文 **源码** 原样\n\n\
              - [x] 已办\n- [ ] 未办\n\n> 引\n> 言\n\n---\n\n\
              ---✿---\n\n````\nlet s = \"```\";\n````\n\n\
              > [!WARNING]\n> 小心\n> 两行\n"
         );
-        // 空标题不插标题行、空文档恰一换行。
-        assert_eq!(export("", json!([])), "\n");
-        assert_eq!(export("  ", json!([{"type":"divider"}])), "---\n");
+        // 空标题不插标题行、空文档 BOM 后恰一换行。
+        assert_eq!(export("", json!([])), "\u{feff}\n");
+        assert_eq!(export("  ", json!([{"type":"divider"}])), "\u{feff}---\n");
     }
 
     /// 分叉裁定例（注账面逐条锁）：文本臂标记折回
@@ -2030,7 +2426,7 @@ mod tests {
         ]);
         assert_eq!(
             export("", doc),
-            "3. 甲项\n4. 乙项\n\n\
+            "\u{feff}3. 甲项\n4. 乙项\n\n\
              - 父项**粗体**[链接](https://example.com)\n  - 子项一\n  5. 内一\n- 次项\n\n\
              1. 首项\n"
         );
@@ -2089,7 +2485,7 @@ mod tests {
         );
         assert_eq!(
             md,
-            "<img src=\"data:image/png;base64,AAA=\" alt=\"图[1].png\">\n\n\
+            "\u{feff}<img src=\"data:image/png;base64,AAA=\" alt=\"图[1].png\">\n\n\
              [图片：丢图.png]\n\n[图片]\n\n\
              ![图片](https://example.com/block.png)\n\n[图片]\n\n\
              <img src=\"data:image/png;base64,AAA=\" alt=\"图[1].png\">\n\
@@ -2154,7 +2550,7 @@ mod tests {
         );
         assert_eq!(
             md,
-            "前\n\n[示例\\[站\\]](https://example.com)\n\n\
+            "\u{feff}前\n\n[示例\\[站\\]](https://example.com)\n\n\
              <img src=\"data:image/png;base64,AAA=\" alt=\"图.png\">\n\n说明：图注\n\n\
              [图片]\n\n📎 歌.mp3\n\n[歌名](https://music.example/t)\n\n\
              **粗卡文**\n\n*嵌入*文\n"
@@ -2190,7 +2586,7 @@ mod tests {
         );
         assert_eq!(
             md2,
-            "📎 丢失的歌.mp3\n\n\
+            "\u{feff}📎 丢失的歌.mp3\n\n\
              ![图片](https://img.example/r.png)\n\n说明：行图注\n\n\
              $$a^2+b^2=c^2$$\n\n$$x$$\n",
             "got: {:?}",
@@ -2535,6 +2931,157 @@ mod tests {
         let md2 = export("", doc2);
         assert!(md2.contains("3. 首项\n   1. 子项"), "{md2}");
         assert!(md2.contains("- [x] 办一\n- [ ] 办二"), "{md2}");
+    }
+
+    /// 线 AO 锁（2026-12-19 真机实报：多图卡+
+    /// 原子混排 MD 块、33MB 级单文件 MD 在
+    /// 「文件」打开乱码/打不开）：任意块型内嵌
+    /// 图行长有界——图文卡、URL 形 data 图块、
+    /// 混排画廊/引用/callout 原子、MD 源文本
+    /// 内 data 图六路同锁 ≤200；文件头带 UTF-8
+    /// BOM 使编码可探测；回读图片载荷等价。
+    /// 判据源于线 AL 折行单源设计意图（行长
+    /// 有界是单源不变量，不锁折行宽精确值）。
+    #[test]
+    fn ao_large_mixed_line_bound_and_bom() {
+        let payload: String = "QUJD".repeat(25_000);
+        let data_url = format!("data:image/jpeg;base64,{payload}");
+        let mut files: HashMap<String, ExportMdFile> = HashMap::new();
+        for id in ["c1", "c2", "g1", "g2"] {
+            files.insert(
+                id.into(),
+                ExportMdFile {
+                    name: format!("{id}.jpg"),
+                    mime: "image/jpeg".into(),
+                    data_url: data_url.clone(),
+                },
+            );
+        }
+        let doc = json!([
+            {"type":"imgTextCard","attrs":{"fileId":"c1"},
+             "children":[{"text":"卡一说明"}]},
+            {"type":"imgTextCard","attrs":{"fileId":"c2"},
+             "children":[{"text":"卡二说明"}]},
+            {"type":"image","attrs":{"url":data_url}},
+            {"type":"paragraph","children":[
+                {"text":"混排画廊 "},
+                {"type":"gallery","attrs":{"items":[
+                    {"fileId":"g1"},{"fileId":"g2"}]}},
+                {"text":" 尾"}]},
+            {"type":"paragraph","children":[
+                {"text":"混排引用 "},
+                {"type":"quote","children":[
+                    {"text":"引文 "},
+                    {"type":"image","attrs":{"fileId":"g1"}}]}]},
+            {"type":"paragraph","children":[
+                {"text":"混排提示 "},
+                {"type":"callout","attrs":{"calloutType":"tip"},
+                 "children":[
+                    {"text":"提示文 "},
+                    {"type":"image","attrs":{"fileId":"g2"}}]}]},
+            {"type":"paragraph","children":[
+                {"text":format!("源图 ![源]({data_url}) 尾")}]},
+            {"type":"paragraph","children":[
+                {"text":"引用图 ![引][r1] 与快捷 ![r1] 尾"}]},
+            {"type":"paragraph","children":[
+                {"text":format!("[r1]: {data_url}")}]}
+        ]);
+        let md = memo_to_markdown(
+            "AO大文件", &doc, &files, &HashMap::new(), &labels());
+        let max_line = md.lines().map(|l| l.chars().count()).max().unwrap_or(0);
+        assert!(max_line <= 200, "max line {max_line} > 200");
+        assert!(
+            md.starts_with('\u{feff}'),
+            "missing UTF-8 BOM head"
+        );
+        // 回读：六路图片载荷归一后全在位（源图路
+        // 载荷经折行 <img> 回读同认）。
+        let blocks = crate::md::parse_md_document(&md);
+        let dump = serde_json::to_string(&blocks).unwrap();
+        let hits = dump.matches(&payload).count();
+        assert!(hits >= 8, "reparse payload hits {hits} < 8");
+        assert!(dump.contains("卡一说明"), "caption lost");
+    }
+
+    /// 线 AO 引导谓词锁：估算加图严格递增且增
+    /// 量不低于该图 base64 载荷长（不变量，不
+    /// 锁精确估算值）；真机量级（6 图共约
+    /// 21MB 原始字节）估算超阈值引导资产包，
+    /// 小图文档不引导。
+    /// 线 AO 矩阵定因：资产包模式下 URL 形 data
+    /// 图（attrs.url 载 data:）须同入资产表出相对
+    /// 引用——包内不留内嵌载荷（代码围栏原文除
+    /// 外）；单文件模式同图走折行式、行长有界。
+    #[test]
+    fn ao_bundle_externalizes_url_data_image() {
+        let payload = crate::base64::encode(&vec![7u8; 60_000]);
+        let url = format!("data:image/png;base64,{payload}");
+        let doc = json!([
+            {"type":"image","attrs":{"url":url}},
+            {"type":"gallery","attrs":{"items":[{"url":url}]}},
+            {"type":"imgTextCard","attrs":{"url":url},"text":"卡说明"}
+        ]);
+        let bundle = memo_to_markdown_asset_bundle(
+            "篇",
+            &doc,
+            &HashMap::new(),
+            &HashMap::new(),
+            &labels(),
+        );
+        assert_eq!(bundle.assets.len(), 1, "dedupe url data");
+        assert!(
+            !bundle.markdown.contains("data:image"),
+            "bundle kept embedded payload"
+        );
+        assert_eq!(
+            bundle.markdown.matches("](assets/img-").count(),
+            3,
+            "three relative refs"
+        );
+        let single = memo_to_markdown(
+            "篇",
+            &doc,
+            &HashMap::new(),
+            &HashMap::new(),
+            &labels(),
+        );
+        let max_line = single
+            .split('\n')
+            .map(|l| l.chars().count())
+            .max()
+            .unwrap_or(0);
+        assert!(max_line <= 200, "max_line={max_line}");
+    }
+
+    #[test]
+    fn ao_estimate_monotonic_and_threshold() {
+        let mut sizes: HashMap<String, u64> = HashMap::new();
+        sizes.insert("a".into(), 3_500_000);
+        let one = json!([{"type":"image","attrs":{"fileId":"a"}}]);
+        let two = json!([
+            {"type":"image","attrs":{"fileId":"a"}},
+            {"type":"imgTextCard","attrs":{"fileId":"a"},
+             "children":[{"text":"注"}]}
+        ]);
+        let e1 = estimate_single_file_md_bytes(&one, &sizes);
+        let e2 = estimate_single_file_md_bytes(&two, &sizes);
+        let b64 = 3_500_000u64.div_ceil(3) * 4;
+        assert!(e2 >= e1 + b64, "e1={e1} e2={e2} b64={b64}");
+        assert!(!md_recommend_bundle(e1), "one 3.5MB image must not recommend");
+        let six = json!([
+            {"type":"image","attrs":{"fileId":"a"}},
+            {"type":"image","attrs":{"fileId":"a"}},
+            {"type":"image","attrs":{"fileId":"a"}},
+            {"type":"image","attrs":{"fileId":"a"}},
+            {"type":"image","attrs":{"fileId":"a"}},
+            {"type":"image","attrs":{"fileId":"a"}}
+        ]);
+        let e6 = estimate_single_file_md_bytes(&six, &sizes);
+        assert!(md_recommend_bundle(e6), "6x3.5MB must recommend: {e6}");
+        let plain = json!([{"type":"paragraph","children":[{"text":"纯文本"}]}]);
+        assert!(!md_recommend_bundle(
+            estimate_single_file_md_bytes(&plain, &sizes)
+        ));
     }
 
     /// 线 AM 锁：资产包相对引用、去重、URL 保

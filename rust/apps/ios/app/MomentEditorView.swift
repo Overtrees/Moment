@@ -414,6 +414,8 @@ struct EditorView: View {
         /// 导出面板实测内容高（同 bgSheetH 机制）：
         /// 帧高 = min(实测, 视口 − 67)，超高内滚。
         @Published var exportPanelH: CGFloat = 0
+        /// 单文件 MD 体积引导（线 AO）：面板呈现时经 core 估算单源判定。
+        @Published var exportMdRecommendBundle = false
         /// ••• 菜单面板帧（window 坐标，GeometryReader 回写量测通道）：自检 menuPanel 面 frame 来源（U1）。
         var menuPanelFrame: CGRect? = nil
         /// ••• 钮帧（window 坐标，钮面 Geometry-

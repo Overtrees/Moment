@@ -2115,6 +2115,24 @@ public func mdQuoteLines(text: String) -> String {
 })
 }
 /**
+ * 单文件 MD 体积估算（线 AO 面板引导单源）：
+ * core `estimate_single_file_md_bytes` +
+ * `md_recommend_bundle` 为唯一实现。doc_json
+ * 为块 JSON 数组串；sizes_json 为 fid → 字节
+ * 数对象串（平台 attachmentSizesJson 同形，
+ * 只读长度不取字节）。回 JSON
+ * `{bytes, recommendBundle}`；任一入参非法
+ * 回空串（门面按无引导回落并记 Diag）。
+ */
+public func mdSingleFileEstimateJson(docJson: String, sizesJson: String) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_md_single_file_estimate_json(
+        FfiConverterString.lower(docJson),
+        FfiConverterString.lower(sizesJson),$0
+    )
+})
+}
+/**
  * MD 任务勾选翻转单源直出（Phase 3b A5）：core
  * md_toggle_task 为唯一实现，结果序列化为 JSON
  * 对象 {"text":string,"flipAt":number,"done":
@@ -2730,6 +2748,9 @@ private var initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_func_md_quote_lines() != 22300) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_func_md_single_file_estimate_json() != 51711) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_func_md_toggle_task_json() != 8607) {

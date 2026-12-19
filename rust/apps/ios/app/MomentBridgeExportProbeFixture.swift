@@ -772,5 +772,120 @@ extension BridgeExportProbe {
                && mdMd.contains("- [ ] MD未办事项")
                && mdMd.contains("#标签一枚"))
     }
+
+    /// MD 大文件面（线 AO）：6×约 3MB 合成图
+    /// 经真导出链（卡/图块/画廊/原子混排）——
+    /// 行为锁：任意行 ≤200、BOM 在位、体积
+    /// 引导判定真、资产包相对引用且行长有界、
+    /// 导出耗时上限。回读等价由 core 断言锁
+    /// （ao_large_mixed_line_bound_and_bom），
+    /// 本面锁 iOS 真链同行为。
+    static func largeChecks(
+        ck: (String, Bool, String) -> Void) {
+        let ctx = makeLargeContext()
+        let t0 = Date()
+        let md = ExportMarkdown.document(ctx: ctx)
+        let ms = Int(Date().timeIntervalSince(t0) * 1000)
+        let maxLine = md.split(separator: "\n")
+            .map(\.count).max() ?? 0
+        ck("md_large_made", md.utf8.count > 20_000_000,
+           "bytes=\(md.utf8.count)")
+        ck("md_large_line_bound", maxLine <= 200,
+           "maxLine=\(maxLine)")
+        ck("md_large_bom",
+           md.utf8.starts(with: [0xEF, 0xBB, 0xBF]))
+        ck("md_large_elapsed", ms < 30_000, "ms=\(ms)")
+        // 体积引导：FFI 估算单源对大夹具判真。
+        let docs: [[[String: Any]]] = [
+            ctx.blocks.map { $0.flushedNode() }]
+        let sizes: [String: Int] = Dictionary(
+            uniqueKeysWithValues: ctx.files.map {
+                ($0.key, $0.value.size) })
+        let docJson = (try? JSONSerialization.data(
+            withJSONObject: docs)).flatMap {
+            String(data: $0, encoding: .utf8) } ?? ""
+        let sizesJson = (try? JSONSerialization.data(
+            withJSONObject: sizes)).flatMap {
+            String(data: $0, encoding: .utf8) } ?? ""
+        let est = mdSingleFileEstimateJson(
+            docJson: docJson, sizesJson: sizesJson)
+        ck("md_large_recommend",
+           est.contains("\"recommendBundle\":true"),
+           "est=\(est.prefix(80))")
+        let bundle = ExportMarkdown.assetBundle(ctx: ctx)
+        let bMaxLine = bundle?.markdown
+            .split(separator: "\n").map(\.count).max() ?? 0
+        ck("md_large_bundle",
+           bundle != nil && bundle!.assets.count == 6
+               && !bundle!.markdown.contains("data:image")
+               && bMaxLine <= 200,
+           "assets=\(bundle?.assets.count ?? -1) maxLine=\(bMaxLine)")
+    }
+
+    /// 大文件夹具：6 张约 3MB 合成 JPEG 字节
+    /// （确定性图案填充，导出链只搬运字节），
+    /// 卡/图块/画廊/原子混排各引用一路。
+    static func makeLargeContext() -> ExportContext {
+        var files: [String: ExportFileEntry] = [:]
+        for i in 0..<6 {
+            var data = Data([0xFF, 0xD8, 0xFF, 0xE0])
+            let chunk = Data(repeating: UInt8(0x41 + i),
+                             count: 65_536)
+            while data.count < 3_000_000 {
+                data.append(chunk)
+            }
+            data.append(Data([0xFF, 0xD9]))
+            files["large-\(i)"] = ExportFileEntry(
+                name: "大图\(i).jpg", mime: "image/jpeg",
+                size: data.count,
+                dataURL: "data:image/jpeg;base64,"
+                    + data.base64EncodedString())
+        }
+        let blocks: [BlockState] = [
+            block(["type": "heading",
+                   "attrs": ["level": 1],
+                   "children": [["text": "大文件题"]]]),
+            block(["type": "imgTextCard",
+                   "attrs": ["fileId": "large-0"],
+                   "text": "卡一说明"]),
+            block(["type": "imgTextCard",
+                   "attrs": ["fileId": "large-1"],
+                   "text": "卡二说明"]),
+            block(["type": "image",
+                   "attrs": ["fileId": "large-2"]]),
+            block(["type": "gallery",
+                   "attrs": ["items": [
+                       ["fileId": "large-3"],
+                       ["fileId": "large-4"],
+                   ]]]),
+            block(["type": "paragraph", "children": [
+                ["text": "混排 "],
+                ["type": "image",
+                 "attrs": ["fileId": "large-5"]],
+                ["text": " 尾"],
+            ]]),
+        ]
+        let traits = UITraitCollection(
+            userInterfaceStyle: ExportContextBuilder
+                .currentDark ? .dark : .light)
+        return ExportContext(
+            title: "大文件篇",
+            displayTitle: "大文件篇",
+            subtitle: "刚刚 · 42 字",
+            avatarDataURL: nil,
+            dark: ExportContextBuilder.currentDark,
+            pageBgCSS: ExportContextBuilder.cssColor(
+                T.bgUI.resolvedColor(with: traits)),
+            bgImageDataURL: nil,
+            bgVeilCSS: ExportContextBuilder.cssColor(
+                T.bgUI.resolvedColor(with: traits)),
+            bgVeilAlpha: 0,
+            columns: nil,
+            blocks: blocks,
+            files: files,
+            fileNames: [:],
+            missingFiles: [],
+            langCode: LangStore.shared.code)
+    }
 }
 #endif

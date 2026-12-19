@@ -3889,6 +3889,49 @@ fn App() -> Element {
             .filter(|m| sel_now.contains(&m.id.to_string()) && m.deleted_at.is_none())
             .count()
     };
+    // 单文件 MD 体积引导（线 AO）：多选面板打开
+    // 时经 core 估算单源判定（选中篇合计），MD
+    // 行明细文案据此引导资产包；判定记 Diag。
+    let mut multi_md_recommend = use_signal(|| false);
+    {
+        let data_sig = data;
+        let sel_sig = multi_sel;
+        use_effect(move || {
+            if *multi_stage.read() == 1 {
+                let sel_now = sel_sig.read().clone();
+                let docs: Vec<Vec<moment_core::Node>> = data_sig
+                    .read()
+                    .memos
+                    .iter()
+                    .filter(|m| {
+                        sel_now.contains(&m.id.to_string())
+                            && m.deleted_at.is_none()
+                    })
+                    .map(|m| m.doc.clone())
+                    .collect();
+                spawn(async move {
+                    let (bytes, recommend) =
+                        crate::editor::export::md_single_file_recommend_docs(
+                            &docs,
+                        )
+                        .await;
+                    crate::diag::log(
+                        "APP",
+                        &format!(
+                            "export md estimate bytes={bytes} recommend={} src=home-multi",
+                            if recommend { "bundle" } else { "single" }
+                        ),
+                    );
+                    multi_md_recommend.set(recommend);
+                });
+            }
+        });
+    }
+    let multi_md_detail_text = i18n::t(if *multi_md_recommend.read() {
+        "export.md_large_detail"
+    } else {
+        "export.md_detail"
+    });
     // 空状态呈现判定（P-U2）：本帧快照，rsx 与打点口径一致。
     let load_failed_now = *load_failed.read();
     let query_now = query.read().trim().to_string();
@@ -5107,7 +5150,7 @@ fn App() -> Element {
                             span { class: "multi-badge", "MD" }
                             span { class: "multi-row-main",
                                 span { class: "multi-row-title", "{i18n::t(\"export.md\")}" }
-                                span { class: "multi-row-detail", "{i18n::t(\"export.md_detail\")}" }
+                                span { class: "multi-row-detail", "{multi_md_detail_text}" }
                             }
                         }
                         button {

@@ -427,6 +427,15 @@ extension Library {
         }
     }
 
+    /// 附件字节数表 JSON（fid → 字节数，只读长
+    /// 度不取字节本体）：导出面板单文件体积估
+    /// 算（线 AO）消费；库未开/FFI 失败回 nil，
+    /// 消费面按无引导回落并记 Diag。
+    func attachmentSizesJson() -> String? {
+        guard let lib else { return nil }
+        return try? lib.attachmentSizesJson()
+    }
+
     /// 附件清单文件名表缓存（fid → 真实文件名）：清
     /// 单是文件名的唯一真值源（Web 口径），load 时经
     /// FFI 拉全表、put 成功后同步增补、定删回收时经

@@ -91,10 +91,12 @@ pub use model::{
     MemoLayout, Node, Timestamp,
 };
 pub use export_md::{
-    export_md_image, is_export_md_card_block, memo_to_markdown,
+    estimate_single_file_md_bytes, export_md_image,
+    is_export_md_card_block, md_recommend_bundle, memo_to_markdown,
     memo_to_markdown_asset_bundle,
     memo_to_markdown_asset_bundle_prefixed, ExportMdFile,
     ExportMdLabels, MdAsset, MdAssetBundle, EXPORT_MD_CARD_TYPES,
+    MD_SINGLE_FILE_BUNDLE_RECOMMEND_BYTES,
 };
 pub use md_asset::{
     parse_md_import_files, rewrite_md_import_file_ids,

@@ -103,13 +103,13 @@
 <<<<<<< HEAD
 <<<<<<< HEAD
 <<<<<<< HEAD
-## 三、历史归档：docs/reports/（676 份）与 docs/archive/（319 份）
+## 三、历史归档：docs/reports/（677 份）与 docs/archive/（319 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
 按文件名前缀分组。每组先给用途，组内逐份列文件名与一句话用途（= 各报告标题行原文，不再二次手写）。全量覆盖，不遗漏。报告结论状态随名录标注：被取代者标「→取代」指向承接报告，历史证据标「（历史证据）」（头注格式见 `DEVELOPMENT.md` 7.9）。
 
-### fix_* — 修复线（368 份）
+### fix_* — 修复线（369 份）
 
 单点缺陷或机制问题的定因、根治落码与防回归断言记录，是 reports 的主体。
 
@@ -306,6 +306,7 @@
 - `fix_md_below_mid_parity_20261207.md` — 块下方空白落点：跨端判据统一（fix_md_below_mid_parity）
 - `fix_md_cache_stale.md` — MD 预览缓存陈旧隐患：定性与根治（fix_md_cache_stale）
 - `fix_md_enter_blur_commit_20261207.md` — MD 回车链三断点 + AL-5 焦点转移提交（修复批线 1）
+- `fix_md_export_large_20261219.md` — 线 AO：MD 导出大文件真机缺陷根治（2026-12-19）
 - `fix_md_export_preview_blank_20261219.md` — MD 导出全面渲染排查与「文件」预览空白根治（线 AL）
 - `fix_md_heading_formula_edge_20261209.md` — 尾巴4：多行 heading 编辑态不放大 + 公式与链接同段不渲染（2026-12-09）
 - `fix_md_p0_fence_hr_20261207.md` — MD 交互链 P0 两件修复（/code 围栏落点 + `---` 分割线焦点）

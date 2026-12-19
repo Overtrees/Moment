@@ -3622,6 +3622,9 @@ pub fn parse_md_document(text: &str) -> Vec<MdBlock> {
 }
 
 pub fn parse_md_document_counted(text: &str) -> MdParseOutcome {
+    // 导出文件头 UTF-8 BOM（线 AO 编码可探测）：
+    // 解析入口剥离、回读等价（BOM 非内容）。
+    let text = text.strip_prefix('\u{feff}').unwrap_or(text);
     let (kept, defs, fn_line_map) = extract_footnotes(text);
     // C-28：链接引用定义在脚注定义抽走后抽取（定义行不渲染）
     let (kept, link_defs, link_line_map) = extract_link_defs(&kept);
