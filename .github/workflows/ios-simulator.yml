@@ -803,22 +803,31 @@ jobs:
               line=$(grep -a -m 1 "listswipe target$phase " "$f" || true)
               [ -n "$line" ] || { echo "LISTSWIPE missing target$phase"; return 1; }
               TX=$(echo "$line" | sed -E 's/.* x=([0-9]+).*/\1/'); TY=$(echo "$line" | sed -E 's/.* y=([0-9]+).*/\1/')
-              echo "idb swipe listswipe phase$phase $((TX+140)) $TY $((TX-140)) $TY"
-              idb ui swipe --udid "$UDID" "$((TX+140))" "$TY" "$((TX-140))" "$TY" || idb ui swipe --udid "$UDID" --duration 0.4 "$((TX+140))" "$TY" "$((TX-140))" "$TY" || echo "idb swipe FAILED"
-              sleep 2
-              for axtry in 1 2 3 4 5 6; do
-                idb ui describe-all --udid "$UDID" > "/tmp/ax-${scene}-$phase.txt" 2>&1 || true
-                grep -q "AXLabel" "/tmp/ax-${scene}-$phase.txt" && break
-                echo "ax describe retry $axtry"
-                sleep 2
-              done
-              cp "/tmp/ax-${scene}-$phase.txt" "audit-ax-${scene}-$phase.txt" 2>/dev/null || true
-              bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-swipe$phase.png" || true
               case $phase in
                 2) LABELS="删除|Delete"; VERIFY="listswipe swipe-delete PASS" ;;
                 3) LABELS="置顶|Pin"; VERIFY="listswipe swipe-pin PASS" ;;
               esac
-              C=$(python3 /tmp/axfind.py "/tmp/ax-${scene}-$phase.txt" "$LABELS" || true)
+              # 原生 swipeActions 须持续拖拽揭示：
+              # 突发步进间歇揭示失败（截图行未开），
+              # 认 0.4s 持续步进 + AX 钮标签在位
+              # 为揭示判据重试至多 3 次。
+              C=""
+              for swtry in 1 2 3; do
+                echo "idb swipe listswipe phase$phase try$swtry $((TX+140)) $TY $((TX-140)) $TY"
+                idb ui swipe --udid "$UDID" --duration 0.4 "$((TX+140))" "$TY" "$((TX-140))" "$TY" || echo "idb swipe FAILED"
+                sleep 2
+                for axtry in 1 2 3 4 5 6; do
+                  idb ui describe-all --udid "$UDID" > "/tmp/ax-${scene}-$phase.txt" 2>&1 || true
+                  grep -q "AXLabel" "/tmp/ax-${scene}-$phase.txt" && break
+                  echo "ax describe retry $axtry"
+                  sleep 2
+                done
+                C=$(python3 /tmp/axfind.py "/tmp/ax-${scene}-$phase.txt" "$LABELS" || true)
+                echo "ax center phase$phase try$swtry: $C"
+                [ -n "$C" ] && break
+              done
+              cp "/tmp/ax-${scene}-$phase.txt" "audit-ax-${scene}-$phase.txt" 2>/dev/null || true
+              bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-swipe$phase.png" || true
               echo "ax center phase$phase: $C"
               echo "$C" | awk '{print $3}' > /tmp/list-btnw.txt
               echo "LISTSWIPE btnw=$(cat /tmp/list-btnw.txt)"
