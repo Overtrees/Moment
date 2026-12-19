@@ -2195,6 +2195,8 @@ for frag in ("right: calc(48px + var(--rail-safe-right) - var(--chrome-fab) / 2)
              ".page-content.cq { container-type: inline-size; }",
              "@container (min-width: 432px) {",
              ".set-groups { display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; align-items: start; }",
+             ".backup-groups, .diag-groups { display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; align-items: start; }",
+             ".diag-body::-webkit-scrollbar { display: none; }",
              ".set-g-data { grid-column: 2; grid-row: 1 / span 3; }",
              ".about-contact { flex-direction: column; align-items: flex-start; gap: 6px; }",
              ".about-contact .about-val { white-space: nowrap; }",
@@ -2206,9 +2208,20 @@ for frag in ("right: calc(48px + var(--rail-safe-right) - var(--chrome-fab) / 2)
     if frag not in _pan:
         bad("横屏子页入栏几何缺失: %s" % frag)
 for frag in (".editor-title-dock { left: var(--rail-safe-left); right: calc(90px + var(--rail-safe-right)); }",
-             ".editor-menu-panel, .editor-export-panel { right: calc(20px + var(--rail-safe-right)); top: calc(20px + var(--chrome-fab) * 2 + 20px); }"):
+             ".editor-menu-panel, .editor-export-panel { right: calc(20px + var(--rail-safe-right)); top: calc(20px + var(--chrome-fab) * 2 + 20px); }",
+             "pre::-webkit-scrollbar"):
     if frag not in _ed:
         bad("横屏编辑入栏几何缺失: %s" % frag)
+# 线 AI 子页双列分组接线：备份/诊断页分组容器在场
+# （CSS 几何上方 frag 锁、rsx 分组此处锁；任一退回
+# 单列平铺即红）。
+_set = read("src/settings.rs")
+for frag in ('div { class: "backup-groups"', 'div { class: "backup-main"', 'div { class: "backup-history"'):
+    if frag not in _set:
+        bad("备份页双列分组缺失: %s" % frag)
+for frag in ('div { class: "diag-groups"', 'div { class: "diag-main"', 'div { class: "diag-side"'):
+    if frag not in _main:
+        bad("诊断页双列分组缺失: %s" % frag)
 
 if not fail:
     print("✓ §39 图片页标题 12 字截断（Diag 记全名）+ 导出兜底 margin 对齐 + 死令牌 11 枚清零 + 内联样式 9 处迁全局表且普查棘轮在位")

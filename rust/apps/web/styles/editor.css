@@ -15,7 +15,7 @@
 .markdown-render .md-table-wrap,
 .editor-body .md-table-wrap {
     width: fit-content; max-width: 100%;
-    overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch;
+    overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none;
     margin: var(--md-table-margin-v) 0;
     font-size: var(--md-table-font-size); line-height: var(--md-table-line-height);
     border-radius: var(--md-face-radius);
@@ -69,7 +69,8 @@
 .markdown-render .callout-title { font-size: var(--font-15); font-weight: var(--font-weight-bold); color: var(--text-main); letter-spacing: -0.1px; }
 .markdown-render .callout-body { font-size: var(--font-14); color: var(--text-main); line-height: 1.65; }
 .markdown-render .callout code { background: var(--fill-subtle); padding: 1px 5px; border-radius: var(--md-face-inline-radius); font-size: 0.88em; overflow-wrap: anywhere; }
-.markdown-render pre, .editor-body pre { position: relative; box-sizing: border-box; width: fit-content; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; white-space: pre; background: var(--md-face-code-bg); border: 0.5px solid var(--md-face-border); border-radius: var(--md-face-radius); padding: 12px 14px; font-size: var(--font-13); line-height: 1.6; margin: 0.65em 0; font-family: var(--font-family-mono); backdrop-filter: var(--md-face-filter); -webkit-backdrop-filter: var(--md-face-filter); }
+.markdown-render pre, .editor-body pre { position: relative; box-sizing: border-box; width: fit-content; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; white-space: pre; background: var(--md-face-code-bg); border: 0.5px solid var(--md-face-border); border-radius: var(--md-face-radius); padding: 12px 14px; font-size: var(--font-13); line-height: 1.6; margin: 0.65em 0; font-family: var(--font-family-mono); backdrop-filter: var(--md-face-filter); -webkit-backdrop-filter: var(--md-face-filter); scrollbar-width: none; }
+.markdown-render pre::-webkit-scrollbar, .editor-body pre::-webkit-scrollbar, .markdown-render .md-table-wrap::-webkit-scrollbar, .editor-body .md-table-wrap::-webkit-scrollbar { display: none; }
 /* 语言 chip（任务39）：data-lang 由 MdBlockView 注入，
    绝对定位不入布局（编辑/预览高度零跳变）；无语言
    不出 chip。 */

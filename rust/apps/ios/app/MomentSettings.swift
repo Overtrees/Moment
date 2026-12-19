@@ -110,6 +110,29 @@ struct ChromeView<Content: View>: View {
             // 返回键（五语 common.back_aria）。
             .accessibilityLabel(
                 Lang.t("common.back_aria"))
+            // 自检帧锚（线 AI）：子页返回钮实测
+            // 帧单点（真点景认实测帧通道发布
+            // 靶心、钮心像素账同源）。
+            .background(UITestAnchor(
+                providesFrame: false) {
+                UITestSurfaceEntry(
+                    id: "chrome.back",
+                    kind: "control", instance: "-")
+            })
+        }
+    }
+
+    /// 页头右槽钮（线 AI 自检帧锚同口径）：
+    /// 两对齐形态共用同一渲染点，帧锚随钮。
+    @ViewBuilder private var trailingButton: some View {
+        if let trailing = trailing {
+            trailing
+                .background(UITestAnchor(
+                    providesFrame: false) {
+                    UITestSurfaceEntry(
+                        id: "chrome.trailing",
+                        kind: "control", instance: "-")
+                })
         }
     }
 
@@ -125,9 +148,7 @@ struct ChromeView<Content: View>: View {
                 // 变。机制单点在 SubpageLayout。
                 VStack(spacing: DuoChrome.railSpacing) {
                     leadingButton
-                    if let trailing = trailing {
-                        trailing
-                    }
+                    trailingButton
                 }
                 .frame(width: duo.railColumnWidth)
                 .padding(.top, duo.railTopPad)
@@ -139,9 +160,7 @@ struct ChromeView<Content: View>: View {
                 HStack {
                     leadingButton
                     Spacer()
-                    if let trailing = trailing {
-                        trailing
-                    }
+                    trailingButton
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, duo.chromeTopPad)
@@ -155,13 +174,13 @@ struct ChromeView<Content: View>: View {
         .onAppear {
             if let column {
                 SubpageLayout.logDecision(
-                    column: column)
+                    column: column, page: title)
             }
         }
         .onChange(of: duo.winSize) { _ in
             if let column {
                 SubpageLayout.logDecision(
-                    column: column)
+                    column: column, page: title)
             }
         }
         // 设置族右滑返回重申（feat_nav_swipe_back）：

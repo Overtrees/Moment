@@ -136,6 +136,7 @@ extension ListView {
                 case "subpage-backup", "subpage-diag",
                      "subpage-bridge", "subpage-advanced",
                      "subpage-diaglog":
+                    seedSubpageAuditFixtures(scene: scene)
                     openSubpageSettingsScene()
                 case "empty-note": openEmptyNoteScene()
                 case "settings-permissions", "settings-backup",

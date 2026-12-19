@@ -121,10 +121,42 @@ enum SubpageTier: Equatable {
 
     /// 设置首页双栏：分组彼此独立，左右两栏
     /// 分组（左外观/技巧/关于、右数据），槽
-    /// 距 28；权限页两组同谓词。顺序表单页
-    /// （备份/高级/天气表单）内容特性不适合
-    /// 双列，保持单列限宽。
+    /// 距 28；权限页两组同谓词。备份/诊断/
+    /// 桥/高级四页双列谓词见下（线 AI 补齐）；
+    /// 天气表单顺序单列（内容特性）。
     var settingsTwoColumn: Bool {
+        twoColumn(.wide, gutter: 28)
+    }
+
+    /// 备份页双栏（线 AI，用户 2026-12-19
+    /// 实报遗漏）：内容按特性分栏——左主操作
+    /// （状态 hero/超期横幅/导出导入/风险注）、
+    /// 右操作历史（独立记录列）；谓词与设置
+    /// 首页同源同槽距，历史为空时页面回单列
+    /// （空右栏不立）。
+    var backupTwoColumn: Bool {
+        twoColumn(.wide, gutter: 28)
+    }
+
+    /// 诊断页双栏（线 AI）：左设置卡+当天
+    /// 终端卡+导出行（配置与当日主面），右
+    /// 历史归档+库状态（记录与状态面）；列
+    /// 形态认 terminal（日志行长受益于宽，
+    /// 双列后右栏记录行仍完整），谓词同源。
+    var diagTwoColumn: Bool {
+        twoColumn(.terminal, gutter: 28)
+    }
+
+    /// MCP 桥页双栏（线 AI）：左控制面（开
+    /// 关/通知/指纹/配对/密钥流），右最近调
+    /// 用监控面；谓词同源。
+    var bridgeTwoColumn: Bool {
+        twoColumn(.wide, gutter: 28)
+    }
+
+    /// 高级页双栏（线 AI）：两运维入口彼此
+    /// 独立，双列时各成一卡并排；谓词同源。
+    var advancedTwoColumn: Bool {
         twoColumn(.wide, gutter: 28)
     }
 
@@ -231,16 +263,33 @@ enum SubpageLayout {
 
     /// 布局决策记行（ChromeView 出现/窗宽变化单
     /// 点调用）：同决策不重复记，折叠↔展开/iPad
-    /// 旋转时档位与栏宽变化可读。
-    static func logDecision(column: SubpageColumn) {
+    /// 旋转时档位与栏宽变化可读。page= 页标题
+    /// 分面（线 AI：去重键含页，逐页决策可读、
+    /// 同档同列两页不互相吞行）。
+    static func logDecision(column: SubpageColumn,
+                            page: String) {
         let t = tier
         let win = DuoChrome.shared.winSize
         let align = headerAlign == .rail
             ? "rail" : "column"
-        let twoCol = t.settingsTwoColumn ? 1 : 0
+        // twoCol 认本页列形态谓词（线 AI：旧
+        // 口径恒记 settingsTwoColumn，诊断页
+        // terminal 列与设置 wide 列可用宽不同
+        // 账，决策行须分面可读）；col= 列形态
+        // 名随行（B3 分面）。
+        let twoCol = t.twoColumn(column, gutter: 28)
+            ? 1 : 0
         let stack = t.settingsContactStacked ? 1 : 0
+        let colName: String
+        switch column {
+        case .standard: colName = "standard"
+        case .wide: colName = "wide"
+        case .terminal: colName = "terminal"
+        }
+        let pageTag = page.replacingOccurrences(
+            of: " ", with: "_")
         let key = "\(t.name)-\(Int(win.width))"
-            + "-\(Int(column.cap(t)))-\(align)-\(twoCol)-\(stack)"
+            + "-\(Int(column.cap(t)))-\(align)-\(twoCol)-\(stack)-\(pageTag)"
         guard key != lastLogged else { return }
         lastLogged = key
         DiagLog.shared.log(.info,
@@ -251,7 +300,7 @@ enum SubpageLayout {
             + "\(Int(DuoChrome.railCenterFromTrailing))"
             + " twoCol=\(twoCol) stack=\(stack) usable="
             + "\(Int(t.usableContentWidth(column)))"
-            + " src=subpage")
+            + " col=\(colName) page=\(pageTag) src=subpage")
     }
 }
 

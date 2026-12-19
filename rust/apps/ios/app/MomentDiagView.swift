@@ -106,12 +106,10 @@ struct DiagView: View {
         }
     }
 
-    var body: some View {
-        ChromeView(title: Lang.t("diag.title"),
-                   onBack: { dismiss() },
-                   column: .terminal) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
+    /// 设置卡组（线 AI 双栏抽取）：本体与原
+    /// 单列逐字同体，只改组装方式。
+    private var settingsGroup: some View {
+        VStack(alignment: .leading, spacing: 0) {
                     VStack(spacing: 0) {
                         HStack {
                             VStack(alignment: .leading,
@@ -237,7 +235,14 @@ struct DiagView: View {
                             .padding(.bottom, 12)
                     }
                     .glassCard(radius: Radius.panel)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
 
+    /// 当天组（线 AI 双栏左栏下段）：当天卡+
+    /// 全量导出行本体不变。
+    private var todayGroup: some View {
+        VStack(alignment: .leading, spacing: 0) {
                     // 节前距账（S2）：Web = 设置卡
                     // .backup-card margin-bottom 16 +
                     // page-gap 12 + .diag-today-head
@@ -361,9 +366,19 @@ struct DiagView: View {
                     }
                     .glassCard(radius: Radius.panelS)
                     .padding(.top, 12)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
 
+    /// 历史组（线 AI 双栏右栏上段）：双栏时
+    /// 节标题顶距收敛至栏顶口径 4（与权限页
+    /// permSection 同式），单列逐值不变。
+    private var historyGroup: some View {
+        VStack(alignment: .leading, spacing: 0) {
                     SectionHeader(
-                        text: Lang.t("diag.history"))
+                        text: Lang.t("diag.history"),
+                        topPad: SubpageLayout.tier
+                            .diagTwoColumn ? 4 : 24)
                     if ui.archSnap.isEmpty {
                         Text(Lang.t("diag.empty"))
                             .font(FontFactory.font(size: f12, weight: .regular))
@@ -411,6 +426,13 @@ struct DiagView: View {
                         }
                     }
 
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// 库状态组（线 AI 双栏右栏下段）。
+    private var storeGroup: some View {
+        VStack(alignment: .leading, spacing: 0) {
                     // 库状态读数（真实库的实时事实，非自
                     // 检）：阶段 0 自检链的历史使命（在真
                     // 机证明 FFI 链可用）已于阶段 0 关单时
@@ -479,12 +501,45 @@ struct DiagView: View {
                            alignment: .leading)
                     .padding(16)
                     .glassCard(radius: Radius.panel)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    var body: some View {
+        ChromeView(title: Lang.t("diag.title"),
+                   onBack: { dismiss() },
+                   column: .terminal) {
+            ScrollView {
+                // 双栏（线 AI，用户 2026-12-19 实报
+                // 遗漏）：左设置卡+当天组、右历史+
+                // 库状态；单列分组顺序逐值不变。
+                // 谓词认 diagTwoColumn 单源。
+                if SubpageLayout.tier.diagTwoColumn {
+                    HStack(alignment: .top, spacing: 28) {
+                        VStack(alignment: .leading,
+                               spacing: 0) {
+                            settingsGroup
+                            todayGroup
+                        }
+                        .frame(maxWidth: .infinity)
+                        VStack(alignment: .leading,
+                               spacing: 0) {
+                            historyGroup
+                            storeGroup
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                    .settingsContentFrame(.terminal)
+                } else {
+                    VStack(alignment: .leading,
+                           spacing: 0) {
+                        settingsGroup
+                        todayGroup
+                        historyGroup
+                        storeGroup
+                    }
+                    .settingsContentFrame(.terminal)
                 }
-                // 宽屏收窄（AUD-C-02，用户 2026-11-28
-                // 裁定）：原手抄三值与设置族内容框逐值
-                // 等价，改经同一单点接入 720 收敛面；
-                // 窄屏零变化。
-                .settingsContentFrame(.terminal)
             }
         }
         .onAppear {
@@ -705,6 +760,10 @@ struct DiagLogPage: View {
     @EnvironmentObject private var langStore: LangStore
     @Environment(\.dismiss) private var dismiss
     @StateObject private var ui = PageUI()
+    // 安全区观察（线 AI）：卡底距认 DuoChrome
+    // insets 单点（根探针量测），旋转/折叠
+    // 即时重排（旧 GeometryReader 自持已退役）。
+    @ObservedObject private var duo = DuoChrome.shared
     @AppStorage("diagLevel") private var level = "all"
     // 字体代次观察 + hub 派生喂点（fix_home_font_
     // hub_follow：设置族同宿面，与 ListView 同式）。
@@ -727,9 +786,56 @@ struct DiagLogPage: View {
 
     private var fileName: String { "\(stamp).log" }
 
+    /// 导出钮（ChromeView 右槽）：与返回钮同
+    /// 形态的 46 圆玻璃图标钮成对（用户
+    /// 2026-11-28 改判）；符号 square.and.
+    /// arrow.up 为全应用导出/分享统一符号。
+    /// 无障碍标签仍读「导出」（diag.export
+    /// 键转此一消费），导出行为与 Diag 打点
+    /// （exportAll 内 G6 行）不变。
+    private var exportButton: some View {
+        Button(action: exportAll) {
+            Image(systemName: Icons.squareAndArrowUp)
+                .font(FontFactory.font(size: f17, weight: .bold))
+                .foregroundStyle(T.textMain)
+                // 光学居中（用户 2026-12-08
+                // 实报偏下）：square.and.arrow
+                // .up 字形视觉重心在下半（方
+                // 框），frame 几何居中仍显偏
+                // 下，上移 1.5pt 对齐返回钮光
+                // 学中心（模拟器截图量测）。
+                .offset(y: -1.5)
+                .frame(width: 46
+                       * SubpageLayout.tier
+                           .chromeScale,
+                       height: 46
+                       * SubpageLayout.tier
+                           .chromeScale)
+                .glassControl(radius: Radius.pill)
+        }
+        .accessibilityLabel(Lang.t("diag.export"))
+        .background(UITestAnchor(
+            providesFrame: false) {
+            UITestSurfaceEntry(
+                id: "settings.diaglog.export",
+                kind: "control", instance: "-")
+        })
+    }
+
     var body: some View {
-        GeometryReader { geo in
-        ZStack(alignment: .top) {
+        // 页眉走 ChromeView 单点（线 AI，用户
+        // 2026-12-19 实报：横屏页眉未按其他页
+        // 同款适配）——旧自持 HStack 页头不认
+        // 竖栏形态：横屏/Duo 下返回钮仍贴左上
+        // 内容列缘、钮心不对齐中心线，且无
+        // NavSwipeBackProbe。改走骨架后竖栏形
+        // 态返回上/导出下入右栏列、钮心认 48，
+        // inline 形态钮贴内容列缘逐值不变；
+        // 标题认 CompactTitle 同点（文件名）。
+        ChromeView(title: fileName,
+                   onBack: { dismiss() },
+                   trailing: AnyView(exportButton),
+                   column: .terminal) {
             // 终端卡（G1）：底 #111、字 #7CFC9A、
             // radius 28、padding 12、11px 等宽/1.55，
             // 全行统一绿色（不再给 error 行红字）；
@@ -768,6 +874,12 @@ struct DiagLogPage: View {
                 .frame(maxWidth: .infinity,
                        alignment: .leading)
             }
+            // 滚动指示器隐藏（线 AI，用户
+            // 2026-12-19 照片实报：黑底卡滚动条
+            // 贴右缘压圆角）——与诊断页当天卡/
+            // 桥最近调用卡同口径；只隐指示器，
+            // 滚动行为不变。
+            .scrollIndicators(.hidden, axes: .vertical)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .foregroundStyle(T.termText)
             .background(T.termBg,
@@ -786,8 +898,8 @@ struct DiagLogPage: View {
             // 手抄三值——顶距来源与设置页同源，口
             // 径调整一处生效两页。此前 AUD-C-02 只
             // 共用钳、三值仍自持（fix_diag_pages_
-            // narrow），本批收完；页头行保持全宽
-            // （与设置族页头同形态）。
+            // narrow），本批收完；页头经
+            // ChromeView 单点（线 AI）。
             .settingsContentFrame(.terminal)
             // 卡底距安全区项（S7）：Web .page-
             // content 底 padding = calc(40px +
@@ -795,81 +907,7 @@ struct DiagLogPage: View {
             // 卡下缘距视口底 40 + 安全区。终端卡
             // 全高贴底、与设置族滚动内容形态不
             // 同，此项单独保留、不入内容框单点。
-            .padding(.bottom, geo.safeAreaInsets.bottom)
-            HStack(alignment: .top) {
-                Button(action: { dismiss() }) {
-                    Image(systemName: Icons.chevronLeft)
-                        .font(FontFactory.font(size: f17, weight: .bold))
-                        .foregroundStyle(T.textMain)
-                        .frame(width: 46
-                               * SubpageLayout.tier
-                                   .chromeScale,
-                               height: 46
-                               * SubpageLayout.tier
-                                   .chromeScale)
-                        .glassControl(radius: Radius.pill)
-                }
-                // P-06：图标返回钮补无障碍标签。
-                .accessibilityLabel(Lang.t("common.back_aria"))
-                // 自检帧锚（线 AI）：返回钮实测帧
-                // 供横屏真点景发布靶心（认实测帧
-                // 通道，不估式坐标）。
-                .background(UITestAnchor(
-                    providesFrame: false) {
-                    UITestSurfaceEntry(
-                        id: "settings.diaglog.back",
-                        kind: "control", instance: "-")
-                })
-                Spacer()
-                CompactTitle(text: fileName)
-                    .padding(.top, 4)
-                Spacer()
-                Button(action: exportAll) {
-                    // 导出图标钮（用户 2026-11-28 实
-                    // 报改判）：原文字胶囊（G2）改与
-                    // 返回钮同形态的 46 圆玻璃图标钮
-                    // 成对；符号 square.and.arrow.up
-                    // 为全应用导出/分享统一符号
-                    // （DiagView 导出卡 / 备份页导出
-                    // 行 / 备忘分享菜单同符）。无障碍
-                    // 标签仍读「导出」（diag.export
-                    // 键转此一消费），导出行为与
-                    // Diag 打点（exportAll 内 G6 行）
-                    // 不变。
-                    Image(systemName: Icons.squareAndArrowUp)
-                        .font(FontFactory.font(size: f17, weight: .bold))
-                        .foregroundStyle(T.textMain)
-                        // 光学居中（用户 2026-12-08
-                        // 实报偏下）：square.and.arrow
-                        // .up 字形视觉重心在下半（方
-                        // 框），frame 几何居中仍显偏
-                        // 下，上移 1.5pt 对齐返回钮光
-                        // 学中心（模拟器截图量测）。
-                        .offset(y: -1.5)
-                        .frame(width: 46
-                               * SubpageLayout.tier
-                                   .chromeScale,
-                               height: 46
-                               * SubpageLayout.tier
-                                   .chromeScale)
-                        .glassControl(radius: Radius.pill)
-                }
-                .accessibilityLabel(Lang.t("diag.export"))
-                .background(UITestAnchor(
-                    providesFrame: false) {
-                    UITestSurfaceEntry(
-                        id: "settings.diaglog.export",
-                        kind: "control", instance: "-")
-                })
-            }
-            .padding(.horizontal, 16)
-            .padding(.top,
-                     DuoChrome.shared.chromeTopPad)
-            .frame(maxWidth: SubpageColumn.terminal
-                .cap(SubpageLayout.tier))
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(T.bg)
+            .padding(.bottom, duo.insets.bottom)
         }
         .toolbar(.hidden, for: .navigationBar)
         .onAppear {

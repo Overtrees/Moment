@@ -7,6 +7,42 @@ import UIKit
 
 #if MOMENT_SIM_SCREENSHOTS
 extension ListView {
+    /// 子页截图景夹具（线 AI）：备份历史与桥
+    /// 最近调用在模拟器恒空，双列右栏无卡可
+    /// 量——景前经产品 API 种入（备份记录直
+    /// 写 backupOpsV2 存储键、桥调用经
+    /// recordCall 本人，模拟器专属调用点），
+    /// 双列与单列负对照同景可判。
+    func seedSubpageAuditFixtures(scene: String) {
+        if scene == "subpage-backup" {
+            let ops = [
+                Library.BackupOp(
+                    ts: Date().timeIntervalSince1970
+                        - 3600, ok: true,
+                    kind: "export",
+                    detail: "moment-backup.zip"),
+                Library.BackupOp(
+                    ts: Date().timeIntervalSince1970
+                        - 90000, ok: true,
+                    kind: "import",
+                    detail: "moment-backup.zip"),
+            ]
+            if let data = try? JSONEncoder()
+                .encode(ops) {
+                UserDefaults.standard.set(
+                    data, forKey: "backupOpsV2")
+            }
+        }
+        if scene == "subpage-bridge" {
+            BridgeCoordinator.shared.recordCall(
+                tool: "notes.list", code: "ok", ms: 12)
+            BridgeCoordinator.shared.recordCall(
+                tool: "notes.read", code: "ok", ms: 8)
+            BridgeCoordinator.shared.recordCall(
+                tool: "diag.tail", code: "ok", ms: 21)
+        }
+    }
+
     /// 日志视窗页返回钮真点景（用户 2026-12-19
     /// 190 真机实报：手机横屏点返回偶发无响应、
     /// 竖屏正常）：导航预置 settings→advanced→

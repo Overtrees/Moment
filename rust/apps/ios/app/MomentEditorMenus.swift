@@ -449,6 +449,11 @@ extension EditorView {
                         }
                     }
                 }
+                // 面板内滚动面指示器隐藏（线 AI
+                // 滚动条同口径盘点：卡/面板内滚
+                // 动面不露系统滚动条，与其余面板
+                // 面 showsIndicators:false 同账）。
+                .scrollIndicators(.hidden, axes: .vertical)
                 .frame(height: min(
                     ui.slashPanelH > 0
                         ? ui.slashPanelH

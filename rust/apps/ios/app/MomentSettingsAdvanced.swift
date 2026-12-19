@@ -82,27 +82,54 @@ struct AdvancedView: View {
         }
     }
 
+    /// 诊断入口行（线 AI 双栏抽取）：行本体
+    /// 与路由零改动。
+    private var diagRow: some View {
+        SetRow(title: Lang.t("settings.diag")) {
+            nav.open(.diag)
+        }
+    }
+
+    /// MCP 桥入口行（M1）：meta = 当前链路
+    /// 状态文案（协调器状态键）。
+    private var bridgeRow: some View {
+        SetRow(title: Lang.t("settings.bridge"),
+               meta: Lang.t(bridge.linkStateKey)) {
+            nav.open(.bridge)
+        }
+    }
+
     var body: some View {
         ChromeView(title: Lang.t("settings.advanced"),
-                   onBack: { dismiss() }) {
+                   onBack: { dismiss() },
+                   column: .wide) {
             ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    VStack(spacing: 0) {
-                        SetRow(title: Lang.t("settings.diag")) {
-                            nav.open(.diag)
-                        }
-                        rowDivider
-                        // MCP 桥行（M1）：meta = 当前
-                        // 链路状态文案（协调器状态键）。
-                        SetRow(title: Lang.t("settings.bridge"),
-                               meta: Lang.t(
-                                   bridge.linkStateKey)) {
-                            nav.open(.bridge)
-                        }
+                // 双栏（线 AI）：两运维入口彼此独
+                // 立，双列时各成一卡并排；单列合
+                // 卡两行逐值不变。谓词认
+                // advancedTwoColumn 单源。
+                if SubpageLayout.tier.advancedTwoColumn {
+                    HStack(alignment: .top, spacing: 28) {
+                        diagRow
+                            .glassCard(radius: Radius.panel)
+                            .frame(maxWidth: .infinity)
+                        bridgeRow
+                            .glassCard(radius: Radius.panel)
+                            .frame(maxWidth: .infinity)
                     }
-                    .glassCard(radius: Radius.panel)
+                    .settingsContentFrame(.wide)
+                } else {
+                    VStack(alignment: .leading,
+                           spacing: 0) {
+                        VStack(spacing: 0) {
+                            diagRow
+                            rowDivider
+                            bridgeRow
+                        }
+                        .glassCard(radius: Radius.panel)
+                    }
+                    .settingsContentFrame(.wide)
                 }
-                .settingsContentFrame()
             }
         }
         // 目的地注册：body 直挂 item 单份表示

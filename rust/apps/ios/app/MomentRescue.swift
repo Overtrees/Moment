@@ -89,9 +89,10 @@ struct RescueView: View {
             + (ops.current.forceSafeMode ? "1" : "0")
     }
 
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
+    /// 页头组（线 AI 双栏抽取）：标题+边界卡
+    /// 全宽在上，本体逐字不变。
+    private var headGroup: some View {
+        VStack(alignment: .leading, spacing: 0) {
                 Text(Lang.t("rescue.title"))
                     .font(FontFactory.font(size: f28, weight: .bold))
                     .foregroundStyle(T.textMain)
@@ -105,7 +106,14 @@ struct RescueView: View {
                     .padding(16)
                     .glassCard(radius: Radius.panelS)
                     .padding(.top, 16)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
 
+    /// 状态组（线 AI 双栏左栏）：只读状态卡
+    /// 本体不变。
+    private var statusGroup: some View {
+        VStack(alignment: .leading, spacing: 0) {
                 // 状态区（只读数据组：哨兵 + 文件元
                 // 数据 + 指令摘要，不开库）。
                 VStack(alignment: .leading, spacing: 8) {
@@ -147,7 +155,14 @@ struct RescueView: View {
                 .padding(16)
                 .glassCard(radius: Radius.panelS)
                 .padding(.top, 12)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
 
+    /// 动作组（线 AI 双栏右栏）：主钮+动作卡
+    /// 本体不变。
+    private var actionsGroup: some View {
+        VStack(alignment: .leading, spacing: 0) {
                 // 动作 1（主）：尝试正常启动。清本次
                 // 哨兵标记由 load() 的 launchMark 接
                 // 管（进入即标「开库」）；成功 streak
@@ -249,13 +264,38 @@ struct RescueView: View {
                         .foregroundStyle(T.textSecondary)
                         .padding(.top, 10)
                 }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                headGroup
+                // 双栏（线 AI）：左状态组、右动作
+                // 组；页头组全宽在上。谓词认
+                // twoColumn(.wide) 单源；单列分组
+                // 顺序逐值不变。
+                if SubpageLayout.tier
+                    .twoColumn(.wide, gutter: 28) {
+                    HStack(alignment: .top, spacing: 28) {
+                        statusGroup
+                        actionsGroup
+                    }
+                } else {
+                    statusGroup
+                    actionsGroup
+                }
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 40)
             // 宽屏收窄（E-2，与设置族同容器口径
-            // 720 居中，用户 2026-11-27 裁定）；窄
+            // 720 居中，用户 2026-11-27 裁定；线
+            // AI 列形态升 .wide 与双栏谓词同账：
+            // standard cap 720 下双栏可用宽恒
+            // <2×202+28+40，双栏永不成立）；窄
             // 屏框不生效、零变化。
-            .subpageClamp(.standard)
+            .subpageClamp(.wide)
         }
         .background(T.bg)
         .sheet(isPresented: Binding(

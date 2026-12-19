@@ -102,3 +102,8 @@ home-grid-swipe-portrait	iphone	0	600	rust/apps/ios/app/MomentHomeGrid;rust/apps
 home-list-swipe	iphone	0	600	rust/apps/ios/app/MomentHomeListRows;rust/apps/ios/app/MomentHomeMultiSelect;rust/apps/ios/app/MomentHomeGridSwipe	line-v:2026-12-25	done
 home-scroll-disc	iphone	0	600	rust/apps/ios/app/MomentHomeGrid;rust/apps/ios/app/MomentHomeGridSwipe;rust/apps/ios/app/MomentSimHomeGrid	line-v:2026-12-25	done
 subpage-diaglog-backtap	iphone	0	600	rust/apps/ios/app/MomentDiagView;rust/apps/ios/app/MomentSettings;rust/apps/ios/app/MomentSimSubpageAudit	-	done
+subpage-backup	iphone	0	240	rust/apps/ios/app/MomentSettingsBackup;rust/apps/ios/app/MomentSubpageLayout	-	screenshot
+subpage-diag	iphone	0	240	rust/apps/ios/app/MomentDiagView;rust/apps/ios/app/MomentSubpageLayout	-	screenshot
+subpage-bridge	iphone	0	240	rust/apps/ios/app/MomentBridgeSettings;rust/apps/ios/app/MomentSubpageLayout	-	screenshot
+subpage-advanced	iphone	0	240	rust/apps/ios/app/MomentSettingsAdvanced;rust/apps/ios/app/MomentSubpageLayout	-	screenshot
+subpage-diaglog	iphone	0	240	rust/apps/ios/app/MomentDiagView;rust/apps/ios/app/MomentSettings	-	screenshot
