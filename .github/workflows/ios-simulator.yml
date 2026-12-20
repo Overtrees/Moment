@@ -1529,7 +1529,9 @@ jobs:
             [ -s "$AUDIT_TXT" ] && wc -l "$AUDIT_TXT" || echo "MISSING $AUDIT_TXT"
             # 量测缺失/未 DONE → 景侧无结论（线 AB）：不与
             # 产品 FAIL 同判，登记 INCONCLUSIVE 跳过 verdict。
-            if [ "$(scene_verdict_kind "$scene")" != "screenshot" ] && { [ ! -s "$AUDIT_TXT" ] || ! grep -q '^DONE' "$AUDIT_TXT"; }; then
+            # core=1 景 verdict 归核心段扫描（如 recycle 两态
+            # RECYCLE-ACTIONS），audit 循环不记 measure-missing。
+            if [ "$(scene_verdict_kind "$scene")" != "screenshot" ] && [ "$(scene_core "$scene")" != "1" ] && { [ ! -s "$AUDIT_TXT" ] || ! grep -q '^DONE' "$AUDIT_TXT"; }; then
               scene_inconclusive "$scene" measure-missing
               return 0
             fi
@@ -1997,12 +1999,21 @@ jobs:
             # 超时，install 175s 同轮慢 runner）：
             # 60s 有界+失败重拉一次，ready 仍须
             # 真到达，不降判据只补时序余量。
-            if ! wait_ready "$UDID" "$scene"; then
-              echo "core $scene ready retry"
+            # ready 三试有界（慢 runner 冷启两试仍超时实证
+            # run 50629786281 scroll-short）：三试仍不到达
+            # 记核心失败并续跑余景与扫描，不整段截断。
+            READY_OK=0
+            for _try in 1 2 3; do
+              if wait_ready "$UDID" "$scene"; then READY_OK=1; break; fi
+              echo "core $scene ready retry $_try"
               xcrun simctl terminate "$UDID" com.canopies.moment || true
               clear_ready "$UDID"
               launch_app "$UDID" "$scene"
-              wait_ready "$UDID" "$scene" || exit 1
+            done
+            if [ "$READY_OK" != "1" ]; then
+              echo "CORE-READY-FAIL scene=$scene"
+              scene_fail_record "$scene" core-ready-timeout
+              continue
             fi
             # 截屏 simctl 偶发挂死超 60s alarm
             # （run 49766797258 home 景实锤）：

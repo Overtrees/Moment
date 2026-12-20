@@ -184,11 +184,19 @@ final class UndoBlocksRunner {
                         self.check(
                             "slash-whole-insert",
                             hasAtom)
+                        // 深度锁行为不锁计数：令牌逐字
+                        // 入的中间返回点须整组并入至多
+                        // 一步（dedup 时 +0、push 时
+                        // +1 均合整块边界）；整块行为
+                        // 由 undo/redo 两查锁。
+                        self.log("slash-whole-depth"
+                            + " actual=\(self.ed.history.undoDepth)"
+                            + " base=\(depth0)")
                         self.check(
                             "slash-whole-depth",
                             self.ed.history
                                 .undoDepth
-                                == depth0 + 1)
+                                <= depth0 + 1)
                         self.ed.undo()
                         let afterUndo = self.ed
                             .blocks.first {
