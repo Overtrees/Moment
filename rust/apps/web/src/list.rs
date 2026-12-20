@@ -1733,16 +1733,10 @@ pub(crate) fn multi_exit(
 }
 
 /// 多选导出完成 toast（列表面反馈，与编辑页导出
-/// 成功 toast 同裁定）：置文案 + 2.2s 后同值才收。
-fn multi_export_toast(mut toast: Signal<Option<String>>, msg: String) {
-    toast.set(Some(msg.clone()));
-    spawn(async move {
-        sleep_ms(2200).await;
-        let cur = toast.peek().clone();
-        if cur.as_deref() == Some(msg.as_str()) {
-            toast.set(None);
-        }
-    });
+/// 成功 toast 同裁定）：Toast success 态（勾选
+/// 图标、3s 收），顶替进行中条（线 BP）。
+fn multi_export_toast(toast: crate::settings::Toast, msg: String) {
+    toast.show("success", msg);
 }
 
 /// 多选导出管线（impl_list_multiselect；面板行点
@@ -1763,7 +1757,7 @@ pub(crate) fn multi_export_go(
     active: Signal<bool>,
     sel: Signal<std::collections::HashSet<String>>,
     stage: Signal<u8>,
-    toast: Signal<Option<String>>,
+    toast: crate::settings::Toast,
     format: String,
     package: &'static str,
     image_opts: moment_core::ExportImageOptions,
@@ -1791,6 +1785,10 @@ pub(crate) fn multi_export_go(
         "APP",
         &format!("multi export start format={format} package={package} n={}", memos.len()),
     );
+    // 可视化进度（线 BP）：进行中条先行呈现（逐
+    // 篇附件解析为异步长段），完成态 success 顶
+    // 替、失败路径 dismiss 后走 failtoast。
+    toast.show_progress(i18n::t("export.exporting"));
     let manifest_raw = manifest.read().clone();
     let avatars = backup.avatars.clone();
     let mut open_eval = if format == "pdf" {
@@ -1801,6 +1799,8 @@ pub(crate) fn multi_export_go(
         None
     };
     spawn(async move {
+        // 进行中条先落帧再进生成（线 BP）。
+        crate::settings::yield_frame().await;
         struct Item {
             title: String,
             eff: String,
@@ -1925,6 +1925,8 @@ pub(crate) fn multi_export_go(
                         );
                     }
                     Err(e) => {
+                        toast.dismiss();
+                        crate::failtoast::notice_warn(&i18n::t("export.failed"), None);
                         diag::log("APP", &format!("multi export zip failed: {e} src=home-multi"));
                     }
                 }
@@ -1959,6 +1961,7 @@ pub(crate) fn multi_export_go(
                         diag::log("APP", &format!("multi export ok format=md-bundle package=single assets={} entries={md_name} src=md-bundle", items[0].bundle.assets.len()));
                     }
                     None => {
+                        toast.dismiss();
                         crate::failtoast::notice_warn(&i18n::t("export.bundle_failed"), None);
                         diag::log("APP", "multi export md bundle failed reason=zip src=md-bundle");
                     }
@@ -1989,6 +1992,7 @@ pub(crate) fn multi_export_go(
                         diag::log("APP", &format!("multi export ok format=md-bundle package=zip entries={} src=md-bundle", entry_names.join(",")));
                     }
                     Err(e) => {
+                        toast.dismiss();
                         crate::failtoast::notice_warn(&i18n::t("export.bundle_failed"), None);
                         diag::log("APP", &format!("multi export md bundle zip failed: {e} src=md-bundle"));
                     }
@@ -2019,6 +2023,7 @@ pub(crate) fn multi_export_go(
                         diag::log("APP", &format!("multi export ok format=md-bundle package=merge entries={} src=md-bundle", titles.join(",")));
                     }
                     Err(e) => {
+                        toast.dismiss();
                         crate::failtoast::notice_warn(&i18n::t("export.bundle_failed"), None);
                         diag::log("APP", &format!("multi export md bundle zip failed: {e} src=md-bundle"));
                     }
@@ -2083,6 +2088,7 @@ pub(crate) fn multi_export_go(
                     opened = flag_eval.recv::<i64>().await.unwrap_or(0);
                 }
                 if opened == 0 {
+                    toast.dismiss();
                     crate::failtoast::notice_warn(&i18n::t("export.pdf_blocked"), None);
                     diag::log("APP", "multi export pdf blocked by popup blocker src=home-multi");
                     return;
@@ -2091,16 +2097,21 @@ pub(crate) fn multi_export_go(
                 let mut eval = document::eval(&js);
                 let wrote = eval.recv::<i64>().await.unwrap_or(0);
                 if wrote == 0 {
+                    toast.dismiss();
                     crate::failtoast::notice_warn(&i18n::t("export.pdf_failed"), None);
                     diag::log("APP", "multi export pdf window gone before write src=home-multi");
                     return;
                 }
+                // 打印窗已写入 = 完成反馈本体，进行中条收起。
+                toast.dismiss();
                 diag::log(
                     "APP",
                     &format!("multi export ok format=pdf package={package} entries={}", titles.join(",")),
                 );
             }
             _ => {
+                toast.dismiss();
+                crate::failtoast::notice_warn(&i18n::t("export.failed"), None);
                 diag::log("APP", &format!("multi export unknown combo format={format} package={package}"));
             }
         }

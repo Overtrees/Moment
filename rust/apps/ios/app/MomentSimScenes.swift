@@ -92,6 +92,9 @@ extension ListView {
                 case "bridge-uitest-hashtag-pill": openBridgeUITestScene(scene, scenario: "hashtag_pill_roundtrip")
                 case "bridge-uitest-enter-split": openBridgeUITestScene(scene, scenario: "enter_split")
                 case "bridge-scenario-selection-crossline": openBridgeScenarioScene(scene, scenario: "editor_selection_crossline")
+                case "bridge-scenario-multiselect-export": openBridgeScenarioScene(scene, scenario: "multiselect_export")
+                case "export-progress": openExportProgressScene(done: false)
+                case "export-progress-done": openExportProgressScene(done: true)
                 case "selfverify-editor-landscape": openSelfVerifyEditorLandscapeScene()
                 case "selfverify-editor-duoportrait": openSelfVerifyEditorDuoPortraitScene()
                 case "audit-md-a", "audit-md-b",
@@ -155,25 +158,6 @@ extension ListView {
             }
         }
         attempt(15)
-    }
-
-    /// 子页景导航（线 AD）：开屏盖层退场与设置呈现
-    /// 竞争时单发 openSettings 可被吞（景截图停在
-    /// 首页实证三轮）——被吞时 dest 已置位而 cover
-    /// 未出，复核 dest 无从分辨；+2s 无条件清位
-    /// 重派强制重新呈现，已呈现时仅多一次退场/
-    /// 入场动画，落定信号（settle 5s）在重派后
-    /// 仍有约 2s 余量。
-    func openSubpageSettingsScene() {
-        nav.openSettings()
-        DispatchQueue.main.asyncAfter(
-            deadline: .now() + 2) {
-            nav.dest = nil
-            DispatchQueue.main.asyncAfter(
-                deadline: .now() + 0.4) {
-                nav.openSettings()
-            }
-        }
     }
 
     /// 首页满笔记场景：内存注入 18 篇今日文本笔记

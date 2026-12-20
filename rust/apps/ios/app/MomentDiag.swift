@@ -163,7 +163,7 @@ final class FailToast: ObservableObject {
         /// 投递序号：同文重复失败也重置消失计时与
         /// 进场动画（动画值绑序号而非文案）。
         var seq: Int
-        var kind: String  // "ERROR" / "WARN"
+        var kind: String  // "ERROR" / "WARN" / "PROGRESS" / "SUCCESS"
         var message: String
     }
     @Published var item: Item?
@@ -178,6 +178,75 @@ final class FailToast: ObservableObject {
                   detail: String? = nil) {
         show(kind: "WARN", message: message,
              detail: detail)
+    }
+    /// 导出进度态（线 BP，用户 2026-12-20 真机
+    /// 反馈：多选合并导出点导出后无可视化提示、
+    /// 以为失败）：与失败条同呈现面同单条覆盖口
+    /// 径——进行中条不自动消失（长任务真进行
+    /// 中、不假进度），由完成态（SUCCESS）或失
+    /// 败条（ERROR/WARN）顶替；安全上限 120s
+    /// 防异常路径漏顶替永久驻留（到时收条并记
+    /// Diag，不冒充完成）。决策行走 EXPORTTOAST
+    /// 标签（与 FAILTOAST 分账，景与探针认序）。
+    func showProgress(_ message: String) {
+        presentStatus(kind: "PROGRESS",
+                      message: message,
+                      dismissAfter: 120)
+    }
+    /// 导出完成态：成功条 3s 自动消失（与 Web
+    /// success 同值），顶替进行中条。
+    func showSuccess(_ message: String) {
+        presentStatus(kind: "SUCCESS",
+                      message: message,
+                      dismissAfter: 3)
+    }
+    private func presentStatus(kind: String,
+                               message: String,
+                               dismissAfter: Double) {
+        guard Thread.isMainThread else {
+            DispatchQueue.main.async {
+                self.presentStatus(
+                    kind: kind, message: message,
+                    dismissAfter: dismissAfter)
+            }
+            return
+        }
+        seq += 1
+        let mySeq = seq
+        item = Item(seq: mySeq, kind: kind,
+                    message: message.count > 160
+                        ? String(message.prefix(160)) + "…"
+                        : message)
+        DiagLog.shared.log(.info,
+            "EXPORTTOAST show \(kind) "
+            + "msg=\(String(message.prefix(300))) "
+            + "src=export")
+        armDismiss(mySeq: mySeq, after: dismissAfter)
+    }
+    /// 消失计时单点（失败条与状态条同口径）：新
+    /// 投递取消旧计时、序号复核防误清新条。
+    private func armDismiss(mySeq: Int,
+                            after: Double) {
+        dismissWork?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            guard let self, self.item?.seq == mySeq
+            else { return }
+            if self.item?.kind == "PROGRESS" {
+                DiagLog.shared.log(.info,
+                    "EXPORTTOAST progress timeout "
+                    + "dismiss seq=\(mySeq) src=export")
+            }
+            self.item = nil
+            self.dismissWork = nil
+        }
+        dismissWork = work
+        if after == 4 {
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 4, execute: work)
+        } else {
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + after, execute: work)
+        }
     }
     private func show(kind: String, message: String,
                       detail: String?) {
@@ -222,19 +291,9 @@ final class FailToast: ObservableObject {
         DiagLog.shared.log(.info,
             "FAILTOAST show \(kind) msg=\(String(message.prefix(300)))"
             + (det.isEmpty ? "" : " detail=\(det)"))
-        // 自动消失约 4 秒：新投递取消旧计时并重
-        // 计（只留最新一条的计时口径）；序号复核
-        // 防已取消的旧工单误清新条。
-        dismissWork?.cancel()
-        let work = DispatchWorkItem { [weak self] in
-            guard let self, self.item?.seq == mySeq
-            else { return }
-            self.item = nil
-            self.dismissWork = nil
-        }
-        dismissWork = work
-        DispatchQueue.main.asyncAfter(
-            deadline: .now() + 4, execute: work)
+        // 自动消失约 4 秒（armDismiss 单点：新投递
+        // 取消旧计时并重计、序号复核防误清新条）。
+        armDismiss(mySeq: mySeq, after: 4)
     }
 }
 
@@ -265,15 +324,31 @@ struct FailToastOverlay: View {
         Group {
             if let item = toast.item {
                 HStack(spacing: 10) {
-                    Image(systemName:
-                        item.kind == "ERROR"
-                            ? Icons.xmarkOctagonFill
-                            : Icons.exclamationmarkTriangleFill)
-                        .font(FontFactory.font(size: f19, weight: .regular))
-                        .foregroundStyle(
+                    // 图标分流（线 BP）：PROGRESS 转
+                    // 圈（真进行中指示、非假进度）、
+                    // SUCCESS 勾选成功色，ERROR/
+                    // WARN 沿原双色。
+                    if item.kind == "PROGRESS" {
+                        ProgressView()
+                            .controlSize(.small)
+                            .tint(T.accent)
+                            .frame(width: f19,
+                                   height: f19)
+                    } else {
+                        Image(systemName:
                             item.kind == "ERROR"
-                                ? T.dangerLight
-                                : T.warning)
+                                ? Icons.xmarkOctagonFill
+                                : item.kind == "SUCCESS"
+                                    ? Icons.checkmarkCircleFill
+                                    : Icons.exclamationmarkTriangleFill)
+                            .font(FontFactory.font(size: f19, weight: .regular))
+                            .foregroundStyle(
+                                item.kind == "ERROR"
+                                    ? T.dangerLight
+                                    : item.kind == "SUCCESS"
+                                        ? T.success
+                                        : T.warning)
+                    }
                     Text(item.message)
                         .font(FontFactory.font(size: f14, weight: .regular))
                         .foregroundStyle(T.textMain)

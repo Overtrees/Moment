@@ -91,7 +91,46 @@ pub(crate) struct Toast {
     pub(crate) tag: &'static str,
 }
 
+/// 让出一帧（线 BP）：进行中条落帧后再进生成
+/// 段——同步快段（无附件小笔记）与 show_progress
+/// 同批会使进行中态无帧可落、用户仍看不到提示。
+pub(crate) async fn yield_frame() {
+    let mut eval = document::eval(
+        "setTimeout(() => dioxus.send(null), 30);",
+    );
+    let _ = eval.recv::<serde_json::Value>().await;
+}
+
 impl Toast {
+    /// 进行中态（线 BP 导出可视化进度）：info 形
+    /// （spinner）不设自动消失——长任务真进行中、
+    /// 不假进度，由完成态 show(success) 或失败
+    /// 路径 dismiss()+failtoast 顶替；seq 自增使
+    /// 旧计时器同值校验失效、不误关本条。Diag
+    /// 记 toast progress 行（探针认序）。
+    pub(crate) fn show_progress(self, text: String) {
+        let mut seq = self.seq;
+        let n = seq() + 1;
+        seq.set(n);
+        let mut kind_sig = self.kind;
+        kind_sig.set("info");
+        let mut msg = self.msg;
+        msg.set(text);
+        // 决策行走 log（info 常开、落持久缓冲供
+        // 探针与真机对账认序；trace 不落缓冲）。
+        diag::log(self.tag, &format!("toast progress #{n} src=export"));
+    }
+
+    /// 收起当前条（失败路径先收进行中条、再由
+    /// failtoast 呈现失败，避免双条叠显）。
+    pub(crate) fn dismiss(self) {
+        let mut msg = self.msg;
+        if !msg.peek().is_empty() {
+            diag::log(self.tag, "toast dismiss src=export");
+            msg.set(String::new());
+        }
+    }
+
     pub(crate) fn show(self, kind: &'static str, text: String) {
         let mut seq = self.seq;
         let n = seq() + 1;

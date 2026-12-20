@@ -98,6 +98,9 @@ bridge-uitest-hashtag-pill	iphone	0	600	rust/apps/ios/app/MomentSimScenes	-	done
 bridge-uitest-md-dual-state	iphone	0	600	rust/apps/ios/app/MomentSimScenes	-	done
 bridge-uitest-md-dual-state-cycles	iphone	0	600	rust/apps/ios/app/MomentSimScenes	-	done
 bridge-scenario-selection-crossline	iphone	0	600	rust/apps/ios/app/MomentSimScenes	-	done
+bridge-scenario-multiselect-export	iphone	0	600	rust/apps/ios/app/MomentSimScenes;rust/apps/ios/app/MomentHomeMultiSelect;rust/apps/ios/app/MomentDiag;rust/apps/ios/app/MomentExportPanel;rust/apps/ios/app/MomentBridgeScenariosWrite;rust/apps/web/lang	-	done
+export-progress	iphone	0	240	rust/apps/ios/app/MomentSimScenes;rust/apps/ios/app/MomentDiag;rust/apps/web/lang	-	screenshot
+export-progress-done	iphone	0	240	rust/apps/ios/app/MomentSimScenes;rust/apps/ios/app/MomentDiag;rust/apps/web/lang	-	screenshot
 subpage-settings	iphone	0	240	rust/apps/ios/app/MomentSettingsWeather;rust/apps/ios/app/MomentDuoRail	-	screenshot
 recycle	iphone	0	240	rust/apps/ios/app/MomentHome;rust/apps/ios/app/MomentDuoRail	-	screenshot
 home-grid-swipe-portrait	iphone	0	600	rust/apps/ios/app/MomentHomeGrid;rust/apps/ios/app/MomentHomeMultiSelect;rust/apps/ios/app/MomentHomeGridSwipe;rust/apps/ios/app/MomentSimHomeGrid	line-v:2026-12-25	done

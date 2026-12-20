@@ -252,5 +252,52 @@ extension ListView {
         svWrite(scene, lines)
     }
     #endif
+    /// 子页景导航（线 AD）：开屏盖层退场与设置呈现
+    /// 竞争时单发 openSettings 可被吞（景截图停在
+    /// 首页实证三轮）——被吞时 dest 已置位而 cover
+    /// 未出，复核 dest 无从分辨；+2s 无条件清位
+    /// 重派强制重新呈现，已呈现时仅多一次退场/
+    /// 入场动画，落定信号（settle 5s）在重派后
+    /// 仍有约 2s 余量。
+    func openSubpageSettingsScene() {
+        nav.openSettings()
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 2) {
+            nav.dest = nil
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 0.4) {
+                nav.openSettings()
+            }
+        }
+    }
+
+    /// 导出进度两态景（线 BP）：首页底上呈现进行
+    /// 中条 / 完成条同景判读形态（转圈+文案、勾
+    /// 选+文案）；漏斗序由 bridge-scenario-
+    /// multiselect-export 行为锁，本景只锁视觉形。
+    /// 完成态 3s 自动消失，景内周期重投保截图窗
+    /// 内在位（仅景面行为、不改产品口径）。
+    func openExportProgressScene(done: Bool) {
+        openHomeManyScene()
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 1.5) {
+            if done {
+                FailToast.shared.showSuccess(
+                    Lang.t("export.done"))
+                DispatchQueue.main.asyncAfter(
+                    deadline: .now() + 2.5) {
+                    FailToast.shared.showSuccess(
+                        Lang.t("export.done"))
+                }
+            } else {
+                FailToast.shared.showProgress(
+                    Lang.t("export.exporting"))
+            }
+            DiagLog.shared.log(.info,
+                "SIM export-progress "
+                + "done=\(done ? 1 : 0)")
+        }
+    }
 }
+
 #endif

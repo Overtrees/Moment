@@ -2902,7 +2902,15 @@ fn App() -> Element {
     let mut multi_sel = use_signal(std::collections::HashSet::<String>::new);
     let mut multi_stage = use_signal(|| 0u8);
     let mut multi_format = use_signal(|| "md".to_string());
-    let mut multi_toast = use_signal(|| Option::<String>::None);
+    // 多选导出 toast（线 BP）：与编辑页同 Toast
+    // 三态（进行中 spinner/完成勾选/失败走
+    // failtoast），不再是无图标纯文案条。
+    let multi_toast = crate::settings::Toast {
+        msg: use_signal(String::new),
+        seq: use_signal(|| 0u64),
+        kind: use_signal(|| "info"),
+        tag: "APP",
+    };
     // 持久数据加载失败（P-U2）：memos_json 在库但解析失败
     // 时置真——列表改显加载失败空状态（重试 + 诊断引导），
     // 不再把种子样本冒充用户数据呈现。
@@ -5088,15 +5096,22 @@ fn App() -> Element {
                 }
             }
         }
-        // 多选导出完成 toast（impl_list_multiselect）：
-        // 与编辑页导出成功 toast 同裁定（下载反馈近乎
-        // 不可见，属增强保留）；形态复用 .backup-toast。
-        if list_visible {
-            if let Some(msg) = multi_toast.read().clone() {
-                div {
-                    class: "backup-toast",
-                    span { class: "backup-toast-text", "{msg}" }
+        // 多选导出 toast（impl_list_multiselect +
+        // 线 BP 进行中态）：与编辑页同 Toast 三态
+        // 呈现（进行中 spinner/完成勾选），形态复
+        // 用 .backup-toast，key=seq 同文重挂。
+        if list_visible && !multi_toast.msg.read().is_empty() {
+            div {
+                key: "{multi_toast.seq.read()}",
+                class: "backup-toast",
+                if *multi_toast.kind.read() == "info" {
+                    span { class: "backup-toast-spinner" }
+                } else if *multi_toast.kind.read() == "success" {
+                    span { class: "backup-toast-icon", dangerous_inner_html: "{icons::svg_markup(\"check-circle\", 19, \"2.5\", \"var(--color-success)\")}" }
+                } else {
+                    span { class: "backup-toast-icon", dangerous_inner_html: "{icons::svg_markup(\"x-circle\", 19, \"2.5\", \"var(--color-danger)\")}" }
                 }
+                span { class: "backup-toast-text", "{multi_toast.msg.read()}" }
             }
         }
         // 多选操作栏（impl_list_multiselect）：多选态

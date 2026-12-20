@@ -91,6 +91,13 @@ async function exportVia(kind, packRowIdx) {
   const fmtRows = page.locator('.multi-sheet .multi-row');
   await fmtRows.nth(kind === 'md' ? 0 : kind === 'html' ? 1 : 2).click();
   await page.waitForTimeout(200);
+  // 线 AS 子面板：MD/HTML 先经形态/压缩子面板的
+  // 导出钮再到打包段（PDF 直达打包段、无此钮）。
+  const goBtn = page.locator('.multi-sheet .export-go');
+  if (await goBtn.count()) {
+    await goBtn.click();
+    await page.waitForTimeout(200);
+  }
   if (packRowIdx !== null) {
     await page.locator('.multi-sheet .multi-row').nth(packRowIdx).click();
   }

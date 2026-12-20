@@ -199,6 +199,27 @@ extension ListView {
                 ? "tier=off"
                 : ExportImagePrefs.diagFace)
             + " src=home-multi")
+        // 可视化进度（线 BP）：进行中条先行呈现，
+        // 生成段延后一拍 runloop——同步生成（MD/
+        // HTML/ZIP）若同拍直跑，主线程被占、条无
+        // 从上屏（用户以为失败的根因）；延后一拍
+        // 让条与 sheet 退场先落帧。完成态由
+        // finishMultiExport 顶替、失败态由各失败
+        // 点 showError 顶替（同呈现面单条覆盖）。
+        FailToast.shared.showProgress(
+            Lang.t("export.exporting"))
+        DispatchQueue.main.async { [self] in
+            generateMultiExport(
+                package: package, format: format,
+                ctxs: ctxs)
+        }
+    }
+
+    /// 生成段（runMultiExport 延后一拍进入）：
+    /// 产物形态按 format × package 分派现行出口。
+    private func generateMultiExport(
+        package: MultiPackage, format: String,
+        ctxs: [ExportContext]) {
         switch (package, format) {
         case (.single, "md"), (.single, "html"):
             let ctx = ctxs[0]
@@ -379,6 +400,8 @@ extension ListView {
             DiagLog.shared.log(.error,
                 "多选导出未知组合 format=\(format) "
                 + "package=\(package)")
+            FailToast.shared.showError(
+                Lang.t("export.failed"))
         }
     }
 
@@ -471,6 +494,8 @@ extension ListView {
         } catch {
             DiagLog.shared.log(.error,
                 "多选导出落盘失败 name=\(name): \(error)")
+            FailToast.shared.showError(
+                Lang.t("export.failed"))
             return
         }
         multiSelect.lastManifest = entries
@@ -480,6 +505,13 @@ extension ListView {
             + "package=\(package) file=\(name) "
             + "bytes=\(data.count) "
             + "entries=\(entries.joined(separator: ","))")
+        // 完成态（线 BP）：成功条顶替进行中条，
+        // 文案按格式分流（与 Web done/done_html
+        // 同口径，PDF 专属 done_pdf）。
+        FailToast.shared.showSuccess(Lang.t(
+            format == "html" ? "export.done_html"
+                : format == "pdf" ? "export.done_pdf"
+                : "export.done"))
         // HTML（单篇/合并）自备预览首屏图（任务
         // 25）：同一份文档离屏渲染后才呈现分享面；
         // 渲染失败回 nil 图裸 URL 回落、不阻断。

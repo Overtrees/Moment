@@ -903,6 +903,7 @@ extension BridgeScenarios {
                     }
                 }
             },
+            exportProgressStep(),
             BridgeScenarioStep(
                 kind: "assert",
                 label: "merged html sections carry "

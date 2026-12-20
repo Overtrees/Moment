@@ -7375,6 +7375,48 @@ if fail:
 print("✓ §124 内联样式：基线不增+导出子面板区零内联")
 PYEOF124
 
+# --- 125) 导出可视化进度（线 BP）：进行中态先行、完成
+# 顶替、失败先收进行中条再走 failtoast。锁行为：任一
+# 导出漏斗摘进度、失败不收条（双条叠显）、多选回退
+# 纯文案条，本节即红。
+gate python3 - "$WEB" <<'PYEOF125'
+import pathlib, sys
+web = pathlib.Path(sys.argv[1])
+fail = []
+settings = (web / "src/settings.rs").read_text(encoding="utf-8")
+if "fn show_progress" not in settings or "fn dismiss" not in settings:
+    fail.append("Toast 进行中/收起口径缺失")
+if "toast progress #" not in settings:
+    fail.append("进行中决策行缺失")
+layers = (web / "src/editor/layers.rs").read_text(encoding="utf-8")
+if layers.count("show_progress") < 4:
+    fail.append(f"编辑页导出进度点 {layers.count('show_progress')} < 4（md/bundle/html/pdf）")
+if layers.count("ed_status2.dismiss()") < 4:
+    fail.append("编辑页失败/完成收条点不足（双条叠显风险）")
+# 进行中条须先落帧：生成段入口 yield_frame（同步
+# 快段同批会使进行中态无帧可落，探针实证）。
+if layers.count("yield_frame") < 4:
+    fail.append("编辑页落帧让行不足")
+lst = (web / "src/list.rs").read_text(encoding="utf-8")
+if "toast.show_progress" not in lst:
+    fail.append("多选导出无进行中态")
+if "yield_frame" not in lst:
+    fail.append("多选生成段未让行落帧")
+if 'toast.show("success"' not in lst:
+    fail.append("多选完成态未走 Toast success")
+if lst.count("toast.dismiss()") < 6:
+    fail.append("多选失败收条点不足")
+if "Signal<Option<String>>" in lst.split("multi_export_go")[1][:400]:
+    fail.append("多选 toast 回退纯文案信号")
+main = (web / "src/main.rs").read_text(encoding="utf-8")
+seg = main.split("list_visible && !multi_toast")[1][:1200] if "list_visible && !multi_toast" in main else ""
+if "backup-toast-spinner" not in seg or "check-circle" not in seg:
+    fail.append("多选 toast 呈现缺 spinner/勾选三态")
+if fail:
+    print("§125 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §125 导出可视化进度：进行中先行/完成顶替/失败收条+failtoast/多选三态呈现")
+PYEOF125
+
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"
