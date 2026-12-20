@@ -1,7 +1,8 @@
 #!/bin/bash
 # Moment 原生阶段 2 构建：SwiftUI 应用 + moment-ffi →
 # Moment.app（bundle id com.canopies.moment）→ ipa。
-# 链路同 spike/build-spike.sh（ios-dev-linux 口径）。
+# 链路为 ios-dev-linux 口径（swift-frontend 编目标文件
+# → clang + ld64.lld 链接 → 组 .app → 核包）。
 set -euo pipefail
 TC=$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04
 SDK=$HOME/ios-native/iPhoneOS27.2.sdk

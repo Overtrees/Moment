@@ -99,7 +99,7 @@ fi
 # 27.1 与.ios-sdk 布局零残留；部署目标由 -target 钉住、与 sysroot 版本无关，改指行为等价（钉值沿革：
 # ios16.0 → ios17.0，2026-11-30 target 抬 17 裁定，
 if grep -nE '27\.1|\.ios-sdk' smoke_ios.sh "$SH" \
-     ../build-app.sh ../build-ipa.sh ../spike/build-spike.sh >/dev/null 2>&1; then
+     ../build-app.sh ../build-ipa.sh >/dev/null 2>&1; then
   bad "构建脚本仍引用 iPhoneOS27.1/.ios-sdk（SDK 单点 27.2 定案）"
 else
   ok "构建脚本 SDK 单点 27.2（无 27.1/.ios-sdk 残留）"
@@ -110,8 +110,7 @@ fi
 DTGT=$(python3 - "$SH" <<'PYEOF'
 import re, sys
 scripts = ["smoke_ios.sh", "build-app2.sh",
-           "../build-app.sh", "../build-ipa.sh",
-           "../spike/build-spike.sh"]
+           "../build-app.sh", "../build-ipa.sh"]
 texts = {}
 for p in scripts:
     try:

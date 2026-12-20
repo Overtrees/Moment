@@ -838,7 +838,7 @@ fi
 # GA77-2 消费链与场景：CardEditSheets 的 add消费恰 1（applyGalleryAdd(blockId: bid）、场景
 # gallery_add_append 在位且其构造器段内经同路（putAttachment + applyGalleryAdd 本体 +
 if census @f "$EVIEWALL" 'applyGalleryAdd(blockId: bid' =1 @f "$UITESTALL" 'gallery_add_append' P \
-   'UITestScenarioGalleryAddAppend' P @f ../../../../docs/archive/selftest/plan_selftest_coverage.md \
+   'UITestScenarioGalleryAddAppend' P @f ../../../../docs/archive/selftest.md \
    'EDT-63' P; then
   ok "GA77-2 add 消费单点 + gallery_add_append 景 + EDT-63 登记"
 else

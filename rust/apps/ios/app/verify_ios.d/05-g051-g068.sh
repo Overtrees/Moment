@@ -488,7 +488,7 @@ fi
 # 已登记。
 if census @f "$UITESTALL" 'image_block_seated_load' P 'gallery_items_follow' P 'UITestScenarioImageSeated' P \
    'UITestScenarioGalleryFollow' P 'mediaFids' '>=3' @f \
-   ../../../../docs/archive/selftest/plan_selftest_coverage.md 'EDT-60' P 'EDT-61' P; then
+   ../../../../docs/archive/selftest.md 'EDT-60' P 'EDT-61' P; then
   ok "IMG55-6 场景与矩阵（两景/两体/夹具接线 + EDT-60/61 登记）"
 else
   bad "IMG55-6 场景与矩阵漂移（景名/场景体/夹具/矩阵登记任一缺失）"

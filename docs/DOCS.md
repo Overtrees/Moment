@@ -76,7 +76,7 @@ SQLite 三阶段接入（构建 spike、Worker 桥切换、双写对账观察期
 ### 技术验证（spike）与模块内说明
 
 - patched accord 工具链与图标 Assets.car 编译：版本账与构建法见 [`docs/WORKFLOW.md`](./WORKFLOW.md) 2.3，图标资产口径见 [`DESIGN.md`](../DESIGN.md) 三·iOS 应用图标与开屏资产（线 BF 精简并入）。
-- iOS 阶段 1 spike 工具链禁区（@State、List+Section、导航/转场口径）：见 [`docs/WORKFLOW.md`](./WORKFLOW.md) 4.3；spike 代码（rust/apps/ios/spike/）保留为证据资产。
+- iOS 阶段 1 spike 工具链禁区（@State、List+Section、导航/转场口径）：见 [`docs/WORKFLOW.md`](./WORKFLOW.md) 4.3（spike 代码已退役删除，禁区口径为现行规则）。
 - 迁移通道回归语料（测试夹具）来源与脱敏口径：见 [`TESTING.md`](../TESTING.md) 三·迁移语料夹具。
 
 ### 历史链归档（docs/archive/，按链打包）
