@@ -185,7 +185,7 @@ $$
 </details>
 
 <details>
-<summary>iOS iPad（6 个场景）</summary>
+<summary>iOS iPad（4 个场景）</summary>
 
 **首页（竖屏，浅色 / 深色）**
 
@@ -194,14 +194,6 @@ $$
 **编辑页《阳台小花园手记》（竖屏）**
 
 <p><img src="./screenshots/ipad-editor-studio.jpg?v=20261220" width="520" alt="iPad 编辑页竖屏"></p>
-
-**首页（横屏）**
-
-![iPad 首页横屏](./screenshots/ipad-home-landscape.jpg?v=20261220)
-
-**编辑页《阳台小花园手记》（横屏）**
-
-![iPad 编辑页横屏](./screenshots/ipad-editor-studio-landscape.jpg?v=20261220)
 
 **设置页（竖屏）**
 

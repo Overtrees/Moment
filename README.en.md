@@ -181,7 +181,7 @@ Captured on 2026-12-20: Web from the production build (`62e4449dcc`), iOS from t
 </details>
 
 <details>
-<summary>iOS iPad (6 scenes)</summary>
+<summary>iOS iPad (4 scenes)</summary>
 
 **Home (portrait, light / dark)**
 
@@ -190,14 +190,6 @@ Captured on 2026-12-20: Web from the production build (`62e4449dcc`), iOS from t
 **Editor — Balcony Garden Journal (portrait)**
 
 <p><img src="./screenshots/ipad-editor-studio.jpg?v=20261220" width="520" alt="iPad editor, portrait"></p>
-
-**Home (landscape)**
-
-![iPad home, landscape](./screenshots/ipad-home-landscape.jpg?v=20261220)
-
-**Editor — Balcony Garden Journal (landscape)**
-
-![iPad editor, landscape](./screenshots/ipad-editor-studio-landscape.jpg?v=20261220)
 
 **Settings (portrait)**
 
