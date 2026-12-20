@@ -25,7 +25,17 @@ extension ListView {
 
     private func readmeStudioAttempt(
         id: String, tries: Int) {
-        if readmeEditorVisible() { return }
+        let vis = readmeEditorVisible()
+        svWrite("readme-studio", [
+            "try=\(tries) visible=\(vis ? 1 : 0)",
+            "seat=" + (EditorSeatRegistry.shared
+                .currentMemoId ?? "nil"),
+            "form=" + DuoChrome.shared.homeForm.rawValue,
+            "win=" + "\(Int(DuoChrome.shared.winSize.width))"
+                + "x\(Int(DuoChrome.shared.winSize.height))",
+            "tops=" + readmeTopDescription(),
+        ])
+        if vis { return }
         if let m = library.memos.first(
             where: { $0.id == id }) {
             openMemo(m)
@@ -36,6 +46,31 @@ extension ListView {
             self.readmeStudioAttempt(
                 id: id, tries: tries - 1)
         }
+    }
+
+    private func readmeTopDescription() -> String {
+        var out: [String] = []
+        for win in UIApplication.shared.windows {
+            var stack: [UIViewController] = []
+            if let r = win.rootViewController {
+                stack = [r]
+            }
+            while let vc = stack.popLast() {
+                if let nav = vc as? UINavigationController {
+                    out.append(
+                        "nav["
+                        + nav.viewControllers.map {
+                            String(describing: type(of: $0))
+                        }.joined(separator: ",")
+                        + "]")
+                }
+                stack.append(contentsOf: vc.children)
+                if let p = vc.presentedViewController {
+                    stack.append(p)
+                }
+            }
+        }
+        return out.joined(separator: ";")
     }
 
     private func readmeEditorVisible() -> Bool {
