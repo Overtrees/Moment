@@ -124,18 +124,30 @@ subpage_diag_last() { # udid
   [ -n "$c" ] || { echo ""; return; }
   grep -a "SUBPAGE tier=" "$c/Library/Application Support/diag/today.json" 2>/dev/null | tail -1 || true
 }
-wait_subpage_align() { # udid align lastline
-  local udid=$1 want=$2 prev=$3 start=$(date +%s) c line
+wait_subpage_align() { # udid align lastline pagepat
+  # 落定认目标页（线 AB 落定门认目标页根治，#1329 实证）：
+  # 二级路由景（bridge/diag 经 Advanced 中转）启动链上
+  # Settings/Advanced 先后各记一行同 align 的 SUBPAGE
+  # 行，旧口径认首个新行即落定，截图落在 push 过渡帧
+  # （bridge 返回钮顶 174.0 vs 落定 188.0，SUBPAGE-
+  # CENTER 误红）。新口径：新行须 align 认期望且 page=
+  # 认目标页（pagepat 为 grep -E 模式，en 标题空格转
+  # 下划线口径同产品 pageTag；CI 模拟器 locale=en）。
+  local udid=$1 want=$2 prev=$3 pagepat=${4:-} start=$(date +%s) c line
   c=$(xcrun simctl get_app_container "$udid" com.canopies.moment data 2>/dev/null || true)
   [ -n "$c" ] || return 1
   while [ $(( $(date +%s) - start )) -lt "$SIM_SETTLE_BUDGET" ]; do
     line=$(grep -a "SUBPAGE tier=" "$c/Library/Application Support/diag/today.json" 2>/dev/null | tail -1 || true)
     if [ -n "$line" ] && [ "$line" != "$prev" ]; then
-      case "$line" in *"align=${want}"*) echo "subpage align=${want} settled after $(( $(date +%s) - start ))s"; return 0;; esac
+      case "$line" in *"align=${want}"*)
+        if [ -z "$pagepat" ] || printf '%s' "$line" | grep -qE "page=${pagepat}( |$)"; then
+          echo "subpage align=${want} page=${pagepat} settled after $(( $(date +%s) - start ))s"; return 0
+        fi;;
+      esac
     fi
     sleep 2
   done
-  echo "::error::subpage align=${want} 落定超时 ${SIM_SETTLE_BUDGET}s"
+  echo "::error::subpage align=${want} page=${pagepat} 落定超时 ${SIM_SETTLE_BUDGET}s"
   return 1
 }
 # INCONCLUSIVE 登记（线 AB）：量测缺失/未落定/基础设施签名

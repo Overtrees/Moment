@@ -2152,7 +2152,19 @@ jobs:
           # 子页落定：relaunch 后等 SUBPAGE 决策行新行且 align 认期望
           # 形态才截图扫描（#1223 recycle 过渡帧误红根治）；未落定
           # 返回 1，调用方登记 INCONCLUSIVE 跳过该页门禁。
-          relaunch_subpage() { local prev; prev=$(subpage_diag_last "$1"); relaunch "$1" "$2"; wait_subpage_align "$1" "$3" "$prev"; }
+          # 目标页 page= 模式（SUBPAGE 决策行 pageTag=en 标题空格转下划线）：
+          # 二级路由景须等目标页行，中转页（Settings/Advanced）同 align 行不算落定。
+          subpage_pagepat() { case "$1" in
+            subpage-settings) echo "Settings";;
+            subpage-backup) echo "Backup_&_restore";;
+            subpage-diag) echo "Diagnostics";;
+            subpage-bridge) echo "MCP_Bridge";;
+            subpage-advanced) echo "Advanced";;
+            subpage-diaglog) echo "[^ ]*\\.log";;
+            recycle) echo "Recycle_Bin";;
+            *) echo "";;
+          esac; }
+          relaunch_subpage() { local prev; prev=$(subpage_diag_last "$1"); relaunch "$1" "$2"; wait_subpage_align "$1" "$3" "$prev" "$(subpage_pagepat "$2")"; }
           # 断言落定：cp 前等 DONE（预算认注册表），无 DONE 记 inconclusive 不误判产品红。
           cp_audit() {
             local cf; cf="$(xcrun simctl get_app_container "$1" com.canopies.moment data)/Documents/audit-md-$2.txt"
