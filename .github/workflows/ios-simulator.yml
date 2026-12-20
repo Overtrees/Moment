@@ -894,7 +894,7 @@ jobs:
             # 续滑，至多三轮。
             ok=0
             for attempt in 1 2 3; do
-              swipe_lr 340 "" 60 || { echo "GRIDSWIPE FAIL reveal10"; return 1; }
+              swipe_lr 340 "" 60 || echo "GRIDSWIPE reveal10 swipe-miss attempt=$attempt"
               for i in $(seq 1 15); do grep -a -q "gridswipe overdrag PASS" "$f" 2>/dev/null && { ok=1; break; }; sleep 2; done
               [ "$ok" = "1" ] && break
               tap_card

@@ -41,6 +41,25 @@ struct ListView: View {
     /// 算，与 GroupsCache 同例），键 = memo.id。
     final class RowFrameStore: ObservableObject {
         var frames: [String: CGRect] = [:]
+        // 帧写者令牌（线 BU2 合流定因）：同 id
+        // 卡跨区移动时旧格消失与新格出现竞态，
+        // 旧制以帧值相等判清——新格未实例化
+        // （懒网格离屏）时旧帧恒不清、陈旧帧占
+        // 邻卡靶心致左滑候选错卡。令牌认写者实
+        // 例：消失只清自己令牌的帧，新格先写则
+        // 旧格消失不误清，旧格先消失则清净。
+        var tokens: [String: UUID] = [:]
+        func write(
+            _ id: String, _ frame: CGRect, _ token: UUID
+        ) {
+            frames[id] = frame
+            tokens[id] = token
+        }
+        func clear(_ id: String, _ token: UUID) {
+            if tokens[id] == token {
+                frames[id] = nil; tokens[id] = nil
+            }
+        }
     }
     @StateObject var rowFrameStore =
         RowFrameStore()

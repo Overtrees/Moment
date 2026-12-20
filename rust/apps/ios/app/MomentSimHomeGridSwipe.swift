@@ -763,16 +763,43 @@ extension ListView {
                             && f.maxX <= win.width
                             && f.minY >= topBound
                             && f.maxY <= bottomBound)
-                    // 注（线 BU2 合流定因）：曾以
-                    // 「靶帧中心被邻卡活帧覆盖」挡
-                    // 发布防陈旧帧错卡，但离屏卡陈
-                    // 旧帧可恒占靶心（懒网格离屏格
-                    // 不实例化、帧不重发）致发布死
-                    // 锁（target3 实证）。错卡改由
-                    // 各阶段错卡恢复承接（阶段 3/10
-                    // 错揭示重发靶、阶段 11 错选退
-                    // 出重发），发布门不挡。
-                    if f == lastFrame {
+                    // 靶帧候选门（线 BU2 合流定
+                    // 因）：发布前以左滑桥同款命中
+                    // 规则（帧含点者中中心最近）核
+                    // 靶心与起滑点（靶心右偏 60）候
+                    // 选恒为靶卡；候选非靶卡即帧陈
+                    // 旧/重叠瞬态，不计稳定不发布，
+                    // 等帧通道令牌清陈旧帧后真帧落
+                    // 位。旧「中心被覆盖即挡」口径
+                    // 会被离屏陈旧帧死锁，候选门认
+                    // 命中真值不认覆盖关系。
+                    func candId(
+                        _ p: CGPoint
+                    ) -> String? {
+                        rowFrameStore.frames.filter {
+                            $0.value.contains(p)
+                        }.min {
+                            let a = hypot(
+                                $0.value.midX - p.x,
+                                $0.value.midY - p.y)
+                            let b = hypot(
+                                $1.value.midX - p.x,
+                                $1.value.midY - p.y)
+                            return a < b
+                        }?.key
+                    }
+                    let candOk = candId(
+                        CGPoint(x: f.midX,
+                                y: f.midY))
+                        == targetId()
+                        && candId(
+                            CGPoint(x: f.midX + 60,
+                                    y: f.midY))
+                            == targetId()
+                    if !candOk {
+                        stable = 0
+                        lastFrame = nil
+                    } else if f == lastFrame {
                         stable += 1
                     } else {
                         stable = 0
@@ -853,239 +880,5 @@ extension ListView {
         }
         poll(900)
     }
-
-    /// 滚动判别景（线 V 判别账 E 节续）：网格
-    /// HID 滚 / 程序化偏移 / List HID 滚三路
-    /// 对照，snap 直读最大滚动视图偏移与 pan
-    /// 状态，分 A-deep（HID pan 不咬合）与
-    /// D（网格 ScrollView pan 产品缺陷）。
-    func openHomeScrollDiscScene() {
-        DiagLog.shared.setTraceEnabled(true)
-        var lines: [String] = []
-        func flush(done: Bool = false) {
-            var out = lines
-            if done { out.append("DONE") }
-            let dir = FileManager.default.urls(
-                for: .documentDirectory,
-                in: .userDomainMask).first
-            if let dir {
-                try? out.joined(separator: "\n")
-                    .write(
-                        to: dir.appendingPathComponent(
-                            "audit-md-home-scroll-disc.txt"),
-                        atomically: true,
-                        encoding: .utf8)
-            }
-        }
-        func largestSV() -> UIScrollView? {
-            guard let win = UIApplication.shared
-                .windows.first(where: {
-                    $0.isKeyWindow
-                }) else { return nil }
-            var best: UIScrollView?
-            var bestArea: CGFloat = -1
-            func visit(_ v: UIView) {
-                if let sv = v as? UIScrollView {
-                    let a = sv.bounds.width
-                        * sv.bounds.height
-                    if a > bestArea {
-                        bestArea = a
-                        best = sv
-                    }
-                }
-                for s in v.subviews { visit(s) }
-            }
-            visit(win)
-            return best
-        }
-        if let ws = UIApplication.shared
-            .connectedScenes.compactMap({
-                $0 as? UIWindowScene
-            }).first {
-            ws.requestGeometryUpdate(
-                .iOS(interfaceOrientations:
-                        .landscapeRight)) { _ in }
-        }
-        openHomeManyScene()
-        var tick = 0
-        var phase = "A"
-        var aMin = CGFloat.greatestFiniteMagnitude
-        var aMax = -CGFloat.greatestFiniteMagnitude
-        var cMin = CGFloat.greatestFiniteMagnitude
-        var cMax = -CGFloat.greatestFiniteMagnitude
-        var progBefore: CGFloat = -9999
-        var progAfter: CGFloat = -9999
-        var panSeenA = 0
-        var panSeenC = 0
-        var publishedA = false
-        var publishedC = false
-        var cPublishTick = 0
-        var lastSnap = ""
-        func excursion(_ lo: CGFloat,
-                       _ hi: CGFloat) -> Int {
-            guard lo != .greatestFiniteMagnitude,
-                  hi != -.greatestFiniteMagnitude
-            else { return -1 }
-            return Int(hi - lo)
-        }
-        func snap() -> String {
-            let sv = largestSV()
-            let off = sv?.contentOffset.y ?? -9999
-            let pan = sv?.panGestureRecognizer
-                .state.rawValue ?? -1
-            let panEn = sv?.panGestureRecognizer
-                .isEnabled == true ? 1 : 0
-            let scrollEn = sv?.isScrollEnabled
-                == true ? 1 : 0
-            let recN = sv?.gestureRecognizers?
-                .count ?? -1
-            let hPan = sv?.gestureRecognizers?
-                .first {
-                    $0 is UIPanGestureRecognizer
-                        && $0 !== sv?.panGestureRecognizer
-                }?.state.rawValue ?? -1
-            let wide = nav.homeWide ? 1 : 0
-            let tgtY = Int(rowFrameStore
-                .frames["sim-many-3"]?.midY ?? -1)
-            return "scrolldisc snap tick=\(tick)"
-                + " phase=\(phase)"
-                + " svOff=\(Int(off))"
-                + " svCH=\(Int(sv?.contentSize.height ?? -1))"
-                + " pan=\(pan)"
-                + " panEn=\(panEn)"
-                + " scrollEn=\(scrollEn)"
-                + " recN=\(recN)"
-                + " hPan=\(hPan)"
-                + " scrollOff=\(Int(nav.scroll.offset))"
-                + " tgtY=\(tgtY)"
-                + " wide=\(wide)"
-                + " form=\(duo.homeForm.rawValue)"
-        }
-        func poll() {
-            DispatchQueue.main.asyncAfter(
-                deadline: .now() + 0.1) { [self] in
-                tick += 1
-                let sv = largestSV()
-                let off = sv?.contentOffset.y
-                    ?? -9999
-                let pan = sv?.panGestureRecognizer
-                    .state.rawValue ?? -1
-                if phase == "A" {
-                    if tick > 30, off > -9000 {
-                        aMin = min(aMin, off)
-                        aMax = max(aMax, off)
-                    }
-                    if pan == 1 || pan == 2 {
-                        panSeenA = 1
-                    }
-                    if !publishedA, tick > 40,
-                       nav.homeWide,
-                       let f = rowFrameStore
-                           .frames["sim-many-3"] {
-                        publishedA = true
-                        let win = UIApplication
-                            .shared.windows.first(
-                                where: {
-                                    $0.isKeyWindow
-                                })?.bounds ?? .zero
-                        lines.append(
-                            "scrolldisc phaseA"
-                            + " x=\(Int(f.midX))"
-                            + " y=\(Int(f.midY))"
-                            + " winW=\(Int(win.width))"
-                            + " winH=\(Int(win.height))")
-                        flush()
-                    }
-                    if tick >= 450 {
-                        phase = "B"
-                        lines.append(
-                            "scrolldisc phaseB"
-                            + " aExcursion="
-                            + "\(excursion(aMin, aMax))"
-                            + " panSeenA=\(panSeenA)")
-                        flush()
-                    }
-                } else if phase == "B" {
-                    if tick == 470, let sv {
-                        progBefore = off
-                        sv.setContentOffset(
-                            CGPoint(x: 0,
-                                    y: off + 200),
-                            animated: false)
-                        lines.append(
-                            "scrolldisc progset"
-                            + " before=\(Int(off))")
-                        flush()
-                    }
-                    if tick == 500 {
-                        progAfter = off
-                        phase = "C"
-                        lines.append(
-                            "scrolldisc phaseC"
-                            + " progDelta="
-                            + "\(Int(progAfter - progBefore))")
-                        flush()
-                        if let ws = UIApplication
-                            .shared.connectedScenes
-                            .compactMap({
-                                $0 as? UIWindowScene
-                            }).first {
-                            ws.requestGeometryUpdate(
-                                .iOS(interfaceOrientations:
-                                        .portrait)) { _ in }
-                        }
-                    }
-                } else {
-                    if publishedC,
-                       tick > cPublishTick + 40,
-                       off > -9000 {
-                        cMin = min(cMin, off)
-                        cMax = max(cMax, off)
-                    }
-                    if pan == 1 || pan == 2 {
-                        panSeenC = 1
-                    }
-                    if !publishedC, !nav.homeWide {
-                        publishedC = true
-                        cPublishTick = tick
-                        let win = UIApplication
-                            .shared.windows.first(
-                                where: {
-                                    $0.isKeyWindow
-                                })?.bounds ?? .zero
-                        lines.append(
-                            "scrolldisc targetC"
-                            + " winW=\(Int(win.width))"
-                            + " winH=\(Int(win.height))")
-                        flush()
-                    }
-                    if tick >= 950 {
-                        lines.append(
-                            "scrolldisc verdict"
-                            + " gridHidExcursion="
-                            + "\(excursion(aMin, aMax))"
-                            + " gridPanSeen=\(panSeenA)"
-                            + " progDelta="
-                            + "\(Int(progAfter - progBefore))"
-                            + " listHidExcursion="
-                            + "\(excursion(cMin, cMax))"
-                            + " listPanSeen=\(panSeenC)")
-                        lines.append(snap())
-                        flush(done: true)
-                        return
-                    }
-                }
-                let s = snap()
-                if tick % 5 == 0, s != lastSnap {
-                    lines.append(s)
-                    lastSnap = s
-                    flush()
-                }
-                poll()
-            }
-        }
-        poll()
-    }
-
 }
 #endif

@@ -18,6 +18,38 @@ import Foundation
 import SwiftUI
 import UIKit
 
+/// 行帧上报视图（帧通道单点）：实例令牌认写
+/// 者，消失只清自己令牌的帧——跨区移动时旧格
+/// 消失清净陈旧帧、新格先写不被误清（机制见
+/// RowFrameStore 令牌注）。网格卡与列表行同
+/// 消费本视图，帧寿命单点维护。令牌持盒走
+/// ObservableObject（@State 宏插件缺失禁用）。
+struct FrameReporter: View {
+    final class Token: ObservableObject {
+        let id = UUID()
+    }
+    let store: ListView.RowFrameStore
+    let id: String
+    @StateObject private var token = Token()
+    var body: some View {
+        GeometryReader { geo in
+            Color.clear
+                .onAppear {
+                    store.write(
+                        id, geo.frame(in: .global),
+                        token.id)
+                }
+                .onChange(of: geo.frame(
+                    in: .global)) { f in
+                    store.write(id, f, token.id)
+                }
+                .onDisappear {
+                    store.clear(id, token.id)
+                }
+        }
+    }
+}
+
 /// 多选会话状态承载（与回收页 RecycleUIState 同
 /// 形：模式与勾选集住独立 ObservableObject，行视
 /// 图与操作栏同读一份）。呈现态（栏在屏/面板阶
@@ -818,28 +850,8 @@ struct MultiListRowTail: ViewModifier {
                 }
                 .tint(.orange)
             }
-            .background(GeometryReader { geo in
-                Color.clear
-                    .onAppear {
-                        frameStore.frames[memo.id] =
-                            geo.frame(in: .global)
-                    }
-                    .onChange(of: geo.frame(
-                        in: .global)) { f in
-                        frameStore.frames[memo.id] = f
-                    }
-                    .onDisappear {
-                        // 只清自己写下的帧：行重排/
-                        // 删除动画中同 id 新格先写
-                        // 新帧、旧格后消失时不得误
-                        // 清新帧（帧通道竞态）。
-                        if frameStore.frames[memo.id]
-                            == geo.frame(in: .global) {
-                            frameStore.frames[memo.id]
-                                = nil
-                        }
-                    }
-            })
+            .background(FrameReporter(
+                store: frameStore, id: memo.id))
             // 选中高亮挂卡面形状层（Selection-
             // Tint 单点、行卡半径 cardL 与卡面
             // glassCard 同值；旧裸 Color 矩形底
