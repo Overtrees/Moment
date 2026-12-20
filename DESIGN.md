@@ -30,13 +30,13 @@
 - **比原版增强的调优可以保留**：与原版不一致的改动若属增强（补原版缺失的
   有效反馈/价值）可保留；纯重复既有反馈的不算增强。首例：导出 MD/HTML
   成功 toast 属增强予以保留，附件成功 toast 属重复反馈维持删除。
-- **根页面是唯一背景色源**（`design_lightbox_rootcolor.md`）：外壳根色与
+- **根页面是唯一背景色源**（`v0.9.md`）：外壳根色与
   画布场景底色同值同源，上层容器（列表、头像、搜索等）引用根色，
   不自带另一套底色。**全页浅色默认背景 #DAE3F0**（2026-11-28 定，R48）：
   原生根背景令牌单源，Web 同步；备忘显式自定义背景不动，深色值不动。
   判定：根背景令牌单点持有。验证：verify 根色锁。
 - **玻璃材质分层**（源自原版视觉规范，现归证据层
-  `docs/reports/moment-visual-language.md`，Rust 版沿用）：表面按
+  `docs/reports/v0.9.md`，Rust 版沿用）：表面按
   overlay / content / control 分层，由语义令牌提供背景、边界、滤镜
   与文字色；减少透明效果或无 `backdrop-filter` 时回退实色面板；
   卡片与面板不以投影、高光、提亮、辉光制造层级。
@@ -68,7 +68,7 @@
 本节级联变量与 verify 锁为 Web 落法；SW 更新条为 Web 专属。
 
 - **底表进场**：250ms、仅淡入（opacity），**不得加 translateY 位移**——
-  位移曾是确认弹窗底部实心栏的根因（`docs/reports/audit_confirm_bottom_bar.md`，
+  位移曾是确认弹窗底部实心栏的根因（`docs/reports/v0.9.md`，
   提交 8c089b0；verify 第 10 节静态锁）。
 - **备份确认弹窗**：遮罩透明、不压暗（2026-11-23 改判，对齐原版）；
   底表底色 = `--glass-overlay-bg` 四值级联，与救援面板同口径，
@@ -116,7 +116,7 @@ Web 落法（`icons.rs`）；iOS 图标单源为 `MomentIcons.swift`。
   **宽屏流式不跨栏**（2026-11-24 裁定，覆盖早期跨栏设计）：流式阅读
   与双栏视觉一致，所有块留在栏内，按规范切分自动分两物理栏。
   无 mode 时默认独立模式（对齐原版默认，提交 ba3906b）。
-  出处：`docs/reports/audit_independent_columns.md`、`docs/reports/scope_a2_flow_span.md`。
+  出处：`docs/reports/v0.9.md`、`docs/reports/v0.9.md`。
 - **粘贴链接胶囊**：未解析的音乐输入胶囊与普通块同构接入统一机制
   （同一 blk-wrap 门：长按拾起/菜单/删除/撤销全通），光标在胶囊内时
   长按仍走文本选择/粘贴（提交 3f207d8）。
@@ -175,22 +175,22 @@ Web 落法（`icons.rs`）；iOS 图标单源为 `MomentIcons.swift`。
 
 - **MD 样式融合**（双端同规，任务 39）：圆角 18；引用去左条改
   引号标；代码语言 chip；callout 图标 chip；标题去下划线；
-  MdFace 令牌单源。账见 `md_style_fusion_ios_20261209.md` 与
-  `md_style_fusion_eval_20261209.md`。
+  MdFace 令牌单源。账见 `v0.9.md` 与
+  `v0.9.md`。
 - **搜索形态分流**（2026-12-11 裁定）：手机竖屏/iPad 首页原地
   向左展开；手机横屏/Duo 胶囊跟随键盘贴上方约 1，横屏右侧
   竖栏不贴顶。Web 首页搜索右上原地展开（宽 140、自动聚焦、
   Esc/失焦收起不清空关键词）。账见
-  `fix_search_form_split_landscape_rail_20261211.md`。
+  `v1.0.md`。
 - **大屏动态尺寸**（2026-12-09 裁定）：头像、标题胶囊（含字数
   位）、返回/更多/完成、键盘文本胶囊、选中工具栏胶囊按大屏
   调大，令牌档 1.0/1.18/1.3、标题字数 10/14/18 双端同值；
   Web 折叠/平板/PC/超大屏同逻辑。账见
-  `fix_ios_topbar_scale_20261213.md`。
+  `v1.1.md`。
 - **玻璃面黑边根治**（Web 面，2026-12-15）：整删内描边、单层
   border 定界；标题胶囊副标题以离屏镜像量测防裁切。账见
-  `fix_web_title_capsule_meta_glass_edge_20261215.md` 与
-  `fix_web_title_capsule_meta_measure_20261215.md`。
+  `v1.3.md` 与
+  `v1.3.md`。
 
 ## 五、列表与图片
 

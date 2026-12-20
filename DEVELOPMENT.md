@@ -99,10 +99,10 @@ R07、R08、R15、R57、R59–R62 编号退役，判定细则并入
 本文一章对应条）。R50 为合流硬门；R58 为跨形态覆盖；
 R53–R56 为采样双条件、序位事实、判别景对齐、交付
 核包（2026-12-16 红线盘点 A 类）。分发账见
-`docs/reports/redlines_single_source_20261220.md`。
+`docs/reports/v1.4.md`。
 
 B 类登记（2026-12-16 红线盘点登记，裁定沿革见
-`docs/archive/docs-governance/redlines-audit-20261216.md` §四）：
+`docs/archive/docs-governance.md` §四）：
 五条已于 2026-12-17 经用户裁定全部纳入生效——B1/B2 以
 省时变体 B1′/B2′ 入册（口径见 WORKFLOW §8.18.5 与
 §8.6 固定包，判定细则见一.20/一.21）；B4 同景图账入
@@ -350,21 +350,21 @@ src 字段普查锁随对应线入册）。
   并入同规。AL-5 2026-12-07 用户改判：焦点转移即提交
   （落不同 bid/新建段/离页提交原块；同块内移动、斜杠
   面板/工具栏交互、Shift+Enter 不提交），原「失焦不
-  提交」作废。见 `docs/reports/fix_md_enter_blur_commit_20261207.md`。
+  提交」作废。见 `docs/reports/v0.9.md`。
 - 字数口径：全部文本块纯文本长度和（原子卡块不计），
   全待办篇显示待办总字数。见
-  `docs/reports/fix_wordcount_all_text_20261205.md`。
+  `docs/reports/v0.9.md`。
 - hashtag 双面：正文区为 `#` + 蓝色文本、无胶囊包裹；
   卡面保留胶囊形态；存储文本恒为 `#文字`。见
-  `docs/reports/fix_native_123_verdicts_20261205.md`。
+  `docs/reports/v0.9.md`。
 - MD 工具栏悬浮形态：胶囊控件本身悬浮于系统键盘上方、
   无条形底衬，显隐随键盘；停靠认键盘通知帧高单源
   （kbHeight），不从安全区派生。见
-  `docs/archive/release-legacy/release_0.9.125.md`。
+  `docs/archive/release-0.9.md`。
 - 游程单文本视图：正文连续文本块由游程单文本视图
   承载、原子块独立视图；呈现经单点收敛、成员集自
-  模型真值解析。见 `docs/reports/fix_run_decor_carrier_20261205.md`
-  与 `docs/reports/fix_run_present_residuals_20261205.md`。
+  模型真值解析。见 `docs/reports/v0.9.md`
+  与 `docs/reports/v0.9.md`。
 
 ## 二、数据与存储纪律
 
@@ -833,7 +833,7 @@ unknown（未定）写，inferred 不冒充 proven；归因被新证据
 - 规矩：凡产物要过外部校验面（系统安装校验、对端解析）的工具与
   断言，校验必须复刻消费方的校验口径全量执行，禁止「写完回读
   自己写的值」式自检充当门禁。细节见
-  `docs/reports/fix_install_signing_0958.md`。
+  `docs/reports/v0.9.md`。
 
 #### 29. 生成类门禁禁止自比自生成（proven，2026-12-02）
 
@@ -850,7 +850,7 @@ unknown（未定）写，inferred 不冒充 proven；归因被新证据
   确定性环境契约下复跑生成再交叉比对（现行形态：副本树
   逆序落盘 + 子进程固定 `LANG=C` 等契约变量，verify D3），
   使本地门禁口径与 CI 一致。定因与负对照见
-  `docs/archive/docs-governance/fix_ci_docs_index_order_20261202.md`。
+  `docs/archive/docs-governance.md`。
 
 #### 30. 工具链面永不入清理面（proven，2026-12-03）
 
@@ -913,7 +913,7 @@ unknown（未定）写，inferred 不冒充 proven；归因被新证据
 - 规矩：凡委托/回调类接线，落码时逐字核对 SDK 契约
   签名（参数标签、类型、返回）；呈现链每环须有 Diag
   记行，非事件（工厂未被调用）靠记行缺席直接定位。
-  证据见 `docs/reports/fix_run_decor_carrier_20261205.md`。
+  证据见 `docs/reports/v0.9.md`。
 
 #### 36. 呈现单点 presentFromModel（proven，2026-12-05）
 
@@ -924,7 +924,7 @@ unknown（未定）写，inferred 不冒充 proven；归因被新证据
 - 规矩：模型 op 与收敛门共用呈现单点 presentFromModel，
   op 记行后同拍必有呈现记行；呈现记行缺失即呈现断，
   miss/deferred 分型记行区分锚缺失与组字挡回。证据见
-  `docs/reports/fix_run_present_residuals_20261205.md`。
+  `docs/reports/v0.9.md`。
 
 #### 37. 成员集自模型真值解析（proven，2026-12-05）
 
@@ -935,7 +935,7 @@ unknown（未定）写，inferred 不冒充 proven；归因被新证据
 - 规矩：呈现成员集每次自模型真值解析，不缓存成员身份；
   重建前记行定缓存与真值的成员数差（split 拍必有
   1→2 回填账）。证据见
-  `docs/reports/fix_run_present_residuals_20261205.md`。
+  `docs/reports/v0.9.md`。
 
 #### 38. 系统 PDF 写出层会丢文本层（proven，2026-12-04）
 
@@ -947,7 +947,7 @@ unknown（未定）写，inferred 不冒充 proven；归因被新证据
 - 规矩：PDF 生成整替为单次自绘生成（绘制与文本层
   同一遍产出），不保留补录双路；判读仍走第 33 条
   双通道。证据见
-  `docs/reports/refactor_pdf_single_pass_20261204.md`。
+  `docs/reports/v0.9.md`。
 
 #### 39. 导出 contentSize 须等落定再生成（proven，2026-12-04）
 
@@ -957,7 +957,7 @@ unknown（未定）写，inferred 不冒充 proven；归因被新证据
 - 规矩：导出生成前须等 contentSize 落定并以落定值
   为分页依据；未落定不得生成，等待须有界且失败有
   确定性回落与记行。证据见
-  `docs/reports/fix_pdf_longdoc_settle_20261204.md`。
+  `docs/reports/v0.9.md`。
 
 #### 40. 探针首交互须等就绪门（proven，2026-12-06）
 
@@ -981,7 +981,7 @@ unknown（未定）写，inferred 不冒充 proven；归因被新证据
   帧高（kbHeight，与可见性同一通知单点喂入），
   不从安全区或其它几何量派生；可见性同理只认
   平台通知（与一.10 诊断口径同源）。证据见
-  `docs/archive/release-legacy/release_0.9.125.md`。
+  `docs/archive/release-0.9.md`。
 
 #### 42. 边界读必带长度守卫（proven，2026-12-06）
 
@@ -994,7 +994,7 @@ unknown（未定）写，inferred 不冒充 proven；归因被新证据
 - 规矩：一切按偏移读存储的调用点必须带长度守卫
   （起点 < 长度才读、越界走既有回落链）；同类读
   全仓扫描清零并配回归锁。证据见
-  `docs/archive/release-legacy/release_0.9.124.md`。
+  `docs/archive/release-0.9.md`。
 
 #### 43. 形态类指令先复述确认再整替（proven，2026-12-06）
 
@@ -1008,7 +1008,7 @@ unknown（未定）写，inferred 不冒充 proven；归因被新证据
   复述目标形态（承载面、显隐逻辑、与旧形态的
   异同）并核对无误再动手；复述与指令不一致时
   先停下确认，不带误读出货。证据见
-  `docs/archive/release-legacy/release_0.9.125.md`。
+  `docs/archive/release-0.9.md`。
 
 #### 44. 三树分叉是探针漂移温床（proven，2026-12-06）
 
@@ -1092,7 +1092,7 @@ unknown（未定）写，inferred 不冒充 proven；归因被新证据
 
 ### 6.7 2026-12-07→16 提炼（lessons-20261216 并入）
 
-本节由 A 线经验沉淀稿 `lessons-20261216.md`（46 条）于 2026-12-16 文档处置批并入，条号续 51–96，原 L 编号保留溯源；主题锚点一经发布不改名，红线条文只挂主题名指针指向本节，不复述事件。原稿合并后打包 `docs/archive/docs-governance/`。
+本节由 A 线经验沉淀稿 `docs-governance.md`（46 条）于 2026-12-16 文档处置批并入，条号续 51–96，原 L 编号保留溯源；主题锚点一经发布不改名，红线条文只挂主题名指针指向本节，不复述事件。原稿合并后打包 `docs/archive/docs-governance/`。
 
 | 锚点 | 主题 | 条数 |
 |---|---|---:|
@@ -1599,9 +1599,10 @@ R 项另有口径）。
 机器化项（章首结论质量、重复展开判定、事实对账）
 按 7.4 判读法人工抽查，抽查结论记入当次梳理报告。
 
-**同景图账规范（B4，2026-12-17 立，D6 机器门）**：每份
-release 报告（docs/reports/release_X.Y.Z.md）须含
-「## 同景图账」节，节内一行登记：`同景图账：` + 反引号
+**同景图账规范（B4，2026-12-17 立，D6 机器门）**：每版
+出包账节（版本合并文档 docs/reports/v<主.次>.md 内
+「## X.Y.Z 出包账」节，2026-12-20 线 BD 改判）须含
+「### 同景图账（X.Y.Z）」小节，节内一行登记：`同景图账：` + 反引号
 路径（图目录以 `/` 结尾或 `.png` 文件）+ 修复前/修复后
 配对声明（同行写明两端图名或修复前证据来源）；确无图者
 写 `同景图账：无图（理由：…）` 显式声明，理由必填、静默
@@ -1627,7 +1628,7 @@ R56 三项对账由 ARTIFACT 组 [265] 自动断言，标记串登记面
   生成（脚本 `scripts/gen_docs_index.py`）；描述即标题行
   原文，不再二次手写概括——同一句话只存一处（报告自己的
   标题行），索引不再手抄（B1 判据，评估见
-  `eval_docs_index_duplication_20261202.md`）。
+  `docs-governance.md`）。
 - **改报告标题即自动跟随**：报告改名或改标题后，重跑生成
   即同步；标题写得含糊，名录就含糊——标题行质量由报告
   作者在落笔时保证。

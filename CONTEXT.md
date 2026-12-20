@@ -92,7 +92,7 @@
   阶段报告与设计稿都在此目录
 - `rust/apps/ios` — iOS 原生版（SwiftUI + UniFFI 接 moment-core，
   测试签名 ipa 分发）：app 源码与 build/verify/smoke 脚本同目录；
-  阶段回顾见 [`docs/archive/retrospect/retrospect-2026-11-21-27.md`](./docs/archive/retrospect/retrospect-2026-11-21-27.md)
+  阶段回顾见 [`docs/archive/retrospect.md`](./docs/archive/retrospect.md)
 - `rust/apps/sqlite-spike` — 阶段一 spike 已退役（2026-11-25 瘦身：
   代码删除，仅留 `SPIKE_REPORT.md`）
 - `docs/` — 现行文档（DOCS 总索引、WORKFLOW、最近一期阶段回顾、用户向三份；旧五期回顾已归档 archive/retrospect/）与证据层 reports/、归档层 archive/
@@ -129,7 +129,7 @@
   档重编码、PNG 源 WebP 无损转码，选项双端持
   久化、默认关逐字节等价；PDF 恒原图不经压缩
   单点。账见
-  `docs/reports/impl_export_optimize_20261219.md`。
+  `docs/reports/v1.4.md`。
 - **首页网格口径（2026-12-18 平滑公式）**：判定按窗宽
   （iOS 读 DuoChrome.winSize 单源、Web 读视口宽）：
   <600 单列；通用路径 600–1129 三列（容器封顶 856、
@@ -140,7 +140,7 @@
   窗走通用三列封顶）。网格容器与页眉收轴同消费封顶
   令牌（iOS gridContainerCap、Web --grid-cap）；Web
   铬面 1.18 档阈值 600 与 iOS 同谓词。账见
-  `docs/reports/fix_grid_smooth_20261218.md`。
+  `docs/reports/v1.3.md`。
 - **Duo 形态口径（2026-12-18）**：形态单点
   `DuoChrome.homeForm`——Duo 折叠/展开横走系统竖栏
   （trailing 安全区 ≥60）、展开竖走应用竖栏（几何签
@@ -151,7 +151,7 @@
   令牌单点（railColumnWidth/railTopPad/railOffsetX/
   railContentReserve），网格竖栏形态顶占位 20、右预
   留认令牌。账见
-  `docs/reports/fix_duo_unfolded_portrait_rail_20261218.md`。
+  `docs/reports/v1.3.md`。
 - **iOS 现行包 1.4.0/191 已出包**（2026-12-19，出包头
   `c88e09c6` 起、main 头 13be0a8e）：GitHub Release
   v1.4.0（Moment-1.4.0-191.ipa 6,474,745 B，sha256
@@ -162,7 +162,7 @@
   （zip-9+MathJax 裁剪；opt-s/WMO 撤项）、190 收尾
   （CI 假红根治、置顶帧通道、Web 探针四红根治）、SW
   幂等守卫。跨版理由：资产包为功能级新形态。包内核对、
-  CI 终态与真机清单见 `docs/reports/release_1.4.0.md`：
+  CI 终态与真机清单见 `docs/reports/v1.4.md`：
   整档 verify_ios/rustweb/docs 全绿；一轮复证
   50477510097 build success，export-probe 137/140、
   gridswipe 至阶段 11、matrix 三绿一红——三项红
@@ -179,30 +179,31 @@
 - **主干合并（2026-12-06）**：release/0.9.125 与 deploy 批七
   整树合入 `main`，`main` 为双端代码与文档真源；后续发布支
   自 `main` 分出、合回 `main`。处置账见 `docs/DOCS.md`。
-- **Web 生产现行戳 `ac7567c632`**（2026-12-20）：
-  含线 AU 多行直送输入边界收口（填充缺行根治，
-  `docs/reports/audit_web_line_gap_20261220.md`）、
-  线 AS 导出优化（重压缩双档+合并入口子面板）及
-  此前 AT/AQ/AP/AO Web 面；verify_live
-  LIVE == ARCHIVE 全等，deploy 档全过（新探针
-  probe_line_gap PASS），probe_drag_sort 为三档
-  归档同签名环境红已登记基线。同日戳链：
+- **Web 生产现行戳 `62e4449dcc`**（2026-12-20）：
+  含线 AW 引用探针契约漂移根治与六处产品缺陷修复
+  （代码跨度变长定界、原子面板键入、块公式热区、
+  IDB 导入挂死根治、选区起点亲和、斜杠剥离坐标，
+  `docs/reports/v1.4.md` 线 AW 条目）及
+  此前 AU/AS/AT/AQ/AP/AO Web 面；verify_live
+  LIVE == ARCHIVE 全等，deploy 档 40/40 全过（含
+  probe_line_gap、probe_drag_sort PASS）。同日戳链：
   `19c3076065` → `749a123917` → `8816aba79c` →
   `054ecfac12` → `112719268b`（sw CORE 存储条目
   改源单点声明，根治并发构建 sed 追加重复致
   cache.addAll 整批拒绝、SW 装不上）→
   `72438a7ffc`（线 AQ 首部署）→ `137030090d`
-  → `8a0e8b4e9d` → `ac7567c632`，各戳字节层均 verify_live 全等。
+  → `8a0e8b4e9d` → `ac7567c632` → `62e4449dcc`，
+  各戳字节层均 verify_live 全等。
   此前戳
   `2b825c39a5`（2026-12-18）含线 AG 收键盘后
   上滚抖动根治，账见
-  `docs/reports/fix_subpage_rail_center_20261218.md`。
+  `docs/reports/v1.3.md`。
 - **基线账（2026-12-05→07）**：双端 MD 双态生产化、
   重构全波次（Phase 0/波次 1/2、C2 保存世代、PDF
   全链路、W1/I1 编辑会话、Phase 2 瘦身、Phase 3
   文本下沉、Phase 4 消融）已合入 `main` 并随生产戳
   上线，known-red 基线清零；逐项账见 `CHANGELOG.md`
-  与当期报告（如 `docs/reports/refactor_phase4_ablation_20261207.md`），
+  与当期报告（如 `docs/reports/v0.9.md`），
   可复用分诊与锁面收口见 `docs/WORKFLOW.md` §8.13–8.14。
 - **纯 SQLite 默认（用户 2026-12-08 裁定提前切换）**：停 IDB
   镜像写与冷启备忘对账（附件孤儿回收仍异步跑）；IDB 只留
@@ -250,16 +251,16 @@
 - PDF 自绘阶段二已落码并随生产戳 `b2f873ae86` 上线
   （2026-12-07）：换核自绘优先回落打印链、全块真绘、
   公式栅格+衬底、预取/注释/双栏/合并齐，遗留见
-  `pdf_chain_completion_20261207.md`；单长页一页合成已落地（12-09），iOS 面真机终判未报。
+  `v0.9.md`；单长页一页合成已落地（12-09），iOS 面真机终判未报。
 - 选择架构（拆端口径，2026-12-06 文档收口）：
   - **iOS 已结**：文本层游程化已落码；逐块文本视图 + xsel
     虚拟选区旧路废止，原子块仍独立视图（见 `ARCHITECTURE.md`
-    「原生文本层游程化」、`docs/reports/refactor_editor_native_text_run_20261205.md`）。
+    「原生文本层游程化」、`docs/reports/v0.9.md`）。
     装机手指终判归用户侧合流批，不在本文重挂「未做」。
   - **Web 仍未结**：S1–S4 已合入 `main`（S4：虚拟选区引擎
     退役）；S5 运行面已按本机 2026-12-06 `--live` 第一轮
     记账（报告
-    `docs/reports/impl_web_editor_text_run_s5_20261206.md`），
+    `docs/reports/v0.9.md`），
     并非全绿已结。已有证据：`probe_canvas_focus`（拖拽段
     新口径）/ `probe_drag_pickup`（⑥a 新口径）/
     `probe_drag_sort`（指针接管摘除后拾起/排序面）已绿；
@@ -269,7 +270,7 @@
     B-12（长-短-长连按 Up 目标列）已于 2026-12-07
     定因量法错并修绿，known-red 清零。D-1「查询超 30 字后面板关闭」S5 本轮曾红，
     已对账消解（2026-12-07 卫生线）：同项经
-    `docs/reports/probe_drift_rootfix_20261206.md` 定因
+    `docs/reports/v0.9.md` 定因
     为探针量法（点击落在开屏覆盖窗内被吞、键入落空，
     非产品抑制口径缺陷），`clickBlockCenter` 补就绪门
     后 D-1 三子断言（URL 不弹/超长关/对照弹）连跑
@@ -280,7 +281,7 @@
     选区与真机 WebKit 原生扩展/全选抽验仍不赞（无头覆盖
     不到，同 S4 登记）——S5 剩余未结即此真机面，探针面
     已绿（verify_live 39/39 随生产戳 `2b825c39a5`）。专项计划
-    `docs/reports/plan_web_editor_text_run_20261205.md`
+    `docs/reports/v0.9.md`
     （大改，另线推进）。
 - 纯 SQLite 默认已部署生产（见上）；真机复核判读
   Diag `backend mode=sqlite` + `boot load segments` 分段。
@@ -289,7 +290,7 @@
   排除，188 已交付且真机白角终判通过；核心链路已入
   `docs/WORKFLOW.md` §8.18（`18318227`）。深色与降低
   透明度复核仍未报，归真机终判未报项。
-- 191 真机终判未报：清单见 `docs/reports/release_1.4.0.md`
+- 191 真机终判未报：清单见 `docs/reports/v1.4.md`
   「真机终判清单」一节（190 遗留 7 项+191 新项 7 项），
   一趟测完发一份日志对账；未报前不记通过。190 真机
   终判未报项已并入该清单。188 真机新报两缺陷（卡片
@@ -315,16 +316,16 @@
 - 应用自定义备忘背景与 theme-color：已由统一根色落地（`apply_root_bg`
   同拍分发；编辑页整屏背景根单源 `80998559`），不再另线登记。
 - 诊断残 gap 已立项（见
-  `docs/reports/plan_diag_gap_bridge_web_dd211_20261206.md`）：
+  `docs/reports/v0.9.md`）：
   原生 PDF 成功链已有桥工具 `export_probe`；失败决策支
   S1 已落桥工具 `export_fail_probe`（受控注入断言
   `PDF make create/nav failed`、`PDF draw failed`，真机
   2026-12-19 线 Y 转模拟器验 20/20，真机实跑仍未跑，见
-  `docs/reports/impl_diag_gap_s1_pdf_fail_bridge_20261206.md`）。
+  `docs/reports/v0.9.md`）。
   原选区端点 `EDIT xsel` 已随游程化退役，现行面由
   `editor_selection_crossline` 覆盖（收拢 `clear` 行断言为
   可选）。Web §54 S3 已收口（见
-  `docs/reports/impl_diag_gap_s3_web_s54_20261206.md`）：
+  `docs/reports/v0.9.md`）：
   PDF/导出失败记行入册并挂 `probe_export_fail_diag` /
   `smoke-rustweb-export`；`share` 等无头难激发项保持
   `diag:` 并注明原因；「有锚必 probe」加强随 B3（L1

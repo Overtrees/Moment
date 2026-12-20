@@ -1072,9 +1072,9 @@ if grep '^\.img-page-content {' "$WEB/styles/panels.css" | grep -q 'padding-left
 # 当天环容量是双端口径事实：Web diag.rs CAP 为源、
 # 原生 DiagLog appendEntry 裁剪点为镜像。300 行在桥
 # 场景连跑日数分钟烧穿、早行被静默挤出（定案见
-# docs/reports/diag_reachback_attribution.md），用户
+# docs/reports/v0.9.md），用户
 # 裁定双端同步扩容 2000；任一端漂移即红（与
-# （定因见 docs/archive/ci-gates/ci_diag_8c143c5.md）。
+# （定因见 docs/archive/ci-gates.md）。
 WEBCAP=$(grep -oE 'const CAP: usize = [0-9]+' "$WEB/src/diag.rs" | grep -oE '[0-9]+$')
 NATIVECAP=$(grep -oE 'today\.count > [0-9]+' "$ROOT/rust/apps/ios/app/MomentDiag.swift" | grep -oE '[0-9]+$' | head -1)
 [ "$WEBCAP" = "2000" ] || bad "Web diag CAP 应为 2000（现 $WEBCAP）"
@@ -1228,9 +1228,9 @@ if fail: sys.exit(1)
 print("✓ 启动缓存面锁：指纹 AF 与内容对复算一致、三面同指、_headers 三条 immutable、sw 缓存优先（含 storage-worker）在先、导航超时回缓存、preload/预热注入在位、构建口径三键在位")
 PYEOF
 # --- 23) 画廊有图态追加入口（操作条） + file input 复位 + 媒体几何令牌锁（2026-11-28） ---
-# 定案见 docs/archive/gallery/fix_web_gallery_add.md（添加 machinery 完
+# 定案见 docs/archive/gallery.md（添加 machinery 完
 # 好、唯一触发点曾被空态门死；三 input 选后复位）与
-# docs/archive/gallery/fix_web_gallery_add_bar.md（追加入口改判：格网
+# docs/archive/gallery.md（追加入口改判：格网
 BLK="$WEB/src/blocks.rs"
 EJS="$JS_FILE"
 OPS="$WEB/src/editor/ops.rs"
@@ -1349,7 +1349,7 @@ else
 fi
 
 # --- 26) 诊断归档日期卡片锁（2026-11-29 改判；节号沿革：本节原锁胶囊几何（fix_diag_archive_capsule，本线自带 §24、0.9.69 合并改号 §26），feat_diag_archive_date_cards 同节改判续锁） ---
-# 定案见 docs/reports/feat_diag_archive_date_cards.md：
+# 定案见 docs/reports/v0.9.md：
 # 用户 2026-11-29 改判历史归档为日期卡片纵列（一行
 # 一卡、右侧当日总计条数、≥10000 紧缩 x.xk 一位小
 #       不得再现 diag-capsule；
@@ -1447,7 +1447,7 @@ PYEOF
 
 # --- 27) 补丁债批五·Web 收口单点锁（2026-11-28；节号沿革：本线自带 §24，0.9.69 合并时 §24 玻璃/§25 设置/§26 胶囊先到、本节改号 §27） ---
 # 五项逐字重复的归属单点 + 旧份零残留。期望全部来自
-# 总账登记的单点归属（docs/reports/audit_patch_debt.md
+# 总账登记的单点归属（docs/reports/v0.9.md
 # B-1/B-2/B-3/B-4/B-9），非被测代码自产；任一旧份回潮
 gate python3 - "$WEB" "$ROOT" <<'PYEOF'
 import pathlib, re, sys
@@ -1750,7 +1750,7 @@ sys.exit(1 if fail else 0)
 PYEOF
 
 # --- 32) 编辑器顶行簇安全区派生静态锁（fix_web_editor_toprow_safearea；节号沿革：本线自带 §26，0.9.70 合并时 §24–§31 先到、本节改号 §32） ---
-# 定案见 docs/reports/fix_web_editor_toprow_safearea.md：顶行三面
+# 定案见 docs/reports/v0.9.md：顶行三面
 # （fab 左右 / 菜单+导出面板右 / 标题坞预留）原各写死 16/62、
 # 横屏不消费安全区（浮动面线报告 §5 表外登记的耦合簇）。本节
 # 锁：① 变量对在 tokens.css 恰一定义、值形态恒等、其余三样式
@@ -3458,7 +3458,7 @@ PYEOF
 # (i) 清单每锚须在所列源文件的 diag 文本中实存（锚内 {}
 # 调用；(iii) 反向全覆盖：src 下每个 .rs/.js 文件必须被
 # (iv) 空锚行必须有定性注。负对照（改名锚/删记行/清单
-# docs/reports/feat_web_diag_decision_coverage.md。
+# docs/reports/v0.9.md。
 echo "§54 诊断决策覆盖普查锁（feat_web_diag_decision_coverage，2026-12-02）"
 gate python3 - "$WEB" <<'PYEOF'
 import pathlib, re, sys
@@ -4194,7 +4194,7 @@ PYEOF
 # --- 64) 长按手感调优锁（tune_longpress_feel_20261203；节号沿革：§63 已由
 # fix_ephemeral_banner_radius 线在其血统占用，本线取 §64，合流时两节并存、
 # 判据不变） ---
-# 机制锁（判据见 docs/reports/tune_longpress_feel_20261203.md）：
+# 机制锁（判据见 docs/reports/v0.9.md）：
 echo "§64 长按手感调优（tune_longpress_feel_20261203）"
 gate python3 - "$WEB" "$ROOT" <<'PYEOF'
 import sys, os
@@ -4383,7 +4383,7 @@ PYEOF
 # --- 67) 卡面截断口径对齐锁（align_card_face_text_image，2026-12-04；节号
 # 沿革：§65 已由展开计数 Web 面线、§66 已由多选选区冲突线在同批候选占用，
 # 本线取 §67，合流时三节并存、判据不变） ---
-# 判据（docs/reports/align_card_face_text_image_20261204.md）：
+# 判据（docs/reports/v0.9.md）：
 #    为上限），60% 旧值零残留；
 # ③ 胶囊单枚上限单点：窄屏 .item-tag 与宽屏 .container .item-tag 同式
 echo "§67 卡面截断口径对齐（align_card_face_text_image_20261204）"
@@ -4513,7 +4513,7 @@ PYEOF
 # --- 69) 多选选中高亮形状同心锁（fix_square_highlight_corners_20261204；
 # 预占、§67/§68 已由卡面对齐/标签恢复两线在合流批四占用，本线原取 §67、
 # 合流批四重排为 §69，判据不变；原生同案 [223] SH223） ---
-# 机制锁（判据见 docs/reports/fix_square_highlight_corners_20261204.md）：
+# 机制锁（判据见 docs/reports/v0.9.md）：
 # ② 凡 .multi-selected 呈现规则内不得有 background（垫层回潮口）；
 # ③ 几何探针段 seg_selected_highlight 在位（波次2 并入 probe_multiselect，
 #    + 缺陷克隆负对照）。
@@ -4556,7 +4556,7 @@ sys.exit(1 if fail else 0)
 PYEOF
 # --- 70) 卡面胶囊去 # 前缀（impl_card_tag_no_hash_20261204，用户
 # 合流批四各线占用，本线取 §70；原生同规 [227] TH227） ---
-# 机制锁（判据见 docs/archive/hashtag/impl_card_tag_no_hash_20261204.md）：
+# 机制锁（判据见 docs/archive/hashtag.md）：
 #    （card_tag_label_no_hash：剥 #/截断对象/孤立 # 负对照/搜索复证；
 #    hashtag_value_search_mapping_web：搜索双形态，与 §68 同守）。
 echo "§70 卡面胶囊去 # 前缀（impl_card_tag_no_hash_20261204）"

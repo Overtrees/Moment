@@ -347,34 +347,38 @@ cm = re.search(
     r"CFBundleShortVersionString</key><string>"
     r"(\d+)\.(\d+)\.(\d+)</string>", build)
 cur = tuple(int(x) for x in cm.groups()) if cm else None
+# 2026-12-20 改判（线 BD）：release 报告并入版本合并
+# 文档 docs/reports/v<主.次>.md 的「## X.Y.Z 出包账」
+# 节，D4 认版本节存在性，不再认 release_X.Y.Z.md 文件。
 rel_bad = []
 rel_files = sorted((ROOT / "docs" / "reports")
-                   .glob("release_*.md"))
+                   .glob("v*.md"))
 seen = set()
+ver_sections = {}
 for p in rel_files:
-    vm = re.fullmatch(
-        r"release_(\d+)\.(\d+)\.(\d+)\.md", p.name)
-    if not vm:
-        rel_bad.append(f"{p.name}（命名不合 release_X.Y.Z.md 形）")
-        continue
-    v = tuple(int(x) for x in vm.groups())
-    seen.add(v)
-    if cur and v > cur:
-        rel_bad.append(
-            f"{p.name}（版本高于现行 "
-            f"{'.'.join(map(str, cur))}）")
+    for vm in re.finditer(
+            r"^## (\d+)\.(\d+)\.(\d+) 出包账",
+            texts[p], re.M):
+        v = tuple(int(x) for x in vm.groups())
+        seen.add(v)
+        ver_sections[v] = p
+        if cur and v > cur:
+            rel_bad.append(
+                f"{p.name} {'.'.join(map(str, v))} 节"
+                f"（版本高于现行 "
+                f"{'.'.join(map(str, cur))}）")
 if cur and cur not in seen:
     rel_bad.append(
-        f"release_{'.'.join(map(str, cur))}.md 缺失"
-        f"（现行版本无 release 报告）")
+        f"现行版本 {'.'.join(map(str, cur))} 出包账节缺失"
+        f"（版本合并文档无该版节）")
 if rel_bad:
     for b in rel_bad:
         print(f"✗ release 一致性：{b}")
     fail = True
 else:
     print(f"✓ release 一致性：现行 "
-          f"{'.'.join(map(str, cur))} 有 release 报告、"
-          f"{len(rel_files)} 份命名合规、无未来版本报告")
+          f"{'.'.join(map(str, cur))} 出包账节在位、"
+          f"{len(seen)} 个版本节合规、无未来版本节")
 
 # --- D5) 文档结构（硬，规范见 DEVELOPMENT.md 第七章） ---
 CUR_LAYER = [
@@ -501,49 +505,53 @@ D6_EFFECTIVE = (1, 3, 7)
 D6_EXEMPT = {
     # B4 生效前历史版：当期未立同景图账面，图随交付
     # 消息发出、未入仓登记；逐份点名不静默放行。
-    "release_1.0.0.md": "B4 生效前历史版，无同景图账面",
-    "release_1.0.1.md": "B4 生效前历史版，无同景图账面",
-    "release_1.0.2.md": "B4 生效前历史版，无同景图账面",
-    "release_1.0.3.md": "B4 生效前历史版，正文仅记截图随终局补记、无图指针",
-    "release_1.0.4.md": "B4 生效前历史版，无同景图账面",
-    "release_1.0.6.md": "B4 生效前历史版，正文记 CI 截图达标、无图目录指针",
-    "release_1.0.7.md": "B4 生效前历史版，无同景图账面",
-    "release_1.0.8.md": "B4 生效前历史版，正文记截图量测登记、无图目录指针",
-    "release_1.0.9.md": "B4 生效前历史版，无同景图账面",
-    "release_1.1.0.md": "B4 生效前历史版，无同景图账面",
-    "release_1.1.2.md": "B4 生效前历史版，无同景图账面",
-    "release_1.1.3.md": "B4 生效前历史版，无同景图账面",
-    "release_1.1.6.md": "B4 生效前历史版，正文记 CI 截图步账、无图目录指针",
-    "release_1.1.8.md": "B4 生效前历史版，正文记矩阵截图判读、无图目录指针",
-    "release_1.1.9.md": "B4 生效前历史版，无同景图账面",
-    "release_1.2.0.md": "B4 生效前历史版，无同景图账面",
-    "release_1.3.0.md": "B4 生效前历史版，正文记生产 e2e 单图、无修复前后同景对",
-    "release_1.3.2.md": "B4 生效前历史版，无同景图账面",
-    "release_1.3.3.md": "B4 生效前历史版，无同景图账面",
-    "release_1.3.6.md": "B4 生效前历史版，无同景图账面",
+    "1.0.0": "B4 生效前历史版，无同景图账面",
+    "1.0.1": "B4 生效前历史版，无同景图账面",
+    "1.0.2": "B4 生效前历史版，无同景图账面",
+    "1.0.3": "B4 生效前历史版，正文仅记截图随终局补记、无图指针",
+    "1.0.4": "B4 生效前历史版，无同景图账面",
+    "1.0.6": "B4 生效前历史版，正文记 CI 截图达标、无图目录指针",
+    "1.0.7": "B4 生效前历史版，无同景图账面",
+    "1.0.8": "B4 生效前历史版，正文记截图量测登记、无图目录指针",
+    "1.0.9": "B4 生效前历史版，无同景图账面",
+    "1.1.0": "B4 生效前历史版，无同景图账面",
+    "1.1.2": "B4 生效前历史版，无同景图账面",
+    "1.1.3": "B4 生效前历史版，无同景图账面",
+    "1.1.6": "B4 生效前历史版，正文记 CI 截图步账、无图目录指针",
+    "1.1.8": "B4 生效前历史版，正文记矩阵截图判读、无图目录指针",
+    "1.1.9": "B4 生效前历史版，无同景图账面",
+    "1.2.0": "B4 生效前历史版，无同景图账面",
+    "1.3.0": "B4 生效前历史版，正文记生产 e2e 单图、无修复前后同景对",
+    "1.3.2": "B4 生效前历史版，无同景图账面",
+    "1.3.3": "B4 生效前历史版，无同景图账面",
+    "1.3.6": "B4 生效前历史版，无同景图账面",
 }
 D6_PTR = re.compile(
     r"^同景图账：.*?`([^`]+)`", re.M)
 d6_bad = []
 d6_checked = d6_exempted = 0
-for p in rel_files:
-    vm = re.fullmatch(
-        r"release_(\d+)\.(\d+)\.(\d+)\.md", p.name)
-    if not vm:
-        continue  # 命名问题归 D4
-    v = tuple(int(x) for x in vm.groups())
-    t = texts[p]
-    has_sec = "## 同景图账" in t
+# 2026-12-20 改判（线 BD）：同景图账随 release 报告并入
+# 版本合并文档，D6 按版本节扫「### 同景图账（X.Y.Z）」
+# 小节；生效前版本节逐个登记豁免（D6_EXEMPT 以版本串
+# 为键）。
+for v in sorted(seen):
+    p = ver_sections[v]
+    full = texts[p]
+    sm = re.search(
+        r"^## " + re.escape(".".join(map(str, v)))
+        + r" 出包账\s*$(.*?)(?=^## |\Z)", full, re.M | re.S)
+    t = sm.group(1) if sm else ""
+    has_sec = "同景图账（" in t
     if not has_sec:
         if v >= D6_EFFECTIVE:
             d6_bad.append(
-                f"{p.name}（缺「## 同景图账」节，"
+                f"{p.name} {'.'.join(map(str, v))}（缺同景图账小节，"
                 f"B4 规范见 DEVELOPMENT 7.6）")
-        elif p.name in D6_EXEMPT:
+        elif ".".join(map(str, v)) in D6_EXEMPT:
             d6_exempted += 1
         else:
             d6_bad.append(
-                f"{p.name}（无同景图账节且未登记 D6 豁免，"
+                f"{p.name} {'.'.join(map(str, v))}（无同景图账小节且未登记 D6 豁免，"
                 f"回填或入豁免表点名理由）")
         continue
     d6_checked += 1
@@ -552,27 +560,27 @@ for p in rel_files:
         continue  # 显式无图声明（理由必填）
     if not m:
         d6_bad.append(
-            f"{p.name}（同景图账节缺「同景图账：`路径`」"
+            f"{p.name} {'.'.join(map(str, v))}（同景图账节缺「同景图账：`路径`」"
             f"指针行）")
         continue
     ptr = m.group(1)
     if not (ptr.endswith("/") or ptr.endswith(".png")):
         d6_bad.append(
-            f"{p.name}（同景图指针「{ptr}」须为目录"
+            f"{p.name} {'.'.join(map(str, v))}（同景图指针「{ptr}」须为目录"
             f"（/ 结尾）或 .png 文件）")
         continue
     line = next((l for l in t.splitlines()
                  if l.startswith("同景图账：")), "")
     if "修复前" not in line or "修复后" not in line:
         d6_bad.append(
-            f"{p.name}（同景图账指针行缺修复前/修复后"
+            f"{p.name} {'.'.join(map(str, v))}（同景图账指针行缺修复前/修复后"
             f"配对声明）")
 if d6_bad:
     for b in d6_bad:
         print(f"✗ 同景图账：{b}")
     fail = True
 else:
-    print(f"✓ 同景图账：{d6_checked} 份 release 报告指针与"
+    print(f"✓ 同景图账：{d6_checked} 个版本节指针与"
           f"配对声明合规，生效前存量豁免 {d6_exempted} 份"
           f"（逐份点名见 D6_EXEMPT 表）")
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Sim CI 公共库（线 AB）：等待窗令牌单点 + 驱动/量测 helper。
-# 令牌实测依据（docs/reports/ci_red_classification_20261218.md）：
+# 令牌实测依据（docs/reports/v1.3.md）：
 #   idb 派发停滞实证上界 113s（线 S）→ 派发预算 120s；
 #   冷 daemon install 可超 300s（run 48773610107）→ install 总预算 600s；
 #   冷启 ready 可超 60s（run 49744643164）→ ready 预算 120s。

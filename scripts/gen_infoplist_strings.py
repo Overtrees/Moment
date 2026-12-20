@@ -6,7 +6,7 @@
 # 编码 UTF-16LE+BOM（.strings 规范编码，裸 UTF-8 无 BOM 系统
 # 可能不认而回落主 plist 中文默认值）。
 # 用法：gen_infoplist_strings.py <Moment.app 目录>
-# 文案真源 = docs/reports/impl_ios_entitlements_liveops.md §四，
+# 文案真源 = docs/reports/v0.9.md §四，
 # 改文案先改报告再改此处（verify B34-3 锁双链共读）。
 import pathlib, sys
 

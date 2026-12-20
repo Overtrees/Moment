@@ -4,7 +4,7 @@
 `scripts/sim_scenes.tsv` 的 quarantine 列与本册同步：
 quarantine 景的量测无结论只登记不判产品红（核心景除外）；
 到期未根治须续登记并点名归属线，不得静默重跑凑绿。
-分类账：`docs/reports/ci_red_classification_20261218.md`。
+分类账：`docs/reports/v1.3.md`。
 
 | 景 | 机制类 | 根治状态 | 归属 | 期限 |
 |---|---|---|---|---|

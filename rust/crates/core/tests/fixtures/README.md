@@ -7,7 +7,7 @@
 
 ## sample_memos.json / sample_flutter_memos.json / sample_manifest.json
 
-迁移通道的回归语料（T-3，见 `docs/reports/refactor_remove_compat.md` §3.3）。
+迁移通道的回归语料（T-3，见 `docs/reports/v0.9.md` §3.3）。
 
 适用面：【双端 · 同治】——语料为 core 层双端共用，Web 经 WASM、
 iOS 经 UniFFI 消费同一迁移通道，同一套语料两端同验。

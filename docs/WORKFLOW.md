@@ -23,7 +23,7 @@
 > 现状看 [`CONTEXT.md`](../CONTEXT.md)，红线全文看
 > [`DEVELOPMENT.md`](../DEVELOPMENT.md)，版本账看
 > [`CHANGELOG.md`](../CHANGELOG.md)，一周脉络与报告索引看
-> [`docs/archive/retrospect/retrospect-2026-11-21-27.md`](./archive/retrospect/retrospect-2026-11-21-27.md)。
+> [`docs/archive/retrospect.md`](./archive/retrospect.md)。
 >
 > **本文严禁写入任何密钥 / 令牌 / 密码的值。** 凭据一律只写
 > 「在哪、按什么规矩取用」，值只存在于钥匙串文件与各连接器
@@ -55,7 +55,7 @@
    结论时证据怎么分级；⑩ 功能退役的收尾口径是什么；
    ⑪ 汇报进度与根因时有什么口径红线；⑫ 凭据怎么取用、
    哪些地方绝不能出现凭据值。（本动作立项与首次实测账见
-   docs/archive/docs-governance/fix_docs_redlines_handover_20261202.md 第二节。）
+   docs/archive/docs-governance.md 第二节。）
 
 ---
 
@@ -242,7 +242,7 @@ bash rust/apps/ios/tools/doctor_ios_native.sh
 | `accord` | Assets.car；缺则构建可不中断但 verify [8] 红 | 技能 / 本机 `~/ios-native/bin/accord` |
 | ios-build skill 脚本 | `check-macho.py` / `pack-ipa.py`；`build-app2.sh` 的 `SKILL=` 指向 | `~/workspace/custom-skills/ios-build/references/linux` |
 
-**不在本预检范围（仍开放、勿假装已结）**：`BUNDLE_WIDGET_EXT=0` 过渡下的 appex 装机根治（侧载 profile 与 liveops bundle id 不匹配，见 `docs/reports/diag_appex_install.md`）；正式推送/iCloud 等开发者计划能力。
+**不在本预检范围（仍开放、勿假装已结）**：`BUNDLE_WIDGET_EXT=0` 过渡下的 appex 装机根治（侧载 profile 与 liveops bundle id 不匹配，见 `docs/reports/v0.9.md`）；正式推送/iCloud 等开发者计划能力。
 
 出包链衔接：§8.1 在 `smoke_ios.sh` 之前加一步——构建机/本机应急构建先 `doctor_ios_native.sh` 全绿；预检红项按上表修，不带病开编。
 
@@ -281,12 +281,13 @@ bash rust/apps/ios/tools/doctor_ios_native.sh
 - 设置页的版本文本（`MomentApp.swift` 内，与上两处一致）
 
 **提交顺序（CI 不变量）**：bump 先只在工作树内改（供构建
-与构建机冒烟），**bump 的提交必须与该版 release 报告
-同笔落**——文档门禁 D4 判同一棵树内现行版本的 release 报告
-须存在，bump 单独成笔先推会让该笔 CI 必红（0.9.59/0.9.61/
-0.9.62 三例实证，见 `fix_ci_rustweb.md`）。版本与
+与构建机冒烟），**bump 的提交必须与该版出包账节同笔落**
+——文档门禁 D4 判同一棵树内现行版本的出包账节（版本合并
+文档 `docs/reports/v<主.次>.md` 内「## X.Y.Z 出包账」）须
+存在，bump 单独成笔先推会让该笔 CI 必红（0.9.59/0.9.61/
+0.9.62 三例实证，见 `ci-gates.md`）。版本与
 release 报告同笔（R36）判定：同一棵树内现行版本与其
-release 报告并存。验证：verify_docs D4。
+出包账节并存。验证：verify_docs D4。
 
 ### 3.3 本机自检
 
@@ -427,7 +428,7 @@ git ls-remote "https://Overtrees:${PAT}@github.com/Overtrees/Moment.git" main
 构建 `bash rust/apps/web/build.sh`（生产口径恒带
 `MOMENT_SQLITE=1`，build.sh 默认即 1；`=0` 仅本地调试、
 产物禁部署——2026-11-28 口径对账定案，见
-docs/reports/fix_sqlite_caliber_restore.md）→ 静态门 `bash scripts/verify_rustweb.sh`
+docs/reports/v0.9.md）→ 静态门 `bash scripts/verify_rustweb.sh`
 → 部署两步：归档显式步（dist 原样落
 `~/workspace/moment-releases/<戳>`）+ 部署器部署 →
 `python3 scripts/verify_live.py --stamp <戳>` 核对
@@ -599,7 +600,7 @@ disableSteps），联网刷新在主页加载后后台进行；每次成功
   （`MomentRescue.swift`）只依赖 Diag 与文件元数据，可
   导出诊断 / 尝试正常启动 / 检查热修复。规格与后续
   R2 / R3（只读开库、看门狗等）在
-  `docs/reports/plan_native_rescue.md`。
+  `docs/reports/v0.9.md`。
 - Web：救援层内联在 `rust/apps/web/index.html`（加载快照、
   12 秒看门狗、`?rescue=1` 直达面板；修复动作只注销 SW
   与清 Cache Storage，**绝不动 IndexedDB / OPFS 站点
@@ -636,8 +637,8 @@ scripts/verify_live.py。生产戳记在 CONTEXT.md
 ops**（配对时在 App 内勾选，read 恒开）。
 **设备指纹、配对密钥等凭据值不入任何文档**，只记
 「在哪、按什么规矩取用」（同本文首与 2.4 的口径）。
-方案与落码见 `docs/archive/bridge/plan_app_mcp_bridge.md`、
-`impl_bridge_m1.md`、`fix_bridge_pairing_state.md`；
+方案与落码见 `docs/archive/bridge.md`、
+`bridge.md`、`v0.9.md`；
 桥 M1–M3 全链（方案 / M1 / M2 / M3 方案 / M3a / M3b / M3c）
 2026-12-02 已按链归档至 `docs/archive/bridge/`（链索引见
 该目录 `INDEX.md`），后续单点修复报告仍在 `docs/reports/`；
@@ -721,7 +722,7 @@ python3 ~/workspace/custom-connectors/custom.moment-bridge/bin/client.py call-to
   LIVE == ARCHIVE。
 - **PDF 阶段二**：已于 2026-12-07 落码全链路通并随
   生产戳 `b2f873ae86` 上线（账见
-  `docs/reports/pdf_chain_completion_20261207.md`）；
+  `docs/reports/v0.9.md`）；
   单长页一页合成 12-09 落地，iOS 面真机终判未报，
   本项已结、不再设启动门。
 - 长线定案：多人 / 同步 / 真 iCloud 等自有 Apple
@@ -836,10 +837,13 @@ config 逐字节 + 其余文件 md5 + sw VERSION + 天气 key 仓外
 按性质更新对应 MD（R06），不攒批到报告期。红线与口径入根规范
 （`DEVELOPMENT.md` / `DESIGN.md` / `ARCHITECTURE.md`），
 版本事实入 `CHANGELOG.md`，流程变化入本文 → 专项
-过程与证据（定因链、实测数、断言账）留 `docs/reports/`
-原文不删不改；新报告落笔即带结论状态头注（格式三式见
-`DEVELOPMENT.md` 7.9，D8 机器门），结论被取代的报告只加
-头注指针、不改原文 → 阶段性回顾归并（retrospect 与
+过程与证据（定因链、实测数、断言账）按迭代版本合并入
+`docs/reports/v<主.次>.md`：不再一线一文件，线收口时即时
+追加一条精简条目（定因/修复/验证/遗留）进当前版本文档
+对应节，release 出包账同理并入版本节「## X.Y.Z 出包账」；
+版本文档索引见 `docs/reports/INDEX.md`，归档主题合并见
+`docs/archive/INDEX.md`（2026-12-20 线 BD 改判，原一线一
+报告口径退役）→ 阶段性回顾归并（retrospect 与
 `docs/DOCS.md` 总索引）把 reports 结论提升为现行
 口径，索引覆盖全量、处置逐笔列账。
 
@@ -1175,7 +1179,7 @@ safeAreaInsets、角区图层账）实证排除安全区/帧适配缺陷；
 whitesegs=0）才入包。判别景转产品前逐层对齐层差（R55）。
 判据与事件见 `DEVELOPMENT.md` 六·采样双条件（R53）；红线口径
 R53（`DEVELOPMENT.md` 一.20）。本节下文为可复用机制全账，
-事件证据链见 `docs/reports/fix_ios_launch_underlay_spin_20261216.md`
+事件证据链见 `docs/reports/v1.3.md`
 与六·采样双条件（R53）、六·序位战。
 
 **8.18.1 远程键盘 backdrop 采样模型**

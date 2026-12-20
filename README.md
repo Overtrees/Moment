@@ -154,7 +154,7 @@ $$
 
 架构一句话：Web 与 iOS 共用同一个 Rust 核心（文档模型、存储、备份、公式都在核心里），Web 端用 Dioxus 0.7 把核心编译成 WebAssembly 跑在浏览器里，iOS 端是 SwiftUI 界面经 UniFFI 调用同一个核心（bundle id `com.canopies.moment`，部署目标 iOS 17.0）。系统结构与数据流见 [`ARCHITECTURE.md`](./ARCHITECTURE.md)，项目现状一页通览见 [`CONTEXT.md`](./CONTEXT.md)。
 
-Web 版静态资源全部随仓库交付、无运行时 CDN 依赖，Service Worker 预缓存本地资源，首次缓存后离线可编辑。天气查询、链接元数据与图片代理是联网服务（Cloudflare Workers），离线不可用，本地记笔记与存储不受影响。原 React 18 实现已完全退役、不再是生产运行形态；旧规格已降入证据层，现行口径以根规范为准（见 `docs/reports/engineering-notes.md` 等）。
+Web 版静态资源全部随仓库交付、无运行时 CDN 依赖，Service Worker 预缓存本地资源，首次缓存后离线可编辑。天气查询、链接元数据与图片代理是联网服务（Cloudflare Workers），离线不可用，本地记笔记与存储不受影响。原 React 18 实现已完全退役、不再是生产运行形态；旧规格已降入证据层，现行口径以根规范为准（见 `docs/reports/v0.9.md` 等）。
 
 ### 按端办事
 

@@ -39,7 +39,7 @@
 历史结论一句带过：Flutter 路线已于 2026-11-21 退场（代码保留未动），
 Slint Web 因继承 canvas 层在 WebKit 下的裁剪问题被否决；
 原生移动 UI 框架至今未定（见第六节接缝）。细节见
-[`DEVELOPMENT.md`](./DEVELOPMENT.md) 第六章教训沉淀 与 `docs/reports/audit_native_icloud_plan.md`。
+[`DEVELOPMENT.md`](./DEVELOPMENT.md) 第六章教训沉淀 与 `docs/reports/v0.9.md`。
 
 ### 运行单元全景
 
@@ -127,7 +127,7 @@ rust/Cargo.toml (workspace: core, storage, apps/web)
   前缀/MD 拼装尾规/卡链收紧）同批下沉；导出整链合流批 MD 整链下沉
   `export_md`、HTML 块臂等价模板下沉 `export_html`、ZIP 取 STORED 确定
   性口径统一 `build_zip`（分叉参数承接、卡臂冻结登记，账见
-  `docs/reports/export_chain_20261208.md`）。
+  `docs/reports/v0.9.md`）。
 - **storage**（`rust/crates/storage`）：`Store` 封装 rusqlite
   连接与库操作——差量同步 `sync_library`、整库替换
   `replace_library`、归一重跑 `renormalize_library`（带
@@ -462,7 +462,7 @@ rust/apps/web/build.sh
   `FileProvider`（本地文件通道，`current()` 返回它）；
   `ProviderId::CloudKit` 只留枚举位与接入条件注释——
   无实现、无 UI 入口，等原生侧以自有开发者团队就绪后
-  才接（设计在 `docs/reports/audit_native_icloud_plan.md`）。设置页
+  才接（设计在 `docs/reports/v0.9.md`）。设置页
   不单设 iCloud 行，ZIP 导出/导入已覆盖 iCloud Drive
   路径。
 - **多人/同步**：已定案归原生 app 阶段，Web 端不做
