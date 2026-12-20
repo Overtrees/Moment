@@ -104,90 +104,102 @@ $$
 ## Screenshots
 
 <details>
-<summary>Web (7 scenes)</summary>
+<summary>Web (5 scenes)</summary>
 
-**Home (light / dark)**
+**Home**
 
-<p><img src="./screenshots/web-home-light.jpg?v=20261220" width="410" alt="Web home, light"> <img src="./screenshots/web-home-dark.jpg?v=20261220" width="410" alt="Web home, dark"></p>
-
-**Editor — Balcony Garden Journal (two columns)**
-
-![Web editor](./screenshots/web-editor-studio.jpg?v=20261220)
-
-**Export panel (Markdown, light / dark)**
-
-<p><img src="./screenshots/web-export-md-light.jpg?v=20261220" width="360" alt="Web export panel, light"> <img src="./screenshots/web-export-md-dark.jpg?v=20261220" width="360" alt="Web export panel, dark"></p>
+![Web Home](./screenshots/web-home.jpg?v=20261220)
 
 **Settings**
 
-![Settings](./screenshots/settings-view.jpg?v=20261202)
+![Web Settings](./screenshots/web-settings.jpg?v=20261220)
 
-**Music card**
+**Gesture Preview**
 
-![Music card](./screenshots/music-card.jpg?v=20261202)
+![Web Gesture Preview](./screenshots/web-gestures.jpg?v=20261220)
 
-</details>
+**Music cards**
 
-<details>
-<summary>iOS iPhone (6 scenes)</summary>
+![Web Music cards](./screenshots/web-music.jpg?v=20261220)
 
-**Home (light / dark)**
+**Editor — Balcony Garden Notes**
 
-<p><img src="./screenshots/iphone-home-light.jpg?v=20261220" width="360" alt="iPhone home, light"> <img src="./screenshots/iphone-home-dark.jpg?v=20261220" width="360" alt="iPhone home, dark"></p>
-
-**Editor — Balcony Garden Journal (portrait)**
-
-<p><img src="./screenshots/iphone-editor-studio.jpg?v=20261220" width="360" alt="iPhone editor, portrait"></p>
-
-**Editor — Balcony Garden Journal (landscape)**
-
-![iPhone editor, landscape](./screenshots/iphone-editor-studio-landscape.jpg?v=20261220)
-
-**Export panel (Markdown, light / dark)**
-
-<p><img src="./screenshots/iphone-export-md-light.jpg?v=20261220" width="360" alt="iPhone export panel, light"> <img src="./screenshots/iphone-export-md-dark.jpg?v=20261220" width="360" alt="iPhone export panel, dark"></p>
+![Web Editor — Balcony Garden Notes](./screenshots/web-editor-studio.jpg?v=20261220)
 
 </details>
 
 <details>
-<summary>iOS Duo (6 scenes)</summary>
+<summary>iOS iPhone (5 scenes)</summary>
 
-**Folded home (light / dark)**
+**Home**
 
-<p><img src="./screenshots/duo-folded-home.jpg?v=20261220" width="360" alt="Duo folded home, light"> <img src="./screenshots/duo-folded-home-dark.jpg?v=20261220" width="360" alt="Duo folded home, dark"></p>
+<p><img src="./screenshots/iphone-home.jpg?v=20261220" width="360" alt="iOS iPhone Home"></p>
 
-**Folded editor — Balcony Garden Journal**
+**Settings**
 
-<p><img src="./screenshots/duo-folded-editor-studio.jpg?v=20261220" width="360" alt="Duo folded editor"></p>
+<p><img src="./screenshots/iphone-settings.jpg?v=20261220" width="360" alt="iOS iPhone Settings"></p>
 
-**Unfolded home (landscape)**
+**Gesture Preview**
 
-![Duo unfolded home, landscape](./screenshots/duo-unfolded-home.jpg?v=20261220)
+<p><img src="./screenshots/iphone-gestures.jpg?v=20261220" width="360" alt="iOS iPhone Gesture Preview"></p>
 
-**Unfolded editor — Balcony Garden Journal (landscape)**
+**Music cards**
 
-![Duo unfolded editor, landscape](./screenshots/duo-unfolded-land-editor-studio.jpg?v=20261220)
+<p><img src="./screenshots/iphone-music.jpg?v=20261220" width="360" alt="iOS iPhone Music cards"></p>
 
-**Search (unfolded)**
+**Editor — Balcony Garden Notes**
 
-<p><img src="./screenshots/search-duo.jpg?v=20261219" width="520" alt="Duo unfolded search"></p>
+<p><img src="./screenshots/iphone-editor-studio.jpg?v=20261220" width="360" alt="iOS iPhone Editor — Balcony Garden Notes"></p>
 
 </details>
 
 <details>
-<summary>iOS iPad (4 scenes)</summary>
+<summary>iOS Duo (5 scenes)</summary>
 
-**Home (portrait, light / dark)**
+**Home**
 
-<p><img src="./screenshots/ipad-home.jpg?v=20261220" width="410" alt="iPad home portrait, light"> <img src="./screenshots/ipad-home-dark.jpg?v=20261220" width="410" alt="iPad home portrait, dark"></p>
+![iOS Duo Home](./screenshots/duo-home.jpg?v=20261220)
 
-**Editor — Balcony Garden Journal (portrait)**
+**Settings**
 
-<p><img src="./screenshots/ipad-editor-studio.jpg?v=20261220" width="520" alt="iPad editor, portrait"></p>
+![iOS Duo Settings](./screenshots/duo-settings.jpg?v=20261220)
 
-**Settings (portrait)**
+**Gesture Preview**
 
-<p><img src="./screenshots/ipad-settings.jpg?v=20261220" width="520" alt="iPad settings, portrait"></p>
+![iOS Duo Gesture Preview](./screenshots/duo-gestures.jpg?v=20261220)
+
+**Music cards**
+
+![iOS Duo Music cards](./screenshots/duo-music.jpg?v=20261220)
+
+**Editor — Balcony Garden Notes**
+
+![iOS Duo Editor — Balcony Garden Notes](./screenshots/duo-editor-studio.jpg?v=20261220)
+
+</details>
+
+<details>
+<summary>iOS iPad (5 scenes)</summary>
+
+**Home**
+
+<p><img src="./screenshots/ipad-home.jpg?v=20261220" width="520" alt="iOS iPad Home"></p>
+
+**Settings**
+
+<p><img src="./screenshots/ipad-settings.jpg?v=20261220" width="520" alt="iOS iPad Settings"></p>
+
+**Gesture Preview**
+
+<p><img src="./screenshots/ipad-gestures.jpg?v=20261220" width="520" alt="iOS iPad Gesture Preview"></p>
+
+**Music cards**
+
+<p><img src="./screenshots/ipad-music.jpg?v=20261220" width="520" alt="iOS iPad Music cards"></p>
+
+**Editor — Balcony Garden Notes**
+
+<p><img src="./screenshots/ipad-editor-studio.jpg?v=20261220" width="520" alt="iOS iPad Editor — Balcony Garden Notes"></p>
 
 </details>
 

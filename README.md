@@ -108,90 +108,102 @@ $$
 ## 界面预览
 
 <details>
-<summary>Web（7 个场景）</summary>
+<summary>Web（5 个场景）</summary>
 
-**首页（浅色 / 深色）**
+**首页**
 
-<p><img src="./screenshots/web-home-light.jpg?v=20261220" width="410" alt="Web 首页浅色"> <img src="./screenshots/web-home-dark.jpg?v=20261220" width="410" alt="Web 首页深色"></p>
-
-**编辑页《阳台小花园手记》（双栏）**
-
-![Web 编辑页](./screenshots/web-editor-studio.jpg?v=20261220)
-
-**导出面板（Markdown，浅色 / 深色）**
-
-<p><img src="./screenshots/web-export-md-light.jpg?v=20261220" width="360" alt="Web 导出面板浅色"> <img src="./screenshots/web-export-md-dark.jpg?v=20261220" width="360" alt="Web 导出面板深色"></p>
+![Web 首页](./screenshots/web-home.jpg?v=20261220)
 
 **设置页**
 
-![设置页](./screenshots/settings-view.jpg?v=20261202)
+![Web 设置页](./screenshots/web-settings.jpg?v=20261220)
+
+**手势预览**
+
+![Web 手势预览](./screenshots/web-gestures.jpg?v=20261220)
 
 **音乐卡**
 
-![音乐卡](./screenshots/music-card.jpg?v=20261202)
+![Web 音乐卡](./screenshots/web-music.jpg?v=20261220)
+
+**编辑页《阳台小花园手记》**
+
+![Web 编辑页《阳台小花园手记》](./screenshots/web-editor-studio.jpg?v=20261220)
 
 </details>
 
 <details>
-<summary>iOS iPhone（6 个场景）</summary>
+<summary>iOS iPhone（5 个场景）</summary>
 
-**首页（浅色 / 深色）**
+**首页**
 
-<p><img src="./screenshots/iphone-home-light.jpg?v=20261220" width="360" alt="iPhone 首页浅色"> <img src="./screenshots/iphone-home-dark.jpg?v=20261220" width="360" alt="iPhone 首页深色"></p>
+<p><img src="./screenshots/iphone-home.jpg?v=20261220" width="360" alt="iOS iPhone 首页"></p>
 
-**编辑页《阳台小花园手记》（竖屏）**
+**设置页**
 
-<p><img src="./screenshots/iphone-editor-studio.jpg?v=20261220" width="360" alt="iPhone 编辑页竖屏"></p>
+<p><img src="./screenshots/iphone-settings.jpg?v=20261220" width="360" alt="iOS iPhone 设置页"></p>
 
-**编辑页《阳台小花园手记》（横屏）**
+**手势预览**
 
-![iPhone 编辑页横屏](./screenshots/iphone-editor-studio-landscape.jpg?v=20261220)
+<p><img src="./screenshots/iphone-gestures.jpg?v=20261220" width="360" alt="iOS iPhone 手势预览"></p>
 
-**导出面板（Markdown，浅色 / 深色）**
+**音乐卡**
 
-<p><img src="./screenshots/iphone-export-md-light.jpg?v=20261220" width="360" alt="iPhone 导出面板浅色"> <img src="./screenshots/iphone-export-md-dark.jpg?v=20261220" width="360" alt="iPhone 导出面板深色"></p>
+<p><img src="./screenshots/iphone-music.jpg?v=20261220" width="360" alt="iOS iPhone 音乐卡"></p>
 
-</details>
+**编辑页《阳台小花园手记》**
 
-<details>
-<summary>iOS Duo（6 个场景）</summary>
-
-**折叠态首页（浅色 / 深色）**
-
-<p><img src="./screenshots/duo-folded-home.jpg?v=20261220" width="360" alt="Duo 折叠态首页浅色"> <img src="./screenshots/duo-folded-home-dark.jpg?v=20261220" width="360" alt="Duo 折叠态首页深色"></p>
-
-**折叠态编辑页《阳台小花园手记》**
-
-<p><img src="./screenshots/duo-folded-editor-studio.jpg?v=20261220" width="360" alt="Duo 折叠态编辑页"></p>
-
-**展开态首页（横屏）**
-
-![Duo 展开态首页横屏](./screenshots/duo-unfolded-home.jpg?v=20261220)
-
-**展开态编辑页《阳台小花园手记》（横屏）**
-
-![Duo 展开态编辑页横屏](./screenshots/duo-unfolded-land-editor-studio.jpg?v=20261220)
-
-**搜索（展开态）**
-
-<p><img src="./screenshots/search-duo.jpg?v=20261219" width="520" alt="Duo 展开态搜索"></p>
+<p><img src="./screenshots/iphone-editor-studio.jpg?v=20261220" width="360" alt="iOS iPhone 编辑页《阳台小花园手记》"></p>
 
 </details>
 
 <details>
-<summary>iOS iPad（4 个场景）</summary>
+<summary>iOS Duo（5 个场景）</summary>
 
-**首页（竖屏，浅色 / 深色）**
+**首页**
 
-<p><img src="./screenshots/ipad-home.jpg?v=20261220" width="410" alt="iPad 首页竖屏浅色"> <img src="./screenshots/ipad-home-dark.jpg?v=20261220" width="410" alt="iPad 首页竖屏深色"></p>
+![iOS Duo 首页](./screenshots/duo-home.jpg?v=20261220)
 
-**编辑页《阳台小花园手记》（竖屏）**
+**设置页**
 
-<p><img src="./screenshots/ipad-editor-studio.jpg?v=20261220" width="520" alt="iPad 编辑页竖屏"></p>
+![iOS Duo 设置页](./screenshots/duo-settings.jpg?v=20261220)
 
-**设置页（竖屏）**
+**手势预览**
 
-<p><img src="./screenshots/ipad-settings.jpg?v=20261220" width="520" alt="iPad 设置页竖屏"></p>
+![iOS Duo 手势预览](./screenshots/duo-gestures.jpg?v=20261220)
+
+**音乐卡**
+
+![iOS Duo 音乐卡](./screenshots/duo-music.jpg?v=20261220)
+
+**编辑页《阳台小花园手记》**
+
+![iOS Duo 编辑页《阳台小花园手记》](./screenshots/duo-editor-studio.jpg?v=20261220)
+
+</details>
+
+<details>
+<summary>iOS iPad（5 个场景）</summary>
+
+**首页**
+
+<p><img src="./screenshots/ipad-home.jpg?v=20261220" width="520" alt="iOS iPad 首页"></p>
+
+**设置页**
+
+<p><img src="./screenshots/ipad-settings.jpg?v=20261220" width="520" alt="iOS iPad 设置页"></p>
+
+**手势预览**
+
+<p><img src="./screenshots/ipad-gestures.jpg?v=20261220" width="520" alt="iOS iPad 手势预览"></p>
+
+**音乐卡**
+
+<p><img src="./screenshots/ipad-music.jpg?v=20261220" width="520" alt="iOS iPad 音乐卡"></p>
+
+**编辑页《阳台小花园手记》**
+
+<p><img src="./screenshots/ipad-editor-studio.jpg?v=20261220" width="520" alt="iOS iPad 编辑页《阳台小花园手记》"></p>
 
 </details>
 
