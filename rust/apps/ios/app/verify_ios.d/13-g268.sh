@@ -284,7 +284,7 @@ PYEOF269
 # 红、注册表缺口红→门红、core 红→门红、L2 无结论→绿、
 # L1 无结论→红、matrix 红→登记绿）；workflow 须消费
 # l1_gate/matrix_gate 逐项收集（景内硬 exit 回潮即红）。
-echo "[270] 判定门锁（线 BW：L1 全绿判定 + 非 L1 登记 + 逐项收集）"
+echo "[270] 判定门锁（线 BW：L1 全绿判定 + 非 L1 登记 + 逐项收集 + 分支静态判定）"
 GATE270=$(python3 - "$WF266" <<'PYEOF270'
 import re, sys
 wf = open(sys.argv[1]).read()
@@ -302,6 +302,13 @@ elif "exit 1" in m.group(1):
     bad.append("景内硬 exit 回潮（须 return 归本景）")
 if "BRIDGE-SIM FAIL (collected)" in wf:
     bad.append("桥景整轮硬红回潮")
+# 分支静态判定（BY 遗留）：rust-web 静态段须随分支 push
+# 同跑，静态红合入前暴露（#518 实证只在 main 暴露）。
+rw = open("../../../../.github/workflows/moment-rust-web.yml").read()
+if "'fix/**'" not in rw or "'feat/**'" not in rw:
+    bad.append("rust-web 分支 push 触发缺失（静态段未入分支判定）")
+if "verify_ios_static.sh" not in rw:
+    bad.append("rust-web 静态段缺 verify ios static 步")
 print("；".join(bad))
 PYEOF270
 )

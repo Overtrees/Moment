@@ -7,7 +7,11 @@ name: moment-rust-web
 
 on:
   push:
-    branches: [main]
+    # 分支静态判定（线 BW 收 BY 遗留）：静态段（cargo test +
+    # verify_rustweb + verify_docs + verify ios static）属 L1
+    # 集，须随分支 push 同跑，静态红在合入前暴露，不得只在
+    # main 暴露（#518 实证：各线直合不经 PR）。
+    branches: [main, 'feat/**', 'fix/**', 'audit/**', 'gate/**']
     paths:
       - 'rust/**'
       - 'scripts/verify_rustweb.sh'
@@ -50,6 +54,10 @@ on:
       - '*.md'
       - 'bridge/**'
       - '.github/workflows/moment-rust-web.yml'
+
+concurrency:
+  group: moment-rust-web-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test-build-verify:

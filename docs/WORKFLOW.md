@@ -536,7 +536,10 @@ iOS 认 `scripts/sim_ci_lib.sh` 的 l1_gate / matrix_gate /
 inconclusive_gate，Web 认 `tests/run_all_tests.sh` 与
 `scripts/verify_live.py` 的等级判定；等级真源：景认
 `scripts/sim_scenes.tsv` level 列，探针认
-`tests/l1_manifest.json` level 字段。
+`tests/l1_manifest.json` level 字段。静态段（cargo
+test、verify_rustweb、verify_docs、verify ios static）
+随分支 push 同跑，合入前判定认分支静态绿，静态红不
+得带入 main。
 
 | 景 | 机制类 | 根治状态 | 归属 | 期限 |
 |---|---|---|---|---|
