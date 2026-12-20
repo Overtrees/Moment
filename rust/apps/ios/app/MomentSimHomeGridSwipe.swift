@@ -527,6 +527,26 @@ extension ListView {
                             "gridswipe close3 PASS")
                     }
                 case 10:
+                    // 过拖慢滑驻留误入多选恢复
+                    // （线 BU2 合流定因）：多选在
+                    // 位时左滑变切换选、open 计数
+                    // 恒不增。退出多选并作废已发
+                    // 布靶按活帧重发，驱动重读靶
+                    // 续滑；判据不变。
+                    if multiSelect.active {
+                        exitMultiSelect()
+                        published = false
+                        stable = 0
+                        lastFrame = nil
+                        lastKnown["sim-many-2"] = nil
+                        lines.append(
+                            "gridswipe overdragretry"
+                            + " sel="
+                            + multiSelect.selection
+                                .sorted()
+                                .joined(separator: ","))
+                        flush()
+                    }
                     if hasCount("HOME grid swipe open"
                            + " id=sim-many-2") >= 2,
                        alive2 {
@@ -697,7 +717,38 @@ extension ListView {
                             && f.maxX <= win.width
                             && f.minY >= topBound
                             && f.maxY <= bottomBound)
-                    if f == lastFrame {
+                    // 靶帧陈旧守卫（线 BU2 合流
+                    // 定因，阶段 10/11 同族）：注册
+                    // 帧中心已被另一卡活帧覆盖时，
+                    // 该帧为重排前陈旧注册（视图
+                    // 身份保留、帧未重发），认它发
+                    // 布会使驱动滑/按错卡。陈旧时
+                    // 不计稳定、不发布，等真帧重
+                    // 注册后稳定门再开。末知帧兜底
+                    // 的 staleFallback 只挡兜底路，
+                    // 此守卫补活帧路。
+                    let centerClaimed = rowFrameStore
+                        .frames.contains {
+                            $0.key != targetId()
+                                && $0.value.contains(
+                                    CGPoint(
+                                        x: f.midX,
+                                        y: f.midY))
+                        }
+                    if centerClaimed {
+                        if stable != 0
+                            || lastFrame != nil {
+                            DiagLog.shared.log(
+                                .info,
+                                "SIM gridswipe gate"
+                                + " stale phase="
+                                + "\(phase) id="
+                                + targetId()
+                                + " src=sim-gridswipe")
+                        }
+                        stable = 0
+                        lastFrame = nil
+                    } else if f == lastFrame {
                         stable += 1
                     } else {
                         stable = 0

@@ -871,9 +871,25 @@ jobs:
             wait_verify "gridswipe close3 PASS" || return 1
             # 阶段 10 过拖不删除（同行卡 2）
             wait_target target10 || return 1
-            swipe_lr 340 "" 60 || { echo "GRIDSWIPE FAIL reveal10"; return 1; }
+            # 误入多选/错卡续试（线 BU2 合流
+            # 定因）：景内 overdragretry 退出多
+            # 选并重发 target10，驱动认末行新靶
+            # 续滑，至多三轮。
+            ok=0
+            for attempt in 1 2 3; do
+              swipe_lr 340 "" 60 || { echo "GRIDSWIPE FAIL reveal10"; return 1; }
+              for i in $(seq 1 15); do grep -a -q "gridswipe overdrag PASS" "$f" 2>/dev/null && { ok=1; break; }; sleep 2; done
+              [ "$ok" = "1" ] && break
+              prev=$(grep -ac "gridswipe target10 " "$f" || true)
+              for i in $(seq 1 45); do c=$(grep -ac "gridswipe target10 " "$f" || true); [ "$c" -gt "$prev" ] && break; sleep 2; done
+              line=$(grep -a "gridswipe target10 " "$f" | tail -1 || true)
+              [ -n "$line" ] || break
+              TX=$(echo "$line" | sed -E 's/.* x=([0-9]+).*/\1/')
+              TY=$(echo "$line" | sed -E 's/.* y=([0-9]+).*/\1/')
+              echo "GRIDSWIPE overdrag retarget attempt=$attempt x=$TX y=$TY"
+            done
             bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-overdrag.png" || true
-            wait_verify "gridswipe overdrag PASS" || return 1
+            [ "$ok" = "1" ] || { echo "GRIDSWIPE FAIL verify gridswipe overdrag PASS"; cat "$f" || true; return 1; }
             # 阶段 11 叠卡幽灵多选对齐（线 AJ
             # 追加项）：折叠组首卡真长按进多
             # 选，截图认卡面左侧白层错位条。
