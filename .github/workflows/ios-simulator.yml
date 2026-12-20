@@ -2148,6 +2148,29 @@ jobs:
             if ! test -s "$2"; then echo "截图缺失 $2（基础设施，登记 INCONCLUSIVE）"; scene_inconclusive "matrix-$2" screenshot-missing; return 0; fi
             sips -g pixelWidth -g pixelHeight "$2" 2>/dev/null | tr '\n' ' ' && echo " <- $2" || echo "MISSING $2"
           }
+          # 稳定截图（#1341 diaglog 实证）：SUBPAGE 落定行只证页已
+          # appear，内容渲染（DiagLogPage 条目装载）与 push 动画
+          # 可滞后数秒，单拍会拍到空白/过渡帧。两拍间隔 2s 内容
+          # 区（左 70% 宽、避时钟）像素全等才算稳定，上限 20 拍；
+          # 不稳定则用末拍（扫描照常判，证据入日志）。
+          shot_stable() { # udid file display?
+            local prev="" cur="$2.stable.png" i
+            for i in $(seq 1 20); do
+              shot "$1" "$cur" ${3:-}
+              if [ -n "$prev" ] && "$PYBIN" -c "
+          import sys
+          from PIL import Image, ImageChops
+          a=Image.open(sys.argv[1]).convert('RGB'); b=Image.open(sys.argv[2]).convert('RGB')
+          w,h=a.size; box=(0,int(h*0.08),int(w*0.7),h)
+          d=ImageChops.difference(a.crop(box),b.crop(box))
+          sys.exit(0 if d.getbbox() is None else 1)
+          " "$prev" "$cur" 2>/dev/null; then
+                mv "$cur" "$2"; echo "shot stable $2 after $i shots"; return 0
+              fi
+              prev="$cur"; sleep 2
+            done
+            mv "$cur" "$2"; echo "shot NOT stable $2 (20 shots, using last)"
+          }
           relaunch() { bounded 30 xcrun simctl terminate "$1" com.canopies.moment || true; clear_ready "$1"; launch_app "$1" "$2" || true; wait_ready "$1" "$2" || true; }
           # 子页落定：relaunch 后等 SUBPAGE 决策行新行且 align 认期望
           # 形态才截图扫描（#1223 recycle 过渡帧误红根治）；未落定
@@ -2267,10 +2290,10 @@ jobs:
                   scene_inconclusive "matrix-$prefix-$pg" "subpage-align-unsettled"
                   continue
                 fi
-                shot "$udid" "sim-$prefix-subpage-$pg.png" $shotarg
+                shot_stable "$udid" "sim-$prefix-subpage-$pg.png" $shotarg
                 if [ "$form" != "none" ]; then
                   cnt=1; [ "$pg" = "diaglog" ] && cnt=2
-                  "$PYBIN" scripts/rail_center_scan.py "sim-$prefix-subpage-$pg.png" "$form" --subpage --expect --expect-count $cnt || { relaunch_subpage "$udid" "subpage-$pg" "$align" || true; shot "$udid" "sim-$prefix-subpage-$pg.png" $shotarg; "$PYBIN" scripts/rail_center_scan.py "sim-$prefix-subpage-$pg.png" "$form" --subpage --expect --expect-count $cnt || { echo "SUBPAGE-CENTER $prefix $pg FAIL"; exit 1; }; }
+                  "$PYBIN" scripts/rail_center_scan.py "sim-$prefix-subpage-$pg.png" "$form" --subpage --expect --expect-count $cnt || { relaunch_subpage "$udid" "subpage-$pg" "$align" || true; shot_stable "$udid" "sim-$prefix-subpage-$pg.png" $shotarg; "$PYBIN" scripts/rail_center_scan.py "sim-$prefix-subpage-$pg.png" "$form" --subpage --expect --expect-count $cnt || { echo "SUBPAGE-CENTER $prefix $pg FAIL"; exit 1; }; }
                 fi
                 if [ "$pg" != "diaglog" ]; then
                   "$PYBIN" scripts/settings_twocol_scan.py "sim-$prefix-subpage-$pg.png" "$expect" || { echo "TWOCOL $prefix $pg FAIL"; exit 1; }
