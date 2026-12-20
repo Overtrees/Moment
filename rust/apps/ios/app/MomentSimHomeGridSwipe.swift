@@ -284,6 +284,12 @@ extension ListView {
         var close2AtB = -1
         var open0At12 = -1
         var retryReveal = ""
+        // 阶段 11/12 叠卡首卡 id（线 BU2 合流
+        // 定因）：折叠组首卡由组内序决定、不恒
+        // 为 sim-many-0（去置顶后组序变化首卡
+        // 可为 sim-many-2），靶与判读认实测首
+        // 卡，不硬编 sim-many-0。
+        var ghostHeadId = "sim-many-0"
         var lastFrame: CGRect?
         var stable = 0
         var lastSnap = ""
@@ -305,9 +311,10 @@ extension ListView {
                 ? "sim-many-3" : "sim-many-2"
             case 9: return "sim-many-3"
             // 阶段 11/12 叠卡幽灵对齐（线 AJ
-            // 追加项）：折叠组首卡 sim-many-0
-            // 带幽灵层，多选/左滑两态像素判读。
-            case 11, 12: return "sim-many-0"
+            // 追加项）：折叠组首卡（ghostHeadId
+            // 实测）带幽灵层，多选/左滑两态像
+            // 素判读。
+            case 11, 12: return ghostHeadId
             default: return "sim-many-2"
             }
         }
@@ -320,7 +327,7 @@ extension ListView {
             case 7: return "sim-many-3"
             case 8: return "sim-many-2"
             case 9: return "sim-many-3"
-            case 11, 12: return "sim-many-0"
+            case 11, 12: return ghostHeadId
             default: return "sim-many-2"
             }
         }
@@ -624,6 +631,9 @@ extension ListView {
                                         == "sim-many-0"
                                 }
                             }) {
+                            ghostHeadId = g.texts
+                                .first?.id
+                                ?? "sim-many-0"
                             nav.expandedKeys.remove(
                                 "\(g.id)-txt")
                         }
@@ -647,12 +657,12 @@ extension ListView {
                     // 判据不变。
                     if multiSelect.active,
                        !multiSelect.selection
-                           .contains("sim-many-0") {
+                           .contains(ghostHeadId) {
                         exitMultiSelect()
                         published = false
                         stable = 0
                         lastFrame = nil
-                        lastKnown["sim-many-0"] = nil
+                        lastKnown[ghostHeadId] = nil
                         lines.append(
                             "gridswipe ghostretry"
                             + " sel="
@@ -663,7 +673,7 @@ extension ListView {
                     }
                     if multiSelect.active,
                        multiSelect.selection
-                           .contains("sim-many-0") {
+                           .contains(ghostHeadId) {
                         lines.append(
                             "gridswipe ghostmulti"
                             + " PASS")
@@ -675,7 +685,7 @@ extension ListView {
                             exitMultiSelect()
                             open0At12 = hasCount(
                                 "HOME grid swipe open"
-                                + " id=sim-many-0")
+                                + " id=" + ghostHeadId)
                             phase = 12
                             published = false
                             stable = 0
@@ -688,7 +698,7 @@ extension ListView {
                     }
                 case 12:
                     if hasCount("HOME grid swipe open"
-                           + " id=sim-many-0")
+                           + " id=" + ghostHeadId)
                         > open0At12 {
                         lines.append(
                             "gridswipe ghostswipe"
