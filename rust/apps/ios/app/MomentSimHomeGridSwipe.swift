@@ -353,6 +353,28 @@ extension ListView {
             }
             DispatchQueue.main.asyncAfter(
                 deadline: .now() + 0.5) { [self] in
+                // 首卡动态认帧（线 BU2 合流定
+                // 因）：组装序 texts.first 与渲
+                // 染序可不一致（实测组装首
+                // sim-many-0、渲染首 sim-many-2），
+                // 折叠后仅首卡有活帧——发布前以
+                // 活帧认首卡，帧缺则换认。
+                if phase >= 11, !published,
+                   rowFrameStore.frames[ghostHeadId]
+                       == nil,
+                   let g = groups.first(where: {
+                       $0.texts.contains {
+                           $0.id == "sim-many-0"
+                       }
+                   }),
+                   let h = g.texts.first(where: {
+                       rowFrameStore.frames[$0.id]
+                           != nil
+                   }) {
+                    ghostHeadId = h.id
+                    stable = 0
+                    lastFrame = nil
+                }
                 let s = snap(phase)
                 if s != lastSnap {
                     lines.append(s)
