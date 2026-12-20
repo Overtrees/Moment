@@ -141,7 +141,18 @@ wait_subpage_align() { # udid align lastline pagepat
     if [ -n "$line" ] && [ "$line" != "$prev" ]; then
       case "$line" in *"align=${want}"*)
         if [ -z "$pagepat" ] || printf '%s' "$line" | grep -qE "page=${pagepat}( |$)"; then
-          echo "subpage align=${want} page=${pagepat} settled after $(( $(date +%s) - start ))s"; return 0
+          # 过渡帧防护（#1333 diaglog 实证）：目标页
+          # onAppear 记行在 push 动画起点，立即截图
+          # 会拍到中转页滑出帧（钮心偏 5pt、右槽钮
+          # 未入位）。命中后等 2s 再核同行仍为末行
+          # 才算落定；行变（后续 push）则继续等。
+          sleep 2
+          local line2
+          line2=$(grep -a "SUBPAGE tier=" "$c/Library/Application Support/diag/today.json" 2>/dev/null | tail -1 || true)
+          if [ "$line2" = "$line" ]; then
+            echo "subpage align=${want} page=${pagepat} settled after $(( $(date +%s) - start ))s"; return 0
+          fi
+          prev="$line"
         fi;;
       esac
     fi
