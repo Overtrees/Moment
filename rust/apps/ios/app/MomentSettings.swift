@@ -428,6 +428,7 @@ struct SettingsView: View {
                  "kb-corner2-weather-off": route = .weather
             case "subpage-diaglog",
                  "subpage-diaglog-backtap",
+                 "subpage-diag",
                  "subpage-advanced": route = .advanced
             case "subpage-backup": route = .backup
             case "subpage-bridge": route = .advanced
