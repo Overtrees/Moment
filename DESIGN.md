@@ -1,6 +1,6 @@
 # Moment（此刻）设计规范 — Rust 版 UI/UX 口径沉淀
 
-已定案 UI/UX 口径：呈现规格双端一致、实现按端落；UI/UX 呈现口径以本文为准。
+已定案 UI/UX 口径：呈现规格双端一致、实现按端落。
 
 > 文档导航：[总索引](./docs/DOCS.md) · [CONTEXT](./CONTEXT.md) · [ARCHITECTURE](./ARCHITECTURE.md) · [DEVELOPMENT](./DEVELOPMENT.md) · [CHANGELOG](./CHANGELOG.md)
 
