@@ -233,6 +233,22 @@ extension ListView {
                 + " multi="
                 + "\(multiSelect.active ? 1 : 0)"
                 + " sel=\(multiSelect.selection.count)"
+                + " selIds="
+                + multiSelect.selection.sorted()
+                    .joined(separator: ",")
+                + " head=\(ghostHeadId)"
+                + " fkeys="
+                + rowFrameStore.frames.keys
+                    .sorted().joined(separator: ",")
+                + " txt="
+                + (groups.first(where: {
+                    $0.texts.contains {
+                        $0.id == "sim-many-2"
+                    }
+                })?.texts.map(\.id)
+                    .joined(separator: ",") ?? "nog")
+                + " exp="
+                + "\(nav.expandedKeys.sorted().joined(separator: ","))"
                 + " pin0=\(m0?.pinned == true ? 1 : 0)"
                 + " alive1=\(alive1 ? 1 : 0)"
                 + " alive2=\(alive2 ? 1 : 0)"
@@ -280,6 +296,13 @@ extension ListView {
         var open3AtB = -1
         var close2AtB = -1
         var open0At12 = -1
+        var retryReveal = ""
+        // 阶段 11/12 叠卡首卡 id（线 BU2 合流
+        // 定因）：折叠组首卡由组内序决定、不恒
+        // 为 sim-many-0（去置顶后组序变化首卡
+        // 可为 sim-many-2），靶与判读认实测首
+        // 卡，不硬编 sim-many-0。
+        var ghostHeadId = "sim-many-0"
         var lastFrame: CGRect?
         var stable = 0
         var lastSnap = ""
@@ -301,9 +324,10 @@ extension ListView {
                 ? "sim-many-3" : "sim-many-2"
             case 9: return "sim-many-3"
             // 阶段 11/12 叠卡幽灵对齐（线 AJ
-            // 追加项）：折叠组首卡 sim-many-0
-            // 带幽灵层，多选/左滑两态像素判读。
-            case 11, 12: return "sim-many-0"
+            // 追加项）：折叠组首卡（ghostHeadId
+            // 实测）带幽灵层，多选/左滑两态像
+            // 素判读。
+            case 11, 12: return ghostHeadId
             default: return "sim-many-2"
             }
         }
@@ -316,7 +340,7 @@ extension ListView {
             case 7: return "sim-many-3"
             case 8: return "sim-many-2"
             case 9: return "sim-many-3"
-            case 11, 12: return "sim-many-0"
+            case 11, 12: return ghostHeadId
             default: return "sim-many-2"
             }
         }
@@ -341,6 +365,26 @@ extension ListView {
             }
             DispatchQueue.main.asyncAfter(
                 deadline: .now() + 0.5) { [self] in
+                // 首卡动态认帧（线 BU2 合流定
+                // 因）：组装序 texts.first 与渲
+                // 染序可不一致（实测组装首
+                // sim-many-0、渲染首 sim-many-2），
+                // 折叠后仅首卡有活帧——发布前以
+                // 活帧认首卡，帧缺则换认。
+                if phase >= 11, !published,
+                   let g = groups.first(where: {
+                       $0.texts.contains {
+                           $0.id == "sim-many-2"
+                       }
+                   }),
+                   let h = g.texts.first(where: {
+                       rowFrameStore.frames[$0.id]
+                           != nil
+                   }), h.id != ghostHeadId {
+                    ghostHeadId = h.id
+                    stable = 0
+                    lastFrame = nil
+                }
                 let s = snap(phase)
                 if s != lastSnap {
                     lines.append(s)
@@ -436,6 +480,30 @@ extension ListView {
                         }
                     }
                 case 3:
+                    // 错卡揭示恢复（线 BU2 合流
+                    // 定因）：靶帧陈旧时左滑揭示邻
+                    // 卡，驱动认揭示 id 后关揭示、
+                    // 重读新靶续滑，不误删邻卡。
+                    // 揭示非目标卡即作废已发布靶
+                    // 按活帧重发 target3。
+                    if let rid = multiSelect
+                        .gridRevealId,
+                       rid != "sim-many-1",
+                       retryReveal != rid {
+                        retryReveal = rid
+                        published = false
+                        stable = 0
+                        lastFrame = nil
+                        lastKnown["sim-many-1"] = nil
+                        lines.append(
+                            "gridswipe deleteretry"
+                            + " reveal=" + rid)
+                        flush()
+                    }
+                    if multiSelect.gridRevealId
+                        == nil {
+                        retryReveal = ""
+                    }
                     if !alive1 {
                         advance(
                             "gridswipe delete PASS")
@@ -524,6 +592,47 @@ extension ListView {
                             "gridswipe close3 PASS")
                     }
                 case 10:
+                    // 过拖慢滑驻留误入多选恢复
+                    // （线 BU2 合流定因）：多选在
+                    // 位时左滑变切换选、open 计数
+                    // 恒不增。退出多选并作废已发
+                    // 布靶按活帧重发，驱动重读靶
+                    // 续滑；判据不变。
+                    if multiSelect.active {
+                        exitMultiSelect()
+                        published = false
+                        stable = 0
+                        lastFrame = nil
+                        lastKnown["sim-many-2"] = nil
+                        lines.append(
+                            "gridswipe overdragretry"
+                            + " sel="
+                            + multiSelect.selection
+                                .sorted()
+                                .joined(separator: ","))
+                        flush()
+                    }
+                    // 错卡揭示恢复：揭示非目标卡
+                    // 即作废靶重发（驱动关揭示后
+                    // 认新靶续滑），闩锁防刷行。
+                    if let rid = multiSelect
+                        .gridRevealId,
+                       rid != "sim-many-2",
+                       retryReveal != rid {
+                        retryReveal = rid
+                        published = false
+                        stable = 0
+                        lastFrame = nil
+                        lastKnown["sim-many-2"] = nil
+                        lines.append(
+                            "gridswipe overdragretry"
+                            + " reveal=" + rid)
+                        flush()
+                    }
+                    if multiSelect.gridRevealId
+                        == nil {
+                        retryReveal = ""
+                    }
                     if hasCount("HOME grid swipe open"
                            + " id=sim-many-2") >= 2,
                        alive2 {
@@ -548,13 +657,21 @@ extension ListView {
                         // 阶段 11 入口：折叠文本组
                         // 使首卡带叠卡幽灵层（种子
                         // 场景默认全展开、无幽灵）。
+                        // 锚组认在屏卡 sim-many-2 所
+                        // 在组（线 BU2 合流定因）：
+                        // sim-many-0 所在 today 组折
+                        // 叠后整行滚出屏外、无活帧，
+                        // 旧景靠陈旧帧误打邻卡过关。
                         if let g = groups.first(
                             where: {
                                 $0.texts.contains {
                                     $0.id
-                                        == "sim-many-0"
+                                        == "sim-many-2"
                                 }
                             }) {
+                            ghostHeadId = g.texts
+                                .first?.id
+                                ?? "sim-many-0"
                             nav.expandedKeys.remove(
                                 "\(g.id)-txt")
                         }
@@ -566,9 +683,35 @@ extension ListView {
                         flush()
                     }
                 case 11:
+                    // 长按错卡恢复（线 BU2 合流
+                    // 定因）：折叠+回滚后靶帧可能
+                    // 认陈旧帧，长按落邻卡进多选
+                    // 而选集不含 sim-many-0——同
+                    // 阶段 1/2 误入多选口径退出
+                    // 续试，并作废已发布靶（清末知
+                    // 帧与稳定计数）使发布门按活帧
+                    // 重发 target11，驱动重读靶续
+                    // 按。选集含目标卡才判 PASS，
+                    // 判据不变。
+                    if multiSelect.active,
+                       !multiSelect.selection
+                           .contains(ghostHeadId) {
+                        exitMultiSelect()
+                        published = false
+                        stable = 0
+                        lastFrame = nil
+                        lastKnown[ghostHeadId] = nil
+                        lines.append(
+                            "gridswipe ghostretry"
+                            + " sel="
+                            + multiSelect.selection
+                                .sorted()
+                                .joined(separator: ","))
+                        flush()
+                    }
                     if multiSelect.active,
                        multiSelect.selection
-                           .contains("sim-many-0") {
+                           .contains(ghostHeadId) {
                         lines.append(
                             "gridswipe ghostmulti"
                             + " PASS")
@@ -580,7 +723,7 @@ extension ListView {
                             exitMultiSelect()
                             open0At12 = hasCount(
                                 "HOME grid swipe open"
-                                + " id=sim-many-0")
+                                + " id=" + ghostHeadId)
                             phase = 12
                             published = false
                             stable = 0
@@ -593,7 +736,7 @@ extension ListView {
                     }
                 case 12:
                     if hasCount("HOME grid swipe open"
-                           + " id=sim-many-0")
+                           + " id=" + ghostHeadId)
                         > open0At12 {
                         lines.append(
                             "gridswipe ghostswipe"
@@ -668,7 +811,43 @@ extension ListView {
                             && f.maxX <= win.width
                             && f.minY >= topBound
                             && f.maxY <= bottomBound)
-                    if f == lastFrame {
+                    // 靶帧候选门（线 BU2 合流定
+                    // 因）：发布前以左滑桥同款命中
+                    // 规则（帧含点者中中心最近）核
+                    // 靶心与起滑点（靶心右偏 60）候
+                    // 选恒为靶卡；候选非靶卡即帧陈
+                    // 旧/重叠瞬态，不计稳定不发布，
+                    // 等帧通道令牌清陈旧帧后真帧落
+                    // 位。旧「中心被覆盖即挡」口径
+                    // 会被离屏陈旧帧死锁，候选门认
+                    // 命中真值不认覆盖关系。
+                    func candId(
+                        _ p: CGPoint
+                    ) -> String? {
+                        rowFrameStore.frames.filter {
+                            $0.value.contains(p)
+                        }.min {
+                            let a = hypot(
+                                $0.value.midX - p.x,
+                                $0.value.midY - p.y)
+                            let b = hypot(
+                                $1.value.midX - p.x,
+                                $1.value.midY - p.y)
+                            return a < b
+                        }?.key
+                    }
+                    let candOk = candId(
+                        CGPoint(x: f.midX,
+                                y: f.midY))
+                        == targetId()
+                        && candId(
+                            CGPoint(x: f.midX + 60,
+                                    y: f.midY))
+                            == targetId()
+                    if !candOk {
+                        stable = 0
+                        lastFrame = nil
+                    } else if f == lastFrame {
                         stable += 1
                     } else {
                         stable = 0
@@ -749,239 +928,5 @@ extension ListView {
         }
         poll(900)
     }
-
-    /// 滚动判别景（线 V 判别账 E 节续）：网格
-    /// HID 滚 / 程序化偏移 / List HID 滚三路
-    /// 对照，snap 直读最大滚动视图偏移与 pan
-    /// 状态，分 A-deep（HID pan 不咬合）与
-    /// D（网格 ScrollView pan 产品缺陷）。
-    func openHomeScrollDiscScene() {
-        DiagLog.shared.setTraceEnabled(true)
-        var lines: [String] = []
-        func flush(done: Bool = false) {
-            var out = lines
-            if done { out.append("DONE") }
-            let dir = FileManager.default.urls(
-                for: .documentDirectory,
-                in: .userDomainMask).first
-            if let dir {
-                try? out.joined(separator: "\n")
-                    .write(
-                        to: dir.appendingPathComponent(
-                            "audit-md-home-scroll-disc.txt"),
-                        atomically: true,
-                        encoding: .utf8)
-            }
-        }
-        func largestSV() -> UIScrollView? {
-            guard let win = UIApplication.shared
-                .windows.first(where: {
-                    $0.isKeyWindow
-                }) else { return nil }
-            var best: UIScrollView?
-            var bestArea: CGFloat = -1
-            func visit(_ v: UIView) {
-                if let sv = v as? UIScrollView {
-                    let a = sv.bounds.width
-                        * sv.bounds.height
-                    if a > bestArea {
-                        bestArea = a
-                        best = sv
-                    }
-                }
-                for s in v.subviews { visit(s) }
-            }
-            visit(win)
-            return best
-        }
-        if let ws = UIApplication.shared
-            .connectedScenes.compactMap({
-                $0 as? UIWindowScene
-            }).first {
-            ws.requestGeometryUpdate(
-                .iOS(interfaceOrientations:
-                        .landscapeRight)) { _ in }
-        }
-        openHomeManyScene()
-        var tick = 0
-        var phase = "A"
-        var aMin = CGFloat.greatestFiniteMagnitude
-        var aMax = -CGFloat.greatestFiniteMagnitude
-        var cMin = CGFloat.greatestFiniteMagnitude
-        var cMax = -CGFloat.greatestFiniteMagnitude
-        var progBefore: CGFloat = -9999
-        var progAfter: CGFloat = -9999
-        var panSeenA = 0
-        var panSeenC = 0
-        var publishedA = false
-        var publishedC = false
-        var cPublishTick = 0
-        var lastSnap = ""
-        func excursion(_ lo: CGFloat,
-                       _ hi: CGFloat) -> Int {
-            guard lo != .greatestFiniteMagnitude,
-                  hi != -.greatestFiniteMagnitude
-            else { return -1 }
-            return Int(hi - lo)
-        }
-        func snap() -> String {
-            let sv = largestSV()
-            let off = sv?.contentOffset.y ?? -9999
-            let pan = sv?.panGestureRecognizer
-                .state.rawValue ?? -1
-            let panEn = sv?.panGestureRecognizer
-                .isEnabled == true ? 1 : 0
-            let scrollEn = sv?.isScrollEnabled
-                == true ? 1 : 0
-            let recN = sv?.gestureRecognizers?
-                .count ?? -1
-            let hPan = sv?.gestureRecognizers?
-                .first {
-                    $0 is UIPanGestureRecognizer
-                        && $0 !== sv?.panGestureRecognizer
-                }?.state.rawValue ?? -1
-            let wide = nav.homeWide ? 1 : 0
-            let tgtY = Int(rowFrameStore
-                .frames["sim-many-3"]?.midY ?? -1)
-            return "scrolldisc snap tick=\(tick)"
-                + " phase=\(phase)"
-                + " svOff=\(Int(off))"
-                + " svCH=\(Int(sv?.contentSize.height ?? -1))"
-                + " pan=\(pan)"
-                + " panEn=\(panEn)"
-                + " scrollEn=\(scrollEn)"
-                + " recN=\(recN)"
-                + " hPan=\(hPan)"
-                + " scrollOff=\(Int(nav.scroll.offset))"
-                + " tgtY=\(tgtY)"
-                + " wide=\(wide)"
-                + " form=\(duo.homeForm.rawValue)"
-        }
-        func poll() {
-            DispatchQueue.main.asyncAfter(
-                deadline: .now() + 0.1) { [self] in
-                tick += 1
-                let sv = largestSV()
-                let off = sv?.contentOffset.y
-                    ?? -9999
-                let pan = sv?.panGestureRecognizer
-                    .state.rawValue ?? -1
-                if phase == "A" {
-                    if tick > 30, off > -9000 {
-                        aMin = min(aMin, off)
-                        aMax = max(aMax, off)
-                    }
-                    if pan == 1 || pan == 2 {
-                        panSeenA = 1
-                    }
-                    if !publishedA, tick > 40,
-                       nav.homeWide,
-                       let f = rowFrameStore
-                           .frames["sim-many-3"] {
-                        publishedA = true
-                        let win = UIApplication
-                            .shared.windows.first(
-                                where: {
-                                    $0.isKeyWindow
-                                })?.bounds ?? .zero
-                        lines.append(
-                            "scrolldisc phaseA"
-                            + " x=\(Int(f.midX))"
-                            + " y=\(Int(f.midY))"
-                            + " winW=\(Int(win.width))"
-                            + " winH=\(Int(win.height))")
-                        flush()
-                    }
-                    if tick >= 450 {
-                        phase = "B"
-                        lines.append(
-                            "scrolldisc phaseB"
-                            + " aExcursion="
-                            + "\(excursion(aMin, aMax))"
-                            + " panSeenA=\(panSeenA)")
-                        flush()
-                    }
-                } else if phase == "B" {
-                    if tick == 470, let sv {
-                        progBefore = off
-                        sv.setContentOffset(
-                            CGPoint(x: 0,
-                                    y: off + 200),
-                            animated: false)
-                        lines.append(
-                            "scrolldisc progset"
-                            + " before=\(Int(off))")
-                        flush()
-                    }
-                    if tick == 500 {
-                        progAfter = off
-                        phase = "C"
-                        lines.append(
-                            "scrolldisc phaseC"
-                            + " progDelta="
-                            + "\(Int(progAfter - progBefore))")
-                        flush()
-                        if let ws = UIApplication
-                            .shared.connectedScenes
-                            .compactMap({
-                                $0 as? UIWindowScene
-                            }).first {
-                            ws.requestGeometryUpdate(
-                                .iOS(interfaceOrientations:
-                                        .portrait)) { _ in }
-                        }
-                    }
-                } else {
-                    if publishedC,
-                       tick > cPublishTick + 40,
-                       off > -9000 {
-                        cMin = min(cMin, off)
-                        cMax = max(cMax, off)
-                    }
-                    if pan == 1 || pan == 2 {
-                        panSeenC = 1
-                    }
-                    if !publishedC, !nav.homeWide {
-                        publishedC = true
-                        cPublishTick = tick
-                        let win = UIApplication
-                            .shared.windows.first(
-                                where: {
-                                    $0.isKeyWindow
-                                })?.bounds ?? .zero
-                        lines.append(
-                            "scrolldisc targetC"
-                            + " winW=\(Int(win.width))"
-                            + " winH=\(Int(win.height))")
-                        flush()
-                    }
-                    if tick >= 950 {
-                        lines.append(
-                            "scrolldisc verdict"
-                            + " gridHidExcursion="
-                            + "\(excursion(aMin, aMax))"
-                            + " gridPanSeen=\(panSeenA)"
-                            + " progDelta="
-                            + "\(Int(progAfter - progBefore))"
-                            + " listHidExcursion="
-                            + "\(excursion(cMin, cMax))"
-                            + " listPanSeen=\(panSeenC)")
-                        lines.append(snap())
-                        flush(done: true)
-                        return
-                    }
-                }
-                let s = snap()
-                if tick % 5 == 0, s != lastSnap {
-                    lines.append(s)
-                    lastSnap = s
-                    flush()
-                }
-                poll()
-            }
-        }
-        poll()
-    }
-
 }
 #endif

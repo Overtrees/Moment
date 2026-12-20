@@ -704,6 +704,7 @@ extension ListView {
             rowRegistryStore.owners[id] = nil
         }
         rowFrameStore.frames[id] = nil
+        rowFrameStore.liveTokens[id] = nil
     }
 
     /// home.sublist 条目构造（fix_scenario_
