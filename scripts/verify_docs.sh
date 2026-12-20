@@ -20,11 +20,11 @@
 #     存在；不得有高于现行版本的 release 报告。
 #     工作树内先行供构建/冒烟，bump 的提交必须与该版
 #     docs/archive/ci-gates/fix_ci_rustweb.md）。
-#     正文见 DEVELOPMENT.md 第七章）：元信息分两形态——
-#     （状态【…】+ 适用端【…】）；用户向五份（README
-#     双版 + docs/user 三小页）不得有头置块、全文不得
-#     不得有 H4 以下标题；现行层中状态为现行的长文
-#     docs/reports 与 docs/archive 每份文档头 6 行内须
+#     正文见 DEVELOPMENT.md 第七章）：现行层不设头置
+#     元信息与节级核对行（残留即红）；用户向文档
+#     全文不得有状态行；不得有 H4 以下标题；现行层
+#     长文须有本文目录；docs/reports 与 docs/archive
+#     每份文档头 6 行内须有状态标注。
 # 不可机械判定面（如「文档不得逐字引用用户原话」属
 set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -443,7 +443,8 @@ for rel in CUR_LAYER:
                 f"形态二应无状态行）")
             u_bad = True
         if FOOT_CN.search(t) or FOOT_EN.search(t) \
-                or "文档状态" in t or "Document status" in t:
+                or "文档状态" in t or "Document status" in t \
+                or re.search(r"本节核对：\d{4}-\d{2}-\d{2}", t):
             struct_bad.append(
                 f"{rel}（用户向文档残留状态行，"
                 f"形态二应无状态行）")
@@ -452,16 +453,25 @@ for rel in CUR_LAYER:
             n_nostat += 1
             stat_val = "现行"
     else:
-        # 头置元信息块须在首个 H2 之前（门面 README 的 HTML
-        # 头较长，不按固定行数窗口判）
+        # 不设头置元信息（规范 7.1，2026-12-20 改判）：
+        # 首个 H2 前不得有元信息块/状态行，全文不得有
+        # 节级核对行；定位与事实源在正文首节一句
         head = t.split("\n## ", 1)[0]
-        mstat = re.search(r"状态【(现行|证据|归档)】", head)
-        if "文档元信息" in head and mstat \
-                and "适用端【" in head:
+        m_bad = False
+        if "文档元信息" in head or re.search(
+                r"状态【(现行|证据|归档)】", head):
+            struct_bad.append(
+                f"{rel}（残留头置元信息块，规范 7.1 "
+                f"不设头置元信息）")
+            m_bad = True
+        if re.search(r"本节核对：\d{4}-\d{2}-\d{2}", t):
+            struct_bad.append(
+                f"{rel}（残留节级核对行，规范 7.1 "
+                f"不设节级核对行）")
+            m_bad = True
+        if not m_bad:
             n_meta += 1
-            stat_val = mstat.group(1)
-        else:
-            struct_bad.append(f"{rel}（文档头元信息缺失或不全）")
+            stat_val = "现行"
     if rel not in H4_EXEMPT and any(
             l.startswith("####") for l in lines):
         struct_bad.append(f"{rel}（存在 H4 以下标题，规范上限 H3）")
@@ -489,7 +499,8 @@ if struct_bad:
         print(f"✗ 文档结构：…另有 {len(struct_bad) - 40} 项")
     fail = True
 else:
-    print(f"✓ 文档结构：现行层 {n_meta} 份头置元信息齐全、"
+    print(f"✓ 文档结构：现行层 {n_meta} 份无头置元信息与"
+          f"节级核对行残留、"
           f"用户向 {n_nostat} 份无状态行合规、"
           f"标题层级合规、长文目录齐全；"
           f"证据/归档层 {n_evi_ok}/{n_evi} "
@@ -605,13 +616,11 @@ else:
 #     DEVELOPMENT 第〇章索引区不入扫描（只含名称与
 #     指针）。不入表：判据标识词（LIVE == ARCHIVE
 #     为判据名、非规则句重述）与日志字面量。
-#  ② CONTEXT 新鲜度：元信息「最近核对」与 CHANGELOG
+#  ② CONTEXT 新鲜度：当前状态节标题日期与 CHANGELOG
 #     最新里程碑日期差 >2 天（CHANGELOG 已更新而
 #     CONTEXT 未跟）判红；CONTEXT「现行包」版本/build
 #     与构建版本串不一致判红（版本事实机器对账，
-#     不靠日期推断）；每 H2 节须有节级核对行
-#     （> 本节核对：YYYY-MM-DD，节首 4 行内），且
-#     元信息日期须等于最新节级日期。
+#     不靠日期推断）。不设节级核对行。
 #  ③ WORKFLOW §8 教训指针：8.x 每节头部（标题后
 #     4 行内）须有「> 教训指针：」行；引用
 #     DEVELOPMENT 第六章者，所引节号（6.x）与条号
@@ -722,18 +731,18 @@ for key, (rel, text) in D7_DOCS.items():
 # ② CONTEXT 新鲜度
 def _d7_date(s):
     return datetime.date.fromisoformat(s)
-m_ctx = re.search(r"最近核对 (\d{4}-\d{2}-\d{2})", ctx_text)
+m_ctx = re.search(r"## 当前状态（(\d{4}-\d{2}-\d{2})）", ctx_text)
 cl_dates = re.findall(r"^### (\d{4}-\d{2}-\d{2})",
                       texts[ROOT / "CHANGELOG.md"], re.M)
 if not m_ctx:
-    d7_bad.append("CONTEXT.md 元信息缺「最近核对」日期")
+    d7_bad.append("CONTEXT.md 缺「## 当前状态（YYYY-MM-DD）」节标题日期")
 elif not cl_dates:
     d7_bad.append("CHANGELOG.md 无里程碑日期，D7② 日期对账无据")
 else:
     gap = (_d7_date(max(cl_dates)) - _d7_date(m_ctx.group(1))).days
     if gap > 2:
         d7_bad.append(
-            f"CONTEXT.md 最近核对 {m_ctx.group(1)} 落后 "
+            f"CONTEXT.md 当前状态节日期 {m_ctx.group(1)} 落后 "
             f"CHANGELOG 最新里程碑 {max(cl_dates)} 共 {gap} 天"
             f"（>2）：现行状态节须同步后刷新核对日期")
 m_pkg = re.search(r"现行包 (\d+)\.(\d+)\.(\d+)(?:/(\d+))?",
@@ -757,29 +766,6 @@ elif cur:
         d7_bad.append(
             f"CONTEXT.md 现行包 build {m_pkg.group(4)} 与"
             f"构建 CFBundleVersion {cur_build} 不一致")
-ctx_lines = ctx_text.splitlines()
-sec_dates = []
-for i, line in enumerate(ctx_lines):
-    if line.startswith("## "):
-        found = None
-        for j in range(i + 1, min(i + 5, len(ctx_lines))):
-            ms = re.match(r"^> 本节核对：(\d{4}-\d{2}-\d{2})",
-                          ctx_lines[j])
-            if ms:
-                found = ms.group(1)
-                break
-        if found:
-            sec_dates.append(found)
-        else:
-            d7_bad.append(
-                f"CONTEXT.md 节「{line[3:].strip()}」缺节级"
-                f"核对行（节首 4 行内须有「> 本节核对："
-                f"YYYY-MM-DD」）")
-if m_ctx and sec_dates and max(sec_dates) != m_ctx.group(1):
-    d7_bad.append(
-        f"CONTEXT.md 元信息最近核对 {m_ctx.group(1)} 与最新"
-        f"节级核对 {max(sec_dates)} 不等：元信息日期须"
-        f"等于最新节级日期")
 # ③ WORKFLOW §8 教训指针
 ch6 = dev_text.split("## 六、", 1)[1].split("\n## 七、", 1)[0]
 ch6_secs = set(re.findall(r"^### (6\.\d+)", ch6, re.M))
@@ -841,8 +827,7 @@ if d7_bad:
 else:
     print(f"✓ 单源分工对账：现行文档无纪律正文式重述"
           f"（特征短语 {len(D7_PHRASES)} 条，带编号引用豁免）、"
-          f"CONTEXT 核对日期与版本对账一致（节级核对 "
-          f"{len(sec_dates)} 节）、§8 教训指针 {d7_ptr} 节"
+          f"CONTEXT 状态节日期与版本对账一致、§8 教训指针 {d7_ptr} 节"
           f"齐全（无教训沉淀 {d7_ptr_none} 节）")
 
 # --- D8) 报告结论状态头注（2026-12-19 文档单源批立） ---

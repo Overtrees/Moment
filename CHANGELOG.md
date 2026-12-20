@@ -1,10 +1,6 @@
 # Changelog
 
-> **文档元信息**：状态【现行】· 适用端【双端】· 最近核对 2026-12-19
-> 定位：版本账：双端生产里程碑与原版版本史；逐版细节查 release 报告。
-> 事实源：版本里程碑以本文为准；现行状态（现行包、
-> 生产戳）以 `CONTEXT.md` 为准，本文不记现行状态。
-> 更新触发：每次发版或生产部署后。
+版本账：双端生产里程碑与原版版本史，逐版细节查 release 报告；现行状态以 `CONTEXT.md` 为准，本文不记现行状态。每次发版或生产部署后更新。
 
 
 > **文档导航**：[文档总索引](./docs/DOCS.md) · [CONTEXT.md](./CONTEXT.md) · [ARCHITECTURE.md](./ARCHITECTURE.md) · [DEVELOPMENT.md](./DEVELOPMENT.md) · [DESIGN.md](./DESIGN.md) · [CHANGELOG.md](./CHANGELOG.md)
