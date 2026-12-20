@@ -2515,9 +2515,13 @@ jobs:
               # 折叠 diaglog 中心门（NL 时序族）失败会中止本设备段，
               # 取图先行不改变任何门禁序位与判定，后段展开审计照常。
               bounded 120 hinge -d "$udid" open || echo "hinge open failed (ca shots)"; sleep 4
+              # home 景不导航（冷启恢复编辑座位）：先经 home-grid-cols 回首页再拍
+              relaunch "$udid" home-grid-cols
               relaunch "$udid" home; shot "$udid" sim-duo-unfolded-land-home.png 3
               relaunch "$udid" subpage-settings; shot "$udid" sim-duo-unfolded-land-subpage-settings.png 3
               relaunch "$udid" readme-gestures; shot "$udid" sim-duo-unfolded-land-gestures.png 3
+              # 音乐卡 meta 联网抓取单卡偶发失败：双轮 relaunch，第二轮失败卡重抓
+              relaunch "$udid" readme-music
               relaunch "$udid" readme-music; shot "$udid" sim-duo-unfolded-land-editor-music.png 3
               relaunch "$udid" readme-studio; shot "$udid" sim-duo-unfolded-land-editor-studio.png 3
               bounded 60 hinge -d "$udid" close || true; sleep 2
