@@ -24,6 +24,16 @@ Paste a music link and it becomes a card — the first of many small, thoughtful
 
 > Moment comes in two versions: the **Web app** ([canopies-moment.pages.dev](https://canopies-moment.pages.dev) — nothing to install) and a **native iOS app** for iPhone / iPad (iOS 17 and later).
 
+**本文目录 (Contents)**:
+
+- [What problem does it solve?](#what-problem-does-it-solve)
+- [Start here](#start-here)
+- [Features you'll use daily](#features-youll-use-daily)
+- [How it differs from typical note apps](#how-it-differs-from-typical-note-apps)
+- [Screenshots](#screenshots)
+- [Privacy](#privacy)
+- [For developers](#for-developers)
+
 ## What problem does it solve?
 
 - 🚇 An idea hits you on the subway and you want it down *now*
@@ -152,7 +162,7 @@ Captured on 2026-12-20: Web from the production build (`62e4449dcc`), iOS from t
 </details>
 
 <details>
-<summary>iOS Duo (7 scenes)</summary>
+<summary>iOS Duo (6 scenes)</summary>
 
 **Folded home (light / dark)**
 
@@ -165,10 +175,6 @@ Captured on 2026-12-20: Web from the production build (`62e4449dcc`), iOS from t
 **Unfolded home (landscape)**
 
 ![Duo unfolded home, landscape](./screenshots/duo-unfolded-home.jpg?v=20261220)
-
-**Unfolded editor — Balcony Garden Journal (portrait)**
-
-<p><img src="./screenshots/duo-unfolded-editor-studio.jpg?v=20261220" width="520" alt="Duo unfolded editor, portrait"></p>
 
 **Unfolded editor — Balcony Garden Journal (landscape)**
 

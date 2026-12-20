@@ -24,6 +24,16 @@
 
 「此刻」有两个版本：**Web 版**（[canopies-moment.pages.dev](https://canopies-moment.pages.dev)，不用安装）与 **iOS 版**（iPhone / iPad 上的原生应用，iOS 17 及以上）。
 
+**本文目录**：
+
+- [这个 App 想解决什么问题](#这个-app-想解决什么问题)
+- [先看这几页](#先看这几页)
+- [日常会用到的功能](#日常会用到的功能)
+- [和常见笔记工具不一样的地方](#和常见笔记工具不一样的地方)
+- [界面预览](#界面预览)
+- [隐私](#隐私)
+- [开发者向](#开发者向)
+
 ## 这个 App 想解决什么问题
 
 - 🚇 地铁上突然想到一个点子，想马上记下
@@ -156,7 +166,7 @@ $$
 </details>
 
 <details>
-<summary>iOS Duo（7 个场景）</summary>
+<summary>iOS Duo（6 个场景）</summary>
 
 **折叠态首页（浅色 / 深色）**
 
@@ -169,10 +179,6 @@ $$
 **展开态首页（横屏）**
 
 ![Duo 展开态首页横屏](./screenshots/duo-unfolded-home.jpg?v=20261220)
-
-**展开态编辑页《阳台小花园手记》（竖屏）**
-
-<p><img src="./screenshots/duo-unfolded-editor-studio.jpg?v=20261220" width="520" alt="Duo 展开态编辑页竖屏"></p>
 
 **展开态编辑页《阳台小花园手记》（横屏）**
 
