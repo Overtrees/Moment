@@ -128,8 +128,7 @@ extension ListView {
                     openSearchRotateScene()
                 case "atom-all", "atom-all-b":
                     openAtomAllScene(partB: scene.hasSuffix("-b"))
-                case "recycle", "recycle-select",
-                     "recycle-confirm":
+                case "recycle", "recycle-select", "recycle-confirm":
                     for m in library.memos.prefix(2) { library.softRemove(m) }; openSubpageSettingsScene()
                 case "subpage-settings":
                     openSubpageSettingsScene()

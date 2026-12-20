@@ -419,8 +419,7 @@ struct SettingsView: View {
         // 不编入）：scene=recycle 时预置回收子页路由。
         init() {
             switch SimScene.current {
-            case "recycle", "recycle-select",
-                 "recycle-confirm": route = .recycle
+            case "recycle", "recycle-select", "recycle-confirm": route = .recycle
             case "settings-permissions": route = .permissions
             case "settings-backup", "settings-backup-export",
                  "settings-backup-export-dark": route = .backup
