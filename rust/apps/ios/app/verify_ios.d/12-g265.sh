@@ -1,5 +1,5 @@
 # verify_ios 分段 12：组 [265]（B5 包内核对机器门）。
-echo "[265] 包内核对机器门（B5，2026-12-17 用户批准纳入：R56 三项对账机器化——Info.plist 版本/build 与版本源一致、FFI parity 产物面复核、所称机制标记串在包/退役串零命中；标记串以现行 release 报告「包内核对账」登记为准（登记册 docs/REGISTRY_CHECKLIST.md #11），本组归 ARTIFACT 类只在组版全量 verify 跑。负对照：改报告标记串/改版本源串/退役串回潮任一即红）"
+echo "[265] 包内核对机器门（B5，2026-12-17 用户批准纳入：R56 三项对账机器化——Info.plist 版本/build 与版本源一致、FFI parity 产物面复核、所称机制标记串在包/退役串零命中；标记串以版本合并文档现行「X.Y.Z 出包账」节登记为准（登记册 docs/REGISTRY_CHECKLIST.md #11），本组归 ARTIFACT 类只在组版全量 verify 跑。负对照：改报告标记串/改版本源串/退役串回潮任一即红）"
 # 版本源（与 [1] 同取材面：$SH 合读面 CFBundle 两串）。
 v265_src=$(grep -o 'CFBundleShortVersionString</key><string>[^<]*' "$SH" | sed 's/.*<string>//')
 b265_src=$(grep -o 'CFBundleVersion</key><string>[^<]*' "$SH" | sed 's/.*<string>//')
@@ -64,22 +64,26 @@ else
   bad "FFI parity 靶缺失：build/Moment.unstripped 侧档不在（剥后产物无符号面不可判，先重新构建）"
 fi
 # 腿三：所称机制标记串在包 + 退役串零命中。登记面 =
-# 现行 release 报告「包内核对账」节两清单（在包标记串 /
-# 零命中标记串，逐行 - `串`）；节缺失或在包清单为空即红
-# （登记缺失不静默放行）。判据 = 产物二进制字节面定串
-# 命中（消费方口径：剥后字符串面仍在，188 包实证）。
+# 现行版本合并文档「## X.Y.Z 出包账」节内两清单（在包
+# 标记串 / 零命中标记串，逐行 - `串`；2026-12-20 线 BD
+# 改判：release_X.Y.Z.md 单文件退役、登记随版本节）；
+# 节缺失或在包清单为空即红（登记缺失不静默放行）。
+# 判据 = 产物二进制字节面定串命中（消费方口径：剥后
+# 字符串面仍在，188 包实证）。
+v265_mm=$(echo "$v265_src" | cut -d. -f1,2)
 mark265=$(python3 - "$BIN265" \
-  "../../../../docs/reports/release_${v265_src}.md" <<'PYEOF'
+  "../../../../docs/reports/v${v265_mm}.md" "$v265_src" <<'PYEOF'
 import re, sys
-bin_path, rep_path = sys.argv[1], sys.argv[2]
+bin_path, rep_path, ver = sys.argv[1], sys.argv[2], sys.argv[3]
 try:
     rep = open(rep_path, encoding="utf-8").read()
 except OSError:
-    print(f"release 报告缺失：{rep_path}")
+    print(f"版本合并文档缺失：{rep_path}")
     sys.exit(0)
-m = re.search(r"^## 包内核对账.*?(?=^## |\Z)", rep, re.M | re.S)
+m = re.search(r"^## " + re.escape(ver) + r" 出包账.*?(?=^## |\Z)",
+              rep, re.M | re.S)
 if not m:
-    print("release 报告缺「## 包内核对账」登记节（B5 登记面）")
+    print(f"版本合并文档缺「## {ver} 出包账」登记节（B5 登记面）")
     sys.exit(0)
 sec = m.group(0)
 def entries(label):
@@ -108,7 +112,7 @@ print("；".join(bad))
 PYEOF
 )
 if [ -z "$mark265" ]; then
-  ok "所称机制标记串在包、退役串零命中（release_${v265_src}.md 登记清单全过）"
+  ok "所称机制标记串在包、退役串零命中（v${v265_mm}.md ${v265_src} 出包账登记清单全过）"
 else
   bad "包内标记串核对失败：$mark265"
 fi
