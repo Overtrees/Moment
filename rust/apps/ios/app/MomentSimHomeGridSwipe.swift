@@ -240,6 +240,15 @@ extension ListView {
                 + " fkeys="
                 + rowFrameStore.frames.keys
                     .sorted().joined(separator: ",")
+                + " txt="
+                + (groups.first(where: {
+                    $0.texts.contains {
+                        $0.id == "sim-many-0"
+                    }
+                })?.texts.map(\.id)
+                    .joined(separator: ",") ?? "nog")
+                + " exp="
+                + "\(nav.expandedKeys.sorted().joined(separator: ","))"
                 + " pin0=\(m0?.pinned == true ? 1 : 0)"
                 + " alive1=\(alive1 ? 1 : 0)"
                 + " alive2=\(alive2 ? 1 : 0)"
@@ -363,8 +372,6 @@ extension ListView {
                 // 折叠后仅首卡有活帧——发布前以
                 // 活帧认首卡，帧缺则换认。
                 if phase >= 11, !published,
-                   rowFrameStore.frames[ghostHeadId]
-                       == nil,
                    let g = groups.first(where: {
                        $0.texts.contains {
                            $0.id == "sim-many-0"
@@ -373,7 +380,7 @@ extension ListView {
                    let h = g.texts.first(where: {
                        rowFrameStore.frames[$0.id]
                            != nil
-                   }) {
+                   }), h.id != ghostHeadId {
                     ghostHeadId = h.id
                     stable = 0
                     lastFrame = nil
