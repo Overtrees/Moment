@@ -170,7 +170,7 @@ need("GRIDSWIPE-7 scene-gate", all(k in scenes for k in ['"home-grid-swipe"', '"
 build = ""
 for f in sorted(glob.glob("build-app2.d/*.sh")):
     build += open(f, encoding="utf-8", errors="ignore").read()
-need("GRIDSWIPE-8 build-register", build.count("MomentHomeGridSwipe.swift") == 271 and '-primary-file "$HERE/MomentHomeGridSwipe.swift"' in build and '"$OUT/gridswipe.o"' in build)
+need("GRIDSWIPE-8 build-register", build.count("MomentHomeGridSwipe.swift") == 272 and '-primary-file "$HERE/MomentHomeGridSwipe.swift"' in build and '"$OUT/gridswipe.o"' in build)
 need("GRIDSWIPE-9 action-singlepoint", "closeReveal()\n                    onPin()" in ms and "closeReveal()\n                    onDelete()" in ms and "softRemove" not in src.get("MomentHomeGridSwipe.swift", ""))
 # 10 轴向取消残留复位单点 + 定轴 L1 决策行（线 V 判别账 P1/P2）
 need("GRIDSWIPE-10 axis-reset-diag", "HOME grid swipe axis=1" in ms and "HOME grid swipe axis=2" in ms and ms.count("axisLogged = false") >= 2 and "axis2Logged = false" in ms)

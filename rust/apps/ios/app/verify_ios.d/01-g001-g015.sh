@@ -929,6 +929,8 @@ FILE_EXEMPT = {"MomentBridgeUITest.swift",
                # SZ216 拆分（2026-12-19 合流）：已有笔记混排景分册自 MomentSimNext 迁出，sim 夹具字面量面同性质豁免随迁
                "MomentSimExistingBlock.swift",
                "MomentSimCaretEnter.swift",
+               # 线BM SZ216 拆分（2026-12-20）：caret-anchor 景分册自 MomentSimCaretEnter 迁出，sim 夹具字面量面同性质豁免随迁
+               "MomentSimCaretAnchor.swift",
                # SZ216 拆分（合流 1.3.7/187）：kb 避让景/真斜杠景分册同性质豁免随迁
                "MomentSimKbAvoid.swift",
                "MomentSimKbSlashInsert.swift",
@@ -1319,7 +1321,7 @@ for code, want in exp.items():
 sh_lines = pathlib.Path(sys.argv[2]).read_text(
     encoding="utf-8").splitlines()
 if sum(1 for ln in sh_lines
-       if "MomentSettingsAdvanced.swift" in ln) != 271:  # fix_release191 SZ216拆MomentBridgeExportProbeHeader入册增一遍 266→267；fix_release191 SZ216拆MomentExportSharePreview入册增一遍 265→266；fix_release191 SZ216拆MomentBridgeExportFailProbe入册增一遍 264→265；fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册增一遍 260→261；线W入册 MomentSimKbEmptyTail+MomentSimWatchdog+MomentLibraryWatchdog+MomentEditorRunLayoutFill 251→255；SZ216拆MomentSimBgColorHold入册 250→251；SZ216拆MomentSimKbSlashInsert入册 249→250；线N入册 MomentSimBgPopFlush+MomentEditorBg 247→249；合流 1.3.8 SZ216 拆 MomentHomeGridEmpty+线M MomentSimHomeGrid 入册 233→235（此前自验批入册 232→233）
+       if "MomentSettingsAdvanced.swift" in ln) != 272:  # 线BM SZ216拆MomentSimCaretAnchor入册增一遍 271→272；fix_release191 SZ216拆MomentBridgeExportProbeHeader入册增一遍 266→267；fix_release191 SZ216拆MomentExportSharePreview入册增一遍 265→266；fix_release191 SZ216拆MomentBridgeExportFailProbe入册增一遍 264→265；fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册增一遍 260→261；线W入册 MomentSimKbEmptyTail+MomentSimWatchdog+MomentLibraryWatchdog+MomentEditorRunLayoutFill 251→255；SZ216拆MomentSimBgColorHold入册 250→251；SZ216拆MomentSimKbSlashInsert入册 249→250；线N入册 MomentSimBgPopFlush+MomentEditorBg 247→249；合流 1.3.8 SZ216 拆 MomentHomeGridEmpty+线M MomentSimHomeGrid 入册 233→235（此前自验批入册 232→233）
     ok = False
 if sum(1 for ln in sh_lines
        if '"$OUT/settings_advanced.o"' in ln) != 2:

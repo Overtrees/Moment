@@ -130,6 +130,7 @@ enum DiagCoverage {
                     "MomentSimNext.swift",
                     "MomentSimExistingBlock.swift",
                     "MomentSimCaretEnter.swift",
+                    "MomentSimCaretAnchor.swift",
                     "MomentSimKbAvoid.swift",
                     "MomentSimKbEmptyTail.swift",
                     "MomentSimKbSlashInsert.swift",
