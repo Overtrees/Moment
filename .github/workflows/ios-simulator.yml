@@ -754,7 +754,24 @@ jobs:
             wait_verify "gridswipe btnsize PASS" || return 1
             # 阶段 3 左滑删除
             wait_target target3 || return 1
-            swipe_lr 260 "" || { echo "GRIDSWIPE FAIL reveal3"; return 1; }
+            # 错卡揭示续试（线 BU2 合流定因）：
+            # 揭示 id 非 sim-many-1 时关揭示、
+            # 认重发 target3 续滑，不误删邻卡。
+            ok=0
+            for attempt in 1 2 3; do
+              swipe_lr 260 "" || { echo "GRIDSWIPE FAIL reveal3"; return 1; }
+              for i in $(seq 1 10); do grep -a -q "open id=sim-many-1" "$f" 2>/dev/null && { ok=1; break; }; sleep 2; done
+              [ "$ok" = "1" ] && break
+              tap_card
+              prev=$(grep -ac "gridswipe target3 " "$f" || true)
+              for i in $(seq 1 45); do c=$(grep -ac "gridswipe target3 " "$f" || true); [ "$c" -gt "$prev" ] && break; sleep 2; done
+              line=$(grep -a "gridswipe target3 " "$f" | tail -1 || true)
+              [ -n "$line" ] || break
+              TX=$(echo "$line" | sed -E 's/.* x=([0-9]+).*/\1/')
+              TY=$(echo "$line" | sed -E 's/.* y=([0-9]+).*/\1/')
+              echo "GRIDSWIPE delete retarget attempt=$attempt x=$TX y=$TY"
+            done
+            [ "$ok" = "1" ] || { echo "GRIDSWIPE FAIL reveal3-target"; cat "$f" || true; return 1; }
             tap_ax "删除|Delete" || return 1
             wait_verify "gridswipe delete PASS" || return 1
             # 阶段 4 长按多选
@@ -880,6 +897,7 @@ jobs:
               swipe_lr 340 "" 60 || { echo "GRIDSWIPE FAIL reveal10"; return 1; }
               for i in $(seq 1 15); do grep -a -q "gridswipe overdrag PASS" "$f" 2>/dev/null && { ok=1; break; }; sleep 2; done
               [ "$ok" = "1" ] && break
+              tap_card
               prev=$(grep -ac "gridswipe target10 " "$f" || true)
               for i in $(seq 1 45); do c=$(grep -ac "gridswipe target10 " "$f" || true); [ "$c" -gt "$prev" ] && break; sleep 2; done
               line=$(grep -a "gridswipe target10 " "$f" | tail -1 || true)

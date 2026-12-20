@@ -283,6 +283,7 @@ extension ListView {
         var open3AtB = -1
         var close2AtB = -1
         var open0At12 = -1
+        var retryReveal = ""
         var lastFrame: CGRect?
         var stable = 0
         var lastSnap = ""
@@ -439,6 +440,30 @@ extension ListView {
                         }
                     }
                 case 3:
+                    // 错卡揭示恢复（线 BU2 合流
+                    // 定因）：靶帧陈旧时左滑揭示邻
+                    // 卡，驱动认揭示 id 后关揭示、
+                    // 重读新靶续滑，不误删邻卡。
+                    // 揭示非目标卡即作废已发布靶
+                    // 按活帧重发 target3。
+                    if let rid = multiSelect
+                        .gridRevealId,
+                       rid != "sim-many-1",
+                       retryReveal != rid {
+                        retryReveal = rid
+                        published = false
+                        stable = 0
+                        lastFrame = nil
+                        lastKnown["sim-many-1"] = nil
+                        lines.append(
+                            "gridswipe deleteretry"
+                            + " reveal=" + rid)
+                        flush()
+                    }
+                    if multiSelect.gridRevealId
+                        == nil {
+                        retryReveal = ""
+                    }
                     if !alive1 {
                         advance(
                             "gridswipe delete PASS")
@@ -546,6 +571,27 @@ extension ListView {
                                 .sorted()
                                 .joined(separator: ","))
                         flush()
+                    }
+                    // 错卡揭示恢复：揭示非目标卡
+                    // 即作废靶重发（驱动关揭示后
+                    // 认新靶续滑），闩锁防刷行。
+                    if let rid = multiSelect
+                        .gridRevealId,
+                       rid != "sim-many-2",
+                       retryReveal != rid {
+                        retryReveal = rid
+                        published = false
+                        stable = 0
+                        lastFrame = nil
+                        lastKnown["sim-many-2"] = nil
+                        lines.append(
+                            "gridswipe overdragretry"
+                            + " reveal=" + rid)
+                        flush()
+                    }
+                    if multiSelect.gridRevealId
+                        == nil {
+                        retryReveal = ""
                     }
                     if hasCount("HOME grid swipe open"
                            + " id=sim-many-2") >= 2,
@@ -717,38 +763,16 @@ extension ListView {
                             && f.maxX <= win.width
                             && f.minY >= topBound
                             && f.maxY <= bottomBound)
-                    // 靶帧陈旧守卫（线 BU2 合流
-                    // 定因，阶段 10/11 同族）：注册
-                    // 帧中心已被另一卡活帧覆盖时，
-                    // 该帧为重排前陈旧注册（视图
-                    // 身份保留、帧未重发），认它发
-                    // 布会使驱动滑/按错卡。陈旧时
-                    // 不计稳定、不发布，等真帧重
-                    // 注册后稳定门再开。末知帧兜底
-                    // 的 staleFallback 只挡兜底路，
-                    // 此守卫补活帧路。
-                    let centerClaimed = rowFrameStore
-                        .frames.contains {
-                            $0.key != targetId()
-                                && $0.value.contains(
-                                    CGPoint(
-                                        x: f.midX,
-                                        y: f.midY))
-                        }
-                    if centerClaimed {
-                        if stable != 0
-                            || lastFrame != nil {
-                            DiagLog.shared.log(
-                                .info,
-                                "SIM gridswipe gate"
-                                + " stale phase="
-                                + "\(phase) id="
-                                + targetId()
-                                + " src=sim-gridswipe")
-                        }
-                        stable = 0
-                        lastFrame = nil
-                    } else if f == lastFrame {
+                    // 注（线 BU2 合流定因）：曾以
+                    // 「靶帧中心被邻卡活帧覆盖」挡
+                    // 发布防陈旧帧错卡，但离屏卡陈
+                    // 旧帧可恒占靶心（懒网格离屏格
+                    // 不实例化、帧不重发）致发布死
+                    // 锁（target3 实证）。错卡改由
+                    // 各阶段错卡恢复承接（阶段 3/10
+                    // 错揭示重发靶、阶段 11 错选退
+                    // 出重发），发布门不挡。
+                    if f == lastFrame {
                         stable += 1
                     } else {
                         stable = 0
