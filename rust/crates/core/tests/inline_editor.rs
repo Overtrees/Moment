@@ -178,6 +178,30 @@ fn code_with_backtick_upgrades_delimiter() {
 }
 
 #[test]
+fn code_with_backtick_run_uses_longer_delimiter() {
+    // 内含双反引号串：定界须三串，否则内串提前闭合、
+    // 文本错位（块兼容夹具 codeBlock 游程实证）。
+    let nodes = vec![text("let s = \"``\";", &["code"])];
+    assert_eq!(
+        inlines_to_editor_html(&nodes),
+        "```let s = &quot;``&quot;;```"
+    );
+    fixed_point(nodes.clone());
+    // 涂装版同口径：<code> 内文逐字保真、读回恒等。
+    let painted = inlines_to_editor_html_painted(&nodes);
+    assert_eq!(painted, "<code>let s = &quot;``&quot;;</code>\u{200b}");
+    literal_identity_painted(vec![plain("```let s = \"``\";```")]);
+    // 三反引号串内含：定界四串。
+    let nodes3 = vec![text("a```b", &["code"])];
+    assert_eq!(inlines_to_editor_html(&nodes3), "````a```b````");
+    fixed_point(nodes3);
+    // 纯反引号文本：定界长于内串且内衬空格往返恒等。
+    let nodes4 = vec![text("``", &["code"])];
+    assert_eq!(inlines_to_editor_html(&nodes4), "``` `` ```");
+    fixed_point(nodes4);
+}
+
+#[test]
 fn underline_rides_u_element_and_roundtrips() {
     let nodes = vec![plain("前"), text("线", &["underline"]), plain("后")];
     let html = inlines_to_editor_html(&nodes);

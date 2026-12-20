@@ -227,16 +227,27 @@ for (const bids of hits) {
   // 围栏类（代码/公式）编辑态显骨架行，跳变固有只量测登记；
   // 其余混合呈现类锁下块跳变≤16px。
   const fence = /```|\$\$/.test(after.text);
-  ok(`两态 ${bids} 下块跳变${fence ? '量测登记(围栏固有)' : '≤16px'}`,
-    fence || dNext === null || Math.abs(dNext) <= 16, `dh=${dh} dNext=${dNext}`);
-  // AL-5：点尾段提交回渲染
+  // 列表组逐行行高差累积：容差按组员数放宽（单块 16px
+  // 基准 + 每多一行 6px），锁量级不锁逐像素
+  const items = bids.split(',').length;
+  const tol = 16 + 6 * (items - 1);
+  ok(`两态 ${bids} 下块跳变${fence ? '量测登记(围栏固有)' : `≤${tol}px`}`,
+    fence || dNext === null || Math.abs(dNext) <= tol, `dh=${dh} dNext=${dNext}`);
+  // AL-5：点尾段提交回渲染（列表组提交后组员合并入首
+  // bid 的多行源，渲染认首 bid 命中 + 全文保真）
   await page.click('[data-bid="mx-m11"]').catch(() => {});
   await wait(500);
-  const backState = await page.evaluate((b) => ({
-    back: !!document.querySelector(`.md-hit[data-bids="${b}"]`),
-    hits: [...document.querySelectorAll('.editor-body .md-hit')].map((h) => h.dataset.bids),
-    src: document.querySelector('.editor-body [data-btype="mdsrc"]')?.dataset.bid || null,
-  }), bids);
+  const backState = await page.evaluate((b) => {
+    const first = b.split(',')[0];
+    const hit = [...document.querySelectorAll('.editor-body .md-hit')]
+      .find((h) => (h.dataset.bids || '').split(',').includes(first));
+    return {
+      back: !!hit && !document.querySelector('.editor-body [data-btype="mdsrc"]'),
+      hitText: hit ? hit.innerText.replace(/\n/g, '|') : null,
+      hits: [...document.querySelectorAll('.editor-body .md-hit')].map((h) => h.dataset.bids),
+      src: document.querySelector('.editor-body [data-btype="mdsrc"]')?.dataset.bid || null,
+    };
+  }, bids);
   L(`BISTATE back ${bids}`, JSON.stringify(backState));
   ok(`两态 ${bids} 焦点转移回渲染`, backState.back, JSON.stringify(backState));
 }

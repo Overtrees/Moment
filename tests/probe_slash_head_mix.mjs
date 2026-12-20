@@ -38,7 +38,11 @@ const state = () => page.evaluate(() => ({
     btype: e.dataset.btype || '',
     text: e.innerText.replace(/\n/g, '/'),
     atoms: [...e.querySelectorAll('span.mn-atom')]
-      .map((a) => a.className.replace('mn-atom ', '') + ':' + a.textContent),
+      .map((a) => {
+        let ty = a.className.replace('mn-atom ', '');
+        try { ty = JSON.parse(a.getAttribute('data-mn-atom')).type || ty; } catch (_) {}
+        return ty + ':' + a.textContent;
+      }),
   })),
   panel: document.querySelector('.slash-link-title')?.textContent || null,
   editor: document.querySelector('.mn-atom-editor')?.value ?? null,

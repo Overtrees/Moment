@@ -181,6 +181,31 @@ pub fn md_link_text(text: &str) -> String {
 /// Web 旧 md_wraps 不查空、调用方空文本早退不达，
 /// 归一取空回空）。原 Web md_wraps 与 iOS
 /// wrapMarks 双份归一至此。
+/// 代码跨度定界对（CommonMark 口径单源）：定界串长 =
+/// 文本内最长反引号串 + 1（内含双反引号时双定界会被
+/// 内串提前闭合、文本错位）；文本含反引号且首尾贴反
+/// 引号/空格时内衬一个空格，解析回读剥衬恒等。
+pub fn code_span_wraps(text: &str) -> (String, String) {
+    let mut longest = 0usize;
+    let mut run = 0usize;
+    for c in text.chars() {
+        if c == '`' {
+            run += 1;
+            longest = longest.max(run);
+        } else {
+            run = 0;
+        }
+    }
+    let delim = "`".repeat(longest + 1);
+    let pad = longest > 0
+        && (text.starts_with(['`', ' ']) || text.ends_with(['`', ' ']));
+    if pad {
+        (format!("{delim} "), format!(" {delim}"))
+    } else {
+        (delim.clone(), delim)
+    }
+}
+
 pub fn md_wrap_marks(
     text: &str,
     bold: bool,
@@ -232,20 +257,9 @@ pub fn md_wrap_marks(
         close.insert_str(0, "~~");
     }
     if code {
-        if text.contains('`') {
-            let pad = text.starts_with(['`', ' '])
-                || text.ends_with(['`', ' ']);
-            if pad {
-                open.push_str("`` ");
-                close.insert_str(0, " ``");
-            } else {
-                open.push_str("``");
-                close.insert_str(0, "``");
-            }
-        } else {
-            open.push('`');
-            close.insert(0, '`');
-        }
+        let (o, c) = code_span_wraps(text);
+        open.push_str(&o);
+        close.insert_str(0, &c);
     }
     format!("{open}{text}{close}")
 }
@@ -461,6 +475,16 @@ mod tests {
         assert_eq!(
             md_wrap_marks("a ", false, false, false, true),
             "`a `"
+        );
+        // 内含双反引号串：定界三串（双定界会被内串提前
+        // 闭合）；纯反引号文本定界长于内串并内衬空格。
+        assert_eq!(
+            md_wrap_marks("a``b", false, false, false, true),
+            "```a``b```"
+        );
+        assert_eq!(
+            md_wrap_marks("``", false, false, false, true),
+            "``` `` ```"
         );
         // 负对照：无标记原样、空文本回空（不产空包裹）。
         assert_eq!(md_wrap_marks("文", false, false, false, false), "文");

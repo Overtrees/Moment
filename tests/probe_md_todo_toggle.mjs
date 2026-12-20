@@ -10,10 +10,9 @@ const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbo
 const page = await (await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true })).newPage();
 const check = ok;
 
-await page.goto(url, { waitUntil: 'load' });
-await page.waitForSelector('.list-item', { timeout: 20000 });
-await page.click('.list-item:has-text("周末看展记录") .item-title-text');
-await page.waitForSelector('.detail .ed-line', { timeout: 8000 });
+// 深链直开种子篇（首页网格化后列表项形态不一，不认列表 DOM）
+await page.goto(url + '?open=demo_exhibit', { waitUntil: 'load' });
+await page.waitForSelector('.detail .ed-line', { timeout: 20000 });
 
 const caretToBlockEnd = async (bid) => {
   await page.evaluate((bid) => {
@@ -84,6 +83,7 @@ const measure = () => page.evaluate(() => {
     // +1.25(字形墨迹中心修正)；文本 range
     // 中心为字体 em 盒中心，与圆心差 ≤2。
     circleCenterY: cr.top + cr.height / 2 - lr.top,
+    textCenterY: tr.top + tr.height / 2 - lr.top,
     textRangeCenterY: rr ? rr.top + rr.height / 2 - lr.top : -1,
     transform: getComputedStyle(cb).transform,
   };
@@ -93,9 +93,10 @@ check('md task geometry = todo-row', !!m0 && Math.abs(m0.rowH - 34) < 0.6 &&
   Math.abs(m0.textX - 62) < 0.6 && Math.abs(m0.circleW - 22) < 0.6 &&
   Math.abs(m0.circleLeft - 17) < 0.6 && m0.slotW === 44 && !m0.checked);
 check('md task unchecked no strike', !!m0 && m0.deco === 'none');
+// 圆心锚文本行中心 +1.25 墨迹修正（相对关系锁行为；
+// Range 矩形中心随引擎字体 em 盒漂移，不作判据）
 check('md task circle anchors glyph center', !!m0 &&
-  Math.abs(m0.circleCenterY - 18.25) < 0.6 &&
-  Math.abs(m0.circleCenterY - m0.textRangeCenterY) <= 2 &&
+  Math.abs(m0.circleCenterY - m0.textCenterY - 1.25) <= 1 &&
   m0.transform !== 'none');
 
 const clickCheckbox = async () => {

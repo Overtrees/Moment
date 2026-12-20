@@ -71,7 +71,7 @@
   }
   // 块内 UTF-16 偏移（口径同 caretInfo：文本长度 + <br> 计 1）
   // → Range 端点 [node, off]
-  function rangePoint(el, off) {
+  function rangePoint(el, off, forStart) {
     let rem = Math.max(0, off);
     let lastText = null;
     const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
@@ -137,6 +137,26 @@
                 && /^(MARK|CODE|STRONG|EM|S|B|I|U|A)$/.test(outer.parentElement.tagName)
                 && outer === outer.parentElement.lastChild) {
               outer = outer.parentElement;
+            }
+            if (forStart) {
+              // 选区起点亲和入后文：落前一标记外边界会把
+              // 零宽锚与后一标记面整段包进选区，打字替换
+              // 时后一面被删、字被前一面吸入（混排矩阵
+              // 样式丢B 实证）。起点改落偏移处首个可见
+              // 文本节点（跳零宽锚节点）。
+              const w2 = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+              let m;
+              let past = false;
+              while ((m = w2.nextNode())) {
+                if (m === n) { past = true; continue; }
+                if (!past) continue;
+                const vis = m.textContent.replace(/\u200b/g, '');
+                if (vis.length > 0) {
+                  let raw = 0;
+                  while (raw < m.textContent.length && m.textContent[raw] === '\u200b') raw++;
+                  return [m, raw];
+                }
+              }
             }
             if (outer.parentNode) return caretAnchorAfterEl(outer);
           }

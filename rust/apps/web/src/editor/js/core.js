@@ -1266,16 +1266,49 @@
           + '）→ 套用落块级骨架不走原子 bid=' + el.dataset.bid);
       }
     }
-    // start/len 为源码坐标（slashDetect 以 innerText 计）：
-    // 经 rangePoint 单点换算端点再删区间——旧文本游走不
-    // 计 <br>，多行源码态内令牌在换行之后时删错位
-    // （fix_md_p0_fence_hr_20261207 同机制）。
+    // start/len 为 innerText/mdTextUpto 坐标（空原子计 0）：
+    // 删区间端点须同口径换算——rangePoint 坐标空原子计
+    // 1 格，两口径在空原子（divider 等）前错位一格，
+    // 令牌剥离删错字、'/' 残留（混排矩阵 divider×B 实证）。
+    // 按可见文本游走（文本节点计长、ZWSP 剥除、BR 计 1）
+    // 直接定位端点。
     const srcPos = srcOffsetOf(el, start);
     const total = (el.innerText || '').replace(/\n$/, '').length;
     const deleted = Math.max(0, Math.min(stripLen, total - start));
     if (deleted > 0) {
-      const [sn, so] = rangePoint(el, start);
-      const [en, eo] = rangePoint(el, start + deleted);
+      const textPoint = (off) => {
+        let rem = off;
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+        let n;
+        let last = null;
+        while ((n = walker.nextNode())) {
+          if (n.nodeType === 3) {
+            last = n;
+            const vis = n.textContent.replace(/\u200b/g, '');
+            if (rem < vis.length) {
+              let raw = 0;
+              let seen = 0;
+              while (raw < n.textContent.length && seen < rem) {
+                if (n.textContent[raw] !== '\u200b') seen++;
+                raw++;
+              }
+              return [n, raw];
+            }
+            if (rem === vis.length) {
+              let raw = n.textContent.length;
+              while (raw > 0 && n.textContent[raw - 1] === '\u200b') raw--;
+              return [n, raw];
+            }
+            rem -= vis.length;
+          } else if (n.tagName === 'BR') {
+            if (rem === 0) return [n.parentNode, [...n.parentNode.childNodes].indexOf(n)];
+            rem -= 1;
+          }
+        }
+        return last ? [last, last.textContent.length] : [el, 0];
+      };
+      const [sn, so] = textPoint(start);
+      const [en, eo] = textPoint(start + deleted);
       const range = document.createRange();
       range.setStart(sn, so);
       range.setEnd(en, eo);

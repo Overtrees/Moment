@@ -46,10 +46,14 @@ await page.waitForTimeout(700);
 
 const srcState = () => page.evaluate(() => {
   const src = document.querySelector('.editor-body [data-btype="mdsrc"]');
+  const panel = document.querySelector('.mn-atom-editor');
   const sel = window.getSelection();
   const r = sel && sel.rangeCount ? sel.getRangeAt(0) : null;
-  const inSrc = !!(src && r && src.contains(r.startContainer));
-  return { text: src ? src.innerText : null, inSrc,
+  // 原子项（quote）编辑态 = 子编辑面板，组字在面板内
+  const inSrc = panel
+    ? document.activeElement === panel
+    : !!(src && r && src.contains(r.startContainer));
+  return { text: panel ? panel.value : (src ? src.innerText : null), inSrc,
     activeBid: document.activeElement?.dataset?.bid || null };
 });
 
@@ -106,7 +110,8 @@ for (const act of ['heading1', 'heading2', 'heading3', 'quote']) {
   await page.waitForTimeout(600);
   const rendered = await page.evaluate(() => {
     const hits = [...document.querySelectorAll('.editor-body .md-hit')];
-    const el = hits[hits.length - 1];
+    const el = hits[hits.length - 1]
+      || document.querySelector('.editor-body .mn-atom-quote');
     if (!el) return null;
     const child = el.firstElementChild || el;
     const b = child.getBoundingClientRect();

@@ -18,9 +18,9 @@ const ACTS = (process.env.ACTS ? process.env.ACTS.split(',') : ['heading1','head
   'divider','bold','italic','highlight','hashtag','codeBlock','bulletList',
   'numberList','callout','link','code','strikethrough','formula','mathBlock']);
 const FIXTURE = ACTS.map((a) => ({
-  id: 'mc-' + a, title: 'mc-' + a, pinned: false,
+  id: 'mc-' + a + 'x', title: 'mc-' + a + 'x', pinned: false,
   createdAt: TS, updatedAt: TS,
-  doc: [para('mc-' + a + '-label', '标签段'), para('mc-' + a + '-tail', '')],
+  doc: [para('mc-' + a + 'x-label', '标签段'), para('mc-' + a + 'x-tail', '')],
 }));
 const fixtureZip = zipStore([
   { name: 'memos.json', data: JSON.stringify({ version: 2, exportedAt: TS, memos: FIXTURE, avatars: {} }) },
@@ -78,6 +78,11 @@ const snap = () => page.evaluate(() => {
     caret,
     selText: sel && sel.rangeCount ? sel.getRangeAt(0).toString() : null,
     hits: [...document.querySelectorAll('.editor-body .md-hit')].map((e) => e.textContent.trim().slice(0, 20)),
+    panel: document.querySelector('.mn-atom-editor')?.value ?? null,
+    atoms: [...document.querySelectorAll('.editor-body span.mn-atom')].map((e) => {
+      try { return JSON.parse(e.getAttribute('data-mn-atom')).type; } catch (_) { return '?'; }
+    }),
+    links: [...document.querySelectorAll('.editor-body a')].map((a) => a.getAttribute('href')),
     hr: !!document.querySelector('.editor-body hr'),
     bodyText: body ? body.innerText.replace(/\n+/g, '|').slice(0, 120) : null,
     diag,
@@ -86,11 +91,11 @@ const snap = () => page.evaluate(() => {
 });
 
 for (const act of ACTS) {
-  await page.goto(base + '?open=mc-' + act, { waitUntil: 'load' });
-  await page.waitForSelector(`[data-bid="mc-${act}-label"]`, { timeout: 30000 });
+  await page.goto(base + '?open=mc-' + act + 'x', { waitUntil: 'load' });
+  await page.waitForSelector(`[data-bid="mc-${act}x-label"]`, { timeout: 30000 });
   await page.waitForFunction(() => !document.querySelector('#mn-splash'), null, { timeout: 30000 });
   await page.waitForTimeout(700);
-  await page.click(`[data-bid="mc-${act}-label"]`);
+  await page.click(`[data-bid="mc-${act}x-label"]`);
   await page.waitForTimeout(400);
   await page.keyboard.press('End');
   await page.keyboard.press('Enter');
@@ -108,8 +113,10 @@ for (const act of ACTS) {
   await page.waitForTimeout(900);
   const s1 = await snap();
   console.log('ACT', act, JSON.stringify(s1));
-  if (act === 'quote') ok('空骨架引用即挂 md-edit-quote（无中途跳变）', (s1.cls||'').includes('md-edit-quote'), s1.cls);
-  if (act === 'codeBlock') ok('空围栏即挂 md-edit-code', (s1.cls||'').includes('md-edit-code'), s1.cls);
+  if (act === 'quote') ok('空段引用即产原子开面板（无中途跳变）',
+    s1.atoms.includes('quote') && s1.panel !== null && !s1.src, JSON.stringify({ atoms: s1.atoms, panel: s1.panel }));
+  if (act === 'codeBlock') ok('空段代码即产原子开面板',
+    s1.atoms.includes('codeBlock') && s1.panel !== null && !s1.src, JSON.stringify({ atoms: s1.atoms, panel: s1.panel }));
   if (act === 'divider') ok('分隔线选即渲染 hr+尾随段', s1.hr, JSON.stringify(s1.bodyText));
   if (act === 'link') {
     ok('链接弹表单', (s1.overlays||[]).some((o) => o.startsWith('slash-link-form')), JSON.stringify(s1.overlays));
@@ -118,7 +125,7 @@ for (const act of ACTS) {
     await page.waitForTimeout(800);
     const s3 = await snap();
     console.log('ACT-LINK-DONE', JSON.stringify({ src: s3.src, bodyText: s3.bodyText, hits: s3.hits }));
-    ok('链接插入落正文', (s3.bodyText||'').includes('链接文字') && s3.hits.length > 0, s3.bodyText);
+    ok('链接插入落正文', (s3.bodyText||'').includes('链接文字') && s3.links.includes('https://example.com'), s3.bodyText);
   }
   const INLINE_SEED = ['bold','italic','highlight','code','strikethrough','hashtag'];
   if (INLINE_SEED.includes(act)) {
