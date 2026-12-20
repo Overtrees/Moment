@@ -124,118 +124,28 @@ extension EditorView {
         }
     }
 
-    /// 子面板（系统 sheet + Form）：MD 形态段 +
-    /// 压缩段；HTML 仅压缩段。档位/格式写偏好
-    /// 单源（ExportImagePrefs），切换即落盘。
+    /// 子面板（系统 sheet）：MD 形态组 + 压缩
+    /// 组；HTML 仅压缩组。编辑页与多选共用
+    /// ExportOptionsSheet 单点（线 BA 层级重
+    /// 排：组标题/分段/一行说明，主操作实心）。
     var exportOptionsSheet: some View {
-        NavigationStack {
-            Form {
-                if ui.exportSheetKind == 1 {
-                    Group {
-                    Text(Lang.t("export.form_title"))
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        Picker(
-                            Lang.t("export.form_title"),
-                            selection: Binding(
-                                get: { ui.exportMdFormBundle },
-                                set: {
-                                    ui.exportMdFormBundle = $0
-                                    ui.exportMdFormUser = true
-                                })
-                        ) {
-                            Text(Lang.t("export.form_single"))
-                                .tag(false)
-                            Text(Lang.t("export.form_bundle"))
-                                .tag(true)
-                        }
-                        .pickerStyle(.segmented)
-                        Text(Lang.t(ui.exportMdFormBundle
-                            ? "export.form_bundle_detail"
-                            : "export.form_single_detail"))
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                        if ui.exportMdRecommendBundle {
-                            Text(Lang.t("export.large_guide"))
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                }
-                Group {
-                    Text(Lang.t("export.compress"))
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                    Picker(
-                        Lang.t("export.compress"),
-                        selection: Binding(
-                            get: { ExportImagePrefs.tier },
-                            set: {
-                                ExportImagePrefs.setTier($0)
-                                ui.exportOptsStamp += 1
-                            })
-                    ) {
-                        ForEach(ExportImageTier.allCases,
-                                id: \.self) { tier in
-                            Text(Lang.t(tier.labelKey))
-                                .tag(tier)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    Text(Lang.t(ExportImagePrefs.tier
-                        .detailKey))
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                    Picker(
-                        Lang.t("export.compress_format"),
-                        selection: Binding(
-                            get: { ExportImagePrefs.format },
-                            set: {
-                                ExportImagePrefs.format = $0
-                                ui.exportOptsStamp += 1
-                            })
-                    ) {
-                        ForEach(ExportImageFormat.allCases,
-                                id: \.self) { format in
-                            Text(format.label).tag(format)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    .disabled(ExportImagePrefs.tier == .off)
-                    if ExportImagePrefs.tier != .off
-                        && ExportImagePrefs.format == .webp {
-                        Text(Lang.t("export.format_webp_note"))
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                    }
-                    Text(Lang.t("export.compress_scope"))
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
-                Group {
-                    Button(Lang.t("export.go")) {
-                        exportSheetGo()
-                    }
-                    .frame(maxWidth: .infinity)
-                }
-            }
-            .navigationTitle(Lang.t(
-                ui.exportSheetKind == 1
-                    ? "export.md" : "export.html"))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(
-                    placement: .cancellationAction) {
-                    Button(Lang.t("action.cancel")) {
-                        ui.exportSheetKind = 0
-                    }
-                }
-            }
-            // 偏好切换重绘戳（UserDefaults 非
-            // Published，显式依赖本戳刷新 Picker）。
-            .id(ui.exportOptsStamp)
-        }
-        .presentationDetents([.medium, .large])
+        ExportOptionsSheet(
+            isMarkdown: ui.exportSheetKind == 1,
+            formBundle: Binding(
+                get: { ui.exportMdFormBundle },
+                set: {
+                    ui.exportMdFormBundle = $0
+                    ui.exportMdFormUser = true
+                }),
+            recommendBundle:
+                ui.exportMdRecommendBundle,
+            fonts: ExportSheetFonts(
+                detail: f11, label: f12,
+                title: f13, seg: f14, button: f17),
+            contentH: $ui.exportSheetH,
+            stamp: $ui.exportOptsStamp,
+            onExport: { exportSheetGo() },
+            onCancel: { ui.exportSheetKind = 0 })
     }
 
     func exportSheetGo() {
@@ -295,17 +205,31 @@ extension EditorView {
         Button(action: action) {
             // 行度量（Web panels.css 最终级联口径）：
             // min-height 54、padding 6/9、radius 14；徽
-            // 章 34×34 透明无底、字体族 inherit（非
-            // mono，panels.css:239-240 覆盖）、11（PDF
-            // 小徽章 9）、tracking -0.2；label 14/650、
-            // detail 11 且上距 2；chevron 19 强占位色
+            // 章反色胶囊底（线 BA：蓝字压蓝玻璃不可
+            // 见，改 textMain 底+bg 字，深浅同判据
+            // ≥4.5）、字体族 inherit、11（PDF 小徽章
+            // 9）、tracking -0.2；label 14/650、detail
+            // 11 主色（玻璃面小字提对比，层级认字号
+            // 与字重）；chevron 19 面板弱字形色
             // + 左距 4（J2-F11/F12/F13）。
             HStack(spacing: 11) {
                 Text(badge)
                     .font(FontFactory.font(size: badge == "PDF"
                         ? f9 : f11, weight: .bold))
                     .tracking(-0.2)
-                    .foregroundStyle(T.accent)
+                    .foregroundStyle(T.bg)
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 4)
+                    .background(
+                        T.textMain,
+                        in: RoundedRectangle(
+                            cornerRadius: Radius.pill))
+                    .overlay {
+                        RoundedRectangle(
+                            cornerRadius: Radius.pill)
+                            .stroke(T.glassBorder,
+                                    lineWidth: 0.5)
+                    }
                     // 徽章盒随徽章字同源缩放
                     // （impl_dt_layout_resilience）：定
                     // 尺寸 34 在大字号下「PDF」字宽溢出
@@ -314,18 +238,18 @@ extension EditorView {
                     .frame(width: f34, height: f34)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(label)
-                        .font(FontFactory.font(size: f14,
+                        .font(FontFactory.font(size: fontSize,
                                       weight: .bold))
                         .foregroundStyle(T.textMain)
                     Text(detail)
-                        .font(FontFactory.font(size: f11, weight: .regular))
-                        .foregroundStyle(T.glassSubtitle)
+                        .font(FontFactory.font(size: fonts.detail, weight: .regular))
+                        .foregroundStyle(T.textMain)
                 }
                 Spacer()
                 if chevron {
                     Text("›")
                         .font(FontFactory.font(size: f19, weight: .regular))
-                        .foregroundStyle(T.placeholderStrong)
+                        .foregroundStyle(T.glassLabel)
                         .padding(.leading, 4)
                 }
             }
@@ -335,5 +259,279 @@ extension EditorView {
             .contentShape(Rectangle())
         }
         .buttonStyle(RowPressStyle(radius: 14))
+    }
+}
+
+// ── 导出选项子面板（线 BA 层级重排单点）：
+// 编辑页与多选共用。每组只留一行说明（形态
+// 说明+大文件提示合并、档位+格式+作用范围
+// 合并），组内无 hairline、间距分组；选中段
+// 反色高对比+粗体；导出实心主操作、取
+// 消文字钮；sheet 高认内容实测贴合。
+struct ExportSheetFonts {
+    let detail: CGFloat
+    let label: CGFloat
+    let title: CGFloat
+    let seg: CGFloat
+    let button: CGFloat
+}
+
+struct ExportOptionsSheet: View {
+    let isMarkdown: Bool
+    @Binding var formBundle: Bool
+    let recommendBundle: Bool
+    let fonts: ExportSheetFonts
+    // 内容高与重绘戳认宿主状态对象（工具链
+    // 状态禁区：状态单源在 EditorUI /
+    // MultiSelectState，戳变驱动说明行重算）。
+    @Binding var contentH: CGFloat
+    @Binding var stamp: Int
+    let onExport: () -> Void
+    let onCancel: () -> Void
+
+    @EnvironmentObject private var langStore: LangStore
+
+    private var tier: ExportImageTier {
+        ExportImagePrefs.tier
+    }
+    private var format: ExportImageFormat {
+        ExportImagePrefs.format
+    }
+
+    /// 形态组一行说明：当前形态一句，大文件
+    /// 提示并入同行尾注。
+    private var formDetail: String {
+        var s = Lang.t(formBundle
+            ? "export.form_bundle_detail"
+            : "export.form_single_detail")
+        if recommendBundle {
+            s += " · " + Lang.t("export.large_guide")
+        }
+        return s
+    }
+
+    /// 压缩组一行说明：档位说明+格式说明+
+    /// 作用范围按选中态动态拼。
+    private var compressDetail: String {
+        var s = Lang.t(tier.detailKey)
+        if tier != .off && format == .webp {
+            s += " · "
+                + Lang.t("export.format_webp_note")
+        }
+        s += " · " + Lang.t("export.compress_scope")
+        return s
+    }
+
+    private var detentH: CGFloat {
+        let base = contentH > 0
+            ? contentH + 68
+            : (isMarkdown ? 540 : 420)
+        return min(max(base, 330), 660)
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView(.vertical,
+                       showsIndicators: false) {
+                VStack(spacing: 14) {
+                    if isMarkdown { formSection }
+                    compressSection
+                    Button {
+                        onExport()
+                    } label: {
+                        Text(Lang.t("export.go"))
+                            .font(FontFactory.font(
+                                size: fonts.button,
+                                weight: .bold))
+                            .frame(maxWidth: .infinity,
+                                   minHeight: 50)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(T.accent)
+                    .controlSize(.large)
+                }
+                .padding(16)
+                .frame(maxWidth: 560)
+                .frame(maxWidth: .infinity)
+                .onGeometryChange(
+                    for: CGFloat.self
+                ) { proxy in
+                    proxy.size.height
+                } action: { newH in
+                    if abs(newH - contentH) > 2 {
+                        contentH = newH
+                    }
+                }
+            }
+            .background(T.bg)
+            .navigationTitle(Lang.t(
+                isMarkdown
+                    ? "export.md" : "export.html"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(
+                    placement: .cancellationAction) {
+                    Button {
+                        onCancel()
+                    } label: {
+                        Text(Lang.t("action.cancel"))
+                            .foregroundStyle(
+                                T.textSecondary)
+                    }
+                }
+            }
+        }
+        .presentationDetents(
+            [.height(detentH), .large])
+        .presentationDragIndicator(.visible)
+    }
+
+    private var formSection: some View {
+        section(title: Lang.t("export.form_title"),
+                detail: formDetail) {
+            ExportSegmented(
+                title: Lang.t("export.form_title"),
+                options: [
+                    (false,
+                     Lang.t("export.form_single")),
+                    (true,
+                     Lang.t("export.form_bundle")),
+                ],
+                selection: $formBundle,
+                fontSize: fonts.seg)
+        }
+    }
+
+    private var compressSection: some View {
+        section(title: Lang.t("export.compress"),
+                detail: compressDetail) {
+            VStack(alignment: .leading,
+                   spacing: 10) {
+                ExportSegmented(
+                    title: Lang.t("export.compress"),
+                    options: ExportImageTier
+                        .allCases.map {
+                            ($0, Lang.t($0.labelKey))
+                        },
+                    selection: Binding(
+                        get: { tier },
+                        set: {
+                            ExportImagePrefs
+                                .setTier($0)
+                            stamp += 1
+                        }),
+                    fontSize: fonts.seg)
+                Text(Lang.t("export.compress_format"))
+                    .font(FontFactory.font(
+                        size: fonts.label,
+                        weight: .bold))
+                    .foregroundStyle(T.textSecondary)
+                ExportSegmented(
+                    title: Lang.t(
+                        "export.compress_format"),
+                    options: ExportImageFormat
+                        .allCases.map {
+                            ($0, $0.label)
+                        },
+                    selection: Binding(
+                        get: { format },
+                        set: {
+                            ExportImagePrefs
+                                .format = $0
+                            stamp += 1
+                        }),
+                    fontSize: fonts.seg,
+                    disabled: tier == .off)
+            }
+        }
+    }
+
+    private func section(
+        title: String, detail: String,
+        @ViewBuilder content: () -> some View
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(title)
+                .font(FontFactory.font(
+                    size: fonts.title, weight: .bold))
+                .foregroundStyle(T.textMain)
+                .accessibilityAddTraits(.isHeader)
+            content()
+            Text(detail)
+                .font(FontFactory.font(
+                    size: fonts.detail, weight: .regular))
+                .foregroundStyle(T.textSecondary)
+                .lineLimit(2)
+                .fixedSize(horizontal: false,
+                           vertical: true)
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity,
+               alignment: .leading)
+        .background(
+            T.contentBg,
+            in: RoundedRectangle(
+                cornerRadius: Radius.panelS))
+        .overlay {
+            RoundedRectangle(
+                cornerRadius: Radius.panelS)
+                .stroke(T.borderSoft, lineWidth: 0.5)
+        }
+    }
+}
+
+/// 分段选择（线 BA）：选中段反色高对比底+
+/// 粗体，未选常规字重；命中区恒 ≥44。
+struct ExportSegmented<Value: Hashable>: View {
+    let title: String
+    let options: [(Value, String)]
+    @Binding var selection: Value
+    let fontSize: CGFloat
+    var disabled = false
+
+    var body: some View {
+        HStack(spacing: 3) {
+            ForEach(options, id: \.0) { opt in
+                let selected = opt.0 == selection
+                Button {
+                    selection = opt.0
+                } label: {
+                    Text(opt.1)
+                        .font(FontFactory.font(
+                            size: fontSize,
+                            weight: selected
+                                ? .bold : .regular))
+                        .foregroundStyle(selected
+                            ? T.bg : T.textMain)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .frame(maxWidth: .infinity,
+                               minHeight: 44)
+                        .background(
+                            selected
+                                ? T.textMain
+                                : Color.clear,
+                            in: RoundedRectangle(
+                                cornerRadius:
+                                    Radius.controlS))
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(opt.1)
+                .accessibilityAddTraits(
+                    selected ? .isSelected : [])
+            }
+        }
+        .padding(3)
+        .background(
+            T.fillHoverStrong,
+            in: RoundedRectangle(
+                cornerRadius: Radius.concentric(
+                    outer: Radius.controlS,
+                    inset: -3)))
+        .opacity(disabled ? 0.45 : 1)
+        .disabled(disabled)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(title)
     }
 }

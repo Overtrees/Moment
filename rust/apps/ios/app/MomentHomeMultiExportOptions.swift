@@ -1,121 +1,36 @@
 // ── 多选导出选项段（线 AS 自 MomentHomeMulti-
-// Select 迁出）：系统 Form + 分段 Picker，MD
-// 形态段 + 压缩段 / HTML 压缩段，与编辑页子
-// 面板同构；偏好走 ExportImagePrefs 单源。
+// Select 迁出）：与编辑页共用 ExportOptions-
+// Sheet 单点（线 BA），MD 形态组 + 压缩组 /
+// HTML 压缩组；偏好走 ExportImagePrefs 单源。
 import Foundation
 import SwiftUI
 import UIKit
 
 extension ListView {
-    /// 选项段（系统 Form + 分段 Picker，与编辑
-    /// 页子面板同构）：MD 形态段 + 压缩段；
-    /// HTML 仅压缩段。返回回格式段。
+    /// 选项段（共用子面板单点）：MD 形态组 +
+    /// 压缩组；HTML 仅压缩组。取消回格式段。
     var multiExportOptionsForm: some View {
-        NavigationStack {
-            Form {
-                if multiSelect.sheetStage == .mdOptions {
-                    Group {
-                    Text(Lang.t("export.form_title"))
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        Picker(
-                            Lang.t("export.form_title"),
-                            selection: Binding(
-                                get: { multiSelect.mdFormBundle },
-                                set: {
-                                    multiSelect.mdFormBundle = $0
-                                    multiSelect.mdFormUser = true
-                                })
-                        ) {
-                            Text(Lang.t("export.form_single"))
-                                .tag(false)
-                            Text(Lang.t("export.form_bundle"))
-                                .tag(true)
-                        }
-                        .pickerStyle(.segmented)
-                        Text(Lang.t(multiSelect.mdFormBundle
-                            ? "export.form_bundle_detail"
-                            : "export.form_single_detail"))
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                        if multiSelect.mdRecommendBundle {
-                            Text(Lang.t("export.large_guide"))
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                }
-                Group {
-                    Text(Lang.t("export.compress"))
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                    Picker(
-                        Lang.t("export.compress"),
-                        selection: Binding(
-                            get: { ExportImagePrefs.tier },
-                            set: {
-                                ExportImagePrefs.setTier($0)
-                                multiSelect.optsStamp += 1
-                            })
-                    ) {
-                        ForEach(ExportImageTier.allCases,
-                                id: \.self) { tier in
-                            Text(Lang.t(tier.labelKey))
-                                .tag(tier)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    Text(Lang.t(ExportImagePrefs.tier
-                        .detailKey))
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                    Picker(
-                        Lang.t("export.compress_format"),
-                        selection: Binding(
-                            get: { ExportImagePrefs.format },
-                            set: {
-                                ExportImagePrefs.format = $0
-                                multiSelect.optsStamp += 1
-                            })
-                    ) {
-                        ForEach(ExportImageFormat.allCases,
-                                id: \.self) { format in
-                            Text(format.label).tag(format)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    .disabled(ExportImagePrefs.tier == .off)
-                    if ExportImagePrefs.tier != .off
-                        && ExportImagePrefs.format == .webp {
-                        Text(Lang.t("export.format_webp_note"))
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                    }
-                    Text(Lang.t("export.compress_scope"))
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
-                Group {
-                    Button(Lang.t("export.go")) {
-                        multiExportOptionsGo()
-                    }
-                    .frame(maxWidth: .infinity)
-                }
-            }
-            .navigationTitle(Lang.t(
-                multiSelect.sheetStage == .mdOptions
-                    ? "export.md" : "export.html"))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(
-                    placement: .cancellationAction) {
-                    Button(Lang.t("action.cancel")) {
-                        multiSelect.sheetStage = .format
-                    }
-                }
-            }
-            .id(multiSelect.optsStamp)
-        }
+        ExportOptionsSheet(
+            isMarkdown:
+                multiSelect.sheetStage == .mdOptions,
+            formBundle: Binding(
+                get: { multiSelect.mdFormBundle },
+                set: {
+                    multiSelect.mdFormBundle = $0
+                    multiSelect.mdFormUser = true
+                }),
+            recommendBundle:
+                multiSelect.mdRecommendBundle,
+            fonts: ExportSheetFonts(
+                detail: f11, label: f12,
+                title: f13, seg: groupFontSize,
+                button: f16),
+            contentH: $multiSelect.optionsSheetH,
+            stamp: $multiSelect.optsStamp,
+            onExport: { multiExportOptionsGo() },
+            onCancel: {
+                multiSelect.sheetStage = .format
+            })
     }
 
     func multiExportOptionsGo() {

@@ -743,9 +743,22 @@ extension EditorView {
                 .focused($linkFieldFocused)
                 .onSubmit { submitLinkForm() }
             if ui.linkError {
-                Text(Lang.t("slash.link_invalid"))
-                    .font(FontFactory.font(size: f12, weight: .regular))
-                    .foregroundStyle(T.danger)
+                // 错误行（线 BA 同类面扫）：小字认主
+                // 色保对比，危险义认图标面板档。
+                HStack(spacing: 5) {
+                    Image(systemName:
+                        Icons.exclamationmarkCircleFill)
+                        .font(FontFactory.font(
+                            size: f12,
+                            weight: .bold))
+                        .foregroundStyle(
+                            T.panelIconDanger)
+                    Text(Lang.t("slash.link_invalid"))
+                        .font(FontFactory.font(
+                            size: f12,
+                            weight: .bold))
+                        .foregroundStyle(T.textMain)
+                }
             }
         }
         // 内容自然高+按钮账回写 linkPanelH（线H，
