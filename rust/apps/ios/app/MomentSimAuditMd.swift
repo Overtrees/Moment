@@ -127,7 +127,7 @@ final class AuditMdRunner {
         case "first-line-quote": planFirstLineQuote()
         case "existing-block": planExistingBlock(); case "existing-mix": planExistingMix()
         case "sel-pingpong": planSelPingpong()
-        case "caret-align": planCaretAlign(); case "enter-caret": planEnterCaret()
+        case "enter-caret": planEnterCaret()
         case "mix-head-bold": planMixHeadBold()
         case "mark-tap-real": planMarkTapReal(); case "wrap-tap-real": planWrapTapReal()
         case "md-mark-preview": planMdMarkPreview()

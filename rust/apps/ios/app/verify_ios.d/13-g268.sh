@@ -176,7 +176,7 @@ need("GRIDSWIPE-7 scene-gate", all(k in scenes for k in ['"home-grid-swipe"', '"
 build = ""
 for f in sorted(glob.glob("build-app2.d/*.sh")):
     build += open(f, encoding="utf-8", errors="ignore").read()
-need("GRIDSWIPE-8 build-register", build.count("MomentHomeGridSwipe.swift") == 272 and '-primary-file "$HERE/MomentHomeGridSwipe.swift"' in build and '"$OUT/gridswipe.o"' in build)
+need("GRIDSWIPE-8 build-register", build.count("MomentHomeGridSwipe.swift") == 270 and '-primary-file "$HERE/MomentHomeGridSwipe.swift"' in build and '"$OUT/gridswipe.o"' in build)
 need("GRIDSWIPE-9 action-singlepoint", "closeReveal()\n                    onPin()" in ms and "closeReveal()\n                    onDelete()" in ms and "softRemove" not in src.get("MomentHomeGridSwipe.swift", ""))
 # 10 轴向取消残留复位单点 + 定轴 L1 决策行（线 V 判别账 P1/P2）
 need("GRIDSWIPE-10 axis-reset-diag", "HOME grid swipe axis=1" in ms and "HOME grid swipe axis=2" in ms and ms.count("axisLogged = false") >= 2 and "axis2Logged = false" in ms)
@@ -237,11 +237,11 @@ else
   bad "PDFCORNERS 导出圆角口径漂移：$PDFCORNERSOUT"
 fi
 
-# [269] 景等级与注册表同步锁（线 BU，R51/R52）：
+# [270] 景等级与注册表同步锁（线 BU，R51/R52；合流时与线 BP [269] 撞号改 [270]）：
 # ios_scenes 清单与桥景目录集合恒等（漂移静默即红）；
 # manifest 等级口径：L3 不得入 release-e2e/deploy 档、
 # 桥景 lock_contract 合法值、sim 注册表无重名行。
-echo "[269] 景等级/注册表同步锁（线 BU：ios_scenes 集合恒等 + 等级档位口径 + 注册表无重名）"
+echo "[270] 景等级/注册表同步锁（线 BU：ios_scenes 集合恒等 + 等级档位口径 + 注册表无重名）"
 SCENELEVEL269=$(python3 - <<'PYEOF269'
 import json, re
 bad = []
@@ -275,17 +275,17 @@ if len(reg) != len(set(reg)):
 print("; ".join(bad[:6]))
 PYEOF269
 )
-[ -z "$SCENELEVEL269" ] && ok "[269] ios_scenes 集合恒等 + 等级档位口径 + 注册表无重名" \
-  || bad "[269] 景等级/注册表漂移：$SCENELEVEL269"
+[ -z "$SCENELEVEL269" ] && ok "[270] ios_scenes 集合恒等 + 等级档位口径 + 注册表无重名" \
+  || bad "[270] 景等级/注册表漂移：$SCENELEVEL269"
 
-# [270] 判定门锁（线 BW，用户 2026-12-20 裁定）：判定结论
+# [271] 判定门锁（线 BW，用户 2026-12-20 裁定）：判定结论
 # 只认 L1 全绿。锁行为不锁文本：以合成注册表实跑
 # sim_ci_lib 判定函数负对照（L2 红→门绿登记、L1 红→门
 # 红、注册表缺口红→门红、core 红→门红、L2 无结论→绿、
 # L1 无结论→红、matrix 红→登记绿）；workflow 须消费
 # l1_gate/matrix_gate 逐项收集（景内硬 exit 回潮即红）。
-echo "[270] 判定门锁（线 BW：L1 全绿判定 + 非 L1 登记 + 逐项收集 + 分支静态判定）"
-GATE270=$(python3 - "$WF266" <<'PYEOF270'
+echo "[271] 判定门锁（线 BW：L1 全绿判定 + 非 L1 登记 + 逐项收集 + 分支静态判定）"
+GATE271=$(python3 - "$WF266" <<'PYEOF271'
 import re, sys
 wf = open(sys.argv[1]).read()
 bad = []
@@ -312,14 +312,14 @@ if "'fix/**'" not in rw or "'feat/**'" not in rw:
 if "verify_ios_static.sh" not in rw:
     bad.append("rust-web 静态段缺 verify ios static 步")
 print("；".join(bad))
-PYEOF270
+PYEOF271
 )
-[ -z "$GATE270" ] && ok "[270] workflow 逐项收集 + l1_gate/matrix_gate 消费在位" \
-  || bad "[270] 判定门消费漂移：$GATE270"
+[ -z "$GATE271" ] && ok "[271] workflow 逐项收集 + l1_gate/matrix_gate 消费在位" \
+  || bad "[271] 判定门消费漂移：$GATE271"
 BEH270=$(mktemp -d)
 libabs270="$(cd "$(dirname "$LIB266")" && pwd)/$(basename "$LIB266")"
 printf 's-l1\tiphone\t0\t180\tx\t-\tdone\tL1\ns-l2\tiphone\t0\t180\tx\t-\tdone\tL2\ns-core\tiphone\t1\t180\tx\t-\tscreenshot\tNL\n' > "$BEH270/reg.tsv"
-beh270out=$(cd "$BEH270" && SIM_REGISTRY="$BEH270/reg.tsv" bash -c '
+beh271out=$(cd "$BEH270" && SIM_REGISTRY="$BEH270/reg.tsv" bash -c '
 source "$1"
 scene_fail_record s-l2 verdict-fail >/dev/null; l1_gate >/dev/null 2>&1; echo "l2fail=$?"
 scene_fail_record s-l1 verdict-fail >/dev/null; l1_gate >/dev/null 2>&1; echo "l1fail=$?"
@@ -329,7 +329,7 @@ scene_inconclusive s-l2 measure-missing >/dev/null; inconclusive_gate >/dev/null
 scene_inconclusive s-l1 measure-missing >/dev/null; inconclusive_gate >/dev/null 2>&1; echo "l1inc=$?"
 matrix_fail_record matrix-iphone device-fail >/dev/null; matrix_gate >/dev/null 2>&1; echo "matrix=$?"
 ' _ "$libabs270" 2>/dev/null | tr '\n' ' ')
-exp270="l2fail=0 l1fail=1 gapfail=1 corefail=1 l2inc=0 l1inc=1 matrix=0 "
-[ "$beh270out" = "$exp270" ] && ok "[270] 判定函数负对照七例全对（$beh270out）" \
-  || bad "[270] 判定函数行为漂移：得 $beh270out 期望 $exp270"
+exp271="l2fail=0 l1fail=1 gapfail=1 corefail=1 l2inc=0 l1inc=1 matrix=0 "
+[ "$beh271out" = "$exp271" ] && ok "[271] 判定函数负对照七例全对（$beh271out）" \
+  || bad "[271] 判定函数行为漂移：得 $beh271out 期望 $exp271"
 rm -rf "$BEH270"

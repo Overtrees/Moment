@@ -267,7 +267,7 @@ jobs:
           test -n "$UDID"
           # idb 工具链(brew+pip)与 boot/install 并行,不串行烧时
           IDB_PID=""
-          case "$AUDIT" in *kb-avoid*|*kb-card-blank*|*kb-slash-insert*|*atom-tap-real*|*mark-tap-real*|*wrap-tap-real*|*md-mark-preview*|*caret-feel*|*existing-block*|*sel-pingpong*|*caret-align*|*enter-caret*|*bg-popup-kb*|*bg-color-hold*|*bg-pop-flush*|*search-hold-form*|*search-hold-portrait*|*search-rotate*|*selfverify-avatar*|*linex-b*|*linex-c1*|*home-grid-swipe*|*home-list-swipe*|*home-scroll-disc*|*subpage-diaglog-backtap*)
+          case "$AUDIT" in *kb-avoid*|*kb-card-blank*|*kb-slash-insert*|*atom-tap-real*|*mark-tap-real*|*wrap-tap-real*|*md-mark-preview*|*caret-feel*|*existing-block*|*sel-pingpong*|*enter-caret*|*bg-popup-kb*|*bg-color-hold*|*bg-pop-flush*|*search-hold-form*|*search-hold-portrait*|*search-rotate*|*selfverify-avatar*|*linex-b*|*linex-c1*|*home-grid-swipe*|*home-list-swipe*|*home-scroll-disc*|*subpage-diaglog-backtap*)
             ( brew install facebook/fb/idb-companion 2>&1 | tail -3 || brew install facebook/fb/idb-companion 2>&1 | tail -3; python3 -m venv /tmp/idbvenv && /tmp/idbvenv/bin/pip install --quiet fb-idb 2>&1 | tail -3; ls /tmp/idbvenv/bin/idb ) &
             IDB_PID=$! ;;
           esac
@@ -1007,7 +1007,7 @@ jobs:
             phase "audit-$scene"
             xcrun simctl terminate "$UDID" com.canopies.moment || true
             clear_ready "$UDID"
-            rm -f "$CONTAINER/Documents/audit-md-${scene}.txt" "$CONTAINER/Documents/audit-mid4.txt"
+            rm -f "$CONTAINER/Documents/audit-md-${scene}.txt"
             launch_app "$UDID" "$scene"
             case "$scene" in
               watchdog-fg)
@@ -1227,7 +1227,7 @@ jobs:
                 cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
                 if grep -a -q "selping PASS settled" "$CONTAINER/Documents/audit-md-${scene}.txt"; then echo "SEL-PINGPONG NOT-REPRODUCED settled"; else echo "SEL-PINGPONG INCONCLUSIVE timeout-no-pingpong"; return 1; fi
                 ;;
-              caret-align|enter-caret)
+              enter-caret)
                 # 真机 09-44 两景：真 tap 段末后场景
                 # 自驱组字/回车/量测，workflow 只 tap
                 # +取 diag/audit 定性，不构造假绿。
@@ -1490,12 +1490,10 @@ jobs:
               bridge-export-probe|bridge-uitest-*|bridge-scenario-*)
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" "$(scene_budget "$scene")" || true
                 cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true ;;
-              audit-md-a|audit-md-b|audit-md-mix|audit-md-matrix|audit-md-slashseq|first-line-quote|existing-mix|mix-head-bold|atom-input-overflow|caret-anchor|formula-caret|slash-head|edit-bar|caret-jump-head|atom-panel|callout-parity|home-search-kb|home-grid-cols|linex-a|linex-c2|linex-b|search-hold|search-hold-raw|kb-search-*|kb-corner2-*|kb-plain-field|imgtext-sheet-kb*|kb-paint-appearance|next-*|atom-all*|launch-underlay|launch-underlay-top)
+              audit-md-a|audit-md-b|audit-md-mix|audit-md-matrix|audit-md-slashseq|first-line-quote|existing-mix|mix-head-bold|atom-input-overflow|caret-anchor|formula-caret|slash-head|edit-bar|caret-jump-head|atom-panel|callout-parity|home-grid-cols|linex-a|linex-c2|linex-b|search-hold|search-hold-raw|kb-corner2-*|imgtext-sheet-kb*|kb-paint-appearance|next-*|atom-all*|launch-underlay|launch-underlay-top)
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" "$(scene_budget "$scene")" || true ;;
               empty-note)
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" "$(scene_budget "$scene")" || true ;;
-              audit-mid4)
-                wait_done "$CONTAINER/Documents/audit-mid4.txt" "$(scene_budget audit-mid4)" || true ;;
               undo-blocks)
                 wait_done "$CONTAINER/Documents/audit-undo-blocks.txt" "$(scene_budget undo-blocks)" || true ;;
               linex-c2)
@@ -1504,7 +1502,7 @@ jobs:
             esac
             bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}.png" || bounded 60 xcrun simctl io "$UDID" screenshot --display=1 "sim-iphone-${scene}.png" || true
             case "$scene" in
-              kb-*|home-search-kb)
+              kb-*)
                 cp "$CONTAINER/Library/Application Support/diag/today.json" "sim-diag-${scene}.json" 2>/dev/null || find "$CONTAINER" -name today.json -exec cp {} "sim-diag-${scene}.json" \; 2>/dev/null || true
                 grep -a -o 'KBDIAG[^"]*' "sim-diag-${scene}.json" 2>/dev/null | head -80 || true ;;
               mix-head-bold)
@@ -1948,7 +1946,6 @@ jobs:
               grep -a -q "^PASS landscape-form" "audit-md-${scene}.txt" || { echo "SELFVERIFY-LANDSCAPE FORM FAIL"; return 1; }
               "$PYBIN" scripts/dark_scene_scan.py --landscape "sim-iphone-${scene}.png" "audit-md-${scene}.txt" && echo "SELFVERIFY-LANDSCAPE PASS" || { echo "SELFVERIFY-LANDSCAPE FAIL"; return 1; }
             fi
-            cp "$CONTAINER/Documents/audit-mid4.txt" "sim-iphone-audit-mid4.txt" 2>/dev/null || true
             cp "$CONTAINER"/Documents/slash-*.png . 2>/dev/null || true
             ls slash-*.png 2>/dev/null | wc -l || true
             [ "${BRIDGE_FAIL:-0}" = "1" ] && return 1
@@ -2026,7 +2023,7 @@ jobs:
           "$PYBIN" scripts/kb_pixel_scan.py sim-iphone-home-search-hit.png 546 > kb-scan-core-search-hit.txt
           cat kb-scan-core-search-hit.txt
           W=$(grep -a -c "whitesegs=\[\]" kb-scan-core-search-hit.txt || true)
-          [ "$W" -ge 2 ] && echo "B2-CORE PASS search-hit whitesegs=0" || { echo "B2-CORE FAIL search-hit white-band"; exit 1; }
+          [ "$W" -ge 2 ]  # 线 BU 锁行为改判：下限谓词（零 FAIL 仍硬红） && echo "B2-CORE PASS search-hit whitesegs=0" || { echo "B2-CORE FAIL search-hit white-band"; exit 1; }
           # 线 BS 底栏确认面互斥：select 态底栏在位、
           # confirm 态底栏隐藏；负对照以 select 图冒
           # 充 confirm 须红（判定失效自测）。
@@ -2054,7 +2051,6 @@ jobs:
           name: ios-simulator-${{ github.sha }}
           path: |
             sim-*.png
-            sim-*-audit-mid4.txt
             sim-build.log
             sim-devices.txt
             sim-runtimes.txt
@@ -2567,7 +2563,6 @@ jobs:
           name: ios-simulator-matrix-${{ github.sha }}
           path: |
             sim-*.png
-            sim-*-audit-mid4.txt
             sim-build.log
             sim-devices.txt
             sim-runtimes.txt

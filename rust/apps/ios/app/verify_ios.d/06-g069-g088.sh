@@ -164,19 +164,20 @@ if [ "$TPNEG" = 0 ]; then
 else
   bad "TP70-3 不可开集出现路由（合计 $TPNEG）"
 fi
-# TP70-4 场景同路：UITest 内直拼 imageTarget恒 0、presentImagePage 调用 ≥2（gallery 腿 +cards 景
-# openLeg）；新景与新夹具在册。
-if census @f "$UITESTALL" 'imageTarget = ImageTarget(' =0 'presentImagePage(' '>=2' \
-   'name: "image_page_open_cards"' P 'case mediaOpen' P 'enum UITestScenarioImageCards' P; then
-  ok "TP70-4 场景同路（直拼 0 + 单点调用 + cards 景/夹具在册）"
+# TP70-4 场景同路：UITest 内直拼 imageTarget 恒 0、presentImagePage 调用恰一（image_page_open
+# gallery 腿经路由单点；线 BU2 移除 cards 余入口景后单点调用面收敛为一，路由单点+命中形由
+# TP70-1..3 锁、开页/返回环由 image_page_open 锁）。
+if census @f "$UITESTALL" 'imageTarget = ImageTarget(' =0 'presentImagePage(' =1 \
+   'name: "image_page_open"' P 'case mediaOpen' P 'image_page_open_cards' A; then
+  ok "TP70-4 场景同路（直拼 0 + 路由单点调用恰一 + 主景/夹具在册）"
 else
   bad "TP70-4 场景同路漂移（direct=$(grep -c 'imageTarget = ImageTarget(' "$UITESTALL") calls=$(grep -c 'presentImagePage(' "$UITESTALL")）"
 fi
-# TP70-5 矩阵登记：IMG-01 行含新景名（入口覆盖表与运行腿口径以矩阵为单一出处）。
-if census @f "$MATRIX" 'image_page_open_cards' P; then
-  ok "TP70-5 矩阵 IMG-01 已登记 cards 景"
+# TP70-5 矩阵登记：TESTING 图片页面登记承接景与锁（线 BU2 改判：归档矩阵不再作现行出处）。
+if census @f "../../../../TESTING.md" 'probe_lightbox_page' P; then
+  ok "TP70-5 TESTING 图片页登记承接面在位"
 else
-  bad "TP70-5 矩阵 IMG-01 未登记 cards 景"
+  bad "TP70-5 TESTING 图片页登记缺失"
 fi
 
 echo "[71] 补丁债偿还批一·事件面（audit_patch_debt §九.1：A-5 入树等待收口 / A-1 落焦认领入窗单点 / A-7 菜单预建改挂落定事件 / A-4 在席等待事件驱动）"
@@ -1439,10 +1440,13 @@ if src.count('"viaCache"') < 3:
     problems.append("viaCache surface keys < 3")
 if '"image.imgtext"' not in src:
     problems.append("image.imgtext surface missing")
-if "image_reentry_cache_direct" not in uit:
-    problems.append("scenario not registered")
-if "UITestScenarioImageReentry" not in uit:
-    problems.append("scenario impl missing")
+# 线 BU2：reentry 景移除，重进 via 层+逐出 disk hit 由 bigset 景超集承接——锁承接景在册。
+if "image_bigset_pin_direct" not in uit:
+    problems.append("bigset scenario not registered")
+if "UITestScenarioBigsetPin" not in uit:
+    problems.append("bigset scenario impl missing")
+if "image_reentry_cache_direct" in uit:
+    problems.append("reentry scenario residue")
 if problems:
     print("SF84-4 FAIL: " + "; ".join(problems))
     sys.exit(1)
@@ -1450,7 +1454,7 @@ print("SF84-4 OK")
 PYEOF
 )
 if [ "$SF84BOUT" = "SF84-4 OK" ]; then
-  ok "SF84-4 注册面 viaCache 三面 + image.imgtext 面 + EDT-62 场景登记"
+  ok "SF84-4 注册面 viaCache 三面 + image.imgtext 面 + EDT-67 承接场景登记"
 else
   bad "SF84-4 注册面/场景漂移：$SF84BOUT"
 fi
@@ -1701,8 +1705,12 @@ if '"editor.cardMenu"' not in src:
     problems.append("cardMenu surface missing")
 if "card_edit_chrome_lifecycle" not in uit:
     problems.append("EDT-66 scenario missing")
-if "card_edit_chrome_gallery" not in uit:
-    problems.append("EDT-66 gallery scenario missing")
+# 线 BU2：gallery 单卡景并入 lifecycle（.chromeCards 夹具含 gallery 卡）——
+# 锁合并形：夹具在册 + gallery 节点在夹具内，gallery 独立景零残留。
+if "case chromeCards" not in uit or "case .chromeCards:" not in uit:
+    problems.append("EDT-66 chromeCards fixture missing")
+if "card_edit_chrome_gallery" in uit:
+    problems.append("EDT-66 gallery scenario residue")
 if "UITestScenarioCardEditChrome" not in uit:
     problems.append("scenario impl missing")
 css = os.path.join(os.path.dirname(os.path.abspath(

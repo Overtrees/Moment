@@ -224,8 +224,6 @@ enum BridgeScenarios {
     static func mainSteps(
         for id: String) -> [BridgeScenarioStep] {
         switch id {
-        case "drag_trace_review":
-            return dragTraceReviewSteps()
         case "weather_settings_flow":
             return weatherSettingsFlowSteps()
         case "weather_lang_roundtrip":
@@ -250,8 +248,6 @@ enum BridgeScenarios {
             return dragSemanticReorderSteps()
         case "editor_selection_crossline":
             return editorSelectionCrosslineSteps()
-        case "create_transition":
-            return createTransitionSteps()
         case "bg_apply_instant":
             return bgApplyInstantSteps()
         case "persist_snapshot_isolation":
@@ -268,8 +264,6 @@ enum BridgeScenarios {
             return opsCommandDrillMainSteps()
         case "cache_clear_drill":
             return cacheClearDrillSteps()
-        case "home_scroll_perf":
-            return homeScrollPerfSteps()
         default:
             return []
         }

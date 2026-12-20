@@ -11,11 +11,12 @@ import Foundation
 import SwiftUI
 import UIKit
 
-// ── bg_transition_flash（fix_bg_transition_
-// flash）──
-// 自定义背景图笔记开/关过渡的帧级判读：夹具
-// 篇先后置 extend/fill 两形态深色背景图，各跑
-// 多轮开/关，CADisplayLink 采样器在每轮转场
+// ── 背景闪烁采样基座（fix_bg_transition_
+// flash；线 BU2 后 bg_transition_flash 独立
+// 景移除，extend 热轮并入 bg_first_entry_
+// flash，本基座供其轮次采样）──
+// 自定义背景图笔记开/关过渡的帧级判读：
+// CADisplayLink 采样器在每轮转场
 // 全程逐 tick 读编辑背景层（渲染层三点亮度轮
 // 采 + 层状态每 tick 直读），苍白 tick 计数入
 // BGFLASH 行。判读面 = 层内内容在位（进程内
@@ -272,10 +273,9 @@ final class BgFlashSampler: NSObject {
     }
 }
 
-enum UITestScenarioBgFlash {
+enum BgFlashRounds {
 
     static let extFid = "att-uitest-bgf-ext"
-    static let fillFid = "att-uitest-bgf-fill"
 
     static func a(
         _ name: String, _ pass: Bool,
@@ -497,149 +497,13 @@ enum UITestScenarioBgFlash {
         }
     }
 
-    static func steps() -> [UITestStep] {
-        [
-            // 步 1：两张深色纯色图附件落库（extend
-            // 形 1680×720 → fy≈5.1；fill 形
-            // 900×2100 → 等比渲染高 917 ≥ 帧高）。
-            UITestStep(
-                kind: "invoke",
-                label: "setup bg attachments") {
-                ctx, done in
-                var out = UITestStepOutcome()
-                let ext = UITestFixtureTemplate
-                    .solidPNG(10, 16, 40,
-                              width: 1680, height: 720)
-                let fill = UITestFixtureTemplate
-                    .solidPNG(8, 26, 22,
-                              width: 900, height: 2100)
-                var okExt = false, okFill = false
-                if let ext {
-                    okExt = ctx.library.putAttachment(
-                        extFid, ext,
-                        name: extFid + ".png")
-                }
-                if let fill {
-                    okFill = ctx.library.putAttachment(
-                        fillFid, fill,
-                        name: fillFid + ".png")
-                }
-                out.assertions.append(a(
-                    "bg_ext_put", okExt, "1",
-                    okExt ? "1" : "0"))
-                out.assertions.append(a(
-                    "bg_fill_put", okFill, "1",
-                    okFill ? "1" : "0"))
-                out.ok = out.assertions
-                    .allSatisfy { $0.pass }
-                done(out)
-            },
-            // 步 2：开篇置 extend 背景并等落定
-            // （含条带就绪），随后关篇——轮次的前
-            // 置落定态在此立（重复打开走缓存路 =
-            // 报案形态）。
-            UITestStep(
-                kind: "invoke",
-                label: "set bg extend + settle + close") {
-                ctx, done in
-                var out = UITestStepOutcome()
-                openAndSetBg(ctx, fid: extFid,
-                             mode: "extend") { ok, why in
-                    out.assertions.append(a(
-                        "bg_extend_settled", ok,
-                        "settled extend", why))
-                    guard ok else {
-                        out.ok = false
-                        done(out)
-                        return
-                    }
-                    closeEditor(ctx) { closed in
-                        out.assertions.append(a(
-                            "closed_after_extend",
-                            closed, "closed",
-                            closed ? "closed" : "open"))
-                        out.ok = out.assertions
-                            .allSatisfy { $0.pass }
-                        done(out)
-                    }
-                }
-            },
-            // 步 3：采样器校准（量法自证，两面
-            // 分判——fix_adjudicate_0994_cells
-            // 格一）：检出面（合成一 tick 缺口
-            // 必被抓、与节拍无关）与节拍前提
-            // （120Hz 申请后实测中位 ≤10.5ms）
-            // 分立断言。前提未满足时实际值带
-            // premise_unmet 标注：本步红只说明
-            // 本轮无权判 pale=0（环境/配置面），
-            // 不是背景呈现失败、与 pale 检出
-            // （产品面）严格分开。
-            UITestStep(
-                kind: "invoke",
-                label: "sampler calibration") {
-                ctx, done in
-                var out = UITestStepOutcome()
-                BgFlashSampler.selfTest { cal in
-                    out.assertions.append(a(
-                        "sampler_detects_gap",
-                        cal.detected,
-                        "one-tick gap caught "
-                        + "(pale>=1, valid>=10)",
-                        cal.info))
-                    out.assertions.append(a(
-                        "sampler_rate_premise",
-                        cal.rateOk,
-                        "rate premise: median "
-                        + "<= frameMs*1.26 (see info)",
-                        (cal.rateOk
-                            ? "premise_met "
-                            : "premise_unmet ")
-                        + cal.info))
-                    out.ok = out.assertions
-                        .allSatisfy { $0.pass }
-                    done(out)
-                }
-            },
-            // 步 4：extend 形态开/关四轮帧判读。
-            roundsStep(mode: "extend", rounds: 4),
-            // 步 5：换 fill 背景并等落定后关篇。
-            UITestStep(
-                kind: "invoke",
-                label: "set bg fill + settle + close") {
-                ctx, done in
-                var out = UITestStepOutcome()
-                openAndSetBg(ctx, fid: fillFid,
-                             mode: "fill") { ok, why in
-                    out.assertions.append(a(
-                        "bg_fill_settled", ok,
-                        "settled fill", why))
-                    guard ok else {
-                        out.ok = false
-                        done(out)
-                        return
-                    }
-                    closeEditor(ctx) { closed in
-                        out.assertions.append(a(
-                            "closed_after_fill",
-                            closed, "closed",
-                            closed ? "closed" : "open"))
-                        out.ok = out.assertions
-                            .allSatisfy { $0.pass }
-                        done(out)
-                    }
-                }
-            },
-            // 步 6：fill 形态开/关三轮帧判读。
-            roundsStep(mode: "fill", rounds: 3),
-        ]
-    }
 }
 
 // ── bg_first_entry_flash（fix_bg_first_entry_
 // flash）──
-// 图背景篇冷首入的帧级判读：bg_transition_
-// flash 只测热重入（先置景落定暖缓存再跑轮
-// 次），冷首入是其盲区——本景以 MediaDecode.
+// 图背景篇冷首入 + extend 热重入的帧级判读
+// （线 BU2 合并原 bg_transition_flash 的
+// extend 轮）：本景以 MediaDecode.
 // invalidate 全层摘除（解码双池/驻留/背景派
 // 生/延展带/派生盘）造跨会话冷启的等价冷
 // 态，大幅深色夹具图（fill 形态）冷轮 + 热
@@ -713,6 +577,23 @@ enum UITestScenarioBgFirstEntry {
                         coldFid, png,
                         name: coldFid + ".png")
                 }
+                // extend 热轮附件（线 BU2 合并原
+                // bg_transition_flash 的 extend
+                // 形态轮：1680×720 → fy≈5.1）。
+                let ext = UITestFixtureTemplate
+                    .solidPNG(10, 16, 40,
+                              width: 1680,
+                              height: 720)
+                var okExt = false
+                if let ext {
+                    okExt = ctx.library
+                        .putAttachment(
+                            BgFlashRounds
+                                .extFid, ext,
+                            name: BgFlashRounds
+                                .extFid + ".png")
+                }
+                ok = ok && okExt
                 out.assertions.append(a(
                     "bfe_put", ok, "1",
                     ok ? "1" : "0"))
@@ -728,7 +609,7 @@ enum UITestScenarioBgFirstEntry {
                 label: "set bg + settle + close") {
                 ctx, done in
                 var out = UITestStepOutcome()
-                UITestScenarioBgFlash.openAndSetBg(
+                BgFlashRounds.openAndSetBg(
                     ctx, fid: coldFid,
                     mode: "fill") { ok, why in
                     out.assertions.append(a(
@@ -739,7 +620,7 @@ enum UITestScenarioBgFirstEntry {
                         done(out)
                         return
                     }
-                    UITestScenarioBgFlash.closeEditor(
+                    BgFlashRounds.closeEditor(
                         ctx) { closed in
                         out.assertions.append(a(
                             "bfe_closed", closed,
@@ -751,9 +632,8 @@ enum UITestScenarioBgFirstEntry {
                     }
                 }
             },
-            // 步 3：采样器校准（与 bg_transition_
-            // flash 步 3 同体：检出面与节拍前提
-            // 分立断言）。
+            // 步 3：采样器校准（检出面与节拍前
+            // 提分立断言）。
             UITestStep(
                 kind: "invoke",
                 label: "sampler calibration") {
@@ -828,9 +708,9 @@ enum UITestScenarioBgFirstEntry {
                 label: "cold+warm rounds") {
                 ctx, done in
                 var out = UITestStepOutcome()
-                UITestScenarioBgFlash.runRounds(
+                BgFlashRounds.runRounds(
                     ctx, mode: "cold", rounds: 2,
-                    acc: UITestScenarioBgFlash
+                    acc: BgFlashRounds
                         .RoundAcc()) { acc, err in
                     if let err {
                         out.ok = false
@@ -875,6 +755,45 @@ enum UITestScenarioBgFirstEntry {
                     done(out)
                 }
             },
+            // 步 6：换 extend 背景并等落定后关篇
+            // （线 BU2 合并原 bg_transition_flash
+            // 的 extend 热重入轮：条带就绪面
+            // extendReady 入苍白判据，fill 冷/热
+            // 轮不覆盖此形态）。
+            UITestStep(
+                kind: "invoke",
+                label: "set bg extend + settle + close") {
+                ctx, done in
+                var out = UITestStepOutcome()
+                BgFlashRounds.openAndSetBg(
+                    ctx,
+                    fid: BgFlashRounds
+                        .extFid,
+                    mode: "extend") { ok, why in
+                    out.assertions.append(a(
+                        "bfe_extend_settled", ok,
+                        "settled extend", why))
+                    guard ok else {
+                        out.ok = false
+                        done(out)
+                        return
+                    }
+                    BgFlashRounds.closeEditor(
+                        ctx) { closed in
+                        out.assertions.append(a(
+                            "bfe_extend_closed",
+                            closed, "closed",
+                            closed ? "closed"
+                                   : "open"))
+                        out.ok = out.assertions
+                            .allSatisfy { $0.pass }
+                        done(out)
+                    }
+                }
+            },
+            // 步 7：extend 形态开/关四轮帧判读。
+            BgFlashRounds.roundsStep(
+                mode: "extend", rounds: 4),
         ]
     }
 }

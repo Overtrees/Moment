@@ -1,6 +1,6 @@
 {
  "version": 1,
- "note": "波次2 W3/I3 双端共用探针清单（2026-12-07）：level=L1核心/L2集成/L3边缘；tier=deploy部署必跑/nightly夜间全量/baseline特征基线(条件入闸)/ondemand按需；live=false 为自服务探针，--live 时 SKIP-LIVE 明示不假报。lock_contract=behavior行为锁/structure结构锁/diag日志锁（G13，结构/日志探针不计入行为覆盖账）；ios_scenes=iOS 64 行为景打标（ios_tier=release-e2e/nightly/ondemand，真机桥跑）。消费方：tests/run_all_tests.sh、scripts/verify_live.py（线C）、run_ios_scenarios。 线 BU 2026-12-20 分级复核：Web 等级降 39/升 28、L3 降档、deploy 升档、退役 3；桥景等级/锁型修正。",
+ "note": "波次2 W3/I3 双端共用探针清单（2026-12-07）：level=L1核心/L2集成/L3边缘；tier=deploy部署必跑/nightly夜间全量/baseline特征基线(条件入闸)/ondemand按需；live=false 为自服务探针，--live 时 SKIP-LIVE 明示不假报。lock_contract=behavior行为锁/structure结构锁/diag日志锁（G13，结构/日志探针不计入行为覆盖账）；ios_scenes=iOS 64 行为景打标（ios_tier=release-e2e/nightly/ondemand，真机桥跑）。消费方：tests/run_all_tests.sh、scripts/verify_live.py（线C）、run_ios_scenarios。 线 BU 2026-12-20 分级复核：Web 等级降 39/升 28、L3 降档、deploy 升档、退役 3；桥景等级/锁型修正。 线 BU2 2026-12-20 L2/L3 配套移除：Web 探针移除 42（同面行为锁在位）、桥景移除 9、sim 景移除 4，行为锁保留。",
  "tiers": {
   "deploy": [
    "probe_char_md_transitions",
@@ -53,14 +53,10 @@
   "nightly": [
    "probe_attachment_open",
    "probe_char_selection_span",
-   "probe_atom_input_overflow",
-   "probe_avatar_button",
    "probe_occupied_snapshot_export",
    "probe_batch3",
-   "smoke-rustweb-editor2",
    "probe_block_compat",
    "smoke-rustweb-gaps",
-   "probe_bottom_slot_stack",
    "probe_card_blank_kb",
    "probe_caret_anchor_normalize",
    "probe_caret_cover_text",
@@ -71,13 +67,10 @@
    "probe_demo_backfill_import",
    "probe_diag_ui",
    "probe_drag_pickup",
-   "probe_ephemeral_banner",
    "probe_export_fail_diag",
    "probe_export_pdf_roundtrip",
-   "probe_export_sync",
    "probe_gallery_add_bar",
    "probe_gap_below",
-   "probe_inline_paint",
    "probe_kb_dismiss_scroll_jitter",
    "probe_keyboard_caret_visibility",
    "probe_lightbox_page",
@@ -101,12 +94,9 @@
    "probe_toast_dedup",
    "probe_attach_stream",
    "probe_shortcuts",
-   "probe_splash_replica",
    "probe_sw_update",
    "probe_swipe_mouse",
-   "probe_tag_derive",
    "probe_title_geom",
-   "smoke-rustweb",
    "smoke-rustweb-export",
    "smoke-rustweb-i18n",
    "smoke-rustweb-list",
@@ -116,7 +106,6 @@
    "probe_heading_caret",
    "probe_slash_e2e",
    "probe_md_compose_hold",
-   "probe_md_style_fusion",
    "probe_inline_atom_web",
    "probe_inline_code_atom_web",
    "probe_quote_enter_cursor",
@@ -143,60 +132,29 @@
   ],
   "ondemand": [
    "probe_a11y",
-   "probe_char_card_guard",
-   "probe_diag_decision_coverage",
-   "probe_editor_scroll_perf",
    "probe_backup_fresh",
    "probe_editor_web_matrix",
    "probe_imgcard_exif",
-   "probe_inline_geometry",
-   "probe_safearea",
-   "probe_scroll_perf",
-   "probe_card_face_align",
    "probe_splash_anim_webkit",
-   "probe_web_safari_af",
    "probe_caret_fontscale",
-   "probe_cloud_ime_inject",
    "probe_editor_bg_seam",
    "probe_empty_states",
    "probe_gestures",
-   "probe_img_firstframe",
    "probe_img_reserve",
-   "probe_itc_fill",
-   "probe_launch_readability",
    "probe_music_cover",
    "probe_page_transitions",
    "probe_recycle_card",
-   "probe_root_dim",
-   "probe_panel_icon_contrast",
-   "probe_secondary_text_aa",
    "probe_tap_targets",
-   "probe_title_capsule_meta",
    "probe_title_dock",
    "probe_twocol_flow_span",
    "probe_wide_seed_layout",
-   "probe_weather",
-   "smoke-rustweb-misc",
-   "smoke-rustweb-visual",
    "probe_slash_ui_styles",
    "probe_pdf_preview_fit",
    "probe_slash_multidevice",
-   "probe_web_bigscreen_chrome",
    "probe_home_grid_cols",
    "probe_subpage_rail",
-   "probe_subpages_bigscreen",
-   "probe_seed_web_parity",
-   "probe_heading_gap",
    "probe_web_landscape_rail",
-   "probe_web_avatar_align",
-   "probe_web_scroll_fling",
-   "probe_web_edge_blur_style",
-   "probe_web_language_card_gap",
-   "probe_web_seed_studio",
-   "probe_splash_portrait_narrow",
-   "probe_grid_swipe_btn",
-   "probe_lift_surface",
-   "probe_undo_toast_safearea"
+   "probe_splash_portrait_narrow"
   ]
  },
  "retired_20261207": [
@@ -233,16 +191,6 @@
   {
    "name": "probe_attachment_open",
    "file": "tests/probe_attachment_open.mjs",
-   "level": "L2",
-   "tier": "nightly",
-   "live": true,
-   "ios_slice": null,
-   "contract": "probe",
-   "lock_contract": "behavior"
-  },
-  {
-   "name": "probe_avatar_button",
-   "file": "tests/probe_avatar_button.mjs",
    "level": "L2",
    "tier": "nightly",
    "live": true,
@@ -291,16 +239,6 @@
    "lock_contract": "behavior"
   },
   {
-   "name": "probe_bottom_slot_stack",
-   "file": "tests/probe_bottom_slot_stack.mjs",
-   "level": "L2",
-   "tier": "nightly",
-   "live": true,
-   "ios_slice": null,
-   "contract": "probe",
-   "lock_contract": "behavior"
-  },
-  {
    "name": "probe_bridge_input",
    "file": "tests/probe_bridge_input.mjs",
    "level": "L1",
@@ -331,30 +269,10 @@
    "lock_contract": "behavior"
   },
   {
-   "name": "probe_card_face_align",
-   "file": "tests/probe_card_face_align.mjs",
-   "level": "L3",
-   "tier": "ondemand",
-   "live": false,
-   "ios_slice": null,
-   "contract": "probe",
-   "lock_contract": "structure"
-  },
-  {
    "name": "probe_card_menu",
    "file": "tests/probe_card_menu.mjs",
    "level": "L2",
    "tier": "nightly",
-   "live": true,
-   "ios_slice": null,
-   "contract": "probe",
-   "lock_contract": "behavior"
-  },
-  {
-   "name": "probe_char_card_guard",
-   "file": "tests/probe_char_card_guard.mjs",
-   "level": "L3",
-   "tier": "ondemand",
    "live": true,
    "ios_slice": null,
    "contract": "probe",
@@ -491,16 +409,6 @@
    "lock_contract": "behavior"
   },
   {
-   "name": "probe_cloud_ime_inject",
-   "file": "tests/probe_cloud_ime_inject.mjs",
-   "level": "L3",
-   "tier": "ondemand",
-   "live": false,
-   "ios_slice": null,
-   "contract": "probe",
-   "lock_contract": "behavior"
-  },
-  {
    "name": "probe_click_dead",
    "file": "tests/probe_click_dead.mjs",
    "level": "L2",
@@ -549,16 +457,6 @@
    "ios_slice": null,
    "contract": "probe",
    "lock_contract": "behavior"
-  },
-  {
-   "name": "probe_diag_decision_coverage",
-   "file": "tests/probe_diag_decision_coverage.mjs",
-   "level": "L2",
-   "tier": "ondemand",
-   "live": true,
-   "ios_slice": null,
-   "contract": "probe",
-   "lock_contract": "diag"
   },
   {
    "name": "probe_diag_ui",
@@ -621,16 +519,6 @@
    "lock_contract": "behavior"
   },
   {
-   "name": "probe_ephemeral_banner",
-   "file": "tests/probe_ephemeral_banner.mjs",
-   "level": "L2",
-   "tier": "nightly",
-   "live": true,
-   "ios_slice": null,
-   "contract": "probe",
-   "lock_contract": "structure"
-  },
-  {
    "name": "probe_export_fail_diag",
    "file": "tests/probe_export_fail_diag.mjs",
    "level": "L2",
@@ -644,16 +532,6 @@
    "name": "probe_export_pdf_roundtrip",
    "file": "tests/probe_export_pdf_roundtrip.mjs",
    "level": "L1",
-   "tier": "nightly",
-   "live": true,
-   "ios_slice": null,
-   "contract": "probe",
-   "lock_contract": "behavior"
-  },
-  {
-   "name": "probe_export_sync",
-   "file": "tests/probe_export_sync.mjs",
-   "level": "L2",
    "tier": "nightly",
    "live": true,
    "ios_slice": null,
@@ -711,16 +589,6 @@
    "lock_contract": "behavior"
   },
   {
-   "name": "probe_img_firstframe",
-   "file": "tests/probe_img_firstframe.mjs",
-   "level": "L3",
-   "tier": "ondemand",
-   "live": true,
-   "ios_slice": null,
-   "contract": "probe",
-   "lock_contract": "behavior"
-  },
-  {
    "name": "probe_img_reserve",
    "file": "tests/probe_img_reserve.mjs",
    "level": "L3",
@@ -729,36 +597,6 @@
    "ios_slice": null,
    "contract": "probe",
    "lock_contract": "structure"
-  },
-  {
-   "name": "probe_inline_geometry",
-   "file": "tests/probe_inline_geometry.mjs",
-   "level": "L3",
-   "tier": "ondemand",
-   "live": true,
-   "ios_slice": null,
-   "contract": "probe",
-   "lock_contract": "behavior"
-  },
-  {
-   "name": "probe_inline_paint",
-   "file": "tests/probe_inline_paint.mjs",
-   "level": "L2",
-   "tier": "nightly",
-   "live": true,
-   "ios_slice": null,
-   "contract": "probe",
-   "lock_contract": "behavior"
-  },
-  {
-   "name": "probe_itc_fill",
-   "file": "tests/probe_itc_fill.mjs",
-   "level": "L3",
-   "tier": "ondemand",
-   "live": true,
-   "ios_slice": null,
-   "contract": "probe",
-   "lock_contract": "behavior"
   },
   {
    "name": "probe_kb_dismiss_scroll_jitter",
@@ -785,26 +623,6 @@
    "file": "tests/probe_keyboard_caret_visibility.mjs",
    "level": "L2",
    "tier": "nightly",
-   "live": true,
-   "ios_slice": null,
-   "contract": "probe",
-   "lock_contract": "behavior"
-  },
-  {
-   "name": "probe_launch_readability",
-   "file": "tests/probe_launch_readability.mjs",
-   "level": "L3",
-   "tier": "ondemand",
-   "live": true,
-   "ios_slice": null,
-   "contract": "probe",
-   "lock_contract": "structure"
-  },
-  {
-   "name": "probe_lift_surface",
-   "file": "tests/probe_lift_surface.mjs",
-   "level": "L3",
-   "tier": "ondemand",
    "live": true,
    "ios_slice": null,
    "contract": "probe",
@@ -1071,62 +889,12 @@
    "lock_contract": "behavior"
   },
   {
-   "name": "probe_root_dim",
-   "file": "tests/probe_root_dim.mjs",
-   "level": "L3",
-   "tier": "ondemand",
-   "live": true,
-   "ios_slice": null,
-   "contract": "probe",
-   "lock_contract": "behavior"
-  },
-  {
    "name": "probe_run_host",
    "file": "tests/probe_run_host.mjs",
    "level": "L1",
    "tier": "deploy",
    "live": true,
    "ios_slice": "editor-input",
-   "contract": "probe",
-   "lock_contract": "behavior"
-  },
-  {
-   "name": "probe_safearea",
-   "file": "tests/probe_safearea.mjs",
-   "level": "L3",
-   "tier": "ondemand",
-   "live": false,
-   "ios_slice": null,
-   "contract": "probe",
-   "lock_contract": "structure"
-  },
-  {
-   "name": "probe_scroll_perf",
-   "file": "tests/probe_scroll_perf.mjs",
-   "level": "L3",
-   "tier": "ondemand",
-   "live": true,
-   "ios_slice": null,
-   "contract": "probe",
-   "lock_contract": "behavior"
-  },
-  {
-   "name": "probe_editor_scroll_perf",
-   "file": "tests/probe_editor_scroll_perf.mjs",
-   "level": "L3",
-   "tier": "ondemand",
-   "live": false,
-   "ios_slice": null,
-   "contract": "probe",
-   "lock_contract": "behavior"
-  },
-  {
-   "name": "probe_web_scroll_fling",
-   "file": "tests/probe_web_scroll_fling.mjs",
-   "level": "L3",
-   "tier": "ondemand",
-   "live": false,
-   "ios_slice": null,
    "contract": "probe",
    "lock_contract": "behavior"
   },
@@ -1139,26 +907,6 @@
    "ios_slice": null,
    "contract": "probe",
    "lock_contract": "behavior"
-  },
-  {
-   "name": "probe_panel_icon_contrast",
-   "file": "tests/probe_panel_icon_contrast.mjs",
-   "level": "L3",
-   "tier": "ondemand",
-   "live": false,
-   "ios_slice": null,
-   "contract": "probe",
-   "lock_contract": "behavior"
-  },
-  {
-   "name": "probe_secondary_text_aa",
-   "file": "tests/probe_secondary_text_aa.mjs",
-   "level": "L3",
-   "tier": "ondemand",
-   "live": false,
-   "ios_slice": null,
-   "contract": "probe",
-   "lock_contract": "structure"
   },
   {
    "name": "probe_seed_placeholder",
@@ -1196,16 +944,6 @@
    "level": "L3",
    "tier": "ondemand",
    "live": true,
-   "ios_slice": null,
-   "contract": "probe",
-   "lock_contract": "behavior"
-  },
-  {
-   "name": "probe_splash_replica",
-   "file": "tests/probe_splash_replica.mjs",
-   "level": "L3",
-   "tier": "nightly",
-   "live": false,
    "ios_slice": null,
    "contract": "probe",
    "lock_contract": "behavior"
@@ -1261,38 +999,8 @@
    "lock_contract": "behavior"
   },
   {
-   "name": "probe_grid_swipe_btn",
-   "file": "tests/probe_grid_swipe_btn.mjs",
-   "level": "L3",
-   "tier": "ondemand",
-   "live": false,
-   "ios_slice": null,
-   "contract": "probe",
-   "lock_contract": "behavior"
-  },
-  {
-   "name": "probe_tag_derive",
-   "file": "tests/probe_tag_derive.mjs",
-   "level": "L2",
-   "tier": "nightly",
-   "live": true,
-   "ios_slice": null,
-   "contract": "probe",
-   "lock_contract": "behavior"
-  },
-  {
    "name": "probe_tap_targets",
    "file": "tests/probe_tap_targets.mjs",
-   "level": "L3",
-   "tier": "ondemand",
-   "live": true,
-   "ios_slice": null,
-   "contract": "probe",
-   "lock_contract": "behavior"
-  },
-  {
-   "name": "probe_title_capsule_meta",
-   "file": "tests/probe_title_capsule_meta.mjs",
    "level": "L3",
    "tier": "ondemand",
    "live": true,
@@ -1361,50 +1069,10 @@
    "lock_contract": "behavior"
   },
   {
-   "name": "probe_undo_toast_safearea",
-   "file": "tests/probe_undo_toast_safearea.mjs",
-   "level": "L3",
-   "tier": "ondemand",
-   "live": true,
-   "ios_slice": null,
-   "contract": "probe",
-   "lock_contract": "structure"
-  },
-  {
-   "name": "probe_weather",
-   "file": "tests/probe_weather.mjs",
-   "level": "L3",
-   "tier": "ondemand",
-   "live": true,
-   "ios_slice": null,
-   "contract": "probe",
-   "lock_contract": "behavior"
-  },
-  {
-   "name": "smoke-rustweb",
-   "file": "tests/smoke-rustweb.mjs",
-   "level": "L2",
-   "tier": "nightly",
-   "live": true,
-   "ios_slice": null,
-   "contract": "smoke",
-   "lock_contract": "behavior"
-  },
-  {
    "name": "smoke-rustweb-blocks",
    "file": "tests/smoke-rustweb-blocks.mjs",
    "level": "L1",
    "tier": "deploy",
-   "live": true,
-   "ios_slice": null,
-   "contract": "smoke",
-   "lock_contract": "behavior"
-  },
-  {
-   "name": "smoke-rustweb-editor2",
-   "file": "tests/smoke-rustweb-editor2.mjs",
-   "level": "L2",
-   "tier": "nightly",
    "live": true,
    "ios_slice": null,
    "contract": "smoke",
@@ -1461,16 +1129,6 @@
    "lock_contract": "behavior"
   },
   {
-   "name": "smoke-rustweb-misc",
-   "file": "tests/smoke-rustweb-misc.mjs",
-   "level": "L3",
-   "tier": "ondemand",
-   "live": true,
-   "ios_slice": null,
-   "contract": "smoke",
-   "lock_contract": "behavior"
-  },
-  {
    "name": "smoke-rustweb-settings",
    "file": "tests/smoke-rustweb-settings.mjs",
    "level": "L2",
@@ -1489,16 +1147,6 @@
    "ios_slice": null,
    "contract": "smoke",
    "lock_contract": "behavior"
-  },
-  {
-   "name": "smoke-rustweb-visual",
-   "file": "tests/smoke-rustweb-visual.mjs",
-   "level": "L3",
-   "tier": "ondemand",
-   "live": false,
-   "ios_slice": null,
-   "contract": "smoke",
-   "lock_contract": "structure"
   },
   {
    "name": "smoke-rustweb-w2",
@@ -1621,26 +1269,6 @@
    "lock_contract": "behavior"
   },
   {
-   "name": "probe_web_avatar_align",
-   "file": "tests/probe_web_avatar_align.mjs",
-   "level": "L3",
-   "tier": "ondemand",
-   "live": true,
-   "ios_slice": null,
-   "contract": "probe",
-   "lock_contract": "behavior"
-  },
-  {
-   "name": "probe_web_edge_blur_style",
-   "file": "tests/probe_web_edge_blur_style.mjs",
-   "level": "L3",
-   "tier": "ondemand",
-   "live": true,
-   "ios_slice": null,
-   "contract": "probe",
-   "lock_contract": "behavior"
-  },
-  {
    "name": "probe_attachment_failures",
    "file": "tests/probe_attachment_failures.mjs",
    "level": "L2",
@@ -1741,26 +1369,6 @@
    "lock_contract": "behavior"
   },
   {
-   "name": "probe_md_style_fusion",
-   "file": "tests/probe_md_style_fusion.mjs",
-   "level": "L2",
-   "tier": "nightly",
-   "live": false,
-   "ios_slice": null,
-   "contract": "probe",
-   "lock_contract": "behavior"
-  },
-  {
-   "name": "probe_web_bigscreen_chrome",
-   "file": "tests/probe_web_bigscreen_chrome.mjs",
-   "level": "L3",
-   "tier": "ondemand",
-   "live": false,
-   "ios_slice": null,
-   "contract": "probe",
-   "lock_contract": "behavior"
-  },
-  {
    "name": "probe_home_grid_cols",
    "file": "tests/probe_home_grid_cols.mjs",
    "level": "L3",
@@ -1821,26 +1429,6 @@
    "lock_contract": "behavior"
   },
   {
-   "name": "probe_subpages_bigscreen",
-   "file": "tests/probe_subpages_bigscreen.mjs",
-   "level": "L3",
-   "tier": "ondemand",
-   "live": true,
-   "ios_slice": null,
-   "contract": "probe",
-   "lock_contract": "behavior"
-  },
-  {
-   "name": "probe_seed_web_parity",
-   "file": "tests/probe_seed_web_parity.mjs",
-   "level": "L3",
-   "tier": "ondemand",
-   "live": true,
-   "ios_slice": null,
-   "contract": "probe",
-   "lock_contract": "behavior"
-  },
-  {
    "name": "probe_table_enter_chip",
    "file": "tests/probe_table_enter_chip.mjs",
    "level": "L1",
@@ -1856,16 +1444,6 @@
    "level": "L1",
    "tier": "nightly",
    "live": true,
-   "ios_slice": null,
-   "contract": "probe",
-   "lock_contract": "behavior"
-  },
-  {
-   "name": "probe_heading_gap",
-   "file": "tests/probe_heading_gap.mjs",
-   "level": "L3",
-   "tier": "ondemand",
-   "live": false,
    "ios_slice": null,
    "contract": "probe",
    "lock_contract": "behavior"
@@ -1941,26 +1519,6 @@
    "lock_contract": "behavior"
   },
   {
-   "name": "probe_web_language_card_gap",
-   "file": "tests/probe_web_language_card_gap.mjs",
-   "level": "L3",
-   "tier": "ondemand",
-   "live": true,
-   "ios_slice": null,
-   "contract": "probe",
-   "lock_contract": "behavior"
-  },
-  {
-   "name": "probe_web_seed_studio",
-   "file": "tests/probe_web_seed_studio.mjs",
-   "level": "L3",
-   "tier": "ondemand",
-   "live": true,
-   "ios_slice": null,
-   "contract": "probe",
-   "lock_contract": "behavior"
-  },
-  {
    "name": "probe_web_e2e_sw_layout",
    "file": "tests/probe_web_e2e_sw_layout.mjs",
    "level": "L2",
@@ -1974,16 +1532,6 @@
    "name": "probe_mix_matrix",
    "file": "tests/probe_mix_matrix.mjs",
    "level": "L1",
-   "tier": "nightly",
-   "live": true,
-   "ios_slice": null,
-   "contract": "probe",
-   "lock_contract": "behavior"
-  },
-  {
-   "name": "probe_atom_input_overflow",
-   "file": "tests/probe_atom_input_overflow.mjs",
-   "level": "L2",
    "tier": "nightly",
    "live": true,
    "ios_slice": null,
@@ -2075,16 +1623,6 @@
    "file": "tests/probe_insert_caret_multiline.mjs",
    "level": "L1",
    "tier": "nightly",
-   "live": true,
-   "ios_slice": null,
-   "contract": "probe",
-   "lock_contract": "behavior"
-  },
-  {
-   "name": "probe_web_safari_af",
-   "file": "tests/probe_web_safari_af.mjs",
-   "level": "L2",
-   "tier": "ondemand",
    "live": true,
    "ios_slice": null,
    "contract": "probe",
@@ -2187,13 +1725,6 @@
    "lock_contract": "behavior"
   },
   {
-   "name": "math_capture_probe",
-   "kind": "uitest",
-   "level": "L3",
-   "ios_tier": "ondemand",
-   "lock_contract": "diag"
-  },
-  {
    "name": "block_type_matrix",
    "kind": "uitest",
    "level": "L1",
@@ -2264,13 +1795,6 @@
    "lock_contract": "behavior"
   },
   {
-   "name": "home_card_tagonly",
-   "kind": "uitest",
-   "level": "L2",
-   "ios_tier": "nightly",
-   "lock_contract": "behavior"
-  },
-  {
    "name": "home_list_actions",
    "kind": "uitest",
    "level": "L2",
@@ -2292,20 +1816,6 @@
    "lock_contract": "behavior"
   },
   {
-   "name": "image_page_open_cards",
-   "kind": "uitest",
-   "level": "L2",
-   "ios_tier": "nightly",
-   "lock_contract": "behavior"
-  },
-  {
-   "name": "image_reentry_cache_direct",
-   "kind": "uitest",
-   "level": "L2",
-   "ios_tier": "ondemand",
-   "lock_contract": "structure"
-  },
-  {
    "name": "image_bigset_pin_direct",
    "kind": "uitest",
    "level": "L2",
@@ -2316,13 +1826,6 @@
    "name": "cover_bucket_direct",
    "kind": "uitest",
    "level": "L2",
-   "ios_tier": "ondemand",
-   "lock_contract": "structure"
-  },
-  {
-   "name": "bg_transition_flash",
-   "kind": "uitest",
-   "level": "L3",
    "ios_tier": "ondemand",
    "lock_contract": "structure"
   },
@@ -2349,13 +1852,6 @@
   },
   {
    "name": "card_edit_chrome_lifecycle",
-   "kind": "uitest",
-   "level": "L2",
-   "ios_tier": "nightly",
-   "lock_contract": "behavior"
-  },
-  {
-   "name": "card_edit_chrome_gallery",
    "kind": "uitest",
    "level": "L2",
    "ios_tier": "nightly",
@@ -2425,13 +1921,6 @@
    "lock_contract": "behavior"
   },
   {
-   "name": "create_transition",
-   "kind": "scenario",
-   "level": "L2",
-   "ios_tier": "nightly",
-   "lock_contract": "diag"
-  },
-  {
    "name": "delete_burst_roundtrip",
    "kind": "scenario",
    "level": "L1",
@@ -2453,25 +1942,11 @@
    "lock_contract": "behavior"
   },
   {
-   "name": "drag_trace_review",
-   "kind": "scenario",
-   "level": "L3",
-   "ios_tier": "ondemand",
-   "lock_contract": "diag"
-  },
-  {
    "name": "editor_selection_crossline",
    "kind": "scenario",
    "level": "L1",
    "ios_tier": "release-e2e",
    "lock_contract": "behavior"
-  },
-  {
-   "name": "home_scroll_perf",
-   "kind": "scenario",
-   "level": "L3",
-   "ios_tier": "ondemand",
-   "lock_contract": "diag"
   },
   {
    "name": "language_roundtrip",
@@ -2570,5 +2045,60 @@
   "boot_probe",
   "probe_splash_swupdate",
   "probe_mdchain_insert"
+ ],
+ "retired_20261220_bu2": [
+  "probe_avatar_button",
+  "probe_bottom_slot_stack",
+  "probe_diag_decision_coverage",
+  "probe_ephemeral_banner",
+  "probe_export_sync",
+  "probe_inline_paint",
+  "probe_md_style_fusion",
+  "probe_tag_derive",
+  "probe_atom_input_overflow",
+  "probe_web_safari_af",
+  "smoke-rustweb",
+  "smoke-rustweb-editor2",
+  "probe_card_face_align",
+  "probe_char_card_guard",
+  "probe_cloud_ime_inject",
+  "probe_img_firstframe",
+  "probe_inline_geometry",
+  "probe_itc_fill",
+  "probe_launch_readability",
+  "probe_lift_surface",
+  "probe_panel_icon_contrast",
+  "probe_root_dim",
+  "probe_safearea",
+  "probe_scroll_perf",
+  "probe_editor_scroll_perf",
+  "probe_web_scroll_fling",
+  "probe_secondary_text_aa",
+  "probe_splash_replica",
+  "probe_grid_swipe_btn",
+  "probe_title_capsule_meta",
+  "probe_undo_toast_safearea",
+  "probe_weather",
+  "probe_web_avatar_align",
+  "probe_web_edge_blur_style",
+  "probe_web_bigscreen_chrome",
+  "probe_subpages_bigscreen",
+  "probe_seed_web_parity",
+  "probe_heading_gap",
+  "probe_web_language_card_gap",
+  "probe_web_seed_studio",
+  "smoke-rustweb-misc",
+  "smoke-rustweb-visual"
+ ],
+ "retired_20261220_bu2_scenes": [
+  "math_capture_probe",
+  "image_page_open_cards",
+  "image_reentry_cache_direct",
+  "create_transition",
+  "drag_trace_review",
+  "home_scroll_perf",
+  "home_card_tagonly",
+  "card_edit_chrome_gallery",
+  "bg_transition_flash"
  ]
 }

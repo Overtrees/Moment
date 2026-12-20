@@ -24,7 +24,7 @@
 // 不载正文。
 // M3b 追加（同方案 §2.2）：写景四景全实装
 // （delete_restore_roundtrip / drag_semantic_
-// reorder / create_transition / snapshot_
+// reorder / snapshot_
 // restore_drill——快照恢复景随 backup_restore_
 // snapshot 工具批落地，武装门 arm_required 取
 // 代原 wiring_missing 现形，见 impl_bridge_
@@ -143,30 +143,6 @@ enum BridgeScenarioRegistry {
     /// arm_required 现形武装门，run 未武装即
     /// 拒）。
     static let all: [BridgeScenarioDescriptor] = [
-        BridgeScenarioDescriptor(
-            id: "drag_trace_review",
-            requiredScopes: ["read"],
-            containsHighRisk: false,
-            requiresUserDirective: false,
-            phases: "single",
-            fixture: "none",
-            params: [
-                BridgeScenarioParam(
-                    key: "sinceTs", kind: "number",
-                    required: false),
-                BridgeScenarioParam(
-                    key: "blockId", kind: "string",
-                    required: false),
-                BridgeScenarioParam(
-                    key: "limit", kind: "number",
-                    required: false),
-            ],
-            grades: [
-                "chainIntegrity": "proven",
-                "gestureFeel": "unknown",
-            ],
-            summary: "回读 DRAG 归组行判拖拽链路"
-                + "完整性（成链/缺环点名）+ 原始行"),
         BridgeScenarioDescriptor(
             id: "weather_settings_flow",
             requiredScopes: ["read"],
@@ -411,21 +387,6 @@ enum BridgeScenarioRegistry {
                 + "重写；手指仲裁不在本景证据面、"
                 + "靠段级否决构造与 Diag 对位判读）"),
         BridgeScenarioDescriptor(
-            id: "create_transition",
-            requiredScopes: ["write"],
-            containsHighRisk: false,
-            requiresUserDirective: false,
-            phases: "single",
-            fixture: "template",
-            params: [],
-            grades: [
-                "settleData": "proven",
-                "smoothness": "unknown",
-            ],
-            summary: "经新建同路建夹具并打开，解"
-                + "析 CREATE settle 分段对基线护"
-                + "栏（超护栏标 degraded 不判红）"),
-        BridgeScenarioDescriptor(
             id: "bg_apply_instant",
             requiredScopes: ["write"],
             containsHighRisk: false,
@@ -448,7 +409,9 @@ enum BridgeScenarioRegistry {
                 + " fid→换色与清除同断（0.9.84–"
                 + "0.9.87 四轮返工的真实路径防回"
                 + "归；坏构建下层恒旧值、轮询超时"
-                + "判红）"),
+                + "判红）；末段同回合新建+打开窗"
+                + "扫（线 BU2 承接 CF202 转场窗"
+                + "两零断言）"),
         BridgeScenarioDescriptor(
             id: "snapshot_restore_drill",
             requiredScopes: ["ops"],
@@ -578,37 +541,6 @@ enum BridgeScenarioRegistry {
                 + "内部同路清可再生缓存，回清"
                 + "前/清后字节 + 动作留痕断言"
                 + "（清单 S7 口径，不动数据）"),
-        BridgeScenarioDescriptor(
-            id: "home_scroll_perf",
-            requiredScopes: ["write"],
-            containsHighRisk: true,
-            requiresUserDirective: true,
-            phases: "single",
-            fixture: "template",
-            params: [
-                BridgeScenarioParam(
-                    key: "count",
-                    kind: "number", required: false),
-            ],
-            grades: [
-                "frameMetrics": "proven",
-                "gestureFeel": "unknown",
-                "coldLoad": "inferred",
-            ],
-            summary: "首页滚动性能与规模量测"
-                + "（fix_home_scroll_perf）："
-                + "count 篇合成夹具（~4% 置顶、"
-                + "~45% 图篇、createdAt 散 400 "
-                + "天、~10% 含搜索针词、图片为"
-                + "场景内新铸真实 JPEG 共享 fid）"
-                + "→ 全量解析量测 → 首帧落定 → "
-                + "定距定速程序化滚动（帧量测器"
-                + "强制会话：帧分布/长帧/分桶构"
-                + "成 + 状态栏 flip 序列账）→ 搜"
-                + "索两针 → 开篇 → 内存驻留；"
-                + "count 缺省/0 = 只量现库不播"
-                + "种。程序化滚动与真手指差在输"
-                + "入面、帧构成同路可判读"),
         BridgeScenarioDescriptor(
             id: "persist_snapshot_isolation",
             requiredScopes: ["write"],

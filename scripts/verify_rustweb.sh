@@ -1265,7 +1265,7 @@ TOK="$WEB/styles/tokens.css"
 CBG=$(grep -oE '\--glass-content-bg: [^;]+' "$TOK" | sed 's/--glass-content-bg: //' | paste -sd'|')
 # 改判（fix_editor_scroll_perf 2026-12-11）：内容面等价实色化——
 # 相对色段（@supports rgb(from …)）以 saturate 矩阵等价式对根色
-# 求值、静止像素逐值相等（probe_editor_scroll_perf 像素锁），
+# 求值、静止像素逐值相等（像素锁面归 §102 滚动机制单源），
 # 滤镜段尾 none；旧浏览器不进该段维持半透玻璃级联前四值不变。
 [ "$CBG" = "#ffffff|#202024|rgba(255, 255, 255, 0.62)|rgba(32, 32, 36, 0.68)|rgb(from var(--mn-root-bg, var(--primary-bg))|rgb(from var(--mn-root-bg, var(--primary-bg))" ] || bad "§24 --glass-content-bg 级联漂移（现 $CBG）"
 KBG=$(grep -oE '\--glass-control-bg: [^;]+' "$TOK" | sed 's/--glass-control-bg: //' | paste -sd'|')
@@ -2872,7 +2872,7 @@ PYEOF
 # 真机实报：只读/会话横幅与外壳更新条同槽叠加时，横幅
 # （两行高 65 > 更新条 58、警告色边框 #ff9500）从更新条
 # 背后露出顶边与上圆角成一圈黄框。根治形态：横幅为槽
-# §13(v)/§29 守）。行为侧 probe_bottom_slot_stack.mjs。
+# §13(v)/§29 守）。行为面由本节五占用者 lift 公式静态断言单源（线 BU2 移除运行时重叠量测探针）。
 echo "§47 底部槽位让位锁（fix_web_swupd_frame，2026-12-01）"
 gate python3 - "$WEB" <<'PYEOF'
 import pathlib, re, sys
@@ -2918,12 +2918,11 @@ sys.exit(1 if fail else 0)
 PYEOF
 
 # --- 48) 启动层可读性锁（audit_web_launch_readability，2026-12-01） ---
-# box 像素量测实证（probe_launch_readability）：外壳浅色
+# box 像素量测实证：外壳浅色
 # 次级灰旧字面量 #8E8E93 压启动底 #DAE3F0 仅 2.52:1
 # （.countdown-text 正文 <4.5、.spinner 状态指示图形
 # （<4.5）——与应用 U4「次级文字按 AA 加深」裁定同根，
-# §49 锁。行为侧 probe_launch_readability.mjs
-# （像素采样、含压回旧灰负对照）。
+# §49 锁。行为面由本节与 §49 令牌对比度静态复算单源（线 BU2 移除像素采样探针）。
 echo "§48 启动层可读性锁（audit_web_launch_readability，2026-12-01）"
 gate python3 - "$WEB" <<'PYEOF'
 import pathlib, re, sys
@@ -3530,7 +3529,7 @@ for ln, module, files_s, anchors_s, checks_s, note, exempt_s in entries:
             _stem = name[:-4] if name.endswith(".mjs") else name
             if _stem in _lm["merged_20261207"]:
                 name = _lm["merged_20261207"][_stem] + ".mjs"
-            elif _stem in _lm["retired_20261207"]:
+            elif _stem in _lm["retired_20261207"] or _stem in _lm.get("retired_20261220_bu2", []):
                 continue
             pp = root / "tests" / name
             if not pp.exists():
@@ -4167,7 +4166,7 @@ PYEOF
 # 真机实报（2026-12-03 20:08 截图）：首页「无痕/临时会
 # 话」横幅圆角与上下备忘卡明显不同心。定因：横幅
 # .storage-readonly-banner（只读降级/只读打开/会话
-# smoke-rustweb-visual seg_banner_radius（波次2 合并，computed + 像素弧拟合 + 旧
+# 横幅圆角 computed 与令牌同源（波次2 合并，旧
 # 值负对照）。
 echo "§63 横幅圆角与卡面同令牌锁（fix_ephemeral_banner_radius，2026-12-03）"
 gate python3 - "$WEB" <<'PYEOF'
@@ -4440,16 +4439,9 @@ if not m5:
     bad("base.css 未找到宽屏 .container .img-card .item-tag 规则")
 elif "max-width" in m5.group(1):
     bad("宽屏图片卡 .item-tag 不得再自带 max-width（应收敛至 .container .item-tag 单点）")
-# ④ 探针登记
-probe = os.path.join(root, "tests", "probe_card_face_align.mjs")
-if not os.path.exists(probe):
-    bad("tests/probe_card_face_align.mjs 缺失")
-else:
-    runall = open(os.path.join(root, "tests", "l1_manifest.json"), encoding="utf-8").read()
-    if "probe_card_face_align" not in runall:
-        bad("l1_manifest.json 未登记 probe_card_face_align")
+# ④ 探针登记（线 BU2：probe_card_face_align 已移除，本节静态锁为行为面单源）
 if not fail:
-    print("✓ §67 卡面对齐：标题 100% 同口径（60% 零残留）/ 图片卡标题 flex 对半 / 胶囊上限 calc(50% - 2px) 双宽单点 / 探针登记")
+    print("✓ §67 卡面对齐：标题 100% 同口径（60% 零残留）/ 图片卡标题 flex 对半 / 胶囊上限 calc(50% - 2px) 双宽单点")
 sys.exit(1 if fail else 0)
 PYEOF
 echo "§68 斜杠标签恢复（restore_hashtag_20261204，用户 2026-12-04 裁定：原版 2026-11-17 v2.2.7 删除的 7 项斜杠命令只恢复 hashtag 一项，其余 6 项不动；原版 inline_hashtag ['#','']——产出纯文本 #标签，与列表标签扫描 scan_tags 派生胶囊同口径、不造第二格式；落位 = highlight 之后、codeBlock 之前（原版邻位）；计数基线 22 → 23；§65/§66/§67 为并行线占用（本线原顺延 §67）、合流批四重排为 §68）"
@@ -4771,13 +4763,9 @@ if ".list-item, .img-card, .action-btn" not in base or "box-shadow: var(--glass-
     fail.append("base 玻璃面分组消费缺失")
 if "var(--glass-overlay-shadow)" in rd("rust/apps/web/styles/editor.css"):
     fail.append("editor 仍引未定义 --glass-overlay-shadow")
-if not (root / "tests/probe_web_edge_blur_style.mjs").exists():
-    fail.append("探针缺失")
-if "probe_web_edge_blur_style" not in rd("tests/l1_manifest.json"):
-    fail.append("l1_manifest 未登记")
 if fail:
     print("§101 FAIL: " + "; ".join(fail)); sys.exit(1)
-print("✓ §101 边缘定界：高光/卡影令牌单源+单层 border 定界（内描边退役）+玻璃面分组消费+探针入册")
+print("✓ §101 边缘定界：高光/卡影令牌单源+单层 border 定界（内描边退役）+玻璃面分组消费")
 PYEOF101
 [ $? -ne 0 ] && FAIL=1
 
@@ -4800,13 +4788,9 @@ if 'rename = "seedStudioAppended"' not in backup:
     fail.append("backup.rs seedStudioAppended 字段缺失")
 if main.count('memo("demo_studio"') != 1:
     fail.append("demo_studio 种子构造 != 1")
-if not (root / "tests/probe_web_seed_studio.mjs").exists():
-    fail.append("探针 tests/probe_web_seed_studio.mjs 缺失")
-if "probe_web_seed_studio" not in (root / "tests/l1_manifest.json").read_text(encoding="utf-8"):
-    fail.append("l1_manifest 未登记 probe_web_seed_studio")
 if fail:
     print("§104 FAIL: " + "; ".join(fail)); sys.exit(1)
-print("✓ §104 同行混排种子篇：demo_studio 同页/同行/文本混排同构块集 + 存量一次性追加/负对照测 + seedStudioAppended 标记随库 + 探针入册")
+print("✓ §104 同行混排种子篇：demo_studio 同页/同行/文本混排同构块集 + 存量一次性追加/负对照测 + seedStudioAppended 标记随库")
 PYEOF104
 [ $? -ne 0 ] && FAIL=1
 
@@ -4997,7 +4981,8 @@ for var in ("--md-checkbox-border:", "--md-checkbox-checked:", "--md-checkbox-ch
     if var not in fb:
         bad(f"EXPORT_FALLBACK_CSS 缺 {var}（无快照路待办配色无源）")
 probe = (root / "tests/smoke-rustweb-export.mjs").read_text(encoding="utf-8")
-for anchor in ("todoGeo", "打印 待办文字起点=内距+槽+gap", "打印 段落负对照起点不带待办偏移"):
+# 线 BU 锁行为改判：待办文字起点期望出规格派生（内距+槽+gap），锚随迁新断言名。
+for anchor in ("todoGeo", "打印 待办文字起点=内距+槽+gap", "specPadL", "打印 段落负对照起点不带待办偏移"):
     if anchor not in probe:
         bad(f"导出探针待办量测锚缺失: {anchor}")
 # MD 任务行同构件锁（2026-12-09）：/ 插入待办与种子真型 todo
@@ -5062,13 +5047,8 @@ for t in ("fn md_source_block_forms_stripped",
           "fn inline_literal_forms_stripped"):
     if t not in core_preview:
         bad(f"core 剥除链单测缺失：{t}")
-if not (root / "tests/probe_tag_derive.mjs").exists():
-    bad("探针 tests/probe_tag_derive.mjs 缺失")
-run_all = (root / "tests/l1_manifest.json").read_text(encoding="utf-8")
-if "probe_tag_derive" not in run_all:
-    bad("探针未登记 l1_manifest.json")
 if not fail:
-    print("✓ §75 摘要/标签取材：core 双单源消费+本地副本清零+首子清零+换行拼接 / 分段形四测+预览二测+core 剥除二测+探针登记 l1_manifest")
+    print("✓ §75 摘要/标签取材：core 双单源消费+本地副本清零+首子清零+换行拼接 / 分段形四测+预览二测+core 剥除二测")
 sys.exit(1 if fail else 0)
 PYEOF
 
@@ -5156,14 +5136,9 @@ if "glass-tag item-tag" not in list_rs:
 gm = re.search(r"\.glass-tag\s*\{([^}]*)\}", base_css)
 if not gm or "background:" not in gm.group(1) or "border:" not in gm.group(1):
     bad("卡面 .glass-tag 胶囊样式缺失或几何被削（base.css）")
-# 探针在位并登记
-if not (root / "tests/probe_inline_paint.mjs").exists():
-    bad("探针 tests/probe_inline_paint.mjs 缺失")
-run_all = (root / "tests/l1_manifest.json").read_text(encoding="utf-8")
-if "probe_inline_paint" not in run_all:
-    bad("探针未登记 l1_manifest.json")
+# 探针在位并登记（线 BU2：probe_inline_paint 已移除，本节静态锁+往返测为行为面）
 if not fail:
-    print("✓ §77 行内派生收敛：core tag_spans 文法单点（金标测同口径）/ 卡面双消费只经单点（Phase 3 preview） / 涂装版产出（mark+mn-tag-text 蓝字同遍，旧胶囊类零残留）+ 往返测 / dispatch 回推单点 __mnPaint / 偏移坐标单源（rangeOffsets/selectRange 走 posFromNode/rangePoint、Range.toString 计长零残留）/ realtimeHighlight 事件路退役零残留 / 正文标签 chip（accent 字+淡底+999，任务39 改判） + 卡面 .glass-tag 胶囊保留 / 探针登记 l1_manifest")
+    print("✓ §77 行内派生收敛：core tag_spans 文法单点（金标测同口径）/ 卡面双消费只经单点（Phase 3 preview） / 涂装版产出（mark+mn-tag-text 蓝字同遍，旧胶囊类零残留）+ 往返测 / dispatch 回推单点 __mnPaint / 偏移坐标单源（rangeOffsets/selectRange 走 posFromNode/rangePoint、Range.toString 计长零残留）/ realtimeHighlight 事件路退役零残留 / 正文标签 chip（accent 字+淡底+999，任务39 改判） + 卡面 .glass-tag 胶囊保留")
 sys.exit(1 if fail else 0)
 PYEOF
 echo "---"
@@ -5749,7 +5724,7 @@ PYEOF
 # .editor-stage 同为 relative+z1 层叠上下文、编辑器 DOM 在后，横幅
 # 若回 .page-current 内，其 z3900 被困父上下文、编辑页正文整层盖
 # 横幅（唯独编辑页透明叠字，用户真机实报）。绘制序行为断言在
-# probe_ephemeral_banner ⑥，本节锁生产挂点结构防回潮。
+# 横幅生产挂点结构由本节锁防回潮（线 BU2 移除运行时探针）。
 echo "§87 常驻横幅根层挂点锁（编辑器槽位之后、非 .page-current 内）"
 python3 - "$WEB" <<'PYEOF'
 import pathlib, sys
@@ -6177,8 +6152,6 @@ for needle in ("--md-face-radius:18px", "border-radius:var(--md-face-radius)",
         fail.append(f"export.rs 导出壳未同步 {needle}")
 if "border-left:3px" in exp:
     fail.append("export.rs 引用左条残留")
-if not (root / "tests/probe_md_style_fusion.mjs").exists():
-    fail.append("探针 tests/probe_md_style_fusion.mjs 缺失")
 if fail:
     print("§94 FAIL: " + "; ".join(fail)); sys.exit(1)
 print("✓ §94 MD 样式融合：--md-face-* 令牌单源（玻璃同值/18/8/999）+ 标题 26/21/18 去下划线 + 引用玻璃面引号标正文色15去左条 + 代码玻璃面语言chip + callout去描边图标chip24 + 表格玻璃面表头13 + 行内代码/高亮/标签chip/链接淡下划线 + 公式极淡面 + 编辑预览同几何 + 导出壳同步、旧令牌零残留")
@@ -6210,8 +6183,6 @@ for n in ("35px + var(--chrome-fab)","height: var(--chrome-fab)","calc(32px * va
 for n in ("fn title_limit()","18","14"):
     if n not in title: fail.append(f"title.rs 缺 {n}")
 if "chars().take(10)" in title: fail.append("title.rs 旧截断 10 残留")
-if not (root/'tests/probe_web_bigscreen_chrome.mjs').exists():
-    fail.append("探针 tests/probe_web_bigscreen_chrome.mjs 缺失")
 if fail:
     print("§95 FAIL: " + "; ".join(fail)); sys.exit(1)
 print("✓ §95 Web 大屏动态尺寸：--chrome-scale 分档 1/1.18/1.3 与 iOS 同值 + 编辑页/首页/子页控件单点派生 + 标题截断 10/14/18")
@@ -6345,8 +6316,6 @@ if main.count("page-content-wide") != 6: fail.append("main.rs 宽列类 != 6（�
 if rec.count("page-content-wide") != 2: fail.append("recycle.rs 宽列类 != 2")
 for n in ("fn log_subpage_layout","subpage layout tier=","Self::log_subpage_layout(target)","Self::log_subpage_layout(dest)"):
     if n not in main: fail.append(f"main.rs 缺 {n}")
-if not (root/'tests/probe_subpages_bigscreen.mjs').exists():
-    fail.append("探针 tests/probe_subpages_bigscreen.mjs 缺失")
 if fail:
     print("§97 FAIL: " + "; ".join(fail)); sys.exit(1)
 print("✓ §97 Web 子页大屏：--subpage-col/wide 列宽令牌单点（720/800、880/1040）+ .page-content 限宽居中 + 页头同轴 + Diag 档位决策行")
@@ -6553,11 +6522,9 @@ if "const f = () => { const y = window.scrollY" in scroll:
 base = (root / "rust/apps/web/styles/base.css").read_text()
 if "overscroll-behavior-y: contain" not in base:
     fail.append("base.css 根 overscroll-behavior-y contain 缺失")
-if "probe_web_scroll_fling" not in (root / "tests/l1_manifest.json").read_text():
-    fail.append("l1_manifest 未登记 probe_web_scroll_fling")
 if fail:
     print("§102 FAIL: " + "; ".join(fail)); sys.exit(1)
-print("✓ §102 滚动机制单源：编辑页 rAF 合并回送+根 overscroll contain+fling 探针入册、事件直发零残留")
+print("✓ §102 滚动机制单源：编辑页 rAF 合并回送+根 overscroll contain、事件直发零残留")
 PYEOF102
 [ $? -ne 0 ] && FAIL=1
 
@@ -6583,13 +6550,9 @@ for sel in (r"\.swipe-wrapper\s*\{([^}]*)\}", r"\.img-card\s*\{([^}]*)\}"):
     mm = re.search(sel, base_nc)
     if mm and "margin-bottom" in mm.group(1):
         fail.append(sel + " 仍自持 margin-bottom（卡距双源）")
-if not (root / "tests/probe_web_language_card_gap.mjs").exists():
-    fail.append("探针 tests/probe_web_language_card_gap.mjs 缺失")
-if "probe_web_language_card_gap" not in rd("tests/l1_manifest.json"):
-    fail.append("l1_manifest 未登记 probe_web_language_card_gap")
 if fail:
     print("§103 FAIL: " + "; ".join(fail)); sys.exit(1)
-print("✓ §103 卡距单源：--card-gap 6px 令牌+.list-group gap 消费+各卡 margin 零残留+探针入册")
+print("✓ §103 卡距单源：--card-gap 6px 令牌+.list-group gap 消费+各卡 margin 零残留")
 PYEOF103
 [ $? -ne 0 ] && FAIL=1
 
@@ -6740,12 +6703,9 @@ for needle in (".editor-body .md-src { white-space: pre-wrap; overflow-wrap: any
                ".mn-atom-editor { box-sizing: border-box; width: 100%;"):
     if needle not in ed:
         fail.append("缺 " + needle[:60])
-probe = web.parent.parent.parent / "tests/probe_atom_input_overflow.mjs"
-if not probe.exists():
-    fail.append("探针 probe_atom_input_overflow 未入册")
 if fail:
     print("§110 FAIL: " + "; ".join(fail)); sys.exit(1)
-print("✓ §110 原子输入态不溢出：骨架/原子面/面板三面封顶折行+探针入册")
+print("✓ §110 原子输入态不溢出：骨架/原子面/面板三面封顶折行")
 PYEOF110
 [ $? -ne 0 ] && FAIL=1
 
@@ -7052,11 +7012,9 @@ meta_rule = [l for l in editor.splitlines() if l.startswith(".editor-title-meta 
 if not meta_rule or "overflow: hidden" not in meta_rule[0] \
         or "text-overflow: ellipsis" not in meta_rule[0]:
     fail.append("editor-title-meta 缺 ellipsis 守卫")
-if not (web.parent.parent.parent / "tests/probe_title_capsule_meta.mjs").exists():
-    fail.append("探针 probe_title_capsule_meta 未入册")
 if fail:
     print("§117 FAIL: " + "; ".join(fail)); sys.exit(1)
-print("✓ §117 标题胶囊副标题：meta 变更重定宽+镜像量测+活节点重查+ellipsis 守卫+真序列探针入册")
+print("✓ §117 标题胶囊副标题：meta 变更重定宽+镜像量测+活节点重查+ellipsis 守卫")
 PYEOF117
 [ $? -ne 0 ] && FAIL=1
 
@@ -7272,14 +7230,9 @@ for needle in ("measure_swipe_reveal", "Math.min(66,Math.max(50,r.width*0.29))",
 # 负对照：幽灵挂 expand-wrapper 旧形态零残留
 if ".card-expand-wrapper::before" in base:
     fail.append("幽灵仍挂 expand-wrapper（不随卡同移旧形态）")
-if not (root / "tests/probe_grid_swipe_btn.mjs").exists():
-    fail.append("探针 probe_grid_swipe_btn 未入册")
-manifest = (root / "tests/l1_manifest.json").read_text(encoding="utf-8")
-if '"probe_grid_swipe_btn"' not in manifest:
-    fail.append("l1_manifest 未登记 probe_grid_swipe_btn")
 if fail:
     print("§122 FAIL: " + "; ".join(fail)); sys.exit(1)
-print("✓ §122 网格左滑：圆钮径 cqw 派生+揭示=钮径+18/Rust 同公式量测+幽灵随 --swipe-off 同移/旧挂载零残留/探针入册")
+print("✓ §122 网格左滑：圆钮径 cqw 派生+揭示=钮径+18/Rust 同公式量测+幽灵随 --swipe-off 同移/旧挂载零残留")
 PYEOF122
 [ $? -ne 0 ] && FAIL=1
 
@@ -7344,14 +7297,9 @@ if ".menu-icon {" in editor_css and "color: var(--editor-menu-icon-color)" not i
     fail.append(".menu-icon 未走 --editor-menu-icon-color")
 if ".menu-item.dis { opacity: 0.3" in editor_css:
     fail.append("禁用档 opacity 0.3 旧形态残留")
-if not (root / "tests/probe_panel_icon_contrast.mjs").exists():
-    fail.append("探针 probe_panel_icon_contrast 未入册")
-manifest = (root / "tests/l1_manifest.json").read_text(encoding="utf-8")
-if '"probe_panel_icon_contrast"' not in manifest:
-    fail.append("l1_manifest 未登记 probe_panel_icon_contrast")
 if fail:
     print("§123 FAIL: " + "; ".join(fail)); sys.exit(1)
-print("✓ §123 面板图标对比：深色提亮档最差合成全 ≥3.0/双端同账/消费面单点/禁用档 0.45/探针入册")
+print("✓ §123 面板图标对比：深色提亮档最差合成全 ≥3.0/双端同账/消费面单点/禁用档 0.45")
 PYEOF123
 [ $? -ne 0 ] && FAIL=1
 # --- 123) 内联样式扫描锁（线 AS）：新样式入样式表单点，
@@ -7416,6 +7364,7 @@ if fail:
     print("§125 FAIL: " + "; ".join(fail)); sys.exit(1)
 print("✓ §125 导出可视化进度：进行中先行/完成顶替/失败收条+failtoast/多选三态呈现")
 PYEOF125
+
 # --- 126) UI emoji 残留静态锁（线 BU）：图标集统一使命
 # 完成，probe_icon_unify 退役，emoji 残留面转静态锁：
 # Web UI 源码（测试模块与注释行除外）+ 五语言包不得

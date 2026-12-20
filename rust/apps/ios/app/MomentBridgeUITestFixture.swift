@@ -22,6 +22,13 @@ enum UITestFixtureKind {
     /// 分开——.media 的 gallery 首位决定首页封面
     /// 派生，五景共用、不容入口景改动其块序。
     case mediaOpen
+    /// 卡编辑铬层夹具（线 BU2 合并原 gallery
+    /// 单卡景）：.mediaOpen 块集 + gallery 卡
+    /// 一枚，card_edit_chrome_lifecycle 遍历
+    /// 集含 gallery 面（格网面半径同心回读）；
+    /// 与 .mediaOpen 分开——共用五景的封面派
+    /// 生顺位不容本景块序改动。
+    case chromeCards
     /// 图区点按矩阵夹具（fix_image_area_tap_
     /// matrix，EDT-65）：六面 × 空/成图/失败三
     /// 态的块集（失败 = 从未落库的 fid、loader
@@ -67,24 +74,17 @@ enum UITestFixtureKind {
     /// 盖；文本全内置模板、永不经中继。
     case selGap
     /// 列表面标签派生夹具（fix_hashtag_list_
-    /// surface_20261204）：两段段落含标签（含
-    /// 跨段重复值验去重保序）+ 一条待办含 #
-    /// （负对照：派生口径只扫段落、待办标签
-    /// 不入卡面——与 Web summarize 同口径）。
-    /// 预期派生集 = [标签, 旅行]。
+    /// surface_20261204 + fix_hashtag_full-
+    /// chain_20261204，线 BU2 合并）：整段单
+    /// 标签 run 分段三变体（# 独立 run 居首
+    /// 块标题位 / 标签中途分段 / 首 run 空
+    /// 串）+ 普通形态跨段重复值（去重保
+    /// 序）+ 一条待办含 #（负对照：派生口
+    /// 径只扫段落、待办标签不入卡面——与
+    /// Web summarize 同口径）。预期派生集
+    /// = [独行, 远方, 空首]（文档序、恰满
+    /// 上限 3）。
     case tags
-    /// 整段单标签形态夹具（fix_hashtag_
-    /// fullchain_20261204）：一段正文恰为一
-    /// 个 #标签、且以 run 分段形态落盘的三
-    /// 变体（# 独立 run / 标签中途分段 / 首
-    /// run 空串）+ 无标签正文段 + 待办含 #
-    /// 负对照；首变体居首块（标题位负对照：
-    /// 被标题消费不免除标签呈现）。分段形
-    /// 态是斜杠选区加 # 的真实落盘形（ins-
-    /// ertRun 独立成 run、childrenFrom 不合
-    /// 并）。预期派生集 = [独行, 远方, 空首]
-    /// （文档序、恰满上限 3）。
-    case tagOnly
 }
 
 /// 场景定义（目录条目）：名、夹具形态、证据分
@@ -271,20 +271,19 @@ enum UITestFixtureTemplate {
                      text: "自检填充 \($0)")
             }
         case .tags:
-            nodes = [
-                node("paragraph",
-                     text: "周末去爬山 #标签 好天气"),
-                node("todo",
-                     text: "待办里的 #待办标签 不入卡面",
-                     attrs: ["checked": false]),
-                node("paragraph",
-                     text: "第二段 #旅行 与 #标签 重复去重"),
-            ]
-        case .tagOnly:
+            // 线 BU2 合并：整段单标签 run 分段
+            // 三变体（原 .tagOnly 夹具）并入本
+            // 夹具，home_card_tags 一景三面同
+            // 值守两形态（首块标题位变体居首）。
             nodes = [
                 node("paragraph",
                      children: [["text": "#"],
                                 ["text": "独行"]]),
+                node("paragraph",
+                     text: "周末去爬山 #独行 好天气"),
+                node("todo",
+                     text: "待办里的 #待办标签 不入卡面",
+                     attrs: ["checked": false]),
                 node("paragraph",
                      children: [["text": "#远"],
                                 ["text": "方"]]),
@@ -292,9 +291,6 @@ enum UITestFixtureTemplate {
                      children: [["text": ""],
                                 ["text": "#空首"]]),
                 node("paragraph", text: "正文一段"),
-                node("todo",
-                     text: "待办里的 #不入集 不入卡面",
-                     attrs: ["checked": false]),
             ]
         case .tall:
             nodes = [node("paragraph",
@@ -322,6 +318,22 @@ enum UITestFixtureTemplate {
                         "https://example.com/uitest.png"]),
                 node("imgTextCard", text: "自检图文",
                      attrs: ["fileId": mediaFids[1]]),
+                node("paragraph", text: "自检段落乙"),
+            ]
+        case .chromeCards:
+            nodes = [
+                node("paragraph", text: "自检段落甲"),
+                node("image",
+                     attrs: ["fileId": mediaFids[0]]),
+                node("image",
+                     attrs: ["url":
+                        "https://example.com/uitest.png"]),
+                node("imgTextCard", text: "自检图文",
+                     attrs: ["fileId": mediaFids[1]]),
+                node("gallery",
+                     attrs: ["items": mediaFids.map {
+                         ["fileId": $0]
+                     }]),
                 node("paragraph", text: "自检段落乙"),
             ]
         case .tapMatrix:

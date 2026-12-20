@@ -44,10 +44,10 @@ enum BridgeProto {
     /// scenarios_run / scenarios_get_result，
     /// MomentBridgeScenarios.swift）+ 量测一件
     /// （metrics_create_settle，CREATE settle
-    /// 解析，与 create_transition 景共用同一解
+    /// 解析（量测工具单源）
     /// 析器）——清单合计 35 件。U3 批入册：量测
     /// 一件（metrics_drag_trace，DRAG 轨迹归组
-    /// 解析，与 drag_trace_review 景共用
+    /// 解析（量测工具单源）
     /// BridgeDragTraceParser 单一收集/解析，
     /// 矩阵 §5 切换点）——清单合计 36 件，门归
     /// 属同 metrics_create_settle 为 read 级。

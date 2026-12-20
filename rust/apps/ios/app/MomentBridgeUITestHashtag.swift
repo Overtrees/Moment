@@ -35,7 +35,7 @@
 // 旧胶囊断言（片段类在位 / 胶囊填充 + 圆角）
 // 随正文胶囊呈现退役改判（血统：fix_native_
 // 123_verdicts_20261205 件 2；卡面胶囊不在本
-// 景面、由 home_card_tagonly 守）。物理键投
+// 景面、由 home_card_tags 守）。物理键投
 // 递/IME 组字不在证据面（目录 grades 注明）。
 
 import Foundation
@@ -844,83 +844,4 @@ enum UITestScenarioHashtag {
 
 }
 
-// ── home_card_tagonly（fix_hashtag_fullchain_
-// 20261204）：整段单标签形态的列表面收口景——
-// 夹具（.tagOnly：整段一标签的 run 分段三变
-// 体 + 无标签段 + 待办负对照，首变体居首块）
-// 的卡面标签集三面同值（行面状态键 / 派生本
-// 体 / 桥读面）。旧取材（段落首子）下三变体
-// 恒空集或截断值、本景恒红；取材修复（段落
-// 行内纯文本拼接）后全过——分段形态命中与
-// 标题位不免除呈现由期望集逐值相等守（少一
-// 枚/错一字/多一枚待办标签即红）。本景置本
-// 文件（标签链场景族同置；MomentBridgeUI-
-// TestHome.swift 已达体量锁 1000 行）。
-
-enum UITestScenarioHomeCardTagOnly {
-
-    static func a(
-        _ name: String, _ pass: Bool,
-        _ expected: String, _ actual: String
-    ) -> UITestAssertion {
-        UITestHomeSurfaces.a(
-            name, pass, expected, actual)
-    }
-
-    static func steps() -> [UITestStep] {
-        [
-            UITestStep(
-                kind: "assert",
-                label: "tagonly card tags three-face") {
-                ctx, done in
-                var out = UITestStepOutcome()
-                let want = ["独行", "远方", "空首"]
-                ctx.poll(timeoutMs: 5000) {
-                    UITestHomeSurfaces.rowEntry(
-                        ctx.fixtureId) != nil
-                } done: { seated in
-                    guard seated else {
-                        out.ok = false
-                        out.note = "fixture row "
-                            + "missing"
-                        done(out)
-                        return
-                    }
-                    let rowTags = UITestHomeSurfaces
-                        .rowState(ctx.fixtureId,
-                                  "tags") ?? "none"
-                    out.assertions.append(a(
-                        "row_tags_state",
-                        rowTags == want.joined(
-                            separator: ","),
-                        want.joined(separator: ","),
-                        rowTags))
-                    let memo = ctx.library.memos
-                        .first(where: {
-                            $0.id == ctx.fixtureId
-                        })
-                    let view = memo.map {
-                        ctx.library.persistedView($0)
-                    }
-                    let derived = view?.tags ?? []
-                    out.assertions.append(a(
-                        "derive_tags",
-                        derived == want,
-                        "\(want)", "\(derived)"))
-                    let summaryTags = view.flatMap {
-                        BridgeReadTools.memoSummary(
-                            $0)["tags"] as? [String]
-                    } ?? []
-                    out.assertions.append(a(
-                        "readface_tags",
-                        summaryTags == want,
-                        "\(want)", "\(summaryTags)"))
-                    out.ok = out.assertions
-                        .allSatisfy { $0.pass }
-                    done(out)
-                }
-            },
-        ]
-    }
-}
 #endif

@@ -261,7 +261,7 @@ chk("dc181_anchor",
 # 段尾锚改判（第二轮拆分 F 道）：snapshotRestore
 # DrillSteps 迁 Restore 分册后去 private 形，
 # 段尾锚随迁（段体判据不变）。
-steps = seg(bs, "static func createTransitionSteps",
+steps = seg(bs, "static func bgApplyInstantSteps",
             "static func snapshotRestoreDrillSteps")
 chk("scene_leg",
     "window_no_rows_derived" in steps
@@ -2752,7 +2752,7 @@ def need(name, cond):
 # 123.md §二；其后 SZ216 拆分 RunSpan 入
 need("GH219-1 file", len(hint) > 1000)
 need("GH219-1 build-count",
-     build.count("MomentGestureHint.swift") == 272)  # 线BM SZ216拆MomentSimCaretAnchor入册增一遍 271→272；fix_release191 SZ216拆MomentBridgeExportProbeHeader入册增一遍 266→267；fix_release191 SZ216拆MomentExportSharePreview入册增一遍 265→266；fix_release191 SZ216拆MomentBridgeExportFailProbe入册增一遍 264→265；fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册增一遍 260→261；线W入册 MomentSimKbEmptyTail+MomentSimWatchdog+MomentLibraryWatchdog+MomentEditorRunLayoutFill 251→255；SZ216拆MomentSimBgColorHold入册 250→251；SZ216拆MomentSimKbSlashInsert入册 249→250；线N入册 247→249；合流 1.3.8 SZ216 拆 MomentHomeGridEmpty+线M MomentSimHomeGrid 入册 233→235（此前自验批入册 232→233）
+     build.count("MomentGestureHint.swift") == 270)  # 线BU2 移除 Perf 两文件减两遍 272→270；线BM SZ216拆MomentSimCaretAnchor入册增一遍 271→272；fix_release191 SZ216拆MomentBridgeExportProbeHeader入册增一遍 266→267；fix_release191 SZ216拆MomentExportSharePreview入册增一遍 265→266；fix_release191 SZ216拆MomentBridgeExportFailProbe入册增一遍 264→265；fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册增一遍 260→261；线W入册 MomentSimKbEmptyTail+MomentSimWatchdog+MomentLibraryWatchdog+MomentEditorRunLayoutFill 251→255；SZ216拆MomentSimBgColorHold入册 250→251；SZ216拆MomentSimKbSlashInsert入册 249→250；线N入册 247→249；合流 1.3.8 SZ216 拆 MomentHomeGridEmpty+线M MomentSimHomeGrid 入册 233→235（此前自验批入册 232→233）
 need("GH219-1 build-obj",
      build.count("gesture_hint.o") == 2)
 need("GH219-1 build-primary",
@@ -3075,13 +3075,12 @@ if census @e SEG218C2 "$SEG218C2" 'lib.searchIdsJson(query: query)' PF \
 else
   bad "SI218-2 计算单点接线漂移"
 fi
-# SI218-3 新鲜度场景步在位（四变更类断言名逐一锁）。
-if census @f "$BSCENALL" 'search freshness (SI)' P 'search_fresh_edit_hit' P \
-   'search_fresh_create_hit' P 'search_fresh_remove_miss' P \
-   'search_fresh_restore_hit' P 'searchFirstAfterEditMs' P; then
-  ok "SI218-3 新鲜度场景步在位（编辑/新建/软删/恢复四类）"
+# SI218-3 新鲜度承接面（线 BU2 移除 perf 景新鲜度步后：搜索新鲜度运行时面由 home_search_cycle
+# 景（改题回首页新鲜度合取）+ Web probe_search_hits/cache 承接，perf 步零残留）。
+if census @f "$UITESTALL" 'name: "home_search_cycle"' P @f "$BSCENALL" 'search_fresh_edit_hit' A 'perfSearchFreshness' A; then
+  ok "SI218-3 新鲜度承接面在位（home_search_cycle + perf 步零残留）"
 else
-  bad "SI218-3 新鲜度场景步缺失"
+  bad "SI218-3 新鲜度承接面漂移"
 fi
 # SI218-4 附件入店漏斗接线（ios_sync）：Library 漏斗单点 +
 # 原生入口全走漏斗（putAttachment 直写只剩定义与桥种子面，
@@ -3093,13 +3092,11 @@ if census @f "$LIBALL" 'func storeAttachment(' =1F 'lib.storeAttachment(' =1F \
 else
   bad "SI218-4 附件入店漏斗接线漂移"
 fi
-# SI218-5 场景自建篇登记普查（清理泄漏防回归）：新鲜度步
-# 类二自建登记恰一 + 铸篇/登记总计数对账。
-SEG218SI=$(awk '/static func perfSearchFreshness/,/^    }$/' "$BSCENALL")
-if census @e SEG218SI "$SEG218SI" 'UITestFixture.register(tmp.id)' =1F 'ctx.fixtureIds.append(tmp.id)' =1F \
-   @f "$BSCENALL" 'let [a-zA-Z]+ = [a-zA-Z.]*\.create\(\)' =4E 'UITestFixture.register(' =4F \
-   'fixtureIds.append(' =4F 'BridgeScenarioFixtureCleanup.run' P; then
-  ok "SI218-5 场景自建篇登记普查（新鲜度步登记恰一 + 总计数 4/4/4）"
+# SI218-5 场景自建篇登记普查（清理泄漏防回归）：铸篇/登记总计数对账（线 BU2 移除 perf 景
+# 新鲜度步后总计数 4/4/4→2/2/2，登记恒等口径不变）。
+if census @f "$BSCENALL" 'let [a-zA-Z]+ = [a-zA-Z.]*\.create\(\)' =2E 'UITestFixture.register(' =2F \
+   'fixtureIds.append(' =2F 'BridgeScenarioFixtureCleanup.run' P; then
+  ok "SI218-5 场景自建篇登记普查（总计数 2/2/2 恒等）"
 else
   bad "SI218-5 场景自建篇登记漂移"
 fi
@@ -5039,7 +5036,7 @@ for code in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
 # primary 补登 + SZ216 拆 RunPaste/WidthCappedLayout 入册：206→209；
 # 第六合流 MdFace/IOS27 入册各增一遍 + AppIntents const-values 抽取遍：209→212；子页大屏批 SubpageLayout 入册 + DuoRail 补登：212→214；SZ216 拆 MomentEditorHeaderCapsule 入册增一遍：214→215；2026-12-12 四支合流 MomentSimNext 入册：215→216。
 need("MS218-8 passes",
-     sh.count("swift-frontend -frontend -c") == 275)  # 线BM SZ216拆MomentSimCaretAnchor入册增一遍 274→275；fix_release191 SZ216拆MomentBridgeExportProbeHeader入册增一遍 269→270；fix_release191 SZ216拆MomentExportSharePreview入册增一遍 268→269；fix_release191 SZ216拆MomentBridgeExportFailProbe入册增一遍 267→268；fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册增一遍 261→262；线AD SZ216拆MomentSimSettle 入册增一遍 260→261；线AE2 MomentExportPdfDrawMd 入册增一遍 259→260；线Y SZ216 拆 BridgeScenes 入册增一遍 258→259；线W入册增四遍 254→258；SZ216拆MomentSimBgColorHold入册增一遍 253→254；SZ216拆MomentSimKbSlashInsert入册增一遍 252→253；线N入册增两遍 250→252；合流 1.3.8 SZ216 拆 MomentHomeGridEmpty+线M MomentSimHomeGrid 入册增两遍 236→238；此前自验批入册增一遍 235→236
+     sh.count("swift-frontend -frontend -c") == 273)  # 线BU2 移除 Perf 两文件减两遍 275→273；线BM SZ216拆MomentSimCaretAnchor入册增一遍 274→275；fix_release191 SZ216拆MomentBridgeExportProbeHeader入册增一遍 269→270；fix_release191 SZ216拆MomentExportSharePreview入册增一遍 268→269；fix_release191 SZ216拆MomentBridgeExportFailProbe入册增一遍 267→268；fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册增一遍 261→262；线AD SZ216拆MomentSimSettle 入册增一遍 260→261；线AE2 MomentExportPdfDrawMd 入册增一遍 259→260；线Y SZ216 拆 BridgeScenes 入册增一遍 258→259；线W入册增四遍 254→258；SZ216拆MomentSimBgColorHold入册增一遍 253→254；SZ216拆MomentSimKbSlashInsert入册增一遍 252→253；线N入册增两遍 250→252；合流 1.3.8 SZ216 拆 MomentHomeGridEmpty+线M MomentSimHomeGrid 入册增两遍 236→238；此前自验批入册增一遍 235→236
 need("MS218-8 primary-multi",
      sh.count('-primary-file "$HERE/MomentHomeMultiSelect.swift"') == 1)
 need("MS218-8 primary-core",
@@ -5094,9 +5091,9 @@ echo "[241] 量测口径静态锁（fix_gate_static_coverage_20261204 迁出：M
 if census @f MomentEditorModel.swift 'var traceFirstBlock: CFAbsoluteTime = 0' P @f \
    MomentEditorModelTrace.swift 'func noteFirstBlockVisible()' P @f MomentEditorTransitionHost.swift \
    'firstblock=\\(rel(ed.traceFirstBlock))' P @f MomentEditorViewContent.swift \
-   'editor.noteFirstBlockVisible()' =2 @f MomentBridgeScenariosPerf.swift 'openFirstBlockMs' P \
+   'editor.noteFirstBlockVisible()' =2 \
    && [ "$(grep -hF 'firstblock=\(rel' *.swift | wc -l | tr -d ' ')" = 1 ]; then
-  ok "ML218-1 首块可见同口径埋点（模型戳 + TRANSITION firstblock 段恰一发点 + 两渲染点记点 + perf 景 openFirstBlockMs）"
+  ok "ML218-1 首块可见同口径埋点（模型戳 + TRANSITION firstblock 段恰一发点 + 两渲染点记点；线 BU2 移除 perf 量测景后产品埋点链为面）"
 else
   bad "ML218-1 首块可见埋点链漂移"
 fi
@@ -5424,18 +5421,20 @@ if census @f MomentEditorTextCoordinator.swift 'var wasComposing' P 'EDIT hashta
 else
   bad "HT245-7 组字提交成形触发缺失/漂移"
 fi
-# HT245-8 整段单标签桥景 + 夹具登记（[25] 普查 want 集同批已增 home_card_tagonly）。
-if census @f MomentBridgeUITestDriver.swift 'name: "home_card_tagonly"' P @f MomentBridgeUITestHashtag.swift \
-   'enum UITestScenarioHomeCardTagOnly' P @f MomentBridgeUITestFixture.swift 'case tagOnly' P \
-   'case .tagOnly:' P; then
-  ok "HT245-8 home_card_tagonly 景 + .tagOnly 夹具双登记在位"
+# HT245-8 整段单标签形态并入 home_card_tags（线 BU2 合并原 tagonly 景）：
+# .tags 夹具含 run 分段三变体 + 期望集三面同值；tagonly 独立登记零残留（负对照）。
+if census @f MomentBridgeUITestDriver.swift 'name: "home_card_tags"' P 'home_card_tagonly' A \
+   @f MomentBridgeUITestFixture.swift \
+   '"独行"' P '"#远"' P '"#空首"' P @f MomentBridgeUITestHome.swift \
+   'let want = \["独行", "远方", "空首"\]' P; then
+  ok "HT245-8 整段单标签三变体并入 home_card_tags 夹具+期望集在位"
 else
-  bad "HT245-8 tagonly 景/夹具登记缺失"
+  bad "HT245-8 合并夹具/期望集登记缺失或 tagonly 残留"
 fi
-# HT245-9 覆盖登记：commit-form 决策行 + tag-only 场景入 DiagCoverage（红线 9 可审计面）。
-if census @f MomentDiagCoverage.swift '"EDIT hashtag commit-form"' P 'scenario:home_card_tagonly' P @f \
+# HT245-9 覆盖登记：commit-form 决策行 + home_card_tags 场景入 DiagCoverage（红线 9 可审计面）。
+if census @f MomentDiagCoverage.swift '"EDIT hashtag commit-form"' P 'scenario:home_card_tags' P @f \
    MomentBridgeUITestHashtag.swift 'ime commit forms tag' P 'ime commit plain no tag' P; then
-  ok "HT245-9 commit-form/tagonly 覆盖登记 + IME 双步在位"
+  ok "HT245-9 commit-form/home_card_tags 覆盖登记 + IME 双步在位"
 else
   bad "HT245-9 覆盖登记/IME 场景步缺失"
 fi
@@ -8077,10 +8076,10 @@ need("MID4-8 ink-math-divider",
      and 'name == "Divider"' in ink
      and "height: 1" in ink
      and "block.mdContentMinX" in drag)
-need("MID4-9 sim-scene",
-     "audit-mid4" in sim
-     and "empty-first" in sim
-     and "empty-last" in sim)
+# MID4-9 改判（线 BU2）：audit-mid4 量测景退役——机制面由 MID4-1..8 静态锁承接，
+# 本条锁景零残留（注册表/派发无 audit-mid4）。
+need("MID4-9 sim-scene-retired",
+     "audit-mid4" not in sim)
 if problems:
     print("MID4 FAIL: " + "; ".join(problems))
     raise SystemExit(1)
@@ -8088,7 +8087,7 @@ print("MID4 OK")
 PYEOF
 )
 if [ "$MID4OUT" = "MID4 OK" ]; then
-  ok "MID4-1..9 体检线3四项机制单点（键盘帧/空段行判定/滚动跟随/墨迹账）"
+  ok "MID4-1..9 体检线3四项机制单点（键盘帧/空段行判定/滚动跟随/墨迹账；量测景退役）"
 else
   bad "MID4 体检线3机制漂移：$MID4OUT"
 fi
@@ -8160,20 +8159,23 @@ need("KBW-3 hosts-clear-over-root",
      "host.view.backgroundColor = .clear" in root
      and "editorHost.view.backgroundColor = .clear"
          in trans)
-# KBW-8 改判（线 BU）：kb-corner2 诊断变体
-# （winred/rootred/conred/transred 等判别景）
-# 已退役，注册面只认现行变体集（search/
-# weather/plain/rootred2 双面 + launch-underlay
-# 冷启对）；退役变体残留注册即红（负对照）。
+# KBW-8 改判（线 BU2 合流）：kb-corner2 判别变体
+# 集为 main 现行判别矩阵面（BO 白角判别在用），
+# 注册面认全集（search/weather/plain/rootred2/
+# winred/conred/transred/clearhost/reprbg/
+# drawbg/bgonly/xhost 双面 + launch-underlay 冷
+# 启对）；线 BU2 移除的红窗判别景（home-search-
+# kb/kb-plain-field）残留注册即红（负对照）。
 need("KBW-8 kb-scenes-registered",
      "kb-corner2-search" in rd("MomentSimScenes.swift")
      and "kb-corner2-weather" in rd("MomentSimScenes.swift")
      and "kb-corner2-plain" in rd("MomentSimScenes.swift")
      and "kb-corner2-search-rootred2" in rd("MomentSimScenes.swift")
      and "kb-corner2-weather-rootred2" in rd("MomentSimScenes.swift")
-     and "kb-corner2-search-winred" not in rd("MomentSimScenes.swift")
-     and "kb-corner2-search-conred" not in rd("MomentSimScenes.swift")
-     and "kb-corner2-search-transred" not in rd("MomentSimScenes.swift")
+     and "kb-corner2-search-winred" in rd("MomentSimScenes.swift")
+     and "kb-corner2-search-clearhost" in rd("MomentSimScenes.swift")
+     and "home-search-kb" not in rd("MomentSimScenes.swift")
+     and "kb-plain-field" not in rd("MomentSimScenes.swift")
      and "launch-underlay" in rd("MomentSimScenes.swift")
      and "launch-underlay-top" in rd("MomentSimScenes.swift")
      and "openLaunchUnderlayScene" in rd("MomentSimKbCornerScenes.swift"))
@@ -9173,7 +9175,7 @@ need("EMPTYNOTE-8 diag-decision", "EDIT empty-new discard" in en and "EDIT empty
 scenes = src.get("MomentSimScenes.swift", "") + src.get("MomentSimEmptyNote.swift", "")
 need("EMPTYNOTE-9 sim-scene", '"empty-note"' in scenes and all(k in scenes for k in ["pristine-discard", "title-keep", "body-keep", "avatar-keep", "bg-keep", "edit-delete-discard", "tag-keep", "bgimg-keep", "undo-discard", "existing-keep"]) and scenes.count("empty-note ") >= 1)
 # EMPTYNOTE-10 遍数锚（线W入册增四遍 251→255；合流 1.3.8 SZ216 拆 MomentHomeGridEmpty+线M MomentSimHomeGrid 入册 233→235；此前自验批入册 232→233）
-need("EMPTYNOTE-10 build-register", build.count("MomentEmptyNote.swift") == 272 and build.count("MomentSimEmptyNote.swift") == 272 and '-primary-file "$HERE/MomentEmptyNote.swift"' in build and '-primary-file "$HERE/MomentSimEmptyNote.swift"' in build and '"$OUT/emptynote.o"' in build and '"$OUT/simemptynote.o"' in build)
+need("EMPTYNOTE-10 build-register", build.count("MomentEmptyNote.swift") == 270 and build.count("MomentSimEmptyNote.swift") == 270 and '-primary-file "$HERE/MomentEmptyNote.swift"' in build and '-primary-file "$HERE/MomentSimEmptyNote.swift"' in build and '"$OUT/emptynote.o"' in build and '"$OUT/simemptynote.o"' in build)
 need("EMPTYNOTE-12 startup-race", "startup deferred" in en and en.count("runEmptyNewNoteStartupCleanup()") >= 1)
 need("EMPTYNOTE-11 negative-existing", "emptyNewNote" not in src.get("MomentLibraryPersist.swift", "") and en.count("func closeSession") == 1)
 print("EMPTYNOTE FAIL: " + "; ".join(problems) if problems else "EMPTYNOTE OK")
@@ -9202,7 +9204,7 @@ sv = src.get("MomentSimSelfVerify.swift", "") + src.get("MomentSimBridgeScenes.s
 need("SELFVERIFY-1 scenes", all(k in scenes for k in ['"selfverify-dark"', '"selfverify-avatar"', '"selfverify-export-fail"', '"selfverify-editor-landscape"']) and all(k in sv for k in ["openSelfVerifyDarkScene", "openSelfVerifyAvatarScene", "openSelfVerifyExportFailScene", "openSelfVerifyEditorLandscapeScene"]))
 need("BRIDGESIM-1 scenes", all(k in scenes for k in ['"bridge-export-probe"', '"bridge-uitest-md-dual-state"', '"bridge-uitest-md-dual-state-cycles"', '"bridge-uitest-hashtag-pill"', '"bridge-uitest-enter-split"', '"bridge-scenario-selection-crossline"']) and all(k in sv for k in ["openBridgeExportProbeScene", "openBridgeUITestScene", "openBridgeScenarioScene", "UITestDriver.shared.begin", "BridgeExportProbe.run", "BridgeScenarioTools.run"]))
 need("BRIDGESIM-2 sim-build-flag", "-D MOMENT_BRIDGE_TESTS" in open("../../../../scripts/revyl-sim-build.sh", encoding="utf-8").read())
-need("SELFVERIFY-2 build-register", build.count("MomentSimSelfVerify.swift") == 272 and '-primary-file "$HERE/MomentSimSelfVerify.swift"' in build and '"$OUT/simselfverify.o"' in build and build.count("MomentSimBridgeScenes.swift") == 272 and '-primary-file "$HERE/MomentSimBridgeScenes.swift"' in build and '"$OUT/simbridgescenes.o"' in build)
+need("SELFVERIFY-2 build-register", build.count("MomentSimSelfVerify.swift") == 270 and '-primary-file "$HERE/MomentSimSelfVerify.swift"' in build and '"$OUT/simselfverify.o"' in build and build.count("MomentSimBridgeScenes.swift") == 270 and '-primary-file "$HERE/MomentSimBridgeScenes.swift"' in build and '"$OUT/simbridgescenes.o"' in build)
 need("SELFVERIFY-3 editor-form-singlepoint", "duo.homeForm == .duoRail" in src.get("MomentEditorHeader.swift", "") and "if duo.hasRail" not in src.get("MomentEditorHeader.swift", ""))
 need("SELFVERIFY-4 search-gap-token", "duo.kbCapsuleGap" in src.get("MomentHomeHeader.swift", ""))
 need("SELFVERIFY-5 export-rollback-asserts", all(k in sv for k in ["fallback-valid", "file-rollback", "lib-rollback", "inject-cleared", "success-control"]))

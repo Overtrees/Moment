@@ -11,8 +11,9 @@ import Foundation
 import SwiftUI
 import UIKit
 
-// ── card_edit_chrome_lifecycle / card_edit_
-// chrome_gallery（EDT-66，0.9.71 组版改号）──
+// ── card_edit_chrome_lifecycle（EDT-66，
+// 0.9.71 组版改号；线 BU2 合并原 gallery 单
+// 卡景，遍历集经 .chromeCards 夹具含 gallery）──
 // fix_card_edit_chrome_lifecycle：卡编辑态三轴
 // 的状态机证据面。逐编辑卡（夹具内 editCard-
 // Types 非 musicCard 者）走真链进入——进入前
@@ -98,7 +99,7 @@ enum UITestScenarioCardEditChrome {
     /// 目标行在编辑器视口内为前提，夹具内
     /// 居后的卡在前卡进入/退出与内容位移后
     /// 落在视口外、驱动不可达（机制本身已
-    /// 在首卡与 gallery 单卡景 proven、断点
+    /// 在首卡与 gallery 卡 proven、断点
     /// 只在驱动可达性）。行帧经注册面
     /// frameInWindow 真读，滚动经 editor.
     /// scroll 驱动面（setContentOffset 同

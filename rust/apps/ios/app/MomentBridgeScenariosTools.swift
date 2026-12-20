@@ -11,7 +11,7 @@ import Foundation
 import UIKit
 
 
-// ── DRAG 链归组解析（drag_trace_review 本体）──
+// ── DRAG 链归组解析（metrics_drag_trace 本体）──
 // 事件分类与尝试（attempt）切分：press target
 // 开新尝试，尝试内收 press state/pickup/
 // converge/menu/drop/cancel；完整性 = 有 pickup
@@ -233,8 +233,7 @@ enum BridgeDragTraceParser {
 }
 
 // ── CREATE settle 解析（metrics_create_settle
-// 本体；create_transition 景 M3b 复用同一解析
-// 器，单一来源——矩阵 §5 裁定）──
+// 本体，单一来源——矩阵 §5 裁定）──
 // settle 行形态（EditorModel.logCreateSettle）：
 // CREATE settle id=<id> create=<n|na>ms model=
 // <n|na>ms dest=<n|na>ms appear=<n|na>ms list
@@ -296,8 +295,7 @@ enum BridgeCreateSettleParser {
 }
 
 // ── TRANSITION 解析（metrics_open_settle 本
-// 体；home_scroll_perf 景开篇步复用同一解析器
-// 取 firstblock 段，单一来源）──
+// 体，单一来源）──
 // 行形态（EditorTransitionHost.logTransition）：
 // TRANSITION id=<id> kind=<kind> build=<n|na>ms
 // anim=<n|na>ms firstblock=<n|na>ms claim=
@@ -542,10 +540,10 @@ enum BridgeScenarioTools {
 // 纯 Diag 读（read 级）：settle 回最近行的逐段
 // 解析 + 原始行，供新建过渡基线对照；drag
 // trace 回 DRAG 行的归组解析（尝试链完整性 +
-// 汇总 + 结论）+ 原始行，与 drag_trace_review
-// 景共用 BridgeDragTraceParser 单一收集/解析
-// （矩阵 §5 切换点，U3 出货）。两工具都只出数
-// 与解析结论，阈值判读在助手侧/场景侧。
+// 汇总 + 结论）+ 原始行，走 BridgeDragTrace-
+// Parser 单一收集/解析（矩阵 §5 切换点，U3
+// 出货）。两工具都只出数与解析结论，阈值判
+// 读在助手侧。
 
 enum BridgeMetricsTools {
 
@@ -593,11 +591,10 @@ enum BridgeMetricsTools {
     }
 
     /// metrics_drag_trace（U3 出货，清单第 36
-    /// 件）：入参与 drag_trace_review 景同名同
-    /// 义（sinceTs 毫秒/blockId/limit），收集与
-    /// 解析走 BridgeDragTraceParser.collect/
-    /// parse 单一来源——景判链路完整性断言、本
-    /// 工具回全量解析供真机轨迹复核（EDT-29）。
+    /// 件）：入参 sinceTs 毫秒/blockId/limit，
+    /// 收集与解析走 BridgeDragTraceParser.
+    /// collect/parse 单一来源——本工具回全量解
+    /// 析供真机轨迹复核（EDT-29）。
     static func dragTrace(
         _ args: [String: Any]
     ) -> Result<[String: Any], BridgeToolError> {

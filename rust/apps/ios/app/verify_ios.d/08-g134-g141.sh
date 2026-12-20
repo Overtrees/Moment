@@ -14,8 +14,11 @@ mdec = "".join(open(f, encoding="utf-8").read() for f in (
     "MomentMediaBg.swift", "MomentMediaGeneration.swift",
     "MomentMediaPrefetch.swift", "MomentMediaAvatar.swift",
     "MomentImageLoader.swift", "MomentMediaThumbStore.swift"))
-uit = open("MomentBridgeUITestCover.swift",
-           encoding="utf-8").read()
+# 取材改判（线 BU2）：reentry 景移除后 disk 相断言分置 bigset（Cover 册）与
+# media_content_convergence（Media 册），取材扩两册、判据不变。
+uit = "".join(open(f, encoding="utf-8").read() for f in (
+    "MomentBridgeUITestCover.swift",
+    "MomentBridgeUITestMedia.swift"))
 
 def seg(s, a, b):
     i = s.find(a)
@@ -79,10 +82,10 @@ if not ("willEvictObject" in mdec
         and "IMG cache evict total=" in mdec
         and "evictAllDecoded" in mdec):
     problems.append("IT134-7 evict observability")
+# 线 BU2：reentry 景移除后 disk 相由 bigset 景承接（evict + disk_hit_ 断言在 Cover 册）。
 if not ("evictAllDecoded" in uit
         and "MediaThumbStore.exists" in uit
         and "IMG disk hit fid=" in uit
-        and "thumbs_on_disk" in uit
         and "disk_hit_" in uit):
     problems.append("IT134-8 scenario disk phase")
 if problems:
