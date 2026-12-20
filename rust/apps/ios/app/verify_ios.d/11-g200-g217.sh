@@ -9658,7 +9658,7 @@ need("BA-5 segment-inverse", "? T.bg : T.textMain" in panel
      and "? T.textMain" in panel and "minHeight: 44" in panel
      and ".isSelected" in panel)
 need("BA-6 primary-solid", ".buttonStyle(.borderedProminent)" in panel
-     and "minHeight: 50" in panel and ".tint(T.accent)" in panel)
+     and "minHeight: 44" in panel and ".tint(T.accent)" in panel)
 need("BA-7 fit-detent", ".height(detentH)" in panel
      and "contentH + 68" in panel)
 need("BA-8 badge-inverse", panel.count("foregroundStyle(T.bg)") >= 1

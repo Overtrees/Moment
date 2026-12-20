@@ -344,11 +344,10 @@ struct ExportOptionsSheet: View {
                                 size: fonts.button,
                                 weight: .bold))
                             .frame(maxWidth: .infinity,
-                                   minHeight: 50)
+                                   minHeight: 44)
                     }
                     .buttonStyle(.borderedProminent)
                     .tint(T.accent)
-                    .controlSize(.large)
                 }
                 .padding(16)
                 .frame(maxWidth: 560)
