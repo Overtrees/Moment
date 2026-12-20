@@ -1,6 +1,6 @@
 # Moment 全链路工作流（交接手册）
 
-全链路工作流交接手册；做事流程以本文为准。
+做事流程以本文为准。
 
 **本文目录**：
 
@@ -11,12 +11,12 @@
 - [四、质量门](#四质量门)
 - [五、运维面](#五运维面)
 - [六、红线与口径速查（指针）](#六红线与口径速查指针)
-- [七、当前状态与队列指针（截至 2026-12-19）](#七当前状态与队列指针截至-2026-12-19)
+- [七、当前状态与队列指针](#七当前状态与队列指针)
 - [八、可复用链路](#八可复用链路)
 
 
 
-> 新会话接管先读本文。本文只写「怎么做事」；现状看 [`CONTEXT.md`](../CONTEXT.md)，红线看 [`DEVELOPMENT.md`](../DEVELOPMENT.md)，版本账看 [`CHANGELOG.md`](../CHANGELOG.md)。
+> 新会话接管先读本文；真源分工见第六节。
 >
 > **严禁写入任何密钥/令牌/密码的值**，凭据只写位置与取法规矩。
 
@@ -69,14 +69,14 @@
 ### 2.1 本机（Web 全链 + 落码机）
 
 当前这台 Linux 云机（VM）：**Web 落码/测试/部署/线上验证
-全链在本机**（2026-12-07 机位裁定）——构建、静态门、无头
+全链在本机**——构建、静态门、无头
 Chromium 探针回归（`tests/run_all_tests.sh` 分档）、部署与
 `scripts/verify_live.py` 线上核对都在本机执行；iOS 只做
 落码与编译级自检（`cargo check` / `cargo test`、
 `verify_ios.sh` 文本断言），编译出包归构建机（2.2）。
 本机保留着完整 iOS 工具链（`~/ios-native/`，布局同 2.3），
 仅作应急本地构建。本机 Chromium 出网受限（代理隧道对
-浏览器拒绝、直连重置，2026-12-07 实测）：生产域浏览器
+浏览器拒绝、直连重置）：生产域浏览器
 探针走云浏览器等价路径或 `MOMENT_CDP_URL` 外接 Chromium
 （见 8.2），字节核对走纯 HTTP 不受此限。
 
@@ -84,9 +84,9 @@ Chromium 探针回归（`tests/run_all_tests.sh` 分档）、部署与
 工作目录必须落在 家目录卷上（冒烟脚本已设 `TMPDIR=$HOME/.tmp`，
 手工跑构建时照此办理），否则链接期会被撑爆。
 
-**环境持久化（2026-12-08 定账，新对话/换人/换 AI 接手必读）**：
+**环境持久化（新对话/换人/换 AI 接手必读）**：
 本机 VM 会被运行时替换，系统层（apt 装的包、/usr 下文件）
-随替换丢失，home 目录持久。2026-12-08 排查定账：会丢的只有
+随替换丢失，home 目录持久。会丢的只有
 三样——clang（sqlite-wasm C 侧构建依赖）、WebKit 系统库
 （含 Mesa EGL 驱动，缺了 WebKit 探针报 `Could not create
 EGL display`）、blake3（pip 包）。其余 cargo/wasm-bindgen
@@ -103,17 +103,15 @@ __EGL_VENDOR_LIBRARY_DIRS 并逐项自检打印 ok；构建、探针、
 verify_live 前都先 source，不要 apt install 系统包（装了
 也会随 VM 替换丢，且 apt 源常不可达）。另注意增量构建
 吃旧缓存：merge 后文件 mtime 可能早于产物，部署包会是旧
-代码（2026-12-08 混合渲染未生效即此因）；合入后部署前
+代码；合入后部署前
 touch 相关源码或强制重编，并以整档探针核新行为生效。
 
 ### 2.2 构建机 tree（只 iOS 编译出包）
 
 云机服务商上的一台机器（下称**构建机**；Debian 13，4 vCPU / 7 GiB，
 `HOME=/data/home`），与放 SupplyKit 的业务机是**两个不同
-的工作区**，互不可见。（沿革：浏览器全量旧机位
-旧云桌面已退役（2026-12-02 裁定不再充值），统一由
-构建机接替，勿再以其为机位。命令中的机器标识与
-helper 路径为现行实例参数，换机时只改参数、不改流程。）
+的工作区**，互不可见。命令中的机器标识与
+helper 路径为现行实例参数，换机时只改参数、不改流程。
 
 - 访问方式（唯一通道，经连接器 helper）：
 
@@ -127,11 +125,8 @@ helper 路径为现行实例参数，换机时只改参数、不改流程。）
   下各条目是软链指过去；Moment 克隆在 `/opt/work/Moment`
   （克隆后已把 remote URL 里的令牌洗掉）；待构建文件先落在
   `/data/home/overlay/`，再拷进克隆对应位置（见第三节）。
-- 分工红线：**业务机只留给 SupplyKit / Ollama 本职，
-  Moment 的冒烟与回归一律不上业务机；tree 只处理 iOS
-  编译出包与出包冒烟，Web 测试/部署/线上验证不上 tree
-  （2.1 机位裁定）。**
-- 机位优先级（2026-12-08 裁定）：iOS 模拟器构建测试
+- 分工红线见 2.1 与第七节。
+- 机位优先级：iOS 模拟器构建测试
   Revyl 优先、用满每月额度后切 GitHub Actions；tree
   只出真机 ipa（本机交叉编译）与出包冒烟兜底，模拟器
   包（arm64-sim）装不了真机。Web 全链在本机，不混用
@@ -162,13 +157,13 @@ helper 路径为现行实例参数，换机时只改参数、不改流程。）
 
 **图标与 Assets.car 编译**（资产真源 `rust/apps/ios/app/icon-src/`，
 工具链真源 `rust/apps/ios/tools/accord/`）：现行出包为本地编译合并
-形态（2026-12-15 裁定「合并+iphone-only」，账见
+形态（合并+iphone-only，账见
 `docs/reports/v1.3.md`）——`build-app2.d/10-tail.sh` 以 patched
 accord 关 fallback、文档序 xcassets 在前、iphone-only 编译：
 `moment.icon` 图层栈（Part245 facet，iOS 26+ 实时玻璃）+
 `Assets.xcassets` 内同名 `AppIcon.appiconset` 中值去噪 legacy
 扁平母版三外观（Part220，旧系统）+ LaunchBackground colorset
-同 Identifier 并存，car 实测 802,040 B。accord 缺失或未 patch
+同 Identifier 并存。accord 缺失或未 patch
 时 verify [8] 红、出包门拦下。改图标后重跑 `gen_legacy_icon.py`
 再生 legacy 母版（SSIM180≥0.99962 门）再出包。构建注意：
 actool/accord 以 .icon 包文件名 stem 为 catalog 内图标名，本 app
@@ -178,18 +173,16 @@ CFBundleIconName 为 `AppIcon`，构建先复制改名 `AppIcon.icon`
 备选路径（非现行口径）：`.github/workflows/build-assets-car.yml`
 （macos-26 + Xcode 26，手动触发）可在 CI 编译 Assets.car，
 输入多一份 LaunchBackground imageset；产物回填目录现不在树内、
-本地构建不消费，统一与否另行裁定。
+本地构建不消费（待裁定账见 `docs/reports/v1.3.md`）。
 
 patched accord 版本账（`accord-merged-icon.patch` 一行：关
 fallback 时不跳过与 .icon 同名的 .appiconset，复刻 Xcode 26.0
-行为；未 patch 时 legacy 扁平图被吞，负对照 car 218,648 B
-Part220=0，patched 802,040 B Part220×3；fallback 开时与上游
+行为；未 patch 时 legacy 扁平图被吞，fallback 开时与上游
 逐字一致）：上游 MiloLug/dine-accord v2.4.0，钉住 commit
 `405ddf992c5837e55b51b41cb742f165e1bfe378`；构建法
 `build_accord.sh`（clone→核 commit→apply patch→cargo build
 --release→装 `~/ios-native/bin/accord`，离线可用
-`ACCORD_SRC=<已有 checkout>`；二进制不入仓，2026-12-15 实建
-sha256 `83de5b2a…`，换机/换 rustc 可能漂移、以行为锁为准）。
+`ACCORD_SRC=<已有 checkout>`；二进制不入仓，换机/换 rustc 可能漂移、以行为锁为准）。
 行为锁 verify_ios [8]（Part245/Part220×3/Idiom=2 零残留/
 ≤900000B）+ SLIM-8..10。升级上游：改 PIN、重 apply patch
 （冲突按「关 fallback 不跳同名 appiconset」语义重写）、重跑
@@ -251,7 +244,7 @@ bash rust/apps/ios/tools/doctor_ios_native.sh
 | `accord` | Assets.car；缺则构建可不中断但 verify [8] 红 | 技能 / 本机 `~/ios-native/bin/accord` |
 | ios-build skill 脚本 | `check-macho.py` / `pack-ipa.py`；`build-app2.sh` 的 `SKILL=` 指向 | `~/workspace/custom-skills/ios-build/references/linux` |
 
-**不在本预检范围（仍开放、勿假装已结）**：`BUNDLE_WIDGET_EXT=0` 过渡下的 appex 装机根治（侧载 profile 与 liveops bundle id 不匹配，见 `docs/reports/v0.9.md`）；正式推送/iCloud 等开发者计划能力。
+不在本预检范围的开放项见 `docs/reports/v0.9.md`。
 
 出包链衔接：§8.1 在 `smoke_ios.sh` 之前加一步——构建机/本机应急构建先 `doctor_ios_native.sh` 全绿；预检红项按上表修，不带病开编。
 
@@ -325,18 +318,7 @@ python3 ~/workspace/tree-sync/push_small.py
 通道更长会截断），逐片校验长度、整文件 md5 对账。
 名单是写死的——新增 / 改名文件先改脚本（见 3.1）。
 
-传完后在构建机上把 overlay 拷入克隆（这条命令每批照抄，
-名单与 push_small.py 保持一致）：
-
-```bash
-python3 ~/workspace/custom-connectors/custom.instabox-tree/bin/instabox-tree.py \
-  machines exec --id m_agq6jbnlh5tdbred5hcdqlkn6a -- \
-  "cp /data/home/overlay/MomentApp.swift /data/home/overlay/MomentLaunch.swift \
-      /data/home/overlay/MomentOps.swift /data/home/overlay/MomentRescue.swift \
-      /data/home/overlay/MomentDrag.swift /data/home/overlay/build-app2.sh \
-      /data/home/overlay/verify_ios.sh /opt/work/Moment/rust/apps/ios/app/ \
-   && cp /data/home/overlay/lang/*.json /opt/work/Moment/rust/apps/web/lang/"
-```
+传完后按 `push_small.py` 名单将 overlay 拷入克隆（app 源码与脚本入 `rust/apps/ios/app/`，语言包入 `rust/apps/web/lang/`）。
 
 ### 3.5 构建机冒烟（出包门）
 
@@ -353,12 +335,9 @@ grep -E '^==|ALL PASS|FAIL' /data/home/smoke<NN>-tree.log | tail -8; \
   pgrep -f smoke_ios.sh >/dev/null && echo SMOKE-RUNNING || echo SMOKE-DONE
 ```
 
-判读：日志出现 `SMOKE ALL GREEN` 才算过（构成见第四节）。
-红了先看是哪一阶：[1/4] cargo（全仓或本批包）、[2/4] FFI
-重建（可跳过）、[3/4] 构建、[4/4] verify（全量或
-ARTIFACT + 本批 TREE）。默认不是四阶全仓；`--full` / 棵切才是。
+判读见 4.1。
 
-**排障要点（2026-11-27 实证）**：[3/4] 构建失败时，
+**排障要点**：[3/4] 构建失败时，
 冒烟日志可能只剩几百字节——build-app2.sh 的输出经
 `tail` 过滤，编译器完整诊断会被吞掉，只剩尾注。此时
 不要对着空日志猜：直接在构建机上带跟踪重跑构建本体，
@@ -397,8 +376,7 @@ git ls-remote "https://Overtrees:${PAT}@github.com/Overtrees/Moment.git" main
 
 - PAT 只在 shell 变量里活一程：不写进 remote URL 落盘、
   不进任何输出（回显一律经 sed 脱敏）。
-- **逐批推、不攒批（R33）**（曾积压多笔、远端长期停在更早批次
-  的前科立规）；钥匙串文件留存不销毁，保留口径以 2.4
+- **逐批推、不攒批（R33）**；钥匙串文件留存不销毁，保留口径以 2.4
   为准。判定：每批部署核对后即推，ls-remote 与本地
   HEAD 逐字一致。验证：`git ls-remote` 对账。
 - 令牌不得写入仓库任何文件、提交信息、脚本或记忆；不
@@ -407,8 +385,6 @@ git ls-remote "https://Overtrees:${PAT}@github.com/Overtrees/Moment.git" main
   自行生成新令牌。
 - GitHub 的 MCP 推送只收 UTF-8 文本（无二进制、无删除），
   常规批一律走上面的 PAT 路线。
-- 沿革：推送流程原单列一页，2026-12-06 并入本节，
-  原页跳转保留至 2026-12-20 删除，本节为唯一正文。
 
 ### 3.8 交付口径
 
@@ -432,12 +408,9 @@ Web 构建 → 静态门 → 归档 → 部署 → verify_live 核对的
 
 ## 四、质量门【iOS】
 
-> 本章为 iOS **出包**质量门。日常落码后、推送前与真机 MCP
-> 测试桥的定向入口是 [`tests/run_ios_scenarios.sh`](../tests/run_ios_scenarios.sh)
-> （口径见 3.3）；Web 见 [`TESTING.md`](../TESTING.md) 与
-> `scripts/verify_rustweb.sh`（`DEVELOPMENT.md` 第三节）。
+> 定向入口见 3.3；Web 见 [`TESTING.md`](../TESTING.md)。
 
-### 4.1 出包门：smoke_ios.sh（用户 2026-11-26 立规；2026-12-06 默认收窄）
+### 4.1 出包门：smoke_ios.sh
 
 出包冒烟门判定见 `DEVELOPMENT.md` 三章（R24）。
 本节只记流程：每次出包前跑 `smoke_ios.sh`，日志
@@ -488,8 +461,7 @@ bash rust/apps/ios/app/smoke_ios.sh md-bistate      # 点切片
 | [7] | 几何前提断言（数字依赖的结构前提） |
 | [8] | 图标 / 开屏资源（Assets.car 路线） |
 | [9] | 五语包完整性（与 Web 真源 md5 对账） |
-| [10]–[15] | 逐批修复的防回归断言（一批一组，只增不减） |
-| [16] 起 | 同上顺延（现行编号已逾 [213]，逐组守什么以脚本内组题为准） |
+| [10] 起 | 逐批修复的防回归断言（一批一组，只增不减；逐组守什么以脚本内组题为准） |
 
 新一批落码若动了既有机制的前提，同步给对应组补断言；
 新机制自带新组（编号顺延）。
@@ -514,8 +486,7 @@ bash rust/apps/ios/app/smoke_ios.sh md-bistate      # 点切片
 
 **导出函数的文档注释也计入 checksum。** 改 `crates/ffi`
 导出面——哪怕只改注释——checksum 就变；只重建库不重生
-绑定，真机首次 FFI 调用即在初始化断言闪退（0.9.15 埋雷、
-0.9.17 首装引爆的实案）。规矩：
+绑定，真机首次 FFI 调用即在初始化断言闪退（实案见 `CHANGELOG.md`）。规矩：
 
 1. 改导出面 → 重跑 bindgen 生成 Swift 绑定 → 回拷到
    `rust/apps/ios/bindings/`
@@ -559,17 +530,17 @@ quarantine 景的量测无结论只登记不判产品红（核心景除外）；
 | selfverify-*（dino/glass/landscape 像素判读） | 景判读（未落定采样） | 落定判读分流已落地；像素判读须认落定标记，待景侧补标记断言 | line-ab | 2026-12-25 |
 | Duo hinge/display 通道 | 基础设施（display port） | INCONCLUSIVE 分流已落地（matrix 景无结论登记） | line-ab | 2026-12-25 |
 | kb-slash-insert | 景驱动（kbTop=0 时点按） | 落定前置已由令牌窗覆盖，待复证 | line-ab | 2026-12-25 |
-| caret-jump-head | 景判读（drift 步同拍读在飞落焦意图，与投递完成退役竞速） | 已根治（a9115c3a 改锁落点结果+有界等落定；同头定向 scenes 三连绿 50394241212/50399003593/50404471632，cb0bcd53 已升预算 75/90），观察期 | line-ab | 2026-12-25 |
-| wrap-tap-real | 景驱动（wt8 源码期 plain 坐标/区间在面开翻 editing 分支后失效，plain tap 两轮落空） | 景逐 tick 按现行分支重算 plain 区间并发布 target2、workflow plain 认 target2 新鲜坐标已落码；50426207850 定向轮绿（WRAP TAP ALL MATCH 4/4）；余下连跑确认并入出包固定包（2026-12-19 口径）；main 50502447455 再现 MISMATCH（同机制类），192 固定包复证 | line-ab | 2026-12-26 |
-| linex-b | 景判读（1600 tick 循环全长超 wait_done 预算，ALL PASS 已落盘而 DONE 未到；内联 verdict 曾绕过 DONE 分流） | 末面完成即 flush 落 DONE、内联 verdict 认 DONE 分流、注册表预算 900s 已落码；50435765869 DONE 落盘通过；余下连跑确认并入出包固定包（2026-12-19 口径） | line-ab | 2026-12-25 |
-| matrix orient（iphone/ipad 横屏段） | 基础设施（hinge orient 瞬态失败被吞，景在错误方向跑误红产品，#1220 实证） | orient_retry（3 次重试+截图像素宽高回读）+失败登记 INCONCLUSIVE 跳过该方向门禁已落码（fix/matrix-orient-retry），待 matrix 定向轮复证 | line-ab | 2026-12-25 |
-| matrix 子页过渡帧（settings/recycle 截图） | 景判读（景 ready 固定 settle 不等导航 push 与页头形态落定，慢 runner 截图读到过渡帧，#1223 recycle rail-missing 实证） | relaunch_subpage 等 SUBPAGE 决策行新行 align 认期望形态才截图扫描，未落定登记 INCONCLUSIVE 跳过该页门禁，已落码（fix/matrix-orient-retry），待 matrix 定向轮复证 | line-ab | 2026-12-25 |
-| bridge-export-probe pdf_todo_* 三项（191 固定包 50477510097） | 探针判读（打印栅格行分组启发式对打印面栅格脆弱） | 代码层定性：打印 CSS 无待办覆写、同 PDF 带框/页眉分数精确、HTML JS 几何 PASS、自绘同算法 PASS、主 PDF OCR 认待办文——产品几何由构造同屏面，失败层为探针行分组量测。191 放行出包；探针行检诊断行已补，根治待下版固定包复证 | release-191 | 2026-12-26 |
-| home-grid-swipe ghostmulti（191 固定包 50477510097） | 景驱动（阶段 7 DISC2 慢滑触发长按入多选、阶段 11 入口多选未退，长按变切换选而非入选） | 代码层定性：阶段 4 多选入选 PASS 证产品长按机制成立，失败为景状态泄漏。阶段 11 入口退多选已落码（case10→11 转换 exitMultiSelect），待下版固定包复证；191 放行出包 | release-191 | 2026-12-26 |
-| matrix DUO-UNFOLDED-LAND twocol TRUNC（main 50502447455） | 景量测（inkMarginMin 阈值启发式：量测值 3.3<8 判截断） | 像素定性：同轮产物图设备尺度判读无截断/无重叠/无省略，TWOCOL cols=2 本身 PASS——量测阈值与实际墨迹面不对应，非产品截断红。192 固定包复证，量测口径校准归 line-ab | release-192 | 2026-12-26 |
-| matrix DUO-UNFOLDED-LAND grid-cols（191 固定包 50477510097） | 基础设施（截图全黑 sim 显示未就绪 + audit 文件跨形态复用读到 folded 陈旧裁决） | 代码层定性：audit 文件内容为 folded 几何（w=466 cols=3 PASS）、wait_done 0s 即回（陈旧 DONE）、截图全黑——量测通道失效非产品列数红。191 放行出包；matrix 形态间 audit 文件清理待 line-ab 根治 | release-191 | 2026-12-26 |
-| matrix SUBPAGE-CENTER duo-unfolded-land bridge+diag（main 50519379923） | 景判读（bridge 景第二跳 push 未落定即截图，align 决策行认 Advanced 页 rail 形态放行；diag 景环检测误认内容面圆环） | 像素定性：bridge 产物图标题为 Advanced（桥页未呈现），所量返回钮处 push 过渡位；diag 产物图钮心 48.7pt 与 settings 逐值同，CI 环检测 259.83 为误认。AS/AT 均未触该面代码（2906af32..451bb1d7 零 diff）。192 固定包复证；景落定门须认目标页标题/route 决策行而非仅 align 形态，归 line-ab | release-192 | 2026-12-26 |
-| search-rotate framesGate+hold2（main 50519379923） | 景驱动（framesGate 帧时门为 runner 帧抖动；hold2 旋转后 idb 点按坐标陈旧） | 同轮产品面全过（formP1/holdP1/closedP1/formL 均 PASS），失败层为帧时量测与景驱动坐标。定向轮 50527559054 复证；坐标须旋转后按新帧重算，归 line-ab | release-192 | 2026-12-26 |
+| caret-jump-head | 景判读（drift 步同拍读在飞落焦意图，与投递完成退役竞速） | 已根治（改锁落点结果+有界等落定），观察期（账见 v1.3） | line-ab | 2026-12-25 |
+| wrap-tap-real | 景驱动（wt8 源码期 plain 坐标/区间在面开翻 editing 分支后失效） | 景逐 tick 按现行分支重算 plain 区间并发布 target2、workflow plain 认 target2 新鲜坐标已落码；余下连跑确认并入出包固定包（账见 v1.4） | line-ab | 2026-12-26 |
+| linex-b | 景判读（1600 tick 循环全长超 wait_done 预算） | 末面完成即 flush 落 DONE、内联 verdict 认 DONE 分流、注册表预算 900s 已落码；余下连跑确认并入出包固定包（账见 v1.3） | line-ab | 2026-12-25 |
+| matrix orient（iphone/ipad 横屏段） | 基础设施（hinge orient 瞬态失败被吞，景在错误方向跑误红产品） | orient_retry（3 次重试+截图像素宽高回读）+失败登记 INCONCLUSIVE 跳过该方向门禁已落码，待 matrix 定向轮复证 | line-ab | 2026-12-25 |
+| matrix 子页过渡帧（settings/recycle 截图） | 景判读（景 ready 固定 settle 不等导航 push 与页头形态落定，慢 runner 截图读到过渡帧） | relaunch_subpage 等 SUBPAGE 决策行新行 align 认期望形态才截图扫描，未落定登记 INCONCLUSIVE 跳过该页门禁，已落码，待 matrix 定向轮复证 | line-ab | 2026-12-25 |
+| bridge-export-probe pdf_todo_* 三项 | 探针判读（打印栅格行分组启发式对打印面栅格脆弱） | 产品几何由构造同屏面，失败层为探针行分组量测；探针行检诊断行已补，根治待下版固定包复证（账见 v1.4） | release-191 | 2026-12-26 |
+| home-grid-swipe ghostmulti | 景驱动（阶段 7 DISC2 慢滑触发长按入多选、阶段 11 入口多选未退） | 失败为景状态泄漏；阶段 11 入口退多选已落码，待下版固定包复证（账见 v1.4） | release-191 | 2026-12-26 |
+| matrix DUO-UNFOLDED-LAND twocol TRUNC | 景量测（inkMarginMin 阈值启发式与实际墨迹面不对应） | 量测口径校准归 line-ab，固定包复证（账见 v1.4） | release-192 | 2026-12-26 |
+| matrix DUO-UNFOLDED-LAND grid-cols | 基础设施（截图全黑 sim 显示未就绪 + audit 文件跨形态复用读到 folded 陈旧裁决） | 量测通道失效非产品列数红；matrix 形态间 audit 文件清理待 line-ab 根治（账见 v1.4） | release-191 | 2026-12-26 |
+| matrix SUBPAGE-CENTER duo-unfolded-land bridge+diag | 景判读（bridge 景第二跳 push 未落定即截图；diag 景环检测误认内容面圆环） | 景落定门须认目标页标题/route 决策行而非仅 align 形态，归 line-ab，固定包复证（账见 v1.4） | release-192 | 2026-12-26 |
+| search-rotate framesGate+hold2 | 景驱动（framesGate 帧时门为 runner 帧抖动；hold2 旋转后 idb 点按坐标陈旧） | 失败层为帧时量测与景驱动坐标；坐标须旋转后按新帧重算，归 line-ab（账见 v1.4） | release-192 | 2026-12-26 |
 
 登记纪律：
 
@@ -627,9 +598,7 @@ disableSteps），联网刷新在主页加载后后台进行；每次成功
 `OPS directives fetched src=<worker|github> steps=<n> forceSafe=<0|1>`——
 运维时先查这行确认指令到达。
 
-> 注：曾试过 Cloudflare Pages 直传托管同一文件，API 报
-> 成功但边缘持续空 500，已弃用（空项目留置）；不要再
-> 往 Pages 直传方向折腾，备源走 GitHub Pages。
+> 备源走 GitHub Pages，不用 Cloudflare Pages 直传。
 
 ### 5.2 救援 / 安全模式
 
@@ -670,21 +639,13 @@ scripts/verify_live.py。生产戳记在 CONTEXT.md
 
 ### 5.4 App 内 MCP 桥
 
-状态：**已接通**（2026-11-27 真机活验起持续在用；
-中继 moment-bridge.overtrees.workers.dev）。
-现行工具面 **47 件**，能力位（scopes）**read + write +
-ops**（配对时在 App 内勾选，read 恒开）。
-**设备指纹、配对密钥等凭据值不入任何文档**，只记
-「在哪、按什么规矩取用」（同本文首与 2.4 的口径）。
-方案与落码见 `docs/archive/bridge.md`、
-`bridge.md`、`v0.9.md`；
-桥 M1–M3 全链（方案 / M1 / M2 / M3 方案 / M3a / M3b / M3c）
-2026-12-02 已按链归档至 `docs/archive/bridge/`（链索引见
-该目录 `INDEX.md`），后续单点修复报告仍在 `docs/reports/`；
+中继 moment-bridge.overtrees.workers.dev；能力位（scopes）**read + write +
+ops**（配对时在 App 内勾选，read 恒开）。凭据口径见文首与 2.4。
+方案与落码见 `docs/archive/bridge/`（索引见该目录 `INDEX.md`）；
 日常操作与排障以连接器 doc 为准
 （`~/workspace/custom-connectors/custom.moment-bridge/CONNECTOR.md`），
 中继部署法与坑见 ios-dev-linux 技能
-`references/mcp-bridge-relay.md`，此处只记验活与桥景调用口径。
+`references/mcp-bridge-relay.md`，此处只记验活口径。
 
 在线条件：**桥只在 App 前台时在线**——后台挂起即
 断连属设计行为，后台时段的 app_offline 不作失败
@@ -701,27 +662,7 @@ python3 ~/workspace/custom-connectors/custom.moment-bridge/bin/client.py call-to
 `bridge_status` 每次会话先打，核对清单哈希与端内
 一致；`app_state` / `diag_tail` 可回真机数据。
 
-桥景调用口径（两类驱动，勿混用结果通道）：
-
-- **UITest 驱动景**（核心编辑场景：`enter_split` /
-  `slash_menu_flow` / `hashtag_pill_roundtrip` /
-  `md_dual_state` / `md_dual_state_cycles` 等）：
-  先 `uitest_run {"scenario": <名>, "dryRun": true}`
-  取 actionToken（60 秒有效），再带 token 实跑，
-  结果走 `uitest_get_result {"runId": …}`。
-- **scenarios 景**（如 `editor_selection_crossline`）：
-  `scenarios_run` 发起，结果走 `scenarios_get_result`。
-- `snapshot_restore_drill` 须显式 `armRestore: true`
-  武装才执行恢复，未武装只做演练判读。
-- `export_probe` 为导出保真探针，现行 **140 项起**（CI 行为锁：下限 140 + 关键项在位 + 零失败，不锁精确总数；线 AM 增 md_bundle 资产包六项；线 AK 增 html_corner_radius 等几何面；线 Y 增 pdf_long_tail_visual），
-  每版装机后全项跑（见 8.6 发布 E2E 清单）；日常只在
-  导出面改动时按 html/md/pdf 收窄，由
-  `tests/run_ios_scenarios.sh` 点名。
-- `slash_menu_flow` 已由 `md_dual_state` /
-  `md_dual_state_cycles` 代替，日常不再点该旧名。
-- 日常选哪些桥景见 `tests/run_ios_scenarios.sh --list` /
-  `--from-diff`。诊断日志（`diag_tail` 等）用于判读与
-  定位，不是冒烟入口。
+桥景调用法见 `TESTING.md` 三节桥景清单；`export_probe` 项数以桥清单实查为准，每版装机后全项跑（见 8.6）。
 
 ---
 
@@ -739,7 +680,7 @@ python3 ~/workspace/custom-connectors/custom.moment-bridge/bin/client.py call-to
 
 ---
 
-## 七、当前状态与队列指针（截至 2026-12-19）
+## 七、当前状态与队列指针
 
 **状态单点维护**：项目现行状态（版本、生产戳、在途
 批次）以 [`CONTEXT.md`](../CONTEXT.md)「当前状态」节为
@@ -752,15 +693,11 @@ python3 ~/workspace/custom-connectors/custom.moment-bridge/bin/client.py call-to
 
 - 后续批次启动门逐项写在 CONTEXT 待办与各专项计划，
   不在本节另立队列。
-- **主干口径（2026-12-06）**：`main` 为双端代码与
-  文档真源，发布支自 `main` 分出、合回 `main`，
-  不再长期三树分叉；合流冲突逐块处置并点名。
 - Web 部署门：CI 转绿（报全绿以 CI 为准，含测试（R25）
   编译）且本机部署必跑档分诊清零（已知红基线登记
   除外），过门后走 8.2 部署链，部署判据仍为
   LIVE == ARCHIVE。
-- PDF 阶段二已结、不再设启动门（状态账见 CONTEXT
-  待办大项）；多人 / 同步 / iCloud 长线定案见
+- 多人 / 同步 / iCloud 长线定案见
   `DEVELOPMENT.md` 五与 `ARCHITECTURE.md` 六。
 
 队列推进规矩：
@@ -781,15 +718,12 @@ python3 ~/workspace/custom-connectors/custom.moment-bridge/bin/client.py call-to
 
 ## 八、可复用链路
 
-已跑顺的链，遇到同类任务直接套，不重新发明流程。
-细节仍以各节正文与 `DEVELOPMENT.md` 为准，本节只列链形。
 
 ### 8.1 出包链（iOS）
 
 > 教训指针：DEVELOPMENT 六·6.7「出包门」第 51–54 条
 
-tree 出包（本机 Web 全链、iOS 只落码 + 编译级自检，
-见 2.1 / 2.2）→
+tree 出包（见 2.1 / 2.2）→
 小批文件 `push_small.py` 传构建机并拷入克隆（3.4）、
 组版合流走 bundle 同步（8.7）→ 构建机上先
 `bash rust/apps/ios/tools/doctor_ios_native.sh`（§2.6）全绿 →
@@ -804,25 +738,7 @@ tree 出包（本机 Web 全链、iOS 只落码 + 编译级自检，
 
 > 教训指针：DEVELOPMENT 六·6.4 第 16 条、六·6.5 第 31 条
 
-`bash rust/apps/web/build.sh` 完整构建（生产口径恒带
-`MOMENT_SQLITE=1`，见 3.9）→ `bash scripts/verify_rustweb.sh`
-静态门 → 天气双 key 只注入部署 staging 副本并核对
-仓库与归档保持无 key 干净版（`DEVELOPMENT.md` 第四节）→
-归档显式步（dist 原样落 `~/workspace/moment-releases/<戳>`，
-归档保持无 key 干净版）→ 部署器（`scripts/deploy_api.py`，
-仓内单源）部署 staging → 以 `python3 scripts/verify_live.py
---stamp <戳>` 核对 LIVE == ARCHIVE 为完成判据（index 剥
-config 逐字节 + 其余文件 md5 + sw VERSION + 天气 key 仓外
-核值 + 部署必跑档探针对归档起服 + 已知红基线对账，末行
-`LIVE == ARCHIVE <戳>`）→ 线上实读（生产戳与页面实读
-对账，不靠业务接口猜部署状态）→ 同批同步 `CONTEXT.md`
-现行状态节生产戳（状态单源见 `DEVELOPMENT.md` 7.9）。
-分级执行口径见 `DEVELOPMENT.md` 三章（R25）。生产域浏览器探针
-（`--probe-base live`）：本机 Chromium 出网受限（2.1），
-经共享启动器 `scripts/launch.mjs` 的 `MOMENT_PROXY` /
-`MOMENT_CDP_URL` 外接，或走云浏览器等价路径打生产域；
-自服务探针（忽略 BASE）在 live 模式显式 SKIP-LIVE，
-不假报线上 PASS。部署前置门见第七节「Web 部署门」；红项分诊走 8.13。
+构建（`bash rust/apps/web/build.sh`，生产口径恒带 `MOMENT_SQLITE=1`）→ 静态门（`bash scripts/verify_rustweb.sh`）→ 天气双 key 只注入部署 staging 副本（仓库与归档保持无 key 干净版）→ 归档（dist 原样落 `~/workspace/moment-releases/<戳>`）→ 部署（`scripts/deploy_api.py`）→ 核对（`python3 scripts/verify_live.py --stamp <戳>`，判据见 5.3）→ 线上实读 → 同批同步 `CONTEXT.md` 生产戳。分级执行口径见 `DEVELOPMENT.md` 三章（R25）；生产域浏览器探针经 `MOMENT_PROXY` / `MOMENT_CDP_URL` 外接或云浏览器等价路径，自服务探针在 live 模式显式 SKIP-LIVE。部署前置门见第七节「Web 部署门」；红项分诊走 8.13。
 
 ### 8.3 定因 → 根治 → 断言 → 真机终判链
 
@@ -861,8 +777,8 @@ config 逐字节 + 其余文件 md5 + sw VERSION + 天气 key 仓外
 
 > 教训指针：DEVELOPMENT 六·6.7「文档双口径」第 75–77 条
 
-结论产生即时入对应 MD，不攒批：本地 git 提交后即时
-按性质更新对应 MD（R06），不攒批到报告期。红线与口径入根规范
+结论产生即时入对应 MD：本地 git 提交后即时
+按性质更新对应 MD（R06）。红线与口径入根规范
 （`DEVELOPMENT.md` / `DESIGN.md` / `ARCHITECTURE.md`），
 版本事实入 `CHANGELOG.md`，流程变化入本文 → 专项
 过程与证据（定因链、实测数、断言账）按迭代版本合并入
@@ -870,8 +786,7 @@ config 逐字节 + 其余文件 md5 + sw VERSION + 天气 key 仓外
 追加一条精简条目（定因/修复/验证/遗留）进当前版本文档
 对应节，release 出包账同理并入版本节「## X.Y.Z 出包账」；
 版本文档索引见 `docs/reports/INDEX.md`，归档主题合并见
-`docs/archive/INDEX.md`（2026-12-20 线 BD 改判，原一线一
-报告口径退役）→ 阶段性回顾归并（retrospect 与
+`docs/archive/INDEX.md` → 阶段性回顾归并（retrospect 与
 `docs/DOCS.md` 总索引）把 reports 结论提升为现行
 口径，索引覆盖全量、处置逐笔列账。
 
@@ -904,8 +819,7 @@ config 逐字节 + 其余文件 md5 + sw VERSION + 天气 key 仓外
   须趁 App 前台在线时跑。
 - 判读附 Diag 时序对账（关键记行按预期序出现），
   只有静态绿不算收口；红项先分清探针/桥量法问题
-  还是产品 bug，proven 才动产品码（8.4）。Diag 在此
-  是证据，不是另跑一类覆盖测试。日常改动不要用本清
+  还是产品 bug，proven 才动产品码（8.4）。日常改动不要用本清
   单全项代替，按 `tests/run_ios_scenarios.sh` 只跑相关桥景。
 
 ### 8.7 合流硬门链路（组版）
@@ -919,9 +833,7 @@ config 逐字节 + 其余文件 md5 + sw VERSION + 天气 key 仓外
 `docs/REGISTRY_CHECKLIST.md` 单点清单）→ bundle
 同步构建机（8.11）→ 构建机出包门绿（`smoke_ios.sh`，4.1）→
 分片拉回 ipa 并 md5 对账（8.11）→ 交付 → 8.6
-发布 E2E。中间提交不跑全量，全量只在合流树合并
-跑一次（`DEVELOPMENT.md` 第三章）；合流门未绿
-不得同步构建机。
+发布 E2E。合流门未绿不得同步构建机。
 
 ### 8.8 计数锁改判流程（文件增删时）
 
@@ -947,10 +859,7 @@ config 逐字节 + 其余文件 md5 + sw VERSION + 天气 key 仓外
 
 > 教训指针：DEVELOPMENT 六·6.6 第 40 条
 
-就绪门正文（R29：首交互禁固定睡眠、条件轮询、未达重点
-一次）真源在 `TESTING.md` 三「探针就绪门」；本链只记
-流程位置：探针起手先过就绪门，假红先走 8.4 量法定罪，
-整替时判据不动、负对照同签名复红才算定因。
+就绪门正文真源在 `TESTING.md` 三「探针就绪门」；探针起手先过就绪门，假红先走 8.4 量法定罪。
 
 ### 8.10 构建机磁盘水位与清盘规矩
 
@@ -1123,24 +1032,7 @@ BASELINE-DRIFT 须删行）；定向套件按本批改动面补跑。生产域�
   放宽阈值、删断言或把行为锁降成文本锁，改判后须有负对照
   证明新锁仍能抓住同类回归。
 
-**本批实例：诊断浮点去除三路切分（2026-12-08）**
-
-目标：去除双端诊断浮点呈现面，Diag 记录本体与替代入口保留。
-按端与门禁切三路，文件面互斥：
-
-| 路 | 占用面 | 要点 |
-|---|---|---|
-实例（浮点去除三路切分，不作条文）：
-
-| Web 路 | `rust/apps/web/`（源码、样式、五语包、Web 覆盖清单） | 浮点模块与挂载点去除、失败提示走替代呈现；五语包为共享真源，只归本路改，iOS 路只读 |
-| iOS 路 | `rust/apps/ios/app/` Swift 面（含 Diag 覆盖登记） | 浮点呈现去除、Diag 记录与覆盖登记保留对账；不碰五语包与门禁脚本 |
-| 门禁路 | `scripts/`、`tests/` 探针与基线、现行文档 | 行为锁改判注血统、探针地标随结构复审、零残留 grep 与文档口径同步；历史报告不改 |
-
-三路各自定向门禁绿后由主线逐路核验合入，空位补下一批；
-合流后 Web 构建部署整档与 iOS 出包冒烟单线串行（8.1 / 8.2），
-真机终判留用户侧。切分判据可复用：跨端同机制任务默认按
-「Web 面 / iOS 面 / 门禁面」三路起切，共享真源归产生端一路、
-消费端只读，文档与基线归门禁路串行收口。
+切分判据：跨端同机制任务默认按「Web 面 / iOS 面 / 门禁面」三路起切，共享真源归产生端一路、消费端只读，文档与基线归门禁路串行收口；各路定向门禁绿后由主线逐路核验合入，合流后整档验证单线串行（8.1 / 8.2）。
 
 ### 8.16 线收口即删 worktree + 分支（清理机制）
 
@@ -1159,10 +1051,7 @@ worktree 占磁盘（每棵 worktree 含 target/ 可达数 GB）。
 detached worktree 同口径：HEAD 为 main 祖先且 dirty 属
 残留档即删。保留清单只许三类：进行中线、待合入新分支
 （只留分支不留 worktree）、独有增量保全分支；进度报点名
-停滞残留时主线当拍清扫，不重复点名。实例（不作条文）：
-2026-12-08
-54 worktree / 52 分支清至 3 worktree / 5 分支，释放约
-76GB。
+停滞残留时主线当拍清扫，不重复点名。
 
 ### 8.17 云端拼音组词验证链（2026-12-15 补齐）
 
@@ -1190,21 +1079,11 @@ detached worktree 同口径：HEAD 为 main 祖先且 dirty 属
    均不替代；报绿须标层级（注入模拟 / CDP 真序列 /
    真机），不得互相冒充。
 
-### 8.18 键盘采样面判别链（2026-12-16 定案，12-17 真机终判通过）
+### 8.18 键盘采样面判别链
 
 > 教训指针：DEVELOPMENT 六·6.7「采样双条件（R53）」第 65–67 条、「序位战」第 68–70 条
 
-玻璃键盘角区异常先判别再落码：①逐层几何账（frame/
-safeAreaInsets、角区图层账）实证排除安全区/帧适配缺陷；
-②红底/像素账判别采样面归属与采样链透明（祖先链任一
-不透明层截断采样）；③三事实同账验收——contents 绘制面
-在位且帧延展到键盘顶之下、祖先链全透明、无满幅不透明
-前挡层；④四景（搜索/天气×浅/深）像素达标（角区=页底色、
-whitesegs=0）才入包。判别景转产品前逐层对齐层差（R55）。
-判据与事件见 `DEVELOPMENT.md` 六·采样双条件（R53）；红线口径
-R53（`DEVELOPMENT.md` 一.20）。本节下文为可复用机制全账，
-事件证据链见 `docs/reports/v1.3.md`
-与六·采样双条件（R53）、六·序位战。
+判别景转产品前逐层对齐层差（R55）；判据见 `DEVELOPMENT.md` 一.20（R53），事件证据链见 `docs/reports/v1.3.md`。
 
 **8.18.1 远程键盘 backdrop 采样模型**
 
@@ -1325,10 +1204,7 @@ SwiftUI 会在布局/更新后复位宿主底色（导航 HostingView
   （workflow 内 `KB_SURFACE_FILES` 单点维护）才跑，清单外
   零边际；dispatch audit 恒按入参跑。出包固定包（§8.6）
   必跑 launch-underlay-top 负对照与 kb-corner2 四景全量。
-- **真机终判**：188 真机日志（2026-12-17）11 行 kb decision
-  全 `coverage=repr-surface`、src 三路对账成立，白角目视
-  解决——本链真机层已闭环；后续改动采样链须重走四景+
-  真机对账，不得以模拟器绿替代。
+- **真机终判**：改动采样链须重走四景+真机对账，不得以模拟器绿替代（188 终判账见 `docs/reports/v1.3.md`）。
 
 **8.18.6 禁区**
 

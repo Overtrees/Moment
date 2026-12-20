@@ -26,10 +26,6 @@ Paste a music link and it becomes a card — the first of many small, thoughtful
 
 ## What problem does it solve?
 
-Not "the most powerful note system" — just a capture tool you'll actually open every day.
-
-Moments like these:
-
 - 🚇 An idea hits you on the subway and you want it down *now*
 - 🎵 You hear a song and want a card to come back to
 - 📋 Meeting points, todos, fragments of inspiration — without switching apps
@@ -77,7 +73,6 @@ $$
 - Home is grouped by time, with pinning and expand/collapse for long groups, and full-text search at the top covers Chinese and English alike
 - Portrait phones keep the timeline list; wider screens switch the home to a multi-column card grid, and with enough width the editor becomes two-column (independent columns, left-to-right content order)
 - Tap an image to open its image page at full size; double-tap or pinch to zoom, and GIFs play automatically
-- Image-text cards detect file types automatically: images show the original, other files open on tap
 - Returning from the editor, the home view slides in following from the right
 - On iOS, Moment integrates with the system: notes are indexed in Spotlight search; App Intents let Shortcuts open and create notes; on-device Foundation Models provide summaries, title, and tag suggestions on supported systems and devices, degrading gracefully — note-taking is unaffected — where unavailable
 
@@ -92,7 +87,7 @@ $$
 - **Note backgrounds**: 8 colors, with the header gradient adapting automatically; on iOS, an individual note can also use a background image.
 - **Frosted glass**: the interface follows your system's light/dark appearance; controls and cards use frosted-glass styling that falls back to solid colors based on transparency preference and browser capability, keeping edges readable.
 - **Avatar**: a dinosaur by default and customizable. Per-note avatars are included in ZIP backups; the home-screen profile avatar stays on this device and does not move with backups.
-- **Weather**: home-screen weather needs network access and uses device/browser location or coarse IP-based location (see Privacy for how location data is used).
+- **Weather**: home-screen weather needs network access (see Privacy for location handling).
 
 ---
 
@@ -132,7 +127,7 @@ $$
 
 ## Privacy
 
-Storage and backup behavior is covered in "Store" above; three easily missed points:
+Storage and backup behavior is covered in "Store" above.
 
 - Exported ZIP backups are currently not client-side encrypted: whoever holds the file can open it. See the data safety page for how to store backups.
 - The weather feature first requests device/browser location; if that is unavailable it falls back to coarse IP-based location, and sends the coordinates to a weather service to look up weather and city (HeFeng primary, Caiyun fallback). Denying location does not affect note-taking, but weather may still use IP-based location.
@@ -142,19 +137,13 @@ Storage and backup behavior is covered in "Store" above; three easily missed poi
 
 ## For developers
 
-One line on the architecture: the Web and iOS apps share a single Rust core — the document model, storage, backup, and formulas all live in the core. The Web app uses Dioxus 0.7 to compile that core to WebAssembly and runs it in the browser; the iOS app is a SwiftUI interface calling the same core through UniFFI (bundle id `com.canopies.moment`, deployment target iOS 17.0). All Web static assets ship inside the repository with no runtime CDN dependency; the original React 18 implementation has been fully retired.
+One line on the architecture: the Web and iOS apps share a single Rust core — the document model, storage, backup, and formulas all live in the core. The Web app uses Dioxus 0.7 to compile that core to WebAssembly and runs it in the browser; the iOS app is a SwiftUI interface calling the same core through UniFFI (bundle id `com.canopies.moment`, deployment target iOS 17.0). All Web static assets ship inside the repository with no runtime CDN dependency.
 
 - System structure and data flow: [`ARCHITECTURE.md`](./ARCHITECTURE.md) (in Chinese; repository layout in its section 2)
 - One-page project status: [`CONTEXT.md`](./CONTEXT.md) (in Chinese)
 - Build/verify/deploy process: [`docs/WORKFLOW.md`](./docs/WORKFLOW.md) (in Chinese)
 - Development rules and test matrix: [`DEVELOPMENT.md`](./DEVELOPMENT.md), [`TESTING.md`](./TESTING.md) (in Chinese)
-- Platform implementation differences: [`PLATFORM.md`](./PLATFORM.md) (in Chinese)
-
----
-
-## Platform differences
-
-The feature overview above applies to both versions; the settled overview of how the two platforms differ is in [`PLATFORM.md`](./PLATFORM.md) (in Chinese), and per-platform how-to detail is in the [user guide](./docs/user/guide.en.md).
+- Platform implementation differences: [`PLATFORM.md`](./PLATFORM.md) (in Chinese; the feature overview above applies to both versions)
 
 ---
 

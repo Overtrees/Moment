@@ -1,6 +1,6 @@
 # Moment（此刻）— 项目上下文一览
 
-项目全景与现状一页纸；项目现状以本文为准，版本/生产戳/队列变化时更新。
+项目现状以本文为准，版本/生产戳/队列变化时更新。
 
 **本文目录**：
 
@@ -13,21 +13,17 @@
 - [待办大项](#待办大项)
 - [红线与文档索引（单点维护）](#红线与文档索引单点维护)
 
-开发流程见 [`docs/WORKFLOW.md`](./docs/WORKFLOW.md)，文档索引见 [`docs/DOCS.md`](./docs/DOCS.md)。
-
 ## 这是什么
 
 
 个人笔记应用「此刻」（Moment）。现行实现为 **Rust 重构版**
-（Rust Core + Dioxus DOM Web + SwiftUI/UniFFI iOS）；原版
-（React 18 UMD）已于 2026-11-25 整栈退役移出仓库（git 历史可寻）。
+（Rust Core + Dioxus DOM Web + SwiftUI/UniFFI iOS）。
 仓库：`Overtrees/Moment`（本地 `~/workspace/Moment`）。
 
 ## 开发红线（单一真源）
 
 
-判定细则见 `DEVELOPMENT.md` 一章对应条，纪律真源
-分工总索引见 `DEVELOPMENT.md` 第〇章。
+判定细则见 `DEVELOPMENT.md` 一章对应条。
 
 1. **改前双通读（R01）**：项目排查/执行改动代码前
    需通读消费方与联动方代码；禁止浅读，了解原有
@@ -63,8 +59,7 @@
 
 
 结构与模块地图真源在 `ARCHITECTURE.md` 二。入口：
-`rust/crates/{core,storage}`、`rust/apps/{web,storage-worker,ios}`；
-文档分层与索引见 `docs/DOCS.md`。
+`rust/crates/{core,storage}`、`rust/apps/{web,storage-worker,ios}`。
 
 ## 构建 / 验证 / 部署
 
@@ -79,9 +74,9 @@ iOS 第三、四章）；入口：构建
 ## 当前状态（2026-12-20）
 
 
-- **iOS**：现行包 1.4.0/191（main 构建版本）；1.4.1/192 已交付、真机终判收口（`release/1.4.1`）；193（1.4.2）出包中（含 AW 六修复、AY 意图多语、BA 导出面板、BH spike 退役）。出包账见 `docs/reports/v1.4.md`。
-- **Web**：生产戳 `62e4449dcc`，verify_live 全等、deploy 档 40/40。部署账见 `CHANGELOG.md` 与 v1.4 线 AZ 条目。
-- **定案正文**：导出/网格/Duo 见 `DESIGN.md` 一、五；存储（纯 SQLite 默认、IDB 降级救援）见 `ARCHITECTURE.md` 三；天气、开屏根色、无痕会话均已上线，口径见对应真源文档。
+- **iOS**：现行包 1.4.0/191（main 构建版本）；1.4.1/192 已交付、真机终判收口（`release/1.4.1`）；193（1.4.2）出包中。出包账见 `docs/reports/v1.4.md`。
+- **Web**：生产戳 `62e4449dcc`，verify_live 全等。部署账见 `CHANGELOG.md` 与 v1.4 线 AZ 条目。
+- **定案正文**：导出/网格/Duo 见 `DESIGN.md` 一、五；存储（纯 SQLite 默认、IDB 降级救援）见 `ARCHITECTURE.md` 三。
 
 ## 待办大项
 
@@ -89,12 +84,11 @@ iOS 第三、四章）；入口：构建
 只挂未结项；已结账见 `docs/reports/v0.9.md`、`v1.4.md` 与 `CHANGELOG.md`。
 
 - [2026-12-20] 193 真机复测：Siri 中文短语、Spotlight 精确标题、导出子面板与蓝底字形目视，包出后一趟测完。
-- [2026-12-06] Web S5 真机面：触摸手柄选区与真机 WebKit 扩展/全选抽验未结（探针面已绿；S5 段立项日，账见 `docs/reports/v0.9.md`）。
-- [2026-12-16] 白角深色复核：深色与降低透明度复核未报（白角复发根治日，账见 `docs/reports/v1.3.md`）。
-- [2026-12-06] 待裁定：诊断 S2 是否启用（诊断残 gap 立项日）。
-- [2026-12-19] 待裁定：caret 高随字号、斜杠令牌撤销粒度、panic=abort 行为面、天气双 key 轮换（12-19 回顾未闭环清单提出日）。
-- [2026-12-19] 待裁定：WidgetKit 扩展（待个人 Developer 账号；1.4.0 出包账登记日）。
-- [2026-12-20] 在跑线：193 出包线。
+- [2026-12-06] Web S5 真机面：触摸手柄选区与真机 WebKit 扩展/全选抽验未结（探针面已绿，账见 `docs/reports/v0.9.md`）。
+- [2026-12-16] 白角深色复核：深色与降低透明度复核未报（账见 `docs/reports/v1.3.md`）。
+- [2026-12-06] 待裁定：诊断 S2 是否启用。
+- [2026-12-19] 待裁定：caret 高随字号、斜杠令牌撤销粒度、panic=abort 行为面、天气双 key 轮换。
+- [2026-12-19] 待裁定：WidgetKit 扩展（待个人 Developer 账号）。
 
 ## 红线与文档索引（单点维护）
 

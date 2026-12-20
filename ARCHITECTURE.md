@@ -13,7 +13,7 @@
 
 
 
-只讲结构与流向：工程规矩见 [`DEVELOPMENT.md`](./DEVELOPMENT.md)，UI 口径见 [`DESIGN.md`](./DESIGN.md)。运行单元与存储落点以 Web 为主体，文档模型与迁移属共用 core；原生宿主与 FFI 流程面见 [`docs/WORKFLOW.md`](./docs/WORKFLOW.md) 三章。
+工程规矩见 [`DEVELOPMENT.md`](./DEVELOPMENT.md)，UI 口径见 [`DESIGN.md`](./DESIGN.md)。运行单元与存储落点以 Web 为主体，文档模型与迁移属共用 core；原生宿主与 FFI 流程面见 [`docs/WORKFLOW.md`](./docs/WORKFLOW.md) 三章。
 
 ## 一、总体架构
 
@@ -21,18 +21,9 @@
 
 应用分两层：**纯逻辑层**（文档模型、迁移、备份、公式渲染、存储同步，
 平台无关的 Rust 代码）与**宿主层**（Dioxus DOM Web 应用，跑在浏览器里，
-经 wasm 执行）。编辑器的文本编辑面用浏览器原生 contenteditable 承载，
-不走 canvas/GL 绘制——这是拼音组合输入与 WebKit 视口行为两条硬约束
-共同决定的形态。
-
-历史结论一句带过：Flutter 路线已于 2026-11-21 退场（代码保留未动），
-Slint Web 因继承 canvas 层在 WebKit 下的裁剪问题被否决；
-原生移动 UI 框架至今未定（见第六节接缝）。细节见
-[`DEVELOPMENT.md`](./DEVELOPMENT.md) 第六章教训沉淀 与 `docs/reports/v0.9.md`。
+经 wasm 执行）。路线取舍史见 `DEVELOPMENT.md` 第六章。
 
 ### 运行单元全景
-
-线上运行时由四个相互独立的单元组成，职责边界如下：
 
 ```
 ┌─ 页面主线程 ─────────────────────────────────────────────┐
@@ -55,7 +46,7 @@ Slint Web 因继承 canvas 层在 WebKit 下的裁剪问题被否决；
 ```
 
 - **页面主线程**：Dioxus 应用本体。负责全部 UI、编辑器宿主、
-  数据加载编排与 persist 门面。主线程**不链接 SQLite**：
+  数据加载编排。主线程**不链接 SQLite**：
   `moment-web` 的依赖里没有 storage crate，SQLite 只经 RPC 触达。
 - **存储 Worker**（`rust/apps/storage-worker`）：Dedicated Worker，
   是 SAHPool 同步访问句柄的唯一持有者（该 API 只存在于 Worker），
@@ -63,19 +54,16 @@ Slint Web 因继承 canvas 层在 WebKit 下的裁剪问题被否决；
   postMessage RPC 通道：请求 `{id, cmd, payload}` → 响应
   `{id, ok, result|error}`，result 以 JSON 字符串过桥
   （哈希等大整数以字符串形态传递，避免 JS 数字精度丢失）。
-  分发胶水在 `storage-worker/web/worker.js`（23 行），命令实现在
+  分发胶水在 `storage-worker/web/worker.js`，命令实现在
   其 `src/lib.rs`：init / migration_status / migrate / load_all /
   save_sync / import_library / save_manifest / memo_hashes /
   search / stats 等。
-- **Service Worker**（`rust/apps/web/sw.js`）：离线缓存。
-  版本戳 = 主 wasm 的 md5 前 10 位，构建时由 build.sh 戳入；
-  核心资产清单 CORE 与戳同代换版（SQLite 构建时含三条
-  存储 Worker 资产）。有新版只出底部提示条，用户点击才
-  reload 接管，不强更。
+- **Service Worker**（`rust/apps/web/sw.js`）：离线缓存，
+  戳与资产同代换版见第五节；更新呈现见 `DESIGN.md` 二。
 - **救援层**（`rust/apps/web/index.html` 内联脚本）：与 Dioxus
   应用**解耦**——应用起不来时它仍能工作。每次加载写一份状态
-  快照（localStorage `moment_rescue_log_v1`，只记元数据，
-  应用启动后 drain 折入 Diag）；12 秒看门狗未见应用就绪信号
+  快照（localStorage `moment_rescue_log_v1`，只记元数据）；
+  12 秒看门狗未见应用就绪信号
   则出救援条；`?rescue=1` 直达救援面板。面板可导出诊断、
   做「修复启动」（只注销 SW + 清 Cache Storage，**绝不动
   IDB / localStorage / OPFS 数据**），并含存储后端开关行
@@ -98,21 +86,17 @@ rust/Cargo.toml (workspace: core, storage, apps/web)
   `model`（文档模型）、`migrate`（迁移通道）、`backup` +
   `backup_zip`（备份包模型与 ZIP 读写）、`inline_editor` /
   `inline_html`（DOM 行内 HTML ⇄ 模型节点的转换桥）、
-  `mathml`（纯 Rust TeX→MathML 公式渲染，无 KaTeX JS）。
-  2026-12-07 Phase 3 文本下沉再入四模块：`preview`
-  （列表摘要 Markdown 剥除 + 标签区间）、`fmt`（计数/
+  `mathml`（纯 Rust TeX→MathML 公式渲染，无 KaTeX JS）、
+  `preview`（列表摘要 Markdown 剥除 + 标签区间）、`fmt`（计数/
   字节紧缩格式）、`export_text`（导出文件名/去重/
   合并与 MD 转义）、`text_rules`（附件判图、斜杠
-  高亮分段）——双端文本规则单源，Web 直调 core、
-  iOS 经 `crates/ffi` UniFFI 导出面消费（项数以契约
-  测试表为准，见 `docs/WORKFLOW.md` 4.4）。2026-12-08
-  Phase 3b 再入 `wiki`（链接解析/剥除/键归一/反链与导航派生/源指纹）与
+  高亮分段）、`wiki`（链接解析/剥除/键归一/反链与导航派生/源指纹）、
   `weather`（skycon 键表/英转中表/和风 lang/城市合成/彩云·和风·ipapi
-  解析单源，网络/定位/key 留平台）；导出整链可达件（ZIP/行内包裹/引用
-  前缀/MD 拼装尾规/卡链收紧）同批下沉；导出整链合流批 MD 整链下沉
-  `export_md`、HTML 块臂等价模板下沉 `export_html`、ZIP 取 STORED 确定
-  性口径统一 `build_zip`（分叉参数承接、卡臂冻结登记，账见
-  `docs/reports/v0.9.md`）。
+  解析单源，网络/定位/key 留平台）、`export_md`、`export_html`、
+  `build_zip`（ZIP 取 STORED 确定性口径，分叉参数承接、卡臂冻结登记，
+  账见 `docs/reports/v0.9.md`）——双端文本规则单源，Web 直调 core、
+  iOS 经 `crates/ffi` UniFFI 导出面消费（项数以契约
+  测试表为准，见 `docs/WORKFLOW.md` 4.4）。
 - **storage**（`rust/crates/storage`）：`Store` 封装 rusqlite
   连接与库操作——差量同步 `sync_library`、整库替换
   `replace_library`、归一重跑 `renormalize_library`（带
@@ -123,9 +107,7 @@ rust/Cargo.toml (workspace: core, storage, apps/web)
   wasm 专用依赖在原生 target 不可编译，进主 workspace 会
   污染 `cargo test --workspace` 的原生门禁，故自成一仓
   （其 Cargo.toml 注释在案）。
-- **web**（`rust/apps/web`，包名 `moment-web`）：Dioxus 0.7。
-  对 SQLite 的访问只经 RPC（见第一节），crate 依赖面只有
-  core + dioxus + web-sys / wasm-bindgen 一族。
+- **web**（`rust/apps/web`，包名 `moment-web`）：依赖面见上图。
 
 ### web 模块地图（`rust/apps/web/src/`）
 
@@ -143,20 +125,20 @@ rust/Cargo.toml (workspace: core, storage, apps/web)
 | `i18n.rs` | 语言包加载与 t()/tf() 查表 |
 | `weather.rs` | 天气子系统（和风主用、彩云兜底，缓存 30 分钟） |
 | `wiki.rs` | Wiki 平台适配（Diag 留痕/预热入口；纯逻辑单源在 core `wiki`） |
-| `icons.rs` | 全仓 UI 图标的唯一出处 |
+| `icons.rs` | UI 图标（规格见 `DESIGN.md` 三） |
 | `imgsize.rs` | 图片自然尺寸解析与几何预留 |
 | `failtoast.rs` | 失败 toast 通道（单槽瞬时条、约 4 秒自动消失，失败经此呈现；Diag FAILTOAST 行留痕） |
 | `warmup.rs` | 冷开预热（把编辑器首次执行的纯路径成本提前付掉） |
 
 ### 样式与语言包的装载形态
 
-- **样式**：`styles/` 四文件 tokens → base → editor → panels，
+- **样式**：`styles/` tokens → base → editor → panels，
   由 main.rs 以 `include_str!` 按此序拼接成一份全局样式表；
   拼接序即级联序，错位会静默改变优先级（verify 第 2 节锁）。
-- **语言包**：五包在 `lang/`。zh-CN 内嵌进二进制作兜底；
+- **语言包**：`lang/` 各包。zh-CN 内嵌进二进制作兜底；
   其余包选中时才从 `./lang/<code>.json` 拉取、缓存进
   localStorage 后立即应用，再后台刷新。缺失键回退 zh-CN，
-  再回退键名本身。五包键集与占位符集合必须齐平
+  再回退键名本身。各包键集与占位符集合必须齐平
   （verify 第 1、7 节锁）。
 
 ## 三、数据架构
@@ -179,7 +161,6 @@ JSON）。块形约定（attrs 各字段的落点、段落形态承载
 ```
 解析序：URL ?backend= ＞ localStorage moment_backend_v1 ＞ 构建默认
   - 带 sqlite-backend feature 的构建（生产）：默认 Sqlite
-    （2026-12-08 用户裁定提前切换纯 SQLite 默认）
   - 无 feature 的构建：恒 Idb（Worker 后端不存在）
 ```
 
@@ -191,18 +172,18 @@ JSON）。块形约定（attrs 各字段的落点、段落形态承载
   不可用时的会话级降级与 `?backend=idb` 救援入口
   （旧镜像冻结不再更新、回滚只能拿旧数据）。
 - **Dual**（仅显式值可达）：SQLite 主写 + IDB 差量镜像，
-  冷启对账收敛（见下）；观察期已结束、计数停计。
+  冷启对账收敛（见下）。
 
 消费面 → 落点（sqlite 现行默认下）：
 
 | 操作 | 主写 | 备注 |
 |---|---|---|
 | `load_state` | Worker `load_all`（迁移编排后） | — |
-| `save_backup_delta` | Worker `save_sync` | 单写，不落 IDB 镜像 |
-| `save_backup_full` | Worker `save_sync` | 单写，不落 IDB 镜像 |
+| `save_backup_delta` | Worker `save_sync` | — |
+| `save_backup_full` | Worker `save_sync` | — |
 | `save_all`（导入） | Worker `import_library` | 单事务全量替换 |
 | `save_manifest` | Worker meta | 单写 |
-| 附件 put/get | — | 恒走 IDB attachments 店（两形态同） |
+| 附件 put/get | — | 见 IDB 节 |
 
 ### SAHPool / OPFS 落点与池解析
 
@@ -222,54 +203,27 @@ createSyncAccessHandle 步（handle）是真锁冲突 → Occupied；
 
 - **Occupied**：出占用阻断页等待接管（对方释放后重建
   Worker 再 install 自动接管），零写入。
-- **Unavailable + Dual**：进会话级 IDB 降级
-  （`SESSION_IDB_ONLY` 会话内标记、不落盘）——本会话全量
-  走 IDB 读写 + 常驻横幅明示；进入时在 IDB kv 落
-  `session_fallback_ts` 时间戳，日后冷启 SQLite 恢复且
-  标记新于库戳时，先 replace 式再迁移（IDB→SQLite）
-  再直读，清标记。隐私会话（OPFS 被 WebKit 政策性禁用）
-  是此路的典型触发场景。
-- **Unavailable + Sqlite**：落会话级 IDB 降级续跑并
-  常驻横幅明示（旧阻断姿态已退役为不可达防御面）；
-  降级期写入经标记在 SQLite 恢复后冷启再迁移。
+- **Unavailable（Dual/Sqlite 两形态）**：均落会话级 IDB 降级
+  + 常驻横幅明示，恢复后冷启再迁移。Dual 形态另有标记
+  机制：进入时在 IDB kv 落 `session_fallback_ts` 时间戳，
+  日后冷启 SQLite 恢复且标记新于库戳时，先 replace 式
+  再迁移（IDB→SQLite）再直读，清标记。隐私会话（OPFS
+  被 WebKit 政策性禁用）是典型触发场景。
 
 ### 双写与冷启对账（dual 显式形态保留机制）
 
-现行默认 sqlite 不走双写；以下为 dual 显式形态的保留
-机制。dual 保存的顺序不变量：Worker `save_sync` 先提交，
+dual 保存的顺序不变量：Worker `save_sync` 先提交，
 成功后把同一组 upserted/deleted 的 id 集合交给 IDB
 分条 delta 写落镜像。镜像失败**不**让编辑保存报错——
 置 mirror-dirty 标记 + Diag warn 行，一致性由冷启对账
 兜底。对账在列表首绘后异步执行：Worker `memo_hashes`
-（逐篇 FNV-1a 64、十进制字符串回传）对 IDB 组装读逐篇
+（逐篇哈希、十进制字符串回传）对 IDB 组装读逐篇
 重序列化哈希，**以 SQLite 为准单向收敛** IDB，结果记
-Diag reconcile 行。观察期已于 2026-12-08 由用户裁定
-提前结束（出口判据未达成即切纯 SQLite 默认），见
-[`CONTEXT.md`](./CONTEXT.md) 当前状态节。
+Diag reconcile 行。
 
-### SQLite 接入演进与版本配对
+### SQLite 版本配对
 
-三阶段（2026-11-25 落地）：阶段一构建 spike 实证路线 ①′
-（rusqlite + ffi-sqlite-wasm-rs + SAHPool VFS + Dedicated
-Worker）能构建、能跑、能落盘——Worker 内 FTS5 trigram 中文
-检索命中、整页 reload 后数据逐字在、SAHPool 单连接独占为
-活体实证（第一页存活时第二页 install 直接失败）；SQLite
-增量体积实测 raw +1.61MB / gzip +0.64MB。阶段二 Worker 桥
-切换与迁移演练：persist 门面消费面全量改道 Worker RPC
-（init/migrate/load_all/save_sync/import_library/
-save_manifest/search 等，JSON 过桥、大整数哈希以字符串传），
-附件定案留 IDB 文件式（引用单向 id、缺附件有降级面、blob
-URL 读路径在主线程）；迁移器以「归一 + 节点/篇数守恒校验 +
-单事务换库 + 逐篇哈希对账」为纪律，302 篇夹具演练中断两极
-（全提交/全未提交）不变量成立、重跑幂等。阶段三双写对账
-观察期（设计定案：差量镜像、SQLite 为准单向收敛、硬失败
-只读降级、运行时开关回滚不需部署）于 2026-11-25 上生产，
-演练 38 项全过（漂移收敛、硬失败降级、导入杀页收敛）；
-观察期出口判据（≥14 天且 ≥30 次冷启对账全等、零未解释
-漂移、零硬失败）未达成即于 2026-12-08 裁定提前切纯
-SQLite 默认，dual 降为显式保留形态（机制见上节）。现行
-硬失败姿态以 SAHPool 节为准（会话级 IDB 降级续跑），
-阶段三的阻断姿态已退役为不可达防御面。
+SQLite 经 Worker+SAHPool 接入（2026-11-25），现行姿态见上节；演练账见报告。
 
 版本配对锁（阶段一实测锁定，不得单独升 rusqlite）：rusqlite
 0.40.x 钉 sqlite-wasm-rs 0.5.x、sqlite-wasm-vfs 0.2.x（0.3
@@ -294,8 +248,7 @@ amalgamation），build.sh 有在位检查；SAHPool 免 COOP/COEP，
 
 隔离原文落 IDB kv 键 `quarantine_json`（不进 SQLite、
 任何写回不触碰它），并随备份导出为 `quarantine.json`
-供抢救；写回顺序与导入事务纪律见 `DEVELOPMENT.md`
-二。已入 SQLite 的库另有 storage
+供抢救。已入 SQLite 的库另有 storage
 侧 `renormalize_library` + `NORMALIZE_VERSION` 戳，
 归一规则升级时按戳重跑。
 
@@ -337,7 +290,7 @@ IDB 库 `moment-web` v2，三店：
 块的内容。这一形态是拼音组合输入的生死门：组合期间桥
 不拦截任何按键（回车确认候选词不会被误判为分块）。
 
-- **桥 JS**（`editor/js/editor.js`，约 2900 行，经
+- **桥 JS**（`editor/js/editor.js`，经
   `bridge.rs` 以 `include_str!` 编译期装载）：负责
   contenteditable 的事件采集、光标数学、手势与长按
   拾起判定、斜杠面板锚点等 DOM 侧实时工作；全局监听
@@ -358,15 +311,14 @@ IDB 库 `moment-web` v2，三店：
   effect 接线：bridge_wire / cards_fx / columns / focus /
   overlay / scroll / sheets_state / slash）。
 
-### Web 编辑器游程宿主化（批七 S1–S4）
+### Web 编辑器游程宿主化
 
 文本段的 DOM 宿主以**游程（run）**为单元组织：连续文本
 段由游程宿主承载行内节点序列，结构操作（拆段、合并、
 套用）以游程为粒度重建宿主，而非逐块散装 contenteditable
 各自为政。宿主整只替换时，待投递的焦点请求不随旧宿主
 脱落——经站立守卫在新宿主挂载落定后重投（拆段后焦点
-坠回 BODY 的故障类由此根治）；呈现派生与模型对齐仍走
-「模型以 DOM 为准」的既有通道，游程化只换承载粒度、
+坠回 BODY 的故障类由此根治）；游程化只换承载粒度、
 不换数据骨架。
 
 ### 实例自有备忘模型
@@ -390,7 +342,7 @@ IDB 库 `moment-web` v2，三店：
 
 ### 原生文本层游程化
 
-原生编辑器的连续文本块合一为**单个原生文本视图**承载
+双栏骨架同上节；原生编辑器的连续文本块合一为**单个原生文本视图**承载
 （游程化文本层）：连续文本段在同一文本存储内以游程
 组织行内样式与段落属性，原子块（卡片类）仍为独立
 视图、与文本层交错排布。呈现收敛单点为
@@ -398,8 +350,7 @@ IDB 库 `moment-web` v2，三店：
 exit/toggle/span）与收敛门共用同一呈现入口，操作记行
 后同拍落账呈现，呈现缺失即断点可读。旧**虚拟选区
 （xsel）路线已退役**：跨段选择走原生文本视图自身的
-选区机制，不再维护影子选区状态。双栏数据骨架与 Web
-同源（一份有序文档 + 单一分界点），文本层游程化只换
+选区机制，不再维护影子选区状态。文本层游程化只换
 原生承载形态。
 
 ### 导出链结构
@@ -417,14 +368,13 @@ exit/toggle/span）与收敛门共用同一呈现入口，操作记行
 - **PDF 单次生成面**：`UIPrintPageRenderer` 绘入
   `CGPDFContext` 一次成形，单长页纸面与可打印区同为
   内容几何、与屏面对齐；文本层按构造可被抽取，
-  生成后补录装置已整套退役，不存在二次加工面。
+  生成后补录装置已整套退役。
 
 ### 诊断日志的架构位置
 
 Diag（`diag.rs`）是横切设施，不经状态传递：任何模块
 直接调用其记录函数。结构：内存 2000 行环形缓冲
-（Diag 容量双端同值，R44；判定：Web 与原生 Diag 环
-容量同为 2000。验证：断言锁双端同值）+
+（R44，双端同值；验证：断言锁）+
 localStorage 落盘（`moment_diag_v1`，1 秒节流合并写）；
 按天冻结归档（`moment_diag_archives_v1`，上限 60 份）；
 等级门槛只过滤呈现、原文不删，导出全量。两个特殊通道：
@@ -467,8 +417,7 @@ storage-worker 独立 workspace 构建，Worker 三资产
 - **多人/同步**：已定案归原生 app 阶段，Web 端不做
   同步后端（见 [`DEVELOPMENT.md`](./DEVELOPMENT.md) 第五节）。
   Web 侧现存的跨设备通道只有 ZIP 导出/导入，导入后
-  各设备各自演化、无跨设备冲突检测——这是现状边界，
-  不是预留接口。
+  各设备各自演化、无跨设备冲突检测。
 - **原生 UI 框架未定**：原生侧 UI 框架等待设备实测
   定案；可携带的是平台无关的两 crate——core 与
   storage 今天即在原生 target 上编译与测试

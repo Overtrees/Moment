@@ -1,13 +1,12 @@
 # Moment 文档总索引（DOCS.md）
 
-全仓 Markdown 总索引；文档分层与索引以本文为准。
+文档分层与索引以本文为准。
 
-全仓 Markdown 总目录：先按本页定位，再进原文。分层：现行层（根目录与 `docs/`）· 证据层（`docs/reports/`，只作回溯）· 归档层（`docs/archive/`）。份数以第三节生成名录为准（`DEVELOPMENT.md` 7.7），历史处置见文末处置账。
+先按本页定位，再进原文。分层：现行层（根目录与 `docs/`）· 证据层（`docs/reports/`，只作回溯）· 归档层（`docs/archive/`）。份数以第三节生成名录为准（`DEVELOPMENT.md` 7.7），历史处置见文末处置账。
 
 ## 一、现行必读
 
-接管开发按此顺序读，前四份读完即可独立推进（逐份
-定位以各文档首节导语为准，本节只作入口清单）：
+接管开发按此顺序读，读完 CONTEXT、WORKFLOW、DEVELOPMENT、ARCHITECTURE 即可独立推进（逐份定位以各文档首节导语为准）：
 
 - [`CONTEXT.md`](../CONTEXT.md)【双端】
 - [`docs/WORKFLOW.md`](./WORKFLOW.md)【双端 · iOS 主线】
@@ -34,7 +33,7 @@
 
 - [`docs/archive/retrospect.md`](./archive/retrospect.md) — 六期阶段回顾合册（2026-11-21→12-19）：事实脊柱、定案口径与未闭环清单；正文不回改，现行状态以 `CONTEXT.md` 为准。
 
-### 主题链（reports 内按链查，结论先行）
+### 主题链
 
 查链先读链尾结论与现行承接点，过程条目只在追溯时翻（版本文档内按线名查）：
 
@@ -46,40 +45,35 @@
 - **行内原子与物化身份**：回顾三节；现行口径 `DEVELOPMENT.md` 六·物化身份保真。
 - **搜索与大屏形态**：`v1.0.md`、`v1.1.md`；现行口径 `DESIGN.md` 四、五。
 - **探针与门禁**：`TESTING.md`、`docs/WORKFLOW.md` 8.13/8.17/8.21；教训 `DEVELOPMENT.md` 六章 47–96。
-- **已归档链**（开屏/状态栏/标题胶囊/斜杠/自检等）：`docs/archive/` 对应主题文档，现行口径见各主题承接规范。
 
 ### 工程治理（清单与门禁）
 
 - [`docs/REGISTRY_CHECKLIST.md`](./REGISTRY_CHECKLIST.md) — 新增呈现面登记清单：全仓登记册（I5/MD64/AX218/DiagCoverage/锁号/种子/手势页/桥面 + Web §54/§8）收敛单点，功能线派单与报告逐项引用打勾；组版合流前硬门见 DEVELOPMENT.md R50。【双端】
-- 教训沉淀合并落点：A 线 lessons 46 条已并入 `DEVELOPMENT.md` 第六章 51–96（主题锚点保留），原稿打包 `docs/archive/docs-governance.md`；红线盘点 A 类 16 条已入红线总册 R53–R57 与正文，B 类 5 条登记待裁定，原稿打包 `docs/archive/docs-governance.md`。
+- 教训与红线盘点原稿见 `docs/archive/docs-governance.md`；现行落点见 `DEVELOPMENT.md` 六章与红线总册。
 
 ### 存储 Worker（SQLite 接入专题）【Web】
 
-SQLite 三阶段接入（构建 spike、Worker 桥切换、双写对账观察期）已精简并入 [`ARCHITECTURE.md`](../ARCHITECTURE.md) 三·SQLite 接入演进与版本配对（线 BF，2026-12-20）；测试站真机复核六步见 [`TESTING.md`](../TESTING.md) 三·存储测试站真机复核。
+SQLite 接入演进与版本配对见 [`ARCHITECTURE.md`](../ARCHITECTURE.md) 三；测试站真机复核见 [`TESTING.md`](../TESTING.md) 三。
 
 ### 技术验证（spike）与模块内说明
 
-- patched accord 工具链与图标 Assets.car 编译：版本账与构建法见 [`docs/WORKFLOW.md`](./WORKFLOW.md) 2.3，图标资产口径见 [`DESIGN.md`](../DESIGN.md) 三·iOS 应用图标与开屏资产（线 BF 精简并入）。
-- iOS 阶段 1 spike 工具链禁区（@State、List+Section、导航/转场口径）：见 [`docs/WORKFLOW.md`](./WORKFLOW.md) 4.3（spike 代码已退役删除，禁区口径为现行规则）。
+- patched accord 工具链与图标 Assets.car 编译：版本账与构建法见 [`docs/WORKFLOW.md`](./WORKFLOW.md) 2.3，图标资产口径见 [`DESIGN.md`](../DESIGN.md) 三·iOS 应用图标与开屏资产。
+- iOS 阶段 1 spike 工具链禁区（@State、List+Section、导航/转场口径）：见 [`docs/WORKFLOW.md`](./WORKFLOW.md) 4.3（禁区口径为现行规则）。
 - 迁移通道回归语料（测试夹具）来源与脱敏口径：见 [`TESTING.md`](../TESTING.md) 三·迁移语料夹具。
-
-### 历史链归档（docs/archive/）
-
-已结历史链按主题精简合并（每主题一份、每条一句话），名录见第三节归档组与 `docs/archive/INDEX.md`；现行口径以根规范为准。
 
 ### 原版参照
 
-原版工程与视觉规范已降级证据层（`v0.9.md`），现行内容已并入 `DESIGN.md`。
+原版参照见 `v0.9.md`（证据层）；现行口径见 `DESIGN.md`。
 
 ## 三、历史归档：docs/reports/（7 份）与 docs/archive/（26 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 对应版本文档再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
-按文件名前缀分组。每组先给用途，组内逐份列文件名与一句话用途（= 各报告标题行原文，不再二次手写）。全量覆盖，不遗漏。报告结论状态随名录标注：被取代者标「→取代」指向承接报告，历史证据标「（历史证据）」（头注格式见 `DEVELOPMENT.md` 7.9）。
+组内用途取各报告标题行原文；被取代者标「→取代」，历史证据标「（历史证据）」（头注格式见 `DEVELOPMENT.md` 7.9）。
 
 ### 版本合并文档（7 份）
 
-过程报告按迭代版本合并（2026-12-20 线 BD）：每版本一份，含各版出包账节与线报告精简条目；新线收口即时追加进当前版本文档，不再一线一文件。
+每版本一份，含出包账节与线报告精简条目；新线收口即时追加进当前版本文档。
 
 - `INDEX.md` — docs/reports 版本合并索引
 - `v0.9.md` — v0.9 版本报告合并（0.9.x 迭代期（2026-11-21 – 2026-12-09））（历史证据）
@@ -91,7 +85,7 @@ SQLite 三阶段接入（构建 spike、Worker 桥切换、双写对账观察期
 
 ### docs/archive/ — 归档打包（26 份）
 
-已执行完毕的历史链按主题精简合并（2026-12-20 线 BD）：每主题一份合并文档、每条一句话，原始文件已删除、git 历史可溯；总索引见 docs/archive/INDEX.md。现行口径以根规范为准，本层只作证据回溯。
+每主题一份合并文档、每条一句话；总索引见 docs/archive/INDEX.md。现行口径以根规范为准，本层只作证据回溯。
 
 - `INDEX.md` — docs/archive 总索引
 - `audit-batches.md` — 归档主题：audit-batches（精简合并）
