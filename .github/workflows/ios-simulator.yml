@@ -1536,7 +1536,7 @@ jobs:
               cat "audit-md-${scene}.txt" || true
               P=$(grep -a -c "caret-anchor .* PASS" "audit-md-${scene}.txt" || true)
               echo "CARET-ANCHOR pass=$P"
-              [ "$P" = "5" ] && ! grep -a -q "caret-anchor .* FAIL" "audit-md-${scene}.txt" && echo "CARET-ANCHOR PASS 5/5" || { echo "CARET-ANCHOR FAIL"; exit 1; }
+              [ "$P" = "6" ] && ! grep -a -q "caret-anchor .* FAIL" "audit-md-${scene}.txt" && echo "CARET-ANCHOR PASS 6/6" || { echo "CARET-ANCHOR FAIL"; exit 1; }
             fi
             if [ "$scene" = "formula-caret" ]; then
               cat "audit-md-${scene}.txt" || true
