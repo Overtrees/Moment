@@ -57,13 +57,12 @@ struct DiagView: View {
     final class DiagUI: ObservableObject {
         #if MOMENT_SIM_SCREENSHOTS
         // 模拟器景预置（线 AI）：日志页景直达
-        // 当天视窗页（与行点按 open 同体）。
-        init() {
-            if SimScene.current
-                .hasPrefix("subpage-diaglog") {
-                route = .today
-            }
-        }
+        // 当天视窗页（与行点按 open 同体）。预置
+        // 不在 init 同步置 route：二级 push 呈现
+        // 注册竞态下 isPresented 初值 true 会被
+        // 吞（#1348 diaglog 目的地呈 EmptyView
+        // 空白页两轮同红）；改 onAppear 经 open
+        // 推进，与用户点按同序。
         #endif
         @Published var levelOpen = false
         // trace 流水档开关现值（波次 2 Diag 分级）：
@@ -545,6 +544,13 @@ struct DiagView: View {
         .onAppear {
             DiagLog.shared.loadIfNeeded()
             refreshSnap()
+            #if MOMENT_SIM_SCREENSHOTS
+            if SimScene.current
+                .hasPrefix("subpage-diaglog"),
+               ui.route == nil {
+                ui.open(.today)
+            }
+            #endif
             // 打开基线行（fix_diag_page_perf）：
             // 快照捕获后记（不入本页快照）；桥侧
             // 以本行时戳 + fmt 计数对账开页拼装量。
