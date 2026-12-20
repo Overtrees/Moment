@@ -24,6 +24,16 @@
 
 「此刻」有两个版本：**Web 版**（[canopies-moment.pages.dev](https://canopies-moment.pages.dev)，不用安装）与 **iOS 版**（iPhone / iPad 上的原生应用，iOS 17 及以上）。
 
+**本文目录**：
+
+- [这个 App 想解决什么问题](#这个-app-想解决什么问题)
+- [先看这几页](#先看这几页)
+- [日常会用到的功能](#日常会用到的功能)
+- [和常见笔记工具不一样的地方](#和常见笔记工具不一样的地方)
+- [界面预览](#界面预览)
+- [隐私](#隐私)
+- [开发者向](#开发者向)
+
 ## 这个 App 想解决什么问题
 
 - 🚇 地铁上突然想到一个点子，想马上记下
@@ -107,29 +117,95 @@ $$
 
 ## 界面预览
 
-**首页**
+截图摄于 2026-12-20：Web 为生产构建（戳 `62e4449dcc`），iOS 为 iOS 27.2 模拟器现行构建；各组合编辑页统一为种子《阳台小花园手记》。设置页与音乐卡沿用既有截图。
 
-![首页](./screenshots/list-view.jpg?v=20261219)
+<details>
+<summary>Web（7 个场景）</summary>
 
-**编辑页**
+**首页（浅色 / 深色）**
 
-![编辑页](./screenshots/editor-view.jpg?v=20261219)
+<p><img src="./screenshots/web-home-light.jpg?v=20261220" width="410" alt="Web 首页浅色"> <img src="./screenshots/web-home-dark.jpg?v=20261220" width="410" alt="Web 首页深色"></p>
 
-**搜索（Duo 展开态）**
+**编辑页《阳台小花园手记》（双栏）**
 
-![搜索](./screenshots/search-duo.jpg?v=20261219)
+![Web 编辑页](./screenshots/web-editor-studio.jpg?v=20261220)
+
+**导出面板（Markdown，浅色 / 深色）**
+
+<p><img src="./screenshots/web-export-md-light.jpg?v=20261220" width="360" alt="Web 导出面板浅色"> <img src="./screenshots/web-export-md-dark.jpg?v=20261220" width="360" alt="Web 导出面板深色"></p>
 
 **设置页**
 
 ![设置页](./screenshots/settings-view.jpg?v=20261202)
 
-**备份与恢复**
-
-![备份与恢复](./screenshots/backup-view.jpg?v=20261202)
-
 **音乐卡**
 
 ![音乐卡](./screenshots/music-card.jpg?v=20261202)
+
+</details>
+
+<details>
+<summary>iOS iPhone（6 个场景）</summary>
+
+**首页（浅色 / 深色）**
+
+<p><img src="./screenshots/iphone-home-light.jpg?v=20261220" width="360" alt="iPhone 首页浅色"> <img src="./screenshots/iphone-home-dark.jpg?v=20261220" width="360" alt="iPhone 首页深色"></p>
+
+**编辑页《阳台小花园手记》（竖屏）**
+
+<p><img src="./screenshots/iphone-editor-studio.jpg?v=20261220" width="360" alt="iPhone 编辑页竖屏"></p>
+
+**编辑页《阳台小花园手记》（横屏）**
+
+![iPhone 编辑页横屏](./screenshots/iphone-editor-studio-landscape.jpg?v=20261220)
+
+**导出面板（Markdown，浅色 / 深色）**
+
+<p><img src="./screenshots/iphone-export-md-light.jpg?v=20261220" width="360" alt="iPhone 导出面板浅色"> <img src="./screenshots/iphone-export-md-dark.jpg?v=20261220" width="360" alt="iPhone 导出面板深色"></p>
+
+</details>
+
+<details>
+<summary>iOS Duo（6 个场景）</summary>
+
+**折叠态首页（浅色 / 深色）**
+
+<p><img src="./screenshots/duo-folded-home.jpg?v=20261220" width="360" alt="Duo 折叠态首页浅色"> <img src="./screenshots/duo-folded-home-dark.jpg?v=20261220" width="360" alt="Duo 折叠态首页深色"></p>
+
+**折叠态编辑页《阳台小花园手记》**
+
+<p><img src="./screenshots/duo-folded-editor-studio.jpg?v=20261220" width="360" alt="Duo 折叠态编辑页"></p>
+
+**展开态首页（横屏）**
+
+![Duo 展开态首页横屏](./screenshots/duo-unfolded-home.jpg?v=20261220)
+
+**展开态编辑页《阳台小花园手记》（横屏）**
+
+![Duo 展开态编辑页横屏](./screenshots/duo-unfolded-land-editor-studio.jpg?v=20261220)
+
+**搜索（展开态）**
+
+<p><img src="./screenshots/search-duo.jpg?v=20261219" width="520" alt="Duo 展开态搜索"></p>
+
+</details>
+
+<details>
+<summary>iOS iPad（4 个场景）</summary>
+
+**首页（竖屏，浅色 / 深色）**
+
+<p><img src="./screenshots/ipad-home.jpg?v=20261220" width="410" alt="iPad 首页竖屏浅色"> <img src="./screenshots/ipad-home-dark.jpg?v=20261220" width="410" alt="iPad 首页竖屏深色"></p>
+
+**编辑页《阳台小花园手记》（竖屏）**
+
+<p><img src="./screenshots/ipad-editor-studio.jpg?v=20261220" width="520" alt="iPad 编辑页竖屏"></p>
+
+**设置页（竖屏）**
+
+<p><img src="./screenshots/ipad-settings.jpg?v=20261220" width="520" alt="iPad 设置页竖屏"></p>
+
+</details>
 
 ---
 

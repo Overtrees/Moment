@@ -12,6 +12,106 @@ import PDFKit
 
 extension ListView {
 
+    // README 编辑景（线 BN）：打开种子篇进编辑页。
+    // Duo 展开态首推可能被形态重建吞掉（在席登记
+    // 在、画面不在），认编辑承载真入窗才算打开，
+    // 未入窗重推；首推延后等形态落定。
+    func openReadmeStudioScene(id: String) {
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 5) {
+            self.readmeStudioAttempt(id: id, tries: 6)
+        }
+    }
+
+    private func readmeStudioAttempt(
+        id: String, tries: Int) {
+        let vis = readmeEditorVisible()
+        svWrite("readme-studio", [
+            "try=\(tries) visible=\(vis ? 1 : 0)",
+            "seat=" + (EditorSeatRegistry.shared
+                .currentMemoId ?? "nil"),
+            "form=" + DuoChrome.shared.homeForm.rawValue,
+            "win=" + "\(Int(DuoChrome.shared.winSize.width))"
+                + "x\(Int(DuoChrome.shared.winSize.height))",
+            "tops=" + readmeTopDescription(),
+            "memo=" + (library.memos.contains {
+                $0.id == id } ? "1" : "0")
+                + " ro=" + (library
+                    .readonlyEntryBlocked("open")
+                    ? "1" : "0")
+                + " memos=\(library.memos.count)",
+        ])
+        if vis { return }
+        // 种子篇可能已被先行景（recycle 软删前两篇）
+        // 移入回收：缺失时按种子原形补回再打开。
+        if !library.memos.contains(where: { $0.id == id }) {
+            let seed = id == Library.studioSeedId
+                ? Library.studioSeedMemo(now: Date())
+                : Library.mixSeedMemo(now: Date())
+            if let (items, _) = Library.parseStrict(
+                "[" + seed + "]"), let m = items.first {
+                library.memos.insert(m, at: 0)
+                library.touchMemos()
+            }
+        }
+        if let m = library.memos.first(
+            where: { $0.id == id }) {
+            openMemo(m)
+        }
+        guard tries > 0 else { return }
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 2.5) {
+            self.readmeStudioAttempt(
+                id: id, tries: tries - 1)
+        }
+    }
+
+    private func readmeTopDescription() -> String {
+        var out: [String] = []
+        for win in UIApplication.shared.windows {
+            var stack: [UIViewController] = []
+            if let r = win.rootViewController {
+                stack = [r]
+            }
+            while let vc = stack.popLast() {
+                if let nav = vc as? UINavigationController {
+                    out.append(
+                        "nav["
+                        + nav.viewControllers.map {
+                            String(describing: type(of: $0))
+                        }.joined(separator: ",")
+                        + "]")
+                }
+                stack.append(contentsOf: vc.children)
+                if let p = vc.presentedViewController {
+                    stack.append(p)
+                }
+            }
+        }
+        return out.joined(separator: ";")
+    }
+
+    private func readmeEditorVisible() -> Bool {
+        guard let win = UIApplication.shared.windows
+            .first(where: { $0.isKeyWindow }),
+            let root = win.rootViewController
+        else { return false }
+        var stack: [UIViewController] = [root]
+        while let vc = stack.popLast() {
+            if vc is EditorHostingController,
+               vc.view.window != nil,
+               vc.navigationController?
+                   .topViewController === vc {
+                return true
+            }
+            stack.append(contentsOf: vc.children)
+            if let p = vc.presentedViewController {
+                stack.append(p)
+            }
+        }
+        return false
+    }
+
     func svWrite(_ scene: String,
                          _ lines: [String]) {
         let d = FileManager.default.urls(

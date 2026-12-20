@@ -12,7 +12,6 @@ enum SimScene { // -momentScene 驱动导航漏斗
               i + 1 < a.count else { return "home" }
         return a[i + 1]
     }
-
 }
 
 extension ListView {
@@ -21,8 +20,9 @@ extension ListView {
         SimScene.launched = true
         let scene = SimScene.current
         DiagLog.shared.log(.info, "SIM scene launch \(scene) once=1")
-        if scene == "home" {
-            SimScene.markReady(scene, after: 2)
+        if scene == "home" || scene == "readme-home-dark" {
+            if scene == "readme-home-dark" { UIApplication.shared.windows.first(where: { $0.isKeyWindow })?.overrideUserInterfaceStyle = .dark }
+            SimScene.markReady(scene, after: 4)
             return
         }
         // 等开屏地板+开库种子落定再导航（有界重试）。
@@ -38,11 +38,9 @@ extension ListView {
             DispatchQueue.main.asyncAfter(
                 deadline: .now() + 2.5) {
                 switch scene {
-                case "editor-mix":
-                    if let m = library.memos.first(
-                        where: { $0.id == "demo_mix" }) {
-                        openMemo(m)
-                    }
+                case "editor-mix", "readme-studio":
+                    openReadmeStudioScene(
+                        id: scene == "readme-studio" ? "demo_studio" : "demo_mix")
                 case "headings", "caret-blank":
                     openVerifyScene(scene)
                 case "home-many": openHomeManyScene()
@@ -83,7 +81,7 @@ extension ListView {
                 case "undo-blocks": openUndoBlocksScene()
                 case "linex-c2": openLineXC2Scene()
                 case "glass-subtitle-dark", "glass-subtitle-light": openGlassSubtitleScene(dark: scene.hasSuffix("-dark"))
-                case "panel-menu-dark", "panel-export-dark", "panel-slash-dark", "panel-menu-light", "export-md-dark", "export-md-light", "export-html-dark", "export-html-light", "export-main-dark", "export-main-light": openPanelContrastScene(kind: scene.contains("export-main") ? "export-main" : scene.contains("export-md") ? "export-md" : scene.contains("export-html") ? "export-html" : scene.contains("export") ? "export" : scene.contains("slash") ? "slash" : "menu", dark: scene.hasSuffix("-dark"))
+                case "panel-menu-dark", "panel-export-dark", "panel-slash-dark", "panel-menu-light", "export-md-dark", "export-md-light", "export-html-dark", "export-html-light", "export-main-dark", "export-main-light", "readme-export-md-dark", "readme-export-md-light": scene.hasPrefix("readme-") ? openReadmeExportScene(dark: scene.hasSuffix("-dark")) : openPanelContrastScene(kind: scene.contains("export-main") ? "export-main" : scene.contains("export-md") ? "export-md" : scene.contains("export-html") ? "export-html" : scene.contains("export") ? "export" : scene.contains("slash") ? "slash" : "menu", dark: scene.hasSuffix("-dark"))
                 case "dino-dark-line12", "dino-light-line22", "dino-light-white4": openDinoLineScene(dark: scene.hasPrefix("dino-dark"))
                 case "selfverify-dark": openSelfVerifyDarkScene()
                 case "selfverify-avatar": openSelfVerifyAvatarScene()
