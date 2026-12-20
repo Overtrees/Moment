@@ -975,7 +975,7 @@ extension EditorModel {
             "EDIT atom draft commit type="
             + "\(BlockKind.canonicalAtomType(orig) ?? "")"
             + " unchanged=\(unchanged ? 1 : 0)"
-            + " kids=\(kids?.count ?? -1)")
+            + " kids=\(kids?.count ?? -1)" + " src=editor-atom")
         // 列表未改：children 为 list-item 集，
         // atomWithBody 会把 kids 落首项内——未改
         // 时传首项 children 保形。

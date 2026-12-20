@@ -68,10 +68,16 @@ const measure = () => page.evaluate(() => {
   range.selectNodeContents(tx);
   const rr = range.getClientRects()[0];
   const tcs = getComputedStyle(tx);
+  const rcs = getComputedStyle(li);
   return {
     rowH: lr.height,
     textX: tr.left - lr.left,
-    slotW: cr.width,
+    slotW: cr.width, slotH: cr.height, txtH: tr.height,
+    // 规格派生（线 BU 锁行为改判）：期望出 .todo-row
+    // 计算样式（内距/gap/min-height），不复制几何字面。
+    specPadL: parseFloat(rcs.paddingLeft), specPadT: parseFloat(rcs.paddingTop),
+    specPadB: parseFloat(rcs.paddingBottom), specGap: parseFloat(rcs.columnGap),
+    specMinH: parseFloat(rcs.minHeight),
     circleW: parseFloat(before.width),
     circleLeft: cr.left - lr.left + (cr.width - parseFloat(before.width)) / 2,
     circleBg: before.backgroundColor,
@@ -89,9 +95,12 @@ const measure = () => page.evaluate(() => {
   };
 });
 const m0 = await measure();
-check('md task geometry = todo-row', !!m0 && Math.abs(m0.rowH - 34) < 0.6 &&
-  Math.abs(m0.textX - 62) < 0.6 && Math.abs(m0.circleW - 22) < 0.6 &&
-  Math.abs(m0.circleLeft - 17) < 0.6 && m0.slotW === 44 && !m0.checked);
+const expRowH0 = Number.isFinite(m0?.specMinH) ? m0.specMinH : (m0 ? m0.specPadT + m0.specPadB + m0.txtH : NaN);
+check('md task geometry = todo-row 规格派生', !!m0 && Math.abs(m0.rowH - expRowH0) < 0.6 &&
+  Math.abs(m0.textX - (m0.specPadL + m0.slotW + m0.specGap)) < 0.6 &&
+  Math.abs(m0.circleW - m0.slotW / 2) < 0.6 &&
+  Math.abs(m0.circleLeft - (m0.specPadL + (m0.slotW - m0.circleW) / 2)) < 0.6 &&
+  m0.slotW >= 44 && Math.abs(m0.slotW - m0.slotH) < 0.6 && !m0.checked);
 check('md task unchecked no strike', !!m0 && m0.deco === 'none');
 // 圆心锚文本行中心 +1.25 墨迹修正（相对关系锁行为；
 // Range 矩形中心随引擎字体 em 盒漂移，不作判据）

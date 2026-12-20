@@ -666,6 +666,7 @@ D7_PHRASES = [
     ("真类型检", "R23", "DEVELOPMENT"),
     ("出包冒烟门", "R24", "DEVELOPMENT"),
     ("以 CI 为准", "R25", "DEVELOPMENT"),
+    ("只认 L1 全绿", "R25", "WORKFLOW"),
     ("不留旧结论", "R26", "DEVELOPMENT"),
     ("窗口内归因", "R27", "DEVELOPMENT"),
     ("读落定值", "R28", "DEVELOPMENT"),

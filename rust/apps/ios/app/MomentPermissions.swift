@@ -574,7 +574,7 @@ final class PermCenter: NSObject, ObservableObject,
            (current == .lanOK || current == .denied) {
             DiagLog.shared.log(.info,
                 "SET perm lan recheck inconclusive"
-                + " kept=\(current.token)")
+                + " kept=\(current.token)" + " src=settings-perm")
             return
         }
         // 结论落盘（下次进页首帧种子）；定论同

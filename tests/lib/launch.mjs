@@ -1,7 +1,7 @@
 // 探针共享 launcher（波次2 W3，2026-12-07）：Chromium 路径单源，
 // 替代 92 处硬编码。env 覆盖：CHROME_EXE / CHROME 指定 exe；
 // MOMENT_PROXY 透传代理（生产域探针出网受限时）；MOMENT_CDP
-// 给出时 launchBrowser 走 connectOverCDP（boot_probe 先例）。
+// 给出时 launchBrowser 走 connectOverCDP（CDP 接入先例）。
 import { chromium } from 'playwright-core';
 
 export const exe = process.env.CHROME_EXE || process.env.CHROME

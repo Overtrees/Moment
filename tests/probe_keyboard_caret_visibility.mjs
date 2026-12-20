@@ -32,6 +32,13 @@ const check = (name, ok, detail) => {
   console.log((ok ? 'PASS ' : 'FAIL ') + name + ' ' + JSON.stringify(detail));
 };
 const browser = await webkit.launch();
+// 夹具视口/键盘高单源（线 BU 锁行为改判）：断言
+// 期望（innerH、--mn-kb-h、光标带内边距）全由
+// VIEW/KB_H 派生，不复制 852/352/712 字面。
+const VIEW = { width: 393, height: 852 };
+const LAND = { width: VIEW.height, height: VIEW.width };
+const KB_H = 500;
+const CARET_MARGIN = 12;
 
 if (!arg) {
   const webRoot = path.join(here, '..', 'rust', 'apps', 'web');
@@ -53,19 +60,20 @@ if (!arg) {
 <div id="editor-root"><div class="detail"><div class="editor-pad">
 <div class="editor-body"><div class="run-host" contenteditable="true">${paras.join('')}</div></div>
 </div></div></div>`;
-  const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true, isMobile: true });
+  const ctx = await browser.newContext({ viewport: VIEW, hasTouch: true, isMobile: true });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => console.log('PAGEERROR', String(e).slice(0, 200)));
   await page.setContent(html);
-  await page.evaluate(() => {
+  await page.evaluate((view) => {
     const fake = new EventTarget();
-    fake.width = 393; fake.height = 852; fake.offsetTop = 0; fake.offsetLeft = 0; fake.scale = 1;
+    fake.width = view.width; fake.height = view.height; fake.offsetTop = 0; fake.offsetLeft = 0; fake.scale = 1;
     Object.defineProperty(window, 'visualViewport', { value: fake, configurable: true });
     window.__fakeVv = fake;
     window.__notes = [];
     window.dioxus = { send: (s) => { try { const o = JSON.parse(s); if (o && o.op === 'diagNote') window.__notes.push(o.note); } catch (_) {} } };
+    window.__fullH = view.height;
     window.__setKb = (h) => { fake.height = h; fake.dispatchEvent(new Event('resize')); };
-  });
+  }, VIEW);
   // 负对照模式（MN_NEG_GEOM=1）：摘除 geom-settle 触发调用
   // （ResizeObserver 与 MutationObserver 回落双路同断），C
   // 场景须复红（光标被顶出 vv 带且无补推）。
@@ -94,23 +102,23 @@ if (!arg) {
       docH: document.documentElement.scrollHeight };
   }, label);
 
-  await page.evaluate(() => {
+  await page.evaluate((viewH) => {
     const r = document.querySelector('[data-bid="kb-target"]').getBoundingClientRect();
-    window.scrollBy(0, r.bottom - 700);
-  });
+    window.scrollBy(0, r.bottom - (viewH - 152));
+  }, VIEW.height);
   await wait(200);
   await page.locator('[data-bid="kb-target"]').tap({ position: { x: 30, y: 13 } });
   await wait(500);
   let m = await measure('tap-target');
   console.log(JSON.stringify(m));
-  check('tap lands target, no focus-scroll串段', m.anchorBid === 'kb-target' && m.caret && m.caret.bottom <= 712, m);
+  check('tap lands target, no focus-scroll串段', m.anchorBid === 'kb-target' && m.over !== null && m.over <= -CARET_MARGIN, m);
 
-  await page.evaluate(() => window.__setKb(500));
+  await page.evaluate((h) => window.__setKb(h), KB_H);
   await wait(600);
   m = await measure('kb-up-500');
   console.log(JSON.stringify(m));
-  check('kb rise pushes caret above vv bottom', m.over !== null && m.over <= -12 && m.innerH === 852, m);
-  check('kb var synced', m.kbVar === '352px', m);
+  check('kb rise pushes caret above vv bottom', m.over !== null && m.over <= -CARET_MARGIN && m.innerH === VIEW.height, m);
+  check('kb var synced', m.kbVar === `${VIEW.height - KB_H}px`, m);
 
   if (negGeom) {
     await growImg(900);
@@ -122,7 +130,7 @@ if (!arg) {
     // 下落窗口定高，触发摘除时光标须留在带外（复红）。
     await page.evaluate(() => {
       document.activeElement && document.activeElement.blur();
-      window.__setKb(852);
+      window.__setKb(window.__fullH);
     });
     await wait(400);
     await page.evaluate(() => {
@@ -194,7 +202,7 @@ if (!arg) {
   const notesBeforeTransit = await geomNotes();
   await page.evaluate(() => {
     document.activeElement && document.activeElement.blur();
-    window.__setKb(852);
+    window.__setKb(window.__fullH);
   });
   await wait(400);
   await page.evaluate(() => {
@@ -211,7 +219,7 @@ if (!arg) {
   // 落点复检（fix_web_slash_insert_reveal）：reveal 后滚动
   // 锚定补偿把页面拉回（程序性回滚、无手势账），150ms
   // 复检须再推并留 verified 行认落点。
-  await page.evaluate(() => window.__setKb(500));
+  await page.evaluate((h) => window.__setKb(h), KB_H);
   await wait(60);
   await page.evaluate(() => window.scrollBy(0, -68));
   await wait(700);
@@ -242,7 +250,7 @@ if (!arg) {
   });
   await wait(200);
   const syFixed0 = (await measure('fixed-pre')).scrollY;
-  await page.evaluate(() => window.__setKb(500));
+  await page.evaluate((h) => window.__setKb(h), KB_H);
   await wait(300);
   await growImg(1500);
   await wait(700);
@@ -260,7 +268,7 @@ if (!arg) {
     range.collapse(false);
     sel.removeAllRanges();
     sel.addRange(range);
-    window.__setKb(852);
+    window.__setKb(window.__fullH);
   });
   await wait(400);
   // 复位图高并等 settle 落定，避免文末段 tap 与几何滚动竞态
@@ -274,7 +282,7 @@ if (!arg) {
   m = await measure('kb-520-neg');
   console.log(JSON.stringify(m));
   check('visible caret: no scroll steal', Math.abs(m.scrollY - syBefore) <= 1, { ...m, syBefore });
-  await page.evaluate(() => window.__setKb(852));
+  await page.evaluate(() => window.__setKb(window.__fullH));
   await wait(500);
   m = await measure('kb-down');
   console.log(JSON.stringify(m));
@@ -290,19 +298,19 @@ if (!arg) {
     await page.locator('[data-bid="kb-last"]').tap({ position: { x: 40, y: 13 } });
     await wait(500);
   }
-  await page.evaluate(() => window.__setKb(500));
+  await page.evaluate((h) => window.__setKb(h), KB_H);
   await wait(600);
   m = await measure('last-line-kb-up');
   console.log(JSON.stringify(m));
   check('doc-end caret pushed above kb', m.anchorBid === 'kb-last' && m.over !== null && m.over <= -12, m);
-  await page.evaluate(() => window.__setKb(852));
+  await page.evaluate(() => window.__setKb(window.__fullH));
   await wait(400);
 
-  await page.evaluate(() => {
+  await page.evaluate((h) => {
     const r = document.querySelector('[data-bid="kb-target"]').getBoundingClientRect();
-    window.scrollBy(0, r.bottom - 460);
-    window.__setKb(500);
-  });
+    window.scrollBy(0, r.bottom - (h - 40));
+    window.__setKb(h);
+  }, KB_H);
   await wait(500);
   await page.locator('[data-bid="kb-target"] strong').tap();
   await wait(600);
@@ -319,11 +327,11 @@ if (!arg) {
   await wait(300);
   const panelAfterEsc = await page.evaluate(() => !!document.querySelector('.mn-atom-editor-wrap'));
   check('face panel closes on Escape', panelAfterEsc === false, { panelAfterEsc });
-  await page.evaluate(() => window.__setKb(852));
+  await page.evaluate(() => window.__setKb(window.__fullH));
   await wait(300);
 
-  await page.setViewportSize({ width: 852, height: 393 });
-  await page.evaluate(() => { window.__fakeVv.width = 852; window.__setKb(393); });
+  await page.setViewportSize(LAND);
+  await page.evaluate((land) => { window.__fakeVv.width = land.width; window.__setKb(land.height); }, LAND);
   await wait(400);
   await page.evaluate(() => {
     const r = document.querySelector('[data-bid="kb-target"]').getBoundingClientRect();
@@ -351,7 +359,7 @@ if (!arg) {
     { name: 'memos.json', data: JSON.stringify({ version: 2, exportedAt: TS, memos: [{ id: 'kb-note', title: 'kb-note', pinned: false, createdAt: TS, updatedAt: TS, doc }], avatars: {} }) },
     { name: 'manifest.json', data: JSON.stringify({ version: 1, attachments: {} }) },
   ]);
-  const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true, isMobile: true });
+  const ctx = await browser.newContext({ viewport: VIEW, hasTouch: true, isMobile: true });
   await ctx.addInitScript(() => localStorage.setItem('moment_hint_editor_v1', '1'));
   const page = await ctx.newPage();
   page.setDefaultTimeout(20000);
@@ -386,7 +394,7 @@ if (!arg) {
   await wait(400);
   await page.evaluate(() => {
     const r = document.querySelector('[data-bid="kb-target"]').getBoundingClientRect();
-    window.scrollBy(0, r.bottom - 700);
+    window.scrollBy(0, r.bottom - (VIEW.height - 152));
   });
   await wait(300);
   await page.locator('[data-bid="kb-target"]').tap({ position: { x: 60, y: 13 } });
@@ -394,7 +402,7 @@ if (!arg) {
   let m = await measure('dist-tap');
   console.log(JSON.stringify(m));
   check('dist tap lands target', m.anchorBid === 'kb-target', m);
-  await page.setViewportSize({ width: 393, height: 500 });
+  await page.setViewportSize({ width: VIEW.width, height: KB_H });
   await wait(800);
   m = await measure('dist-kb-shrink');
   console.log(JSON.stringify(m));

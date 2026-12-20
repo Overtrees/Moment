@@ -786,7 +786,7 @@ extension EditorModel {
         guard let hit else {
             DiagLog.shared.log(.warn,
                 "EDIT atom edit commit noatom "
-                + "\(st.blockId) atom=\(st.atomId)")
+                + "\(st.blockId) atom=\(st.atomId)" + " src=editor-atomedit")
             closePanel(restore: .snapshot,
                        via: "atom-noatom")
             return
@@ -842,7 +842,7 @@ extension EditorModel {
                 + "variant=\(st.variant) "
                 + "level=\(st.level) "
                 + "checked=\(st.checked ? 1 : 0) "
-                + "lang=\(st.lang.isEmpty ? "-" : st.lang) len=\(draft.count)")
+                + "lang=\(st.lang.isEmpty ? "-" : st.lang) len=\(draft.count)" + " src=editor-atomedit")
         }
         closePanel(restore: .landing(
             blockId: b.id, offset: landing, selLen: 0),

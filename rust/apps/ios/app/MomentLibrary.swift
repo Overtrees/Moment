@@ -942,7 +942,7 @@ final class Library: ObservableObject {
             DiagLog.shared.log(.info,
                 "RESCUE arm cleared id="
                 + "\(arm.commandId) audit="
-                + (auditOk ? "1" : "0"))
+                + (auditOk ? "1" : "0") + " src=library-rescue")
         }
         if case .safe(let n, let step, let source)
             = bootMode {

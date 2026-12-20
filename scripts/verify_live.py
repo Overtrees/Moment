@@ -206,22 +206,24 @@ def _norm(name):
 
 
 def load_probe_list(args):
-    """返回 (探针文件名列表, 来源说明, {文件名: live 可打线上})。"""
+    """返回 (探针文件名列表, 来源说明, live 表, 等级表)。"""
     if args.probes:
         names = [_norm(p.strip()) for p in args.probes.split(",") if p.strip()]
-        return names, "--probes", {}
+        return names, "--probes", {}, {}
     manifest = Path(args.l1_manifest)
     if not manifest.is_absolute():
         manifest = REPO / manifest
     if manifest.is_file():
         data = json.loads(manifest.read_text())
         live_map = {}
+        level_map = {}
         if isinstance(data, dict) and isinstance(data.get("probes"), list):
             for p in data["probes"]:
                 if isinstance(p, dict) and p.get("name"):
                     live_map[_norm(p["name"])] = bool(p.get("live", True))
+                    level_map[_norm(p["name"])] = p.get("level", "L1")
         if isinstance(data, list):
-            return [_norm(x) for x in data], str(manifest), live_map
+            return [_norm(x) for x in data], str(manifest), live_map, level_map
         if isinstance(data, dict) and isinstance(data.get("tiers"), dict):
             tiers = data["tiers"]
             if args.tier == "all":
@@ -231,13 +233,13 @@ def load_probe_list(args):
             else:
                 raise ValueError(f"tier {args.tier} not in manifest {list(tiers)}")
             return [_norm(n) for n in names], \
-                f"{manifest} tier={args.tier}", live_map
+                f"{manifest} tier={args.tier}", live_map, level_map
         if isinstance(data, dict) and isinstance(data.get("slices"), list):
             return [_norm(s["web"]) for s in data["slices"]
                     if s.get("web") and s.get("level", "L1") == "L1"], \
-                str(manifest), live_map
+                str(manifest), live_map, level_map
         raise ValueError(f"unrecognized l1 manifest shape: {manifest}")
-    return list(DEFAULT_L1), "builtin L1 first batch (audit 3.2.3)", {}
+    return list(DEFAULT_L1), "builtin L1 first batch (audit 3.2.3)", {}, {}
 
 
 def load_known_red(args):
@@ -288,7 +290,7 @@ def node_cmd(probe_path):
 
 
 def run_l1(args):
-    probes, source, live_map = load_probe_list(args)
+    probes, source, live_map, level_map = load_probe_list(args)
     known_red = load_known_red(args)
     print(f"L1 subset ({len(probes)}) from {source}; "
           f"known-red baseline: {sorted(known_red) or 'none'}")
@@ -303,7 +305,7 @@ def run_l1(args):
         threading.Thread(target=server.serve_forever, daemon=True).start()
         base = f"http://127.0.0.1:{server.server_address[1]}/"
         print(f"probe base: archive served at {base}")
-    unexpected, drift = [], []
+    unexpected, drift, nonl1_red = [], [], []
     try:
         for name in probes:
             if args.probe_base == "live" and live_map.get(name) is False:
@@ -313,7 +315,10 @@ def run_l1(args):
             probe = REPO / "tests" / name
             if not probe.is_file():
                 print(f"MISSING tests/{name}")
-                unexpected.append(name)
+                if level_map.get(name, "L1") == "L1":
+                    unexpected.append(name)
+                else:
+                    nonl1_red.append(name)
                 continue
             # 自服务探针（distArg）忽略 http BASE、回落树内
             # dist：传归档目录使测的正是部署包（2026-12-13
@@ -348,20 +353,28 @@ def run_l1(args):
                     first_tail = out.splitlines()[-1] if out.splitlines() else ""
                     print(f"RETRY {name} (首跑红，串行复跑一次定性)")
             # FLAKY-PASS 已明示，不冒充首跑绿；二跑仍红才计红。
-            if passed and name in known_red:
+            # 判定门新规（线 BW）：只认 L1 全绿；L2/L3 红登记不判红。
+            is_l1 = level_map.get(name, "L1") == "L1"
+            if passed and name in known_red and is_l1:
                 drift.append(name)
                 print(f"BASELINE-DRIFT {name} (known-red turned green)")
             elif passed:
                 print(f"PASS {name}")
-            elif name in known_red:
+            elif name in known_red and is_l1:
                 print(f"KNOWN-RED {name}")
-            else:
+            elif is_l1:
                 unexpected.append(name)
-                print(f"FAIL {name}")
+                print(f"FAIL {name} (L1)")
+                print("\n".join(out.splitlines()[-8:]))
+            else:
+                nonl1_red.append(name)
+                print(f"NONL1-RED {name} level={level_map.get(name)}（登记不判红）")
                 print("\n".join(out.splitlines()[-8:]))
     finally:
         if server:
             server.shutdown()
+    if nonl1_red:
+        print(f"NONL1-RED 登记清单（不判红）：{nonl1_red}")
     if unexpected:
         print(f"L1 unexpected red: {unexpected}")
     if drift and not args.allow_known_green:

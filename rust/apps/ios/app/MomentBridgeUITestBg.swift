@@ -108,13 +108,32 @@ final class BgFlashSampler: NSObject {
         return ds[ds.count / 2]
     }
 
+    /// 苍白判据阈出夹具双色中点派生（线 BU
+    /// 锁行为改判）：深盖色与苍白根色亮度
+    /// 中点为最近质心分界，夹具色改值时
+    /// 阈随之走，不复制 0.65 字面。亮度口径
+    /// 与采样面同为 sRGB 加权近似（probe
+    /// Luminance 同口径），非引擎相对明度
+    /// （线性化）单点，两口径不互冒。
+    static func rawLuminance(
+        _ r: Double, _ g: Double,
+        _ b: Double) -> Double {
+        0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+    static let paleThreshold: Double = {
+        let dark = rawLuminance(0.04, 0.06, 0.16)
+        let pale = rawLuminance(0.855, 0.890, 0.941)
+        return (dark + pale) / 2
+    }()
+
     @objc private func onTick(_ link: CADisplayLink) {
         beforeSample?(stamps.count)
         let s = sampleFn()
         stamps.append(link.timestamp)
         guard s.luminance >= 0 else { return }
         validTicks += 1
-        if s.luminance >= 0.65 || s.statePale {
+        if s.luminance >= Self.paleThreshold
+            || s.statePale {
             paleTicks += 1
         }
     }
@@ -169,8 +188,8 @@ final class BgFlashSampler: NSObject {
     /// 根背景苍白面、盖 = 深色面）以同一采样
     /// 器本体采样，第 6 tick 采样前摘盖恰一
     /// tick——采样器须记到 ≥1 苍白 tick、有效
-    /// tick ≥10（检出面）；节拍中位 ≤10.5ms
-    /// （120Hz 帧 8.3ms + 抖动裕量）为单独的
+    /// tick ≥10（检出面）；节拍中位 ≤帧间隔×1.26
+    /// （帧间隔 + 26% 抖动裕量）为单独的
     /// 前提面。抓不到单 tick 缺口的量法在此
     /// 判红、不许带病判读。合成层不入窗口
     /// （layerPoint 为进程内渲染读、与窗口
@@ -206,9 +225,10 @@ final class BgFlashSampler: NSObject {
                               statePale: false)
             }
             return Sample(
-                luminance: 0.2126 * Double(r)
-                    + 0.7152 * Double(g)
-                    + 0.0722 * Double(b),
+                luminance: BgFlashSampler
+                    .rawLuminance(
+                        Double(r), Double(g),
+                        Double(b)),
                 statePale: false)
         }
         sampler.beforeSample = { i in
@@ -233,11 +253,21 @@ final class BgFlashSampler: NSObject {
                 + String(format: "%.1f", med)
                 + " screenMaxFps=\(maxFps)"
                 + " requested=80-120/120"
+            // 节拍前提阈出帧间隔派生（线 BU）：
+            // 申请上限 120Hz 与设备上限取小，
+            // 阈 = 帧间隔 × 1.26 抖动裕量。
+            let frameMs = 1000.0
+                / Double(min(maxFps, 120))
+            let rateThreshold = frameMs * 1.26
             done(Calibration(
                 detected: sampler.paleTicks >= 1
                     && sampler.validTicks >= 10,
-                rateOk: med > 0 && med <= 10.5,
-                info: info))
+                rateOk: med > 0
+                    && med <= rateThreshold,
+                info: info + " rateThresholdMs="
+                    + String(
+                        format: "%.1f",
+                        rateThreshold)))
         }
     }
 }
@@ -559,8 +589,8 @@ enum UITestScenarioBgFlash {
                     out.assertions.append(a(
                         "sampler_rate_premise",
                         cal.rateOk,
-                        "120Hz premise: median "
-                        + "<=10.5ms",
+                        "rate premise: median "
+                        + "<= frameMs*1.26 (see info)",
                         (cal.rateOk
                             ? "premise_met "
                             : "premise_unmet ")
@@ -739,8 +769,8 @@ enum UITestScenarioBgFirstEntry {
                     out.assertions.append(a(
                         "sampler_rate_premise",
                         cal.rateOk,
-                        "120Hz premise: median "
-                        + "<=10.5ms",
+                        "rate premise: median "
+                        + "<= frameMs*1.26 (see info)",
                         (cal.rateOk
                             ? "premise_met "
                             : "premise_unmet ")

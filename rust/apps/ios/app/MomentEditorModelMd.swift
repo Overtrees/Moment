@@ -274,7 +274,7 @@ extension EditorModel {
             block, via: "mdcommit")
         DiagLog.shared.log(.info,
             "EDIT md commit \(block.id) "
-            + "kind=\(mdKind(for: block))")
+            + "kind=\(mdKind(for: block))" + " src=editor-md")
         // 聚焦请求收口走撤销单点（FR191）：提
         // 交 = 会话收口、与 done 同形——三元组
         // 清账 + 记行经 revokePendingFocus-
@@ -464,7 +464,7 @@ extension EditorModel {
             "EDIT md route \(block.id) "
             + "kind=\(kind) -> \(name) "
             + "via=\(via) shift=\(shift ? 1 : 0) "
-            + "sel=\(selCharLength) why=\(why)")
+            + "sel=\(selCharLength) why=\(why)" + " src=editor-md")
         return route
     }
 

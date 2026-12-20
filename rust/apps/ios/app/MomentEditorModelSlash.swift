@@ -529,7 +529,7 @@ extension EditorModel {
                     location: 0, length: 0))
             DiagLog.shared.log(.info,
                 "EDIT slash marked query cleared"
-                + " act=\(act) \(target.id)")
+                + " act=\(act) \(target.id)" + " src=editor-slash")
         }
         // 触发字符消费守卫：零长 token 而落点
         // 前有词界 / 时并入剥离（尾随 / 不残留）。
@@ -565,7 +565,7 @@ extension EditorModel {
                                  via: via)
             scheduleSave()
             DiagLog.shared.log(.info,
-                "EDIT slash \(act) \(target.id)")
+                "EDIT slash \(act) \(target.id)" + " src=editor-slash")
             return
         }
         // table 恒块级：段中有他文拆段保文本；
@@ -577,7 +577,7 @@ extension EditorModel {
            splitSegmentForTable(target) {
             scheduleSave()
             DiagLog.shared.log(.info,
-                "EDIT slash \(act) \(target.id)")
+                "EDIT slash \(act) \(target.id)" + " src=editor-slash")
             return
         }
         // divider 入含原子段整段选区：原子插入保
@@ -590,14 +590,14 @@ extension EditorModel {
                                  via: via)
             scheduleSave()
             DiagLog.shared.log(.info,
-                "EDIT slash \(act) \(target.id)")
+                "EDIT slash \(act) \(target.id)" + " src=editor-slash")
             return
         }
         if Self.slashInlineActs.contains(act) {
             applyInlineSlash(act, on: target)
             if act != "link" { scheduleSave() }
             DiagLog.shared.log(.info,
-                "EDIT slash \(act) \(target.id)")
+                "EDIT slash \(act) \(target.id)" + " src=editor-slash")
             return
         }
         removeRunRange(target, start: slashTokenStart,
@@ -625,7 +625,7 @@ extension EditorModel {
                 + "\(target.id) "
                 + "items=\(list.itemStates.count)")
             DiagLog.shared.log(.info,
-                "EDIT slash \(act) \(target.id)")
+                "EDIT slash \(act) \(target.id)" + " src=editor-slash")
             return
         }
         var b = target
@@ -643,7 +643,7 @@ extension EditorModel {
                     dividerImmediate: via != "sel")
             scheduleSave()
             DiagLog.shared.log(.info,
-                "EDIT slash \(act) \(b.id)")
+                "EDIT slash \(act) \(b.id)" + " src=editor-slash")
             return
         }
         switch act {
@@ -706,7 +706,7 @@ extension EditorModel {
         }
         scheduleSave()
         DiagLog.shared.log(.info,
-            "EDIT slash \(act) \(b.id)")
+            "EDIT slash \(act) \(b.id)" + " src=editor-slash")
     }
 
     /// MD 骨架构造单点（§5.3 forge）：内容行按
@@ -965,7 +965,7 @@ extension EditorModel {
             pendingSelectionLength = tableSeedSel
             DiagLog.shared.log(.info,
                 "EDIT slash table seed selected "
-                + "len=\(tableSeedSel) \(b.id)")
+                + "len=\(tableSeedSel) \(b.id)" + " src=editor-slash")
         }
         DiagLog.shared.log(.info,
             "EDIT md forge \(act) \(b.id) "

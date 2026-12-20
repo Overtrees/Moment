@@ -137,7 +137,7 @@ extension BlockTextView {
                 if parent.editor?.mdKind(
                     for: parent.block) != "none" {
                     DiagLog.shared.log(.info,
-                        "EDIT md leave \(parent.block.id)")
+                        "EDIT md leave \(parent.block.id)" + " src=editor-sel")
                 }
                 // 失焦转预览同拍交接（清 editing +
                 // 尾随空段物化无动画事务，Web 口径）。
@@ -636,7 +636,7 @@ extension BlockTextView {
                     selSpanSig = ""
                     DiagLog.shared.log(.info,
                         "EDIT sel \(parent.block.id) "
-                        + "clear")
+                        + "clear" + " src=editor-sel")
                 }
                 return
             }
@@ -654,7 +654,7 @@ extension BlockTextView {
                     "EDIT sel \(parent.block.id) "
                     + "loc=\(r.location) "
                     + "len=\(r.length) "
-                    + "lines=\(a)-\(b)")
+                    + "lines=\(a)-\(b)" + " src=editor-sel")
             }
         }
 

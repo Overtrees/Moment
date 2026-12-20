@@ -116,7 +116,7 @@ extension EditorModel {
             // （空篇种子/落锚）皆有 Diag 行，独此路旧
             // 形态无行，空段去向无从对账。
             DiagLog.shared.log(.info,
-                "EDIT md trails materialized +\(inserted)")
+                "EDIT md trails materialized +\(inserted)" + " src=editor-mix")
         }
         return inserted
     }
@@ -290,7 +290,7 @@ extension EditorModel {
         scheduleSave()
         DiagLog.shared.log(.info,
             "EDIT mix commit materialize \(b.id) "
-            + "via=\(via) undo=fold")
+            + "via=\(via) undo=fold" + " src=editor-mix")
         return true
     }
 

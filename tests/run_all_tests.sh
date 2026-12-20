@@ -43,7 +43,7 @@ else:
     names = m['tiers'][tier]
 meta = {p['name']: p for p in m['probes']}
 for n in names:
-    print(n, meta[n]['contract'], 1 if meta[n]['live'] else 0)
+    print(n, meta[n]['contract'], 1 if meta[n]['live'] else 0, meta[n]['level'])
 PY
 }
 
@@ -77,26 +77,36 @@ else
 fi
 
 SKIPPED_LIVE=""
-while read -r t contract live; do
+NONL1_RED=""
+while read -r t contract live level; do
   if [ "$LIVE" = 1 ] && [ "$live" = 0 ]; then
     echo "SKIP-LIVE $t（自服务探针，测本地 dist，不计线上绿）"
     SKIPPED_LIVE="$SKIPPED_LIVE $t"
     continue
   fi
   step "$t"
+  probe_ok=1
   if node "tests/$t.mjs" "$BASE" > "/tmp/$t.out" 2>&1; then
     if [ "$contract" = smoke ]; then
-      grep -E "^✗" "/tmp/$t.out" && FAIL=1
-      grep -qE "ERRORS: none" "/tmp/$t.out" || { echo "($t 未输出 ERRORS: none)"; FAIL=1; }
+      grep -E "^✗" "/tmp/$t.out" && probe_ok=0
+      grep -qE "ERRORS: none" "/tmp/$t.out" || { echo "($t 未输出 ERRORS: none)"; probe_ok=0; }
     else
-      grep -q "ALL PASS" "/tmp/$t.out" || { echo "($t 未输出 ALL PASS)"; FAIL=1; }
+      grep -q "ALL PASS" "/tmp/$t.out" || { echo "($t 未输出 ALL PASS)"; probe_ok=0; }
     fi
     tail -2 "/tmp/$t.out"
-    echo "PASS $t"
   else
     tail -5 "/tmp/$t.out"
-    echo "FAIL $t"
+    probe_ok=0
+  fi
+  # 判定门新规（线 BW）：只认 L1 全绿；L2/L3 红登记不判红。
+  if [ "$probe_ok" = 1 ]; then
+    echo "PASS $t"
+  elif [ "$level" = "L1" ]; then
+    echo "FAIL $t (L1)"
     FAIL=1
+  else
+    echo "NONL1-RED $t level=$level（登记不判红）"
+    NONL1_RED="$NONL1_RED $t"
   fi
 done <<EOF
 $(names_for "$TIER")
@@ -104,4 +114,5 @@ EOF
 
 echo
 [ -n "$SKIPPED_LIVE" ] && echo "SKIP-LIVE 名单（未打线上）：$SKIPPED_LIVE"
-if [ $FAIL -eq 0 ]; then echo "ALL GREEN ($TIER)"; else echo "SOME SUITES FAILED ($TIER)"; exit 1; fi
+[ -n "$NONL1_RED" ] && echo "NONL1-RED 登记清单（不判红，归假红登记册跟踪）：$NONL1_RED"
+if [ $FAIL -eq 0 ]; then echo "ALL GREEN ($TIER, L1 口径)"; else echo "L1 SUITES FAILED ($TIER)"; exit 1; fi

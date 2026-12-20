@@ -26,6 +26,54 @@ scene_budget() {
 scene_core() { awk -F'\t' -v s="$1" '$1==s{print $3; exit}' "$SIM_REGISTRY" 2>/dev/null; }
 scene_quarantine() { awk -F'\t' -v s="$1" '$1==s{print $6; exit}' "$SIM_REGISTRY" 2>/dev/null; }
 scene_verdict_kind() { awk -F'\t' -v s="$1" '$1==s{print $7; exit}' "$SIM_REGISTRY" 2>/dev/null; }
+scene_level() { awk -F'\t' -v s="$1" '$1==s{print $8; exit}' "$SIM_REGISTRY" 2>/dev/null; }
+
+# 判定门（线 BW，用户 2026-12-20 裁定）：判定结论只认 L1
+# 全绿（注册表 level 列 L1 + core 烟雾景）；L2/L3/NL 红只
+# 登记清单、不判红、不重跑、不挡合入与出包。逐景成败先
+# 入账本，终局 l1_gate 统一判定；登记后归 WORKFLOW §4.6
+# 假红登记册跟踪根治。
+FAILURES_FILE=${FAILURES_FILE:-sim-scene-failures.txt}
+scene_fail_record() { # scene reason
+  echo "SCENE-FAIL scene=$1 level=$(scene_level "$1") reason=${2:-verdict-fail}"
+  echo "$1 ${2:-verdict-fail}" >> "$FAILURES_FILE"
+}
+l1_gate() {
+  [ -f "$FAILURES_FILE" ] || { echo "L1-GATE PASS（无景失败）"; return 0; }
+  echo "== 景失败登记清单（判定门只认 L1 全绿）=="
+  cat "$FAILURES_FILE"
+  local bad=0 s r lv
+  while read -r s r; do
+    lv=$(scene_level "$s")
+    if [ "$lv" = "L1" ] || [ -z "$lv" ] || [ "$(scene_core "$s")" = "1" ]; then
+      echo "L1-GATE RED scene=$s level=${lv:-REGISTRY-GAP} reason=$r"; bad=1
+    else
+      echo "L1-GATE REGISTERED scene=$s level=$lv reason=$r（登记不判红、不重跑）"
+    fi
+  done < "$FAILURES_FILE"
+  if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+    { echo "### 景失败登记（判定门只认 L1）"; sed 's/^/- /' "$FAILURES_FILE"; } >> "$GITHUB_STEP_SUMMARY"
+  fi
+  [ "$bad" = "1" ] && { echo "::error::L1 景失败，判定红"; return 1; }
+  echo "L1-GATE PASS（L1 全绿，非 L1 红已登记）"
+  return 0
+}
+# matrix 形态面全 NL：逐设备失败登记清单，判定不红。
+MATRIX_FAILURES_FILE=${MATRIX_FAILURES_FILE:-sim-matrix-failures.txt}
+matrix_fail_record() { # target reason
+  echo "MATRIX-FAIL target=$1 reason=${2:-device-fail}"
+  echo "$1 ${2:-device-fail}" >> "$MATRIX_FAILURES_FILE"
+}
+matrix_gate() {
+  [ -f "$MATRIX_FAILURES_FILE" ] || { echo "MATRIX-GATE PASS（无形态失败）"; return 0; }
+  echo "== matrix 形态失败登记清单（NL 面，登记不判红）=="
+  cat "$MATRIX_FAILURES_FILE"
+  if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+    { echo "### matrix 形态失败登记（NL）"; sed 's/^/- /' "$MATRIX_FAILURES_FILE"; } >> "$GITHUB_STEP_SUMMARY"
+  fi
+  echo "MATRIX-GATE REGISTERED（判定门只认 L1，matrix 红登记不重跑）"
+  return 0
+}
 
 # 场景落定条件等待：app 写 Documents/sim-ready.txt（场景名+时刻）
 wait_ready() { # udid scene [timeout_s]
@@ -184,9 +232,11 @@ inconclusive_gate() {
   cat "$INCONCLUSIVE_FILE"
   local core_bad=0 s r
   while read -r s r; do
-    [ "$(scene_core "$s")" = "1" ] && { echo "INCONCLUSIVE-CORE scene=$s"; core_bad=1; }
+    if [ "$(scene_level "$s")" = "L1" ] || [ "$(scene_core "$s")" = "1" ]; then
+      echo "INCONCLUSIVE-L1 scene=$s"; core_bad=1
+    fi
   done < "$INCONCLUSIVE_FILE"
-  [ "$core_bad" = "1" ] && { echo "::error::核心景无结论，整轮判红"; return 1; }
-  echo "INCONCLUSIVE audit 景不判产品红（登记假红登记册跟踪）"
+  [ "$core_bad" = "1" ] && { echo "::error::L1/核心景无结论，整轮判红"; return 1; }
+  echo "INCONCLUSIVE 非 L1 景不判产品红（登记假红登记册跟踪）"
   return 0
 }

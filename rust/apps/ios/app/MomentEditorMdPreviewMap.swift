@@ -859,7 +859,7 @@ extension EditorModel {
             DiagLog.shared.log(.warn,
                 "EDIT md mark edit commit drift "
                 + "\(b.id) type=\(st.markKind) "
-                + "span=\(fs)+\(st.srcFullLen)")
+                + "span=\(fs)+\(st.srcFullLen)" + " src=editor-mdpreview")
             closePanel(restore: .none,
                        via: "mdmark-drift")
             return
@@ -887,7 +887,7 @@ extension EditorModel {
                     DiagLog.shared.log(.warn,
                         "EDIT md mark edit commit "
                         + "drift \(b.id) "
-                        + "type=footnote def")
+                        + "type=footnote def" + " src=editor-mdpreview")
                     closePanel(restore: .none,
                                via: "mdmark-drift")
                     return
@@ -937,7 +937,7 @@ extension EditorModel {
             "EDIT md mark edit commit \(b.id) "
             + "type=\(st.markKind) "
             + "span=\(fs)+\(st.srcFullLen) "
-            + "len=\(draft.count) src-preserved")
+            + "len=\(draft.count) src-preserved" + " src=editor-mdpreview")
         // 预览态不落焦（既有口径）：关闭单点只清会话。
         closePanel(restore: .none, via: "mdmark-save")
         presentRun(anchorId: b.id,

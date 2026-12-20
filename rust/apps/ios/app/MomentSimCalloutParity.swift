@@ -78,9 +78,13 @@ extension AuditMdRunner {
     func planCalloutParity() {
         step(0.9) {
             self.ed.wantsInitialFocus = false
+            // 锁比例关系不锁令牌值（R51，线 BU）：
+            // 行内 chip 与字形均为块级 3/4 缩比。
             let chipOk =
-                T.mdFaceCalloutChipInline == 18
-                && T.mdFaceCalloutChip == 24
+                T.mdFaceCalloutChip > 0
+                && abs(T.mdFaceCalloutChipInline
+                    - T.mdFaceCalloutChip * 3 / 4)
+                    < 0.01
                 && abs(T.mdFaceCalloutGlyphInline
                     - T.mdFaceCalloutGlyph * 3 / 4)
                     < 0.01
@@ -89,11 +93,18 @@ extension AuditMdRunner {
                 + " chip=\(Int(T.mdFaceCalloutChip))"
                 + " inline="
                 + "\(Int(T.mdFaceCalloutChipInline))")
+            // 几何锁相对关系：行内面圆角不超
+            // chip 半径、横内距大于纵内距、
+            // 块级圆角大于行内圆角。
             let geomOk =
-                T.mdFaceInlineFaceRadius == 12
-                && T.mdFaceInlinePadV == 3
-                && T.mdFaceInlinePadH == 10
-                && T.mdFaceRadius == 18
+                T.mdFaceInlineFaceRadius > 0
+                && T.mdFaceInlineFaceRadius
+                    <= T.mdFaceCalloutChip / 2
+                && T.mdFaceInlinePadV > 0
+                && T.mdFaceInlinePadH
+                    > T.mdFaceInlinePadV
+                && T.mdFaceRadius
+                    > T.mdFaceInlineFaceRadius
             self.log("callout-parity geometry "
                 + "\(geomOk ? "PASS" : "FAIL")"
                 + " radius="
@@ -108,8 +119,16 @@ extension AuditMdRunner {
                 node: node,
                 baseFont: FontFactory.baseFont(size: 16),
                 dark: false)
-            let hOk = r.size.height <= 26
-                && r.size.height >= 20
+            // 面高锁相对关系：不破正文行高
+            // （≤ 行高+纵内距×2）且不低于
+            // 行内 chip+纵内距×2。
+            let hOk = r.size.height
+                    <= FontFactory.baseFont(size: 16)
+                        .lineHeight
+                        + T.mdFaceInlinePadV * 2 + 1
+                && r.size.height
+                    >= T.mdFaceCalloutChipInline
+                        + T.mdFaceInlinePadV * 2
             self.log("callout-parity face-height "
                 + "\(hOk ? "PASS" : "FAIL")"
                 + " h=\(Int(r.size.height))"

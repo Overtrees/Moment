@@ -46,11 +46,11 @@ SLICES_DEF='
 md-bistate|-p moment-core md|md_dual_state md_dual_state_cycles||
 slash||md_dual_state_cycles||
 hashtag||hashtag_pill_roundtrip||
-blocks||block_type_matrix math_render_roundtrip||
-editor-input||enter_split editor_body_tap_focus undo_redo_roundtrip done_capsule_cycle|editor_selection_crossline|
+blocks||block_type_matrix math_render_roundtrip math_capture_probe||
+editor-input||enter_split editor_body_tap_focus undo_redo_roundtrip done_capsule_cycle editor_session|editor_selection_crossline|
 title||title_capsule_reedit title_capsule_reedit_compact title_caret_assert title_commit_escape title_center_geometry||
 drag||drag_pickup_statemachine drag_cross_column|drag_semantic_reorder drag_trace_review|
-list||home_search_cycle home_surface_roundtrip home_card_tags home_card_tagonly|create_transition|
+list||home_search_cycle home_surface_roundtrip home_card_tags home_card_tagonly avatar_longpress_gate|create_transition|
 card-menu||home_list_actions card_edit_chrome_lifecycle card_edit_chrome_gallery||
 multiselect||home_list_actions|multiselect_export multiselect_delete|
 swipe||home_row_delete_sync|delete_restore_roundtrip delete_burst_roundtrip|
@@ -62,7 +62,7 @@ export|||multiselect_export|all
 weather|| |weather_settings_flow weather_lang_roundtrip|
 image||image_block_seated_load image_page_open image_page_open_cards image_reentry_cache_direct image_bigset_pin_direct image_area_tap_matrix gallery_items_follow gallery_add_append cover_bucket_direct media_content_convergence||
 bg||bg_transition_flash bg_sheet_remove_refresh bg_first_entry_flash|bg_apply_instant|
-attach||gallery_add_append|attachment_gc_roundtrip|
+attach||gallery_add_append attach_store|attachment_gc_roundtrip|
 settings||settings_surface_roundtrip|language_roundtrip|
 ops|| |ops_convergence ops_command_drill safe_mode_drill cache_clear_drill|
 perf|| |home_scroll_perf|

@@ -105,10 +105,16 @@ for scene, f in reg.items():
     q = f[5].strip()
     if q != '-' and not re.match(r'^[a-z0-9-]+:\d{4}-\d{2}-\d{2}$', q):
         bad.append(f"注册表 {scene} quarantine 格式错 {q}（须 owner:YYYY-MM-DD）")
+    # 线 BU 等级列（R52）：level 必填合法；L1 景须行为
+    # 断言（verdict=done）；截图景不得标 L1。
+    if len(f) < 8 or f[7].strip() not in ('L1', 'L2', 'L3', 'NL'):
+        bad.append(f"注册表 {scene} level 列缺失或非法")
+    elif f[7].strip() == 'L1' and f[6].strip() != 'done':
+        bad.append(f"注册表 {scene} L1 景 verdict 非 done")
 print('；'.join(bad[:6]))
 PYEOF
 )
-[ -z "$reg266" ] && ok "景注册表完整（景名/预算/quarantine/surfaces）" \
+[ -z "$reg266" ] && ok "景注册表完整（景名/预算/quarantine/surfaces/level）" \
   || bad "景注册表不完整：$reg266"
 # 腿五：消费方映射与分叉处置机器在位。
 for f266 in ../../../../scripts/sim_consumer_scenes.sh ../../../../scripts/ci_divergence.sh ../../../../scripts/regen_counts.sh; do
@@ -230,3 +236,100 @@ if [ "$PDFCORNERSOUT" = "PDFCORNERS OK" ]; then
 else
   bad "PDFCORNERS 导出圆角口径漂移：$PDFCORNERSOUT"
 fi
+
+# [269] 景等级与注册表同步锁（线 BU，R51/R52）：
+# ios_scenes 清单与桥景目录集合恒等（漂移静默即红）；
+# manifest 等级口径：L3 不得入 release-e2e/deploy 档、
+# 桥景 lock_contract 合法值、sim 注册表无重名行。
+echo "[269] 景等级/注册表同步锁（线 BU：ios_scenes 集合恒等 + 等级档位口径 + 注册表无重名）"
+SCENELEVEL269=$(python3 - <<'PYEOF269'
+import json, re
+bad = []
+man = json.load(open("../../../../tests/l1_manifest.json", encoding="utf-8"))
+ios = man["ios_scenes"]
+man_names = [s["name"] for s in ios]
+if len(man_names) != len(set(man_names)):
+    bad.append("ios_scenes 重名")
+drv = open("MomentBridgeUITestDriver.swift", encoding="utf-8").read()
+cat = set(re.findall(r'UITestScenarioDef\(\s*name: "([^"]+)"', drv))
+scn = open("MomentBridgeScenarios.swift", encoding="utf-8").read()
+desc = set(re.findall(r'BridgeScenarioDescriptor\(\s*id: "([^"]+)"', scn))
+impl = cat | desc
+if set(man_names) != impl:
+    bad.append("ios_scenes 与目录差集 impl-only=%s manifest-only=%s" % (sorted(impl - set(man_names))[:4], sorted(set(man_names) - impl)[:4]))
+for s in ios:
+    if s["level"] not in ("L1", "L2", "L3"):
+        bad.append("桥景 %s level 非法" % s["name"])
+    if s["lock_contract"] not in ("behavior", "structure", "diag"):
+        bad.append("桥景 %s lock_contract 非法" % s["name"])
+    if s["level"] == "L3" and s["ios_tier"] == "release-e2e":
+        bad.append("桥景 %s L3 入 release-e2e" % s["name"])
+    if s["level"] == "L1" and s["ios_tier"] == "ondemand":
+        bad.append("桥景 %s L1 降 ondemand" % s["name"])
+for p in man["probes"]:
+    if p["level"] == "L3" and p["tier"] == "deploy":
+        bad.append("探针 %s L3 入 deploy" % p["name"])
+reg = [ln.split("\t")[0] for ln in open("../../../../scripts/sim_scenes.tsv", encoding="utf-8") if ln.strip() and not ln.startswith("#")]
+if len(reg) != len(set(reg)):
+    bad.append("sim 注册表重名行")
+print("; ".join(bad[:6]))
+PYEOF269
+)
+[ -z "$SCENELEVEL269" ] && ok "[269] ios_scenes 集合恒等 + 等级档位口径 + 注册表无重名" \
+  || bad "[269] 景等级/注册表漂移：$SCENELEVEL269"
+
+# [270] 判定门锁（线 BW，用户 2026-12-20 裁定）：判定结论
+# 只认 L1 全绿。锁行为不锁文本：以合成注册表实跑
+# sim_ci_lib 判定函数负对照（L2 红→门绿登记、L1 红→门
+# 红、注册表缺口红→门红、core 红→门红、L2 无结论→绿、
+# L1 无结论→红、matrix 红→登记绿）；workflow 须消费
+# l1_gate/matrix_gate 逐项收集（景内硬 exit 回潮即红）。
+echo "[270] 判定门锁（线 BW：L1 全绿判定 + 非 L1 登记 + 逐项收集 + 分支静态判定）"
+GATE270=$(python3 - "$WF266" <<'PYEOF270'
+import re, sys
+wf = open(sys.argv[1]).read()
+bad = []
+if wf.count("l1_gate || exit 1") < 1:
+    bad.append("workflow 未消费 l1_gate")
+if wf.count("matrix_gate") < 1:
+    bad.append("workflow 未消费 matrix_gate")
+if wf.count("scene_fail_record") < 1 or wf.count("matrix_fail_record") < 1:
+    bad.append("失败登记收集缺失")
+m = re.search(r"run_one_scene\(\) \{(.*?)\n          \}\n", wf, re.S)
+if not m:
+    bad.append("run_one_scene 逐景收集缺失")
+elif "exit 1" in m.group(1):
+    bad.append("景内硬 exit 回潮（须 return 归本景）")
+if "BRIDGE-SIM FAIL (collected)" in wf:
+    bad.append("桥景整轮硬红回潮")
+# 分支静态判定（BY 遗留）：rust-web 静态段须随分支 push
+# 同跑，静态红合入前暴露（#518 实证只在 main 暴露）。
+rw = open("../../../../.github/workflows/moment-rust-web.yml").read()
+if '[ "$CORE_FAIL" = "1" ] &&' in wf:
+    bad.append("核心段判定裸测试收尾（绿时步尾退出码 1 误红）")
+if "'fix/**'" not in rw or "'feat/**'" not in rw:
+    bad.append("rust-web 分支 push 触发缺失（静态段未入分支判定）")
+if "verify_ios_static.sh" not in rw:
+    bad.append("rust-web 静态段缺 verify ios static 步")
+print("；".join(bad))
+PYEOF270
+)
+[ -z "$GATE270" ] && ok "[270] workflow 逐项收集 + l1_gate/matrix_gate 消费在位" \
+  || bad "[270] 判定门消费漂移：$GATE270"
+BEH270=$(mktemp -d)
+libabs270="$(cd "$(dirname "$LIB266")" && pwd)/$(basename "$LIB266")"
+printf 's-l1\tiphone\t0\t180\tx\t-\tdone\tL1\ns-l2\tiphone\t0\t180\tx\t-\tdone\tL2\ns-core\tiphone\t1\t180\tx\t-\tscreenshot\tNL\n' > "$BEH270/reg.tsv"
+beh270out=$(cd "$BEH270" && SIM_REGISTRY="$BEH270/reg.tsv" bash -c '
+source "$1"
+scene_fail_record s-l2 verdict-fail >/dev/null; l1_gate >/dev/null 2>&1; echo "l2fail=$?"
+scene_fail_record s-l1 verdict-fail >/dev/null; l1_gate >/dev/null 2>&1; echo "l1fail=$?"
+rm -f sim-scene-failures.txt; scene_fail_record s-ghost verdict-fail >/dev/null; l1_gate >/dev/null 2>&1; echo "gapfail=$?"
+rm -f sim-scene-failures.txt; scene_fail_record s-core verdict-fail >/dev/null; l1_gate >/dev/null 2>&1; echo "corefail=$?"
+scene_inconclusive s-l2 measure-missing >/dev/null; inconclusive_gate >/dev/null 2>&1; echo "l2inc=$?"
+scene_inconclusive s-l1 measure-missing >/dev/null; inconclusive_gate >/dev/null 2>&1; echo "l1inc=$?"
+matrix_fail_record matrix-iphone device-fail >/dev/null; matrix_gate >/dev/null 2>&1; echo "matrix=$?"
+' _ "$libabs270" 2>/dev/null | tr '\n' ' ')
+exp270="l2fail=0 l1fail=1 gapfail=1 corefail=1 l2inc=0 l1inc=1 matrix=0 "
+[ "$beh270out" = "$exp270" ] && ok "[270] 判定函数负对照七例全对（$beh270out）" \
+  || bad "[270] 判定函数行为漂移：得 $beh270out 期望 $exp270"
+rm -rf "$BEH270"

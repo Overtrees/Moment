@@ -395,7 +395,7 @@ extension EditorModel {
                     scheduleSave()
                     DiagLog.shared.log(.info,
                         "EDIT merge list-item \(item.id) "
-                        + "case=whole-list")
+                        + "case=whole-list" + " src=editor-merge")
                     presentRun(anchorId: p.id,
                                reason: "merge-back")
                     return
@@ -441,7 +441,7 @@ extension EditorModel {
                 DiagLog.shared.log(.info,
                     "EDIT merge backspace before atomic "
                     + "\(blocks[li - 1].id) selected "
-                    + "(kept)")
+                    + "(kept)" + " src=editor-merge")
                 return
             } else {
                 // 无前块：不删不提、无动作（Web 无
@@ -454,7 +454,7 @@ extension EditorModel {
                 ? "first-empty" : "first-merge"
             DiagLog.shared.log(.info,
                 "EDIT merge list-item \(item.id) "
-                + "case=\(mergeCase)")
+                + "case=\(mergeCase)" + " src=editor-merge")
             presentRun(anchorId: focusBlockId ?? item.id,
                        reason: "merge-back")
             return
@@ -482,7 +482,7 @@ extension EditorModel {
                 focusCaretEnd = true
             }
             DiagLog.shared.log(.info,
-                "EDIT merge list-item \(item.id) case=empty")
+                "EDIT merge list-item \(item.id) case=empty" + " src=editor-merge")
         } else if idx == 0 {
             // li 缺失的兜底旧路（理论不达）：提出成段。
             list.itemStates.remove(at: idx)
@@ -506,7 +506,7 @@ extension EditorModel {
             focusCaretEnd = true
             DiagLog.shared.log(.info,
                 "EDIT merge list-item \(item.id) "
-                + "case=promote")
+                + "case=promote" + " src=editor-merge")
         } else {
             let prev = list.itemStates[idx - 1]
             let junction = prev.text.count
@@ -518,7 +518,7 @@ extension EditorModel {
             focusCaretEnd = false
             pendingCaretOffset = junction
             DiagLog.shared.log(.info,
-                "EDIT merge list-item \(item.id) case=merge")
+                "EDIT merge list-item \(item.id) case=merge" + " src=editor-merge")
         }
         list.nodeVersion += 1
         scheduleSave()
@@ -549,7 +549,7 @@ extension EditorModel {
                 pendingCaretOffset = 0
                 DiagLog.shared.log(.info,
                     "EDIT merge list-item fwd "
-                    + "\(item.id) case=empty")
+                    + "\(item.id) case=empty" + " src=editor-merge")
             } else {
                 let next = list.itemStates[idx + 1]
                 let junction = item.text.count
@@ -562,7 +562,7 @@ extension EditorModel {
                 pendingCaretOffset = junction
                 DiagLog.shared.log(.info,
                     "EDIT merge list-item fwd "
-                    + "\(item.id) case=merge")
+                    + "\(item.id) case=merge" + " src=editor-merge")
             }
             list.nodeVersion += 1
             scheduleSave()
@@ -610,7 +610,7 @@ extension EditorModel {
             scheduleSave()
             DiagLog.shared.log(.info,
                 "EDIT merge list-item fwd "
-                + "\(item.id) case=\(diagCase)")
+                + "\(item.id) case=\(diagCase)" + " src=editor-merge")
             presentRun(anchorId: focusBlockId ?? item.id,
                        reason: "merge-fwd")
             return
@@ -629,7 +629,7 @@ extension EditorModel {
             pendingCaretOffset = junction
             DiagLog.shared.log(.info,
                 "EDIT merge list-item fwd "
-                + "\(item.id) case=last-merge")
+                + "\(item.id) case=last-merge" + " src=editor-merge")
         } else if next.isList,
                   let first = next.itemStates.first {
             pushHistory()
@@ -649,13 +649,13 @@ extension EditorModel {
             pendingCaretOffset = junction
             DiagLog.shared.log(.info,
                 "EDIT merge list-item fwd "
-                + "\(item.id) case=last-list")
+                + "\(item.id) case=last-list" + " src=editor-merge")
         } else {
             // 原子后继（F-08 镜像）：只带入选中态。
             selectedBlockId = next.id
             DiagLog.shared.log(.info,
                 "EDIT merge fwd before atomic "
-                + "\(next.id) selected (kept)")
+                + "\(next.id) selected (kept)" + " src=editor-merge")
             return
         }
         list.nodeVersion += 1

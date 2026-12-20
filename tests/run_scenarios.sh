@@ -38,7 +38,7 @@ persist|-p moment-web seed_|smoke-rustweb smoke-rustweb-export probe_idb_split p
 shell||smoke-rustweb-misc probe_launch_readability probe_splash_replica probe_sw_update probe_rescue probe_page_transitions probe_root_dim probe_empty_states probe_bottom_slot_stack probe_undo_toast_safearea smoke-rustweb-visual probe_editor_bg_seam
 media||probe_weather probe_music_cover probe_music_capsule probe_img_reserve probe_img_firstframe probe_lightbox_page probe_attachment_open probe_menu_attach probe_itc_fill
 bridge||probe_bridge_input probe_bridge_kill
-settings||smoke-rustweb-settings smoke-rustweb-i18n smoke-rustweb-visual probe_diag_ui probe_a11y probe_tap_targets probe_click_dead probe_secondary_text_aa probe_avatar_button probe_icon_unify
+settings||smoke-rustweb-settings smoke-rustweb-i18n smoke-rustweb-visual probe_diag_ui probe_a11y probe_tap_targets probe_click_dead probe_secondary_text_aa probe_avatar_button
 '
 
 # 日常默认粒度：比场景更窄的切片
@@ -70,7 +70,7 @@ attach||probe_attachment_open probe_menu_attach probe_itc_fill probe_attach_stre
 i18n||smoke-rustweb-i18n
 settings-page||smoke-rustweb-settings probe_diag_ui
 a11y||probe_a11y probe_tap_targets probe_click_dead probe_secondary_text_aa
-visual||smoke-rustweb-visual probe_avatar_button probe_icon_unify
+visual||smoke-rustweb-visual probe_avatar_button
 '
 
 # 路径前缀|cargo|套件|flag|说明
@@ -131,8 +131,8 @@ rust/apps/web/src/weather.rs||probe_weather||
 rust/apps/web/src/share.rs||smoke-rustweb-misc||
 rust/apps/web/src/imgzoom.rs||probe_lightbox_page probe_img_reserve||
 rust/apps/web/src/imgsize.rs||probe_img_reserve probe_img_firstframe||
-rust/apps/web/src/icons.rs||probe_icon_unify smoke-rustweb-visual||
-rust/apps/web/src/failtoast.rs||smoke-rustweb-misc probe_icon_unify||
+rust/apps/web/src/icons.rs||smoke-rustweb-visual||
+rust/apps/web/src/failtoast.rs||smoke-rustweb-misc||
 rust/crates/core/src/fmt.rs||smoke-rustweb-list||
 rust/apps/web/src/timeutil.rs||smoke-rustweb-list||
 rust/apps/web/src/blocks.rs||smoke-rustweb-blocks||

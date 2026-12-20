@@ -152,7 +152,7 @@ extension Library {
               let s = String(data: data, encoding: .utf8)
         else {
             DiagLog.shared.log(.error,
-                "保存失败（序列化）id=\(it.id)")
+                "保存失败（序列化）id=\(it.id)" + " src=library-persist")
             FailToast.shared.showError(
                 Lang.t("failtoast.save_serialize"))
             notice = Lang.t("notice.save_serialize")
@@ -161,7 +161,7 @@ extension Library {
         }
         guard let lib else {
             DiagLog.shared.log(.error,
-                "保存失败（库未打开）id=\(it.id)")
+                "保存失败（库未打开）id=\(it.id)" + " src=library-persist")
             FailToast.shared.showError(
                 Lang.t("failtoast.save_db_closed"))
             notice = Lang.t("notice.save_db_closed")
@@ -172,7 +172,7 @@ extension Library {
             try lib.upsertMemoJson(json: s)
         } catch {
             DiagLog.shared.log(.error,
-                "保存失败（写入）id=\(it.id): \(error)")
+                "保存失败（写入）id=\(it.id): \(error)" + " src=library-persist")
             FailToast.shared.showError(
                 Lang.t("failtoast.save_write"),
                 detail: "\(error)")
@@ -506,7 +506,7 @@ extension Library {
         if writeBlocked("attach") { return false }
         guard let lib else {
             DiagLog.shared.log(.error,
-                "附件写入失败（库未打开）id=\(id)")
+                "附件写入失败（库未打开）id=\(id)" + " src=library-persist")
             FailToast.shared.showError(
                 Lang.t("failtoast.attach_db_closed"))
             return false
@@ -528,7 +528,7 @@ extension Library {
             return true
         } catch {
             DiagLog.shared.log(.error,
-                "附件写入失败 id=\(id): \(error)")
+                "附件写入失败 id=\(id): \(error)" + " src=library-persist")
             FailToast.shared.showError(
                 Lang.t("failtoast.attach_failed"),
                 detail: "\(error)")
@@ -554,7 +554,7 @@ extension Library {
         if writeBlocked("attach") { return nil }
         guard let lib else {
             DiagLog.shared.log(.error,
-                "附件写入失败（库未打开）")
+                "附件写入失败（库未打开）" + " src=library-persist")
             FailToast.shared.showError(
                 Lang.t("failtoast.attach_db_closed"))
             return nil
@@ -568,7 +568,7 @@ extension Library {
             if outcome == "storage_full" {
                 DiagLog.shared.log(.warn,
                     "ATTACH storage full: "
-                    + "\(name) \(data.count)B")
+                    + "\(name) \(data.count)B" + " src=attach-store")
                 FailToast.shared.showWarn(
                     Lang.t("attach.storage_full"))
                 return nil
@@ -579,7 +579,7 @@ extension Library {
             if outcome.hasPrefix("reused:") {
                 DiagLog.shared.log(.info,
                     "ATTACH dedup hit: reuse \(fid) "
-                    + "for \(name) \(data.count)B")
+                    + "for \(name) \(data.count)B" + " src=attach-store")
             }
             if !name.isEmpty {
                 attachmentNames[fid] = name
@@ -589,7 +589,7 @@ extension Library {
             return fid
         } catch {
             DiagLog.shared.log(.error,
-                "附件写入失败: \(error)")
+                "附件写入失败: \(error)" + " src=library-persist")
             FailToast.shared.showError(
                 Lang.t("failtoast.attach_failed"),
                 detail: "\(error)")
@@ -609,7 +609,7 @@ extension Library {
         if writeBlocked("attach") { return nil }
         guard let lib else {
             DiagLog.shared.log(.error,
-                "附件写入失败（库未打开）")
+                "附件写入失败（库未打开）" + " src=library-persist")
             FailToast.shared.showError(
                 Lang.t("failtoast.attach_db_closed"))
             return nil
@@ -627,7 +627,7 @@ extension Library {
             if outcome == "storage_full" {
                 DiagLog.shared.log(.warn,
                     "ATTACH storage full: "
-                    + "\(displayName) \(size)B")
+                    + "\(displayName) \(size)B" + " src=attach-storefile")
                 FailToast.shared.showWarn(
                     Lang.t("attach.storage_full"))
                 return nil
@@ -638,7 +638,7 @@ extension Library {
             if outcome.hasPrefix("reused:") {
                 DiagLog.shared.log(.info,
                     "ATTACH dedup hit: reuse \(fid) "
-                    + "for \(displayName) \(size)B")
+                    + "for \(displayName) \(size)B" + " src=attach-storefile")
             }
             attachmentNames[fid] = displayName
             touchManifest()
@@ -649,7 +649,7 @@ extension Library {
             return fid
         } catch {
             DiagLog.shared.log(.error,
-                "附件写入失败: \(error)")
+                "附件写入失败: \(error)" + " src=library-persist")
             FailToast.shared.showError(
                 Lang.t("failtoast.attach_failed"),
                 detail: "\(error)")

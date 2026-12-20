@@ -1,4 +1,4 @@
-// 键盘白角判别景（kb-corner2，自 MomentSimKbScenes 拆出，体量锁）：仅 sim 构建编入。
+// 键盘白角门禁景（kb-corner2，自 MomentSimKbScenes 拆出，体量锁）：仅 sim 构建编入。判别矩阵变体已于线 BU 退役，保留产品面景与 rootred2 采样面门禁。
 import Foundation
 import SwiftUI
 
@@ -78,225 +78,43 @@ extension ListView {
                     atomically: true,
                     encoding: .utf8)
         }
-        if mode.contains("-xhost") {
-            // 最小交叉对照：同一首页搜索面放纯
-            // UIHostingController 作根 VC（无容
-            // 器），唤起同一键盘量角区——仅容器
-            // 白则锁死容器/窗配置。
-            DispatchQueue.main.asyncAfter(
-                deadline: .now() + 1) {
-                guard let w = UIApplication.shared
-                    .windows.first(where: {
-                        $0.windowLevel
-                            .rawValue == 0
-                    }) else { return }
-                let host = UIHostingController(
-                    rootView: ZStack {
-                        KbBackdropSurface()
-                            .frame(
-                                maxWidth: .infinity,
-                                maxHeight: .infinity)
-                            .ignoresSafeArea(
-                                [.container,
-                                 .keyboard])
-                        ListView(library: self.library)
-                    })
-                w.rootViewController = host
-            }
-        }
-        if mode.contains("-bgonly") {
-            // 采样规则判别（contents vs
-            // backgroundColor-only）：容器只设
-            // backgroundColor=T.bgUI（无
-            // contents），祖先链清透明、藏背景
-            // 面。角区透页底=bgColor 面被采样；
-            // 白=backdrop 只认 contents 承载。
+        if mode.contains("rootred2") {
+            // 采样面门禁（线 BU 退役判别矩阵后
+            // 唯一保留面）：判别矩阵定案根托管
+            // 视图绘制面在采样面内，本景作常驻
+            // 门禁——根视图背部满幅红+剥离其余
+            // 满幅底色+驱动 SwiftUI 更新复量序
+            // 位，角红=采样链通（workflow
+            // ROOTRED2 gate）。其余判别变体
+            // （winred/conred/transred/clearhost/
+            // reprbg/drawbg/bgonly/xhost）判别
+            // 任务已完成，线 BU 退役。
             kbHideBackdropSurface()
             if let w = UIApplication.shared.windows
                 .first(where: {
                     $0.windowLevel.rawValue == 0
-                }), let cv = kbFindContainerView(w) {
-                var v: UIView? = cv.superview
-                while let cur = v, cur !== w {
-                    cur.backgroundColor = .clear
-                    cur.isOpaque = false
-                    v = cur.superview
-                }
-                cv.layer.contents = nil
-                cv.backgroundColor = T.bgUI
-                cv.isOpaque = true
-            }
-        }
-        if mode.contains("-drawbg") {
-            // 备选判别（同原理零序位风险）：容器
-            // 视图自身 layer.contents 绘制 T.bgUI
-            // （无子视图），根托管+平台宿主清透
-            // 明、藏 representable 面。角区透页底
-            // =容器自绘面被采样。
-            kbHideBackdropSurface()
-            if let w = UIApplication.shared.windows
-                .first(where: {
-                    $0.windowLevel.rawValue == 0
-                }), let cv = kbFindContainerView(w) {
-                var v: UIView? = cv.superview
-                while let cur = v, cur !== w {
-                    cur.backgroundColor = .clear
-                    cur.isOpaque = false
-                    v = cur.superview
-                }
-                // trait 解析绘制（验收标准：随
-                // trait 变化重绘、非缓存静态色；
-                // 产品化须 traitCollectionDidChange
-                // 失效重绘，本景按当刻 trait 解析）。
-                let img = UIGraphicsImageRenderer(
-                    size: CGSize(width: 4, height: 4)
-                ).image { ctx in
-                    T.bgUI.resolvedColor(
-                        with: cv.traitCollection)
-                        .setFill()
-                    ctx.fill(CGRect(
-                        x: 0, y: 0,
-                        width: 4, height: 4))
-                }
-                cv.layer.contents = img.cgImage
-                cv.layer.contentsGravity = .resize
-                cv.isOpaque = true
-            }
-        }
-        if mode.contains("-reprbg") {
-            // 判别 3（编辑页同构路线）：内托管视
-            // 图 index0 插满幅红 UIKit 面（仿根
-            // ZStack 背景 representable 的落位）+
-            // 祖先链透明。角区红=UIKit 绘制面进
-            // 采样面，产品化换 T.bgUI representable
-            // 背景（SwiftUI 管序位，无序位战争）。
-            kbHideBackdropSurface()
-            if let w = UIApplication.shared.windows
-                .first(where: {
-                    $0.windowLevel.rawValue == 0
-                }), let cv = kbFindContainerView(w) {
-                var v: UIView? = cv
-                while let cur = v, cur !== w {
-                    cur.backgroundColor = .clear
-                    cur.isOpaque = false
-                    v = cur.superview
-                }
-                if let inner = cv.subviews.first {
-                    inner.isOpaque = false
-                    let r = UIView(
-                        frame: inner.bounds)
-                    r.backgroundColor = .red
-                    r.autoresizingMask = [
-                        .flexibleWidth,
-                        .flexibleHeight,
-                    ]
-                    inner.insertSubview(r, at: 0)
-                }
-            }
-        }
-        if mode.contains("-clearhost2") {
-            // 祖先链透明判别：clearhost 只清根托
-            // 管视图时搜索角区仍白（平台宿主不
-            // 透明挡采样，run 49776770146）；
-            // 本景清容器→根托管全祖先链（含窗内
-            // 过渡/阴影视图）bg+不透明，窗底色
-            // 保持产品值。角区透页底=采样链通。
-            kbHideBackdropSurface()
-            if let w = UIApplication.shared.windows
-                .first(where: {
-                    $0.windowLevel.rawValue == 0
-                }) {
-                var v: UIView? = kbFindContainerView(w)
-                while let cur = v, cur !== w {
-                    cur.backgroundColor = .clear
-                    cur.isOpaque = false
-                    v = cur.superview
-                }
-            }
-        }
-        if mode.contains("-clearhost") {
-            // 透明宿主判别（fix_ios_launch_
-            // underlay_spin）：藏产品 underlay，
-            // 只把根托管视图底色置 clear+非不透
-            // 明——角区透页底=backdrop 采样托管
-            // 视图绘制内容（SwiftUI 色层），角区
-            // 白=不采样。产品化候选：零外来子视
-            // 图，结构上不可能盖内容。
-            kbHideBackdropSurface()
-            if let w = UIApplication.shared.windows
-                .first(where: {
-                    $0.windowLevel.rawValue == 0
-                }), let rv = w.rootViewController?
-                    .view {
-                rv.backgroundColor = .clear
-                rv.isOpaque = false
-            }
-        }
-        if mode.contains("-winred")
-            || mode.contains("-rootred")
-            || mode.contains("-conred")
-            || mode.contains("-transred")
-            || mode.contains("-red") {
-            // 采样面判别（fix_ios_launch_underlay_
-            // spin）：先藏产品 underlay，再在候选
-            // 面满幅红底——winred 挂 UIWindow 背
-            // 部、rootred/-red 挂窗根视图背部、
-            // conred 挂容器视图背部（托管视图之
-            // 下）、transred 挂过渡视图背部。角
-            // 红=该面在远程键盘 backdrop 采样面
-            // 内；角白=不在采样面。判别须剥离其
-            // 余满幅底色面（窗底/容器底/SwiftUI
-            // 色层），否则候选红被根层级页底遮
-            // 蔽、判别无效（winred 首跑实证）。
-            // rootred2 另驱动 SwiftUI 更新（搜索
-            // 开合/设置导航）后复量序位，验根背
-            // 安装序位稳定性。
-            kbHideBackdropSurface()
-            if let w = UIApplication.shared.windows
-                .first(where: {
-                    $0.windowLevel.rawValue == 0
-                }) {
-                let u = UIView(frame: w.bounds)
+                }), let rv = w
+                    .rootViewController?.view {
+                let u = UIView(frame: rv.bounds)
                 u.backgroundColor = .red
                 u.isUserInteractionEnabled = false
                 u.tag = 0x5EED
-                if mode.contains("-winred") {
-                    w.addSubview(u)
-                    w.sendSubviewToBack(u)
-                } else if mode.contains("-conred") {
-                    if let cv = kbFindContainerView(w) {
-                        u.frame = cv.bounds
-                        cv.addSubview(u)
-                        cv.sendSubviewToBack(u)
-                    }
-                } else if mode.contains("-transred") {
-                    if let tv = w.subviews.first {
-                        u.frame = tv.bounds
-                        tv.addSubview(u)
-                        tv.sendSubviewToBack(u)
-                    }
-                } else if let rv = w
-                    .rootViewController?.view {
-                    u.frame = rv.bounds
-                    rv.addSubview(u)
-                    rv.sendSubviewToBack(u)
-                }
+                rv.addSubview(u)
+                rv.sendSubviewToBack(u)
                 kbStripFullFrameBgs(w, keep: u)
-                if mode.contains("rootred2") {
-                    for i in 0..<3 {
-                        let base = Double(i) * 2.0
-                        let t1: DispatchTime =
-                            .now() + 2.0 + base
-                        let t2: DispatchTime =
-                            .now() + 3.0 + base
-                        DispatchQueue.main.asyncAfter(
-                            deadline: t1) {
-                            self.nav.openSettings()
-                        }
-                        DispatchQueue.main.asyncAfter(
-                            deadline: t2) {
-                            self.nav.dest = nil
-                        }
+                for i in 0..<3 {
+                    let base = Double(i) * 2.0
+                    let t1: DispatchTime =
+                        .now() + 2.0 + base
+                    let t2: DispatchTime =
+                        .now() + 3.0 + base
+                    DispatchQueue.main.asyncAfter(
+                        deadline: t1) {
+                        self.nav.openSettings()
+                    }
+                    DispatchQueue.main.asyncAfter(
+                        deadline: t2) {
+                        self.nav.dest = nil
                     }
                 }
             }
@@ -444,7 +262,7 @@ extension ListView {
         }
     }
 
-    /// 找容器视图（conred 判别专用）：VC 树
+    /// 找容器视图：VC 树
     /// 递归认 ContainerViewController 的 view。
     func kbFindContainerView(
         _ w: UIWindow

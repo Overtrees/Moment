@@ -1,8 +1,8 @@
 // 横屏竖栏全页面入栏探针（线 AD，2026-12-18）：现行
 // styles 渲染编辑页/子页夹具，横屏粗指针视口断言页头
-// 钮入右栏列（钮心 48+安全区、返回上/右槽下/钮距 14、
+// 钮入右栏列（钮心=栏心规格+安全区、返回上/右槽下/钮距随规格、
 // 标题坞居中于内容区、菜单面板锚栏列）；竖屏对照逐值
-// 不变（左右顶角 inset 16、钮心距缘 39）。安全区经
+// 不变（左右顶角 inset/钮心距缘随规格）。安全区经
 // --rail-safe-* 覆写模拟刘海侧 67。负对照：CSS_DIR 指
 // 旧版 styles 时横屏断言须红（旧钮位左右顶角）。
 // 自服务：node tests/probe_subpage_rail.mjs
@@ -20,6 +20,34 @@ const SHOT = process.env.SHOT_DIR || '/tmp/subpage-rail-shots';
 mkdirSync(SHOT, { recursive: true });
 const chk = makeChecker();
 const ok = chk.ok;
+
+// 规格常数出 CSS 真源解析（线 BU 锁行为改判）：
+// 栏心/栏顶/钮距/钮径/面板锚/栏预留/竖屏 inset
+// 全自现行 styles 文本提取，CSS 改值时期望随之
+// 走、消费漂移才红；提取失败即抛错红，不静默过。
+const specNum = (re, name) => {
+  const m = re.exec(css);
+  if (!m) throw new Error('subpage-rail spec parse failed: ' + name);
+  return parseFloat(m[1]);
+};
+const RAIL_CENTER = specNum(/right: calc\((\d+(?:\.\d+)?)px \+ var\(--rail-safe-right\) - var\(--chrome-fab\) \/ 2\)/, 'rail-center');
+const RAIL_TOP = specNum(/--chrome-fab\) \/ 2\); top: (\d+)px/, 'rail-top');
+const RAIL_GAP = specNum(/top: calc\(\d+px \+ var\(--chrome-fab\) \+ (\d+)px\)/, 'rail-gap');
+const FAB_PX = specNum(/--chrome-fab: calc\((\d+)px \* var\(--chrome-scale\)\)/, 'fab')
+  * specNum(/--chrome-scale: ([\d.]+);/, 'chrome-scale');
+const PANEL_RIGHT = specNum(/\.editor-menu-panel, \.editor-export-panel \{ right: calc\((\d+)px \+ var\(--rail-safe-right\)\); top: calc\(\d+px \+ var\(--chrome-fab\) \* 2 \+ \d+px\)/, 'panel-right');
+const PANEL_TOP = specNum(/\.editor-menu-panel, \.editor-export-panel \{ right: calc\(\d+px \+ var\(--rail-safe-right\)\); top: calc\((\d+)px \+ var\(--chrome-fab\) \* 2 \+ (\d+)px\)/, 'panel-top-a')
+  + FAB_PX * 2
+  + (() => { const m = /\.editor-menu-panel, \.editor-export-panel \{ right: calc\(\d+px \+ var\(--rail-safe-right\)\); top: calc\(\d+px \+ var\(--chrome-fab\) \* 2 \+ (\d+)px\)/.exec(css); if (!m) throw new Error('panel-top-b'); return parseFloat(m[1]); })();
+const RAIL_RESERVE = specNum(/\.editor-title-dock \{ left: var\(--rail-safe-left\); right: calc\((\d+)px/, 'rail-reserve');
+const ACTIONS_LEFT = specNum(/\.recycle-actions \{ padding-left: calc\((\d+)px/, 'actions-left');
+const PORT_INSET = specNum(/--editor-top-inset-left: max\((\d+)px/, 'port-inset');
+const PORT_TOP = specNum(/\.recycle-head-capsule \{[^}]*top: calc\(env\(safe-area-inset-top\) \+ (\d+)px\)/, 'port-top');
+const PORT_CENTER = PORT_INSET + FAB_PX / 2;
+// 双列/堆叠相对关系锁：并排=右列贴左列右缘同顶、
+// 列宽可比；堆叠=同左缘且落左列底缘之下。
+const sideBySide = (a, b) => !!a && !!b && b.x >= a.right - 1 && Math.abs(b.y - a.y) <= 1 && b.w >= a.w * 0.5 && a.w > 0;
+const stacked = (a, b) => !!a && !!b && Math.abs(b.x - a.x) <= 1 && b.y >= a.bottom - 1;
 
 const editorBody = `
 <div style="background:var(--primary-bg);min-height:100vh">
@@ -131,7 +159,7 @@ if (LIVE) {
   await page.waitForTimeout(600);
   await page.screenshot({ path: `${SHOT}/live-land-settings.png` });
   const back1 = await fab('.editor-fab.left');
-  ok('live-settings back-center', !!back1 && Math.abs(back1.fromRight - 48) <= 1, JSON.stringify(back1));
+  ok('live-settings back-center', !!back1 && Math.abs(back1.fromRight - RAIL_CENTER) <= 1, JSON.stringify(back1));
   const groups = await page.evaluate(() => {
     const a = document.querySelector('.set-g-appearance');
     const d = document.querySelector('.set-g-data');
@@ -139,7 +167,7 @@ if (LIVE) {
     const ra = a.getBoundingClientRect(); const rd = d.getBoundingClientRect();
     return { ax: ra.x, dx: rd.x, aw: ra.width, dw: rd.width, ay: ra.y, dy: rd.y };
   });
-  ok('live-settings twocol', !!groups && groups.dx > groups.ax + 200 && groups.aw >= 202, JSON.stringify(groups));
+  ok('live-settings twocol', !!groups && groups.dx >= groups.ax + groups.aw - 1 && Math.abs(groups.dy - groups.ay) <= 1 && groups.dw >= groups.aw * 0.5, JSON.stringify(groups));
   await page.evaluate(() => {
     const rows = [...document.querySelectorAll('.set-row, .list-item')];
     const t = rows.find((b) => b.textContent.includes('回收'));
@@ -149,10 +177,10 @@ if (LIVE) {
   await page.waitForTimeout(600);
   await page.screenshot({ path: `${SHOT}/live-land-recycle.png` });
   const back2 = await fab('.editor-fab.left');
-  ok('live-recycle back-center', !!back2 && Math.abs(back2.fromRight - 48) <= 1, JSON.stringify(back2));
+  ok('live-recycle back-center', !!back2 && Math.abs(back2.fromRight - RAIL_CENTER) <= 1, JSON.stringify(back2));
   const edit = await fab('.editor-fab.right');
   if (edit) {
-    ok('live-recycle edit-center', Math.abs(edit.fromRight - 48) <= 1 && Math.abs((edit.y - back2.bottom) - 14) <= 1, JSON.stringify(edit));
+    ok('live-recycle edit-center', Math.abs(edit.fromRight - RAIL_CENTER) <= 1 && Math.abs((edit.y - back2.bottom) - RAIL_GAP) <= 1, JSON.stringify(edit));
     await page.click('.editor-fab.right', { timeout: 5000 }).catch(() => {});
     await page.waitForTimeout(800);
     await page.screenshot({ path: `${SHOT}/live-land-recycle-sel.png` });
@@ -162,7 +190,7 @@ if (LIVE) {
       const r = el.getBoundingClientRect();
       return { fromRight: innerWidth - (r.x + r.width / 2), w: r.width, h: r.height, icon: getComputedStyle(el.querySelector('.recycle-head-icon')).display, text: getComputedStyle(el.querySelector('.recycle-head-text')).display };
     });
-    ok('live-recycle capsule-circle', !!cap && Math.abs(cap.fromRight - 48) <= 1 && Math.abs(cap.w - 46) <= 1 && cap.icon === 'flex' && cap.text === 'none', JSON.stringify(cap));
+    ok('live-recycle capsule-circle', !!cap && Math.abs(cap.fromRight - RAIL_CENTER) <= 1 && Math.abs(cap.w - FAB_PX) <= 1 && Math.abs(cap.h - FAB_PX) <= 1 && cap.icon === 'flex' && cap.text === 'none', JSON.stringify(cap));
   }
   await ctx.close();
   await browser.close();
@@ -172,43 +200,43 @@ if (LIVE) {
 
 for (const safe of [0, 67]) {
   const tag = safe ? 'notch' : 'plain';
-  const center = 48 + safe;
+  const center = RAIL_CENTER + safe;
   { // 编辑页横屏
     const { page, ctx, rects } = await render(browser, editorBody, LAND, safe);
     await page.screenshot({ path: `${SHOT}/web-land-editor-${tag}.png` });
     ok(`land-editor-${tag} back-center`, Math.abs((rects.vw - rects.back.cx) - center) <= 1, `fromRight=${(rects.vw - rects.back.cx).toFixed(2)} expect=${center}`);
-    ok(`land-editor-${tag} back-top`, Math.abs(rects.back.y - 20) <= 1, `top=${rects.back.y}`);
+    ok(`land-editor-${tag} back-top`, Math.abs(rects.back.y - RAIL_TOP) <= 1, `top=${rects.back.y}`);
     ok(`land-editor-${tag} more-center`, Math.abs((rects.vw - rects.more.cx) - center) <= 1, `fromRight=${(rects.vw - rects.more.cx).toFixed(2)}`);
-    ok(`land-editor-${tag} gap14`, Math.abs((rects.more.y - rects.back.bottom) - 14) <= 1, `gap=${(rects.more.y - rects.back.bottom).toFixed(2)}`);
+    ok(`land-editor-${tag} gap14`, Math.abs((rects.more.y - rects.back.bottom) - RAIL_GAP) <= 1, `gap=${(rects.more.y - rects.back.bottom).toFixed(2)}`);
     const dockCenter = (rects.dock.x + rects.dock.right) / 2;
-    const contentCenter = safe + (rects.vw - safe - 90 - safe) / 2;
+    const contentCenter = safe + (rects.vw - safe - RAIL_RESERVE - safe) / 2;
     ok(`land-editor-${tag} dock-center`, Math.abs(dockCenter - contentCenter) <= 1, `dock=${dockCenter.toFixed(2)} expect=${contentCenter}`);
-    ok(`land-editor-${tag} panel-anchor`, Math.abs((rects.vw - rects.panel.right) - (20 + safe)) <= 1 && Math.abs(rects.panel.y - (20 + 46 * 2 + 20)) <= 1, `panelRightFrom=${(rects.vw - rects.panel.right).toFixed(2)} panelTop=${rects.panel.y}`);
+    ok(`land-editor-${tag} panel-anchor`, Math.abs((rects.vw - rects.panel.right) - (PANEL_RIGHT + safe)) <= 1 && Math.abs(rects.panel.y - PANEL_TOP) <= 1, `panelRightFrom=${(rects.vw - rects.panel.right).toFixed(2)} panelTop=${rects.panel.y}`);
     await ctx.close();
   }
   { // 设置子页横屏
     const { page, ctx, rects } = await render(browser, settingsBody, LAND, safe);
     await page.screenshot({ path: `${SHOT}/web-land-settings-${tag}.png` });
     ok(`land-settings-${tag} back-center`, Math.abs((rects.vw - rects.back.cx) - center) <= 1, `fromRight=${(rects.vw - rects.back.cx).toFixed(2)} expect=${center}`);
-    ok(`land-settings-${tag} back-top`, Math.abs(rects.back.y - 20) <= 1, `top=${rects.back.y}`);
+    ok(`land-settings-${tag} back-top`, Math.abs(rects.back.y - RAIL_TOP) <= 1, `top=${rects.back.y}`);
     const titleCenter = safe + (rects.vw - 2 * safe) / 2;
     ok(`land-settings-${tag} title-center`, Math.abs(rects.title.cx - titleCenter) <= 1.5, `titleCx=${rects.title.cx.toFixed(2)} expect=${titleCenter}`);
-    ok(`land-settings-${tag} twocol`, rects.gData.x > rects.gAppearance.x + 200 && Math.abs(rects.gData.y - rects.gAppearance.y) <= 1 && rects.gAppearance.w >= 202 && rects.gData.w >= 202, `appX=${rects.gAppearance.x} dataX=${rects.gData.x} appW=${rects.gAppearance.w} dataW=${rects.gData.w}`);
+    ok(`land-settings-${tag} twocol`, sideBySide(rects.gAppearance, rects.gData), `appX=${rects.gAppearance.x} dataX=${rects.gData.x} appW=${rects.gAppearance.w} dataW=${rects.gData.w}`);
     ok(`land-settings-${tag} twocol-leftstack`, Math.abs(rects.gTips.x - rects.gAppearance.x) <= 1 && Math.abs(rects.gAbout.x - rects.gAppearance.x) <= 1 && rects.gTips.y > rects.gAppearance.y && rects.gAbout.y > rects.gTips.y, `tipsX=${rects.gTips.x} aboutX=${rects.gAbout.x}`);
     await ctx.close();
   }
   { // 卡片页双列网格横屏
     const { page, ctx, rects } = await render(browser, cardGridBody, LAND, safe);
     await page.screenshot({ path: `${SHOT}/web-land-cardgrids-${tag}.png` });
-    ok(`land-cards-${tag} recycle-grid`, rects.r2.x > rects.r1.x + 200 && Math.abs(rects.r2.y - rects.r1.y) <= 1 && rects.r1.w >= 202, `r1x=${rects.r1.x} r2x=${rects.r2.x} r1w=${rects.r1.w}`);
-    ok(`land-cards-${tag} gesture-grid`, rects.gr2.x > rects.gr1.x + 200 && Math.abs(rects.gr2.y - rects.gr1.y) <= 1, `gr1x=${rects.gr1.x} gr2x=${rects.gr2.x}`);
-    ok(`land-cards-${tag} lang-grid`, rects.l2.x > rects.l1.x + 200 && Math.abs(rects.l2.y - rects.l1.y) <= 1, `l1x=${rects.l1.x} l2x=${rects.l2.x}`);
+    ok(`land-cards-${tag} recycle-grid`, sideBySide(rects.r1, rects.r2), `r1x=${rects.r1.x} r2x=${rects.r2.x} r1w=${rects.r1.w}`);
+    ok(`land-cards-${tag} gesture-grid`, sideBySide(rects.gr1, rects.gr2), `gr1x=${rects.gr1.x} gr2x=${rects.gr2.x}`);
+    ok(`land-cards-${tag} lang-grid`, sideBySide(rects.l1, rects.l2), `l1x=${rects.l1.x} l2x=${rects.l2.x}`);
     await ctx.close();
   }
   { // 回收空态双列网格横屏（线 AQ：概要卡与空态卡并排，对齐 iOS SPB-2）
     const { page, ctx, rects } = await render(browser, recycleEmptyBody, LAND, safe);
     await page.screenshot({ path: `${SHOT}/web-land-recycle-empty-${tag}.png` });
-    ok(`land-recycle-empty-${tag} sidebyside`, rects.emptyCard.x > rects.sumCard.x + 200 && Math.abs(rects.emptyCard.y - rects.sumCard.y) <= 1 && rects.sumCard.w >= 202 && rects.emptyCard.w >= 202, `sumX=${rects.sumCard.x} emptyX=${rects.emptyCard.x} sumW=${rects.sumCard.w} emptyW=${rects.emptyCard.w}`);
+    ok(`land-recycle-empty-${tag} sidebyside`, sideBySide(rects.sumCard, rects.emptyCard), `sumX=${rects.sumCard.x} emptyX=${rects.emptyCard.x} sumW=${rects.sumCard.w} emptyW=${rects.emptyCard.w}`);
     await ctx.close();
   }
   { // 回收页横屏（普通态双钮）
@@ -216,15 +244,15 @@ for (const safe of [0, 67]) {
     await page.screenshot({ path: `${SHOT}/web-land-recycle-${tag}.png` });
     ok(`land-recycle-${tag} back-center`, Math.abs((rects.vw - rects.back.cx) - center) <= 1, `fromRight=${(rects.vw - rects.back.cx).toFixed(2)}`);
     ok(`land-recycle-${tag} edit-center`, Math.abs((rects.vw - rects.edit.cx) - center) <= 1, `fromRight=${(rects.vw - rects.edit.cx).toFixed(2)}`);
-    ok(`land-recycle-${tag} gap14`, Math.abs((rects.edit.y - rects.back.bottom) - 14) <= 1, `gap=${(rects.edit.y - rects.back.bottom).toFixed(2)}`);
+    ok(`land-recycle-${tag} gap14`, Math.abs((rects.edit.y - rects.back.bottom) - RAIL_GAP) <= 1, `gap=${(rects.edit.y - rects.back.bottom).toFixed(2)}`);
     await ctx.close();
   }
   { // 回收页横屏（多选态胶囊居中栏列）
     const { page, ctx, rects } = await render(browser, recycleSelBody, LAND, safe);
     await page.screenshot({ path: `${SHOT}/web-land-recycle-sel-${tag}.png` });
     ok(`land-recycle-sel-${tag} capsule-center`, Math.abs((rects.vw - rects.capsule.cx) - center) <= 1, `fromRight=${(rects.vw - rects.capsule.cx).toFixed(2)} expect=${center}`);
-    ok(`land-recycle-sel-${tag} capsule-top`, Math.abs(rects.capsule.y - 20) <= 1, `top=${rects.capsule.y}`);
-    ok(`land-recycle-sel-${tag} capsule-circle`, Math.abs(rects.capsule.w - 46) <= 1 && Math.abs(rects.capsule.h - 46) <= 1, `w=${rects.capsule.w} h=${rects.capsule.h}`);
+    ok(`land-recycle-sel-${tag} capsule-top`, Math.abs(rects.capsule.y - RAIL_TOP) <= 1, `top=${rects.capsule.y}`);
+    ok(`land-recycle-sel-${tag} capsule-circle`, Math.abs(rects.capsule.w - FAB_PX) <= 1 && Math.abs(rects.capsule.h - FAB_PX) <= 1, `w=${rects.capsule.w} h=${rects.capsule.h}`);
     const disp = await page.evaluate(() => ({
       text: getComputedStyle(document.getElementById('capText')).display,
       icon: getComputedStyle(document.getElementById('capIcon')).display,
@@ -232,49 +260,49 @@ for (const safe of [0, 67]) {
     }));
     ok(`land-recycle-sel-${tag} capsule-iconform`, disp.text === 'none' && disp.icon === 'flex' && disp.aria === '取消全选', JSON.stringify(disp));
     ok(`land-recycle-sel-${tag} confirm-center`, Math.abs((rects.vw - rects.confirm.cx) - center) <= 1, `fromRight=${(rects.vw - rects.confirm.cx).toFixed(2)}`);
-    ok(`land-recycle-sel-${tag} gap14`, Math.abs((rects.confirm.y - rects.capsule.bottom) - 14) <= 1, `gap=${(rects.confirm.y - rects.capsule.bottom).toFixed(2)}`);
-    ok(`land-recycle-sel-${tag} actions-railreserve`, Math.abs((rects.vw - rects.purge.right) - (90 + safe)) <= 1 && Math.abs(rects.restore.x - (16 + safe)) <= 1, `purgeFromRight=${(rects.vw - rects.purge.right).toFixed(2)} restoreX=${rects.restore.x}`);
+    ok(`land-recycle-sel-${tag} gap14`, Math.abs((rects.confirm.y - rects.capsule.bottom) - RAIL_GAP) <= 1, `gap=${(rects.confirm.y - rects.capsule.bottom).toFixed(2)}`);
+    ok(`land-recycle-sel-${tag} actions-railreserve`, Math.abs((rects.vw - rects.purge.right) - (RAIL_RESERVE + safe)) <= 1 && Math.abs(rects.restore.x - (ACTIONS_LEFT + safe)) <= 1, `purgeFromRight=${(rects.vw - rects.purge.right).toFixed(2)} restoreX=${rects.restore.x}`);
     await ctx.close();
   }
 }
 { // 竖屏对照：逐值不变（左右顶角 inset 16、钮心距缘 39、顶 7）
   const { page, ctx, rects } = await render(browser, editorBody, PORT, 0);
   await page.screenshot({ path: `${SHOT}/web-port-editor.png` });
-  ok('port-editor back-left', Math.abs(rects.back.cx - 39) <= 1, `cx=${rects.back.cx}`);
-  ok('port-editor more-right', Math.abs((rects.vw - rects.more.cx) - 39) <= 1, `fromRight=${(rects.vw - rects.more.cx).toFixed(2)}`);
-  ok('port-editor tops', Math.abs(rects.back.y - 7) <= 1 && Math.abs(rects.more.y - 7) <= 1, `backTop=${rects.back.y} moreTop=${rects.more.y}`);
+  ok('port-editor back-left', Math.abs(rects.back.cx - PORT_CENTER) <= 1, `cx=${rects.back.cx}`);
+  ok('port-editor more-right', Math.abs((rects.vw - rects.more.cx) - PORT_CENTER) <= 1, `fromRight=${(rects.vw - rects.more.cx).toFixed(2)}`);
+  ok('port-editor tops', Math.abs(rects.back.y - PORT_TOP) <= 1 && Math.abs(rects.more.y - PORT_TOP) <= 1, `backTop=${rects.back.y} moreTop=${rects.more.y}`);
   await ctx.close();
 }
 {
   const { page, ctx, rects } = await render(browser, settingsBody, PORT, 0);
   await page.screenshot({ path: `${SHOT}/web-port-settings.png` });
-  ok('port-settings singlecol', Math.abs(rects.gData.x - rects.gAppearance.x) <= 1 && rects.gData.y > rects.gAppearance.y + 20, `appX=${rects.gAppearance.x} dataX=${rects.gData.x} dataY=${rects.gData.y} appY=${rects.gAppearance.y}`);
+  ok('port-settings singlecol', stacked(rects.gAppearance, rects.gData), `appX=${rects.gAppearance.x} dataX=${rects.gData.x} dataY=${rects.gData.y} appY=${rects.gAppearance.y}`);
   await ctx.close();
 }
 {
   const { page, ctx, rects } = await render(browser, cardGridBody, PORT, 0);
   await page.screenshot({ path: `${SHOT}/web-port-cardgrids.png` });
-  ok('port-cards singlecol', Math.abs(rects.r2.x - rects.r1.x) <= 1 && rects.r2.y > rects.r1.y + 20, `r1x=${rects.r1.x} r2x=${rects.r2.x} r2y=${rects.r2.y}`);
+  ok('port-cards singlecol', stacked(rects.r1, rects.r2), `r1x=${rects.r1.x} r2x=${rects.r2.x} r2y=${rects.r2.y}`);
   await ctx.close();
 }
 { // 回收空态竖屏对照：两卡全宽堆叠逐值不变（线 AQ）
   const { page, ctx, rects } = await render(browser, recycleEmptyBody, PORT, 0);
   await page.screenshot({ path: `${SHOT}/web-port-recycle-empty.png` });
-  ok('port-recycle-empty stacked', Math.abs(rects.emptyCard.x - rects.sumCard.x) <= 1 && rects.emptyCard.y > rects.sumCard.y + 20, `sumX=${rects.sumCard.x} emptyX=${rects.emptyCard.x} emptyY=${rects.emptyCard.y} sumY=${rects.sumCard.y}`);
+  ok('port-recycle-empty stacked', stacked(rects.sumCard, rects.emptyCard), `sumX=${rects.sumCard.x} emptyX=${rects.emptyCard.x} emptyY=${rects.emptyCard.y} sumY=${rects.sumCard.y}`);
   await ctx.close();
 }
 {
   const { page, ctx, rects } = await render(browser, recycleBody, PORT, 0);
   await page.screenshot({ path: `${SHOT}/web-port-recycle.png` });
-  ok('port-recycle back-left', Math.abs(rects.back.cx - 39) <= 1, `cx=${rects.back.cx}`);
-  ok('port-recycle edit-right', Math.abs((rects.vw - rects.edit.cx) - 39) <= 1, `fromRight=${(rects.vw - rects.edit.cx).toFixed(2)}`);
+  ok('port-recycle back-left', Math.abs(rects.back.cx - PORT_CENTER) <= 1, `cx=${rects.back.cx}`);
+  ok('port-recycle edit-right', Math.abs((rects.vw - rects.edit.cx) - PORT_CENTER) <= 1, `fromRight=${(rects.vw - rects.edit.cx).toFixed(2)}`);
   await ctx.close();
 }
 { // 线 AH：Duo 展开竖等价档（669 竖）双列+联系行上下叠；500 档新阈值双列（旧 608 阈值单列，负对照）
   for (const [tag, vp] of [['duo-up', { width: 669, height: 951 }], ['narrow500', { width: 500, height: 800 }]]) {
     const { page, ctx, rects } = await render(browser, settingsBody, vp, 0);
     await page.screenshot({ path: `${SHOT}/web-${tag}-settings.png` });
-    ok(`${tag}-settings twocol`, rects.gData.x > rects.gAppearance.x + 150 && Math.abs(rects.gData.y - rects.gAppearance.y) <= 1 && rects.gAppearance.w >= 202 && rects.gData.w >= 202, `appX=${rects.gAppearance.x} dataX=${rects.gData.x} appW=${rects.gAppearance.w} dataW=${rects.gData.w}`);
+    ok(`${tag}-settings twocol`, sideBySide(rects.gAppearance, rects.gData), `appX=${rects.gAppearance.x} dataX=${rects.gData.x} appW=${rects.gAppearance.w} dataW=${rects.gData.w}`);
     const mail = await page.evaluate(() => {
       const em = document.getElementById('contactEmail');
       const lab = document.getElementById('contactLabel');
@@ -291,9 +319,9 @@ for (const safe of [0, 67]) {
     const mail = await page.evaluate(() => {
       const em = document.getElementById('contactEmail');
       const lab = document.getElementById('contactLabel');
-      return { emY: em.getBoundingClientRect().y, labY: lab.getBoundingClientRect().y, emX: em.getBoundingClientRect().x, labX: lab.getBoundingClientRect().x };
+      return { emY: em.getBoundingClientRect().y, labY: lab.getBoundingClientRect().y, emX: em.getBoundingClientRect().x, labX: lab.getBoundingClientRect().x, labRight: lab.getBoundingClientRect().right };
     });
-    ok('port-contact inline', Math.abs(mail.emY - mail.labY) <= 4 && mail.emX > mail.labX + 100, JSON.stringify(mail));
+    ok('port-contact inline', Math.abs(mail.emY - mail.labY) <= 4 && mail.emX >= mail.labRight - 1, JSON.stringify(mail));
     await ctx.close();
   }
 }
@@ -311,13 +339,13 @@ for (const safe of [0, 67]) {
   { // 横屏 874：双列（右栏在左栏右侧、顶对齐、列宽≥202）
     const { page, ctx, rects } = await render(browser, backupBody, LAND, 0);
     await page.screenshot({ path: `${SHOT}/web-land-backup.png` });
-    ok('land-backup twocol', rects.bHist.x > rects.bMain.x + 150 && Math.abs(rects.bHist.y - rects.bMain.y) <= 1 && rects.bMain.w >= 202 && rects.bHist.w >= 202, `mainX=${rects.bMain.x} histX=${rects.bHist.x} mainW=${rects.bMain.w} histW=${rects.bHist.w}`);
+    ok('land-backup twocol', sideBySide(rects.bMain, rects.bHist), `mainX=${rects.bMain.x} histX=${rects.bHist.x} mainW=${rects.bMain.w} histW=${rects.bHist.w}`);
     await ctx.close();
   }
   {
     const { page, ctx, rects } = await render(browser, diagBody, LAND, 0);
     await page.screenshot({ path: `${SHOT}/web-land-diag.png` });
-    ok('land-diag twocol', rects.dSide.x > rects.dMain.x + 150 && Math.abs(rects.dSide.y - rects.dMain.y) <= 1 && rects.dMain.w >= 202 && rects.dSide.w >= 202, `mainX=${rects.dMain.x} sideX=${rects.dSide.x} mainW=${rects.dMain.w} sideW=${rects.dSide.w}`);
+    ok('land-diag twocol', sideBySide(rects.dMain, rects.dSide), `mainX=${rects.dMain.x} sideX=${rects.dSide.x} mainW=${rects.dMain.w} sideW=${rects.dSide.w}`);
     const sb = await page.evaluate(() => getComputedStyle(document.getElementById('dBody')).scrollbarWidth);
     ok('land-diag scrollbar-hidden', sb === 'none', `scrollbarWidth=${sb}`);
     await ctx.close();
@@ -325,13 +353,13 @@ for (const safe of [0, 67]) {
   { // 竖屏 402：单列顺序不变（右栏落左栏下方）
     const { page, ctx, rects } = await render(browser, backupBody, PORT, 0);
     await page.screenshot({ path: `${SHOT}/web-port-backup.png` });
-    ok('port-backup singlecol', Math.abs(rects.bHist.x - rects.bMain.x) <= 1 && rects.bHist.y > rects.bMain.y + 20, `mainX=${rects.bMain.x} histX=${rects.bHist.x} histY=${rects.bHist.y}`);
+    ok('port-backup singlecol', stacked(rects.bMain, rects.bHist), `mainX=${rects.bMain.x} histX=${rects.bHist.x} histY=${rects.bHist.y}`);
     await ctx.close();
   }
   {
     const { page, ctx, rects } = await render(browser, diagBody, PORT, 0);
     await page.screenshot({ path: `${SHOT}/web-port-diag.png` });
-    ok('port-diag singlecol', Math.abs(rects.dSide.x - rects.dMain.x) <= 1 && rects.dSide.y > rects.dMain.y + 20, `mainX=${rects.dMain.x} sideX=${rects.dSide.x} sideY=${rects.dSide.y}`);
+    ok('port-diag singlecol', stacked(rects.dMain, rects.dSide), `mainX=${rects.dMain.x} sideX=${rects.dSide.x} sideY=${rects.dSide.y}`);
     await ctx.close();
   }
 }

@@ -255,7 +255,7 @@ extension EditorModel {
                 // 四段可由 Diag 完整读出。
                 DiagLog.shared.log(.info,
                     "DRAG commit from=\(from) "
-                    + "to=\(to) cross=\(cross)")
+                    + "to=\(to) cross=\(cross)" + " src=editor-drag")
             }
             scheduleSave()
         }

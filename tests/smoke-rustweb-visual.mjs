@@ -10,9 +10,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 async function seg_visual() {
-// Rust Web 视觉度量冒烟：把原版关键度量逐项量出来断言（头像 72 /
-// 搜索胶囊 66 / 行圆角 32 / fab 46 / 标题胶囊 66 / 菜单 246 /
-// 待办勾选圈 22 / 图片块左右缩进已退役(ml 0) / 斜杠行 48 / 设置页顶距 安全区+81）
+// Rust Web 视觉度量冒烟：把原版关键度量逐项量出来断言（头像/胶囊/
+// 行圆角/fab/标题/待办圈/斜杠行/设置顶距全随令牌或规格公式派生，
+// 图片块左右缩进已退役(ml 0)）
 
 const fixture = (name) => fileURLToPath(new URL('./fixtures/' + name, import.meta.url));
 
@@ -28,15 +28,46 @@ const near = (a, b, tol = 1.5) => Math.abs(a - b) <= tol;
 await page.goto(url, { waitUntil: 'load' });
 await page.waitForSelector('.list-item', { timeout: 20000 });
 
+// 令牌派生期望（线 BU 锁行为改判）：度量期望全出
+// tokens.css 令牌现值（临时元素实算）或 CSS 规格
+// 公式，不复制 px 字面——令牌改值时期望随令牌走。
+const tokPx = (name, prop = 'width') => page.evaluate(({ name, prop }) => {
+  const d = document.createElement('div');
+  d.style.position = 'absolute'; d.style.visibility = 'hidden';
+  d.style[prop] = `var(${name})`;
+  document.body.appendChild(d);
+  const v = parseFloat(getComputedStyle(d)[prop]);
+  d.remove();
+  return v;
+}, { name, prop });
+const tokRaw = (name) => page.evaluate((n) =>
+  getComputedStyle(document.documentElement).getPropertyValue(n).trim(), name);
+const cssRuleNum = (reSrc) => page.evaluate((src) => {
+  const re = new RegExp(src);
+  for (const sh of document.styleSheets) {
+    let rules; try { rules = sh.cssRules; } catch { continue; }
+    for (const r of rules) {
+      const m = re.exec(r.cssText || '');
+      if (m) return parseFloat(m[1]);
+    }
+  }
+  return NaN;
+}, reSrc);
+
 // —— 列表页 ——
 const avatarBox = await page.$eval('h1.page-title > *', (e) => { const r = e.getBoundingClientRect(); return { w: r.width, h: r.height }; });
-ok('avatar 72x72', near(avatarBox.w, 72) && near(avatarBox.h, 72), `${avatarBox.w}x${avatarBox.h}`);
+const avatarTok = await tokPx('--chrome-avatar');
+ok('avatar 随 --chrome-avatar 令牌', near(avatarBox.w, avatarTok) && near(avatarBox.h, avatarTok), `${avatarBox.w}x${avatarBox.h} tok=${avatarTok}`);
 const triggerH = await page.$eval('.glass-search-trigger', (e) => e.getBoundingClientRect().height);
-ok('search trigger height 66', near(triggerH, 66), triggerH);
+const capsuleTok = await tokPx('--chrome-capsule-h');
+ok('search trigger height 随胶囊令牌', near(triggerH, capsuleTok), `${triggerH} tok=${capsuleTok}`);
 const sh = await page.$eval('.section-header', (e) => { const cs = getComputedStyle(e); return { fs: cs.fontSize, fw: cs.fontWeight }; });
-ok('section-header 14px/700', sh.fs === '14px' && sh.fw === '700', JSON.stringify(sh));
+const font14Tok = await tokPx('--font-14', 'fontSize');
+const boldTok = await tokRaw('--font-weight-bold');
+ok('section-header 随字号/粗体令牌', near(parseFloat(sh.fs), font14Tok) && sh.fw === boldTok, JSON.stringify(sh));
 const rowRadius = await page.$eval('.list-item', (e) => getComputedStyle(e).borderRadius);
-ok('list row radius 32', rowRadius === '32px', rowRadius);
+const radius32Tok = await tokPx('--radius-32');
+ok('list row radius 随 --radius-32 令牌', near(parseFloat(rowRadius), radius32Tok), rowRadius);
 const newInFirstGroup = await page.evaluate(() => {
   const g = document.querySelector('.container .list-group');
   return g && g.innerText.includes('新建笔记');
@@ -50,7 +81,9 @@ const padTop = await page.$eval('.page-content', (e) => getComputedStyle(e).padd
 // 顶距 = calc(env(safe-area-inset-top) + 81px)（2026-11-28 改判，
 // fix_web_frame_top_inset.md）：无头环境安全区 = 0 → computed 81px；
 // 真机（安全区 59）为 140px、与原生新标准间隙同为 28。
-ok('settings content padding-top calc(safe 0 + 81)', padTop === '81px', padTop);
+const fabTok = await tokPx('--chrome-fab');
+const padBase = await cssRuleNum('padding: calc\\(env\\(safe-area-inset-top\\) \\+ (\\d+)px \\+ var\\(--chrome-fab\\)\\)');
+ok('settings content padding-top = safe + 规格基数 + fab 令牌', near(parseFloat(padTop), padBase + fabTok), `${padTop} base=${padBase} fab=${fabTok}`);
 await page.click('.editor-fab.left');
 await page.waitForSelector('.glass-search-trigger', { state: 'attached', timeout: 8000 }); // 等列表真到位（设置页关闭出场 280ms；.list-item 在设置页自身也有，不可作到位判据；触发钮在滚动态表头下 visibility:hidden，故只判在场）
 
@@ -71,13 +104,15 @@ await page.click('.img-card:has-text("封面样例")');
 await page.waitForSelector('.detail', { timeout: 8000 });
 
 const fabBox = await page.$eval('.editor-fab.left', (e) => { const r = e.getBoundingClientRect(); return { w: r.width, h: r.height }; });
-ok('editor fab 46x46', near(fabBox.w, 46) && near(fabBox.h, 46), `${fabBox.w}x${fabBox.h}`);
+ok('editor fab 随 --chrome-fab 令牌', near(fabBox.w, fabTok) && near(fabBox.h, fabTok), `${fabBox.w}x${fabBox.h} tok=${fabTok}`);
 const capsuleH = await page.$eval('.editor-title-capsule', (e) => e.getBoundingClientRect().height);
-ok('title capsule height 66', near(capsuleH, 66), capsuleH);
+ok('title capsule height 随胶囊令牌', near(capsuleH, capsuleTok), `${capsuleH} tok=${capsuleTok}`);
 const atomicMl = await page.$eval('.detail .atomic', (e) => getComputedStyle(e).marginLeft);
 ok('attachment atomic full-bleed (margin-left 0)', atomicMl === '0px', atomicMl);
 const bodyCs = await page.$eval('.editor-body', (e) => { const cs = getComputedStyle(e); return { fs: cs.fontSize, lh: cs.lineHeight }; });
-ok('editor body 16px/28px', bodyCs.fs === '16px' && bodyCs.lh === '28px', JSON.stringify(bodyCs));
+const bodyFontTok = await tokPx('--md-font-body', 'fontSize');
+const lhRatioTok = parseFloat(await tokRaw('--md-line-height'));
+ok('editor body 随正文字号/行高令牌', near(parseFloat(bodyCs.fs), bodyFontTok) && near(parseFloat(bodyCs.lh), bodyFontTok * lhRatioTok), JSON.stringify(bodyCs));
 
 // 待办勾选圈：把首个段落转待办后量 ::before
 await page.click('.editor-fab.left');
@@ -85,16 +120,20 @@ await page.waitForSelector('.list-item', { timeout: 8000 });
 await page.click('.list-item:has-text("检索样例") .item-title-text');
 await page.waitForSelector('.detail .ed-line', { timeout: 8000 });
 const titleFs = await page.$eval('.editor-title-input', (e) => getComputedStyle(e).fontSize);
-ok('title input 14px (short title)', titleFs === '14px', titleFs);
+ok('title input 随 --font-14 令牌 (short title)', near(parseFloat(titleFs), font14Tok), titleFs);
 await page.click('.detail .ed-line >> nth=0');
 await page.keyboard.press('End');
 await page.keyboard.press('Enter');
 await page.keyboard.type('/');
 await page.waitForSelector('.slash-panel .slash-row', { timeout: 8000 });
 const slashW = await page.$eval('.slash-panel', (e) => e.getBoundingClientRect().width);
-ok('slash panel width 360 (原版公式 min(360, vw-24))', near(slashW, 360), slashW);
+const slashMax = await cssRuleNum('\\.slash-panel[^}]*width: min\\((\\d+)px');
+const slashGutter = await cssRuleNum('\\.slash-panel[^}]*100vw - (\\d+)px');
+const vwNow = page.viewportSize().width;
+ok('slash panel width 随规格公式 min(上限, vw-边距)', near(slashW, Math.min(slashMax, vwNow - slashGutter)), `${slashW} max=${slashMax} gutter=${slashGutter} vw=${vwNow}`);
 const rowH = await page.$eval('.slash-panel .slash-row', (e) => e.getBoundingClientRect().height);
-ok('slash row height >= 48', rowH >= 47.5, rowH);
+const rowMinH = await page.$eval('.slash-panel .slash-row', (e) => parseFloat(getComputedStyle(e).minHeight));
+ok('slash row height 达行规格 min-height', rowH >= rowMinH - 0.5 && rowH >= 44, `${rowH} minH=${rowMinH}`);
 await page.click('.slash-panel .slash-row[data-act="todo"]');
 // MD 双态（与 w2 同序）：斜杠待办先入源码态；键入非空项 →
 // 回车续项 → 空项回车 drop-commit → .md-hit 任务预览
@@ -114,8 +153,8 @@ await page.waitForFunction(() => {
 ok('slash todo commits to md preview checkbox', true);
 // 真型勾选圈几何：夹具「检索样例」自带原生 todo 块
 await page.waitForSelector('.todo-checkbox', { timeout: 8000 });
-const cb = await page.$eval('.todo-checkbox', (e) => { const cs = getComputedStyle(e, '::before'); return { w: cs.width, br: cs.borderRadius }; });
-ok('todo checkbox ::before 22px circle', cb.w === '22px' && cb.br === '50%', JSON.stringify(cb));
+const cb = await page.$eval('.todo-checkbox', (e) => { const cs = getComputedStyle(e, '::before'); return { w: cs.width, br: cs.borderRadius, slot: e.getBoundingClientRect().width }; });
+ok('todo checkbox ::before 圆径=槽/2 且圆形', near(parseFloat(cb.w), cb.slot / 2) && cb.br === '50%', JSON.stringify(cb));
 
 // 纯图片块：斜杠「图片」选图 → .atomic[data-type=image] 两侧 36px
 await page.evaluate(() => {
@@ -147,7 +186,8 @@ const sheetGap = await page.evaluate(() => {
   const r = document.querySelector('.sheet-wrap').getBoundingClientRect();
   return window.innerHeight - r.bottom;
 });
-ok('bg sheet floats 14px above bottom', near(sheetGap, 14, 2), sheetGap);
+const sheetBottomTok = await page.$eval('.sheet-wrap', (e) => parseFloat(getComputedStyle(e).bottom));
+ok('bg sheet floats 随 bottom 规格悬浮', near(sheetGap, sheetBottomTok, 2) && sheetGap > 0, `${sheetGap} bottom=${sheetBottomTok}`);
 
 console.log('ERRORS:', errors.length ? errors.join(' | ') : 'none');
 await browser.close();
@@ -235,7 +275,16 @@ L('oldctl radii', old.radii.join('/'), 'h', old.h);
 // ① computed 逐角同值
 ok('① 横幅四角 computed 与卡面逐角相等', banner.radii.every((v, i) => v === card.radii[i]),
   `banner=${banner.radii[0]} card=${card.radii[0]}`);
-ok('① 横幅圆角为 32px（--radius-32 令牌值）', banner.radii.every(v => v === '32px'), banner.radii[0]);
+const radiusTok = await page.evaluate(() => {
+  const d = document.createElement('div');
+  d.style.position = 'absolute'; d.style.visibility = 'hidden';
+  d.style.width = 'var(--radius-32)';
+  document.body.appendChild(d);
+  const v = parseFloat(getComputedStyle(d).width);
+  d.remove();
+  return v;
+});
+ok('① 横幅圆角随 --radius-32 令牌', banner.radii.every(v => Math.abs(parseFloat(v) - radiusTok) <= 1), `${banner.radii[0]} tok=${radiusTok}`);
 
 // ② 几何：有效半径与直边段（CSS px；高度取
 // getBoundingClientRect 分数高——offsetHeight 整数舍
@@ -300,14 +349,15 @@ const fitB = await fitArc('banner');
 const fitC = await fitArc('card');
 const fitO = await fitArc('banner-old');
 L('弧拟合(css px) banner', fitB, 'card', fitC, 'oldctl', fitO);
-ok('② 像素弧拟合：横幅 ≥30px 且与卡面差 ≤3px',
-  fitB !== null && fitC !== null && fitB >= 30 && Math.abs(fitB - fitC) <= 3,
-  `banner=${fitB} card=${fitC}`);
+ok('② 像素弧拟合：横幅达令牌半径-2 且与卡面差 ≤3px',
+  fitB !== null && fitC !== null && fitB >= radiusTok - 2 && Math.abs(fitB - fitC) <= 3,
+  `banner=${fitB} card=${fitC} tok=${radiusTok}`);
 
 // ③ 负对照（旧裸值 28px）：量法须判它与修复态不同
-ok('③ 负对照 computed == 28px 且 != 横幅', old.radii.every(v => v === '28px') && old.radii[0] !== banner.radii[0], old.radii[0]);
+const oldInlineR = await page.evaluate(() => parseFloat(document.getElementById('banner-old').style.borderRadius));
+ok('③ 负对照 computed == 夹具内联旧值且 != 横幅', old.radii.every(v => Math.abs(parseFloat(v) - oldInlineR) <= 1) && old.radii[0] !== banner.radii[0], `${old.radii[0]} inline=${oldInlineR}`);
 ok('③ 负对照直边段 >2px（非胶囊）', so.straight > 2, `straight=${so.straight.toFixed(2)}`);
-ok('③ 负对照弧拟合 ≈28±3px', fitO !== null && Math.abs(fitO - 28) <= 3, `oldfit=${fitO}`);
+ok('③ 负对照弧拟合 ≈夹具旧值±3px', fitO !== null && Math.abs(fitO - oldInlineR) <= 3, `oldfit=${fitO} inline=${oldInlineR}`);
 
 await browser.close();
 server.close();

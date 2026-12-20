@@ -55,6 +55,15 @@ const txOf = async () => card().evaluate((el) => {
   const m = /matrix\(1, 0, 0, 1, (-?[\d.]+),/.exec(getComputedStyle(el).transform || '');
   return m ? parseFloat(m[1]) : null;
 });
+// 揭示宽派生（线 BU 锁行为改判）：开启位移恒等于
+// 动作层实测宽（.swipe-actions 盒宽），不复制
+// CSS 字面——动作层改宽时期望随实测走。
+const revealW = async () => row().locator('.swipe-actions')
+  .evaluate((el) => el.getBoundingClientRect().width);
+const expectOpen = async (label) => {
+  const tx = await txOf(); const w = await revealW();
+  ok(label, tx !== null && Math.abs(tx + w) <= 1, `tx=${tx} reveal=${w}`);
+};
 
 // 鼠标左滑：按下 → 步进左移 → 抬起（尾随 click 由浏览器派发）
 const mouseSwipeLeft = async () => {
@@ -63,7 +72,8 @@ const mouseSwipeLeft = async () => {
   const sx = box.x + box.width - 40;
   await page.mouse.move(sx, cy);
   await page.mouse.down();
-  for (let dx = -20; dx >= -170; dx -= 15) {
+  const target = -((await revealW()) + 20);
+  for (let dx = -20; dx >= target; dx -= 15) {
     await page.mouse.move(sx + dx, cy);
     await page.waitForTimeout(30);
   }
@@ -82,7 +92,7 @@ const mouseTap = async () => {
 
 // ① 鼠标左滑 → 动作层保持
 await mouseSwipeLeft();
-ok('① 左滑后动作层保持开启（tx=-168）', (await txOf()) === -168, `tx=${await txOf()}`);
+await expectOpen('① 左滑后动作层保持开启（tx=-揭示宽）');
 ok('① 删除钮可点（pointer-events=auto）',
    (await row().locator('.act-del').evaluate((el) => getComputedStyle(el).pointerEvents)) === 'auto');
 ok('① 置顶钮可点（pointer-events=auto）',
@@ -99,7 +109,7 @@ ok('② 点置顶钮后置顶态翻转', (await pinDots()) === (pinBefore === 1 
 ok('② Diag 记 row pin tap', await diagHas('row pin tap'));
 ok('② 动作后动作层收起（tx=0）', (await txOf()) === 0, `tx=${await txOf()}`);
 await mouseSwipeLeft();
-ok('② 再左滑仍保持开启', (await txOf()) === -168, `tx=${await txOf()}`);
+await expectOpen('② 再左滑仍保持开启');
 await row().locator('.act-pin').click();
 await page.waitForTimeout(800);
 ok('② 再点置顶钮翻转回初始态', (await pinDots()) === pinBefore,
@@ -107,7 +117,7 @@ ok('② 再点置顶钮翻转回初始态', (await pinDots()) === pinBefore,
 
 // ③ 鼠标左滑 → 删除 → 撤销恢复
 await mouseSwipeLeft();
-ok('③ 左滑后动作层保持开启', (await txOf()) === -168, `tx=${await txOf()}`);
+await expectOpen('③ 左滑后动作层保持开启');
 await row().locator('.act-del').click();
 await page.waitForTimeout(800);
 ok('③ 软删 toast 出现', (await page.locator('.backup-toast.has-action').count()) === 1);
@@ -128,7 +138,7 @@ ok('④ 返回列表', (await row().count()) === 1);
 
 // ⑤ 开启态普通点按只收起
 await mouseSwipeLeft();
-ok('⑤ 左滑后动作层保持开启', (await txOf()) === -168, `tx=${await txOf()}`);
+await expectOpen('⑤ 左滑后动作层保持开启');
 await mouseTap();
 ok('⑤ 开启态点按收起动作层（tx=0）', (await txOf()) === 0, `tx=${await txOf()}`);
 ok('⑤ 未打开备忘（仍在列表）', (await page.locator('#editor-root').count()) === 0

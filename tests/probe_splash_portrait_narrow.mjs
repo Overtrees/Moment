@@ -37,7 +37,9 @@ async function measure(viewport, hasTouch, shot) {
   const box = await page.evaluate(() => {
     const el = document.querySelector('#mn-splash-static .mn-splash-art');
     const r = el.getBoundingClientRect();
+    const vb = el.viewBox && el.viewBox.baseVal;
     return { x: r.x, y: r.y, w: r.width, h: r.height,
+             aspect: vb && vb.height ? vb.width / vb.height : null,
              coarse: matchMedia('(pointer: coarse)').matches };
   });
   await page.screenshot({ path: path.join(SHOTS, shot) });
@@ -45,18 +47,25 @@ async function measure(viewport, hasTouch, shot) {
   return box;
 }
 
-const narrow = await measure({ width: 852, height: 393 }, true, 'web-narrow-landscape.png');
-const expectW = 393;
-ok('窄横屏竖画幅', Math.abs(narrow.w - expectW) < 2 && Math.abs(narrow.h - 393 * 2556 / 1179) < 2,
-   `art=${narrow.w.toFixed(1)}x${narrow.h} expectW=${expectW.toFixed(1)} coarse=${narrow.coarse}`);
-ok('窄横屏居中', Math.abs(narrow.x + narrow.w / 2 - 426) < 2, `cx=${(narrow.x + narrow.w / 2).toFixed(1)}`);
+// 期望由视口夹具 + 背板 viewBox 画幅比派生（线 BU
+// 锁行为改判）：窄横屏竖画幅宽=视口高、高=宽/画幅
+// 比、中心=视口中心；全幅面=视口尺寸。
+const NARROW = { width: 852, height: 393 };
+const LARGE = { width: 1180, height: 820 };
+const PORTRAIT = { width: NARROW.height, height: NARROW.width };
+const narrow = await measure(NARROW, true, 'web-narrow-landscape.png');
+const expectW = NARROW.height;
+const expectH = narrow.aspect ? expectW / narrow.aspect : NaN;
+ok('窄横屏竖画幅', Math.abs(narrow.w - expectW) < 2 && Math.abs(narrow.h - expectH) < 2,
+   `art=${narrow.w.toFixed(1)}x${narrow.h} expect=${expectW.toFixed(1)}x${expectH.toFixed(1)} coarse=${narrow.coarse}`);
+ok('窄横屏居中', Math.abs(narrow.x + narrow.w / 2 - NARROW.width / 2) < 2, `cx=${(narrow.x + narrow.w / 2).toFixed(1)}`);
 
-const large = await measure({ width: 1180, height: 820 }, true, 'web-large-landscape.png');
-ok('大屏全幅不受影响', Math.abs(large.w - 1180) < 2 && Math.abs(large.h - 820) < 2,
+const large = await measure(LARGE, true, 'web-large-landscape.png');
+ok('大屏全幅不受影响', Math.abs(large.w - LARGE.width) < 2 && Math.abs(large.h - LARGE.height) < 2,
    `art=${large.w}x${large.h}`);
 
-const portrait = await measure({ width: 393, height: 852 }, true, 'web-narrow-portrait.png');
-ok('窄竖屏全幅', Math.abs(portrait.w - 393) < 2 && Math.abs(portrait.h - 852) < 2,
+const portrait = await measure(PORTRAIT, true, 'web-narrow-portrait.png');
+ok('窄竖屏全幅', Math.abs(portrait.w - PORTRAIT.width) < 2 && Math.abs(portrait.h - PORTRAIT.height) < 2,
    `art=${portrait.w}x${portrait.h}`);
 
 await browser.close();

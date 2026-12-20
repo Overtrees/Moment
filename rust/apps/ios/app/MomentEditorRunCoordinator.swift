@@ -294,7 +294,7 @@ final class RunCoordinator: NSObject,
                    forBlockId: eid)?.block,
                ed.mdKind(for: block) != "none" {
                 DiagLog.shared.log(.info,
-                    "EDIT md leave \(eid)")
+                    "EDIT md leave \(eid)" + " src=editor-run")
             }
             ed.endEditingToPreview(eid)
         }
@@ -787,7 +787,7 @@ final class RunCoordinator: NSObject,
                         DiagLog.shared.log(.info,
                             "EDIT md leave \(prev) "
                             + "via=commit-other-block "
-                            + "to=\(caret.block.id)")
+                            + "to=\(caret.block.id)" + " src=editor-run")
                     }
                 }
                 // MD段→他段转移延后一拍+落焦意图

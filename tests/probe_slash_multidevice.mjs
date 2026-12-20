@@ -290,10 +290,14 @@ function measure() {
       const cb = todo.querySelector('.todo-checkbox');
       const tx = todo.querySelector('.todo-text');
       const before = cb ? getComputedStyle(cb, '::before') : null;
+      const rcs = getComputedStyle(todo);
       todoGeo = { rowW: Math.round(tr.width), rowH: Math.round(tr.height),
         slot: cb ? Math.round(cb.getBoundingClientRect().width) : 0,
+        slotH: cb ? Math.round(cb.getBoundingClientRect().height) : 0,
         circle: before ? parseFloat(before.width) : 0,
-        textOff: tx ? Math.round(tx.getBoundingClientRect().x - tr.x) : 0 };
+        textOff: tx ? Math.round(tx.getBoundingClientRect().x - tr.x) : 0,
+        specPadL: parseFloat(rcs.paddingLeft), specGap: parseFloat(rcs.columnGap),
+        specMinH: parseFloat(rcs.minHeight) };
     }
     return {
       vw: innerWidth, vh: innerHeight,
@@ -435,8 +439,8 @@ async function runSize(tag, w, h, expectWide, expectIndep) {
     chk.ok(`${tag} 卡 ${id} 在场入栏`, !!c && c.inCol && c.h > 0, JSON.stringify(c));
   }
   const tg = m.todoGeo;
-  chk.ok(`${tag} 待办几何 圆22/槽44/文起点62`,
-    !!tg && tg.circle === 22 && tg.slot === 44 && Math.abs(tg.textOff - 62) <= 1,
+  chk.ok(`${tag} 待办几何规格派生（圆=槽/2、文起点=内距+槽+gap）`,
+    !!tg && Math.abs(tg.circle - tg.slot / 2) <= 1 && tg.slot >= 44 && Math.abs(tg.slot - tg.slotH) <= 1 && Math.abs(tg.textOff - (tg.specPadL + tg.slot + tg.specGap)) <= 1,
     JSON.stringify(tg));
   await editboxCheck(tag, SEL.heading1, 'heading1');
   const rec = matrix[matrix.length - 1];
