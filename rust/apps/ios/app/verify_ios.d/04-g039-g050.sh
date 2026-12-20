@@ -1237,7 +1237,8 @@ else
 fi
 # U4b-4 矩阵对应：EDT-14 行已回写 undo_redo_roundtrip 已覆盖（矩阵维护纪律：场景增删先改矩阵）。
 # 沿革：矩阵 2026-12-02 随文档归档批移入 docs/archive/selftest/，
-MATRIX=../../../../docs/archive/selftest/plan_selftest_coverage.md
+# 2026-12-20 线 BD 主题合并删矩阵全集、登记行恢复入 selftest.md 登记节（线 BH）。
+MATRIX=../../../../docs/archive/selftest.md
 if grep 'EDT-14' "$MATRIX" | grep -q 'undo_redo_roundtrip' \
    && grep 'EDT-14' "$MATRIX" | grep -q '已覆盖'; then
   ok "U4b-4 矩阵 EDT-14 行与场景对应（已覆盖回写）"
