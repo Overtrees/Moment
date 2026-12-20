@@ -39,10 +39,8 @@ extension ListView {
                 deadline: .now() + 2.5) {
                 switch scene {
                 case "editor-mix", "readme-studio":
-                    if let m = library.memos.first(
-                        where: { $0.id == (scene == "readme-studio" ? "demo_studio" : "demo_mix") }) {
-                        openMemo(m)
-                    }
+                    openReadmeStudioScene(
+                        id: scene == "readme-studio" ? "demo_studio" : "demo_mix")
                 case "headings", "caret-blank":
                     openVerifyScene(scene)
                 case "home-many": openHomeManyScene()

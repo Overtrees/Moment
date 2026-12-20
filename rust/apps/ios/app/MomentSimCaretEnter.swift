@@ -737,6 +737,20 @@ extension ListView {
         }
     }
 
+    // README 编辑景（线 BN）：打开种子篇；Duo 展开
+    // 首推可能被布局重建吞，认 currentEditor 重试。
+    func openReadmeStudioScene(id: String, tries: Int = 8) {
+        guard let m = library.memos.first(
+            where: { $0.id == id }) else { return }
+        if nav.editorHost.currentEditor == nil { openMemo(m) }
+        guard tries > 0 else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+            if self.nav.editorHost.currentEditor == nil {
+                self.openReadmeStudioScene(id: id, tries: tries - 1)
+            }
+        }
+    }
+
     // README 导出景（线 BN）：以种子《阳台小花园
     // 手记》为底打开新版 MD 导出子面板，截图作
     // README 门面图；高保真+WebP 与 BA 景同口径。

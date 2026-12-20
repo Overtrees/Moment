@@ -52,8 +52,10 @@ extension SimScene {
         case "launch-underlay-top":
             return 10
         case "first-line-enter", "audit-plain",
-             "audit-md-mix", "audit-md-lift", "readme-studio":
+             "audit-md-mix", "audit-md-lift":
             return 6
+        case "readme-studio":
+            return 16
         case "measure-kb":
             return 9
         case "measure-formula-light":
