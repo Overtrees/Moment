@@ -85,7 +85,7 @@ iOS 第三、四章）；入口：构建
 
 > 本节核对：2026-12-20
 
-- **iOS**：main 构建版本 1.4.0/191；1.4.1/192 已交付、真机终判收口（`release/1.4.1`）；193（1.4.2）出包中（含 AW 六修复、AY 意图多语、BA 导出面板、BH spike 退役）。出包账见 `docs/reports/v1.4.md`。
+- **iOS**：现行包 1.4.0/191（main 构建版本）；1.4.1/192 已交付、真机终判收口（`release/1.4.1`）；193（1.4.2）出包中（含 AW 六修复、AY 意图多语、BA 导出面板、BH spike 退役）。出包账见 `docs/reports/v1.4.md`。
 - **Web**：生产戳 `62e4449dcc`，verify_live 全等、deploy 档 40/40。部署账见 `CHANGELOG.md` 与 v1.4 线 AZ 条目。
 - **定案正文**：导出/网格/Duo 见 `DESIGN.md` 一、五；存储（纯 SQLite 默认、IDB 降级救援）见 `ARCHITECTURE.md` 三；天气、开屏根色、无痕会话均已上线，口径见对应真源文档。
 
