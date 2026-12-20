@@ -24,16 +24,6 @@ Paste a music link and it becomes a card — the first of many small, thoughtful
 
 > Moment comes in two versions: the **Web app** ([canopies-moment.pages.dev](https://canopies-moment.pages.dev) — nothing to install) and a **native iOS app** for iPhone / iPad (iOS 17 and later).
 
-**本文目录 (Contents)**:
-
-- [What problem does it solve?](#what-problem-does-it-solve)
-- [Start here](#start-here)
-- [Features you'll use daily](#features-youll-use-daily)
-- [How it differs from typical note apps](#how-it-differs-from-typical-note-apps)
-- [Screenshots](#screenshots)
-- [Privacy](#privacy)
-- [For developers](#for-developers)
-
 ## What problem does it solve?
 
 - 🚇 An idea hits you on the subway and you want it down *now*
@@ -112,8 +102,6 @@ $$
 ---
 
 ## Screenshots
-
-Captured on 2026-12-20: Web from the production build (`62e4449dcc`), iOS from the current build on the iOS 27.2 simulator. The editor shows the same seed note, “阳台小花园手记” (Balcony Garden Journal), in every group. The Settings and Music card shots are carried over from the previous set.
 
 <details>
 <summary>Web (7 scenes)</summary>
