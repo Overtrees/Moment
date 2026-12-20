@@ -751,7 +751,10 @@ extension ListView {
             title: "无标题", pinned: false,
             createdAt: now, updatedAt: now,
             blocks: [blk])
-        item.raw["bgColor"] = "#E8E0D4"
+        // 导出主面板景（线 BA 扩围）用蓝备忘底
+        // 复刻真机蓝玻璃最坏界；其余景亮底不变。
+        item.raw["bgColor"] = kind == "export-main"
+            ? "#3B5B8C" : "#E8E0D4"
         let ed = EditorModel(item: item,
                              library: library)
         nav.editorHost.pushEditor(ed, kind: "open") {
@@ -760,11 +763,38 @@ extension ListView {
         DispatchQueue.main.asyncAfter(
             deadline: .now() + 2) {
             switch kind {
-            case "export":
+            case "export", "export-main":
                 EditorView.EditorUI.simCurrent?
                     .showMenu = true
                 EditorView.EditorUI.simCurrent?
                     .showExport = true
+            case "export-md", "export-html":
+                // 导出子面板景（线 BA）：高保真+
+                // WebP+大文件引导在位，MD/HTML
+                // 两子面板深浅同景判读层级。
+                let ui = EditorView.EditorUI.simCurrent
+                ui?.showMenu = true
+                ui?.showExport = true
+                ExportImagePrefs.setTier(.high)
+                ui?.exportOptsStamp += 1
+                ui?.exportMdRecommendBundle = true
+                ui?.exportMdFormBundle = false
+                ui?.exportMdFormUser = false
+                DispatchQueue.main.asyncAfter(
+                    deadline: .now() + 0.8) {
+                    ui?.exportSheetKind =
+                        kind == "export-md" ? 1 : 2
+                    // 子面板呈现会按估算重算引导
+                    // （小样本判否），景前提在呈现
+                    // 后回置，合并说明行同景可判。
+                    DispatchQueue.main.asyncAfter(
+                        deadline: .now() + 1.2) {
+                        ui?.exportMdRecommendBundle
+                            = true
+                        ui?.exportMdFormBundle = false
+                        ui?.exportMdFormUser = false
+                    }
+                }
             case "slash":
                 ed.slashQuery = ""
                 ed.slashSel = 0

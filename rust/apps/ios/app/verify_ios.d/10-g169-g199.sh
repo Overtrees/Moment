@@ -1446,8 +1446,9 @@ for name, t in texts.items():
 # 变体 chip/取消/保存）+ Duo 竖栏首页搜索钮 ×1，113→118；原子化三期 chip 行粗体出口 ×1，118→119（2026-12-12 合流改判），旁路零判据不变。
 # 改判（线 V）：网格左滑钮图标粗体出口 ×1，119→120。
 # 改判（线 AI）：日志视窗页自持返回钮粗体出口随页头入 ChromeView 单点退役（DiagView 11→10），120→119。
-if outlets != 119:
-    problems.append("factory bold outlets != 119 (%d)" % outlets)
+# 改判（线 BA）：导出子面板层级粗体出口 ×4（组标题/格式小标/分段选中/导出钮）+ 斜杠错误行 ×2（图标/文案），119→125。
+if outlets != 125:
+    problems.append("factory bold outlets != 125 (%d)" % outlets)
 dv_outlets = spans_with(texts.get("MomentDiagView.swift", ""),
                         "FontFactory.font(", ".bold")
 if dv_outlets != 10:
@@ -1459,7 +1460,7 @@ print("BS186 OK")
 PYEOF
 )
 if [ "$BS186OUT" = "BS186 OK" ]; then
-  ok "BS186-1/2 粗体单源普查（旁路三形态单点外零、白名单扩展 1/4 与基准段 2 钉）+ 单点出口（boldVariant 定义/消费恰一、mono 出口、工厂粗体出口 119 钉含 DiagView 10）"
+  ok "BS186-1/2 粗体单源普查（旁路三形态单点外零、白名单扩展 1/4 与基准段 2 钉）+ 单点出口（boldVariant 定义/消费恰一、mono 出口、工厂粗体出口 125 钉含 DiagView 10）"
 else
   bad "BS186 粗体单源漂移：$BS186OUT"
 fi

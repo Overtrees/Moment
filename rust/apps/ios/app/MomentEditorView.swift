@@ -416,11 +416,11 @@ struct EditorView: View {
         @Published var exportPanelH: CGFloat = 0
         /// 单文件 MD 体积引导（线 AO）：面板呈现时经 core 估算单源判定。
         @Published var exportMdRecommendBundle = false
-        /// 导出子面板（线 AS）：0 无、1 MD、2 HTML；形态默认随引导。
-        @Published var exportSheetKind = 0
+        @Published var exportSheetKind = 0 // 导出子面板（线 AS）：0 无、1 MD、2 HTML；形态默认随引导
         @Published var exportMdFormBundle = false
         @Published var exportMdFormUser = false
         @Published var exportOptsStamp = 0
+        @Published var exportSheetH: CGFloat = 0 // 子面板内容高（线 BA 贴合 detent）
         /// ••• 菜单面板帧（window 坐标，GeometryReader 回写量测通道）：自检 menuPanel 面 frame 来源（U1）。
         var menuPanelFrame: CGRect? = nil
         /// ••• 钮帧（window 坐标，钮面 Geometry-

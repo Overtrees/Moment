@@ -63,6 +63,8 @@ final class MultiSelectStore: ObservableObject {
     @Published var mdFormUser = false
     /// 选项面重绘戳（偏好 UserDefaults 单源）。
     @Published var optsStamp = 0
+    /// 导出选项段内容高（线 BA 贴合 detent）。
+    @Published var optionsSheetH: CGFloat = 0
     /// 已选格式（面板两段间传递）。
     var format = "md"
     /// PDF 生成器持有（PdfMaker 自持离屏 WebView，
@@ -532,7 +534,9 @@ extension ListView {
             }
             .font(FontFactory.font(
                 size: groupFontSize, weight: .bold))
-            .foregroundStyle(T.accent)
+            // 玻璃面彩色字认 AT 面板档（线 BA 同
+            // 类面扫：accent/danger 压玻璃不足档）。
+            .foregroundStyle(T.panelIcon)
             .buttonStyle(CardPressStyle())
             .disabled(multiSelectedMemos.isEmpty)
             Button(role: .destructive) {
@@ -543,7 +547,7 @@ extension ListView {
             }
             .font(FontFactory.font(
                 size: groupFontSize, weight: .bold))
-            .foregroundStyle(T.danger)
+            .foregroundStyle(T.panelIconDanger)
             .buttonStyle(CardPressStyle())
             .disabled(multiSelectedMemos.isEmpty)
         }
@@ -566,9 +570,18 @@ extension ListView {
         Group {
             if multiSelect.sheetStage == .mdOptions
                 || multiSelect.sheetStage == .htmlOptions {
+                // 选项段 detent 认共用子面板内容贴
+                // 合高（线 BA），此处不叠加。
                 multiExportOptionsForm
             } else {
                 multiExportStageList
+                    // 系统 sheet 面（iOS 27 玻璃/旧
+                    // 系统材质）：不刷实心 T.bg 盖
+                    // 系统面（fix_backup_dialog_glass）。
+                    .presentationDetents([
+                        .height(SubpageLayout.tier
+                            .sheetDetentH)])
+                    .presentationDragIndicator(.visible)
             }
         }
         .onAppear {
@@ -580,14 +593,6 @@ extension ListView {
                     library: library,
                     src: "home-multi")
         }
-        // 系统 sheet 面（iOS 27 玻璃/旧系统材质）：
-        // 不刷实心 T.bg 盖系统面（fix_backup_dialog_glass）。
-        .presentationDetents([
-            multiSelect.sheetStage == .mdOptions
-                || multiSelect.sheetStage == .htmlOptions
-                ? .large
-                : .height(SubpageLayout.tier.sheetDetentH)])
-        .presentationDragIndicator(.visible)
     }
 
     var multiExportStageList: some View {
@@ -652,13 +657,25 @@ extension ListView {
         action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 12) {
-                // 徽章与编辑页导出选择同形（export-
-                // Choice：accent 字、无底、粗体）。
+                // 徽章与编辑页导出选择同形（线 BA：
+                // 反色胶囊底，深浅同判据 ≥4.5）。
                 Text(badge)
                     .font(FontFactory.font(
                         size: groupFontSize - 3,
                         weight: .bold))
-                    .foregroundStyle(T.accent)
+                    .foregroundStyle(T.bg)
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 4)
+                    .background(
+                        T.textMain,
+                        in: RoundedRectangle(
+                            cornerRadius: Radius.pill))
+                    .overlay {
+                        RoundedRectangle(
+                            cornerRadius: Radius.pill)
+                            .stroke(T.glassBorder,
+                                    lineWidth: 0.5)
+                    }
                     .frame(width: 34, height: 34)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)

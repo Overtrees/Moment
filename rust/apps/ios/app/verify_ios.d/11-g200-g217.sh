@@ -8817,8 +8817,9 @@ consumers = ["MomentEditorHeader.swift","MomentHomeHeader.swift","MomentEditorMe
  "MomentBlockViews.swift"]
 # 线 AT 改判：弱字形两面（菜单 chevron/斜杠空态图标）改走 panelGlyphMuted，
 # 副标题文面仍 glassSubtitle 全消费；计数认两令牌合计（字形面迁移不算消费退潮）。
+# 线 BA 改判：导出行副标改主色提对比（蓝玻璃最坏界），该面一处迁移不算退潮，阈值 26→25。
 need("GLASSSUB-3 consumers", all("T.glassSubtitle" in src.get(c, "") for c in consumers)
-     and sum(src.get(c, "").count("T.glassSubtitle") + src.get(c, "").count("T.panelGlyphMuted") for c in consumers) >= 26
+     and sum(src.get(c, "").count("T.glassSubtitle") + src.get(c, "").count("T.panelGlyphMuted") for c in consumers) >= 25
      and sum(src.get(c, "").count("T.panelGlyphMuted") for c in consumers) >= 2)
 need("GLASSSUB-4 content-face-negative", "T.glassSubtitle" not in src.get("MomentHomeGrid.swift", "")
      and "T.glassSubtitle" not in src.get("MomentCardBlockView.swift", ""))
@@ -9628,4 +9629,68 @@ if [ "$AEEXPORT" = "AE-EXPORT OK" ]; then
   ok "AE-EXPORT 1..4+AE2 1..8 musicCard文件行/清单名回退/块公式面/骨架判定先行/MD标准形/callout图标居中/PDF树绘制"
 else
   bad "AE-EXPORT 导出抽验机制漂移：$AEEXPORT"
+fi
+
+echo "[BA-EXPORTPANEL] 导出面板层级锁（线 BA：子面板共用单点+每组一行合并说明+选中反色+实心主操作+内容贴合高；主面板徽章反色胶囊+副标主色+弱字形档；同类面多选徽章/底栏/斜杠错误行同档；深浅景登记）"
+BAEXPORT=$(python3 - <<'PYEOF'
+import glob, json
+src = {p: open(p, encoding="utf-8").read() for p in glob.glob("Moment*.swift")}
+panel = src.get("MomentExportPanel.swift", "")
+multi = src.get("MomentHomeMultiExportOptions.swift", "")
+msel = src.get("MomentHomeMultiSelect.swift", "")
+menus = src.get("MomentEditorMenus.swift", "")
+problems = []
+def need(name, cond):
+    if not cond: problems.append(name)
+need("BA-1 shared-sheet-single", panel.count("struct ExportOptionsSheet") == 1
+     and "ExportOptionsSheet(" in panel and "ExportOptionsSheet(" in multi)
+need("BA-2 form-retired", "Form {" not in panel and "Form {" not in multi
+     and ".pickerStyle(.segmented)" not in panel and ".pickerStyle(.segmented)" not in multi)
+need("BA-3 merged-detail", "private var formDetail" in panel
+     and "private var compressDetail" in panel
+     and panel.count('" · " + Lang.t("export.large_guide")') == 1
+     and panel.count('Lang.t("export.compress_scope")') == 1
+     and panel.count('Lang.t("export.format_webp_note")') == 1)
+need("BA-4 hierarchy-tokens", "size: fonts.title, weight: .bold" in panel
+     and "size: fonts.detail" in panel and "ExportSheetFonts" in panel
+     and "struct ExportSegmented" in panel)
+need("BA-5 segment-inverse", "? T.bg : T.textMain" in panel
+     and "? T.textMain" in panel and "minHeight: 44" in panel
+     and ".isSelected" in panel)
+need("BA-6 primary-solid", ".buttonStyle(.borderedProminent)" in panel
+     and "minHeight: 44" in panel and ".tint(T.accent)" in panel)
+need("BA-7 fit-detent", ".height(detentH)" in panel
+     and "contentH + 68" in panel)
+need("BA-8 badge-inverse", panel.count("foregroundStyle(T.bg)") >= 1
+     and "in: RoundedRectangle(\n                            cornerRadius: Radius.pill)" in panel
+     and "T.accent" not in panel.split("func exportChoice")[1].split("RowPressStyle")[0])
+need("BA-9 detail-main-glyph-muted", "foregroundStyle(T.textMain)" in panel.split("func exportChoice")[1]
+     and "foregroundStyle(T.glassLabel)" in panel.split("func exportChoice")[1]
+     and "T.placeholderStrong" not in panel.split("func exportChoice")[1])
+need("BA-10 multi-same-class", "foregroundStyle(T.bg)" in msel
+     and "foregroundStyle(T.panelIcon)" in msel
+     and "foregroundStyle(T.panelIconDanger)" in msel)
+need("BA-11 slash-error-face", "Icons.exclamationmarkCircleFill" in menus
+     and "foregroundStyle(T.textMain)" in menus.split("slash.link_invalid")[1][:400])
+langs = ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]
+scope_ok = True
+for lg in langs:
+    d = json.load(open(f"../../web/lang/{lg}.json", encoding="utf-8"))
+    if "PDF" not in d.get("export.compress_scope", ""):
+        scope_ok = False
+    if "WebP" not in d.get("export.format_webp_note", ""):
+        scope_ok = False
+need("BA-12 lang-merged-five", scope_ok)
+tsv = open("../../../../scripts/sim_scenes.tsv", encoding="utf-8").read()
+scenes = src.get("MomentSimScenes.swift", "")
+need("BA-13 scenes-registered", all(s in tsv and s in scenes for s in
+     ["export-md-dark", "export-md-light", "export-html-dark",
+      "export-html-light", "export-main-dark", "export-main-light"]))
+print("BA-EXPORTPANEL FAIL: " + "; ".join(problems) if problems else "BA-EXPORTPANEL OK")
+PYEOF
+)
+if [ "$BAEXPORT" = "BA-EXPORTPANEL OK" ]; then
+  ok "BA-EXPORTPANEL 1..13 共用单点/Form退役/合并说明/层级/选中反色/实心主操作/贴合高/徽章反色/副标主色/多选同类/斜杠错误行/五语/景登记"
+else
+  bad "BA-EXPORTPANEL 导出面板层级机制漂移：$BAEXPORT"
 fi
