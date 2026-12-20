@@ -3,9 +3,9 @@
 # core=1 为核心精简景（恒跑）；其余景默认只在消费方时跑，全矩阵仅合流门禁（full_matrix / merge 分支 / main）。
 # done_budget_s：量测 DONE 等待预算，须 ≥ SIM_DISPATCH_BUDGET（120s，idb 派发停滞实证上界 113s）。
 # level 纪律（verify [268] 锁）：L1 景 verdict 须 done（行为断言）；新景入册须带 level 与必要性依据（R51 先评估）。
-home	iphone	1	120	rust/apps/ios/app/MomentHome;rust/apps/ios/app/MomentTokens	-	done	L2
+home	iphone	1	120	rust/apps/ios/app/MomentHome;rust/apps/ios/app/MomentTokens;rust/apps/ios/app/MomentApp.swift;rust/apps/ios/app/MomentSplashHost;rust/apps/ios/app/MomentStatusBarRoot;scripts/launch_content_scan.py	-	done	L2
 editor-mix	iphone	1	120	rust/apps/ios/app/MomentEditor;rust/apps/ios/app/MomentTokens	-	done	NL
-home-search-hit	iphone	1	120	rust/apps/ios/app/MomentHomeHeader;rust/apps/ios/app/MomentDuoRail;rust/apps/ios/app/MomentHome	-	done	NL
+home-search-hit	iphone	1	120	rust/apps/ios/app/MomentHomeHeader;rust/apps/ios/app/MomentDuoRail;rust/apps/ios/app/MomentHome;scripts/kb_pixel_scan.py	-	done	NL
 home-search-empty	iphone	1	120	rust/apps/ios/app/MomentHomeHeader;rust/apps/ios/app/MomentDuoRail;rust/apps/ios/app/MomentHome	-	done	NL
 recycle	iphone	0	240	rust/apps/ios/app/MomentHome;rust/apps/ios/app/MomentDuoRail	-	screenshot	NL
 scroll-short	iphone	1	120	rust/apps/ios/app/MomentHome	-	done	NL
@@ -65,7 +65,7 @@ search-hold-form	iphone	0	300	rust/apps/ios/app/MomentHomeHeader;rust/apps/ios/a
 search-hold-portrait	iphone	0	300	rust/apps/ios/app/MomentHomeHeader;rust/apps/ios/app/MomentDuoRail;rust/apps/ios/app/MomentSimSearchRotate	-	done	L2
 search-rotate	iphone	0	300	rust/apps/ios/app/MomentHomeHeader;rust/apps/ios/app/MomentDuoRail;rust/apps/ios/app/MomentSimSearchRotate	-	done	L2
 home-grid-cols	iphone	0	600	rust/apps/ios/app/MomentHomeListRows;rust/apps/ios/app/MomentHomeGrid;rust/apps/ios/app/MomentDuoRail;rust/apps/ios/app/MomentSimHomeGrid	-	done	NL
-home-grid-swipe	iphone	0	600	rust/apps/ios/app/MomentHomeGrid;rust/apps/ios/app/MomentHomeMultiSelect;rust/apps/ios/app/MomentSimHomeGrid	line-v:2026-12-25	done	L2
+home-grid-swipe	iphone	0	600	rust/apps/ios/app/MomentHomeGrid;rust/apps/ios/app/MomentHomeMultiSelect;rust/apps/ios/app/MomentSimHomeGrid;scripts/grid_swipe_pixel_scan.py	line-v:2026-12-25	done	L2
 launch-underlay	iphone	0	600	rust/apps/ios/app/MomentApp.swift;rust/apps/ios/app/MomentSplashHost;rust/apps/ios/app/MomentStatusBarRoot;scripts/launch_content_scan.py	-	done	L2
 launch-underlay-top	iphone	0	600	rust/apps/ios/app/MomentApp.swift;rust/apps/ios/app/MomentSplashHost;rust/apps/ios/app/MomentStatusBarRoot;scripts/launch_content_scan.py	-	done	L2
 watchdog-fg	iphone	0	360	rust/apps/ios/app/MomentLibrary;rust/apps/ios/app/MomentApp.swift;rust/apps/ios/app/MomentSimWatchdog	-	done	L2
@@ -124,7 +124,7 @@ readme-music	iphone	0	240	rust/apps/ios/app/MomentSimScenes;rust/apps/ios/app/Mo
 readme-gestures	iphone	0	240	rust/apps/ios/app/MomentSimScenes;rust/apps/ios/app/MomentSettings;rust/apps/ios/app/MomentSettingsGestures	-	screenshot	NL
 readme-home-dark	iphone	0	240	rust/apps/ios/app/MomentSimScenes;rust/apps/ios/app/MomentTokens	-	screenshot	NL
 readme-studio	iphone	0	240	rust/apps/ios/app/MomentSimScenes;rust/apps/ios/app/MomentLibrarySeed	-	screenshot	NL
-recycle-confirm	iphone	1	120	rust/apps/ios/app/MomentRecycleBin;rust/apps/ios/app/MomentSettingsBackup	-	done	L1
-recycle-select	iphone	1	120	rust/apps/ios/app/MomentRecycleBin;rust/apps/ios/app/MomentSettingsBackup	-	done	L1
+recycle-confirm	iphone	1	120	rust/apps/ios/app/MomentRecycleBin;rust/apps/ios/app/MomentSettingsBackup;scripts/recycle_actions_scan.py	-	done	L1
+recycle-select	iphone	1	120	rust/apps/ios/app/MomentRecycleBin;rust/apps/ios/app/MomentSettingsBackup;scripts/recycle_actions_scan.py	-	done	L1
 bridge-export-fail-probe	iphone	0	600	rust/apps/ios/app/MomentBridge;rust/apps/ios/app/MomentExportPdf	line-y:2026-12-25	done	L2
 bridge-scenario-multiselect-export	iphone	0	600	rust/apps/ios/app/MomentSimScenes;rust/apps/ios/app/MomentHomeMultiSelect;rust/apps/ios/app/MomentDiag;rust/apps/ios/app/MomentExportPanel;rust/apps/ios/app/MomentBridgeScenariosWrite;rust/apps/web/lang	-	done	L1

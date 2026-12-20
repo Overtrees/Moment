@@ -225,16 +225,16 @@ jobs:
           set -uo pipefail
           source scripts/sim_ci_lib.sh
           T0=$(date +%s)
-          # 消费方景（线 AB，用户 2026-12-18 16:00）：默认只跑
-          # 消费方景+核心精简景；全矩阵仅合流门禁（full_matrix
-          # 入参 / merge 分支 / main）。映射单点 scripts/
-          # sim_scenes.tsv + sim_consumer_scenes.sh；映射缺失
-          # 回退 core 并登记 REGISTRY-GAP。B2′ kb 触发并入
-          # 消费方判定（kb 景 surfaces 命中即消费方）。
+          # 消费方景（线 AB，用户 2026-12-18 16:00；2026-12-20
+          # 21:11 纠正）：只定向跑改动消费方的景，L1 为前提，
+          # 不跑全清单——main push 亦按 diff 消费方映射定向跑，
+          # 全矩阵仅 full_matrix 入参显式触发。映射单点
+          # scripts/sim_scenes.tsv + sim_consumer_scenes.sh；
+          # 映射缺失回退 core 并登记 REGISTRY-GAP。B2′ kb 触发
+          # 并入消费方判定（kb 景 surfaces 命中即消费方）。
           AUDIT_ORIG="$AUDIT"
           RUN_CORE=1
           FULL_MATRIX=0
-          case "$GITHUB_REF" in refs/heads/merge/*|refs/heads/main) FULL_MATRIX=1;; esac
           [ "$FULL_MATRIX_INPUT" = "true" ] && FULL_MATRIX=1
           if [ -n "$AUDIT" ]; then
             echo "AUDIT explicit scenes=$AUDIT"
@@ -2074,7 +2074,10 @@ jobs:
 
   matrix:
     needs: build
-    if: ${{ inputs.targets != '' || inputs.full_matrix == 'true' || startsWith(github.ref, 'refs/heads/merge/') || github.ref == 'refs/heads/main' }}
+    # 形态矩阵仅在改动触及形态/布局面时跑（用户 2026-12-20
+    # 21:11）：显式 targets/full_matrix 入参触发；push 不再
+    # 因 main 自动跑，形态面改动以 dispatch targets 定向跑。
+    if: ${{ inputs.targets != '' || inputs.full_matrix == 'true' }}
     runs-on: xcode-27
     timeout-minutes: 90
     steps:
