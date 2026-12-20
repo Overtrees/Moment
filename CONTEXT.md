@@ -88,14 +88,12 @@
   `src/` 按 main/list/editor（含 bridge、cards、title、columns 等子模块）/
   settings/backup/diag/i18n/persist 等分工；样式 `styles/` 五文件
   （tokens→base→editor→panels，另 splash 开屏）；语言包 `lang/` 五包（zh-CN 内嵌兜底）
-- `rust/apps/storage-worker` — 存储 Worker（SAHPool VFS + RPC 桥），
-  阶段报告与设计稿都在此目录
+- `rust/apps/storage-worker` — 存储 Worker（SAHPool VFS + RPC 桥）；
+  接入演进与版本配对见 `ARCHITECTURE.md` 三
 - `rust/apps/ios` — iOS 原生版（SwiftUI + UniFFI 接 moment-core，
   测试签名 ipa 分发）：app 源码与 build/verify/smoke 脚本同目录；
   阶段回顾见 [`docs/archive/retrospect.md`](./docs/archive/retrospect.md)
-- `rust/apps/sqlite-spike` — 阶段一 spike 已退役（2026-11-25 瘦身：
-  代码删除，仅留 `SPIKE_REPORT.md`）
-- `docs/` — 现行文档（DOCS 总索引、WORKFLOW、最近一期阶段回顾、用户向三份；旧五期回顾已归档 archive/retrospect/）与证据层 reports/、归档层 archive/
+- `docs/` — 现行文档（DOCS 总索引、WORKFLOW、用户向三份；阶段回顾已全部归档 archive/retrospect.md）与证据层 reports/、归档层 archive/
 - 过程性审计与确诊报告统一在 `docs/reports/`（索引见
   `docs/DOCS.md`）；仓库根只保留现行文档（README / CONTEXT /
   CHANGELOG / TESTING + 开发/设计/架构三规范）
@@ -167,7 +165,7 @@
   50477510097 build success，export-probe 137/140、
   gridswipe 至阶段 11、matrix 三绿一红——三项红
   代码层定性景层/基础设施假红并登记
-  `docs/ci-false-red-registry.md` 放行（期限
+  `docs/WORKFLOW.md` §4.6 假红登记册放行（期限
   2026-12-26）。前版 1.3.9/190 真机终判未报，
   遗留项并入 191 清单一趟测；1.3.8/189 真机终判基本
   通过（导出项除外，线 AE/AL 随 190/191）。本包不含：

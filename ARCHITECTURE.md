@@ -102,7 +102,6 @@ rust/Cargo.toml (workspace: core, storage, apps/web)
   crates/storage     moment-storage     依赖 core
   apps/web           moment-web         依赖 core（不依赖 storage）
   apps/storage-worker 独立 workspace    依赖 storage + core
-  apps/sqlite-spike  已退役            阶段一 spike，2026-11-25 瘦身删码、仅留 SPIKE_REPORT.md
 ```
 
 - **core**（`rust/crates/core`）：只依赖 serde / serde_json /
@@ -261,6 +260,39 @@ createSyncAccessHandle 步（handle）是真锁冲突 → Occupied；
 Diag reconcile 行。观察期已于 2026-12-08 由用户裁定
 提前结束（出口判据未达成即切纯 SQLite 默认），见
 [`CONTEXT.md`](./CONTEXT.md) 当前状态节。
+
+### SQLite 接入演进与版本配对
+
+三阶段（2026-11-25 落地）：阶段一构建 spike 实证路线 ①′
+（rusqlite + ffi-sqlite-wasm-rs + SAHPool VFS + Dedicated
+Worker）能构建、能跑、能落盘——Worker 内 FTS5 trigram 中文
+检索命中、整页 reload 后数据逐字在、SAHPool 单连接独占为
+活体实证（第一页存活时第二页 install 直接失败）；SQLite
+增量体积实测 raw +1.61MB / gzip +0.64MB。阶段二 Worker 桥
+切换与迁移演练：persist 门面消费面全量改道 Worker RPC
+（init/migrate/load_all/save_sync/import_library/
+save_manifest/search 等，JSON 过桥、大整数哈希以字符串传），
+附件定案留 IDB 文件式（引用单向 id、缺附件有降级面、blob
+URL 读路径在主线程）；迁移器以「归一 + 节点/篇数守恒校验 +
+单事务换库 + 逐篇哈希对账」为纪律，302 篇夹具演练中断两极
+（全提交/全未提交）不变量成立、重跑幂等。阶段三双写对账
+观察期（设计定案：差量镜像、SQLite 为准单向收敛、硬失败
+只读降级、运行时开关回滚不需部署）于 2026-11-25 上生产，
+演练 38 项全过（漂移收敛、硬失败降级、导入杀页收敛）；
+观察期出口判据（≥14 天且 ≥30 次冷启对账全等、零未解释
+漂移、零硬失败）未达成即于 2026-12-08 裁定提前切纯
+SQLite 默认，dual 降为显式保留形态（机制见上节）。现行
+硬失败姿态以 SAHPool 节为准（会话级 IDB 降级续跑），
+阶段三的阻断姿态已退役为不可达防御面。
+
+版本配对锁（阶段一实测锁定，不得单独升 rusqlite）：rusqlite
+0.40.x 钉 sqlite-wasm-rs 0.5.x、sqlite-wasm-vfs 0.2.x（0.3
+配 0.6.x，混用引入第二份 SQLite）；三件套锁入 Cargo.lock，
+storage 的 Cargo.toml 注释留档。构建链新增 clang 依赖
+（sqlite-wasm-rs 的 build.rs 以 clang 编 SQLite
+amalgamation），build.sh 有在位检查；SAHPool 免 COOP/COEP，
+不得改用 opfs VFS（需 COOP/COEP 且波及跨源面）。Worker
+三资产进 sw.js CORE 清单与主 wasm 同戳换代。
 
 ### 迁移通道
 

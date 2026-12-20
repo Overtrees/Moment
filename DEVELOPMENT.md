@@ -429,7 +429,7 @@ src 字段普查锁随对应线入册）。
   硬失败时 dual 与 sqlite 均落会话级 IDB 降级续跑并明示
   （降级期写入经标记在 SQLite 恢复后冷启再迁移）；旧
   sqlite 阻断姿态退役为不可达防御面。分类与降级细则见
-  `rust/apps/storage-worker/` 的 PHASE3_DESIGN 与本文第六章。
+  `ARCHITECTURE.md` 三·SAHPool / OPFS 落点与池解析与本文第六章。
 - IDB 结构：`moment-web` v2，kv 店（信封/顺序/隔离键）+ memos 分条店
   + attachments 店；附件留文件式存储，不入 SQLite BLOB。
 - 多标签口径：同一分区内 SAHPool 独占，第二标签出占用提示、零写入，

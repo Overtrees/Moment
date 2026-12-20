@@ -390,17 +390,7 @@ CUR_LAYER = [
     "docs/user/troubleshooting.md",
     "docs/user/guide.en.md", "docs/user/data-safety.en.md",
     "docs/user/troubleshooting.en.md",
-    "docs/retrospect-2026-12-17-19.md",
-    "rust/apps/storage-worker/PHASE2_REPORT.md",
-    "rust/apps/storage-worker/PHASE3_DESIGN.md",
-    "rust/apps/storage-worker/PHASE3_REPORT.md",
-    "rust/apps/storage-worker/DEVICE_GATE_CHECKLIST.md",
-    "rust/apps/ios/spike/SPIKE.md",
-    "rust/apps/sqlite-spike/SPIKE_REPORT.md",
-    "rust/apps/ios/app/icon-src/README.md",
-    "rust/crates/core/tests/fixtures/README.md",
     "docs/REGISTRY_CHECKLIST.md",
-    "rust/apps/ios/tools/accord/README.md",
 ]
 TOC_EXEMPT = {"docs/DOCS.md", "CHANGELOG.md"}
 H4_EXEMPT = {"DEVELOPMENT.md"}

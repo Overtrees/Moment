@@ -170,7 +170,7 @@ Development rules are in [`DEVELOPMENT.md`](./DEVELOPMENT.md) (in Chinese); the 
 As it actually is:
 
 - `rust/crates/core` (`moment-core`: document model, migration, backup ZIP, MathML formulas), `rust/crates/storage` (`moment-storage`: SQLite/FTS5), `rust/crates/ffi` (`moment-ffi`: the UniFFI surface)
-- `rust/apps/web` (the Dioxus Web app), `rust/apps/storage-worker` (the storage Worker), `rust/apps/ios` (the SwiftUI app and its build/smoke scripts), `rust/apps/sqlite-spike` (retired; only `SPIKE_REPORT.md` remains)
+- `rust/apps/web` (the Dioxus Web app), `rust/apps/storage-worker` (the storage Worker), `rust/apps/ios` (the SwiftUI app and its build/smoke scripts)
 - `docs/` (the `DOCS.md` index, `user/` user docs, the WORKFLOW, `archive/` legacy specs, and `reports/` process reports), `scripts/` (static gates and checks), `tests/` (browser regression probes), `screenshots/` (UI preview images)
 - `bridge/relay` (the relay Worker), `tools/` (probes and local tools), `.github/workflows/` (CI: Web build, iOS simulator, Assets.car compilation)
 

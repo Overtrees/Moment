@@ -97,6 +97,19 @@ Web 落法（`icons.rs`）；iOS 图标单源为 `MomentIcons.swift`。
 - **音乐卡封面归一**：元数据返回的宽幅垫白图在单一出处 `proxy_img`
   归一为满幅方形变体再渲染（原版同病、属偏离原版的修复，提交 3b98f80）。
 
+**iOS 应用图标与开屏资产**（资产真源 `rust/apps/ios/app/icon-src/`，
+编译路径见 `docs/WORKFLOW.md` 2.3）：
+
+- `moment.icon/` — Icon Composer 源包（原壳素材，用户提供）；
+  icon.json 内含 light/dark/tinted 三种 appearance 的图层透明度
+  特化，**原样保真编译，禁止改图层/改 json**。
+- `Assets.xcassets/` — LaunchBackground colorset（浅 #2379DC /
+  深 #1F1F21，UILaunchScreen 的 UIColorName 指向它）+
+  `AppIcon.appiconset/` legacy 中值去噪母版（any/dark/tintable
+  1024 iphone idiom，`gen_legacy_icon.py` 生成、勿手改）。
+- `splash-layers/` — 开屏分层 PNG 与 bounds.json（原壳素材）；
+  合成成品 `LaunchBackground-*.png`（1179×2556）已提交。
+
 ## 四、编辑器
 
 适用面：【同规异法】——编辑器行为规格双端一致（见 `PLATFORM.md`
