@@ -545,6 +545,11 @@ extension AuditMdRunner {
                 + "ratio=\(self.fmt(ratio1))")
             FontHub.shared.setTextSizeOverride(
                 .extraExtraExtraLarge)
+            // 持焦面 epoch 重建走失焦补刷（RunView
+            // 门：持焦仅记 pendingFontRefresh），
+            // 辞焦触发整串重建后量测新档。
+            self.ed.tvForBlock("ca-geo")?
+                .resignFirstResponder()
         }
         stepWait(10, {
             m1Fs > 0
