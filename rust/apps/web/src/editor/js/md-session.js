@@ -390,11 +390,11 @@
               // （元素包裹 + pasteSync 会把标记解析成
               // 行内节点、腐蚀源码形态）。
               applyInlineSource(act, el);
-              dioxus.send(JSON.stringify({ op: 'mdText', id: el.dataset.bid, text: el.innerText || '' }));
+              dioxus.send(JSON.stringify({ op: 'mdText', id: el.dataset.bid, text: el.innerText || '', stripText: window.__mnInlineStrip ? window.__mnInlineStrip.text : null, stripPos: window.__mnInlineStrip ? window.__mnInlineStrip.pos : 0 }));
             } else {
               // applyInline 内部先捕获选区再剥离令牌（顺序反了选区会失效）
               const html = applyInline(act, el);
-              dioxus.send(JSON.stringify({ op: 'pasteSync', id: el.dataset.bid, html }));
+              dioxus.send(JSON.stringify({ op: 'pasteSync', id: el.dataset.bid, html, stripHtml: window.__mnInlineStrip ? window.__mnInlineStrip.html : null, stripPos: window.__mnInlineStrip ? window.__mnInlineStrip.pos : 0 }));
             }
             dioxus.send(JSON.stringify({ op: 'slashClose' }));
           } else {

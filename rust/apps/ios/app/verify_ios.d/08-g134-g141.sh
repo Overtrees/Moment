@@ -1517,11 +1517,11 @@ def seg(text, start, end):
     if i < 0: return ""
     j = text.find(end, i + len(start))
     return text[i:j] if j >= 0 else text[i:]
-snap = seg(emodel, "private func snapshot()",
-           "private func snapshotKey")
+snap = seg(emodel, "func snapshot()",
+           "func snapshotKey")
 if "flushedNode()" not in snap:
     problems.append("UR137-2 snapshot doc not flushed")
-skey = seg(emodel, "private func snapshotKey",
+skey = seg(emodel, "func snapshotKey",
            "private func restoreSelection")
 if "JSONSerialization" not in skey \
         or "sortedKeys" not in skey:

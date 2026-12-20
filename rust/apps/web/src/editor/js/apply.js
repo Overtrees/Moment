@@ -124,6 +124,10 @@
     }
     stripSlash(el);
     const strip = el.__mnStrip || { pos: 0, len: 0 };
+    // 整块撤销边界（线 BM）：剥离后、包裹前的
+    // HTML 即令牌剥离态，暂存供 Rust 侧收口令牌
+    // 生长态快照（一次撤销整块退回此态）。
+    window.__mnInlineStrip = { html: el.innerHTML, pos: strip.pos, len: strip.len };
     if (start >= 0) {
       if (start >= strip.pos + strip.len) start -= strip.len;
       else if (start > strip.pos) { len = Math.max(0, len - (strip.pos + strip.len - start)); start = strip.pos; }
@@ -280,6 +284,9 @@
     }
     stripSlash(el);
     const strip = el.__mnStrip || { pos: 0, len: 0 };
+    // 整块撤销边界（线 BM）：剥离后、插标记前的
+    // 源码文本即令牌剥离态，暂存供 Rust 侧收口。
+    window.__mnInlineStrip = { text: (el.innerText || '').replace(/\u00a0/g, ' '), pos: strip.pos, len: strip.len };
     if (start < 0) return;
     if (start >= strip.pos + strip.len) start -= strip.len;
     else if (start > strip.pos) { len = Math.max(0, len - (strip.pos + strip.len - start)); start = strip.pos; }

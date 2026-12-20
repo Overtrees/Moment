@@ -89,6 +89,29 @@ enum Marks {
         }
     }
 
+    /// 光标高随字号（线 BM，2026-12-20 裁定）：
+    /// 高 = 字体字号 × 行高比，比值认 Web 行高
+    /// 表（--md-line-height 1.625、标题 1.2/1.28、
+    /// 引用 1.6、callout 1.65、代码 1.6）——双端
+    /// 同比：Web 原生光标随根字号（14/16/19）同
+    /// 比缩放，原生按 Dynamic Type 缩放后字号同
+    /// 比。正文默认档 16×1.625=26 与旧定值同值，
+    /// 字号档位间高度相对关系由本单点派生。
+    static func caretHeight(
+        font: UIFont, blockType: String,
+        level: Int) -> CGFloat {
+        let ratio: CGFloat
+        switch blockType {
+        case "heading":
+            ratio = level <= 1 ? 1.2 : 1.28
+        case "quote": ratio = 1.6
+        case "callout": ratio = 1.65
+        case "codeBlock": ratio = 1.6
+        default: ratio = 1.625
+        }
+        return (font.pointSize * ratio).rounded()
+    }
+
     static func rhythmStyle(for block: BlockState)
         -> NSMutableParagraphStyle {
         let ps = NSMutableParagraphStyle()

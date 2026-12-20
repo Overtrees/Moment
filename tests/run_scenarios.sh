@@ -31,7 +31,7 @@ EOF
 
 # 每行：名称|cargo 测试参数（可空）|套件
 SCENES_DEF='
-editor||smoke-rustweb-w2 smoke-rustweb-w3 smoke-rustweb-highlight smoke-rustweb-blocks smoke-rustweb-editor2 smoke-rustweb-wiki probe_md_bistate probe_run_host probe_slash_anchor probe_inline_paint probe_tag_derive probe_canvas_focus probe_undo_granularity probe_shortcuts probe_twocol_flow_span
+editor||smoke-rustweb-w2 smoke-rustweb-w3 smoke-rustweb-highlight smoke-rustweb-blocks smoke-rustweb-editor2 smoke-rustweb-wiki probe_md_bistate probe_run_host probe_slash_anchor probe_inline_paint probe_tag_derive probe_canvas_focus probe_undo_granularity probe_caret_fontscale probe_shortcuts probe_twocol_flow_span
 title-drag||smoke-rustweb-tails probe_title_geom probe_title_dock probe_drag_sort probe_drag_pickup probe_lift_surface
 list-cards||smoke-rustweb-list smoke-rustweb-tails probe_list_cards probe_card_menu probe_card_face_align probe_multiselect probe_longpress_feel probe_gestures probe_swipe_mouse probe_occupied_readonly probe_b_group probe_batch3 probe_delete_undo
 persist|-p moment-web seed_|smoke-rustweb smoke-rustweb-export probe_idb_split probe_pin_guide probe_storage_mode probe_sqlite_default probe_demo_backfill_import probe_seed_placeholder probe_backup_fresh probe_recycle_bin probe_load_stock probe_state_resilience
@@ -48,7 +48,7 @@ slash||probe_slash_anchor probe_long_url_typing smoke-rustweb-w2
 wiki||smoke-rustweb-wiki probe_tag_derive
 highlight||smoke-rustweb-highlight probe_inline_paint
 blocks||smoke-rustweb-blocks
-editor-input||smoke-rustweb-editor2 probe_run_host probe_undo_granularity probe_shortcuts probe_canvas_focus
+editor-input||smoke-rustweb-editor2 probe_run_host probe_undo_granularity probe_caret_fontscale probe_shortcuts probe_canvas_focus
 twocol||probe_twocol_flow_span
 title||probe_title_geom probe_title_dock
 drag||smoke-rustweb-tails probe_drag_sort probe_drag_pickup probe_lift_surface
@@ -121,7 +121,7 @@ rust/apps/web/src/tab_lock.rs|-p moment-web tab_lock|probe_tab_lock_release prob
 rust/apps/web/src/occupied_snapshot.rs|-p moment-web occupied_snapshot|probe_occupied_readonly probe_occupied_snapshot_export||占用快照通道（持有者供 SQLite 真值）
 rust/apps/web/src/backup.rs||smoke-rustweb-export probe_backup_fresh probe_demo_backfill_import probe_recycle_bin||
 rust/apps/web/src/recycle.rs||probe_recycle_bin||
-rust/apps/web/src/settings.rs||smoke-rustweb-settings probe_diag_ui||
+rust/apps/web/src/settings.rs||smoke-rustweb-settings probe_diag_ui probe_caret_fontscale||
 rust/apps/web/src/diag.rs||probe_diag_ui||
 rust/apps/web/src/i18n.rs||smoke-rustweb-i18n||
 rust/apps/web/lang/||smoke-rustweb-i18n||

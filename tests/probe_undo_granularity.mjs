@@ -2,6 +2,10 @@
 // ① 爆发粒度：爆发 A/爆发 B/退格爆发 C 各成一个撤销步，
 //    Ctrl+Z 逐步回退、Ctrl+Y 逐步重做（旧行为：普通打字
 //    不落模型，一次 Ctrl+Z 回退整段数分钟输入）；
+// ⑥ 斜杠令牌整块撤销（线 BM）：令牌逐字键入且间隔越过
+//    600ms 合并窗后插入原子，一次 Ctrl+Z 整块退回令牌前
+//    态（负对照：回「/」令牌态或逐字退均判红），再一步
+//    才退令牌前爆发；Ctrl+Y 两步整块回来。
 // Chromium 口径。用法：node probe_undo_granularity.mjs [base]
 import { L, baseArg, makeChecker, launchBrowser, mobilePage, waitSplash, zipStore } from './lib/harness.mjs';
 import { enableTruth, readTruth } from './lib/truth.mjs';
@@ -16,6 +20,7 @@ const fixtureZip = zipStore([
   { name: 'memos.json', data: JSON.stringify({ version: 2, exportedAt: ts, memos: [
     memo('pu-w', '撤销探针字数', [para('puw-1', 'hello world')]),
     memo('pu-g', '撤销探针粒度', [para('pug-1', '')]),
+    memo('pu-s', '撤销探针斜杠', [para('pus-1', '')]),
     memo('pu-t', '撤销探针换篇', [para('put-1', 'start-')]),
   ], avatars: {} }) },
   { name: 'manifest.json', data: JSON.stringify({ version: 1, attachments: {} }) },
@@ -211,6 +216,45 @@ txtG = await blockText('pug-1');
 ok('② Ctrl+Y 逐步重做退格爆发（abcdef）', txtG === 'abcdef', JSON.stringify(txtG));
 const docG = await readDocExpect(page, '撤销探针粒度', (d) => !!d && d.map((x) => x.text).join('') === 'abcdef');
 ok('① 撤销/重做后持久副本与界面一致（abcdef）', !!docG && docG.map((b) => b.text).join('') === 'abcdef', JSON.stringify(docG));
+
+// ---------- ⑥：斜杠令牌整块撤销（线 BM） ----------
+const slashAtomPresent = () => page.evaluate(() => {
+  const el = document.querySelector('[data-bid="pus-1"]');
+  return !!el?.querySelector('.mn-atom-quote');
+});
+await openMemo('pu-s');
+await clickBlockCenter('pus-1');
+await page.keyboard.type('ab', { delay: 25 });
+await page.waitForTimeout(1100); // 令牌前爆发独立成步
+await page.keyboard.type('/');
+await page.waitForTimeout(750); // 越过 600ms 合并窗：令牌中间态各成快照
+await page.keyboard.type('q');
+await page.waitForTimeout(750);
+await page.keyboard.type('u');
+await page.waitForSelector('#slash-panel [data-act="quote"]', { timeout: 8000 });
+let txtS = await blockText('pus-1');
+ok('⑥ 前置：令牌中间态为 ab/qu', txtS === 'ab/qu', JSON.stringify(txtS));
+await page.click('#slash-panel [data-act="quote"]');
+await page.waitForTimeout(900);
+ok('⑥ 斜杠 quote 原子已插入', await slashAtomPresent());
+const diagSlash = await waitDiag((t) => /undo slash whole-block collapse popped=[1-9]/.test(t));
+ok('⑥ Diag 记整块收口且弹出令牌中间态', /undo slash whole-block collapse popped=[1-9]/.test(diagSlash));
+await page.keyboard.press('Control+z');
+await page.waitForTimeout(600);
+txtS = await blockText('pus-1');
+ok('⑥ 一次 Ctrl+Z 整块退回令牌前态 ab（不回 ab/qu、不逐字退）',
+  txtS === 'ab' && !(await slashAtomPresent()), JSON.stringify(txtS));
+await page.keyboard.press('Control+z');
+await page.waitForTimeout(600);
+txtS = await blockText('pus-1');
+ok('⑥ 再一步 Ctrl+Z 才退令牌前爆发（空）', txtS === '', JSON.stringify(txtS));
+await page.keyboard.press('Control+y');
+await page.waitForTimeout(600);
+txtS = await blockText('pus-1');
+ok('⑥ Ctrl+Y 一步重做令牌前爆发（ab）', txtS === 'ab', JSON.stringify(txtS));
+await page.keyboard.press('Control+y');
+await page.waitForTimeout(600);
+ok('⑥ Ctrl+Y 再一步整块重做斜杠插入（原子回来）', await slashAtomPresent());
 
 // ---------- ⑤：换篇兜底 ----------
 await openMemo('pu-t');

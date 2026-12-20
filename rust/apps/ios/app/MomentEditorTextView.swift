@@ -197,41 +197,59 @@ final class EditorTextView: UITextView {
         var r = super.caretRect(for: position)
         let offset = self.offset(
             from: beginningOfDocument, to: position)
-        // 光标高定值 26（用户 2026-12-13，双端
-        // 同值：Web 行高 16×1.625=26），垂直锚
-        // 定认字形中心（2026-12-14 真机图量测：
-        // 旧居中收高使光标中心恒高于字形中心约
-        // 7.7pt——TextKit 把行高倍数放大的整行
+        // 光标高随字号（线 BM，2026-12-20 裁定，
+        // 替 2026-12-13 定值 26）：高 = 字号 ×
+        // Web 行高比（Marks.caretHeight 单点，正
+        // 文默认档 16×1.625=26 与旧定值同值），垂
+        // 直锚定认字形中心（2026-12-14 真机图量
+        // 测：旧居中收高使光标中心恒高于字形中心
+        // 约 7.7pt——TextKit 把行高倍数放大的整行
         // 高差全量加在基线之上，原生 caret 顶锚
         // 行片段顶、字形沉行盒下部，居中收高不
         // 随字形下移）。整替为基线单源：行片段
         // glyphOrigin 派生基线（与段帧首行字形
-        // 中心同式），26 高居中于字形中心
+        // 中心同式），光标高居中于字形中心
         // baseline-(ascender+descender)/2，四态
         // （普通行/空段/组字/行末）同账；x/宽仍
         // 认原生。空段新行 caret 亦由此派生 y，
         // 不认 super 对尾随空行片段的回落矩形
         // （回车后光标显示跳首行行首同根）。
+        let hitBlock = runCoordinator?
+            .runMap.locate(offset)?.block
         if let base = caretBaseline(offset: offset) {
             let center = base.baseline
                 - (base.font.ascender
                    + base.font.descender) / 2
-            r.origin.y = center - 13
-            r.size.height = 26
+            let h = Marks.caretHeight(
+                font: base.font,
+                blockType: hitBlock?.type
+                    ?? "paragraph",
+                level: hitBlock?.level ?? 0)
+            r.origin.y = center - h / 2
+            r.size.height = h
             DiagLog.shared.logOnce(
                 "caret-align-\(offset / 64)",
                 .info,
                 "EDIT caret align off=\(offset) "
                 + "y=\(Int(r.origin.y.rounded())) "
                 + "base=\(Int(base.baseline.rounded())) "
-                + "h=26")
+                + "h=\(Int(h)) "
+                + "fs=\(Int(base.font.pointSize))")
             return r
         }
-        // 基线不可达回落：原生矩形居中收 26 并
-        // 按行高差半距下移（与基线口径同量级）。
-        if r.height > 26 {
-            r.origin.y += (r.height - 26) / 2
-            r.size.height = 26
+        // 基线不可达回落：原生矩形居中收至随字
+        // 号高（字体认 typingAttributes、块型认
+        // 落点块）并按行高差半距下移（与基线口
+        // 径同量级）。
+        let fbFont = (typingAttributes[.font]
+            as? UIFont) ?? Marks.dynFont(size: 16)
+        let fbH = Marks.caretHeight(
+            font: fbFont,
+            blockType: hitBlock?.type ?? "paragraph",
+            level: hitBlock?.level ?? 0)
+        if r.height > fbH {
+            r.origin.y += (r.height - fbH) / 2
+            r.size.height = fbH
         }
         guard let rc = runCoordinator else {
             return r
@@ -249,7 +267,12 @@ final class EditorTextView: UITextView {
                   .range.length == 0 else {
             return r
         }
-        let h = min(26, ceil(Marks.baseFont(for: hit.block)
+        let h = min(
+            Marks.caretHeight(
+                font: Marks.baseFont(for: hit.block),
+                blockType: hit.block.type,
+                level: hit.block.level),
+            ceil(Marks.baseFont(for: hit.block)
             .lineHeight
             * Marks.rhythmMultiple(for: hit.block))
             + 2)

@@ -648,6 +648,26 @@ pub(super) fn handle_bridge_msg(
             // 组字尾标志（桥 stripSlash 识别，键盘路同透传）
             let comp = v.get("comp").and_then(|x| x.as_u64()).unwrap_or(0) != 0;
             panel.set(None);
+            // 斜杠令牌整块撤销（线 BM）：转换落模
+            // 型前先以桥回传的剥离后 html 构造剥离
+            // 态文档，令牌生长态快照整组弹出、剥离
+            // 态入栈为边界；无令牌入口恒 no-op。
+            {
+                let mut stripped = doc.read().clone();
+                if let Some(loc) = find_loc(&stripped, bid) {
+                    node_at_mut(&mut stripped, loc).children =
+                        Some(editor_html_to_inlines(html));
+                    hist_collapse_slash_token(
+                        hist,
+                        hist_idx,
+                        hist_clock,
+                        bid,
+                        pos,
+                        &stripped,
+                        layout_json(&layout_sig.read().clone()),
+                    );
+                }
+            }
             // 媒体同走 op_convert：段中有他文落原子混排、
             // 空段落占位块本体（2026-12-12 原子化裁定）。
             match op_convert(&mut doc, bid, act, html, pos, comp, &mut focus_req, &mut md_edit, &mut dom_set) {
@@ -958,6 +978,27 @@ pub(super) fn handle_bridge_msg(
             // 除）走 normalize_md_src_text 单点，保险丝
             // 恢复路 apply_sync_map 同口径。
             let text = normalize_md_src_text(text);
+            // 斜杠行内命令（源码态键盘路）随消息带令牌
+            // 剥离态文本：先整块收口、剥离态入栈为边
+            // 界，本笔改结构性压栈。
+            if let Some(strip_text) = v.get("stripText").and_then(|x| x.as_str()) {
+                let strip_pos = v.get("stripPos").and_then(|x| x.as_u64()).unwrap_or(0) as usize;
+                let mut stripped = doc.read().clone();
+                if let Some(loc) = find_loc(&stripped, bid) {
+                    node_at_mut(&mut stripped, loc).children =
+                        Some(vec![text_node(&normalize_md_src_text(strip_text))]);
+                    hist_collapse_slash_token(
+                        hist,
+                        hist_idx,
+                        hist_clock,
+                        bid,
+                        strip_pos,
+                        &stripped,
+                        layout_json(&layout_sig.read().clone()),
+                    );
+                    coalesce = false;
+                }
+            }
             let mut d = doc.read().clone();
             if let Some(loc) = find_loc(&d, bid) {
                 // 落模型即落盘（AL-5 杀页根治）：源码态
@@ -1103,9 +1144,30 @@ pub(super) fn handle_bridge_msg(
         "pasteSync" => {
             // 富文本粘贴已由 JS 插入 DOM，这里只对齐模型。
             // 来源含打字路径（软换行/粘贴落位），按连续输入
-            // 走 600ms 合并压栈。
+            // 走 600ms 合并压栈。斜杠行内命令（键盘路）随
+            // 消息带令牌剥离态（stripHtml/stripPos）：先整
+            // 块收口令牌生长态、剥离态入栈为边界，本笔改
+            // 结构性压栈（不合并吞边界）。
             coalesce = true;
             let html = v.get("html").and_then(|x| x.as_str()).unwrap_or("");
+            if let Some(strip_html) = v.get("stripHtml").and_then(|x| x.as_str()) {
+                let strip_pos = v.get("stripPos").and_then(|x| x.as_u64()).unwrap_or(0) as usize;
+                let mut stripped = doc.read().clone();
+                if let Some(loc) = find_loc(&stripped, bid) {
+                    node_at_mut(&mut stripped, loc).children =
+                        Some(editor_html_to_inlines(strip_html));
+                    hist_collapse_slash_token(
+                        hist,
+                        hist_idx,
+                        hist_clock,
+                        bid,
+                        strip_pos,
+                        &stripped,
+                        layout_json(&layout_sig.read().clone()),
+                    );
+                    coalesce = false;
+                }
+            }
             let mut d = doc.read().clone();
             if let Some(loc) = find_loc(&d, bid) {
                 node_at_mut(&mut d, loc).children = Some(editor_html_to_inlines(html));

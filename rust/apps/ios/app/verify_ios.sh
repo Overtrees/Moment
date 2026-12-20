@@ -112,6 +112,7 @@ cat MomentEditorModelSlashCmds.swift \
   MomentEditorMdPreviewMap.swift \
   MomentEditorModelMdHandoff.swift \
   MomentEditorModelHistory.swift \
+  MomentEditorModelHistorySlash.swift \
   MomentEditorBg.swift \
   MomentEditorModelBlocks.swift \
   MomentEditorModelNav.swift \

@@ -19,6 +19,9 @@
 //     空段抵达后续段——段间分隔恒单 \n（主线裁
 //     定 D-1：空段在串中贡献零长、两边界各一个
 //     \n，选区文本恰含相邻两 \n、无三连）；
+//   · 选区收拢记行（S2 收口，线 BM）：收拢动作
+//     激发 EDIT sel run … clear 决策行并断言存
+//     在（info 常开、非 trace 流水档）；
 //   · 拾起负对照不回归（行面驱动拾起同入口）。
 // 真实手指的识别器仲裁不在本景证据面（grades 已
 // 声明 unknown）——判读靠段级否决构造 + EDIT sel
@@ -86,7 +89,8 @@ extension BridgeScenarios {
             guard let r = e.text.range(of: "lines=")
             else { continue }
             let parts = e.text[r.upperBound...]
-                .split(separator: "-")
+                .split(separator: " ").first?
+                .split(separator: "-") ?? []
             guard parts.count == 2,
                   let a = Int(parts[0]),
                   let b = Int(parts[1])
@@ -447,6 +451,53 @@ extension BridgeScenarios {
                     out.ok = now == target
                         && picked == expected
                         && newlines == 2
+                    done(out)
+                }
+            },
+            BridgeScenarioStep(
+                kind: "callInternal",
+                label: "selection collapse logs clear"
+            ) { ctx, done in
+                let longId = ctx.scratch["longId"]
+                    as? String ?? ""
+                guard let (_, tv) = seatedTV(longId),
+                      let rc = tv.delegate
+                        as? RunCoordinator,
+                      let segA = rc.runMap.segment(
+                        forBlockId: longId)
+                else {
+                    var out =
+                        BridgeScenarioStepOutcome()
+                    out.ok = false
+                    out.note = "run map not seated"
+                    done(out)
+                    return
+                }
+                // S2 收口（线 BM）：选区收拢须记
+                // EDIT sel run … clear 决策行——该行
+                // 为 info 常开（非 trace 流水档），
+                // 流水开关不控制其显隐；本步以收拢
+                // 动作主动激发并断言行存在，补齐
+                // DD211 选区链的桥侧检测路。
+                tv.selectedRange = NSRange(
+                    location: segA.range.location + 2,
+                    length: 0)
+                ctx.poll(timeoutMs: 5_000) {
+                    diagHas(
+                        "EDIT sel run \(longId) clear")
+                } done: { logged in
+                    var out =
+                        BridgeScenarioStepOutcome()
+                    out.assertions = [
+                        UITestAssertion(
+                            name: "sel_run_clear_logged",
+                            pass: logged,
+                            expected: "EDIT sel run "
+                                + "clear line",
+                            actual: logged
+                                ? "logged" : "missing"),
+                    ]
+                    out.ok = logged
                     done(out)
                 }
             },

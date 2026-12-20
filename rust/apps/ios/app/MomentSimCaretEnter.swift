@@ -524,19 +524,66 @@ extension AuditMdRunner {
         stepWait(10, {
             self.ed.tvForBlock("ca-geo")?.window != nil
         }) { ok in
-            var hgt = -1
-            if ok, let tv = self.ed.tvForBlock("ca-geo"),
-               let pos = tv.position(
-                   from: tv.beginningOfDocument,
-                   offset: 8) {
-                hgt = Int(tv.caretRect(for: pos)
-                    .height.rounded())
+            // 光标高随字号（线 BM 改判）：判据锁行
+            // 为——高/字号比落行高比带内，且字号档
+            // 升档后高随字号同比增长（不锁 26 定值）。
+            func measure() -> (h: CGFloat, fs: CGFloat) {
+                guard ok,
+                      let tv = self.ed.tvForBlock(
+                          "ca-geo"),
+                      let pos = tv.position(
+                          from: tv.beginningOfDocument,
+                          offset: 8)
+                else { return (-1, -1) }
+                let fs = (tv.textStorage.attribute(
+                    .font, at: 8,
+                    effectiveRange: nil) as? UIFont)?
+                    .pointSize ?? -1
+                return (tv.caretRect(for: pos).height,
+                        fs)
             }
+            let m1 = measure()
+            let ratio1 = m1.fs > 0 ? m1.h / m1.fs : -1
+            let pass1 = ratio1 >= 1.45
+                && ratio1 <= 1.8
             self.log("caret-anchor caret-height "
-                + "\(hgt == 26 ? "PASS" : "FAIL") h=\(hgt)")
-            self.snap("ca", "caret-anchor")
-            self.ceDump()
+                + "\(pass1 ? "PASS" : "FAIL") "
+                + "h=\(Int(m1.h.rounded())) "
+                + "fs=\(Int(m1.fs.rounded())) "
+                + "ratio=\(self.fmt(ratio1))")
+            FontHub.shared.setTextSizeOverride(
+                .extraExtraExtraLarge)
+            self.stepWait(10, {
+                self.measureCaretFs() > m1.fs * 1.2
+            }) { scaled in
+                let m2 = measure()
+                let hr = m1.h > 0 ? m2.h / m1.h : -1
+                let fr = m1.fs > 0
+                    ? m2.fs / m1.fs : -1
+                let pass2 = scaled && fr > 1.2
+                    && abs(hr - fr) <= fr * 0.2
+                self.log("caret-anchor caret-fontscale "
+                    + "\(pass2 ? "PASS" : "FAIL") "
+                    + "h=\(Int(m1.h.rounded()))->"
+                    + "\(Int(m2.h.rounded())) "
+                    + "fs=\(Int(m1.fs.rounded()))->"
+                    + "\(Int(m2.fs.rounded()))")
+                FontHub.shared.setTextSizeOverride(nil)
+                self.snap("ca", "caret-anchor")
+                self.ceDump()
+            }
         }
+    }
+
+    /// ca-geo 段存储字号（字体档切换落定判据）。
+    func measureCaretFs() -> CGFloat {
+        guard let tv = ed.tvForBlock("ca-geo"),
+              tv.textStorage.length > 8
+        else { return -1 }
+        return (tv.textStorage.attribute(
+            .font, at: 8,
+            effectiveRange: nil) as? UIFont)?
+            .pointSize ?? -1
     }
     /// 公式后光标景：公式段已持焦投递后 focus
     /// 意图须退役（与认领路单账）；非 done 辞焦

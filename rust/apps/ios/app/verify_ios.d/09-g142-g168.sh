@@ -1193,7 +1193,7 @@ fi
 # RC158-3 模型接线：init 装派生器 + deriveAfterSel三重守卫（标题相等 / 单元 id 集相等 /
 # 恰一单元文本异）+ 载荷文本表提取面在位。
 if census @f "$EMODELALL" 'history.selDeriver = {' P 'static func deriveAfterSel' P \
-   'Set(b.keys) == Set(a.keys)' P 'if hit != nil { return nil }' P 'private static func payloadTextUnits' P; then
+   'Set(b.keys) == Set(a.keys)' P 'if hit != nil { return nil }' P 'static func payloadTextUnits' P; then
   ok "RC158-3 模型派生接线（init 注入 + 单单元差分守卫 + 载荷文本表）"
 else
   bad "RC158-3 模型派生接线漂移"

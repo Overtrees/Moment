@@ -81,7 +81,7 @@ use model::{
 use crate::timeutil::now_iso;
 pub(crate) use model::warm_open_pure_paths;
 use ops::{
-    apply_smart_prefix, apply_sync_map, attach_file, handle_media_files, hist_push,
+    apply_smart_prefix, apply_sync_map, attach_file, handle_media_files, hist_collapse_slash_token, hist_push,
     normalize_md_src_text,
     op_convert, op_insert_media_placeholder, op_merge, op_merge_forward, op_move_block, op_paste_card, ConvertOutcome,
     op_paste_text, op_replace_range, op_split, step_redo, step_undo, HistSnap,
@@ -359,8 +359,8 @@ pub fn Editor(
 
     hooks::use_focus_requests(focus_req, dom_set);
 
-    hooks::use_slash_click(doc, title, data, slash_click, focus_req, md_edit, dom_set, persist.clone(), active_edit);
-    hooks::use_link_submit(doc, title, data, link_click, link_for, persist.clone(), focus_req, active_edit, panel);
+    hooks::use_slash_click(doc, title, data, slash_click, focus_req, md_edit, dom_set, persist.clone(), active_edit, hist, hist_idx, hist_clock, layout_sig);
+    hooks::use_link_submit(doc, title, data, link_click, link_for, persist.clone(), focus_req, active_edit, panel, hist, hist_idx, hist_clock, layout_sig);
 
     hooks::use_scroll_watch(panel, title_editing, ed_scroll, show_export, export_closing, menu_open, export_gen, export_anim, export_to_menu, menu_closing, menu_gen, bg_open);
 

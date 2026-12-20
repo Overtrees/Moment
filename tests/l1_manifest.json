@@ -58,6 +58,7 @@
    "probe_caret_anchor_normalize",
    "probe_caret_cover_seq",
    "probe_caret_cover_text",
+   "probe_caret_fontscale",
    "probe_caret_head_atom_delete",
    "probe_ime_composition_caret",
    "probe_cloud_ime_inject",
@@ -475,6 +476,16 @@
   {
    "name": "probe_caret_head_atom_delete",
    "file": "tests/probe_caret_head_atom_delete.mjs",
+   "level": "L1",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_caret_fontscale",
+   "file": "tests/probe_caret_fontscale.mjs",
    "level": "L1",
    "tier": "nightly",
    "live": true,

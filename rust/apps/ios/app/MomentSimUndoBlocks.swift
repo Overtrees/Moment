@@ -136,6 +136,85 @@ final class UndoBlocksRunner {
         ed.redo()
         check("bg-redo", ed.bgColor == "#FF0000")
 
+        // 6 斜杠令牌整块撤销（线 BM）：令牌逐字
+        // 键入（间隔 >600ms 爆发窗、中间态各成返
+        // 回点）后斜杠插入原子——一次撤销须整块
+        // 退回令牌前态（不回「/」令牌态、不逐字
+        // 退），重做整块回来。真键入路（tv.insert-
+        // Text 经 shouldChange 馈入 + didChange
+        // 同步），非模型直写。
+        let slashPara = BlockState(node: [
+            "id": "ub-slash", "type": "paragraph",
+            "children": [["text": "ab"]]])
+        ed.blocks.append(slashPara)
+        ed.editingBlockId = "ub-slash"
+        ed.focusBlockId = "ub-slash"
+        ed.pendingCaretOffset = 2
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 0.9) {
+            guard let tv = self.ed.tvForBlock(
+                "ub-slash") else {
+                self.check("slash-whole-tv", false)
+                self.finish()
+                return
+            }
+            tv.becomeFirstResponder()
+            tv.selectedRange = NSRange(
+                location: tv.textStorage.length,
+                length: 0)
+            let depth0 = self.ed.history.undoDepth
+            tv.insertText("/")
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 0.75) {
+                tv.insertText("q")
+                DispatchQueue.main.asyncAfter(
+                    deadline: .now() + 0.75) {
+                    tv.insertText("u")
+                    DispatchQueue.main.asyncAfter(
+                        deadline: .now() + 0.4) {
+                        self.ed.applySlash("quote")
+                        let para = self.ed.blocks
+                            .first {
+                                $0.id == "ub-slash"
+                            }
+                        let hasAtom = para?.runs
+                            .contains {
+                                $0["_atom"] != nil
+                            } == true
+                        self.check(
+                            "slash-whole-insert",
+                            hasAtom)
+                        self.check(
+                            "slash-whole-depth",
+                            self.ed.history
+                                .undoDepth
+                                == depth0 + 1)
+                        self.ed.undo()
+                        let afterUndo = self.ed
+                            .blocks.first {
+                                $0.id == "ub-slash"
+                            }
+                        self.check(
+                            "slash-whole-undo",
+                            afterUndo?.text == "ab")
+                        self.ed.redo()
+                        let afterRedo = self.ed
+                            .blocks.first {
+                                $0.id == "ub-slash"
+                            }
+                        self.check(
+                            "slash-whole-redo",
+                            afterRedo?.runs.contains {
+                                $0["_atom"] != nil
+                            } == true)
+                        self.finish()
+                    }
+                }
+            }
+        }
+    }
+
+    func finish() {
         log("DONE fails=\(fails)")
         let dir = FileManager.default.urls(
             for: .documentDirectory,

@@ -880,7 +880,7 @@ final class RunCoordinator: NSObject,
             if !selSpanSig.isEmpty {
                 selSpanSig = ""
                 DiagLog.shared.log(.info,
-                    "EDIT sel run \(start.block.id) clear")
+                    "EDIT sel run \(start.block.id) clear src=editor-run")
             }
             return
         }
@@ -895,7 +895,7 @@ final class RunCoordinator: NSObject,
             DiagLog.shared.log(.info,
                 "EDIT sel run \(start.block.id) "
                 + "loc=\(start.local) len=\(r.length) "
-                + "lines=\(a)-\(b)")
+                + "lines=\(a)-\(b) src=editor-run")
         }
     }
 

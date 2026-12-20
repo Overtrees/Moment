@@ -18,6 +18,10 @@ pub(in crate::editor) fn use_slash_click(
     mut dom_set: Signal<Option<(String, String, usize)>>,
     persist: PersistHandle,
     mut active_edit: Signal<Option<String>>,
+    hist: Signal<Vec<HistSnap>>,
+    hist_idx: Signal<usize>,
+    hist_clock: Signal<(f64, bool)>,
+    layout_sig: Signal<Option<moment_core::MemoLayout>>,
 ) {
 // 斜杠面板的点击在 Editor 作用域里执行（SlashPanel 点击后
 // 立即卸载，它自己 spawn 的异步会被一并取消——踩过）。
@@ -46,14 +50,47 @@ pub(in crate::editor) fn use_slash_click(
                 spawn_forever(async move {
                     if in_src {
                         let js = format!(
-                            "dioxus.send(window.__mnInlineSrc ? window.__mnInlineSrc({}, {}) : '');",
+                            "const t = window.__mnInlineSrc ? window.__mnInlineSrc({}, {}) : ''; dioxus.send(JSON.stringify({{ text: t, strip: window.__mnInlineStrip || null }}));",
                             serde_json::to_string(&act).unwrap_or_default(),
                             serde_json::to_string(&bid).unwrap_or_default()
                         );
                         let mut eval = document::eval(&js);
-                        let text = eval.recv::<String>().await.unwrap_or_default();
+                        let raw = eval.recv::<String>().await.unwrap_or_default();
+                        let parsed: Value = serde_json::from_str(&raw).unwrap_or(Value::Null);
+                        let text = parsed
+                            .get("text")
+                            .and_then(|t| t.as_str())
+                            .unwrap_or("")
+                            .to_string();
                         let mut d = doc.read().clone();
                         if let Some(loc) = find_loc(&d, &bid) {
+                            // 斜杠令牌整块撤销（线 BM）：源码
+                            // 态行内命令同口径收口。
+                            if let Some(strip_text) = parsed
+                                .get("strip")
+                                .and_then(|s| s.get("text"))
+                                .and_then(|t| t.as_str())
+                            {
+                                let strip_pos = parsed
+                                    .get("strip")
+                                    .and_then(|s| s.get("pos"))
+                                    .and_then(|p| p.as_u64())
+                                    .unwrap_or(0) as usize;
+                                let mut stripped = doc.read().clone();
+                                if let Some(sloc) = find_loc(&stripped, &bid) {
+                                    node_at_mut(&mut stripped, sloc).children =
+                                        Some(vec![text_node(&normalize_md_src_text(strip_text))]);
+                                    hist_collapse_slash_token(
+                                        hist,
+                                        hist_idx,
+                                        hist_clock,
+                                        &bid,
+                                        strip_pos,
+                                        &stripped,
+                                        layout_json(&layout_sig.read().clone()),
+                                    );
+                                }
+                            }
                             node_at_mut(&mut d, loc).children =
                                 Some(vec![text_node(&text)]);
                             doc.set(d.clone());
@@ -75,7 +112,7 @@ pub(in crate::editor) fn use_slash_click(
                     // para_md×active）、光标随旧 DOM 丢失；
                     // 标回后按落点发 focus_req 复位光标。
                     let js = format!(
-                        "const h = window.__mnInline ? window.__mnInline({}, {}) : ''; dioxus.send(JSON.stringify({{ html: h, caret: window.__mnInlineCaret || null }}));",
+                        "const h = window.__mnInline ? window.__mnInline({}, {}) : ''; dioxus.send(JSON.stringify({{ html: h, caret: window.__mnInlineCaret || null, strip: window.__mnInlineStrip || null }}));",
                         serde_json::to_string(&act).unwrap_or_default(),
                         serde_json::to_string(&bid).unwrap_or_default()
                     );
@@ -112,6 +149,36 @@ pub(in crate::editor) fn use_slash_click(
                         // 后同拍推涂，与打字路同口径；
                         // __mnPaint 保选区（种子选中不跳过）。
                         queue_inline_paints(&d, std::slice::from_ref(&bid));
+                        // 斜杠令牌整块撤销（线 BM）：行内命
+                        // 令同口径——以 __mnInline 剥离后
+                        // HTML 构造剥离态收口令牌生长态，
+                        // 再落最终 doc（history_watch 压插
+                        // 入后快照）。
+                        if let Some(strip_html) = parsed
+                            .get("strip")
+                            .and_then(|s| s.get("html"))
+                            .and_then(|h| h.as_str())
+                        {
+                            let strip_pos = parsed
+                                .get("strip")
+                                .and_then(|s| s.get("pos"))
+                                .and_then(|p| p.as_u64())
+                                .unwrap_or(0) as usize;
+                            let mut stripped = doc.read().clone();
+                            if let Some(sloc) = find_loc(&stripped, &bid) {
+                                node_at_mut(&mut stripped, sloc).children =
+                                    Some(editor_html_to_inlines(strip_html));
+                                hist_collapse_slash_token(
+                                    hist,
+                                    hist_idx,
+                                    hist_clock,
+                                    &bid,
+                                    strip_pos,
+                                    &stripped,
+                                    layout_json(&layout_sig.read().clone()),
+                                );
+                            }
+                        }
                         doc.set(d.clone());
                         persist.call(d, title.read().clone(), data);
                         if let Some(off) = caret {
@@ -154,14 +221,36 @@ pub(in crate::editor) fn use_slash_click(
                     // __mnStripSlash 返回 {html, pos, comp} JSON
                     //（D-11 + 组字尾标志）；解析失败时整串作
                     // html、pos=0、comp=false
-                    let (html, pos, comp) = serde_json::from_str::<Value>(&raw)
+                    let (html, pos, comp, vpos) = serde_json::from_str::<Value>(&raw)
                         .ok()
                         .and_then(|v| {
                             v.get("html")
                                 .and_then(|h| h.as_str())
-                                .map(|h| (h.to_string(), v.get("pos").and_then(|p| p.as_u64()).unwrap_or(0) as usize, v.get("comp").and_then(|c| c.as_u64()).unwrap_or(0) != 0))
+                                .map(|h| (h.to_string(), v.get("pos").and_then(|p| p.as_u64()).unwrap_or(0) as usize, v.get("comp").and_then(|c| c.as_u64()).unwrap_or(0) != 0, v.get("vpos").and_then(|p| p.as_u64()).unwrap_or(0) as usize))
                         })
-                        .unwrap_or((raw, 0, false));
+                        .unwrap_or((raw, 0, false, 0));
+                    // 斜杠令牌整块撤销（线 BM）：面板点击
+                    // 路与键盘 slashApply 同口径——转换落
+                    // 模型前以剥离后 html 构造剥离态，令
+                    // 牌生长态快照整组弹出、剥离态入栈为
+                    // 边界；随后 history_watch 压插入后快
+                    // 照。无令牌入口恒 no-op。
+                    {
+                        let mut stripped = doc.read().clone();
+                        if let Some(loc) = find_loc(&stripped, &bid) {
+                            node_at_mut(&mut stripped, loc).children =
+                                Some(editor_html_to_inlines(&html));
+                            hist_collapse_slash_token(
+                                hist,
+                                hist_idx,
+                                hist_clock,
+                                &bid,
+                                vpos,
+                                &stripped,
+                                layout_json(&layout_sig.read().clone()),
+                            );
+                        }
+                    }
                     let mut doc = doc;
                     let mut focus_req = focus_req;
                     let mut md_edit = md_edit;
@@ -206,6 +295,10 @@ pub(in crate::editor) fn use_link_submit(
     focus_req: Signal<Option<(String, usize)>>,
     mut active_edit: Signal<Option<String>>,
     mut panel: Signal<Option<(String, String, f64, f64, f64)>>,
+    hist: Signal<Vec<HistSnap>>,
+    hist_idx: Signal<usize>,
+    hist_clock: Signal<(f64, bool)>,
+    layout_sig: Signal<Option<moment_core::MemoLayout>>,
 ) {
 // 链接表单提交：__mnStripSlash 后 __mnApplyLink（桥内恢复
 // 打开表单前保存的选区），返回的 HTML 对齐模型
@@ -224,7 +317,7 @@ pub(in crate::editor) fn use_link_submit(
             let persist = persist.clone();
             spawn(async move {
                 let js = format!(
-                    "if (window.__mnStripSlash) window.__mnStripSlash({0}); const h = window.__mnApplyLink ? window.__mnApplyLink({1}, {0}) : ''; dioxus.send(JSON.stringify({{ html: h, caret: window.__mnLinkCaret || null }}));",
+                    "const s = window.__mnStripSlash ? JSON.parse(window.__mnStripSlash({0}) || '{{}}') : {{}}; const h = window.__mnApplyLink ? window.__mnApplyLink({1}, {0}) : ''; dioxus.send(JSON.stringify({{ html: h, stripHtml: s.html || '', stripPos: s.vpos ?? s.pos ?? 0, caret: window.__mnLinkCaret || null }}));",
                     serde_json::to_string(&bid).unwrap_or_default(),
                     serde_json::to_string(&url).unwrap_or_default()
                 );
@@ -270,6 +363,32 @@ pub(in crate::editor) fn use_link_submit(
                     // DOM 字面长同口径，rangePoint 钳制落点。
                     active_edit.set(Some(bid.clone()));
                     queue_inline_paints(&d, std::slice::from_ref(&bid));
+                    // 斜杠令牌整块撤销（线 BM）：链接提交
+                    // 同口径收口令牌生长态。
+                    if let Some(strip_html) = parsed
+                        .get("stripHtml")
+                        .and_then(|h| h.as_str())
+                        .filter(|h| !h.is_empty())
+                    {
+                        let strip_pos = parsed
+                            .get("stripPos")
+                            .and_then(|p| p.as_u64())
+                            .unwrap_or(0) as usize;
+                        let mut stripped = doc.read().clone();
+                        if let Some(sloc) = find_loc(&stripped, &bid) {
+                            node_at_mut(&mut stripped, sloc).children =
+                                Some(editor_html_to_inlines(strip_html));
+                            hist_collapse_slash_token(
+                                hist,
+                                hist_idx,
+                                hist_clock,
+                                &bid,
+                                strip_pos,
+                                &stripped,
+                                layout_json(&layout_sig.read().clone()),
+                            );
+                        }
+                    }
                     doc.set(d.clone());
                     persist.call(d, title.read().clone(), data);
                     if let Some(off) = caret {

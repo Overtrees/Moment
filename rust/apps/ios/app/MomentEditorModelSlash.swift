@@ -540,7 +540,16 @@ extension EditorModel {
             invalidateSlashSession(
                 reason: "execute")
             SlashCmds.recordRecent(act)
-            pushHistory()
+            // 令牌入口整块边界（线 BM）：返回点认
+            // 令牌剥离态、令牌中间态整组弹出，一
+            // 次撤销整块退；选区/浏览入口无令牌文
+            // 本（len=0）走普通边界。
+            if via == "token", slashTokenLen > 0 {
+                pushHistoryForSlashToken(
+                    target: target)
+            } else {
+                pushHistory()
+            }
         }
         DiagLog.shared.log(.info,
             "EDIT md apply \(act) via=\(via) src=editor-slash")

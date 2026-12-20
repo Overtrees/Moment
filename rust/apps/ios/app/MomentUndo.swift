@@ -269,6 +269,35 @@ struct UndoHistoryCore<Payload> {
             ? .pushed : .deduped
     }
 
+    /// 整块边界记录（线 BM 斜杠令牌撤销整块）：
+    /// 入栈前自栈顶起逐条弹出「令牌生长态」返回
+    /// 点（collapseWhile 认载荷与目标返回点仅差
+    /// 令牌插入），再以目标返回点（令牌剥离态）
+    /// 入栈——令牌逐字键入的中间态永不成为撤销
+    /// 步，一次撤销整块退回令牌前态。弹出数经
+    /// eventSink 留痕（Diag 判读面）。
+    mutating func recordOpBoundaryCollapsing(
+        payload: Payload, key: String,
+        sel: UndoSel?,
+        collapseWhile: (Payload) -> Bool)
+        -> UndoFeedResult {
+        redoStack.removeAll()
+        breakChain()
+        var popped = 0
+        while let top = undoStack.last,
+              collapseWhile(top.payload) {
+            undoStack.removeLast()
+            popped += 1
+        }
+        if popped > 0 {
+            eventSink?("collapse n=\(popped) "
+                       + "depth=\(undoStack.count)")
+        }
+        return appendUndo(UndoEntry(
+            payload: payload, key: key, sel: sel))
+            ? .pushed : .deduped
+    }
+
     /// 文本变更前馈入（爆发合并）：链活着且距上一
     /// 键 <600ms 时只续链（本键的变更前态已被爆发
     /// 起点的返回点覆盖）；否则落一个新返回点

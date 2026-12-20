@@ -5,7 +5,7 @@ import Foundation
 import SwiftUI
 import UIKit
 extension EditorModel {
-    private func snapshot() -> [String: Any] {
+    func snapshot() -> [String: Any] {
         // 快照全集（fix_ios_undo_blocks）：背景色/图
         // 此前不在快照内，applyBgSheetColor/
         // setBgImage 虽 pushHistory，撤销步进同态
@@ -21,7 +21,7 @@ extension EditorModel {
     /// sortedKeys 规范序列化——同一文档恒同键。
     /// 序列化失败（理论不可达，快照全为 JSON 形）
     /// 以唯一串兜底：去重永不误并、仅退化为不去重。
-    private func snapshotKey(_ s: [String: Any])
+    func snapshotKey(_ s: [String: Any])
         -> String {
         guard let data = try? JSONSerialization.data(
             withJSONObject: s, options: [.sortedKeys]),
@@ -40,7 +40,7 @@ extension EditorModel {
     /// 的单元口径同集（顶层文本块 + 各层列表
     /// 项）；非文本节点自有文本恒空串、两态恒
     /// 等不入差分。
-    private static func payloadTextUnits(
+    static func payloadTextUnits(
         _ payload: [String: Any]) -> [String: String] {
         var out: [String: String] = [:]
         for u in payloadTextUnitList(payload) {
@@ -449,7 +449,7 @@ extension EditorModel {
         if r != .withinBurst { syncHistoryFlags() }
     }
 
-    private func syncHistoryFlags() {
+    func syncHistoryFlags() {
         canUndo = history.canUndo
         canRedo = history.canRedo
     }

@@ -58,6 +58,113 @@ pub(super) fn hist_push(
     hist_clock.set((now, coalesce));
 }
 
+/// 斜杠令牌整块撤销收口（线 BM，2026-12-20 裁
+/// 定：斜杠插入一次撤销整块退）：slashApply 落
+/// 模型前调用——自栈顶起弹出「令牌生长态」快
+/// 照（与令牌剥离态仅差令牌插入段），再压入
+/// 剥离态快照为撤销边界；随后桥侧照常压入插
+/// 入后快照。一次撤销回令牌前态，不回「/」令
+/// 牌态、令牌逐字键入的中间态永不成为撤销
+/// 步。无令牌（工具栏/浏览入口，剥离态与当前
+/// 态同文）恒 no-op。判据锁行为：快照剥令牌
+/// 后与剥离态全文档等价才弹出，他文差异不误
+/// 并。
+pub(super) fn hist_collapse_slash_token(
+    mut hist: Signal<Vec<HistSnap>>,
+    mut hist_idx: Signal<usize>,
+    hist_clock: Signal<(f64, bool)>,
+    bid: &str,
+    tok_pos: usize,
+    stripped_doc: &[Node],
+    layout: Option<String>,
+) {
+    let stripped_plain = {
+        let Some(loc) = find_loc(stripped_doc, bid) else {
+            return;
+        };
+        node_at(stripped_doc, loc).plain_text()
+    };
+    let p16: Vec<u16> = stripped_plain.encode_utf16().collect();
+    // 当前态守卫：栈顶快照确含令牌才收口（无令
+    // 牌入口剥离态与当前态同文，恒跳过）。
+    let is_growth = |snap: &HistSnap| -> bool {
+        let Ok(d) = serde_json::from_str::<Vec<Node>>(&snap.doc) else {
+            return false;
+        };
+        let Some(loc) = find_loc(&d, bid) else {
+            return false;
+        };
+        let e_plain = node_at(&d, loc).plain_text();
+        let e16: Vec<u16> = e_plain.encode_utf16().collect();
+        if e16.len() <= p16.len() || tok_pos > p16.len() {
+            return false;
+        }
+        let mid_len = e16.len() - p16.len();
+        if tok_pos + mid_len > e16.len() {
+            return false;
+        }
+        if e16[..tok_pos] != p16[..tok_pos]
+            || e16[tok_pos + mid_len..] != p16[tok_pos..]
+        {
+            return false;
+        }
+        let mid = String::from_utf16_lossy(&e16[tok_pos..tok_pos + mid_len]);
+        if !mid.starts_with('/')
+            || mid.chars().any(|c| c.is_whitespace())
+        {
+            return false;
+        }
+        // 全文档等价：本快照目标块换剥离态子项后
+        // 与剥离态文档逐字等价才认生长态。
+        let mut d2 = d.clone();
+        let stripped_children = {
+            let sloc = find_loc(stripped_doc, bid).unwrap();
+            node_at(stripped_doc, sloc).children.clone()
+        };
+        node_at_mut(&mut d2, loc).children = stripped_children;
+        serde_json::to_string(&d2).unwrap_or_default()
+            == serde_json::to_string(stripped_doc).unwrap_or_default()
+    };
+    let mut h = hist.read().clone();
+    let mut idx = *hist_idx.read();
+    if h.get(idx).map(|s| !is_growth(s)).unwrap_or(true) {
+        return;
+    }
+    let mut popped = 0usize;
+    while idx > 0 && is_growth(&h[idx]) {
+        h.remove(idx);
+        idx -= 1;
+        popped += 1;
+    }
+    // 栈底即生长态（令牌自初始态键入）：剥离态
+    // 替换栈底，不留空栈。
+    if idx == 0 && is_growth(&h[0]) {
+        h[0] = HistSnap {
+            doc: serde_json::to_string(stripped_doc).unwrap_or_default(),
+            layout: layout.clone(),
+        };
+        popped += 1;
+    }
+    hist.set(h);
+    hist_idx.set(idx);
+    diag::log(
+        "EDIT",
+        &format!("undo slash whole-block collapse popped={popped} src=editor-ops"),
+    );
+    // 剥离态入栈为撤销边界（与栈顶同态时 hist_
+    // push 去重恒 no-op）。
+    hist_push(
+        hist,
+        hist_idx,
+        hist_clock,
+        HistSnap {
+            doc: serde_json::to_string(stripped_doc).unwrap_or_default(),
+            layout,
+        },
+        false,
+    );
+}
+
 /// 撤销一步：先把（可选的）DOM 全量同步并入模型并压栈，保证
 /// 当前状态可被重做找回，再回到上一快照整体重挂载。
 /// 菜单与键盘（桥）两路共用，行为一致（编辑态审计 D2/D4）。
