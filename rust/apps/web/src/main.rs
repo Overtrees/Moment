@@ -1740,6 +1740,21 @@ fn seed_guide_refresh(data: &mut BackupFile) -> bool {
         }
         d
     };
+    // 全剥粗体变体（线 BX 定因）：2026-12-09 常规粗
+    // 体改判前种子 p 段不带 bold，老存量 guide 子项
+    // bold 全缺席；只剥标题子项的旧原形与之逐值不
+    // 等、刷新永不命中。三基形各派生全剥变体并认。
+    let strip_all_bold = |doc: &[moment_core::Node]| {
+        let mut d = doc.to_vec();
+        for n in d.iter_mut() {
+            if let Some(children) = n.children.as_mut() {
+                for child in children.iter_mut() {
+                    child.bold = None;
+                }
+            }
+        }
+        d
+    };
     let legacy_doc = heading_form(&guide_seed.doc);
     let mut legacy_dg3_doc = legacy_doc.clone();
     let mut swapped = false;
@@ -1759,13 +1774,50 @@ fn seed_guide_refresh(data: &mut BackupFile) -> bool {
         .filter(|n| n.id.as_deref() != Some("dg13"))
         .cloned()
         .collect();
+    // dg6 演进回退（线 BX 定因）：dg6 曾为真 todo 节点
+    // （attrs.checked=false、正文无「- [ ] 」前缀），
+    // 后随种子 MD 源形改判为 paragraph「- [ ] …」——旧
+    // 原形集缺此回退时，老存量 guide（todo 形 dg6）永
+    // 不命中刷新、连带 pin 互换前提不满足。三基形各
+    // 派生 dg6-todo 变体一并认账。
+    let dg6_todo_form = |doc: &[moment_core::Node]| {
+        let mut d = doc.to_vec();
+        for n in d.iter_mut() {
+            if n.id.as_deref() == Some("dg6") {
+                if let Some(child) =
+                    n.children.as_mut().and_then(|c| c.first_mut())
+                {
+                    if let Some(t) = child.text.as_deref() {
+                        if let Some(rest) = t.strip_prefix("- [ ] ") {
+                            child.text = Some(rest.to_string());
+                            n.node_type = Some("todo".to_string());
+                            n.attrs.checked = Some(false);
+                        }
+                    }
+                }
+            }
+        }
+        d
+    };
+    let legacy_forms = [
+        legacy_doc.clone(),
+        legacy_dg3_doc.clone(),
+        legacy_doc_pre_dg13.clone(),
+        dg6_todo_form(&legacy_doc),
+        dg6_todo_form(&legacy_dg3_doc),
+        dg6_todo_form(&legacy_doc_pre_dg13),
+        strip_all_bold(&legacy_doc),
+        strip_all_bold(&legacy_dg3_doc),
+        strip_all_bold(&legacy_doc_pre_dg13),
+        dg6_todo_form(&strip_all_bold(&legacy_doc)),
+        dg6_todo_form(&strip_all_bold(&legacy_dg3_doc)),
+        dg6_todo_form(&strip_all_bold(&legacy_doc_pre_dg13)),
+    ];
     for m in data.memos.iter_mut() {
         if m.id.to_string() == "demo_guide"
             && m.deleted_at.is_none()
             && m.title == guide_seed.title
-            && (m.doc == legacy_doc
-                || m.doc == legacy_dg3_doc
-                || m.doc == legacy_doc_pre_dg13)
+            && legacy_forms.iter().any(|f| &m.doc == f)
         {
             m.doc = guide_seed.doc.clone();
             return true;
@@ -1795,6 +1847,13 @@ fn seed_demo_bold_refresh(data: &mut BackupFile) -> usize {
     }) {
         let mut legacy_doc = seed.doc.clone();
         for n in legacy_doc.iter_mut() {
+            // meta 规范化（线 BX 定因）：存量 JSON 的
+            // "meta":null 反序列化为 None，种子直构
+            // 为 Some(Null)——逐值比对前归一，否则
+            // demo_music 永不命中粗体刷新。
+            if matches!(n.meta, Some(serde_json::Value::Null)) {
+                n.meta = None;
+            }
             if matches!(n.node_type.as_deref(), Some("paragraph" | "todo")) {
                 if let Some(children) = n.children.as_mut() {
                     for c in children.iter_mut() {
@@ -1807,10 +1866,18 @@ fn seed_demo_bold_refresh(data: &mut BackupFile) -> usize {
             continue;
         }
         for m in data.memos.iter_mut() {
+            // 存量侧同归一 meta（直构 Some(Null) 与反
+            // 序列化 None 同认）。
+            let mut stock_doc = m.doc.clone();
+            for n in stock_doc.iter_mut() {
+                if matches!(n.meta, Some(serde_json::Value::Null)) {
+                    n.meta = None;
+                }
+            }
             if m.id == seed.id
                 && m.deleted_at.is_none()
                 && m.title == seed.title
-                && m.doc == legacy_doc
+                && stock_doc == legacy_doc
             {
                 m.doc = seed.doc.clone();
                 changed += 1;
@@ -2498,13 +2565,17 @@ mod seed_plant_tests {
                     m.pinned = Some(false);
                     m.doc.retain(|n| n.id.as_deref() != Some("dg13"));
                     for n in m.doc.iter_mut() {
+                        // 旧原形全集无粗体（与
+                        // heading_form 同口径）。
+                        for c in n.children.as_mut().unwrap().iter_mut() {
+                            c.bold = None;
+                        }
                         if matches!(
                             n.id.as_deref(),
                             Some("dg2" | "dg4" | "dg7" | "dg9" | "dg11")
                         ) {
                             n.node_type = Some("heading".to_string());
                             n.attrs.level = Some(2);
-                            n.children.as_mut().unwrap()[0].bold = None;
                         }
                         if n.id.as_deref() == Some("dg3") {
                             n.children.as_mut().unwrap()[0].text =
@@ -2539,6 +2610,52 @@ mod seed_plant_tests {
             }
         }
         assert!(!seed_guide_refresh(&mut stock2));
+        // dg6 真 todo 旧形（线 BX）：H2 + 旧 dg3 + 去
+        // dg13 + dg6 todo 节点（checked=false、正文无
+        // 前缀）须命中刷新并连带 pin 互换。
+        let mut stock3 = sample_data_at(NOW);
+        for m in stock3.memos.iter_mut() {
+            match m.id.to_string().as_str() {
+                "demo_guide" => {
+                    m.pinned = Some(false);
+                    m.doc.retain(|n| n.id.as_deref() != Some("dg13"));
+                    for n in m.doc.iter_mut() {
+                        for c in n.children.as_mut().unwrap().iter_mut() {
+                            c.bold = None;
+                        }
+                        if matches!(
+                            n.id.as_deref(),
+                            Some("dg2" | "dg4" | "dg7" | "dg9" | "dg11")
+                        ) {
+                            n.node_type = Some("heading".to_string());
+                            n.attrs.level = Some(2);
+                        }
+                        if n.id.as_deref() == Some("dg3") {
+                            n.children.as_mut().unwrap()[0].text =
+                                Some(LEGACY_DG3_TEXT.to_string());
+                        }
+                        if n.id.as_deref() == Some("dg6") {
+                            n.node_type = Some("todo".to_string());
+                            n.attrs.checked = Some(false);
+                            let child = &mut n.children.as_mut().unwrap()[0];
+                            child.text = Some(
+                                child
+                                    .text
+                                    .as_deref()
+                                    .unwrap()
+                                    .strip_prefix("- [ ] ")
+                                    .unwrap()
+                                    .to_string(),
+                            );
+                        }
+                    }
+                }
+                "demo_home" => m.pinned = Some(true),
+                _ => {}
+            }
+        }
+        assert!(seed_guide_refresh(&mut stock3));
+        assert!(seed_pin_swap(&mut stock3));
     }
 
     /// 标记回落（2026-12-03 改判）：收口字段缺失

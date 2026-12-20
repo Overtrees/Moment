@@ -83,4 +83,4 @@ await browser.close();
 const bad = [afterSave, afterH, afterHH].filter(s =>
   s.anchorType !== 3 || s.nRects < 1 || !(s.rect.h > 0 && s.rect.h <= 26));
 if (bad.length) { console.error('FAIL caret anchor/geometry', JSON.stringify(bad)); process.exitCode = 1; }
-else console.log('PASS caret cover seq: anchored text node, caret h<=26');
+else console.log('PASS caret cover seq: anchored text node, caret h<=26\nALL PASS');

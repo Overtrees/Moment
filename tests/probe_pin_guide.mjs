@@ -153,38 +153,93 @@ const pinOf = (backup, id) => (backup.memos.find((m) => m.id === id) || {}).pinn
   const persisted = await readPersisted(page);
   let after = null;
   try { after = JSON.parse(persisted); } catch { after = null; }
-  ok('B 盘上可解析且篇数守恒', !!after && after.memos.length === 6);
+  // 篇数：夹具 6 篇 + 存量追加 demo_mix/demo_studio
+  // 两篇（seed_mix_append/seed_studio_append 一次性
+  // 追加，2026-12-09/11 入种子集）= 8；追加篇在场
+  // 且标题为种子标题，存量六篇完整性另行对账。
+  const fixtureIds = new Set(JSON.parse(FIXTURE).memos.map((m) => m.id));
+  const appended = !!after ? after.memos.filter((m) => !fixtureIds.has(m.id)) : [];
+  ok('B 盘上可解析且篇数守恒', !!after && after.memos.length === 8
+    && appended.length === 2
+    && appended.some((m) => m.id === 'demo_mix' && m.title === '周末小旅行计划')
+    && appended.some((m) => m.id === 'demo_studio'),
+    `n=${after?.memos.length} appended=${appended.map((m) => m.id).join(',')}`);
   if (after) {
     ok('B 盘上 guide 已置顶 / home 已取消置顶', pinOf(after, 'demo_guide') === true && pinOf(after, 'demo_home') === false,
       `guide=${pinOf(after, 'demo_guide')} home=${pinOf(after, 'demo_home')}`);
     // 完整性：期望 = 夹具翻两处 pinned + guide 整 doc 换
-    // 新种子原形（pre_dg13 夹具：dg3 新文案 + 补 dg13）+
-    // 信封 seedDemoBackfilled 盖戳，其余逐值不变。memos
-    // 数组序不入对账（按 id 对齐；顺序另由列表分组断言）。
+    // 现行种子原形（小节 bold_p 段、正文段 bold、dg3
+    // 新文案、dg6/dg13 MD 源码段）+ 信封盖戳，其余
+    // 存量篇逐值不变；追加两篇不入本对账（上行单独
+    // 断言在场）。memos 数组序不入对账（按 id 对齐；
+    // 顺序另由列表分组断言）。
     const expected = JSON.parse(FIXTURE);
     expected.seedDemoBackfilled = true;
+    expected.seedMixAppended = true;
+    expected.seedStudioAppended = true;
     for (const m of expected.memos) {
       if (m.id === 'demo_guide') {
         m.pinned = true;
         for (const n of m.doc) {
+          if (['dg2', 'dg4', 'dg7', 'dg9', 'dg11'].includes(n.id)) {
+            n.type = 'paragraph';
+            delete n.attrs;
+            n.children[0].bold = true;
+          } else if (n.id === 'dg6') {
+            n.type = 'paragraph';
+            delete n.attrs;
+            n.children[0].text = '- [ ] ' + n.children[0].text;
+          } else {
+            n.children[0].bold = true;
+          }
           if (n.id === 'dg3') {
             n.children[0].text = '在备忘列表里左滑任意一行，可以置顶或删除。删除的备忘会进入设置页的回收页：点底部提示里的「撤销」可马上恢复，之后也能在回收页里恢复或彻底删除。';
           }
         }
         if (!m.doc.some((n) => n.id === 'dg13')) {
           m.doc.push({
-            id: 'dg13', type: 'todo', attrs: { checked: false },
-            children: [{ text: '试一试：长按列表里任意一篇备忘进入多选，勾选几篇一起导出或删除' }],
+            id: 'dg13', type: 'paragraph',
+            children: [{ text: '- [ ] 试一试：长按列表里任意一篇备忘进入多选，勾选几篇一起导出或删除' }],
           });
         }
       }
       if (m.id === 'demo_home') m.pinned = false;
+      // demo 五篇同启刷新：常规粗体（段落子项 bold）
+      // + 待办 MD 源形（todo 节点 -> "- [x] "/"- [ ] "
+      // 段落），与 seed_demo_bold_refresh /
+      // seed_todo_md_refresh 同口径。
+      if (['demo_exhibit', 'demo_home', 'demo_tools', 'demo_book', 'demo_music'].includes(m.id)) {
+        for (const n of m.doc) {
+          if (n.type === 'todo') {
+            n.type = 'paragraph';
+            n.children[0].text = (n.attrs?.checked ? '- [x] ' : '- [ ] ') + n.children[0].text;
+            delete n.attrs;
+          } else if (n.type === 'paragraph') {
+            for (const c of n.children ?? []) c.bold = true;
+          }
+        }
+      }
     }
     const byIdOrder = (b) => ({
       ...b,
       memos: [...b.memos].sort((x, y) => (x.id < y.id ? -1 : 1)),
     });
-    ok('B 盘上相对夹具仅 pin 互换 + guide 整 doc 刷新 + 盖戳', deepEq(byIdOrder(after), byIdOrder(expected)));
+    const afterStock = { ...after, memos: after.memos.filter((m) => fixtureIds.has(m.id)) };
+    const eq = deepEq(byIdOrder(afterStock), byIdOrder(expected));
+    if (!eq) {
+      const a = byIdOrder(afterStock); const e = byIdOrder(expected);
+      for (const k of new Set([...Object.keys(a), ...Object.keys(e)])) {
+        if (k !== 'memos' && !deepEq(a[k], e[k])) console.log('DIFF envelope', k, JSON.stringify(a[k]), '!=', JSON.stringify(e[k]));
+      }
+      for (let i = 0; i < e.memos.length; i++) {
+        if (!deepEq(a.memos[i], e.memos[i])) {
+          console.log('DIFF memo', e.memos[i].id);
+          console.log(' after   ', JSON.stringify(a.memos[i]).slice(0, 600));
+          console.log(' expected', JSON.stringify(e.memos[i]).slice(0, 600));
+        }
+      }
+    }
+    ok('B 盘上相对夹具仅 pin 互换 + guide 整 doc 刷新 + 盖戳', eq);
   }
   // boot2：同 context 重载，互换不得再发生。
   await page.goto(BASE, { waitUntil: 'load' }).catch(() => {});

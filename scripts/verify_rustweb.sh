@@ -59,7 +59,15 @@ ls "$DIST"/*_bg.wasm >/dev/null 2>&1 || bad "dist 缺失：*_bg.wasm"
 for l in zh-CN zh-TW en-US ja-JP ko-KR; do
   [ -f "$DIST/lang/$l.json" ] || bad "dist 缺失：lang/$l.json"
 done
-[ $FAIL -eq 0 ] && ok "dist 产物齐全（壳/wasm/胶水/sw/lang×5/manifest/图标）"
+# 存储 Worker 面（线 BX 部署事故：归档漏 worker.js/index.html
+# 致生产 Worker 404、启动卡死开屏）：sw CORE 引用存储资产
+# 时三件必齐（worker.js 入口 + index.html + pkg wasm）。
+if grep -q 'storage-worker' "$DIST/sw.js" 2>/dev/null; then
+  for f in storage-worker/worker.js storage-worker/index.html storage-worker/pkg/moment_storage_worker_bg.wasm storage-worker/pkg/moment_storage_worker.js; do
+    [ -f "$DIST/$f" ] || bad "dist 缺失：$f（存储 Worker 面不完整，部署必砖）"
+  done
+fi
+[ $FAIL -eq 0 ] && ok "dist 产物齐全（壳/wasm/胶水/sw/lang×5/manifest/图标/存储Worker面）"
 
 # --- 4) SW 版本戳与 wasm 一致 ---
 WASM="$(ls "$DIST"/*_bg.wasm 2>/dev/null | head -1)"
@@ -3872,6 +3880,16 @@ if "b.worker.terminate()" in persist:
     bad("reset_bridge 裸 terminate 残留（旧约定形态）")
 if "reset_bridge with rpc in flight" not in persist:
     bad("reset_bridge 在途 contract violation 记行缺失")
+
+# ⑥ onerror 事件面安全读（线 BX）：脚本加载失败派发无
+# message 属性的通用 Event，ErrorEvent::message() 胶水读
+# undefined.length 抛错致拆除永不执行、启动卡死——onerror
+# 闭包须收 web_sys::Event 且 message 经 Reflect 安全读，
+# ErrorEvent 强类型读法零残留。
+if "FnMut(web_sys::ErrorEvent)" in persist or "e.message()" in persist:
+    bad("onerror 残留 ErrorEvent 强类型 message 读法（通用 Event 派发即抛错卡死启动）")
+if "FnMut(web_sys::Event)" not in persist or '"message"' not in persist:
+    bad("onerror 未走 Event + Reflect 安全读 message")
 
 if not fail:
     print("✓ §58 存储桥 RPC 可靠性：分级超时 + onerror/onmessageerror 双接线 + teardown 单点全量 reject + bridge() 存活检查 + re-init 门 + reset 机制守恒")

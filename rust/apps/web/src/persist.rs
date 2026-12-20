@@ -2350,9 +2350,23 @@ mod sqlite {
         // reject 并置死，后续请求经 bridge() 存活检查
         // 走新桥，不留挂死队列。
         let err_bridge = bridge.clone();
-        let onerror = Closure::<dyn FnMut(web_sys::ErrorEvent)>::new(
-            move |e: web_sys::ErrorEvent| {
-                teardown_bridge(&err_bridge, &format!("worker onerror: {}", e.message()));
+        // 事件面收 Event 不收 ErrorEvent：Worker 脚本
+        // 加载失败时 Chromium 派发无 message 属性的
+        // 通用 Event，ErrorEvent::message() 的胶水读
+        // undefined.length 直接抛错、拆除回调永不执
+        // 行、启动卡死开屏（线 BX 部署事故实证）——
+        // message 经 Reflect 安全读，缺失回退占位。
+        let onerror = Closure::<dyn FnMut(web_sys::Event)>::new(
+            move |e: web_sys::Event| {
+                let msg = js_sys::Reflect::get(
+                    &e,
+                    &JsValue::from_str("message"),
+                )
+                .ok()
+                .and_then(|v| v.as_string())
+                .filter(|s| !s.is_empty())
+                .unwrap_or_else(|| "worker error event".to_string());
+                teardown_bridge(&err_bridge, &format!("worker onerror: {msg}"));
             },
         );
         worker.set_onerror(Some(onerror.as_ref().unchecked_ref()));
