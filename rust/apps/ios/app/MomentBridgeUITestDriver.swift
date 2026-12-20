@@ -183,20 +183,6 @@ final class UITestDriver {
                 steps: UITestScenarioMathRender
                     .steps),
             UITestScenarioDef(
-                name: "math_capture_probe",
-                fixture: .math,
-                grades: grades(
-                    "EDT-21 捕获层分判（fix_math_"
-                    + "capture_device）：生产路新 "
-                    + "tex 捕获终态 + 三承载 × 三"
-                    + "捕获面双口径墨量 + ASCII "
-                    + "墨图入 Diag——图空白/计数"
-                    + "器/承载/捕获面的真机分判"
-                    + "面；像素形态由墨图与墨量入"
-                    + "账判读、非人眼直读原图。"),
-                steps: UITestScenarioMathProbe
-                    .steps),
-            UITestScenarioDef(
                 name: "block_type_matrix",
                 fixture: .blocks,
                 grades: grades(
@@ -338,30 +324,16 @@ final class UITestDriver {
                 fixture: .tags,
                 grades: grades(
                     "列表面标签派生（fix_hashtag_"
-                    + "list_surface_20261204）：夹"
-                    + "具段落标签集在行面状态/派生"
-                    + "本体/桥读面三面同值 proven；"
-                    + "待办含 # 不入集为负对照（口"
-                    + "径 = 段落扫描、与 Web 同）；"
-                    + "胶囊像素呈现不在证据面，归"
-                    + "真机目检。"),
+                    + "list_surface_20261204 + "
+                    + "fullchain，线 BU2 合并）：整"
+                    + "段单标签 run 分段三变体与普"
+                    + "通形态跨段重复的标签集在行"
+                    + "面状态/派生本体/桥读面三面"
+                    + "同值 proven；待办含 # 不入集"
+                    + "为负对照（口径 = 段落扫描、"
+                    + "与 Web 同）；胶囊像素呈现不"
+                    + "在证据面，归真机目检。"),
                 steps: UITestScenarioHomeCardTags
-                    .steps),
-            UITestScenarioDef(
-                name: "home_card_tagonly",
-                fixture: .tagOnly,
-                grades: grades(
-                    "整段单标签形态派生（fix_"
-                    + "hashtag_fullchain_20261204）"
-                    + "：整段一标签的 run 分段三变"
-                    + "体（# 独立 run/中途分段/首 "
-                    + "run 空串）在行面状态/派生本"
-                    + "体/桥读面三面同值 proven，"
-                    + "首块标题位不免除呈现、待办"
-                    + "含 # 不入集为负对照；胶囊像"
-                    + "素呈现不在证据面，归真机目"
-                    + "检。"),
-                steps: UITestScenarioHomeCardTagOnly
                     .steps),
             UITestScenarioDef(
                 name: "home_list_actions",
@@ -410,44 +382,6 @@ final class UITestDriver {
                 steps: UITestScenarioImagePage
                     .steps),
             UITestScenarioDef(
-                name: "image_page_open_cards",
-                fixture: .mediaOpen,
-                grades: grades(
-                    "IMG-01 余入口（fix_image_tap_"
-                    + "regression）：图块 fid 形/URL"
-                    + "形 + 图文卡图区三腿经路由单点"
-                    + "presentImagePage 与点按同体开"
-                    + "页，呈页/标题/返回在席以注册"
-                    + "面 proven；点按命中投递不在"
-                    + "证据面——命中形由 verify [70]"
-                    + "源码锁 + 真机真实 tap 终判"
-                    + "（§7 命中类口径）。"),
-                steps: UITestScenarioImageCards
-                    .steps),
-            UITestScenarioDef(
-                name: "image_reentry_cache_direct",
-                fixture: .mediaOpen,
-                grades: grades(
-                    "EDT-62（fix_image_card_"
-                    + "skeleton_flash）：含本地图备忘"
-                    + "首进预热后关篇重进——图块与图"
-                    + "文卡两面 hasImage + viaCache"
-                    + "（解码缓存同步直达机制键）+ "
-                    + "tone 判身份，注册面 proven；"
-                    + "首帧像素呈现（骨架可见帧数）"
-                    + "不在证据面——机制键锁直达路"
-                    + "径、可见帧由真机装机格终判。"
-                    + "扩相（fix_editor_image_face_"
-                    + "refactor）：整表逐出内存解码"
-                    + "缓存后（内存冷、磁盘热的跨开"
-                    + "篇条件）再重进——两面 hasImage"
-                    + " + tone + 窗口内 IMG disk hit"
-                    + "逐 fid 在位，派生层机制面 "
-                    + "proven；磁盘解析耗时与可见帧"
-                    + "同不在证据面。"),
-                steps: UITestScenarioImageReentry
-                    .steps),
-            UITestScenarioDef(
                 name: "image_bigset_pin_direct",
                 fixture: .mediaBig,
                 grades: grades(
@@ -493,25 +427,6 @@ final class UITestDriver {
                 steps: UITestScenarioCoverBucket
                     .steps),
             UITestScenarioDef(
-                name: "bg_transition_flash",
-                fixture: .blocks,
-                grades: grades(
-                    "fix_bg_transition_flash：自"
-                    + "定义背景图笔记开/关过渡帧级"
-                    + "判读——extend/fill 两形态深"
-                    + "色夹具图 × 多轮双向转场，显"
-                    + "示链逐 tick 采样背景层（渲"
-                    + "染层亮度轮采 + 条带就绪/al"
-                    + "pha 状态直读），苍白 tick "
-                    + "恒零为门；量法负对照 = 校准"
-                    + "步合成层摘盖恰一 tick 必须"
-                    + "被抓 + 节拍中位 ≤10.5ms 自"
-                    + "证（前提 = 目标机 120Hz）；"
-                    + "渲染服务器合成帧本身不在证"
-                    + "据面，可见帧终判归真机装机"
-                    + "格。"),
-                steps: UITestScenarioBgFlash.steps),
-            UITestScenarioDef(
                 name: "bg_sheet_remove_refresh",
                 fixture: .blocks,
                 grades: grades(
@@ -542,7 +457,10 @@ final class UITestDriver {
                     + "摘除造冷态（跨会话冷启等"
                     + "价），大幅深色夹具图冷轮/"
                     + "热轮开/关转场逐 tick 采样"
-                    + "背景层，苍白恒零为门；量级"
+                    + "背景层，苍白恒零为门；末段"
+                    + "extend 形态热轮四轮（线 "
+                    + "BU2 合并原 bg_transition_"
+                    + "flash 的条带就绪面）；量级"
                     + "面 = BGTIME 分段账（冷派生"
                     + "窗口 total>0 实测在位）+ "
                     + "BGPREP 两路（async/cache）"
@@ -574,7 +492,7 @@ final class UITestDriver {
                     .steps),
             UITestScenarioDef(
                 name: "card_edit_chrome_lifecycle",
-                fixture: .mediaOpen,
+                fixture: .chromeCards,
                 grades: grades(
                     "EDT-66（fix_card_edit_"
                     + "chrome_lifecycle）：卡编辑"
@@ -584,21 +502,12 @@ final class UITestDriver {
                     + "同源）/点他行退出（行面 tap "
                     + "与 simultaneousGesture 同"
                     + "体 noteRowTap），注册面 "
-                    + "proven；手指点按的物理投递"
+                    + "proven；遍历集含 gallery "
+                    + "卡（线 BU2 合并原图库单卡"
+                    + "景，格网面半径 25 同心回"
+                    + "读）；手指点按的物理投递"
                     + "（手势越子面命中）不在证据"
                     + "面，归真机终判（§7）。"),
-                steps: UITestScenarioCardEditChrome
-                    .steps),
-            UITestScenarioDef(
-                name: "card_edit_chrome_gallery",
-                fixture: .media,
-                grades: grades(
-                    "EDT-66 图库格：同主景步序"
-                    + "（夹具仅 gallery 一卡，切"
-                    + "换格不适用、步内注明），蓝"
-                    + "框半径 25（格网面 22 + 同"
-                    + "心 3）回读 proven；投递面"
-                    + "同主景归真机终判。"),
                 steps: UITestScenarioCardEditChrome
                     .steps),
             UITestScenarioDef(

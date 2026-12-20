@@ -1,8 +1,7 @@
 // 光标对齐/回车跳段首复现景（2026-12-14 真机
 // 178 两图+09-44 日志），仅 sim 编入，不改产品。
-// 景一 caret-align：普通行行尾 caretRect 顶/底
-// vs 行片段/字面顶底量测落账。
-// 景二 enter-caret：代码+引用胶囊+普通段，
+// enter-caret 景（caret-align 量测景线 BU2
+// 移除，光标几何四态由 caret-feel 锁）：代码+引用胶囊+普通段，
 // 真 tap 段末→组字递增→回车 split→组字→
 // 再回车 split（真机第二次 split sel 67→54→53
 // 回退跳首行行首），断言每次 split 后 sel 不
@@ -63,107 +62,6 @@ extension AuditMdRunner {
             + " sel=\(tv?.selectedRange.location ?? -1)"
             + " blocks="
             + ed.blocks.map(\.id).joined(separator: ","))
-        ceDump()
-    }
-    // ── 景一：光标垂直对齐量测 ──
-    func planCaretAlign() {
-        step(0.9) {
-            self.ed.wantsInitialFocus = false
-            self.ed.blocks = [self.para(
-                "ca-plain", "Huddle明明你定个地名")]
-            self.ed.editingBlockId = nil
-            self.ed.focusBlockId = nil
-            UIApplication.shared.sendAction(
-                #selector(UIResponder
-                    .resignFirstResponder),
-                to: nil, from: nil, for: nil)
-        }
-        stepWait(10, {
-            guard let tv = self.ed.tvForBlock("ca-plain"),
-                  let rc = tv.delegate
-                    as? RunCoordinator
-            else { return false }
-            return rc.segmentFrames["ca-plain"] != nil
-                && tv.window != nil
-        }) { ok in
-            if ok { self.ceTarget("ca-plain", "align") }
-            else { self.log("ce align FAIL no-tv") }
-        }
-        // 等 workflow 真 tap 落编辑态（窗 120s 锚
-        // idb 派发延迟上界，线 S）。
-        stepWait(120, {
-            self.ed.editingBlockId == "ca-plain"
-        }) { ok in
-            self.log("ce align tapped ok=\(ok ? 1 : 0)")
-            self.ceMeasure()
-        }
-        step(1.2) { self.ceMeasure(); self.snap("ce", "align-after"); self.ceDump() }
-    }
-    func ceMeasure() {
-        guard let tv = ed.tvForBlock("ca-plain"),
-              let rc = tv.delegate as? RunCoordinator
-        else { log("ce measure tv=nil"); return }
-        // 行尾位（图1 光标在行尾）与行首位双量。
-        for off in [0, tv.textStorage.length] {
-            guard let pos = tv.position(
-                from: tv.beginningOfDocument,
-                offset: off) else { continue }
-            let caret = tv.caretRect(for: pos)
-            let g = tv.layoutManager
-                .glyphIndexForCharacter(
-                    at: min(off,
-                            max(0, tv.textStorage
-                                .length - 1)))
-            var er = NSRange()
-            let frag = tv.layoutManager
-                .lineFragmentRect(forGlyphAt: g,
-                                  effectiveRange: &er)
-            let used = tv.layoutManager
-                .lineFragmentUsedRect(
-                    forGlyphAt: g, effectiveRange: &er)
-            let inset = tv.textContainerInset.top
-            let font = tv.font ?? UIFont
-                .systemFont(ofSize: 16)
-            // 基线：片段顶+inset+ascender 近似，
-            // 字面顶=基线-capHeight（拉丁）/
-            // 基线-ascender（CJK 全字面）。
-            let base = frag.minY + inset
-                + font.ascender
-            let capTop = base - font.capHeight
-            let ascTop = base - font.ascender
-            log("ce measure off=\(off)"
-                + " caretY=\(fmt(caret.minY))"
-                + " caretH=\(fmt(caret.height))"
-                + " caretBottom=\(fmt(caret.maxY))"
-                + " fragY=\(fmt(frag.minY + inset))"
-                + " fragH=\(fmt(frag.height))"
-                + " usedY=\(fmt(used.minY + inset))"
-                + " usedH=\(fmt(used.height))"
-                + " base=\(fmt(base))"
-                + " capTop=\(fmt(capTop))"
-                + " ascTop=\(fmt(ascTop))"
-                + " caretTop-capTop="
-                + fmt(caret.minY - capTop)
-                + " caretTop-ascTop="
-                + fmt(caret.minY - ascTop)
-                + " caretBottom-base="
-                + fmt(caret.maxY - base)
-                + " fontSize=\(fmt(font.pointSize))"
-                + " lineHeight=\(fmt(font.lineHeight))"
-                + " segH="
-                + fmt(rc.segmentFrames["ca-plain"]?
-                    .height ?? -1)
-                + " glyphY="
-                + fmt(tv.layoutManager.boundingRect(
-                    forGlyphRange: NSRange(
-                        location: g, length: 1),
-                    in: tv.textContainer).minY + inset)
-                + " glyphH="
-                + fmt(tv.layoutManager.boundingRect(
-                    forGlyphRange: NSRange(
-                        location: g, length: 1),
-                    in: tv.textContainer).height))
-        }
         ceDump()
     }
     // ── 景二：连续两次回车 split ──

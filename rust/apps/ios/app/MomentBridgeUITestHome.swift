@@ -921,12 +921,12 @@ enum UITestScenarioHomeSurface {
 
 
 // ── home_card_tags（fix_hashtag_list_surface_
-// 20261204）：列表面标签派生的桥侧收口景——
-// 夹具（.tags：两段段落含标签 + 待办含 # 负
-// 对照）的卡面标签集在三面同值：行面状态键
-// （卡 body 同一派生缓存）、派生本体（落盘
-// 态视图 MemoItem.tags）、桥读面 memoSummary
-// .tags。任一面分叉即红；待办标签不入集由
+// 20261204 + fullchain，线 BU2 合并原 tagonly
+// 景）：列表面标签派生桥侧收口景——夹具
+// （.tags：整段单标签 run 分段三变体 + 普通
+// 形态跨段重复 + 待办含 # 负对照）的卡面标
+// 签集三面同值（行面状态键/派生本体/桥读
+// 面 memoSummary.tags）；待办标签不入集由
 // 期望集逐值相等守（多一枚即红）。
 
 enum UITestScenarioHomeCardTags {
@@ -946,7 +946,7 @@ enum UITestScenarioHomeCardTags {
                 label: "card tags three-face") {
                 ctx, done in
                 var out = UITestStepOutcome()
-                let want = ["标签", "旅行"]
+                let want = ["独行", "远方", "空首"]
                 ctx.poll(timeoutMs: 5000) {
                     UITestHomeSurfaces.rowEntry(
                         ctx.fixtureId) != nil

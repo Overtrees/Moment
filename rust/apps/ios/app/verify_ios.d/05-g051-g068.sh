@@ -1320,9 +1320,9 @@ echo "[67] 桥场景库 M3b 写景四景（plan_bridge_m3.md §2.2，定案 impl
 # B67-1 注册与现形：四景步表分发全在位；快照恢复景随工具批真接线——wiringMissing 标记清零、可用性
 # arm_required 现形 + run 受理武装拒绝两点齐全（wiring 通用机制保留在位
 if census @f "$BSCENALL" 'case "delete_restore_roundtrip"' P 'case "drag_semantic_reorder"' P \
-   'case "create_transition"' P 'case "snapshot_restore_drill"' P 'wiringMissing: true' A \
-   'return "arm_required"' P 'code: "arm_required"' P; then
-  ok "B67-1 M3b 四景注册（四景分发 + 快照景 arm 武装门现形/拒绝）"
+   'case "snapshot_restore_drill"' P 'wiringMissing: true' A \
+   'return "arm_required"' P 'code: "arm_required"' P 'case "create_transition"' A; then
+  ok "B67-1 M3b 三景注册（线 BU2 移除 create_transition 量测景；三景分发 + 快照景 arm 武装门现形/拒绝）"
 else
   bad "B67-1 M3b 注册形态漂移"
 fi
@@ -1348,16 +1348,17 @@ if census @f "$BSCENALL" 'BridgeWriteTools.moveBlock' P 'BridgeEditorTools.open'
 else
   bad "B67-4 重排景形态漂移"
 fi
-# B67-5 新建景：settle 解析复用单一解析器 +基线护栏常量 + degraded 结论口径在位。
-if census @f "$BSCENALL" 'BridgeCreateSettleParser.parseLine' P 'settleMsGuard' P '"degraded"' P; then
-  ok "B67-5 新建景（settle 解析/护栏/degraded）"
+# B67-5 settle 解析单源（线 BU2 移除 create_transition 量测景后：解析器本体 + 量测工具
+# metrics_create_settle 出货为面，场景护栏/degraded 口径随景退役）。
+if census @f "$BSCENALL" 'enum BridgeCreateSettleParser' P 'metrics_create_settle' P 'id: "create_transition"' A; then
+  ok "B67-5 settle 解析单源（解析器本体 + 量测工具出货）"
 else
-  bad "B67-5 新建景形态漂移"
+  bad "B67-5 settle 解析单源漂移"
 fi
 # B67-6 高危声明：整场两段的景恰十条（删除恢复 + 快照恢复 drill + 待删窗恢复回归景
 # +已删态行恢复回归景 + M3c 运维三景 + 连删压测景 + 附件回收景 + 回收页全环景；分发
-if census @f "$BSCENALL" 'containsHighRisk: true' =12; then
-  ok "B67-6 高危声明恰十二景（场级两段从严口径）"
+if census @f "$BSCENALL" 'containsHighRisk: true' =11; then
+  ok "B67-6 高危声明恰十一景（线 BU2 移除 home_scroll_perf 后 12→11；场级两段从严口径）"
 else
   bad "B67-6 高危声明漂移（=$(grep -c 'containsHighRisk: true' "$BSCENALL")）"
 fi
@@ -1404,7 +1405,7 @@ fi
 # U68-5 U3 场景与证据上限：场景注册 + grades recognizer 恒 unknown 字面 + restore 步③ +drag_trace
 # 收集单一来源与工具出货四方。
 if census @f "$UITESTALL" 'name: "drag_pickup_statemachine"' P 'g["recognizer"] =' P \
-   '"unknown (by construction)"' P '驱动拾起态复位（U3 补实' P @f "$BSCENALL" 'BridgeDragTraceParser.collect' P @f \
+   '"unknown (by construction)"' P '驱动拾起态复位（U3 补实' P @f "$BSCENALL" 'BridgeDragTraceParser' P 'func collect(' P @f \
    "$BTOOLSALL" 'metrics_drag_trace' P @f "$RELAY" 'metrics_drag_trace' P; then
   ok "U68-5 U3 场景/证据上限/restore③/工具出货"
 else

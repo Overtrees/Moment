@@ -179,10 +179,10 @@ echo "[172] 场景附件卫生（fix_scenario_fixture_hygiene：2026-11-30 桥�
 # SH172-1 新铸单点：全文件 "att-uitest 字面恰一（铸造帮手 scenarioFidMint 定义内）、
 # 三景经帮手派生（let mint = scenarioFidMint() 恰步内字面迁入帮手），量面随迁、判据本体2→3，
 # 判据本体不变。0.9.103 组版改判：派生计数 3→4，判据本体不变。
-if census @f "$BSCENALL" '"att-uitest' =1 'func scenarioFidMint()' P 'let mint = scenarioFidMint()' =4 \
+if census @f "$BSCENALL" '"att-uitest' =1 'func scenarioFidMint()' P 'let mint = scenarioFidMint()' =3 \
    'mint + "-oa"' P 'mint + "-ob"' P 'mint + "-oc"' P '"att-uitest-oa"' =0 '"att-uitest-ob"' =0 \
    '"att-uitest-oc"' =0; then
-  ok "SH172-1 场景 fid 本 run 新铸单点（铸造帮手恰一 + 四景共用 + 固定 fid 零残留）"
+  ok "SH172-1 场景 fid 本 run 新铸单点（铸造帮手恰一 + 三景共用 + 固定 fid 零残留；线 BU2 移除 perf 景后 4→3）"
 else
   bad "SH172-1 新铸单点漂移"
 fi
@@ -757,13 +757,12 @@ else
 fi
 # SP179-6 两新文件构建接线（SD141-5 同式）：各 69 遍 + 自有 .o ×2 + primary 在位。
 # SP179-6 构建接线归 B16-1b 构建名单集合恒等普查（[16]）。
-# SP179-7 规模量测景在册 + 分级诚实锁：frameMetrics=proven 仅限程序化口径、gestureFeel 恒
-# unknown（真手指口径不许冒充）、coldLoad 恒 inferred——改判任一即红。
-if census @f "$BSCENALL" '"home_scroll_perf"' P 'homeScrollPerfSteps' P '"frameMetrics": "proven"' P \
-   '"gestureFeel": "unknown"' P '"coldLoad": "inferred"' P; then
-  ok "SP179-7 性能景在册（分级诚实锁：手感 unknown/冷启 inferred）"
+# SP179-7 规模量测景退役锁（线 BU2 移除 home_scroll_perf 性能量测景：滚动行为由 sim
+# scroll 景 + 本组机制锁承接）：注册表与步表零残留、Perf 文件退役（构建名单恒等归 [16]）。
+if census @f "$BSCENALL" '"home_scroll_perf"' A 'homeScrollPerfSteps' A; then
+  ok "SP179-7 性能量测景退役零残留（注册/步表）"
 else
-  bad "SP179-7 性能景注册/分级漂移"
+  bad "SP179-7 性能量测景残留"
 fi
 # SP179-8 状态栏行为等价锁：判定面逐字不动的静态前提——flip 记行本体在位、armSettle调用恰三（基线值）
 # 、采样节流常量在位；本线在引擎/采样两文件只许增量测行（sbEval/
@@ -1292,18 +1291,13 @@ if [ "$(awk '/enum UITestScenarioBigsetPin/,/enum UITestScenarioTapMatrix/' "$UI
 else
   bad "SA182-2 重进取色口径漂移"
 fi
-# SA182-3 帧率口径 + 负对照：driveFps 判据在位、旧帧数常量（snap.frames > 50）零残留、frames_flowed
-# 断言名不丢。
-if census @f "$BSCENALL" 'driveFps' P '"frames_flowed"' P 'snap.frames > 50' =0; then
-  ok "SA182-3 帧率口径在位（driveFps + 旧帧数常量零残留）"
+# SA182-3/4 帧率/footprint 量测面退役锁（线 BU2 移除 home_scroll_perf：帧率判据与 footprint
+# 双读随景退役，旧帧数常量零残留负对照保留）。
+if census @f "$BSCENALL" 'driveFps' A '"frames_flowed"' A 'snap.frames > 50' =0 \
+   'footprintAfterSeedMB' A 'footprintAfterSettleMB' A; then
+  ok "SA182-3/4 量测面退役零残留（driveFps/footprint 双读随景退役 + 旧帧数常量零残留）"
 else
-  bad "SA182-3 帧率口径漂移"
-fi
-# SA182-4 footprint 双读：瞬态读保留 + 落定复读在位（驻留判读面）。
-if census @f "$BSCENALL" 'footprintAfterSeedMB' P 'footprintAfterSettleMB' P; then
-  ok "SA182-4 footprint 双读（瞬态账 + 落定复读）"
-else
-  bad "SA182-4 footprint 复读缺位"
+  bad "SA182-3/4 量测面残留漂移"
 fi
 echo
 echo "[184] 诊断覆盖两缺口补齐（feat_diag_gaps_fill：覆盖普查 §四-6/§四-7 登记项，用户 2026-11-30 21:37 批准「都做」——① 天气呈现：WEATHER 记行全链齐但首页天气块当前状态（loading/ok/failed 与数据新旧）无面键 → home.view 增 weather/weatherStale/weatherFail 三键（派生单点 WeatherService.presentState/presentStale/lastFailReason，只报状态不报内容）+ WEATHER present 迁移记行（终局落点签名去重、失败带 reason）；② 视频块呈现：VIDEO 记行齐但块呈现（封面/播放态）无判读位、blockRow branch 只代其半 → editor.blockRow 增 video 键（VideoPresentRegistry 只由活承载 VideoBlockView 登记/注销、读时从活 holder 派生 poster/ready/playing/buffering/failed/nosource，EditorModel.videoSurfaceState 单点）+ VIDEO present 呈现记行（URL/附件两备源点）；两面同步登记 DiagCoverage 清单（home/editor readout + weather/video anchors），与 [181] DC181 普查双向对账成对——摘实存键 DC181 红、摘清单声明本组红；组号合流定号 [184]（本线自编 [182] 按合流序顺延）、锁值/判据一字不动）"
@@ -1736,11 +1730,13 @@ if census @f "$IMGVALL" 'func probeLuminance' P 'var probeFillMode' P 'var probe
 else
   bad "BGF193-2 探针读面漂移"
 fi
-# BGF193-3 帧采样器与场景：采样器本体 + 校准自证（摘盖一 tick + pale 捕获判据）+目录登记恰一 +
-# BGFLASH 普查锚。
+# BGF193-3 帧采样器与场景：采样器本体 + 校准自证（摘盖一 tick + pale 捕获判据）+ extend 热轮
+# 并入 bg_first_entry_flash（线 BU2：bg_transition_flash 独立景零残留负对照）+ BGFLASH 普查锚。
 if census @f "$UITESTALL" 'final class BgFlashSampler' P 'cover.removeFromSuperlayer()' P \
-   'sampler.paleTicks >= 1' P '\"bg_transition_flash\"' =1 @f MomentDiagCoverage.swift '"BGFLASH"' P; then
-  ok "BGF193-3 帧采样器 + 校准负对照 + 场景登记 + BGFLASH 锚"
+   'sampler.paleTicks >= 1' P 'roundsStep(' P 'mode: "extend", rounds: 4' P \
+   '\"bg_first_entry_flash\"' =1 @f MomentDiagCoverage.swift '"BGFLASH"' P \
+   @f MomentBridgeUITestDriver.swift 'name: "bg_transition_flash"' A; then
+  ok "BGF193-3 帧采样器 + 校准负对照 + extend 轮合并登记 + BGFLASH 锚"
 else
   bad "BGF193-3 采样器/场景/普查锚漂移"
 fi
@@ -1839,20 +1835,12 @@ else
 fi
 echo
 echo "[192] 结转格首跑红裁定锁（fix_carryover_adjudicate，0.9.92 装机首跑两红定级后修场景侧、产品码零改动：① home_scroll_perf 步 3 rows_sync_settled——对账行为「呈现行集变化时才发」的事件行、本步不产生变化，旧步窗等待靠步 2 同步播种阻塞主线程后的对账积压溢入（0.9.89 settle 103ms 即积压），SD 增量组装后积压排空不再可靠、且 count=0 空转必红（run 37ce7d94 实证步 1/2 ms=0、无快照行、步内零对账行）；改锚播种动作起点（步 2 记 seedWindowStart、步 3 自锚回读 DiagLog.today、firstFrameSettleMs 锚同步前移）+ count=0 明示豁免（不空等、量测不记）。② cover_bucket_direct 步 1——判读面为视图级实现面、旧形无任何步建立「夹具卡在视口内」前提（首跑实证：行集含夹具而面零注册、b0 零加载行、探针 miss）；prime/return 改经前提密封（编辑器/dest 先收）+ cover_row_present 行集分开判读 + revealCoverFace 揭示扫掠，判读强度不变。组号合流改判 [192]（本线自编 [191]；[190]=RA190、[191]=FR191 已定号），锁值/判据以本组为准）"
-BSCEN192="$(awk '/static func homeScrollPerfSteps/,/static func perfSeed/' "$BSCENALL")"
-# CA192-1 播种锚一写一读 + settle 量测锚前移至动作点（摘写/改锚即红）。
-if census @t BSCEN192 "$BSCEN192" 'ctx.scratch\["seedWindowStart"\] =' =1 '"seedWindowStart"\] as? Double' \
-   =1 '(e.ts - seedAnchor) \* 1000' P; then
-  ok "CA192-1 播种锚一写一读 + settle 量测锚前移"
+# CA192-1/2 播种锚/豁免口径退役锁（线 BU2 移除 home_scroll_perf：播种锚与 count=0 豁免随景
+# 退役，零残留；cover 格二 CA192-3 不动）。
+if census @f "$BSCENALL" 'seedWindowStart' A 'settleExempt' A 'homeScrollPerfSteps' A; then
+  ok "CA192-1/2 播种锚/豁免口径退役零残留"
 else
-  bad "CA192-1 播种锚漂移（w=$(printf '%s' "$BSCEN192" | grep -c 'ctx.scratch\["seedWindowStart"\] =') r=$(printf '%s' "$BSCEN192" | grep -c '"seedWindowStart"\] as? Double'))"
-fi
-# CA192-2 count=0 明示豁免：豁免判定与量测守门（非豁免才记 settle）同在。
-if census @t BSCEN192 "$BSCEN192" 'exempt (count=0: ' P 'let settleExempt = count == 0' P \
-   'settled, !settleExempt' P; then
-  ok "CA192-2 count=0 明示豁免（不空等、不冒充落定）"
-else
-  bad "CA192-2 豁免口径漂移"
+  bad "CA192-1/2 退役残留漂移"
 fi
 COVER192="$(awk '/^enum UITestScenarioCoverBucket/,/^enum UITestScenarioTapMatrix/' "$UITESTALL")"
 # CA192-3 行集分开判读 + 揭示扫掠定义与两调用点（prime/return 各一）。
@@ -1890,11 +1878,10 @@ if census @f "$MDECALL" 'laneCache(lane: .standard)' =1 \
 else
   bad "AJ194-2 格二 lane 口径漂移（adopt=$(grep -c 'laneCache(lane: .standard)' "$MDECALL"))"
 fi
-# AJ194-3 格三真值源：步 8 段内 storage直读在位 + 差集/分叉量测在位 + Library真值面定义恰一。
-AJ194S8="$(awk '/label: "staged reload equivalence/,/label: "open fixture memo"/' "$BSCENALL")"
-if census @t AJ194S8 "$AJ194S8" 'lib.storageParsedItems()' P 'let visibleTruth = stored' P \
-   '"stagedFirstDiffIds"' P '"mirrorDivergenceCount"' P @f "$LIBALL" 'func storageParsedItems()' =1; then
-  ok "AJ194-3 格三真值改 storage 直读（+差集逐 id 留账 + 镜像分叉量测）"
+# AJ194-3 格三真值源（线 BU2 改判：perf 景步 8 退役后，Library 真值面定义恰一为锚，
+# 差集/分叉量测随景退役零残留）。
+if census @f "$LIBALL" 'func storageParsedItems()' =1 @f "$BSCENALL" 'stagedFirstDiffIds' A 'mirrorDivergenceCount' A; then
+  ok "AJ194-3 格三真值面单点（storageParsedItems 恰一 + 量测步零残留）"
 else
   bad "AJ194-3 格三真值源漂移"
 fi
@@ -1910,7 +1897,7 @@ echo
 echo "[195] 0.9.94 装机三格未决裁定锁（fix_adjudicate_0994_cells：格一 bg 闪白校准 = 采样器/应用帧率配置面（DisplayLink 未申请帧率范围 + Info.plist 未声明高刷支持，iPhone 钳 60Hz；用户确认低电量未开、环境压帧排除）→ 采样器显式申请 120Hz + plist 声明键 + 校准分检出/前提两面（premise_unmet 与 pale 检出分开）；格二 cover 步 3 读数 pin = pin ∧ cover 并存、探针 pin 先行遮蔽池态（量法）→ 封面探针改池直读 probePoolImage、pin 并存另报，via 语义不动；格三 scroll 步 7 = 场景前提（种子 i%25 置顶、夹具首篇开局 pinned，旧形假设未置顶 + 绝对计数归因）→ 基线锚归因 + 期望由掀后实测状态派生 + 复用不变量 built<=2，产品增量机制真机逐值证成、无罪。组号 [195]（[193]/[194] 已占））"
 # AJ195-1 格一帧率申请 + 高刷声明 + 校准两面分判（申请在采样器单点 start()、声明键在构建脚本 plist
 # 恰一、校准断言名分立 + premise_unmet 标注在位、旧揉
-AJ195SAMPLER="$(awk '/final class BgFlashSampler/,/enum UITestScenarioBgFlash/' "$UITESTALL")"
+AJ195SAMPLER="$(awk '/final class BgFlashSampler/,/enum BgFlashRounds/' "$UITESTALL")"
 if census @t AJ195SAMPLER "$AJ195SAMPLER" 'preferredFrameRateRange' P 'CAFrameRateRange(minimum: 80' P @f \
    "$SH" 'CADisableMinimumFrameDurationOnPhone' =1 @f "$UITESTALL" 'sampler_detects_gap' P \
    'sampler_rate_premise' P 'premise_unmet' P 'sampler_calibration' A; then
@@ -1929,14 +1916,13 @@ if census @f "$MDECALL" 'static func probePoolImage(' =1 @t AJ195POOL "$AJ195POO
 else
   bad "AJ195-2 格二池直读漂移（pool=$(grep -c 'static func probePoolImage(' "$MDECALL") pinRefs=$(grep -c 'coverPinEngaged' "$UITESTALL"))"
 fi
-# AJ195-3 格三步 7 归因与期望（基线锚三段 + 状态派生 miss + 复用不变量；旧绝对计数轮询退役零残留）。
-AJ195S7="$(awk '/label: "incremental regroup \(D2\)"/,/label: "staged reload equivalence \(D3\)"/' "$BSCENALL")"
-if census @t AJ195S7 "$AJ195S7" 'assembleCount() > base1' P 'assembleCount() > base2' P \
-   'assembleCount() > base3' P 'func fixtureInRest' P 'p2?.miss == miss2' P 'p3?.miss == miss3' P \
-   'p.reused >= p.total - 2' P 'assembleLines().count >=' A; then
-  ok "AJ195-3 格三步 7（基线锚归因 + 掀后状态派生期望 + built<=2 复用不变量）"
+# AJ195-3 格三步 7 退役锁（线 BU2 移除 perf 景：D2 增量机制由 SD187-3 静态锁 + HOME groups
+# assemble Diag 锚承接，基线锚量测步零残留）。
+if census @f "$BSCENALL" 'assembleCount() > base1' A 'fixtureInRest' A \
+   @f MomentDiagCoverage.swift 'HOME groups assemble' P; then
+  ok "AJ195-3 D2 机制锚在位（Diag 锚 + 量测步零残留）"
 else
-  bad "AJ195-3 格三步 7 漂移（base1=$(printf '%s' "$AJ195S7" | grep -c 'assembleCount() > base1'))"
+  bad "AJ195-3 D2 机制锚漂移"
 fi
 echo
 echo "[196] 0.9.95 装机两格未决裁定锁（fix_adjudicate_0995_cells：格一 cover 步 5 via=disk = 量法前提证伪（注册条目消失≠新一轮 load——加载器跨视图注销/重实现存活、步 5 所读 via 为步 1 首载陈值；run b9ddc88c Diag 时间线对读：注销 …478643/重注册 …478668 后至 run 终零 load 行、run 后新鲜面首载 via=cover sync=1）→ via 分支键改 Diag load 账（会话收口锚 = 末个 IMG pin end 配平、锚后首个 IMG present 定回程 load），coverFaceGone 记账退役零残留；格二 scroll 步 9 editor_settled 超时 = 判据构造不可达（CREATE settle 只为刚新建的那篇发：Library.createTrace 单槽、EditorModel.init 按 id 认领即清；种子 create() 连铸后槽内只剩末篇痕、本步开 count/2 篇在 count>=3 永等不到，非开篇慢）→ 落定判据改普通开篇证据对（TRANSITION kind=open 行 + 在席登记），openMs 以证据行 ts 量、口径不变。两格产品皆无罪、断言强度不降）"
@@ -1949,14 +1935,12 @@ if census @t AJ196RET "$AJ196RET" 'sessionEndAnchor' P 'IMG pin end' P 'returnLo
 else
   bad "AJ196-1 格一 via 改判漂移（anchor=$(printf '%s' "$AJ196RET" | grep -c 'sessionEndAnchor') gone=$(grep -c 'coverFaceGone' "$UITESTALL"))"
 fi
-# AJ196-2 格二步 9 判据改判（落定 = 转场行 + 在席；旧 CREATE settle 等待退役、该段内零残留；openMs
-# 证据行量测在位）。
-AJ196S9="$(awk '/label: "open fixture memo"/,/label: "close editor/' "$BSCENALL")"
-if census @t AJ196S9 "$AJ196S9" 'TRANSITION id=' P 'kind=open' P 'TRANSITION kind=open' P \
-   'EditorSeatRegistry' P '"openMs"' P 'name: "editor_settled"' P '"CREATE settle "' A; then
-  ok "AJ196-2 格二步 9 判据（TRANSITION kind=open + 在席、CREATE settle 等待零残留、openMs 在位）"
+# AJ196-2 格二步 9 退役锁（线 BU2 移除 perf 景：落定判据面由 TRANSITION 产品记行 + 在席登记
+# 静态锚承接，场景步零残留）。
+if census @f "$BSCENALL" 'open fixture memo' A @f MomentEditorTransitionHost.swift 'TRANSITION id=' P; then
+  ok "AJ196-2 落定证据产品锚在位（TRANSITION 记行 + 场景步零残留）"
 else
-  bad "AJ196-2 格二步 9 判据漂移（trans=$(printf '%s' "$AJ196S9" | grep -c 'TRANSITION id=') create=$(printf '%s' "$AJ196S9" | grep -c 'CREATE settle'))"
+  bad "AJ196-2 落定证据锚漂移"
 fi
 echo
 echo "[197] 语言即时刷新机制锁（fix_i18n_live_refresh：0.9.95 真机实报——语言切走切回后设置页文字大小展开块整块冻结旧语言；定因 = 该子树 body 内经 Lang.t 现读文案却未持 LangStore 观察，父级（SettingsView）重演算时其入参零变更、子树被 SwiftUI 跳过。根治 = 全 App 规矩收口：凡 body 内消费 Lang.t/Lang.tf 的 View/ViewModifier 必持 LangStore 观察（@EnvironmentObject/@ObservedObject），普查 14 处缺失全量补齐（TextSize 三件/块视图六件/EditorHeader/CardEditSheets/BridgeSettings/ChromeView/WatchdogBar/开屏图标）；非 View 消费（SlashCmd/Weather.Now 计算属性、TitleTextField representable 经 updateUIView 刷占位）为裁定豁免、不入本锁。字体跟随审计同批：UIFont 构造单点 FontFactory 不变，锁外白名单仅 capsuleHeight 量测基准 2 处；.system(size:) 无显式 weight 形态经环境 legibility 跟随、不算绕开，带 weight 形态锁外出零。组号 [197]（[196] 已由 0.9.96 线占））"

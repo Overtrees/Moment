@@ -209,10 +209,8 @@ enum DiagCoverage {
                 + " diag:APP home rows;"
                 + " diag:APP home rowcover;"
                 + " scenario:home_card_tags;"
-                + " scenario:home_card_tagonly;"
                 + " diag:HOME avatar;"
                 + " diag:APP multi;"
-                + " scenario:home_scroll_perf;"
                 + " scenario:media_content_convergence;"
                 + " scenario:multiselect_export;"
                 + " scenario:multiselect_delete;"
@@ -721,8 +719,6 @@ enum DiagCoverage {
                     "MomentBridgeScenariosWriteSelect.swift",
                     "MomentBridgeScenariosSnapshot.swift",
                     "MomentBridgeScenariosRestore.swift",
-                    "MomentBridgeScenariosPerf.swift",
-                    "MomentBridgeScenariosPerfSeed.swift",
                     "MomentBridgeScenariosTools.swift",
                     "MomentBridgeUITest.swift",
                     "MomentBridgeUITestFixture.swift",

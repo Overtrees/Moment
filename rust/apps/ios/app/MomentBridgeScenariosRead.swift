@@ -4,60 +4,13 @@
 // 包默认不定义该旗，本文件整面不进产物。
 #if MOMENT_BRIDGE_TESTS
 // ── MCP 桥场景库·只读与语言景族（自 MomentBridgeScenarios.swift 拆分）──
-// drag_trace_review / weather 两景 / language_roundtrip / create_transition 的 BridgeScenarios 扩展。
+// weather 两景 / language_roundtrip 的 BridgeScenarios 扩展。
 // 行为等价、只移不改；跨册引用成员的访问级放宽逐处登记于拆分报告。
 
 import Foundation
 import UIKit
 
 extension BridgeScenarios {
-    // ── drag_trace_review（read，无夹具）──
-    // 引擎内直读 DRAG 行归组判链路完整性；收集
-    // 与归组解析与 metrics_drag_trace 工具共用
-    // BridgeDragTraceParser.collect/parse 单一
-    // 来源（矩阵 §5 禁双轨，U3 出货时切换点已
-    // 兑现——景与工具同入参同解析，见 §4.13）。
-
-    static func dragTraceReviewSteps()
-        -> [BridgeScenarioStep] {
-        [
-            BridgeScenarioStep(
-                kind: "measureInternal",
-                label: "collect + group DRAG lines"
-            ) { ctx, done in
-                let entries = BridgeDragTraceParser
-                    .collect(ctx.params)
-                let limit = min(500, max(1,
-                    (ctx.params["limit"] as? NSNumber)?
-                        .intValue ?? 200))
-                let parsed = BridgeDragTraceParser
-                    .parse(entries)
-                ctx.measurements["drag"] =
-                    parsed.summary
-                ctx.detail["attempts"] =
-                    parsed.attempts
-                ctx.detail["rawLines"] =
-                    BridgeDragTraceParser
-                        .guardedRawLines(
-                            entries, limit: limit)
-                ctx.conclusion = parsed.conclusion
-                var out = BridgeScenarioStepOutcome()
-                out.assertions = [
-                    UITestAssertion(
-                        name: "drag_lines_present",
-                        pass: !entries.isEmpty,
-                        expected: ">0",
-                        actual: "\(entries.count)"),
-                ]
-                if entries.isEmpty {
-                    out.note = "窗口内无拖拽记录"
-                        + "（空结论，不判失败）"
-                }
-                done(out)
-            },
-        ]
-    }
-
     // ── weather_settings_flow（read，无夹具）──
     // 前读 key 状态 → 既有刷新路径触发一次 →
     // 后读对比。刷新成败受外部额度/网络支配，

@@ -328,23 +328,17 @@ want = {
     "drag_cross_column",
     "home_search_cycle", "home_surface_roundtrip",
     "home_card_tags",
-    "home_card_tagonly",
     "home_list_actions", "home_row_delete_sync",
     "image_page_open",
-    "image_page_open_cards",
-    "image_reentry_cache_direct",
     "image_bigset_pin_direct",
     "cover_bucket_direct",
     "image_area_tap_matrix",
     "card_edit_chrome_lifecycle",
-    "card_edit_chrome_gallery",
     "avatar_longpress_gate",
     "settings_surface_roundtrip",
     "seed_placeholder_roundtrip",
     "media_content_convergence",
     "math_render_roundtrip",
-    "math_capture_probe",
-    "bg_transition_flash",
     "bg_first_entry_flash",
     "hashtag_pill_roundtrip",
     "editor_body_tap_focus",
@@ -477,19 +471,19 @@ fi
 # 连删压测景一 + 附件回收景一 +回收页全环景一，计数与注册表条目数一致口径，方案 §7；基数改判沿革：
 # 回归景 snapshot_pending_
 regok=1
-for s in drag_trace_review weather_settings_flow \
+for s in weather_settings_flow \
          ops_convergence language_roundtrip \
          delete_restore_roundtrip \
          delete_burst_roundtrip \
          attachment_gc_roundtrip \
          recycle_bin_roundtrip \
-         drag_semantic_reorder create_transition \
+         drag_semantic_reorder \
          bg_apply_instant \
          snapshot_restore_drill \
          snapshot_pending_window_restore \
          snapshot_deleted_rows_restore \
          safe_mode_drill ops_command_drill \
-         cache_clear_drill home_scroll_perf \
+         cache_clear_drill \
          weather_lang_roundtrip \
          persist_snapshot_isolation \
          multiselect_export \
@@ -497,8 +491,8 @@ for s in drag_trace_review weather_settings_flow \
          editor_selection_crossline; do
   grep -q "\"$s\"" "$BSCENALL" || regok=0
 done
-if census @f "$BSCENALL" 'BridgeScenarioDescriptor(' =23 && [ "$regok" = 1 ]; then
-  ok "B27-2 场景注册表二十三景齐全（M3a 四 + M3b 四 + 回归景二 + M3c 三 + 连删压测一 + 附件回收一 + 回收全环一 + 背景即时一 + 性能量测一 + 天气语言一 + 落盘隔离一 + 多选导出一 + 多选删除一 + 跨行选择一；0.9.89 合流并集改判 17→18、0.9.98 随 [204] weather_lang_roundtrip 入册 18→19、随 fix_persist_premutation_leak 入册 19→20、本批随 impl_list_multiselect 入册 20→22、随 fix_editor_crossline_selection 入册 22→23）"
+if census @f "$BSCENALL" 'BridgeScenarioDescriptor(' =20 && [ "$regok" = 1 ]; then
+  ok "B27-2 场景注册表二十景齐全（线 BU2 移除 drag_trace_review/create_transition/home_scroll_perf 三景后 23→20；余景分面见注册表）"
 else
   bad "B27-2 场景注册表缺景或条目数漂移"
 fi

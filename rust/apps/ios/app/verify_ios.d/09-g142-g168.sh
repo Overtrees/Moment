@@ -1874,7 +1874,7 @@ if census @f MomentSimBgColorHold.swift 'frame-missing' P 'w - 39' A 'f.maxY - 3
    @f MomentEditorPanelFocus.swift 'panelSaveFrameProbe' P 'panelCancelFrameProbe' P \
    @f MomentSimKbAvoid.swift 'winH - 99' P 'maxY - 775' A 'stepWait(120' '>=6' \
    @f MomentSimKbSlashInsert.swift 'winH - 174' P 'maxY - 700' A 'stepWait(120' P \
-   @f MomentSimCaretEnter.swift 'stepWait(120' '>=2' \
+   @f MomentSimCaretEnter.swift 'stepWait(120' '>=1' \
    @f MomentSimBgPopFlush.swift 'stepFast(120' '>=2' 'frame-missing' P \
    @f MomentSimSelfVerify.swift 'backBtnFrame' P 'winW - 39' A \
    @f MomentEditorHeader.swift 'backBtnFrame' P \
@@ -2076,14 +2076,14 @@ if census @f "$LIBALL" 'func reloadStaged' P 'reloadStaged(lib: lib,' P 'LAUNCH 
 else
   bad "SD187-4 冷启分阶缺失或 load 接线漂移"
 fi
-# SD187-5 场景三步在位（等价电池/增量步/分阶步的断言名逐一锁）。
-if census @f "$BSCENALL" 'search core single-source' P 'search_single_source_all_needles' P \
-   'search_miss_empty' P 'search freshness (SI)' P 'search_fresh_edit_hit' P \
-   'incremental regroup (D2)' P 'regroup_pin_back_facts_miss_one' P \
-   'staged reload equivalence (D3)' P 'staged_final_equals_full_parse' P 'reloadStagedFromBridge' P; then
-  ok "SD187-5 场景步在位（搜索单源/新鲜度步/D2 增量步/D3 分阶等价步，ios_sync 改判）"
+# SD187-5 机制锚在位（线 BU2 移除 home_scroll_perf 后：D1/D2/D3 机制由 SD187-1..4 静态锁 +
+# 产品锚承接，perf 景运行时步退役零残留；搜索新鲜度运行时面由 home_search_cycle 景承接）。
+if census @f "$LIBALL" 'func reloadStagedFromBridge(' =1 'func storageParsedItems()' =1 \
+   @f "$UITESTALL" 'name: "home_search_cycle"' P \
+   @f "$BSCENALL" 'staged reload equivalence' A 'incremental regroup' A; then
+  ok "SD187-5 机制锚在位（分阶重载/storage 真值单点 + 搜索新鲜度承接景 + perf 步零残留）"
 else
-  bad "SD187-5 场景三步缺失（机制无真机判读面）"
+  bad "SD187-5 机制锚漂移"
 fi
 # SD187-6 新记行已登记覆盖普查（DC181 双向对账的声明面先行锁：三锚须在清单内）。
 if census @f MomentDiagCoverage.swift 'LAUNCH staged first' P 'LAUNCH staged rest' P 'HOME groups assemble' \

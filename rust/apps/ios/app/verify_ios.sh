@@ -93,8 +93,6 @@ cat MomentBridgeScenarios.swift \
   MomentBridgeScenariosWriteSelect.swift \
   MomentBridgeScenariosSnapshot.swift \
   MomentBridgeScenariosRestore.swift \
-  MomentBridgeScenariosPerf.swift \
-  MomentBridgeScenariosPerfSeed.swift \
   MomentBridgeScenariosTools.swift > "$BSCENALL"
 # EditorModel 族合读面（2026-12-09 合流拆分
 # Handoff 册随 Md 后入面，materialize 记行归

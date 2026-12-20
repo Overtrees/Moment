@@ -44,7 +44,7 @@ extension SimScene {
              "statusbar-flip", "subpage-settings",
              "recycle":
             return 5
-        case "audit-mid4", "home-search-kb", "imgtext-sheet-kb", "imgtext-sheet-kb-dark", "kb-paint-appearance", "panel-menu-dark", "panel-export-dark", "panel-slash-dark", "glass-subtitle-dark", "glass-subtitle-light", "panel-menu-light", "export-md-dark", "export-md-light", "export-html-dark", "export-html-light", "export-main-dark", "export-main-light", "kb-corner2-search", "kb-corner2-weather", "kb-corner2-search-off", "kb-corner2-weather-off", "kb-corner2-search-dark", "kb-corner2-weather-dark", "kb-corner2-search-rootred2", "kb-corner2-weather-rootred2", "kb-corner2-editor", "kb-corner2-editor-off", "kb-corner2-plain", "kb-corner2-plain-off", "dino-dark-line12", "dino-light-line22", "dino-light-white4":
+        case "imgtext-sheet-kb", "imgtext-sheet-kb-dark", "kb-paint-appearance", "panel-menu-dark", "panel-export-dark", "panel-slash-dark", "glass-subtitle-dark", "glass-subtitle-light", "panel-menu-light", "export-md-dark", "export-md-light", "export-html-dark", "export-html-light", "export-main-dark", "export-main-light", "kb-corner2-search", "kb-corner2-weather", "kb-corner2-search-off", "kb-corner2-weather-off", "kb-corner2-search-dark", "kb-corner2-weather-dark", "kb-corner2-search-rootred2", "kb-corner2-weather-rootred2", "kb-corner2-editor", "kb-corner2-editor-off", "kb-corner2-plain", "kb-corner2-plain-off", "dino-dark-line12", "dino-light-line22", "dino-light-white4":
             return 10
         case "launch-underlay":
             return 6
