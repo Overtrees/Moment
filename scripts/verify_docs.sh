@@ -576,21 +576,23 @@ else:
           f"配对声明合规，生效前存量豁免 {d6_exempted} 份"
           f"（逐份点名见 D6_EXEMPT 表）")
 
-# --- D7) 四单源对账（硬，2026-12-19 文档单源批立） ---
-# 规范单点见 DEVELOPMENT.md 7.9「四单源」：第〇章 =
-# 红线唯一正文；WORKFLOW = 流程与机制判别链（可引
-# 红线编号、不得重述正文）；CONTEXT = 项目现行状态
-# 唯一正文；reports = 证据（结论以三单源为准）。
+# --- D7) 单源分工对账（硬，2026-12-19 立，2026-12-20 改判） ---
+# 规范单点见 DEVELOPMENT.md 7.9「单源分工」：每条纪律
+# 正文只存在于一个真源文档（六条红线→CONTEXT、开发
+# 纪律→DEVELOPMENT 一/二/三章、设计定案→DESIGN、
+# 流程→WORKFLOW、平台判据→PLATFORM、架构→
+# ARCHITECTURE），DEVELOPMENT 第〇章只作真源索引。
 # 三项机器对账：
-#  ① WORKFLOW 红线特征短语重述扫描：特征短语取自
-#     第〇章规则句的标志性片段（下表逐条注 R 编号），
-#     WORKFLOW 命中短语且同行无 R 编号引用即判正文式
-#     重述判红；带编号引用行豁免。短语须仍在第〇章
-#     出现（短语表随红线改判同批维护，短语消失即红，
-#     防短语表与红线正文漂移）。不入表：出处展开面
-#     在 WORKFLOW 流程文本的短语（逐批推送 R33 出处
-#     3.7）与判据标识词（LIVE == ARCHIVE 为判据名、
-#     非规则句重述）。
+#  ① 纪律特征短语双轨扫描：特征短语取自各纪律真源
+#     规则句的标志性片段（下表逐条注 R 编号与真源
+#     文档），短语只许出现在真源文档；其他现行文档
+#     命中短语且同行无 R 编号引用即判正文式重述
+#     （双轨）判红，带编号引用的指针行豁免。短语须
+#     仍在其真源文档出现（短语表随纪律改判同批
+#     维护，短语消失即红，防短语表与正文漂移）。
+#     DEVELOPMENT 第〇章索引区不入扫描（只含名称与
+#     指针）。不入表：判据标识词（LIVE == ARCHIVE
+#     为判据名、非规则句重述）与日志字面量。
 #  ② CONTEXT 新鲜度：元信息「最近核对」与 CHANGELOG
 #     最新里程碑日期差 >2 天（CHANGELOG 已更新而
 #     CONTEXT 未跟）判红；CONTEXT「现行包」版本/build
@@ -607,32 +609,102 @@ import datetime
 dev_text = texts[ROOT / "DEVELOPMENT.md"]
 wf_text = texts[ROOT / "docs" / "WORKFLOW.md"]
 ctx_text = texts[ROOT / "CONTEXT.md"]
-ch0 = dev_text.split("## 〇、", 1)[1].split("\n## 一、", 1)[0]
+D7_DOCS = {
+    "CONTEXT": ("CONTEXT.md", ctx_text),
+    "DEVELOPMENT": ("DEVELOPMENT.md", dev_text),
+    "DESIGN": ("DESIGN.md", texts[ROOT / "DESIGN.md"]),
+    "WORKFLOW": ("docs/WORKFLOW.md", wf_text),
+    "PLATFORM": ("PLATFORM.md", texts[ROOT / "PLATFORM.md"]),
+    "ARCHITECTURE": ("ARCHITECTURE.md",
+                     texts[ROOT / "ARCHITECTURE.md"]),
+    "TESTING": ("TESTING.md", texts[ROOT / "TESTING.md"]),
+}
+# (特征短语, R 编号, 真源文档键)
 D7_PHRASES = [
-    ("行为等价", "R02"), ("叠补丁", "R02"),
-    ("整段替换", "R02"), ("消费方绕行", "R02"),
-    ("上帝文件", "R04"), ("视情况加诊断留痕", "R52"),
-    ("通读消费方", "R01"),
-    ("锁机制不锁文本", "R16"), ("1000 行", "R04"),
-    ("2000 行", "R44"),
+    ("通读消费方", "R01", "CONTEXT"),
+    ("叠补丁", "R02", "CONTEXT"),
+    ("上帝文件", "R04", "CONTEXT"),
+    ("提交后需做即时记录", "R06", "CONTEXT"),
+    ("视情况加诊断留痕", "R52", "CONTEXT"),
+    ("非固定代码或硬编值", "R51", "CONTEXT"),
+    ("样式零内联", "R09", "DEVELOPMENT"),
+    ("安全区动态适配", "R10", "DEVELOPMENT"),
+    ("框架语义先实证", "R11", "DEVELOPMENT"),
+    ("大文件外科编辑", "R12", "DEVELOPMENT"),
+    ("不逐字引用需求原话", "R13", "DEVELOPMENT"),
+    ("数据四维", "R14", "DEVELOPMENT"),
+    ("锁机制而非锁文本", "R16", "DEVELOPMENT"),
+    ("先归一后解析", "R17", "DEVELOPMENT"),
+    ("逐篇隔离", "R18", "DEVELOPMENT"),
+    ("写盘归属守卫", "R19", "DEVELOPMENT"),
+    ("不动 IDB/OPFS", "R45", "DEVELOPMENT"),
+    ("不做同步后端", "R20", "DEVELOPMENT"),
+    ("设备匹配验证", "R21", "DEVELOPMENT"),
+    ("tree 只 iOS", "R22", "DEVELOPMENT"),
+    ("真类型检", "R23", "DEVELOPMENT"),
+    ("出包冒烟门", "R24", "DEVELOPMENT"),
+    ("以 CI 为准", "R25", "DEVELOPMENT"),
+    ("不留旧结论", "R26", "DEVELOPMENT"),
+    ("窗口内归因", "R27", "DEVELOPMENT"),
+    ("读落定值", "R28", "DEVELOPMENT"),
+    ("探针纪律", "R29", "DEVELOPMENT"),
+    ("init 链", "R38", "DEVELOPMENT"),
+    ("复刻消费方校验", "R39", "DEVELOPMENT"),
+    ("等待有界", "R49", "DEVELOPMENT"),
+    ("MERGE GATE PASS", "R50", "DEVELOPMENT"),
+    ("采样双条件", "R53", "DEVELOPMENT"),
+    ("序位事实", "R54", "DEVELOPMENT"),
+    ("判别景", "R55", "DEVELOPMENT"),
+    ("确含本版所称", "R56", "DEVELOPMENT"),
+    ("跨形态覆盖", "R58", "DEVELOPMENT"),
+    ("部署判据", "R30", "WORKFLOW"),
+    ("staging 用后销毁", "R31", "WORKFLOW"),
+    ("字段白名单只有两个", "R32", "WORKFLOW"),
+    ("逐批推", "R33", "WORKFLOW"),
+    ("同文件同时只许", "R34", "WORKFLOW"),
+    ("回显脱敏", "R35", "WORKFLOW"),
+    ("同笔落", "R36", "WORKFLOW"),
+    ("重跑 bindgen", "R37", "WORKFLOW"),
+    ("覆盖安装", "R46", "WORKFLOW"),
+    ("透出率统一", "R41", "DESIGN"),
+    ("字重两档", "R42", "DESIGN"),
+    ("常态点图面", "R43", "DESIGN"),
+    ("收进「高级」二级页", "R47", "DESIGN"),
+    ("全页浅色默认背景", "R48", "DESIGN"),
+    ("先问三件事", "R40", "PLATFORM"),
+    ("2000 行", "R44", "ARCHITECTURE"),
 ]
 d7_bad = []
-for phrase, rid in D7_PHRASES:
-    if phrase not in ch0:
+for phrase, rid, src in D7_PHRASES:
+    if phrase not in D7_DOCS[src][1]:
         d7_bad.append(
             f"D7 短语表漂移：「{phrase}」（{rid}）已不在"
-            f"DEVELOPMENT 第〇章，短语表须随红线改判同批维护")
+            f"真源 {D7_DOCS[src][0]}，短语表须随纪律"
+            f"改判同批维护")
 d7_hits = 0
-for i, line in enumerate(wf_text.splitlines(), 1):
-    if re.search(r"R\d{2}\b", line):
-        continue  # 带红线编号引用的行豁免
-    for phrase, rid in D7_PHRASES:
-        if phrase in line:
-            d7_hits += 1
-            d7_bad.append(
-                f"docs/WORKFLOW.md:{i} 红线正文式重述"
-                f"「{phrase}」（{rid}）：改引编号，"
-                f"正文只在 DEVELOPMENT 第〇章")
+for key, (rel, text) in D7_DOCS.items():
+    lines = text.splitlines()
+    skip_until = -1
+    if key == "DEVELOPMENT":
+        # 第〇章索引区不入扫描
+        for i, line in enumerate(lines):
+            if line.startswith("## 一、"):
+                skip_until = i
+                break
+    for i, line in enumerate(lines, 1):
+        if i <= skip_until:
+            continue
+        if re.search(r"R\d{2}\b", line):
+            continue  # 带红线编号引用的指针行豁免
+        for phrase, rid, src in D7_PHRASES:
+            if src == key:
+                continue
+            if phrase in line:
+                d7_hits += 1
+                d7_bad.append(
+                    f"{rel}:{i} 纪律正文式重述（双轨）"
+                    f"「{phrase}」（{rid}）：改引编号，"
+                    f"正文只在真源 {D7_DOCS[src][0]}")
 # ② CONTEXT 新鲜度
 def _d7_date(s):
     return datetime.date.fromisoformat(s)
@@ -748,12 +820,12 @@ for i, line in enumerate(wf_lines):
                 f"所引 DEVELOPMENT 第六章第 {n} 条不存在")
 if d7_bad:
     for b in d7_bad[:40]:
-        print(f"✗ 四单源对账：{b}")
+        print(f"✗ 单源分工对账：{b}")
     if len(d7_bad) > 40:
-        print(f"✗ 四单源对账：…另有 {len(d7_bad) - 40} 项")
+        print(f"✗ 单源分工对账：…另有 {len(d7_bad) - 40} 项")
     fail = True
 else:
-    print(f"✓ 四单源对账：WORKFLOW 无红线正文式重述"
+    print(f"✓ 单源分工对账：现行文档无纪律正文式重述"
           f"（特征短语 {len(D7_PHRASES)} 条，带编号引用豁免）、"
           f"CONTEXT 核对日期与版本对账一致（节级核对 "
           f"{len(sec_dates)} 节）、§8 教训指针 {d7_ptr} 节"

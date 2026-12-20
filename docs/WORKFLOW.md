@@ -202,6 +202,8 @@ helper 路径为现行实例参数，换机时只改参数、不改流程。）
 - Cloudflare 走已登记连接器 `custom.cloudflare`
   （helper `~/workspace/custom-connectors/custom.cloudflare/bin/cf.py`），
   其 token 同样只在 helper 内使用。
+- 凭据规矩（R35）判定：helper 自行装载、调用者不
+  接触值、回显脱敏。验证：人工判读。
 
 ### 2.5 天气 key（仓外注入，只写机制）
 
@@ -210,8 +212,12 @@ helper 路径为现行实例参数，换机时只改参数、不改流程。）
 - iOS：`build-app2.sh` 构建时若该文件存在则拷入 .app；
   构建机上的副本在 `/data/home/ios-native/weather-keys.json`，
   由 push_small.py 顺带传输（见 3.4）。
-- Web：部署时重新注入 staging（见 `DEVELOPMENT.md` 第四节），
-  仓库里永远没有 key。
+- Web：部署时重新注入 staging 副本，仓库与归档
+  恒无 key；staging 用后销毁，每次重新部署都必须
+  重新注入（漏注天气功能熄灭）。
+- 天气 key 部署注入（R31）判定：仓库/归档 grep 无
+  key；key 的值、长度、指纹不入任何文档、日志与
+  提交信息。验证：归档核对。
 - App 内用户自填的 key（存 UserDefaults）优先于构建注入值。
 
 ---
@@ -244,23 +250,26 @@ bash rust/apps/ios/tools/doctor_ios_native.sh
 
 ### 3.1 落码纪律
 
-- **改前通读**：动手前把相关完整源码读透（原设计意图与
-  交互逻辑），不浅读、不抽读。消费方与联动方双通读
-  （R01）：被改机制的全部消费面与联动面逐一读过，
-  清单入报告。数值规格（手势时长、几何
-  公式等）只存在于 Web JS 桥时，先从 Web 源码提取规格
-  再落码，不凭印象复刻（教训见 `DEVELOPMENT.md` 第六章教训沉淀）。
-- **外科编辑**：大文件一律逐处小改（编辑工具定点替换），
-  **禁止脚本整文件读-改-写回**（见 `DEVELOPMENT.md` 六·场景隔离
-  与教训 14）。写后立即复验 diff / 行数 / 字节数。
-- **新模块独立成文件**：不往 `MomentApp.swift` 里继续堆。
-  单体源文件超上限按功能结构拆分独立（双端同限，
-  R04）；无头/孤儿代码核实零消费方后删除。
+- **改前通读**：规则正文见 `CONTEXT.md` 开发红线
+  条 1（R01），判定细则见 `DEVELOPMENT.md` 一.16。
+  数值规格（手势时长、几何公式等）只存在于 Web
+  JS 桥时，先从 Web 源码提取规格再落码（教训见
+  `DEVELOPMENT.md` 第六章教训沉淀）。
+- **外科编辑**：纪律正文与判定见 `DEVELOPMENT.md`
+  一.7（R12）；教训见同文六·场景隔离与教训 14。
+- **新模块独立成文件**：不往 `MomentApp.swift` 里
+  继续堆；规则正文见 `CONTEXT.md` 开发红线条 3
+  （R04），判定细则见 `DEVELOPMENT.md` 一.3。
   新建 Swift 文件后必须同步登记三处，缺一构建就缺文件：
   ① `build-app2.sh`（仿既有文件：加一轮以它为
   `-primary-file` 的 swift-frontend 调用，并把 .o 加入
   链接行）；② `push_small.py` 的传输名单；③ 3.4 的构建机
   侧 cp 名单。
+- **并行落码纪律（R34）**：多线并行时各线独立
+  worktree + 独立分支，只新增提交、只 add 自有
+  文件，不 amend/rebase 他线提交；同文件同时只许
+  一条线落码。判定：无 amend/rebase 他线提交。
+  验证：git 账判读。
 
 ### 3.2 版本号 bump
 
@@ -272,10 +281,12 @@ bash rust/apps/ios/tools/doctor_ios_native.sh
 - 设置页的版本文本（`MomentApp.swift` 内，与上两处一致）
 
 **提交顺序（CI 不变量）**：bump 先只在工作树内改（供构建
-与构建机冒烟），**bump 的提交必须与该版 release 报告同笔
-落**——文档门禁 D4 判同一棵树内现行版本的 release 报告
+与构建机冒烟），**bump 的提交必须与该版 release 报告
+同笔落**——文档门禁 D4 判同一棵树内现行版本的 release 报告
 须存在，bump 单独成笔先推会让该笔 CI 必红（0.9.59/0.9.61/
-0.9.62 三例实证，见 `fix_ci_rustweb.md`）。
+0.9.62 三例实证，见 `fix_ci_rustweb.md`）。版本与
+release 报告同笔（R36）判定：同一棵树内现行版本与其
+release 报告并存。验证：verify_docs D4。
 
 ### 3.3 本机自检
 
@@ -292,7 +303,7 @@ bash tests/run_ios_scenarios.sh --from-diff
 三层口径（脚本会按层打印计划）：
 
 - **落码后（本机）**：只跑本批相关 `cargo test`；不构建
-  ipa、不跑出包四阶。线收官时仍做改动 Swift 的真类型检
+  ipa、不跑出包四阶。线收官时仍做改动 Swift 的真类型检（R23）
   （R23）。
 - **推送前**：文档若有改动则跑 `verify_docs.sh`，外加本批
   定向 cargo。这不是出包门。
@@ -388,9 +399,10 @@ git ls-remote "https://Overtrees:${PAT}@github.com/Overtrees/Moment.git" main
 
 - PAT 只在 shell 变量里活一程：不写进 remote URL 落盘、
   不进任何输出（回显一律经 sed 脱敏）。
-- **逐批推、不攒批**（曾积压多笔、远端长期停在更早批次
+- **逐批推、不攒批（R33）**（曾积压多笔、远端长期停在更早批次
   的前科立规）；钥匙串文件留存不销毁，保留口径以 2.4
-  为准。
+  为准。判定：每批部署核对后即推，ls-remote 与本地
+  HEAD 逐字一致。验证：`git ls-remote` 对账。
 - 令牌不得写入仓库任何文件、提交信息、脚本或记忆；不
   得改作他用（不调其他 API、不做验证之外的操作）。
 - 推送失败先报告失败原因与远端现状，不换通道重试、不
@@ -404,12 +416,13 @@ git ls-remote "https://Overtrees:${PAT}@github.com/Overtrees/Moment.git" main
 
 - 把 `Moment-<版本号>.ipa` 作为附件发给用户，附一句：
   **覆盖安装，不要删旧 App**（笔记数据在 App 数据内，
-  删装即丢）。
+  删装即丢）。交付覆盖安装（R46）判定：交付说明
+  明示覆盖安装。验证：交付口径。
 - 交付说明写清：本批改了什么、真机要验哪几项（只有真机
   终判类——体感、光标、视觉、崩溃——才提用户验，其余
   自己验完再报）。
 
-### 3.9 Web 侧流程（一行版，细节见 CONTEXT.md 与开发规范第四节）
+### 3.9 Web 侧流程（一行版，细节见 CONTEXT.md 与本手册 5.3）
 
 构建 `bash rust/apps/web/build.sh`（生产口径恒带
 `MOMENT_SQLITE=1`，build.sh 默认即 1；`=0` 仅本地调试、
@@ -434,8 +447,10 @@ LIVE == ARCHIVE（字节全等 + 部署必跑档探针 + 已知红
 
 ### 4.1 出包门：smoke_ios.sh（用户 2026-11-26 立规；2026-12-06 默认收窄）
 
-每次出包前跑 `smoke_ios.sh`，日志 `SMOKE ALL GREEN` 才出包，
-红了先修不发。四阶骨架仍在，**默认不是「四阶全仓全绿」**：
+出包冒烟门判定见 `DEVELOPMENT.md` 三章（R24）。
+本节只记流程：每次出包前跑 `smoke_ios.sh`，日志
+`SMOKE ALL GREEN` 才出包，红了先修不发。四阶骨架
+仍在，**默认不是「四阶全仓全绿」**：
 
 四阶对应关系（默认收窄后）：
 
@@ -508,25 +523,23 @@ bash rust/apps/ios/app/smoke_ios.sh md-bistate      # 点切片
    matches_bindings`；项数以契约测试表为准、文档不另计）
 3. verify [6] 双向核对通过才算完
 
+UniFFI 改面重跑 bindgen（R37）判定：契约测试
+checksum 断言 + verify 双向核对过。验证：
+verify_ios [6]。
+
 ### 4.5 Diag 证据工作法
 
-- Diag 按分级接入（硬规矩，不后补）：L1 决策点常开、L2 锁
-  一致与回退、L3 流水抑制合并按需开关；新探针先答锁哪个
-  L1/L2 决策。日志记**结果侧量测**（耗时、计数、状态变迁），
-  不记意图；L1 决策行带来源面字段（见 `DEVELOPMENT.md` 一.10）。
+- Diag 分级接入判定细则见 `DEVELOPMENT.md` 一.2
+  （R52）。日志记**结果侧量测**（耗时、计数、状态
+  变迁），不记意图。
 - 真机问题的第一证据面是用户导出的 Diag 日志与 .ips
   崩溃报告（存 `~/workspace/user/files/`，勿删）。判读
   顺序：先在日志里定位对应打点行，再回代码对机制。
-- 结论分级：**proven**（源码 / 日志 / 实测直证）、
-  **inferred**（证据链推定）、**unknown**（未定）——报告
-  与汇报都按级写，inferred 不冒充 proven；被新证据推翻
-  的旧结论当面更正、不留含糊。
+- 结论分级口径见 `DEVELOPMENT.md` 六章首（R26）。
 - 交互类修复的验收面必须与失败面同级：手势 / 落焦类
   只有用户真机（或至少同引擎）结果算终判，无头 / 模拟
   通过只算参考。
-- 单例纪律（见 `DEVELOPMENT.md` 六章教训 19）：单例初始化链内**禁止**
-  经格式化 / 本地化回读另一个单例（会成初始化环、递归
-  锁死进程）；DiagLog 必须零依赖叶子化，verify [12] 守。
+- 单例纪律正文见 `DEVELOPMENT.md` 一.28（R38）。
 
 ---
 
@@ -539,6 +552,9 @@ bash rust/apps/ios/app/smoke_ios.sh md-bistate      # 点切片
 `ops.json`，**字段白名单只有两个**：`disableSteps`
 （启动步名数组）、`forceSafeMode`（布尔）。核心数据步
 （开库 / 读数据）不设 guard 点，不可被指令跳过。
+救援与热更新基线（R32）判定：部署基线含救援层；
+ops.json 字段 ⊆ {disableSteps, forceSafeMode}。
+验证：部署对账；ops 字段核查。
 
 双源（App 端端点常量在 `MomentOps.swift`）：
 
@@ -588,15 +604,29 @@ disableSteps），联网刷新在主页加载后后台进行；每次成功
   12 秒看门狗、`?rescue=1` 直达面板；修复动作只注销 SW
   与清 Cache Storage，**绝不动 IndexedDB / OPFS 站点
   数据**）。每次 Web 部署的基线都含救援层，不得破坏
-  其独立性（`DEVELOPMENT.md` 第四节）。
+  其独立性（R32）；站点数据纪律见 `DEVELOPMENT.md`
+  二章（R45）。
 
 ### 5.3 Web 生产部署
 
-见 3.9 与 `DEVELOPMENT.md` 第四节：归档显式步 +
-部署器部署、`scripts/verify_live.py` 核对
-LIVE == ARCHIVE、天气 key 部署时注入、救援层在
-基线内。生产戳记在 CONTEXT.md「地址」节
-与 CHANGELOG「Rust 版生产里程碑」节。
+部署判据（R30）：构建 `bash rust/apps/web/build.sh`；
+部署走仓内 Cloudflare Pages API 部署器
+`scripts/deploy_api.py`（单源；仓外副本已标注退役，
+勿再用）。部署两步：归档显式步（dist 原样落
+`~/workspace/moment-releases/<戳>`）+ 部署器部署，
+再以仓内 `python3 scripts/verify_live.py --stamp <戳>`
+核对 **LIVE == ARCHIVE**（index 剥 config 逐字节、
+其余文件 md5、sw VERSION、天气 key 仓外核值、部署
+必跑档探针、已知红基线对账）为完成判据，不靠业务
+接口猜测部署状态；退出码不被管道掩盖、部署后核
+线上实读。生产域浏览器探针经 `scripts/launch.mjs`
+（`MOMENT_PROXY`/`MOMENT_CDP_URL`）或云浏览器等价
+路径；本机 Chromium 出网受限，自服务探针 live
+模式 SKIP-LIVE 明示、不假报线上 PASS。天气 key
+注入见 2.5（R31），救援层基线见 5.2（R32）。
+判定：verify_live.py 全等才算部署完成。验证：
+scripts/verify_live.py。生产戳记在 CONTEXT.md
+「当前状态」节与 CHANGELOG「Rust 版生产里程碑」节。
 
 ### 5.4 App 内 MCP 桥
 
@@ -657,14 +687,15 @@ python3 ~/workspace/custom-connectors/custom.moment-bridge/bin/client.py call-to
 
 ## 六、红线与口径速查（指针）
 
-红线与工程口径的**单一事实源是 `DEVELOPMENT.md`**
-（四单源规范见其 7.9）：
-第〇章红线总册（速查表）+ 第一章工程红线全文 +
-第三章测试纪律。本文不再复述条文（双处维护必漂移），
-只留流程侧指针：落码纪律见 3.1，质量门见第四章，
-Diag 证据工作法见 4.5，逐批推送见 3.7；与本文
-表述冲突时以 `DEVELOPMENT.md` 为准。接管冷启动
-复测（第 0 节）的判卷依据即红线总册。
+纪律真源分工（单源规范见 `DEVELOPMENT.md` 7.9）：
+开发红线六条正文在 `CONTEXT.md`「开发红线（单一
+真源）」；开发纪律正文在 `DEVELOPMENT.md` 一/二/
+三章；设计定案在 `DESIGN.md`；平台判据在
+`PLATFORM.md`；架构定案在 `ARCHITECTURE.md`；流程
+纪律正文在本手册（R30–R37、R46，节号见
+`DEVELOPMENT.md` 第〇章索引）。本文不复述他源
+条文，只引编号；表述冲突时以各真源为准。接管
+冷启动复测（第 0 节）的判卷依据即第〇章索引。
 
 ---
 
@@ -684,7 +715,7 @@ Diag 证据工作法见 4.5，逐批推送见 3.7；与本文
 - **主干口径（2026-12-06）**：`main` 为双端代码与
   文档真源，发布支自 `main` 分出、合回 `main`，
   不再长期三树分叉；合流冲突逐块处置并点名。
-- Web 部署门：CI 转绿（报全绿以 CI 为准，含测试
+- Web 部署门：CI 转绿（报全绿以 CI 为准，含测试（R25）
   编译）且本机部署必跑档分诊清零（已知红基线登记
   除外），过门后走 8.2 部署链，部署判据仍为
   LIVE == ARCHIVE。
@@ -760,7 +791,7 @@ config 逐字节 + 其余文件 md5 + sw VERSION + 天气 key 仓外
 `MOMENT_CDP_URL` 外接，或走云浏览器等价路径打生产域；
 自服务探针（忽略 BASE）在 live 模式显式 SKIP-LIVE，
 不假报线上 PASS。部署前置门：CI 转绿（本地绿不替代，
-报全绿以 CI 为准）且本机部署必跑档分诊清零；红先按
+报全绿以 CI 为准）且本机部署必跑档分诊清零；红先按（R25）
 真缺陷/探针漂移/基线红/环境抖动分诊，改判注血统，
 复跑红支清零（登记已知红除外）才部署。
 
@@ -787,16 +818,15 @@ config 逐字节 + 其余文件 md5 + sw VERSION + 天气 key 仓外
 
 > 教训指针：DEVELOPMENT 六·6.2 第 4–10 条、六·6.5 第 26 条
 
-场景 / 探针报红先查量法本身：场景期望是否写错、
-探针地标是否仍对准目标（页面结构变更后地标与量法
-同步复审）、计数与身份是否对对对象、量测是否读了
-动画进行中的未落定值 → 量法排除后才定罪 App 本体；
-量法有错就修场景 / 探针并留记录，不拿量法错误
-反推产品缺陷。断言判据锁行为（R51）：源于通读代码
-得出的设计意图（区间/不变量/相对关系），禁锁实现
-细节与硬编精确值，禁为绿贴合（不拿当前输出反推
-阈值）；景红先代码层定性真红/假红，假红登记放行
-不阻塞出包。
+探针纪律判定见 `DEVELOPMENT.md` 三章（R29）；
+断言判据见同文一.19（R51）。本链只记量法定罪
+流程：场景 / 探针报红先查量法本身——场景期望是否
+写错、探针地标是否仍对准目标（页面结构变更后
+地标与量法同步复审）、计数与身份是否对对对象、
+量测是否读了动画进行中的未落定值 → 量法排除后
+才定罪 App 本体；量法有错就修场景 / 探针并留
+记录，不拿量法错误反推产品缺陷。景红先代码层
+定性真红/假红，假红登记放行不阻塞出包。
 
 ### 8.5 文档沉淀链
 
@@ -819,7 +849,7 @@ config 逐字节 + 其余文件 md5 + sw VERSION + 天气 key 仓外
 
 固定包、缺一不算收口（桥景为出包硬门）：
 
-- **交付前核包**：核对包内确含本版所称全部修复提交
+- **交付前核包**：核对包内确含本版所称全部修复提交（R56）
   （版本串、FFI parity、所称机制在包三项对账，账入
   release 报告）；每项视觉修复附修复前后同景图（设备
   尺度放大判读），无同景图不记有效。布局/子页补齐
@@ -850,8 +880,9 @@ config 逐字节 + 其余文件 md5 + sw VERSION + 天气 key 仓外
 
 > 教训指针：DEVELOPMENT 六·6.5 第 31 条、六·6.7「调度解耦」第 79 条
 
-各线落码 + 本线定向断言 → 合流到统一树 → **本机
-先跑合流硬门** `verify_ios_merge_gate.sh`（工作树
+合流硬门判定见 `DEVELOPMENT.md` 三章（R50）。
+流程：各线落码 + 本线定向断言 → 合流到统一树 →
+**本机先跑合流硬门** `verify_ios_merge_gate.sh`（工作树
 干净 + 静态段 + 文档门全绿，登记册逐项核对走
 `docs/REGISTRY_CHECKLIST.md` 单点清单）→ bundle
 同步构建机（8.11）→ 构建机出包门绿（`smoke_ios.sh`，4.1）→
@@ -1133,7 +1164,7 @@ detached worktree 同口径：HEAD 为 main 祖先且 dirty 属
 
 ### 8.18 键盘采样面判别链（2026-12-16 定案，12-17 真机终判通过）
 
-> 教训指针：DEVELOPMENT 六·6.7「采样双条件」第 65–67 条、「序位战」第 68–70 条
+> 教训指针：DEVELOPMENT 六·6.7「采样双条件（R53）」第 65–67 条、「序位战」第 68–70 条
 
 玻璃键盘角区异常先判别再落码：①逐层几何账（frame/
 safeAreaInsets、角区图层账）实证排除安全区/帧适配缺陷；
@@ -1142,10 +1173,10 @@ safeAreaInsets、角区图层账）实证排除安全区/帧适配缺陷；
 在位且帧延展到键盘顶之下、祖先链全透明、无满幅不透明
 前挡层；④四景（搜索/天气×浅/深）像素达标（角区=页底色、
 whitesegs=0）才入包。判别景转产品前逐层对齐层差（R55）。
-判据与事件见 `DEVELOPMENT.md` 六·采样双条件；红线口径
+判据与事件见 `DEVELOPMENT.md` 六·采样双条件（R53）；红线口径
 R53（`DEVELOPMENT.md` 一.20）。本节下文为可复用机制全账，
 事件证据链见 `docs/reports/fix_ios_launch_underlay_spin_20261216.md`
-与六·采样双条件、六·序位战。
+与六·采样双条件（R53）、六·序位战。
 
 **8.18.1 远程键盘 backdrop 采样模型**
 
@@ -1156,7 +1187,7 @@ R53（`DEVELOPMENT.md` 一.20）。本节下文为可复用机制全账，
   UITextView 内容绘制、卡片真实绘制呈磨砂即此理）。
 - **不进采样面**：SwiftUI 色层（`Color`/`T.bg` 类视图）与
   `backgroundColor`——涂任何色都无效，涂色机器整套已退役
-  （六·采样双条件-02）。窗背/过渡背/容器背同理不采样。
+  （六·采样双条件（R53）-02）。窗背/过渡背/容器背同理不采样。
 - **无面回落**：键盘圆角外角区采不到绘制面时系统回落
   纯白 (255,255,255)，即「两侧白角」形态；键盘内磨砂区
   采到页底色呈正常色，故白只出现在圆角外三角。
@@ -1221,7 +1252,7 @@ SwiftUI 会在布局/更新后复位宿主底色（导航 HostingView
    （容器 bounds=窗 bounds、键盘前后 safeAreaInsets.bottom
    恒定、布局引导一步落定无振荡）；纯 `UIHostingController`
    交叉对照同达标即排除容器缺陷。采样换色不算根治，
-   证适配缺陷则绘制面方案降掩盖不入包（六·采样双条件-03）。
+   证适配缺陷则绘制面方案降掩盖不入包（六·采样双条件（R53）-03）。
 2. **采样矩阵认面**：候选面满幅红 + 剥离其余满幅底色，
    角区红=该面在采样面内（景 `kb-corner2`，
    `MomentSimKbCornerScenes.swift`）。窗根红底判别同理：
