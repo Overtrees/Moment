@@ -1,6 +1,6 @@
 # 新增呈现面登记清单（REGISTRY_CHECKLIST.md）
 
-唯一清单，逐项打勾（合流硬门 R50）；判据以各册本体为准。
+唯一清单，逐项打勾（组版硬门 R50）；判据以各册本体为准。
 
 带 ★ 者本机静态段即可判红（见文末「门禁面」）。
 
@@ -25,11 +25,11 @@
 
 | # | 册子 | 登记什么 | 守门面 |
 |---|---|---|---|
-| 1 ★ | §54 诊断覆盖清单 | 新源文件/新模块入 `rust/apps/web/diag_coverage.manifest` 认领（模块 × 源文件 × 决策锚） | verify_rustweb §54（本机段，合流前本地跑） |
+| 1 ★ | §54 诊断覆盖清单 | 新源文件/新模块入 `rust/apps/web/diag_coverage.manifest` 认领（模块 × 源文件 × 决策锚） | verify_rustweb §54（本机段，组版前本地跑） |
 | 2 | §8 wasm 预算 | 新功能增量按归因续更预算顶或等值瘦身，禁带超顶产物部署 | verify_rustweb §8 |
 | 3 | verify_rustweb 新节号 | 新锁取空节号、与原生组号分开编号（§ 与 [] 两套） | verify_rustweb |
 | 4 | 五语语言包 | 与 iOS 同源五包：新键五语齐补（同上 iOS #6） | verify_rustweb + iOS [9] |
 
 ## 门禁面（登记漂移在哪一关被拦）
 
-功能线收官逐项按本页打勾；组版合流前跑 `verify_ios_merge_gate.sh`。门禁分层见 `DEVELOPMENT.md` 三章。
+功能需求收官逐项按本页打勾；组版前跑 `verify_ios_merge_gate.sh`。门禁分层见 `DEVELOPMENT.md` 三章。

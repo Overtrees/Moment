@@ -25,7 +25,7 @@ iOS 测试与出包质量门见 [`docs/WORKFLOW.md`](./docs/WORKFLOW.md) 第四�
 
 执行机位以 `DEVELOPMENT.md` 三与 `docs/WORKFLOW.md` 2.1/2.2 为准；矩阵中「box」指已退役旧云机，历史登记不回改。
 
-验证合并跑口径（全量不按线逐个跑、合流统一树合并跑
+验证合并跑口径（全量不按需求逐个跑、`main` 单树组版合并跑
 三门）真源在 `DEVELOPMENT.md` 三章；探针起手纪律与
 桥景测试面见第三节。
 
@@ -331,7 +331,7 @@ OPFS/IndexedDB/localStorage 全被浏览器拒，应用被迫走
 一样只跑改动点与联动消费方，不要落码后跑 `smoke_ios.sh` 全套，
 也不要日常在真机跑 `export_probe` 全项。
 
-分层口径（落码后 / 推送前 / 真机桥 / 合流出包前 /
+分层口径（落码后 / 推送前 / 真机桥 / 出包前 /
 装机后收口）真源在 `DEVELOPMENT.md` 三章；本节只记
 调用法：真机桥 App 须前台，UITest 景走 `uitest_run`
 dryRun 取 actionToken（60 秒有效）→ 带 token 实跑 →

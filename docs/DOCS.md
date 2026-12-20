@@ -47,7 +47,7 @@
 
 ### 工程治理（清单与门禁）
 
-- [`docs/REGISTRY_CHECKLIST.md`](./REGISTRY_CHECKLIST.md) — 新增呈现面登记清单：全仓登记册（I5/MD64/AX218/DiagCoverage/锁号/种子/手势页/桥面 + Web §54/§8）收敛单点，功能线派单与报告逐项引用打勾；组版合流前硬门见 DEVELOPMENT.md R50。【双端】
+- [`docs/REGISTRY_CHECKLIST.md`](./REGISTRY_CHECKLIST.md) — 新增呈现面登记清单：全仓登记册（I5/MD64/AX218/DiagCoverage/锁号/种子/手势页/桥面 + Web §54/§8）收敛单点，功能需求派单与报告逐项引用打勾；组版前硬门见 DEVELOPMENT.md R50。【双端】
 - 教训与红线盘点原稿见 `docs/archive/docs-governance.md`；现行落点见 `DEVELOPMENT.md` 六章与红线总册。
 
 ### 存储 Worker（SQLite 接入专题）【Web】
