@@ -55,7 +55,7 @@ extension SimScene {
              "audit-md-mix", "audit-md-lift":
             return 6
         case "readme-studio":
-            return 16
+            return 24
         case "measure-kb":
             return 9
         case "measure-formula-light":

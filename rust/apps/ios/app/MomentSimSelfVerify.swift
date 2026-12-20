@@ -12,6 +12,53 @@ import PDFKit
 
 extension ListView {
 
+    // README 编辑景（线 BN）：打开种子篇进编辑页。
+    // Duo 展开态首推可能被形态重建吞掉（在席登记
+    // 在、画面不在），认编辑承载真入窗才算打开，
+    // 未入窗重推；首推延后等形态落定。
+    func openReadmeStudioScene(id: String) {
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 5) {
+            self.readmeStudioAttempt(id: id, tries: 6)
+        }
+    }
+
+    private func readmeStudioAttempt(
+        id: String, tries: Int) {
+        if readmeEditorVisible() { return }
+        if let m = library.memos.first(
+            where: { $0.id == id }) {
+            openMemo(m)
+        }
+        guard tries > 0 else { return }
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 2.5) {
+            self.readmeStudioAttempt(
+                id: id, tries: tries - 1)
+        }
+    }
+
+    private func readmeEditorVisible() -> Bool {
+        guard let win = UIApplication.shared.windows
+            .first(where: { $0.isKeyWindow }),
+            let root = win.rootViewController
+        else { return false }
+        var stack: [UIViewController] = [root]
+        while let vc = stack.popLast() {
+            if vc is EditorHostingController,
+               vc.view.window != nil,
+               vc.navigationController?
+                   .topViewController === vc {
+                return true
+            }
+            stack.append(contentsOf: vc.children)
+            if let p = vc.presentedViewController {
+                stack.append(p)
+            }
+        }
+        return false
+    }
+
     func svWrite(_ scene: String,
                          _ lines: [String]) {
         let d = FileManager.default.urls(
