@@ -4,7 +4,7 @@
 # 不可编译，进主 workspace 会污染 cargo test --workspace
 # 的原生门禁。版本配对沿 spike 锁定：rusqlite 0.40 钉
 # sqlite-wasm-rs 0.5.x、sqlite-wasm-vfs 0.2.x（见
-# crates/storage/Cargo.toml 与 SPIKE_REPORT §1）。
+# crates/storage/Cargo.toml 与 ARCHITECTURE.md 三·SQLite 接入演进与版本配对）。
 [package]
 name = "moment-storage-worker"
 version = "0.1.0"

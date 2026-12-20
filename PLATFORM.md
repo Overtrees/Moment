@@ -85,7 +85,7 @@ core 常量），两端实现文档只引用、不另存一份数值。
 | 五语语言包内容 | 同治 | `lang/` 五包为单源，按需下载 + 本地缓存 | 复用同一 JSON 入 bundle + Swift 查表 | `docs/reports/v0.9.md` |
 | 语言默认解析与切换 | 同规异法 | 跟随浏览器语言与站内设置 | 全新装跟随系统、存量用户按 zh-CN 解析零突变 | `docs/reports/v0.9.md` |
 | 编辑器行为规格 | 同规异法 | Dioxus DOM 实现，行为规格沉淀在设计规范 | SwiftUI 实现，行为等价优先、平台妥协不抄 | `DESIGN.md` 一、四 |
-| 开屏 | 同规异法 | Rust 页：根单色单持有、呼吸迁 `<svg>` 本体合成层、总时长 1.5s 含就绪、自背板首帧起算 | 原生开屏：静态帧以 icon-src 为真源；驻留口径与 Web 有意分叉，现行冻结不动 | `DESIGN.md` 八；`rust/apps/ios/app/icon-src/README.md` |
+| 开屏 | 同规异法 | Rust 页：根单色单持有、呼吸迁 `<svg>` 本体合成层、总时长 1.5s 含就绪、自背板首帧起算 | 原生开屏：静态帧以 icon-src 为真源；驻留口径与 Web 有意分叉，现行冻结不动 | `DESIGN.md` 三·iOS 应用图标与开屏资产；`docs/WORKFLOW.md` 2.3 |
 | 根背景色与玻璃透出 | 同规异法 | 浅色默认 #DAE3F0 由 html/body 单持有；玻璃覆盖 alpha 0.84 | 根背景令牌单源同值；玻璃反推 t 浅 0.60 / 深约 0.543（统一 16%） | `DESIGN.md` 八 |
 | 备忘背景图呈现 | 分治 | 无备忘背景图呈现面 | UIKit 直挂层整面体系（填充两态 + 极端短缺模糊延展带） | `DESIGN.md` 八 |
 | 文字大小 | 分治 | 自有三档（14/16/19），与原生有意分行 | 跟随系统 Dynamic Type，设置行内展开 7 档 + FontHub 覆盖档 | `DESIGN.md` 八 |
@@ -99,7 +99,7 @@ core 常量），两端实现文档只引用、不另存一份数值。
 | 状态栏明暗 | 分治 | theme-color 面承载（开屏期缺席、交接拍 claim） | 带下亮度采样 + 根 VC 答 preferredStatusBarStyle | `docs/archive/retrospect.md` 二 |
 | 公式渲染 | 分治 | core 纯 Rust TeX→MathML（无 KaTeX/MathJax JS） | MathJax（JSC）出 SVG + 原生栅格，2026-12-01 改判分叉；门控/切分仍在 core 同治 | `docs/reports/v0.9.md` |
 | 天气 | 同规异法 | 和风主用 + 彩云兜底，key 仅部署时注入 staging | 同双源与状况文案五语口径，key 构建注入 + 设置页自填 | `DEVELOPMENT.md` 四；`docs/archive/weather.md` |
-| 存储后端 | 分治 | 纯 SQLite 默认（2026-12-08 用户裁定提前切换，停 IDB 镜像/备忘对账；IDB 只留 OPFS 不可用降级与 ?backend=idb 救援；带库纪元新鲜度门） | App 本地 SQLite（core） | `DEVELOPMENT.md` 二；`CONTEXT.md` 当前状态；`rust/apps/storage-worker/PHASE3_DESIGN.md` |
+| 存储后端 | 分治 | 纯 SQLite 默认（2026-12-08 用户裁定提前切换，停 IDB 镜像/备忘对账；IDB 只留 OPFS 不可用降级与 ?backend=idb 救援；带库纪元新鲜度门） | App 本地 SQLite（core） | `DEVELOPMENT.md` 二；`CONTEXT.md` 当前状态；`ARCHITECTURE.md` 三·SQLite 接入演进与版本配对 |
 | 多人 / 同步 | 分治 | 不做同步后端（R20）（定案），跨设备只靠 ZIP | 归原生阶段处理，现仅留 backup provider 接口缝 | `DEVELOPMENT.md` 五 |
 | 诊断检测路（桥） | 分治 | 无桥：Diag 导出 + 浏览器探针；DD211 等价普查锁未立（登记 gap） | App 内 MCP 桥（读状态/Diag/场景检测） | `docs/WORKFLOW.md` 5.4；`CONTEXT.md` 待办 |
 | 救援与热更新 | 同规异法 | index 内联救援层 + `?rescue=1`，只清缓存不动数据 | ops.json 运维指令通道 + 安全模式，下次启动生效 | `docs/WORKFLOW.md` 五；`docs/user/troubleshooting.md` |

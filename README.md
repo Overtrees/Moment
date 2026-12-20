@@ -178,7 +178,7 @@ Web 版静态资源全部随仓库交付、无运行时 CDN 依赖，Service Wor
 按实际结构：
 
 - `rust/crates/core`（moment-core：文档模型、迁移、备份 ZIP、MathML 公式）、`rust/crates/storage`（moment-storage：SQLite / FTS5）、`rust/crates/ffi`（moment-ffi：UniFFI 接口面）
-- `rust/apps/web`（Dioxus Web 应用）、`rust/apps/storage-worker`（存储 Worker）、`rust/apps/ios`（SwiftUI 应用与其构建 / 冒烟脚本）、`rust/apps/sqlite-spike`（已退役，仅余 `SPIKE_REPORT.md`）
+- `rust/apps/web`（Dioxus Web 应用）、`rust/apps/storage-worker`（存储 Worker）、`rust/apps/ios`（SwiftUI 应用与其构建 / 冒烟脚本）
 - `docs/`（`DOCS.md` 总索引、`user/` 用户文档、WORKFLOW 工作流、`archive/` 旧规格、`reports/` 过程报告）、`scripts/`（静态门禁与检查）、`tests/`（浏览器回归探针）、`screenshots/`（界面预览图）
 - `bridge/relay`（中继 Worker）、`tools/`（探针与本地工具）、`.github/workflows/`（CI：Web 构建、iOS 模拟器、Assets.car 编译）
 

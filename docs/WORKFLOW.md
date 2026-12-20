@@ -188,6 +188,43 @@ helper 路径为现行实例参数，换机时只改参数、不改流程。）
   clang/ld64.lld 等建指向 19 的符号链接即可（系统区，VM
   替换会丢；家目录工具链不丢）。
 
+**图标与 Assets.car 编译**（资产真源 `rust/apps/ios/app/icon-src/`，
+工具链真源 `rust/apps/ios/tools/accord/`）：现行出包为本地编译合并
+形态（2026-12-15 裁定「合并+iphone-only」，账见
+`docs/reports/v1.3.md`）——`build-app2.d/10-tail.sh` 以 patched
+accord 关 fallback、文档序 xcassets 在前、iphone-only 编译：
+`moment.icon` 图层栈（Part245 facet，iOS 26+ 实时玻璃）+
+`Assets.xcassets` 内同名 `AppIcon.appiconset` 中值去噪 legacy
+扁平母版三外观（Part220，旧系统）+ LaunchBackground colorset
+同 Identifier 并存，car 实测 802,040 B。accord 缺失或未 patch
+时 verify [8] 红、出包门拦下。改图标后重跑 `gen_legacy_icon.py`
+再生 legacy 母版（SSIM180≥0.99962 门）再出包。构建注意：
+actool/accord 以 .icon 包文件名 stem 为 catalog 内图标名，本 app
+CFBundleIconName 为 `AppIcon`，构建先复制改名 `AppIcon.icon`
+再编译（包内内容一字不动）。开屏静态帧由 `composite_launch.py`
+按 `splash-layers/bounds.json` 合成（1179×2556，成品已提交）。
+备选路径（非现行口径）：`.github/workflows/build-assets-car.yml`
+（macos-26 + Xcode 26，手动触发）可在 CI 编译 Assets.car，
+输入多一份 LaunchBackground imageset；产物回填目录现不在树内、
+本地构建不消费，统一与否另行裁定。
+
+patched accord 版本账（`accord-merged-icon.patch` 一行：关
+fallback 时不跳过与 .icon 同名的 .appiconset，复刻 Xcode 26.0
+行为；未 patch 时 legacy 扁平图被吞，负对照 car 218,648 B
+Part220=0，patched 802,040 B Part220×3；fallback 开时与上游
+逐字一致）：上游 MiloLug/dine-accord v2.4.0，钉住 commit
+`405ddf992c5837e55b51b41cb742f165e1bfe378`；构建法
+`build_accord.sh`（clone→核 commit→apply patch→cargo build
+--release→装 `~/ios-native/bin/accord`，离线可用
+`ACCORD_SRC=<已有 checkout>`；二进制不入仓，2026-12-15 实建
+sha256 `83de5b2a…`，换机/换 rustc 可能漂移、以行为锁为准）。
+行为锁 verify_ios [8]（Part245/Part220×3/Idiom=2 零残留/
+≤900000B）+ SLIM-8..10。升级上游：改 PIN、重 apply patch
+（冲突按「关 fallback 不跳同名 appiconset」语义重写）、重跑
+car 实测与 verify [8]、更新本账。真 actool（模拟器链 Xcode 27）
+无此 patch 语义，模拟器 car 形态与生产合并 car 不同，iPad
+回落实证须把生产 car 注入模拟器 app 后验。
+
 ### 2.4 钥匙串与凭据规矩（只写位置与规矩）
 
 - 钥匙串文件：`~/workspace/user/files/1.txt`——带标签的常驻
@@ -506,8 +543,17 @@ bash rust/apps/ios/app/smoke_ios.sh md-bistate      # 点切片
 ### 4.3 工具链禁区（本工具链 + iOS 27.2 实证，verify [2] 守）
 
 - `@State` 宏插件缺失 → 状态一律 ObservableObject
+  （+ @StateObject 持有、显式 Binding）
 - PhotosPicker / VideoPlayer 不可见 → PHPicker / AVPlayerViewController
 - builder 式 `List { Section }` 构建即 trap → 用无 Section 的 List
+  （2026-11-26 梯子实证：两崩页唯一共同构造即 List+Section，
+  修饰符/数据/FFI 均无关；列表类一律 ScrollView+(Lazy)VStack）
+- 导航：`navigationDestination(item:)` 要求 iOS 17+/Hashable，
+  部署目标 16.0 一律用 `navigationDestination(isPresented:)`
+  + 状态枚举 switch（含 nil 兜底 EmptyView）
+- 转场：AnyTransition 的 .scale/.combined 在本工具链标 iOS 17+，
+  用 .opacity/.move 基础型（move+opacity 组合经实证可编）
+- WKWebViewConfiguration 无 allowsContentJavaScript 成员，JS 默认启用
 - 部署目标 16.0；SwiftUI Text 拼接注意前景色口径
 
 ### 4.4 UniFFI checksum 坑（改 FFI 必读）
@@ -541,6 +587,45 @@ verify_ios [6]。
   只有用户真机（或至少同引擎）结果算终判，无头 / 模拟
   通过只算参考。
 - 单例纪律正文见 `DEVELOPMENT.md` 一.28（R38）。
+
+### 4.6 CI 假红登记册
+
+每假红景登记机制类、根治状态、归属线与期限。注册表
+`scripts/sim_scenes.tsv` 的 quarantine 列与本册同步：
+quarantine 景的量测无结论只登记不判产品红（核心景除外）；
+到期未根治须续登记并点名归属线，不得静默重跑凑绿。
+分类账：`docs/reports/v1.3.md`。
+
+| 景 | 机制类 | 根治状态 | 归属 | 期限 |
+|---|---|---|---|---|
+| kb-corner2-weather / -search-dark / -weather-dark | 景量测（量测文件缺失 cat 判红） | INCONCLUSIVE 分流已落地；量测文件生成链待景侧复核 | line-ab | 2026-12-25 |
+| home-grid-swipe | 景驱动（idb swipe 时序/重排动画期靶漂移） | 靶稳定窗+win 三试已落码（线 V），待同头连跑 3 次定向轮复证 | line-v | 2026-12-25 |
+| bridge-export-probe 及 bridge-uitest-* | 探针判读（pdf_text/TOTAL 口径） | 判读改 TOTAL 行已落码（线 Y），待同头连跑复证 | line-y | 2026-12-25 |
+| bg-color-hold | 景驱动（点按落空/量测队列） | 已根治（线 R：重试队首插入+稳定帧+120s 窗），观察期 | line-r（已收口） | 2026-12-25 |
+| selfverify-*（dino/glass/landscape 像素判读） | 景判读（未落定采样） | 落定判读分流已落地；像素判读须认落定标记，待景侧补标记断言 | line-ab | 2026-12-25 |
+| Duo hinge/display 通道 | 基础设施（display port） | INCONCLUSIVE 分流已落地（matrix 景无结论登记） | line-ab | 2026-12-25 |
+| kb-slash-insert | 景驱动（kbTop=0 时点按） | 落定前置已由令牌窗覆盖，待复证 | line-ab | 2026-12-25 |
+| caret-jump-head | 景判读（drift 步同拍读在飞落焦意图，与投递完成退役竞速） | 已根治（a9115c3a 改锁落点结果+有界等落定；同头定向 scenes 三连绿 50394241212/50399003593/50404471632，cb0bcd53 已升预算 75/90），观察期 | line-ab | 2026-12-25 |
+| wrap-tap-real | 景驱动（wt8 源码期 plain 坐标/区间在面开翻 editing 分支后失效，plain tap 两轮落空） | 景逐 tick 按现行分支重算 plain 区间并发布 target2、workflow plain 认 target2 新鲜坐标已落码；50426207850 定向轮绿（WRAP TAP ALL MATCH 4/4）；余下连跑确认并入出包固定包（2026-12-19 口径）；main 50502447455 再现 MISMATCH（同机制类），192 固定包复证 | line-ab | 2026-12-26 |
+| linex-b | 景判读（1600 tick 循环全长超 wait_done 预算，ALL PASS 已落盘而 DONE 未到；内联 verdict 曾绕过 DONE 分流） | 末面完成即 flush 落 DONE、内联 verdict 认 DONE 分流、注册表预算 900s 已落码；50435765869 DONE 落盘通过；余下连跑确认并入出包固定包（2026-12-19 口径） | line-ab | 2026-12-25 |
+| matrix orient（iphone/ipad 横屏段） | 基础设施（hinge orient 瞬态失败被吞，景在错误方向跑误红产品，#1220 实证） | orient_retry（3 次重试+截图像素宽高回读）+失败登记 INCONCLUSIVE 跳过该方向门禁已落码（fix/matrix-orient-retry），待 matrix 定向轮复证 | line-ab | 2026-12-25 |
+| matrix 子页过渡帧（settings/recycle 截图） | 景判读（景 ready 固定 settle 不等导航 push 与页头形态落定，慢 runner 截图读到过渡帧，#1223 recycle rail-missing 实证） | relaunch_subpage 等 SUBPAGE 决策行新行 align 认期望形态才截图扫描，未落定登记 INCONCLUSIVE 跳过该页门禁，已落码（fix/matrix-orient-retry），待 matrix 定向轮复证 | line-ab | 2026-12-25 |
+| bridge-export-probe pdf_todo_* 三项（191 固定包 50477510097） | 探针判读（打印栅格行分组启发式对打印面栅格脆弱） | 代码层定性：打印 CSS 无待办覆写、同 PDF 带框/页眉分数精确、HTML JS 几何 PASS、自绘同算法 PASS、主 PDF OCR 认待办文——产品几何由构造同屏面，失败层为探针行分组量测。191 放行出包；探针行检诊断行已补，根治待下版固定包复证 | release-191 | 2026-12-26 |
+| home-grid-swipe ghostmulti（191 固定包 50477510097） | 景驱动（阶段 7 DISC2 慢滑触发长按入多选、阶段 11 入口多选未退，长按变切换选而非入选） | 代码层定性：阶段 4 多选入选 PASS 证产品长按机制成立，失败为景状态泄漏。阶段 11 入口退多选已落码（case10→11 转换 exitMultiSelect），待下版固定包复证；191 放行出包 | release-191 | 2026-12-26 |
+| matrix DUO-UNFOLDED-LAND twocol TRUNC（main 50502447455） | 景量测（inkMarginMin 阈值启发式：量测值 3.3<8 判截断） | 像素定性：同轮产物图设备尺度判读无截断/无重叠/无省略，TWOCOL cols=2 本身 PASS——量测阈值与实际墨迹面不对应，非产品截断红。192 固定包复证，量测口径校准归 line-ab | release-192 | 2026-12-26 |
+| matrix DUO-UNFOLDED-LAND grid-cols（191 固定包 50477510097） | 基础设施（截图全黑 sim 显示未就绪 + audit 文件跨形态复用读到 folded 陈旧裁决） | 代码层定性：audit 文件内容为 folded 几何（w=466 cols=3 PASS）、wait_done 0s 即回（陈旧 DONE）、截图全黑——量测通道失效非产品列数红。191 放行出包；matrix 形态间 audit 文件清理待 line-ab 根治 | release-191 | 2026-12-26 |
+| matrix SUBPAGE-CENTER duo-unfolded-land bridge+diag（main 50519379923） | 景判读（bridge 景第二跳 push 未落定即截图，align 决策行认 Advanced 页 rail 形态放行；diag 景环检测误认内容面圆环） | 像素定性：bridge 产物图标题为 Advanced（桥页未呈现），所量返回钮处 push 过渡位；diag 产物图钮心 48.7pt 与 settings 逐值同，CI 环检测 259.83 为误认。AS/AT 均未触该面代码（2906af32..451bb1d7 零 diff）。192 固定包复证；景落定门须认目标页标题/route 决策行而非仅 align 形态，归 line-ab | release-192 | 2026-12-26 |
+| search-rotate framesGate+hold2（main 50519379923） | 景驱动（framesGate 帧时门为 runner 帧抖动；hold2 旋转后 idb 点按坐标陈旧） | 同轮产品面全过（formP1/holdP1/closedP1/formL 均 PASS），失败层为帧时量测与景驱动坐标。定向轮 50527559054 复证；坐标须旋转后按新帧重算，归 line-ab | release-192 | 2026-12-26 |
+
+登记纪律：
+
+- 新假红景先入册再隔离：机制类以日志证据定性（失败步+
+  断言名+日志行），不得凭同头分叉直接归假红（产品竞态
+  同头亦分叉，须定向轮定性）。
+- 根治记账：同头连跑 3 次定向轮全绿才记根治；假红率以
+  近 60 轮为基线、根治后新 30 轮对比回报。
+- 到期处置：根治则删 quarantine 并销账；未根治则续期限
+  并写明卡点与下一步，不静默延期。
 
 ---
 
@@ -1382,7 +1467,7 @@ proven 才落码，未复现写未闭并记录路径差异；③机制解释
   未 DONE 判 `SCENE-INCONCLUSIVE`（景侧无结论）不与产品
   FAIL 同判，核心景无结论仍判红；景内联 verdict 同样先认
   DONE，不得以 `exit 1` 绕过分流门；INCONCLUSIVE 景登记
-  `docs/ci-false-red-registry.md` 跟踪根治。
+  本手册 §4.6 假红登记册跟踪根治。
 - **同头分叉**：同 headSha 一绿一红自动归假红候选，红景
   定向轮带 trace 复跑一次定性（`scripts/ci_divergence.sh`，
   复绿入登记册、复红转产品线）；禁止整档重跑凑绿，红项

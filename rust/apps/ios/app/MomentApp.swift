@@ -6,7 +6,7 @@
 // 斜杠/双栏等功能面均已拆至 MomentHome*/MomentEditor*
 // 等独立文件（上帝文件拆分 B1–B17 后形态）。
 // 工具链口径：@State 的 $ 投影不可用，状态一律走
-// ObservableObject + 显式 Binding（见 spike/SPIKE.md）。
+// ObservableObject + 显式 Binding（见 docs/WORKFLOW.md 4.3 工具链禁区）。
 import SwiftUI
 import UIKit
 import Foundation

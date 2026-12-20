@@ -41,8 +41,8 @@
 - [`docs/archive/retrospect.md`](./archive/retrospect.md) — 2026-12-02→03 阶段回顾（consolidate 汇总入册）。
 - [`docs/archive/retrospect.md`](./archive/retrospect.md) — 2026-12-03→06 阶段回顾：Web 批一至批七、原生 0.9.103→0.9.125、MD 双态与游程呈现（回顾截稿时双态尚未部署；其后部署与 0.9.126 以 `CONTEXT.md` / `CHANGELOG.md` 为准，回顾正文不回改）。承接注：本期正文「承上期」指向 11-25→12-02 期，12-02→03 期为过渡小期、承接以该期为据（正文不回改，索引层在此补记）。
 - [`docs/archive/retrospect.md`](./archive/retrospect.md) — 2026-12-07→16 阶段回顾：重构波次全量落地、行内原子全型混排、键盘避让/白角/盖层三轮根治、版本线 0.9.127→1.3.7/187 预备；第十节冲突更正清单、第十一节未闭环。
-- [`docs/retrospect-2026-12-17-19.md`](./retrospect-2026-12-17-19.md) — 2026-12-17→19 阶段回顾：白角双条件定案交付 188、189 出包与真机终判、十四线收口合入 1.3.9/190、导出三格式根治、CI 假红治理与记忆文档体系重构启动；逐线对账表在第五节。
-- 前五期（2026-11-21→12-16）已归档至 [`docs/archive/retrospect/`](./archive/retrospect.md)（2026-12-19 移入，正文不回改；上列五条链接已改指归档址）。
+- [`docs/archive/retrospect.md`](./archive/retrospect.md) — 2026-12-17→19 阶段回顾：白角双条件定案交付 188、189 出包与真机终判、十四线收口合入 1.3.9/190、导出三格式根治、CI 假红治理与记忆文档体系重构启动（2026-12-20 线 BF 精简并入归档，正文不回改）。
+- 六期阶段回顾（2026-11-21→12-19）已全部归档至 [`docs/archive/retrospect.md`](./archive/retrospect.md)（上列各条链接均改指归档址）。
 
 ### 主题链（reports 内按链查，结论先行）
 
@@ -69,21 +69,15 @@
 - [`docs/REGISTRY_CHECKLIST.md`](./REGISTRY_CHECKLIST.md) — 新增呈现面登记清单：全仓登记册（I5/MD64/AX218/DiagCoverage/锁号/种子/手势页/桥面 + Web §54/§8）收敛单点，功能线派单与报告逐项引用打勾；组版合流前硬门见 DEVELOPMENT.md R50。【双端】
 - 教训沉淀合并落点：A 线 lessons 46 条已并入 `DEVELOPMENT.md` 第六章 51–96（主题锚点保留），原稿打包 `docs/archive/docs-governance.md`；红线盘点 A 类 16 条已入红线总册 R53–R57 与正文，B 类 5 条登记待裁定，原稿打包 `docs/archive/docs-governance.md`。
 
-### 存储 Worker（SQLite 接入专题，rust/apps/storage-worker/）【Web】
+### 存储 Worker（SQLite 接入专题）【Web】
 
-- `PHASE2_REPORT.md` — SQLite 接入阶段二报告：Worker 桥切换口径与迁移演练结果。
-- `PHASE3_DESIGN.md` — 阶段三设计定案稿：双写对账观察期策略与正式切换判据。
-- `PHASE3_REPORT.md` — 阶段三落地报告：双写对账实现、基线对齐与部署结果。
-- `DEVICE_GATE_CHECKLIST.md` — SQLite 测试站真机检查清单（独立测试站，与正式版数据互不相通）。
+SQLite 三阶段接入（构建 spike、Worker 桥切换、双写对账观察期）已精简并入 [`ARCHITECTURE.md`](../ARCHITECTURE.md) 三·SQLite 接入演进与版本配对（线 BF，2026-12-20）；测试站真机复核六步见 [`TESTING.md`](../TESTING.md) 三·存储测试站真机复核。
 
 ### 技术验证（spike）与模块内说明
 
-- [`rust/apps/ios/tools/accord/README.md`](../rust/apps/ios/tools/accord/README.md) — patched accord 工具链真源：Assets.car 合并形态依赖的一行 patch 版本账与可复现构建法（2026-12-16 补登记）。
-
-- `SPIKE.md`（rust/apps/ios/spike/）— iOS 阶段 1 spike：Web 壳与原生壳双路对比与三判据试法。
-- `SPIKE_REPORT.md`（rust/apps/sqlite-spike/）— SQLite 接入阶段一构建 spike：路线 ①′ 能构建、能跑、能落盘的实测。
-- `README.md`（rust/apps/ios/app/icon-src/）— 图标与开屏静态帧的唯一真源说明：Assets.car 编译输入与回填流程。
-- `README.md`（rust/crates/core/tests/fixtures/）— 迁移通道回归语料（测试夹具）的来源与脱敏口径。
+- patched accord 工具链与图标 Assets.car 编译：版本账与构建法见 [`docs/WORKFLOW.md`](./WORKFLOW.md) 2.3，图标资产口径见 [`DESIGN.md`](../DESIGN.md) 三·iOS 应用图标与开屏资产（线 BF 精简并入）。
+- iOS 阶段 1 spike 工具链禁区（@State、List+Section、导航/转场口径）：见 [`docs/WORKFLOW.md`](./WORKFLOW.md) 4.3；spike 代码（rust/apps/ios/spike/）保留为证据资产。
+- 迁移通道回归语料（测试夹具）来源与脱敏口径：见 [`TESTING.md`](../TESTING.md) 三·迁移语料夹具。
 
 ### 历史链归档（docs/archive/，按链打包）
 
