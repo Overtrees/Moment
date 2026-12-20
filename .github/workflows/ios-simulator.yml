@@ -2511,6 +2511,16 @@ jobs:
               relaunch "$udid" home; shot "$udid" sim-duo-folded-home.png 1
               relaunch "$udid" readme-home-dark; shot "$udid" sim-duo-folded-home-dark.png 1
               relaunch "$udid" readme-studio; shot "$udid" sim-duo-folded-editor-studio.png 1
+              # 线 CA README 五页取图（展开横屏）：置于折叠子页门禁之前——
+              # 折叠 diaglog 中心门（NL 时序族）失败会中止本设备段，
+              # 取图先行不改变任何门禁序位与判定，后段展开审计照常。
+              bounded 120 hinge -d "$udid" open || echo "hinge open failed (ca shots)"; sleep 4
+              relaunch "$udid" home; shot "$udid" sim-duo-unfolded-land-home.png 3
+              relaunch "$udid" subpage-settings; shot "$udid" sim-duo-unfolded-land-subpage-settings.png 3
+              relaunch "$udid" readme-gestures; shot "$udid" sim-duo-unfolded-land-gestures.png 3
+              relaunch "$udid" readme-music; shot "$udid" sim-duo-unfolded-land-editor-music.png 3
+              relaunch "$udid" readme-studio; shot "$udid" sim-duo-unfolded-land-editor-studio.png 3
+              bounded 60 hinge -d "$udid" close || true; sleep 2
               if relaunch_subpage "$udid" subpage-settings rail; then
               shot "$udid" sim-duo-folded-subpage-settings.png 1
               subpage_center_gate "$udid" subpage-settings rail sim-duo-folded-subpage-settings.png 1 "SUBPAGE-CENTER DUO-FOLDED SETTINGS FAIL" folded --subpage --expect --expect-count 1
