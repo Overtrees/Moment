@@ -1,11 +1,8 @@
 # Moment（此刻）设计规范 — Rust 版 UI/UX 口径沉淀
 
-> **文档元信息**：状态【现行】· 适用端【双端·同规异法】· 最近核对 2026-12-20
-> 定位：已定案 UI/UX 口径及出处：呈现规格双端一致、实现按端落。
-> 事实源：UI/UX 呈现口径以本文为准；更新触发：任一呈现定案新立或改判时。
+> **文档元信息**：状态【现行】· 适用端【双端·同规异法】· 最近核对 2026-12-20 · 定位：已定案 UI/UX 口径（呈现规格双端一致、实现按端落）。· 事实源：UI/UX 呈现口径以本文为准；呈现定案新立/改判时更新。
 
-
-> **文档导航**：[文档总索引](./docs/DOCS.md) · [CONTEXT.md](./CONTEXT.md) · [ARCHITECTURE.md](./ARCHITECTURE.md) · [DEVELOPMENT.md](./DEVELOPMENT.md) · [DESIGN.md](./DESIGN.md) · [CHANGELOG.md](./CHANGELOG.md)
+> 文档导航：[总索引](./docs/DOCS.md) · [CONTEXT](./CONTEXT.md) · [ARCHITECTURE](./ARCHITECTURE.md) · [DEVELOPMENT](./DEVELOPMENT.md) · [CHANGELOG](./CHANGELOG.md)
 
 **本文目录**：
 
@@ -18,8 +15,7 @@
 - [七、安全区与视口](#七安全区与视口)
 - [八、设置页结构](#八设置页结构)
 
-本文件汇总 Rust 版已定案的设计决策，作为后续改动的口径依据；
-每项注明出处（报告或提交）。与原版的关系总则：**行为等价优先于形态 1:1**。
+已定案设计决策汇总，每项注明出处；与原版关系：**行为等价优先于形态 1:1**。
 
 ## 一、总则
 
