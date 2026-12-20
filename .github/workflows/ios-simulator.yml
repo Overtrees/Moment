@@ -2033,7 +2033,7 @@ jobs:
           fi
           inconclusive_gate || exit 1
           l1_gate || exit 1
-          [ "$CORE_FAIL" = "1" ] && { echo "::error::核心景段失败，判定红"; exit 1; }
+          if [ "$CORE_FAIL" = "1" ]; then echo "::error::核心景段失败，判定红"; exit 1; fi
 
       - name: 同头分叉定性（失败时自动）
         if: failure()

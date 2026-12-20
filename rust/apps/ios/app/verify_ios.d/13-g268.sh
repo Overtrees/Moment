@@ -305,6 +305,8 @@ if "BRIDGE-SIM FAIL (collected)" in wf:
 # 分支静态判定（BY 遗留）：rust-web 静态段须随分支 push
 # 同跑，静态红合入前暴露（#518 实证只在 main 暴露）。
 rw = open("../../../../.github/workflows/moment-rust-web.yml").read()
+if '[ "$CORE_FAIL" = "1" ] &&' in wf:
+    bad.append("核心段判定裸测试收尾（绿时步尾退出码 1 误红）")
 if "'fix/**'" not in rw or "'feat/**'" not in rw:
     bad.append("rust-web 分支 push 触发缺失（静态段未入分支判定）")
 if "verify_ios_static.sh" not in rw:
