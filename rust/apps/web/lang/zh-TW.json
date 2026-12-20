@@ -670,5 +670,8 @@
   "intent.dialog.ai_device_ineligible": "此裝置暫不支援端側 AI",
   "intent.dialog.ai_not_enabled": "請先在設定中開啟 Apple 智能",
   "intent.dialog.ai_model_not_ready": "模型下載中，稍後再試",
-  "intent.dialog.ai_language_unsupported": "目前語言暫不支援端側 AI"
+  "intent.dialog.ai_language_unsupported": "目前語言暫不支援端側 AI",
+  "export.exporting": "正在匯出…",
+  "export.done_pdf": "已匯出 PDF",
+  "export.failed": "匯出失敗，請重試。"
 }

@@ -237,11 +237,11 @@ else
   bad "PDFCORNERS 导出圆角口径漂移：$PDFCORNERSOUT"
 fi
 
-# [269] 景等级与注册表同步锁（线 BU，R51/R52）：
+# [270] 景等级与注册表同步锁（线 BU，R51/R52；合流时与线 BP [269] 撞号改 [270]）：
 # ios_scenes 清单与桥景目录集合恒等（漂移静默即红）；
 # manifest 等级口径：L3 不得入 release-e2e/deploy 档、
 # 桥景 lock_contract 合法值、sim 注册表无重名行。
-echo "[269] 景等级/注册表同步锁（线 BU：ios_scenes 集合恒等 + 等级档位口径 + 注册表无重名）"
+echo "[270] 景等级/注册表同步锁（线 BU：ios_scenes 集合恒等 + 等级档位口径 + 注册表无重名）"
 SCENELEVEL269=$(python3 - <<'PYEOF269'
 import json, re
 bad = []
@@ -275,5 +275,5 @@ if len(reg) != len(set(reg)):
 print("; ".join(bad[:6]))
 PYEOF269
 )
-[ -z "$SCENELEVEL269" ] && ok "[269] ios_scenes 集合恒等 + 等级档位口径 + 注册表无重名" \
-  || bad "[269] 景等级/注册表漂移：$SCENELEVEL269"
+[ -z "$SCENELEVEL269" ] && ok "[270] ios_scenes 集合恒等 + 等级档位口径 + 注册表无重名" \
+  || bad "[270] 景等级/注册表漂移：$SCENELEVEL269"

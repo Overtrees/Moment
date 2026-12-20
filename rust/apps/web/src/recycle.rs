@@ -836,8 +836,11 @@ pub(crate) fn RecycleBinView(
             }
             // 底部悬浮动作钮（仅多选）：与页头悬浮钮同
             // 层同法——fixed 浮置、不占布局流；恢复左、
-            // 定删右，作用于勾选集，未勾选置灰。
-            if is_selecting {
+            // 定删右，作用于勾选集，未勾选置灰。确认
+            // 弹窗呈现期间底栏自动隐藏（线 BS，双端
+            // 同谓词：底栏与确认面互斥，弹窗关闭后
+            // 恢复）。
+            if is_selecting && !*confirm_purge.read() {
                 div { class: "recycle-actions",
                     button {
                         class: "recycle-action-btn restore",

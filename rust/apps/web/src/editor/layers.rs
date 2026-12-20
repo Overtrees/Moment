@@ -471,7 +471,12 @@ pub(super) fn MenuLayer(
             };
             let image_opts = *img_opts.read();
             let form_src = if *md_form_user.read() { "user" } else { "default" };
+            // 可视化进度（线 BP）：进行中条先行（附
+            // 件解析为异步长段），完成态 success 顶替。
+            ed_status2.show_progress(crate::i18n::t("export.exporting"));
             spawn(async move {
+                // 进行中条先落帧再进生成（线 BP）。
+                crate::settings::yield_frame().await;
                 let files = collect_export_files(&d, &manifest_raw).await;
                 let md = memo_to_markdown(&eff_title, &d, &files, &manifest_raw, image_opts);
                 diag::log("EDIT", &format!("export md form=single src={form_src} tier={} format={} src=export", image_opts.tier.as_str(), image_opts.format.as_str()));
@@ -506,7 +511,10 @@ pub(super) fn MenuLayer(
             };
             let image_opts = *img_opts.read();
             let form_src = if *md_form_user.read() { "user" } else { "default" };
+            ed_status2.show_progress(crate::i18n::t("export.exporting"));
             spawn(async move {
+                // 进行中条先落帧再进生成（线 BP）。
+                crate::settings::yield_frame().await;
                 let files = collect_export_files(&d, &manifest_raw).await;
                 let bundle = memo_to_markdown_asset_bundle(&eff_title, &d, &files, &manifest_raw, "assets/", image_opts);
                 diag::log("EDIT", &format!("export md form=bundle src={form_src} tier={} format={} src=export", image_opts.tier.as_str(), image_opts.format.as_str()));
@@ -522,6 +530,7 @@ pub(super) fn MenuLayer(
                         diag::log("EDIT", &format!("export md bundle memo={memo_id} assets={} {}B src=md-bundle", bundle.assets.len(), zip.len()));
                     }
                     None => {
+                        ed_status2.dismiss();
                         crate::failtoast::notice_warn(&crate::i18n::t("export.bundle_failed"), None);
                         diag::log("EDIT", &format!("export md bundle failed memo={memo_id} reason=zip src=md-bundle"));
                     }
@@ -610,7 +619,10 @@ pub(super) fn MenuLayer(
             let layout_anchor = layout_sig.read().clone();
             let image_opts = *img_opts.read();
             diag::log("EDIT", &format!("export html form=html tier={} format={} src=export", image_opts.tier.as_str(), image_opts.format.as_str()));
+            ed_status2.show_progress(crate::i18n::t("export.exporting"));
             spawn(async move {
+                // 进行中条先落帧再进生成（线 BP）。
+                crate::settings::yield_frame().await;
                 let assets = collect_export_assets(&subtitle, &t).await;
                 // 快照缺失才需要附件表走模型渲染 fallback
                 let files = if assets.snapshot_html.is_none() {
@@ -682,7 +694,11 @@ pub(super) fn MenuLayer(
                 "const w = window.open('', '_blank'); window.__mnPrintWin = w || null; window.__mnPrintOpenOk = w ? 1 : 0; dioxus.send(w ? 1 : 0);",
             );
             let layout_anchor = layout_sig.read().clone();
+            let ed_status2 = ed_status;
+            ed_status2.show_progress(crate::i18n::t("export.exporting"));
             spawn(async move {
+                // 进行中条先落帧再进生成（线 BP）。
+                crate::settings::yield_frame().await;
                 let mut opened = open_eval.recv::<i64>().await.unwrap_or(-1);
                 if opened < 0 {
                     // 通道异常时以同步 eval 留下的窗口标志为准，
@@ -693,6 +709,7 @@ pub(super) fn MenuLayer(
                     opened = flag_eval.recv::<i64>().await.unwrap_or(0);
                 }
                 if opened == 0 {
+                    ed_status2.dismiss();
                     crate::failtoast::notice_warn(&crate::i18n::t("export.pdf_blocked"), None);
                     diag::log("EDIT", "export pdf blocked by popup blocker src=editor-layers");
                     return;
@@ -710,6 +727,7 @@ pub(super) fn MenuLayer(
                         "const w = window.__mnPrintWin; if (w && !w.closed) w.close(); window.__mnPrintWin = null; dioxus.send(null);",
                     );
                     let _ = close_eval.recv::<Value>().await;
+                    ed_status2.dismiss();
                     crate::failtoast::notice_warn(&crate::i18n::t("export.pdf_failed"), None);
                     diag::log("EDIT", "export pdf collect failed, window closed src=editor-layers");
                     return;
@@ -742,8 +760,14 @@ pub(super) fn MenuLayer(
                 let mut eval = document::eval(&js);
                 let wrote = eval.recv::<i64>().await.unwrap_or(0);
                 if wrote == 0 {
+                    ed_status2.dismiss();
                     crate::failtoast::notice_warn(&crate::i18n::t("export.pdf_failed"), None);
                     diag::log("EDIT", "export pdf window gone before write src=editor-layers");
+                } else {
+                    // 打印窗已写入 = 完成反馈本体，进行
+                    // 中条收起（不冒充已保存 PDF）。
+                    ed_status2.dismiss();
+                    diag::log("EDIT", "export pdf ok src=editor-layers");
                 }
             });
         }

@@ -8159,20 +8159,23 @@ need("KBW-3 hosts-clear-over-root",
      "host.view.backgroundColor = .clear" in root
      and "editorHost.view.backgroundColor = .clear"
          in trans)
-# KBW-8 改判（线 BU）：kb-corner2 诊断变体
-# （winred/rootred/conred/transred 等判别景）
-# 已退役，注册面只认现行变体集（search/
-# weather/plain/rootred2 双面 + launch-underlay
-# 冷启对）；退役变体残留注册即红（负对照）。
+# KBW-8 改判（线 BU2 合流）：kb-corner2 判别变体
+# 集为 main 现行判别矩阵面（BO 白角判别在用），
+# 注册面认全集（search/weather/plain/rootred2/
+# winred/conred/transred/clearhost/reprbg/
+# drawbg/bgonly/xhost 双面 + launch-underlay 冷
+# 启对）；线 BU2 移除的红窗判别景（home-search-
+# kb/kb-plain-field）残留注册即红（负对照）。
 need("KBW-8 kb-scenes-registered",
      "kb-corner2-search" in rd("MomentSimScenes.swift")
      and "kb-corner2-weather" in rd("MomentSimScenes.swift")
      and "kb-corner2-plain" in rd("MomentSimScenes.swift")
      and "kb-corner2-search-rootred2" in rd("MomentSimScenes.swift")
      and "kb-corner2-weather-rootred2" in rd("MomentSimScenes.swift")
-     and "kb-corner2-search-winred" not in rd("MomentSimScenes.swift")
-     and "kb-corner2-search-conred" not in rd("MomentSimScenes.swift")
-     and "kb-corner2-search-transred" not in rd("MomentSimScenes.swift")
+     and "kb-corner2-search-winred" in rd("MomentSimScenes.swift")
+     and "kb-corner2-search-clearhost" in rd("MomentSimScenes.swift")
+     and "home-search-kb" not in rd("MomentSimScenes.swift")
+     and "kb-plain-field" not in rd("MomentSimScenes.swift")
      and "launch-underlay" in rd("MomentSimScenes.swift")
      and "launch-underlay-top" in rd("MomentSimScenes.swift")
      and "openLaunchUnderlayScene" in rd("MomentSimKbCornerScenes.swift"))

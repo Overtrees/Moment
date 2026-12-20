@@ -7,7 +7,7 @@ home	iphone	1	120	rust/apps/ios/app/MomentHome;rust/apps/ios/app/MomentTokens	-	
 editor-mix	iphone	1	120	rust/apps/ios/app/MomentEditor;rust/apps/ios/app/MomentTokens	-	done	NL
 home-search-hit	iphone	1	120	rust/apps/ios/app/MomentHomeHeader;rust/apps/ios/app/MomentDuoRail;rust/apps/ios/app/MomentHome	-	done	NL
 home-search-empty	iphone	1	120	rust/apps/ios/app/MomentHomeHeader;rust/apps/ios/app/MomentDuoRail;rust/apps/ios/app/MomentHome	-	done	NL
-recycle	iphone	1	120	rust/apps/ios/app/MomentHome;rust/apps/ios/app/MomentRecycle	-	done	NL
+recycle	iphone	0	240	rust/apps/ios/app/MomentHome;rust/apps/ios/app/MomentDuoRail	-	screenshot	NL
 scroll-short	iphone	1	120	rust/apps/ios/app/MomentHome	-	done	NL
 scroll-long	iphone	1	120	rust/apps/ios/app/MomentHome	-	done	NL
 statusbar-flip	iphone	1	120	rust/apps/ios/app/MomentStatusBarRoot;rust/apps/ios/app/MomentApp.swift;rust/apps/ios/app/MomentSplashHost	-	done	NL
@@ -117,3 +117,14 @@ dino-dark-line12	iphone	0	600	rust/apps/ios/app/MomentHomeAvatar;rust/apps/ios/a
 dino-light-line22	iphone	0	600	rust/apps/ios/app/MomentHomeAvatar;rust/apps/ios/app/MomentTokens;rust/apps/ios/app/MomentSimCaretEnter;scripts/dark_scene_scan.py	-	screenshot	NL
 dino-light-white4	iphone	0	600	rust/apps/ios/app/MomentHomeAvatar;rust/apps/ios/app/MomentTokens;rust/apps/ios/app/MomentSimCaretEnter;scripts/dark_scene_scan.py	-	screenshot	NL
 first-line-enter	iphone	0	600	rust/apps/ios/app/MomentDrag;rust/apps/ios/app/MomentEditorRun;rust/apps/ios/app/MomentSimAuditPlain	-	screenshot	L2
+export-progress	iphone	0	240	rust/apps/ios/app/MomentSimScenes;rust/apps/ios/app/MomentDiag;rust/apps/web/lang	-	screenshot	NL
+export-progress-done	iphone	0	240	rust/apps/ios/app/MomentSimScenes;rust/apps/ios/app/MomentDiag;rust/apps/web/lang	-	screenshot	NL
+next-picker	iphone	0	600	rust/apps/ios/app/MomentEditor;rust/apps/ios/app/MomentSimNext	-	done	L2
+readme-export-md-dark	iphone	0	240	rust/apps/ios/app/MomentSimScenes;rust/apps/ios/app/MomentSimCaretEnter;rust/apps/ios/app/MomentExportPanel	-	screenshot	NL
+readme-export-md-light	iphone	0	240	rust/apps/ios/app/MomentSimScenes;rust/apps/ios/app/MomentSimCaretEnter;rust/apps/ios/app/MomentExportPanel	-	screenshot	NL
+readme-home-dark	iphone	0	240	rust/apps/ios/app/MomentSimScenes;rust/apps/ios/app/MomentTokens	-	screenshot	NL
+readme-studio	iphone	0	240	rust/apps/ios/app/MomentSimScenes;rust/apps/ios/app/MomentLibrarySeed	-	screenshot	NL
+recycle-confirm	iphone	1	120	rust/apps/ios/app/MomentRecycleBin;rust/apps/ios/app/MomentSettingsBackup	-	done	L1
+recycle-select	iphone	1	120	rust/apps/ios/app/MomentRecycleBin;rust/apps/ios/app/MomentSettingsBackup	-	done	L1
+bridge-export-fail-probe	iphone	0	600	rust/apps/ios/app/MomentBridge;rust/apps/ios/app/MomentExportPdf	line-y:2026-12-25	done	L2
+bridge-scenario-multiselect-export	iphone	0	600	rust/apps/ios/app/MomentSimScenes;rust/apps/ios/app/MomentHomeMultiSelect;rust/apps/ios/app/MomentDiag;rust/apps/ios/app/MomentExportPanel;rust/apps/ios/app/MomentBridgeScenariosWrite;rust/apps/web/lang	-	done	L1

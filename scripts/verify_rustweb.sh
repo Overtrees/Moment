@@ -2852,8 +2852,19 @@ for cls in (".recycle-page {", ".recycle-head-capsule {", ".recycle-row {", ".re
     if cls not in panels:
         bad("panels.css 回收页类缺失: %s" % cls)
 
+# 底栏与确认面互斥（线 BS，双端同谓词）：底栏呈现
+# 谓词须含非 confirming 条件；负对照：旧形
+# `if is_selecting {` 直挂底栏即红。备份 toast 同
+# 谓词（modal 在位时不呈现）。
+if "if is_selecting && !*confirm_purge.read() {" not in rec:
+    bad("recycle.rs 底栏互斥谓词缺失（线 BS）")
+if "if is_selecting {\n                div { class: \"recycle-actions\"" in rec:
+    bad("recycle.rs 底栏旧直挂形残留（线 BS 负对照）")
+if "modal.read().is_none()" not in srcs.get("settings.rs", ""):
+    bad("settings.rs 备份 toast 互斥谓词缺失（线 BS）")
+
 if not fail:
-    print("✓ §46 回收页两态模型：旧窗零残留 + 纯核心 core 单源/Web 零残留再出口 + 漏斗单点（recycle.rs）+ 首页/设置/路由接线 + 加载零到期与 guide refresh 先行序 + 附件回收门面 + CSS/图标落点")
+    print("✓ §46 回收页两态模型：旧窗零残留 + 纯核心 core 单源/Web 零残留再出口 + 漏斗单点（recycle.rs）+ 首页/设置/路由接线 + 加载零到期与 guide refresh 先行序 + 附件回收门面 + CSS/图标落点 + 底栏确认面互斥")
 sys.exit(1 if fail else 0)
 PYEOF
 
@@ -7312,12 +7323,54 @@ if fail:
 print("✓ §124 内联样式：基线不增+导出子面板区零内联")
 PYEOF124
 
-# --- 125) UI emoji 残留静态锁（线 BU）：图标集统一使命
+# --- 125) 导出可视化进度（线 BP）：进行中态先行、完成
+# 顶替、失败先收进行中条再走 failtoast。锁行为：任一
+# 导出漏斗摘进度、失败不收条（双条叠显）、多选回退
+# 纯文案条，本节即红。
+gate python3 - "$WEB" <<'PYEOF125'
+import pathlib, sys
+web = pathlib.Path(sys.argv[1])
+fail = []
+settings = (web / "src/settings.rs").read_text(encoding="utf-8")
+if "fn show_progress" not in settings or "fn dismiss" not in settings:
+    fail.append("Toast 进行中/收起口径缺失")
+if "toast progress #" not in settings:
+    fail.append("进行中决策行缺失")
+layers = (web / "src/editor/layers.rs").read_text(encoding="utf-8")
+if layers.count("show_progress") < 4:
+    fail.append(f"编辑页导出进度点 {layers.count('show_progress')} < 4（md/bundle/html/pdf）")
+if layers.count("ed_status2.dismiss()") < 4:
+    fail.append("编辑页失败/完成收条点不足（双条叠显风险）")
+# 进行中条须先落帧：生成段入口 yield_frame（同步
+# 快段同批会使进行中态无帧可落，探针实证）。
+if layers.count("yield_frame") < 4:
+    fail.append("编辑页落帧让行不足")
+lst = (web / "src/list.rs").read_text(encoding="utf-8")
+if "toast.show_progress" not in lst:
+    fail.append("多选导出无进行中态")
+if "yield_frame" not in lst:
+    fail.append("多选生成段未让行落帧")
+if 'toast.show("success"' not in lst:
+    fail.append("多选完成态未走 Toast success")
+if lst.count("toast.dismiss()") < 6:
+    fail.append("多选失败收条点不足")
+if "Signal<Option<String>>" in lst.split("multi_export_go")[1][:400]:
+    fail.append("多选 toast 回退纯文案信号")
+main = (web / "src/main.rs").read_text(encoding="utf-8")
+seg = main.split("list_visible && !multi_toast")[1][:1200] if "list_visible && !multi_toast" in main else ""
+if "backup-toast-spinner" not in seg or "check-circle" not in seg:
+    fail.append("多选 toast 呈现缺 spinner/勾选三态")
+if fail:
+    print("§125 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §125 导出可视化进度：进行中先行/完成顶替/失败收条+failtoast/多选三态呈现")
+PYEOF125
+
+# --- 126) UI emoji 残留静态锁（线 BU）：图标集统一使命
 # 完成，probe_icon_unify 退役，emoji 残留面转静态锁：
 # Web UI 源码（测试模块与注释行除外）+ 五语言包不得
 # 出现 emoji 字面；导出内容面（export.rs 待办勾形与
 # MD 附件前缀）为导出格式非 UI 图标，单列放行。
-gate python3 - "$WEB" <<'PYEOF125'
+gate python3 - "$WEB" <<'PYEOF126'
 import pathlib, re, sys
 web = pathlib.Path(sys.argv[1])
 EMOJI = re.compile('[\U0001F000-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF]')
@@ -7343,9 +7396,9 @@ icons = (web / "src/icons.rs").read_text(encoding="utf-8")
 if "<svg" not in icons:
     fail.append("icons.rs SVG 单源缺失")
 if fail:
-    print("§125 FAIL: " + "; ".join(fail[:6])); sys.exit(1)
-print("✓ §125 UI emoji 残留：源码与语言包零残留（导出内容面放行）+ icons.rs SVG 单源在位")
-PYEOF125
+    print("§126 FAIL: " + "; ".join(fail[:6])); sys.exit(1)
+print("✓ §126 UI emoji 残留：源码与语言包零残留（导出内容面放行）+ icons.rs SVG 单源在位")
+PYEOF126
 [ $? -ne 0 ] && FAIL=1
 
 echo "---"

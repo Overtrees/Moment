@@ -81,6 +81,7 @@
    "probe_insert_caret_multiline",
    "probe_menu_attach",
    "probe_multiselect",
+   "probe_export_progress",
    "probe_multiselect_selection",
    "probe_music_capsule",
    "probe_recycle_autopurge",
@@ -740,6 +741,16 @@
   {
    "name": "probe_multiselect",
    "file": "tests/probe_multiselect.mjs",
+   "level": "L2",
+   "tier": "nightly",
+   "live": false,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_export_progress",
+   "file": "tests/probe_export_progress.mjs",
    "level": "L2",
    "tier": "nightly",
    "live": false,

@@ -617,5 +617,54 @@ extension BridgeScenarios {
             },
         ]
     }
+
+    /// 导出进度序断言步（线 BP，自 Write 分册迁
+    /// 入守 SZ216 体量）：Diag EXPORTTOAST 序 +
+    /// 当前条态双证。
+    static func exportProgressStep()
+        -> BridgeScenarioStep {
+        return     BridgeScenarioStep(
+        kind: "assert",
+        label: "export progress toast "
+            + "sequence (BP)") { ctx, done in
+        // 线 BP：导出触发→进行中条→完成条
+        // 顶替。Diag EXPORTTOAST 序 + 当前
+        // 条态双证（负对照：摘 showProgress
+        // 则 progress 行缺失即红）。
+        var out = BridgeScenarioStepOutcome()
+        let texts = DiagLog.shared.today
+            .map { $0.text }
+        let pIdx = texts.firstIndex {
+            $0.contains(
+                "EXPORTTOAST show PROGRESS")
+        }
+        let sIdx = texts.firstIndex {
+            $0.contains(
+                "EXPORTTOAST show SUCCESS")
+        }
+        let orderOk = pIdx != nil
+            && sIdx != nil && pIdx! < sIdx!
+        let kindNow = FailToast.shared
+            .item?.kind ?? "none"
+        out.assertions = [
+            UITestAssertion(
+                name: "progress_before_success",
+                pass: orderOk,
+                expected: "PROGRESS line "
+                    + "before SUCCESS line",
+                actual: "p=\(pIdx ?? -1) "
+                    + "s=\(sIdx ?? -1)"),
+            UITestAssertion(
+                name: "toast_now_success",
+                pass: kindNow == "SUCCESS",
+                expected: "SUCCESS",
+                actual: kindNow),
+        ]
+        out.ok = orderOk
+            && kindNow == "SUCCESS"
+        done(out)
+    }
+    }
 }
+
 #endif

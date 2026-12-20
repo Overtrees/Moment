@@ -403,7 +403,8 @@ CUR_LAYER = [
     "docs/user/troubleshooting.en.md",
     "docs/REGISTRY_CHECKLIST.md",
 ]
-TOC_EXEMPT = {"docs/DOCS.md", "CHANGELOG.md"}
+TOC_EXEMPT = {"docs/DOCS.md", "CHANGELOG.md",
+              "README.md", "README.en.md"}
 H4_EXEMPT = {"DEVELOPMENT.md"}
 # 用户向八份走形态二（无状态行，规范 7.1 再改判
 # 2026-12-02）：全文不得有头置元信息块、不得有状态行

@@ -12,7 +12,6 @@ enum SimScene { // -momentScene 驱动导航漏斗
               i + 1 < a.count else { return "home" }
         return a[i + 1]
     }
-
 }
 
 extension ListView {
@@ -21,8 +20,9 @@ extension ListView {
         SimScene.launched = true
         let scene = SimScene.current
         DiagLog.shared.log(.info, "SIM scene launch \(scene) once=1")
-        if scene == "home" {
-            SimScene.markReady(scene, after: 2)
+        if scene == "home" || scene == "readme-home-dark" {
+            if scene == "readme-home-dark" { UIApplication.shared.windows.first(where: { $0.isKeyWindow })?.overrideUserInterfaceStyle = .dark }
+            SimScene.markReady(scene, after: 4)
             return
         }
         // 等开屏地板+开库种子落定再导航（有界重试）。
@@ -38,11 +38,9 @@ extension ListView {
             DispatchQueue.main.asyncAfter(
                 deadline: .now() + 2.5) {
                 switch scene {
-                case "editor-mix":
-                    if let m = library.memos.first(
-                        where: { $0.id == "demo_mix" }) {
-                        openMemo(m)
-                    }
+                case "editor-mix", "readme-studio":
+                    openReadmeStudioScene(
+                        id: scene == "readme-studio" ? "demo_studio" : "demo_mix")
                 case "headings", "caret-blank":
                     openVerifyScene(scene)
                 case "home-grid-cols": openHomeGridColsScene()
@@ -60,7 +58,7 @@ extension ListView {
                 case "home-search-empty":
                     openHomeManyScene(
                         search: "不存在xyz")
-                case "kb-corner2-search", "kb-corner2-search-dark", "kb-corner2-weather", "kb-corner2-weather-dark", "kb-corner2-search-off", "kb-corner2-weather-off", "kb-corner2-plain", "kb-corner2-plain-off", "kb-corner2-search-rootred2", "kb-corner2-weather-rootred2", "kb-corner2-editor", "kb-corner2-editor-off": openKbCorner2Scene(mode: scene)
+                case "kb-corner2-search", "kb-corner2-search-dark", "kb-corner2-weather", "kb-corner2-weather-dark", "kb-corner2-search-off", "kb-corner2-weather-off", "kb-corner2-plain", "kb-corner2-plain-off", "kb-corner2-search-red", "kb-corner2-weather-red", "kb-corner2-search-winred", "kb-corner2-search-rootred", "kb-corner2-search-conred", "kb-corner2-search-transred", "kb-corner2-search-rootred2", "kb-corner2-weather-conred", "kb-corner2-weather-transred", "kb-corner2-weather-rootred2", "kb-corner2-weather-winred", "kb-corner2-search-clearhost", "kb-corner2-weather-clearhost", "kb-corner2-search-clearhost-dark", "kb-corner2-weather-clearhost-dark", "kb-corner2-search-clearhost2", "kb-corner2-weather-clearhost2", "kb-corner2-search-reprbg", "kb-corner2-weather-reprbg", "kb-corner2-search-reprbg-dark", "kb-corner2-weather-reprbg-dark", "kb-corner2-search-drawbg", "kb-corner2-weather-drawbg", "kb-corner2-search-drawbg-dark", "kb-corner2-weather-drawbg-dark", "kb-corner2-search-bgonly", "kb-corner2-weather-bgonly", "kb-corner2-editor", "kb-corner2-editor-off", "kb-corner2-search-xhost": openKbCorner2Scene(mode: scene)
                 case "launch-underlay": openLaunchUnderlayScene()
                 case "launch-underlay-top": openLaunchUnderlayScene(topCover: true)
                 case "imgtext-sheet-kb", "imgtext-sheet-kb-dark", "kb-paint-appearance": scene == "kb-paint-appearance" ? openKbPaintAppearanceScene() : openImgTextSheetKbScene(dark: scene.hasSuffix("-dark"))
@@ -72,11 +70,11 @@ extension ListView {
                     openScrollScene(
                         long: scene == "scroll-long")
                 case "statusbar-flip": openStatusBarFlipScene()
-                case "glass-subtitle-dark", "glass-subtitle-light": openGlassSubtitleScene(dark: scene.hasSuffix("-dark"))
-                case "dino-dark-line12", "dino-light-line22", "dino-light-white4": openDinoLineScene(dark: scene.hasPrefix("dino-dark"))
                 case "undo-blocks": openUndoBlocksScene()
                 case "linex-c2": openLineXC2Scene()
-                case "panel-menu-dark", "panel-export-dark", "panel-slash-dark", "panel-menu-light", "export-md-dark", "export-md-light", "export-html-dark", "export-html-light", "export-main-dark", "export-main-light": openPanelContrastScene(kind: scene.contains("export-main") ? "export-main" : scene.contains("export-md") ? "export-md" : scene.contains("export-html") ? "export-html" : scene.contains("export") ? "export" : scene.contains("slash") ? "slash" : "menu", dark: scene.hasSuffix("-dark"))
+                case "glass-subtitle-dark", "glass-subtitle-light": openGlassSubtitleScene(dark: scene.hasSuffix("-dark"))
+                case "panel-menu-dark", "panel-export-dark", "panel-slash-dark", "panel-menu-light", "export-md-dark", "export-md-light", "export-html-dark", "export-html-light", "export-main-dark", "export-main-light", "readme-export-md-dark", "readme-export-md-light": scene.hasPrefix("readme-") ? openReadmeExportScene(dark: scene.hasSuffix("-dark")) : openPanelContrastScene(kind: scene.contains("export-main") ? "export-main" : scene.contains("export-md") ? "export-md" : scene.contains("export-html") ? "export-html" : scene.contains("export") ? "export" : scene.contains("slash") ? "slash" : "menu", dark: scene.hasSuffix("-dark"))
+                case "dino-dark-line12", "dino-light-line22", "dino-light-white4": openDinoLineScene(dark: scene.hasPrefix("dino-dark"))
                 case "selfverify-dark": openSelfVerifyDarkScene()
                 case "selfverify-avatar": openSelfVerifyAvatarScene()
                 case "selfverify-export-fail": openSelfVerifyExportFailScene()
@@ -86,6 +84,9 @@ extension ListView {
                 case "bridge-uitest-hashtag-pill": openBridgeUITestScene(scene, scenario: "hashtag_pill_roundtrip")
                 case "bridge-uitest-enter-split": openBridgeUITestScene(scene, scenario: "enter_split")
                 case "bridge-scenario-selection-crossline": openBridgeScenarioScene(scene, scenario: "editor_selection_crossline")
+                case "bridge-scenario-multiselect-export": openBridgeScenarioScene(scene, scenario: "multiselect_export")
+                case "export-progress": openExportProgressScene(done: false)
+                case "export-progress-done": openExportProgressScene(done: true)
                 case "selfverify-editor-landscape": openSelfVerifyEditorLandscapeScene()
                 case "selfverify-editor-duoportrait": openSelfVerifyEditorDuoPortraitScene()
                 case "audit-md-a", "audit-md-b",
@@ -107,7 +108,7 @@ extension ListView {
                     openSearchRotateScene()
                 case "atom-all", "atom-all-b":
                     openAtomAllScene(partB: scene.hasSuffix("-b"))
-                case "recycle":
+                case "recycle", "recycle-select", "recycle-confirm":
                     for m in library.memos.prefix(2) { library.softRemove(m) }; openSubpageSettingsScene()
                 case "subpage-settings":
                     openSubpageSettingsScene()
@@ -136,25 +137,6 @@ extension ListView {
             }
         }
         attempt(15)
-    }
-
-    /// 子页景导航（线 AD）：开屏盖层退场与设置呈现
-    /// 竞争时单发 openSettings 可被吞（景截图停在
-    /// 首页实证三轮）——被吞时 dest 已置位而 cover
-    /// 未出，复核 dest 无从分辨；+2s 无条件清位
-    /// 重派强制重新呈现，已呈现时仅多一次退场/
-    /// 入场动画，落定信号（settle 5s）在重派后
-    /// 仍有约 2s 余量。
-    func openSubpageSettingsScene() {
-        nav.openSettings()
-        DispatchQueue.main.asyncAfter(
-            deadline: .now() + 2) {
-            nav.dest = nil
-            DispatchQueue.main.asyncAfter(
-                deadline: .now() + 0.4) {
-                nav.openSettings()
-            }
-        }
     }
 
     /// 首页满笔记场景：内存注入 18 篇今日文本笔记

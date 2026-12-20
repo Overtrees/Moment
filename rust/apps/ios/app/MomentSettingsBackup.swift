@@ -288,7 +288,12 @@ struct BackupView: View {
                     }
                 }
             }
-            if let toast = ui.toast {
+            // 确认弹窗呈现期间底栏 toast 隐藏（线
+            // BS 同谓词：底悬浮层与确认面互斥，
+            // 弹窗关闭后 toast 随其计时恢复呈现）。
+            if let toast = ui.toast,
+               !(ui.confirmExport || ui.confirmImport
+                 || ui.confirmMdImport) {
                 // 全宽条（S4，Web .backup-toast）：左右
                 // 16、底 = safe + 16（根 ZStack 底即
                 // safe 底，与首页撤销条 C-A1 同前提）、

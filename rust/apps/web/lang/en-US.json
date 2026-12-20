@@ -670,5 +670,8 @@
   "intent.dialog.ai_device_ineligible": "On-device AI isn't available on this device.",
   "intent.dialog.ai_not_enabled": "Turn on Apple Intelligence in Settings.",
   "intent.dialog.ai_model_not_ready": "The model is still downloading. Try again later.",
-  "intent.dialog.ai_language_unsupported": "On-device AI isn't available for this language yet."
+  "intent.dialog.ai_language_unsupported": "On-device AI isn't available for this language yet.",
+  "export.exporting": "Exporting…",
+  "export.done_pdf": "Exported PDF",
+  "export.failed": "Export failed. Please try again."
 }

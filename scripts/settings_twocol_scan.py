@@ -72,8 +72,14 @@ def main():
             # 本行卡右缘：卡跨内最右卡面像素（文字墨迹
             # 是卡面内的暗像素、逐像素连续判会误断——
             # 以最右卡面像素为准，卡外背景恒非卡面）。
+            # 搜索上限认卡跨右缘 rx1+2（圆角容差）：
+            # 旧上限 rx0+420 越入右竖栏钮区，返回钮
+            # 右缘被误认卡右缘、钮缘墨迹 margin 3.3
+            # 假红 TRUNC（#1365 unfolded-land diag）；
+            # +6 时渐变背景可顶满上限虚增 margin，
+            # +2 锁卡跨实测缘。
             row_r = None
-            for x in range(int((rx0 + 420) * S), int(rx0 * S), -2):
+            for x in range(int((rx1 + 2) * S), int(rx0 * S), -2):
                 if lum(px[x, yy]) > bg + 10:
                     row_r = x / S
                     break

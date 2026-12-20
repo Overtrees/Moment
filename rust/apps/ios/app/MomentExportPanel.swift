@@ -72,8 +72,17 @@ extension EditorView {
                              detail: Lang.t("export.pdf_detail"),
                              chevron: false) {
                     ui.showMenu = false; ui.showExport = false
+                    // 可视化进度（线 BP）：进行中条先
+                    // 行，完成态顶替；失败由
+                    // exportPDF 内 showError 顶替。
+                    FailToast.shared.showProgress(
+                        Lang.t("export.exporting"))
                     editor.exportPDF { url in
-                        if let url { ui.shareURL = url }
+                        if let url {
+                            FailToast.shared.showSuccess(
+                                Lang.t("export.done_pdf"))
+                            ui.shareURL = url
+                        }
                     }
                 }
             }
@@ -159,15 +168,31 @@ extension EditorView {
                     ? "user" : "default")
                 + " \(ExportImagePrefs.diagFace)"
                 + " src=export")
-            let url = editor.exportFile(
-                format: ui.exportMdFormBundle
-                    ? "md-bundle" : "md")
+            let bundle = ui.exportMdFormBundle
             ui.exportSheetKind = 0
-            // 子面板退场后再呈分享 sheet（同拍双
-            // sheet 呈现会被系统吞掉）。
-            DispatchQueue.main.asyncAfter(
-                deadline: .now() + 0.4) {
-                shareExported(url)
+            // 可视化进度（线 BP）：进行中条先行、
+            // 生成延后一拍（同步生成同拍直跑会占
+            // 主线程、条无从上屏）；完成态顶替，
+            // 失败（nil）给失败条（原静默无反馈）。
+            FailToast.shared.showProgress(
+                Lang.t("export.exporting"))
+            DispatchQueue.main.async { [self] in
+                let url = editor.exportFile(
+                    format: bundle
+                        ? "md-bundle" : "md")
+                if url != nil {
+                    FailToast.shared.showSuccess(
+                        Lang.t("export.done"))
+                } else {
+                    FailToast.shared.showError(
+                        Lang.t("export.failed"))
+                }
+                // 子面板退场后再呈分享 sheet（同拍
+                // 双 sheet 呈现会被系统吞掉）。
+                DispatchQueue.main.asyncAfter(
+                    deadline: .now() + 0.4) {
+                    shareExported(url)
+                }
             }
         } else if ui.exportSheetKind == 2 {
             DiagLog.shared.log(.info,
@@ -177,15 +202,22 @@ extension EditorView {
             ui.exportSheetKind = 0
             ui.showMenu = false
             ui.showExport = false
+            FailToast.shared.showProgress(
+                Lang.t("export.exporting"))
             editor.exportHTMLShare {
                 url, title, image in
                 ui.sharePreviewTitle = title
                 ui.sharePreviewImage = image
                 if let url {
+                    FailToast.shared.showSuccess(
+                        Lang.t("export.done_html"))
                     DispatchQueue.main.asyncAfter(
                         deadline: .now() + 0.4) {
                         ui.shareURL = url
                     }
+                } else {
+                    FailToast.shared.showError(
+                        Lang.t("export.failed"))
                 }
             }
         }
