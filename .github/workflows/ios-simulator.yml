@@ -2163,7 +2163,17 @@ jobs:
           a=Image.open(sys.argv[1]).convert('RGB'); b=Image.open(sys.argv[2]).convert('RGB')
           w,h=a.size; box=(0,int(h*0.08),int(w*0.7),h)
           d=ImageChops.difference(a.crop(box),b.crop(box))
-          sys.exit(0 if d.getbbox() is None else 1)
+          if d.getbbox() is not None: sys.exit(1)
+          # 内容在场核：空白装载页像素亦稳定（#1343 backup 空白帧
+          # rightsTop=175.3 两轮同值），稳定不等于装载完成。内容区
+          # 非底色像素占比须 >0.3%（空白页≈0，装载页卡片/文字数%）。
+          c=b.crop(box); bg=c.getpixel((2,2)); px=c.load(); cw,ch=c.size; n=0; tot=0
+          for y in range(0,ch,4):
+            for x in range(0,cw,4):
+              tot+=1
+              p=px[x,y]
+              if abs(p[0]-bg[0])+abs(p[1]-bg[1])+abs(p[2]-bg[2])>24: n+=1
+          sys.exit(0 if n/tot>0.003 else 1)
           " "$prev" "$cur" 2>/dev/null; then
                 mv "$cur" "$2"; echo "shot stable $2 after $i shots"; return 0
               fi
