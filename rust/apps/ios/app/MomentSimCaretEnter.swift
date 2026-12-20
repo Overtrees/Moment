@@ -751,7 +751,10 @@ extension ListView {
             title: "无标题", pinned: false,
             createdAt: now, updatedAt: now,
             blocks: [blk])
-        item.raw["bgColor"] = "#E8E0D4"
+        // 导出主面板景（线 BA 扩围）用蓝备忘底
+        // 复刻真机蓝玻璃最坏界；其余景亮底不变。
+        item.raw["bgColor"] = kind == "export-main"
+            ? "#3B5B8C" : "#E8E0D4"
         let ed = EditorModel(item: item,
                              library: library)
         nav.editorHost.pushEditor(ed, kind: "open") {
@@ -760,7 +763,7 @@ extension ListView {
         DispatchQueue.main.asyncAfter(
             deadline: .now() + 2) {
             switch kind {
-            case "export":
+            case "export", "export-main":
                 EditorView.EditorUI.simCurrent?
                     .showMenu = true
                 EditorView.EditorUI.simCurrent?
