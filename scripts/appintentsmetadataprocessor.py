@@ -503,6 +503,30 @@ def action(module, entry):
     if "openAppWhenRun" in props and _bool(props["openAppWhenRun"]):
         out["openAppWhenRun"] = True
         out["supportedModes"] = 2
+    if "AppIntents.OpenIntent" in entry.get("conformances", []):
+        # OpenIntent (validated 2026-12-20 against Xcode 27 output):
+        # opens the app by protocol default, records the OpenEntity
+        # system protocol, and embeds the target entity's type and
+        # full entity metadata in typeSpecificMetadata.
+        out["openAppWhenRun"] = True
+        out["supportedModes"] = 2
+        open_entity = ["com.apple.link.systemProtocol.OpenEntity", {"empty": {}}]
+        out["systemProtocols"] = ["com.apple.link.systemProtocol.OpenEntity"]
+        out["systemProtocolMetadata"] = open_entity
+        out["systemProtocolMetadataV2"] = open_entity
+        targets = [p for p in parameters if p["name"] == "target"]
+        if len(targets) != 1 or "entity" not in targets[0]["valueType"]:
+            unestablished("an OpenIntent without a single entity target parameter")
+        entity_name = targets[0]["valueType"]["entity"]["wrapper"]["typeName"]
+        entity_entry = module.by_name.get(module.name + "." + entity_name)
+        if entity_entry is None:
+            unestablished("an OpenIntent whose target entity isn't in the module")
+        out["typeSpecificMetadata"] = [
+            "LNActionTypeMetadataKeyEntityType",
+            {"string": {"wrapper": entity_name}},
+            "LNActionTypeMetadataKeyEntityMetadata",
+            {"entityMetadata": {"wrapper": app_entity(module, entity_entry)}},
+        ]
     if "isDiscoverable" in props and not _bool(props["isDiscoverable"]):
         out["isDiscoverable"] = False
         out["visibilityMetadata"]["isDiscoverable"] = False
@@ -561,6 +585,12 @@ def app_entity(module, entry):
         "visibilityMetadata": {"assistantOnly": False, "isDiscoverable": True},
     }
     _display_type(out, props["typeDisplayRepresentation"])
+    if "AppIntents.IndexedEntity" in entry.get("conformances", []):
+        # Xcode records the Indexed system protocol on both metadata
+        # generations (validated 2026-12-20 against Xcode 27 output).
+        indexed = ["com.apple.appintents.entity.Indexed", {"empty": {}}]
+        out["systemProtocolMetadata"] = indexed
+        out["systemProtocolMetadataV2"] = indexed
     for prop in entry.get("properties", []):
         label = prop["label"]
         if label.startswith("_") or label.startswith("$"):
@@ -895,7 +925,12 @@ def metadata(module_name, entries, version):
         "version": 1,
     }
     handled = {"AppIntents.AppIntent", "AppIntents.AppEnum", "AppIntents.AppShortcutsProvider", "AppIntents.AppEntity",
-               "AppIntents.EntityQuery", "AppIntents.EntityStringQuery"}
+               "AppIntents.EntityQuery", "AppIntents.EntityStringQuery",
+               # IndexedEntity/OpenIntent output content-validated against
+               # Xcode 27 processor output on CI (2026-12-20, line CF):
+               # entity systemProtocolMetadata pair + OpenEntity action
+               # metadata reproduced below.
+               "AppIntents.IndexedEntity", "AppIntents.OpenIntent", "AppIntents.SystemIntent"}
     # Providers last, so that the intents their shortcuts name are known.
     entries = sorted(entries, key=lambda e: "AppIntents.AppShortcutsProvider" in e.get("conformances", []))
     for entry in entries:
