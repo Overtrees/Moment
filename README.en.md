@@ -103,25 +103,107 @@ $$
 
 ## Screenshots
 
-**Home**
+Captured on 2026-12-20: Web from the production build (`62e4449dcc`), iOS from the current build on the iOS 27.2 simulator. The editor shows the same seed note, “阳台小花园手记” (Balcony Garden Journal), in every group. The Settings and Music card shots are carried over from the previous set.
 
-![Home](./screenshots/list-view.jpg?v=20261202)
+<details>
+<summary>Web (7 scenes)</summary>
 
-**Editor**
+**Home (light / dark)**
 
-![Editor](./screenshots/editor-view.jpg?v=20261202)
+<p><img src="./screenshots/web-home-light.jpg?v=20261220" width="410" alt="Web home, light"> <img src="./screenshots/web-home-dark.jpg?v=20261220" width="410" alt="Web home, dark"></p>
+
+**Editor — Balcony Garden Journal (two columns)**
+
+![Web editor](./screenshots/web-editor-studio.jpg?v=20261220)
+
+**Export panel (Markdown, light / dark)**
+
+<p><img src="./screenshots/web-export-md-light.jpg?v=20261220" width="360" alt="Web export panel, light"> <img src="./screenshots/web-export-md-dark.jpg?v=20261220" width="360" alt="Web export panel, dark"></p>
 
 **Settings**
 
 ![Settings](./screenshots/settings-view.jpg?v=20261202)
 
-**Backup**
-
-![Backup](./screenshots/backup-view.jpg?v=20261202)
-
 **Music card**
 
 ![Music card](./screenshots/music-card.jpg?v=20261202)
+
+</details>
+
+<details>
+<summary>iOS iPhone (6 scenes)</summary>
+
+**Home (light / dark)**
+
+<p><img src="./screenshots/iphone-home-light.jpg?v=20261220" width="360" alt="iPhone home, light"> <img src="./screenshots/iphone-home-dark.jpg?v=20261220" width="360" alt="iPhone home, dark"></p>
+
+**Editor — Balcony Garden Journal (portrait)**
+
+<p><img src="./screenshots/iphone-editor-studio.jpg?v=20261220" width="360" alt="iPhone editor, portrait"></p>
+
+**Editor — Balcony Garden Journal (landscape)**
+
+![iPhone editor, landscape](./screenshots/iphone-editor-studio-landscape.jpg?v=20261220)
+
+**Export panel (Markdown, light / dark)**
+
+<p><img src="./screenshots/iphone-export-md-light.jpg?v=20261220" width="360" alt="iPhone export panel, light"> <img src="./screenshots/iphone-export-md-dark.jpg?v=20261220" width="360" alt="iPhone export panel, dark"></p>
+
+</details>
+
+<details>
+<summary>iOS Duo (7 scenes)</summary>
+
+**Folded home (light / dark)**
+
+<p><img src="./screenshots/duo-folded-home.jpg?v=20261220" width="360" alt="Duo folded home, light"> <img src="./screenshots/duo-folded-home-dark.jpg?v=20261220" width="360" alt="Duo folded home, dark"></p>
+
+**Folded editor — Balcony Garden Journal**
+
+<p><img src="./screenshots/duo-folded-editor-studio.jpg?v=20261220" width="360" alt="Duo folded editor"></p>
+
+**Unfolded home (landscape)**
+
+![Duo unfolded home, landscape](./screenshots/duo-unfolded-home.jpg?v=20261220)
+
+**Unfolded editor — Balcony Garden Journal (portrait)**
+
+<p><img src="./screenshots/duo-unfolded-editor-studio.jpg?v=20261220" width="520" alt="Duo unfolded editor, portrait"></p>
+
+**Unfolded editor — Balcony Garden Journal (landscape)**
+
+![Duo unfolded editor, landscape](./screenshots/duo-unfolded-land-editor-studio.jpg?v=20261220)
+
+**Search (unfolded)**
+
+<p><img src="./screenshots/search-duo.jpg?v=20261219" width="520" alt="Duo unfolded search"></p>
+
+</details>
+
+<details>
+<summary>iOS iPad (6 scenes)</summary>
+
+**Home (portrait, light / dark)**
+
+<p><img src="./screenshots/ipad-home.jpg?v=20261220" width="410" alt="iPad home portrait, light"> <img src="./screenshots/ipad-home-dark.jpg?v=20261220" width="410" alt="iPad home portrait, dark"></p>
+
+**Editor — Balcony Garden Journal (portrait)**
+
+<p><img src="./screenshots/ipad-editor-studio.jpg?v=20261220" width="520" alt="iPad editor, portrait"></p>
+
+**Home (landscape)**
+
+![iPad home, landscape](./screenshots/ipad-home-landscape.jpg?v=20261220)
+
+**Editor — Balcony Garden Journal (landscape)**
+
+![iPad editor, landscape](./screenshots/ipad-editor-studio-landscape.jpg?v=20261220)
+
+**Settings (portrait)**
+
+<p><img src="./screenshots/ipad-settings.jpg?v=20261220" width="520" alt="iPad settings, portrait"></p>
+
+</details>
 
 ---
 
