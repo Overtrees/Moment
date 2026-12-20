@@ -146,11 +146,19 @@ wait_subpage_align() { # udid align lastline pagepat
           # 会拍到中转页滑出帧（钮心偏 5pt、右槽钮
           # 未入位）。命中后等 2s 再核同行仍为末行
           # 才算落定；行变（后续 push）则继续等。
+          # 慢 runner 上 push 动画可拉长至 2s 外
+          # （BO 复跑 diag 钮顶 175.3 vs 落定 189.7
+          # 两试同值）：稳定性核加倍为两段 2s
+          # （命中后 ≥4s 且两核同行）才算落定。
           sleep 2
-          local line2
+          local line2 line3
           line2=$(grep -a "SUBPAGE tier=" "$c/Library/Application Support/diag/today.json" 2>/dev/null | tail -1 || true)
           if [ "$line2" = "$line" ]; then
-            echo "subpage align=${want} page=${pagepat} settled after $(( $(date +%s) - start ))s"; return 0
+            sleep 2
+            line3=$(grep -a "SUBPAGE tier=" "$c/Library/Application Support/diag/today.json" 2>/dev/null | tail -1 || true)
+            if [ "$line3" = "$line" ]; then
+              echo "subpage align=${want} page=${pagepat} settled after $(( $(date +%s) - start ))s"; return 0
+            fi
           fi
           prev="$line"
         fi;;
