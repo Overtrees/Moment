@@ -685,7 +685,10 @@ struct ListView: View {
                                    dampingFraction: 0.86),
                            value: multiSelect.active)
                 .sheet(isPresented:
-                        multiExportSheetPresented) {
+                        multiExportSheetPresented,
+                    onDismiss: {
+                        promotePendingMultiShare()
+                    }) {
                     multiExportSheet
                 }
                 .sheet(item: $multiSelect.shareItem) {

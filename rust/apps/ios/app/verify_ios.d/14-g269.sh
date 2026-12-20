@@ -79,3 +79,37 @@ PYEOF
 )
 [ -z "$keys269" ] && ok "BP-5 导出进度文案五语齐备" \
   || bad "BP-5 文案缺键：$keys269"
+# 腿六：多选分享呈现退场后（线 CG）——生成完成不
+# 得直置 shareItem（面板退场动画中呈现被系统吞、
+# 真机 194 分享面不出）；须经 presentMultiShare 入
+# 待呈位、面板 onDismiss 退场完成再呈。负对照：
+# finish 段回潮直置 shareItem、退场标记未立、或
+# onDismiss 未接 promotion，本腿即红。
+ord269c=$(python3 - <<'PYEOF'
+def strip(p):
+    return "\n".join(
+        ln for ln in open(p).read().split("\n")
+        if not ln.lstrip().startswith("//"))
+s = strip("MomentHomeMultiSelect.swift")
+o = strip("MomentHomeMultiExportOptions.swift")
+h = strip("MomentHome.swift")
+f = s.find('func finishMultiExport')
+seg = s[f:f+2600] if f >= 0 else ""
+checks = {
+  "finish_via_present": seg.count("presentMultiShare(") >= 2,
+  "finish_no_direct_share": "shareItem =" not in seg,
+  "dismiss_flag_set": s.count("exportSheetDismissPending = true") >= 2,
+  "present_pending_branch": "pendingShareItem = item" in o
+      and "exportSheetDismissPending" in o,
+  "promote_sets_share": "func promotePendingMultiShare" in o
+      and "shareItem = item" in o,
+  "ondismiss_wired": "onDismiss" in h
+      and "promotePendingMultiShare()" in h,
+  "share_decision_line": "APP multi share present" in o
+      and "src=home-multi" in o,
+}
+print(",".join(k for k, v in checks.items() if not v))
+PYEOF
+)
+[ -z "$ord269c" ] && ok "BP-6 多选分享退场后呈现（待呈位+onDismiss 呈、finish 不直置、决策行在位）" \
+  || bad "BP-6 多选分享呈现缺项：$ord269c"
