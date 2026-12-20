@@ -1969,7 +1969,7 @@ jobs:
           xcrun simctl privacy "$UDID" grant location com.canopies.moment || true
           xcrun simctl privacy "$UDID" grant notifications com.canopies.moment || true
           # 精简（2026-12-10 全12景15分取消）：核心5景，搜索命中/空态验键盘胶囊
-          for scene in home editor-mix home-search-hit home-search-empty recycle scroll-short scroll-long statusbar-flip; do
+          for scene in home editor-mix home-search-hit home-search-empty recycle recycle-select recycle-confirm scroll-short scroll-long statusbar-flip; do
             phase "core-$scene"
             xcrun simctl terminate "$UDID" com.canopies.moment || true
             clear_ready "$UDID"
@@ -2021,6 +2021,12 @@ jobs:
           cat kb-scan-core-search-hit.txt
           W=$(grep -a -c "whitesegs=\[\]" kb-scan-core-search-hit.txt || true)
           [ "$W" = "2" ] && echo "B2-CORE PASS search-hit whitesegs=0" || { echo "B2-CORE FAIL search-hit white-band"; exit 1; }
+          # 线 BS 底栏确认面互斥：select 态底栏在位、
+          # confirm 态底栏隐藏；负对照以 select 图冒
+          # 充 confirm 须红（判定失效自测）。
+          phase core-recycle-actions
+          "$PYBIN" scripts/recycle_actions_scan.py sim-iphone-recycle-select.png sim-iphone-recycle-confirm.png || { echo "RECYCLE-ACTIONS FAIL"; exit 1; }
+          if "$PYBIN" scripts/recycle_actions_scan.py sim-iphone-recycle-select.png sim-iphone-recycle-select.png; then echo "RECYCLE-ACTIONS SELFTEST FAIL select-as-confirm-not-red"; exit 1; else echo "RECYCLE-ACTIONS SELFTEST PASS"; fi
           phase core-done
           ls -lh sim-*.png
           fi

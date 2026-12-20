@@ -2852,8 +2852,19 @@ for cls in (".recycle-page {", ".recycle-head-capsule {", ".recycle-row {", ".re
     if cls not in panels:
         bad("panels.css 回收页类缺失: %s" % cls)
 
+# 底栏与确认面互斥（线 BS，双端同谓词）：底栏呈现
+# 谓词须含非 confirming 条件；负对照：旧形
+# `if is_selecting {` 直挂底栏即红。备份 toast 同
+# 谓词（modal 在位时不呈现）。
+if "if is_selecting && !*confirm_purge.read() {" not in rec:
+    bad("recycle.rs 底栏互斥谓词缺失（线 BS）")
+if "if is_selecting {\n                div { class: \"recycle-actions\"" in rec:
+    bad("recycle.rs 底栏旧直挂形残留（线 BS 负对照）")
+if "modal.read().is_none()" not in srcs.get("settings.rs", ""):
+    bad("settings.rs 备份 toast 互斥谓词缺失（线 BS）")
+
 if not fail:
-    print("✓ §46 回收页两态模型：旧窗零残留 + 纯核心 core 单源/Web 零残留再出口 + 漏斗单点（recycle.rs）+ 首页/设置/路由接线 + 加载零到期与 guide refresh 先行序 + 附件回收门面 + CSS/图标落点")
+    print("✓ §46 回收页两态模型：旧窗零残留 + 纯核心 core 单源/Web 零残留再出口 + 漏斗单点（recycle.rs）+ 首页/设置/路由接线 + 加载零到期与 guide refresh 先行序 + 附件回收门面 + CSS/图标落点 + 底栏确认面互斥")
 sys.exit(1 if fail else 0)
 PYEOF
 

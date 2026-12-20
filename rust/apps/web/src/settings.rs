@@ -1132,7 +1132,9 @@ pub(crate) fn BackupView(
                     }
                 }
             }
-            if !status_text.is_empty() {
+            // 确认弹窗呈现期间底栏 toast 隐藏（线 BS
+            // 同谓词：底悬浮层与确认面互斥）。
+            if !status_text.is_empty() && modal.read().is_none() {
                 // key = seq（非文案）：同文案重触发也重挂
                 // （审计 G1）；计时到点由 Toast::show 卸载
                 // （审计 G3）；形态为原版全宽条（审计 G2）。

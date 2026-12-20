@@ -236,6 +236,17 @@ struct RecycleBinView: View {
             .glassControl(radius: Radius.pill)
     }
 
+    /// 底栏呈现谓词单点（线 BS）：多选态且确
+    /// 认弹窗未呈现。弹窗开→底栏隐藏，弹窗
+    /// 关→恢复；body 呈现与 UITest 面共读此派
+    /// 生，不散写条件。
+    private var actionsVisible: Bool {
+        if case .selecting = headerState {
+            return !ui.confirmPurgeBatch
+        }
+        return false
+    }
+
     /// 底部悬浮动作钮（仅多选模式）：与页头悬
     /// 浮钮同层同法——ZStack 底缘浮置、不占列
     /// 表布局流；横距 16 / 底距 7 与页头
@@ -372,12 +383,19 @@ struct RecycleBinView: View {
                              ui.selecting ? 64 : 0)
                 }
             }
-            if case .selecting = headerState {
+            // 确认弹窗呈现期间底栏自动隐藏（线 BS，
+            // 真机照片：弹窗下方恢复/彻底删除两钮
+            // 仍露出）：底栏与确认面同谓词互斥——
+            // confirming 时底栏退场（不可见不可
+            // 点），弹窗关闭（取消/完成）后随
+            // selecting 态恢复。呈现谓词单点
+            // actionsVisible，UITest 面同读。
+            if actionsVisible {
                 floatingActions
                     .transition(.opacity)
                     .animation(.spring(response: 0.25,
                                        dampingFraction: 0.86),
-                               value: ui.selecting)
+                               value: actionsVisible)
             }
             if ui.confirmPurgeBatch {
                 confirmSheet
@@ -414,6 +432,10 @@ struct RecycleBinView: View {
                         ui.confirmPurgeBatch
                             ? "true" : "false"
                     },
+                    "actions": {
+                        actionsVisible
+                            ? "visible" : "hidden"
+                    },
                     "bytes": {
                         "\(ui.footprintBytes)"
                     },
@@ -427,6 +449,22 @@ struct RecycleBinView: View {
                 "RECYCLE enter n="
                 + "\(library.pendingDeletions.count)")
             refreshFootprint()
+            #if MOMENT_SIM_SCREENSHOTS
+            // 线 BS 两态景：select 态底栏在位、
+            // confirm 态底栏隐藏，同景图对照。
+            if SimScene.current == "recycle-select"
+                || SimScene.current
+                    == "recycle-confirm" {
+                ui.selecting = true
+                if let first = entries.first {
+                    ui.selection = [first.item.id]
+                }
+                if SimScene.current
+                    == "recycle-confirm" {
+                    ui.confirmPurgeBatch = true
+                }
+            }
+            #endif
         }
         .onChange(of: entries.map { $0.item.id }) { _ in
             pruneSelection()
