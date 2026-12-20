@@ -538,7 +538,7 @@ quarantine 景的量测无结论只登记不判产品红（核心景除外）；
 | matrix 子页过渡帧（settings/recycle 截图） | 景判读（景 ready 固定 settle 不等导航 push 与页头形态落定，慢 runner 截图读到过渡帧） | relaunch_subpage 等 SUBPAGE 决策行新行 align 认期望形态才截图扫描，未落定登记 INCONCLUSIVE 跳过该页门禁，已落码，待 matrix 定向轮复证 | line-ab | 2026-12-25 |
 | bridge-export-probe pdf_todo_* 三项 | 探针判读（打印栅格行分组启发式对打印面栅格脆弱） | 产品几何由构造同屏面，失败层为探针行分组量测；探针行检诊断行已补，根治待下版固定包复证（账见 v1.4） | release-191 | 2026-12-26 |
 | home-grid-swipe ghostmulti | 景驱动（阶段 7 DISC2 慢滑触发长按入多选、阶段 11 入口多选未退） | 失败为景状态泄漏；阶段 11 入口退多选已落码，待下版固定包复证（账见 v1.4） | release-191 | 2026-12-26 |
-| matrix DUO-UNFOLDED-LAND twocol TRUNC | 景量测（inkMarginMin 阈值启发式与实际墨迹面不对应） | 量测口径校准归 line-ab，固定包复证（账见 v1.4） | release-192 | 2026-12-26 |
+| matrix DUO-UNFOLDED-LAND twocol TRUNC | 景量测（inkMarginMin 阈值启发式与实际墨迹面不对应） | 193 第三复证轮 #1363 diag 页 inkMarginMin=3.3 再现，产物截图实证无截断；量测口径校准归 line-ab（账见 v1.4 线 193R） | release-192 | 2026-12-26 |
 | matrix DUO-UNFOLDED-LAND grid-cols | 基础设施（截图全黑 sim 显示未就绪 + audit 文件跨形态复用读到 folded 陈旧裁决） | 量测通道失效非产品列数红；matrix 形态间 audit 文件清理待 line-ab 根治（账见 v1.4） | release-191 | 2026-12-26 |
 | matrix SUBPAGE-CENTER duo-unfolded-land bridge+diag | 景判读（bridge 景第二跳 push 未落定即截图；diag 景环检测误认内容面圆环） | 景落定门须认目标页标题/route 决策行而非仅 align 形态，归 line-ab，固定包复证（账见 v1.4） | release-192 | 2026-12-26 |
 | search-rotate framesGate+hold2 | 景驱动（framesGate 帧时门为 runner 帧抖动；hold2 旋转后 idb 点按坐标陈旧） | 失败层为帧时量测与景驱动坐标；坐标须旋转后按新帧重算，归 line-ab（账见 v1.4） | release-192 | 2026-12-26 |
