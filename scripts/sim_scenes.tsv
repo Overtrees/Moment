@@ -7,6 +7,8 @@ editor-mix	iphone	1	120	rust/apps/ios/app/MomentEditor;rust/apps/ios/app/MomentT
 home-search-hit	iphone	1	120	rust/apps/ios/app/MomentHomeHeader;rust/apps/ios/app/MomentDuoRail;rust/apps/ios/app/MomentHome	-	done
 home-search-empty	iphone	1	120	rust/apps/ios/app/MomentHomeHeader;rust/apps/ios/app/MomentDuoRail;rust/apps/ios/app/MomentHome	-	done
 recycle	iphone	1	120	rust/apps/ios/app/MomentHome;rust/apps/ios/app/MomentRecycle	-	done
+recycle-select	iphone	1	120	rust/apps/ios/app/MomentRecycleBin;rust/apps/ios/app/MomentSettingsBackup	-	done
+recycle-confirm	iphone	1	120	rust/apps/ios/app/MomentRecycleBin;rust/apps/ios/app/MomentSettingsBackup	-	done
 scroll-short	iphone	1	120	rust/apps/ios/app/MomentHome	-	done
 scroll-long	iphone	1	120	rust/apps/ios/app/MomentHome	-	done
 statusbar-flip	iphone	1	120	rust/apps/ios/app/MomentStatusBarRoot;rust/apps/ios/app/MomentApp.swift;rust/apps/ios/app/MomentSplashHost	-	done

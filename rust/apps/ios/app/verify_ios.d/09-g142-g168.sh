@@ -1368,6 +1368,29 @@ else:
         problems.append(
             "RM160-7 capsule fixed-size residue")
 
+# RM160-8 底栏与确认面互斥（线 BS：确认弹窗呈现
+# 期间底栏隐藏、关闭恢复）——呈现谓词单点
+# actionsVisible（selecting 且非 confirming），
+# body 与 UITest 面共读；负对照：floatingActions
+# 不得再直挂 selecting 态呈现（旧形回归即红）。
+av = seg(rbv, "private var actionsVisible")
+if not av:
+    problems.append("RM160-8 actionsVisible missing")
+else:
+    for needle in ("!ui.confirmPurgeBatch",):
+        if needle not in av:
+            problems.append(
+                "RM160-8 predicate: " + needle)
+for needle in ("if actionsVisible {",
+               "actionsVisible\n                            ? \"visible\" : \"hidden\""):
+    if needle not in rbv:
+        problems.append(
+            "RM160-8 consume: " + needle[:24])
+if "if case .selecting = headerState {\n                floatingActions" in rbv:
+    problems.append(
+        "RM160-8 negative: floatingActions "
+        "direct selecting gate residue")
+
 if problems:
     print("RM160 FAIL: " + "; ".join(problems))
     sys.exit(1)
@@ -1375,7 +1398,7 @@ print("RM160 OK")
 PYEOF
 )
 if [ "$RM160OUT" = "RM160 OK" ]; then
-  ok "RM160-1..7 页头三态单点 + 卡片钮零残留 + 清空面零残留 + 批量经恢复核心/定删漏斗 + ChromeView 双槽 + Diag 多选全集 + 悬浮胶囊文本成形"
+  ok "RM160-1..8 页头三态单点 + 卡片钮零残留 + 清空面零残留 + 批量经恢复核心/定删漏斗 + ChromeView 双槽 + Diag 多选全集 + 悬浮胶囊文本成形 + 底栏确认面互斥谓词单点"
 else
   bad "RM160 回收页多选漂移：$RM160OUT"
 fi
