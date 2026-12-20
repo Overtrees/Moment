@@ -42,6 +42,18 @@ extension ListView {
                 + " memos=\(library.memos.count)",
         ])
         if vis { return }
+        // 种子篇可能已被先行景（recycle 软删前两篇）
+        // 移入回收：缺失时按种子原形补回再打开。
+        if !library.memos.contains(where: { $0.id == id }) {
+            let seed = id == MomentLibrarySeed.studioSeedId
+                ? MomentLibrarySeed.studioSeedMemo(now: Date())
+                : MomentLibrarySeed.mixSeedMemo(now: Date())
+            if let (items, _) = MomentLibrary.parseStrict(
+                "[" + seed + "]"), let m = items.first {
+                library.memos.insert(m, at: 0)
+                library.touchMemos()
+            }
+        }
         if let m = library.memos.first(
             where: { $0.id == id }) {
             openMemo(m)
