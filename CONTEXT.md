@@ -55,8 +55,10 @@
 ## 架构与目录地图
 
 
-结构与模块地图真源在 `ARCHITECTURE.md` 二。入口：
-`rust/crates/{core,storage}`、`rust/apps/{web,storage-worker,ios}`。
+- 双端共用同一 Rust 核心：文档模型、存储、备份、公式都在核心里。
+- Web：Dioxus 0.7 将核心编译为 WebAssembly 在浏览器运行；静态资源随仓库交付，无运行时 CDN 依赖。
+- iOS：SwiftUI 界面经 UniFFI 调用同一核心；bundle id `com.canopies.moment`，部署目标 iOS 17.0。
+- 入口：`rust/crates/{core,storage}`、`rust/apps/{web,storage-worker,ios}`；结构与模块地图见 `ARCHITECTURE.md` 二。
 
 ## 构建 / 验证 / 部署
 
