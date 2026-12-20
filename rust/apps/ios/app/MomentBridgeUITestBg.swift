@@ -111,15 +111,18 @@ final class BgFlashSampler: NSObject {
     /// 苍白判据阈出夹具双色中点派生（线 BU
     /// 锁行为改判）：深盖色与苍白根色亮度
     /// 中点为最近质心分界，夹具色改值时
-    /// 阈随之走，不复制 0.65 字面。
-    static func luminance(
+    /// 阈随之走，不复制 0.65 字面。亮度口径
+    /// 与采样面同为 sRGB 加权近似（probe
+    /// Luminance 同口径），非引擎相对明度
+    /// （线性化）单点，两口径不互冒。
+    static func rawLuminance(
         _ r: Double, _ g: Double,
         _ b: Double) -> Double {
         0.2126 * r + 0.7152 * g + 0.0722 * b
     }
     static let paleThreshold: Double = {
-        let dark = luminance(0.04, 0.06, 0.16)
-        let pale = luminance(0.855, 0.890, 0.941)
+        let dark = rawLuminance(0.04, 0.06, 0.16)
+        let pale = rawLuminance(0.855, 0.890, 0.941)
         return (dark + pale) / 2
     }()
 
@@ -222,9 +225,10 @@ final class BgFlashSampler: NSObject {
                               statePale: false)
             }
             return Sample(
-                luminance: 0.2126 * Double(r)
-                    + 0.7152 * Double(g)
-                    + 0.0722 * Double(b),
+                luminance: BgFlashSampler
+                    .rawLuminance(
+                        Double(r), Double(g),
+                        Double(b)),
                 statePale: false)
         }
         sampler.beforeSample = { i in

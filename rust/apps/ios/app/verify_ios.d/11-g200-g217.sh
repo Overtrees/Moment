@@ -6128,12 +6128,14 @@ need("RD252-4 blockview-passthrough",
 need("RD252-4 bare-mathview-gone",
      "MdMathView(tex: tex)" not in mdviews)
 # RD252-5 景步：精确落点步在位（双段同 tex、
-# 第二段命中、Diag 坐标断言）。
+# 第二段命中、Diag 坐标断言）。坐标期望出
+# 区间派生（线 BU 锁行为改判：expInl/expDisp
+# .start 派生，不硬编 10/2 落点字面）。
 need("RD252-5 scenario-step",
      "math tap lands in tex range" in dualstate
      and "spans_from_tree" in dualstate
-     and "math@10+1" in dualstate
-     and "math@2+2" in dualstate)
+     and "math@\\(expInl.start)+1" in dualstate
+     and "math@\\(expDisp.start)+2" in dualstate)
 if problems:
     print("RD252 FAIL: " + "; ".join(problems))
     sys.exit(1)
@@ -8158,15 +8160,20 @@ need("KBW-3 hosts-clear-over-root",
      "host.view.backgroundColor = .clear" in root
      and "editorHost.view.backgroundColor = .clear"
          in trans)
+# KBW-8 改判（线 BU）：kb-corner2 诊断变体
+# （winred/rootred/conred/transred 等判别景）
+# 已退役，注册面只认现行变体集（search/
+# weather/plain/rootred2 双面 + launch-underlay
+# 冷启对）；退役变体残留注册即红（负对照）。
 need("KBW-8 kb-scenes-registered",
      "kb-corner2-search" in rd("MomentSimScenes.swift")
      and "kb-corner2-weather" in rd("MomentSimScenes.swift")
      and "kb-corner2-plain" in rd("MomentSimScenes.swift")
-     and "kb-corner2-search-winred" in rd("MomentSimScenes.swift")
-     and "kb-corner2-search-rootred" in rd("MomentSimScenes.swift")
-     and "kb-corner2-search-conred" in rd("MomentSimScenes.swift")
-     and "kb-corner2-search-transred" in rd("MomentSimScenes.swift")
      and "kb-corner2-search-rootred2" in rd("MomentSimScenes.swift")
+     and "kb-corner2-weather-rootred2" in rd("MomentSimScenes.swift")
+     and "kb-corner2-search-winred" not in rd("MomentSimScenes.swift")
+     and "kb-corner2-search-conred" not in rd("MomentSimScenes.swift")
+     and "kb-corner2-search-transred" not in rd("MomentSimScenes.swift")
      and "launch-underlay" in rd("MomentSimScenes.swift")
      and "launch-underlay-top" in rd("MomentSimScenes.swift")
      and "openLaunchUnderlayScene" in rd("MomentSimKbCornerScenes.swift"))
