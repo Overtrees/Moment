@@ -586,7 +586,7 @@ test、verify_rustweb、verify_docs、verify ios static）
 | matrix DUO-UNFOLDED-LAND twocol TRUNC | 景量测（卡右缘搜索越入竖栏钮区，返回钮右缘误认卡右缘） | #1363/#1365 diag 页 inkMarginMin=3.3 再现，截图实证无截断；修复 31c97472 卡右缘认卡跨实测缘（本地负对照咬住、真图 margin 38.3），随组版轮复证后销账（账见 v1.4 线 BO） | release-192 | 2026-12-26 |
 | matrix DUO-UNFOLDED-LAND grid-cols | 基础设施（截图全黑 sim 显示未就绪 + audit 文件跨形态复用读到 folded 陈旧裁决） | 量测通道失效非产品列数红；matrix 形态间 audit 文件清理待 line-ab 根治（账见 v1.4） | release-191 | 2026-12-26 |
 | matrix SUBPAGE-CENTER duo-unfolded-land bridge+diag | 景判读（bridge 景第二跳 push 未落定即截图；diag 景环检测误认内容面圆环） | 景落定门须认目标页标题/route 决策行而非仅 align 形态，归 line-ab，固定包复证（账见 v1.4） | release-192 | 2026-12-26 |
-| search-rotate framesGate+hold2 | 景驱动（framesGate 帧时门为 runner 帧抖动；hold2 旋转后 idb 点按坐标陈旧） | 失败层为帧时量测与景驱动坐标；坐标须旋转后按新帧重算，归 line-ab（账见 v1.4） | release-192 | 2026-12-26 |
+| search-rotate hold2 | 景驱动（旋转后 idb 点按坐标陈旧） | framesGate 帧时门已按保留评估退役（线 CC，帧账只留痕）；余 hold2 坐标须旋转后按新帧重算，归 line-ab（账见 v1.4） | release-192 | 2026-12-26 |
 | subpage-diaglog-backtap nav | 景驱动（SettingsNav init 预置 route=.advanced 在 sheet 呈现期未形成 push，高级面自检锚 90s 未注册；签名 backtap nav advanced=0 settings=1 → hits=0/5，#1359 两轮同签名） | 产品行点按路径（open 单点）同轮 bridge 景在位；景导航须改经 settings.view openAdvanced 动作重发（同 navDiag 重发式）而非只靠 init 预置 push，归 line-ab（账见 v1.4 线 BS） | line-bs | 2026-12-26 |
 
 登记纪律：
@@ -594,10 +594,57 @@ test、verify_rustweb、verify_docs、verify ios static）
 - 新假红景先入册再隔离：机制类以日志证据定性（失败步+
   断言名+日志行），不得凭同头分叉直接归假红（产品竞态
   同头亦分叉，须定向轮定性）。
+- 保留评估（用户 2026-12-20 裁定）：L2/L3/NL 非产品面红
+  登记时同步评估该探针/景保留必要性，评估结论（保留/
+  移除+依据）入登记行或本节评估账。评估口径：锁产品
+  行为决策且同面无等价行为锁在位才保留；锁环境量测
+  （runner 帧时/时序常数）、锁实现形态、或同面行为锁
+  已承接的，移除判定面（探针/景判定或子判定），量测
+  本身有诊断价值的降为留痕（只记数不出判定）；移除后
+  行为锁在位须可指认（静态锁编号或保留景/探针）。
+  L1 景与 B1′/B2′ 扫描面不入移除评估（只登记根治）。
+  到期复评：续登记时重做保留评估，不默认保留。
 - 根治记账：同头连跑 3 次定向轮全绿才记根治；假红率以
   近 60 轮为基线、根治后新 30 轮对比回报。
 - 到期处置：根治则删 quarantine 并销账；未根治则续期限
   并写明卡点与下一步，不静默延期。
+
+保留评估账（线 CC，2026-12-20，对上表 19 项逐项评估）：
+
+- 移除 1 项：search-rotate framesGate 帧时门（L2 子判定）——
+  over25/maxMs 硬编阈值锁 runner 帧抖动、非产品行为，
+  已退役判定面（帧账 framesP1/P2 汇总与 framesDiag 行
+  保留为诊断留痕）；行为锁在位：同景 form/hold/closed
+  三族 8 项 PASS 账（workflow 阈值同步 9→8）+ F30-33
+  静态锁加 framesGate 缺席负对照。search-rotate 本体
+  保留：三段真点按锁旋转后搜索置焦行为（真机新报面），
+  hold2 坐标根治仍归 line-ab。
+- 保留（L1，不入移除评估）：bg-color-hold、kb-slash-insert、
+  caret-jump-head、wrap-tap-real、linex-b、bridge-export-probe
+  及 bridge-uitest-*（四景均 L1）——锁编辑会话/导出行为，
+  登记只跟踪景层根治销账。
+- 保留（B2′ 扫描面）：kb-corner2-weather / -search-dark /
+  -weather-dark（NL）——键盘角区采样像素证据面（R53），
+  无静态等价锁，量测文件生成链根治后销账。
+- 保留（行为锁唯一覆盖）：home-grid-swipe（含 ghostmulti，
+  L2，网格滑动/多选入口行为）；bridge-export-probe
+  pdf_todo_* 三项（PDF 待办勾形/空心行为，2026-12-05
+  绘画序回归锁，脆弱面为探针行分组量测、根治量测不
+  撤判定）；subpage-diaglog-backtap（L2，子页返回真
+  点按命中链唯一景锁，根治景导航）；selfverify-export-fail
+  （L2，导出失败回滚/无半截文件）；selfverify-avatar
+  （L2，头像真长按入编辑态链）；selfverify-dark（NL，
+  dark-trait/glass-branch 决策）；selfverify-editor-landscape
+  （NL，phoneLandscapeRail 形态决策）；selfverify-editor-duoportrait
+  （NL，duoRail 形态与钮位决策、兼 matrix duo-unfolded-editor
+  证据产出面）。selfverify 族根治面为落定标记断言
+  （未落定采样分流），不撤判定。
+- 保留（判定完整性机制，非探针/景本体）：Duo hinge/display
+  通道、matrix orient、matrix 子页过渡帧、matrix grid-cols
+  audit 复用、matrix SUBPAGE-CENTER、matrix TWOCOL TRUNC
+  ——均为量测通道/落定门/audit 隔离机制，撤除即让
+  matrix 证据失真，根治后销账；TWOCOL 修复 31c97472
+  已落码，随组版轮复证。
 
 ---
 

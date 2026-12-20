@@ -487,7 +487,8 @@ jobs:
             local P
             P=$(grep -a -c "search-rotate .* PASS" "$f" || true)
             echo "SEARCH-ROTATE pass=$P"
-            [ "$P" -ge 9 ] && ! grep -a -q "search-rotate .* FAIL" "$f" && echo "SEARCH-ROTATE PASS >=9" || { echo "SEARCH-ROTATE FAIL"; return 1; }
+            # PASS 账 8 = formP1/formL/formP2 + holdP1/holdL1/holdP2 + closedP1/closedL1（帧时门 framesGate 已按保留评估退役、帧账只留痕，线 CC）
+            [ "$P" -ge 8 ] && ! grep -a -q "search-rotate .* FAIL" "$f" && echo "SEARCH-ROTATE PASS >=8" || { echo "SEARCH-ROTATE FAIL"; return 1; }
           }
           # AX 树菜单项定位（线 V）：describe-all 输出
           # 解析标签→帧中心，JSON 递归优先、正则兜底。

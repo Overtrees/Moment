@@ -102,11 +102,14 @@ extension ListView {
                 deadline: .now() + 2.2) {
                 lines.append(probe.summary(tag))
                 if tag == "framesP1" {
+                    // 帧时只作诊断留痕、不出判定：
+                    // over25/maxMs 量的是 runner
+                    // 帧抖动而非产品行为决策，帧时
+                    // 门已按保留评估退役（线 CC，
+                    // WORKFLOW §4.6）；行为判定只
+                    // 认 hold/closed/form 三族。
                     lines.append("search-rotate "
-                        + "framesGate "
-                        + (probe.over25 == 0
-                           && probe.maxMs <= 34
-                           ? "PASS" : "FAIL")
+                        + "framesDiag"
                         + " over25=\(probe.over25)"
                         + " maxMs=\(Int(probe.maxMs))")
                 }
