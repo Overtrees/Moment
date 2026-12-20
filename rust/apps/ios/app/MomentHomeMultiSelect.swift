@@ -667,16 +667,7 @@ extension ListView {
                     .foregroundStyle(T.textMain)
                     .padding(.horizontal, 7)
                     .padding(.vertical, 4)
-                    .background(
-                        T.glassControlTint,
-                        in: RoundedRectangle(
-                            cornerRadius: Radius.pill))
-                    .overlay {
-                        RoundedRectangle(
-                            cornerRadius: Radius.pill)
-                            .stroke(T.glassBorder,
-                                    lineWidth: 0.5)
-                    }
+                    .glassTag(radius: Radius.pill)
                     .frame(width: 34, height: 34)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)

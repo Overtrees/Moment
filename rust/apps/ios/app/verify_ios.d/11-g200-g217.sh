@@ -9665,14 +9665,14 @@ need("BA-6 primary-glass", ".dialogButtonGlass(tint: T.accent)" in panel
      and ".presentationBackground" in panel and ".background(T.bg)" not in panel)
 need("BA-7 fit-detent", ".height(detentH)" in panel
      and "contentH + 68" in panel)
-need("BA-8 badge-glass", "T.glassControlTint" in panel.split("func exportChoice")[1].split("RowPressStyle")[0]
+need("BA-8 badge-glass", ".glassTag(radius: Radius.pill)" in panel.split("func exportChoice")[1].split("RowPressStyle")[0]
      and "foregroundStyle(T.bg)" not in panel
      and "in: RoundedRectangle(\n                            cornerRadius: Radius.pill)" in panel
      and "T.accent" not in panel.split("func exportChoice")[1].split("RowPressStyle")[0])
 need("BA-9 detail-main-glyph-muted", "foregroundStyle(T.textMain)" in panel.split("func exportChoice")[1]
      and "foregroundStyle(T.glassLabel)" in panel.split("func exportChoice")[1]
      and "T.placeholderStrong" not in panel.split("func exportChoice")[1])
-need("BA-10 multi-same-class", "T.glassControlTint" in msel
+need("BA-10 multi-same-class", ".glassTag(radius: Radius.pill)" in msel
      and "foregroundStyle(T.bg)" not in msel
      and "foregroundStyle(T.panelIcon)" in msel
      and "foregroundStyle(T.panelIconDanger)" in msel)

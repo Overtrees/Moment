@@ -206,7 +206,7 @@ extension EditorView {
             // 行度量（Web panels.css 最终级联口径）：
             // min-height 54、padding 6/9、radius 14；徽
             // 章玻璃控件胶囊底（线 BT：BA 反色块与玻
-            // 璃调性不搭，改 glassControlTint 底+
+            // 璃调性不搭，改 glassTag 控件面+
             // textMain 字，与同面板返回钮同族，深浅
             // 对比 17.4/13.7）、字体族 inherit、11
             // （PDF 小徽章 9）、tracking -0.2；label
@@ -221,16 +221,7 @@ extension EditorView {
                     .foregroundStyle(T.textMain)
                     .padding(.horizontal, 7)
                     .padding(.vertical, 4)
-                    .background(
-                        T.glassControlTint,
-                        in: RoundedRectangle(
-                            cornerRadius: Radius.pill))
-                    .overlay {
-                        RoundedRectangle(
-                            cornerRadius: Radius.pill)
-                            .stroke(T.glassBorder,
-                                    lineWidth: 0.5)
-                    }
+                    .glassTag(radius: Radius.pill)
                     // 徽章盒随徽章字同源缩放
                     // （impl_dt_layout_resilience）：定
                     // 尺寸 34 在大字号下「PDF」字宽溢出
@@ -389,11 +380,10 @@ struct ExportOptionsSheet: View {
             [.height(detentH), .large])
         .presentationDragIndicator(.visible)
         // sheet 底认浮层玻璃族（线 BT：退 T.bg
-        // 纯黑/平灰实底，材质+glassOverlayTint
-        // 与 overlayCard 回退同口径，深浅同谓词）。
+        // 纯黑/平灰实底，经 overlayCard 玻璃栈
+        // 单点呈现，深浅同谓词）。
         .presentationBackground {
-            Rectangle().fill(.ultraThinMaterial)
-                .overlay(T.glassOverlayTint)
+            Color.clear.overlayCard(radius: 0)
         }
     }
 
