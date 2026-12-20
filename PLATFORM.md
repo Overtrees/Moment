@@ -65,7 +65,7 @@ core 常量），两端实现文档只引用、不另存一份数值。
 ### 分治
 
 - 各端独立立项、独立排期、独立验证；结论互不作数（一端的
-通过不构成另一端的证据，设备匹配验证纪律在此最严）。
+通过不构成另一端的证据，设备匹配验证（R21）纪律在此最严）。
 - 禁止以「另一端有/是那样」为由强行对齐或强行移植；只有当
 用户感知连续性实际受损时，才回头评估是否升类为同规异法。
 - 单端独有的风险面（如 iOS 签名、Web 站点数据）在本端文档内
@@ -78,10 +78,10 @@ core 常量），两端实现文档只引用、不另存一份数值。
 
 | 议题 | 类 | Web 现行 | iOS 现行 | 权威文档 |
 |---|---|---|---|---|
-| 文档模型 / 数据格式 / 迁移通道 | 同治 | core 模型与归一通道经 WASM 消费，加载先归一后解析 | 同一 core 实现经 UniFFI 消费 | `DEVELOPMENT.md` 二；`ARCHITECTURE.md` 三（Web 面） |
+| 文档模型 / 数据格式 / 迁移通道 | 同治 | core 模型与归一通道经 WASM 消费，加载先归一后解析（R17） | 同一 core 实现经 UniFFI 消费 | `DEVELOPMENT.md` 二；`ARCHITECTURE.md` 三（Web 面） |
 | 备份 ZIP 格式与导入导出 | 同治 | core ZIP（memos v2 + manifest v1），浏览器下载导出 | 同一 core ZIP，导出走系统分享面板 | `DEVELOPMENT.md` 二；`docs/user/data-safety.md` |
-| 数据四维保障 / Diag 纪律 / 证据分级 | 同治 | 红线 7、8 同文适用 | 红线 7、8 同文适用 | `DEVELOPMENT.md` 一、三 |
-| Diag 容量与记行口径 | 同治 | 当天环 2000 行 | 同值 2000 行（双端同步定案） | `docs/reports/fix_diag_cap_2000.md` |
+| 数据四维（R14）保障 / Diag 纪律 / 证据分级 | 同治 | 红线 7、8 同文适用 | 红线 7、8 同文适用 | `DEVELOPMENT.md` 一、三 |
+| Diag 容量与记行口径 | 同治 | 当天环 2000 行（R44） | 同值 2000 行（双端同步定案） | `docs/reports/fix_diag_cap_2000.md` |
 | 五语语言包内容 | 同治 | `lang/` 五包为单源，按需下载 + 本地缓存 | 复用同一 JSON 入 bundle + Swift 查表 | `docs/reports/plan_native_i18n.md` |
 | 语言默认解析与切换 | 同规异法 | 跟随浏览器语言与站内设置 | 全新装跟随系统、存量用户按 zh-CN 解析零突变 | `docs/reports/plan_native_i18n.md` |
 | 编辑器行为规格 | 同规异法 | Dioxus DOM 实现，行为规格沉淀在设计规范 | SwiftUI 实现，行为等价优先、平台妥协不抄 | `DESIGN.md` 一、四 |
@@ -100,19 +100,19 @@ core 常量），两端实现文档只引用、不另存一份数值。
 | 公式渲染 | 分治 | core 纯 Rust TeX→MathML（无 KaTeX/MathJax JS） | MathJax（JSC）出 SVG + 原生栅格，2026-12-01 改判分叉；门控/切分仍在 core 同治 | `docs/reports/refactor_math_jsc_svg.md` |
 | 天气 | 同规异法 | 和风主用 + 彩云兜底，key 仅部署时注入 staging | 同双源与状况文案五语口径，key 构建注入 + 设置页自填 | `DEVELOPMENT.md` 四；`docs/archive/weather/feat_weather_i18n.md` |
 | 存储后端 | 分治 | 纯 SQLite 默认（2026-12-08 用户裁定提前切换，停 IDB 镜像/备忘对账；IDB 只留 OPFS 不可用降级与 ?backend=idb 救援；带库纪元新鲜度门） | App 本地 SQLite（core） | `DEVELOPMENT.md` 二；`CONTEXT.md` 当前状态；`rust/apps/storage-worker/PHASE3_DESIGN.md` |
-| 多人 / 同步 | 分治 | 不做同步后端（定案），跨设备只靠 ZIP | 归原生阶段处理，现仅留 backup provider 接口缝 | `DEVELOPMENT.md` 五 |
+| 多人 / 同步 | 分治 | 不做同步后端（R20）（定案），跨设备只靠 ZIP | 归原生阶段处理，现仅留 backup provider 接口缝 | `DEVELOPMENT.md` 五 |
 | 诊断检测路（桥） | 分治 | 无桥：Diag 导出 + 浏览器探针；DD211 等价普查锁未立（登记 gap） | App 内 MCP 桥（读状态/Diag/场景检测） | `docs/WORKFLOW.md` 5.4；`CONTEXT.md` 待办 |
 | 救援与热更新 | 同规异法 | index 内联救援层 + `?rescue=1`，只清缓存不动数据 | ops.json 运维指令通道 + 安全模式，下次启动生效 | `docs/WORKFLOW.md` 五；`docs/user/troubleshooting.md` |
-| 测试与验证 | 分治 | 本机全链探针 + 生产域端测，Chromium/WebKit 口径分开标注 | 模拟器 Revyl/Actions 景 + smoke_ios 出包冒烟 + 真机终判；收官改动文件真类型检 | `TESTING.md`；`docs/WORKFLOW.md` 四（纪律层「设备匹配」同治，见 `DEVELOPMENT.md` 三） |
-| 部署与发布 | 分治 | Pages API 部署器出归档，verify_live 判 LIVE == ARCHIVE | 本机交叉编译现编 FFI + parity 双门出包，覆盖安装分发、交付前核包内含所称提交 | `docs/WORKFLOW.md` 三、5.3 |
+| 测试与验证 | 分治 | 本机全链探针 + 生产域端测，Chromium/WebKit 口径分开标注 | 模拟器 Revyl/Actions 景 + smoke_ios 出包冒烟 + 真机终判；收官改动文件真类型检（R23） | `TESTING.md`；`docs/WORKFLOW.md` 四（纪律层「设备匹配」同治，见 `DEVELOPMENT.md` 三） |
+| 部署与发布 | 分治 | Pages API 部署器出归档，verify_live 判 LIVE == ARCHIVE | 本机交叉编译现编 FFI + parity 双门出包，覆盖安装（R46）分发、交付前核包内含所称提交 | `docs/WORKFLOW.md` 三、5.3 |
 | 签名与平台能力（推送/实况/iCloud） | 分治 | 无此面 | 测试签名现行；正式能力等个人 Developer 账号一次办齐 | `CONTEXT.md` 当前状态；`docs/WORKFLOW.md` 七 |
 | 行内原子身份与物化 | 同治 | core Node 字段单源（highlight/lang/children 标记），物化逐行判定 | 同一 core 字段与判定口径，面层按端落地 | `DEVELOPMENT.md` 六（物化身份保真）；`docs/archive/retrospect/retrospect-2026-12-07-16.md` 三 |
 | 附件存储与流式 | 同规异法 | Blob 本体入店/回读/导出分块、存量双读，无上限只受浏览器存储约束 | spool + 增量指纹 + blob 增量写回读，无上限只受本地存储约束 | `docs/archive/retrospect/retrospect-2026-12-07-16.md` 二 |
 | 组字验证 | 同规异法 | 云端注入模拟 + 本地真组字序列 + 真机终判三层 | 本地真序列 + 真机九宫格终判 | `docs/WORKFLOW.md` 8.17 |
 | 搜索形态 | 同规异法 | 首页右上原地展开、自动聚焦、Esc/失焦收起不清空 | 手机竖屏/iPad 原地向左展开；横屏/Duo 胶囊跟随键盘贴上方 | `DESIGN.md` 四；`docs/reports/fix_search_form_split_landscape_rail_20261211.md` |
 | 大屏动态尺寸 | 同规异法 | 折叠/平板/PC/超大屏同令牌档（1.0/1.18/1.3） | Duo/iPad 头像、标题胶囊与顶栏控件同令牌档放大 | `DESIGN.md` 四；`docs/reports/fix_ios_topbar_scale_20261213.md` |
-| 玻璃键盘采样 | 分治 | 无此面（Web 玻璃面单层 border 定界、整删内描边） | backdrop 采样双条件：contents 绘制面 + 采样链透明无前挡 | `DEVELOPMENT.md` 一（采样双条件条） |
-| 代码推送（GitHub） | 同治 | 经典 PAT 钥匙串通道，逐批推不攒批 | 同一通道 | `docs/WORKFLOW.md` 3.7 |
+| 玻璃键盘采样 | 分治 | 无此面（Web 玻璃面单层 border 定界、整删内描边） | backdrop 采样双条件（R53）：contents 绘制面 + 采样链透明无前挡 | `DEVELOPMENT.md` 一（采样双条件条） |
+| 代码推送（GitHub） | 同治 | 经典 PAT 钥匙串通道，逐批推（R33）不攒批 | 同一通道 | `docs/WORKFLOW.md` 3.7 |
 
 ## 四、文档标注规范（供现行文档逐份补标）
 
@@ -138,3 +138,6 @@ core 常量），两端实现文档只引用、不另存一份数值。
 4. 分治：写明单端边界与「不向另一端移植」的范围；
 5. 落地后回本文第三章盘点表补一行（议题、类、两端做法、
 权威文档），盘点表与事实脱节即视为文档缺陷。
+
+平台区分判据（R40）判定：新议题立项文档首部有归类
+与判据、盘点表同步补行。验证：本文盘点表对账。
