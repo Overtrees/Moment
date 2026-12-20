@@ -542,6 +542,7 @@ quarantine 景的量测无结论只登记不判产品红（核心景除外）；
 | matrix DUO-UNFOLDED-LAND grid-cols | 基础设施（截图全黑 sim 显示未就绪 + audit 文件跨形态复用读到 folded 陈旧裁决） | 量测通道失效非产品列数红；matrix 形态间 audit 文件清理待 line-ab 根治（账见 v1.4） | release-191 | 2026-12-26 |
 | matrix SUBPAGE-CENTER duo-unfolded-land bridge+diag | 景判读（bridge 景第二跳 push 未落定即截图；diag 景环检测误认内容面圆环） | 景落定门须认目标页标题/route 决策行而非仅 align 形态，归 line-ab，固定包复证（账见 v1.4） | release-192 | 2026-12-26 |
 | search-rotate framesGate+hold2 | 景驱动（framesGate 帧时门为 runner 帧抖动；hold2 旋转后 idb 点按坐标陈旧） | 失败层为帧时量测与景驱动坐标；坐标须旋转后按新帧重算，归 line-ab（账见 v1.4） | release-192 | 2026-12-26 |
+| subpage-diaglog-backtap nav | 景驱动（SettingsNav init 预置 route=.advanced 在 sheet 呈现期未形成 push，高级面自检锚 90s 未注册；签名 backtap nav advanced=0 settings=1 → hits=0/5，#1359 两轮同签名） | 产品行点按路径（open 单点）同轮 bridge 景在位；景导航须改经 settings.view openAdvanced 动作重发（同 navDiag 重发式）而非只靠 init 预置 push，归 line-ab（账见 v1.4 线 BS） | line-bs | 2026-12-26 |
 
 登记纪律：
 
