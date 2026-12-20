@@ -173,7 +173,15 @@ extension ListView {
                             + "用于首页卡面填充判读。"]],
                 ])]))
         }
+        // 注入幂等（2026-12-21 定因）：前景对注入
+        // 篇的置顶/软删经产品 persist 整篇 upsert
+        // 入库，后景启动自库载回同 id 篇——再注入
+        // 同 id 即重复身份，List 差分病态（搜索景
+        // 挂死/首行帧缺实证）。注入前先摘除全部
+        // sim-many- 旧篇（内存与载回同口径），使
+        // 景序无关。
         library.memos = items + library.memos
+            .filter { !$0.id.hasPrefix("sim-many-") }
         library.touchMemos()
         for g in groups {
             nav.expandedKeys.insert("\(g.id)-txt")
