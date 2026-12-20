@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """派线前资源预检：按任务类别给出本地机 / 远程验证机落点建议。
 
-机制全文见 docs/reports/plan_dispatch_allocation_20261203.md。
+机制全文见 docs/reports/v0.9.md。
 本脚本只读探测、零副作用：读本地 /proc 与 df；远程经 --remote-helper
 （工作区连接器 helper 的 exec 子命令）发一条只读探测命令。
 远程不可达时只给本地侧结论并标注 remote=unknown，不臆造远程状态。

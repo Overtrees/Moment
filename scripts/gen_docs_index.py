@@ -32,6 +32,9 @@ SECTION_END = "## 处置账"
 # 命名线分组顺序：（前缀集合, 组标题模板, 组用途一句话）
 # {n} 在渲染时替换为该组份数。
 GROUPS = [
+    ({"v0.9", "v1.0", "v1.1", "v1.2", "v1.3", "v1.4", "INDEX"},
+     "版本合并文档（{n} 份）",
+     "过程报告按迭代版本合并（2026-12-20 线 BD）：每版本一份，含各版出包账节与线报告精简条目；新线收口即时追加进当前版本文档，不再一线一文件。"),
     ({"fix"},
      "fix_* — 修复线（{n} 份）",
      "单点缺陷或机制问题的定因、根治落码与防回归断言记录，是 reports 的主体。"),
@@ -64,11 +67,10 @@ GROUPS = [
      "技术债与历史欠账的偿还记录。"),
 ]
 ARCHIVE_TITLE = "docs/archive/ — 归档打包（{n} 份）"
-ARCHIVE_INTRO = ("已执行完毕的历史链按链打包（链首 `INDEX.md` 为链索引，"
-                 "分组与挂接文档见第二节「历史链归档」）；全面审计原始"
-                 "分片（audit-full-parts，2026-12-02 自 "
-                 "`docs/reports/audit_parts/` 整组移入）亦在此层。"
-                 "原文不动，只作证据回溯。")
+ARCHIVE_INTRO = ("已执行完毕的历史链按主题精简合并（2026-12-20 线 BD）："
+                 "每主题一份合并文档、每条一句话，原始文件已删除、"
+                 "git 历史可溯；总索引见 docs/archive/INDEX.md。"
+                 "现行口径以根规范为准，本层只作证据回溯。")
 OTHER_TITLE = "其他单件 / 小组（{n} 份）"
 
 
@@ -162,7 +164,7 @@ def build_section(root):
     out.append("> **本节由脚本生成，勿手改。** 生成命令："
                "`python3 scripts/gen_docs_index.py`（生成纪律见 "
                "`DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 "
-               "`docs/reports/` 再跑一次生成即入册；"
+               "`docs/reports/` 对应版本文档再跑一次生成即入册；"
                "`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。")
     out.append("")
     out.append("按文件名前缀分组。每组先给用途，组内逐份列文件名与"
@@ -188,9 +190,7 @@ def build_section(root):
         out.append(ARCHIVE_INTRO)
         out.append("")
         for p in archive:
-            rel = p.relative_to(root / "docs" / "archive").parent
-            out.append(f"- `{p.name}`（`docs/archive/{rel}/`）"
-                       f"— {h1_of(p)}")
+            out.append(f"- `{p.name}` — {h1_of(p)}")
     return "\n".join(out) + "\n", len(reports), len(archive)
 
 

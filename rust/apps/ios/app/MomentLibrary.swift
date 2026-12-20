@@ -46,6 +46,7 @@ final class Library: ObservableObject {
     /// 冷启加载已收尾（成功或失败均置位；开屏消散与
     /// 就绪判定用，retryLoad 成功路径亦经 load 收口）。
     @Published var didLoad = false
+    @Published var loadSettled = false // 全量收尾旗（线 AY）
     /// 启动模式（S2）：init 内判定前移的结果，根
     /// ZStack 按此分流（.safe 先渲染 RescueView）。
     @Published var bootMode: BootMode = .normal
@@ -223,14 +224,13 @@ final class Library: ObservableObject {
     var mirrorPublishGeneration = 0
     static let stagedFirstCount = 48
     var memosVersion = 0
+    var mirrorComplete = true // 镜像完整性（线 AY）
     var manifestVersion = 0
     var createTraceActive = false
     var createTraceListPasses = 0
     var createTraceListMs = 0
     var createTraceAvatarMs = -1
-    var createTrace:
-        (id: String, start: CFAbsoluteTime,
-         end: CFAbsoluteTime)?
+    var createTrace: (id: String, start: CFAbsoluteTime, end: CFAbsoluteTime)?
     @Published var attachmentNames: [String: String] = [:]
     @Published var attachmentTypes: [String: String] = [:]
     @Published var notice = ""

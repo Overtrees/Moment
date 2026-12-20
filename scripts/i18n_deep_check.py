@@ -51,6 +51,10 @@
 #     titleKey:/subKey:——表存键名、计算属性经 Lang.t
 #     解析，与 Web render.rs 存键同构；I4/I5 批形态，
 #     2026-11-28 新增）时认领，逐条打 log 供复核。
+#  D8 前缀族认领（md.callout.*，锚点在位整族认领）；
+#  D9 生成面认领（intent.*，锚点 = gen_appintents_
+#     strings.py 映射实算，线 AY 2026-12-20）——两族
+#     均在实现段打 log 供复核。
 # 解析规则：声明体 return 字面量 / 同域 for-in 字面量数组 /
 # 调用点实参字面量 / 前缀+后缀（后缀取自 Swift + 中继 JS 语料，
 # 仅当前缀+后缀恰为包内键时认领）。D2/D4 语料法有误报可能
@@ -552,6 +556,36 @@ for _path, _text in swift_sources:
         if _lit:
             _note(_lit, f"D7 {_m.group(1)}: 字段字面量"
                         f"（{_path.name}）")
+# D9：生成面认领（线 AY App Intents 五语表）——
+# intent.* 键的消费方是构建期生成脚本
+# scripts/gen_appintents_strings.py（语言包 → bundle
+# Localizable/AppShortcuts .strings，系统在 App 进程
+# 外查表），键字面量只在生成映射内、不进 Web/Swift
+# 引用面，字面量扫描必然判僵尸。认领锚点 = 生成脚本
+# 映射实算（import 取 LOCALIZABLE/APPSHORTCUTS 的
+# 语言包键集，映射与 Swift 原文键集的恒等由 verify
+# B34-10 另锁）；整集一次性认领、打一条 log 供复核
+# （与 D8 同守卫：仅认领包内实有键）。
+_gen_path = (pathlib.Path(sys.argv[2])
+             / "scripts/gen_appintents_strings.py")
+if _gen_path.is_file():
+    import importlib.util as _ilu
+    _spec = _ilu.spec_from_file_location(
+        "gen_ai", _gen_path)
+    _gen = _ilu.module_from_spec(_spec)
+    _spec.loader.exec_module(_gen)
+    _fam = [jk for _k, jk in
+            _gen.LOCALIZABLE + _gen.APPSHORTCUTS
+            if jk in base]
+    _new = [k for k in dict.fromkeys(_fam)
+            if k not in dynamic_keys]
+    for _k in _new:
+        dynamic_keys.add(_k)
+    if _new:
+        dynamic_evidence.append(
+            f"✓ 动态键：intent.*（D9 生成面 "
+            f"{len(_new)} 键；锚点 gen_appintents_"
+            f"strings.py 映射在位）")
 # D8：前缀族认领（P3-3 Callout 标题键化）——默认标题由
 # core 以 `md.callout.<type>` 键下发、两端按前缀查表，键
 # 字面量不进源码，字面量扫描必然判僵尸。族锚点取键前缀

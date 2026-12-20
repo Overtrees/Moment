@@ -120,6 +120,17 @@ EXEMPT_FILE_TOKEN = {
      "docs/retrospect-2026-11-21-27.md"),
     ("docs/archive/docs-governance/plan_docs_platform_split_20261202.md",
      "docs/retrospect-2026-11-25-12-02.md"),
+    # PUSH.md 跳转页 2026-12-20 线 BE 删除：DOCS 处置账
+    # 两处为删除时点历史记录、正文不回改。
+    ("docs/DOCS.md", "PUSH.md"),
+    ("docs/archive/docs-governance/audit_docs_coverage_20261202.md",
+     "PUSH.md"),
+    ("docs/archive/docs-governance/docs-restructure-plan-20261216.md",
+     "PUSH.md"),
+    ("docs/archive/docs-governance/plan_docs_platform_split_20261202.md",
+     "PUSH.md"),
+    ("docs/reports/v1.4.md", "PUSH.md"),
+    ("docs/reports/v1.4.md", "redlines_six_replace_20261220.md"),
 }
 
 def exempt(rel, tok):
@@ -347,56 +358,50 @@ cm = re.search(
     r"CFBundleShortVersionString</key><string>"
     r"(\d+)\.(\d+)\.(\d+)</string>", build)
 cur = tuple(int(x) for x in cm.groups()) if cm else None
+# 2026-12-20 改判（线 BD）：release 报告并入版本合并
+# 文档 docs/reports/v<主.次>.md 的「## X.Y.Z 出包账」
+# 节，D4 认版本节存在性，不再认 release_X.Y.Z.md 文件。
 rel_bad = []
 rel_files = sorted((ROOT / "docs" / "reports")
-                   .glob("release_*.md"))
+                   .glob("v*.md"))
 seen = set()
+ver_sections = {}
 for p in rel_files:
-    vm = re.fullmatch(
-        r"release_(\d+)\.(\d+)\.(\d+)\.md", p.name)
-    if not vm:
-        rel_bad.append(f"{p.name}（命名不合 release_X.Y.Z.md 形）")
-        continue
-    v = tuple(int(x) for x in vm.groups())
-    seen.add(v)
-    if cur and v > cur:
-        rel_bad.append(
-            f"{p.name}（版本高于现行 "
-            f"{'.'.join(map(str, cur))}）")
+    for vm in re.finditer(
+            r"^## (\d+)\.(\d+)\.(\d+) 出包账",
+            texts[p], re.M):
+        v = tuple(int(x) for x in vm.groups())
+        seen.add(v)
+        ver_sections[v] = p
+        if cur and v > cur:
+            rel_bad.append(
+                f"{p.name} {'.'.join(map(str, v))} 节"
+                f"（版本高于现行 "
+                f"{'.'.join(map(str, cur))}）")
 if cur and cur not in seen:
     rel_bad.append(
-        f"release_{'.'.join(map(str, cur))}.md 缺失"
-        f"（现行版本无 release 报告）")
+        f"现行版本 {'.'.join(map(str, cur))} 出包账节缺失"
+        f"（版本合并文档无该版节）")
 if rel_bad:
     for b in rel_bad:
         print(f"✗ release 一致性：{b}")
     fail = True
 else:
     print(f"✓ release 一致性：现行 "
-          f"{'.'.join(map(str, cur))} 有 release 报告、"
-          f"{len(rel_files)} 份命名合规、无未来版本报告")
+          f"{'.'.join(map(str, cur))} 出包账节在位、"
+          f"{len(seen)} 个版本节合规、无未来版本节")
 
 # --- D5) 文档结构（硬，规范见 DEVELOPMENT.md 第七章） ---
 CUR_LAYER = [
     "ARCHITECTURE.md", "CHANGELOG.md", "CONTEXT.md",
     "DESIGN.md", "DEVELOPMENT.md", "PLATFORM.md",
-    "PUSH.md", "README.md", "README.en.md", "TESTING.md",
+    "README.md", "README.en.md", "TESTING.md",
     "docs/DOCS.md", "docs/WORKFLOW.md",
     "docs/user/guide.md", "docs/user/data-safety.md",
     "docs/user/troubleshooting.md",
     "docs/user/guide.en.md", "docs/user/data-safety.en.md",
     "docs/user/troubleshooting.en.md",
-    "docs/retrospect-2026-12-17-19.md",
-    "rust/apps/storage-worker/PHASE2_REPORT.md",
-    "rust/apps/storage-worker/PHASE3_DESIGN.md",
-    "rust/apps/storage-worker/PHASE3_REPORT.md",
-    "rust/apps/storage-worker/DEVICE_GATE_CHECKLIST.md",
-    "rust/apps/ios/spike/SPIKE.md",
-    "rust/apps/sqlite-spike/SPIKE_REPORT.md",
-    "rust/apps/ios/app/icon-src/README.md",
-    "rust/crates/core/tests/fixtures/README.md",
     "docs/REGISTRY_CHECKLIST.md",
-    "rust/apps/ios/tools/accord/README.md",
 ]
 TOC_EXEMPT = {"docs/DOCS.md", "CHANGELOG.md"}
 H4_EXEMPT = {"DEVELOPMENT.md"}
@@ -427,6 +432,9 @@ for rel in CUR_LAYER:
     t = p.read_text(encoding="utf-8")
     lines = t.splitlines()
     stat_val = None
+    if re.search(r"^(<{7}|>{7}|={7})$", t, re.M):
+        struct_bad.append(
+            f"{rel}（残留 git 合并冲突标记，须清除）")
     if rel in USER_FACING:
         u_bad = False
         if "文档元信息" in t:
@@ -501,49 +509,53 @@ D6_EFFECTIVE = (1, 3, 7)
 D6_EXEMPT = {
     # B4 生效前历史版：当期未立同景图账面，图随交付
     # 消息发出、未入仓登记；逐份点名不静默放行。
-    "release_1.0.0.md": "B4 生效前历史版，无同景图账面",
-    "release_1.0.1.md": "B4 生效前历史版，无同景图账面",
-    "release_1.0.2.md": "B4 生效前历史版，无同景图账面",
-    "release_1.0.3.md": "B4 生效前历史版，正文仅记截图随终局补记、无图指针",
-    "release_1.0.4.md": "B4 生效前历史版，无同景图账面",
-    "release_1.0.6.md": "B4 生效前历史版，正文记 CI 截图达标、无图目录指针",
-    "release_1.0.7.md": "B4 生效前历史版，无同景图账面",
-    "release_1.0.8.md": "B4 生效前历史版，正文记截图量测登记、无图目录指针",
-    "release_1.0.9.md": "B4 生效前历史版，无同景图账面",
-    "release_1.1.0.md": "B4 生效前历史版，无同景图账面",
-    "release_1.1.2.md": "B4 生效前历史版，无同景图账面",
-    "release_1.1.3.md": "B4 生效前历史版，无同景图账面",
-    "release_1.1.6.md": "B4 生效前历史版，正文记 CI 截图步账、无图目录指针",
-    "release_1.1.8.md": "B4 生效前历史版，正文记矩阵截图判读、无图目录指针",
-    "release_1.1.9.md": "B4 生效前历史版，无同景图账面",
-    "release_1.2.0.md": "B4 生效前历史版，无同景图账面",
-    "release_1.3.0.md": "B4 生效前历史版，正文记生产 e2e 单图、无修复前后同景对",
-    "release_1.3.2.md": "B4 生效前历史版，无同景图账面",
-    "release_1.3.3.md": "B4 生效前历史版，无同景图账面",
-    "release_1.3.6.md": "B4 生效前历史版，无同景图账面",
+    "1.0.0": "B4 生效前历史版，无同景图账面",
+    "1.0.1": "B4 生效前历史版，无同景图账面",
+    "1.0.2": "B4 生效前历史版，无同景图账面",
+    "1.0.3": "B4 生效前历史版，正文仅记截图随终局补记、无图指针",
+    "1.0.4": "B4 生效前历史版，无同景图账面",
+    "1.0.6": "B4 生效前历史版，正文记 CI 截图达标、无图目录指针",
+    "1.0.7": "B4 生效前历史版，无同景图账面",
+    "1.0.8": "B4 生效前历史版，正文记截图量测登记、无图目录指针",
+    "1.0.9": "B4 生效前历史版，无同景图账面",
+    "1.1.0": "B4 生效前历史版，无同景图账面",
+    "1.1.2": "B4 生效前历史版，无同景图账面",
+    "1.1.3": "B4 生效前历史版，无同景图账面",
+    "1.1.6": "B4 生效前历史版，正文记 CI 截图步账、无图目录指针",
+    "1.1.8": "B4 生效前历史版，正文记矩阵截图判读、无图目录指针",
+    "1.1.9": "B4 生效前历史版，无同景图账面",
+    "1.2.0": "B4 生效前历史版，无同景图账面",
+    "1.3.0": "B4 生效前历史版，正文记生产 e2e 单图、无修复前后同景对",
+    "1.3.2": "B4 生效前历史版，无同景图账面",
+    "1.3.3": "B4 生效前历史版，无同景图账面",
+    "1.3.6": "B4 生效前历史版，无同景图账面",
 }
 D6_PTR = re.compile(
     r"^同景图账：.*?`([^`]+)`", re.M)
 d6_bad = []
 d6_checked = d6_exempted = 0
-for p in rel_files:
-    vm = re.fullmatch(
-        r"release_(\d+)\.(\d+)\.(\d+)\.md", p.name)
-    if not vm:
-        continue  # 命名问题归 D4
-    v = tuple(int(x) for x in vm.groups())
-    t = texts[p]
-    has_sec = "## 同景图账" in t
+# 2026-12-20 改判（线 BD）：同景图账随 release 报告并入
+# 版本合并文档，D6 按版本节扫「### 同景图账（X.Y.Z）」
+# 小节；生效前版本节逐个登记豁免（D6_EXEMPT 以版本串
+# 为键）。
+for v in sorted(seen):
+    p = ver_sections[v]
+    full = texts[p]
+    sm = re.search(
+        r"^## " + re.escape(".".join(map(str, v)))
+        + r" 出包账\s*$(.*?)(?=^## |\Z)", full, re.M | re.S)
+    t = sm.group(1) if sm else ""
+    has_sec = "同景图账（" in t
     if not has_sec:
         if v >= D6_EFFECTIVE:
             d6_bad.append(
-                f"{p.name}（缺「## 同景图账」节，"
+                f"{p.name} {'.'.join(map(str, v))}（缺同景图账小节，"
                 f"B4 规范见 DEVELOPMENT 7.6）")
-        elif p.name in D6_EXEMPT:
+        elif ".".join(map(str, v)) in D6_EXEMPT:
             d6_exempted += 1
         else:
             d6_bad.append(
-                f"{p.name}（无同景图账节且未登记 D6 豁免，"
+                f"{p.name} {'.'.join(map(str, v))}（无同景图账小节且未登记 D6 豁免，"
                 f"回填或入豁免表点名理由）")
         continue
     d6_checked += 1
@@ -552,45 +564,47 @@ for p in rel_files:
         continue  # 显式无图声明（理由必填）
     if not m:
         d6_bad.append(
-            f"{p.name}（同景图账节缺「同景图账：`路径`」"
+            f"{p.name} {'.'.join(map(str, v))}（同景图账节缺「同景图账：`路径`」"
             f"指针行）")
         continue
     ptr = m.group(1)
     if not (ptr.endswith("/") or ptr.endswith(".png")):
         d6_bad.append(
-            f"{p.name}（同景图指针「{ptr}」须为目录"
+            f"{p.name} {'.'.join(map(str, v))}（同景图指针「{ptr}」须为目录"
             f"（/ 结尾）或 .png 文件）")
         continue
     line = next((l for l in t.splitlines()
                  if l.startswith("同景图账：")), "")
     if "修复前" not in line or "修复后" not in line:
         d6_bad.append(
-            f"{p.name}（同景图账指针行缺修复前/修复后"
+            f"{p.name} {'.'.join(map(str, v))}（同景图账指针行缺修复前/修复后"
             f"配对声明）")
 if d6_bad:
     for b in d6_bad:
         print(f"✗ 同景图账：{b}")
     fail = True
 else:
-    print(f"✓ 同景图账：{d6_checked} 份 release 报告指针与"
+    print(f"✓ 同景图账：{d6_checked} 个版本节指针与"
           f"配对声明合规，生效前存量豁免 {d6_exempted} 份"
           f"（逐份点名见 D6_EXEMPT 表）")
 
-# --- D7) 四单源对账（硬，2026-12-19 文档单源批立） ---
-# 规范单点见 DEVELOPMENT.md 7.9「四单源」：第〇章 =
-# 红线唯一正文；WORKFLOW = 流程与机制判别链（可引
-# 红线编号、不得重述正文）；CONTEXT = 项目现行状态
-# 唯一正文；reports = 证据（结论以三单源为准）。
+# --- D7) 单源分工对账（硬，2026-12-19 立，2026-12-20 改判） ---
+# 规范单点见 DEVELOPMENT.md 7.9「单源分工」：每条纪律
+# 正文只存在于一个真源文档（六条红线→CONTEXT、开发
+# 纪律→DEVELOPMENT 一/二/三章、设计定案→DESIGN、
+# 流程→WORKFLOW、平台判据→PLATFORM、架构→
+# ARCHITECTURE），DEVELOPMENT 第〇章只作真源索引。
 # 三项机器对账：
-#  ① WORKFLOW 红线特征短语重述扫描：特征短语取自
-#     第〇章规则句的标志性片段（下表逐条注 R 编号），
-#     WORKFLOW 命中短语且同行无 R 编号引用即判正文式
-#     重述判红；带编号引用行豁免。短语须仍在第〇章
-#     出现（短语表随红线改判同批维护，短语消失即红，
-#     防短语表与红线正文漂移）。不入表：出处展开面
-#     在 WORKFLOW 流程文本的短语（逐批推送 R33 出处
-#     3.7）与判据标识词（LIVE == ARCHIVE 为判据名、
-#     非规则句重述）。
+#  ① 纪律特征短语双轨扫描：特征短语取自各纪律真源
+#     规则句的标志性片段（下表逐条注 R 编号与真源
+#     文档），短语只许出现在真源文档；其他现行文档
+#     命中短语且同行无 R 编号引用即判正文式重述
+#     （双轨）判红，带编号引用的指针行豁免。短语须
+#     仍在其真源文档出现（短语表随纪律改判同批
+#     维护，短语消失即红，防短语表与正文漂移）。
+#     DEVELOPMENT 第〇章索引区不入扫描（只含名称与
+#     指针）。不入表：判据标识词（LIVE == ARCHIVE
+#     为判据名、非规则句重述）与日志字面量。
 #  ② CONTEXT 新鲜度：元信息「最近核对」与 CHANGELOG
 #     最新里程碑日期差 >2 天（CHANGELOG 已更新而
 #     CONTEXT 未跟）判红；CONTEXT「现行包」版本/build
@@ -607,31 +621,104 @@ import datetime
 dev_text = texts[ROOT / "DEVELOPMENT.md"]
 wf_text = texts[ROOT / "docs" / "WORKFLOW.md"]
 ctx_text = texts[ROOT / "CONTEXT.md"]
-ch0 = dev_text.split("## 〇、", 1)[1].split("\n## 一、", 1)[0]
+D7_DOCS = {
+    "CONTEXT": ("CONTEXT.md", ctx_text),
+    "DEVELOPMENT": ("DEVELOPMENT.md", dev_text),
+    "DESIGN": ("DESIGN.md", texts[ROOT / "DESIGN.md"]),
+    "WORKFLOW": ("docs/WORKFLOW.md", wf_text),
+    "PLATFORM": ("PLATFORM.md", texts[ROOT / "PLATFORM.md"]),
+    "ARCHITECTURE": ("ARCHITECTURE.md",
+                     texts[ROOT / "ARCHITECTURE.md"]),
+    "TESTING": ("TESTING.md", texts[ROOT / "TESTING.md"]),
+}
+# (特征短语, R 编号, 真源文档键)
 D7_PHRASES = [
-    ("行为等价", "R02"), ("打补丁", "R03"),
-    ("整段替换", "R03"), ("消费方绕行", "R03"),
-    ("上帝文件", "R04"), ("无差别全覆盖", "R07"),
-    ("锁机制不锁文本", "R16"), ("1000 行", "R57"),
-    ("2000 行", "R44"),
+    ("通读消费方", "R01", "CONTEXT"),
+    ("叠补丁", "R02", "CONTEXT"),
+    ("上帝文件", "R04", "CONTEXT"),
+    ("提交后需做即时记录", "R06", "CONTEXT"),
+    ("视情况加诊断留痕", "R52", "CONTEXT"),
+    ("非固定代码或硬编值", "R51", "CONTEXT"),
+    ("样式零内联", "R09", "DEVELOPMENT"),
+    ("安全区动态适配", "R10", "DEVELOPMENT"),
+    ("框架语义先实证", "R11", "DEVELOPMENT"),
+    ("大文件外科编辑", "R12", "DEVELOPMENT"),
+    ("不逐字引用需求原话", "R13", "DEVELOPMENT"),
+    ("数据四维", "R14", "DEVELOPMENT"),
+    ("锁机制而非锁文本", "R16", "DEVELOPMENT"),
+    ("先归一后解析", "R17", "DEVELOPMENT"),
+    ("逐篇隔离", "R18", "DEVELOPMENT"),
+    ("写盘归属守卫", "R19", "DEVELOPMENT"),
+    ("不动 IDB/OPFS", "R45", "DEVELOPMENT"),
+    ("不做同步后端", "R20", "DEVELOPMENT"),
+    ("设备匹配验证", "R21", "DEVELOPMENT"),
+    ("tree 只 iOS", "R22", "DEVELOPMENT"),
+    ("真类型检", "R23", "DEVELOPMENT"),
+    ("出包冒烟门", "R24", "DEVELOPMENT"),
+    ("以 CI 为准", "R25", "DEVELOPMENT"),
+    ("不留旧结论", "R26", "DEVELOPMENT"),
+    ("窗口内归因", "R27", "DEVELOPMENT"),
+    ("读落定值", "R28", "DEVELOPMENT"),
+    ("探针纪律", "R29", "DEVELOPMENT"),
+    ("init 链", "R38", "DEVELOPMENT"),
+    ("复刻消费方校验", "R39", "DEVELOPMENT"),
+    ("等待有界", "R49", "DEVELOPMENT"),
+    ("MERGE GATE PASS", "R50", "DEVELOPMENT"),
+    ("采样双条件", "R53", "DEVELOPMENT"),
+    ("序位事实", "R54", "DEVELOPMENT"),
+    ("判别景", "R55", "DEVELOPMENT"),
+    ("确含本版所称", "R56", "DEVELOPMENT"),
+    ("跨形态覆盖", "R58", "DEVELOPMENT"),
+    ("部署判据", "R30", "WORKFLOW"),
+    ("staging 用后销毁", "R31", "WORKFLOW"),
+    ("字段白名单只有两个", "R32", "WORKFLOW"),
+    ("逐批推", "R33", "WORKFLOW"),
+    ("同文件同时只许", "R34", "WORKFLOW"),
+    ("回显脱敏", "R35", "WORKFLOW"),
+    ("同笔落", "R36", "WORKFLOW"),
+    ("重跑 bindgen", "R37", "WORKFLOW"),
+    ("覆盖安装", "R46", "WORKFLOW"),
+    ("透出率统一", "R41", "DESIGN"),
+    ("字重两档", "R42", "DESIGN"),
+    ("常态点图面", "R43", "DESIGN"),
+    ("收进「高级」二级页", "R47", "DESIGN"),
+    ("全页浅色默认背景", "R48", "DESIGN"),
+    ("先问三件事", "R40", "PLATFORM"),
+    ("2000 行", "R44", "ARCHITECTURE"),
+    ("600–1129", "R58", "DESIGN"),
+    ("禁固定睡眠", "R29", "TESTING"),
 ]
 d7_bad = []
-for phrase, rid in D7_PHRASES:
-    if phrase not in ch0:
+for phrase, rid, src in D7_PHRASES:
+    if phrase not in D7_DOCS[src][1]:
         d7_bad.append(
             f"D7 短语表漂移：「{phrase}」（{rid}）已不在"
-            f"DEVELOPMENT 第〇章，短语表须随红线改判同批维护")
+            f"真源 {D7_DOCS[src][0]}，短语表须随纪律"
+            f"改判同批维护")
 d7_hits = 0
-for i, line in enumerate(wf_text.splitlines(), 1):
-    if re.search(r"R\d{2}\b", line):
-        continue  # 带红线编号引用的行豁免
-    for phrase, rid in D7_PHRASES:
-        if phrase in line:
-            d7_hits += 1
-            d7_bad.append(
-                f"docs/WORKFLOW.md:{i} 红线正文式重述"
-                f"「{phrase}」（{rid}）：改引编号，"
-                f"正文只在 DEVELOPMENT 第〇章")
+for key, (rel, text) in D7_DOCS.items():
+    lines = text.splitlines()
+    skip_until = -1
+    if key == "DEVELOPMENT":
+        # 第〇章索引区不入扫描
+        for i, line in enumerate(lines):
+            if line.startswith("## 一、"):
+                skip_until = i
+                break
+    for i, line in enumerate(lines, 1):
+        if i <= skip_until:
+            continue
+        if re.search(r"R\d{2}\b", line):
+            continue  # 带红线编号引用的指针行豁免
+        for phrase, rid, src in D7_PHRASES:
+            if src == key:
+                continue
+            if phrase in line:
+                d7_hits += 1
+                d7_bad.append(
+                    f"{rel}:{i} 纪律正文式重述（双轨）"
+                    f"「{phrase}」（{rid}）：改引编号，"
+                    f"正文只在真源 {D7_DOCS[src][0]}")
 # ② CONTEXT 新鲜度
 def _d7_date(s):
     return datetime.date.fromisoformat(s)
@@ -747,12 +834,12 @@ for i, line in enumerate(wf_lines):
                 f"所引 DEVELOPMENT 第六章第 {n} 条不存在")
 if d7_bad:
     for b in d7_bad[:40]:
-        print(f"✗ 四单源对账：{b}")
+        print(f"✗ 单源分工对账：{b}")
     if len(d7_bad) > 40:
-        print(f"✗ 四单源对账：…另有 {len(d7_bad) - 40} 项")
+        print(f"✗ 单源分工对账：…另有 {len(d7_bad) - 40} 项")
     fail = True
 else:
-    print(f"✓ 四单源对账：WORKFLOW 无红线正文式重述"
+    print(f"✓ 单源分工对账：现行文档无纪律正文式重述"
           f"（特征短语 {len(D7_PHRASES)} 条，带编号引用豁免）、"
           f"CONTEXT 核对日期与版本对账一致（节级核对 "
           f"{len(sec_dates)} 节）、§8 教训指针 {d7_ptr} 节"

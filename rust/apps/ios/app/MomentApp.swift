@@ -6,7 +6,7 @@
 // 斜杠/双栏等功能面均已拆至 MomentHome*/MomentEditor*
 // 等独立文件（上帝文件拆分 B1–B17 后形态）。
 // 工具链口径：@State 的 $ 投影不可用，状态一律走
-// ObservableObject + 显式 Binding（见 spike/SPIKE.md）。
+// ObservableObject + 显式 Binding（见 docs/WORKFLOW.md 4.3 工具链禁区）。
 import SwiftUI
 import UIKit
 import Foundation
@@ -17,6 +17,7 @@ import AVKit
 import PhotosUI
 import LinkPresentation
 import CoreLocation
+import CoreSpotlight
 
 enum Clock {
     static let t0 = ProcessInfo.processInfo.systemUptime
@@ -274,6 +275,24 @@ struct MomentApp: App {
             .onChange(of: library.didLoad) { ready in
                 // 应用晚到就绪：浮条自撤（S8）。
                 if ready { library.dismissWatchdog() }
+            }
+            // Spotlight 点开回路（线 AY）：系统搜索
+            // 点中笔记条目以 searchableitem 活动续
+            // 接，标识经系统面桥 open 队列进既有漏
+            // 斗（冷启时 pending 留存、ListView 出
+            // 现消费）。活动类型声明在 Info.plist
+            // NSUserActivityTypes（10-tail 单源）。
+            .onContinueUserActivity(
+                CSSearchableItemActionType
+            ) { activity in
+                guard let id = activity.userInfo?[
+                    CSSearchableItemActivityIdentifier]
+                    as? String else { return }
+                DiagLog.shared.log(.info,
+                    "SYS27 spotlight open id=\(id) "
+                    + "src=sys27")
+                SystemNoteBridge.shared.enqueue(
+                    .open(id: id))
             }
             // 状态栏底层报告点（impl_statusbar_
             // native_adaptation）：开屏退出完成 /

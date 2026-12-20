@@ -8,6 +8,17 @@ import SwiftUI
 import UIKit
 
 extension Library {
+    /// 系统面确保加载（线 AY）：App Intents 实体
+    /// 查询/Summarize 在后台启动时 ListView 未必
+    /// onAppear、load 无人触发，memos 恒空致实体
+    /// 解析全空。系统面取数前经此触发（load 入口
+    /// openMode 守卫防重入，只读态同路不顶替）。
+    func ensureLoadForSystemSurface() {
+        if openMode == .none && !loadSettled {
+            load()
+        }
+    }
+
     func load() {
         // 只读态守卫（S4）：只读句柄在位时常规加载
         // 不得顶替（ListView 以空列表 onAppear 触发
@@ -395,11 +406,19 @@ extension Library {
                             + " 首帧"
                             + "\(self.firstFrameMs ?? -1)ms"
                             + " 数据\(ready)ms")
+                        // 全量收尾旗（线 AY）：系统面
+                        // 等待与 Spotlight 全量对账的
+                        // 触发点（全量镜像已发布）。
+                        self.loadSettled = true
+                        SystemNoteBridge.shared
+                            .noteLibraryLoaded(
+                                memos: self.memos)
                     })
             } catch {
                 self.launchFailed()
                 DispatchQueue.main.async {
                     self.didLoad = true
+                    self.loadSettled = true
                     self.cancelWatchdog()
                     self.timing = "打开库失败: \(error)"
                     self.loadFailed = true
@@ -478,7 +497,8 @@ extension Library {
     /// 一致。
     func publishMirror(
         visible: [MemoItem],
-        marked: [(item: MemoItem, atMs: Int64)]) {
+        marked: [(item: MemoItem, atMs: Int64)],
+        complete: Bool = true) {
         let registration =
             PendingDeletionCore.registrationOrder(
                 marks: marked.map {
@@ -501,6 +521,10 @@ extension Library {
             self.persistedLedger.align(
                 items: visible
                     + rehydrated.map { $0.item })
+            // 快照完整性（线 AY）：分阶第一段为前
+            // 缀子集，Spotlight 差分删除只认全量
+            // 快照，子集发布不得触发删域。
+            self.mirrorComplete = complete
             self.touchMemos()
             self.loadFailed = false
             self.loadStepMark(LaunchStep.attachNames)
@@ -568,7 +592,8 @@ extension Library {
             // 本体解析失败与 parse 的「失败即空
             // 集」口径同收口：单段发布空集、两
             // 回调同轮派发，不另立分叉。
-            publishMirror(visible: [], marked: [])
+            publishMirror(visible: [], marked: [],
+                          complete: false)
             DispatchQueue.main.async {
                 onFirst()
                 completion()
@@ -611,7 +636,8 @@ extension Library {
         let firstMs = Int(
             (CFAbsoluteTimeGetCurrent() - t0) * 1000)
         publishMirror(visible: firstVisible,
-                      marked: firstMarked)
+                      marked: firstMarked,
+                      complete: false)
         // 代次基线盒：基线只能在主队列上、第一
         // 段发布块执行后读（发布块与下方两块同
         // 队列 FIFO，盒的读写全在主队列、无竞

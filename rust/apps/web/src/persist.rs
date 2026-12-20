@@ -9,7 +9,7 @@
 //! 是否带 Worker 后端（无 feature 时恒 IDB、行为与阶段三
 //! 之前逐字一致）。
 //!
-//! 形态语义（设计稿 PHASE3_DESIGN.md）：
+//! 形态语义（ARCHITECTURE.md 三·存储门面与三态后端）：
 //! - Idb：纯 IDB 分条（?backend=idb / stored 显式救援
 //!   与回滚入口；读的是停镜像时刻的旧镜像，不再更新）。
 //! - Dual：SQLite 主写 + IDB 差量镜像 + 冷启逐篇哈希对

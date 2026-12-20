@@ -306,9 +306,10 @@ extension Library {
         // 斗，消费方零补刷。
         refreshSearchHitsIfStale()
         // Spotlight 索引同漏斗（任务37）：防抖差分，
-        // 写点零补刷。
+        // 写点零补刷。完整性随镜像（线 AY）：子
+        // 集快照只增改不删。
         SpotlightIndexer.shared.scheduleIndex(
-            memos: memos)
+            memos: memos, complete: mirrorComplete)
     }
     func touchManifest() { manifestVersion += 1 }
 

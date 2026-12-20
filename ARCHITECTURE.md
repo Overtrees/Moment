@@ -39,7 +39,7 @@
 历史结论一句带过：Flutter 路线已于 2026-11-21 退场（代码保留未动），
 Slint Web 因继承 canvas 层在 WebKit 下的裁剪问题被否决；
 原生移动 UI 框架至今未定（见第六节接缝）。细节见
-[`DEVELOPMENT.md`](./DEVELOPMENT.md) 第六章教训沉淀 与 `docs/reports/audit_native_icloud_plan.md`。
+[`DEVELOPMENT.md`](./DEVELOPMENT.md) 第六章教训沉淀 与 `docs/reports/v0.9.md`。
 
 ### 运行单元全景
 
@@ -102,7 +102,6 @@ rust/Cargo.toml (workspace: core, storage, apps/web)
   crates/storage     moment-storage     依赖 core
   apps/web           moment-web         依赖 core（不依赖 storage）
   apps/storage-worker 独立 workspace    依赖 storage + core
-  apps/sqlite-spike  已退役            阶段一 spike，2026-11-25 瘦身删码、仅留 SPIKE_REPORT.md
 ```
 
 - **core**（`rust/crates/core`）：只依赖 serde / serde_json /
@@ -116,18 +115,15 @@ rust/Cargo.toml (workspace: core, storage, apps/web)
   字节紧缩格式）、`export_text`（导出文件名/去重/
   合并与 MD 转义）、`text_rules`（附件判图、斜杠
   高亮分段）——双端文本规则单源，Web 直调 core、
-  iOS 经 `crates/ffi` UniFFI 导出面消费（现 94 项，Phase 4 回收四函数 +4、
-  Phase 3b A4 wiki +2、A5 任务翻转 +1、A6 天气八+导出五 +13、ios_sync
-  入店 +1、摘要回退 +1 至 74，导出整链 MD +1/斜杠 +2/HTML 块模板十三 +13 至 90，
-  任务36 流式文件面 +2、未解析音乐骨架判定+模板 +2 至 94，checksum
-  契约见 `docs/WORKFLOW.md` 4.4）。2026-12-08
+  iOS 经 `crates/ffi` UniFFI 导出面消费（项数以契约
+  测试表为准，见 `docs/WORKFLOW.md` 4.4）。2026-12-08
   Phase 3b 再入 `wiki`（链接解析/剥除/键归一/反链与导航派生/源指纹）与
   `weather`（skycon 键表/英转中表/和风 lang/城市合成/彩云·和风·ipapi
   解析单源，网络/定位/key 留平台）；导出整链可达件（ZIP/行内包裹/引用
   前缀/MD 拼装尾规/卡链收紧）同批下沉；导出整链合流批 MD 整链下沉
   `export_md`、HTML 块臂等价模板下沉 `export_html`、ZIP 取 STORED 确定
   性口径统一 `build_zip`（分叉参数承接、卡臂冻结登记，账见
-  `docs/reports/export_chain_20261208.md`）。
+  `docs/reports/v0.9.md`）。
 - **storage**（`rust/crates/storage`）：`Store` 封装 rusqlite
   连接与库操作——差量同步 `sync_library`、整库替换
   `replace_library`、归一重跑 `renormalize_library`（带
@@ -262,10 +258,44 @@ Diag reconcile 行。观察期已于 2026-12-08 由用户裁定
 提前结束（出口判据未达成即切纯 SQLite 默认），见
 [`CONTEXT.md`](./CONTEXT.md) 当前状态节。
 
+### SQLite 接入演进与版本配对
+
+三阶段（2026-11-25 落地）：阶段一构建 spike 实证路线 ①′
+（rusqlite + ffi-sqlite-wasm-rs + SAHPool VFS + Dedicated
+Worker）能构建、能跑、能落盘——Worker 内 FTS5 trigram 中文
+检索命中、整页 reload 后数据逐字在、SAHPool 单连接独占为
+活体实证（第一页存活时第二页 install 直接失败）；SQLite
+增量体积实测 raw +1.61MB / gzip +0.64MB。阶段二 Worker 桥
+切换与迁移演练：persist 门面消费面全量改道 Worker RPC
+（init/migrate/load_all/save_sync/import_library/
+save_manifest/search 等，JSON 过桥、大整数哈希以字符串传），
+附件定案留 IDB 文件式（引用单向 id、缺附件有降级面、blob
+URL 读路径在主线程）；迁移器以「归一 + 节点/篇数守恒校验 +
+单事务换库 + 逐篇哈希对账」为纪律，302 篇夹具演练中断两极
+（全提交/全未提交）不变量成立、重跑幂等。阶段三双写对账
+观察期（设计定案：差量镜像、SQLite 为准单向收敛、硬失败
+只读降级、运行时开关回滚不需部署）于 2026-11-25 上生产，
+演练 38 项全过（漂移收敛、硬失败降级、导入杀页收敛）；
+观察期出口判据（≥14 天且 ≥30 次冷启对账全等、零未解释
+漂移、零硬失败）未达成即于 2026-12-08 裁定提前切纯
+SQLite 默认，dual 降为显式保留形态（机制见上节）。现行
+硬失败姿态以 SAHPool 节为准（会话级 IDB 降级续跑），
+阶段三的阻断姿态已退役为不可达防御面。
+
+版本配对锁（阶段一实测锁定，不得单独升 rusqlite）：rusqlite
+0.40.x 钉 sqlite-wasm-rs 0.5.x、sqlite-wasm-vfs 0.2.x（0.3
+配 0.6.x，混用引入第二份 SQLite）；三件套锁入 Cargo.lock，
+storage 的 Cargo.toml 注释留档。构建链新增 clang 依赖
+（sqlite-wasm-rs 的 build.rs 以 clang 编 SQLite
+amalgamation），build.sh 有在位检查；SAHPool 免 COOP/COEP，
+不得改用 opfs VFS（需 COOP/COEP 且波及跨源面）。Worker
+三资产进 sw.js CORE 清单与主 wasm 同戳换代。
+
 ### 迁移通道
 
-加载路径的不变量：**每次加载先归一后解析**，不设
-「已迁移」标记闸门。`core::migrate` 两入口：
+加载路径纪律（R17/R18：先归一后解析、逐篇隔离、导入整包
+严格）真源在 `DEVELOPMENT.md` 二；结构面：
+`core::migrate` 两入口：
 
 - `normalize_value`：整包归一（导入路径用，整包严格）。
 - `normalize_stock_value`：存量专用——逐篇过归一 →
@@ -275,10 +305,8 @@ Diag reconcile 行。观察期已于 2026-12-08 由用户裁定
 
 隔离原文落 IDB kv 键 `quarantine_json`（不进 SQLite、
 任何写回不触碰它），并随备份导出为 `quarantine.json`
-供抢救。**写回顺序红线**：隔离先落盘成功，才写回收敛
-后的主库；失败本轮不写回。导入路径维持整包严格：
-校验通过后横跨 kv + memos + attachments 单事务全量
-替换，任一失败整体回滚。已入 SQLite 的库另有 storage
+供抢救；写回顺序与导入事务纪律见 `DEVELOPMENT.md`
+二。已入 SQLite 的库另有 storage
 侧 `renormalize_library` + `NORMALIZE_VERSION` 戳，
 归一规则升级时按戳重跑。
 
@@ -308,7 +336,7 @@ IDB 库 `moment-web` v2，三店：
 附件在所有后端形态下都留文件式存储（IDB attachments
 店），不入 SQLite BLOB。加载时按 `memos_order` 组装回
 全量信封再上交归一/解析，单篇损坏以字符串元素嵌入、
-由上层逐篇隔离接力处理，不在组装层静默吞篇。
+由上层逐篇隔离（R18）接力处理，不在组装层静默吞篇。
 
 ## 四、编辑器架构
 
@@ -405,7 +433,9 @@ exit/toggle/span）与收敛门共用同一呈现入口，操作记行
 ### 诊断日志的架构位置
 
 Diag（`diag.rs`）是横切设施，不经状态传递：任何模块
-直接调用其记录函数。结构：内存 2000 行环形缓冲 +
+直接调用其记录函数。结构：内存 2000 行环形缓冲
+（Diag 容量双端同值，R44；判定：Web 与原生 Diag 环
+容量同为 2000。验证：断言锁双端同值）+
 localStorage 落盘（`moment_diag_v1`，1 秒节流合并写）；
 按天冻结归档（`moment_diag_archives_v1`，上限 60 份）；
 等级门槛只过滤呈现、原文不删，导出全量。两个特殊通道：
@@ -417,38 +447,20 @@ panic 钩在 abort 前同步直写专用键（崩溃现场内存环与
 
 ## 五、构建与部署链
 
-```
-rust/apps/web/build.sh
-  cargo release (fat LTO + 单 codegen-unit + strip)
-  → wasm-bindgen --target web → dist/
-  → 壳文件组装 (index.html / manifest / 图标 / lang 五包)
-  → sw.js 以主 wasm md5 前 10 位戳 VERSION
-  [MOMENT_SQLITE=1，build.sh 默认] 追加：sqlite-backend feature 构建
-    + storage-worker 独立 workspace 构建（构建机需 clang）
-    + Worker 三资产进 dist 并注入 sw CORE 清单
-        │
-        ▼
-  staging 副本（仅此副本注入天气双 key，仓库与归档恒干净）
-        │
-        ▼
-  scripts/deploy_api.py（Cloudflare Pages API）→ 归档 releases/<戳>
-        │
-        ▼
-  verify_live <戳>：LIVE == ARCHIVE 才算部署完成
-```
+构建结构（产物形态）：`rust/apps/web/build.sh` 以
+cargo release（fat LTO + 单 codegen-unit + strip）
+→ wasm-bindgen → `dist/`，壳文件组装后 sw.js 以主
+wasm md5 前 10 位戳 VERSION；`MOMENT_SQLITE=1`
+（默认）追加 sqlite-backend feature 构建与
+storage-worker 独立 workspace 构建，Worker 三资产
+进 dist 并注入 sw CORE 清单。结构不变量：救援层
+是每次部署基线的一部分；SW 与资产同代换版（戳
+即代）。
 
-不变量：救援层是每次部署基线的一部分；SW 与资产同代
-换版（戳即代）；天气 key 只进 staging、用后销毁、每次
-部署重注入（纪律细节见 [`DEVELOPMENT.md`](./DEVELOPMENT.md)
-第四节）。
-
-静态门 `scripts/verify_rustweb.sh`（15 节，不起浏览器）
-守的结构性不变量按主题分：语言包键集/占位符/僵尸键、
-样式拼接序与标题构造门、dist 完整性与版本戳一致、
-体积预算、已退役概念残留扫描、页面过渡/底表进场/
-根色写入等呈现静态锁、救援层呈现锁、桥 JS 语法门
-（node --check）、SQLite 资产与 install 分类锁。
-浏览器侧回归矩阵见 [`TESTING.md`](./TESTING.md)。
+部署流程（staging 注入、归档、部署器、verify_live
+判据）真源在 `docs/WORKFLOW.md` 5.3 与 8.2；静态门
+`scripts/verify_rustweb.sh` 各节以脚本节题为准，
+浏览器侧回归矩阵见 `TESTING.md`。
 
 ## 六、扩展接缝
 
@@ -460,7 +472,7 @@ rust/apps/web/build.sh
   `FileProvider`（本地文件通道，`current()` 返回它）；
   `ProviderId::CloudKit` 只留枚举位与接入条件注释——
   无实现、无 UI 入口，等原生侧以自有开发者团队就绪后
-  才接（设计在 `docs/reports/audit_native_icloud_plan.md`）。设置页
+  才接（设计在 `docs/reports/v0.9.md`）。设置页
   不单设 iCloud 行，ZIP 导出/导入已覆盖 iCloud Drive
   路径。
 - **多人/同步**：已定案归原生 app 阶段，Web 端不做

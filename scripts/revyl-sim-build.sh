@@ -64,13 +64,20 @@ final class BlockState {
 struct MemoItem {
     var id: String = ""
     var title: String = ""
+    var createdAt: String = ""
     var updatedAt: String = ""
+    var updatedDate: Date { Date() }
     var blocks: [BlockState] = []
     var deletedAtMs: Int64? { nil }
 }
+enum Clock {
+    static func parseISO(_ s: String) -> Date? { nil }
+}
 final class Library {
     var memos: [MemoItem] = []
+    var loadSettled: Bool = false
     func persist(_ item: MemoItem) {}
+    func ensureLoadForSystemSurface() {}
 }
 // extension ListView（系统面请求消费）单编桩：
 // 真身在 MomentHome.swift，抽取面只补签名。
@@ -188,6 +195,8 @@ awk "/^cat > \"\\\$APP\/Info.plist\" <<'PLIST'/{f=1;next} f&&/^PLIST\$/{exit} f"
 test -s "$APP/Info.plist"
 plutil -lint "$APP/Info.plist"
 python3 "$ROOT/scripts/gen_infoplist_strings.py" "$APP"
+# App Intents 五语 .strings（线 AY，与真机链共读生成单源）
+python3 "$ROOT/scripts/gen_appintents_strings.py" "$APP"
 
 
 echo "== resources =="
@@ -234,7 +243,16 @@ test -s "$APP/Assets.car"
 test -s "$APP/lang/zh-CN.json"
 for loc in zh-Hans zh-Hant en ja ko; do
   test -s "$APP/$loc.lproj/InfoPlist.strings" || { echo "FATAL: $loc.lproj InfoPlist.strings 缺失" >&2; exit 1; }
+  test -s "$APP/$loc.lproj/Localizable.strings" || { echo "FATAL: $loc.lproj Localizable.strings 缺失" >&2; exit 1; }
+  test -s "$APP/$loc.lproj/AppShortcuts.strings" || { echo "FATAL: $loc.lproj AppShortcuts.strings 缺失" >&2; exit 1; }
 done
+python3 - "$APP/zh-Hans.lproj/AppShortcuts.strings" <<'PYEOF'
+import sys
+body = open(sys.argv[1], 'rb').read().decode('utf-16')
+assert '在 ${applicationName} 中新建笔记' in body, body
+assert '在 ${applicationName} 中打开笔记' in body, body
+print('zh-Hans AppShortcuts.strings OK (phrases localized)')
+PYEOF
 python3 - "$APP/en.lproj/InfoPlist.strings" <<'PYEOF'
 import sys
 body = open(sys.argv[1], 'rb').read().decode('utf-16')

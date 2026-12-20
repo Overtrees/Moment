@@ -33,110 +33,20 @@ iOS 测试与出包质量门见 [`docs/WORKFLOW.md`](./docs/WORKFLOW.md) 第四�
 退役（2026-12-02 裁定不再充值、统一由验证机接替），历史登记
 不回改、按此对照读。
 
-验证合并跑口径：全量验证不按线/批逐个跑，各线只做落码 +
-本线定向切片/套件（`run_scenarios.sh`），全量门禁在合流后的统一树上
-按本批动过的消费方复跑，三门（文档 / 静态 / `cargo test`）仍合并跑
-一次（全文见 `DEVELOPMENT.md` 第三章）。探针起手纪律（就绪门、
-禁固定睡眠）与桥景测试面见第三节。
+验证合并跑口径（全量不按线逐个跑、合流统一树合并跑
+三门）真源在 `DEVELOPMENT.md` 三章；探针起手纪律与
+桥景测试面见第三节。
 
-分级现行账（2026-12-08）：deploy 档 35 支（W-b 数据面
-五支升档：`probe_import_merge_gate`、
-`probe_dualwrite_drift`、`probe_dualwatch`、
-`probe_char_kill_restore`、`probe_kill_inflight`；
-纯 SQLite 默认切换新增 `probe_sqlite_default`，
-dual 专测两支钉显式 dual），
-known-red 基线清零（`tests/l1_known_red.txt` 无登记红，
-存量 4 红已根治，账见
-`docs/reports/fix_known_red_20261207.md`）；FFI 契约
-94 项（Phase 3b +16 至 72、ios_sync 入店 +1、摘要回退 +1 至 74；导出整链 MD +1/斜杠 +2/HTML 块模板 +13 至 90，任务36 流式文件面 +2、未解析音乐骨架判定+模板 +2 至 94），双端复用率 17.74%（导出整链合流后，口径见
-`docs/reports/export_chain_20261208.md` §7）。
-行为锁 W-a（2026-12-07）：CI 与 `run_all_tests.sh` 的
-cargo 门为 `cargo test --workspace` 全量（ffi/web/
-storage-worker 190 测入门，此前只跑 core+storage）；
-`scripts/verify_gate_hygiene.py` 守密钥通用扫描与
-退役残留段内扫（登记作用域、词边界，禁全域裸词）；
-`tests/l1_manifest.json` 每探针带 `lock_contract`
-（behavior/structure/diag，结构/日志探针不计入行为
-覆盖账），`ios_scenes` 登记 iOS 66 行为景打标
-（release-e2e 17/nightly 39/ondemand 10，真机桥跑；
-I1 editor_session、ios_sync attach_store 景）。
-账见 `docs/reports/refactor_behavior_wa_20261207.md`。
-Phase 3 文本下沉（2026-12-07）：文本规则单源迁
-core 四模块（preview/fmt/export_text/text_rules），
-FFI 33→52 项；行为锁 = core 单测（每函数边界 +
-分叉裁定例）+ ffi `text_sink_ffi_contract`（FFI
-== core）+ checksum 契约表 52 项；双端副本零残留
-由 verify_rustweb §26/§54/§65/§77 与 verify_ios
-[6]/[81]/[222]/[240]/[259] 改判锁守。账见
-`docs/reports/refactor_phase3_text_20261207.md`。
-行为锁 W-c（2026-12-07）：集成面三支入册——搜索
-命中口径 `probe_search_hits`、附件失败面
-`probe_attachment_failures`（均 L2/nightly/behavior），
-桥 relay 行为单测 `bridge/relay/worker.test.mjs`
-（scope 负测全集，CI 跑）；Swift 面 scope 负测待
-iOS 场景补。账见
-`docs/reports/refactor_behavior_wc_20261207.md`。
-Phase 4 消融批（2026-12-07，合流 main ea94001）：
-回收/base64/fnv 纯逻辑单源入 core（fmt 已由
-Phase 3 A3 先行、本批重复实现合流销账），行为表
-随迁 core 单测 + FFI 契约测双跑
-（recycle_ffi_contract）；verify_rustweb §46、ios
-[120] DC120-3/[218] RP218 改判锁 core 定义恰一 +
-端侧门面委托 + 实现零残留（负对照：旧实现形复活
-即红；§65/[222] CF222 以 Phase 3 锁面为准），宿
-主抽段表驱动只余保留登记的 collectRefs/footprint
-与 HomeRows 派生面（FFI 链接桩仅链接缝、不作行为
-证据）。FFI 契约 52→56（回收四函数）。账见
-`docs/reports/refactor_phase4_ablation_20261207.md`。
-Phase 3b A5 任务翻转下沉（2026-12-08）：MD 预览
-任务勾选纯文本翻转单源入 core `md_toggle_task`
-（复用 fence_start/list_marker/task_split 解析原
-语），Web 直调、iOS 经 FFI `mdToggleTaskJson`，
-双端行扫描副本删除；分叉取 core 口径（无空格
-任务计入、有序续项逐项计、围栏缩进/info、$$ 独
-占行、ASCII 数字、引用剥层上限）。行为锁 = core
-单测 `md_toggle_task_*` 四测（裁定例 + 负对照）
-+ ffi `md_toggle_task_ffi_contract` + checksum
-契约表 94 项；接线与零残留由 verify_ios [253]
-RD253-2 改判锁守。
-CI 门禁合并去重（Phase2/W-d，2026-12-07）：同一判据
-在 CI 只跑一处，本地单跑任一门仍全跑。① i18n 深检
-（`scripts/i18n_deep_check.py`）：CI 由 verify_rustweb
-§7 实跑，成功后 workflow 置 `MOMENT_I18N_DEEP_DONE=1`，
-ios_static [9] 只登记结论跳过重复（[9] 其余子检含
-7c 豁免棘轮照跑）；不带开关本地跑任一门深检全跑。
-② 桥清单对账：CI 只跑 ios_static [16]（B16-15 集合
-相等 + 47 件钉、B16-24 分发/scope/哈希/连接器超集），
-`check_manifest_sync.py` 独立步已删（其离线判据为
-[16] 真子集），脚本保留供 `--live` 人工跑；[16] 若
-移出静态段须恢复独立步。两不变量由
-`verify_gate_hygiene.py` 守（顺序/双跑回潮即红）。
-③ Diag 普查三处不合并、登记如下：verify_rustweb §54
-（Web `diag_coverage.manifest` × Web src 锚/检测路径/
-全文件认领）、ios [181] DC181（iOS DiagCoverage 模块
-× 文件/面/探针/锚/判读键双向对账）、ios [211] DD211
-（iOS 决策锚 + MCP 路径逐 token 验真）。§54 与 iOS
-两组语料不交（Web vs Swift）；[181]/[211] 共读
-DiagCoverage 清单但判据维度不同（覆盖有无 vs 决策
-可解释 + 桥侧可达），合并须改 verify_ios.d 且省时
-可忽略，不合。
+分级与覆盖账（deploy 档支数、FFI 契约项数、行为锁
+批次账）以 `tests/l1_manifest.json` 与当期报告为准
+（账见 `docs/reports/v0.9.md` 对应节），本文不另记
+计数账；CI 门禁合并去重口径（同一判据 CI 只跑一处、
+本地单跑仍全跑）由 `scripts/verify_gate_hygiene.py` 守。
 
 静态一致性检查（不起浏览器）：`bash scripts/verify_rustweb.sh`
-——核对五语言包键集一致、样式四模块齐全且拼接顺序
-（tokens→base→editor→panels）、dist 产物齐全、sw.js 版本戳
-与 wasm md5 一致、i18n 占位符跨包一致与僵尸键零容忍
-（第 7 节硬门禁；疑似漏译仅警告）、dist 体积预算门
-（第 8 节，批 13 P-D4）、串行同帧防回归静态锁（第 9 节：
-离页舞台 .editor-stage.leaving 不得含 position:fixed、
-列表渲染分支须以 editor_slot.is_none() 为门）、备份确认
-底表进场无位移静态锁（第 10 节：@keyframes sheetIn 不得
-含 transform、.backup-modal 的 animation 须仍指向
-sheetIn）、根色写入收口静态锁（第 11 节，2026-11-24
-图片页化后改：editor.rs 的 apply_root_bg 只准两处既
-有先行写入点形态——先行值 = effective_bg 直算同值
-落盘，出现计数恰 2 且形态全合；src 全域零残留锁——
-压暗栈/浮层在场派生输入/LBX 打点等已退役符号在任
-一 .rs（含注释）再现即判红）；任一失败以非零码退出。
+——各节守什么以脚本内节题为准（语言包、样式拼接序、
+dist 与版本戳、体积预算、退役残留、呈现静态锁等），
+本文不复述节内容；任一失败以非零码退出。
 
 ### 场景分流（日常入口，2026-12-06）
 
@@ -183,33 +93,30 @@ sheetIn）、根色写入收口静态锁（第 11 节，2026-11-24
 | `settings` | 设置/备份页、语言包、诊断页、视觉壳与无障碍 | `smoke-rustweb-settings` / `i18n` / `visual`；`probe_diag_ui`、`a11y`、`tap_targets`、`click_dead`、`secondary_text_aa`、`avatar_button`、`icon_unify` |
 
 
-### 套马与产品分诊（2026-12-06 沉淀，可复用）
+### 套马与产品分诊（案例库）
 
-线上 / `--live` 红项先定性再改码：
+线上 / `--live` 红项的分诊流程（记戳记、同机复现、
+对照定案、处置去向）真源在 `docs/WORKFLOW.md`
+8.13；本节只留常见套马类案例库：
 
-1. **同机本地复现**：用仓内夹具或同一构造步骤在本机复现；仅线上
-   偶发先查就绪门与环境。
-2. **对照产品口径**：打开 DESIGN / 既有 AL 规则（如 AL-5 焦点转移即提交
-   （2026-12-07 改判）、双态回车分工）。产品行为符合定案 → 改断言（套马）；
-   不符合 → 改产品并补探针。
-3. **常见套马类**：
-   - UI 类名漂移（设置语言行 `.set-row` → `.list-item`；诊断页
-     旧「复制全部 / 刷新 / 清空」→ 现行日志卡 +「导出」）。
-   - 双态下 Enter 会拆段：构造多行代码/列表应用 `Shift+Enter`
-     软换行同进一段再提交，或按双态断言改期望。
-   - 游程宿主下 `activeElement` 无 `data-bid`：跨块方向键断言
-     改读选区 / 块 `bid`，勿读焦点节点属性。
-4. **导出 MIME**：无类型 Blob 经 fetch 后可能报 `text/plain`；
-   嗅探须覆盖空类型、`octet-stream` 与 `text/plain`，否则 HTML
-   内嵌图会写成 `data:text/plain;base64`。
-5. **改断言必注血统**：在探针旁注释写清「产品未变 / 何口径 /
-   何提交」，避免下一轮再当回归。
+- **UI 类名漂移**：设置语言行 `.set-row` → `.list-item`；
+  诊断页旧「复制全部 / 刷新 / 清空」→ 现行日志卡 +「导出」。
+- **双态下 Enter 会拆段**：构造多行代码/列表应用
+  `Shift+Enter` 软换行同进一段再提交，或按双态断言改期望。
+- **游程宿主下 `activeElement` 无 `data-bid`**：跨块方向键
+  断言改读选区 / 块 `bid`，勿读焦点节点属性。
+- **导出 MIME**：无类型 Blob 经 fetch 后可能报
+  `text/plain`；嗅探须覆盖空类型、`octet-stream` 与
+  `text/plain`，否则 HTML 内嵌图会写成
+  `data:text/plain;base64`。
+- **改断言必注血统**：在探针旁注释写清「产品未变 /
+  何口径 / 何提交」，避免下一轮再当回归。
 
 ## 一、回归矩阵
 
 | 页面 / 模块 | 覆盖点 | 脚本 |
 |---|---|---|
-| 核心库（core/storage） | 备份 ZIP 双向互通、导入全量替换、FTS 搜索、HTML 桥、MathML 公式渲染；测试体系 T-1+T-3（2026-11-25 落地）：默认门禁 = 程序化原生夹具（core/tests/native_fixture.rs 全块类型往返 + 迁移通道不动点；storage/tests/native_pipeline.rs 全链 + 再导入替换语义）+ 仓库内脱敏样本迁移语料（core/tests/fixtures/sample_*.json，roundtrip.rs 迁移等价口径，来源与脱敏口径见 fixtures/README.md）；仓库外验收样本（moment-zip-acceptance/，MOMENT_ZIP_ACCEPTANCE_DIR 可覆盖）降为可选外检 T-2，缺失跳过不判红 | `cargo test`（全量） |
+| 核心库（core/storage） | 备份 ZIP 双向互通、导入全量替换、FTS 搜索、HTML 桥、MathML 公式渲染；测试体系 T-1+T-3（2026-11-25 落地）：默认门禁 = 程序化原生夹具（core/tests/native_fixture.rs 全块类型往返 + 迁移通道不动点；storage/tests/native_pipeline.rs 全链 + 再导入替换语义）+ 仓库内脱敏样本迁移语料（core/tests/fixtures/sample_*.json，roundtrip.rs 迁移等价口径，来源与脱敏口径见 §三「迁移语料夹具」）；仓库外验收样本（moment-zip-acceptance/，MOMENT_ZIP_ACCEPTANCE_DIR 可覆盖）降为可选外检 T-2，缺失跳过不判红 | `cargo test`（全量） |
 | 列表页 | 日期分组（置顶/今天/昨天/7天/30天/月/年）、卡面标签胶囊（呈现剥 #，扫描值仍带 #）、图片卡封面、子组折叠（展开 N 条=总数）、滑动置顶/删除 | smoke-rustweb-list |
 | 列表页（数据闭环） | 播种、导入仓内构造夹具 `tests/fixtures/web-smoke.zip`（确认弹窗；`make_web_smoke_fixture.py` 生成；封面样例/检索样例）、详情图 naturalWidth=64、搜索「鹭江」收窄、刷新持久、导出 ZIP 4 条目；仓库外 `real_backup.zip` 仍为可选外检 T-2 | smoke-rustweb（W1） |
 | 编辑器（基础） | 输入、回车分块、斜杠 22 命令面板、转待办、圆形勾选、返回/重开/刷新三段持久 | smoke-rustweb-w2 |
@@ -262,12 +169,12 @@ sheetIn）、根色写入收口静态锁（第 11 节，2026-11-24
 | 斜杠锚定与键盘删块（专用探针） | 面板贴调用光标（下置间距 10、动态限高不溢出视口底、底部翻转带）、窗滚与独立双栏栏内滚动跟随重锚、链接表单在选区离开调用块时锚点保持；键盘删块不变量：选中卡 Backspace/Delete 不删、非空块块首退格邻卡至多选中、空段退格删空段+选中卡、音乐胶囊段首退格只移焦点不删、选区作用域为焦点游程（D-3/W 口径：Ctrl+A/拖选归浏览器原生、原子块隔开的段落互不跨越，K5a 跨卡拖选钳于本段、K5b 三游程 Ctrl+A 只清本段且删空段落盘为空文本不带占位换行）；K5c–K5f 守相邻段同游程全选删除/覆打并成一段、游程外首/尾原子（首图、尾图+尾随段、首尾图、尾视频）原位保留（2026-12-07 known-red 定因改判，旧全文选区期望为虚拟选区引擎时代口径，见 impl_web_editor_text_run_s4_20261205）；文本合并与 MD 源段合并基线不变 | probe_slash_anchor |
 | 键盘避让与几何落定补推（专用探针） | 覆盖式键盘（假 vv 缩高、innerHeight 不变）真点按：点尾行/文末行键盘升起后光标行底距 vv 底 ≥12、续打与回车建行跟随、可见时不抢滚、键盘收起清 --mn-kb-h、面面板贴 vv 带内且 Esc 关闭、横屏同口径；几何落定（fix_web_geom_settle_reveal）：键盘在位时上方真 img 异步定高后 geom-settle 补推恢复 gap≥12 且 Diag 落 geom-settle 决策行，手动滚走（滚轮手势+上滚）后长高不强拉回（skip reason=user-scrolled 行）、续打恢复跟随；MN_NEG_GEOM=1 摘 geom-settle 触发调用复红（gap<0）作负对照；dist 模式真应用同序列 + 上方段长高补推。守的回归：vv 带判界单源、--mn-kb-h 底距、内容几何变化后补推触发面、手势手动守卫、滚动量向外取整恒达 12 边距 | probe_keyboard_caret_visibility |
 | 斜杠非卡片 20 项全链（专用探针，任务19 2026-12-09） | core slash_spec group0 全项真按键两轮：空段打 / 选插入（插入态/种子选区/标签即时蓝/编辑框缩至文本宽、待办整宽）→单行输入→回车（列表续项+空项提交、围栏/公式续行+空行提交、余整块提交）→渲染样式→点击渲染进编辑（焦点/源码）→追加单行→提交渲染→再点进编辑→多行（续项/围栏续行/Shift+Enter 软换行，标题单行与分割线无编辑态 N/A）→完成渲染；待办圆框勾选 done 翻转与还原、行内选区无菜单栏负对照同锁。标题点击进编辑缺陷归任务18：探针记 KNOWN-DEFECT 不判红、修复后自动走满硬断言 | probe_slash_e2e |
-| 斜杠 20 项+卡片多设备适配（专用探针，任务22 2026-12-09） | 真按键构造混排样本（长中文/长英文单词/长URL/多行）单篇+卡片夹具，同页 resize 扫 344 折叠/360/393 手机/768/884 折叠展开/820/1024 平板/1280/1440 PC/1920/2560 超大屏 flow 与独立双栏 768–2560 八档：页面横溢、逐元素越栏、块级 scrollWidth 溢出（pre/math/table 内滚只验本体入栏；行尾空格悬挂非裁字、改判非空白字形越界）、块间重叠、双栏等宽、待办几何（圆22/槽44/文起点62）、编辑框 fit-content（短标题收缩/待办整宽=渲染行宽/标题编辑渲染字号一致）、斜杠面板入视口与行无横溢、长行内公式渲染入栏（内滚设计面）。卡片只验呈现入栏（判定/编辑冻结）；满宽评估归任务21 不重复。实测 19 档 854 断言 ALL PASS（报告 docs/reports/slash_multidevice_web_20261209.md） | probe_slash_multidevice |
+| 斜杠 20 项+卡片多设备适配（专用探针，任务22 2026-12-09） | 真按键构造混排样本（长中文/长英文单词/长URL/多行）单篇+卡片夹具，同页 resize 扫 344 折叠/360/393 手机/768/884 折叠展开/820/1024 平板/1280/1440 PC/1920/2560 超大屏 flow 与独立双栏 768–2560 八档：页面横溢、逐元素越栏、块级 scrollWidth 溢出（pre/math/table 内滚只验本体入栏；行尾空格悬挂非裁字、改判非空白字形越界）、块间重叠、双栏等宽、待办几何（圆22/槽44/文起点62）、编辑框 fit-content（短标题收缩/待办整宽=渲染行宽/标题编辑渲染字号一致）、斜杠面板入视口与行无横溢、长行内公式渲染入栏（内滚设计面）。卡片只验呈现入栏（判定/编辑冻结）；满宽评估归任务21 不重复。实测 19 档 854 断言 ALL PASS（报告 docs/reports/v0.9.md） | probe_slash_multidevice |
 | 种子占位文五语实跑（专用探针） | 六串走键（[199]/[200]）的 Web 可执行覆盖：五语逐语言经 moment_lang 偏好 + 包缓存落定后从列表点开夹具篇（桥按已应用语言注入 __mnSeedInline/__mnSeedLink，先断言注入值 == 包解析值），真跑斜杠命令读回落盘对账——bold 无选区落字面 **editor.inline_seed**（Web 段落规范落盘为 MD 字面、与 highlight 的 ==editor.inline_seed== 同构；原生侧为带 bold 标记的 run）、link 表单提交落 [editor.link_seed](url)、imgTextCard/imageTextRow 块型 + text == media.imgtext_seed/media.imgtext_row_seed；期望值自 rust/apps/web/lang 五包直读、不转抄；callout/list 两串 Web 写点由 ops.rs cargo 测（true_form_callout_sets_note_and_strips_source / true_form_list_splits_per_line）守、不在本探针面；原生侧覆盖见 verify_ios [203] 与桥场景 seed_placeholder_roundtrip | probe_seed_placeholder |
-| 根色压暗跟随（专用探针） | 备份确认模态打开（2026-11-23 用户裁定 C：撤 0.28 压暗对齐原版透明遮罩，scrim 改 transparent、DimLayer 注册注销；旧口径为根色压成 #aeaeb2 / html rgb(174,174,178)、Diag dim push/pop 各 +1）：根色不改写（变量未设、html 仍 rgb(242,242,247)）、scrim 计算背景 rgba(0,0,0,0)、采样像素 rgb(242,242,247)、Diag 无 dim push/pop backup-modal；关闭后根色仍未设。编辑页图片页（2026-11-24 由浮层改独立页面）：点图进页后根色为根页面色（未设/rgb(242,242,247)）、与编辑 base 脱钩、返回后恢复编辑 base、全程无 dim push/pop（压暗栈已整删、恒缺席）；浮层时代口径（根色保持编辑 base 不压暗、0.88 遮罩）已退役。rider：图片卡左滑开启态点按无操作（保持 -168、不打开、Diag 记 noop）、右滑收起后点按打开正常。判据边界：无头只断言网页层量（CSS 变量与 html 计算背景），iOS 视口外 chrome 带区本身测不到、终判待真机。2026-11-23 灯箱截图定案补记：状态栏带因子律 = M2（带 = 根色 ×(1−α)；α0.28 → ×0.72 实测 rgb(125,124,129)、α0.88 → ×0.12 预测 ≈4 实测 ≈0，M1 固定 0.72 预测 ≈22 排除），浏览器侧处理、无应用杠杆，量级为灯箱态页面 30 vs 带 ≈0–4；底部带 = 根色精确（备份态实测），灯箱态底区被浏览器工具栏 chrome 占据、纯带色不可分离。浮层几何沿革（inset:0 收口等）已随页化退役；背景滚动锁（桥内三路拦截 + CSS 兜底）同批整删——图片页是普通页面、自身可滚，探针 ⑨ 段（滚动锁判据）随之删除；⑥ 段离页窗口断言（2026-11-23 白带根治终版口径，2026-11-24 改走图片页）：图片页返回后再离页回列表，离页层在场期间根色恒为编辑 base #FAFAFA（10ms 页内采样），提交帧后回落列表默认、全程无 dim push/pop；此「窗口恒编辑值」与曾被回退的同名断言成因不同——彼时状态已提交列表、靠派生加离页特例凑出（用户裁定补丁），现时是 Nav 提交点后移（窗口内当前页仍为编辑器）的直接结果，派生输入无离页特例，分界见 main.rs 派生注与本表过渡行登记；离页后 CENSUS 全 imgp=0（图片页无残留）。⑧⑨⑩ 三段（浮层安全区 padding 公式/滚动锁/LBX 派生快照与普查）已随浮层退役整段删除，LBX 打点退役改 IMGPAGE 进出打点；图片页专项判据由 probe_lightbox_page 守（标题==文件名、fit 适配渲染（2026-11-24 14:05 改判：大图 contain 缩小/小图不放大/区内居中/首屏完整可见不滚动）、返回保滚动位、根色与其它页同值且返回恢复编辑值），见下行；真机终判点改为图片页页头位置/标题与大图 fit 呈现。第七轮链尾部署登记（2026-11-24）：生产构建 **eb09ed0e08**（wasm 3694373 B、md5 eb09ed0e082aa18885d0d129fac4996c），含批 11 五笔（5695852/371cf43/c34d534/8531bf2/5404a6a）、封面统一派生两笔（3ad82d4/c1fac9b）、图片预留几何四笔（03e8ea5/62210b8/12c31c6/b9f6af4）、批 12 八笔（d128224/345935f/cf82ab1/19f073b/d49f2e9/29fbe7d/aa00813/09959fa）、桌面鼠标左滑两笔（d493fef/ceb43f5），及链尾续行两笔——封面 IMG 原生拖拽劫持鼠标左滑修复（c01bba7：.img-cover 两渲染点 CoverImg/Url 直出加 draggable=false，本探针 ③ 即其锁：链尾首跑 ③ 红、定因为封面派生后压点元素成真实 IMG、鼠标拖动触发原生 dragstart+pointercancel 劫持行左滑手势，修复后 ③ 原样转绿、属性单独即足未加 CSS）与探针治理（46990c3：smoke-rustweb-editor2/probe_card_menu/probe_lift_surface/probe_slash_anchor/probe_drag_sort 五支 setup 预置 localStorage mynote_hint_editor_v1=1，抵批 12 P-U1 首次手势提示条对全新 profile 底部目标的遮挡，判据一字未动）；本地门禁 cargo test --workspace 139 项 + verify_rustweb 全过；box 测试树（8096）同步 tar md5 两侧逐字一致、解压后 wasm md5 对账一致，全量冒烟 15/15 + 探针 30/30 全绿（BATCH_FAIL=0）；部署三件套完成，verify_live **LIVE == ARCHIVE**（首跑 sw.js 边缘缓存仍旧戳 91554d079d、直查生产域确认新戳后复跑通过）。本轮另按用户拍板注入和风天气 key：归档走干净 dist，部署 staging 副本的 index.html 在 head 内、应用模块脚本前注入 window.__APP_CONFIG__ 定义脚本（key 自 git 历史提交 1798f5e 的 src/app-config.js 在 shell 内提取、只在 shell 变量内流转、未落明文文件与仓库），故线上 index.html 与归档仅此一处脚本差异（verify_live 口径为 sw 戳 + wasm md5、不比 index.html，如实登记）；天气实活（box Chromium 地理 mock 上海坐标、显式走 box 本机代理）：生产页新建卡天气行真实渲染「10° 上海黄浦 晴」，和风 /v7/weather/now 与 /geo/v2/city/lookup 双接口均 200，Diag 落 WEATHER fetched 结果行。点击死亡故障定因链尾部署登记（2026-11-24 晚）：生产构建 **57f59539a3**（wasm 3774658 B、md5 57f59539a372df2af57185aabe5d44cf），应用代码基线 = 894437b + c9258a8（B 组 + SW 更新提示 + 救援层 + 去兼容第四/五步 + panic 取证钩 + probe_click_dead 转正；其后 37f52ed 仅探针文件、不影响构建产物）。故障定因：elem_3326/3330 静态映射止于 bindgen 泛型 trampoline（Closure<dyn FnMut(Externref) -> Result<(), JsValue>>，JsFuture 回调族，函数体为共享 externref shim、无符号可再分）；box WebKit 复现矩阵（新鲜深/浅、升级深/浅、旧构建真实落盘种子 JSON 的持久加载 + D3 迁移、深色）均未复现，桌面 JSC 与真机 iOS 27 JSC 版本差为剩余嫌疑面——改走取证路线：diag::install_panic_hook 于 main() 最先安装，panic 在 abort 前同步直写 localStorage 两处（专用键 mynote_panic_v1 于下次启动 drain 成 PANIC 行、Diag 键当场追加一行供救援导出即刻可见），下次真机启动即二选一定性（有 PANIC 行 = Rust panic 本体且出处为记录的 file:line:col；无记录而 ERR 仍现 = 已 drop 闭包的 bindgen 桩被迟发调用）。probe_click_dead 转正（WebKit + iPhone 视口/UA + 深色 + 同源种子页预置旧形态持久数据、断言 loaded persisted/MIGRATE/EDIT enter/无 trap 无 PANIC）box 实跑 ALL PASS；probe_slash_anchor K3 旧断言（退格后选中画廊）系 B-3 定案前的期望、B-3 后三连红而旧构建 eb09 全过，定性期望过期并改判（光标越原子块落更早文本块 + 不选中），改判后 ALL PASS；本地门禁 cargo test + verify_rustweb 全过；box 全量冒烟 15/15 + 探针 32/33——probe_sw_update 一支被 box 环境阻断（如实登记）：同场景调试下旧构建 eb09 亦现 ERR_EMPTY_RESPONSE 与页面目标关闭、box 静态服务当日多次被会话层回收，其所守 index.html 更新脚本与 sw.js 自通过轮次（133a780）后未变，待 box 环境恢复复跑补验。复跑补记（2026-11-24 晚）：box 已恢复在线（state running、负载低），以归档 57f59539a3 dist 逐文件 md5 对账同步 box 测试树后单跑 probe_sw_update 两次、并以同探针同法跑 7cc10b87d8 对照（归档包 md5 对账一致）一次：两构建均止于同一处——场景 A 前六项全过（首装无提示、首装查更新不误报、首装无暂存、换代后提示出现、zh-CN 文案、shown 事件暂存 ver=本代），点「点击更新」后重载观察 waitForFunction 30s 超时（probe_sw_update.mjs:134），其后断言无从执行。独立诊断（同 profile 第二页同源观察）：重载实际发生且新版应用已启动（Diag 落 WEATHER 行）、新开页在新 SW 下正常出列表（7 卡）、新代缓存 mynote-rustweb-<ver> 已接管、SW registration activated 无 waiting——产品侧终态可达；卡死的是被重载页在 box 无头 Chromium（headless shell 1255）下的渲染进程（evaluate 与截图 50s+ 无响应、无 crash 事件），同构建同探针在其功能落地轮（133a780）曾全过、真机侧该重载路径亦已实活（19:16 用户点更新后应用重启并落 SWUPD update clicked 行）。另更正：eb09ed0e08 不含本功能（其 index.html 无 mn-swupd 标记），此前「同场景旧构建 eb09 亦同症」的对照不成立、就此作废，本次 eb09 对照跑亦如期止于提示出现步（功能缺席、无判读价值）。定性维持 box/harness 环境阻断，待复跑状态不变。部署 staging 同第七轮口径注入和风 key（git 1798f5e shell 内提取、只在 shell 内流转），verify_live **LIVE == ARCHIVE**。加载失败故障根治链尾部署登记（2026-11-24 晚）：生产构建 **8ab136ea7c**（wasm 3774920 B、md5 8ab136ea7ce65fb6cbbe8eec55c451db），基线 = a5e42dc（加载修复 d533a40 + probe_load_stock 转正 2bd3322 + 救援面板底色改判三笔 87ab1fe/45d0517/a5e42dc + sw_update 复跑补记 044e63b，其下为 57f 全量）。故障根因（真机诊断 proven）：57f 首启 Diag 落 `persisted memos_json parse err: invalid type: integer 1795494731533, expected a string` → load-error 态，报错值 = demo_exhibit 的 createdAt（种子 now、文档序首个旧形整数）；成因链 = D3 一次性迁移的完成标记在归一函数内同步置位、归一写回是其后独立的异步 save_memos，真机 18:18 首启归一（millis_ts=6）后写回被同秒 wasm trap 打断（该会话有 MIGRATE 行、无 persisted state applied），标记已落、盘上存量仍含 6 个毫秒时间戳，单形化构建见标记跳过归一、直接严格解析未归一存量即整库判死。box 复现：旧构建真实落盘 memos_json 原文（fixtures/stock_oldform_persisted.json，6 篇、数字 id×1、毫秒时间戳×12）+ 预置标记，对 57f 构建实跑出同型 parse err 与 load-error 页面（报错值为夹具文档序首个旧形整数），机制同构。根治（d533a40）：run_stock_migration 去掉标记闸门与标记写入（STOCK_MIG_KEY 整删），每次加载都先经 core::migrate 通道归一（validate-then-swap 不变）后严格解析；归一幂等——已归一存量命中为零、不写回、不落 Diag，仅真有变更时记 MIGRATE 行并收敛写回；校验失败仍对原文严格解析，真损坏走既有失败态；覆盖整类旧形值（数字 id/毫秒时间戳，与标记状态、localStorage 可用性无关）。probe_load_stock 转正（判据见下行）box 实跑 ALL PASS（16 项）；探针治理两点如实记：初版 boot2 分段用 Diag 数组下标偏移、环形存储旋转致 boot1 的 MIGRATE 行切入本段误红，改按最后一个 APP start 切分；初版 tap 选择器命中列表新建行（Diag row new tap 为证、顺带实证当前构建新建备忘写规范字符串形），改按标题文本锁定夹具卡并核 EDIT open 身份。本地门禁 cargo test --workspace 151 项 + verify_rustweb 全过；box 全量冒烟 15/15 + 探针 33/34：probe_img_reserve 首跑因 8117 基线对照服务被 box 会话回收连接拒绝、补起双服务后单跑 ALL PASS（17 项，与第七轮同型环境面）；probe_sw_update 仍止于重载观察步（waitForFunction 30s 超时 @:134，与 57f/7cc 对照同型、定性维持 box/harness 环境阻断，本轮其新版戳 shown 事件暂存正常）。全量过程两起 box 环境事故如实记：runner 首跑误用本机布局 serve 路径致 8096 未起、全套件假红（自带服务的 probe_load_stock/probe_click_dead 不受影响通过），改树内 tools/serve_headers.py 后重跑；第二段 runner 进程被 box 会话层无声回收（31 绿零红时中断），拆段续跑补齐。部署 staging 同口径注入和风 key（git 1798f5e shell 内提取、只验长度与 md5 指纹 63f146dc、staging 用后销毁），verify_live **LIVE == ARCHIVE**；生产实活（box Chromium 经本机代理开生产域）：新版干净启动（种子路径、无 parse err）、window.__APP_CONFIG__ 在位、WEATHER 链已执行（box 无 GPS 且代理出口 IP 定位本次失败、落 locate failed，真机定位口径不变）。trap 判读仍悬置：本次真机导出无 PANIC 无 ERR（加载失败发生在 trap 点之前），新版上线后若再冻屏仍按 PANIC 行有无二选一定性。probe_sw_update 关单补记（2026-11-24 晚）：观察法变更——点击后不再在被重载页 waitForFunction 等重载完成（两构建同止步定性维持：被重载页渲染进程在 box 无头 Chromium 下无响应、产品终态在同 profile 第二页完全可达；eb09 对照作废维持），改同 context 第二页核验终态：新 SW activated 无 waiting 且 controller 在场、缓存含新代且不含旧代、应用在新 SW 下启动到列表、Diag SWUPD shown+clicked 两行（暂存 drain 在任一新启动发生、行落盘后与具体页面无关）、第二页不重弹；点击前段（首装无提示/首装查更新不误报/无暂存/换代后提示出现/文案/shown 暂存）原页原法一条未动，旧断言逐条映射见 probe_sw_update.mjs 内注释。以归档 8ab136ea7c dist 逐文件 md5 对账同步 box（21/21 一致）后正跑 ALL PASS（15 项，A2 缓存实测仅 mynote-rustweb-8ab136ea7c）；坏变体自检（临时副本 index.html 把点击暂存改 stage('clicked-off')、归档未碰）如期判红且仅红于 A2 clicked 行断言（FAILURES: 1、exit 1），新观察法非恒绿得证——「待 box 环境恢复复跑」条目关单。启动 trap 根治链尾部署登记（2026-11-24 晚）：生产构建 **bf7b0f9648**（wasm 3775130 B、md5 bf7b0f9648216aa0c38146704686af5e），基线 = 9164a53（trap 根治 0636793 + 提示条 toast 收敛三笔 c59b142/9b1bd48/73d440d + probe_click_dead 口径修正三笔 ab204b5/786ba26/9164a53）。定因（proven）：列表按 updatedAt 排序、分组标签按 createdAt 派生，build_groups 旧实现只并入末组（连续成组）——任一备忘被编辑过，两序分叉即让同一标签在序列中复现，产出两个同标签分组；列表以 g-{label} 为键控 key，兄弟键重复违反 Dioxus 键控 diff 的键唯一不变量。真机 PANIC `invalid key @ dioxus-core-0.7.10/src/diff/mod.rs:44:15` 语义 = get_mounted_dyn_node 对 mounts slab 空位槽索引（某 VNode 的 mount 已被移除、其动态子节点仍被 diff），diff 损坏后渲染楔死（row open 有 Diag、EDIT enter 永不出现）且 apply 任务死于写回前——D3 迁移每启重跑不收敛与点击死亡同根。box 复现：相对时间戳 + book/music 的 updatedAt 顶到当前（健康期编辑保存形态）构造出标签序列 今天/过去7天/过去30天/过去7天，debug-assertions 构建 WebKit 3/3 触发 trap（呈 bindgen 桩形态、panic 钩无记录，与真机 panic 本体为同一 diff 损坏的两种呈现）；面包屑插桩定位致命渲染的分组序列即此复现形；单变量对照（仅组内重排/仅组序变/仅文本变）均不触发。根治（0636793）：build_groups 改按标签查找归并——每标签至多一组、键唯一由构造保证，标签单调时输出与旧实现逐项一致；连带 diag drain_panic_log 剥存储行自带前缀、消除 PANIC 套 PANIC 嵌套回声。全仓 key 审计：余键控点均为身份键（memo.id/block.id/sid）或索引后缀键，无同型隐患。第二 PANIC 定性：约 21:31:19 的 `Must be called from inside a Dioxus runtime.` 与 elem_3341/3011 not-a-function 同秒同会话，属 SW 更新切换瞬间的混版形态（旧 wasm 与新 glue 函数表错位），与主 panic 独立、稳态不复现，不修。探针转正：probe_click_dead 夹具改真机触发形态并补断言（无 PANIC/ERR 行、「过去7天」分组头恰一个、五卡逐篇核标题、boot2 无 MIGRATE 收敛），对修复前构建阴性对照如期判红（trap/applied/EDIT/收敛四处）；probe_load_stock 补无 PANIC/ERR 与 panic 键为空断言；卡数口径三易（类名→.list-group 后代→.swipe-wrapper 均误计同壳的「新建笔记」行，终以文本排除 + 逐篇核标题定案）。本地门禁 cargo test --workspace 全过 + verify_rustweb 全过；box 全量冒烟 15/15 + 探针 37/37 逐套件 PASS（run_all 三跑均被 box 环境事故打断、拆段补齐如实记：工具链丢失重装 rustup + wasm-bindgen 0.2.130、测试树缺 workspace 骨架全量同步、8096/8117 服务多次被会话层回收后补起、runner 进程树被回收、storage pipeline 一测因 box $HOME/.tmp 缺失假红建目录后过、probe_img_reserve 基线须为 91554d079d 而非 8ab——8ab 已含预留机制对照不成立）。部署 staging 同口径注入和风 key（git 1798f5e shell 内提取、只验长度与 md5 指纹 63f146dc、线上单处核验一致），verify_live **LIVE == ARCHIVE**。真机终判待用户开应用：点按恢复 + Diag 无 PANIC/ERR + MIGRATE 不再每启重跑。三线合流链尾部署登记（2026-11-25）：生产构建 **95e831830d**（wasm 3868039 B、md5 95e831830d8322adb84f1af190314df2），基线 = 0884a0a，含批 14 结构整理（P-D5 四步拆分 editor.rs 模型/ops 组 + bridge.rs 内嵌 JS 抽 src/editor/js/editor.js、A-7 令牌单一出处、A-3 登记）、callout 改名（kind/variant→calloutType，通道侧 normalize_callout + ZIP 级锁）、§2.2 模型类型化余部（迁移通道 layout/字段类型归一计 fields_normalized/layout_normalized、core 模型 extra 透传退役、web 消费面类型口径；保留透传仅 avatars）、测试体系 T-1+T-3（原生夹具默认门禁 + 脱敏样本迁移语料，见核心库行）、手势提示条去阴影（2ae1984，真机定案：box-shadow 晕在浅色页底漫成渐变灰带、洗淡条周正文，与 toast 无阴影同口径，verify §13(vi) 静态锁）。链尾两小项：verify 新增第 14 节桥 JS 语法门（editor.js 经 include_str 装载、cargo 不拦语法，以 node --check 为门，node 不在 PATH 时跳过不判红，e99c431）；MIGRATE 摘要断言同步（0884a0a）——摘要新增计数字段（callout_move/callout_clear、fields_norm/layout_norm、mform/mdrop/mfield）后，probe_load_stock/probe_click_dead 改按键存在性/关键键值断言（parseSummary + MIGRATE_KEYS 全键在场、不锁全串与键序），实质判据不变（boot2 无 MIGRATE、num_id/millis 归一覆盖面、收敛写回）。本地门禁 cargo test --workspace 165 项全过 + verify_rustweb ALL PASS（含新 JS 门实跑通过）；box 全量冒烟 15/15 + 探针 35/35 逐套件 PASS（dist 分片上传 md5 对账一致、wasm 与本地构建逐字一致；过程环境面如实记：p1 段中途 8096/8117 静态服务被 box 会话回收、五探针 ERR_CONNECTION_REFUSED 假红，补起双服务后五支原样复跑全过；smoke-rustweb-gaps 本就不输出 ERRORS 行、21 项全 ✓ 退出 0，按 run_all 原判据为 PASS）。部署 staging 同口径注入和风 key（git 1798f5e shell 内提取、只验长度与 md5 指纹 63f146dc、线上单处核验一致、staging 用后销毁），verify_live **LIVE == ARCHIVE**。合流链尾部署登记（2026-11-25）：生产构建 **96893319cc**（wasm 4000093 B、md5 96893319cc96537f65edbe3281a964b2），基线 = 570c77d，含 Diag 页改版（5dc5c22 存储升级：等级维/按天归档/自动删除；227103c 页改版 + 日志视窗页；50a9b11 样式收编；7325721 五包文案；7f834fd 圆角对齐 --radius-28；daea903 自动删除开关命中区外扩）、TitleDock 括号根治（8d511c2，含根因注释）、批 14 三轮拆分合流（24f3aaa/ab70543/570c77d 自 split3-hooks cherry-pick：22 个 hook 按域拆 editor/hooks/，editor.rs 1856→946 行；合后树差核验与 split3 分支恰为 Diag 改版全量 + TitleDock 修复 hunk，TitleDock 调用点在 fab button 闭合之后为兄弟节点、根因注释在位）。本地门禁 cargo test --workspace 165 项全过 + verify_rustweb 14 节 ALL PASS（含 dist 体积门：dist 5471016 B ≤ 预算 5740044、wasm 4000093 B ≤ 4195575）+ warning 零新增（web 27 ≤ 基线 43、core 1 不变）；box 全量（独立树 mynote-merge1、8126 服务、8117 基线对照）冒烟 15/15 + 探针 36/36 逐套件 PASS——三轮拆分时环境红 7 支（blocks/tails/title_geom/bridge_input/canvas_focus/title_dock/avatar_button）本轮全绿、根因已除得证；过程环境面如实记：runner 首启进程组被 box 会话回收（blocks 跑至中途全 ✓ 被截断），改 setsid 脱离会话后整段重跑；自服务四探针（sw_update/rescue/click_dead/load_stock）首跑因同步漏树内 rust/apps/web/dist 路径判红（sw_update 为 ENOENT 明证、余三支同根），box 内补齐该路径（wasm/sw md5 对账一致）后四支原样复跑 ALL PASS，断言一字未动。部署 staging 同口径注入和风 key（git 1798f5e 提取、只验长度与 md5 指纹 63f146dc、线上 index 单处核验在位、staging 用后销毁、归档与仓库保持干净版），verify_live **LIVE == ARCHIVE**。外壳钮按下态 + 救援面板模糊部署登记（2026-11-25）：生产构建 **518f101dcf**（wasm 4000605 B、md5 518f101dcf9a8a1f726d97af878e8f75），基线 = 7e196c6（含 5e9b9db 外壳钮按下态/救援卡滤镜 + 7e196c6 音乐卡骨架脉冲），三项同轮上线：① 外壳钮按下态自带（真机报更新条「点击更新」按下呈方形）：确诊 box 两态量测（Chromium 口径）——应用已挂载态四钮 tap 均为 rgba(0,0,0,0) 但系借应用 base.css 全局 * 规则、外壳单态（拦截应用 JS/wasm）四钮回落 UA 默认 rgba(0,0,0,0.18) 且圆角 0px，救援面板三钮同为 0.18（圆角 14px）；根因 = 外壳钮无自带 tap-highlight/圆角/:active，iOS 侧方形绘制细节量不到、按代码事实 + 真机报告定级 inferred，外壳无自带口径为 proven。根治：两条四钮自带 tap 透明 + 圆角 999px（--radius-999 同值复刻）+ :active 底（动作钮 rgba(0,122,255,0.10) = --fill-accent-10、关闭钮 rgba(127,127,127,0.10) = --fill-hover-strong 同值复刻），面板钮补 tap 透明 + :active opacity 0.75，应用 .undo-toast-btn 以 var 形态同步同口径（§13(v) 对齐源自身同病同治）；② 救援面板卡补玻璃滤镜（用户指示）：卡与确认底表同口径带 backdrop-filter，--glass-overlay-filter 同值复刻六段（基础浅/深 none、玻璃浅 blur(28px) saturate(1.8)/深 saturate(1.35)、@supports-not 与 reduced-transparency 段 none），与底色级联一一对应；verify 第 13 节 (ii) 滤镜锁由「不得带滤镜」反转为逐段对齐、(v) 扩按下态锁，两锁各做负向自检（摘 tap/圆角、改 saturate 至 1.5）如期判红；③ 音乐卡骨架脉冲（7e196c6）：封面区 spinner 退役，封面块与三行骨架按真实布局整体呼吸脉冲（填充在 --border-color 与 --glass-content-border 间过渡），几何不变（封面 2.4/1、三行 75/50/35%）、reduced-motion 停用；box 专项 probe_skeleton_pulse ALL PASS（深/浅色 α 振荡实测、几何 2.400、reduced-motion 停用已验，该线回报）。本地门禁 cargo test --workspace 165 项全过 + verify_rustweb 14 节 ALL PASS；box 专项（独立树 mynote-tapfix、dist 分片 md5 对账全同）probe_sw_update ALL PASS（27 项，含新增场景 D 外壳单态四断言）、probe_rescue ALL PASS（复跑口径：首跑仅 A 状态快照 drain 前捕获一条竞态红——该断言须赶在应用 drain 前捕获纯快照、与本轮改动面无关，同树原样复跑 ALL PASS、新增 B 外壳单态八断言与 C/D 面板滤镜同值断言全绿）；强制重建对照：touch editor.css/blocks.rs 后全量重编 wasm md5 与待部署 dist 逐字一致（518f101dcf…），证 dist 与 HEAD 7e196c6 源码对应。部署 staging 同口径注入和风 key（git 1798f5e 提取、只验长度 32 与 md5 指纹 63f146dc、线上 index 单处核验在位、staging 用后销毁、归档与仓库保持干净版），verify_live **LIVE == ARCHIVE**。可见性注记：外壳钮按下态修复存在于新版 index.html，用户当前所见更新条由旧版 index.html 渲染——须点本次更新进入 518f101dcf 后、再下一次版本更新的提示条起，按下态方为新口径；救援面板模糊同理自本版起生效。SW 更新条端到端自测补记（2026-11-25，用户指定我方自测、不等真机）：probe_sw_update 新增场景 E（常驻）——模拟用户真实一跳：旧代 = 现行 dist 原戳 518f101dcf（与生产同源、dist 三件套 md5 对账一致，其 index.html 即已修口径），新代 = 同源码仅 sw.js VERSION 戳递增（518f101dcfe，造版手法同 A/B/C、不动业务码）；旧代页面首装无提示、递增戳换代后条出现，条本体/文字/动作钮 computed 与同页 toast 逐项同值（同 A/C 口径）；真实条上绝对值断言：动作钮与关闭钮 -webkit-tap-highlight-color 均为 rgba(0,0,0,0)、border-radius 均为 999px；动作钮真实鼠标按压保持时 :active 底 computed = rgba(0,122,255,0.1)、关闭钮 :active 规则在位 = rgba(127,127,127,0.1)（样式表扫描；关闭钮不实压以免关条断链）；松开走完点击更新全链，同 context 第二页核验终态：新 SW activated 无 waiting、缓存仅 mynote-rustweb-518f101dcfe（不含旧代）、Diag SWUPD shown/clicked 两行在场、新代下不重弹。box 独立树 mynote-swupd-e2e 正跑 ALL PASS（43 项 = 原 27 + E/E2 新增 16）；坏变体自检（临时副本 dist 的 index.html 把动作钮圆角 999px 改 8px）如期判红 5 处（含 E 两处半径断言），新断言非恒绿得证。本地门禁 cargo test --workspace 全过 + verify_rustweb 14 节 ALL PASS。定级：Chromium 口径内「computed 口径 + :active 规则/实压底 + 双版跳全链」为 proven；iOS Safari 触摸高亮的实际绘制形状 Chromium 证不了、属 inferred（依据 = computed 口径与 CSS 绘制规则），box 绿不作真机结论；run_all_tests 登记不变（仍同一支 probe_sw_update）。六线合流链尾部署登记（2026-11-25）：生产构建 **4c5449cdaf**（wasm 4092946 B、md5 4c5449cdaf5628aae3524ef8c6702e2d），基线 = b405a54，cherry-pick 合流 9 笔：Editor 实例自有（9b8b02e，渲染查表改打开时交接 + 实例信号、唯一保留例外 = 反向链接读全表）、IDB 分条三笔（6761af8/23ed49b/38c24de：mynote-web v2、memos 店按篇分条、save_backup_delta 全调用点 delta 化、save_all 三店单事务；单篇保存 807,893→20,570 B 约 39 倍）、图标集统一两笔（c120610/b12e1dd，覆盖 callout-icon-svg 同改法不另合：独立 callout 两渲染点 + MD 渲染共三点均 icons::callout_icon_markup 单一出处、五 emoji 字面 web 源码零残留）、音乐卡封面归一（464b3d2）、粘贴胶囊接入统一机制 + 五语文案（319f29c）、首页置顶换使用指南（06a740c，seed_pin_swap 存量一次性互换、原形逐值校验、用户已改不干预）。冲突处置：idb.rs 以分条版为底保留 ceab157 的 quarantine kv 读写（QUARANTINE_KEY/load/save_quarantine 在位、kv 店从不整店 clear 已核）、main.rs 写回改 save_backup_full 且隔离先落盘顺序红线保留、run_all_tests/TESTING 两处列表冲突取并集。雷点复核：TitleDock 仍为 fab button 兄弟节点、根因注释在位；editor/render.rs 双改（MusicInputPill wrap + callout_icon_markup）都在；lang 五包键齐平 verify §8 守。合流抓漏两处并同轮根治：① 图文卡占位漏补 camera SVG（icons 线只剥五包文案前缀、渲染点无图标，probe_batch3 C-14 合流全量抓出）——占位 div 补 span.itc-placeholder-icon（与 gallery 空态同构）+ 全局样式类（无内联样式）；② 分条条目跨写路字节漂移（probe_twocol_flow_span F5 抓出：拆条迁移经 Value 序列化键序与全量/增量 typed 直序列化不同）——idb.rs 新增 memo_entry_raw 经 Value 中转统一三写路字节，字节长度不变（idb_split ① bytes=20570 断言不受影响）。探针治理（断言一字不放宽）：19+ 读回型探针改组装读（open 去版本、backup_meta + memos_order + memos 店组装；setMemosJson 注入同步清分条形态）；probe_batch3 C-14/C-15 的 📷 断言按图标集统一已定案设计更新（SVG 在场 + 文案去 emoji，几何判据未动，C-14 由此暴露上述漏补并已修）；probe_idb_split/probe_icon_unify 补登记 run_all（探针 40→42）并做门禁 argv 适配（BASE 传入时取树内 dist/仓内基线；idb_split ② 同版降级分支 = 快照组装读 + 迁移行首段核、迁移恰一次/深相等/顺序/幂等断言不变，全量旧版口径以 dist-old=518f101dcf 另行实跑过；icon_unify 基线 = 生产 518f101dcf 原探针 base 模式量测 54 点入 fixtures/icon_unify_baseline.json）；probe_music_cover 改自带纯静态服务（见该行注记）。本地门禁 cargo test --workspace 186 项全过（基线 165 + seed_pin 7 + stock_isolation 6 + idb 4 + proxy_img 4）+ verify_rustweb 14 节 ALL PASS + warning 与基线逐值一致（web 27 + core 1、零新增）。box 全量（独立树 mynote-merge2、8171 服务、开跑前 curl 核 served wasm md5 = 本 dist；dist 分片上传逐片 + 整包 md5 对账一致）：冒烟 15/15 + 探针 42/42 全绿——终轮整跑 56/57（music_cover 在统一 COEP 服务下如期假红、改自带服务后同 dist 复跑 ALL PASS），其余红项均已定性并闭环（VersionError×9 组装读适配、EADDRINUSE×4 他线遗留服务清端口、rescue A 快照 drain 竞态原样复跑过、state_resilience 一次红为本轮 8173 端口被自占的碰撞、让出后过）；叠合验收 probe_state_resilience（分条×逐篇隔离组合）与 probe_idb_split 在合并构建双绿。部署 staging 同口径注入和风 key（git 1798f5e 提取、只验长度 32 与 md5 指纹 63f146dc、线上 index 单处核验在位、staging 用后销毁、归档与仓库保持干净版），verify_live **LIVE == ARCHIVE**。真机验收待用户：Diag 改版观感 + 本轮间距/居中修正、救援面板玻璃模糊、音乐卡封面方形归一、粘贴胶囊长按拖动/删除/编辑与新文案、首页置顶互换（存量不满足 seed_pin_swap 原形条件时不自动换、须手动置顶）、图标集各面呈现（toast/空态/手势页/错误徽章/callout）。GitHub 推送未做（等用户凭据文件，本地 main 已领先远端 c9efccd 多笔）。SQLite 阶段三双写对账观察期部署登记（2026-11-25）：生产构建 **144273dc91**（wasm 4170246 B、md5 144273dc911aec021fe8f133561378ad），基线 = sqlite-phase3（自 main 884af07 cherry-pick 阶段一/二 13 笔 + 对齐修正 03ea602 + 实现 a0eec4b）：persist 门面三态后端（idb/dual/sqlite，运行时开关 mynote_backend_v1 + ?backend= 覆盖、默认 dual）、dual 编辑保存 SQLite 主写 + IDB 差量镜像（save_sync 行带 mirror=ok/fail 段、镜像失败不阻塞主写待对账）、冷启逐篇哈希对账（SQLite 为准单向收敛、Diag reconcile ok/drift/fail 行）、硬失败分形态姿态（dual 只读降级 + 常驻横幅、sqlite 阻断提示，两态写路径全拒）、迁移编排对齐分条（组装读入参 + 主线程存量归一/隔离先落盘 + 分条全量收敛镜像、quarantine_json 键不触碰）、导入两段提交分别记行、救援面板后端开关行（只动开关、回滚不需部署）。设计 §5 六项对齐差异逐项销账见 PHASE3_REPORT.md §1。本地门禁 cargo test --workspace 192 项全过 + verify_rustweb 15 节 ALL PASS（默认与 sqlite 两口径各一次）+ warning 与基线逐值一致（web 27 + core 1）。box 演练（独立树 mynote-sqlite-p3、8191 服务、开跑前 curl 核 served wasm md5 = 本 dist）：probe_sqlite_phase3 ALL PASS（38 项：迁移→双写 mirror=ok→对账 ok 302 篇 142–202ms、漂移注入 drift put=1 del=1 收敛、Worker 桩硬失败只读降级 + 编辑被拒 + 撤桩恢复、开关 idb/auto 往返且回 dual 以 drift put=1 收敛 idb 期编辑、导入两段行齐、导入途中杀页 drift put=302 del=1 收敛）；欠账补跑 probe_state_resilience ALL PASS（231 项）、probe_load_stock ALL PASS、probe_idb_split ①② 全过（dual 下写放大同测得 bytes=20196/40.0×）③ 多杀页变体过后探针快速翻页与独占锁释放节拍碰撞判探针耦合（占用面按设计拦截、非应用缺陷）；冒烟 blocks 47 ✓ ERRORS none（阶段二遗留 S3 两项直读断言在双写下转绿、销账）、list/editor2 ERRORS none。测试站 mynote-sqlite-test 同步部署（VERSION 144273dc91 线上核对在位）。部署 staging 同口径注入和风 key（git 1798f5e 提取、只验长度 32 与 md5 指纹 63f146dc、线上 index 单处核验在位、staging 用后销毁、归档干净版），verify_live **LIVE == ARCHIVE**。观察期自本部署起算：退出判据 ≥14 天且 ≥30 次冷启对账全等（或漂移均可解释）、零未解释漂移、零硬失败降级；回滚 = 救援面板「以兼容模式启动（存储）」重启即回 IDB。GitHub 未推送（等用户凭据，sqlite-phase3 分支本地留存）。存储阻断页五项统一/根治部署登记（2026-11-25）：生产构建 **a7698fd18e**（wasm 4177582 B、md5 a7698fd18eb9a0c7528481f9a94b27f7），基线 = main 79910fb（ff95a46 呈现统一+接管根治、084db7d 池分区指纹、79910fb §8 预算续更）：① 根色同源——.storage-blocked 底色改 var(--mn-root-bg, var(--primary-bg))（与 base.css html/body 默认层逐字同式）、摘 backdrop-filter 玻璃，EmptyState 内容不动、安全区 env 口径保留；② 进场对齐 sheetIn 单一口径（250ms 弹簧、仅 opacity、无位移，与确认底表/救援层同口径），消失端即时移除（救援层关闭同为即时 removeChild，无淡出机制可对齐、不新造状态机）；③ 监听代轮询——persist 三标记（OCCUPIED/READONLY/UNAVAILABLE）全置位点收口 set_occupied/set_readonly/set_unavailable → notify_state → 已注册回调推信号，main.rs 500ms 轮询整段删除（sleep_ms(500) 零残留），只读横幅状态同步同入此回路（其玻璃呈现不动）；④ 接管根治（用户真机实证：关正常窗口后无痕页不自动接管、重试无反馈、整页刷新才进）——等待/重试路径先 reset_bridge（terminate 旧 Worker 全新 spawn+install）再试，同实例反复 install 在 WebKit 拿不到已释放句柄为机制归因（inferred）、锁已释放与无痕存储可用为 proven；occupied Diag 行扩 install kind 分类（原文含 sync access handle → lock、余 other、无原文 unknown）+ 失败原文前 160 字，重试按钮加 is-retrying 忙碌态（1.2s 回落、opacity 0.55、pointer-events none）+ :active 0.75（外壳钮同族口径），文案未按 kind 分流（WebKit 锁冲突原文未实证、只落打点）；⑤ 池分区指纹（用户真机实证无痕被正常窗口占用挡住本身为缺陷）——池命名对齐浏览器分区边界：主线程解析 localStorage mynote_pool_v1（Worker 无 localStorage 权、经 init 载荷下传），同分区同指纹同池（独占口径不变）、异分区异池目录（.opfs-sahpool-<fp>，OpfsSAHPoolCfg directory/vfs_name 参数化，默认池路径逐字不变）；键缺失先查 IDB 存量（has_library_data 单键探针）——有存量回退默认池并写回 "default"（观察期现网池不换池不孤儿）、无存量才铸随机指纹（crypto 随机、无设备/账号信息），Diag 记 pool resolved 行（指纹只记哈希前 4 位）；IDB 侧与救援后端开关不动。verify §15 新增静态锁九项（notify 入口/回调注册/轮询零残留/根色表达式/sheetIn/reset_bridge/install kind/指纹键/池目录后缀），§8 sqlite 增量预算 +16KiB（本批主 wasm 较 144273dc91 实测 +7,336 B 归因续更）。本地门禁 cargo test --workspace 192 项全过 + verify_rustweb 15 节 ALL PASS（默认/sqlite 两口径）+ warning 与基线逐值一致（触碰文件零新增，既有 6 条 main.rs warning 仅行号位移、与主树对照同集）。box 验证（独立树 mynote-blockedui、8231 自带服务、开跑前核 served wasm md5 = 本 dist a7698fd1…）：新探针 probe_blocked_ui（tools/sqlite_bench/）ALL PASS——S1 同 context 双页：阻断层 computed background 与 body 根色逐值相等 rgb(242, 242, 247)、backdrop-filter none、animation sheetIn/0.25s、occupied 行 install kind=lock（Chromium 原文实证）、点重试 is-retrying 在场 + 按钮 opacity 0.55 + 1.8s 后回落仍可再点、关第一页接管 close→gone 403–449ms（两跑）；S2 双 context（模拟两分区）：同开互不阻断、池目录互不相同（.opfs-sahpool-9f84…/.opfs-sahpool-187d…）、A 导入标记篇 B 不可见（数据集独立）；S3 存量升级：预置 default 指纹建库 → 删指纹键重开仍 pool resolved: default（两行实证）+ 数据完好、全新分区铸 fp。接管对照（同探针骨架打归档 144273dc91）：旧构建 close→gone 1790ms → 新构建 403–449ms（约 4.4 倍；旧 500ms 轮询下限仅为其组成之一、主导项为旧 2s 等待节拍量化）。回归：probe_sqlite_phase3 ALL PASS（36 项，T1–T5b 全段）；smoke list ERRORS none；smoke blocks 47 ✓ ERRORS none——其 readS3Doc 直读助手为分条改造遗漏的陈旧口径（v1 开库 + memos_json 旧键），旧构建 144273dc91 同点同错对照实证为探针侧缺陷、非本批回归，box 副本已按组装读修（open 去版本 + backup_meta/memos_order/memos 组装、断言未动），仓库外资产待主线同步。box WebKit 取证（如实记）：阻断层渲染在场、occupied 行落 kind=other（Playwright 桌面 WebKit 的 OPFS 在取目录句柄步失败、非锁冲突、分类器未误报），该环境 SAHPool 不可用、接管不可测——iOS 口径仍以真机为准（阶段三门禁已真机通过），WebKit 锁冲突错误原文待真机 Diag 回传后定签名。部署 staging 同口径注入和风 key（git 1798f5e 提取、只验长度 32 与 md5 指纹 63f146dc、staging 用后销毁、归档干净版），verify_live **LIVE == ARCHIVE**（首跑 sw.js 边缘缓存旧戳、75s 后复跑通过）。真机复验待用户：关正常窗口后无痕页应自动进入（item 4 终判）、无痕与正常窗口同开互不阻断（item 5 终判）。GitHub 未推送（等用户凭据，本地 main = 79910fb）。彩云兜底合流部署登记（2026-11-25）：生产构建 **3a0665fb96**（wasm 4183634 B、md5 3a0665fb963f09c3aec8d483c1967427），基线 = main 4d92e2c（weather-caiyun 分支 2ab3338 cherry-pick 合入、单文件 weather.rs、main 自 4fb17a9 对该文件零改动、干净合入）：和风链失败点（请求失败/code 非 200/now 缺失）统一落彩云 v2.6 JSONP 兜底（单体 Moments.html 06585de 规格行为等价移植：MYCALLBACK 剥离、status ok 校验、skycon 22 项映射逐值移植、realtime.temperature 以 JS Math.round 语义取整、成功同写 weather_cache），Diag 来源打点 fetched provider=qweather / provider=caiyun-fallback、双失败 provider=fail。本地门禁 cargo test --workspace 197 项全过（基线 192 + 彩云单测 5）+ verify_rustweb 15 节 ALL PASS（默认/sqlite 两口径各一次）+ warning 零新增（触碰文件 weather.rs 零 warning）。box 抽验（独立树 mynote-caiyun-deploy、8231 自带服务、开跑前核 served wasm md5 = 本 dist；过程环境面如实记：首用 8123 被他线遗留服务占用致 HTTP wasm md5 与磁盘不符、换 8231 后一致；首跑探针未给 localhost 设 proxy bypass 致本地文档经代理取回异常、key 长度读 0，加 bypass 后正常）：注入双 key 长度实测 qweather=32/caiyun=16、Diag `WEATHER fetched provider=qweather 4° Cook CountyChicago Cloudy`、天气 UI 同值渲染。部署 staging 注入**双 key**（同一个 window.__APP_CONFIG__ 脚本块并列两键、head 内应用模块脚本前：和风自 git 历史 1798f5e 的 src/app-config.js 在 shell 内提取、只验长度 32 与 md5 指纹 63f146dc；彩云自 blob 02f9413e599ee1ad5cd3d02bb6d1fddf0bfba7e9 的 cyKey 在 shell 内提取、只验长度 16 与 md5 指纹 c0716145；两值绝未打印、未进仓库/归档），线上 index 单处核验双 key 长度/指纹与注入值逐一一致，staging 与 box 含 key 副本部署后销毁、归档走干净 dist，verify_live **LIVE == ARCHIVE**（首跑通过、无旧戳）。注记：彩云免费额度此前实测已耗尽（HTTP 429 'API quota is exhausted'、key 有效），兜底真实出数待额度恢复后由真机 Diag provider=caiyun-fallback 行验证；和风主链不受影响。GitHub 未推送（等用户凭据，本地 main = 4d92e2c）。无痕被挡根治部署登记（2026-11-25）：生产构建 **ffdc0845e2**（wasm 4199581 B、md5 ffdc0845e25a7ac40f2f4c41e9719cb2），基线 = main 3b39419（storage-classify-fix 分支 7d8d208 落码 + 7bd6674 预算续更 + 探针两笔 3545258/3b39419，快进合入）。真机定案（用户 Diag 导出 proven）：Safari 无痕/易失会话 OPFS 被 WebKit 政策性禁用、install 死在第 ① 步 getDirectory（原文 sahpool install failed: An error occurred while getting the directory handle），旧代码把一切 install 失败一律回 occupied、主线程无限等待，遂单独开无痕也被挡、重试永无效；上一批池指纹的跨分区锁泄漏立论同步推翻（隐私与正常模式不共享 OPFS、机制上不成立，指纹机制无害保留）。根治四面：① Worker 结构化分类——cmd_init 按 OpfsSAHError 变体回步位（directory/handle/file/register/unsupported）并提取 DOMException name/message，handle 步才回 occupied、其余步回新 status unavailable，主线程子串匹配分类（install_error_kind）整删、Diag 改记 step/name/msg 结构化字段；② wait_ready 对 Unavailable 立即退出（分类每次 init 尝试重估、Occupied 等待中可转轨）、Occupied 重建节拍退避（250ms×8 后转 5s 一轮）；③ dual 会话 IDB 降级（SESSION_IDB_ONLY 仅会话级、不落盘）：门面全量走 IDB 臂读写 + 常驻横幅（隐私签名 ephemeral 支/一般 session 支、五语新键 storage.ephemeral_banner/storage.session_banner）+ IDB kv 降级标记 session_fallback_ts，冷启 SQLite 恢复且标记新于迁移戳时 replace 式再迁移再直读、完成清标记并记 session fallback recovered 行，reconcile 加降级守卫；sqlite 形态 Unavailable 直接 UNAVAILABLE 阻断；④ 默认池身份根治——Worker 对 pool=default 显式特判（不再当指纹拼 .opfs-sahpool-default 后缀），存量先探后用零再迁移优先：依次探 .opfs-sahpool-default（现网用户当前库）与 crate 默认 .opfs-sahpool（阶段三窗口期库），探法 = 候选池 install→读 has_library/migration_stamp→pause 释放，先探到的有库者即用它、两池皆空才以 crate 默认开新库，Diag 记 pool resolved: default dir=实际目录；池指纹铸造临界区（读 LS→探 IDB→铸指纹）经 navigator.locks 串行化、不支持时直行不回退。verify §15 续锁（classify_install_error 在位、occupied 只认 handle 步、resolve_default_pool 在位、SESSION_IDB_ONLY 在位、install_error_kind 零残留），§8 预算按实测归因续更（主 wasm 较 3a0665fb96 +15,947 B、Worker 增量 +48 KiB）。本地门禁 cargo test --workspace 197 项全过 + verify_rustweb 15 节 ALL PASS（默认/sqlite 双口径）+ warning 与基线逐值一致（sqlite 口径 web 27、默认 28、core 1）。box 验收（独立树 mynote-privfix、各探针开跑前核 served wasm md5 = 本 dist ffdc0845e2；主线树重建 wasm 与 box 已验构建逐字节一致）：**WebKit 易失上下文主验 probe_ephemeral_webkit ALL PASS（17 项）**——全新易失上下文全程不出现 .storage-blocked、列表可用、Diag session idb fallback 行 step=directory name=UnknownError 且 msg 原文与真机 Diag 逐字一致、ephemeral 横幅在场、IDB kv 降级标记在位、导入（save_all）与编辑（save delta）均走 IDB 臂且无 save_sync 行、重载后标记篇与编辑内容仍在且再次进入降级（fallback 行 ≥2）；probe_pool_identity ALL PASS（14 项）：场景 A 旧构建（3a0665fb96）预置现网池有库 → 新构建 Diag dir=.opfs-sahpool-default、标记篇逐篇在、本会话无 migrate 行；场景 B 两池皆空首开 dir=.opfs-sahpool（crate 默认开库）、重开探用命中同池、数据在、无 migrate 行；probe_fallback_recovery ALL PASS（13 项，桩 dist 把 Worker init 恒回结构化 unavailable 造降级）：S1 降级会话导入落 IDB + 标记在位，S2 撤桩同 profile 冷启 load source=sqlite memos=1 + session fallback recovered 行 + 标记已清，S3 再冷启 reconcile ok memos=1（迁移同会话不跑对账为 SESSION_ALIGNED 既有设计、探针期望已按此修正）；probe_blocked_ui ALL PASS（同 context 双页真占用仍出阻断页、occupied 行新格式 install step=handle、接管口径不变；其 S3 行同步显示新 dir= 行形），probe_sqlite_phase3 ALL PASS（T1–T5b），smoke list/blocks ERRORS none。探针侧修正如实记（断言实质未放宽）：导入可见性断言改先回列表页并等渲染落定、doImport 在模态确认前加 800ms 落定等待——首跑红因 = 导入后停在设置页即断言列表可见、及模态刚入 DOM 即点击赶在确认处理接线前致模态空关，dbg_imp 对照（同桩 dist 同流程加落定后 IMPORT ok + IDB save_all ok、elementFromPoint 命中确认钮、横幅 z 3900 低于模态 5000 不遮挡）实证为探针时序伪影、应用无缺陷；probe_sqlite_phase3 首跑因 pwtest 缺 fixture 目录崩溃、补齐仓库同名夹具后复跑全过。部署 staging 注入双 key（同彩云批口径：和风 git 1798f5e 提取只验长度 32 与指纹 63f146dc、彩云 blob 02f9413e 只验长度 16 与指纹 c0716145、staging 反提取复核一致、用后销毁、归档走干净 dist），box Chromium 开生产域实活核验 window.__APP_CONFIG__ 双 key 长度/指纹与注入值逐一一致，verify_live **LIVE == ARCHIVE**（首跑 sw.js 边缘缓存仍旧戳 3a0665fb96、wasm 已新版，约 45s 后复跑通过）。真机终判待用户：无痕单独打开应直接可用（ephemeral 横幅、本窗口内可新建/编辑/保存、关窗即清除为无痕语义）、正常模式冷启与同分区双标签接管照旧、SQLite 观察期 Diag 判读照旧（reconcile ok 连续、无 backend unavailable 行；偶发 session idb fallback 仅应出现在无痕/易失会话）。GitHub 未推送（等用户凭据，本地 main = 3b39419）。 | probe_root_dim |
+| 根色压暗跟随（专用探针） | 备份确认模态打开（2026-11-23 用户裁定 C：撤 0.28 压暗对齐原版透明遮罩，scrim 改 transparent、DimLayer 注册注销；旧口径为根色压成 #aeaeb2 / html rgb(174,174,178)、Diag dim push/pop 各 +1）：根色不改写（变量未设、html 仍 rgb(242,242,247)）、scrim 计算背景 rgba(0,0,0,0)、采样像素 rgb(242,242,247)、Diag 无 dim push/pop backup-modal；关闭后根色仍未设。编辑页图片页（2026-11-24 由浮层改独立页面）：点图进页后根色为根页面色（未设/rgb(242,242,247)）、与编辑 base 脱钩、返回后恢复编辑 base、全程无 dim push/pop（压暗栈已整删、恒缺席）；浮层时代口径（根色保持编辑 base 不压暗、0.88 遮罩）已退役。rider：图片卡左滑开启态点按无操作（保持 -168、不打开、Diag 记 noop）、右滑收起后点按打开正常。判据边界：无头只断言网页层量（CSS 变量与 html 计算背景），iOS 视口外 chrome 带区本身测不到、终判待真机。2026-11-23 灯箱截图定案补记：状态栏带因子律 = M2（带 = 根色 ×(1−α)；α0.28 → ×0.72 实测 rgb(125,124,129)、α0.88 → ×0.12 预测 ≈4 实测 ≈0，M1 固定 0.72 预测 ≈22 排除），浏览器侧处理、无应用杠杆，量级为灯箱态页面 30 vs 带 ≈0–4；底部带 = 根色精确（备份态实测），灯箱态底区被浏览器工具栏 chrome 占据、纯带色不可分离。浮层几何沿革（inset:0 收口等）已随页化退役；背景滚动锁（桥内三路拦截 + CSS 兜底）同批整删——图片页是普通页面、自身可滚，探针 ⑨ 段（滚动锁判据）随之删除；⑥ 段离页窗口断言（2026-11-23 白带根治终版口径，2026-11-24 改走图片页）：图片页返回后再离页回列表，离页层在场期间根色恒为编辑 base #FAFAFA（10ms 页内采样），提交帧后回落列表默认、全程无 dim push/pop；此「窗口恒编辑值」与曾被回退的同名断言成因不同——彼时状态已提交列表、靠派生加离页特例凑出（用户裁定补丁），现时是 Nav 提交点后移（窗口内当前页仍为编辑器）的直接结果，派生输入无离页特例，分界见 main.rs 派生注与本表过渡行登记；离页后 CENSUS 全 imgp=0（图片页无残留）。⑧⑨⑩ 三段（浮层安全区 padding 公式/滚动锁/LBX 派生快照与普查）已随浮层退役整段删除，LBX 打点退役改 IMGPAGE 进出打点；图片页专项判据由 probe_lightbox_page 守（标题==文件名、fit 适配渲染（2026-11-24 14:05 改判：大图 contain 缩小/小图不放大/区内居中/首屏完整可见不滚动）、返回保滚动位、根色与其它页同值且返回恢复编辑值），见下行；真机终判点改为图片页页头位置/标题与大图 fit 呈现。部署史见 `CHANGELOG.md` Rust 版生产里程碑。 | probe_root_dim |
 | 存量加载归一（专用探针） | 真机实态夹具（旧构建真实落盘 memos_json 原文 fixtures/stock_oldform_persisted.json：6 篇、数字 id×1、毫秒时间戳×12，非手写镜像）+ 种子页预置 D3 完成标记 mynote_stock_mig_v1=1（模拟标记已置位、盘上仍有旧形值）：boot1 加载成功（loaded persisted memos=6 + persisted state applied）、无 parse err、无 load-error、页面无「备忘加载失败」、MIGRATE d3 在场且 num_id≥1/millis_ts≥12（摘要断言口径 2026-11-25 同步：按键存在性/关键键值、不锁全串与键序——全键集 MIGRATE_KEYS 含 callout_move/callout_clear、fields_norm/layout_norm、mform/mdrop/mfield，与 probe_click_dead 同口径）、盘上 memos_json 已收敛写回（id/createdAt/updatedAt 全字符串、篇数守恒）、按标题文本锁定 demo_exhibit 卡真实 tap 进编辑器且 EDIT open 身份核验；boot2（标记仍在）加载成功、无 parse err、且不再产生 MIGRATE 行（已收敛、幂等，分段按最后一个 APP start 切，避 Diag 环形旋转伪影）。守的回归：D3 标记与归一写回非原子（标记同步置位、写回异步可被打断）致存量搁浅旧形、第四步单形化后新构建见标记跳过归一直接严格解析、首个旧形整数整库判死（2026-11-24 生产故障，根治与部署见根色行链尾登记） | probe_load_stock |
 | 诊断页改版：等级/归档/自动删除/视窗页（专用探针，2026-11-25 用户定案） | 退役：旧三钮（刷新/复制全部/清空）与操作区零在场。自动删除行：标签+开关（复用编辑器开关口径，默认关）单独一行、行下说明原文「开启后日志超过30天自动删除」且位于等级行之上；开启后种入的 31 天前归档被清、2 天前保留、偏好落盘、Diag 落 autodel purged 1。开关命中区以 ::after 上下外扩至 40px（P-U5 口径、视觉不变，probe_tap_targets diag 页 0 个 &lt;40px）；等级行：现值+点开四档（全部/信息/警告/错误），错误档当天卡只剩 ERR 行、警告档 warn+error 可见 info 隐藏（种入 info/W 标记 warn/ERR 三行夹具），偏好落盘。归档胶囊：种入 2 份归档渲染为胶囊、文本 = 冻结时刻 YYYY-MM-DD HH:mm。视窗页：点胶囊进入，页头返回钮+标题「<胶囊文本>.log」+导出钮三件套齐，正文终端卡 computed 绿字（rgb(124,252,154)）黑底（rgb(17,17,17)）含归档行；导出经 share 替身调 1 次、文件名=标题、Diag 落 export ok；点当天卡进当天视窗（标题为当日日期+HH:mm.log），返回落回 Diag 页。box 实跑 ALL PASS（35 项，含圆角对照 2 项） | probe_diag_ui |
-| 状态污染恢复（专用探针，毒化电池，2026-11-25 立项定案） | 判据（文件头全注）：深色 + 已迁移态种子（原生形 3 篇跨三天）下，R 组 = 加载成功、三篇可见、真实 tap 可打开、无 error 级 Diag 行（line_level 同口径）/无 PANIC/无 trap、boot_ok 与救援快照本轮写出。场景：S0 基线；S1/S2 Diag 缓冲非 JSON/截断（init 解析失败整表丢弃重建）；S3 Diag 周边键垃圾（archives 非数组/day 垃圾/level 与 autodel 垃圾值，各读路径回落）；S4 外壳暂存三键垃圾（swupd/rescue/panic，drain 先删后解析、坏 panic 不折入）；S5 偏好键垃圾组（lang/pack/imgsize/backup_history/pending_input/slash_recent/字号/独立滚动/weather_cache/hint，逐个回落默认或整键作废）；S6 备忘旧形字段混入（数字 id/毫秒戳/title 数字/pinned 字符串/deletedAt 垃圾串——迁移通道归一兜底，MIGRATE 行 + 写回收敛）；S9 manifest_raw 垃圾串（消费面 ok() 容错）。S8 全损保全组（memos_json 非 JSON/根为数组）：按设计走失败态，断言失败态呈现 + IDB 原文逐字未动 + 无 trap + 存活证据照常。**当前状态：已转绿（2026-11-25 修复落地，box 实跑 231 ✓ / 0 ✗ ALL PASS，判据一字未放宽）**——S7 五变体曾整库判死（真缺陷：结构层坏行无逐篇隔离），根治 = 存量加载逐篇隔离（core::migrate::normalize_stock_value：逐篇归一 + 节点守恒 + 模型试解析，坏篇整篇隔离、原文保全至 IDB kv 隔离区 quarantine_json，合并去重不堆积；写回顺序红线 = 隔离先落盘才收敛主库；导入 D2 维持整包严格不走隔离；MIGRATE 摘要新增 quarantined 键，两支摘要探针 MIGRATE_KEYS 已同步）。抢救路径：Diag QUARANTINE 结果行（isolated/stored/holds 计数）+ 备份导出附带 quarantine.json 条目（导入侧忽略）。core 集成测试 tests/stock_isolation.rs 六项（五变体/旧形不隔离/导入严格/根损不动/合并/导出附带）守之。量测治理：首跑存活证据三项全场景假红，定因为探针 tap 后 page.goBack() 退出应用落不透明源（evaluate SecurityError 被 catch 吞成假值），改编辑页内直验 + checkAlive 现读新鲜 Diag 行后全清 | probe_state_resilience |
+| 状态污染恢复（专用探针，毒化电池，2026-11-25 立项定案） | 判据（文件头全注）：深色 + 已迁移态种子（原生形 3 篇跨三天）下，R 组 = 加载成功、三篇可见、真实 tap 可打开、无 error 级 Diag 行（line_level 同口径）/无 PANIC/无 trap、boot_ok 与救援快照本轮写出。场景：S0 基线；S1/S2 Diag 缓冲非 JSON/截断（init 解析失败整表丢弃重建）；S3 Diag 周边键垃圾（archives 非数组/day 垃圾/level 与 autodel 垃圾值，各读路径回落）；S4 外壳暂存三键垃圾（swupd/rescue/panic，drain 先删后解析、坏 panic 不折入）；S5 偏好键垃圾组（lang/pack/imgsize/backup_history/pending_input/slash_recent/字号/独立滚动/weather_cache/hint，逐个回落默认或整键作废）；S6 备忘旧形字段混入（数字 id/毫秒戳/title 数字/pinned 字符串/deletedAt 垃圾串——迁移通道归一兜底，MIGRATE 行 + 写回收敛）；S9 manifest_raw 垃圾串（消费面 ok() 容错）。S8 全损保全组（memos_json 非 JSON/根为数组）：按设计走失败态，断言失败态呈现 + IDB 原文逐字未动 + 无 trap + 存活证据照常。**当前状态：已转绿（2026-11-25 修复落地，box 实跑 231 ✓ / 0 ✗ ALL PASS，判据一字未放宽）**——S7 五变体曾整库判死（真缺陷：结构层坏行无逐篇隔离（R18）），根治 = 存量加载逐篇隔离（core::migrate::normalize_stock_value：逐篇归一 + 节点守恒 + 模型试解析，坏篇整篇隔离、原文保全至 IDB kv 隔离区 quarantine_json，合并去重不堆积；写回顺序红线 = 隔离先落盘才收敛主库；导入 D2 维持整包严格不走隔离；MIGRATE 摘要新增 quarantined 键，两支摘要探针 MIGRATE_KEYS 已同步）。抢救路径：Diag QUARANTINE 结果行（isolated/stored/holds 计数）+ 备份导出附带 quarantine.json 条目（导入侧忽略）。core 集成测试 tests/stock_isolation.rs 六项（五变体/旧形不隔离/导入严格/根损不动/合并/导出附带）守之。量测治理：首跑存活证据三项全场景假红，定因为探针 tap 后 page.goBack() 退出应用落不透明源（evaluate SecurityError 被 catch 吞成假值），改编辑页内直验 + checkAlive 现读新鲜 Diag 行后全清 | probe_state_resilience |
 | 音乐卡封面垫白（专用探针，2026-11-25 用户真机截图立项） | 判据：与用户同款夹具（知了/陳默之 Apple Music、meta.cover = Worker /meta 实测返回的 mzstatic 1200x630wp-60.jpg），深/浅两色各断言——渲染 src 经 /img 解码后末段归一为 600x600bb、img natural 方形 600×600、img rect 与 .lkc-cover rect 一致（铺满）、封面区比例 2.4/1 不变；容器 computed background 仅记录（--border-color：深 rgba(255,255,255,0.1)/浅 rgba(0,0,0,0.05)，img 铺满时本不外露）。定案：白是图片内容（wp 变体把方形封面垫进 1200×630 近白画布、底色实测 (248,248,248)、封面本体只占中间约 36% 宽、自带圆角阴影；截图白带 (247,247,249) 与之吻合），非容器留白、与深色适配无关；原版同病（同一 Worker /meta 数据源 + 同 CSS + 原版 proxyImg 仅 QQ 归一）。根治 = proxy_img 增 mzstatic wp 末段归一（blocks.rs，逐位扫描、与 QQ 分支同层同风格），core 侧 web 单测 proxy_img_tests 四项守之。box 实跑 ALL PASS（独立树 mynote-musicfix、8151 纯 http.server 无 COEP 口径；canvas 像素项因 Worker /img 无 CORS 头污染跳过，改以探针截图左缘 8×8 clip 取回本地 PIL 实测均值 (209,191,100) = 封面本体叶片色、非近白代偿）。环境注记：首轮误用 8143 端口（已被他线服务占用、实服生产 518f101dcf）跑出 wp 原样 + COEP 拦图假象，先 curl 端口 wasm md5 对账才定案——探针跑前须核服务身份。2026-11-25 合流轮起探针自带纯静态服务（无 COOP/COEP，8183）服树内 dist，run_all 统一 COEP 服务下亦可直跑（argv base 不采用，口径注记在探针文件头） | probe_music_cover |
 | 种子置顶改指使用指南（专用探针，2026-11-25 用户定案） | 种子层：demo_guide「使用指南」为种子置顶篇、原种子置顶 demo_home「装修踩坑清单」不置顶（seed_tests 金标锁）。存量层（pin-guide）：加载期 seed_pin_swap 一次性互换——仅当两篇都在册、非待删、标题+正文与种子原形逐值一致（时间戳不参与比对）、demo_home 仍置顶且 demo_guide 仍未置顶时，互换 pinned（时间戳不动）并入写回收敛、Diag 落 `seed pin retargeted` 行；无完成标记、互换后状态不再满足触发条件故天然幂等。用户已自行取消 home 置顶 / 任一篇被改标题或正文 / 指南缺失或待删 → 不干预（数据主权口径，此类设备须用户手动置顶指南）。单元测试 seed_pin_tests 七项守三态+原形校验（互换生效且除两处 pinned 全库逐值不变 / 用户已改置顶 / 指南缺失 / 指南改标题 / home 正文被编辑 / 指南待删 / 新种子形态 no-op）。box 探针三场景：A 新种子首启置顶组为使用指南且 home 在普通组；B 旧存量夹具（fixtures/stock_seed_oldpin_persisted.json，改版前种子构造器直出的落盘形态）启动互换生效、Diag 行在场、盘上除两处 pinned 外逐值不变（深比较口径：null 值键与键缺席等价——Node.meta Option<Value> 的既有往返省键，任一写回皆然、与互换无关，探针注释有实证记录）、boot2 幂等；C 用户已取消 home 置顶的夹具不干预（无互换行、pins 不变、无置顶组） | probe_pin_guide |
 | 种子播种触发（专用探针，fix_demo_backfill_after_import 立项、2026-12-02 改判后口径） | 判据四例（落盘回读走 IDB 组装读）：A 导入非空零回填——全新 profile 经 UI 真导入不含演示篇的夹具（夹具包本身无 seedDemoBackfilled 键、最旧形态）→ 冷启篇集恰为夹具集、演示零回填、信封带收口戳（导入在 apply 处强制收口、随库落盘）；B 非空零播种——IDB 直写旧存量（信封无收口键、设备标记缺失，后端钉 moment_backend_v1=idb）冷启零补入、篇集恰为存量集、再冷启不变（幂等；旧一次性补入形态在此恰红）；C 标记脱钩——旧存量 + localStorage 旧标记在位 → 冷启仍零回填、设备标记退役（getItem 回 null）；D 空库播种——IDB 直写空存量（信封在位、记录为零）冷启种子 6 篇整集落入（guide + demo 5、无 welcome/《第一篇备忘》）、再冷启不变。守的回归：[208] 本案（种子收口证据曾存设备级 localStorage、导入换库后误判回填）由触发面本身守——播种只认库内记录数、非空绝不插入；收口证据随库同生共死的居所机制（core 字段/SQLite meta/IDB 信封、导入 swap 同事务收口）由 verify [208] DB208 + [214] SEED214 + storage/ffi cargo 测锁 | probe_demo_backfill_import |
@@ -275,7 +182,7 @@ sheetIn）、根色写入收口静态锁（第 11 节，2026-11-24
 | 附件打开分享（专用探针） | 夹具 ZIP 导入种入 PDF 附件 / 图片附件 / musicCard 文件行三面，桩记录 navigator.share/canShare/window.open/下载锚点击：PDF 行 tap 后 share 被以 File{季度报告.pdf, application/pdf, 2015B}、title=文件名 调用一次（canShare 先行、window.open 零调用），Diag ATT 结果行记 `open att-pdf-1 季度报告.pdf application/pdf 2015B -> shared`；音乐文件行 share File{演示音频.mp3, audio/mpeg}；图片附件 tap 走图片页（.img-page 在场、标题 == 文件名）不走 share；canShare=false 桩下不调 share、下载锚以文件名降级。Diag 解析按 JSON 数组逐行过滤（批 10 节流、轮询等结果行）。Safari 手势激活口径以代码时序 + 规范判定（预取 File、onclick 内同步发起），真机终判 = 点 PDF 弹系统分享面板；⑦ 附件行点按后菜单→BgSheet 链回归锁（diagnose_bgsheet_after_att）：长备忘打字获焦+滚动到附件行+真 tap 点行（Diag ATT -> download）后开菜单须留存（不被 S8 失焦回顶编排滚动误关）、点更换背景色底表出现且 Diag 记 menu closed -> bg sheet | probe_attachment_open |
 | 图片几何预留（专用探针） | D-22 续项（imgsize 共用机制：字节头解析 PNG/JPEG/GIF/WebP 自然尺寸 + URL 尺寸 localStorage 缓存 `mynote_imgsize_v1` 回填 + reserve_style 三型 Capped/Natural/Fill，六处呈现点共用）：① 20 张 1200x2000 附件高图长备忘开页 T+300ms 解码 8/20（基线生产 91554d079d 同夹具 20/20 对照）、分步滚动后 20/20；② 尾地标 top 首屏 vs 全载后差 0px（≤1）；③ 混合备忘 9 个呈现点（独立图高图/URL 独立图/gallery File/gallery Url/附件图/图文卡/图文行/MD 行内 data/MD 行内 http）载入后渲染宽高与基线逐项一致（±1）；④ 9 点 img computed 背景逐项一致 rgba(0,0,0,0.03)（--fill-subtle 令牌；基线为 rgba(0,0,0,0) 透明——占位与载入为同一 img 元素、背景/圆角无跳变），URL 图再访挂起响应时占位盒 289x72.3 == 载入态、背景/圆角同值；⑤ URL 首次载入后缓存含该 URL [1600,400]、首访无预留（挂起盒 0x0）属预期明示。夹具 http 图由探针自带服务回 CORP cross-origin（应用 COEP require-corp 口径下跨源图必需）。box 对构建 7787ae0b3b 实跑 **ALL PASS（17 项）**；回归 probe_batch3 / probe_lightbox_page（80 项）/ probe_attachment_open 同构建全过 | probe_img_reserve |
 | 图文卡满宽与 SVG 附件解码（专用探针，2026-11-28） | 夹具一篇五图文卡（竖 900x1600/横 1600x900/方 1000x1000/小 200x150/SVG 800x600 附件字节）+ 图文行对照，经备份 ZIP 导入：四形态（窄屏 393/横屏 852/宽屏流式双栏/宽屏独立双栏）逐卡断言——卡宽 == .blk-wrap 栏宽（左右 gap 0）、图区宽 == 卡宽、img 宽 == 图区宽、图高 == min(图区宽×自然高宽比, 468)（±1.5）、图已解码（natural>0、complete）；冷启首帧未解码态同满宽。基线 9ab0f2b 实跑：位图四形态全满（原生「高钳反算缩宽」在 CSS 无对应物、宽度缺陷 Chromium 口径不复现），SVG 卡四形态图区高塌 0（定因 proven：BlobMedia 无类型 Blob URL 不被 <img> 嗅探为 SVG；决定性实验 probe_svg_blob：无类型 blob 不解码、typed image/svg+xml 立即解码 800x600）。根治后 ALL PASS（73 项）：SVG 四形态解码且图高逐值合派生（269.3/468 钳/451.1/443.3）；静态侧 verify_rustweb §24 守（卡 width:100% 显式单点 / 468 钳双处同值 / img 几何四件 / BlobMedia SVG typed 恰一处，判据以声明边界锚定防 max-width 子串假绿）；落盘回读由探针 B→C 同 profile 重开备忘几何逐值不变守 | probe_itc_fill / probe_svg_blob |
-| 菜单添加附件唤起（专用探针） | 夹具首块为大图（几何上压在编辑器菜单面板下方）+ 附件图片行：附件行真实 tap 仍进图片页（标题 att-photo.png、扩围入口不回归）；开更多菜单后以真实 touchscreen tap 点「添加附件」label 中心——filechooser 必须触发（label 原生唤起链完整交付）、不进图片页、Diag 记 EDIT menu closed；随后选入文本文件、新附件行落块（menu_att.txt）。守的回归（确诊 diagnose_addatt_imgpage.md）：关菜单不得在 pointerdown 预关——.is-closing 的 pointer-events:none 会在手势中途摘掉面板命中、兼容 click 改道离开 label、唤起链断裂（真机改道落点为下方图片块 → 误入图片页）；程序化 click 绕过命中测试测不出本病，故本探针全程真实 tap。第六轮链尾部署登记（2026-11-24）：生产构建 **91554d079d**（wasm 3550143 B、md5 91554d079d0126d4609aa11bc1b60329），含 U4 次级文字色 #68686d（24870c5）、探针治理三笔（ba67c27/ed71277/21c7a03）、图片页 fit 口径（076e806/b570877）、添加附件 label 修复 + 本探针（149db2c/2761227）、BgSheet 编排滚动修复 + attachment_open ⑦（6d31ae8/62e99c4）、过渡一致性 D-1 + page_transitions ⑧⑨（59392ef/fcd29cf/2e91d10）；本地门禁 cargo test --workspace + verify_rustweb 全过；box 测试树（8096）同步后 28 个文件逐个 md5 对账一致（分片上传的 tar 包 md5 与本地同值），全量冒烟 15/15 + 探针 20/20 全绿（probe_lightbox_page 80 项、probe_page_transitions 72 断言、probe_attachment_open 18 项）；部署三件套完成，verify_live 复跑 **LIVE == ARCHIVE**（首跑 sw.js 边缘缓存仍旧戳 bc55e05687、直查生产域后复跑通过，wasm 首跑即一致） | probe_menu_attach |
+| 菜单添加附件唤起（专用探针） | 夹具首块为大图（几何上压在编辑器菜单面板下方）+ 附件图片行：附件行真实 tap 仍进图片页（标题 att-photo.png、扩围入口不回归）；开更多菜单后以真实 touchscreen tap 点「添加附件」label 中心——filechooser 必须触发（label 原生唤起链完整交付）、不进图片页、Diag 记 EDIT menu closed；随后选入文本文件、新附件行落块（menu_att.txt）。守的回归（确诊 diagnose_addatt_imgpage.md）：关菜单不得在 pointerdown 预关——.is-closing 的 pointer-events:none 会在手势中途摘掉面板命中、兼容 click 改道离开 label、唤起链断裂（真机改道落点为下方图片块 → 误入图片页）；程序化 click 绕过命中测试测不出本病，故本探针全程真实 tap。部署史见 `CHANGELOG.md` Rust 版生产里程碑。 | probe_menu_attach |
 | 页面退出过渡（专用探针） | 4x CPU 节流下设置→列表、编辑→列表两条退出路径：① 进场动画 currentTime 在新页首现后 3 个 rAF 帧内 >0（帧数口径，毫秒值仅打印参考；审计恢复集 (a) 后本判据只锁栈式交接路径（设置→列表），编辑→列表串行口径下 ct 起步只打印参考、不判红——挂载长任务冻结进场起步为用户知情接受的代价；栈式交接修复前实测起步 ≈7 帧 / 117/133ms）；② 地标限定 .page-current 内（进入页自身 .main-header/首条 .list-item）单帧步进 ≤10px（原版 4x 基线 6.9px，修复前 11.8/11px），并输出 max 步进 argmax 帧信息（帧时间/地标所属层/相邻帧间隔）；③ 定格后（首现 +900ms）步进 ≤1px、scrollTop 全程恒定；④ 编辑路径窗口互洽（2026-11-23 审计恢复集 (a) 串行同帧口径，audit_band_diff_45b5b46.md）：离页期间根色恒为编辑值（开时基线）、离页编辑器根（#editor-root）自有底恒为开时基线计算色（2026-12-05 背景单源化后基线为透明、出场衬底色由根色恒编辑值断言承载，见 fix_web_bg_root_single_20261205）；防回归判据组（串行同帧语义）三条——离页期间无列表层（.page-enter 不在场、.page-current 无子元素，未预挂载）、离页舞台 .editor-stage.leaving 计算 position 非 fixed（编辑器在流内以当前页身份出场）、提交帧列表出现与根色翻转同帧（±1）且提交后根色撤除不回现、终值变量已撤且 html 计算色 = 列表默认 rgb(242,242,247)；改组内任一判据须连同 Nav 时序一起评审，静态侧另有 verify_rustweb 第 9 节双锁。修法 = 编辑→列表恢复基线 45b5b46 串行同帧交换（窗口内文档只有编辑器一层、提交帧卸载+挂载+翻色同帧、列表可见性以 editor_slot 为门；设置→列表仍走 App 层栈式交接）；判据治理（2026-11-23，只读审查裁定、主线已接受）：原 ① ≤40ms 毫秒口径在链尾 box 全量误红（设置→列表 67ms、编辑→列表 50ms）——采样器在 rAF 回调读 ct，结构性地板为插入后 1–2 个帧间隔，box 帧间隔约 25–33ms（探针内硬编码 4x 节流、与本机校准同口径，实际间隔随宿主拉伸），67/50ms ≈ 2 帧，与修复前 ≈7 帧真冻结量级不同，且同轮定格后步进/scrollTop/根色三项全过、原缺陷无复现证据，故改帧数口径（≤3 帧）；原 ② 全局地标查询在交接期命中离页层里设置页快照的 .list-item（设置内容层出场 X 行程 16px、.page-content 左右 padding 20px vs 列表 .container 16px），卸载帧地标身份切换的预测步进 19.7px 与实测 19.6px 吻合、进入页当时已完全遮住下层属屏幕不可见，属探针跟踪对象换人而非画面跳变，故地标限定进入页自身并增 argmax 帧信息输出。区分力预期：修复前构建 eb54197da7 在新判据下应仍红（ct ≈7 帧 > 3、步进 11.8 > 10），主线复验时实测；步进量法再治理（2026-11-23 方案 1，用户裁定）：cf1420c69b 复验中设置→列表步进判红恰 20px，取证 proven 为同容器跨页换对象——步进循环计入了（首现前一帧，首现帧）对，前帧采样到的是设置页复用 .list-item 类名的设置行（left 20）、后帧是列表首项动画起始帧（left 40 = 自然 16 + 起始偏移 24），40−20 = 20；同元素逐帧步进平滑（max 3.9，与曲线理论最大单帧位移 3.97 吻合）、layout-shift 全程 0 条、动画挂载帧即在位，真机无可见跳变。故步进统计改自首现帧起算、并加元素身份戳校验（仅同一元素相邻帧计入），③ 定格步进口径同步，阈值（≤10px / ≤3 帧）不变；区分力复验（2026-11-23 box 实测，如实登记）：旧构建 eb54197da7 在新探针下亦全绿（ct 两路 @第2帧、步进两路 0）——其串行交换的挂载长任务冻结为宿主算力敏感缺陷，本机 4x 节流校准时 ≈7 帧 / 117/133ms（步进 11.8/11px 为旧探针全局地标口径），box 上不复现，故本探针区分力仅本机校准口径成立、box 口径不成立；新构建无冻结的结论另有取证逐帧 trace（动画挂载帧即在位、同元素步进平滑）支撑，不单独依赖本探针区分力；白带定案登记（2026-11-23，用户打回补丁式修法后按记录复审重定）：与 2026-11-22 页面色泄漏（第四批根治）异源——分界证据：彼时根色静止态即错（use_drop 内 spawn 清理永不执行、编辑色残留根上，probe_page_side_effects 前后对照定罪，列表/设置/备份页顶底带全染、Chromium 可复现）；此次设备 Diag 实读 + box 实测均证实返回序列全终点于 root bg -> (root default)、其后无任何晚到 #FAFAFA 写者（含历史会话），派生静止态取值正确、Chromium 不复现。产生异色的状态在呈现侧：#14 栈式交接的离页窗口内页面状态已切列表、根色已派生为列表色，而离页编辑器仍以 #editor-root 自有底色（effective_bg 内联、min-height 100dvh 的 .detail 承载）作全屏不透明底留在下层——页面底色出现根色之外的第二来源（违背背景层级模型：根页面是唯一背景色源、上层容器不自带另一套底色），WKWebView 带区锁存该自有底色（#FAFAFA）且交接后无重采；不对称解释：现有备忘（内容满幅、编辑器根全程覆盖视口）中招，新建空备忘（内容近空、编辑器根底色覆盖面与触发面不同）与未滚动路径不复现，与带区采样面一致（浏览器采样微观规则为 inferred，应用侧第二底色源的存在为 proven 读码）。根治（终版，结构性，用户「彻底根治」指令）：改 Nav 提交语义而非颜色管线——编辑器离页窗口内页面状态不提交（selected 保留至卸载计时到时、与实例卸载同一任务清除，Nav::arm_unload 提交），与原版串行语义同构（出场期间当前页即编辑器、列表只是预挂载进入层）；派生保持页面状态纯函数（selected/page/data/DimStack/scheme，输入与函数不变、无离页特例），窗口内继续给编辑底，与 #editor-root 恒自带的 effective_bg 同值同源——不透明离页层不再是异色第二来源，编辑器以自身底色出场、衬底不透列表色；提交帧状态翻转、实例卸载、根色翻值同属一次渲染提交，带区只在此帧翻一次且与编辑器消失同帧、过渡后零残差。选型弃因：候选「进页全覆盖点翻转根色」——编辑→列表进入层至末帧才全覆盖（24px 位移 + opacity 0.94），翻转点退化为卸载帧，且状态 t=0 已提交而根色故意滞后属状态/输出不一致（与被回退版同病），窗口内带区=编辑色而当前页已盖满大半，为白带构型镜像，弃；候选「编辑器离页改快照层」——组件页从不出带区问题非因快照、乃其页面底恒 var(--primary-bg) 与非编辑页派生同值，快照对编辑器仍自带 effective_bg ≠ 窗口根色（锁存复发或改透明回透色残差），且重挂与单实例桥/全局监听清理竞态冲突，弃。曾试两版均回退：① 撤色后移卸载点 + 派生对象改「在屏编辑器」（状态已提交列表却让派生输出编辑色——派生对状态撒谎，用户裁定为「过渡带追页面色」的补丁）；② closing 时 #editor-root 改 transparent（带区虽正，离页衬底透出列表色 #FAFAFA→#F2F2F7 差 8 色阶/280ms，交换式残差，用户不接受）；on_close 的发起任务先行撤色（第六批口径）在本版一并去除——窗口内当前页仍是编辑器，先行撤色与状态矛盾且派生不会以编辑值重申（selected 未变、effect 不重跑），留之则窗口根色被钉在列表色；wiki 编辑器→编辑器为瞬时换键重挂（无离页窗口、新篇派生接管）、留槽同 id 重开 closing 复位，均不经本路径。终判在真机（现有笔记滚动后返回，带区即时与列表同灰、无白带残留）。留槽实测对账补记（2026-11-23，构建 5816604baa 验收）：④ 的 edbg 断言在 box 红（17 个离页帧 #editor-root 采样全 null、独立 rAF 转储同结论），本机对同构建 dist 以 MutationObserver 抓现场定案——离页起始帧 #editor-root 是被 Editor 自身换成 div.empty「备忘不存在」，非 diff 丢节点、非桥摘除。成因 proven：④ 的 setup locator（.img-card-title-text 与 .list-item .item-title-text 并集取 first）命中排在列表最前的新建卡（其根即 .list-item、内含 .item-title-text「新建备忘」），打开的是本会话新建空备忘，返回走 go_back 空备忘删除路径：on_close 先行登记离页、data.set 删备忘在同一任务随后落地，Editor 渲染首查 data 无此备忘即提前 return 空模板——App 槽位留存与 Editor 渲染对 data 在场的依赖脱节（LeavingEditor 设计明文「实例靠槽位留存渲染、不依赖 data 查得」在 Editor 层未落实）。灯箱颜色链重构登记（2026-11-24，design_lightbox_rootcolor.md）：灯箱在场经 LightboxPresence 镜像为 App 根色派生的正式输入（与 page/selected/scheme 并列，Editor 实例生灭绑定、use_drop 清 false 兜底），派生与两处先行写入（换色/scheme）统一经 derive_root_target 取值，口径现为 O1（在场不改值、根色恒编辑 base；D1 待真机 §10 一次取证定案后在该 helper 唯一落点落值）；Diag 侧 LBX 行含派生输入快照（ROOT_INPUTS）与 .lightbox 自身计算背景、open 后 300/1000/3000ms 重采样、CENSUS 增 lbx= 计数——探针侧 lbx 快照断言已由笔 4 探针笔补于 probe_root_dim ⑩ 段（本笔只落结构与静态锁）；静态侧由 verify 第 11 节守写入收口。与 root_dim ⑥ 无矛盾：⑥ 夹具备忘含图文卡、走普通路径不删 data；本机对照复测（真现有备忘 demo_exhibit）亦证实普通路径窗口内 #editor-root 全程在场、slideOut 在播、提交帧才卸载、DimGuard pop 在卸载帧——同一机制、两条路径分野。修复（editor.rs）：Editor 备忘来源加挂载首查快照回退（渲染期仍以 data 现查为准、快照仅现查无果时启用；与 state_owner 同口径——实例状态只归属其加载 id、挂载时定格），空备忘路径离页窗口内 #editor-root 与内容留槽至提交帧，删除语义与提交语义均不变（Diag 仍见 close empty memo -> deleted、根色侧既有绿项不受影响）；判据未动。setup 误点新建卡单列主线裁定：建议 locator 排除新建卡、使 ④ 名副其实测现有备忘路径；修复后两条路径均应全过（空备忘路径窗口内 edbg 恒基线、提交帧舞台与根色同帧消失）；setup 双路径补记（2026-11-23 收尾验收）：探针保留原空备忘段（点新建卡、走 close-empty 删除路径，断言全不动），新增现有备忘段——locator 排除新建卡（.swipe-wrapper:not(:has(.new-card-title)) 的首个内容卡标题），同 ④ 口径外加两断言：离页 slideOut 在播（离页帧内 slideOutToRight 的 currentTime 推进 ≥20ms）与 Diag 无 close empty memo -> deleted 行；两段分别计数、互不替代，④ 至此双路径覆盖（空备忘删除路径 + 真现有备忘普通路径）；恢复集 (a) 落地补记（2026-11-23 晚）：终版提交点口径部署后真机两轮复测仍 FAIL（构建 1a119d7886 / 1af457fdd4，顶带逐像素实测仍 250），按用户裁定改与基线 45b5b46 逐项对比审计定案——重叠交接的「列表挂载与根色翻转解耦」为白带唯一结构差（CSS/动画定义/退出清理/body::before 与基线逐字一致或无丢失，均阴性），编辑→列表已恢复串行同帧交换（构建 fdc3d8b14d），三条结构判据归入防回归判据组（串行同帧语义）、静态锁入 verify_rustweb 第 9 节；用户真机确认过渡色残留已解决（2026-11-23 21:23）；过渡统一收敛补记（2026-11-24，diagnose_settings_topbar.md）：设置页往返后列表停在浏览器滚动钳制残值（真机截图剖面 ≈110pt、搜索条/标题区被视口顶截断）定案——组件页旧栈式快照交接（即刻提交 + fixed 离页层重挂快照）不管理滚动、提交无结果侧打点，与编辑页已验证机制不一致为根因；已收敛为全应用一套机制（前进 go 即刻挂载、自列表进入先存列表滚动并回顶；返回 go_back 本页本体以 closing 在流内出场、页面状态保持到出场播完，提交点同任务翻转 page + 双 rAF 恢复保存滚动 + TRANS committed/POST/CENSUS/LATE 普查），栈式快照交接整套退役（.page-leaving 渲染层/CSS/快照载荷零残留，CENSUS leaving= 保留为恒 0 哨兵），静态侧由 verify_rustweb 第 12 节守（on_back 全经 go_back、committed 打点在场，已做可变红自证）；探针新增 ⑤ 设置→列表串行同帧组（出场窗口内列表不挂载、设置本页 slideOut 在播且 ct 推进、全程无 .page-leaving 节点、提交帧列表紧随出场结束、Diag 两行 TRANS 齐 + 提交后 CENSUS leaving=0）、⑥ 滚动保存/恢复（列表 0 与深滚两位往返：深滚位滚至最大并以实测值为恢复目标——852 高视口下种子列表最大滚动仅 ~70、写死数值会被钳制；设置内 scrollY=0、返回落定恢复原值、顶部像素剖面 RLE 与进入前逐字一致）、⑦ 组件页链（设置→备份→设置→列表：前进即刻交换、返回逐跳 committed 齐、MutationObserver 监测 .page-leaving 恒 0）；① 判据适用面随收敛变更——全部返回路径均为串行同帧口径，设置段改 serial（ct 起步只打印参考不判红）；过渡一致性审计补记（2026-11-24，diagnose_transition_consistency.md）：逐方向清点十个可达导航方向，统一机制本体全方向一致，唯一偏差 D-1 为诊断/语言页动画落点在根层（整页连 PageHead 滑动）与设置/备份/图片的内容层落点不一致——已收敛为内容层同形，静态侧 verify 第 12 节加 (iv) 落点锁（内容层 slide-in/out 各 ≥5、根层落点形态零容忍，可变红自证已做）；探针新增 ⑧ 图片页进入/返回组（进入：内容层 slideIn 在播、页头返回钮横坐标恒定、编辑器槽位同提交 stage-hidden、IMGPAGE open；返回：slideOut 在播、窗口内编辑器不显形、TRANS image leaving/committed 齐、编辑器滚动恢复进页前实测 ±2）与 ⑨ 子页落点组（诊断/语言进场根层无 slideIn、出场内容层 page-slide-out 且根层无 slideOut，D-1 回归锁）；全量回归补记（同轮 box 独立目录 8111、同 dist 戳 91554d079d）：冒烟 15/15 + 探针 19/19 全绿——首跑 8 红逐项定性全为环境面（fixtures/ 未同步致 drag_sort/drag_pickup ENOENT、8111 静态服务被 box 会话层回收致 lightbox_page 起连接拒绝共 5 支、smoke-rustweb-gaps 源码本不打印 ERRORS 行致自制 runner 判据过严误报——按 run_all_tests 真门禁 exit 0 + 无 ✗ 复核为 PASS），复跑全过、无产品红 | probe_page_transitions |
 
 未覆盖（需真机）：拼音组合输入（编辑器桥不拦截组合态，靠真机验）、
@@ -314,7 +221,7 @@ probe_undo_granularity。
 | probe_pages_settings | 设置/备份/诊断双边只读审计 |
 | .scratch_slash_anchor / .scratch_slash_ancestor | 斜杠锚定量测（面板锚点与祖先链 containing block 判定） |
 | wide_orig_tmp / wide_run_tmp | 大屏双边对照量测（原版只读 / Rust 侧审计） |
-| scripts/verify_live.py | 部署判据：LIVE == ARCHIVE 字节全等 + 部署必跑档（tiers.deploy）随每次部署跑 |
+| scripts/verify_live.py | 部署判据（R30）：LIVE == ARCHIVE 字节全等 + 部署必跑档（tiers.deploy）随每次部署跑 |
 | scripts/verify_docs.sh | 文档门 D1–D5（链接/引用/§三生成一致/release 一致/结构），§三由 scripts/gen_docs_index.py 生成、禁止手改 |
 | scripts/cloud-ime-inject.js + probe_cloud_ime_inject | 云端拼音组词注入模拟（云端注入/本地真序列/真机三层不互冒，链形见 WORKFLOW 8.17） |
 | probe_caret_anchor_normalize / probe_caret_cover_seq | 选区锚规范化与原子续打盖字真序列探针（锁行为不锁代码） |
@@ -355,6 +262,63 @@ distArg/reportErrors`）；不再逐支复制 ok/fails/zipStore
 固定睡眠起手已逐支普查整替（补门/已设门/不需门逐支
 列账），整替时判据不动、原版负对照同签名复红才算定因。
 链形见 `docs/WORKFLOW.md` 8.9。
+
+### 迁移语料夹具（来源与脱敏口径）
+
+`rust/crates/core/tests/fixtures/` 的 sample_memos.json /
+sample_flutter_memos.json / sample_manifest.json 为迁移通道
+回归语料（T-3，见 `docs/reports/v0.9.md` §3.3），core 层双端
+共用（Web 经 WASM、iOS 经 UniFFI 消费同一迁移通道，同一套
+语料两端同验）。
+
+- **来源**：由 2026-11-19 真机互通验收的两份真实备份（原版
+  导出 real_backup.zip 与 Flutter 版导出 flutter_export.zip，
+  现仅存仓库外 moment-zip-acceptance/）中的 memos.json /
+  manifest.json 结构派生；两份样本差异仅在 exportedAt，
+  脱敏后保留此差异。
+- **脱敏口径**（结构保留、内容替换）：保留全部键与结构、块
+  类型与顺序、id（备忘/块/附件）、时间戳、exportedAt、
+  pinned、attachment 节点的顶层 fileId/status/image、
+  manifest 条数与 type、文件名重复模式；替换备忘标题为构造
+  标题、doc 内一切行内 text 为编号构造样本句（空串保持）、
+  avatars 的 data URI 为 1x1 PNG 占位、manifest 文件名按
+  首次出现序改为 sample-photo-NN.<原扩展名>（同名同映射）。
+  结果单份 memos 由约 5.4MB 降至约 7.7KB，真实笔记内容与
+  真实图片数据零残留（标题原文、IMG_ 文件名、JPEG base64
+  特征串均不出现）。新增夹具沿用此口径。
+- **用途**：`tests/roundtrip.rs` 以「旧夹具 → 迁移通道归一
+  → 内容/结构等价于期望原生形」断言；`tests/migrate.rs`
+  存量扫描以块类型普查引用。原真实夹具（real_*.json /
+  flutter_*.json，含真实内容）已随 T-3 落地移出仓库。
+  同目录 stock_oldform_persisted.json 等为浏览器探针夹具，
+  与本语料无关。
+
+### 存储测试站真机复核（六步）
+
+独立测试站 https://moment-sqlite-test.pages.dev（与正式版
+数据互不相通，站内为自动生成的示例笔记）；纯 SQLite 已默认
+上线生产后，本清单作测试站回归复核用途，检查口径以测试站
+现行构建为准、演练台期望值随构建变化时先对账再判读。按序
+做完六步，任一步对不上先停、截图并注明步数：
+
+1. **演练台自检**：Safari 开
+   https://moment-sqlite-test.pages.dev/storage-worker/index.html
+   点「全流程自检」；算过 = 输出含 init `"status":"ready"`、
+   migrate `"memos":20`、`load_all memos=20 ok`、搜索命中行
+   （形如 `search … hits=20`）、`SELFCHECK DONE`。
+2. **刷新后数据还在**：刷新演练台点「复验落盘」；算过 =
+   输出含 `recheck load_all memos=20 ok`。
+3. **应用诊断日志**：开应用首页等列表出现，进设置→诊断日志；
+   算过 = 列表正常且日志含 `SQLITE load source=sqlite`
+   （迁移行若演练台已先完成迁移则应用侧不再出现，属正常）。
+4. **双标签**：新开标签页再开应用首页；算过 = 第二标签出
+   「已在另一标签页打开」提示进不了列表，关第一标签后第二
+   标签几秒内自动进入列表、笔记都在。
+5. **改一篇并保存**：打开任意笔记改几个字等自动保存，进
+   诊断日志；算过 = 有以 `SQLITE save_sync` 开头的行
+   （如 `SQLITE save_sync upserted=1`，数字为改动篇数）。
+6. **彻底关掉再重开**：上滑划掉 Safari 后重开应用首页；
+   算过 = 列表正常、第 5 步改动还在、无加载失败提示。
 
 ### 沙盒 iframe 阻断存储：降级/无痕环境通用复现指引（2026-12-08 沉淀）
 
@@ -408,24 +372,18 @@ OPFS/IndexedDB/localStorage 全被浏览器拒，应用被迫走
 一样只跑改动点与联动消费方，不要落码后跑 `smoke_ios.sh` 全套，
 也不要日常在真机跑 `export_probe` 全项。
 
-分层：
-
-- **落码后（本机）**：相关 `cargo test`；不构建 ipa、不跑全量
-  `verify_ios.sh`。
-- **推送前**：文档门 + 本批定向 cargo；不是出包门。
-- **真机（MCP 测试桥）**：App 须前台。UITest 景走 `uitest_run`
-  dryRun 取 actionToken（60 秒有效）→ 带 token 实跑 →
-  `uitest_get_result`；scenarios 景走 `scenarios_run` /
-  `scenarios_get_result`，两类结果通道勿混。
-  `snapshot_restore_drill` 须显式 `armRestore: true`。
-  导出面改动才跑 `export_probe`，并按 html/md/pdf 收窄。
-- **合流前 / 出包前**：合流 `verify_ios_merge_gate.sh`（口径不变）；
-  出包 `smoke_ios.sh`（默认契约 + 本批相关，见 `docs/WORKFLOW.md` 4.1）。
-- **装机后收口**：`export_probe` 全项（现行 127）+ 核心桥景
-  `md_dual_state` / `md_dual_state_cycles` /
-  `hashtag_pill_roundtrip` / `enter_split` /
-  `editor_selection_crossline`，交付前先桥上打开编辑页
-  （`docs/WORKFLOW.md` 8.6）。
+分层口径（落码后 / 推送前 / 真机桥 / 合流出包前 /
+装机后收口）真源在 `DEVELOPMENT.md` 三章；本节只记
+调用法：真机桥 App 须前台，UITest 景走 `uitest_run`
+dryRun 取 actionToken（60 秒有效）→ 带 token 实跑 →
+`uitest_get_result`；scenarios 景走 `scenarios_run` /
+`scenarios_get_result`，两类结果通道勿混。
+`snapshot_restore_drill` 须显式 `armRestore: true`。
+装机后收口固定包（`export_probe` 全项 + 核心桥景
+`md_dual_state` / `md_dual_state_cycles` /
+`hashtag_pill_roundtrip` / `enter_split` /
+`editor_selection_crossline`）见 `docs/WORKFLOW.md`
+8.6，交付前先桥上打开编辑页。
 
 `slash_menu_flow` 已由 `md_dual_state` /
 `md_dual_state_cycles` 代替，日常不再点该旧名。诊断日志覆盖
@@ -439,7 +397,7 @@ OPFS/IndexedDB/localStorage 全被浏览器拒，应用被迫走
   覆盖窗内而假红，对照实验同机同窗可复现、产品码零
   改动；根治为就绪门整替（上节）。结论：导航后首交互
   的等待必须是条件门，固定时长在退场漂移面前恒不可靠。
-  报告：`docs/reports/probe_drift_rootfix_20261206.md`。
+  报告：`docs/reports/v0.9.md`。
 - **判词伪影**：场景期望写于旧口径、产品已按新口径
   改判时，红项是期望未同步的伪影而非产品缺陷——定罪
   前先核期望与现行口径的血统；景侧问题只改景并注
