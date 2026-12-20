@@ -167,6 +167,12 @@ struct NoteEntity: AppEntity {
     var id: String
     @Property(title: "Title") var title: String
     @Property(title: "Snippet") var snippet: String
+    // 索引面数据（线 CF）：实体属性面供系统搜索
+    // 词法+语义索引，正文与日期随实体走，不经
+    // @Property 暴露给对话面。
+    var bodyText: String
+    var createdDate: Date?
+    var modifiedDate: Date?
 
     var displayRepresentation: DisplayRepresentation {
         DisplayRepresentation(
@@ -176,9 +182,101 @@ struct NoteEntity: AppEntity {
 
     init(memo: MemoItem) {
         id = memo.id
+        bodyText = String(
+            memo.systemPlainText.prefix(2000))
+        createdDate = Clock.parseISO(memo.createdAt)
+        modifiedDate = memo.updatedDate
         title = memo.systemTitle
         snippet = String(
             memo.systemPlainText.prefix(120))
+    }
+
+    /// 搜索关键词单源（线 CF）：标题整词+分词+
+    /// 正文头部分词。系统词法匹配认词元，CJK 长
+    /// 串整词作唯一关键词时子串查询不命中，CJK
+    /// 串补二元组使任意子串可达。
+    static func spotlightKeywords(
+        title: String, body: String) -> [String] {
+        var out: [String] = []
+        var seen = Set<String>()
+        func add(_ raw: String) {
+            let t = raw.trimmingCharacters(
+                in: .whitespacesAndNewlines)
+            guard t.count >= 2,
+                  seen.insert(t).inserted
+            else { return }
+            out.append(t)
+        }
+        add(title)
+        for tok in searchTokens(title) { add(tok) }
+        for tok in searchTokens(
+            String(body.prefix(400))) {
+            add(tok)
+            if out.count >= 48 { break }
+        }
+        return out
+    }
+
+    private static func searchTokens(
+        _ text: String) -> [String] {
+        var tokens: [String] = []
+        var run: [Character] = []
+        func flush() {
+            guard !run.isEmpty else { return }
+            tokens.append(String(run))
+            if run.count > 2,
+               run.allSatisfy(isCJK) {
+                for i in 0..<(run.count - 1) {
+                    tokens.append(
+                        String(run[i...i + 1]))
+                }
+            }
+            run = []
+        }
+        for ch in text {
+            if ch.isLetter || ch.isNumber {
+                run.append(ch)
+            } else {
+                flush()
+            }
+        }
+        flush()
+        return tokens
+    }
+
+    private static func isCJK(
+        _ ch: Character) -> Bool {
+        guard let v = ch.unicodeScalars
+            .first?.value else { return false }
+        return (0x3400...0x4DBF).contains(v)
+            || (0x4E00...0x9FFF).contains(v)
+            || (0xF900...0xFAFF).contains(v)
+            || (0x3040...0x30FF).contains(v)
+            || (0xAC00...0xD7A3).contains(v)
+    }
+}
+
+// 系统搜索面实体索引（线 CF，194 真机定因）：
+// iOS 18+ 系统下拉搜索认 IndexedEntity 实体索引
+// （词法+语义），纯 CSSearchableItem 只进 app 自
+// 有索引——CSSearchQuery 自查 hit=1 而系统面不
+// 浮出、设置>搜索列表无本 app 即此因。属性面
+// 自 defaultAttributeSet 起补标题/正文/分词关键
+// 词/日期；索引提交仍走 SpotlightIndexer 的
+// CSSearchableItem 链并 associateAppEntity 关联
+// 实体（Apple 既有集成路径），重索引委托不变。
+@available(iOS 18.0, *)
+extension NoteEntity: IndexedEntity {
+    var attributeSet: CSSearchableItemAttributeSet {
+        let set = defaultAttributeSet
+        set.title = title
+        set.contentDescription =
+            bodyText.isEmpty ? snippet : bodyText
+        set.keywords = Self.spotlightKeywords(
+            title: title, body: bodyText)
+        set.contentCreationDate = createdDate
+        set.contentModificationDate = modifiedDate
+        return set
     }
 }
 
@@ -250,6 +348,27 @@ struct OpenNoteIntent: AppIntent {
         -> some IntentResult {
         SystemNoteBridge.shared.enqueue(
             .open(id: note.id))
+        return .result()
+    }
+}
+
+// Spotlight 结果点开直达（线 CF）：实体索引的
+// 搜索结果点按经 OpenIntent 打开对应笔记，与
+// CSSearchableItem 活动回路（MomentApp
+// onContinueUserActivity）双路同归 open 漏斗。
+struct OpenNoteSpotlightIntent: OpenIntent {
+    static var title: LocalizedStringResource =
+        "Open Note"
+    static var description = IntentDescription(
+        "Open a note in Moment.")
+
+    @Parameter(title: "Note")
+    var target: NoteEntity
+
+    func perform() async throws
+        -> some IntentResult {
+        SystemNoteBridge.shared.enqueue(
+            .open(id: target.id))
         return .result()
     }
 }
@@ -331,7 +450,13 @@ struct MomentShortcuts: AppShortcutsProvider {
 // 目长期缺席）；④版本变更全量重置（deleteAll
 // +重索引）作系统索引损坏的自愈路径；⑤索引成
 // 功后 CSSearchQuery 自查留痕，日志面可分「条
-// 目不在索引」与「在索引但系统不浮出」。
+// 目不在索引」与「在索引但系统不浮出」；⑥系统
+// 搜索面注册（线 CF，194 真机：自查 hit=1 而
+// 下拉不浮出、设置>搜索无本 app）：条目关联
+// IndexedEntity 实体（iOS 18+ 系统面认实体索
+// 引）、关键词分词单源、CSUserQuery 系统面探
+// 针留痕；NSUserActivityTypes 声明值认系统常
+// 量 com.apple.corespotlightitem（10-tail）。
 final class SpotlightIndexer: NSObject,
     CSSearchableIndexDelegate {
     static let shared = SpotlightIndexer()
@@ -472,22 +597,38 @@ final class SpotlightIndexer: NSObject,
         var changed: [CSSearchableItem] = []
         for memo in live {
             let body = memo.systemPlainText
-            let stamp = memo.updatedAt + "|"
-                + String(body.count)
+            // 索引面版本入账本戳（线 CF）：属性面
+            // 机制变更（实体关联/分词）后旧账本不
+            // 误认已索引，同进程内强制重索引。
+            let stamp = "cf1|" + memo.updatedAt
+                + "|" + String(body.count)
             next[memo.id] = stamp
             if indexed[memo.id] == stamp { continue }
             let attr = CSSearchableItemAttributeSet(
                 contentType: .text)
             attr.title = memo.systemTitle
             attr.contentDescription =
-                String(body.prefix(500))
-            attr.keywords = [memo.systemTitle]
+                String(body.prefix(2000))
+            attr.keywords =
+                NoteEntity.spotlightKeywords(
+                    title: memo.systemTitle,
+                    body: body)
             // 排序信号补全（线 AY）：创建/修改时
             // 间齐备，系统排序认修改时间。
             attr.contentCreationDate =
                 Clock.parseISO(memo.createdAt)
             attr.contentModificationDate =
                 memo.updatedDate
+            // 实体关联（线 CF）：iOS 18+ 系统搜索
+            // 面认 IndexedEntity 实体索引，未关联
+            // 的条目只进 app 自有索引、系统下拉不
+            // 浮出；关联后同一条目同时喂系统词法
+            // 与语义索引。
+            if #available(iOS 18.0, *) {
+                attr.associateAppEntity(
+                    NoteEntity(memo: memo),
+                    priority: 0)
+            }
             let item = CSSearchableItem(
                 uniqueIdentifier: memo.id,
                 domainIdentifier: Self.domain,
@@ -558,15 +699,22 @@ final class SpotlightIndexer: NSObject,
         }
     }
 
-    /// 索引自查（线 BR）：全量索引成功后以首篇
-    /// 活笔记标题回查系统索引，Diag 记 found/hit
+    /// 索引自查（线 BR）：全量索引成功后以最近
+    /// 修改的活笔记标题回查，Diag 记 found/hit
     /// ——日志面可分「条目不在索引」（found=0，
     /// 索引链故障）与「在索引但系统搜索不浮出」
     /// （hit=1，系统面/设置面问题），不再靠猜。
+    /// 双探针（线 CF）：CSSearchQuery 认 app 自
+    /// 有索引，CSUserQuery 认系统搜索面同路查
+    /// 询（词法+语义+排序），uiquery hit 才证
+    /// 系统面可浮出。
     private func selfQuery(live: [MemoItem]) {
-        guard let probe = live.first(where: {
-            !$0.systemTitle.isEmpty
-        }) else { return }
+        guard let probe = live
+            .filter({ !$0.systemTitle.isEmpty })
+            .max(by: {
+                $0.updatedDate < $1.updatedDate
+            }) else { return }
+        uiQuery(probe: probe)
         let token = probe.systemTitle
             .replacingOccurrences(of: "\"", with: "")
             .replacingOccurrences(of: "\\", with: "")
@@ -585,6 +733,34 @@ final class SpotlightIndexer: NSObject,
         query.completionHandler = { e in
             DiagLog.shared.log(.info,
                 "SYS27 spotlight selfquery "
+                + "found=\(found.count) "
+                + "hit=\(found.contains(probeID) ? 1 : 0) "
+                + "err=\(String(describing: e)) "
+                + "src=sys27")
+        }
+        query.start()
+    }
+
+    /// 系统搜索面探针（线 CF）：以探针篇标题作
+    /// 用户查询走 CSUserQuery（系统下拉搜索同
+    /// 路：词元匹配+排序+语义），hit=1 才证条
+    /// 目在系统面可浮出；selfquery hit=1 而
+    /// uiquery hit=0 即系统面注册/词元面故障。
+    private func uiQuery(probe: MemoItem) {
+        let ctx = CSUserQueryContext()
+        ctx.fetchAttributes = ["title"]
+        let query = CSUserQuery(
+            userQueryString: probe.systemTitle,
+            userQueryContext: ctx)
+        var found: [String] = []
+        query.foundItemsHandler = { items in
+            found.append(contentsOf:
+                items.map(\.uniqueIdentifier))
+        }
+        let probeID = probe.id
+        query.completionHandler = { e in
+            DiagLog.shared.log(.info,
+                "SYS27 spotlight uiquery "
                 + "found=\(found.count) "
                 + "hit=\(found.contains(probeID) ? 1 : 0) "
                 + "err=\(String(describing: e)) "

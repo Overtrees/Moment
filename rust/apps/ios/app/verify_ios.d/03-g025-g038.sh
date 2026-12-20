@@ -1819,7 +1819,7 @@ fi
 # 缺失即存量笔记永不入索引；③实体查询经加载后快
 # 照（后台启动读空库根治）；④快捷指令参数刷新在
 # 注册点。任一漂移即系统面静默失效，源码面锁死。
-if census @f "$SH" 'com.apple.corespotlight.searchableitem' P \
+if census @f "$SH" 'com.apple.corespotlightitem' P \
    @f MomentApp.swift 'onContinueUserActivity' P \
    'CSSearchableItemActivityIdentifier' P \
    @f MomentIOS27.swift 'updateAppShortcutParameters()' P \
@@ -1894,6 +1894,31 @@ then
   ok "B34-12 Siri 双名/SSU 资产/Spotlight 硬化面同账"
 else
   bad "B34-12 系统面根治面漂移"
+fi
+# B34-13 Spotlight 系统搜索面注册（线 CF，194
+# 真机：CSSearchQuery hit=1 但系统下拉不浮出、
+# 设置>搜索列表无本 app）：①NSUserActivityTypes
+# 须为系统常量值 com.apple.corespotlightitem，
+# 误写 .searchableitem 时系统不认本 app 的搜索
+# 面注册（负对照：误写串残留即红）；②iOS 18+
+# 系统搜索面认 IndexedEntity 实体索引，纯
+# CSSearchableItem 只进 app 自有索引——实体一
+# 致性+条目关联+OpenIntent 直达三件齐备；③关
+# 键词分词单源（CJK 二元组），整标题单词元不
+# 作唯一关键词；④CSUserQuery 系统面探针留痕，
+# 自查与系统面可分。
+if census @f "$SH" 'com.apple.corespotlightitem' P \
+   'com.apple.corespotlight.searchableitem' A \
+   @f MomentIOS27.swift \
+   'extension NoteEntity: IndexedEntity' P \
+   'associateAppEntity' P \
+   'OpenNoteSpotlightIntent: OpenIntent' P \
+   'spotlight uiquery' P \
+   'spotlightKeywords' P \
+   'keywords = [memo.systemTitle]' A; then
+  ok "B34-13 Spotlight 系统面注册三件齐备"
+else
+  bad "B34-13 Spotlight 系统面注册漂移"
 fi
 
 echo "[35] MD 预览缓存失效单点（定案 fix_md_cache_stale.md）"
