@@ -15,9 +15,7 @@
 ## 这是什么
 
 
-个人笔记应用「此刻」（Moment）。现行实现为 **Rust 重构版**
-（Rust Core + Dioxus DOM Web + SwiftUI/UniFFI iOS）。
-仓库：`Overtrees/Moment`（本地 `~/workspace/Moment`）。
+个人笔记应用「此刻」（Moment）：Rust Core + Dioxus Web + SwiftUI/UniFFI iOS。仓库 `Overtrees/Moment`，本地 `~/workspace/Moment`。
 
 ## 开发红线（单一真源）
 
