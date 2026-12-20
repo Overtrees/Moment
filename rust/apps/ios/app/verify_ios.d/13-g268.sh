@@ -277,3 +277,50 @@ PYEOF269
 )
 [ -z "$SCENELEVEL269" ] && ok "[269] ios_scenes 集合恒等 + 等级档位口径 + 注册表无重名" \
   || bad "[269] 景等级/注册表漂移：$SCENELEVEL269"
+
+# [270] 判定门锁（线 BW，用户 2026-12-20 裁定）：判定结论
+# 只认 L1 全绿。锁行为不锁文本：以合成注册表实跑
+# sim_ci_lib 判定函数负对照（L2 红→门绿登记、L1 红→门
+# 红、注册表缺口红→门红、core 红→门红、L2 无结论→绿、
+# L1 无结论→红、matrix 红→登记绿）；workflow 须消费
+# l1_gate/matrix_gate 逐项收集（景内硬 exit 回潮即红）。
+echo "[270] 判定门锁（线 BW：L1 全绿判定 + 非 L1 登记 + 逐项收集）"
+GATE270=$(python3 - "$WF266" <<'PYEOF270'
+import re, sys
+wf = open(sys.argv[1]).read()
+bad = []
+if wf.count("l1_gate || exit 1") < 1:
+    bad.append("workflow 未消费 l1_gate")
+if wf.count("matrix_gate") < 1:
+    bad.append("workflow 未消费 matrix_gate")
+if wf.count("scene_fail_record") < 1 or wf.count("matrix_fail_record") < 1:
+    bad.append("失败登记收集缺失")
+m = re.search(r"run_one_scene\(\) \{(.*?)\n          \}\n", wf, re.S)
+if not m:
+    bad.append("run_one_scene 逐景收集缺失")
+elif "exit 1" in m.group(1):
+    bad.append("景内硬 exit 回潮（须 return 归本景）")
+if "BRIDGE-SIM FAIL (collected)" in wf:
+    bad.append("桥景整轮硬红回潮")
+print("；".join(bad))
+PYEOF270
+)
+[ -z "$GATE270" ] && ok "[270] workflow 逐项收集 + l1_gate/matrix_gate 消费在位" \
+  || bad "[270] 判定门消费漂移：$GATE270"
+BEH270=$(mktemp -d)
+libabs270="$(cd "$(dirname "$LIB266")" && pwd)/$(basename "$LIB266")"
+printf 's-l1\tiphone\t0\t180\tx\t-\tdone\tL1\ns-l2\tiphone\t0\t180\tx\t-\tdone\tL2\ns-core\tiphone\t1\t180\tx\t-\tscreenshot\tNL\n' > "$BEH270/reg.tsv"
+beh270out=$(cd "$BEH270" && SIM_REGISTRY="$BEH270/reg.tsv" bash -c '
+source "$1"
+scene_fail_record s-l2 verdict-fail >/dev/null; l1_gate >/dev/null 2>&1; echo "l2fail=$?"
+scene_fail_record s-l1 verdict-fail >/dev/null; l1_gate >/dev/null 2>&1; echo "l1fail=$?"
+rm -f sim-scene-failures.txt; scene_fail_record s-ghost verdict-fail >/dev/null; l1_gate >/dev/null 2>&1; echo "gapfail=$?"
+rm -f sim-scene-failures.txt; scene_fail_record s-core verdict-fail >/dev/null; l1_gate >/dev/null 2>&1; echo "corefail=$?"
+scene_inconclusive s-l2 measure-missing >/dev/null; inconclusive_gate >/dev/null 2>&1; echo "l2inc=$?"
+scene_inconclusive s-l1 measure-missing >/dev/null; inconclusive_gate >/dev/null 2>&1; echo "l1inc=$?"
+matrix_fail_record matrix-iphone device-fail >/dev/null; matrix_gate >/dev/null 2>&1; echo "matrix=$?"
+' _ "$libabs270" 2>/dev/null | tr '\n' ' ')
+exp270="l2fail=0 l1fail=1 gapfail=1 corefail=1 l2inc=0 l1inc=1 matrix=0 "
+[ "$beh270out" = "$exp270" ] && ok "[270] 判定函数负对照七例全对（$beh270out）" \
+  || bad "[270] 判定函数行为漂移：得 $beh270out 期望 $exp270"
+rm -rf "$BEH270"

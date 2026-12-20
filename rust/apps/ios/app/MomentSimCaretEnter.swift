@@ -438,10 +438,13 @@ extension AuditMdRunner {
                 let b = self.target()
                 var segW = -1.0, segH = -1.0
                 var tvW = -1.0, face = 1
+                var lineH = 26.0
                 if let tv = self.ed.tvForBlock(b.id),
                    let rc = tv.delegate
                        as? RunCoordinator {
                     tvW = tv.bounds.width
+                    lineH = Double(tv.font?
+                        .lineHeight ?? 26)
                     if let f = rc.segmentFrames[b.id] {
                         segW = f.width; segH = f.height
                     }
@@ -451,8 +454,6 @@ extension AuditMdRunner {
                 // 段高锁相对关系：长文本段须多行
                 // （段高 > 1.5 倍正文行高），不锁
                 // 单机像素值（旧 40 线 BU 改判）。
-                let lineH = Double(tv?.font?
-                    .lineHeight ?? 26)
                 let pass = segW > 0
                     && segW <= tvW + 1
                     && segH > lineH * 1.5 && face == 0
@@ -806,7 +807,6 @@ extension ListView {
                 atomically: true, encoding: .utf8)
         }
     }
-}
 
     func openGlassSubtitleScene(dark: Bool) {
         if dark {
@@ -870,4 +870,5 @@ extension ListView {
         DiagLog.shared.log(.info,
             "SIM dino-line dark=\(dark ? 1 : 0)")
     }
+}
 #endif

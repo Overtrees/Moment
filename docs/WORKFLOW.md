@@ -522,6 +522,22 @@ quarantine 景的量测无结论只登记不判产品红（核心景除外）；
 到期未根治须续登记并点名归属线，不得静默重跑凑绿。
 分类账：`docs/reports/v1.3.md`。
 
+判定门（用户 2026-12-20 裁定）：判定结论只认 L1 全绿。
+L1 集 = 模拟器景注册表 level=L1 的景 + core 烟雾景段
+（B1′/B2′ 扫描同段）+ Web 探针 manifest level=L1 +
+静态行为锁（verify_ios / verify_rustweb 等构建期锁）与
+构建本身。L2/L3/NL 景与探针红只登记：CI 逐项跑完
+清单、失败入登记清单（`sim-scene-failures.txt` /
+`sim-matrix-failures.txt` / `NONL1-RED` 行）与 job
+summary，不判红、不触发重跑、不挡合入与出包；登记后
+按本册纪律定性归类跟踪根治。L1 景失败、L1/core 景
+量测无结论、未入注册表景失败均判红。判定实现单点：
+iOS 认 `scripts/sim_ci_lib.sh` 的 l1_gate / matrix_gate /
+inconclusive_gate，Web 认 `tests/run_all_tests.sh` 与
+`scripts/verify_live.py` 的等级判定；等级真源：景认
+`scripts/sim_scenes.tsv` level 列，探针认
+`tests/l1_manifest.json` level 字段。
+
 | 景 | 机制类 | 根治状态 | 归属 | 期限 |
 |---|---|---|---|---|
 | kb-corner2-weather / -search-dark / -weather-dark | 景量测（量测文件缺失 cat 判红） | INCONCLUSIVE 分流已落地；量测文件生成链待景侧复核 | line-ab | 2026-12-25 |

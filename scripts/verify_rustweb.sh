@@ -4986,7 +4986,7 @@ for var in ("--md-checkbox-border:", "--md-checkbox-checked:", "--md-checkbox-ch
     if var not in fb:
         bad(f"EXPORT_FALLBACK_CSS 缺 {var}（无快照路待办配色无源）")
 probe = (root / "tests/smoke-rustweb-export.mjs").read_text(encoding="utf-8")
-for anchor in ("todoGeo", "打印 待办文字起点 +62", "打印 段落负对照起点不带待办偏移"):
+for anchor in ("todoGeo", "打印 待办文字起点=内距+槽+gap", "打印 段落负对照起点不带待办偏移"):
     if anchor not in probe:
         bad(f"导出探针待办量测锚缺失: {anchor}")
 # MD 任务行同构件锁（2026-12-09）：/ 插入待办与种子真型 todo
