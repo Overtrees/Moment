@@ -765,6 +765,23 @@ extension ListView {
                     .showMenu = true
                 EditorView.EditorUI.simCurrent?
                     .showExport = true
+            case "export-md", "export-html":
+                // 导出子面板景（线 BA）：高保真+
+                // WebP+大文件引导在位，MD/HTML
+                // 两子面板深浅同景判读层级。
+                let ui = EditorView.EditorUI.simCurrent
+                ui?.showMenu = true
+                ui?.showExport = true
+                ExportImagePrefs.setTier(.high)
+                ui?.exportOptsStamp += 1
+                ui?.exportMdRecommendBundle = true
+                ui?.exportMdFormBundle = false
+                ui?.exportMdFormUser = false
+                DispatchQueue.main.asyncAfter(
+                    deadline: .now() + 0.8) {
+                    ui?.exportSheetKind =
+                        kind == "export-md" ? 1 : 2
+                }
             case "slash":
                 ed.slashQuery = ""
                 ed.slashSel = 0
