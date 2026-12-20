@@ -141,6 +141,7 @@ cat > "$APP/Info.plist" <<'PLIST'
   <key>NSLocalNetworkUsageDescription</key><string>用于在局域网内发现并连接你的其他设备</string>
   <key>NSBonjourServices</key><array><string>_moment._tcp</string></array>
   <key>NSUserActivityTypes</key><array><string>com.apple.corespotlight.searchableitem</string></array>
+  <key>INAlternativeAppNames</key><array><dict><key>INAlternativeAppName</key><string>Moment</string><key>INAlternativeAppNamePronunciationHint</key><string>Moment</string></dict><dict><key>INAlternativeAppName</key><string>此刻</string><key>INAlternativeAppNamePronunciationHint</key><string>此 刻</string></dict></array>
   <key>NSCalendarsUsageDescription</key><string>用于访问你的日历</string>
   <key>NSCalendarsFullAccessUsageDescription</key><string>用于访问你的日历</string>
   <key>NSRemindersUsageDescription</key><string>用于访问你的提醒事项</string>
@@ -376,6 +377,31 @@ assert "NoteEntityQuery" in d["queries"], d["queries"].keys()
 assert len(d["autoShortcuts"]) == 2, d["autoShortcuts"]
 print("appintents metadata injected (3 actions/entity/query/2 shortcuts)")
 PYEOF
+
+# SSU 灵活匹配资产入包（线 BR）：资产由 Mac 链
+# Apple 真处理器生成后收割入仓（rust/apps/ios/
+# app/ssu-assets/，manifest 首行指纹）；Linux 链
+# 只拷贝。指纹与当前短语集/备用名/bundle id 不
+# 等即硬停（资产过期须重收割），资产目录缺失亦
+# 硬停——无资产包 Siri 只剩精确匹配，不许静默
+# 出包。收割路径见 scripts/revyl-sim-build.sh。
+SSU_DIR="$HERE/ssu-assets"
+if [ ! -f "$SSU_DIR/manifest.txt" ]; then
+  echo "FATAL: SSU assets missing ($SSU_DIR/manifest.txt) — harvest via Revyl SSU step first" >&2
+  exit 1
+fi
+SSU_WANT=$(python3 "$HERE/../../../../scripts/ssu_fingerprint.py")
+SSU_HAVE=$(sed -n 's/^# fingerprint //p' "$SSU_DIR/manifest.txt")
+if [ "$SSU_WANT" != "$SSU_HAVE" ]; then
+  echo "FATAL: SSU fingerprint stale want=$SSU_WANT have=$SSU_HAVE — re-harvest" >&2
+  exit 1
+fi
+grep -v '^#' "$SSU_DIR/manifest.txt" | while IFS= read -r rel; do
+  [ -n "$rel" ] || continue
+  mkdir -p "$APP/$(dirname "$rel")"
+  cp "$SSU_DIR/$rel" "$APP/$rel"
+done
+echo "SSU assets injected (fingerprint $SSU_WANT)"
 
 # Live Activity 扩展（权限批，定案 §5.2）：可见实况
 # 必须有 widget extension 绘制。两文件以 $COMMON 同

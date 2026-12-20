@@ -69,8 +69,16 @@ APPSHORTCUTS = [
      "intent.phrase.create.1"),
     ("New note in ${applicationName}",
      "intent.phrase.create.2"),
+    ("Make a note in ${applicationName}",
+     "intent.phrase.create.3"),
+    ("Take a note in ${applicationName}",
+     "intent.phrase.create.4"),
+    ("Add a note in ${applicationName}",
+     "intent.phrase.create.5"),
     ("Open a note in ${applicationName}",
      "intent.phrase.open.1"),
+    ("Show notes in ${applicationName}",
+     "intent.phrase.open.2"),
     ("Create Note", "intent.create.title"),
     ("Open Note", "intent.open.title"),
 ]
@@ -101,6 +109,23 @@ def check(packs):
             for loc, pack in packs.items():
                 assert "${applicationName}" in \
                     pack[jk], f"{loc} 短语缺占位 {jk}"
+    # 自然话术覆盖锁（线 BR，真机实证）：Linux 链
+    # 无 SSU 灵活匹配资产时 Siri 只认精确短语，短语
+    # 集必须覆盖自然说法——zh 新建面须含「里」介词
+    # 变体与「创建」动词变体（用户话术「在此刻 app
+    # 里新建笔记」类），en 新建面须含 Make/Take/Add
+    # 动词变体；删减任一变体即真机语音命中面回退。
+    zh_create = " ".join(
+        packs["zh-Hans"][jk] for _, jk in APPSHORTCUTS
+        if jk.startswith("intent.phrase.create"))
+    assert "里" in zh_create, "zh 新建短语缺里变体"
+    assert "创建" in zh_create, "zh 新建短语缺创建变体"
+    en_create = " ".join(
+        packs["en"][jk] for _, jk in APPSHORTCUTS
+        if jk.startswith("intent.phrase.create"))
+    for verb in ("Make", "Take", "Add"):
+        assert verb in en_create, f"en 新建短语缺 {verb}"
+    assert len(PHRASE_KEYS) == 7, PHRASE_KEYS
 
 
 def esc(s):

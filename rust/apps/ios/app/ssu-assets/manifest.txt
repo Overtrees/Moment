@@ -1,0 +1,15 @@
+# fingerprint 425c293f7cbea141a435e081bc561f04e471e0f03b2c5ab9414cab713dffb2e4
+# harvested from CI run 50596356896 (macos-26 Xcode appintentsnltrainingprocessor)
+Metadata.appintents/nlu/129d5275e886ef2551a9e6a9d4f5ee7c.version
+Metadata.appintents/nlu/nlu.lzfse
+Metadata.appintents/root.ssu.yaml
+en.lproj/nlu.appintents/7644059018343e1385291b936a666c7d.version
+en.lproj/nlu.appintents/nlu.lzfse
+ja.lproj/nlu.appintents/26d32f27ee7f911540a8640b70aae745.version
+ja.lproj/nlu.appintents/nlu.lzfse
+ko.lproj/nlu.appintents/9090b134fbe9e42922116ada8649e715.version
+ko.lproj/nlu.appintents/nlu.lzfse
+zh-Hans.lproj/nlu.appintents/1bf6b50abd8d33bc7b2c3675dd15bafd.version
+zh-Hans.lproj/nlu.appintents/nlu.lzfse
+zh-Hant.lproj/nlu.appintents/e9c766a0ccd332d533a610c249e99ee5.version
+zh-Hant.lproj/nlu.appintents/nlu.lzfse

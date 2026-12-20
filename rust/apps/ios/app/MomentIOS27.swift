@@ -290,11 +290,20 @@ struct SummarizeNoteIntent: AppIntent {
 
 struct MomentShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
+        // 短语集覆盖自然话术（线 BR）：Linux 链无
+        // SSU 灵活匹配资产时 Siri 只做精确匹配，
+        // 短语须穷举自然说法（介词/动词变体），
+        // SSU 资产入包后灵活匹配在此集上再泛化。
+        // 应用名位恒走 .applicationName 令牌，系统
+        // 按显示名+INAlternativeAppNames 双名展开。
         AppShortcut(
             intent: CreateNoteIntent(),
             phrases: [
                 "Create a note in \(.applicationName)",
                 "New note in \(.applicationName)",
+                "Make a note in \(.applicationName)",
+                "Take a note in \(.applicationName)",
+                "Add a note in \(.applicationName)",
             ],
             shortTitle: "Create Note",
             systemImageName: "square.and.pencil")
@@ -302,6 +311,7 @@ struct MomentShortcuts: AppShortcutsProvider {
             intent: OpenNoteIntent(),
             phrases: [
                 "Open a note in \(.applicationName)",
+                "Show notes in \(.applicationName)",
             ],
             shortTitle: "Open Note",
             systemImageName: "note.text")
@@ -312,13 +322,80 @@ struct MomentShortcuts: AppShortcutsProvider {
 // touchMemos 漏斗触发（防抖合并），差分增删：
 // 新增/变更篇重索引、消失/入回收篇删索引。
 // 索引面只含标题+纯文本，不含附件字节。
-final class SpotlightIndexer {
+// 系统面完整性（线 BR，真机条目不浮出定因）：
+// ①条目永不过期（默认 1 个月过期与笔记语义相
+// 悖）；②可用性守卫在账本变异之前、索引/删除
+// 失败回滚账本——一次失败不毒化本进程账本，
+// 下轮调度自动重试；③CSSearchableIndexDelegate
+// 承接系统重索引请求（系统清索引后无回调则条
+// 目长期缺席）；④版本变更全量重置（deleteAll
+// +重索引）作系统索引损坏的自愈路径；⑤索引成
+// 功后 CSSearchQuery 自查留痕，日志面可分「条
+// 目不在索引」与「在索引但系统不浮出」。
+final class SpotlightIndexer: NSObject,
+    CSSearchableIndexDelegate {
     static let shared = SpotlightIndexer()
     private var indexed: [String: String] = [:]
     private var work: DispatchWorkItem?
+    private var delegateInstalled = false
     private let queue = DispatchQueue(
         label: "moment.spotlight", qos: .utility)
     static let domain = "com.canopies.moment.notes"
+
+    private func installDelegateLocked() {
+        guard !delegateInstalled else { return }
+        delegateInstalled = true
+        CSSearchableIndex.default().indexDelegate = self
+    }
+
+    func searchableIndex(
+        _ searchableIndex: CSSearchableIndex,
+        reindexAllSearchableItemsWithAcknowledgementHandler
+            acknowledgementHandler:
+            @escaping () -> Void) {
+        queue.async { [weak self] in
+            guard let self else {
+                acknowledgementHandler()
+                return
+            }
+            self.indexed.removeAll()
+            DiagLog.shared.log(.info,
+                "SYS27 spotlight reindex-all "
+                + "src=sys27")
+            acknowledgementHandler()
+            Task {
+                let memos = await SystemNoteBridge
+                    .shared.snapshotLoaded()
+                self.scheduleIndex(memos: memos)
+            }
+        }
+    }
+
+    func searchableIndex(
+        _ searchableIndex: CSSearchableIndex,
+        reindexSearchableItemsWithIdentifiers
+            identifiers: [String],
+        acknowledgementHandler:
+            @escaping () -> Void) {
+        queue.async { [weak self] in
+            guard let self else {
+                acknowledgementHandler()
+                return
+            }
+            for id in identifiers {
+                self.indexed.removeValue(forKey: id)
+            }
+            DiagLog.shared.log(.info,
+                "SYS27 spotlight reindex-ids "
+                + "n=\(identifiers.count) src=sys27")
+            acknowledgementHandler()
+            Task {
+                let memos = await SystemNoteBridge
+                    .shared.snapshotLoaded()
+                self.scheduleIndex(memos: memos)
+            }
+        }
+    }
 
     func scheduleIndex(memos: [MemoItem],
                        complete: Bool = true) {
@@ -343,16 +420,54 @@ final class SpotlightIndexer {
     func reconcileFull(memos: [MemoItem]) {
         queue.async { [weak self] in
             guard let self else { return }
+            self.installDelegateLocked()
             self.indexed.removeAll()
             DiagLog.shared.log(.info,
                 "SYS27 spotlight reconcile "
                 + "live=\(memos.count) src=sys27")
+            // 版本变更全量重置（线 BR）：覆盖升级后
+            // 系统索引可能残留旧构建条目或损坏态，
+            // deleteAll 后整集重索引自愈；同版本冷
+            // 启只做差分对账不打扰系统索引。
+            let ver = Bundle.main
+                .infoDictionary?["CFBundleVersion"]
+                as? String ?? "?"
+            let key = "spotlight.indexedVersion"
+            if UserDefaults.standard
+                .string(forKey: key) != ver {
+                UserDefaults.standard
+                    .set(ver, forKey: key)
+                CSSearchableIndex.default()
+                    .deleteAllSearchableItems { e in
+                        DiagLog.shared.log(
+                            e == nil ? .info : .warn,
+                            "SYS27 spotlight reset "
+                            + "ver=\(ver) err="
+                            + "\(String(describing: e)) "
+                            + "src=sys27")
+                        self.scheduleIndex(
+                            memos: memos)
+                    }
+            } else {
+                self.scheduleIndex(memos: memos)
+            }
         }
-        scheduleIndex(memos: memos)
     }
 
     private func index(live: [MemoItem],
                        complete: Bool) {
+        installDelegateLocked()
+        // 可用性守卫在账本变异之前（线 BR）：不可
+        // 用时账本保持原状，下轮调度重试同一差分，
+        // 不毒化账本致本进程内条目永不重试。
+        guard CSSearchableIndex
+            .isIndexingAvailable() else {
+            DiagLog.shared.log(.warn,
+                "SYS27 spotlight unavailable "
+                + "live=\(live.count) src=sys27")
+            return
+        }
+        let prevIndexed = indexed
         var next: [String: String] = [:]
         var changed: [CSSearchableItem] = []
         for memo in live {
@@ -368,17 +483,20 @@ final class SpotlightIndexer {
                 String(body.prefix(500))
             attr.keywords = [memo.systemTitle]
             // 排序信号补全（线 AY）：创建/修改时
-            // 间与关联标识齐备，系统排序与点开续
-            // 接认同一标识。
+            // 间齐备，系统排序认修改时间。
             attr.contentCreationDate =
                 Clock.parseISO(memo.createdAt)
             attr.contentModificationDate =
                 memo.updatedDate
-            attr.relatedUniqueIdentifier = memo.id
-            changed.append(CSSearchableItem(
+            let item = CSSearchableItem(
                 uniqueIdentifier: memo.id,
                 domainIdentifier: Self.domain,
-                attributeSet: attr))
+                attributeSet: attr)
+            // 笔记条目永不过期（线 BR）：系统默认
+            // 1 个月过期会使长期未编辑笔记静默消失
+            // 于搜索面，与笔记语义相悖。
+            item.expirationDate = .distantFuture
+            changed.append(item)
         }
         // 差分删除只认全量快照（线 AY）：子集快
         // 照（分阶第一段/解析失败空集）只增改，
@@ -391,15 +509,6 @@ final class SpotlightIndexer {
         } else {
             for (k, v) in next { indexed[k] = v }
         }
-        // 可用性决策行（线 AY）：索引不可用（设备/
-        // 地区限制）与调用失败在日志面可分，不静默。
-        guard CSSearchableIndex
-            .isIndexingAvailable() else {
-            DiagLog.shared.log(.warn,
-                "SYS27 spotlight unavailable "
-                + "live=\(live.count) src=sys27")
-            return
-        }
         DiagLog.shared.log(.info,
             "SYS27 spotlight index-run "
             + "live=\(live.count) "
@@ -408,6 +517,18 @@ final class SpotlightIndexer {
             + "complete=\(complete ? 1 : 0) "
             + "src=sys27")
         let center = CSSearchableIndex.default()
+        // 失败回滚账本（线 BR）：任一调用失败即
+        // 恢复变异前账本，下轮调度重跑同一差分，
+        // 失败不沉淀为「已索引」假账。
+        let rollback: (String) -> Void = { [weak self] op in
+            guard let self else { return }
+            self.queue.async {
+                self.indexed = prevIndexed
+                DiagLog.shared.log(.warn,
+                    "SYS27 spotlight rollback "
+                    + "op=\(op) src=sys27")
+            }
+        }
         if !removed.isEmpty {
             center.deleteSearchableItems(
                 withIdentifiers: Array(removed)) { e in
@@ -416,6 +537,7 @@ final class SpotlightIndexer {
                     "SYS27 spotlight delete "
                     + "n=\(removed.count) "
                     + "err=\(String(describing: e))")
+                if e != nil { rollback("delete") }
             }
         }
         if !changed.isEmpty {
@@ -425,8 +547,50 @@ final class SpotlightIndexer {
                     "SYS27 spotlight index "
                     + "n=\(changed.count) "
                     + "err=\(String(describing: e))")
+                if e != nil {
+                    rollback("index")
+                } else if complete {
+                    self.selfQuery(live: live)
+                }
             }
+        } else if complete {
+            selfQuery(live: live)
         }
+    }
+
+    /// 索引自查（线 BR）：全量索引成功后以首篇
+    /// 活笔记标题回查系统索引，Diag 记 found/hit
+    /// ——日志面可分「条目不在索引」（found=0，
+    /// 索引链故障）与「在索引但系统搜索不浮出」
+    /// （hit=1，系统面/设置面问题），不再靠猜。
+    private func selfQuery(live: [MemoItem]) {
+        guard let probe = live.first(where: {
+            !$0.systemTitle.isEmpty
+        }) else { return }
+        let token = probe.systemTitle
+            .replacingOccurrences(of: "\"", with: "")
+            .replacingOccurrences(of: "\\", with: "")
+        guard !token.isEmpty else { return }
+        let ctx = CSSearchQueryContext()
+        ctx.fetchAttributes = ["title"]
+        let query = CSSearchQuery(
+            queryString: "title == \"*\(token)*\"",
+            queryContext: ctx)
+        var found: [String] = []
+        query.foundItemsHandler = { items in
+            found.append(contentsOf:
+                items.map(\.uniqueIdentifier))
+        }
+        let probeID = probe.id
+        query.completionHandler = { e in
+            DiagLog.shared.log(.info,
+                "SYS27 spotlight selfquery "
+                + "found=\(found.count) "
+                + "hit=\(found.contains(probeID) ? 1 : 0) "
+                + "err=\(String(describing: e)) "
+                + "src=sys27")
+        }
+        query.start()
     }
 }
 

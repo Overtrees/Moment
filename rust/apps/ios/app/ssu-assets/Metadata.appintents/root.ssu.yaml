@@ -1,0 +1,176 @@
+apiVersion: ssu/v1
+nlu:
+  shortcuts:
+    bundleIdentifier: com.canopies.moment
+    intents:
+    - metadata:
+        name: CreateNoteIntent_0
+        title: Create Note
+      corpuses:
+        training:
+        - locale: zh_CN
+          utterances:
+          - '{${+prefix} }Create a note in ${+applicationName}'
+          - '{${+prefix} }New note in ${+applicationName}'
+          - '{${+prefix} }Make a note in ${+applicationName}'
+          - '{${+prefix} }Take a note in ${+applicationName}'
+          - '{${+prefix} }Add a note in ${+applicationName}'
+        - locale: ko
+          utterances:
+          - '{${+prefix} }${+applicationName}에서 메모 만들기'
+          - '{${+prefix} }${+applicationName}에서 새 메모 만들기'
+          - '{${+prefix} }${+applicationName}에서 메모 작성하기'
+          - '{${+prefix} }${+applicationName}에 메모 만들기'
+          - '{${+prefix} }${+applicationName}에서 메모 쓰기'
+        - locale: zh-Hans
+          utterances:
+          - 在 ${+applicationName} 中新建笔记
+          - 用 ${+applicationName} 新建笔记
+          - 在 ${+applicationName} 里新建笔记
+          - 在 ${+applicationName} 中创建笔记
+          - 用 ${+applicationName} 记笔记
+        - locale: zh-Hant
+          utterances:
+          - 在 ${+applicationName} 中新增筆記
+          - 用 ${+applicationName} 新增筆記
+          - 在 ${+applicationName} 裡新增筆記
+          - 在 ${+applicationName} 中建立筆記
+          - 用 ${+applicationName} 記筆記
+        - locale: en
+          utterances:
+          - '{${+prefix} }Create a note in ${+applicationName}'
+          - '{${+prefix} }New note in ${+applicationName}'
+          - '{${+prefix} }Make a note in ${+applicationName}'
+          - '{${+prefix} }Take a note in ${+applicationName}'
+          - '{${+prefix} }Add a note in ${+applicationName}'
+        - locale: ja
+          utterances:
+          - '{${+prefix} }${+applicationName}でメモを作成'
+          - '{${+prefix} }${+applicationName}で新しいメモを作成'
+          - '{${+prefix} }${+applicationName}でメモを取る'
+          - '{${+prefix} }${+applicationName}にメモを作成'
+          - '{${+prefix} }${+applicationName}でメモを書く'
+    - metadata:
+        name: OpenNoteIntent_1
+        title: Open Note
+      corpuses:
+        training:
+        - locale: zh_CN
+          utterances:
+          - '{${+prefix} }Open a note in ${+applicationName}'
+          - '{${+prefix} }Show notes in ${+applicationName}'
+        - locale: ko
+          utterances:
+          - '{${+prefix} }${+applicationName}에서 메모 열기'
+          - '{${+prefix} }${+applicationName}에서 메모 보기'
+        - locale: zh-Hans
+          utterances:
+          - 在 ${+applicationName} 中打开笔记
+          - 在 ${+applicationName} 里打开笔记
+        - locale: zh-Hant
+          utterances:
+          - 在 ${+applicationName} 中開啟筆記
+          - 在 ${+applicationName} 裡開啟筆記
+        - locale: en
+          utterances:
+          - '{${+prefix} }Open a note in ${+applicationName}'
+          - '{${+prefix} }Show notes in ${+applicationName}'
+        - locale: ja
+          utterances:
+          - '{${+prefix} }${+applicationName}でメモを開く'
+          - '{${+prefix} }${+applicationName}でメモを見る'
+    - metadata:
+        name: +negative
+      corpuses:
+        training:
+        - locale: zh_CN
+          utterances:
+          - '{${+prefix} }${+standardAppShortcutNegatives}'
+        - locale: ko
+          utterances:
+          - '{${+prefix} }${+standardAppShortcutNegatives}'
+        - locale: zh-Hans
+          utterances: []
+        - locale: zh-Hant
+          utterances: []
+        - locale: en
+          utterances:
+          - '{${+prefix} }${+standardAppShortcutNegatives}'
+        - locale: ja
+          utterances:
+          - '{${+prefix} }${+standardAppShortcutNegatives}'
+variables:
+- name: +applicationName
+  type: ssu/expansion
+  definitions:
+  - locale: zh_CN
+    synomyms:
+    - 此刻
+    - Moment
+    - 此刻
+  - locale: ko
+    synomyms:
+    - 순간
+  - locale: zh-Hans
+    synomyms:
+    - 此刻
+  - locale: zh-Hant
+    synomyms:
+    - 此刻
+  - locale: en
+    synomyms:
+    - Moment
+  - locale: ja
+    synomyms:
+    - 瞬間
+- name: NoteEntity
+  type: ssu/parameter
+  definitions:
+  - locale: zh_CN
+    synomyms:
+    - Note
+  - locale: ko
+    synomyms:
+    - 메모
+  - locale: zh-Hans
+    synomyms:
+    - 笔记
+  - locale: zh-Hant
+    synomyms:
+    - 筆記
+  - locale: en
+    synomyms:
+    - Note
+  - locale: ja
+    synomyms:
+    - メモ
+- name: +prefix
+  type: ssu/expansion
+  definitions:
+  - locale: en
+    synomyms:
+      $ref: ssu://Resources/prefix/en.yaml
+  - locale: ja
+    synomyms:
+      $ref: ssu://Resources/prefix/ja.yaml
+  - locale: ko
+    synomyms:
+      $ref: ssu://Resources/prefix/ko.yaml
+  - locale: zh_CN
+    synomyms:
+      $ref: ssu://Resources/prefix/zh_CN.yaml
+- name: +standardAppShortcutNegatives
+  type: ssu/expansion
+  definitions:
+  - locale: en
+    synomyms:
+      $ref: ssu://Resources/standardAppShortcutNegatives/en.yaml
+  - locale: ja
+    synomyms:
+      $ref: ssu://Resources/standardAppShortcutNegatives/ja.yaml
+  - locale: ko
+    synomyms:
+      $ref: ssu://Resources/standardAppShortcutNegatives/ko.yaml
+  - locale: zh_CN
+    synomyms:
+      $ref: ssu://Resources/standardAppShortcutNegatives/zh_CN.yaml
