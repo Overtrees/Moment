@@ -243,7 +243,7 @@ extension ListView {
                 + " txt="
                 + (groups.first(where: {
                     $0.texts.contains {
-                        $0.id == "sim-many-0"
+                        $0.id == "sim-many-2"
                     }
                 })?.texts.map(\.id)
                     .joined(separator: ",") ?? "nog")
@@ -374,7 +374,7 @@ extension ListView {
                 if phase >= 11, !published,
                    let g = groups.first(where: {
                        $0.texts.contains {
-                           $0.id == "sim-many-0"
+                           $0.id == "sim-many-2"
                        }
                    }),
                    let h = g.texts.first(where: {
@@ -657,11 +657,16 @@ extension ListView {
                         // 阶段 11 入口：折叠文本组
                         // 使首卡带叠卡幽灵层（种子
                         // 场景默认全展开、无幽灵）。
+                        // 锚组认在屏卡 sim-many-2 所
+                        // 在组（线 BU2 合流定因）：
+                        // sim-many-0 所在 today 组折
+                        // 叠后整行滚出屏外、无活帧，
+                        // 旧景靠陈旧帧误打邻卡过关。
                         if let g = groups.first(
                             where: {
                                 $0.texts.contains {
                                     $0.id
-                                        == "sim-many-0"
+                                        == "sim-many-2"
                                 }
                             }) {
                             ghostHeadId = g.texts
