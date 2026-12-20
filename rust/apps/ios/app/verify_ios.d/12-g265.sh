@@ -68,18 +68,26 @@ fi
 # 零命中标记串，逐行 - `串`）；节缺失或在包清单为空即红
 # （登记缺失不静默放行）。判据 = 产物二进制字节面定串
 # 命中（消费方口径：剥后字符串面仍在，188 包实证）。
+# 报告按版本合并（线 BD）：登记面在 v<主.次>.md 对应版
+# 「## <版本> 出包账」节内「包内核对账」小节。
+v265_file="v$(printf '%s' "$v265_src" | cut -d. -f1,2).md"
 mark265=$(python3 - "$BIN265" \
-  "../../../../docs/reports/release_${v265_src}.md" <<'PYEOF'
+  "../../../../docs/reports/$v265_file" "$v265_src" <<'PYEOF'
 import re, sys
-bin_path, rep_path = sys.argv[1], sys.argv[2]
+bin_path, rep_path, ver = sys.argv[1], sys.argv[2], sys.argv[3]
 try:
     rep = open(rep_path, encoding="utf-8").read()
 except OSError:
     print(f"release 报告缺失：{rep_path}")
     sys.exit(0)
-m = re.search(r"^## 包内核对账.*?(?=^## |\Z)", rep, re.M | re.S)
+m = re.search(r"^## " + re.escape(ver) + r" 出包账.*?(?=^## |\Z)", rep, re.M | re.S)
 if not m:
-    print("release 报告缺「## 包内核对账」登记节（B5 登记面）")
+    print(f"release 报告缺「## {ver} 出包账」登记节（B5 登记面）")
+    sys.exit(0)
+sec_all = m.group(0)
+m = re.search(r"包内核对账.*?(?=^### |\Z)", sec_all, re.M | re.S)
+if not m:
+    print("出包账节缺「包内核对账」登记小节（B5 登记面）")
     sys.exit(0)
 sec = m.group(0)
 def entries(label):
@@ -108,7 +116,7 @@ print("；".join(bad))
 PYEOF
 )
 if [ -z "$mark265" ]; then
-  ok "所称机制标记串在包、退役串零命中（release_${v265_src}.md 登记清单全过）"
+  ok "所称机制标记串在包、退役串零命中（$v265_file $v265_src 出包账登记清单全过）"
 else
   bad "包内标记串核对失败：$mark265"
 fi
