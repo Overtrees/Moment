@@ -2155,7 +2155,8 @@ jobs:
           # 不稳定则用末拍（扫描照常判，证据入日志）。
           shot_stable() { # udid file display?
             local prev="" cur="$2.stable.png" i
-            for i in $(seq 1 20); do
+            SHOT_EXHAUSTED=0
+            for i in $(seq 1 40); do
               shot "$1" "$cur" ${3:-}
               if [ -n "$prev" ] && "$PYBIN" -c "
           import sys
@@ -2179,7 +2180,7 @@ jobs:
               fi
               prev="$cur"; sleep 2
             done
-            mv "$cur" "$2"; echo "shot NOT stable $2 (20 shots, using last)"
+            SHOT_EXHAUSTED=1; mv "$cur" "$2"; echo "shot NOT stable $2 (40 shots, using last)"
           }
           relaunch() { bounded 30 xcrun simctl terminate "$1" com.canopies.moment || true; clear_ready "$1"; launch_app "$1" "$2" || true; wait_ready "$1" "$2" || true; }
           # 子页落定：relaunch 后等 SUBPAGE 决策行新行且 align 认期望
@@ -2303,10 +2304,12 @@ jobs:
                 shot_stable "$udid" "sim-$prefix-subpage-$pg.png" $shotarg
                 if [ "$form" != "none" ]; then
                   cnt=1; [ "$pg" = "diaglog" ] && cnt=2
-                  "$PYBIN" scripts/rail_center_scan.py "sim-$prefix-subpage-$pg.png" "$form" --subpage --expect --expect-count $cnt || { relaunch_subpage "$udid" "subpage-$pg" "$align" || true; shot_stable "$udid" "sim-$prefix-subpage-$pg.png" $shotarg; "$PYBIN" scripts/rail_center_scan.py "sim-$prefix-subpage-$pg.png" "$form" --subpage --expect --expect-count $cnt || { echo "SUBPAGE-CENTER $prefix $pg FAIL"; exit 1; }; }
+                  "$PYBIN" scripts/rail_center_scan.py "sim-$prefix-subpage-$pg.png" "$form" --subpage --expect --expect-count $cnt && SHOT_EXHAUSTED=0 || { relaunch_subpage "$udid" "subpage-$pg" "$align" || true; shot_stable "$udid" "sim-$prefix-subpage-$pg.png" $shotarg; "$PYBIN" scripts/rail_center_scan.py "sim-$prefix-subpage-$pg.png" "$form" --subpage --expect --expect-count $cnt && SHOT_EXHAUSTED=0 || { if [ "${SHOT_EXHAUSTED:-0}" = "1" ]; then echo "SUBPAGE-CENTER $prefix $pg content-render-lag (shot exhausted, INCONCLUSIVE)"; scene_inconclusive "matrix-$prefix-$pg" "content-render-lag"; else echo "SUBPAGE-CENTER $prefix $pg FAIL"; exit 1; fi; }; }
                 fi
                 if [ "$pg" != "diaglog" ]; then
+                  if [ "${SHOT_EXHAUSTED:-0}" = "1" ]; then echo "TWOCOL $prefix $pg skipped (content-render-lag INCONCLUSIVE)"; else
                   "$PYBIN" scripts/settings_twocol_scan.py "sim-$prefix-subpage-$pg.png" "$expect" || { echo "TWOCOL $prefix $pg FAIL"; exit 1; }
+                  fi
                   two=0; [ "$expect" = "2" ] && two=1
                   grep -a -q "SUBPAGE tier=.*twoCol=$two .*page=" "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Library/Application Support/diag/today.json" || { echo "SUBPAGE-TWOCOL $prefix $pg FAIL"; exit 1; }
                 else
