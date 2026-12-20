@@ -198,6 +198,38 @@ python3 "$ROOT/scripts/gen_infoplist_strings.py" "$APP"
 # App Intents 五语 .strings（线 AY，与真机链共读生成单源）
 python3 "$ROOT/scripts/gen_appintents_strings.py" "$APP"
 
+echo "== AppIntents SSU assets (Siri flexible matching) =="
+# 线 BR：Siri 灵活匹配（语义相似索引）资产由 Xcode
+# 构建期 appintentsnltrainingprocessor 训练生成并随
+# 包分发；Linux 真机链无此处理器，资产在此（Mac
+# Xcode 链）以 Apple 真处理器生成入 sim 包，再收割
+# 入仓供真机链拷贝（资产与架构无关，xcspec
+# IsArchitectureNeutral）。处理器缺失即硬停——无资
+# 产的包 Siri 只剩精确匹配，静默降级不许出包面。
+SSU_TOOL="$(xcrun --find appintentsnltrainingprocessor 2>/dev/null || true)"
+if [ -z "$SSU_TOOL" ]; then
+  echo "FATAL: appintentsnltrainingprocessor not found via xcrun" >&2
+  xcrun --find appintentsmetadataprocessor || true
+  exit 1
+fi
+echo "SSU tool: $SSU_TOOL"
+mkdir -p "$OUT/ssu"
+"$SSU_TOOL" \
+  --infoplist-path "$APP/Info.plist" \
+  --temp-dir-path "$OUT/ssu" \
+  --bundle-id com.canopies.moment \
+  --product-path "$APP" \
+  --extracted-metadata-path "$APP/Metadata.appintents" \
+  --archive-ssu-assets
+echo "-- ssu temp dir --"; find "$OUT/ssu" -type f | head -20
+echo "-- app bundle ssu-related files --"
+find "$APP" -iname "*ssu*" -o -path "*Metadata.appintents*" | sort
+# 收割面：把 SSU 产物清单落 sidecar 供入仓对账
+# （真机链按清单拷贝，verify 锁清单与包内一致）。
+find "$APP" -type f \( -iname "*ssu*" -o -path "*Metadata.appintents/*" \) \
+  | sed "s|^$APP/||" | sort > "$OUT/ssu-manifest.txt"
+cat "$OUT/ssu-manifest.txt"
+
 
 echo "== resources =="
 cp "$APP_DIR/assets/native-splash/MomentSplash-light-vector.json" "$APP/"

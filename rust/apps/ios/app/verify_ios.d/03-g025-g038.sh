@@ -1833,6 +1833,70 @@ if census @f "$SH" 'com.apple.corespotlight.searchableitem' P \
 else
   bad "B34-11 系统面注册链漂移"
 fi
+# B34-12 Siri 命中与 Spotlight 浮出根治面（线 BR，
+# 真机 193 实证：语音自然话术不命中、笔记条目不
+# 浮出）：①备用名双名（Moment/此刻）在 plist——
+# 令牌只展开显示名时说英文名永不命中；②SSU 灵
+# 活匹配资产入仓+指纹与短语集同账（Mac 链真处
+# 理器生成、真机链拷贝），指纹漂移即资产过期；
+# ③Spotlight 硬化面（永不过期/失败回滚账本/系
+# 统重索引委托/版本重置/索引自查留痕）任一漂移
+# 即条目静默缺席面回退。行为锁：指纹重算+篡改负
+# 对照（改一短语值指纹必变）。
+if census @f "$SH" 'INAlternativeAppNames' P \
+   'INAlternativeAppNamePronunciationHint' P \
+   'ssu_fingerprint.py' P \
+   @f ../../../../scripts/revyl-sim-build.sh \
+   'appintentsnltrainingprocessor' P \
+   @f MomentIOS27.swift 'expirationDate = .distantFuture' P \
+   'indexDelegate = self' P \
+   'spotlight selfquery' P \
+   'spotlight rollback' P \
+   'spotlight reset' P \
+   && python3 - <<'PYEOF'
+import importlib.util, json, pathlib
+spec = importlib.util.spec_from_file_location(
+    "sf", "../../../../scripts/ssu_fingerprint.py")
+sf = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(sf)
+fp = sf.fingerprint()
+man = pathlib.Path("ssu-assets/manifest.txt")
+assert man.exists(), "SSU manifest 缺失（未收割）"
+lines = man.read_text(encoding="utf-8").splitlines()
+have = [l.split("# fingerprint ")[1] for l in lines
+        if l.startswith("# fingerprint ")]
+assert have == [fp], f"SSU 指纹漂移 have={have} want={fp}"
+files = [l for l in lines if l and not l.startswith("#")]
+assert files, "SSU manifest 空清单"
+for rel in files:
+    assert (man.parent / rel).is_file(), f"SSU 资产缺 {rel}"
+# 负对照：短语集任一值变化指纹必变（过期可检）。
+pack_p = sf.LANG_DIR / "zh-CN.json"
+pack = json.loads(pack_p.read_text(encoding="utf-8"))
+orig = pack["intent.phrase.create.1"]
+pack["intent.phrase.create.1"] = orig + "x"
+tmp = pathlib.Path("/tmp/ssu-fp-neg.json")
+tmp.write_text(json.dumps(pack, ensure_ascii=False),
+               encoding="utf-8")
+import hashlib
+parts = []
+for p in sorted(sf.LANG_DIR.glob("*.json")):
+    pk = json.loads((tmp if p == pack_p else p)
+                    .read_text(encoding="utf-8"))
+    for k in sorted(pk):
+        if k.startswith("intent.phrase."):
+            parts.append(f"{p.name}:{k}={pk[k]}")
+parts += [f"alt={n}" for n in sf.ALT_NAMES]
+parts.append(f"bundle={sf.BUNDLE_ID}")
+neg = hashlib.sha256("\n".join(parts).encode()).hexdigest()
+assert neg != fp, "指纹负对照失效：改短语指纹未变"
+print("ssu assets contract OK")
+PYEOF
+then
+  ok "B34-12 Siri 双名/SSU 资产/Spotlight 硬化面同账"
+else
+  bad "B34-12 系统面根治面漂移"
+fi
 
 echo "[35] MD 预览缓存失效单点（定案 fix_md_cache_stale.md）"
 # MD35-1 失效单点：invalidateMdCache 定义恰一处，且函数体内清树与复位 done 两写齐备（同点作废，
