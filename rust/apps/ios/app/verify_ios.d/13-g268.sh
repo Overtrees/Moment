@@ -345,3 +345,19 @@ exp271="l2fail=0 l1fail=1 gapfail=1 corefail=1 l2inc=0 l1inc=1 matrix=0 "
 [ "$beh271out" = "$exp271" ] && ok "[271] 判定函数负对照七例全对（$beh271out）" \
   || bad "[271] 判定函数行为漂移：得 $beh271out 期望 $exp271"
 rm -rf "$BEH270"
+# 腿（线 BX）：macOS bash 3.2 把 $var 后紧跟全角标点并入
+# 变量名（set -u 下 unbound 判红，run 50638678466 实证
+# l1_gate 登记行崩）——lib/workflow 内 $var 后禁紧跟非
+# ASCII，须 ${var} 形式。
+FW268=$(python3 - "$LIB266" "$WF266" <<'PYEOF'
+import re, sys
+bad = []
+for f in sys.argv[1:]:
+    for i, line in enumerate(open(f, encoding="utf-8", errors="replace"), 1):
+        for m in re.finditer(r"\$([A-Za-z_][A-Za-z0-9_]*)([^\x00-\x7F])", line):
+            bad.append(f"{f}:{i}:${m.group(1)}")
+print(" ".join(bad))
+PYEOF
+)
+[ -z "$FW268" ] && ok "[268] lib/workflow 无 \$var 紧跟全角标点（macOS bash 变量名并字面防回潮）" \
+  || bad "[268] \$var 紧跟全角标点回潮（须 \${var}）：$FW268"

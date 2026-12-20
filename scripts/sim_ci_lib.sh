@@ -50,11 +50,11 @@ l1_gate() {
     # §4.6 已登记假红（quarantine 期限未到）：L1 景亦登记
     # 不判红，期限到未销账则恢复判红（登记册跟踪根治）。
     if [ -n "$q" ] && [ "$q" != "-" ] && [ ! "$qd" \< "$today" ]; then
-      echo "L1-GATE REGISTERED scene=$s level=${lv:-?} quarantine=$q reason=$r（§4.6 登记假红，期限内不判红）"
+      echo "L1-GATE REGISTERED scene=$s level=${lv:-?} quarantine=$q reason=${r}（§4.6 登记假红，期限内不判红）"
     elif [ "$lv" = "L1" ] || [ -z "$lv" ] || [ "$(scene_core "$s")" = "1" ]; then
       echo "L1-GATE RED scene=$s level=${lv:-REGISTRY-GAP} reason=$r"; bad=1
     else
-      echo "L1-GATE REGISTERED scene=$s level=$lv reason=$r（登记不判红、不重跑）"
+      echo "L1-GATE REGISTERED scene=$s level=$lv reason=${r}（登记不判红、不重跑）"
     fi
   done < "$FAILURES_FILE"
   if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
@@ -241,7 +241,7 @@ inconclusive_gate() {
   while read -r s r; do
     q=$(scene_quarantine "$s"); qd=${q##*:}
     if [ -n "$q" ] && [ "$q" != "-" ] && [ ! "$qd" \< "$today" ]; then
-      echo "INCONCLUSIVE-REGISTERED scene=$s quarantine=$q（§4.6 登记假红，期限内不判红）"
+      echo "INCONCLUSIVE-REGISTERED scene=$s quarantine=${q}（§4.6 登记假红，期限内不判红）"
     elif [ "$(scene_level "$s")" = "L1" ] || [ "$(scene_core "$s")" = "1" ]; then
       echo "INCONCLUSIVE-L1 scene=$s"; core_bad=1
     fi
