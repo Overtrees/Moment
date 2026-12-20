@@ -879,17 +879,32 @@ jobs:
             # 选，截图认卡面左侧白层错位条。
             wait_target target11 || return 1
             ok=0
-            for rot in win rotA rotB; do
-              if [ "$WW" -le "$WH" ] && [ "$rot" != "win" ]; then break; fi
-              case $rot in
-                win) LX=$TX; LY=$TY ;;
-                rotA) LX=$TY; LY=$((WW-TX)) ;;
-                rotB) LX=$((WH-TY)); LY=$TX ;;
-              esac
-              echo "idb longpress ghost11 $rot $LX $LY"
-              idb ui tap --udid "$UDID" --duration 0.9 "$LX" "$LY" || echo "idb longpress FAILED"
-              for i in $(seq 1 5); do grep -a -q "gridswipe ghostmulti PASS" "$f" 2>/dev/null && { ok=1; break; }; sleep 2; done
+            # 长按错卡续试（线 BU2 合流定因）：
+            # 景内错卡恢复（ghostretry）会退出
+            # 多选并按活帧重发 target11；驱动每
+            # 轮失败后等新靶行出现、认末行坐标
+            # 续按，不在陈旧坐标上轮转重试。
+            for attempt in 1 2 3; do
+              for rot in win rotA rotB; do
+                if [ "$WW" -le "$WH" ] && [ "$rot" != "win" ]; then break; fi
+                case $rot in
+                  win) LX=$TX; LY=$TY ;;
+                  rotA) LX=$TY; LY=$((WW-TX)) ;;
+                  rotB) LX=$((WH-TY)); LY=$TX ;;
+                esac
+                echo "idb longpress ghost11 $rot $LX $LY"
+                idb ui tap --udid "$UDID" --duration 0.9 "$LX" "$LY" || echo "idb longpress FAILED"
+                for i in $(seq 1 5); do grep -a -q "gridswipe ghostmulti PASS" "$f" 2>/dev/null && { ok=1; break; }; sleep 2; done
+                [ "$ok" = "1" ] && break
+              done
               [ "$ok" = "1" ] && break
+              prev=$(grep -ac "gridswipe target11 " "$f" || true)
+              for i in $(seq 1 45); do c=$(grep -ac "gridswipe target11 " "$f" || true); [ "$c" -gt "$prev" ] && break; sleep 2; done
+              line=$(grep -a "gridswipe target11 " "$f" | tail -1 || true)
+              [ -n "$line" ] || break
+              TX=$(echo "$line" | sed -E 's/.* x=([0-9]+).*/\1/')
+              TY=$(echo "$line" | sed -E 's/.* y=([0-9]+).*/\1/')
+              echo "GRIDSWIPE ghost11 retarget attempt=$attempt x=$TX y=$TY"
             done
             [ "$ok" = "1" ] || { echo "GRIDSWIPE FAIL ghostmulti"; cat "$f" || true; return 1; }
             bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-ghostmulti.png" || true

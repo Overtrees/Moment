@@ -233,6 +233,9 @@ extension ListView {
                 + " multi="
                 + "\(multiSelect.active ? 1 : 0)"
                 + " sel=\(multiSelect.selection.count)"
+                + " selIds="
+                + multiSelect.selection.sorted()
+                    .joined(separator: ",")
                 + " pin0=\(m0?.pinned == true ? 1 : 0)"
                 + " alive1=\(alive1 ? 1 : 0)"
                 + " alive2=\(alive2 ? 1 : 0)"
@@ -566,6 +569,32 @@ extension ListView {
                         flush()
                     }
                 case 11:
+                    // 长按错卡恢复（线 BU2 合流
+                    // 定因）：折叠+回滚后靶帧可能
+                    // 认陈旧帧，长按落邻卡进多选
+                    // 而选集不含 sim-many-0——同
+                    // 阶段 1/2 误入多选口径退出
+                    // 续试，并作废已发布靶（清末知
+                    // 帧与稳定计数）使发布门按活帧
+                    // 重发 target11，驱动重读靶续
+                    // 按。选集含目标卡才判 PASS，
+                    // 判据不变。
+                    if multiSelect.active,
+                       !multiSelect.selection
+                           .contains("sim-many-0") {
+                        exitMultiSelect()
+                        published = false
+                        stable = 0
+                        lastFrame = nil
+                        lastKnown["sim-many-0"] = nil
+                        lines.append(
+                            "gridswipe ghostretry"
+                            + " sel="
+                            + multiSelect.selection
+                                .sorted()
+                                .joined(separator: ","))
+                        flush()
+                    }
                     if multiSelect.active,
                        multiSelect.selection
                            .contains("sim-many-0") {
