@@ -197,10 +197,11 @@ final class UndoBlocksRunner {
                         // 供判读。
                         let stackTexts = self.ed
                             .history.undoStack.map {
-                                EditorModel
+                                entry -> String in
+                                let units = EditorModel
                                     .payloadTextUnits(
-                                        $0.payload)
-                                    ["ub-slash"]
+                                        entry.payload)
+                                return units["ub-slash"]
                                     ?? "∅"
                             }
                         self.log("slash-whole-depth"
