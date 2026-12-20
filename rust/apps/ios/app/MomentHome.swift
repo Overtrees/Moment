@@ -46,18 +46,18 @@ struct ListView: View {
         // 旧制以帧值相等判清——新格未实例化
         // （懒网格离屏）时旧帧恒不清、陈旧帧占
         // 邻卡靶心致左滑候选错卡。令牌认写者实
-        // 例：消失只清自己令牌的帧，新格先写则
-        // 旧格消失不误清，旧格先消失则清净。
-        var tokens: [String: UUID] = [:]
+        // 例+活写者集：消失只摘自己令牌，活集非空不清空。
+        var liveTokens: [String: Set<UUID>] = [:]
         func write(
             _ id: String, _ frame: CGRect, _ token: UUID
         ) {
             frames[id] = frame
-            tokens[id] = token
+            liveTokens[id, default: []].insert(token)
         }
         func clear(_ id: String, _ token: UUID) {
-            if tokens[id] == token {
-                frames[id] = nil; tokens[id] = nil
+            liveTokens[id]?.remove(token)
+            if liveTokens[id]?.isEmpty ?? true {
+                frames[id] = nil; liveTokens[id] = nil
             }
         }
     }
