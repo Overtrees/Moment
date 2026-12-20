@@ -205,31 +205,23 @@ extension EditorView {
         Button(action: action) {
             // 行度量（Web panels.css 最终级联口径）：
             // min-height 54、padding 6/9、radius 14；徽
-            // 章反色胶囊底（线 BA：蓝字压蓝玻璃不可
-            // 见，改 textMain 底+bg 字，深浅同判据
-            // ≥4.5）、字体族 inherit、11（PDF 小徽章
-            // 9）、tracking -0.2；label 14/650、detail
-            // 11 主色（玻璃面小字提对比，层级认字号
-            // 与字重）；chevron 19 面板弱字形色
-            // + 左距 4（J2-F11/F12/F13）。
+            // 章玻璃控件胶囊底（线 BT：BA 反色块与玻
+            // 璃调性不搭，改 glassTag 控件面+
+            // textMain 字，与同面板返回钮同族，深浅
+            // 对比 17.4/13.7）、字体族 inherit、11
+            // （PDF 小徽章 9）、tracking -0.2；label
+            // 14/650、detail 11 主色（玻璃面小字提对
+            // 比，层级认字号与字重）；chevron 19 面
+            // 板弱字形色 + 左距 4（J2-F11/F12/F13）。
             HStack(spacing: 11) {
                 Text(badge)
                     .font(FontFactory.font(size: badge == "PDF"
                         ? f9 : f11, weight: .bold))
                     .tracking(-0.2)
-                    .foregroundStyle(T.bg)
+                    .foregroundStyle(T.textMain)
                     .padding(.horizontal, 7)
                     .padding(.vertical, 4)
-                    .background(
-                        T.textMain,
-                        in: RoundedRectangle(
-                            cornerRadius: Radius.pill))
-                    .overlay {
-                        RoundedRectangle(
-                            cornerRadius: Radius.pill)
-                            .stroke(T.glassBorder,
-                                    lineWidth: 0.5)
-                    }
+                    .glassTag(radius: Radius.pill)
                     // 徽章盒随徽章字同源缩放
                     // （impl_dt_layout_resilience）：定
                     // 尺寸 34 在大字号下「PDF」字宽溢出
@@ -262,12 +254,13 @@ extension EditorView {
     }
 }
 
-// ── 导出选项子面板（线 BA 层级重排单点）：
-// 编辑页与多选共用。每组只留一行说明（形态
-// 说明+大文件提示合并、档位+格式+作用范围
-// 合并），组内无 hairline、间距分组；选中段
-// 反色高对比+粗体；导出实心主操作、取
-// 消文字钮；sheet 高认内容实测贴合。
+// ── 导出选项子面板（线 BA 层级重排单点，
+// 线 BT 调性对齐）：编辑页与多选共用。每组
+// 只留一行说明（形态说明+大文件提示合并、
+// 档位+格式+作用范围合并），组内无
+// hairline、间距分组；选中段强调淡染+粗
+// 体；导出认弹窗主钮玻璃族、取消文字钮；
+// sheet 底认浮层玻璃族；高认内容实测贴合。
 struct ExportSheetFonts {
     let detail: CGFloat
     let label: CGFloat
@@ -343,11 +336,15 @@ struct ExportOptionsSheet: View {
                             .font(FontFactory.font(
                                 size: fonts.button,
                                 weight: .bold))
+                            .foregroundStyle(T.onAccent)
                             .frame(maxWidth: .infinity,
                                    minHeight: 44)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(T.accent)
+                    // 主钮认应用弹窗主钮族（线 BT：
+                    // dialogButtonGlass accent tint，与
+                    // 原子保存/备份确认同族，退系统
+                    // borderedProminent 亮蓝块）。
+                    .dialogButtonGlass(tint: T.accent)
                 }
                 .padding(16)
                 .frame(maxWidth: 560)
@@ -362,7 +359,6 @@ struct ExportOptionsSheet: View {
                     }
                 }
             }
-            .background(T.bg)
             .navigationTitle(Lang.t(
                 isMarkdown
                     ? "export.md" : "export.html"))
@@ -383,6 +379,12 @@ struct ExportOptionsSheet: View {
         .presentationDetents(
             [.height(detentH), .large])
         .presentationDragIndicator(.visible)
+        // sheet 底认浮层玻璃族（线 BT：退 T.bg
+        // 纯黑/平灰实底，经 overlayCard 玻璃栈
+        // 单点呈现，深浅同谓词）。
+        .presentationBackground {
+            Color.clear.overlayCard(radius: 0)
+        }
     }
 
     private var formSection: some View {
@@ -479,8 +481,13 @@ struct ExportOptionsSheet: View {
     }
 }
 
-/// 分段选择（线 BA）：选中段反色高对比底+
-/// 粗体，未选常规字重；命中区恒 ≥44。
+/// 分段选择（线 BT 调性对齐，Web .seg-btn
+/// 同语言）：轨道玻璃边框+强填充，选中段
+/// accent 16% 淡染底+35% 强调边+强调字
+/// （glassLabelAccent，深浅对比 5.74/4.79
+/// ≥4.5）+粗体，未选主色常规字重；退 BA
+/// 反色块（纯白/纯黑块与玻璃调性不搭）。
+/// 命中区恒 ≥44。
 struct ExportSegmented<Value: Hashable>: View {
     let title: String
     let options: [(Value, String)]
@@ -501,18 +508,30 @@ struct ExportSegmented<Value: Hashable>: View {
                             weight: selected
                                 ? .bold : .regular))
                         .foregroundStyle(selected
-                            ? T.bg : T.textMain)
+                            ? T.glassLabelAccent
+                            : T.textMain)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                         .frame(maxWidth: .infinity,
                                minHeight: 44)
                         .background(
                             selected
-                                ? T.textMain
+                                ? T.accent.opacity(0.16)
                                 : Color.clear,
                             in: RoundedRectangle(
                                 cornerRadius:
                                     Radius.controlS))
+                        .overlay {
+                            if selected {
+                                RoundedRectangle(
+                                    cornerRadius:
+                                        Radius.controlS)
+                                    .stroke(
+                                        T.accent
+                                            .opacity(0.35),
+                                        lineWidth: 0.5)
+                            }
+                        }
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -528,6 +547,14 @@ struct ExportSegmented<Value: Hashable>: View {
                 cornerRadius: Radius.concentric(
                     outer: Radius.controlS,
                     inset: -3)))
+        .overlay {
+            RoundedRectangle(
+                cornerRadius: Radius.concentric(
+                    outer: Radius.controlS,
+                    inset: -3))
+                .stroke(T.glassBorder,
+                        lineWidth: 0.5)
+        }
         .opacity(disabled ? 0.45 : 1)
         .disabled(disabled)
         .accessibilityElement(children: .contain)

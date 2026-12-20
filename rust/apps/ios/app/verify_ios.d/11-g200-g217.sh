@@ -9632,7 +9632,7 @@ else
   bad "AE-EXPORT 导出抽验机制漂移：$AEEXPORT"
 fi
 
-echo "[BA-EXPORTPANEL] 导出面板层级锁（线 BA：子面板共用单点+每组一行合并说明+选中反色+实心主操作+内容贴合高；主面板徽章反色胶囊+副标主色+弱字形档；同类面多选徽章/底栏/斜杠错误行同档；深浅景登记）"
+echo "[BA-EXPORTPANEL] 导出面板层级锁（线 BA：子面板共用单点+每组一行合并说明+选中强调淡染+主钮玻璃族+内容贴合高；主面板徽章玻璃胶囊+副标主色+弱字形档；同类面多选徽章/底栏/斜杠错误行同档；深浅景登记）"
 BAEXPORT=$(python3 - <<'PYEOF'
 import glob, json
 src = {p: open(p, encoding="utf-8").read() for p in glob.glob("Moment*.swift")}
@@ -9655,20 +9655,24 @@ need("BA-3 merged-detail", "private var formDetail" in panel
 need("BA-4 hierarchy-tokens", "size: fonts.title, weight: .bold" in panel
      and "size: fonts.detail" in panel and "ExportSheetFonts" in panel
      and "struct ExportSegmented" in panel)
-need("BA-5 segment-inverse", "? T.bg : T.textMain" in panel
-     and "? T.textMain" in panel and "minHeight: 44" in panel
+need("BA-5 segment-accent-tint", "? T.glassLabelAccent" in panel
+     and "T.accent.opacity(0.16)" in panel and "T.accent\n                                            .opacity(0.35)" in panel
+     and "? T.bg" not in panel and "minHeight: 44" in panel
      and ".isSelected" in panel)
-need("BA-6 primary-solid", ".buttonStyle(.borderedProminent)" in panel
-     and "minHeight: 44" in panel and ".tint(T.accent)" in panel)
+need("BA-6 primary-glass", ".dialogButtonGlass(tint: T.accent)" in panel
+     and "foregroundStyle(T.onAccent)" in panel
+     and ".borderedProminent" not in panel
+     and ".presentationBackground" in panel and ".background(T.bg)" not in panel)
 need("BA-7 fit-detent", ".height(detentH)" in panel
      and "contentH + 68" in panel)
-need("BA-8 badge-inverse", panel.count("foregroundStyle(T.bg)") >= 1
-     and "in: RoundedRectangle(\n                            cornerRadius: Radius.pill)" in panel
+need("BA-8 badge-glass", ".glassTag(radius: Radius.pill)" in panel.split("func exportChoice")[1].split("RowPressStyle")[0]
+     and "foregroundStyle(T.bg)" not in panel
      and "T.accent" not in panel.split("func exportChoice")[1].split("RowPressStyle")[0])
 need("BA-9 detail-main-glyph-muted", "foregroundStyle(T.textMain)" in panel.split("func exportChoice")[1]
      and "foregroundStyle(T.glassLabel)" in panel.split("func exportChoice")[1]
      and "T.placeholderStrong" not in panel.split("func exportChoice")[1])
-need("BA-10 multi-same-class", "foregroundStyle(T.bg)" in msel
+need("BA-10 multi-same-class", ".glassTag(radius: Radius.pill)" in msel
+     and "foregroundStyle(T.bg)" not in msel
      and "foregroundStyle(T.panelIcon)" in msel
      and "foregroundStyle(T.panelIconDanger)" in msel)
 need("BA-11 slash-error-face", "Icons.exclamationmarkCircleFill" in menus
@@ -9691,7 +9695,7 @@ print("BA-EXPORTPANEL FAIL: " + "; ".join(problems) if problems else "BA-EXPORTP
 PYEOF
 )
 if [ "$BAEXPORT" = "BA-EXPORTPANEL OK" ]; then
-  ok "BA-EXPORTPANEL 1..13 共用单点/Form退役/合并说明/层级/选中反色/实心主操作/贴合高/徽章反色/副标主色/多选同类/斜杠错误行/五语/景登记"
+  ok "BA-EXPORTPANEL 1..13 共用单点/Form退役/合并说明/层级/选中强调淡染/主钮玻璃族/贴合高/徽章玻璃/副标主色/多选同类/斜杠错误行/五语/景登记"
 else
   bad "BA-EXPORTPANEL 导出面板层级机制漂移：$BAEXPORT"
 fi
