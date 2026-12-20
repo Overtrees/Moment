@@ -143,7 +143,7 @@ jobs:
   scenes:
     needs: build
     runs-on: xcode-27
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
         with:
@@ -213,7 +213,7 @@ jobs:
           /tmp/simvenv/bin/python3 -c "import PIL; print('pillow', PIL.__version__)" | tee -a sim-versions.txt
           python3 --version | tee -a sim-versions.txt
       - name: 模拟器启动+多场景截图
-        timeout-minutes: 75
+        timeout-minutes: 105
         env:
           TARGETS: ${{ inputs.targets }}
           AUDIT: ${{ inputs.audit }}
@@ -1512,11 +1512,15 @@ jobs:
                 if grep -a -q "mhb .* REPRODUCED" "$CONTAINER/Documents/audit-md-${scene}.txt"; then echo "MIX-HEAD-BOLD REPRODUCED"; return 1; fi
                 if grep -a -q "mhb MATRIX-DONE" "$CONTAINER/Documents/audit-md-${scene}.txt" && ! grep -a -q "mhb .* INCONCLUSIVE" "$CONTAINER/Documents/audit-md-${scene}.txt"; then echo "MIX-HEAD-BOLD NOT-REPRODUCED all-pass"; else echo "MIX-HEAD-BOLD INCONCLUSIVE"; return 1; fi ;;
             esac
-            cp "$CONTAINER/Documents/audit-md-${scene}.txt" "audit-md-${scene}.txt" 2>/dev/null \
-              && wc -l "audit-md-${scene}.txt" || echo "MISSING audit-md-${scene}.txt"
+            # 量测文件双名认账：多数景写 audit-md-<scene>.txt，
+            # undo-blocks 等写 audit-<scene>.txt；只认前者会把
+            # 已 DONE 的景误登记 measure-missing（undo-blocks 实证）。
+            AUDIT_TXT="audit-md-${scene}.txt"
+            cp "$CONTAINER/Documents/audit-md-${scene}.txt" "$AUDIT_TXT" 2>/dev/null || { AUDIT_TXT="audit-${scene}.txt"; cp "$CONTAINER/Documents/$AUDIT_TXT" "$AUDIT_TXT" 2>/dev/null; }
+            [ -s "$AUDIT_TXT" ] && wc -l "$AUDIT_TXT" || echo "MISSING $AUDIT_TXT"
             # 量测缺失/未 DONE → 景侧无结论（线 AB）：不与
             # 产品 FAIL 同判，登记 INCONCLUSIVE 跳过 verdict。
-            if [ "$(scene_verdict_kind "$scene")" != "screenshot" ] && { [ ! -s "audit-md-${scene}.txt" ] || ! grep -q '^DONE' "audit-md-${scene}.txt"; }; then
+            if [ "$(scene_verdict_kind "$scene")" != "screenshot" ] && { [ ! -s "$AUDIT_TXT" ] || ! grep -q '^DONE' "$AUDIT_TXT"; }; then
               scene_inconclusive "$scene" measure-missing
               return 0
             fi

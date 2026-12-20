@@ -9164,7 +9164,8 @@ problems = []
 def need(name, cond):
     if not cond: problems.append(name)
 en = src.get("MomentEmptyNote.swift", "")
-need("EMPTYNOTE-1 fingerprint-fields", all(k in en for k in ['"title": title', '"pinned": pinned', '"doc": stripIds(doc)', '"bgColor"', '"bgImage"', '"layout"', '"avatar"']) and "removeValue(forKey: \"id\")" in en)
+need("EMPTYNOTE-1 fingerprint-fields", all(k in en for k in ['"title": title', '"pinned": pinned', '"doc": canonicalDoc(stripIds(doc))', '"bgColor"', '"bgImage"', '"layout"', '"avatar"']) and "removeValue(forKey: \"id\")" in en)
+need("EMPTYNOTE-11 doc-canonical", "func canonicalDoc" in en and '(c["text"] as? String) == ""' in en and 'c["children"] == nil' in en)
 need("EMPTYNOTE-2 synthetic-title", "syntheticTitle" in en and "func noteTitleCommit" in en and "noteTitleCommit(trimmed:" in src.get("MomentEditorHeader.swift", ""))
 need("EMPTYNOTE-3 arm-only-create", all_src.count(".armEmptyNewNote()") == 1 and "armEmptyNewNote()" in src.get("MomentHomeListRows.swift", ""))
 need("EMPTYNOTE-4 close-points", 'closeSession(via: "back")' in src.get("MomentEditorHeader.swift", "") and 'closeSession(via: "session-end")' in src.get("MomentEditorTransitionHost.swift", "") and src.get("MomentEditorHeader.swift", "").count("closeSession(") == 1)

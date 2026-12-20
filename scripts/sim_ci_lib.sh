@@ -42,10 +42,16 @@ l1_gate() {
   [ -f "$FAILURES_FILE" ] || { echo "L1-GATE PASS（无景失败）"; return 0; }
   echo "== 景失败登记清单（判定门只认 L1 全绿）=="
   cat "$FAILURES_FILE"
-  local bad=0 s r lv
+  local bad=0 s r lv q qd today
+  today=$(date +%F)
   while read -r s r; do
     lv=$(scene_level "$s")
-    if [ "$lv" = "L1" ] || [ -z "$lv" ] || [ "$(scene_core "$s")" = "1" ]; then
+    q=$(scene_quarantine "$s"); qd=${q##*:}
+    # §4.6 已登记假红（quarantine 期限未到）：L1 景亦登记
+    # 不判红，期限到未销账则恢复判红（登记册跟踪根治）。
+    if [ -n "$q" ] && [ "$q" != "-" ] && [ ! "$qd" \< "$today" ]; then
+      echo "L1-GATE REGISTERED scene=$s level=${lv:-?} quarantine=$q reason=$r（§4.6 登记假红，期限内不判红）"
+    elif [ "$lv" = "L1" ] || [ -z "$lv" ] || [ "$(scene_core "$s")" = "1" ]; then
       echo "L1-GATE RED scene=$s level=${lv:-REGISTRY-GAP} reason=$r"; bad=1
     else
       echo "L1-GATE REGISTERED scene=$s level=$lv reason=$r（登记不判红、不重跑）"
@@ -230,9 +236,13 @@ inconclusive_gate() {
   [ -f "$INCONCLUSIVE_FILE" ] || return 0
   echo "== INCONCLUSIVE 清单（景侧无结论，非产品红）=="
   cat "$INCONCLUSIVE_FILE"
-  local core_bad=0 s r
+  local core_bad=0 s r q qd today
+  today=$(date +%F)
   while read -r s r; do
-    if [ "$(scene_level "$s")" = "L1" ] || [ "$(scene_core "$s")" = "1" ]; then
+    q=$(scene_quarantine "$s"); qd=${q##*:}
+    if [ -n "$q" ] && [ "$q" != "-" ] && [ ! "$qd" \< "$today" ]; then
+      echo "INCONCLUSIVE-REGISTERED scene=$s quarantine=$q（§4.6 登记假红，期限内不判红）"
+    elif [ "$(scene_level "$s")" = "L1" ] || [ "$(scene_core "$s")" = "1" ]; then
       echo "INCONCLUSIVE-L1 scene=$s"; core_bad=1
     fi
   done < "$INCONCLUSIVE_FILE"

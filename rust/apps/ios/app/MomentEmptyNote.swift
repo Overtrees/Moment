@@ -34,7 +34,7 @@ enum EmptyNote {
         let payload: [String: Any] = [
             "title": title,
             "pinned": pinned,
-            "doc": stripIds(doc),
+            "doc": canonicalDoc(stripIds(doc)),
             "bgColor": bgColor ?? NSNull(),
             "bgImage": bgImageFileId ?? NSNull(),
             "layout": layout.map { stripIds($0) }
@@ -86,6 +86,39 @@ enum EmptyNote {
         }
         if let a = v as? [Any] {
             return a.map { stripIds($0) }
+        }
+        return v
+    }
+
+    /// doc 规范形：无内容行内子项（空 text 且
+    /// 无真值标记/子节点）不入指纹——删空后
+    /// children 在 [] 与 [{"text":""}] 间随落盘
+    /// 时序漂移（保存重解析归一），形态差不
+    /// 得判内容 diverged（empty-note 景实证：
+    /// 编辑删空退出被误判 keep）。
+    private static func canonicalDoc(_ v: Any) -> Any {
+        if var d = v as? [String: Any] {
+            if let kids = d["children"] as? [Any] {
+                d["children"] = kids.compactMap {
+                    child -> Any? in
+                    guard let c = child
+                        as? [String: Any],
+                        (c["text"] as? String) == "",
+                        c["children"] == nil,
+                        !c.contains(where: { k, val in
+                            k != "text"
+                                && !(val is NSNull)
+                                && (val as? Bool) != false
+                                && (val as? String) != ""
+                        })
+                    else { return canonicalDoc(child) }
+                    return nil
+                }
+            }
+            return d.mapValues { canonicalDoc($0) }
+        }
+        if let a = v as? [Any] {
+            return a.map { canonicalDoc($0) }
         }
         return v
     }
