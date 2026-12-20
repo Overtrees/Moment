@@ -273,7 +273,7 @@ bash rust/apps/ios/tools/doctor_ios_native.sh
   互斥文件面可并行修改、统一修改后才提交 git
   （按批圈定文件、逐批推送 R33）。提交后门禁
   未跑景期间有新需求，直接在当前源码继续修改
-  后提交，不等上一轮景跑完、不另开树；L1 核心
+  后提交，不等上一轮景跑完、不另开树；定向
   景按提交单向跑（判定口径 §4.6），判定认新头，
   旧头判定只作该头证据、不挡新需求落码。出包
   bump 与出包账节同笔落 `main`（R36），tag 标记
@@ -551,21 +551,37 @@ quarantine 景的量测无结论只登记不判产品红（核心景除外）；
 L1 集 = 模拟器景注册表 level=L1 的景 + core 烟雾景段
 （B1′/B2′ 扫描同段）+ Web 探针 manifest level=L1 +
 静态行为锁（verify_ios / verify_rustweb 等构建期锁）与
-构建本身。L2/L3/NL 景与探针红只登记：CI 逐项跑完
-清单、失败入登记清单（`sim-scene-failures.txt` /
-`sim-matrix-failures.txt` / `NONL1-RED` 行）与 job
-summary，不判红、不触发重跑、不挡提交与出包；登记后
-按本册纪律定性归类跟踪根治。L1 景失败、L1/core 景
-量测无结论、未入注册表景失败均判红。判定实现单点：
-iOS 认 `scripts/sim_ci_lib.sh` 的 l1_gate / matrix_gate /
-inconclusive_gate，Web 认 `tests/run_all_tests.sh` 与
-`scripts/verify_live.py` 的等级判定；等级真源：景认
-`scripts/sim_scenes.tsv` level 列，探针认
-`tests/l1_manifest.json` level 字段。静态段（cargo
-test、verify_rustweb、verify_docs、verify ios static）
-随 `main` push 同跑，提交判定认 `main` 静态绿，静态
-红在提交头即暴露、不攒到组版；提交后判定未跑景期间
-新需求可直接落码提交（R34），L1 核心景按新头单向跑。
+构建本身。L2/L3/NL 景与探针红只登记：失败入登记清单
+（`sim-scene-failures.txt` / `sim-matrix-failures.txt` /
+`NONL1-RED` 行）与 job summary，不判红、不触发重跑、
+不挡提交与出包；登记后按本册纪律定性归类跟踪根治。
+L1 景失败、L1/core 景量测无结论、未入注册表景失败
+均判红。判定实现单点：iOS 认 `scripts/sim_ci_lib.sh`
+的 l1_gate / matrix_gate / inconclusive_gate，Web 认
+`tests/run_all_tests.sh` 与 `scripts/verify_live.py`
+的等级判定；等级真源：景认 `scripts/sim_scenes.tsv`
+level 列，探针认 `tests/l1_manifest.json` level 字段。
+静态段（cargo test、verify_rustweb、verify_docs、
+verify ios static）随 `main` push 同跑，提交判定认
+`main` 静态绿，静态红在提交头即暴露、不攒到组版；
+提交后判定未跑景期间新需求可直接落码提交（R34），
+定向景按新头单向跑。
+
+定向选景（用户 2026-12-20 21:11 纠正口径）：判定只
+定向跑改动消费方的景，判定输入为 diff→消费方景映射
+（单点 `scripts/sim_consumer_scenes.sh` 认注册表
+surfaces）；L1 为前提——改动触及 L1 核心面（映射命中
+core/L1 景 surfaces）才跑对应核心景，不跑全清单，
+核心景不恒跑；matrix（形态矩阵）仅改动触及形态/
+布局面（matrix-* surfaces 命中）才跑，默认不跑，
+定向判定按消费方映射选景与 job。全量 L1 轮（全部
+L1 景 + 核心段 + matrix）仅在映射缺失（diff 不可判、
+改动产品文件无景 surfaces 覆盖、判定基础设施变更）
+或核心面全触及时跑；`full_matrix` 入参保留为手动
+合流全矩阵。判定结论认本轮所跑 L1 集全绿；未被
+映射选中的 L1 景本轮不跑、不记绿亦不记红，其覆盖
+以映射账（surfaces 命中记录）为据，映射缺口以
+REGISTRY-GAP 登记补映射。
 
 | 景 | 机制类 | 根治状态 | 归属 | 期限 |
 |---|---|---|---|---|
@@ -1370,11 +1386,10 @@ proven 才落码，未复现写未闭并记录路径差异；③机制解释
 
 > 教训指针：DEVELOPMENT 六·6.7「场景隔离」第 88–90 条
 
-- **只跑消费方景**：景→消费面映射单点 `scripts/sim_scenes.tsv`；
-  CI 默认跑消费方景+核心精简景（映射 `scripts/sim_consumer_scenes.sh`
-  按 diff 计算），全矩阵仅组版门禁（`full_matrix` 入参 /
-  `main` 组版）。改动面无景消费时回退核心景并登记
-  `REGISTRY-GAP` 补映射；新景入 workflow 必须同步登记注册表
+- **只跑消费方景**：定向选景口径认 §4.6 判定门（映射单点
+  `scripts/sim_consumer_scenes.sh` 按 diff 计算，核心景触及
+  才跑、matrix 触及形态面才跑、全量 L1 轮仅映射缺失/
+  核心全触及）；新景入 workflow 必须同步登记注册表
   （消费面 + DONE 预算），verify_ios [268] 组锁。
 - **等待窗令牌**：派发/落定/install 预算单点
   `scripts/sim_ci_lib.sh`（令牌值按派发停滞实测分布定版），

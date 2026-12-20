@@ -8,8 +8,9 @@ name: ios-simulator
 # 产物 artifact：Moment.app + 首页截图 + simctl 清单；非交互，无 Duo 点按会话，
 # 不冒充真机终判。真机 ipa 仍本机交叉编译（优先级3兜底）。
 # CI 红根治（线 AB，2026-12-18）：job 拆 build/scenes/matrix 并行；
-# 默认只跑消费方景+核心精简景（映射 scripts/sim_scenes.tsv），全矩阵
-# 仅合流门禁；等待窗令牌单点（scripts/sim_ci_lib.sh）；量测缺失判
+# 定向判定（线 CD）：只跑改动消费方景，核心景触及才跑、matrix 触及
+# 形态面才跑，全量 L1 轮仅映射缺失/核心全触及；等待窗令牌单点
+# （scripts/sim_ci_lib.sh）；量测缺失判
 # INCONCLUSIVE 不与产品红同判；同头分叉失败步自动定性。
 
 on:
@@ -233,13 +234,16 @@ jobs:
           # 映射缺失回退 core 并登记 REGISTRY-GAP。B2′ kb 触发
           # 并入消费方判定（kb 景 surfaces 命中即消费方）。
           AUDIT_ORIG="$AUDIT"
-          RUN_CORE=1
+          RUN_CORE=0
+          CORE_LIST=""
           FULL_MATRIX=0
           [ "$FULL_MATRIX_INPUT" = "true" ] && FULL_MATRIX=1
           if [ -n "$AUDIT" ]; then
             echo "AUDIT explicit scenes=$AUDIT"
           elif [ "$FULL_MATRIX" = "1" ]; then
             AUDIT=$(awk -F'\t' '$3==0 && $1!~/^#/ && $1!~/^matrix-/ {printf "%s%s", sep, $1; sep=","}' scripts/sim_scenes.tsv)
+            CORE_LIST="home,editor-mix,home-search-hit,home-search-empty,recycle,recycle-select,recycle-confirm,scroll-short,scroll-long,statusbar-flip"
+            RUN_CORE=1
             echo "FULL-MATRIX scenes=$AUDIT"
           else
             if [ "$EVENT_NAME" = "push" ] && [ -n "$BEFORE_SHA" ] && [ "$BEFORE_SHA" != "0000000000000000000000000000000000000000" ]; then
@@ -247,8 +251,13 @@ jobs:
             else
               DIFF_BASE=$(git merge-base origin/main HEAD 2>/dev/null || echo HEAD)
             fi
-            AUDIT=$(bash scripts/sim_consumer_scenes.sh "$DIFF_BASE" HEAD)
-            echo "CONSUMER scenes=${AUDIT:-core-only}"
+            SEL=$(bash scripts/sim_consumer_scenes.sh "$DIFF_BASE" HEAD)
+            echo "$SEL"
+            SEL_MODE=$(printf '%s' "$SEL" | sed -n 's/^MODE=//p')
+            AUDIT=$(printf '%s' "$SEL" | sed -n 's/^AUDIT=//p')
+            CORE_LIST=$(printf '%s' "$SEL" | sed -n 's/^CORE=//p')
+            [ -n "$CORE_LIST" ] && RUN_CORE=1
+            echo "DIRECTED mode=$SEL_MODE audit=${AUDIT:-none} core=${CORE_LIST:-none}"
           fi
           exec > >(tee sim-shot.log) 2>&1
           xcrun simctl list devices available | tee sim-devices.txt
@@ -1976,8 +1985,9 @@ jobs:
           install_app "$UDID"
           xcrun simctl privacy "$UDID" grant location com.canopies.moment || true
           xcrun simctl privacy "$UDID" grant notifications com.canopies.moment || true
-          # 精简（2026-12-10 全12景15分取消）：核心5景，搜索命中/空态验键盘胶囊
-          for scene in home editor-mix home-search-hit home-search-empty recycle recycle-select recycle-confirm scroll-short scroll-long statusbar-flip; do
+          # 定向核心段（线 CD）：只跑映射命中的核心景
+          # （CORE_LIST 由选景单点输出；full_matrix 时全核心）。
+          for scene in $(printf '%s' "$CORE_LIST" | tr ',' ' '); do
             phase "core-$scene"
             xcrun simctl terminate "$UDID" com.canopies.moment || true
             clear_ready "$UDID"
@@ -2022,19 +2032,27 @@ jobs:
           cat scan-selftest-kb.txt
           W=$(grep -a -c "whitesegs=\[\]" scan-selftest-kb.txt || true)
           [ "$W" = "0" ] && echo "SCAN-SELFTEST PASS whiteband-detected" || { echo "SCAN-SELFTEST FAIL whiteband-missed"; exit 1; }
+          # 扫描认输入景在位（线 CD 定向）：B1′ 认 home、
+          # B2′ 认 home-search-hit、底栏互斥认 recycle 对。
+          case ",$CORE_LIST," in *",home,"*)
           phase core-b1-scan
           "$PYBIN" scripts/launch_content_scan.py sim-iphone-home.png || { echo "B1-CORE FAIL home pure-page-bg"; exit 1; }
+          ;; esac
+          case ",$CORE_LIST," in *",home-search-hit,"*)
           phase core-b2-scan
           "$PYBIN" scripts/kb_pixel_scan.py sim-iphone-home-search-hit.png 546 > kb-scan-core-search-hit.txt
           cat kb-scan-core-search-hit.txt
           W=$(grep -a -c "whitesegs=\[\]" kb-scan-core-search-hit.txt || true)
           [ "$W" -ge 2 ]  # 线 BU 锁行为改判：下限谓词（零 FAIL 仍硬红） && echo "B2-CORE PASS search-hit whitesegs=0" || { echo "B2-CORE FAIL search-hit white-band"; exit 1; }
+          ;; esac
+          case ",$CORE_LIST," in *",recycle-select,"*) case ",$CORE_LIST," in *",recycle-confirm,"*)
           # 线 BS 底栏确认面互斥：select 态底栏在位、
           # confirm 态底栏隐藏；负对照以 select 图冒
           # 充 confirm 须红（判定失效自测）。
           phase core-recycle-actions
           "$PYBIN" scripts/recycle_actions_scan.py sim-iphone-recycle-select.png sim-iphone-recycle-confirm.png || { echo "RECYCLE-ACTIONS FAIL"; exit 1; }
           if "$PYBIN" scripts/recycle_actions_scan.py sim-iphone-recycle-select.png sim-iphone-recycle-select.png; then echo "RECYCLE-ACTIONS SELFTEST FAIL select-as-confirm-not-red"; exit 1; else echo "RECYCLE-ACTIONS SELFTEST PASS"; fi
+          ;; esac;; esac
           phase core-done
           ls -lh sim-*.png
           ) || CORE_FAIL=1
@@ -2075,16 +2093,38 @@ jobs:
   matrix:
     needs: build
     # 形态矩阵仅在改动触及形态/布局面时跑（用户 2026-12-20
-    # 21:11）：显式 targets/full_matrix 入参触发；push 不再
-    # 因 main 自动跑，形态面改动以 dispatch targets 定向跑。
-    if: ${{ inputs.targets != '' || inputs.full_matrix == 'true' }}
+    # 21:11，线 CD）：显式 targets/full_matrix 入参恒跑；
+    # push 按选景单点 MATRIX 输出定向跑，默认不跑。
+    if: ${{ inputs.targets != '' || inputs.full_matrix == 'true' || github.event_name == 'push' }}
     runs-on: xcode-27
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - name: 形态面定向门（选景单点 MATRIX 输出）
+        id: gate
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE_SHA: ${{ github.event.before }}
+          TARGETS_IN: ${{ inputs.targets }}
+          FULL_IN: ${{ inputs.full_matrix }}
+        run: |
+          if [ -n "$TARGETS_IN" ] || [ "$FULL_IN" = "true" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"; echo "MATRIX-GATE explicit run"; exit 0
+          fi
+          if [ "$EVENT_NAME" = "push" ] && [ -n "$BEFORE_SHA" ] && [ "$BEFORE_SHA" != "0000000000000000000000000000000000000000" ]; then
+            DIFF_BASE="$BEFORE_SHA"
+          else
+            DIFF_BASE=$(git merge-base origin/main HEAD 2>/dev/null || echo HEAD)
+          fi
+          SEL=$(bash scripts/sim_consumer_scenes.sh "$DIFF_BASE" HEAD)
+          echo "$SEL"
+          M=$(printf '%s' "$SEL" | sed -n 's/^MATRIX=//p')
+          if [ "$M" = "1" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; echo "MATRIX-GATE morphology-touched run";
+          else echo "run=false" >> "$GITHUB_OUTPUT"; echo "MATRIX-GATE skip（未触及形态/布局面，默认不跑）"; fi
       - name: 选择 Xcode（严格 27，优先 27.2，无 27 硬失败）
+        if: steps.gate.outputs.run == 'true'
         run: |
           set -euo pipefail
           ls -d /Applications/Xcode*.app || true
@@ -2109,10 +2149,12 @@ jobs:
       # 工具链钉版（与 rust-web 同版 1.99.0）：浮动 stable
       # 每次升级使 cargo 指纹全失效 + rustup 现装耗时。
       - name: 下载构建产物
+        if: steps.gate.outputs.run == 'true'
         uses: actions/download-artifact@v4
         with:
           name: sim-app-${{ github.sha }}
       - name: 选定模拟器目标
+        if: steps.gate.outputs.run == 'true'
         env:
           TARGETS: ${{ inputs.targets != '' && inputs.targets || 'all' }}
           AUDIT: ${{ inputs.audit }}
@@ -2142,12 +2184,14 @@ jobs:
           # 48779422784，cargo 仅 168s）；boot 回截图步。
 
       - name: Python 依赖单点（venv + pillow，版本入清单）
+        if: steps.gate.outputs.run == 'true'
         run: |
           python3 -m venv /tmp/simvenv
           /tmp/simvenv/bin/pip install --quiet pillow numpy
           /tmp/simvenv/bin/python3 -c "import PIL; print('pillow', PIL.__version__)" | tee -a sim-versions.txt
           python3 --version | tee -a sim-versions.txt
       - name: 形态矩阵（duo/iphone/ipad）
+        if: steps.gate.outputs.run == 'true'
         timeout-minutes: 75
         env:
           PYBIN: /tmp/simvenv/bin/python3
@@ -2571,7 +2615,7 @@ jobs:
           matrix_gate
           inconclusive_gate || exit 1
       - name: 上传产物（app+截图+日志）
-        if: always()
+        if: always() && steps.gate.outputs.run == 'true'
         timeout-minutes: 10
         uses: actions/upload-artifact@v4
         with:

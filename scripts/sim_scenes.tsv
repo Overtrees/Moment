@@ -1,6 +1,6 @@
 # Sim 景注册表（线 AB）：景→消费面单点。列：scene / device / core / done_budget_s / surfaces（; 分隔路径子串）/ quarantine（owner:deadline 或 -）/ verdict（done|screenshot）/ level（L1|L2|L3|NL，线 BU 按 R52 分级：L1 编辑会话/保存数据/双态提交、L2 集成一致与回退、L3 边缘、NL 非等级呈现面）
 # 消费方判定：分支 diff 命中 surfaces 任一子串，或 diff 触 workflow 本身 → 该景为消费方景。
-# core=1 为核心精简景（恒跑）；其余景默认只在消费方时跑，全矩阵仅合流门禁（full_matrix / merge 分支 / main）。
+# core=1 为核心精简景（定向口径：映射命中其 surfaces 才跑，不恒跑）；全量 L1 轮仅映射缺失/核心全触及时跑（线 CD）；matrix-* 仅形态面命中才跑。
 # done_budget_s：量测 DONE 等待预算，须 ≥ SIM_DISPATCH_BUDGET（120s，idb 派发停滞实证上界 113s）。
 # level 纪律（verify [268] 锁）：L1 景 verdict 须 done（行为断言）；新景入册须带 level 与必要性依据（R51 先评估）。
 home	iphone	1	120	rust/apps/ios/app/MomentHome;rust/apps/ios/app/MomentTokens;rust/apps/ios/app/MomentApp.swift;rust/apps/ios/app/MomentSplashHost;rust/apps/ios/app/MomentStatusBarRoot;scripts/launch_content_scan.py	-	done	L2

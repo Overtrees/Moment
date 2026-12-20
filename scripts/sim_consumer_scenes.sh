@@ -47,7 +47,7 @@ CHANGED=$(git diff --name-only "$BASE" "$HEAD" 2>/dev/null || true)
 INFRA=0
 while IFS= read -r f; do
   case "$f" in
-    scripts/sim_ci_lib.sh|scripts/sim_consumer_scenes.sh|rust/apps/ios/app/MomentSimSettle.swift)
+    scripts/sim_ci_lib.sh|scripts/sim_consumer_scenes.sh)
       INFRA=1; echo "SELECTION infra-touch file=$f" >&2;;
     .github/workflows/ios-simulator.yml)
       if git diff "$BASE" "$HEAD" -- .github/workflows/ios-simulator.yml 2>/dev/null | grep -E '^[+-]' | grep -qE 'FULL_MATRIX|l1_gate|matrix_gate|inconclusive_gate|sim_consumer_scenes|RUN_CORE|CORE_LIST|scene_fail_record|steps\.gate'; then
@@ -78,8 +78,9 @@ esac
 # 改动只跑被点名景，不回退全量）。
 case "
 $CHANGED
-" in *"rust/apps/ios/app/MomentSimScenes.swift"*)
-  DISPATCH_NAMED=$(git diff "$BASE" "$HEAD" -- rust/apps/ios/app/MomentSimScenes.swift 2>/dev/null | grep -E '^[+-]' | grep -oE '"[a-z0-9][a-z0-9-]*"' | tr -d '"' | sort -u)
+" in *"rust/apps/ios/app/MomentSim"*)
+  SIM_FILES=$(printf '%s\n' "$CHANGED" | grep -E '^rust/apps/ios/app/MomentSim.*\.swift$' || true)
+  DISPATCH_NAMED=$(git diff "$BASE" "$HEAD" -- $SIM_FILES 2>/dev/null | grep -E '^[+-]' | grep -oE '"[a-z0-9][a-z0-9-]*"' | tr -d '"' | sort -u)
   TSV_NAMED=$(printf '%s\n%s\n' "$TSV_NAMED" "$DISPATCH_NAMED" | sort -u)
   echo "SELECTION dispatch-named scenes=$(printf '%s' "$DISPATCH_NAMED" | tr '\n' ' ')" >&2;;
 esac
@@ -116,8 +117,8 @@ done < "$REG"
 # 对该面无据，回退全量 L1 轮并登记补映射。
 GAP=0
 while IFS= read -r f; do
-  case "$f" in rust/apps/ios/app/MomentSimScenes.swift) continue;; esac
-  case "$f" in rust/apps/ios/app/*.swift|rust/crates/*|scripts/*.py|scripts/*.sh)
+  case "$f" in rust/apps/ios/app/MomentSim*.swift) continue;; esac
+  case "$f" in rust/apps/ios/app/*.swift|rust/crates/*|scripts/*_scan.py|scripts/sim_*.py)
     covered=0
     while IFS=$'\t' read -r scene device core budget surfaces quarantine verdict level; do
       case "$scene" in ''|'#'*) continue;; esac

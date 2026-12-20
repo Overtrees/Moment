@@ -128,6 +128,18 @@ if wf.count("sim_consumer_scenes") < 1:
     bad.append("消费方景计算缺失")
 if wf.count("scene_inconclusive") + wf.count("SCENE-INCONCLUSIVE") < 2:
     bad.append("INCONCLUSIVE 判读分流缺失")
+# 线 CD 定向判定锁行为：选景认 MODE/CORE/MATRIX 输出契约、
+# 核心段认 CORE_LIST、matrix 认定向门；负对照：main 自动
+# 全量（refs/heads/main 触发 FULL_MATRIX）回潮即红。
+consumer = open("../../../../scripts/sim_consumer_scenes.sh", encoding="utf-8", errors="ignore").read()
+for k in ("MODE=", "CORE=", "MATRIX=", "fallback-full-l1"):
+    if k not in consumer:
+        bad.append(f"定向选景契约缺失 {k}")
+for k in ("CORE_LIST", "steps.gate.outputs.run", "DIRECTED mode="):
+    if k not in wf:
+        bad.append(f"定向判定接线缺失 {k}")
+if "refs/heads/main) FULL_MATRIX=1" in wf:
+    bad.append("main 自动全量回潮（定向口径违例）")
 print("；".join(bad))
 PYEOF
 )
