@@ -120,6 +120,17 @@ EXEMPT_FILE_TOKEN = {
      "docs/retrospect-2026-11-21-27.md"),
     ("docs/archive/docs-governance/plan_docs_platform_split_20261202.md",
      "docs/retrospect-2026-11-25-12-02.md"),
+    # PUSH.md 跳转页 2026-12-20 线 BE 删除：DOCS 处置账
+    # 两处为删除时点历史记录、正文不回改。
+    ("docs/DOCS.md", "PUSH.md"),
+    ("docs/archive/docs-governance/audit_docs_coverage_20261202.md",
+     "PUSH.md"),
+    ("docs/archive/docs-governance/docs-restructure-plan-20261216.md",
+     "PUSH.md"),
+    ("docs/archive/docs-governance/plan_docs_platform_split_20261202.md",
+     "PUSH.md"),
+    ("docs/reports/v1.4.md", "PUSH.md"),
+    ("docs/reports/v1.4.md", "redlines_six_replace_20261220.md"),
 }
 
 def exempt(rel, tok):
@@ -384,7 +395,7 @@ else:
 CUR_LAYER = [
     "ARCHITECTURE.md", "CHANGELOG.md", "CONTEXT.md",
     "DESIGN.md", "DEVELOPMENT.md", "PLATFORM.md",
-    "PUSH.md", "README.md", "README.en.md", "TESTING.md",
+    "README.md", "README.en.md", "TESTING.md",
     "docs/DOCS.md", "docs/WORKFLOW.md",
     "docs/user/guide.md", "docs/user/data-safety.md",
     "docs/user/troubleshooting.md",
@@ -421,6 +432,9 @@ for rel in CUR_LAYER:
     t = p.read_text(encoding="utf-8")
     lines = t.splitlines()
     stat_val = None
+    if re.search(r"^(<{7}|>{7}|={7})$", t, re.M):
+        struct_bad.append(
+            f"{rel}（残留 git 合并冲突标记，须清除）")
     if rel in USER_FACING:
         u_bad = False
         if "文档元信息" in t:
@@ -671,6 +685,8 @@ D7_PHRASES = [
     ("全页浅色默认背景", "R48", "DESIGN"),
     ("先问三件事", "R40", "PLATFORM"),
     ("2000 行", "R44", "ARCHITECTURE"),
+    ("600–1129", "R58", "DESIGN"),
+    ("禁固定睡眠", "R29", "TESTING"),
 ]
 d7_bad = []
 for phrase, rid, src in D7_PHRASES:

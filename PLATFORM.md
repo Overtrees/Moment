@@ -1,6 +1,6 @@
 # Moment（此刻）平台区分总则 — Web / iOS 治理分工
 
-> **文档元信息**：状态【现行】· 适用端【双端】· 最近核对 2026-12-16
+> **文档元信息**：状态【现行】· 适用端【双端】· 最近核对 2026-12-20
 > 定位：平台区分总则：议题归同治/同规异法/分治的判定框架与现行盘点表。
 > 事实源：议题归类以本文为唯一判定源；更新触发：议题新立项或改判归类时。
 
@@ -71,7 +71,7 @@ core 常量），两端实现文档只引用、不另存一份数值。
 - 单端独有的风险面（如 iOS 签名、Web 站点数据）在本端文档内
 闭环，不占用双端规范篇幅。
 
-## 三、现行盘点表（2026-12-16 对账）
+## 三、现行盘点表（2026-12-20 对账）
 
 类标：。两端做法各一句话，细节查
 权威文档。
@@ -81,25 +81,25 @@ core 常量），两端实现文档只引用、不另存一份数值。
 | 文档模型 / 数据格式 / 迁移通道 | 同治 | core 模型与归一通道经 WASM 消费，加载先归一后解析（R17） | 同一 core 实现经 UniFFI 消费 | `DEVELOPMENT.md` 二；`ARCHITECTURE.md` 三（Web 面） |
 | 备份 ZIP 格式与导入导出 | 同治 | core ZIP（memos v2 + manifest v1），浏览器下载导出 | 同一 core ZIP，导出走系统分享面板 | `DEVELOPMENT.md` 二；`docs/user/data-safety.md` |
 | 数据四维（R14）保障 / Diag 纪律 / 证据分级 | 同治 | 红线 7、8 同文适用 | 红线 7、8 同文适用 | `DEVELOPMENT.md` 一、三 |
-| Diag 容量与记行口径 | 同治 | 当天环 2000 行（R44） | 同值 2000 行（双端同步定案） | `docs/reports/v0.9.md` |
-| 五语语言包内容 | 同治 | `lang/` 五包为单源，按需下载 + 本地缓存 | 复用同一 JSON 入 bundle + Swift 查表 | `docs/reports/v0.9.md` |
-| 语言默认解析与切换 | 同规异法 | 跟随浏览器语言与站内设置 | 全新装跟随系统、存量用户按 zh-CN 解析零突变 | `docs/reports/v0.9.md` |
+| Diag 容量与记行口径 | 同治 | 环形缓冲（容量与记行口径见权威文档） | 同值同口径 | `ARCHITECTURE.md` 诊断日志节（R44） |
+| 五语语言包内容 | 同治 | `lang/` 五包为单源，按需下载 + 本地缓存 | 复用同一 JSON 入 bundle + Swift 查表 | `ARCHITECTURE.md` 二 |
+| 语言默认解析与切换 | 同规异法 | 跟随浏览器语言与站内设置 | 全新装跟随系统、存量用户按 zh-CN 解析零突变 | `ARCHITECTURE.md` 二 |
 | 编辑器行为规格 | 同规异法 | Dioxus DOM 实现，行为规格沉淀在设计规范 | SwiftUI 实现，行为等价优先、平台妥协不抄 | `DESIGN.md` 一、四 |
-| 开屏 | 同规异法 | Rust 页：根单色单持有、呼吸迁 `<svg>` 本体合成层、总时长 1.5s 含就绪、自背板首帧起算 | 原生开屏：静态帧以 icon-src 为真源；驻留口径与 Web 有意分叉，现行冻结不动 | `DESIGN.md` 三·iOS 应用图标与开屏资产；`docs/WORKFLOW.md` 2.3 |
-| 根背景色与玻璃透出 | 同规异法 | 浅色默认 #DAE3F0 由 html/body 单持有；玻璃覆盖 alpha 0.84 | 根背景令牌单源同值；玻璃反推 t 浅 0.60 / 深约 0.543（统一 16%） | `DESIGN.md` 八 |
+| 开屏 | 同规异法 | Rust 页：根单色单持有、呼吸迁 `<svg>` 本体合成层、总时长含就绪、自背板首帧起算 | 原生开屏：静态帧以 icon-src 为真源；驻留口径与 Web 有意分叉，现行冻结不动 | `DESIGN.md` 七；`DESIGN.md` 三 |
+| 根背景色与玻璃透出 | 同规异法 | 根色由 html/body 单持有；玻璃透出统一档 | 根背景令牌单源同值；玻璃同档反推 | `DESIGN.md` 一（R41/R48） |
 | 备忘背景图呈现 | 分治 | 无备忘背景图呈现面 | UIKit 直挂层整面体系（填充两态 + 极端短缺模糊延展带） | `DESIGN.md` 八 |
-| 文字大小 | 分治 | 自有三档（14/16/19），与原生有意分行 | 跟随系统 Dynamic Type，设置行内展开 7 档 + FontHub 覆盖档 | `DESIGN.md` 八 |
-| 全局字重 | 同规异法 | 正常/粗体映射 400/700 两档 | FontFactory/FontHub 按系统 legibility 派生两档，不写死字面 | `DESIGN.md` 八 |
+| 文字大小 | 分治 | 自有三档，与原生有意分行 | 跟随系统 Dynamic Type，设置行内展开多档 + FontHub 覆盖档 | `DESIGN.md` 八 |
+| 全局字重 | 同规异法 | 正常/粗体两档映射 | FontFactory/FontHub 按系统 legibility 派生两档，不写死字面 | `DESIGN.md` 一（R42） |
 | 设置页结构 | 同规异法 | 同构结构（外观→数据→使用技巧→关于；无天气卡） | 同构结构，天气置数据区末位 | `DESIGN.md` 八 |
 | 图片添加/更新门禁 | 同规异法 | 长按进卡编辑态才可加/换图，空态文案按态分流 | 同规同门禁，头像同入、背景图选图豁免 | `DESIGN.md` 八 |
-| 块拖拽与长按拾起 | 同规异法 | 数值规格源（触摸 480ms / 桌面 280ms 等）在 Web 实现内 | DragPressEngine 按同一数值规格实现 | `DESIGN.md` 四；`docs/reports/v0.9.md` |
+| 块拖拽与长按拾起 | 同规异法 | 数值规格源在 Web 实现内 | DragPressEngine 按同一数值规格实现 | `DESIGN.md` 四 |
 | 首页封面派生 | 同规异法 | 按文档数据序派生第一张自有图，规则同文 | 同规则；解码池/同桶口径为原生实现面 | `DESIGN.md` 五 |
 | 双栏 | 同规异法 | 一份有序文档 + 分界点，宽屏流式不跨栏 | 独立容器实现同行为口径（独立滚动/混排） | `ARCHITECTURE.md` 四；`DESIGN.md` 四 |
 | 安全区与视口 | 同规异法 | 运行时 `env(safe-area-inset-*)` 取值，100dvh 路线已否决 | 系统 safe area 接口运行时取值 | `DESIGN.md` 七；`DEVELOPMENT.md` 一 |
 | 状态栏明暗 | 分治 | theme-color 面承载（开屏期缺席、交接拍 claim） | 带下亮度采样 + 根 VC 答 preferredStatusBarStyle | `docs/archive/retrospect.md` 二 |
-| 公式渲染 | 分治 | core 纯 Rust TeX→MathML（无 KaTeX/MathJax JS） | MathJax（JSC）出 SVG + 原生栅格，2026-12-01 改判分叉；门控/切分仍在 core 同治 | `docs/reports/v0.9.md` |
-| 天气 | 同规异法 | 和风主用 + 彩云兜底，key 仅部署时注入 staging | 同双源与状况文案五语口径，key 构建注入 + 设置页自填 | `DEVELOPMENT.md` 四；`docs/archive/weather.md` |
-| 存储后端 | 分治 | 纯 SQLite 默认（2026-12-08 用户裁定提前切换，停 IDB 镜像/备忘对账；IDB 只留 OPFS 不可用降级与 ?backend=idb 救援；带库纪元新鲜度门） | App 本地 SQLite（core） | `DEVELOPMENT.md` 二；`CONTEXT.md` 当前状态；`ARCHITECTURE.md` 三·SQLite 接入演进与版本配对 |
+| 公式渲染 | 分治 | core 纯 Rust TeX→MathML（无 KaTeX/MathJax JS） | MathJax（JSC）出 SVG + 原生栅格；门控/切分仍在 core 同治 | `ARCHITECTURE.md` 二、四 |
+| 天气 | 同规异法 | 和风主用 + 彩云兜底，key 仅部署时注入 staging | 同双源与状况文案五语口径，key 构建注入 + 设置页自填 | `docs/WORKFLOW.md` 2.5（R31） |
+| 存储后端 | 分治 | 纯 SQLite 默认，IDB 只留降级与救援入口 | App 本地 SQLite（core） | `DEVELOPMENT.md` 二；`ARCHITECTURE.md` 三 |
 | 多人 / 同步 | 分治 | 不做同步后端（R20）（定案），跨设备只靠 ZIP | 归原生阶段处理，现仅留 backup provider 接口缝 | `DEVELOPMENT.md` 五 |
 | 诊断检测路（桥） | 分治 | 无桥：Diag 导出 + 浏览器探针；DD211 等价普查锁未立（登记 gap） | App 内 MCP 桥（读状态/Diag/场景检测） | `docs/WORKFLOW.md` 5.4；`CONTEXT.md` 待办 |
 | 救援与热更新 | 同规异法 | index 内联救援层 + `?rescue=1`，只清缓存不动数据 | ops.json 运维指令通道 + 安全模式，下次启动生效 | `docs/WORKFLOW.md` 五；`docs/user/troubleshooting.md` |
@@ -107,10 +107,10 @@ core 常量），两端实现文档只引用、不另存一份数值。
 | 部署与发布 | 分治 | Pages API 部署器出归档，verify_live 判 LIVE == ARCHIVE | 本机交叉编译现编 FFI + parity 双门出包，覆盖安装（R46）分发、交付前核包内含所称提交 | `docs/WORKFLOW.md` 三、5.3 |
 | 签名与平台能力（推送/实况/iCloud） | 分治 | 无此面 | 测试签名现行；正式能力等个人 Developer 账号一次办齐 | `CONTEXT.md` 当前状态；`docs/WORKFLOW.md` 七 |
 | 行内原子身份与物化 | 同治 | core Node 字段单源（highlight/lang/children 标记），物化逐行判定 | 同一 core 字段与判定口径，面层按端落地 | `DEVELOPMENT.md` 六（物化身份保真）；`docs/archive/retrospect.md` 三 |
-| 附件存储与流式 | 同规异法 | Blob 本体入店/回读/导出分块、存量双读，无上限只受浏览器存储约束 | spool + 增量指纹 + blob 增量写回读，无上限只受本地存储约束 | `docs/archive/retrospect.md` 二 |
+| 附件存储与流式 | 同规异法 | Blob 本体入店/回读/导出分块、存量双读，无上限只受浏览器存储约束 | spool + 增量指纹 + blob 增量写回读，无上限只受本地存储约束 | `ARCHITECTURE.md` 三 |
 | 组字验证 | 同规异法 | 云端注入模拟 + 本地真组字序列 + 真机终判三层 | 本地真序列 + 真机九宫格终判 | `docs/WORKFLOW.md` 8.17 |
 | 搜索形态 | 同规异法 | 首页右上原地展开、自动聚焦、Esc/失焦收起不清空 | 手机竖屏/iPad 原地向左展开；横屏/Duo 胶囊跟随键盘贴上方 | `DESIGN.md` 四；`docs/reports/v1.0.md` |
-| 大屏动态尺寸 | 同规异法 | 折叠/平板/PC/超大屏同令牌档（1.0/1.18/1.3） | Duo/iPad 头像、标题胶囊与顶栏控件同令牌档放大 | `DESIGN.md` 四；`docs/reports/v1.1.md` |
+| 大屏动态尺寸 | 同规异法 | 折叠/平板/PC/超大屏同令牌档 | Duo/iPad 头像、标题胶囊与顶栏控件同令牌档放大 | `DESIGN.md` 四 |
 | 玻璃键盘采样 | 分治 | 无此面（Web 玻璃面单层 border 定界、整删内描边） | backdrop 采样双条件（R53）：contents 绘制面 + 采样链透明无前挡 | `DEVELOPMENT.md` 一（采样双条件条） |
 | 代码推送（GitHub） | 同治 | 经典 PAT 钥匙串通道，逐批推（R33）不攒批 | 同一通道 | `docs/WORKFLOW.md` 3.7 |
 

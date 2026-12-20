@@ -115,11 +115,8 @@ rust/Cargo.toml (workspace: core, storage, apps/web)
   字节紧缩格式）、`export_text`（导出文件名/去重/
   合并与 MD 转义）、`text_rules`（附件判图、斜杠
   高亮分段）——双端文本规则单源，Web 直调 core、
-  iOS 经 `crates/ffi` UniFFI 导出面消费（现 94 项，Phase 4 回收四函数 +4、
-  Phase 3b A4 wiki +2、A5 任务翻转 +1、A6 天气八+导出五 +13、ios_sync
-  入店 +1、摘要回退 +1 至 74，导出整链 MD +1/斜杠 +2/HTML 块模板十三 +13 至 90，
-  任务36 流式文件面 +2、未解析音乐骨架判定+模板 +2 至 94，checksum
-  契约见 `docs/WORKFLOW.md` 4.4）。2026-12-08
+  iOS 经 `crates/ffi` UniFFI 导出面消费（项数以契约
+  测试表为准，见 `docs/WORKFLOW.md` 4.4）。2026-12-08
   Phase 3b 再入 `wiki`（链接解析/剥除/键归一/反链与导航派生/源指纹）与
   `weather`（skycon 键表/英转中表/和风 lang/城市合成/彩云·和风·ipapi
   解析单源，网络/定位/key 留平台）；导出整链可达件（ZIP/行内包裹/引用
@@ -296,8 +293,9 @@ amalgamation），build.sh 有在位检查；SAHPool 免 COOP/COEP，
 
 ### 迁移通道
 
-加载路径的不变量：**每次加载先归一后解析（R17）**，不设
-「已迁移」标记闸门。`core::migrate` 两入口：
+加载路径纪律（R17/R18：先归一后解析、逐篇隔离、导入整包
+严格）真源在 `DEVELOPMENT.md` 二；结构面：
+`core::migrate` 两入口：
 
 - `normalize_value`：整包归一（导入路径用，整包严格）。
 - `normalize_stock_value`：存量专用——逐篇过归一 →
@@ -307,10 +305,8 @@ amalgamation），build.sh 有在位检查；SAHPool 免 COOP/COEP，
 
 隔离原文落 IDB kv 键 `quarantine_json`（不进 SQLite、
 任何写回不触碰它），并随备份导出为 `quarantine.json`
-供抢救。**写回顺序红线**：隔离先落盘成功，才写回收敛
-后的主库；失败本轮不写回。导入路径维持整包严格：
-校验通过后横跨 kv + memos + attachments 单事务全量
-替换，任一失败整体回滚。已入 SQLite 的库另有 storage
+供抢救；写回顺序与导入事务纪律见 `DEVELOPMENT.md`
+二。已入 SQLite 的库另有 storage
 侧 `renormalize_library` + `NORMALIZE_VERSION` 戳，
 归一规则升级时按戳重跑。
 
@@ -451,38 +447,20 @@ panic 钩在 abort 前同步直写专用键（崩溃现场内存环与
 
 ## 五、构建与部署链
 
-```
-rust/apps/web/build.sh
-  cargo release (fat LTO + 单 codegen-unit + strip)
-  → wasm-bindgen --target web → dist/
-  → 壳文件组装 (index.html / manifest / 图标 / lang 五包)
-  → sw.js 以主 wasm md5 前 10 位戳 VERSION
-  [MOMENT_SQLITE=1，build.sh 默认] 追加：sqlite-backend feature 构建
-    + storage-worker 独立 workspace 构建（构建机需 clang）
-    + Worker 三资产进 dist 并注入 sw CORE 清单
-        │
-        ▼
-  staging 副本（仅此副本注入天气双 key，仓库与归档恒干净）
-        │
-        ▼
-  scripts/deploy_api.py（Cloudflare Pages API）→ 归档 releases/<戳>
-        │
-        ▼
-  verify_live <戳>：LIVE == ARCHIVE 才算部署完成
-```
+构建结构（产物形态）：`rust/apps/web/build.sh` 以
+cargo release（fat LTO + 单 codegen-unit + strip）
+→ wasm-bindgen → `dist/`，壳文件组装后 sw.js 以主
+wasm md5 前 10 位戳 VERSION；`MOMENT_SQLITE=1`
+（默认）追加 sqlite-backend feature 构建与
+storage-worker 独立 workspace 构建，Worker 三资产
+进 dist 并注入 sw CORE 清单。结构不变量：救援层
+是每次部署基线的一部分；SW 与资产同代换版（戳
+即代）。
 
-不变量：救援层是每次部署基线的一部分；SW 与资产同代
-换版（戳即代）；天气 key 只进 staging、用后销毁、每次
-部署重注入（纪律细节见 [`DEVELOPMENT.md`](./DEVELOPMENT.md)
-第四节）。
-
-静态门 `scripts/verify_rustweb.sh`（15 节，不起浏览器）
-守的结构性不变量按主题分：语言包键集/占位符/僵尸键、
-样式拼接序与标题构造门、dist 完整性与版本戳一致、
-体积预算、已退役概念残留扫描、页面过渡/底表进场/
-根色写入等呈现静态锁、救援层呈现锁、桥 JS 语法门
-（node --check）、SQLite 资产与 install 分类锁。
-浏览器侧回归矩阵见 [`TESTING.md`](./TESTING.md)。
+部署流程（staging 注入、归档、部署器、verify_live
+判据）真源在 `docs/WORKFLOW.md` 5.3 与 8.2；静态门
+`scripts/verify_rustweb.sh` 各节以脚本节题为准，
+浏览器侧回归矩阵见 `TESTING.md`。
 
 ## 六、扩展接缝
 
