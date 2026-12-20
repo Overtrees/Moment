@@ -23,7 +23,7 @@ const para = (id, text) => ({ id, type: 'paragraph', children: [{ text }] });
 // 缺陷钉）会污染同篇后续项，隔离后逐项产出形态才可判读。
 const ACTS = ['heading1', 'heading2', 'heading3', 'paragraph', 'quote', 'todo', 'divider',
   'bold', 'italic', 'highlight', 'hashtag', 'codeBlock', 'bulletList', 'numberList', 'callout',
-  'link', 'code', 'strikethrough', 'formula', 'mathBlock', 'imgTextCard', 'imageTextRow',
+  'link', 'code', 'strikethrough', 'formula', 'mathBlock', 'table', 'imgTextCard', 'imageTextRow',
   'musicCard', 'image', 'gallery'];
 const FIXTURE = ACTS.map((act) => ({
   id: 'cs-' + act, title: '斜杠' + act, pinned: false, createdAt: TS, updatedAt: TS,
@@ -69,7 +69,7 @@ const caret = () => page.evaluate(() => {
   }
   return {
     bid: blk?.dataset.bid, btype: blk?.dataset.btype, off,
-    text: blk?.innerText?.replace(/\u00a0/g, ' '), raw: blk?.textContent?.replace(/\u00a0/g, ' '), html: blk?.innerHTML, // 骨架 nbsp 承载尾随空格（防首字吞），量法归一
+    text: blk?.innerText?.replace(/\u00a0/g, ' ').replace(/\u200b/g, ''), raw: blk?.textContent?.replace(/\u00a0/g, ' ').replace(/\u200b/g, ''), html: blk?.innerHTML, // 骨架 nbsp 承载尾随空格（防首字吞）、涂装零宽锚非骨架文，量法归一
     selText: String(s),
   };
 });
@@ -109,28 +109,29 @@ async function slashAct(act) {
   return { lb, host, c: await caret() };
 }
 
-// ---------- 面板全表普查（25 项，序同 SLASH_CMDS） ----------
+// ---------- 面板全表普查（序同 SLASH_CMDS） ----------
 {
   await openSlash('heading1');
   const acts = await page.evaluate(() =>
     [...document.querySelectorAll('#slash-panel [data-act]')].map((b) => b.dataset.act));
   const expect = ACTS;
-  ok('斜杠面板恰 25 项且序同 SLASH_CMDS', JSON.stringify(acts) === JSON.stringify(expect),
+  ok(`斜杠面板恰 ${ACTS.length} 项且序同 SLASH_CMDS`, JSON.stringify(acts) === JSON.stringify(expect),
     JSON.stringify(acts));
   await page.keyboard.press('Escape');
   await page.waitForTimeout(400);
 }
 
 // ---------- MD 双态项：骨架 + 落点 + 续打 ----------
+// 引用/提示/代码/公式/块公式空段首插已改原子+面板
+// （2026-12-14 裁定），归下方原子项段；标题/列表/待办
+// 维持骨架双态。
 const mdCases = [
   ['heading1', '# ', 2, '题', '# 题'],
   ['heading2', '## ', 3, '题', '## 题'],
   ['heading3', '### ', 4, '题', '### 题'],
-  ['quote', '> ', 2, '引', '> 引'],
   ['todo', '- [ ] ', 6, '办', '- [ ] 办'],
   ['bulletList', '- 列表项', 2, 'X', '- X'], // 种子选中打字替换（2026-12-08 裁定，旧期望 - X列表项 随改判更新）
   ['numberList', '1. 列表项', 3, 'X', '1. X'],
-  ['callout', '> [!NOTE] 提示内容', 10, 'X', '> [!NOTE] X'],
 ];
 for (const [act, skel, off, typeCh, after] of mdCases) {
   const { c } = await slashAct(act);
@@ -171,10 +172,10 @@ for (const [act, skel, off, typeCh, after] of mdCases) {
 // ---------- 行内项：占位文字包裹形态 ----------
 const inlineCases = [
   ['bold', /<(b|strong)[ >]/],
-  ['italic', /<i[ >]/],
+  ['italic', /<(i|em)[ >]/],
   ['highlight', /<mark[ >]/],
   ['code', /<code[ >]/],
-  ['strikethrough', /<s[ >]/],
+  ['strikethrough', /<(s|del)[ >]/],
 ];
 for (const [act, re] of inlineCases) {
   const { c } = await slashAct(act);
@@ -190,36 +191,36 @@ for (const [act, re] of inlineCases) {
     JSON.stringify(c && { text: c.text, off: c.off, selText: c.selText }));
 }
 
-// ---------- formula / mathBlock：$ 骨架落点 ----------
-{
-  const { c } = await slashAct('formula');
-  ok('斜杠 formula 产出 $$ 源码态且光标居中',
-    c?.btype === 'mdsrc' && c.text === '$$' && c.off === 1, JSON.stringify(c && { text: c.text, off: c.off }));
-  await page.keyboard.type('x^2');
-  await page.waitForTimeout(600);
+// ---------- 原子项：空段首插产原子+面板，改种子提交 ----------
+// 锁行为：插入即开面板改种子；打字替换种子、回车提交
+// 后原子文 = 打字内容、光标落原子后同段续打。
+const atomCases = [
+  ['quote', 'quote', '引'],
+  ['callout', 'callout', 'X'],
+  ['formula', 'formula', 'x^2'],
+  ['mathBlock', 'mathBlock', 'x^2'],
+  ['codeBlock', 'codeBlock', 'let z = 9;'], // P0-1 钉续作：代码文逐字保真不碎
+];
+for (const [act, ty, typeText] of atomCases) {
+  const { host } = await slashAct(act);
+  const panel = await page.evaluate(() => document.querySelector('.mn-atom-editor')?.value ?? null);
+  ok(`斜杠 ${act} 空段首插开面板改种子`, panel !== null, JSON.stringify(panel));
+  await page.keyboard.type(typeText);
+  await page.waitForTimeout(300);
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => !document.querySelector('.mn-atom-editor'), null, { timeout: 8000 });
+  await page.waitForTimeout(500);
+  const st = await page.evaluate(({ h, ty }) => {
+    const el = document.querySelector(`[data-bid="${h}"]`);
+    const atom = el ? [...el.querySelectorAll('span.mn-atom')].find((a) => {
+      try { return JSON.parse(a.getAttribute('data-mn-atom')).type === ty; } catch (_) { return false; }
+    }) : null;
+    return { atomText: atom?.textContent ?? null, hostText: el?.innerText?.replace(/\u200b/g, '') ?? null };
+  }, { h: host, ty });
   const c2 = await caret();
-  ok('斜杠 formula 续打成 $x^2$', c2?.raw === '$x^2$', JSON.stringify(c2?.raw));
-}
-{
-  const { c } = await slashAct('mathBlock');
-  ok('斜杠 mathBlock 产出 $$ 空行 $$ 源码态',
-    c?.btype === 'mdsrc' && c.text === '$$\n\n$$', JSON.stringify(c?.text));
-  await page.keyboard.type('x^2');
-  await page.waitForTimeout(600);
-  const c2 = await caret();
-  ok('斜杠 mathBlock 续打落围栏内空行', c2?.text === '$$\nx^2\n$$', JSON.stringify(c2?.text));
-}
-
-// ---------- codeBlock：P0-1 钉（围栏完整） ----------
-{
-  const { c } = await slashAct('codeBlock');
-  ok('斜杠 codeBlock 产出空围栏源码态',
-    c?.btype === 'mdsrc' && c.text === '```\n\n```', JSON.stringify(c?.text));
-  await page.keyboard.type('let z = 9;');
-  await page.waitForTimeout(700);
-  const c2 = await caret();
-  ok('P0-1 钉：codeBlock 续打落围栏内空行、围栏不碎',
-    c2?.text === '```\nlet z = 9;\n```', JSON.stringify(c2?.text));
+  ok(`斜杠 ${act} 提交后原子文逐字保真且光标落原子后`,
+    st.atomText === typeText && c2?.bid === host && c2?.off >= typeText.length,
+    JSON.stringify({ st, off: c2?.off }));
 }
 
 // ---------- link：表单提交落宿段 ----------
@@ -238,7 +239,7 @@ for (const [act, re] of inlineCases) {
     host: document.querySelector(`[data-bid="${h}"]`)?.textContent
       ?? document.querySelector(`.md-hit[data-bids*="${h}"]`)?.textContent,
     label: document.querySelector(`[data-bid="${l}"]`)?.textContent,
-    href: document.querySelector(`.md-hit[data-bids*="${h}"] a`)?.getAttribute('href'),
+    href: document.querySelector(`[data-bid="${h}"] a, .md-hit[data-bids*="${h}"] a`)?.getAttribute('href'),
   }), [host, lb]);
   ok('斜杠 link 提交把链接 markdown 落宿段（不落邻段）',
     !!landed.host && (landed.host.includes('[链接文字](https://example.com/y)')

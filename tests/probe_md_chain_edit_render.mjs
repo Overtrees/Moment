@@ -59,7 +59,26 @@ const hitBox = (bid) => page.evaluate((b) => {
     .find((e) => (e.dataset.bids || '').split(',').includes(b));
   if (!h) return null;
   const r = h.getBoundingClientRect();
-  return { x: r.x, y: r.y, w: r.width, h: r.height, text: h.textContent };
+  // 文本起点 x（Range 首字）：编辑态 .md-src 有 8px 内衬
+  // 且 margin 负补偿，边框盒 x 与文本 x 差 8——两态对齐
+  // 认文本起点，不认边框盒（R51 锁可见行为）。
+  let textX = r.x;
+  const walker = document.createTreeWalker(h, NodeFilter.SHOW_TEXT);
+  let n;
+  while ((n = walker.nextNode())) {
+    if (n.textContent.trim()) {
+      const rg = document.createRange();
+      rg.setStart(n, 0); rg.setEnd(n, 1);
+      textX = rg.getBoundingClientRect().x;
+      break;
+    }
+  }
+  // 居中面（math-block）认面中心：渲染面与编辑盒同为
+  // fit-content 居中，宽不同则 x 不同、中心同轴。
+  const face = h.querySelector('.math-block');
+  const fr = face ? face.getBoundingClientRect() : null;
+  return { x: r.x, y: r.y, w: r.width, h: r.height, text: h.textContent,
+    textX, faceCx: fr ? fr.x + fr.width / 2 : null };
 }, bid);
 const editInfo = () => page.evaluate(() => {
   const el = document.querySelector('.editor-body [data-btype="mdsrc"]');
@@ -73,8 +92,20 @@ const editInfo = () => page.evaluate(() => {
     pre.setEnd(sel.anchorNode, sel.anchorOffset);
     caret = pre.toString().length;
   }
+  let textX = r.x;
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  let n;
+  while ((n = walker.nextNode())) {
+    if (n.textContent.trim()) {
+      const rg = document.createRange();
+      rg.setStart(n, 0); rg.setEnd(n, 1);
+      textX = rg.getBoundingClientRect().x;
+      break;
+    }
+  }
   return { bid: el.dataset.bid, text: el.innerText.replace(/ /g, ' '),
-    cls: el.className, x: r.x, y: r.y, w: r.width, h: r.height, caret };
+    cls: el.className, x: r.x, y: r.y, w: r.width, h: r.height, caret,
+    textX, cx: r.x + r.width / 2 };
 });
 const diagTail = () => page.evaluate(() => {
   const d = window.__momentDiag || localStorage.getItem('moment_diag_v1') || '';
@@ -98,7 +129,18 @@ for (const [kind, src] of TYPES) {
     JSON.stringify(ed.text));
   ok(kind + ' 点击落点在正文内（非标记前/非段外）',
     ed.caret >= 0 && ed.caret <= ed.text.length, 'caret=' + ed.caret);
-  ok(kind + ' 两态 x 差≤4', Math.abs(ed.x - hb.x) <= 4, `dx=${ed.x - hb.x}`);
+  if (hb.faceCx !== null) {
+    ok(kind + ' 两态居中同轴（中心差≤6）', Math.abs(ed.cx - hb.faceCx) <= 6,
+      `dcx=${ed.cx - hb.faceCx}`);
+  } else if (kind === 'todo') {
+    // 待办渲染文本起点在勾选钮后、编辑态骨架带 1.2em
+    // 标记槽内衬，同轴认盒左缘对列左缘
+    ok(kind + ' 两态盒左缘 x 差≤4', Math.abs(ed.x - hb.x) <= 4,
+      `dx=${ed.x - hb.x}`);
+  } else {
+    ok(kind + ' 两态文本起点 x 差≤4', Math.abs(ed.textX - hb.textX) <= 4,
+      `dtx=${ed.textX - hb.textX}`);
+  }
   ok(kind + ' 两态 y 差≤6（无大跳变）', Math.abs(ed.y - hb.y) <= 6, `dy=${ed.y - hb.y}`);
   // 焦点转移提交：点他段
   await page.click(`[data-bid="${id}-other"]`);
@@ -115,7 +157,7 @@ for (const [kind] of TYPES) {
   await openMemo(id);
   const hb = await hitBox(bid);
   if (!hb) { ok(kind + ' 回车前置渲染态', false); continue; }
-  await page.mouse.click(hb.x + 90, hb.y + Math.min(hb.h / 2, 20));
+  await page.mouse.click(hb.x + Math.min(90, hb.w / 2), hb.y + Math.min(hb.h / 2, 20));
   await page.waitForTimeout(600);
   await page.keyboard.press('Control+End').catch(() => {});
   await page.evaluate(() => {

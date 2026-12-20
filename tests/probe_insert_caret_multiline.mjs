@@ -31,7 +31,9 @@ for (const act of ['quote', 'callout', 'codeBlock', 'formula', 'mathBlock', 'hea
   CASES.push([`mid-empty-${act}`, act, '']);
 }
 for (const act of ['bold', 'italic', 'highlight', 'hashtag', 'code', 'strikethrough']) {
-  CASES.push([`mid-text-${act}`, act, '目标段文字']);
+  // 用例 id 不得互为前缀：深链 ?open= 认标题包含匹配，
+  // mid-text-code 会先命中 mid-text-codeBlock 篇。
+  CASES.push([`mid-text-${act === 'code' ? 'codeMark' : act}`, act, '目标段文字']);
 }
 // 段首/段中插入（扩大审计：落点位置维度）
 for (const act of ['quote', 'callout', 'bold', 'divider']) {
@@ -177,8 +179,18 @@ for (const [id, act, , pos] of CASES.filter(([i]) => !only || i.includes(only)))
   await page.waitForSelector(`[data-bid="${id}-t"]`, { timeout: 20000 });
   await page.waitForFunction(() => !document.querySelector('#mn-splash'), null, { timeout: 20000 });
   await wait(300);
-  await page.click(`[data-bid="${id}-t"]`);
+  // 目标段含 callout 原子：点段中会命中原子面开子编辑
+  // 面板（单击原子直开面板裁定），粘贴须落在段落文本
+  // 面——点段首文本区落焦，面板若开先 Esc 取消。
+  const tBox = await page.locator(`[data-bid="${id}-t"]`).boundingBox();
+  await page.mouse.click(tBox.x + 8, tBox.y + tBox.height / 2);
   await wait(250);
+  if (await page.$('.mn-atom-editor')) {
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.querySelector('.mn-atom-editor'), null, { timeout: 8000 });
+    await page.mouse.click(tBox.x + 8, tBox.y + tBox.height / 2);
+    await wait(250);
+  }
   await page.keyboard.press('End');
   await page.evaluate(() => {
     const dt = new DataTransfer();

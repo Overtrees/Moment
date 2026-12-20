@@ -95,11 +95,13 @@ async function expectMix(name, types, texts) {
   return st;
 }
 
-// A 首行：空段 /引用（骨架）→ 文本 → 段尾 /标题
+// A 首行：空段 /引用（原子+面板改种子）→ 文本 → 段尾 /标题
 {
   await openCase('fl-empty');
   await slashDirect('quote');
   await page.keyboard.type('甲');
+  await page.keyboard.press('Enter'); // 面板提交，光标落原子后
+  await page.waitForFunction(() => !document.querySelector('.mn-atom-editor'), null, { timeout: 8000 });
   await page.keyboard.press('End');
   await slashIme('heading1', 'biaoti');
   await expectMix('A引用开头', ['quote', 'heading'], ['甲']);
@@ -135,6 +137,8 @@ async function expectMix(name, types, texts) {
   await wait(300);
   await slashDirect('quote');
   await page.keyboard.type('乙');
+  await page.keyboard.press('Enter'); // 面板提交
+  await page.waitForFunction(() => !document.querySelector('.mn-atom-editor'), null, { timeout: 8000 });
   await page.keyboard.press('End');
   await slashDirect('todo');
   await expectMix('E回车后', ['quote', 'todo'], ['甲', '乙']);

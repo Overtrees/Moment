@@ -734,6 +734,11 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
        面外空白点击由 canvas 侧空白路由落该段文本光标、
        不串邻段。 */
     .editor-body .md-hit { box-sizing: border-box; width: fit-content; max-width: min(100%, var(--mn-measure, 72ch)); margin-left: calc((100% - min(100%, var(--mn-measure, 72ch))) / 2); }
+    /* 块公式面居中（阅读面同口径）：热区 shrink-wrap 会
+       使面内 margin:auto 失效贴左、进编辑态居中盒跳变，
+       公式热区撑满列宽使面居中、两态同轴。 */
+    .editor-body .md-hit:has(.math-block) { width: min(100%, var(--mn-measure, 72ch)); }
+    .editor-body .md-hit:has(.math-block) .md-preview.block { width: 100%; }
     .editor-body .md-hit:focus-visible { outline: 3px solid var(--md-focus-ring); outline-offset: 2px; }
     /* 编辑框收至文本宽（用户 2026-12-09）：fit-content
        不占满行（待办除外，见 .md-edit-todo）；框内留白
