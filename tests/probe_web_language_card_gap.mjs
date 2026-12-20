@@ -1,6 +1,6 @@
 // 探针：Web 语言页卡片上下间距（用户 2026-12-11
 // 真机图五卡贴连）。行为锁：语言页五卡相邻间距
-// = --card-gap 6px（iOS E1 卡间隔同值）；同组机制
+// = --card-gap 令牌（iOS E1 卡间隔同值）；同组机制
 // 首页时间流卡、设置外观组卡同距；负对照：单卡
 // 分组卡（backup-card 多行分隔线形态）不被 gap
 // 拆开、宽屏首页 grid gap 14 不变。
@@ -50,15 +50,20 @@ const homeGaps = await page.evaluate(() => {
   }
   return out;
 });
-ok('首页卡距全 6', homeGaps.length > 0 && homeGaps.every((g) => Math.abs(g - 6) < 0.6),
-  JSON.stringify(homeGaps));
+// 卡距期望出 --card-gap 令牌现值（线 BU 锁行为
+// 改判）：令牌改值时期望随令牌走，不复制字面。
+const cardGapPx = await page.evaluate(() =>
+  parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--card-gap')));
+const nearGap = (g) => Math.abs(g - cardGapPx) < 0.6;
+ok('首页卡距全随 --card-gap 令牌', homeGaps.length > 0 && homeGaps.every(nearGap),
+  JSON.stringify([homeGaps, cardGapPx]));
 
 // 进设置 → 外观组卡距 + 数据组单卡不拆
 await page.click('h1.page-title');
 await page.waitForSelector('.backup-card .set-row', { timeout: 15000 });
 await page.waitForTimeout(700);
 const setGaps = await gaps(page, '.page-content .list-group .swipe-wrapper');
-ok('设置外观组卡距全 6', setGaps.length === 1 && Math.abs(setGaps[0] - 6) < 0.6,
+ok('设置外观组卡距随令牌', setGaps.length === 1 && nearGap(setGaps[0]),
   JSON.stringify(setGaps));
 const backupRows = await page.evaluate(() => {
   const card = document.querySelector('.backup-card');
@@ -83,10 +88,11 @@ const lang = await page.evaluate(() => ({
 }));
 const langGaps = await gaps(page, '.page-content .list-group .list-item');
 ok('语言页五卡在位', lang.n === 5, JSON.stringify(lang));
-ok('语言卡相邻间距全 6', langGaps.length === 4 && langGaps.every((g) => Math.abs(g - 6) < 0.6),
+ok('语言卡相邻间距随令牌', langGaps.length === 4 && langGaps.every(nearGap),
   JSON.stringify(langGaps));
-ok('--card-gap 令牌 6px 且组 gap 消费之',
-  lang.token === '6px' && lang.groupGap === '6px', JSON.stringify(lang));
+ok('组 gap 消费 --card-gap 令牌',
+  Math.abs(parseFloat(lang.groupGap) - parseFloat(lang.token)) < 0.6
+    && Math.abs(parseFloat(lang.token) - cardGapPx) < 0.6, JSON.stringify(lang));
 await shot(page, 'web-language-card-gap');
 
 await browser.close();

@@ -462,7 +462,7 @@ struct DiagView: View {
                                     .removeObject(
                                         forKey: "weatherCacheV1")
                                 DiagLog.shared.log(.info,
-                                    "DIAG cache cleared")
+                                    "DIAG cache cleared" + " src=diag-cache")
                             }
                             .font(FontFactory.font(size: f13, weight: .bold))
                             .foregroundStyle(T.accent)

@@ -743,6 +743,12 @@ enum UITestScenarioBigsetPin {
             .state[key]?()
     }
 
+    /// 探针全集数出夹具 fid 集（线 BU 锁行为
+    /// 改判）：期望随夹具走，不复制 12 字面。
+    static var probeTotal: Int {
+        UITestFixtureTemplate.bigFids.count
+    }
+
     /// 呈现层同点探针的全集在位数。
     static func probeCount() -> Int {
         UITestFixtureTemplate.bigFids.filter {
@@ -802,15 +808,15 @@ enum UITestScenarioBigsetPin {
             ctx.store["bigsetImgId"] = ids.img
             ctx.store["bigsetItcId"] = ids.itc
             ctx.poll(timeoutMs: 15000) {
-                probeCount() == 12
+                probeCount() == probeTotal
                     && faceState("image.block",
                                  ids.img, "hasImage")
                         == "true"
             } done: { ok in
                 out.assertions.append(a(
                     "warm_all_resident", ok,
-                    "probe 12/12 + block hasImage",
-                    "probe=\(probeCount())/12"))
+                    "probe \(probeTotal)/\(probeTotal) + block hasImage",
+                    "probe=\(probeCount())/\(probeTotal)"))
                 out.ok = out.assertions
                     .allSatisfy { $0.pass }
                 done(out)
@@ -843,12 +849,12 @@ enum UITestScenarioBigsetPin {
                     && faceState("image.imgtext",
                                  itcId, "hasImage")
                         == "true"
-                    && probeCount() == 12
+                    && probeCount() == probeTotal
             } done: { ok in
                 out.assertions.append(a(
                     "reentry_images_ready", ok,
-                    "both hasImage + probe 12/12",
-                    "probe=\(probeCount())/12"))
+                    "both hasImage + probe \(probeTotal)/\(probeTotal)",
+                    "probe=\(probeCount())/\(probeTotal)"))
                 for (name, fid2, inst, toneIdx)
                     in [("block", "image.block",
                          imgId, 0),
@@ -897,7 +903,7 @@ enum UITestScenarioBigsetPin {
             let n = probeCount()
             out.assertions.append(a(
                 "memory_cleared", n == 0,
-                "probe 0/12", "probe=\(n)/12"))
+                "probe 0/\(probeTotal)", "probe=\(n)/12"))
             out.ok = out.assertions
                 .allSatisfy { $0.pass }
             done(out)
@@ -931,12 +937,12 @@ enum UITestScenarioBigsetPin {
                     && faceState("image.imgtext",
                                  itcId, "hasImage")
                         == "true"
-                    && probeCount() == 12
+                    && probeCount() == probeTotal
             } done: { ok in
                 out.assertions.append(a(
                     "disk_repinned_all", ok,
-                    "both hasImage + probe 12/12",
-                    "probe=\(probeCount())/12"))
+                    "both hasImage + probe \(probeTotal)/\(probeTotal)",
+                    "probe=\(probeCount())/\(probeTotal)"))
                 let window = DiagLog.shared.today
                     .filter { $0.ts >= mark }
                 for fid in UITestFixtureTemplate

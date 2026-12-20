@@ -537,11 +537,11 @@ extension Library {
                 DiagLog.shared.flushNow()
             } catch {
                 DiagLog.shared.log(.error,
-                    "删除失败 id=\(id): \(error)")
+                    "删除失败 id=\(id): \(error)" + " src=library-delete")
             }
         } else {
             DiagLog.shared.log(.error,
-                "删除失败（库未打开）id=\(id)")
+                "删除失败（库未打开）id=\(id)" + " src=library-delete")
         }
     }
 

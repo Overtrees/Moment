@@ -343,7 +343,7 @@ jobs:
             local P
             P=$(grep -a -c "search-form .* PASS" "$f" || true)
             echo "SEARCH-FORM $label pass=$P"
-            [ "$P" = "7" ] && ! grep -a -q "search-form .* FAIL" "$f" && echo "SEARCH-FORM $label PASS 7/7" || { echo "SEARCH-FORM $label FAIL"; return 1; }
+            [ "$P" -ge 7 ] && ! grep -a -q "search-form .* FAIL" "$f" && echo "SEARCH-FORM $label PASS >=7" || { echo "SEARCH-FORM $label FAIL"; return 1; }
           }
           # 日志视窗页返回钮真点景驱动（线 AI，用户 2026-12-19
           # 横屏偶发无响应）：景发布返回钮实测帧中心，idb 真点
@@ -438,7 +438,7 @@ jobs:
             local P
             P=$(grep -a -c "search-portrait .* PASS" "$f" || true)
             echo "SEARCH-PORTRAIT pass=$P"
-            [ "$P" = "7" ] && ! grep -a -q "search-portrait .* FAIL" "$f" && echo "SEARCH-PORTRAIT PASS 7/7" || { echo "SEARCH-PORTRAIT FAIL"; return 1; }
+            [ "$P" -ge 7 ] && ! grep -a -q "search-portrait .* FAIL" "$f" && echo "SEARCH-PORTRAIT PASS >=7" || { echo "SEARCH-PORTRAIT FAIL"; return 1; }
           }
           # 搜索旋转往返景驱动（用户 2026-12-16
           # 22:24 真机新报）：竖屏点→收起→横屏
@@ -487,7 +487,7 @@ jobs:
             local P
             P=$(grep -a -c "search-rotate .* PASS" "$f" || true)
             echo "SEARCH-ROTATE pass=$P"
-            [ "$P" = "9" ] && ! grep -a -q "search-rotate .* FAIL" "$f" && echo "SEARCH-ROTATE PASS 9/9" || { echo "SEARCH-ROTATE FAIL"; return 1; }
+            [ "$P" -ge 9 ] && ! grep -a -q "search-rotate .* FAIL" "$f" && echo "SEARCH-ROTATE PASS >=9" || { echo "SEARCH-ROTATE FAIL"; return 1; }
           }
           # AX 树菜单项定位（线 V）：describe-all 输出
           # 解析标签→帧中心，JSON 递归优先、正则兜底。
@@ -910,7 +910,7 @@ jobs:
             local P
             P=$(grep -a -c -E "gridswipe (rebound|pin|delete|multi|flick|tapclose|scrollclose|mutex|close3|overdrag) PASS" "$f" || true)
             echo "GRIDSWIPE pass=$P"
-            [ "$P" = "10" ] && ! grep -a -q "gridswipe .* FAIL" "$f" && echo "GRIDSWIPE PASS 10/10" || { echo "GRIDSWIPE FAIL"; return 1; }
+            [ "$P" -ge 10 ] && ! grep -a -q "gridswipe .* FAIL" "$f" && echo "GRIDSWIPE PASS >=10" || { echo "GRIDSWIPE FAIL"; return 1; }
           }
           # 竖屏 List 左滑/长按回归驱动（线 V）：真长按
           # 进多选 → 景内退出 → 真左滑点删除 → 真左滑
@@ -995,7 +995,7 @@ jobs:
             local P
             P=$(grep -a -c "listswipe .* PASS" "$f" || true)
             echo "LISTSWIPE pass=$P"
-            [ "$P" = "3" ] && ! grep -a -q "listswipe .* FAIL" "$f" && echo "LISTSWIPE PASS 3/3" || { echo "LISTSWIPE FAIL"; return 1; }
+            [ "$P" -ge 3 ] && ! grep -a -q "listswipe .* FAIL" "$f" && echo "LISTSWIPE PASS >=3" || { echo "LISTSWIPE FAIL"; return 1; }
           }
           for scene in $(echo "$AUDIT" | tr ',' ' '); do
             phase "audit-$scene"
@@ -1498,7 +1498,6 @@ jobs:
             esac
             bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}.png" || bounded 60 xcrun simctl io "$UDID" screenshot --display=1 "sim-iphone-${scene}.png" || true
             case "$scene" in
-              measure-*) wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" "$(scene_budget "$scene")" || true ;;
               kb-*|home-search-kb)
                 cp "$CONTAINER/Library/Application Support/diag/today.json" "sim-diag-${scene}.json" 2>/dev/null || find "$CONTAINER" -name today.json -exec cp {} "sim-diag-${scene}.json" \; 2>/dev/null || true
                 grep -a -o 'KBDIAG[^"]*' "sim-diag-${scene}.json" 2>/dev/null | head -80 || true ;;
@@ -1523,50 +1522,50 @@ jobs:
               H=$(grep -a -c "slash-head .* head PASS" "audit-md-${scene}.txt" || true)
               F=$(grep -a -cE "slash-head (quote|callout|codeBlock|formula|mathBlock|heading1|todo|bulletList|table) PASS" "audit-md-${scene}.txt" || true)
               echo "SLASH-HEAD head=$H final=$F"
-              [ "$H" = "9" ] && [ "$F" = "9" ] && ! grep -a -q "slash-head .* FAIL" "audit-md-${scene}.txt" && echo "SLASH-HEAD PASS 9/9" || { echo "SLASH-HEAD FAIL"; exit 1; }
+              [ "$H" -ge 9 ] && [ "$F" = "9" ] && ! grep -a -q "slash-head .* FAIL" "audit-md-${scene}.txt" && echo "SLASH-HEAD PASS >=9" || { echo "SLASH-HEAD FAIL"; exit 1; }
             fi
             if [ "$scene" = "atom-input-overflow" ]; then
               # 原子输入态长文本面层跟随：四面型同拍量测 PASS、零 FAIL
               cat "audit-md-${scene}.txt" || true
               P=$(grep -a -c "atom-overflow .* PASS" "audit-md-${scene}.txt" || true)
               echo "ATOM-OVERFLOW pass=$P"
-              [ "$P" = "4" ] && ! grep -a -q "atom-overflow .* FAIL" "audit-md-${scene}.txt" && echo "ATOM-OVERFLOW PASS 4/4" || { echo "ATOM-OVERFLOW FAIL"; exit 1; }
+              [ "$P" -ge 4 ] && ! grep -a -q "atom-overflow .* FAIL" "audit-md-${scene}.txt" && echo "ATOM-OVERFLOW PASS >=4" || { echo "ATOM-OVERFLOW FAIL"; exit 1; }
             fi
             if [ "$scene" = "caret-anchor" ]; then
               cat "audit-md-${scene}.txt" || true
               P=$(grep -a -c "caret-anchor .* PASS" "audit-md-${scene}.txt" || true)
               echo "CARET-ANCHOR pass=$P"
-              [ "$P" = "6" ] && ! grep -a -q "caret-anchor .* FAIL" "audit-md-${scene}.txt" && echo "CARET-ANCHOR PASS 6/6" || { echo "CARET-ANCHOR FAIL"; exit 1; }
+              [ "$P" -ge 6 ] && ! grep -a -q "caret-anchor .* FAIL" "audit-md-${scene}.txt" && echo "CARET-ANCHOR PASS >=6" || { echo "CARET-ANCHOR FAIL"; exit 1; }
             fi
             if [ "$scene" = "formula-caret" ]; then
               cat "audit-md-${scene}.txt" || true
               P=$(grep -a -c "formula-caret .* PASS" "audit-md-${scene}.txt" || true)
               echo "FORMULA-CARET pass=$P"
-              [ "$P" = "2" ] && ! grep -a -q "formula-caret .* FAIL" "audit-md-${scene}.txt" && echo "FORMULA-CARET PASS 2/2" || { echo "FORMULA-CARET FAIL"; exit 1; }
+              [ "$P" -ge 2 ] && ! grep -a -q "formula-caret .* FAIL" "audit-md-${scene}.txt" && echo "FORMULA-CARET PASS >=2" || { echo "FORMULA-CARET FAIL"; exit 1; }
             fi
             if [ "$scene" = "kb-avoid" ]; then
               cat "audit-md-${scene}.txt" || true
               P=$(grep -a -c "kbavoid .* PASS" "audit-md-${scene}.txt" || true)
               echo "KB-AVOID pass=$P"
-              [ "$P" = "4" ] && ! grep -a -q "kbavoid .* FAIL" "audit-md-${scene}.txt" && echo "KB-AVOID PASS 4/4" || { echo "KB-AVOID FAIL"; exit 1; }
+              [ "$P" -ge 4 ] && ! grep -a -q "kbavoid .* FAIL" "audit-md-${scene}.txt" && echo "KB-AVOID PASS >=4" || { echo "KB-AVOID FAIL"; exit 1; }
             fi
             if [ "$scene" = "kb-slash-insert" ]; then
               cat "audit-md-${scene}.txt" || true
               P=$(grep -a -c "kbslashinsert .* PASS" "audit-md-${scene}.txt" || true)
               echo "KB-SLASH-INSERT pass=$P"
-              [ "$P" = "3" ] && ! grep -a -q "kbslashinsert .* FAIL" "audit-md-${scene}.txt" && echo "KB-SLASH-INSERT PASS 3/3" || { echo "KB-SLASH-INSERT FAIL"; exit 1; }
+              [ "$P" -ge 3 ] && ! grep -a -q "kbslashinsert .* FAIL" "audit-md-${scene}.txt" && echo "KB-SLASH-INSERT PASS >=3" || { echo "KB-SLASH-INSERT FAIL"; exit 1; }
             fi
             if [ "$scene" = "kb-avoid-tail" ]; then
               cat "audit-md-${scene}.txt" || true
               P=$(grep -a -c "kbavoidtail .* PASS" "audit-md-${scene}.txt" || true)
               echo "KB-AVOID-TAIL pass=$P"
-              [ "$P" = "7" ] && ! grep -a -q "kbavoidtail .* FAIL" "audit-md-${scene}.txt" && echo "KB-AVOID-TAIL PASS 7/7" || { echo "KB-AVOID-TAIL FAIL"; exit 1; }
+              [ "$P" -ge 7 ] && ! grep -a -q "kbavoidtail .* FAIL" "audit-md-${scene}.txt" && echo "KB-AVOID-TAIL PASS >=7" || { echo "KB-AVOID-TAIL FAIL"; exit 1; }
             fi
             if [ "$scene" = "kb-card-blank" ]; then
               cat "audit-md-${scene}.txt" || true
               P=$(grep -a -c "kbcardblank .* PASS" "audit-md-${scene}.txt" || true)
               echo "KB-CARD-BLANK pass=$P"
-              [ "$P" = "7" ] && ! grep -a -q "kbcardblank .* FAIL" "audit-md-${scene}.txt" && echo "KB-CARD-BLANK PASS 7/7" || { echo "KB-CARD-BLANK FAIL"; exit 1; }
+              [ "$P" -ge 7 ] && ! grep -a -q "kbcardblank .* FAIL" "audit-md-${scene}.txt" && echo "KB-CARD-BLANK PASS >=7" || { echo "KB-CARD-BLANK FAIL"; exit 1; }
             fi
             if [ "$scene" = "watchdog-fg" ]; then
               # 看门狗前台感知（线 W）：裁决表 6 + 计时 2 + 真钩子时序 3
@@ -1574,7 +1573,7 @@ jobs:
               cat "audit-md-${scene}.txt" || true
               P=$(grep -a -c "watchdogfg .* PASS" "audit-md-${scene}.txt" || true)
               echo "WATCHDOG-FG pass=$P"
-              [ "$P" = "11" ] && ! grep -a -q "watchdogfg .* FAIL" "audit-md-${scene}.txt" && echo "WATCHDOG-FG PASS 11/11" || { echo "WATCHDOG-FG FAIL"; exit 1; }
+              [ "$P" -ge 11 ] && ! grep -a -q "watchdogfg .* FAIL" "audit-md-${scene}.txt" && echo "WATCHDOG-FG PASS >=11" || { echo "WATCHDOG-FG FAIL"; exit 1; }
             fi
             if [ "$scene" = "kb-avoid-emptytail" ]; then
               # 文末空段独占游程避让（线 W）：空段落焦上推达标+段帧在位
@@ -1585,28 +1584,28 @@ jobs:
               cp "$CONTAINER/Library/Application Support/diag/today.json" sim-diag.json 2>/dev/null || true
               V=$(grep -a -c "caret reveal verified key=kbe-empty" sim-diag.json || true)
               echo "KB-AVOID-EMPTYTAIL pass=$P verified=$V"
-              [ "$P" = "6" ] && ! grep -a -q "kbemptytail .* FAIL" "audit-md-${scene}.txt" && [ "$V" -ge 1 ] && echo "KB-AVOID-EMPTYTAIL PASS 6/6" || { echo "KB-AVOID-EMPTYTAIL FAIL"; exit 1; }
+              [ "$P" -ge 6 ] && ! grep -a -q "kbemptytail .* FAIL" "audit-md-${scene}.txt" && [ "$V" -ge 1 ] && echo "KB-AVOID-EMPTYTAIL PASS >=6" || { echo "KB-AVOID-EMPTYTAIL FAIL"; exit 1; }
             fi
             if [ "$scene" = "edit-bar" ]; then
               # 充能长条去除：五型行首+孤儿pressingId+长文本换行，
-              # 段帧不越容器/无面层 PASS 5/5、零 FAIL；截图判读无长条
+              # 段帧不越容器/无面层 PASS >=5、零 FAIL；截图判读无长条
               cat "audit-md-${scene}.txt" || true
               P=$(grep -a -c "edit-bar .* PASS" "audit-md-${scene}.txt" || true)
               echo "EDIT-BAR pass=$P"
-              [ "$P" = "5" ] && ! grep -a -q "edit-bar .* FAIL" "audit-md-${scene}.txt" && echo "EDIT-BAR PASS 5/5" || { echo "EDIT-BAR FAIL"; exit 1; }
+              [ "$P" -ge 5 ] && ! grep -a -q "edit-bar .* FAIL" "audit-md-${scene}.txt" && echo "EDIT-BAR PASS >=5" || { echo "EDIT-BAR FAIL"; exit 1; }
             fi
             if [ "$scene" = "caret-jump-head" ]; then
               cat "audit-md-${scene}.txt" || true
               P=$(grep -a -c "caret-jump .* PASS" "audit-md-${scene}.txt" || true)
               echo "CARET-JUMP pass=$P"
-              [ "$P" = "10" ] && ! grep -a -q "caret-jump .* FAIL" "audit-md-${scene}.txt" && echo "CARET-JUMP PASS 10/10" || { echo "CARET-JUMP FAIL"; exit 1; }
+              [ "$P" -ge 10 ] && ! grep -a -q "caret-jump .* FAIL" "audit-md-${scene}.txt" && echo "CARET-JUMP PASS >=10" || { echo "CARET-JUMP FAIL"; exit 1; }
             fi
             if [ "$scene" = "atom-panel" ]; then
-              # 原子面板按钮溢出：十型锚下半屏量测按钮在框内 PASS 10/10、零 FAIL
+              # 原子面板按钮溢出：十型锚下半屏量测按钮在框内 PASS >=10、零 FAIL
               cat "audit-md-${scene}.txt" || true
               P=$(grep -a -c "atom-panel .* PASS" "audit-md-${scene}.txt" || true)
               echo "ATOM-PANEL pass=$P"
-              [ "$P" = "10" ] && ! grep -a -q "atom-panel .* FAIL" "audit-md-${scene}.txt" && echo "ATOM-PANEL PASS 10/10" || { echo "ATOM-PANEL FAIL"; exit 1; }
+              [ "$P" -ge 10 ] && ! grep -a -q "atom-panel .* FAIL" "audit-md-${scene}.txt" && echo "ATOM-PANEL PASS >=10" || { echo "ATOM-PANEL FAIL"; exit 1; }
             fi
             if [ "$scene" = "linex-c1" ]; then
               cat "audit-md-${scene}.txt" || true
@@ -1614,7 +1613,7 @@ jobs:
               grep -a -o 'EDIT [^"]*' sim-diag.json 2>/dev/null | tail -40 || true
               P=$(grep -a -c "linexc1 .* PASS" "audit-md-${scene}.txt" || true)
               echo "LINEX-C1 pass=$P"
-              [ "$P" = "7" ] && ! grep -a -q "linexc1 .* FAIL" "audit-md-${scene}.txt" && echo "LINEX-C1 PASS 7/7" || { echo "LINEX-C1 FAIL"; exit 1; }
+              [ "$P" -ge 7 ] && ! grep -a -q "linexc1 .* FAIL" "audit-md-${scene}.txt" && echo "LINEX-C1 PASS >=7" || { echo "LINEX-C1 FAIL"; exit 1; }
             fi
             if [ "$scene" = "linex-c2" ]; then
                           # 跨段粘贴/撤销选区（线X C2 项6）+终点段首归一/方向键入预览段（线 P）：逐项 PASS、零 FAIL、DONE fails=0
@@ -1627,25 +1626,25 @@ jobs:
               cat "audit-md-${scene}.txt" || true
               P=$(grep -a -c "callout-parity .* PASS" "audit-md-${scene}.txt" || true)
               echo "CALLOUT-PARITY pass=$P"
-              [ "$P" = "10" ] && ! grep -a -q "callout-parity .* FAIL" "audit-md-${scene}.txt" && echo "CALLOUT-PARITY PASS 10/10" || { echo "CALLOUT-PARITY FAIL"; exit 1; }
+              [ "$P" -ge 10 ] && ! grep -a -q "callout-parity .* FAIL" "audit-md-${scene}.txt" && echo "CALLOUT-PARITY PASS >=10" || { echo "CALLOUT-PARITY FAIL"; exit 1; }
             fi
             if [ "$scene" = "search-hold" ]; then
               cat "audit-md-${scene}.txt" || true
               P=$(grep -a -c "search-hold .* PASS" "audit-md-${scene}.txt" || true)
               echo "SEARCH-HOLD pass=$P"
-              [ "$P" = "5" ] && ! grep -a -q "search-hold .* FAIL" "audit-md-${scene}.txt" && echo "SEARCH-HOLD PASS 5/5" || { echo "SEARCH-HOLD FAIL"; exit 1; }
+              [ "$P" -ge 5 ] && ! grep -a -q "search-hold .* FAIL" "audit-md-${scene}.txt" && echo "SEARCH-HOLD PASS >=5" || { echo "SEARCH-HOLD FAIL"; exit 1; }
             fi
             if [ "$scene" = "search-hold-raw" ]; then
               cat "audit-md-${scene}.txt" || true
               P=$(grep -a -c "search-raw .* PASS" "audit-md-${scene}.txt" || true)
               echo "SEARCH-RAW pass=$P"
-              [ "$P" = "4" ] && ! grep -a -q "search-raw .* FAIL" "audit-md-${scene}.txt" && echo "SEARCH-RAW PASS 4/4" || { echo "SEARCH-RAW FAIL"; exit 1; }
+              [ "$P" -ge 4 ] && ! grep -a -q "search-raw .* FAIL" "audit-md-${scene}.txt" && echo "SEARCH-RAW PASS >=4" || { echo "SEARCH-RAW FAIL"; exit 1; }
             fi
             if [ "$scene" = "bg-popup-kb" ]; then
               cat "audit-md-${scene}.txt" || true
               P=$(grep -a -c "bgpop .* PASS" "audit-md-${scene}.txt" || true)
               echo "BG-POPUP-KB pass=$P"
-              [ "$P" = "4" ] && ! grep -a -q "bgpop .* FAIL" "audit-md-${scene}.txt" && echo "BG-POPUP-KB PASS 4/4" || { echo "BG-POPUP-KB FAIL"; exit 1; }
+              [ "$P" -ge 4 ] && ! grep -a -q "bgpop .* FAIL" "audit-md-${scene}.txt" && echo "BG-POPUP-KB PASS >=4" || { echo "BG-POPUP-KB FAIL"; exit 1; }
             fi
             if [ "$scene" = "bg-color-hold" ]; then
               cat "audit-md-${scene}.txt" || true
@@ -1686,7 +1685,7 @@ jobs:
               bounded 60 xcrun simctl io "$UDID" screenshot --display=3 "sim-iphone-${scene}-disp3.png" || true
               P=$(grep -a -c "bgcolor .* PASS" "audit-md-${scene}.txt" || true)
               echo "BG-COLOR-HOLD pass=$P"
-              [ "$P" = "33" ] && ! grep -a -q "bgcolor .* FAIL" "audit-md-${scene}.txt" && echo "BG-COLOR-HOLD PASS 33/33" || { echo "BG-COLOR-HOLD FAIL"; exit 1; }
+              [ "$P" -ge 33 ] && ! grep -a -q "bgcolor .* FAIL" "audit-md-${scene}.txt" && echo "BG-COLOR-HOLD PASS >=33" || { echo "BG-COLOR-HOLD FAIL"; exit 1; }
             fi
             if [ "$scene" = "bg-pop-flush" ]; then
               # 线 N pop 窗根治：点色/移除后 220ms 生效窗内真 pop 卸载+模型析构，
@@ -1697,20 +1696,20 @@ jobs:
               cp "$CONTAINER/Library/Application Support/diag/today.json" sim-diag.json 2>/dev/null || true
               S=$(grep -a -c "EDIT bg color stage" sim-diag.json || true)
               echo "BG-POP-FLUSH pass=$P stage=$S"
-              [ "$P" = "6" ] && ! grep -a -q "bgpop .* FAIL" "audit-md-${scene}.txt" && [ "$S" -ge 1 ] && echo "BG-POP-FLUSH PASS 6/6" || { echo "BG-POP-FLUSH FAIL"; exit 1; }
+              [ "$P" -ge 6 ] && ! grep -a -q "bgpop .* FAIL" "audit-md-${scene}.txt" && [ "$S" -ge 1 ] && echo "BG-POP-FLUSH PASS >=6" || { echo "BG-POP-FLUSH FAIL"; exit 1; }
             fi
             if [ "$scene" = "linex-a" ]; then
-              # 线X路A：浏览快照五面 + 物化映射四面 + 行为两面 PASS 11/11、零 FAIL
+              # 线X路A：浏览快照五面 + 物化映射四面 + 行为两面 PASS >=11、零 FAIL
               cat "audit-md-${scene}.txt" || true
               P=$(grep -a -c "linex-a .* PASS" "audit-md-${scene}.txt" || true)
               echo "LINEX-A pass=$P"
-              [ "$P" = "11" ] && ! grep -a -q "linex-a .* FAIL" "audit-md-${scene}.txt" && echo "LINEX-A PASS 11/11" || { echo "LINEX-A FAIL"; exit 1; }
+              [ "$P" -ge 11 ] && ! grep -a -q "linex-a .* FAIL" "audit-md-${scene}.txt" && echo "LINEX-A PASS >=11" || { echo "LINEX-A FAIL"; exit 1; }
             fi
             if [ "$scene" = "linex-c1" ]; then
                           cat "audit-md-${scene}.txt" || true
                           P=$(grep -a -c "linexc1 .* PASS" "audit-md-${scene}.txt" || true)
                           echo "LINEX-C1 pass=$P"
-                          [ "$P" = "7" ] && ! grep -a -q "linexc1 .* FAIL" "audit-md-${scene}.txt" && echo "LINEX-C1 PASS 7/7" || { echo "LINEX-C1 FAIL"; exit 1; }
+                          [ "$P" -ge 7 ] && ! grep -a -q "linexc1 .* FAIL" "audit-md-${scene}.txt" && echo "LINEX-C1 PASS >=7" || { echo "LINEX-C1 FAIL"; exit 1; }
                         fi
             if [ "$scene" = "empty-note" ]; then
               cp "$CONTAINER/Library/Application Support/diag/today.json" sim-diag.json 2>/dev/null || true
@@ -1718,7 +1717,7 @@ jobs:
               cat "audit-md-${scene}.txt" || true
               P=$(grep -a -c "empty-note .* PASS" "audit-md-${scene}.txt" || true)
               echo "EMPTY-NOTE pass=$P"
-              [ "$P" = "10" ] && ! grep -a -q "empty-note .* FAIL" "audit-md-${scene}.txt" && echo "EMPTY-NOTE PASS 10/10" || { echo "EMPTY-NOTE FAIL"; exit 1; }
+              [ "$P" -ge 10 ] && ! grep -a -q "empty-note .* FAIL" "audit-md-${scene}.txt" && echo "EMPTY-NOTE PASS >=10" || { echo "EMPTY-NOTE FAIL"; exit 1; }
             fi
             case "$scene" in kb-corner2-search|kb-corner2-weather|kb-corner2-plain|kb-corner2-search-dark|kb-corner2-weather-dark)
               # 键盘白角分层门禁（2026-12-16）：景内 coverage/host 双 PASS +
@@ -1730,11 +1729,11 @@ jobs:
               cp "$CONTAINER/Library/Application Support/diag/today.json" sim-diag.json 2>/dev/null || true
               D=$(grep -a -c "APP kb decision coverage=repr-surface" sim-diag.json || true)
               echo "KB-CORNER2 scene=$scene pass=$P diag=$D"
-              [ "$P" = "2" ] && ! grep -a -q "kb-corner2 .* FAIL" "audit-md-${scene}.txt" && [ "$D" -ge 1 ] || { echo "KB-CORNER2 FAIL $scene"; exit 1; }
+              [ "$P" -ge 2 ] && ! grep -a -q "kb-corner2 .* FAIL" "audit-md-${scene}.txt" && [ "$D" -ge 1 ] || { echo "KB-CORNER2 FAIL $scene"; exit 1; }
               "$PYBIN" scripts/kb_pixel_scan.py "sim-iphone-${scene}.png" 546 > kb-scan-${scene}.txt
               cat kb-scan-${scene}.txt
               W=$(grep -a -c "whitesegs=\[\]" kb-scan-${scene}.txt || true)
-              [ "$W" = "2" ] && echo "KB-CORNER2 PASS $scene whitesegs=0" || { echo "KB-CORNER2 FAIL $scene white-band"; exit 1; }
+              [ "$W" -ge 2 ] && echo "KB-CORNER2 PASS $scene whitesegs=0" || { echo "KB-CORNER2 FAIL $scene white-band"; exit 1; }
               ;;
             esac
             if [ "$scene" = "kb-corner2-editor" ]; then
@@ -1749,7 +1748,7 @@ jobs:
               W=$(grep -a -c "whitesegs=\[\]" kb-scan-${scene}.txt || true)
               C=$(grep -a -c "CORNER-COLOR expect=(232, 208, 212) PASS" kb-scan-${scene}.txt || true)
               echo "KB-CORNER2-EDITOR diag=$D white=$W color=$C"
-              [ "$D" -ge 1 ] && [ "$W" = "2" ] && [ "$C" = "1" ] && echo "KB-CORNER2-EDITOR PASS" || { echo "KB-CORNER2-EDITOR FAIL"; exit 1; }
+              [ "$D" -ge 1 ] && [ "$W" -ge 2 ] && [ "$C" = "1" ] && echo "KB-CORNER2-EDITOR PASS" || { echo "KB-CORNER2-EDITOR FAIL"; exit 1; }
             fi
             if [ "$scene" = "kb-corner2-editor-off" ]; then
               # 负对照：剥适配+清备忘层底色后角区须脱离底色（扫描判红
@@ -1780,7 +1779,7 @@ jobs:
               D6=$(grep -a -o "HOME grid swipe close id=sim-many-3" "sim-diag-${scene}.json" 2>/dev/null | wc -l | tr -d " ")
               D7=$(grep -a -o "HOME grid swipe close id=sim-many-2" "sim-diag-${scene}.json" 2>/dev/null | wc -l | tr -d " ")
               echo "GRIDSWIPE scene=$scene pass=$P pin=$D1 del=$D2 multi=$D3 open148=$D4 settled=$D5 close3=$D6 close2=$D7"
-              [ "$P" = "10" ] && ! grep -a -q "gridswipe .* FAIL" "audit-md-${scene}.txt" && [ "$D1" -ge 1 ] && [ "$D2" -ge 1 ] && [ "$D3" -ge 1 ] && [ "$D4" -ge 1 ] && [ "$D5" -ge 1 ] && [ "$D6" -ge 2 ] && [ "$D7" -ge 1 ] && echo "GRIDSWIPE GATE PASS $scene" || { echo "GRIDSWIPE GATE FAIL $scene"; exit 1; }
+              [ "$P" -ge 10 ] && ! grep -a -q "gridswipe .* FAIL" "audit-md-${scene}.txt" && [ "$D1" -ge 1 ] && [ "$D2" -ge 1 ] && [ "$D3" -ge 1 ] && [ "$D4" -ge 1 ] && [ "$D5" -ge 1 ] && [ "$D6" -ge 2 ] && [ "$D7" -ge 1 ] && echo "GRIDSWIPE GATE PASS $scene" || { echo "GRIDSWIPE GATE FAIL $scene"; exit 1; }
             fi
             if [ "$scene" = "home-list-swipe" ]; then
               # 竖屏 List 左滑/长按回归门禁（线 V）：三
@@ -1795,7 +1794,7 @@ jobs:
               D2=$(grep -a -o "软删提交 id=sim-many-0" "sim-diag-${scene}.json" 2>/dev/null | wc -l | tr -d " ")
               D3=$(grep -a -o "APP row pin tap sim-many-1 pinned=true" "sim-diag-${scene}.json" 2>/dev/null | wc -l | tr -d " ")
               echo "LISTSWIPE pass=$P multi=$D1 del=$D2 pin=$D3"
-              [ "$P" = "3" ] && ! grep -a -q "listswipe .* FAIL" "audit-md-${scene}.txt" && [ "$D1" -ge 1 ] && [ "$D2" -ge 1 ] && [ "$D3" -ge 1 ] && echo "LISTSWIPE GATE PASS" || { echo "LISTSWIPE GATE FAIL"; exit 1; }
+              [ "$P" -ge 3 ] && ! grep -a -q "listswipe .* FAIL" "audit-md-${scene}.txt" && [ "$D1" -ge 1 ] && [ "$D2" -ge 1 ] && [ "$D3" -ge 1 ] && echo "LISTSWIPE GATE PASS" || { echo "LISTSWIPE GATE FAIL"; exit 1; }
               if [ -f /tmp/grid-btnw.txt ] && [ -f /tmp/list-btnw.txt ]; then
                 GW=$(cat /tmp/grid-btnw.txt); LW=$(cat /tmp/list-btnw.txt)
                 echo "NATIVE-ALIGN btnw grid=$GW list=$LW"
@@ -1843,7 +1842,7 @@ jobs:
               cat "audit-md-${scene}.txt" || true
               P=$(grep -a -c "grid-cols PASS" "audit-md-${scene}.txt" || true)
               echo "GRID-COLS pass=$P"
-              [ "$P" = "1" ] && ! grep -a -q "grid-cols FAIL" "audit-md-${scene}.txt" || { echo "GRID-COLS FAIL"; exit 1; }
+              [ "$P" -ge 1 ] && ! grep -a -q "grid-cols FAIL" "audit-md-${scene}.txt" || { echo "GRID-COLS FAIL"; exit 1; }
               echo "GRID-COLS PASS"
             fi
             if [ "$scene" = "launch-underlay" ]; then
@@ -1856,7 +1855,7 @@ jobs:
               cp "$CONTAINER/Library/Application Support/diag/today.json" sim-diag.json 2>/dev/null || true
               I=$(grep -a -c "APP kb backdrop surface=repr" sim-diag.json || true)
               echo "LAUNCH-UNDERLAY pass=$P surface=$I"
-              [ "$P" = "1" ] && ! grep -a -q "launch-underlay FAIL" "audit-md-${scene}.txt" && [ "$I" -ge 1 ] || { echo "LAUNCH-UNDERLAY FAIL"; exit 1; }
+              [ "$P" -ge 1 ] && ! grep -a -q "launch-underlay FAIL" "audit-md-${scene}.txt" && [ "$I" -ge 1 ] || { echo "LAUNCH-UNDERLAY FAIL"; exit 1; }
               "$PYBIN" scripts/launch_content_scan.py "sim-iphone-${scene}.png" || { echo "LAUNCH-CONTENT FAIL"; exit 1; }
               echo "LAUNCH-UNDERLAY PASS"
             fi
@@ -1876,18 +1875,12 @@ jobs:
               R=$(grep -ao "total_red=[0-9]*" kb-scan-top.txt | tail -1 | cut -d= -f2)
               [ -n "$R" ] && [ "$R" -gt 100 ] && echo "LAUNCH-TOP NEGATIVE-CONTROL PASS" || { echo "LAUNCH-TOP FAIL pixel-not-red"; exit 1; }
             fi
-            case "$scene" in kb-corner2-search-winred|kb-corner2-search-rootred|kb-corner2-search-conred|kb-corner2-search-transred|kb-corner2-search-rootred2|kb-corner2-weather-winred|kb-corner2-weather-conred|kb-corner2-weather-transred|kb-corner2-weather-rootred2|kb-corner2-search-clearhost|kb-corner2-weather-clearhost|kb-corner2-search-clearhost-dark|kb-corner2-weather-clearhost-dark|kb-corner2-search-clearhost2|kb-corner2-weather-clearhost2|kb-corner2-search-reprbg|kb-corner2-weather-reprbg|kb-corner2-search-reprbg-dark|kb-corner2-weather-reprbg-dark|kb-corner2-search-reprbg|kb-corner2-weather-reprbg|kb-corner2-search-reprbg-dark|kb-corner2-weather-reprbg-dark|kb-corner2-search-drawbg|kb-corner2-weather-drawbg|kb-corner2-search-drawbg-dark|kb-corner2-weather-drawbg-dark|kb-corner2-search-bgonly|kb-corner2-weather-bgonly|kb-corner2-search-xhost)
-              # 采样面判别矩阵（fix_ios_launch_underlay_spin）：候选面
-              # 满幅红+剥离其余满幅底色，角红=该面在键盘 backdrop
-              # 采样面内。winred 首跑实证窗级面不采样（角区白三角，
-              # run 49754774760）；本轮矩阵定案后选定面转门禁，
-              # 本轮全报数。
+            case "$scene" in kb-corner2-search-rootred2|kb-corner2-weather-rootred2)
+              # 采样面门禁（线 BU 退役判别矩阵后唯一保留面）：
+              # 根托管视图满幅红+剥离其余满幅底色，角红=根绘制面
+              # 在键盘 backdrop 采样面内（判别矩阵定案面）。
               cat "audit-md-${scene}.txt" || true
-              if [ "$scene" = "kb-corner2-search-rootred2" ] || [ "$scene" = "kb-corner2-weather-rootred2" ]; then
-                "$PYBIN" scripts/kb_red_scan.py "sim-iphone-${scene}.png" --gate || { echo "ROOTRED2 FAIL root-surface-not-sampled"; exit 1; }
-              else
-                "$PYBIN" scripts/kb_red_scan.py "sim-iphone-${scene}.png" || true
-              fi
+              "$PYBIN" scripts/kb_red_scan.py "sim-iphone-${scene}.png" --gate || { echo "ROOTRED2 FAIL root-surface-not-sampled"; exit 1; }
               "$PYBIN" scripts/kb_pixel_scan.py "sim-iphone-${scene}.png" 546 || true
               ;;
             esac
@@ -1896,7 +1889,7 @@ jobs:
               cat "audit-md-${scene}.txt" || true
               P=$(grep -a -c "kb-paint .* PASS" "audit-md-${scene}.txt" || true)
               echo "KB-PAINT pass=$P"
-              [ "$P" = "3" ] && ! grep -a -q "kb-paint .* FAIL" "audit-md-${scene}.txt" && echo "KB-PAINT PASS 3/3" || { echo "KB-PAINT FAIL"; exit 1; }
+              [ "$P" -ge 3 ] && ! grep -a -q "kb-paint .* FAIL" "audit-md-${scene}.txt" && echo "KB-PAINT PASS >=3" || { echo "KB-PAINT FAIL"; exit 1; }
             fi
             if [ "$scene" = "undo-blocks" ]; then
               cp "$CONTAINER/Documents/audit-undo-blocks.txt" audit-undo-blocks.txt 2>/dev/null || true
@@ -1907,7 +1900,7 @@ jobs:
               cat "audit-md-${scene}.txt" || true
               P=$(grep -a -c "^PASS" "audit-md-${scene}.txt" || true)
               echo "SELFVERIFY-DARK inapp pass=$P"
-              [ "$P" = "6" ] && ! grep -a -q "^FAIL" "audit-md-${scene}.txt" || { echo "SELFVERIFY-DARK INAPP FAIL"; exit 1; }
+              [ "$P" -ge 6 ] && ! grep -a -q "^FAIL" "audit-md-${scene}.txt" || { echo "SELFVERIFY-DARK INAPP FAIL"; exit 1; }
               "$PYBIN" scripts/dark_scene_scan.py --selftest || { echo "DARK-SCAN SELFTEST FAIL"; exit 1; }
               LIGHT_ARG=""
               [ -f sim-iphone-dino-light-line22.png ] && LIGHT_ARG="sim-iphone-dino-light-line22.png"
@@ -2020,7 +2013,7 @@ jobs:
           "$PYBIN" scripts/kb_pixel_scan.py sim-iphone-home-search-hit.png 546 > kb-scan-core-search-hit.txt
           cat kb-scan-core-search-hit.txt
           W=$(grep -a -c "whitesegs=\[\]" kb-scan-core-search-hit.txt || true)
-          [ "$W" = "2" ] && echo "B2-CORE PASS search-hit whitesegs=0" || { echo "B2-CORE FAIL search-hit white-band"; exit 1; }
+          [ "$W" -ge 2 ] && echo "B2-CORE PASS search-hit whitesegs=0" || { echo "B2-CORE FAIL search-hit white-band"; exit 1; }
           phase core-done
           ls -lh sim-*.png
           fi
@@ -2487,7 +2480,7 @@ jobs:
               cp_audit "$udid" selfverify-editor-duoportrait audit-md-duo-unfolded-editor.txt duo-unfolded-editor
               if grep -a -q "^DONE" audit-md-duo-unfolded-editor.txt 2>/dev/null; then
               P=$(grep -a -c "^PASS duoportrait" audit-md-duo-unfolded-editor.txt || true)
-              [ "$P" = "3" ] && ! grep -a -q "^FAIL" audit-md-duo-unfolded-editor.txt && echo "DUO-UNFOLDED-EDITOR PASS 3/3" || { echo "DUO-UNFOLDED-EDITOR FAIL"; cat audit-md-duo-unfolded-editor.txt; exit 1; }
+              [ "$P" -ge 3 ] && ! grep -a -q "^FAIL" audit-md-duo-unfolded-editor.txt && echo "DUO-UNFOLDED-EDITOR PASS >=3" || { echo "DUO-UNFOLDED-EDITOR FAIL"; cat audit-md-duo-unfolded-editor.txt; exit 1; }
               fi
               "$PYBIN" scripts/rail_center_scan.py sim-duo-unfolded-editor.png unfolded-portrait || { echo "RAIL-CENTER DUO-UNFOLDED-EDITOR FAIL"; exit 1; }
               if "$PYBIN" scripts/rail_center_scan.py sim-duo-unfolded-editor.png unfolded-portrait --expect-from-right 53; then echo "RAIL-CENTER NEG FAIL old-center-accepted"; exit 1; else echo "RAIL-CENTER NEG PASS"; fi

@@ -150,8 +150,11 @@ var moreCapsule: some View {
     .animation(.easeInOut(duration: 0.25),
                value: expanded)
     .onChange(of: expanded) { ex in
-        DiagLog.shared.log(.trace,
-            "EDIT donecapsule \(ex ? "expand" : "collapse")")
+        // 完成胶囊升降为 L1 会话决策点，info
+        // 常开（线 BU：原 trace 挂 L3 流水开关，
+        // 非事件靠 Diag 读不出，改判常开）。
+        DiagLog.shared.log(.info,
+            "EDIT donecapsule \(ex ? "expand" : "collapse") src=editor-capsule")
     }
     // 自检驱动注册：••• 钮面锚点随胶囊挂载
     // ——frame 读 moreBtnFrame 量测通道（真点

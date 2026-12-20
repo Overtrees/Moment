@@ -45,7 +45,6 @@ extension ListView {
                     }
                 case "headings", "caret-blank":
                     openVerifyScene(scene)
-                case "home-many": openHomeManyScene()
                 case "home-grid-cols": openHomeGridColsScene()
                 case "home-scroll-disc":
                     openHomeScrollDiscScene()
@@ -62,7 +61,7 @@ extension ListView {
                     openHomeManyScene(
                         search: "不存在xyz")
                 case "home-search-kb", "kb-search-accessory", "kb-search-dark", "kb-plain-field", "kb-search-underlay", "kb-search-fieldbg", "kb-search-windowbg": openHomeSearchKbScene(mode: scene)
-                case "kb-corner2-search", "kb-corner2-search-dark", "kb-corner2-weather", "kb-corner2-weather-dark", "kb-corner2-search-off", "kb-corner2-weather-off", "kb-corner2-plain", "kb-corner2-plain-off", "kb-corner2-search-red", "kb-corner2-weather-red", "kb-corner2-search-winred", "kb-corner2-search-rootred", "kb-corner2-search-conred", "kb-corner2-search-transred", "kb-corner2-search-rootred2", "kb-corner2-weather-conred", "kb-corner2-weather-transred", "kb-corner2-weather-rootred2", "kb-corner2-weather-winred", "kb-corner2-search-clearhost", "kb-corner2-weather-clearhost", "kb-corner2-search-clearhost-dark", "kb-corner2-weather-clearhost-dark", "kb-corner2-search-clearhost2", "kb-corner2-weather-clearhost2", "kb-corner2-search-reprbg", "kb-corner2-weather-reprbg", "kb-corner2-search-reprbg-dark", "kb-corner2-weather-reprbg-dark", "kb-corner2-search-drawbg", "kb-corner2-weather-drawbg", "kb-corner2-search-drawbg-dark", "kb-corner2-weather-drawbg-dark", "kb-corner2-search-bgonly", "kb-corner2-weather-bgonly", "kb-corner2-editor", "kb-corner2-editor-off", "kb-corner2-search-xhost": openKbCorner2Scene(mode: scene)
+                case "kb-corner2-search", "kb-corner2-search-dark", "kb-corner2-weather", "kb-corner2-weather-dark", "kb-corner2-search-off", "kb-corner2-weather-off", "kb-corner2-plain", "kb-corner2-plain-off", "kb-corner2-search-rootred2", "kb-corner2-weather-rootred2", "kb-corner2-editor", "kb-corner2-editor-off": openKbCorner2Scene(mode: scene)
                 case "launch-underlay": openLaunchUnderlayScene()
                 case "launch-underlay-top": openLaunchUnderlayScene(topCover: true)
                 case "imgtext-sheet-kb", "imgtext-sheet-kb-dark", "kb-paint-appearance": scene == "kb-paint-appearance" ? openKbPaintAppearanceScene() : openImgTextSheetKbScene(dark: scene.hasSuffix("-dark"))
@@ -70,21 +69,15 @@ extension ListView {
                 case "table-heading": openTableHeadingScene()
                 case "empty-code", "empty-code-edit":
                     openEmptyCodeScene(scene)
-                case "code-chain-insert",
-                     "code-chain-input",
-                     "code-chain-preview",
-                     "code-chain-reedit":
-                    openCodeChainScene(scene)
                 case "scroll-short", "scroll-long":
                     openScrollScene(
                         long: scene == "scroll-long")
                 case "statusbar-flip": openStatusBarFlipScene()
-                case "audit-plain": openAuditPlainScene()
+                case "glass-subtitle-dark", "glass-subtitle-light": openGlassSubtitleScene(dark: scene.hasSuffix("-dark"))
+                case "dino-dark-line12", "dino-light-line22", "dino-light-white4": openDinoLineScene(dark: scene.hasPrefix("dino-dark"))
                 case "undo-blocks": openUndoBlocksScene()
                 case "linex-c2": openLineXC2Scene()
-                case "glass-subtitle-dark", "glass-subtitle-light": openGlassSubtitleScene(dark: scene.hasSuffix("-dark"))
                 case "panel-menu-dark", "panel-export-dark", "panel-slash-dark", "panel-menu-light", "export-md-dark", "export-md-light", "export-html-dark", "export-html-light", "export-main-dark", "export-main-light": openPanelContrastScene(kind: scene.contains("export-main") ? "export-main" : scene.contains("export-md") ? "export-md" : scene.contains("export-html") ? "export-html" : scene.contains("export") ? "export" : scene.contains("slash") ? "slash" : "menu", dark: scene.hasSuffix("-dark"))
-                case "dino-dark-line12", "dino-light-line22", "dino-light-white4": openDinoLineScene(dark: scene.hasPrefix("dino-dark"))
                 case "selfverify-dark": openSelfVerifyDarkScene()
                 case "selfverify-avatar": openSelfVerifyAvatarScene()
                 case "selfverify-export-fail": openSelfVerifyExportFailScene()
@@ -103,19 +96,8 @@ extension ListView {
                 case "first-line-enter": openFirstLineEnterScene()
                 case "audit-mid4":
                     openAuditMid4Scene()
-                case "measure-kb":
-                    openMeasureKbScene()
-                case "measure-formula-light",
-                     "measure-formula-dark":
-                    openMeasureFormulaScene(scene)
-                case "measure-formula-pending":
-                    openMeasurePendingScene()
-                case "measure-plain-tap":
-                    openMeasurePlainTapScene()
                 case "next-attach":
                     openNextAttachScene()
-                case "next-picker":
-                    openNextPickerScene()
                 case "next-caret": openNextCaretScene()
                 case "next-search-kb": openNextSearchKbScene()
                 case "search-hold": openSearchHoldScene()
@@ -487,141 +469,6 @@ extension ListView {
     /// beginMdEdit 再点进编辑。四场景各跑链
     /// 至该阶段停住截图，状态行写回
     /// branch/editing/文本/段帧。内存篇。
-    private func openCodeChainScene(_ scene: String) {
-        let stage = String(scene.dropFirst(11))
-        let texts = [
-            "## SIM code-chain 待量测",
-            "上行正文对照，面顶距量此行。",
-            "",
-            "代码下方正文对照行。",
-        ]
-        let blocks = texts.enumerated().map { i, t in
-            BlockState(node: [
-                "id": "sim-chain-\(i)",
-                "type": "paragraph",
-                "children": [[ "text": t ]],
-            ])
-        }
-        let now = Clock.isoNow()
-        let item = MemoItem(
-            id: "sim-chain", title: scene,
-            pinned: false, createdAt: now,
-            updatedAt: now, blocks: blocks)
-        let ed = EditorModel(item: item,
-                             library: library)
-        ed.wantsInitialFocus = true
-        nav.editorHost.pushEditor(ed, kind: "open") {
-            item in openLinkedMemo(item)
-        }
-        let code = blocks[2]
-        func status() {
-            var seg = "seg=nil"
-            if let tv = ed.tvForBlock(code.id),
-               let rc = tv.delegate
-                   as? RunCoordinator,
-               let f = rc.segmentFrames[code.id] {
-                seg = "tvW=\(Int(tv.bounds.width))"
-                    + " segX=\(Int(f.minX))"
-                    + " segW=\(Int(f.width))"
-                    + " segH=\(Int(f.height))"
-            }
-            let flat = code.text.replacingOccurrences(
-                of: "\n", with: "⏎")
-            let sel = ed.tvForBlock(code.id)?
-                .selectedRange.location ?? -1
-            let st = "## SIM \(stage) branch="
-                + ed.mdBranch(for: code)
-                + " kind=" + ed.mdKind(for: code)
-                + " editing="
-                + (ed.editingBlockId ?? "nil")
-                + " slash="
-                + (ed.slashBlockId ?? "nil")
-                + " sel=\(sel) " + seg
-                + " text=" + flat
-            blocks[0].text = st
-            blocks[0].node = [
-                "id": blocks[0].id,
-                "type": "paragraph",
-                "children": [["text": st]],
-            ]
-            blocks[0].nodeVersion += 1
-            DiagLog.shared.log(.info,
-                "SIM code-chain " + blocks[0].text)
-        }
-        func type(_ s: String) {
-            guard let tv = ed.tvForBlock(code.id),
-                  let del = tv.delegate else { return }
-            _ = tv.becomeFirstResponder()
-            let range = tv.selectedRange
-            guard del.textView?(
-                tv, shouldChangeTextIn: range,
-                replacementText: s) ?? true
-            else { return }
-            if let sel = tv.selectedTextRange {
-                tv.replace(sel, withText: s)
-            }
-            del.textViewDidChange?(tv)
-        }
-        // 阶段1：喂「/」开斜杠会话 → 选代码项。
-        DispatchQueue.main.asyncAfter(
-            deadline: .now() + 2.5) {
-            code.text = "/"
-            code.runs = BlockState.runsFrom(
-                children: [["text": "/"]])
-            ed.updateSlash(
-                for: code,
-                selUTF16: NSRange(location: 1,
-                                  length: 0),
-                caretX: nil)
-            ed.applySlash("codeBlock")
-            DispatchQueue.main.asyncAfter(
-                deadline: .now() + 1.2) {
-                guard stage != "insert" else {
-                    status(); return
-                }
-                // 阶段2：光标落围栏中行，委托链
-                // 键入两行代码（回车续行同链）。
-                if let tv = ed.tvForBlock(code.id) {
-                    _ = tv.becomeFirstResponder()
-                    var off = 4
-                    if let rc = tv.delegate
-                        as? RunCoordinator,
-                       let s = rc.runMap.segment(
-                           forBlockId: code.id) {
-                        off += s.range.location
-                    }
-                    tv.selectedRange = NSRange(
-                        location: off, length: 0)
-                }
-                for ch in "let total = 320 + 450" {
-                    type(String(ch))
-                }
-                type("\n")
-                for ch in "print(total)" {
-                    type(String(ch))
-                }
-                DispatchQueue.main.asyncAfter(
-                    deadline: .now() + 1.2) {
-                    guard stage != "input" else {
-                        status(); return
-                    }
-                    // 阶段3：完成提交渲染预览。
-                    ed.commitMdEdit(code)
-                    DispatchQueue.main.asyncAfter(
-                        deadline: .now() + 1.2) {
-                        guard stage != "preview"
-                        else { status(); return }
-                        // 阶段4：再点进编辑。
-                        ed.beginMdEdit(code)
-                        DispatchQueue.main.asyncAfter(
-                            deadline: .now() + 1.2) {
-                            status()
-                        }
-                    }
-                }
-            }
-        }
-    }
     /// 裁定1+4 量测景（2026-12-11）：纯表格（无
     /// 行内信号）渲染成表、含 | 普通文本负对照保
     /// 持源码、首段选中唤出选中工具栏判读标题三

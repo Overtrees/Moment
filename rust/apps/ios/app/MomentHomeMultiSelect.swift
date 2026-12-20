@@ -398,7 +398,7 @@ extension ListView {
                   let data = try? Data(
                     contentsOf: url) else {
                 DiagLog.shared.log(.error,
-                    "多选导出 pdf 失败 name=\(name)")
+                    "多选导出 pdf 失败 name=\(name)" + " src=home-multiselect")
                 FailToast.shared.showError(
                     Lang.t("failtoast.pdf_failed"))
                 return

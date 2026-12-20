@@ -1829,7 +1829,9 @@ SRC_KW = ["discard", "skip", "deny", "stale", "drop",
           "timeout", "miss", "decision", "verdict",
           "reveal", "blocked", "hold", "retry",
           "cancel", "ignore", "bail", "unavailable",
-          "failed"]
+          "failed", "commit", "leave", "merge",
+          "clear", "kept", "guarded", "exhausted",
+          "失败"]
 
 def call_sites(text):
     out = []
@@ -9384,7 +9386,7 @@ ops = open("../../web/src/editor/ops.rs", encoding="utf-8").read()
 need("MIXMAP-8 web-body-head", "$body_start_rel:expr" in ops and ops.count("map_group!(") == 3)
 need("MIXMAP-9 web-opaque-side", "tok_pos == old_off + plen" in ops and "fn mix_tok_body_head_linex()" in ops)
 wf = open("../../../../.github/workflows/ios-simulator.yml", encoding="utf-8").read()
-need("MIXMAP-10 workflow-scene", "linex-a" in wf and "LINEX-A PASS 11/11" in wf)
+need("MIXMAP-10 workflow-scene", "linex-a" in wf and "LINEX-A PASS >=11" in wf)
 print("MIXMAP FAIL: " + "; ".join(problems) if problems else "MIXMAP OK")
 PYEOF
 )

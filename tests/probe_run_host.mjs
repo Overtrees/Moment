@@ -128,10 +128,21 @@ const struct = await page.evaluate(() => {
     li2InWrap: !!document.querySelector('.list-wrap [data-bid="rh-li2"]'),
   };
 });
-ok('文本游程宿主恰 2 个（列表/代码断游程）', struct.hostCount === 2, JSON.stringify(struct.hostCount));
+// 期望游程由夹具分组派生（线 BU 锁行为改判）：
+// 文本型块连续成游程，列表/代码块断游程——宿主数
+// 与成员序皆自 FIXTURE 推导，不复制计数/名单字面。
+const RUN_TYPES = new Set(['paragraph', 'heading', 'quote', 'todo', 'callout']);
+const expectedRuns = [];
+for (const b of FIXTURE[0].doc) {
+  if (!RUN_TYPES.has(b.type)) { expectedRuns.push(null); continue; }
+  if (!expectedRuns.length || expectedRuns[expectedRuns.length - 1] === null) expectedRuns.push([]);
+  expectedRuns[expectedRuns.length - 1].push(b.id);
+}
+const runs = expectedRuns.filter(Boolean);
+ok('文本游程宿主数 = 夹具文本游程数（列表/代码断游程）', struct.hostCount === runs.length, JSON.stringify([struct.hostCount, runs.length]));
 ok('宿主 contenteditable=true', struct.hostCe.every((v) => v === 'true'), JSON.stringify(struct.hostCe));
-ok('游程一成员序 = p1/h/p2/q/todo/callout', JSON.stringify(struct.run1) === JSON.stringify(['rh-p1', 'rh-h', 'rh-p2', 'rh-q', 'rh-todo', 'rh-callout']), JSON.stringify(struct.run1));
-ok('游程二成员序 = p3/pe/p4（代码块后重成游程、空段在内）', JSON.stringify(struct.run2) === JSON.stringify(['rh-p3', 'rh-pe', 'rh-p4']), JSON.stringify(struct.run2));
+ok('游程一成员序 = 夹具首游程', JSON.stringify(struct.run1) === JSON.stringify(runs[0]), JSON.stringify(struct.run1));
+ok('游程二成员序 = 夹具次游程（代码块后重成游程、空段在内）', JSON.stringify(struct.run2) === JSON.stringify(runs[1]), JSON.stringify(struct.run2));
 ok('段落不自带 contenteditable 属性', struct.p2OwnCe === null, JSON.stringify(struct.p2OwnCe));
 ok('段落 isContentEditable 继承宿主为 true', struct.p2IsCe === true);
 ok('宿主内段落涂装在位（p2 蓝字标签）', struct.p2Tags.some((t) => t.includes('标签')), JSON.stringify(struct.p2Tags));

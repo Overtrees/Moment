@@ -315,20 +315,34 @@ enum UITestScenarioEnterSplit {
                         "中 | …乙丙",
                         "\(nb.text) | \(tail.text)"))
                 }
+                // 期望出 DragLift 留白令牌派生
+                // （线 BU 锁行为改判）：框宽恒 =
+                // 墨宽+2*previewPadH、trailing
+                // 恒 = padH-(盒宽-墨右缘)，且
+                // 内收越过旧钳制 -4*padH。
+                let ink = CGRect(x: 0, y: 15,
+                                 width: 60,
+                                 height: 20)
+                let box = CGSize(width: 337,
+                                 height: 44)
                 let ins = DragLift.frameInsets(
-                    ink: CGRect(x: 0, y: 15,
-                                width: 60,
-                                height: 20),
-                    box: CGSize(width: 337,
-                                height: 44))
+                    ink: ink, box: box)
+                let padH = DragLift.previewPadH
+                let expTrailing = padH
+                    - (box.width - ink.maxX)
+                let expW = ink.width + 2 * padH
                 out.assertions.append(a(
                     "pickup_short_line_inset_open",
-                    ins.trailing < -48
-                        && abs(337 + ins.leading
-                            + ins.trailing - 84) < 0.5,
-                    "trailing<-48 框宽=84",
+                    abs(ins.trailing - expTrailing)
+                        < 0.5
+                        && ins.trailing < -4 * padH
+                        && abs(box.width + ins.leading
+                            + ins.trailing - expW)
+                            < 0.5,
+                    "trailing=\(expTrailing) "
+                    + "框宽=墨宽+2*padH=\(expW)",
                     "trailing=\(ins.trailing) "
-                        + "w=\(337 + ins.leading + ins.trailing)"))
+                        + "w=\(box.width + ins.leading + ins.trailing)"))
                 out.ok = out.assertions
                     .allSatisfy { $0.pass }
                 done(out)

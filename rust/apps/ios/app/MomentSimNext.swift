@@ -118,36 +118,6 @@ extension ListView {
         }
     }
 
-    /// 景 A2 picker 系统面：真 DocumentPicker
-    /// （multi=true）呈现截图，多选形态判读；
-    /// 系统面内选文件不可达，登记真机。
-    func openNextPickerScene() {
-        _ = nextEditor("next-picker", [
-            "## SIM next-picker", "picker 呈现中"])
-        DispatchQueue.main.asyncAfter(
-            deadline: .now() + 2) {
-            guard let win = UIApplication.shared
-                .windows.first(where: { $0.isKeyWindow })
-                ?? UIApplication.shared.windows.first,
-                  let root = win.rootViewController
-            else { return }
-            var top = root
-            while let p = top.presentedViewController {
-                top = p
-            }
-            let host = UIHostingController(
-                rootView: Color.clear.sheet(
-                    isPresented: .constant(true)) {
-                    DocumentPicker(
-                        types: [.item], multi: true,
-                        onPick: { _ in })
-                })
-            top.present(host, animated: true)
-            nextWrite("next-picker",
-                      ["picker presented multi=1"])
-        }
-    }
-
     /// 景 B 光标全块型：逐块合成点按走
     /// handleEditTap 真链（不冒充真触摸），
     /// MD 预览型先 beginMdEdit 入编辑面再点

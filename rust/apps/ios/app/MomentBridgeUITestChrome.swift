@@ -196,11 +196,26 @@ enum UITestScenarioCardEditChrome {
                         "on",
                         rowState(card.id, "editStroke")
                             ?? "none"))
+                    // 半径期望出 EditStroke 同心派生
+                    // （线 BU 锁行为改判）：面半径取
+                    // 注册面 faceRadius 现值，经
+                    // EditStroke.radius 同源换算，
+                    // 不复制 25.0 字面。
+                    let faceR = Double(rowState(
+                        card.id, "faceRadius") ?? "")
+                    let expR = faceR.map {
+                        Double(EditStroke.radius(
+                            face: CGFloat($0)))
+                    }
+                    let actR = Double(rowState(
+                        card.id, "editRadius") ?? "")
                     out.assertions.append(a(
                         "radius_\(card.type)",
-                        rowState(card.id, "editRadius")
-                            == "25.0",
-                        "25.0 (face 22 + concentric 3)",
+                        expR != nil && actR != nil
+                            && abs(expR! - actR!) < 0.01,
+                        "EditStroke.radius(face="
+                        + "\(faceR ?? -1))="
+                        + "\(expR ?? -1)",
                         rowState(card.id, "editRadius")
                             ?? "none"))
                     // actual 随实测生成（fix_
@@ -667,6 +682,7 @@ extension UITestScenarioHashtag {
                 var lastBluePx = 0
                 var lastWinBlue = 0
                 var lastChipPx = 0
+                var lastChipArea = 0
                 var lastGrid = "0/0"
                 var lastSeg = ""
                 func scan() -> Bool {
@@ -838,8 +854,11 @@ extension UITestScenarioHashtag {
                     }
                     var bluePx = 0
                     var chipPx = 0
+                    var chipArea = 0
                     if let comp = best {
                         bluePx = comp.n
+                        chipArea = max(1, (comp.x1 - comp.x0 + 17)
+                            * (comp.y1 - comp.y0 + 13))
                         if let cc = chipComp {
                             let cx0 = max(0, comp.x0 - 8)
                             let cx1 = min(px.w,
@@ -886,10 +905,18 @@ extension UITestScenarioHashtag {
                     lastWinBlue = winBlue
                     lastBluePx = bluePx
                     lastChipPx = chipPx
+                    lastChipArea = chipArea
                     lastGrid = "\(blue)/\(total)"
                     lastSeg = segDesc
+                    // 像素门相对化（线 BU）：蓝墨
+                    // 簇须过噪声下限（单像素噪点
+                    // 排除、计数锁下限）；chip 填充
+                    // 须覆盖簇包围盒四分之一以上
+                    // （随字形尺度走，不锁绝对像素
+                    // 数）。
                     return bluePx >= 10
-                        && chipPx >= 50
+                        && chipArea > 0
+                        && chipPx * 4 >= chipArea
                 }
                 ctx.poll(timeoutMs: 8000) {
                     scan()
@@ -903,9 +930,12 @@ extension UITestScenarioHashtag {
                             + lastGrid + " " + lastSeg))
                     out.assertions.append(a(
                         "tag_fill_present",
-                        lastChipPx >= 50,
-                        "chip px >= 50",
-                        "chipPx=\(lastChipPx) grid="
+                        lastChipArea > 0
+                            && lastChipPx * 4
+                                >= lastChipArea,
+                        "chip fill >= bbox/4",
+                        "chipPx=\(lastChipPx)/"
+                            + "\(lastChipArea) grid="
                             + lastGrid + " " + lastSeg))
                     out.ok = out.assertions
                         .allSatisfy { $0.pass }

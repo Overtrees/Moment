@@ -530,7 +530,7 @@ extension BridgeExportProbe {
             ck("pdf_merged_bottom", false, "no-pdf")
             DiagLog.shared.log(.error,
                 "EXPORT pdf mergedbg made=0"
-                    + " bottom=-1/0")
+                    + " bottom=-1/0" + " src=export-probe")
             return
         }
         ck("pdf_merged_made",
@@ -564,7 +564,7 @@ extension BridgeExportProbe {
             (m?.0 ?? 0) * 20 >= (m?.1 ?? 1) * 13
                 ? .info : .error,
             "EXPORT pdf mergedbg made=1 bottom="
-                + "\(m?.0 ?? -1)/\(m?.1 ?? 0)")
+                + "\(m?.0 ?? -1)/\(m?.1 ?? 0)" + " src=export-probe")
     }
 
     /// 背景合成期望色：图色 ×(1−alpha) + 面纱

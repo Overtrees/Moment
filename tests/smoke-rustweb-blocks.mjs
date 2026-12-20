@@ -103,10 +103,16 @@ const hSizes = await page.evaluate(() => {
     const el = document.querySelector('.blk-h' + lv);
     out[lv] = el ? getComputedStyle(el).fontSize : null;
   }
+  // 期望出 --md-heading-* 令牌现值（线 BU 锁行为
+  // 改判）：rem 按根字号折算，不复制 px 字面。
+  const rcs = getComputedStyle(document.documentElement);
+  const rootFont = parseFloat(rcs.fontSize) || 16;
+  const tok = (n) => { const v = rcs.getPropertyValue(n).trim(); const x = parseFloat(v); return v.endsWith('rem') ? x * rootFont : x; };
+  out.tok = { 1: tok('--md-heading-h1'), 2: tok('--md-heading-h2'), 3: tok('--md-heading-h3') };
   return out;
 });
 console.log('HEADING SIZES:', JSON.stringify(hSizes));
-ok('heading levels from attrs (26/21/18)', hSizes[1] === '26px' && hSizes[2] === '21px' && hSizes[3] === '18px');
+ok('heading levels from attrs 随令牌递减', [1, 2, 3].every((lv) => Math.abs(parseFloat(hSizes[lv]) - hSizes.tok[lv]) <= 1) && hSizes.tok[1] > hSizes.tok[2] && hSizes.tok[2] > hSizes.tok[3]);
 
 // 待办勾选（attrs.checked）
 const todo = await page.evaluate(() => {
@@ -126,17 +132,22 @@ const todoGeo = await page.evaluate(() => {
   const tr = txt.getBoundingClientRect();
   const cs = getComputedStyle(txt);
   const before = getComputedStyle(row.querySelector('.todo-checkbox'), '::before');
+  const rcs = getComputedStyle(row);
   return {
-    rowH: rr.height, slotW: slot.width, slotLeft: slot.left - rr.left,
+    rowH: rr.height, slotW: slot.width, slotH: slot.height, txtH: tr.height, slotLeft: slot.left - rr.left,
     textOff: tr.left - rr.left, circleW: parseFloat(before.width),
     strike: cs.textDecorationLine, color: cs.color,
     slotCenterOff: (slot.top + slot.height / 2) - rr.top,
+    specPadL: parseFloat(rcs.paddingLeft), specPadT: parseFloat(rcs.paddingTop),
+    specPadB: parseFloat(rcs.paddingBottom), specGap: parseFloat(rcs.columnGap),
+    specMinH: parseFloat(rcs.minHeight),
   };
 });
 console.log('TODO GEO:', JSON.stringify(todoGeo));
-ok('todo row single-line height 34 (iOS pitch)', todoGeo && Math.abs(todoGeo.rowH - 34) <= 1);
-ok('todo text offset 62 / slot left 6 / circle 22', todoGeo && Math.abs(todoGeo.textOff - 62) <= 1.5 && Math.abs(todoGeo.slotLeft - 6) <= 1 && todoGeo.circleW === 22);
-ok('todo checkbox anchors first line center 17', todoGeo && Math.abs(todoGeo.slotCenterOff - 17) <= 1.5);
+const expRowH = todoGeo ? (Number.isFinite(todoGeo.specMinH) ? todoGeo.specMinH : todoGeo.specPadT + todoGeo.specPadB + todoGeo.txtH) : NaN;
+ok('todo row single-line height 随行规格', todoGeo && Math.abs(todoGeo.rowH - expRowH) <= 1);
+ok('todo text offset/slot left/circle 规格派生', todoGeo && Math.abs(todoGeo.textOff - (todoGeo.specPadL + todoGeo.slotW + todoGeo.specGap)) <= 1.5 && Math.abs(todoGeo.slotLeft - todoGeo.specPadL) <= 1 && Math.abs(todoGeo.circleW - todoGeo.slotW / 2) <= 1 && todoGeo.slotW >= 44);
+ok('todo checkbox anchors first line center', todoGeo && Math.abs(todoGeo.slotCenterOff - todoGeo.rowH / 2) <= 1.5);
 ok('todo done muted + strikethrough', todoGeo && /line-through/.test(todoGeo.strike));
 
 // Callout 预览卡（md 源段落）

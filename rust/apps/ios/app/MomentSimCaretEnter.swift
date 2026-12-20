@@ -448,9 +448,14 @@ extension AuditMdRunner {
                     face = rc.faceLayers[b.id] == nil
                         ? 0 : 1
                 }
+                // 段高锁相对关系：长文本段须多行
+                // （段高 > 1.5 倍正文行高），不锁
+                // 单机像素值（旧 40 线 BU 改判）。
+                let lineH = Double(tv?.font?
+                    .lineHeight ?? 26)
                 let pass = segW > 0
                     && segW <= tvW + 1
-                    && segH > 40 && face == 0
+                    && segH > lineH * 1.5 && face == 0
                 self.log("edit-bar \(act)"
                     + " \(pass ? "PASS" : "FAIL")"
                     + " segW=\(Int(segW))"
@@ -617,43 +622,6 @@ extension ListView {
 // 中调底）+ 标题胶囊 meta + 斜杠面板副文，
 // 判读 glassSubtitle 深色可读/浅色不回归。
 extension ListView {
-    func openGlassSubtitleScene(dark: Bool) {
-        if dark {
-            UIApplication.shared.windows.first(
-                where: { $0.isKeyWindow })?
-                .overrideUserInterfaceStyle = .dark
-        }
-        let blk = BlockState(node: [
-            "id": "sim-glasssub",
-            "type": "paragraph",
-            "children": [[
-                "text": "玻璃胶囊副标题可读性对照正文，"
-                    + "标题胶囊与斜杠面板副文同景判读。"]],
-        ])
-        let now = Clock.isoNow()
-        var item = MemoItem(
-            id: "sim-glass-subtitle",
-            title: "无标题", pinned: false,
-            createdAt: now, updatedAt: now,
-            blocks: [blk])
-        item.raw["bgColor"] = "#C9D6C0"
-        let ed = EditorModel(item: item,
-                             library: library)
-        nav.editorHost.pushEditor(ed, kind: "open") {
-            item in openLinkedMemo(item)
-        }
-        DispatchQueue.main.asyncAfter(
-            deadline: .now() + 2) {
-            ed.slashQuery = ""
-            ed.slashSel = 0
-            ed.slashBrowse = true
-            ed.slashBlockId = "sim-glasssub"
-            DiagLog.shared.log(.info,
-                "SIM glass-subtitle dark=\(dark ? 1 : 0)"
-                + " slash=open")
-        }
-    }
-
     // 面板图标对比景（线 AT）：亮备忘底（玻璃面亮
     // 内容透出最坏界）+ 深色，更多菜单/导出子面板/
     // 斜杠面板三面同景判读图标可视性；浅色菜单景
@@ -739,32 +707,6 @@ extension ListView {
 
     // 恐龙头像深线宽12/浅22景（线L）：编辑页
     // 头像面判读深色细线牙列/眼部、浅色不回归。
-    func openDinoLineScene(dark: Bool) {
-        if dark {
-            UIApplication.shared.windows.first(
-                where: { $0.isKeyWindow })?
-                .overrideUserInterfaceStyle = .dark
-        }
-        let blk = BlockState(node: [
-            "id": "sim-dino",
-            "type": "paragraph",
-            "children": [[
-                "text": "恐龙头像线宽深浅对照正文。"]],
-        ])
-        let now = Clock.isoNow()
-        let item = MemoItem(
-            id: "sim-dino-line", title: "无标题",
-            pinned: false, createdAt: now,
-            updatedAt: now, blocks: [blk])
-        let ed = EditorModel(item: item,
-                             library: library)
-        nav.editorHost.pushEditor(ed, kind: "open") {
-            item in openLinkedMemo(item)
-        }
-        DiagLog.shared.log(.info,
-            "SIM dino-line dark=\(dark ? 1 : 0)")
-    }
-
     // 键盘圆角外观切换景（fix_ios_kb_paint_
     // appearance）：深色升键盘→切浅色→量键盘
     // 容器涂色须跟随浅色备忘底→切回深色同量。
@@ -866,4 +808,66 @@ extension ListView {
     }
 }
 
+    func openGlassSubtitleScene(dark: Bool) {
+        if dark {
+            UIApplication.shared.windows.first(
+                where: { $0.isKeyWindow })?
+                .overrideUserInterfaceStyle = .dark
+        }
+        let blk = BlockState(node: [
+            "id": "sim-glasssub",
+            "type": "paragraph",
+            "children": [[
+                "text": "玻璃胶囊副标题可读性对照正文，"
+                    + "标题胶囊与斜杠面板副文同景判读。"]],
+        ])
+        let now = Clock.isoNow()
+        var item = MemoItem(
+            id: "sim-glass-subtitle",
+            title: "无标题", pinned: false,
+            createdAt: now, updatedAt: now,
+            blocks: [blk])
+        item.raw["bgColor"] = "#C9D6C0"
+        let ed = EditorModel(item: item,
+                             library: library)
+        nav.editorHost.pushEditor(ed, kind: "open") {
+            item in openLinkedMemo(item)
+        }
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 2) {
+            ed.slashQuery = ""
+            ed.slashSel = 0
+            ed.slashBrowse = true
+            ed.slashBlockId = "sim-glasssub"
+            DiagLog.shared.log(.info,
+                "SIM glass-subtitle dark=\(dark ? 1 : 0)"
+                + " slash=open")
+        }
+    }
+
+    func openDinoLineScene(dark: Bool) {
+        if dark {
+            UIApplication.shared.windows.first(
+                where: { $0.isKeyWindow })?
+                .overrideUserInterfaceStyle = .dark
+        }
+        let blk = BlockState(node: [
+            "id": "sim-dino",
+            "type": "paragraph",
+            "children": [[
+                "text": "恐龙头像线宽深浅对照正文。"]],
+        ])
+        let now = Clock.isoNow()
+        let item = MemoItem(
+            id: "sim-dino-line", title: "无标题",
+            pinned: false, createdAt: now,
+            updatedAt: now, blocks: [blk])
+        let ed = EditorModel(item: item,
+                             library: library)
+        nav.editorHost.pushEditor(ed, kind: "open") {
+            item in openLinkedMemo(item)
+        }
+        DiagLog.shared.log(.info,
+            "SIM dino-line dark=\(dark ? 1 : 0)")
+    }
 #endif

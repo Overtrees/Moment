@@ -471,8 +471,48 @@ extension UITestScenarioMdDualState {
                     done(out)
                     return
                 }
+                // 期望区间出夹具文本扫描派生
+                // （线 BU 锁行为改判）：display
+                // 段 = 首对 $$ 定界、inline 段
+                // = 其后首对 $ 定界，偏移按
+                // UTF-16 源坐标计，不复制
+                // (2,7)/(10,13) 字面。
+                let fixtureText = "首 $$z$$ 与 $z$ 尾"
+                let nsText = fixtureText as NSString
+                let dispOpen = nsText.range(
+                    of: "$$")
+                let dispClose = nsText.range(
+                    of: "$$", options: [],
+                    range: NSRange(
+                        location: dispOpen.location
+                            + dispOpen.length,
+                        length: nsText.length
+                            - dispOpen.location
+                            - dispOpen.length))
+                let expDisp = (
+                    start: dispOpen.location,
+                    end: dispClose.location
+                        + dispClose.length)
+                let inlOpen = nsText.range(
+                    of: "$", options: [],
+                    range: NSRange(
+                        location: expDisp.end,
+                        length: nsText.length
+                            - expDisp.end))
+                let inlClose = nsText.range(
+                    of: "$", options: [],
+                    range: NSRange(
+                        location: inlOpen.location
+                            + inlOpen.length,
+                        length: nsText.length
+                            - inlOpen.location
+                            - inlOpen.length))
+                let expInl = (
+                    start: inlOpen.location,
+                    end: inlClose.location
+                        + inlClose.length)
                 UITestShared.feedBlockText(
-                    ed, block, "首 $$z$$ 与 $z$ 尾")
+                    ed, block, fixtureText)
                 ctx.poll(timeoutMs: 5000) {
                     ed.mdKind(for: block) != "none"
                         && row(pid) != nil
@@ -519,15 +559,22 @@ extension UITestScenarioMdDualState {
                     out.assertions.append(a(
                         "spans_from_tree",
                         spans.count == 2
-                            && spans.first?.start == 2
-                            && spans.first?.end == 7
+                            && spans.first?.start
+                                == expDisp.start
+                            && spans.first?.end
+                                == expDisp.end
                             && spans.first?.display
                                 == true
-                            && spans.last?.start == 10
-                            && spans.last?.end == 13
+                            && spans.last?.start
+                                == expInl.start
+                            && spans.last?.end
+                                == expInl.end
                             && spans.last?.display
                                 == false,
-                        "[(2,7,d),(10,13,i)]",
+                        "[(\(expDisp.start),"
+                        + "\(expDisp.end),d),"
+                        + "(\(expInl.start),"
+                        + "\(expInl.end),i)]",
                         "\(spans)"))
                     guard spans.count == 2 else {
                         out.ok = false
@@ -535,17 +582,20 @@ extension UITestScenarioMdDualState {
                         return
                     }
                     // 行内段（第二段、同 tex）：
-                    // 落点 = 10 + 1 = 11 ∈ (10,13)。
+                    // 落点 = 段首 + 定界符长 1，
+                    // 恒在段区间内。
+                    let expInlCaret = expInl.start + 1
                     ed.beginMdEdit(
                         block,
                         mathStart: spans[1].start,
                         openLen: 1, tex: "z")
                     out.assertions.append(a(
                         "inline_caret_in_range",
-                        ed.pendingCaretOffset == 11
+                        ed.pendingCaretOffset
+                            == expInlCaret
                             && ed.editingBlockId == pid
                             && !ed.focusCaretEnd,
-                        "caret 11 editing \(pid)",
+                        "caret \(expInlCaret) editing \(pid)",
                         "caret "
                             + "\(ed.pendingCaretOffset ?? -1)"
                             + " editing "
@@ -554,25 +604,27 @@ extension UITestScenarioMdDualState {
                         "inline_diag",
                         diagCount(ctx,
                             "EDIT md enter \(pid) "
-                                + "math@10+1") >= 1,
-                        "math@10+1 x>=1",
+                                + "math@\(expInl.start)+1") >= 1,
+                        "math@\(expInl.start)+1 x>=1",
                         "\(diagCount(ctx, "EDIT md enter"))"))
-                    // display 段：落点 = 2 + 2 = 4。
+                    // display 段：落点 = 段首 + 2。
+                    let expDispCaret = expDisp.start + 2
                     ed.beginMdEdit(
                         block,
                         mathStart: spans[0].start,
                         openLen: 2, tex: "z")
                     out.assertions.append(a(
                         "display_caret_in_range",
-                        ed.pendingCaretOffset == 4,
-                        "caret 4",
+                        ed.pendingCaretOffset
+                            == expDispCaret,
+                        "caret \(expDispCaret)",
                         "\(ed.pendingCaretOffset ?? -1)"))
                     out.assertions.append(a(
                         "display_diag",
                         diagCount(ctx,
                             "EDIT md enter \(pid) "
-                                + "math@2+2") >= 1,
-                        "math@2+2 x>=1",
+                                + "math@\(expDisp.start)+2") >= 1,
+                        "math@\(expDisp.start)+2 x>=1",
                         "\(diagCount(ctx, "EDIT md enter"))"))
                     out.ok = out.assertions
                         .allSatisfy { $0.pass }

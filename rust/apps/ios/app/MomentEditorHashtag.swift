@@ -515,7 +515,7 @@ extension EditorModel {
             DiagLog.shared.log(.warn,
                 "EDIT mark edit commit drift "
                 + "\(b.id) type=\(st.markKind) "
-                + "at=\(lo)+\(st.markLen)")
+                + "at=\(lo)+\(st.markLen)" + " src=editor-hashtag")
             // drift 弃写后落焦回原段（线G）：经关闭单点写意图，防面板辞焦后陈旧 focusBlockId 被认领跳他段。
             closePanel(restore: .landing(
                 blockId: b.id,
@@ -558,7 +558,7 @@ extension EditorModel {
         DiagLog.shared.log(.info,
             "EDIT mark edit commit \(b.id) "
             + "type=\(st.markKind) "
-            + "len=\(draft.count)")
+            + "len=\(draft.count)" + " src=editor-hashtag")
         presentRun(anchorId: b.id,
                    reason: "mark-edit")
     }

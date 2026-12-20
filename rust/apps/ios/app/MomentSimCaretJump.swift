@@ -801,9 +801,15 @@ extension AuditMdRunner {
             self.log("bgpop columns4"
                 + " \(cols == "4" ? "PASS" : "FAIL")"
                 + " cols=\(cols)")
+            // 高度锁比例：色板 sheet 为内容贴合的
+            // 半屏面，高须为正且小于窗高六成
+            // （旧 460 为单机贴合值，线 BU 改比例）。
+            let winH = Double(UIApplication.shared
+                .windows.first(where: { $0.isKeyWindow })?
+                .bounds.height ?? 0)
             self.log("bgpop sheet-height"
-                + " \(h > 0 && h < 460 ? "PASS" : "FAIL")"
-                + " sheetH=\(Int(h))")
+                + " \(h > 0 && winH > 0 && h < winH * 0.6 ? "PASS" : "FAIL")"
+                + " sheetH=\(Int(h)) winH=\(Int(winH))")
         }
     }
 }

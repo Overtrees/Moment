@@ -523,7 +523,7 @@ extension EditorModel {
                 // （Web 同口径，Diag 对齐其 kept 行）。
                 DiagLog.shared.log(.info,
                     "EDIT merge empty \(b.id) kept "
-                    + "(only atomics before)")
+                    + "(only atomics before)" + " src=editor-merge")
                 return
             }
             pushHistory()
@@ -531,7 +531,7 @@ extension EditorModel {
             focusBlockId = target.id
             focusCaretEnd = true
             DiagLog.shared.log(.info,
-                "EDIT merge empty \(b.id) -> \(target.id)")
+                "EDIT merge empty \(b.id) -> \(target.id)" + " src=editor-merge")
             presentRun(anchorId: target.id,
                        reason: "merge-back")
         } else if b.isStructuralAtomic {
@@ -545,7 +545,7 @@ extension EditorModel {
             // 上方空支（无内容可失，不在守卫面内）。
             DiagLog.shared.log(.info,
                 "EDIT merge backspace guarded self "
-                + "\(b.id) kept (no merge)")
+                + "\(b.id) kept (no merge)" + " src=editor-merge")
         } else if prev.isText && !prev.isStructuralAtomic {
             pushHistory()
             let junction = prev.text.count
@@ -558,7 +558,7 @@ extension EditorModel {
             pendingCaretOffset = junction
             DiagLog.shared.log(.info,
                 "EDIT merge \(b.id) -> \(prev.id) "
-                + "at \(junction)")
+                + "at \(junction)" + " src=editor-merge")
             presentRun(anchorId: prev.id,
                        reason: "merge-back")
         } else if prev.type == "bulleted-list"
@@ -577,7 +577,7 @@ extension EditorModel {
             pendingCaretOffset = junction
             DiagLog.shared.log(.info,
                 "EDIT merge \(b.id) -> list-item "
-                + "\(last.id)")
+                + "\(last.id)" + " src=editor-merge")
             presentRun(anchorId: last.id,
                        reason: "merge-back")
         } else {
@@ -591,7 +591,7 @@ extension EditorModel {
             selectedBlockId = prev.id
             DiagLog.shared.log(.info,
                 "EDIT merge backspace before atomic "
-                + "\(prev.id) selected (kept)")
+                + "\(prev.id) selected (kept)" + " src=editor-merge")
         }
         scheduleSave()
     }
@@ -628,7 +628,7 @@ extension EditorModel {
                 // 行）。
                 DiagLog.shared.log(.info,
                     "EDIT merge fwd empty \(b.id) kept "
-                    + "(only atomics after)")
+                    + "(only atomics after)" + " src=editor-merge")
                 return
             }
             pushHistory()
@@ -638,7 +638,7 @@ extension EditorModel {
             pendingCaretOffset = 0
             DiagLog.shared.log(.info,
                 "EDIT merge fwd empty \(b.id) "
-                + "-> \(target.id)")
+                + "-> \(target.id)" + " src=editor-merge")
             presentRun(anchorId: target.id,
                        reason: "merge-fwd")
         } else if i < blocks.count - 1 {
@@ -649,7 +649,7 @@ extension EditorModel {
                 // 不吸收后块入内，只落 Diag、不动数据。
                 DiagLog.shared.log(.info,
                     "EDIT merge fwd guarded self "
-                    + "\(b.id) kept (no merge)")
+                    + "\(b.id) kept (no merge)" + " src=editor-merge")
             } else if next.isText && !next.isStructuralAtomic {
                 pushHistory()
                 let junction = b.text.count
@@ -662,7 +662,7 @@ extension EditorModel {
                 pendingCaretOffset = junction
                 DiagLog.shared.log(.info,
                     "EDIT merge fwd \(next.id) "
-                    + "-> \(b.id) at \(junction)")
+                    + "-> \(b.id) at \(junction)" + " src=editor-merge")
                 presentRun(anchorId: b.id,
                            reason: "merge-fwd")
             } else if next.isList,
@@ -688,7 +688,7 @@ extension EditorModel {
                 DiagLog.shared.log(.info,
                     "EDIT merge fwd list-item "
                     + "\(first.id) -> \(b.id) "
-                    + "at \(junction)")
+                    + "at \(junction)" + " src=editor-merge")
                 presentRun(anchorId: b.id,
                            reason: "merge-fwd")
             } else {
@@ -698,7 +698,7 @@ extension EditorModel {
                 selectedBlockId = next.id
                 DiagLog.shared.log(.info,
                     "EDIT merge fwd before atomic "
-                    + "\(next.id) selected (kept)")
+                    + "\(next.id) selected (kept)" + " src=editor-merge")
             }
         } else {
             // 末块块末：无下一块、无动作。

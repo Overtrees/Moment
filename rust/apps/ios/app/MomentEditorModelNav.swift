@@ -733,7 +733,7 @@ extension EditorModel {
         DiagLog.shared.log(.warn,
             "EDIT focus claim exhausted \(blockId) "
             + "via=\(via) held=\(held ? 1 : 0) "
-            + "editingCleared=\(clearedEditing ? 1 : 0)")
+            + "editingCleared=\(clearedEditing ? 1 : 0)" + " src=editor-focus")
     }
     /// 双栏开关（Web toggle_twopane 口径）：翻转模式、
     /// 写用户级默认、按当前分界把 layout 重写为带新

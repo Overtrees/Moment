@@ -396,7 +396,7 @@ struct RescueView: View {
     private func clearCaches() {
         let bytes = RescueCacheCleaner.measure()
         DiagLog.shared.log(.info,
-            "RESCUE action cache-clear bytes=\(bytes)")
+            "RESCUE action cache-clear bytes=\(bytes)" + " src=ops-rescue")
         Library.recordRescueAction("cache-clear")
         RescueCacheCleaner.clear()
         refreshStatus()

@@ -269,7 +269,7 @@ extension Library {
         // 以 importOk=false 收 .failed。
         guard let lib else {
             recordOp(kind: "import", ok: false, detail: "")
-            DiagLog.shared.log(.error, "导入失败: 库未打开")
+            DiagLog.shared.log(.error, "导入失败: 库未打开" + " src=library-backup")
             FailToast.shared.showError(
                 Lang.t("failtoast.import_failed"))
             return .failure
@@ -280,7 +280,7 @@ extension Library {
                 zipPath: pendingImportPath)
         } catch {
             recordOp(kind: "import", ok: false, detail: "")
-            DiagLog.shared.log(.error, "导入失败: \(error)")
+            DiagLog.shared.log(.error, "导入失败: \(error)" + " src=library-backup")
             FailToast.shared.showError(
                 Lang.t(Self.isStorageFull(error)
                     ? "status.import_storage_full"
@@ -396,7 +396,7 @@ extension Library {
                 "IMPORT merge preview new=\(info.newMemos.count) "
                 + "identical=\(info.identicalCount) "
                 + "conflicts=\(info.conflicts.count) "
-                + "attsNew=\(info.newAttachmentIds.count)")
+                + "attsNew=\(info.newAttachmentIds.count)" + " src=library-backup")
             return info
         } catch {
             DiagLog.shared.log(.error,
@@ -430,7 +430,7 @@ extension Library {
         }
         guard let lib else {
             recordOp(kind: "merge", ok: false, detail: "")
-            DiagLog.shared.log(.error, "合并导入失败: 库未打开")
+            DiagLog.shared.log(.error, "合并导入失败: 库未打开" + " src=library-backup")
             FailToast.shared.showError(
                 Lang.t("failtoast.import_failed"))
             return .failure
@@ -440,7 +440,7 @@ extension Library {
             result = try lib.applyMergeBackup()
         } catch {
             recordOp(kind: "merge", ok: false, detail: "")
-            DiagLog.shared.log(.error, "合并导入失败: \(error)")
+            DiagLog.shared.log(.error, "合并导入失败: \(error)" + " src=library-backup")
             FailToast.shared.showError(
                 Lang.t(Self.isStorageFull(error)
                     ? "status.import_storage_full"

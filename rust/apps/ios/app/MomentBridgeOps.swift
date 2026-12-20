@@ -410,7 +410,7 @@ enum BridgeOpsTools {
         let before = RescueCacheCleaner.measure()
         DiagLog.shared.log(.info,
             "RESCUE action cache-clear via=bridge "
-            + "bytes=\(before)")
+            + "bytes=\(before)" + " src=bridge-rescue")
         Library.recordRescueAction("cache-clear")
         RescueCacheCleaner.clear()
         let after = RescueCacheCleaner.measure()

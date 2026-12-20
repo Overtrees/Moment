@@ -105,10 +105,16 @@ for scene, f in reg.items():
     q = f[5].strip()
     if q != '-' and not re.match(r'^[a-z0-9-]+:\d{4}-\d{2}-\d{2}$', q):
         bad.append(f"注册表 {scene} quarantine 格式错 {q}（须 owner:YYYY-MM-DD）")
+    # 线 BU 等级列（R52）：level 必填合法；L1 景须行为
+    # 断言（verdict=done）；截图景不得标 L1。
+    if len(f) < 8 or f[7].strip() not in ('L1', 'L2', 'L3', 'NL'):
+        bad.append(f"注册表 {scene} level 列缺失或非法")
+    elif f[7].strip() == 'L1' and f[6].strip() != 'done':
+        bad.append(f"注册表 {scene} L1 景 verdict 非 done")
 print('；'.join(bad[:6]))
 PYEOF
 )
-[ -z "$reg266" ] && ok "景注册表完整（景名/预算/quarantine/surfaces）" \
+[ -z "$reg266" ] && ok "景注册表完整（景名/预算/quarantine/surfaces/level）" \
   || bad "景注册表不完整：$reg266"
 # 腿五：消费方映射与分叉处置机器在位。
 for f266 in ../../../../scripts/sim_consumer_scenes.sh ../../../../scripts/ci_divergence.sh ../../../../scripts/regen_counts.sh; do
@@ -230,3 +236,44 @@ if [ "$PDFCORNERSOUT" = "PDFCORNERS OK" ]; then
 else
   bad "PDFCORNERS 导出圆角口径漂移：$PDFCORNERSOUT"
 fi
+
+# [269] 景等级与注册表同步锁（线 BU，R51/R52）：
+# ios_scenes 清单与桥景目录集合恒等（漂移静默即红）；
+# manifest 等级口径：L3 不得入 release-e2e/deploy 档、
+# 桥景 lock_contract 合法值、sim 注册表无重名行。
+echo "[269] 景等级/注册表同步锁（线 BU：ios_scenes 集合恒等 + 等级档位口径 + 注册表无重名）"
+SCENELEVEL269=$(python3 - <<'PYEOF269'
+import json, re
+bad = []
+man = json.load(open("../../../../tests/l1_manifest.json", encoding="utf-8"))
+ios = man["ios_scenes"]
+man_names = [s["name"] for s in ios]
+if len(man_names) != len(set(man_names)):
+    bad.append("ios_scenes 重名")
+drv = open("MomentBridgeUITestDriver.swift", encoding="utf-8").read()
+cat = set(re.findall(r'UITestScenarioDef\(\s*name: "([^"]+)"', drv))
+scn = open("MomentBridgeScenarios.swift", encoding="utf-8").read()
+desc = set(re.findall(r'BridgeScenarioDescriptor\(\s*id: "([^"]+)"', scn))
+impl = cat | desc
+if set(man_names) != impl:
+    bad.append("ios_scenes 与目录差集 impl-only=%s manifest-only=%s" % (sorted(impl - set(man_names))[:4], sorted(set(man_names) - impl)[:4]))
+for s in ios:
+    if s["level"] not in ("L1", "L2", "L3"):
+        bad.append("桥景 %s level 非法" % s["name"])
+    if s["lock_contract"] not in ("behavior", "structure", "diag"):
+        bad.append("桥景 %s lock_contract 非法" % s["name"])
+    if s["level"] == "L3" and s["ios_tier"] == "release-e2e":
+        bad.append("桥景 %s L3 入 release-e2e" % s["name"])
+    if s["level"] == "L1" and s["ios_tier"] == "ondemand":
+        bad.append("桥景 %s L1 降 ondemand" % s["name"])
+for p in man["probes"]:
+    if p["level"] == "L3" and p["tier"] == "deploy":
+        bad.append("探针 %s L3 入 deploy" % p["name"])
+reg = [ln.split("\t")[0] for ln in open("../../../../scripts/sim_scenes.tsv", encoding="utf-8") if ln.strip() and not ln.startswith("#")]
+if len(reg) != len(set(reg)):
+    bad.append("sim 注册表重名行")
+print("; ".join(bad[:6]))
+PYEOF269
+)
+[ -z "$SCENELEVEL269" ] && ok "[269] ios_scenes 集合恒等 + 等级档位口径 + 注册表无重名" \
+  || bad "[269] 景等级/注册表漂移：$SCENELEVEL269"

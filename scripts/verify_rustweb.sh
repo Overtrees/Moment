@@ -7364,6 +7364,42 @@ if fail:
 print("✓ §124 内联样式：基线不增+导出子面板区零内联")
 PYEOF124
 
+# --- 125) UI emoji 残留静态锁（线 BU）：图标集统一使命
+# 完成，probe_icon_unify 退役，emoji 残留面转静态锁：
+# Web UI 源码（测试模块与注释行除外）+ 五语言包不得
+# 出现 emoji 字面；导出内容面（export.rs 待办勾形与
+# MD 附件前缀）为导出格式非 UI 图标，单列放行。
+gate python3 - "$WEB" <<'PYEOF125'
+import pathlib, re, sys
+web = pathlib.Path(sys.argv[1])
+EMOJI = re.compile('[\U0001F000-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF]')
+fail = []
+allow = {"src/editor/export.rs": {"✓", "📎"}}
+for f in sorted((web / "src").rglob("*.rs")):
+    rel = str(f.relative_to(web))
+    text = f.read_text(encoding="utf-8")
+    text = text.split("#[cfg(test)]")[0]
+    for i, ln in enumerate(text.splitlines(), 1):
+        if ln.strip().startswith("//"):
+            continue
+        for ch in EMOJI.findall(ln):
+            if ch in allow.get(rel, set()):
+                continue
+            fail.append(f"{rel}:{i} emoji 残留 {ch!r}")
+            break
+for f in sorted((web / "lang").glob("*.json")):
+    for i, ln in enumerate(f.read_text(encoding="utf-8").splitlines(), 1):
+        if EMOJI.search(ln):
+            fail.append(f"lang/{f.name}:{i} emoji 残留")
+icons = (web / "src/icons.rs").read_text(encoding="utf-8")
+if "<svg" not in icons:
+    fail.append("icons.rs SVG 单源缺失")
+if fail:
+    print("§125 FAIL: " + "; ".join(fail[:6])); sys.exit(1)
+print("✓ §125 UI emoji 残留：源码与语言包零残留（导出内容面放行）+ icons.rs SVG 单源在位")
+PYEOF125
+[ $? -ne 0 ] && FAIL=1
+
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"
