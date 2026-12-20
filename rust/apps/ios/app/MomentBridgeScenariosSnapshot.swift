@@ -503,10 +503,6 @@ extension BridgeScenarios {
         ]
     }
 
-            closeEditorStep(label: "close editor"),
-        ]
-    }
-
     // ── persist_snapshot_isolation（write；
     // fix_persist_premutation_leak 落盘态隔离）──
     // 夹具（图块 fidA + 段落）落盘建账 → 导航
