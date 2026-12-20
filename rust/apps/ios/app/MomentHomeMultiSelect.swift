@@ -657,17 +657,18 @@ extension ListView {
         action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 12) {
-                // 徽章与编辑页导出选择同形（线 BA：
-                // 反色胶囊底，深浅同判据 ≥4.5）。
+                // 徽章与编辑页导出选择同形（线 BT：
+                // 玻璃控件胶囊底+主色字，深浅对比
+                // 17.4/13.7）。
                 Text(badge)
                     .font(FontFactory.font(
                         size: groupFontSize - 3,
                         weight: .bold))
-                    .foregroundStyle(T.bg)
+                    .foregroundStyle(T.textMain)
                     .padding(.horizontal, 7)
                     .padding(.vertical, 4)
                     .background(
-                        T.textMain,
+                        T.glassControlTint,
                         in: RoundedRectangle(
                             cornerRadius: Radius.pill))
                     .overlay {
