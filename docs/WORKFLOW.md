@@ -31,8 +31,8 @@
 
 ## 0. 接管第一步（十分钟清单）
 
-1. 读 `CONTEXT.md`（项目全景与现状）→ 本文（流程）→
-   `DEVELOPMENT.md`（红线）。
+1. 按 `docs/DOCS.md` 一「现行必读」顺序读前四份
+   （CONTEXT → 本文 → DEVELOPMENT → ARCHITECTURE）。
 2. `cd ~/workspace/Moment && git log --oneline -5 && git status`
    确认当前批次：已入库到哪一版、工作树里躺着哪一批未提交改动。
 3. 看 `CHANGELOG.md` 的「iOS 原生版里程碑」节确认最新交付版本，
@@ -61,34 +61,15 @@
 
 ## 一、项目全景
 
-个人笔记应用「此刻」（Moment）：打开就写、数据归用户本地。
-双端共用一个 Rust Core，数据经备份 ZIP 互通。
+项目是什么、双端状态与地址以 [`CONTEXT.md`](../CONTEXT.md)
+为准，目录与模块结构以 [`ARCHITECTURE.md`](../ARCHITECTURE.md)
+二为准，本节不复述。流程面只记两件：
 
-| 端 | 实现 | 状态 |
-|---|---|---|
-| Web | Rust Core + Dioxus DOM Web（scheme-B） | 生产：https://canopies-moment.pages.dev ；SQLite 测试站 https://moment-sqlite-test.pages.dev（与生产严格分开） |
-| iOS 原生 | SwiftUI + UniFFI 接 moment-core | 阶段 2 进行中；测试签名 ipa 分发，bundle id `com.canopies.moment`，覆盖安装升级 |
-
-仓库：GitHub `Overtrees/Moment`（用户无自有 GitHub 账号，项目仓
-一律在 Overtrees 名下），本地 `~/workspace/Moment`。
-
-目录地图（细节见 CONTEXT.md「架构与目录地图」）：
-
-- `rust/crates/core` — 文档模型、MD 解析、备份 ZIP、迁移通道
-- `rust/crates/storage` — SQLite 索引、FTS5 trigram 全文检索
-- `rust/crates/ffi` — UniFFI 导出面（包名 `moment-ffi`），iOS 专用
-- `rust/apps/web` — Dioxus Web 应用；`lang/` 五语包是双端语言真源
-- `rust/apps/storage-worker` — Web 存储 Worker（SAHPool VFS）
-- `rust/apps/ios` — iOS 原生版：`app/`（Swift 源码 + 构建脚本）、
-  `bindings/`（UniFFI 生成的 Swift 绑定，入库）、`src/stub.c`
-- `rust/apps/ios/app/` 内 199 个 Swift 文件（按域拆分，单文件上限
-  约 1100 行）：`MomentApp.swift`（App 外壳与启动编排，302 行）、
-  `MomentLaunch.swift`（启动步进与哨兵）、`MomentOps.swift`（运维指令
-  通道）、`MomentRescue.swift`（救援页）、`MomentDrag.swift`（拖拽
-  按压引擎）、`MomentBridge*.swift`（MCP 桥）等；新增文件须同时登记
-  `build-app2.d/*.sh`（编译遍 + 链接行）与 `push_small.py`（传输名单）
-- 原版（React 版）只读归档：`~/workspace/.scratch/moment-original-archive-2026-11-25/`
-  （仓外，只查行为规格，不再改动）
+- 仓库：GitHub `Overtrees/Moment`，本地 `~/workspace/Moment`；
+  `main` 为双端代码与文档真源，发布支自 `main` 分出、合回
+  `main`（合流门见 8.7）。
+- 原版（React 版）只读归档在仓外（`~/workspace/.scratch/moment-original-archive-2026-11-25/`），
+  只查行为规格，不再改动。
 
 ---
 
@@ -297,11 +278,9 @@ bash rust/apps/ios/tools/doctor_ios_native.sh
 - **新模块独立成文件**：不往 `MomentApp.swift` 里
   继续堆；规则正文见 `CONTEXT.md` 开发红线条 3
   （R04），判定细则见 `DEVELOPMENT.md` 一.3。
-  新建 Swift 文件后必须同步登记三处，缺一构建就缺文件：
-  ① `build-app2.sh`（仿既有文件：加一轮以它为
-  `-primary-file` 的 swift-frontend 调用，并把 .o 加入
-  链接行）；② `push_small.py` 的传输名单；③ 3.4 的构建机
-  侧 cp 名单。
+  新建 Swift 文件后同步登记构建遍与传输名单，登记册
+  逐项核对走 `docs/REGISTRY_CHECKLIST.md`（iOS #7），
+  计数锁改判走 8.8。
 - **并行落码纪律（R34）**：多线并行时各线独立
   worktree + 独立分支，只新增提交、只 add 自有
   文件，不 amend/rebase 他线提交；同文件同时只许
@@ -338,20 +317,10 @@ bash tests/run_ios_scenarios.sh --from-diff
 # --list 看切片；--dry-run 只打印；相关 cargo 加 --cargo
 ```
 
-三层口径（脚本会按层打印计划）：
-
-- **落码后（本机）**：只跑本批相关 `cargo test`；不构建
-  ipa、不跑出包四阶。线收官时仍做改动 Swift 的真类型检（R23）
-  （R23）。
-- **推送前**：文档若有改动则跑 `verify_docs.sh`，外加本批
-  定向 cargo。这不是出包门。
-- **真机（MCP 测试桥）**：App 须前台，只跑脚本列出的
-  `uitest` / `scenarios`；导出面改动才跑 `export_probe`
-  （按 html/md/pdf 收窄）。全项 127 + 核心桥景只在装机后
-  收口（8.6）。诊断日志是定位取证，不是要跑的一类冒烟。
-- **合流前 / 出包前**（重活，不在日常默认）：合流跑
-  `verify_ios_merge_gate.sh`（口径不变）；出包跑
-  `smoke_ios.sh`（默认契约 + 本批相关，见 4.1）。
+分层口径（落码后 / 推送前 / 真机桥 / 合流出包前）真源在
+`DEVELOPMENT.md` 三章，桥景调用法见 `TESTING.md` 三
+「桥景清单与调用法」；本节只留入口命令。线收官仍做改动
+Swift 的真类型检（R23）。
 
 ### 3.4 传构建机
 
@@ -447,8 +416,8 @@ git ls-remote "https://Overtrees:${PAT}@github.com/Overtrees/Moment.git" main
   自行生成新令牌。
 - GitHub 的 MCP 推送只收 UTF-8 文本（无二进制、无删除），
   常规批一律走上面的 PAT 路线。
-- 沿革：推送流程原单列 `PUSH.md`，2026-12-06 文档精简
-  并入本节，`PUSH.md` 保留为跳转页。
+- 沿革：推送流程原单列一页，2026-12-06 并入本节，
+  原页跳转保留至 2026-12-20 删除，本节为唯一正文。
 
 ### 3.8 交付口径
 
@@ -460,19 +429,13 @@ git ls-remote "https://Overtrees:${PAT}@github.com/Overtrees/Moment.git" main
   终判类——体感、光标、视觉、崩溃——才提用户验，其余
   自己验完再报）。
 
-### 3.9 Web 侧流程（一行版，细节见 CONTEXT.md 与本手册 5.3）
+### 3.9 Web 侧流程
 
-构建 `bash rust/apps/web/build.sh`（生产口径恒带
-`MOMENT_SQLITE=1`，build.sh 默认即 1；`=0` 仅本地调试、
-产物禁部署——2026-11-28 口径对账定案，见
-docs/reports/v0.9.md）→ 静态门 `bash scripts/verify_rustweb.sh`
-→ 部署两步：归档显式步（dist 原样落
-`~/workspace/moment-releases/<戳>`）+ 部署器部署 →
-`python3 scripts/verify_live.py --stamp <戳>` 核对
-LIVE == ARCHIVE（字节全等 + 部署必跑档探针 + 已知红
-对账）→ 天气双 key 每次部署重新注入 staging →
-浏览器回归分档在本机跑（部署必跑档随 verify_live；
-夜间全量档 `bash tests/run_all_tests.sh` 合流后跑一次）。
+Web 构建 → 静态门 → 归档 → 部署 → verify_live 核对的
+正文在 5.3 与 8.2，本节只留入口：构建
+`bash rust/apps/web/build.sh`、静态门
+`bash scripts/verify_rustweb.sh`、回归分流见
+`TESTING.md` 〇。
 
 ---
 
@@ -805,15 +768,9 @@ python3 ~/workspace/custom-connectors/custom.moment-bridge/bin/client.py call-to
   编译）且本机部署必跑档分诊清零（已知红基线登记
   除外），过门后走 8.2 部署链，部署判据仍为
   LIVE == ARCHIVE。
-- **PDF 阶段二**：已于 2026-12-07 落码全链路通并随
-  生产戳 `b2f873ae86` 上线（账见
-  `docs/reports/v0.9.md`）；
-  单长页一页合成 12-09 落地，iOS 面真机终判未报，
-  本项已结、不再设启动门。
-- 长线定案：多人 / 同步 / 真 iCloud 等自有 Apple
-  Developer Program 就绪后在原生端接入，当前只留
-  provider 接口缝；签名证书为测试签名（零 iCloud
-  容器授权），卖家签名路线已关闭，不在此方向投入。
+- PDF 阶段二已结、不再设启动门（状态账见 CONTEXT
+  待办大项）；多人 / 同步 / iCloud 长线定案见
+  `DEVELOPMENT.md` 五与 `ARCHITECTURE.md` 六。
 
 队列推进规矩：
 
@@ -869,17 +826,12 @@ config 逐字节 + 其余文件 md5 + sw VERSION + 天气 key 仓外
 `LIVE == ARCHIVE <戳>`）→ 线上实读（生产戳与页面实读
 对账，不靠业务接口猜部署状态）→ 同批同步 `CONTEXT.md`
 现行状态节生产戳（状态单源见 `DEVELOPMENT.md` 7.9）。
-分级执行：部署必跑档
-（manifest `tiers.deploy`，随 verify_live）每次部署跑；
-夜间全量档合流后跑一次；L3 按需点跑。生产域浏览器探针
+分级执行口径见 `DEVELOPMENT.md` 三章（R25）。生产域浏览器探针
 （`--probe-base live`）：本机 Chromium 出网受限（2.1），
 经共享启动器 `scripts/launch.mjs` 的 `MOMENT_PROXY` /
 `MOMENT_CDP_URL` 外接，或走云浏览器等价路径打生产域；
 自服务探针（忽略 BASE）在 live 模式显式 SKIP-LIVE，
-不假报线上 PASS。部署前置门：CI 转绿（本地绿不替代，
-报全绿以 CI 为准）且本机部署必跑档分诊清零；红先按（R25）
-真缺陷/探针漂移/基线红/环境抖动分诊，改判注血统，
-复跑红支清零（登记已知红除外）才部署。
+不假报线上 PASS。部署前置门见第七节「Web 部署门」；红项分诊走 8.13。
 
 ### 8.3 定因 → 根治 → 断言 → 真机终判链
 
@@ -954,7 +906,7 @@ config 逐字节 + 其余文件 md5 + sw VERSION + 天气 key 仓外
   （search/weather×浅/深）全量像素账；push 核心景
   复用扫描（B1′/B2′）与路径触发三景不替代出包
   固定包。判据见 §8.18.5。
-- **装机后一趟**：`export_probe` 全项（现行 140 项起）
+- **装机后一趟**：`export_probe` 全项（项数以桥清单实查为准）
   + 核心桥景 `md_dual_state` / `md_dual_state_cycles` /
   `hashtag_pill_roundtrip` / `enter_split` /
   `editor_selection_crossline`；调用法见 5.4，
@@ -1004,14 +956,10 @@ config 逐字节 + 其余文件 md5 + sw VERSION + 天气 key 仓外
 
 > 教训指针：DEVELOPMENT 六·6.6 第 40 条
 
-探针首交互**禁固定睡眠**：导航后开屏覆盖窗约
-1.5 秒、退场时刻逐次漂移，固定 700/900ms 定时
-会落入覆盖窗内致假红。统一就绪门：等开屏退场
-+ 目标根落定（条件轮询，上限 15 秒）→ 交互 →
-落焦/效果验证 → 未达重点一次。新探针起手即带门；
-存量固定睡眠起手逐支整替，整替时判据不动、
-原版负对照同签名复红才算定因（量法定罪见 8.4，
-测试面登记见 `TESTING.md`）。
+就绪门正文（R29：首交互禁固定睡眠、条件轮询、未达重点
+一次）真源在 `TESTING.md` 三「探针就绪门」；本链只记
+流程位置：探针起手先过就绪门，假红先走 8.4 量法定罪，
+整替时判据不动、负对照同签名复红才算定因。
 
 ### 8.10 构建机磁盘水位与清盘规矩
 
@@ -1078,9 +1026,9 @@ BASELINE-DRIFT 须删行）；定向套件按本批改动面补跑。生产域�
 
 1. 记下线上戳记与归档是否一致（verify_live 末行）。
 2. 同构造在本机复现；能复现则对照 `DESIGN.md` / AL 规则定性。
-3. 产品符合定案 → 只改探针（类名、双态构造、焦点读法、已退役
-   UI），注血统后重跑该套。
-4. 产品不符合定案 → 改产品 + 补/扩探针；导出类先查 MIME 嗅探。
+3. 产品符合定案 → 只改探针，注血统后重跑该套；
+   产品不符合 → 改产品 + 补/扩探针。常见套马类与
+   处置案例库见 `TESTING.md`「套马与产品分诊」。
 5. 分诊结论写入当版 `release_*.md` 或 `deploy_web_*.md`，教训
    入 `DEVELOPMENT.md` 第六章 / `TESTING.md` 套马节。
 

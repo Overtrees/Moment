@@ -13,7 +13,7 @@
 - [开发红线（单一真源）](#开发红线单一真源)
 - [地址](#地址)
 - [架构与目录地图](#架构与目录地图)
-- [构建 / 验证 / 部署（一行版）【Web】](#构建--验证--部署一行版web)
+- [构建 / 验证 / 部署](#构建--验证--部署)
 - [当前状态（2026-12-19）](#当前状态2026-12-19)
 - [待办大项](#待办大项)
 - [红线与文档索引（单点维护）](#红线与文档索引单点维护)
@@ -79,77 +79,36 @@
 
 ## 架构与目录地图
 
-> 本节核对：2026-12-19
+> 本节核对：2026-12-20
 
-- `rust/crates/core` — 文档模型、迁移通道（归一 + 逐篇隔离）、（R18）
-  备份 ZIP、纯 Rust TeX→MathML 公式渲染（无 KaTeX JS）
-- `rust/crates/storage` — SQLite 索引与 FTS5 trigram 全文检索、差量同步
-- `rust/apps/web` — Dioxus 0.7 Web 应用（包名 `moment-web`）：
-  `src/` 按 main/list/editor（含 bridge、cards、title、columns 等子模块）/
-  settings/backup/diag/i18n/persist 等分工；样式 `styles/` 五文件
-  （tokens→base→editor→panels，另 splash 开屏）；语言包 `lang/` 五包（zh-CN 内嵌兜底）
-- `rust/apps/storage-worker` — 存储 Worker（SAHPool VFS + RPC 桥）；
-  接入演进与版本配对见 `ARCHITECTURE.md` 三
-- `rust/apps/ios` — iOS 原生版（SwiftUI + UniFFI 接 moment-core，
-  测试签名 ipa 分发）：app 源码与 build/verify/smoke 脚本同目录；
-  阶段回顾见 [`docs/archive/retrospect.md`](./docs/archive/retrospect.md)
-- `docs/` — 现行文档（DOCS 总索引、WORKFLOW、用户向三份；阶段回顾已全部归档 archive/retrospect.md）与证据层 reports/、归档层 archive/
-- 过程性审计与确诊报告统一在 `docs/reports/`（索引见
-  `docs/DOCS.md`）；仓库根只保留现行文档（README / CONTEXT /
-  CHANGELOG / TESTING + 开发/设计/架构三规范）
+结构与模块地图真源在 `ARCHITECTURE.md` 二；此处只留
+入口速览：`rust/crates/core`（文档模型/迁移/备份/
+公式）、`rust/crates/storage`（SQLite 索引与全文
+检索）、`rust/apps/web`（Dioxus Web）、
+`rust/apps/storage-worker`（存储 Worker）、
+`rust/apps/ios`（SwiftUI + UniFFI）；`docs/` 为现行
+文档与证据/归档层（索引见 `docs/DOCS.md`），过程
+报告在 `docs/reports/`。
 
-## 构建 / 验证 / 部署（一行版）【Web】
+## 构建 / 验证 / 部署
 
-> 本节核对：2026-12-19
+> 本节核对：2026-12-20
 
-> 本节为 Web 口径；iOS 构建/冒烟/出包一行版见
-> [`docs/WORKFLOW.md`](./docs/WORKFLOW.md) 第三、四章。
-
-- 构建：`bash rust/apps/web/build.sh`（生产恒带 `MOMENT_SQLITE=1`、build.sh 默认即 1；`=0` 仅本地调试、产物禁部署）
-- 静态门：`bash scripts/verify_rustweb.sh`（节数以脚本实跑为准）
-- 单元：`cargo test`（workspace）
-- 浏览器回归：本机分档跑（部署必跑档随 verify_live、夜间全量
-  `bash tests/run_all_tests.sh` 合流后跑一次、L3 按需）
-- 部署：归档显式步 + Pages API 部署器部署，
-  `python3 scripts/verify_live.py --stamp <戳>` 核对 LIVE == ARCHIVE 为准；
-  天气双 key 每次部署都要重新注入 staging（见开发规范第四节）
-- 推送：见 `docs/WORKFLOW.md` 3.7（令牌只在 shell 内取用、逐批推、不攒批）（R33）
+流程真源在 `docs/WORKFLOW.md`（Web 3.9/5.3/8.2、
+iOS 第三、四章）；入口：构建
+`bash rust/apps/web/build.sh`、静态门
+`bash scripts/verify_rustweb.sh`、单元 `cargo test`、
+部署判据（R30）`python3 scripts/verify_live.py --stamp <戳>`
+（LIVE == ARCHIVE）、推送见 WORKFLOW 3.7。
 
 ## 当前状态（2026-12-19）
 
 > 本节核对：2026-12-19
 
-- **导出优化口径（2026-12-19 线 AS）**：导出面板
-  三行 Markdown/HTML/PDF，MD/HTML 点开子面板
-  （MD 含单文件/资产包形态，超 10MB 估算默认
-  资产包）；图片压缩双档（关/高保真 WebP q95
-  不缩放/体积优先 q80+长边 2048），JPEG 源按
-  档重编码、PNG 源 WebP 无损转码，选项双端持
-  久化、默认关逐字节等价；PDF 恒原图不经压缩
-  单点。账见
-  `docs/reports/v1.4.md`。
-- **首页网格口径（2026-12-18 平滑公式）**：判定按窗宽
-  （iOS 读 DuoChrome.winSize 单源、Web 读视口宽）：
-  <600 单列；通用路径 600–1129 三列（容器封顶 856、
-  卡宽上限 260）、1130–1599 四列（1130 为卡宽连续
-  点）、≥1600 五列（Web 容器放宽 1560，iOS 无此档
-  硬件保 1240）；设备谓词强制四列：Duo 展开横与
-  iPad 横屏（iOS 形态单点，Web 无设备谓词、951/1024
-  窗走通用三列封顶）。网格容器与页眉收轴同消费封顶
-  令牌（iOS gridContainerCap、Web --grid-cap）；Web
-  铬面 1.18 档阈值 600 与 iOS 同谓词。账见
-  `docs/reports/v1.3.md`。
-- **Duo 形态口径（2026-12-18）**：形态单点
-  `DuoChrome.homeForm`——Duo 折叠/展开横走系统竖栏
-  （trailing 安全区 ≥60）、展开竖走应用竖栏（几何签
-  名认领：竖屏宽 600–767、高 ≤1024、顶安全区 ≥40），
-  两者同 duoRail：页眉头像/搜索入右侧竖栏、搜索贴键
-  盘胶囊、编辑页返回/更多入栏且标题坞居中原布局；
-  手机横屏 phoneLandscapeRail、余 inline。竖栏几何
-  令牌单点（railColumnWidth/railTopPad/railOffsetX/
-  railContentReserve），网格竖栏形态顶占位 20、右预
-  留认令牌。账见
-  `docs/reports/v1.3.md`。
+- **导出/网格/Duo 口径**：导出面板与压缩双档、首页
+  网格公式、Duo 形态三定案正文在 `DESIGN.md`
+  一、五（2026-12-20 自本节迁出）；本节只记状态：
+  三项均已随 1.4.0/191 与现行 Web 生产戳上线。
 - **iOS 现行包 1.4.0/191 已出包**（2026-12-19，出包头
   `c88e09c6` 起、main 头 13be0a8e）：GitHub Release
   v1.4.0（Moment-1.4.0-191.ipa 6,474,745 B，sha256

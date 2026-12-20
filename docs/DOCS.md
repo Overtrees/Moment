@@ -11,19 +11,20 @@
 
 ## 一、现行必读
 
-接管开发按此顺序读，前四份读完即可独立推进：
+接管开发按此顺序读，前四份读完即可独立推进（逐份
+定位以各文档元信息「定位」为准，本节只作入口清单）：
 
-- [`CONTEXT.md`](../CONTEXT.md) — 项目全景与现状一页纸：是什么、双端状态、地址与现行戳、文档缺口。【双端】
-- [`docs/WORKFLOW.md`](./WORKFLOW.md) — 全链路工作流交接手册：双机分工、日常定向与出包门分层、落码→传包→冒烟→取包→推送命令链、质量门、运维面与可复用链路（含 8.15 大批量任务多代理并行 + 动态补位批处理机制）。【双端 · iOS 主线】
-- [`DEVELOPMENT.md`](../DEVELOPMENT.md) — 开发纪律正文与红线真源索引：六条红线正文在 CONTEXT.md、设计定案在 DESIGN.md、流程纪律在 docs/WORKFLOW.md，本册只作索引与开发纪律正文（数据与存储、测试、多人/同步边界）。**含「教训沉淀」章节（原《教训沉淀》独立文件已合并入本文，不再单列）**——已实证的坑（现象→根因→规矩）查该章节。【双端】
-- [`ARCHITECTURE.md`](../ARCHITECTURE.md) — Rust 版结构与流向：scheme-B 总体架构、运行单元、数据架构与模块接缝。【Web】
-- [`DESIGN.md`](../DESIGN.md) — 已定案 UI/UX 口径及出处：浮层、图标、编辑器、列表与图片、存储呈现。【双端 · 同规异法】
-- [`PLATFORM.md`](../PLATFORM.md) — 平台区分总则【双端治理】：议题先问三件事定同治/同规异法/分治，附现行 28 议题盘点表与文档标注规范。
-- [`CHANGELOG.md`](../CHANGELOG.md) — 版本账：Rust 版生产里程碑、iOS 原生版里程碑与原版版本史。【双端】
-- [`TESTING.md`](../TESTING.md) — Rust Web 回归测试矩阵与现行守门清单（日常按改动点与联动消费方分流，Web 入口 `tests/run_scenarios.sh`，iOS MCP 测试桥入口 `tests/run_ios_scenarios.sh`；全套与静态门）。【Web】
-- [`PUSH.md`](../PUSH.md) — 跳转页：推送流程已并入 WORKFLOW 3.7，钥匙串规矩见 WORKFLOW 2.4。【双端 · 同治】
-- [`README.md`](../README.md) — 项目门面与文档索引：在线体验入口、特性与上手说明。【双端】
-- [`docs/DOCS.md`](./DOCS.md) — 本页：全量文档总索引与处置账。【双端】
+- [`CONTEXT.md`](../CONTEXT.md)【双端】
+- [`docs/WORKFLOW.md`](./WORKFLOW.md)【双端 · iOS 主线】
+- [`DEVELOPMENT.md`](../DEVELOPMENT.md)【双端】
+- [`ARCHITECTURE.md`](../ARCHITECTURE.md)【Web】
+- [`DESIGN.md`](../DESIGN.md)【双端 · 同规异法】
+- [`PLATFORM.md`](../PLATFORM.md)【双端治理】
+- [`CHANGELOG.md`](../CHANGELOG.md)【双端】
+- [`TESTING.md`](../TESTING.md)【Web】
+- [`docs/REGISTRY_CHECKLIST.md`](./REGISTRY_CHECKLIST.md)【双端】
+- [`README.md`](../README.md)【双端】
+- [`docs/DOCS.md`](./DOCS.md)【双端】
 
 ## 二、按主题查阅
 
@@ -50,9 +51,9 @@
 
 - **MD 双态与菜单**：原生 `v0.9.md`（双态整批）→ `v0.9.md`（逐项普查）→ `v0.9.md`（hashtag 蓝字形、拾起打磨）；Web `v0.9.md` → `v0.9.md` → `v0.9.md`（已部署）；待办翻勾 / 分割线 / 块级公式 / AL-7 见 `release-0.9.md` 与 `deploy-web.md`。现行口径 `DESIGN.md` 编辑器节。
 - **游程呈现**：`v0.9.md` → `v0.9.md`；教训入 `DEVELOPMENT.md` 六章 35–37。Web S5 运行面仍未全结，见 `CONTEXT.md`。
-- **导出保真**：`v0.9.md` → `v0.9.md` → `v0.9.md`；圆勾选与 MIME 嗅探见 `release-0.9.md`；PDF 自绘阶段二 2026-12-07 全链路通、单长页一页合成 12-09 落地（iOS 面真机终判未报）。
+- **导出保真**：`v0.9.md` → `v0.9.md` → `v0.9.md`；圆勾选与 MIME 嗅探见 `release-0.9.md`；PDF 阶段二状态见 `CONTEXT.md` 待办大项。
 - **工具栏与键盘停靠**：`release-0.9.md`；教训入 `DEVELOPMENT.md` 六章 41/43。
-- **Web 合流 / 部署批**：12-06 前部署批已打包 `docs/archive/deploy-web/`；现行生产戳 `1689723aca`（2026-12-16，账见 `v1.3.md`）；版本账 `CHANGELOG.md`。
+- **Web 合流 / 部署批**：12-06 前部署批已打包 `docs/archive/deploy-web/`；现行生产戳见 `CONTEXT.md` 当前状态节；版本账 `CHANGELOG.md`。
 - **主干合并**：2026-12-06 起 `main` 为双端真源；处置账见文末「主干合并批」；现行状态 `CONTEXT.md`。
 - **探针与门禁**：`v0.9.md`；日常分流与套马分诊见 `TESTING.md`；线上红分诊 / 锁面收口见 `docs/WORKFLOW.md` §8.13–8.14；教训 47–50 见 `DEVELOPMENT.md` 六章。
 - **开屏**（已打包归档）：`docs/archive/splash/`（15 份 + INDEX）；现行口径 `CONTEXT.md` / `DESIGN.md`。
@@ -94,12 +95,6 @@ SQLite 三阶段接入（构建 spike、Worker 桥切换、双写对账观察期
 
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`v0.9.md`、`v0.9.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
-<<<<<<< HEAD
-=======
-<<<<<<< HEAD
-<<<<<<< HEAD
-<<<<<<< HEAD
->>>>>>> fix/web-line-gap
 ## 三、历史归档：docs/reports/（7 份）与 docs/archive/（26 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 对应版本文档再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
@@ -185,3 +180,5 @@ SQLite 三阶段接入（构建 spike、Worker 桥切换、双写对账观察期
 - **门禁**：D2 清红 8 处（红线盘点仓外引用 5 处改仓外路径形态、A 线回顾未落盘报告 3 处改纯文本引用）；D5 清单增补（REGISTRY/回顾 02-03/accord/回顾 07-16 入册，lessons/红线盘点/方案文件合并打包后转归档面查），漏检清零；§三脚本重生成。
 - **份数账**：reports 795→637，archive 147→313（含新链 INDEX 9 份与本批打包原稿 3 份）；现行层 33 份口径不变（回顾新期入 docs 顶层）。
 - **遗留**：B 类 5 条待用户裁定；12-07 后近一期 290 份待下一处置批按结案节奏滚动打包（pdf 链 19 份真机终判未报不打包）；README 截图重拍建议见本批报告；A 线冲突更正 8 项处置见本批报告。
+
+- **现行规范职责去重批（2026-12-20，线 BE）**：13 份现行规范逐对核职责，每块只留一真源、余改指针；`PUSH.md` 删除（推送流程真源 WORKFLOW 3.7）；§三节首残留 git 冲突标记清除、verify_docs D5 新增冲突标记检查；DESIGN 五网格公式更新现行口径、CONTEXT 导出/网格/Duo 正文迁 DESIGN；TESTING 部署登记尾剪除（134KB→83KB）；README 双语精简为介绍+指针。重叠清单与处置见 `docs/reports/v1.4.md` 线 BE 节。
