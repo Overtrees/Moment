@@ -255,7 +255,7 @@ enum UITestScenarioBgSheetRemove {
                 var out = UITestStepOutcome()
                 ctx.surface("editor.bgSheet")?
                     .actions["close"]?(nil)
-                UITestScenarioBgFlash.closeEditor(
+                BgFlashRounds.closeEditor(
                     ctx) { ok in
                     out.assertions.append(a(
                         "bgs_close", ok, "1",
