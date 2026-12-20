@@ -598,7 +598,7 @@ REGISTRY-GAP 登记补映射。
 | matrix orient（iphone/ipad 横屏段） | 基础设施（hinge orient 瞬态失败被吞，景在错误方向跑误红产品） | orient_retry（3 次重试+截图像素宽高回读）+失败登记 INCONCLUSIVE 跳过该方向门禁已落码，待 matrix 定向轮复证 | line-ab | 2026-12-25 |
 | matrix 子页过渡帧（settings/recycle 截图） | 景判读（景 ready 固定 settle 不等导航 push 与页头形态落定，慢 runner 截图读到过渡帧） | relaunch_subpage 等 SUBPAGE 决策行新行 align 认期望形态才截图扫描，未落定登记 INCONCLUSIVE 跳过该页门禁，已落码，待 matrix 定向轮复证 | line-ab | 2026-12-25 |
 | bridge-export-probe pdf_todo_* 三项 | 探针判读（打印栅格行分组启发式对打印面栅格脆弱） | 产品几何由构造同屏面，失败层为探针行分组量测；探针行检诊断行已补，根治待下版固定包复证（账见 v1.4） | release-191 | 2026-12-26 |
-| home-grid-swipe ghostmulti | 景驱动（阶段 7 DISC2 慢滑触发长按入多选、阶段 11 入口多选未退） | 失败为景状态泄漏；阶段 11 入口退多选已落码，待下版固定包复证（账见 v1.4） | release-191 | 2026-12-26 |
+| home-grid-swipe ghostmulti | 已根治销账（2026-12-20，线 BU2 跟进）：真因为行帧通道陈旧帧错卡+阶段 11 锚组折叠后整行出屏无活帧+D4 宽硬编 pipefail 静默退，非景状态泄漏 | 帧通道令牌制+活写者集、锚组改认在屏组、首卡活帧认、D4 行为门（账见 v1.4 线 BU2 节）；判定 run 50659449681 build+scenes success | BU2 | 已销账 |
 | matrix DUO-UNFOLDED-LAND twocol TRUNC | 景量测（卡右缘搜索越入竖栏钮区，返回钮右缘误认卡右缘） | #1363/#1365 diag 页 inkMarginMin=3.3 再现，截图实证无截断；修复 31c97472 卡右缘认卡跨实测缘（本地负对照咬住、真图 margin 38.3），随组版轮复证后销账（账见 v1.4 线 BO） | release-192 | 2026-12-26 |
 | matrix DUO-UNFOLDED-LAND grid-cols | 基础设施（截图全黑 sim 显示未就绪 + audit 文件跨形态复用读到 folded 陈旧裁决） | 量测通道失效非产品列数红；matrix 形态间 audit 文件清理待 line-ab 根治（账见 v1.4） | release-191 | 2026-12-26 |
 | matrix SUBPAGE-CENTER duo-unfolded-land bridge+diag | 景判读（bridge 景第二跳 push 未落定即截图；diag 景环检测误认内容面圆环） | 景落定门须认目标页标题/route 决策行而非仅 align 形态，归 line-ab，固定包复证（账见 v1.4） | release-192 | 2026-12-26 |
