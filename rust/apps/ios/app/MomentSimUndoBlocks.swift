@@ -162,6 +162,11 @@ final class UndoBlocksRunner {
             tv.selectedRange = NSRange(
                 location: tv.textStorage.length,
                 length: 0)
+            // 直写 append 的落盘捕获先行结算（基线
+            // 推进到含 ub-slash 的当前态），深度基
+            // 线只量令牌序列本身、不混入场景直写
+            // 的捕获步。
+            self.ed.saveNow()
             let depth0 = self.ed.history.undoDepth
             tv.insertText("/")
             DispatchQueue.main.asyncAfter(
@@ -184,19 +189,29 @@ final class UndoBlocksRunner {
                         self.check(
                             "slash-whole-insert",
                             hasAtom)
-                        // 深度锁行为不锁计数：令牌逐字
-                        // 入的中间返回点须整组并入至多
-                        // 一步（dedup 时 +0、push 时
-                        // +1 均合整块边界）；整块行为
-                        // 由 undo/redo 两查锁。
+                        // 整块边界恰一步：令牌逐字入
+                        // 的中间返回点整组弹出、剥离
+                        // 态返回点居顶（与首键返回点
+                        // 同键去重），深度恒 base+1；
+                        // 栈内 ub-slash 文本序列留痕
+                        // 供判读。
+                        let stackTexts = self.ed
+                            .history.undoStack.map {
+                                EditorModel
+                                    .payloadTextUnits(
+                                        $0.payload)
+                                    ["ub-slash"]
+                                    ?? "∅"
+                            }
                         self.log("slash-whole-depth"
                             + " actual=\(self.ed.history.undoDepth)"
-                            + " base=\(depth0)")
+                            + " base=\(depth0)"
+                            + " stack=\(stackTexts.joined(separator: "|"))")
                         self.check(
                             "slash-whole-depth",
                             self.ed.history
                                 .undoDepth
-                                <= depth0 + 1)
+                                == depth0 + 1)
                         self.ed.undo()
                         let afterUndo = self.ed
                             .blocks.first {
@@ -205,6 +220,24 @@ final class UndoBlocksRunner {
                         self.check(
                             "slash-whole-undo",
                             afterUndo?.text == "ab")
+                        // 二次撤销不得复活令牌态：再
+                        // 退一步应回令牌序列之前（场
+                        // 景直写 append 的捕获步，块
+                        // 消失），永不回「/qu」中间
+                        // 态。
+                        self.ed.undo()
+                        let afterUndo2 = self.ed
+                            .blocks.first {
+                                $0.id == "ub-slash"
+                            }
+                        self.check(
+                            "slash-whole-undo2",
+                            afterUndo2 == nil
+                                || !(afterUndo2?
+                                    .text
+                                    .contains("/")
+                                    ?? true))
+                        self.ed.redo()
                         self.ed.redo()
                         let afterRedo = self.ed
                             .blocks.first {
