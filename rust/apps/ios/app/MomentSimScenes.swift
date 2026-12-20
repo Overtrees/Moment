@@ -47,6 +47,7 @@ extension ListView {
                                 ? "demo_music" : "demo_mix")
                 case "readme-gestures":
                     openSubpageSettingsScene()
+                case "readme-home": openReadmeHomeScene()
                 case "headings", "caret-blank":
                     openVerifyScene(scene)
                 case "home-grid-cols": openHomeGridColsScene()
@@ -218,6 +219,34 @@ extension ListView {
                 if let sv = find(w) {
                     sv.setContentOffset(
                         CGPoint(x: 0, y: 360),
+                        animated: false)
+                    break
+                }
+            }
+        }
+    }
+
+    /// README 首页场景（线 CA）：真实种子笔记
+    /// 全分组展开（宽屏网格首屏充实），不注入
+    /// 填充笔记、不滚动，滚动回顶后截图。
+    func openReadmeHomeScene() {
+        for g in groups {
+            nav.expandedKeys.insert("\(g.id)-txt")
+            nav.expandedKeys.insert("\(g.id)-img")
+        }
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 1.2) {
+            func find(_ v: UIView) -> UIScrollView? {
+                if let sv = v as? UIScrollView,
+                   !(v is UITextView) { return sv }
+                for c in v.subviews {
+                    if let r = find(c) { return r }
+                }
+                return nil
+            }
+            for w in UIApplication.shared.windows {
+                if let sv = find(w) {
+                    sv.setContentOffset(.zero,
                         animated: false)
                     break
                 }

@@ -2438,7 +2438,7 @@ jobs:
               fi
             elif [ "$label" = "ipad" ]; then
               if orient_retry "$udid" portrait; then
-              relaunch "$udid" home; shot "$udid" sim-ipad-portrait-home.png
+              relaunch "$udid" readme-home; shot "$udid" sim-ipad-portrait-home.png
               relaunch "$udid" readme-home-dark; shot "$udid" sim-ipad-portrait-home-dark.png
               relaunch "$udid" readme-gestures; shot "$udid" sim-ipad-portrait-gestures.png
               relaunch "$udid" readme-music; shot "$udid" sim-ipad-portrait-editor-music.png
@@ -2515,9 +2515,10 @@ jobs:
               # 折叠 diaglog 中心门（NL 时序族）失败会中止本设备段，
               # 取图先行不改变任何门禁序位与判定，后段展开审计照常。
               bounded 120 hinge -d "$udid" open || echo "hinge open failed (ca shots)"; sleep 4
-              # home 景不导航（冷启恢复编辑座位）：先经 home-grid-cols 回首页再拍
+              # home 景不导航（冷启恢复编辑座位）：先经 home-grid-cols 回首页，
+              # 再以 readme-home（真实种子全分组展开）拍 README 首页
               relaunch "$udid" home-grid-cols
-              relaunch "$udid" home; shot "$udid" sim-duo-unfolded-land-home.png 3
+              relaunch "$udid" readme-home; shot "$udid" sim-duo-unfolded-land-home.png 3
               relaunch "$udid" subpage-settings; shot "$udid" sim-duo-unfolded-land-subpage-settings.png 3
               relaunch "$udid" readme-gestures; shot "$udid" sim-duo-unfolded-land-gestures.png 3
               # 音乐卡 meta 联网抓取单卡偶发失败：双轮 relaunch，第二轮失败卡重抓
@@ -2558,7 +2559,7 @@ jobs:
               grep -a -q "grid-cols PASS w=951 .* cols=4" audit-md-duo-unfolded-land-home-grid-cols.txt && echo "GRID-COLS DUO-UNFOLDED-LAND PASS" || { echo "GRID-COLS DUO-UNFOLDED-LAND FAIL"; cat audit-md-duo-unfolded-land-home-grid-cols.txt; exit 1; }
               fi
               "$PYBIN" scripts/rail_center_scan.py sim-duo-unfolded-land-home-grid.png unfolded-land || { echo "RAIL-CENTER DUO-UNFOLDED-LAND FAIL"; exit 1; }
-              relaunch "$udid" home; shot "$udid" sim-duo-unfolded-land-home.png 3
+              relaunch "$udid" readme-home; shot "$udid" sim-duo-unfolded-land-home.png 3
               relaunch "$udid" readme-gestures; shot "$udid" sim-duo-unfolded-land-gestures.png 3
               relaunch "$udid" readme-music; shot "$udid" sim-duo-unfolded-land-editor-music.png 3
               relaunch "$udid" readme-studio; shot "$udid" sim-duo-unfolded-land-editor-studio.png 3

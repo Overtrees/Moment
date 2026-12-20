@@ -122,6 +122,7 @@ export-progress-done	iphone	0	240	rust/apps/ios/app/MomentSimScenes;rust/apps/io
 next-picker	iphone	0	600	rust/apps/ios/app/MomentEditor;rust/apps/ios/app/MomentSimNext	-	done	L2
 readme-music	iphone	0	240	rust/apps/ios/app/MomentSimScenes;rust/apps/ios/app/MomentLibrarySeed;rust/apps/ios/app/MomentCardBlockView	-	screenshot	NL
 readme-gestures	iphone	0	240	rust/apps/ios/app/MomentSimScenes;rust/apps/ios/app/MomentSettings;rust/apps/ios/app/MomentSettingsGestures	-	screenshot	NL
+readme-home	iphone	0	240	rust/apps/ios/app/MomentSimScenes;rust/apps/ios/app/MomentLibrarySeed	-	screenshot	NL
 readme-home-dark	iphone	0	240	rust/apps/ios/app/MomentSimScenes;rust/apps/ios/app/MomentTokens	-	screenshot	NL
 readme-studio	iphone	0	240	rust/apps/ios/app/MomentSimScenes;rust/apps/ios/app/MomentLibrarySeed	-	screenshot	NL
 recycle-confirm	iphone	1	120	rust/apps/ios/app/MomentRecycleBin;rust/apps/ios/app/MomentSettingsBackup;scripts/recycle_actions_scan.py	-	done	L1

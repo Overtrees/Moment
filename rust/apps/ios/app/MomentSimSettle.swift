@@ -65,6 +65,8 @@ extension SimScene {
             return 35
         case "readme-gestures":
             return 8
+        case "readme-home":
+            return 6
         case "measure-kb":
             return 9
         case "measure-formula-light":
