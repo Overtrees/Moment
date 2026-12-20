@@ -237,6 +237,9 @@ extension ListView {
                 + multiSelect.selection.sorted()
                     .joined(separator: ",")
                 + " head=\(ghostHeadId)"
+                + " fkeys="
+                + rowFrameStore.frames.keys
+                    .sorted().joined(separator: ",")
                 + " pin0=\(m0?.pinned == true ? 1 : 0)"
                 + " alive1=\(alive1 ? 1 : 0)"
                 + " alive2=\(alive2 ? 1 : 0)"
