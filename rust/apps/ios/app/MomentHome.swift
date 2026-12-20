@@ -703,11 +703,8 @@ struct ListView: View {
                 .animation(.spring(response: 0.28,
                                    dampingFraction: 0.86),
                            value: multiSelect.active)
-                .sheet(isPresented:
-                        multiExportSheetPresented,
-                    onDismiss: {
-                        promotePendingMultiShare()
-                    }) {
+                .sheet(isPresented: multiExportSheetPresented,
+                       onDismiss: { promotePendingMultiShare() }) {
                     multiExportSheet
                 }
                 .sheet(item: $multiSelect.shareItem) {
