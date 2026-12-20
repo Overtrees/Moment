@@ -1776,6 +1776,63 @@ if [ "$miss" = 0 ]; then
 else
   bad "B34-9 语言包新键缺份"
 fi
+# B34-10 App Intents 五语 .strings（线 AY）：生成单源
+# scripts/gen_appintents_strings.py 双链共读；行为锁——
+# 系统查表键集（MomentIOS27.swift 英文原文）与生成
+# 映射键集恒等、五语包 intent.* 齐全非空、短语五语
+# 均含 ${applicationName}、en 面值与键恒等（开发语
+# 言面不漂移）。任一漂移即系统面回落英文，Siri 中文
+# 命中静默失效，故键集对账在此锁死。
+GENAI=../../../../scripts/gen_appintents_strings.py
+if census @f "$SH" 'gen_appintents_strings.py' P \
+   @f ../../../../scripts/revyl-sim-build.sh 'gen_appintents_strings.py' P \
+   && python3 - "$GENAI" <<'PYEOF'
+import importlib.util, pathlib, sys
+spec = importlib.util.spec_from_file_location("g", sys.argv[1])
+g = importlib.util.module_from_spec(spec); spec.loader.exec_module(g)
+packs = g.load_packs()
+g.check(packs)
+assert set(g.LOCALES) == {"zh-Hans","zh-Hant","en","ja","ko"}
+# 键集对账：生成映射键集 ⊆ Swift 原文面（改原文未改
+# 映射即红）；短语键在 Swift 中以 \(.applicationName)
+# 形态出现，映射键以 ${applicationName} 形态对账。
+swift = pathlib.Path("MomentIOS27.swift").read_text(
+    encoding="utf-8")
+for key, _ in g.LOCALIZABLE + g.APPSHORTCUTS:
+    probe = key.replace("${applicationName}",
+                        "\\(.applicationName)")
+    assert probe in swift, f"Swift 面缺键 {key!r}"
+# 负对照自检：五语值不得全同 en（本地化真发生）。
+for key, jk in g.LOCALIZABLE:
+    vals = {packs[l][jk] for l in packs}
+    assert len(vals) >= 3, f"{jk} 五语未真本地化"
+print("appintents strings contract OK")
+PYEOF
+then
+  ok "B34-10 App Intents 五语表双链共读+键集对账"
+else
+  bad "B34-10 App Intents 本地化面漂移"
+fi
+# B34-11 系统面注册链完整性（线 AY，真机三证据定
+# 案：注册层完好、故障在短语语言与 Spotlight 存量
+# 索引）：①Spotlight 点开回路（活动类型声明 +
+# continuation 消费进 open 漏斗）缺一即点开不直
+# 达；②启动全量对账（loadSettled → reconcileFull）
+# 缺失即存量笔记永不入索引；③实体查询经加载后快
+# 照（后台启动读空库根治）；④快捷指令参数刷新在
+# 注册点。任一漂移即系统面静默失效，源码面锁死。
+if census @f "$SH" 'com.apple.corespotlight.searchableitem' P \
+   @f MomentApp.swift 'onContinueUserActivity' P \
+   'CSSearchableItemActivityIdentifier' P \
+   @f MomentIOS27.swift 'updateAppShortcutParameters()' P \
+   'func reconcileFull' P 'func snapshotLoaded' P \
+   'noteLibraryLoaded' P \
+   @f MomentLibraryLoad.swift 'loadSettled = true' P \
+   'ensureLoadForSystemSurface' P; then
+  ok "B34-11 系统面注册链完整（点开回路/全量对账/加载快照）"
+else
+  bad "B34-11 系统面注册链漂移"
+fi
 
 echo "[35] MD 预览缓存失效单点（定案 fix_md_cache_stale.md）"
 # MD35-1 失效单点：invalidateMdCache 定义恰一处，且函数体内清树与复位 done 两写齐备（同点作废，

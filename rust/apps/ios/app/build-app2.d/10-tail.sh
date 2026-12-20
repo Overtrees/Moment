@@ -140,6 +140,7 @@ cat > "$APP/Info.plist" <<'PLIST'
   <key>NSFaceIDUsageDescription</key><string>用于通过面容 ID 解锁应用</string>
   <key>NSLocalNetworkUsageDescription</key><string>用于在局域网内发现并连接你的其他设备</string>
   <key>NSBonjourServices</key><array><string>_moment._tcp</string></array>
+  <key>NSUserActivityTypes</key><array><string>com.apple.corespotlight.searchableitem</string></array>
   <key>NSCalendarsUsageDescription</key><string>用于访问你的日历</string>
   <key>NSCalendarsFullAccessUsageDescription</key><string>用于访问你的日历</string>
   <key>NSRemindersUsageDescription</key><string>用于访问你的提醒事项</string>
@@ -162,6 +163,13 @@ PLIST
 # strings.py（与模拟器链 revyl-sim-build.sh 共读；模拟器链
 # 此前漏生成 .lproj，英文系统定位弹窗中英混排根治）。
 python3 "$HERE/../../../../scripts/gen_infoplist_strings.py" "$APP"
+
+# App Intents 五语 .strings（线 AY）：生成单源
+# scripts/gen_appintents_strings.py（与模拟器链共读），
+# 文案源 = 五语语言包 intent.* 键；Localizable +
+# AppShortcuts 两表，系统按系统语言解析意图标题与
+# Siri 短语。五包缺键或短语缺占位即脚本断言硬停。
+python3 "$HERE/../../../../scripts/gen_appintents_strings.py" "$APP"
 
 # Entitlements 嵌入（权限批）：ld64.lld 的 adhoc 签名
 # 不带 entitlements，装机重签会原样保留二进制内嵌集，
@@ -319,13 +327,20 @@ final class BlockState {
 struct MemoItem {
     var id: String = ""
     var title: String = ""
+    var createdAt: String = ""
     var updatedAt: String = ""
+    var updatedDate: Date { Date() }
     var blocks: [BlockState] = []
     var deletedAtMs: Int64? { nil }
 }
+enum Clock {
+    static func parseISO(_ s: String) -> Date? { nil }
+}
 final class Library {
     var memos: [MemoItem] = []
+    var loadSettled: Bool = false
     func persist(_ item: MemoItem) {}
+    func ensureLoadForSystemSurface() {}
 }
 // extension ListView（系统面请求消费）单编桩：
 // 真身在 MomentHome.swift，抽取面只补签名。
