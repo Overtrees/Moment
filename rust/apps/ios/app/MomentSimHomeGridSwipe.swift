@@ -117,6 +117,18 @@ extension ListView {
         // 全集在位、fkeys 唯缺 sim-many-0）。
         // 靶帧缺失时回顶让首行实例化，发布门
         // 再按实测帧全可见落位。
+        // 首行帧缺失回顶兜底（见 scrollGridTop
+        // 定因）：阶段 1/2 靶同为首行，活帧缺
+        // 失即回顶实例化（末知帧在偏移回 360
+        // 后被邻卡覆盖、陈旧兜底挡发布，阶段
+        // 2 missing target1 实证 50693337650），
+        // 发布门按新活帧落位。
+        func topScrollFallback() {
+            if rowFrameStore
+                .frames[targetId()] == nil {
+                scrollGridTop()
+            }
+        }
         func scrollGridTop() {
             if let sv = largestGridScrollView() {
                 sv.setContentOffset(
@@ -427,16 +439,7 @@ extension ListView {
                     if multiSelect.active {
                         exitMultiSelect()
                     }
-                    // 首行帧缺失回顶兜底（见
-                    // scrollGridTop 定因）：靶帧与
-                    // 末知帧双缺时回顶实例化首行，
-                    // 发布门按新帧落位。
-                    if rowFrameStore
-                        .frames[targetId()] == nil,
-                       lastKnown[targetId()]
-                           == nil {
-                        scrollGridTop()
-                    }
+                    topScrollFallback()
                     // 回弹逐试账（线 V 判别轮修）：
                     // 一次 axis=1 拖拽至其 settled
                     // 间无 open、无 multi enter 即
@@ -455,6 +458,7 @@ extension ListView {
                     if multiSelect.active {
                         exitMultiSelect()
                     }
+                    topScrollFallback()
                     if !pin0 {
                         // 钮径动态判读（线 AJ）：
                         // open 决策行在位 + 钮径钳
