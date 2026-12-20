@@ -737,6 +737,48 @@ extension ListView {
         }
     }
 
+    // README 导出景（线 BN）：以种子《阳台小花园
+    // 手记》为底打开新版 MD 导出子面板，截图作
+    // README 门面图；高保真+WebP 与 BA 景同口径。
+    func openReadmeExportScene(dark: Bool) {
+        if dark {
+            UIApplication.shared.windows.first(
+                where: { $0.isKeyWindow })?
+                .overrideUserInterfaceStyle = .dark
+        }
+        guard let item = library.memos.first(
+            where: { $0.id == "demo_studio" })
+        else { return }
+        let ed = EditorModel(item: item,
+                             library: library)
+        nav.editorHost.pushEditor(ed, kind: "open") {
+            item in openLinkedMemo(item)
+        }
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 2) {
+            let ui = EditorView.EditorUI.simCurrent
+            ui?.showMenu = true
+            ui?.showExport = true
+            ExportImagePrefs.setTier(.high)
+            ui?.exportOptsStamp += 1
+            ui?.exportMdRecommendBundle = true
+            ui?.exportMdFormBundle = false
+            ui?.exportMdFormUser = false
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 0.8) {
+                ui?.exportSheetKind = 1
+                DispatchQueue.main.asyncAfter(
+                    deadline: .now() + 1.2) {
+                    ui?.exportMdRecommendBundle = true
+                    ui?.exportMdFormBundle = false
+                    ui?.exportMdFormUser = false
+                }
+            }
+            DiagLog.shared.log(.info,
+                "SIM readme-export dark=\(dark ? 1 : 0)")
+        }
+    }
+
     // 恐龙头像深线宽12/浅22景（线L）：编辑页
     // 头像面判读深色细线牙列/眼部、浅色不回归。
     func openDinoLineScene(dark: Bool) {

@@ -119,3 +119,7 @@ export-html-dark	iphone	0	240	rust/apps/ios/app/MomentExportPanel;rust/apps/ios/
 export-html-light	iphone	0	240	rust/apps/ios/app/MomentExportPanel;rust/apps/ios/app/MomentHomeMultiExportOptions;rust/apps/ios/app/MomentTokens;rust/apps/ios/app/MomentSimCaretEnter;rust/apps/web/lang	-	screenshot
 export-main-dark	iphone	0	240	rust/apps/ios/app/MomentExportPanel;rust/apps/ios/app/MomentHomeMultiSelect;rust/apps/ios/app/MomentEditorMenus;rust/apps/ios/app/MomentTokens;rust/apps/ios/app/MomentSimCaretEnter	-	screenshot
 export-main-light	iphone	0	240	rust/apps/ios/app/MomentExportPanel;rust/apps/ios/app/MomentHomeMultiSelect;rust/apps/ios/app/MomentEditorMenus;rust/apps/ios/app/MomentTokens;rust/apps/ios/app/MomentSimCaretEnter	-	screenshot
+readme-home-dark	iphone	0	240	rust/apps/ios/app/MomentSimScenes;rust/apps/ios/app/MomentTokens	-	screenshot
+readme-studio	iphone	0	240	rust/apps/ios/app/MomentSimScenes;rust/apps/ios/app/MomentLibrarySeed	-	screenshot
+readme-export-md-light	iphone	0	240	rust/apps/ios/app/MomentSimScenes;rust/apps/ios/app/MomentSimCaretEnter;rust/apps/ios/app/MomentExportPanel	-	screenshot
+readme-export-md-dark	iphone	0	240	rust/apps/ios/app/MomentSimScenes;rust/apps/ios/app/MomentSimCaretEnter;rust/apps/ios/app/MomentExportPanel	-	screenshot
