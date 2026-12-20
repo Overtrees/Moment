@@ -34,6 +34,12 @@ extension ListView {
             "win=" + "\(Int(DuoChrome.shared.winSize.width))"
                 + "x\(Int(DuoChrome.shared.winSize.height))",
             "tops=" + readmeTopDescription(),
+            "memo=" + (library.memos.contains {
+                $0.id == id } ? "1" : "0")
+                + " ro=" + (library
+                    .readonlyEntryBlocked("open")
+                    ? "1" : "0")
+                + " memos=\(library.memos.count)",
         ])
         if vis { return }
         if let m = library.memos.first(
