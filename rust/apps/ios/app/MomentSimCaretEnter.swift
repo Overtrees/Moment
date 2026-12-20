@@ -742,10 +742,10 @@ extension ListView {
     func openReadmeStudioScene(id: String, tries: Int = 8) {
         guard let m = library.memos.first(
             where: { $0.id == id }) else { return }
-        if nav.editorHost.currentEditor == nil { openMemo(m) }
+        if EditorSeatRegistry.shared.currentEditor == nil { openMemo(m) }
         guard tries > 0 else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-            if self.nav.editorHost.currentEditor == nil {
+            if EditorSeatRegistry.shared.currentEditor == nil {
                 self.openReadmeStudioScene(id: id, tries: tries - 1)
             }
         }
