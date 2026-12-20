@@ -74,7 +74,7 @@ const waitHit = (bid) => page.waitForFunction((b) =>
   bid, { timeout: 10000 }).catch(() => {});
 const editState = () => page.evaluate(() => {
   const el = document.querySelector('.editor-body [data-btype="mdsrc"]');
-  return el ? { bid: el.dataset.bid, state: el.dataset.mdstate, text: el.innerText.replace(/\u00a0/g, ' ') } : null;
+  return el ? { bid: el.dataset.bid, state: el.dataset.mdstate, text: el.innerText.replace(/\u00a0/g, ' ').replace(/\u200b/g, '') } : null;
 });
 const caretBid = () => page.evaluate(() => {
   const s = getSelection();
@@ -138,6 +138,8 @@ await openMemo('ct-commit');
 await enterEdit('ct-h');
 let es = await editState();
 ok('前置：点标题渲染态进编辑态', es?.bid === 'ct-h' && es.text === '# 标题甲', JSON.stringify(es));
+// 进编辑态落点认点击映射偏移（线 X 项5），追加改字须先 End 到文末
+await page.keyboard.press('End');
 await page.keyboard.type('改');
 await page.waitForTimeout(500);
 await page.keyboard.press('Enter');
@@ -149,6 +151,7 @@ ok('通用回车提交：标题回渲染态且新字在位、无骨架字面',
 // ---------- AL-5 改判（2026-12-07）：焦点转移提交 + 点回续编 ----------
 await openMemo('ct-al5');
 await enterEdit('ct-h2');
+await page.keyboard.press('End');
 await page.keyboard.type('X');
 await page.waitForTimeout(500);
 await page.click('[data-bid="ct-p2"]');
@@ -341,6 +344,7 @@ await openMemo('ct-div-m');
 // 现行生产构建实测：首字后光标跳下一 MD 块、余字被吞。
 await openMemo('ct-jump');
 await enterEdit('ct-j1');
+await page.keyboard.press('End'); // 落点认点击映射，钉的是连打不跳焦、追加须先归文末
 await page.keyboard.type('xyz');
 await page.waitForTimeout(900);
 es = await editState();

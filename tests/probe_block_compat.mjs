@@ -116,43 +116,66 @@ const markers = await page.$$eval('.editor-body .list-marker', (els) => els.map(
 ok('numbered list starts at 3', markers.includes('3.') && markers.includes('4.'), markers.join(','));
 const bodyText = await page.evaluate(() => document.querySelector('.editor-body')?.innerText || '');
 ok('nested item rendered', bodyText.includes('嵌套子项'));
-// 编辑器内联呈现为源码形态（既有约定：**粗**、[文](url)、
-// `码` 在可编辑面以源码呈现）——本层断言 runs 无损保留。
-const itemSrc = await page.evaluate(() => {
+// 内联 runs 无损保留：编辑面以标记面呈现（粗体面/链接
+// 面），文本与链接目标逐字在位；字面往返由下方 MD
+// 导出断言锁（**粗体**/[链接](url)）。
+const itemRuns = await page.evaluate(() => {
   const el = [...document.querySelectorAll('.editor-body .ed-line')].find((e) => e.innerText.includes('父项'));
-  return el ? el.innerText : '';
+  if (!el) return {};
+  return {
+    text: el.innerText,
+    strong: el.querySelector('strong')?.innerText || '',
+    href: el.querySelector('a')?.getAttribute('href') || '',
+    linkText: el.querySelector('a')?.innerText || '',
+  };
 });
-ok('inline runs preserved in editor source form', itemSrc.includes('**粗体**') && itemSrc.includes('[链接](https://example.com)'), itemSrc);
+ok('inline runs preserved as mark faces',
+  itemRuns.text?.includes('父项粗体链接') && itemRuns.strong === '粗体'
+  && itemRuns.href === 'https://example.com' && itemRuns.linkText === '链接',
+  JSON.stringify(itemRuns));
 
-// 斜杠转 callout（顶层段落 → 真型，正文保真）
+// 斜杠插入 callout（原子化裁定：段内有文落行内原子
+// 同行混排，原段文本保真不被吞、真型 callout 不增）
 await page.click('.editor-body .ed-line:has-text("可编辑段落")');
 await page.keyboard.press('End');
 await page.keyboard.type('/');
 await page.waitForSelector('.slash-panel .slash-row', { timeout: 8000 });
 await page.click('.slash-panel .slash-row[data-act="callout"]');
 await page.waitForTimeout(500);
-const calloutsAfter = await page.$$eval('.editor-body .callout', (els) => els.length);
-ok('slash callout produces real callout', calloutsAfter === 6, String(calloutsAfter));
-const newCalloutText = await page.evaluate(() => {
-  const els = [...document.querySelectorAll('.editor-body .callout .callout-body')];
-  return els.map((e) => e.innerText).join('|');
+const calloutAtom = await page.evaluate(() => {
+  const host = document.querySelector('[data-bid="p-editable"]');
+  return {
+    trueCallouts: document.querySelectorAll('.editor-body .callout').length,
+    atomText: host?.querySelector('.mn-atom-callout')?.innerText || '',
+    hostText: host?.innerText || '',
+  };
 });
-ok('converted callout keeps body text', newCalloutText.includes('可编辑段落'), newCalloutText.slice(0, 60));
+ok('slash callout inserts atom, true callouts unchanged',
+  calloutAtom.trueCallouts === 5 && calloutAtom.atomText.length > 0, JSON.stringify(calloutAtom));
+ok('slash callout keeps paragraph text',
+  calloutAtom.hostText.includes('可编辑段落'), calloutAtom.hostText.slice(0, 60));
 
-// G2：列表项斜杠转 codeBlock（提出 → 真型，不再静默变段落）
+// G2：列表项斜杠插入 codeBlock（原子同行落项内，项
+// 文本保真、列表行数不变）
 await page.click('.editor-body .list-wrap .ed-line:has-text("次项")');
 await page.keyboard.press('End');
 await page.keyboard.type('/');
 await page.waitForSelector('.slash-panel .slash-row', { timeout: 8000 });
 await page.click('.slash-panel .slash-row[data-act="codeBlock"]');
 await page.waitForTimeout(500);
-const codeBlocks = await page.$$eval('.editor-body .blk-code', (els) => els.map((e) => e.innerText));
-ok('item slash code produces real code block', codeBlocks.some((t) => t.includes('次项')), JSON.stringify(codeBlocks.map((t) => t.slice(0, 20))));
-const bulRows = await page.evaluate(() => {
+const itemCode = await page.evaluate(() => {
+  const item = document.querySelector('[data-bid="b-bul-2"]');
   const wraps = [...document.querySelectorAll('.editor-body .list-wrap')];
-  return wraps.map((w) => w.querySelectorAll('.list-row').length).join(',');
+  return {
+    atomText: item?.querySelector('.mn-atom-code')?.innerText || '',
+    itemText: item?.innerText || '',
+    rows: wraps.map((w) => w.querySelectorAll('.list-row').length).join(','),
+  };
 });
-ok('source list lost exactly the lifted item', bulRows.split(',').includes('1'), bulRows);
+ok('item slash code inserts code atom in item',
+  itemCode.atomText === 'code' && itemCode.itemText.includes('次项'), JSON.stringify(itemCode));
+ok('source list rows unchanged after atom insert',
+  itemCode.rows.split(',').every((r) => r === '2'), itemCode.rows);
 
 // MD 导出（G3）：围栏/变体头/start
 await page.click('.editor-fab.right');
@@ -161,6 +184,9 @@ await page.locator('.editor-menu-panel .menu-item', { hasText: '导出' }).first
 await page.waitForSelector('.editor-export-panel', { timeout: 8000 });
 await page.waitForTimeout(400);
 await page.click('[data-export-format="markdown"]');
+// 导出子面板（形态/压缩选项）确认后才产出文件
+await page.waitForSelector('.export-go', { timeout: 8000 });
+await page.click('.export-go');
 await page.waitForTimeout(1800);
 const md = await page.evaluate(async () => {
   const b = window.__blobs[window.__blobs.length - 1];
@@ -169,8 +195,10 @@ const md = await page.evaluate(async () => {
 ok('md export has fenced code block', md.includes('```\nfn main() {') && md.includes('let s = "``";'), md.slice(0, 120).replace(/\n/g, '␤'));
 ok('md export has variant header', md.includes('> [!WARNING]') && md.includes('> 提示二'));
 ok('md export keeps list start', md.includes('3. 第三项') && md.includes('4. 第四项'));
-ok('md export has converted callout as note', md.includes('> [!NOTE]') && md.includes('> 可编辑段落'));
-ok('md export has lifted code block', md.includes('```\n次项\n```'));
+ok('md export round-trips inline runs', md.includes('**粗体**') && md.includes('[链接](https://example.com)'), md.slice(0, 200).replace(/\n/g, '␤'));
+ok('md export keeps paragraph text with callout atom seed',
+  md.includes('可编辑段落') && md.includes(calloutAtom.atomText), md.slice(0, 200).replace(/\n/g, '␤'));
+ok('md export has item code atom', md.includes('次项`code`'), md.slice(0, 200).replace(/\n/g, '␤'));
 
 // 存量源段落篇：预览不回归（仍是段落 + MD 预览，非真型块）
 await page.goto(base + '?open=bc-stock', { waitUntil: 'load' });

@@ -46,28 +46,29 @@ function known(act, name, why) {
 const TS = '2026-01-01T00:00:00.000Z';
 const para = (id, text) => ({ id, type: 'paragraph', children: [{ text }] });
 // kind: md=双态单行提交 list=续项 fence=围栏续行 inline=行内
+//       atom=空段首插原子+子编辑面板（2026-12-14 裁定）
 //       plain=普通段 divider/link 特例
 const SPEC = {
   heading1: { kind: 'md', sel: '.editor-body h1', style: { fontSize: '26px', fontWeight: '700' } },
   heading2: { kind: 'md', sel: '.editor-body h2', style: { fontSize: '21px', fontWeight: '700' } },
   heading3: { kind: 'md', sel: '.editor-body h3', style: { fontSize: '18px', fontWeight: '700' } },
   paragraph: { kind: 'plain', sel: null, style: {} },
-  quote: { kind: 'md', sel: '.editor-body blockquote', style: { fontSize: '15px', borderRadius: '18px' } },
+  quote: { kind: 'atom', sel: '.editor-body .mn-atom-quote', style: {} },
   todo: { kind: 'list', sel: '.editor-body li.md-task', style: {} },
   divider: { kind: 'divider', sel: '.editor-body hr', style: {} },
   bold: { kind: 'inline', sel: '.editor-body strong, .editor-body b', style: { fontWeight: '700' } },
   italic: { kind: 'inline', sel: '.editor-body em, .editor-body i', style: { fontStyle: 'italic' } },
   highlight: { kind: 'inline', sel: '.moment-highlight', style: { fontWeight: '700' } },
   hashtag: { kind: 'inline', sel: '.editor-body .mn-tag-text', style: { color: 'rgb(0, 91, 187)' } },
-  codeBlock: { kind: 'fence', sel: '.editor-body pre', style: { fontSize: '13px', borderRadius: '18px' } },
+  codeBlock: { kind: 'atom', sel: '.editor-body .mn-atom-code', style: {} },
   bulletList: { kind: 'list', sel: '.editor-body ul li', style: {} },
   numberList: { kind: 'list', sel: '.editor-body ol li', style: {} },
-  callout: { kind: 'md', sel: '.editor-body .callout', style: { fontSize: '14px', borderRadius: '18px' } },
+  callout: { kind: 'atom', sel: '.editor-body .mn-atom-callout', style: {} },
   link: { kind: 'link', sel: '.editor-body a', style: {} },
   code: { kind: 'inline', sel: '.editor-body code', style: {} },
   strikethrough: { kind: 'inline', sel: '.editor-body del, .editor-body s', style: { textDecorationLine: 'line-through' } },
-  formula: { kind: 'formula', sel: '.editor-body .math-inline', style: {} },
-  mathBlock: { kind: 'fence', sel: '.editor-body .math-block', style: {} },
+  formula: { kind: 'atom', sel: '.editor-body .mn-atom-formula', style: {} },
+  mathBlock: { kind: 'atom', sel: '.editor-body .mn-atom-math', style: {} },
   table: { kind: 'fence', sel: '.editor-body .md-table-wrap', style: { fontSize: '14px', borderRadius: '18px' } },
 };
 const ALL = Object.keys(SPEC);
@@ -133,6 +134,8 @@ const snap = (sel) => page.evaluate((s) => {
     render: pick(s ? document.querySelector(s) : null),
     renderCount: s ? document.querySelectorAll(s).length : 0,
     mdHit: !!document.querySelector('.editor-body .md-hit'),
+    panel: !!document.querySelector('.mn-atom-editor'),
+    panelVal: document.querySelector('.mn-atom-editor')?.value ?? null,
     applyBar: !!document.querySelector('.md-apply-bar, .md-apply-btn'),
     slashPanel: !!document.querySelector('#slash-panel'),
     focusBid: ae && ae.dataset ? (ae.dataset.bid || null) : null,
@@ -226,7 +229,11 @@ for (const act of ACTS) {
 
   // ── 插入态 ──
   let s = await snap(sel);
-  if (kind === 'md' || kind === 'list' || kind === 'fence' || kind === 'formula') {
+  if (kind === 'atom') {
+    // 空段首插原子即开子编辑面板改种子（种子全选待替换）
+    step(act, 'insert', s.panel && (s.panelVal || '').length > 0 && !!s.render,
+      `panel=${s.panel} val=${JSON.stringify(s.panelVal)} render=${JSON.stringify(s.render && s.render.text)}`);
+  } else if (kind === 'md' || kind === 'list' || kind === 'fence' || kind === 'formula') {
     step(act, 'insert', !!s.src && s.focusBtype === 'mdsrc',
       `src=${JSON.stringify(s.src && { cls: s.src.cls, text: s.src.text })} focus=${s.focusBtype}`);
     // 编辑框缩至文本宽（待办整宽例外）：短骨架框宽 < 正文宽
@@ -269,9 +276,11 @@ for (const act of ACTS) {
     await page.keyboard.type(txtA(act));
     await wait(320);
     s = await snap(sel);
-    const typed = (s.bodyText || '').includes(txtA(act))
-      || (act === 'mathBlock' || act === 'formula' ? (s.bodyText || '').includes('E') : false);
-    step(act, 'input1', typed, s.bodyText);
+    const typed = kind === 'atom'
+      ? (s.panelVal || '').includes(txtA(act))
+      : ((s.bodyText || '').includes(txtA(act))
+        || (act === 'mathBlock' || act === 'formula' ? (s.bodyText || '').includes('E') : false));
+    step(act, 'input1', typed, kind === 'atom' ? s.panelVal : s.bodyText);
   }
   if (kind === 'list') {
     await page.keyboard.press('Enter');
@@ -306,6 +315,10 @@ for (const act of ACTS) {
     await page.keyboard.press('Enter'); // 空行提交
     s = await waitSnap(sel, (x) => !x.src && !!x.render);
     step(act, 'enter-empty-commit', !s.src && !!s.render, s.bodyText);
+  } else if (kind === 'atom') {
+    await page.keyboard.press('Enter'); // 面板提交，原子文=打字内容
+    s = await waitSnap(sel, (x) => !x.panel && !!x.render);
+    step(act, 'enter-commit', !s.panel && !!s.render && (s.render.text || '').includes(txtA(act)), s.bodyText);
   } else if (kind === 'md') {
     await page.keyboard.press('Enter'); // 整块提交
     s = await waitSnap(sel, (x) => !x.src && !!x.render);
@@ -384,7 +397,9 @@ for (const act of ACTS) {
   s = await snap(sel);
   const inEdit = (kind === 'md' || kind === 'list' || kind === 'fence' || kind === 'formula')
     ? (!!s.src && s.focusBtype === 'mdsrc')
-    : (s.focusInBody && !s.slashPanel);
+    : kind === 'atom'
+      ? s.panel
+      : (s.panel || (s.focusInBody && !s.slashPanel));
   if (isHeading && !inEdit) {
     known(act, 'click-edit', '任务18 标题进编辑态缺陷，勿重复修');
     const diag = await readDiag(page);
@@ -402,7 +417,8 @@ for (const act of ACTS) {
   }
   // 追加单行：光标先归位到正文末（围栏类点选内容行——
   // 点击进编辑光标落源码末尾即闭合围栏之后，方向键
-  // 上移在 WebKit 落点不稳，改真点击内容行再 End）
+  // 上移在 WebKit 落点不稳，改真点击内容行再 End；
+  // 面板类在面板文本框内 End 追加）
   if (kind === 'fence') {
     await clickSrcText(txtB(act));
     await page.keyboard.type('尾');
@@ -419,10 +435,16 @@ for (const act of ACTS) {
   step(act, 'edit2-input', kind === 'fence'
     ? (!!s.src && s.src.text.includes(txtB(act) + '尾')
       && !s.src.text.includes('```尾') && !s.src.text.includes('$$尾'))
-    : ((s.bodyText || '').includes('尾')
-      || (kind === 'formula' && (s.src && s.src.text.includes('+1')))), s.bodyText);
-  // 提交：md 类回车整块提交（list 续项后空项提交、fence 空行提交）
-  if (kind === 'list') {
+    : s.panel
+      ? (s.panelVal || '').includes('尾')
+      : ((s.bodyText || '').includes('尾')
+        || (kind === 'formula' && (s.src && s.src.text.includes('+1')))), s.bodyText);
+  // 提交：md 类回车整块提交（list 续项后空项提交、fence 空行提交、
+  // 面板类回车提交面板）
+  if (s.panel) {
+    await page.keyboard.press('Enter');
+    s = await waitSnap(sel, (x) => !x.panel && !!x.render);
+  } else if (kind === 'list') {
     await page.keyboard.press('Enter'); await wait(320);
     await page.keyboard.press('Enter');
     s = await waitSnap(sel, (x) => !x.src && !!x.render);
@@ -448,9 +470,34 @@ for (const act of ACTS) {
   }
   s = await snap(sel);
   const inEdit3 = (kind === 'md' || kind === 'list' || kind === 'fence' || kind === 'formula')
-    ? (!!s.src && s.focusBtype === 'mdsrc') : s.focusInBody;
+    ? (!!s.src && s.focusBtype === 'mdsrc')
+    : kind === 'atom'
+      ? s.panel
+      : (s.panel || s.focusInBody);
   step(act, 'click-edit2', inEdit3, `focus=${s.focusBtype}/${s.focusBid} body=${s.bodyText}`);
   if (!inEdit3) continue;
+  if (s.panel) {
+    // 面板类多行：单行型（代码/公式）Shift+Enter 即提交，
+    // 多行 N/A；其余面板内 Shift+Enter 换行续打后回车提交
+    if (act === 'codeBlock' || act === 'formula' || act === 'code') {
+      await page.keyboard.press('Escape');
+      na(act, 'multi', '单行型面板');
+      continue;
+    }
+    await page.keyboard.press('End');
+    await page.keyboard.press('Shift+Enter');
+    await wait(320);
+    await page.keyboard.type(txtC(act));
+    await wait(280);
+    await page.keyboard.press('Enter');
+    s = await waitSnap(sel, (x) => !x.panel && !!x.render);
+    step(act, 'multi', !s.panel && (s.bodyText || '').includes(txtC(act))
+      && (s.bodyText || '').includes(txtA(act)), s.bodyText);
+    if (sel) {
+      step(act, 'render3', !!s.render, `render=${JSON.stringify(s.render)}`);
+    }
+    continue;
+  }
   if (kind === 'list') {
     await page.keyboard.press('End');
     await page.keyboard.press('Enter'); // 续项

@@ -38,6 +38,17 @@ const KEY_LEGACY: &str = "memos_json";
 
 fn request_promise(req: &IdbRequest) -> js_sys::Promise {
     let req = req.clone();
+    // 已完成请求先认账：批量发请求后逐个 await 时，后发
+    // 请求可能在挂处理器前已派发 success（WebKit 批量
+    // 派发实测：导入事务 16 请求挂死、Chromium 未复现，
+    // 2026-12-20 线 AW 实证）——事件只派发一次，迟挂
+    // 处理器永不触发。readyState=done 时直接取结果/错误。
+    if req.ready_state() == web_sys::IdbRequestReadyState::Done {
+        return match req.error() {
+            Ok(Some(err)) => js_sys::Promise::reject(&JsValue::from(err)),
+            _ => js_sys::Promise::resolve(&req.result().unwrap_or_default()),
+        };
+    }
     js_sys::Promise::new(&mut |resolve, reject| {
         let r1 = req.clone();
         let onsuccess = Closure::once_into_js(move |_: JsValue| {
@@ -76,13 +87,41 @@ async fn await_open_req(req: &IdbOpenDbRequest, what: &str) -> Result<JsValue, J
     let req_js: &IdbRequest = req.as_ref();
     let inner = request_promise(req_js);
     let what = what.to_string();
+    // 超时后迟到成功的连接必须关掉：竞速拒绝不取消底层
+    // 请求，迟到连接若泄漏不关，会永久堵住同库后续
+    // delete（等全部连接关闭）与排队其后的 open——
+    // WebKit 实测导入附件时 legacy-probe/delete/moment-web
+    // 连环超时后整会话写死（2026-12-20 线 AW 实证）。
+    let timed_out = std::rc::Rc::new(std::cell::Cell::new(false));
+    // 落定即清超时计时器：不清则每次成功开库 4s 后误报
+    // 一行 open timeout（2026-12-20 线 AW 实证：成功开库
+    // 与误报行同现，误导排查）。
+    let timer_id = std::rc::Rc::new(std::cell::Cell::new(0i32));
     let raced = js_sys::Promise::new(&mut |resolve, reject| {
+        let clear_timer = |id: &std::rc::Rc<std::cell::Cell<i32>>| {
+            if id.get() != 0 {
+                if let Some(w) = web_sys::window() {
+                    w.clear_timeout_with_handle(id.get());
+                }
+            }
+        };
         let r = resolve.clone();
+        let to_ok = timed_out.clone();
+        let tid_ok = timer_id.clone();
         let on_ok = Closure::once(move |v: JsValue| {
+            clear_timer(&tid_ok);
+            if to_ok.get() {
+                if let Ok(db) = v.clone().dyn_into::<IdbDatabase>() {
+                    db.close();
+                }
+                return;
+            }
             let _ = r.call1(&JsValue::UNDEFINED, &v);
         });
         let rj = reject.clone();
+        let tid_err = timer_id.clone();
         let on_err = Closure::once(move |v: JsValue| {
+            clear_timer(&tid_err);
             let _ = rj.call1(&JsValue::UNDEFINED, &v);
         });
         let _ = inner.then2(&on_ok, &on_err);
@@ -94,7 +133,9 @@ async fn await_open_req(req: &IdbOpenDbRequest, what: &str) -> Result<JsValue, J
         if let Some(w) = web_sys::window() {
             let rj2 = reject.clone();
             let what2 = what.clone();
+            let to2 = timed_out.clone();
             let on_timeout = Closure::once_into_js(move || {
+                to2.set(true);
                 crate::diag::log_warn(
                     "IDB",
                     &format!("open timeout what={what2} after {OPEN_TIMEOUT_MS}ms src=idb"),
@@ -104,10 +145,12 @@ async fn await_open_req(req: &IdbOpenDbRequest, what: &str) -> Result<JsValue, J
                     &JsValue::from_str("idb open timeout"),
                 );
             });
-            let _ = w.set_timeout_with_callback_and_timeout_and_arguments_0(
+            if let Ok(id) = w.set_timeout_with_callback_and_timeout_and_arguments_0(
                 on_timeout.unchecked_ref(),
                 OPEN_TIMEOUT_MS,
-            );
+            ) {
+                timer_id.set(id);
+            }
         }
     });
     // blocked = 另一连接持旧版本不放：即刻拒绝并记行，
@@ -160,6 +203,19 @@ async fn await_tx(tx: &IdbTransaction) -> Result<(), JsValue> {
     JsFuture::from(tx_promise(tx)).await.map(|_| ())
 }
 
+/// 请求批 + 事务完成同等：事务完成处理器须在 await 任一
+/// 请求前挂好——逐个 await 请求后才挂 tx 处理器时，
+/// WebKit 可在末请求 success 同批派发 tx complete，
+/// 迟挂处理器永不触发、整笔挂死（2026-12-20 线 AW
+/// 实证：导入事务 reqs 全过、tx 永不落定）。
+async fn await_reqs_tx(reqs: &[IdbRequest], tx: &IdbTransaction) -> Result<(), JsValue> {
+    let tx_done = tx_promise(tx);
+    for r in reqs {
+        await_req(r).await?;
+    }
+    JsFuture::from(tx_done).await.map(|_| ())
+}
+
 /// 本会话实际库名（改名搬运只跑一次）：搬运成功或无存量
 /// 用新名，搬运失败回退旧名、下次启动重试。
 static RESOLVED_NAME: std::sync::OnceLock<&'static str> = std::sync::OnceLock::new();
@@ -177,6 +233,26 @@ thread_local! {
     /// 叠加成数十秒（探针挂起注入实证）。失败后 30s 内
     /// 直接回错走既有降级面，冷却后允许重试自愈。
     static OPEN_FAIL_AT: std::cell::Cell<f64> = const { std::cell::Cell::new(0.0) };
+    /// 开库单飞（2026-12-20 线 AW 实证）：并发 open_db
+    /// 各自跑改名搬运，两路 probe/delete/open 同库排队
+    /// 互堵、超时后迟到连接泄漏堵死删除队列。单飞后
+    /// 后到者等首路落定再认 CONN/冷却账，不重复开库。
+    static OPENING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+async fn sleep_ms(ms: i32) {
+    let p = js_sys::Promise::new(&mut |resolve, _| {
+        if let Some(w) = web_sys::window() {
+            let cb = Closure::once_into_js(move || {
+                let _ = resolve.call0(&JsValue::UNDEFINED);
+            });
+            let _ = w.set_timeout_with_callback_and_timeout_and_arguments_0(
+                cb.unchecked_ref(),
+                ms,
+            );
+        }
+    });
+    let _ = JsFuture::from(p).await;
 }
 
 /// 旧库搬运已定案标记（localStorage）：定案后每启不再
@@ -198,6 +274,19 @@ fn mark_legacy_checked() {
 }
 
 async fn open_db() -> Result<IdbDatabase, JsValue> {
+    // 单飞等待：首路开库在途时轮询等其落定（开库各步
+    // 均有 4s 上限，等待有界；超界按冷却回错走降级）。
+    let mut waited = 0;
+    while OPENING.with(|c| c.get()) {
+        if let Some(db) = CONN.with(|c| c.borrow().clone()) {
+            return Ok(db);
+        }
+        if waited >= 20_000 {
+            return Err(JsValue::from_str("idb open cooldown"));
+        }
+        sleep_ms(50).await;
+        waited += 50;
+    }
     if let Some(db) = CONN.with(|c| c.borrow().clone()) {
         return Ok(db);
     }
@@ -205,6 +294,13 @@ async fn open_db() -> Result<IdbDatabase, JsValue> {
     if fail_at > 0.0 && js_sys::Date::now() - fail_at < 30_000.0 {
         return Err(JsValue::from_str("idb open cooldown"));
     }
+    OPENING.with(|c| c.set(true));
+    let result = open_db_once().await;
+    OPENING.with(|c| c.set(false));
+    result
+}
+
+async fn open_db_once() -> Result<IdbDatabase, JsValue> {
     let name = match RESOLVED_NAME.get() {
         Some(n) => *n,
         None => {
@@ -388,6 +484,53 @@ async fn open_named(name: &str) -> Result<IdbDatabase, JsValue> {
     req.set_onupgradeneeded(Some(onup.unchecked_ref()));
     let result = await_open_req(&req, name).await?;
     Ok(result.unchecked_into())
+}
+
+thread_local! {
+    /// 附件落盘形态（会话内探一次）：部分 WebKit 构建
+    /// IDB 不支持 Blob 值（put 报 UnknownError「Error
+    /// preparing Blob/File data」，2026-12-20 线 AW 实证
+    /// Playwright WebKit）；不支持时整会话改存 ArrayBuffer
+    /// 字节（读侧存量双读本就兼容），单事务原子性不变。
+    static BLOB_FORM_OK: std::cell::Cell<Option<bool>> = const { std::cell::Cell::new(None) };
+}
+
+async fn blob_form_ok(db: &IdbDatabase) -> bool {
+    if let Some(ok) = BLOB_FORM_OK.with(|c| c.get()) {
+        return ok;
+    }
+    let ok = async {
+        let (tx, stores) = tx_stores(db, &[ATT], IdbTransactionMode::Readwrite).ok()?;
+        let blob = web_sys::Blob::new().ok()?;
+        let req = stores[0]
+            .put_with_key(&blob, &JsValue::from_str("__blob_probe__"))
+            .ok()?;
+        let r = await_req(&req).await;
+        let _ = tx.abort();
+        Some(r.is_ok())
+    }
+    .await
+    .unwrap_or(false);
+    BLOB_FORM_OK.with(|c| c.set(Some(ok)));
+    if !ok {
+        crate::diag::log_warn(
+            "IDB",
+            "blob values unsupported, attachments stored as bytes src=idb",
+        );
+    }
+    ok
+}
+
+/// 附件落盘值：Blob 形态可用直交句柄；不可用转
+/// ArrayBuffer 字节（读侧双读兼容）。
+async fn att_value(db: &IdbDatabase, blob: &web_sys::Blob) -> JsValue {
+    if blob_form_ok(db).await {
+        return blob.clone().into();
+    }
+    match wasm_bindgen_futures::JsFuture::from(blob.array_buffer()).await {
+        Ok(buf) => buf,
+        Err(_) => blob.clone().into(),
+    }
 }
 
 fn store(db: &IdbDatabase, name: &str, mode: IdbTransactionMode) -> Result<IdbObjectStore, JsValue> {
@@ -626,10 +769,7 @@ async fn write_full(db: &IdbDatabase, backup: &BackupFile) -> Result<SaveStats, 
     reqs.push(kv.put_with_key(&JsValue::from_str(&meta), &JsValue::from_str(KEY_META))?);
     reqs.push(kv.put_with_key(&JsValue::from_str(&order_json), &JsValue::from_str(KEY_ORDER))?);
     reqs.push(kv.delete(&JsValue::from_str(KEY_LEGACY))?);
-    for r in &reqs {
-        await_req(r).await?;
-    }
-    await_tx(&tx).await?;
+    await_reqs_tx(&reqs, &tx).await?;
     envelope_cache_set(&meta, &order);
     Ok(SaveStats {
         upserts: backup.memos.len(),
@@ -703,10 +843,7 @@ pub async fn save_memo_delta(
         reqs.push(memos.delete(&JsValue::from_str(id))?);
         deletes = 1;
     }
-    for r in &reqs {
-        await_req(r).await?;
-    }
-    await_tx(&tx).await?;
+    await_reqs_tx(&reqs, &tx).await?;
     envelope_cache_set(meta, &order);
     let st = SaveStats {
         upserts,
@@ -759,8 +896,8 @@ async fn split_migrate(db: &IdbDatabase, split: &SplitBackup) -> Result<(), JsVa
         let _ = tx.abort();
         return Err(JsValue::from_str("split-migrate count mismatch"));
     }
-    await_req(&kv.delete(&JsValue::from_str(KEY_LEGACY))?).await?;
-    await_tx(&tx).await?;
+    let del_req = kv.delete(&JsValue::from_str(KEY_LEGACY))?;
+    await_reqs_tx(std::slice::from_ref(&del_req), &tx).await?;
     envelope_cache_set(&split.meta, &split.order);
     Ok(())
 }
@@ -871,6 +1008,10 @@ pub async fn save_all(
     })?;
     let order_json = serde_json::to_string(&split.order).unwrap_or_else(|_| "[]".to_string());
     let db = open_db().await?;
+    let mut att_vals: Vec<(String, JsValue)> = Vec::new();
+    for (id, blob) in attachments {
+        att_vals.push((id.clone(), att_value(&db, blob).await));
+    }
     let (tx, stores) = tx_stores(&db, &[KV, MEMOS, ATT], IdbTransactionMode::Readwrite)?;
     let (kv, memos, att) = (&stores[0], &stores[1], &stores[2]);
     let mut reqs = Vec::new();
@@ -885,13 +1026,10 @@ pub async fn save_all(
     reqs.push(att.clear()?);
     // 附件 Blob 本体直落（任务36）：单事务内任一 put
     // 失败（配额满）整笔回滚、导入前状态完好，不半截。
-    for (id, blob) in attachments {
-        reqs.push(att.put_with_key(blob, &JsValue::from_str(id))?);
+    for (id, val) in &att_vals {
+        reqs.push(att.put_with_key(val, &JsValue::from_str(id))?);
     }
-    for r in &reqs {
-        await_req(r).await?;
-    }
-    await_tx(&tx).await?;
+    await_reqs_tx(&reqs, &tx).await?;
     envelope_cache_set(&split.meta, &split.order);
     crate::diag::log(
         "IDB",
@@ -1022,17 +1160,18 @@ pub async fn replace_attachments(
     attachments: &std::collections::BTreeMap<String, web_sys::Blob>,
 ) -> Result<(), JsValue> {
     let db = open_db().await?;
+    let mut att_vals: Vec<(String, JsValue)> = Vec::new();
+    for (id, blob) in attachments {
+        att_vals.push((id.clone(), att_value(&db, blob).await));
+    }
     let (tx, stores) = tx_stores(&db, &[ATT], IdbTransactionMode::Readwrite)?;
     let att = &stores[0];
     let mut reqs = Vec::new();
     reqs.push(att.clear()?);
-    for (id, blob) in attachments {
-        reqs.push(att.put_with_key(blob, &JsValue::from_str(id))?);
+    for (id, val) in &att_vals {
+        reqs.push(att.put_with_key(val, &JsValue::from_str(id))?);
     }
-    for r in &reqs {
-        await_req(r).await?;
-    }
-    await_tx(&tx).await
+    await_reqs_tx(&reqs, &tx).await
 }
 
 /// 附件 Blob 本体回读（任务36）：新形态值即 Blob、
@@ -1104,10 +1243,10 @@ pub async fn put_attachment_blob(
     blob: &web_sys::Blob,
 ) -> Result<(), JsValue> {
     let db = open_db().await?;
+    let val = att_value(&db, blob).await;
     let (tx, stores) = tx_stores(&db, &[ATT], IdbTransactionMode::Readwrite)?;
-    let req = stores[0].put_with_key(blob, &JsValue::from_str(id))?;
-    await_req(&req).await?;
-    await_tx(&tx).await?;
+    let req = stores[0].put_with_key(&val, &JsValue::from_str(id))?;
+    await_reqs_tx(std::slice::from_ref(&req), &tx).await?;
     crate::diag::trace(
         "IDB",
         &format!("put_attachment {id} {}B", blob.size() as u64),
@@ -1128,10 +1267,7 @@ pub async fn delete_attachments(ids: &[String]) -> Result<(), JsValue> {
     for id in ids {
         reqs.push(att.delete(&JsValue::from_str(id))?);
     }
-    for r in &reqs {
-        await_req(r).await?;
-    }
-    await_tx(&tx).await?;
+    await_reqs_tx(&reqs, &tx).await?;
     crate::diag::trace("IDB", &format!("delete_attachments n={}", ids.len()));
     Ok(())
 }

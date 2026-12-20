@@ -33,7 +33,7 @@ js-sys = "0.3"
 web-sys = { version = "0.3", features = [
     "Window", "MediaQueryList", "Document", "Element", "HtmlElement", "HtmlInputElement",
     "HtmlAnchorElement", "File", "FileList", "Blob", "BlobPropertyBag", "Url",
-    "IdbFactory", "IdbDatabase", "IdbOpenDbRequest", "IdbRequest",
+    "IdbFactory", "IdbDatabase", "IdbOpenDbRequest", "IdbRequest", "IdbRequestReadyState",
     "IdbTransaction", "IdbObjectStore", "IdbTransactionMode", "Event", "HtmlImageElement",
     "DomStringList", "DomException", "Storage", "Navigator", "Clipboard", "Response",
     "Node", "Range", "Selection", "CssStyleDeclaration",

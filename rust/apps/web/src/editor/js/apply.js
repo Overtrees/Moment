@@ -397,7 +397,7 @@
       // 首字即切碎围栏（fix_md_p0_fence_hr_20261207）。
       // offset=usize::MAX（源码末尾口径）由 rangePoint
       // 越界钳到末文本节点尾，同旧行为。
-      const [pn, po] = rangePoint(el, offset);
+      const [pn, po] = rangePoint(el, offset, len > 0);
       if (pn.nodeType === 1) {
         mnNote('focus boundary bid=' + bid + ' off=' + offset);
       }
@@ -501,11 +501,14 @@
     const node = atomNodeOf(sp);
     if (node && ATOM_EDIT_TYPES.includes(node.type)) {
       e.preventDefault();
-      openAtomEditor(e);
       // mousedown 原生整选（user-select:all）须清掉，
       // 面板后不留选中文本（2026-12-13 用户实报形态）。
+      // 清选区须在开面板前：开面板已聚焦并全选文本框，
+      // 其后再 removeAllRanges 会连带杀掉文本框编辑选区
+      // （WebKit 实测光标钉 0、键入无响应，须再点框才活）。
       const sel = window.getSelection();
       if (sel) sel.removeAllRanges();
+      openAtomEditor(e);
       return;
     }
     const sel = window.getSelection();

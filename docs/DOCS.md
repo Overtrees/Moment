@@ -15,7 +15,7 @@
 
 - [`CONTEXT.md`](../CONTEXT.md) — 项目全景与现状一页纸：是什么、双端状态、地址与现行戳、文档缺口。【双端】
 - [`docs/WORKFLOW.md`](./WORKFLOW.md) — 全链路工作流交接手册：双机分工、日常定向与出包门分层、落码→传包→冒烟→取包→推送命令链、质量门、运维面与可复用链路（含 8.15 大批量任务多代理并行 + 动态补位批处理机制）。【双端 · iOS 主线】
-- [`DEVELOPMENT.md`](../DEVELOPMENT.md) — 工程红线全文：开发规范六条、数据与存储纪律、测试纪律、部署与推送纪律、多人/同步边界。**含「教训沉淀」章节（原《教训沉淀》独立文件已合并入本文，不再单列）**——已实证的坑（现象→根因→规矩）查该章节。【双端】
+- [`DEVELOPMENT.md`](../DEVELOPMENT.md) — 开发纪律正文与红线真源索引：六条红线正文在 CONTEXT.md、设计定案在 DESIGN.md、流程纪律在 docs/WORKFLOW.md，本册只作索引与开发纪律正文（数据与存储、测试、多人/同步边界）。**含「教训沉淀」章节（原《教训沉淀》独立文件已合并入本文，不再单列）**——已实证的坑（现象→根因→规矩）查该章节。【双端】
 - [`ARCHITECTURE.md`](../ARCHITECTURE.md) — Rust 版结构与流向：scheme-B 总体架构、运行单元、数据架构与模块接缝。【Web】
 - [`DESIGN.md`](../DESIGN.md) — 已定案 UI/UX 口径及出处：浮层、图标、编辑器、列表与图片、存储呈现。【双端 · 同规异法】
 - [`PLATFORM.md`](../PLATFORM.md) — 平台区分总则【双端治理】：议题先问三件事定同治/同规异法/分治，附现行 28 议题盘点表与文档标注规范。
@@ -106,13 +106,14 @@
 <<<<<<< HEAD
 <<<<<<< HEAD
 >>>>>>> fix/web-line-gap
-## 三、历史归档：docs/reports/（682 份）与 docs/archive/（319 份）
+<<<<<<< HEAD
+## 三、历史归档：docs/reports/（685 份）与 docs/archive/（319 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
 按文件名前缀分组。每组先给用途，组内逐份列文件名与一句话用途（= 各报告标题行原文，不再二次手写）。全量覆盖，不遗漏。报告结论状态随名录标注：被取代者标「→取代」指向承接报告，历史证据标「（历史证据）」（头注格式见 `DEVELOPMENT.md` 7.9）。
 
-### fix_* — 修复线（371 份）
+### fix_* — 修复线（372 份）
 
 单点缺陷或机制问题的定因、根治落码与防回归断言记录，是 reports 的主体。
 
@@ -360,6 +361,7 @@
 - `fix_probe_batch3_route.md` — probe_batch3 C-11/C-12 竞速修复（只动探针）（历史证据）
 - `fix_probe_expired7_20261211.md` — 探针过期/自坏 7 支改锁行为（体检修复线5，2026-12-11）（历史证据）
 - `fix_qq_music_cover_blur.md` — QQ 音乐封面糊根治（fix_qq_music_cover_blur）
+- `fix_quote_probe_drift_20261220.md` — 线 AW：引用探针契约漂移根治 + 同类面扫（2026-12-20）
 - `fix_recycle_card_20261207.md` — 回收页顶部概要卡形态修复（fix_recycle_card_20261207）
 - `fix_recycle_empty_grid_20261210.md` — Moment iOS 回收页空态双列（2026-12-10） →取代 `docs/reports/fix_subpage_rail_center_20261218.md`
 - `fix_recycle_footprint_20261203.md` — 回收页占用算入内容载荷（fix_recycle_footprint_content）
@@ -740,9 +742,9 @@ Diag 日志体系、打点与诊断页相关专项。
 - `diag_ios_editor_toolbar_dock_20261206.md` — 排查：iOS 原生编辑页工具栏 / 斜杠菜单位置异常（2026-12-06）
 - `diag_reachback_attribution.md` — Diag 回溯窗口异常定案（2026-11-28） →取代 `docs/reports/fix_diag_cap_2000.md`
 
-### 其他单件 / 小组（94 份）
+### 其他单件 / 小组（96 份）
 
-未入上列命名线的单件与小组（本组前缀实况：deploy 18、inline 11、verify 9、chore 3、eval 3、ci 2、ios 2、md 2、overhaul 2、pickup 2、probe 2、slash 2、subpages 2、align 1、atom 1、atomize 1、attach 1、block 1、bootok 1、deepdive 1、design 1、duo 1、editor 1、engineering-notes 1、export 1、gate 1、govern 1、harness 1、hybrid 1、infra 1、ios27 1、ipad 1、liney 1、list 1、measure 1、moment-visual-language 1、note 1、pdf 1、rename 1、scope 1、slim 1、spec 1、study 1、summary 1、table 1、triage 1、tune 1），各自主题见文件名与标题。
+未入上列命名线的单件与小组（本组前缀实况：deploy 18、inline 11、verify 9、chore 3、eval 3、ci 2、ios 2、md 2、overhaul 2、pickup 2、probe 2、redlines 2、slash 2、subpages 2、align 1、atom 1、atomize 1、attach 1、block 1、bootok 1、deepdive 1、design 1、duo 1、editor 1、engineering-notes 1、export 1、gate 1、govern 1、harness 1、hybrid 1、infra 1、ios27 1、ipad 1、liney 1、list 1、measure 1、moment-visual-language 1、note 1、pdf 1、rename 1、scope 1、slim 1、spec 1、study 1、summary 1、table 1、triage 1、tune 1），各自主题见文件名与标题。
 
 - `align_card_face_text_image_20261204.md` — 卡面截断口径对齐（align_card_face_text_image，2026-12-04）
 - `atom_fidelity_20261209.md` — 旧端保真改造（任务 32，2026-12-09）
@@ -816,6 +818,8 @@ Diag 日志体系、打点与诊断页相关专项。
 - `pickup_polish_spec_20261209.md` — 拾起手感打磨规格（任务34，iOS 已落地 / Web 供任务33）
 - `probe_drift_rootfix_20261206.md` — tree 探针「环境漂移」族逐件根治报告（2026-12-06）
 - `probe_reds_audit_20261208.md` — 存量探针红审计修复（2026-12-08）（历史证据）
+- `redlines_single_source_20261220.md` — 线 BC：红线六条单一真源与纪律真源分工（2026-12-20）
+- `redlines_six_replace_20261220.md` — 线 BB2：开发规范六条替换红线入册（2026-12-20）
 - `rename_to_moment.md` — 全仓 mynote → moment 重命名盘点与执行单（历史证据）
 - `scope_a2_flow_span.md` — A-2 流式跨栏批 范围核定（只读核定，不落码）（历史证据）
 - `slash_e2e_web_20261209.md` — 斜杠非卡片 20 项全链验证（任务19 Web路，2026-12-09）（历史证据）

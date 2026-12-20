@@ -124,28 +124,40 @@ async function construct(act) {
     await page.keyboard.type(MIX(act), slow ? { delay: (act === 'highlight' || act === 'code') ? 50 : 25 } : undefined);
   }
   await wait(300);
-  if (act === 'formula') {
-    await page.keyboard.press('Enter');
+  // 原子项（空段首插产原子+面板）：打字在面板内替换种子，
+  // 多行样本面板内 Shift+Enter 续行（单行型代码/公式除外），
+  // 回车提交面板。
+  if (act === 'quote' || act === 'callout' || act === 'mathBlock') {
+    await page.keyboard.press('Shift+Enter');
+    await wait(280);
+    await page.keyboard.type(act === 'mathBlock' ? 'y=x+1+2+3+4+5+6+7+8+9' : MIX2(act), { delay: 25 });
     await wait(280);
     await page.keyboard.press('Enter');
     await wait(450);
-  } else if (LIST.has(act) || FENCE.has(act)) {
+  } else if (act === 'codeBlock') {
+    await page.keyboard.type(` let secondLine${EN} = 2;`);
+    await wait(280);
+    await page.keyboard.press('Enter');
+    await wait(450);
+  } else if (act === 'formula') {
+    await page.keyboard.press('Enter');
+    await wait(450);
+  } else if (LIST.has(act)) {
     await page.keyboard.press('Enter');
     await wait(280);
-    await page.keyboard.type(act === 'codeBlock' ? `let secondLine${EN} = 2;`
-      : act === 'mathBlock' ? 'y=x+1+2+3+4+5+6+7+8+9' : MIX2(act));
+    await page.keyboard.type(MIX2(act));
     await wait(280);
     await page.keyboard.press('Enter');
     await wait(300);
     await page.keyboard.press('Enter');
     await wait(450);
-  } else if (act === 'quote' || act === 'callout' || act === 'paragraph'
+  } else if (act === 'paragraph'
     || act === 'bold' || act === 'italic' || act === 'highlight'
     || act === 'strikethrough' || act === 'code' || act === 'hashtag') {
-    if (act === 'quote' || act === 'callout' || act === 'paragraph') {
+    if (act === 'paragraph') {
       await page.keyboard.press('Shift+Enter');
       await wait(280);
-      await page.keyboard.type((act === 'paragraph' ? '' : '> ') + MIX2(act), { delay: 25 });
+      await page.keyboard.type(MIX2(act), { delay: 25 });
       await wait(280);
     }
     await page.keyboard.press('Enter');
@@ -170,15 +182,15 @@ await wait(500);
 
 const SEL = {
   heading1: '.editor-body h1', heading2: '.editor-body h2', heading3: '.editor-body h3',
-  quote: '.editor-body blockquote', todo: '.editor-body li.md-task',
+  quote: '.editor-body .mn-atom-quote', todo: '.editor-body li.md-task',
   divider: '.editor-body hr', bold: '.editor-body strong, .editor-body b',
   italic: '.editor-body em, .editor-body i', highlight: '.moment-highlight',
-  hashtag: '.editor-body .mn-tag-text', codeBlock: '.editor-body pre',
+  hashtag: '.editor-body .mn-tag-text', codeBlock: '.editor-body .mn-atom-code',
   bulletList: '.editor-body ul li', numberList: '.editor-body ol li',
-  callout: '.editor-body .callout', link: '.editor-body a:not(.link-card-block)',
+  callout: '.editor-body .mn-atom-callout', link: '.editor-body a:not(.link-card-block)',
   code: '.editor-body pre code, .editor-body code',
   strikethrough: '.editor-body del, .editor-body s',
-  formula: '.editor-body .math-inline', mathBlock: '.editor-body .math-block',
+  formula: '.editor-body .mn-atom-formula', mathBlock: '.editor-body .mn-atom-math',
   paragraph: '.editor-body .ed-line',
 };
 const CARDS = ['md-itc', 'md-itr', 'md-lc', 'md-lcerr', 'md-music', 'md-gal', 'md-att'];
@@ -305,11 +317,13 @@ async function editboxCheck(tag, sel, kind) {
   await page.mouse.click(box.x + dx, box.y + Math.max(4, box.height / 3));
   await wait(500);
   const s = await page.evaluate(() => {
-    const src = document.querySelector('.editor-body [data-btype="mdsrc"]');
+    // 原子项（quote）编辑态 = 子编辑面板，几何认面板框
+    const src = document.querySelector('.editor-body [data-btype="mdsrc"]')
+      || document.querySelector('.mn-atom-editor-wrap');
     if (!src) return null;
     const body = document.querySelector('.editor-body');
     const wide = body.classList.contains('is-flow-columns') || body.classList.contains('is-independent-scroll');
-    const col = wide ? src.closest('.editor-column') : body;
+    const col = (wide ? src.closest('.editor-column') : null) || body;
     const r = src.getBoundingClientRect();
     const cr = col.getBoundingClientRect();
     return { x: Math.round(r.x), right: Math.round(r.right), w: Math.round(r.width),
@@ -328,7 +342,11 @@ async function editboxCheck(tag, sel, kind) {
   }
   if (kind === 'todo') {
     const rw = matrix[matrix.length - 1].todoGeo?.rowW || 0;
-    chk.ok(`${tag} editbox-todo 整宽(=渲染行宽)`, Math.abs(s.w - rw) <= 2, JSON.stringify({ ...s, renderW: rw }));
+    // 整宽行为：编辑框占满列宽（不收至文本宽）、与渲染
+    // 行宽同量级（渲染行可因长文溢出 measure 封顶，
+    // 区间判据不锁逐像素相等）
+    chk.ok(`${tag} editbox-todo 整宽(≈渲染行宽)`,
+      s.w >= s.colW * 0.85 && Math.abs(s.w - rw) <= 48, JSON.stringify({ ...s, renderW: rw }));
   }
   if (kind === 'heading1') {
     const renderFs = await page.evaluate(() => {

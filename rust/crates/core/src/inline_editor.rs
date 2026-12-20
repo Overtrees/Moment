@@ -165,21 +165,11 @@ fn literal_wraps(node: &Node, text: &str) -> (String, String) {
         close.insert_str(0, "~~");
     }
     if mark_of(node, "code") {
-        // 文本含反引号时升级双反引号定界，首尾贴反引号/空格时
-        // 内衬一个空格（CommonMark 口径），保证字面可往返辨认。
-        if text.contains('`') {
-            let pad = text.starts_with(['`', ' ']) || text.ends_with(['`', ' ']);
-            if pad {
-                open.push_str("`` ");
-                close.insert_str(0, " ``");
-            } else {
-                open.push_str("``");
-                close.insert_str(0, "``");
-            }
-        } else {
-            open.push('`');
-            close.insert(0, '`');
-        }
+        // 定界串长认文本内最长反引号串+1（code_span_wraps
+        // 单源，导出包裹同口径），保证字面可往返辨认。
+        let (o, c) = crate::export_text::code_span_wraps(text);
+        open.push_str(&o);
+        close.insert_str(0, &c);
     }
     (open, close)
 }
@@ -328,17 +318,36 @@ fn emit_painted(lit: &str) -> String {
 
 /// 涂装定界符表：(开定界, 闭定界, 开标签, 闭标签,
 /// 内层是否再派生)。顺序即优先级（*** 先于 ** 先于
-/// *）；`` 双反引号为含反引号代码的字面形
-/// （literal_wraps 同口径），内层不派生。
+/// *）。代码跨度不在表内：定界串长随内容最长反引号
+/// 串变长（code_span_wraps 同口径），走变长串扫描。
 const PAINT_WRAPS: &[(&str, &str, &str, &str, bool)] = &[
     ("***", "***", "<strong><em>", "</em></strong>", true),
     ("**", "**", "<strong>", "</strong>", true),
     ("~~", "~~", "<s>", "</s>", true),
     ("==", "==", "<mark class=\"moment-highlight\">", "</mark>", true),
-    ("``", "``", "<code>", "</code>", false),
-    ("`", "`", "<code>", "</code>", false),
     ("*", "*", "<em>", "</em>", true),
 ];
+
+/// 代码跨度闭串定位：开串长 n，闭串认同长反引号串
+/// （异长串为内文，与 preview::try_code_span 同口径）。
+fn find_code_span_close(chars: &[char], from: usize, n: usize) -> Option<usize> {
+    let mut k = from;
+    while k < chars.len() {
+        if chars[k] == '`' {
+            let mut e = k;
+            while e < chars.len() && chars[e] == '`' {
+                e += 1;
+            }
+            if e - k == n && k > from {
+                return Some(k);
+            }
+            k = e;
+        } else {
+            k += 1;
+        }
+    }
+    None
+}
 
 fn starts_with_at(chars: &[char], at: usize, pat: &str) -> bool {
     let p: Vec<char> = pat.chars().collect();
@@ -370,6 +379,36 @@ fn emit_painted_range(chars: &[char], out: &mut String, after_el: &mut bool) {
     let mut i = 0usize;
     let mut plain_start = 0usize;
     while i < chars.len() {
+        // 代码跨度：变长反引号串定界（开串 n、闭串同长），
+        // 内层字面不派生、空格衬剥除同旧口径。
+        if chars[i] == '`' {
+            let mut open_end = i;
+            while open_end < chars.len() && chars[open_end] == '`' {
+                open_end += 1;
+            }
+            let n = open_end - i;
+            if let Some(end) = find_code_span_close(chars, open_end, n) {
+                push_painted_text(out, &chars[plain_start..i], after_el);
+                out.push_str("<code>");
+                *after_el = false;
+                let inner = &chars[open_end..end];
+                let inner = if inner.len() >= 2
+                    && inner[0] == ' '
+                    && inner[inner.len() - 1] == ' '
+                    && inner.iter().any(|c| *c == '`')
+                {
+                    &inner[1..inner.len() - 1]
+                } else {
+                    inner
+                };
+                push_escaped_chars(out, inner);
+                out.push_str("</code>");
+                *after_el = true;
+                i = end + n;
+                plain_start = i;
+                continue;
+            }
+        }
         // 标记族定界命中：内层非空且首尾非空白才成形
         // （** 粗 ** 一类内侧带空白的字面不渲染，与
         // 斜杠包裹选区收缩口径同源）；代码内层可带

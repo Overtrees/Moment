@@ -24,9 +24,8 @@ const SPEC = {
   heading2: ['.editor-body h2', ['Enter'], { fontSize: '21px', fontWeight: '700' }],
   heading3: ['.editor-body h3', ['Enter'], { fontSize: '18px', fontWeight: '700' }],
   paragraph: [null, ['Enter'], {}],
-  quote: ['.editor-body blockquote', ['Enter'],
-    { fontSize: '15px', color: 'rgb(26, 26, 26)',
-      paddingTop: '12px', paddingLeft: '34px', borderRadius: '18px' }],
+  quote: ['.editor-body .mn-atom-quote', ['Enter'],
+    { fontSize: '15px', color: 'rgb(26, 26, 26)', borderRadius: '12px' }],
   todo: ['.editor-body li', ['Enter', 'Enter'], {}],
   divider: ['.editor-body hr', [], {}],
   bold: ['.editor-body strong', ['Enter'], { fontWeight: '700' }],
@@ -36,18 +35,17 @@ const SPEC = {
   // 须为 mn-tag-text 蓝字（--glass-label-accent #005bbb），
   // 与手输 #标签 同色；旧探针 selector=null 只查落字漏检黑字。
   hashtag: ['.editor-body .mn-tag-text', ['Enter'], { color: 'rgb(0, 91, 187)' }],
-  codeBlock: ['.editor-body pre', ['Enter', 'Enter'],
-    { fontSize: '13px', paddingTop: '12px',
-      paddingLeft: '14px', borderRadius: '18px' }],
+  codeBlock: ['.editor-body .mn-atom-code', ['Enter'],
+    { fontSize: '13px', borderRadius: '8px' }],
   bulletList: ['.editor-body ul li', ['Enter', 'Enter'], {}],
   numberList: ['.editor-body ol li', ['Enter', 'Enter'], {}],
-  callout: ['.editor-body .callout', ['Enter'],
-    { fontSize: '14px', paddingTop: '12px', paddingLeft: '14px', borderRadius: '18px' }],
+  callout: ['.editor-body .mn-atom-callout', ['Enter'],
+    { fontSize: '14px', borderRadius: '12px' }],
   link: ['.editor-body a', [], {}],
   code: ['.editor-body code', ['Enter'], {}],
   strikethrough: ['.editor-body del', ['Enter'], { textDecorationLine: 'line-through' }],
-  formula: ['.editor-body .math-inline, .editor-body .math-block', ['Enter', 'Enter'], {}],
-  mathBlock: ['.editor-body .math-block, .editor-body .katex-display', ['Enter', 'Enter'], {}],
+  formula: ['.editor-body .mn-atom-formula', ['Enter'], {}],
+  mathBlock: ['.editor-body .mn-atom-math', ['Enter'], {}],
 };
 const ACTS = process.env.ACTS ? process.env.ACTS.split(',') : [...Object.keys(SPEC).filter((a) => a !== 'link'), 'link'];
 const FIXTURE = ACTS.map((a) => ({
@@ -79,7 +77,8 @@ ok('夹具导入成功', true);
 
 const measure = (sel) => page.evaluate((s) => {
   const el = s ? document.querySelector(s) : null;
-  const src = document.querySelector('.editor-body [data-btype="mdsrc"]');
+  const src = document.querySelector('.editor-body [data-btype="mdsrc"]')
+    || document.querySelector('.mn-atom-editor');
   const body = document.querySelector('.editor-body');
   const pick = (e) => {
     if (!e) return null;
@@ -142,7 +141,17 @@ for (const act of ACTS) {
     await page.waitForTimeout(500);
   }
   const mEdit = await measure(sel);
-  if (['heading1','heading2','heading3','quote'].includes(act)) {
+  if (['quote','callout','codeBlock','formula','mathBlock'].includes(act)) {
+    // 原子项编辑态 = 子编辑面板：面板文本框可见且载打字内容
+    const pv = await page.evaluate(() => {
+      const ta = document.querySelector('.mn-atom-editor');
+      return ta ? { val: ta.value, fontSize: getComputedStyle(ta).fontSize } : null;
+    });
+    ok(act + ' 编辑态面板载文可见',
+      !!pv && pv.val.includes(act === 'formula' || act === 'mathBlock' ? 'E=mc^2' : '样式文') && pv.fontSize !== '0px',
+      JSON.stringify(pv));
+  }
+  if (['heading1','heading2','heading3'].includes(act)) {
     const vis = await page.evaluate(() => {
       const el = document.querySelector('.editor-body [data-btype="mdsrc"]');
       if (!el) return null;
@@ -160,10 +169,16 @@ for (const act of ACTS) {
       !!vis && vis.length > 0 && vis.every((v) => v.fontSize !== '0px'),
       JSON.stringify(vis));
   }
-  if (['bulletList','numberList','callout'].includes(act)) {
+  if (['bulletList','numberList'].includes(act)) {
     ok(act + ' 种子打字替换（无种子残留）',
-      !(mEdit.bodyText || '').includes('列表项') && !(mEdit.bodyText || '').includes('提示内容'),
+      !(mEdit.bodyText || '').includes('列表项'),
       mEdit.bodyText);
+  }
+  if (act === 'callout') {
+    // 原子编辑期面文仍显种子，种子替换认面板值
+    const pv = await page.evaluate(() => document.querySelector('.mn-atom-editor')?.value ?? '');
+    ok('callout 种子打字替换（面板无种子残留）',
+      pv.includes('样式文') && !pv.includes('提示内容'), pv);
   }
   if (act === 'divider') {
     const bg = await page.evaluate(() => {

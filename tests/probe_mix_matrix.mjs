@@ -368,16 +368,23 @@ for (const c of cases) {
       await finish(c.id);
       }
     }
-    const aS2 = await surf(c.a, markerFor(c.a, 'a'));
     // 点 B 输入可能把标记词劈开（行内标记中段落光标打
     // 续）或替换种子（原子子编辑）：面在场判据回退认
-    // 输入字同面，不以标记词连贯为样式存活条件。
+    // 输入字同面，不以标记词连贯为样式存活条件。B 为
+    // 普通文本且落 A 面内时，点 B 开的是 A 面子编辑、
+    // 打字整面替换 A 内容——A 面同回退认输入字。
+    const probeCh = ['formula', 'mathBlock', 'codeBlock', 'table'].includes(c.b) ? 'z' : '续';
+    const aS2 = await surf(c.a, markerFor(c.a, 'a')) || await surf(c.a, probeCh);
     const bS2 = await surf(c.b, markerFor(c.b, 'b'))
-      || await surf(c.b, ['formula', 'mathBlock', 'codeBlock', 'table'].includes(c.b) ? 'z' : '续');
+      || await surf(c.b, probeCh);
     detail.bothAfter = !!(aS2 && bS2);
     detail.body2 = (await bodyText()).slice(0, 140);
     if (aS && !aS2 && c.a !== 'text') flags.push('样式丢A2');
-    if (bS && !bS2 && c.b !== 'text') flags.push('样式丢B2');
+    // hashtag 面文含 # 本体：子编辑整面替换打字即用户
+    // 删 # 退签，面消失属编辑语义、非渲染丢——输入字
+    // 落正文即算面编辑成立，不判 B2。
+    const hashtagEdited = c.b === 'hashtag' && detail.body2.includes(probeCh);
+    if (bS && !bS2 && c.b !== 'text' && !hashtagEdited) flags.push('样式丢B2');
   } catch (e) {
     flags.push('探针异常');
     detail.note = String(e).slice(0, 140);

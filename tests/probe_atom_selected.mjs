@@ -25,7 +25,7 @@ const FIXTURE = CASES.map((c) => ({
   id: 'as-' + c, title: 'as-' + c, pinned: false, createdAt: TS, updatedAt: TS,
   doc: c === 'realslash' ? [para('as-realslash-p', [{ text: '红顶你顶哦' }]),
       para('as-realslash-tail', [{ text: '' }])]
-    : c === 'blocksrc' ? [para('as-blocksrc-p', [{ text: '' }]),
+    : c === 'blocksrc' ? [para('as-blocksrc-p', [{ text: '> 同文测' }]),
       para('as-blocksrc-tail', [{ text: '' }])]
     : c === 'multi' ? [para('as-multi-p', [
     { text: '红顶你顶哦' },
@@ -66,7 +66,7 @@ async function finish(id) {
 async function openCase(c) {
   const id = 'as-' + c;
   await page.goto(base + '?open=' + id, { waitUntil: 'domcontentloaded' });
-  await page.waitForSelector(`[data-bid="${id}-p"]`, { timeout: 20000 });
+  await page.waitForSelector(`[data-bid="${id}-p"], .md-hit[data-bids="${id}-p"]`, { timeout: 20000 });
   await page.waitForFunction(() => !document.querySelector('#mn-splash'), null, { timeout: 20000 });
   await wait(300);
   return id;
@@ -242,20 +242,13 @@ chk.ok('夹具导入', true);
   }
   await page.screenshot({ path: `${SHOTDIR}/realslash-tap-panel.png` });
 }
-// blocksrc：块级 MD 骨架（空段斜杠引用）渲染态单击进
-// 源码双态、不开原子面板——应然分流（面板只属行内
-// 原子，iOS atomEditPanel 同口径；生产 e2e 三面实为
-// 块级骨架/源码内嵌标记，非同行原子）。
+// blocksrc：块级 MD 骨架引用渲染态单击进源码双态、
+// 不开原子面板——应然分流（面板只属行内原子，iOS
+// atomEditPanel 同口径）。骨架入口认导入 MD 引用段
+// （空段斜杠引用自 2026-12-14 起落行内原子、不再产
+// 块级骨架，旧驱动随机制退役）。
 {
   const id = await openCase('blocksrc');
-  await page.click(`[data-bid="${id}-p"]`);
-  await wait(250);
-  await page.keyboard.type('/');
-  await wait(350);
-  await page.click('#slash-panel .slash-row[data-act="quote"]');
-  await wait(550);
-  await page.keyboard.type('同文测');
-  await page.mouse.click(60, 760);
   await wait(700);
   const rendered = await page.evaluate(() => ({
     mdhit: [...document.querySelectorAll('.editor-body .md-hit')].map((e) => e.textContent),
