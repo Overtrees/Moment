@@ -1054,7 +1054,8 @@ fi
 # GL80-6 卡片标签 chip 恢复 parity（用户 2026-12-10 纠正：标签也要恢复、
 # 不是上玻璃）：方卡两枚+行卡一枚恒 glassTag（control 罩层合成+描边、
 # systemGlass:false），负对照 glassControl pill 零残留。
-if census @+ =3F '.glassTag(radius: Radius.pill)' @f './*.swift' @. \
+# 线 BT 导出徽章（主面板+多选）退反色块改 glassTag 控件面，消费 3→5（真实消费变化）。
+if census @+ =5F '.glassTag(radius: Radius.pill)' @f './*.swift' @. \
    && census @f MomentHomeGrid.swift '.glassControl(radius: Radius.pill)' AF \
    && census @f "$TOKENS" 'func glassTag(radius: CGFloat)' PF 'systemGlass: false' PF; then
   ok "GL80-6 卡片标签 chip parity 合成不上系统玻璃"

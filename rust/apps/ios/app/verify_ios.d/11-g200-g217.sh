@@ -9667,7 +9667,6 @@ need("BA-7 fit-detent", ".height(detentH)" in panel
      and "contentH + 68" in panel)
 need("BA-8 badge-glass", ".glassTag(radius: Radius.pill)" in panel.split("func exportChoice")[1].split("RowPressStyle")[0]
      and "foregroundStyle(T.bg)" not in panel
-     and "in: RoundedRectangle(\n                            cornerRadius: Radius.pill)" in panel
      and "T.accent" not in panel.split("func exportChoice")[1].split("RowPressStyle")[0])
 need("BA-9 detail-main-glyph-muted", "foregroundStyle(T.textMain)" in panel.split("func exportChoice")[1]
      and "foregroundStyle(T.glassLabel)" in panel.split("func exportChoice")[1]
