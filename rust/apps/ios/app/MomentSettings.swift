@@ -421,8 +421,7 @@ struct SettingsView: View {
             switch SimScene.current {
             case "recycle", "recycle-select", "recycle-confirm": route = .recycle
             case "settings-permissions": route = .permissions
-            case "settings-backup", "settings-backup-export",
-                 "settings-backup-export-dark": route = .backup
+            case "settings-backup", "settings-backup-export", "settings-backup-export-dark": route = .backup
             case "kb-corner2-weather",
                  "kb-corner2-weather-dark",
                  "kb-corner2-weather-off": route = .weather
@@ -432,6 +431,7 @@ struct SettingsView: View {
                  "subpage-advanced": route = .advanced
             case "subpage-backup": route = .backup
             case "subpage-bridge": route = .advanced
+            case "readme-gestures": route = .gestures
             default: break
             }
         }

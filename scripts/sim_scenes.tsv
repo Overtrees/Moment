@@ -120,8 +120,8 @@ first-line-enter	iphone	0	600	rust/apps/ios/app/MomentDrag;rust/apps/ios/app/Mom
 export-progress	iphone	0	240	rust/apps/ios/app/MomentSimScenes;rust/apps/ios/app/MomentDiag;rust/apps/web/lang	-	screenshot	NL
 export-progress-done	iphone	0	240	rust/apps/ios/app/MomentSimScenes;rust/apps/ios/app/MomentDiag;rust/apps/web/lang	-	screenshot	NL
 next-picker	iphone	0	600	rust/apps/ios/app/MomentEditor;rust/apps/ios/app/MomentSimNext	-	done	L2
-readme-export-md-dark	iphone	0	240	rust/apps/ios/app/MomentSimScenes;rust/apps/ios/app/MomentSimCaretEnter;rust/apps/ios/app/MomentExportPanel	-	screenshot	NL
-readme-export-md-light	iphone	0	240	rust/apps/ios/app/MomentSimScenes;rust/apps/ios/app/MomentSimCaretEnter;rust/apps/ios/app/MomentExportPanel	-	screenshot	NL
+readme-music	iphone	0	240	rust/apps/ios/app/MomentSimScenes;rust/apps/ios/app/MomentLibrarySeed;rust/apps/ios/app/MomentCardBlockView	-	screenshot	NL
+readme-gestures	iphone	0	240	rust/apps/ios/app/MomentSimScenes;rust/apps/ios/app/MomentSettings;rust/apps/ios/app/MomentSettingsGestures	-	screenshot	NL
 readme-home-dark	iphone	0	240	rust/apps/ios/app/MomentSimScenes;rust/apps/ios/app/MomentTokens	-	screenshot	NL
 readme-studio	iphone	0	240	rust/apps/ios/app/MomentSimScenes;rust/apps/ios/app/MomentLibrarySeed	-	screenshot	NL
 recycle-confirm	iphone	1	120	rust/apps/ios/app/MomentRecycleBin;rust/apps/ios/app/MomentSettingsBackup	-	done	L1

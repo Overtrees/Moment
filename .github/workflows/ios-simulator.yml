@@ -2322,6 +2322,9 @@ jobs:
               relaunch "$udid" home-search-hit;  shot "$udid" sim-iphone-portrait-search-hit.png
               relaunch "$udid" home-search-empty; shot "$udid" sim-iphone-portrait-search-empty.png
               relaunch "$udid" readme-home-dark; shot "$udid" sim-iphone-portrait-home-dark.png
+              relaunch "$udid" home; shot "$udid" sim-iphone-portrait-home.png
+              relaunch "$udid" readme-gestures; shot "$udid" sim-iphone-portrait-gestures.png
+              relaunch "$udid" readme-music; shot "$udid" sim-iphone-portrait-editor-music.png
               relaunch "$udid" readme-studio; shot "$udid" sim-iphone-portrait-editor-studio.png
               if relaunch_subpage "$udid" subpage-settings column; then
               shot "$udid" sim-iphone-portrait-subpage-settings.png
@@ -2374,6 +2377,8 @@ jobs:
               if orient_retry "$udid" portrait; then
               relaunch "$udid" home; shot "$udid" sim-ipad-portrait-home.png
               relaunch "$udid" readme-home-dark; shot "$udid" sim-ipad-portrait-home-dark.png
+              relaunch "$udid" readme-gestures; shot "$udid" sim-ipad-portrait-gestures.png
+              relaunch "$udid" readme-music; shot "$udid" sim-ipad-portrait-editor-music.png
               relaunch "$udid" readme-studio; shot "$udid" sim-ipad-portrait-editor-studio.png
               relaunch "$udid" home-search-hit; shot "$udid" sim-ipad-portrait-search-hit.png
               relaunch "$udid" home-grid-cols; shot "$udid" sim-ipad-portrait-home-grid.png
@@ -2477,6 +2482,8 @@ jobs:
               fi
               "$PYBIN" scripts/rail_center_scan.py sim-duo-unfolded-land-home-grid.png unfolded-land || { echo "RAIL-CENTER DUO-UNFOLDED-LAND FAIL"; exit 1; }
               relaunch "$udid" home; shot "$udid" sim-duo-unfolded-land-home.png 3
+              relaunch "$udid" readme-gestures; shot "$udid" sim-duo-unfolded-land-gestures.png 3
+              relaunch "$udid" readme-music; shot "$udid" sim-duo-unfolded-land-editor-music.png 3
               relaunch "$udid" readme-studio; shot "$udid" sim-duo-unfolded-land-editor-studio.png 3
               cp "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Documents/audit-md-readme-studio.txt" audit-md-readme-studio-land.txt 2>/dev/null || true
               if relaunch_subpage "$udid" subpage-settings rail; then
