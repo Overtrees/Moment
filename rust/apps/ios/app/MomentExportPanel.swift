@@ -238,11 +238,11 @@ extension EditorView {
                     .frame(width: f34, height: f34)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(label)
-                        .font(FontFactory.font(size: fontSize,
+                        .font(FontFactory.font(size: f14,
                                       weight: .bold))
                         .foregroundStyle(T.textMain)
                     Text(detail)
-                        .font(FontFactory.font(size: fonts.detail, weight: .regular))
+                        .font(FontFactory.font(size: f11, weight: .regular))
                         .foregroundStyle(T.textMain)
                 }
                 Spacer()
