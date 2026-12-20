@@ -110,6 +110,27 @@ extension ListView {
             visit(win)
             return best
         }
+        // 回顶兜底（2026-12-21 定因）：竖屏
+        // List 懒实例化下固定偏移 360 使首行
+        // 出可视窗、细胞未实例化无帧（portrait
+        // 景 phase1 missing target1 实证：txt
+        // 全集在位、fkeys 唯缺 sim-many-0）。
+        // 靶帧缺失时回顶让首行实例化，发布门
+        // 再按实测帧全可见落位。
+        func scrollGridTop() {
+            if let sv = largestGridScrollView() {
+                sv.setContentOffset(
+                    sv.contentOffset,
+                    animated: false)
+                sv.setContentOffset(
+                    CGPoint(
+                        x: 0,
+                        y: -sv
+                            .adjustedContentInset
+                            .top),
+                    animated: false)
+            }
+        }
         func scrollGridHome() {
             // 先以当前偏移落定杀惯性（减速中直
             // 接改偏移会保留速度、停设后偏移
@@ -405,6 +426,16 @@ extension ListView {
                     // 由阶段 4 承担，同阶段 2 口径）。
                     if multiSelect.active {
                         exitMultiSelect()
+                    }
+                    // 首行帧缺失回顶兜底（见
+                    // scrollGridTop 定因）：靶帧与
+                    // 末知帧双缺时回顶实例化首行，
+                    // 发布门按新帧落位。
+                    if rowFrameStore
+                        .frames[targetId()] == nil,
+                       lastKnown[targetId()]
+                           == nil {
+                        scrollGridTop()
                     }
                     // 回弹逐试账（线 V 判别轮修）：
                     // 一次 axis=1 拖拽至其 settled
