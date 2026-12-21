@@ -23,7 +23,12 @@ async function measure(w, h, label) {
     const cr = c.getBoundingClientRect();
     const cards = [...document.querySelectorAll('.container .swipe-wrapper, .container .img-card')].map((el) => {
       const r = el.getBoundingClientRect();
-      return { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), t: el.textContent.slice(0, 8) };
+      return { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height), t: el.textContent.slice(0, 8) };
+    });
+    const headers = [...document.querySelectorAll('.container .section-header')].map((el) => {
+      const r = el.getBoundingClientRect();
+      const overlapsCard = cards.some((c) => r.top < c.y + c.h && c.y < r.bottom);
+      return { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height), overlapsCard, t: el.textContent.trim() };
     });
     const trig = document.querySelector('.glass-search-trigger');
     const tr = trig ? trig.getBoundingClientRect() : null;
@@ -31,6 +36,7 @@ async function measure(w, h, label) {
     const tcs = title ? getComputedStyle(title) : null;
     return {
       container: { x: Math.round(cr.left), right: Math.round(cr.right), w: Math.round(cr.width), cols: cs.gridTemplateColumns, display: cs.display },
+      headers,
       cards,
       trigger: tr ? { x: Math.round(tr.left), right: Math.round(tr.right) } : null,
       titlePadL: tcs ? tcs.paddingLeft : null,

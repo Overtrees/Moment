@@ -2196,18 +2196,21 @@ _main = read("src/main.rs")
 if "matchMedia('(orientation: landscape) and (max-height: 560px) and (pointer: coarse)')" not in _main \
         or _main.count("--search-kb") != 3:
     bad("键盘高监听未守卫于横屏媒体")
-# 线 CW 首页网格连续流：网格形态不折叠（折叠只在
-# 列表形态）、组标题一列标签格跨组连续流排、页眉
-# 铬面 +36 同轴；负对照：标题全跨回潮/网格折叠
-# 回潮/页眉贴边框缘任一即红。
+# 线 CW 首页网格分组整行：网格形态不折叠（折叠只在
+# 列表形态）、组标题整行全跨独占一行、组内卡片
+# 多列流排、页眉铬面 +36 同轴；负对照：标题入格
+# 与卡同排/网格折叠回潮/页眉贴边框缘任一即红。
 for frag in ("fn spawn_grid_mode_listener",
              "matchMedia('(min-width: 600px), (orientation: landscape) and (max-height: 560px)')",
              "let collapsed = total > 2 && !is_expanded && !*grid_mode.read();",
              "grid mode="):
     if frag not in _main:
         bad("线 CW 网格形态折叠整替缺失: %s" % frag)
-if ".container .section-header {\n        display: block;\n        grid-column: 1 / -1;" in _base:
-    bad("线 CW 组标题全跨回潮（须一列标签格连续流排）")
+if ".container .section-header {" not in _base \
+        or "grid-column: 1 / -1;" not in _base.split(".container .section-header {", 1)[1].split("}", 1)[0]:
+    bad("线 CW 组标题未整行全跨（须独占一行）")
+if "一列标签格" in _base or "跨组连续流排" in _base:
+    bad("线 CW 组标题入格旧形态残留")
 for frag in ("padding-left: calc((100vw - var(--grid-cap)) / 2 + 36px);",
              "right: calc((100vw - var(--grid-cap)) / 2 + 36px + var(--rail-safe-right, 0px));",
              "padding-left: max(20px, calc((100vw - var(--grid-cap)) / 2 + 36px));"):

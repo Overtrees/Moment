@@ -525,17 +525,20 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
     .container .list-group > div { min-width: 0; }
     .container > div:not(.empty-state) { display: contents; }
     .container .section-header {
-        /* 线 CW 整替：组标题由全跨行改为一列标签格
-           （底对齐小标签），卡片跨组连续流排填满
-           行——全跨标题使单卡组逐组强制换行，宽屏
-           网格退化单列左置、右侧大面积空置。标签
-           格保留分组信息（日期标签先于其卡片），
-           空状态仍全跨。列表形态（本媒体外）标题
-           口径逐值不变。 */
+        /* 线 CW 复测整替：分组标题恢复整行占位
+           （grid-column 全跨、独占一行），卡片只在
+           本组内多列流排；宽屏单列左置的根治点是
+           网格形态不折叠（main.rs grid_mode），不再
+           以标题入格换连续流排——标题落空缺格位与
+           卡片同排会破坏分组层级。标题行距恢复
+           原口径：行距 14 + 顶距 8 分隔上一组，
+           底负距 −6 合成距首卡 8。空状态仍全跨；
+           列表形态（本媒体外）标题口径逐值不变。 */
         display: block;
+        grid-column: 1 / -1;
         align-self: end;
-        padding: 0 2px 10px;
-        margin: 0;
+        padding: 8px 2px 0;
+        margin-bottom: -6px;
         font-size: var(--font-13);
         line-height: 1.25;
         font-weight: var(--font-weight-bold);
