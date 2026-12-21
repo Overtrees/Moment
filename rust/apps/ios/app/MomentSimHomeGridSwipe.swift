@@ -118,14 +118,13 @@ extension ListView {
         // 靶帧缺失时回顶让首行实例化，发布门
         // 再按实测帧全可见落位。
         // 首行帧缺失回顶兜底（见 scrollGridTop
-        // 定因）：阶段 1/2 靶同为首行，活帧缺
-        // 失即回顶实例化（末知帧在偏移回 360
-        // 后被邻卡覆盖、陈旧兜底挡发布，阶段
-        // 2 missing target1 实证 50693337650），
-        // 发布门按新活帧落位。
+        // 定因）：阶段 1/2 靶同为首行，未发布
+        // 前逐轮钉顶（List 锚定会在回顶后把偏
+        // 移拉回 360、首行帧闪烁致发布稳定计
+        // 数恒清零，50697183965 实证），发布
+        // 门按钉顶活帧落位。
         func topScrollFallback() {
-            if rowFrameStore
-                .frames[targetId()] == nil {
+            if !published {
                 scrollGridTop()
             }
         }
