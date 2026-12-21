@@ -462,7 +462,10 @@ jobs:
               for i in $(seq 1 60); do grep -a -q "rottap $n " "$f" 2>/dev/null && break; grep -a -q '^DONE' "$f" 2>/dev/null && break; sleep 2; done
               cat "$f" || true
               local line TX TY WW WH
-              line=$(grep -a -m 1 "rottap $n " "$f" || true)
+              # 认末行新鲜坐标（线 CS-① hold2 根治）：景等焦点期逐 tick
+              # 重算重发 rottap，首行坐标在旋转落定后陈旧；每次重试前
+              # 重读末行再算旋转映射。
+              line=$(grep -a "rottap $n " "$f" | tail -1 || true)
               [ -n "$line" ] || { echo "SEARCH-ROTATE missing $n"; return 1; }
               TX=$(echo "$line" | sed -E 's/.* x=([0-9]+).*/\1/')
               TY=$(echo "$line" | sed -E 's/.* y=([0-9]+).*/\1/')
@@ -472,6 +475,14 @@ jobs:
               echo "idb tap rotate $n window $TX $TY win ${WW}x${WH}"
               idb ui tap --udid "$UDID" "$TX" "$TY" || echo "idb tap FAILED"
               for i in $(seq 1 4); do grep -a -q "rottap $tapped" "$f" 2>/dev/null && break; sleep 2; done
+              if ! grep -a -q "rottap $tapped" "$f" 2>/dev/null && [ "$WW" -gt "$WH" ]; then
+                line=$(grep -a "rottap $n " "$f" | tail -1 || true)
+                TX=$(echo "$line" | sed -E 's/.* x=([0-9]+).*/\1/'); TY=$(echo "$line" | sed -E 's/.* y=([0-9]+).*/\1/')
+                WW=$(echo "$line" | sed -E 's/.*winW=([0-9]+).*/\1/'); WH=$(echo "$line" | sed -E 's/.*winH=([0-9]+).*/\1/')
+                echo "idb tap rotate $n window-retry $TX $TY win ${WW}x${WH}"
+                idb ui tap --udid "$UDID" "$TX" "$TY" || echo "idb tap FAILED"
+                for i in $(seq 1 4); do grep -a -q "rottap $tapped" "$f" 2>/dev/null && break; sleep 2; done
+              fi
               if ! grep -a -q "rottap $tapped" "$f" 2>/dev/null && [ "$WW" -gt "$WH" ]; then
                 echo "idb tap rotate $n rotA $TY $((WW-TX))"
                 idb ui tap --udid "$UDID" "$TY" "$((WW-TX))" || echo "idb tap FAILED"
@@ -610,7 +621,8 @@ jobs:
             wait_target() {
               for i in $(seq 1 90); do grep -a -q "gridswipe $1 " "$f" 2>/dev/null && break; grep -a -q '^DONE' "$f" 2>/dev/null && break; sleep 2; done
               cat "$f" || true
-              line=$(grep -a -m 1 "gridswipe $1 " "$f" || true)
+              # 认末行新鲜坐标（线 CS-①）：景发布后帧漂移 >2pt 重发靶行
+              line=$(grep -a "gridswipe $1 " "$f" | tail -1 || true)
               [ -n "$line" ] || { echo "GRIDSWIPE missing $1"; return 1; }
               TX=$(echo "$line" | sed -E 's/.* x=([0-9]+).*/\1/')
               TY=$(echo "$line" | sed -E 's/.* y=([0-9]+).*/\1/')
@@ -2005,7 +2017,7 @@ jobs:
               echo "BRIDGE-EXPORT-PROBE n=$N pass=$P failed=$F"
               # 行为锁（191 改判）：计数下限 + 关键项在位 + 零失败，
               # 不锁精确总数（增项不红、关键面缺席必红）。
-              KEYS_OK=1; for k in md_bundle_url_kept pdf_made pdf_bgimg_made pdf_header_btn_diam pdf_todo_geo pdf_visual_body md_highlight pdf_draw_callout_chip; do grep -a -q "^PASS export-probe $k" "audit-md-${scene}.txt" || { echo "BRIDGE-EXPORT-PROBE missing-key $k"; KEYS_OK=0; }; done
+              KEYS_OK=1; for k in md_bundle_url_kept pdf_made pdf_bgimg_made pdf_header_btn_diam pdf_todo_geo pdf_todo_grouping_selfcheck pdf_visual_body md_highlight pdf_draw_callout_chip; do grep -a -q "^PASS export-probe $k" "audit-md-${scene}.txt" || { echo "BRIDGE-EXPORT-PROBE missing-key $k"; KEYS_OK=0; }; done
               [ "$F" = "0" ] && [ "$P" = "$N" ] && [ "$N" -ge 140 ] && [ "$KEYS_OK" = "1" ] 2>/dev/null && echo "BRIDGE-EXPORT-PROBE PASS $N/$N" || { echo "BRIDGE-EXPORT-PROBE FAIL"; BRIDGE_FAIL=1; }
             fi
             case "$scene" in bridge-uitest-*|bridge-scenario-*)

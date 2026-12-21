@@ -1164,12 +1164,30 @@ fi
 # 景文件沿革：合流 1.3.7/188 SZ216 拆分，景自 MomentSimKbCornerScenes 迁 MomentSimSearchRotate，锁随迁、判据不变。
 if census @f MomentSimSearchRotate.swift 'openSearchRotateScene' P \
    'rottap' P 'probeP2' P 'framesP2' P 'RotateFrameProbe' P \
-   'framesDiag' P 'framesGate' A \
+   'framesDiag' P 'framesGate' A 'republishTarget' P \
    && census @f MomentSimScenes.swift 'search-rotate' P \
    && census @f ../../../../.github/workflows/ios-simulator.yml 'run_search_rotate' P; then
-  ok "F30-33 搜索旋转往返景（真点按三段/焦点探针/帧账）"
+  ok "F30-33 搜索旋转往返景（真点按三段/焦点探针/帧账/hold2 新鲜坐标重发）"
 else
   bad "F30-33 搜索旋转往返景漂移（景或探针/帧账缺失）"
+fi
+# CS1-景层根治锁（线 CS-①，2026-12-21）：五机制在位带负对照——
+# ① backtap 导航经 openAdvanced 重发（init 预置独靠即红：重发式缺席）；
+# ② gridswipe/listswipe 发布稳定容差式+漂移重发（逐值等值式清零）；
+# ③ scroll-disc grid 相位落定门（帧+内容高稳定才发布）；
+# ④ wrap-tap 完成驱动收口（固定 90 拍式清零）；
+# ⑤ SUBPAGE 落定双截图像素门+TWOCOL 合成对照脚本在位。
+if census @f MomentSimSubpageAudit.swift 'openAdvanced' P 'navAdvanced' P \
+   && census @f MomentSimHomeGridSwipe.swift 'publishedFrame' P 'frameDrift' P \
+   && census @f MomentSimHomeListSwipe.swift 'abs(f.midX - lf.midX) <= 1' P \
+   && census @f MomentSimHomeGrid.swift 'aStable' P 'settleTick' P \
+   && census @f MomentSimCaretJump.swift 'wrapExpectTotal' P '0..<90' A \
+   && census @f ../../../../scripts/sim_ci_lib.sh 'shot_stable_scan' P \
+   && census @f ../../../../scripts/shot_stable_scan.py 'SHOT-STABLE' P \
+   && census @f ../../../../scripts/settings_twocol_scan_test.py 'TWOCOL-TEST' P; then
+  ok "CS1 景层五机制（导航重发/发布容差+重发/相位落定门/完成驱动/像素落定门）"
+else
+  bad "CS1 景层机制锁缺件"
 fi
 # F30-34 旋转后点按根治+展开同拍（fix_search_rotate_tap）：置焦写经
 # setSearchFocus 单点定向当前形态 case、新面字段 onAppear 认领 case、

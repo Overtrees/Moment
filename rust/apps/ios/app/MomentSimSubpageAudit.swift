@@ -327,6 +327,21 @@ extension ListView {
                entry("settings.view") == nil {
                 openSubpageSettingsScene()
             }
+            // 高级页导航重发（线 CS-①，#1359
+            // 两轮同签名 advanced=0）：旧式只
+            // 靠 SettingsNav init 预置
+            // route=.advanced，sheet 呈现期预
+            // 置未形成 push 时高级面恒不在位、
+            // 本环空等至超时。改经产品动作
+            // settings.view openAdvanced 重发
+            // （同 navDiag openDiag 重发式，
+            // 与行点按同体）：设置面在位而高
+            // 级面缺席时每 4s 重发直至在位。
+            if tries % 8 == 0,
+               entry("settings.view") != nil {
+                entry("settings.view")?
+                    .actions["openAdvanced"]?(nil)
+            }
             DispatchQueue.main.asyncAfter(
                 deadline: .now() + 0.5) {
                 navAdvanced(tries - 1)

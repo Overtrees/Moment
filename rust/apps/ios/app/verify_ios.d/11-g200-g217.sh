@@ -3531,6 +3531,15 @@ if census @f MomentExportStyles.swift 'container-type:inline-size' P '%.4fcqw' P
 else
   bad "PR234-28 打印面量尺/绘画序锁缺件"
 fi
+# CS1-4 待办行分组期望行高派生锁（线 CS-①，pdf_todo_* 假红根治）：
+# 分组单点 todoRowGroups（桥接 0.35H + 谷底拆分）+ 合成自检负对照
+# 在位，旧固定 3px 拆组式清零（负对照：gap > 3 不得残留）。
+if census @f MomentBridgeExportProbePixel.swift 'func todoRowGroups(' P \
+   'todoGroupingSelfCheck' P 'pdf_todo_grouping_selfcheck' P 'gap > 3' =0; then
+  ok "CS1-4 待办行分组行高派生 + 自检负对照在位、旧 3px 式清零"
+else
+  bad "CS1-4 待办行分组锁缺件"
+fi
 
 echo "[237] PDF 自绘渲染阶段一（plan_pdf_selfdraw_20261204，用户 2026-12-04 裁 D1=B：CoreText 直绘 CGPDFContext 一并收齐 T1 真分页/T2 背景跨页一致/T3 文本层全量可抽——打印格式化器的特征化缺失集（figcaption 全形态/标题@28/blockquote 非裸形态）在打印面内无根治点、自绘为整链替换非补丁；阶段一 = 平行小样路径（生产 PdfMaker 不动）+ 切片夹具 + T3 普查口径探针，过关停报确认后才进阶段二换核；设计与映射全文见 docs/reports/plan_pdf_selfdraw_20261204.md）"
 # SD237-1 渲染器落位与零 WebKit 耦合（自绘与打印面分立：禁 import WebKit、帧绘制经CTFramesetter

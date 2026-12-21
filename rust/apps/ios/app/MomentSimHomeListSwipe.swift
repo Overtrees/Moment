@@ -281,8 +281,19 @@ extension ListView {
                         && f.midY > 80
                         && f.midY < win.height - 40
                     if onScreen {
-                        if f == lastFrame {
+                        // 稳定判据容差式（线 CS-①，
+                        // 同 gridswipe 发布稳定性
+                        // 根治）：帧漂移 ≤1pt 计
+                        // 稳定，亚像素抖动不清零。
+                        if let lf = lastFrame,
+                           abs(f.midX - lf.midX) <= 1,
+                           abs(f.midY - lf.midY) <= 1,
+                           abs(f.width - lf.width)
+                               <= 1,
+                           abs(f.height - lf.height)
+                               <= 1 {
                             stable += 1
+                            lastFrame = f
                         } else {
                             stable = 0
                             lastFrame = f

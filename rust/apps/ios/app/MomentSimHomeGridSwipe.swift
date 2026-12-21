@@ -343,6 +343,7 @@ extension ListView {
         // 卡，不硬编 sim-many-0。
         var ghostHeadId = "sim-many-0"
         var lastFrame: CGRect?
+        var publishedFrame: CGRect? // 已发布靶帧：漂移 >2pt 重发（线 CS-①）
         var stable = 0
         var lastSnap = ""
         // 帧通道兜底：注册对账摘行会清帧而
@@ -389,6 +390,7 @@ extension ListView {
             if phase == 8 { scrollGridHome() }
             published = false
             publishedB = false
+            publishedFrame = nil
             stable = 0
             lastFrame = nil
             flush()
@@ -885,14 +887,34 @@ extension ListView {
                             CGPoint(x: f.midX + 60,
                                     y: f.midY))
                             == targetId()
+                    // 稳定判据容差式（线 CS-① 发布稳定性根治）：旧式认帧逐值
+                    // 等值，竖屏懒实例化+锚定下亚像素抖动使稳定计数恒清零；
+                    // 行为面认命中点稳定：漂移 ≤1pt 计稳定，发布后漂移
+                    // >2pt 重发靶行（workflow 认末行），坐标不陈旧。
+                    func frameDrift(_ a: CGRect, _ b: CGRect) -> CGFloat {
+                        max(abs(a.midX - b.midX), abs(a.midY - b.midY),
+                            abs(a.width - b.width), abs(a.height - b.height))
+                    }
                     if !candOk {
                         stable = 0
                         lastFrame = nil
-                    } else if f == lastFrame {
+                    } else if let lf = lastFrame, frameDrift(f, lf) <= 1 {
                         stable += 1
+                        lastFrame = f
                     } else {
                         stable = 0
                         lastFrame = f
+                    }
+                    if published, onScreen, let pf = publishedFrame,
+                       frameDrift(f, pf) > 2 {
+                        publishedFrame = f
+                        let tag = phase == 8 && publishedB
+                            ? "target8b" : "target\(phase)"
+                        lines.append("gridswipe \(tag) id=\(targetId())"
+                            + " x=\(Int(f.midX)) y=\(Int(f.midY)) repub=1"
+                            + " winW=\(Int(win.width)) winH=\(Int(win.height))"
+                            + " cols=\(nav.homeCols) form=\(duo.homeForm.rawValue)")
+                        flush()
                     }
                     if !onScreen {
                         if stable == 0 {
@@ -917,6 +939,7 @@ extension ListView {
                     if onScreen {
                         if stable >= 3 {
                             published = true
+                            publishedFrame = f
                             let tag = phase == 8
                                 && publishedB
                                 ? "target8b"

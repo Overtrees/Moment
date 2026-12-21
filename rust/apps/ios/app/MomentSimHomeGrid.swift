@@ -169,6 +169,7 @@ extension ListView {
         openHomeManyScene()
         var tick = 0
         var phase = "A"
+        var bStartTick = 0
         var aMin = CGFloat.greatestFiniteMagnitude
         var aMax = -CGFloat.greatestFiniteMagnitude
         var cMin = CGFloat.greatestFiniteMagnitude
@@ -180,6 +181,16 @@ extension ListView {
         var publishedA = false
         var publishedC = false
         var cPublishTick = 0
+        var aPublishTick = 0
+        // grid 相位落定账（线 CS-①）：发布
+        // 前帧/内容高连续稳定计数，旋转+
+        // 网格重排未落定时不发布（旧式
+        // tick>40 一次性发布，帧在重排相位
+        // 中 workflow 即起滑、pan 未咬合
+        // 误红）。
+        var aStable = 0
+        var aLastFrame: CGRect?
+        var aLastCH: CGFloat = -1
         var lastSnap = ""
         func excursion(_ lo: CGFloat,
                        _ hi: CGFloat) -> Int {
@@ -231,33 +242,74 @@ extension ListView {
                 let pan = sv?.panGestureRecognizer
                     .state.rawValue ?? -1
                 if phase == "A" {
-                    if tick > 30, off > -9000 {
+                    // 偏移账锚发布拍（线 CS-①）：
+                    // 发布前偏移含旋转/重排瞬态，
+                    // 不入 HID 偏移账。
+                    if publishedA,
+                       tick > aPublishTick + 5,
+                       off > -9000 {
                         aMin = min(aMin, off)
                         aMax = max(aMax, off)
                     }
                     if pan == 1 || pan == 2 {
                         panSeenA = 1
                     }
-                    if !publishedA, tick > 40,
-                       nav.homeWide,
+                    // grid 相位落定门（线 CS-①）：
+                    // homeWide 在位 ∧ pan 已挂载
+                    // 可用 ∧ 靶帧与内容高连续 3
+                    // 拍漂移 ≤1pt 才发布；相位未
+                    // 落定不发布、偏移账不起。
+                    if !publishedA, nav.homeWide,
+                       sv?.panGestureRecognizer
+                           .isEnabled == true,
+                       sv?.isScrollEnabled == true,
                        let f = rowFrameStore
                            .frames["sim-many-3"] {
-                        publishedA = true
-                        let win = UIApplication
-                            .shared.windows.first(
-                                where: {
+                        let ch = sv?.contentSize
+                            .height ?? -1
+                        if let lf = aLastFrame,
+                           abs(f.midX - lf.midX)
+                               <= 1,
+                           abs(f.midY - lf.midY)
+                               <= 1,
+                           abs(ch - aLastCH) <= 1 {
+                            aStable += 1
+                        } else {
+                            aStable = 0
+                        }
+                        aLastFrame = f
+                        aLastCH = ch
+                        if aStable >= 3 {
+                            publishedA = true
+                            aPublishTick = tick
+                            let win = UIApplication
+                                .shared.windows
+                                .first(where: {
                                     $0.isKeyWindow
                                 })?.bounds ?? .zero
-                        lines.append(
-                            "scrolldisc phaseA"
-                            + " x=\(Int(f.midX))"
-                            + " y=\(Int(f.midY))"
-                            + " winW=\(Int(win.width))"
-                            + " winH=\(Int(win.height))")
-                        flush()
+                            lines.append(
+                                "scrolldisc phaseA"
+                                + " x=\(Int(f.midX))"
+                                + " y=\(Int(f.midY))"
+                                + " winW=\(Int(win.width))"
+                                + " winH=\(Int(win.height))"
+                                + " settleTick=\(tick)")
+                            flush()
+                        }
+                    } else if !publishedA {
+                        aStable = 0
+                        aLastFrame = nil
                     }
-                    if tick >= 450 {
+                    // A 段收口锚发布拍（线 CS-①）：
+                    // 发布后留 ≥220 拍（22s）供
+                    // workflow 三滑，硬上限 700
+                    // 拍防无界；未发布不收口。
+                    if (publishedA
+                        && tick >= max(450,
+                            aPublishTick + 220))
+                        || tick >= 700 {
                         phase = "B"
+                        bStartTick = tick
                         lines.append(
                             "scrolldisc phaseB"
                             + " aExcursion="
@@ -266,7 +318,12 @@ extension ListView {
                         flush()
                     }
                 } else if phase == "B" {
-                    if tick == 470, let sv {
+                    // B 段拍位相对化（线 CS-①）：
+                    // A 段收口拍随落定门浮动，绝
+                    // 对拍位（旧 470/500）会被浮
+                    // 动收口跳过；认入段后相对拍。
+                    if tick == bStartTick + 20,
+                       let sv {
                         progBefore = off
                         sv.setContentOffset(
                             CGPoint(x: 0,
@@ -277,7 +334,7 @@ extension ListView {
                             + " before=\(Int(off))")
                         flush()
                     }
-                    if tick == 500 {
+                    if tick == bStartTick + 50 {
                         progAfter = off
                         phase = "C"
                         lines.append(
@@ -319,7 +376,13 @@ extension ListView {
                             + " winH=\(Int(win.height))")
                         flush()
                     }
-                    if tick >= 950 {
+                    // C 段收口相对化（线 CS-①）：
+                    // 发布后留 ≥250 拍供 workflow
+                    // 两滑，硬上限防无界。
+                    if (publishedC
+                        && tick
+                            >= cPublishTick + 250)
+                        || tick >= 1400 {
                         lines.append(
                             "scrolldisc verdict"
                             + " gridHidExcursion="

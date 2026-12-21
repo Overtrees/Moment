@@ -50,6 +50,117 @@ extension BridgeExportProbe {
             .pointSize, 30)) / 393
     }
 
+    /// 待办行分组（线 CS-① 根治）：旧式固定
+    /// 3px 空行拆组与行几何无关——行内文
+    /// 行间隙 >3px 即误拆一行、相邻行距
+    /// ≤3px 即误并两行，打印栅格尺度漂移
+    /// 即假红（pdf_todo_* 登记项）。新式按
+    /// 期望行高 H（圆径像素 = todoDiam-
+    /// Expect×页宽，与几何期望同源）派生：
+    /// 空行 ≤0.35H 桥接合并（行内文行间隙
+    /// 恒小于行高三成半）、组高 >1.6H 时
+    /// 在组内墨量谷底行递归拆分（相邻行
+    /// 误并的拆分面）、组高 <0.5H 弃（噪
+    /// 点行）。纯函数供 todoRowBoxes 与
+    /// todoRowFrame 共用单点，合成自检
+    /// todoGroupingSelfCheck 锁行为带负
+    /// 对照（旧 3px 式在自检两例上必错）。
+    static func todoRowGroups(
+        inkRows: [Bool], expectH: Int)
+        -> [(Int, Int)] {
+        let h = max(expectH, 4)
+        let bridge = max(2, Int(0.35 * Double(h)))
+        var groups: [(Int, Int)] = []
+        var cur: (Int, Int)? = nil
+        var gap = 0
+        for (y, has) in inkRows.enumerated() {
+            if has {
+                cur = cur.map { ($0.0, y) }
+                    ?? (y, y)
+                gap = 0
+            } else if cur != nil {
+                gap += 1
+                if gap > bridge {
+                    groups.append(cur!)
+                    cur = nil
+                    gap = 0
+                }
+            }
+        }
+        if let cur { groups.append(cur) }
+        // 谷底拆分：组高超 1.6H 认两行误并，
+        // 在组内中段找最长空行段中点拆开
+        // （空行段即行间隙本体；无空行段时
+        // 认单行高内容不拆，签名面后续判读）。
+        func split(_ g: (Int, Int))
+            -> [(Int, Int)] {
+            guard g.1 - g.0 + 1
+                    > Int(1.6 * Double(h))
+            else { return [g] }
+            var best: (Int, Int)? = nil
+            var run: (Int, Int)? = nil
+            for y in g.0...g.1 {
+                if !inkRows[y] {
+                    run = run.map { ($0.0, y) }
+                        ?? (y, y)
+                } else {
+                    if let r = run,
+                       best == nil
+                        || r.1 - r.0
+                            > best!.1 - best!.0 {
+                        best = r
+                    }
+                    run = nil
+                }
+            }
+            guard let b = best else { return [g] }
+            let mid = (b.0 + b.1) / 2
+            guard mid > g.0, mid < g.1
+            else { return [g] }
+            return split((g.0, mid - 1))
+                + split((mid + 1, g.1))
+        }
+        return groups.flatMap(split).filter {
+            $0.1 - $0.0 + 1
+                >= Int(0.5 * Double(h))
+        }
+    }
+
+    /// 行分组合成自检（线 CS-①）：三例锁
+    /// 行为——行内 0.25H 空行须并为一组
+    /// （旧 3px 式误拆，负对照）、相邻行
+    /// 2px 间隙须拆为两组（旧式误并，负
+    /// 对照）、0.8H 行距须两组（正对照）。
+    /// 纯函数自检不依赖产物数据，任一例
+    /// 不符即分组机制回归。
+    static func todoGroupingSelfCheck() -> Bool {
+        let h = 34
+        func rows(_ spans: [(Int, Int)],
+                  _ n: Int) -> [Bool] {
+            var r = [Bool](repeating: false,
+                           count: n)
+            for s in spans {
+                for y in s.0...s.1 { r[y] = true }
+            }
+            return r
+        }
+        // 行内空行 8px（≈0.25H）：一行两文行
+        let merged = todoRowGroups(
+            inkRows: rows([(0, 12), (21, 33)], 40),
+            expectH: h)
+        // 相邻行间隙 2px：两行误并面
+        let split2 = todoRowGroups(
+            inkRows: rows([(0, 33), (36, 69)], 76),
+            expectH: h)
+        // 行距 27px（≈0.8H）：常规两行
+        let apart = todoRowGroups(
+            inkRows: rows([(0, 33), (61, 94)], 100),
+            expectH: h)
+        return merged.count == 1
+            && split2.count == 2
+            && apart.count == 2
+    }
+
     /// 待办行像素框扫描（todoRowFrame 的同
     /// 趟复刻 + 全行版：带底行下逐行组投影找
     /// 勾选签名行，回每行的圆左缘/圆径/文起
@@ -78,36 +189,30 @@ extension BridgeExportProbe {
                 abs(CGFloat(px[o + 2]) / 255
                     - bg.2)) > 0.08
         }
-        var groups: [(Int, Int)] = []
-        var cur: (Int, Int)? = nil
-        var gap = 0
-        for y in (s.bottomPx + 1)..<s.h {
+        // 行分组认期望行高派生单点（线
+        // CS-①，见 todoRowGroups）：墨行
+        // 阵列以带底行为原点，分组坐标回
+        // 偏至页坐标供投影消费。
+        let baseY = s.bottomPx + 1
+        var inkRows: [Bool] = []
+        for y in baseY..<s.h {
             var has = false
             for x in s.leftPx...s.rightPx
             where ink(x, y) {
                 has = true
                 break
             }
-            if has {
-                cur = cur.map { ($0.0, y) }
-                    ?? (y, y)
-                gap = 0
-            } else if cur != nil {
-                gap += 1
-                if gap > 3 {
-                    groups.append(cur!)
-                    cur = nil
-                    gap = 0
-                }
-            }
+            inkRows.append(has)
         }
-        if let cur { groups.append(cur) }
-        let minH = Int(0.02 * Double(w))
+        let expectH = Int(todoDiamExpect()
+            * Double(w))
+        let groups = todoRowGroups(
+            inkRows: inkRows, expectH: expectH)
+            .map { ($0.0 + baseY, $0.1 + baseY) }
         var rows: [(circle: Double, diam: Double,
                     text: Double, cx: Double,
                     cy: Double, r: Double)] = []
-        for g in groups
-        where g.1 - g.0 + 1 >= minH {
+        for g in groups {
             var proj = [Bool](repeating: false,
                               count: w)
             for y in g.0...g.1 {
@@ -186,6 +291,12 @@ extension BridgeExportProbe {
     static func pdfTodoPixelChecks(
         data: Data?, ctx: ExportContext,
         ck: (String, Bool, String) -> Void) {
+        // 分组机制自检先行（线 CS-①）：纯
+        // 函数合成三例锁分组行为，与产物
+        // 数据无关，分组回归在此先红。
+        ck("pdf_todo_grouping_selfcheck",
+           todoGroupingSelfCheck(),
+           "merge/split/apart")
         guard let data, !data.isEmpty,
               let doc = PDFDocument(data: data),
               let code = geoCodeExpect(),
@@ -460,33 +571,25 @@ extension BridgeExportProbe {
                 abs(CGFloat(px[o + 2]) / 255
                     - bg.2)) > 0.08
         }
-        var groups: [(Int, Int)] = []
-        var cur: (Int, Int)? = nil
-        var gap = 0
-        for y in (s.bottomPx + 1)..<s.h {
+        // 行分组与 todoRowBoxes 同单点（线
+        // CS-①，见 todoRowGroups）。
+        let baseY = s.bottomPx + 1
+        var inkRows: [Bool] = []
+        for y in baseY..<s.h {
             var has = false
             for x in s.leftPx...s.rightPx
             where ink(x, y) {
                 has = true
                 break
             }
-            if has {
-                cur = cur.map { ($0.0, y) }
-                    ?? (y, y)
-                gap = 0
-            } else if cur != nil {
-                gap += 1
-                if gap > 3 {
-                    groups.append(cur!)
-                    cur = nil
-                    gap = 0
-                }
-            }
+            inkRows.append(has)
         }
-        if let cur { groups.append(cur) }
-        let minH = Int(0.02 * Double(w))
-        for g in groups
-        where g.1 - g.0 + 1 >= minH {
+        let expectH = Int(todoDiamExpect()
+            * Double(w))
+        let groups = todoRowGroups(
+            inkRows: inkRows, expectH: expectH)
+            .map { ($0.0 + baseY, $0.1 + baseY) }
+        for g in groups {
             var proj = [Bool](repeating: false,
                               count: w)
             for y in g.0...g.1 {

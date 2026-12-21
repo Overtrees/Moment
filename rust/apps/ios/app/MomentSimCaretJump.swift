@@ -305,6 +305,10 @@ extension AuditMdRunner {
     /// plain 起点，严格大于才认，残留会话
     /// 不冒认）。
     func planWrapTapReal() {
+        // 期望 opened 总数（线 CS-①）：发布
+        // 期逐目标计数（面+plain 各一），收
+        // 口认完成驱动不认固定拍数。
+        var wrapExpectTotal = 0
         var plainCaretRanges: [String: NSRange]
             = [:]
         step(0.9) {
@@ -491,6 +495,7 @@ extension AuditMdRunner {
                     guard let last = ff.last
                     else { continue }
                     let win = tv.convert(last, to: nil)
+                    wrapExpectTotal += 1
                     self.log("wraptap target"
                         + " expect=\(f.type)"
                         + " frags=\(ff.count)"
@@ -522,6 +527,7 @@ extension AuditMdRunner {
                     }
                     let pWin = tv.convert(pFirst,
                                           to: nil)
+                    wrapExpectTotal += 1
                     self.log("wraptap target"
                         + " expect=plain"
                         + " frags=\(ff.count)"
@@ -567,8 +573,16 @@ extension AuditMdRunner {
         var pendingPlain: String? = nil
         var faceOpened = 0
         var plainOpened = 0
-        for _ in 0..<90 {
-            step(1) {
+        // 完成驱动收口（线 CS-① 连跑稳定
+        // 根治）：旧式固定 90 拍（90s）窗，
+        // workflow 慢 runner 下逐目标 tap+
+        // 等 opened+补 tap 可超窗，景先收
+        // 口 plain 未落账误红。改 stepWait
+        // 完成驱动：逐拍处理（target2 重
+        // 算+opened 检）不变，opened 总数
+        // 达发布期望即收口，280s 有界超时
+        // 以未完成态记账（不静默）。
+        stepWait(280, {
                 if let st = self.ed.atomEdit {
                     faceOpened += 1
                     pendingPlain = st.blockId
@@ -653,9 +667,10 @@ extension AuditMdRunner {
                         self.mhbDump()
                     }
                 }
-            }
-        }
-        step(1) {
+                return wrapExpectTotal > 0
+                    && faceOpened + plainOpened
+                        >= wrapExpectTotal
+        }) { _ in
             self.log("wraptap after"
                 + " face=\(faceOpened)"
                 + " plain=\(plainOpened)"

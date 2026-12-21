@@ -211,7 +211,29 @@ wait_subpage_align() { # udid align lastline pagepat
             sleep 2
             line3=$(grep -a "SUBPAGE tier=" "$c/Library/Application Support/diag/today.json" 2>/dev/null | tail -1 || true)
             if [ "$line3" = "$line" ]; then
-              echo "subpage align=${want} page=${pagepat} settled after $(( $(date +%s) - start ))s"; return 0
+              # 视觉落定实证（线 CS-①，175.3 根治）：决策行
+              # 在 onAppear（push 动画起点）记行，动画期行
+              # 不变、行稳定证不了视觉落定（慢 runner 动画
+              # 拉长至行稳定窗外，diag 钮顶 175.3 vs 落定
+              # 189.7）。行稳定后加双截图页头带像素稳定门
+              # （shot_stable_scan，间隔 1.5s）：未稳继续
+              # 等（总预算有界），稳才算落定。
+              local pybin="${PYBIN:-/tmp/simvenv/bin/python3}"
+              [ -x "$pybin" ] || pybin=python3
+              if bounded 30 xcrun simctl io "$udid" screenshot /tmp/subpage-stable-a.png >/dev/null 2>&1; then
+                sleep 2
+                if bounded 30 xcrun simctl io "$udid" screenshot /tmp/subpage-stable-b.png >/dev/null 2>&1 \
+                   && "$pybin" scripts/shot_stable_scan.py /tmp/subpage-stable-a.png /tmp/subpage-stable-b.png; then
+                  echo "subpage align=${want} page=${pagepat} settled after $(( $(date +%s) - start ))s"; return 0
+                fi
+                echo "subpage visual not settled (shot diff), keep waiting"
+              else
+                # 截图通道失败属基础设施：行稳定口径回落
+                # （量测通道失效不冒充视觉落定失败，调用方
+                # 截图门禁自会 INCONCLUSIVE）。
+                echo "subpage stable-shot unavailable, line-settle fallback"
+                echo "subpage align=${want} page=${pagepat} settled after $(( $(date +%s) - start ))s"; return 0
+              fi
             fi
           fi
           prev="$line"

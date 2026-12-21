@@ -116,42 +116,80 @@ extension ListView {
                 flush()
             }
         }
-        func publishTarget(_ tag: String) -> Bool {
+        // 靶坐标逐 tick 重算发布（线 CS-①，
+        // hold2 根治）：旧式每段只发布一次，
+        // 旋转后竖栏/字段帧在发布后仍落定
+        // （安全区与 winSize 晚到），workflow
+        // 按陈旧坐标点按落空。现行口径同
+        // wrap-tap-real target2：等焦点期间
+        // 逐 tick 按现行帧重算，坐标漂移
+        // ≥1pt 即重发 rottap 行，workflow
+        // 认末行新鲜坐标。首发无字段仍落
+        // FAIL 终局，重发期无字段只跳过本
+        // 拍不终局（帧瞬态）。
+        var lastPub: [String: (CGFloat, CGFloat)]
+            = [:]
+        func computeTarget(_ tag: String,
+                           first: Bool)
+            -> (CGFloat, CGFloat)? {
             let duo = DuoChrome.shared
-            var cx: CGFloat = -1, cy: CGFloat = -1
             if duo.homeForm == .inline {
                 guard let f = field() else {
-                    lines.append("search-rotate \(tag)"
-                        + " FAIL no-field")
-                    flush(done: true)
-                    return false
+                    if first {
+                        lines.append(
+                            "search-rotate \(tag)"
+                            + " FAIL no-field")
+                        flush(done: true)
+                    }
+                    return nil
                 }
                 let fr = f.convert(f.bounds, to: nil)
-                cx = fr.minX + 10
-                cy = fr.midY
-            } else {
-                // 竖栏钮坐标认令牌单源计算（同
-                // search-form 景：ax 帧 KVC 不可
-                // 达，几何由 DuoChrome 令牌+窗
-                // 安全区派生）。
-                let win = UIApplication.shared.windows
-                    .first { $0.windowLevel == .normal }
-                let safe = win?.safeAreaInsets ?? .zero
-                let btn = 56 * duo.chromeScale
-                cx = duo.winSize.width - safe.right
-                    - duo.railTrailingPad
-                    - btn / 2
-                cy = safe.top
-                    + DuoChrome.landscapeRailTopPad
-                    + btn + DuoChrome.railSpacing
-                    + btn / 2
+                return (fr.minX + 10, fr.midY)
             }
+            // 竖栏钮坐标认令牌单源计算（同
+            // search-form 景：ax 帧 KVC 不可
+            // 达，几何由 DuoChrome 令牌+窗
+            // 安全区派生）。
+            let win = UIApplication.shared.windows
+                .first { $0.windowLevel == .normal }
+            let safe = win?.safeAreaInsets ?? .zero
+            let btn = 56 * duo.chromeScale
+            let cx = duo.winSize.width - safe.right
+                - duo.railTrailingPad
+                - btn / 2
+            let cy = safe.top
+                + DuoChrome.landscapeRailTopPad
+                + btn + DuoChrome.railSpacing
+                + btn / 2
+            return (cx, cy)
+        }
+        func publishTarget(_ tag: String) -> Bool {
+            guard let (cx, cy) = computeTarget(
+                tag, first: true) else {
+                return false
+            }
+            lastPub[tag] = (cx, cy)
             lines.append("rottap \(tag)"
                 + " x=\(Int(cx)) y=\(Int(cy))"
-                + " winW=\(Int(duo.winSize.width))"
-                + " winH=\(Int(duo.winSize.height))")
+                + " winW=\(Int(DuoChrome.shared.winSize.width))"
+                + " winH=\(Int(DuoChrome.shared.winSize.height))")
             flush()
             return true
+        }
+        func republishTarget(_ tag: String) {
+            guard let (cx, cy) = computeTarget(
+                tag, first: false),
+                let last = lastPub[tag],
+                abs(cx - last.0) >= 1
+                    || abs(cy - last.1) >= 1
+            else { return }
+            lastPub[tag] = (cx, cy)
+            lines.append("rottap \(tag)"
+                + " x=\(Int(cx)) y=\(Int(cy))"
+                + " winW=\(Int(DuoChrome.shared.winSize.width))"
+                + " winH=\(Int(DuoChrome.shared.winSize.height))"
+                + " repub=1")
+            flush()
         }
         func waitFocused(_ tag: String,
                          _ deadline: Date,
@@ -169,6 +207,11 @@ extension ListView {
                     .removeObserver(obs)
                 flush(done: true)
             } else {
+                // 等焦点逐 tick 重算靶坐标：旋
+                // 转落定后帧漂移即重发，workflow
+                // 重试认末行（hold2 陈旧坐标根
+                // 治，线 CS-①）。
+                republishTarget("target\(tag)")
                 DispatchQueue.main.asyncAfter(
                     deadline: .now() + 0.1) {
                     waitFocused(tag, deadline, next)
