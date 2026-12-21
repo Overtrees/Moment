@@ -107,12 +107,12 @@ checks = {
           "promotePendingMultiShare",
           "shareItem")),
   "presenter_chain": "enum MultiSharePresenter" in o
-      and "transitionCoordinator" in o
-      and "dismiss(animated: true)" in o
+      and "UIWindow(windowScene" in o
+      and "completionWithItemsHandler" in o
       and "makeActivityVC" in o,
   "shown_accounting": "shareShownFile" in o
       and "APP multi share shown" in o
-      and "via=dismiss-chain" in o,
+      and "via=window" in o,
   "panel_chain_actions": all(
       k in o for k in (
           "multiExportOpen",

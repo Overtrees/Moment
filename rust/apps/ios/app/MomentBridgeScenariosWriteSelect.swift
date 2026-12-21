@@ -807,12 +807,24 @@ extension BridgeScenarios {
                                             stages.joined(
                                                 separator:
                                                     ">"))
+                                        let shareDiag =
+                                            DiagLog.shared
+                                                .today
+                                                .map { $0.text }
+                                                .filter {
+                                                    $0.contains(
+                                                        "multi share")
+                                                }
+                                                .joined(
+                                                    separator:
+                                                        " | ")
                                         check(
                                             "share_shown",
                                             shown
                                                 == expectedFile,
                                             expectedFile,
-                                            shown)
+                                            shown + " :: "
+                                                + shareDiag)
                                         check(
                                             "merge_manifest_exact",
                                             manifest
