@@ -1847,9 +1847,9 @@ if census @f "$SH" 'INAlternativeAppNames' P \
    'ssu_fingerprint.py' P \
    @f ../../../../scripts/revyl-sim-build.sh \
    'appintentsnltrainingprocessor' P \
-   @f MomentSpotlight.swift 'expirationDate = .distantFuture' P \
+   @f MomentSpotlight.swift 'addingTimeInterval(365' P \
    'indexDelegate = self' P \
-   'spotlight selfquery' P \
+   'probe-cold' P \
    'spotlight rollback' P \
    'spotlight reset' P \
    && python3 - <<'PYEOF'
@@ -1923,6 +1923,7 @@ if census @f "$SH" 'com.apple.corespotlightitem' P \
    'indexSearchableItems' P \
    'associateAppEntity' A \
    'indexAppEntities' A \
+   @f MomentSpotlightScene.swift \
    'spotlight entityprobe' P \
    'spotlight uiquery' P \
    'keywords = [memo.systemTitle]' A; then
@@ -1956,11 +1957,13 @@ if census @f MomentIOS27.swift \
    'func reindexAllEntities' P \
    'resupplyEntities' P \
    @f MomentSpotlight.swift \
-   '"cn1|"' P \
+   '"cq1|"' P \
+   '"cn1|"' A \
    '"cl1|"' A \
    '"ck1|"' A \
    '"cj1|"' A \
    'resetInFlight' P \
+   @f MomentSpotlightScene.swift \
    'hasSuffix(probe.id)' P \
    'probeFound0' P \
    @f ../../../../scripts/appintentsmetadataprocessor.py \
@@ -2107,12 +2110,12 @@ if census @f MomentSpotlightScene.swift \
    'func runDiagnosticProbes' P \
    'probe-manual' P \
    'func flushIndex' P \
-   'selfQuery(live:' =1 \
+   'selfQuery(live:' =2 \
    'healRounds = 0' =1 \
    @f MomentSpotlight.swift \
    'probe-cold' P \
    'pendingLive' P \
-   'selfQuery(live:' =2 \
+   'selfQuery(live:' =1 \
    'healRounds = 0' =1 \
    @f MomentEditorView.swift \
    'flushIndex(src: "editor-exit")' P \
@@ -2124,6 +2127,35 @@ if census @f MomentSpotlightScene.swift \
   ok "B34-18 Spotlight 系统回执判据与批量提交齐备"
 else
   bad "B34-18 Spotlight 系统回执判据与批量提交漂移"
+fi
+# B34-19 Spotlight 呈现层双写与呈现字段
+# （线 CQ，202 对齐重签真机定因：身份对齐、
+# sysenum missing=0 donated=1、捐赠与活动保
+# 存均触发，下拉仍不浮出——条目只落命名索
+# 引时下拉聚合未达）：①同一条目同链双写命
+# 名+默认索引（item-index-default 记账回执、
+# 删除双面、任一面失败回滚）；②呈现字段补
+# 齐（thumbnailData 必填、过期认一年滚动、
+# distantFuture 零残留负对照）；③账本戳
+# cq1 整集重供；④开关判据退役（判据只认下
+# 拉浮出）。
+if census @f MomentSpotlight.swift \
+   'cq1|' P \
+   'item-index-default' P \
+   'defaultIndex' P \
+   'distantFuture' A \
+   'thumbnailData' P \
+   'completeUntilFirstUserAuthentication' P \
+   'coldDonateDone' P \
+   @f MomentIOS27.swift \
+   'thumbnailData' P \
+   'spotlightThumbnail' P \
+   'set.identifier = id' P \
+   @f ../../../../scripts/mac_spotlight_probe.swift \
+   'MACSPOT verdict' P; then
+  ok "B34-19 Spotlight 呈现层双写与呈现字段齐备"
+else
+  bad "B34-19 Spotlight 呈现层双写与呈现字段漂移"
 fi
 
 echo "[35] MD 预览缓存失效单点（定案 fix_md_cache_stale.md）"

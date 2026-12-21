@@ -82,17 +82,38 @@ import CoreSpotlight
 // 理同链先行、索引后不再触碰索引面；探针查
 // 无即账本分叉，失效整集补供有界自愈——迟到
 // 清理抹除条目后不再靠账本假账长期缺席。
+// 呈现层整替（线 CQ，202 对齐重签真机定因）：
+// 身份完全对齐、系统枚举回执 sys=9
+// missing=0 donated=1、捐赠与活动保存均触
+// 发，下拉 UI 仍不浮出——条目只落命名索引
+// 时系统下拉聚合未达（官方文档称命名索引进
+// 搜索结果，真机实证与文档口径分叉，203 以
+// 双写一测分叉：同一条目同链双写命名索引与
+// 默认索引，命名索引继续作委托/枚举/自愈的
+// 账本面，默认索引作下拉聚合的对照面；任一
+// 面浮出即定落点，日志 item-index-default
+// 认默认面记账回执）。呈现字段同批补齐：
+// thumbnailData 必填（稀疏条目排名与呈现
+// 面弱，官方样本恒带缩略图），过期改一年滚
+// 动（远期过期值退出，样本口径认
+// 有限过期+自愈补供刷新）。开关判据永久退
+// 役：iOS 27 建议页所有 app 只有三项开关，
+// 无「在搜索中显示内容」项（用户 2026-12-21
+// 实证），真机判据只认下拉浮出。
 final class SpotlightIndexer: NSObject,
     CSSearchableIndexDelegate,
     NSUserActivityDelegate {
     static let shared = SpotlightIndexer()
     static let domain = "com.canopies.moment.notes"
     /// 命名索引单点（线 CL）：索引名与条目域同
-    /// 源，全部提交/删除/委托/重供只认此实例；
-    /// 默认索引只作 198 迁移清理对象，不再写入。
+    /// 源，委托/枚举/自愈认此实例；默认索引自
+    /// 线 CQ 起作下拉聚合双写面（同链同账本），
+    /// 不再只作迁移清理对象。
     static let indexName = domain
     let searchIndex = CSSearchableIndex(
-        name: indexName)
+        name: indexName,
+        protectionClass:
+            .completeUntilFirstUserAuthentication)
     private let legacyIndex = CSSearchableIndex
         .default()
     var indexed: [String: String] = [:]
@@ -156,6 +177,11 @@ final class SpotlightIndexer: NSObject,
     /// 编辑期日志不再出现 index-run 与探针穿
     /// 插。
     var coldProbeDone = false
+    /// 冷启注册信号（线 CQ）：首轮索引成功后补
+    /// 捐最近修改篇一次，活动捐赠注册信号不等
+    /// 用户打开笔记才行使；与编辑出现/保存漏
+    /// 斗同源，related 对齐去重不双物化。
+    var coldDonateDone = false
     /// 防抖待提交快照（线 CP 用户裁定⑤）：编辑
     /// 期写漏斗高频触发 scheduleIndex 只更新待
     /// 提交快照并顺延防抖窗，离开编辑器/退后
@@ -239,7 +265,13 @@ final class SpotlightIndexer: NSObject,
             uniqueIdentifier: memo.id,
             domainIdentifier: Self.domain,
             attributeSet: attrs)
-        item.expirationDate = .distantFuture
+        // 过期认一年滚动（线 CQ）：官方样本口径
+        // 认有限过期（90 天至一年），远期值
+        // 远期过期值退出呈现变量集；到期未
+        // 编辑篇由 sysenum missing 自愈补供刷新
+        // 过期，笔记语义不丢。
+        item.expirationDate = Date()
+            .addingTimeInterval(365 * 24 * 3600)
         return item
     }
 
@@ -259,6 +291,9 @@ final class SpotlightIndexer: NSObject,
                 && a.displayName == entity.title
                 && a.textContent == entity.bodyText
                 && !(a.keywords ?? []).isEmpty
+                && !(a.thumbnailData ?? Data()).isEmpty
+                && (item.expirationDate ?? .distantPast)
+                    > Date()
             if #available(iOS 27.0, *) {
                 ok = ok
                     && item.relatedAppEntityIdentifier
@@ -473,13 +508,14 @@ final class SpotlightIndexer: NSObject,
                         + "ver=\(ver) named="
                         + "\(namedDone ? "done" : "timeout")"
                         + " src=sys27")
-                    // 迁移清理同链先行（线 CM）：旧默
-                    // 认索引清理在索引放行前完成，不
-                    // 再于索引后触碰任何索引面；命名
-                    // 索引实体记录不单独删——关联条
-                    // 目的实体物化随条目提交管理，索
-                    // 引后删实体记录会连带抹掉关联
-                    // 条目（198 真机 found 归零实证）。
+                    // 双写面同链重置（线 CM/CQ）：默认
+                    // 索引清理在索引放行前完成，不再
+                    // 于索引后触碰任何索引面；命名索
+                    // 引实体记录不单独删——关联条目的
+                    // 实体物化随条目提交管理，索引后
+                    // 删实体记录会连带抹掉关联条目
+                    // （198 真机 found 归零实证）。重置
+                    // 后整集双写补供两面。
                     _ = await self.bounded(
                         seconds: 12) {
                         _ = await self
@@ -607,10 +643,10 @@ final class SpotlightIndexer: NSObject,
             let body = memo.systemPlainText
             // 索引面版本入账本戳（线 CJ）：提交机
             // 制整替后旧账本不误认已索引，强制重索
-            // 引。戳 cn1（线 CN 纯经典面整替）：存
-            // 量实体关联条目须整集以纯经典面重供，
-            // 同标识覆盖更新去关联。
-            let stamp = "cn1|" + memo.updatedAt
+            // 引。戳 cq1（线 CQ 双写整替）：存量条
+            // 目须整集以双写+缩略图面重供，同标识
+            // 覆盖更新。
+            let stamp = "cq1|" + memo.updatedAt
                 + "|" + String(body.count)
             next[memo.id] = stamp
             if indexed[memo.id] == stamp { continue }
@@ -644,14 +680,23 @@ final class SpotlightIndexer: NSObject,
             ? " attr=ok classic=ok" : " attr=bad"
         let removedIDs = Array(removed)
         let index = searchIndex
+        let defaultIndex = legacyIndex
         // 提交串行（线 CM）：删除与提交同链串行发
         // 出并逐项等记账确认，不与重置清理并发修
-        // 改同一索引。
+        // 改同一索引。双写（线 CQ）：同一条目同链
+        // 双写命名索引与默认索引——202 真机实证
+        // 条目只落命名索引时系统持有集齐备而下拉
+        // 聚合未达，默认索引作聚合对照面同批记
+        // 账；任一面失败整轮回滚账本，下轮同差分
+        // 重跑，不留单面假账。
         enqueueOp { [weak self] in
             var failure: String?
             if !removedIDs.isEmpty {
                 do {
                     try await index
+                        .deleteSearchableItems(
+                            withIdentifiers: removedIDs)
+                    try await defaultIndex
                         .deleteSearchableItems(
                             withIdentifiers: removedIDs)
                     if #available(iOS 18.0, *) {
@@ -681,6 +726,15 @@ final class SpotlightIndexer: NSObject,
                     DiagLog.shared.log(.info,
                         "SYS27 spotlight item-index "
                         + "n=\(items.count) classic=1 "
+                        + "err=nil src=sys27")
+                    try await defaultIndex
+                        .indexSearchableItems(items)
+                    self?.sceneDiag +=
+                        " item-index-default=ok"
+                    DiagLog.shared.log(.info,
+                        "SYS27 spotlight "
+                        + "item-index-default "
+                        + "n=\(items.count) "
                         + "err=nil src=sys27")
                 } catch {
                     failure = "index"
@@ -727,165 +781,22 @@ final class SpotlightIndexer: NSObject,
                             + "probe-cold src=sys27")
                         self.selfQuery(live: live)
                     }
+                    // 冷启补捐（线 CQ）：首轮索引成功
+                    // 即捐最近修改篇，注册信号前置。
+                    if !self.coldDonateDone {
+                        self.coldDonateDone = true
+                        if let recent = live.max(by: {
+                            $0.updatedDate
+                                < $1.updatedDate
+                        }) {
+                            self.donateViewNoteActivity(
+                                memo: recent)
+                        }
+                    }
                 }
                 completions.forEach { $0() }
             }
         }
-    }
-
-    /// 索引自查（线 BR）：全量索引成功后以最近
-    /// 修改的活笔记标题回查，Diag 记 found/hit
-    /// ——日志面可分「条目不在索引」（found=0，
-    /// 索引链故障）与「在索引但系统搜索不浮出」
-    /// （hit=1，系统面/设置面问题），不再靠猜。
-    /// 双探针（线 CF）：CSSearchQuery 认 app 索
-    /// 引物化面，CSUserQuery 认系统搜索同路查
-    /// 询（词法+语义+排序）。
-    /// 探针命中判读（线 CL）：经典条目标识认
-    /// memo.id 原形；复合标识与标题逐字等两式
-    /// 保留作迁移期旧物化面兼容判读。日志记首
-    /// 条 identifier+title，判读面可复算。
-    private static func probeHit(
-        found: [(id: String, title: String?)],
-        probe: MemoItem) -> Bool {
-        found.contains {
-            $0.id == probe.id
-                || $0.id.hasSuffix(probe.id)
-                || $0.title == probe.systemTitle
-        }
-    }
-
-    private static func probeFound0(
-        _ found: [(id: String, title: String?)])
-        -> String {
-        guard let first = found.first else {
-            return "f0=none"
-        }
-        return "f0=\(first.id)|\(first.title ?? "-")"
-    }
-
-    func selfQuery(live: [MemoItem]) {
-        guard let probe = live
-            .filter({ !$0.systemTitle.isEmpty })
-            .max(by: {
-                $0.updatedDate < $1.updatedDate
-            }) else { return }
-        uiQuery(probe: probe)
-        entityProbe(probe: probe)
-        let token = probe.systemTitle
-            .replacingOccurrences(of: "\"", with: "")
-            .replacingOccurrences(of: "\\", with: "")
-        guard !token.isEmpty else { return }
-        let ctx = CSSearchQueryContext()
-        ctx.fetchAttributes = ["title"]
-        let query = CSSearchQuery(
-            queryString: "title == \"*\(token)*\"",
-            queryContext: ctx)
-        var found: [(id: String, title: String?)] = []
-        query.foundItemsHandler = { items in
-            found.append(contentsOf: items.map {
-                ($0.uniqueIdentifier,
-                 $0.attributeSet.title)
-            })
-        }
-        query.completionHandler = { [weak self] e in
-            let hit = Self.probeHit(
-                found: found, probe: probe)
-            DiagLog.shared.log(.info,
-                "SYS27 spotlight selfquery "
-                + "found=\(found.count) "
-                + "hit=\(hit ? 1 : 0) "
-                + Self.probeFound0(found) + " "
-                + "err=\(String(describing: e)) "
-                + "src=sys27")
-            // 账本真值自愈（线 CM 立、线 CP 改判
-            // 据）：探针查无探针篇即诊断发现账本
-            // 与索引分叉（迟到清理抹除/系统丢索
-            // 引），经分叉自愈单点失效整集补供；
-            // 收敛清零认 sysenum 系统回执（线
-            // CP），探针命中不再清零轮次、不再承
-            // 载验收语义。
-            if !hit {
-                self?.healIfLedgerDiverged(
-                    source: "probe")
-            }
-        }
-        query.start()
-    }
-
-    /// 系统搜索面探针（线 CF）：以探针篇标题作
-    /// 用户查询走 CSUserQuery（系统下拉搜索同
-    /// 路：词元匹配+排序+语义），hit=1 才证条
-    /// 目在系统面可达；selfquery hit=1 而
-    /// uiquery hit=0 即系统面注册/词元面故障。
-    private func uiQuery(probe: MemoItem) {
-        let ctx = CSUserQueryContext()
-        ctx.fetchAttributes = ["title"]
-        let query = CSUserQuery(
-            userQueryString: probe.systemTitle,
-            userQueryContext: ctx)
-        var found: [(id: String, title: String?)] = []
-        query.foundItemsHandler = { items in
-            found.append(contentsOf: items.map {
-                ($0.uniqueIdentifier,
-                 $0.attributeSet.title)
-            })
-        }
-        query.completionHandler = { [weak self] e in
-            DispatchQueue.main.async {
-                self?.liveQueries.removeAll {
-                    $0 === query
-                }
-            }
-            DiagLog.shared.log(.info,
-                "SYS27 spotlight uiquery "
-                + "found=\(found.count) "
-                + "hit=\(Self.probeHit(found: found, probe: probe) ? 1 : 0) "
-                + Self.probeFound0(found) + " "
-                + "err=\(String(describing: e)) "
-                + "src=sys27")
-        }
-        liveQueries.append(query)
-        query.start()
-    }
-
-    /// 经典面物化探针（线 CJ/CL/CN）：用户查询
-    /// 命中即条目已物化进系统索引（线 CN 起条
-    /// 目为纯经典面，探针名保留 entityprobe 供
-    /// 日志口径连续）。真机日志认 item-index
-    /// err=nil + entityprobe hit=1 + uiquery
-    /// hit=1 三行，系统面浮出另认设置注册与下
-    /// 拉实证（CN 定因报告新判据）。
-    private func entityProbe(probe: MemoItem) {
-        guard #available(iOS 18.0, *) else { return }
-        let ctx = CSUserQueryContext()
-        ctx.fetchAttributes = ["title"]
-        let query = CSUserQuery(
-            userQueryString: probe.systemTitle,
-            userQueryContext: ctx)
-        var found: [(id: String, title: String?)] = []
-        query.foundItemsHandler = { items in
-            found.append(contentsOf: items.map {
-                ($0.uniqueIdentifier,
-                 $0.attributeSet.title)
-            })
-        }
-        query.completionHandler = { [weak self] e in
-            DispatchQueue.main.async {
-                self?.liveQueries.removeAll {
-                    $0 === query
-                }
-            }
-            DiagLog.shared.log(.info,
-                "SYS27 spotlight entityprobe "
-                + "found=\(found.count) "
-                + "hit=\(Self.probeHit(found: found, probe: probe) ? 1 : 0) "
-                + Self.probeFound0(found) + " "
-                + "err=\(String(describing: e)) "
-                + "src=sys27")
-        }
-        liveQueries.append(query)
-        query.start()
     }
 
     // ── NSUserActivity 捐赠面（线 CN）──────────

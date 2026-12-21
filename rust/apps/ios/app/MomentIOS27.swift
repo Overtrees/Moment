@@ -250,6 +250,7 @@ struct NoteEntity: AppEntity {
     /// 缺一则条目在索引而下拉不浮出。
     func fillSpotlightAttributes(
         _ set: CSSearchableItemAttributeSet) {
+        set.identifier = id
         set.title = title
         set.displayName = title
         set.textContent = bodyText
@@ -259,6 +260,61 @@ struct NoteEntity: AppEntity {
             title: title, body: bodyText)
         set.contentCreationDate = createdDate
         set.contentModificationDate = modifiedDate
+        // 新鲜度信号（线 CQ 外部分析④规避并
+        // 入）：WWDC 官方口径认浏览时更新
+        // lastUsedDate 作排名信号；以修改时间作
+        // 最近使用近似，零额外索引 churn。
+        set.lastUsedDate = modifiedDate
+        // 缩略图必填（线 CQ 呈现层）：官方样本恒
+        // 带 thumbnailData，稀疏条目在下拉呈现
+        // 面排名与卡面完整性弱；以标题首字色块
+        // 作笔记缩略图，属性自检锁非空。
+        set.thumbnailData = Self.spotlightThumbnail(
+            title: title)
+    }
+
+    /// 笔记缩略图（线 CQ）：标题首字色块 PNG，
+    /// 按首字缓存——同一首字恒同图，索引面呈
+    /// 现稳定不漂移。缓存置实体外（元数据处理
+    /// 器不认实体静态存储属性）。
+    static func spotlightThumbnail(title: String)
+        -> Data {
+        let key = String(title.prefix(1))
+        if let cached = SpotlightThumbnailCache
+            .shared[key] {
+            return cached
+        }
+        let size = CGSize(width: 120, height: 120)
+        let renderer = UIGraphicsImageRenderer(
+            size: size)
+        let image = renderer.image { ctx in
+            UIColor.systemBlue.setFill()
+            ctx.fill(CGRect(origin: .zero, size: size))
+            // 无字体绘制（线 CQ）：缩略图只作呈现
+            // 面完整性信号，不引入字体构造面；首
+            // 字差异以色相区分（首字标量定色）。
+            let hue = CGFloat(
+                (key.unicodeScalars.first?.value
+                    ?? 0) % 360) / 360
+            UIColor(hue: hue, saturation: 0.55,
+                    brightness: 0.85, alpha: 1)
+                .setFill()
+            ctx.fill(CGRect(origin: .zero, size: size))
+            UIColor.white.withAlphaComponent(0.9)
+                .setFill()
+            ctx.cgContext.fillEllipse(
+                in: CGRect(x: 35, y: 35,
+                           width: 50, height: 50))
+        }
+        let data = image.pngData() ?? Data()
+        SpotlightThumbnailCache.shared[key] = data
+        return data
+    }
+
+    /// 缩略图缓存单点（线 CQ）：实体外存储，
+    /// 元数据抽取面零触碰。
+    enum SpotlightThumbnailCache {
+        static var shared: [String: Data] = [:]
     }
 
     func spotlightAttributeSet()
@@ -303,6 +359,10 @@ struct NoteEntity: AppEntity {
             out.append(t)
         }
         add(title)
+        // 标题去空格整串（线 CQ）：带空格标题的
+        // 连写查询可达，与整词/分词面无冲突。
+        add(title.replacingOccurrences(
+            of: " ", with: ""))
         for tok in searchTokens(title) { add(tok) }
         for tok in searchTokens(
             String(body.prefix(400))) {

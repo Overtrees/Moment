@@ -661,4 +661,159 @@ extension SpotlightIndexer {
                        complete: self.lastComplete)
         }
     }
+    /// 索引自查（线 BR）：全量索引成功后以最近
+    /// 修改的活笔记标题回查，Diag 记 found/hit
+    /// ——日志面可分「条目不在索引」（found=0，
+    /// 索引链故障）与「在索引但系统搜索不浮出」
+    /// （hit=1，系统面/设置面问题），不再靠猜。
+    /// 双探针（线 CF）：CSSearchQuery 认 app 索
+    /// 引物化面，CSUserQuery 认系统搜索同路查
+    /// 询（词法+语义+排序）。
+    /// 探针命中判读（线 CL）：经典条目标识认
+    /// memo.id 原形；复合标识与标题逐字等两式
+    /// 保留作迁移期旧物化面兼容判读。日志记首
+    /// 条 identifier+title，判读面可复算。
+    private static func probeHit(
+        found: [(id: String, title: String?)],
+        probe: MemoItem) -> Bool {
+        found.contains {
+            $0.id == probe.id
+                || $0.id.hasSuffix(probe.id)
+                || $0.title == probe.systemTitle
+        }
+    }
+
+    private static func probeFound0(
+        _ found: [(id: String, title: String?)])
+        -> String {
+        guard let first = found.first else {
+            return "f0=none"
+        }
+        return "f0=\(first.id)|\(first.title ?? "-")"
+    }
+
+    func selfQuery(live: [MemoItem]) {
+        guard let probe = live
+            .filter({ !$0.systemTitle.isEmpty })
+            .max(by: {
+                $0.updatedDate < $1.updatedDate
+            }) else { return }
+        uiQuery(probe: probe)
+        entityProbe(probe: probe)
+        let token = probe.systemTitle
+            .replacingOccurrences(of: "\"", with: "")
+            .replacingOccurrences(of: "\\", with: "")
+        guard !token.isEmpty else { return }
+        let ctx = CSSearchQueryContext()
+        ctx.fetchAttributes = ["title"]
+        let query = CSSearchQuery(
+            queryString: "title == \"*\(token)*\"",
+            queryContext: ctx)
+        var found: [(id: String, title: String?)] = []
+        query.foundItemsHandler = { items in
+            found.append(contentsOf: items.map {
+                ($0.uniqueIdentifier,
+                 $0.attributeSet.title)
+            })
+        }
+        query.completionHandler = { [weak self] e in
+            let hit = Self.probeHit(
+                found: found, probe: probe)
+            DiagLog.shared.log(.info,
+                "SYS27 spotlight selfquery "
+                + "found=\(found.count) "
+                + "hit=\(hit ? 1 : 0) "
+                + Self.probeFound0(found) + " "
+                + "err=\(String(describing: e)) "
+                + "src=sys27")
+            // 账本真值自愈（线 CM 立、线 CP 改判
+            // 据）：探针查无探针篇即诊断发现账本
+            // 与索引分叉（迟到清理抹除/系统丢索
+            // 引），经分叉自愈单点失效整集补供；
+            // 收敛清零认 sysenum 系统回执（线
+            // CP），探针命中不再清零轮次、不再承
+            // 载验收语义。
+            if !hit {
+                self?.healIfLedgerDiverged(
+                    source: "probe")
+            }
+        }
+        query.start()
+    }
+
+    /// 系统搜索面探针（线 CF）：以探针篇标题作
+    /// 用户查询走 CSUserQuery（系统下拉搜索同
+    /// 路：词元匹配+排序+语义），hit=1 才证条
+    /// 目在系统面可达；selfquery hit=1 而
+    /// uiquery hit=0 即系统面注册/词元面故障。
+    private func uiQuery(probe: MemoItem) {
+        let ctx = CSUserQueryContext()
+        ctx.fetchAttributes = ["title"]
+        let query = CSUserQuery(
+            userQueryString: probe.systemTitle,
+            userQueryContext: ctx)
+        var found: [(id: String, title: String?)] = []
+        query.foundItemsHandler = { items in
+            found.append(contentsOf: items.map {
+                ($0.uniqueIdentifier,
+                 $0.attributeSet.title)
+            })
+        }
+        query.completionHandler = { [weak self] e in
+            DispatchQueue.main.async {
+                self?.liveQueries.removeAll {
+                    $0 === query
+                }
+            }
+            DiagLog.shared.log(.info,
+                "SYS27 spotlight uiquery "
+                + "found=\(found.count) "
+                + "hit=\(Self.probeHit(found: found, probe: probe) ? 1 : 0) "
+                + Self.probeFound0(found) + " "
+                + "err=\(String(describing: e)) "
+                + "src=sys27")
+        }
+        liveQueries.append(query)
+        query.start()
+    }
+
+    /// 经典面物化探针（线 CJ/CL/CN）：用户查询
+    /// 命中即条目已物化进系统索引（线 CN 起条
+    /// 目为纯经典面，探针名保留 entityprobe 供
+    /// 日志口径连续）。真机日志认 item-index
+    /// err=nil + entityprobe hit=1 + uiquery
+    /// hit=1 三行，系统面浮出另认设置注册与下
+    /// 拉实证（CN 定因报告新判据）。
+    private func entityProbe(probe: MemoItem) {
+        guard #available(iOS 18.0, *) else { return }
+        let ctx = CSUserQueryContext()
+        ctx.fetchAttributes = ["title"]
+        let query = CSUserQuery(
+            userQueryString: probe.systemTitle,
+            userQueryContext: ctx)
+        var found: [(id: String, title: String?)] = []
+        query.foundItemsHandler = { items in
+            found.append(contentsOf: items.map {
+                ($0.uniqueIdentifier,
+                 $0.attributeSet.title)
+            })
+        }
+        query.completionHandler = { [weak self] e in
+            DispatchQueue.main.async {
+                self?.liveQueries.removeAll {
+                    $0 === query
+                }
+            }
+            DiagLog.shared.log(.info,
+                "SYS27 spotlight entityprobe "
+                + "found=\(found.count) "
+                + "hit=\(Self.probeHit(found: found, probe: probe) ? 1 : 0) "
+                + Self.probeFound0(found) + " "
+                + "err=\(String(describing: e)) "
+                + "src=sys27")
+        }
+        liveQueries.append(query)
+        query.start()
+    }
+
 }
