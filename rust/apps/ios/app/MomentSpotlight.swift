@@ -258,8 +258,7 @@ final class SpotlightIndexer: NSObject,
                         try await center
                             .indexAppEntities(entities)
                         DiagLog.shared.log(.info,
-                            "SYS27 spotlight "
-                            + "entity-index "
+                            "SYS27 spotlight entity-index "
                             + "n=\(entities.count) "
                             + "err=nil src=sys27")
                         if complete {
@@ -267,8 +266,7 @@ final class SpotlightIndexer: NSObject,
                         }
                     } catch {
                         DiagLog.shared.log(.warn,
-                            "SYS27 spotlight "
-                            + "entity-index "
+                            "SYS27 spotlight entity-index "
                             + "n=\(entities.count) "
                             + "err=\(error) src=sys27")
                         rollback("entity-index")
