@@ -594,7 +594,7 @@ REGISTRY-GAP 登记补映射。
 | Duo hinge/display 通道 | 基础设施（display port） | INCONCLUSIVE 分流已落地（matrix 景无结论登记） | line-ab | 2026-12-25 |
 | kb-slash-insert | 景驱动（kbTop=0 时点按） | 落定前置已由令牌窗覆盖，待复证 | line-ab | 2026-12-25 |
 | caret-jump-head | 景判读（drift 步同拍读在飞落焦意图，与投递完成退役竞速） | 已根治（改锁落点结果+有界等落定），观察期（账见 v1.3） | line-ab | 2026-12-25 |
-| wrap-tap-real | 景驱动（wt8 源码期 plain 坐标/区间在面开翻 editing 分支后失效；固定 90 拍景窗慢 runner 下先于 workflow 收口） | target2 逐 tick 重算已落码；线 CS-① 景收口改完成驱动（opened 达发布期望即收口、280s 有界，固定 90 拍式清零带静态锁负对照）；d8ba736e 定向轮 50802773536 绿，新头三连跑待协调线排期（账见 v1.4 线 CS-①） | line-ab | 2026-12-26 |
+| wrap-tap-real | 景驱动（wt8 源码期 plain 坐标/区间在面开翻 editing 分支后失效；固定 90 拍景窗慢 runner 下先于 workflow 收口） | 已根治销账（线 CS-① 完成驱动收口）；三连跑全过：50822247038、50879127638、50882712877（0a1a4aee 同头 scenes success） | line-ab（已收口） | 2026-12-26 |
 | linex-b | 景判读（1600 tick 循环全长超 wait_done 预算） | 末面完成即 flush 落 DONE、内联 verdict 认 DONE 分流、注册表预算 900s 已落码；余下连跑确认并入出包固定包（账见 v1.3） | line-ab | 2026-12-25 |
 | matrix orient（iphone/ipad 横屏段） | 基础设施（hinge orient 瞬态失败被吞，景在错误方向跑误红产品） | orient_retry（3 次重试+截图像素宽高回读）+失败登记 INCONCLUSIVE 跳过该方向门禁已落码，待 matrix 定向轮复证 | line-ab | 2026-12-25 |
 | matrix 子页过渡帧（settings/recycle 截图） | 景判读（景 ready 固定 settle 不等导航 push 与页头形态落定，慢 runner 截图读到过渡帧） | relaunch_subpage 等 SUBPAGE 决策行新行 align 认期望形态才截图扫描，未落定登记 INCONCLUSIVE 跳过该页门禁，已落码，待 matrix 定向轮复证 | line-ab | 2026-12-25 |
