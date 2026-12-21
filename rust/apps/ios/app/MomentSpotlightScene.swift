@@ -429,6 +429,25 @@ extension SpotlightIndexer {
     /// 认系统回执，线 CP 用户裁定③）；二轮
     /// missing=0 即系统回执确认收敛，自愈轮次
     /// 清零。
+    /// 升级延迟复验（线 CR）：版本重置的
+    /// deleteAll 可能超时晚到并在索引收敛后抹
+    /// 除条目（203 覆盖升级真机实证 named=
+    /// timeout 后同会话条目消失）；重置后首轮
+    /// 索引成功排两轮延迟系统枚举，missing>0
+    /// 经既有分叉自愈整集补供，收敛即止。
+    func scheduleResetReverify() {
+        for delay in [25.0, 90.0] {
+            queue.asyncAfter(
+                deadline: .now() + delay) {
+                [weak self] in
+                DiagLog.shared.log(.info,
+                    "SYS27 spotlight reverify "
+                    + "delay=\(Int(delay)) src=sys27")
+                self?.systemEnumeration(round: 1)
+            }
+        }
+    }
+
     func systemEnumeration(round: Int) {
         let ctx = CSSearchQueryContext()
         ctx.fetchAttributes = ["title"]

@@ -100,6 +100,24 @@ import CoreSpotlight
 // 役：iOS 27 建议页所有 app 只有三项开关，
 // 无「在搜索中显示内容」项（用户 2026-12-21
 // 实证），真机判据只认下拉浮出。
+// 升级自愈（线 CR，203 真机终判后收窄）：
+// 203 全新安装真机通过（中英文搜索有效、新
+// 建即时生效，日志 20-19 reset named=done）；
+// 先前覆盖升级失败为旧索引状态残留——升级
+// 重置 named deleteAll 超时晚到（20-11 日志
+// named=timeout），迟到清理在索引收敛后抹
+// 除条目，同会话内无再验。204 只加升级自
+// 愈：重置后首轮索引成功即排两轮延迟复验
+// （+25s/+90s 系统枚举），迟到抹除被 missing
+// 检出即整集补供；账本戳 cr1 强制升级整集
+// 重供清残留。203 机制（双写/呈现字段）不
+// 动。查询最小长为系统口径：下拉界面最小
+// 查询长 4 字（中英一致，用户 20:24 实测），
+// 非 app 缺陷；短标题以标题+正文词凑足 4
+// 字或靠建议面。出包默认包名
+// com.canopies.moment；用户签名时改包名为
+// app.tiger4240.lychee1720 与其证书描述文
+// 件对齐（20:28 裁定，交付文案提示）。
 final class SpotlightIndexer: NSObject,
     CSSearchableIndexDelegate,
     NSUserActivityDelegate {
@@ -189,6 +207,10 @@ final class SpotlightIndexer: NSObject,
     /// 认落盘批量点，不认编辑过程。
     var pendingLive: [MemoItem]?
     var pendingComplete = true
+    /// 升级复验待排（线 CR）：版本重置后首轮
+    /// 索引成功即排延迟复验，认迟到 deleteAll
+    /// 抹除的同会话自愈。
+    var resetReverifyPending = false
 
     func enqueueOp(
         _ op: @escaping () async -> Void) {
@@ -480,6 +502,7 @@ final class SpotlightIndexer: NSObject,
                 UserDefaults.standard
                     .set(ver, forKey: key)
                 self.resetInFlight = true
+                self.resetReverifyPending = true
                 self.lastLive = memos.filter {
                     $0.deletedAtMs == nil
                 }
@@ -643,10 +666,9 @@ final class SpotlightIndexer: NSObject,
             let body = memo.systemPlainText
             // 索引面版本入账本戳（线 CJ）：提交机
             // 制整替后旧账本不误认已索引，强制重索
-            // 引。戳 cq1（线 CQ 双写整替）：存量条
-            // 目须整集以双写+缩略图面重供，同标识
-            // 覆盖更新。
-            let stamp = "cq1|" + memo.updatedAt
+            // 引。戳 cr1（线 CR 升级自愈）：升级整
+            // 集重供清旧索引状态残留。
+            let stamp = "cr1|" + memo.updatedAt
                 + "|" + String(body.count)
             next[memo.id] = stamp
             if indexed[memo.id] == stamp { continue }
@@ -770,6 +792,14 @@ final class SpotlightIndexer: NSObject,
                     // 查探针退出每轮自动触发（线 CP
                     // 用户裁定③⑤）。
                     self.systemEnumeration(round: 1)
+                    // 升级延迟复验（线 CR）：重置后
+                    // 首轮成功排 +25s/+90s 两轮系统
+                    // 枚举，迟到 deleteAll 抹除在同
+                    // 会话内被 missing 检出整集补供。
+                    if self.resetReverifyPending {
+                        self.resetReverifyPending = false
+                        self.scheduleResetReverify()
+                    }
                     // 冷启探针单次（线 CP）：首轮索
                     // 引成功后跑一次三探针留诊断基
                     // 线，其后探针只认诊断页手动触

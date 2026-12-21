@@ -2723,22 +2723,25 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
   mac-spotlight-probe:
-    # Mac 侧 Spotlight 对照（线 CQ，用户
-    # 2026-12-21 19:05）：macOS 真实
-    # mds/corespotlightd 上同形条目双索引摄入
-    # +查询回查，只证摄入/查询层，不证 iOS
-    # 下拉聚合，不挡 L1 判定门（continue-on-
-    # error 认对照面）。仅 dispatch 跑。
+    # Mac 侧 Spotlight 对照（线 CQ 立、线 CR
+    # 修假绿）：macOS 真实 mds/corespotlightd
+    # 上同形条目摄入+查询回查，只证摄入/查询
+    # 层，不证 iOS 下拉聚合。本 job 不在 L1
+    # 判定门依赖链上，红了只显红不挡判定门；
+    # 结论只认产物日志 MACSPOT verdict 行
+    # （19:48 假绿定因：编译错误被管道与
+    # continue-on-error 双掩盖）。仅 dispatch
+    # 跑。
     if: github.event_name == 'workflow_dispatch'
     runs-on: macos-26
-    continue-on-error: true
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - name: Mac Spotlight 摄入对照探针
         run: |
-          swift scripts/mac_spotlight_probe.swift | tee mac-spotlight-probe.log
-          mdfind "kMDItemDisplayName == '*CQProbeAlpha*'" | head -5 || true
+          set -o pipefail
+          swift scripts/mac_spotlight_probe.swift 2>&1 | tee mac-spotlight-probe.log
+          grep -q "MACSPOT verdict=PASS" mac-spotlight-probe.log
       - name: 上传对照日志
         if: always()
         uses: actions/upload-artifact@v4

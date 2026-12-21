@@ -1957,7 +1957,8 @@ if census @f MomentIOS27.swift \
    'func reindexAllEntities' P \
    'resupplyEntities' P \
    @f MomentSpotlight.swift \
-   '"cq1|"' P \
+   '"cr1|"' P \
+   '"cq1|"' A \
    '"cn1|"' A \
    '"cl1|"' A \
    '"ck1|"' A \
@@ -2129,24 +2130,29 @@ else
   bad "B34-18 Spotlight 系统回执判据与批量提交漂移"
 fi
 # B34-19 Spotlight 呈现层双写与呈现字段
-# （线 CQ，202 对齐重签真机定因：身份对齐、
-# sysenum missing=0 donated=1、捐赠与活动保
-# 存均触发，下拉仍不浮出——条目只落命名索
-# 引时下拉聚合未达）：①同一条目同链双写命
+# （线 CQ 立、线 CR 增升级自愈：203 全新安
+# 装真机通过，覆盖升级失败为重置 deleteAll
+# 超时晚到抹除条目）：①同一条目同链双写命
 # 名+默认索引（item-index-default 记账回执、
 # 删除双面、任一面失败回滚）；②呈现字段补
 # 齐（thumbnailData 必填、过期认一年滚动、
 # distantFuture 零残留负对照）；③账本戳
-# cq1 整集重供；④开关判据退役（判据只认下
-# 拉浮出）。
+# cr1 整集重供；④开关判据退役（判据只认下
+# 拉浮出）；⑤升级延迟复验（重置后 +25s/
+# +90s 系统枚举、missing 检出整集补供）。
 if census @f MomentSpotlight.swift \
-   'cq1|' P \
+   'cr1|' P \
+   'cq1|' A \
    'item-index-default' P \
    'defaultIndex' P \
+   'resetReverifyPending' P \
    'distantFuture' A \
    'thumbnailData' P \
    'completeUntilFirstUserAuthentication' P \
    'coldDonateDone' P \
+   @f MomentSpotlightScene.swift \
+   'scheduleResetReverify' P \
+   'reverify' P \
    @f MomentIOS27.swift \
    'thumbnailData' P \
    'spotlightThumbnail' P \

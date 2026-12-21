@@ -1,12 +1,26 @@
 // Mac 侧 Spotlight 对照探针（线 CQ，用户
-// 2026-12-21 19:05 补充）：在 macOS 真实
-// mds/corespotlightd 上以产品同形属性条目
-// 分别索引入命名索引与默认索引，再以
-// CSSearchQuery/CSUserQuery 回查，验证摄入
-// 与查询面（落点/属性过滤）。证据边界：
-// Mac 绿只证摄入/查询层，不证 iOS 下拉 UI
-// 聚合；iOS 浮出仍认真机。退出码 0=两面均
-// 摄入可查，1=任一面摄入或查询失败。
+// 2026-12-21 19:05 补充；19:48 假绿修正）：
+// 在 macOS 真实 mds/corespotlightd 上以产品
+// 同形属性条目分别索引入命名索引与默认
+// 索引，再以 CSSearchQuery（属性谓词面）与
+// CSUserQuery（用户查询面）回查，验证摄入
+// 与查询面（落点/属性过滤）。
+//
+// 假绿修正（2026-12-21 19:48 实查定因）：
+// 首版误用 CSSearchQueryContext.index（该
+// 属性不存在，macOS 26 SDK 编译报错），错误
+// 走 stderr 未入日志、管道掩盖退出码，job
+// 假绿、产物日志 0 字节。本版：查询不设
+// 索引（CSSearchQuery 本就跨 app 索引返回，
+// 与产品 sysenum 同路），两面靠不同
+// uniqueIdentifier 与标题令牌区分回查归属；
+// 摄入错误原文入日志；任一面失败退出码 1。
+//
+// 证据边界：Mac 绿只证摄入/查询层，不证
+// iOS 下拉 UI 聚合；iOS 浮出仍认真机。
+// CLI 无 app bundle：摄入面认 completion
+// error 与回查命中，系统若因无 bundle 拒绝
+// 摄入，日志如实报 err，不记绿。
 import Foundation
 import CoreSpotlight
 import UniformTypeIdentifiers
@@ -23,6 +37,7 @@ func makeItem(id: String, title: String,
     set.keywords = [title, "cqprobe"]
     set.contentCreationDate = Date()
     set.contentModificationDate = Date()
+    set.lastUsedDate = Date()
     set.thumbnailData = Data([0x89, 0x50, 0x4E, 0x47])
     let item = CSSearchableItem(
         uniqueIdentifier: id,
@@ -33,21 +48,48 @@ func makeItem(id: String, title: String,
     return item
 }
 
-func queryCount(index: CSSearchableIndex?,
-                token: String) -> Int {
+func cssQueryIDs(token: String) -> [String] {
     let ctx = CSSearchQueryContext()
     ctx.fetchAttributes = ["title"]
-    if let index { ctx.index = index }
     let q = CSSearchQuery(
         queryString: "title == \"*\(token)*\"",
         queryContext: ctx)
-    var count = 0
+    var ids: [String] = []
     let sem = DispatchSemaphore(value: 0)
-    q.foundItemsHandler = { count += $0.count }
-    q.completionHandler = { _ in sem.signal() }
+    q.foundItemsHandler = {
+        ids.append(contentsOf: $0.map(\.uniqueIdentifier))
+    }
+    q.completionHandler = { err in
+        if let err {
+            print("MACSPOT cssquery err=\(err)")
+        }
+        sem.signal()
+    }
     q.start()
     _ = sem.wait(timeout: .now() + 15)
-    return count
+    return ids
+}
+
+func userQueryIDs(text: String) -> [String] {
+    let ctx = CSUserQueryContext()
+    ctx.fetchAttributes = ["title"]
+    let q = CSUserQuery(
+        userQueryString: text,
+        userQueryContext: ctx)
+    var ids: [String] = []
+    let sem = DispatchSemaphore(value: 0)
+    q.foundItemsHandler = {
+        ids.append(contentsOf: $0.map(\.uniqueIdentifier))
+    }
+    q.completionHandler = { err in
+        if let err {
+            print("MACSPOT userquery err=\(err)")
+        }
+        sem.signal()
+    }
+    q.start()
+    _ = sem.wait(timeout: .now() + 15)
+    return ids
 }
 
 let named = CSSearchableIndex(
@@ -55,33 +97,52 @@ let named = CSSearchableIndex(
     protectionClass:
         .completeUntilFirstUserAuthentication)
 let def = CSSearchableIndex.default()
-let items = [
-    makeItem(id: "cq-zh", title: "雾淞桥对照组",
-             body: "中文标题摄入对照"),
-    makeItem(id: "cq-ascii", title: "CQProbeAlpha",
-             body: "ascii title ingestion probe"),
+let namedItems = [
+    makeItem(id: "cq-named-zh", title: "雾淞桥命名组",
+             body: "中文标题命名索引摄入对照"),
+    makeItem(id: "cq-named-ascii",
+             title: "CQNamedAlpha",
+             body: "ascii title named ingestion probe"),
+]
+let defaultItems = [
+    makeItem(id: "cq-def-zh", title: "雾淞桥默认组",
+             body: "中文标题默认索引摄入对照"),
+    makeItem(id: "cq-def-ascii",
+             title: "CQDefaultAlpha",
+             body: "ascii title default ingestion probe"),
 ]
 let sem = DispatchSemaphore(value: 0)
-var namedOK = false
-var defaultOK = false
-named.indexSearchableItems(items) { e in
-    namedOK = e == nil
-    def.indexSearchableItems(items) { e2 in
-        defaultOK = e2 == nil
+var namedErr = "timeout"
+var defaultErr = "timeout"
+named.indexSearchableItems(namedItems) { e in
+    namedErr = e.map { "\($0)" } ?? "nil"
+    def.indexSearchableItems(defaultItems) { e2 in
+        defaultErr = e2.map { "\($0)" } ?? "nil"
         sem.signal()
     }
 }
 _ = sem.wait(timeout: .now() + 30)
-print("MACSPOT ingest named=\(namedOK ? 1 : 0) "
-    + "default=\(defaultOK ? 1 : 0)")
+print("MACSPOT ingest namedErr=\(namedErr) "
+    + "defaultErr=\(defaultErr)")
 Thread.sleep(forTimeInterval: 3)
-let nZh = queryCount(index: named, token: "雾淞桥")
-let nAscii = queryCount(index: named, token: "CQProbeAlpha")
-let dZh = queryCount(index: def, token: "雾淞桥")
-let dAscii = queryCount(index: def, token: "CQProbeAlpha")
-print("MACSPOT query named zh=\(nZh) ascii=\(nAscii) "
-    + "default zh=\(dZh) ascii=\(dAscii)")
-let pass = namedOK && defaultOK
-    && nZh > 0 && nAscii > 0 && dZh > 0 && dAscii > 0
+let cssNamedZh = cssQueryIDs(token: "雾淞桥命名组")
+let cssNamedAscii = cssQueryIDs(token: "CQNamedAlpha")
+let cssDefZh = cssQueryIDs(token: "雾淞桥默认组")
+let cssDefAscii = cssQueryIDs(token: "CQDefaultAlpha")
+let uqNamed = userQueryIDs(text: "雾淞桥命名组")
+let uqDef = userQueryIDs(text: "CQDefaultAlpha")
+let nZh = cssNamedZh.contains("cq-named-zh")
+let nAscii = cssNamedAscii.contains("cq-named-ascii")
+let dZh = cssDefZh.contains("cq-def-zh")
+let dAscii = cssDefAscii.contains("cq-def-ascii")
+let uNamed = uqNamed.contains("cq-named-zh")
+let uDef = uqDef.contains("cq-def-ascii")
+print("MACSPOT cssquery named zh=\(nZh ? 1 : 0) "
+    + "ascii=\(nAscii ? 1 : 0) default zh=\(dZh ? 1 : 0) "
+    + "ascii=\(dAscii ? 1 : 0)")
+print("MACSPOT userquery named=\(uNamed ? 1 : 0) "
+    + "default=\(uDef ? 1 : 0)")
+let pass = namedErr == "nil" && defaultErr == "nil"
+    && nZh && nAscii && dZh && dAscii
 print("MACSPOT verdict=\(pass ? "PASS" : "FAIL")")
 exit(pass ? 0 : 1)
