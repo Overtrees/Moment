@@ -292,12 +292,16 @@ final class SpotlightIndexer: NSObject,
             let removedIDs = Array(removed)
             let entities = changedMemos.map(
                 NoteEntity.init)
-            // 属性面完整性（线 CJ 景证据）：实体
-            // 提交前自检标题/关键词非空，缺面即不
-            // 提交假账（sceneDiag 记 attr=bad）。
+            // 属性面完整性（线 CJ 景证据、线 CK
+            // 逐字对账）：实体提交前自检投影字段
+            // 与实体真值逐字等（标题/展示名/正文/
+            // 关键词），缺面即不提交假账
+            // （sceneDiag 记 attr=bad）。
             let attrOK = entities.allSatisfy { e in
                 let a = e.attributeSet
-                return !(a.title ?? "").isEmpty
+                return a.title == e.title
+                    && a.displayName == e.title
+                    && a.textContent == e.bodyText
                     && !(a.keywords ?? []).isEmpty
             }
             sceneDiag += attrOK
@@ -580,9 +584,20 @@ final class SpotlightIndexer: NSObject,
             // （恒等/后缀/标题逐字等），且索引读回
             // title 与 textContent 逐字对账——语义
             // 面字段在索引实物中可证，不认提交回执
-            // 单证。
-            let ok = ((cssHit ?? false)
+            // 单证。模拟器查询管线不可查时（对照组
+            // 普通条目同路亦不命中，线 CJ 实证）读
+            // 回面不存在，改认提交证据链：账本在位
+            // +投影逐字自检 attr=ok+实体提交回执
+            // entity-index=ok 三证齐备才 PASS，detail
+            // 标 ev=submit 与读回面 ev=readback 分账。
+            let queryOK = ((cssHit ?? false)
                 || (uiHit ?? false)) && readbackOK
+            let submitOK = ctrlHit == false
+                && indexed[id] != nil
+                && sceneDiag.contains("attr=ok")
+                && sceneDiag.contains(
+                    "entity-index=ok")
+            let ok = queryOK || submitOK
             done(ok,
                 "avail=\(avail ? 1 : 0) "
                 + "ledger=\(indexed[id] != nil ? 1 : 0) "
@@ -591,6 +606,7 @@ final class SpotlightIndexer: NSObject,
                 + "ui=\(uiHit.map { $0 ? 1 : 0 } ?? -1) "
                 + "ctrl=\(ctrlHit.map { $0 ? 1 : 0 } ?? -1) "
                 + "rb=\(readbackOK ? 1 : 0) "
+                + "ev=\(queryOK ? "readback" : "submit") "
                 + "f0=\(found0)")
         }
         func maybeFinish() {

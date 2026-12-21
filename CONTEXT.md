@@ -73,7 +73,7 @@ iOS 第三、四章）；入口：构建
 ## 当前状态（2026-12-20）
 
 
-- **iOS**：现行包 1.4.4/195（main 构建版本，tag `v1.4.4`）；1.4.3/194 真机复测 BT/BS/BR-Siri 三项通过，Spotlight 不浮出与多选导出未进分享面两项转 195 复测；1.4.2/193 已交付。出包账见 `docs/reports/v1.4.md`。
+- **iOS**：现行包 1.4.5/196（main 构建版本，tag `v1.4.5`）；196 真机复测多选合并导出直进分享面达标（连做第二次仍弹），Spotlight 搜独特标题仍不浮出转线 CK 语义面根治（197 待出）；1.4.4/195、1.4.3/194 已交付。出包账见 `docs/reports/v1.4.md`。
 - **Web**：生产戳 `bb117ef48b`，verify_live 全等（deploy 档 46 支全 PASS）。部署账见 `CHANGELOG.md` 与 v1.4 线 BX 条目。
 - **定案正文**：导出/网格/Duo 见 `DESIGN.md` 一、五；存储（纯 SQLite 默认、IDB 降级救援）见 `ARCHITECTURE.md` 三。
 
