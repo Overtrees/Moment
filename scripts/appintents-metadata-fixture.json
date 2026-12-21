@@ -1,4 +1,491 @@
 {
+ "actions": {
+  "CreateNoteIntent": {
+   "assistantDefinedSchemaTraits": [],
+   "assistantDefinedSchemas": [],
+   "authenticationPolicy": 0,
+   "availabilityAnnotations": {
+    "LNPlatformNameWildcard": {
+     "introducedVersion": "*"
+    }
+   },
+   "descriptionMetadata": {
+    "descriptionText": {
+     "alternatives": [],
+     "key": "Create a new note in Moment."
+    },
+    "searchKeywords": []
+   },
+   "effectiveBundleIdentifiers": [],
+   "fullyQualifiedTypeName": "MomentMain.CreateNoteIntent",
+   "identifier": "CreateNoteIntent",
+   "isAuthPolExplicit": false,
+   "isDiscoverable": true,
+   "mangledTypeName": "10MomentMain16CreateNoteIntentV",
+   "mangledTypeNameByBundleIdentifier": {},
+   "mangledTypeNameByBundleIdentifierV2": {},
+   "mangledTypeNameV2": "10MomentMain16CreateNoteIntentV",
+   "openAppWhenRun": true,
+   "outputFlags": 0,
+   "parameters": [
+    {
+     "capabilities": 0,
+     "dynamicOptionsSupport": 0,
+     "inputConnectionBehavior": 0,
+     "isInput": false,
+     "isOptional": true,
+     "name": "text",
+     "resolvableInputTypes": [
+      {
+       "kindValue": 0,
+       "valueType": {
+        "primitive": {
+         "wrapper": {
+          "typeIdentifier": 2
+         }
+        }
+       }
+      },
+      {
+       "kindValue": 0,
+       "valueType": {
+        "array": {
+         "wrapper": {
+          "capabilities": 3,
+          "memberValueType": {
+           "primitive": {
+            "wrapper": {
+             "typeIdentifier": 2
+            }
+           }
+          }
+         }
+        }
+       }
+      },
+      {
+       "kindValue": 0,
+       "valueType": {
+        "primitive": {
+         "wrapper": {
+          "typeIdentifier": 0
+         }
+        }
+       }
+      }
+     ],
+     "title": {
+      "alternatives": [],
+      "key": "Text"
+     },
+     "typeSpecificMetadata": [],
+     "valueType": {
+      "primitive": {
+       "wrapper": {
+        "typeIdentifier": 0
+       }
+      }
+     }
+    }
+   ],
+   "presentationStyle": 0,
+   "requiredCapabilities": [],
+   "supportedModes": 2,
+   "systemProtocolMetadata": [],
+   "systemProtocolMetadataV2": [],
+   "systemProtocols": [],
+   "title": {
+    "alternatives": [],
+    "key": "Create Note"
+   },
+   "typeSpecificMetadata": [],
+   "visibilityMetadata": {
+    "assistantOnly": false,
+    "isDiscoverable": true
+   }
+  },
+  "OpenNoteIntent": {
+   "assistantDefinedSchemaTraits": [],
+   "assistantDefinedSchemas": [],
+   "authenticationPolicy": 0,
+   "availabilityAnnotations": {
+    "LNPlatformNameWildcard": {
+     "introducedVersion": "*"
+    }
+   },
+   "descriptionMetadata": {
+    "descriptionText": {
+     "alternatives": [],
+     "key": "Open a note in Moment."
+    },
+    "searchKeywords": []
+   },
+   "effectiveBundleIdentifiers": [],
+   "fullyQualifiedTypeName": "MomentMain.OpenNoteIntent",
+   "identifier": "OpenNoteIntent",
+   "isAuthPolExplicit": false,
+   "isDiscoverable": true,
+   "mangledTypeName": "10MomentMain14OpenNoteIntentV",
+   "mangledTypeNameByBundleIdentifier": {},
+   "mangledTypeNameByBundleIdentifierV2": {},
+   "mangledTypeNameV2": "10MomentMain14OpenNoteIntentV",
+   "openAppWhenRun": true,
+   "outputFlags": 0,
+   "parameters": [
+    {
+     "capabilities": 0,
+     "dynamicOptionsSupport": 2,
+     "inputConnectionBehavior": 0,
+     "isInput": false,
+     "isOptional": false,
+     "name": "note",
+     "resolvableInputTypes": [],
+     "title": {
+      "alternatives": [],
+      "key": "Note"
+     },
+     "typeSpecificMetadata": [],
+     "valueType": {
+      "entity": {
+       "wrapper": {
+        "typeName": "NoteEntity"
+       }
+      }
+     }
+    }
+   ],
+   "presentationStyle": 0,
+   "requiredCapabilities": [],
+   "supportedModes": 2,
+   "systemProtocolMetadata": [],
+   "systemProtocolMetadataV2": [],
+   "systemProtocols": [],
+   "title": {
+    "alternatives": [],
+    "key": "Open Note"
+   },
+   "typeSpecificMetadata": [],
+   "visibilityMetadata": {
+    "assistantOnly": false,
+    "isDiscoverable": true
+   }
+  },
+  "OpenNoteSpotlightIntent": {
+   "assistantDefinedSchemaTraits": [],
+   "assistantDefinedSchemas": [],
+   "authenticationPolicy": 0,
+   "availabilityAnnotations": {
+    "LNPlatformNameWildcard": {
+     "introducedVersion": "*"
+    }
+   },
+   "descriptionMetadata": {
+    "descriptionText": {
+     "alternatives": [],
+     "key": "Open a note in Moment."
+    },
+    "searchKeywords": []
+   },
+   "effectiveBundleIdentifiers": [],
+   "fullyQualifiedTypeName": "MomentMain.OpenNoteSpotlightIntent",
+   "identifier": "OpenNoteSpotlightIntent",
+   "isAuthPolExplicit": false,
+   "isDiscoverable": true,
+   "mangledTypeName": "10MomentMain23OpenNoteSpotlightIntentV",
+   "mangledTypeNameByBundleIdentifier": {},
+   "mangledTypeNameByBundleIdentifierV2": {},
+   "mangledTypeNameV2": "10MomentMain23OpenNoteSpotlightIntentV",
+   "openAppWhenRun": true,
+   "outputFlags": 0,
+   "parameters": [
+    {
+     "capabilities": 0,
+     "dynamicOptionsSupport": 2,
+     "inputConnectionBehavior": 0,
+     "isInput": false,
+     "isOptional": false,
+     "name": "target",
+     "resolvableInputTypes": [],
+     "title": {
+      "alternatives": [],
+      "key": "Note"
+     },
+     "typeSpecificMetadata": [],
+     "valueType": {
+      "entity": {
+       "wrapper": {
+        "typeName": "NoteEntity"
+       }
+      }
+     }
+    }
+   ],
+   "presentationStyle": 0,
+   "requiredCapabilities": [],
+   "supportedModes": 2,
+   "systemProtocolMetadata": [
+    "com.apple.link.systemProtocol.OpenEntity",
+    {
+     "empty": {}
+    }
+   ],
+   "systemProtocolMetadataV2": [
+    "com.apple.link.systemProtocol.OpenEntity",
+    {
+     "empty": {}
+    }
+   ],
+   "systemProtocols": [
+    "com.apple.link.systemProtocol.OpenEntity"
+   ],
+   "title": {
+    "alternatives": [],
+    "key": "Open Note"
+   },
+   "typeSpecificMetadata": [
+    "LNActionTypeMetadataKeyEntityMetadata",
+    {
+     "entityMetadata": {
+      "wrapper": {
+       "assistantDefinedSchemas": [],
+       "availabilityAnnotations": {
+        "LNPlatformNameWildcard": {
+         "introducedVersion": "*"
+        }
+       },
+       "defaultQueryIdentifier": "MomentMain.NoteEntityQuery",
+       "displayTypeName": {
+        "alternatives": [],
+        "key": "Note"
+       },
+       "effectiveBundleIdentifiers": [],
+       "entitySyncMetadata": {
+        "entitySyncType": 0
+       },
+       "fullyQualifiedTypeName": "MomentMain.NoteEntity",
+       "mangledTypeName": "10MomentMain10NoteEntityV",
+       "mangledTypeNameByBundleIdentifier": {},
+       "properties": [
+        {
+         "capabilities": 0,
+         "identifier": "title",
+         "isOptional": false,
+         "title": {
+          "alternatives": [],
+          "key": "Title"
+         },
+         "valueType": {
+          "primitive": {
+           "wrapper": {
+            "typeIdentifier": 0
+           }
+          }
+         }
+        },
+        {
+         "capabilities": 0,
+         "identifier": "snippet",
+         "isOptional": false,
+         "title": {
+          "alternatives": [],
+          "key": "Snippet"
+         },
+         "valueType": {
+          "primitive": {
+           "wrapper": {
+            "typeIdentifier": 0
+           }
+          }
+         }
+        },
+        {
+         "capabilities": 0,
+         "identifier": "indexedTitle",
+         "isOptional": false,
+         "spotlightAttributeKey": "title",
+         "title": {
+          "alternatives": [],
+          "key": "Indexed Title"
+         },
+         "valueType": {
+          "primitive": {
+           "wrapper": {
+            "typeIdentifier": 0
+           }
+          }
+         }
+        },
+        {
+         "capabilities": 0,
+         "identifier": "indexedText",
+         "isOptional": false,
+         "spotlightAttributeKey": "textContent",
+         "title": {
+          "alternatives": [],
+          "key": "Indexed Text"
+         },
+         "valueType": {
+          "primitive": {
+           "wrapper": {
+            "typeIdentifier": 0
+           }
+          }
+         }
+        },
+        {
+         "capabilities": 0,
+         "identifier": "indexedSnippet",
+         "isOptional": false,
+         "spotlightAttributeKey": "contentDescription",
+         "title": {
+          "alternatives": [],
+          "key": "Indexed Snippet"
+         },
+         "valueType": {
+          "primitive": {
+           "wrapper": {
+            "typeIdentifier": 0
+           }
+          }
+         }
+        },
+        {
+         "capabilities": 0,
+         "identifier": "indexedCreated",
+         "isOptional": true,
+         "spotlightAttributeKey": "contentCreationDate",
+         "title": {
+          "alternatives": [],
+          "key": "Indexed Created"
+         },
+         "valueType": {
+          "primitive": {
+           "wrapper": {
+            "typeIdentifier": 8
+           }
+          }
+         }
+        },
+        {
+         "capabilities": 0,
+         "identifier": "indexedModified",
+         "isOptional": true,
+         "spotlightAttributeKey": "contentModificationDate",
+         "title": {
+          "alternatives": [],
+          "key": "Indexed Modified"
+         },
+         "valueType": {
+          "primitive": {
+           "wrapper": {
+            "typeIdentifier": 8
+           }
+          }
+         }
+        }
+       ],
+       "requiredCapabilities": [],
+       "systemProtocolMetadata": [
+        "com.apple.appintents.entity.Indexed",
+        {
+         "empty": {}
+        }
+       ],
+       "systemProtocolMetadataV2": [
+        "com.apple.appintents.entity.Indexed",
+        {
+         "empty": {}
+        }
+       ],
+       "transient": false,
+       "typeName": "NoteEntity",
+       "typeSpecificMetadata": [],
+       "visibilityMetadata": {
+        "assistantOnly": false,
+        "isDiscoverable": true
+       }
+      }
+     }
+    },
+    "LNActionTypeMetadataKeyEntityType",
+    {
+     "string": {
+      "wrapper": "NoteEntity"
+     }
+    }
+   ],
+   "visibilityMetadata": {
+    "assistantOnly": false,
+    "isDiscoverable": true
+   }
+  },
+  "SummarizeNoteIntent": {
+   "assistantDefinedSchemaTraits": [],
+   "assistantDefinedSchemas": [],
+   "authenticationPolicy": 0,
+   "availabilityAnnotations": {
+    "LNPlatformNameWildcard": {
+     "introducedVersion": "*"
+    }
+   },
+   "descriptionMetadata": {
+    "descriptionText": {
+     "alternatives": [],
+     "key": "Summarize a note on device."
+    },
+    "searchKeywords": []
+   },
+   "effectiveBundleIdentifiers": [],
+   "fullyQualifiedTypeName": "MomentMain.SummarizeNoteIntent",
+   "identifier": "SummarizeNoteIntent",
+   "isAuthPolExplicit": false,
+   "isDiscoverable": true,
+   "mangledTypeName": "10MomentMain19SummarizeNoteIntentV",
+   "mangledTypeNameByBundleIdentifier": {},
+   "mangledTypeNameByBundleIdentifierV2": {},
+   "mangledTypeNameV2": "10MomentMain19SummarizeNoteIntentV",
+   "openAppWhenRun": false,
+   "outputFlags": 4,
+   "parameters": [
+    {
+     "capabilities": 0,
+     "dynamicOptionsSupport": 2,
+     "inputConnectionBehavior": 0,
+     "isInput": false,
+     "isOptional": false,
+     "name": "note",
+     "resolvableInputTypes": [],
+     "title": {
+      "alternatives": [],
+      "key": "Note"
+     },
+     "typeSpecificMetadata": [],
+     "valueType": {
+      "entity": {
+       "wrapper": {
+        "typeName": "NoteEntity"
+       }
+      }
+     }
+    }
+   ],
+   "presentationStyle": 0,
+   "requiredCapabilities": [],
+   "supportedModes": 1,
+   "systemProtocolMetadata": [],
+   "systemProtocolMetadataV2": [],
+   "systemProtocols": [],
+   "title": {
+    "alternatives": [],
+    "key": "Summarize Note"
+   },
+   "typeSpecificMetadata": [],
+   "visibilityMetadata": {
+    "assistantOnly": false,
+    "isDiscoverable": true
+   }
+  }
+ },
  "entities": {
   "NoteEntity": {
    "assistantDefinedSchemas": [],

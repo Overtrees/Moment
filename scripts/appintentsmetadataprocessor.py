@@ -522,11 +522,14 @@ def action(module, entry):
         entity_entry = module.by_name.get(module.name + "." + entity_name)
         if entity_entry is None:
             unestablished("an OpenIntent whose target entity isn't in the module")
+        # Pair order matches Xcode's processor output
+        # (CL harvest 2026-12-21: EntityMetadata
+        # before EntityType; B34-14 locks actions).
         out["typeSpecificMetadata"] = [
-            "LNActionTypeMetadataKeyEntityType",
-            {"string": {"wrapper": entity_name}},
             "LNActionTypeMetadataKeyEntityMetadata",
             {"entityMetadata": {"wrapper": app_entity(module, entity_entry)}},
+            "LNActionTypeMetadataKeyEntityType",
+            {"string": {"wrapper": entity_name}},
         ]
     if "isDiscoverable" in props and not _bool(props["isDiscoverable"]):
         out["isDiscoverable"] = False

@@ -296,9 +296,15 @@ struct MomentApp: App {
             .onContinueUserActivity(
                 CSSearchableItemActionType
             ) { activity in
-                guard let id = activity.userInfo?[
+                guard let raw = activity.userInfo?[
                     CSSearchableItemActivityIdentifier]
                     as? String else { return }
+                // 标识归一（线 CL）：经典条目认
+                // memo.id 原形，实体物化面认复合形
+                // NoteEntity/<id>，双路点开同归
+                // memo.id 进 open 漏斗。
+                let id = SpotlightIndexer
+                    .memoID(from: raw)
                 DiagLog.shared.log(.info,
                     "SYS27 spotlight open id=\(id) "
                     + "src=sys27")

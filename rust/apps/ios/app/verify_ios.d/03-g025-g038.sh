@@ -1897,28 +1897,32 @@ else
   bad "B34-12 系统面根治面漂移"
 fi
 # B34-13 Spotlight 系统搜索面注册（线 CF 实体
-# 一致、线 CJ 提交整替，195 真机：uiquery
-# hit=1 但系统下拉不浮出）：①NSUserActivityTypes
-# 须为系统常量值 com.apple.corespotlightitem，
-# 误写 .searchableitem 时系统不认本 app 的搜索
-# 面注册（负对照：误写串残留即红）；②iOS 18+
-# 系统搜索内容面认实体索引，实体须经
-# indexAppEntities 提交——条目关联
-# （associateAppEntity）只进 app 自有索引不进
-# 实体索引，残留即红（负对照）；实体一致性+
-# OpenIntent 直达齐备；③关键词分词单源（CJK
-# 二元组），整标题单词元不作唯一关键词；④双
-# 探针留痕：entityprobe 认实体物化、uiquery
-# 认用户查询，单 uiquery 不证系统面。
+# 一致、线 CL 提交机制整替，195–197 真机三版
+# 探针 hit=1 而系统下拉不浮出）：①
+# NSUserActivityTypes 须为系统常量值
+# com.apple.corespotlightitem，误写
+# .searchableitem 时系统不认本 app 的搜索面注
+# 册（负对照：误写串残留即红）；②提交认命名
+# 索引单点+经典条目主路+实体关联（Apple 生产
+# 口径），实体单路 indexAppEntities 残留即红
+# （负对照）；实体一致性+OpenIntent 直达齐
+# 备；③关键词分词单源（CJK 二元组），整标题
+# 单词元不作唯一关键词；④探针留痕：
+# entityprobe 认条目+实体关联物化、uiquery 认
+# 用户查询，单 uiquery 不证系统面。
 if census @f "$SH" 'com.apple.corespotlightitem' P \
    'com.apple.corespotlight.searchableitem' A \
    @f MomentIOS27.swift \
    'extension NoteEntity: IndexedEntity' P \
    'OpenNoteSpotlightIntent: OpenIntent' P \
    'spotlightKeywords' P \
+   'indexAppEntities' A \
    @f MomentSpotlight.swift \
-   'indexAppEntities' P \
-   'associateAppEntity' A \
+   'CSSearchableIndex(' P \
+   'name: indexName' P \
+   'indexSearchableItems' P \
+   'associateAppEntity' P \
+   'indexAppEntities' A \
    'spotlight entityprobe' P \
    'spotlight uiquery' P \
    'keywords = [memo.systemTitle]' A; then
@@ -1926,20 +1930,19 @@ if census @f "$SH" 'com.apple.corespotlightitem' P \
 else
   bad "B34-13 Spotlight 系统面注册漂移"
 fi
-# B34-14 Spotlight 语义面声明（线 CK，196 真机：
-# 索引通而下拉不浮出——iOS 27 下拉读语义索引，
-# 实体零 indexingKey 声明致语义面无可匹配标题/
-# 正文）：①五映射齐备（title/textContent/
-# contentDescription/双日期，手动展开 peer 认
-# identifier+indexingKey+getter 三参）；②属性单
-# 投影含 textContent+displayName；③
-# IndexedEntityQuery 重建应答在位；④账本单飞
-# +ck1 戳（旧 cj1 戳残留即红，负对照）；⑤探
-# 针判读认复合标识（hasSuffix 三式）+首条标识
-# 留痕；⑥处理器认 indexingKey 与
-# IndexedEntityQuery，产出 entities/queries 两
-# 节与 Mac 链收割 fixture 零差异（10-tail 构建
-# 链硬锁，fixture 更新须重新收割）。
+# B34-14 Spotlight 语义面声明（线 CK/CL，196
+# 真机索引通而下拉不浮出）：①五映射齐备
+# （title/textContent/contentDescription/双日
+# 期，手动展开 peer 认 identifier+indexingKey+
+# getter 三参）；②属性单投影含
+# textContent+displayName；③IndexedEntityQuery
+# 重建应答同归 SpotlightIndexer 重供；④账本单
+# 飞+cl1 戳（旧 ck1/cj1 戳残留即红，负对照）；
+# ⑤探针判读认标识三式+首条标识留痕；⑥处理
+# 器认 indexingKey 与 IndexedEntityQuery，产出
+# entities/queries/actions 三节与 Mac 链收割
+# fixture 零差异（10-tail 构建链硬锁，fixture
+# 更新须重新收割）。
 if census @f MomentIOS27.swift \
    'indexingKey: \\[.]title' P \
    'indexingKey: \\[.]textContent' P \
@@ -1951,8 +1954,10 @@ if census @f MomentIOS27.swift \
    'fillSpotlightAttributes' P \
    'extension NoteEntityQuery: IndexedEntityQuery' P \
    'func reindexAllEntities' P \
+   'resupplyEntities' P \
    @f MomentSpotlight.swift \
-   '"ck1|"' P \
+   '"cl1|"' P \
+   '"ck1|"' A \
    '"cj1|"' A \
    'resetInFlight' P \
    'hasSuffix(probe.id)' P \
@@ -1961,10 +1966,38 @@ if census @f MomentIOS27.swift \
    'AppIntents.IndexedEntityQuery' P \
    'spotlightAttributeKey' P \
    @f build-app2.d/10-tail.sh \
-   'appintents-metadata-fixture.json' P; then
+   'appintents-metadata-fixture.json' P \
+   '"actions"' P; then
   ok "B34-14 Spotlight 语义面声明五件齐备"
 else
   bad "B34-14 Spotlight 语义面声明漂移"
+fi
+# B34-15 Spotlight 命名索引与回供面（线 CL，
+# 197 真机判别：元数据与 Mac 链内容等价、探针
+# 全绿而 UI 不浮出，三版共同不变量为默认索
+# 引）：①命名索引单点+旧默认索引迁移清理双
+# 在位；②账本持久化跨进程（冷启只提交差
+# 分）；③水合回供双签名在位、重供收尾才
+# ack；④点开标识归一认 memo.id 原形；⑤处理
+# 器 OpenIntent 键值对顺序认 Mac 真值
+# （EntityMetadata 先行）。
+if census @f MomentSpotlight.swift \
+   'static let indexName = domain' P \
+   'legacyIndex' P \
+   'spotlight.ledger.cl1' P \
+   'persistLedgerLocked' P \
+   'searchableItemsHandler' P \
+   'hydrationItems' P \
+   'func memoID(from' P \
+   @f MomentApp.swift \
+   'SpotlightIndexer' P \
+   'memoID(from: raw)' P \
+   @f ../../../../scripts/appintentsmetadataprocessor.py \
+   'EntityMetadata' P \
+   'before EntityType' P; then
+  ok "B34-15 Spotlight 命名索引与回供面齐备"
+else
+  bad "B34-15 Spotlight 命名索引与回供面漂移"
 fi
 
 echo "[35] MD 预览缓存失效单点（定案 fix_md_cache_stale.md）"

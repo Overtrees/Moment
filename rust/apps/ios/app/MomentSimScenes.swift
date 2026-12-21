@@ -147,11 +147,12 @@ extension ListView {
         attempt(15)
     }
 
-    /// 系统搜索面场景（线 CJ）：注入独特标题篇
-    /// 经 touchMemos 写漏斗触发实体索引提交，轮
-    /// 询实体物化+用户查询双认（uiquery 只查条
-    /// 目面不能证实体面，195 假绿即此）。注入幂
-    /// 等：先摘 sim-spotlight- 旧篇防重复身份。
+    /// 系统搜索面场景（线 CJ/CL）：注入独特标
+    /// 题篇经 touchMemos 写漏斗触发命名索引条目
+    /// 提交，轮询条目物化+用户查询+水合回供三
+    /// 认（读回认经典标识原形与正文逐字对账）。
+    /// 注入幂等：先摘 sim-spotlight- 旧篇防重复
+    /// 身份。
     func openSpotlightScene() {
         let id = "sim-spotlight-0"
         let title = "雾淞桥景测"

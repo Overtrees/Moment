@@ -127,8 +127,8 @@ cat > "$APP/Info.plist" <<'PLIST'
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
   <key>CFBundleName</key><string>Moment</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>1.4.6</string>
-  <key>CFBundleVersion</key><string>197</string>
+  <key>CFBundleShortVersionString</key><string>1.4.7</string>
+  <key>CFBundleVersion</key><string>198</string>
   <key>MinimumOSVersion</key><string>17.0</string>
   <key>UIDeviceFamily</key><array><integer>1</integer><integer>2</integer></array>
   <key>UISupportedInterfaceOrientations~ipad</key><array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>
@@ -356,6 +356,7 @@ final class SpotlightIndexer {
     static let shared = SpotlightIndexer()
     func scheduleIndex(memos: [MemoItem]) {}
     func reconcileFull(memos: [MemoItem]) {}
+    func resupplyEntities(ids: [String]?) async {}
 }
 STUB
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -377,21 +378,23 @@ python3 - "$APP/Metadata.appintents/extract.actionsdata" <<'PYEOF'
 import json, sys
 d = json.load(open(sys.argv[1]))
 want_actions = {"CreateNoteIntent", "OpenNoteIntent",
+                "OpenNoteSpotlightIntent",
                 "SummarizeNoteIntent"}
 assert want_actions <= set(d["actions"]), d["actions"].keys()
 assert "NoteEntity" in d["entities"], d["entities"].keys()
 assert "NoteEntityQuery" in d["queries"], d["queries"].keys()
 assert len(d["autoShortcuts"]) == 2, d["autoShortcuts"]
-print("appintents metadata injected (3 actions/entity/query/2 shortcuts)")
-# B34-14 零差异锁（线 CK）：Linux 处理器产出的
-# entities/queries 两节须与 Mac 链 Xcode 真处理
-# 器收割 fixture 逐字段恒等（语义面声明
-# spotlightAttributeKey 与 IndexedEntityQuery
-# capabilities 326 在内）；漂移即硬停，fixture
-# 更新须经 CI Mac 产物重新收割。
+print("appintents metadata injected (4 actions/entity/query/2 shortcuts)")
+# B34-14 零差异锁（线 CK/CL）：Linux 处理器产出
+# 的 entities/queries/actions 三节须与 Mac 链
+# Xcode 真处理器收割 fixture 逐字段恒等（语义
+# 面声明 spotlightAttributeKey、IndexedEntityQuery
+# capabilities 326、OpenIntent typeSpecificMetadata
+# 键值对顺序在内）；漂移即硬停，fixture 更新须
+# 经 CI Mac 产物重新收割。
 fx = json.load(open("../../../../scripts/"
                     "appintents-metadata-fixture.json"))
-for sec in ("entities", "queries"):
+for sec in ("entities", "queries", "actions"):
     assert d[sec] == fx[sec], \
         f"B34-14 metadata drift in {sec}"
 print("B34-14 metadata zero-diff vs Xcode fixture OK")

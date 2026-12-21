@@ -242,10 +242,10 @@ struct NoteEntity: AppEntity {
         set { modifiedDate = newValue }
     }
 
-    /// 索引属性单投影（线 CK）：实体链（18+
-    /// attributeSet）与条目链（18 以下）共读同一
-    /// 填充面——标题/展示名/正文/摘要/分词关键词/
-    /// 日期一处定义，两链不漂移。textContent 与
+    /// 索引属性单投影（线 CK/CL）：实体
+    /// attributeSet 与经典条目属性集共读同一填
+    /// 充面——标题/展示名/正文/摘要/分词关键词/
+    /// 日期一处定义，两面不漂移。textContent 与
     /// displayName 为语义面与 UI 呈现面必需字段，
     /// 缺一则条目在索引而下拉不浮出。
     func fillSpotlightAttributes(
@@ -351,17 +351,16 @@ struct NoteEntity: AppEntity {
     }
 }
 
-// 系统搜索面实体索引（线 CF 实体一致、线 CJ
-// 提交路径整替）：iOS 26/27 系统下拉搜索的内
-// 容面认实体索引——实体须经 indexAppEntities
-// 提交才进系统面；CSSearchableItem 条目（含
-// 条目关联）只进 app 自有索引，
-// CSUserQuery 自查 hit=1 而系统 UI 不浮出（195
-// 真机实证：uiquery hit=1、搜独特标题无笔记
-// 浮出）。属性面自 defaultAttributeSet 起补标
-// 题/正文/分词关键词/日期，索引提交走
-// SpotlightIndexer 的实体链（iOS 18+），18 以
-// 下走条目链，重索引委托不变。
+// 系统搜索面实体索引（线 CF 实体一致、线 CL
+// 提交机制整替）：实体一致 IndexedEntity 供语
+// 义面与 Siri 实体解析；提交走 SpotlightIndexer
+// 单路机制——命名索引上的经典条目作系统下拉
+// UI 主路，属性集关联实体同喂语义面（195–197
+// 三版默认索引+实体单路均不浮出的判别结论见
+// docs/reports/v1.4.md 线 CL）。属性面自
+// defaultAttributeSet 起补标题/正文/分词关键
+// 词/日期，重索引委托与 IndexedEntityQuery 同
+// 归 SpotlightIndexer 重供。
 @available(iOS 18.0, *)
 extension NoteEntity: IndexedEntity {
     var attributeSet: CSSearchableItemAttributeSet {
@@ -407,40 +406,34 @@ struct NoteEntityQuery: EntityQuery,
     }
 }
 
-// 系统语义重建应答（线 CK）：iOS 27 系统清索
-// 引/迁移后经 IndexedEntityQuery 要求重供实体，
-// 无应答则语义索引重建缺席、条目长期不浮出。
-// 两方法回同一投影（实体 id=memo.id 恒等、索
-// 引面单源 fillSpotlightAttributes），与
-// SpotlightIndexer 差分账本互不干扰——重供为
-// 系统面全量语义，账本仍认本地差分。
+// 系统语义重建应答（线 CK/CL）：iOS 27 系统清
+// 索引/迁移后经 IndexedEntityQuery 要求重供实
+// 体，无应答则语义索引重建缺席、条目长期不浮
+// 出。重供同归 SpotlightIndexer 单路机制（命
+// 名索引+经典条目+实体关联，线 CL），提交收尾
+// 才返回；实体 id=memo.id 恒等、索引面单源
+// fillSpotlightAttributes。
 @available(iOS 27.0, *)
 extension NoteEntityQuery: IndexedEntityQuery {
     func reindexEntities(
         for identifiers: [NoteEntity.ID],
         indexDescription: CSSearchableIndexDescription)
         async throws {
-        let entities = try await entities(
-            for: identifiers)
-        try await CSSearchableIndex.default()
-            .indexAppEntities(entities)
+        await SpotlightIndexer.shared
+            .resupplyEntities(ids: identifiers)
         DiagLog.shared.log(.info,
             "SYS27 spotlight reindex-entities "
-            + "n=\(entities.count) src=sys27")
+            + "n=\(identifiers.count) src=sys27")
     }
 
     func reindexAllEntities(
         indexDescription: CSSearchableIndexDescription)
         async throws {
-        let entities = await SystemNoteBridge.shared
-            .snapshotLoaded()
-            .filter { $0.deletedAtMs == nil }
-            .map(NoteEntity.init)
-        try await CSSearchableIndex.default()
-            .indexAppEntities(entities)
+        await SpotlightIndexer.shared
+            .resupplyEntities(ids: nil)
         DiagLog.shared.log(.info,
             "SYS27 spotlight reindex-all-entities "
-            + "n=\(entities.count) src=sys27")
+            + "src=sys27")
     }
 }
 
