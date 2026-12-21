@@ -23,6 +23,7 @@ left out, with a warning.
 
 import json
 import os
+import re
 import sys
 import unicodedata
 
@@ -623,9 +624,12 @@ def entity_property(module, prop):
     if "title" in arguments:
         title = localized(arguments["title"][0])
     else:
-        # CK provisional: computed indexing peers carry no title;
-        # aligned against Xcode 27 output after harvest (B34-14).
-        title = localized({"valueKind": "RawLiteral", "value": identifier})
+        # Xcode derives the title from the identifier
+        # (camelCase split, capitalized; CK harvest
+        # 2026-12-21 against Xcode 27 output).
+        human = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", identifier)
+        human = human[:1].upper() + human[1:]
+        title = localized({"valueKind": "RawLiteral", "value": human})
     out = {
         "capabilities": 0,
         "identifier": identifier,
@@ -637,11 +641,18 @@ def entity_property(module, prop):
         key = arguments["indexingKey"][0]
         if key.get("valueKind") != "KeyPath":
             unestablished("an indexingKey other than a key path")
-        # CK provisional emission; aligned against Xcode 27 output
-        # after harvest (B34-14 zero-diff lock).
-        out["indexingKey"] = key["value"]["path"]
+        # Xcode records the Spotlight attribute key name
+        # (CK harvest 2026-12-21, B34-14 zero-diff lock).
+        out["spotlightAttributeKey"] = key["value"]["path"]
     if "customIndexingKey" in arguments:
         unestablished("a customIndexingKey entity property")
+    return out
+
+
+def _or_caps(values):
+    out = 0
+    for v in values:
+        out |= v
     return out
 
 
@@ -660,7 +671,7 @@ def entity_query(module, entry):
     identifier = _identifier(entry["typeName"], module.name)
     return {
         "availabilityAnnotations": availability(entry),
-        "capabilities": max(QUERY_CAPABILITIES[k] for k in kinds),
+        "capabilities": _or_caps(QUERY_CAPABILITIES[k] for k in kinds),
         "defaultQueryForEntity": True,
         "effectiveBundleIdentifiers": [],
         "entityType": _identifier(entity, module.name),
@@ -906,9 +917,9 @@ _IMPLIED = {
 QUERY_CAPABILITIES = {
     "AppIntents.EntityQuery": 66,
     "AppIntents.EntityStringQuery": 70,
-    # CK provisional; aligned against Xcode 27 output after
-    # harvest (B34-14 zero-diff lock).
-    "AppIntents.IndexedEntityQuery": 74,
+    # CK harvest 2026-12-21: EntityQuery|StringQuery|Indexed
+    # records 326 = 66|70|322 (Indexed adds bit 256).
+    "AppIntents.IndexedEntityQuery": 322,
 }
 
 

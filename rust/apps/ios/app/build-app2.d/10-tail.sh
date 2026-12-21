@@ -383,6 +383,18 @@ assert "NoteEntity" in d["entities"], d["entities"].keys()
 assert "NoteEntityQuery" in d["queries"], d["queries"].keys()
 assert len(d["autoShortcuts"]) == 2, d["autoShortcuts"]
 print("appintents metadata injected (3 actions/entity/query/2 shortcuts)")
+# B34-14 零差异锁（线 CK）：Linux 处理器产出的
+# entities/queries 两节须与 Mac 链 Xcode 真处理
+# 器收割 fixture 逐字段恒等（语义面声明
+# spotlightAttributeKey 与 IndexedEntityQuery
+# capabilities 326 在内）；漂移即硬停，fixture
+# 更新须经 CI Mac 产物重新收割。
+fx = json.load(open("../../../../scripts/"
+                    "appintents-metadata-fixture.json"))
+for sec in ("entities", "queries"):
+    assert d[sec] == fx[sec], \
+        f"B34-14 metadata drift in {sec}"
+print("B34-14 metadata zero-diff vs Xcode fixture OK")
 PYEOF
 
 # SSU 灵活匹配资产入包（线 BR）：资产由 Mac 链

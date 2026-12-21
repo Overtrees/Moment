@@ -1937,8 +1937,9 @@ fi
 # +ck1 戳（旧 cj1 戳残留即红，负对照）；⑤探
 # 针判读认复合标识（hasSuffix 三式）+首条标识
 # 留痕；⑥处理器认 indexingKey 与
-# IndexedEntityQuery（Linux 链与 Mac 链同账，
-# 零差异 fixture 对账在 harvest 后同锁）。
+# IndexedEntityQuery，产出 entities/queries 两
+# 节与 Mac 链收割 fixture 零差异（10-tail 构建
+# 链硬锁，fixture 更新须重新收割）。
 if census @f MomentIOS27.swift \
    'indexingKey: \\[.]title' P \
    'indexingKey: \\[.]textContent' P \
@@ -1958,7 +1959,9 @@ if census @f MomentIOS27.swift \
    'probeFound0' P \
    @f ../../../../scripts/appintentsmetadataprocessor.py \
    'AppIntents.IndexedEntityQuery' P \
-   'indexingKey' P; then
+   'spotlightAttributeKey' P \
+   @f build-app2.d/10-tail.sh \
+   'appintents-metadata-fixture.json' P; then
   ok "B34-14 Spotlight 语义面声明五件齐备"
 else
   bad "B34-14 Spotlight 语义面声明漂移"
