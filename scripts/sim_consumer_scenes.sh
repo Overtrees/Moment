@@ -138,6 +138,15 @@ EOF
 # 核心面全触及：核心景全命中即全量 L1 轮（定向已无区分）。
 [ "$CORE_HITS" -ge "$CORE_TOTAL" ] && [ "$CORE_TOTAL" -gt 0 ] && fallback core-all-touched
 
+# 空选景防线（2026-12-22 根治）：directed 选景 AUDIT 与
+# CORE 双空时，scenes 步将零景空跑绿（CS-② targets 路
+# 实证：workflow-only diff 只命中 matrix 面，AUDIT/CORE
+# 双空、步 0 秒 success）。空选景即映射无据，按映射
+# 缺失回退全量 L1 轮，禁止空跑绿冒充判定证据。
+if [ -z "$AUDIT" ] && [ -z "$CORE" ]; then
+  fallback empty-selection
+fi
+
 # recycle 截图景随 recycle 核心景同跑（核心段上下文截图）。
 case ",$CORE," in *",recycle-select,"*|*",recycle-confirm,"*) CORE="$CORE,recycle";; esac
 

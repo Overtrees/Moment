@@ -258,6 +258,13 @@ jobs:
             CORE_LIST=$(printf '%s' "$SEL" | sed -n 's/^CORE=//p')
             [ -n "$CORE_LIST" ] && RUN_CORE=1
             echo "DIRECTED mode=$SEL_MODE audit=${AUDIT:-none} core=${CORE_LIST:-none}"
+            # 空选景硬门（2026-12-22 根治）：选景双空即
+            # 判定无据，硬失败不空跑绿（选景脚本已回退
+            # 全量，此门防脚本与步口径漂移再现空跑）。
+            if [ -z "$AUDIT" ] && [ "$RUN_CORE" != "1" ]; then
+              echo "::error::SELECTION-EMPTY directed 选景双空，拒绝空跑绿"
+              exit 1
+            fi
           fi
           exec > >(tee sim-shot.log) 2>&1
           xcrun simctl list devices available | tee sim-devices.txt
