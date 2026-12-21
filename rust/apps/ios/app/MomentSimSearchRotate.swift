@@ -146,17 +146,22 @@ extension ListView {
                 let fr = f.convert(f.bounds, to: nil)
                 return (fr.minX + 10, fr.midY)
             }
-            // 竖栏钮坐标认令牌单源计算（同
-            // search-form 景：ax 帧 KVC 不可
-            // 达，几何由 DuoChrome 令牌+窗
-            // 安全区派生）。
+            // 竖栏钮坐标：x 认中心线令牌单源
+            // （钮心距窗 trailing 边恒 48，
+            // 截图像素实证 826=874−48；旧式
+            // 再减窗 safe.right 双扣 42 致
+            // x=784 落空，50802782491 实证）。
+            // y 令牌式仅作回落：钮列容器顶由
+            // 根 ZStack 对齐决定、令牌推导与
+            // 实测差 168pt，workflow 优先认
+            // AX 实测帧（线 CS-①）。
             let win = UIApplication.shared.windows
                 .first { $0.windowLevel == .normal }
             let safe = win?.safeAreaInsets ?? .zero
             let btn = 56 * duo.chromeScale
-            let cx = duo.winSize.width - safe.right
-                - duo.railTrailingPad
-                - btn / 2
+            let cx = duo.winSize.width
+                - DuoChrome.railCenterFromTrailing
+                + duo.railOffsetX
             let cy = safe.top
                 + DuoChrome.landscapeRailTopPad
                 + btn + DuoChrome.railSpacing

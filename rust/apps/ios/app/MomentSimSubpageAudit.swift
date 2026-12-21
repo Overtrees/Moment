@@ -185,7 +185,11 @@ extension ListView {
                 "backtap target\(n) x=\(Int(c.x))"
                 + " y=\(Int(c.y)) winW=\(ww) winH=\(wh)")
             flush()
-            waitPop(n, hits, 24)
+            // 等退场窗 20s（线 CS-①）：驱动
+            // 首点未落账时窗内补点一次，窗须
+            // 覆盖补点+退场动画（旧 12s 窗单
+            // 点落空即整景 FAIL）。
+            waitPop(n, hits, 40)
         }
         // 退场判据认日志页锚在位（50446707262：
         // 覆盖页的诊断页锚在 push 后注销、route

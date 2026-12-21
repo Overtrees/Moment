@@ -301,13 +301,21 @@ extension ListView {
                         aLastFrame = nil
                     }
                     // A 段收口锚发布拍（线 CS-①）：
-                    // 发布后留 ≥220 拍（22s）供
-                    // workflow 三滑，硬上限 700
-                    // 拍防无界；未发布不收口。
+                    // 驱动按映射轮试（win/rotA/
+                    // rotB）逐试查 pan 账，窗须覆
+                    // 盖三试：pan 已咬合且偏移
+                    // ≥100 后留 150 拍收口，未咬
+                    // 合留至发布后 500 拍，硬上限
+                    // 1000 拍防无界。
                     if (publishedA
-                        && tick >= max(450,
-                            aPublishTick + 220))
-                        || tick >= 700 {
+                        && ((panSeenA == 1
+                            && excursion(aMin, aMax)
+                                >= 100
+                            && tick
+                                >= aPublishTick + 150)
+                            || tick
+                                >= aPublishTick + 500))
+                        || tick >= 1000 {
                         phase = "B"
                         bStartTick = tick
                         lines.append(
@@ -382,7 +390,7 @@ extension ListView {
                     if (publishedC
                         && tick
                             >= cPublishTick + 250)
-                        || tick >= 1400 {
+                        || tick >= 1700 {
                         lines.append(
                             "scrolldisc verdict"
                             + " gridHidExcursion="

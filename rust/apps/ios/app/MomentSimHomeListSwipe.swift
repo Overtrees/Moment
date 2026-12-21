@@ -120,6 +120,24 @@ extension ListView {
                 + " off="
                 + "\(Int(largestSV()?.contentOffset.y ?? -9999))"
         }
+        // 竖屏形态自证（线 CS-①）：同轮前
+        // 景可留横屏窗（wide=1 时发布门恒
+        // 不开、景空等超时，50802782491
+        // 实证）。景始请求竖屏，poll 期
+        // wide 未退逐轮重发（同 search-
+        // rotate rotate 式），不靠驱动序
+        // 保证窗形态。
+        func requestPortrait() {
+            if let ws = UIApplication.shared
+                .connectedScenes.compactMap({
+                    $0 as? UIWindowScene
+                }).first {
+                ws.requestGeometryUpdate(
+                    .iOS(interfaceOrientations:
+                        .portrait)) { _ in }
+            }
+        }
+        requestPortrait()
         openHomeManyScene()
         if let i = library.memos.firstIndex(
             where: { $0.id == "sim-many-1" }) {
@@ -211,6 +229,13 @@ extension ListView {
             }
             DispatchQueue.main.asyncAfter(
                 deadline: .now() + 0.5) { [self] in
+                // wide 未退逐轮重发竖屏请求
+                // （线 CS-①）：请求可被转场吞，
+                // 重发至形态落定（发布门自带
+                // !homeWide 前置，落定前不发靶）。
+                if nav.homeWide, left % 8 == 0 {
+                    requestPortrait()
+                }
                 let s = snap(phase)
                 if s != lastSnap {
                     lines.append(s)

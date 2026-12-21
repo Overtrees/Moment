@@ -328,6 +328,22 @@ jobs:
               TY=$(echo "$line" | sed -E 's/.* y=([0-9]+).*/\1/')
               WW=$(echo "$line" | sed -E 's/.*winW=([0-9]+).*/\1/')
               WH=$(echo "$line" | sed -E 's/.*winH=([0-9]+).*/\1/')
+              # 竖栏钮认 AX 实测帧（线 CS-①，同 search-rotate 口径：
+              # 令牌推导 y 与实测差 168pt，景坐标仅回落）
+              if [ "$WW" -gt "$WH" ]; then
+                for axtry in 1 2 3; do
+                  idb ui describe-all --udid "$UDID" > "/tmp/ax-form-$label-$n.txt" 2>&1 || true
+                  grep -q "AXLabel" "/tmp/ax-form-$label-$n.txt" && break
+                  sleep 2
+                done
+                AXC=$(python3 /tmp/axfind.py "/tmp/ax-form-$label-$n.txt" "Search|搜索|検索|검색" || true)
+                if [ -n "$AXC" ]; then
+                  TX=$(echo "$AXC" | awk '{printf "%d", $1}'); TY=$(echo "$AXC" | awk '{printf "%d", $2}')
+                  echo "form $label $n AX search center $TX $TY (scene $line)"
+                else
+                  echo "form $label $n AX search not found, scene coord fallback"
+                fi
+              fi
               local tapped="tapped${n#target}"
               echo "idb tap $label $n window $TX $TY win ${WW}x${WH}"
               idb ui tap --udid "$UDID" "$TX" "$TY" || echo "idb tap FAILED"
@@ -362,15 +378,18 @@ jobs:
           run_diaglog_backtap() {
             local f="$CONTAINER/Documents/audit-md-subpage-diaglog-backtap.txt" label n
             for label in iphone-landscape iphone-portrait; do
+              # 两腿同式：orient 落定后重拉景（线 CS-①）：旧横屏腿
+              # orient 后不重拉，景窗仍竖屏（winW=402）发布竖屏
+              # 坐标、idb 横屏帧点按落空（50802782491 实证）。
               if [ "$label" = "iphone-landscape" ]; then
                 hinge -d "$UDID" orient landscape-left || echo "hinge orient failed"; sleep 3
               else
                 hinge -d "$UDID" orient portrait || true; sleep 2
-                xcrun simctl terminate "$UDID" com.canopies.moment || true
-                clear_ready "$UDID"
-                rm -f "$f"
-                launch_app "$UDID" "$scene"
               fi
+              xcrun simctl terminate "$UDID" com.canopies.moment || true
+              clear_ready "$UDID"
+              rm -f "$f"
+              launch_app "$UDID" "$scene"
               for n in 1 2 3 4 5; do
                 for i in $(seq 1 45); do grep -a -q "backtap target$n " "$f" 2>/dev/null && break; grep -a -q '^DONE' "$f" 2>/dev/null && break; sleep 2; done
                 cat "$f" || true
@@ -388,6 +407,13 @@ jobs:
                 echo "idb tap $label back$n window $TX $TY win ${WW}x${WH}"
                 idb ui tap --udid "$UDID" "$TX" "$TY" || echo "idb tap FAILED"
                 for i in $(seq 1 6); do grep -a -q "backtap tapped$n " "$f" 2>/dev/null && break; sleep 2; done
+                # 首点未落账补点一次（线 CS-①）：景等退场窗 20s 覆盖
+                # 补点，单点派发丢失不整景 FAIL（断言口径不变）。
+                if ! grep -a -q "backtap tapped$n " "$f" 2>/dev/null; then
+                  echo "idb re-tap $label back$n window $TX $TY"
+                  idb ui tap --udid "$UDID" "$TX" "$TY" || echo "idb re-tap FAILED"
+                  for i in $(seq 1 6); do grep -a -q "backtap tapped$n " "$f" 2>/dev/null && break; sleep 2; done
+                fi
                 if ! grep -a -q "backtap tapped$n " "$f" 2>/dev/null && [ "$WW" -gt "$WH" ]; then
                   echo "idb tap $label back$n rotA $TY $((WW-TX))"
                   idb ui tap --udid "$UDID" "$TY" "$((WW-TX))" || echo "idb tap FAILED"
@@ -465,20 +491,43 @@ jobs:
               # 认末行新鲜坐标（线 CS-① hold2 根治）：景等焦点期逐 tick
               # 重算重发 rottap，首行坐标在旋转落定后陈旧；每次重试前
               # 重读末行再算旋转映射。
+              AXUSED=
               line=$(grep -a "rottap $n " "$f" | tail -1 || true)
               [ -n "$line" ] || { echo "SEARCH-ROTATE missing $n"; return 1; }
               TX=$(echo "$line" | sed -E 's/.* x=([0-9]+).*/\1/')
               TY=$(echo "$line" | sed -E 's/.* y=([0-9]+).*/\1/')
               WW=$(echo "$line" | sed -E 's/.*winW=([0-9]+).*/\1/')
               WH=$(echo "$line" | sed -E 's/.*winH=([0-9]+).*/\1/')
+              # 竖栏钮认 AX 实测帧（线 CS-①）：钮列容器顶由根 ZStack
+              # 对齐决定，令牌推导与实测差 168pt（景算 y=118 vs 实测
+              # 286，50802782491 hold2 落空实证）；横屏段 AX 定位
+              # Search 钮帧中心优先，景发布坐标仅回落。
+              if [ "$WW" -gt "$WH" ]; then
+                for axtry in 1 2 3; do
+                  idb ui describe-all --udid "$UDID" > "/tmp/ax-rotate-$n.txt" 2>&1 || true
+                  grep -q "AXLabel" "/tmp/ax-rotate-$n.txt" && break
+                  sleep 2
+                done
+                AXC=$(python3 /tmp/axfind.py "/tmp/ax-rotate-$n.txt" "Search|搜索|検索|검색" || true)
+                if [ -n "$AXC" ]; then
+                  TX=$(echo "$AXC" | awk '{printf "%d", $1}'); TY=$(echo "$AXC" | awk '{printf "%d", $2}')
+                  AXUSED=1
+                  echo "rotate $n AX search center $TX $TY (scene $line)"
+                else
+                  echo "rotate $n AX search not found, scene coord fallback"
+                fi
+              fi
               local tapped="tapped${n#target}"
               echo "idb tap rotate $n window $TX $TY win ${WW}x${WH}"
               idb ui tap --udid "$UDID" "$TX" "$TY" || echo "idb tap FAILED"
               for i in $(seq 1 4); do grep -a -q "rottap $tapped" "$f" 2>/dev/null && break; sleep 2; done
               if ! grep -a -q "rottap $tapped" "$f" 2>/dev/null && [ "$WW" -gt "$WH" ]; then
-                line=$(grep -a "rottap $n " "$f" | tail -1 || true)
-                TX=$(echo "$line" | sed -E 's/.* x=([0-9]+).*/\1/'); TY=$(echo "$line" | sed -E 's/.* y=([0-9]+).*/\1/')
-                WW=$(echo "$line" | sed -E 's/.*winW=([0-9]+).*/\1/'); WH=$(echo "$line" | sed -E 's/.*winH=([0-9]+).*/\1/')
+                # AX 实测帧在位时重试认 AX 坐标（景重发坐标仅回落面）
+                if [ -z "${AXUSED:-}" ]; then
+                  line=$(grep -a "rottap $n " "$f" | tail -1 || true)
+                  TX=$(echo "$line" | sed -E 's/.* x=([0-9]+).*/\1/'); TY=$(echo "$line" | sed -E 's/.* y=([0-9]+).*/\1/')
+                  WW=$(echo "$line" | sed -E 's/.*winW=([0-9]+).*/\1/'); WH=$(echo "$line" | sed -E 's/.*winH=([0-9]+).*/\1/')
+                fi
                 echo "idb tap rotate $n window-retry $TX $TY win ${WW}x${WH}"
                 idb ui tap --udid "$UDID" "$TX" "$TY" || echo "idb tap FAILED"
                 for i in $(seq 1 4); do grep -a -q "rottap $tapped" "$f" 2>/dev/null && break; sleep 2; done
@@ -579,15 +628,31 @@ jobs:
             WW=$(echo "$line" | sed -E 's/.*winW=([0-9]+).*/\1/'); WH=$(echo "$line" | sed -E 's/.*winH=([0-9]+).*/\1/')
             echo "SCROLLDISC phaseA TX=$TX TY=$TY win ${WW}x${WH}"
             SY=$((TY+120)); [ "$SY" -gt $((WH-30)) ] && SY=$((WH-30))
-            echo "SCROLLDISC grid margin 0.6s SY=$SY"
-            idb ui swipe --udid "$UDID" --duration 0.6 50 "$SY" 50 30 || echo "idb swipe FAILED"
-            sleep 3; grep -a "scrolldisc snap" "$f" | tail -2 || true
-            echo "SCROLLDISC grid card 0.6s SY=$SY"
-            idb ui swipe --udid "$UDID" --duration 0.6 "$TX" "$SY" "$TX" 30 || echo "idb swipe FAILED"
-            sleep 3; grep -a "scrolldisc snap" "$f" | tail -2 || true
-            echo "SCROLLDISC grid margin 2.0s SY=$SY"
-            idb ui swipe --udid "$UDID" --duration 2.0 50 "$SY" 50 30 || echo "idb swipe FAILED"
-            sleep 3; grep -a "scrolldisc snap" "$f" | tail -2 || true
+            # 横屏 HID 映射轮试（线 CS-① grid 相位根治）：旧式只按窗
+            # 坐标直滑，idb 横屏帧映射未证时触点不落滚动视图、pan
+            # 恒不起（50802782491 gridExc=0/pan=0 实证）。逐映射试
+            # 三滑（内距/卡面/长时长），每试后认景 snap pan 账，
+            # pan 咬合即停试（判别面不变：咬合后偏移账仍认景内
+            # excursion）。
+            disc_swipe() { # rot x y0 y1 dur
+              local rot=$1 x=$2 y0=$3 y1=$4 dur=$5 sx sy ex ey
+              case $rot in
+                win) sx=$x; sy=$y0; ex=$x; ey=$y1 ;;
+                rotA) sx=$y0; sy=$((WW-x)); ex=$y1; ey=$((WW-x)) ;;
+                rotB) sx=$((WH-y0)); sy=$x; ex=$((WH-y1)); ey=$x ;;
+              esac
+              echo "SCROLLDISC swipe $rot $sx $sy $ex $ey dur=$dur"
+              idb ui swipe --udid "$UDID" --duration "$dur" "$sx" "$sy" "$ex" "$ey" || echo "idb swipe FAILED"
+              sleep 3; grep -a "scrolldisc snap" "$f" | tail -2 || true
+            }
+            disc_pan_seen() { grep -a "scrolldisc snap" "$f" 2>/dev/null | grep -qE "pan=[12]"; }
+            for rot in win rotA rotB; do
+              disc_swipe "$rot" 50 "$SY" 30 0.6
+              disc_swipe "$rot" "$TX" "$SY" 30 0.6
+              disc_swipe "$rot" 50 "$SY" 30 2.0
+              if disc_pan_seen; then echo "SCROLLDISC pan engaged rot=$rot"; break; fi
+              echo "SCROLLDISC pan not seen rot=$rot, next mapping"
+            done
             bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-discA.png" || true
             for i in $(seq 1 60); do grep -a -q "scrolldisc targetC " "$f" 2>/dev/null && break; sleep 2; done
             line=$(grep -a -m 1 "scrolldisc targetC " "$f" || true)
