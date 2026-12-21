@@ -6,7 +6,7 @@
 home	iphone	1	120	rust/apps/ios/app/MomentHome;rust/apps/ios/app/MomentTokens;rust/apps/ios/app/MomentApp.swift;rust/apps/ios/app/MomentSplashHost;rust/apps/ios/app/MomentStatusBarRoot;scripts/launch_content_scan.py	-	done	L2
 editor-mix	iphone	1	120	rust/apps/ios/app/MomentEditor;rust/apps/ios/app/MomentTokens	-	done	NL
 home-search-hit	iphone	1	120	rust/apps/ios/app/MomentHomeHeader;rust/apps/ios/app/MomentDuoRail;rust/apps/ios/app/MomentHome;scripts/kb_pixel_scan.py;rust/apps/ios/app/MomentSimScenes	-	done	NL
-sys27-spotlight	iphone	1	300	rust/apps/ios/app/MomentIOS27.swift;rust/apps/ios/app/MomentSpotlight.swift;rust/apps/ios/app/MomentSimScenes	-	done	L1
+sys27-spotlight	iphone	1	300	rust/apps/ios/app/MomentIOS27.swift;rust/apps/ios/app/MomentSpotlight.swift;rust/apps/ios/app/MomentSpotlightScene.swift;rust/apps/ios/app/MomentSimScenes	-	done	L1
 home-search-empty	iphone	1	120	rust/apps/ios/app/MomentHomeHeader;rust/apps/ios/app/MomentDuoRail;rust/apps/ios/app/MomentHome;rust/apps/ios/app/MomentSimScenes	-	done	NL
 recycle	iphone	0	240	rust/apps/ios/app/MomentHome;rust/apps/ios/app/MomentDuoRail	-	screenshot	NL
 scroll-short	iphone	1	120	rust/apps/ios/app/MomentHome	-	done	NL
