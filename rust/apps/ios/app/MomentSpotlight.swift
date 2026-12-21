@@ -39,6 +39,17 @@ final class SpotlightIndexer: NSObject,
     private(set) var sceneDiag: String = "none"
     private var work: DispatchWorkItem?
     private var delegateInstalled = false
+    /// 重置单飞（线 CK）：版本变更 deleteAll 在
+    /// 途时索引运行一律暂存最新快照、待重置完成
+    /// 后单次执行——此前 register 路径可在
+    /// deleteAll 完成前抢跑 index()，账本先认已
+    /// 索引、deleteAll 随后清索引，重置后的调度
+    /// 差分为零致索引窗口长期为空（195 日志
+    /// 09:35 实证）。账本清零亦移至 deleteAll
+    /// 完成之后。
+    private var resetInFlight = false
+    private var deferredIndex:
+        (live: [MemoItem], complete: Bool)?
     private let queue = DispatchQueue(
         label: "moment.spotlight", qos: .utility)
     static let domain = "com.canopies.moment.notes"
@@ -122,14 +133,15 @@ final class SpotlightIndexer: NSObject,
         queue.async { [weak self] in
             guard let self else { return }
             self.installDelegateLocked()
-            self.indexed.removeAll()
             DiagLog.shared.log(.info,
                 "SYS27 spotlight reconcile "
                 + "live=\(memos.count) src=sys27")
             // 版本变更全量重置（线 BR）：覆盖升级后
             // 系统索引可能残留旧构建条目或损坏态，
             // deleteAll 后整集重索引自愈；同版本冷
-            // 启只做差分对账不打扰系统索引。
+            // 启只做差分对账不打扰系统索引。重置单
+            // 飞（线 CK）：deleteAll 完成前账本不清、
+            // 索引运行暂存，防抢跑致索引窗口为空。
             let ver = Bundle.main
                 .infoDictionary?["CFBundleVersion"]
                 as? String ?? "?"
@@ -138,6 +150,7 @@ final class SpotlightIndexer: NSObject,
                 .string(forKey: key) != ver {
                 UserDefaults.standard
                     .set(ver, forKey: key)
+                self.resetInFlight = true
                 CSSearchableIndex.default()
                     .deleteAllSearchableItems { e in
                         DiagLog.shared.log(
@@ -157,14 +170,38 @@ final class SpotlightIndexer: NSObject,
                                     .deleteAppEntities(
                                         ofType:
                                             NoteEntity.self)
-                                self.scheduleIndex(
+                                self.finishReset(
                                     memos: memos)
                             }
                         } else {
-                            self.scheduleIndex(
+                            self.finishReset(
                                 memos: memos)
                         }
                     }
+            } else {
+                self.indexed.removeAll()
+                self.scheduleIndex(memos: memos)
+            }
+        }
+    }
+
+    /// 重置收尾（线 CK 单飞）：deleteAll 与实体
+    /// 清理均完成后清账本、放行暂存的最新索引
+    /// 快照（无暂存则认对账快照），索引运行自
+    /// 此恢复差分语义。
+    private func finishReset(memos: [MemoItem]) {
+        queue.async { [weak self] in
+            guard let self else { return }
+            self.indexed.removeAll()
+            self.resetInFlight = false
+            if let deferred = self.deferredIndex {
+                self.deferredIndex = nil
+                DiagLog.shared.log(.info,
+                    "SYS27 spotlight reset-deferred "
+                    + "live=\(deferred.live.count) "
+                    + "src=sys27")
+                self.index(live: deferred.live,
+                           complete: deferred.complete)
             } else {
                 self.scheduleIndex(memos: memos)
             }
@@ -174,6 +211,16 @@ final class SpotlightIndexer: NSObject,
     private func index(live: [MemoItem],
                        complete: Bool) {
         installDelegateLocked()
+        // 重置单飞门（线 CK）：deleteAll 在途时暂
+        // 存最新快照不执行，账本与索引面保持重置
+        // 前一致，重置收尾单次放行。
+        if resetInFlight {
+            deferredIndex = (live, complete)
+            DiagLog.shared.log(.info,
+                "SYS27 spotlight index-deferred "
+                + "live=\(live.count) src=sys27")
+            return
+        }
         // 可用性守卫在账本变异之前（线 BR）：不可
         // 用时账本保持原状，下轮调度重试同一差分，
         // 不毒化账本致本进程内条目永不重试。
@@ -191,8 +238,11 @@ final class SpotlightIndexer: NSObject,
             let body = memo.systemPlainText
             // 索引面版本入账本戳（线 CJ）：提交机
             // 制整替（条目链→实体链）后旧账本不误
-            // 认已索引，同进程内强制重索引。
-            let stamp = "cj1|" + memo.updatedAt
+            // 认已索引，同进程内强制重索引。戳升级
+            // ck1（线 CK 语义面整替）：属性面补
+            // textContent/displayName 与 indexingKey
+            // 声明后存量条目须整集重供语义面。
+            let stamp = "ck1|" + memo.updatedAt
                 + "|" + String(body.count)
             next[memo.id] = stamp
             if indexed[memo.id] == stamp { continue }
@@ -303,24 +353,15 @@ final class SpotlightIndexer: NSObject,
                 if e != nil { rollback("delete") }
             }
         }
+        // 条目链属性面认单投影（线 CK）：与实体
+        // 链共读 fillSpotlightAttributes，两链索
+        // 引面恒等不漂移。
         let changed = changedMemos.map { memo in
-            let attr = CSSearchableItemAttributeSet(
-                contentType: .text)
-            attr.title = memo.systemTitle
-            attr.contentDescription = String(
-                memo.systemPlainText.prefix(2000))
-            attr.keywords =
-                NoteEntity.spotlightKeywords(
-                    title: memo.systemTitle,
-                    body: memo.systemPlainText)
-            attr.contentCreationDate =
-                Clock.parseISO(memo.createdAt)
-            attr.contentModificationDate =
-                memo.updatedDate
             let item = CSSearchableItem(
                 uniqueIdentifier: memo.id,
                 domainIdentifier: Self.domain,
-                attributeSet: attr)
+                attributeSet: NoteEntity(memo: memo)
+                    .spotlightAttributeSet())
             // 笔记条目永不过期（线 BR）：系统默认
             // 1 个月过期会使长期未编辑笔记静默消失
             // 于搜索面，与笔记语义相悖。
@@ -354,6 +395,32 @@ final class SpotlightIndexer: NSObject,
     /// 有索引，CSUserQuery 认系统搜索面同路查
     /// 询（词法+语义+排序），uiquery hit 才证
     /// 系统面可浮出。
+    /// 探针命中判读（线 CK）：实体链条目的
+    /// uniqueIdentifier 为复合标识（非 memo.id
+    /// 原形），旧判读认原形恒等致 196 三探针
+    /// found=1 hit=0 假阴性。命中认三式任一：
+    /// 标识恒等、标识以 memo.id 结尾、回查标题
+    /// 与探针篇标题逐字等。日志记首条
+    /// identifier+title，判读面可复算。
+    private static func probeHit(
+        found: [(id: String, title: String?)],
+        probe: MemoItem) -> Bool {
+        found.contains {
+            $0.id == probe.id
+                || $0.id.hasSuffix(probe.id)
+                || $0.title == probe.systemTitle
+        }
+    }
+
+    private static func probeFound0(
+        _ found: [(id: String, title: String?)])
+        -> String {
+        guard let first = found.first else {
+            return "f0=none"
+        }
+        return "f0=\(first.id)|\(first.title ?? "-")"
+    }
+
     private func selfQuery(live: [MemoItem]) {
         guard let probe = live
             .filter({ !$0.systemTitle.isEmpty })
@@ -371,17 +438,19 @@ final class SpotlightIndexer: NSObject,
         let query = CSSearchQuery(
             queryString: "title == \"*\(token)*\"",
             queryContext: ctx)
-        var found: [String] = []
+        var found: [(id: String, title: String?)] = []
         query.foundItemsHandler = { items in
-            found.append(contentsOf:
-                items.map(\.uniqueIdentifier))
+            found.append(contentsOf: items.map {
+                ($0.uniqueIdentifier,
+                 $0.attributeSet.title)
+            })
         }
-        let probeID = probe.id
         query.completionHandler = { e in
             DiagLog.shared.log(.info,
                 "SYS27 spotlight selfquery "
                 + "found=\(found.count) "
-                + "hit=\(found.contains(probeID) ? 1 : 0) "
+                + "hit=\(Self.probeHit(found: found, probe: probe) ? 1 : 0) "
+                + Self.probeFound0(found) + " "
                 + "err=\(String(describing: e)) "
                 + "src=sys27")
         }
@@ -399,12 +468,13 @@ final class SpotlightIndexer: NSObject,
         let query = CSUserQuery(
             userQueryString: probe.systemTitle,
             userQueryContext: ctx)
-        var found: [String] = []
+        var found: [(id: String, title: String?)] = []
         query.foundItemsHandler = { items in
-            found.append(contentsOf:
-                items.map(\.uniqueIdentifier))
+            found.append(contentsOf: items.map {
+                ($0.uniqueIdentifier,
+                 $0.attributeSet.title)
+            })
         }
-        let probeID = probe.id
         query.completionHandler = { [weak self] e in
             DispatchQueue.main.async {
                 self?.liveQueries.removeAll {
@@ -414,7 +484,8 @@ final class SpotlightIndexer: NSObject,
             DiagLog.shared.log(.info,
                 "SYS27 spotlight uiquery "
                 + "found=\(found.count) "
-                + "hit=\(found.contains(probeID) ? 1 : 0) "
+                + "hit=\(Self.probeHit(found: found, probe: probe) ? 1 : 0) "
+                + Self.probeFound0(found) + " "
                 + "err=\(String(describing: e)) "
                 + "src=sys27")
         }
@@ -435,12 +506,13 @@ final class SpotlightIndexer: NSObject,
         let query = CSUserQuery(
             userQueryString: probe.systemTitle,
             userQueryContext: ctx)
-        var found: [String] = []
+        var found: [(id: String, title: String?)] = []
         query.foundItemsHandler = { items in
-            found.append(contentsOf:
-                items.map(\.uniqueIdentifier))
+            found.append(contentsOf: items.map {
+                ($0.uniqueIdentifier,
+                 $0.attributeSet.title)
+            })
         }
-        let probeID = probe.id
         query.completionHandler = { [weak self] e in
             DispatchQueue.main.async {
                 self?.liveQueries.removeAll {
@@ -450,7 +522,8 @@ final class SpotlightIndexer: NSObject,
             DiagLog.shared.log(.info,
                 "SYS27 spotlight entityprobe "
                 + "found=\(found.count) "
-                + "hit=\(found.contains(probeID) ? 1 : 0) "
+                + "hit=\(Self.probeHit(found: found, probe: probe) ? 1 : 0) "
+                + Self.probeFound0(found) + " "
                 + "err=\(String(describing: e)) "
                 + "src=sys27")
         }
@@ -487,19 +560,28 @@ final class SpotlightIndexer: NSObject,
         var cssHit: Bool?
         var uiHit: Bool?
         var ctrlHit: Bool?
+        var readbackOK = false
+        var found0 = "none"
         var finished = false
         func finish() {
             if finished { return }
             finished = true
-            let ok = (cssHit ?? false)
-                || (uiHit ?? false)
+            // 判读（线 CK）：命中认复合标识三式
+            // （恒等/后缀/标题逐字等），且索引读回
+            // title 与 textContent 逐字对账——语义
+            // 面字段在索引实物中可证，不认提交回执
+            // 单证。
+            let ok = ((cssHit ?? false)
+                || (uiHit ?? false)) && readbackOK
             done(ok,
                 "avail=\(avail ? 1 : 0) "
                 + "ledger=\(indexed[id] != nil ? 1 : 0) "
                 + "diag=[\(sceneDiag)] "
                 + "css=\(cssHit.map { $0 ? 1 : 0 } ?? -1) "
                 + "ui=\(uiHit.map { $0 ? 1 : 0 } ?? -1) "
-                + "ctrl=\(ctrlHit.map { $0 ? 1 : 0 } ?? -1)")
+                + "ctrl=\(ctrlHit.map { $0 ? 1 : 0 } ?? -1) "
+                + "rb=\(readbackOK ? 1 : 0) "
+                + "f0=\(found0)")
         }
         func maybeFinish() {
             if cssHit != nil && uiHit != nil
@@ -534,33 +616,58 @@ final class SpotlightIndexer: NSObject,
                 maybeFinish()
             }
         }
-        // CSSearchQuery 通道
+        // CSSearchQuery 通道（线 CK 读回对账：
+        // fetch title+textContent，命中条目两字段
+        // 逐字认景篇真值）
         let sctx = CSSearchQueryContext()
-        sctx.fetchAttributes = ["title"]
+        sctx.fetchAttributes = ["title", "textContent"]
         let token = title
             .replacingOccurrences(of: "\"", with: "")
             .replacingOccurrences(of: "\\", with: "")
         let sq = CSSearchQuery(
             queryString: "title == \"*\(token)*\"",
             queryContext: sctx)
-        var sFound: [String] = []
+        var sFound: [(id: String, title: String?)] = []
+        var sText: String?
         sq.foundItemsHandler = { hits in
-            sFound.append(contentsOf:
-                hits.map(\.uniqueIdentifier))
+            sFound.append(contentsOf: hits.map {
+                ($0.uniqueIdentifier,
+                 $0.attributeSet.title)
+            })
+            if sText == nil {
+                sText = hits.first {
+                    $0.uniqueIdentifier == id
+                        || $0.uniqueIdentifier
+                            .hasSuffix(id)
+                        || $0.attributeSet.title
+                            == title
+                }?.attributeSet.textContent
+            }
+        }
+        func settleCSS() {
+            cssHit = sFound.contains {
+                $0.id == id || $0.id.hasSuffix(id)
+                    || $0.title == title
+            }
+            if let first = sFound.first {
+                found0 = "\(first.id)|"
+                    + "\(first.title ?? "-")"
+            }
+            readbackOK = (cssHit ?? false)
+                && sFound.contains {
+                    $0.title == title
+                }
+                && (sText?.contains(
+                    "系统搜索面判读") ?? false)
+            maybeFinish()
         }
         sq.completionHandler = { _ in
-            DispatchQueue.main.async {
-                cssHit = sFound.contains(id)
-                maybeFinish()
-            }
+            DispatchQueue.main.async { settleCSS() }
         }
         sq.start()
         DispatchQueue.main.asyncAfter(
             deadline: .now() + 8) {
-            if cssHit == nil {
-                cssHit = sFound.contains(id)
-                maybeFinish()
-            }
+            if cssHit == nil { settleCSS() }
         }
         // CSUserQuery 通道
         let ctx = CSUserQueryContext()
@@ -568,28 +675,33 @@ final class SpotlightIndexer: NSObject,
         let query = CSUserQuery(
             userQueryString: title,
             userQueryContext: ctx)
-        var found: [String] = []
+        var found: [(id: String, title: String?)] = []
         query.foundItemsHandler = { hits in
-            found.append(contentsOf:
-                hits.map(\.uniqueIdentifier))
+            found.append(contentsOf: hits.map {
+                ($0.uniqueIdentifier,
+                 $0.attributeSet.title)
+            })
+        }
+        func settleUI() {
+            uiHit = found.contains {
+                $0.id == id || $0.id.hasSuffix(id)
+                    || $0.title == title
+            }
+            maybeFinish()
         }
         query.completionHandler = { [weak self] _ in
             DispatchQueue.main.async {
                 self?.liveQueries.removeAll {
                     $0 === query
                 }
-                uiHit = found.contains(id)
-                maybeFinish()
+                settleUI()
             }
         }
         liveQueries.append(query)
         query.start()
         DispatchQueue.main.asyncAfter(
             deadline: .now() + 8) {
-            if uiHit == nil {
-                uiHit = found.contains(id)
-                maybeFinish()
-            }
+            if uiHit == nil { settleUI() }
         }
     }
     #endif

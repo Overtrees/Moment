@@ -174,6 +174,101 @@ struct NoteEntity: AppEntity {
     var createdDate: Date?
     var modifiedDate: Date?
 
+    // 语义索引映射（线 CK）：iOS 27 下拉 UI 读
+    // 语义索引，实体属性须经 indexingKey 声明喂
+    // 语义面——零声明时 CSUserQuery 词法面命中
+    // 而 UI 不浮出（196 真机定因）。声明形为
+    // @ComputedProperty(indexingKey:) 的手动展开
+    // （_ 前缀 peer + 访问器）：宏插件不在 Linux
+    // 出包链，手动展开与宏产物同形（peer 认
+    // EntityProperty identifier/indexingKey/getter
+    // 三参，const 抽取同账，CI Mac 链零差异锁
+    // B34-14）。存储 @Property 的 indexingKey 构
+    // 造器 18.4+ 与部署目标 17 冲突，计算形以
+    // 26 门控声明、旧系统走 attributeSet 词法面。
+    @available(iOS 26.0, *)
+    var _indexedTitle: EntityProperty<String> {
+        EntityProperty(identifier: "indexedTitle",
+                       indexingKey: \.title,
+                       getter: \NoteEntity.title)
+    }
+    @available(iOS 26.0, *)
+    var indexedTitle: String {
+        get { title }
+        set { title = newValue }
+    }
+    @available(iOS 26.0, *)
+    var _indexedText: EntityProperty<String> {
+        EntityProperty(identifier: "indexedText",
+                       indexingKey: \.textContent,
+                       getter: \NoteEntity.bodyText)
+    }
+    @available(iOS 26.0, *)
+    var indexedText: String {
+        get { bodyText }
+        set { bodyText = newValue }
+    }
+    @available(iOS 26.0, *)
+    var _indexedSnippet: EntityProperty<String> {
+        EntityProperty(identifier: "indexedSnippet",
+                       indexingKey: \.contentDescription,
+                       getter: \NoteEntity.snippet)
+    }
+    @available(iOS 26.0, *)
+    var indexedSnippet: String {
+        get { snippet }
+        set { snippet = newValue }
+    }
+    @available(iOS 26.0, *)
+    var _indexedCreated: EntityProperty<Date?> {
+        EntityProperty(identifier: "indexedCreated",
+                       indexingKey: \.contentCreationDate,
+                       getter: \NoteEntity.createdDate)
+    }
+    @available(iOS 26.0, *)
+    var indexedCreated: Date? {
+        get { createdDate }
+        set { createdDate = newValue }
+    }
+    @available(iOS 26.0, *)
+    var _indexedModified: EntityProperty<Date?> {
+        EntityProperty(identifier: "indexedModified",
+                       indexingKey: \.contentModificationDate,
+                       getter: \NoteEntity.modifiedDate)
+    }
+    @available(iOS 26.0, *)
+    var indexedModified: Date? {
+        get { modifiedDate }
+        set { modifiedDate = newValue }
+    }
+
+    /// 索引属性单投影（线 CK）：实体链（18+
+    /// attributeSet）与条目链（18 以下）共读同一
+    /// 填充面——标题/展示名/正文/摘要/分词关键词/
+    /// 日期一处定义，两链不漂移。textContent 与
+    /// displayName 为语义面与 UI 呈现面必需字段，
+    /// 缺一则条目在索引而下拉不浮出。
+    func fillSpotlightAttributes(
+        _ set: CSSearchableItemAttributeSet) {
+        set.title = title
+        set.displayName = title
+        set.textContent = bodyText
+        set.contentDescription =
+            bodyText.isEmpty ? snippet : bodyText
+        set.keywords = Self.spotlightKeywords(
+            title: title, body: bodyText)
+        set.contentCreationDate = createdDate
+        set.contentModificationDate = modifiedDate
+    }
+
+    func spotlightAttributeSet()
+        -> CSSearchableItemAttributeSet {
+        let set = CSSearchableItemAttributeSet(
+            contentType: .text)
+        fillSpotlightAttributes(set)
+        return set
+    }
+
     var displayRepresentation: DisplayRepresentation {
         DisplayRepresentation(
             title: "\(title)",
@@ -271,13 +366,7 @@ struct NoteEntity: AppEntity {
 extension NoteEntity: IndexedEntity {
     var attributeSet: CSSearchableItemAttributeSet {
         let set = defaultAttributeSet
-        set.title = title
-        set.contentDescription =
-            bodyText.isEmpty ? snippet : bodyText
-        set.keywords = Self.spotlightKeywords(
-            title: title, body: bodyText)
-        set.contentCreationDate = createdDate
-        set.contentModificationDate = modifiedDate
+        fillSpotlightAttributes(set)
         return set
     }
 }
@@ -315,6 +404,43 @@ struct NoteEntityQuery: EntityQuery,
             "SYS27 intent search q=\(string) "
             + "hits=\(hits.count)")
         return hits.prefix(20).map(NoteEntity.init)
+    }
+}
+
+// 系统语义重建应答（线 CK）：iOS 27 系统清索
+// 引/迁移后经 IndexedEntityQuery 要求重供实体，
+// 无应答则语义索引重建缺席、条目长期不浮出。
+// 两方法回同一投影（实体 id=memo.id 恒等、索
+// 引面单源 fillSpotlightAttributes），与
+// SpotlightIndexer 差分账本互不干扰——重供为
+// 系统面全量语义，账本仍认本地差分。
+@available(iOS 27.0, *)
+extension NoteEntityQuery: IndexedEntityQuery {
+    func reindexEntities(
+        for identifiers: [NoteEntity.ID],
+        indexDescription: CSSearchableIndexDescription)
+        async throws {
+        let entities = try await entities(
+            for: identifiers)
+        try await CSSearchableIndex.default()
+            .indexAppEntities(entities)
+        DiagLog.shared.log(.info,
+            "SYS27 spotlight reindex-entities "
+            + "n=\(entities.count) src=sys27")
+    }
+
+    func reindexAllEntities(
+        indexDescription: CSSearchableIndexDescription)
+        async throws {
+        let entities = await SystemNoteBridge.shared
+            .snapshotLoaded()
+            .filter { $0.deletedAtMs == nil }
+            .map(NoteEntity.init)
+        try await CSSearchableIndex.default()
+            .indexAppEntities(entities)
+        DiagLog.shared.log(.info,
+            "SYS27 spotlight reindex-all-entities "
+            + "n=\(entities.count) src=sys27")
     }
 }
 

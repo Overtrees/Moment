@@ -1926,6 +1926,43 @@ if census @f "$SH" 'com.apple.corespotlightitem' P \
 else
   bad "B34-13 Spotlight 系统面注册漂移"
 fi
+# B34-14 Spotlight 语义面声明（线 CK，196 真机：
+# 索引通而下拉不浮出——iOS 27 下拉读语义索引，
+# 实体零 indexingKey 声明致语义面无可匹配标题/
+# 正文）：①五映射齐备（title/textContent/
+# contentDescription/双日期，手动展开 peer 认
+# identifier+indexingKey+getter 三参）；②属性单
+# 投影含 textContent+displayName；③
+# IndexedEntityQuery 重建应答在位；④账本单飞
+# +ck1 戳（旧 cj1 戳残留即红，负对照）；⑤探
+# 针判读认复合标识（hasSuffix 三式）+首条标识
+# 留痕；⑥处理器认 indexingKey 与
+# IndexedEntityQuery（Linux 链与 Mac 链同账，
+# 零差异 fixture 对账在 harvest 后同锁）。
+if census @f MomentIOS27.swift \
+   'indexingKey: \\[.]title' P \
+   'indexingKey: \\[.]textContent' P \
+   'indexingKey: \\[.]contentDescription' P \
+   'indexingKey: \\[.]contentCreationDate' P \
+   'indexingKey: \\[.]contentModificationDate' P \
+   'set.textContent' P \
+   'set.displayName' P \
+   'fillSpotlightAttributes' P \
+   'extension NoteEntityQuery: IndexedEntityQuery' P \
+   'func reindexAllEntities' P \
+   @f MomentSpotlight.swift \
+   '"ck1|"' P \
+   '"cj1|"' A \
+   'resetInFlight' P \
+   'hasSuffix(probe.id)' P \
+   'probeFound0' P \
+   @f ../../../../scripts/appintentsmetadataprocessor.py \
+   'AppIntents.IndexedEntityQuery' P \
+   'indexingKey' P; then
+  ok "B34-14 Spotlight 语义面声明五件齐备"
+else
+  bad "B34-14 Spotlight 语义面声明漂移"
+fi
 
 echo "[35] MD 预览缓存失效单点（定案 fix_md_cache_stale.md）"
 # MD35-1 失效单点：invalidateMdCache 定义恰一处，且函数体内清树与复位 done 两写齐备（同点作废，

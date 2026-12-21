@@ -965,7 +965,13 @@ FUNC_SPANS = {"envHeaderText", "buildExportFile",
               # mixSeedMemo 与 demoSeedMemos 同为种子
               # 数据字面量面，整函数归类；同行混排篇
               # （2026-12-11 demo_studio）同口径。
-              "mixSeedMemo", "studioSeedMemo"}
+              "mixSeedMemo", "studioSeedMemo",
+              # Spotlight 景判读（线 CJ/CK）：
+              # sceneProbe 为 MOMENT_SIM_SCREENSHOTS
+              # 门控的证据面夹具函数（对照组条目+
+              # 读回对账字面），非界面文案，整函数
+              # 归类。
+              "sceneProbe"}
 TEMPLATE_VALUES = {"==文字==", "$文字$", "文字"}
 PH_TEMPLATES = {"点击输入文字", "点击输入说明文字"}
 AUTONYMS = {"繁體中文", "日本語", "简体中文"}

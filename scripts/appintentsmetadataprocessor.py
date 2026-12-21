@@ -593,11 +593,18 @@ def app_entity(module, entry):
         out["systemProtocolMetadataV2"] = indexed
     for prop in entry.get("properties", []):
         label = prop["label"]
-        if label.startswith("_") or label.startswith("$"):
-            continue
         value = prop.get("value") or {}
         if prop.get("valueKind") == "InitCall" and value.get("type", "").startswith("AppIntents.EntityProperty<"):
+            # Computed-property peers (label "_<name>", CK semantic
+            # indexing declarations) are entity properties too; the
+            # identifier argument names them. Stored-property backing
+            # storage shares the "_" prefix but carries no identifier
+            # argument and stays skipped.
+            if label.startswith("_") and "identifier" not in _args(prop):
+                continue
             out["properties"].append(entity_property(module, prop))
+        elif label.startswith("_") or label.startswith("$"):
+            continue
         elif prop.get("isStatic") == "true" and label not in ("typeDisplayRepresentation", "defaultQuery"):
             unestablished("an AppEntity's static {}".format(label))
     return out
@@ -606,17 +613,36 @@ def app_entity(module, entry):
 def entity_property(module, prop):
     type_name = _generic(prop["value"]["type"], "AppIntents.EntityProperty")
     arguments = _args(prop)
-    _only(arguments, {"title"}, "an entity property")
+    _only(arguments, {"title", "identifier", "indexingKey", "getter", "getSetter", "asyncGetter", "customIndexingKey"}, "an entity property")
     value_type, _, optional = module.value_type(type_name)
     if "entity" in value_type or "linkEnumeration" in value_type:
         unestablished("an entity property of type {}".format(type_name))
-    return {
+    identifier = prop["label"].lstrip("_")
+    if "identifier" in arguments:
+        identifier = _string(arguments["identifier"][0])
+    if "title" in arguments:
+        title = localized(arguments["title"][0])
+    else:
+        # CK provisional: computed indexing peers carry no title;
+        # aligned against Xcode 27 output after harvest (B34-14).
+        title = localized({"valueKind": "RawLiteral", "value": identifier})
+    out = {
         "capabilities": 0,
-        "identifier": prop["label"],
+        "identifier": identifier,
         "isOptional": optional,
-        "title": localized(arguments["title"][0]),
+        "title": title,
         "valueType": value_type,
     }
+    if "indexingKey" in arguments:
+        key = arguments["indexingKey"][0]
+        if key.get("valueKind") != "KeyPath":
+            unestablished("an indexingKey other than a key path")
+        # CK provisional emission; aligned against Xcode 27 output
+        # after harvest (B34-14 zero-diff lock).
+        out["indexingKey"] = key["value"]["path"]
+    if "customIndexingKey" in arguments:
+        unestablished("a customIndexingKey entity property")
+    return out
 
 
 def entity_query(module, entry):
@@ -880,6 +906,9 @@ _IMPLIED = {
 QUERY_CAPABILITIES = {
     "AppIntents.EntityQuery": 66,
     "AppIntents.EntityStringQuery": 70,
+    # CK provisional; aligned against Xcode 27 output after
+    # harvest (B34-14 zero-diff lock).
+    "AppIntents.IndexedEntityQuery": 74,
 }
 
 
@@ -930,7 +959,10 @@ def metadata(module_name, entries, version):
                # Xcode 27 processor output on CI (2026-12-20, line CF):
                # entity systemProtocolMetadata pair + OpenEntity action
                # metadata reproduced below.
-               "AppIntents.IndexedEntity", "AppIntents.OpenIntent", "AppIntents.SystemIntent"}
+               "AppIntents.IndexedEntity", "AppIntents.OpenIntent", "AppIntents.SystemIntent",
+               # CK: IndexedEntityQuery reindex servicing; capabilities
+               # provisional until Xcode 27 harvest (B34-14).
+               "AppIntents.IndexedEntityQuery"}
     # Providers last, so that the intents their shortcuts name are known.
     entries = sorted(entries, key=lambda e: "AppIntents.AppShortcutsProvider" in e.get("conformances", []))
     for entry in entries:
