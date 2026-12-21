@@ -1413,7 +1413,10 @@ fi
 # 令牌；景坐标认令牌（sim 景零字面量中心）；CI 像素扫描
 # rail_center_scan 锁环心-钮心 Δ≤1pt。负对照：右距回写死
 # 常数、预留回认静态量、消费方散布中心线、扫描步缺失任一
-# 即红。
+# 即红。改判（线 CS-①，2026-12-21）：search-rotate 景 x 坐标
+# 改认中心线令牌 railCenterFromTrailing（旧 railTrailingPad
+# 推导双扣 safe.right 致 x 落空，50802782491 实证），census
+# 随机制改认中心线令牌在位，旧静态量负对照不变。
 if census @f MomentDuoRail.swift 'railCenterFromTrailing: CGFloat = 48' PF \
    '- railColumnWidth / 2' PF 'railColumnWidth + railTrailingPad + 14' PF \
    'barTrailing / 2 - Self.railCenterFromTrailing' PF 'railC=' PF \
@@ -1421,7 +1424,7 @@ if census @f MomentDuoRail.swift 'railCenterFromTrailing: CGFloat = 48' PF \
    @f "$HHDR" 'railCenterFromTrailing' =0F \
    @f MomentEditorHeader.swift 'railCenterFromTrailing' =0F \
    @f MomentSimKbScenes.swift 'railCenterFromTrailing' PF 'landscapeRailTrailingPad' =0F \
-   @f MomentSimSearchRotate.swift 'railTrailingPad' PF 'landscapeRailTrailingPad' =0F \
+   @f MomentSimSearchRotate.swift 'railCenterFromTrailing' PF 'landscapeRailTrailingPad' =0F \
    @f MomentSimHomeGrid.swift 'landscapeRailReserve' =0F 'landscapeRailTrailingPad' =0F \
    @f ../../../../.github/workflows/ios-simulator.yml 'rail_center_scan' P; then
   ok "F30-36 竖栏中心线单点（环心48/右距预留反推/旧静态量退役/像素扫描在位）"
