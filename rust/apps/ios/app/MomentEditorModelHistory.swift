@@ -963,8 +963,15 @@ extension EditorModel {
         if emptyNewNote?.discarded == true { return }
         captureHistoryBaseline(via: "saveNow")
         saveWork?.cancel()
-        library.persist(preparedItem())
+        let item = preparedItem()
+        library.persist(item)
         refreshLiveUpdatedAt()
+        // 活动补捐（线 CO）：保存后内容落定即捐
+        // 赠搜索活动——新建篇出现时为空被捐赠守
+        // 卫跳过，此处补齐；既有篇编辑后活动属
+        // 性集随新内容刷新。
+        SpotlightIndexer.shared
+            .donateViewNoteActivity(memo: item)
     }
 
 

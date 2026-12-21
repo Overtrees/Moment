@@ -93,6 +93,27 @@ extension EditorModel {
         }
     }
 
+    /// 编辑页出现单点（线 CO 自 EditorView 抽出
+    /// 守 1000 行红线）：打开留痕+搜索活动捐赠+
+    /// 新建计时出现点，模型侧收敛——打开留痕认
+    /// 全部入口（行点按/网格/右键菜单/wiki/反
+    /// 向链接/系统回跳都经编辑页出现，一处记行
+    /// 即全覆盖，Web row open 口径）；活动捐赠
+    /// 同路触发（200 真机实证旧 openMemo 挂点
+    /// 从未被用户路径触发），新建空篇由捐赠守
+    /// 卫跳过、保存后经 saveNow 补捐。视图侧只
+    /// 留菜单预建等 UI 面。
+    func noteEditorAppear() {
+        DiagLog.shared.log(.info,
+            "APP row open \(item.id)")
+        DiagLog.shared.log(.trace,
+            "SCROLL open blocks=\(blocks.count) "
+            + "types=\(blocks.map { $0.type }.joined(separator: ","))")
+        SpotlightIndexer.shared
+            .donateViewNoteActivity(memo: item)
+        markCreateAppear()
+    }
+
     /// 落焦收口（初始落焦认领成功点调用）：全程分
     /// 段一行出齐——create=建篇（落盘+入列）、model=
     /// 模型构造、appear=模型→出现、focus=置位→认

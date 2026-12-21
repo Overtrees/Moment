@@ -132,12 +132,11 @@ extension ListView {
         guard !library.readonlyEntryBlocked("open")
         else { return }
         resignSearch()
-        // 活动捐赠（线 CN）：用户打开笔记即捐赠
-        // 搜索活动（官方配方触发面），与索引条目
-        // 同物去重；新建空篇不捐赠（无内容可搜，
-        // 保存后经索引漏斗入经典面）。
-        SpotlightIndexer.shared
-            .donateViewNoteActivity(memo: memo)
+        // 活动捐赠不在此挂（线 CO）：捐赠单点在
+        // 编辑页出现漏斗（MomentEditorView
+        // .onAppear），打开/新建/关联/系统回跳
+        // 全入口同路触发；200 真机实证挂本漏斗
+        // 时用户路径从未触发。
         nav.editorHost.pushEditor(
             EditorModel(item: memo, library: library),
             kind: "open") { item in
@@ -147,8 +146,8 @@ extension ListView {
     /// 编辑器内关联打开（反链/wiki）：宿主以无动画替
     /// 换栈顶承载（旧同层换 dest 的等价形态）。
     func openLinkedMemo(_ item: MemoItem) {
-        SpotlightIndexer.shared
-            .donateViewNoteActivity(memo: item)
+        // 活动捐赠同归编辑页出现漏斗（线 CO），
+        // 本漏斗不重复挂。
         nav.editorHost.replaceTopEditor(
             EditorModel(item: item, library: library)) {
             next in openLinkedMemo(next)

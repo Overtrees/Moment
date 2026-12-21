@@ -1,6 +1,9 @@
-// Spotlight 景判读（线 CM 自 MomentSpotlight
-// 拆分守 1000 行红线）：sys27-spotlight 景双
-// 通道判读，机制面在 MomentSpotlight。
+// Spotlight 景判读与系统侧诊断（线 CM 自
+// MomentSpotlight 拆分守 1000 行红线，线 CO
+// 系统侧判别诊断同归本文件）：sys27-spotlight
+// 景双通道判读+系统侧回执（签名身份/委托节
+// 流回调/系统枚举/活动保存回执），索引机制
+// 面在 MomentSpotlight。
 import Foundation
 import CoreSpotlight
 
@@ -216,4 +219,183 @@ extension SpotlightIndexer {
         }
     }
     #endif
+}
+
+extension SpotlightIndexer {
+    // ── 系统侧判别诊断（线 CO）────────────────
+    // 判据写死：委托被系统调起或 activity-save
+    // 出现且 sysenum 含条目=系统已登记，问题在
+    // 呈现面；三件系统回执全无=系统未登记，问
+    // 题在注册触发面。自查探针不作系统面判据。
+
+    /// 签名身份留痕（线 CO）：真机日志逐项读重
+    /// 签后身份面——bundle 标识与安装态描述文
+    /// 件（embedded.mobileprovision）内的
+    /// TeamIdentifier / application-identifier
+    /// 对账，索引归属与系统登记认此身份；买证
+    /// 重签改动 bundle 或丢 application-id 时本
+    /// 行直接显形，不再靠推断判签名格。描述文
+    /// 件为 CMS 签名包裹的 plist，截取 plist
+    /// 段解析；无描述文件（ad-hoc/巨魔类安装）
+    /// 记 profile=none。
+    static func identityDiag() -> String {
+        let bundle = Bundle.main.bundleIdentifier
+            ?? "?"
+        guard let path = Bundle.main.path(
+            forResource: "embedded",
+            ofType: "mobileprovision"),
+            let data = try? Data(
+                contentsOf: URL(
+                    fileURLWithPath: path))
+        else {
+            return "bundle=\(bundle) "
+                + "profile=none appid=none"
+        }
+        let text = String(decoding: data,
+                          as: UTF8.self)
+        guard let start = text.range(of: "<?xml"),
+              let end = text.range(of: "</plist>"),
+              let plistData = String(
+                  text[start.lowerBound
+                      ..< end.upperBound])
+                  .data(using: .utf8),
+              let obj = try? PropertyListSerialization
+                  .propertyList(
+                      from: plistData,
+                      options: [], format: nil),
+              let dict = obj as? [String: Any]
+        else {
+            return "bundle=\(bundle) "
+                + "profile=unparsed appid=none"
+        }
+        let team = (dict["TeamIdentifier"]
+            as? [String])?.first ?? "?"
+        let ent = dict["Entitlements"]
+            as? [String: Any]
+        let appID = ent?["application-identifier"]
+            as? String ?? "none"
+        return "bundle=\(bundle) "
+            + "profile=present team=\(team) "
+            + "appid=\(appID)"
+    }
+
+
+    /// 系统节流回调（线 CO 系统侧回执）：系统
+    /// 因资源约束节流索引时调起 delegate——本
+    /// 回调由系统发起，出现即证明系统已登记本
+    /// app 并在调度其索引（判据见文件头系统侧
+    /// 判别诊断段）。
+    func searchableIndexDidThrottle(
+        _ searchableIndex: CSSearchableIndex) {
+        DiagLog.shared.log(.info,
+            "SYS27 spotlight delegate-callback "
+            + "kind=throttle state=on src=sys27")
+    }
+
+    func searchableIndexDidFinishThrottle(
+        _ searchableIndex: CSSearchableIndex) {
+        DiagLog.shared.log(.info,
+            "SYS27 spotlight delegate-callback "
+            + "kind=throttle state=off src=sys27")
+    }
+
+    /// 系统枚举回执（线 CO）：通配查询枚举系统
+    /// 实际持有的条目标识全集，与 app 账本对
+    /// 账——sys 为系统持有数、missing 为账本认
+    /// 已索引而系统无、extra 为系统有而账本无
+    /// （活动自带条目等），donated 认最近捐赠
+    /// 篇在系统集内。iOS 27.2 SDK 的
+    /// CSSearchableIndex 无
+    /// fetchAllSearchableItemIdentifiers，以通
+    /// 配 CSSearchQuery 枚举替代（查询走系统索
+    /// 引存储、返回系统持有集，与按标题探针的
+    /// 命中判读分账）。提交记账后系统处理有秒
+    /// 级窗口，故枚举两轮（即时+3s 复核）分处
+    /// 理窗与真缺席；查询保活至完成、8s 超时
+    /// 以已收集结算不悬空。
+    func systemEnumeration(round: Int) {
+        let ctx = CSSearchQueryContext()
+        ctx.fetchAttributes = ["title"]
+        let query = CSSearchQuery(
+            queryString: "*", queryContext: ctx)
+        var ids: [String] = []
+        var settled = false
+        func settle(error: Error?) {
+            if settled { return }
+            settled = true
+            queue.async { [weak self] in
+                guard let self else { return }
+                self.liveEnumQueries.removeAll {
+                    $0 === query
+                }
+                self.loadLedgerLocked()
+                let sysSet = Set(
+                    ids.map(Self.memoID(from:)))
+                let ledgerSet = Set(self.indexed.keys)
+                let missing = ledgerSet
+                    .subtracting(sysSet).count
+                let extra = sysSet
+                    .subtracting(ledgerSet).count
+                let donated = self.lastDonatedID.map {
+                    sysSet.contains($0) ? 1 : 0
+                } ?? -1
+                DiagLog.shared.log(.info,
+                    "SYS27 spotlight sysenum "
+                    + "round=\(round) sys=\(ids.count) "
+                    + "ledger=\(ledgerSet.count) "
+                    + "missing=\(missing) "
+                    + "extra=\(extra) "
+                    + "donated=\(donated) "
+                    + "err=\(error.map { String(describing: $0) } ?? "nil") "
+                    + "src=sys27")
+                if round == 1 {
+                    self.queue.asyncAfter(
+                        deadline: .now() + 3) {
+                        [weak self] in
+                        self?.systemEnumeration(round: 2)
+                    }
+                }
+            }
+        }
+        query.foundItemsHandler = { hits in
+            ids.append(contentsOf:
+                hits.map(\.uniqueIdentifier))
+        }
+        query.completionHandler = { error in
+            settle(error: error)
+        }
+        liveEnumQueries.append(query)
+        query.start()
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 8) {
+            settle(error: nil)
+        }
+    }
+
+
+    /// 活动保存回执（线 CO 系统侧回执）：系统
+    /// 保存当前活动时调起——本回调由系统发起，
+    /// activity-save 行出现即证明系统已消费捐
+    /// 赠活动（与 app 侧 activity-donate 行分
+    /// 账）；捐赠后无此行=系统未消费活动，问题
+    /// 在注册触发面（判据见文件头系统侧判别诊
+    /// 断段）。
+    func userActivityWillSave(
+        _ userActivity: NSUserActivity) {
+        DiagLog.shared.log(.info,
+            "SYS27 spotlight activity-save "
+            + "id=\(userActivity.persistentIdentifier ?? "?") "
+            + "src=sys27")
+    }
+
+    /// 活动续接回执（线 CO）：活动在其他设备
+    /// 被续接时系统调起，出现即证明活动已进系
+    /// 统活动面并被回读。
+    func userActivityWasContinued(
+        _ userActivity: NSUserActivity) {
+        DiagLog.shared.log(.info,
+            "SYS27 spotlight activity-continued "
+            + "id=\(userActivity.persistentIdentifier ?? "?") "
+            + "src=sys27")
+    }
 }

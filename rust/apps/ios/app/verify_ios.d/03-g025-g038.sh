@@ -2019,28 +2019,54 @@ if census @f MomentSpotlight.swift \
 else
   bad "B34-16 Spotlight 时序串行与账本自愈漂移"
 fi
-# B34-17 Spotlight 系统注册面（线 CN，199 真机
-# 探针全绿而下拉不浮出定因：条目在 app 索引分
-# 区但系统未登记内容提供方）：①条目纯经典面
+# B34-17 Spotlight 系统注册面（线 CN 立、线 CO
+# 整替触发面）：200 真机日志全程无 activity-
+# donate 行——CN 捐赠只挂 openMemo 漏斗，用户
+# 路径（开 app 即搜、新建篇）从未触发，注册
+# 触发面等于未行使。CO 口径：①条目纯经典面
 # （makeItem 无实体关联调用、关联写入零残留负
 # 对照，自检锁 relatedAppEntityIdentifier 恒
-# nil）；②NSUserActivity 捐赠面齐备（打开漏斗
-# 捐赠、isEligibleForSearch、relatedUniqueId
-# 对齐去重、活动强引用保活）；③活动类型入
-# Info.plist 声明且回跳分支在位。锁行为面：
-# 关联调用回潮或捐赠面缺项即红。
+# nil）；②NSUserActivity 捐赠单点收敛编辑页
+# 出现漏斗+保存漏斗（HomeListRows 零捐赠负对
+# 照）、isEligibleForSearch、keywords、记账后
+# relatedUniqueId 对齐去重、活动强引用保活；
+# ③系统侧判别诊断三件在位（用户 2026-12-21
+# 17:40 裁定，自查探针不作系统面判据）：委托
+# 节流回调、系统枚举回执 sysenum（通配查询枚
+# 举系统持有集与账本对账，27.2 SDK 无
+# fetchAllSearchableItemIdentifiers）、活动
+# 保存回执 activity-save（userActivityWill
+# Save）；④委托安装与签名身份留痕在位；⑤活
+# 动类型入 Info.plist 声明且回跳分支在位。锁
+# 行为面：关联调用回潮、捐赠挂点漂移、系统
+# 侧诊断缺失或身份留痕缺失即红。
 if census @f MomentSpotlight.swift \
    'func donateViewNoteActivity' P \
    'isEligibleForSearch = true' P \
    'relatedUniqueIdentifier = memo.id' P \
+   'activity.keywords' P \
    'currentActivity = activity' P \
+   'delegate installed' P \
+   'spotlight identity' P \
    'relatedAppEntityIdentifier' P \
    '== nil' P \
    'associateAppEntity' A \
    'assoc=1' A \
-   @f MomentHomeListRows.swift \
-   'donateViewNoteActivity(memo: memo)' P \
+   @f MomentSpotlightScene.swift \
+   'searchableIndexDidThrottle' P \
+   'searchableIndexDidFinishThrottle' P \
+   'func systemEnumeration' P \
+   'spotlight sysenum' P \
+   'userActivityWillSave' P \
+   'activity-save' P \
+   @f MomentEditorView.swift \
+   'noteEditorAppear()' P \
+   @f MomentEditorModelTrace.swift \
    'donateViewNoteActivity(memo: item)' P \
+   @f MomentEditorModelHistory.swift \
+   'donateViewNoteActivity(memo: item)' P \
+   @f MomentHomeListRows.swift \
+   'donateViewNoteActivity' A \
    @f MomentApp.swift \
    'viewNoteActivityType' P \
    'open-activity' P \

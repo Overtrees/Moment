@@ -36,6 +36,38 @@ import CoreSpotlight
 // 现（关联改道实体管线），并补 NSUserActivity
 // 捐赠面作注册触发（官方配方组成部分），详见
 // CN 定因报告。
+// 捐赠漏斗（线 CO，200 真机定因）：200 日志全
+// 程无 activity-donate 行——CN 捐赠只挂打开既
+// 有篇漏斗，用户真机路径（装包开 app 即下拉
+// 搜、新建篇编辑）从未触发，注册触发面等于
+// 未行使。捐赠单点移编辑页出现漏斗（打开/
+// 新建/关联/系统回跳全覆盖）+保存后补捐（新
+// 建空篇出现时无内容可搜、保存落定后补齐）；
+// relatedUniqueIdentifier 只在条目已记账索引
+// 时设置（未索引先行关联会使活动不进索引）；
+// 对账留痕签名身份（bundle+application-id），
+// 重签安装身份面可由真机日志逐项读断点，详
+// 见 CO 定因报告。
+// 系统侧判别诊断（线 CO，用户 2026-12-21
+// 17:40 裁定）：自查探针只证 app 分区可查、
+// 不证系统登记，判别改认系统侧回执三件——
+// ①委托回调（reindex-all/reindex-ids/hydrate/
+// throttle 均为系统调起 delegate 的回执，
+// 出现即证明系统已登记并与 app 交互）；②系
+// 统枚举回执 sysenum（通配 CSSearchQuery 枚
+// 举系统实际持有的条目集——iOS 27.2 SDK 的
+// CSSearchableIndex 无 fetchAllSearchableItem
+// Identifiers，以通配查询枚举替代，语义同为
+// 系统持有集回执——与 app 账本对账
+// missing/extra）；③活动捐赠
+// 回执 activity-save（系统保存活动时调起
+// userActivityWillSave，出现即证明系统已消
+// 费捐赠活动）。判据写死：委托被系统调起或
+// activity-save 出现且 sysenum 含条目=系统
+// 已登记，问题在呈现面；三件系统回执全无=
+// 系统未登记，问题在注册触发面。自查探针
+// （selfquery/uiquery/entityprobe）只作辅助，
+// 不再作系统面判据。
 // 时序机制（线 CM，198 真机定因）：索引修改
 // 全串行（官方明文同一索引只许单任务修改、
 // completion 只认记账），重置先失效账本、清
@@ -43,7 +75,8 @@ import CoreSpotlight
 // 无即账本分叉，失效整集补供有界自愈——迟到
 // 清理抹除条目后不再靠账本假账长期缺席。
 final class SpotlightIndexer: NSObject,
-    CSSearchableIndexDelegate {
+    CSSearchableIndexDelegate,
+    NSUserActivityDelegate {
     static let shared = SpotlightIndexer()
     static let domain = "com.canopies.moment.notes"
     /// 命名索引单点（线 CL）：索引名与条目域同
@@ -62,6 +95,9 @@ final class SpotlightIndexer: NSObject,
     /// CSUserQuery 在模拟器释放后回调永不触发，
     /// 真机靠系统暂存不可靠，三探针统一保活）。
     var liveQueries: [CSUserQuery] = []
+    /// 系统枚举查询保活至完成（线 CO）：枚举
+    /// 实现在 MomentSpotlightScene 诊断扩展。
+    var liveEnumQueries: [CSSearchQuery] = []
     /// 景判读证据（线 CJ）：最近一次索引运行与
     /// 提交结果，sceneProbe detail 携带。
     private(set) var sceneDiag: String = "none"
@@ -85,7 +121,7 @@ final class SpotlightIndexer: NSObject,
     /// 列内读写。
     private var lastLive: [MemoItem] = []
     private var lastComplete = true
-    private let queue = DispatchQueue(
+    let queue = DispatchQueue(
         label: "moment.spotlight", qos: .utility)
     /// 索引修改串行链（线 CM）：官方类文档明文
     /// 同一索引同一时间只许一个 thread/task 修改，
@@ -127,6 +163,9 @@ final class SpotlightIndexer: NSObject,
         guard !delegateInstalled else { return }
         delegateInstalled = true
         searchIndex.indexDelegate = self
+        DiagLog.shared.log(.info,
+            "SYS27 spotlight delegate installed "
+            + "index=\(Self.indexName) src=sys27")
     }
 
     /// 账本持久化（线 CL）：差分戳跨进程留存，
@@ -134,7 +173,7 @@ final class SpotlightIndexer: NSObject,
     /// 每冷启整集重捐（197 日志 13:13 changed=24
     /// 两轮），系统索引被反复扰动重建、浮出延迟
     /// 不收敛。账本读写只在索引队列内。
-    private func loadLedgerLocked() {
+    func loadLedgerLocked() {
         guard !ledgerLoaded else { return }
         ledgerLoaded = true
         indexed = UserDefaults.standard
@@ -371,6 +410,9 @@ final class SpotlightIndexer: NSObject,
             guard let self else { return }
             self.installDelegateLocked()
             self.loadLedgerLocked()
+            DiagLog.shared.log(.info,
+                "SYS27 spotlight identity "
+                + Self.identityDiag() + " src=sys27")
             DiagLog.shared.log(.info,
                 "SYS27 spotlight reconcile "
                 + "live=\(memos.count) src=sys27")
@@ -675,6 +717,11 @@ final class SpotlightIndexer: NSObject,
                 self.persistLedgerLocked()
                 if failure == nil, complete {
                     self.selfQuery(live: live)
+                    // 系统枚举回执（线 CO）：索引成
+                    // 功后向系统索取持有集对账，与自
+                    // 查探针分账——探针认查询命中、枚
+                    // 举认系统持有集。
+                    self.systemEnumeration(round: 1)
                 }
                 completions.forEach { $0() }
             }
@@ -864,33 +911,72 @@ final class SpotlightIndexer: NSObject,
     /// 当前捐赠活动强引用（官方明文：供搜索的
     /// 活动须强引用保活，弱引用活动不进索引）。
     private var currentActivity: NSUserActivity?
+    /// 最近捐赠篇标识（线 CO）：系统枚举回执
+    /// 以此认捐赠篇是否已进系统持有集。只在索
+    /// 引队列内读写。
+    var lastDonatedID: String?
 
-    /// 捐赠笔记查看活动：打开/编辑笔记时调用，
-    /// 新活动顶替旧活动成为当前活动；属性集认
-    /// 实体单投影（与 makeItem 同源），
-    /// relatedUniqueIdentifier=memo.id 与经典
-    /// 条目同物去重。决策行带 src=sys27 供真机
-    /// 日志逐面读断点。
+    /// 捐赠笔记查看活动（线 CO 整替触发面）：
+    /// 调用点单点收敛编辑页出现漏斗与保存漏斗
+    /// （MomentEditorView.onAppear /
+    /// EditorModel.saveNow），覆盖打开既有篇、
+    /// 新建、关联打开、系统回跳全部入口——200
+    /// 真机实证旧挂点（openMemo）从未被用户路
+    /// 径触发。机制：①可搜守卫——标题与正文皆
+    /// 空的新建空篇不捐赠，保存落定后补捐；②
+    /// relatedUniqueIdentifier 只在条目已记账
+    /// 索引（账本在位）时设置，未索引先行关联
+    /// 会使活动不进索引，未记账时活动自带属性
+    /// 集独立入索引、记账后补捐再同物去重；③
+    /// 活动 keywords 认属性集分词；④系统回执
+    /// 面——activity.delegate=self 且
+    /// needsSave=true，系统保存活动时调起
+    /// userActivityWillSave（activity-save 行），
+    /// 该行由系统发起、出现即证明系统已消费捐
+    /// 赠活动，与 app 侧 activity-donate 行分
+    /// 账；⑤becomeCurrent 在主线程执行、活动
+    /// 强引用保活。决策行带 related/kw 面供真
+    /// 机日志逐面读断点。
     func donateViewNoteActivity(memo: MemoItem) {
-        let entity = NoteEntity(memo: memo)
-        let attrs = entity.spotlightAttributeSet()
-        attrs.relatedUniqueIdentifier = memo.id
-        let activity = NSUserActivity(
-            activityType: Self.viewNoteActivityType)
-        activity.title = entity.title
-        activity.isEligibleForSearch = true
-        activity.isEligibleForPrediction = true
-        activity.persistentIdentifier = memo.id
-        activity.contentAttributeSet = attrs
-        activity.userInfo = [
-            Self.activityMemoIDKey: memo.id
-        ]
-        activity.needsSave = true
-        currentActivity = activity
-        activity.becomeCurrent()
-        DiagLog.shared.log(.info,
-            "SYS27 spotlight activity-donate "
-            + "id=\(memo.id) src=sys27")
+        queue.async { [weak self] in
+            guard let self else { return }
+            self.loadLedgerLocked()
+            let entity = NoteEntity(memo: memo)
+            guard !entity.title.isEmpty
+                || !entity.bodyText.isEmpty
+            else { return }
+            let attrs = entity.spotlightAttributeSet()
+            let related = self.indexed[memo.id] != nil
+            if related {
+                attrs.relatedUniqueIdentifier = memo.id
+            }
+            let activity = NSUserActivity(
+                activityType: Self.viewNoteActivityType)
+            activity.title = entity.title
+            activity.isEligibleForSearch = true
+            activity.isEligibleForPrediction = true
+            activity.persistentIdentifier = memo.id
+            activity.keywords = Set(attrs.keywords ?? [])
+            activity.contentAttributeSet = attrs
+            activity.userInfo = [
+                Self.activityMemoIDKey: memo.id
+            ]
+            activity.delegate = self
+            activity.needsSave = true
+            self.lastDonatedID = memo.id
+            let kwCount = attrs.keywords?.count ?? 0
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                self.currentActivity = activity
+                activity.becomeCurrent()
+                DiagLog.shared.log(.info,
+                    "SYS27 spotlight activity-donate "
+                    + "id=\(memo.id) "
+                    + "related=\(related ? 1 : 0) "
+                    + "kw=\(kwCount) src=sys27")
+            }
+        }
     }
+
 
 }

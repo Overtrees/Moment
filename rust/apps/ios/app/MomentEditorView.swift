@@ -785,14 +785,10 @@ struct EditorView: View {
         })
         .onAppear {
             Library.markScene(LaunchStep.sceneEditor)
-            // 打开留痕单点收敛（G4）：行点按/网格/右
-            // 键菜单/wiki/反向链接全部入口都经本页出
-            // 现，一处记行即全覆盖（Web row open 口径）。
-            DiagLog.shared.log(.info,
-                "APP row open \(editor.item.id)")
-            DiagLog.shared.log(.trace,
-                "SCROLL open blocks=\(editor.blocks.count) "
-                + "types=\(editor.blocks.map { $0.type }.joined(separator: ","))")
+            // 出现单点（线 CO）：打开留痕+活动捐
+            // 赠+新建计时出现点归模型侧
+            // noteEditorAppear，本页只留 UI 面。
+            editor.noteEditorAppear()
             // 标题草稿/反链初值已在 init 种子化
             // （0.9.48），此处不再回写 @Published 触
             // 发二次全量 body（治 S2）。
@@ -807,12 +803,6 @@ struct EditorView: View {
             if editor.settleTick > 0, !ui.menuBuilt {
                 ui.menuBuilt = true
             }
-            // 新建篇初始落焦：由首个文本块视图认领
-            // （BlockTextView.updateUIView），但须等
-            // 转场宿主在 push 落定后开门（0.9.50 呈现
-            // 重构：认领不再落在转场中段、键盘不与转
-            // 场抢帧）。此处只记 CREATE 计时的出现点。
-            editor.markCreateAppear()
         }
         .toolbar(.hidden, for: .navigationBar)
         // 图片页呈现已移交转场宿主（0.9.50）：旧形态
