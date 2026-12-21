@@ -69,6 +69,12 @@ final class SpotlightIndexer: NSObject,
     private var deferredIndex:
         (live: [MemoItem], complete: Bool,
          completions: [() -> Void])?
+    /// 最新索引快照（线 CL）：重置清理晚到时以
+    /// 此快照愈合重索引，迟到的 deleteAll 不得
+    /// 把已提交条目清掉后无人补供。只在索引队
+    /// 列内读写。
+    private var lastLive: [MemoItem] = []
+    private var lastComplete = true
     private let queue = DispatchQueue(
         label: "moment.spotlight", qos: .utility)
 
@@ -341,11 +347,37 @@ final class SpotlightIndexer: NSObject,
                 UserDefaults.standard
                     .set(ver, forKey: key)
                 self.resetInFlight = true
+                self.lastLive = memos.filter {
+                    $0.deletedAtMs == nil
+                }
+                self.lastComplete = true
                 Task {
-                    var errText = "nil"
+                    // 命名索引清理有界等待（线 CL）：
+                    // deleteAll 在模拟器系统面可长时
+                    // 不回（198 判定景实证：重置门
+                    // 堵死索引运行、景 66s 内账本恒
+                    // 空），等待无界即索引面整体停摆。
+                    // 12s 未回先放行索引，清理晚到后
+                    // 以最新快照愈合重索引，迟到清
+                    // 理清掉的条目由愈合轮补供。
+                    let namedDone = await self
+                        .boundedDeleteAll(
+                            index: self.searchIndex,
+                            seconds: 12)
+                    DiagLog.shared.log(.info,
+                        "SYS27 spotlight reset "
+                        + "ver=\(ver) named="
+                        + "\(namedDone ? "done" : "timeout")"
+                        + " src=sys27")
+                    self.finishReset(memos: memos)
+                    // 迁移清理非门控（线 CL）：旧默
+                    // 认索引条目与双索引实体记录清
+                    // 理在索引放行后进行，晚到只触
+                    // 旧物化面；收尾愈合重索引认最
+                    // 新快照，实体关联被晚到清理触
+                    // 及亦由愈合轮恢复。
+                    var legacyErr = "nil"
                     do {
-                        try await self.searchIndex
-                            .deleteAllSearchableItems()
                         try await self.legacyIndex
                             .deleteAllSearchableItems()
                         if #available(iOS 18.0, *) {
@@ -359,18 +391,53 @@ final class SpotlightIndexer: NSObject,
                                         NoteEntity.self)
                         }
                     } catch {
-                        errText = "\(error)"
+                        legacyErr = "\(error)"
                     }
                     DiagLog.shared.log(
-                        errText == "nil" ? .info : .warn,
-                        "SYS27 spotlight reset "
-                        + "ver=\(ver) err=\(errText) "
-                        + "src=sys27")
-                    self.finishReset(memos: memos)
+                        legacyErr == "nil"
+                            ? .info : .warn,
+                        "SYS27 spotlight reset-legacy "
+                        + "err=\(legacyErr) src=sys27")
+                    self.queue.async { [weak self] in
+                        guard let self else { return }
+                        self.index(
+                            live: self.lastLive,
+                            complete:
+                                self.lastComplete)
+                    }
                 }
             } else {
                 self.scheduleIndex(memos: memos)
             }
+        }
+    }
+
+    /// 有界 deleteAll（线 CL）：系统清理调用与
+    /// 超时竞速，先到者定放行；超时后清理仍在
+    /// 系统侧继续，晚到收尾由重置流程的愈合重
+    /// 索引兜底。返回 true=清理已完成。
+    private func boundedDeleteAll(
+        index: CSSearchableIndex,
+        seconds: Double) async -> Bool {
+        await withTaskGroup(of: Bool.self) { group in
+            group.addTask {
+                do {
+                    try await index
+                        .deleteAllSearchableItems()
+                    return true
+                } catch {
+                    return true
+                }
+            }
+            group.addTask {
+                try? await Task.sleep(
+                    nanoseconds: UInt64(
+                        seconds * 1_000_000_000))
+                return false
+            }
+            let first = await group.next() ?? false
+            group.cancelAll()
+            return first
         }
     }
 
@@ -405,6 +472,8 @@ final class SpotlightIndexer: NSObject,
                        completions: [() -> Void] = []) {
         installDelegateLocked()
         loadLedgerLocked()
+        lastLive = live
+        lastComplete = complete
         // 重置单飞门（线 CK）：deleteAll 在途时暂
         // 存最新快照不执行，账本与索引面保持重置
         // 前一致，重置收尾单次放行。
