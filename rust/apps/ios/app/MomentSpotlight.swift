@@ -292,6 +292,16 @@ final class SpotlightIndexer: NSObject,
             let removedIDs = Array(removed)
             let entities = changedMemos.map(
                 NoteEntity.init)
+            // 属性面完整性（线 CJ 景证据）：实体
+            // 提交前自检标题/关键词非空，缺面即不
+            // 提交假账（sceneDiag 记 attr=bad）。
+            let attrOK = entities.allSatisfy { e in
+                let a = e.attributeSet
+                return !(a.title ?? "").isEmpty
+                    && !(a.keywords ?? []).isEmpty
+            }
+            sceneDiag += attrOK
+                ? " attr=ok" : " attr=bad"
             Task { [weak self] in
                 if !removedIDs.isEmpty {
                     do {
