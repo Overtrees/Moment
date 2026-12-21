@@ -57,19 +57,23 @@ extension BridgeExportProbe {
     /// 即假红（pdf_todo_* 登记项）。新式按
     /// 期望行高 H（圆径像素 = todoDiam-
     /// Expect×页宽，与几何期望同源）派生：
-    /// 空行 ≤0.35H 桥接合并（行内文行间隙
-    /// 恒小于行高三成半）、组高 >1.6H 时
-    /// 在组内墨量谷底行递归拆分（相邻行
-    /// 误并的拆分面）、组高 <0.5H 弃（噪
-    /// 点行）。纯函数供 todoRowBoxes 与
-    /// todoRowFrame 共用单点，合成自检
-    /// todoGroupingSelfCheck 锁行为带负
-    /// 对照（旧 3px 式在自检两例上必错）。
+    /// 空行 ≤0.12H 桥接合并（行内圆弧墨
+    /// 行本连续，桥接只补抗锯齿断行；首
+    /// 版 0.35H 桥接把段落行并入待办组、
+    /// 签名面 c0 被邻行墨污染致 no-rows，
+    /// 50802791202 实证收紧）、组高
+    /// >1.15H 时在组内最长空行段递归拆
+    /// 分（待办行墨高 ≈H，组纯度认签名
+    /// 面）、组高 <0.5H 弃（噪点行）。纯
+    /// 函数供 todoRowBoxes 与 todoRow-
+    /// Frame 共用单点，合成自检 todo-
+    /// GroupingSelfCheck 锁行为带负对照
+    /// （旧 3px 式在自检两例上必错）。
     static func todoRowGroups(
         inkRows: [Bool], expectH: Int)
         -> [(Int, Int)] {
         let h = max(expectH, 4)
-        let bridge = max(2, Int(0.35 * Double(h)))
+        let bridge = max(2, Int(0.12 * Double(h)))
         var groups: [(Int, Int)] = []
         var cur: (Int, Int)? = nil
         var gap = 0
@@ -88,14 +92,14 @@ extension BridgeExportProbe {
             }
         }
         if let cur { groups.append(cur) }
-        // 谷底拆分：组高超 1.6H 认两行误并，
-        // 在组内中段找最长空行段中点拆开
+        // 谷底拆分：组高超 1.15H 认多行误
+        // 并，在组内找最长空行段中点拆开
         // （空行段即行间隙本体；无空行段时
         // 认单行高内容不拆，签名面后续判读）。
         func split(_ g: (Int, Int))
             -> [(Int, Int)] {
             guard g.1 - g.0 + 1
-                    > Int(1.6 * Double(h))
+                    > Int(1.15 * Double(h))
             else { return [g] }
             var best: (Int, Int)? = nil
             var run: (Int, Int)? = nil
@@ -127,7 +131,7 @@ extension BridgeExportProbe {
     }
 
     /// 行分组合成自检（线 CS-①）：三例锁
-    /// 行为——行内 0.25H 空行须并为一组
+    /// 行为——行内 4px 空行须并为一组
     /// （旧 3px 式误拆，负对照）、相邻行
     /// 2px 间隙须拆为两组（旧式误并，负
     /// 对照）、0.8H 行距须两组（正对照）。
@@ -144,9 +148,10 @@ extension BridgeExportProbe {
             }
             return r
         }
-        // 行内空行 8px（≈0.25H）：一行两文行
+        // 行内空行 4px：一行两文行（组高
+        // 30 ≤1.15H 不拆）
         let merged = todoRowGroups(
-            inkRows: rows([(0, 12), (21, 33)], 40),
+            inkRows: rows([(0, 12), (17, 29)], 36),
             expectH: h)
         // 相邻行间隙 2px：两行误并面
         let split2 = todoRowGroups(
