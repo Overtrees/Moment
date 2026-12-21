@@ -118,13 +118,20 @@ extension ListView {
         // 靶帧缺失时回顶让首行实例化，发布门
         // 再按实测帧全可见落位。
         // 首行帧缺失回顶兜底（见 scrollGridTop
-        // 定因）：阶段 1/2 靶同为首行，未发布
-        // 前逐轮钉顶（List 锚定会在回顶后把偏
-        // 移拉回 360、首行帧闪烁致发布稳定计
-        // 数恒清零，50697183965 实证），发布
-        // 门按钉顶活帧落位。
+        // 定因）：阶段 1/2 靶同为首行，竖屏未
+        // 发布前逐轮钉顶（List 锚定会在回顶后
+        // 把偏移拉回 360、首行帧闪烁致发布稳
+        // 定计数恒清零，50697183965 实证）。
+        // 横屏不钉：偏移 360 下首行本已实例
+        // 化，钉顶与发布门落位滚动互搏致恒不
+        // 发布（50700647089 实证）。
         func topScrollFallback() {
-            if !published {
+            let win = UIApplication.shared
+                .windows.first(where: {
+                    $0.isKeyWindow
+                })?.bounds ?? .zero
+            if !published,
+               win.height > win.width {
                 scrollGridTop()
             }
         }
