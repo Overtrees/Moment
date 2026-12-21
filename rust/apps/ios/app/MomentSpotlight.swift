@@ -30,6 +30,10 @@ final class SpotlightIndexer: NSObject,
     CSSearchableIndexDelegate {
     static let shared = SpotlightIndexer()
     private var indexed: [String: String] = [:]
+    /// 探针查询保活至完成（线 CJ 景实证：局部
+    /// CSUserQuery 在模拟器释放后回调永不触发，
+    /// 真机靠系统暂存不可靠，三探针统一保活）。
+    private var liveQueries: [CSUserQuery] = []
     private var work: DispatchWorkItem?
     private var delegateInstalled = false
     private let queue = DispatchQueue(
@@ -390,7 +394,12 @@ final class SpotlightIndexer: NSObject,
                 items.map(\.uniqueIdentifier))
         }
         let probeID = probe.id
-        query.completionHandler = { e in
+        query.completionHandler = { [weak self] e in
+            DispatchQueue.main.async {
+                self?.liveQueries.removeAll {
+                    $0 === query
+                }
+            }
             DiagLog.shared.log(.info,
                 "SYS27 spotlight uiquery "
                 + "found=\(found.count) "
@@ -398,6 +407,7 @@ final class SpotlightIndexer: NSObject,
                 + "err=\(String(describing: e)) "
                 + "src=sys27")
         }
+        liveQueries.append(query)
         query.start()
     }
 
@@ -420,7 +430,12 @@ final class SpotlightIndexer: NSObject,
                 items.map(\.uniqueIdentifier))
         }
         let probeID = probe.id
-        query.completionHandler = { e in
+        query.completionHandler = { [weak self] e in
+            DispatchQueue.main.async {
+                self?.liveQueries.removeAll {
+                    $0 === query
+                }
+            }
             DiagLog.shared.log(.info,
                 "SYS27 spotlight entityprobe "
                 + "found=\(found.count) "
@@ -428,6 +443,7 @@ final class SpotlightIndexer: NSObject,
                 + "err=\(String(describing: e)) "
                 + "src=sys27")
         }
+        liveQueries.append(query)
         query.start()
     }
 
@@ -448,15 +464,19 @@ final class SpotlightIndexer: NSObject,
             found.append(contentsOf:
                 hits.map(\.uniqueIdentifier))
         }
-        query.completionHandler = { e in
+        query.completionHandler = { [weak self] e in
             let hit = found.contains(id)
             DispatchQueue.main.async {
+                self?.liveQueries.removeAll {
+                    $0 === query
+                }
                 done(hit,
                     "entity=\(hit ? 1 : 0) "
                     + "ui=\(hit ? 1 : 0) "
                     + "err=\(String(describing: e))")
             }
         }
+        liveQueries.append(query)
         query.start()
     }
     #endif
