@@ -125,7 +125,8 @@
    "probe_seed_atom_tap",
    "probe_first_line_mix",
    "probe_slash_head_mix",
-   "probe_web_inline_click"
+   "probe_web_inline_click",
+   "probe_import_home_settle"
   ],
   "baseline": [
    "probe_char_slash_items"
@@ -1633,6 +1634,16 @@
    "file": "tests/probe_line_gap.mjs",
    "level": "L1",
    "tier": "deploy",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_import_home_settle",
+   "file": "tests/probe_import_home_settle.mjs",
+   "level": "L2",
+   "tier": "nightly",
    "live": true,
    "ios_slice": null,
    "contract": "probe",
