@@ -2196,6 +2196,23 @@ _main = read("src/main.rs")
 if "matchMedia('(orientation: landscape) and (max-height: 560px) and (pointer: coarse)')" not in _main \
         or _main.count("--search-kb") != 3:
     bad("键盘高监听未守卫于横屏媒体")
+# 线 CW 首页网格连续流：网格形态不折叠（折叠只在
+# 列表形态）、组标题一列标签格跨组连续流排、页眉
+# 铬面 +36 同轴；负对照：标题全跨回潮/网格折叠
+# 回潮/页眉贴边框缘任一即红。
+for frag in ("fn spawn_grid_mode_listener",
+             "matchMedia('(min-width: 600px), (orientation: landscape) and (max-height: 560px)')",
+             "let collapsed = total > 2 && !is_expanded && !*grid_mode.read();",
+             "grid mode="):
+    if frag not in _main:
+        bad("线 CW 网格形态折叠整替缺失: %s" % frag)
+if ".container .section-header {\n        display: block;\n        grid-column: 1 / -1;" in _base:
+    bad("线 CW 组标题全跨回潮（须一列标签格连续流排）")
+for frag in ("padding-left: calc((100vw - var(--grid-cap)) / 2 + 36px);",
+             "right: calc((100vw - var(--grid-cap)) / 2 + 36px + var(--rail-safe-right, 0px));",
+             "padding-left: max(20px, calc((100vw - var(--grid-cap)) / 2 + 36px));"):
+    if frag not in _base:
+        bad("线 CW 页眉 +36 同轴缺失: %s" % frag)
 # 线 AD 横屏全页面入栏：编辑/子页页头钮入右栏列
 # （返回上/右槽下、钮心 48+安全区、钮距 14），标题
 # 坞居中于内容区、菜单面板锚栏列；负对照：钮回左右
@@ -2210,8 +2227,12 @@ for frag in ("right: calc(48px + var(--rail-safe-right) - var(--chrome-fab) / 2)
              ".recycle-actions { padding-left: calc(16px + var(--rail-safe-left)); padding-right: calc(90px + var(--rail-safe-right)); }",
              ".page-content.cq { container-type: inline-size; }",
              "@container (min-width: 708px) {",
-             ".set-groups, .backup-groups, .diag-groups { columns: 2; column-gap: var(--subpage-gap); }",
-             ".set-groups > *, .backup-groups > *, .diag-groups > * { break-inside: avoid; }",
+             ".set-groups, .diag-groups { columns: 2; column-gap: var(--subpage-gap); }",
+             ".set-groups > *, .diag-groups > * { break-inside: avoid; }",
+             # 线 CW：备份双列网格拉伸整替多列流（右栏空洞根治）
+             ".backup-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--subpage-gap); align-items: stretch; }",
+             ".backup-history .backup-card { flex: 1; }",
+             "body:has(.page-content) .editor-fab.right, body .recycle-page .editor-fab.right { right: max(calc((100vw - var(--grid-cap)) / 2 + 36px), env(safe-area-inset-right)); }",
              ".diag-body::-webkit-scrollbar { display: none; }",
              "@container (min-width: 1076px) {",
              "@container (min-width: 1444px) {",
@@ -6331,6 +6352,10 @@ for n in ("max-width: var(--grid-cap); margin-inline: auto;",
           "@container (min-width: 1076px)",
           "@container (min-width: 1444px)",
           "grid-template-columns: repeat(auto-fill, minmax(var(--card-min), 1fr));",
+          # 线 CW：备份双列网格拉伸（右栏卡填满高）+ 右槽钮同轴派生
+          ".backup-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--subpage-gap); align-items: stretch; }",
+          ".backup-history .backup-card { flex: 1; }",
+          "body:has(.page-content) .editor-fab.right, body .recycle-page .editor-fab.right { right: max(calc((100vw - var(--grid-cap)) / 2 + 36px), env(safe-area-inset-right)); }",
           "width: var(--chrome-fab); height: var(--chrome-fab);"):
     if n not in pan: fail.append(f"panels 缺 {n}")
 # 负对照：旧三套宽度体系零残留（双令牌/固定分组网格/三阈值分叉）

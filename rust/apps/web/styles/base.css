@@ -525,11 +525,17 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
     .container .list-group > div { min-width: 0; }
     .container > div:not(.empty-state) { display: contents; }
     .container .section-header {
+        /* 线 CW 整替：组标题由全跨行改为一列标签格
+           （底对齐小标签），卡片跨组连续流排填满
+           行——全跨标题使单卡组逐组强制换行，宽屏
+           网格退化单列左置、右侧大面积空置。标签
+           格保留分组信息（日期标签先于其卡片），
+           空状态仍全跨。列表形态（本媒体外）标题
+           口径逐值不变。 */
         display: block;
-        grid-column: 1 / -1;
         align-self: end;
-        padding: 8px 2px 0;
-        margin-bottom: -6px;
+        padding: 0 2px 10px;
+        margin: 0;
         font-size: var(--font-13);
         line-height: 1.25;
         font-weight: var(--font-weight-bold);
@@ -917,15 +923,19 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
        逐值相同）。紧凑标题胶囊走 .page-title.compact 自有
        内距（特异度更高），不受此规则影响。 */
     .page-title {
-        padding-left: calc((100vw - var(--grid-cap)) / 2);
-        padding-right: calc((100vw - var(--grid-cap)) / 2);
+        /* 线 CW：页眉铬面与子页返回钮同轴——轴距认
+           容器边框缘 +36（内容内距 24 + 12），头像
+           左缘/搜索右缘同落此轴，不再贴边框缘与
+           内容轴错位 24。 */
+        padding-left: calc((100vw - var(--grid-cap)) / 2 + 36px);
+        padding-right: calc((100vw - var(--grid-cap)) / 2 + 36px);
     }
     .glass-search-trigger,
     .glass-search-panel {
         /* 安全区叠加（线 AF）：横屏竖栏形态下刘海侧 inset
            须叠加，收轴值不得覆盖竖栏的 20+safe 叠加；
            非竖栏形态 --rail-safe-right 未定义取 0 逐值不变。 */
-        right: calc((100vw - var(--grid-cap)) / 2 + var(--rail-safe-right, 0px));
+        right: calc((100vw - var(--grid-cap)) / 2 + 36px + var(--rail-safe-right, 0px));
     }
 }
 
@@ -936,13 +946,15 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
        兜底未封顶区间逐值不变（1130–1279 封顶
        1240 未生效、内距仍 20）。 */
     .page-title {
-        padding-left: max(20px, calc((100vw - var(--grid-cap)) / 2));
-        padding-right: max(20px, calc((100vw - var(--grid-cap)) / 2));
+        /* 线 CW：同 ≥1280 档 +36 轴距（边框缘+36），
+           max 兜底未封顶区间逐值不变。 */
+        padding-left: max(20px, calc((100vw - var(--grid-cap)) / 2 + 36px));
+        padding-right: max(20px, calc((100vw - var(--grid-cap)) / 2 + 36px));
     }
     .glass-search-trigger,
     .glass-search-panel {
         /* 同上：收轴后叠加刘海侧安全区（线 AF）。 */
-        right: calc(max(20px, (100vw - var(--grid-cap)) / 2) + var(--rail-safe-right, 0px));
+        right: calc(max(20px, (100vw - var(--grid-cap)) / 2 + 36px) + var(--rail-safe-right, 0px));
     }
 }
 @media (prefers-reduced-motion: reduce) {

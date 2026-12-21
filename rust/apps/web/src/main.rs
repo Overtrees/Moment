@@ -148,6 +148,40 @@ fn spawn_scheme_listener(mut scheme_tick: Signal<u32>) {
     });
 }
 
+/// 网格形态监听（线 CW）：谓词与 base.css 网格媒体
+/// 同源（≥600 或横屏高≤560），翻转时驱动首页折叠
+/// 机制整替——网格形态不折叠（折叠是列表密度呈现，
+/// 网格方卡已是紧凑面，折叠把整组压成一格使宽屏
+/// 网格退化单列左置）；列表形态折叠口径不变。
+/// Diag 决策行记翻转（grid 判定 → 折叠去向）。
+fn spawn_grid_mode_listener(mut grid_mode: Signal<bool>) {
+    use dioxus::prelude::*;
+    spawn(async move {
+        let mut eval = document::eval(
+            "const mq = window.matchMedia('(min-width: 600px), (orientation: landscape) and (max-height: 560px)'); \
+             dioxus.send('grid=' + mq.matches); \
+             mq.addEventListener('change', (e) => dioxus.send('grid=' + e.matches));",
+        );
+        while let Ok(msg) = eval.recv::<String>().await {
+            if let Some(v) = msg.strip_prefix("grid=") {
+                let on = v == "true";
+                if on != *grid_mode.peek() {
+                    grid_mode.set(on);
+                    diag::log(
+                        "HOME",
+                        &format!(
+                            "grid mode={} fold={} verdict={} why=wide-grid-density src=boot",
+                            if on { "grid" } else { "list" },
+                            if on { "off" } else { "on" },
+                            if on { "groups-expand" } else { "groups-fold" }
+                        ),
+                    );
+                }
+            }
+        }
+    });
+}
+
 /// 方案代际重挂载边界（深色切换玻璃根治的收敛形态）：四个独立
 /// 玻璃胶囊各自做成边界组件——组件自身订阅 scheme_tick，翻转时
 /// 只有该组件重渲染，并以代际为键重挂其根节点，玻璃背板层在新
@@ -3171,6 +3205,10 @@ fn App() -> Element {
     };
     // 折叠展开的子组集合（键 "{label}-img" / "{label}-txt"，原版口径）
     let mut expanded = use_signal(HashSet::<String>::new);
+    // 网格形态（线 CW）：≥600/横屏矮窗为网格，折叠机制
+    // 只在列表形态生效；初值 false，监听首帧回送校正。
+    let mut grid_mode = use_signal(|| false);
+    use_hook(move || spawn_grid_mode_listener(grid_mode));
     // 列表滚动位置（驱动标题收缩与紧凑胶囊，原版 TITLE_THRESHOLD=30）
     let mut scroll_y = use_signal(|| 0f64);
     // 个人头像（impl_home_avatar_20261204）：编辑代际
@@ -4737,7 +4775,12 @@ fn App() -> Element {
                                         let fold_key = format!("{}-{}", group.label, kind);
                                         let is_expanded = expanded.read().contains(&fold_key);
                                         let total = sub.len();
-                                        let collapsed = total > 2 && !is_expanded;
+                                        // 线 CW：网格形态不折叠——折叠
+                                        // 是列表密度呈现，网格下方卡
+                                        // 已紧凑，整组压一格使宽屏
+                                        // 网格单列左置；列表形态
+                                        // 折叠口径逐值不变。
+                                        let collapsed = total > 2 && !is_expanded && !*grid_mode.read();
                                         rsx! {
                                             div { class: "list-group",
                                                 if collapsed {
@@ -4818,7 +4861,7 @@ fn App() -> Element {
                                                         list::MemoRow {
                                                             memo: memo.clone(),
                                                             key: "{memo.id}",
-                                                            expand_text: if total > 2 && i == total - 1 { Some(i18n::t("list.collapse")) } else { None },
+                                                            expand_text: if total > 2 && i == total - 1 && !*grid_mode.read() { Some(i18n::t("list.collapse")) } else { None },
                                                             on_open: move |mid: String| {
                                                                 // 多选态点按 = 切换勾选，不打开。
                                                                 if *multi_active.read() {

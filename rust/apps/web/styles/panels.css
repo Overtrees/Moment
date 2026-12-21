@@ -523,6 +523,11 @@
 @media (min-width: 600px) {
     body:has(.page-content) .editor-fab.left { left: max(calc((100vw - var(--grid-cap)) / 2 + 36px), env(safe-area-inset-left)); }
     body .recycle-page .editor-fab.left, body .img-page .editor-fab.left, body .diag-log-page .editor-fab.left { left: max(calc((100vw - var(--grid-cap)) / 2 + 36px), env(safe-area-inset-left)); }
+    /* 线 CW：右槽钮（回收编辑/确认）同轴派生——此前
+       漏配本段，右钮回落视口缘 16 内距贴边，与左
+       返回钮 +36 轴不对称。编辑页右钮认编辑列轴
+       不在此列（.page-content 子页与回收页限定）。 */
+    body:has(.page-content) .editor-fab.right, body .recycle-page .editor-fab.right { right: max(calc((100vw - var(--grid-cap)) / 2 + 36px), env(safe-area-inset-right)); }
     .recycle-head-capsule { left: max(calc((100vw - var(--grid-cap)) / 2 + 36px), env(safe-area-inset-left)); }
     .recycle-actions { padding-inline: calc((100vw - var(--grid-cap)) / 2 + 36px); }
     .diag-export-btn { right: max(calc((100vw - var(--grid-cap)) / 2 + 36px), env(safe-area-inset-right)); }
@@ -563,8 +568,18 @@
    单列（手机两档回归不变）。 */
 .page-content.cq { container-type: inline-size; }
 @container (min-width: 708px) {
-    .set-groups, .backup-groups, .diag-groups { columns: 2; column-gap: var(--subpage-gap); }
-    .set-groups > *, .backup-groups > *, .diag-groups > * { break-inside: avoid; }
+    .set-groups, .diag-groups { columns: 2; column-gap: var(--subpage-gap); }
+    .set-groups > *, .diag-groups > * { break-inside: avoid; }
+    /* 线 CW：备份两语义组由平衡多列整替为双列网格
+       拉伸——多列流下右栏历史卡短、右下大面积空
+       白（1920/1024 实测）；网格双列等高拉伸，历
+       史卡 flex 填满右栏高，空态文案居中，空洞
+       收进卡内成空态面。设置/诊断多组页平衡多列
+       已最优（多组按高平衡），不随本整替。 */
+    .backup-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--subpage-gap); align-items: stretch; }
+    .backup-history { display: flex; flex-direction: column; }
+    .backup-history .backup-card { flex: 1; }
+    .backup-history-empty { display: flex; align-items: center; justify-content: center; }
     .set-groups .page-gap, .diag-side .page-gap { display: none; }
     .diag-history-head { padding-top: 4px; }
     .backup-history .backup-section-title { margin-top: 0; }
