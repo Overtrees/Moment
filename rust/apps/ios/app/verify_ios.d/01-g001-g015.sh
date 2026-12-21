@@ -918,6 +918,8 @@ FILE_EXEMPT = {"MomentBridgeUITest.swift",
                # 像素判读入册沿革（2026-12-05，
                "MomentBridgeExportProbeBg.swift",
                "MomentBridgeExportProbePixel.swift",
+               # SZ216 拆分（线 CS-①b 合并对账）：带扫描与待办分组量测迁 MomentBridgeExportProbeBand.swift，同性质豁免随迁
+               "MomentBridgeExportProbeBand.swift",
                "MomentSimScenes.swift",
                "MomentSimAuditMd.swift",
                "MomentSimAuditPlain.swift",
@@ -1325,7 +1327,7 @@ for code, want in exp.items():
 sh_lines = pathlib.Path(sys.argv[2]).read_text(
     encoding="utf-8").splitlines()
 if sum(1 for ln in sh_lines
-       if "MomentSettingsAdvanced.swift" in ln) != 272:  # 线CM SZ216拆MomentSpotlightScene入册增一遍 271→272；线CJ SZ216拆MomentSpotlight入册增一遍 270→271；线BU2 移除 Perf 两文件减两遍 272→270；线BM SZ216拆MomentSimCaretAnchor入册增一遍 271→272；fix_release191 SZ216拆MomentBridgeExportProbeHeader入册增一遍 266→267；fix_release191 SZ216拆MomentExportSharePreview入册增一遍 265→266；fix_release191 SZ216拆MomentBridgeExportFailProbe入册增一遍 264→265；fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册增一遍 260→261；线W入册 MomentSimKbEmptyTail+MomentSimWatchdog+MomentLibraryWatchdog+MomentEditorRunLayoutFill 251→255；SZ216拆MomentSimBgColorHold入册 250→251；SZ216拆MomentSimKbSlashInsert入册 249→250；线N入册 MomentSimBgPopFlush+MomentEditorBg 247→249；合流 1.3.8 SZ216 拆 MomentHomeGridEmpty+线M MomentSimHomeGrid 入册 233→235（此前自验批入册 232→233）
+       if "MomentSettingsAdvanced.swift" in ln) != 273:  # 线CM SZ216拆MomentSpotlightScene入册增一遍 271→272；线CJ SZ216拆MomentSpotlight入册增一遍 270→271；线BU2 移除 Perf 两文件减两遍 272→270；线BM SZ216拆MomentSimCaretAnchor入册增一遍 271→272；fix_release191 SZ216拆MomentBridgeExportProbeHeader入册增一遍 266→267；fix_release191 SZ216拆MomentExportSharePreview入册增一遍 265→266；fix_release191 SZ216拆MomentBridgeExportFailProbe入册增一遍 264→265；fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册增一遍 260→261；线W入册 MomentSimKbEmptyTail+MomentSimWatchdog+MomentLibraryWatchdog+MomentEditorRunLayoutFill 251→255；SZ216拆MomentSimBgColorHold入册 250→251；SZ216拆MomentSimKbSlashInsert入册 249→250；线N入册 MomentSimBgPopFlush+MomentEditorBg 247→249；合流 1.3.8 SZ216 拆 MomentHomeGridEmpty+线M MomentSimHomeGrid 入册 233→235（此前自验批入册 232→233）
     ok = False
 if sum(1 for ln in sh_lines
        if '"$OUT/settings_advanced.o"' in ln) != 2:

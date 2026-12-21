@@ -872,6 +872,7 @@ enum DiagCoverage {
                     "MomentBridgeExportProbeFixture.swift",
                     "MomentBridgeExportProbePdf.swift",
                     "MomentBridgeExportProbeBg.swift",
+                    "MomentBridgeExportProbeBand.swift",
                     "MomentBridgeExportProbePixel.swift",
                     "MomentBridgeExportProbeHeader.swift",
                     "MomentBridgeExportFailProbe.swift",
