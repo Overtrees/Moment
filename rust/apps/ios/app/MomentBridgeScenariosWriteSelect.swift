@@ -646,6 +646,16 @@ extension BridgeScenarios {
             && sIdx != nil && pIdx! < sIdx!
         let kindNow = FailToast.shared
             .item?.kind ?? "none"
+        // 完成态行为锁认 Diag 序末态：SUCCESS 条
+        // 3s 自动收（线 BP），真面板链步耗时超收
+        // 条窗时当前条已不在——以「末条 EXPORT-
+        // TOAST 为 SUCCESS 且其后无 ERROR」锁行
+        // 为，不锁时序窗口（线 CI）。
+        let lastToast = texts.last {
+            $0.contains("EXPORTTOAST show")
+        } ?? ""
+        let successFinal = lastToast.contains(
+            "EXPORTTOAST show SUCCESS")
         out.assertions = [
             UITestAssertion(
                 name: "progress_before_success",
@@ -656,12 +666,14 @@ extension BridgeScenarios {
                     + "s=\(sIdx ?? -1)"),
             UITestAssertion(
                 name: "toast_now_success",
-                pass: kindNow == "SUCCESS",
-                expected: "SUCCESS",
+                pass: kindNow == "SUCCESS"
+                    || successFinal,
+                expected: "SUCCESS (current or "
+                    + "final toast line)",
                 actual: kindNow),
         ]
         out.ok = orderOk
-            && kindNow == "SUCCESS"
+            && (kindNow == "SUCCESS" || successFinal)
         done(out)
     }
     }
