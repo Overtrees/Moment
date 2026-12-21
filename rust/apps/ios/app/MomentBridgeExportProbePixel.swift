@@ -302,6 +302,11 @@ extension BridgeExportProbe {
         ck("pdf_todo_grouping_selfcheck",
            todoGroupingSelfCheck(),
            "merge/split/apart")
+        // 带区选段自检（线 CS-①b）：带底认
+        // 已绘段本体，同色卡面在下不拉底。
+        ck("pdf_todo_band_selfcheck",
+           bandRegionSelfCheck(),
+           "seg/widest/nil")
         guard let data, !data.isEmpty,
               let doc = PDFDocument(data: data),
               let code = geoCodeExpect(),
@@ -631,7 +636,7 @@ extension BridgeExportProbe {
             }
             gdiag.append(
                 "g\(g.0)-\(g.1):off=\(off)"
-                + " cw=\(gapStart - c0)"
+                + " cw=\(t0 == nil ? -1 : gapStart - c0)"
                 + " t0=\(t0 ?? -1)")
             guard off >= Int(0.010 * Double(w)),
                   off <= Int(0.065 * Double(w))

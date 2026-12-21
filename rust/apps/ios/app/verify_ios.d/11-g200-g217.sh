@@ -3535,8 +3535,10 @@ fi
 # 分组单点 todoRowGroups（桥接 0.35H + 谷底拆分）+ 合成自检负对照
 # 在位，旧固定 3px 拆组式清零（负对照：gap > 3 不得残留）。
 if census @f MomentBridgeExportProbePixel.swift 'func todoRowGroups(' P \
-   'todoGroupingSelfCheck' P 'pdf_todo_grouping_selfcheck' P 'gap > 3' =0; then
-  ok "CS1-4 待办行分组行高派生 + 自检负对照在位、旧 3px 式清零"
+   'todoGroupingSelfCheck' P 'pdf_todo_grouping_selfcheck' P 'gap > 3' =0 \
+   'pdf_todo_band_selfcheck' P @f MomentBridgeExportProbeBg.swift \
+   'func bandRegion(' P 'bandRegionSelfCheck' P; then
+  ok "CS1-4 待办行分组行高派生 + 自检负对照在位、旧 3px 式清零；带区选段单点与自检在位（CS-①b）"
 else
   bad "CS1-4 待办行分组锁缺件"
 fi

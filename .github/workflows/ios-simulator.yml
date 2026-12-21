@@ -2082,7 +2082,7 @@ jobs:
               echo "BRIDGE-EXPORT-PROBE n=$N pass=$P failed=$F"
               # 行为锁（191 改判）：计数下限 + 关键项在位 + 零失败，
               # 不锁精确总数（增项不红、关键面缺席必红）。
-              KEYS_OK=1; for k in md_bundle_url_kept pdf_made pdf_bgimg_made pdf_header_btn_diam pdf_todo_geo pdf_todo_grouping_selfcheck pdf_visual_body md_highlight pdf_draw_callout_chip; do grep -a -q "^PASS export-probe $k" "audit-md-${scene}.txt" || { echo "BRIDGE-EXPORT-PROBE missing-key $k"; KEYS_OK=0; }; done
+              KEYS_OK=1; for k in md_bundle_url_kept pdf_made pdf_bgimg_made pdf_header_btn_diam pdf_todo_geo pdf_todo_grouping_selfcheck pdf_todo_band_selfcheck pdf_visual_body md_highlight pdf_draw_callout_chip; do grep -a -q "^PASS export-probe $k" "audit-md-${scene}.txt" || { echo "BRIDGE-EXPORT-PROBE missing-key $k"; KEYS_OK=0; }; done
               [ "$F" = "0" ] && [ "$P" = "$N" ] && [ "$N" -ge 140 ] && [ "$KEYS_OK" = "1" ] 2>/dev/null && echo "BRIDGE-EXPORT-PROBE PASS $N/$N" || { echo "BRIDGE-EXPORT-PROBE FAIL"; BRIDGE_FAIL=1; }
             fi
             case "$scene" in bridge-uitest-*|bridge-scenario-*)

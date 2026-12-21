@@ -662,8 +662,9 @@ extension BridgeExportProbe {
     /// 落值；判带 = 与代码色逐通道差 ≤0.05 且与页底
     /// 色最大通道差 >0.03），每行取最长连续带段、段
     /// 长 ≥ 页宽 minRunFrac 的行入框，回像素面与带
-    /// 框（左/右/底行）。夹具内除 pre 外无 ≥1/4 页宽
-    /// 的代码色面，量测对象唯一。无合格行回 nil。
+    /// 框（左/右/底行）。聚合认已绘连续段选段
+    /// （bandRegion，线 CS-①b：同色卡面同为带行，
+    /// 带底不取全页最大值）。无合格行回 nil。
     static func bandScan(
         doc: PDFDocument,
         code: (CGFloat, CGFloat, CGFloat),
@@ -696,14 +697,23 @@ extension BridgeExportProbe {
             return dCode <= 0.05 && dBg > 0.03
         }
         let minRun = Int(minRunFrac * Double(w))
-        var left: Int? = nil
-        var right: Int? = nil
-        var bottom = -1
+        // 逐行收集 (最长段长, 段左, 段右, 带色像素
+        // 数)，聚合改选段（线 CS-①b）：旧式 bottom
+        // 取全页带行最大值，默认带色面唯一；图文卡
+        // 白面与代码带色差 0.035 落入带容差，itc 行
+        // 同为带行把带底拉至 itc 底、待办行被排除
+        // 在扫描区外（50822253883 诊断实证）。改认
+        // 已绘连续段：绘制矩形行带色像素过半，取含
+        // 合格段的最宽段、同宽取最上，带框认段本体。
+        var rows: [(run: Int, left: Int,
+                    right: Int, count: Int)] = []
         for y in 0..<h {
             var runStart: Int? = nil
             var best: (Int, Int)? = nil
+            var count = 0
             for x in 0..<w {
                 if isBand(x, y) {
+                    count += 1
                     if runStart == nil {
                         runStart = x
                     }
@@ -723,16 +733,116 @@ extension BridgeExportProbe {
                     runStart = nil
                 }
             }
-            if let b = best,
-               b.1 - b.0 + 1 >= minRun {
-                left = min(left ?? b.0, b.0)
-                right = max(right ?? b.1, b.1)
-                bottom = max(bottom, y)
+            if let b = best {
+                rows.append((b.1 - b.0 + 1,
+                             b.0, b.1, count))
+            } else {
+                rows.append((0, 0, -1, 0))
             }
         }
-        guard let l = left, let r = right
+        guard let region = bandRegion(
+            rows: rows, minRun: minRun)
         else { return nil }
-        return (w, h, px, l, r, bottom)
+        return (w, h, px, region.left,
+                region.right, region.bottom)
+    }
+
+    /// 带区选段纯函数（线 CS-①b）：合格行 =
+    /// run ≥ minRun；已绘行 = 带色像素数 ≥ 最宽
+    /// 合格 run 之半（绘制矩形行多半带色、字形行
+    /// 亦然，待办白勾远不及半）；已绘连续段中含
+    /// 合格行者为候选，取最宽段（段内最大 run），
+    /// 同宽取最上；左/右认段内合格行极值，底认
+    /// 段底行。无合格行回 nil。
+    static func bandRegion(
+        rows: [(run: Int, left: Int,
+                right: Int, count: Int)],
+        minRun: Int)
+        -> (left: Int, right: Int,
+            bottom: Int)? {
+        let qual = rows.indices.filter {
+            rows[$0].run >= minRun
+        }
+        guard let widest = qual.map({
+            rows[$0].run
+        }).max() else { return nil }
+        func drawn(_ y: Int) -> Bool {
+            rows[y].count * 2 >= widest
+        }
+        var bestSeg: (top: Int, bottom: Int,
+                      width: Int)? = nil
+        var y = 0
+        while y < rows.count {
+            guard drawn(y) else {
+                y += 1
+                continue
+            }
+            var end = y
+            while end + 1 < rows.count
+                && drawn(end + 1) {
+                end += 1
+            }
+            let segQual = qual.filter {
+                $0 >= y && $0 <= end
+            }
+            if let segWidest = segQual.map({
+                rows[$0].run
+            }).max() {
+                if bestSeg == nil
+                    || segWidest > bestSeg!.width {
+                    bestSeg = (y, end, segWidest)
+                }
+            }
+            y = end + 1
+        }
+        guard let seg = bestSeg else {
+            return nil
+        }
+        let segQual = qual.filter {
+            $0 >= seg.top && $0 <= seg.bottom
+        }
+        return (segQual.map { rows[$0].left }.min()!,
+                segQual.map { rows[$0].right }.max()!,
+                seg.bottom)
+    }
+
+    /// bandRegion 自检（线 CS-①b）：三例锁行为。
+    /// 例一 pre 段+待办间隙+itc 同宽段在下：底认
+    /// pre 段底（旧全局最大值式必认 itc 底，负
+    /// 对照）；例二双栏窄带 259 胜上方 pill 200
+    /// 段；例三无合格行回 nil。
+    static func bandRegionSelfCheck() -> Bool {
+        func row(_ run: Int, _ count: Int)
+            -> (run: Int, left: Int,
+                right: Int, count: Int) {
+            (run, 25, 25 + run - 1, count)
+        }
+        // 例一：pre 段 10 行（run 500 全带色）+
+        // 间隙 3 行（白勾少量像素）+ itc 段 8 行
+        var rows1: [(run: Int, left: Int,
+                     right: Int, count: Int)] = []
+        for _ in 0..<10 { rows1.append(row(500, 500)) }
+        for _ in 0..<3 { rows1.append(row(10, 10)) }
+        for _ in 0..<8 { rows1.append(row(500, 500)) }
+        guard let r1 = bandRegion(rows: rows1,
+                                  minRun: 150),
+              r1.bottom == 9, r1.left == 25,
+              r1.right == 524
+        else { return false }
+        // 例二：pill 段 run 200 在上、窄带 259 在下
+        var rows2: [(run: Int, left: Int,
+                     right: Int, count: Int)] = []
+        for _ in 0..<4 { rows2.append(row(200, 200)) }
+        for _ in 0..<2 { rows2.append(row(0, 0)) }
+        for _ in 0..<6 { rows2.append(row(259, 259)) }
+        guard let r2 = bandRegion(rows: rows2,
+                                  minRun: 150),
+              r2.bottom == 11, r2.right == 283
+        else { return false }
+        // 例三：无合格行
+        let rows3 = [row(100, 100), row(120, 120)]
+        return bandRegion(rows: rows3,
+                          minRun: 150) == nil
     }
 
     /// 内容列标记带框（fix_export_todo_
