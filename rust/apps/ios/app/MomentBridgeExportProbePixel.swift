@@ -594,6 +594,12 @@ extension BridgeExportProbe {
         let groups = todoRowGroups(
             inkRows: inkRows, expectH: expectH)
             .map { ($0.0 + baseY, $0.1 + baseY) }
+        // 逐组守卫诊断（线 CS-①）：no-row
+        // 时逐守卫记断点（组界/off/圆宽/
+        // t0），使签名拒行可判读而非盲调
+        // 阈值（50809493465 groups=1 仍
+        // no-row 实证）。
+        var gdiag: [String] = []
         for g in groups {
             var proj = [Bool](repeating: false,
                               count: w)
@@ -603,11 +609,12 @@ extension BridgeExportProbe {
             }
             guard let c0 = (s.leftPx...s.rightPx)
                 .first(where: { proj[$0] })
-            else { continue }
+            else {
+                gdiag.append(
+                    "g\(g.0)-\(g.1):noink")
+                continue
+            }
             let off = c0 - s.leftPx
-            guard off >= Int(0.010 * Double(w)),
-                  off <= Int(0.065 * Double(w))
-            else { continue }
             var empty = 0
             var t0: Int? = nil
             var gapStart = 0
@@ -622,6 +629,13 @@ extension BridgeExportProbe {
                     empty = 0
                 } else { empty += 1 }
             }
+            gdiag.append(
+                "g\(g.0)-\(g.1):off=\(off)"
+                + " cw=\(gapStart - c0)"
+                + " t0=\(t0 ?? -1)")
+            guard off >= Int(0.010 * Double(w)),
+                  off <= Int(0.065 * Double(w))
+            else { continue }
             guard let t0,
                   gapStart - c0
                       <= Int(0.075 * Double(w))
@@ -630,14 +644,14 @@ extension BridgeExportProbe {
                     Double(t0) / Double(w),
                     Double(s.leftPx) / Double(w))
         }
-        // 行检无果诊断（191 假红登记跟进）：
-        // 分组数与首组几何入 Diag，使下轮
-        // row=none 可逐守卫判读断点。
         DiagLog.shared.log(.error,
             "EXPORT pdf todogeo groups="
                 + "\(groups.count)"
                 + " bandB=\(s.bottomPx)"
-                + " page=\(w)x\(s.h)")
+                + " page=\(w)x\(s.h)"
+                + " bandL=\(s.leftPx)"
+                + " expectH=\(expectH) "
+                + gdiag.joined(separator: " "))
         return nil
     }
 
