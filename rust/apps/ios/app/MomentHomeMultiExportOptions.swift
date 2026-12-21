@@ -154,3 +154,41 @@ enum MultiSharePresenter {
         previousKey = nil
     }
 }
+
+extension ListView {
+    /// 真面板链桥面（线 CI 场景驱动面）：开面板→
+    /// 选 MD→选项导出→选合并，与真机点按同出用
+    /// 户路径单点（sheetStage/choose*），场景经
+    /// 此覆盖面板退场→分享呈现全链。状态回读面
+    /// 同住（阶段/上屏文件对账）。
+    var multiPanelBridgeActions:
+        [String: (Double?) -> Void] {
+        [
+            "multiExportOpen": { _ in
+                multiSelect.sheetStage = .format
+            },
+            "multiExportFormatMd": { _ in
+                multiSelect.sheetStage = .mdOptions
+            },
+            "multiExportOptionsGo": { _ in
+                multiExportOptionsGo()
+            },
+            "multiExportChooseMerge": { _ in
+                chooseMultiPackage(.merge)
+            },
+            "multiShareDismiss": { _ in
+                MultiSharePresenter.dismissPresented()
+            },
+        ]
+    }
+    var multiPanelBridgeState: [String: () -> String] {
+        [
+            "multiSheetStage": {
+                "\(multiSelect.sheetStage)"
+            },
+            "multiShareShown": {
+                multiSelect.shareShownFile
+            },
+        ]
+    }
+}
