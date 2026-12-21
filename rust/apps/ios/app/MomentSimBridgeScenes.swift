@@ -282,13 +282,21 @@ extension ListView {
         DispatchQueue.main.asyncAfter(
             deadline: .now() + 1.5) {
             if done {
-                FailToast.shared.showSuccess(
-                    Lang.t("export.done"))
-                DispatchQueue.main.asyncAfter(
-                    deadline: .now() + 2.5) {
+                // 完成条 3s 自动消失：周期重投
+                // 保截图窗内在位（线 CS-① 回填
+                // 判读：旧两投窗外截图未捕获条
+                // 面，50802791202 实证）。重投
+                // 间隔 2s < 驻留 3s，至景收口。
+                func reshow(_ left: Int) {
+                    guard left > 0 else { return }
                     FailToast.shared.showSuccess(
                         Lang.t("export.done"))
+                    DispatchQueue.main.asyncAfter(
+                        deadline: .now() + 2.0) {
+                        reshow(left - 1)
+                    }
                 }
+                reshow(30)
             } else {
                 FailToast.shared.showProgress(
                     Lang.t("export.exporting"))
