@@ -70,11 +70,17 @@ fi
 # 命中（消费方口径：剥后字符串面仍在，188 包实证）。
 # 报告按版本合并（线 BD）：登记面在 v<主.次>.md 对应版
 # 「## <版本> 出包账」节内「包内核对账」小节。
+# 登记键控 build（线 CS-② 根治）：同 marketing 版本跨
+# 多个 build 时（1.4.7=198–203 机制连替），只认版本会让
+# 首包清单冒充后续包登记——新机制未登记、退役串未更新
+# 均不红。节首行须声明 build 且与版本源 CFBundleVersion
+# 逐值一致，缺失/不一致即红（登记过期不静默放行）；
+# bump build 同批更新节首行与两清单（登记册 #11）。
 v265_file="v$(printf '%s' "$v265_src" | cut -d. -f1,2).md"
 mark265=$(python3 - "$BIN265" \
-  "../../../../docs/reports/$v265_file" "$v265_src" <<'PYEOF'
+  "../../../../docs/reports/$v265_file" "$v265_src" "$b265_src" <<'PYEOF'
 import re, sys
-bin_path, rep_path, ver = sys.argv[1], sys.argv[2], sys.argv[3]
+bin_path, rep_path, ver, b_src = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
 try:
     rep = open(rep_path, encoding="utf-8").read()
 except OSError:
@@ -90,6 +96,13 @@ if not m:
     print("出包账节缺「包内核对账」登记小节（B5 登记面）")
     sys.exit(0)
 sec = m.group(0)
+mb = re.search(r"包内核对账（B5 登记面，build (\d+)）", sec)
+if not mb:
+    print("包内核对账节首行缺 build 声明（登记键控 build，线 CS-②）")
+    sys.exit(0)
+if mb.group(1) != b_src:
+    print(f"包内核对账登记过期：节声明 build {mb.group(1)} ≠ 版本源 build {b_src}（bump 同批更新登记节与两清单）")
+    sys.exit(0)
 def entries(label):
     mm = re.search(label + r".*?(?=\n(?:在包标记串|零命中标记串)|\Z)",
                    sec, re.S)
@@ -116,7 +129,7 @@ print("；".join(bad))
 PYEOF
 )
 if [ -z "$mark265" ]; then
-  ok "所称机制标记串在包、退役串零命中（$v265_file $v265_src 出包账登记清单全过）"
+  ok "所称机制标记串在包、退役串零命中（$v265_file $v265_src/$b265_src 出包账登记清单全过，登记键控 build）"
 else
   bad "包内标记串核对失败：$mark265"
 fi

@@ -2314,7 +2314,7 @@ jobs:
               done
               if [ "$round" = 1 ]; then relaunch_subpage "$udid" "$scene" "$align" || true; fi
             done
-            echo "$msg"; exit 1
+            echo "$msg"; return 1
           }
           # 断言落定：cp 前等 DONE（预算认注册表），无 DONE 记 inconclusive 不误判产品红。
           cp_audit() {
@@ -2418,7 +2418,20 @@ jobs:
               # rail，duo-folded 五页 180s 落定超时五基线复现
               # （#1321–#1325 定性：景层期望错位，非产品红）。
               case "$form" in phone-land|folded|unfolded-land|unfolded-portrait) align=rail ;; *) align=column ;; esac
-              for pg in backup diag bridge advanced diaglog; do
+              # R58 同景图不缺页（线 CS-②）：任一页门禁失败退出前，
+              # 先尽力补拍其后各页（只取图不跑门禁，判定与退出
+              # 语义不变），门禁中止不再饿死后续页同景图——
+              # 1.4.0 AI 三页 iPad 图缺口即此机制所致。
+              local pages=(backup diag bridge advanced diaglog) idx=0
+              capture_rest() {
+                local j
+                for ((j=idx; j<${#pages[@]}; j++)); do
+                  relaunch_subpage "$udid" "subpage-${pages[$j]}" "$align" || true
+                  shot "$udid" "sim-$prefix-subpage-${pages[$j]}.png" $shotarg
+                done
+              }
+              for pg in "${pages[@]}"; do
+                idx=$((idx+1))
                 if ! relaunch_subpage "$udid" "subpage-$pg" "$align"; then
                   scene_inconclusive "matrix-$prefix-$pg" "subpage-align-unsettled"
                   continue
@@ -2426,14 +2439,14 @@ jobs:
                 shot "$udid" "sim-$prefix-subpage-$pg.png" $shotarg
                 if [ "$form" != "none" ]; then
                   cnt=1; [ "$pg" = "diaglog" ] && cnt=2
-                  subpage_center_gate "$udid" "subpage-$pg" "$align" "sim-$prefix-subpage-$pg.png" $shotarg "SUBPAGE-CENTER $prefix $pg FAIL" "$form" --subpage --expect --expect-count $cnt
+                  subpage_center_gate "$udid" "subpage-$pg" "$align" "sim-$prefix-subpage-$pg.png" $shotarg "SUBPAGE-CENTER $prefix $pg FAIL" "$form" --subpage --expect --expect-count $cnt || { capture_rest; exit 1; }
                 fi
                 if [ "$pg" != "diaglog" ]; then
-                  "$PYBIN" scripts/settings_twocol_scan.py "sim-$prefix-subpage-$pg.png" "$expect" || { echo "TWOCOL $prefix $pg FAIL"; exit 1; }
+                  "$PYBIN" scripts/settings_twocol_scan.py "sim-$prefix-subpage-$pg.png" "$expect" || { echo "TWOCOL $prefix $pg FAIL"; capture_rest; exit 1; }
                   two=0; [ "$expect" = "2" ] && two=1
-                  grep -a -q "SUBPAGE tier=.*twoCol=$two .*page=" "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Library/Application Support/diag/today.json" || { echo "SUBPAGE-TWOCOL $prefix $pg FAIL"; exit 1; }
+                  grep -a -q "SUBPAGE tier=.*twoCol=$two .*page=" "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Library/Application Support/diag/today.json" || { echo "SUBPAGE-TWOCOL $prefix $pg FAIL"; capture_rest; exit 1; }
                 else
-                  grep -a -q "SUBPAGE tier=.*col=terminal page=" "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Library/Application Support/diag/today.json" || { echo "SUBPAGE-DIAGLOG $prefix FAIL"; exit 1; }
+                  grep -a -q "SUBPAGE tier=.*col=terminal page=" "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Library/Application Support/diag/today.json" || { echo "SUBPAGE-DIAGLOG $prefix FAIL"; capture_rest; exit 1; }
                 fi
               done
             }
@@ -2477,7 +2490,7 @@ jobs:
               relaunch "$udid" readme-studio; shot "$udid" sim-iphone-landscape-editor-studio.png
               if relaunch_subpage "$udid" subpage-settings rail; then
               shot "$udid" sim-iphone-landscape-subpage-settings.png
-              subpage_center_gate "$udid" subpage-settings rail sim-iphone-landscape-subpage-settings.png "" "SUBPAGE-CENTER IPHONE-LAND SETTINGS FAIL" phone-land --subpage --expect --expect-count 1 --parity-home sim-iphone-landscape-home-grid.png
+              subpage_center_gate "$udid" subpage-settings rail sim-iphone-landscape-subpage-settings.png "" "SUBPAGE-CENTER IPHONE-LAND SETTINGS FAIL" phone-land --subpage --expect --expect-count 1 --parity-home sim-iphone-landscape-home-grid.png || exit 1
               "$PYBIN" scripts/settings_twocol_scan.py sim-iphone-landscape-subpage-settings.png 2 || { echo "TWOCOL IPHONE-LAND FAIL"; exit 1; }
               subpage_audit_pages phone-land 2 iphone-landscape
               else
@@ -2485,7 +2498,7 @@ jobs:
               fi
               if relaunch_subpage "$udid" recycle rail; then
               shot "$udid" sim-iphone-landscape-subpage-recycle.png
-              subpage_center_gate "$udid" recycle rail sim-iphone-landscape-subpage-recycle.png "" "SUBPAGE-CENTER IPHONE-LAND RECYCLE FAIL" phone-land --subpage --expect --expect-count 2 --parity-home sim-iphone-landscape-home-grid.png
+              subpage_center_gate "$udid" recycle rail sim-iphone-landscape-subpage-recycle.png "" "SUBPAGE-CENTER IPHONE-LAND RECYCLE FAIL" phone-land --subpage --expect --expect-count 2 --parity-home sim-iphone-landscape-home-grid.png || exit 1
               grep -a -q "SUBPAGE tier=.*align=rail" "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Library/Application Support/diag/today.json" || { echo "SUBPAGE-ALIGN IPHONE-LAND FAIL"; exit 1; }
               else
               scene_inconclusive "matrix-iphone-landscape-recycle" "subpage-align-unsettled"
@@ -2508,15 +2521,19 @@ jobs:
               fi
               if relaunch_subpage "$udid" subpage-settings column; then
               shot "$udid" sim-ipad-portrait-subpage-settings.png
-              subpage_center_gate "$udid" subpage-settings column sim-ipad-portrait-subpage-settings.png "" "SUBPAGE-CENTER IPAD-PORTRAIT SETTINGS FAIL" ipad-portrait --subpage --expect
+              subpage_center_gate "$udid" subpage-settings column sim-ipad-portrait-subpage-settings.png "" "SUBPAGE-CENTER IPAD-PORTRAIT SETTINGS FAIL" ipad-portrait --subpage --expect || exit 1
               "$PYBIN" scripts/settings_twocol_scan.py sim-ipad-portrait-subpage-settings.png 2 || { echo "TWOCOL IPAD-PORTRAIT FAIL"; exit 1; }
+              # iPad 尺寸令牌补景（线 CS-②）：SUBPAGE 决策行认令牌档位
+              # （win≥1000 → tier=large、chromeScale=1.3，DuoChrome 单源），
+              # 令牌漂移即红，不锁像素硬编值。
+              grep -a -q "SUBPAGE tier=large .* scale=1.3 .*page=Settings" "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Library/Application Support/diag/today.json" || { echo "SUBPAGE-TOKEN IPAD-PORTRAIT FAIL"; exit 1; }
               subpage_audit_pages ipad-portrait 2 ipad-portrait
               else
               scene_inconclusive "matrix-ipad-portrait-settings" "subpage-align-unsettled"
               fi
               if relaunch_subpage "$udid" recycle column; then
               shot "$udid" sim-ipad-portrait-subpage-recycle.png
-              subpage_center_gate "$udid" recycle column sim-ipad-portrait-subpage-recycle.png "" "SUBPAGE-CENTER IPAD-PORTRAIT RECYCLE FAIL" ipad-portrait --subpage --expect
+              subpage_center_gate "$udid" recycle column sim-ipad-portrait-subpage-recycle.png "" "SUBPAGE-CENTER IPAD-PORTRAIT RECYCLE FAIL" ipad-portrait --subpage --expect || exit 1
               grep -a -q "SUBPAGE tier=.*align=column" "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Library/Application Support/diag/today.json" || { echo "SUBPAGE-ALIGN IPAD-PORTRAIT FAIL"; exit 1; }
               else
               scene_inconclusive "matrix-ipad-portrait-recycle" "subpage-align-unsettled"
@@ -2535,15 +2552,16 @@ jobs:
               fi
               if relaunch_subpage "$udid" subpage-settings column; then
               shot "$udid" sim-ipad-landscape-subpage-settings.png
-              subpage_center_gate "$udid" subpage-settings column sim-ipad-landscape-subpage-settings.png "" "SUBPAGE-CENTER IPAD-LAND SETTINGS FAIL" ipad-land --subpage --expect
+              subpage_center_gate "$udid" subpage-settings column sim-ipad-landscape-subpage-settings.png "" "SUBPAGE-CENTER IPAD-LAND SETTINGS FAIL" ipad-land --subpage --expect || exit 1
               "$PYBIN" scripts/settings_twocol_scan.py sim-ipad-landscape-subpage-settings.png 2 || { echo "TWOCOL IPAD-LAND FAIL"; exit 1; }
+              grep -a -q "SUBPAGE tier=large .* scale=1.3 .*page=Settings" "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Library/Application Support/diag/today.json" || { echo "SUBPAGE-TOKEN IPAD-LAND FAIL"; exit 1; }
               subpage_audit_pages ipad-land 2 ipad-landscape
               else
               scene_inconclusive "matrix-ipad-landscape-settings" "subpage-align-unsettled"
               fi
               if relaunch_subpage "$udid" recycle column; then
               shot "$udid" sim-ipad-landscape-subpage-recycle.png
-              subpage_center_gate "$udid" recycle column sim-ipad-landscape-subpage-recycle.png "" "SUBPAGE-CENTER IPAD-LAND RECYCLE FAIL" ipad-land --subpage --expect
+              subpage_center_gate "$udid" recycle column sim-ipad-landscape-subpage-recycle.png "" "SUBPAGE-CENTER IPAD-LAND RECYCLE FAIL" ipad-land --subpage --expect || exit 1
               grep -a -q "SUBPAGE tier=.*align=column" "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Library/Application Support/diag/today.json" || { echo "SUBPAGE-ALIGN IPAD-LAND FAIL"; exit 1; }
               else
               scene_inconclusive "matrix-ipad-landscape-recycle" "subpage-align-unsettled"
@@ -2585,7 +2603,7 @@ jobs:
               bounded 60 hinge -d "$udid" close || true; sleep 2
               if relaunch_subpage "$udid" subpage-settings rail; then
               shot "$udid" sim-duo-folded-subpage-settings.png 1
-              subpage_center_gate "$udid" subpage-settings rail sim-duo-folded-subpage-settings.png 1 "SUBPAGE-CENTER DUO-FOLDED SETTINGS FAIL" folded --subpage --expect --expect-count 1
+              subpage_center_gate "$udid" subpage-settings rail sim-duo-folded-subpage-settings.png 1 "SUBPAGE-CENTER DUO-FOLDED SETTINGS FAIL" folded --subpage --expect --expect-count 1 || exit 1
               "$PYBIN" scripts/settings_twocol_scan.py sim-duo-folded-subpage-settings.png 1 || { echo "TWOCOL DUO-FOLDED FAIL"; exit 1; }
               subpage_audit_pages folded 1 duo-folded 1
               else
@@ -2593,7 +2611,7 @@ jobs:
               fi
               if relaunch_subpage "$udid" recycle rail; then
               shot "$udid" sim-duo-folded-subpage-recycle.png 1
-              subpage_center_gate "$udid" recycle rail sim-duo-folded-subpage-recycle.png 1 "SUBPAGE-CENTER DUO-FOLDED RECYCLE FAIL" folded --subpage --expect --expect-count 2
+              subpage_center_gate "$udid" recycle rail sim-duo-folded-subpage-recycle.png 1 "SUBPAGE-CENTER DUO-FOLDED RECYCLE FAIL" folded --subpage --expect --expect-count 2 || exit 1
               grep -a -q "SUBPAGE tier=.*align=rail" "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Library/Application Support/diag/today.json" || { echo "SUBPAGE-ALIGN DUO-FOLDED FAIL"; exit 1; }
               else
               scene_inconclusive "matrix-duo-folded-recycle" "subpage-align-unsettled"
@@ -2623,7 +2641,7 @@ jobs:
               cp "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Documents/audit-md-readme-studio.txt" audit-md-readme-studio-land.txt 2>/dev/null || true
               if relaunch_subpage "$udid" subpage-settings rail; then
               shot "$udid" sim-duo-unfolded-land-subpage-settings.png 3
-              subpage_center_gate "$udid" subpage-settings rail sim-duo-unfolded-land-subpage-settings.png 3 "SUBPAGE-CENTER DUO-LAND SETTINGS FAIL" unfolded-land --subpage --expect --expect-count 1
+              subpage_center_gate "$udid" subpage-settings rail sim-duo-unfolded-land-subpage-settings.png 3 "SUBPAGE-CENTER DUO-LAND SETTINGS FAIL" unfolded-land --subpage --expect --expect-count 1 || exit 1
               "$PYBIN" scripts/settings_twocol_scan.py sim-duo-unfolded-land-subpage-settings.png 2 || { echo "TWOCOL DUO-LAND FAIL"; exit 1; }
               subpage_audit_pages unfolded-land 2 duo-unfolded-land 3
               else
@@ -2631,7 +2649,7 @@ jobs:
               fi
               if relaunch_subpage "$udid" recycle rail; then
               shot "$udid" sim-duo-unfolded-land-subpage-recycle.png 3
-              subpage_center_gate "$udid" recycle rail sim-duo-unfolded-land-subpage-recycle.png 3 "SUBPAGE-CENTER DUO-LAND RECYCLE FAIL" unfolded-land --subpage --expect --expect-count 2
+              subpage_center_gate "$udid" recycle rail sim-duo-unfolded-land-subpage-recycle.png 3 "SUBPAGE-CENTER DUO-LAND RECYCLE FAIL" unfolded-land --subpage --expect --expect-count 2 || exit 1
               grep -a -q "SUBPAGE tier=.*align=rail" "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Library/Application Support/diag/today.json" || { echo "SUBPAGE-ALIGN DUO-LAND FAIL"; exit 1; }
               else
               scene_inconclusive "matrix-duo-land-recycle" "subpage-align-unsettled"
@@ -2669,7 +2687,7 @@ jobs:
               relaunch "$udid" readme-home-dark; shot "$udid" sim-duo-unfolded-home-dark.png 3
               if relaunch_subpage "$udid" subpage-settings rail; then
               shot "$udid" sim-duo-unfolded-subpage-settings.png 3
-              subpage_center_gate "$udid" subpage-settings rail sim-duo-unfolded-subpage-settings.png 3 "SUBPAGE-CENTER DUO-UP SETTINGS FAIL" unfolded-portrait --subpage --expect --expect-count 1
+              subpage_center_gate "$udid" subpage-settings rail sim-duo-unfolded-subpage-settings.png 3 "SUBPAGE-CENTER DUO-UP SETTINGS FAIL" unfolded-portrait --subpage --expect --expect-count 1 || exit 1
               "$PYBIN" scripts/settings_twocol_scan.py sim-duo-unfolded-subpage-settings.png 2 || { echo "TWOCOL DUO-UP FAIL"; exit 1; }
               # 线 AH（用户裁定 B）：展开竖双列+联系行上下叠——像素锁上下叠与邮箱完整，Diag 锁决策（twoCol/stack 与 contact form/trunc）；单列旧形扫描须红（负对照认折叠图）。
               "$PYBIN" scripts/contact_stack_scan.py sim-duo-unfolded-subpage-settings.png || { echo "CONTACT-STACK DUO-UP FAIL"; exit 1; }
@@ -2682,7 +2700,7 @@ jobs:
               fi
               if relaunch_subpage "$udid" recycle rail; then
               shot "$udid" sim-duo-unfolded-subpage-recycle.png 3
-              subpage_center_gate "$udid" recycle rail sim-duo-unfolded-subpage-recycle.png 3 "SUBPAGE-CENTER DUO-UP RECYCLE FAIL" unfolded-portrait --subpage --expect --expect-count 2
+              subpage_center_gate "$udid" recycle rail sim-duo-unfolded-subpage-recycle.png 3 "SUBPAGE-CENTER DUO-UP RECYCLE FAIL" unfolded-portrait --subpage --expect --expect-count 2 || exit 1
               grep -a -q "SUBPAGE tier=.*align=rail" "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Library/Application Support/diag/today.json" || { echo "SUBPAGE-ALIGN DUO-UP FAIL"; exit 1; }
               if "$PYBIN" scripts/rail_center_scan.py sim-duo-unfolded-subpage-recycle.png unfolded-portrait --subpage --expect --expect-center 43; then echo "SUBPAGE-CENTER NEG FAIL old-center-accepted"; exit 1; else echo "SUBPAGE-CENTER NEG PASS"; fi
               else
