@@ -115,8 +115,13 @@ struct ShareSheet: UIViewControllerRepresentable {
     /// 口径，批 K F4）；备份导出面传之锚 toast 于
     /// 分享完成（BK-3）；其余调用点不传、行为不变。
     var onComplete: ((Bool, Error?) -> Void)? = nil
-    func makeUIViewController(
-        context: Context) -> UIActivityViewController {
+    /// 活动 VC 工厂单点：SwiftUI 面与 UIKit 呈现
+    /// 链（多选分享 MultiSharePresenter）同出此
+    /// 点，预览项构造不双写。
+    static func makeActivityVC(
+        url: URL, previewTitle: String?,
+        previewImage: UIImage?)
+        -> UIActivityViewController {
         let item: Any = previewImage.map {
             SharePreviewItemSource(
                 url: url,
@@ -125,9 +130,15 @@ struct ShareSheet: UIViewControllerRepresentable {
                         .lastPathComponent,
                 image: $0)
         } ?? url
-        let vc = UIActivityViewController(
+        return UIActivityViewController(
             activityItems: [item],
             applicationActivities: nil)
+    }
+    func makeUIViewController(
+        context: Context) -> UIActivityViewController {
+        let vc = Self.makeActivityVC(
+            url: url, previewTitle: previewTitle,
+            previewImage: previewImage)
         if let onComplete {
             vc.completionWithItemsHandler = {
                 _, completed, _, error in

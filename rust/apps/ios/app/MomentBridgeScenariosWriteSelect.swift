@@ -667,4 +667,180 @@ extension BridgeScenarios {
     }
 }
 
+extension BridgeScenarios {
+    /// 多选真面板链步（线 CI）：开面板→选 MD→
+    /// 选项导出→选合并，与真机点按同出用户路径
+    /// 单点，覆盖面板退场→UIKit 呈现链→分享上
+    /// 屏全链（195 真机故障面）。
+    static func panelMergeExportStep()
+        -> BridgeScenarioStep {
+        BridgeScenarioStep(
+                kind: "invokeService",
+                label: "panel md merge export + "
+                    + "share shown (real sheet chain)"
+            ) { ctx, done in
+                // 线 CI：走真面板链（开面板→选 MD→
+                // 选项导出→选合并），覆盖面板退场→
+                // UIKit 呈现链→分享上屏全链（195
+                // 真机故障面），不再直达管线。
+                let a = ctx.scratch["multiA"]
+                    as? String ?? ""
+                let b = ctx.scratch["multiB"]
+                    as? String ?? ""
+                DispatchQueue.main.async {
+                    var out = BridgeScenarioStepOutcome()
+                    let ordered = ctx.library
+                        .memos.filter {
+                            $0.id == a || $0.id == b
+                        }
+                    let expectedFile = ordered.first.map {
+                        ExportFormat.fileName(
+                            title: $0.title, ext: "md")
+                    } ?? ""
+                    let expectedManifest = ordered
+                        .map {
+                            ExportContextBuilder.build(
+                                memo: $0,
+                                library: ctx.library)
+                                .displayTitle
+                        }
+                        .joined(separator: ",")
+                    var stages: [String] = []
+                    func stage() -> String {
+                        surfaceState(
+                            "home.view", instance: "-",
+                            key: "multiSheetStage")
+                    }
+                    func check(
+                        _ name: String, _ pass: Bool,
+                        _ expected: String,
+                        _ actual: String) {
+                        out.assertions.append(
+                            UITestAssertion(
+                                name: name, pass: pass,
+                                expected: expected,
+                                actual: actual))
+                    }
+                    let opened = surfaceInvoke(
+                        "home.view", instance: "-",
+                        action: "multiExportOpen")
+                    DispatchQueue.main.asyncAfter(
+                        deadline: .now() + 0.35) {
+                        stages.append(stage())
+                        let fmt = surfaceInvoke(
+                            "home.view", instance: "-",
+                            action: "multiExportFormatMd")
+                        DispatchQueue.main.asyncAfter(
+                            deadline: .now() + 0.35) {
+                            stages.append(stage())
+                            let go = surfaceInvoke(
+                                "home.view",
+                                instance: "-",
+                                action:
+                                    "multiExportOptionsGo")
+                            DispatchQueue.main.asyncAfter(
+                                deadline: .now() + 0.35) {
+                                stages.append(stage())
+                                let merge = surfaceInvoke(
+                                    "home.view",
+                                    instance: "-",
+                                    action:
+                                        "multiExportChooseMerge")
+                                // 有界等待分享上屏（呈
+                                // 现链完成回调写
+                                // multiShareShown）：轮
+                                // 询回读至 6s，超时即红
+                                // ——等待的是真实上屏事
+                                // 件，非固定时延断言。
+                                var tries = 0
+                                func poll() {
+                                    let shown =
+                                        surfaceState(
+                                            "home.view",
+                                            instance: "-",
+                                            key:
+                                                "multiShareShown")
+                                    if shown
+                                        == expectedFile
+                                        || tries >= 24 {
+                                        let manifest =
+                                            surfaceState(
+                                                "home.view",
+                                                instance: "-",
+                                                key:
+                                                    "multiManifest")
+                                        let active =
+                                            surfaceState(
+                                                "home.view",
+                                                instance: "-",
+                                                key:
+                                                    "multiActive")
+                                        stages.append(
+                                            stage())
+                                        check(
+                                            "panel_opened",
+                                            opened && fmt
+                                                && go
+                                                && merge,
+                                            "all actions ok",
+                                            "\(opened)/\(fmt)/\(go)/\(merge)")
+                                        check(
+                                            "stage_chain",
+                                            stages == [
+                                                "format",
+                                                "mdOptions",
+                                                "package",
+                                                "none"],
+                                            "format>mdOptions>package>none",
+                                            stages.joined(
+                                                separator:
+                                                    ">"))
+                                        check(
+                                            "share_shown",
+                                            shown
+                                                == expectedFile,
+                                            expectedFile,
+                                            shown)
+                                        check(
+                                            "merge_manifest_exact",
+                                            manifest
+                                                == expectedManifest,
+                                            expectedManifest,
+                                            manifest)
+                                        check(
+                                            "multi_exited",
+                                            active
+                                                == "false",
+                                            "false",
+                                            active)
+                                        out.ok = out
+                                            .assertions
+                                            .allSatisfy {
+                                                $0.pass
+                                            }
+                                        _ = surfaceInvoke(
+                                            "home.view",
+                                            instance: "-",
+                                            action:
+                                                "multiShareDismiss")
+                                        done(out)
+                                        return
+                                    }
+                                    tries += 1
+                                    DispatchQueue.main
+                                        .asyncAfter(
+                                            deadline: .now()
+                                                + 0.25) {
+                                            poll()
+                                        }
+                                }
+                                poll()
+                            }
+                        }
+                    }
+                }
+            }
+    }
+}
+
 #endif

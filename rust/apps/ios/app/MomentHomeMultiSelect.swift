@@ -64,20 +64,10 @@ final class MultiSelectStore: ObservableObject {
     /// 导出面板阶段：none/format/package（多篇选
     /// 完格式后再进 package，单篇直出不进）。
     @Published var sheetStage: MultiSheetStage = .none
-    /// 待分享文件（生成落盘后置位，ShareSheet 绑
-    /// 此呈现；桥场景经 manifest 读生成清单）。
-    @Published var shareItem: MultiShareItem?
-    /// 退场后待呈的分享项（线 CG）：导出面板退场
-    /// 动画未完时置 shareItem 会被系统吞掉（与单
-    /// 篇子面板同病），生成完成先入此待呈位，面
-    /// 板 onDismiss 退场完成后再呈。呈现记账非视
-    /// 图驱动面，不发布。
-    var pendingShareItem: MultiShareItem?
-    /// 导出面板退场未完成标记（线 CG）：选打包/
-    /// 单篇直出置 sheetStage=.none 时立起，面板
-    /// onDismiss 清除；期间生成完成的分享项走
-    /// pendingShareItem 待呈位。
-    var exportSheetDismissPending = false
+    /// 最近一次多选分享已上屏的文件名（线 CI）：
+    /// UIKit 呈现链完成回调写入，桥场景与 Diag
+    /// 对账面（呈现真上屏的证据，非请求已发）。
+    @Published var shareShownFile = ""
     /// 最近一次多选导出的清单（名:字节,逗号序=
     /// 勾选呈现序）——桥场景与 Diag 的对账面。
     @Published var lastManifest = ""
@@ -209,7 +199,6 @@ extension ListView {
                 "APP multi export format=\(format) "
                 + "→ package stage")
         } else {
-            multiSelect.exportSheetDismissPending = true
             multiSelect.sheetStage = .none
             runMultiExport(package: .single)
         }
@@ -217,7 +206,6 @@ extension ListView {
 
     /// 选打包（打包段两钮）。
     func chooseMultiPackage(_ package: MultiPackage) {
-        multiSelect.exportSheetDismissPending = true
         multiSelect.sheetStage = .none
         runMultiExport(package: package)
     }
@@ -227,7 +215,7 @@ extension ListView {
     /// 文经 ExportContextBuilder.build(memo:) 逐篇
     /// 构建（不构造 EditorModel），产物形态按
     /// format × package 分派到现行出口；完成后置
-    /// shareItem 呈现分享 + 记 manifest + 退出多选。
+    /// 呈现分享（UIKit 呈现链）+ 记 manifest + 退出多选。
     func runMultiExport(package: MultiPackage) {
         let memos = multiSelectedMemos
         guard !memos.isEmpty else { return }

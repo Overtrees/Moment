@@ -703,16 +703,8 @@ struct ListView: View {
                 .animation(.spring(response: 0.28,
                                    dampingFraction: 0.86),
                            value: multiSelect.active)
-                .sheet(isPresented: multiExportSheetPresented,
-                       onDismiss: { promotePendingMultiShare() }) {
+                .sheet(isPresented: multiExportSheetPresented) {
                     multiExportSheet
-                }
-                .sheet(item: $multiSelect.shareItem) {
-                    item in
-                    ShareSheet(
-                        url: item.url,
-                        previewTitle: item.previewTitle,
-                        previewImage: item.previewImage)
                 }
             }
             // 自检驱动注册（U5）：首页根面——状态
@@ -773,7 +765,9 @@ struct ListView: View {
                             runMultiExport(
                                 package: .merge)
                         },
-                    ],
+                    ].merging(multiPanelBridgeActions) {
+                        _, new in new
+                    },
                     state: [
                         // 首组头渲染回读（fix_i18n_
                         // live_refresh）：探针本帧渲
@@ -867,7 +861,9 @@ struct ListView: View {
                         "weatherFail": {
                             weather.lastFailReason ?? ""
                         },
-                    ],
+                    ].merging(multiPanelBridgeState) {
+                        _, new in new
+                    },
                     setText: { q in
                         nav.query = q
                         library.search(q)

@@ -82,9 +82,12 @@ PYEOF
 # 腿六：多选分享呈现退场后（线 CG）——生成完成不
 # 得直置 shareItem（面板退场动画中呈现被系统吞、
 # 真机 194 分享面不出）；须经 presentMultiShare 入
-# 待呈位、面板 onDismiss 退场完成再呈。负对照：
-# finish 段回潮直置 shareItem、退场标记未立、或
-# onDismiss 未接 promotion，本腿即红。
+# 线 CI：多选分享走 UIKit 呈现链（转场/dismiss
+# 完成回调驱动），不依赖 SwiftUI onDismiss 待呈
+# 位。负对照：待呈位机制回潮（pendingShareItem/
+# exportSheetDismissPending/promote/onDismiss 接
+# 线/shareItem sheet）、呈现器缺转场回调链或
+# shown 上屏记账缺失，本腿即红。
 ord269c=$(python3 - <<'PYEOF'
 def strip(p):
     return "\n".join(
@@ -97,19 +100,28 @@ f = s.find('func finishMultiExport')
 seg = s[f:f+2600] if f >= 0 else ""
 checks = {
   "finish_via_present": seg.count("presentMultiShare(") >= 2,
-  "finish_no_direct_share": "shareItem =" not in seg,
-  "dismiss_flag_set": s.count("exportSheetDismissPending = true") >= 2,
-  "present_pending_branch": "pendingShareItem = item" in o
-      and "exportSheetDismissPending" in o,
-  "promote_sets_share": "func promotePendingMultiShare" in o
-      and "shareItem = item" in o,
-  "ondismiss_wired": "onDismiss" in h
-      and "promotePendingMultiShare()" in h,
-  "share_decision_line": "APP multi share present" in o
-      and "src=home-multi" in o,
+  "no_pending_mechanism": all(
+      k not in (s + o + h) for k in (
+          "pendingShareItem",
+          "exportSheetDismissPending",
+          "promotePendingMultiShare",
+          "shareItem")),
+  "presenter_chain": "enum MultiSharePresenter" in o
+      and "transitionCoordinator" in o
+      and "dismiss(animated: true)" in o
+      and "makeActivityVC" in o,
+  "shown_accounting": "shareShownFile" in o
+      and "APP multi share shown" in o
+      and "via=dismiss-chain" in o,
+  "panel_chain_actions": all(
+      k in o for k in (
+          "multiExportOpen",
+          "multiExportChooseMerge",
+          "multiShareShown"))
+      and "multiPanelBridgeActions" in h,
 }
 print(",".join(k for k, v in checks.items() if not v))
 PYEOF
 )
-[ -z "$ord269c" ] && ok "BP-6 多选分享退场后呈现（待呈位+onDismiss 呈、finish 不直置、决策行在位）" \
+[ -z "$ord269c" ] && ok "BP-6 多选分享 UIKit 呈现链（转场回调驱动、无待呈位、shown 记账、真面板链动作在位）" \
   || bad "BP-6 多选分享呈现缺项：$ord269c"

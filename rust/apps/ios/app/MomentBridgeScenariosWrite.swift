@@ -837,72 +837,7 @@ extension BridgeScenarios {
                     }
                 }
             },
-            BridgeScenarioStep(
-                kind: "invokeService",
-                label: "export zip (md) + manifest "
-                    + "reconcile") { ctx, done in
-                let a = ctx.scratch["multiA"]
-                    as? String ?? ""
-                let b = ctx.scratch["multiB"]
-                    as? String ?? ""
-                DispatchQueue.main.async {
-                    var out = BridgeScenarioStepOutcome()
-                    let invoked = surfaceInvoke(
-                        "home.view", instance: "-",
-                        action: "multiExportZip")
-                    DispatchQueue.main.asyncAfter(
-                        deadline: .now() + 0.35) {
-                        // 期望清单：库序（呈现序）
-                        // × fileName 单点，与管线同
-                        // 派生——名或序任一漂移即红。
-                        let ordered = ctx.library
-                            .memos.filter {
-                                $0.id == a || $0.id == b
-                            }
-                        let expected = MultiExportCore
-                            .dedupeFileNames(
-                                ordered.map {
-                                    ExportFormat.fileName(
-                                        title: $0.title,
-                                        ext: "md")
-                                })
-                        let manifest = surfaceState(
-                            "home.view", instance: "-",
-                            key: "multiManifest")
-                        let actual = manifest.isEmpty
-                            ? [] : manifest.split(
-                                separator: ",")
-                                .map(String.init)
-                        let active = surfaceState(
-                            "home.view", instance: "-",
-                            key: "multiActive")
-                        out.assertions = [
-                            UITestAssertion(
-                                name: "export_invoked",
-                                pass: invoked,
-                                expected: "action found",
-                                actual: invoked
-                                    ? "ok" : "missing"),
-                            UITestAssertion(
-                                name: "zip_manifest_exact",
-                                pass: actual == expected,
-                                expected: expected
-                                    .joined(
-                                        separator: ","),
-                                actual: manifest),
-                            UITestAssertion(
-                                name: "multi_exited",
-                                pass: active == "false",
-                                expected: "false",
-                                actual: active),
-                        ]
-                        out.ok = invoked
-                            && actual == expected
-                            && active == "false"
-                        done(out)
-                    }
-                }
-            },
+            panelMergeExportStep(),
             exportProgressStep(),
             BridgeScenarioStep(
                 kind: "assert",
