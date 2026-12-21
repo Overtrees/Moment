@@ -129,9 +129,36 @@ enum MultiSharePresenter {
         _ vc: UIViewController, item: MultiShareItem,
         onShown: @escaping () -> Void) {
         if let presented = vc.presentedViewController {
-            // 转场在飞：挂转场完成回调，转场收束后
-            // 重新判读呈现链（回调由 UIKit 保证触发，
-            // 与 SwiftUI 视图拆除无关）。
+            // 转场在飞（含 SwiftUI 已发起的程序化退
+            // 场）：挂转场完成回调，转场收束后重新判
+            // 读呈现链（回调由 UIKit 保证触发，与
+            // SwiftUI 视图拆除无关）。转场标志已立但
+            // 协调器未挂时下一 runloop 轮重判，不对
+            // 已在退场的 VC 重复 dismiss（其完成回调
+            // 不保证触发）。
+            if presented.isBeingDismissed
+                || presented.isBeingPresented {
+                if let tc = presented
+                    .transitionCoordinator
+                    ?? vc.transitionCoordinator {
+                    DiagLog.shared.log(.info,
+                        "APP multi share present file="
+                        + item.url.lastPathComponent
+                        + " via=dismiss-chain"
+                        + " src=home-multi")
+                    tc.animate(
+                        alongsideTransition: nil) { _ in
+                        presentFrom(vc, item: item,
+                                    onShown: onShown)
+                    }
+                } else {
+                    DispatchQueue.main.async {
+                        presentFrom(vc, item: item,
+                                    onShown: onShown)
+                    }
+                }
+                return
+            }
             if let tc = presented.transitionCoordinator
                 ?? vc.transitionCoordinator {
                 DiagLog.shared.log(.info,

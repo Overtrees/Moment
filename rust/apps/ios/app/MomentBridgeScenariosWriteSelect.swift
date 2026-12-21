@@ -774,7 +774,7 @@ extension BridgeScenarios {
                                                 "multiShareShown")
                                     if shown
                                         == expectedFile
-                                        || tries >= 24 {
+                                        || tries >= 48 {
                                         let manifest =
                                             surfaceState(
                                                 "home.view",
