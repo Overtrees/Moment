@@ -586,7 +586,8 @@ REGISTRY-GAP 登记补映射。
 | 景 | 机制类 | 根治状态 | 归属 | 期限 |
 |---|---|---|---|---|
 | kb-corner2-weather / -search-dark / -weather-dark | 景量测（量测文件缺失 cat 判红） | INCONCLUSIVE 分流已落地；量测文件生成链待景侧复核 | line-ab | 2026-12-25 |
-| home-grid-swipe | 景驱动（idb swipe 时序/重排动画期靶漂移） | 靶稳定窗+win 三试已落码（线 V），待同头连跑 3 次定向轮复证 | line-v | 2026-12-25 |
+| home-grid-swipe | 景驱动（idb swipe 时序/重排动画期靶漂移） | 靶稳定窗+win 三试已落码（线 V）；横屏景判定 50704205256 GATE PASS（pass=10），待同头连跑确认 | line-ab | 2026-12-26 |
+| home-grid-swipe-portrait / home-list-swipe / home-scroll-disc | 景驱动（竖屏 List 懒实例化首行帧与发布门落位、滚动判别 grid 相位 pan 未起） | 注入幂等根治搜索挂死已落码（账见 v1.4 线 BU2 节）；竖屏钉顶兜底已落码，余发布稳定性与 scroll-disc grid 相位根治归 line-ab，L2 只登记不重跑 | line-ab | 2026-12-26 |
 | bridge-export-probe 及 bridge-uitest-* | 探针判读（pdf_text/TOTAL 口径） | 判读改 TOTAL 行已落码（线 Y），待同头连跑复证 | line-y | 2026-12-25 |
 | bg-color-hold | 景驱动（点按落空/量测队列） | 已根治（线 R：重试队首插入+稳定帧+120s 窗），观察期 | line-r（已收口） | 2026-12-25 |
 | selfverify-*（dino/glass/landscape 像素判读） | 景判读（未落定采样） | 落定判读分流已落地；像素判读须认落定标记，待景侧补标记断言 | line-ab | 2026-12-25 |
