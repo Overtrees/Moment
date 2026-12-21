@@ -471,8 +471,22 @@ final class SpotlightIndexer: NSObject,
         done: @escaping (Bool, String) -> Void) {
         let avail = CSSearchableIndex
             .isIndexingAvailable()
+        // 对照组（线 CJ 定性）：普通条目同路索
+        // 引+回查——对照命中而实体不命中=实体物
+        // 化面问题；对照亦不命中=模拟器索引管线
+        // 不可查，景改认提交证据。
+        let ctrlAttr = CSSearchableItemAttributeSet(
+            contentType: .text)
+        ctrlAttr.title = "雾淞桥对照组"
+        let ctrlItem = CSSearchableItem(
+            uniqueIdentifier: "sim-spotlight-control",
+            domainIdentifier: Self.domain,
+            attributeSet: ctrlAttr)
+        CSSearchableIndex.default()
+            .indexSearchableItems([ctrlItem]) { _ in }
         var cssHit: Bool?
         var uiHit: Bool?
+        var ctrlHit: Bool?
         var finished = false
         func finish() {
             if finished { return }
@@ -484,11 +498,40 @@ final class SpotlightIndexer: NSObject,
                 + "ledger=\(indexed[id] != nil ? 1 : 0) "
                 + "diag=[\(sceneDiag)] "
                 + "css=\(cssHit.map { $0 ? 1 : 0 } ?? -1) "
-                + "ui=\(uiHit.map { $0 ? 1 : 0 } ?? -1)")
+                + "ui=\(uiHit.map { $0 ? 1 : 0 } ?? -1) "
+                + "ctrl=\(ctrlHit.map { $0 ? 1 : 0 } ?? -1)")
         }
         func maybeFinish() {
-            if cssHit != nil && uiHit != nil {
+            if cssHit != nil && uiHit != nil
+                && ctrlHit != nil {
                 finish()
+            }
+        }
+        // 对照组回查
+        let cctx = CSSearchQueryContext()
+        cctx.fetchAttributes = ["title"]
+        let cq = CSSearchQuery(
+            queryString: "title == \"*雾淞桥对照组*\"",
+            queryContext: cctx)
+        var cFound: [String] = []
+        cq.foundItemsHandler = { hits in
+            cFound.append(contentsOf:
+                hits.map(\.uniqueIdentifier))
+        }
+        cq.completionHandler = { _ in
+            DispatchQueue.main.async {
+                ctrlHit = cFound.contains(
+                    "sim-spotlight-control")
+                maybeFinish()
+            }
+        }
+        cq.start()
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 8) {
+            if ctrlHit == nil {
+                ctrlHit = cFound.contains(
+                    "sim-spotlight-control")
+                maybeFinish()
             }
         }
         // CSSearchQuery 通道
