@@ -156,6 +156,7 @@
   "diag.store_cold": "콜드 스타트",
   "diag.clear_cache": "캐시 지우기",
   "diag.verify_store": "라이브러리 검증",
+  "diag.spotlight_probe": "검색 점검",
   "diag.enter_rescue": "복구 모드 진입",
   "edit.copy": "복사",
   "edit.cut": "오려두기",

@@ -417,6 +417,12 @@ struct MomentApp: App {
                             "EDIT flush src=background "
                             + "memo=\(mid)")
                     }
+                    // Spotlight 批量提交点（线 CP 裁
+                    // 定⑤）：退后台即落盘批量点，防
+                    // 抖待提交快照立即提交，后台被回
+                    // 收也不丢索引更新。
+                    SpotlightIndexer.shared
+                        .flushIndex(src: "background")
                     Library.launchSuspend()
                     // 看门狗前台计时（fix_image_
                     // first_entry_flash）：挂起期

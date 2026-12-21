@@ -2013,8 +2013,9 @@ if census @f MomentSpotlight.swift \
    'enqueueOp' P \
    'journalDeleteAll' P \
    'healRounds' P \
-   'spotlight heal' P \
-   'deleteAppEntities' =2; then
+   'deleteAppEntities' =2 \
+   @f MomentSpotlightScene.swift \
+   'spotlight heal' P; then
   ok "B34-16 Spotlight 时序串行与账本自愈齐备"
 else
   bad "B34-16 Spotlight 时序串行与账本自愈漂移"
@@ -2075,6 +2076,54 @@ if census @f MomentSpotlight.swift \
   ok "B34-17 Spotlight 系统注册面齐备"
 else
   bad "B34-17 Spotlight 系统注册面漂移"
+fi
+# B34-18 Spotlight 系统回执判据与批量提交
+# （线 CP，用户 2026-12-21 18:16 裁定③⑤）：
+# 201 真机 sysenum 全程 -2002
+# InvalidQuery——裸通配 "*" 非合法属性谓
+# 词，系统持有集回执从未成立；探针随每轮
+# index-run 自动触发与编辑提交穿插。CP 口
+# 径：①sysenum 枚举谓词认 title 通配等值、
+# 裸通配零残留负对照、超时认 err=timeout 显
+# 式标记；②验收判据切系统回执：sysenum 分
+# 叉触发自愈单点、收敛清零认系统回执、探针
+# 命中不清零（healRounds 清零点只认
+# noteSystemEnumConverged）；③探针手动化：
+# selfQuery 调用点收敛定义+冷启单次+手动诊
+# 断三处（计数锁），诊断页手动按钮与
+# runDiagnosticProbes 在位；④批量提交：防
+# 抖待提交快照+flushIndex 双落点（编辑退出/
+# 退后台）；⑤身份留痕认实签 entitlement
+# （signed=，SecTask 读本进程实签面）。
+if census @f MomentSpotlightScene.swift \
+   'title == \\"\*\\"' P \
+   'queryString: "\*",' A \
+   'settle(errorText: "timeout")' P \
+   'func signedAppID' P \
+   '0xfade7171' P \
+   'signed=' P \
+   'healIfLedgerDiverged' P \
+   'noteSystemEnumConverged' P \
+   'func runDiagnosticProbes' P \
+   'probe-manual' P \
+   'func flushIndex' P \
+   'selfQuery(live:' =1 \
+   'healRounds = 0' =1 \
+   @f MomentSpotlight.swift \
+   'probe-cold' P \
+   'pendingLive' P \
+   'selfQuery(live:' =2 \
+   'healRounds = 0' =1 \
+   @f MomentEditorView.swift \
+   'flushIndex(src: "editor-exit")' P \
+   @f MomentApp.swift \
+   'flushIndex(src: "background")' P \
+   @f MomentDiagView.swift \
+   'runDiagnosticProbes' P \
+   'diag.spotlight_probe' P; then
+  ok "B34-18 Spotlight 系统回执判据与批量提交齐备"
+else
+  bad "B34-18 Spotlight 系统回执判据与批量提交漂移"
 fi
 
 echo "[35] MD 预览缓存失效单点（定案 fix_md_cache_stale.md）"

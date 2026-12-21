@@ -829,6 +829,11 @@ struct EditorView: View {
                 + "viewH=\(Int(ui.viewH)) "
                 + "heights=\(editor.blocks.map { Int($0.height) })")
             editor.saveNow()
+            // Spotlight 批量提交点（线 CP 裁定
+            // ⑤）：离开编辑器即落盘批量点，防抖
+            // 待提交快照立即提交，不等防抖窗。
+            SpotlightIndexer.shared
+                .flushIndex(src: "editor-exit")
         }
         .animation(.easeOut(duration: 0.18),
                    value: editor.slashBlockId ?? "")

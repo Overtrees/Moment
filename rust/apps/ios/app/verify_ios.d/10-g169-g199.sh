@@ -1441,12 +1441,13 @@ for name, t in texts.items():
 # 改判（线 V）：网格左滑钮图标粗体出口 ×1，119→120。
 # 改判（线 AI）：日志视窗页自持返回钮粗体出口随页头入 ChromeView 单点退役（DiagView 11→10），120→119。
 # 改判（线 BA）：导出子面板层级粗体出口 ×4（组标题/格式小标/分段选中/导出钮）+ 斜杠错误行 ×2（图标/文案），119→125。
-if outlets != 125:
-    problems.append("factory bold outlets != 125 (%d)" % outlets)
+# 改判（线 CP）：诊断页库状态组新增 Spotlight 手动自检按钮一合法工厂粗体出口（与同组校验库钮同式），125→126，DiagView 10→11。
+if outlets != 126:
+    problems.append("factory bold outlets != 126 (%d)" % outlets)
 dv_outlets = spans_with(texts.get("MomentDiagView.swift", ""),
                         "FontFactory.font(", ".bold")
-if dv_outlets != 10:
-    problems.append("DiagView bold outlets != 10 (%d)" % dv_outlets)
+if dv_outlets != 11:
+    problems.append("DiagView bold outlets != 11 (%d)" % dv_outlets)
 if problems:
     print("BS186 FAIL: " + "; ".join(problems))
     sys.exit(1)

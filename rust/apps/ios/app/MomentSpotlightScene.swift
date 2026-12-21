@@ -238,9 +238,104 @@ extension SpotlightIndexer {
     /// 件为 CMS 签名包裹的 plist，截取 plist
     /// 段解析；无描述文件（ad-hoc/巨魔类安装）
     /// 记 profile=none。
+    /// 二进制实签 application-identifier（线
+    /// CP）：描述文件内的 appid 是授权面，二进制
+    /// 实际签入的 entitlement 才是系统认的身份
+    /// 面——全能签类重签可使两面分叉（201 真机
+    /// profile appid 后缀 app.tiger4240.
+    /// lychee1720 与 bundle com.canopies.
+    /// moment 不一致），只读 profile 会误判身份
+    /// 格。读本进程可执行文件的代码签名
+    /// entitlements 槽（Mach-O LC_CODE_SIGNATURE
+    /// → CS_SuperBlob CSSLOT_ENTITLEMENTS XML
+    /// plist），与 profile 面同行对账：signed
+    /// 后缀与 bundle 一致=身份对齐、profile 异
+    /// 名只是授权面留痕；signed 后缀异名=系统
+    /// 身份与 LaunchServices bundle 分叉，索引
+    /// 归属与内容提供方登记认分叉身份。纯
+    /// Foundation 解析不依赖 Security 模块面
+    /// （Linux 工具链 SDK 无 SecTask 声明）。
+    static func signedAppID() -> String {
+        guard let exe = Bundle.main.executableURL,
+              let data = try? Data(contentsOf: exe),
+              data.count > 32 else { return "none" }
+        func u32le(_ off: Int) -> UInt32 {
+            data.withUnsafeBytes {
+                $0.loadUnaligned(
+                    fromByteOffset: off,
+                    as: UInt32.self)
+            }.littleEndian
+        }
+        func u32be(_ off: Int) -> UInt32 {
+            data.withUnsafeBytes {
+                $0.loadUnaligned(
+                    fromByteOffset: off,
+                    as: UInt32.self)
+            }.bigEndian
+        }
+        // Mach-O 64 头：magic + ncmds（offset 16）
+        guard u32le(0) == 0xfeedfacf else {
+            return "none"
+        }
+        let ncmds = Int(u32le(16))
+        var off = 32
+        var sigOff = 0
+        var sigSize = 0
+        for _ in 0..<ncmds {
+            guard off + 8 <= data.count else {
+                return "none"
+            }
+            let cmd = u32le(off)
+            let size = Int(u32le(off + 4))
+            guard size >= 8 else { return "none" }
+            if cmd == 0x1d {  // LC_CODE_SIGNATURE
+                sigOff = Int(u32le(off + 8))
+                sigSize = Int(u32le(off + 12))
+                break
+            }
+            off += size
+        }
+        guard sigOff > 0, sigSize > 12,
+              sigOff + sigSize <= data.count,
+              u32be(sigOff) == 0xfade0cc0
+        else { return "none" }
+        // CS_SuperBlob（大端）：count 后为
+        // (type, offset) 索引对，找
+        // CSSLOT_ENTITLEMENTS=5。
+        let count = Int(u32be(sigOff + 8))
+        for i in 0..<count {
+            let eOff = sigOff + 12 + i * 8
+            guard eOff + 8 <= data.count else {
+                return "none"
+            }
+            guard u32be(eOff) == 5 else { continue }
+            let blobOff = sigOff + Int(u32be(eOff + 4))
+            guard blobOff + 8 <= data.count,
+                  u32be(blobOff) == 0xfade7171
+            else { return "none" }
+            let blobLen = Int(u32be(blobOff + 4))
+            let xmlStart = blobOff + 8
+            let xmlLen = blobLen - 8
+            guard xmlLen > 0,
+                  xmlStart + xmlLen <= data.count,
+                  let obj = try? PropertyListSerialization
+                    .propertyList(
+                        from: data.subdata(
+                            in: xmlStart
+                                ..< xmlStart + xmlLen),
+                        options: [], format: nil),
+                  let dict = obj as? [String: Any]
+            else { return "none" }
+            return dict["application-identifier"]
+                as? String ?? "none"
+        }
+        return "none"
+    }
+
     static func identityDiag() -> String {
         let bundle = Bundle.main.bundleIdentifier
             ?? "?"
+        let signed = signedAppID()
         guard let path = Bundle.main.path(
             forResource: "embedded",
             ofType: "mobileprovision"),
@@ -249,7 +344,8 @@ extension SpotlightIndexer {
                     fileURLWithPath: path))
         else {
             return "bundle=\(bundle) "
-                + "profile=none appid=none"
+                + "profile=none appid=none "
+                + "signed=\(signed)"
         }
         let text = String(decoding: data,
                           as: UTF8.self)
@@ -266,7 +362,8 @@ extension SpotlightIndexer {
               let dict = obj as? [String: Any]
         else {
             return "bundle=\(bundle) "
-                + "profile=unparsed appid=none"
+                + "profile=unparsed appid=none "
+                + "signed=\(signed)"
         }
         let team = (dict["TeamIdentifier"]
             as? [String])?.first ?? "?"
@@ -276,7 +373,7 @@ extension SpotlightIndexer {
             as? String ?? "none"
         return "bundle=\(bundle) "
             + "profile=present team=\(team) "
-            + "appid=\(appID)"
+            + "appid=\(appID) signed=\(signed)"
     }
 
 
@@ -299,28 +396,48 @@ extension SpotlightIndexer {
             + "kind=throttle state=off src=sys27")
     }
 
-    /// 系统枚举回执（线 CO）：通配查询枚举系统
-    /// 实际持有的条目标识全集，与 app 账本对
-    /// 账——sys 为系统持有数、missing 为账本认
-    /// 已索引而系统无、extra 为系统有而账本无
-    /// （活动自带条目等），donated 认最近捐赠
-    /// 篇在系统集内。iOS 27.2 SDK 的
+    /// 系统枚举回执（线 CO 立、线 CP 根治）：
+    /// 枚举系统实际持有的条目标识全集，与 app
+    /// 账本对账——sys 为系统持有数、missing 为
+    /// 账本认已索引而系统无、extra 为系统有而
+    /// 账本无（活动自带条目等），donated 认最
+    /// 近捐赠篇在系统集内。iOS 27.2 SDK 的
     /// CSSearchableIndex 无
-    /// fetchAllSearchableItemIdentifiers，以通
-    /// 配 CSSearchQuery 枚举替代（查询走系统索
-    /// 引存储、返回系统持有集，与按标题探针的
-    /// 命中判读分账）。提交记账后系统处理有秒
-    /// 级窗口，故枚举两轮（即时+3s 复核）分处
-    /// 理窗与真缺席；查询保活至完成、8s 超时
-    /// 以已收集结算不悬空。
+    /// fetchAllSearchableItemIdentifiers，以
+    /// CSSearchQuery 枚举替代（查询走系统索引
+    /// 存储、返回系统持有集，与按标题探针的命
+    /// 中判读分账）。
+    /// 查询式根治（线 CP，201 真机定因）：
+    /// CSSearchQuery 查询串认属性谓词形
+    /// （attributeName operator value，官方
+    /// 《Searching for information in your
+    /// app》），裸通配 "*" 不是合法谓词——201
+    /// 日志 sysenum 全程
+    /// CSSearchQueryErrorDomain Code=-2002
+    /// （CSSearchQueryErrorCodeInvalidQuery，
+    /// SDK 头文件定性）即此因，sys=0
+    /// missing=29 是诊断自身查错面、不是系统
+    /// 持有集证据。枚举谓词改 title 通配等值
+    /// （条目 title 恒非空，属性自检同账），与
+    /// 三探针同形只差通配全集。8s 超时结算认
+    /// err=timeout 显式标记，不再以 err=nil
+    /// 掩盖未完成（201 日志曾出现超时假
+    /// nil）。提交记账后系统处理有秒级窗口，
+    /// 故枚举两轮（即时+3s 复核）分处理窗与真
+    /// 缺席；二轮 missing>0 且查询无误即账本
+    /// 与系统持有集分叉，触发有界自愈（判据
+    /// 认系统回执，线 CP 用户裁定③）；二轮
+    /// missing=0 即系统回执确认收敛，自愈轮次
+    /// 清零。
     func systemEnumeration(round: Int) {
         let ctx = CSSearchQueryContext()
         ctx.fetchAttributes = ["title"]
         let query = CSSearchQuery(
-            queryString: "*", queryContext: ctx)
+            queryString: "title == \"*\"",
+            queryContext: ctx)
         var ids: [String] = []
         var settled = false
-        func settle(error: Error?) {
+        func settle(errorText: String) {
             if settled { return }
             settled = true
             queue.async { [weak self] in
@@ -346,13 +463,20 @@ extension SpotlightIndexer {
                     + "missing=\(missing) "
                     + "extra=\(extra) "
                     + "donated=\(donated) "
-                    + "err=\(error.map { String(describing: $0) } ?? "nil") "
+                    + "err=\(errorText) "
                     + "src=sys27")
                 if round == 1 {
                     self.queue.asyncAfter(
                         deadline: .now() + 3) {
                         [weak self] in
                         self?.systemEnumeration(round: 2)
+                    }
+                } else if errorText == "nil" {
+                    if missing > 0 {
+                        self.healIfLedgerDiverged(
+                            source: "sysenum")
+                    } else {
+                        self.noteSystemEnumConverged()
                     }
                 }
             }
@@ -362,13 +486,15 @@ extension SpotlightIndexer {
                 hits.map(\.uniqueIdentifier))
         }
         query.completionHandler = { error in
-            settle(error: error)
+            settle(errorText: error.map {
+                String(describing: $0)
+            } ?? "nil")
         }
         liveEnumQueries.append(query)
         query.start()
         DispatchQueue.main.asyncAfter(
             deadline: .now() + 8) {
-            settle(error: nil)
+            settle(errorText: "timeout")
         }
     }
 
@@ -397,5 +523,142 @@ extension SpotlightIndexer {
             "SYS27 spotlight activity-continued "
             + "id=\(userActivity.persistentIdentifier ?? "?") "
             + "src=sys27")
+    }
+
+    // ── 批量提交与手动诊断（线 CP 自
+    // MomentSpotlight 拆分守 1000 行红线）：
+    // 防抖批量提交/落盘批量点/手动探针/分叉
+    // 自愈单点/愈合重索引，索引机制面在
+    // MomentSpotlight。
+    /// 防抖批量提交（线 CP 用户裁定⑤）：编辑期
+    /// 写漏斗每落盘一拍即触发本路，旧 1.5s 窗
+    /// 在连续编辑下仍逐拍出 index-run（201 日
+    /// 志 18:14:07–18:14:23 六轮 index-run+
+    /// 探针穿插实证）。防抖窗放宽至 5s 且只认
+    /// 最新快照：编辑过程零提交，停笔 5s 或离
+    /// 开编辑器/退后台（flushIndex）才批量提
+    /// 交一次。差分语义不变（账本戳差分），提
+    /// 交点后移不丢更新——待提交快照恒认最新
+    /// 全量集。
+    func scheduleIndex(memos: [MemoItem],
+                       complete: Bool = true) {
+        let live = memos.filter {
+            $0.deletedAtMs == nil
+        }
+        // 待提交快照只在索引队列内读写（调用面
+        // 线程不一，串行队列定序防竞态）。
+        queue.async { [weak self] in
+            self?.pendingLive = live
+            self?.pendingComplete = complete
+        }
+        work?.cancel()
+        let item = DispatchWorkItem { [weak self] in
+            guard let self,
+                  let pending = self.pendingLive
+            else { return }
+            self.pendingLive = nil
+            self.index(live: pending,
+                       complete: self.pendingComplete)
+        }
+        work = item
+        queue.asyncAfter(
+            deadline: .now() + 5, execute: item)
+    }
+
+    /// 立即批量提交（线 CP）：离开编辑器与退后
+    /// 台的落盘批量点——取消防抖窗、认待提交最
+    /// 新快照立即索引；无待提交时零动作不记
+    /// 行。src 认触发面（editor-exit/background）
+    /// 供日志判读提交点。
+    func flushIndex(src: String) {
+        queue.async { [weak self] in
+            guard let self,
+                  let pending = self.pendingLive
+            else { return }
+            self.work?.cancel()
+            self.work = nil
+            self.pendingLive = nil
+            DiagLog.shared.log(.info,
+                "SYS27 spotlight flush src=\(src) "
+                + "live=\(pending.count)")
+            self.index(live: pending,
+                       complete: self.pendingComplete)
+        }
+    }
+
+    /// 手动诊断探针（线 CP 用户裁定③⑤）：诊断
+    /// 页按钮触发——身份留痕重记+三探针+系统
+    /// 枚举一轮全出，判读认系统回执面
+    /// （sysenum/activity-save/委托回调），探
+    /// 针行只作诊断留痕、不再承载验收语义。
+    func runDiagnosticProbes(memos: [MemoItem]) {
+        let live = memos.filter {
+            $0.deletedAtMs == nil
+        }
+        queue.async { [weak self] in
+            guard let self else { return }
+            self.installDelegateLocked()
+            DiagLog.shared.log(.info,
+                "SYS27 spotlight probe-manual "
+                + "src=diag-view")
+            DiagLog.shared.log(.info,
+                "SYS27 spotlight identity "
+                + Self.identityDiag() + " src=sys27")
+            self.selfQuery(live: live)
+            self.systemEnumeration(round: 1)
+        }
+    }
+
+    /// 分叉自愈单点（线 CP）：系统回执
+    /// （sysenum）或诊断探针证伪账本时失效整
+    /// 集补供，有界三轮；source 认触发面供判读
+    /// 分叉来源。
+    func healIfLedgerDiverged(source: String) {
+        queue.async { [weak self] in
+            guard let self else { return }
+            if self.healRounds < 3 {
+                self.healRounds += 1
+                DiagLog.shared.log(.warn,
+                    "SYS27 spotlight heal-trigger "
+                    + "src=\(source) "
+                    + "round=\(self.healRounds)")
+                self.healIndex()
+            } else {
+                DiagLog.shared.log(.warn,
+                    "SYS27 spotlight heal "
+                    + "exhausted src=\(source)")
+            }
+        }
+    }
+
+    /// 系统收敛回执（线 CP）：sysenum 二轮
+    /// missing=0 即系统持有集与账本一致，自愈
+    /// 轮次清零——收敛判据认系统回执，不认探
+    /// 针命中。
+    func noteSystemEnumConverged() {
+        queue.async { [weak self] in
+            self?.healRounds = 0
+        }
+    }
+
+
+    /// 愈合重索引（线 CM）：账本失效后以最新快
+    /// 照整集补供——迟到清理抹掉条目时账本若仍
+    /// 认已索引，差分恒零、愈合空转（198 真机
+    /// 实证）。失效即全量 changed，补供不依赖
+    /// 清理是否晚到。
+    func healIndex() {
+        queue.async { [weak self] in
+            guard let self else { return }
+            self.loadLedgerLocked()
+            self.indexed.removeAll()
+            self.persistLedgerLocked()
+            DiagLog.shared.log(.info,
+                "SYS27 spotlight heal "
+                + "round=\(self.healRounds) "
+                + "src=sys27")
+            self.index(live: self.lastLive,
+                       complete: self.lastComplete)
+        }
     }
 }

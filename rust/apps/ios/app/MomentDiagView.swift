@@ -481,6 +481,11 @@ struct DiagView: View {
                             }
                             .font(FontFactory.font(size: f13, weight: .bold))
                             .foregroundStyle(T.accent)
+                            // Spotlight 手动自检（线 CP 裁定③⑤）：探针手动唯一入口，判读认系统回执面。
+                            Button(Lang.t("diag.spotlight_probe")) {
+                                SpotlightIndexer.shared.runDiagnosticProbes(memos: library.memos)
+                                DiagLog.shared.log(.info, "DIAG spotlight-probe src=diag-view")
+                            }.font(FontFactory.font(size: f13, weight: .bold)).foregroundStyle(T.accent)
                         }
                         .padding(.top, 6)
                         // 手动救援入口（救援完整性批，

@@ -156,6 +156,7 @@
   "diag.store_cold": "コールドスタート",
   "diag.clear_cache": "キャッシュを消去",
   "diag.verify_store": "ライブラリを検証",
+  "diag.spotlight_probe": "検索チェック",
   "diag.enter_rescue": "救済モードに入る",
   "edit.copy": "コピー",
   "edit.cut": "カット",

@@ -156,6 +156,7 @@
   "diag.store_cold": "冷啟動",
   "diag.clear_cache": "清理快取",
   "diag.verify_store": "校驗庫",
+  "diag.spotlight_probe": "搜尋自檢",
   "diag.enter_rescue": "進入救援模式",
   "edit.copy": "拷貝",
   "edit.cut": "剪下",

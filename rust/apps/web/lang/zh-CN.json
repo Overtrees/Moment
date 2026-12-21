@@ -156,6 +156,7 @@
   "diag.store_cold": "冷启",
   "diag.clear_cache": "清理缓存",
   "diag.verify_store": "校验库",
+  "diag.spotlight_probe": "搜索自检",
   "diag.enter_rescue": "进入救援模式",
   "edit.copy": "复制",
   "edit.cut": "剪切",

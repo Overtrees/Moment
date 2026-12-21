@@ -48,26 +48,34 @@ import CoreSpotlight
 // 对账留痕签名身份（bundle+application-id），
 // 重签安装身份面可由真机日志逐项读断点，详
 // 见 CO 定因报告。
-// 系统侧判别诊断（线 CO，用户 2026-12-21
-// 17:40 裁定）：自查探针只证 app 分区可查、
-// 不证系统登记，判别改认系统侧回执三件——
-// ①委托回调（reindex-all/reindex-ids/hydrate/
+// 系统侧判别诊断（线 CO 立、线 CP 根治，用
+// 户 2026-12-21 17:40/18:16 裁定）：自查探
+// 针只证 app 分区可查、不证系统登记，验收
+// 判据全面切系统侧回执三件——①委托回调
+// （reindex-all/reindex-ids/hydrate/
 // throttle 均为系统调起 delegate 的回执，
 // 出现即证明系统已登记并与 app 交互）；②系
-// 统枚举回执 sysenum（通配 CSSearchQuery 枚
-// 举系统实际持有的条目集——iOS 27.2 SDK 的
-// CSSearchableIndex 无 fetchAllSearchableItem
-// Identifiers，以通配查询枚举替代，语义同为
-// 系统持有集回执——与 app 账本对账
-// missing/extra）；③活动捐赠
-// 回执 activity-save（系统保存活动时调起
-// userActivityWillSave，出现即证明系统已消
-// 费捐赠活动）。判据写死：委托被系统调起或
-// activity-save 出现且 sysenum 含条目=系统
-// 已登记，问题在呈现面；三件系统回执全无=
-// 系统未登记，问题在注册触发面。自查探针
-// （selfquery/uiquery/entityprobe）只作辅助，
-// 不再作系统面判据。
+// 统枚举回执 sysenum（CSSearchQuery 属性谓
+// 词枚举系统实际持有的条目集——iOS 27.2
+// SDK 的 CSSearchableIndex 无
+// fetchAllSearchableItemIdentifiers；裸通配
+// "*" 非合法谓词致 -2002 InvalidQuery，201
+// 真机定因后改 title 通配等值谓词，枚举认
+// 真实持有集——与 app 账本对账
+// missing/extra，分叉触发自愈、收敛清零轮
+// 次）；③活动捐赠回执 activity-save（系统
+// 保存活动时调起 userActivityWillSave，出现
+// 即证明系统已消费捐赠活动）。判据写死：委
+// 托被系统调起或 activity-save 出现且
+// sysenum missing=0=系统已登记，问题在呈现
+// 面；三件系统回执全无=系统未登记，问题在
+// 注册触发面。自查探针（selfquery/uiquery/
+// entityprobe）退出验收面与每轮自动触发，
+// 只留冷启一次+诊断页手动触发作诊断留痕。
+// 提交批量（线 CP 裁定⑤）：编辑期写漏斗只
+// 更新待提交快照，5s 防抖窗或离开编辑器/退
+// 后台批量提交一次，日志不再出现编辑中高频
+// index-run 与探针穿插。
 // 时序机制（线 CM，198 真机定因）：索引修改
 // 全串行（官方明文同一索引只许单任务修改、
 // completion 只认记账），重置先失效账本、清
@@ -101,7 +109,7 @@ final class SpotlightIndexer: NSObject,
     /// 景判读证据（线 CJ）：最近一次索引运行与
     /// 提交结果，sceneProbe detail 携带。
     private(set) var sceneDiag: String = "none"
-    private var work: DispatchWorkItem?
+    var work: DispatchWorkItem?
     private var delegateInstalled = false
     /// 重置单飞（线 CK）：版本变更 deleteAll 在
     /// 途时索引运行一律暂存最新快照、待重置完成
@@ -119,8 +127,8 @@ final class SpotlightIndexer: NSObject,
     /// 此快照愈合重索引，迟到的 deleteAll 不得
     /// 把已提交条目清掉后无人补供。只在索引队
     /// 列内读写。
-    private var lastLive: [MemoItem] = []
-    private var lastComplete = true
+    var lastLive: [MemoItem] = []
+    var lastComplete = true
     let queue = DispatchQueue(
         label: "moment.spotlight", qos: .utility)
     /// 索引修改串行链（线 CM）：官方类文档明文
@@ -133,10 +141,28 @@ final class SpotlightIndexer: NSObject,
     /// （提交/删除/重置清理/景对照）只经此链串
     /// 行发出，记账顺序即执行顺序。
     private var opChain: Task<Void, Never>?
-    /// 自愈轮次（线 CM）：探针证伪账本（账本认
-    /// 已索引而索引查无）时失效账本全量补供，
-    /// 有界三轮防循环；探针命中即清零。
-    private var healRounds = 0
+    /// 自愈轮次（线 CM 立、线 CP 改判据）：账本
+    /// 与系统持有集分叉时失效账本全量补供，有
+    /// 界三轮防循环。分叉判据认系统回执
+    /// （sysenum 二轮 missing>0，线 CP 用户裁
+    /// 定③：自查探针退出验收面）；手动/冷启探
+    /// 针查无亦可触发（诊断发现分叉同路补
+    /// 供）。清零认 sysenum 二轮 missing=0 的
+    /// 系统收敛回执，不再认探针命中。
+    var healRounds = 0
+    /// 冷启探针单次门（线 CP 用户裁定⑤）：自查
+    /// 探针退出每轮 index-run 自动触发，改冷启
+    /// 首轮索引成功后跑一次 + 诊断页手动触发；
+    /// 编辑期日志不再出现 index-run 与探针穿
+    /// 插。
+    var coldProbeDone = false
+    /// 防抖待提交快照（线 CP 用户裁定⑤）：编辑
+    /// 期写漏斗高频触发 scheduleIndex 只更新待
+    /// 提交快照并顺延防抖窗，离开编辑器/退后
+    /// 台经 flushIndex 立即批量提交——索引提交
+    /// 认落盘批量点，不认编辑过程。
+    var pendingLive: [MemoItem]?
+    var pendingComplete = true
 
     func enqueueOp(
         _ op: @escaping () async -> Void) {
@@ -159,7 +185,7 @@ final class SpotlightIndexer: NSObject,
         }
     }
 
-    private func installDelegateLocked() {
+    func installDelegateLocked() {
         guard !delegateInstalled else { return }
         delegateInstalled = true
         searchIndex.indexDelegate = self
@@ -181,7 +207,7 @@ final class SpotlightIndexer: NSObject,
             as? [String: String] ?? [:]
     }
 
-    private func persistLedgerLocked() {
+    func persistLedgerLocked() {
         UserDefaults.standard.set(
             indexed, forKey: Self.ledgerKey)
     }
@@ -376,20 +402,6 @@ final class SpotlightIndexer: NSObject,
         }
     }
 
-    func scheduleIndex(memos: [MemoItem],
-                       complete: Bool = true) {
-        let live = memos.filter {
-            $0.deletedAtMs == nil
-        }
-        work?.cancel()
-        let item = DispatchWorkItem { [weak self] in
-            self?.index(live: live, complete: complete)
-        }
-        work = item
-        queue.asyncAfter(
-            deadline: .now() + 1.5, execute: item)
-    }
-
     private func indexNow(live: [MemoItem],
                           complete: Bool,
                           completion: @escaping () -> Void) {
@@ -530,25 +542,6 @@ final class SpotlightIndexer: NSObject,
         }
     }
 
-    /// 愈合重索引（线 CM）：账本失效后以最新快
-    /// 照整集补供——迟到清理抹掉条目时账本若仍
-    /// 认已索引，差分恒零、愈合空转（198 真机
-    /// 实证）。失效即全量 changed，补供不依赖
-    /// 清理是否晚到。
-    private func healIndex() {
-        queue.async { [weak self] in
-            guard let self else { return }
-            self.loadLedgerLocked()
-            self.indexed.removeAll()
-            self.persistLedgerLocked()
-            DiagLog.shared.log(.info,
-                "SYS27 spotlight heal "
-                + "round=\(self.healRounds) "
-                + "src=sys27")
-            self.index(live: self.lastLive,
-                       complete: self.lastComplete)
-        }
-    }
 
     /// 重置收尾（线 CK 单飞/CM 先行失效）：账本
     /// 已于重置开始失效，放行暂存的最新索引快
@@ -574,7 +567,7 @@ final class SpotlightIndexer: NSObject,
         }
     }
 
-    private func index(live: [MemoItem],
+    func index(live: [MemoItem],
                        complete: Bool,
                        completions: [() -> Void] = []) {
         installDelegateLocked()
@@ -716,12 +709,24 @@ final class SpotlightIndexer: NSObject,
                 }
                 self.persistLedgerLocked()
                 if failure == nil, complete {
-                    self.selfQuery(live: live)
-                    // 系统枚举回执（线 CO）：索引成
-                    // 功后向系统索取持有集对账，与自
-                    // 查探针分账——探针认查询命中、枚
-                    // 举认系统持有集。
+                    // 系统枚举回执（线 CO 立、线 CP
+                    // 升验收面）：索引成功后向系统索
+                    // 取持有集对账——验收判据认系统
+                    // 回执（sysenum missing=0），自
+                    // 查探针退出每轮自动触发（线 CP
+                    // 用户裁定③⑤）。
                     self.systemEnumeration(round: 1)
+                    // 冷启探针单次（线 CP）：首轮索
+                    // 引成功后跑一次三探针留诊断基
+                    // 线，其后探针只认诊断页手动触
+                    // 发，编辑期日志不再穿插探针行。
+                    if !self.coldProbeDone {
+                        self.coldProbeDone = true
+                        DiagLog.shared.log(.info,
+                            "SYS27 spotlight "
+                            + "probe-cold src=sys27")
+                        self.selfQuery(live: live)
+                    }
                 }
                 completions.forEach { $0() }
             }
@@ -759,7 +764,7 @@ final class SpotlightIndexer: NSObject,
         return "f0=\(first.id)|\(first.title ?? "-")"
     }
 
-    private func selfQuery(live: [MemoItem]) {
+    func selfQuery(live: [MemoItem]) {
         guard let probe = live
             .filter({ !$0.systemTitle.isEmpty })
             .max(by: {
@@ -793,24 +798,16 @@ final class SpotlightIndexer: NSObject,
                 + Self.probeFound0(found) + " "
                 + "err=\(String(describing: e)) "
                 + "src=sys27")
-            // 账本真值自愈（线 CM）：账本认已索引
-            // 而索引查无探针篇即账本与索引分叉
-            // （迟到清理抹除/系统丢索引），失效账
-            // 本整集补供，有界三轮；命中清零轮次。
-            // 探针是真值、账本只是差分缓存，分叉
-            // 不靠下一轮编辑自然收敛。
-            self?.queue.async { [weak self] in
-                guard let self else { return }
-                if hit {
-                    self.healRounds = 0
-                } else if self.healRounds < 3 {
-                    self.healRounds += 1
-                    self.healIndex()
-                } else {
-                    DiagLog.shared.log(.warn,
-                        "SYS27 spotlight heal "
-                        + "exhausted src=sys27")
-                }
+            // 账本真值自愈（线 CM 立、线 CP 改判
+            // 据）：探针查无探针篇即诊断发现账本
+            // 与索引分叉（迟到清理抹除/系统丢索
+            // 引），经分叉自愈单点失效整集补供；
+            // 收敛清零认 sysenum 系统回执（线
+            // CP），探针命中不再清零轮次、不再承
+            // 载验收语义。
+            if !hit {
+                self?.healIfLedgerDiverged(
+                    source: "probe")
             }
         }
         query.start()

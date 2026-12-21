@@ -156,6 +156,7 @@
   "diag.store_cold": "Cold Start",
   "diag.clear_cache": "Clear Cache",
   "diag.verify_store": "Verify Library",
+  "diag.spotlight_probe": "Search Check",
   "diag.enter_rescue": "Enter Rescue Mode",
   "edit.copy": "Copy",
   "edit.cut": "Cut",
