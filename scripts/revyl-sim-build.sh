@@ -92,6 +92,7 @@ final class SpotlightIndexer {
     static let shared = SpotlightIndexer()
     func scheduleIndex(memos: [MemoItem]) {}
     func reconcileFull(memos: [MemoItem]) {}
+    func resupplyEntities(ids: [String]?) async {}
 }
 STUB
 FRONTEND="$(xcrun --find swiftc | sed 's|/swiftc$|/swift-frontend|')"
