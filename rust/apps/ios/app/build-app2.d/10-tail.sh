@@ -40,7 +40,7 @@ export PATH=$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin:$HOME/tools
   "$OUT/gesture_hint.o" "$OUT/editor_inline.o" "$OUT/editor_inline_highlight.o" "$OUT/editor_runmap.o" "$OUT/editor_runview.o" "$OUT/editor_runcoord.o" "$OUT/editor_runpaste.o" "$OUT/editor_runspan.o" "$OUT/editor_runkeys.o" "$OUT/editor_runlayout.o" "$OUT/editor_runlayoutfill.o" "$OUT/editor_runsig.o" "$OUT/editor_rundecor.o" "$OUT/editor_runrow.o" \
   "$OUT/video.o" \
   "$OUT/imgpage.o" \
-  "$OUT/diag.o" "$OUT/ios27.o" "$OUT/spotlight.o" \
+  "$OUT/diag.o" "$OUT/ios27.o" "$OUT/spotlight.o" "$OUT/spotlightscene.o" \
   "$OUT/diagcoverage.o" \
   "$OUT/diagview.o" \
   "$OUT/marks.o" \
@@ -128,7 +128,7 @@ cat > "$APP/Info.plist" <<'PLIST'
   <key>CFBundleName</key><string>Moment</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>1.4.7</string>
-  <key>CFBundleVersion</key><string>198</string>
+  <key>CFBundleVersion</key><string>199</string>
   <key>MinimumOSVersion</key><string>17.0</string>
   <key>UIDeviceFamily</key><array><integer>1</integer><integer>2</integer></array>
   <key>UISupportedInterfaceOrientations~ipad</key><array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>
@@ -351,7 +351,7 @@ struct ListView {
     func createAndOpen() {}
 }
 // SpotlightIndexer 单编桩（线 CJ 拆分后真身在
-// MomentSpotlight.swift，抽取面只补签名）。
+// MomentSpotlight.swift" "$HERE/MomentSpotlightScene.swift，抽取面只补签名）。
 final class SpotlightIndexer {
     static let shared = SpotlightIndexer()
     func scheduleIndex(memos: [MemoItem]) {}

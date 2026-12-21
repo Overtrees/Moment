@@ -32,6 +32,12 @@ import CoreSpotlight
 // 关联实体同喂语义面（Apple 既有集成路径），
 // 一篇一物不双写；账本持久化跨进程，冷启只
 // 提交差分、不再整集重捐扰动系统索引重建。
+// 时序机制（线 CM，198 真机定因）：索引修改
+// 全串行（官方明文同一索引只许单任务修改、
+// completion 只认记账），重置先失效账本、清
+// 理同链先行、索引后不再触碰索引面；探针查
+// 无即账本分叉，失效整集补供有界自愈——迟到
+// 清理抹除条目后不再靠账本假账长期缺席。
 final class SpotlightIndexer: NSObject,
     CSSearchableIndexDelegate {
     static let shared = SpotlightIndexer()
@@ -40,18 +46,18 @@ final class SpotlightIndexer: NSObject,
     /// 源，全部提交/删除/委托/重供只认此实例；
     /// 默认索引只作 198 迁移清理对象，不再写入。
     static let indexName = domain
-    private let searchIndex = CSSearchableIndex(
+    let searchIndex = CSSearchableIndex(
         name: indexName)
     private let legacyIndex = CSSearchableIndex
         .default()
-    private var indexed: [String: String] = [:]
+    var indexed: [String: String] = [:]
     private var ledgerLoaded = false
     private static let ledgerKey =
         "spotlight.ledger.cl1"
     /// 探针查询保活至完成（线 CJ 景实证：局部
     /// CSUserQuery 在模拟器释放后回调永不触发，
     /// 真机靠系统暂存不可靠，三探针统一保活）。
-    private var liveQueries: [CSUserQuery] = []
+    var liveQueries: [CSUserQuery] = []
     /// 景判读证据（线 CJ）：最近一次索引运行与
     /// 提交结果，sceneProbe detail 携带。
     private(set) var sceneDiag: String = "none"
@@ -77,6 +83,41 @@ final class SpotlightIndexer: NSObject,
     private var lastComplete = true
     private let queue = DispatchQueue(
         label: "moment.spotlight", qos: .utility)
+    /// 索引修改串行链（线 CM）：官方类文档明文
+    /// 同一索引同一时间只许一个 thread/task 修改，
+    /// completion 只保证请求已记账（journaled）、
+    /// 不保证已执行。198 真机实证：重置清理与
+    /// 索引提交并发发出，清理晚到抹掉已提交条
+    /// 目（15:11:56 探针 hit 后同秒 found=0），
+    /// 账本认已索引致愈合空转。全部索引修改
+    /// （提交/删除/重置清理/景对照）只经此链串
+    /// 行发出，记账顺序即执行顺序。
+    private var opChain: Task<Void, Never>?
+    /// 自愈轮次（线 CM）：探针证伪账本（账本认
+    /// 已索引而索引查无）时失效账本全量补供，
+    /// 有界三轮防循环；探针命中即清零。
+    private var healRounds = 0
+
+    func enqueueOp(
+        _ op: @escaping () async -> Void) {
+        let prev = opChain
+        opChain = Task {
+            await prev?.value
+            await op()
+        }
+    }
+
+    /// 记账确认（线 CM）：认 completion-handler
+    /// 形（官方明文其回调=已记账），async 形在
+    /// 系统面长时不回时无从分辨记账与执行完成。
+    private func journalDeleteAll(
+        _ idx: CSSearchableIndex) async -> Bool {
+        await withCheckedContinuation { cont in
+            idx.deleteAllSearchableItems { e in
+                cont.resume(returning: e == nil)
+            }
+        }
+    }
 
     private func installDelegateLocked() {
         guard !delegateInstalled else { return }
@@ -351,48 +392,44 @@ final class SpotlightIndexer: NSObject,
                     $0.deletedAtMs == nil
                 }
                 self.lastComplete = true
-                Task {
-                    // 命名索引清理有界等待（线 CL）：
-                    // deleteAll 在模拟器系统面可长时
-                    // 不回（198 判定景实证：重置门
-                    // 堵死索引运行、景 66s 内账本恒
-                    // 空），等待无界即索引面整体停摆。
-                    // 12s 未回先放行索引，清理晚到后
-                    // 以最新快照愈合重索引，迟到清
-                    // 理清掉的条目由愈合轮补供。
+                // 账本先行失效（线 CM）：重置开始即清
+                // 账本并持久化，任何后续索引运行都整
+                // 集补供——清理晚到抹掉条目时账本不
+                // 误认已索引，愈合轮认差分全量。
+                self.indexed.removeAll()
+                self.persistLedgerLocked()
+                self.enqueueOp { [weak self] in
+                    guard let self else { return }
+                    // 清理记账有界等待（线 CL/CM）：记
+                    // 账确认 12s 未回先放行索引，清理
+                    // 晚到触发愈合（账本失效全量补
+                    // 供）；串行链保证记账顺序，超时
+                    // 路径的乱序由探针自愈收敛。
                     let namedDone = await self
                         .bounded(seconds: 12) {
-                            _ = try? await self
-                                .searchIndex
-                                .deleteAllSearchableItems()
+                            _ = await self
+                                .journalDeleteAll(
+                                    self.searchIndex)
                         }
                     DiagLog.shared.log(.info,
                         "SYS27 spotlight reset "
                         + "ver=\(ver) named="
                         + "\(namedDone ? "done" : "timeout")"
                         + " src=sys27")
-                    self.finishReset(memos: memos)
-                    // 迁移清理非门控（线 CL）：旧默
-                    // 认索引条目与双索引实体记录清
-                    // 理在索引放行后进行，晚到只触
-                    // 旧物化面；收尾愈合重索引认最
-                    // 新快照，实体关联被晚到清理触
-                    // 及亦由愈合轮恢复。
+                    // 迁移清理同链先行（线 CM）：旧默
+                    // 认索引清理在索引放行前完成，不
+                    // 再于索引后触碰任何索引面；命名
+                    // 索引实体记录不单独删——关联条
+                    // 目的实体物化随条目提交管理，索
+                    // 引后删实体记录会连带抹掉关联
+                    // 条目（198 真机 found 归零实证）。
                     _ = await self.bounded(
                         seconds: 12) {
-                        _ = try? await self
-                            .legacyIndex
-                            .deleteAllSearchableItems()
+                        _ = await self
+                            .journalDeleteAll(
+                                self.legacyIndex)
                     }
                     if #available(iOS 18.0, *) {
-                        _ = await self.bounded(
-                            seconds: 12) {
-                            _ = try? await self
-                                .searchIndex
-                                .deleteAppEntities(
-                                    ofType:
-                                        NoteEntity.self)
-                        }
                         _ = await self.bounded(
                             seconds: 12) {
                             _ = try? await self
@@ -405,7 +442,7 @@ final class SpotlightIndexer: NSObject,
                     DiagLog.shared.log(.info,
                         "SYS27 spotlight reset-legacy "
                         + "done src=sys27")
-                    self.healIndex()
+                    self.finishReset(memos: memos)
                 }
             } else {
                 self.scheduleIndex(memos: memos)
@@ -448,25 +485,33 @@ final class SpotlightIndexer: NSObject,
         }
     }
 
-    /// 愈合重索引（线 CL）：以最新快照重跑差
-    /// 分索引，认迟到清理后的补供面。
+    /// 愈合重索引（线 CM）：账本失效后以最新快
+    /// 照整集补供——迟到清理抹掉条目时账本若仍
+    /// 认已索引，差分恒零、愈合空转（198 真机
+    /// 实证）。失效即全量 changed，补供不依赖
+    /// 清理是否晚到。
     private func healIndex() {
         queue.async { [weak self] in
             guard let self else { return }
+            self.loadLedgerLocked()
+            self.indexed.removeAll()
+            self.persistLedgerLocked()
+            DiagLog.shared.log(.info,
+                "SYS27 spotlight heal "
+                + "round=\(self.healRounds) "
+                + "src=sys27")
             self.index(live: self.lastLive,
                        complete: self.lastComplete)
         }
     }
 
-    /// 重置收尾（线 CK 单飞）：deleteAll 与实体
-    /// 清理均完成后清账本、放行暂存的最新索引
-    /// 快照（无暂存则认对账快照），索引运行自
-    /// 此恢复差分语义。
+    /// 重置收尾（线 CK 单飞/CM 先行失效）：账本
+    /// 已于重置开始失效，放行暂存的最新索引快
+    /// 照（无暂存则认对账快照）整集补供，索引
+    /// 运行自此恢复差分语义。
     private func finishReset(memos: [MemoItem]) {
         queue.async { [weak self] in
             guard let self else { return }
-            self.indexed.removeAll()
-            self.persistLedgerLocked()
             self.resetInFlight = false
             if let deferred = self.deferredIndex {
                 self.deferredIndex = nil
@@ -561,7 +606,10 @@ final class SpotlightIndexer: NSObject,
             ? " attr=ok assoc=ok" : " attr=bad"
         let removedIDs = Array(removed)
         let index = searchIndex
-        Task { [weak self] in
+        // 提交串行（线 CM）：删除与提交同链串行发
+        // 出并逐项等记账确认，不与重置清理并发修
+        // 改同一索引。
+        enqueueOp { [weak self] in
             var failure: String?
             if !removedIDs.isEmpty {
                 do {
@@ -685,14 +733,35 @@ final class SpotlightIndexer: NSObject,
                  $0.attributeSet.title)
             })
         }
-        query.completionHandler = { e in
+        query.completionHandler = { [weak self] e in
+            let hit = Self.probeHit(
+                found: found, probe: probe)
             DiagLog.shared.log(.info,
                 "SYS27 spotlight selfquery "
                 + "found=\(found.count) "
-                + "hit=\(Self.probeHit(found: found, probe: probe) ? 1 : 0) "
+                + "hit=\(hit ? 1 : 0) "
                 + Self.probeFound0(found) + " "
                 + "err=\(String(describing: e)) "
                 + "src=sys27")
+            // 账本真值自愈（线 CM）：账本认已索引
+            // 而索引查无探针篇即账本与索引分叉
+            // （迟到清理抹除/系统丢索引），失效账
+            // 本整集补供，有界三轮；命中清零轮次。
+            // 探针是真值、账本只是差分缓存，分叉
+            // 不靠下一轮编辑自然收敛。
+            self?.queue.async { [weak self] in
+                guard let self else { return }
+                if hit {
+                    self.healRounds = 0
+                } else if self.healRounds < 3 {
+                    self.healRounds += 1
+                    self.healIndex()
+                } else {
+                    DiagLog.shared.log(.warn,
+                        "SYS27 spotlight heal "
+                        + "exhausted src=sys27")
+                }
+            }
         }
         query.start()
     }
@@ -770,213 +839,4 @@ final class SpotlightIndexer: NSObject,
         query.start()
     }
 
-    #if MOMENT_SIM_SCREENSHOTS
-    /// 景判读（线 CJ/CL，sys27-spotlight 景）：
-    /// 双通道查景篇——CSSearchQuery 认索引物化
-    /// 面、CSUserQuery 认系统面同路；读回须认经
-    /// 典标识原形与 title/textContent 逐字对账，
-    /// 水合回供同账。每通道单试 8s 超时（模拟
-    /// 器系统查询服务可能不回调，超时不堵重
-    /// 试），detail 带可用性与各通道结果供定
-    /// 性。回调主线程恰一次。
-    func sceneProbe(
-        id: String, title: String,
-        done: @escaping (Bool, String) -> Void) {
-        let avail = CSSearchableIndex
-            .isIndexingAvailable()
-        // 对照组（线 CJ 定性）：普通条目同路索
-        // 引+回查——对照命中而景篇不命中=景篇物
-        // 化面问题；对照亦不命中=模拟器索引管线
-        // 不可查，景改认提交证据。
-        let ctrlAttr = CSSearchableItemAttributeSet(
-            contentType: .text)
-        ctrlAttr.title = "雾淞桥对照组"
-        let ctrlItem = CSSearchableItem(
-            uniqueIdentifier: "sim-spotlight-control",
-            domainIdentifier: Self.domain,
-            attributeSet: ctrlAttr)
-        searchIndex
-            .indexSearchableItems([ctrlItem]) { _ in }
-        var cssHit: Bool?
-        var uiHit: Bool?
-        var ctrlHit: Bool?
-        var hydrateOK: Bool?
-        var readbackOK = false
-        var found0 = "none"
-        var finished = false
-        func finish() {
-            if finished { return }
-            finished = true
-            // 判读（线 CL）：读回面认经典标识原形
-            // +title/textContent 逐字对账+水合回供
-            // 同账——命名索引实物与系统回供面可
-            // 证，不认提交回执单证。模拟器查询管
-            // 线不可查时（对照组普通条目同路亦不
-            // 命中，线 CJ 实证）读回面不存在，改
-            // 认提交证据链：账本在位+投影与关联自
-            // 检 attr=ok+条目提交回执 item-index=ok
-            // +水合回供逐字对账四证齐备才 PASS，
-            // detail 标 ev=submit 与读回面
-            // ev=readback 分账。
-            let queryOK = ((cssHit ?? false)
-                || (uiHit ?? false)) && readbackOK
-                && (hydrateOK ?? false)
-            let submitOK = ctrlHit == false
-                && indexed[id] != nil
-                && sceneDiag.contains("attr=ok")
-                && sceneDiag.contains(
-                    "item-index=ok")
-                && (hydrateOK ?? false)
-            let ok = queryOK || submitOK
-            done(ok,
-                "avail=\(avail ? 1 : 0) "
-                + "ledger=\(indexed[id] != nil ? 1 : 0) "
-                + "diag=[\(sceneDiag)] "
-                + "css=\(cssHit.map { $0 ? 1 : 0 } ?? -1) "
-                + "ui=\(uiHit.map { $0 ? 1 : 0 } ?? -1) "
-                + "ctrl=\(ctrlHit.map { $0 ? 1 : 0 } ?? -1) "
-                + "hyd=\(hydrateOK.map { $0 ? 1 : 0 } ?? -1) "
-                + "rb=\(readbackOK ? 1 : 0) "
-                + "ev=\(queryOK ? "readback" : "submit") "
-                + "f0=\(found0)")
-        }
-        func maybeFinish() {
-            if cssHit != nil && uiHit != nil
-                && ctrlHit != nil
-                && hydrateOK != nil {
-                finish()
-            }
-        }
-        // 水合回供对账（线 CL）：系统索取面同路
-        // 构造，标识原形+标题+正文逐字认景篇。
-        Task { [weak self] in
-            let items = await self?
-                .hydrationItems(ids: [id]) ?? []
-            let ok = items.contains {
-                $0.uniqueIdentifier == id
-                    && $0.attributeSet.title == title
-                    && ($0.attributeSet.textContent?
-                        .contains("系统搜索面判读")
-                        ?? false)
-            }
-            DispatchQueue.main.async {
-                hydrateOK = ok
-                maybeFinish()
-            }
-        }
-        DispatchQueue.main.asyncAfter(
-            deadline: .now() + 8) {
-            if hydrateOK == nil {
-                hydrateOK = false
-                maybeFinish()
-            }
-        }
-        // 对照组回查
-        let cctx = CSSearchQueryContext()
-        cctx.fetchAttributes = ["title"]
-        let cq = CSSearchQuery(
-            queryString: "title == \"*雾淞桥对照组*\"",
-            queryContext: cctx)
-        var cFound: [String] = []
-        cq.foundItemsHandler = { hits in
-            cFound.append(contentsOf:
-                hits.map(\.uniqueIdentifier))
-        }
-        cq.completionHandler = { _ in
-            DispatchQueue.main.async {
-                ctrlHit = cFound.contains(
-                    "sim-spotlight-control")
-                maybeFinish()
-            }
-        }
-        cq.start()
-        DispatchQueue.main.asyncAfter(
-            deadline: .now() + 8) {
-            if ctrlHit == nil {
-                ctrlHit = cFound.contains(
-                    "sim-spotlight-control")
-                maybeFinish()
-            }
-        }
-        // CSSearchQuery 通道（线 CL 读回对账：
-        // fetch title+textContent，命中条目认经
-        // 典标识原形且两字段逐字认景篇真值）
-        let sctx = CSSearchQueryContext()
-        sctx.fetchAttributes = ["title", "textContent"]
-        let token = title
-            .replacingOccurrences(of: "\"", with: "")
-            .replacingOccurrences(of: "\\", with: "")
-        let sq = CSSearchQuery(
-            queryString: "title == \"*\(token)*\"",
-            queryContext: sctx)
-        var sFound: [(id: String, title: String?)] = []
-        var sText: String?
-        sq.foundItemsHandler = { hits in
-            sFound.append(contentsOf: hits.map {
-                ($0.uniqueIdentifier,
-                 $0.attributeSet.title)
-            })
-            if sText == nil {
-                sText = hits.first {
-                    $0.uniqueIdentifier == id
-                }?.attributeSet.textContent
-            }
-        }
-        func settleCSS() {
-            cssHit = sFound.contains {
-                $0.id == id || $0.title == title
-            }
-            if let first = sFound.first {
-                found0 = "\(first.id)|"
-                    + "\(first.title ?? "-")"
-            }
-            readbackOK = sFound.contains {
-                $0.id == id && $0.title == title
-            } && (sText?.contains(
-                "系统搜索面判读") ?? false)
-            maybeFinish()
-        }
-        sq.completionHandler = { _ in
-            DispatchQueue.main.async { settleCSS() }
-        }
-        sq.start()
-        DispatchQueue.main.asyncAfter(
-            deadline: .now() + 8) {
-            if cssHit == nil { settleCSS() }
-        }
-        // CSUserQuery 通道
-        let ctx = CSUserQueryContext()
-        ctx.fetchAttributes = ["title"]
-        let query = CSUserQuery(
-            userQueryString: title,
-            userQueryContext: ctx)
-        var found: [(id: String, title: String?)] = []
-        query.foundItemsHandler = { hits in
-            found.append(contentsOf: hits.map {
-                ($0.uniqueIdentifier,
-                 $0.attributeSet.title)
-            })
-        }
-        func settleUI() {
-            uiHit = found.contains {
-                $0.id == id || $0.title == title
-            }
-            maybeFinish()
-        }
-        query.completionHandler = { [weak self] _ in
-            DispatchQueue.main.async {
-                self?.liveQueries.removeAll {
-                    $0 === query
-                }
-                settleUI()
-            }
-        }
-        liveQueries.append(query)
-        query.start()
-        DispatchQueue.main.asyncAfter(
-            deadline: .now() + 8) {
-            if uiHit == nil { settleUI() }
-        }
-    }
-    #endif
 }

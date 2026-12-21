@@ -967,7 +967,8 @@ enum DiagCoverage {
             DiagCoverageEntry(
             module: "ios27",
             files: ["MomentIOS27.swift",
-                    "MomentSpotlight.swift"],
+                    "MomentSpotlight.swift",
+                    "MomentSpotlightScene.swift"],
             surfaces: [], probes: [],
             anchors: ["SYS27 bridge registered",
                       "SYS27 request queued",

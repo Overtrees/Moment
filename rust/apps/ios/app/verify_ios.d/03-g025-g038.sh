@@ -1999,6 +1999,25 @@ if census @f MomentSpotlight.swift \
 else
   bad "B34-15 Spotlight 命名索引与回供面漂移"
 fi
+# B34-16 Spotlight 时序串行与账本自愈（线 CM，
+# 198 真机定因：清理晚到抹除已提交条目、账本
+# 认已索引致愈合空转；官方明文同一索引只许
+# 单任务修改、completion 只认记账）：①索引修
+# 改全经串行链 enqueueOp（提交/重置/景对照无
+# 散点直调）；②命名索引实体记录不单独删（索
+# 引后删实体连带抹除关联条目）；③重置先失效
+# 账本、愈合失效整集补供；④探针查无触发有
+# 界自愈（healRounds）。
+if census @f MomentSpotlight.swift \
+   'enqueueOp' P \
+   'journalDeleteAll' P \
+   'healRounds' P \
+   'spotlight heal' P \
+   'deleteAppEntities' =2; then
+  ok "B34-16 Spotlight 时序串行与账本自愈齐备"
+else
+  bad "B34-16 Spotlight 时序串行与账本自愈漂移"
+fi
 
 echo "[35] MD 预览缓存失效单点（定案 fix_md_cache_stale.md）"
 # MD35-1 失效单点：invalidateMdCache 定义恰一处，且函数体内清树与复位 done 两写齐备（同点作废，
