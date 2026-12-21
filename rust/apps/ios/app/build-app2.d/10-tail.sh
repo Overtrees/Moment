@@ -350,6 +350,13 @@ struct ListView {
     func openMemo(_ memo: MemoItem) {}
     func createAndOpen() {}
 }
+// SpotlightIndexer 单编桩（线 CJ 拆分后真身在
+// MomentSpotlight.swift，抽取面只补签名）。
+final class SpotlightIndexer {
+    static let shared = SpotlightIndexer()
+    func scheduleIndex(memos: [MemoItem]) {}
+    func reconcileFull(memos: [MemoItem]) {}
+}
 STUB
 $TC/usr/bin/swift-frontend -frontend -c \
   "$OUT/constvalues/stubs.swift" \
