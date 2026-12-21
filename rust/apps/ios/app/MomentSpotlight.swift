@@ -34,6 +34,9 @@ final class SpotlightIndexer: NSObject,
     /// CSUserQuery 在模拟器释放后回调永不触发，
     /// 真机靠系统暂存不可靠，三探针统一保活）。
     private var liveQueries: [CSUserQuery] = []
+    /// 景判读证据（线 CJ）：最近一次索引运行与
+    /// 实体提交结果，sceneProbe detail 携带。
+    private(set) var sceneDiag: String = "none"
     private var work: DispatchWorkItem?
     private var delegateInstalled = false
     private let queue = DispatchQueue(
@@ -206,6 +209,9 @@ final class SpotlightIndexer: NSObject,
         } else {
             for (k, v) in next { indexed[k] = v }
         }
+        sceneDiag = "run live=\(live.count) "
+            + "changed=\(changedMemos.count) "
+            + "removed=\(removed.count)"
         DiagLog.shared.log(.info,
             "SYS27 spotlight index-run "
             + "live=\(live.count) "
@@ -261,6 +267,8 @@ final class SpotlightIndexer: NSObject,
                     do {
                         try await center
                             .indexAppEntities(entities)
+                        self?.sceneDiag +=
+                            " entity-index=ok"
                         DiagLog.shared.log(.info,
                             "SYS27 spotlight entity-index "
                             + "n=\(entities.count) "
@@ -269,6 +277,9 @@ final class SpotlightIndexer: NSObject,
                             self?.selfQuery(live: live)
                         }
                     } catch {
+                        self?.sceneDiag +=
+                            " entity-index=err:"
+                            + "\(error)"
                         DiagLog.shared.log(.warn,
                             "SYS27 spotlight entity-index "
                             + "n=\(entities.count) "
@@ -470,6 +481,8 @@ final class SpotlightIndexer: NSObject,
                 || (uiHit ?? false)
             done(ok,
                 "avail=\(avail ? 1 : 0) "
+                + "ledger=\(indexed[id] != nil ? 1 : 0) "
+                + "diag=[\(sceneDiag)] "
                 + "css=\(cssHit.map { $0 ? 1 : 0 } ?? -1) "
                 + "ui=\(uiHit.map { $0 ? 1 : 0 } ?? -1)")
         }
@@ -485,7 +498,7 @@ final class SpotlightIndexer: NSObject,
             .replacingOccurrences(of: "\"", with: "")
             .replacingOccurrences(of: "\\", with: "")
         let sq = CSSearchQuery(
-            queryString: "title == \"\(token)\"cdw",
+            queryString: "title == \"*\(token)*\"",
             queryContext: sctx)
         var sFound: [String] = []
         sq.foundItemsHandler = { hits in
