@@ -448,12 +448,65 @@ final class SpotlightIndexer: NSObject,
     }
 
     #if MOMENT_SIM_SCREENSHOTS
-    /// 景判读（线 CJ，sys27-spotlight 景）：用
-    /// 户查询命中景篇（实体链唯一提交，命中即
-    /// 物化），回调主线程。
+    /// 景判读（线 CJ，sys27-spotlight 景）：双
+    /// 通道查景篇——CSSearchQuery 认 app 索引物
+    /// 化面、CSUserQuery 认系统面同路；任一命中
+    /// 即实体已物化进索引（实体链唯一提交）。每
+    /// 通道单试 8s 超时（模拟器系统查询服务可
+    /// 能不回调，超时不堵重试），detail 带可用
+    /// 性与双通道结果供定性。回调主线程恰一次。
     func sceneProbe(
         id: String, title: String,
         done: @escaping (Bool, String) -> Void) {
+        let avail = CSSearchableIndex
+            .isIndexingAvailable()
+        var cssHit: Bool?
+        var uiHit: Bool?
+        var finished = false
+        func finish() {
+            if finished { return }
+            finished = true
+            let ok = (cssHit ?? false)
+                || (uiHit ?? false)
+            done(ok,
+                "avail=\(avail ? 1 : 0) "
+                + "css=\(cssHit.map { $0 ? 1 : 0 } ?? -1) "
+                + "ui=\(uiHit.map { $0 ? 1 : 0 } ?? -1)")
+        }
+        func maybeFinish() {
+            if cssHit != nil && uiHit != nil {
+                finish()
+            }
+        }
+        // CSSearchQuery 通道
+        let sctx = CSSearchQueryContext()
+        sctx.fetchAttributes = ["title"]
+        let token = title
+            .replacingOccurrences(of: "\"", with: "")
+            .replacingOccurrences(of: "\\", with: "")
+        let sq = CSSearchQuery(
+            queryString: "title == \"\(token)\"cdw",
+            queryContext: sctx)
+        var sFound: [String] = []
+        sq.foundItemsHandler = { hits in
+            sFound.append(contentsOf:
+                hits.map(\.uniqueIdentifier))
+        }
+        sq.completionHandler = { _ in
+            DispatchQueue.main.async {
+                cssHit = sFound.contains(id)
+                maybeFinish()
+            }
+        }
+        sq.start()
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 8) {
+            if cssHit == nil {
+                cssHit = sFound.contains(id)
+                maybeFinish()
+            }
+        }
+        // CSUserQuery 通道
         let ctx = CSUserQueryContext()
         ctx.fetchAttributes = ["title"]
         let query = CSUserQuery(
@@ -464,20 +517,24 @@ final class SpotlightIndexer: NSObject,
             found.append(contentsOf:
                 hits.map(\.uniqueIdentifier))
         }
-        query.completionHandler = { [weak self] e in
-            let hit = found.contains(id)
+        query.completionHandler = { [weak self] _ in
             DispatchQueue.main.async {
                 self?.liveQueries.removeAll {
                     $0 === query
                 }
-                done(hit,
-                    "entity=\(hit ? 1 : 0) "
-                    + "ui=\(hit ? 1 : 0) "
-                    + "err=\(String(describing: e))")
+                uiHit = found.contains(id)
+                maybeFinish()
             }
         }
         liveQueries.append(query)
         query.start()
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 8) {
+            if uiHit == nil {
+                uiHit = found.contains(id)
+                maybeFinish()
+            }
+        }
     }
     #endif
 }

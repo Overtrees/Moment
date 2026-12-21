@@ -205,7 +205,7 @@ extension ListView {
         }
         attempt(12)
         DispatchQueue.main.asyncAfter(
-            deadline: .now() + 90) {
+            deadline: .now() + 240) {
             finish(false, "probe-timeout")
         }
     }
