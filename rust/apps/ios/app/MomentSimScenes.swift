@@ -170,26 +170,44 @@ extension ListView {
                         + "正文，用于系统搜索面判读。"]],
             ])]), at: 0)
         library.touchMemos()
+        var finished = false
+        func finish(_ ok: Bool, _ detail: String) {
+            if finished { return }
+            finished = true
+            DiagLog.shared.log(.info,
+                "spotlight-scene "
+                + (ok ? "PASS " : "FAIL ") + detail)
+            let d = FileManager.default.urls(
+                for: .documentDirectory,
+                in: .userDomainMask)[0]
+            let body = (ok ? "spotlight-scene PASS "
+                : "spotlight-scene FAIL ")
+                + detail + "\nDONE\n"
+            try? body.write(
+                to: d.appendingPathComponent(
+                    "audit-md-sys27-spotlight.txt"),
+                atomically: true, encoding: .utf8)
+        }
         func attempt(_ left: Int) {
             DispatchQueue.main.asyncAfter(
                 deadline: .now() + 2) {
                 SpotlightIndexer.shared.sceneProbe(
                     id: id, title: title) { ok, detail in
                     if ok {
-                        DiagLog.shared.log(.info,
-                            "spotlight-scene PASS "
-                            + detail)
+                        finish(true, detail)
                     } else if left > 1 {
                         attempt(left - 1)
                     } else {
-                        DiagLog.shared.log(.info,
-                            "spotlight-scene FAIL "
-                            + detail)
+                        finish(false, detail)
                     }
                 }
             }
         }
         attempt(12)
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 90) {
+            finish(false, "probe-timeout")
+        }
     }
 
     /// 首页满笔记场景：内存注入 18 篇今日文本笔记
