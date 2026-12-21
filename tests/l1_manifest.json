@@ -126,7 +126,8 @@
    "probe_first_line_mix",
    "probe_slash_head_mix",
    "probe_web_inline_click",
-   "probe_import_home_settle"
+   "probe_import_home_settle",
+   "probe_wide_axis"
   ],
   "baseline": [
    "probe_char_slash_items"
@@ -1642,6 +1643,16 @@
   {
    "name": "probe_import_home_settle",
    "file": "tests/probe_import_home_settle.mjs",
+   "level": "L2",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_wide_axis",
+   "file": "tests/probe_wide_axis.mjs",
    "level": "L2",
    "tier": "nightly",
    "live": true,

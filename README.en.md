@@ -108,23 +108,23 @@ $$
 
 **Home**
 
-![Web Home](./screenshots/web-home.jpg?v=20261220)
+![Web Home](./screenshots/web-home.jpg?v=20261221)
 
 **Settings**
 
-![Web Settings](./screenshots/web-settings.jpg?v=20261220)
+![Web Settings](./screenshots/web-settings.jpg?v=20261221)
 
 **Gesture Preview**
 
-![Web Gesture Preview](./screenshots/web-gestures.jpg?v=20261220)
+![Web Gesture Preview](./screenshots/web-gestures.jpg?v=20261221)
 
 **Music cards**
 
-![Web Music cards](./screenshots/web-music.jpg?v=20261220)
+![Web Music cards](./screenshots/web-music.jpg?v=20261221)
 
 **Editor — Balcony Garden Notes**
 
-![Web Editor — Balcony Garden Notes](./screenshots/web-editor-studio.jpg?v=20261220)
+![Web Editor — Balcony Garden Notes](./screenshots/web-editor-studio.jpg?v=20261221)
 
 </details>
 

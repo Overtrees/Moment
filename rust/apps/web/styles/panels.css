@@ -177,12 +177,11 @@
    同口径，用户机（安全区 59）内容顶 140。原裸值
    126px 的间隙随安全区漂移（用户机仅 14）就此退役。
    量测全表见 docs/reports/fix_web_frame_top_inset.md。 */
-.page-content { padding: calc(env(safe-area-inset-top) + 35px + var(--chrome-fab)) var(--page-padding-x) calc(40px + env(safe-area-inset-bottom)); max-width: var(--subpage-col); margin-inline: auto; }
-/* 宽列子页（回收/日志视窗/图片，fix_subpages_
-   bigscreen_web）：语义为列表/终端/整图，列宽走
-   --subpage-col-wide 档（880/1040），其余内容框
-   口径与 .page-content 单点同源、只换限宽令牌。 */
-.page-content-wide { max-width: var(--subpage-col-wide); }
+.page-content { padding: calc(env(safe-area-inset-top) + 35px + var(--chrome-fab)) var(--page-padding-x) calc(40px + env(safe-area-inset-bottom)); max-width: var(--grid-cap); margin-inline: auto; }
+/* 宽列子页（回收/日志视窗/图片）：线 CV 容器轴
+   与全子页同认 --grid-cap，旧宽列分档退役，本
+   类保留为语义标记、限宽与 .page-content 同值。 */
+.page-content-wide { max-width: var(--grid-cap); }
 }
 /* 图片页（2026-11-24 由浮层改独立页面）：根层 flex 列
    定高（页头 PageHead 为 fixed 浮动件、不占流内高
@@ -513,22 +512,21 @@
    页重载走正常可写加载。 */
 .storage-readonly-reload-btn { display: block; margin: 8px auto 0; padding: 6px 14px; border-radius: 999px; background: transparent; border: 1px solid var(--color-accent); color: var(--color-accent); font-size: var(--font-13); cursor: pointer; }
 .storage-readonly-reload-btn:active { opacity: 0.75; }
-/* 子页固定铬面与内容列同轴（fix_subpages_bigscreen_
-   web）：≥700 档返回钮左缘 = 列左缘 + 36（列内距
-   20 + 16，与手机档钮距卡缘关系同构），不再贴视
-   口边与居中列脱轴；宽列页（回收/图片/日志视窗）
-   按宽列同式。作用域以 .page-content 在场为子页
-   判据（编辑页/首页无此面、其 fab 恒走
-   --editor-top-inset-left 不受影响）；回收多选胶囊/
-   底部动作对、日志导出钮、子页 toast 同轴派生。
-   窄档无此段、逐值回落手机框（负对照）。本段置文件尾：覆盖式不遮蔽各面基规则的安全区首匹配锁。 */
-@media (min-width: 700px) {
-    body:has(.page-content) .editor-fab.left { left: max(calc((100vw - var(--subpage-col)) / 2 + 36px), env(safe-area-inset-left)); }
-    body .recycle-page .editor-fab.left, body .img-page .editor-fab.left, body .diag-log-page .editor-fab.left { left: max(calc((100vw - var(--subpage-col-wide)) / 2 + 36px), env(safe-area-inset-left)); }
-    .recycle-head-capsule { left: max(calc((100vw - var(--subpage-col-wide)) / 2 + 36px), env(safe-area-inset-left)); }
-    .recycle-actions { padding-inline: calc((100vw - var(--subpage-col-wide)) / 2 + 36px); }
-    .diag-export-btn { right: max(calc((100vw - var(--subpage-col-wide)) / 2 + 36px), env(safe-area-inset-right)); }
-    body:has(.page-content) .backup-toast { left: max(calc((100vw - var(--subpage-col)) / 2 + 20px), env(safe-area-inset-left)); right: max(calc((100vw - var(--subpage-col)) / 2 + 20px), env(safe-area-inset-right)); }
+/* 子页固定铬面与内容列同轴（线 CV）：≥600 档
+   返回钮左缘 = 容器左缘 + 36（列内距 24 + 12，
+   与首页页眉收轴同式），容器认 --grid-cap 单
+   轴（宽列页同轴，不再分档）；回收多选胶囊/
+   底部动作对、日志导出钮、子页 toast 同轴派
+   生。窄档无此段、逐值回落手机框（负对照）。
+   本段置文件尾：覆盖式不遮蔽各面基规则的安全
+   区首匹配锁。 */
+@media (min-width: 600px) {
+    body:has(.page-content) .editor-fab.left { left: max(calc((100vw - var(--grid-cap)) / 2 + 36px), env(safe-area-inset-left)); }
+    body .recycle-page .editor-fab.left, body .img-page .editor-fab.left, body .diag-log-page .editor-fab.left { left: max(calc((100vw - var(--grid-cap)) / 2 + 36px), env(safe-area-inset-left)); }
+    .recycle-head-capsule { left: max(calc((100vw - var(--grid-cap)) / 2 + 36px), env(safe-area-inset-left)); }
+    .recycle-actions { padding-inline: calc((100vw - var(--grid-cap)) / 2 + 36px); }
+    .diag-export-btn { right: max(calc((100vw - var(--grid-cap)) / 2 + 36px), env(safe-area-inset-right)); }
+    body:has(.page-content) .backup-toast { left: max(calc((100vw - var(--grid-cap)) / 2 + 20px), env(safe-area-inset-left)); right: max(calc((100vw - var(--grid-cap)) / 2 + 20px), env(safe-area-inset-right)); }
 }
 /* 横屏竖栏子页/编辑页头入栏（线 AD，2026-12-18 横屏
    全页面统一）：与首页竖栏同一媒体谓词（横屏+高≤560+
@@ -549,49 +547,48 @@
     .recycle-actions { padding-left: calc(16px + var(--rail-safe-left)); padding-right: calc(90px + var(--rail-safe-right)); }
     .diag-export-btn { right: calc(48px + var(--rail-safe-right) - var(--chrome-fab) / 2); top: calc(20px + var(--chrome-fab) + 14px); }
 }
-/* 子页内容双列（线 AH 改判，用户裁定 B）：双列
-   判定认内容可用宽 ≥2×202+槽距（与 iOS
-   SubpageTier.minColumnWidth 同值单源；202=
-   联系行上下叠后邮箱内在宽 159.7+卡垫上限
-   41.6，旧 290 横排下限随上下叠退役），容器
-   查询认 .page-content 内容盒宽（安全区/栏预
-   留/列钳已含在盒宽内）。设置首页分组独立双
-   栏（左外观/技巧/关于、右数据，槽距 28），
-   双列时联系行上下叠（标签上、邮箱下、完整
-   不截断）；回收条目/手势卡/语言卡独立卡双
-   列网格（槽距 20/20/16）；备份页左主操作/
-   右历史、诊断页左设置+当天/右历史双列（线
-   AI，用户 2026-12-19 实报遗漏补齐，槽距
-   28 与 iOS 同谓词同下限）；高级页 Web 仅
-   诊断一入口、天气表单顺序单列（内容特性）。
-   窄于阈值逐值单列。 */
+/* 子页内容多列（线 CV 整替，2026-12-21 用户实
+   报宽屏不协调）：列结构认卡宽下限单源派生，
+   容器查询认 .page-content 内容盒宽。表单分组
+   页（设置/备份/诊断）走平衡多列流（columns
+   按内容高自动平衡，分组 break-inside 不拆），
+   列数由列宽下限 --form-col-min 340 派生：
+   内容宽 ≥708 两列、≥1076 三列、≥1444 四列
+   （旧固定分组网格右列短、右下空洞退役）；
+   独立卡页（回收条目/手势/语言）网格认首页
+   卡宽下限 --card-min 260 auto-fill、槽距 14
+   与首页同值，列数随宽 2→5 连续（旧固定双列
+   卡宽 366/490 与首页 260–291 分叉退役）；双
+   列触发单阈值 548=2×260+28。窄于阈值逐值
+   单列（手机两档回归不变）。 */
 .page-content.cq { container-type: inline-size; }
-@container (min-width: 432px) {
-    .backup-groups, .diag-groups { display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; align-items: start; }
-    .backup-main, .backup-history, .diag-main, .diag-side { min-width: 0; }
-    .diag-side .page-gap { display: none; }
+@container (min-width: 708px) {
+    .set-groups, .backup-groups, .diag-groups { columns: 2; column-gap: var(--subpage-gap); }
+    .set-groups > *, .backup-groups > *, .diag-groups > * { break-inside: avoid; }
+    .set-groups .page-gap, .diag-side .page-gap { display: none; }
     .diag-history-head { padding-top: 4px; }
     .backup-history .backup-section-title { margin-top: 0; }
-    .set-groups { display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; align-items: start; }
-    .set-g-appearance { grid-column: 1; grid-row: 1; }
-    .set-g-data { grid-column: 2; grid-row: 1 / span 3; }
-    .set-g-tips { grid-column: 1; grid-row: 2; }
-    .set-g-about { grid-column: 1; grid-row: 3; }
-    .set-groups .page-gap { display: none; }
     .about-contact { flex-direction: column; align-items: flex-start; gap: 6px; }
     .about-contact .about-val { white-space: nowrap; }
 }
-@container (min-width: 424px) {
-    .recycle-entries, .gesture-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; border: none; border-radius: 0; overflow: visible; }
+@container (min-width: 1076px) {
+    .set-groups { columns: 3; }
+}
+@container (min-width: 1444px) {
+    .set-groups { columns: 4; }
+}
+/* 备份/诊断两语义组封顶双列（线 CV）：主操作与
+   历史/侧栏两组，列数封顶 2 保列宽下限派生不
+   漂移，宽屏下两列填满容器轴。 */
+.backup-history-empty { padding: 28px 16px; text-align: center; color: var(--glass-label-color); font-size: var(--font-14); }
+@container (min-width: 548px) {
+    .recycle-entries, .gesture-grid, .lang-group { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--card-min), 1fr)); gap: 14px; background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; border: none; border-radius: 0; overflow: visible; }
     .recycle-entries .about-div, .gesture-grid .about-div { display: none; }
     .recycle-entries .recycle-row, .gesture-grid .gesture-row { background: var(--glass-content-bg); backdrop-filter: var(--glass-content-filter); -webkit-backdrop-filter: var(--glass-content-filter); border: 0.5px solid var(--glass-content-border); border-radius: var(--radius-28); corner-shape: round; }
-    /* 回收空态同入双列网格（线 AQ，对齐 iOS
+    /* 回收空态同入卡网格（线 AQ，对齐 iOS
        SPB-2）：概要卡与空态卡并排，空集大屏
-       同样见双列适配；窄档两卡全宽堆叠逐值
+       同样见多列适配；窄档两卡全宽堆叠逐值
        不变。 */
-    .recycle-body.empty { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+    .recycle-body.empty { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--card-min), 1fr)); gap: 14px; align-items: start; }
     .recycle-body.empty .backup-card { margin-bottom: 0; }
-}
-@container (min-width: 420px) {
-    .lang-group { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 }

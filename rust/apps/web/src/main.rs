@@ -682,13 +682,15 @@ struct Nav {
 }
 
 impl Nav {
-    /// 子页布局档位决策记行（fix_subpages_bigscreen_
-    /// web）：进子页（go 前进 / go_back 返回目标为子
-    /// 页）时记 tier 与令牌实值——列宽/宽列/chrome
-    /// 倍率回读 CSS 令牌单源（tokens.css），Rust 侧
-    /// 不复刻档位常数防双源漂移；tier 名仅按窗宽断
-    /// 点（700/1000，与令牌媒体查询同谓词）派生供
-    /// 读账。决策行走 log 常开（非 trace 流水）。
+    /// 子页布局档位决策记行（线 CV 整替）：进子页
+    /// （go 前进 / go_back 返回目标为子页）时记
+    /// tier 与令牌实值——容器封顶/卡宽下限/
+    /// chrome 倍率回读 CSS 令牌单源（tokens.css
+    /// --grid-cap/--card-min），Rust 侧不复刻档位
+    /// 常数防双源漂移；tier 名按尺寸档位断点
+    /// （600/1130/1600，与 --grid-cap 媒体同谓
+    /// 词）派生供读账。决策行走 log 常开（非
+    /// trace 流水）。
     fn log_subpage_layout(page: &str) {
         if page.is_empty() {
             return;
@@ -696,8 +698,8 @@ impl Nav {
         let Some(raw) = diag::batch(
             "(()=>{const cs=getComputedStyle(document.documentElement);\
              return [innerWidth,innerHeight,\
-             cs.getPropertyValue('--subpage-col').trim(),\
-             cs.getPropertyValue('--subpage-col-wide').trim(),\
+             cs.getPropertyValue('--grid-cap').trim(),\
+             cs.getPropertyValue('--card-min').trim(),\
              cs.getPropertyValue('--chrome-scale').trim()].join(' ');})()",
         ) else {
             return;
@@ -708,9 +710,11 @@ impl Nav {
         let col = it.next().unwrap_or("?");
         let wide = it.next().unwrap_or("?");
         let scale = it.next().unwrap_or("?");
-        let tier = if vw >= 1000 {
+        let tier = if vw >= 1600 {
+            "wide"
+        } else if vw >= 1130 {
             "desktop"
-        } else if vw >= 700 {
+        } else if vw >= 600 {
             "tablet"
         } else {
             "phone"
@@ -718,7 +722,7 @@ impl Nav {
         diag::log(
             "APP",
             &format!(
-                "subpage layout tier={tier} page={page} vw={vw} vh={vh} col={col} wide={wide} scale={scale} src=boot"
+                "subpage layout tier={tier} page={page} vw={vw} vh={vh} cap={col} cardmin={wide} scale={scale} src=boot"
             ),
         );
     }
@@ -5793,7 +5797,7 @@ fn DiagView(
             PageHead { title: i18n::t("diag.title"), on_back }
             div { class: "{content_class}",
                 // 双栏分组（线 AI）：左设置卡+当天、右历史；容器查询
-                // ≥432 双列（panels.css .diag-groups），窄档单列不变。
+                // 平衡多列（panels.css .diag-groups，线 CV），窄档单列不变。
                 div { class: "diag-groups",
                 div { class: "diag-main",
                 // 设置卡：自动删除行 + 说明、等级行 +

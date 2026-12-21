@@ -335,22 +335,26 @@
      生，标题截断位数 10/14/18 由 title.rs 同谓词
      派生。键盘上方文本胶囊/选中工具栏 Web 无此面。 */
   --chrome-scale: 1;
-  /* 子页内容列宽单点（fix_subpages_bigscreen_web，
-     用户 2026-12-09 裁定子页全面适配）：设置族子页
-     （设置/语言/备份/手势/高级/诊断，含关于节）走
-     --subpage-col，列表/终端/图片语义的宽列页（回
-     收/日志视窗/图片）走 --subpage-col-wide；分档断
-     点与 --chrome-scale 同谓词宽（700/1000），列宽
-     只认窗宽不认窗高（横屏手机阅读宽同样收敛，
-     chrome 放大才需高 ≥560 守竖向空间）。窄档 =
-     100vw 满宽贴边、与手机框逐值相同（负对照）；
-     ≥700 列 720/宽列 880（折叠展开/平板），≥1000
-     列 800/宽列 1040 封顶（iPad/PC/超大屏不再拉
-     长行）。消费面单点：panels.css .page-content
-     限宽居中 + 页头钮/回收动作/诊断导出钮/toast
-     与列同轴派生，不逐页补丁。 */
-  --subpage-col: 100vw;
-  --subpage-col-wide: 100vw;
+  /* 子页内容轴单源（线 CV，2026-12-21 用户实报
+     宽屏不协调根治）：子页容器与首页网格同认
+     --grid-cap 封顶轴（856/1240/1560，断点
+     1130/1600 与首页平滑公式同源、600 起网格
+     档），旧 --subpage-col/--subpage-col-wide
+     双令牌（720/800、880/1040，断点 700/1000）
+     退役——三套宽度体系（首页 1240/子页 800/
+     宽列 1040）令页间内容轴跳变、1440 宽屏下
+     设置页仅占 55% 宽。页内列结构认卡宽下限
+     --card-min（260，与首页三列卡宽上限同源连
+     续）派生：独立卡网格 auto-fill 同卡宽、表单
+     分组平衡多列（列宽下限 --form-col-min
+     340），双列触发 = 内容宽 ≥2×260+28=548
+     单阈值（旧 432/424/420 三阈值分叉退役）。
+     消费面单点：panels.css .page-content 限宽
+     居中 + 页头钮/回收动作/诊断导出钮/toast
+     与容器同轴派生，不逐页补丁。 */
+  --card-min: 260px;
+  --form-col-min: 340px;
+  --subpage-gap: 28px;
   --chrome-fab: calc(46px * var(--chrome-scale));
   --chrome-avatar: calc(72px * var(--chrome-scale));
   /* 首页头像圆径单源：竖屏同编辑页 72×scale，手机
@@ -595,7 +599,9 @@
 :root { --grid-cap: 856px; }
 @media (min-width: 1130px) { :root { --grid-cap: 1240px; } }
 @media (min-width: 1600px) { :root { --grid-cap: 1560px; } }
-/* 子页列宽档位（见 --subpage-col 注）：断点同上、
-   只认窗宽。 */
-@media (min-width: 700px) { :root { --subpage-col: 720px; --subpage-col-wide: 880px; } }
-@media (min-width: 1000px) { :root { --subpage-col: 800px; --subpage-col-wide: 1040px; } }
+/* 子页横内距宽档（线 CV）：平板/桌面档（宽
+   ≥600 且高 ≥560，与 chrome-scale 同谓词）与
+   首页网格容器 padding 24 同值；手机横屏
+   （高 <560）保持 20 逐值不变（用户 2026-12-21
+   收窄：手机两档只回归不改动）。 */
+@media (min-width: 600px) and (min-height: 560px) { :root { --page-padding-x: 24px; } }

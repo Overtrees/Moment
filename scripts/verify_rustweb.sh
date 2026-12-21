@@ -1066,9 +1066,8 @@ grep -q '"merge" | "mergeForward"' "$DISP" || bad "dispatch.rs 智能前缀尾�
 # 恰一处、图片页不得再自持左右归零（其 contain 公式
 # 顶距沿革（2026-11-28 二次裁定，docs/reports/
 # fix_web_frame_top_inset.md）：原裸值 126px 锁改判
-# 2026-12-09 fix_subpages_bigscreen_web 改判：同规则增列宽限宽居中
-# （max-width var(--subpage-col) + margin-inline auto），内距口径逐值不变。
-grep -q '.page-content { padding: calc(env(safe-area-inset-top) + 35px + var(--chrome-fab)) var(--page-padding-x) calc(40px + env(safe-area-inset-bottom)); max-width: var(--subpage-col); margin-inline: auto; }' "$WEB/styles/panels.css" \
+# 2026-12-21 线 CV 改判：限宽改认 --grid-cap 单轴（与首页同源），内距口径逐值不变。
+grep -q '.page-content { padding: calc(env(safe-area-inset-top) + 35px + var(--chrome-fab)) var(--page-padding-x) calc(40px + env(safe-area-inset-bottom)); max-width: var(--grid-cap); margin-inline: auto; }' "$WEB/styles/panels.css" \
   || bad ".page-content 内容框未按单点口径（顶 calc(安全区 + 35px + var(--chrome-fab)) / 横 var(--page-padding-x) / 底 40+安全区）"
 grep -q -- '--page-padding-x: 20px;' "$WEB/styles/tokens.css" || bad "tokens.css 缺 --page-padding-x 令牌（内容框横距单点）"
 [ "$(grep -rho 'env(safe-area-inset-top) + 35px + var(--chrome-fab)' "$WEB/styles" | wc -l)" -eq 1 ] || bad "styles 中顶距 calc(安全区 + 35px + chrome-fab) 声明须恰一处（.page-content 单点）"
@@ -2210,18 +2209,17 @@ for frag in ("right: calc(48px + var(--rail-safe-right) - var(--chrome-fab) / 2)
              ".recycle-head-capsule .recycle-head-icon { display: flex; }",
              ".recycle-actions { padding-left: calc(16px + var(--rail-safe-left)); padding-right: calc(90px + var(--rail-safe-right)); }",
              ".page-content.cq { container-type: inline-size; }",
-             "@container (min-width: 432px) {",
-             ".set-groups { display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; align-items: start; }",
-             ".backup-groups, .diag-groups { display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; align-items: start; }",
+             "@container (min-width: 708px) {",
+             ".set-groups, .backup-groups, .diag-groups { columns: 2; column-gap: var(--subpage-gap); }",
+             ".set-groups > *, .backup-groups > *, .diag-groups > * { break-inside: avoid; }",
              ".diag-body::-webkit-scrollbar { display: none; }",
-             ".set-g-data { grid-column: 2; grid-row: 1 / span 3; }",
+             "@container (min-width: 1076px) {",
+             "@container (min-width: 1444px) {",
              ".about-contact { flex-direction: column; align-items: flex-start; gap: 6px; }",
              ".about-contact .about-val { white-space: nowrap; }",
-             "@container (min-width: 424px) {",
-             ".recycle-entries, .gesture-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px;",
-             ".recycle-body.empty { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }",
-             "@container (min-width: 420px) {",
-             ".lang-group { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }",
+             "@container (min-width: 548px) {",
+             ".recycle-entries, .gesture-grid, .lang-group { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--card-min), 1fr)); gap: 14px;",
+             ".recycle-body.empty { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--card-min), 1fr)); gap: 14px; align-items: start; }",
              ".diag-export-btn { right: calc(48px + var(--rail-safe-right) - var(--chrome-fab) / 2);"):
     if frag not in _pan:
         bad("横屏子页入栏几何缺失: %s" % frag)
@@ -6312,7 +6310,7 @@ print("✓ §97 种子 Web 同构：Rich 标签涂装 tag_spans 单点 + callout
 PYEOF97
 [ $? -ne 0 ] && FAIL=1
 
-echo "§97 Web 子页大屏全面适配（fix_subpages_bigscreen_web）"
+echo "§97 Web 子页宽屏同轴适配（线 CV 整替 fix_subpages_bigscreen_web）"
 python3 - <<'PYEOF97'
 import pathlib, sys
 root = pathlib.Path('.')
@@ -6321,22 +6319,30 @@ pan = (root/'rust/apps/web/styles/panels.css').read_text()
 main = (root/'rust/apps/web/src/main.rs').read_text()
 rec = (root/'rust/apps/web/src/recycle.rs').read_text()
 fail=[]
-for n in ("--subpage-col: 100vw;","--subpage-col-wide: 100vw;",
-          "@media (min-width: 700px) { :root { --subpage-col: 720px; --subpage-col-wide: 880px; } }",
-          "@media (min-width: 1000px) { :root { --subpage-col: 800px; --subpage-col-wide: 1040px; } }"):
+# 机制行为锁：容器单轴认 --grid-cap、卡宽下限单源、平衡多列流、卡网格 auto-fill
+for n in ("--card-min: 260px;","--form-col-min: 340px;","--subpage-gap: 28px;",
+          "@media (min-width: 600px) and (min-height: 560px) { :root { --page-padding-x: 24px; } }"):
     if n not in tok: fail.append(f"tokens 缺 {n}")
-for n in ("max-width: var(--subpage-col); margin-inline: auto;",
-          ".page-content-wide { max-width: var(--subpage-col-wide); }",
-          "body:has(.page-content) .editor-fab.left { left: max(calc((100vw - var(--subpage-col)) / 2 + 36px), env(safe-area-inset-left)); }",
+for n in ("max-width: var(--grid-cap); margin-inline: auto;",
+          ".page-content-wide { max-width: var(--grid-cap); }",
+          "body:has(.page-content) .editor-fab.left { left: max(calc((100vw - var(--grid-cap)) / 2 + 36px), env(safe-area-inset-left)); }",
+          "@container (min-width: 708px)",
+          "columns: 2; column-gap: var(--subpage-gap);",
+          "@container (min-width: 1076px)",
+          "@container (min-width: 1444px)",
+          "grid-template-columns: repeat(auto-fill, minmax(var(--card-min), 1fr));",
           "width: var(--chrome-fab); height: var(--chrome-fab);"):
     if n not in pan: fail.append(f"panels 缺 {n}")
-if main.count("page-content-wide") != 6: fail.append("main.rs 宽列类 != 6（图片/诊断/日志视窗进出场，线AI 诊断页双列升宽档）")
+# 负对照：旧三套宽度体系零残留（双令牌/固定分组网格/三阈值分叉）
+for n in ("--subpage-col:","var(--subpage-col","grid-template-columns: 1fr 1fr","@container (min-width: 432px)","@container (min-width: 424px)","@container (min-width: 420px)",".set-g-data { grid-column"):
+    if n in tok or n in pan: fail.append(f"旧形态残留 {n}")
+if main.count("page-content-wide") != 6: fail.append("main.rs 宽列类 != 6（图片/诊断/日志视窗进出场，语义标记保留）")
 if rec.count("page-content-wide") != 2: fail.append("recycle.rs 宽列类 != 2")
-for n in ("fn log_subpage_layout","subpage layout tier=","Self::log_subpage_layout(target)","Self::log_subpage_layout(dest)"):
+for n in ("fn log_subpage_layout","subpage layout tier=","Self::log_subpage_layout(target)","Self::log_subpage_layout(dest)","--grid-cap","cap={col} cardmin={wide}"):
     if n not in main: fail.append(f"main.rs 缺 {n}")
 if fail:
     print("§97 FAIL: " + "; ".join(fail)); sys.exit(1)
-print("✓ §97 Web 子页大屏：--subpage-col/wide 列宽令牌单点（720/800、880/1040）+ .page-content 限宽居中 + 页头同轴 + Diag 档位决策行")
+print("✓ §97 Web 子页宽屏同轴：--grid-cap 单轴 + 卡宽下限派生列数 + 表单平衡多列流 + 页头同轴 + Diag 档位决策行（旧双令牌负对照零残留）")
 PYEOF97
 [ $? -ne 0 ] && FAIL=1
 # --- 97) 表格样式双端逐值对账（fix/table-style-parity：--md-table-*

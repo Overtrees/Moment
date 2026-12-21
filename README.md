@@ -112,23 +112,23 @@ $$
 
 **首页**
 
-![Web 首页](./screenshots/web-home.jpg?v=20261220)
+![Web 首页](./screenshots/web-home.jpg?v=20261221)
 
 **设置页**
 
-![Web 设置页](./screenshots/web-settings.jpg?v=20261220)
+![Web 设置页](./screenshots/web-settings.jpg?v=20261221)
 
 **手势预览**
 
-![Web 手势预览](./screenshots/web-gestures.jpg?v=20261220)
+![Web 手势预览](./screenshots/web-gestures.jpg?v=20261221)
 
 **音乐卡**
 
-![Web 音乐卡](./screenshots/web-music.jpg?v=20261220)
+![Web 音乐卡](./screenshots/web-music.jpg?v=20261221)
 
 **编辑页《阳台小花园手记》**
 
-![Web 编辑页《阳台小花园手记》](./screenshots/web-editor-studio.jpg?v=20261220)
+![Web 编辑页《阳台小花园手记》](./screenshots/web-editor-studio.jpg?v=20261221)
 
 </details>
 

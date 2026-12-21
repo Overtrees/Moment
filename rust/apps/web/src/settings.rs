@@ -773,8 +773,8 @@ pub(crate) fn BackupView(
             div { class: "{content_class}",
                 // 双栏分组（线 AI，用户 2026-12-19 实报遗漏）：左主操作
                 // （hero/横幅/导出导入/风险注）、右操作历史；容器查询
-                // ≥432 双列（panels.css .backup-groups），窄档单列顺序
-                // 不变。历史为空时右栏不渲染、主栏全宽。
+                // 平衡多列（panels.css .backup-groups，线 CV），窄档单列顺序
+                // 不变。历史为空右栏空态卡常驻（线 CV 对齐 iOS 205）。
                 div { class: "backup-groups",
                 div { class: "backup-main",
                 div { class: "backup-hero",
@@ -975,6 +975,15 @@ pub(crate) fn BackupView(
                 // 警示色走 .warn 变体（iCloud 说明段 2026-12-14
                 // 用户裁定去除，导出弹窗描述已覆盖）。
                 div { class: "backup-note warn", "{i18n::t(\"backup.data_risk_note\")}" }
+                }
+                if history.is_empty() {
+                    // 历史为空右栏空态卡常驻（线 CV，对齐 iOS
+                    // 205 双列常驻）：宽屏双列版式不随历史有
+                    // 无跳变；窄档单列下同呈节标题+空态卡。
+                    div { class: "backup-history",
+                    div { class: "backup-section-title", "{i18n::t(\"backup.history\")}" }
+                    div { class: "backup-card backup-history-empty", "{i18n::t(\"backup.history_empty\")}" }
+                    }
                 }
                 if !history.is_empty() {
                     div { class: "backup-history",
