@@ -128,7 +128,7 @@ cat > "$APP/Info.plist" <<'PLIST'
   <key>CFBundleName</key><string>Moment</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>1.4.7</string>
-  <key>CFBundleVersion</key><string>199</string>
+  <key>CFBundleVersion</key><string>200</string>
   <key>MinimumOSVersion</key><string>17.0</string>
   <key>UIDeviceFamily</key><array><integer>1</integer><integer>2</integer></array>
   <key>UISupportedInterfaceOrientations~ipad</key><array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>
@@ -140,7 +140,7 @@ cat > "$APP/Info.plist" <<'PLIST'
   <key>NSFaceIDUsageDescription</key><string>用于通过面容 ID 解锁应用</string>
   <key>NSLocalNetworkUsageDescription</key><string>用于在局域网内发现并连接你的其他设备</string>
   <key>NSBonjourServices</key><array><string>_moment._tcp</string></array>
-  <key>NSUserActivityTypes</key><array><string>com.apple.corespotlightitem</string></array>
+  <key>NSUserActivityTypes</key><array><string>com.apple.corespotlightitem</string><string>com.canopies.moment.viewNote</string></array>
   <key>INAlternativeAppNames</key><array><dict><key>INAlternativeAppName</key><string>Moment</string><key>INAlternativeAppNamePronunciationHint</key><string>Moment</string></dict><dict><key>INAlternativeAppName</key><string>此刻</string><key>INAlternativeAppNamePronunciationHint</key><string>此 刻</string></dict></array>
   <key>NSCalendarsUsageDescription</key><string>用于访问你的日历</string>
   <key>NSCalendarsFullAccessUsageDescription</key><string>用于访问你的日历</string>

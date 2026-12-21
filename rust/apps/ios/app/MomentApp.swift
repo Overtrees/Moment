@@ -311,6 +311,26 @@ struct MomentApp: App {
                 SystemNoteBridge.shared.enqueue(
                     .open(id: id))
             }
+            // 活动回跳（线 CN）：捐赠活动被系统搜索
+            // 点中时以自有活动类型续接，标识认
+            // userInfo 备选 persistentIdentifier，
+            // 同归 open 漏斗直达对应笔记。
+            .onContinueUserActivity(
+                SpotlightIndexer.viewNoteActivityType
+            ) { activity in
+                let raw = activity.userInfo?[
+                    SpotlightIndexer.activityMemoIDKey]
+                    as? String
+                    ?? activity.persistentIdentifier
+                guard let raw else { return }
+                let id = SpotlightIndexer
+                    .memoID(from: raw)
+                DiagLog.shared.log(.info,
+                    "SYS27 spotlight open-activity "
+                    + "id=\(id) src=sys27")
+                SystemNoteBridge.shared.enqueue(
+                    .open(id: id))
+            }
             // 状态栏底层报告点（impl_statusbar_
             // native_adaptation）：开屏退出完成 /
             // 安全模式分流变化时把引擎底层对齐当

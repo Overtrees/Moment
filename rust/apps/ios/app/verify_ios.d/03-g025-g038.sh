@@ -1921,7 +1921,7 @@ if census @f "$SH" 'com.apple.corespotlightitem' P \
    'CSSearchableIndex(' P \
    'name: indexName' P \
    'indexSearchableItems' P \
-   'associateAppEntity' P \
+   'associateAppEntity' A \
    'indexAppEntities' A \
    'spotlight entityprobe' P \
    'spotlight uiquery' P \
@@ -1930,14 +1930,14 @@ if census @f "$SH" 'com.apple.corespotlightitem' P \
 else
   bad "B34-13 Spotlight 系统面注册漂移"
 fi
-# B34-14 Spotlight 语义面声明（线 CK/CL，196
-# 真机索引通而下拉不浮出）：①五映射齐备
+# B34-14 Spotlight 语义面声明（线 CK/CL/CN，
+# 196 真机索引通而下拉不浮出）：①五映射齐备
 # （title/textContent/contentDescription/双日
 # 期，手动展开 peer 认 identifier+indexingKey+
 # getter 三参）；②属性单投影含
 # textContent+displayName；③IndexedEntityQuery
 # 重建应答同归 SpotlightIndexer 重供；④账本单
-# 飞+cl1 戳（旧 ck1/cj1 戳残留即红，负对照）；
+# 飞+cn1 戳（旧 cl1/ck1/cj1 戳残留即红，负对照；
 # ⑤探针判读认标识三式+首条标识留痕；⑥处理
 # 器认 indexingKey 与 IndexedEntityQuery，产出
 # entities/queries/actions 三节与 Mac 链收割
@@ -1956,7 +1956,8 @@ if census @f MomentIOS27.swift \
    'func reindexAllEntities' P \
    'resupplyEntities' P \
    @f MomentSpotlight.swift \
-   '"cl1|"' P \
+   '"cn1|"' P \
+   '"cl1|"' A \
    '"ck1|"' A \
    '"cj1|"' A \
    'resetInFlight' P \
@@ -2017,6 +2018,37 @@ if census @f MomentSpotlight.swift \
   ok "B34-16 Spotlight 时序串行与账本自愈齐备"
 else
   bad "B34-16 Spotlight 时序串行与账本自愈漂移"
+fi
+# B34-17 Spotlight 系统注册面（线 CN，199 真机
+# 探针全绿而下拉不浮出定因：条目在 app 索引分
+# 区但系统未登记内容提供方）：①条目纯经典面
+# （makeItem 无实体关联调用、关联写入零残留负
+# 对照，自检锁 relatedAppEntityIdentifier 恒
+# nil）；②NSUserActivity 捐赠面齐备（打开漏斗
+# 捐赠、isEligibleForSearch、relatedUniqueId
+# 对齐去重、活动强引用保活）；③活动类型入
+# Info.plist 声明且回跳分支在位。锁行为面：
+# 关联调用回潮或捐赠面缺项即红。
+if census @f MomentSpotlight.swift \
+   'func donateViewNoteActivity' P \
+   'isEligibleForSearch = true' P \
+   'relatedUniqueIdentifier = memo.id' P \
+   'currentActivity = activity' P \
+   'relatedAppEntityIdentifier' P \
+   '== nil' P \
+   'associateAppEntity' A \
+   'assoc=1' A \
+   @f MomentHomeListRows.swift \
+   'donateViewNoteActivity(memo: memo)' P \
+   'donateViewNoteActivity(memo: item)' P \
+   @f MomentApp.swift \
+   'viewNoteActivityType' P \
+   'open-activity' P \
+   @f build-app2.d/10-tail.sh \
+   'com.canopies.moment.viewNote' P; then
+  ok "B34-17 Spotlight 系统注册面齐备"
+else
+  bad "B34-17 Spotlight 系统注册面漂移"
 fi
 
 echo "[35] MD 预览缓存失效单点（定案 fix_md_cache_stale.md）"

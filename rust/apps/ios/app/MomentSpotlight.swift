@@ -28,10 +28,14 @@ import CoreSpotlight
 // 语义面不浮出 UI）。整替为单路机制：命
 // 名索引单点承载，经典 CSSearchableItem 作系
 // 统下拉 UI 主路（词法面与 Apple 智能资格无
-// 关、提交即浮出），条目属性集 associateAppEntity
-// 关联实体同喂语义面（Apple 既有集成路径），
-// 一篇一物不双写；账本持久化跨进程，冷启只
+// 关、提交即浮出）；账本持久化跨进程，冷启只
 // 提交差分、不再整集重捐扰动系统索引重建。
+// 注册机制（线 CN，199 真机定因）：条目在 app
+// 索引分区（探针全绿）而系统未登记内容提供方
+// 致下拉不浮出——条目去实体关联以纯经典面呈
+// 现（关联改道实体管线），并补 NSUserActivity
+// 捐赠面作注册触发（官方配方组成部分），详见
+// CN 定因报告。
 // 时序机制（线 CM，198 真机定因）：索引修改
 // 全串行（官方明文同一索引只许单任务修改、
 // completion 只认记账），重置先失效账本、清
@@ -153,35 +157,32 @@ final class SpotlightIndexer: NSObject,
             : raw
     }
 
-    /// 条目构造单点（线 CL）：经典条目认
-    /// memo.id 原形标识与单投影属性面，18+ 属性
-    /// 集关联实体同喂语义面；条目永不过期。
+    /// 条目构造单点（线 CN）：经典条目认
+    /// memo.id 原形标识与单投影属性面，以纯经典
+    /// 面提交作系统下拉主路——实体关联会把条目
+    /// 改道实体管线，浮出依赖实体注册与语义面
+    /// 资格（deviceNotEligible 设备语义面不运行，
+    /// 199 真机探针全绿而下拉不浮出定因，见 CN
+    /// 定因报告）；实体一致与元数据保留供语义
+    /// 面将来消费，下拉浮出不再押实体管线。条
+    /// 目永不过期。
     private func makeItem(memo: MemoItem)
         -> CSSearchableItem {
         let entity = NoteEntity(memo: memo)
         let attrs = entity.spotlightAttributeSet()
-        if #available(iOS 18.0, *) {
-            attrs.associateAppEntity(entity)
-        }
-        if #available(iOS 27.0, *) {
-            attrs.relatedAppEntityIdentifier =
-                EntityIdentifier(for: entity)
-        }
         let item = CSSearchableItem(
             uniqueIdentifier: memo.id,
             domainIdentifier: Self.domain,
             attributeSet: attrs)
-        if #available(iOS 27.0, *) {
-            item.relatedAppEntityIdentifier =
-                EntityIdentifier(for: entity)
-        }
         item.expirationDate = .distantFuture
         return item
     }
 
-    /// 属性面自检（线 CJ/CK/CL）：投影字段与实
-    /// 体真值逐字等且实体关联在位，缺面即不提交
-    /// 假账（sceneDiag 记 attr=bad）。
+    /// 属性面自检（线 CJ/CK/CL/CN）：投影字段
+    /// 与实体真值逐字等且条目为纯经典面（无实
+    /// 体关联，线 CN 改判：关联改道实体管线致
+    /// 下拉不浮出，自检改锁无关联），缺面即不
+    /// 提交假账（sceneDiag 记 attr=bad）。
     private func attributesOK(
         _ items: [CSSearchableItem],
         memos: [MemoItem]) -> Bool {
@@ -195,8 +196,10 @@ final class SpotlightIndexer: NSObject,
                 && !(a.keywords ?? []).isEmpty
             if #available(iOS 27.0, *) {
                 ok = ok
-                    && item.relatedAppEntityIdentifier?
-                        .identifier == memo.id
+                    && item.relatedAppEntityIdentifier
+                        == nil
+                    && a.relatedAppEntityIdentifier
+                        == nil
             }
             return ok
         }
@@ -569,10 +572,10 @@ final class SpotlightIndexer: NSObject,
             let body = memo.systemPlainText
             // 索引面版本入账本戳（线 CJ）：提交机
             // 制整替后旧账本不误认已索引，强制重索
-            // 引。戳 cl1（线 CL 命名索引+条目主路+
-            // 账本持久化整替）：存量条目须整集迁入
-            // 命名索引。
-            let stamp = "cl1|" + memo.updatedAt
+            // 引。戳 cn1（线 CN 纯经典面整替）：存
+            // 量实体关联条目须整集以纯经典面重供，
+            // 同标识覆盖更新去关联。
+            let stamp = "cn1|" + memo.updatedAt
                 + "|" + String(body.count)
             next[memo.id] = stamp
             if indexed[memo.id] == stamp { continue }
@@ -603,7 +606,7 @@ final class SpotlightIndexer: NSObject,
         let attrOK = attributesOK(
             items, memos: changedMemos)
         sceneDiag += attrOK
-            ? " attr=ok assoc=ok" : " attr=bad"
+            ? " attr=ok classic=ok" : " attr=bad"
         let removedIDs = Array(removed)
         let index = searchIndex
         // 提交串行（线 CM）：删除与提交同链串行发
@@ -642,7 +645,7 @@ final class SpotlightIndexer: NSObject,
                         " item-index=ok"
                     DiagLog.shared.log(.info,
                         "SYS27 spotlight item-index "
-                        + "n=\(items.count) assoc=1 "
+                        + "n=\(items.count) classic=1 "
                         + "err=nil src=sys27")
                 } catch {
                     failure = "index"
@@ -802,11 +805,13 @@ final class SpotlightIndexer: NSObject,
         query.start()
     }
 
-    /// 实体关联物化探针（线 CJ/CL）：条目经属
-    /// 性集关联实体，用户查询命中即条目+实体关
-    /// 联已物化进系统索引。真机日志认 item-index
+    /// 经典面物化探针（线 CJ/CL/CN）：用户查询
+    /// 命中即条目已物化进系统索引（线 CN 起条
+    /// 目为纯经典面，探针名保留 entityprobe 供
+    /// 日志口径连续）。真机日志认 item-index
     /// err=nil + entityprobe hit=1 + uiquery
-    /// hit=1 三行。
+    /// hit=1 三行，系统面浮出另认设置注册与下
+    /// 拉实证（CN 定因报告新判据）。
     private func entityProbe(probe: MemoItem) {
         guard #available(iOS 18.0, *) else { return }
         let ctx = CSUserQueryContext()
@@ -837,6 +842,55 @@ final class SpotlightIndexer: NSObject,
         }
         liveQueries.append(query)
         query.start()
+    }
+
+    // ── NSUserActivity 捐赠面（线 CN）──────────
+    // 官方配方（Adding your app's content to
+    // Spotlight indexes）：相关 NSUserActivity
+    // 启用 isEligibleForSearch，活动加入设备端
+    // 索引并参与后续搜索——活动捐赠是系统登记
+    // 内容提供方的触发面，本 app 八轮从未捐赠
+    // （CN 定因报告定因一）。活动在用户打开笔
+    // 记时构造捐赠，属性集与索引条目同源投影、
+    // relatedUniqueIdentifier 对齐条目标识去
+    // 重（一篇一物）；活动类型声明在 Info.plist
+    // NSUserActivityTypes（10-tail 单源）。
+
+    /// 笔记查看活动类型（Info.plist 同源声明）。
+    static let viewNoteActivityType =
+        "com.canopies.moment.viewNote"
+    /// 活动 userInfo 笔记标识键（回跳消费）。
+    static let activityMemoIDKey = "memoID"
+    /// 当前捐赠活动强引用（官方明文：供搜索的
+    /// 活动须强引用保活，弱引用活动不进索引）。
+    private var currentActivity: NSUserActivity?
+
+    /// 捐赠笔记查看活动：打开/编辑笔记时调用，
+    /// 新活动顶替旧活动成为当前活动；属性集认
+    /// 实体单投影（与 makeItem 同源），
+    /// relatedUniqueIdentifier=memo.id 与经典
+    /// 条目同物去重。决策行带 src=sys27 供真机
+    /// 日志逐面读断点。
+    func donateViewNoteActivity(memo: MemoItem) {
+        let entity = NoteEntity(memo: memo)
+        let attrs = entity.spotlightAttributeSet()
+        attrs.relatedUniqueIdentifier = memo.id
+        let activity = NSUserActivity(
+            activityType: Self.viewNoteActivityType)
+        activity.title = entity.title
+        activity.isEligibleForSearch = true
+        activity.isEligibleForPrediction = true
+        activity.persistentIdentifier = memo.id
+        activity.contentAttributeSet = attrs
+        activity.userInfo = [
+            Self.activityMemoIDKey: memo.id
+        ]
+        activity.needsSave = true
+        currentActivity = activity
+        activity.becomeCurrent()
+        DiagLog.shared.log(.info,
+            "SYS27 spotlight activity-donate "
+            + "id=\(memo.id) src=sys27")
     }
 
 }
