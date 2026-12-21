@@ -5047,8 +5047,11 @@ need("MS218-8 link", '"$OUT/home_multiselect.o"' in sh
 for tok in ['"multiselect_export"', '"multiselect_delete"']:
     need("MS218-9 desc:" + tok, tok in scen)
     need("MS218-9 steps:" + tok, tok in scenClean)
+scenSel = rd("MomentBridgeScenariosWriteSelect.swift")
 need("MS218-9 exp-steps", "multiselectExportSteps" in scenWrite
-     and "zip_manifest_exact" in scenWrite
+     and "panelMergeExportStep" in scenWrite
+     and "share_shown" in scenSel
+     and "merge_manifest_exact" in scenSel
      and "section_bg_and_title" in scenWrite)
 need("MS218-9 del-steps", "multiselectDeleteSteps" in scenDel
      and "undo_group_exact" in scenDel

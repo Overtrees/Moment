@@ -40,7 +40,7 @@ export PATH=$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin:$HOME/tools
   "$OUT/gesture_hint.o" "$OUT/editor_inline.o" "$OUT/editor_inline_highlight.o" "$OUT/editor_runmap.o" "$OUT/editor_runview.o" "$OUT/editor_runcoord.o" "$OUT/editor_runpaste.o" "$OUT/editor_runspan.o" "$OUT/editor_runkeys.o" "$OUT/editor_runlayout.o" "$OUT/editor_runlayoutfill.o" "$OUT/editor_runsig.o" "$OUT/editor_rundecor.o" "$OUT/editor_runrow.o" \
   "$OUT/video.o" \
   "$OUT/imgpage.o" \
-  "$OUT/diag.o" "$OUT/ios27.o" \
+  "$OUT/diag.o" "$OUT/ios27.o" "$OUT/spotlight.o" \
   "$OUT/diagcoverage.o" \
   "$OUT/diagview.o" \
   "$OUT/marks.o" \

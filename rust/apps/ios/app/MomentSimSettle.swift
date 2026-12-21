@@ -40,6 +40,10 @@ extension SimScene {
         case "home-search", "home-search-hit",
              "home-search-empty":
             return 7
+        case "sys27-spotlight":
+            // 实体索引提交+物化轮询窗（12 轮×2s
+            // 上界内判读，落定窗覆盖全窗）。
+            return 30
         case "scroll-short", "scroll-long",
              "statusbar-flip", "subpage-settings",
              "recycle", "recycle-select",

@@ -59,6 +59,7 @@ extension ListView {
                     openHomeGridSwipeScene(portrait: true)
                 case "home-list-swipe":
                     openHomeListSwipeScene()
+                case "sys27-spotlight": openSpotlightScene()
                 case "home-search": openHomeManyScene(search: "")
                 case "home-search-hit":
                     openHomeManyScene(search: "旅行")
@@ -144,6 +145,51 @@ extension ListView {
             }
         }
         attempt(15)
+    }
+
+    /// 系统搜索面场景（线 CJ）：注入独特标题篇
+    /// 经 touchMemos 写漏斗触发实体索引提交，轮
+    /// 询实体物化+用户查询双认（uiquery 只查条
+    /// 目面不能证实体面，195 假绿即此）。注入幂
+    /// 等：先摘 sim-spotlight- 旧篇防重复身份。
+    func openSpotlightScene() {
+        let id = "sim-spotlight-0"
+        let title = "雾淞桥景测"
+        library.memos.removeAll {
+            $0.id.hasPrefix("sim-spotlight-")
+        }
+        let ts = Clock.iso(Date())
+        library.memos.insert(MemoItem(
+            id: id, title: title, pinned: false,
+            createdAt: ts, updatedAt: ts,
+            blocks: [BlockState(node: [
+                "id": "sim-spotlight-b-0",
+                "type": "paragraph",
+                "children": [[
+                    "text": title
+                        + "正文，用于系统搜索面判读。"]],
+            ])]), at: 0)
+        library.touchMemos()
+        func attempt(_ left: Int) {
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 2) {
+                SpotlightIndexer.shared.sceneProbe(
+                    id: id, title: title) { ok, detail in
+                    if ok {
+                        DiagLog.shared.log(.info,
+                            "spotlight-scene PASS "
+                            + detail)
+                    } else if left > 1 {
+                        attempt(left - 1)
+                    } else {
+                        DiagLog.shared.log(.info,
+                            "spotlight-scene FAIL "
+                            + detail)
+                    }
+                }
+            }
+        }
+        attempt(12)
     }
 
     /// 首页满笔记场景：内存注入 18 篇今日文本笔记

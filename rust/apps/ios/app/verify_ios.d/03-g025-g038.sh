@@ -1823,7 +1823,8 @@ if census @f "$SH" 'com.apple.corespotlightitem' P \
    @f MomentApp.swift 'onContinueUserActivity' P \
    'CSSearchableItemActivityIdentifier' P \
    @f MomentIOS27.swift 'updateAppShortcutParameters()' P \
-   'func reconcileFull' P 'func snapshotLoaded' P \
+   'func snapshotLoaded' P \
+   @f MomentSpotlight.swift 'func reconcileFull' P \
    'noteLibraryLoaded' P \
    @f MomentLibraryLoad.swift 'loadSettled = true' P \
    'ensureLoadForSystemSurface' P; then
@@ -1846,7 +1847,7 @@ if census @f "$SH" 'INAlternativeAppNames' P \
    'ssu_fingerprint.py' P \
    @f ../../../../scripts/revyl-sim-build.sh \
    'appintentsnltrainingprocessor' P \
-   @f MomentIOS27.swift 'expirationDate = .distantFuture' P \
+   @f MomentSpotlight.swift 'expirationDate = .distantFuture' P \
    'indexDelegate = self' P \
    'spotlight selfquery' P \
    'spotlight rollback' P \
@@ -1895,26 +1896,31 @@ then
 else
   bad "B34-12 系统面根治面漂移"
 fi
-# B34-13 Spotlight 系统搜索面注册（线 CF，194
-# 真机：CSSearchQuery hit=1 但系统下拉不浮出、
-# 设置>搜索列表无本 app）：①NSUserActivityTypes
+# B34-13 Spotlight 系统搜索面注册（线 CF 实体
+# 一致、线 CJ 提交整替，195 真机：uiquery
+# hit=1 但系统下拉不浮出）：①NSUserActivityTypes
 # 须为系统常量值 com.apple.corespotlightitem，
 # 误写 .searchableitem 时系统不认本 app 的搜索
 # 面注册（负对照：误写串残留即红）；②iOS 18+
-# 系统搜索面认 IndexedEntity 实体索引，纯
-# CSSearchableItem 只进 app 自有索引——实体一
-# 致性+条目关联+OpenIntent 直达三件齐备；③关
-# 键词分词单源（CJK 二元组），整标题单词元不
-# 作唯一关键词；④CSUserQuery 系统面探针留痕，
-# 自查与系统面可分。
+# 系统搜索内容面认实体索引，实体须经
+# indexAppEntities 提交——条目关联
+# （associateAppEntity）只进 app 自有索引不进
+# 实体索引，残留即红（负对照）；实体一致性+
+# OpenIntent 直达齐备；③关键词分词单源（CJK
+# 二元组），整标题单词元不作唯一关键词；④双
+# 探针留痕：entityprobe 认实体物化、uiquery
+# 认用户查询，单 uiquery 不证系统面。
 if census @f "$SH" 'com.apple.corespotlightitem' P \
    'com.apple.corespotlight.searchableitem' A \
    @f MomentIOS27.swift \
    'extension NoteEntity: IndexedEntity' P \
-   'associateAppEntity' P \
    'OpenNoteSpotlightIntent: OpenIntent' P \
-   'spotlight uiquery' P \
    'spotlightKeywords' P \
+   @f MomentSpotlight.swift \
+   'indexAppEntities' P \
+   'associateAppEntity' A \
+   'spotlight entityprobe' P \
+   'spotlight uiquery' P \
    'keywords = [memo.systemTitle]' A; then
   ok "B34-13 Spotlight 系统面注册三件齐备"
 else

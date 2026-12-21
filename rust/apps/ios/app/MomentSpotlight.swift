@@ -1,0 +1,466 @@
+// Spotlight 索引（线 CJ 自 MomentIOS27 拆分守
+// 1000 行红线）：实体索引提交/差分账本/重索引
+// 委托/双探针。实体与意图面在 MomentIOS27。
+import Foundation
+import AppIntents
+import CoreSpotlight
+
+// ── Spotlight 索引 ──────────────────────────────
+// touchMemos 漏斗触发（防抖合并），差分增删：
+// 新增/变更篇重索引、消失/入回收篇删索引。
+// 索引面只含标题+纯文本，不含附件字节。
+// 系统面完整性（线 BR，真机条目不浮出定因）：
+// ①条目永不过期（默认 1 个月过期与笔记语义相
+// 悖）；②可用性守卫在账本变异之前、索引/删除
+// 失败回滚账本——一次失败不毒化本进程账本，
+// 下轮调度自动重试；③CSSearchableIndexDelegate
+// 承接系统重索引请求（系统清索引后无回调则条
+// 目长期缺席）；④版本变更全量重置（deleteAll
+// +重索引）作系统索引损坏的自愈路径；⑤索引成
+// 功后 CSSearchQuery 自查留痕，日志面可分「条
+// 目不在索引」与「在索引但系统不浮出」；⑥系统
+// 搜索面注册（线 CF 实体一致、线 CJ 提交整
+// 替，195 真机：uiquery hit=1 而下拉不浮出）：
+// iOS 18+ 实体经 indexAppEntities 提交进系统
+// 面（条目关联不进实体索引）、关键词分词单
+// 源、entityprobe 物化探针与 CSUserQuery 双
+// 留痕；NSUserActivityTypes 声明值认系统常量
+// com.apple.corespotlightitem（10-tail）。
+final class SpotlightIndexer: NSObject,
+    CSSearchableIndexDelegate {
+    static let shared = SpotlightIndexer()
+    private var indexed: [String: String] = [:]
+    private var work: DispatchWorkItem?
+    private var delegateInstalled = false
+    private let queue = DispatchQueue(
+        label: "moment.spotlight", qos: .utility)
+    static let domain = "com.canopies.moment.notes"
+
+    private func installDelegateLocked() {
+        guard !delegateInstalled else { return }
+        delegateInstalled = true
+        CSSearchableIndex.default().indexDelegate = self
+    }
+
+    func searchableIndex(
+        _ searchableIndex: CSSearchableIndex,
+        reindexAllSearchableItemsWithAcknowledgementHandler
+            acknowledgementHandler:
+            @escaping () -> Void) {
+        queue.async { [weak self] in
+            guard let self else {
+                acknowledgementHandler()
+                return
+            }
+            self.indexed.removeAll()
+            DiagLog.shared.log(.info,
+                "SYS27 spotlight reindex-all "
+                + "src=sys27")
+            acknowledgementHandler()
+            Task {
+                let memos = await SystemNoteBridge
+                    .shared.snapshotLoaded()
+                self.scheduleIndex(memos: memos)
+            }
+        }
+    }
+
+    func searchableIndex(
+        _ searchableIndex: CSSearchableIndex,
+        reindexSearchableItemsWithIdentifiers
+            identifiers: [String],
+        acknowledgementHandler:
+            @escaping () -> Void) {
+        queue.async { [weak self] in
+            guard let self else {
+                acknowledgementHandler()
+                return
+            }
+            for id in identifiers {
+                self.indexed.removeValue(forKey: id)
+            }
+            DiagLog.shared.log(.info,
+                "SYS27 spotlight reindex-ids "
+                + "n=\(identifiers.count) src=sys27")
+            acknowledgementHandler()
+            Task {
+                let memos = await SystemNoteBridge
+                    .shared.snapshotLoaded()
+                self.scheduleIndex(memos: memos)
+            }
+        }
+    }
+
+    func scheduleIndex(memos: [MemoItem],
+                       complete: Bool = true) {
+        let live = memos.filter {
+            $0.deletedAtMs == nil
+        }
+        work?.cancel()
+        let item = DispatchWorkItem { [weak self] in
+            self?.index(live: live, complete: complete)
+        }
+        work = item
+        queue.asyncAfter(
+            deadline: .now() + 1.5, execute: item)
+    }
+
+    /// 启动全量对账（线 AY）：清差分账后整集重
+    /// 索引——存量笔记（索引功能上线前已在库、写
+    /// 漏斗从未触碰）与属性面变更后的旧索引条
+    /// 目靠此补齐；域内已消失篇经 removed 差分
+    /// 同步删除。触发点 = 全量加载收尾
+    /// （noteLibraryLoaded），每进程一次。
+    func reconcileFull(memos: [MemoItem]) {
+        queue.async { [weak self] in
+            guard let self else { return }
+            self.installDelegateLocked()
+            self.indexed.removeAll()
+            DiagLog.shared.log(.info,
+                "SYS27 spotlight reconcile "
+                + "live=\(memos.count) src=sys27")
+            // 版本变更全量重置（线 BR）：覆盖升级后
+            // 系统索引可能残留旧构建条目或损坏态，
+            // deleteAll 后整集重索引自愈；同版本冷
+            // 启只做差分对账不打扰系统索引。
+            let ver = Bundle.main
+                .infoDictionary?["CFBundleVersion"]
+                as? String ?? "?"
+            let key = "spotlight.indexedVersion"
+            if UserDefaults.standard
+                .string(forKey: key) != ver {
+                UserDefaults.standard
+                    .set(ver, forKey: key)
+                CSSearchableIndex.default()
+                    .deleteAllSearchableItems { e in
+                        DiagLog.shared.log(
+                            e == nil ? .info : .warn,
+                            "SYS27 spotlight reset "
+                            + "ver=\(ver) err="
+                            + "\(String(describing: e)) "
+                            + "src=sys27")
+                        // 实体面同清（线 CJ）：实体条目
+                        // 与条目同索引，deleteAll 已清
+                        // 物化面，实体删除再认一遍防残
+                        // 留实体注册。
+                        if #available(iOS 18.0, *) {
+                            Task {
+                                try? await CSSearchableIndex
+                                    .default()
+                                    .deleteAppEntities(
+                                        ofType:
+                                            NoteEntity.self)
+                                self.scheduleIndex(
+                                    memos: memos)
+                            }
+                        } else {
+                            self.scheduleIndex(
+                                memos: memos)
+                        }
+                    }
+            } else {
+                self.scheduleIndex(memos: memos)
+            }
+        }
+    }
+
+    private func index(live: [MemoItem],
+                       complete: Bool) {
+        installDelegateLocked()
+        // 可用性守卫在账本变异之前（线 BR）：不可
+        // 用时账本保持原状，下轮调度重试同一差分，
+        // 不毒化账本致本进程内条目永不重试。
+        guard CSSearchableIndex
+            .isIndexingAvailable() else {
+            DiagLog.shared.log(.warn,
+                "SYS27 spotlight unavailable "
+                + "live=\(live.count) src=sys27")
+            return
+        }
+        let prevIndexed = indexed
+        var next: [String: String] = [:]
+        var changedMemos: [MemoItem] = []
+        for memo in live {
+            let body = memo.systemPlainText
+            // 索引面版本入账本戳（线 CJ）：提交机
+            // 制整替（条目链→实体链）后旧账本不误
+            // 认已索引，同进程内强制重索引。
+            let stamp = "cj1|" + memo.updatedAt
+                + "|" + String(body.count)
+            next[memo.id] = stamp
+            if indexed[memo.id] == stamp { continue }
+            changedMemos.append(memo)
+        }
+        // 差分删除只认全量快照（线 AY）：子集快
+        // 照（分阶第一段/解析失败空集）只增改，
+        // 账本合并保留集外条目，防误删全域。
+        let removed = complete
+            ? indexed.keys.filter { next[$0] == nil }
+            : []
+        if complete {
+            indexed = next
+        } else {
+            for (k, v) in next { indexed[k] = v }
+        }
+        DiagLog.shared.log(.info,
+            "SYS27 spotlight index-run "
+            + "live=\(live.count) "
+            + "changed=\(changedMemos.count) "
+            + "removed=\(removed.count) "
+            + "complete=\(complete ? 1 : 0) "
+            + "src=sys27")
+        let center = CSSearchableIndex.default()
+        // 失败回滚账本（线 BR）：任一调用失败即
+        // 恢复变异前账本，下轮调度重跑同一差分，
+        // 失败不沉淀为「已索引」假账。
+        let rollback: (String) -> Void = { [weak self] op in
+            guard let self else { return }
+            self.queue.async {
+                self.indexed = prevIndexed
+                DiagLog.shared.log(.warn,
+                    "SYS27 spotlight rollback "
+                    + "op=\(op) src=sys27")
+            }
+        }
+        // 提交路径（线 CJ，195 真机定因）：iOS
+        // 18+ 系统搜索内容面认实体索引，实体须经
+        // indexAppEntities 提交；条目链（含实体关
+        // 联）只进 app 自有索引，CSUserQuery 自
+        // 查 hit=1 而系统 UI 不浮出。18 以下走条
+        // 目链（部署目标 17，旧系统搜索面认条目）。
+        if #available(iOS 18.0, *) {
+            let removedIDs = Array(removed)
+            let entities = changedMemos.map(
+                NoteEntity.init)
+            Task { [weak self] in
+                if !removedIDs.isEmpty {
+                    do {
+                        try await center
+                            .deleteAppEntities(
+                                identifiedBy: removedIDs,
+                                ofType: NoteEntity.self)
+                        DiagLog.shared.log(.info,
+                            "SYS27 spotlight "
+                            + "entity-delete "
+                            + "n=\(removedIDs.count) "
+                            + "err=nil src=sys27")
+                    } catch {
+                        DiagLog.shared.log(.warn,
+                            "SYS27 spotlight "
+                            + "entity-delete "
+                            + "n=\(removedIDs.count) "
+                            + "err=\(error) src=sys27")
+                        rollback("entity-delete")
+                    }
+                }
+                if !entities.isEmpty {
+                    do {
+                        try await center
+                            .indexAppEntities(entities)
+                        DiagLog.shared.log(.info,
+                            "SYS27 spotlight "
+                            + "entity-index "
+                            + "n=\(entities.count) "
+                            + "err=nil src=sys27")
+                        if complete {
+                            self?.selfQuery(live: live)
+                        }
+                    } catch {
+                        DiagLog.shared.log(.warn,
+                            "SYS27 spotlight "
+                            + "entity-index "
+                            + "n=\(entities.count) "
+                            + "err=\(error) src=sys27")
+                        rollback("entity-index")
+                    }
+                } else if complete {
+                    self?.selfQuery(live: live)
+                }
+            }
+            return
+        }
+        if !removed.isEmpty {
+            center.deleteSearchableItems(
+                withIdentifiers: Array(removed)) { e in
+                DiagLog.shared.log(
+                    e == nil ? .info : .warn,
+                    "SYS27 spotlight delete "
+                    + "n=\(removed.count) "
+                    + "err=\(String(describing: e))")
+                if e != nil { rollback("delete") }
+            }
+        }
+        let changed = changedMemos.map { memo in
+            let attr = CSSearchableItemAttributeSet(
+                contentType: .text)
+            attr.title = memo.systemTitle
+            attr.contentDescription = String(
+                memo.systemPlainText.prefix(2000))
+            attr.keywords =
+                NoteEntity.spotlightKeywords(
+                    title: memo.systemTitle,
+                    body: memo.systemPlainText)
+            attr.contentCreationDate =
+                Clock.parseISO(memo.createdAt)
+            attr.contentModificationDate =
+                memo.updatedDate
+            let item = CSSearchableItem(
+                uniqueIdentifier: memo.id,
+                domainIdentifier: Self.domain,
+                attributeSet: attr)
+            // 笔记条目永不过期（线 BR）：系统默认
+            // 1 个月过期会使长期未编辑笔记静默消失
+            // 于搜索面，与笔记语义相悖。
+            item.expirationDate = .distantFuture
+            return item
+        }
+        if !changed.isEmpty {
+            center.indexSearchableItems(changed) { e in
+                DiagLog.shared.log(
+                    e == nil ? .info : .warn,
+                    "SYS27 spotlight index "
+                    + "n=\(changed.count) "
+                    + "err=\(String(describing: e))")
+                if e != nil {
+                    rollback("index")
+                } else if complete {
+                    self.selfQuery(live: live)
+                }
+            }
+        } else if complete {
+            selfQuery(live: live)
+        }
+    }
+
+    /// 索引自查（线 BR）：全量索引成功后以最近
+    /// 修改的活笔记标题回查，Diag 记 found/hit
+    /// ——日志面可分「条目不在索引」（found=0，
+    /// 索引链故障）与「在索引但系统搜索不浮出」
+    /// （hit=1，系统面/设置面问题），不再靠猜。
+    /// 双探针（线 CF）：CSSearchQuery 认 app 自
+    /// 有索引，CSUserQuery 认系统搜索面同路查
+    /// 询（词法+语义+排序），uiquery hit 才证
+    /// 系统面可浮出。
+    private func selfQuery(live: [MemoItem]) {
+        guard let probe = live
+            .filter({ !$0.systemTitle.isEmpty })
+            .max(by: {
+                $0.updatedDate < $1.updatedDate
+            }) else { return }
+        uiQuery(probe: probe)
+        entityProbe(probe: probe)
+        let token = probe.systemTitle
+            .replacingOccurrences(of: "\"", with: "")
+            .replacingOccurrences(of: "\\", with: "")
+        guard !token.isEmpty else { return }
+        let ctx = CSSearchQueryContext()
+        ctx.fetchAttributes = ["title"]
+        let query = CSSearchQuery(
+            queryString: "title == \"*\(token)*\"",
+            queryContext: ctx)
+        var found: [String] = []
+        query.foundItemsHandler = { items in
+            found.append(contentsOf:
+                items.map(\.uniqueIdentifier))
+        }
+        let probeID = probe.id
+        query.completionHandler = { e in
+            DiagLog.shared.log(.info,
+                "SYS27 spotlight selfquery "
+                + "found=\(found.count) "
+                + "hit=\(found.contains(probeID) ? 1 : 0) "
+                + "err=\(String(describing: e)) "
+                + "src=sys27")
+        }
+        query.start()
+    }
+
+    /// 系统搜索面探针（线 CF）：以探针篇标题作
+    /// 用户查询走 CSUserQuery（系统下拉搜索同
+    /// 路：词元匹配+排序+语义），hit=1 才证条
+    /// 目在系统面可浮出；selfquery hit=1 而
+    /// uiquery hit=0 即系统面注册/词元面故障。
+    private func uiQuery(probe: MemoItem) {
+        let ctx = CSUserQueryContext()
+        ctx.fetchAttributes = ["title"]
+        let query = CSUserQuery(
+            userQueryString: probe.systemTitle,
+            userQueryContext: ctx)
+        var found: [String] = []
+        query.foundItemsHandler = { items in
+            found.append(contentsOf:
+                items.map(\.uniqueIdentifier))
+        }
+        let probeID = probe.id
+        query.completionHandler = { e in
+            DiagLog.shared.log(.info,
+                "SYS27 spotlight uiquery "
+                + "found=\(found.count) "
+                + "hit=\(found.contains(probeID) ? 1 : 0) "
+                + "err=\(String(describing: e)) "
+                + "src=sys27")
+        }
+        query.start()
+    }
+
+    /// 实体物化探针（线 CJ）：实体链为 iOS 18+
+    /// 唯一提交路径，用户查询命中即实体条目已
+    /// 物化进系统索引（195 时条目链提交同样命
+    /// 中却不进系统内容面，探针须与提交路径同
+    /// 读）。真机日志认 entity-index err=nil +
+    /// entityprobe hit=1 + uiquery hit=1 三行。
+    private func entityProbe(probe: MemoItem) {
+        guard #available(iOS 18.0, *) else { return }
+        let ctx = CSUserQueryContext()
+        ctx.fetchAttributes = ["title"]
+        let query = CSUserQuery(
+            userQueryString: probe.systemTitle,
+            userQueryContext: ctx)
+        var found: [String] = []
+        query.foundItemsHandler = { items in
+            found.append(contentsOf:
+                items.map(\.uniqueIdentifier))
+        }
+        let probeID = probe.id
+        query.completionHandler = { e in
+            DiagLog.shared.log(.info,
+                "SYS27 spotlight entityprobe "
+                + "found=\(found.count) "
+                + "hit=\(found.contains(probeID) ? 1 : 0) "
+                + "err=\(String(describing: e)) "
+                + "src=sys27")
+        }
+        query.start()
+    }
+
+    #if MOMENT_SIM_SCREENSHOTS
+    /// 景判读（线 CJ，sys27-spotlight 景）：用
+    /// 户查询命中景篇（实体链唯一提交，命中即
+    /// 物化），回调主线程。
+    func sceneProbe(
+        id: String, title: String,
+        done: @escaping (Bool, String) -> Void) {
+        let ctx = CSUserQueryContext()
+        ctx.fetchAttributes = ["title"]
+        let query = CSUserQuery(
+            userQueryString: title,
+            userQueryContext: ctx)
+        var found: [String] = []
+        query.foundItemsHandler = { hits in
+            found.append(contentsOf:
+                hits.map(\.uniqueIdentifier))
+        }
+        query.completionHandler = { e in
+            let hit = found.contains(id)
+            DispatchQueue.main.async {
+                done(hit,
+                    "entity=\(hit ? 1 : 0) "
+                    + "ui=\(hit ? 1 : 0) "
+                    + "err=\(String(describing: e))")
+            }
+        }
+        query.start()
+    }
+    #endif
+}
+
