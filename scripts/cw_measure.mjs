@@ -1,9 +1,15 @@
 // CW 宽屏异常量测：1920/1024 首页卡位、备份双栏、铬面右操作轴。
 import { chromium } from 'playwright-core';
-import { exe } from '../tests/lib/launch.mjs';
+import { exe, launchOpts } from '../tests/lib/launch.mjs';
 
 const base = process.argv[2] || 'http://localhost:8097/';
-const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
+const px = process.env.https_proxy || process.env.HTTPS_PROXY;
+let proxyOpt = {};
+if (px && !base.includes('localhost')) {
+  const u = new URL(px);
+  proxyOpt = { proxy: { server: `${u.protocol}//${u.hostname}:${u.port}`, username: decodeURIComponent(u.username), password: decodeURIComponent(u.password) } };
+}
+const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'], ...proxyOpt });
 
 async function measure(w, h, label) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, colorScheme: 'light' });
