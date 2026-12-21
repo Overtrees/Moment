@@ -35,6 +35,7 @@
   "backup.hist_merged": "병합 가져오기",
   "backup.hist_restored": "로컬 파일에서 복원",
   "backup.history": "최근 작업",
+  "backup.history_empty": "아직 작업 기록이 없습니다",
   "backup.import_desc": "파일 앱에서 zip을 선택해 복원",
   "backup.import_merge": "병합 가져오기",
   "backup.import_msg": "가져오면 현재 모든 노트와 첨부 파일이 백업으로 교체됩니다. 이 작업은 취소할 수 없습니다.",

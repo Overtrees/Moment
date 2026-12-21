@@ -228,17 +228,9 @@ struct BackupView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// 操作历史组（线 AI 双栏右栏）：节标题+
-    /// 记录卡本体不变；双栏时节标题顶距收敛
-    /// 至栏顶口径（与权限页 permSection 同式）。
-    private var historyGroup: some View {
-        VStack(alignment: .leading, spacing: 0) {
-                        if !ops.isEmpty {
-                            // 节标题（S3）：Web 专用
-                            // .backup-section-title 形态，
-                            // 不再借通用 SectionHeader。
-                            BackupSectionTitle(
-                                text: Lang.t("backup.history"))
+    /// 历史记录卡（线 CT 抽取）：记录行列本体，
+    /// 单列组与双列右栏共用、逐值不变。
+    private var historyRecordsCard: some View {
                             VStack(spacing: 0) {
                                 ForEach(Array(ops.prefix(6)
                                     .enumerated()), id: \.offset) {
@@ -254,7 +246,53 @@ struct BackupView: View {
                                 }
                             }
                             .glassCard(radius: Radius.panel)
+    }
+
+    /// 历史空态卡（线 CT）：双列右栏历史为空
+    /// 时的占位卡，形态同回收页空态卡单点
+    /// （f14 玻璃标签色、纵距 28、panel 玻璃
+    /// 卡），版式不随历史有无跳变。
+    private var historyEmptyCard: some View {
+        Text(Lang.t("backup.history_empty"))
+            .font(FontFactory.font(
+                size: f14, weight: .regular))
+            .foregroundStyle(T.glassLabel)
+            .frame(maxWidth: .infinity,
+                   alignment: .center)
+            .padding(.vertical, 28)
+            .glassCard(radius: Radius.panel)
+    }
+
+    /// 操作历史组（线 AI 双栏右栏）：节标题+
+    /// 记录卡本体不变；双栏时节标题顶距收敛
+    /// 至栏顶口径（与权限页 permSection 同式）。
+    /// 单列组装：历史为空不立节（逐值不变）。
+    private var historyGroup: some View {
+        VStack(alignment: .leading, spacing: 0) {
+                        if !ops.isEmpty {
+                            // 节标题（S3）：Web 专用
+                            // .backup-section-title 形态，
+                            // 不再借通用 SectionHeader。
+                            BackupSectionTitle(
+                                text: Lang.t("backup.history"))
+                            historyRecordsCard
                         }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// 双列右栏（线 CT 双列常驻）：节标题恒
+    /// 在位，历史为空呈空态卡、非空呈记录
+    /// 卡，右栏不随历史有无塌陷。
+    private var historyColumn: some View {
+        VStack(alignment: .leading, spacing: 0) {
+                            BackupSectionTitle(
+                                text: Lang.t("backup.history"))
+                            if ops.isEmpty {
+                                historyEmptyCard
+                            } else {
+                                historyRecordsCard
+                            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -267,15 +305,17 @@ struct BackupView: View {
                 ScrollView {
                     // 双栏（线 AI，用户 2026-12-19
                     // 实报遗漏）：左主操作、右操作
-                    // 历史；历史为空不立空右栏、回
-                    // 单列逐值不变。谓词认
-                    // backupTwoColumn 单源。
-                    if SubpageLayout.tier.backupTwoColumn
-                        && !ops.isEmpty {
+                    // 历史。线 CT 双列常驻（用户
+                    // 2026-12-21 裁定历史为空也双
+                    // 列）：谓词只认 backupTwoColumn
+                    // 单源，历史为空右栏空态卡在
+                    // 位、版式不跳变；窄屏单列逐
+                    // 值不变（空历史不立节）。
+                    if SubpageLayout.tier.backupTwoColumn {
                         HStack(alignment: .top,
                                spacing: 28) {
                             mainGroup
-                            historyGroup
+                            historyColumn
                         }
                         .settingsContentFrame(.wide)
                     } else {

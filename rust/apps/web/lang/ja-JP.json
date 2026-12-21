@@ -35,6 +35,7 @@
   "backup.hist_merged": "マージ読み込み",
   "backup.hist_restored": "ローカルファイルから復元",
   "backup.history": "最近の操作",
+  "backup.history_empty": "操作履歴はまだありません",
   "backup.import_desc": "ファイル App から zip を選んで復元",
   "backup.import_merge": "マージして読み込む",
   "backup.import_msg": "インポートすると現在のすべてのメモと添付ファイルがバックアップに置き換わります。この操作は取り消せません。",

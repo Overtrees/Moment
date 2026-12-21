@@ -2418,7 +2418,7 @@ jobs:
               # rail，duo-folded 五页 180s 落定超时五基线复现
               # （#1321–#1325 定性：景层期望错位，非产品红）。
               case "$form" in phone-land|folded|unfolded-land|unfolded-portrait) align=rail ;; *) align=column ;; esac
-              for pg in backup diag bridge advanced diaglog; do
+              for pg in backup backup-empty diag bridge advanced diaglog; do
                 if ! relaunch_subpage "$udid" "subpage-$pg" "$align"; then
                   scene_inconclusive "matrix-$prefix-$pg" "subpage-align-unsettled"
                   continue

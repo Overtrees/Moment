@@ -14,6 +14,12 @@ extension ListView {
     /// recordCall 本人，模拟器专属调用点），
     /// 双列与单列负对照同景可判。
     func seedSubpageAuditFixtures(scene: String) {
+        // 空历史景（线 CT 双列常驻）：清备份记录
+        // 键使右栏呈空态卡，与种入景成对判读。
+        if scene == "subpage-backup-empty" {
+            UserDefaults.standard.removeObject(
+                forKey: "backupOpsV2")
+        }
         if scene == "subpage-backup" {
             let ops = [
                 Library.BackupOp(

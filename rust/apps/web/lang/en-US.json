@@ -35,6 +35,7 @@
   "backup.hist_merged": "Merged import",
   "backup.hist_restored": "Restored from local file",
   "backup.history": "Recent Activity",
+  "backup.history_empty": "No activity yet",
   "backup.import_desc": "Pick a zip from the Files app to restore",
   "backup.import_merge": "Merge Import",
   "backup.import_msg": "Importing replaces all current notes and attachments with the backup. This cannot be undone.",

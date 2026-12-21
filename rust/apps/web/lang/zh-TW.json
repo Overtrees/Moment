@@ -35,6 +35,7 @@
   "backup.hist_merged": "已合併匯入",
   "backup.hist_restored": "從本機檔案恢復",
   "backup.history": "最近操作",
+  "backup.history_empty": "暫無操作記錄",
   "backup.import_desc": "從檔案 App 選擇 zip 恢復",
   "backup.import_merge": "合併匯入",
   "backup.import_msg": "匯入將以備份取代目前全部筆記與附件，此操作不可撤銷。",

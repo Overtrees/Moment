@@ -974,6 +974,20 @@ if census @f MomentRecycleBin.swift 'recycleGridColumns' =3 'emptyCard' =3 \
 else
   bad "SPB-2 回收空态未入双列网格"
 fi
+# SPB-3 备份页双列常驻（线 CT，用户 2026-12-21 裁定历史为空也双列）：
+# 双列谓词只认 backupTwoColumn 单源（历史非空附加条件零残留）、右栏
+# 空态卡与记录卡单点、空态键五语在册、空历史景入 matrix 双列扫描；
+# 负对照=谓词回加历史条件、空态卡删去、景退役，本锁红。
+if census @f MomentSettingsBackup.swift 'historyEmptyCard' P 'historyColumn' P \
+   'historyRecordsCard' P 'backup.history_empty' P '&& !ops.isEmpty' =0 \
+   @f ../../web/lang/zh-CN.json 'backup.history_empty' P \
+   @f ../../web/lang/en-US.json 'backup.history_empty' P \
+   @f MomentSimSubpageAudit.swift 'subpage-backup-empty' P \
+   @f ../../../../.github/workflows/ios-simulator.yml 'backup backup-empty diag' P; then
+  ok "SPB-3 备份双列常驻（谓词单源+右栏空态卡+五语键+空历史景入 matrix）"
+else
+  bad "SPB-3 备份双列常驻漂移"
+fi
 # W18-9 天气 key 变更失效收敛（W-T1，设计impl_weather_tail §3.5 编号 W18-8..10，因
 # W18-8 已被宽屏批占用整体顺延一位）：编辑器commit/clear 两处均调 invalidateAfterKey-
 if census @e WV "$WV" 'invalidateAfterKeyChange()' =2 'weatherCacheV1' =0; then
