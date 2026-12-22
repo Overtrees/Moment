@@ -960,22 +960,12 @@ final class EditorModel: ObservableObject {
     var atomPanelSaveFrame: CGRect? = nil
     var atomPanelCancelFrame: CGRect? = nil
     /// 文本视图弱注册表（block.id → EditorTextView）：
-    /// 方向键落焦须直接对目标视图 becomeFirstRes-
-    /// ponder + 定选区（手势/按键内同步，不走 focus-
-    /// BlockId 的滚动管线——那条只定块首）。
+    /// 方向键落焦直对目标视图定选区。
     var tvRegistry: [String: WeakTVBox] = [:]
-    /// MD 预览承载弱注册表（全选方案 A，
-    /// 2026-12-22 用户裁定）：骨架块预览承载
-    /// 入选区绘制面，全篇态系统选区全长绘制、
-    /// 清态恢复基态；按编辑器作用域注册，纯
-    /// 呈现面（editor=nil）不入册。键为承载
-    /// 对象标识，弱引用防泄漏。
-    var mdCarrierRegistry:
-        [ObjectIdentifier: WeakCarrierBox] = [:]
-    /// 目标列会话（Web arrowGoalX/arrowManual）：连
-    /// 续 ↑↓ 维持起始列的窗口 X；会话内已手动移过
-    /// 行后块内续移也走手动（原生默认列记忆口径不
-    /// 同）。散场：非 ↑↓ 键、文本变更、点按。
+    /// MD 预览承载弱注册表（全选方案 A）：按
+    /// 编辑器作用域入选区绘制面，纯呈现不入册。
+    var mdCarrierRegistry: [ObjectIdentifier: WeakCarrierBox] = [:]
+    /// 目标列会话：连续 ↑↓ 维持起始列 X，散场清。
     var arrowGoalX: CGFloat?
     var arrowManual = false
     // token 区间与触发选区（字符偏移，与 runs 同
