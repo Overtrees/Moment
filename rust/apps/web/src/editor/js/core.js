@@ -163,6 +163,8 @@
   // visualViewport 带 [offsetTop, offsetTop+height]（与斜
   // 杠面板定位同口径），光标底缘越带底-12 / 顶缘越带顶
   // +8 才按差值滚正确滚动器（独立双栏栏容器 / window）；
+  // 带底先扣 iOS 系统表单附件栏悬浮占用（vvBand 单源，
+  // fix_web_ios_accessory_caret_occlusion，见下）；
   // ③键盘高同步为 --mn-kb-h 撑编辑页底距（editor.css 消
   // 费），文末行也有上推余量；④触发面 = 程序落焦
   // （__mnFocus）+ vv/window resize（键盘升降）+ 折叠光
@@ -183,13 +185,46 @@
     catch (_) { host.focus(); }
     return host;
   }
+  // iOS 系统表单附件栏遮挡预留（fix_web_ios_accessory_
+  // caret_occlusion，用户 2026-12-22 真机照片：输入态光
+  // 标行基本都被键盘上方白胶囊栏 ^∨✓ 挡住；线 F 定性栏
+  // 为 WKFormAccessoryView、Web 侧去不掉）。定因：vv 高
+  // 度只扣键盘本体，iOS 26+ 悬浮胶囊栏（约 44pt 栏体+
+  // 上下边距）浮在键盘上方、覆盖 vv 带底部内容区——旧
+  // 判界把光标底缘停在 vv 底-12，光标行（行高约 26）整
+  // 行落在胶囊栏后。栏高无 Web API 可量（vv 不含其占
+  // 用、safe-area 不报），故判据认实测占用：软键盘实测
+  // 升起（vv 扣减 kbRaw>=120，工具栏伸缩的数十 px 抖动
+  // 不触发）且平台为 iOS（iPhone/iPad/iPod UA，或 iPad
+  // 桌面 UA 的 Macintosh+多点触摸；版本可读且 <26 时栏
+  // 为贴键盘附着式、vv 带底已在其上，不预留）才扣预留
+  // 量；预留量 56 为栏体+边距下限（iPad 附着带实报
+  // 56pt 同量级），决策行 acc= 留账供真机校准。桌面/
+  // Android 无此栏恒 0、不误伤。扣减在 vvBand 单源：
+  // 光标判界、落点复检、原子/面面板钳制（apply 双消费
+  // 方）与 --mn-kb-h 底距（kb 含预留，文末行上推余量
+  // 同步够高）全走有效带底，不在消费方各加常数。
+  const IOS_ACCESSORY_RESERVE = 56;
+  function accessoryReserve(kbRaw) {
+    if (kbRaw < 120) return 0;
+    const ua = navigator.userAgent || '';
+    const isIos = /iPhone|iPad|iPod/.test(ua)
+      || (/Macintosh/.test(ua) && (navigator.maxTouchPoints || 0) > 1);
+    if (!isIos) return 0;
+    const m = /CPU (?:iPhone )?OS (\d+)[_.]/.exec(ua);
+    if (m && parseInt(m[1], 10) < 26) return 0;
+    return IOS_ACCESSORY_RESERVE;
+  }
   function vvBand() {
     const vv = window.visualViewport;
     if (vv && vv.height > 0) {
-      return { top: vv.offsetTop || 0, bottom: (vv.offsetTop || 0) + vv.height,
-        kb: Math.max(0, window.innerHeight - (vv.offsetTop || 0) - vv.height) };
+      const rawBottom = (vv.offsetTop || 0) + vv.height;
+      const kbRaw = Math.max(0, window.innerHeight - rawBottom);
+      const acc = accessoryReserve(kbRaw);
+      return { top: vv.offsetTop || 0, bottom: rawBottom - acc,
+        kb: kbRaw + acc, acc };
     }
-    return { top: 0, bottom: window.innerHeight, kb: 0 };
+    return { top: 0, bottom: window.innerHeight, kb: 0, acc: 0 };
   }
   let kbVarLast = -1;
   function syncKbVar() {
@@ -521,7 +556,7 @@
       + ' caretBottom=' + Math.round(rect.bottom)
       + ' vvBottom=' + Math.round(band.bottom)
       + ' gapAfter=' + (after ? Math.round(effBottom - after.bottom) : -999)
-      + ' kb=' + Math.round(band.kb)
+      + ' kb=' + Math.round(band.kb) + ' acc=' + Math.round(band.acc || 0)
       + ' scroller=' + (colScrolls ? 'column' : 'window');
     if (why === 'geom-settle') geomDecisionNote('scroll', noteText);
     else mnNote(noteText);
@@ -561,7 +596,7 @@
           + ' caretBottom=' + Math.round(rect.bottom)
           + ' vvBottom=' + Math.round(band.bottom)
           + ' gap=' + Math.round(band.bottom - rect.bottom)
-          + ' kb=' + Math.round(band.kb));
+          + ' kb=' + Math.round(band.kb) + ' acc=' + Math.round(band.acc || 0));
         return;
       }
       if (revealRecheckLeft <= 0) return;

@@ -345,6 +345,95 @@ if (!arg) {
   m = await measure('landscape-kb-200');
   console.log(JSON.stringify(m));
   check('landscape kb rise pushes caret', m.anchorBid === 'kb-target' && m.over !== null && m.over <= -12, m);
+
+  // iOS 系统表单附件栏遮挡带（fix_web_ios_accessory_
+  // caret_occlusion）：vv 只扣键盘、悬浮胶囊栏覆盖 vv
+  // 带底部——iOS 27 UA + 键盘升起时光标底缘须停在遮挡
+  // 带（vv 底-预留量）之上再留边距，--mn-kb-h 含预留
+  // （文末行余量）；Android 与 iOS<26（附着栏 vv 已扣）
+  // 不预留、不误伤。预留量期望解析产品令牌单源，不抄
+  // 字面（线 CX 口径）。
+  const accToken = /IOS_ACCESSORY_RESERVE = (\d+)/.exec(bridge);
+  const ACC = accToken ? parseInt(accToken[1], 10) : 0;
+  check('accessory reserve token parsed', ACC > 0, { ACC });
+  const accSegment = async (ua, label) => {
+    const c = await browser.newContext({ viewport: VIEW, hasTouch: true, isMobile: true, userAgent: ua });
+    const p = await c.newPage();
+    p.on('pageerror', (e) => console.log('PAGEERROR', label, String(e).slice(0, 200)));
+    await p.setContent(html);
+    await p.evaluate((view) => {
+      const fake = new EventTarget();
+      fake.width = view.width; fake.height = view.height; fake.offsetTop = 0; fake.offsetLeft = 0; fake.scale = 1;
+      Object.defineProperty(window, 'visualViewport', { value: fake, configurable: true });
+      window.__fakeVv = fake;
+      window.__notes = [];
+      window.dioxus = { send: (s) => { try { const o = JSON.parse(s); if (o && o.op === 'diagNote') window.__notes.push(o.note); } catch (_) {} } };
+      window.__setKb = (h) => { fake.height = h; fake.dispatchEvent(new Event('resize')); };
+    }, VIEW);
+    await p.evaluate((src) => { (0, eval)('(function(){' + src + '})()'); }, bridgeSrc);
+    const meas = () => p.evaluate(() => {
+      const sel = getSelection();
+      const r = sel.rangeCount ? sel.getRangeAt(0).getBoundingClientRect() : null;
+      const vv = window.__fakeVv;
+      return { scrollY: Math.round(scrollY),
+        over: r ? Math.round(r.bottom - (vv.offsetTop + vv.height)) : null,
+        anchorBid: sel.anchorNode?.parentElement?.closest?.('[data-bid]')?.dataset?.bid || null,
+        kbVar: getComputedStyle(document.documentElement).getPropertyValue('--mn-kb-h').trim() || '(unset)',
+        accNotes: window.__notes.filter((n) => n.includes('acc=')) };
+    });
+    await p.evaluate((viewH) => {
+      const r = document.querySelector('[data-bid="kb-target"]').getBoundingClientRect();
+      window.scrollBy(0, r.bottom - (viewH - 152));
+    }, VIEW.height);
+    await p.waitForTimeout(200);
+    await p.locator('[data-bid="kb-target"]').tap({ position: { x: 30, y: 13 } });
+    await p.waitForTimeout(400);
+    await p.evaluate((h) => window.__setKb(h), KB_H);
+    await p.waitForTimeout(600);
+    const up = await meas();
+    await p.keyboard.type('续打续打续打');
+    await p.waitForTimeout(500);
+    const typed = await meas();
+    await p.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await p.waitForTimeout(300);
+    await p.locator('[data-bid="kb-last"]').tap({ position: { x: 40, y: 13 } });
+    await p.waitForTimeout(500);
+    if ((await meas()).anchorBid !== 'kb-last') {
+      await p.locator('[data-bid="kb-last"]').tap({ position: { x: 40, y: 13 } });
+      await p.waitForTimeout(500);
+    }
+    const last = await meas();
+    console.log(JSON.stringify({ label, up, typed, last }));
+    await c.close();
+    return { up, typed, last };
+  };
+  const ios27 = await accSegment(
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 27_3 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Mobile/15E148 Safari/604.1',
+    'ios27-accessory');
+  check('ios27: caret bottom above accessory occlusion band',
+    ios27.up.over !== null && ios27.up.over <= -(ACC + CARET_MARGIN)
+      && ios27.typed.over !== null && ios27.typed.over <= -(ACC + CARET_MARGIN), ios27);
+  check('ios27: kb var includes accessory reserve',
+    ios27.up.kbVar === `${VIEW.height - KB_H + ACC}px`, ios27.up);
+  check('ios27: acc decision note logged',
+    ios27.up.accNotes.some((n) => n.includes('acc=' + ACC)), ios27.up.accNotes);
+  check('ios27: doc-end caret above accessory band',
+    ios27.last.anchorBid === 'kb-last' && ios27.last.over !== null
+      && ios27.last.over <= -(ACC + CARET_MARGIN), ios27.last);
+  const android = await accSegment(
+    'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Mobile Safari/537.36',
+    'android-no-accessory');
+  check('android: no accessory reserve, caret at plain margin',
+    android.up.kbVar === `${VIEW.height - KB_H}px`
+      && android.up.over !== null && android.up.over <= -CARET_MARGIN
+      && android.up.over > -ACC, android.up);
+  const iosOld = await accSegment(
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
+    'ios18-attached-bar');
+  check('ios<26: attached bar already in vv, no reserve',
+    iosOld.up.kbVar === `${VIEW.height - KB_H}px`
+      && iosOld.up.over !== null && iosOld.up.over <= -CARET_MARGIN
+      && iosOld.up.over > -ACC, iosOld.up);
 } else {
   let base = arg, server = null;
   if (!arg.startsWith('http')) ({ server, base } = await serveDist({ dist: path.resolve(arg) }));
