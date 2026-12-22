@@ -3268,7 +3268,7 @@ fn App() -> Element {
     // 开屏停滞门（正常模式卡开屏根治）：持久加载链任一
     // 段长挂（存储 Worker init 超时重探、句柄残留占用
     // 等）时 boot_ready 久不置位、开屏无界困住用户。
-    // 看门狗有界：10s 未就绪即退开屏并出「存储启动较
+    // 看门狗有界：6s 未就绪即退开屏并出「存储启动较
     // 久」阻断面（明示等待中、可整页重试），加载真收尾
     // 后阻断面自撤、数据照常应用——不以种子冒充真值、
     // 不放行编辑。无痕走 IDB 即时分流不触发本门。
@@ -3276,12 +3276,12 @@ fn App() -> Element {
     let mut boot_gate = use_signal(|| false);
     use_hook(move || {
         spawn(async move {
-            sleep_ms(10_000).await;
+            sleep_ms(6_000).await;
             if !*boot_ready.peek() {
                 boot_stalled.set(true);
                 diag::log_warn(
                     "APP",
-                    "boot stall gate: persisted load not ready in 10s, splash released to stall surface src=boot",
+                    "boot stall gate: persisted load not ready in 6s, splash released to stall surface src=boot",
                 );
             }
         });

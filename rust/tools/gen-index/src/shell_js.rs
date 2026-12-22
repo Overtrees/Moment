@@ -619,7 +619,17 @@ pub const RESCUE_JS: &str = r#"
     var dismissed = false;
     watchPoll = setInterval(function () {
       var st = bootStage();
-      if (st && st.s === 'ready') {
+      // 开屏在场即未进入应用（卡开屏根治）：boot ready 只证
+      // init 存活、不证开屏已退——旧判据 ready 即停表，开屏
+      // 门卡住时救援条永不出。开屏（静态件或应用件）在场
+      // 超加载 +8s 必出条，退场才撤条停表。
+      var splashOn = !!(document.getElementById('mn-splash-static')
+        || document.getElementById('mn-splash'));
+      if (splashOn && Date.now() >= loadAt + 8000) {
+        if (!bar && !dismissed && !panel) showBar();
+        return;
+      }
+      if (st && st.s === 'ready' && !splashOn) {
         if (bar) {
           pushEntry({ kind: 'watchdog', t: new Date().toISOString(), v: 'recovered' });
           removeBar();

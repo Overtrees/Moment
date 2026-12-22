@@ -115,6 +115,12 @@
     // input 再跑一遍同管线，各项均为幂等复检（原版同为双跑）。
     // 目标块经 editableOf 解析（游程下事件 target 是宿主、
     // 靠选区锚点段回落）。
+    // 组字期 selectionchange 跳过锚规范化，上屏后选区可停
+    // 在元素边界/ZWSP 后形态、光标绘在文本中间——结束拍
+    // 强制规范化回文本锚（与 selectionchange 同单点）。
+    if (typeof normalizeCaretAnchor === 'function') {
+      normalizeCaretAnchor('compositionend', true);
+    }
     const el = editableOf(e);
     if (el) processInput(el);
   });

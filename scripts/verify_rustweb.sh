@@ -1232,6 +1232,10 @@ EDBG=$(sed -n '/fn effective_bg/,/^}/p' "$WEB/src/editor.rs" | grep -oE '"#[0-9A
 [ "$EDBG" = "${PB_DARK^^} ${PB_LIGHT^^} " ] || bad "editor.rs effective_bg 默认色集（$EDBG）应与令牌 --primary-bg 深/浅恒等（$PB_DARK $PB_LIGHT）"
 # 开屏面（fix_web_splash_single_color 改判）：根页面色 = 单色归根段 body——index 根段 body background-color 浅 #1462C4 / 深色 media 内 #131315（splash.rs 单色常量单源、gen-index --check 逐值对账）；html 不带任何 background 声明（传播门开）；SVG 只承载 fg（场形态零在位）；cover 声明在位（fixed inset:0 视口锚前提）；边缘条整套退役零残留。
 grep -q 'id="mn-splash-static"' "$WEB/index.html" || bad "index 应含静态开屏片段 #mn-splash-static（背板首帧 = 开屏 fg SVG）"
+# 卡开屏有界锁：外壳看门狗认开屏在场（非仅 boot ready）、动效门硬截止、停滞门 6s——任一缺失开屏可无界困住。
+grep -q 'splashOn' "$WEB/index.html" || bad "外壳看门狗须认开屏在场出救援条"
+grep -q 'reason=deadline' "$WEB/src/splash.rs" || bad "开屏动效门须有硬截止收敛"
+grep -q 'sleep_ms(6_000)' "$WEB/src/main.rs" || bad "开屏停滞门须 6s 有界"
 for pair in "SPLASH_COLOR_LIGHT 浅" "SPLASH_COLOR_DARK 深"; do
   set -- $pair
   C=$(grep -oE "$1: &str = \"#[0-9A-Fa-f]+\"" "$WEB/src/splash.rs" | grep -oE '#[0-9A-Fa-f]+')

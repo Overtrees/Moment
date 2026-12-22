@@ -223,6 +223,20 @@ pub fn SplashPage(
     // static）与本页 SVG 逐字节同件同值：挂载同拍摘除、
     // 视觉无缝（本页件已在同帧渲染于其上）。
     use_effect(move || {
+        // 动效门硬截止（卡开屏根治）：animationend/镜像 eval
+        // 任一不回（后台节流、eval 通道失效）时 timeline 永
+        // 不置位、退出门永不开。挂载 +2.5s 无条件收敛。
+        spawn(async move {
+            sleep_ms(2500).await;
+            if timeline_at.peek().is_none() {
+                let t = perf_now();
+                timeline_at.set(Some(t));
+                diag::trace(
+                    "SPLASH",
+                    &format!("phase timeline t={} reason=deadline", t as i64),
+                );
+            }
+        });
         let _ = document::eval(
             "var n = document.getElementById('mn-splash-static'); if (n) n.remove();",
         );
