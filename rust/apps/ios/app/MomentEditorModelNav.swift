@@ -107,14 +107,15 @@ extension EditorModel {
         nodes: [[String: Any]],
         anchorId: String,
         beforeRuns: [[String: Any]]?,
-        afterRuns: [[String: Any]]?) -> Bool {
+        afterRuns: [[String: Any]]?,
+        recordHistory: Bool = true) -> Bool {
         guard let idx = blocks.firstIndex(
             where: { $0.id == anchorId })
         else { return false }
         let anchor = blocks[idx]
         let fresh = nodes.map { BlockState(node: $0) }
         guard !fresh.isEmpty else { return false }
-        pushHistory()
+        if recordHistory { pushHistory() }
         let beforeEmpty = (beforeRuns ?? [])
             .allSatisfy {
                 ($0["text"] as? String ?? "")

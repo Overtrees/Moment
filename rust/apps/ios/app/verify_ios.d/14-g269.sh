@@ -210,7 +210,7 @@ bad = []
 def need(name, cond):
     if not cond: bad.append(name)
 need("selectall-run-scoped", "select-all run" in tv and "beginDocSelectAll(" not in tv)
-need("selectall-progressive", "isSource, !localFull" in tv)
+need("selectall-run-native", "super.selectAll(sender)" in tv.split("override func selectAll")[1][:600] if "override func selectAll" in tv else False)
 need("copy-doc", "copyDocSelectAll()" in tv)
 need("cut-doc", "ed.deleteDocSelectAll()" in tv)
 need("delete-doc", "deleteDocSelectAll() != nil" in tv)

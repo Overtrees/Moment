@@ -9590,7 +9590,7 @@ need("SPANPASTE-1 three-span-guards", rp.count("count > 1") == rp.count("interse
 need("SPANPASTE-2 span-single-points", "func replaceRunSpanRuns(" in rs and "func collapseSpanToJunction(" in rs and "func applySpanSelection(" in rs and "replaceRunSpanRuns(" in rp and "collapseSpanToJunction(" in rp)
 need("SPANPASTE-3 span-reuse", "removeSegments(" in rs and "focusJunction(" in rs and "applyPastedInlinesSplice(" in rs and "func applyPastedInlinesSplice(" in rp)
 # selLocal 钳制只剩单段支两处、跨段支零残留（跨段判定后至函数单段支前无 selLocal）
-need("SPANPASTE-4 sellocal-single-only", rp.count("seg.range.length - caret.local") == 2 and "selLocal" not in rs)
+need("SPANPASTE-4 sellocal-single-only", rp.count("seg.range.length - caret.local") == 2 and rs.count("seg.range.length - caret.local") == 1 and "collapseSpanToJunction(" in rs.split("func handlePasteBlocks")[1][:900] if "func handlePasteBlocks" in rs else False)
 seg = rp[rp.index("func handlePaste(text:"):rp.index("func copyRuns(")]
 need("SPANPASTE-4b card-branch-no-sellocal", "selLocal" not in seg.split("guard let caret")[0])
 seg2 = rp[rp.index("func handlePasteInlines("):]

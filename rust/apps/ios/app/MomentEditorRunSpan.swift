@@ -755,6 +755,22 @@ extension RunCoordinator {
                 nodes: nodes, anchorId: host.id,
                 beforeRuns: nil, afterRuns: nil)
         }
+        // 跨段选区：先收敛接合点整删中间/尾段
+        // （与成卡/图片同口径），历史恰压一次，
+        // 不以首段段界钳制留尾段残文。
+        let range = tv.selectedRange
+        if runMap.segmentIndices(
+               intersecting: range).count > 1 {
+            ed.pushHistory()
+            guard let j = collapseSpanToJunction(
+                      tv: tv, range: range)
+            else { return false }
+            return ed.insertPastedBlocks(
+                nodes: nodes, anchorId: j.block.id,
+                beforeRuns: j.beforeRuns,
+                afterRuns: j.afterRuns,
+                recordHistory: false)
+        }
         guard let caret = runMap.locate(
                 tv.selectedRange.location),
               let seg = runMap.segment(
