@@ -481,10 +481,10 @@ if (!arg) {
   await page.waitForSelector('[data-bid="kb-target"]');
   await page.waitForFunction(() => !document.querySelector('#mn-splash'), null, { timeout: 20000 });
   await wait(400);
-  await page.evaluate(() => {
+  await page.evaluate((viewH) => {
     const r = document.querySelector('[data-bid="kb-target"]').getBoundingClientRect();
-    window.scrollBy(0, r.bottom - (VIEW.height - 152));
-  });
+    window.scrollBy(0, r.bottom - (viewH - 152));
+  }, VIEW.height);
   await wait(300);
   await page.locator('[data-bid="kb-target"]').tap({ position: { x: 60, y: 13 } });
   await wait(600);
