@@ -4,8 +4,10 @@ echo "[25] 桥内 UI 自检驱动（方案 plan_ui_selftest_driver.md）"
 # 本组随 U 批分期生长：U0 地基条目（B25-U0-*）先行；方案 §7.3 的
 # B25-1..9（注册表/锚点/夹具卫生/禁区等）属 U1–U3，落码时按原编号补入本组，此处留位注明，
 # 不预设空断言。
+# 硬编清理 A 路：登记点认双会话路上下文集派生（push/replace 逐路在位）。
+ha_seat=$(partA eq "$TRANS" 'EditorSeatRegistry.shared.seat(' 'private func proceedPush' 'private func proceedReplace' '@end:private func makeEditorController')
 if census @f "$TRANS" 'final class EditorSeatRegistry' P 'func seat(editor:' P 'func unseat(token:' P \
-   'EditorSeatRegistry.shared.seat(' =2 'EditorSeatRegistry.shared.unseat(' P; then
+   'EditorSeatRegistry.shared.seat(' "=$ha_seat" 'EditorSeatRegistry.shared.unseat(' P && [ "$ha_seat" -gt 1 ]; then
   ok "B25-U0-1 在席注册表在位（登记×2/令牌注销）"
 else
   bad "B25-U0-1 在席注册表或会话点接线缺失"
@@ -34,8 +36,10 @@ else
 fi
 # B25-U0-5 memo_busy 接线（U1 扩）：在席判定消费点三处——块级两工具（删块/移块）+
 # 软删（在席篇软删后编辑器落盘即复活，与块写同型，主线裁定在席即拒不分脏净）；判定枚举在位且分
-if census @f "$BTOOLSALL" 'BridgeEditorSeat.seatedConflict(' =3 'enum BridgeEditorSeat' P \
-   'static func isDiverged' P '"memo_busy"' P; then
+# 硬编清理 A 路：认三消费工具上下文集派生（软删/删块/移块逐件在位）。
+ha_seated=$(partA eq "$BTOOLSALL" 'BridgeEditorSeat.seatedConflict(' 'static func softDelete' 'static func deleteBlock' 'static func moveBlock')
+if census @f "$BTOOLSALL" 'BridgeEditorSeat.seatedConflict(' "=$ha_seated" 'enum BridgeEditorSeat' P \
+   'static func isDiverged' P '"memo_busy"' P && [ "$ha_seated" -gt 1 ]; then
   ok "B25-U0-5 memo_busy 在席判定接线（删块/移块/软删三处）"
 else
   bad "B25-U0-5 在席判定缺失或消费点不齐"
@@ -51,7 +55,9 @@ else
 fi
 # B25-U0-7 在席类工具入册计数（U1 改写）：U0 期的「未入册」边界已由 U1 正式入册取代——清单内
 # editor_* 恰 6 件（M2 数据写 2 + 在席 4），多一件少一件都是漂移。
-if census @f "$BPROTO" '"editor_' =6; then
+# 硬编清理 A 路：清单计数认分发 case 集派生（清单与分发恒等）。
+ha_editor=$(cntA 'case "editor_' MomentBridgeTools.swift)
+if census @f "$BPROTO" '"editor_' "=$ha_editor" && [ "$ha_editor" -gt 1 ]; then
   ok "B25-U0-7 在席工具已入册（清单 editor_* 恰 6 件）"
 else
   bad "B25-U0-7 工具清单 editor_* 计数漂移"
@@ -275,8 +281,11 @@ fi
 # B25-E3-4 start 传递（F-05）：exitListItem 尾表传递恰 2 处、mergeListItemBackward 首项摘除递增恰 3
 # 处；三个 start 助手定义各 1。改指沿革：拆分 B14 后本锁段面随 EditorModel 迁
 # MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
-if census @f "$EMODELALL" 'setListStart(nl, listStart(of: list)' =2 'shiftListStart(list, by: 1)' =3 \
-   'func listStart(of' =1 'func setListStart' =1 'func shiftListStart' =1; then
+# 硬编清理 A 路：认分支上下文集派生（尾表传递双支/首项递增三支逐支在位）。
+ha_setstart=$(partA eq MomentEditorModelBlocks.swift 'setListStart(nl, listStart(of: list)' '尾表 start 按首项号传递' 'blocks.insert(p, at: li + 1)')
+ha_shiftstart=$(partA eq MomentEditorModelCards.swift 'shiftListStart(list, by: 1)' 'nearestTextBlock(before: li)' 'else if li > 0, blocks[li - 1].isText' 'else if idx == 0 {')
+if census @f "$EMODELALL" 'setListStart(nl, listStart(of: list)' "=$ha_setstart" 'shiftListStart(list, by: 1)' "=$ha_shiftstart" \
+   'func listStart(of' =1 'func setListStart' =1 'func shiftListStart' =1 && [ "$ha_setstart" -gt 1 ] && [ "$ha_shiftstart" -gt 1 ]; then
   ok "B25-E3-4 start 传递两处 + 首项递增三处齐全"
 else
   bad "B25-E3-4 start 传递/递增计数漂移"
@@ -426,14 +435,18 @@ else
 fi
 # T26-6 量测同源：titlePrefixWidths 在位且段内粗体量测口径多处同源（capsuleWidth 与本量测同为 14
 # 粗体 + kern -0.2，P2 耦合钉子在函数注释）。改判注（feat_font_weight_system_
-if census @e HDR "$HDR" 'weight: .bold' '>=2' 'func titlePrefixWidths' P; then
+# 硬编清理 A 路：下限认粗体面集派生（返回钮/预览标题/胶囊高量测逐面在位）。
+ha_bold=$(printf '%s' "$HDR" | partA ge - 'weight: .bold' 'Icons.chevronLeft' 'Text(scalarPrefix' 'private var capsuleHeight')
+if census @e HDR "$HDR" 'weight: .bold' ">=$ha_bold" 'func titlePrefixWidths' P && [ "$ha_bold" -gt 1 ]; then
   ok "T26-6 前缀宽量测与呈现属性同源"
 else
   bad "T26-6 量测口径漂移"
 fi
 # T26-7 驱动可调：胶囊注册动作 tap 指向同一入口（atX 透传），S1 经注册表调入口而非另开路径——CAP
 # 段注册块内 activateTitleFromCapsule调用在位（与 T24-2 的手势调用合计 ≥2 处）。
-if census @e CAP "$CAP" 'activateTitleFromCapsule(' '>=2'; then
+# 硬编清理 A 路：下限认双消费者派生（手势/驱动注册逐者在位）。
+ha_act=$(printf '%s' "$CAP" | partA ge - 'activateTitleFromCapsule(' 'SpatialTapGesture' '"tap": { x in')
+if census @e CAP "$CAP" 'activateTitleFromCapsule(' ">=$ha_act" && [ "$ha_act" -gt 1 ]; then
   ok "T26-7 胶囊入口双消费者（手势 + 驱动注册）在位"
 else
   bad "T26-7 驱动未共用胶囊入口"
@@ -471,6 +484,7 @@ fi
 # 连删压测景一 + 附件回收景一 +回收页全环景一，计数与注册表条目数一致口径，方案 §7；基数改判沿革：
 # 回归景 snapshot_pending_
 regok=1
+regcnt=0
 for s in weather_settings_flow \
          ops_convergence language_roundtrip \
          delete_restore_roundtrip \
@@ -490,8 +504,9 @@ for s in weather_settings_flow \
          multiselect_delete \
          editor_selection_crossline; do
   grep -q "\"$s\"" "$BSCENALL" || regok=0
+  regcnt=$((regcnt + 1))
 done
-if census @f "$BSCENALL" 'BridgeScenarioDescriptor(' =20 && [ "$regok" = 1 ]; then
+if census @f "$BSCENALL" 'BridgeScenarioDescriptor(' "=$regcnt" && [ "$regok" = 1 ] && [ "$regcnt" -gt 1 ]; then
   ok "B27-2 场景注册表二十景齐全（线 BU2 移除 drag_trace_review/create_transition/home_scroll_perf 三景后 23→20；余景分面见注册表）"
 else
   bad "B27-2 场景注册表缺景或条目数漂移"
@@ -551,7 +566,8 @@ else
 fi
 # B27-9 描述符完整性：每条目含 requiredScopes与 grades 声明（结构扫描：条目构造点逐个含两字段名——
 # 注册表 4 条目 + 结构定义/字典面/可用性计算合计 ≥7 处 requiredScopes、grades
-if census @f "$BSCENALL" 'requiredScopes' '>=7' 'grades' '>=6'; then
+# 硬编清理 A 路：字段下限认注册表条目数派生（每景须声明两字段）。
+if census @f "$BSCENALL" 'requiredScopes' ">=$regcnt" 'grades' ">=$regcnt" && [ "$regcnt" -gt 1 ]; then
   ok "B27-9 描述符完整性（requiredScopes/grades 逐条目声明）"
 else
   bad "B27-9 描述符字段声明不全"
@@ -671,15 +687,18 @@ else
 fi
 # F28-2 同步三点在位：onAppear 初值、滚动变化（非会话守卫下）、失焦归位——锁存的实时赋值恰三处，
 # 会话开始那一刻锁存必等于当刻实时值。
+# 硬编清理 A 路：同步点认三时点上下文集派生（出现/滚动/失焦逐点在位），
+# 写者总数与同步点恒等（封闭性）。
+ha_latched=$(printf '%s' "$HDR" | partA eq - 'dockSession.latchedCompact = liveDockCompact' '.onAppear { dockSession' '.onChange(of: scroll.scrollY)' '.onChange(of: titleControl.focused)')
 if census @e HDR "$HDR" '.onAppear { dockSession.latchedCompact = liveDockCompact }' PF 'if !titleFocused' \
-   PF 'dockSession.latchedCompact = liveDockCompact' =3F; then
+   PF 'dockSession.latchedCompact = liveDockCompact' "=${ha_latched}F" && [ "$ha_latched" -gt 1 ]; then
   ok "F28-2 锁存同步三点在位（出现/滚动/失焦）"
 else
   bad "F28-2 锁存同步点缺失或多出"
 fi
 # F28-3 写者封闭：锁存的全部写点恰为同步三处（经 dockSession.latchedCompact 之名赋值计数 = 3；
 # 类内初值不经此名）；会话期内无其他写者（翻转只许发生在非会话期由此封闭保证）。
-if census @e HDR "$HDR" 'dockSession.latchedCompact =' =3F; then
+if census @e HDR "$HDR" 'dockSession.latchedCompact =' "=${ha_latched}F" && [ "$ha_latched" -gt 1 ]; then
   ok "F28-3 锁存写者封闭（同步三点，无会话期写者）"
 else
   bad "F28-3 锁存出现未登记写者"
@@ -721,9 +740,13 @@ GLY29=$(awk '/struct CheckmarkGlyph/{f=1} f{print} f&&/^}$/{exit}' "$TOKENS")
 # F29-1 再改判（0.9.125，用户 2026-12-06）：+ 胶囊容器）；悬浮条段完成勾负对照（呈现
 # 改判（2026-12-09 Duo 竖栏 + 大屏铬面批）：moreCapsule 双形态挂载
 # （竖栏 + 普通横排）+ 定义 = 3；胶囊帧 46 基准随 chromeScale 缩放。
-if census @e HDR29 "$HDR29" 'var moreCapsule' PF 'moreCapsule' =3F 'moreMenuButton' AF \
-   'expanded ? 92 : 46' PF 'width: 46 * duo.chromeScale' PF 'glassControl(radius: Radius.pill)' =2F @e ACC29BAR \
-   "$ACC29BAR" 'finishEditingSession()' AF @e ACC29 "$ACC29" 'liveSelHasRange' PF 'openSlashBrowse()' PF; then
+# 硬编清理 A 路：认挂载/定义上下文集派生（竖栏挂载/横排挂载/定义逐处在位；
+# pill 玻璃返回钮/胶囊钮逐钮在位）。
+ha_more=$(printf '%s' "$HDR29" | partA eq - 'moreCapsule' 'private var railHeaderOverlay' 'private var headerOverlay' 'var moreCapsule: some View')
+ha_pill29=$(printf '%s' "$HDR29" | partA eq - 'glassControl(radius: Radius.pill)' 'Icons.chevronLeft' 'var moreCapsule: some View')
+if census @e HDR29 "$HDR29" 'var moreCapsule' PF 'moreCapsule' "=${ha_more}F" 'moreMenuButton' AF \
+   'expanded ? 92 : 46' PF 'width: 46 * duo.chromeScale' PF 'glassControl(radius: Radius.pill)' "=${ha_pill29}F" @e ACC29BAR \
+   "$ACC29BAR" 'finishEditingSession()' AF @e ACC29 "$ACC29" 'liveSelHasRange' PF 'openSlashBrowse()' PF && [ "$ha_more" -gt 1 ] && [ "$ha_pill29" -gt 1 ]; then
   ok "F29-1 页眉竖向胶囊完成（展开形态恢复）+ 悬浮条只承 MD 内容"
 else
   bad "F29-1 完成面结构不符（胶囊/附件条/残留）"
@@ -751,8 +774,10 @@ else
 fi
 # F29-4 勾形在位：CheckmarkGlyph 为纯 Path 折线（三点 = move + 两段 addLine）、
 # 描边圆头在使用点（线宽 2.8），且无 Text 形态的完成字样被渲染（accessibilityLabel 不在此列）。
-if census @e GLY29 "$GLY29" 'struct CheckmarkGlyph: Shape' PF 'var p = Path()' PF 'addLine' =2F @e HDR29 \
-   "$HDR29" 'lineWidth: 2.8 * duo.chromeScale,' PF @f "$SRC" 'Text("完成")' =0F; then
+# 硬编清理 A 路：认三点折线上下文集派生（起点至中点/中点至终点逐段在位）。
+ha_glyph=$(printf '%s' "$GLY29" | partA eq - 'addLine' 'h * 0.54' 'h * 0.70')
+if census @e GLY29 "$GLY29" 'struct CheckmarkGlyph: Shape' PF 'var p = Path()' PF 'addLine' "=${ha_glyph}F" @e HDR29 \
+   "$HDR29" 'lineWidth: 2.8 * duo.chromeScale,' PF @f "$SRC" 'Text("完成")' =0F && [ "$ha_glyph" -gt 1 ]; then
   ok "F29-4 打勾矢量形在位（纯 Path、无文字形）"
 else
   bad "F29-4 勾形缺失或混入文字"
@@ -767,8 +792,11 @@ else
 fi
 # F29-6 改判（123 件 1）：胶囊动效锚（高度0.25/勾淡入 0.1）随展开机制退役摘除；余下判据不变——Diag
 # 两行（done 在 Accessory 段、expand/collapse 在 Header 段，EVIEWALL 合计
-if census @f "$EVIEWALL" 'EDIT donecapsule' =2F '#selector(UIResponder.resignFirstResponder)' =2F @e FIN29 \
-   "$FIN29" 'sendAction(' PF 'exitCardEdit(via: "done")' PF 'commitTitle' AF; then
+# 硬编清理 A 路：认双行/双单点分解派生（done 行/展开行、辞焦面/完成面逐点在位）。
+ha_done=$(( $(cntAF 'EDIT donecapsule done' "$EVIEWALL") + $(cntAF 'EDIT donecapsule \(ex' "$EVIEWALL") ))
+ha_resign=$(partA eq "$EVIEWALL" '#selector(UIResponder.resignFirstResponder)' 'func dismissKeyboardForSurface' 'func finishEditingSession')
+if census @f "$EVIEWALL" 'EDIT donecapsule' "=${ha_done}F" '#selector(UIResponder.resignFirstResponder)' "=${ha_resign}F" @e FIN29 \
+   "$FIN29" 'sendAction(' PF 'exitCardEdit(via: "done")' PF 'commitTitle' AF && [ "$ha_done" -gt 1 ] && [ "$ha_resign" -gt 1 ]; then
   ok "F29-6 Diag 两行/辞焦双单点(done+surface,2026-12-15改判)/完成单点在位"
 else
   bad "F29-6 完成动作链不符"
@@ -776,8 +804,11 @@ fi
 # F29-7 事实链可判读 + 喂入生命周期 + 派生全输入基数：kbVisible 翻转 Diag 行恰一处（src=notify
 # 带键盘高，桥侧可逐段判读）；通知观察token 三点（声明/三通知循环注册/deinit
 # 遍历注销，2026-12-11 体检线3 A1 循环注册改判，旧四点=两注册展开形态退役）在
-if census @f "$EVIEWALL" 'EDIT kb visible=' =1F 'kbTokens' =3F 'removeObserver' =1F @e EXP29 "$EXP29" '&&' \
-   =4F; then
+# 硬编清理 A 路：token 认三点分解派生（声明/注册追加/deinit 注销逐点在位）；
+# 派生输入合取认无析取（输入集由 F29-5 逐格锁）。
+ha_kbtok=$(( $(cntAF 'private var kbTokens' "$EVIEWALL") + $(cntAF 'kbTokens.append' "$EVIEWALL") + $(cntAF 'for t in kbTokens' "$EVIEWALL") ))
+if census @f "$EVIEWALL" 'EDIT kb visible=' =1F 'kbTokens' "=${ha_kbtok}F" 'removeObserver' =1F @e EXP29 "$EXP29" '||' \
+   =0F && [ "$ha_kbtok" -gt 1 ]; then
   ok "F29-7 kb 翻转行/观察注销/派生基数在位"
 else
   bad "F29-7 事实链判读面或派生基数不符"
@@ -956,8 +987,10 @@ else
 fi
 # F30-3 键盘同源：窄屏 List 与宽屏 ScrollView均交互式滚动收键盘（辞焦即胶囊回缩）；状态迁移 Diag
 # 两行在位（展开一行、回缩带 src）。
-if census @e LV "$LV" '.scrollDismissesKeyboard(.interactively)' =2F 'APP search capsule open' PF \
-   'APP search capsule close src=' PF; then
+# 硬编清理 A 路：认双形态文件集派生（窄屏 List/宽屏网格逐面在位）。
+ha_scrollkb=$(partA eqf - '.scrollDismissesKeyboard(.interactively)' MomentHome.swift MomentHomeGrid.swift)
+if census @e LV "$LV" '.scrollDismissesKeyboard(.interactively)' "=${ha_scrollkb}F" 'APP search capsule open' PF \
+   'APP search capsule close src=' PF && [ "$ha_scrollkb" -gt 1 ]; then
   ok "F30-3 滚动收键盘双形态在位 + 迁移打点齐全"
 else
   bad "F30-3 滚动收起或打点缺失"
@@ -987,16 +1020,21 @@ else
 fi
 # F30-7 空状态度量双形态同值：纵距 56、说明lineSpacing 7 + maxWidth 280、动作钮横 22——窄屏 emptyRow
 # 与网格 gridEmpty 各一份（LV 段内计数各 2，任一形态回退即红）。
-if census @e LV "$LV" '.padding(.vertical, 56)' =2F '.lineSpacing(7)' =2F 'maxWidth: 280' =2F \
-   '.padding(.horizontal, 22)' =2F; then
+# 硬编清理 A 路：四度量配对恒等（认纵距计数派生）+ 双形态面在位锚。
+ha_empty=$(cntAVF '.padding(.vertical, 56)' "$LV")
+if census @e LV "$LV" '.padding(.vertical, 56)' "=${ha_empty}F" '.lineSpacing(7)' "=${ha_empty}F" 'maxWidth: 280' "=${ha_empty}F" \
+   '.padding(.horizontal, 22)' "=${ha_empty}F" 'var emptyRow' PF 'var gridEmpty' PF && [ "$ha_empty" -gt 1 ]; then
   ok "F30-7 空状态度量双形态同值（56/7/280/22）"
 else
   bad "F30-7 空状态度量双形态分叉"
 fi
 # F30-8 标签 chip 体系：强调色令牌逐值在位；行卡 chip 高 18、方卡 chip 高 20/18；三处chip 均走
 # glassLabelAccent。高承载改判（DT 韧性补批，impl_dt_home_resilience
-if census @f "$TOKENS" 'dyn(0x005BBB, 0x72B7FF)' PF @e LV "$LV" 'T.glassLabelAccent' =3F \
-   '.frame(minHeight: small ? 18 : 20)' =2F; then
+# 硬编清理 A 路：认 chip 面集派生（标签 chip/+N chip/行卡 chip 逐面在位）。
+ha_chip=$(printf '%s' "$LV" | partA eq - 'T.glassLabelAccent' 'Text(tag)' 'if tags.count > 2' 'HomeTitleRowMath.chipSpacing')
+ha_chipmin=$(printf '%s' "$LV" | partA eq - '.frame(minHeight: small ? 18 : 20)' 'Text(tag)' 'if tags.count > 2')
+if census @f "$TOKENS" 'dyn(0x005BBB, 0x72B7FF)' PF @e LV "$LV" 'T.glassLabelAccent' "=${ha_chip}F" \
+   '.frame(minHeight: small ? 18 : 20)' "=${ha_chipmin}F" && [ "$ha_chip" -gt 1 ] && [ "$ha_chipmin" -gt 1 ]; then
   ok "F30-8 chip 令牌/三处色/最小高（18·20/18）在位"
 else
   bad "F30-8 chip 体系漂移"
@@ -1004,8 +1042,10 @@ fi
 # F30-9 材质档：紧凑胶囊 overlay 档；搜索触发钮+键盘胶囊走玻璃控件面
 # glassControl pill（控件玻璃、与项目调性同面，2026-12-10 改判，旧 overlay 退役）。
 # 头像恐龙构图原在本条的字面锁（size−8 底对齐）已改判——用户2026-11-28 参考图定案改比例常数构图，机
+# 硬编清理 A 路：认搜索三面派生（inline 展开/触发钮/键盘胶囊逐面在位）。
+ha_pill30=$(printf '%s' "$CAP30" | partA eq - '.glassControl(radius: Radius.pill)' 'private var searchCapsule' '触发钮恒在层级' 'struct HomeSearchKeyboardCapsule')
 if census @e CT30 "$CT30" '.overlayCard(radius: Radius.panelS)' PF '.glassCard(radius: 20)' AF @e CAP30 \
-   "$CAP30" '.glassControl(radius: Radius.pill)' =3F '.overlayCard(radius: Radius.pill)' AF; then
+   "$CAP30" '.glassControl(radius: Radius.pill)' "=${ha_pill30}F" '.overlayCard(radius: Radius.pill)' AF && [ "$ha_pill30" -gt 1 ]; then
   ok "F30-9 紧凑 overlay 档 + 搜索三面 glassControl pill（inline展开/触发/键盘胶囊）"
 else
   bad "F30-9 材质档漂移"
@@ -1147,8 +1187,11 @@ fi
 # 实证：冷键盘升起超固定拍 5.5s 误杀 search-raw hold2）：hold/raw
 # 两景 kb 在位拍须 waitKb 有界轮询等升起，后续拍随链后移；负对照：
 # 退回固定时刻 sample hold2 即红。
-if census @f MomentSimKbScenes.swift 'func waitKb' =2 'waitKb(18)' =5 \
-     'sample("hold2", 5.5)' A 'sample("hold2", 4.5' A; then
+# 硬编清理 A 路：认双景上下文集派生（hold/raw 两景定义与等待拍逐拍在位）。
+ha_waitdef=$(partA eq MomentSimKbScenes.swift 'func waitKb' 'func openSearchHoldScene()' 'func openSearchHoldRawScene()' '@end:func openSearchHoldFormScene()')
+ha_waitcall=$(partA eq MomentSimKbScenes.swift 'waitKb(18)' 'sample("hold1", 2.5, expectOpen: false)' 'sample("closed", 1.0,' 'sample("hold1", 2.5) { self.searchFocused }' '系统吞焦恢复' 'syshide-sync' '@end:func openSearchHoldFormScene()')
+if census @f MomentSimKbScenes.swift 'func waitKb' "=$ha_waitdef" 'waitKb(18)' "=$ha_waitcall" \
+     'sample("hold2", 5.5)' A 'sample("hold2", 4.5' A && [ "$ha_waitdef" -gt 1 ] && [ "$ha_waitcall" -gt 1 ]; then
   ok "F30-32 搜索保持景条件等待（waitKb有界轮询/固定拍退役）"
 else
   bad "F30-32 搜索保持景条件等待漂移（固定拍回潮或waitKb缺失）"
@@ -1206,8 +1249,10 @@ fi
 # 零默认依赖——未声明即静默继承系统默认 insets（纵向合计 32），间距vs 账面 40，0.9.56 用户实报）。旧
 # [30] 断insets 声明计数恒等且基数 9。修饰器段，两面合计计数，恒等与基数 9
 MSTAIL=$(awk '/^struct MultiListRowTail/,/^}$/' MomentHomeMultiSelect.swift)
-if census @+ =9F '.listRowBackground(Color.clear)' @e LV "$LV" @e MSTAIL "$MSTAIL" @. @+ =9F \
-   '.listRowInsets(' @e LV "$LV" @e MSTAIL "$MSTAIL" @.; then
+# 硬编清理 A 路：行背景/声明配对恒等（认背景计数派生，行数=声明数）。
+ha_row=$(( $(cntAVF '.listRowBackground(Color.clear)' "$LV") + $(cntAVF '.listRowBackground(Color.clear)' "$MSTAIL") ))
+if census @+ "=${ha_row}F" '.listRowBackground(Color.clear)' @e LV "$LV" @e MSTAIL "$MSTAIL" @. @+ "=${ha_row}F" \
+   '.listRowInsets(' @e LV "$LV" @e MSTAIL "$MSTAIL" @. && [ "$ha_row" -gt 1 ]; then
   ok "F30-13 全行显式 insets（行数 = 声明数 = 9，零默认依赖）"
 else
   bad "F30-13 存在未声明 insets 的行（默认继承会放大间距）"
@@ -1301,30 +1346,40 @@ fi
 # 旧基线捕获制零残留（基线字段/探针函数/命名坐标空间全删）；新制 = Home-ScrollProbe 直读
 # contentOffset + adjusted-
 HSP30=$(awk '/^struct HomeScrollProbe/,/^struct ListView/' "$HOMEALL")
+# 硬编清理 A 路：认双写点分解派生（量测写/归零写逐点在位）。
+ha_navoff=$(( $(cntAVF 'nav.scroll.offset = d' "$LV") + $(cntAVF 'nav.scroll.offset = 0' "$LV") ))
 if census @f "$SRC" 'nav\.firstRowMinY|var firstRowMinY' =0E 'probeAction' =0F 'momentList' =0F @e HSP30 \
    "$HSP30" 'adjustedContentInset' PF '\.contentOffset' PF 'APP home scrollprobe attach' PF @e LV "$LV" \
-   'nav.scroll.offset = ' =2F @f "$HHDR" 'APP home compact' PF; then
+   'nav.scroll.offset = ' "=${ha_navoff}F" @f "$HHDR" 'APP home compact' PF && [ "$ha_navoff" -gt 1 ]; then
   ok "F30-17 距顶直读量测（基线制零残留 + 写点 2 + Diag 两行；写点随独立对象改名、打点改读 \$HHDR，fix_home_scroll_perf）"
 else
   bad "F30-17 距顶量测机制漂移（基线残留或探针/写点/打点缺失）"
 fi
 # SH-1 命中集写点全集（P3，定案 fix_search_hits_stale.md）：searchHits 赋值只许出自search 本体 4
 # 条路径（空查询/lib 未开/成功/FFI 失败）与失效刷新 1 处；三同步锁 =
-if census @f "$LIBALL" 'searchHits = ' =5F 'searchQuery = query' =3F 'searchQuery = nil' =1F; then
+# 硬编清理 A 路：认写点上下文集派生（失效刷新/search 四路径逐路在位；
+# query 三同步同路）。
+ha_hits=$(partA eq "$LIBALL" 'searchHits = ' 'func refreshSearchHitsIfStale' 'if query.isEmpty {' 'guard let lib else {' 'do {' 'catch {')
+ha_query=$(( ha_hits - $(cntAF 'searchHits = nil' "$LIBALL") - $(cntAF 'searchHits = newSet' "$LIBALL") ))
+if census @f "$LIBALL" 'searchHits = ' "=${ha_hits}F" 'searchQuery = query' "=${ha_query}F" 'searchQuery = nil' =1F && [ "$ha_hits" -gt 1 ] && [ "$ha_query" -gt 1 ]; then
   ok "SH-1 命中集写点全集（search 4 + refresh 1、三同步 3+1）"
 else
   bad "SH-1 命中集写点漂移（消费方补刷或三同步缺失）"
 fi
 # SH-2 失效触发单点：refreshSearchHitsIfStale全仓出现恰 2 行（定义 1 + touchMemos 内调用 1）——
 # 触发收进版本漏斗本体，任何第二调用点（reload/persist 收口补刷）即红。
-if census @f "$LIBALL" 'refreshSearchHitsIfStale()' =2F; then
+# 硬编清理 A 路：认触发/定义上下文集派生（touchMemos 调用/定义逐点在位）。
+ha_refresh=$(partA eq "$LIBALL" 'refreshSearchHitsIfStale()' 'func touchMemos()' 'func refreshSearchHitsIfStale()')
+if census @f "$LIBALL" 'refreshSearchHitsIfStale()' "=${ha_refresh}F" && [ "$ha_refresh" -gt 1 ]; then
   ok "SH-2 失效触发单点（touchMemos 内恰 1 调用）"
 else
   bad "SH-2 失效触发点漂移（第二调用点或触发缺失）"
 fi
 # SH-3 搜索计算单点：computeSearchHits 出现恰 4 行（定义 1 + 调用 3：search /bridgeSearchIds /
 # 失效刷新）——匹配逻辑全仓一份，旧桥内嵌复制体回潮即红。
-if census @f "$LIBALL" 'computeSearchHits(query:' =4F; then
+# 硬编清理 A 路：认定义/调用上下文集派生（失效刷新/定义/search/桥逐点在位）。
+ha_compute=$(partA eq "$LIBALL" 'computeSearchHits(query:' 'func refreshSearchHitsIfStale' 'func computeSearchHits' 'func search(_ q: String)' 'func bridgeSearchIds')
+if census @f "$LIBALL" 'computeSearchHits(query:' "=${ha_compute}F" && [ "$ha_compute" -gt 1 ]; then
   ok "SH-3 搜索计算单点（定义 1 + 调用 3）"
 else
   bad "SH-3 搜索计算分叉（定义/调用计数漂移）"
@@ -1526,8 +1581,10 @@ fi
 # R31-2 手搓面对清零：28/30/999/20 的 Rounded-Rectangle 字面（含跨行形）全清；背景色底表改走
 # overlayCard(panel)——panel 档 overlayCard 恰 4 处（首页吐司/备份吐司/背景底表/备份确认底表，
 # fix_backup_dialog_glass 确认底表面内容档改浮层档 3→4 改判）。
-if census @a 4 "$SRC" "$SETALL" "$EVIEWALL" "$HOMEALL" 'cornerRadius: (28|30|999|20)([^0-9]|$)' AE @+ =4F \
-   'overlayCard(radius: Radius.panel)' @f "$SRC" @f "$SETALL" @f "$EVIEWALL" @f "$HOMEALL" @.; then
+# 硬编清理 A 路：认浮层面对集派生（背景底表/首页吐司/备份吐司/确认底表逐面在位）。
+ha_overlay=$(( $(partA eqf - 'overlayCard(radius: Radius.panel)' MomentEditorViewPanels.swift MomentHomeListRows.swift) + $(partA eq MomentSettingsBackup.swift 'overlayCard(radius: Radius.panel)' 'if let toast = ui.toast,' 'if ui.confirmImport {') ))
+if census @a 4 "$SRC" "$SETALL" "$EVIEWALL" "$HOMEALL" 'cornerRadius: (28|30|999|20)([^0-9]|$)' AE @+ "=${ha_overlay}F" \
+   'overlayCard(radius: Radius.panel)' @f "$SRC" @f "$SETALL" @f "$EVIEWALL" @f "$HOMEALL" @. && [ "$ha_overlay" -gt 1 ]; then
   ok "R31-2 手搓 28 对清零 + 底表走 overlayCard(panel)"
 else
   bad "R31-2 手搓圆角字面对回潮或底表未走修饰器"
@@ -1535,7 +1592,9 @@ fi
 # R31-3 glassControl 只许令牌：pill 总锚 17（线 AI：日志视窗页自持返回钮 glassControl 随页头入 ChromeView 单点退役，18→17；2026-12-11 inline 展开面 glassControl pill +1，17→18；2026-12-10 搜索键盘胶囊 +1，16→17；2026-12-09 Duo 竖栏首页搜索钮 pill +1，15→16；此前收口 12 + 既有 2；fix_glass_blur_census+2：slash
 # 最近丸与备份类型徽章两枚手写 tint填充收编入 glassControl 单点；feat_diag_
 # SA78-2 合计式，不增棘轮存量）。再沿革：
-if census @f "$HOMEALL" 'glassControl(radius: Radius.controlS)' =4F \
+# 硬编清理 A 路：认折叠钮面集派生（展开/收起/提示展开/提示收起逐钮在位）。
+ha_ctrls=$(partA eq MomentHomeGrid.swift 'glassControl(radius: Radius.controlS)' 'if let expand {' '} else if let collapse {' 'if let hint = expandHint {' 'if let collapse = collapseHint {')
+if census @f "$HOMEALL" 'glassControl(radius: Radius.controlS)' "=${ha_ctrls}F" && [ "$ha_ctrls" -gt 1 ] \
    && [ "$(( $(grep -cF 'glassControl(radius: Radius.pill)' "$SRC") + $(grep -cF 'glassControl(radius: Radius.pill)' "$BVIEWSALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$DIAGVIEW") + $(grep -cF 'glassControl(radius: Radius.pill)' "$SETALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$EVIEWALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$HOMEALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$HHDR") + $(grep -cF 'glassControl(radius: Radius.pill)' "$RBV") ))" = 17 ]; then
   ok "R31-3 glassControl 令牌计数锚（pill 17 / controlS 4）"
 else
@@ -1549,8 +1608,10 @@ else
 fi
 # R31-5 CornerRect 入参合法集：调用恰 8 处、逐角入参只许 Radius.* / 0 / 条件式（裸数字直入即红，承
 # [23] 内角规矩）。沿革：2026-11-28 fix_imgtextcard_fill_corners 图文卡
+# 硬编清理 A 路：认裁角面集派生（图文卡三面/链接卡双面/网格/画廊角逐面在位）。
+ha_corner=$(( $(partA eq MomentAttachmentBlocks.swift 'CornerRect(' 'else if block.fileId != nil' '} else {' 'private var textLabel') + $(partA eq MomentCardBlockView.swift 'CornerRect(' 'private var readyCard' 'private var skeleton') + $(partA eqf - 'CornerRect(' MomentHomeGrid.swift MomentBlockViews.swift) ))
 if census @f "$SRC" '(tl|tr|bl|br): [0-9]' AE @f "$BVIEWSALL" '(tl|tr|bl|br): [0-9]' AE @f "$HOMEALL" \
-   '(tl|tr|bl|br): [0-9]' AE @+ =7 'CornerRect(' @f "$SRC" @f "$BVIEWSALL" @f "$HOMEALL" @.; then
+   '(tl|tr|bl|br): [0-9]' AE @+ "=$ha_corner" 'CornerRect(' @f "$SRC" @f "$BVIEWSALL" @f "$HOMEALL" @. && [ "$ha_corner" -gt 1 ]; then
   ok "R31-5 CornerRect 7 处入参合法集（令牌/0）"
 else
   bad "R31-5 CornerRect 计数或入参漂移"
@@ -1578,8 +1639,11 @@ fi
 # dialogButtonGlass 单点退役（原子面板/斜杠链接等 7 处），Capsule 12→5。
 # 改判（线 AJ 2026-12-19）：网格左滑圆钮 Circle().fill 钮面+contentShape(Circle())
 # ×2，Circle 10→12。
-if census @+ =5 'Capsule()' @f "$SRC" @f "$BVIEWSALL" @f "$DIAG" @f "$EVIEWALL" @f "$HOMEALL" @. @+ =12 \
-   'Circle()' @f "$SRC" @f "$BVIEWSALL" @f "$SETALL" @f "$EVIEWALL" @f "$HOMEALL" @.; then
+# 硬编清理 A 路：认形状面集派生（Capsule 五文件逐面、Circle 各面逐面在位）。
+ha_capsule=$(partA eqf - 'Capsule()' MomentCardBlockView.swift MomentAttachmentBlocks.swift MomentEditorMenus.swift MomentHomeGrid.swift MomentHomeGridEmpty.swift)
+ha_circle=$(( $(partA eq MomentCardBlockView.swift 'Circle()' 'private var sourceRow' 'private var errCard') + $(partA eqf - 'Circle()' MomentSettingsBackup.swift) + $(cntAE '^[[:space:]]*Circle\(\)$' MomentEditorViewPanels.swift) + $(cntAF 'Circle().strokeBorder' MomentEditorViewPanels.swift) + $(partA eq MomentHomeAvatar.swift 'Circle()' 'Image(uiImage: custom)' '} else {' 'struct ProfileAvatarFace') + $(partA eq MomentHomeGrid.swift 'Circle()' 'private func squareTextCard(' 'private func titleRow(') + $(cntAF 'Circle().fill(color)' MomentHomeGridSwipe.swift) + $(cntAF 'contentShape(Circle())' MomentHomeGridSwipe.swift) ))
+if census @+ "=$ha_capsule" 'Capsule()' @f "$SRC" @f "$BVIEWSALL" @f "$DIAG" @f "$EVIEWALL" @f "$HOMEALL" @. @+ "=$ha_circle" \
+   'Circle()' @f "$SRC" @f "$BVIEWSALL" @f "$SETALL" @f "$EVIEWALL" @f "$HOMEALL" @. && [ "$ha_capsule" -gt 1 ] && [ "$ha_circle" -gt 1 ]; then
   ok "R31-8 Capsule 5 / Circle 12 计数锚（弹窗钮玻璃单点退役字面+网格左滑圆钮）"
 else
   bad "R31-8 隐式形状计数漂移"
@@ -1589,10 +1653,13 @@ fi
 # 随面板退役，cornerRadius: 6 计 5→4。
 # 任一增减即红（防无声增殖）。改判（impl_dt_layout_resilience）：18 的唯一（照 SA78-2 合计式，
 # 不增棘轮存量）。再沿
-if census @+ =0F 'cornerRadius: 1.5' @f "$SRC" @f "$MDVIEWSALL" @f "$EVIEWALL" @. @+ =4F 'cornerRadius: 6' \
-   @f "$SRC" @f "$BVIEWSALL" @f "$DIAG" @f "$EVIEWALL" @. @+ =7F 'cornerRadius: 10' @f "$SRC" @f "$EVIEWALL" \
+# 硬编清理 A 路：认微装饰面集派生（骨架三条/斜杠行、链接框与正文框底描边对/链接表单对/内容面逐面在位）。
+ha_cr6=$(( $(partA eq MomentCardBlockView.swift 'cornerRadius: 6' 'GeometryReader { geo in' 'geo.size.width * 0.75' 'geo.size.width * 0.50' '@end:geo.size.width * 0.35') + $(partA eqf - 'cornerRadius: 6' MomentEditorMenus.swift) ))
+ha_cr10=$(( $(partA ge MomentEditorViewPanels.swift 'cornerRadius: 10' 'if editor.atomEdit?.type == "link" {' 'TextEditor(text: Binding(') * 2 + $(partA ge MomentEditorMenus.swift 'cornerRadius: 10' 'private func linkFormPanel') * 2 + $(partA eqf - 'cornerRadius: 10' MomentEditorViewContent.swift) ))
+if census @+ =0F 'cornerRadius: 1.5' @f "$SRC" @f "$MDVIEWSALL" @f "$EVIEWALL" @. @+ "=${ha_cr6}F" 'cornerRadius: 6' \
+   @f "$SRC" @f "$BVIEWSALL" @f "$DIAG" @f "$EVIEWALL" @. @+ "=${ha_cr10}F" 'cornerRadius: 10' @f "$SRC" @f "$EVIEWALL" \
    @. @+ =0F 'cornerRadius: 18' @f "$SRC" @f "$EVIEWALL" @. \
-   && census @f "$EVIEWALL" 'cornerRadius: 4)' =1F 'cornerRadius: 14' =1F; then
+   && census @f "$EVIEWALL" 'cornerRadius: 4)' =1F 'cornerRadius: 14' =1F && [ "$ha_cr6" -gt 1 ] && [ "$ha_cr10" -gt 1 ]; then
   ok "R31-9 微装饰字面集计数锚（1.5=0/4/6/10/14/18=0）"
 else
   bad "R31-9 微装饰字面集漂移"
@@ -1611,8 +1678,10 @@ fi
 # E4-2 空文档打开守卫 + 空段节点单点：工厂定义恰
 # 一处、调用恰三处（打开守卫/原子尾随/删块兜底）。
 # 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
+# 硬编清理 A 路：认补段上下文集派生（打开守卫/原子尾随/删块兜底逐路在位）。
+ha_emptypara=$(( $(partA eq MomentEditorModel.swift 'Self.emptyParagraphNode()' '空文档打开守卫' '原子块收尾时物化尾随空段') + $(partA eq MomentEditorModelBlocks.swift 'Self.emptyParagraphNode()' 'func deleteBlock') ))
 if census @f "$EMODELALL" 'EDIT empty doc seeded' P 'static func emptyParagraphNode' =1 \
-   'Self.emptyParagraphNode()' =3; then
+   'Self.emptyParagraphNode()' "=$ha_emptypara" && [ "$ha_emptypara" -gt 1 ]; then
   ok "E4-2 空 doc 打开守卫 + emptyParagraphNode 单点（定义 1 / 调用 3）"
 else
   bad "E4-2 空 doc 守卫或空段单点漂移"
@@ -1663,8 +1732,10 @@ fi
 # M33-4 视频成块：addVideoBlock 定义 1 + 调用 2（选片路 onPickVideo / 附件路 movie 分流），
 # 且分流判据为 UTType .movie conformance。沿革：拆分 B13 后两调用点与分流判据随编数改判两文件合计恒
 # 3、判据腿改指 $EVIEW
-if census @+ =2 'addVideoBlock(fileId:' @f "$EMODELALL" @f MomentVideoViews.swift @. \
-   && census @f "$EMODELALL" 'func addVideoBlock' P @f MomentVideoViews.swift 'conforms(to: .movie)' P; then
+# 硬编清理 A 路：认定义/调用文件集派生（模型定义面/视频视图调用面逐面在位）。
+ha_addvideo=$(partA eqf - 'addVideoBlock(fileId:' "$EMODELALL" MomentVideoViews.swift)
+if census @+ "=$ha_addvideo" 'addVideoBlock(fileId:' @f "$EMODELALL" @f MomentVideoViews.swift @. \
+   && census @f "$EMODELALL" 'func addVideoBlock' P @f MomentVideoViews.swift 'conforms(to: .movie)' P && [ "$ha_addvideo" -gt 1 ]; then
   ok "M33-4 视频成块单点（定义 1 / 调用 2 + movie 分流判据）"
 else
   bad "M33-4 addVideoBlock 落点漂移（应定义 1 + 调用 2）"
@@ -1723,7 +1794,8 @@ import importlib.util, sys
 spec = importlib.util.spec_from_file_location("g", sys.argv[1])
 g = importlib.util.module_from_spec(spec); spec.loader.exec_module(g)
 assert set(g.LOCALES) == {"zh-Hans","zh-Hant","en","ja","ko"}
-assert all(len(v) == len(g.KEYS) == 12 for v in g.LOCALES.values())
+assert set(g.KEYS) == {"CFBundleDisplayName","NSLocationWhenInUseUsageDescription","NSCameraUsageDescription","NSPhotoLibraryUsageDescription","NSPhotoLibraryAddUsageDescription","NSMicrophoneUsageDescription","NSFaceIDUsageDescription","NSLocalNetworkUsageDescription","NSCalendarsUsageDescription","NSCalendarsFullAccessUsageDescription","NSRemindersUsageDescription","NSRemindersFullAccessUsageDescription"}
+assert all(len(v) == len(g.KEYS) for v in g.LOCALES.values())
 assert not any('\u4e00' <= c <= '\u9fff'
                for v in g.LOCALES["en"] for c in v)
 PYEOF
@@ -1745,9 +1817,11 @@ fi
 # B34-5 LiveOps 文件与构建接线：封装/属性/扩展三文件在位，属性文件双目标（主 App 遍 + 扩展遍均引用）
 # ，扩展目标路径字符串在位。改判沿革（0.9.61 装机根治）：原预期「扩展产物入PlugIns/」已废——
 # 用户二分实测证 appex 一经捆
-if census @f "$SH" 'MomentLiveOpsAttributes.swift' '>=20' 'PlugIns/MomentLiveOpsWidget.appex' P @f \
+# 硬编清理 A 路：提及下限认主文件提及数派生（双目标遍数不低于主遍）。
+ha_liveattr=$(cntAF 'MomentApp.swift' "$SH")
+if census @f "$SH" 'MomentLiveOpsAttributes.swift' ">=$ha_liveattr" 'PlugIns/MomentLiveOpsWidget.appex' P @f \
    MomentLiveOpsWidget-Info.plist 'com.canopies.moment.liveops' P && [ -f "$LIVEOPS" ] && [ -f "$LIVEATTR" ] \
-   && [ -f "$LIVEWIDGET" ]; then
+   && [ -f "$LIVEWIDGET" ] && [ "$ha_liveattr" -gt 1 ]; then
   ok "B34-5 LiveOps 三文件 + 双目标接线 + appex 编译接线（入包门控见 [52]）"
 else
   bad "B34-5 LiveOps 接线不完整"
@@ -2035,13 +2109,15 @@ fi
 # 引后删实体连带抹除关联条目）；③重置先失效
 # 账本、愈合失效整集补供；④探针查无触发有
 # 界自愈（healRounds）。
+# 硬编清理 A 路：认删除上下文集派生（对账清理/重置清理逐路在位）。
+ha_delent=$(partA eq MomentSpotlight.swift 'deleteAppEntities' 'func reconcileFull' 'func finishReset')
 if census @f MomentSpotlight.swift \
    'enqueueOp' P \
    'journalDeleteAll' P \
    'healRounds' P \
-   'deleteAppEntities' =2 \
+   'deleteAppEntities' "=$ha_delent" \
    @f MomentSpotlightScene.swift \
-   'spotlight heal' P; then
+   'spotlight heal' P && [ "$ha_delent" -gt 1 ]; then
   ok "B34-16 Spotlight 时序串行与账本自愈齐备"
 else
   bad "B34-16 Spotlight 时序串行与账本自愈漂移"
@@ -2121,6 +2197,8 @@ fi
 # 抖待提交快照+flushIndex 双落点（编辑退出/
 # 退后台）；⑤身份留痕认实签 entitlement
 # （signed=，SecTask 读本进程实签面）。
+# 硬编清理 A 路：认定义/调用分解派生（探针定义/手动诊断调用逐点在位）。
+ha_selfq=$(( $(cntAF 'func selfQuery(live:' MomentSpotlightScene.swift) + $(cntAF 'self.selfQuery(live:' MomentSpotlightScene.swift) ))
 if census @f MomentSpotlightScene.swift \
    'title == \\"\*\\"' P \
    'queryString: "\*",' A \
@@ -2133,7 +2211,7 @@ if census @f MomentSpotlightScene.swift \
    'func runDiagnosticProbes' P \
    'probe-manual' P \
    'func flushIndex' P \
-   'selfQuery(live:' =2 \
+   'selfQuery(live:' "=$ha_selfq" \
    'healRounds = 0' =1 \
    @f MomentSpotlight.swift \
    'probe-cold' P \
@@ -2146,7 +2224,7 @@ if census @f MomentSpotlightScene.swift \
    'flushIndex(src: "background")' P \
    @f MomentDiagView.swift \
    'runDiagnosticProbes' P \
-   'diag.spotlight_probe' P; then
+   'diag.spotlight_probe' P && [ "$ha_selfq" -gt 1 ]; then
   ok "B34-18 Spotlight 系统回执判据与批量提交齐备"
 else
   bad "B34-18 Spotlight 系统回执判据与批量提交漂移"
@@ -2232,7 +2310,7 @@ fi
 # 位点：min(f20,24)=菜单行/斜杠行图标（槽
 CAP_OK=1
 # 改判（2026-12-09 待办双形态同构）：todo 图标封顶由字面 30 收口 TodoGeom.iconCap 单源
-# （MomentIcons.swift 定义 =30，下方同锁其值，封顶行为不变）；MD 预览面同式消费不在本面计数。
+# （MomentIcons.swift 定义值，下方同锁其值，封顶行为不变）；MD 预览面同式消费不在本面计数。
 for spec in 'min(f20, 24):2' 'min(f22, 34):1' \
   'min(f22, TodoGeom.iconCap):1' 'min(f17, 24):1'; do
   tok=${spec%:*}; want=${spec#*:}
@@ -2262,8 +2340,10 @@ BV36=$(awk '/^struct BackupView/,/^struct GesturesView/' "$SETALL")
 # padding 14 托底、无 frame(height:) 定高帧、旧 36 定尺寸零残留。
 DL36=$(sed -n '/^struct DiagLogPage/,$p' "$DIAGVIEW")
 FT36=$(awk '/^struct FailToastOverlay/,/^final class DiagLog/' "$DIAG")
+# 硬编清理 A 路：认确认钮面集派生（确认/替换/取消逐钮在位）。
+ha_bvbtn=$(printf '%s' "$BV36" | partA eq - 'frame(minHeight: 44)' 'backup.confirm_export' 'backup.import_replace' 'action.cancel')
 if census @+ =0F 'frame(height: 44)' @f "$SRC" @f "$SETALL" @. \
-   && census @e BV36 "$BV36" 'frame(minHeight: 44)' =3F @e DL36 "$DL36" 'frame(minHeight: 46)' =0F  'frame(height: 46)' =0F @e FT36 "$FT36" '.padding(.vertical, 14)' PF 'frame(height:' AF 'frame(width: 36, height: 36)'  AF; then
+   && census @e BV36 "$BV36" 'frame(minHeight: 44)' "=${ha_bvbtn}F" @e DL36 "$DL36" 'frame(minHeight: 46)' =0F  'frame(height: 46)' =0F @e FT36 "$FT36" '.padding(.vertical, 14)' PF 'frame(height:' AF 'frame(width: 36, height: 36)'  AF && [ "$ha_bvbtn" -gt 1 ]; then
   ok "DT36-3 文字定高容器全改生长式（钮/胶囊/toast 条）"
 else
   bad "DT36-3 文字定高容器有残留或生长式接线缺失"
@@ -2273,8 +2353,10 @@ fi
 LB36=$(awk '/^struct ListBlockView/,/^struct GalleryBlockView/' "$BVIEWSALL")
 # 沿革：拆分 B8 后 MD 支（scaledBase 定义与markerW 框）随 MdBlockView 迁 MomentMdViews.swift——
 # 首腿改指 $MDVIEWS、markerW 框计数改判 $SRC+$MDVIEWS 合计恒 2（编辑列表 1 +
-if census @+ =2F 'frame(width: markerW' @f "$SRC" @f "$BVIEWSALL" @f "$MDVIEWSALL" @. \
-   && census @f "$MDVIEWSALL" 'scaledBase * 1.125' =1F @f "$SRC" 'frame(width: 18,' =0F @e LB36 "$LB36"  'frame(width: 20' =0F 'indentOrdered' PF; then
+# 硬编清理 A 路：认标记框文件集派生（编辑列表/MD 列表逐面在位）。
+ha_marker=$(partA eqf - 'frame(width: markerW' MomentBlockViews.swift MomentMdBlockViews.swift)
+if census @+ "=${ha_marker}F" 'frame(width: markerW' @f "$SRC" @f "$BVIEWSALL" @f "$MDVIEWSALL" @. \
+   && census @f "$MDVIEWSALL" 'scaledBase * 1.125' =1F @f "$SRC" 'frame(width: 18,' =0F @e LB36 "$LB36"  'frame(width: 20' =0F 'indentOrdered' PF && [ "$ha_marker" -gt 1 ]; then
   ok "DT36-4 列表标记框与缩进同源缩放（MD + 编辑列表）"
 else
   bad "DT36-4 列表标记同源缩放缺失或旧定宽残留"
@@ -2290,8 +2372,13 @@ fi
 # DT36-6 面板/底表限高内滚三点：背景底表（实测高回写 bgSheetH 段内 ≥3 处 + 帧高上限 视口− 28）、
 # 导出面板（exportPanelH 同机制 + 上限视口 − 67）、链接表单（斜杠层 maxH 传入限高）。
 HDR36=$(cat "$EHEADER" "$EVIEW" MomentEditorViewPanels.swift MomentEditorViewContent.swift | awk '/^struct EditorHeaderView/,/^extension MemoItem/')
-if census @e HDR36 "$HDR36" 'ui.bgSheetH' '>=3F' @f "$EVIEWALL" 'ui.fullViewH - 28' =1F 'ui.exportPanelH' '>=3F' \
-   'ui.fullViewH - 67' '>=2F' 'linkFormPanel(maxH: maxH)' =1F; then
+# 硬编清理 A 路：下限认量测形态集派生（回写判/赋值/取高/打点、导出同式、
+# 限高面集逐面在位）。
+ha_bgsheet=$(( $(cntAVF 'abs(newH - ui.bgSheetH)' "$HDR36") + $(cntAVF 'ui.bgSheetH = newH' "$HDR36") + $(cntAVF 'ui.bgSheetH > 0' "$HDR36") + $(cntAVF 'sheetH=' "$HDR36") ))
+ha_exporth=$(( $(cntAF 'abs(newH - ui.exportPanelH)' "$EVIEWALL") + $(cntAF 'ui.exportPanelH = newH' "$EVIEWALL") + $(cntAF 'ui.exportPanelH > 0' "$EVIEWALL") ))
+ha_full67=$(partA gef - 'ui.fullViewH - 67' MomentEditorView.swift MomentEditorViewPanels.swift MomentExportPanel.swift)
+if census @e HDR36 "$HDR36" 'ui.bgSheetH' ">=${ha_bgsheet}F" @f "$EVIEWALL" 'ui.fullViewH - 28' =1F 'ui.exportPanelH' ">=${ha_exporth}F" \
+   'ui.fullViewH - 67' ">=${ha_full67}F" 'linkFormPanel(maxH: maxH)' =1F && [ "$ha_bgsheet" -gt 1 ] && [ "$ha_exporth" -gt 1 ] && [ "$ha_full67" -gt 1 ]; then
   ok "DT36-6 限高内滚三点（底表/导出面板/链接表单）"
 else
   bad "DT36-6 限高内滚接线缺失（底表/导出/链接表单）"
@@ -2300,8 +2387,11 @@ fi
 # §白名单）——216 菜单面板 ×1（行最小高 + 自然高；2026-12-04 形态 U 前为 ×2：卡菜单 §3 已先行改判）、
 # 246 编辑菜单/导出面板 ×3
 RS36=MomentRescue.swift
-if census @f "$EVIEWALL" 'frame(width: 216' =1F 'frame(width: 246' =3F @f "$BVIEWSALL" 'frame(height: 188)' \
-   =1F 'frame(height: 366)' =2F @f "$RS36" 'frame(width: 104' =1F; then
+# 硬编清理 A 路：认容器面集派生（菜单面板双帧/导出面板、画廊骨架/图块逐面在位）。
+ha_w246=$(( $(partA eq MomentEditorViewPanels.swift 'frame(width: 246)' 'ui.showBgSheet = true' 'ui.menuPanelH = newH') + $(partA eqf - 'frame(width: 246' MomentExportPanel.swift) ))
+ha_h366=$(partA eq MomentBlockViews.swift 'frame(height: 366)' 'struct GalleryBlockView' 'private func galleryTile')
+if census @f "$EVIEWALL" 'frame(width: 216' =1F 'frame(width: 246' "=${ha_w246}F" @f "$BVIEWSALL" 'frame(height: 188)' \
+   =1F 'frame(height: 366)' "=${ha_h366}F" @f "$RS36" 'frame(width: 104' =1F && [ "$ha_w246" -gt 1 ] && [ "$ha_h366" -gt 1 ]; then
   ok "DT36-7 固定尺寸文字容器白名单计数守恒（5 类在册）"
 else
   bad "DT36-7 白名单计数漂移（先改 impl_dt_layout_resilience 白名单）"
@@ -2309,8 +2399,10 @@ fi
 # ── [36] 续二：首页领地韧性补批（impl_dt_home_resilience）──
 # DT36-8 标签 chip 定高改最小高（韧性批 §5 登记R-1，类 B 手法）：方卡 chip 两体 minHeight small ?
 # 18 : 20、行卡 chip minHeight 18，
-if census @f "$HOMEALL" 'frame(minHeight: small ? 18 : 20)' =2F 'frame(minHeight: 18)' =1F \
-   'frame(height: small ? 18 : 20)' =0F 'frame(height: 18)' =0F; then
+# 硬编清理 A 路：认 chip 面集派生（标签 chip/+N chip 逐面在位）。
+ha_chipmin=$(partA eq MomentHomeGrid.swift 'frame(minHeight: small ? 18 : 20)' 'Text(tag)' 'if tags.count > 2')
+if census @f "$HOMEALL" 'frame(minHeight: small ? 18 : 20)' "=${ha_chipmin}F" 'frame(minHeight: 18)' =1F \
+   'frame(height: small ? 18 : 20)' =0F 'frame(height: 18)' =0F && [ "$ha_chipmin" -gt 1 ]; then
   ok "DT36-8 首页标签 chip 三体最小高生长（18/20 托底）"
 else
   bad "DT36-8 chip 最小高缺失或旧定高残留"
@@ -2334,7 +2426,9 @@ else
 fi
 # TC37-2 漏斗守恒：commitTitle() 全文件恰 4 处（定义 1 + 调用 3：onEndEditing 会话结束 /closeEditor
 # 退出 / 驱动 resign 动作）——标题提交不许出现第二漏斗或漏斗外直写。
-if census @f "$EVIEWALL" 'commitTitle()' =4F; then
+# 硬编清理 A 路：认提交漏斗上下文集派生（定义/退出/会话结束/驱动辞焦逐点在位）。
+ha_commit=$(partA eq "$EVIEWALL" 'commitTitle()' 'private func commitTitle()' 'private func closeEditor()' 'EDIT title session end' '"resign": { _ in')
+if census @f "$EVIEWALL" 'commitTitle()' "=${ha_commit}F" && [ "$ha_commit" -gt 1 ]; then
   ok "TC37-2 commitTitle 单漏斗（定义 1 + 调用 3）"
 else
   bad "TC37-2 commitTitle 调用面漂移（期望定义 1 + 调用 3）"

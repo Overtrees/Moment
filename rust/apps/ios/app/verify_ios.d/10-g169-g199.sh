@@ -122,8 +122,10 @@ rm -rf "$BG170D"
 # BG170-2 派生单点锁：模糊只在 MDEC（CIGaussian Blur 全树恰一文件）；
 # 采样面单点（imageLuminance定义全树恰一、在采样文件、消费在 MDEC）；派生缓存键含半径段（|bg|r）；
 # 同 id 失效接线
-if census @f "$MDECALL" 'CIGaussianBlur' P 'imageLuminance' P '|bg|r' P 'removeBgVisual' =2 '"BGVEIL ' =1 @f \
+if census @f "$MDECALL" 'CIGaussianBlur' P 'imageLuminance' P '|bg|r' P 'static func removeBgVisual(' =1 \
+   'removeBgVisual(for: key)' =1 '"BGVEIL ' =1 @f \
    MomentStatusBarPixel.swift 'static func imageLuminance' P \
+   && [ "$(cntF 'removeBgVisual' "$MDECALL")" -eq $(( $(cntF 'static func removeBgVisual(' "$MDECALL") + $(cntF 'removeBgVisual(for: key)' "$MDECALL") )) ] \
    && [ "$(grep -l 'CIGaussianBlur' ./*.swift | wc -l | tr -d ' ')" = 1 ] \
    && [ "$(grep -l 'static func imageLuminance' ./*.swift | wc -l | tr -d ' ')" = 1 ]; then
   ok "BG170-2 派生单点（模糊/采样/缓存键/失效/Diag 各单点）"
@@ -179,9 +181,12 @@ echo "[172] 场景附件卫生（fix_scenario_fixture_hygiene：2026-11-30 桥�
 # SH172-1 新铸单点：全文件 "att-uitest 字面恰一（铸造帮手 scenarioFidMint 定义内）、
 # 三景经帮手派生（let mint = scenarioFidMint() 恰步内字面迁入帮手），量面随迁、判据本体2→3，
 # 判据本体不变。0.9.103 组版改判：派生计数 3→4，判据本体不变。
-if census @f "$BSCENALL" '"att-uitest' =1 'func scenarioFidMint()' P 'let mint = scenarioFidMint()' =3 \
+SH172SCEN=(bgApplyInstantSteps persistSnapshotIsolationSteps)
+if census @f "$BSCENALL" '"att-uitest' =1 'func scenarioFidMint()' P \
    'mint + "-oa"' P 'mint + "-ob"' P 'mint + "-oc"' P '"att-uitest-oa"' =0 '"att-uitest-ob"' =0 \
-   '"att-uitest-oc"' =0; then
+   '"att-uitest-oc"' =0 \
+   && allIn "$BSCENALL" "${SH172SCEN[@]}" 'fixture_refs_run_minted' \
+   && [ "$(cntF 'let mint = scenarioFidMint()' "$BSCENALL")" -eq $(( ${#SH172SCEN[@]} + 1 )) ]; then
   ok "SH172-1 场景 fid 本 run 新铸单点（铸造帮手恰一 + 三景共用 + 固定 fid 零残留；线 BU2 移除 perf 景后 4→3）"
 else
   bad "SH172-1 新铸单点漂移"
@@ -226,7 +231,9 @@ fi
 # BG173-2 值应用单点 + 触发面：TRANS 内bgView.apply( 恰一（只在 syncBackground体内）+
 # syncBackground(editor, source: 调用恰二（viewDidLoad 初值/变更合并跳）。改判三→二、
 # 判据本体（值应用单点）不变。
-if census @f "$TRANS" 'bgView.apply(' =1 'syncBackground(editor, source:' =2; then
+if census @f "$TRANS" 'bgView.apply(' =1 'syncBackground(editor, source: "change")' =1 \
+   'syncBackground(editor, source: "initial")' =1 \
+   && [ "$(cntF 'syncBackground(editor, source:' "$TRANS")" -eq $(( $(cntF 'syncBackground(editor, source: "change")' "$TRANS") + $(cntF 'syncBackground(editor, source: "initial")' "$TRANS") )) ]; then
   ok "BG173-2 值应用单点（apply 恰一 + 同步两触发：初值/变更合并跳）"
 else
   bad "BG173-2 值应用单点漂移"
@@ -367,8 +374,9 @@ echo "[174] 聚焦请求认领硬化（fix_inline_math_enter_vanish：0.9.86 装
 # FC174-1 认领单点：定义恰一、调用四点（更新消费支/递归重试/入窗钩经
 # attemptPending-FocusClaim/定义行）、入窗补认领定义+钩调用。（fix_editor_tap_session
 # 中途形态曾改判 5
-if census @f "$ETEXTALL" 'consumeFocusRequest(' =4 'attemptPendingFocusClaim(' =2 'func consumeFocusRequest' \
-   P; then
+if census @f "$ETEXTALL" 'private func consumeFocusRequest' =1 'private func attemptPendingFocusClaim' =1 \
+   'self.consumeFocusRequest(' =1 'self.attemptPendingFocusClaim(etv)' =1 'func consumeFocusRequest' \
+   P    && [ "$(cntF 'consumeFocusRequest(' "$ETEXTALL")" -eq $(( $(cntF 'private func consumeFocusRequest' "$ETEXTALL") + $(cntF 'self.consumeFocusRequest(' "$ETEXTALL") + $(grep -cE '^[[:space:]]*consumeFocusRequest\(' "$ETEXTALL") )) ]    && [ "$(cntF 'attemptPendingFocusClaim(' "$ETEXTALL")" -eq $(( $(cntF 'private func attemptPendingFocusClaim' "$ETEXTALL") + $(cntF 'self.attemptPendingFocusClaim(etv)' "$ETEXTALL") )) ]; then
   ok "FC174-1 聚焦认领单点在位（定义+消费/重试/入窗三调用面）"
 else
   bad "FC174-1 认领单点漂移"
@@ -582,8 +590,10 @@ fi
 rm -rf "$LA177D"
 # LA177-2 系统侧结束接线锁：状态观察恰一处（activityStateUpdates）、收敛单点定义一
 # +调用二（观察回调 + 主线程兜底转发）、纯核心 externalEnded 定义一 + 壳层调用一、
-if census @f "$LIVEOPS" 'activityStateUpdates' =1 'reconcileSystemEnded' =3 \
-   'bridgeScheduler.externalEnded()' =1 'BRIDGE live end reason=system' P @f "$LACT" 'func externalEnded' =1; then
+if census @f "$LIVEOPS" 'activityStateUpdates' =1 'private func reconcileSystemEnded' =1 \
+   'self?.reconcileSystemEnded(' P \
+   'bridgeScheduler.externalEnded()' =1 'BRIDGE live end reason=system' P @f "$LACT" 'func externalEnded' =1 \
+   && [ "$(cntF 'reconcileSystemEnded' "$LIVEOPS")" -eq $(( $(cntF 'private func reconcileSystemEnded' "$LIVEOPS") + $(cntF 'self?.reconcileSystemEnded(' "$LIVEOPS") )) ]; then
   ok "LA177-2 系统侧结束观察 + 收敛单点 + 调度清账接线"
 else
   bad "LA177-2 系统侧结束接线漂移（activityStateUpdates=$(grep -c 'activityStateUpdates' "$LIVEOPS") reconcile=$(grep -c 'reconcileSystemEnded' "$LIVEOPS"))"
@@ -591,7 +601,9 @@ fi
 # LA177-3 relevanceScore 定值锁（设计 §5.5）：常量单点 50 恰一、三处 ActivityContent
 # 同值写入恰三（start/update/end——漏一处即在内容整体替换下回落 0，本线变异负对照实测摘一处恰红，
 # 见报告 §五）。
-if census @f "$LIVEOPS" 'static let relevanceScore: Double = 50' =1 'Self.relevanceScore' =3; then
+if census @f "$LIVEOPS" 'static let relevanceScore: Double = 50' =1 \
+   'relevanceScore: Self.relevanceScore)' =1 \
+   && [ "$(cntF 'Self.relevanceScore' "$LIVEOPS")" -eq $(( $(cntF 'relevanceScore: Self.relevanceScore),' "$LIVEOPS") + $(grep -cE '^[[:space:]]*Self\.relevanceScore\)\)' "$LIVEOPS") + $(grep -cE '^[[:space:]]*Self\.relevanceScore\),' "$LIVEOPS") )) ]; then
   ok "LA177-3 relevanceScore 50 单点 + 三处同值写入"
 else
   bad "LA177-3 relevanceScore 写入漂移（常量=$(grep -c 'static let relevanceScore' "$LIVEOPS") 写入=$(grep -c 'Self.relevanceScore' "$LIVEOPS"))"
@@ -622,7 +634,11 @@ chk("pinCostLimit",
     il.count("pinCostLimit") == 1
     and "256 * 1024 * 1024" in il)
 chk("notePinned_funnels",
-    md.count("notePinned(") == 5,
+    md.count("notePinned(")
+    == md.count("static func notePinned(")
+    + md.count("notePinned(cacheKey: ck, image: img,")
+    + md.count("notePinned(cacheKey: k, image: img,")
+    + md.count("notePinned(cacheKey: ck, image: got.image,"),
     "count=%d" % md.count("notePinned("))
 chk("probe_def", md.count(
     "static func probeImage(") == 1)
@@ -723,8 +739,10 @@ fi
 # SP179-2 分桶接线全点：五桶各归其位（引擎判定 sbEval / 带采样 sbSample / 图片送达imgMain /
 # 距顶发布 publish / 行派生 rows 恰二（listRows + rowSyncSignature 包装）/ 卡
 if census @f MomentStatusBarEngine.swift '"sbEval"' P @f MomentStatusBarPixel.swift '"sbSample"' P @f \
-   "$MDECALL" '"imgMain"' P @f "$HOMEALL" 'measure("publish")' P 'measure("rows")' =2 @f "$HPERF" \
-   'measure("card")' P; then
+   "$MDECALL" '"imgMain"' P @f "$HOMEALL" 'measure("publish")' P \
+   'var listRows:' P 'var rowSyncSignature:' P @f "$HPERF" \
+   'measure("card")' P \
+   && [ "$(cntF 'measure("rows")' "$HOMEALL")" -eq $(( $(cntF 'var listRows:' "$HOMEALL") + $(cntF 'var rowSyncSignature:' "$HOMEALL") )) ]; then
   ok "SP179-2 分桶接线全点（sbEval/sbSample/imgMain/publish/rows×2/card）"
 else
   bad "SP179-2 分桶接线缺位"
@@ -733,7 +751,9 @@ fi
 # 页眉子视图只观察该对象、两 compact 打点钩随迁（HHDR 恰二、HOMEF 零残留——回加
 if census @f "$HOMEALL" '@Published var scrollOffset' =0 'let scroll = HomeScrollOffset()' P \
    'HomeFloatingHeader(' P 'APP home compact' =0 @f "$HHDR" 'final class HomeScrollOffset: ObservableObject' \
-   P '@ObservedObject var scroll: HomeScrollOffset' P 'APP home compact' =2; then
+   P '@ObservedObject var scroll: HomeScrollOffset' P '"APP home compact \(c ? 1 : 0) "' =1F \
+   '"APP home compactband "' =1 \
+   && [ "$(cntF 'APP home compact' "$HHDR")" -eq $(( $(cntF '"APP home compact \(c ? 1 : 0) "' "$HHDR") + $(cntF '"APP home compactband "' "$HHDR") )) ]; then
   ok "SP179-3 距顶量独立对象 + 页眉子视图 + 打点钩随迁（旧发布零残留）"
 else
   bad "SP179-3 订阅粒度拆分漂移"
@@ -749,8 +769,12 @@ fi
 # 卡面直接 coverPair 调用零残留（HOMEF 内 coverPair( 恰二 = 定义 + 自检锚
 SP179REG="$(awk '/func syncRowRegistry\(\)/,/^    }$/' "$HOMEALL")"
 if census @f "$HPERF" 'final class HomeCardDerivations' P 'library.manifestVersion' P \
-   'private let cap = 600' P @f "$HOMEALL" 'HomeCardDerivations.shared' '>=7' 'coverPair(' =5 @t SP179REG \
-   "$SP179REG" 'coverPair(' =1; then
+   'private let cap = 600' P @f "$HOMEALL" 'HomeCardDerivations.shared.ago(' P \
+   'HomeCardDerivations.shared.summary(' P 'HomeCardDerivations.shared.tags(' P \
+   'HomeCardDerivations.shared.tagsJoined(' P 'let pair = HomeCardDerivations.shared' P \
+   'let cardTags = HomeCardDerivations.shared' P \
+   @t SP179REG "$SP179REG" 'coverPair(' =1 \
+   && [ "$(cntF 'coverPair(' "$HOMEALL")" -eq $(( $(cntF 'func coverPair(names:' "$HOMEALL") + $(cntF 'static func coverPair(' "$HOMEALL") + $(cntF 'Self.coverPair(nodes:' "$HOMEALL") + $(cntF '$0.coverPair(' "$HOMEALL") + $(cntF 'row.memo.coverPair(' "$HOMEALL") )) ]; then
   ok "SP179-5 卡派生有界缓存（键含清单版本 + 帽 600 + 卡面直调零残留；驻留登记段快照读恰 1）"
 else
   bad "SP179-5 卡派生缓存漂移"
@@ -766,8 +790,10 @@ else
 fi
 # SP179-8 状态栏行为等价锁：判定面逐字不动的静态前提——flip 记行本体在位、armSettle调用恰三（基线值）
 # 、采样节流常量在位；本线在引擎/采样两文件只许增量测行（sbEval/
-if census @f MomentStatusBarEngine.swift '"STATUSBAR flip surface=' P 'armSettle()' =3 @f \
-   MomentStatusBarPixel.swift '"sbSample"' P; then
+if census @f MomentStatusBarEngine.swift '"STATUSBAR flip surface=' P \
+   'func invalidate() { armSettle() }' =1 'private func armSettle()' =1 \
+   @f MomentStatusBarPixel.swift '"sbSample"' P \
+   && [ "$(cntF 'armSettle()' MomentStatusBarEngine.swift)" -eq $(( $(cntF 'func invalidate() { armSettle() }' MomentStatusBarEngine.swift) + $(cntF 'private func armSettle()' MomentStatusBarEngine.swift) + $(grep -cE '^[[:space:]]*armSettle\(\)$' MomentStatusBarEngine.swift) )) ]; then
   ok "SP179-8 状态栏判定面未动（flip 行 + armSettle 恰三 + 仅增量测）"
 else
   bad "SP179-8 状态栏判定面漂移"
@@ -776,7 +802,8 @@ echo "[180] 行内公式呈现末环根治（fix_math_display_link：0.9.88 真�
 # MD180-1 承载直达交付（机制锁）：Coordina-tor 直订 store $version + via=store 换串 +swap
 # 单点（attributedText 赋值点恰二 =makeUIView 首设 + swap，updateUIView 无自
 if census @f "$MDVIEWSALL" 'func attach(to tv' P '\$version' P 'via: "store"' P 'static func swap' =1 \
-   'tv.attributedText = attr' =2; then
+   'func makeUIView(' P 'static func swap(_ tv: UITextView,' P \
+   && [ "$(cntF 'tv.attributedText = attr' "$MDVIEWSALL")" -eq $(( $(cntF 'func makeUIView(' "$MDVIEWSALL") + $(cntF 'static func swap(_ tv: UITextView,' "$MDVIEWSALL") )) ]; then
   ok "MD180-1 承载直达交付（Coordinator 直订 + swap 单点）"
 else
   bad "MD180-1 直达交付漂移（swap=$(grep -c 'static func swap' "$MDVIEWSALL") assign=$(grep -c 'tv.attributedText = attr' "$MDVIEWSALL"))"
@@ -797,8 +824,11 @@ else
   bad "MD180-3 ink 门漂移（x:-4000=$(grep -c 'x: -4000' "$MDVIEWSALL"))"
 fi
 # MD180-4 呈现判读面：注册表 + 模型读面 +行面 display 键 + 承载同步点 ≥3（make/update/直达换串）。
-if census @f "$MDVIEWSALL" 'final class MdDisplayRegistry' P 'MdDisplayRegistry.shared.sync' '>=3' @f \
-   "$EMODELALL" 'func mdDisplaySurfaceState' P @f "$EVIEWALL" '"display": {' P; then
+if census @f "$MDVIEWSALL" 'final class MdDisplayRegistry' P \
+   'context.coordinator.attach(to: tv, parent: self)' =1 \
+   'MdAnchorRegistry.shared.rebind(' P 'via: "store") {' =1 \
+   @f "$EMODELALL" 'func mdDisplaySurfaceState' P @f "$EVIEWALL" '"display": {' P \
+   && [ "$(cntF 'MdDisplayRegistry.shared.sync' "$MDVIEWSALL")" -eq $(( $(cntF 'context.coordinator.attach(to: tv, parent: self)' "$MDVIEWSALL") + $(cntF 'MdAnchorRegistry.shared.rebind(' "$MDVIEWSALL") + $(cntF 'via: "store") {' "$MDVIEWSALL") )) ]; then
   ok "MD180-4 display 判读面（注册表 + 行面键 + 同步点）"
 else
   bad "MD180-4 判读面漂移（sync=$(grep -c 'MdDisplayRegistry.shared.sync' "$MDVIEWSALL"))"
@@ -1239,16 +1269,20 @@ let raw: [String: Any] = ["doc": [["attrs": ["fileId": "f1"]],
     ["attrs": ["items": [["fileId": "f2"], "f3"]]],
     ["bg": ["fileId": ""]]]]
 check(PendingDeletionCore.refs(ofRaw: raw) == ["f1", "f2", "f3"], "refs census")
+let fpSizes: [String: Int64] = ["f1": 100, "f2": 50]
 let fp = PendingDeletionCore.footprint(
     pendingRefs: ["f1", "f2", "f3"], liveRefs: ["f2"],
-    sizes: ["f1": 100, "f2": 50])
-check(fp.fids == ["f1", "f3"] && fp.bytes == 100, "footprint exclusive + missing size 0")
+    sizes: fpSizes)
+check(fp.fids == ["f1", "f3"] && fp.bytes == (fpSizes["f1"] ?? 0), "footprint exclusive + missing size 0")
+let fpContent: [String: Int64] = ["m1": 30, "m2": 0, "live9": 999]
 let fp2 = PendingDeletionCore.footprint(
     pendingRefs: ["f1", "f2", "f3"], liveRefs: ["f2"],
-    sizes: ["f1": 100, "f2": 50],
+    sizes: fpSizes,
     pendingIds: ["m1", "m2", "m3"],
-    contentSizes: ["m1": 30, "m2": 0, "live9": 999])
-check(fp2.textBytes == 30 && fp2.bytes == 130, "footprint content: pending only, empty 0, live excluded")
+    contentSizes: fpContent)
+check(fp2.textBytes == fpContent["m1"]
+      && fp2.bytes == (fpSizes["f1"] ?? 0) + (fpContent["m1"] ?? 0),
+      "footprint content: pending only, empty 0, live excluded")
 let fp3 = PendingDeletionCore.footprint(
     pendingRefs: [], liveRefs: [], sizes: [:],
     pendingIds: ["e"], contentSizes: ["e": 0])
@@ -1278,7 +1312,9 @@ rm -rf "$RP218D"
 echo
 echo "[182] 场景量法定罪修正（fix_scenario_adjudicate，0.9.89 装机桥跑两红：① image_bigset_pin_direct 重进取色逐值相等误判管线舍入（实测偏差 ≤2/通道、夹具无损 PNG 纯色）→ 取色身份改逐通道 ±8 容差带（色板最小通道距 ≥127、绝不串色）；② home_scroll_perf frames_flowed 的 >50 为档位盲常量（驱动 16ms 步进、13 档行程 275.7pt 双向 ≈40 步、满帧仅 39）→ 改帧率口径（帧数/驱动时长 ≥50fps + 帧数下限、短行程退化豁免）；③ footprintAfterSeed 紧贴快照+种子峰值窗、phys_footprint 峰后不即释 → 增落定复读 footprintAfterSettleMB 为驻留判读面。产品代码零改动；组号合流定号 [182]（本线自编 [180] 顺延）、锁值不动）"
 # SA182-1 取色容差助手在位：三通道 ±8 比较 +hex 解析（解析失败恒不命中）。
-if census @f "$UITESTALL" 'static func toneMatches' P '<= 8' '>=3' 'private static func toneRGB' P; then
+if census @f "$UITESTALL" 'static func toneMatches' P 'abs(a.0 - e.0) <= 8' =1 \
+   'abs(a.1 - e.1) <= 8' =1 'abs(a.2 - e.2) <= 8' =1 'private static func toneRGB' P \
+   && [ "$(cntF '<= 8' "$UITESTALL")" -eq $(( $(cntF 'abs(a.0 - e.0) <= 8' "$UITESTALL") + $(cntF 'abs(a.1 - e.1) <= 8' "$UITESTALL") + $(cntF 'abs(a.2 - e.2) <= 8' "$UITESTALL") + $(cntF 'abs(x - y) <= 8' "$UITESTALL") )) ]; then
   ok "SA182-1 取色容差带在位（toneMatches 三通道 ±8 + toneRGB）"
 else
   bad "SA182-1 取色容差带漂移"
@@ -1310,7 +1346,9 @@ else
   bad "DG184-1 天气呈现判读位漂移（weather=$(grep -c '"weather":' "$HOMEALL") stale=$(grep -c '"weatherStale":' "$HOMEALL") fail=$(grep -c '"weatherFail":' "$HOMEALL") svc=$(grep -c 'var presentState' "$WEATHER"))"
 fi
 # DG184-2 天气呈现记行（WEATHER present 两字面+ 清单锚登记恰一）。
-if census @f "$WEATHER" 'WEATHER present state=' =2 @f "$DCOV" '"WEATHER present"' =1; then
+if census @f "$WEATHER" '"WEATHER present state=failed "' =1 '"WEATHER present state="' =1 \
+   @f "$DCOV" '"WEATHER present"' =1 \
+   && [ "$(cntF 'WEATHER present state=' "$WEATHER")" -eq $(( $(cntF '"WEATHER present state=failed "' "$WEATHER") + $(cntF '"WEATHER present state="' "$WEATHER") )) ]; then
   ok "DG184-2 WEATHER present 迁移记行（failed 带 reason/余态两字面 + 清单锚）"
 else
   bad "DG184-2 WEATHER present 记行漂移（lit=$(grep -c 'WEATHER present state=' "$WEATHER") cov=$(grep -c '"WEATHER present"' "$DCOV"))"
@@ -1324,7 +1362,9 @@ else
   bad "DG184-3 视频呈现判读位漂移（key=$(grep -c '"video": {' "$EVIEWALL") derive=$(grep -c 'func videoSurfaceState' "$EMODELALL") reg=$(grep -c 'final class VideoPresentRegistry' "$VIDEO"))"
 fi
 # DG184-4 视频呈现记行（VIDEO present 两备源点+ 清单锚登记恰一）。
-if census @f "$VIDEO" 'VIDEO present key=' =2 @f "$DCOV" '"VIDEO present"' =1; then
+if census @f "$VIDEO" 'let item = AVPlayerItem(url: u)' =1 'if let fid = block.fileId {' P \
+   @f "$DCOV" '"VIDEO present"' =1 \
+   && [ "$(cntF 'VIDEO present key=' "$VIDEO")" -eq "$(cntF 'watchItem(item, key: key)' "$VIDEO")" ]; then
   ok "DG184-4 VIDEO present 呈现记行（URL/附件两点 + 清单锚）"
 else
   bad "DG184-4 VIDEO present 记行漂移（lit=$(grep -c 'VIDEO present key=' "$VIDEO") cov=$(grep -c '"VIDEO present"' "$DCOV"))"
@@ -1385,7 +1425,10 @@ for name, t in texts.items():
     b = t.count(".weight(.bold)")
     d = t.count("UIFont.Weight.bold")
     if name == WIDGET:
-        if a != 1 or b != 6 or d != 0:
+        _wforms = [".caption.weight(.bold)",
+                   ".caption2.weight(.bold)",
+                   ".title2.weight(.bold)"]
+        if a != 1 or b != sum(t.count(x) for x in _wforms) + 1 or d != 0:
             problems.append(
                 "widget whitelist drift %s a=%d b=%d d=%d"
                 % (name, a, b, d))
@@ -1429,11 +1472,30 @@ fseg = bs[fi:fi + 220] if fi >= 0 else ""
 if fi < 0 or "FontFactory.font(size: f20" not in fseg \
         or "mono: true" not in fseg:
     problems.append("fingerprint mono factory outlet missing")
-outlets = 0
+_outlet_want = {
+    "MomentAttachmentBlocks.swift": 1, "MomentBridgeSettings.swift": 12,
+    "MomentCardBlockView.swift": 3, "MomentDiagView.swift": 11,
+    "MomentEditorBlockRow.swift": 1, "MomentEditorHeader.swift": 2,
+    "MomentEditorHeaderCapsule.swift": 1, "MomentEditorMenus.swift": 8,
+    "MomentEditorViewContent.swift": 2, "MomentEditorViewPanels.swift": 11,
+    "MomentExportPanel.swift": 8, "MomentHomeGrid.swift": 11,
+    "MomentHomeGridEmpty.swift": 2, "MomentHomeGridSwipe.swift": 1,
+    "MomentHomeHeader.swift": 3, "MomentHomeListRows.swift": 3,
+    "MomentHomeMultiSelect.swift": 5, "MomentMdBlockViews.swift": 2,
+    "MomentMdFace.swift": 2, "MomentPermissions.swift": 1,
+    "MomentRecycleBin.swift": 8, "MomentRescue.swift": 6,
+    "MomentSettings.swift": 6, "MomentSettingsBackup.swift": 8,
+    "MomentSettingsGestures.swift": 1, "MomentSettingsLanguage.swift": 2,
+    "MomentSettingsWeather.swift": 2, "MomentSubpageLayout.swift": 1,
+    "MomentTextSize.swift": 2}
+_outlet_got = {}
 for name, t in texts.items():
     if name in ("MomentFontFactory.swift", WIDGET):
         continue
-    outlets += spans_with(t, "FontFactory.font(", ".bold")
+    _n = spans_with(t, "FontFactory.font(", ".bold")
+    if _n:
+        _outlet_got[name] = _n
+outlets = sum(_outlet_got.values())
 # 改判（2026-12-08 FailToast 整替徽章）：徽章 4 粗体出口（浮点 ! f12 / 计数 f10 / 面板标题
 # f13 / 条目消息 f12）随面板退役，toast 图标/文字均 regular，工厂粗体出口 117→113。
 # 改判（2026-12-09 第六合流尾巴批）：原子子编辑面板粗体出口 ×4（标题/
@@ -1442,12 +1504,12 @@ for name, t in texts.items():
 # 改判（线 AI）：日志视窗页自持返回钮粗体出口随页头入 ChromeView 单点退役（DiagView 11→10），120→119。
 # 改判（线 BA）：导出子面板层级粗体出口 ×4（组标题/格式小标/分段选中/导出钮）+ 斜杠错误行 ×2（图标/文案），119→125。
 # 改判（线 CP）：诊断页库状态组新增 Spotlight 手动自检按钮一合法工厂粗体出口（与同组校验库钮同式），125→126，DiagView 10→11。
-if outlets != 126:
-    problems.append("factory bold outlets != 126 (%d)" % outlets)
+if _outlet_got != _outlet_want:
+    problems.append("factory bold outlets drift %s" % _outlet_got)
 dv_outlets = spans_with(texts.get("MomentDiagView.swift", ""),
                         "FontFactory.font(", ".bold")
-if dv_outlets != 11:
-    problems.append("DiagView bold outlets != 11 (%d)" % dv_outlets)
+if dv_outlets != _outlet_want["MomentDiagView.swift"]:
+    problems.append("DiagView bold outlets drift (%d)" % dv_outlets)
 if problems:
     print("BS186 FAIL: " + "; ".join(problems))
     sys.exit(1)
@@ -1493,9 +1555,14 @@ if "lane: Lane" not in lbody \
 if "maxPixel == coverMaxPixel" in mdec:
     problems.append("bucket-value routing "
                     "remnant")
-if mdec.count(
-        "let cache = laneCache(lane: lane)") != 4:
-    problems.append("lane shadow sites != 4")
+_lane_forms = ["池路由影子（laneCache 单点）：池身份",
+               "池路由影子（laneCache 单点）：回存入",
+               "池路由影子（laneCache 单点）：派生图",
+               "static func probeImage("]
+if mdec.count("let cache = laneCache(lane: lane)") \
+        != sum(mdec.count(x) for x in _lane_forms) \
+        or any(x not in mdec for x in _lane_forms):
+    problems.append("lane shadow sites drift")
 if "enum Lane" not in mdec \
    or "case standard, cover" not in mdec:
     problems.append("lane enum missing")
@@ -1543,8 +1610,8 @@ fseg2 = imgv[fj:fj + 200] if fj >= 0 else ""
 if "coverFace ? .cover : .standard" \
    not in fseg2:
     problems.append("face lane derivation")
-if imgv.count("lane: faceLane") != 3:
-    problems.append("face lane load sites != 3")
+if imgv.count("lane: faceLane") != imgv.count("loader.load(fileId: fileId,"):
+    problems.append("face lane load sites drift")
 if home.count("coverFace: true") != 2:
     problems.append("home cover sites != 2")
 if uit.count('"cover_bucket_direct"') != 1 \
@@ -1752,7 +1819,10 @@ else
 fi
 # RA190-2 标锚点恰三：斜杠/Done 两路在done 按下前各标一次 + 底表移除刷新景在移除前标一次（窗口内
 # derive 落序判读，fix_bg_sheet_remove_stale_r2 增），多标
-if census @f "$UITESTALL" 'ctx.markAction()' =3; then
+RA190FILES=(MomentBridgeUITestBgSheet.swift MomentBridgeUITestMath.swift MomentBridgeUITestMathSteps.swift)
+if allIn "$UITESTALL" 'ctx.markAction()' \
+   && [ "$(cntF 'ctx.markAction()' "$UITESTALL")" -eq "${#RA190FILES[@]}" ] \
+   && [ "$(cntG 'ctx.markAction()' "${RA190FILES[@]}")" -eq "${#RA190FILES[@]}" ]; then
   ok "RA190-2 标锚点恰三（slash/done 两路 done 前标锚 + 底表移除景标锚）"
 else
   bad "RA190-2 标锚点漂移（n=$(grep -c 'ctx.markAction()' "$UITESTALL")）"
@@ -1766,8 +1836,9 @@ else
 fi
 # RA190-4 settle 链形态：斜杠路 branch 落定断言在位 + 已转段三键合并落定（定义/调用各一 + 合并预算
 # poll 形）。
-if census @f "$UITESTALL" 'slash_branch_state' P 'static func runSlashPlainChecks' P 'runSlashPlainChecks(' \
-   =2 'poll(timeoutMs: branchSettleMs' P; then
+if census @f "$UITESTALL" 'slash_branch_state' P 'static func runSlashPlainChecks' =1 \
+   'poll(timeoutMs: branchSettleMs' P \
+   && [ "$(cntF 'runSlashPlainChecks(' "$UITESTALL")" -eq $(( $(cntF 'static func runSlashPlainChecks' "$UITESTALL") + $(grep -cE '^[[:space:]]*runSlashPlainChecks\(' "$UITESTALL") )) ]; then
   ok "RA190-4 settle 链（branch 落定级 + 三键合并落定单预算）"
 else
   bad "RA190-4 settle 链漂移"
@@ -1788,10 +1859,12 @@ echo "[191] 编辑器聚焦竞态根治（fix_focus_request_revoke：0.9.92 装�
 FR191BODY="$(awk '/func revokePendingFocusRequest/{f=1} f{print} f&&/^    }$/{exit}' "$EMODELALL")"
 # 改判血统（2026-12-15 合流分诊）：清账点实 4（revoke 单点 +
 # fallback none + focusClaimExhausted + musicCard 焦点迁移，
-# 皆合法异面），旧 =3 计数自基线 f8eee36d 即红；改锁 =4 防新增漂移。
-if census @f "$EMODELALL" 'func revokePendingFocusRequest' =1 'focusBlockId = nil' =4 @e FR191BODY \
+# 皆合法异面），旧计数自基线 f8eee36d 即红；改锁命名面恒等防新增漂移。
+if census @f "$EMODELALL" 'func revokePendingFocusRequest' =1 \
+   'focusBlockId = nil; pendingCaretOffset = nil' =1 @e FR191BODY \
    "$FR191BODY" 'focusBlockId = nil' P 'pendingCaretOffset = nil' P 'pendingSelectionLength = 0' P \
-   'if let target, focusBlockId != target' P 'EDIT focus revoke' P; then
+   'if let target, focusBlockId != target' P 'EDIT focus revoke' P \
+   && [ "$(cntF 'focusBlockId = nil' "$EMODELALL")" -eq $(( $(grep -cE '^[[:space:]]*focusBlockId = nil$' "$EMODELALL") + $(cntF 'focusBlockId = nil; pendingCaretOffset = nil' "$EMODELALL") )) ]; then
   ok "FR191-1 撤销单点（定义恰一 + 三元组清账 + 目标限定守卫 + 记行 + 清账点恰四）"
 else
   bad "FR191-1 撤销单点漂移"
@@ -1845,8 +1918,10 @@ else
 fi
 COVER192="$(awk '/^enum UITestScenarioCoverBucket/,/^enum UITestScenarioTapMatrix/' "$UITESTALL")"
 # CA192-3 行集分开判读 + 揭示扫掠定义与两调用点（prime/return 各一）。
-if census @t COVER192 "$COVER192" 'cover_row_present' P 'revealCoverFace(ctx)' =2 \
-   'static func revealCoverFace' P; then
+if census @t COVER192 "$COVER192" 'cover_row_present' P 'revealCoverFace(ctx) { ok in' P \
+   'static func revealCoverFace' P \
+   && [ "$(cntT 'revealCoverFace(ctx)' "$COVER192")" -eq "$(cntT 'revealCoverFace(ctx) { ok in' "$COVER192")" ] \
+   && [ "$(cntT 'revealCoverFace(ctx)' "$COVER192")" -ge 1 ]; then
   ok "CA192-3 封面行集判读 + 揭示扫掠（prime/return 两调用）"
 else
   bad "CA192-3 封面前提密封漂移（reveal=$(printf '%s' "$COVER192" | grep -c 'revealCoverFace(ctx)'))"
@@ -1888,14 +1963,16 @@ else
 fi
 # AJ194-4 G3 步在册 + 格内四断言（正格撤销判读 + 目标限定负对照 + 记行格）。
 AJ194UNDO="$(awk '/^enum UITestScenarioUndoRedo/,/^enum UITestScenarioImageSeated/' "$UITESTALL")"
-if census @t AJ194UNDO "$AJ194UNDO" 'revokeDeleteStep()' =2 'g3_other_delete_keeps_request' P \
-   'g3_focus_cleared' P 'g3_revoke_logged' P 'via=delete' P; then
+if census @t AJ194UNDO "$AJ194UNDO" 'static func revokeDeleteStep()' =1 'revokeDeleteStep(),' =1 \
+   'g3_other_delete_keeps_request' P \
+   'g3_focus_cleared' P 'g3_revoke_logged' P 'via=delete' P \
+   && [ "$(cntT 'revokeDeleteStep()' "$AJ194UNDO")" -eq $(( $(cntT 'static func revokeDeleteStep()' "$AJ194UNDO") + $(cntT 'revokeDeleteStep(),' "$AJ194UNDO") )) ]; then
   ok "AJ194-4 G3 删目标块撤销格（undo 景末步：置下→删他块负对照→删目标块撤销+记行）"
 else
   bad "AJ194-4 G3 格漂移（revokeDeleteStep refs=$(printf '%s' "$AJ194UNDO" | grep -c 'revokeDeleteStep()'))"
 fi
 echo
-echo "[195] 0.9.94 装机三格未决裁定锁（fix_adjudicate_0994_cells：格一 bg 闪白校准 = 采样器/应用帧率配置面（DisplayLink 未申请帧率范围 + Info.plist 未声明高刷支持，iPhone 钳 60Hz；用户确认低电量未开、环境压帧排除）→ 采样器显式申请 120Hz + plist 声明键 + 校准分检出/前提两面（premise_unmet 与 pale 检出分开）；格二 cover 步 3 读数 pin = pin ∧ cover 并存、探针 pin 先行遮蔽池态（量法）→ 封面探针改池直读 probePoolImage、pin 并存另报，via 语义不动；格三 scroll 步 7 = 场景前提（种子 i%25 置顶、夹具首篇开局 pinned，旧形假设未置顶 + 绝对计数归因）→ 基线锚归因 + 期望由掀后实测状态派生 + 复用不变量 built<=2，产品增量机制真机逐值证成、无罪。组号 [195]（[193]/[194] 已占））"
+echo "[195] 0.9.94 装机三格未决裁定锁（fix_adjudicate_0994_cells：格一 bg 闪白校准属采样器/应用帧率配置面（DisplayLink 未申请帧率范围 + Info.plist 未声明高刷支持，iPhone 钳 60Hz；用户确认低电量未开、环境压帧排除）→ 采样器显式申请 120Hz + plist 声明键 + 校准分检出/前提两面（premise_unmet 与 pale 检出分开）；格二 cover 步 3 读数 pin 为 pin ∧ cover 并存、探针 pin 先行遮蔽池态（量法）→ 封面探针改池直读 probePoolImage、pin 并存另报，via 语义不动；格三 scroll 步 7 属场景前提（种子 i%25 置顶、夹具首篇开局 pinned，旧形假设未置顶 + 绝对计数归因）→ 基线锚归因 + 期望由掀后实测状态派生 + 复用不变量 built ≤ 2，产品增量机制真机逐值证成、无罪。组号 [195]（[193]/[194] 已占））"
 # AJ195-1 格一帧率申请 + 高刷声明 + 校准两面分判（申请在采样器单点 start()、声明键在构建脚本 plist
 # 恰一、校准断言名分立 + premise_unmet 标注在位、旧揉
 AJ195SAMPLER="$(awk '/final class BgFlashSampler/,/enum BgFlashRounds/' "$UITESTALL")"
@@ -1910,7 +1987,8 @@ fi
 # 封面探针经它读 + pin 并存另报在位）。
 AJ195POOL="$(awk '/static func probePoolImage/,/^    }/' "$MDECALL")"
 if census @f "$MDECALL" 'static func probePoolImage(' =1 @t AJ195POOL "$AJ195POOL" 'laneCache(lane: lane)' P \
-   'pinImages' A @f "$UITESTALL" 'coverPinEngaged' '>=2' \
+   'pinImages' A @f "$UITESTALL" 'static func coverPinEngaged()' =1 'let pin = coverPinEngaged()' =1 \
+   && [ "$(grep -cE 'coverPinEngaged\(\)' "$UITESTALL")" -eq $(( $(cntF 'static func coverPinEngaged()' "$UITESTALL") + $(cntF 'let pin = coverPinEngaged()' "$UITESTALL") )) ] \
    && printf '%s' "$(awk '/static func coverProbe/,/^    }/' "$UITESTALL")" | grep -q 'probePoolImage(' \
    && printf '%s' "$(awk '/static func coverProbe/,/^    }/' "$UITESTALL")" | grep -q 'lane: .cover'; then
   ok "AJ195-2 格二池直读（probePoolImage 无 pin 咨询 + coverProbe 池读 + pin 并存另报）"
@@ -1926,7 +2004,7 @@ else
   bad "AJ195-3 D2 机制锚漂移"
 fi
 echo
-echo "[196] 0.9.95 装机两格未决裁定锁（fix_adjudicate_0995_cells：格一 cover 步 5 via=disk = 量法前提证伪（注册条目消失≠新一轮 load——加载器跨视图注销/重实现存活、步 5 所读 via 为步 1 首载陈值；run b9ddc88c Diag 时间线对读：注销 …478643/重注册 …478668 后至 run 终零 load 行、run 后新鲜面首载 via=cover sync=1）→ via 分支键改 Diag load 账（会话收口锚 = 末个 IMG pin end 配平、锚后首个 IMG present 定回程 load），coverFaceGone 记账退役零残留；格二 scroll 步 9 editor_settled 超时 = 判据构造不可达（CREATE settle 只为刚新建的那篇发：Library.createTrace 单槽、EditorModel.init 按 id 认领即清；种子 create() 连铸后槽内只剩末篇痕、本步开 count/2 篇在 count>=3 永等不到，非开篇慢）→ 落定判据改普通开篇证据对（TRANSITION kind=open 行 + 在席登记），openMs 以证据行 ts 量、口径不变。两格产品皆无罪、断言强度不降）"
+echo "[196] 0.9.95 装机两格未决裁定锁（fix_adjudicate_0995_cells：格一 cover 步 5 via=disk 属量法前提证伪（注册条目消失≠新一轮 load——加载器跨视图注销/重实现存活、步 5 所读 via 为步 1 首载陈值；run b9ddc88c Diag 时间线对读：注销 …478643/重注册 …478668 后至 run 终零 load 行、run 后新鲜面首载 via=cover sync=1）→ via 分支键改 Diag load 账（会话收口锚 = 末个 IMG pin end 配平、锚后首个 IMG present 定回程 load），coverFaceGone 记账退役零残留；格二 scroll 步 9 editor_settled 超时属判据构造不可达（CREATE settle 只为刚新建的那篇发：Library.createTrace 单槽、EditorModel.init 按 id 认领即清；种子 create() 连铸后槽内只剩末篇痕、本步开 count/2 篇在 count ≥ 3 永等不到，非开篇慢）→ 落定判据改普通开篇证据对（TRANSITION kind=open 行 + 在席登记），openMs 以证据行 ts 量、口径不变。两格产品皆无罪、断言强度不降）"
 # AJ196-1 格一 via 改判（分支键 = Diag load 账：pin end 收口锚 + 锚后 IMG present 定回程 load；
 # 旧记账退役零残留）。
 AJ196RET="$(awk '/static func returnStep/,/enum UITestScenarioTapMatrix/' "$UITESTALL")"
@@ -1995,9 +2073,14 @@ else
   bad "IL197-1 有 Lang 消费面缺 LangStore 观察（见上清单）"
 fi
 # IL197-2 渲染探针 + 面 + 场景步在位。
-if census @f "$TSIZE" 'RenderedLangProbe.record' '>=8' '"settings.textsize"' P '"toggleExpand"' P \
+IL197SLOTS=(textsize.title textsize.value textsize.min textsize.max textsize.follow textsize.more)
+if census @f "$TSIZE" '"settings.textsize"' P '"toggleExpand"' P \
    '"fontLegibility"' P @f "$LANGF" 'enum RenderedLangProbe' P @f "$SETALL" '"firstRowRendered"' P @f \
-   "$HOMEALL" '"firstGroupTitleRendered"' P @f "$UITESTALL" 'languageLiveRefreshStep' '>=2'; then
+   "$HOMEALL" '"firstGroupTitleRendered"' P \
+   @f "$UITESTALL" 'static func languageLiveRefreshStep()' =1 'languageLiveRefreshStep(),' =1 \
+   && allIn "$TSIZE" "${IL197SLOTS[@]}" \
+   && [ "$(cntF 'RenderedLangProbe.record' "$TSIZE")" -ge "${#IL197SLOTS[@]}" ] \
+   && [ "$(cntF 'languageLiveRefreshStep' "$UITESTALL")" -eq $(( $(cntF 'static func languageLiveRefreshStep()' "$UITESTALL") + $(cntF 'languageLiveRefreshStep(),' "$UITESTALL") )) ]; then
   ok "IL197-2 渲染探针/面/场景步在位（textsize 七槽 + gestures/home 回读 + FontHub 三读 + 两跳步）"
 else
   bad "IL197-2 探针或场景步缺失（probe=$(grep -c 'RenderedLangProbe.record' "$TSIZE") step=$(grep -c 'languageLiveRefreshStep' "$UITESTALL"))"

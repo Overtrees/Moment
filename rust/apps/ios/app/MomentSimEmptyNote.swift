@@ -284,7 +284,15 @@ final class EmptyNoteRunner {
                         .commitPendingDeletion(id: id)
                 }
             }
-            self.log("DONE lines=\(self.lines.count + 1)")
+            // DONE 追加检查总数（E 路）：保留
+            // "DONE lines=" 旧形，计数谓词与
+            // workflow "empty-note .* PASS|FAIL"
+            // 同式（create seated 行不入账）。
+            self.log("DONE lines="
+                + "\(self.lines.count + 1) "
+                + SimCheckTally.suffix(
+                    lines: self.lines,
+                    prefix: "empty-note"))
             let dir = FileManager.default.urls(
                 for: .documentDirectory,
                 in: .userDomainMask)[0]

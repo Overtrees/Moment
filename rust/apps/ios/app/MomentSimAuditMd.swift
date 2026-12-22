@@ -17,6 +17,95 @@ extension ListView {
         }
     }
 }
+/// 景 DONE 检查总数（存量硬编清理 E 路）：
+/// workflow 判定由 PASS 下限改恒等（P 与 DONE
+/// passes 逐值相等、fails=0）后，景侧 DONE
+/// 须带 fails/passes/checks 总数。计数谓词
+/// 与 workflow grep 同式：前缀景认
+/// "<prefix> .* PASS|FAIL"（非锚定、PASS/FAIL
+/// 前须有空格，"<prefix> PASS" 单空格形不
+/// 计，与 grep 逐字同义），行首景认
+/// "^PASS|^FAIL" 形。只数本景检查前缀行，
+/// 不拿全文件 PASS 行数充数；量测/靶坐标等
+/// 非检查行不入账。checks=passes+fails。
+enum SimCheckTally {
+    static func matches(_ line: String,
+                        prefix: String,
+                        verdict: String) -> Bool {
+        var search = line.startIndex
+        while let hit = line.range(
+            of: prefix + " ",
+            range: search..<line.endIndex) {
+            if line.range(
+                of: " " + verdict,
+                range: hit.upperBound..<line.endIndex)
+                != nil {
+                return true
+            }
+            search = line.index(after: hit.lowerBound)
+        }
+        return false
+    }
+
+    static func tally(_ lines: [String],
+                      prefix: String)
+        -> (passes: Int, fails: Int) {
+        var passes = 0
+        var fails = 0
+        for line in lines {
+            if matches(line, prefix: prefix,
+                       verdict: "PASS") {
+                passes += 1
+            }
+            if matches(line, prefix: prefix,
+                       verdict: "FAIL") {
+                fails += 1
+            }
+        }
+        return (passes, fails)
+    }
+
+    static func tallyHead(_ lines: [String],
+                          passHead: String,
+                          failHead: String)
+        -> (passes: Int, fails: Int) {
+        var passes = 0
+        var fails = 0
+        for line in lines {
+            if line.hasPrefix(passHead) {
+                passes += 1
+            }
+            if line.hasPrefix(failHead) {
+                fails += 1
+            }
+        }
+        return (passes, fails)
+    }
+
+    static func suffix(passes: Int,
+                       fails: Int) -> String {
+        "fails=\(fails) passes=\(passes)"
+            + " checks=\(passes + fails)"
+    }
+
+    static func suffix(lines: [String],
+                       prefix: String) -> String {
+        let t = tally(lines, prefix: prefix)
+        return suffix(passes: t.passes,
+                      fails: t.fails)
+    }
+
+    static func suffixHead(lines: [String],
+                           passHead: String,
+                           failHead: String) -> String {
+        let t = tallyHead(lines,
+                          passHead: passHead,
+                          failHead: failHead)
+        return suffix(passes: t.passes,
+                      fails: t.fails)
+    }
+}
+
 final class AuditMdRunner {
     static var retained: AuditMdRunner?
     let scene: String
@@ -27,6 +116,45 @@ final class AuditMdRunner {
     var pushEditor: ((EditorModel) -> Void)?
     var lines: [String] = []
     var steps: [(Double, () -> Bool)] = []
+    /// 检查行登记计数（E 路）：log() 为唯一
+    /// 入账点，逐行按本景检查前缀谓词登记；
+    /// 无 workflow PASS 计数谓词的景不登记、
+    /// DONE 不带总数（不报假零）。
+    var checkPasses = 0
+    var checkFails = 0
+
+    /// 景→检查行前缀，逐项与 workflow 对应
+    /// 景 P 的 grep 谓词 "<prefix> .* PASS"
+    /// 同源（18 景 19 处下限，linex-c1 两处
+    /// 同谓词）。增删景检查前缀须同步此表
+    /// 与 workflow 谓词。
+    var checkPrefix: String? {
+        switch scene {
+        case "atom-input-overflow":
+            return "atom-overflow"
+        case "caret-anchor": return "caret-anchor"
+        case "formula-caret": return "formula-caret"
+        case "kb-avoid": return "kbavoid"
+        case "kb-avoid-tail": return "kbavoidtail"
+        case "kb-card-blank": return "kbcardblank"
+        case "kb-avoid-emptytail":
+            return "kbemptytail"
+        case "watchdog-fg": return "watchdogfg"
+        case "kb-slash-insert":
+            return "kbslashinsert"
+        case "edit-bar": return "edit-bar"
+        case "caret-jump-head": return "caret-jump"
+        case "atom-panel": return "atom-panel"
+        case "callout-parity":
+            return "callout-parity"
+        case "bg-popup-kb", "bg-pop-flush":
+            return "bgpop"
+        case "bg-color-hold": return "bgcolor"
+        case "linex-a": return "linex-a"
+        case "linex-c1": return "linexc1"
+        default: return nil
+        }
+    }
 
     init(scene: String, library: Library) {
         self.scene = scene
@@ -34,6 +162,18 @@ final class AuditMdRunner {
     }
 
     func log(_ s: String) {
+        if let prefix = checkPrefix {
+            if SimCheckTally.matches(
+                s, prefix: prefix,
+                verdict: "PASS") {
+                checkPasses += 1
+            }
+            if SimCheckTally.matches(
+                s, prefix: prefix,
+                verdict: "FAIL") {
+                checkFails += 1
+            }
+        }
         lines.append(s)
         DiagLog.shared.log(.info, "AUDITMD " + s)
     }
@@ -47,7 +187,17 @@ final class AuditMdRunner {
         try? lines.joined(separator: "\n")
             .write(to: url, atomically: true,
                    encoding: .utf8)
-        log("DONE lines=\(lines.count)")
+        // DONE 追加检查总数（E 路）：保留
+        // "DONE lines=" 相邻形（bg 两景 tap
+        // 喂食循环认此串 break），总数追加
+        // 其后不改旧形态；无谓词景只旧形。
+        var done = "DONE lines=\(lines.count)"
+        if checkPrefix != nil {
+            done += " " + SimCheckTally.suffix(
+                passes: checkPasses,
+                fails: checkFails)
+        }
+        log(done)
         try? lines.joined(separator: "\n")
             .write(to: url, atomically: true,
                    encoding: .utf8)

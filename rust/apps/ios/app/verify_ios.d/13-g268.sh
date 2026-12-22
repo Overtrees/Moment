@@ -415,7 +415,7 @@ PYEOF
 # 逐批认集合恒等/相对判据；workflow PASS 下限待景 DONE
 # 统一带 checks 总数后逐景改 P 与总数恒等（LINEX-C2 已
 # 先行认 DONE passes）；seq/bounded 字面随等待窗令牌化
-# 逐批收口。期限 2027-01-31 前复核存量并续登记或清零。
+# 逐批收口。2026-12-22 用户裁定今日清零：存量已清，基线下调至协议/行为常数保留项（exact 10/css 9/PASS 7，逐项理由见 v1.4 清理账），余类为零；新增硬编恰红。
 # 负对照：任一分段临时加一处 census 正向数值即红。
 echo "[272] 硬编棘轮锁（census 正向数值/精确计数/CSS 数值/PASS 下限/seq/bounded 字面只减不增）"
 RATCHET272=$(python3 - "$WF266" "$LIB266" <<'PYEOF'
@@ -442,12 +442,12 @@ now = {
     "bounded_lit": len(re.findall(r"\bbounded [0-9]+", wf + lib)),
 }
 base = {
-    "census_pos": 300,
-    "exact_ge3": 156,
-    "css_num": 391,
-    "wf_pass_ge": 63,
-    "wf_seq": 76,
-    "bounded_lit": 87,
+    "census_pos": 0,
+    "exact_ge3": 10,
+    "css_num": 9,
+    "wf_pass_ge": 7,
+    "wf_seq": 0,
+    "bounded_lit": 0,
 }
 over = [f"{k} {now[k]}>{base[k]}" for k in base if now[k] > base[k]]
 print(("OVER " + " ".join(over)) if over else

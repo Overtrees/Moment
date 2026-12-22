@@ -708,7 +708,15 @@ extension ListView {
         DispatchQueue.main.asyncAfter(
             deadline: .now() + 9.5) {
             check("light-to-dark", .dark)
-            lines.append("DONE")
+            // DONE 带检查总数（E 路）：计数
+            // 谓词与 workflow "kb-paint
+            // .* PASS|FAIL" 同式（首行
+            // scene=kb-paint-appearance 前缀
+            // 后为连字符不入账）。
+            lines.append("DONE "
+                + SimCheckTally.suffix(
+                    lines: lines,
+                    prefix: "kb-paint"))
             let dir = FileManager.default.urls(
                 for: .documentDirectory,
                 in: .userDomainMask)[0]

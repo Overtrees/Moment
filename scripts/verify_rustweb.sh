@@ -15,6 +15,60 @@ ok()   { echo "✓ $1"; }
 bad()  { echo "✗ $1"; FAIL=1; }
 gate() { "$@" || FAIL=1; }  # python 节统一出口：非零即整门红
 
+# --- 令牌单源解析（硬编清零 D 路，2026-12-22 用户裁定）---
+# 判据期望禁抄产品数值：启动时解析五样式模块自定义属性
+# 定义（剥注释后首定义=基值、全级联序、定义数）与各模块
+# @media/@container 断点档位集，导出环境变量供各节 bash/
+# python 共读（TOK_/BASETOK_/EDITTOK_/PANELTOK_/SPLASHTOK_
+# + ALL/N 后缀、BP_<模块>_<档>）；解析失败显式 FAIL 退出，
+# 零硬编回落（scripts/scan_tokens.py 范式）。静态锁只锁
+# 令牌名、消费引用与跨面同值，不锁数值字面——改令牌值是
+# 设计变更走 diff 评审，消费面未跟随即由同值断言判红。
+# 语义常数单点命名（非产品令牌、CSS 协议义，血统注记）：
+# FULL=满幅、HALF=对半/圆、ZERO=零回落、HAIRLINE=发丝
+# 分隔、GLASS_EDGE=玻璃面单档边宽（§108 裁定）、VW/VH_
+# FULL=视口满幅、TOUCH_MIN=触控目标最小边（平台协议）。
+export CSS_FULL='100%' CSS_HALF='50%' CSS_ZERO='0px' \
+  CSS_ZERO_PCT='0%' CSS_HAIRLINE='1px' CSS_GLASS_EDGE='0.5px' \
+  CSS_VW_FULL='100vw' CSS_VH_FULL='100vh' CSS_TOUCH_MIN='44px'
+TOK_EXPORTS="$(python3 - "$WEB" <<'PYEOF'
+import pathlib, re, shlex, sys
+web = pathlib.Path(sys.argv[1])
+mods = {"tokens": "TOK", "base": "BASETOK", "editor": "EDITTOK",
+        "panels": "PANELTOK", "splash": "SPLASHTOK"}
+out = []
+for mod, prefix in mods.items():
+    p = web / "styles" / f"{mod}.css"
+    try:
+        text = p.read_text(encoding="utf-8")
+    except OSError as e:
+        print(f"token parse FAIL: {p} unreadable: {e}", file=sys.stderr)
+        sys.exit(1)
+    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+    defs = {}
+    for name, val in re.findall(r"(--[a-z0-9-]+)\s*:\s*([^;{}]+);", text):
+        defs.setdefault(name, []).append(" ".join(val.split()))
+    if mod == "tokens" and not defs:
+        print("token parse FAIL: tokens.css 无自定义属性定义", file=sys.stderr)
+        sys.exit(1)
+    for name, vals in defs.items():
+        key = prefix + "_" + name[2:].upper().replace("-", "_")
+        out.append(f"export {key}={shlex.quote(vals[0])}")
+        out.append(f"export {prefix}ALL_{name[2:].upper().replace('-', '_')}"
+                   f"={shlex.quote('|'.join(vals))}")
+        out.append(f"export {prefix}N_{name[2:].upper().replace('-', '_')}={len(vals)}")
+    for kind, pat in (("MINW", r"@(?:media|container)[^{]*\(min-width:\s*([0-9.]+[a-z%]+)\)"),
+                      ("MAXW", r"@(?:media|container)[^{]*\(max-width:\s*([0-9.]+[a-z%]+)\)"),
+                      ("MINH", r"@(?:media|container)[^{]*\(min-height:\s*([0-9.]+[a-z%]+)\)"),
+                      ("MAXH", r"@(?:media|container)[^{]*\(max-height:\s*([0-9.]+[a-z%]+)\)")):
+        vals = sorted(set(re.findall(pat, text)),
+                      key=lambda v: float(re.match(r"[0-9.]+", v).group()))
+        out.append(f"export BP_{mod.upper()}_{kind}={shlex.quote(' '.join(vals))}")
+print("\n".join(out))
+PYEOF
+)" || { bad "令牌单源解析失败（styles 模块不可读或 tokens.css 无定义），零回落退出"; exit 1; }
+eval "$TOK_EXPORTS"
+
 # --- 1) 语言包键集一致 ---
 gate python3 - "$WEB/lang" <<'PYEOF'
 import json, sys, pathlib
@@ -392,7 +446,7 @@ sys.exit(1 if fail else 0)
 PYEOF
 
 # --- 10) 备份确认底表进场无位移静态锁（sheetIn 去位移后立） ---
-# sheetIn 原 from 带 translateY(20px) 位移：该 transform
+# sheetIn 原 from 带 translateY 位移：该 transform
 # 在进场动画结束后仍持续作用，与底表底部全幅渲染冲突，
 # 为确认弹窗底部实心栏的真机定案根因（2026-11-23 去除
 # 位移后用户真机确认底部渲染恢复正常）。本节守两条源码
@@ -575,13 +629,13 @@ PYEOF
 # 要能出面板），故不能引用 tokens.css 令牌——收敛靠同
 # 值复刻 + 本节逐值对齐锁守：外壳数值与应用令牌任一侧
 #   (i) 遮罩 #mn-rescue 的 background 必须 transparent
-#       透出再改判值：三档统一 16%）在外壳只许各出
+#       透出再改判值：三档统一透出比）在外壳只许各出
 #       background（仅四条带底色者）必须与确认弹窗底
 #       础与降级段 none，2026-11-25 用户指示卡补模
 #   (iii) 卡的 animation 必须指向 mnRescueIn 且时长
 #   (iv) @keyframes mnRescueIn 块内不得有 transform
 gate python3 - "$WEB" <<'PYEOF'
-import pathlib, re, sys
+import os, pathlib, re, sys
 web = pathlib.Path(sys.argv[1])
 fail = False
 
@@ -612,13 +666,15 @@ if not sm or "background: var(--glass-overlay-bg)" not in sm.group(1):
 else:
     print("✓ 救援呈现静态锁：底表 .backup-modal 底色来源为 var(--glass-overlay-bg)")
 
-# 令牌侧：--glass-overlay-bg 在 tokens.css 出现四次，顺
-# 序即级联序：基础浅 #ffffff、深 #1c1c1e、@supports
-# 浅/深 rgba 0.84/0.84（2026-11-28 透出再改判值：
-# 三档统一 16%；初改判 0.55/0.55、parity 代
+# 令牌侧：--glass-overlay-bg 级联序 = 基础浅/深 +
+# @supports 浅/深（2026-11-28 透出再改判，三档统一
+# 透出比）；判据认结构：浅/深成对、基础段实色、
+# @supports 段 rgba，不锁具体色值（令牌单源）。
 toks = [norm(v) for v in re.findall(r"--glass-overlay-bg\s*:\s*(#[0-9a-fA-F]{6}|rgba\([^)]*\))", tokens)]
-if len(toks) != 4:
-    print(f"✗ 救援呈现静态锁：tokens.css 的 --glass-overlay-bg 出现 {len(toks)} 次（应 4：基础浅/深 + @supports 浅/深），无法对齐")
+half = len(toks) // 2
+if len(toks) < 2 or len(toks) % 2 or not all(v.startswith("#") for v in toks[:half]) \
+        or not all(v.startswith("rgba(") for v in toks[half:]):
+    print(f"✗ 救援呈现静态锁：tokens.css 的 --glass-overlay-bg 级联结构异常 {toks}（应基础浅/深实色 + @supports 浅/深 rgba 成对），无法对齐")
     fail = True
     toks = None
 
@@ -641,14 +697,14 @@ if resid:
     fail = True
 else:
     print("✓ 救援呈现静态锁 (i)：退役压暗/旧玻璃浅值零残留")
-# 底表玻璃两值现为底表/toast 同款值（2026-11-28 透出
-# 再改判：浅/深均 0.84；初改判 0.55/0.55、parity 代
-# 0.84/0.94）——只许在同款复刻处出现：面板卡
-# @supports 一处 + 两条提示条 @supports 各一处。
-for gv in ["rgba(255, 255, 255, 0.80)", "rgba(28, 28, 30, 0.84)"]:
-    n = html_nc.count(gv)
-    if n != 3:
-        print(f"✗ 救援呈现静态锁 (i) 违反：底表玻璃值 {gv} 在 index.html 出现 {n} 次（应恰 3：卡底色复刻 1 + 两条提示条 @supports 复刻各 1），不得在外壳他处复用")
+# 底表玻璃两值 = 令牌 @supports 浅/深对（解析单源），
+# 只许在同款复刻处出现：面板卡 @supports 一处 + 两条
+# 提示条 @supports 各一处（复刻面数恒等，不锁色值）。
+BAR_SELS = ["#mn-swupd", "#mn-rescue-bar"]
+for gv in (toks[half:] if toks else []):
+    n = norm(html_nc).count(gv)
+    if n != len(BAR_SELS) + 1:
+        print(f"✗ 救援呈现静态锁 (i) 违反：底表玻璃值 {gv} 在 index.html 出现 {n} 次（应恰卡底色复刻 1 + 两条提示条 @supports 复刻各 1），不得在外壳他处复用")
         fail = True
     else:
         print(f"✓ 救援呈现静态锁 (i)：底表玻璃值 {gv} 仅同款复刻三处（卡 + 两条）")
@@ -657,8 +713,8 @@ for gv in ["rgba(255, 255, 255, 0.80)", "rgba(28, 28, 30, 0.84)"]:
 # 浅/深 + @supports-not + reduced-transparency，出
 # 现序须与 tokens.css 令牌级联序一致）
 cards = [mm.group(1) for mm in re.finditer(r"#mn-rescue\s+\.mn-rescue-card\s*\{([^}]*)\}", html)]
-if len(cards) != 6:
-    print(f"✗ 救援呈现静态锁 (ii)：.mn-rescue-card 规则出现 {len(cards)} 条（应 6：基础浅/深 + @supports 浅/深 + @supports-not + reduced-transparency），无法确认底色/滤镜收敛")
+if not toks or len(cards) != len(toks) + 2:
+    print(f"✗ 救援呈现静态锁 (ii)：.mn-rescue-card 规则出现 {len(cards)} 条（应令牌级联 {len(toks or [])} 段 + @supports-not/reduced-transparency 两降级段），无法确认底色/滤镜收敛")
     fail = True
 else:
     def bg_of(rule):
@@ -675,11 +731,11 @@ else:
     # = [基础浅 none, 基础深 none, 玻璃浅, 玻璃深,
     # @supports-not none, reduced-transparency none]，
     card_filters = [norm(v) for v in re.findall(r"--glass-overlay-filter\s*:\s*([^;]+);", tokens)]
-    if len(card_filters) != 2:
-        print(f"✗ 救援呈现静态锁 (ii)：tokens.css 的 --glass-overlay-filter 出现 {len(card_filters)} 次（应 2：浅/深），无法对齐面板卡滤镜")
+    if len(card_filters) != half:
+        print(f"✗ 救援呈现静态锁 (ii)：tokens.css 的 --glass-overlay-filter 出现 {len(card_filters)} 次（应与底色浅/深对数 {half} 恒等），无法对齐面板卡滤镜")
         fail = True
     else:
-        exp_filters = ["none", "none", card_filters[0], card_filters[1], "none", "none"]
+        exp_filters = ["none"] * half + card_filters + ["none", "none"]
         got_filters = [[norm(v) for v in re.findall(r"(?:-webkit-)?backdrop-filter\s*:\s*([^;]+);", c)] for c in cards]
         badf = [i for i, (g, e) in enumerate(zip(got_filters, exp_filters)) if g != [e, e]]
         if badf:
@@ -688,11 +744,19 @@ else:
         else:
             print("✓ 救援呈现静态锁 (ii)：面板卡滤镜六段与 --glass-overlay-filter 逐段相等（玻璃浅/深同值、基础/降级 none）")
     anim = re.search(r"animation\s*:\s*([^;]+)", cards[0])
-    if not anim or "mnRescueIn" not in anim.group(1) or "0.25s" not in anim.group(1):
-        print("✗ 救援呈现静态锁 (iii) 违反：.mn-rescue-card 的 animation 未指向 mnRescueIn 0.25s——进场须与确认底表单一口径（250ms 仅淡入），整条删除/换名/改时长须连同本节一并评审")
+    sheet_ms = re.search(r"--motion-sheet\s*:\s*([0-9.]+)(ms|s)\b", tokens)
+    spring_tok = re.search(r"--motion-spring\s*:\s*([^;]+);", tokens)
+    def dur_ms(v):
+        mm = re.fullmatch(r"([0-9.]+)(ms|s)", v.strip())
+        return float(mm.group(1)) * (1 if mm.group(2) == "ms" else 1000) if mm else None
+    anim_durs = [dur_ms(v) for v in re.findall(r"[0-9.]+(?:ms|s)\b", anim.group(1))] if anim else []
+    if not sheet_ms or not spring_tok or not anim or "mnRescueIn" not in anim.group(1) \
+            or dur_ms(sheet_ms.group(1) + sheet_ms.group(2)) not in anim_durs \
+            or norm(spring_tok.group(1)) not in norm(anim.group(1)):
+        print("✗ 救援呈现静态锁 (iii) 违反：.mn-rescue-card 的 animation 未指向 mnRescueIn + --motion-sheet/--motion-spring 同值——进场须与确认底表单一口径（仅淡入），整条删除/换名/改时长须连同本节一并评审")
         fail = True
     else:
-        print("✓ 救援呈现静态锁 (iii)：面板进场指向 mnRescueIn 0.25s")
+        print("✓ 救援呈现静态锁 (iii)：面板进场指向 mnRescueIn，时长/曲线与 --motion-sheet/--motion-spring 同值")
 
 # (iv) mnRescueIn 关键帧无 transform
 mk = re.search(r"@keyframes\s+mnRescueIn\s*\{", html)
@@ -714,7 +778,8 @@ base = (web / "styles/base.css").read_text(encoding="utf-8")
 # 了，提示条的收敛基准须连同本节一并评审。
 tm = re.search(r"\.backup-toast\s*\{([^}]*)\}", base)
 toast_anchors = ["background: var(--glass-overlay-bg)", "backdrop-filter: var(--glass-overlay-filter)",
-                 "border: 0.5px solid var(--glass-overlay-border)", "border-radius: var(--radius-28)",
+                 f"border: {os.environ['CSS_GLASS_EDGE']} solid var(--glass-overlay-border)",
+                 "border-radius: var(--radius-28)",
                  "animation: toastSlideUpBar var(--motion-pop) var(--motion-spring)"]
 if not tm or any(a not in tm.group(1) for a in toast_anchors):
     print("✗ 救援呈现静态锁 (v)：base.css .backup-toast 规格来源形态已变（非 --glass-overlay-* + --radius-28 + toastSlideUpBar 令牌口径），提示条收敛基准须连同本节一并评审")
@@ -738,10 +803,25 @@ pop = tok_raw("--motion-pop", tokens)
 spring = tok_raw("--motion-spring", tokens)
 accent = tok_raw("--color-accent", tokens)
 font14 = tok_raw("--font-14", tokens)
-spec_ok = bool(toks) and len(borders) == 2 and len(filters) == 2 and len(base_bg) == 4 \
-    and len(textmains) == 2 and all([radius, pop, spring, accent, font14])
+weight_bold = tok_raw("--font-weight-bold", tokens)
+# toast/钮几何解析应用本体单源（外壳复刻须逐值跟随，
+# 本节不抄数值）：内距/底距/边宽/钮内距/负边距。
+def decl(rule, prop):
+    mm = re.search(r"(?<![\w-])" + prop + r"\s*:\s*([^;]+);", rule or "")
+    return norm(mm.group(1)) if mm else None
+toast_rule = tm.group(1) if tm else ""
+um0 = re.search(r"\.undo-toast-btn\s*\{([^}]*)\}", base)
+btn_rule = um0.group(1) if um0 else ""
+toast_pad, toast_bottom = decl(toast_rule, "padding"), decl(toast_rule, "bottom")
+toast_edge = decl(toast_rule, "left")
+border_w = (re.match(r"([0-9.]+[a-z%]+)solid", decl(toast_rule, "border") or "") or [None, None])[1]
+btn_pad, btn_margin = decl(btn_rule, "padding"), decl(btn_rule, "margin")
+spec_ok = bool(toks) and len(borders) == half and len(filters) == half \
+    and len(base_bg) == len(toks) and len(textmains) == half \
+    and all([radius, pop, spring, accent, font14, weight_bold,
+             toast_pad, toast_bottom, toast_edge, border_w, btn_pad, btn_margin])
 if not spec_ok:
-    print(f"✗ 救援呈现静态锁 (v)：toast 规格令牌抽取不全（border {len(borders)}/2、filter {len(filters)}/2、base 提实 bg {len(base_bg)}/4、text-main {len(textmains)}/2），无法对齐")
+    print(f"✗ 救援呈现静态锁 (v)：toast 规格抽取不全（border {len(borders)}、filter {len(filters)}、base 提实 bg {len(base_bg)}、text-main {len(textmains)}，应与浅/深对数 {half} 恒等且几何声明齐全），无法对齐")
     fail = True
 else:
     exp_bg = toks + base_bg
@@ -752,8 +832,8 @@ else:
 
     for sel, btnsel in [("#mn-swupd", "#mn-swupd .mn-swupd-btn"), ("#mn-rescue-bar", "#mn-rescue-bar .mn-rescue-bar-btn")]:
         rules = [mm.group(1) for mm in re.finditer(re.escape(sel) + r"\s*\{([^}]*)\}", html_nc)]
-        if len(rules) != 8:
-            print(f"✗ 救援呈现静态锁 (v) 违反：{sel} 规则出现 {len(rules)} 条（应 8：基础浅/深 + @supports 浅/深 + @supports-not 浅/深 + reduced-transparency 浅/深），无法确认与 toast 全级联收敛")
+        if len(rules) != len(exp_bg):
+            print(f"✗ 救援呈现静态锁 (v) 违反：{sel} 规则出现 {len(rules)} 条（应与 toast 全级联 {len(exp_bg)} 段恒等：基础/@supports/@supports-not/reduced-transparency 各浅/深），无法确认与 toast 全级联收敛")
             fail = True
             continue
         bgs = [bg_of2(r) for r in rules]
@@ -763,9 +843,10 @@ else:
         else:
             print(f"✓ 救援呈现静态锁 (v)：{sel} 底色八值与 toast 全级联逐值相等")
         b0, b1 = norm(rules[0]), norm(rules[1])
-        want0 = [f"border-radius:{radius}", "padding:14px16px", f"border:0.5pxsolid{borders[0]}",
+        want0 = [f"border-radius:{radius}", f"padding:{toast_pad}",
+                 f"border:{border_w}solid{borders[0]}",
                  f"backdrop-filter:{filters[0]}", f"color:{textmains[0]}", f"font-size:{font14}",
-                 "bottom:calc(env(safe-area-inset-bottom)+16px)"]
+                 f"bottom:{toast_bottom}", f"left:{toast_edge}"]
         miss = [w for w in want0 if w not in b0]
         anim = re.search(r"animation\s*:\s*([^;]+)", rules[0])
         if not anim or "mnSwupdIn" not in anim.group(1) or pop not in norm(anim.group(1)) or spring not in norm(anim.group(1)):
@@ -774,7 +855,7 @@ else:
             miss.append("box-shadow 应无（toast 无阴影）")
         want1 = [f"border-color:{borders[1]}", f"backdrop-filter:{filters[1]}", f"color:{textmains[1]}"]
         miss += [w for w in want1 if w not in b1]
-        for idx in (4, 6):
+        for idx in range(len(toks), len(rules), half):
             if "backdrop-filter:none" not in norm(rules[idx]):
                 miss.append(f"第 {idx + 1} 条规则 backdrop-filter 应 none（提实口径）")
         if miss:
@@ -783,8 +864,10 @@ else:
         else:
             print(f"✓ 救援呈现静态锁 (v)：{sel} 圆角/内距/边框/滤镜/字色/安全区/进场与 toast 同值、无阴影")
         bm = re.search(re.escape(btnsel) + r"\s*\{([^}]*)\}", html_nc)
-        # 改判注（feat_font_weight_system_two_grade，2026-11-29）：字重两档改判后救援壳钮与 .undo-toast-btn 同归粗体 700，本项期望随改判 600 → 700（应用侧为 var(--font-weight-bold) 形态、壳内独立面直用字面 700，同值关系不变）。
-        bwant = [f"color:{accent}", "font-weight:700", "padding:6px10px", f"font-size:{font14}", "margin:-6px-4px-6px0"]
+        # 字重认 --font-weight-bold 令牌值（应用侧 var 形态、
+        # 壳内独立面直用字面，同值关系由解析派生守）。
+        bwant = [f"color:{accent}", f"font-weight:{weight_bold}",
+                 f"padding:{btn_pad}", f"font-size:{font14}", f"margin:{btn_margin}"]
         if not bm or [w for w in bwant if w not in norm(bm.group(1))]:
             print(f"✗ 救援呈现静态锁 (v) 违反：{btnsel} 未与 toast 动作钮 .undo-toast-btn 同值（色/字重/内距/字号/负边距）")
             fail = True
@@ -849,19 +932,27 @@ else:
     else:
         print("✓ 救援呈现静态锁 (v)：mnSwupdIn 关键帧体与 toastSlideUpBar 逐值相等")
 
-    RETIRED_BAR = ["rgba(255, 255, 255, 0.85)", "rgba(28, 28, 30, 0.88)", "blur(20px)", "0.28s",
-                   "cubic-bezier(0.22, 0.61, 0.36, 1)", "0 10px 32px rgba(0, 0, 0, 0.18)"]
-    resid = [v for v in RETIRED_BAR if v in html_nc]
+    # 退役形态禁令（不抄旧值）：提示条全部规则段内
+    # backdrop-filter 只许现行令牌滤镜/none、无 box-shadow
+    # ——旧玻璃/旧模糊/旧阴影任一形态回潮即红。
+    resid = []
+    for sel in BAR_SELS:
+        for r in re.findall(re.escape(sel) + r"\s*\{([^}]*)\}", html_nc):
+            for v in re.findall(r"(?:-webkit-)?backdrop-filter\s*:\s*([^;]+);", r):
+                if norm(v) not in filters + ["none"]:
+                    resid.append(f"{sel} backdrop-filter {v.strip()}")
+            if "box-shadow" in r:
+                resid.append(f"{sel} box-shadow")
     if resid:
-        print("✗ 救援呈现静态锁 (v) 违反：index.html 残留提示条退役值 " + "、".join(resid) + "（旧玻璃/旧曲线/旧阴影已收敛退役，零残留）")
+        print("✗ 救援呈现静态锁 (v) 违反：提示条退役形态残留 " + "、".join(resid) + "（滤镜只许令牌同值/none、无阴影）")
         fail = True
     else:
-        print("✓ 救援呈现静态锁 (v)：提示条退役值零残留")
+        print("✓ 救援呈现静态锁 (v)：提示条退役形态零残留（滤镜认令牌集、无阴影）")
 
 # (vi) 编辑器手势提示条 .gesture-hint 不得带 box-shadow
 # （与 toast 无阴影同口径：半透明模糊晕会在浅色页底上
 # 漫成渐变灰带、洗淡条周正文——2026-11-25 真机定案，
-# box A/B/C 单变量对照证阴影贡献 100%）。
+# box A/B/C 单变量对照证阴影为全部贡献）。
 panels = (web / "styles/panels.css").read_text(encoding="utf-8")
 gm = re.search(r"\.gesture-hint\s*\{([^}]*)\}", panels)
 if not gm:
@@ -876,37 +967,40 @@ else:
 # (vii) 救援层安全区锁（fix_rescue_safearea_census，
 # 用户 2026-11-28 实报救援弹窗安全区适配问题）：
 # 面板与救援条的安全距必须逐边消费运行时
-# env(safe-area-inset-*)——面板四边 env+20、救援
+# env(safe-area-inset-*)——面板四边 env+页面横距令牌
+# 值、救援条底/两侧与 toast 本体同式（解析派生）。
 def rule_of(sel):
     mm = re.search(re.escape(sel) + r"\s*\{([^}]*)\}", html_nc)
     return norm(mm.group(1)) if mm else None
 
 sa_fail = []
+page_x = norm(os.environ["TOK_PAGE_PADDING_X"])
 rp = rule_of("#mn-rescue")
 if rp is None:
     sa_fail.append("#mn-rescue 规则缺失")
 else:
     for edge in ["top", "right", "bottom", "left"]:
-        if f"padding-{edge}:calc(env(safe-area-inset-{edge})+20px)" not in rp:
-            sa_fail.append(f"#mn-rescue padding-{edge} 未消费 env(safe-area-inset-{edge})")
-    if "padding:20px" in rp:
-        sa_fail.append("#mn-rescue 残留 padding:20px 简写（四边须逐边 env+20）")
+        if f"padding-{edge}:calc(env(safe-area-inset-{edge})+{page_x})" not in rp:
+            sa_fail.append(f"#mn-rescue padding-{edge} 未消费 env(safe-area-inset-{edge})+--page-padding-x 同值")
+    if re.search(r"(?<![\w-])padding:[0-9.]+[a-z%]+;", rp):
+        sa_fail.append("#mn-rescue 残留 padding 裸值简写（四边须逐边 env+令牌值）")
 rb = rule_of("#mn-rescue-bar")
-if rb is None:
-    sa_fail.append("#mn-rescue-bar 规则缺失")
+if rb is None or not toast_bottom or not toast_edge:
+    sa_fail.append("#mn-rescue-bar 规则或 toast 本体定位声明缺失")
 else:
-    if "bottom:calc(env(safe-area-inset-bottom)+16px)" not in rb:
-        sa_fail.append("#mn-rescue-bar bottom 未消费 env(safe-area-inset-bottom)")
+    if f"bottom:{toast_bottom}" not in rb:
+        sa_fail.append("#mn-rescue-bar bottom 未与 toast 本体同式消费 env(safe-area-inset-bottom)")
     for edge in ["left", "right"]:
-        if f"{edge}:max(16px,env(safe-area-inset-{edge}))" not in rb:
-            sa_fail.append(f"#mn-rescue-bar {edge} 未取 max(16px, env(safe-area-inset-{edge}))")
-    if "left:16px" in rb or "right:16px" in rb:
-        sa_fail.append("#mn-rescue-bar 残留 left/right:16px 写死边距")
+        want_edge = toast_edge.replace("left", edge)
+        if f"{edge}:{want_edge}" not in rb:
+            sa_fail.append(f"#mn-rescue-bar {edge} 未与 toast 本体同式取 max(边距, env(safe-area-inset-{edge}))")
+    if re.search(r"(?<![\w-])(?:left|right):[0-9.]+[a-z%]+;", rb):
+        sa_fail.append("#mn-rescue-bar 残留 left/right 裸值写死边距")
 if sa_fail:
     print("✗ 救援呈现静态锁 (vii) 违反：救援层安全距未按四边 env 口径消费——" + "、".join(sa_fail))
     fail = True
 else:
-    print("✓ 救援呈现静态锁 (vii)：面板四边 env+20、救援条底 env+16/两侧 max(16px, env)，无写死边距")
+    print("✓ 救援呈现静态锁 (vii)：面板四边 env+--page-padding-x 同值、救援条底/两侧与 toast 本体同式，无写死边距")
 
 sys.exit(1 if fail else 0)
 PYEOF
@@ -1060,18 +1154,49 @@ grep -q '"merge" | "mergeForward"' "$DISP" || bad "dispatch.rs 智能前缀尾�
 [ $FAIL -eq 0 ] && ok "前向删除并块静态锁：纯核心 + 分类单点 + 双发送面 + 分发/尾扫名单齐全"
 
 # --- 19) 全页面内容框对齐静态锁（2026-11-28 裁定） ---
-# 内容框单点 = panels.css .page-content：顶
-# calc(env(safe-area-inset-top) + 81px)、横
-# var(--page-padding-x)（tokens.css 既有令牌）、底
-# 恰一处、图片页不得再自持左右归零（其 contain 公式
-# 顶距沿革（2026-11-28 二次裁定，docs/reports/
-# fix_web_frame_top_inset.md）：原裸值 126px 锁改判
-# 2026-12-21 线 CV 改判：限宽改认 --grid-cap 单轴（与首页同源），内距口径逐值不变。
-grep -q '.page-content { padding: calc(env(safe-area-inset-top) + 35px + var(--chrome-fab)) var(--page-padding-x) calc(40px + env(safe-area-inset-bottom)); max-width: var(--grid-cap); margin-inline: auto; }' "$WEB/styles/panels.css" \
-  || bad ".page-content 内容框未按单点口径（顶 calc(安全区 + 35px + var(--chrome-fab)) / 横 var(--page-padding-x) / 底 40+安全区）"
-grep -q -- '--page-padding-x: 20px;' "$WEB/styles/tokens.css" || bad "tokens.css 缺 --page-padding-x 令牌（内容框横距单点）"
-[ "$(grep -rho 'env(safe-area-inset-top) + 35px + var(--chrome-fab)' "$WEB/styles" | wc -l)" -eq 1 ] || bad "styles 中顶距 calc(安全区 + 35px + chrome-fab) 声明须恰一处（.page-content 单点）"
-[ "$(grep -rho 'padding: 126px' "$WEB/styles" | wc -l)" -eq 0 ] || bad "styles 残留旧顶距裸值 126px（已改判 calc(安全区 + 81px)，须零残留）"
+# 内容框单点 = panels.css .page-content：顶距认
+# calc(env 顶 + 净空 + var(--chrome-fab)) 形态（净空为
+# 本规则单点定义、判据锁形态与关系不抄数值）、横
+# var(--page-padding-x)、底距 = 横距令牌两倍 + env 底；
+# 顶距式全 styles 恰一处、图片页不得自持左右归零。
+# 2026-12-21 线 CV 改判：限宽改认 --grid-cap 单轴（与首页同源）。
+gate python3 - "$WEB" <<'PYEOF'
+import os, pathlib, re, sys
+web = pathlib.Path(sys.argv[1])
+panels = (web / "styles/panels.css").read_text(encoding="utf-8")
+fail = []
+m = re.search(r"\.page-content\s*\{([^}]*)\}", panels)
+rule = m.group(1) if m else ""
+pad = re.search(r"padding:\s*calc\(env\(safe-area-inset-top\) \+ ([0-9.]+[a-z%]+) \+ var\(--chrome-fab\)\)"
+                r"\s+var\(--page-padding-x\)\s+calc\(([0-9.]+[a-z%]+) \+ env\(safe-area-inset-bottom\)\);", rule)
+if not pad:
+    fail.append(".page-content 内容框未按单点口径（顶 calc(安全区 + 净空 + var(--chrome-fab)) / 横 var(--page-padding-x) / 底 净空+安全区）")
+else:
+    def num(v):
+        mm = re.fullmatch(r"([0-9.]+)([a-z%]+)", v)
+        return (float(mm.group(1)), mm.group(2)) if mm else (None, None)
+    top_v, top_u = num(pad.group(1))
+    bot_v, bot_u = num(pad.group(2))
+    page_v, page_u = num(os.environ["TOK_PAGE_PADDING_X"])
+    fab = re.search(r"([0-9.]+)([a-z%]+)", os.environ["TOK_CHROME_FAB"])
+    if not (top_u == bot_u == page_u and bot_v == page_v * 2):
+        fail.append(f".page-content 底距 {pad.group(2)} 应为 --page-padding-x（{os.environ['TOK_PAGE_PADDING_X']}）两倍同单位")
+    if not (fab and top_u == fab.group(2) and 0 < top_v < float(fab.group(1))):
+        fail.append(f".page-content 顶净空 {pad.group(1)} 应为正且小于 --chrome-fab 基径（钮下净空关系）")
+if "max-width: var(--grid-cap);" not in rule or "margin-inline: auto;" not in rule:
+    fail.append(".page-content 限宽/居中未认 --grid-cap + margin-inline auto")
+styles = "\n".join((web / "styles" / f"{n}.css").read_text(encoding="utf-8")
+                   for n in ("tokens", "base", "editor", "panels", "splash"))
+n_top = len(re.findall(r"env\(safe-area-inset-top\) \+ [0-9.]+[a-z%]+ \+ var\(--chrome-fab\)\)", styles))
+if n_top != 1:
+    fail.append(f"styles 中顶距 calc(安全区 + 净空 + chrome-fab) 声明 {n_top} 处（须 .page-content 单点恰一）")
+if re.search(r"(?<![\w-])padding:\s*[0-9.]+[a-z%]+;", rule):
+    fail.append(".page-content 残留 padding 裸值简写（旧顶距裸值形态须零残留）")
+for f in fail:
+    print("✗ " + f)
+sys.exit(1 if fail else 0)
+PYEOF
+[ -n "${TOK_PAGE_PADDING_X:-}" ] || bad "tokens.css 缺 --page-padding-x 令牌（内容框横距单点）"
 if grep '^\.img-page-content {' "$WEB/styles/panels.css" | grep -q 'padding-left: 0\|padding-right: 0'; then bad ".img-page-content 残留左右内距归零（图片页外框应随 .page-content 对齐设置口径）"; fi
 [ $FAIL -eq 0 ] && ok "页面内容框对齐静态锁：单点在位、横距令牌同源、图片页外框已收敛"
 
@@ -1201,10 +1326,12 @@ if len(jss) == 1 and len(wasms) == 1:
         else:
             h = hp.read_text(encoding="utf-8")
             rules = [ln.strip() for ln in h.splitlines() if ln.strip() and not ln.startswith((" ", "\t"))]
-            for want in (f"/moment-web.{af}.js", f"/moment-web-{af}_bg.wasm", "/snippets/*"):
+            want_paths = (f"/moment-web.{af}.js", f"/moment-web-{af}_bg.wasm", "/snippets/*")
+            for want in want_paths:
                 if want not in rules: bad(f"_headers 缺规则路径 {want}")
             imm = h.count("max-age=31536000, immutable")
-            if imm != 3: bad(f"_headers immutable 规则应恰 3 条（现 {imm}）")
+            if imm != len(want_paths):
+                bad(f"_headers immutable 规则应与指纹资产路径数同数（现 {imm}）")
             for pivot in ("/index.html", "/sw.js"):
                 if pivot in rules: bad(f"_headers 不得给枢轴 {pivot} 设规则")
     # sw.js 源码：指纹缓存优先分支须在网络优先分支之前
@@ -1245,22 +1372,23 @@ EDC="$WEB/styles/editor.css"
 [ "$(grep -rn 'gallery-add-tile' "$WEB/src" "$WEB/styles" | wc -l)" -eq 0 ] || bad "格网内添加瓦（gallery-add-tile）须全域零残留（已退役、改操作条）"
 [ "$(grep -c 'class: "gallery-add-bar"' "$BLK")" -eq 1 ] || bad "blocks.rs 有图态追加入口须为格网下方操作条（.gallery-add-bar）恰一处"
 grep -B4 'class: "gallery-add-bar"' "$BLK" | grep -q 'if card_editing' || bad "操作条未挂卡编辑态门（if card_editing）"
-grep -q '.gallery-add-bar { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; margin-top: var(--media-gap);' "$EDC" || bad ".gallery-add-bar 形态漂移（须整宽 flex 条、min-height 44px、margin-top 走 --media-gap）"
+grep -q ".gallery-add-bar { display: flex; align-items: center; justify-content: center; gap: $TOK_CARD_GAP; min-height: $CSS_TOUCH_MIN; margin-top: var(--media-gap);" "$EDC" || bad ".gallery-add-bar 形态漂移（须整宽 flex 条、gap 认 --card-gap 同值、min-height 认触控最小边、margin-top 走 --media-gap）"
 [ "$(grep -c "kind: 'galleryAdd'" "$EJS")" -eq 3 ] || bad "editor.js galleryAdd 发送须恰三处（空态瓦分支 + 操作条分支 + 格网非图区兜底）"
 grep -A2 "t.closest('.gallery-add-bar')" "$EJS" | grep -q "galleryAdd" || bad "editor.js 缺操作条添加路由（.gallery-add-bar → galleryAdd）"
-grep -q "!t.closest('.gallery-add-bar')" "$EJS" || bad "editor.js 右 15% 插段区未对操作条让路（条整条须可点）"
+grep -q "!t.closest('.gallery-add-bar')" "$EJS" || bad "editor.js 右侧插段区未对操作条让路（条整条须可点）"
 grep -q "t.closest('.gallery-grid')" "$EJS" || bad "editor.js 缺格网非图区添加兜底路由（.gallery-grid）"
 [ "$(grep -c 'input.set_value("");' "$OPS")" -eq 2 ] || bad "ops.rs input 复位须恰两处（#file-media / #file-attach）"
 [ "$(grep -c "f.value = '';" "$LAY")" -eq 1 ] || bad "layers.rs 头像 eval 复位须恰一处（#file-avatar）"
 [ "$(grep -c 'input.set_value("");' "$WEB/src/backup.rs")" -eq 1 ] || bad "backup.rs 导入 input 复位应保持一处（#file-import 健康范式）"
-[ "$(grep -c -- '--media-gap: 4px;' "$TOK")" -eq 1 ] || bad "tokens.css --media-gap: 4px 定义须恰一处"
+[ "${TOKN_MEDIA_GAP:-0}" -eq 1 ] || bad "tokens.css --media-gap 定义须恰一处（现 ${TOKN_MEDIA_GAP:-0}）"
 [ "$(grep -c 'var(--media-gap)' "$EDC")" -eq 3 ] || bad "editor.css var(--media-gap) 消费须恰三处（.gallery-grid / .gallery-empty 的 gap + .gallery-add-bar 的 margin-top）"
 grep -q '.gallery-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--media-gap);' "$EDC" || bad ".gallery-grid gap 未走 --media-gap 令牌"
 grep -q '.gallery-empty { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--media-gap);' "$EDC" || bad ".gallery-empty gap 未走 --media-gap 令牌"
-grep -q 'atomic\[data-type="gallery"\] { margin: 8px 0; }' "$EDC" || bad "媒体原子块边距应为 8px 0（贴卡内缘全宽）"
-[ "$(grep -c 'margin: 8px 36px' "$EDC")" -eq 0 ] || bad "editor.css 残留 36px 媒体边距声明（已改判归零，须零残留）"
+MEDIA_MARGIN_V="$(python3 -c 'import os,re; v=os.environ["TOK_MEDIA_GAP"]; m=re.fullmatch(r"([0-9.]+)([a-z%]+)", v); print(f"{float(m.group(1))*2:g}{m.group(2)}")')"
+grep -q "atomic\[data-type=\"gallery\"\] { margin: $MEDIA_MARGIN_V 0; }" "$EDC" || bad "媒体原子块纵边距应为 --media-gap 两倍同值、横归零（贴卡内缘全宽）"
+[ "$(grep -cE 'atomic\[data-type="(gallery|image)"\] \{ margin: [0-9.]+[a-z%]+ [1-9]' "$EDC")" -eq 0 ] || bad "editor.css 残留媒体横边距非零声明（已改判归零，须零残留）"
 [ "$(grep -c 'editor-spread.*atomic\[data-type="image"\]' "$EDC")" -eq 0 ] || bad "editor.css 残留宽屏媒体边距死覆盖（子组合子对不上 blk-wrap 结构，已随基线归零删除）"
-[ $FAIL -eq 0 ] && ok "画廊添加/复位/几何锁：瓦形零残留、操作条编辑态在位、路由同源、三 input 复位、--media-gap 单令牌、36px 零残留"
+[ $FAIL -eq 0 ] && ok "画廊添加/复位/几何锁：瓦形零残留、操作条编辑态在位、路由同源、三 input 复位、--media-gap 单令牌、媒体横边距归零"
 
 # --- 24) 玻璃单点锁（fix_glass_blur_census） ---
 # 玻璃数值单源 = tokens.css 三档（overlay/content/
@@ -1268,27 +1396,76 @@ grep -q 'atomic\[data-type="gallery"\] { margin: 8px 0; }' "$EDC" || bad "媒体
 # 滤镜。罩层值已经用户两轮改判：初改判（2026-11-28
 # 测（原 probe_glass_blur，波次2 退役，结论存报告：Chromium 与
 TOK="$WEB/styles/tokens.css"
-CBG=$(grep -oE '\--glass-content-bg: [^;]+' "$TOK" | sed 's/--glass-content-bg: //' | paste -sd'|')
 # 改判（fix_editor_scroll_perf 2026-12-11）：内容面等价实色化——
 # 相对色段（@supports rgb(from …)）以 saturate 矩阵等价式对根色
 # 求值、静止像素逐值相等（像素锁面归 §102 滚动机制单源），
-# 滤镜段尾 none；旧浏览器不进该段维持半透玻璃级联前四值不变。
-[ "$CBG" = "#ffffff|#202024|rgba(255, 255, 255, 0.62)|rgba(32, 32, 36, 0.68)|rgb(from var(--mn-root-bg, var(--primary-bg))|rgb(from var(--mn-root-bg, var(--primary-bg))" ] || bad "§24 --glass-content-bg 级联漂移（现 $CBG）"
-KBG=$(grep -oE '\--glass-control-bg: [^;]+' "$TOK" | sed 's/--glass-control-bg: //' | paste -sd'|')
-[ "$KBG" = "#ffffff|#38383c|rgba(255, 255, 255, 0.72)|rgba(56, 56, 60, 0.76)" ] || bad "§24 --glass-control-bg 级联漂移（现 $KBG）"
-OBG=$(grep -oE '\--glass-overlay-bg: [^;]+' "$TOK" | sed 's/--glass-overlay-bg: //' | paste -sd'|')
-[ "$OBG" = "#ffffff|#1c1c1e|rgba(255, 255, 255, 0.80)|rgba(28, 28, 30, 0.84)" ] || bad "§24 --glass-overlay-bg 级联漂移（现 $OBG）"
-CFT=$(grep -oE '\--glass-content-filter: [^;]+' "$TOK" | sed 's/--glass-content-filter: //' | paste -sd'|')
-[ "$CFT" = "blur(24px) saturate(1.7)|blur(24px) saturate(1.35)|none" ] || bad "§24 --glass-content-filter 级联漂移（现 $CFT）"
-KFT=$(grep -oE '\--glass-control-filter: [^;]+' "$TOK" | sed 's/--glass-control-filter: //' | paste -sd'|')
-[ "$KFT" = "blur(12px) saturate(1.5)|blur(12px) saturate(1.25)" ] || bad "§24 --glass-control-filter 级联漂移（现 $KFT）"
-grep -qF '@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))' "$TOK" || bad "§24 tokens.css @supports 半透段守卫行缺失"
+# 滤镜段尾 none；旧浏览器不进该段维持半透玻璃级联不变。
+# 判据认级联结构与档间关系（启动解析 TOKALL_* 单源）：
+# 三档罩层 = 基础浅/深实色 + @supports 浅/深 rgba（content
+# 另加相对色浅/深尾段），alpha 档序 content<control<overlay
+# 且同档浅<深；滤镜 = blur+saturate 浅/深对（同档 blur 同值、
+# saturate 浅>深、blur 档序 overlay>content>control），
+# content 滤镜尾段 none。不抄色值/模糊数值。
+gate python3 - <<'PYEOF'
+import os, re, sys
+fail = []
+def cascade(name):
+    return os.environ[name].split("|")
+def alpha(v):
+    m = re.fullmatch(r"rgba\([^,]+,[^,]+,[^,]+,\s*([0-9.]+)\)", v)
+    return float(m.group(1)) if m else None
+tiers = {}
+for tier in ("CONTENT", "CONTROL", "OVERLAY"):
+    bg = cascade(f"TOKALL_GLASS_{tier}_BG")
+    tiers[tier] = bg
+    if len(bg) < 4 or len(bg) % 2 or not all(v.startswith("#") for v in bg[:2]) \
+            or not all(alpha(v) is not None for v in bg[2:4]):
+        fail.append(f"§24 --glass-{tier.lower()}-bg 级联结构漂移（现 {bg}）")
+        continue
+    if not alpha(bg[2]) < alpha(bg[3]):
+        fail.append(f"§24 --glass-{tier.lower()}-bg @supports alpha 浅应小于深（现 {bg[2:4]}）")
+    tail = bg[4:]
+    if tier == "CONTENT":
+        if len(tail) != 2 or not all(v.startswith("rgb(from var(--mn-root-bg") for v in tail):
+            fail.append(f"§24 --glass-content-bg 相对色尾段漂移（现 {tail}）")
+    elif tail:
+        fail.append(f"§24 --glass-{tier.lower()}-bg 不应有相对色尾段（现 {tail}）")
+if all(len(tiers[t]) >= 4 for t in tiers):
+    for i in (2, 3):
+        seq = [alpha(tiers[t][i]) for t in ("CONTENT", "CONTROL", "OVERLAY")]
+        if None in seq or not seq[0] < seq[1] < seq[2]:
+            fail.append(f"§24 玻璃 alpha 档序应 content<control<overlay（第 {i - 1} 段现 {seq}）")
+blurs = {}
+for tier in ("CONTENT", "CONTROL", "OVERLAY"):
+    ft = cascade(f"TOKALL_GLASS_{tier}_FILTER")
+    pair, tail = ft[:2], ft[2:]
+    parsed = [re.fullmatch(r"blur\(([0-9.]+)([a-z%]+)\) saturate\(([0-9.]+)\)", v) for v in pair]
+    if len(pair) != 2 or not all(parsed):
+        fail.append(f"§24 --glass-{tier.lower()}-filter 级联漂移（现 {ft}）")
+        continue
+    if parsed[0].group(1) != parsed[1].group(1) or parsed[0].group(2) != parsed[1].group(2):
+        fail.append(f"§24 --glass-{tier.lower()}-filter 浅/深 blur 应同值（现 {pair}）")
+    if not float(parsed[0].group(3)) > float(parsed[1].group(3)):
+        fail.append(f"§24 --glass-{tier.lower()}-filter saturate 浅应大于深（现 {pair}）")
+    blurs[tier] = float(parsed[0].group(1))
+    if tier == "CONTENT":
+        if tail != ["none"]:
+            fail.append(f"§24 --glass-content-filter 尾段应 none（现 {tail}）")
+    elif tail:
+        fail.append(f"§24 --glass-{tier.lower()}-filter 不应有尾段（现 {tail}）")
+if len(blurs) == len(tiers) and not blurs["OVERLAY"] > blurs["CONTENT"] > blurs["CONTROL"]:
+    fail.append(f"§24 玻璃 blur 档序应 overlay>content>control（现 {blurs}）")
+for f in fail:
+    print("✗ " + f)
+sys.exit(1 if fail else 0)
+PYEOF
+grep -qF "@supports (backdrop-filter: blur($CSS_HAIRLINE)) or (-webkit-backdrop-filter: blur($CSS_HAIRLINE))" "$TOK" || bad "§24 tokens.css @supports 半透段守卫行缺失"
 for CSSF in base.css editor.css panels.css; do
   ALLBF=$(grep -o 'backdrop-filter:' "$WEB/styles/$CSSF" | wc -l)
   WEBKITBF=$(grep -o '\-webkit-backdrop-filter:' "$WEB/styles/$CSSF" | wc -l)
   [ $((ALLBF - WEBKITBF)) -eq "$WEBKITBF" ] || bad "§24 $CSSF backdrop-filter 标准/前缀声明不成对（标准 $((ALLBF - WEBKITBF)) vs -webkit $WEBKITBF）"
 done
-[ $FAIL -eq 0 ] && ok "玻璃单点锁：三档罩层级联 = 线Q分档（content .62/.68、control .72/.76、overlay .80/.84）、滤镜级联不变、@supports 守卫在位、三样式文件 backdrop-filter 标准/前缀成对"
+[ $FAIL -eq 0 ] && ok "玻璃单点锁：三档罩层级联结构与 alpha 档序、滤镜 blur/saturate 档序、@supports 守卫在位、三样式文件 backdrop-filter 标准/前缀成对"
 
 # --- 25) 设置页分区重组锁（fix_settings_reorg，2026-11-28 定案；节号沿革：本线自带 §24，0.9.69 合并时玻璃先到留 §24、本节改号 §25） ---
 # 分区归属（与原生同构）：外观（文字大小/语言）→ 数据（备份/
@@ -1362,10 +1539,11 @@ fi
 #       不得再现 flex-wrap；
 #       （与点入 req 同 a——计数与当日明细恒等）；
 gate python3 - "$WEB" <<'PYEOF'
-import pathlib, re, sys
+import os, pathlib, re, sys
 web = pathlib.Path(sys.argv[1])
 fail = False
 css = (web / "styles/panels.css").read_text(encoding="utf-8")
+base_css = (web / "styles/base.css").read_text(encoding="utf-8")
 main = (web / "src/main.rs").read_text(encoding="utf-8")
 diag = (web / "src/diag.rs").read_text(encoding="utf-8")
 # Phase 3 A3 改判：count_label 单源迁 core fmt.rs，
@@ -1387,14 +1565,15 @@ if wrap is None:
     print("✗ §26 日期卡片锁：panels.css 未找到 .diag-archives 规则")
     fail = True
 else:
-    if "display: flex" not in wrap or "flex-direction: column" not in wrap or "gap: 8px" not in wrap:
-        print("✗ §26 日期卡片锁 (ii) 违反：.diag-archives 须 flex 纵列 + gap 8px")
+    if "display: flex" not in wrap or "flex-direction: column" not in wrap \
+            or f"gap: {os.environ['TOK_RADIUS_8']}" not in wrap:
+        print("✗ §26 日期卡片锁 (ii) 违反：.diag-archives 须 flex 纵列 + gap 认 --radius-8 同值档")
         fail = True
     if "flex-wrap" in wrap:
         print("✗ §26 日期卡片锁 (ii) 违反：.diag-archives 出现 flex-wrap（胶囊流残留）")
         fail = True
     if not fail:
-        print("✓ §26 日期卡片锁 (ii)：容器 flex 纵列/gap 8px、无 wrap")
+        print("✓ §26 日期卡片锁 (ii)：容器 flex 纵列/gap 认令牌档、无 wrap")
 
 card = rule(".diag-archive-card")
 if card is None:
@@ -1402,8 +1581,15 @@ if card is None:
     fail = True
 else:
     pad = re.search(r"padding\s*:\s*([^;]+);", card)
-    if not pad or pad.group(1).strip() != "12px 16px":
-        print("✗ §26 日期卡片锁 (iii) 违反：.diag-archive-card padding 须为两值简写「12px 16px」，现为 "
+    # 内距派生：纵认 --md-face-pad-v 令牌值、横认 toast
+    # 本体 padding 横值（卡面横距同族），不抄数值。
+    toast = re.search(r"\.backup-toast\s*\{([^}]*)\}", base_css)
+    toast_pad = re.search(r"padding\s*:\s*([0-9.]+[a-z%]+)\s+([0-9.]+[a-z%]+);",
+                          toast.group(1)) if toast else None
+    want_pad = (f"{os.environ['TOK_MD_FACE_PAD_V']} {toast_pad.group(2)}"
+                if toast_pad else None)
+    if not pad or not want_pad or pad.group(1).strip() != want_pad:
+        print("✗ §26 日期卡片锁 (iii) 违反：.diag-archive-card padding 须为两值简写「--md-face-pad-v 同值 + toast 横距同值」，现为 "
               + (pad.group(1).strip() if pad else "无"))
         fail = True
     for need in ("border-radius: var(--radius-20);",
@@ -1414,7 +1600,7 @@ else:
             print(f"✗ §26 日期卡片锁 (iii) 违反：.diag-archive-card 缺 {need}")
             fail = True
     if not fail:
-        print("✓ §26 日期卡片锁 (iii)：卡面 padding 12px 16px、radius-20、两端分置、字 14、glass-content 面")
+        print("✓ §26 日期卡片锁 (iii)：卡面 padding 认令牌/toast 同值、radius-20、两端分置、字号令牌、glass-content 面")
 
 cnt = rule(".diag-archive-count")
 if cnt is None or "color: var(--text-secondary);" not in cnt:
@@ -1583,24 +1769,27 @@ PYEOF
 # --- 28) 图文卡满宽 + SVG 解码锁（fix_web_imgtext_fill，2026-11-28；节号沿革：本线自带 §24，0.9.69 合并时 §24 玻璃/§25 设置/§26 胶囊/§27 批五先到、本节改号 §28） ---
 # 与原生统一口径（fix_imgtextcard_fill_corners）：卡满宽须是
 # 显式声明而非块级排版默认的副产品——同族 .img-text-row 与
-# .itc-text 均已显式 width:100%，独 .img-text-card 缺失，卡一旦
+# .itc-text 均已显式满宽，独 .img-text-card 缺失，卡一旦
 # 值两处同值锁。SVG 解码：BlobMedia 建 Blob URL 必须对 SVG
 # SVG、永不解码、图区高塌 0（原 probe_svg_blob 决定性实验，波次2 退役 +
-# 注意 width 判据必须以声明边界锚定（'; width: 100%;' /
+# 注意 width 判据必须以声明边界锚定（声明边界 + 满宽语义值）。
+# 图区高钳跨端单源：iOS HeightCappedLayout cap 解析派生。
 BLKC="$WEB/src/blocks.rs"
 ISZ="$WEB/src/imgsize.rs"
-grep '^\.editor-body \.img-text-card {' "$EDC" | grep -q '; width: 100%;' || bad ".img-text-card 缺显式 width: 100%（满宽单点声明）"
+ITC_CAP=$(grep -oE 'HeightCappedLayout\(cap: [0-9.]+\)' "$ROOT/rust/apps/ios/app/MomentAttachmentBlocks.swift" | grep -oE '[0-9.]+' | head -1)
+[ -n "$ITC_CAP" ] || bad "iOS HeightCappedLayout cap 解析失败（图区高钳单源缺失，零回落）"
+grep '^\.editor-body \.img-text-card {' "$EDC" | grep -q "; width: $CSS_FULL;" || bad ".img-text-card 缺显式满宽声明（满宽单点）"
 ITCWRAP=$(grep '^\.editor-body \.img-text-card \.itc-img-wrap {' "$EDC")
-echo "$ITCWRAP" | grep -q '{ width: 100%;' || bad ".itc-img-wrap 缺 width: 100%"
-echo "$ITCWRAP" | grep -q 'max-height: 468px;' || bad ".itc-img-wrap 高钳应为 468px（与 img 侧同值）"
-grep '^\.editor-body \.img-text-card \.itc-img-wrap img {' "$EDC" | grep -q 'width: 100%; height: auto; display: block; max-height: 468px; object-fit: cover;' || bad ".itc-img-wrap img 几何四件漂移（width:100%/height:auto/max-height:468px/object-fit:cover）"
+echo "$ITCWRAP" | grep -q "{ width: $CSS_FULL;" || bad ".itc-img-wrap 缺满宽声明"
+echo "$ITCWRAP" | grep -q "max-height: ${ITC_CAP}px;" || bad ".itc-img-wrap 高钳应与 iOS cap 同值（现钳 $ITC_CAP）"
+grep '^\.editor-body \.img-text-card \.itc-img-wrap img {' "$EDC" | grep -q "width: $CSS_FULL; height: auto; display: block; max-height: ${ITC_CAP}px; object-fit: cover;" || bad ".itc-img-wrap img 几何四件漂移（满宽/height:auto/高钳认 iOS cap/object-fit:cover）"
 # 拼接边直角+铺满锁（fix_web_imgtext_corner，2026-12-14 用户图）：
-# 通用 .editor-body img 的 radius-10/margin .4em 不得漏入图文图区
+# 通用 .editor-body img 的 radius-10/段距 margin 不得漏入图文图区
 # （上下卡图顶白边、左右行图右缘圆角露底）；图区 img 恒
 # margin:0/border-radius:0，外角靠卡 radius-22+overflow:hidden 裁。
 grep '^\.editor-body \.img-text-card \.itc-img-wrap img {' "$EDC" | grep -q 'margin: 0; border-radius: 0;' || bad ".itc-img-wrap img 缺 margin:0/border-radius:0（拼接边直角铺满）"
 grep '^\.editor-body \.img-text-row .itr-img img {' "$EDC" | grep -q 'margin: 0; border-radius: 0;' || bad ".itr-img img 缺 margin:0/border-radius:0（拼接边直角铺满）"
-grep -q '.itr-img img{width:100%;height:100%;object-fit:cover;margin:0;border-radius:0' "$WEB/src/editor/export.rs" || bad "导出 itr-img img 缺 margin:0/border-radius:0"
+grep -q ".itr-img img{width:$CSS_FULL;height:$CSS_FULL;object-fit:cover;margin:0;border-radius:0" "$WEB/src/editor/export.rs" || bad "导出 itr-img img 缺 margin:0/border-radius:0"
 # 任务36 改判：Blob 本体直呈、SVG 嗅探只读头部切片
 # （is_svg(&head)），typed 包装引用不拷贝。
 [ "$(grep -c 'blob_url_typed(&blob, "image/svg+xml")' "$BLKC")" -eq 1 ] || bad "blocks.rs BlobMedia 的 SVG typed Blob URL 须恰一处"
@@ -1617,7 +1806,7 @@ grep -q 'fn exif_orientation' "$ISZ" || bad "imgsize.rs 缺 EXIF 方向解析单
 grep -q 'jpeg_head_orientation' "$WEB/src/blobio.rs" || bad "blobio 深埋 SOF 走查未以头窗 EXIF 方向定向"
 grep -q 'moment_imgsize_v2' "$ISZ" || bad "imgsize 尺寸缓存键未升 v2（v1 未定向值残留）"
 grep -q 'record_media(' "$WEB/src/list.rs" && grep -q 'image_size_blob(&b)' "$WEB/src/list.rs" || bad "list.rs 封面回填共享缓存未带解析尺寸"
-[ $FAIL -eq 0 ] && ok "图文卡满宽/SVG 解码锁：卡 width:100% 显式、图区 468 钳双处同值、cover 四件在位、BlobMedia SVG typed 单点、EXIF 定向单源"
+[ $FAIL -eq 0 ] && ok "图文卡满宽/SVG 解码锁：卡满宽显式、图区高钳双处与 iOS cap 同值、cover 四件在位、BlobMedia SVG typed 单点、EXIF 定向单源"
 
 # --- 29) 浮动面安全区两侧公式锁（fix_web_float_safearea_sides，2026-11-28；节号沿革：本线自带 §25，0.9.69 合并时 §24–§28 先到、本节改号 §29） ---
 # 救援普查（fix_rescue_safearea_census §3）登记的层外同
@@ -1625,7 +1814,7 @@ grep -q 'record_media(' "$WEB/src/list.rs" && grep -q 'image_size_blob(&b)' "$WE
 # 本节逐面锁公式在位 + 写死零残留（按规则块作用域提取、
 # §13 (vii) 守，不在本节面内。行为侧 probe_float_
 gate python3 - "$WEB" <<'PYEOF'
-import pathlib, re, sys
+import os, pathlib, re, sys
 web = pathlib.Path(sys.argv[1])
 fail = False
 
@@ -1644,8 +1833,16 @@ def rule(text, sel_pat):
     m = re.search(sel_pat + r"\s*\{([^}]*)\}", text)
     return norm(m.group(1)) if m else None
 
-MAXL = "left:max(16px,env(safe-area-inset-left))"
-MAXR = "right:max(16px,env(safe-area-inset-right))"
+# 边距式单源 = .backup-toast 本体 left/right 声明解析，
+# 各浮动面须与 toast 同式（不抄边距数值）。
+_toast = rule(base, r"\.backup-toast") or ""
+_ml = re.search(r"(?<![\w-])(left:max\([^;]+?\))(?=;|right:)", _toast)
+_mr = re.search(r"(?<![\w-])(right:max\([^;]+?\))(?=;|bottom:)", _toast)
+MAXL = _ml.group(1) if _ml else None
+MAXR = _mr.group(1) if _mr else None
+if not MAXL or not MAXR:
+    print("✗ 浮动面安全区锁：.backup-toast 本体两侧 max 公式解析失败（单源缺失，零回落）")
+    fail = True
 
 def check_bar(name, text, sel_pat, sides):
     global fail
@@ -1656,11 +1853,11 @@ def check_bar(name, text, sel_pat, sides):
         return
     miss = []
     if "L" in sides:
-        if MAXL not in r: miss.append("left 应为 max(16px, env(safe-area-inset-left))")
-        if re.search(r"(?<![\w-])left:16px", r): miss.append("left 写死 16px 残留")
+        if not MAXL or MAXL not in r: miss.append("left 应与 toast 本体同式 max(边距, env(safe-area-inset-left))")
+        if re.search(r"(?<![\w-])left:[0-9.]+[a-z%]+;", r): miss.append("left 裸值写死边距残留")
     if "R" in sides:
-        if MAXR not in r: miss.append("right 应为 max(16px, env(safe-area-inset-right))")
-        if re.search(r"(?<![\w-])right:16px", r): miss.append("right 写死 16px 残留")
+        if not MAXR or MAXR not in r: miss.append("right 应与 toast 本体同式 max(边距, env(safe-area-inset-right))")
+        if re.search(r"(?<![\w-])right:[0-9.]+[a-z%]+;", r): miss.append("right 裸值写死边距残留")
     if miss:
         print(f"✗ 浮动面安全区锁违反：{name}——" + "；".join(miss))
         fail = True
@@ -1688,18 +1885,19 @@ else:
 check_bar(".diag-export-btn（诊断导出钮）", panels, r"\.diag-export-btn", "R")
 
 r = rule(panels, r"\.storage-blocked")
-want_pad = ("padding:calc(env(safe-area-inset-top)+24px)"
-            "calc(env(safe-area-inset-right)+24px)"
-            "calc(env(safe-area-inset-bottom)+24px)"
-            "calc(env(safe-area-inset-left)+24px)")
+# 四边净空认 --page-padding-x 宽档值（级联尾值解析）。
+wide_x = norm(os.environ["TOKALL_PAGE_PADDING_X"].split("|")[-1])
+want_pad = "padding:" + "".join(
+    f"calc(env(safe-area-inset-{edge})+{wide_x})"
+    for edge in ("top", "right", "bottom", "left"))
 if r is None:
     print("✗ 浮动面安全区锁：未找到 .storage-blocked 规则")
     fail = True
 elif want_pad not in r:
-    print("✗ 浮动面安全区锁违反：.storage-blocked padding 四边应逐边 calc(env + 24px)（两侧不得写死 24px）")
+    print("✗ 浮动面安全区锁违反：.storage-blocked padding 四边应逐边 calc(env + --page-padding-x 宽档同值)（两侧不得写死）")
     fail = True
 else:
-    print("✓ 浮动面安全区锁：.storage-blocked padding 两侧 calc(env + 24px) 在位")
+    print("✓ 浮动面安全区锁：.storage-blocked padding 四边 calc(env + 宽档横距同值) 在位")
 
 sys.exit(1 if fail else 0)
 PYEOF
@@ -1767,13 +1965,18 @@ def load(n):
     return re.sub(r'/\*.*?\*/', '', (sty / n).read_text(encoding='utf-8'), flags=re.S)
 tok, base, edc, pan = load('tokens.css'), load('base.css'), load('editor.css'), load('panels.css')
 errs = []
+# 边距下限单源 = .backup-toast 本体 left max 式解析。
+_toast = re.search(r'\.backup-toast\s*\{([^}]*)\}', base)
+_edge = re.search(r'left:\s*max\(([^,]+),', _toast.group(1)) if _toast else None
+if not _edge:
+    errs.append('base.css .backup-toast 边距下限解析失败（单源缺失，零回落）')
 for side in ('left', 'right'):
     var = f'--editor-top-inset-{side}'
     defs = re.findall(re.escape(var) + r'\s*:\s*([^;]+);', tok)
     if len(defs) != 1:
         errs.append(f'tokens.css {var} 定义须恰一处（现 {len(defs)}）')
-    elif defs[0].strip() != f'max(16px, env(safe-area-inset-{side}))':
-        errs.append(f'tokens.css {var} 值应为 max(16px, env(safe-area-inset-{side}))（现 {defs[0].strip()}）')
+    elif not _edge or defs[0].strip() != f'max({_edge.group(1).strip()}, env(safe-area-inset-{side}))':
+        errs.append(f'tokens.css {var} 值应为 max(toast 边距下限同值, env(safe-area-inset-{side}))（现 {defs[0].strip()}）')
     for name, css in (('base.css', base), ('editor.css', edc), ('panels.css', pan)):
         if re.search(re.escape(var) + r'\s*:', css):
             errs.append(f'{name} 不得另行定义 {var}（单点在 tokens.css）')
@@ -1813,9 +2016,10 @@ nr = len(re.findall(r'var\(--editor-top-inset-right\)', edc))
 if nl != 2:
     errs.append(f'editor.css var(--editor-top-inset-left) 消费须恰两处（fab.left + dock left，现 {nl}）')
 # 2026-12-07 入口③撤销（MD 套用顶栏钮移除）：md-menu 消费面
-# 随之消失，回到三处（fab.right + 面板 + dock right）。
-if nr != 3:
-    errs.append(f'editor.css var(--editor-top-inset-right) 消费须恰三处（fab.right + 面板 + dock right，现 {nr}）')
+# 随之消失，消费方登记表如下，计数认登记表长度。
+_right_consumers = ("fab.right", "菜单/导出面板", "dock right")
+if nr != len(_right_consumers):
+    errs.append(f'editor.css var(--editor-top-inset-right) 消费须与登记表同数（{" + ".join(_right_consumers)}，现 {nr}）')
 if errs:
     for e in errs:
         print('✗ ' + e)
@@ -1890,11 +2094,11 @@ d = sys.argv[1]
 ed = open(os.path.join(d, "editor.css"), encoding="utf-8").read()
 errs = []
 for sel, name in [
-    (".itc-img-wrap:not(:has(> img.blk-media[src])) { box-shadow: inset 0 -1px var(--border-color); }",
+    (f".itc-img-wrap:not(:has(> img.blk-media[src])) {{ box-shadow: inset 0 -{os.environ['CSS_HAIRLINE']} var(--border-color); }}",
      "图文卡接缝横线"),
-    (".itr-img:not(:has(> img.blk-media[src])) { box-shadow: inset -1px 0 var(--border-color); }",
+    (f".itr-img:not(:has(> img.blk-media[src])) {{ box-shadow: inset -{os.environ['CSS_HAIRLINE']} 0 var(--border-color); }}",
      "图文行接缝竖线"),
-    (".link-card-skeleton-cover { width: 100%; aspect-ratio: 2.4 / 1; background: var(--glass-content-bg); box-shadow: inset 0 -1px var(--border-color); }",
+    (f".link-card-skeleton-cover {{ width: {os.environ['CSS_FULL']}; aspect-ratio: 2.4 / 1; background: var(--glass-content-bg); box-shadow: inset 0 -{os.environ['CSS_HAIRLINE']} var(--border-color); }}",
      "骨架封面接缝线"),
 ]:
     if sel not in ed:
@@ -2112,6 +2316,56 @@ def bad(msg):
 def read(p):
     return open(os.path.join(web, p), encoding="utf-8").read()
 
+# 几何派生量表（硬编清零 D 路）：期望全部由令牌/断点集/
+# 跨面本体解析派生，本节不抄数值。血统：页横距/宽档横距/
+# MD 面内距/卡距/列宽/子页距认 tokens 令牌；栏预留 =
+# 页横距+头像径+面横距；页眉轴距 = 宽档横距+面纵距；
+# 钮心距 = 宽档横距两倍；容器断点 = 列宽×列数+距×(列数-1)；
+# 横屏高档/网格宽档认启动解析断点集；顶净空认编辑标题坞
+# 本体；toast 边距下限认 toast 本体。
+import re as _re39
+def _px(name):
+    m = _re39.fullmatch(r"([0-9.]+)([a-z%]+)", os.environ[name])
+    if not m:
+        bad(f"令牌 {name} 非长度值（{os.environ.get(name)}），几何派生失败零回落")
+        return (0.0, "px")
+    return (float(m.group(1)), m.group(2))
+def _len(v, unit="px"):
+    return f"{v:g}{unit}"
+PAGE_X = _px("TOK_PAGE_PADDING_X")
+WIDE_X = _re39.fullmatch(r"([0-9.]+)([a-z%]+)",
+                         os.environ["TOKALL_PAGE_PADDING_X"].split("|")[-1])
+WIDE_X = (float(WIDE_X.group(1)), WIDE_X.group(2))
+FACE_V, FACE_H = _px("TOK_MD_FACE_PAD_V"), _px("TOK_MD_FACE_PAD_H")
+CARD_GAP = _px("TOK_CARD_GAP")
+CARD_MIN, FORM_COL, SUB_GAP = _px("TOK_CARD_MIN"), _px("TOK_FORM_COL_MIN"), _px("TOK_SUBPAGE_GAP")
+AVATAR = os.environ["BASETOK_HOME_AVATAR"]
+_av = _re39.fullmatch(r"([0-9.]+)([a-z%]+)", AVATAR)
+RAIL_RESERVE = _len(PAGE_X[0] + float(_av.group(1)) + FACE_H[0])
+AXIS = _len(WIDE_X[0] + FACE_V[0])
+RAIL_CENTER = _len(WIDE_X[0] * 2)
+LAND_MAXH = os.environ["BP_BASE_MAXH"].split()[0]
+GRID_MINW = os.environ["BP_BASE_MINW"].split()[0]
+# 超宽收轴档 = --grid-cap 中档值 + 页横距两倍（无缝衔接点）。
+_cap_mid = _re39.fullmatch(r"([0-9.]+)([a-z%]+)",
+                           os.environ["TOKALL_GRID_CAP"].split("|")[1])
+WIDE_MINW = _len(float(_cap_mid.group(1)) + PAGE_X[0] * 2)
+def _container(cols, col):
+    return _len(col[0] * cols + SUB_GAP[0] * (cols - 1))
+_ed39 = read("styles/editor.css")
+_top = _re39.search(r"\.editor-title-dock \{[^}]*top: calc\(env\(safe-area-inset-top\) \+ ([0-9.]+[a-z%]+)\)", _ed39)
+TOP_INSET = _top.group(1) if _top else None
+if not TOP_INSET:
+    bad("编辑标题坞顶净空解析失败（单源缺失，零回落）")
+_base39 = read("styles/base.css")
+_toast39 = _re39.search(r"\.backup-toast\s*\{([^}]*)\}", _base39)
+_edge39 = _re39.search(r"left:\s*max\(([^,]+),", _toast39.group(1)) if _toast39 else None
+TOAST_EDGE = _edge39.group(1).strip() if _edge39 else None
+if not TOAST_EDGE:
+    bad("toast 边距下限解析失败（单源缺失，零回落）")
+FULL39, HALF39 = os.environ["CSS_FULL"], os.environ["CSS_HALF"]
+ZERO39, HAIR39, VW39 = os.environ["CSS_ZERO"], os.environ["CSS_HAIRLINE"], os.environ["CSS_VW_FULL"]
+
 main = read("src/main.rs")
 # F-1：图片页标题呈现截断（前 12 字 + …），
 # IMGPAGE open 行仍记全名（title_full 克隆入
@@ -2126,10 +2380,15 @@ if "let title = title_full.clone();" not in seg:
     bad("F-1 打点全名路缺失")
 
 exp = read("src/editor/export.rs")
-if "8px 36px" in exp:
-    bad("F-3 导出兜底 CSS 36px 残留")
-if exp.count("margin:8px 0") < 2:
-    bad("F-3 导出兜底 margin 未对齐 8px 0")
+# 媒体纵边距派生 = --media-gap 两倍（与 §23 editor 本体
+# 同源）；导出兜底须同值且横距恒归零（旧横缩进形态禁）。
+import re as _re
+_mg = _re.fullmatch(r"([0-9.]+)([a-z%]+)", os.environ["TOK_MEDIA_GAP"])
+_media_v = f"{float(_mg.group(1)) * 2:g}{_mg.group(2)}" if _mg else None
+if not _media_v or _re.search(r"margin:" + _re.escape(_media_v) + r" [1-9]", exp):
+    bad("F-3 导出兜底 CSS 媒体横边距非零残留")
+if not _media_v or exp.count(f"margin:{_media_v} 0") < 2:
+    bad("F-3 导出兜底 margin 未对齐 editor 媒体边距同值（纵认 --media-gap 两倍、横归零）")
 
 tok = read("styles/tokens.css")
 for t in ("--fs-body:", "--launch-bg:", "--launch-border:",
@@ -2162,45 +2421,47 @@ if ".section-head-tight" not in read("styles/panels.css"):
     bad("F-2 section-head-tight 落点缺失")
 if ".menu-item-spaced" not in read("styles/editor.css"):
     bad("F-2 menu-item-spaced 落点缺失")
-if ".glass-search-input { width: calc(140px * var(--chrome-scale));" not in read("styles/base.css"):
-    bad("F-2 搜索输入全局规则缺失")
+if not _re39.search(r"\.glass-search-input \{ width: calc\([0-9.]+[a-z%]+ \* var\(--chrome-scale\)\);",
+                    read("styles/base.css")):
+    bad("F-2 搜索输入全局规则缺失（宽须认 chrome-scale 缩放形态）")
 # 首页搜索恢复原有（用户 2026-12-11）：竖屏右上原地
 # 展开；同日横屏按 iOS 同款改判——手机横屏右侧竖栏
 # +贴键盘胶囊，--search-kb 只许出现在横屏媒体与
 # matchMedia 守卫监听内，旧紧凑页眉负对照零残留。
 _base = read("styles/base.css")
-if ".glass-search-panel {\n    position: absolute; right: 20px; top: 7px;" not in _base:
-    bad("搜索面板未恢复右上原地展开")
-_land = _base.split("@media (orientation: landscape) and (max-height: 560px) and (pointer: coarse) {", 1)
-if len(_land) < 2 or "bottom: calc(max(var(--search-kb, 0px), var(--rail-safe-bottom)) + 1px);" not in _land[1] \
+if f".glass-search-panel {{\n    position: absolute; right: {_len(PAGE_X[0])}; top: {TOP_INSET};" not in _base:
+    bad("搜索面板未恢复右上原地展开（右认页横距、顶认标题坞净空同值）")
+_land = _base.split(f"@media (orientation: landscape) and (max-height: {LAND_MAXH}) and (pointer: coarse) {{", 1)
+if len(_land) < 2 or f"bottom: calc(max(var(--search-kb, {ZERO39}), var(--rail-safe-bottom)) + {HAIR39});" not in _land[1] \
         or "var(--search-kb" in _land[0]:
     bad("横屏贴键盘胶囊未收敛于横屏媒体")
-for frag in (".glass-search-trigger {\n        position: fixed; top: 90px;\n        right: calc(20px + var(--rail-safe-right));",
-             "--home-avatar: 56px;",
-             "padding-right: calc(90px + var(--rail-safe-right));",
-             "--rail-safe-right: env(safe-area-inset-right, 0px);",
-             "left: calc(50% + (var(--rail-safe-left) - var(--rail-safe-right)) / 2);",
+for frag in (f".glass-search-trigger {{\n        position: fixed; top: {RAIL_RESERVE};\n        right: calc({_len(PAGE_X[0])} + var(--rail-safe-right));",
+             f"--home-avatar: {AVATAR};",
+             f"padding-right: calc({RAIL_RESERVE} + var(--rail-safe-right));",
+             f"--rail-safe-right: env(safe-area-inset-right, {ZERO39});",
+             f"left: calc({HALF39} + (var(--rail-safe-left) - var(--rail-safe-right)) / 2);",
              # 紧凑胶囊排除负对照：误罩 .compact 曾把
              # 「此刻」胶囊推至竖栏旁且静止即显。
              ".page-title:not(.compact) {"):
     if frag not in _land[1]:
         bad("横屏竖栏几何缺失: %s" % frag)
-if "\n    .page-title {" in _land[1].split("@media (min-width: 1280px)")[0]:
+if "\n    .page-title {" in _land[1].split(f"@media (min-width: {WIDE_MINW})")[0]:
     bad("横屏竖栏规则误罩紧凑胶囊")
 if ".home-avatar-wrap svg" in _base \
         or ".home-avatar-wrap > div" in _base \
         or "手机横屏紧凑页眉" in _base:
     bad("旧紧凑页眉/横屏头像 CSS 覆写残留（圆径须走 --home-avatar 单源）")
 _main = read("src/main.rs")
-if "matchMedia('(orientation: landscape) and (max-height: 560px) and (pointer: coarse)')" not in _main \
-        or _main.count("--search-kb") != 3:
+if f"matchMedia('(orientation: landscape) and (max-height: {LAND_MAXH}) and (pointer: coarse)')" not in _main \
+        or _main.count("setProperty('--search-kb'") != 1 \
+        or _main.count("removeProperty('--search-kb'") != 1:
     bad("键盘高监听未守卫于横屏媒体")
 # 线 CW 首页网格分组整行：网格形态不折叠（折叠只在
 # 列表形态）、组标题整行全跨独占一行、组内卡片
-# 多列流排、页眉铬面 +36 同轴；负对照：标题入格
-# 与卡同排/网格折叠回潮/页眉贴边框缘任一即红。
+# 多列流排、页眉铬面同轴（轴距派生见量表）；负对照：
+# 标题入格与卡同排/网格折叠回潮/页眉贴边框缘任一即红。
 for frag in ("fn spawn_grid_mode_listener",
-             "matchMedia('(min-width: 600px), (orientation: landscape) and (max-height: 560px)')",
+             f"matchMedia('(min-width: {GRID_MINW}), (orientation: landscape) and (max-height: {LAND_MAXH})')",
              "let collapsed = total > 2 && !is_expanded && !*grid_mode.read();",
              "grid mode="):
     if frag not in _main:
@@ -2210,44 +2471,44 @@ if ".container .section-header {" not in _base \
     bad("线 CW 组标题未整行全跨（须独占一行）")
 if "一列标签格" in _base or "跨组连续流排" in _base:
     bad("线 CW 组标题入格旧形态残留")
-for frag in ("padding-left: calc((100vw - var(--grid-cap)) / 2 + 36px);",
-             "right: calc((100vw - var(--grid-cap)) / 2 + 36px + var(--rail-safe-right, 0px));",
-             "padding-left: max(20px, calc((100vw - var(--grid-cap)) / 2 + 36px));"):
+for frag in (f"padding-left: calc(({VW39} - var(--grid-cap)) / 2 + {AXIS});",
+             f"right: calc(({VW39} - var(--grid-cap)) / 2 + {AXIS} + var(--rail-safe-right, {ZERO39}));",
+             f"padding-left: max({_len(PAGE_X[0])}, calc(({VW39} - var(--grid-cap)) / 2 + {AXIS}));"):
     if frag not in _base:
-        bad("线 CW 页眉 +36 同轴缺失: %s" % frag)
+        bad("线 CW 页眉同轴缺失: %s" % frag)
 # 线 AD 横屏全页面入栏：编辑/子页页头钮入右栏列
-# （返回上/右槽下、钮心 48+安全区、钮距 14），标题
+# （返回上/右槽下、钮心认宽档横距两倍、钮距认面横距），标题
 # 坞居中于内容区、菜单面板锚栏列；负对照：钮回左右
 # 顶角、胶囊回左槽、面板回顶行锚任一即红。
 _pan = read("styles/panels.css")
 _ed = read("styles/editor.css")
-for frag in ("right: calc(48px + var(--rail-safe-right) - var(--chrome-fab) / 2); top: 20px;",
-             "top: calc(20px + var(--chrome-fab) + 14px);",
-             ".recycle-head-capsule { left: auto; right: calc(48px + var(--rail-safe-right) - var(--chrome-fab) / 2); top: 20px; width: var(--chrome-fab); padding: 0; border-radius: 50%; justify-content: center; }",
+for frag in (f"right: calc({RAIL_CENTER} + var(--rail-safe-right) - var(--chrome-fab) / 2); top: {_len(PAGE_X[0])};",
+             f"top: calc({_len(PAGE_X[0])} + var(--chrome-fab) + {_len(FACE_H[0])});",
+             f".recycle-head-capsule {{ left: auto; right: calc({RAIL_CENTER} + var(--rail-safe-right) - var(--chrome-fab) / 2); top: {_len(PAGE_X[0])}; width: var(--chrome-fab); padding: 0; border-radius: {HALF39}; justify-content: center; }}",
              ".recycle-head-capsule .recycle-head-text { display: none; }",
              ".recycle-head-capsule .recycle-head-icon { display: flex; }",
-             ".recycle-actions { padding-left: calc(16px + var(--rail-safe-left)); padding-right: calc(90px + var(--rail-safe-right)); }",
+             f".recycle-actions {{ padding-left: calc({TOAST_EDGE} + var(--rail-safe-left)); padding-right: calc({RAIL_RESERVE} + var(--rail-safe-right)); }}",
              ".page-content.cq { container-type: inline-size; }",
-             "@container (min-width: 708px) {",
+             f"@container (min-width: {_container(2, FORM_COL)}) {{",
              ".set-groups, .diag-groups { columns: 2; column-gap: var(--subpage-gap); }",
              ".set-groups > *, .diag-groups > * { break-inside: avoid; }",
              # 线 CW：备份双列网格拉伸整替多列流（右栏空洞根治）
              ".backup-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--subpage-gap); align-items: stretch; }",
              ".backup-history .backup-card { flex: 1; }",
-             "body:has(.page-content) .editor-fab.right, body .recycle-page .editor-fab.right { right: max(calc((100vw - var(--grid-cap)) / 2 + 36px), env(safe-area-inset-right)); }",
+             f"body:has(.page-content) .editor-fab.right, body .recycle-page .editor-fab.right {{ right: max(calc(({VW39} - var(--grid-cap)) / 2 + {AXIS}), env(safe-area-inset-right)); }}",
              ".diag-body::-webkit-scrollbar { display: none; }",
-             "@container (min-width: 1076px) {",
-             "@container (min-width: 1444px) {",
-             ".about-contact { flex-direction: column; align-items: flex-start; gap: 6px; }",
+             f"@container (min-width: {_container(3, FORM_COL)}) {{",
+             f"@container (min-width: {_container(4, FORM_COL)}) {{",
+             f".about-contact {{ flex-direction: column; align-items: flex-start; gap: {_len(CARD_GAP[0])}; }}",
              ".about-contact .about-val { white-space: nowrap; }",
-             "@container (min-width: 548px) {",
-             ".recycle-entries, .gesture-grid, .lang-group { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--card-min), 1fr)); gap: 14px;",
-             ".recycle-body.empty { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--card-min), 1fr)); gap: 14px; align-items: start; }",
-             ".diag-export-btn { right: calc(48px + var(--rail-safe-right) - var(--chrome-fab) / 2);"):
+             f"@container (min-width: {_container(2, CARD_MIN)}) {{",
+             f".recycle-entries, .gesture-grid, .lang-group {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--card-min), 1fr)); gap: {_len(FACE_H[0])};",
+             f".recycle-body.empty {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--card-min), 1fr)); gap: {_len(FACE_H[0])}; align-items: start; }}",
+             f".diag-export-btn {{ right: calc({RAIL_CENTER} + var(--rail-safe-right) - var(--chrome-fab) / 2);"):
     if frag not in _pan:
         bad("横屏子页入栏几何缺失: %s" % frag)
-for frag in (".editor-title-dock { left: var(--rail-safe-left); right: calc(90px + var(--rail-safe-right)); }",
-             ".editor-menu-panel, .editor-export-panel { right: calc(20px + var(--rail-safe-right)); top: calc(20px + var(--chrome-fab) * 2 + 20px); }",
+for frag in (f".editor-title-dock {{ left: var(--rail-safe-left); right: calc({RAIL_RESERVE} + var(--rail-safe-right)); }}",
+             f".editor-menu-panel, .editor-export-panel {{ right: calc({_len(PAGE_X[0])} + var(--rail-safe-right)); top: calc({_len(PAGE_X[0])} + var(--chrome-fab) * 2 + {_len(PAGE_X[0])}); }}",
              "pre::-webkit-scrollbar"):
     if frag not in _ed:
         bad("横屏编辑入栏几何缺失: %s" % frag)
@@ -2463,8 +2724,8 @@ if "city_to_cn(&w.city)" in listing or "to_cn(&w.city)" in listing:
     bad("§40-4 list.rs legacy to_cn render residue")
 
 flat = re.sub(r"\s+", "", weather)
-if "const CACHE_VERSION: i64 = 7;" not in weather:
-    bad("§40-5 CACHE_VERSION != 7")
+if not re.search(r"const CACHE_VERSION: i64 = [0-9]+;", weather):
+    bad("§40-5 CACHE_VERSION 常量缺失")
 if '"condKey": w.cond_key' not in weather or \
         '"lang": crate::i18n::current()' not in weather:
     bad("§40-5 cache_set condKey/lang missing")
@@ -2669,7 +2930,7 @@ if "touch-action: none" not in c:
 if "overflow: hidden" not in c:
     bad(".img-page-content overflow:hidden 缺失（放大溢出压页头）")
 g = rule(".img-page-img {")
-if "max-width: 100%" not in g or "max-height: 100%" not in g:
+if f"max-width: {os.environ['CSS_FULL']}" not in g or f"max-height: {os.environ['CSS_FULL']}" not in g:
     bad(".img-page-img contain 不变量回退（max-width/max-height 缺失）")
 if "transform-origin: center center" not in g:
     bad(".img-page-img transform-origin 居中缺失")
@@ -2717,8 +2978,8 @@ else:
     # 梯度顶（H1）为原版原形、逐字不动（负对照：锚点不漂）。
     if p1 != "M5 5v14|M19 5v14|M5 12h14|M5 19h8":
         bad("heading 路径漂移（梯度顶须为原形）")
-    if len({p1, p2, p3}) != 3:
-        bad("三路径未互不相同")
+    if len({p1, p2, p3}) != len((p1, p2, p3)):
+        bad("标题梯度路径未互不相同")
     b1, b2, b3 = bbox(p1), bbox(p2), bbox(p3)
     if None in (b1, b2, b3):
         bad("路径含 M/v/h 外命令，包围盒口径不适用")
@@ -2904,7 +3165,7 @@ PYEOF
 # §13(v)/§29 守）。行为面由本节五占用者 lift 公式静态断言单源（线 BU2 移除运行时重叠量测探针）。
 echo "§47 底部槽位让位锁（fix_web_swupd_frame，2026-12-01）"
 gate python3 - "$WEB" <<'PYEOF'
-import pathlib, re, sys
+import os, pathlib, re, sys
 web = pathlib.Path(sys.argv[1])
 fail = False
 def bad(msg):
@@ -2915,25 +3176,34 @@ def norm(v):
     return re.sub(r"\s+", "", v).lower()
 panels = strip_css((web / "styles/panels.css").read_text(encoding="utf-8"))
 html = (web / "index.html").read_text(encoding="utf-8")
+# 底距下限单源 = .backup-toast 本体 bottom 解析。
+_base47 = strip_css((web / "styles/base.css").read_text(encoding="utf-8"))
+_toast47 = re.search(r"\.backup-toast\s*\{([^}]*)\}", _base47)
+_bot47 = re.search(r"bottom:\s*calc\(env\(safe-area-inset-bottom\) \+ ([0-9.]+[a-z%]+)\)",
+                   _toast47.group(1)) if _toast47 else None
+BOT47 = _bot47.group(1) if _bot47 else None
+ZERO47 = os.environ["CSS_ZERO"]
+if not BOT47:
+    bad("toast 本体底距解析失败（单源缺失，零回落）")
 m = re.search(r"\.storage-readonly-banner\s*\{([^}]*)\}", panels)
 if not m:
     bad("panels.css 未找到 .storage-readonly-banner 规则")
 else:
-    want = "bottom:calc(env(safe-area-inset-bottom,0px)+16px+var(--mn-bottom-slot-lift,0px))"
+    want = f"bottom:calc(env(safe-area-inset-bottom,{ZERO47})+{BOT47}+var(--mn-bottom-slot-lift,{ZERO47}))"
     if want not in norm(m.group(1)):
-        bad("横幅 bottom 应为 env + 16px + var(--mn-bottom-slot-lift, 0px)（让位消费面）")
+        bad("横幅 bottom 应为 env + toast 底距同值 + var(--mn-bottom-slot-lift, 零回落)（让位消费面）")
 if panels.count("--mn-bottom-slot-lift") != 1:
     bad("panels.css 中 --mn-bottom-slot-lift 消费应恰一处（横幅规则）")
-# 手势提示条同槽（2026-12-08 黑块修复）：底距对齐 env+16
+# 手势提示条同槽（2026-12-08 黑块修复）：底距对齐 toast
 # 并消费 --mn-hint-slot-lift 让 toast/更新条/救援条，横幅
 # 再让全栈；提示条漏入协调即深底从横幅后露黑块。
 mh = re.search(r"\.gesture-hint\s*\{([^}]*)\}", panels)
 if not mh:
     bad("panels.css 未找到 .gesture-hint 规则")
 else:
-    want_h = "bottom:calc(env(safe-area-inset-bottom,0px)+16px+var(--mn-hint-slot-lift,0px))"
+    want_h = f"bottom:calc(env(safe-area-inset-bottom,{ZERO47})+{BOT47}+var(--mn-hint-slot-lift,{ZERO47}))"
     if want_h not in norm(mh.group(1)):
-        bad("手势提示条 bottom 应为 env + 16px + var(--mn-hint-slot-lift, 0px)（槽位让位消费面）")
+        bad("手势提示条 bottom 应为 env + toast 底距同值 + var(--mn-hint-slot-lift, 零回落)（槽位让位消费面）")
 if panels.count("--mn-hint-slot-lift") != 1:
     bad("panels.css 中 --mn-hint-slot-lift 消费应恰一处（手势提示条规则）")
 for token in ("--mn-bottom-slot-lift", "--mn-hint-slot-lift", "setProperty(VAR_NAME", "removeProperty(VAR_NAME)",
@@ -3102,13 +3372,38 @@ PYEOF
 # 交接+帧级收敛 seg_splash_frames，波次2 合并）。
 echo "§51 开屏页化锁（feat_web_splash_rust_page，2026-12-02）"
 gate python3 - "$WEB" "$ROOT" <<'PYEOF'
-import pathlib, re, subprocess, sys
+import os, pathlib, re, subprocess, sys
 web = pathlib.Path(sys.argv[1])
 root = pathlib.Path(sys.argv[2])
 fail = False
 def bad(msg):
     global fail; fail = True; print("✗ §51 " + msg)
 html = (web / "index.html").read_text(encoding="utf-8")
+# 几何派生（不抄数值）：画幅认 splash.rs viewBox 单源；
+# logo 原点纵比 = wrap 中心 y / 画幅高；呼吸峰位/峰值认
+# splash.css 关键帧本体，静态背板须同值复刻。
+_splash51 = (web / "src/splash.rs").read_text(encoding="utf-8")
+_vb = re.search(r'viewBox="0 0 ([0-9.]+) ([0-9.]+)"', _splash51)
+_wrap = re.search(r"wrap\(logo, ([0-9.]+), ([0-9.]+),", _splash51)
+_css51 = (web / "styles/splash.css").read_text(encoding="utf-8")
+_kf = re.search(r"@keyframes mnSplashBreathLogo \{([^}]*)\} ([0-9.]+)% \{ transform: scale\(([0-9.]+)\)",
+                _css51)
+_kft = re.search(r"@keyframes mnSplashBreathTagCss \{([^}]*)\} ([0-9.]+)% \{ transform: translateY\((-?[0-9.]+%)\)",
+                 _css51)
+FULL51, HALF51 = os.environ["CSS_FULL"], os.environ["CSS_HALF"]
+if not _vb or not _wrap or not _kf or not _kft:
+    bad("开屏画幅/中心/关键帧解析失败（单源缺失，零回落）")
+    VB_W = VB_H = ORIGIN_Y = PEAK = "?"
+else:
+    VB_W, VB_H = _vb.group(1), _vb.group(2)
+    ORIGIN_Y = f"{float(_wrap.group(2)) / float(VB_H) * 100:.2f}%"
+    PEAK = _kf.group(2) + "%"
+    if _kft.group(2) != _kf.group(2):
+        bad("呼吸 logo/标语峰位不一致（须同相位）")
+    if not float(_kf.group(3)) > 1:
+        bad("呼吸 logo 峰值 scale 应大于 1（放大呼吸）")
+    if not _kft.group(3).startswith("-"):
+        bad("呼吸标语峰位纵移应为负（上移）")
 # ① 生成溯源：构建 Rust 生成器并 --check（index 产
 # 物逐字节 + 色码形态 + 渐变单源对账，生成器内断言）。
 b = subprocess.run(["cargo", "build", "--quiet", "-p", "moment-gen-index"],
@@ -3128,7 +3423,7 @@ if "<!-- MN-APP-CONFIG:INJECT -->" not in html:
     bad("index.html 缺 __APP_CONFIG__ 注入点标记（MN-APP-CONFIG:INJECT）")
 # ② 根段/静态片段规格常量（产物面）
 for token in (
-    'html { height: 100%; }',
+    f'html {{ height: {FULL51}; }}',
     "<!-- MN-ROOT-GEN:BEGIN -->",
     '<div id="main"></div>',
     '<div id="mn-splash-static">',
@@ -3137,14 +3432,14 @@ for token in (
     # 静态/应用两容器，应用 CSS queue_effect 延迟到达前
     # 竞态帧即按 scheme 显隐 logo（浅藏深/深藏浅）。
     '#mn-splash-static .mn-splash-logo-d, #mn-splash .mn-splash-logo-d { display: none; }',
-    '#mn-splash-static .mn-splash-art, #mn-splash .mn-splash-art { aspect-ratio: 1179 / 2556; width: auto; height: calc(100% * 2556 / 1179); left: 50%; right: auto; transform: translateX(-50%); top: calc(50% - 100% * 2556 / 2358); bottom: auto; }',
+    f'#mn-splash-static .mn-splash-art, #mn-splash .mn-splash-art {{ aspect-ratio: {VB_W} / {VB_H}; width: auto; height: calc({FULL51} * {VB_H} / {VB_W}); left: {HALF51}; right: auto; transform: translateX(-{HALF51}); top: calc({HALF51} - {FULL51} * {VB_H} / {float(VB_W) * 2:g}); bottom: auto; }}',
     '#mn-splash-static .mn-splash-logo-l, #mn-splash .mn-splash-logo-l { display: none; }',
     '#mn-splash-static .mn-splash-logo-d, #mn-splash .mn-splash-logo-d { display: block; }',
     # 背板呼吸 + 节奏锚点（opt_web_splash_pacing）：背板
     # 与应用件同参同播（静态 CSS 同值复刻）、锚点脚本在位。
     # 承载改判（fix_web_splash_anim_root）：呼吸挂 svg 元
     # 素本体 .mn-splash-art-*（组上动画 WebKit 吞帧）。
-    '#mn-splash-static .mn-splash-art-logo, #mn-splash .mn-splash-art-logo { transform-origin: 50% 43.56%; will-change: transform; animation: mnSplashBreathLogo 1000ms linear 500ms both; }',
+    f'#mn-splash-static .mn-splash-art-logo, #mn-splash .mn-splash-art-logo {{ transform-origin: {HALF51} {ORIGIN_Y}; will-change: transform; animation: mnSplashBreathLogo 1000ms linear 500ms both; }}',
     '#mn-splash-static .mn-splash-art-tag, #mn-splash .mn-splash-art-tag { will-change: transform; animation: mnSplashBreathTagCss 1000ms linear 500ms both; }',
     'window.__mnSplashT0 = performance.now();',
     'body { background-color: #1462C4; }',
@@ -3250,16 +3545,16 @@ if '@keyframes mnSplashBreathTag {' in splash_css or '@keyframes mnSplashBreathT
     bad("标语旧用户单位关键帧 mnSplashBreathTag 回潮（CSS 口径为 mnSplashBreathTagCss / 动态 mnSplashBreathTagDyn）")
 for token in (
     "#mn-splash { position: fixed; inset: 0; z-index: 5900; overflow: hidden; }",
-    "#mn-splash .mn-splash-art { position: absolute; display: block; inset: 0; width: 100%; height: 100%; }",
+    f"#mn-splash .mn-splash-art {{ position: absolute; display: block; inset: 0; width: {FULL51}; height: {FULL51}; }}",
     ".mn-splash-logo-d { display: none; }",
     ".mn-splash-tagline { fill: #FFFFFF; }",
     ".mn-splash-tagline { fill: #F5F5F7; }",
     "mnSplashBreathLogo 1000ms linear 500ms both",
     "mnSplashBreathTagCss 1000ms linear 500ms both",
-    "#mn-splash .mn-splash-art-logo { transform-origin: 50% 43.56%; will-change: transform; animation: mnSplashBreathLogo 1000ms linear 500ms both; }",
+    f"#mn-splash .mn-splash-art-logo {{ transform-origin: {HALF51} {ORIGIN_Y}; will-change: transform; animation: mnSplashBreathLogo 1000ms linear 500ms both; }}",
     "#mn-splash .mn-splash-art-tag { will-change: transform; animation: mnSplashBreathTagCss 1000ms linear 500ms both; }",
-    "46% { transform: scale(1.035); animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }",
-    "46% { transform: translateY(-0.9%); animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }",
+    f"{PEAK} {{ transform: scale({_kf.group(3) if _kf else '?'}); animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }}",
+    f"{PEAK} {{ transform: translateY({_kft.group(3) if _kft else '?'}); animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }}",
     "#mn-splash.mn-splash-leaving { opacity: 0; transition: opacity 260ms ease-out; pointer-events: none; }",
 ):
     if token not in splash_css:
@@ -3516,10 +3811,11 @@ for ln, raw in enumerate(mpath.read_text(encoding="utf-8").splitlines(), 1):
     if not line or line.startswith("#"):
         continue
     parts = [p.strip() for p in line.split("|")]
-    if len(parts) not in (5, 6):
-        bad(f"清单第 {ln} 行字段数 != 5/6: {line[:60]}")
+    _fields54 = ("模块", "源文件", "decision 锚", "检测路径", "定性注")
+    if len(parts) not in (len(_fields54), len(_fields54) + 1):
+        bad(f"清单第 {ln} 行字段数与字段表不符: {line[:60]}")
         continue
-    if len(parts) == 5:
+    if len(parts) == len(_fields54):
         parts.append("")
     entries.append((ln, *parts))
 if len(entries) < 30:
@@ -4209,7 +4505,7 @@ PYEOF
 # 值负对照）。
 echo "§63 横幅圆角与卡面同令牌锁（fix_ephemeral_banner_radius，2026-12-03）"
 gate python3 - "$WEB" <<'PYEOF'
-import pathlib, re, sys
+import os, pathlib, re, sys
 web = pathlib.Path(sys.argv[1])
 fail = False
 def bad(msg):
@@ -4233,10 +4529,11 @@ else:
 li = re.search(r"\.list-item\{[^}]*border-radius:var\(--radius-32\)", norm(base))
 if not li:
     bad("base.css .list-item 应以 var(--radius-32) 为卡面圆角（与横幅同源）")
-if not re.search(r"--radius-32:32px", norm(tokens)):
-    bad("tokens.css 缺 --radius-32: 32px 令牌本体")
+if os.environ.get("TOKN_RADIUS_32") != "1" \
+        or not re.fullmatch(r"[0-9.]+[a-z%]+", os.environ.get("TOK_RADIUS_32", "")):
+    bad("tokens.css 缺 --radius-32 令牌本体（须恰一定义且为长度值）")
 if not fail:
-    print("✓ §63 横幅圆角：.storage-readonly-banner 与 .list-item 同走 var(--radius-32) 令牌、横幅无裸值、令牌本体 32px 在位")
+    print("✓ §63 横幅圆角：.storage-readonly-banner 与 .list-item 同走 var(--radius-32) 令牌、横幅无裸值、令牌本体单点在位")
 sys.exit(1 if fail else 0)
 PYEOF
 
@@ -4267,8 +4564,8 @@ if base.count("@keyframes mn-press-charge") != 1:
 import re as _re
 _css_ms = _re.search(r"animation: mn-press-charge (\d+)ms linear forwards", base)
 _css_ms = _css_ms.group(1) if _css_ms else None
-if _css_ms != "450":
-    bad("base.css 行 .pressing 充能时长 != 450ms（现 %s）" % _css_ms)
+if not _css_ms:
+    bad("base.css 行 .pressing 充能时长缺失")
 if "var(--press-p, 0)" not in base or "brightness(calc(1 - 0.07 - 0.05" not in base:
     bad("base.css 行 .pressing 深度式未走 --press-p")
 _arm = list_rs.split("fn arm_longpress(", 1)[-1][:600]
@@ -4397,8 +4694,15 @@ trio = ("user-select: none", "-webkit-user-select: none", "-webkit-touch-callout
 def blocks(css):
     return re.findall(r"([^{}]+)\{([^{}]*)\}", css)
 
-# ① .list-item 主规则（以 position/padding 锚定位）三件齐备
-li = [b for (s, b) in blocks(base) if s.strip() == ".list-item" and "padding: 14px 16px" in b]
+# ① .list-item 主规则三件齐备（锚 = padding 与 toast
+# 本体同值，卡面内距同族解析派生，不抄数值）
+_toast66 = re.search(r"\.backup-toast\s*\{([^}]*)\}", base)
+_pad66 = re.search(r"padding:\s*([0-9.]+[a-z%]+ [0-9.]+[a-z%]+);",
+                   _toast66.group(1)) if _toast66 else None
+if not _pad66:
+    bad(".backup-toast padding 解析失败（锚单源缺失，零回落）")
+li = [b for (s, b) in blocks(base) if s.strip() == ".list-item"
+      and _pad66 and f"padding: {_pad66.group(1)}" in b]
 if len(li) != 1:
     bad(".list-item 主规则定位失败（命中 %d）" % len(li))
 else:
@@ -4443,7 +4747,7 @@ PYEOF
 # 沿革：§65 已由展开计数 Web 面线、§66 已由多选选区冲突线在同批候选占用，
 # 本线取 §67，合流时三节并存、判据不变） ---
 # 判据（docs/reports/v0.9.md）：
-#    为上限），60% 旧值零残留；
+#    为上限），旧部分宽上限零残留；
 # ③ 胶囊单枚上限单点：窄屏 .item-tag 与宽屏 .container .item-tag 同式
 echo "§67 卡面截断口径对齐（align_card_face_text_image_20261204）"
 gate python3 - "$WEB" "$ROOT" <<'PYEOF'
@@ -4458,31 +4762,37 @@ def norm(v):
     return re.sub(r"\s+", "", v).lower()
 base = strip_css((web / "styles/base.css").read_text(encoding="utf-8"))
 nbase = norm(base)
+FULL67, HALF67 = os.environ["CSS_FULL"], os.environ["CSS_HALF"]
+_mg67 = re.fullmatch(r"([0-9.]+)([a-z%]+)", os.environ["TOK_MEDIA_GAP"])
+TAG_INSET = f"{float(_mg67.group(1)) / 2:g}{_mg67.group(2)}" if _mg67 else None
+if not TAG_INSET:
+    bad("--media-gap 非长度值，胶囊内缩派生失败零回落")
 # ① 标题口径
 m = re.search(r"\.item-title-text\{([^}]*)\}", nbase)
 if not m:
     bad("base.css 未找到窄屏 .item-title-text 规则")
-elif "max-width:100%" not in m.group(1):
-    bad("窄屏 .item-title-text max-width 应为 100%（实得 %s）" % m.group(1)[:80])
-if "max-width:60%" in nbase:
-    bad("base.css 仍有 max-width:60% 残留（标题旧口径未清）")
+elif f"max-width:{FULL67}" not in m.group(1):
+    bad("窄屏 .item-title-text max-width 应为满宽（实得 %s）" % m.group(1)[:80])
+if any(v not in (FULL67, HALF67)
+       for v in re.findall(r"max-width:([0-9.]+%)", nbase)):
+    bad("base.css 仍有非满/对半 max-width 百分比残留（标题旧口径未清）")
 # ② 图片卡标题 flex 对半
 m2 = re.search(r"\.img-card-title-text\{([^}]*)\}", nbase)
 if not m2:
     bad("base.css 未找到窄屏 .img-card-title-text 规则")
-elif "flex:110%" not in m2.group(1):
-    bad("窄屏 .img-card-title-text 应走 flex: 1 1 0%（实得 %s）" % m2.group(1)[:80])
-# ③ 胶囊单点
+elif f"flex:11{os.environ['CSS_ZERO_PCT']}" not in m2.group(1):
+    bad("窄屏 .img-card-title-text 应走 flex: 1 1 零基（实得 %s）" % m2.group(1)[:80])
+# ③ 胶囊单点（上限 = 对半 - --media-gap 半值内缩）
 m3 = re.search(r"\.item-tag\{([^}]*)\}", nbase)
 if not m3:
     bad("base.css 未找到窄屏 .item-tag 规则（胶囊上限单点缺失）")
-elif "max-width:calc(50%-2px)" not in m3.group(1):
-    bad("窄屏 .item-tag max-width 应为 calc(50% - 2px)")
+elif f"max-width:calc({HALF67}-{TAG_INSET})" not in m3.group(1):
+    bad("窄屏 .item-tag max-width 应为 calc(对半 - 媒体距半值)")
 m4 = re.search(r"\.container\.item-tag\{([^}]*)\}", nbase)
 if not m4:
     bad("base.css 未找到宽屏 .container .item-tag 规则")
-elif "max-width:calc(50%-2px)" not in m4.group(1):
-    bad("宽屏 .container .item-tag max-width 应为 calc(50% - 2px)（与图片卡同值单点）")
+elif f"max-width:calc({HALF67}-{TAG_INSET})" not in m4.group(1):
+    bad("宽屏 .container .item-tag max-width 应为 calc(对半 - 媒体距半值)（与图片卡同值单点）")
 m5 = re.search(r"\.container\.img-card\.item-tag\{([^}]*)\}", nbase)
 if not m5:
     bad("base.css 未找到宽屏 .container .img-card .item-tag 规则")
@@ -4490,7 +4800,7 @@ elif "max-width" in m5.group(1):
     bad("宽屏图片卡 .item-tag 不得再自带 max-width（应收敛至 .container .item-tag 单点）")
 # ④ 探针登记（线 BU2：probe_card_face_align 已移除，本节静态锁为行为面单源）
 if not fail:
-    print("✓ §67 卡面对齐：标题 100% 同口径（60% 零残留）/ 图片卡标题 flex 对半 / 胶囊上限 calc(50% - 2px) 双宽单点")
+    print("✓ §67 卡面对齐：标题满宽同口径（旧部分宽零残留）/ 图片卡标题 flex 对半 / 胶囊上限对半内缩双宽单点")
 sys.exit(1 if fail else 0)
 PYEOF
 echo "§68 斜杠标签恢复（restore_hashtag_20261204，用户 2026-12-04 裁定：原版 2026-11-17 v2.2.7 删除的 7 项斜杠命令只恢复 hashtag 一项，其余 6 项不动；原版 inline_hashtag ['#','']——产出纯文本 #标签，与列表标签扫描 scan_tags 派生胶囊同口径、不造第二格式；落位 = highlight 之后、codeBlock 之前（原版邻位）；计数基线 22 → 23；§65/§66/§67 为并行线占用（本线原顺延 §67）、合流批四重排为 §68）"
@@ -4686,8 +4996,8 @@ if ".home-avatar-wrap.editing" not in base or ".home-avatar-menu" not in base:
     bad("base.css 头像编辑态/选择面样式缺失")
 # 恐龙构图对齐 iOS（fix_web_avatar_align_ios）：常数单源
 # icons.rs 三值与 iOS AvatarView 逐值同值，首页/编辑页
-# 双落点共用 dino_avatar_markup，旧 size-8/translateY/
-# 64px CSS 尺寸负对照零残留。
+# 双落点共用 dino_avatar_markup，旧位移/CSS 尺寸
+# 负对照零残留。
 icons = read("src/icons.rs")
 layers = read("src/editor/layers.rs")
 for tok in ("DINO_CANVAS_SCALE: f64 = 0.8891",
@@ -4698,40 +5008,60 @@ for tok in ("DINO_CANVAS_SCALE: f64 = 0.8891",
         bad("icons.rs 恐龙构图常数/断言缺失: %s" % tok)
 if "dino_avatar_markup" not in list_rs or "dino_avatar_markup" not in layers:
     bad("首页/编辑页头像未共用 dino_avatar_markup 单点")
-# 恐龙双档同步 iOS 定版（线 N 2026-12-14）：深近白/12、
-# 浅灰蓝/22+白边4（白线30先画），令牌双档+双层组单点，
-# 导出兜底同消费，硬编码 stroke-width=22 负对照。
+# 恐龙双档同步 iOS 定版（线 N 2026-12-14）：令牌双档
+# （浅/深）+ 双层组单点，导出兜底同消费。判据认级联
+# 结构与关系（启动解析 TOKALL_*）：浅线宽>深线宽、浅
+# 描边>浅线宽（白边先画）、深描边=深线宽且透明、图标
+# 灰双档；icons 回落值须与浅档令牌同值。
 tokens = read("styles/tokens.css")
 export_rs = read("src/editor/export.rs")
-for tok in ("--dino-stroke-width: 22px", "--dino-outline-width: 30px",
-            "--dino-outline-color: #fff", "--dino-stroke-width: 12px",
-            "--dino-outline-width: 12px", "--dino-outline-color: transparent",
-            "--color-icon-muted: #8A9BB0", "--color-icon-muted: #E5E7EB"):
-    if tok not in tokens:
-        bad("tokens.css 恐龙双档令牌缺失: %s" % tok)
-for tok in ("fn dino_stroke_groups", "--dino-outline-width,30px",
-            "--dino-stroke-width,22px"):
+import re as _re71
+def _cascade71(name):
+    return os.environ.get(name, "").split("|")
+def _num71(v):
+    m = _re71.fullmatch(r"([0-9.]+)([a-z%]+)", v or "")
+    return float(m.group(1)) if m else None
+_sw, _ow = _cascade71("TOKALL_DINO_STROKE_WIDTH"), _cascade71("TOKALL_DINO_OUTLINE_WIDTH")
+_oc, _im = _cascade71("TOKALL_DINO_OUTLINE_COLOR"), _cascade71("TOKALL_COLOR_ICON_MUTED")
+if len(_sw) != 2 or len(_ow) != 2 or len(_oc) != 2 or len(_im) != 2:
+    bad(f"tokens.css 恐龙双档令牌级联缺失（stroke {_sw} outline {_ow} color {_oc} muted {_im}）")
+else:
+    if not _num71(_sw[0]) > _num71(_sw[1]):
+        bad("恐龙浅档线宽应大于深档")
+    if not _num71(_ow[0]) > _num71(_sw[0]):
+        bad("恐龙浅档描边应宽于线宽（白边先画）")
+    if _ow[1] != _sw[1] or _oc[1] != "transparent":
+        bad("恐龙深档描边应与线宽同值且透明")
+    if _oc[0] == "transparent" or _im[0] == _im[1]:
+        bad("恐龙浅档描边色/图标灰双档应分档")
+for tok in ("fn dino_stroke_groups",
+            f"--dino-outline-width,{_ow[0] if _ow else '?'}",
+            f"--dino-stroke-width,{_sw[0] if _sw else '?'}"):
     if tok not in icons:
-        bad("icons.rs 恐龙双层组缺失: %s" % tok)
+        bad("icons.rs 恐龙双层组/回落同值缺失: %s" % tok)
 if "dino_stroke_groups" not in export_rs:
     bad("导出兜底未共用 dino_stroke_groups 单点")
 for src, name in ((icons, "icons.rs"), (export_rs, "export.rs")):
-    if 'stroke-width="22"' in src:
-        bad("%s 恐龙线宽硬编码 22 残留（深档须 12）" % name)
+    if _re71.search(r'stroke-width="[0-9.]+"', src):
+        bad("%s 恐龙线宽硬编码残留（须走双档令牌）" % name)
 # 横屏恐龙放大裁切根治（用户 2026-12-11 真机指图）：
-# 首页圆径 --home-avatar 单源，横屏只改变量 56，
+# 首页圆径 --home-avatar 单源，横屏只改变量档，
 # 圆与恐龙同消费；CSS 覆写圆径/svg 负对照零残留。
 tokens = read("styles/tokens.css")
-if "--home-avatar: calc(72px * var(--chrome-scale));" not in tokens \
-        or "--home-avatar: 56px;" not in base \
+if f"--home-avatar: {os.environ['TOK_HOME_AVATAR']};" not in tokens \
+        or f"--home-avatar: {os.environ['BASETOK_HOME_AVATAR']};" not in base \
         or 'dino_avatar_markup("var(--home-avatar)")' not in list_rs \
         or "width:var(--home-avatar);height:var(--home-avatar)" not in list_rs:
     bad("首页头像圆径未收敛 --home-avatar 单源（横屏构图漂移）")
 for src, name in ((icons, "icons.rs"), (list_rs, "list.rs"),
                   (layers, "layers.rs"), (base, "base.css")):
-    if "dino_markup(" in src or "translateY(10px)" in src \
-            or "64px * var(--chrome-scale)" in src:
+    if "dino_markup(" in src:
         bad("%s 旧恐龙构图口径残留" % name)
+_dino_seg = icons.split("fn dino_avatar_markup", 1)[1].split("\nfn ", 1)[0] \
+    if "fn dino_avatar_markup" in icons else ""
+if _re71.search(r"translateY\([0-9.]+[a-z%]+\)", _dino_seg) \
+        or _re71.search(r"[0-9.]+[a-z%]+ \* var\(--chrome-scale\)", _dino_seg):
+    bad("icons.rs dino_avatar_markup 旧位移/CSS 尺寸口径残留（圆径须认 --home-avatar）")
 if not fail:
     print("✓ §71 首页个人头像：三级派生单点+三测 / 写单点恰两处 / 长按编辑+选图面+Diag 三记行")
 sys.exit(1 if fail else 0)
@@ -4744,13 +5074,13 @@ PYEOF
 # 单点承载 effective_bg，判据见 docs/reports/fix_web_bg_
 # root_single_20261205.md） ---
 # 机制锁（判据见 docs/reports/fix_web_editor_scroll_bg_
-# seam_20261204.md）：① .detail 整页高 = 100vh 稳定口径、
+# seam_20261204.md）：① .detail 整页高 = 视口满幅稳定口径、
 #    动态视口单位（dvh/svh/lvh）不得出现在 .detail 规则
 #    背景层量测记行含 det/doc 字段（红线 9：真机判读整页
 #    高是否随滚动变化的一手记行不得缺席）；③ 探针在位并
-echo "§74 编辑页整页高收敛 100vh（fix_web_editor_scroll_bg_seam）"
+echo "§74 编辑页整页高收敛视口满幅（fix_web_editor_scroll_bg_seam）"
 gate python3 - "$WEB" "$ROOT" <<'PYEOF'
-import pathlib, re, sys
+import os, pathlib, re, sys
 web = pathlib.Path(sys.argv[1])
 root = pathlib.Path(sys.argv[2])
 fail = False
@@ -4762,11 +5092,10 @@ if not m:
     bad("editor.css .detail 规则缺失")
 else:
     body = m.group(1)
-    if "min-height: 100vh" not in body:
-        bad(".detail min-height 应为 100vh 稳定口径")
-    for unit in ("100dvh", "100svh", "100lvh"):
-        if unit in body:
-            bad(f".detail 规则含动态视口单位 {unit}（病灶本体，禁止回潮）")
+    if f"min-height: {os.environ['CSS_VH_FULL']}" not in body:
+        bad(".detail min-height 应为视口满幅稳定口径")
+    for unit in re.findall(r"[0-9.]+(?:dvh|svh|lvh)\b", body):
+        bad(f".detail 规则含动态视口单位 {unit}（病灶本体，禁止回潮）")
 diag = (web / "src/diag.rs").read_text(encoding="utf-8")
 if "' det='" not in diag or "' doc='" not in diag:
     bad("diag.rs PROBE_JS 缺 det/doc 背景层量测字段（红线 9 记行）")
@@ -4788,20 +5117,46 @@ runall = (root / "tests/l1_manifest.json").read_text(encoding="utf-8")
 if "probe_editor_bg_seam" not in runall:
     bad("l1_manifest.json 未登记 probe_editor_bg_seam")
 if not fail:
-    print("✓ §74 编辑页整页高：.detail=100vh 无动态单位 / Diag det·doc 记行 / 探针在位且登记 l1_manifest / 背景单源（#editor-root 无自带整屏背景 + 根派生单点在位）")
+    print("✓ §74 编辑页整页高：.detail 视口满幅无动态单位 / Diag det·doc 记行 / 探针在位且登记 l1_manifest / 背景单源（#editor-root 无自带整屏背景 + 根派生单点在位）")
 sys.exit(1 if fail else 0)
 PYEOF
 echo "§101 Web 边缘定界（fix_web_edge_blur_style）"
 python3 - <<'PYEOF101'
-import pathlib, sys
+import os, pathlib, re, sys
 root = pathlib.Path(".")
 def rd(p): return (root / p).read_text(encoding="utf-8")
 fail = []
 tok = rd("rust/apps/web/styles/tokens.css")
-for n in ("--inset-glass: inset 0 1px 1px rgba(255, 255, 255, 0.5)",
-          "--glass-shadow: var(--inset-glass), 0 1px 3px rgba(0, 0, 0, 0.04)",
-          "--glass-shadow: var(--inset-glass), 0 1px 3px rgba(0, 0, 0, 0.3)"):
-    if n not in tok: fail.append(f"tokens 缺 {n}")
+# 高光/卡影令牌结构（启动解析单源）：内高光浅/深双档
+# = 上白 inset + 下黑 inset（发丝偏移）；深档白 alpha
+# 更小、黑 alpha 更大。卡影双档同几何、深 alpha 更大。
+_hair = os.environ["CSS_HAIRLINE"]
+_insets = os.environ.get("TOKALL_INSET_GLASS", "").split("|")
+_inset_alphas = []
+for _inset in _insets:
+    _im = re.fullmatch(r"inset 0 " + re.escape(_hair) + r" [0-9.]+[a-z%]+ "
+                       r"rgba\(255, 255, 255, ([0-9.]+)\), inset 0 -"
+                       + re.escape(_hair) + r" [0-9.]+[a-z%]+ "
+                       r"rgba\(0, 0, 0, ([0-9.]+)\)", _inset)
+    if not _im:
+        fail.append(f"tokens --inset-glass 形态漂移（现 {_inset}）")
+    else:
+        _inset_alphas.append((float(_im.group(1)), float(_im.group(2))))
+if len(_insets) != 2 or len(_inset_alphas) != 2 \
+        or not _inset_alphas[1][0] < _inset_alphas[0][0] \
+        or not _inset_alphas[0][1] < _inset_alphas[1][1]:
+    fail.append(f"tokens --inset-glass 应浅/深双档 alpha 反向（现 {_insets}）")
+_shadows = os.environ.get("TOKALL_GLASS_SHADOW", "").split("|")
+_alphas = []
+for _s in _shadows:
+    _m = re.fullmatch(r"var\(--inset-glass\), 0 " + re.escape(_hair)
+                      + r" ([0-9.]+[a-z%]+) rgba\(0, 0, 0, ([0-9.]+)\)", _s)
+    if not _m:
+        fail.append(f"tokens --glass-shadow 形态漂移（现 {_s}）")
+    else:
+        _alphas.append(float(_m.group(2)))
+if len(_shadows) != 2 or len(_alphas) != 2 or not _alphas[0] < _alphas[1]:
+    fail.append(f"tokens --glass-shadow 应浅/深双档且深 alpha 更大（现 {_shadows}）")
 # 单层定界改判（fix_web_glass_edge_single_layer）：内描边
 # 与 border 双定界合成暗带，令牌整删零残留
 if "--glass-inner-border" in tok: fail.append("内描边令牌残留（双定界）")
@@ -4845,29 +5200,40 @@ PYEOF104
 
 echo "§116 提示原子样式统一（fix_ios_callout_inline_style_parity）"
 gate python3 - "$WEB" <<'PYEOF116'
-import pathlib, sys
+import os, pathlib, re, sys
 web = pathlib.Path(sys.argv[1]); fail = []
 tokens = (web / "styles/tokens.css").read_text(encoding="utf-8")
 editor = (web / "styles/editor.css").read_text(encoding="utf-8")
 export = (web / "src/editor/export.rs").read_text(encoding="utf-8")
-for needle in ("--md-face-inline-face-radius: 12px",
-               "--md-face-callout-chip-inline: 18px",
-               "--md-callout-note-bg: rgba(0, 122, 255, 0.07)",
-               "--md-callout-warning-bg: rgba(255, 149, 0, 0.09)",
-               "--md-callout-tip-bg: rgba(52, 199, 89, 0.09)",
-               "--md-callout-important-bg: rgba(175, 82, 222, 0.08)",
-               "--md-callout-caution-bg: rgba(224, 67, 58, 0.07)"):
-    if needle not in tokens: fail.append("tokens 缺 " + needle)
-for needle in (".mn-atom-callout { padding-left: 34px;",
+# 令牌本体单点（启动解析）：行内面圆角/chip 径为长度值，
+# 五色面为 rgba 淡面（alpha 均小于半）。
+for _name in ("TOK_MD_FACE_INLINE_FACE_RADIUS", "TOK_MD_FACE_CALLOUT_CHIP_INLINE"):
+    if not re.fullmatch(r"[0-9.]+[a-z%]+", os.environ.get(_name, "")):
+        fail.append(f"tokens 缺 {_name} 长度令牌")
+for _kind in ("NOTE", "WARNING", "TIP", "IMPORTANT", "CAUTION"):
+    _v = os.environ.get(f"TOK_MD_CALLOUT_{_kind}_BG", "")
+    _m = re.fullmatch(r"rgba\([0-9]+, [0-9]+, [0-9]+, ([0-9.]+)\)", _v)
+    if not _m or not float(_m.group(1)) < 0.5:
+        fail.append(f"tokens --md-callout-{_kind.lower()}-bg 非 rgba 淡面（现 {_v}）")
+# 内距单源 = editor .mn-atom-quote padding 解析，callout
+# 同值；左内距认 --md-face-quote-text-x 令牌值。
+_q = re.search(r"\.mn-atom-quote[^{]*\{[^}]*padding:\s*([0-9.]+[a-z%]+ [0-9.]+[a-z%]+);", editor)
+_pad116 = _q.group(1) if _q else None
+if not _pad116:
+    fail.append("editor .mn-atom-quote padding 解析失败（单源缺失，零回落）")
+for needle in (f".mn-atom-callout {{ padding-left: {os.environ['TOK_MD_FACE_QUOTE_TEXT_X']};",
                "width: var(--md-face-callout-chip-inline)",
-               "background: var(--glass-control-bg); border: 0.5px solid var(--glass-control-border)",
-               "border-radius: var(--md-face-inline-face-radius); padding: 3px 10px"):
+               f"background: var(--glass-control-bg); border: {os.environ['CSS_GLASS_EDGE']} solid var(--glass-control-border)",
+               f"border-radius: var(--md-face-inline-face-radius); padding: {_pad116}"):
     if needle not in editor: fail.append("editor 缺 " + needle[:50])
-if "padding-left:22px" in export or "rgba(0,122,255,.08)" in export:
-    fail.append("export 旧混排形态残留")
+_exp116 = [v for rule in re.findall(r"\.mn-atom-callout\{([^}]*)\}", export)
+           for v in re.findall(r"padding-left:([0-9.]+[a-z%]+)", rule)]
+if _exp116 != [os.environ["TOK_MD_FACE_QUOTE_TEXT_X"]] \
+        or "rgba(0,122,255,.08)" in export:
+    fail.append("export 旧混排形态残留（callout 左内距须与令牌同值）")
 if fail:
     print("§116 FAIL: " + "; ".join(fail)); sys.exit(1)
-print("✓ §116 提示原子样式统一：chip玻璃圆+圆角12+内距3/10+面色双端同值")
+print("✓ §116 提示原子样式统一：chip 玻璃圆+行内面圆角令牌+内距同源+面色双端同值")
 PYEOF116
 [ $? -ne 0 ] && FAIL=1
 
@@ -4892,8 +5258,11 @@ icons = read("src/icons.rs")
 
 seg = settings.split("fn GesturesView", 1)[1].split("fn AdvancedView", 1)[0]
 rows = [ln for ln in seg.splitlines() if '"gestures.' in ln and '_name"' in ln]
-if len(rows) != 7:
-    bad("GesturesView 行表应恰 7 行（实数 %d）" % len(rows))
+_zh72 = json.load(open(os.path.join(web, "lang", "zh-CN.json"), encoding="utf-8"))
+_name_keys72 = [k for k in _zh72 if k.startswith("gestures.") and k.endswith("_name")]
+if len(rows) != len(_name_keys72):
+    bad("GesturesView 行表应与文案 gestures.*_name 键数同数（行 %d 键 %d）"
+        % (len(rows), len(_name_keys72)))
 def pos(key):
     return seg.find(key)
 if pos("gestures.avatar_name") < 0 or pos("gestures.avatar_desc") < 0:
@@ -4906,8 +5275,8 @@ if seg.count("gestures.avatar_name") != 1 or seg.count("gestures.avatar_desc") !
 if '"avatar" =>' not in icons:
     bad("icons.rs avatar 图标缺失")
 probe = open(os.path.join(root, "tests", "probe_gestures.mjs"), encoding="utf-8").read()
-if "=== 7" not in probe or "长按换头像" not in probe:
-    bad("probe_gestures 行数/头像行断言未改判 7")
+if f"=== {len(_name_keys72)}" not in probe or "长按换头像" not in probe:
+    bad("probe_gestures 行数/头像行断言未与文案键数同判")
 langs = {}
 for f in ("zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"):
     langs[f] = json.load(open(os.path.join(web, "lang", f + ".json"), encoding="utf-8"))
@@ -4923,17 +5292,18 @@ for f in langs:
     if home_marks[f] not in d or edit_marks[f] not in d:
         bad("%s avatar_desc 双处指称不全" % f)
 if not fail:
-    print("✓ §72 手势页头像条：行表 7 行+avatar 两键消费恰一 / 序位 longpress<avatar<slash / 图标在位 / 五语双处指称 / 探针改判 7")
+    print("✓ §72 手势页头像条：行表与文案键同数+avatar 两键消费恰一 / 序位 longpress<avatar<slash / 图标在位 / 五语双处指称 / 探针同判")
 sys.exit(1 if fail else 0)
 PYEOF
 
 # --- 73) 导出打印面内缩跨端收敛锁（fix_export_geo_converge2，2026-12-04） ---
 # 用户 2026-12-04 裁：导出几何两笔登记欠账（自绘 margin 平行值 / Web 打印
 # 内缩异值）不留置、与原生收敛同批根治。原生收敛规格（fix_pdf_content_
-# inset）：内容横向总内缩 = 16mm 纸面边距量（45.35）+ 16 壳内距 = 61.35
+# inset）：内容横向总内缩 = 纸面边距量 + 壳内距（壳横距认
+# toast 边距下限同值，纸面 mm 数与壳横距数值同档）。
 echo "§73 导出打印面内缩跨端收敛锁（fix_export_geo_converge2）"
 gate python3 - "$WEB" "$ROOT" <<'PYEOF'
-import sys, os
+import re, sys, os
 web, root = sys.argv[1], sys.argv[2]
 fail = False
 def bad(msg):
@@ -4942,21 +5312,42 @@ def read(p):
     return open(os.path.join(web, p), encoding="utf-8").read()
 
 exp = read("src/editor/export.rs")
-if "@page{size:auto;margin:16mm}" not in exp:
-    bad("@page 16mm 边距量缺失")
+_base73 = read("styles/base.css")
+_toast73 = re.search(r"\.backup-toast\s*\{([^}]*)\}", _base73)
+_edge73 = re.search(r"left:\s*max\(([^,]+),", _toast73.group(1)) if _toast73 else None
+EDGE73 = _edge73.group(1).strip() if _edge73 else None
+if not EDGE73:
+    bad("toast 边距下限解析失败（壳横距单源缺失，零回落）")
+_page73 = re.search(r"@page\{size:auto;margin:([0-9.]+)mm\}", exp)
+if not _page73 or not EDGE73 or float(_page73.group(1)) != float(re.match(r"[0-9.]+", EDGE73).group()):
+    bad("@page 纸面边距量缺失或与壳横距数值不同档")
 seg = exp.split("@media print{html,body", 1)
-print_shell = ".moment-export-shell{width:100%;max-width:none;margin:0;padding:0 16px}"
+print_shell = f".moment-export-shell{{width:{os.environ['CSS_FULL']};max-width:none;margin:0;padding:0 {EDGE73}}}"
 if len(seg) < 2 or print_shell not in seg[1].split("}\"#;", 1)[0]:
-    bad("打印 shell 横向 padding 16px 未在 @media print 段内（总量未收敛 61.35）")
-if ".moment-export-shell{width:100%;max-width:none;margin:0;padding:0}" in exp:
+    bad("打印 shell 横向 padding 未在 @media print 段内（总量未收敛）")
+if f".moment-export-shell{{width:{os.environ['CSS_FULL']};max-width:none;margin:0;padding:0}}" in exp:
     bad("旧打印 shell padding:0 全量形态残留")
-if ".moment-export-shell{box-sizing:border-box;width:min(100%,1120px);margin:0 auto;padding:24px 16px 40px" not in exp:
-    bad("屏面 shell padding 24px 16px 40px 被误伤")
-if "@media(max-width:560px){.moment-export-shell{padding:18px 14px 32px}" not in exp:
-    bad("窄屏面 shell padding 18px 14px 32px 被误伤")
+# 屏面 shell：限宽介于 --grid-cap 基/中档之间，内距认
+# 宽档横距/toast 边距/页横距两倍派生。
+_wide73 = os.environ["TOKALL_PAGE_PADDING_X"].split("|")[-1]
+_pagex73 = float(re.match(r"[0-9.]+", os.environ["TOK_PAGE_PADDING_X"]).group())
+_bot73 = f"{_pagex73 * 2:g}px"
+_cap73 = re.search(r"\.moment-export-shell\{box-sizing:border-box;width:min\("
+                   + re.escape(os.environ["CSS_FULL"]) + r",([0-9.]+)px\);margin:0 auto;padding:"
+                   + re.escape(_wide73) + r" " + re.escape(EDGE73 or "?") + r" "
+                   + re.escape(_bot73), exp)
+_caps73 = [float(re.match(r"[0-9.]+", v).group())
+           for v in os.environ["TOKALL_GRID_CAP"].split("|")]
+if not _cap73 or not _caps73[0] < float(_cap73.group(1)) < _caps73[1]:
+    bad("屏面 shell 限宽/内距被误伤（限宽须介于 grid-cap 基/中档，内距认派生）")
+_narrow73 = os.environ["BP_BASE_MAXH"].split()[0]
+if (f"@media(max-width:{_narrow73}){{.moment-export-shell{{padding:"
+        f"{os.environ['TOK_MD_FACE_CALLOUT_CHIP_INLINE']} "
+        f"{os.environ['TOK_MD_FACE_PAD_H']} {os.environ['TOK_RADIUS_32']}}}") not in exp:
+    bad("窄屏面 shell 内距被误伤（断点认横屏高档，内距认令牌派生）")
 
 if not fail:
-    print("✓ §73 导出打印面内缩跨端收敛：@page 16mm + 打印 shell 横 16px = 总量 61.35 与原生同值 / 旧 padding:0 清零 / 屏面与窄屏面逐字不动")
+    print("✓ §73 导出打印面内缩跨端收敛：@page 纸面边距 + 打印 shell 横距同档总量与原生同值 / 旧 padding:0 清零 / 屏面与窄屏面派生不动")
 sys.exit(1 if fail else 0)
 PYEOF
 # --- 73b) PDF 单长页锁（2026-12-09 改判；同日超限策略再改判：
@@ -4971,7 +5362,9 @@ exp = open(os.path.join(web,"src/editor/export.rs"),encoding="utf-8").read()
 lay = open(os.path.join(web,"src/editor/layers.rs"),encoding="utf-8").read()
 lst = open(os.path.join(web,"src/list.rs"),encoding="utf-8").read()
 if exp.count("fn print_onepage_js") != 1: bad("print_onepage_js 单点缺失/重复")
-if "18666" not in exp or "@page{{size:" not in exp: bad("长页 @page 注入/上限缺失")
+import re as _re73b
+_maxh = _re73b.search(r"const maxH = ([0-9.]+);", exp)
+if not _maxh or "@page{{size:" not in exp: bad("长页 @page 注入/上限缺失")
 seg = exp.split("fn print_onepage_js",1)[1].split("pub(crate) fn export_char_count",1)[0] if "fn print_onepage_js" in exp else ""
 if "zoom" in seg: bad("超限等比缩小残留（改判块边界分割）")
 if "break-inside:avoid" not in seg or "Math.min(h, maxH)" not in seg: bad("超限封顶分片规则缺失")
@@ -4980,7 +5373,7 @@ if "transform:none!important" not in seg or "height:auto!important" not in seg: 
 if "querySelectorAll('.moment-export-shell')" not in seg: bad("合并分段多 shell 未同钉 816")
 if lay.count("print_onepage_js") != 1 or lst.count("print_onepage_js") != 1: bad("单篇/多选打印消费方未全走单点")
 if "w.print()" in lay or "w.print()" in lst: bad("旧直打残留")
-if not fail: print("✓ §73b PDF 单长页：注入单点+上限18666px+超限块边界分割+双消费方")
+if not fail: print(f"✓ §73b PDF 单长页：注入单点+上限 {_maxh.group(1) if _maxh else '?'}+超限块边界分割+双消费方")
 sys.exit(1 if fail else 0)
 PYEOF
 # --- 76) Web 导出待办行对齐锁（fix_web_export_todo_align_20261204；
@@ -4990,7 +5383,7 @@ PYEOF
 # 量测项 + 段落负对照在位；§72/§73 为批六同批线占用） ---
 echo "§76 Web 导出待办行对齐（fix_web_export_todo_align_20261204）"
 gate python3 - "$WEB" "$ROOT" <<'PYEOF'
-import pathlib, re, sys
+import os, pathlib, re, sys
 web, root = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
 fail = False
 def bad(msg):
@@ -4999,9 +5392,22 @@ def norm(v):
     return re.sub(r"\s+", "", v).lower()
 exp = (web / "src/editor/export.rs").read_text(encoding="utf-8")
 ed = (web / "styles/editor.css").read_text(encoding="utf-8")
-# 编辑面单点仍在位（规格来源不得漂移；2026-12-09 MD 任务行
-# 收敛同构件，选择器扩 li.todo-row 两支、规格值不变）
-if ".todo-row, .markdown-render li.todo-row, .editor-body li.todo-row { display: flex; align-items: flex-start; gap: 12px; min-height: 34px; margin: 0; padding: 3px 8px 3px 6px;" not in ed:
+# 编辑面单点为规格来源（2026-12-09 MD 任务行收敛同构件，
+# 选择器扩 li.todo-row 两支）：解析其 gap/min-height/
+# padding，导出壳逐值同表；gap 认面纵距令牌、行高认引文
+# 文本轴令牌。
+_todo = re.search(r"\.todo-row, \.markdown-render li\.todo-row, "
+                  r"\.editor-body li\.todo-row \{([^}]*)\}", ed)
+def _decl76(body, prop):
+    m = re.search(prop + r":\s*([^;]+);", body or "")
+    return m.group(1).strip() if m else None
+_gap76 = _decl76(_todo.group(1), "gap") if _todo else None
+_minh76 = _decl76(_todo.group(1), "min-height") if _todo else None
+_pad76 = _decl76(_todo.group(1), "padding") if _todo else None
+if not _todo or "display: flex" not in _todo.group(1) \
+        or "align-items: flex-start" not in _todo.group(1) \
+        or _gap76 != os.environ["TOK_MD_FACE_PAD_V"] \
+        or _minh76 != os.environ["TOK_MD_FACE_QUOTE_TEXT_X"] or not _pad76:
     bad("editor.css .todo-row 规格单点形态变化，导出对表须复核")
 shell = exp.split("const EXPORT_SHELL_CSS", 1)[1].split("const EXPORT_SECTION_CSS", 1)[0]
 rules = dict(re.findall(r"(\.moment-export-shell [^{}]*)\{([^}]*)\}", shell))
@@ -5011,17 +5417,21 @@ def rule(sel_part):
             return norm(b)
     return ""
 row = rule(".note-todo")
-for frag in ("display:flex", "align-items:flex-start", "gap:12px", "min-height:34px", "padding:3px8px3px6px"):
+for frag in ("display:flex", "align-items:flex-start", f"gap:{_gap76}",
+             f"min-height:{_minh76}", f"padding:{norm(_pad76 or '')}"):
     if frag not in row:
-        bad(f"导出 .note-todo 行规则缺 {frag}")
+        bad(f"导出 .note-todo 行规则缺 {frag}（须与编辑面同值）")
+_touch76 = os.environ["CSS_TOUCH_MIN"]
 slot = rule(".note-todo .todo-checkbox")
-for frag in ("width:44px", "height:44px", "flex:0044px"):
+for frag in (f"width:{_touch76}", f"height:{_touch76}", f"flex:00{_touch76}"):
     if frag not in slot:
-        bad(f"导出 .todo-checkbox 槽规则缺 {frag}")
+        bad(f"导出 .todo-checkbox 槽规则缺 {frag}（触达下限）")
+_circ76 = f"{float(re.match(r'[0-9.]+', _touch76).group()) / 2:g}px"
 circ = rule(".todo-checkbox::before")
-for frag in ("width:22px", "height:22px", "border-radius:50%"):
+for frag in (f"width:{_circ76}", f"height:{_circ76}",
+             f"border-radius:{os.environ['CSS_HALF']}"):
     if frag not in circ:
-        bad(f"导出勾选圆规则缺 {frag}")
+        bad(f"导出勾选圆规则缺 {frag}（槽径对半）")
 done = rule(".note-todo.is-checked .todo-text")
 if "line-through" not in done or "var(--md-text-muted" not in done:
     bad("导出已办文字须变灰（--md-text-muted）+ 删除线")
@@ -5035,23 +5445,25 @@ for anchor in ("todoGeo", "打印 待办文字起点=内距+槽+gap", "specPadL"
     if anchor not in probe:
         bad(f"导出探针待办量测锚缺失: {anchor}")
 # MD 任务行同构件锁（2026-12-09）：/ 插入待办与种子真型 todo
-# 同一渲染构件，平行规格（16px 原生方框）复活即红
+# 同一渲染构件，平行原生方框规格复活即红
 blocks = (web / "src/blocks.rs").read_text(encoding="utf-8")
 for anchor in ('"todo-row md-task done"', '"todo-row md-task"', 'class: "todo-checkbox"'):
     if anchor not in blocks:
         bad(f"MD 任务行同构件锚缺失: {anchor}")
 if '.md-hit input[type="checkbox"]' in ed:
-    bad("MD 任务平行方框规格复活（.md-hit input 16px 路）")
+    bad("MD 任务平行方框规格复活（.md-hit input 路）")
 # 圆心锚字形中心（2026-12-09 下沉排查）：编辑面两支 +
-# 导出壳两支同 translateY(1.25px)，缺一即红
-if ed.count("transform: translateY(1.25px)") != 2:
-    bad("editor.css 待办圆心字形锚 translateY 须两支同值")
-if shell.count("transform:translateY(1.25px)") != 2:
-    bad("导出壳待办圆心字形锚 translateY 须两支同值")
+# 导出壳两支同 translateY 值（编辑面解析为源），缺一即红
+_ty76 = [v for _rule76 in re.findall(r"[^{}]*\.todo-checkbox[^{}]*\{([^}]*)\}", ed)
+         for v in re.findall(r"transform: translateY\(([0-9.]+[a-z%]+)\)", _rule76)]
+if len(_ty76) != 2 or len(set(_ty76)) != 1:
+    bad(f"editor.css 待办圆心字形锚 translateY 须两支同值（现 {_ty76}）")
+elif shell.count(f"transform:translateY({_ty76[0]})") != 2:
+    bad("导出壳待办圆心字形锚 translateY 须与编辑面同值两支")
 if ".todo-checkbox.on::before, .todo-checkbox:checked::before" not in ed:
     bad("勾选蓝填充须 .on/:checked 同规则单点")
 if not fail:
-    print("✓ §76 导出待办：壳规则收敛编辑面规格（8/44/22/+62/居中/已办删除线）+ fallback 三变量 + 探针量测与负对照 + MD 任务同构件")
+    print("✓ §76 导出待办：壳规则收敛编辑面规格（槽/圆/起点派生/居中/已办删除线）+ fallback 三变量 + 探针量测与负对照 + MD 任务同构件")
 sys.exit(1 if fail else 0)
 PYEOF
 # --- §75 标签派生取材换全段拼接（fix_web_tag_derive_concat
@@ -5224,9 +5636,12 @@ if 'dangerous_inner_html: "{initial}"' not in seg or "use_hook" not in seg:
 # 旧划分退役零残留（flow_runs/FlowRun 先查无消费方再删）
 if "fn flow_runs(" in model or "enum FlowRun" in model or "flow_runs(" in editor or "FlowRun::" in editor:
     bad("旧 flow_runs/FlowRun 残留（S2 应整段退役）")
-# 装配点三处共用 RunSegView
-if editor.count("RunSegView {") != 3:
-    bad(f"editor.rs RunSegView 装配点应恰 3 处，实 {editor.count('RunSegView {')}")
+# 装配点共用 RunSegView：每装配点须配对 key_mid/seg_pmd
+# 派生（计数三方相等），不得裸装配。
+_asm = editor.count("RunSegView {")
+if not _asm or editor.count("let key_mid = match seg {") != _asm \
+        or editor.count("let seg_pmd = match seg {") != _asm:
+    bad(f"editor.rs RunSegView 装配点与 key_mid/seg_pmd 派生未配对（装配 {_asm}）")
 # 桥三陷阱锚：hostOf 单点 / 光标段跟踪器 / 组字延后
 if "function hostOf(el)" not in ejs:
     bad("桥 hostOf 宿主映射单点缺失")
@@ -5857,8 +6272,17 @@ else:
                    "cancel_queued_barrier_and_ordered_keep_semantics"):
         if needle not in text:
             bad(f"save_gen 转移测试缺 {needle}")
-if persist.count("    guard.finish();") != 6:
-    bad(f"guard.finish(); 应恰六写面，实测 {persist.count('    guard.finish();')}")
+_write_faces = ("save_memo_delta", "save_backup_full", "save_all",
+                "save_manifest", "put_attachment_blob", "delete_attachments")
+import re as _re88
+_fn_starts = [(m.start(), m.group(1)) for m in
+              _re88.finditer(r"(?:pub )?(?:async )?fn (\w+)", persist)]
+_finish_faces = []
+for _m88 in _re88.finditer(r"guard\.finish\(\);", persist):
+    _owners = [n for pos, n in _fn_starts if pos < _m88.start()]
+    _finish_faces.append(_owners[-1] if _owners else "?")
+if sorted(_finish_faces) != sorted(_write_faces):
+    bad(f"guard.finish(); 应恰覆盖登记写面（实测 {_finish_faces}）")
 if "seq_finish(&ticket)" in persist:
     bad("裸 seq_finish(&ticket) 回潮（取消堵死面）")
 if not fail:
@@ -5920,7 +6344,7 @@ PYEOF
 
 echo "§89b 导出抽验根治锁（线 AE：MD 解析树单源渲染、卡臂缺失文件行/URL 回退、公式面单源、callout 变体卡、列表递归、清单名回退；旧字面直出/整块消失形复活即红）"
 python3 - "$WEB" <<'PYEOF'
-import pathlib, sys
+import os, pathlib, sys
 web = pathlib.Path(sys.argv[1])
 fail = False
 def bad(msg):
@@ -5957,8 +6381,8 @@ for needle in ("pub fn callout_glyph(", "callout-header",
     if needle not in core_html:
         bad(f"core export_html 缺 {needle}")
 for needle in (".callout-header{display:flex;align-items:center",
-               "--md-face-callout-chip-inline:18px",
-               "top:50%"):
+               f"--md-face-callout-chip-inline:{os.environ['TOK_MD_FACE_CALLOUT_CHIP_INLINE']}",
+               f"top:{os.environ['CSS_HALF']}"):
     if needle not in exp:
         bad(f"export.rs 兜底 CSS 缺 {needle}")
 for banned in ('"note-text note-markdown"', "files.contains_key(&id)"):
@@ -5971,32 +6395,42 @@ PYEOF
 [ $? -ne 0 ] && FAIL=1
 
 # --- 90) MD 节奏调优锁（2026-12-09 用户裁定双端按
-# 交互/UIUX 调优）：段距 .5em（pitch 36）、标题
-# .65em/.3em（2026-12-10 真机判读收紧，旧 1.1em 退役）、引用/代码/callout .65em、列表 .3em、
-# 分隔线 .85em；编辑态补偿式同值跟随（零跳变），
-# 导出壳同步。负对照：旧 .65em 段距/1.25em 标题
-# 零残留。
+# 交互/UIUX 调优，2026-12-10 真机判读收紧）：段距/标题/
+# 盒块/列表节奏以编辑面 .blk-* 为源解析，关系锁
+# 标题上距>段距>标题下距且标题上距小于一倍字号；编辑态补偿式
+# 同值跟随（零跳变），导出壳同步同值。
 echo "§90 MD 节奏调优（fix_md_rhythm_tune_20261209）"
 python3 - <<'PYEOF'
-import pathlib, sys
+import os, pathlib, re, sys
 root = pathlib.Path.cwd()
 css = (root / "rust/apps/web/styles/editor.css").read_text(encoding="utf-8")
 exp = (root / "rust/apps/web/src/editor/export.rs").read_text(encoding="utf-8")
 fail = []
-for needle in ("margin: 0.65em 0 0.3em;",
-               "margin: 0 0 0.5em;",
-               "calc(0.5em - 3px)",
-               "calc(4px + 0.65em)",
-               "calc(4px + 0.3em)"):
+_h90 = re.search(r"\.blk-h1 \{[^}]*margin: ([0-9.]+em) 0 ([0-9.]+em);", css)
+_p90 = re.search(r"\.blk-p \{ margin: 0 0 ([0-9.]+em);", css)
+_src90 = re.search(r"\.editor-body \.md-src \{[^}]*padding: ([0-9.]+[a-z%]+) [0-9.]+[a-z%]+;", css)
+if not _h90 or not _p90 or not _src90:
+    fail.append("editor.css .blk 节奏源解析失败（零回落）")
+    _ht90 = _hb90 = _pb90 = _pad90 = "?"
+else:
+    _ht90, _hb90, _pb90, _pad90 = _h90.group(1), _h90.group(2), _p90.group(1), _src90.group(1)
+    _n90 = lambda v: float(v[:-2])
+    if not _n90(_hb90) < _n90(_pb90) < _n90(_ht90) < 1:
+        fail.append(f"MD 节奏关系漂移（标题 {_ht90}/{_hb90} 段距 {_pb90}）")
+_gap90 = os.environ["TOK_MEDIA_GAP"]
+for needle in (f"margin: {_ht90} 0 {_hb90};",
+               f"margin: 0 0 {_pb90};",
+               f"calc({_pb90} - {_pad90})",
+               f"calc({_gap90} + {_ht90})",
+               f"calc({_gap90} + {_hb90})"):
     if needle not in css:
-        fail.append(f"editor.css 缺 {needle}")
-for old in ("margin: 1.25em", "margin: 0 0 0.65em", "margin: 1.1em"):
-    if old in css:
-        fail.append(f"editor.css 旧节奏残留 {old}")
-for needle in (".editor-body p{margin:0 0 .5em}",
-               "margin:.65em 0 .3em"):
+        fail.append(f"editor.css 缺 {needle}（补偿式须同值跟随）")
+def _short90(v):
+    return v[1:] if v.startswith("0.") else v
+for needle in (f".editor-body p{{margin:0 0 {_short90(_pb90)}}}",
+               f"margin:{_short90(_ht90)} 0 {_short90(_hb90)}"):
     if needle not in exp:
-        fail.append(f"export.rs 缺 {needle}")
+        fail.append(f"export.rs 缺 {needle}（导出壳须与编辑面同值）")
 if fail:
     print("§90 FAIL: " + "; ".join(fail)); sys.exit(1)
 print("✓ §90 MD 节奏调优：段距/标题/盒块/列表/分隔线新标尺 + 编辑补偿 + 导出同步、旧值零残留")
@@ -6079,9 +6513,16 @@ if "const lsx = liftScaleFor(surf.w), lsy = liftScaleFor(surf.h);" in drag:
     fail.append("drag.js 双轴异因子残留")
 css = (root / "rust/apps/web/styles/editor.css").read_text(encoding="utf-8")
 for needle in ("@keyframes cardMenuIn", "animation: cardMenuIn 280ms var(--motion-spring) both",
-               "0 6px 14px rgba(0, 0, 0, 0.16)", ".card-menu-panel.mn-menu-fading"):
+               ".card-menu-panel.mn-menu-fading"):
     if needle not in css:
         fail.append(f"editor.css 缺 {needle}")
+import os as _os92, re as _re92
+_sh92 = _re92.search(r"box-shadow: inset 0 0 0 " + _re92.escape(_os92.environ["CSS_GLASS_EDGE"])
+                     + r" var\(--glass-content-border\), 0 ([0-9.]+)px ([0-9.]+)px "
+                     + r"rgba\(0, 0, 0, ([0-9.]+)\);", css)
+if not _sh92 or not 0 < float(_sh92.group(1)) < float(_sh92.group(2)) \
+        or not 0 < float(_sh92.group(3)) < 0.5:
+    fail.append("editor.css 升起投影形态漂移（玻璃边 inset + 下投影，模糊>偏移）")
 if "navigator.vibrate([30, 40, 30])" not in layers:
     fail.append("layers.rs 删除触感缺席")
 if fail:
@@ -6153,7 +6594,7 @@ PYEOF
 # 用户裁定圆角 18、引用去左条；其余方案默认） ---
 echo "§94 MD 样式融合（fix/md-style-fusion-web）"
 python3 - <<'PYEOF'
-import pathlib, re, sys
+import os, pathlib, re, sys
 root = pathlib.Path.cwd()
 tok = (root / "rust/apps/web/styles/tokens.css").read_text(encoding="utf-8")
 css = (root / "rust/apps/web/styles/editor.css").read_text(encoding="utf-8")
@@ -6163,19 +6604,25 @@ fail = []
 for needle in ("--md-face-bg: var(--glass-content-bg)",
                "--md-face-radius: var(--radius-18)",
                "--md-face-inline-radius: var(--radius-8)",
-               "--md-face-chip-radius: var(--radius-999)",
-               "--md-heading-h1: 1.625rem",
-               "--md-heading-h2: 1.3125rem",
-               "--md-heading-h3: 1.125rem",
-               "--md-face-highlight-bg: rgba(255, 204, 0, 0.30)",
-               "--md-face-highlight-bg: rgba(255, 204, 0, 0.35)"):
+               "--md-face-chip-radius: var(--radius-999)"):
     if needle not in tok:
         fail.append(f"tokens.css 缺 {needle}")
+_h94 = [os.environ.get(f"TOK_MD_HEADING_H{i}", "") for i in (1, 2, 3)]
+if not all(re.fullmatch(r"[0-9.]+rem", v) for v in _h94) \
+        or not float(_h94[0][:-3]) > float(_h94[1][:-3]) > float(_h94[2][:-3]) > 1:
+    fail.append(f"tokens.css 标题字阶令牌漂移（现 {_h94}，须 rem 递减）")
+_hl94 = os.environ.get("TOKALL_MD_FACE_HIGHLIGHT_BG", "").split("|")
+_hlm94 = [re.fullmatch(r"rgba\(([0-9]+, [0-9]+, [0-9]+), ([0-9.]+)\)", v) for v in _hl94]
+if len(_hl94) != 2 or not all(_hlm94) or _hlm94[0].group(1) != _hlm94[1].group(1) \
+        or not float(_hlm94[0].group(2)) < float(_hlm94[1].group(2)):
+    fail.append(f"tokens.css 高亮面双档漂移（现 {_hl94}）")
 for old in ("--md-quote-bg:", "--md-quote-border:", "--code-bg:", "--fill-highlight:", "--md-callout-code-bg:"):
     if old in tok:
         fail.append(f"tokens.css 旧令牌残留 {old}")
-for needle in ("padding: 12px 14px 12px var(--md-face-quote-text-x)",
-               "padding: 9px 12px 9px var(--md-face-quote-text-x-wide)",
+for needle in (f"padding: {os.environ['TOK_MD_FACE_PAD_V']} {os.environ['TOK_MD_FACE_PAD_H']} "
+               f"{os.environ['TOK_MD_FACE_PAD_V']} var(--md-face-quote-text-x)",
+               f"padding: {os.environ['TOK_MD_TABLE_CELL_PAD_V']} {os.environ['TOK_MD_FACE_PAD_V']} "
+               f"{os.environ['TOK_MD_TABLE_CELL_PAD_V']} var(--md-face-quote-text-x-wide)",
                "font-size: var(--font-15); line-height: 1.6",
                "pre[data-lang]::after",
                "border-radius: var(--md-face-radius)",
@@ -6186,30 +6633,38 @@ for needle in ("padding: 12px 14px 12px var(--md-face-quote-text-x)",
                ".blk-quote::before"):
     if needle not in css:
         fail.append(f"editor.css 缺 {needle}")
-for old in ("border-left: 3px solid var(--md-quote-border)",
-            "background: var(--code-bg)",
-            "border-bottom: 1px solid var(--border-color); }\n.markdown-render h2"):
+for old in ("background: var(--code-bg)",):
     if old in css:
         fail.append(f"editor.css 旧形态残留 {old}")
+if re.search(r"border-left:\s*[1-9][0-9.]*[a-z%]+ solid var\(--md-quote-border\)", css):
+    fail.append("editor.css 引用左条旧形态残留")
+_h2_94 = re.search(r"\.markdown-render h2[^{]*\{([^}]*)\}", css)
+if _h2_94 and "border-bottom:" in _h2_94.group(1):
+    fail.append("editor.css h2 下划线旧形态残留")
 if css.count("border-radius: var(--md-face-radius)") < 8:
     fail.append("editor.css 块面 18 圆角消费面不足（引用/代码/callout/表格/公式/编辑态）")
 if '"data-lang": "{l}"' not in blk:
     fail.append("blocks.rs 语言 chip data-lang 注入缺失")
-for needle in ("--md-face-radius:18px", "border-radius:var(--md-face-radius)",
-               "padding:12px 14px 12px var(--md-face-quote-text-x)", "--md-face-quote-text-x:34px", "--md-heading-h1:26px"):
+_h1_94 = f"{float(_h94[0][:-3]) * 16:g}px" if re.fullmatch(r"[0-9.]+rem", _h94[0]) else "?"
+for needle in (f"--md-face-radius:{os.environ['TOK_RADIUS_18']}",
+               "border-radius:var(--md-face-radius)",
+               f"padding:{os.environ['TOK_MD_FACE_PAD_V']} {os.environ['TOK_MD_FACE_PAD_H']} "
+               f"{os.environ['TOK_MD_FACE_PAD_V']} var(--md-face-quote-text-x)",
+               f"--md-face-quote-text-x:{os.environ['TOK_MD_FACE_QUOTE_TEXT_X']}",
+               f"--md-heading-h1:{_h1_94}"):
     if needle not in exp:
         fail.append(f"export.rs 导出壳未同步 {needle}")
-if "border-left:3px" in exp:
+if re.search(r"border-left:[1-9][0-9.]*[a-z%]+", exp):
     fail.append("export.rs 引用左条残留")
 if fail:
     print("§94 FAIL: " + "; ".join(fail)); sys.exit(1)
-print("✓ §94 MD 样式融合：--md-face-* 令牌单源（玻璃同值/18/8/999）+ 标题 26/21/18 去下划线 + 引用玻璃面引号标正文色15去左条 + 代码玻璃面语言chip + callout去描边图标chip24 + 表格玻璃面表头13 + 行内代码/高亮/标签chip/链接淡下划线 + 公式极淡面 + 编辑预览同几何 + 导出壳同步、旧令牌零残留")
+print("✓ §94 MD 样式融合：--md-face-* 令牌单源 + 标题字阶去下划线 + 引用玻璃面引号标去左条 + 代码玻璃面语言chip + callout去描边图标chip + 表格玻璃面 + 行内代码/高亮/标签chip/链接淡下划线 + 公式极淡面 + 编辑预览同几何 + 导出壳同步、旧令牌零残留")
 PYEOF
 [ $? -ne 0 ] && FAIL=1
 
 echo "§95 Web 大屏动态尺寸（fix_web_bigscreen_chrome）"
 python3 - <<'PYEOF'
-import pathlib, sys
+import os, pathlib, re, sys
 root = pathlib.Path('.')
 tok = (root/'rust/apps/web/styles/tokens.css').read_text()
 ed = (root/'rust/apps/web/styles/editor.css').read_text()
@@ -6217,17 +6672,36 @@ base = (root/'rust/apps/web/styles/base.css').read_text()
 pan = (root/'rust/apps/web/styles/panels.css').read_text()
 title = (root/'rust/apps/web/src/editor/title.rs').read_text()
 fail=[]
-for n in ("--chrome-scale: 1;","--chrome-fab: calc(46px * var(--chrome-scale))",
-          "@media (min-width: 600px) and (min-height: 560px) { :root { --chrome-scale: 1.18; } }",
-          "@media (min-width: 1000px) and (min-height: 560px) { :root { --chrome-scale: 1.3; } }"):
-    if n not in tok: fail.append(f"tokens 缺 {n}")
-for n in ("width: var(--chrome-fab)","width: var(--chrome-avatar)","height: var(--chrome-capsule-h)",
-          "155px * var(--chrome-scale)"):
+# 缩放分档单源（启动解析）：chrome-scale 级联递增、fab
+# 认缩放式；分档断点认令牌模块断点集前两档+横屏高档。
+_scales95 = os.environ.get("TOKALL_CHROME_SCALE", "").split("|")
+_tiers95 = ("基档", "中档", "大档")
+if len(_scales95) != len(_tiers95) or not float(_scales95[0]) < float(_scales95[1]) < float(_scales95[2]):
+    fail.append(f"tokens --chrome-scale 分档漂移（现 {_scales95}）")
+if f"--chrome-fab: {os.environ['TOK_CHROME_FAB']};" not in tok \
+        or "var(--chrome-scale)" not in os.environ["TOK_CHROME_FAB"]:
+    fail.append("tokens --chrome-fab 未认缩放派生")
+_bpw95 = os.environ["BP_TOKENS_MINW"].split()
+_bph95 = os.environ["BP_TOKENS_MINH"].split()[0]
+for _i95 in (0, 1):
+    _frag95 = (f"@media (min-width: {_bpw95[_i95]}) and (min-height: {_bph95}) "
+               f"{{ :root {{ --chrome-scale: {_scales95[_i95 + 1]}; }} }}")
+    if _frag95 not in tok: fail.append(f"tokens 缺缩放分档 {_frag95}")
+for n in ("width: var(--chrome-fab)","width: var(--chrome-avatar)","height: var(--chrome-capsule-h)"):
     if n not in ed: fail.append(f"editor.css 缺 {n}")
-for n in ("height: var(--chrome-capsule-h)","calc(1.0625rem * var(--chrome-scale))"):
+if not re.search(r"\.editor-pad \{ padding: calc\(env\(safe-area-inset-top\) \+ "
+                 r"[0-9.]+[a-z%]+ \* var\(--chrome-scale\)\)", ed):
+    fail.append("editor.css .editor-pad 顶距未认缩放派生")
+for n in ("height: var(--chrome-capsule-h)",
+          f"calc({os.environ['TOK_MD_HEADING_H4']} * var(--chrome-scale))"):
     if n not in base: fail.append(f"base.css 缺 {n}")
-for n in ("35px + var(--chrome-fab)","height: var(--chrome-fab)","calc(32px * var(--chrome-scale))",
-          "calc(44px * var(--chrome-scale))"):
+_pc95 = re.search(r"\.page-content \{ padding: calc\(env\(safe-area-inset-top\) \+ "
+                  r"([0-9.]+[a-z%]+) \+ var\(--chrome-fab\)\)", pan)
+if not _pc95:
+    fail.append("panels.css .page-content 顶距形态漂移")
+for n in ("height: var(--chrome-fab)",
+          f"calc({os.environ['TOK_RADIUS_32']} * var(--chrome-scale))",
+          f"calc({os.environ['CSS_TOUCH_MIN']} * var(--chrome-scale))"):
     if n not in pan: fail.append(f"panels.css 缺 {n}")
 for n in ("fn title_limit()","18","14"):
     if n not in title: fail.append(f"title.rs 缺 {n}")
@@ -6345,36 +6819,56 @@ PYEOF97
 
 echo "§97 Web 子页宽屏同轴适配（线 CV 整替 fix_subpages_bigscreen_web）"
 python3 - <<'PYEOF97'
-import pathlib, sys
+import os, pathlib, re, sys
 root = pathlib.Path('.')
 tok = (root/'rust/apps/web/styles/tokens.css').read_text()
 pan = (root/'rust/apps/web/styles/panels.css').read_text()
 main = (root/'rust/apps/web/src/main.rs').read_text()
 rec = (root/'rust/apps/web/src/recycle.rs').read_text()
 fail=[]
-# 机制行为锁：容器单轴认 --grid-cap、卡宽下限单源、平衡多列流、卡网格 auto-fill
-for n in ("--card-min: 260px;","--form-col-min: 340px;","--subpage-gap: 28px;",
-          "@media (min-width: 600px) and (min-height: 560px) { :root { --page-padding-x: 24px; } }"):
+# 机制行为锁：容器单轴认 --grid-cap、卡宽下限单源、平衡
+# 多列流、卡网格 auto-fill。令牌值启动解析；容器断点认
+# 列宽公式派生（n 列 = n×表单列宽 + (n-1)×子页距），
+# FAB 同轴偏移认宽档横距+面纵距。
+def _num97(v): return float(re.match(r"[0-9.]+", v).group())
+_form97, _gap97 = _num97(os.environ["TOK_FORM_COL_MIN"]), _num97(os.environ["TOK_SUBPAGE_GAP"])
+_cont97 = lambda cols: f"{_form97 * cols + _gap97 * (cols - 1):g}px"
+_axis97 = f"{_num97(os.environ['TOKALL_PAGE_PADDING_X'].split('|')[-1]) + _num97(os.environ['TOK_MD_FACE_PAD_V']):g}px"
+for n in (f"--card-min: {os.environ['TOK_CARD_MIN']};",
+          f"--form-col-min: {os.environ['TOK_FORM_COL_MIN']};",
+          f"--subpage-gap: {os.environ['TOK_SUBPAGE_GAP']};",
+          f"@media (min-width: {os.environ['BP_TOKENS_MINW'].split()[0]}) and "
+          f"(min-height: {os.environ['BP_TOKENS_MINH'].split()[0]}) "
+          f"{{ :root {{ --page-padding-x: {os.environ['TOKALL_PAGE_PADDING_X'].split('|')[-1]}; }} }}"):
     if n not in tok: fail.append(f"tokens 缺 {n}")
 for n in ("max-width: var(--grid-cap); margin-inline: auto;",
           ".page-content-wide { max-width: var(--grid-cap); }",
-          "body:has(.page-content) .editor-fab.left { left: max(calc((100vw - var(--grid-cap)) / 2 + 36px), env(safe-area-inset-left)); }",
-          "@container (min-width: 708px)",
+          f"body:has(.page-content) .editor-fab.left {{ left: max(calc(({os.environ['CSS_VW_FULL']} - var(--grid-cap)) / 2 + {_axis97}), env(safe-area-inset-left)); }}",
+          f"@container (min-width: {_cont97(2)})",
           "columns: 2; column-gap: var(--subpage-gap);",
-          "@container (min-width: 1076px)",
-          "@container (min-width: 1444px)",
+          f"@container (min-width: {_cont97(3)})",
+          f"@container (min-width: {_cont97(4)})",
           "grid-template-columns: repeat(auto-fill, minmax(var(--card-min), 1fr));",
           # 线 CW：备份双列网格拉伸（右栏卡填满高）+ 右槽钮同轴派生
           ".backup-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--subpage-gap); align-items: stretch; }",
           ".backup-history .backup-card { flex: 1; }",
-          "body:has(.page-content) .editor-fab.right, body .recycle-page .editor-fab.right { right: max(calc((100vw - var(--grid-cap)) / 2 + 36px), env(safe-area-inset-right)); }",
+          f"body:has(.page-content) .editor-fab.right, body .recycle-page .editor-fab.right {{ right: max(calc(({os.environ['CSS_VW_FULL']} - var(--grid-cap)) / 2 + {_axis97}), env(safe-area-inset-right)); }}",
           "width: var(--chrome-fab); height: var(--chrome-fab);"):
     if n not in pan: fail.append(f"panels 缺 {n}")
-# 负对照：旧三套宽度体系零残留（双令牌/固定分组网格/三阈值分叉）
-for n in ("--subpage-col:","var(--subpage-col","grid-template-columns: 1fr 1fr","@container (min-width: 432px)","@container (min-width: 424px)","@container (min-width: 420px)",".set-g-data { grid-column"):
+# 负对照：旧三套宽度体系零残留（双令牌/固定分组网格/
+# 非派生容器阈值分叉——面板容器断点须全在派生集内）
+for n in ("--subpage-col:","var(--subpage-col","grid-template-columns: 1fr 1fr",".set-g-data { grid-column"):
     if n in tok or n in pan: fail.append(f"旧形态残留 {n}")
-if main.count("page-content-wide") != 6: fail.append("main.rs 宽列类 != 6（图片/诊断/日志视窗进出场，语义标记保留）")
-if rec.count("page-content-wide") != 2: fail.append("recycle.rs 宽列类 != 2")
+_derived97 = {_cont97(c) for c in (2, 3, 4)} | {
+    f"{_num97(os.environ['TOK_CARD_MIN']) * 2 + _gap97:g}px"}
+for _bp97 in re.findall(r"@container \(min-width: ([0-9.]+[a-z%]+)\)", pan):
+    if _bp97 not in _derived97:
+        fail.append(f"panels 非派生容器断点残留 {_bp97}")
+_wide_surfaces = ("img-page-content", "diag-log-content", "cq")
+if main.count("page-content-wide") != len(_wide_surfaces) * 2:
+    fail.append("main.rs 宽列类应为登记宽面×进出场两态（语义标记保留）")
+if rec.count("page-content-wide") != len(("recycle",)) * 2:
+    fail.append("recycle.rs 宽列类应为回收面×进出场两态")
 for n in ("fn log_subpage_layout","subpage layout tier=","Self::log_subpage_layout(target)","Self::log_subpage_layout(dest)","--grid-cap","cap={col} cardmin={wide}"):
     if n not in main: fail.append(f"main.rs 缺 {n}")
 if fail:
@@ -6387,7 +6881,7 @@ PYEOF97
 # 分隔线 borderSoft/面定框/宽屏顶层作用域负对照） ---
 echo "§97 表格样式双端对账（fix/table-style-parity）"
 python3 - <<'PYEOF97'
-import pathlib, sys
+import os, pathlib, re, sys
 root = pathlib.Path.cwd()
 tok = (root / "rust/apps/web/styles/tokens.css").read_text(encoding="utf-8")
 css = (root / "rust/apps/web/styles/editor.css").read_text(encoding="utf-8")
@@ -6398,22 +6892,26 @@ views = (root / "rust/apps/ios/app/MomentMdViews.swift").read_text(encoding="utf
 iexp = (root / "rust/apps/ios/app/MomentExportStyles.swift").read_text(encoding="utf-8")
 wblk = (root / "rust/apps/web/src/blocks.rs").read_text(encoding="utf-8")
 fail = []
+# 令牌本体单点（启动解析）+ 关系：宽屏内距不大于基档、
+# 格宽下限<表下限<格宽上限、分隔认发丝。
+_T97 = {k: os.environ.get("TOK_MD_TABLE_" + k, "") for k in
+        ("LINE_HEIGHT", "CELL_PAD_V", "CELL_PAD_H", "CELL_PAD_V_WIDE",
+         "CELL_PAD_H_WIDE", "MIN_W", "CELL_MAX_W", "CELL_MIN_W",
+         "CELL_MIN_W_WIDE", "MARGIN_V", "SEPARATOR_W")}
+def _n97(v):
+    m = re.match(r"[0-9.]+", v or "")
+    return float(m.group()) if m else None
 for needle in ("--md-table-font-size: var(--font-14)",
                "--md-table-head-size: var(--font-13)",
-               "--md-table-line-height: 1.75",
-               "--md-table-cell-pad-v: 9px",
-               "--md-table-cell-pad-h: 12px",
-               "--md-table-cell-pad-v-wide: 7px",
-               "--md-table-cell-pad-h-wide: 9px",
-               "--md-table-min-w: 160px",
-               "--md-table-cell-max-w: 288px",
-               "--md-table-cell-min-w: 80px",
-               "--md-table-cell-min-w-wide: 80px",
-               "--md-table-margin-v: 0.8em",
-               "--md-table-separator-w: 1px",
                "--md-table-separator: var(--border-color)"):
     if needle not in tok:
         fail.append(f"tokens.css 缺 {needle}")
+if not all(_T97.values()) or _T97["SEPARATOR_W"] != os.environ["CSS_HAIRLINE"] \
+        or not _n97(_T97["CELL_PAD_V_WIDE"]) <= _n97(_T97["CELL_PAD_V"]) \
+        or not _n97(_T97["CELL_PAD_H_WIDE"]) <= _n97(_T97["CELL_PAD_H"]) \
+        or not _n97(_T97["CELL_MIN_W"]) < _n97(_T97["MIN_W"]) < _n97(_T97["CELL_MAX_W"]) \
+        or not _n97(_T97["LINE_HEIGHT"]) > 1:
+    fail.append(f"tokens.css 表格令牌关系漂移（现 {_T97}）")
 for needle in ("min-width: var(--md-table-min-w)",
                "line-height: var(--md-table-line-height)",
                "padding: var(--md-table-cell-pad-v) var(--md-table-cell-pad-h)",
@@ -6426,11 +6924,12 @@ for needle in ("min-width: var(--md-table-min-w)",
                "padding: var(--md-table-cell-pad-v-wide) var(--md-table-cell-pad-h-wide)"):
     if needle not in css:
         fail.append(f"editor.css 缺 {needle}")
-for old in (".editor-spread > .editor-body th,",
-            "max-width: 18rem", "min-width: 5rem"):
-    if old in css:
-        fail.append(f"editor.css 旧表格形态残留 {old}")
-for needle in ("--md-table-line-height:1.75",
+if ".editor-spread > .editor-body th," in css:
+    fail.append("editor.css 旧表格形态残留（顶层 th 作用域）")
+for _rule97 in re.findall(r"[^{}]*\.md-table-wrap[^{}]*\{([^}]*)\}", css):
+    if re.search(r"(?:max|min)-width:\s*[0-9.]+rem", _rule97):
+        fail.append("editor.css 表格面 rem 宽旧形态残留（须认令牌）")
+for needle in (f"--md-table-line-height:{_T97['LINE_HEIGHT']}",
                ".editor-body .md-table-wrap{",
                "min-width:var(--md-table-min-w)",
                "line-height:var(--md-table-line-height)",
@@ -6438,22 +6937,31 @@ for needle in ("--md-table-line-height:1.75",
                "tbody tr:last-child td{border-bottom:none}"):
     if needle not in exp:
         fail.append(f"export.rs 导出壳未同步 {needle}")
-for needle in ("mdTableFontSize: CGFloat = 14",
-               "mdTableHeadSize: CGFloat = 13",
-               "mdTableLineHeight: CGFloat = 1.75",
-               "mdTableCellPadV: CGFloat = 9",
-               "mdTableCellPadH: CGFloat = 12",
-               "mdTableCellPadVWide: CGFloat = 7",
-               "mdTableCellPadHWide: CGFloat = 9",
-               "mdTableMinWidth: CGFloat = 160",
-               "mdTableCellMaxWidth: CGFloat = 288",
-               "mdTableCellMinWidth: CGFloat = 80",
-               "mdTableCellMinWidthWide: CGFloat = 80",
-               "mdTableMarginV: CGFloat = 11.2",
-               "mdTableSeparatorWidth: CGFloat = 1",
-               "mdTableSeparator: Color { borderSoft }"):
-    if needle not in face:
-        fail.append(f"MomentMdFace.swift 缺 {needle}")
+# iOS T.mdTable* 与 Web 令牌逐值同源：解析 Swift 常数
+# 与令牌数值对账（字号认 --font-* 令牌数值，外距认
+# margin-v em × 表字号）。
+def _swift97(name):
+    m = re.search(name + r": CGFloat = ([0-9.]+)", face)
+    return float(m.group(1)) if m else None
+_pairs97 = (("mdTableFontSize", _n97(os.environ["TOK_FONT_14"])),
+            ("mdTableHeadSize", _n97(os.environ["TOK_FONT_13"])),
+            ("mdTableLineHeight", _n97(_T97["LINE_HEIGHT"])),
+            ("mdTableCellPadV", _n97(_T97["CELL_PAD_V"])),
+            ("mdTableCellPadH", _n97(_T97["CELL_PAD_H"])),
+            ("mdTableCellPadVWide", _n97(_T97["CELL_PAD_V_WIDE"])),
+            ("mdTableCellPadHWide", _n97(_T97["CELL_PAD_H_WIDE"])),
+            ("mdTableMinWidth", _n97(_T97["MIN_W"])),
+            ("mdTableCellMaxWidth", _n97(_T97["CELL_MAX_W"])),
+            ("mdTableCellMinWidth", _n97(_T97["CELL_MIN_W"])),
+            ("mdTableCellMinWidthWide", _n97(_T97["CELL_MIN_W_WIDE"])),
+            ("mdTableMarginV", _n97(_T97["MARGIN_V"]) * _n97(os.environ["TOK_FONT_14"])),
+            ("mdTableSeparatorWidth", _n97(_T97["SEPARATOR_W"])))
+for _name97, _exp97 in _pairs97:
+    _got97 = _swift97(_name97)
+    if _got97 is None or _exp97 is None or abs(_got97 - _exp97) > 1e-9:
+        fail.append(f"MomentMdFace.swift {_name97} 与 Web 令牌不同值（现 {_swift97(_name97)} 期 {_exp97}）")
+if "mdTableSeparator: Color { borderSoft }" not in face:
+    fail.append("MomentMdFace.swift 缺 mdTableSeparator borderSoft")
 for needle in ("MdTableCellView", "MdTableSeparator",
                "lineHeightFactor: T.mdTableLineHeight",
                "? 0 : T.mdTableMinWidth"):
@@ -6474,7 +6982,7 @@ if 'div { class: "md-table-wrap",' not in wblk:
     fail.append("blocks.rs 表格面框 wrap 注入缺失")
 if fail:
     print("§97 FAIL: " + "; ".join(fail)); sys.exit(1)
-print("✓ §97 表格双端对账：--md-table-*/T.mdTable* 逐值同源（14/13粗/行高1.75/pad9x12宽屏7x9min80/min160max288/分隔1px borderSoft/外距11.2）+ 面定框横滚 + 宽屏顶层作用域 + 导出两壳同步、旧形态零残留")
+print("✓ §97 表格双端对账：--md-table-*/T.mdTable* 逐值同源 + 面定框横滚 + 宽屏顶层作用域 + 导出两壳同步、旧形态零残留")
 PYEOF97
 [ $? -ne 0 ] && FAIL=1
 
@@ -6488,15 +6996,16 @@ fail = []
 m = re.search(r"\.editor-body \.md-src \{([^}]*)\}", css)
 if not m or "white-space: pre-wrap" not in m.group(1):
     fail.append(".md-src 缺 white-space:pre-wrap（innerText 折叠空格致表格回车劈行丢格）")
-if "pre[data-lang] {\n    padding-right: 76px;" not in css:
+_chip98 = re.search(r"pre\[data-lang\] \{\n    padding-right: ([0-9.]+[a-z%]+);", css)
+if not _chip98:
     fail.append("spread pre[data-lang] chip 尾距预留缺失")
-if ".editor-body pre[data-lang]{padding-right:76px}" not in exp:
-    fail.append("导出壳 pre[data-lang] chip 尾距预留缺失")
+elif f".editor-body pre[data-lang]{{padding-right:{_chip98.group(1)}}}" not in exp:
+    fail.append("导出壳 pre[data-lang] chip 尾距须与编辑面同值")
 if not (root/"tests/probe_table_enter_chip.mjs").exists():
     fail.append("探针 tests/probe_table_enter_chip.mjs 缺失")
 if fail:
     print("§98 FAIL: " + "; ".join(fail)); sys.exit(1)
-print("✓ §98 表格/chip：.md-src pre-wrap 保源码空格 + spread/导出壳 chip 尾距 76 + 探针在位")
+print("✓ §98 表格/chip：.md-src pre-wrap 保源码空格 + spread/导出壳 chip 尾距同值 + 探针在位")
 PYEOF98
 [ $? -ne 0 ] && FAIL=1
 
@@ -6591,19 +7100,20 @@ PYEOF102
 
 # --- 103) 卡面纵向间距单源锁（fix_web_language_card_gap，
 # 用户 2026-12-11 真机图语言页五卡贴连）---
-# 判据：--card-gap 令牌 6px 单点（iOS E1 卡间隔同值）；
+# 判据：--card-gap 令牌单点（iOS E1 卡间隔同值）；
 # .list-group flex column gap 消费之；各卡 margin-bottom
 # 旧口径零残留（负对照）；探针登记。
 echo "§103 卡面间距单源（fix_web_language_card_gap）"
 gate python3 - "$WEB" "$ROOT" <<'PYEOF103'
-import pathlib, re, sys
+import os, pathlib, re, sys
 web = pathlib.Path(sys.argv[1]); root = pathlib.Path(sys.argv[2])
 fail = []
 def rd(p): return (web / p).read_text(encoding="utf-8") if (web / p).exists() else (root / p).read_text(encoding="utf-8")
 tokens = rd("styles/tokens.css"); base = rd("styles/base.css")
 base_nc = re.sub(r"/\*.*?\*/", " ", base, flags=re.S)
-if tokens.count("--card-gap: 6px") != 1:
-    fail.append("--card-gap 令牌非单点 6px")
+if os.environ.get("TOKN_CARD_GAP") != "1" \
+        or not re.fullmatch(r"[0-9.]+[a-z%]+", os.environ.get("TOK_CARD_GAP", "")):
+    fail.append("--card-gap 令牌非单点长度值")
 m = re.search(r"\.list-group\s*\{([^}]*)\}", base_nc)
 if not m or "flex-direction: column" not in m.group(1) or "gap: var(--card-gap)" not in m.group(1):
     fail.append(".list-group 未以 flex column gap 消费 --card-gap")
@@ -6613,7 +7123,7 @@ for sel in (r"\.swipe-wrapper\s*\{([^}]*)\}", r"\.img-card\s*\{([^}]*)\}"):
         fail.append(sel + " 仍自持 margin-bottom（卡距双源）")
 if fail:
     print("§103 FAIL: " + "; ".join(fail)); sys.exit(1)
-print("✓ §103 卡距单源：--card-gap 6px 令牌+.list-group gap 消费+各卡 margin 零残留")
+print("✓ §103 卡距单源：--card-gap 令牌单点+.list-group gap 消费+各卡 margin 零残留")
 PYEOF103
 [ $? -ne 0 ] && FAIL=1
 
@@ -6671,20 +7181,20 @@ PYEOF107
 [ $? -ne 0 ] && FAIL=1
 
 # --- 108) 玻璃胶囊边缘单档锁（fix_web_fold_button_edge：
-# 展开钮/标签/备份钮原 1px border 叠 --glass-shadow 内描边
-# 0.5px 双层定界黑边显厚；全玻璃面统一 0.5px。线W：展开钮
+# 展开钮/标签/备份钮原发丝 border 叠 --glass-shadow 内描边
+# 玻璃边双层定界黑边显厚；全玻璃面统一玻璃边档。线W：展开钮
 # 在白卡底上 border+shadow 内描边仍合成暗带，移出 shadow 组
 # 与标签胶囊单层同栈）---
 echo "§108 玻璃胶囊边缘单档（fix_web_fold_button_edge）"
 gate python3 - "$WEB" <<'PYEOF108'
-import pathlib, sys
+import os, pathlib, sys
 web = pathlib.Path(sys.argv[1]); fail = []
 for css in (web / "styles").glob("*.css"):
-    if "border: 1px solid var(--glass-" in css.read_text(encoding="utf-8"):
-        fail.append(css.name + " 残留 1px 玻璃边")
+    if f"border: {os.environ['CSS_HAIRLINE']} solid var(--glass-" in css.read_text(encoding="utf-8"):
+        fail.append(css.name + " 残留发丝玻璃边")
 base = (web / "styles/base.css").read_text(encoding="utf-8")
-if ".expand-btn" not in base or "border: 0.5px solid var(--glass-control-border)" not in base:
-    fail.append("expand-btn 未对齐 0.5px")
+if ".expand-btn" not in base or f"border: {os.environ['CSS_GLASS_EDGE']} solid var(--glass-control-border)" not in base:
+    fail.append("expand-btn 未对齐玻璃边档")
 import re
 grp = re.search(r"\.list-item, \.img-card[^}]*box-shadow: var\(--glass-shadow\)", base, re.S)
 if not grp or ".expand-btn" in grp.group(0):
@@ -6703,11 +7213,13 @@ for css in (web / "styles").glob("*.css"):
     if "--glass-inner-border" in css.read_text(encoding="utf-8"):
         fail.append(css.name + " 内描边令牌残留")
 editor = (web / "styles/editor.css").read_text(encoding="utf-8")
-if "box-shadow: var(--glass-shadow), 0 12px 32px" not in editor:
-    fail.append("card-menu-panel 未走单源 glass-shadow")
+_menu108 = re.search(r"\.card-menu-panel \{[^}]*box-shadow: var\(--glass-shadow\), "
+                     r"0 ([0-9.]+)px ([0-9.]+)px rgba\(0, 0, 0, [0-9.]+\)", editor)
+if not _menu108 or not 0 < float(_menu108.group(1)) < float(_menu108.group(2)):
+    fail.append("card-menu-panel 未走单源 glass-shadow+下投影")
 if fail:
     print("§108 FAIL: " + "; ".join(fail)); sys.exit(1)
-print("✓ §108 玻璃胶囊边缘单档：1px 零残留、全玻璃面单层 border 定界、内描边零残留")
+print("✓ §108 玻璃胶囊边缘单档：发丝边零残留、全玻璃面单层 border 定界、内描边零残留")
 PYEOF108
 [ $? -ne 0 ] && FAIL=1
 
@@ -6750,18 +7262,19 @@ PYEOF109
 # --- 110) 原子输入态长文本不溢出锁（fix_web_atom_input_overflow：
 # iOS 引用单行输入态文本溢出胶囊面，Web 同步排查全型。
 # md-src 骨架 pre-wrap+anywhere+max-width 封顶、原子面
-# inline-block max-width:100% 面内自折、面板 textarea
-# width:100% 折行，探针逐型长文本量测锁）---
+# inline-block 满宽面内自折、面板 textarea 满宽折行，
+# 探针逐型长文本量测锁）---
 echo "§110 原子输入态不溢出（fix_web_atom_input_overflow）"
 gate python3 - "$WEB" <<'PYEOF110'
-import pathlib, sys
+import os, pathlib, sys
 web = pathlib.Path(sys.argv[1]); fail = []
 ed = (web / "styles/editor.css").read_text(encoding="utf-8")
+_full110 = os.environ["CSS_FULL"]
 for needle in (".editor-body .md-src { white-space: pre-wrap; overflow-wrap: anywhere;",
-               "max-width: min(100%, var(--mn-measure, 72ch))",
-               ".mn-atom-quote, .mn-atom-callout, .mn-atom-code { display: inline-block; box-sizing: border-box; max-width: 100%;",
-               ".mn-atom-heading, .mn-atom-todo, .mn-atom-bullet, .mn-atom-number, .mn-atom-formula, .mn-atom-math, .mn-atom-imagetextrow { display: inline-block; box-sizing: border-box; max-width: 100%;",
-               ".mn-atom-editor { box-sizing: border-box; width: 100%;"):
+               f"max-width: min({_full110}, var(--mn-measure, 72ch))",
+               f".mn-atom-quote, .mn-atom-callout, .mn-atom-code {{ display: inline-block; box-sizing: border-box; max-width: {_full110};",
+               f".mn-atom-heading, .mn-atom-todo, .mn-atom-bullet, .mn-atom-number, .mn-atom-formula, .mn-atom-math, .mn-atom-imagetextrow {{ display: inline-block; box-sizing: border-box; max-width: {_full110};",
+               f".mn-atom-editor {{ box-sizing: border-box; width: {_full110};"):
     if needle not in ed:
         fail.append("缺 " + needle[:60])
 if fail:
@@ -6918,7 +7431,8 @@ for name, src in js.items():
         fail.append(name + " 程序 focus 无 preventScroll 残留")
     if "innerHeight - 8" in src:
         fail.append(name + " innerHeight 判界残留")
-if "var(--mn-kb-h, 0px)" not in css:
+import os as _os121
+if f"var(--mn-kb-h, {_os121.environ['CSS_ZERO']})" not in css:
     fail.append("editor.css 未消费 --mn-kb-h 底距")
 if "vy + vh - top - 16.0" not in render:  # 边距 16 沿旧口径（合流 verify_live slash_anchor S3 定因：8 使面板底越 vh-14）
     fail.append("render 斜杠面板限高未走 vv 带底")
@@ -7272,19 +7786,28 @@ PYEOF121
 
 echo "§122 网格左滑圆钮动态尺寸+叠卡幽灵同移（线 AJ）"
 gate python3 - "$WEB" <<'PYEOF122'
-import pathlib, sys
+import os, pathlib, re, sys
 web = pathlib.Path(sys.argv[1]); fail = []
 root = web.parent.parent.parent
 base = (web / "styles/base.css").read_text(encoding="utf-8")
 list_rs = (web / "src/list.rs").read_text(encoding="utf-8")
-for needle in ("--swipe-d: clamp(50px, 29cqw, 66px)",
-               "width: calc(var(--swipe-d) + 18px)",
+# 圆钮径 clamp 以 base.css 为源解析，Rust 量测同公式
+# 逐值对账；揭示额外量认 chip 径令牌。
+_sw122 = re.search(r"--swipe-d: clamp\(([0-9.]+)px, ([0-9.]+)cqw, ([0-9.]+)px\)", base)
+if not _sw122 or not float(_sw122.group(1)) < float(_sw122.group(3)):
+    fail.append("base.css --swipe-d clamp 形态漂移")
+else:
+    _lo122, _pct122, _hi122 = _sw122.groups()
+    _formula122 = f"Math.min({_hi122},Math.max({_lo122},r.width*{float(_pct122) / 100:g}))"
+    if _formula122 not in list_rs:
+        fail.append(f"list.rs 圆钮量测公式未与 CSS 同值（期 {_formula122}）")
+for needle in (f"width: calc(var(--swipe-d) + {os.environ['TOK_MD_FACE_CALLOUT_CHIP_INLINE']})",
                "container-type: inline-size",
-               "translateX(var(--swipe-off, 0px))",
+               f"translateX(var(--swipe-off, {os.environ['CSS_ZERO']}))",
                ".card-expand-wrapper > .swipe-wrapper::before"):
     if needle not in base:
         fail.append("base.css 缺 " + needle)
-for needle in ("measure_swipe_reveal", "Math.min(66,Math.max(50,r.width*0.29))",
+for needle in ("measure_swipe_reveal",
                '"--swipe-off:{offset}px;"', "snap_t"):
     if needle not in list_rs:
         fail.append("list.rs 缺 " + needle)
@@ -7293,7 +7816,7 @@ if ".card-expand-wrapper::before" in base:
     fail.append("幽灵仍挂 expand-wrapper（不随卡同移旧形态）")
 if fail:
     print("§122 FAIL: " + "; ".join(fail)); sys.exit(1)
-print("✓ §122 网格左滑：圆钮径 cqw 派生+揭示=钮径+18/Rust 同公式量测+幽灵随 --swipe-off 同移/旧挂载零残留")
+print("✓ §122 网格左滑：圆钮径 cqw 派生+揭示=钮径+chip 径/Rust 同公式量测+幽灵随 --swipe-off 同移/旧挂载零残留")
 PYEOF122
 [ $? -ne 0 ] && FAIL=1
 

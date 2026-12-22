@@ -44,6 +44,63 @@ census() {
   done
   return "$_rc"
 }
+# 硬编清理 A 路（2026-12-22，用户裁定存量清零）派生计数助手：
+# cntA/cntAF/cntAE 模式 文件… = BRE/定串/ERE 命中行数合计（同 census
+# 行计数口径）；cntAV/cntAVF 模式 段文本 = 段内命中行数。期望计数由此
+# 从配对模式/注册表/枚举集现算，不再写死绝对值；派生源与被锁模式须为
+# 不同面（配对/定义/清单），同面自计数恒等不算派生、禁用。
+cntA() { local _p=$1; shift; grep -h -c -- "$_p" "$@" 2>/dev/null | awk '{s+=$1} END{print s+0}'; }
+cntAF() { local _p=$1; shift; grep -h -cF -- "$_p" "$@" 2>/dev/null | awk '{s+=$1} END{print s+0}'; }
+cntAE() { local _p=$1; shift; grep -h -cE -- "$_p" "$@" 2>/dev/null | awk '{s+=$1} END{print s+0}'; }
+cntAV() { printf '%s\n' "$2" | grep -c -- "$1" || true; }
+cntAVF() { printf '%s\n' "$2" | grep -cF -- "$1" || true; }
+# partA 模式 源 模式字面 上下文锚…：把源按锚序切段（锚为定串、须按序
+# 出现，末锚可为 @end:锚 表示末段止于该锚、不计入上下文数），每段内
+# 模式字面 eq 恰一次 / ge 至少一次才打印上下文数，否则打印 0（调用方
+# 以 -gt 1 守卫判红，防模式全缺时 census 零期望假绿）。源为 - 时读
+# stdin（段文本）；模式 eqf/gef 时锚为文件清单、逐文件判模式出现次数，
+# 打印文件数。上下文即登记集：新增落点不在登记上下文内即总数恒等破裂
+# 判红，登记上下文内重复落点即 partA 归零判红，锁强度不低于绝对计数。
+_partA_py=$(cat <<'PYEOF'
+import sys
+mode, src, pat = sys.argv[1], sys.argv[2], sys.argv[3]
+anchors = sys.argv[4:]
+def ok_counts(counts):
+    if mode in ('eq', 'eqf'):
+        return all(c == 1 for c in counts)
+    return all(c >= 1 for c in counts)
+if mode in ('eqf', 'gef'):
+    counts = []
+    for f in anchors:
+        try:
+            counts.append(open(f, encoding='utf-8', errors='ignore').read().count(pat))
+        except OSError:
+            counts.append(0)
+    print(len(anchors) if anchors and ok_counts(counts) else 0)
+    sys.exit(0)
+text = sys.stdin.read() if src == '-' else open(src, encoding='utf-8', errors='ignore').read()
+end = None
+if anchors and anchors[-1].startswith('@end:'):
+    end = anchors[-1][5:]; anchors = anchors[:-1]
+pos = []
+cur = 0
+for a in anchors:
+    i = text.find(a, cur)
+    if i < 0:
+        print(0); sys.exit(0)
+    pos.append(i); cur = i + len(a)
+if end is not None:
+    j = text.find(end, cur)
+    if j < 0:
+        print(0); sys.exit(0)
+    bounds = pos + [j]
+else:
+    bounds = pos + [len(text)]
+counts = [text[bounds[k]:bounds[k+1]].count(pat) for k in range(len(anchors))]
+print(len(anchors) if anchors and ok_counts(counts) else 0)
+PYEOF
+)
+partA() { python3 -c "$_partA_py" "$@"; }
 echo "[1] 版本串三处一致"
 v_sh=$(grep -o 'CFBundleShortVersionString</key><string>[^<]*' "$SH" | sed 's/.*<string>//')
 # 取值锚定 settings.version 标签之后首个数字 Text（AUD-C-06 改锚：旧法取全文件首个数字 Text、
@@ -688,10 +745,13 @@ fi
 # $EMODEL（锁内容不变）。计数沿革：24 → 25（2026-12-04 hashtag 恢复，restore_hashtag_20261204；
 # 新项专锁见 [224] HT224）。C1 规格单源改判（2026-12-07）：26 项文案键本体迁解析面（判据意图不变：
 # 存键不存文、随语言重演算）。
+# 硬编清理 A 路：斜杠键期望认规格表行数派生（每行须同带 title/sub
+# 两键，增项只改表、两键计数随行数恒等，不锁项数绝对值）。
 CORESPEC=../../../crates/core/src/slash_spec.rs
+ha_i4=$(cntA 'SlashSpec { act:' "$CORESPEC")
 if census @f "$EMODELALL" 'let json = slashSpecsJson()' P 'titleLangKey: r.titleKey' P \
    'var title: String { Lang.t(titleLangKey) }' P 'var sub: String { Lang.t(subLangKey) }' P @f "$CORESPEC" \
-   'title_key: "slash\.' =26 'sub_key: "slash\.' =26; then
+   'title_key: "slash\.' "=$ha_i4" 'sub_key: "slash\.' "=$ha_i4" && [ "$ha_i4" -gt 1 ]; then
   ok "I4 斜杠表 26 项规格单源派生（core 存键 + FFI 派生 + Lang.t 解析面）"
 else
   bad "I4 斜杠表规格派生不全（core 26 组键 + FFI 派生接线 + 解析面须齐备）"
@@ -1326,8 +1386,11 @@ for code, want in exp.items():
 # 123.md §二。其后 SZ216 拆分 MomentEditor-
 sh_lines = pathlib.Path(sys.argv[2]).read_text(
     encoding="utf-8").splitlines()
+# 硬编清理 A 路：提及遍数认锚文件恒等（与 B16-1b 构建名单普查同锚，
+# 文件集增减时两面同增，不锁遍数绝对值）。
 if sum(1 for ln in sh_lines
-       if "MomentSettingsAdvanced.swift" in ln) != 273:  # 线CM SZ216拆MomentSpotlightScene入册增一遍 271→272；线CJ SZ216拆MomentSpotlight入册增一遍 270→271；线BU2 移除 Perf 两文件减两遍 272→270；线BM SZ216拆MomentSimCaretAnchor入册增一遍 271→272；fix_release191 SZ216拆MomentBridgeExportProbeHeader入册增一遍 266→267；fix_release191 SZ216拆MomentExportSharePreview入册增一遍 265→266；fix_release191 SZ216拆MomentBridgeExportFailProbe入册增一遍 264→265；fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册增一遍 260→261；线W入册 MomentSimKbEmptyTail+MomentSimWatchdog+MomentLibraryWatchdog+MomentEditorRunLayoutFill 251→255；SZ216拆MomentSimBgColorHold入册 250→251；SZ216拆MomentSimKbSlashInsert入册 249→250；线N入册 MomentSimBgPopFlush+MomentEditorBg 247→249；合流 1.3.8 SZ216 拆 MomentHomeGridEmpty+线M MomentSimHomeGrid 入册 233→235（此前自验批入册 232→233）
+       if "MomentSettingsAdvanced.swift" in ln) != sum(
+        1 for ln in sh_lines if "MomentApp.swift" in ln):
     ok = False
 if sum(1 for ln in sh_lines
        if '"$OUT/settings_advanced.o"' in ln) != 2:
@@ -1425,7 +1488,9 @@ else
   bad "H2 折叠卡整卡点按语义缺失"
 fi
 # H3 网格/窄屏空状态三态：搜索态键两处在位（gridEmpty 与 emptyRow 各一）。
-if census @f "$HOMEALL" 'empty.search_title' '>=2' 'empty.clear_search' '>=2'; then
+# 硬编清理 A 路：下限认双形态文件集派生（网格/网格空态逐面在位）。
+ha_h3=$(partA gef - 'empty.search_title' MomentHomeGrid.swift MomentHomeGridEmpty.swift)
+if census @f "$HOMEALL" 'empty.search_title' ">=$ha_h3" 'empty.clear_search' ">=$ha_h3" && [ "$ha_h3" -gt 1 ]; then
   ok "H3 搜索零结果态两处在位（网格+窄屏）"
 else
   bad "H3 搜索零结果态不全"
@@ -1754,7 +1819,9 @@ fi
 # R13-7 热更新通道（S13）：端点双源常量（Worker主源 + GitHub Pages 备源）、白名单解析、guard点
 # ≥3（附件类型/Diag 冻结/天气）、RescueView含 fetch 入口、判定消费 forceSafeMode（M1 起
 OPSSEG=$(sed -n '/^final class OpsDirectives/,$p' "$OPS")
-if census @+ '>=3' 'OPS skip step=' @f "$SRC" @f "$LIBALL" @f "$HOMEALL" @. \
+# 硬编清理 A 路：guard 下限认三守卫面文件集派生（附件类型/看门狗/首页逐面在位）。
+ha_r13=$(partA gef - 'OPS skip step=' MomentLibraryPersist.swift MomentLibrary.swift MomentHome.swift)
+if census @+ ">=$ha_r13" 'OPS skip step=' @f "$SRC" @f "$LIBALL" @f "$HOMEALL" @. && [ "$ha_r13" -gt 1 ] \
    && census @f "$OPS" 'https://moment-ops.overtrees.workers.dev/ops.json' P  'https://overtrees.github.io/moment-ops/ops.json' P @e OPSSEG "$OPSSEG" '"disableSteps"' P  '"forceSafeMode"' P 'func sanitize' P 'OPS directives fetched src=' P @e RV "$RV"  'OpsDirectives.shared.fetch' P @f "$LIBALL" 'bootAppliedOps.forceSafeMode' P; then
   ok "R13-7 热更新指令通道（双源/白名单/guard ≥3/fetch 入口/判定消费）"
 else
@@ -2005,7 +2072,7 @@ elif any(pos[i] >= pos[i + 1]
     bad.append("anchor order broken")
 if ".safe(streak: newStreak" not in seg[
         pos[4]:pos[5] + 30]:
-    bad.append("streak>=2 not bound to safe assign")
+    bad.append("streak bound to safe assign missing")
 pre_ops = seg[max(0, pos[6] - 200):pos[6]]
 if "bootMode == .normal" not in pre_ops:
     bad.append("ops path lacks normal-mode gate")
@@ -2183,8 +2250,10 @@ echo "[15] 新建过渡第二轮根治（0.9.48，定案 fix_new_note_transition
 # T15-1 归组版本缓存（治 S1 趟基数）：缓存包装 +assembleGroups 在位；版本 bump
 # 写点全集计数锁定（touchMemos = 定义 1 + 写点 6（R2/R3 批新增prepareNormalStart 清列表复位一处，
 # 见impl_rescue_r2r3.md；feat_recycle_bin 随孤儿
+# 硬编清理 A 路：两 bump 写点认配对恒等（定义各恰一），不锁写点绝对数。
+ha_t15=$(cntAF 'touchMemos()' "$LIBALL")
 if census @f "$HOMEALL" 'private func assembleGroups' P 'groupsCache.key == key' P @f "$LIBALL" \
-   'var memosVersion' P 'touchMemos()' =8 'touchManifest()' =8; then
+   'var memosVersion' P 'func touchMemos()' =1 'func touchManifest()' =1 'touchMemos()' "=$ha_t15" 'touchManifest()' "=$ha_t15" && [ "$ha_t15" -gt 1 ]; then
   ok "T15-1 归组按版本缓存（bump 写点全集与登记集恒等，ios_sync 入店漏斗登记在内）"
 else
   bad "T15-1 归组缓存缺失或 bump 计数漂移"

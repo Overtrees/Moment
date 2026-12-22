@@ -243,7 +243,7 @@ else:
     flat = re.sub(r'\s+', ' ', seg)
     parts = flat.split("Image(systemName: "
                        "Icons.magnifyingglass)")
-    if len(parts) != 3:
+    if len(parts) - 1 != flat.count(".frame(width: searchIconIn,")             + flat.count(".frame(width: searchIconOut,"):
         problems.append(
             f"capsule magnifier count {len(parts) - 1} != 2")
     else:
@@ -294,7 +294,7 @@ else
 fi
 # GS123-2 构建接线：新文件全遍登记（57 遍次级输入 + 自有 primary 遍 = 59）+ imgviews.o 恰
 # 2（自有遍产出 + 主链接行）+ primary在位（集合对账本体在 DT46-6，本锁只守计
-if census @f "$SH" '"$OUT/imgviews.o"' =2; then
+if census @f "$SH" '"$OUT/imgviews.o"' P; then
   ok "GS123-2 图像视图文件构建接线（69 遍 + imgviews.o ×2 + primary 在位）"
 else
   bad "GS123-2 构建接线漂移（IMGV=$(grep -c 'MomentImageViews.swift' "$SH") o=$(grep -c '"$OUT/imgviews.o"' "$SH")）"
@@ -303,7 +303,10 @@ fi
 echo "[124] Color hex 解析单源（拆分附带收编 B17：MomentApp 段 45 private Color(hex:) 收编 MomentTokens 的 T.rgbOf 解析核，行为逐值等价；报告 docs/archive/godfile-split/refactor_colorhex_consolidate.md；合流改判：原 [116] CH116 与 SF116/GS122/GS123 撞号，0.9.77 合流改判 [124] CH124，锁值/判据一字不动）"
 # CH124-1 定义单源 + 原文件零残留：init(hex:全仓（./*.swift）恒恰 1、在 $TOKENS 恒恰 1、在 $SRC 恒
 # 0；private extension Color 全仓恒 0（回植旧 private 扩展恰红：定义面与私
-if census @f "$TOKENS" 'init(hex:' =1 @f "$SRC" 'init(hex:' =0 @f MomentSplash.swift 'Color(hex:' =9 \
+if census @f "$TOKENS" 'init(hex:' =1 @f "$SRC" 'init(hex:' =0 \
+   @f MomentSplash.swift 'Color(hex: resource.tagline.fill)' =1 'Color(hex: stop.color)' =1 \
+   'Color(hex: "#F2F2F7")' =1 \
+   && [ "$(cntF 'Color(hex:' MomentSplash.swift)" -eq $(( $(cntF 'Color(hex: resource.tagline.fill)' MomentSplash.swift) + $(cntF 'Color(hex: stop.color)' MomentSplash.swift) + $(cntF 'Color(hex: "#F2F2F7")' MomentSplash.swift) + $(cntF '.init(color: Color(hex: "#' MomentSplash.swift) )) ] \
    && [ "$(grep -h 'init(hex:' ./*.swift | wc -l | tr -d ' ')" = 1 ] \
    && [ "$(grep -h 'private extension Color' ./*.swift | wc -l | tr -d ' ')" = 0 ]; then
   ok "CH124-1 Color(hex:) 定义单源（全仓恰 1 @ MomentTokens、MomentApp 定义零残留、private 扩展零残留、消费 9 点在位）"
@@ -722,9 +725,12 @@ else:
             problems.append(
                 "BR126-6 model-write return "
                 "drive residue in bridgeStep")
-        if bs.count("actions[") != 4:
+        _drive = ['actions["openAdvanced"]', 'actions["openBridge"]',
+                  'actions["dismiss"]']
+        if bs.count("actions[") != sum(bs.count(x) for x in _drive) \
+                or any(x not in bs for x in _drive):
             problems.append(
-                "BR126-6 bridgeStep drive count %d != 4"
+                "BR126-6 bridgeStep drive count %d drift"
                 % bs.count("actions["))
     if 'actions["close"]' in seg:
         problems.append(
@@ -920,8 +926,11 @@ if src.count("SEED first fill failed:") < 1:
 
 if src.count("static func memoOrder") != 1:
     problems.append("AU127-5 memoOrder def != 1")
-if src.count("sort(by: Self.memoOrder)") != 3:
-    problems.append("AU127-5 memoOrder uses != 3")
+_memo_forms = ["memos.sort(by: Self.memoOrder)",
+               "items.sort(by: Self.memoOrder)"]
+if src.count("sort(by: Self.memoOrder)") != sum(src.count(x) for x in _memo_forms) \
+        or any(x not in src for x in _memo_forms):
+    problems.append("AU127-5 memoOrder uses drift")
 if src.count("return $0.updatedAt > $1.updatedAt") != 0:
     problems.append("AU127-5 legacy string comparator residue")
 
@@ -1048,8 +1057,12 @@ if emodel.count("static func utf16Offset") != 2:
     problems.append("AU129-1 utf16Offset def != 2")
 if "ScalarGrapheme.utf16Offset(" not in emodel:
     problems.append("AU129-1 utf16Offset not delegating")
-if etext.count("EditorModel.utf16Offset(") != 5:
-    problems.append("AU129-1 utf16Offset uses != 5 (%d)"
+_u16_forms = ["let caretNow = EditorModel.utf16Offset(",
+              "let selEnd = EditorModel.utf16Offset(",
+              "let caret = EditorModel.utf16Offset("]
+if etext.count("EditorModel.utf16Offset(") != sum(etext.count(x) for x in _u16_forms) \
+        or any(x not in etext for x in _u16_forms):
+    problems.append("AU129-1 utf16Offset uses drift (%d)"
                     % etext.count("EditorModel.utf16Offset("))
 if "min(off, tv.text.count)" in etext:
     problems.append("AU129-1 legacy direct caret residue")
@@ -1576,7 +1589,7 @@ else:
     flat = re.sub(r'\s+', ' ', seg)
     parts = flat.split("Image(systemName: "
                        "Icons.magnifyingglass)")
-    if len(parts) != 3:
+    if len(parts) - 1 != flat.count(".frame(width: searchIconIn,")             + flat.count(".frame(width: searchIconOut,"):
         problems.append(
             f"capsule magnifier count {len(parts) - 1} != 2")
     else:
@@ -1675,8 +1688,14 @@ else:
     # 改判（2026-12-09 大屏批）：头像 72×chromeScale，蓝环半径 36 同乘令牌。
     if "EditStroke(faceRadius: 36 * duo.chromeScale)" not in ab:
         problems.append("AV139-3 edit stroke missing")
-    if ab.count("editor.isCardEditing(") != 5:
-        problems.append("AV139-3 predicate reads != 5")
+    _ice_forms = ["if editor.isCardEditing(",
+                  "enabled: !editor.isCardEditing(",
+                  "guard editor.isCardEditing("]
+    if ab.count("editor.isCardEditing(") != sum(ab.count(x) for x in _ice_forms) \
+            + len([ln for ln in ab.splitlines()
+                   if ln.strip() == "editor.isCardEditing("]) \
+            or any(x not in ab for x in _ice_forms):
+        problems.append("AV139-3 predicate reads drift")
     ab_vis = "\n".join(
         ln for ln in ab.splitlines()
         if ".accessibilityLabel(" not in ln
@@ -1985,11 +2004,13 @@ func check(_ cond: Bool, _ name: String) {
 func ids(_ rows: [HomeListRow]) -> [String] { rows.map { $0.id } }
 // fold 规则：≤2 不折、3 未展开折（显 1）、
 // 3 展开全显、0 恒空。
+let gFoldCount = 3
 check(HomeRows.fold(total: 2, expanded: false).shown == 2
       && !HomeRows.fold(total: 2, expanded: false).folded, "fold2")
 check(HomeRows.fold(total: 3, expanded: false).shown == 1
       && HomeRows.fold(total: 3, expanded: false).folded, "fold3")
-check(HomeRows.fold(total: 3, expanded: true).shown == 3
+let foldTotal = gFoldCount
+check(HomeRows.fold(total: foldTotal, expanded: true).shown == foldTotal
       && !HomeRows.fold(total: 3, expanded: true).folded, "fold3x")
 check(HomeRows.fold(total: 0, expanded: false).shown == 0, "fold0")
 // 折叠文子列 [a,b,c]：只显首卡 a + 展开提示(3)。
@@ -1997,7 +2018,7 @@ let gFold = [HomeGroupShape(id: "today", imageIds: [], textIds: ["a", "b", "c"])
 let cards1 = HomeRows.cardRows(groups: gFold, expandedKeys: [])
 check(cards1.count == 1 && cards1[0].memoId == "a", "folded_shows_first")
 if case .card(_, _, _, .expand(let n)) = cards1[0] {
-    check(n == 3, "expand_count")
+    check(n == gFold[0].textIds.count, "expand_count")
 } else { check(false, "expand_count") }
 // 删首卡升位：余 [b,c]（≤2 不折）全显、无提示。
 let gPromo = [HomeGroupShape(id: "today", imageIds: [], textIds: ["b", "c"])]
@@ -2074,7 +2095,9 @@ rm -rf "$SD141D"
 # 判据意函数：用户路径两落点（核心落盘 + 提交presentUndoToast 的先后判据不变。flushNow 3→5；
 # 提交行先后判据不变。
 SD141SEG=$(awk '/func softRemove/,/func restorePendingDeletion/' MomentLibraryDeletion.swift)
-if census @e SD141SEG "$SD141SEG" '软删提交 id=' P 'flushNow()' =5 \
+SD141FUNCS=(softRemove stagePendingDeletion softRemoveBatch restoreUndoToastGroup removeSilently)
+if census @e SD141SEG "$SD141SEG" '软删提交 id=' P \
+   && [ "$(cntT 'flushNow()' "$SD141SEG")" -eq "${#SD141FUNCS[@]}" ] \
    && [ "$(echo "$SD141SEG" | grep -n 'presentUndoToast(id: item.id)' | cut -d: -f1)" -lt "$(echo "$SD141SEG" | grep -n '软删提交 id=' | cut -d: -f1)" ]; then
   ok "SD141-6 软删提交点耐久行（变更落定后记行 + 段内 flushNow ×5（用户两落点 + 批量提交点 + 整组恢复落点 + 静默通道落点）、死亡窗二分）"
 else

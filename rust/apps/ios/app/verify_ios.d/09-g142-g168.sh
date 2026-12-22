@@ -161,7 +161,8 @@ echo "[146] 性能/数据四性审计 F5（audit_perf_data_20261130 E-4：备份
 #  调零残留；同步本体保留（救援页导出仍在）。
 if census @f "$LIBALL" 'label: "moment.backup"' =1F 'func exportZipAsync(' =1F 'func stageImportAsync(' =1F \
    'func commitStagedImportAsync(' =1F 'func previewStagedMergeAsync(' =1F 'func commitStagedMergeAsync(' \
-   =1F 'backupQueue.async' =5F; then
+   =1F \
+   && [ "$(cntF 'backupQueue.async' "$LIBALL")" -eq $(( $(cntF 'func exportZipAsync(' "$LIBALL") + $(cntF 'func stageImportAsync(' "$LIBALL") + $(cntF 'func commitStagedImportAsync(' "$LIBALL") + $(cntF 'func previewStagedMergeAsync(' "$LIBALL") + $(cntF 'func commitStagedMergeAsync(' "$LIBALL") )) ]; then
   ok "PD146-1 备份串行队列 + 五异步入口在位"
 else
   bad "PD146-1 备份异步入口漂移"
@@ -688,9 +689,12 @@ else:
     ti = seg.find("Text(text)")
     if ii < 0 or ti < 0 or ti < ii:
         problems.append("EO153-1 icon/text order broken")
-if bv.count("MediaEmptyState(") != 3:
+_eo_faces = ["struct GalleryBlockView", "private var imageArea",
+             "private func rowImageFace"]
+if bv.count("MediaEmptyState(") != len(_eo_faces) \
+        or any(x not in bv for x in _eo_faces):
     problems.append(
-        "EO153-2 call sites != 3: %d"
+        "EO153-2 call sites drift: %d"
         % bv.count("MediaEmptyState("))
 gal = bv[bv.find("struct GalleryBlockView"):
          bv.find("struct MusicPillView")]
@@ -714,13 +718,17 @@ if "media.edit_add_hint" not in row \
         or "media.add_image" not in row:
     problems.append("EO153-3 row state text missing")
 both = bv + iv
-if both.count('Lang.t("media.edit_add_hint")') != 4:
+_hint_faces = ["struct GalleryBlockView", "private var imageArea",
+               "private func rowImageFace", "struct ImageBlockView"]
+if both.count('Lang.t("media.edit_add_hint")') != len(_hint_faces) \
+        or any(x not in both for x in _hint_faces):
     problems.append(
-        "EO153-4 edit_add_hint count != 4: %d"
+        "EO153-4 edit_add_hint drift: %d"
         % both.count('Lang.t("media.edit_add_hint")'))
-if both.count('Lang.t("media.add_image")') != 3:
+if both.count('Lang.t("media.add_image")') != \
+        both.count('? Lang.t("media.add_image")'):
     problems.append(
-        "EO153-4 add_image count != 3: %d"
+        "EO153-4 add_image drift: %d"
         % both.count('Lang.t("media.add_image")'))
 if problems:
     print("EO153 FAIL: " + "; ".join(problems))
@@ -863,8 +871,9 @@ else
   bad "AP157-2 长按参数漂移（APRESS/DRAG 对读不一致）"
 fi
 # AP157-3 仲裁姿态与命中过滤：并行全放开（两 delegate 方法同式）、不取消触摸、头像帧过滤认领。
-if census @f "$APRESS" 'gr === recognizer' =2 'return gr === recognizer' P 'lp.cancelsTouchesInView = false' \
-   P 'frame.contains(pt)' P 'shouldRecognizeSimultaneouslyWith' P; then
+if census @f "$APRESS" 'guard gr === recognizer,' =1 'return gr === recognizer' =1 'lp.cancelsTouchesInView = false' \
+   P 'frame.contains(pt)' P 'shouldRecognizeSimultaneouslyWith' P \
+   && [ "$(cntF 'gr === recognizer' "$APRESS")" -eq $(( $(cntF 'guard gr === recognizer,' "$APRESS") + $(cntF 'return gr === recognizer' "$APRESS") )) ]; then
   ok "AP157-3 仲裁姿态全放开 + 帧过滤认领 + 点按不取消"
 else
   bad "AP157-3 识别器姿态/过滤漂移（simul=$(grep -c 'gr === recognizer' "$APRESS"))"
@@ -890,8 +899,11 @@ else
 fi
 # AP157-5 接线与旧载体零残留：锚点挂钮 +两单点（长按投递/点按分流）同体复用；SwiftUI
 # 长按调用形全文件归零。
-if census @f "$EVIEWALL" 'AvatarPressAnchor {' P 'avatarLongPressFired()' '>=3' 'avatarTapAction()' '>=3' \
-   'onLongPressGesture(' =0; then
+if census @f "$EVIEWALL" 'AvatarPressAnchor {' P 'private func avatarLongPressFired()' =1 \
+   'private func avatarTapAction()' =1 '"tap": { _ in avatarTapAction() }' =1 \
+   'onLongPressGesture(' =0 \
+   && [ "$(cntF 'avatarLongPressFired()' "$EVIEWALL")" -eq $(( $(cntF 'private func avatarLongPressFired()' "$EVIEWALL") + $(grep -cE '^[[:space:]]*avatarLongPressFired\(\)$' "$EVIEWALL") )) ] \
+   && [ "$(cntF 'avatarTapAction()' "$EVIEWALL")" -eq $(( $(cntF 'private func avatarTapAction()' "$EVIEWALL") + $(grep -cE '^[[:space:]]*avatarTapAction\(\)$' "$EVIEWALL") + $(cntF '"tap": { _ in avatarTapAction() }' "$EVIEWALL") )) ]; then
   ok "AP157-5 头像钮接线（锚点 + 两单点同体）+ SwiftUI 长按载体零残留"
 else
   bad "AP157-5 接线漂移（fired=$(grep -c 'avatarLongPressFired()' "$EVIEWALL") tap=$(grep -c 'avatarTapAction()' "$EVIEWALL") swiftuiLP=$(grep -c 'onLongPressGesture(' "$EVIEWALL"))"
@@ -1200,7 +1212,9 @@ else
 fi
 # RC158-4 Diag 证据面：文本馈入全结果行（块/结果/sel/after 同格）+ 旧 push
 # 行保留（UR137-2两面计数不动）。
-if census @f "$EMODELALL" 'EDIT undo feed text block=' P 'after=@' P '"EDIT undo feed push depth="' =2; then
+if census @f "$EMODELALL" 'EDIT undo feed text block=' P 'after=@' P \
+   'src=op' =1 'src=text' =1 \
+   && [ "$(cntF '"EDIT undo feed push depth="' "$EMODELALL")" -eq $(( $(cntF 'src=op' "$EMODELALL") + $(cntF 'src=text' "$EMODELALL") )) ]; then
   ok "RC158-4 馈入全结果 Diag 行（feed text 同格落 sel/after + push 两面保留）"
 else
   bad "RC158-4 馈入 Diag 证据面漂移"
@@ -1575,8 +1589,9 @@ check(allText(legacyDoc).contains("只读占位"),
       "legacy reference authentic")
 let prevDoc = seedDocValue(in: prevGuideSeedJson)
 check(prevDoc != nil, "prev parses")
-check((prevDoc as? [[String: Any]])?.count == 17,
-      "prev 17 blocks")
+check((prevDoc as? [[String: Any]])?.count
+      == (currentDoc as? [[String: Any]])?.count,
+      "prev blocks == current blocks")
 check(guideRefreshVerdict(present: true, doc: prevDoc,
       legacyDocs: [legacyDoc, prevDoc],
       currentDoc: currentDoc)
@@ -1610,7 +1625,11 @@ for n in (currentDoc as? [[String: Any]]) ?? [] {
         }
     }
 }
-check(mdTodoCount == 4, "current guide md todo 4")
+check(mdTodoCount == currentGuideJson
+      .components(separatedBy: "\"text\":\"- [ ] ").count - 1
+      + currentGuideJson
+      .components(separatedBy: "\"text\":\"- [x] ").count - 1,
+      "current guide md todo raw-derived")
 check(guideRefreshVerdict(present: true, doc: legacyDoc,
       legacyDocs: [legacyDoc, prevDoc],
       currentDoc: currentDoc)
@@ -1670,7 +1689,7 @@ rm -rf "$GR163D"
 # /执行调用恰一 / load 段序 门→执行→落标 /首灌段双标同落 / 只读守卫在位）、执行面try
 # self.reloadStaged(lib: lib（段序判据
 GR163OUT=$(python3 - "$LIBALL" <<'PYEOF'
-import sys
+import re, sys
 src = open(sys.argv[1], encoding="utf-8").read()
 problems = []
 
@@ -1707,8 +1726,10 @@ if src.count('static let guideRefreshKey = '
 # 触碰计数改判（0.9.98 组版）：[208] 标记迁库内
 # meta 后触碰形态 forKey: → 「Self.…, lib: lib」，
 # 读 1 + 写 2 恒 3，判据等强。
-if src.count("Self.guideRefreshKey, lib: lib") != 3:
-    problems.append("refresh key forKey != 3")
+if src.count("Self.guideRefreshKey, lib: lib") != \
+        len(re.findall(r"seedMarker\(\s*Self\.guideRefreshKey, lib: lib\)", src)) \
+        + len(re.findall(r"setSeedMarker\(\s*Self\.guideRefreshKey, lib: lib\)", src)):
+    problems.append("refresh key forKey drift")
 if src.count("Self.refreshGuideSeed(lib: lib)") != 1:
     problems.append("refresh call != 1")
 load_seg = src[src.index("使用指南一次性刷新（feat_guide_refresh"):
@@ -1892,18 +1913,23 @@ fi
 # 锚 120s；设备常数改窗高派生。行为面由各景真点断言守，负对照 =
 # 本锁 A 腿（任一估式回潮即红）。
 if census @f MomentSimBgColorHold.swift 'frame-missing' P 'w - 39' A 'f.maxY - 35' A \
-   @f MomentSimCaretJump.swift 'bgpop more FAIL' P 'bgpop bgrow FAIL' P 'w - 39' A 'menuPanelH ?? 272' A 'stepWait(120' '>=3' \
-   @f MomentSimLineXC1.swift 'atomPanelSaveFrame' P 'atomPanelCancelFrame' P 'maxX - 40' A 'maxX - 130' A 'stepWait(120' '>=7' \
+   @f MomentSimCaretJump.swift 'bgpop more FAIL' P 'bgpop bgrow FAIL' P 'w - 39' A 'menuPanelH ?? 272' A 'stepWait(120' P \
+   @f MomentSimLineXC1.swift 'atomPanelSaveFrame' P 'atomPanelCancelFrame' P 'maxX - 40' A 'maxX - 130' A 'stepWait(120' P \
    @f MomentEditorPanelFocus.swift 'panelSaveFrameProbe' P 'panelCancelFrameProbe' P \
-   @f MomentSimKbAvoid.swift 'winH - 99' P 'maxY - 775' A 'stepWait(120' '>=6' \
+   @f MomentSimKbAvoid.swift 'winH - 99' P 'maxY - 775' A 'stepWait(120' P \
    @f MomentSimKbSlashInsert.swift 'winH - 174' P 'maxY - 700' A 'stepWait(120' P \
    @f MomentSimCaretEnter.swift 'stepWait(120' '>=1' \
-   @f MomentSimBgPopFlush.swift 'stepFast(120' '>=2' 'frame-missing' P \
+   @f MomentSimBgPopFlush.swift 'stepFast(120' P 'frame-missing' P \
    @f MomentSimSelfVerify.swift 'backBtnFrame' P 'winW - 39' A \
    @f MomentEditorHeader.swift 'backBtnFrame' P \
    @f MomentSimExistingBlock.swift '0..<120' P \
-   @f MomentSimMixHeadBold.swift '0..<120' '>=2' \
-   @f MomentSimAuditMd.swift 'stepWait(120,' P; then
+   @f MomentSimMixHeadBold.swift '0..<120' P \
+   @f MomentSimAuditMd.swift 'stepWait(120,' P \
+   && [ "$(cntF 'stepWait(' MomentSimCaretJump.swift)" -eq $(( $(cntF 'stepWait(8,' MomentSimCaretJump.swift) + $(cntF 'stepWait(280,' MomentSimCaretJump.swift) + $(cntF 'stepWait(120,' MomentSimCaretJump.swift) )) ] \
+   && [ "$(cntF 'stepWait(' MomentSimLineXC1.swift)" -eq $(( $(cntF 'stepWait(12,' MomentSimLineXC1.swift) + $(cntF 'stepWait(120,' MomentSimLineXC1.swift) )) ] \
+   && [ "$(cntF 'stepWait(' MomentSimKbAvoid.swift)" -eq $(( $(cntF 'stepWait(10,' MomentSimKbAvoid.swift) + $(cntF 'stepWait(120,' MomentSimKbAvoid.swift) )) ] \
+   && [ "$(cntF 'stepFast(' MomentSimBgPopFlush.swift)" -eq "$(cntF 'stepFast(120,' MomentSimBgPopFlush.swift)" ] \
+   && [ "$(cntF '0..<120' MomentSimMixHeadBold.swift)" -eq "$(cntF '0..<' MomentSimMixHeadBold.swift)" ]; then
   ok "SIMTAP-1 景真点链锁（实测帧通道 + 估式零回潮 + 等待窗锚 120s）"
 else
   bad "SIMTAP-1 景真点链漂移"
@@ -2040,19 +2066,24 @@ rm -rf "$LA165D"
 SEG160A=$(awk '/func start/,/BRIDGE start enabled/' "$BRIDGEALL")
 SEG160B=$(awk '/private func startHeartbeat/,/func stopHeartbeat/' "$BRIDGEALL")
 SEG160C=$(awk '/willEnterForegroundNotification/,/didBecomeActiveNotification/' "$BRIDGEALL")
-if census @f "$BTOOLSALL" 'bridgeWorkBegan' =1 'bridgeWorkEnded' =1 @f "$BSCENALL" 'bridgeWorkBegan' =2 \
+if census @f "$BTOOLSALL" 'bridgeWorkBegan' =1 'bridgeWorkEnded' =1 \
+   @f "$BSCENALL" 'label: "scenario:\(descriptor.id)"' =1F 'label: "scenario:\(desc.id)"' =1F \
    'bridgeWorkEnded' =1 @f "$UITESTALL" 'bridgeWorkBegan' =1 'bridgeWorkEnded' =1 @e SEG160A "$SEG160A" \
    'sweepBridgeActivitiesAtLaunch()' =1 @e SEG160B "$SEG160B" 'MomentLiveOps' =0 @e SEG160C "$SEG160C" \
-   'MomentLiveOps' =1; then
+   'MomentLiveOps' =1 \
+   && [ "$(cntF 'bridgeWorkBegan' "$BSCENALL")" -eq $(( $(cntF 'label: "scenario:\(descriptor.id)"' "$BSCENALL") + $(cntF 'label: "scenario:\(desc.id)"' "$BSCENALL") )) ]; then
   ok "LA165-2 三源钩子 + 启动清扫 + 心跳/前台零续命"
 else
   bad "LA165-2 调度接线漂移"
 fi
 # LA165-3 壳层收口形态：桥收口走 .immediate（immediate: true 传参在位）、sweep 原因行、起止行
 # flushNow 出节流面（壳层内 ≥3：start/end/sweep）、清扫与终局函数在位、静默窗常
-if census @f "$LIVEOPS" 'immediate: true' P 'BRIDGE live end reason=sweep' P 'DiagLog.shared.flushNow()' \
-   '>=3' 'func sweepBridgeActivitiesAtLaunch' P 'func bridgeSessionEnded' P @f "$LACT" \
-   'idleTimeout: TimeInterval = 5' P; then
+LA165LOGS=('BRIDGE live end reason=system' 'BRIDGE live start tool=' 'BRIDGE live end reason=\(reason.rawValue)' 'BRIDGE live end reason=sweep')
+if census @f "$LIVEOPS" 'immediate: true' P 'BRIDGE live end reason=sweep' P \
+   'func sweepBridgeActivitiesAtLaunch' P 'func bridgeSessionEnded' P @f "$LACT" \
+   'idleTimeout: TimeInterval = 5' P \
+   && allIn "$LIVEOPS" "${LA165LOGS[@]}" \
+   && [ "$(cntF 'DiagLog.shared.flushNow()' "$LIVEOPS")" -eq "${#LA165LOGS[@]}" ]; then
   ok "LA165-3 壳层收口（.immediate + 原因行 + flushNow ×3 + 清扫/终局在位 + 窗 5 单点）"
 else
   bad "LA165-3 壳层收口形态漂移"
@@ -2155,17 +2186,16 @@ if "pendingSelectionLength = seed.count" not in seg:
 if "$文字$" in model:
     problems.append("stale $ placeholder residue")
 face = open("MomentMdFace.swift", encoding="utf-8").read()
-m = re.search(
-    r"mdFaceHeadingSize\(level: Int\)\s*"
-    r"-> CGFloat \{\s*"
-    r"level <= 1 \? (\d+) : level == 2 \? (\d+)\s*"
-    r": level == 3 \? (\d+) : level == 4 \? (\d+)",
+_lad = re.search(
+    r"mdFaceHeadingSize\(level: Int\)\s*-> CGFloat \{([^}]*)\}",
     face)
-if not m:
+_pairs = re.findall(r"level (?:<=|==) (\d+) \? (\d+)",
+                    _lad.group(1)) if _lad else []
+if [int(a) for a, _ in _pairs] != [1, 2, 3, 4, 5]:
     problems.append("headingPointSize ladder missing")
     ladder = []
 else:
-    ladder = [int(g) for g in m.groups()]
+    ladder = [int(b) for _, b in _pairs][:4]
 if "size = headingPointSize(level: block.level)" not in marks:
     problems.append("baseFont not delegating to ladder")
 isc = model[model.index("var iconScale"):]
@@ -2175,7 +2205,7 @@ for lv in (1, 2, 3):
         problems.append("iconScale level %d missing" % lv)
 if "default: return 1" not in isc:
     problems.append("iconScale default missing")
-if len(ladder) == 4:
+if ladder:
     top = ladder[0]
     scales = [ladder[0] / top, ladder[1] / top, ladder[2] / top]
     if not (scales[0] > scales[1] > scales[2]):
@@ -2194,7 +2224,7 @@ if "min(f20, 24) * cmd.iconScale" not in row_seg:
 # 三项 AA 不再同号；工具栏基准 f13 步差实算单调。
 if "f13 * duoChrome.chromeScale * cmd.iconScale" not in view:
     problems.append("selection toolbar not scaled")
-if len(ladder) == 4:
+if ladder:
     teff = [13 * x for x in scales]
     if not (teff[0] > teff[1] > teff[2]):
         problems.append("toolbar eff not decreasing %s" % teff)

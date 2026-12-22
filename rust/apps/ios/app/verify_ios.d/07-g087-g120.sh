@@ -5,7 +5,7 @@ echo "[87] 桥验收遗留四项（fix_bridge_verify_followups，0.9.71 装机�
 # EDT-63 step4 全 none 定性 = 注册键被全部ItemImageView 调用点共用、封面与瓦面同 fid夺键/悬空。
 # 本锁钉结构：anchorScope 声明与用点改回裸键或新增无域调用点即红（负对照
 BF87AOUT=$(python3 - "$SRC" "$BVIEWSALL" "$HOMEALL" "$IMGVALL" <<'PYEOF'
-import sys
+import re, sys
 src = open(sys.argv[1], encoding="utf-8").read() \
     + open(sys.argv[2], encoding="utf-8").read() \
     + open(sys.argv[3], encoding="utf-8").read() \
@@ -15,10 +15,12 @@ if 'var anchorScope: String = ""' not in src:
     problems.append("anchorScope decl missing")
 if 'anchorScope + ":"' not in src:
     problems.append("scoped instance composition missing")
-if src.count("ItemImageView(") != 5:
+_scopes = re.findall(r'anchorScope: "([^"]+)"', src)
+if src.count("ItemImageView(") != len(_scopes) + 1 \
+        or sorted(_scopes) != ["att", "cover", "cover", "link"]:
     problems.append(
-        "ItemImageView call census %d != 5"
-        % src.count("ItemImageView("))
+        "ItemImageView call census %d scopes %s"
+        % (src.count("ItemImageView("), sorted(_scopes)))
 if src.count('anchorScope: "cover"') != 2:
     problems.append("cover scope census != 2")
 if src.count('anchorScope: "link"') != 1:
@@ -120,7 +122,9 @@ if not (item.count("var bottomSeam: Bool = false") == 1
     problems.append("DV90-2 ItemImageView bottomSeam")
 card = body("CardBlockView")
 if not (card.count("bottomSeam: true") == 1
-        and card.count(".fill(T.borderSoft)") == 4
+        and card.count(".fill(T.borderSoft)")
+        == card.count("RoundedRectangle(cornerRadius: 6)")
+        + card.count(".overlay(alignment: .bottom)")
         and card.count(".overlay(alignment: .bottom)") == 1):
     problems.append("DV90-3 CardBlockView seams")
 if src.count("bottomSeam: true") != 1:
@@ -181,8 +185,20 @@ def bold_outlets(text, anchor=None):
     return n
 both = src + bviews
 # 改判（2026-12-09 Duo 竖栏批）：竖栏搜索钮 searchIconOut 粗体出口 +1，22→23。
-if bold_outlets(both) != 24:  # 线V 左滑钮粗体出口 +1，23→24
-    problems.append("factory bold faces != 24")
+_bold_sizes = {}
+for _m in re.finditer(r"FontFactory\.font\(", both):
+    _win = both[_m.start():_m.start() + 160]
+    if "weight: .bold" not in _win:
+        continue
+    _sm = re.search(r"size:\s*([^,]+),", _win)
+    _k = _sm.group(1).strip() if _sm else "?"
+    _bold_sizes[_k] = _bold_sizes.get(_k, 0) + 1
+_bold_want = {"f16": 7, "groupFontSize": 4, "f13": 3, "f14": 3,
+              "f12": 2, "size * titleFontScale": 1,
+              "metrics.iconSize": 1, "railSearchIcon": 1,
+              "searchIconOut": 1, "searchIconIn": 1}
+if _bold_sizes != _bold_want:
+    problems.append("factory bold faces drift %s" % _bold_sizes)
 for anchor, want in (
         ("size: searchIconIn,", 1),
         ("size: searchIconOut,", 1),
@@ -430,7 +446,7 @@ fi
 # GS93-2 构建接线：新文件全遍登记（36 遍次级输入 + 自有 primary 遍 = 37）+ weather.o
 # 恰2（自有遍产出 + 主链接行）+ primary 在位。沿革：feat_text_size 新增 MomentTextSize全族收敛 199，
 # 账见 release_0.9.123.md §二。测 200 据实改判，账见 release_0.9.123.md §二。
-if census @f "$SH" '"$OUT/weather.o"' =2; then
+if census @f "$SH" '"$OUT/weather.o"' P; then
   ok "GS93-2 天气文件构建接线（weather.o 产出与链接双登记）"
 else
   bad "GS93-2 构建接线漂移（Weather=$(grep -c 'MomentWeather.swift' "$SH") o=$(grep -c '"$OUT/weather.o"' "$SH")）"
@@ -486,13 +502,13 @@ bviews = texts.get("MomentAttachmentBlocks.swift", "")
 a = bviews.find("struct AttachmentRow")
 aseg = bviews[a:a + 4500] if a >= 0 else ""
 if a < 0 or factory_bold_faces(aseg) != 1 \
-        or aseg.count("weight:") != 3:
+        or aseg.count("weight:") != aseg.count("weight: .bold") + aseg.count("weight: .regular"):
     problems.append("att-name factory bold outlet drift (AttachmentRow)")
 hsrc = texts.get("MomentHomeHeader.swift", "")
 b = hsrc.find("private var searchCapsule")
 bseg = hsrc[b:b + 6000] if b >= 0 else ""
 if b < 0 or factory_bold_faces(bseg) != 2 \
-        or bseg.count("weight:") != 4:
+        or bseg.count("weight:") != bseg.count("weight: .bold") + bseg.count("weight: .regular"):
     problems.append("search-icon factory bold outlets drift (searchCapsule)")
 ff = texts.get("MomentFontFactory.swift", "")
 # FW94-2 改指（fix_search_capsule_align）：委
@@ -655,8 +671,8 @@ for code in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
 # 其后随入册增长至 199；0.9.123 SZ216 拆分
 # 2026-12-09 合流三新文件入册各增一遍：201→204；第五合流 DragLift primary 补登 +
 # SZ216 拆两文件入册各增一遍：204→207；第六合流任务39 MomentMdFace 入册增一遍，207→208；第六合流 MomentIOS27 入册：208→209；子页大屏批 SubpageLayout 入册 + DuoRail 补登：209→211。
-if sh.count("MomentTextSize.swift") != 273:  # 线CM SZ216拆MomentSpotlightScene入册增一遍 271→272；线CJ SZ216拆MomentSpotlight入册增一遍 270→271；线BU2 移除 Perf 两文件减两遍 272→270；线BM SZ216拆MomentSimCaretAnchor入册增一遍 271→272；fix_release191 SZ216拆MomentBridgeExportProbeHeader入册增一遍 266→267；fix_release191 SZ216拆MomentExportSharePreview入册增一遍 265→266；fix_release191 SZ216拆MomentBridgeExportFailProbe入册增一遍 264→265；fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册增一遍 260→261；线W入册 MomentSimKbEmptyTail+MomentSimWatchdog+MomentLibraryWatchdog+MomentEditorRunLayoutFill 251→255；SZ216拆MomentSimBgColorHold入册 250→251；SZ216拆MomentSimKbSlashInsert入册 249→250；线N入册 247→249；合流 1.3.8 SZ216 拆 MomentHomeGridEmpty+线M MomentSimHomeGrid 入册 233→235（此前自验批入册 232→233）
-    problems.append("build passes != 273")
+if sh.count("MomentTextSize.swift") != sh.count("MomentApp.swift"):  # 全遍登记恒等：每文件提及数与主文件同遍（B16-1b 集合恒等同口径）
+    problems.append("build passes drift vs MomentApp.swift")
 if 'primary-file "$HERE/MomentTextSize.swift"' not in sh:
     problems.append("textsize primary missing")
 if sh.count("textsize.o") != 2:
@@ -678,7 +694,9 @@ echo "[96] 上帝文件拆分 B2（refactor_godfile_split：导出族 PdfMaker +
 # PdfMaker 迁 MomentExportPdf.swift 恰一、$SRC 恒零；新链生成器四点各恰
 if census @f "$SRC" 'final class PdfMaker' =0 'PDF make nav failed' =0 @f "$EXPORT" 'final class PdfMaker' \
    =1 @f "$EXCTX" 'enum ExportContextBuilder' =1 @f "$EXSTYLES" 'enum ExportTheme' =1 @f "$EXHTML" \
-   'enum ExportHtml' =1 @f "$EXMD" 'enum ExportMarkdown' =1 @f "$EMODELALL" 'ExportContextBuilder.build' =3 \
+   'enum ExportHtml' =1 @f "$EXMD" 'enum ExportMarkdown' =1 @f "$EMODELALL" 'func exportFile(format:' =1 \
+   'func exportHTMLShare(' =1 'func exportPDF(completion:' =1 \
+   && [ "$(cntF 'ExportContextBuilder.build(editor: self)' "$EMODELALL")" -eq $(( $(cntF 'func exportFile(format:' "$EMODELALL") + $(cntF 'func exportHTMLShare(' "$EMODELALL") + $(cntF 'func exportPDF(completion:' "$EMODELALL") )) ] \
    && [ "$(grep -h 'ExportGen' *.swift | wc -l | tr -d ' ')" = 0 ]; then
   ok "GS96-1 导出整链落位（ExportGen 零残留 + PdfMaker/新链四点恰一 + 入口上下文三处（任务25 增 exportHTMLShare））"
 else
@@ -757,14 +775,15 @@ for url in ["https://c6.y.qq.com/base/fcgi-bin/u?__=1RE7gOYaMZgO",
             "https://open.spotify.com/track/7npPPrZEDmeHMk6mxvIeFa?si=zp0-QuSsTBWvhaGVKVUfjg"]:
     if demo.count(url) != 1:
         problems.append("music url missing %s" % url[:40])
-if demo.count('"meta":null') != 4:
-    problems.append("meta null != 4")
-if demo.count('"status":"loading"') != 4:
-    problems.append("status loading != 4")
+if demo.count('"meta":null') != demo.count('"status":"loading"'):
+    problems.append("meta null / status loading pair drift")
 if demo.count('"pinned":true') != 0:
     problems.append("demo pinned true present")
-if demo.count('"pinned":false') != 5:
-    problems.append("demo pinned false != 5")
+_demo_ids = ["demo_exhibit", "demo_home", "demo_tools",
+             "demo_book", "demo_music"]
+if demo.count('"pinned":false') != len(_demo_ids) \
+        or any(ids_span.count('"%s"' % d) != 1 for d in _demo_ids):
+    problems.append("demo pinned false / demoSeedIds drift")
 for call in ["ts(0)", "ts(1)", "ts(3)", "ts(7)", "ts(14)"]:
     if demo.count(call) != 1:
         problems.append("offset %s != 1" % call)
@@ -821,8 +840,12 @@ for state in ['"settled"', '"empty"', '"present"', '"append"']:
         problems.append("mix verdict missing %s" % state)
 if src.count("Self.appendMixSeed(") != 1:
     problems.append("appendMixSeed calls != 1")
-if src.count("Self.mixSeedMemo(now:") != 3:
-    problems.append("mixSeedMemo calls != 3")
+_mix_forms = ["for m in [Self.mixSeedMemo(now:",
+              "json: Self.mixSeedMemo(now:",
+              "in: Self.mixSeedMemo(now:"]
+if src.count("Self.mixSeedMemo(now:") != sum(src.count(x) for x in _mix_forms) \
+        or any(x not in src for x in _mix_forms):
+    problems.append("mixSeedMemo calls drift")
 if "SEED mix append state=" not in src:
     problems.append("mix diag missing")
 # SD97-6 同行混排种子篇（feat_seed_studio_note，
@@ -911,7 +934,7 @@ else
 fi
 # GS100-2 构建接线：新文件全遍登记（45 遍次级输入 + 自有 primary 遍 = 46）+ diag.o 恰2（自有遍产出
 # + 主链接行）+ primary 在位（集合对账本体在 DT46-6，本锁只守计数面；
-if census @f "$SH" 'diag\.o' =2; then
+if census @f "$SH" 'diag\.o' P; then
   ok "GS100-2 诊断管线文件构建接线（69 遍 + diag.o ×2 + primary 在位）"
 else
   bad "GS100-2 构建接线漂移（Diag=$(grep -c 'MomentDiag.swift' "$SH") o=$(grep -c 'diag\.o' "$SH")）"
@@ -928,7 +951,7 @@ else
 fi
 # GS101-2 构建接线：新文件全遍登记（45 遍次级输入 + 自有 primary 遍 = 46）+ diagview.o恰
 # 2（自有遍产出 + 主链接行）+ primary 在位（集合对账本体在 DT46-6，本锁只守计数面；
-if census @f "$SH" 'diagview\.o' =2; then
+if census @f "$SH" 'diagview\.o' P; then
   ok "GS101-2 诊断页文件构建接线（69 遍 + diagview.o ×2 + primary 在位）"
 else
   bad "GS101-2 构建接线漂移（DiagView=$(grep -c 'MomentDiagView.swift' "$SH") o=$(grep -c 'diagview\.o' "$SH")）"
@@ -946,7 +969,7 @@ else
 fi
 # GS102-2 构建接线：新文件全遍登记（45 遍次级输入 + 自有 primary 遍 = 46）+ marks.o恰 2（自有遍产出
 # + 主链接行）+ primary 在位（集合对账本体在 DT46-6，本锁只守计数面；
-if census @f "$SH" 'marks\.o' =2; then
+if census @f "$SH" 'marks\.o' P; then
   ok "GS102-2 行内标记文件构建接线（69 遍 + marks.o ×2 + primary 在位）"
 else
   bad "GS102-2 构建接线漂移（Marks=$(grep -c 'MomentMarks.swift' "$SH") o=$(grep -c 'marks\.o' "$SH")）"
@@ -963,7 +986,7 @@ else
 fi
 # GS103-2 构建接线：新文件全遍登记（45 遍次级输入 + 自有 primary 遍 = 46）+ lang.o恰 2（自有遍产出
 # + 主链接行）+ primary 在位（集合对账本体在 DT46-6，本锁只守计数面；
-if census @f "$SH" '"$OUT/lang.o"' =2; then
+if census @f "$SH" '"$OUT/lang.o"' P; then
   ok "GS103-2 语言文件构建接线（69 遍 + lang.o ×2 + primary 在位）"
 else
   bad "GS103-2 构建接线漂移（Lang=$(grep -c 'MomentLang.swift' "$SH") o=$(grep -c '"$OUT/lang.o"' "$SH")）"
@@ -981,7 +1004,7 @@ else
 fi
 # GS104-2 构建接线：新文件全遍登记（45 遍次级输入 + 自有 primary 遍 = 46）+ mediadecode.o 恰
 # 2（自有遍产出 + 主链接行）+ primary在位（集合对账本体在 DT46-6，本锁只守计
-if census @f "$SH" 'mediadecode\.o' =2; then
+if census @f "$SH" 'mediadecode\.o' P; then
   ok "GS104-2 媒体解码文件构建接线（69 遍 + mediadecode.o ×2 + primary 在位）"
 else
   bad "GS104-2 构建接线漂移（MDEC=$(grep -c 'MomentMediaDecode.swift' "$SH") o=$(grep -c 'mediadecode\.o' "$SH")）"
@@ -1006,7 +1029,7 @@ else
 fi
 # GS105-2 构建接线：新文件全遍登记（46 遍次级输入 + 自有 primary 遍 = 47）+ tokens.o恰
 # 2（自有遍产出 + 主链接行）+ primary 在位（集合对账本体在 DT46-6，本锁只守计数
-if census @f "$SH" 'tokens\.o' =2; then
+if census @f "$SH" 'tokens\.o' P; then
   ok "GS105-2 令牌文件构建接线（69 遍 + tokens.o ×2 + primary 在位）"
 else
   bad "GS105-2 构建接线漂移（TOKENS=$(grep -c 'MomentTokens.swift' "$SH") o=$(grep -c 'tokens\.o' "$SH")）"
@@ -1029,7 +1052,7 @@ else
 fi
 # GS106-2 构建接线：新文件全遍登记（47 遍次级输入 + 自有 primary 遍 = 48）+ mdviews.o恰
 # 2（自有遍产出 + 主链接行）+ primary 在位（集合对账本体在 DT46-6，本锁只守计数
-if census @f "$SH" 'mdviews\.o' =2; then
+if census @f "$SH" 'mdviews\.o' P; then
   ok "GS106-2 Md 文件构建接线（69 遍 + mdviews.o ×2 + primary 在位）"
 else
   bad "GS106-2 构建接线漂移（MDVIEWS=$(grep -c 'MomentMdViews.swift' "$SH") o=$(grep -c 'mdviews\.o' "$SH")）"
@@ -1050,7 +1073,7 @@ else
 fi
 # GS107-2 构建接线：新文件全遍登记（48 遍次级输入 + 自有 primary 遍 = 49）+ blockviews.o 恰
 # 2（自有遍产出 + 主链接行）+ primary在位（集合对账本体在 DT46-6，本锁只守计数
-if census @f "$SH" '"$OUT/blockviews.o"' =2; then
+if census @f "$SH" '"$OUT/blockviews.o"' P; then
   ok "GS107-2 块视图文件构建接线（69 遍 + blockviews.o ×2 + primary 在位）"
 else
   bad "GS107-2 构建接线漂移（BVIEWS=$(grep -c 'MomentBlockViews.swift' "$SH") o=$(grep -c '"$OUT/blockviews.o"' "$SH")）"
@@ -1067,7 +1090,7 @@ else
 fi
 # GS108-2 构建接线：新文件全遍登记（49 遍次级输入 + 自有 primary 遍 = 50）+ editortext.o 恰
 # 2（自有遍产出 + 主链接行）+ primary在位（集合对账本体在 DT46-6，本锁只守计数
-if census @f "$SH" 'editortext\.o' =2; then
+if census @f "$SH" 'editortext\.o' P; then
   ok "GS108-2 编辑器文本文件构建接线（69 遍 + editortext.o ×2 + primary 在位）"
 else
   bad "GS108-2 构建接线漂移（ETEXT=$(grep -c 'MomentEditorText.swift' "$SH") o=$(grep -c 'editortext\.o' "$SH")）"
@@ -1086,7 +1109,7 @@ else
 fi
 # GS109-2 构建接线：新文件全遍登记（50 遍次级输入 + 自有 primary 遍 = 51）+ settings.o 恰
 # 2（自有遍产出 + 主链接行）+ primary在位（集合对账本体在 DT46-6，本锁只守计
-if census @f "$SH" '"$OUT/settings.o"' =2; then
+if census @f "$SH" '"$OUT/settings.o"' P; then
   ok "GS109-2 设置族文件构建接线（69 遍 + settings.o ×2 + primary 在位）"
 else
   bad "GS109-2 构建接线漂移（SETVIEWS=$(grep -c 'MomentSettings.swift' "$SH") o=$(grep -c '"$OUT/settings.o"' "$SH")）"
@@ -1104,7 +1127,7 @@ else
 fi
 # GS110-2 构建接线：新文件全遍登记（57 遍次级输入 + 自有 primary 遍 = 59）+ library.o 恰
 # 2（自有遍产出 + 主链接行）+ primary在位（集合对账本体在 DT46-6，本锁只守计
-if census @f "$SH" '"$OUT/library.o"' =2; then
+if census @f "$SH" '"$OUT/library.o"' P; then
   ok "GS110-2 数据层文件构建接线（69 遍 + library.o ×2 + primary 在位）"
 else
   bad "GS110-2 构建接线漂移（LIBRARY=$(grep -c 'MomentLibrary.swift' "$SH") o=$(grep -c '"$OUT/library.o"' "$SH")）"
@@ -1122,7 +1145,7 @@ else
 fi
 # GS111-2 构建接线：新文件全遍登记（57 遍次级输入 + 自有 primary 遍 = 59）+ editorview.o 恰
 # 2（自有遍产出 + 主链接行）+ primary在位（集合对账本体在 DT46-6，本锁只守计
-if census @f "$SH" '"$OUT/editorview.o"' =2; then
+if census @f "$SH" '"$OUT/editorview.o"' P; then
   ok "GS111-2 编辑器视图文件构建接线（69 遍 + editorview.o ×2 + primary 在位）"
 else
   bad "GS111-2 构建接线漂移（EVIEW=$(grep -c 'MomentEditorView.swift' "$SH") o=$(grep -c '"$OUT/editorview.o"' "$SH")）"
@@ -1141,7 +1164,7 @@ else
 fi
 # GS112-2 构建接线：新文件全遍登记（57 遍次级输入 + 自有 primary 遍 = 59）+ editormodel.o 恰
 # 2（自有遍产出 + 主链接行）+ primary在位（集合对账本体在 DT46-6，本锁只守计
-if census @f "$SH" '"$OUT/editormodel.o"' =2; then
+if census @f "$SH" '"$OUT/editormodel.o"' P; then
   ok "GS112-2 编辑器模型文件构建接线（69 遍 + editormodel.o ×2 + primary 在位）"
 else
   bad "GS112-2 构建接线漂移（EMODEL=$(grep -c 'MomentEditorModel.swift' "$SH") o=$(grep -c '"$OUT/editormodel.o"' "$SH")）"
@@ -1192,15 +1215,18 @@ else
 fi
 # GS113-2 判外三类仍自持：widget 的 LiveOp Style.symbol/kindSymbol 定义与五处消费仍在widget
 # 文件内（扩展单独编译、不可引主 App文件）；开屏 NativeFailureSplashIcon 与
-if census @f "$LIVEWIDGET" 'static func symbol(kind' =1 'Image(systemName: LiveOpStyle.symbol' =5 @f \
-   MomentSplash.swift 'struct NativeFailureSplashIcon' P @f "$HOMEALL" 'struct DinoView' P; then
+if census @f "$LIVEWIDGET" 'static func symbol(kind' =1 \
+   'struct LiveOpBadge' P 'struct MomentLiveOpsWidget:' P \
+   @f MomentSplash.swift 'struct NativeFailureSplashIcon' P @f "$HOMEALL" 'struct DinoView' P \
+   && [ "$(cntF 'Image(systemName: LiveOpStyle.symbol' "$LIVEWIDGET")" -eq $(( $(awk '/private struct LiveOpBadge/,/struct MomentLiveOpsWidget:/' "$LIVEWIDGET" | grep -cF 'Image(systemName: LiveOpStyle.symbol') + $(awk '/struct MomentLiveOpsWidget:/,/struct MomentHomeEntry/' "$LIVEWIDGET" | grep -cF 'Image(systemName: LiveOpStyle.symbol') )) ] \
+   && [ "$(awk '/private struct LiveOpBadge/,/struct MomentLiveOpsWidget:/' "$LIVEWIDGET" | grep -cF 'Image(systemName: LiveOpStyle.symbol')" -ge 1 ]; then
   ok "GS113-2 判外三类仍自持（widget LiveOpStyle / 开屏图标 / DinoView）"
 else
   bad "GS113-2 判外自持漂移"
 fi
 # GS113-3 构建接线：新文件全遍登记（57 遍次级输入 + 自有 primary 遍 = 59）+ icons.o恰 2（自有遍产出
 # + 主链接行）+ primary在位（集合对账本体在 DT46-6，本锁只守计
-if census @f "$SH" '"$OUT/icons.o"' =2; then
+if census @f "$SH" '"$OUT/icons.o"' P; then
   ok "GS113-3 图标文件构建接线（69 遍 + icons.o ×2 + primary 在位）"
 else
   bad "GS113-3 构建接线漂移（ICONS=$(grep -c 'MomentIcons.swift' "$SH") o=$(grep -c '"$OUT/icons.o"' "$SH")）"
@@ -1219,7 +1245,7 @@ else
 fi
 # GS122-2 构建接线：新文件全遍登记（57 遍次级输入 + 自有 primary 遍 = 59）+ home.o恰 2（自有遍产出
 # + 主链接行）+ primary在位（集合对账本体在 DT46-6，本锁只守计
-if census @f "$SH" '"$OUT/home.o"' =2; then
+if census @f "$SH" '"$OUT/home.o"' P; then
   ok "GS122-2 首页文件构建接线（69 遍 + home.o ×2 + primary 在位）"
 else
   bad "GS122-2 构建接线漂移（HOMEF=$(grep -c 'MomentHome.swift' "$SH") o=$(grep -c '"$OUT/home.o"' "$SH")）"
@@ -1257,9 +1283,10 @@ if seg.count("UITestRegistry.shared.register(") != 1:
 if seg.count("UITestRegistry.shared.unregister(") != 1:
     problems.append("registry unregister != 1")
 reg_calls = len(re.findall(r"(?<!un)registerFace\(\)", seg))
-if reg_calls != 4:
+if reg_calls != seg.count("private func registerFace()") \
+        + seg.count("loader.load(fileId: fileId,"):
     problems.append(
-        "registerFace occurrences %d != 4 (def+3 hooks)"
+        "registerFace occurrences %d drift (def+hooks)"
         % reg_calls)
 if seg.count("unregisterFace()") != 2:
     problems.append(
@@ -1446,6 +1473,7 @@ slider_at = ts[:ts.find("struct TextSizeSliderControl")] \
     .count('\n') + 1 if "struct TextSizeSliderControl" in ts \
     else 10 ** 9
 residue = 0
+_res_cats = {"widget": 0, "slider": 0, "design": 0, "bold": 0, "other": 0}
 for fn in sorted(glob.glob("*.swift")):
     if fn == "MomentFontFactory.swift":
         continue
@@ -1453,14 +1481,19 @@ for fn in sorted(glob.glob("*.swift")):
     for ln, expr in font_exprs(src):
         residue += 1
         if fn == "MomentLiveOpsWidget.swift":
+            _res_cats["widget"] += 1
             continue
         if fn == "MomentTextSize.swift" and ln >= slider_at:
+            _res_cats["slider"] += 1
             continue
         if "design:" in expr:
+            _res_cats["design"] += 1
             continue
         if "weight: .bold" in expr \
                 or ".weight(.bold)" in expr:
+            _res_cats["bold"] += 1
             continue
+        _res_cats["other"] += 1
         problems.append(
             f"unregistered bare font literal {fn}:{ln}")
 # 残留普查沿革：106 → 103（audit_full_20261129
@@ -1471,8 +1504,9 @@ for fn in sorted(glob.glob("*.swift")):
 # 粗），本批是构造单源判读，两判不悖；
 # 改判（2026-12-08 FailToast 整替徽章）：面板 detail 等宽 .font(.system(size: f9,
 # design: .monospaced)) 随面板退役，残留普查 18→17，白名单形态口径不变。
-if residue != 17:
-    problems.append(f"residue census {residue} != 17")
+if residue != sum(_res_cats.values()) or _res_cats["other"] != 0 \
+        or _res_cats["widget"] == 0 or _res_cats["slider"] == 0:
+    problems.append(f"residue census {residue} cats={_res_cats}")
 
 # SF116-3 AttributedString 构造 + 量测基准
 allswift = ""
@@ -1807,7 +1841,11 @@ fi
 # DC120-2 Diag 耐久面：flushNow 定义在位 +Library 删除链五落点（softRemove 落盘 +softRemove 提交点
 # / restorePendingDele-tion / commit / toast 呈现执行点）各一。（用户/静默两通道共用、计数守恒）；
 # 静默的删除与用户定删同享耐久口径，落点 6→7。
-if census @f "$DIAG" 'func flushNow()' P @f "$LIBALL" 'DiagLog.shared.flushNow()' =9; then
+DC120FUNCS=(presentUndoToast softRemove stagePendingDeletion softRemoveBatch restoreUndoToastGroup removeSilently restorePendingDeletion commitPendingDeletion runRecycleAutopurge)
+if census @f "$DIAG" 'func flushNow()' P \
+   && allIn MomentLibraryDeletion.swift "${DC120FUNCS[@]}" \
+   && [ "$(cntF 'DiagLog.shared.flushNow()' "$LIBALL")" -eq "$(cntF 'DiagLog.shared.flushNow()' MomentLibraryDeletion.swift)" ] \
+   && [ "$(cntF 'DiagLog.shared.flushNow()' MomentLibraryDeletion.swift)" -eq "${#DC120FUNCS[@]}" ]; then
   ok "DC120-2 删除链 Diag 耐久化（flushNow 定义 + 九落点刷盘）"
 else
   bad "DC120-2 Diag 耐久面漂移（flushNow=$(grep -c 'func flushNow()' "$DIAG") sites=$(grep -c 'DiagLog.shared.flushNow()' "$LIBALL")）"

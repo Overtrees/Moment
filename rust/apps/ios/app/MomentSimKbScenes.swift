@@ -41,7 +41,13 @@ extension ListView {
             }
         }
         func finish() {
-            lines.append("DONE")
+            // DONE 带检查总数（E 路）：计数
+            // 谓词与 workflow "search-hold
+            // .* PASS|FAIL" 同式。
+            lines.append("DONE "
+                + SimCheckTally.suffix(
+                    lines: lines,
+                    prefix: "search-hold"))
             let dir = FileManager.default.urls(
                 for: .documentDirectory,
                 in: .userDomainMask)[0]
@@ -132,7 +138,14 @@ extension ListView {
             }
         }
         func finish() {
-            lines.append("DONE")
+            // DONE 带检查总数（E 路）：计数
+            // 谓词与 workflow "search-raw
+            // .* PASS|FAIL" 同式（syshide-sync
+            // 判读行无 PASS/FAIL 不入账）。
+            lines.append("DONE "
+                + SimCheckTally.suffix(
+                    lines: lines,
+                    prefix: "search-raw"))
             let dir = FileManager.default.urls(
                 for: .documentDirectory,
                 in: .userDomainMask)[0]
@@ -232,7 +245,15 @@ extension ListView {
         var lines: [String] = []
         func flush(done: Bool = false) {
             var out = lines
-            if done { out.append("DONE") }
+            // DONE 带检查总数（E 路）：计数
+            // 谓词与 workflow "search-form
+            // .* PASS|FAIL" 同式。
+            if done {
+                out.append("DONE "
+                    + SimCheckTally.suffix(
+                        lines: lines,
+                        prefix: "search-form"))
+            }
             let dir = FileManager.default.urls(
                 for: .documentDirectory,
                 in: .userDomainMask)[0]
@@ -553,7 +574,15 @@ extension ListView {
         var lines: [String] = []
         func flush(done: Bool = false) {
             var out = lines
-            if done { out.append("DONE") }
+            // DONE 带检查总数（E 路）：计数
+            // 谓词与 workflow "search-portrait
+            // .* PASS|FAIL" 同式。
+            if done {
+                out.append("DONE "
+                    + SimCheckTally.suffix(
+                        lines: lines,
+                        prefix: "search-portrait"))
+            }
             let dir = FileManager.default.urls(
                 for: .documentDirectory,
                 in: .userDomainMask)[0]

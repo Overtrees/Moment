@@ -17,6 +17,80 @@ SIM_REGISTRY=${SIM_REGISTRY:-scripts/sim_scenes.tsv}
 SIM_OP_BUDGET=${SIM_OP_BUDGET:-$((SIM_DISPATCH_BUDGET / 2))}
 SIM_SHOT_BUDGET=${SIM_SHOT_BUDGET:-$((SIM_DISPATCH_BUDGET / 4))}
 SIM_INSTALL_OP_BUDGET=${SIM_INSTALL_OP_BUDGET:-$((SIM_INSTALL_BUDGET / 2))}
+# 等待窗分档令牌（硬编根治 C 路）：单次外部操作窗按语义
+# 分档，数值与旧 bounded 字面逐项等价——证据截图/boot/
+# hinge 常规操作认 SIM_OP_BUDGET 档（派发预算 1/2，
+# 截图挂死 alarm 实证见 workflow 核心段注释）；
+# terminate/privacy 快操作认 1/4 档；hinge 冷开合认
+# 派发全档（短窗 alarm 杀开合实证 run 50216451236）。
+SIM_QUICK_OP_BUDGET=${SIM_QUICK_OP_BUDGET:-$((SIM_DISPATCH_BUDGET / 4))}
+SIM_EVIDENCE_SHOT_BUDGET=${SIM_EVIDENCE_SHOT_BUDGET:-$SIM_OP_BUDGET}
+SIM_BOOT_BUDGET=${SIM_BOOT_BUDGET:-$SIM_OP_BUDGET}
+SIM_HINGE_OP_BUDGET=${SIM_HINGE_OP_BUDGET:-$SIM_OP_BUDGET}
+SIM_HINGE_OPEN_BUDGET=${SIM_HINGE_OPEN_BUDGET:-$SIM_DISPATCH_BUDGET}
+# 轮询次数令牌：标记轮询节拍认 SIM_POLL_INTERVAL_S
+# （现行主导节拍），窗口档次数认等待预算派生
+# （次数=窗/节拍），预算随实测停滞上界调整时轮询窗
+# 同比例缩放；数值与旧 seq 字面逐项等价（派发/落定/
+# 靶发布/单操作/快操作/长相位/校验窗）。
+SIM_POLL_INTERVAL_S=${SIM_POLL_INTERVAL_S:-2}
+SIM_POLL_TRIES_DISPATCH=${SIM_POLL_TRIES_DISPATCH:-$((SIM_DISPATCH_BUDGET / SIM_POLL_INTERVAL_S))}
+SIM_POLL_TRIES_SETTLE=${SIM_POLL_TRIES_SETTLE:-$((SIM_SETTLE_BUDGET / SIM_POLL_INTERVAL_S))}
+SIM_POLL_TRIES_TARGET=${SIM_POLL_TRIES_TARGET:-$((SIM_SETTLE_BUDGET / 2 / SIM_POLL_INTERVAL_S))}
+SIM_POLL_TRIES_OP=${SIM_POLL_TRIES_OP:-$((SIM_OP_BUDGET / SIM_POLL_INTERVAL_S))}
+SIM_POLL_TRIES_QUICK=${SIM_POLL_TRIES_QUICK:-$((SIM_QUICK_OP_BUDGET / SIM_POLL_INTERVAL_S))}
+SIM_POLL_TRIES_LONG=${SIM_POLL_TRIES_LONG:-$((SIM_INSTALL_OP_BUDGET / SIM_POLL_INTERVAL_S))}
+SIM_POLL_TRIES_VERIFY=${SIM_POLL_TRIES_VERIFY:-$((SIM_DISPATCH_BUDGET / 3 / SIM_POLL_INTERVAL_S))}
+# 动作重试/点按确认次数（经验档，单源登记）：确认窗
+# 随驱动映射轮次分档（末轮映射给更长确认窗），数值与
+# 旧 seq 字面逐项等价；调整须带 CI 实证改此单点。
+SIM_ACK_TRIES_FORM=${SIM_ACK_TRIES_FORM:-3}
+SIM_ACK_TRIES_FORM_FINAL=${SIM_ACK_TRIES_FORM_FINAL:-5}
+SIM_ACK_TRIES_ROT=${SIM_ACK_TRIES_ROT:-4}
+SIM_ACK_TRIES_ROT_FINAL=${SIM_ACK_TRIES_ROT_FINAL:-6}
+SIM_ACK_TRIES_BACK=${SIM_ACK_TRIES_BACK:-6}
+SIM_ACK_TRIES_MULTI=${SIM_ACK_TRIES_MULTI:-5}
+SIM_ACK_TRIES_OPEN=${SIM_ACK_TRIES_OPEN:-10}
+SIM_HOLD_TRIES=${SIM_HOLD_TRIES:-20}
+SIM_RETAP_TRIES=${SIM_RETAP_TRIES:-5}
+SIM_SCROLL_TRIES=${SIM_SCROLL_TRIES:-12}
+SIM_SCROLL_BACK_TRIES=${SIM_SCROLL_BACK_TRIES:-6}
+SIM_SUBPAGE_GATE_TRIES=${SIM_SUBPAGE_GATE_TRIES:-12}
+# bgcolor 点按喂食上限：须覆盖景 done_budget（注册表
+# 登记）+逐 tap 派发累积，DONE lines= 到达即 break，
+# 上限只防景停滞时无限喂食；数值与旧 seq 字面等价。
+SIM_TAP_FEED_TRIES=${SIM_TAP_FEED_TRIES:-600}
+# 景检查名集单源（PASS 下限改集合恒等，硬编根治 C
+# 路）：workflow 驱动与门禁两处认同一名集逐项在位，
+# 不认计数下限；景增删检查须同步此名集（零 FAIL 与
+# DONE 门仍在）。无名集/DONE 总数的景归协调缺口清单。
+SIM_GRIDSWIPE_STAGES="rebound pin delete multi flick tapclose scrollclose mutex close3 overdrag"
+SIM_LISTSWIPE_STAGES="longpress swipe-delete swipe-pin"
+SIM_SLASH_HEAD_ACTS="quote callout codeBlock formula mathBlock heading1 todo bulletList table"
+# 逐项在位判定：require_lines <file> <pattern...>
+require_lines() { local f=$1; shift; local pat; for pat in "$@"; do grep -a -q "$pat" "$f" 2>/dev/null || { echo "MISSING-LINE file=$f pattern=$pat"; return 1; }; done; }
+# DONE 总数恒等判定（硬编根治 F 路）：景侧 DONE 带
+# fails/passes/checks 总数（E 路，计数谓词与 workflow
+# 每景 P grep 逐字同义），判定认恒等不认 PASS 下限：
+# P==passes、F==fails（调用方有 FAIL 计数时传第三参）、
+# checks==passes+fails 且 checks>0。DONE 总数缺失/解析
+# 失败显式红（DONE-TALLY-MISSING），不回落下限；既有
+# FAIL grep 判定语义在调用方保留、本函数只替下限。
+# 用法：done_tally_ok <file> <P> [F]
+done_tally_ok() {
+  local f=$1 p=$2 fc=${3:--} line fails passes checks
+  line=$(grep -a -oE 'DONE .*fails=[0-9]+ passes=[0-9]+ checks=[0-9]+' "$f" 2>/dev/null | tail -1 || true)
+  if [ -z "$line" ]; then echo "DONE-TALLY-MISSING file=$f P=$p"; return 1; fi
+  fails=$(printf '%s' "$line" | sed -E 's/.*fails=([0-9]+) passes=[0-9]+ checks=[0-9]+.*/\1/')
+  passes=$(printf '%s' "$line" | sed -E 's/.*fails=[0-9]+ passes=([0-9]+) checks=[0-9]+.*/\1/')
+  checks=$(printf '%s' "$line" | sed -E 's/.*fails=[0-9]+ passes=[0-9]+ checks=([0-9]+).*/\1/')
+  if [ "$p" != "$passes" ] || { [ "$fc" != "-" ] && [ "$fc" != "$fails" ]; } \
+     || [ "$checks" != "$((passes + fails))" ] || [ "$checks" -le 0 ]; then
+    echo "DONE-TALLY-MISMATCH file=$f P=$p F=$fc done-fails=$fails done-passes=$passes done-checks=$checks"
+    return 1
+  fi
+  echo "DONE-TALLY-OK file=$f passes=$passes fails=$fails checks=$checks"
+}
 
 bounded() { local t=$1; shift; echo "+ bounded ${t}s $*"; perl -e 'alarm shift; exec @ARGV' "$t" "$@"; local rc=$?; echo "rc=$rc"; return $rc; }
 T0=${T0:-$(date +%s)}

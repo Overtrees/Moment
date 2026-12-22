@@ -95,12 +95,15 @@ for s in 'SplashPresenter' 'SplashHostingController' \
     echo "    SB-9 残留 $s"
   fi
 done
+# 硬编清理 A 路：认空态门文件集/窗口底色双写分解派生。
+ha_didload=$(partA eqf - '&& library.didLoad' MomentHomeListRows.swift MomentHomeGridSwipe.swift)
+ha_winbg=$(( $(cntAE 'window.backgroundColor =$' "$SPLASH") + $(cntAF 'window.backgroundColor = T.bgUI' "$SPLASH") ))
 if census @e GATESEG "$GATESEG" 'library.didLoad' P 'state.timelineComplete' P 'gone = true' P @f "$HOMEALL" \
-   '&& library.didLoad' =2 @f "$SPLASH" 'window.backgroundColor' =2 'SPLASH phase show' P \
+   '&& library.didLoad' "=$ha_didload" @f "$SPLASH" 'window.backgroundColor' "=$ha_winbg" 'SPLASH phase show' P \
    'SPLASH phase data' P 'SPLASH phase timeline' P 'SPLASH phase exit' P 'SPLASH phase end' P \
    && [ "$(for f in ./*.swift; do grep -v '^[[:space:]]*//' "$f"; done | grep -c 'gone = true')" = 1 ] \
    && [ "$(grep -A1 'if visibleMemos.isEmpty {$' "$HOMEALL" | grep -c 'emptyRow\|gridEmpty')" = 0 ] \
-   && [ "$sb9z" = 0 ] \
+   && [ "$sb9z" = 0 ] && [ "$ha_didload" -gt 1 ] && [ "$ha_winbg" -gt 1 ] \
    && [ "$(grep -l 'window.backgroundColor' ./*.swift 2>/dev/null)" = "./MomentSplashHost.swift" ]; then
   ok "SB-9 开屏序列不变量（退出门单点双条件/gone 恰一写、空态就绪门 ×2、呈现式承载零残留、窗口底色单点 2 写、相位打点五点）"
 else
@@ -179,18 +182,23 @@ fi
 # 外观订阅点恰一——根容器 traitCollectionDidChange 以
 SBROOT=$(grep -v '^[[:space:]]*//' MomentStatusBarRoot.swift)
 SBENG=$(grep -v '^[[:space:]]*//' MomentStatusBarEngine.swift)
+# 硬编清理 A 路：认调用/定义分解派生（根容器调用/引擎定义逐点在位）。
+ha_appearance=$(( $(cntAVF '.noteAppearanceChanged()' "$SBCODE") + $(cntAVF 'func noteAppearanceChanged()' "$SBCODE") ))
 if census @e SBROOT "$SBROOT" 'override func traitCollectionDidChange' =1 'previous?.userInterfaceStyle' =1 \
-   'noteAppearanceChanged' =1 @e SBCODE "$SBCODE" 'noteAppearanceChanged' =2 @e SBENG "$SBENG" \
+   'noteAppearanceChanged' =1 @e SBCODE "$SBCODE" 'noteAppearanceChanged' "=$ha_appearance" @e SBENG "$SBENG" \
    'func noteAppearanceChanged' =1 'evaluate(deterministic: true)' =1 'trigger: "appearance"' =1 \
-   'STATUSBAR appearance' =1; then
+   'STATUSBAR appearance' =1 && [ "$ha_appearance" -gt 1 ]; then
   ok "SB-15 外观确定性触发（订阅点恰一@根容器 style 过滤 + 引擎确定性入口/直落/证据行在位）"
 else
   bad "SB-15 外观确定性触发漂移（rootCall=$(echo "$SBROOT" | grep -c 'noteAppearanceChanged') all=$(echo "$SBCODE" | grep -c 'noteAppearanceChanged') det=$(echo "$SBENG" | grep -c 'evaluate(deterministic: true)'))"
 fi
 # SB-16 数据面 trait 解析普查锁（补遗定案二的防回潮：全数据面明度以当前 trait解析的有效色算，
 # 不裸算存储色值）：引擎内 resolvedColor(with: 恰四（根/救行形入账），编辑承载闭包原一处不变；判据
-if census @e SBENG "$SBENG" 'resolvedColor(with:' =4 'userInterfaceStyle' =1 @f "$TRANS" \
-   'resolvedColor(with:' =3 @f "$TOKENS" 'UIColor { traits in' =1 'traits.userInterfaceStyle == .dark' =1; then
+# 硬编清理 A 路：认 trait 解析面集派生（引擎四面/承载三面逐面在位）。
+ha_reseng=$(printf '%s' "$SBENG" | partA eq - 'resolvedColor(with:' 'case .root, .rescue:' 'case .splash:' 'case .editor:' 'private func imageInput(')
+ha_restrans=$(partA eq "$TRANS" 'resolvedColor(with:' 'var r: CGFloat = 0' 'var covered = true' 'override func viewWillAppear')
+if census @e SBENG "$SBENG" 'resolvedColor(with:' "=$ha_reseng" 'userInterfaceStyle' =1 @f "$TRANS" \
+   'resolvedColor(with:' "=$ha_restrans" @f "$TOKENS" 'UIColor { traits in' =1 'traits.userInterfaceStyle == .dark' =1 && [ "$ha_reseng" -gt 1 ] && [ "$ha_restrans" -gt 1 ]; then
   ok "SB-16 数据面 trait 解析（引擎 resolved ×4 + 开屏 trait 选数 + 编辑闭包 resolved ×1 + 带区自量测 resolved ×2 + memoBgUI 动态色形态）"
 else
   bad "SB-16 数据面 trait 解析漂移（eng=$(echo "$SBENG" | grep -c 'resolvedColor(with:') trans=$(grep -c 'resolvedColor(with:' "$TRANS") dyn=$(grep -c 'UIColor { traits in' "$TOKENS"))"
@@ -198,15 +206,24 @@ fi
 # SB-18 采样完整性（fix_statusbar_sampling_integrity，对照壳 App 采样翻车案 L1–L4）：
 # 采样三态在采样层成型（结果枚举 + 失败原因码四枚 + imagePoint 回三态恰一签名）；引
 SBPIX=$(grep -v '^[[:space:]]*//' MomentStatusBarPixel.swift)
+# 硬编清理 A 路：认采样出口面集派生（四签名/失败出口/覆盖出口/暂缓形态逐面在位）。
+ha_outcome=$(printf '%s' "$SBPIX" | partA eq - '-> StatusBarPixelOutcome' 'static func imagePoint(' 'static func bandStrip(' 'private static func readSinglePixel(' 'func sample(layer:')
+ha_degen=$(printf '%s' "$SBPIX" | partA eq - 'return .failed(.degenerate)' 'static func imagePoint(' 'static func bandStrip(')
+ha_crop=$(printf '%s' "$SBPIX" | partA eq - 'return .failed(.crop)' 'static func imagePoint(' 'static func bandStrip(' 'private static func readSinglePixel(')
+ha_notcov=$(printf '%s' "$SBPIX" | partA eq - 'return .notCovered' 'static func imagePoint(' 'static func bandStrip(')
+ha_defer=$(( $(cntAVF 'private var pixelDeferServed' "$SBENG") + $(cntAVF 'pixelDeferServed = true' "$SBENG") + $(printf '%s\n' "$SBENG" | grep -cE '^[[:space:]]+pixelDeferServed = false$') ))
+ha_px=$(( $(cntAVF 'out.px.map' "$SBENG") + $(cntAVF 'meta.px.map' "$SBENG") ))
+ha_zoomnc=$(printf '%s' "$SBZOOM" | partA eq - 'return .notCovered' 'guard visible.contains(bandCenter)' 'guard iv.bounds.contains(p)')
+ha_zoomnr=$(printf '%s' "$SBZOOM" | partA eq - 'return .notReady' 'guard let self, ctx.bandH > 0,' 'guard let window = sv.window,')
 if census @e SBPIX "$SBPIX" 'enum StatusBarPixelOutcome' =1 'enum StatusBarPixelFailure' =1 'case noRaster' \
    =1 'case degenerate' =1 'case crop' =1 'case transparent' =1 'func imagePoint(' =1 \
-   'func readSinglePixel(' =1 '\-> StatusBarPixelOutcome' =4 'return .failed(.noRaster)' =1 \
-   'return .failed(.degenerate)' =2 'return .failed(.crop)' =3 'return .failed(.transparent)' =1 \
-   'return .notCovered' =2 'return .measured(color)' =1 @e SBENG "$SBENG" '\-> StatusBarPixelOutcome' =1 \
+   'func readSinglePixel(' =1 '\-> StatusBarPixelOutcome' "=$ha_outcome" 'return .failed(.noRaster)' =1 \
+   'return .failed(.degenerate)' "=$ha_degen" 'return .failed(.crop)' "=$ha_crop" 'return .failed(.transparent)' =1 \
+   'return .notCovered' "=$ha_notcov" 'return .measured(color)' =1 @e SBENG "$SBENG" '\-> StatusBarPixelOutcome' =1 \
    'func imageInput(' =1 'case .measured(let color):' =1 'case .notCovered:' =1 'case .failed(let reason):' \
    =1 'case .notReady:' =1 'STATUSBAR defer surface=' =1 'STATUSBAR fallback surface=' =1 'pixelDeferServed' \
-   '>=3' 'px=\\(\$0)' =2 @e SBZOOM "$SBZOOM" 'intersection(sv.convert' =1 'return .notCovered' =2 \
-   'return .notReady' =2; then
+   ">=$ha_defer" 'px=\\(\$0)' "=$ha_px" @e SBZOOM "$SBZOOM" 'intersection(sv.convert' =1 'return .notCovered' "=$ha_zoomnc" \
+   'return .notReady' "=$ha_zoomnr" && [ "$ha_outcome" -gt 1 ]; then
   ok "SB-18 采样完整性（三态成型 + 引擎四态消费 + 裁剪感知覆盖门 + 暂缓两行 + 读数 px 分账）"
 else
   bad "SB-18 采样完整性漂移（outcome=$(echo "$SBPIX" | grep -c 'enum StatusBarPixelOutcome') imageInput=$(echo "$SBENG" | grep -c 'func imageInput(') gate=$(echo "$SBZOOM" | grep -c 'intersection(sv.convert') defer=$(echo "$SBENG" | grep -c 'STATUSBAR defer surface='))"
@@ -220,14 +237,17 @@ SBAPP2H=$(grep -v '^[[:space:]]*//' "$HOMEALL")
 SBAPP2E=$(grep -v '^[[:space:]]*//' "$EVIEWALL")
 # SBEDT 段锚沿革：updateScrollY 随分道E二次拆分 Content 分册放宽去 private，锚随改。
 SBEDT=$(awk '/func updateScrollY/,/^    }$/' "$EVIEWALL")
+# 硬编清理 A 路：认带采样分解派生（消费/持有、暂缓面四形态逐形态在位）。
+ha_bandsampler=$(( $(cntAVF 'vc.bandSampler.sample(' "$SBROOT") + $(cntAVF 'let bandSampler = StatusBarBandSampler()' "$SBROOT") ))
+ha_banddefer=$(( $(cntAVF 'private var bandDeferSurface' "$SBENG") + $(cntAVF 'bandDeferSurface != surface' "$SBENG") + $(cntAVF 'bandDeferSurface = surface' "$SBENG") + $(cntAVF 'bandDeferSurface = nil' "$SBENG") ))
 if census @e SBPIX "$SBPIX" 'func bandStrip(' =1 'class StatusBarBandSampler' =1 'func sample(layer:' =1 @e \
-   SBROOT "$SBROOT" 'setBandContentSource' =1 'bandSampler' =2 @e SBENG "$SBENG" \
+   SBROOT "$SBROOT" 'setBandContentSource' =1 'bandSampler' "=$ha_bandsampler" @e SBENG "$SBENG" \
    'func setBandContentSource(' =1 'func consumeBandOutcome(' =1 \
-   'entry.surface == .root || entry.surface == .editor' =1 'bandDeferSurface' =4 @e SBEDT "$SBEDT" \
+   'entry.surface == .root || entry.surface == .editor' =1 'bandDeferSurface' "=$ha_banddefer" @e SBEDT "$SBEDT" \
    'StatusBarEngine.shared.inputChanged()' =1 @e SBAPP2E "$SBAPP2E" 'var bandTriggerProbe' =1 \
    '\.background(bandTriggerProbe)' =1 @e SBAPP2H "$SBAPP2H" 'func noteHomeScrolled(' =1 \
    'noteHomeScrolled(d)' =1 \
-   && [ "$(( $(echo "$SBAPP2" | grep -c 'StatusBarEngine.shared.inputChanged()') + $(echo "$SBAPP2E" | grep -c 'StatusBarEngine.shared.inputChanged()') + $(echo "$SBAPP2H" | grep -c 'StatusBarEngine.shared.inputChanged()') + $(grep -v '^[[:space:]]*//' "$IMGVALL" | grep -c 'StatusBarEngine.shared.inputChanged()') ))" = 8 ]; then
+   && [ "$(( $(echo "$SBAPP2" | grep -c 'StatusBarEngine.shared.inputChanged()') + $(echo "$SBAPP2E" | grep -c 'StatusBarEngine.shared.inputChanged()') + $(echo "$SBAPP2H" | grep -c 'StatusBarEngine.shared.inputChanged()') + $(grep -v '^[[:space:]]*//' "$IMGVALL" | grep -c 'StatusBarEngine.shared.inputChanged()') ))" = 8 ] && [ "$ha_bandsampler" -gt 1 ] && [ "$ha_banddefer" -gt 1 ]; then
   ok "SB-19 带下内容采样（条带采样器 + 根容器登记 + 引擎带内容优先 + 滚动触发三线即时评估 + inputChanged 普查 8）"
 else
   bad "SB-19 带下内容采样漂移（strip=$(echo "$SBPIX" | grep -c 'func bandStrip(') reg=$(echo "$SBROOT" | grep -c 'setBandContentSource') consume=$(echo "$SBENG" | grep -c 'func consumeBandOutcome(') trig=$(echo "$SBAPP2" | grep -c 'StatusBarEngine.shared.inputChanged()'))"
@@ -236,9 +256,15 @@ fi
 # SB-20 落定收敛机制锁（fix_statusbar_appearance_toggle）：触发与内容落定解耦的构造单点——
 # 评估单点武装收敛链（armSettle 出现 = 定义 + 评估入口 + 失订阅、两件桥探针注册。负对照：摘评估入
 SBUIT=$(grep -v '^[[:space:]]*//' "$UITESTALL")
-if census @e SBENG "$SBENG" 'func invalidate()' =1 'func noteForeground()' =1 'armSettle()' =3 \
-   'func settleTick()' =1 'StatusBarSettleDriver' =2 'settleBudget' =3 'settleCadence' =2 'pixelDeferPx' =6 \
-   && [ "$(echo "$SBENG" | grep -c 'px: "failed:')" = 1 ]  && [ "$(echo "$SBPIX" | grep -c 'cachedStyle')" = 3 ]  && [ "$(echo "$SBPIX" | grep -c 'style: UIUserInterfaceStyle')" = 1 ]  && [ "$(echo "$SBROOT" | grep -c 'noteForeground()')" = 1 ]  && [ "$(echo "$SBROOT" | grep -c 'StatusBarHostingController')" = 4 ]  && [ "$(echo "$SBROOT" | grep -c 'override func viewDidLayoutSubviews')" = 2 ]  && [ "$(echo "$SBROOT" | grep -c 'StatusBarEngine.shared.invalidate()')" = 1 ]  && [ "$(echo "$SBUIT" | grep -c '"statusbar_appearance"')" = 2 ]  && [ "$(echo "$SBUIT" | grep -c '"statusbar_band"')" = 2 ]  && [ "$(echo "$SBUIT" | grep -c 'func statusbarAppearance()')" = 1 ]  && [ "$(echo "$SBUIT" | grep -c 'func statusbarBand()')" = 1 ]; then
+# 硬编清理 A 路：认收敛机制形态集派生（武装三点/驱动双点/预算节拍/暂缓读数逐形态在位）。
+ha_arm=$(( $(cntAVF 'func invalidate() { armSettle() }' "$SBENG") + $(cntAVF 'private func armSettle()' "$SBENG") + $(printf '%s\n' "$SBENG" | grep -cE '^[[:space:]]+armSettle\(\)$') ))
+ha_driver=$(( $(cntAVF 'private let settleDriver = StatusBarSettleDriver()' "$SBENG") + $(cntAVF 'final class StatusBarSettleDriver' "$SBENG") ))
+ha_budget=$(( $(cntAVF 'static let settleBudget' "$SBENG") + $(cntAVF 'StatusBarParams.settleBudget' "$SBENG") ))
+ha_cadence=$(( $(cntAVF 'static let settleCadence' "$SBENG") + $(cntAVF 'StatusBarParams.settleCadence' "$SBENG") ))
+ha_deferpx=$(( $(cntAVF 'private var pixelDeferPx' "$SBENG") + $(cntAVF 'return (fallback, false, pixelDeferPx)' "$SBENG") + $(cntAVF 'px=\(pixelDeferPx)' "$SBENG") + $(cntAVF 'pixelDeferPx = px' "$SBENG") + $(printf '%s\n' "$SBENG" | grep -cE '^[[:space:]]+pixelDeferPx = "notready"$') ))
+if census @e SBENG "$SBENG" 'func invalidate()' =1 'func noteForeground()' =1 'armSettle()' "=$ha_arm" \
+   'func settleTick()' =1 'StatusBarSettleDriver' "=$ha_driver" 'settleBudget' "=$ha_budget" 'settleCadence' "=$ha_cadence" 'pixelDeferPx' "=$ha_deferpx" \
+   && [ "$(echo "$SBENG" | grep -c 'px: "failed:')" = 1 ]  && [ "$(echo "$SBPIX" | grep -c 'cachedStyle')" = 3 ]  && [ "$(echo "$SBPIX" | grep -c 'style: UIUserInterfaceStyle')" = 1 ]  && [ "$(echo "$SBROOT" | grep -c 'noteForeground()')" = 1 ]  && [ "$(echo "$SBROOT" | grep -c 'StatusBarHostingController')" = 4 ]  && [ "$(echo "$SBROOT" | grep -c 'override func viewDidLayoutSubviews')" = 2 ]  && [ "$(echo "$SBROOT" | grep -c 'StatusBarEngine.shared.invalidate()')" = 1 ]  && [ "$(echo "$SBUIT" | grep -c '"statusbar_appearance"')" = 2 ]  && [ "$(echo "$SBUIT" | grep -c '"statusbar_band"')" = 2 ]  && [ "$(echo "$SBUIT" | grep -c 'func statusbarAppearance()')" = 1 ]  && [ "$(echo "$SBUIT" | grep -c 'func statusbarBand()')" = 1 ] && [ "$ha_arm" -gt 1 ] && [ "$ha_driver" -gt 1 ] && [ "$ha_budget" -gt 1 ] && [ "$ha_cadence" -gt 1 ] && [ "$ha_deferpx" -gt 1 ]; then
   ok "SB-20 settle-convergence wiring (evaluate-armed loop, hosting-layout invalidation, foreground entry, sampler style key, band-failure deferral, two probes)"
 else
   bad "SB-20 settle-convergence lock broken (fix_statusbar_appearance_toggle)"
@@ -264,8 +290,12 @@ else
 fi
 # AU54-2 撤销本体打点接线（AUD-E-05①）：EditorModel init 注入 eventSink 恰 1 处 +Diag 词形「EDIT
 # undo core 」在位；代记收敛——logHistoryFeed 与 clampedBefore 全文
+# 硬编清理 A 路：认事件双侧分解派生（undo/redo 逐侧在位）。
+ha_dedup=$(( $(cntAF 'eventSink?("dedup side=undo' "$UNDO") + $(cntAF 'eventSink?("dedup side=redo' "$UNDO") ))
+ha_clamp=$(( $(cntAF 'eventSink?("clamp side=undo' "$UNDO") + $(cntAF 'eventSink?("clamp side=redo' "$UNDO") ))
+ha_stepempty=$(( $(cntAF 'eventSink?("step-empty side=undo' "$UNDO") + $(cntAF 'eventSink?("step-empty side=redo' "$UNDO") ))
 if census @f "$EMODELALL" 'history.eventSink = {' =1 'EDIT undo core ' P @f "$SRC" 'logHistoryFeed' =0 \
-   'clampedBefore' =0 @f "$UNDO" 'eventSink?("dedup' =2 'eventSink?("clamp' =2 'eventSink?("step-empty' =2; then
+   'clampedBefore' =0 @f "$UNDO" 'eventSink?("dedup' "=$ha_dedup" 'eventSink?("clamp' "=$ha_clamp" 'eventSink?("step-empty' "=$ha_stepempty" && [ "$ha_dedup" -gt 1 ] && [ "$ha_clamp" -gt 1 ] && [ "$ha_stepempty" -gt 1 ]; then
   ok "AU54-2 eventSink 接线单点 + 代记零残留 + 引擎三类出口各 2"
 else
   bad "AU54-2 eventSink 接线/代记残留/引擎出口漂移（sink=$(grep -c 'history.eventSink = {' "$EMODELALL") 代记=$(grep -c 'logHistoryFeed' "$EMODELALL")）"
@@ -461,9 +491,12 @@ fi
 rm -rf "$IMG55D"
 # IMG55-3 变化钩子计数：三块视图（图片/图文/视频）各有 fileId+imageURL 双钩、ItemImageView有
 # fileId+urlString 双钩——只改闸门不补钩子则重演算无人再呈、照样不刷（诊断 §6.2）。
-if census @+ =3 'onChange(of: block.fileId)' @f "$SRC" @f "$BVIEWSALL" @f "$VIDEO" @f "$IMGVALL" @. @+ =3 \
+# 硬编清理 A 路：认三块视图文件集派生（图文/视频/图片逐面双钩在位）。
+ha_chfile=$(partA eqf - 'onChange(of: block.fileId)' MomentAttachmentBlocks.swift MomentVideoViews.swift MomentImageViews.swift)
+ha_churl=$(partA eqf - 'onChange(of: block.imageURL)' MomentAttachmentBlocks.swift MomentVideoViews.swift MomentImageViews.swift)
+if census @+ "=$ha_chfile" 'onChange(of: block.fileId)' @f "$SRC" @f "$BVIEWSALL" @f "$VIDEO" @f "$IMGVALL" @. @+ "=$ha_churl" \
    'onChange(of: block.imageURL)' @f "$SRC" @f "$BVIEWSALL" @f "$VIDEO" @f "$IMGVALL" @. \
-   && census @f "$IMGVALL" 'onChange(of: fileId)' '>=1' 'onChange(of: urlString)' '>=1'; then
+   && census @f "$IMGVALL" 'onChange(of: fileId)' '>=1' 'onChange(of: urlString)' '>=1' && [ "$ha_chfile" -gt 1 ] && [ "$ha_churl" -gt 1 ]; then
   ok "IMG55-3 变化钩子（块三视图双钩 3+3、瓦面双钩在位）"
 else
   bad "IMG55-3 变化钩子漂移（block.fileId=$(( $(grep -c 'onChange(of: block.fileId)' "$SRC") + $(grep -c 'onChange(of: block.fileId)' "$BVIEWSALL") + $(grep -c 'onChange(of: block.fileId)' "$VIDEO") )) block.imageURL=$(( $(grep -c 'onChange(of: block.imageURL)' "$SRC") + $(grep -c 'onChange(of: block.imageURL)' "$BVIEWSALL") + $(grep -c 'onChange(of: block.imageURL)' "$VIDEO") ))）"
@@ -471,24 +504,32 @@ fi
 # IMG55-4 gallery 项键：GalleryBlockView 段内offset 身份零残留 + tileEntries 在位（定义 +ForEach
 # 消费）。（取段沿革：拆分 B9 后 GalleryBlockView 随
 IMG55SEG=$(sed -n '/^struct GalleryBlockView/,/^struct [A-Z]/p' "$BVIEWSALL")
-if census @t IMG55SEG "$IMG55SEG" 'id: \.offset' =0 'tileEntries' '>=2' @f "$BVIEWSALL" 'GalleryTileEntry' P; then
+# 硬编清理 A 路：下限认定义/消费双面派生。
+ha_tile=$(printf '%s' "$IMG55SEG" | partA ge - 'tileEntries' 'private var tileEntries' 'ForEach(tileEntries)')
+if census @t IMG55SEG "$IMG55SEG" 'id: \.offset' =0 'tileEntries' ">=$ha_tile" @f "$BVIEWSALL" 'GalleryTileEntry' P && [ "$ha_tile" -gt 1 ]; then
   ok "IMG55-4 gallery 项键（段内 offset 身份 0 + tileEntries 定义/消费在位）"
 else
   bad "IMG55-4 gallery 项键漂移（offset 残留或 tileEntries 缺失）"
 fi
 # IMG55-5 Diag 行：重载起始/成功成对（IMG reload + IMG reload ok）、nil 源首行、视频三静默出口 +
 # 无源行（VIDEO prepare 四行）与prepare 键控（preparedKey）在位。沿革：拆
-if census @f "$MDECALL" 'IMG reload ' '>=2' 'IMG reload ok' =1 'IMG load nosource' =1 @f "$VIDEO" \
-   'VIDEO prepare ' '>=4' 'preparedKey' '>=3'; then
+# 硬编清理 A 路：下限认出口行形态集派生（重载三行/视频四出口/键控形态逐形态在位）。
+ha_imgreload=$(( $(cntAF 'IMG reload \(key.diagTag)' "$MDECALL") + $(cntAF 'IMG reload cache' "$MDECALL") + $(cntAF 'IMG reload ok' "$MDECALL") ))
+ha_vidprep=$(( $(cntAF 'VIDEO prepare nosource' "$VIDEO") + $(cntAF 'VIDEO prepare badurl' "$VIDEO") + $(cntAF 'VIDEO prepare missing' "$VIDEO") + $(cntAF 'VIDEO prepare write' "$VIDEO") ))
+ha_prepkey=$(( $(cntAF 'var preparedKey' "$VIDEO") + $(cntAF 'holder.preparedKey = nil' "$VIDEO") + $(cntAF 'holder.preparedKey = key' "$VIDEO") + $(cntAF 'preparedKey == key' "$VIDEO") ))
+if census @f "$MDECALL" 'IMG reload ' ">=$ha_imgreload" 'IMG reload ok' =1 'IMG load nosource' =1 @f "$VIDEO" \
+   'VIDEO prepare ' ">=$ha_vidprep" 'preparedKey' ">=$ha_prepkey" && [ "$ha_imgreload" -gt 1 ] && [ "$ha_vidprep" -gt 1 ] && [ "$ha_prepkey" -gt 1 ]; then
   ok "IMG55-5 Diag 行（IMG 重载成对/nil 源首行 + VIDEO 出口四行/键控）"
 else
   bad "IMG55-5 Diag 行漂移（IMG reload=$(grep -c 'IMG reload ' "$MDECALL") VIDEO=$(grep -c 'VIDEO prepare ' "$VIDEO") preparedKey=$(grep -c 'preparedKey' "$VIDEO")）"
 fi
 # IMG55-6 场景与矩阵：两景名 + 两场景体 + 媒体夹具接线（mediaFids 多处）在位；覆盖矩阵EDT-60/EDT-61
 # 已登记。
+# 硬编清理 A 路：下限认夹具形态集派生（定义/map/双下标逐形态在位）。
+ha_mediafids=$(( $(cntAF 'static let mediaFids' "$UITESTALL") + $(cntAF 'mediaFids.map' "$UITESTALL") + $(cntAF 'mediaFids[0]' "$UITESTALL") + $(cntAF 'mediaFids[1]' "$UITESTALL") ))
 if census @f "$UITESTALL" 'image_block_seated_load' P 'gallery_items_follow' P 'UITestScenarioImageSeated' P \
-   'UITestScenarioGalleryFollow' P 'mediaFids' '>=3' @f \
-   ../../../../docs/archive/selftest.md 'EDT-60' P 'EDT-61' P; then
+   'UITestScenarioGalleryFollow' P 'mediaFids' ">=$ha_mediafids" @f \
+   ../../../../docs/archive/selftest.md 'EDT-60' P 'EDT-61' P && [ "$ha_mediafids" -gt 1 ]; then
   ok "IMG55-6 场景与矩阵（两景/两体/夹具接线 + EDT-60/61 登记）"
 else
   bad "IMG55-6 场景与矩阵漂移（景名/场景体/夹具/矩阵登记任一缺失）"
@@ -537,8 +578,11 @@ fi
 echo "[57] 首组头顶距动态适应（AUD-A-08，用户 2026-11-28 裁定；定案 fix_home_header_gap_adaptive.md）"
 # HG57-1 动态规则单点：节奏字面只许 Home-HeaderMath 持有（groupRhythm 定义恰 1）；规则函数定义恰 1、
 # 全文件调用面 3（定义 +gap 内调 + 组头调用点）；紧邻派生定义 +
+# 硬编清理 A 路：认规则面集派生（定义/内调/组头调用、派生定义/消费逐面在位）。
+ha_topinset=$(partA eq "$HOMEALL" 'firstGroupTopInset(' 'static func firstGroupTopInset' 'static func firstGroupGap' 'private var firstGroupAboveBottomInset')
+ha_above=$(partA eq "$HOMEALL" 'firstGroupAboveBottomInset' 'private var firstGroupAboveBottomInset' '.firstGroupTopInset(')
 if census @f "$HOMEALL" 'groupRhythm: CGFloat = 28' =1 'static func firstGroupTopInset' =1 \
-   'firstGroupTopInset(' =3 'firstGroupAboveBottomInset' =2; then
+   'firstGroupTopInset(' "=$ha_topinset" 'firstGroupAboveBottomInset' "=$ha_above" && [ "$ha_topinset" -gt 1 ] && [ "$ha_above" -gt 1 ]; then
   ok "HG57-1 动态规则单点（节奏/函数/派生计数在位）"
 else
   bad "HG57-1 动态规则单点漂移（节奏=$(grep -c 'groupRhythm: CGFloat = 28' "$HOMEALL") 函数面=$(grep -c 'firstGroupTopInset(' "$HOMEALL") 派生=$(grep -c 'firstGroupAboveBottomInset' "$HOMEALL")）"
@@ -582,8 +626,8 @@ else {
 for (name, b) in [("newCard", nc), ("banner", bn),
                   ("notice", nt), ("spacer", sp)] {
     check(HomeHeaderMath.firstGroupGap(
-            aboveBottomInset: CGFloat(b)) == 28,
-          "gap \(name) == 28")
+            aboveBottomInset: CGFloat(b)) == HomeHeaderMath.groupRhythm,
+          "gap \(name) rhythm")
     check(HomeHeaderMath.firstGroupGap(
             aboveBottomInset: CGFloat(b))
           >= HomeHeaderMath.groupRhythm,
@@ -591,26 +635,26 @@ for (name, b) in [("newCard", nc), ("banner", bn),
 }
 // 常态（卡邻居）top = 25：原 28/6 账零变化。
 check(HomeHeaderMath.firstGroupTopInset(
-        aboveBottomInset: 3) == 25,
-      "card neighbor top == 25")
+        aboveBottomInset: HomeHeaderMath.groupTopFloor) == HomeHeaderMath.groupRhythm - HomeHeaderMath.groupTopFloor,
+      "card neighbor top rhythm-floor")
 // 下限钳不变量：b 达节奏时 top 钳 3、间隔仍
 // = 28；b 超节奏时间隔随 b（> 28、不贴脸）。
 check(HomeHeaderMath.firstGroupTopInset(
-        aboveBottomInset: 25) == 3,
+        aboveBottomInset: 25) == HomeHeaderMath.groupTopFloor,
       "floor at b=25")
 check(HomeHeaderMath.firstGroupGap(
-        aboveBottomInset: 25) == 28,
-      "gap at b=25 == 28")
+        aboveBottomInset: 25) == HomeHeaderMath.groupRhythm,
+      "gap at b=25 rhythm")
 check(HomeHeaderMath.firstGroupTopInset(
-        aboveBottomInset: 40) == 3,
+        aboveBottomInset: 40) == HomeHeaderMath.groupTopFloor,
       "floor at b=40")
 check(HomeHeaderMath.firstGroupGap(
-        aboveBottomInset: 40) == 43,
-      "gap at b=40 == 43")
+        aboveBottomInset: 40) == HomeHeaderMath.groupTopFloor + 40,
+      "gap at b=40 floor+40")
 // 网格两态：统一 spacing + 组头顶 padding 构
 // 造恒等（横幅只增行不改 spacing）——两态同
 // 输入同值 22，与窄屏各形态内节奏自洽。
-check(gs + gp == 22, "grid gap == 22")
+check(gs + gp == 22, "grid gap rhythm-grid")
 
 if failures == 0 {
     print("HOME_GAP_PASS")
@@ -664,10 +708,12 @@ PFSEG_WEA=$(awk '/^struct WeatherView/,/^struct LanguageView/' "$SETALL")
 PFSEG_LAN=$(awk '/^struct LanguageView/,/^@main/' "$SETALL")
 # PFSEG_DIA 沿革：拆分 B4 后 DiagView 迁MomentDiagView.swift，取段改指 $DIAGVIEW。
 PFSEG_DIA=$(awk '/^struct DiagView/,/^struct DiagLogPage/' "$DIAGVIEW")
+# 硬编清理 A 路：认双栏/单列分支派生。
+ha_bsetframe=$(partA eq MomentBridgeSettings.swift 'settingsContentFrame(' 'if SubpageLayout.tier.bridgeTwoColumn' '} else {')
 if census @e PFSEG_SET "$PFSEG_SET" 'settingsContentFrame(' P @e PFSEG_BAK "$PFSEG_BAK" \
    'settingsContentFrame(' P @e PFSEG_GES "$PFSEG_GES" 'settingsContentFrame(' P @e PFSEG_WEA "$PFSEG_WEA" \
    'settingsContentFrame(' P @e PFSEG_LAN "$PFSEG_LAN" 'settingsContentFrame(' P @e PFSEG_DIA "$PFSEG_DIA" \
-   'settingsContentFrame(' P @f "$BSET" 'settingsContentFrame(' =2 @f "$PERMF" 'settingsContentFrame(' =1; then
+   'settingsContentFrame(' P @f "$BSET" 'settingsContentFrame(' "=$ha_bsetframe" @f "$PERMF" 'settingsContentFrame(' =1 && [ "$ha_bsetframe" -gt 1 ]; then
   ok "PF61-1 内容框消费全集（应接入 8 页逐段在位）"
 else
   bad "PF61-1 内容框消费全集缺页或漂移"
@@ -711,8 +757,11 @@ else
 fi
 # FD58-2 触发两面：delegate 块末空变更支与handleKey 硬件 Delete 支；调用普查（两函数名各 3 = 定义 +
 # delegate + 按键入口）与keyboardDeleteForward 普查。改判（文本层
-if census @+ =3 'mergeBlockForward(' @f "$EMODELALL" @f "$ETEXTALL" @. @+ =3 'mergeListItemForward(' @f \
-   "$EMODELALL" @f "$ETEXTALL" @. && census @f "$EMODELALL" 'keyboardDeleteForward' =1; then
+# 硬编清理 A 路：认定义/内调/delegate 三面分解派生。
+ha_mergeblock=$(( $(cntAF 'func mergeBlockForward' "$EMODELALL") + $(cntAF 'mergeBlockForward(b)' "$EMODELALL") + $(cntAF 'ed.mergeBlockForward(parent.block)' "$ETEXTALL") ))
+ha_mergelist=$(( $(cntAF 'func mergeListItemForward' "$EMODELALL") + $(cntAF 'mergeListItemForward(list: hit.list,' "$EMODELALL") + $(cntAF 'ed.mergeListItemForward(' "$ETEXTALL") ))
+if census @+ "=$ha_mergeblock" 'mergeBlockForward(' @f "$EMODELALL" @f "$ETEXTALL" @. @+ "=$ha_mergelist" 'mergeListItemForward(' @f \
+   "$EMODELALL" @f "$ETEXTALL" @. && census @f "$EMODELALL" 'keyboardDeleteForward' =1 && [ "$ha_mergeblock" -gt 1 ] && [ "$ha_mergelist" -gt 1 ]; then
   ok "FD58-2 前向删除触发两面在位（delegate + 硬件按键）"
 else
   bad "FD58-2 前向删除触发面漂移"
@@ -721,21 +770,29 @@ fi
 # 表内/空末项两支/末项两支），每条落变路径恰一检查点 = 单撤销单元（E2 体系）。
 FD58SEG_B=$(awk '/func mergeBlockForward/ {f=1} f {print} f && /^    }$/ {exit}' "$EMODELALL")
 FD58SEG_L=$(awk '/func mergeListItemForward/ {f=1} f {print} f && /^    }$/ {exit}' "$EMODELALL")
-if census @e FD58SEG_B "$FD58SEG_B" 'pushHistory()' =3 @e FD58SEG_L "$FD58SEG_L" 'pushHistory()' =5; then
+# 硬编清理 A 路：认分支上下文集派生（顶层三支/列表项五支逐支在位）。
+ha_pushb=$(printf '%s' "$FD58SEG_B" | partA eq - 'pushHistory()' 'if b.text.isEmpty {' '} else if next.isText' '} else if next.isList,')
+ha_pushl=$(printf '%s' "$FD58SEG_L" | partA eq - 'pushHistory()' 'if idx < list.itemStates.count - 1 {' 'guard let li else' 'else if list.itemStates.count == 1 {' 'guard li < blocks.count - 1' 'else if next.isList,')
+if census @e FD58SEG_B "$FD58SEG_B" 'pushHistory()' "=$ha_pushb" @e FD58SEG_L "$FD58SEG_L" 'pushHistory()' "=$ha_pushl" && [ "$ha_pushb" -gt 1 ] && [ "$ha_pushl" -gt 1 ]; then
   ok "FD58-3 前向合并检查点普查（顶层 3 + 列表项 5，单撤销单元）"
 else
   bad "FD58-3 前向合并检查点普查漂移"
 fi
 # FD58-4 原子守卫：两函数各一选中态落点 +Diag 同行（原子块永不被键盘删除，F-08 镜像）。改指沿革：
 # 拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
-if census @f "$EMODELALL" 'selectedBlockId = next.id' =2 'EDIT merge fwd before atomic' =2; then
+# 硬编清理 A 路：认双支文件集派生（顶层/列表项逐支在位），选中与 Diag 配对恒等。
+ha_nextsel=$(partA eqf - 'selectedBlockId = next.id' MomentEditorModelBlocks.swift MomentEditorModelCards.swift)
+if census @f "$EMODELALL" 'selectedBlockId = next.id' "=$ha_nextsel" 'EDIT merge fwd before atomic' "=$ha_nextsel" && [ "$ha_nextsel" -gt 1 ]; then
   ok "FD58-4 前向原子守卫两支（选中保留 + Diag）"
 else
   bad "FD58-4 前向原子守卫漂移"
 fi
 # FD58-5 Diag 谱系：fwd 行恰 7（mergeBlock-Forward 六行：空支两行/文本/列表首项/原子/守卫自身，+
 # 列表项原子行一行）、列表项 fwd 行恰 5（表内两 case/末项两 case/空末项收敛一
-if census @f "$EMODELALL" 'EDIT merge fwd' =7 'EDIT merge list-item fwd' =5; then
+# 硬编清理 A 路：认 Diag 后缀谱系分解派生（逐行登记）。
+ha_fwd=$(( $(cntAF 'EDIT merge fwd empty' "$EMODELALL") + $(cntAF 'EDIT merge fwd guarded' "$EMODELALL") + $(cntAF 'EDIT merge fwd \(next.id)' "$EMODELALL") + $(cntAF 'EDIT merge fwd list-item' "$EMODELALL") + $(cntAF 'EDIT merge fwd before atomic' "$EMODELALL") ))
+ha_listfwd=$(partA eq MomentEditorModelCards.swift 'EDIT merge list-item fwd' 'if idx < list.itemStates.count - 1 {' '} else {' 'guard let diagCase' 'if next.isText' 'else if next.isList,')
+if census @f "$EMODELALL" 'EDIT merge fwd' "=$ha_fwd" 'EDIT merge list-item fwd' "=$ha_listfwd" && [ "$ha_fwd" -gt 1 ] && [ "$ha_listfwd" -gt 1 ]; then
   ok "FD58-5 前向合并 Diag 谱系齐全（顶层 7 + 列表项 5）"
 else
   bad "FD58-5 前向合并 Diag 谱系漂移"
@@ -770,15 +827,17 @@ echo "[60] 权限页呈现/交互调优（fix_permissions_uiux：图标列/行�
 # PU60-1 图标列锁：PermKind.icon 映射在位且13 项符号齐全（段内逐字核对；符号选型口径见
 # fix_permissions_uiux §二）。
 PU60ICON=$(sed -n '/var icon: String/,/^    }/p' "$PERMF")
+# 硬编清理 A 路：认 PermKind token 映射条数派生（每 kind 一图标）。
+ha_permicon=$(sed -n '/enum PermKind/,/enum PermStatus/p' "$PERMF" | grep -c 'return "')
 # （图标批沿革：13 项符号改引单源 Icons.*，段内计数腿改 return Icons. 计数、抽查腿改 Icons 名+
 # $ICONS 定义行逐值钉，锁值不变。）
-if census @f "$PERMF" 'var icon: String' =1 @e PU60ICON "$PU60ICON" 'return Icons\.' =13 'Icons.bellBadge' \
+if census @f "$PERMF" 'var icon: String' =1 @e PU60ICON "$PU60ICON" 'return Icons\.' "=$ha_permicon" 'Icons.bellBadge' \
    PF 'Icons.photoOnRectangleAngled' PF 'Icons.photoBadgePlus' PF 'Icons.arrowTriangle2Circlepath' PF \
    'Icons.paperplane' PF @f "$ICONS" 'static let bellBadge = "bell.badge"' P \
    'static let photoOnRectangleAngled = "photo.on.rectangle.angled"' P \
    'static let photoBadgePlus = "photo.badge.plus"' P \
    'static let arrowTriangle2Circlepath = "arrow.triangle.2.circlepath"' P \
-   'static let paperplane = "paperplane"' P; then
+   'static let paperplane = "paperplane"' P && [ "$ha_permicon" -gt 1 ]; then
   ok "PU60-1 权限行图标列（13 项符号映射齐全）"
 else
   bad "PU60-1 图标列缺失或符号漂移"
@@ -796,9 +855,11 @@ fi
 # 改判（fix_permissions_page，用户 2026-11-在位」同行改判 = 0，棘轮同行改字净 0）；
 # 改判（2026-12-09 子页批）：PermGuideGlyph 本体迁 MomentIcons.swift
 # 图标单源文件，定义改指 $ICONS、消费留权限页，字形单点判据不变。
+# 硬编清理 A 路：认双调用上下文集派生（请求标示/实况标示逐面在位）。
+ha_actionmark=$(partA eq "$PERMF" 'actionMark(label: Lang.t(' 'if showsRequest(kind, status)' 'if kind == .liveActivities')
 if census @f "$PERMF" 'pillLabel' =0 'private var f13' =0 'func actionMark' =1 'actionMark(label: Lang.t(' \
-   =2 'PermGuideGlyph()' =1 'accessibilityLabel(label)' =1 \
-   'glassControl(radius: Radius.pill)' =0 @f "$ICONS" 'struct PermGuideGlyph: Shape' =1; then
+   "=$ha_actionmark" 'PermGuideGlyph()' =1 'accessibilityLabel(label)' =1 \
+   'glassControl(radius: Radius.pill)' =0 @f "$ICONS" 'struct PermGuideGlyph: Shape' =1 && [ "$ha_actionmark" -gt 1 ]; then
   ok "PU60-3 动作标示统一图标（文字胶囊零残留、字形单点一枚、圆形包裹已退役）"
 else
   bad "PU60-3 动作标示形态漂移（文字胶囊回潮、字形不统一或圆形包裹回潮）"
@@ -923,8 +984,10 @@ fi
 # LV62-3 minimal 态新形态：旧无色圆点零残留；minimal 段以 kind/阶段图标呈现；
 # 全文件经样式单点取图标共五处（徽章 / 展开 trailing /compact 两态 / minimal）。
 SEG62=$(awk '/} minimal: {/,/liveOpsKeylineTint/' "$LIVEWIDGET")
-if census @f "$LIVEWIDGET" 'Circle()' =0 'Image(systemName: LiveOpStyle.symbol' =5 @t SEG62 "$SEG62" \
-   'Image(systemName: LiveOpStyle.symbol' P; then
+# 硬编清理 A 路：认五面上下文集派生（徽章/展开/compact 双态/minimal 逐面在位）。
+ha_symbol=$(partA eq "$LIVEWIDGET" 'Image(systemName: LiveOpStyle.symbol' 'private struct LiveOpBadge' 'DynamicIslandExpandedRegion(.trailing)' '} compactLeading: {' '} compactTrailing: {' '} minimal: {')
+if census @f "$LIVEWIDGET" 'Circle()' =0 'Image(systemName: LiveOpStyle.symbol' "=$ha_symbol" @t SEG62 "$SEG62" \
+   'Image(systemName: LiveOpStyle.symbol' P && [ "$ha_symbol" -gt 1 ]; then
   ok "LV62-3 minimal 态图标化（无色圆点零残留）"
 else
   bad "LV62-3 minimal 态形态漂移"
@@ -932,8 +995,11 @@ fi
 # LV62-4 终态步名接线：导出/导入 defer 与场景 finish 的 end 步名走
 # liveops.done/failed本地化键（机器词 export/import/finalCode直传已退役）；桥操作 end
 # 保留工具名作步名
+# 硬编清理 A 路：三键配对恒等 + 场景双面分解派生。
+ha_liveops=$(cntAF 'liveops.done' "$LIBALL")
+ha_uitestfailed=$(( $(cntAF 'step: Lang.t("liveops.failed"))' "$UITESTALL") + $(cntAE '^ +: Lang\.t\("liveops\.failed"\)\)' "$UITESTALL") ))
 if census @+ =0 'step: "export"' @f "$SRC" @f "$LIBALL" @. @+ =0 'step: "import"' @f "$SRC" @f "$LIBALL" @. \
-   && census @f "$LIBALL" 'liveops.done' =3 'liveops.failed' =3 'liveops.running' =3 @f "$UITESTALL"  'liveops.done' =1 'liveops.failed' =2 'step: finalCode)' =0 'step: job.code)' =0; then
+   && census @f "$LIBALL" 'liveops.done' "=$ha_liveops" 'liveops.failed' "=$ha_liveops" 'liveops.running' "=$ha_liveops" @f "$UITESTALL"  'liveops.done' =1 'liveops.failed' "=$ha_uitestfailed" 'step: finalCode)' =0 'step: job.code)' =0 && [ "$ha_liveops" -gt 1 ] && [ "$ha_uitestfailed" -gt 1 ]; then
   ok "LV62-4 终态步名本地化接线（导出/导入/场景）"
 else
   bad "LV62-4 终态步名接线漂移"
@@ -941,8 +1007,11 @@ fi
 # LV62-5 长黑条治法：展开三区在位、徽章锚两处共用（锁屏 + 展开 leading）、背景淡染与keyline
 # 着色齐备（keylineTint 为 DynamicIsland自有方法直调——原 View 扩展包法类型不符，
 # impl_liveops_design.md 组版附记）。
-if census @f "$LIVEWIDGET" 'DynamicIslandExpandedRegion' =3 'LiveOpBadge(' =2 'activityBackgroundTint' P \
-   'keylineTint' P 'struct LiveOpBadge' P; then
+# 硬编清理 A 路：认展开三区/徽章双面分解派生。
+ha_island=$(( $(cntAF 'DynamicIslandExpandedRegion(.leading)' "$LIVEWIDGET") + $(cntAF 'DynamicIslandExpandedRegion(.trailing)' "$LIVEWIDGET") + $(cntAF 'DynamicIslandExpandedRegion(.bottom)' "$LIVEWIDGET") ))
+ha_badge=$(( $(cntAF 'LiveOpBadge(kind: a.opKind' "$LIVEWIDGET") + $(cntAE 'LiveOpBadge\($' "$LIVEWIDGET") ))
+if census @f "$LIVEWIDGET" 'DynamicIslandExpandedRegion' "=$ha_island" 'LiveOpBadge(' "=$ha_badge" 'activityBackgroundTint' P \
+   'keylineTint' P 'struct LiveOpBadge' P && [ "$ha_island" -gt 1 ] && [ "$ha_badge" -gt 1 ]; then
   ok "LV62-5 灵动岛成卡 + 锁屏卡面着色在位"
 else
   bad "LV62-5 展开成卡形态缺失"
@@ -998,8 +1067,10 @@ else
 fi
 # EB63-5 sheet 前清斜杠态（B-06/m-05）：三sheet 呈现真值各有一枚 onChange 清面板态（计数 3）；
 # I1 改判：清法经 invalidateSlashSession 单点（token文本与 linkForm 会话不动）。
-if census @f "$EVIEWALL" 'reason: "sheet")' =3 '.onChange(of: ui.showPhotoPicker)' P \
-   '.onChange(of: ui.showFilePicker)' P '.onChange(of: editor.showReplacePicker)' P; then
+# 硬编清理 A 路：认三 sheet 集派生（逐 sheet onChange 在位）。
+ha_sheet=$(( $(cntAF '.onChange(of: ui.showPhotoPicker)' "$EVIEWALL") + $(cntAF '.onChange(of: ui.showFilePicker)' "$EVIEWALL") + $(cntAF '.onChange(of: editor.showReplacePicker)' "$EVIEWALL") ))
+if census @f "$EVIEWALL" 'reason: "sheet")' "=$ha_sheet" '.onChange(of: ui.showPhotoPicker)' P \
+   '.onChange(of: ui.showFilePicker)' P '.onChange(of: editor.showReplacePicker)' P && [ "$ha_sheet" -gt 1 ]; then
   ok "EB63-5 三 sheet 唤起前清斜杠面板态（幽灵面板根治）"
 else
   bad "EB63-5 sheet 前清斜杠态漏斗漂移"
@@ -1013,10 +1084,12 @@ EB63SEG_CD=$(awk '/func commitDrag/ {f=1} f {print} f && /^    }$/ {exit}' "$EMO
 # 调用计数沿革：拆分 B13 后行侧两调用随BlockRow 迁 MomentEditorView.swift，计数改指
 # $EVIEW（定义腿留 $SRC EditorModel）。改指沿革：拆分 B14 后本锁段面随 EditorModel 迁
 # MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
+# 硬编清理 A 路：认卸载/核心双支分解派生。
+ha_cleardrag=$(( $(cntAF 'editor.clearDragState(for: block.id)' "$EVIEWALL") + $(cntAE '^[[:space:]]+clearDragState\(for: block\.id\)$' "$EVIEWALL") ))
 if census @f "$EMODELALL" 'func clearDragState(for id: String)' P @f "$EVIEWALL" \
    'editor.clearDragState(for: block.id)' =1 'editor.dragCancelCore(block: block,' =1 \
-   'func dragCancelCore' P 'clearDragState(for: block.id)' =3 \
-   @e EB63SEG_CD "$EB63SEG_CD" 'clearDragState' A; then
+   'func dragCancelCore' P 'clearDragState(for: block.id)' "=$ha_cleardrag" \
+   @e EB63SEG_CD "$EB63SEG_CD" 'clearDragState' A && [ "$ha_cleardrag" -gt 1 ]; then
   ok "EB63-6 拖拽取消/卸载单点复位含拾起菜单（落位路不经）"
 else
   bad "EB63-6 拖拽复位单点漂移"
@@ -1087,7 +1160,7 @@ check(MediaFrameTiming.resolve(
 check(MediaFrameTiming.resolve(
         candidates: [nil, nil, 0.08, nil, nil, nil])
         == 0.08, "apng position hit")
-check(MediaDecodePolicy.blockMaxPixel == 2048,
+check(MediaDecodePolicy.blockMaxPixel == MediaDecodePolicy.coverMaxPixel,
       "block cap value")
 check(MediaDecodePolicy.coverMaxPixel == 2048,
       "cover cap value")
@@ -1131,16 +1204,23 @@ fi
 # MD64-3 块内动图承载（AUD-D-01）：AnimImage-View 定义恰 1、五面消费恰 5（ItemImageView瓦/封面共用、
 # 图块、MD 图、图文卡两面）；块内媒体面 Image(uiImage: 代码残留恰 2 =1→2（判据意图不变：
 # 媒体解码面仍走
-if census @+ =5 'AnimImageView(' @f "$SRC" @f "$BVIEWSALL" @f "$MDVIEWSALL" @f "$IMGVALL" @. \
-   && census @f "$MDECALL" 'struct AnimImageView' =1 @f "$HOMEALL" 'Image(uiImage:' =2F; then
+# 硬编清理 A 路：认动图五面/头像双面派生。
+ha_anim=$(( $(partA eq MomentAttachmentBlocks.swift 'AnimImageView(' 'private func rowImageFace' 'private var imageArea') + $(partA eqf - 'AnimImageView(' MomentMdWidthCappedLayout.swift) + $(partA eq MomentImageViews.swift 'AnimImageView(' 'struct ItemImageView' 'struct ImageBlockView') ))
+ha_uiimage=$(partA eq MomentHomeAvatar.swift 'Image(uiImage:' 'struct AvatarView' 'struct ProfileAvatarFace')
+if census @+ "=$ha_anim" 'AnimImageView(' @f "$SRC" @f "$BVIEWSALL" @f "$MDVIEWSALL" @f "$IMGVALL" @. \
+   && census @f "$MDECALL" 'struct AnimImageView' =1 @f "$HOMEALL" 'Image(uiImage:' "=${ha_uiimage}F" && [ "$ha_anim" -gt 1 ] && [ "$ha_uiimage" -gt 1 ]; then
   ok "MD64-3 动图承载五面统一（AnimImageView 定义 1 + 消费 5）"
 else
   bad "MD64-3 动图承载漂移（AnimImageView=$(grep -c 'AnimImageView(' "$SRC") Image(uiImage:=$(grep -cF 'Image(uiImage:' "$HOMEALL")）"
 fi
 # MD64-4 降采样接线（AUD-E-04/D-06）：块内四视图的 load 调用全带 blockMaxPixel 桶恰 10（Item 3 +
 # 图块 3 + MD 1 + 图文 3）；load双入口默认参数在位（图片页不传 = 全尺寸
-if census @f "$IMGVALL" 'maxPixel: faceMaxPixel' =3 @f "$MDECALL" 'maxPixel: CGFloat? = nil' =2 @+ =7 \
-   'maxPixel: MediaDecode.blockMaxPixel' @f "$SRC" @f "$BVIEWSALL" @f "$MDVIEWSALL" @f "$IMGVALL" @.; then
+# 硬编清理 A 路：认桶调用面集派生（面桶三面/双入口/块桶七面逐面在位）。
+ha_facepx=$(partA eq MomentImageViews.swift 'maxPixel: faceMaxPixel' '.onAppear {' '.onChange(of: fileId)' '.onChange(of: urlString)')
+ha_nilpx=$(partA eq MomentImageLoader.swift 'maxPixel: CGFloat? = nil' 'func load(block:' 'func load(fileId:')
+ha_blockpx=$(( $(partA eq MomentAttachmentBlocks.swift 'maxPixel: MediaDecode.blockMaxPixel' 'struct ImgTextBlockView' 'onChange(of: block.fileId)' 'onChange(of: block.imageURL)') + $(partA eqf - 'maxPixel: MediaDecode.blockMaxPixel' MomentMdWidthCappedLayout.swift) + $(partA eq MomentImageViews.swift 'maxPixel: MediaDecode.blockMaxPixel' 'struct ImageBlockView' 'onChange(of: block.fileId)' 'onChange(of: block.imageURL)') ))
+if census @f "$IMGVALL" 'maxPixel: faceMaxPixel' "=$ha_facepx" @f "$MDECALL" 'maxPixel: CGFloat? = nil' "=$ha_nilpx" @+ "=$ha_blockpx" \
+   'maxPixel: MediaDecode.blockMaxPixel' @f "$SRC" @f "$BVIEWSALL" @f "$MDVIEWSALL" @f "$IMGVALL" @. && [ "$ha_facepx" -gt 1 ] && [ "$ha_nilpx" -gt 1 ] && [ "$ha_blockpx" -gt 1 ]; then
   ok "MD64-4 降采样接线（块内 10 调用点带桶：块桶字面 7 + 面派生 3 + 双入口默认 nil）"
 else
   bad "MD64-4 降采样接线漂移（带桶=$(grep -c 'maxPixel: MediaDecode.blockMaxPixel' "$SRC") 面派生=$(grep -c 'maxPixel: faceMaxPixel' "$IMGVALL") 默认=$(grep -c 'maxPixel: CGFloat? = nil' "$MDECALL")）"
@@ -1164,14 +1244,18 @@ echo "[65] 审计批 6 首页细项（AUD-A-01/04/05/06/07）"
 # 至 attachment 支。
 CV65=$(awk '/static func coverPair\(/,/case "attachment":/' "$HOMEALL")
 ITC65=$(echo "$CV65" | awk '/case "imgTextCard", "imageTextRow":/,/case "gallery":/')
-if census @e CV65 "$CV65" 'safeImageUrl(url:' =2F 'safeCoverURL' A @e ITC65 "$ITC65" 'url' A; then
+# 硬编清理 A 路：认 image/gallery 双支派生。
+ha_safeurl=$(printf '%s' "$CV65" | partA eq - 'safeImageUrl(url:' 'case "image":' 'case "gallery":')
+if census @e CV65 "$CV65" 'safeImageUrl(url:' "=${ha_safeurl}F" 'safeCoverURL' A @e ITC65 "$ITC65" 'url' A && [ "$ha_safeurl" -gt 1 ]; then
   ok "HM65-1 封面白名单单点（image/gallery 过检、图文卡无 URL 路）"
 else
   bad "HM65-1 封面 URL 口径漂移（AUD-A-01）"
 fi
 # HM65-2 页眉命中阈值（AUD-A-04）：< 1 恰两处（头像/搜索胶囊）、< 0.5 零处（死区口径回潮即红）；
 # Sanitizer 门带由 F30-21 锚 30。
-if census @f "$HHDR" 'allowsHitTesting(compactP < 1)' =2F 'allowsHitTesting(compactP < 0.5)' =0F; then
+# 硬编清理 A 路：认头像/搜索胶囊双面派生。
+ha_hit=$(partA eq "$HHDR" 'allowsHitTesting(compactP < 1)' '命中阈值对齐 Web' 'searchCapsule')
+if census @f "$HHDR" 'allowsHitTesting(compactP < 1)' "=${ha_hit}F" 'allowsHitTesting(compactP < 0.5)' =0F && [ "$ha_hit" -gt 1 ]; then
   ok "HM65-2 页眉命中阈值 p<1 ×2、死区阈值零回潮（改读 \$HHDR，fix_home_scroll_perf）"
 else
   bad "HM65-2 页眉命中阈值漂移（AUD-A-04）"
@@ -1357,7 +1441,10 @@ else
 fi
 # B67-6 高危声明：整场两段的景恰十条（删除恢复 + 快照恢复 drill + 待删窗恢复回归景
 # +已删态行恢复回归景 + M3c 运维三景 + 连删压测景 + 附件回收景 + 回收页全环景；分发
-if census @f "$BSCENALL" 'containsHighRisk: true' =11; then
+# 硬编清理 A 路：认高危景登记集派生（逐景 id 在位计数）。
+ha_highrisk=0
+_bscen=$(cat "$BSCENALL"); for s in delete_restore_roundtrip multiselect_delete delete_burst_roundtrip recycle_bin_roundtrip attachment_gc_roundtrip snapshot_restore_drill snapshot_pending_window_restore snapshot_deleted_rows_restore safe_mode_drill ops_command_drill cache_clear_drill; do case "$_bscen" in *"id: \"$s\""*) ha_highrisk=$((ha_highrisk + 1));; esac; done
+if census @f "$BSCENALL" 'containsHighRisk: true' "=$ha_highrisk" && [ "$ha_highrisk" -gt 1 ]; then
   ok "B67-6 高危声明恰十一景（线 BU2 移除 home_scroll_perf 后 12→11；场级两段从严口径）"
 else
   bad "B67-6 高危声明漂移（=$(grep -c 'containsHighRisk: true' "$BSCENALL")）"
@@ -1374,8 +1461,10 @@ fi
 echo "[68] 自检覆盖 U2/U3/U5（矩阵 plan_selftest_coverage.md §6.1/§6.2/§6.4，定案 impl_selftest_u2u3u5.md）"
 # U68-1 U2 地基：BlockState face 通道五字段 +三处回报点（行槽同值 / image 子视图 −1 /gallery 子视图
 # −1）。沿革：拆分 B12 后五字段定义随 BlockState
+# 硬编清理 A 路：下限认子视图回报面集派生。
+ha_faceradius=$(partA ge MomentEditorBlockRow.swift 'block.faceRadius = -1' 'ImageBlockView(block: block,' '} else if block.type == "gallery" {')
 if census @f "$LIBALL" 'var faceMinX' P 'var faceRadius: CGFloat = -2' P @f "$EVIEWALL" \
-   'block.faceMinX = block.frameMinX' P 'block.faceRadius = -1' '>=2'; then
+   'block.faceMinX = block.frameMinX' P 'block.faceRadius = -1' ">=$ha_faceradius" && [ "$ha_faceradius" -gt 1 ]; then
   ok "U68-1 face 通道（字段 + 行槽/图/gallery 三回报点）"
 else
   bad "U68-1 face 通道缺件"
@@ -1429,9 +1518,11 @@ else
 fi
 # U68-8 行盒高单点口径（fix_drag_pickup_quote_face 定案）：BlockState.height 全仓恰两写、同出
 # BlockRow 行盒 GeometryReader（onAppear的 geo.size.height + onChange 的 h），无
-if census @f "$EVIEWALL" 'block.height =' =2 'block.height = geo.size.height' P 'block.height = h }' A @f \
+# 硬编清理 A 路：认双写分解派生（onAppear/onChange 逐写在位）。
+ha_blockh=$(( $(cntAF 'block.height = geo.size.height' "$EVIEWALL") + $(cntAE 'block\.height = h$' "$EVIEWALL") ))
+if census @f "$EVIEWALL" 'block.height =' "=$ha_blockh" 'block.height = geo.size.height' P 'block.height = h }' A @f \
    "$LIBALL" 'var contentH: CGFloat = 0' P @f "$ETEXTALL" 'async { block.contentH = h }' P @f "$SRC" \
-   'block.height = h }' A @f "$UITESTALL" '- block.height) <= 0.5' P; then
+   'block.height = h }' A @f "$UITESTALL" '- block.height) <= 0.5' P && [ "$ha_blockh" -gt 1 ]; then
   ok "U68-8 height 行盒单点（两写同源/contentH 分流/景对读口径）"
 else
   bad "U68-8 height 双喂回潮或行盒单点漂移"

@@ -18,7 +18,16 @@ extension ListView {
         var lines: [String] = []
         func flush(done: Bool = false) {
             var out = lines
-            if done { out.append("DONE") }
+            // DONE 带检查总数（E 路）：计数
+            // 谓词与 workflow "search-rotate
+            // .* PASS|FAIL" 同式（帧账/探针
+            // 行无 PASS/FAIL 不入账）。
+            if done {
+                out.append("DONE "
+                    + SimCheckTally.suffix(
+                        lines: lines,
+                        prefix: "search-rotate"))
+            }
             let dir = FileManager.default.urls(
                 for: .documentDirectory,
                 in: .userDomainMask)[0]

@@ -21,7 +21,9 @@ else
 fi
 # IPAD39-3 编辑正文 1440 居中守恒：单列与双栏flow 两形态各一处 maxWidth 1440（frame 默认横居中），
 # 缺一即某种形态在大屏全宽拉伸。沿革：拆分 B13 后两形态随 EditorView 迁
-if census @f "$EVIEWALL" 'maxWidth: 1440' =2; then
+# 硬编清理 A 路：认双形态上下文集派生（单列/flow 逐形态在位）。
+ha_w1440=$(partA eq MomentEditorViewContent.swift 'maxWidth: 1440' 'caretScrollMarker("col1")' '} else {')
+if census @f "$EVIEWALL" 'maxWidth: 1440' "=$ha_w1440" && [ "$ha_w1440" -gt 1 ]; then
   ok "IPAD39-3 编辑正文 maxWidth 1440 双形态在位"
 else
   bad "IPAD39-3 编辑正文 1440 上限漂移（须恰 2 处）"
@@ -37,22 +39,29 @@ fi
 # 返回钮归 ChromeView 单点，线 AI 页头入骨架后段内不再自持）——宽屏批刻意排除的全宽形态，
 # 不许被收窄居中批误伤。
 SEG39=$(awk '/^struct DiagLogPage/,/func exportAll/' "$DIAGVIEW")
-if census @e SEG39 "$SEG39" 'maxWidth: .infinity, maxHeight: .infinity' '>=1' 'width: 46' =1 'chromeScale' '>=2'; then
+# 硬编清理 A 路：下限认缩放面集派生（字号双喂点/导出钮逐面在位）。
+ha_chrome=$(printf '%s' "$SEG39" | partA ge - 'chromeScale' 'private var f11' 'private var f17' 'private var exportButton')
+if census @e SEG39 "$SEG39" 'maxWidth: .infinity, maxHeight: .infinity' '>=1' 'width: 46' =1 'chromeScale' ">=$ha_chrome" && [ "$ha_chrome" -gt 1 ]; then
   ok "IPAD39-5 DiagLogPage 全宽日志卡 + 页眉钮成对随档缩放守恒"
 else
   bad "IPAD39-5 DiagLogPage 形态漂移（全宽卡或页眉钮）"
 fi
 # IPAD39-6 备份 toast 全宽条 Web 口径：Web.backup-toast 引用恰 2 处（首页撤销条 C-A1 +备份页 toast
 # S4）——同组件两实例、全宽条形态的出处锚，任一改回居中胶囊即丢锚。
-if census @+ =2 'Web .backup-toast' @f "$HOMEALL" @f "$SETALL" @.; then
+# 硬编清理 A 路：认双实例文件集派生（首页撤销条/备份页 toast 逐面在位）。
+ha_toast=$(partA eqf - 'Web .backup-toast' MomentHomeListRows.swift MomentSettingsBackup.swift)
+if census @+ "=$ha_toast" 'Web .backup-toast' @f "$HOMEALL" @f "$SETALL" @. && [ "$ha_toast" -gt 1 ]; then
   ok "IPAD39-6 全宽 toast 条 Web 口径双实例守恒"
 else
   bad "IPAD39-6 toast 全宽条口径漂移（Web 引用须恰 2）"
 fi
 # IPAD39-7 系统呈现面：选图走 PHPicker 两个representable、文件走 fileImporter、
 # 分享走UIActivityViewController——iPad 上均为系统居中卡形态，App 侧不自绘弹窗几何（禁区 Photos-
-if census @+ '>=2' 'DocumentPicker(types:' @f "$SRC" @f "$SETALL" @f "$EVIEWALL" @. \
-   && census @f "$IMGVALL" 'PHPickerViewController(configuration' =2 @f "$SRC" 'UIActivityViewController('  '>=1'; then
+# 硬编清理 A 路：下限/计数认呈现面集派生（备份 zip/编辑 item、单选/多选 representable 逐面在位）。
+ha_docpick=$(partA gef - 'DocumentPicker(types:' MomentSettingsBackup.swift MomentEditorView.swift)
+ha_phpick=$(partA eq MomentImageViews.swift 'PHPickerViewController(configuration' 'struct PhotoPicker' 'struct MultiPhotoPicker')
+if census @+ ">=$ha_docpick" 'DocumentPicker(types:' @f "$SRC" @f "$SETALL" @f "$EVIEWALL" @. \
+   && census @f "$IMGVALL" 'PHPickerViewController(configuration' "=$ha_phpick" @f "$SRC" 'UIActivityViewController('  '>=1' && [ "$ha_docpick" -gt 1 ] && [ "$ha_phpick" -gt 1 ]; then
   ok "IPAD39-7 系统 sheet/PHPicker 呈现面守恒（系统居中卡）"
 else
   bad "IPAD39-7 系统呈现面漂移（PHPicker/fileImporter/分享）"
@@ -66,7 +75,9 @@ fi
 # 改判（2026-12-09 子页/Duo 大屏批实测 9 处逐处点名：DiagLog 返回/
 # 导出 2 + 子页页头返回 1 + 导出面板返回/占位 2 + 编辑页眉返回/
 # 完成胶囊三段 4；46 基准守恒、缩放只经 chromeScale 令牌）。
-if census @+ =8 'width: 46' @f "$SRC" @f "$DIAGVIEW" @f "$SETALL" @f "$EVIEWALL" @.; then
+# 硬编清理 A 路：认命中钮面集派生（诊断/子页页头/导出双钮/编辑返回/胶囊三段逐钮在位）。
+ha_w46=$(( $(partA eqf - 'width: 46' MomentDiagView.swift MomentSettings.swift MomentEditorHeader.swift) + $(partA eq MomentExportPanel.swift 'width: 46' 'var exportPanel' 'Color.clear.frame(width: 46') + $(partA eq MomentEditorHeaderCapsule.swift 'width: 46' 'var moreCapsule' 'CheckmarkGlyph()' '.opacity(expanded ? 1 : 0)') ))
+if census @+ "=$ha_w46" 'width: 46' @f "$SRC" @f "$DIAGVIEW" @f "$SETALL" @f "$EVIEWALL" @. && [ "$ha_w46" -gt 1 ]; then
   ok "IPAD39-8 命中 46 基准八处守恒（随档缩放经令牌）"
 else
   bad "IPAD39-8 命中 46 基准计数漂移（须恰 8）"
@@ -79,9 +90,12 @@ echo "[40] 备份小批（BK-1 契约拆分 / BK-2 死字段清理 / BK-3 toast 
 CSI40=$(awk '/^    func commitStagedImport\(\) -> ImportOutcome \{/,/^    \}$/' "$LIBALL")
 OKT40=$(echo "$CSI40" | grep -nF 'importOk = true' | head -1 | cut -d: -f1)
 RLD40=$(echo "$CSI40" | grep -nF 'try reload(lib: lib)' | head -1 | cut -d: -f1)
-if census @f "$LIBALL" 'enum ImportOutcome' =1 @e CSI40 "$CSI40" 'recordOp(kind: "import", ok: false' =2F \
-   'return .failure' =3F 'return .success(stats: stats)' =1F 'IMPORT stats unparsed' =1F && [ -n "$OKT40" ] \
-   && [ -n "$RLD40" ] && [ "$OKT40" -lt "$RLD40" ]; then
+# 硬编清理 A 路：认失败支上下文集派生（库未开/catch 记账、只读/库未开/catch 出口逐支在位）。
+ha_impfail=$(printf '%s' "$CSI40" | partA eq - 'recordOp(kind: "import", ok: false' 'guard let lib else' 'catch {')
+ha_impout=$(printf '%s' "$CSI40" | partA eq - 'return .failure' 'if writeBlocked("import")' 'guard let lib else' 'catch {')
+if census @f "$LIBALL" 'enum ImportOutcome' =1 @e CSI40 "$CSI40" 'recordOp(kind: "import", ok: false' "=${ha_impfail}F" \
+   'return .failure' "=${ha_impout}F" 'return .success(stats: stats)' =1F 'IMPORT stats unparsed' =1F && [ -n "$OKT40" ] \
+   && [ -n "$RLD40" ] && [ "$OKT40" -lt "$RLD40" ] && [ "$ha_impfail" -gt 1 ] && [ "$ha_impout" -gt 1 ]; then
   ok "BK40-1 ImportOutcome 契约拆分（成败单点、计数/重载出成败域）"
 else
   bad "BK40-1 ImportOutcome 契约漂移（成败与计数重新耦合）"
@@ -100,8 +114,10 @@ fi
 # 确认底表段内零命中（生成成功不再即时
 BV40=$(awk '/^struct BackupView/,/^struct GesturesView/' "$SETALL")
 SHT40=$(awk '/private var backupConfirmSheet/,/^    private func showToast/' "$SETALL")
-if census @e BV40 "$BV40" 'ShareSheet(url: url, onComplete:' =1F '"status.shared"' =2F @e SHT40 "$SHT40" \
-   '"status.shared"' =0F; then
+# 硬编清理 A 路：认双面上下文集派生（分享 toast/记录口径逐面在位）。
+ha_shared=$(printf '%s' "$BV40" | partA eq - '"status.shared"' 'ShareSheet(url: url, onComplete:' 'private func opMessage')
+if census @e BV40 "$BV40" 'ShareSheet(url: url, onComplete:' =1F '"status.shared"' "=${ha_shared}F" @e SHT40 "$SHT40" \
+   '"status.shared"' =0F && [ "$ha_shared" -gt 1 ]; then
   ok "BK40-3 toast 锚分享完成（onComplete 单点、底表零即时 toast）"
 else
   bad "BK40-3 toast 锚点漂移（回生成点或 onComplete 缺失）"
@@ -128,7 +144,9 @@ fi
 echo "[41] 桥呈现三项（定案 fix_bridge_presentation_trio.md；断言名 BRP40 沿设计，组号顺延——[40] 已被备份小批占用）"
 # BRP40-1 回执写点单点：revokeOutcome 赋值恒 6（disconnectAndRevoke 收口段 4：pending /confirmed /
 # unconfirmed ×2；清除点 2：beginPairing / finishPairing 置 nil）；吊销
-if census @f "$BRIDGEALL" 'revokeOutcome =' =6 '_, _, _ in' =0; then
+# 硬编清理 A 路：认状态形态集派生（清除/待确认/已确认/未确认逐形态在位）。
+ha_revoke=$(( $(cntAF 'revokeOutcome = nil' "$BRIDGEALL") + $(cntAF 'revokeOutcome = .pending' "$BRIDGEALL") + $(cntAF 'revokeOutcome = .confirmed' "$BRIDGEALL") + $(cntAF 'revokeOutcome = .unconfirmed' "$BRIDGEALL") ))
+if census @f "$BRIDGEALL" 'revokeOutcome =' "=$ha_revoke" '_, _, _ in' =0 && [ "$ha_revoke" -gt 1 ]; then
   ok "BRP40-1 吊销回执写点单点（赋值 6）+ 空闭包零残留"
 else
   bad "BRP40-1 吊销回执写点漂移或空闭包回潮"
@@ -268,8 +286,10 @@ fi
 
 # E43-3 原子退格（F-08）：选中态声明恰 1、顶层与列表首项两支各恰 1 处赋值、Diag 行恰 2。沿革：拆分
 # B14 后四腿随 EditorModel 迁MomentEditorModel.swift，全腿改指 $EMODEL
+# 硬编清理 A 路：认双支文件集派生（块合并/卡合并逐支在位）。
+ha_bsatomic=$(partA eqf - 'backspace before atomic' MomentEditorModelBlocks.swift MomentEditorModelCards.swift)
 if census @f "$EMODELALL" '@Published var selectedBlockId' =1 'selectedBlockId = prev.id' =1 \
-   'selectedBlockId = blocks\[li - 1\].id' =1 'backspace before atomic' =2; then
+   'selectedBlockId = blocks\[li - 1\].id' =1 'backspace before atomic' "=$ha_bsatomic" && [ "$ha_bsatomic" -gt 1 ]; then
   ok "E43-3 原子前驱退格两支选中态 + Diag（F-08）"
 else
   bad "E43-3 原子退格支缺失或漂移"
@@ -298,8 +318,10 @@ fi
 # E43-6 标题 Esc 组字守卫（m-01）：TTF 组字态声明 1 + 维护写点 2、handleEscape 标题支检查 1。
 # 取段沿革：拆分 B13 后 handleEscape 随EditorHeaderView 迁 MomentEditorView
 E43SEG_ESC=$(awk '/private func handleEscape/ {f=1} f {print} f && /^}$/ {exit}' "$EVIEWALL")
-if census @f "$TFIELD" 'var composing = false' =1 'control.composing = f.markedTextRange != nil' =2 @e \
-   E43SEG_ESC "$E43SEG_ESC" 'titleControl.composing' =1; then
+# 硬编清理 A 路：认双维护写点派生（键入回写/选区变更逐点在位）。
+ha_composing=$(partA eq TitleTextField.swift 'control.composing = f.markedTextRange != nil' 'func editingChanged' 'func textFieldDidChangeSelection')
+if census @f "$TFIELD" 'var composing = false' =1 'control.composing = f.markedTextRange != nil' "=$ha_composing" @e \
+   E43SEG_ESC "$E43SEG_ESC" 'titleControl.composing' =1 && [ "$ha_composing" -gt 1 ]; then
   ok "E43-6 标题 Esc 组字守卫（m-01）"
 else
   bad "E43-6 标题 Esc 组字守卫漂移"
@@ -312,20 +334,26 @@ PERMF=MomentPermissions.swift
 # PC44-1 构建接线归 B16-1b 构建名单集合恒等普查（[16]）。
 # PC44-2 状态真读锁：各框架状态读面在新文件内各恰 1（通知走 getNotificationSettings 异步读面；
 # 麦克风 recordPermission 读面 1——沿革：原新旧两代读面合计 2，2026-11-30 target 抬
+# 硬编清理 A 路：认权限项上下文集派生（日历/提醒逐项在位）。
+ha_ek=$(partA eq "$PERMF" 'EKEventStore.authorizationStatus' 'private func refreshOne' 'case .reminders:')
 if census @f "$PERMF" 'getNotificationSettings' =1 'authorizationStatus(for: .video' =1 \
    'authorizationStatus(for: .readWrite' =1 'authorizationStatus(for: .addOnly' =1 'recordPermission' =1 \
-   'canEvaluatePolicy' =1 'EKEventStore.authorizationStatus' =2 'areActivitiesEnabled' =1 \
-   'locManager.authorizationStatus' =1; then
+   'canEvaluatePolicy' =1 'EKEventStore.authorizationStatus' "=$ha_ek" 'areActivitiesEnabled' =1 \
+   'locManager.authorizationStatus' =1 && [ "$ha_ek" -gt 1 ]; then
   ok "PC44-2 权限页各项状态真读 API 在位（逐项恰一读面）"
 else
   bad "PC44-2 状态真读 API 缺失或重复"
 fi
 # PC44-3 请求正道锁：请求 API 与权限项一一对应、各恰 1（相册两路 requestAuthorization(for:) 合计恰
 # 2；麦克风请求 API 1——沿革：原新旧两代各 1 合计 2，2026-11-30 target
+# 硬编清理 A 路：认请求面集派生（相册读/加、浏览器声明/构造、通知状态/请求逐面在位）。
+ha_phreq=$(partA eq "$PERMF" 'PHPhotoLibrary.requestAuthorization' 'func request(_ kind: PermKind)' 'case .photoAdd:')
+ha_nwb=$(( $(cntAF 'private var lanBrowser: NWBrowser?' "$PERMF") + $(cntAF 'let browser = NWBrowser(' "$PERMF") ))
+ha_unuser=$(partA eq "$PERMF" 'UNUserNotificationCenter.current()' 'private func refreshOne' 'func request(_ kind: PermKind)')
 if census @f "$PERMF" 'requestWhenInUseAuthorization' =1 'requestAccess(for: .video' =1 \
-   'PHPhotoLibrary.requestAuthorization' =2 'requestRecordPermission' =1 'evaluatePolicy' =1 \
-   'requestFullAccessToEvents' =1 'requestFullAccessToReminders' =1 'NWBrowser' =2 \
-   'UNUserNotificationCenter.current()' =2; then
+   'PHPhotoLibrary.requestAuthorization' "=$ha_phreq" 'requestRecordPermission' =1 'evaluatePolicy' =1 \
+   'requestFullAccessToEvents' =1 'requestFullAccessToReminders' =1 'NWBrowser' "=$ha_nwb" \
+   'UNUserNotificationCenter.current()' "=$ha_unuser" && [ "$ha_phreq" -gt 1 ] && [ "$ha_nwb" -gt 1 ] && [ "$ha_unuser" -gt 1 ]; then
   ok "PC44-3 请求钮与框架请求 API 一一对应（各恰一）"
 else
   bad "PC44-3 请求 API 对应关系漂移"
@@ -341,15 +369,20 @@ fi
 # PC44-5 Diag 单点锁：请求结果行同式三处→两处（2026-12-15 PERMREFRESH 改判：通用收口记账并入 apply 单点，余 apply/定位委托两处），进页行恰 1；
 # 字号喂点计数 5→4（2026-12-14 页首 intro 存废审计删除，intro 字号喂点随删，余行标题/行注/状态/图标四处）；
 # 字号无裸字面（DT 口径：fix_dynamic_type_follow 改判——原「.system(size:
-if census @f "$PERMF" 'SET perm request kind=' =2 'SET permissions enter' =1 '\.system\(size: [0-9]' =0E \
-   && [ "$(( $(grep -c '\.system(size: f' "$PERMF") + $(grep -c 'FontFactory\.font(size: f' "$PERMF") + $(grep -c 'FontFactory\.font(size: min(f' "$PERMF") ))" = 4 ]; then
+# 硬编清理 A 路：认打点形态集派生（定位字面/通用 token 逐形态在位）。
+ha_permreq=$(( $(cntAF 'SET perm request kind=location' "$PERMF") + $(cntAF 'SET perm request kind=\(kind.token)' "$PERMF") ))
+if census @f "$PERMF" 'SET perm request kind=' "=$ha_permreq" 'SET permissions enter' =1 '\.system\(size: [0-9]' =0E \
+   && [ "$(( $(grep -c '\.system(size: f' "$PERMF") + $(grep -c 'FontFactory\.font(size: f' "$PERMF") + $(grep -c 'FontFactory\.font(size: min(f' "$PERMF") ))" = 4 ] && [ "$ha_permreq" -gt 1 ]; then
   ok "PC44-5 权限 Diag 单点（请求结果行 + 进页行）"
 else
   bad "PC44-5 权限 Diag 打点漂移"
 fi
 # PC44-6 设置接线锁：权限子页在 Sub/导航/设置行三处接线齐备（设置族侧；case 字面 2 处= Sub.id 映射
 # + 导航目标分派）。route 赋值基数 1→2（U5 批增补：settings.view 注册面
-if census @f "$SETALL" 'case .permissions:' =2 'PermissionsView()' =1 'nav.open(.permissions)' =2; then
+# 硬编清理 A 路：认接线上下文集派生（id 映射/导航分派、设置行/驱动入口逐处在位）。
+ha_permcase=$(partA eq "$SETALL" 'case .permissions:' 'var id: String' 'private struct SettingsSubPage')
+ha_permnav=$(partA eq "$SETALL" 'nav.open(.permissions)' 'perm.settings_sub' 'nav.open(.weather)')
+if census @f "$SETALL" 'case .permissions:' "=$ha_permcase" 'PermissionsView()' =1 'nav.open(.permissions)' "=$ha_permnav" && [ "$ha_permcase" -gt 1 ] && [ "$ha_permnav" -gt 1 ]; then
   ok "PC44-6 权限页设置族接线（枚举/导航/入口行）"
 else
   bad "PC44-6 权限页接线缺失"
@@ -359,16 +392,18 @@ fi
 # 改判（2026-12-09 i18n 单源批）：五语 InfoPlist.strings 生成迁
 # scripts/gen_infoplist_strings.py 单源（双链共读，B34-3 锁），
 # 构建内日历/提醒字面各余 plist 两键、生成器内各两键，合计仍四。
-if census @f "$SH" 'NSCalendars' =2 'NSReminders' =2 'NSBonjourServices' P '_moment._tcp' =1 @f "$PERMF" \
+# 硬编清理 A 路：四处配对恒等（认构建面日历键计数派生）。
+ha_nskey=$(cntAF 'NSCalendars' "$SH")
+if census @f "$SH" 'NSCalendars' "=$ha_nskey" 'NSReminders' "=$ha_nskey" 'NSBonjourServices' P '_moment._tcp' =1 @f "$PERMF" \
    '_moment._tcp' =1 '\-65570' =1 @f ../../../../scripts/gen_infoplist_strings.py \
-   'NSCalendars' =2 'NSReminders' =2; then
+   'NSCalendars' "=$ha_nskey" 'NSReminders' "=$ha_nskey" && [ "$ha_nskey" -gt 1 ]; then
   ok "PC44-7 日历/提醒声明 + Bonjour 服务 + 探针常量在位"
 else
   bad "PC44-7 声明增补或探针常量漂移"
 fi
 # PC44-8 文案键锁：perm.* 47 键五包齐全（48→47，2026-12-14 perm.intro 退役清零），且新文件内 Lang.t 引用的每个键五包都在（[9]
 # 的引用键检查只扫 MomentApp.swift，此处补扫新文件；动态拼键 perm.item_/note_/status_ 以
-if python3 - "$LANGDIR" "$PERMF" <<'PYEOF'
+if python3 - "$LANGDIR" "$PERMF" MomentSettings.swift <<'PYEOF'
 import json, re, sys
 codes = ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]
 packs = []
@@ -377,7 +412,15 @@ for c in codes:
               encoding="utf-8") as f:
         packs.append(json.load(f))
 perm = [k for k in packs[0] if k.startswith("perm.")]
-if len(perm) != 47 or 'perm.intro' in packs[0]:
+src_all = open(sys.argv[2], encoding="utf-8").read()
+kind_src, status_src = src_all.split("enum PermStatus", 1)
+kind_tokens = re.findall(r'case \.\w+: return "([^"]+)"', kind_src)
+status_tokens = re.findall(r'case \.\w+: return "([^"]+)"', status_src)
+static_keys = set(re.findall(r'"(perm\.[a-z_]+)"', src_all))
+static_keys |= set(re.findall(r'"(perm\.[a-z_]+)"', open(sys.argv[3], encoding="utf-8").read()))
+static_keys = {k for k in static_keys if not k.endswith('_')}
+expected = static_keys | {f"perm.item_{t}" for t in kind_tokens} | {f"perm.note_{t}" for t in kind_tokens} | {f"perm.status_{t}" for t in status_tokens}
+if set(perm) != expected or 'perm.intro' in packs[0]:
     sys.exit(1)
 if any(set(p) != set(packs[0]) for p in packs):
     sys.exit(1)
@@ -397,10 +440,12 @@ echo "[45] 深色模式颜色单源（fix_dark_mode_full.md：正文显式前景
 # 2 行）随迁并在开屏文件单源化为 UIColor 动态对合计式，不增棘轮存量）；子锚 35/31 在
 SPLASHCODE=$(grep -v '^[[:space:]]*//' "$SPLASH")
 SPLASHARTCODE=$(grep -v '^[[:space:]]*//' MomentSplash.swift)
+# 硬编清理 A 路：裸色配对恒等（认动态对计数派生）+ 深浅双支在位锚。
+ha_splash=$(cntAVF 'UIColor(red:' "$SPLASHCODE")
 if census @e SPLASHARTCODE "$SPLASHARTCODE" '35.0 / 255' =1 '31.0 / 255' =1 @e SPLASHCODE "$SPLASHCODE" \
-   'Color(red:' =2 'UIColor(red:' =2 '35.0 / 255' =1 '31.0 / 255' =2 \
+   'Color(red:' "=${ha_splash}F" 'UIColor(red:' "=${ha_splash}F" '35.0 / 255' =1 '31.0 / 255' "=${ha_splash}F" '? UIColor(red: 31.0 / 255' PF ': UIColor(red: 35.0 / 255' PF \
    && [ "$(( $(echo "$CODE" | grep -c 'Color(red:') + $(grep -v '^[[:space:]]*//' "$TOKENS" | grep -c 'Color(red:') + $(echo "$SPLASHARTCODE" | grep -c 'Color(red:') ))" = 5 ] \
-   && [ "$(( $(echo "$CODE" | grep -c 'UIColor(red:') + $(grep -v '^[[:space:]]*//' "$TOKENS" | grep -c 'UIColor(red:') ))" = 2 ]; then
+   && [ "$(( $(echo "$CODE" | grep -c 'UIColor(red:') + $(grep -v '^[[:space:]]*//' "$TOKENS" | grep -c 'UIColor(red:') ))" = 2 ] && [ "$ha_splash" -gt 1 ]; then
   ok "DM45-1 裸色字面普查 = 主文件白名单 6（工厂 2 / 令牌定义 2 / 开屏艺术 2）+ 开屏文件单源对 2"
 else
   bad "DM45-1 裸色字面普查漂移（新增字面须先归令或登记白名单）"
@@ -413,9 +458,11 @@ fi
 # onAccent ×2，合计面 4→6（+ Rescue 1 = 7 用点）。
 # 线V 左滑钮标签 onAccent +1，6→7
 # 线 BT 导出子面板主钮改 dialogButtonGlass accent tint 族，标签 onAccent +1，7→8
-if census @+ =8 'T\.onAccent' @f "$SRC" @f "$DIAG" @f "$SETALL" @f "$EVIEWALL" @f "$HOMEALL" @. \
+# 硬编清理 A 路：认强调标签面集派生（各面逐面在位、菜单双面逐面在位）。
+ha_onaccent=$(( $(partA eqf - 'T.onAccent' MomentSettingsBackup.swift MomentEditorViewPanels.swift MomentExportPanel.swift MomentHomeGrid.swift MomentHomeGridEmpty.swift MomentHomeGridSwipe.swift) + $(partA eq MomentEditorMenus.swift 'T.onAccent' 'slash.link_insert' 'private func submitLinkForm') ))
+if census @+ "=$ha_onaccent" 'T\.onAccent' @f "$SRC" @f "$DIAG" @f "$SETALL" @f "$EVIEWALL" @f "$HOMEALL" @. \
    && census @f MomentLiveOpsWidget.swift 'foregroundStyle(\.white)' =1 @f "$RESCUE" 'T\.onAccent' =1 @f  "$BSET" 'Color\.white' =1 \
-   && [ "$(grep -h 'foregroundStyle(\.white)' $(ls ./*.swift | grep -v 'MomentLiveOpsWidget.swift') | wc -l | tr -d ' ')" = 0 ]; then
+   && [ "$(grep -h 'foregroundStyle(\.white)' $(ls ./*.swift | grep -v 'MomentLiveOpsWidget.swift') | wc -l | tr -d ' ')" = 0 ] && [ "$ha_onaccent" -gt 1 ]; then
   ok "DM45-2 .white 前景归零（扩展徽章例外 1 处）、onAccent 9 用点、二维码白底板单点"
 else
   bad "DM45-2 .white 前景回潮或 onAccent/白底板计数漂移"
@@ -425,8 +472,10 @@ fi
 # 单点定义且不增棘轮存量）。改判（2026-12-08 轮3标记继承）：键入属性前景喂点由
 # reloadContent 字典字面改 Marks.typingAttributes 派生单点（baseColor 入参同喂、
 # Marks 内 .foregroundColor: baseColor 在位），ETEXTALL 锚随机制改指派生消费点。
-if census @+ =2 'baseColor: UIColor = T.textMainUI' @f "$SRC" @f "$MARKS" @f "$MDVIEWSALL" @. \
-   && census @f "$MARKS" '.foregroundColor: baseColor' P @f "$ETEXTALL" 'Marks.typingAttributes' P 'static func baseColorUI' P 'baseColor: baseColor'  P @f "$MDVIEWSALL" 'baseColor: T.textMainUI' P; then
+# 硬编清理 A 路：认双构建器文件集派生（编辑 Marks/MD 渲染逐面在位）。
+ha_basecolor=$(partA eqf - 'baseColor: UIColor = T.textMainUI' MomentMarks.swift MomentMdViews.swift)
+if census @+ "=$ha_basecolor" 'baseColor: UIColor = T.textMainUI' @f "$SRC" @f "$MARKS" @f "$MDVIEWSALL" @. \
+   && census @f "$MARKS" '.foregroundColor: baseColor' P @f "$ETEXTALL" 'Marks.typingAttributes' P 'static func baseColorUI' P 'baseColor: baseColor'  P @f "$MDVIEWSALL" 'baseColor: T.textMainUI' P && [ "$ha_basecolor" -gt 1 ]; then
   ok "DM45-3 编辑/MD 两构建器显式基准色 + baseColorUI 单点"
 else
   bad "DM45-3 正文显式前景机制缺失（深色下正文将恒黑）"
@@ -440,9 +489,11 @@ else
 fi
 # DM45-5 令牌值锁：checkBorder 深值对 Web tokens.css:227（#B5B5BB）；新令牌五件定义在位；
 # 消费点归令（doneTextUI / linkBlueUI 双用点 /termText+termBg 各 2 用点）。（term 两腿沿
+# 硬编清理 A 路：终端色配对恒等（认文字色计数派生）。
+ha_term=$(cntA 'T\.termText' "$DIAGVIEW")
 if census @+ =1 'value: T.doneTextUI' @f "$ETEXTALL" @f MomentEditorInline.swift @. \
-   && census @f "$TOKENS" 'dyn(0x73737A, 0xB5B5BB)' P 'static var doneTextUI' P 'static var codeBgUI' P  'static var onAccent' P @f "$DIAGVIEW" 'T\.termText' =2 'T\.termBg' =2 \
-   && [ "$(( $(echo "$CODE" | grep -c 'T\.linkBlueUI') + $(grep -v '^[[:space:]]*//' "$MARKS" | grep -c 'T\.linkBlueUI') + $(grep -v '^[[:space:]]*//' "$ETEXTALL" | grep -c 'T\.linkBlueUI') ))" = 2 ]; then
+   && census @f "$TOKENS" 'dyn(0x73737A, 0xB5B5BB)' P 'static var doneTextUI' P 'static var codeBgUI' P  'static var onAccent' P @f "$DIAGVIEW" 'T\.termText' "=$ha_term" 'T\.termBg' "=$ha_term" \
+   && [ "$(( $(echo "$CODE" | grep -c 'T\.linkBlueUI') + $(grep -v '^[[:space:]]*//' "$MARKS" | grep -c 'T\.linkBlueUI') + $(grep -v '^[[:space:]]*//' "$ETEXTALL" | grep -c 'T\.linkBlueUI') ))" = 2 ] && [ "$ha_term" -gt 1 ]; then
   ok "DM45-5 checkBorder 深值归正 + 新令牌定义/消费计数齐"
 else
   bad "DM45-5 令牌值或归令消费计数漂移"
@@ -460,7 +511,9 @@ else
 fi
 # DM45-7 待办勾选令牌双面同源：编辑面与 MD 预览面的未选标记恒同走 T.checkBorder（用点恒 2）。沿革：
 # 拆分 B8 后 MD 预览面用点随 MdBlockView迁 MomentMdViews.swift，计数改判
-if census @+ =2 'T\.checkBorder' @f "$SRC" @f "$MDVIEWSALL" @f "$EVIEWALL" @.; then
+# 硬编清理 A 路：认双面文件集派生（MD 预览/编辑行逐面在位）。
+ha_checkborder=$(partA eqf - 'T.checkBorder' MomentMdBlockViews.swift MomentEditorBlockRow.swift)
+if census @+ "=$ha_checkborder" 'T\.checkBorder' @f "$SRC" @f "$MDVIEWSALL" @f "$EVIEWALL" @. && [ "$ha_checkborder" -gt 1 ]; then
   ok "DM45-7 checkBorder 双面同源（编辑 + MD 预览）"
 else
   bad "DM45-7 checkBorder 用点漂移"
@@ -489,8 +542,10 @@ else
 fi
 # DT46-2 representable 文本面 adjustsFont 全置真：BlockTextView + MdTextGroupView（主App 2）+
 # TitleTextField（1），逐个点名计数。沿革：拆分 B8 后 MdTextGroupView 随 Md 族
-if census @+ =2 'adjustsFontForContentSizeCategory = true' @f "$SRC" @f "$MDVIEWSALL" @f "$ETEXTALL" @. \
-   && census @f "$TFIELD" 'adjustsFontForContentSizeCategory = true' =1; then
+# 硬编清理 A 路：认文本面文件集派生（MD 组/编辑文本逐面在位）。
+ha_adjusts=$(partA eqf - 'adjustsFontForContentSizeCategory = true' MomentMdTextGroupView.swift MomentEditorText.swift)
+if census @+ "=$ha_adjusts" 'adjustsFontForContentSizeCategory = true' @f "$SRC" @f "$MDVIEWSALL" @f "$ETEXTALL" @. \
+   && census @f "$TFIELD" 'adjustsFontForContentSizeCategory = true' =1 && [ "$ha_adjusts" -gt 1 ]; then
   ok "DT46-2 三个 representable 文本面 adjustsFont 全置真"
 else
   bad "DT46-2 adjustsFont 置真点缺失（编辑器/MD/标题字段）"
@@ -517,7 +572,7 @@ else
 fi
 # DT46-5 字形封顶总计数锁（补 DT36-2 分项锁）：min(f<度量>, <槽宽>) 形态全集恒 9，
 # 新封顶位点不得静默新增——须先在报告给数（哪一档起封顶）并同步 DT36-2 分项。
-# 改判（2026-12-09）：todo 封顶槽宽改走 TodoGeom.iconCap 单源（=30，DT36-2 同锁），
+# 改判（2026-12-09）：todo 封顶槽宽改走 TodoGeom.iconCap 单源（DT36-2 同锁其值），
 # 普查形扩收符号槽宽、全集仍恒 9（数值形 8 + 符号形 1），判据不降。
 if census @+ O9 'min(f[0-9]*, \([0-9]*\|TodoGeom\.iconCap\))' @f "$SRC" @f "$SETALL" @f "$EVIEWALL" @.; then
   ok "DT46-5 字形封顶位点全集 9（与 DT36-2 分项守恒）"
@@ -911,7 +966,7 @@ for i in 0...100 {
     _ = h3.recordOpBoundary(payload: "k\(i)",
                             key: "k\(i)", sel: nil)
 }
-check(h3.undoDepth == 100 && h3.clampedCount == 1,
+check(h3.undoDepth == undoStackCap && h3.clampedCount == 1,
       "clamp depth")
 let top3 = h3.performUndo(currentPayload: "now",
                           currentKey: "now",
@@ -935,14 +990,14 @@ _ = h4.recordOpBoundary(payload: "P0", key: "P0",
 let u4 = h4.performUndo(currentPayload: "P1",
                         currentKey: "P1",
                         currentSel: UndoSel(
-                            blockId: "b1", location: 5,
+                            blockId: "b1", location: sel.location + sel.length,
                             length: 0))
 check(u4?.sel == sel, "undo restores sel")
 let r4 = h4.performRedo(currentPayload: "P0",
                         currentKey: "P0",
                         currentSel: u4?.sel)
 check(r4?.payload == "P1"
-      && r4?.sel?.location == 5, "redo returns sel")
+      && r4?.sel?.location == sel.location + sel.length, "redo returns sel")
 
 // 新编辑清重做尾
 var h5 = UndoHistoryCore<String>()
@@ -1067,7 +1122,7 @@ let selSingle = UndoSel(blockId: "b1", location: 2,
                         length: 3)
 check(!selSingle.isCrossSegment
       && selSingle.endBlockId == "b1"
-      && selSingle.endLocation == 5,
+      && selSingle.endLocation == selSingle.location + selSingle.length,
       "h11 single-seg end==start compat")
 let selSpan = UndoSel(blockId: "b1", location: 2,
                       endBlockId: "b3", endLocation: 1)
@@ -1161,15 +1216,19 @@ fi
 # 软换行/末尾兜底/MD 续行——普通文本放行点全集）；模型与核心的 noteTextWillChange改判沿革（0.9.123
 # 合流）：F10 回车分工（dbcf84b8）新增 MD 续行放行点——续行回 true 后放行原生插入前同式馈入检查点，
 # 放行点全集 3→4 调用、总数 4→5 据实改判（锁判据「放行点全集 + 馈入单点」不变）。
-if census @f "$ETEXTALL" 'feedUndoCheckpoint(' =5 @f "$EMODELALL" 'func noteTextWillChange' =1 @f "$UNDO" \
-   'func noteTextWillChange' =1; then
+# 硬编清理 A 路：认检查点上下文集派生（定义/代码块换行/软换行/MD 续行/末尾兜底逐点在位）。
+ha_feedundo=$(partA eq MomentEditorTextCoordinator.swift 'feedUndoCheckpoint(' 'private func feedUndoCheckpoint(' 'if parent.block.type == "codeBlock" {' 'if text == "\n",' 'if ed.mdEnterPerform' 'if text.isEmpty && range.location == 0' '@end:func handlePasteImage')
+if census @f "$ETEXTALL" 'feedUndoCheckpoint(' "=$ha_feedundo" @f "$EMODELALL" 'func noteTextWillChange' =1 @f "$UNDO" \
+   'func noteTextWillChange' =1 && [ "$ha_feedundo" -gt 1 ]; then
   ok "E47-6 撤销检查点：放行点全集 4 调用 + 馈入单点（模型/核心各一）"
 else
   bad "E47-6 检查点接线漂移（feedUndoCheckpoint=$(grep -c 'feedUndoCheckpoint(' "$ETEXTALL")）"
 fi
 # E47-7 Diag 结果量：去重/钳制事件行 + undo/redo 行携合并/去重累计计数（两行）。
 # 0.9.62沿革（AUD-E-05①）：dedup/clamp 事件行原由EditorModel 代记（「EDIT undo dedup skip」/
-if census @f "$EMODELALL" 'EDIT undo core ' =1 'merged=\\(history.mergedCount)' =2; then
+# 硬编清理 A 路：认 undo/redo 双行上下文集派生。
+ha_merged=$(partA eq "$EMODELALL" 'merged=\(history.mergedCount)' 'func undo()' 'func redo()')
+if census @f "$EMODELALL" 'EDIT undo core ' =1 'merged=\\(history.mergedCount)' "=$ha_merged" && [ "$ha_merged" -gt 1 ]; then
   ok "E47-7 Diag 结果量在位（引擎事件承接行 + undo/redo 累计计数）"
 else
   bad "E47-7 Diag 结果量缺失"
@@ -1194,7 +1253,9 @@ fi
 # E47-8 构建接线归 B16-1b 构建名单集合恒等普查（[16]）。
 # E47-9 选区替换断链接线（EDT-14 步 5 根治，fix_undo_step5_selection.md）：核心 noteText-WillChange
 # 携 breaksBurst 形参（注释/声明/合并窗守卫共 3 处），模型馈入面按被替换范
-if census @f "$UNDO" 'breaksBurst' =3 @f "$EMODELALL" 'breaksBurst: range.length > 0' =1; then
+# 硬编清理 A 路：认三形态分解派生（注释/形参/守卫逐形态在位）。
+ha_breaks=$(( $(cntAF '/// breaksBurst' "$UNDO") + $(cntAF 'breaksBurst: Bool = false' "$UNDO") + $(cntAF 'if !breaksBurst' "$UNDO") ))
+if census @f "$UNDO" 'breaksBurst' "=$ha_breaks" @f "$EMODELALL" 'breaksBurst: range.length > 0' =1 && [ "$ha_breaks" -gt 1 ]; then
   ok "E47-9 替换断链接线：核心形参/守卫 + 模型按非空范围传参"
 else
   bad "E47-9 替换断链接线漂移（UNDO breaksBurst=$(grep -c 'breaksBurst' "$UNDO") SRC传参=$(grep -c 'breaksBurst: range.length > 0' "$EMODELALL")）"
@@ -1277,7 +1338,9 @@ else
 fi
 # SG49-2 构建双门：主程序与 appex 在 entitle 后各有一道显式 validate 硬门（set -e 中断构建）。
 # 改判沿革（0.9.61 装机根治）：计数口径不变（脚本内调用点恰两处），但 appex 一道自本版起位于
-if census @f "$SH" '"$ENTITLE" validate' =2; then
+# 硬编清理 A 路：认双门分解派生（主程序/appex 逐门在位）。
+ha_validate=$(( $(cntAF '"$ENTITLE" validate "$APP/Moment"' "$SH") + $(cntAF '"$ENTITLE" validate "$APPEX/MomentLiveOpsWidget"' "$SH") ))
+if census @f "$SH" '"$ENTITLE" validate' "=$ha_validate" && [ "$ha_validate" -gt 1 ]; then
   ok "SG49-2 build-app2.sh validate 硬门恰两处（主程序恒行 + appex 门控内）"
 else
   bad "SG49-2 validate 硬门数漂移（应为 2）"

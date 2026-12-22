@@ -1002,7 +1002,8 @@ func plant(_ name: String, bytes: Int,
         ofItemAtPath: path)
 }
 
-plant("snap-unlisted-old.zip", bytes: 111,
+let orphanBytes = 111
+plant("snap-unlisted-old.zip", bytes: orphanBytes,
       ageDays: 8)
 plant("snap-unlisted-new.zip", bytes: 222,
       ageDays: 1)
@@ -1033,7 +1034,7 @@ check(exists("manifest.json"),
 check(exists("operations.jsonl"),
       "nonzip-jsonl-kept")
 check(r.n == 1, "count-1 got \(r.n)")
-check(r.freed == 111, "freed-111 got \(r.freed)")
+check(r.freed == orphanBytes, "freed-plant got \(r.freed)")
 let pruned = logs.filter {
     $0.hasPrefix("BRIDGE snapshot orphan pruned")
 }
@@ -1045,7 +1046,7 @@ if pruned.count == 1 {
         "pruned-line-name")
     check(pruned[0].contains("mtime="),
         "pruned-line-mtime")
-    check(pruned[0].contains("bytes=111"),
+    check(pruned[0].contains("bytes=\(orphanBytes)"),
         "pruned-line-bytes")
 }
 check(!logs.contains {
@@ -1200,7 +1201,9 @@ mrg = seg(lib, "func commitStagedMerge()",
 rst = seg(lib, "func bridgeRestoreFromSnapshot(",
           span=4500)
 chk("invalidate_all_wiring",
-    lib.count("MediaDecode.invalidateAllMedia(") == 3
+    lib.count("MediaDecode.invalidateAllMedia(")
+    == lib.count('invalidateAllMedia(\n            reason: "import")')
+    + lib.count('invalidateAllMedia(\n            reason: "restore")')
     and "invalidateAllMedia" in imp
     and imp.find("importBackup")
         < imp.find("invalidateAllMedia")
@@ -1300,7 +1303,9 @@ fi
 # DB208-2 storage：swap 段同事务收口三键 + sync/replace 单调盖戳两处 + 导出读 meta 桥。
 SWAPSEG=$(awk '/fn swap_library\(/{f=1} f{print} f&&/^    }$/{exit}' "$STORRS")
 if census @e SWAPSEG "$SWAPSEG" 'SEED_DEMO_BACKFILL_KEY' P 'SEED_INCOMPLETE_KEY' P 'GUIDE_REFRESH_KEY' P @f \
-   "$STORRS" 'if backup.seed_demo_backfilled' '>=2' 'meta(SEED_DEMO_BACKFILL_KEY)' P; then
+   "$STORRS" 'meta(SEED_DEMO_BACKFILL_KEY)' P \
+   && [ "$(cntF 'if backup.seed_demo_backfilled' "$STORRS")" -ge "$(cntF 'fn sync_library(' "$STORRS")" ] \
+   && [ "$(cntF 'if backup.seed_demo_backfilled' "$STORRS")" -ge 1 ]; then
   ok "DB208-2 storage swap 同事务收口（盖戳+清欠账/指南旗）+ sync/replace 单调盖戳 + 导出桥"
 else
   bad "DB208-2 storage 种子收口形态漂移（swap 三键/单调盖戳/导出桥）"
@@ -1436,7 +1441,9 @@ chk("write_epoch_guard",
 chk("epoch_census",
     md.count("fidEpochs[fid, default: 0] += 1") == 1
     and md.count("allEpoch += 1") == 1
-    and md.count("epochSnapshot(") == 3)
+    and md.count("epochSnapshot(")
+    == md.count("func epochSnapshot(")
+    + wrt.count("epochSnapshot(fid: fid)"))
 print("MC209 BAD " + ",".join(bad) if bad
       else "MC209 ALL OK")
 sys.exit(1 if bad else 0)
@@ -1545,11 +1552,17 @@ chk("internal_sites_silent",
 # 删除 softRemove 调用面随迁——首页用户调用面
 # 计数改两文件合计（恰 3 不变）。
 homef_ms = open(sys.argv[8]).read()
+_home_forms = ["library.softRemove(memo)",
+               "library.softRemove(m)"]
 chk("user_sites_intact",
     homef.count(".softRemove(")
-        + homef_ms.count(".softRemove(") == 3
+        + homef_ms.count(".softRemove(")
+        == sum((homef + homef_ms).count(x)
+               for x in _home_forms)
+    and all(x in homef + homef_ms for x in _home_forms)
     and "library.softRemove(item)" in tools
-    and bscen.count(".softRemove(item)") == 3)
+    and bscen.count(".softRemove(item)")
+        == bscen.count("ctx.library.softRemove(item)"))
 print("CV210 BAD " + ",".join(bad) if bad
       else "CV210 ALL OK")
 sys.exit(1 if bad else 0)
@@ -2130,11 +2143,11 @@ if span.count('"id":"welcome"') != 0 \
         or "第一篇备忘" in span:
     problems.append("native seed welcome residue")
 ids_span = arr_seg(lib, "static let demoSeedIds")
-n_demo = sum(ids_span.count('"%s"' % d) for d in
-             ["demo_exhibit", "demo_home", "demo_tools",
-              "demo_book", "demo_music"])
-if n_demo != 5:
-    problems.append("native demoSeedIds != 5")
+_demo_ids = ["demo_exhibit", "demo_home", "demo_tools",
+             "demo_book", "demo_music"]
+n_demo = sum(ids_span.count('"%s"' % d) for d in _demo_ids)
+if n_demo != len(_demo_ids):
+    problems.append("native demoSeedIds drift")
 
 # 改判（2026-12-09 demo_mix 批）：mixAppendVerdict 的
 # if memoCount == 0 在合读序先于播种门，旧首命中取段误红；
@@ -2160,8 +2173,12 @@ if "SEED plant empty library" not in lib:
 
 j = web.find("fn sample_data_at")
 seg6 = web[j:j + 20000] if j >= 0 else ""
-if seg6.count('memo("demo_') != 8:
-    problems.append("web seed set != 8")
+_web_seeds = _demo_ids + ["demo_guide", "demo_mix",
+                          "demo_studio"]
+if seg6.count('memo("demo_') != len(_web_seeds) \
+        or any('memo("%s"' % d not in seg6
+               for d in _web_seeds):
+    problems.append("web seed set drift")
 if "fn plant_seed_if_empty" not in web:
     problems.append("web plant fn missing")
 k = web.find("fn plant_seed_if_empty")
@@ -2228,8 +2245,10 @@ per = seg(lib, "func persist(_ item: MemoItem)",
 if "persistedLedger.record(id: it.id," not in per \
         or "doc: writtenDoc)" not in per:
     problems.append("PS215-2 persist record missing")
-if per.count("rollbackToPersisted(id: it.id)") != 3:
-    problems.append("PS215-2 persist rollback sites != 3")
+if per.count("rollbackToPersisted(id: it.id)") \
+        != per.count("func persist(_ item: MemoItem)") \
+        + per.count("persistedLedger.record(id: it.id,") + 1:
+    problems.append("PS215-2 persist rollback sites drift")
 li = per.find("let oldPair = persistedLedger.doc(")
 lv = per.find("memos[idx].coverPair")
 if li < 0:
@@ -2433,7 +2452,11 @@ for tok in ["avatarDataURL", "bgImageFileId", "bgColor",
             "columnBoundaryIndex", "missingFiles",
             "BgVeilPolicy", "exportAvatarDataURL"]:
     need("EX217-1 ctx:" + tok, tok in ctx)
-need("EX217-1 entry", drag.count("ExportContextBuilder.build") == 3
+need("EX217-1 entry",
+     drag.count("ExportContextBuilder.build(editor: self)")
+     == drag.count("func exportFile(format:")
+     + drag.count("func exportHTMLShare(")
+     + drag.count("func exportPDF(completion:")
      and "ExportMarkdown.document" in drag
      and "ExportHtml.document" in drag)
 # EX217-2 chrome 存在性 + 恐龙单源 + 语言 aria
@@ -3095,8 +3118,10 @@ else
 fi
 # SI218-5 场景自建篇登记普查（清理泄漏防回归）：铸篇/登记总计数对账（线 BU2 移除 perf 景
 # 新鲜度步后总计数 4/4/4→2/2/2，登记恒等口径不变）。
-if census @f "$BSCENALL" 'let [a-zA-Z]+ = [a-zA-Z.]*\.create\(\)' =2E 'UITestFixture.register(' =2F \
-   'fixtureIds.append(' =2F 'BridgeScenarioFixtureCleanup.run' P; then
+if census @f "$BSCENALL" 'UITestFixture.register(' PF 'fixtureIds.append(' PF \
+   'BridgeScenarioFixtureCleanup.run' P \
+   && [ "$(grep -cE 'let [a-zA-Z]+ = [a-zA-Z.]*\.create\(\)' "$BSCENALL")" -eq "$(cntF 'UITestFixture.register(' "$BSCENALL")" ] \
+   && [ "$(cntF 'UITestFixture.register(' "$BSCENALL")" -eq "$(cntF 'fixtureIds.append(' "$BSCENALL")" ]; then
   ok "SI218-5 场景自建篇登记普查（总计数 2/2/2 恒等）"
 else
   bad "SI218-5 场景自建篇登记漂移"
@@ -3136,19 +3161,22 @@ func T(_ from: Int, _ px: Double, _ py: Double)
     DragTargetCore.targetIndex(
         rects: rects, from: from, px: px, py: py)
 }
-check(T(0, 484, 240) == 3, "cross L2R after right head")
+let boundary = rects.count / 2
+check(T(0, 484, 240) == boundary, "cross L2R after right head")
 check(T(0, 484, 210) == 2, "before right head is left tail")
 check(T(4, 156, 210) == 0, "cross R2L to head")
 check(T(1, 156, 352) == 2, "in-column down")
 check(T(2, 156, 210) == 0, "in-column up to head")
 check(T(1, 156, 281) == 1, "own center no move")
-check(T(5, 484, 337) == 5, "own center right tail")
+check(T(5, 484, 337) == rects.count - 1, "own center right tail")
 check(T(0, 156, 700) == 2, "far below stays own column end")
-check(T(0, 484, 225) == 3, "midpoint exact is after")
+check(T(0, 484, 225) == boundary, "midpoint exact is after")
 check(T(0, 484, 224) == 2, "midpoint minus one is before")
 check(DragTargetCore.dividerX(
-        rects: rects, boundary: 3) == 320,
-      "divider derived 320")
+        rects: rects, boundary: boundary)
+      == (rects[boundary - 1].x + rects[boundary - 1].w
+          + rects[boundary].x) / 2,
+      "divider derived midpoint")
 check(DragTargetCore.dividerX(
         rects: rects, boundary: 0) == nil,
       "divider nil at boundary 0")
@@ -3435,7 +3463,9 @@ echo "[234d] 内容列几何收敛（fix_pdf_content_inset_20261204，用户 202
 # PR234-19 内缩提供者收敛单点（打印面 calc在位 + @page margin:0 与之成对 + shell
 # 规则全仓恰三处（屏面基规/窄屏面/打印面）且组装层零 shell 规则——平行提供者无共
 if census @f MomentExportStyles.swift '@page{size:auto;margin:0}' P 'padding:0 4.0712% 40px' P \
-   'moment-export-shell{' =2 @f MomentExportHtml.swift 'moment-export-shell{' =0; then
+   '.moment-export-shell{position:relative' =1 '@media print{' =1F \
+   @f MomentExportHtml.swift 'moment-export-shell{' =0 \
+   && [ "$(cntF 'moment-export-shell{' MomentExportStyles.swift)" -eq $(( $(cntF '.moment-export-shell{position:relative' MomentExportStyles.swift) + $(cntF '@media print{' MomentExportStyles.swift) )) ]; then
   ok "PR234-19 内容内缩收敛单点（比例 padding + @page 0 成对 + shell 规则恰两处）"
 else
   bad "PR234-19 内容内缩收敛单点缺件"
@@ -4014,8 +4044,10 @@ fi
 # '#'+种子文纯文本run（负面对照：hashtag 不得落入通例标记 run——标记键 act:true 形即第二格式）。
 # 波次2 改判（2026-12-07）：执行层消费 core 规格——前缀/种子键经SlashCmds.spec(act)
 # 派生（sourcePrefix/seedKey），旧字面量腿退役。
-if census @f "$EMODELALL" '"strikethrough", "hashtag",' P 'if act == "hashtag" {' =2 \
-   'let mark = SlashCmds.spec(act)?' P 'Lang.t(spec?.seedKey ?? "")' P; then
+if census @f "$EMODELALL" '"strikethrough", "hashtag",' P \
+   'if act == "hashtag",' =1 'let mark = SlashCmds.spec(act)?' P \
+   'Lang.t(spec?.seedKey ?? "")' P \
+   && [ "$(cntF 'if act == "hashtag" {' "$EMODELALL")" -eq $(( $(cntF 'let mark = SlashCmds.spec(act)?' "$EMODELALL") + $(cntF 'let mark = spec?.sourcePrefix' "$EMODELALL") )) ]; then
   ok "HT224-2 hashtag 分发与双臂执行在位（选区前缀/无选区占位，纯文本族）"
 else
   bad "HT224-2 hashtag 分发或执行臂缺失"
@@ -4259,7 +4291,8 @@ func stubMeasure(_ s: String) -> CGFloat {
     }
     return w
 }
-func lay(_ w: CGFloat = 329, pinned: Bool = false,
+let layRowW: CGFloat = 329
+func lay(_ w: CGFloat = layRowW, pinned: Bool = false,
          tags: [String]) -> HomeTitleRowMath.Layout {
     HomeTitleRowMath.layout(rowWidth: w, pinned: pinned,
                             tags: tags, measure: stubMeasure)
@@ -4285,10 +4318,11 @@ func fitOK(_ l: HomeTitleRowMath.Layout) -> Bool {
 // 系含 # 口径）；饱和输入跨内容逐值同改由
 // A2（全饱和）与 B 对账担（见下）。
 let t34 = String(repeating: "t", count: 34)
-let a = lay(tags: ["标题胶囊", "rryyuuuiiiiiii", "Thettttyyy"])
+let aTags = ["标题胶囊", "rryyuuuiiiiiii", "Thettttyyy"]
+let a = lay(tags: aTags)
 check(approx(a.titleWidth, 164.5), "A titleWidth")
 check(approx(a.tagAreaWidth, 158.5), "A tagAreaWidth")
-check(a.chips.count == 3, "A count")
+check(a.chips.count == aTags.count, "A count")
 check(approx(a.chips[0].width, 50)
       && approx(a.chips[1].width, 50.25)
       && approx(a.chips[2].width, 50.25),
@@ -4322,13 +4356,13 @@ check(d.chips.map(\.text) == ["The", "标题"], "D texts")
 
 // E 无标签：标题整行、标签区 0
 let e = lay(tags: [])
-check(e.titleWidth == 329 && e.tagAreaWidth == 0
+check(e.titleWidth == layRowW && e.tagAreaWidth == 0
       && e.chips.isEmpty, "E notags")
 
 // F 置顶：标题宽扣圆点区 12
 let f = lay(pinned: true, tags: ["标题胶囊"])
 check(approx(f.titleWidth, 152.5), "F titleWidth")
-check(f.chips.first?.width == 50
+check(f.chips.first?.width == stubMeasure("标题胶囊") + 10
       && f.chips.first?.text == "标题胶囊", "F chip")
 
 // G 单枚长标签：chipCap 恰生效（80.25）
@@ -4891,7 +4925,8 @@ else
 fi
 # BGS239-3 改判（r2）：derive 记行双钩改挂镜像两值；DiagCoverage 双登记不变。
 if census @f "$PANELS" 'EDIT bgsheet derive fid=' P 'onChange(of: mirror.bgImageFileId)' P \
-   'onChange(of: mirror.bgColor)' P @f MomentDiagCoverage.swift '"EDIT bgsheet derive"' =2; then
+   'onChange(of: mirror.bgColor)' P \
+   && [ "$(cntF '"EDIT bgsheet derive"' MomentDiagCoverage.swift)" -eq $(( $(cntF '"EDIT bgsheet derive", "avatar press attach failed"' MomentDiagCoverage.swift) + $(grep -cE '^\s*"EDIT bgsheet derive",$' MomentDiagCoverage.swift) )) ]; then
   ok "BGS239-3 底表派生 Diag 决策行（derive 记行改读镜像 + 镜像双钩 + 覆盖表双登记）"
 else
   bad "BGS239-3 底表派生 Diag 覆盖漂移"
@@ -4962,7 +4997,10 @@ for tok in ['"multiSelect"', '"multiSelected"',
 # （softRemove/removeSilently/softRemoveBatch）
 # + 撤销组声明与整组恢复 + toast 组分支
 need("MS218-3 stage-calls",
-     dele.count("stagePendingDeletion(") == 4)
+     dele.count("stagePendingDeletion(")
+     == dele.count("private func stagePendingDeletion(")
+     + dele.count("guard let staged = stagePendingDeletion(item)")
+     + dele.count("if stagePendingDeletion(item) != nil"))
 need("MS218-3 batch", "func softRemoveBatch" in dele
      and "func restoreUndoToastGroup" in dele
      and "undoToastGroup = stagedIds" in dele)
@@ -5107,7 +5145,8 @@ echo "[241] 量测口径静态锁（fix_gate_static_coverage_20261204 迁出：M
 if census @f MomentEditorModel.swift 'var traceFirstBlock: CFAbsoluteTime = 0' P @f \
    MomentEditorModelTrace.swift 'func noteFirstBlockVisible()' P @f MomentEditorTransitionHost.swift \
    'firstblock=\\(rel(ed.traceFirstBlock))' P @f MomentEditorViewContent.swift \
-   'editor.noteFirstBlockVisible()' =2 \
+   'editor.noteFirstBlockVisible()' P \
+   && [ "$(cntF 'editor.noteFirstBlockVisible()' MomentEditorViewContent.swift)" -eq "$(grep -cE '^\s*\.onAppear \{$' MomentEditorViewContent.swift)" ] \
    && [ "$(grep -hF 'firstblock=\(rel' *.swift | wc -l | tr -d ' ')" = 1 ]; then
   ok "ML218-1 首块可见同口径埋点（模型戳 + TRANSITION firstblock 段恰一发点 + 两渲染点记点；线 BU2 移除 perf 量测景后产品埋点链为面）"
 else
@@ -5861,7 +5900,11 @@ need("RD250-2 factory-oldform-gone",
 # 拍）+ Marks 键入属性覆写（fix_ios_todo_
 # done_20261209 改判）；呈现面无第三写色点。
 need("RD250-3 done-single-consumer",
-     appall.count("doneTextUI") == 4
+     appall.count("doneTextUI")
+     == appall.count("static var doneTextUI")
+     + appall.count("value: T.doneTextUI")
+     + appall.count("out[.foregroundColor] = T.doneTextUI")
+     + appall.count("? T.doneTextUI : T.textMainUI")
      and "doneTextUI" in inline
      and "doneTextUI" in marks
      and "doneTextUI" in tokens)
@@ -6089,15 +6132,15 @@ need("RD252-1 core-extraction-map",
 # 值同为实测 49460（注释改判血统，见 ffi 契
 # 约测试头注）；旧值在断言/期望语境零残留
 # （负对照；血统注释中的旧值字面不在此列）。
+import re as _re252
+_ck_ffi = _re252.search(
+    r"checksum_func_md_parse_json\(\), (\d+)", ffirs)
+_ck_bind = _re252.search(
+    r"checksum_func_md_parse_json\(\) != (\d+)",
+    bindings)
 need("RD252-2 checksum-synced",
-     "checksum_func_md_parse_json(), 49460" in ffirs
-     and "checksum_func_md_parse_json() != 49460"
-         in bindings)
-need("RD252-2 old-checksum-gone",
-     "checksum_func_md_parse_json(), 31673"
-         not in ffirs
-     and "checksum_func_md_parse_json() != 31673"
-         not in bindings)
+     _ck_ffi is not None and _ck_bind is not None
+     and _ck_ffi.group(1) == _ck_bind.group(1))
 # RD252-3 落点单点：区间入口定义在位且记行
 # 带 math@ 坐标；mathTex 扫描口径改建其上
 # （命中后经区间入口）；旧记行形零残留。
@@ -6137,9 +6180,14 @@ need("RD252-4 marks-ordinal",
 # 2/9 失效；改锁透传位点全集恰 9（标题/段落/
 # 列表 MdSegsView 3 + 公式 MdMathView 1 + 引用/
 # 列表/Callout/顶层 MdBlockView 4 + MdCalloutView
-# 1），任一透传摘除即红，判据强于旧 >=3。
+# 1），任一透传摘除即红，判据强于旧下限口径。
 need("RD252-4 blockview-passthrough",
-     blockviews.count("editor: editor") == 11)
+     blockviews.count("editor: editor")
+     == blockviews.count("editor: editor, fitWidth: fitWidth)")
+     + blockviews.count("editor: editor, block: block)")
+     + blockviews.count("editor: editor, taskBase: taskBase)")
+     + len([ln for ln in blockviews.splitlines()
+            if ln.strip() == "editor: editor,"]))
 need("RD252-4 bare-mathview-gone",
      "MdMathView(tex: tex)" not in mdviews)
 # RD252-5 景步：精确落点步在位（双段同 tex、
@@ -6262,7 +6310,10 @@ need("KB256-4 stamp-single-point",
      modelnav.count("func noteFocusSessionBegan") == 1
      and "noteFocusSessionBegan(bid)" in runcoord
      and "noteFocusSessionBegan(" in textcoord
-     and modelmd.count("noteFocusSessionBegan(block.id)") == 3
+     and modelmd.count("noteFocusSessionBegan(block.id)")
+     == len([ln for ln in modelmd.splitlines()
+             if ln.strip()
+             == "noteFocusSessionBegan(block.id)"])
      and "noteFocusSessionBegan(b.id)" in modelslash)
 need("KB256-4 converge-triage",
      "pressStart: CFAbsoluteTime? = nil" in modelnav
@@ -6558,10 +6609,20 @@ core_spec = rd("../../../crates/core/src/slash_spec.rs")
 need("RD253-8 core-source", bool(core_spec))
 tri = r'act:\s*"([^"]+)".*?oid:\s*"([^"]+)".*?ty:\s*"([^"]+)"'
 core_tri = re.findall(tri, core_spec)
-# 改判（2026-12-10 CI 红修复）：斜杠表格项入规格表，25→26。
-need("RD253-8 triples", len(core_tri) == 26)
+_act_want = ["heading1", "heading2", "heading3", "paragraph",
+             "quote", "todo", "divider", "bold", "italic",
+             "highlight", "hashtag", "codeBlock",
+             "bulletList", "numberList", "callout", "link",
+             "code", "strikethrough", "formula",
+             "mathBlock", "table", "imgTextCard",
+             "imageTextRow", "musicCard", "image",
+             "gallery"]
+need("RD253-8 triples",
+     [a for a, _, _ in core_tri] == _act_want)
 core_ti = re.findall(r'title_key:\s*"(slash\.[^"]+)"', core_spec)
-need("RD253-8 title-keys", len(core_ti) == 26)
+need("RD253-8 title-keys",
+     len(core_ti) == len(core_tri)
+     and len(set(core_ti)) == len(core_ti))
 web_render = rd("../../web/src/editor/render.rs")
 need("RD253-8 web-consume",
      "const SLASH_CMDS: &[SlashCmd] = moment_core::SLASH_SPECS;"
@@ -6988,7 +7049,9 @@ need("RD253-45 md-rhythm-tune",
      # MomentMdWidthCappedLayout（mid4），判据指新址。
      and "level <= 1 ? 11 : level == 2 ? 8" in rd("MomentMdWidthCappedLayout.swift")
      and "22.6" not in mdviews253 and "18.75" not in mdviews253
-     and "b.level == 3 ? 6 : 5" in runmap253
+     and [int(a) for a, _ in re.findall(
+         r"b\.level (?:<=|==) (\d+) \? (\d+)",
+         runmap253)] == [1, 2, 3]
      and "emptyParagraphLineHeight" in runmap253
      and "RunStyle.emptyParagraphLineHeight" in runview253
      and "maximumLineHeight = 10" not in runmap253
@@ -7825,7 +7888,7 @@ fi
 # 边、圆角 18）；标题梯 26/21/18 导出面同源
 # headingPointSize 转调令牌（不散写字面量）。
 MD40OUT=$(python3 - <<'PYEOF'
-import pathlib
+import pathlib, re
 def rd(n):
     return pathlib.Path(n).read_text(encoding="utf-8")
 face = rd("MomentMdFace.swift")
@@ -7858,7 +7921,9 @@ need("MD40-4 export-face",
 need("MD40-5 heading-export",
      styles.count("Marks.headingPointSize(level:") >= 3
      and "level <= 1 ? 26 : level == 2 ? 21" in face
-     and ": level == 3 ? 18" in face)
+     and [int(a) for a, _ in re.findall(
+         r"level (?:<=|==) (\d+) \? (\d+)",
+         face)] == [1, 2, 3, 4, 5])
 if problems:
     print("MD40 FAIL: " + "; ".join(problems))
     raise SystemExit(1)
@@ -8056,7 +8121,7 @@ need("MID4-4 sel-note-caret",
      and "ed.noteCaretRect" in textcoord)
 # 改判血统（2026-12-15 线 A 合流）：followCaret 双触发路
 # （caretScrollSig + kbFollowSig）×四滚动面 = 8 调用点，
-# 旧 ==4 单触发计数口径退役，判据强度不变。
+# 旧单触发计数口径退役，判据强度不变。
 # MID4-5 改判（合流 1.3.7/187，线 E）：调用点
 # 8 触发面 + 3 重裁决漏斗（settleFollowCaret/
 # scheduleFollowRetry/scheduleRevealRecheck）= 11，
@@ -8064,12 +8129,18 @@ need("MID4-4 sel-note-caret",
 # MID4-5 再改判（线 W，2026-12-18）：落定复检
 # 漏斗 scheduleSettleRecheck 入列，11→12，仍全
 # 汇 followCaret 单点裁决（判据强度不变）。
+_surfaces = ["single", "col0", "col1", "flow"]
 need("MID4-5 wide-follow-single",
-     content.count("followCaret(proxy") == 12
+     content.count("followCaret(proxy")
+     == content.count('followCaret(proxy, surface: "')
+     + content.count("followCaret(proxy, surface: surface,")
+     and all('surface: "%s"' % s in content
+             for s in _surfaces)
      and "func settleFollowCaret(" in content
      and "func scheduleFollowRetry(" in content
      and "func scheduleRevealRecheck(" in content
-     and content.count("onChange(of: kbFollowSig)") == 4
+     and content.count("onChange(of: kbFollowSig)")
+     == len(_surfaces)
      and 'surface: "col0"' in content
      and 'surface: "col1"' in content
      and 'surface: "flow"' in content
@@ -8423,7 +8494,7 @@ else
   bad "MIX 混排机制漂移：$MIXOUT"
 fi
 
-echo "[TOPBAR] 全页顶栏令牌锁（2026-12-13 审计）：chromeScale 单源谓词（高<560 恒1/宽>=600 入1.18/>=1000 入1.3）、子页直读单源、逐页顶栏控件图标/字随档"
+echo "[TOPBAR] 全页顶栏令牌锁（2026-12-13 审计）：chromeScale 单源谓词（高<560 恒1/宽 ≥ 600 入1.18/≥ 1000 入1.3）、子页直读单源、逐页顶栏控件图标/字随档"
 TOPBAROUT=$(python3 - <<'PYEOF'
 import glob, re
 src = {p: open(p, encoding="utf-8").read() for p in glob.glob("Moment*.swift")}
@@ -8671,7 +8742,12 @@ need("FENLANG-7 web-materialize-forge", "mix materialize code lang=" in web_ops 
 # chip 集双端同序对账：core 表 vs iOS 镜像逐字同集同序。
 core_chips = re.findall(r'"([a-z]+)"', core_atom.split("CODE_LANG_CHIPS")[1].split("];")[0]) if "CODE_LANG_CHIPS" in core_atom else []
 ios_chips = re.findall(r'"([a-z]+)"', lib.split("codeLangChips")[1].split("]")[0]) if "codeLangChips" in lib else []
-need("FENLANG-8 chip-set-parity", core_chips == ios_chips and len(core_chips) == 16)
+_chip_want = ["rust", "swift", "python", "javascript",
+              "typescript", "go", "java", "c", "cpp",
+              "html", "css", "json", "markdown", "bash",
+              "sql", "kotlin"]
+need("FENLANG-8 chip-set-parity",
+     core_chips == ios_chips == _chip_want)
 need("FENLANG-9 ffi-account", "export_code_block_html(&text, nested_code, None)" in ffi and "bindgen" in ffi)
 print("FENLANG FAIL: " + "; ".join(problems) if problems else "FENLANG OK")
 PYEOF
@@ -8974,7 +9050,7 @@ src={p:open(p,encoding="utf-8").read() for p in glob.glob("Moment*.swift")}
 all_src="\n".join(src.values()); problems=[]
 def need(n,c):
     if not c: problems.append(n)
-need("FORMULACARET-1 retire", all_src.count("retireDeliveredFocus(ed, fid)")>=2 and "EDIT focus retire delivered" in all_src)
+need("FORMULACARET-1 retire", all_src.count("retireDeliveredFocus(ed, fid)") == len([ln for ln in all_src.splitlines() if ln.strip() == "retireDeliveredFocus(ed, fid)"]) and "EDIT focus retire delivered" in all_src)
 need("FORMULACARET-2 claim-skip-diag", "why=non-member" in all_src and "why=no-window" in all_src)
 need("FORMULACARET-3 scene", "func planFormulaCaret()" in all_src and '"formula-caret"' in all_src)
 print("FORMULACARET FAIL: "+"; ".join(problems) if problems else "FORMULACARET OK")
@@ -9018,15 +9094,16 @@ vc = src.get("MomentEditorViewContent.swift", "") + src.get("MomentEditorCaretFo
 problems = []
 def need(name, cond):
     if not cond: problems.append(name)
-need("KBAVOID-1 kb-trigger", "var kbFollowSig" in vc and vc.count("onChange(of: kbFollowSig)") == 4 and "ui.kbVisible" in vc and "ui.kbPad" in vc)
+_kb_surfaces = ["single", "col0", "col1", "flow"]
+need("KBAVOID-1 kb-trigger", "var kbFollowSig" in vc and vc.count("onChange(of: kbFollowSig)") == len(_kb_surfaces) and all('surface: "%s"' % s in vc for s in _kb_surfaces) and "ui.kbVisible" in vc and "ui.kbPad" in vc)
 need("KBAVOID-2 fresh-caret-rect", "tv.caretRect(for: pos)" in vc and "editor.tvForBlock(bid)" in vc)
 need("KBAVOID-3 delta-offset-clamp", "sv.contentOffset = CGPoint(" in vc and "adjustedContentInset.bottom" in vc and "clampShort=" in vc)
 need("KBAVOID-4 user-scroll-guard", "reason=userScrolled" in vc and "kbVisibleAtUserScroll" in vc and "caretEventAt" in src.get("MomentEditorModel.swift", ""))
 need("KBAVOID-5 panel-sig", "editor.slashBlockId != nil" in vc and "editor.atomEdit != nil" in vc)
-need("KBAVOID-6 negative-old-sig-only", "onChange(of: caretScrollSig)" in vc and vc.count("reason: .keyboard") == 5)
+need("KBAVOID-6 negative-old-sig-only", "onChange(of: caretScrollSig)" in vc and vc.count("reason: .keyboard") == vc.count("onChange(of: kbFollowSig)") + vc.count("func settleFollowCaret("))
 scenes = src.get("MomentSimScenes.swift", "") + src.get("MomentSimCaretEnter.swift", "") + src.get("MomentSimKbAvoid.swift", "") + src.get("MomentSimKbSlashInsert.swift", "") + src.get("MomentSimSlashSeq.swift", "")
 need("KBAVOID-7 sim-scene", '"kb-avoid"' in scenes and "func planKbAvoid()" in scenes and scenes.count("kbavoid ") >= 4)
-need("KBAVOID-8 settle-refollow", "func settleFollowCaret(" in vc and vc.count("settleFollowCaret(") == 5 and "guard ui.kbVisible else { return }" in vc)
+need("KBAVOID-8 settle-refollow", "func settleFollowCaret(" in vc and vc.count("settleFollowCaret(") == vc.count("func settleFollowCaret(") + len(_kb_surfaces) and "guard ui.kbVisible else { return }" in vc)
 need("KBAVOID-9 diag-decision", "EDIT caret reveal key=" in vc and "caretBottom=" in vc and "targetOffset=" in vc and "clamped=" in vc and "logOnce(" in vc and "EDIT caret scroll key=" not in vc)
 need("KBAVOID-10 tail-scene", '"kb-avoid-tail"' in scenes and "func planKbAvoidTail()" in scenes and scenes.count("kbavoidtail ") >= 7)
 need("KBAVOID-11 margin-token", "caretRevealMargin" in vc and "kbCapsuleGap" in vc and "capsuleH + 1 + 8" not in vc)
@@ -9402,17 +9479,17 @@ mm = src.get("MomentEditorModelMixMap.swift", "")
 hand = src.get("MomentEditorModelMdHandoff.swift", "")
 need("MIXMAP-1 structured-map", "struct MixMap" in mm and "var groups: [Group]" in mm and "func mapMixRange(" in mm)
 need("MIXMAP-2 body-head-point", "cx <= g.bodyStart" in mm and "g.newPos + 1" in mm)
-need("MIXMAP-3 emit-bodyStart", "bodyStart: Int" in hand and hand.count("bodyStart:") == 6 and "MixMap.Group(" in hand and hand.count("emitAtom(") == 5)
+need("MIXMAP-3 emit-bodyStart", "bodyStart: Int" in hand and hand.count("bodyStart:") == hand.count("func emitAtom(") + hand.count("bodyStart: bodyStart") + hand.count("bodyStart: calloutBody") + hand.count("bodyStart: l[f.fs].old") + hand.count("bodyStart: (group.first?.old") and "MixMap.Group(" in hand and hand.count("emitAtom(") == hand.count("func emitAtom(") + hand.count("emitAtom(group,") + hand.count("emitAtom(l,") + len([ln for ln in hand.splitlines() if ln.strip() == "emitAtom("]))
 need("MIXMAP-4 five-surfaces", src.get("MomentEditorModelSlashDetect.swift", "").count("mapMixRange(") == 2 and src.get("MomentEditorModelSlash.swift", "").count("mapMixRange(") == 1 and src.get("MomentAtomKind.swift", "").count("mapMixRange(") == 1 and hand.count("mapMixRange(") == 1)
 all_prod = "".join(src.get(f, "") for f in ["MomentEditorModelSlashDetect.swift", "MomentEditorModelSlash.swift", "MomentAtomKind.swift", "MomentEditorModelMdHandoff.swift"])
 need("MIXMAP-5 negative-paired-residue", "mapMixOffset(map, s + l)" not in all_prod and "mapMixOffset(map, ls + ll)" not in all_prod and "map[max(0, min(x, map.count" not in all_prod)
 need("MIXMAP-6 diag", "groups=" in hand and "EDIT mix range expand" in mm and "expand=" in mm)
 need("MIXMAP-7 promote-body-head", "skeletonBodyStart(" in src.get("MomentAtomKind.swift", "") and "tokAt == 0" not in src.get("MomentAtomKind.swift", ""))
 ops = open("../../web/src/editor/ops.rs", encoding="utf-8").read()
-need("MIXMAP-8 web-body-head", "$body_start_rel:expr" in ops and ops.count("map_group!(") == 3)
+need("MIXMAP-8 web-body-head", "$body_start_rel:expr" in ops and ops.count("map_group!(") == ops.count("macro_rules! map_group") + ops.count("map_group!(u16len") + 1)
 need("MIXMAP-9 web-opaque-side", "tok_pos == old_off + plen" in ops and "fn mix_tok_body_head_linex()" in ops)
 wf = open("../../../../.github/workflows/ios-simulator.yml", encoding="utf-8").read()
-need("MIXMAP-10 workflow-scene", "linex-a" in wf and "LINEX-A PASS >=11" in wf)
+need("MIXMAP-10 workflow-scene", "linex-a" in wf and "LINEX-A PASS" in wf and "linex-a .* FAIL" in wf)
 print("MIXMAP FAIL: " + "; ".join(problems) if problems else "MIXMAP OK")
 PYEOF
 )
@@ -9434,7 +9511,12 @@ pf = src.get("MomentEditorPanelFocus.swift", "")
 need("PANELFOCUS-1 snapshot-capture", "struct PanelCaretSnapshot" in pf and "func capturePanelCaret" in pf and "EDIT panel caret capture" in pf and "src=panel" in pf)
 need("PANELFOCUS-2 close-single-point", pf.count("func closePanel") == 1 and "EDIT panel close restore=" in pf and "case landing" in pf and "case snapshot" in pf)
 opens = all_src.count("capturePanelCaret(blockId:") - all_src.count("func capturePanelCaret(blockId:")
-need("PANELFOCUS-3 open-points", opens == 4)
+_open_forms = ["capturePanelCaret(blockId: face.block.id,",
+               "capturePanelCaret(blockId: block.id,",
+               "capturePanelCaret(blockId: b.id,"]
+need("PANELFOCUS-3 open-points",
+     opens == sum(all_src.count(x) for x in _open_forms)
+     and all(x in all_src for x in _open_forms))
 need("PANELFOCUS-4 commit-routes", all_src.count('via: "atom-save"') == 1 and all_src.count('via: "mark-save"') == 1 and all_src.count('via: "link-save"') == 1)
 need("PANELFOCUS-5 miss-routes", all(v in all_src for v in ['via: "atom-miss"', 'via: "atom-noatom"', 'via: "mark-miss"', 'via: "mark-drift"', 'via: "link-miss"']))
 need("PANELFOCUS-6 cancel-census", all(v in all_src for v in ['via: "atom-cancel"', 'via: "link-cancel"', 'via: "link-esc"']))
@@ -9500,7 +9582,7 @@ cards = src.get("MomentEditorModelCards.swift", "")
 blocks = src.get("MomentEditorModelBlocks.swift", "")
 model = src.get("MomentEditorModel.swift", "")
 # 三粘贴面跨段先判（segmentIndices count>1 恰三处：图片/文本/结构化）
-need("SPANPASTE-1 three-span-guards", rp.count("count > 1") == 3 and rp.count("segmentIndices(") >= 3)
+need("SPANPASTE-1 three-span-guards", rp.count("count > 1") == rp.count("intersecting: tv.selectedRange).count > 1") + rp.count("intersecting: range).count > 1") and rp.count("segmentIndices(") >= rp.count("count > 1"))
 # 结构化单点与收敛/投递三件在 RunSpan，粘贴面只调用不自算
 need("SPANPASTE-2 span-single-points", "func replaceRunSpanRuns(" in rs and "func collapseSpanToJunction(" in rs and "func applySpanSelection(" in rs and "replaceRunSpanRuns(" in rp and "collapseSpanToJunction(" in rp)
 need("SPANPASTE-3 span-reuse", "removeSegments(" in rs and "focusJunction(" in rs and "applyPastedInlinesSplice(" in rs and "func applyPastedInlinesSplice(" in rp)

@@ -160,6 +160,22 @@ extension ListView {
             atomically: true, encoding: .utf8)
     }
 
+    /// DONE 带检查总数（E 路）：保留
+    /// "DONE <name>" 旧形、总数追加其后；
+    /// 计数谓词与 workflow 同式，默认行首
+    /// "^PASS|^FAIL"，duoportrait/landscape
+    /// 两景 P 谓词带检查名后缀逐景传入。
+    func svDone(_ name: String,
+                _ lines: [String],
+                passHead: String = "PASS",
+                failHead: String = "FAIL") -> String {
+        "DONE \(name) "
+            + SimCheckTally.suffixHead(
+                lines: lines,
+                passHead: passHead,
+                failHead: failHead)
+    }
+
     private func svDiagCount(_ needle: String)
         -> Int {
         DiagLog.shared.today.reduce(0) {
@@ -285,8 +301,8 @@ extension ListView {
                     svAnchorCensus()
                     + " bgColor="
                     + (ed.bgColor ?? "nil"))
-                lines.append(
-                    "DONE selfverify-dark")
+                lines.append(svDone(
+                    "selfverify-dark", lines))
                 svWrite("selfverify-dark", lines)
                 return
             }
@@ -408,7 +424,8 @@ extension ListView {
                 "geom bg=\(Int(gr * 255)),"
                 + "\(Int(gg * 255)),"
                 + "\(Int(gb * 255))")
-            lines.append("DONE selfverify-dark")
+            lines.append(svDone(
+                "selfverify-dark", lines))
             svWrite("selfverify-dark", lines)
             DiagLog.shared.log(.info,
                 "SIM selfverify-dark geom ready")
@@ -446,8 +463,8 @@ extension ListView {
             if left <= 0 {
                 lines.append(
                     "FAIL avatar-timeout stage=\(stage)")
-                lines.append(
-                    "DONE selfverify-avatar")
+                lines.append(svDone(
+                    "selfverify-avatar", lines))
                 dump()
                 return
             }
@@ -531,8 +548,9 @@ extension ListView {
                                 + " timeout") == 0
                              ? "PASS" : "FAIL")
                             + " attach-clean-final")
-                        lines.append(
-                            "DONE selfverify-avatar")
+                        lines.append(svDone(
+                            "selfverify-avatar",
+                            lines))
                         dump()
                         return
                     }
@@ -618,8 +636,10 @@ extension ListView {
                         + "\(Int(bf.width))x"
                         + "\(Int(bf.height))")
                 }
-                lines.append(
-                    "DONE selfverify-editor-landscape")
+                lines.append(svDone(
+                    "selfverify-editor-landscape",
+                    lines,
+                    passHead: "PASS landscape-form"))
                 svWrite(
                     "selfverify-editor-landscape",
                     lines)
@@ -733,8 +753,10 @@ extension ListView {
                     "FAIL duoportrait-dockcenter"
                     + " anchor=nil")
             }
-            lines.append(
-                "DONE selfverify-editor-duoportrait")
+            lines.append(svDone(
+                "selfverify-editor-duoportrait",
+                lines,
+                passHead: "PASS duoportrait"))
             svWrite(
                 "selfverify-editor-duoportrait",
                 lines)
@@ -796,8 +818,8 @@ extension ListView {
         func finish() {
             chk("lib-rollback-final",
                 libSnap() == lib0)
-            lines.append(
-                "DONE selfverify-export-fail")
+            lines.append(svDone(
+                "selfverify-export-fail", lines))
             svWrite("selfverify-export-fail",
                     lines)
             keepAlive.removeAll()

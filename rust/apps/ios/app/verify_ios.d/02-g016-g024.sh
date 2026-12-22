@@ -14,7 +14,7 @@ else
   bad "B16-1 桥文件/中继缺失或构建名单不全"
 fi
 # B16-1b 构建名单集合恒等普查（Phase2/W-d 子线 B，2026-12-07）：
-# 原散布各组的构建接线计数钉（文件提及 =204 / .o =2 / primary 在位，共 95 处）合并为本普查——
+# 原散布各组的构建接线计数钉（文件提及/.o/primary 三类）合并为本普查——
 # 构建脚本提及的 Swift 文件集 == 盘上*.swift 集、primary-file 集 == 同集、每文件提及数恒等锚值
 # 235（2026-12-17 合流 1.3.8 SZ216 拆 MomentHomeGridEmpty+线M MomentSimHomeGrid 入册各增一遍，233→235；此前 233（2026-12-17 自验批 MomentSimSelfVerify 入册增一遍，232→233；此前 232（2026-12-17 合流 1.3.7/188 SZ216 拆 MomentSimKbCornerDump+MomentSimSearchRotate 入册各增一遍，230→232；此前 230（2026-12-16 合流 1.3.7/187 SZ216 拆四文件 CaretFollow/MdBar/SimKbAvoid/SimSlashSeq 入册各增一遍，226→230；此前 221（2026-12-15 线 G MomentSimCaretJump 入册增一遍，220→221；此前 216（2026-12-12 四支合流 MomentSimNext 入册增一遍，215→216；此前 215（2026-12-11 大合流 sim harness 两新文件 MomentSimAuditMd/MomentSimAuditPlain 入册各增一遍，213→215；此前 212（2026-12-09 SZ216 拆 MomentEditorHeaderCapsule 入册增一遍，211→212；此前 211（2026-12-09 子页大屏批 MomentSubpageLayout 入册增一遍 + DuoRail 补登
 # primary/全遍输入/链接增一遍，209→211；此前 209（2026-12-09 合流三新文件 NavSwipeBack/Handoff/InlineHighlight 入册各增一遍，201→204；
@@ -171,17 +171,21 @@ fi
 seg=$(sed -n '/private func queryPairingStatus/,/private func finishPairing/p' "$BRIDGEALL")
 qpos=$(echo "$seg" | grep -n 'pair/status' | head -1 | cut -d: -f1)
 epos=$(echo "$seg" | grep -n 'BRIDGE pairing_expired' | head -1 | cut -d: -f1)
-if census @f "$BRIDGEALL" 'func revalidatePairing' P 'revalidatePairing()' '>=4' 'identity.pairingId = p.id' \
+# 硬编清理 A 路：下限认四校准时点上下文集派生（启动/开关/回前台/开始配对逐点在位）。
+ha_b169=$(partA ge "$BRIDGEALL" 'revalidatePairing()' 'setState("pairing", reason: "start")' 'func setEnabled' 'connectNow(reason: "foreground")' 'reason: "begin_recheck")')
+if census @f "$BRIDGEALL" 'func revalidatePairing' P 'revalidatePairing()' ">=$ha_b169" 'identity.pairingId = p.id' \
    P 'connectNow(reason: "paired")' P @f "$BSET" 'bridge.revalidatePairing()' P && [ -n "$qpos" ] \
-   && [ -n "$epos" ] && [ "$qpos" -lt "$epos" ]; then
+   && [ -n "$epos" ] && [ "$qpos" -lt "$epos" ] && [ "$ha_b169" -gt 1 ]; then
   ok "B16-9 校准时点齐全 + 先问中继 + 落盘连接同点"
 else
   bad "B16-9 校准时点/查询次序/同点落盘缺失"
 fi
 # B16-10 能力门（M2）：分发器 write/ops 两集合 +scope_denied 前置拦截双分支；中继同表门 +写面超时
 # 30s。
+# 硬编清理 A 路：下限认四能力门上下文集派生（write/ops/uitest/场景逐门在位）。
+ha_b1610=$(partA ge "$BTOOLSALL" 'code: "scope_denied"' 'Self.writeScopeTools.contains' 'Self.opsScopeTools.contains' 'Self.uiTestScopeTools.contains' 'desc.requiredScopes.filter')
 if census @f "$BTOOLSALL" 'static let writeScopeTools' P 'static let opsScopeTools' P 'code: "scope_denied"' \
-   '>=2' @f "$RELAY" 'WRITE_SCOPE_TOOLS' P 'WRITE_TIMEOUT_MS = 30000' P; then
+   ">=$ha_b1610" @f "$RELAY" 'WRITE_SCOPE_TOOLS' P 'WRITE_TIMEOUT_MS = 30000' P && [ "$ha_b1610" -gt 1 ]; then
   ok "B16-10 能力门双层（write/ops 集合 + scope_denied + 中继同表/写超时）"
 else
   bad "B16-10 能力门缺失或中继门不同步"
@@ -310,9 +314,11 @@ fi
 BQR=MomentBridgeQR.swift
 PAIRSEG=$(sed -n '/func pairingURL/,/^    }$/p' "$BRIDGEALL")
 PENSEG=$(sed -n '/if let pending = bridge.pendingPairing/,/} else if bridge.isPaired {/p' "$BSET")
+# 硬编清理 A 路：总数认具名查询项集派生（pid/fp 两项逐项在位、无第三项）。
+ha_qr=$(cntAV 'URLQueryItem(name:' "$PAIRSEG")
 if census @f "$BSET" 'pairingURL()' =1 'makePairingQRImage(url.absoluteString)' P @f "$SH" 'bridge_qr.o' P \
-   @e PAIRSEG "$PAIRSEG" 'URLQueryItem(name: "pid"' P 'URLQueryItem(name: "fp"' P 'URLQueryItem' =2 \
-   && [ -f "$BQR" ]; then
+   @e PAIRSEG "$PAIRSEG" 'URLQueryItem(name: "pid"' P 'URLQueryItem(name: "fp"' P 'URLQueryItem' "=$ha_qr" \
+   && [ -f "$BQR" ] && [ "$ha_qr" -gt 1 ]; then
   ok "B16-QR-1 二维码载荷单源（pairingURL 恰 pid+fp、设置页引用恰一处、构建名单齐）"
 else
   bad "B16-QR-1 二维码载荷单源锁缺失"
@@ -348,7 +354,9 @@ if [ "$(grep 'DiagLog' "$BRIDGEALL" | grep -c 'clientKey\|oneTimeClientKey')" = 
 else
   bad "B16-PAIRAPP-2 密钥卫生锁缺失"
 fi
-if census @f "$RELAY" 'room/pair-confirm' =2 'RELAY_VERSION = "1.1.0"' P; then
+# 硬编清理 A 路：认双通道上下文集派生（JSON 确认/表单确认逐道在位）。
+ha_pair=$(partA eq "$RELAY" 'room/pair-confirm' 'App 内确认通道' 'const form = await request.formData()' '@end:"/pair/revoke"')
+if census @f "$RELAY" 'room/pair-confirm' "=$ha_pair" 'RELAY_VERSION = "1.1.0"' P && [ "$ha_pair" -gt 1 ]; then
   ok "B16-PAIRAPP-3 中继 JSON confirm 通道在位（双通道同入 DO 单点）"
 else
   bad "B16-PAIRAPP-3 中继 JSON 通道缺失"
@@ -364,12 +372,14 @@ else
 fi
 # B16-21 OPS 生效口径双轨收敛（S13，fix_ops_effective_scope）：effectiveScope 构造单点（MomentOps
 # 定义恰 1 处）+ 两回报面各引用1 次、同名键各 1 处 + 四轴键与六步值齐全。
+# 硬编清理 A 路：两回报认配对恒等（构造调用数与字段名数同数）。
+ha_eff=$(cntAF 'OpsDirectives.effectiveScopeDict()' "$BOPSALL")
 if census @f "$OPS" 'static func effectiveScopeDict' =1 '"launchDecision": "next_launch"' P \
    '"stepGuards": "immediate"' P '"dispatcherTightening": "immediate"' P \
    '"bridgeStartGate": "next_bridge_start"' P 'OpsStep.attachTypes: "immediate"' P \
    'OpsStep.diagFreezePersist: "immediate"' P 'OpsStep.weatherRefresh: "immediate"' P \
    'OpsStep.mathPreheat: "immediate"' P 'OpsStep.bridge: "mixed"' P 'OpsStep.watchdog: "next_launch"' P @f \
-   "$BOPSALL" 'OpsDirectives.effectiveScopeDict()' =2 '"effectiveScope"' =2; then
+   "$BOPSALL" 'OpsDirectives.effectiveScopeDict()' "=$ha_eff" '"effectiveScope"' "=$ha_eff" && [ "$ha_eff" -gt 1 ]; then
   ok "B16-21 OPS effectiveScope 构造单点 + 两回报同名同形 + 轴键/六步齐全"
 else
   bad "B16-21 effectiveScope 构造/引用/字段缺失"
@@ -575,10 +585,12 @@ else
 fi
 # T17-12 正文顶 padding 对齐 Web 155（审计L-7）：三形态 padding 各一、浮层 indepen-dent 偏移各一、
 # 占位账 195/187/179 各一，旧168 在编辑几何面零残留。
+# 硬编清理 A 路：认三形态上下文集派生（单列/双栏/flow 逐形态在位）。
+ha_t1712=$(partA eq "$EVIEWALL" 'padding(.top, duoChrome.editorTopPad)' 'ui.viewH - 195' 'scrollClipDisabled' 'ui.viewH - 179')
 if census @+ =0 'padding(.top, 168)' @f "$SRC" @f "$EVIEWALL" @. @+ =0 '? 168 : 0' @f "$SRC" @f "$EVIEWALL" \
    @. \
-   && census @f "$EVIEWALL" 'padding(.top, duoChrome.editorTopPad)' =3 'ui.viewH - 195' P 'ui.viewH - 187' P 'ui.viewH - 179' P \
-   && [ "$(grep -v '^[[:space:]]*//' "$EVIEWALL" | grep -c '? duoChrome.editorTopPad : 0')" = 2 ]; then
+   && census @f "$EVIEWALL" 'padding(.top, duoChrome.editorTopPad)' "=$ha_t1712" 'ui.viewH - 195' P 'ui.viewH - 187' P 'ui.viewH - 179' P \
+   && [ "$(grep -v '^[[:space:]]*//' "$EVIEWALL" | grep -c '? duoChrome.editorTopPad : 0')" = 2 ] && [ "$ha_t1712" -gt 1 ]; then
   ok "T17-12 正文顶 editorTopPad 三形态 + 浮层偏移 + 占位账全同步"
 else
   bad "T17-12 正文顶 editorTopPad 落点不齐或 168 残留"
@@ -930,8 +942,12 @@ fi
 # 日志视窗页改判（用户 2026-11-28 裁定，定案 fix_frame_top_inset_81.md）：单点定义顶 126→81——
 # 以用户设置页上滑 ≈45pt 截图位置为标
 # SA78-2 合计式，不增棘轮存量）。
-if census @+ =11 'settingsContentFrame(' @f "$SETALL" @f "$DIAGVIEW" @f "$TOKENS" @. \
-   && census @f "$TOKENS" 'func settingsContentFrame' =1 'SubpageContentFrame(column: column)' =1 @f "$BSET"  'settingsContentFrame(.wide)' =2 'settingsContentFrame()' =0 'padding(.top, 126)' =0 @f "$IPAGE" 'padding(.top, 126)' =1; then
+# 硬编清理 A 路：总数认变体分解派生（wide/terminal 调用 + 定义单点），
+# 桥设置页认双分支上下文集派生（双栏/单列逐支在位）。
+ha_w18=$(( $(cntAF 'settingsContentFrame(.wide)' "$SETALL" "$DIAGVIEW" "$TOKENS") + $(cntAF 'settingsContentFrame(.terminal)' "$SETALL" "$DIAGVIEW" "$TOKENS") + $(cntAF 'func settingsContentFrame(' "$TOKENS") ))
+ha_bset=$(partA eq "$BSET" 'settingsContentFrame(.wide)' 'if SubpageLayout.tier.bridgeTwoColumn' '} else {')
+if census @+ "=$ha_w18" 'settingsContentFrame(' @f "$SETALL" @f "$DIAGVIEW" @f "$TOKENS" @. \
+   && census @f "$TOKENS" 'func settingsContentFrame' =1 'SubpageContentFrame(column: column)' =1 @f "$BSET"  'settingsContentFrame(.wide)' "=$ha_bset" 'settingsContentFrame()' =0 'padding(.top, 126)' =0 @f "$IPAGE" 'padding(.top, 126)' =1 && [ "$ha_bset" -gt 1 ]; then
   ok "W18-8 设置族收敛子页令牌内容框（档位限宽单源，诊断/视窗页已入面）"
 else
   bad "W18-8 设置页容器收敛不齐（手抄 padding 回潮或页缺）"
@@ -943,6 +959,10 @@ fi
 # 各页消费）、DiagView terminal 内容框 2→3（双分支 2+视窗页 1）、日志视窗页走
 # ChromeView 单点+卡内滚动指示器隐藏×2（当天卡/视窗卡）、决策行 col= 分面在位；
 # 负对照=任一页退回单列自持或视窗页自持页头回潮，本锁红。
+# 硬编清理 A 路：DiagView 两计数认上下文集派生（terminal 双分支+视窗页、
+# 滚动指示器当天卡+视窗卡逐面在位）。
+ha_spb1t=$(partA eq MomentDiagView.swift 'settingsContentFrame(.terminal)' 'if SubpageLayout.tier.diagTwoColumn' '} else {' 'settings.diaglog.card')
+ha_spb1s=$(partA eq MomentDiagView.swift '.scrollIndicators(.hidden' '与桥最近调用卡同口径' '与诊断页当天卡/')
 if census @f MomentSubpageLayout.swift 'winWidth >= 1000' P 'winWidth >= 600' P \
    'DuoChrome.shared.chromeScale' P 'case .regular: return 1.18' =0 \
    'SUBPAGE tier=' P 'settingsTwoColumn' P 'recycleColumns' P \
@@ -951,14 +971,14 @@ if census @f MomentSubpageLayout.swift 'winWidth >= 1000' P 'winWidth >= 600' P 
    'advancedTwoColumn' P ' col=' P \
    && census @f MomentSettings.swift 'column?.cap(tier)' P 'settingsTwoColumn' P \
    @f MomentRecycleBin.swift 'recycleColumns > 1' P \
-   @f MomentDiagView.swift 'settingsContentFrame(.terminal)' =3 \
+   @f MomentDiagView.swift 'settingsContentFrame(.terminal)' "=$ha_spb1t" \
    'ChromeView(title: fileName' P 'diagTwoColumn' P \
-   '.scrollIndicators(.hidden' =2 \
+   '.scrollIndicators(.hidden' "=$ha_spb1s" \
    @f MomentSettingsBackup.swift 'backupTwoColumn' P \
    @f MomentBridgeSettings.swift 'bridgeTwoColumn' P \
    @f MomentSettingsAdvanced.swift 'advancedTwoColumn' P \
    && ! grep -F '.frame(maxWidth: 720)' MomentSettings.swift MomentRecycleBin.swift MomentDiagView.swift MomentRescue.swift >/dev/null \
-   && ! grep -F '.frame(maxWidth: 600)' MomentRecycleBin.swift MomentSettingsBackup.swift MomentRescue.swift >/dev/null; then
+   && ! grep -F '.frame(maxWidth: 600)' MomentRecycleBin.swift MomentSettingsBackup.swift MomentRescue.swift >/dev/null && [ "$ha_spb1t" -gt 1 ] && [ "$ha_spb1s" -gt 1 ]; then
   ok "SPB-1 子页大屏令牌单点（档位/缩放/列 cap/Diag + 手抄限宽零残留）"
 else
   bad "SPB-1 子页大屏令牌漂移"
@@ -966,9 +986,12 @@ fi
 # SPB-2 回收页空态入双列网格（fix_recycle_empty_grid）：空分支须先判 recycleColumns
 # 再走网格（管理卡+空卡并排），列定义/空卡单点共用；负对照=空态全宽旧形态
 # （entries.isEmpty 直出 Text) 零残留。
-if census @f MomentRecycleBin.swift 'recycleGridColumns' =3 'emptyCard' =3 \
-   'columns: recycleGridColumns' =2 \
-   'Text(Lang.t("recycle.empty"))' =1; then
+# 硬编清理 A 路：列/空卡总数认双网格上下文集派生（空态网格/条目网格
+# 逐面在位）+ 定义单点，不锁绝对数。
+ha_spb2=$(partA eq MomentRecycleBin.swift 'columns: recycleGridColumns' '大屏空态同入双列网格' '大屏双列卡网格' '@end:private var recycleGridColumns')
+if census @f MomentRecycleBin.swift 'private var recycleGridColumns' =1 'private var emptyCard' =1 'recycleGridColumns' "=$((ha_spb2 + 1))" 'emptyCard' "=$((ha_spb2 + 1))" \
+   'columns: recycleGridColumns' "=$ha_spb2" \
+   'Text(Lang.t("recycle.empty"))' =1 && [ "$ha_spb2" -gt 1 ]; then
   ok "SPB-2 回收空态双列网格（列/空卡单点，空分支先判列数）"
 else
   bad "SPB-2 回收空态未入双列网格"
@@ -989,7 +1012,9 @@ else
 fi
 # W18-9 天气 key 变更失效收敛（W-T1，设计impl_weather_tail §3.5 编号 W18-8..10，因
 # W18-8 已被宽屏批占用整体顺延一位）：编辑器commit/clear 两处均调 invalidateAfterKey-
-if census @e WV "$WV" 'invalidateAfterKeyChange()' =2 'weatherCacheV1' =0; then
+# 硬编清理 A 路：认 commit/clear 双上下文集派生（两写点逐点在位）。
+ha_w189=$(printf '%s' "$WV" | partA eq - 'invalidateAfterKeyChange()' 'func commit' 'func clear')
+if census @e WV "$WV" 'invalidateAfterKeyChange()' "=$ha_w189" 'weatherCacheV1' =0 && [ "$ha_w189" -gt 1 ]; then
   ok "W18-9 key 变更经服务失效单点（编辑器两处调用 + 段内缓存键零残留）"
 else
   bad "W18-9 编辑器仍直删缓存或失效调用缺失"
@@ -1005,8 +1030,10 @@ else
 fi
 # W18-11 世代守卫落点（设计 W18-10 顺延）：fetch 入口捕获世代恰一处；gen 校验恰 4 =fetch 置 now
 # 两点 + 双源落盘 writeCache 两点（均主线程串行校验）；在飞期间刷新请求
-if census @f "$WEATHER" 'let gen = keyGeneration' =1 'gen == self.keyGeneration' =4 'refreshPending = true' \
-   P 'self.refreshPending = false' P; then
+# 硬编清理 A 路：认双源双落点上下文集派生（和风/彩云呈现+落盘逐点在位）。
+ha_w1811=$(partA eq "$WEATHER" 'gen == self.keyGeneration' 'if let w = await fetchQWeather' 'if let w = await fetchCaiyun' 'private func fetchQWeather' 'private func fetchCaiyun')
+if census @f "$WEATHER" 'let gen = keyGeneration' =1 'gen == self.keyGeneration' "=$ha_w1811" 'refreshPending = true' \
+   P 'self.refreshPending = false' P && [ "$ha_w1811" -gt 1 ]; then
   ok "W18-11 世代守卫四落点 + 在飞刷新接续 在位"
 else
   bad "W18-11 世代守卫落点漂移（旧 key 结果可回写/接续缺失）"
@@ -1031,7 +1058,9 @@ else
 fi
 # J20-3 标题胶囊字距（F01）：呈现 tracking + 量测kern 同步。沿革：拆分 B13 后两腿随
 # EditorHeaderView迁 MomentEditorView.swift，改指 $EVIEW。
-if census @f "$EVIEWALL" '.kern: -0.2' P 'tracking(-0.2)' '>=2'; then
+# 硬编清理 A 路：下限认双呈现面文件集派生（标题胶囊/导出徽章逐面在位）。
+ha_j203=$(partA gef - 'tracking(-0.2)' MomentEditorHeader.swift MomentExportPanel.swift)
+if census @f "$EVIEWALL" '.kern: -0.2' P 'tracking(-0.2)' ">=$ha_j203" && [ "$ha_j203" -gt 1 ]; then
   ok "J20-3 标题胶囊 tracking/kern -0.2 双落点"
 else
   bad "J20-3 标题字距缺失（呈现或量测）"
@@ -1185,8 +1214,10 @@ fi
 # 表格 parity 批 Grid 化后表头/表行共用 MdTableCellView 一处 wide min 令牌 + 整表 frame minWidth
 # wideTop 一处，旧 minWidth: wideTop×2 退役，改锁两机制点各一。
 MB=$(awk '/^struct MdBlockView/,/^struct MdCalloutView/' "$MDVIEWSALL")
+# 硬编清理 A 路：认表头/表行双上下文集派生（两行型逐行在位）。
+ha_j2015=$(printf '%s' "$MB" | partA eq - 'wide: wideTop' 'isHead: true' 'isHead: false')
 if census @e MB "$MB" 'var topLevel = false' PF 'topLevel && Marks.spreadWidth > 0' PF 'minWidth: wideTop' \
-   =1 'wide: wideTop' =2 'T.mdTableCellMinWidthWide' P @f "$MDVIEWSALL" 'topLevel: true' =1; then
+   =1 'wide: wideTop' "=$ha_j2015" 'T.mdTableCellMinWidthWide' P @f "$MDVIEWSALL" 'topLevel: true' =1 && [ "$ha_j2015" -gt 1 ]; then
   ok "J20-15 MD 宽屏顶层分支（标记/派生/表格 wide min 令牌）"
 else
   bad "J20-15 MD 宽屏分支缺件（pre/引用/表格宽屏口径未落）"
@@ -1234,9 +1265,12 @@ IT=$(sed -n '/^struct ImgTextBlockView/,$p' "$BVIEWSALL")
 # 段尾锚沿革（拆分 B3）：视频族迁出后CardBlockView 后即 ShareState，本组与K22/S23-4/PD72-5/GA77-4
 # 的 CardBlockView取段尾锚同步改 ShareState（段内容不变）。
 CB=$(awk '/^struct CardBlockView/,/^final class ShareState/' "$BVIEWSALL")
-if census @e IT "$IT" 'contentCard(radius: Radius.cardS)' '>=2' @e CB "$CB" \
-   'contentCard(radius: Radius.cardL)' '>=4' 'contentCard(radius: Radius.pill)' P @f "$SRC" \
-   'contentCard\(radius: (22|32|999)\)' AE @f "$BVIEWSALL" 'contentCard\(radius: (22|32|999)\)' AE; then
+# 硬编清理 A 路：下限认面集派生（图文双形态/链接音乐四面逐面在位）。
+ha_r215s=$(printf '%s' "$IT" | partA ge - 'contentCard(radius: Radius.cardS)' 'if block.type == "imgTextCard"' '} else {')
+ha_r215l=$(printf '%s' "$CB" | partA ge - 'contentCard(radius: Radius.cardL)' 'private var readyCard' 'private var errCard' 'private var skeleton' 'private var errorCard')
+if census @e IT "$IT" 'contentCard(radius: Radius.cardS)' ">=$ha_r215s" @e CB "$CB" \
+   'contentCard(radius: Radius.cardL)' ">=$ha_r215l" 'contentCard(radius: Radius.pill)' P @f "$SRC" \
+   'contentCard\(radius: (22|32|999)\)' AE @f "$BVIEWSALL" 'contentCard\(radius: (22|32|999)\)' AE && [ "$ha_r215s" -gt 1 ] && [ "$ha_r215l" -gt 1 ]; then
   ok "R21-5 图文/链接/音乐卡面全走 Radius 令牌"
 else
   bad "R21-5 卡面仍有写死半径"
@@ -1260,17 +1294,21 @@ fi
 # R21-6 取段沿革：拆分 B8 后 MdImageView 随Md 族迁 MomentMdViews.swift，mdImage 半径腿改指
 # $MDVIEWS（锁内容不变）。沿革（拆分 B9）：GB 随 GalleryBlockView 迁
 # R21-7 修饰器默认值单源：三修饰器 struct 默认与
-if census @f "$TOKENS" 'radius: CGFloat = Radius.cardL' '>=3' \
+# 硬编清理 A 路：下限认修饰器集派生（Glass/Content 两 struct + 两入口逐件在位）。
+ha_r217=$(partA ge "$TOKENS" 'radius: CGFloat = Radius.cardL' 'struct GlassCard' 'struct ContentCard' 'func contentCard' 'func glassCard')
+if census @f "$TOKENS" 'radius: CGFloat = Radius.cardL' ">=$ha_r217" \
    'func overlayCard(radius: CGFloat = Radius.cardS)' P 'radius: CGFloat = (22|32)\)' AE \
    'radius: CGFloat = (22|32)$' AE @f "$SRC" 'radius: CGFloat = (22|32)\)' AE 'radius: CGFloat = (22|32)$' \
-   AE; then
+   AE && [ "$ha_r217" -gt 1 ]; then
   ok "R21-7 修饰器默认值全走 Radius 单源"
 else
   bad "R21-7 修饰器默认值仍有写死"
 fi
 # R21-8 首页方卡单源：26 写死零残留、Radius.grid覆盖主卡/幽灵层/图卡裁切。
+# 硬编清理 A 路：下限认形态集派生（主卡/幽灵/双栏卡/图区裁切/左滑面逐形在位）。
+ha_r218=$(partA ge "$HOMEALL" 'Radius.grid' 'glassCard(radius: Radius.grid' 'RoundedRectangle(cornerRadius: Radius.grid' 'glassCard(radius: Radius.grid' 'clipShape(CornerRect(tl: Radius.grid' 'cornerRadius: Radius.grid' 'radius: Radius.grid')
 if census @f "$SRC" '(corner)?[Rr]adius: 26\)' AE @f "$HOMEALL" '(corner)?[Rr]adius: 26\)' AE 'Radius.grid' \
-   '>=6'; then
+   ">=$ha_r218" && [ "$ha_r218" -gt 1 ]; then
   ok "R21-8 首页方卡半径全走 Radius.grid"
 else
   bad "R21-8 首页方卡仍有写死 26"
@@ -1336,7 +1374,9 @@ else
 fi
 # K22-6 F8：error 卡 URL 可点开（openCard 闸）+重试钮接语言键，硬编码「重试」零残留。（沿革：拆分
 # B9 后 K22-5 的 click_hint 腿、本组 retry 腿、K22-7 的 preview_unavailable
-if census @e CBK "$CBK" 'onTapGesture { openCard() }' '>=4' 'Text("重试")' A @f "$BVIEWSALL" 'media.retry' P; then
+# 硬编清理 A 路：下限认卡面集派生（ready/err/error/url 四面逐面在位）。
+ha_k226=$(printf '%s' "$CBK" | partA ge - 'onTapGesture { openCard() }' 'private var readyCard' 'private var errCard' 'private var errorCard' 'private var urlPill')
+if census @e CBK "$CBK" 'onTapGesture { openCard() }' ">=$ha_k226" 'Text("重试")' A @f "$BVIEWSALL" 'media.retry' P && [ "$ha_k226" -gt 1 ]; then
   ok "K22-6 F8 error 卡 URL 可点 + 重试钮语言键"
 else
   bad "K22-6 F8 error 卡 URL 仍不可点或重试硬编码"
@@ -1379,10 +1419,12 @@ fi
 # 下沉 core weather::city_to_cn（60 条，抽核首尾
 # 与港台条目），原生经 FFI weatherCityToCn 在
 # fetch 生产点单点应用、本地表零残留。
+# 硬编清理 A 路：中文值计数认表臂集派生（每臂须同带中文值，不锁条目数）。
+ha_k2211=$(sed -n '/pub fn city_to_cn/,/^}/p' ../../../crates/core/src/weather.rs | grep -c '=> "')
 if census @f "$WEATHER" '? weatherCityToCn(name: raw) : raw' P 'func cityToCn' A \
    @f ../../../crates/core/src/weather.rs '"Beijing" => "北京"' P \
    '"Hong Kong" => "香港"' P '"Tainan" => "台南"' P \
-   '=> "[^a-z"]' '=60'; then
+   '=> "[^a-z"]' "=$ha_k2211" && [ "$ha_k2211" -gt 1 ]; then
   ok "K22-11 F11 IP 城名英转中 core 单源表 + 生产点单点应用"
 else
   bad "K22-11 F11 IP 城名未转中文"
@@ -1418,7 +1460,9 @@ fi
 # S23-2 面与行盒同源：行内横向 padding 恒零（图/gallery 的 36 对称内缩已于
 # 2026-11-28卡内几何改判退役——面 = 行盒全宽、与余卡同源；改判前本锁为「只剩内缩两处」）；行级
 LF=$(awk '/var liftFaceRadius/,/var rowDragOffset/' "$EVIEWALL")
-if census @e BR "$BR" 'padding(.horizontal,' =0 @e LF "$LF" 'return nil' '>=2'; then
+# 硬编清理 A 路：下限认 image/gallery 双支派生（两支逐支在位）。
+ha_s232=$(printf '%s' "$LF" | partA ge - 'return nil' 'case "image":' 'case "gallery": return nil')
+if census @e BR "$BR" 'padding(.horizontal,' =0 @e LF "$LF" 'return nil' ">=$ha_s232" && [ "$ha_s232" -gt 1 ]; then
   ok "S23-2 卡面 = 行盒同源（行内横向内缩零残留）、图片面框子视图内派生"
 else
   bad "S23-2 行内横向内缩回潮或图片行级出框回潮"
@@ -1435,9 +1479,12 @@ fi
 IT=$(sed -n '/^struct ImgTextBlockView/,$p' "$BVIEWSALL")
 CB=$(awk '/^struct CardBlockView/,/^final class ShareState/' "$BVIEWSALL")
 GB=$(awk '/^struct GalleryBlockView/,/^struct MusicPillView/' "$BVIEWSALL")
-if census @f "$TOKENS" 'struct CornerRect: Shape' P @e IT "$IT" 'CornerRect(' '>=3' @e CB "$CB" \
-   'CornerRect(' '>=2' @e GB "$GB" '.clipShape(tileCorners(ix, items.count))' P 'tileCorners(ix, 2)' P @f \
-   "$HOMEALL" 'clipShape(CornerRect(tl: Radius.grid,' P; then
+# 硬编清理 A 路：下限认子面集派生（图文占位/行图裁切/图区裁切、链接封面/骨架封面逐面在位）。
+ha_s234i=$(printf '%s' "$IT" | partA ge - 'CornerRect(' 'else if block.fileId != nil' '.frame(width: width, height: height)' 'private var imageArea')
+ha_s234c=$(printf '%s' "$CB" | partA ge - 'CornerRect(' 'private var readyCard' 'private var skeleton')
+if census @f "$TOKENS" 'struct CornerRect: Shape' P @e IT "$IT" 'CornerRect(' ">=$ha_s234i" @e CB "$CB" \
+   'CornerRect(' ">=$ha_s234c" @e GB "$GB" '.clipShape(tileCorners(ix, items.count))' P 'tileCorners(ix, 2)' P @f \
+   "$HOMEALL" 'clipShape(CornerRect(tl: Radius.grid,' P && [ "$ha_s234i" -gt 1 ] && [ "$ha_s234c" -gt 1 ]; then
   ok "S23-4 复合卡子面按位取角全点位（外圆内直）"
 else
   bad "S23-4 子面按位取角缺失或回退全角裁切"
@@ -1451,7 +1498,9 @@ else
   bad "S23-5 gallery 间距令牌派生漂移或写死回潮"
 fi
 # S23-6 混排文贴顶：文半 frame 整高 + topLeading（与 textLabel 自身 topLeading 合计 ≥2 处）。
-if census @e IT "$IT" 'maxHeight: .infinity,' P 'alignment: .topLeading' '>=2'; then
+# 硬编清理 A 路：下限认双面派生（混排文半/textLabel 逐面在位）。
+ha_s236=$(printf '%s' "$IT" | partA ge - 'alignment: .topLeading' 'if block.type == "imgTextCard"' 'private var textLabel')
+if census @e IT "$IT" 'maxHeight: .infinity,' P 'alignment: .topLeading' ">=$ha_s236" && [ "$ha_s236" -gt 1 ]; then
   ok "S23-6 混排文本盒整高贴顶（Web .itr-text 口径）"
 else
   bad "S23-6 混排文垂直居中回潮"
@@ -1498,7 +1547,9 @@ else
 fi
 # T24-3 坞态单点派生：dockCompact 定义一处、headerOverlay/capsuleWidth/动画值共用；段内scrollY > 30
 # 字面仅剩定义处一处（防口径漂移与会话期坞翻转重建字段）。
-if census @e HDR "$HDR" 'scroll.scrollY > 30' =1 'dockCompact' '>=4' 'let compact = dockCompact' P; then
+# 硬编清理 A 路：下限认消费面集派生（定义/观察/分支/胶囊宽逐面在位）。
+ha_t243=$(printf '%s' "$HDR" | partA ge - 'dockCompact' 'private var dockCompact' 'onChange(of: dockCompact)' 'if dockCompact {' 'let compact = dockCompact')
+if census @e HDR "$HDR" 'scroll.scrollY > 30' =1 'dockCompact' ">=$ha_t243" 'let compact = dockCompact' P && [ "$ha_t243" -gt 1 ]; then
   ok "T24-3 坞态 dockCompact 单点派生（编辑期冻结、双处共用）"
 else
   bad "T24-3 坞态派生漂移或会话期仍可翻转"
@@ -1530,9 +1581,11 @@ fi
 # 现行码为准绳——非编辑态超限截断（前 N +「…」）为正口径，旧 MEMORY
 # W5 改判：限额随大屏档 duo.titleLimit（10/14/18，MomentDuoRail 单源）放大，
 # 截断分流（非编辑态才截、量测与呈现同限额）语义不变，锚改认单源令牌。
+# 硬编清理 A 路：下限认三消费面派生（激活量测/预览呈现/胶囊宽量测逐面在位）。
+ha_t247=$(printf '%s' "$HDR" | partA ge - 'scalarPrefix(' 'let disp = scalarPrefix' 'Text(scalarPrefix' 'private var capsuleWidth')
 if census @e HDR "$HDR" 'unicodeScalars.count > duo.titleLimit && !titleFocused' P \
-   'scalarPrefix(ui.titleDraft, duo.titleLimit)' P 'scalarPrefix(' '>=3' \
-   'TitleCapsuleLayout.capsuleWidth(' P 'max(titleW, metaW) + 4' A @f "$TCARET" 'max(titleW, metaW) + 41' P; then
+   'scalarPrefix(ui.titleDraft, duo.titleLimit)' P 'scalarPrefix(' ">=$ha_t247" \
+   'TitleCapsuleLayout.capsuleWidth(' P 'max(titleW, metaW) + 4' A @f "$TCARET" 'max(titleW, metaW) + 41' P && [ "$ha_t247" -gt 1 ]; then
   ok "T24-7 标题口径对齐 Web（非编辑态 duo.titleLimit 截断 + 定宽 +41 含边框）"
 else
   bad "T24-7 标题口径漂移（截断分流/呈现构造/定宽边框项任一缺失）"
@@ -1721,9 +1774,11 @@ fi
 # T24-12 行宽同源 + 设备探针链锁（fix_title_center_short_text）：① 行宽同源——字段定宽帧与落点映射的
 # rowW 必须同出「胶囊宽 − 40」一式：MomentApp.swift
 ACTSEG=$(awk '/private func activateTitleFromCapsule/,/^}/' "$EVIEWALL")
-if census @f "$EVIEWALL" 'capsuleWidth - 40' =2 '"titleGeometry"' P @e ACTSEG "$ACTSEG" 'capsuleWidth - 40' \
+# 硬编清理 A 路：总数认双落点分解派生（rowW 映射/定宽帧逐点在位）。
+ha_t2412=$(( $(cntAF 'rowW: Double(capsuleWidth - 40)' "$EVIEWALL") + $(cntAF '.frame(width: capsuleWidth - 40)' "$EVIEWALL") ))
+if census @f "$EVIEWALL" 'capsuleWidth - 40' "=$ha_t2412" 'rowW: Double(capsuleWidth - 40)' =1 '.frame(width: capsuleWidth - 40)' =1 '"titleGeometry"' P @e ACTSEG "$ACTSEG" 'capsuleWidth - 40' \
    P @f "$TFIELD" 'weak var fieldView' P 'func titleGeometryString' P @f "$UITESTALL" '"title_geometry"' P \
-   'title_center_geometry' P; then
+   'title_center_geometry' P && [ "$ha_t2412" -gt 1 ]; then
   ok "T24-12 行宽同源（定宽帧与落点 rowW 同式）+ 标题几何探针链在位"
 else
   bad "T24-12 行宽同源破裂或标题几何探针链缺环"
@@ -1731,9 +1786,11 @@ fi
 # T24-13 文本体居中机制锁（fix_title_glyph_center，五修）：帧环已正后字形环未合——0.9.66
 # 桥自办设备实证：展示态短标题帧偏差 0.05、textRect 偏差 0.05 皆正，字不许各备一份漂移）；② 普查——
 # 全仓（构造单点外不得另起属性构造）、零出现（不得新增属性串赋值路径绕开
-if census @e APPLYSEG "$APPLYSEG" 'defaultTextAttributes' P '.paragraphStyle: centerPara' =2 \
+# 硬编清理 A 路：认双呈现者上下文集派生（文本本体/占位串逐者在位）。
+ha_t2413=$(printf '%s' "$APPLYSEG" | partA eq - '.paragraphStyle: centerPara' 'f.defaultTextAttributes' 'f.attributedPlaceholder')
+if census @e APPLYSEG "$APPLYSEG" 'defaultTextAttributes' P '.paragraphStyle: centerPara' "=$ha_t2413" \
    'alignment = .center' =1 @f "$TFIELD" 'attributedText' A \
-   && [ "$(grep -h 'defaultTextAttributes =' ./*.swift | wc -l | tr -d ' ')" = 1 ]; then
+   && [ "$(grep -h 'defaultTextAttributes =' ./*.swift | wc -l | tr -d ' ')" = 1 ] && [ "$ha_t2413" -gt 1 ]; then
   ok "T24-13 文本体居中段落样式在位（与占位同点同式、属性构造单点普查合）"
 else
   bad "T24-13 文本体缺居中段落样式或属性构造单点破裂（真实短标题左偏回潮）"

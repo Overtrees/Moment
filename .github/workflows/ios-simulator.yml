@@ -292,7 +292,7 @@ jobs:
             ( brew install artemnovichkov/tap/hinge 2>&1 | tail -2 || echo "hinge install failed" ) &
             HINGE_PID=$! ;;
           esac
-          bounded 60 xcrun simctl boot "$UDID" || true
+          bounded "$SIM_BOOT_BUDGET" xcrun simctl boot "$UDID" || true
           install_app "$UDID"
           xcrun simctl privacy "$UDID" grant location com.canopies.moment || true
           xcrun simctl privacy "$UDID" grant notifications com.canopies.moment || true
@@ -321,11 +321,11 @@ jobs:
           run_search_form() { # label display?
             local label=$1 disp=${2:-} f="$CONTAINER/Documents/audit-md-search-hold-form.txt" n
             for n in target1 target2; do
-              for i in $(seq 1 45); do grep -a -q "formtap $n " "$f" 2>/dev/null && break; grep -a -q '^DONE' "$f" 2>/dev/null && break; sleep 2; done
+              for i in $(seq 1 "$SIM_POLL_TRIES_TARGET"); do grep -a -q "formtap $n " "$f" 2>/dev/null && break; grep -a -q '^DONE' "$f" 2>/dev/null && break; sleep 2; done
               cat "$f" || true
               if [ "$n" = "target1" ]; then
-                if [ -n "$disp" ]; then bounded 60 xcrun simctl io "$UDID" screenshot --display="$disp" "sim-${label}-search-form-rail.png" || true
-                else bounded 60 xcrun simctl io "$UDID" screenshot "sim-${label}-search-form-rail.png" || true; fi
+                if [ -n "$disp" ]; then bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot --display="$disp" "sim-${label}-search-form-rail.png" || true
+                else bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-${label}-search-form-rail.png" || true; fi
                 ls -lh "sim-${label}-search-form-rail.png" || true
               fi
               local line TX TY WW WH
@@ -354,28 +354,28 @@ jobs:
               local tapped="tapped${n#target}"
               echo "idb tap $label $n window $TX $TY win ${WW}x${WH}"
               idb ui tap --udid "$UDID" "$TX" "$TY" || echo "idb tap FAILED"
-              for i in $(seq 1 3); do grep -a -q "formtap $tapped" "$f" 2>/dev/null && break; sleep 2; done
+              for i in $(seq 1 "$SIM_ACK_TRIES_FORM"); do grep -a -q "formtap $tapped" "$f" 2>/dev/null && break; sleep 2; done
               if ! grep -a -q "formtap $tapped" "$f" 2>/dev/null && [ "$WW" -gt "$WH" ]; then
                 echo "idb tap $label $n rotA $TY $((WW-TX))"
                 idb ui tap --udid "$UDID" "$TY" "$((WW-TX))" || echo "idb tap FAILED"
-                for i in $(seq 1 3); do grep -a -q "formtap $tapped" "$f" 2>/dev/null && break; sleep 2; done
+                for i in $(seq 1 "$SIM_ACK_TRIES_FORM"); do grep -a -q "formtap $tapped" "$f" 2>/dev/null && break; sleep 2; done
               fi
               if ! grep -a -q "formtap $tapped" "$f" 2>/dev/null && [ "$WW" -gt "$WH" ]; then
                 echo "idb tap $label $n rotB $((WH-TY)) $TX"
                 idb ui tap --udid "$UDID" "$((WH-TY))" "$TX" || echo "idb tap FAILED"
-                for i in $(seq 1 5); do grep -a -q "formtap $tapped" "$f" 2>/dev/null && break; sleep 2; done
+                for i in $(seq 1 "$SIM_ACK_TRIES_FORM_FINAL"); do grep -a -q "formtap $tapped" "$f" 2>/dev/null && break; sleep 2; done
               fi
             done
             wait_done "$f" "$(scene_budget "$scene")" || true
             cat "$f" || true
-            if [ -n "$disp" ]; then bounded 60 xcrun simctl io "$UDID" screenshot --display="$disp" "sim-${label}-search-form-hold.png" || true
-            else bounded 60 xcrun simctl io "$UDID" screenshot "sim-${label}-search-form-hold.png" || true; fi
+            if [ -n "$disp" ]; then bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot --display="$disp" "sim-${label}-search-form-hold.png" || true
+            else bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-${label}-search-form-hold.png" || true; fi
             ls -lh "sim-${label}-search-form-hold.png" || true
             cp "$f" "audit-md-search-hold-form-${label}.txt" 2>/dev/null || true
             local P
             P=$(grep -a -c "search-form .* PASS" "$f" || true)
             echo "SEARCH-FORM $label pass=$P"
-            [ "$P" -ge 7 ] && ! grep -a -q "search-form .* FAIL" "$f" && echo "SEARCH-FORM $label PASS >=7" || { echo "SEARCH-FORM $label FAIL"; return 1; }
+            done_tally_ok "$f" "$P" && ! grep -a -q "search-form .* FAIL" "$f" && echo "SEARCH-FORM $label PASS tally=$P" || { echo "SEARCH-FORM $label FAIL"; return 1; }
           }
           # 日志视窗页返回钮真点景驱动（线 AI，用户 2026-12-19
           # 横屏偶发无响应）：景发布返回钮实测帧中心，idb 真点
@@ -398,10 +398,10 @@ jobs:
               rm -f "$f"
               launch_app "$UDID" "$scene"
               for n in 1 2 3 4 5; do
-                for i in $(seq 1 45); do grep -a -q "backtap target$n " "$f" 2>/dev/null && break; grep -a -q '^DONE' "$f" 2>/dev/null && break; sleep 2; done
+                for i in $(seq 1 "$SIM_POLL_TRIES_TARGET"); do grep -a -q "backtap target$n " "$f" 2>/dev/null && break; grep -a -q '^DONE' "$f" 2>/dev/null && break; sleep 2; done
                 cat "$f" || true
                 if [ "$n" = "1" ]; then
-                  bounded 60 xcrun simctl io "$UDID" screenshot "sim-${label}-diaglog-before.png" || true
+                  bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-${label}-diaglog-before.png" || true
                   ls -lh "sim-${label}-diaglog-before.png" || true
                 fi
                 local line TX TY WW WH
@@ -413,28 +413,28 @@ jobs:
                 WH=$(echo "$line" | sed -E 's/.*winH=([0-9]+).*/\1/')
                 echo "idb tap $label back$n window $TX $TY win ${WW}x${WH}"
                 idb ui tap --udid "$UDID" "$TX" "$TY" || echo "idb tap FAILED"
-                for i in $(seq 1 6); do grep -a -q "backtap tapped$n " "$f" 2>/dev/null && break; sleep 2; done
+                for i in $(seq 1 "$SIM_ACK_TRIES_BACK"); do grep -a -q "backtap tapped$n " "$f" 2>/dev/null && break; sleep 2; done
                 # 首点未落账补点一次（线 CS-①）：景等退场窗 20s 覆盖
                 # 补点，单点派发丢失不整景 FAIL（断言口径不变）。
                 if ! grep -a -q "backtap tapped$n " "$f" 2>/dev/null; then
                   echo "idb re-tap $label back$n window $TX $TY"
                   idb ui tap --udid "$UDID" "$TX" "$TY" || echo "idb re-tap FAILED"
-                  for i in $(seq 1 6); do grep -a -q "backtap tapped$n " "$f" 2>/dev/null && break; sleep 2; done
+                  for i in $(seq 1 "$SIM_ACK_TRIES_BACK"); do grep -a -q "backtap tapped$n " "$f" 2>/dev/null && break; sleep 2; done
                 fi
                 if ! grep -a -q "backtap tapped$n " "$f" 2>/dev/null && [ "$WW" -gt "$WH" ]; then
                   echo "idb tap $label back$n rotA $TY $((WW-TX))"
                   idb ui tap --udid "$UDID" "$TY" "$((WW-TX))" || echo "idb tap FAILED"
-                  for i in $(seq 1 6); do grep -a -q "backtap tapped$n " "$f" 2>/dev/null && break; sleep 2; done
+                  for i in $(seq 1 "$SIM_ACK_TRIES_BACK"); do grep -a -q "backtap tapped$n " "$f" 2>/dev/null && break; sleep 2; done
                 fi
                 if ! grep -a -q "backtap tapped$n " "$f" 2>/dev/null && [ "$WW" -gt "$WH" ]; then
                   echo "idb tap $label back$n rotB $((WH-TY)) $TX"
                   idb ui tap --udid "$UDID" "$((WH-TY))" "$TX" || echo "idb tap FAILED"
-                  for i in $(seq 1 6); do grep -a -q "backtap tapped$n " "$f" 2>/dev/null && break; sleep 2; done
+                  for i in $(seq 1 "$SIM_ACK_TRIES_BACK"); do grep -a -q "backtap tapped$n " "$f" 2>/dev/null && break; sleep 2; done
                 fi
               done
               wait_done "$f" "$(scene_budget "$scene")" || true
               cat "$f" || true
-              bounded 60 xcrun simctl io "$UDID" screenshot "sim-${label}-diaglog-end.png" || true
+              bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-${label}-diaglog-end.png" || true
               cp "$f" "audit-md-subpage-diaglog-backtap-${label}.txt" 2>/dev/null || true
               grep -a -q "backtap PASS" "$f" && echo "DIAGLOG-BACKTAP $label PASS" || { echo "DIAGLOG-BACKTAP $label FAIL"; return 1; }
             done
@@ -447,10 +447,10 @@ jobs:
           run_search_portrait() {
             local f="$CONTAINER/Documents/audit-md-search-hold-portrait.txt"
             for n in target1 target2; do
-              for i in $(seq 1 45); do grep -a -q "porttap $n " "$f" 2>/dev/null && break; grep -a -q '^DONE' "$f" 2>/dev/null && break; sleep 2; done
+              for i in $(seq 1 "$SIM_POLL_TRIES_TARGET"); do grep -a -q "porttap $n " "$f" 2>/dev/null && break; grep -a -q '^DONE' "$f" 2>/dev/null && break; sleep 2; done
               cat "$f" || true
               if [ "$n" = "target1" ]; then
-                bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-portrait-search-collapsed.png" || true
+                bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-portrait-search-collapsed.png" || true
                 ls -lh "sim-iphone-portrait-search-collapsed.png" || true
               fi
               local line TX TY
@@ -461,16 +461,16 @@ jobs:
               echo "idb tap portrait $n $TX $TY"
               idb ui tap --udid "$UDID" "$TX" "$TY" || echo "idb tap FAILED"
               local tapped="tapped${n#target}"
-              for i in $(seq 1 15); do grep -a -q "porttap $tapped" "$f" 2>/dev/null && break; sleep 2; done
+              for i in $(seq 1 "$SIM_POLL_TRIES_QUICK"); do grep -a -q "porttap $tapped" "$f" 2>/dev/null && break; sleep 2; done
               if [ "$n" = "target1" ]; then
-                for i in $(seq 1 20); do grep -a -q "search-portrait hold2" "$f" 2>/dev/null && break; sleep 1; done
-                bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-portrait-search-hold.png" || true
+                for i in $(seq 1 "$SIM_HOLD_TRIES"); do grep -a -q "search-portrait hold2" "$f" 2>/dev/null && break; sleep 1; done
+                bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-portrait-search-hold.png" || true
                 ls -lh "sim-iphone-portrait-search-hold.png" || true
               fi
             done
             wait_done "$f" "$(scene_budget "$scene")" || true
             cat "$f" || true
-            bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-portrait-search-rehold.png" || true
+            bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-portrait-search-rehold.png" || true
             ls -lh "sim-iphone-portrait-search-rehold.png" || true
             cp "$f" "audit-md-search-hold-portrait.txt" 2>/dev/null || true
             local KBTOP
@@ -480,7 +480,7 @@ jobs:
             local P
             P=$(grep -a -c "search-portrait .* PASS" "$f" || true)
             echo "SEARCH-PORTRAIT pass=$P"
-            [ "$P" -ge 7 ] && ! grep -a -q "search-portrait .* FAIL" "$f" && echo "SEARCH-PORTRAIT PASS >=7" || { echo "SEARCH-PORTRAIT FAIL"; return 1; }
+            done_tally_ok "$f" "$P" && ! grep -a -q "search-portrait .* FAIL" "$f" && echo "SEARCH-PORTRAIT PASS tally=$P" || { echo "SEARCH-PORTRAIT FAIL"; return 1; }
           }
           # 搜索旋转往返景驱动（用户 2026-12-16
           # 22:24 真机新报）：竖屏点→收起→横屏
@@ -492,7 +492,7 @@ jobs:
           run_search_rotate() {
             local f="$CONTAINER/Documents/audit-md-search-rotate.txt"
             for n in target1 target2 target3; do
-              for i in $(seq 1 60); do grep -a -q "rottap $n " "$f" 2>/dev/null && break; grep -a -q '^DONE' "$f" 2>/dev/null && break; sleep 2; done
+              for i in $(seq 1 "$SIM_POLL_TRIES_DISPATCH"); do grep -a -q "rottap $n " "$f" 2>/dev/null && break; grep -a -q '^DONE' "$f" 2>/dev/null && break; sleep 2; done
               cat "$f" || true
               local line TX TY WW WH
               # 认末行新鲜坐标（线 CS-① hold2 根治）：景等焦点期逐 tick
@@ -527,7 +527,7 @@ jobs:
               local tapped="tapped${n#target}"
               echo "idb tap rotate $n window $TX $TY win ${WW}x${WH}"
               idb ui tap --udid "$UDID" "$TX" "$TY" || echo "idb tap FAILED"
-              for i in $(seq 1 4); do grep -a -q "rottap $tapped" "$f" 2>/dev/null && break; sleep 2; done
+              for i in $(seq 1 "$SIM_ACK_TRIES_ROT"); do grep -a -q "rottap $tapped" "$f" 2>/dev/null && break; sleep 2; done
               if ! grep -a -q "rottap $tapped" "$f" 2>/dev/null && [ "$WW" -gt "$WH" ]; then
                 # AX 实测帧在位时重试认 AX 坐标（景重发坐标仅回落面）
                 if [ -z "${AXUSED:-}" ]; then
@@ -537,34 +537,34 @@ jobs:
                 fi
                 echo "idb tap rotate $n window-retry $TX $TY win ${WW}x${WH}"
                 idb ui tap --udid "$UDID" "$TX" "$TY" || echo "idb tap FAILED"
-                for i in $(seq 1 4); do grep -a -q "rottap $tapped" "$f" 2>/dev/null && break; sleep 2; done
+                for i in $(seq 1 "$SIM_ACK_TRIES_ROT"); do grep -a -q "rottap $tapped" "$f" 2>/dev/null && break; sleep 2; done
               fi
               if ! grep -a -q "rottap $tapped" "$f" 2>/dev/null && [ "$WW" -gt "$WH" ]; then
                 echo "idb tap rotate $n rotA $TY $((WW-TX))"
                 idb ui tap --udid "$UDID" "$TY" "$((WW-TX))" || echo "idb tap FAILED"
-                for i in $(seq 1 4); do grep -a -q "rottap $tapped" "$f" 2>/dev/null && break; sleep 2; done
+                for i in $(seq 1 "$SIM_ACK_TRIES_ROT"); do grep -a -q "rottap $tapped" "$f" 2>/dev/null && break; sleep 2; done
               fi
               if ! grep -a -q "rottap $tapped" "$f" 2>/dev/null && [ "$WW" -gt "$WH" ]; then
                 echo "idb tap rotate $n rotB $((WH-TY)) $TX"
                 idb ui tap --udid "$UDID" "$((WH-TY))" "$TX" || echo "idb tap FAILED"
-                for i in $(seq 1 6); do grep -a -q "rottap $tapped" "$f" 2>/dev/null && break; sleep 2; done
+                for i in $(seq 1 "$SIM_ACK_TRIES_ROT_FINAL"); do grep -a -q "rottap $tapped" "$f" 2>/dev/null && break; sleep 2; done
               fi
               if [ "$n" = "target1" ]; then
-                for i in $(seq 1 20); do grep -a -q "search-rotate holdP1" "$f" 2>/dev/null && break; sleep 1; done
-                bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-search-rotate-p1.png" || true
+                for i in $(seq 1 "$SIM_HOLD_TRIES"); do grep -a -q "search-rotate holdP1" "$f" 2>/dev/null && break; sleep 1; done
+                bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-search-rotate-p1.png" || true
                 ls -lh "sim-iphone-search-rotate-p1.png" || true
               fi
             done
             wait_done "$f" "$(scene_budget "$scene")" || true
             cat "$f" || true
-            bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-search-rotate-p2.png" || true
+            bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-search-rotate-p2.png" || true
             ls -lh "sim-iphone-search-rotate-p2.png" || true
             cp "$f" "audit-md-search-rotate.txt" 2>/dev/null || true
             local P
             P=$(grep -a -c "search-rotate .* PASS" "$f" || true)
             echo "SEARCH-ROTATE pass=$P"
             # PASS 账 8 = formP1/formL/formP2 + holdP1/holdL1/holdP2 + closedP1/closedL1（帧时门 framesGate 已按保留评估退役、帧账只留痕，线 CC）
-            [ "$P" -ge 8 ] && ! grep -a -q "search-rotate .* FAIL" "$f" && echo "SEARCH-ROTATE PASS >=8" || { echo "SEARCH-ROTATE FAIL"; return 1; }
+            done_tally_ok "$f" "$P" && ! grep -a -q "search-rotate .* FAIL" "$f" && echo "SEARCH-ROTATE PASS tally=$P" || { echo "SEARCH-ROTATE FAIL"; return 1; }
           }
           # AX 树菜单项定位（线 V）：describe-all 输出
           # 解析标签→帧中心，JSON 递归优先、正则兜底。
@@ -628,7 +628,7 @@ jobs:
             local f="$CONTAINER/Documents/audit-md-${scene}.txt"
             export PATH=/tmp/idbvenv/bin:$PATH
             local i line TX TY WW WH
-            for i in $(seq 1 90); do grep -a -q "scrolldisc phaseA " "$f" 2>/dev/null && break; sleep 2; done
+            for i in $(seq 1 "$SIM_POLL_TRIES_SETTLE"); do grep -a -q "scrolldisc phaseA " "$f" 2>/dev/null && break; sleep 2; done
             line=$(grep -a -m 1 "scrolldisc phaseA " "$f" || true)
             [ -n "$line" ] || { echo "SCROLLDISC missing phaseA"; cat "$f" || true; return 1; }
             TX=$(echo "$line" | sed -E 's/.* x=([0-9]+).*/\1/'); TY=$(echo "$line" | sed -E 's/.* y=([0-9]+).*/\1/')
@@ -660,8 +660,8 @@ jobs:
               if disc_pan_seen; then echo "SCROLLDISC pan engaged rot=$rot"; break; fi
               echo "SCROLLDISC pan not seen rot=$rot, next mapping"
             done
-            bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-discA.png" || true
-            for i in $(seq 1 60); do grep -a -q "scrolldisc targetC " "$f" 2>/dev/null && break; sleep 2; done
+            bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-discA.png" || true
+            for i in $(seq 1 "$SIM_POLL_TRIES_DISPATCH"); do grep -a -q "scrolldisc targetC " "$f" 2>/dev/null && break; sleep 2; done
             line=$(grep -a -m 1 "scrolldisc targetC " "$f" || true)
             [ -n "$line" ] || { echo "SCROLLDISC missing targetC"; cat "$f" || true; return 1; }
             WW=$(echo "$line" | sed -E 's/.*winW=([0-9]+).*/\1/'); WH=$(echo "$line" | sed -E 's/.*winH=([0-9]+).*/\1/')
@@ -673,8 +673,8 @@ jobs:
             echo "SCROLLDISC list card 0.6s"
             idb ui swipe --udid "$UDID" --duration 0.6 "$((WW/2))" "$((WH*3/5))" "$((WW/2))" "$((WH/6))" || echo "idb swipe FAILED"
             sleep 3; grep -a "scrolldisc snap" "$f" | tail -2 || true
-            bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-discC.png" || true
-            for i in $(seq 1 60); do grep -a -q '^DONE' "$f" 2>/dev/null && break; sleep 2; done
+            bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-discC.png" || true
+            for i in $(seq 1 "$SIM_POLL_TRIES_DISPATCH"); do grep -a -q '^DONE' "$f" 2>/dev/null && break; sleep 2; done
             cat "$f" || true
             V=$(grep -a -m 1 "scrolldisc verdict" "$f" || true)
             [ -n "$V" ] || { echo "SCROLLDISC FAIL no verdict"; return 1; }
@@ -691,7 +691,7 @@ jobs:
             idb ui swipe --help 2>&1 | head -20 || echo "idb swipe help unavailable"
             local phase line TX TY WW WH rot SX SY EX EY LX LY C CX CY CW ok i VERIFY LABELS
             wait_target() {
-              for i in $(seq 1 90); do grep -a -q "gridswipe $1 " "$f" 2>/dev/null && break; grep -a -q '^DONE' "$f" 2>/dev/null && break; sleep 2; done
+              for i in $(seq 1 "$SIM_POLL_TRIES_SETTLE"); do grep -a -q "gridswipe $1 " "$f" 2>/dev/null && break; grep -a -q '^DONE' "$f" 2>/dev/null && break; sleep 2; done
               cat "$f" || true
               # 认末行新鲜坐标（线 CS-①）：景发布后帧漂移 >2pt 重发靶行
               line=$(grep -a "gridswipe $1 " "$f" | tail -1 || true)
@@ -703,7 +703,7 @@ jobs:
             }
             wait_verify() {
               ok=0
-              for i in $(seq 1 20); do grep -a -q "$1" "$f" 2>/dev/null && { ok=1; break; }; grep -a -q "gridswipe .* FAIL" "$f" 2>/dev/null && break; sleep 2; done
+              for i in $(seq 1 "$SIM_POLL_TRIES_VERIFY"); do grep -a -q "$1" "$f" 2>/dev/null && { ok=1; break; }; grep -a -q "gridswipe .* FAIL" "$f" 2>/dev/null && break; sleep 2; done
               [ "$ok" = "1" ] || { echo "GRIDSWIPE FAIL verify $1"; cat "$f" || true; return 1; }
             }
             swipe_lr() {
@@ -735,7 +735,7 @@ jobs:
                   sleep 2
                 done
                 cp "/tmp/ax-${scene}-cur.txt" "audit-ax-${scene}-swipe-${rot}.txt" 2>/dev/null || true
-                bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-swipe-${rot}.png" || true
+                bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-swipe-${rot}.png" || true
                 C=$(python3 /tmp/axfind.py "/tmp/ax-${scene}-cur.txt" "删除|Delete" || true)
                 [ -n "$C" ] && return 0
               done
@@ -777,13 +777,13 @@ jobs:
               # 目标卡滚入屏内（横屏一屏约一行余）：
               # 纵滑至景发布 target 为止。
               local i2
-              for i2 in $(seq 1 12); do
+              for i2 in $(seq 1 "$SIM_SCROLL_TRIES"); do
                 grep -a -q "gridswipe $1 " "$f" 2>/dev/null && return 0
                 echo "idb scroll gridswipe for $1 try$i2"
                 idb ui swipe --udid "$UDID" "$((WW/2))" "$((WH*4/5))" "$((WW/2))" "$((WH/4))" || echo "idb scroll FAILED"
                 sleep 3
               done
-              bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-scroll-$1.png" || true
+              bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-scroll-$1.png" || true
               grep -a -q "gridswipe $1 " "$f" 2>/dev/null
             }
             # 阶段 1 半程回弹：滑 20 松手回弹
@@ -804,16 +804,16 @@ jobs:
               sleep 3
               idb ui describe-all --udid "$UDID" > "/tmp/ax-${scene}-repro.txt" 2>&1 || true
               cp "/tmp/ax-${scene}-repro.txt" "audit-ax-${scene}-repro.txt" 2>/dev/null || true
-              bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-repro.png" || true
+              bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-repro.png" || true
               grep -a -E "置顶|删除|打开|Pin|Delete|Open" "/tmp/ax-${scene}-repro.txt" | head -10 || true
               cat "$f" || true
             fi
             wait_verify "gridswipe rebound PASS" || return 1
             # 阶段 2 过半吸附 + 点置顶（钮宽量测）
             wait_target target2 || return 1
-            swipe_lr 260 "" || { echo "GRIDSWIPE FAIL reveal2"; cp "/tmp/ax-${scene}-cur.txt" "audit-ax-${scene}-fail2.txt" 2>/dev/null || true; bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-fail2.png" || true; cat "$f" || true; grep -a -E "删除|取消置顶|Delete|Unpin" "/tmp/ax-${scene}-cur.txt" | head -5 || true; return 1; }
+            swipe_lr 260 "" || { echo "GRIDSWIPE FAIL reveal2"; cp "/tmp/ax-${scene}-cur.txt" "audit-ax-${scene}-fail2.txt" 2>/dev/null || true; bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-fail2.png" || true; cat "$f" || true; grep -a -E "删除|取消置顶|Delete|Unpin" "/tmp/ax-${scene}-cur.txt" | head -5 || true; return 1; }
             cp "/tmp/ax-${scene}-cur.txt" "audit-ax-${scene}-2.txt" 2>/dev/null || true
-            bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-reveal.png" || true
+            bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-reveal.png" || true
             # 圆钮像素门（线 AJ）：橙/红连通域
             # 须圆（包围盒比≈1、径 46–70pt、
             # 竖排同列）；旧矩形钮恒红。
@@ -854,11 +854,11 @@ jobs:
             ok=0
             for attempt in 1 2 3; do
               swipe_lr 260 "" || { echo "GRIDSWIPE FAIL reveal3"; return 1; }
-              for i in $(seq 1 10); do grep -a -q "open id=sim-many-1" "$f" 2>/dev/null && { ok=1; break; }; sleep 2; done
+              for i in $(seq 1 "$SIM_ACK_TRIES_OPEN"); do grep -a -q "open id=sim-many-1" "$f" 2>/dev/null && { ok=1; break; }; sleep 2; done
               [ "$ok" = "1" ] && break
               tap_card
               prev=$(grep -ac "gridswipe target3 " "$f" || true)
-              for i in $(seq 1 45); do c=$(grep -ac "gridswipe target3 " "$f" || true); [ "$c" -gt "$prev" ] && break; sleep 2; done
+              for i in $(seq 1 "$SIM_POLL_TRIES_TARGET"); do c=$(grep -ac "gridswipe target3 " "$f" || true); [ "$c" -gt "$prev" ] && break; sleep 2; done
               line=$(grep -a "gridswipe target3 " "$f" | tail -1 || true)
               [ -n "$line" ] || break
               TX=$(echo "$line" | sed -E 's/.* x=([0-9]+).*/\1/')
@@ -880,11 +880,11 @@ jobs:
               esac
               echo "idb longpress gridswipe $rot $LX $LY"
               idb ui tap --udid "$UDID" --duration 0.9 "$LX" "$LY" || echo "idb longpress FAILED"
-              for i in $(seq 1 5); do grep -a -q "gridswipe multi PASS" "$f" 2>/dev/null && { ok=1; break; }; sleep 2; done
+              for i in $(seq 1 "$SIM_ACK_TRIES_MULTI"); do grep -a -q "gridswipe multi PASS" "$f" 2>/dev/null && { ok=1; break; }; sleep 2; done
               [ "$ok" = "1" ] && break
             done
             [ "$ok" = "1" ] || { echo "GRIDSWIPE FAIL multi"; cat "$f" || true; return 1; }
-            bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-multi.png" || true
+            bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-multi.png" || true
             # 叠卡幽灵对齐像素门（线 AJ 追加
             # 项）：多选态靶卡卡面左侧白层错
             # 位条 ≤5pt（幽灵随卡同移）；旧
@@ -898,7 +898,7 @@ jobs:
             wait_target target5 || return 1
             swipe_lr 70 "0.08" || swipe_lr 90 "0.08" || true
             wait_verify "gridswipe flick PASS" || return 1
-            bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-flick.png" || true
+            bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-flick.png" || true
             # 阶段 6 点按收起
             wait_target target6 || return 1
             tap_card
@@ -911,7 +911,7 @@ jobs:
             GY=$(grep -a -m 1 "gridswipe target7 " "$f" | sed -E 's/.*gapY=([0-9-]+).*/\1/')
             echo "GRIDSWIPE disc gap target GX=$GX GY=$GY"
             swipe_lr 260 "" || { echo "GRIDSWIPE FAIL reveal7"; return 1; }
-            bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-scrollclose-open.png" || true
+            bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-scrollclose-open.png" || true
             # 阶段 7 判别组合二（线 V 判别账 E 节
             # 续）：轮一间隙点被揭示面 offset 命
             # 中区污染，本轮真非卡面起手：下滑
@@ -923,13 +923,13 @@ jobs:
             echo "DISC2 down card-surface 0.6s $TX $EY $TX $SY"
             idb ui swipe --udid "$UDID" --duration 0.6 "$TX" "$EY" "$TX" "$SY" || echo "idb vswipe FAILED"
             sleep 2
-            bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-disc2-down.png" || true
+            bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-disc2-down.png" || true
             grep -a "gridswipe snap phase=7" "$f" | tail -3 || true
             if ! grep -a -q "gridswipe scrollclose PASS" "$f" 2>/dev/null; then
               echo "DISC2 left-margin 0.6s $(( (WW<WH?WW:WH)/8 )) $SY $(( (WW<WH?WW:WH)/8 )) $EY"
               idb ui swipe --udid "$UDID" --duration 0.6 "$(( (WW<WH?WW:WH)/8 ))" "$SY" "$(( (WW<WH?WW:WH)/8 ))" "$EY" || echo "idb vswipe FAILED"
               sleep 2
-              bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-disc2-margin.png" || true
+              bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-disc2-margin.png" || true
               grep -a "gridswipe snap phase=7" "$f" | tail -3 || true
             fi
             if ! grep -a -q "gridswipe scrollclose PASS" "$f" 2>/dev/null; then
@@ -937,7 +937,7 @@ jobs:
                 echo "DISC2 row-band 0.6s $TX $BY $TX $EY"
                 idb ui swipe --udid "$UDID" --duration 0.6 "$TX" "$BY" "$TX" "$EY" || echo "idb vswipe FAILED"
                 sleep 2
-                bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-disc2-band.png" || true
+                bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-disc2-band.png" || true
                 grep -a "gridswipe snap phase=7" "$f" | tail -3 || true
               else
                 echo "DISC2 band target unavailable BY=$BY"
@@ -947,7 +947,7 @@ jobs:
               echo "DISC2 card-surface 0.6s $TX $SY $TX $EY"
               idb ui swipe --udid "$UDID" --duration 0.6 "$TX" "$SY" "$TX" "$EY" || echo "idb vswipe FAILED"
               sleep 2
-              bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-disc2-card.png" || true
+              bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-disc2-card.png" || true
               grep -a "gridswipe snap phase=7" "$f" | tail -3 || true
             fi
             cp "$CONTAINER/Library/Application Support/diag/today.json" "sim-diag-${scene}-disc.json" 2>/dev/null || find "$CONTAINER" -name today.json -exec cp {} "sim-diag-${scene}-disc.json" \; 2>/dev/null || true
@@ -959,7 +959,7 @@ jobs:
             # 至靶发布或偏移回落（顶边起手会落
             # 页眉覆盖层、单次下滑压不住上滚
             # 惯性）。
-            for i in $(seq 1 6); do
+            for i in $(seq 1 "$SIM_SCROLL_BACK_TRIES"); do
               grep -a -q "gridswipe target8 " "$f" 2>/dev/null && break
               echo "DISC scroll-back try$i $(( (WW<WH?WW:WH)/8 )) $((WH/3)) $(( (WW<WH?WW:WH)/8 )) $((WH*6/7))"
               idb ui swipe --udid "$UDID" --duration 0.6 "$(( (WW<WH?WW:WH)/8 ))" "$((WH/3))" "$(( (WW<WH?WW:WH)/8 ))" "$((WH*6/7))" || echo "idb vswipe FAILED"
@@ -975,7 +975,7 @@ jobs:
             # （verdict 认 Diag 计数，补滑不污染
             # 计数口径）。
             wait_verify "gridswipe mutex PASS" || { swipe_lr 260 "" || true; wait_verify "gridswipe mutex PASS" || return 1; }
-            bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-mutex.png" || true
+            bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-mutex.png" || true
             # 阶段 9 点按收起第二卡
             wait_target target9 || return 1
             tap_card
@@ -989,18 +989,18 @@ jobs:
             ok=0
             for attempt in 1 2 3; do
               swipe_lr 340 "" 60 || echo "GRIDSWIPE reveal10 swipe-miss attempt=$attempt"
-              for i in $(seq 1 15); do grep -a -q "gridswipe overdrag PASS" "$f" 2>/dev/null && { ok=1; break; }; sleep 2; done
+              for i in $(seq 1 "$SIM_POLL_TRIES_QUICK"); do grep -a -q "gridswipe overdrag PASS" "$f" 2>/dev/null && { ok=1; break; }; sleep 2; done
               [ "$ok" = "1" ] && break
               tap_card
               prev=$(grep -ac "gridswipe target10 " "$f" || true)
-              for i in $(seq 1 45); do c=$(grep -ac "gridswipe target10 " "$f" || true); [ "$c" -gt "$prev" ] && break; sleep 2; done
+              for i in $(seq 1 "$SIM_POLL_TRIES_TARGET"); do c=$(grep -ac "gridswipe target10 " "$f" || true); [ "$c" -gt "$prev" ] && break; sleep 2; done
               line=$(grep -a "gridswipe target10 " "$f" | tail -1 || true)
               [ -n "$line" ] || break
               TX=$(echo "$line" | sed -E 's/.* x=([0-9]+).*/\1/')
               TY=$(echo "$line" | sed -E 's/.* y=([0-9]+).*/\1/')
               echo "GRIDSWIPE overdrag retarget attempt=$attempt x=$TX y=$TY"
             done
-            bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-overdrag.png" || true
+            bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-overdrag.png" || true
             [ "$ok" = "1" ] || { echo "GRIDSWIPE FAIL verify gridswipe overdrag PASS"; cat "$f" || true; return 1; }
             # 阶段 11 叠卡幽灵多选对齐（线 AJ
             # 追加项）：折叠组首卡真长按进多
@@ -1022,12 +1022,12 @@ jobs:
                 esac
                 echo "idb longpress ghost11 $rot $LX $LY"
                 idb ui tap --udid "$UDID" --duration 0.9 "$LX" "$LY" || echo "idb longpress FAILED"
-                for i in $(seq 1 5); do grep -a -q "gridswipe ghostmulti PASS" "$f" 2>/dev/null && { ok=1; break; }; sleep 2; done
+                for i in $(seq 1 "$SIM_ACK_TRIES_MULTI"); do grep -a -q "gridswipe ghostmulti PASS" "$f" 2>/dev/null && { ok=1; break; }; sleep 2; done
                 [ "$ok" = "1" ] && break
               done
               [ "$ok" = "1" ] && break
               prev=$(grep -ac "gridswipe target11 " "$f" || true)
-              for i in $(seq 1 45); do c=$(grep -ac "gridswipe target11 " "$f" || true); [ "$c" -gt "$prev" ] && break; sleep 2; done
+              for i in $(seq 1 "$SIM_POLL_TRIES_TARGET"); do c=$(grep -ac "gridswipe target11 " "$f" || true); [ "$c" -gt "$prev" ] && break; sleep 2; done
               line=$(grep -a "gridswipe target11 " "$f" | tail -1 || true)
               [ -n "$line" ] || break
               TX=$(echo "$line" | sed -E 's/.* x=([0-9]+).*/\1/')
@@ -1035,7 +1035,7 @@ jobs:
               echo "GRIDSWIPE ghost11 retarget attempt=$attempt x=$TX y=$TY"
             done
             [ "$ok" = "1" ] || { echo "GRIDSWIPE FAIL ghostmulti"; cat "$f" || true; return 1; }
-            bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-ghostmulti.png" || true
+            bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-ghostmulti.png" || true
             BS=$(grep -a -m 1 "gridswipe btnsize PASS" "$f" || true)
             CARDW=$(echo "$BS" | sed -E 's/.*card=([0-9]+).*/\1/')
             "$PYBIN" scripts/grid_swipe_pixel_scan.py ghost "sim-iphone-${scene}-ghostmulti.png" "$WW" "$WH" "$TX" "$TY" "$CARDW" || { echo "GRIDSWIPE FAIL ghost-multi-scan"; return 1; }
@@ -1045,7 +1045,7 @@ jobs:
             wait_target target12 || return 1
             swipe_lr 260 "" || { echo "GRIDSWIPE FAIL ghostreveal12"; return 1; }
             wait_verify "gridswipe ghostswipe PASS" || return 1
-            bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-ghostswipe.png" || true
+            bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-ghostswipe.png" || true
             REVW=$(echo "$BS" | sed -E 's/.* w=([0-9]+).*/\1/')
             "$PYBIN" scripts/grid_swipe_pixel_scan.py ghost-swipe "sim-iphone-${scene}-ghostswipe.png" "$WW" "$WH" "$TX" "$TY" "$CARDW" "$REVW" || { echo "GRIDSWIPE FAIL ghost-swipe-scan"; return 1; }
             wait_done "$f" "$(scene_budget "$scene")" || true
@@ -1053,7 +1053,8 @@ jobs:
             local P
             P=$(grep -a -c -E "gridswipe (rebound|pin|delete|multi|flick|tapclose|scrollclose|mutex|close3|overdrag) PASS" "$f" || true)
             echo "GRIDSWIPE pass=$P"
-            [ "$P" -ge 10 ] && ! grep -a -q "gridswipe .* FAIL" "$f" && echo "GRIDSWIPE PASS >=10" || { echo "GRIDSWIPE FAIL"; return 1; }
+            GRID_OK=1; for st in $SIM_GRIDSWIPE_STAGES; do require_lines "$f" "gridswipe $st PASS" || GRID_OK=0; done
+            [ "$GRID_OK" = "1" ] && ! grep -a -q "gridswipe .* FAIL" "$f" && echo "GRIDSWIPE PASS stages=$SIM_GRIDSWIPE_STAGES" || { echo "GRIDSWIPE FAIL"; return 1; }
           }
           # 竖屏 List 左滑/长按回归驱动（线 V）：真长按
           # 进多选 → 景内退出 → 真左滑点删除 → 真左滑
@@ -1063,20 +1064,20 @@ jobs:
             export PATH=/tmp/idbvenv/bin:$PATH
             idb ui swipe --help 2>&1 | head -20 || echo "idb swipe help unavailable"
             local line TX TY C CX CY i
-            for i in $(seq 1 90); do grep -a -q "listswipe target1 " "$f" 2>/dev/null && break; grep -a -q '^DONE' "$f" 2>/dev/null && break; sleep 2; done
+            for i in $(seq 1 "$SIM_POLL_TRIES_SETTLE"); do grep -a -q "listswipe target1 " "$f" 2>/dev/null && break; grep -a -q '^DONE' "$f" 2>/dev/null && break; sleep 2; done
             cat "$f" || true
             line=$(grep -a -m 1 "listswipe target1 " "$f" || true)
             [ -n "$line" ] || { echo "LISTSWIPE missing target1"; return 1; }
             TX=$(echo "$line" | sed -E 's/.* x=([0-9]+).*/\1/'); TY=$(echo "$line" | sed -E 's/.* y=([0-9]+).*/\1/')
             echo "idb longpress listswipe $TX $TY"
             idb ui tap --udid "$UDID" --duration 0.9 "$TX" "$TY" || echo "idb longpress FAILED"
-            for i in $(seq 1 30); do grep -a -q "listswipe longpress PASS" "$f" 2>/dev/null && break; sleep 2; done
+            for i in $(seq 1 "$SIM_POLL_TRIES_OP"); do grep -a -q "listswipe longpress PASS" "$f" 2>/dev/null && break; sleep 2; done
             grep -a -q "listswipe longpress PASS" "$f" || { echo "LISTSWIPE FAIL longpress"; cat "$f" || true; return 1; }
-            bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-multi.png" || true
-            for i in $(seq 1 30); do grep -a -q "listswipe exited" "$f" 2>/dev/null && break; sleep 2; done
+            bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-multi.png" || true
+            for i in $(seq 1 "$SIM_POLL_TRIES_OP"); do grep -a -q "listswipe exited" "$f" 2>/dev/null && break; sleep 2; done
             local phase LABELS VERIFY
             for phase in 2 3; do
-              for i in $(seq 1 90); do grep -a -q "listswipe target$phase " "$f" 2>/dev/null && break; grep -a -q '^DONE' "$f" 2>/dev/null && break; sleep 2; done
+              for i in $(seq 1 "$SIM_POLL_TRIES_SETTLE"); do grep -a -q "listswipe target$phase " "$f" 2>/dev/null && break; grep -a -q '^DONE' "$f" 2>/dev/null && break; sleep 2; done
               cat "$f" || true
               line=$(grep -a -m 1 "listswipe target$phase " "$f" || true)
               [ -n "$line" ] || { echo "LISTSWIPE missing target$phase"; return 1; }
@@ -1105,7 +1106,7 @@ jobs:
                 [ -n "$C" ] && break
               done
               cp "/tmp/ax-${scene}-$phase.txt" "audit-ax-${scene}-$phase.txt" 2>/dev/null || true
-              bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-swipe$phase.png" || true
+              bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-swipe$phase.png" || true
               echo "ax center phase$phase: $C"
               echo "$C" | awk '{print $3}' > /tmp/list-btnw.txt
               echo "LISTSWIPE btnw=$(cat /tmp/list-btnw.txt)"
@@ -1129,7 +1130,7 @@ jobs:
                 echo "LISTSWIPE ax-fallback phase$phase $CX $CY"
               fi
               idb ui tap --udid "$UDID" "$CX" "$CY" || echo "idb tap FAILED"
-              for i in $(seq 1 15); do grep -a -q "$VERIFY" "$f" 2>/dev/null && break; sleep 2; done
+              for i in $(seq 1 "$SIM_POLL_TRIES_QUICK"); do grep -a -q "$VERIFY" "$f" 2>/dev/null && break; sleep 2; done
               grep -a -q "$VERIFY" "$f" || { echo "LISTSWIPE FAIL phase$phase verify-missing"; cat "$f" || true; return 1; }
               cat "$f" || true
             done
@@ -1138,7 +1139,8 @@ jobs:
             local P
             P=$(grep -a -c "listswipe .* PASS" "$f" || true)
             echo "LISTSWIPE pass=$P"
-            [ "$P" -ge 3 ] && ! grep -a -q "listswipe .* FAIL" "$f" && echo "LISTSWIPE PASS >=3" || { echo "LISTSWIPE FAIL"; return 1; }
+            LIST_OK=1; for st in $SIM_LISTSWIPE_STAGES; do require_lines "$f" "listswipe $st PASS" || LIST_OK=0; done
+            [ "$LIST_OK" = "1" ] && ! grep -a -q "listswipe .* FAIL" "$f" && echo "LISTSWIPE PASS stages=$SIM_LISTSWIPE_STAGES" || { echo "LISTSWIPE FAIL"; return 1; }
           }
           # 判定门新规（线 BW，用户 2026-12-20 裁定）：逐景收集
           # 成败跑完清单，终局 l1_gate 只认 L1（及 core 烟雾）
@@ -1156,11 +1158,11 @@ jobs:
               watchdog-fg)
                 # 看门狗前台感知景：真钩子时序约 30s+，等 DONE 180s。
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" "$(scene_budget "$scene")" || true
-                bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}.png" || true ;;
+                bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}.png" || true ;;
               atom-tap-real)
                 # 多原子逐面真触摸：9 点逐一 idb tap，
                 # opened 型/id 与 expect 逐一对应断言。
-                for i in $(seq 1 60); do [ "$(grep -a -c "realtap target" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null || echo 0)" -ge 9 ] && break; sleep 2; done
+                for i in $(seq 1 "$SIM_POLL_TRIES_DISPATCH"); do [ "$(grep -a -c "realtap target" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null || echo 0)" -ge 9 ] && break; sleep 2; done
                 cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
                 export PATH=/tmp/idbvenv/bin:$PATH
                 grep -a "realtap target" "$CONTAINER/Documents/audit-md-${scene}.txt" > /tmp/realtap-targets.txt
@@ -1171,7 +1173,7 @@ jobs:
                   idb ui tap --udid "$UDID" "$TX" "$TY" || echo "idb tap FAILED"
                   sleep 2
                 done < /tmp/realtap-targets.txt
-                bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
+                bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" "$(scene_budget "$scene")" || true
                 EXP=$(grep -a "realtap target" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*expect=([^ ]+).*/\1/' | tr '\n' ' ')
                 GOT=$(grep -a "realtap opened" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*realtap opened //' | tr '\n' ' ')
@@ -1183,7 +1185,7 @@ jobs:
               mark-tap-real)
                 # 标记面逐面真触摸（线E）：8 面 idb
                 # tap，opened 型与 expect 逐一对应。
-                for i in $(seq 1 60); do [ "$(grep -a -c "marktap target" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null || echo 0)" -ge 8 ] && break; sleep 2; done
+                for i in $(seq 1 "$SIM_POLL_TRIES_DISPATCH"); do [ "$(grep -a -c "marktap target" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null || echo 0)" -ge 8 ] && break; sleep 2; done
                 cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
                 export PATH=/tmp/idbvenv/bin:$PATH
                 grep -a "marktap target" "$CONTAINER/Documents/audit-md-${scene}.txt" > /tmp/marktap-targets.txt
@@ -1194,7 +1196,7 @@ jobs:
                   idb ui tap --udid "$UDID" "$TX" "$TY" || echo "idb tap FAILED"
                   sleep 2
                 done < /tmp/marktap-targets.txt
-                bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
+                bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" "$(scene_budget "$scene")" || true
                 EXP=$(grep -a "marktap target" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*expect=([^ ]+).*/\1/' | tr '\n' ' ')
                 GOT=$(grep -a "marktap opened" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*marktap opened //' | tr '\n' ' ')
@@ -1205,7 +1207,7 @@ jobs:
                 ;;
               wrap-tap-real)
                 # 跨行样式面真触摸:4 目标 idb tap,opened 与 expect 对应、面 frags>=2、景几何自检 ok×2 无 BAD（run49525139824:固定 fill 在 393 宽 frags=1/plain x=436 越界,景改探针 cap 自校准+plain 认字形实帧）。
-                for i in $(seq 1 60); do [ "$(grep -a -c "wraptap target expect=" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null || echo 0)" -ge 4 ] && break; sleep 2; done
+                for i in $(seq 1 "$SIM_POLL_TRIES_DISPATCH"); do [ "$(grep -a -c "wraptap target expect=" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null || echo 0)" -ge 4 ] && break; sleep 2; done
                 cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
                 export PATH=/tmp/idbvenv/bin:$PATH
                 grep -a "wraptap target expect=" "$CONTAINER/Documents/audit-md-${scene}.txt" > /tmp/wraptap-targets.txt
@@ -1217,14 +1219,14 @@ jobs:
                   TY=$(echo "$line" | sed -E 's/.* y=([0-9]+).*/\1/')
                   # plain 目标认面开后新鲜坐标 target2（宿主翻 editing 分支后源码期坐标失效，wt8 两轮落空实证）；缺席回落初始坐标
                   case "$line" in *expect=plain*)
-                    for i in $(seq 1 30); do grep -a -q "wraptap target2 plain " "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
+                    for i in $(seq 1 "$SIM_POLL_TRIES_OP"); do grep -a -q "wraptap target2 plain " "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
                     LINE2=$(grep -a "wraptap target2 plain " "$CONTAINER/Documents/audit-md-${scene}.txt" | tail -1 || true)
                     if [ -n "$LINE2" ]; then TX=$(echo "$LINE2" | sed -E 's/.* x=([0-9]+).*/\1/'); TY=$(echo "$LINE2" | sed -E 's/.* y=([0-9]+).*/\1/'); echo "plain target2 $LINE2"; fi
                     ;;
                   esac
                   echo "idb tap $TX $TY $line"
                   idb ui tap --udid "$UDID" "$TX" "$TY" || echo "idb tap FAILED"
-                  for i in $(seq 1 30); do [ "$(grep -a -c "wraptap opened" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null || echo 0)" -ge "$WANT" ] && break; sleep 2; done
+                  for i in $(seq 1 "$SIM_POLL_TRIES_OP"); do [ "$(grep -a -c "wraptap opened" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null || echo 0)" -ge "$WANT" ] && break; sleep 2; done
                   if [ "$(grep -a -c "wraptap opened" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null || echo 0)" -lt "$WANT" ]; then
                     case "$line" in *expect=plain*)
                       LINE2=$(grep -a "wraptap target2 plain " "$CONTAINER/Documents/audit-md-${scene}.txt" | tail -1 || true)
@@ -1233,10 +1235,10 @@ jobs:
                     esac
                     echo "re-tap $TX $TY"
                     idb ui tap --udid "$UDID" "$TX" "$TY" || echo "idb re-tap FAILED"
-                    for i in $(seq 1 60); do [ "$(grep -a -c "wraptap opened" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null || echo 0)" -ge "$WANT" ] && break; sleep 2; done
+                    for i in $(seq 1 "$SIM_POLL_TRIES_DISPATCH"); do [ "$(grep -a -c "wraptap opened" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null || echo 0)" -ge "$WANT" ] && break; sleep 2; done
                   fi
                 done < /tmp/wraptap-targets.txt
-                bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
+                bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" "$(scene_budget "$scene")" || true
                 EXP=$(grep -a "wraptap target expect=" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*expect=([^ ]+).*/\1/' | tr '\n' ' ')
                 GOT=$(grep -a "wraptap opened" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*wraptap opened //' | tr '\n' ' ')
@@ -1248,7 +1250,7 @@ jobs:
                 ;;
               md-mark-preview)
                 # 纯标记预览段逐面真触摸（线E续）：5 面开面板+普通文进编辑+粗体提交保源码。
-                for i in $(seq 1 60); do [ "$(grep -a -c "mdprev target" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null || echo 0)" -ge 6 ] && break; sleep 2; done
+                for i in $(seq 1 "$SIM_POLL_TRIES_DISPATCH"); do [ "$(grep -a -c "mdprev target" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null || echo 0)" -ge 6 ] && break; sleep 2; done
                 cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
                 export PATH=/tmp/idbvenv/bin:$PATH
                 grep -a "mdprev target" "$CONTAINER/Documents/audit-md-${scene}.txt" > /tmp/mdprev-targets.txt
@@ -1259,7 +1261,7 @@ jobs:
                   idb ui tap --udid "$UDID" "$TX" "$TY" || echo "idb tap FAILED"
                   sleep 2
                 done < /tmp/mdprev-targets.txt
-                bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
+                bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" "$(scene_budget "$scene")" || true
                 # 判据前先取回 audit txt+diag 全量入 artifact（合流 W3：verdict exit 在通用 cp 前，MISMATCH 时 txt 丢失无从定位）
                 cp "$CONTAINER/Documents/audit-md-${scene}.txt" "audit-md-${scene}.txt" 2>/dev/null || true
@@ -1273,29 +1275,30 @@ jobs:
                 ;;
               linex-b)
                 # 线 X 路 B：折算+预览映射六面真触摸，逐面等 verdict 再 tap 下一面。
-                for i in $(seq 1 60); do [ "$(grep -a -c "linexb target" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null || echo 0)" -ge 6 ] && break; sleep 2; done
+                LINEXB_FACES="mark head tail code table fallback"; LINEXB_WANT=$(printf '%s\n' $LINEXB_FACES | wc -l | tr -d ' ')
+                for i in $(seq 1 "$SIM_POLL_TRIES_DISPATCH"); do [ "$(grep -a -c "linexb target" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null || echo 0)" -ge "$LINEXB_WANT" ] && break; sleep 2; done
                 cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
                 export PATH=/tmp/idbvenv/bin:$PATH
-                for face in mark head tail code table fallback; do
+                for face in $LINEXB_FACES; do
                   # 优先逐面新鲜目标 target2（面间布局切换后重算），缺席回落景始 target。
-                  for i in $(seq 1 20); do grep -a -q "linexb target2 $face " "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
+                  for i in $(seq 1 "$SIM_POLL_TRIES_VERIFY"); do grep -a -q "linexb target2 $face " "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
                   LINE=$(grep -a "linexb target2 $face " "$CONTAINER/Documents/audit-md-${scene}.txt" | tail -1 || true)
                   [ -z "$LINE" ] && LINE=$(grep -a -m1 "linexb target $face " "$CONTAINER/Documents/audit-md-${scene}.txt" || true)
                   echo "target $face: $LINE"
                   TX=$(echo "$LINE" | sed -E 's/.* x=([0-9]+).*/\1/')
                   TY=$(echo "$LINE" | sed -E 's/.* y=([0-9]+).*/\1/')
                   idb ui tap --udid "$UDID" "$TX" "$TY" || echo "idb tap FAILED $face"
-                  for i in $(seq 1 30); do grep -a -q "linexb verdict $face " "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
+                  for i in $(seq 1 "$SIM_POLL_TRIES_OP"); do grep -a -q "linexb verdict $face " "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
                   if ! grep -a -q "linexb verdict $face " "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null; then
                     # 首 tap 可能落空（派发抖动/布局微移），同点补 tap 一次（断言口径不变）。
                     echo "re-tap $face"
                     idb ui tap --udid "$UDID" "$TX" "$TY" || echo "idb re-tap FAILED $face"
                   fi
-                  for i in $(seq 1 60); do grep -a -q "linexb verdict $face " "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
+                  for i in $(seq 1 "$SIM_POLL_TRIES_DISPATCH"); do grep -a -q "linexb verdict $face " "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
                   echo "--- verdict $face"; grep -a "linexb verdict $face " "$CONTAINER/Documents/audit-md-${scene}.txt" || true
                   sleep 5
                 done
-                bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
+                bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" "$(scene_budget "$scene")" || true
                 cp "$CONTAINER/Documents/audit-md-${scene}.txt" "audit-md-${scene}.txt" 2>/dev/null || true
                 cp "$CONTAINER/Library/Application Support/diag/today.json" sim-diag.json 2>/dev/null || find "$CONTAINER" -name today.json -exec cp {} sim-diag.json \; 2>/dev/null || true
@@ -1304,7 +1307,7 @@ jobs:
                 if grep -a -q "linexb ALL PASS" "audit-md-${scene}.txt"; then echo "LINEXB PASS"; elif ! grep -a -q "^DONE" "audit-md-${scene}.txt"; then scene_inconclusive "$scene" done-timeout; else echo "LINEXB FAIL"; grep -a "linexb FAIL" "audit-md-${scene}.txt" || true; return 1; fi
                 ;;
               existing-block)
-                for i in $(seq 1 60); do [ "$(grep -a -c "existing target" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null || echo 0)" -ge 4 ] && break; sleep 2; done
+                for i in $(seq 1 "$SIM_POLL_TRIES_DISPATCH"); do [ "$(grep -a -c "existing target" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null || echo 0)" -ge 4 ] && break; sleep 2; done
                 cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
                 export PATH=/tmp/idbvenv/bin:$PATH
                 grep -a "existing target" "$CONTAINER/Documents/audit-md-${scene}.txt" | grep -v tv=nil | grep -v ex-plain > /tmp/existing-targets.txt
@@ -1319,14 +1322,14 @@ jobs:
                   echo "--- after tap $line"; tail -5 "$CONTAINER/Documents/audit-md-${scene}.txt" || true
                   echo "--- diag crumbs"; grep -a -o "EDIT [^\"]*" "$CONTAINER"/Library/Application\ Support/diag/today.json 2>/dev/null | tail -30 || find "$CONTAINER" -name today.json -exec grep -a -o "EDIT [^\"]*" {} \; | tail -30
                 done < /tmp/existing-targets.txt
-                for i in $(seq 1 30); do grep -q -a "existing target ex-plain2" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
+                for i in $(seq 1 "$SIM_POLL_TRIES_OP"); do grep -q -a "existing target ex-plain2" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
                 PL=$(grep -a -m1 "existing target ex-plain2" "$CONTAINER/Documents/audit-md-${scene}.txt" || true); echo "plain2 $PL"
                 if [ -n "$PL" ]; then TX=$(echo "$PL" | sed -E 's/.* x=([0-9]+).*/\1/'); TY=$(echo "$PL" | sed -E 's/.* y=([0-9]+).*/\1/'); idb ui tap --udid "$UDID" "$TX" "$TY" || echo "idb tap FAILED"; sleep 3; echo "--- after plain2"; tail -5 "$CONTAINER/Documents/audit-md-${scene}.txt" || true; grep -a -o "EDIT [^\"]*" "$CONTAINER"/Library/Application\ Support/diag/today.json 2>/dev/null | tail -30 || true; fi
                 for d in ~/Library/Logs/DiagnosticReports ~/Library/Logs/DiagnosticReports/Retired "$HOME/Library/Developer/CoreSimulator/Devices/$UDID/data/Library/Logs" "$HOME/Library/Developer/CoreSimulator/Devices/$UDID/data/Library/Logs/CrashReporter" "$HOME/Library/Developer/CoreSimulator/Devices/$UDID/data/var/mobile/Library/Logs/CrashReporter"; do echo "ips-dir $d"; ls -lt "$d" 2>/dev/null | head -5 || true; done
                 CRASH=$(find ~/Library/Logs/DiagnosticReports "$HOME/Library/Developer/CoreSimulator/Devices/$UDID" \( -name "Moment*.ips" -o -name "Moment*.crash" \) -newermt "-60 minutes" -print0 2>/dev/null | xargs -0 ls -t 2>/dev/null | head -1); echo "crash-file $CRASH"; [ -n "$CRASH" ] && head -c 40000 "$CRASH" || echo "no crash ips/crash"
                 echo "--- diag today tail"; find "$CONTAINER" -name "today.json" -exec tail -c 20000 {} \; 2>/dev/null | tail -c 20000; echo
                 cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
-                bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
+                bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" "$(scene_budget "$scene")" || true
                 cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
                 grep -a "existing mix PASS" "$CONTAINER/Documents/audit-md-${scene}.txt" && echo "EXISTING BLOCK PASS" || { echo "EXISTING BLOCK FAIL"; return 1; }
@@ -1338,10 +1341,11 @@ jobs:
                 # 产品死循环复现（红+标记）；落定
                 # PASS=未复现；超时无乒乓=场景时序
                 # 不定性（红+INCONCLUSIVE），三者分开。
-                for i in $(seq 1 60); do [ "$(grep -a -c "selping target" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null || echo 0)" -ge 2 ] && break; sleep 2; done
+                SEL_TAGS="below plain"; SEL_WANT=$(printf '%s\n' $SEL_TAGS | wc -l | tr -d ' ')
+                for i in $(seq 1 "$SIM_POLL_TRIES_DISPATCH"); do [ "$(grep -a -c "selping target" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null || echo 0)" -ge "$SEL_WANT" ] && break; sleep 2; done
                 cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
                 export PATH=/tmp/idbvenv/bin:$PATH
-                for tag in below plain; do
+                for tag in $SEL_TAGS; do
                   LINE=$(grep -a -m1 "selping target $tag" "$CONTAINER/Documents/audit-md-${scene}.txt" || true)
                   echo "target $tag: $LINE"
                   TX=$(echo "$LINE" | sed -E 's/.* x=([0-9]+).*/\1/'); TY=$(echo "$LINE" | sed -E 's/.* y=([0-9]+).*/\1/')
@@ -1351,7 +1355,7 @@ jobs:
                   echo "--- audit after $tag"; tail -5 "$CONTAINER/Documents/audit-md-${scene}.txt" || true
                 done
                 sleep 6
-                bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
+                bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
                 cp "$CONTAINER/Library/Application Support/diag/today.json" sim-diag.json 2>/dev/null || find "$CONTAINER" -name today.json -exec cp {} sim-diag.json \; 2>/dev/null || true
                 cp "$CONTAINER/Documents/audit-md-${scene}.txt" "audit-md-${scene}.txt" 2>/dev/null || true
                 cp "$CONTAINER"/Documents/slash-*.png . 2>/dev/null || true
@@ -1374,7 +1378,7 @@ jobs:
                 # 真机 09-44 两景：真 tap 段末后场景
                 # 自驱组字/回车/量测，workflow 只 tap
                 # +取 diag/audit 定性，不构造假绿。
-                for i in $(seq 1 60); do grep -q -a "ce target" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
+                for i in $(seq 1 "$SIM_POLL_TRIES_DISPATCH"); do grep -q -a "ce target" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
                 cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
                 export PATH=/tmp/idbvenv/bin:$PATH
                 LINE=$(grep -a -m1 "ce target" "$CONTAINER/Documents/audit-md-${scene}.txt" || true)
@@ -1384,7 +1388,7 @@ jobs:
                 sleep 3
                 echo "--- diag after tap"; grep -a -o "EDIT [^\"]*" "$CONTAINER/Library/Application Support/diag/today.json" 2>/dev/null | tail -15 || true
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" "$(scene_budget "$scene")" || true
-                bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
+                bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
                 cp "$CONTAINER/Library/Application Support/diag/today.json" sim-diag.json 2>/dev/null || find "$CONTAINER" -name today.json -exec cp {} sim-diag.json \; 2>/dev/null || true
                 cp "$CONTAINER/Documents/audit-md-${scene}.txt" "audit-md-${scene}.txt" 2>/dev/null || true
                 cat "audit-md-${scene}.txt" || true
@@ -1396,7 +1400,7 @@ jobs:
                 fi
                 ;;
               caret-feel)
-                for i in $(seq 1 60); do grep -q -a "caretfeel target" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
+                for i in $(seq 1 "$SIM_POLL_TRIES_DISPATCH"); do grep -q -a "caretfeel target" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
                 cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
                 TX=$(grep -a -m 1 "caretfeel target" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*x=([0-9]+).*/\1/')
                 TY=$(grep -a -m 1 "caretfeel target" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*y=([0-9]+).*/\1/')
@@ -1404,85 +1408,85 @@ jobs:
                 export PATH=/tmp/idbvenv/bin:$PATH
                 idb ui tap --udid "$UDID" "$TX" "$TY" && echo "idb tap ok" || echo "idb tap FAILED"
                 sleep 3
-                for i in $(seq 1 5); do grep -q -a "kbavoid tapped ok=1" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; idb ui tap --udid "$UDID" "$TX" "$TY" && echo "idb re-tap $i ok" || echo "idb re-tap $i FAILED"; sleep 3; done
-                bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
+                for i in $(seq 1 "$SIM_RETAP_TRIES"); do grep -q -a "kbavoid tapped ok=1" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; idb ui tap --udid "$UDID" "$TX" "$TY" && echo "idb re-tap $i ok" || echo "idb re-tap $i FAILED"; sleep 3; done
+                bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" "$(scene_budget "$scene")" || true ;;
               kb-avoid)
-                for i in $(seq 1 60); do grep -q -a "kbavoid target" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
+                for i in $(seq 1 "$SIM_POLL_TRIES_DISPATCH"); do grep -q -a "kbavoid target" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
                 cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
-                bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-before.png" || true
+                bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-before.png" || true
                 TX=$(grep -a -m 1 "kbavoid target" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*x=([0-9]+).*/\1/')
                 TY=$(grep -a -m 1 "kbavoid target" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*y=([0-9]+).*/\1/')
                 echo "idb tap $TX $TY"
                 export PATH=/tmp/idbvenv/bin:$PATH
                 idb ui tap --udid "$UDID" "$TX" "$TY" && echo "idb tap ok" || echo "idb tap FAILED"
                 sleep 3
-                bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
+                bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" "$(scene_budget "$scene")" || true ;;
               kb-slash-insert)
                 # 落焦走 becomeFirstResponder（真点空段坐标三跑不稳实证），workflow 只等景 DONE
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" "$(scene_budget "$scene")" || true ;;
               kb-avoid-tail)
-                for i in $(seq 1 60); do grep -q -a "kbavoidtail target" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
+                for i in $(seq 1 "$SIM_POLL_TRIES_DISPATCH"); do grep -q -a "kbavoidtail target" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
                 cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
-                bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-before.png" || true
+                bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-before.png" || true
                 TX=$(grep -a -m 1 "kbavoidtail target" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*x=([0-9]+).*/\1/')
                 TY=$(grep -a -m 1 "kbavoidtail target" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*y=([0-9]+).*/\1/')
                 echo "idb tap $TX $TY"
                 export PATH=/tmp/idbvenv/bin:$PATH
                 idb ui tap --udid "$UDID" "$TX" "$TY" && echo "idb tap ok" || echo "idb tap FAILED"
                 sleep 3
-                bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
-                for i in $(seq 1 60); do grep -q -a "kbavoidtail mid " "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
+                bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
+                for i in $(seq 1 "$SIM_POLL_TRIES_DISPATCH"); do grep -q -a "kbavoidtail mid " "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
                 cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
                 TX=$(grep -a -m 1 "kbavoidtail mid " "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*x=([0-9]+).*/\1/')
                 TY=$(grep -a -m 1 "kbavoidtail mid " "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*y=([0-9]+).*/\1/')
                 echo "idb tap mid $TX $TY"
                 idb ui tap --udid "$UDID" "$TX" "$TY" && echo "idb tap mid ok" || echo "idb tap mid FAILED"
                 sleep 3
-                for i in $(seq 1 5); do grep -q -a "kbavoidtail midtapped ok=1" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; idb ui tap --udid "$UDID" "$TX" "$TY" && echo "idb re-tap mid $i ok" || echo "idb re-tap mid $i FAILED"; sleep 3; done
-                bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-mid.png" || true
-                for i in $(seq 1 60); do grep -q -a "kbavoidtail blank " "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
+                for i in $(seq 1 "$SIM_RETAP_TRIES"); do grep -q -a "kbavoidtail midtapped ok=1" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; idb ui tap --udid "$UDID" "$TX" "$TY" && echo "idb re-tap mid $i ok" || echo "idb re-tap mid $i FAILED"; sleep 3; done
+                bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-mid.png" || true
+                for i in $(seq 1 "$SIM_POLL_TRIES_DISPATCH"); do grep -q -a "kbavoidtail blank " "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
                 cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
                 TX=$(grep -a -m 1 "kbavoidtail blank " "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*x=([0-9]+).*/\1/')
                 TY=$(grep -a -m 1 "kbavoidtail blank " "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*y=([0-9]+).*/\1/')
                 echo "idb tap blank $TX $TY"
                 idb ui tap --udid "$UDID" "$TX" "$TY" && echo "idb tap blank ok" || echo "idb tap blank FAILED"
                 sleep 3
-                bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-blank.png" || true
+                bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-blank.png" || true
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" "$(scene_budget "$scene")" || true ;;
               kb-card-blank)
-                for i in $(seq 1 60); do grep -q -a "kbcardblank card " "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
+                for i in $(seq 1 "$SIM_POLL_TRIES_DISPATCH"); do grep -q -a "kbcardblank card " "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
                 cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
-                bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-before.png" || true
+                bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-before.png" || true
                 TX=$(grep -a -m 1 "kbcardblank card " "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*x=([0-9]+).*/\1/')
                 TY=$(grep -a -m 1 "kbcardblank card " "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*y=([0-9]+).*/\1/')
                 echo "idb tap card $TX $TY"
                 export PATH=/tmp/idbvenv/bin:$PATH
                 idb ui tap --udid "$UDID" "$TX" "$TY" && echo "idb tap card ok" || echo "idb tap card FAILED"
                 sleep 3
-                bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-card.png" || true
-                for i in $(seq 1 60); do grep -q -a "kbcardblank blank " "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
+                bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-card.png" || true
+                for i in $(seq 1 "$SIM_POLL_TRIES_DISPATCH"); do grep -q -a "kbcardblank blank " "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
                 cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
                 TX=$(grep -a -m 1 "kbcardblank blank " "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*x=([0-9]+).*/\1/')
                 TY=$(grep -a -m 1 "kbcardblank blank " "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*y=([0-9]+).*/\1/')
                 echo "idb tap blank $TX $TY"
                 idb ui tap --udid "$UDID" "$TX" "$TY" && echo "idb tap blank ok" || echo "idb tap blank FAILED"
                 sleep 3
-                bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-blank.png" || true
+                bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-blank.png" || true
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" "$(scene_budget "$scene")" || true ;;
               kb-avoid-emptytail)
-                for i in $(seq 1 60); do grep -q -a "kbemptytail target" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
+                for i in $(seq 1 "$SIM_POLL_TRIES_DISPATCH"); do grep -q -a "kbemptytail target" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
                 cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
-                bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-before.png" || true
+                bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-before.png" || true
                 TX=$(grep -a -m 1 "kbemptytail target" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*x=([0-9]+).*/\1/')
                 TY=$(grep -a -m 1 "kbemptytail target" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*y=([0-9]+).*/\1/')
                 echo "idb tap $TX $TY"
                 export PATH=/tmp/idbvenv/bin:$PATH
                 idb ui tap --udid "$UDID" "$TX" "$TY" && echo "idb tap ok" || echo "idb tap FAILED"
                 sleep 3
-                bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
-                for i in $(seq 1 60); do grep -q -a "kbemptytail blank " "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
+                bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
+                for i in $(seq 1 "$SIM_POLL_TRIES_DISPATCH"); do grep -q -a "kbemptytail blank " "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
                 cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
                 TX=$(grep -a -m 1 "kbemptytail blank " "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*x=([0-9]+).*/\1/')
                 TY=$(grep -a -m 1 "kbemptytail blank " "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*y=([0-9]+).*/\1/')
@@ -1491,31 +1495,31 @@ jobs:
                 sleep 3
                 # 首 tap 落空补 tap 一次（R2 同头分叉：同几何 R1c ok=1、R2 ok=0，
                 # idb 派发落点方差；补 tap 后仍不聚焦由景 blank-focus 判红）。
-                for i in $(seq 1 15); do grep -q -a "kbemptytail blanktapped ok=1" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
+                for i in $(seq 1 "$SIM_POLL_TRIES_QUICK"); do grep -q -a "kbemptytail blanktapped ok=1" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
                 if ! grep -q -a "kbemptytail blanktapped ok=1" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null; then
                   echo "re-tap blank"
                   idb ui tap --udid "$UDID" "$TX" "$TY" && echo "idb re-tap blank ok" || echo "idb re-tap blank FAILED"
                   sleep 3
                 fi
-                bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-blank.png" || true
+                bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-blank.png" || true
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" "$(scene_budget "$scene")" || true ;;
               linex-c1)
                 # 线X C1：原子面板焦点恢复真触摸（驱动曾在合流合并中丢失，CI 50124101881 panel-open 无 tap 实证后恢复）。
                 export PATH=/tmp/idbvenv/bin:$PATH
                 tap_linexc1() {
                   local key=$1
-                  for i in $(seq 1 60); do grep -q -a "linexc1 $key " "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
+                  for i in $(seq 1 "$SIM_POLL_TRIES_DISPATCH"); do grep -q -a "linexc1 $key " "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
                   cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
                   TX=$(grep -a -m 1 "linexc1 $key " "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*x=([0-9]+).*/\1/')
                   TY=$(grep -a -m 1 "linexc1 $key " "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*y=([0-9]+).*/\1/')
                   echo "idb tap $key $TX $TY"
                   idb ui tap --udid "$UDID" "$TX" "$TY" && echo "idb tap $key ok" || echo "idb tap $key FAILED"
                   sleep 3
-                  bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-$key.png" || true
+                  bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-$key.png" || true
                 }
                 tap_linexc1 atom
                 # 面板未开（draft 行未现）补 tap 一次：首 tap 落空不该整景陪葬。
-                for i in $(seq 1 30); do grep -q -a "linexc1 draft " "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
+                for i in $(seq 1 "$SIM_POLL_TRIES_OP"); do grep -q -a "linexc1 draft " "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
                 if ! grep -q -a "linexc1 draft " "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null; then
                   echo "re-tap atom"
                   TX=$(grep -a -m 1 "linexc1 atom " "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*x=([0-9]+).*/\1/')
@@ -1529,25 +1533,25 @@ jobs:
                 tap_linexc1 linkcancel
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" "$(scene_budget "$scene")" || true ;;
               bg-popup-kb)
-                for i in $(seq 1 150); do grep -q -a "bgpop more" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
+                for i in $(seq 1 "$SIM_POLL_TRIES_LONG"); do grep -q -a "bgpop more" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
                 cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
-                bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-before.png" || true
+                bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-before.png" || true
                 export PATH=/tmp/idbvenv/bin:$PATH
                 TX=$(grep -a -m 1 "bgpop more" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.* x=([0-9]+).*/\1/')
                 TY=$(grep -a -m 1 "bgpop more" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.* y=([0-9]+).*/\1/')
                 idb ui tap --udid "$UDID" "$TX" "$TY" && echo "idb tap more ok" || echo "idb tap more FAILED"
-                for i in $(seq 1 150); do grep -q -a "bgpop bgrow" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
+                for i in $(seq 1 "$SIM_POLL_TRIES_LONG"); do grep -q -a "bgpop bgrow" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
                 cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
                 TX=$(grep -a -m 1 "bgpop bgrow" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.* x=([0-9]+).*/\1/')
                 TY=$(grep -a -m 1 "bgpop bgrow" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.* y=([0-9]+).*/\1/')
                 idb ui tap --udid "$UDID" "$TX" "$TY" && echo "idb tap bgrow ok" || echo "idb tap bgrow FAILED"
                 sleep 3
-                bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
+                bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" "$(scene_budget "$scene")" || true ;;
               bg-color-hold|bg-pop-flush)
                 export PATH=/tmp/idbvenv/bin:$PATH
                 TAPPED=0
-                for i in $(seq 1 600); do
+                for i in $(seq 1 "$SIM_TAP_FEED_TRIES"); do
                   F="$CONTAINER/Documents/audit-md-${scene}.txt"
                   if [ -f "$F" ]; then
                     N=$(grep -a -c "bgcolor tap " "$F" || true)
@@ -1564,7 +1568,7 @@ jobs:
                   fi
                   sleep 2
                 done
-                bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-end.png" || true
+                bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-end.png" || true
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" "$(scene_budget "$scene")" || true ;;
               search-hold-form)
                 export PATH=/tmp/idbvenv/bin:$PATH
@@ -1609,23 +1613,23 @@ jobs:
                 # 干净（无 timeout/failed 行）。
                 export PATH=/tmp/idbvenv/bin:$PATH
                 idb ui tap --help 2>&1 | grep -i duration || echo "idb tap duration flag not shown"
-                for i in $(seq 1 60); do grep -q -a "anchor-target" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
+                for i in $(seq 1 "$SIM_POLL_TRIES_DISPATCH"); do grep -q -a "anchor-target" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
                 cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
-                bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-before.png" || true
+                bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-before.png" || true
                 TX=$(grep -a -m 1 "anchor-target" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*x=([0-9]+).*/\1/')
                 TY=$(grep -a -m 1 "anchor-target" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*y=([0-9]+).*/\1/')
                 echo "idb longpress $TX $TY"
                 idb ui tap --udid "$UDID" --duration 0.8 "$TX" "$TY" && echo "idb longpress ok" || echo "idb longpress FAILED"
-                for i in $(seq 1 30); do grep -q -a "editing-on" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
+                for i in $(seq 1 "$SIM_POLL_TRIES_OP"); do grep -q -a "editing-on" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
                 if ! grep -q -a "editing-on" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null; then
                   echo "re-longpress $TX $TY"
                   idb ui tap --udid "$UDID" --duration 0.8 "$TX" "$TY" && echo "idb re-longpress ok" || echo "idb re-longpress FAILED"
                 fi
-                for i in $(seq 1 90); do grep -q -a "editing-on" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
-                bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-editing.png" || true
+                for i in $(seq 1 "$SIM_POLL_TRIES_SETTLE"); do grep -q -a "editing-on" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
+                bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-editing.png" || true
                 idb ui tap --udid "$UDID" "$TX" "$TY" && echo "idb tap ok" || echo "idb tap FAILED"
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" "$(scene_budget "$scene")" || true
-                bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-picker.png" || true
+                bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-picker.png" || true
                 cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true ;;
               sys27-spotlight)
                 # 系统搜索面（线 CJ）：实体物化+用户查询双认行判读。
@@ -1648,7 +1652,7 @@ jobs:
                 wait_done "$CONTAINER/Documents/audit-md-linex-c2.txt" "$(scene_budget linex-c2)" || true ;;
               *) wait_ready "$UDID" "$scene" || true ;;
             esac
-            bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}.png" || bounded 60 xcrun simctl io "$UDID" screenshot --display=1 "sim-iphone-${scene}.png" || true
+            bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}.png" || bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot --display=1 "sim-iphone-${scene}.png" || true
             case "$scene" in
               kb-*)
                 cp "$CONTAINER/Library/Application Support/diag/today.json" "sim-diag-${scene}.json" 2>/dev/null || find "$CONTAINER" -name today.json -exec cp {} "sim-diag-${scene}.json" \; 2>/dev/null || true
@@ -1680,50 +1684,51 @@ jobs:
               H=$(grep -a -c "slash-head .* head PASS" "audit-md-${scene}.txt" || true)
               F=$(grep -a -cE "slash-head (quote|callout|codeBlock|formula|mathBlock|heading1|todo|bulletList|table) PASS" "audit-md-${scene}.txt" || true)
               echo "SLASH-HEAD head=$H final=$F"
-              [ "$H" -ge 9 ] && [ "$F" = "9" ] && ! grep -a -q "slash-head .* FAIL" "audit-md-${scene}.txt" && echo "SLASH-HEAD PASS >=9" || { echo "SLASH-HEAD FAIL"; return 1; }
+              SLASH_OK=1; for act in $SIM_SLASH_HEAD_ACTS; do require_lines "audit-md-${scene}.txt" "slash-head $act head PASS" "slash-head $act PASS" || SLASH_OK=0; done
+              [ "$SLASH_OK" = "1" ] && ! grep -a -q "slash-head .* FAIL" "audit-md-${scene}.txt" && echo "SLASH-HEAD PASS acts=$SIM_SLASH_HEAD_ACTS" || { echo "SLASH-HEAD FAIL"; return 1; }
             fi
             if [ "$scene" = "atom-input-overflow" ]; then
               # 原子输入态长文本面层跟随：四面型同拍量测 PASS、零 FAIL
               cat "audit-md-${scene}.txt" || true
               P=$(grep -a -c "atom-overflow .* PASS" "audit-md-${scene}.txt" || true)
               echo "ATOM-OVERFLOW pass=$P"
-              [ "$P" -ge 4 ] && ! grep -a -q "atom-overflow .* FAIL" "audit-md-${scene}.txt" && echo "ATOM-OVERFLOW PASS >=4" || { echo "ATOM-OVERFLOW FAIL"; return 1; }
+              done_tally_ok "audit-md-${scene}.txt" "$P" && ! grep -a -q "atom-overflow .* FAIL" "audit-md-${scene}.txt" && echo "ATOM-OVERFLOW PASS tally=$P" || { echo "ATOM-OVERFLOW FAIL"; return 1; }
             fi
             if [ "$scene" = "caret-anchor" ]; then
               cat "audit-md-${scene}.txt" || true
               P=$(grep -a -c "caret-anchor .* PASS" "audit-md-${scene}.txt" || true)
               echo "CARET-ANCHOR pass=$P"
-              [ "$P" -ge 6 ] && ! grep -a -q "caret-anchor .* FAIL" "audit-md-${scene}.txt" && echo "CARET-ANCHOR PASS >=6" || { echo "CARET-ANCHOR FAIL"; return 1; }
+              done_tally_ok "audit-md-${scene}.txt" "$P" && ! grep -a -q "caret-anchor .* FAIL" "audit-md-${scene}.txt" && echo "CARET-ANCHOR PASS tally=$P" || { echo "CARET-ANCHOR FAIL"; return 1; }
             fi
             if [ "$scene" = "formula-caret" ]; then
               cat "audit-md-${scene}.txt" || true
               P=$(grep -a -c "formula-caret .* PASS" "audit-md-${scene}.txt" || true)
               echo "FORMULA-CARET pass=$P"
-              [ "$P" -ge 2 ] && ! grep -a -q "formula-caret .* FAIL" "audit-md-${scene}.txt" && echo "FORMULA-CARET PASS >=2" || { echo "FORMULA-CARET FAIL"; return 1; }
+              done_tally_ok "audit-md-${scene}.txt" "$P" && ! grep -a -q "formula-caret .* FAIL" "audit-md-${scene}.txt" && echo "FORMULA-CARET PASS tally=$P" || { echo "FORMULA-CARET FAIL"; return 1; }
             fi
             if [ "$scene" = "kb-avoid" ]; then
               cat "audit-md-${scene}.txt" || true
               P=$(grep -a -c "kbavoid .* PASS" "audit-md-${scene}.txt" || true)
               echo "KB-AVOID pass=$P"
-              [ "$P" -ge 4 ] && ! grep -a -q "kbavoid .* FAIL" "audit-md-${scene}.txt" && echo "KB-AVOID PASS >=4" || { echo "KB-AVOID FAIL"; return 1; }
+              done_tally_ok "audit-md-${scene}.txt" "$P" && ! grep -a -q "kbavoid .* FAIL" "audit-md-${scene}.txt" && echo "KB-AVOID PASS tally=$P" || { echo "KB-AVOID FAIL"; return 1; }
             fi
             if [ "$scene" = "kb-slash-insert" ]; then
               cat "audit-md-${scene}.txt" || true
               P=$(grep -a -c "kbslashinsert .* PASS" "audit-md-${scene}.txt" || true)
               echo "KB-SLASH-INSERT pass=$P"
-              [ "$P" -ge 3 ] && ! grep -a -q "kbslashinsert .* FAIL" "audit-md-${scene}.txt" && echo "KB-SLASH-INSERT PASS >=3" || { echo "KB-SLASH-INSERT FAIL"; return 1; }
+              done_tally_ok "audit-md-${scene}.txt" "$P" && ! grep -a -q "kbslashinsert .* FAIL" "audit-md-${scene}.txt" && echo "KB-SLASH-INSERT PASS tally=$P" || { echo "KB-SLASH-INSERT FAIL"; return 1; }
             fi
             if [ "$scene" = "kb-avoid-tail" ]; then
               cat "audit-md-${scene}.txt" || true
               P=$(grep -a -c "kbavoidtail .* PASS" "audit-md-${scene}.txt" || true)
               echo "KB-AVOID-TAIL pass=$P"
-              [ "$P" -ge 7 ] && ! grep -a -q "kbavoidtail .* FAIL" "audit-md-${scene}.txt" && echo "KB-AVOID-TAIL PASS >=7" || { echo "KB-AVOID-TAIL FAIL"; return 1; }
+              done_tally_ok "audit-md-${scene}.txt" "$P" && ! grep -a -q "kbavoidtail .* FAIL" "audit-md-${scene}.txt" && echo "KB-AVOID-TAIL PASS tally=$P" || { echo "KB-AVOID-TAIL FAIL"; return 1; }
             fi
             if [ "$scene" = "kb-card-blank" ]; then
               cat "audit-md-${scene}.txt" || true
               P=$(grep -a -c "kbcardblank .* PASS" "audit-md-${scene}.txt" || true)
               echo "KB-CARD-BLANK pass=$P"
-              [ "$P" -ge 7 ] && ! grep -a -q "kbcardblank .* FAIL" "audit-md-${scene}.txt" && echo "KB-CARD-BLANK PASS >=7" || { echo "KB-CARD-BLANK FAIL"; return 1; }
+              done_tally_ok "audit-md-${scene}.txt" "$P" && ! grep -a -q "kbcardblank .* FAIL" "audit-md-${scene}.txt" && echo "KB-CARD-BLANK PASS tally=$P" || { echo "KB-CARD-BLANK FAIL"; return 1; }
             fi
             if [ "$scene" = "watchdog-fg" ]; then
               # 看门狗前台感知（线 W）：裁决表 6 + 计时 2 + 真钩子时序 3
@@ -1731,7 +1736,7 @@ jobs:
               cat "audit-md-${scene}.txt" || true
               P=$(grep -a -c "watchdogfg .* PASS" "audit-md-${scene}.txt" || true)
               echo "WATCHDOG-FG pass=$P"
-              [ "$P" -ge 11 ] && ! grep -a -q "watchdogfg .* FAIL" "audit-md-${scene}.txt" && echo "WATCHDOG-FG PASS >=11" || { echo "WATCHDOG-FG FAIL"; return 1; }
+              done_tally_ok "audit-md-${scene}.txt" "$P" && ! grep -a -q "watchdogfg .* FAIL" "audit-md-${scene}.txt" && echo "WATCHDOG-FG PASS tally=$P" || { echo "WATCHDOG-FG FAIL"; return 1; }
             fi
             if [ "$scene" = "kb-avoid-emptytail" ]; then
               # 文末空段独占游程避让（线 W）：空段落焦上推达标+段帧在位
@@ -1742,28 +1747,28 @@ jobs:
               cp "$CONTAINER/Library/Application Support/diag/today.json" sim-diag.json 2>/dev/null || true
               V=$(grep -a -c "caret reveal verified key=kbe-empty" sim-diag.json || true)
               echo "KB-AVOID-EMPTYTAIL pass=$P verified=$V"
-              [ "$P" -ge 6 ] && ! grep -a -q "kbemptytail .* FAIL" "audit-md-${scene}.txt" && [ "$V" -ge 1 ] && echo "KB-AVOID-EMPTYTAIL PASS >=6" || { echo "KB-AVOID-EMPTYTAIL FAIL"; return 1; }
+              done_tally_ok "audit-md-${scene}.txt" "$P" && ! grep -a -q "kbemptytail .* FAIL" "audit-md-${scene}.txt" && grep -a -q "caret reveal verified key=kbe-empty" sim-diag.json && echo "KB-AVOID-EMPTYTAIL PASS tally=$P" || { echo "KB-AVOID-EMPTYTAIL FAIL"; return 1; }
             fi
             if [ "$scene" = "edit-bar" ]; then
               # 充能长条去除：五型行首+孤儿pressingId+长文本换行，
-              # 段帧不越容器/无面层 PASS >=5、零 FAIL；截图判读无长条
+              # 段帧不越容器/无面层 PASS 恒等、零 FAIL；截图判读无长条
               cat "audit-md-${scene}.txt" || true
               P=$(grep -a -c "edit-bar .* PASS" "audit-md-${scene}.txt" || true)
               echo "EDIT-BAR pass=$P"
-              [ "$P" -ge 5 ] && ! grep -a -q "edit-bar .* FAIL" "audit-md-${scene}.txt" && echo "EDIT-BAR PASS >=5" || { echo "EDIT-BAR FAIL"; return 1; }
+              done_tally_ok "audit-md-${scene}.txt" "$P" && ! grep -a -q "edit-bar .* FAIL" "audit-md-${scene}.txt" && echo "EDIT-BAR PASS tally=$P" || { echo "EDIT-BAR FAIL"; return 1; }
             fi
             if [ "$scene" = "caret-jump-head" ]; then
               cat "audit-md-${scene}.txt" || true
               P=$(grep -a -c "caret-jump .* PASS" "audit-md-${scene}.txt" || true)
               echo "CARET-JUMP pass=$P"
-              [ "$P" -ge 10 ] && ! grep -a -q "caret-jump .* FAIL" "audit-md-${scene}.txt" && echo "CARET-JUMP PASS >=10" || { echo "CARET-JUMP FAIL"; return 1; }
+              done_tally_ok "audit-md-${scene}.txt" "$P" && ! grep -a -q "caret-jump .* FAIL" "audit-md-${scene}.txt" && echo "CARET-JUMP PASS tally=$P" || { echo "CARET-JUMP FAIL"; return 1; }
             fi
             if [ "$scene" = "atom-panel" ]; then
-              # 原子面板按钮溢出：十型锚下半屏量测按钮在框内 PASS >=10、零 FAIL
+              # 原子面板按钮溢出：十型锚下半屏量测按钮在框内 PASS 恒等、零 FAIL
               cat "audit-md-${scene}.txt" || true
               P=$(grep -a -c "atom-panel .* PASS" "audit-md-${scene}.txt" || true)
               echo "ATOM-PANEL pass=$P"
-              [ "$P" -ge 10 ] && ! grep -a -q "atom-panel .* FAIL" "audit-md-${scene}.txt" && echo "ATOM-PANEL PASS >=10" || { echo "ATOM-PANEL FAIL"; return 1; }
+              done_tally_ok "audit-md-${scene}.txt" "$P" && ! grep -a -q "atom-panel .* FAIL" "audit-md-${scene}.txt" && echo "ATOM-PANEL PASS tally=$P" || { echo "ATOM-PANEL FAIL"; return 1; }
             fi
             if [ "$scene" = "linex-c1" ]; then
               cat "audit-md-${scene}.txt" || true
@@ -1771,7 +1776,7 @@ jobs:
               grep -a -o 'EDIT [^"]*' sim-diag.json 2>/dev/null | tail -40 || true
               P=$(grep -a -c "linexc1 .* PASS" "audit-md-${scene}.txt" || true)
               echo "LINEX-C1 pass=$P"
-              [ "$P" -ge 7 ] && ! grep -a -q "linexc1 .* FAIL" "audit-md-${scene}.txt" && echo "LINEX-C1 PASS >=7" || { echo "LINEX-C1 FAIL"; return 1; }
+              done_tally_ok "audit-md-${scene}.txt" "$P" && ! grep -a -q "linexc1 .* FAIL" "audit-md-${scene}.txt" && echo "LINEX-C1 PASS tally=$P" || { echo "LINEX-C1 FAIL"; return 1; }
             fi
             if [ "$scene" = "linex-c2" ]; then
                           # 跨段粘贴/撤销选区（线X C2 项6）+终点段首归一/方向键入预览段（线 P）：逐项 PASS、零 FAIL、DONE fails=0
@@ -1785,25 +1790,25 @@ jobs:
               cat "audit-md-${scene}.txt" || true
               P=$(grep -a -c "callout-parity .* PASS" "audit-md-${scene}.txt" || true)
               echo "CALLOUT-PARITY pass=$P"
-              [ "$P" -ge 10 ] && ! grep -a -q "callout-parity .* FAIL" "audit-md-${scene}.txt" && echo "CALLOUT-PARITY PASS >=10" || { echo "CALLOUT-PARITY FAIL"; return 1; }
+              done_tally_ok "audit-md-${scene}.txt" "$P" && ! grep -a -q "callout-parity .* FAIL" "audit-md-${scene}.txt" && echo "CALLOUT-PARITY PASS tally=$P" || { echo "CALLOUT-PARITY FAIL"; return 1; }
             fi
             if [ "$scene" = "search-hold" ]; then
               cat "audit-md-${scene}.txt" || true
               P=$(grep -a -c "search-hold .* PASS" "audit-md-${scene}.txt" || true)
               echo "SEARCH-HOLD pass=$P"
-              [ "$P" -ge 5 ] && ! grep -a -q "search-hold .* FAIL" "audit-md-${scene}.txt" && echo "SEARCH-HOLD PASS >=5" || { echo "SEARCH-HOLD FAIL"; return 1; }
+              done_tally_ok "audit-md-${scene}.txt" "$P" && ! grep -a -q "search-hold .* FAIL" "audit-md-${scene}.txt" && echo "SEARCH-HOLD PASS tally=$P" || { echo "SEARCH-HOLD FAIL"; return 1; }
             fi
             if [ "$scene" = "search-hold-raw" ]; then
               cat "audit-md-${scene}.txt" || true
               P=$(grep -a -c "search-raw .* PASS" "audit-md-${scene}.txt" || true)
               echo "SEARCH-RAW pass=$P"
-              [ "$P" -ge 4 ] && ! grep -a -q "search-raw .* FAIL" "audit-md-${scene}.txt" && echo "SEARCH-RAW PASS >=4" || { echo "SEARCH-RAW FAIL"; return 1; }
+              done_tally_ok "audit-md-${scene}.txt" "$P" && ! grep -a -q "search-raw .* FAIL" "audit-md-${scene}.txt" && echo "SEARCH-RAW PASS tally=$P" || { echo "SEARCH-RAW FAIL"; return 1; }
             fi
             if [ "$scene" = "bg-popup-kb" ]; then
               cat "audit-md-${scene}.txt" || true
               P=$(grep -a -c "bgpop .* PASS" "audit-md-${scene}.txt" || true)
               echo "BG-POPUP-KB pass=$P"
-              [ "$P" -ge 4 ] && ! grep -a -q "bgpop .* FAIL" "audit-md-${scene}.txt" && echo "BG-POPUP-KB PASS >=4" || { echo "BG-POPUP-KB FAIL"; return 1; }
+              done_tally_ok "audit-md-${scene}.txt" "$P" && ! grep -a -q "bgpop .* FAIL" "audit-md-${scene}.txt" && echo "BG-POPUP-KB PASS tally=$P" || { echo "BG-POPUP-KB FAIL"; return 1; }
             fi
             if [ "$scene" = "bg-color-hold" ]; then
               cat "audit-md-${scene}.txt" || true
@@ -1841,10 +1846,10 @@ jobs:
               print(out.stderr)
           PYEOF
               done
-              bounded 60 xcrun simctl io "$UDID" screenshot --display=3 "sim-iphone-${scene}-disp3.png" || true
+              bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot --display=3 "sim-iphone-${scene}-disp3.png" || true
               P=$(grep -a -c "bgcolor .* PASS" "audit-md-${scene}.txt" || true)
               echo "BG-COLOR-HOLD pass=$P"
-              [ "$P" -ge 33 ] && ! grep -a -q "bgcolor .* FAIL" "audit-md-${scene}.txt" && echo "BG-COLOR-HOLD PASS >=33" || { echo "BG-COLOR-HOLD FAIL"; return 1; }
+              done_tally_ok "audit-md-${scene}.txt" "$P" && ! grep -a -q "bgcolor .* FAIL" "audit-md-${scene}.txt" && echo "BG-COLOR-HOLD PASS tally=$P" || { echo "BG-COLOR-HOLD FAIL"; return 1; }
             fi
             if [ "$scene" = "bg-pop-flush" ]; then
               # 线 N pop 窗根治：点色/移除后 220ms 生效窗内真 pop 卸载+模型析构，
@@ -1855,20 +1860,20 @@ jobs:
               cp "$CONTAINER/Library/Application Support/diag/today.json" sim-diag.json 2>/dev/null || true
               S=$(grep -a -c "EDIT bg color stage" sim-diag.json || true)
               echo "BG-POP-FLUSH pass=$P stage=$S"
-              [ "$P" -ge 6 ] && ! grep -a -q "bgpop .* FAIL" "audit-md-${scene}.txt" && [ "$S" -ge 1 ] && echo "BG-POP-FLUSH PASS >=6" || { echo "BG-POP-FLUSH FAIL"; return 1; }
+              done_tally_ok "audit-md-${scene}.txt" "$P" && ! grep -a -q "bgpop .* FAIL" "audit-md-${scene}.txt" && grep -a -q "EDIT bg color stage" sim-diag.json && echo "BG-POP-FLUSH PASS tally=$P" || { echo "BG-POP-FLUSH FAIL"; return 1; }
             fi
             if [ "$scene" = "linex-a" ]; then
-              # 线X路A：浏览快照五面 + 物化映射四面 + 行为两面 PASS >=11、零 FAIL
+              # 线X路A：浏览快照五面 + 物化映射四面 + 行为两面 PASS 恒等、零 FAIL
               cat "audit-md-${scene}.txt" || true
               P=$(grep -a -c "linex-a .* PASS" "audit-md-${scene}.txt" || true)
               echo "LINEX-A pass=$P"
-              [ "$P" -ge 11 ] && ! grep -a -q "linex-a .* FAIL" "audit-md-${scene}.txt" && echo "LINEX-A PASS >=11" || { echo "LINEX-A FAIL"; return 1; }
+              done_tally_ok "audit-md-${scene}.txt" "$P" && ! grep -a -q "linex-a .* FAIL" "audit-md-${scene}.txt" && echo "LINEX-A PASS tally=$P" || { echo "LINEX-A FAIL"; return 1; }
             fi
             if [ "$scene" = "linex-c1" ]; then
                           cat "audit-md-${scene}.txt" || true
                           P=$(grep -a -c "linexc1 .* PASS" "audit-md-${scene}.txt" || true)
                           echo "LINEX-C1 pass=$P"
-                          [ "$P" -ge 7 ] && ! grep -a -q "linexc1 .* FAIL" "audit-md-${scene}.txt" && echo "LINEX-C1 PASS >=7" || { echo "LINEX-C1 FAIL"; return 1; }
+                          done_tally_ok "audit-md-${scene}.txt" "$P" && ! grep -a -q "linexc1 .* FAIL" "audit-md-${scene}.txt" && echo "LINEX-C1 PASS tally=$P" || { echo "LINEX-C1 FAIL"; return 1; }
                         fi
             if [ "$scene" = "empty-note" ]; then
               cp "$CONTAINER/Library/Application Support/diag/today.json" sim-diag.json 2>/dev/null || true
@@ -1876,7 +1881,7 @@ jobs:
               cat "audit-md-${scene}.txt" || true
               P=$(grep -a -c "empty-note .* PASS" "audit-md-${scene}.txt" || true)
               echo "EMPTY-NOTE pass=$P"
-              [ "$P" -ge 10 ] && ! grep -a -q "empty-note .* FAIL" "audit-md-${scene}.txt" && echo "EMPTY-NOTE PASS >=10" || { echo "EMPTY-NOTE FAIL"; return 1; }
+              done_tally_ok "audit-md-${scene}.txt" "$P" && ! grep -a -q "empty-note .* FAIL" "audit-md-${scene}.txt" && echo "EMPTY-NOTE PASS tally=$P" || { echo "EMPTY-NOTE FAIL"; return 1; }
             fi
             case "$scene" in kb-corner2-search|kb-corner2-weather|kb-corner2-plain|kb-corner2-search-dark|kb-corner2-weather-dark)
               # 键盘白角分层门禁（2026-12-16）：景内 coverage/host 双 PASS +
@@ -1888,11 +1893,11 @@ jobs:
               cp "$CONTAINER/Library/Application Support/diag/today.json" sim-diag.json 2>/dev/null || true
               D=$(grep -a -c "APP kb decision coverage=repr-surface" sim-diag.json || true)
               echo "KB-CORNER2 scene=$scene pass=$P diag=$D"
-              [ "$P" -ge 2 ] && ! grep -a -q "kb-corner2 .* FAIL" "audit-md-${scene}.txt" && [ "$D" -ge 1 ] || { echo "KB-CORNER2 FAIL $scene"; return 1; }
+              require_lines "audit-md-${scene}.txt" "kb-corner2 coverage=repr-surface PASS" "kb-corner2 host=clear PASS" && ! grep -a -q "kb-corner2 .* FAIL" "audit-md-${scene}.txt" && grep -a -q "APP kb decision coverage=repr-surface" sim-diag.json || { echo "KB-CORNER2 FAIL $scene"; return 1; }
               "$PYBIN" scripts/kb_pixel_scan.py "sim-iphone-${scene}.png" 546 > kb-scan-${scene}.txt
               cat kb-scan-${scene}.txt
               W=$(grep -a -c "whitesegs=\[\]" kb-scan-${scene}.txt || true)
-              [ "$W" -ge 2 ] && echo "KB-CORNER2 PASS $scene whitesegs=0" || { echo "KB-CORNER2 FAIL $scene white-band"; return 1; }
+              grep -a -q "whitesegsTotal=0" kb-scan-${scene}.txt && echo "KB-CORNER2 PASS $scene whitesegs=0" || { echo "KB-CORNER2 FAIL $scene white-band"; return 1; }
               ;;
             esac
             if [ "$scene" = "kb-corner2-editor" ]; then
@@ -1907,7 +1912,7 @@ jobs:
               W=$(grep -a -c "whitesegs=\[\]" kb-scan-${scene}.txt || true)
               C=$(grep -a -c "CORNER-COLOR expect=(232, 208, 212) PASS" kb-scan-${scene}.txt || true)
               echo "KB-CORNER2-EDITOR diag=$D white=$W color=$C"
-              [ "$D" -ge 1 ] && [ "$W" -ge 2 ] && [ "$C" = "1" ] && echo "KB-CORNER2-EDITOR PASS" || { echo "KB-CORNER2-EDITOR FAIL"; return 1; }
+              grep -a -q "APP kb decision .*src=editor" sim-diag.json && grep -a -q "whitesegsTotal=0" kb-scan-${scene}.txt && [ "$C" = "1" ] && echo "KB-CORNER2-EDITOR PASS" || { echo "KB-CORNER2-EDITOR FAIL"; return 1; }
             fi
             if [ "$scene" = "kb-corner2-editor-off" ]; then
               # 负对照：剥适配+清备忘层底色后角区须脱离底色（扫描判红
@@ -1941,7 +1946,8 @@ jobs:
               D6=$(grep -a -o "HOME grid swipe close id=sim-many-3" "sim-diag-${scene}.json" 2>/dev/null | wc -l | tr -d " " || true)
               D7=$(grep -a -o "HOME grid swipe close id=sim-many-2" "sim-diag-${scene}.json" 2>/dev/null | wc -l | tr -d " " || true)
               echo "GRIDSWIPE scene=$scene pass=$P pin=$D1 del=$D2 multi=$D3 open148=$D4 settled=$D5 close3=$D6 close2=$D7"
-              [ "$P" -ge 10 ] && ! grep -a -q "gridswipe .* FAIL" "audit-md-${scene}.txt" && [ "$D1" -ge 1 ] && [ "$D2" -ge 1 ] && [ "$D3" -ge 1 ] && [ "$D4" -ge 1 ] && [ "$D5" -ge 1 ] && [ "$D6" -ge 2 ] && [ "$D7" -ge 1 ] && echo "GRIDSWIPE GATE PASS $scene" || { echo "GRIDSWIPE GATE FAIL $scene"; return 1; }
+              GRID_OK=1; for st in $SIM_GRIDSWIPE_STAGES; do require_lines "audit-md-${scene}.txt" "gridswipe $st PASS" || GRID_OK=0; done
+              [ "$GRID_OK" = "1" ] && ! grep -a -q "gridswipe .* FAIL" "audit-md-${scene}.txt" && require_lines "sim-diag-${scene}.json" "APP row pin tap sim-many-0 pinned=false" "软删提交 id=sim-many-1" "APP multi enter id=sim-many-2" "HOME grid swipe open id=sim-many-0 w=[0-9]" "HOME grid swipe settled" "HOME grid swipe close id=sim-many-2" && [ "$D6" -ge 2 ] && echo "GRIDSWIPE GATE PASS $scene" || { echo "GRIDSWIPE GATE FAIL $scene"; return 1; }
             fi
             if [ "$scene" = "home-list-swipe" ]; then
               # 竖屏 List 左滑/长按回归门禁（线 V）：三
@@ -1956,7 +1962,8 @@ jobs:
               D2=$(grep -a -o "软删提交 id=sim-many-0" "sim-diag-${scene}.json" 2>/dev/null | wc -l | tr -d " ")
               D3=$(grep -a -o "APP row pin tap sim-many-1 pinned=true" "sim-diag-${scene}.json" 2>/dev/null | wc -l | tr -d " ")
               echo "LISTSWIPE pass=$P multi=$D1 del=$D2 pin=$D3"
-              [ "$P" -ge 3 ] && ! grep -a -q "listswipe .* FAIL" "audit-md-${scene}.txt" && [ "$D1" -ge 1 ] && [ "$D2" -ge 1 ] && [ "$D3" -ge 1 ] && echo "LISTSWIPE GATE PASS" || { echo "LISTSWIPE GATE FAIL"; return 1; }
+              LIST_OK=1; for st in $SIM_LISTSWIPE_STAGES; do require_lines "audit-md-${scene}.txt" "listswipe $st PASS" || LIST_OK=0; done
+              [ "$LIST_OK" = "1" ] && ! grep -a -q "listswipe .* FAIL" "audit-md-${scene}.txt" && require_lines "sim-diag-${scene}.json" "APP multi enter id=sim-many-0" "软删提交 id=sim-many-0" "APP row pin tap sim-many-1 pinned=true" && echo "LISTSWIPE GATE PASS" || { echo "LISTSWIPE GATE FAIL"; return 1; }
               if [ -f /tmp/grid-btnw.txt ] && [ -f /tmp/list-btnw.txt ]; then
                 GW=$(cat /tmp/grid-btnw.txt); LW=$(cat /tmp/list-btnw.txt)
                 echo "NATIVE-ALIGN btnw grid=$GW list=$LW"
@@ -2004,7 +2011,7 @@ jobs:
               cat "audit-md-${scene}.txt" || true
               P=$(grep -a -c "grid-cols PASS" "audit-md-${scene}.txt" || true)
               echo "GRID-COLS pass=$P"
-              [ "$P" -ge 1 ] && ! grep -a -q "grid-cols FAIL" "audit-md-${scene}.txt" || { echo "GRID-COLS FAIL"; return 1; }
+              grep -a -q "grid-cols PASS" "audit-md-${scene}.txt" && ! grep -a -q "grid-cols FAIL" "audit-md-${scene}.txt" || { echo "GRID-COLS FAIL"; return 1; }
               echo "GRID-COLS PASS"
             fi
             if [ "$scene" = "launch-underlay" ]; then
@@ -2017,7 +2024,7 @@ jobs:
               cp "$CONTAINER/Library/Application Support/diag/today.json" sim-diag.json 2>/dev/null || true
               I=$(grep -a -c "APP kb backdrop surface=repr" sim-diag.json || true)
               echo "LAUNCH-UNDERLAY pass=$P surface=$I"
-              [ "$P" -ge 1 ] && ! grep -a -q "launch-underlay FAIL" "audit-md-${scene}.txt" && [ "$I" -ge 1 ] || { echo "LAUNCH-UNDERLAY FAIL"; return 1; }
+              grep -a -q "launch-underlay PASS" "audit-md-${scene}.txt" && ! grep -a -q "launch-underlay FAIL" "audit-md-${scene}.txt" && grep -a -q "APP kb backdrop surface=repr" sim-diag.json || { echo "LAUNCH-UNDERLAY FAIL"; return 1; }
               "$PYBIN" scripts/launch_content_scan.py "sim-iphone-${scene}.png" || { echo "LAUNCH-CONTENT FAIL"; return 1; }
               echo "LAUNCH-UNDERLAY PASS"
             fi
@@ -2031,7 +2038,7 @@ jobs:
               cp "$CONTAINER/Library/Application Support/diag/today.json" sim-diag.json 2>/dev/null || true
               C=$(grep -a -c "APP kb decision coverage=none:hidden" sim-diag.json || true)
               echo "LAUNCH-TOP hidden=$C"
-              grep -a -q "launch-underlay FAIL" "audit-md-${scene}.txt" && ! grep -a -q "launch-underlay PASS" "audit-md-${scene}.txt" && [ "$C" -ge 1 ] || { echo "LAUNCH-TOP FAIL verdict-not-red"; return 1; }
+              grep -a -q "launch-underlay FAIL" "audit-md-${scene}.txt" && ! grep -a -q "launch-underlay PASS" "audit-md-${scene}.txt" && grep -a -q "APP kb decision coverage=none:hidden" sim-diag.json || { echo "LAUNCH-TOP FAIL verdict-not-red"; return 1; }
               "$PYBIN" scripts/kb_red_scan.py "sim-iphone-${scene}.png" 546 > kb-scan-top.txt
               cat kb-scan-top.txt
               R=$(grep -ao "total_red=[0-9]*" kb-scan-top.txt | tail -1 | cut -d= -f2)
@@ -2051,7 +2058,7 @@ jobs:
               cat "audit-md-${scene}.txt" || true
               P=$(grep -a -c "kb-paint .* PASS" "audit-md-${scene}.txt" || true)
               echo "KB-PAINT pass=$P"
-              [ "$P" -ge 3 ] && ! grep -a -q "kb-paint .* FAIL" "audit-md-${scene}.txt" && echo "KB-PAINT PASS >=3" || { echo "KB-PAINT FAIL"; return 1; }
+              done_tally_ok "audit-md-${scene}.txt" "$P" && ! grep -a -q "kb-paint .* FAIL" "audit-md-${scene}.txt" && echo "KB-PAINT PASS tally=$P" || { echo "KB-PAINT FAIL"; return 1; }
             fi
             if [ "$scene" = "undo-blocks" ]; then
               cp "$CONTAINER/Documents/audit-undo-blocks.txt" audit-undo-blocks.txt 2>/dev/null || true
@@ -2062,7 +2069,7 @@ jobs:
               cat "audit-md-${scene}.txt" || true
               P=$(grep -a -c "^PASS" "audit-md-${scene}.txt" || true)
               echo "SELFVERIFY-DARK inapp pass=$P"
-              [ "$P" -ge 6 ] && ! grep -a -q "^FAIL" "audit-md-${scene}.txt" || { echo "SELFVERIFY-DARK INAPP FAIL"; return 1; }
+              done_tally_ok "audit-md-${scene}.txt" "$P" && ! grep -a -q "^FAIL" "audit-md-${scene}.txt" || { echo "SELFVERIFY-DARK INAPP FAIL"; return 1; }
               "$PYBIN" scripts/dark_scene_scan.py --selftest || { echo "DARK-SCAN SELFTEST FAIL"; return 1; }
               LIGHT_ARG=""
               [ -f sim-iphone-dino-light-line22.png ] && LIGHT_ARG="sim-iphone-dino-light-line22.png"
@@ -2074,13 +2081,13 @@ jobs:
               echo "SELFVERIFY-AVATAR pass=$P"
               cp "$CONTAINER/Library/Application Support/diag/today.json" sim-diag-selfverify-avatar.json 2>/dev/null || find "$CONTAINER" -name today.json -exec cp {} sim-diag-selfverify-avatar.json \; 2>/dev/null || true
               grep -a -o 'avatar press [^"]*' sim-diag-selfverify-avatar.json 2>/dev/null | head -20 || true
-              [ "$P" -ge 6 ] && ! grep -a -q "^FAIL" "audit-md-${scene}.txt" && echo "SELFVERIFY-AVATAR PASS $P" || { echo "SELFVERIFY-AVATAR FAIL"; return 1; }
+              done_tally_ok "audit-md-${scene}.txt" "$P" && ! grep -a -q "^FAIL" "audit-md-${scene}.txt" && echo "SELFVERIFY-AVATAR PASS $P" || { echo "SELFVERIFY-AVATAR FAIL"; return 1; }
             fi
             if [ "$scene" = "selfverify-export-fail" ]; then
               cat "audit-md-${scene}.txt" || true
               P=$(grep -a -c "^PASS" "audit-md-${scene}.txt" || true)
               echo "SELFVERIFY-EXPORT-FAIL pass=$P"
-              [ "$P" -ge 20 ] && ! grep -a -q "^FAIL" "audit-md-${scene}.txt" && echo "SELFVERIFY-EXPORT-FAIL PASS $P" || { echo "SELFVERIFY-EXPORT-FAIL FAIL"; return 1; }
+              done_tally_ok "audit-md-${scene}.txt" "$P" && ! grep -a -q "^FAIL" "audit-md-${scene}.txt" && echo "SELFVERIFY-EXPORT-FAIL PASS $P" || { echo "SELFVERIFY-EXPORT-FAIL FAIL"; return 1; }
             fi
             if [ "$scene" = "bridge-export-probe" ]; then
               cat "audit-md-${scene}.txt" || true
@@ -2125,7 +2132,7 @@ jobs:
           UDID=$(awk -F'\t' '$1=="iphone"{print $3}' sim-targets.txt)
           echo "iphone udid=$UDID"
           test -n "$UDID"
-          bounded 60 xcrun simctl boot "$UDID" || true
+          bounded "$SIM_BOOT_BUDGET" xcrun simctl boot "$UDID" || true
           install_app "$UDID"
           xcrun simctl privacy "$UDID" grant location com.canopies.moment || true
           xcrun simctl privacy "$UDID" grant notifications com.canopies.moment || true
@@ -2164,7 +2171,7 @@ jobs:
             # Cannot choose between 2 displays，
             # run 49987401976 实锤）：重试带
             # --display=1（primary LCD）兜底。
-            bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}.png" || { sleep 3; bounded 60 xcrun simctl io "$UDID" screenshot --display=1 "sim-iphone-${scene}.png" || bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}.png"; }
+            bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}.png" || { sleep 3; bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot --display=1 "sim-iphone-${scene}.png" || bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}.png"; }
             test -s "sim-iphone-${scene}.png"
           done
           # B1′/B2′ 复用扫描（2026-12-17 入册）：核心景现成截图
@@ -2196,7 +2203,8 @@ jobs:
           "$PYBIN" scripts/kb_pixel_scan.py sim-iphone-home-search-hit.png 546 > kb-scan-core-search-hit.txt
           cat kb-scan-core-search-hit.txt
           W=$(grep -a -c "whitesegs=\[\]" kb-scan-core-search-hit.txt || true)
-          [ "$W" -ge 2 ]  # 线 BU 锁行为改判：下限谓词（零 FAIL 仍硬红） && echo "B2-CORE PASS search-hit whitesegs=0" || { echo "B2-CORE FAIL search-hit white-band"; exit 1; }
+          # 线 BU 锁行为改判：白带认扫描汇总行 whitesegsTotal=0（C 路修复：旧行内注释吞没判定链、测试结果被丢弃）
+          grep -a -q "whitesegsTotal=0" kb-scan-core-search-hit.txt && echo "B2-CORE PASS search-hit whitesegs=0" || { echo "B2-CORE FAIL search-hit white-band"; exit 1; }
           ;; esac
           case ",$CORE_LIST," in *",recycle-select,"*) case ",$CORE_LIST," in *",recycle-confirm,"*)
           # 线 BS 底栏确认面互斥：select 态底栏在位、
@@ -2358,15 +2366,15 @@ jobs:
           ( brew install artemnovichkov/tap/hinge 2>&1 | tail -2 || echo "hinge install failed" ) &
           HINGE_PID=$!
           shot() { # udid file display?
-            if [ -n "${3:-}" ]; then bounded 60 xcrun simctl io "$1" screenshot --display="$3" "$2" || true
-            else bounded 60 xcrun simctl io "$1" screenshot "$2" || true; fi
+            if [ -n "${3:-}" ]; then bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$1" screenshot --display="$3" "$2" || true
+            else bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$1" screenshot "$2" || true; fi
             # 截图通道失败（display port 等基础设施）判景侧
             # 无结论（线 AB），不整轮红；后续依赖该图的断言
             # 自然跳过（文件缺失分支），INCONCLUSIVE 清单点名。
             if ! test -s "$2"; then echo "截图缺失 $2（基础设施，登记 INCONCLUSIVE）"; scene_inconclusive "matrix-$2" screenshot-missing; return 0; fi
             sips -g pixelWidth -g pixelHeight "$2" 2>/dev/null | tr '\n' ' ' && echo " <- $2" || echo "MISSING $2"
           }
-          relaunch() { bounded 30 xcrun simctl terminate "$1" com.canopies.moment || true; clear_ready "$1"; launch_app "$1" "$2" || true; wait_ready "$1" "$2" || true; }
+          relaunch() { bounded "$SIM_QUICK_OP_BUDGET" xcrun simctl terminate "$1" com.canopies.moment || true; clear_ready "$1"; launch_app "$1" "$2" || true; wait_ready "$1" "$2" || true; }
           # 子页落定：relaunch 后等 SUBPAGE 决策行新行且 align 认期望
           # 形态才截图扫描（#1223 recycle 过渡帧误红根治）；未落定
           # 返回 1，调用方登记 INCONCLUSIVE 跳过该页门禁。
@@ -2392,7 +2400,7 @@ jobs:
             local udid=$1 scene=$2 align=$3 file=$4 shotarg=$5 msg=$6; shift 6
             local round i
             for round in 1 2; do
-              for i in $(seq 1 12); do
+              for i in $(seq 1 "$SIM_SUBPAGE_GATE_TRIES"); do
                 shot "$udid" "$file" $shotarg
                 if "$PYBIN" scripts/rail_center_scan.py "$file" "$@"; then return 0; fi
                 sleep 4
@@ -2418,15 +2426,15 @@ jobs:
             phase "matrix-$label"
             echo "== $label $name $udid =="
             [ "$udid" = "-" ] && { echo "::error::设备缺失 $name"; exit 2; }
-            bounded 60 xcrun simctl boot "$udid" || true
+            bounded "$SIM_BOOT_BUDGET" xcrun simctl boot "$udid" || true
             install_app "$udid" || exit 2
             # 图标回落证据（2026-12-15 car 合并 iphone-only）：
             # 已装包 Assets.car 档位清单 + 主屏截图（图标在位判读）
             APPDIR=$(xcrun simctl get_app_container "$udid" com.canopies.moment app 2>/dev/null || true)
             echo "== icon $label app=$APPDIR ==" | tee "icon-${label}.txt"
             ls -l "$APPDIR/Assets.car" 2>/dev/null | tee -a "icon-${label}.txt" || true
-            bounded 60 xcrun assetutil --info "$APPDIR/Assets.car" 2>/dev/null | grep -iE '"Name"|Idiom|Scale|PixelWidth|Appearance' | head -80 | tee -a "icon-${label}.txt" || true
-            bounded 30 xcrun simctl terminate "$udid" com.canopies.moment || true
+            bounded "$SIM_OP_BUDGET" xcrun assetutil --info "$APPDIR/Assets.car" 2>/dev/null | grep -iE '"Name"|Idiom|Scale|PixelWidth|Appearance' | head -80 | tee -a "icon-${label}.txt" || true
+            bounded "$SIM_QUICK_OP_BUDGET" xcrun simctl terminate "$udid" com.canopies.moment || true
             sleep 2
             # Duo 显示口无 "LCD (primary)" 名（四跑实证
             # display port 基础设施红）：折叠主屏认显示
@@ -2436,8 +2444,8 @@ jobs:
             shot_retry() { # udid file display?
               local i
               for i in 1 2 3; do
-                if [ -n "${3:-}" ]; then bounded 60 xcrun simctl io "$1" screenshot --display="$3" "$2" || true
-                else bounded 60 xcrun simctl io "$1" screenshot "$2" || true; fi
+                if [ -n "${3:-}" ]; then bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$1" screenshot --display="$3" "$2" || true
+                else bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$1" screenshot "$2" || true; fi
                 [ -s "$2" ] && { sips -g pixelWidth -g pixelHeight "$2" 2>/dev/null | tr '\n' ' '; echo " <- $2"; return 0; }
                 echo "shot retry $i $2"; sleep 5
               done
@@ -2472,22 +2480,22 @@ jobs:
                 --output-format human-readable-text \
                 "$CARWORK/Assets.xcassets" "$CARWORK/AppIcon.icon" 2>&1 | tail -3
               ls -l "$CARWORK/out/Assets.car" | tee icon-ipad-prodcar.txt
-              bounded 60 xcrun assetutil --info "$CARWORK/out/Assets.car" 2>/dev/null | grep -iE '"Name"|Idiom|Scale|PixelWidth|Appearance' | head -80 | tee -a icon-ipad-prodcar.txt || true
+              bounded "$SIM_OP_BUDGET" xcrun assetutil --info "$CARWORK/out/Assets.car" 2>/dev/null | grep -iE '"Name"|Idiom|Scale|PixelWidth|Appearance' | head -80 | tee -a icon-ipad-prodcar.txt || true
               if grep -qiE 'Idiom"?\s*[:=]\s*"?pad|Idiom"?\s*[:=]\s*2([^0-9]|$)' icon-ipad-prodcar.txt; then
                 echo "::error::生产 car 含 pad 档，注入景前提不成立"; exit 1
               fi
               echo "prodcar idiom-pad zero confirmed" | tee -a icon-ipad-prodcar.txt
               cp "$CARWORK/out/Assets.car" build-sim/Moment.app/Assets.car
-              bounded 30 xcrun simctl terminate "$udid" com.canopies.moment || true
+              bounded "$SIM_QUICK_OP_BUDGET" xcrun simctl terminate "$udid" com.canopies.moment || true
               install_app "$udid" || exit 1
-              bounded 30 xcrun simctl terminate "$udid" com.canopies.moment || true
+              bounded "$SIM_QUICK_OP_BUDGET" xcrun simctl terminate "$udid" com.canopies.moment || true
               sleep 3
               shot_retry "$udid" "sim-ipad-springboard-prodcar.png"
               "$PYBIN" scripts/ipad_icon_scan.py --selftest | tee -a icon-ipad-prodcar.txt
               "$PYBIN" scripts/ipad_icon_scan.py sim-ipad-springboard-prodcar.png sim-ipad-springboard.png | tee -a icon-ipad-prodcar.txt
             fi
-            bounded 30 xcrun simctl privacy "$udid" grant location com.canopies.moment || true
-            bounded 30 xcrun simctl privacy "$udid" grant notifications com.canopies.moment || true
+            bounded "$SIM_QUICK_OP_BUDGET" xcrun simctl privacy "$udid" grant location com.canopies.moment || true
+            bounded "$SIM_QUICK_OP_BUDGET" xcrun simctl privacy "$udid" grant notifications com.canopies.moment || true
             phase hinge-ready
             # 子页全量适配页集（线 AI）：备份/诊断/桥/高级双列+日志视窗页
             # 入栏，逐形态截图+钮心像素+双列扫描+SUBPAGE 决策行对账。
@@ -2559,7 +2567,7 @@ jobs:
               # 手机横屏恒三列门禁（fix/grid-landscape-3col）：852 横屏量测宽
               # （安全区内约 734）<768 仍须 cols=3，景内 land 档判读。
               relaunch "$udid" home-grid-cols
-              for i in $(seq 1 30); do grep -q -a "land=1" "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Documents/audit-md-home-grid-cols.txt" 2>/dev/null && break; sleep 2; done
+              for i in $(seq 1 "$SIM_POLL_TRIES_OP"); do grep -q -a "land=1" "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Documents/audit-md-home-grid-cols.txt" 2>/dev/null && break; sleep 2; done
               shot "$udid" sim-iphone-landscape-home-grid.png
               cp_audit "$udid" home-grid-cols audit-md-iphone-landscape-home-grid-cols.txt iphone-landscape-home-grid-cols
               if grep -a -q "^DONE" audit-md-iphone-landscape-home-grid-cols.txt 2>/dev/null; then
@@ -2674,7 +2682,7 @@ jobs:
               # 线 CA README 五页取图（展开横屏）：置于折叠子页门禁之前——
               # 折叠 diaglog 中心门（NL 时序族）失败会中止本设备段，
               # 取图先行不改变任何门禁序位与判定，后段展开审计照常。
-              bounded 120 hinge -d "$udid" open || echo "hinge open failed (ca shots)"; sleep 4
+              bounded "$SIM_HINGE_OPEN_BUDGET" hinge -d "$udid" open || echo "hinge open failed (ca shots)"; sleep 4
               # home 景不导航（冷启恢复编辑座位）：先经 home-grid-cols 回首页，
               # 再以 readme-home（真实种子全分组展开）拍 README 首页
               relaunch "$udid" home-grid-cols
@@ -2685,7 +2693,7 @@ jobs:
               relaunch "$udid" readme-music
               relaunch "$udid" readme-music; shot "$udid" sim-duo-unfolded-land-editor-music.png 3
               relaunch "$udid" readme-studio; shot "$udid" sim-duo-unfolded-land-editor-studio.png 3
-              bounded 60 hinge -d "$udid" close || true; sleep 2
+              bounded "$SIM_HINGE_OP_BUDGET" hinge -d "$udid" close || true; sleep 2
               if relaunch_subpage "$udid" subpage-settings rail; then
               shot "$udid" sim-duo-folded-subpage-settings.png 1
               subpage_center_gate "$udid" subpage-settings rail sim-duo-folded-subpage-settings.png 1 "SUBPAGE-CENTER DUO-FOLDED SETTINGS FAIL" folded --subpage --expect --expect-count 1 || exit 1
@@ -2707,10 +2715,10 @@ jobs:
               # （run 50208378925）同轮 relaunch 重试，终败仍
               # 由下方 grep 硬红，不假绿。
               for attempt in 1 2; do
-                bounded 120 hinge -d "$udid" open || echo "hinge open failed"; sleep 4
-                bounded 60 hinge -d "$udid" posture || true
+                bounded "$SIM_HINGE_OPEN_BUDGET" hinge -d "$udid" open || echo "hinge open failed"; sleep 4
+                bounded "$SIM_HINGE_OP_BUDGET" hinge -d "$udid" posture || true
                 relaunch "$udid" home-grid-cols
-                for i in $(seq 1 45); do grep -q -a "w=951" "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Documents/audit-md-home-grid-cols.txt" 2>/dev/null && break 2; sleep 2; done
+                for i in $(seq 1 "$SIM_POLL_TRIES_TARGET"); do grep -q -a "w=951" "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Documents/audit-md-home-grid-cols.txt" 2>/dev/null && break 2; sleep 2; done
                 echo "duo unfolded-land grid retry $attempt"
               done
               shot "$udid" sim-duo-unfolded-land-home-grid.png 3
@@ -2740,9 +2748,9 @@ jobs:
               scene_inconclusive "matrix-duo-land-recycle" "subpage-align-unsettled"
               fi
               for attempt in 1 2; do
-                bounded 60 hinge -d "$udid" orient landscape-left || echo "hinge orient landscape failed"; sleep 3
+                bounded "$SIM_HINGE_OP_BUDGET" hinge -d "$udid" orient landscape-left || echo "hinge orient landscape failed"; sleep 3
                 relaunch "$udid" home-grid-cols
-                for i in $(seq 1 45); do grep -q -a "w=669" "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Documents/audit-md-home-grid-cols.txt" 2>/dev/null && break 2; sleep 2; done
+                for i in $(seq 1 "$SIM_POLL_TRIES_TARGET"); do grep -q -a "w=669" "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Documents/audit-md-home-grid-cols.txt" 2>/dev/null && break 2; sleep 2; done
                 echo "duo unfolded grid retry $attempt"
               done
               shot "$udid" sim-duo-unfolded-home-grid.png 3
@@ -2764,7 +2772,7 @@ jobs:
               cp_audit "$udid" selfverify-editor-duoportrait audit-md-duo-unfolded-editor.txt duo-unfolded-editor
               if grep -a -q "^DONE" audit-md-duo-unfolded-editor.txt 2>/dev/null; then
               P=$(grep -a -c "^PASS duoportrait" audit-md-duo-unfolded-editor.txt || true)
-              [ "$P" -ge 3 ] && ! grep -a -q "^FAIL" audit-md-duo-unfolded-editor.txt && echo "DUO-UNFOLDED-EDITOR PASS >=3" || { echo "DUO-UNFOLDED-EDITOR FAIL"; cat audit-md-duo-unfolded-editor.txt; exit 1; }
+              done_tally_ok "audit-md-duo-unfolded-editor.txt" "$P" && ! grep -a -q "^FAIL" audit-md-duo-unfolded-editor.txt && echo "DUO-UNFOLDED-EDITOR PASS tally=$P" || { echo "DUO-UNFOLDED-EDITOR FAIL"; cat audit-md-duo-unfolded-editor.txt; exit 1; }
               fi
               "$PYBIN" scripts/rail_center_scan.py sim-duo-unfolded-editor.png unfolded-portrait || { echo "RAIL-CENTER DUO-UNFOLDED-EDITOR FAIL"; exit 1; }
               if "$PYBIN" scripts/rail_center_scan.py sim-duo-unfolded-editor.png unfolded-portrait --expect-from-right 53; then echo "RAIL-CENTER NEG FAIL old-center-accepted"; exit 1; else echo "RAIL-CENTER NEG PASS"; fi
@@ -2793,7 +2801,7 @@ jobs:
               fi
               relaunch "$udid" kb-corner2-search; shot "$udid" sim-duo-unfolded-kbcorner2-search.png 3
               relaunch "$udid" kb-corner2-weather; shot "$udid" sim-duo-unfolded-kbcorner2-weather.png 3
-              bounded 60 hinge -d "$udid" close || true; sleep 2
+              bounded "$SIM_HINGE_OP_BUDGET" hinge -d "$udid" close || true; sleep 2
             fi
             ) || matrix_fail_record "matrix-$label" device-fail
           done < sim-targets.txt
