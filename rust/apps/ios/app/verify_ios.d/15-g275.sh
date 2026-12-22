@@ -83,3 +83,31 @@ else
   "$MC275D/mz_test" 2>/dev/null | sed 's/^/    MC275-1: /' | head -5
 fi
 rm -rf "$MC275D"
+
+echo "[277] 日志分享窗口呈现锁（诊断两页直呈 MultiSharePresenter、无 SwiftUI sheet 包活动 VC；负对照：shareURL/sheet 回潮即红）"
+# 定因（2026-12-22 真机）：.sheet 包 UIActivityViewController
+# 完成退场容器滞留，退后台快照残留白面；窗口呈现完成
+# 回调即隐窗（dismissPresented），快照无分享面。
+ord277=$(python3 - <<'PYEOF'
+def strip(p):
+    return "\n".join(
+        ln for ln in open(p).read().split("\n")
+        if not ln.lstrip().startswith("//"))
+d = strip("MomentDiagView.swift")
+o = strip("MomentHomeMultiExportOptions.swift")
+checks = {
+  "diag_direct_present": d.count(
+      "MultiSharePresenter.present(") == 2
+      and 'src: "diag-view"' in d
+      and 'src: "diag-logpage"' in d,
+  "no_sheet_share": "shareURL" not in d
+      and "ShareSheet(url:" not in d,
+  "presenter_hides_window":
+      "win.isHidden = true" in o
+      and "completionWithItemsHandler" in o,
+}
+print(",".join(k for k, v in checks.items() if not v))
+PYEOF
+)
+[ -z "$ord277" ] && ok "SH277 日志分享窗口呈现（直呈两处、无 sheet 容器、完成隐窗）" \
+  || bad "SH277 日志分享呈现缺项：$ord277"

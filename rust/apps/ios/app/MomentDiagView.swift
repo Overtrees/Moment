@@ -77,7 +77,6 @@ struct DiagView: View {
         func open(_ r: Route) {
             withAnimation { route = r }
         }
-        @Published var shareURL: URL?
         // 呈现快照（fix_diag_page_perf）：初值 =
         // 构造时刻单例现值，之后只经 refreshSnap
         // 刷新（onAppear/页内结构变更动作）。
@@ -579,13 +578,6 @@ struct DiagView: View {
                 EmptyView()
             }
         }
-        .sheet(isPresented: Binding(
-            get: { ui.shareURL != nil },
-            set: { if !$0 { ui.shareURL = nil } })) {
-            if let url = ui.shareURL {
-                ShareSheet(url: url)
-            }
-        }
         // 自检驱动注册（U5）：诊断页状态腿——自
         // 动清理开关动作与页内 Toggle 的 set 同
         // 体（写 AppStorage + applyAutodelete +
@@ -723,7 +715,8 @@ struct DiagView: View {
             "导出全部日志 archives="
             + "\(DiagLog.shared.archives.count) today="
             + "\(DiagLog.shared.today.count)")
-        ui.shareURL = url
+        MultiSharePresenter.present(
+            url: url, src: "diag-view")
     }
 
     private func DiagLine(_ k: String, _ v: String)
@@ -785,7 +778,6 @@ struct DiagLogPage: View {
     }
 
     final class PageUI: ObservableObject {
-        @Published var shareURL: URL?
         @Published var cardFrame: CGRect = .zero
         @Published var exportFrame: CGRect = .zero
     }
@@ -918,13 +910,6 @@ struct DiagLogPage: View {
                 + "\(entries.count) fmt="
                 + "\(DiagEntry.lineFormatCount)")
         }
-        .sheet(isPresented: Binding(
-            get: { ui.shareURL != nil },
-            set: { if !$0 { ui.shareURL = nil } })) {
-            if let url = ui.shareURL {
-                ShareSheet(url: url)
-            }
-        }
         // 自检驱动注册（U5）：日志视窗页结构读
         // 抽样（过滤后行数与总量、页戳）。
         .background(UITestAnchor(
@@ -963,7 +948,8 @@ struct DiagLogPage: View {
             DiagLog.shared.log(.info,
                 "DIAG export ok \(safe) "
                 + "\(text.utf8.count)B")
-            ui.shareURL = url
+            MultiSharePresenter.present(
+                url: url, src: "diag-logpage")
         } catch {
             DiagLog.shared.log(.error,
                 "DIAG export err \(safe): \(error)")

@@ -94,6 +94,21 @@ enum MultiSharePresenter {
     static func present(
         _ item: MultiShareItem,
         onShown: @escaping () -> Void) {
+        present(url: item.url,
+                previewTitle: item.previewTitle,
+                previewImage: item.previewImage,
+                src: "home-multi", onShown: onShown)
+    }
+
+    /// 通用窗口呈现（日志分享同出此点）：SwiftUI
+    /// .sheet 包活动 VC 时完成退场容器滞留，退
+    /// 后台快照残留白面（真机 2026-12-22 日志
+    /// 分享后后台卡片）；窗口呈现完成回调即隐
+    /// 窗，快照无分享面残留。
+    static func present(
+        url: URL, previewTitle: String? = nil,
+        previewImage: UIImage? = nil, src: String,
+        onShown: @escaping () -> Void = {}) {
         guard let scene = UIApplication.shared
             .connectedScenes
             .compactMap({ $0 as? UIWindowScene })
@@ -103,9 +118,9 @@ enum MultiSharePresenter {
             .compactMap({ $0 as? UIWindowScene })
             .first else {
             DiagLog.shared.log(.error,
-                "APP multi share no-scene file="
-                + item.url.lastPathComponent
-                + " src=home-multi")
+                "APP share no-scene file="
+                + url.lastPathComponent
+                + " src=" + src)
             return
         }
         dismissPresented()
@@ -118,9 +133,9 @@ enum MultiSharePresenter {
         win.makeKeyAndVisible()
         window = win
         let activity = ShareSheet.makeActivityVC(
-            url: item.url,
-            previewTitle: item.previewTitle,
-            previewImage: item.previewImage)
+            url: url,
+            previewTitle: previewTitle,
+            previewImage: previewImage)
         // iPad 弹层锚点：无锚呈现活动 VC 在 iPad
         // 会崩，锚宿主视图中心（iPhone 忽略此设）。
         if let pop = activity.popoverPresentationController {
@@ -136,9 +151,9 @@ enum MultiSharePresenter {
             dismissPresented()
         }
         DiagLog.shared.log(.info,
-            "APP multi share present file="
-            + item.url.lastPathComponent
-            + " via=window src=home-multi")
+            "APP share present file="
+            + url.lastPathComponent
+            + " via=window src=" + src)
         host.present(activity, animated: true) {
             onShown()
         }
