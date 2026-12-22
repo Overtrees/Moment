@@ -1236,6 +1236,42 @@ pub(super) fn handle_bridge_msg(
                 }
             }
         }
+        "pasteBlocks" => {
+            // 块载荷粘贴（跨端 B）：校验复验过才
+            // splice 块列；不过回落已由桥纯文本面
+            // 承接（本 op 只在 schema 预判过时发）。
+            let plain = v.get("plain").and_then(|x| x.as_str());
+            let payload = v.get("payload").and_then(|p| {
+                match super::clipmat::sanitize_clipboard_blocks(p, plain, &gen_id()) {
+                    Ok(blocks) => Some(blocks),
+                    Err(why) => {
+                        diag::log(
+                            "EDIT",
+                            &format!("clip paste blocks reject why={why} src=editor-dispatch"),
+                        );
+                        None
+                    }
+                }
+            });
+            if let Some(blocks) = payload {
+                if super::clipmat::op_paste_blocks(&mut doc, bid, blocks, &mut focus_req) {
+                    persist.call(doc.read().clone(), title.read().clone(), data);
+                }
+            }
+        }
+        "copyBlocks" => {
+            // 全篇复制块载荷写回（跨端 B）：块节点
+            // 真值在 doc，构造 v2 载荷回调桥三面写。
+            let payload = super::clipmat::doc_blocks_payload(&doc.read());
+            let js = format!(
+                "window.__mnClipWriteBlocks && window.__mnClipWriteBlocks({}); dioxus.send(null);",
+                serde_json::to_string(&payload).unwrap_or_default()
+            );
+            spawn(async move {
+                let mut eval = document::eval(&js);
+                let _ = eval.recv::<Value>().await;
+            });
+        }
         "pasteCard" => {
             let url = v.get("url").and_then(|x| x.as_str()).unwrap_or("");
             let remain = v.get("remain").and_then(|x| x.as_str()).unwrap_or("");

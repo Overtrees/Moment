@@ -8836,12 +8836,13 @@ need("CLIPMAT-4 paste-splice-materialize", "func insertPastedInlines(" in clip a
 need("CLIPMAT-5 open-bounded-materialize", "func materializeImportedSegmentsOnOpen(" in clip and "materializeImportedSegmentsOnOpen()" in model and "deferred=" in clip and "maxSegments = 200" in clip and "hasLiteralMdTrace" in clip)
 need("CLIPMAT-6 web-same-schema", "application/x-moment-inlines+json" in clip and "application/x-moment-inlines+json" in web and "data-moment-inlines" in web and "pasteInlines" in web and "sanitize_clipboard_inlines" in web)
 need("CLIPMAT-7 web-open-materialize", "materialize_atom_segments_on_open" in web and "mix open materialize" in web and "clipmat_open_materialize_bounded" in web)
+need("CLIPMAT-9 cross-end-html-blocks", "func htmlCarrier(" in clip and "func carrierData(" in clip and clip.count('"public.html"') >= 3 and "moment-blocks" in web and "sanitize_clipboard_blocks" in web and "op_paste_blocks" in web and "copyBlocks" in web and "__mnClipWriteBlocks" in web and "clipSpanIsDocWide" in web)
 need("CLIPMAT-8 diag-decisions", "EDIT clip copy structured" in clip and "EDIT clip paste structured" in clip and "EDIT clip paste reject" in clip and "EDIT mix open materialize" in clip)
 print("CLIPMAT FAIL: " + "; ".join(problems) if problems else "CLIPMAT OK")
 PYEOF
 )
 if [ "$CLIPMATOUT" = "CLIPMAT OK" ]; then
-  ok "CLIPMAT-1..8 剪贴板身份/校验续号/splice/打开有界物化/双端同schema"
+  ok "CLIPMAT-1..9 剪贴板身份/校验续号/splice/打开有界物化/双端同schema"
 else
   bad "CLIPMAT 剪贴板物化机制漂移：$CLIPMATOUT"
 fi

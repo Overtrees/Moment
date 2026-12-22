@@ -957,6 +957,40 @@
     mnNote('clip copy structured atoms=' + payload.atoms + ' plainLen=' + payload.plain.length);
     return payload.atoms;
   }
+  // 全篇块载荷写回（跨端 B）：块节点真值在 Rust
+  // doc，copy 事件先发 op copyBlocks，Rust 回调本
+  // 函数以 ClipboardItem 三面写（html 载体跨端面
+  // + web MIME + plain）；写失败回落纯文本不丢文。
+  window.__mnClipWriteBlocks = (payload) => {
+    try {
+      const items = {
+        'text/plain': new Blob([payload.plain], { type: 'text/plain' }),
+        'text/html': new Blob([clipHtmlCarrier(payload)], { type: 'text/html' }),
+      };
+      items['web ' + CLIP_MIME] = new Blob([JSON.stringify(payload)], { type: CLIP_MIME });
+      navigator.clipboard.write([new ClipboardItem(items)])
+        .then(() => mnNote('clip copy blocks=' + payload.blocks.length
+          + ' plainLen=' + payload.plain.length + ' via=clipboard-item'))
+        .catch((e) => {
+          mnErr('clip-blocks-write', e);
+          if (navigator.clipboard.writeText) navigator.clipboard.writeText(payload.plain);
+        });
+    } catch (e) {
+      mnErr('clip-blocks-write', e);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(payload.plain);
+      }
+    }
+  };
+  // 选区是否覆盖全篇首尾块（全篇复制走块载荷，
+  // 局部跨段仍走行内 v1）。
+  function clipSpanIsDocWide(span) {
+    const bids = Array.from(root.querySelectorAll('[data-bid]'))
+      .map((n) => n.dataset.bid);
+    return bids.length > 0 && span && span.ord
+      && span.ord[0].bid === bids[0]
+      && span.ord[1].bid === bids[bids.length - 1];
+  }
   // 粘贴读载荷：自定义 MIME 优先、html 载体兜底；
   // plain 对账不过回 null 回落纯文本（Rust 复验）。
   function clipReadPayload(cd) {
@@ -977,7 +1011,7 @@
     try { raw = cd.getData(CLIP_MIME) || cd.getData('web ' + CLIP_MIME) || ''; } catch (_) {}
     if (!raw) {
       const html = cd.getData('text/html') || '';
-      const m = html.match(/data-moment-inlines="([A-Za-z0-9+/=]+)"/);
+      const m = html.match(/data-moment-(?:inlines|blocks)="([A-Za-z0-9+/=]+)"/);
       if (m) {
         try { raw = decodeURIComponent(escape(atob(m[1]))); } catch (e) { mnErr('clip-carrier', e); }
       }
@@ -985,6 +1019,12 @@
     if (!raw) return null;
     try {
       const p = JSON.parse(raw);
+      // 跨端 B 块载荷 v2（iOS 全篇复制 HTML 载体
+      // 到达）：plain 对账与块校验在 Rust sanitize
+      // 复验，JS 只判 schema 形。
+      if (p.v === 2 && p.kind === 'moment-blocks'
+        && typeof p.plain === 'string' && Array.isArray(p.blocks)
+        && p.blocks.length) return p;
       if (p.v !== 1 || p.kind !== 'moment-inlines'
         || typeof p.plain !== 'string' || !Array.isArray(p.inlines)
         || clipPlainOf(p.inlines) !== p.plain) {

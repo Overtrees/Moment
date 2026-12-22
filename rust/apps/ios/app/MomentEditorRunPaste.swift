@@ -262,9 +262,55 @@ enum ClipboardInlines {
         return (data, plain, atoms)
     }
 
-    /// 写剪贴板双面：私有载荷 + 展开纯文本同
-    /// item（setItems 整替旧内容，防旧载荷与新
-    /// 纯文本错配）。回原子数，nil = 未写。
+    /// HTML 载体（跨端 B，2026-12-22 双向实证
+    /// 成立）：载荷 base64 入 data-moment-inlines
+    /// 属性、正文可见展开面，与 Web clipHtml-
+    /// Carrier 同形——Safari/Universal Clipboard
+    /// 只透传 public.html，私有 UTI 不跨端。
+    static func htmlCarrier(
+        data: Data, plain: String) -> String {
+        let b64 = data.base64EncodedString()
+        let esc = plain
+            .replacingOccurrences(
+                of: "&", with: "&amp;")
+            .replacingOccurrences(
+                of: "<", with: "&lt;")
+            .replacingOccurrences(
+                of: ">", with: "&gt;")
+            .replacingOccurrences(
+                of: "\n", with: "<br>")
+        return "<span data-moment-inlines=\""
+            + b64 + "\">" + esc + "</span>"
+    }
+
+    /// 读 HTML 载体载荷字节（Web 复制经 Safari/
+    /// Universal Clipboard 到达时私有 UTI 缺席，
+    /// public.html 属性载体为唯一结构化面）。
+    static func carrierData() -> Data? {
+        guard let html = UIPasteboard.general
+            .data(forPasteboardType: "public.html"),
+            let s = String(data: html,
+                           encoding: .utf8)
+        else { return nil }
+        for attr in ["data-moment-inlines=\"",
+                     "data-moment-blocks=\""] {
+            guard let r = s.range(of: attr)
+            else { continue }
+            let rest = s[r.upperBound...]
+            guard let end = rest.firstIndex(
+                of: "\"") else { continue }
+            if let d = Data(base64Encoded:
+                String(rest[..<end])) {
+                return d
+            }
+        }
+        return nil
+    }
+
+    /// 写剪贴板三面：私有载荷 + HTML 载体 +
+    /// 展开纯文本同 item（setItems 整替旧内容，
+    /// 防旧载荷与新纯文本错配）。回原子数，
+    /// nil = 未写。
     @discardableResult
     static func write(
         runs: [[String: Any]]) -> Int? {
@@ -272,6 +318,8 @@ enum ClipboardInlines {
         else { return nil }
         UIPasteboard.general.setItems([[
             uti: p.data,
+            "public.html": htmlCarrier(
+                data: p.data, plain: p.plain),
             "public.utf8-plain-text": p.plain,
         ]])
         DiagLog.shared.log(.info,
@@ -413,6 +461,7 @@ enum ClipboardInlines {
         let pb = UIPasteboard.general
         guard let data = pb.data(
             forPasteboardType: uti)
+            ?? carrierData()
         else { return nil }
         return decode(data,
                       clipboardPlain: pb.string)
@@ -443,6 +492,8 @@ enum ClipboardInlines {
         }
         UIPasteboard.general.setItems([[
             uti: data,
+            "public.html": htmlCarrier(
+                data: data, plain: plain),
             "public.utf8-plain-text": plain,
         ]])
         DiagLog.shared.log(.info,
@@ -538,6 +589,7 @@ enum ClipboardInlines {
         let pb = UIPasteboard.general
         guard let data = pb.data(
             forPasteboardType: uti)
+            ?? carrierData()
         else { return nil }
         return decodeBlocks(
             data, clipboardPlain: pb.string)

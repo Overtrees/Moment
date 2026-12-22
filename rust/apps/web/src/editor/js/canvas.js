@@ -1039,6 +1039,11 @@
       clipWriteData(e.clipboardData, payload);
       return;
     }
+    if (clipSpanIsDocWide(span)) {
+      e.preventDefault();
+      dioxus.send(JSON.stringify({ op: 'copyBlocks' }));
+      return;
+    }
     const payload = clipPayloadFromSelection();
     if (payload && e.clipboardData) {
       e.preventDefault();
@@ -1101,6 +1106,20 @@
     // 选区随 replaceRange 载荷列恢复，单段走
     // pasteInlines splice。
     const clipPayload = clipReadPayload(cd);
+    if (clipPayload && clipPayload.kind === 'moment-blocks'
+      && el.dataset.btype !== 'musicInput'
+      && el.dataset.btype !== 'codeBlock') {
+      // 块载荷粘贴（跨端 B）：锚块后 splice 块列，
+      // 校验/续号在 Rust sanitize 复验。
+      e.preventDefault();
+      dioxus.send(JSON.stringify({
+        op: 'pasteBlocks', id: el.dataset.bid,
+        plain: clipPayload.plain, payload: clipPayload,
+      }));
+      mnNote('clip paste blocks=' + clipPayload.blocks.length
+        + ' bid=' + el.dataset.bid);
+      return;
+    }
     if (clipPayload && el.dataset.btype !== 'musicInput'
       && el.dataset.btype !== 'codeBlock') {
       e.preventDefault();

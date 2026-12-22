@@ -795,6 +795,12 @@
     return spanParts(ord).join('\n');
   }
   function copySpan(span) {
+    // 全篇选区复制走块载荷 v2（跨端 B）：块节点
+    // 真值在 Rust，op 回调 __mnClipWriteBlocks。
+    if (clipSpanIsDocWide(span)) {
+      dioxus.send(JSON.stringify({ op: 'copyBlocks' }));
+      return;
+    }
     const t = spanText(span.ord);
     // 含原子跨段复制（I5）：ClipboardItem 双通道
     // （web 自定义 MIME + html 载体 + plain），不

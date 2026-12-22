@@ -364,6 +364,156 @@ pub(super) fn materialize_atom_segments_on_open(
     (budget.0, budget.1, budget.2)
 }
 
+
+/// 块载荷 v2 校验（跨端 B，与 iOS decodeBlocks
+/// 同口径）：schema/界限/plain 对账全过才回块列，
+/// 全部 id 续号。卡片 fileId 只带附件 id、字节不
+/// 入载荷——跨端目标店无此附件时占位面承接，
+/// 不伪造可达（单独说明账）。
+pub(super) fn sanitize_clipboard_blocks(
+    payload: &serde_json::Value,
+    clipboard_plain_text: Option<&str>,
+    id_seed: &str,
+) -> Result<Vec<Node>, &'static str> {
+    if payload.get("v").and_then(|v| v.as_u64()) != Some(2)
+        || payload.get("kind").and_then(|v| v.as_str()) != Some("moment-blocks")
+    {
+        return Err("schema");
+    }
+    let plain = payload
+        .get("plain")
+        .and_then(|v| v.as_str())
+        .ok_or("schema")?;
+    let raw = payload
+        .get("blocks")
+        .and_then(|v| v.as_array())
+        .ok_or("schema")?;
+    if plain.chars().count() > MAX_PLAIN || raw.is_empty() || raw.len() > 512 {
+        return Err("bounds");
+    }
+    fn count(v: &serde_json::Value, depth: usize, n: &mut usize) -> bool {
+        *n += 1;
+        if *n > MAX_NODES * 4 || depth > 10 {
+            return false;
+        }
+        match v {
+            serde_json::Value::Object(m) => {
+                m.values().all(|c| count(c, depth + 1, n))
+            }
+            serde_json::Value::Array(a) => {
+                a.iter().all(|c| count(c, depth + 1, n))
+            }
+            _ => true,
+        }
+    }
+    let mut n = 0usize;
+    if !raw.iter().all(|c| count(c, 0, &mut n)) {
+        return Err("nodes");
+    }
+    if let Some(cp) = clipboard_plain_text {
+        if cp != plain {
+            return Err("clipboard-mismatch");
+        }
+    }
+    let mut blocks: Vec<Node> =
+        serde_json::from_value(serde_json::Value::Array(raw.clone()))
+            .map_err(|_| "schema")?;
+    if blocks.iter().any(|b| b.block_type().is_none()) {
+        return Err("schema");
+    }
+    fn renew(node: &mut Node, seed: &str, seq: &mut usize) {
+        if node.id.is_some() {
+            *seq += 1;
+            node.id = Some(format!("{seed}-b{seq}"));
+        }
+        if let Some(kids) = &mut node.children {
+            for c in kids {
+                renew(c, seed, seq);
+            }
+        }
+    }
+    let mut seq = 0usize;
+    for b in &mut blocks {
+        renew(b, id_seed, &mut seq);
+    }
+    Ok(blocks)
+}
+
+/// 全篇块载荷构造（Web 复制写回面）：plain 口径
+/// 与 iOS docSelectAllText 同账（列表逐项一行、
+/// 分隔 ---、空展开非文本块不占行）。
+pub(super) fn doc_blocks_payload(doc: &[Node]) -> serde_json::Value {
+    let mut parts: Vec<String> = Vec::new();
+    for b in doc {
+        match b.block_type() {
+            Some("bulleted-list") | Some("numbered-list") => {
+                if let Some(kids) = &b.children {
+                    parts.extend(kids.iter().map(|k| k.plain_text()));
+                }
+            }
+            Some("divider") => parts.push("---".to_string()),
+            _ => {
+                let t = b.plain_text();
+                if is_text_block(b.block_type().unwrap_or("")) || !t.is_empty() {
+                    parts.push(t);
+                }
+            }
+        }
+    }
+    serde_json::json!({
+        "v": 2, "kind": "moment-blocks",
+        "plain": parts.join("\n"),
+        "blocks": serde_json::to_value(doc).unwrap_or_default(),
+    })
+}
+
+/// 块载荷粘贴落模型：锚块为空段落整替、否则锚
+/// 后 splice 块列；焦点落末块末尾。列表项锚升
+/// 顶层宿主块后插入。
+pub(super) fn op_paste_blocks(
+    doc: &mut Signal<Vec<Node>>,
+    bid: &str,
+    blocks: Vec<Node>,
+    focus_req: &mut Signal<Option<(String, usize)>>,
+) -> bool {
+    let mut d = doc.read().clone();
+    let Some(loc) = find_loc(&d, bid) else {
+        diag::log(
+            "EDIT",
+            &format!("pasteBlocks: block not found {bid} src=editor-clipmat"),
+        );
+        return false;
+    };
+    let top = match loc {
+        Loc::Top(i) => i,
+        Loc::Item(li, _) => li,
+    };
+    let count = blocks.len();
+    let focus_id = blocks.last().and_then(|b| b.id.clone());
+    let focus_len = blocks
+        .last()
+        .map(|b| b.plain_text().encode_utf16().count())
+        .unwrap_or(0);
+    let anchor_empty = d[top].block_type() == Some("paragraph")
+        && d[top].plain_text().is_empty();
+    if anchor_empty {
+        d.splice(top..top + 1, blocks);
+    } else {
+        let tail = d.split_off(top + 1);
+        d.extend(blocks);
+        d.extend(tail);
+    }
+    doc.set(d);
+    if let Some(fid) = focus_id {
+        focus_req.set(Some((fid, focus_len)));
+    }
+    diag::log(
+        "EDIT",
+        &format!("clip paste blocks={count} anchor={bid} src=editor-clipmat"),
+    );
+    true
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -519,5 +669,26 @@ mod tests {
         assert_eq!(scanned, 200);
         assert_eq!(changed, 200);
         assert_eq!(deferred, 5);
+    }
+
+    #[test]
+    fn clipmat_blocks_roundtrip_and_rejects() {
+        // 跨端 B：块列校验续号、plain 对账拒绝、
+        // doc 载荷 plain 口径（分隔/列表逐项）。
+        let p = serde_json::json!({
+            "v": 2, "kind": "moment-blocks", "plain": "甲\n---",
+            "blocks": [
+                {"id": "b-old", "type": "paragraph",
+                 "children": [{"text": "甲"}]},
+                {"id": "b-div", "type": "divider"},
+            ],
+        });
+        let out = sanitize_clipboard_blocks(&p, Some("甲\n---"), "t").unwrap();
+        assert_eq!(out.len(), 2);
+        assert_ne!(out[0].id.as_deref(), Some("b-old"));
+        assert!(sanitize_clipboard_blocks(&p, Some("别的"), "t").is_err());
+        let payload = doc_blocks_payload(&out);
+        assert_eq!(payload["plain"], "甲\n---");
+        assert_eq!(payload["kind"], "moment-blocks");
     }
 }
