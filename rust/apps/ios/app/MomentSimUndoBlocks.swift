@@ -3,6 +3,7 @@
 // redo 往返对账，仅 sim 编入。
 import Foundation
 import SwiftUI
+import UIKit
 
 #if MOMENT_SIM_SCREENSHOTS
 extension ListView {
@@ -343,6 +344,355 @@ extension AuditMdRunner {
                 self.snap("atom-overflow", kind)
             }
         }
+    }
+}
+
+// ── 全选全篇量测景（线 N，2026-12-22）──
+// 混合块篇（表格/公式/分隔 MD 预览、代码、
+// MD 列表组、真列表、图片原子夹普通段）：
+// ①普通段起手 selectAll 复制逐块完整且文
+// 档序；②全选离开（辞焦+saveNow）重开逐
+// 字完整零副作用；③全选删除文本清空、图
+// 片原子存活，撤销逐字恢复、重做再清空；
+// ④代码起手渐进（首按限本块、再按全篇，
+// Web 线 M 口径）。断言认剪贴板/块签名行
+// 为，不认内部选区字段。与 undo-blocks 同
+// 文件（构建清单已在位、免 273 处清单扩散）。
+extension ListView {
+    func openSelectAllDocScene() {
+        let runner = SelectAllDocRunner(
+            library: library)
+        SelectAllDocRunner.retained = runner
+        runner.start { ed in
+            nav.editorHost.pushEditor(
+                ed, kind: "open") { item in
+                openLinkedMemo(item)
+            }
+        }
+    }
+}
+
+final class SelectAllDocRunner {
+    static var retained: SelectAllDocRunner?
+    let library: Library
+    var ed: EditorModel!
+    var lines: [String] = []
+    var fails = 0
+    var passes = 0
+
+    /// 逐块标记（文档序）：复制完整性与序的
+    /// 判据单源，夹具文本与断言共用。
+    static let marks = [
+        "混合表格甲", "混合普通首段", "混合公式甲",
+        "混合代码甲", "混合列表甲", "混合列表乙",
+        "混合真列表甲", "混合真列表乙",
+        "混合普通末段",
+    ]
+
+    init(library: Library) { self.library = library }
+
+    func log(_ s: String) {
+        lines.append(s)
+        DiagLog.shared.log(.info, "AUDITSELALL " + s)
+    }
+
+    func check(_ name: String, _ ok: Bool,
+               _ detail: String = "") {
+        if ok { passes += 1 } else { fails += 1 }
+        log("selall \(name) \(ok ? "PASS" : "FAIL")"
+            + (detail.isEmpty ? "" : " " + detail))
+    }
+
+    /// 块签名：型 + 展开文本（列表逐项），
+    /// 逐字对账面（离开/撤销/重开共用）。
+    func signature(_ blocks: [BlockState]) -> String {
+        blocks.map { b in
+            if b.isList {
+                return b.type + "["
+                    + b.itemStates.map(\.expandedText)
+                        .joined(separator: "|") + "]"
+            }
+            return b.type + ":" + b.expandedText
+        }.joined(separator: "\n")
+    }
+
+    func para(_ id: String, _ text: String)
+        -> BlockState {
+        BlockState(node: [
+            "id": id, "type": "paragraph",
+            "children": [["text": text]]])
+    }
+
+    func start(push: (EditorModel) -> Void) {
+        let list = BlockState(node: [
+            "id": "sa-x-list", "type": "bulleted-list",
+            "children": [
+                ["id": "sa-x-ti1", "type": "list-item",
+                 "children": [["text": "混合真列表甲"]]],
+                ["id": "sa-x-ti2", "type": "list-item",
+                 "children": [["text": "混合真列表乙"]]],
+            ]])
+        let code = BlockState(node: [
+            "id": "sa-x-code", "type": "codeBlock",
+            "children": [["text": "const 混合代码甲 = 1;"]]])
+        let img = BlockState(node: [
+            "id": "sa-x-img", "type": "image",
+            "attrs": ["fileId": ""], "children": []])
+        let item = MemoItem(
+            id: "sim-select-all-doc",
+            title: "select-all-doc",
+            pinned: false, createdAt: Clock.isoNow(),
+            updatedAt: Clock.isoNow(),
+            blocks: [
+                para("sa-x-table",
+                     "| 混合表头甲 | 混合表头乙 |\n"
+                     + "| --- | --- |\n"
+                     + "| 混合表格甲 | 混合表格乙 |"),
+                para("sa-x-p1", "混合普通首段文字"),
+                para("sa-x-formula",
+                     "$$\n\\text{混合公式甲}=x^2\n$$"),
+                code,
+                para("sa-x-li1", "- 混合列表甲"),
+                para("sa-x-li2", "- 混合列表乙"),
+                list,
+                para("sa-x-divider", "---"),
+                img,
+                para("sa-x-p2", "混合普通末段文字"),
+            ])
+        ed = EditorModel(item: item, library: library)
+        push(ed)
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 1.8) { self.run() }
+    }
+
+    func focusTV(_ id: String) -> EditorTextView? {
+        ed.editingBlockId = id
+        ed.focusBlockId = id
+        ed.pendingCaretOffset = 1
+        guard let tv = ed.tvForBlock(id) else {
+            return nil
+        }
+        tv.becomeFirstResponder()
+        tv.selectedRange = NSRange(location: 1,
+                                   length: 0)
+        return tv
+    }
+
+    func clipMarksOK(_ clip: String) -> Bool {
+        var pos = clip.startIndex
+        for m in Self.marks {
+            guard let r = clip.range(
+                of: m, range: pos..<clip.endIndex)
+            else { return false }
+            pos = r.upperBound
+        }
+        return clip.contains("---")
+    }
+
+    func run() {
+        ed.saveNow()
+        let initial = signature(ed.blocks)
+        log("initial blocks=\(ed.blocks.count) "
+            + "types=\(ed.blocks.map(\.type)"
+                .joined(separator: ","))")
+        guard let tv = focusTV("sa-x-p1") else {
+            check("p1-tv", false, "not registered")
+            finish()
+            return
+        }
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 0.6) {
+            self.stepSelectCopy(initial)
+        }
+    }
+
+    func stepSelectCopy(_ initial: String) {
+        guard let tv = ed.tvForBlock("sa-x-p1")
+        else {
+            check("p1-tv-alive", false)
+            finish()
+            return
+        }
+        tv.becomeFirstResponder()
+        UIPasteboard.general.string = ""
+        tv.selectAll(nil)
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 0.5) {
+            tv.copy(nil)
+            let clip = UIPasteboard.general.string
+                ?? ""
+            self.check(
+                "mixed-copy-complete-ordered",
+                self.clipMarksOK(clip),
+                "clipLen=\(clip.count) clip="
+                + clip.replacingOccurrences(
+                    of: "\n", with: "⏎"))
+            self.stepLeave(initial)
+        }
+    }
+
+    /// 全选离开：辞焦 + saveNow（onDisappear
+    /// 同单点），等防抖窗后签名逐字 + 落盘
+    /// 回读重构模型签名逐字。
+    func stepLeave(_ initial: String) {
+        ed.tvForBlock("sa-x-p1")?
+            .resignFirstResponder()
+        ed.saveNow()
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 1.0) {
+            let now = self.signature(self.ed.blocks)
+            self.check("leave-verbatim",
+                       now == initial,
+                       now == initial ? ""
+                       : "now=" + now.replacingOccurrences(
+                           of: "\n", with: "⏎"))
+            var reopenOK = false
+            var reopenDetail = "memo-missing"
+            if let memo = self.library.memos.first(
+                where: { $0.id == "sim-select-all-doc" }) {
+                let ed2 = EditorModel(
+                    item: memo, library: self.library)
+                let sig2 = self.signature(ed2.blocks)
+                reopenOK = sig2 == initial
+                reopenDetail = reopenOK ? ""
+                    : "sig=" + sig2.replacingOccurrences(
+                        of: "\n", with: "⏎")
+            }
+            self.check("reopen-verbatim", reopenOK,
+                       reopenDetail)
+            self.stepDeleteUndo(initial)
+        }
+    }
+
+    func stepDeleteUndo(_ initial: String) {
+        guard let tv = focusTV("sa-x-p1") else {
+            check("p1-tv-delete", false)
+            finish()
+            return
+        }
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 0.6) {
+            tv.becomeFirstResponder()
+            tv.selectAll(nil)
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 0.5) {
+                tv.deleteBackward()
+                DispatchQueue.main.asyncAfter(
+                    deadline: .now() + 0.8) {
+                    let sig = self.signature(
+                        self.ed.blocks)
+                    let marksGone = Self.marks
+                        .allSatisfy { !sig.contains($0) }
+                    let imgAlive = self.ed.blocks
+                        .contains { $0.type == "image" }
+                    self.check(
+                        "delete-text-clear-atom-alive",
+                        marksGone && imgAlive,
+                        "marksGone=\(marksGone) "
+                        + "img=\(imgAlive) sig="
+                        + sig.replacingOccurrences(
+                            of: "\n", with: "⏎"))
+                    self.ed.undo()
+                    DispatchQueue.main.asyncAfter(
+                        deadline: .now() + 0.8) {
+                        let sigU = self.signature(
+                            self.ed.blocks)
+                        self.check(
+                            "undo-restores-verbatim",
+                            sigU == initial,
+                            sigU == initial ? ""
+                            : "sig=" + sigU
+                                .replacingOccurrences(
+                                    of: "\n",
+                                    with: "⏎"))
+                        self.ed.redo()
+                        DispatchQueue.main.asyncAfter(
+                            deadline: .now() + 0.8) {
+                            let sigR = self.signature(
+                                self.ed.blocks)
+                            let goneR = Self.marks
+                                .allSatisfy {
+                                    !sigR.contains($0)
+                                }
+                            self.check(
+                                "redo-clears-again",
+                                goneR
+                                && self.ed.blocks
+                                    .contains {
+                                        $0.type
+                                            == "image"
+                                    })
+                            self.ed.undo()
+                            DispatchQueue.main
+                                .asyncAfter(
+                                deadline: .now()
+                                    + 0.8) {
+                                self.stepCodeProgressive()
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// 代码块渐进：首按限本块（复制只有代码、
+    /// 无普通段），再按扩全篇（复制逐块完整）。
+    func stepCodeProgressive() {
+        guard let tv = focusTV("sa-x-code") else {
+            check("code-tv", false, "not registered")
+            finish()
+            return
+        }
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 0.6) {
+            tv.becomeFirstResponder()
+            tv.selectedRange = NSRange(location: 2,
+                                       length: 0)
+            tv.selectAll(nil)
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 0.5) {
+                UIPasteboard.general.string = ""
+                tv.copy(nil)
+                let clip1 = UIPasteboard.general
+                    .string ?? ""
+                self.check(
+                    "code-first-local",
+                    clip1.contains("混合代码甲")
+                    && !clip1.contains("混合普通首段")
+                    && !clip1.contains("混合普通末段"),
+                    "clip=" + clip1
+                        .replacingOccurrences(
+                            of: "\n", with: "⏎"))
+                tv.selectAll(nil)
+                DispatchQueue.main.asyncAfter(
+                    deadline: .now() + 0.5) {
+                    UIPasteboard.general.string = ""
+                    tv.copy(nil)
+                    let clip2 = UIPasteboard.general
+                        .string ?? ""
+                    self.check(
+                        "code-second-full-doc",
+                        self.clipMarksOK(clip2),
+                        "clipLen=\(clip2.count)")
+                    self.finish()
+                }
+            }
+        }
+    }
+
+    func finish() {
+        log("DONE fails=\(fails) passes=\(passes) "
+            + "checks=\(fails + passes)")
+        let dir = FileManager.default.urls(
+            for: .documentDirectory,
+            in: .userDomainMask)[0]
+        try? lines.joined(separator: "\n").write(
+            to: dir.appendingPathComponent(
+                "audit-md-select-all-doc.txt"),
+            atomically: true, encoding: .utf8)
+        SimScene.markReady("select-all-doc",
+                           after: 0.5)
     }
 }
 #endif

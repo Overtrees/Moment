@@ -1018,6 +1018,9 @@ FILE_EXEMPT = {"MomentBridgeUITest.swift",
                "MomentSimLineXB.swift",
                # 线W景分册（2026-12-18）：文末空段避让景自 MomentSimKbAvoid 拆出、看门狗前台感知景新立，sim 夹具字面量面同性质豁免随迁随立
                "MomentSimKbEmptyTail.swift",
+               # 线 N 全选全篇景（2026-12-22）：混合
+               # 块夹具标记字面同性质豁免随立
+               "MomentSimUndoBlocks.swift",
                "MomentSimWatchdog.swift"}
 FUNC_SPANS = {"envHeaderText", "buildExportFile",
               "mdBlock", "htmlBlock",

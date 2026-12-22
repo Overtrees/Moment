@@ -79,6 +79,7 @@ extension ListView {
                         long: scene == "scroll-long")
                 case "statusbar-flip": openStatusBarFlipScene()
                 case "undo-blocks": openUndoBlocksScene()
+                case "select-all-doc": openSelectAllDocScene()
                 case "linex-c2": openLineXC2Scene()
                 case "glass-subtitle-dark", "glass-subtitle-light": openGlassSubtitleScene(dark: scene.hasSuffix("-dark"))
                 case "panel-menu-dark", "panel-export-dark", "panel-slash-dark", "panel-menu-light", "export-md-dark", "export-md-light", "export-html-dark", "export-html-light", "export-main-dark", "export-main-light": openPanelContrastScene(kind: scene.contains("export-main") ? "export-main" : scene.contains("export-md") ? "export-md" : scene.contains("export-html") ? "export-html" : scene.contains("export") ? "export" : scene.contains("slash") ? "slash" : "menu", dark: scene.hasSuffix("-dark"))

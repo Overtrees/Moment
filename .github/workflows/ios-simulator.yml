@@ -1734,6 +1734,8 @@ jobs:
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" "$(scene_budget "$scene")" || true ;;
               undo-blocks)
                 wait_done "$CONTAINER/Documents/audit-undo-blocks.txt" "$(scene_budget undo-blocks)" || true ;;
+              select-all-doc)
+                wait_done "$CONTAINER/Documents/audit-md-select-all-doc.txt" "$(scene_budget select-all-doc)" || true ;;
               linex-c2)
                 wait_done "$CONTAINER/Documents/audit-md-linex-c2.txt" "$(scene_budget linex-c2)" || true ;;
               *) wait_ready "$UDID" "$scene" || true ;;
@@ -2150,6 +2152,12 @@ jobs:
               cp "$CONTAINER/Documents/audit-undo-blocks.txt" audit-undo-blocks.txt 2>/dev/null || true
               cat audit-undo-blocks.txt || true
               grep -a -q "DONE fails=0" audit-undo-blocks.txt && echo "UNDO-BLOCKS PASS" || { echo "UNDO-BLOCKS FAIL"; return 1; }
+            fi
+            if [ "$scene" = "select-all-doc" ]; then
+              cat "audit-md-${scene}.txt" || true
+              P=$(grep -a -c "selall .* PASS" "audit-md-${scene}.txt" || true)
+              echo "SELECT-ALL-DOC pass=$P"
+              done_tally_ok "audit-md-${scene}.txt" "$P" && ! grep -a -q "selall .* FAIL" "audit-md-${scene}.txt" && echo "SELECT-ALL-DOC PASS tally=$P" || { echo "SELECT-ALL-DOC FAIL"; return 1; }
             fi
             if [ "$scene" = "selfverify-dark" ]; then
               cat "audit-md-${scene}.txt" || true
