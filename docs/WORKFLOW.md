@@ -561,9 +561,13 @@ L1 景失败、L1/core 景量测无结论、未入注册表景失败
 `tests/run_all_tests.sh` 与 `scripts/verify_live.py`
 的等级判定；等级真源：景认 `scripts/sim_scenes.tsv`
 level 列，探针认 `tests/l1_manifest.json` level 字段。
-静态段（cargo test、verify_rustweb、verify_docs、
-verify ios static）随 `main` push 同跑，提交判定认
-`main` 静态绿，静态红在提交头即暴露、不攒到组版；
+静态段按 diff 定向门控（用户 2026-12-22 裁定 CI
+瘦身，取代全套复跑）：cargo test/构建/verify_rustweb
+仅 rust/web 面命中跑，verify_docs 仅文档与版本源面、
+bridge 测仅 bridge 面、verify ios static 仅 iOS 面；
+Web 判定以部署后生产域端到端测试为准，CI 不复跑
+本地已绿全套。提交判定认定向段绿，静态红在提交头
+即暴露、不攒到组版；
 提交后判定未跑景期间新需求可直接落码提交（R34），
 定向景按新头单向跑。
 

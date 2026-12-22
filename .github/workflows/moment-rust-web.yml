@@ -1,6 +1,10 @@
 name: moment-rust-web
 
-# Rust Web 无浏览器门禁：cargo test + build + verify_rustweb.sh。
+# Rust Web 无浏览器门禁（2026-12-22 用户裁定瘦身）：按 diff
+# 定向门控各步，不全套复跑；Web 判定以部署后生产域端到端
+# 测试为准，CI 只跑改动消费方静态段。cargo test + build +
+# verify_rustweb.sh 仅 rust/web 面命中时跑，docs/bridge/ios
+# 静态各认自家面。
 # 冒烟/探针需无头浏览器与本地服务编排，仍走 tree 机的
 # run_all_tests.sh，不在本 workflow 内（批 13 P-D2 口径；
 # Simular Box 已退役 2026-12-02）。
@@ -64,6 +68,28 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: diff 定向面判定（砍全套复跑）
+        id: faces
+        env:
+          BEFORE: ${{ github.event.before }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -uo pipefail
+          if [ -n "${BASE:-}" ]; then RANGE="$BASE...HEAD";
+          elif [ -n "${BEFORE:-}" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ]; then RANGE="$BEFORE..HEAD";
+          else RANGE=""; fi
+          if [ -n "$RANGE" ]; then FILES=$(git diff --name-only "$RANGE" 2>/dev/null || echo __ALL__);
+          else FILES=__ALL__; fi
+          echo "changed files:"; echo "$FILES"
+          has() { [ "$FILES" = "__ALL__" ] || printf '%s\n' "$FILES" | grep -Eq "$1"; }
+          emit() { if has "$2"; then echo "$1=true" >> "$GITHUB_OUTPUT"; else echo "$1=false" >> "$GITHUB_OUTPUT"; fi; }
+          emit rust '^(rust/(crates|apps/web)/|rust/Cargo\.|rust/\.cargo/)'
+          emit web '^(rust/(crates|apps/web)/|scripts/verify_rustweb\.sh|tests/)'
+          emit docs '^(docs/|[^/]+\.md$|scripts/(verify_docs|gen_docs_index)\.|rust/apps/ios/app/build-app2\.d/)'
+          emit bridge '^bridge/'
+          emit ios '^(rust/apps/ios/|\.github/workflows/moment-rust-web\.yml$)'
       # 工具链钉版 1.99.0（不浮动 stable）：verify_rustweb
       # 第 8 节体积预算是绝对字节阈值、按 1.99.0 构建实测
       # 标定，浮动 stable 会把编译器代码生成漂移误报为体
@@ -74,21 +100,25 @@ jobs:
       # 按第 8 节口径重定体积预算同笔 deliberate 变更，
       # 不许只改此处版本号。
       - uses: dtolnay/rust-toolchain@master
+        if: steps.faces.outputs.rust == 'true' || steps.faces.outputs.web == 'true'
         with:
           toolchain: 1.99.0
           targets: wasm32-unknown-unknown
       - uses: Swatinem/rust-cache@v2
+        if: steps.faces.outputs.rust == 'true' || steps.faces.outputs.web == 'true'
         with:
           workspaces: rust
       # 行为锁 W-a（2026-12-07）：--workspace 全量入门，
       # ffi/web/storage-worker 共 190 测此前不在任何门内
       # （web 测只随 wasm 构建编译、从不执行）。
       - name: cargo test (workspace 全量)
+        if: steps.faces.outputs.rust == 'true'
         working-directory: rust
         run: cargo test --workspace
       - name: gate hygiene（密钥扫描 + 退役残留段内扫）
         run: python3 scripts/verify_gate_hygiene.py
       - name: install wasm-bindgen CLI (版本与 Cargo.lock 对齐)
+        if: steps.faces.outputs.web == 'true'
         run: cargo install wasm-bindgen-cli --version 0.2.130 --locked
       # binaryen 钉版 133（build.sh 的 wasm-opt 后优化段硬依赖，
       # 定位序含 ~/tools/binaryen-133；与本机/tree 同版同 sha，
@@ -96,6 +126,7 @@ jobs:
       # binaryen 须与按 §8 口径重定体积预算同笔变更（优化器
       # 版本漂移同样会移动产物体积，口径同工具链钉版）。
       - name: install binaryen 133 (wasm-opt)
+        if: steps.faces.outputs.web == 'true'
         run: |
           mkdir -p ~/tools/binaryen-133
           curl -sL -o /tmp/b133.tgz https://github.com/WebAssembly/binaryen/releases/download/version_133/binaryen-version_133-x86_64-linux.tar.gz
@@ -103,8 +134,10 @@ jobs:
           tar -xzf /tmp/b133.tgz -C ~/tools/binaryen-133 --strip-components=1 binaryen-version_133/bin/wasm-opt
           ~/tools/binaryen-133/bin/wasm-opt --version
       - name: build web dist
+        if: steps.faces.outputs.web == 'true'
         run: bash rust/apps/web/build.sh
       - name: verify rustweb（静态一致性 + 体积预算门）
+        if: steps.faces.outputs.web == 'true'
         run: |
           bash scripts/verify_rustweb.sh
           # i18n 深检 CI 单跑（波次2 立、Phase2/W-d 核实）：
@@ -117,6 +150,7 @@ jobs:
           # （本机实测约 20s、CI 约 28s，见 verify_ios.d [9] 注）。
           echo "MOMENT_I18N_DEEP_DONE=1" >> "$GITHUB_ENV"
       - name: verify docs（文档门禁）
+        if: steps.faces.outputs.docs == 'true'
         run: bash scripts/verify_docs.sh
       # 桥工具清单对账 CI 单跑（Phase2/W-d 合并去重）：
       # 原独立步 check_manifest_sync.py（App toolNames ×
@@ -134,9 +168,11 @@ jobs:
       # 锁行为不锁 grep；worker.js 为 ESM 语法 .js，须
       # Node ≥22 语法检测 import。
       - uses: actions/setup-node@v4
+        if: steps.faces.outputs.bridge == 'true'
         with:
           node-version: 22
       - name: bridge relay behavior tests（G9）
+        if: steps.faces.outputs.bridge == 'true'
         run: node --test bridge/relay/worker.test.mjs
       # iOS 断言静态段（二三批·线A，审计 E-H3）：verify_
       # ios.sh 的 217 组中，源码形态/普查/清单类组由抽
@@ -147,4 +183,5 @@ jobs:
       # 类清单与防漂移令牌守卫在抽取器内（新组带产物/
       # 工具链依赖而未登记分类时抽取即红）。
       - name: verify ios static（iOS 断言静态段）
+        if: steps.faces.outputs.ios == 'true'
         run: bash rust/apps/ios/app/verify_ios_static.sh
