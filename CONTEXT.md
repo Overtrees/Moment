@@ -86,11 +86,10 @@ iOS 第三、四章）；入口：构建
 - [2026-12-06] Web S5 真机面：触摸手柄选区与真机 WebKit 扩展/全选抽验未结（探针面已绿，账见 `docs/reports/v0.9.md`）。
 - [2026-12-16] 白角深色复核：深色与降低透明度复核未报（账见 `docs/reports/v1.3.md`）。
 - [2026-12-20] WidgetKit 扩展：以用户通知为准（账号就绪后用户通知再立项）。
+- [2026-12-22] Siri 授权 + CSIndexExtension 增强项：用户 12:59 定案与小组件同样式——增强项代码在位、待付费开发者账号/profile 覆盖后激活，现行不触发不影响下拉搜索（203/204 真机通过），待裁定两项销账。Siri 授权守卫代码在位（`1f7d8d06`，权限中心点按触发、实签 `com.apple.developer.siri` entitlement 不在位恒不可用不触系统面）；CSIndexExtension 与 WidgetKit 同门待 profile 覆盖（app 内 delegate 重索引/水合回供在位，扩展本体不硬上不捆绑）。激活条件 = 付费开发者账号/profile 覆盖 entitlement 与扩展 id，届时同批加键/立项捆绑并验弹窗、开关登记与 appex 装机回归。账见 `docs/reports/v1.4.md` 线 J/O 节。
 
 已裁定执行中：
 
-- [2026-12-22] Siri 授权：用户 11:10 裁定引入，J 线已落码——权限中心 Siri 行点按触发 `INPreferences.requestSiriAuthorization`，实签 `com.apple.developer.siri` entitlement 守卫（不在位恒不可用不触系统面，现行全能签2 profile 未证覆盖、不预加键防装机回归；profile 确认覆盖后同批加 `Moment.entitlements` 激活），账见 `docs/reports/v1.4.md` 线 J 节。
-- [2026-12-22] CSIndexExtension 重索引扩展：用户 11:10 裁定立项，J 线核查结论为现行签名 profile 不覆盖扩展 id（显式 App ID + appex 捆绑不可装二分实证同 WidgetKit），不硬上不捆绑；app 内 delegate 重索引/水合回供已在位，profile 覆盖扩展 id 后再立项，账见 `docs/reports/v1.4.md` 线 J 节。
 - [2026-12-22] iOS 网格折叠对齐 Web 不折叠：用户 11:09 裁定按推荐执行，I 线落码中（账见 `docs/reports/v1.4.md` 线 D 节）。
 
 ## 红线与文档索引（单点维护）
