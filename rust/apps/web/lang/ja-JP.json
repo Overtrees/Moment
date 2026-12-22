@@ -609,6 +609,8 @@
   "perm.note_reminders": "まだ使う機能はありません",
   "perm.item_live_activities": "ライブアクティビティ",
   "perm.note_live_activities": "ブリッジの長時間操作とシナリオ実行が使用中",
+  "perm.item_siri": "Siri",
+  "perm.note_siri": "Siriでメモを作成・開くためのシステム認可。署名にSiri機能がない場合は利用不可、フレーズは影響なし",
   "perm.item_background": "バックグラウンドタスク",
   "perm.note_background": "システムがスケジュール中：ホットフィックス取得と添付スナップショットの整理",
   "perm.item_push_env": "リモートプッシュ",

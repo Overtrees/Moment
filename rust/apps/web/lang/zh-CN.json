@@ -609,6 +609,8 @@
   "perm.note_reminders": "暂无功能使用",
   "perm.item_live_activities": "实况",
   "perm.note_live_activities": "桥接长操作与场景运行正在使用",
+  "perm.item_siri": "Siri",
+  "perm.note_siri": "Siri 新建/打开备忘的系统授权；签名未含 Siri 能力时不可用，短语调用不受影响",
   "perm.item_background": "后台任务",
   "perm.note_background": "系统调度中：热修复指令拉取与附件快照清理",
   "perm.item_push_env": "远程推送",

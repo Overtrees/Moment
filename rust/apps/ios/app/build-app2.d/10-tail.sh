@@ -10,7 +10,7 @@ export PATH=$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin:$HOME/tools
 "$CLANG" -target arm64-apple-ios17.0 -isysroot "$SDK" \
   -fuse-ld=lld -Wl,-adhoc_codesign -Wl,-dead_strip -Wl,-u,___isPlatformVersionAtLeast \
   -L$SDK/usr/lib/swift -Wl,-rpath,/usr/lib/swift \
-  -framework SwiftUI -framework WebKit -framework UIKit -framework Foundation -framework CoreLocation -framework PDFKit -framework Vision -framework AppIntents -framework CoreSpotlight -Wl,-weak_framework,FoundationModels \
+  -framework SwiftUI -framework WebKit -framework UIKit -framework Foundation -framework CoreLocation -framework PDFKit -framework Vision -framework AppIntents -framework CoreSpotlight -framework Intents -Wl,-weak_framework,FoundationModels \
   -o "$OUT/Moment" "$OUT/app.o" "$OUT/moment_ffi.o" \
   "$OUT/launch.o" "$OUT/ops.o" "$OUT/rescue.o" \
   "$OUT/drag.o" "$OUT/drag_lift.o" "$OUT/transition.o" \
@@ -137,6 +137,7 @@ cat > "$APP/Info.plist" <<'PLIST'
   <key>NSPhotoLibraryUsageDescription</key><string>用于从相册选取照片和视频添加到备忘</string>
   <key>NSPhotoLibraryAddUsageDescription</key><string>用于把备忘中的图片保存到相册</string>
   <key>NSMicrophoneUsageDescription</key><string>用于录制语音并添加到备忘</string>
+  <key>NSSiriUsageDescription</key><string>用于通过 Siri 新建和打开备忘</string>
   <key>NSFaceIDUsageDescription</key><string>用于通过面容 ID 解锁应用</string>
   <key>NSLocalNetworkUsageDescription</key><string>用于在局域网内发现并连接你的其他设备</string>
   <key>NSBonjourServices</key><array><string>_moment._tcp</string></array>

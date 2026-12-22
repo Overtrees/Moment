@@ -6,6 +6,7 @@
 // 面在 MomentSpotlight。
 import Foundation
 import CoreSpotlight
+import Intents
 
 extension SpotlightIndexer {
     #if MOMENT_SIM_SCREENSHOTS
@@ -256,9 +257,22 @@ extension SpotlightIndexer {
     /// Foundation 解析不依赖 Security 模块面
     /// （Linux 工具链 SDK 无 SecTask 声明）。
     static func signedAppID() -> String {
+        signedEntitlements()[
+            "application-identifier"]
+            as? String ?? "none"
+    }
+
+    /// 实签 entitlements 全集（线 J 泛化：原
+    /// signedAppID 只取 application-identifier
+    /// 一键，Siri 授权守卫需同源读
+    /// com.apple.developer.siri 是否实签在位，
+    /// 故解析面整替为全集、signedAppID 退为
+    /// 取键包装，identity 行口径逐字不变）。
+    static func signedEntitlements()
+        -> [String: Any] {
         guard let exe = Bundle.main.executableURL,
               let data = try? Data(contentsOf: exe),
-              data.count > 32 else { return "none" }
+              data.count > 32 else { return [:] }
         func u32le(_ off: Int) -> UInt32 {
             data.withUnsafeBytes {
                 $0.loadUnaligned(
@@ -275,7 +289,7 @@ extension SpotlightIndexer {
         }
         // Mach-O 64 头：magic + ncmds（offset 16）
         guard u32le(0) == 0xfeedfacf else {
-            return "none"
+            return [:]
         }
         let ncmds = Int(u32le(16))
         var off = 32
@@ -283,11 +297,11 @@ extension SpotlightIndexer {
         var sigSize = 0
         for _ in 0..<ncmds {
             guard off + 8 <= data.count else {
-                return "none"
+                return [:]
             }
             let cmd = u32le(off)
             let size = Int(u32le(off + 4))
-            guard size >= 8 else { return "none" }
+            guard size >= 8 else { return [:] }
             if cmd == 0x1d {  // LC_CODE_SIGNATURE
                 sigOff = Int(u32le(off + 8))
                 sigSize = Int(u32le(off + 12))
@@ -298,7 +312,7 @@ extension SpotlightIndexer {
         guard sigOff > 0, sigSize > 12,
               sigOff + sigSize <= data.count,
               u32be(sigOff) == 0xfade0cc0
-        else { return "none" }
+        else { return [:] }
         // CS_SuperBlob（大端）：count 后为
         // (type, offset) 索引对，找
         // CSSLOT_ENTITLEMENTS=5。
@@ -306,13 +320,13 @@ extension SpotlightIndexer {
         for i in 0..<count {
             let eOff = sigOff + 12 + i * 8
             guard eOff + 8 <= data.count else {
-                return "none"
+                return [:]
             }
             guard u32be(eOff) == 5 else { continue }
             let blobOff = sigOff + Int(u32be(eOff + 4))
             guard blobOff + 8 <= data.count,
                   u32be(blobOff) == 0xfade7171
-            else { return "none" }
+            else { return [:] }
             let blobLen = Int(u32be(blobOff + 4))
             let xmlStart = blobOff + 8
             let xmlLen = blobLen - 8
@@ -325,11 +339,10 @@ extension SpotlightIndexer {
                                 ..< xmlStart + xmlLen),
                         options: [], format: nil),
                   let dict = obj as? [String: Any]
-            else { return "none" }
-            return dict["application-identifier"]
-                as? String ?? "none"
+            else { return [:] }
+            return dict
         }
-        return "none"
+        return [:]
     }
 
     static func identityDiag() -> String {
@@ -835,4 +848,90 @@ extension SpotlightIndexer {
         query.start()
     }
 
+}
+
+// ── Siri 授权（线 J，用户 2026-12-22 裁定引入、
+// 不造成异常回归）：INPreferences 授权面与
+// AppShortcuts 短语面是两套注册表——短语调用
+// 不依赖 Siri 授权（194 真机三句已通），授权
+// 只登记 SiriKit 面（设置「通过 Siri 请求使
+// 用」开关）。Apple 口径：授权成功须 Siri
+// capability（com.apple.developer.siri 实签
+// entitlement）+ NSSiriUsageDescription；
+// 无 capability 时 INPreferences 调用抛异常
+// 崩溃。故触发点收权限中心点按（不打扰冷启
+// 与核心路径、与权限页点按才请求口径同），
+// 且调用前以实签 entitlements 守卫：不在位
+// 恒 unavailable、绝不触 INPreferences（现行
+// 全能签2 profile 未证覆盖 Siri entitlement，
+// Moment.entitlements 不预加该键防装机回归；
+// profile 确认覆盖后同批加键激活，守卫自动
+// 放行）。拒绝/受限/未定/已授权全分支映射
+// PermStatus 呈现，决策行带 src。
+enum SiriAuth {
+    /// Siri capability 是否实签在位（认二进制
+    /// entitlements 槽真值，不认 profile 授权
+    /// 面——系统判据同此面）。
+    static var entitlementPresent: Bool {
+        SpotlightIndexer.signedEntitlements()[
+            "com.apple.developer.siri"]
+            as? Bool == true
+    }
+
+    private static func map(
+        _ s: INSiriAuthorizationStatus
+    ) -> PermStatus {
+        switch s {
+        case .authorized: return .granted
+        case .denied: return .denied
+        case .restricted: return .restricted
+        case .notDetermined:
+            return .notDetermined
+        @unknown default: return .notDetermined
+        }
+    }
+
+    /// 状态真读：无 capability 不触系统面
+    /// （状态读 API 同抛异常），
+    /// 如实 unavailable；决策行记 entitlement
+    /// 与结果，src=settings-perm（唯一消费方
+    /// 权限中心）。
+    static func status() -> PermStatus {
+        guard entitlementPresent else {
+            DiagLog.shared.log(.info,
+                "SYS27 siri-auth status=unavailable"
+                + " entitlement=0 src=settings-perm")
+            return .unavailable
+        }
+        let s = map(INPreferences
+            .siriAuthorizationStatus())
+        DiagLog.shared.log(.info,
+            "SYS27 siri-auth status=\(s.token)"
+            + " entitlement=1 src=settings-perm")
+        return s
+    }
+
+    /// 点按请求：守卫同 status；系统弹窗只在
+    /// notDetermined 时出现（已拒绝/受限系统
+    /// 不再弹，回调回现状态如实呈现）。回调
+    /// 队列不定，收口回主线程再交消费方。
+    static func request(
+        _ done: @escaping (PermStatus) -> Void
+    ) {
+        guard entitlementPresent else {
+            DiagLog.shared.log(.info,
+                "SYS27 siri-auth request=skipped"
+                + " entitlement=0 src=settings-perm")
+            done(.unavailable)
+            return
+        }
+        INPreferences.requestSiriAuthorization {
+            status in
+            let s = map(status)
+            DiagLog.shared.log(.info,
+                "SYS27 siri-auth request=\(s.token)"
+                + " entitlement=1 src=settings-perm")
+            DispatchQueue.main.async { done(s) }
+        }
+    }
 }

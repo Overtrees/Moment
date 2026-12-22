@@ -401,7 +401,7 @@ if census @f "$SH" 'NSCalendars' "=$ha_nskey" 'NSReminders' "=$ha_nskey" 'NSBonj
 else
   bad "PC44-7 声明增补或探针常量漂移"
 fi
-# PC44-8 文案键锁：perm.* 47 键五包齐全（48→47，2026-12-14 perm.intro 退役清零），且新文件内 Lang.t 引用的每个键五包都在（[9]
+# PC44-8 文案键锁：perm.* 49 键五包齐全（48→47，2026-12-14 perm.intro 退役清零；47→49，线 J Siri 行 item/note 两键），且新文件内 Lang.t 引用的每个键五包都在（[9]
 # 的引用键检查只扫 MomentApp.swift，此处补扫新文件；动态拼键 perm.item_/note_/status_ 以
 if python3 - "$LANGDIR" "$PERMF" MomentSettings.swift <<'PYEOF'
 import json, re, sys
@@ -429,9 +429,23 @@ used = set(re.findall(r'Lang\.t\(\s*"([^"]+)"', src))
 sys.exit(0 if all(k in packs[0] for k in used) else 1)
 PYEOF
 then
-  ok "PC44-8 perm.* 47 键五包齐 + 新文件引用键齐全"
+  ok "PC44-8 perm.* 49 键五包齐 + 新文件引用键齐全"
 else
   bad "PC44-8 perm.* 键缺失或引用键无包"
+fi
+# PC44-9 Siri 授权守卫锁（线 J）：INPreferences 只在 SiriAuth 单点（MomentSpotlightScene，
+# 请求/状态读各恰 1），调用前实签 entitlement 守卫（com.apple.developer.siri 读面在位）、
+# 决策行 src=settings-perm；负对照：Moment.entitlements 不预加 Siri 键（profile 未证覆盖
+# 前预加即装机回归面，B34-4 同锁）、权限文件不直触 INPreferences（冷启/进页不自动索取，
+# 只点按经 SiriAuth.request）；NSSiriUsageDescription 声明在 plist 构造段（B34-1/3 同锁）。
+if census @f MomentSpotlightScene.swift 'requestSiriAuthorization' =1 'siriAuthorizationStatus' =1 \
+   'com.apple.developer.siri' P 'siri-auth' P 'src=settings-perm' P \
+   @f "$PERMF" 'INPreferences' =0 'SiriAuth.request' =1 'SiriAuth.status()' =1 \
+   @f Moment.entitlements 'com.apple.developer.siri' =0 \
+   @f "$SH" 'NSSiriUsageDescription' P; then
+  ok "PC44-9 Siri 授权守卫单点（实签 entitlement 门 + 点按触发 + 声明在位）"
+else
+  bad "PC44-9 Siri 授权守卫漂移"
 fi
 
 echo "[45] 深色模式颜色单源（fix_dark_mode_full.md：正文显式前景/令牌归令/裸色字面普查）"

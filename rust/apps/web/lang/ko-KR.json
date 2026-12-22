@@ -609,6 +609,8 @@
   "perm.note_reminders": "아직 사용하는 기능이 없습니다",
   "perm.item_live_activities": "실시간 현황",
   "perm.note_live_activities": "브리지 장기 작업과 시나리오 실행이 사용 중",
+  "perm.item_siri": "Siri",
+  "perm.note_siri": "Siri로 메모를 만들고 여는 시스템 권한; 서명에 Siri 기능이 없으면 사용 불가, 구문 호출은 영향 없음",
   "perm.item_background": "백그라운드 작업",
   "perm.note_background": "시스템이 예약 중: 핫픽스 가져오기와 첨부 스냅샷 정리",
   "perm.item_push_env": "원격 푸시",

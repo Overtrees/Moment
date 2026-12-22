@@ -178,7 +178,7 @@ xcrun swiftc \
   -framework Vision -framework CoreFoundation -framework Security \
   -framework AVKit -framework PhotosUI -framework ImageIO \
   -framework UniformTypeIdentifiers -framework UserNotifications \
-  -framework ActivityKit -framework WidgetKit -framework AppIntents -framework CoreSpotlight -Xlinker -weak_framework -Xlinker FoundationModels \
+  -framework ActivityKit -framework WidgetKit -framework AppIntents -framework CoreSpotlight -framework Intents -Xlinker -weak_framework -Xlinker FoundationModels \
   -lc++ -liconv \
   -o "$APP/Moment"
 echo "PHASE swift elapsed=$((SECONDS-T_SWIFT))s"

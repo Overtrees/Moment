@@ -37,17 +37,15 @@ import ActivityKit
 enum PermKind: String, CaseIterable {
     case notifications, location, camera, photoRead,
          photoAdd, microphone, faceID, localNetwork,
-         calendar, reminders, liveActivities
+         calendar, reminders, liveActivities, siri
     case background, pushEnv
 
     static let grantKinds: [PermKind] = [
         .notifications, .location, .camera, .photoRead,
         .photoAdd, .microphone, .faceID, .localNetwork,
-        .calendar, .reminders, .liveActivities,
+        .calendar, .reminders, .liveActivities, .siri,
     ]
-    static let declaredKinds: [PermKind] = [
-        .background, .pushEnv,
-    ]
+    static let declaredKinds: [PermKind] = [.background, .pushEnv]
 
     /// Diag 打点 token（不本地化，与 SET 域口径同）。
     var token: String {
@@ -63,6 +61,7 @@ enum PermKind: String, CaseIterable {
         case .calendar: return "calendar"
         case .reminders: return "reminders"
         case .liveActivities: return "live_activities"
+        case .siri: return "siri"
         case .background: return "background"
         case .pushEnv: return "push_env"
         }
@@ -88,6 +87,7 @@ enum PermKind: String, CaseIterable {
         case .calendar: return Icons.calendar
         case .reminders: return Icons.checklist
         case .liveActivities: return Icons.timer
+        case .siri: return Icons.waveform
         case .background: return Icons.arrowTriangle2Circlepath
         case .pushEnv: return Icons.paperplane
         }
@@ -96,12 +96,8 @@ enum PermKind: String, CaseIterable {
     /// 请求钮可见性（状态相关部分在 PermCenter 侧
     /// 的当前状态上判）：本类是否具备请求面。
     var hasRequestSurface: Bool {
-        switch self {
-        case .background, .pushEnv, .liveActivities:
-            return false
-        default:
-            return true
-        }
+        self != .background && self != .pushEnv
+            && self != .liveActivities
     }
 
     /// 行注是否为「暂无功能使用」类（与五语
@@ -281,6 +277,7 @@ final class PermCenter: NSObject, ObservableObject,
                     for: .reminder)), log: logResult)
         case .liveActivities:
             apply(kind, liveStatus(), log: logResult)
+        case .siri: apply(kind, SiriAuth.status(), log: logResult)
         case .background, .pushEnv:
             apply(kind, .declared, log: logResult)
         }
@@ -304,8 +301,7 @@ final class PermCenter: NSObject, ObservableObject,
         let ctx = LAContext()
         var err: NSError?
         let ok = ctx.canEvaluatePolicy(
-            .deviceOwnerAuthenticationWithBiometrics,
-            error: &err)
+            .deviceOwnerAuthenticationWithBiometrics, error: &err)
         return ok ? .available : .unavailable
     }
 
@@ -314,8 +310,7 @@ final class PermCenter: NSObject, ObservableObject,
         // 17.0（2026-11-30 裁定）恒真退役；canImport
         // 为 SDK 编译面判据、保留。
         #if canImport(ActivityKit)
-        return ActivityAuthorizationInfo()
-            .areActivitiesEnabled
+        return ActivityAuthorizationInfo().areActivitiesEnabled
             ? .enabled : .disabled
         #endif
         return .unavailable
@@ -446,6 +441,11 @@ final class PermCenter: NSObject, ObservableObject,
             eventStore.requestFullAccessToReminders {
                 [weak self] _, _ in
                 self?.finishRequest(kind)
+            }
+        case .siri:
+            // Siri 授权（线 J）：点按才请求，守卫/全分支 SiriAuth 单点。
+            SiriAuth.request { [weak self] s in
+                self?.apply(.siri, s, log: true)
             }
         case .liveActivities, .background, .pushEnv:
             break
@@ -636,9 +636,7 @@ struct PermissionsView: View {
     // 语义字体喂点（fix_dynamic_type_follow 沿革：
     // relativeTo = 被替样式本身，现为派生 style；
     // 派生与 UIFontMetrics 同表）。
-    private var f12: CGFloat {
-        FontFactory.scaledSize(12, style: .caption1)
-    }
+    private var f12: CGFloat { FontFactory.scaledSize(12, style: .caption1) }
     private var f16: CGFloat {
         FontFactory.scaledSize(16, style: .callout)
     }
@@ -751,6 +749,7 @@ struct PermissionsView: View {
                         center.statuses[.pushEnv]?
                             .token ?? "unknown"
                     },
+                    "siri": { center.statuses[.siri]?.token ?? "unknown" },
                 ])
         })
         .onAppear {

@@ -1756,19 +1756,20 @@ LIVEATTR=MomentLiveOpsAttributes.swift
 LIVEWIDGET=MomentLiveOpsWidget.swift
 ENT=Moment.entitlements
 WENT=MomentLiveOpsWidget.entitlements
-# B34-1 用途声明拉满：主 plist 七键在位（定位沿用+ 六项惰性就绪），缺串即 API 调用硬崩溃面。
+# B34-1 用途声明拉满：主 plist 八键在位（定位沿用+ 七项惰性就绪，线 J 增 Siri），缺串即 API 调用硬崩溃面。
 miss=0
 for k in NSLocationWhenInUseUsageDescription \
   NSCameraUsageDescription \
   NSPhotoLibraryUsageDescription \
   NSPhotoLibraryAddUsageDescription \
   NSMicrophoneUsageDescription \
+  NSSiriUsageDescription \
   NSFaceIDUsageDescription \
   NSLocalNetworkUsageDescription; do
   has "$k" "$SH" || miss=1
 done
 if [ "$miss" = 0 ]; then
-  ok "B34-1 用途声明七键在位（build-app2.sh plist）"
+  ok "B34-1 用途声明八键在位（build-app2.sh plist）"
 else
   bad "B34-1 用途声明缺键"
 fi
@@ -1794,7 +1795,7 @@ import importlib.util, sys
 spec = importlib.util.spec_from_file_location("g", sys.argv[1])
 g = importlib.util.module_from_spec(spec); spec.loader.exec_module(g)
 assert set(g.LOCALES) == {"zh-Hans","zh-Hant","en","ja","ko"}
-assert set(g.KEYS) == {"CFBundleDisplayName","NSLocationWhenInUseUsageDescription","NSCameraUsageDescription","NSPhotoLibraryUsageDescription","NSPhotoLibraryAddUsageDescription","NSMicrophoneUsageDescription","NSFaceIDUsageDescription","NSLocalNetworkUsageDescription","NSCalendarsUsageDescription","NSCalendarsFullAccessUsageDescription","NSRemindersUsageDescription","NSRemindersFullAccessUsageDescription"}
+assert set(g.KEYS) == {"CFBundleDisplayName","NSLocationWhenInUseUsageDescription","NSCameraUsageDescription","NSPhotoLibraryUsageDescription","NSPhotoLibraryAddUsageDescription","NSMicrophoneUsageDescription","NSSiriUsageDescription","NSFaceIDUsageDescription","NSLocalNetworkUsageDescription","NSCalendarsUsageDescription","NSCalendarsFullAccessUsageDescription","NSRemindersUsageDescription","NSRemindersFullAccessUsageDescription"}
 assert all(len(v) == len(g.KEYS) for v in g.LOCALES.values())
 assert not any('\u4e00' <= c <= '\u9fff'
                for v in g.LOCALES["en"] for c in v)

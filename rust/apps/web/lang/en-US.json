@@ -609,6 +609,8 @@
   "perm.note_reminders": "No feature uses it yet",
   "perm.item_live_activities": "Live Activities",
   "perm.note_live_activities": "In use by bridge long operations and scenario runs",
+  "perm.item_siri": "Siri",
+  "perm.note_siri": "System authorization for creating/opening notes with Siri; unavailable when the signing lacks the Siri capability, phrases unaffected",
   "perm.item_background": "Background tasks",
   "perm.note_background": "System-scheduled: hot-fix fetch and attachment snapshot cleanup",
   "perm.item_push_env": "Remote push",

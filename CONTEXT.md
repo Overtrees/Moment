@@ -89,8 +89,8 @@ iOS 第三、四章）；入口：构建
 
 已裁定执行中：
 
-- [2026-12-22] Siri 授权：用户 11:09 裁定按推荐执行、11:10 更正为引入 `INPreferences.requestSiriAuthorization`，J 线执行中（账见 `docs/reports/v1.4.md` 线 A 节）。
-- [2026-12-22] CSIndexExtension 重索引扩展：用户 11:09 裁定按推荐执行、11:10 更正为立项引入，J 线执行中（账见 `docs/reports/v1.4.md` 线 A 节）。
+- [2026-12-22] Siri 授权：用户 11:10 裁定引入，J 线已落码——权限中心 Siri 行点按触发 `INPreferences.requestSiriAuthorization`，实签 `com.apple.developer.siri` entitlement 守卫（不在位恒不可用不触系统面，现行全能签2 profile 未证覆盖、不预加键防装机回归；profile 确认覆盖后同批加 `Moment.entitlements` 激活），账见 `docs/reports/v1.4.md` 线 J 节。
+- [2026-12-22] CSIndexExtension 重索引扩展：用户 11:10 裁定立项，J 线核查结论为现行签名 profile 不覆盖扩展 id（显式 App ID + appex 捆绑不可装二分实证同 WidgetKit），不硬上不捆绑；app 内 delegate 重索引/水合回供已在位，profile 覆盖扩展 id 后再立项，账见 `docs/reports/v1.4.md` 线 J 节。
 - [2026-12-22] iOS 网格折叠对齐 Web 不折叠：用户 11:09 裁定按推荐执行，I 线落码中（账见 `docs/reports/v1.4.md` 线 D 节）。
 
 ## 红线与文档索引（单点维护）
