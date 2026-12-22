@@ -186,12 +186,18 @@
   const IOS_ACCESSORY_RESERVE = 56;
   function accessoryReserve(kbRaw) {
     if (kbRaw < 120) return 0;
+    // 附件栏全 iOS 版本都在（26+ 改悬浮胶囊、旧版附着
+    // 栏同样覆盖 vv 带底）；UA 版本口径与真机不符实证
+    // （21_36 日志 acc=0 全程）——不认版本门，只认
+    // iOS 设备面（UA/平台/触摸 Mac），预留恒生效，
+    // 多留边距不遮挡（fix_web_accessory_caret_band）。
     const ua = navigator.userAgent || '';
+    const plat = navigator.platform || '';
     const isIos = /iPhone|iPad|iPod/.test(ua)
-      || (/Macintosh/.test(ua) && (navigator.maxTouchPoints || 0) > 1);
+      || /iPhone|iPad|iPod/.test(plat)
+      || (/Macintosh|MacIntel/.test(ua + plat)
+        && (navigator.maxTouchPoints || 0) > 1);
     if (!isIos) return 0;
-    const m = /CPU (?:iPhone )?OS (\d+)[_.]/.exec(ua);
-    if (m && parseInt(m[1], 10) < 26) return 0;
     return IOS_ACCESSORY_RESERVE;
   }
   let vvBase = { w: 0, bottom: 0 };
@@ -321,9 +327,25 @@
         return;
       }
     }
-    const block = anchorEl.closest('[data-bid]') || anchorEl;
+    // 光标行差值滚动（非块对齐）：长块内光标行在带外时
+    // scrollIntoView nearest 只对齐块缘、行仍被附件栏
+    // 盖；按光标矩形与 vv 带（含附件栏预留）差值滚
+    // 最近滚动器（独立栏/窗口），一次到位不复检。
+    let delta = 0;
+    if (rect.bottom > band.bottom - 12) delta = rect.bottom - (band.bottom - 12);
+    else if (rect.top < band.top + 8) delta = rect.top - (band.top + 8);
+    if (!delta) return;
+    delta = delta > 0 ? Math.ceil(delta) : Math.floor(delta);
+    let scroller = null;
+    for (let n = anchorEl.parentElement; n && n !== root; n = n.parentElement) {
+      const oy = getComputedStyle(n).overflowY;
+      if ((oy === 'auto' || oy === 'scroll') && n.scrollHeight > n.clientHeight) {
+        scroller = n; break;
+      }
+    }
     window.__mnProgScroll = { y: window.scrollY || 0, until: Date.now() + 600 };
-    block.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    if (scroller) scroller.scrollBy({ top: delta, behavior: 'instant' });
+    else window.scrollBy({ top: delta, behavior: 'instant' });
     const after = caretFocusRect();
     mnNote('caret visible scroll why=' + why + ' native=1'
       + ' caretBottom=' + Math.round(rect.bottom)

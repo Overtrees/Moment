@@ -451,10 +451,10 @@ if (!arg) {
   const iosOld = await accSegment(
     'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
     'ios18-attached-bar');
-  check('ios<26: attached bar already in vv, no reserve',
-    iosOld.up.kbVar === `${VIEW.height - KB_H}px`
-      && iosOld.up.over !== null && iosOld.up.over <= -CARET_MARGIN
-      && iosOld.up.over > -ACC, iosOld.up);
+  check('ios any version: accessory reserve always (UA version gate removed)',
+    iosOld.up.kbVar === `${VIEW.height - KB_H + ACC}px`
+      && iosOld.up.over !== null && iosOld.up.over <= -(ACC + CARET_MARGIN)
+      && iosOld.up.accNotes.some((n) => n.includes('acc=' + ACC)), iosOld.up);
 } else {
   let base = arg, server = null;
   if (!arg.startsWith('http')) ({ server, base } = await serveDist({ dist: path.resolve(arg) }));

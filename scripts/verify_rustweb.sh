@@ -7466,7 +7466,9 @@ if not (web.parent.parent.parent / "tests/probe_keyboard_caret_visibility.mjs").
 # resize/几何永不滚页、收键盘永不拽回；仅落焦/光标位移/
 # 键盘升起落定单次 scrollIntoView nearest；旧仲裁/geom/
 # 复检轨零残留。
-for needle in ("scrollIntoView({ block: 'nearest', behavior: 'instant' })",
+for needle in ("scroller.scrollBy({ top: delta, behavior: 'instant' })",
+               "window.scrollBy({ top: delta, behavior: 'instant' })",
+               "function accessoryReserve(kbRaw)",
                "ensureCaretVisible('kb-settle', false)", "onViewportResize",
                "reason=fixed-caret", "endSelPtrSession",
                "caret drag session end reason="):
@@ -7768,9 +7770,8 @@ core = (web / "src/editor/js/core.js").read_text(encoding="utf-8")
 ops = (web / "src/editor/ops.rs").read_text(encoding="utf-8")
 for needle in ("function navTargets(", "function landPreview(",
                "caret nav preview land", "mdPreviewSrcOffset(t.el, gx, y)",
-               # 原生滚动重构（0fa0fa53）删 reveal 判界栏求交，
-               # 光标可见改 scrollIntoView nearest 单次对齐
-               "block.scrollIntoView({ block: 'nearest', behavior: 'instant' });"):
+               # 光标行差值滚动单次对齐（附件栏带含预留）
+               "rect.bottom - (band.bottom - 12)"):
     if needle not in core:
         fail.append("core 缺 " + needle)
 for needle in ("终点段首归一", "end_start_bid", "endnorm="):
