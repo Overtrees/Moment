@@ -694,6 +694,12 @@
     const units = allUnits();
     const entries = docEntries();
     if (!units.length || !entries.length) return false;
+    // 聚焦首个文本宿主再架选区：失焦选区在部分引擎
+    // 呈灰/不绘蓝（云端实跑编辑块 Ctrl+A 无高亮），
+    // 活动选区恒蓝绘；聚焦不滚动（focusHost 单点）。
+    const firstText = entries.find((e) => e.kind === 'text');
+    if (firstText) focusHost(firstText.el);
+    else if (el) focusHost(el);
     const r = document.createRange();
     r.setStartBefore(units[0]);
     r.setEndAfter(units[units.length - 1]);

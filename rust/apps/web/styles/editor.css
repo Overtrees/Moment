@@ -638,6 +638,10 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
     .editor-body.mn-doc-selected .md-preview, .editor-body.mn-doc-selected .md-preview *,
     .editor-body.mn-doc-selected .md-hit, .editor-body.mn-doc-selected .md-hit *,
     .editor-body.mn-doc-selected [data-wrapbid], .editor-body.mn-doc-selected [data-wrapbid] * { user-select: text; -webkit-user-select: text; }
+    /* 普通文本面同绘：默认 ::selection 在失焦/跨宿主时
+       各引擎呈灰或不绘（云端实跑全选无蓝），全篇选区
+       在场时正文面显式认 accent 绘制单点。 */
+    .editor-body.mn-doc-selected ::selection { background: var(--fill-accent-35); }
     .editor-body.mn-doc-selected .atomic::selection, .editor-body.mn-doc-selected .atomic *::selection,
     .editor-body.mn-doc-selected .md-preview::selection, .editor-body.mn-doc-selected .md-preview *::selection,
     .editor-body.mn-doc-selected .md-hit::selection, .editor-body.mn-doc-selected .md-hit *::selection,

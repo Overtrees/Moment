@@ -38,6 +38,7 @@ const fixtureZip = zipStore([
       { id: 'sa-code1', type: 'codeBlock', children: [{ text: 'const a = 1;\nconst b = 2;' }] },
       para('sa-c2', '代码后段文字'),
     ]),
+    memo('sa-paste', '粘贴富MD', [para('sa-paste1', '')]),
     memo('sa-face', '全选面编辑框', [
       para('sa-f1', '**面编辑首段**文字'),
       { id: 'sa-fcode', type: 'codeBlock', children: [{ text: 'const 面代码 = 1;' }] },
@@ -173,6 +174,17 @@ await openMemo('sa-pure');
     JSON.stringify(hitsA && hitsA.hits));
   ok('A 选区与两栏相交', !!ends && ends.hitsCols.length === 2 && ends.hitsCols.every(Boolean),
     JSON.stringify(ends && ends.hitsCols));
+  const paintA = await page.evaluate(() => {
+    const el = document.querySelector('[data-bid="sa-p1"]');
+    return {
+      bg: el ? getComputedStyle(el, '::selection').backgroundColor : null,
+      active: document.activeElement?.className || '',
+    };
+  });
+  ok('A 普通段 ::selection 蓝绘且宿主聚焦（云端无蓝根治）',
+    !!paintA.bg && paintA.bg !== 'rgba(0, 0, 0, 0)' && paintA.bg !== 'transparent'
+      && paintA.active.includes('run-host'),
+    JSON.stringify(paintA));
   await page.keyboard.press('Control+c');
   await page.waitForTimeout(400);
   const clip = await page.evaluate(() => navigator.clipboard.readText()).catch(() => '');
@@ -343,6 +355,38 @@ await openMemo('sa-face');
   ok('G 面编辑框内单次 Ctrl+A 全篇且关框',
     panelGone && !!hits && hits.hits['sa-f1'] && hits.hits['sa-fcode'] && hits.hits['sa-f2'],
     JSON.stringify({ panelGone, hits: hits && hits.hits }));
+}
+
+// H：新建篇粘贴富 MD（云端实跑错乱根治）：围栏/表格/
+// 公式/标注多行构造整组落块，字面量不残留、序不移位。
+await openMemo('sa-paste');
+{
+  await setCaret('sa-paste1', 0);
+  const md = '# 粘贴标题\n\n```js\nconst 甲 = 1;\nconst 乙 = 2;\n```\n\n'
+    + '| 表甲 | 表乙 |\n| --- | --- |\n| 一 | 二 |\n\n$$\nx^2\n$$\n\n'
+    + '> [!NOTE]\n> 标注正文\n\n- 列表甲\n- 列表乙\n\n结尾段落。';
+  await page.evaluate(async (t) => { await navigator.clipboard.writeText(t); }, md);
+  await page.keyboard.press('Control+v');
+  await page.waitForTimeout(1200);
+  const body = await page.evaluate(() =>
+    document.querySelector('.editor-body')?.innerText || '');
+  const d = await waitDoc('粘贴富MD', (x) => !!x && x.length >= 8);
+  const texts = (d || []).map((b) => b.text);
+  ok('H 富MD粘贴构造整组（围栏/表格/公式/标注单块源码）',
+    texts.some((t) => t.includes('```js') && t.includes('const 乙'))
+      && texts.some((t) => t.includes('| 表甲') && t.includes('| 一'))
+      && texts.some((t) => t.includes('$$') && t.includes('x^2'))
+      && texts.some((t) => t.includes('[!NOTE]') && t.includes('标注正文')),
+    JSON.stringify(texts));
+  ok('H 富MD粘贴渲染无字面残留且序保真',
+    body.includes('粘贴标题') && body.includes('const 甲') && body.includes('表甲')
+      && body.includes('标注正文') && body.includes('列表甲') && body.includes('结尾段落')
+      && !body.includes('```') && !body.includes('| ---')
+      && body.indexOf('粘贴标题') < body.indexOf('const 甲')
+      && body.indexOf('const 甲') < body.indexOf('表甲')
+      && body.indexOf('表甲') < body.indexOf('标注正文')
+      && body.indexOf('标注正文') < body.indexOf('结尾段落'),
+    JSON.stringify(body.slice(0, 300)));
 }
 
 await ctx.close();

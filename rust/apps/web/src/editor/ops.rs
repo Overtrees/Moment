@@ -1162,16 +1162,18 @@ pub(super) fn op_replace_range(
     // 时与旧逐行行为逐字不变。
     let insert_cols: Vec<Vec<Node>> = match &insert_inlines {
         Some(nodes) => super::clipmat::split_inlines_cols(nodes),
-        None => text
-            .split('\n')
-            .map(|l| {
-                if l.is_empty() {
-                    Vec::new()
-                } else {
-                    vec![text_node(l)]
-                }
-            })
-            .collect(),
+        None => group_md_lines(
+            &text.split('\n').map(|l| l.to_string()).collect::<Vec<_>>(),
+        )
+        .iter()
+        .map(|l| {
+            if l.is_empty() {
+                Vec::new()
+            } else {
+                vec![text_node(l)]
+            }
+        })
+        .collect(),
     };
 
     // K5 分段路径：选区内有原子块存活时按原子边界分段重
@@ -1620,6 +1622,75 @@ pub(super) fn op_paste_card(
     Some(card_id)
 }
 
+/// MD 多行构造分组单点（云端实跑粘贴错乱根治）：逐行
+/// 拆块把围栏/表格/公式/引用标注拆碎——分类器认整块
+/// 源码，碎行各自成段后字面量残留、结构移位。粘贴
+/// 落块前先按构造分组：围栏（```/~~~ 至闭围栏）、
+/// 块级公式（$$ 至 $$）、表格（表头+分隔行起连续 |
+/// 行）、引用/标注（连续 > 行）各成一组源码块，余行
+/// 逐行不变（标题/列表/段落/空行口径不改）。
+pub(super) fn group_md_lines(lines: &[String]) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    let mut i = 0;
+    while i < lines.len() {
+        let t = lines[i].trim_start();
+        let fence = if t.starts_with("```") {
+            Some("```")
+        } else if t.starts_with("~~~") {
+            Some("~~~")
+        } else {
+            None
+        };
+        if let Some(f) = fence {
+            let mut j = i + 1;
+            while j < lines.len() && !lines[j].trim_start().starts_with(f) {
+                j += 1;
+            }
+            let end = if j < lines.len() { j + 1 } else { lines.len() };
+            out.push(lines[i..end].join("\n"));
+            i = end;
+            continue;
+        }
+        if t.trim() == "$$" || (t.starts_with("$$") && !t[2..].contains("$$")) {
+            let mut j = i + 1;
+            while j < lines.len() && !lines[j].contains("$$") {
+                j += 1;
+            }
+            let end = if j < lines.len() { j + 1 } else { lines.len() };
+            out.push(lines[i..end].join("\n"));
+            i = end;
+            continue;
+        }
+        let is_table_row = |l: &str| l.trim_start().starts_with('|');
+        let is_table_sep = |l: &str| {
+            let x = l.trim();
+            x.starts_with('|') && x.contains('-')
+                && x.chars().all(|c| matches!(c, '|' | '-' | ':' | ' '))
+        };
+        if is_table_row(&lines[i]) && i + 1 < lines.len() && is_table_sep(&lines[i + 1]) {
+            let mut j = i + 2;
+            while j < lines.len() && is_table_row(&lines[j]) {
+                j += 1;
+            }
+            out.push(lines[i..j].join("\n"));
+            i = j;
+            continue;
+        }
+        if t.starts_with('>') {
+            let mut j = i + 1;
+            while j < lines.len() && lines[j].trim_start().starts_with('>') {
+                j += 1;
+            }
+            out.push(lines[i..j].join("\n"));
+            i = j;
+            continue;
+        }
+        out.push(lines[i].clone());
+        i += 1;
+    }
+    out
+}
+
 /// 单块光标处的多行纯文本粘贴（桥 pasteText）：首行并入
 /// 当前块保其类型，中间行各成新段，末行带上光标后的原内
 /// 容，当前块 DOM 由 dom_set 回写对齐。与跨块选区替换的
@@ -1645,17 +1716,18 @@ pub(super) fn op_paste_text(
         diag::log("EDIT", &format!("pasteText: block not found {bid}"));
         return;
     };
+    let groups = group_md_lines(lines);
     let before = editor_html_to_inlines(before_html);
     let after = editor_html_to_inlines(after_html);
     let mut first_kids = before;
-    first_kids.push(text_node(&lines[0]));
+    first_kids.push(text_node(&groups[0]));
     let first_html = inlines_to_editor_html_painted(&first_kids);
     let first_len = inlines_len(&first_kids);
     node_at_mut(&mut d, loc).children = Some(first_kids);
 
-    let last_idx = lines.len() - 1;
+    let last_idx = groups.len() - 1;
     let mut new_blocks: Vec<Node> = Vec::new();
-    for (k, line) in lines.iter().enumerate().skip(1) {
+    for (k, line) in groups.iter().enumerate().skip(1) {
         let mut kids = vec![text_node(line)];
         if k == last_idx {
             kids.extend(after.clone());
@@ -1671,7 +1743,7 @@ pub(super) fn op_paste_text(
         .last()
         .and_then(|b| b.id.clone())
         .unwrap_or_default();
-    let last_len = lines[last_idx].encode_utf16().count();
+    let last_len = groups[last_idx].encode_utf16().count();
     match loc {
         Loc::Top(i) => {
             for (k, b) in new_blocks.into_iter().enumerate() {
@@ -1686,7 +1758,11 @@ pub(super) fn op_paste_text(
     }
     doc.set(d);
     dom_set.set(Some((bid.to_string(), first_html, first_len)));
-    focus_req.set(Some((last_id, last_len)));
+    if last_id.is_empty() {
+        focus_req.set(Some((bid.to_string(), first_len)));
+    } else {
+        focus_req.set(Some((last_id, last_len)));
+    }
     diag::log("EDIT", &format!("paste text {} lines into {bid}", lines.len()));
 }
 
