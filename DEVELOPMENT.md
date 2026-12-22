@@ -1,6 +1,6 @@
 # Moment（此刻）开发规范 — Rust 版
 
-本文管红线索引、开发纪律、教训与文档规范，单源分工见 7.9。
+本文管红线索引、开发纪律、教训与文档规范，单源分工见 7.9。适用面【双端】：红线与纪律双端同文生效，单端条目在节内标注（如二·存储后端纪律【Web】、三章 iOS 出包门），标注取值见 `PLATFORM.md` 四；不按端拆分，防红线双轨漂移。
 
 > 文档导航：[总索引](./docs/DOCS.md) · [CONTEXT](./CONTEXT.md) · [ARCHITECTURE](./ARCHITECTURE.md) · [DESIGN](./DESIGN.md) · [CHANGELOG](./CHANGELOG.md)
 

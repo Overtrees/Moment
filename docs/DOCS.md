@@ -10,13 +10,14 @@
 - [`CONTEXT.md`](../CONTEXT.md)【双端】
 - [`docs/WORKFLOW.md`](./WORKFLOW.md)【双端 · iOS 主线】
 - [`DEVELOPMENT.md`](../DEVELOPMENT.md)【双端】
-- [`ARCHITECTURE.md`](../ARCHITECTURE.md)【Web】
+- [`ARCHITECTURE.md`](../ARCHITECTURE.md)【Web 专属】
 - [`DESIGN.md`](../DESIGN.md)【双端 · 同规异法】
 - [`PLATFORM.md`](../PLATFORM.md)【双端治理】
 - [`CHANGELOG.md`](../CHANGELOG.md)【双端】
-- [`TESTING.md`](../TESTING.md)【Web】
+- [`TESTING.md`](../TESTING.md)【Web 专属】
 - [`docs/REGISTRY_CHECKLIST.md`](./REGISTRY_CHECKLIST.md)【双端】
-- [`README.md`](../README.md)【双端】
+- [`README.md`](../README.md)【iOS 专属】
+- [`docs/WEB.md`](./WEB.md)【Web 专属】
 - [`docs/DOCS.md`](./DOCS.md)【双端】
 
 ## 二、按主题查阅
@@ -26,7 +27,7 @@
 - [`docs/user/guide.md`](./user/guide.md) — 使用说明：记笔记与块编辑、卡片与图片、搜索、双栏、单篇导出、设置项与备份迁移入口。
 - [`docs/user/data-safety.md`](./user/data-safety.md) — 数据安全：数据只存本机、无云端同步的现状、ZIP 备份保全与整包替换口径、会丢数据的操作红线。
 - [`docs/user/troubleshooting.md`](./user/troubleshooting.md) — 故障自救：救援层入口与修复启动边界、iOS 闪退处置、找开发者时要带的诊断与信息。
-- [`README.en.md`](../README.en.md) — 英文版 README：与中文版同结构、按现行事实写，中英互链。
+- [`README.en.md`](../README.en.md) — 英文版 README【iOS 专属】：与中文版同结构、按现行事实写，中英互链；Web 版门面见 [`docs/WEB.md`](./WEB.md)【Web 专属】。
 
 ### 阶段回顾
 
@@ -119,5 +120,7 @@ SQLite 接入演进与版本配对见 [`ARCHITECTURE.md`](../ARCHITECTURE.md) �
 - **2026-12-06**：沉淀补齐与 README 修正；零引用过程件删 8 份；八链打包（74 份）；主干合并批（main 为双端真源）；开屏链打包。
 - **2026-12-16**：12 链打包 154 份、删 3 份、合并 1 组；现行层修复 13 份；lessons 46 条并入六章 51–96，红线 R53–R57 入册。
 - **2026-12-20**：六条红线入 `CONTEXT.md` 单一真源、其余纪律按作用分发（线 BB/BC）；reports 684 份按版本合并为 7 份、archive 约 318 份合并为 26 份（线 BD）；散文档 11 份并入真源（线 BF）；13 份现行规范去重、`PUSH.md` 删除（线 BE）；spike 代码退役（线 BH）；现行文档头部精简（线 BI）。
+
+- **2026-12-22**：门面分端——`README.md`/`README.en.md` 统一 iOS 主述，Web 专属面分离至 `docs/WEB.md` 入册；其余混合文档逐份评估后保持双端真源（CONTEXT/DEVELOPMENT/DESIGN/PLATFORM/CHANGELOG/REGISTRY_CHECKLIST 与用户向三份）或标单端专属（ARCHITECTURE/TESTING【Web 专属】），只补标注与指针、不拆双轨。
 
 逐份处置明细见 `docs/archive/docs-governance.md` 与 `docs/reports/v1.4.md`。

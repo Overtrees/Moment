@@ -1,6 +1,6 @@
 # Moment Rust Web 回归测试矩阵
 
-原生桥景见三节。
+适用面【分治 · Web】（Web 专属）：Web 回归矩阵与场景口径；唯一例外为三节「桥景清单与调用法」（原生测试面调用法，分层口径真源在 `DEVELOPMENT.md` 三章、iOS 测试与出包质量门见 [`docs/WORKFLOW.md`](./docs/WORKFLOW.md) 第四章）。
 
 **本文目录**：
 

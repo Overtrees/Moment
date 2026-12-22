@@ -91,6 +91,7 @@ core 常量），两端实现文档只引用、不另存一份数值。
 | 救援与热更新 | 同规异法 | index 内联救援层 + `?rescue=1`（机制见 ARCH 一） | ops.json 运维指令通道 + 安全模式，下次启动生效 | `docs/WORKFLOW.md` 五；`docs/user/troubleshooting.md` |
 | 测试与验证 | 分治 | 本机全链探针 + 生产域端测，Chromium/WebKit 口径分开标注 | 模拟器 Revyl/Actions 景 + smoke_ios 出包冒烟 + 真机终判；收官改动文件真类型检（R23） | `TESTING.md`；`docs/WORKFLOW.md` 四（纪律层「设备匹配」同治，见 `DEVELOPMENT.md` 三） |
 | 部署与发布 | 分治 | Pages API 部署器出归档，verify_live 判 LIVE == ARCHIVE | 本机交叉编译现编 FFI + parity 双门出包，覆盖安装（R46）分发、交付前核包内含所称提交 | `docs/WORKFLOW.md` 三、5.3 |
+| 文档门面 | 分治 | Web 专属面在 `docs/WEB.md`，架构/测试专属文档为 `ARCHITECTURE.md`/`TESTING.md` | iOS 主述在 `README.md`/`README.en.md` | `docs/DOCS.md` 一、二 |
 | 签名与平台能力（推送/实况/iCloud） | 分治 | 无此面 | 正式能力等个人 Developer 账号 | `CONTEXT.md` 当前状态；`docs/WORKFLOW.md` 七 |
 | 行内原子身份与物化 | 同治 | core Node 字段单源（highlight/lang/children 标记），物化逐行判定 | 同一 core 字段与判定口径，面层按端落地 | `DEVELOPMENT.md` 六（物化身份保真）；`docs/archive/retrospect.md` 三 |
 | 附件存储与流式 | 同规异法 | Blob 本体入店/回读/导出分块、存量双读，无上限只受浏览器存储约束 | spool + 增量指纹 + blob 增量写回读，无上限只受本地存储约束 | `ARCHITECTURE.md` 三 |

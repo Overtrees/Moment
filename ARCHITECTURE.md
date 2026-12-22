@@ -13,7 +13,7 @@
 
 
 
-工程规矩见 [`DEVELOPMENT.md`](./DEVELOPMENT.md)，UI 口径见 [`DESIGN.md`](./DESIGN.md)。运行单元与存储落点以 Web 为主体，文档模型与迁移属共用 core；原生宿主与 FFI 流程面见 [`docs/WORKFLOW.md`](./docs/WORKFLOW.md) 三章。
+工程规矩见 [`DEVELOPMENT.md`](./DEVELOPMENT.md)，UI 口径见 [`DESIGN.md`](./DESIGN.md)。适用面【分治 · Web】（Web 专属）：运行单元与存储落点以 Web 为主体，文档模型与迁移属共用 core（双端同治、此处只记 Web 消费面）；原生宿主与 FFI 流程面见 [`docs/WORKFLOW.md`](./docs/WORKFLOW.md) 三章，Web 门面见 [`docs/WEB.md`](./docs/WEB.md)。
 
 ## 一、总体架构
 

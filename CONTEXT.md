@@ -98,4 +98,4 @@ iOS 第三、四章）；入口：构建
 
 - 纪律真源分工总索引：[`DEVELOPMENT.md`](./DEVELOPMENT.md)
   「〇、红线总册」（单源规范见其 7.9）。
-- 全仓文档索引与分层：[`docs/DOCS.md`](./docs/DOCS.md)。
+- 全仓文档索引与分层：[`docs/DOCS.md`](./docs/DOCS.md)；门面分端：`README.md` 为 iOS 主述，Web 专属面见 [`docs/WEB.md`](./docs/WEB.md)。本文与红线为双端单一真源，不按端拆分。
