@@ -631,6 +631,17 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
     .editor-body [data-type="todo"] .todo-checkbox:checked::after { content: ""; grid-area: 1 / 1; justify-self: center; align-self: center; width: 5px; height: 9px; margin-top: -2px; border: solid var(--md-checkbox-check); border-width: 0 2px 2px 0; transform: rotate(45deg); }
     .editor-body [data-type="todo"] .todo-checkbox:focus-visible { outline: 3px solid var(--md-focus-ring); outline-offset: 1px; }
     .editor-body .atomic { box-sizing: border-box; min-width: 0; max-width: 100%; user-select: none; -webkit-user-select: none; cursor: default; }
+    /* 跨块/全篇选区绘制面（selection.js syncDocSelPaint）：
+       常态 none 防抢选，选区在场放开 text 使原子/预览块
+       逐块绘高亮（Range 相交不等于绘制，生产端测实证）。 */
+    .editor-body.mn-doc-selected .atomic, .editor-body.mn-doc-selected .atomic *,
+    .editor-body.mn-doc-selected .md-preview, .editor-body.mn-doc-selected .md-preview *,
+    .editor-body.mn-doc-selected .md-hit, .editor-body.mn-doc-selected .md-hit *,
+    .editor-body.mn-doc-selected [data-wrapbid], .editor-body.mn-doc-selected [data-wrapbid] * { user-select: text; -webkit-user-select: text; }
+    .editor-body.mn-doc-selected .atomic::selection, .editor-body.mn-doc-selected .atomic *::selection,
+    .editor-body.mn-doc-selected .md-preview::selection, .editor-body.mn-doc-selected .md-preview *::selection,
+    .editor-body.mn-doc-selected .md-hit::selection, .editor-body.mn-doc-selected .md-hit *::selection,
+    .editor-body.mn-doc-selected [data-wrapbid]::selection, .editor-body.mn-doc-selected [data-wrapbid] *::selection { background: var(--fill-accent-35); }
     .editor-body .atomic.attachment { margin: 8px 0; border-radius: var(--radius-32); corner-shape: round; overflow: hidden; }
     /* 媒体原子块卡缘侧边距归零（用户 2026-11-28 改判）：与图文/链接/附件卡
        同口径贴卡内缘全宽；原 36px 缩进（原版度量）退役，瓦间缝走单一

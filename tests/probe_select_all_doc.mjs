@@ -267,6 +267,24 @@ await openMemo('sa-mixed');
   ok('F 普通段起手 Ctrl+A 逐块全覆盖',
     !!hits && allIds.every((id) => hits.hits[id]),
     JSON.stringify(hits && hits.hits));
+  // 绘制面断言（生产分叉根治）：Range 相交不等于高亮绘制，
+  // 原子/预览块常态 user-select:none 时浏览器不绘。选区在
+  // 场须放开 text，收起后恢复 none（负对照）。
+  const paint = await page.evaluate(() => {
+    const us = (sel) => {
+      const e = document.querySelector(sel);
+      return e ? getComputedStyle(e).userSelect : null;
+    };
+    return {
+      cls: document.querySelector('.editor-body')?.classList.contains('mn-doc-selected'),
+      table: us('[data-bids="sa-x-table"]'),
+      formula: us('[data-bids="sa-x-formula"]'),
+      img: us('[data-wrapbid="sa-x-img"]'),
+    };
+  });
+  ok('F 全选绘制面放开（原子/预览 user-select=text）',
+    paint.cls && paint.table === 'text' && paint.formula === 'text' && paint.img === 'text',
+    JSON.stringify(paint));
   await page.keyboard.press('Control+c');
   await page.waitForTimeout(400);
   let clip = await page.evaluate(() => navigator.clipboard.readText()).catch(() => '');
@@ -312,6 +330,10 @@ await openMemo('sa-mixed');
     !!d && d.some((b) => b.type === 'image')
       && d.every((b) => b.type === 'image' || b.text === ''),
     JSON.stringify(d));
+  await page.waitForTimeout(300);
+  const paintOff = await page.evaluate(() =>
+    document.querySelector('.editor-body')?.classList.contains('mn-doc-selected'));
+  ok('F 负对照：选区收起后绘制面恢复常态', paintOff === false, String(paintOff));
 }
 
 await ctx.close();

@@ -672,6 +672,21 @@
       || ord[1].off >= blockText(el).replace(/\u200b/g, '').length;
     return startOk && endOk;
   }
+  // 选区绘制面同步（生产端测 2026-12-22 分叉定因）：
+  // .atomic/.md-preview 常态 user-select:none 防点按/拖拽
+  // 抢选，全篇 Range 虽逐块相交（探针 intersects 全过）
+  // 浏览器却不给 none 面绘高亮——真路径只见段落高亮。
+  // 跨块选区（nativeSpan/全选形）在场时给 editor-body
+  // 加 mn-doc-selected 放开绘制，选区收起/回块内即撤，
+  // 常态点按语义不变。
+  function syncDocSelPaint() {
+    const body = root.querySelector('.editor-body');
+    if (!body) return;
+    const sel = window.getSelection();
+    const on = !!sel && !!sel.rangeCount && !sel.isCollapsed
+      && (rangeBeyondDoc('start') || rangeBeyondDoc('end') || !!nativeSpan());
+    body.classList.toggle('mn-doc-selected', on);
+  }
   function selectAllDoc(el) {
     if (el && isSrcBlock(el) && !selectionCoversEl(el)) return false;
     const units = allUnits();
@@ -683,6 +698,7 @@
     const sel = window.getSelection();
     sel.removeAllRanges();
     sel.addRange(r);
+    syncDocSelPaint();
     const texts = entries.filter((e) => e.kind !== 'atomic');
     const a = texts.length ? texts[0].bids[0] : entries[0].bids[0];
     const f = texts.length
@@ -929,6 +945,7 @@
   // 所在段），不改选区本体。
   let caretBid = null;
   onGlobal(document, 'selectionchange', () => {
+    syncDocSelPaint();
     if (composing) return;
     // 锚规范化（线 C）：点按/原生删除/方向键产出的边界/
     // 锚后折叠选区即时回文本锚，不等首字输入才纠。

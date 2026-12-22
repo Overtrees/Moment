@@ -1749,6 +1749,18 @@ pub fn holder_heartbeat_stale(hb_ts_ms: Option<i64>, now_ms: i64) -> bool {
     }
 }
 
+/// 存量残留自愈探活判据（纯函数）：心跳过期即持有者
+/// 已死/冻结（旧浏览器未释放锁的存量残留），不论本标
+/// 签 Web Lock 排队与否都探活一次——旧口径过期只记
+/// Diag 不接消费方、排队面永不探活，残留只能干等。
+/// 有应答 = 持有者真在位进只读；无应答 = 清过期心跳
+/// 键并以全新 Worker 继续接管重试（句柄真释放即自愈，
+/// 不冒充真值降级）。无心跳不触发（负对照同上）。
+#[cfg_attr(not(feature = "sqlite-backend"), allow(dead_code))]
+pub fn holder_stale_probe(hb_stale: bool, probed: bool) -> bool {
+    hb_stale && !probed
+}
+
 /// 桥层 Failed 再探决策（纯函数，可单测）：首次失败
 /// 先以全新 Worker 再探一次（部署切换期资产不一致、
 /// spawn 瞬时失败等只坏一次的形态），连续两次失败才
@@ -1993,6 +2005,11 @@ mod tests {
         assert!(holder_heartbeat_stale(Some(0), 120_001));
         // 负对照：无心跳不判过期（旧版持有者证据不足）。
         assert!(!holder_heartbeat_stale(None, 9_999_999));
+        // 过期即探活一次（排队面同触发），已探不重复；
+        // 未过期不探（负对照）。
+        assert!(holder_stale_probe(true, false));
+        assert!(!holder_stale_probe(true, true));
+        assert!(!holder_stale_probe(false, false));
     }
 
     #[test]
@@ -3041,15 +3058,29 @@ mod sqlite {
                     // 重试（在途不变量由 reset_bridge 的机
                     // 制守恒，见其注）。
                     reset_bridge();
+                    // 心跳每轮复读：等待中跨过 120s 过期阈
+                    // 即触发存量残留探活（首轮 announced 时
+                    // 的一次性读数不作全程判据）。
+                    let hb_now = read_holder_heartbeat(&pool);
+                    let hb_stale_now = holder_heartbeat_stale(
+                        hb_now,
+                        js_sys::Date::now() as i64,
+                    );
                     if occupied_contradiction_probe(
                         claim == crate::tab_lock::Claim::Held,
                         retries,
                         contradiction_probed,
-                    ) {
+                    ) || holder_stale_probe(hb_stale_now, contradiction_probed)
+                    {
                         contradiction_probed = true;
                         crate::diag::log_warn(
                             "SQLITE",
-                            "occupied but web lock held (no current holder); probing holder snapshot src=persist",
+                            &format!(
+                                "occupied but web lock held (no current holder); occupied probe: claim={claim:?} holder_hb={} hb_stale={} probing holder snapshot src=persist",
+                                hb_now.map(|v| v.to_string())
+                                    .unwrap_or_else(|| "none".to_string()),
+                                hb_stale_now as u8
+                            ),
                         );
                         let snap = crate::occupied_snapshot::request_with_timeout(
                             &pool, 3_000,
@@ -3062,9 +3093,20 @@ mod sqlite {
                             );
                             return WaitOutcome::ReadonlyOpen;
                         }
+                        if hb_stale_now {
+                            // 过期心跳键清掉：残留标记不跨
+                            // 会话误导后续判读；接管重试以
+                            // 全新 Worker 继续，句柄释放即
+                            // 自愈进可编辑。
+                            if let Some(ls) = web_sys::window()
+                                .and_then(|w| w.local_storage().ok().flatten())
+                            {
+                                let _ = ls.remove_item(&holder_hb_key(&pool));
+                            }
+                        }
                         crate::diag::log_warn(
                             "SQLITE",
-                            "contradiction probe: no holder response, false-occupied suspected (stale handle or engine refusal); exits shown immediately src=persist",
+                            "contradiction probe: no holder response, false-occupied suspected (stale handle or engine refusal); exits shown immediately; stale heartbeat cleared, takeover retry continues src=persist",
                         );
                     }
                     // 只读打开请求可能在尝试在途时到达：
