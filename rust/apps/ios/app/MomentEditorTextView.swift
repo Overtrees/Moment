@@ -82,8 +82,6 @@ final class EditorTextView: UITextView {
 
     private var lastTapAt: CFAbsoluteTime = 0
     private var lastTapPoint: CGPoint = .zero
-    private lazy var editMenuInteraction =
-        UIEditMenuInteraction(delegate: self)
 
     @objc private func handleEditTap(
         _ g: UITapGestureRecognizer) {
@@ -478,17 +476,11 @@ final class EditorTextView: UITextView {
 
     /// 段末/空段双击显式呈现编辑菜单。
     private func presentCaretEditMenu() {
-        if editMenuInteraction.view == nil {
-            addInteraction(editMenuInteraction)
-        }
         let caret = caretRect(
             for: selectedTextRange?.start
                 ?? beginningOfDocument)
-        let cfg = UIEditMenuConfiguration(
-            identifier: "caret-double-tap",
-            sourcePoint: CGPoint(
-                x: caret.midX, y: caret.minY))
-        editMenuInteraction.presentEditMenu(with: cfg)
+        UIMenuController.shared.showMenu(
+            from: self, rect: caret)
         DiagLog.shared.log(.info,
             "EDIT menu present caret "
             + "src=editor-text")
@@ -970,14 +962,4 @@ final class EditorTextView: UITextView {
         super.pressesCancelled(presses, with: event)
     }
 
-}
-extension EditorTextView: UIEditMenuInteractionDelegate {
-    func editMenuInteraction(
-        _ interaction: UIEditMenuInteraction,
-        menuFor configuration: UIEditMenuConfiguration,
-        suggestedActions: [UIMenuElement]
-    ) -> UIMenu? {
-        suggestedActions.isEmpty ? nil
-            : UIMenu(children: suggestedActions)
-    }
 }
