@@ -1,11 +1,14 @@
 // 探针：Ctrl/Cmd+A 全选全篇（fix_web_select_all_doc，
-// 用户 2026-12-22 点名双列全选只覆盖左栏、复制丢右栏）。
+// 用户 2026-12-22 点名双列全选只覆盖左栏、复制丢右栏；
+// 线 M 同日生产端测续报混合块篇仍只选局部）。
 // 判据锁行为（真键盘路径）：宽屏双列下左栏/右栏起手
-// Ctrl+A 端点恒首/末可编辑块、选区与两栏相交、Ctrl+C
-// 剪贴板含两栏全文；原子隔开的混排篇全选跨原子、删除
-// 原子存活；代码块内全选限本块（负对照，源码态放行
-// 原生）。拖选/Shift 扩展的游程作用域由 probe_slash_
-// anchor K5a 守、本探针不重复。
+// Ctrl+A 选区覆盖全篇、与两栏相交、Ctrl+C 剪贴板含
+// 两栏全文；混合块篇（表格/公式预览首块、代码、列表
+// 组预览、真列表、分隔预览、图片原子）普通段/预览面
+// 起手一次全篇、复制逐块完整、删除文本清空且原子存
+// 活；源码态块（代码/mdsrc）渐进语义：首按全选限本
+// 块、再按扩全篇（明示口径）。拖选/Shift 扩展的游程
+// 作用域由 probe_slash_anchor K5a 守、本探针不重复。
 // 用法：node tests/probe_select_all_doc.mjs [baseURL]
 import { L, baseArg, makeChecker, launchBrowser, waitSplash, zipStore } from './lib/harness.mjs';
 import { enableTruth, readTruth } from './lib/truth.mjs';
@@ -34,6 +37,21 @@ const fixtureZip = zipStore([
       para('sa-c1', '代码前段文字'),
       { id: 'sa-code1', type: 'codeBlock', children: [{ text: 'const a = 1;\nconst b = 2;' }] },
       para('sa-c2', '代码后段文字'),
+    ]),
+    memo('sa-mixed', '全选混合块', [
+      para('sa-x-table', '| 混合表头甲 | 混合表头乙 |\n| --- | --- |\n| 混合表格甲 | 混合表格乙 |'),
+      para('sa-x-p1', '混合普通首段文字'),
+      para('sa-x-formula', '$$\n\\text{混合公式甲}=x^2\n$$'),
+      { id: 'sa-x-code', type: 'codeBlock', children: [{ text: 'const 混合代码甲 = 1;' }] },
+      para('sa-x-li1', '- 混合列表甲'),
+      para('sa-x-li2', '- 混合列表乙'),
+      { id: 'sa-x-list', type: 'bulleted-list', children: [
+        { id: 'sa-x-ti1', type: 'list-item', children: [{ text: '混合真列表甲' }] },
+        { id: 'sa-x-ti2', type: 'list-item', children: [{ text: '混合真列表乙' }] },
+      ] },
+      para('sa-x-divider', '---'),
+      { id: 'sa-x-img', type: 'image', attrs: { fileId: '' }, children: [] },
+      para('sa-x-p2', '混合普通末段文字'),
     ]),
   ], avatars: {} }) },
   { name: 'manifest.json', data: JSON.stringify({ version: 1, attachments: {} }) },
@@ -100,11 +118,25 @@ const selEnds = () => page.evaluate(() => {
     hitsCols: cols.map((c) => r.intersectsNode(c)),
   };
 });
+// 选区与逐块 DOM 面相交账：data-bid 块、data-bids 预览、
+// data-wrapbid 原子逐一报 intersectsNode（全篇判据认逐块
+// 相交，不认锚/焦 bid——全篇选区端点在首/末单元外侧）。
+const rangeHits = () => page.evaluate(() => {
+  const s = window.getSelection();
+  if (!s || !s.rangeCount) return null;
+  const r = s.getRangeAt(0);
+  const hits = {};
+  document.querySelectorAll('[data-bid], [data-bids], [data-wrapbid]').forEach((e) => {
+    const id = e.dataset.bid || e.dataset.bids || e.dataset.wrapbid;
+    hits[id] = r.intersectsNode(e);
+  });
+  return { collapsed: s.isCollapsed, hits, text: r.toString() };
+});
 async function readDoc(title) {
   const truth = await readTruth(page);
   const m = truth && truth.memos ? truth.memos.find((x) => x.title === title) : null;
   if (!m) return null;
-  const textOf = (n) => (n.children || []).map((c) => c.text || '').join('');
+  const textOf = (n) => (n.text || '') + (n.children || []).map(textOf).join('');
   return m.doc.map((b) => ({ type: b.type, text: textOf(b) }));
 }
 async function waitDoc(title, pred, timeoutMs = 12000) {
@@ -130,8 +162,10 @@ await openMemo('sa-pure');
   await page.keyboard.press('Control+a');
   await page.waitForTimeout(300);
   const ends = await selEnds();
-  ok('A 左栏 Ctrl+A 端点为首/末段', ends && ends.a === 'sa-p1' && ends.f === 'sa-p8',
-    JSON.stringify(ends));
+  const hitsA = await rangeHits();
+  ok('A 左栏 Ctrl+A 八段逐段覆盖',
+    !!hitsA && [1, 2, 3, 4, 5, 6, 7, 8].every((i) => hitsA.hits['sa-p' + i]),
+    JSON.stringify(hitsA && hitsA.hits));
   ok('A 选区与两栏相交', !!ends && ends.hitsCols.length === 2 && ends.hitsCols.every(Boolean),
     JSON.stringify(ends && ends.hitsCols));
   await page.keyboard.press('Control+c');
@@ -144,9 +178,10 @@ await openMemo('sa-pure');
   await setCaret('sa-p7', 2);
   await page.keyboard.press('Control+a');
   await page.waitForTimeout(300);
-  const endsB = await selEnds();
-  ok('B 右栏 Ctrl+A 端点为首/末段', endsB && endsB.a === 'sa-p1' && endsB.f === 'sa-p8',
-    JSON.stringify(endsB));
+  const hitsB = await rangeHits();
+  ok('B 右栏 Ctrl+A 八段逐段覆盖',
+    !!hitsB && [1, 2, 3, 4, 5, 6, 7, 8].every((i) => hitsB.hits['sa-p' + i]),
+    JSON.stringify(hitsB && hitsB.hits));
   // C：全选删除清空全篇（只留一空段）。
   await page.keyboard.press('Backspace');
   const d = await waitDoc('全选纯文本双列',
@@ -161,9 +196,11 @@ await openMemo('sa-mix');
   await setCaret('sa-m1', 1);
   await page.keyboard.press('Control+a');
   await page.waitForTimeout(300);
-  const ends = await selEnds();
-  ok('D 混排 Ctrl+A 端点跨原子至末段',
-    ends && ends.a === 'sa-m1' && ends.f === 'sa-m3', JSON.stringify(ends));
+  const hitsD = await rangeHits();
+  ok('D 混排 Ctrl+A 跨原子逐块覆盖',
+    !!hitsD && hitsD.hits['sa-m1'] && hitsD.hits['sa-img']
+      && hitsD.hits['sa-m2'] && hitsD.hits['sa-m3'],
+    JSON.stringify(hitsD && hitsD.hits));
   await page.keyboard.press('Control+c');
   await page.waitForTimeout(400);
   const clip = await page.evaluate(() => navigator.clipboard.readText()).catch(() => '');
@@ -180,7 +217,7 @@ await openMemo('sa-mix');
     JSON.stringify(d));
 }
 
-// E（负对照）：代码块内 Ctrl+A 限本块，不扩全篇。
+// E（渐进语义）：代码块内首按 Ctrl+A 限本块，再按扩全篇。
 await openMemo('sa-code');
 {
   const placed = await setCaret('sa-code1', 2);
@@ -188,8 +225,93 @@ await openMemo('sa-code');
   await page.keyboard.press('Control+a');
   await page.waitForTimeout(300);
   const ends = await selEnds();
-  ok('E 代码块内全选限本块',
+  ok('E 代码块内首按全选限本块',
     ends && ends.a === 'sa-code1' && ends.f === 'sa-code1', JSON.stringify(ends));
+  await page.keyboard.press('Control+a');
+  await page.waitForTimeout(300);
+  const hits = await rangeHits();
+  ok('E 代码块内再按全选扩全篇',
+    !!hits && hits.hits['sa-c1'] && hits.hits['sa-code1'] && hits.hits['sa-c2'],
+    JSON.stringify(hits && hits.hits));
+  await page.keyboard.press('Control+c');
+  await page.waitForTimeout(400);
+  const clip = await page.evaluate(() => navigator.clipboard.readText()).catch(() => '');
+  ok('E 扩全篇复制含代码两侧（代码换行保真）',
+    clip.includes('代码前段文字') && clip.includes('const a = 1;\nconst b = 2;') && clip.includes('代码后段文字'),
+    'clip=' + JSON.stringify(clip));
+}
+
+// F：混合块篇（线 M 生产端测复现面）——表格预览作首块、
+// 公式/代码/列表组/真列表/分隔/图片/普通末段。普通段与
+// 预览面起手一次全篇，代码起手渐进两按，复制逐块完整，
+// 删除文本清空、图片原子存活。
+await openMemo('sa-mixed');
+{
+  const shape = await page.evaluate(() => ({
+    tableHit: !!document.querySelector('[data-bids="sa-x-table"]'),
+    formulaHit: !!document.querySelector('[data-bids="sa-x-formula"]'),
+    listHit: !!document.querySelector('[data-bids="sa-x-li1,sa-x-li2"]'),
+    dividerHit: !!document.querySelector('[data-bids="sa-x-divider"]'),
+    code: !!document.querySelector('[data-bid="sa-x-code"]'),
+    img: !!document.querySelector('[data-wrapbid="sa-x-img"]'),
+  }));
+  ok('F 前置：混合块形态在位（预览/代码/原子）',
+    shape.tableHit && shape.formulaHit && shape.listHit && shape.dividerHit && shape.code && shape.img,
+    JSON.stringify(shape));
+  const allIds = ['sa-x-table', 'sa-x-p1', 'sa-x-formula', 'sa-x-code',
+    'sa-x-li1,sa-x-li2', 'sa-x-ti1', 'sa-x-ti2', 'sa-x-divider', 'sa-x-img', 'sa-x-p2'];
+  await setCaret('sa-x-p1', 1);
+  await page.keyboard.press('Control+a');
+  await page.waitForTimeout(300);
+  let hits = await rangeHits();
+  ok('F 普通段起手 Ctrl+A 逐块全覆盖',
+    !!hits && allIds.every((id) => hits.hits[id]),
+    JSON.stringify(hits && hits.hits));
+  await page.keyboard.press('Control+c');
+  await page.waitForTimeout(400);
+  let clip = await page.evaluate(() => navigator.clipboard.readText()).catch(() => '');
+  const marks = ['混合表格甲', '混合普通首段文字', '混合公式甲', '混合代码甲',
+    '混合列表甲', '混合列表乙', '混合真列表甲', '混合真列表乙', '---', '混合普通末段文字'];
+  ok('F 复制逐块完整（表/公式/代码/列表/分隔/普通）',
+    marks.every((m) => clip.includes(m)), 'clip=' + JSON.stringify(clip));
+  // 代码起手渐进：首按限本块、再按全篇。
+  await setCaret('sa-x-code', 2);
+  await page.keyboard.press('Control+a');
+  await page.waitForTimeout(300);
+  hits = await rangeHits();
+  ok('F 代码内首按限本块',
+    !!hits && hits.hits['sa-x-code'] && !hits.hits['sa-x-table'] && !hits.hits['sa-x-p2'],
+    JSON.stringify(hits && hits.hits));
+  await page.keyboard.press('Control+a');
+  await page.waitForTimeout(300);
+  hits = await rangeHits();
+  ok('F 代码内再按扩全篇逐块覆盖',
+    !!hits && allIds.every((id) => hits.hits[id]),
+    JSON.stringify(hits && hits.hits));
+  // 预览面聚焦起手：一次全篇 + 复制/删除守卫可达。
+  await page.evaluate(() => {
+    const hit = document.querySelector('[data-bids="sa-x-table"]');
+    if (hit) hit.focus();
+  });
+  await page.keyboard.press('Control+a');
+  await page.waitForTimeout(300);
+  hits = await rangeHits();
+  ok('F 预览面起手 Ctrl+A 全篇',
+    !!hits && allIds.every((id) => hits.hits[id]),
+    JSON.stringify(hits && hits.hits));
+  await page.keyboard.press('Control+c');
+  await page.waitForTimeout(400);
+  clip = await page.evaluate(() => navigator.clipboard.readText()).catch(() => '');
+  ok('F 预览面起手复制完整',
+    marks.every((m) => clip.includes(m)), 'clip=' + JSON.stringify(clip));
+  await page.keyboard.press('Backspace');
+  const d = await waitDoc('全选混合块',
+    (x) => !!x && x.some((b) => b.type === 'image')
+      && x.every((b) => b.type === 'image' || b.text === ''));
+  ok('F 全选删除文本清空、图片原子存活',
+    !!d && d.some((b) => b.type === 'image')
+      && d.every((b) => b.type === 'image' || b.text === ''),
+    JSON.stringify(d));
 }
 
 await ctx.close();

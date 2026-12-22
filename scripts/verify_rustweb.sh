@@ -4616,12 +4616,16 @@ if not os.path.exists(sel_probe):
     bad("tests/probe_selection_longpress.mjs 缺失")
 elif "SELECTION-LONGPRESS ALL PASS" not in open(sel_probe, encoding="utf-8").read():
     bad("选区长按探针锚缺失")
-# 全选全篇（fix_web_select_all_doc）：Ctrl/Cmd+A 接管单点
-# 在位、旧 guardSpan 跨源码块钳制退役零残留（负对照）、
-# 探针登记。行为判据在 probe_select_all_doc 真键盘路径。
+# 全选全篇（fix_web_select_all_doc + 线 M 混合块）：
+# Ctrl/Cmd+A 接管单点、条目序列与源码态渐进判定在位、
+# 旧 guardSpan 跨源码块钳制退役零残留（负对照）、探针
+# 登记。行为判据在 probe_select_all_doc 真键盘路径。
 for anchor in ("function selectAllDoc(el)",
+               "function docEntries()",
+               "function selectionCoversEl(el)",
                "sel select-all doc a=",
-               "selectAllDoc(el))"):
+               "selectAllDoc(el))",
+               "selectAllDoc(null)"):
     if anchor not in editor_js:
         bad("editor.js 全选全篇锚缺失: %s" % anchor)
 if "function guardSpan" in editor_js:

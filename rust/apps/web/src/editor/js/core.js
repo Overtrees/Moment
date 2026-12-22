@@ -132,8 +132,19 @@
     }
     // 游程宿主下事件 target 是宿主（自身无 data-bid）：活动
     // 段 = 原生选区锚点所在段落（与光标段跟踪器同源）。
+    // 全选 Range 锚在首单元外侧（预览/原子边界，线 M）时
+    // 锚点无 data-bid：回落选区内首个可编辑块作守卫入口
+    // 块，否则 keydown/paste 守卫因 el 落空整段失效。
     const sel = window.getSelection();
-    if (sel && sel.anchorNode && root.contains(sel.anchorNode)) return nodeBlockEl(sel.anchorNode);
+    if (sel && sel.anchorNode && root.contains(sel.anchorNode)) {
+      const b = nodeBlockEl(sel.anchorNode);
+      if (b) return b;
+      if (sel.rangeCount && !sel.isCollapsed) {
+        const r = sel.getRangeAt(0);
+        const hit = editableBlocks().find((e) => r.intersectsNode(e));
+        if (hit) return hit;
+      }
+    }
     return null;
   };
 
@@ -840,6 +851,12 @@
     const walk = (node, marks) => {
       if (node.nodeType === 3) { pushText(node.textContent, marks); return; }
       if (node.nodeType !== 1) return;
+      // UI 铬不入结构化复制（线 M：全选含原子占位/音乐胶
+      // 囊占位，引导文非内容）；分隔 hr 回源码形、表格格/
+      // 行边界补分隔，与 spanText 条目序列化同口径。
+      if (node.classList && (node.classList.contains('atomic-placeholder')
+        || node.classList.contains('music-input-pill'))) return;
+      if (node.tagName === 'HR') { pushText('\n---\n', {}); return; }
       if (node.classList && node.classList.contains('mn-atom')) {
         try {
           const atom = JSON.parse(node.getAttribute('data-mn-atom') || 'null');
@@ -869,6 +886,8 @@
       else if (node.tagName === 'U') next.underline = true;
       else if (node.tagName === 'MARK' && node.classList.contains('moment-highlight')) next.highlight = true;
       node.childNodes.forEach((c) => walk(c, next));
+      if (node.tagName === 'TH' || node.tagName === 'TD') pushText('\t', {});
+      else if (node.tagName === 'TR') pushText('\n', {});
     };
     frag.childNodes.forEach((c) => walk(c, {}));
     if (!atoms || !out.length) return null;

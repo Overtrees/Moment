@@ -124,17 +124,18 @@ async function waitSelText(page, want, timeoutMs = 8000) {
   ).catch(() => {});
   return selText(page);
 }
-// 全选端点读（跨宿主选区 Selection.toString 被浏览器剪到
-// 锚宿主段，范围判据认锚/焦端点 bid，不认 toString）。
+// 全选覆盖读（线 M 改判：全选 Range 架首/末单元外侧，
+// 锚/焦 bid 不再是端点判据；范围认逐块 intersectsNode，
+// 与 probe_select_all_doc rangeHits 同口径）。
 const selEnds = (page) => page.evaluate(() => {
   const s = window.getSelection();
   if (!s || !s.rangeCount) return null;
-  const bidOf = (node) => {
-    const el = node.nodeType === 1 ? node : node.parentElement;
-    const b = el && el.closest ? el.closest('[data-bid]') : null;
-    return b ? b.dataset.bid : null;
-  };
-  return { a: bidOf(s.anchorNode), f: bidOf(s.focusNode), collapsed: s.isCollapsed };
+  const r = s.getRangeAt(0);
+  const hits = {};
+  document.querySelectorAll('[data-bid], [data-bids], [data-wrapbid]').forEach((e) => {
+    hits[e.dataset.bid || e.dataset.bids || e.dataset.wrapbid] = r.intersectsNode(e);
+  });
+  return { hits, collapsed: s.isCollapsed };
 });
 
 // ---------- 第一部分：斜杠锚定（393×852） ----------
@@ -431,8 +432,9 @@ await openMemo(p3, 'kb-k5a');
 // K5b Ctrl+A 删除：全选全篇（fix_web_select_all_doc 改
 // 判，血统：2026-12-07 D-3/W 游程口径只选 k5b-1 本段，
 // 2026-12-22 用户点名双列全选只覆盖左栏后全选语义改全
-// 篇）——三段被图片/画廊隔成三个游程，Ctrl+A 端点仍落
-// 首/末段，删除清空三段文本、图片/画廊按 K5 契约原位
+// 篇）——三段被图片/画廊隔成三个游程，Ctrl+A 逐块覆盖
+// 全篇（线 M Range 架单元外侧），删除清空三段文本、图
+// 片/画廊按 K5 契约原位
 // 存活（文末画廊后不补尾随段：尾随物化只在打开/特定会
 // 话路径，删除终态即 paragraph,image,gallery）。
 await openMemo(p3, 'kb-k5b');
@@ -440,8 +442,9 @@ await setCaret(p3, 'k5b-1', 1);
 await p3.keyboard.press('Control+a');
 await p3.waitForTimeout(300);
 { const ends = await selEnds(p3);
-  ok('K5b Ctrl+A 全篇端点 k5b-1→k5b-3',
-    ends && ends.a === 'k5b-1' && ends.f === 'k5b-3', 'ends=' + JSON.stringify(ends)); }
+  ok('K5b Ctrl+A 全篇逐块覆盖',
+    !!ends && ['k5b-1', 'k5b-img', 'k5b-2', 'k5b-gal', 'k5b-3'].every((id) => ends.hits[id]),
+    'ends=' + JSON.stringify(ends)); }
 await p3.keyboard.press('Backspace');
 { const want = [
     { type: 'paragraph', text: '' },
@@ -451,16 +454,17 @@ await p3.keyboard.press('Backspace');
   const d = await waitDoc(p3, '键盘K5全选', docEq(want));
   ok('K5b Ctrl+A 删除：全篇文本清空、原子原位存活', docEq(want)(d), JSON.stringify(d)); }
 
-// K5c 头原子：Ctrl+A 端点落首/末可编辑段，删除经
-// replaceRange 并成一空段；文档首图片在端点外、不入选
-// 区，原位保留（outside_survives 契约）。
+// K5c 头原子：Ctrl+A 逐块覆盖含首图片（线 M），删除经
+// replaceRange 并成一空段；语义端点落首/末文本段，首
+// 图片按原子存活契约原位保留。
 await openMemo(p3, 'kb-k5c');
 await setCaret(p3, 'k5c-1', 1);
 await p3.keyboard.press('Control+a');
 await p3.waitForTimeout(300);
 { const ends = await selEnds(p3);
-  ok('K5c Ctrl+A 全篇端点 k5c-1→k5c-2',
-    ends && ends.a === 'k5c-1' && ends.f === 'k5c-2', 'ends=' + JSON.stringify(ends)); }
+  ok('K5c Ctrl+A 全篇逐块覆盖含首图',
+    !!ends && ['k5c-img', 'k5c-1', 'k5c-2'].every((id) => ends.hits[id]),
+    'ends=' + JSON.stringify(ends)); }
 await p3.keyboard.press('Backspace');
 { const want = [
     { type: 'image', text: '' },
@@ -470,7 +474,7 @@ await p3.keyboard.press('Backspace');
   ok('K5c 全选删除：并成一空段、首图片原位保留', docEq(want)(d), JSON.stringify(d)); }
 
 // K5d 尾原子：打开时物化的尾随空段（materialize_trails）
-// 是末可编辑块、全选端点落其上；删除清空两段与尾随段，
+// 与尾图片同入全选覆盖；删除清空两段与尾随段，
 // 尾图片存活，会话随即在文末图片后再物化尾随空段，序
 // 列 paragraph,image,paragraph（终态同改判前、机制不同：
 // 尾随段入选被删后重物化，非游程外保留）。
@@ -479,8 +483,10 @@ await setCaret(p3, 'k5d-1', 1);
 await p3.keyboard.press('Control+a');
 await p3.waitForTimeout(300);
 { const ends = await selEnds(p3);
-  ok('K5d Ctrl+A 全篇端点落尾随段',
-    ends && ends.a === 'k5d-1' && ends.f !== 'k5d-1' && ends.f !== 'k5d-2',
+  ok('K5d Ctrl+A 全篇逐块覆盖含尾图与尾随段',
+    !!ends && ends.hits['k5d-1'] && ends.hits['k5d-2'] && ends.hits['k5d-img']
+      && Object.keys(ends.hits).length >= 4
+      && Object.values(ends.hits).every(Boolean),
     'ends=' + JSON.stringify(ends)); }
 await p3.keyboard.press('Backspace');
 { const want = [
@@ -491,8 +497,8 @@ await p3.keyboard.press('Backspace');
   const d = await waitDoc(p3, '键盘K5尾原子', docEq(want));
   ok('K5d 全选删除：并成一空段、尾图片存活、尾随段重物化', docEq(want)(d), JSON.stringify(d)); }
 
-// K5e 首尾原子 + 覆打替换：Ctrl+A 全篇端点落首段→尾随
-// 段，覆打经 replaceRange 落 X 于首段；首尾图片存活，
+// K5e 首尾原子 + 覆打替换：Ctrl+A 全篇逐块覆盖，覆打
+// 经 replaceRange 落 X 于首段；首尾图片存活，
 // 文末图片后尾随段重物化，序列
 // image,paragraph,image,paragraph。
 await openMemo(p3, 'kb-k5e');
@@ -500,8 +506,9 @@ await setCaret(p3, 'k5e-1', 1);
 await p3.keyboard.press('Control+a');
 await p3.waitForTimeout(300);
 { const ends = await selEnds(p3);
-  ok('K5e Ctrl+A 全篇端点落尾随段',
-    ends && ends.a === 'k5e-1' && ends.f !== 'k5e-1' && ends.f !== 'k5e-2',
+  ok('K5e Ctrl+A 全篇逐块覆盖含首尾图',
+    !!ends && ['k5e-img1', 'k5e-1', 'k5e-2', 'k5e-img2'].every((id) => ends.hits[id])
+      && Object.values(ends.hits).every(Boolean),
     'ends=' + JSON.stringify(ends)); }
 await p3.keyboard.type('X');
 { const want = [
@@ -514,7 +521,8 @@ await p3.keyboard.type('X');
   ok('K5e 全选覆打：X 落首段、首尾图片存活、尾随段重物化', docEq(want)(d), JSON.stringify(d)); }
 
 // K5f 尾视频：video 不在文末尾随段清单（TRAIL_END_ATOMIC）
-// 内，打开不补尾随段；全选端点落末段，删除并成一空段，
+// 内，打开不补尾随段；全选逐块覆盖含尾视频，删除并成
+// 一空段，
 // 尾视频原位保留（与 K5d 对照：清单内原子多一尾随段、
 // 清单外不多）。
 await openMemo(p3, 'kb-k5f');
@@ -522,8 +530,9 @@ await setCaret(p3, 'k5f-1', 1);
 await p3.keyboard.press('Control+a');
 await p3.waitForTimeout(300);
 { const ends = await selEnds(p3);
-  ok('K5f Ctrl+A 全篇端点 k5f-1→k5f-2',
-    ends && ends.a === 'k5f-1' && ends.f === 'k5f-2', 'ends=' + JSON.stringify(ends)); }
+  ok('K5f Ctrl+A 全篇逐块覆盖含尾视频',
+    !!ends && ['k5f-1', 'k5f-2', 'k5f-vid'].every((id) => ends.hits[id]),
+    'ends=' + JSON.stringify(ends)); }
 await p3.keyboard.press('Backspace');
 { const want = [
     { type: 'paragraph', text: '' },

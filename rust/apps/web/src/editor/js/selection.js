@@ -8,23 +8,21 @@
   // 代的桥内虚拟选区（端点表 + CSS Custom Highlight 涂装 +
   // 拖拽接管 / Shift 跨块步进）整段退役。原生口径的作用域
   // 以宿主为界（= 本游程，W 登记口径；与原生线 D-2 同构）。
-  // Ctrl/Cmd+A 例外（fix_web_select_all_doc，用户
-  // 2026-12-22 点名双列全选只覆盖左栏）：全选语义是全篇，
-  // 栏界与游程界都是呈现/宿主切分、不得改变全选范围——
-  // 桥接管全选、端点落首/末可编辑块（selectAllDoc），选区
-  // 本体仍是原生 Range，复制/删除/覆打/粘贴全经既有
-  // nativeSpan 守卫消费（跨宿主序列化 spanText 单点）。
-  // D-3「全选限本游程」自此只约束拖选/Shift 扩展的原生
-  // 生成面，不再约束全选命令。源码态块（mdsrc/codeBlock/
-  // musicInput）不作全选端点（焦点在源码块内时全选归原生
-  // 限本块）；其在选区内部时随端点定义入选——collectSync
-  // 先行同步（mdsrc 带源码前缀），模型 replaceRange 感知
-  // 全文，不再钳制跨越（旧 guardSpan 退役）。
+  // Ctrl/Cmd+A 例外（fix_web_select_all_doc + 线 M 混合
+  // 块）：全选语义是全篇，栏界/游程界/块形态（预览/源
+  // 码/原子）不得改变范围——桥接管全选（selectAllDoc），
+  // Range 架首/末文档单元外侧逐块入选，语义端点经
+  // nativeEnds 映射首/末文本条目，复制/删除/覆打/粘贴
+  // 全经 nativeSpan 守卫（spanText 逐条目序列化、原子存
+  // 活 K5）。D-3 只约束拖选/Shift 生成面。源码态块渐进：
+  // 首按限本块、再按全篇；斜杠面板开着不接管。
   const isSrcBlock = (el) => !!el && (el.dataset.btype === 'mdsrc' || el.dataset.btype === 'codeBlock' || el.dataset.btype === 'musicInput');
+  // 块文走 mdTextUpto 源码坐标单点（<br> 计 \n、剥 ZWSP）：
+  // Range.toString 丢换行，代码/mdsrc 多行复制粘连且与
+  // 端点偏移坐标分叉（线 M 探针 E 实证）。
   function blockText(el) {
-    const r = document.createRange();
-    r.selectNodeContents(el);
-    return r.toString();
+    try { return mdTextUpto(el, el, el.childNodes.length); }
+    catch (_) { return el.textContent || ''; }
   }
   // 骨架 span 后的光标锚点（fix_heading_caret_jump）：落点
   // 恰在锁定骨架（标题/引用零宽标记）末尾时，端点不能停
@@ -208,24 +206,183 @@
     const el = node.nodeType === 1 ? node : node.parentElement;
     return el && el.closest ? el.closest('[data-bid]') : null;
   }
-  // 原生选区的锚/焦两端（bid + UTF-16 偏移）
+  // 文档条目序列（线 M）：allUnits 展开为文本（[data-bid]
+  // 本体）/预览（.md-hit，bids 可多块）/原子（.blk-wrap）
+  // 条目。文本+预览 bid 恒是模型可编辑单元、可作
+  // replaceRange 端点；原子只入呈现与复制、删除存活归
+  // K5。端点映射/排序/序列化共用此序列单点。
+  const DOC_END_OFF = 1000000000;
+  function docEntries() {
+    const out = [];
+    for (const unit of allUnits()) {
+      if (unit.classList && unit.classList.contains('md-hit')) {
+        out.push({ el: unit, unit, kind: 'preview',
+          bids: (unit.dataset.bids || '').split(',').filter(Boolean) });
+      } else if (unit.getAttribute('data-wrapbid')) {
+        out.push({ el: unit, unit, kind: 'atomic',
+          bids: [unit.getAttribute('data-wrapbid')] });
+      } else {
+        const inners = unit.dataset && unit.dataset.bid
+          ? [unit] : Array.from(unit.querySelectorAll('[data-bid]'));
+        if (!inners.length) {
+          const bids = unitBids(unit);
+          if (bids) out.push({ el: unit, unit, kind: 'atomic', bids });
+          continue;
+        }
+        for (const inner of inners) {
+          out.push({ el: inner, unit, kind: 'text', bids: [inner.dataset.bid] });
+        }
+      }
+    }
+    return out;
+  }
+  function entryIndexOfBid(entries, bid) {
+    return entries.findIndex((e) => e.bids.indexOf(bid) >= 0);
+  }
+  // 自 from 起沿 dir 找首个指定 kind 条目（文本端点归位）。
+  function entryAt(entries, from, dir, kinds) {
+    for (let i = from; i >= 0 && i < entries.length; i += dir) {
+      if (kinds.indexOf(entries[i].kind) >= 0) return entries[i];
+    }
+    return null;
+  }
+  // 预览面内端点的源码偏移（data-src 标注单源，节点形）：
+  // 拖选落预览文中间按标注段+段内长映射不整块吞；无标
+  // 注回 null 按整块边归位。列表组多 bid 不走此路。
+  function previewSrcOffsetAt(hit, node, off) {
+    let el = node.nodeType === 1 ? node : node.parentElement;
+    while (el && el !== hit) {
+      if (el.dataset && el.dataset.srcStart !== undefined) {
+        const s = parseInt(el.dataset.srcStart, 10);
+        const e2 = parseInt(el.dataset.srcEnd, 10);
+        if (!Number.isFinite(s) || !Number.isFinite(e2) || e2 < s) return null;
+        const intra = document.createRange();
+        intra.selectNodeContents(el);
+        try { intra.setEnd(node, off); } catch (_) { return null; }
+        // 段内长逐文本节点计（<br> 计 1，与 canvas 同口径；
+        // Range 文本长不计 br、与源码坐标分叉 §77）。
+        let intraLen = 0;
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+        let tn;
+        while ((tn = walker.nextNode())) {
+          if (!intra.intersectsNode(tn)) {
+            if (intraLen > 0) break;
+            continue;
+          }
+          if (tn.nodeType === 3) {
+            intraLen += tn === intra.endContainer ? intra.endOffset : tn.textContent.length;
+          } else if (tn.tagName === 'BR') intraLen += 1;
+          if (tn === intra.endContainer) break;
+        }
+        return s + Math.min(intraLen, e2 - s);
+      }
+      el = el.parentElement;
+    }
+    return null;
+  }
+  function pointRange(node, off) {
+    const r = document.createRange();
+    try { r.setStart(node, off); } catch (_) { return null; }
+    r.collapse(true);
+    return r;
+  }
+  // 选区端点 → 语义端点：文本条目内按 posFromNode 源码
+  // 坐标；预览/原子内或条目之间（全选 Range 架单元外侧）
+  // 按角色归位——起点归后首文本条目首、终点归前末文本
+  // 条目尾（DOC_END_OFF 哨兵，模型 split 钳块尾）。
+  // 条目尾偏移：文本取块文实长（空尾随段 @0 触发模型终点
+  // 段首归一保留尾随段 K5d/e）；预览源长不在 DOM 取哨兵。
+  const entryEndOff = (e) => (e.kind === 'text' ? blockText(e.el).length : DOC_END_OFF);
+  function mapDocPoint(node, off, isStart, entries) {
+    if (!node || !root.contains(node)) return null;
+    const bEl = nodeBlockEl(node);
+    if (bEl && bEl.isContentEditable) {
+      const i = entryIndexOfBid(entries, bEl.dataset.bid);
+      if (i >= 0 && entries[i].kind === 'text') {
+        return { bid: bEl.dataset.bid, off: posFromNode(bEl, node, off) };
+      }
+    }
+    const pt = pointRange(node, off);
+    if (!pt) return null;
+    for (let i = 0; i < entries.length; i++) {
+      const e = entries[i];
+      const er = document.createRange();
+      er.selectNodeContents(e.el);
+      if (pt.compareBoundaryPoints(Range.START_TO_START, er) < 0) {
+        const t = isStart
+          ? entryAt(entries, i, 1, ['text', 'preview'])
+          : entryAt(entries, i - 1, -1, ['text', 'preview']);
+        if (!t) return null;
+        return isStart ? { bid: t.bids[0], off: 0 }
+          : { bid: t.bids[t.bids.length - 1], off: entryEndOff(t) };
+      }
+      if (pt.compareBoundaryPoints(Range.START_TO_END, er) <= 0) {
+        if (e.kind === 'preview' && e.bids.length === 1) {
+          const srcOff = previewSrcOffsetAt(e.el, node, off);
+          if (srcOff !== null) return { bid: e.bids[0], off: srcOff };
+        }
+        if (e.kind === 'preview' || e.kind === 'text') {
+          return isStart ? { bid: e.bids[0], off: 0 }
+            : { bid: e.bids[e.bids.length - 1], off: entryEndOff(e) };
+        }
+        const t = isStart
+          ? entryAt(entries, i + 1, 1, ['text', 'preview'])
+          : entryAt(entries, i - 1, -1, ['text', 'preview']);
+        if (!t) return null;
+        return isStart ? { bid: t.bids[0], off: 0 }
+          : { bid: t.bids[t.bids.length - 1], off: entryEndOff(t) };
+      }
+    }
+    const t = entryAt(entries, entries.length - 1, -1, ['text', 'preview']);
+    return t ? { bid: t.bids[t.bids.length - 1], off: entryEndOff(t) } : null;
+  }
+  // 原生选区的锚/焦两端（bid + UTF-16 偏移）：先按文档
+  // 序定起/终角色再逐端映射（反向选区锚为终点），a/f
+  // 保持原锚/焦方位。
   function nativeEnds() {
     const sel = window.getSelection();
-    if (!sel.rangeCount) return null;
-    const aEl = nodeBlockEl(sel.anchorNode);
-    const fEl = nodeBlockEl(sel.focusNode);
-    if (!aEl || !fEl) return null;
-    return {
-      a: { bid: aEl.dataset.bid, off: posFromNode(aEl, sel.anchorNode, sel.anchorOffset) },
-      f: { bid: fEl.dataset.bid, off: posFromNode(fEl, sel.focusNode, sel.focusOffset) },
-      collapsed: sel.isCollapsed,
-    };
+    if (!sel.rangeCount || !sel.anchorNode || !sel.focusNode) return null;
+    const entries = docEntries();
+    if (!entries.length) return null;
+    const aPt = pointRange(sel.anchorNode, sel.anchorOffset);
+    const fPt = pointRange(sel.focusNode, sel.focusOffset);
+    if (!aPt || !fPt) return null;
+    const aIsStart = aPt.compareBoundaryPoints(Range.START_TO_START, fPt) <= 0;
+    const a = mapDocPoint(sel.anchorNode, sel.anchorOffset, aIsStart, entries);
+    const f = mapDocPoint(sel.focusNode, sel.focusOffset, !aIsStart, entries);
+    if (!a || !f) return null;
+    return { a, f, collapsed: sel.isCollapsed };
   }
   function placeNativeAt(pos) {
-    const el = root.querySelector('[data-bid="' + pos.bid + '"]');
-    if (!el) return;
+    let el = root.querySelector('[data-bid="' + pos.bid + '"]');
+    let off = pos.off;
+    if (!el || !el.isContentEditable) {
+      // 预览/原子端点无可编辑落点：落相邻可编辑条目
+      // （块首端点取后条目首、块尾端点取前条目尾），
+      // 焦点与光标同宿主；无可编辑条目则收拢在条目边。
+      const entries = docEntries();
+      const i = entryIndexOfBid(entries, pos.bid);
+      if (i < 0) return;
+      const cand = (off === 0
+        ? entryAt(entries, i + 1, 1, ['text'])
+        : entryAt(entries, i - 1, -1, ['text']))
+        || entryAt(entries, i + 1, 1, ['text'])
+        || entryAt(entries, i - 1, -1, ['text']);
+      if (!cand) {
+        const r = document.createRange();
+        if (off === 0) r.setStartBefore(entries[i].unit);
+        else r.setStartAfter(entries[i].unit);
+        r.collapse(true);
+        const sel0 = window.getSelection();
+        sel0.removeAllRanges();
+        sel0.addRange(r);
+        return;
+      }
+      el = cand.el;
+      off = off === 0 ? 0 : DOC_END_OFF;
+    }
     focusHost(el);
-    const p = rangePoint(el, pos.off);
+    const p = rangePoint(el, off);
     const r = document.createRange();
     r.setStart(p[0], p[1]);
     r.collapse(true);
@@ -449,99 +606,145 @@
     }
     mnNote('ime caret anchor restore empty detached');
   }
-  // 端点排序（文档序 = editableBlocks 阅读序）：原生跨段
-  // 选区（nativeSpan）的唯一排序点，不另立第二套。
+  // 端点排序（文档序 = docEntries 阅读序，左栏后右栏）：
+  // 原生跨段选区（nativeSpan）的唯一排序点，不另立第二套。
+  // 同条目（列表组预览多 bid）先比 bid 序再比偏移。
   function orderPair(a, f) {
-    const blocks = editableBlocks();
-    const ai = blocks.findIndex((b) => b.dataset.bid === a.bid);
-    const fi = blocks.findIndex((b) => b.dataset.bid === f.bid);
+    const entries = docEntries();
+    const ai = entryIndexOfBid(entries, a.bid);
+    const fi = entryIndexOfBid(entries, f.bid);
     if (ai < 0 || fi < 0) return null;
-    if (ai < fi || (ai === fi && a.off <= f.off)) return [a, f];
-    return [f, a];
+    if (ai !== fi) return ai < fi ? [a, f] : [f, a];
+    const ab = entries[ai].bids.indexOf(a.bid);
+    const fb = entries[fi].bids.indexOf(f.bid);
+    if (ab !== fb) return ab < fb ? [a, f] : [f, a];
+    return a.off <= f.off ? [a, f] : [f, a];
   }
-  // 原生跨段选区（S3 守卫的驱动源，选区读面单点）：原生
-  // Selection 两端落在不同段落时给出 {a, f, ord}——a/f 为
-  // 选区原锚/焦，ord 为文档序端点（orderPair）。端点映射
-  // 走 nativeEnds（nodeBlockEl → data-bid + posFromNode 的
-  // UTF-16 偏移），与 S2 的 hostOf/段落口径同源、不新造
-  // 映射。选区范围由端点定义、内部块（含源码态块）随之
-  // 入选，不钳制（fix_web_select_all_doc：旧 guardSpan
-  // 跨源码块钳制使全选复制/删除在源码块处截断，与全选
-  // 全篇语义冲突，整段退役；拖选/Shift 生成面仍受宿主界
-  // 约束、产不出跨源码块选区）。返回 null 的情形（放行
-  // 原生块内/宿主自有行为）：无选区、折叠、同段、端点不
-  // 在正文或不在可编辑块列、锚点落源码态块（源码块自有
-  // 原生编辑、守卫不接管）。
+  // 选区是否越出首/末文档单元（全选 Range 形）：单文本
+  // 条目篇跨段判定与边缘原子并入复制共用。
+  function rangeBeyondDoc(side) {
+    const sel = window.getSelection();
+    if (!sel || !sel.rangeCount || sel.isCollapsed) return false;
+    const units = allUnits();
+    if (!units.length) return false;
+    const r = sel.getRangeAt(0);
+    const ur = document.createRange();
+    ur.selectNodeContents(side === 'start' ? units[0] : units[units.length - 1]);
+    return side === 'start'
+      ? r.compareBoundaryPoints(Range.START_TO_START, ur) < 0
+      : r.compareBoundaryPoints(Range.END_TO_END, ur) > 0;
+  }
+  // 原生跨段选区（S3 守卫驱动源，选区读面单点）：语义端
+  // 点不同段给出 {a, f, ord}，内部块（含源码/预览/原子）
+  // 随端点入选不钳制（guardSpan 与锚点源码态否决均已退
+  // 役——全选端点可落代码/mdsrc）。null = 无选区/折叠/
+  // 端点不在条目列/同段未越界（块内归原生；单文本+原子
+  // 篇全选越界成跨段，原子存活归 K5）。
   function nativeSpan() {
     const ends = nativeEnds();
-    if (!ends || ends.collapsed || ends.a.bid === ends.f.bid) return null;
-    const aEl = root.querySelector('[data-bid="' + ends.a.bid + '"]');
-    const fEl = root.querySelector('[data-bid="' + ends.f.bid + '"]');
-    if (!aEl || !fEl || isSrcBlock(aEl)) return null;
+    if (!ends || ends.collapsed) return null;
+    if (ends.a.bid === ends.f.bid
+      && !rangeBeyondDoc('start') && !rangeBeyondDoc('end')) return null;
     const ord = orderPair(ends.a, ends.f);
     if (!ord) return null;
     return { a: ends.a, f: ends.f, ord };
   }
-  // 全选全篇（fix_web_select_all_doc）：Ctrl/Cmd+A 接管单
-  // 点。端点 = 首/末非源码态可编辑块（editableBlocks 文档
-  // 序 = 左栏后右栏，双列与单列同口径、与栏界/游程界无
-  // 关）；焦点在源码态块（mdsrc/codeBlock/musicInput）或
-  // 无可编辑块时返回 false 放行原生（源码块全选限本块）。
-  // 选区本体是原生 Range 跨宿主架设，呈现归浏览器，消费
-  // 全经 nativeSpan 守卫（复制 spanText 跨栏完整、删除/
-  // 覆打/粘贴 replaceRange 原子存活 K5 契约）。首/末块外
-  // 侧的双态预览块（.md-hit，非可编辑）不作端点、不入选
-  // 区，登记残留（见 v1.4 账）；内部预览块经 spanPartsEx
-  // 并入复制。决策记 Diag（端点 + 块数 + src）。
+  // 全选全篇接管单点：Range 架首/末文档单元外侧，预览/
+  // 源码/原子/普通块逐块入选；语义端点 nativeEnds 映射
+  // 首/末文本条目，消费经 nativeSpan（复制逐条目完整、
+  // 删除原子存活 K5）。源码态渐进：未覆盖本块放行原生
+  // 限本块、已覆盖再按扩全篇；el=null（预览起手）直全篇。
+  function selectionCoversEl(el) {
+    // 认语义端点不认 Range 边界字面：原生块内全选端点落
+    // 首/末文本节点，与 selectNodeContents 的元素边界比
+    // 较恒差一格（探针 E/F 实证二次全选不扩）。
+    const ends = nativeEnds();
+    if (!ends || ends.collapsed) return false;
+    const entries = docEntries();
+    const i = entryIndexOfBid(entries, el.dataset.bid);
+    const ord = orderPair(ends.a, ends.f);
+    if (i < 0 || !ord) return false;
+    const si = entryIndexOfBid(entries, ord[0].bid);
+    const ei = entryIndexOfBid(entries, ord[1].bid);
+    if (si < 0 || ei < 0 || si > i || ei < i) return false;
+    const startOk = si < i || ord[0].off === 0;
+    const endOk = ei > i
+      || ord[1].off >= blockText(el).replace(/\u200b/g, '').length;
+    return startOk && endOk;
+  }
   function selectAllDoc(el) {
-    if (!el || isSrcBlock(el)) return false;
-    const blocks = editableBlocks().filter((b) => !isSrcBlock(b));
-    if (!blocks.length) return false;
-    const first = blocks[0];
-    const last = blocks[blocks.length - 1];
-    const sp = rangePoint(first, 0, true);
-    const ep = rangePoint(last, Number.MAX_SAFE_INTEGER);
+    if (el && isSrcBlock(el) && !selectionCoversEl(el)) return false;
+    const units = allUnits();
+    const entries = docEntries();
+    if (!units.length || !entries.length) return false;
     const r = document.createRange();
-    r.setStart(sp[0], sp[1]);
-    r.setEnd(ep[0], ep[1]);
+    r.setStartBefore(units[0]);
+    r.setEndAfter(units[units.length - 1]);
     const sel = window.getSelection();
     sel.removeAllRanges();
     sel.addRange(r);
-    mdNote('sel select-all doc a=' + first.dataset.bid
-      + ' f=' + last.dataset.bid + ' blocks=' + blocks.length
+    const texts = entries.filter((e) => e.kind !== 'atomic');
+    const a = texts.length ? texts[0].bids[0] : entries[0].bids[0];
+    const f = texts.length
+      ? texts[texts.length - 1].bids[texts[texts.length - 1].bids.length - 1]
+      : entries[entries.length - 1].bids[0];
+    mdNote('sel select-all doc a=' + a + ' f=' + f
+      + ' blocks=' + entries.length + ' units=' + units.length
       + ' src=editor-selection');
     return true;
   }
-  // 已排序端点间的逐段文本（spanText 用）；crossedHit =
-  // 端点间并入了双态预览块渲染文（dragstart 覆写判据）。
+  // 条目复制文本单点：文本取块文（源码态即源码）、预览取
+  // 渲染文（W1 口径）、原子取卡面文；分隔（预览/真型）回
+  // '---' 不丢块，胶囊占位与无文原子回空串跳过。
+  function entryText(e) {
+    if (e.kind === 'text') return blockText(e.el);
+    if (e.kind === 'atomic') {
+      if (e.el.dataset.wtype === 'divider') return '---';
+      if (e.el.querySelector('.music-input-pill')) return '';
+      // 占位引导文（长按编辑添加/加载中）是 UI 铬非内容，
+      // 逐行剔除不入复制（探针 D/F 实证）。
+      let t = (e.el.innerText || '').trim();
+      e.el.querySelectorAll('.atomic-placeholder').forEach((ph) => {
+        const p = (ph.innerText || '').trim();
+        if (p) {
+          t = t.split('\n').filter((line) => line.trim() !== p).join('\n').trim();
+        }
+      });
+      return t;
+    }
+    const t = (e.el.innerText || '').trim();
+    if (e.kind === 'preview' && !t && e.el.querySelector('hr')) return '---';
+    return t;
+  }
+  // 已排序端点间逐条目文本；crossedHit = 含预览渲染文
+  // （dragstart 覆写判据）。边缘原子仅选区越出首/末单元
+  // （全选形）才并入，普通跨段不误并选区外原子文。
   function spanPartsEx(ord) {
     const s = ord[0];
     const en = ord[1];
-    const blocks = editableBlocks();
-    const si = blocks.findIndex((b) => b.dataset.bid === s.bid);
-    const ei = blocks.findIndex((b) => b.dataset.bid === en.bid);
+    const entries = docEntries();
+    const si = entryIndexOfBid(entries, s.bid);
+    const ei = entryIndexOfBid(entries, en.bid);
     if (si < 0 || ei < 0) return { parts: [], crossedHit: false };
+    const from = rangeBeyondDoc('start') ? 0 : si;
+    const to = rangeBeyondDoc('end') ? entries.length - 1 : ei;
     const parts = [];
     let crossedHit = false;
-    for (let i = si; i <= ei; i++) {
-      const t = blockText(blocks[i]);
-      const from = i === si ? s.off : 0;
-      const to = i === ei ? en.off : t.length;
-      parts.push(t.slice(from, to));
-      // W1 跨态选区：双态预览块（.md-hit，非 contenteditable）
-      // 不在 editableBlocks 列，旧实现跨预览块复制静默丢其
-      // 渲染文。端点间 DOM 序的预览块按序并入（渲染文口径，
-      // 与选文呈现一致）；删除面模型层同含预览块，复制与
-      // 删除自此对称、不再静默丢数据。
-      if (i < ei) {
-        const cur = blocks[i];
-        const nxt = blocks[i + 1];
-        root.querySelectorAll('.md-hit').forEach((hit) => {
-          const afterCur = cur.compareDocumentPosition(hit) & Node.DOCUMENT_POSITION_FOLLOWING;
-          const beforeNxt = hit.compareDocumentPosition(nxt) & Node.DOCUMENT_POSITION_FOLLOWING;
-          if (afterCur && beforeNxt) { crossedHit = true; parts.push((hit.innerText || '').trim()); }
-        });
+    for (let i = from; i <= to; i++) {
+      const e = entries[i];
+      if (e.kind === 'preview') crossedHit = true;
+      let t = entryText(e);
+      if (e.kind === 'text') {
+        const fromOff = i === si && e.bids[0] === s.bid ? s.off : 0;
+        const toOff = i === ei && e.bids[0] === en.bid ? en.off : t.length;
+        t = t.slice(fromOff, toOff);
+      } else if (e.kind === 'atomic' && !t) {
+        continue;
       }
+      // 预览条目不按源码偏移切渲染文（坐标系不同）：端点
+      // 落预览恒整块入选（全选端点 0/尾哨兵），与删除面
+      // 模型层整块消费对称。
+      parts.push(t);
     }
     return { parts, crossedHit };
   }

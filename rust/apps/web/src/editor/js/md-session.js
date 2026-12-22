@@ -338,12 +338,28 @@
     return true;
   }
 
+  // 预览面聚焦的选区键例外（线 M）：Ctrl/Cmd+A 一次全选
+  // 全篇，全选后 Ctrl+C/X 与退格/删除经 nativeSpan 守卫
+  // 消费；其余击键不处理、归 Dioxus 进入单点。
+  function mdHitKey(e) {
+    const mod = e.ctrlKey || e.metaKey;
+    if (mod && !e.altKey && (e.key === 'a' || e.key === 'A')) {
+      if (!document.getElementById('slash-panel') && selectAllDoc(null)) {
+        e.preventDefault();
+      }
+    } else if (((mod && (e.key === 'c' || e.key === 'C' || e.key === 'x' || e.key === 'X'))
+      || e.key === 'Backspace' || e.key === 'Delete') && nativeSpan()) {
+      nativeEditSpan(e);
+    }
+  }
+
   root.addEventListener('keydown', (e) => {
     // MD 双态渲染态热区（.md-hit）键盘进入归 Dioxus onkeydown
     // 单点（enter_md_source）：热区已聚焦时击键不得经选区回落
     // 劫给上一编辑段（2026-12-06 双态合流批探针实证：聚焦
     // 代码预览按回车，列表编辑态被续项、代码态进不去）。
-    if (e.target && e.target.closest && e.target.closest('.md-hit')) return;
+    // 选区键例外走 mdHitKey（线 M，见上）。
+    if (e.target && e.target.closest && e.target.closest('.md-hit')) return mdHitKey(e);
     const el = editableOf(e);
     if (!el) return;
     // 组合输入守卫必须最先（原版 editor.js:2026 同口径）：面板
@@ -418,11 +434,12 @@
     // 读原生端点走 replaceRange（nativeEditSpan），置于其
     // 余编辑分支之前判定。
     if (nativeEditSpan(e)) return;
-    // Ctrl/Cmd+A 全选全篇接管（fix_web_select_all_doc，
-    // selectAllDoc 单点）：原生全选作用域 = 焦点宿主（本游
-    // 程/左栏），双列只选左栏、复制丢右栏——全选语义不随
-    // 栏界/游程界变化。斜杠面板开着时不接管（过滤词编辑
-    // 归原生）；源码态块内 selectAllDoc 自行放行原生。
+    // Ctrl/Cmd+A 全选全篇接管（fix_web_select_all_doc +
+    // 线 M 混合块，selectAllDoc 单点）：原生全选作用域 =
+    // 焦点宿主（本游程/左栏/源码块），全选语义不随栏界/
+    // 游程界/块形态变化。斜杠面板开着时不接管（过滤词
+    // 编辑归原生）；源码态块内渐进（首按限本块、再按全
+    // 篇）由 selectAllDoc 自行判定放行。
     if (!panel && (e.ctrlKey || e.metaKey) && !e.altKey
         && (e.key === 'a' || e.key === 'A') && selectAllDoc(el)) {
       e.preventDefault();
