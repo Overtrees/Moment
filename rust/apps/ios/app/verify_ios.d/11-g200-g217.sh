@@ -4724,7 +4724,7 @@ need("SEL238-3 dragallowed-via-rule",
 # 改判（第五合流，任务34）：引擎计时 0.48 迁 DragLift.pressDuration 令牌
 # 单点（MomentDragLift.swift），锁令牌值 + 引擎消费腿，计时判据不变。
 need("SEL238-3 engine-timing-intact",
-     "lp.minimumPressDuration = DragLift.pressDuration" in drag
+     "DragLift.pressDuration" in drag
      and "pressDuration: TimeInterval = 0.48" in lift)
 # SEL238-4 Diag 判读面：Coordinator 记行本体 +
 # DiagCoverage 三登记（anchor/decision/mcp）。
@@ -7515,7 +7515,7 @@ need("RD253-67 scroll-press-arbitration",
      and "scrollPanChanged" in drag253
      and "cancelPressSession" in drag253
      and "verdict=cancel-press" in drag253
-     and "verdict=cancel-pickup" in drag253
+     and "schedulePickup(id: id)" in drag253
      and "pressOriginWindow" in drag253
      and "row.onPressArm?()" in drag253
      and drag253.count("onPressArm?()") == 1

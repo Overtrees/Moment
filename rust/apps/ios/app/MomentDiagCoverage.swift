@@ -388,7 +388,7 @@ enum DiagCoverage {
                 + " tool:metrics_input_latency;"
                 + " surface:editor.view;"
                 + " scenario:editor_selection_crossline;"
-                + " scenario:editor_body_tap_focus", srcExempt: ["DRAG drop id=|结果行非决策（动作/计数结果，无裁决）", "DRAG cancel id=|结果行非决策（动作/计数结果，无裁决）", "单篇导出|结果行非决策（动作/计数结果，无裁决）", "单篇导出 html ok bytes=|结果行非决策（动作/计数结果，无裁决）", "EDIT atom edit cancel|用户取消动作结果行，非守卫裁决"]),
+                + " scenario:editor_body_tap_focus", srcExempt: ["单篇导出|结果行非决策（动作/计数结果，无裁决）", "单篇导出 html ok bytes=|结果行非决策（动作/计数结果，无裁决）", "EDIT atom edit cancel|用户取消动作结果行，非守卫裁决"]),
         DiagCoverageEntry(
             module: "background",
             files: ["MomentEditorTransition.swift",

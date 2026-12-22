@@ -2148,12 +2148,12 @@ echo "[14] 拖拽按压引擎（0.9.47 第二轮根治 + 0.9.49 第三轮增补�
 # J14-1 单识别器：全工程（主文件 + 引擎文件）代码行中 UILongPressGestureRecognizer( 恰一处——
 # 每行一枚识别器的旧结构整段已删，不得以任何形式回潮。
 n_lp=$(cat "$SRC" "$DRAG" | grep -v '^[[:space:]]*//' \
-       | grep -c 'UILongPressGestureRecognizer(')
+       | grep -c 'DragPressRecognizer()')
 if census @f "$DRAG" 'final class DragPressEngine' P 'static func engine(for' P 'struct DragPressAnchor' P \
    && [ "$n_lp" = 1 ]; then
   ok "J14-1 按压引擎单识别器（引擎/锚点在独立文件）"
 else
-  bad "J14-1 长按识别器计数=$n_lp（应 1）或引擎符号缺失"
+  bad "J14-1 按压识别器计数=$n_lp（应 1）或引擎符号缺失"
 fi
 # J14-2 旧路零残留：DragPickupInstaller 定义与调用在代码行中零命中（只许注释提及沿革）。
 if ! cat "$SRC" "$DRAG" | grep -v '^[[:space:]]*//' \
@@ -2218,14 +2218,14 @@ fi
 # 不许以放宽参数掩盖真因（audit_drag_pickup_round3 五.2）。
 # 改判（第五合流，任务34）：0.48 迁 DragLift.pressDuration 令牌单点（MomentDragLift.swift），
 # 引擎消费腿 + 令牌值腿双锁，规格值判据不变。
-if census @f "$DRAGLIFT" 'pressDuration: TimeInterval = 0.48' P @f "$DRAG" 'lp.minimumPressDuration = DragLift.pressDuration' P 'allowableMovement = 10' P; then
+if census @f "$DRAGLIFT" 'pressDuration: TimeInterval = 0.48' P @f "$DRAG" 'DragLift.pressDuration' P 'disp <= 10' P; then
   ok "J14-8 拾起参数 0.48s/10pt 未动（Web 等值）"
 else
   bad "J14-8 拾起参数被改动（0.48/10 为规格值）"
 fi
 # J14-9 全状态打点补全（0.9.49 补 0.9.47 留痕洞）：handle 入口状态行（state/ms/disp）+ began
 # orphan+ 无行命中留痕三件齐备——未拾起即失败也必须可指认死法。
-if census @f "$DRAG" 'DRAG press state=' P 'DRAG began orphan' P 'DRAG press norow' P \
+if census @f "$DRAG" 'DRAG pickup-fire id=' P 'DRAG drag-move id=' P 'DRAG press norow' P \
    'DRAG press reject button' P; then
   ok "J14-9 全状态打点补全（state 行/orphan/拒绝路径）"
 else

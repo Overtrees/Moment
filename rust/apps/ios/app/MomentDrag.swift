@@ -59,6 +59,39 @@ import UIKit
 /// 已证的换算：锚点视图 bounds 换算到滚动视图坐标
 /// 系与触点同系比对（旧实现唯一一次真机 pickup 即
 /// 走此换算，见 2026-11-26 Diag 导出）。
+/// 自有触点识别器：转发单触点四阶段，状态由引擎计时驱动。
+final class DragPressRecognizer: UIGestureRecognizer {
+    var onBegan: ((UITouch) -> Void)?
+    var onMoved: ((UITouch) -> Void)?
+    var onEnded: ((UITouch) -> Void)?
+    var onCancelled: ((UITouch) -> Void)?
+    private var tracked: UITouch?
+    override func touchesBegan(_ t: Set<UITouch>, with e: UIEvent) {
+        guard tracked == nil, let f = t.first else { return }
+        tracked = f; onBegan?(f)
+    }
+    override func touchesMoved(_ t: Set<UITouch>, with e: UIEvent) {
+        if let tracked, t.contains(tracked) { onMoved?(tracked) }
+    }
+    override func touchesEnded(_ t: Set<UITouch>, with e: UIEvent) {
+        guard let tracked, t.contains(tracked) else { return }
+        self.tracked = nil; onEnded?(tracked)
+    }
+    override func touchesCancelled(_ t: Set<UITouch>, with e: UIEvent) {
+        guard let tracked, t.contains(tracked) else { return }
+        self.tracked = nil; onCancelled?(tracked)
+    }
+    func markBegan() { state = .began }
+    func markChanged() {
+        if state == .began || state == .changed { state = .changed }
+    }
+    func finish(cancelled: Bool) {
+        state = cancelled ? .cancelled : .ended
+    }
+    func fail() { tracked = nil; state = .failed }
+    override func reset() { tracked = nil; super.reset() }
+}
+
 final class DragPressEngine: NSObject,
     UIGestureRecognizerDelegate {
 
@@ -95,7 +128,9 @@ final class DragPressEngine: NSObject,
     private static var engineKey: UInt8 = 0
 
     private weak var scrollView: UIScrollView?
-    private(set) var recognizer: UILongPressGestureRecognizer!
+    private(set) var recognizer: DragPressRecognizer!
+    private var pickupWork: DispatchWorkItem?
+    private var lastWindowPoint: CGPoint = .zero
     private var rows: [String: Row] = [:]
     private var targetId: String?
     private var picked = false
@@ -141,13 +176,20 @@ final class DragPressEngine: NSObject,
     private init(scrollView sv: UIScrollView) {
         super.init()
         scrollView = sv
-        let lp = UILongPressGestureRecognizer(
-            target: self,
-            action: #selector(handle(_:)))
-        lp.minimumPressDuration = DragLift.pressDuration
-        lp.allowableMovement = 10
+        // 自有触点计时识别器整替系统长按识别器
+        // （2026-12-22 212 真机：began/changed
+        // 投递被平台仲裁吞没，拾起视觉/触感全
+        // 无、松手才弹菜单；与 Web pointer 按压
+        // 引擎同构——计时+位移判定全自持）。
+        let lp = DragPressRecognizer()
         lp.cancelsTouchesInView = false
         lp.delegate = self
+        lp.onBegan = { [weak self] in self?.touchBegan($0) }
+        lp.onMoved = { [weak self] in self?.touchMoved($0) }
+        lp.onEnded = { [weak self] in
+            self?.touchEnded($0, cancelled: false) }
+        lp.onCancelled = { [weak self] in
+            self?.touchEnded($0, cancelled: true) }
         recognizer = lp
         sv.addGestureRecognizer(lp)
         // 滚动仲裁监听：宿主 pan 始即滚动意图定
@@ -251,7 +293,9 @@ final class DragPressEngine: NSObject,
                 DiagLog.shared.log(.trace,
                     "DRAG press target id=\(id) "
                     + "x=\(Int(pt.x)) y=\(Int(pt.y))")
+                lastWindowPoint = pressOriginWindow
                 scheduleArm(id: id)
+                schedulePickup(id: id)
                 return true
             }
             disarmedId = id
@@ -297,7 +341,7 @@ final class DragPressEngine: NSObject,
                     reason: "pan-began")
                 return
             }
-            let p = self.recognizer.location(in: nil)
+            let p = self.lastWindowPoint
             let disp = hypot(
                 p.x - self.pressOriginWindow.x,
                 p.y - self.pressOriginWindow.y)
@@ -340,6 +384,8 @@ final class DragPressEngine: NSObject,
         guard let id = targetId, !picked else { return }
         armWork?.cancel()
         armWork = nil
+        pickupWork?.cancel()
+        pickupWork = nil
         let wasArmed = armed
         armed = false
         targetId = nil
@@ -350,8 +396,7 @@ final class DragPressEngine: NSObject,
         if wasArmed {
             rows[id]?.onPressEnd?()
         }
-        recognizer.isEnabled = false
-        recognizer.isEnabled = true
+        recognizer.fail()
     }
 
     /// 并行姿态全放开（0.9.49 第三轮根治）：对全部
@@ -373,144 +418,99 @@ final class DragPressEngine: NSObject,
         return gr === recognizer
     }
 
-    /// 状态行（0.9.49 打点补全）：state 全名 + 目标
-    /// id + ms（距认领毫秒，未认领 -1）+ disp（距认
-    /// 领点位移 pt，未认领 -1）——下一包真机导出按
-    /// 此一行即可指认死法（判读表见
-    /// fix_drag_pickup_round3.md）。
-    private func logState(
-        _ r: UILongPressGestureRecognizer,
-        id: String, ms: Int, disp: Int
-    ) {
-        let name: String
-        switch r.state {
-        case .possible: name = "possible"
-        case .began: name = "began"
-        case .changed: name = "changed"
-        case .ended: name = "ended"
-        case .cancelled: name = "cancelled"
-        case .failed: name = "failed"
-        @unknown default: name = "other"
-        }
-        DiagLog.shared.log(.trace,
-            "DRAG press state=\(name) id=\(id) "
-            + "ms=\(ms) disp=\(disp)")
-    }
-
-    @objc func handle(_ r: UILongPressGestureRecognizer) {
-        // 入口无条件记状态变迁（0.9.49 补 0.9.47 的
-        // 留痕洞：未拾起即 failed/cancelled 时旧实现
-        // 零日志，真机只能定位断点、不能指认死法）。
-        // .changed 防刷屏：只记首条与首次越 10pt。
-        let ms = pressStart > 0
-            ? Int((CFAbsoluteTimeGetCurrent()
-                   - pressStart) * 1000)
-            : -1
-        var disp = -1
-        if let sv = scrollView {
-            let p = r.location(in: sv)
-            disp = Int(hypot(p.x - pressOrigin.x,
-                             p.y - pressOrigin.y))
-        }
-        let idForLog = targetId ?? "-"
-        if r.state == .changed {
-            if !changedLoggedFirst {
-                changedLoggedFirst = true
-                logState(r, id: idForLog, ms: ms,
-                         disp: disp)
-            } else if disp > 10, !changedLoggedOver {
-                changedLoggedOver = true
-                logState(r, id: idForLog, ms: ms,
-                         disp: disp)
-            }
-        } else {
-            logState(r, id: idForLog, ms: ms, disp: disp)
-        }
-        switch r.state {
-        case .began, .ended, .cancelled, .failed:
-            armWork?.cancel()
-            armWork = nil
-            if armed, let id = targetId {
-                rows[id]?.onPressEnd?()
-            }
-            armed = false
-        default: break
-        }
-        switch r.state {
-        case .began:
-            // 窗口位移守卫（仲裁兜底）：pan 未始而
-            // 手指已在窗口坐标越 10pt（短篇不可滚/
-            // 横移等 pan 不始的形态）不拾起——内容
-            // 坐标 allowableMovement 对跟内容同移
-            // 的手指恒近零，不作判据。
-            if targetId != nil {
-                let p = r.location(in: nil)
-                let disp = hypot(
-                    p.x - pressOriginWindow.x,
-                    p.y - pressOriginWindow.y)
-                if disp > 10 {
-                    DiagLog.shared.log(.trace,
-                        "DRAG gesture=scroll "
-                        + "verdict=cancel-pickup "
-                        + "reason=window-disp "
-                        + "disp=\(Int(disp))")
-                    targetId = nil
-                    recognizer.isEnabled = false
-                    recognizer.isEnabled = true
-                    return
-                }
-            }
-            guard let id = targetId, let row = rows[id]
-            else {
-                // began 却无目标/行缺失：显式留痕，
-                // 不再静默 return（旧洞同源）。
-                DiagLog.shared.log(.warn,
-                    "DRAG began orphan")
+    private func schedulePickup(id: String) {
+        pickupWork?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            guard let self, self.targetId == id,
+                  !self.picked,
+                  let row = self.rows[id] else { return }
+            let disp = hypot(
+                self.lastWindowPoint.x
+                    - self.pressOriginWindow.x,
+                self.lastWindowPoint.y
+                    - self.pressOriginWindow.y)
+            guard disp <= 10 else {
+                self.cancelPressSession(
+                    reason: "window-disp")
                 return
             }
-            picked = true
-            startPoint = r.location(in: nil)
-            // 拾起锁滚动只禁 pan：触点中翻
-            // isScrollEnabled 取消在途触点、
-            // changed 断流（真机 2026-12-22）。
-            scrollView?.panGestureRecognizer
+            self.armWork?.cancel()
+            self.armWork = nil
+            if self.armed { row.onPressEnd?() }
+            self.armed = false
+            self.picked = true
+            self.startPoint = self.lastWindowPoint
+            self.scrollView?.panGestureRecognizer
                 .isEnabled = false
-            row.onPickup(startPoint, pressStart)
-        case .changed:
-            if picked, let id = targetId,
-               let row = rows[id] {
-                let p = r.location(in: nil)
-                if !changedLoggedOver,
-                   abs(p.y - startPoint.y) > 10 {
-                    DiagLog.shared.log(.info,
-                        "DRAG drag-move id=\(id) dy="
-                        + "\(Int(p.y - startPoint.y)) "
-                        + "src=editor-drag")
-                }
-                row.onDrag(p.x - startPoint.x,
-                           p.y - startPoint.y)
-            }
-        case .ended:
-            if picked, let id = targetId,
-               let row = rows[id] {
+            self.recognizer.markBegan()
+            DiagLog.shared.log(.info,
+                "DRAG pickup-fire id=\(id) "
+                + "src=editor-drag")
+            row.onPickup(self.startPoint,
+                         self.pressStart)
+        }
+        pickupWork = work
+        DispatchQueue.main.asyncAfter(
+            deadline: .now()
+                + DragLift.pressDuration,
+            execute: work)
+    }
+
+    private func touchBegan(_ t: UITouch) {
+        lastWindowPoint = t.location(in: nil)
+    }
+
+    private func touchMoved(_ t: UITouch) {
+        lastWindowPoint = t.location(in: nil)
+        guard let id = targetId,
+              let row = rows[id] else { return }
+        if picked {
+            let dx = lastWindowPoint.x - startPoint.x
+            let dy = lastWindowPoint.y - startPoint.y
+            if !changedLoggedOver, abs(dy) > 10 {
+                changedLoggedOver = true
                 DiagLog.shared.log(.info,
-                    "DRAG drop id=\(id)")
-                row.onDrop()
+                    "DRAG drag-move id=\(id) "
+                    + "dy=\(Int(dy)) src=editor-drag")
             }
-            picked = false
-            scrollView?.panGestureRecognizer.isEnabled = true
-        case .cancelled, .failed:
-            if picked, let id = targetId,
-               let row = rows[id] {
+            recognizer.markChanged()
+            row.onDrag(dx, dy)
+        } else if hypot(
+            lastWindowPoint.x - pressOriginWindow.x,
+            lastWindowPoint.y - pressOriginWindow.y)
+            > 10 {
+            cancelPressSession(reason: "window-disp")
+        }
+    }
+
+    private func touchEnded(_ t: UITouch,
+                            cancelled: Bool) {
+        lastWindowPoint = t.location(in: nil)
+        armWork?.cancel(); armWork = nil
+        pickupWork?.cancel(); pickupWork = nil
+        if armed, let id = targetId {
+            rows[id]?.onPressEnd?()
+        }
+        armed = false
+        if picked, let id = targetId,
+           let row = rows[id] {
+            if cancelled {
                 DiagLog.shared.log(.info,
                     "DRAG cancel id=\(id) "
-                    + "state=\(r.state.rawValue)")
+                    + "src=editor-drag")
                 row.onCancel()
+            } else {
+                DiagLog.shared.log(.info,
+                    "DRAG drop id=\(id) "
+                    + "src=editor-drag")
+                row.onDrop()
             }
-            picked = false
-            scrollView?.panGestureRecognizer.isEnabled = true
-        default: break
         }
+        picked = false
+        targetId = nil
+        scrollView?.panGestureRecognizer
+            .isEnabled = true
+        recognizer.finish(cancelled: cancelled)
     }
 }
 

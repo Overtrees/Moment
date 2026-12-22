@@ -1723,7 +1723,7 @@ if "id == Self.avatarEditId" not in ex \
 # （MomentDragLift.swift），锁令牌值 + 引擎消费腿，0.48 同值判据不变。
 lift = open(sys.argv[6], encoding="utf-8").read()
 if "pressDuration: TimeInterval = 0.48" not in lift \
-        or "lp.minimumPressDuration = DragLift.pressDuration" not in drag:
+        or "DragLift.pressDuration" not in drag:
     problems.append("AV139-3 drag duration source drift")
 gv = seg(settings, "struct GesturesView",
          "// ── 天气页")

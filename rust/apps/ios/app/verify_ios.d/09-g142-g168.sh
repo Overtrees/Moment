@@ -864,7 +864,7 @@ fi
 # 改判（第五合流，任务34）：引擎侧 0.48 迁 DragLift.pressDuration 令牌单点
 # （MomentDragLift.swift），对读改头像字面 vs 令牌值 + 引擎消费腿，同值判据不变。
 if census @f "$APRESS" 'lp.minimumPressDuration = 0.48' P 'lp.allowableMovement = 10' P @f "$DRAG" \
-   'lp.minimumPressDuration = DragLift.pressDuration' P 'lp.allowableMovement = 10' P \
+   'DragLift.pressDuration' P 'disp <= 10' P \
    @f "$DRAGLIFT" 'pressDuration: TimeInterval = 0.48' P; then
   ok "AP157-2 长按参数同源（0.48s/10pt 与 DragPressEngine 逐值同）"
 else

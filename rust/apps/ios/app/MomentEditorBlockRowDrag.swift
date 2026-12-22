@@ -443,7 +443,7 @@ extension EditorModel {
             // 在 iOS Safari 不可靠，原生补齐属
             // 等价更优）。
             DragLift.Haptics.pickup()
-            DiagLog.shared.log(.trace,
+            DiagLog.shared.log(.info,
                 "DRAG pickup id=\(block.id) "
                 + "type=\(block.type)")
             // 拾起收敛选区（0.9.49）：文本块拾
@@ -458,15 +458,10 @@ extension EditorModel {
                 DiagLog.shared.log(.trace,
                     "DRAG converge id=\(block.id)")
             }
-            // 菜单骑拾起（形态 U）：置位无条件
-            // （见 BlockRow.dragPickup 旧注，语
-            // 义逐字不变——卡族出编辑+删除、文
-            // 本/列表族只出删除块一项）。
-            withAnimation(DragLift.menuSpring) {
-                cardMenuBlockId = block.id
-            }
-            DiagLog.shared.log(.trace,
-                "DRAG menu show id=\(block.id)")
+            // 菜单改落位呈现（2026-12-22 212
+            // 真机）：拾起期插入全屏菜单层扰动
+            // 在途触点；原地松手才弹菜单、拖动
+            // 落位不弹（见 dragDropCore）。
         }
     }
 
@@ -554,6 +549,7 @@ extension EditorModel {
                       reduceMotion: Bool) {
         if draggingId == block.id {
             let dy = dragDy
+            let dx = dragDx
             // 补偿 y 在 commitDrag 清零前留存：
             // 落位回弹的起点 = 拖尾偏移 + 补偿
             // （呈现面在拖拽期以此合成值显示、
@@ -561,6 +557,14 @@ extension EditorModel {
             let compY = dragLiftComp.y
             commitDrag()
             DragLift.Haptics.drop()
+            if abs(dx) <= 10, abs(dy) <= 10 {
+                withAnimation(DragLift.menuSpring) {
+                    cardMenuBlockId = block.id
+                }
+                DiagLog.shared.log(.info,
+                    "DRAG menu show id=\(block.id) "
+                    + "src=editor-drag")
+            }
             // M20 落位回弹：数据已重排，块在新
             // 位以拖尾偏移为起点弹簧归零。
             let startDy = dy + compY
