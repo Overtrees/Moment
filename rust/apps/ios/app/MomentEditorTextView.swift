@@ -92,7 +92,7 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
     }
 
     private weak var tapRecognizer: UITapGestureRecognizer?
-    private var pendingTap: DispatchWorkItem?; private var preTapRange: NSRange?
+    private var pendingTap: DispatchWorkItem?
     private var lastTapAt: CFAbsoluteTime = 0
     private var lastTapPoint: CGPoint = .zero
     private var tapStreak = 0
@@ -162,33 +162,31 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
         // 折叠会重置系统连击计数；延迟 0.35s，
         // 第二击起取消待办、系统兑现选词选段。
         pendingTap?.cancel()
-        let pre = preTapRange
         let work = DispatchWorkItem { [weak self] in
-            self?.handleEditTap(point: point, pre: pre)
+            self?.handleEditTap(point: point)
         }
         pendingTap = work
         DispatchQueue.main.asyncAfter(
             deadline: .now() + 0.35, execute: work)
     }
 
-    private func handleEditTap(point: CGPoint, pre: NSRange?) {
+    private func handleEditTap(point: CGPoint) {
         guard markedTextRange == nil else {
             DiagLog.shared.log(.trace,
                 "EDIT gesture=tap verdict=composing")
             return
         }
-        // 待办认系统结果（20:54 真机：第二击未达
-        // 我方识别器、待办未取消，选区菜单秒退；
-        // 显式 closestPosition 覆盖系统光标右跳一
-        // 字）：选区已成或系统已移光标即不干预，
-        // 显式落点只兜底系统未动。
-        if selectedRange.length > 0 {
-            DiagLog.shared.log(.info, "EDIT gesture=tap verdict=sel-hold selLen=\(selectedRange.length) src=editor-text")
-            return
-        }
-        if isFirstResponder, let pre, selectedRange != pre {
+        // 已持焦认系统落点单源（22:02 真机 215
+        // 仍跳±1字）：preTapRange 守卫证伪——
+        // touchesBegan 记账时系统已移光标，守卫
+        // 恒等放行，0.35s 后显式 closestPosition
+        // 以陈旧点位/亲和差覆盖系统光标（日志
+        // verdict=move 连发）。已持焦恒不显式落
+        // 点（选区/光标/菜单全认系统），显式落点
+        // 只服务未持焦入焦。
+        if isFirstResponder {
             refreshTypingAfterTap()
-            DiagLog.shared.log(.info, "EDIT gesture=tap verdict=system-caret caret=\(selectedRange.location) src=editor-text")
+            DiagLog.shared.log(.info, "EDIT gesture=tap verdict=native-hold caret=\(selectedRange.location) selLen=\(selectedRange.length) src=editor-text")
             return
         }
         var caretOff = -1
@@ -208,18 +206,6 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
             selectedTextRange = textRange(
                 from: pos, to: pos)
             DiagLog.shared.crumb("EDIT tap-step sel done")
-        }
-        DiagLog.shared.crumb(
-            "EDIT tap-step typing fr=\(isFirstResponder ? 1 : 0)")
-        if isFirstResponder {
-            refreshTypingAfterTap()
-            DiagLog.shared.log(.info,
-                "EDIT gesture=tap verdict=move"
-                + " caret=\(caretOff)"
-                + " aff=\(selectionAffinity == .backward ? "b" : "f")"
-                + " x=\(Int(point.x))"
-                + " y=\(Int(point.y)) src=editor-text")
-            return
         }
         let ok = becomeFirstResponder()
         if ok { refreshTypingAfterTap() }
@@ -855,7 +841,6 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
                                with event: UIEvent?) {
         // 点按散目标列会话（Web pointerdown 口径）。
         navEditor?.resetArrowGoal()
-        preTapRange = selectedRange
         super.touchesBegan(touches, with: event)
     }
 

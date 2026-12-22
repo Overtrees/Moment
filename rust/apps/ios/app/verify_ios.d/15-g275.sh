@@ -138,11 +138,13 @@ checks = {
       and "asyncAfter" in t,
   "sel_menu_guard": "verdict=sel-menu" in t
       and "selectionRects(for: tr)" in t,
-  # 20:54 真机：待办未取消折叠选区、显式落点
-  # 覆盖系统光标——待办认系统结果守卫。
-  "pending_system_guard": "verdict=sel-hold" in t
-      and "verdict=system-caret" in t
-      and "preTapRange = selectedRange" in t,
+  # 22:02 真机：preTapRange 守卫恒等放行、
+  # 显式落点覆盖系统光标跳±1字——已持焦
+  # native-hold 单源，显式落点只入焦。
+  "pending_system_guard": "verdict=native-hold" in t
+      and "preTapRange" not in t
+      and t.index("verdict=native-hold")
+          < t.index("closestPosition"),
 }
 print(",".join(k for k, v in checks.items() if not v))
 PYEOF
