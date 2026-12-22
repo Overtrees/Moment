@@ -1,5 +1,24 @@
 # verify_ios 分段 15：组 [275]（音乐卡封面留白根治）。
 echo "[275] 音乐卡封面留白根治（fix_music_cover_strip：封面盒宽锚定 .fill+maxWidth 满卡宽、旧 .fit 有限高提案下按高收缩致右侧白条退役；Apple mzstatic wp 垫图归一收 CardCoverURL.normalizeMzstatic 纯核心对齐 Web proxy_img、旧内联 bb 正则漏 wp 退役；负对照：封面回 .fit、wp 形不归一、bf/异主机误改任一即红）"
+# MC275-2 单点锁：纯核心独占归一、getter 恰一接入、旧内联 bb 正则零残留。
+if census @f "$IMGCORE" 'static func normalizeMzstatic' =1 \
+   @f "$BVIEWSALL" 'CardCoverURL.normalizeMzstatic(u)' =1 \
+   '"600x600bb."' A; then
+  ok "MC275-2 mzstatic 归一单点（纯核心 + getter 恰一接入 + 内联正则退役）"
+else
+  bad "MC275-2 mzstatic 归一单点漂移"
+fi
+# MC275-3 封面宽锚定锁：ready + 骨架两封面面恒 .fill 满宽、.fit 零残留
+# （锁构造行为面：盒宽恒 = 卡宽，不锁像素数值）。
+if census @f MomentCardBlockView.swift \
+   '.aspectRatio(2.4, contentMode: .fill)' =2 \
+   '.aspectRatio(2.4, contentMode: .fit)' A; then
+  ok "MC275-3 封面盒宽锚定（ready/骨架双面 .fill、.fit 零残留）"
+else
+  bad "MC275-3 封面盒宽锚定漂移"
+fi
+
+echo "[276] 音乐卡封面 mzstatic 归一行为表驱动（宿主实跑段，静态段分类 TREE：纯核心抽段编译运行，wp/bb 改写与 bf/异主机透传负对照）"
 # MC275-1 行为表驱动：纯核心与内嵌断言体宿主 swiftc 编译运行
 # （wp 实测形/bb 升尺寸/幂等/查询串 + bf/异主机/无尺寸段负对照，
 # 语料与 Web blocks.rs proxy_img_tests 同源）。
@@ -62,20 +81,3 @@ else
   "$MC275D/mz_test" 2>/dev/null | sed 's/^/    MC275-1: /' | head -5
 fi
 rm -rf "$MC275D"
-# MC275-2 单点锁：纯核心独占归一、getter 恰一接入、旧内联 bb 正则零残留。
-if census @f "$IMGCORE" 'static func normalizeMzstatic' =1 \
-   @f "$BVIEWSALL" 'CardCoverURL.normalizeMzstatic(u)' =1 \
-   '600x600bb.' A; then
-  ok "MC275-2 mzstatic 归一单点（纯核心 + getter 恰一接入 + 内联正则退役）"
-else
-  bad "MC275-2 mzstatic 归一单点漂移"
-fi
-# MC275-3 封面宽锚定锁：ready + 骨架两封面面恒 .fill 满宽、.fit 零残留
-# （锁构造行为面：盒宽恒 = 卡宽，不锁像素数值）。
-if census @f MomentCardBlockView.swift \
-   '.aspectRatio(2.4, contentMode: .fill)' =2 \
-   '.aspectRatio(2.4, contentMode: .fit)' A; then
-  ok "MC275-3 封面盒宽锚定（ready/骨架双面 .fill、.fit 零残留）"
-else
-  bad "MC275-3 封面盒宽锚定漂移"
-fi
