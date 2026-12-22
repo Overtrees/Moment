@@ -105,6 +105,13 @@ checks = {
   "presenter_hides_window":
       "win.isHidden = true" in o
       and "completionWithItemsHandler" in o,
+  # 212 真机白条仍在：完成回调晚于退后台快照，
+  # 失活隐窗/回前台恢复为快照守卫单点。
+  "snapshot_guard":
+      "willResignActiveNotification" in o
+      and "didBecomeActiveNotification" in o
+      and "window?.isHidden = true" in o
+      and "src=snapshot-guard" in o,
 }
 print(",".join(k for k, v in checks.items() if not v))
 PYEOF

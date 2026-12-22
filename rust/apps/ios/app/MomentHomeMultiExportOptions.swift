@@ -90,6 +90,8 @@ extension ListView {
 enum MultiSharePresenter {
     private static var window: UIWindow?
     private static var previousKey: UIWindow?
+    private static var resignObserver: NSObjectProtocol?
+    private static var activeObserver: NSObjectProtocol?
 
     static func present(
         _ item: MultiShareItem,
@@ -132,6 +134,33 @@ enum MultiSharePresenter {
         win.windowLevel = .alert
         win.makeKeyAndVisible()
         window = win
+        // 快照时机根治（真机 212 后台卡片底部白
+        // 条仍在）：分享到他 app 时完成回调晚于退
+        // 后台快照，.alert 分享窗仍可见，快照复合
+        // 入活动面底部白带。失活即隐窗（快照只剩
+        // 主窗），回前台且会话仍在则恢复；完成回
+        // 调在隐藏期到达走 dismissPresented 清账。
+        let center = NotificationCenter.default
+        resignObserver = center.addObserver(
+            forName: UIApplication
+                .willResignActiveNotification,
+            object: nil, queue: .main) { _ in
+            window?.isHidden = true
+            DiagLog.shared.log(.info,
+                "APP share window hide"
+                + " src=snapshot-guard")
+        }
+        activeObserver = center.addObserver(
+            forName: UIApplication
+                .didBecomeActiveNotification,
+            object: nil, queue: .main) { _ in
+            guard let win = window else { return }
+            win.isHidden = false
+            win.makeKey()
+            DiagLog.shared.log(.info,
+                "APP share window show"
+                + " src=snapshot-guard")
+        }
         let activity = ShareSheet.makeActivityVC(
             url: url,
             previewTitle: previewTitle,
@@ -162,6 +191,15 @@ enum MultiSharePresenter {
     /// 收起分享窗口并恢复原 key window（活动完
     /// 成回调与桥场景收尾同出此点，幂等）。
     static func dismissPresented() {
+        let center = NotificationCenter.default
+        if let resignObserver {
+            center.removeObserver(resignObserver)
+        }
+        if let activeObserver {
+            center.removeObserver(activeObserver)
+        }
+        resignObserver = nil
+        activeObserver = nil
         guard let win = window else { return }
         window = nil
         win.isHidden = true
