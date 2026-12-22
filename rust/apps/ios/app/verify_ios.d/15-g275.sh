@@ -131,6 +131,13 @@ checks = {
       and "gesture=multi-tap" in t,
   "no_explicit_menu": "presentCaretEditMenu" not in t
       and "showMenu" not in t,
+  # 20:37 真机：互斥仲裁吞系统连击、单点折叠
+  # 吞点蓝区菜单——同时识别+延迟折叠+蓝区守卫。
+  "simultaneous": "shouldRecognizeSimultaneouslyWith" in t,
+  "deferred_collapse": "pendingTap?.cancel()" in t
+      and "asyncAfter" in t,
+  "sel_menu_guard": "verdict=sel-menu" in t
+      and "selectionRects(for: tr)" in t,
 }
 print(",".join(k for k, v in checks.items() if not v))
 PYEOF

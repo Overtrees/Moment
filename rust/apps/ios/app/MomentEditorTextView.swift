@@ -12,7 +12,7 @@ import UIKit
 // ── 自适应高度 UITextView（系统输入法组字） ─────────
 /// 编辑器文本视图：粘贴先过分流（成卡判定），消费则
 /// 不走原生粘贴（Web paste 口径）。
-final class EditorTextView: UITextView {
+final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
     var onPasteText: ((String) -> Bool)?
     var onPasteImage: ((Data) -> Bool)?
     /// 结构化剪贴板（I5）：选区 runs 提取（协调
@@ -75,9 +75,24 @@ final class EditorTextView: UITextView {
             target: self,
             action: #selector(handleTap(_:)))
         g.cancelsTouchesInView = false
+        // 同时识别（20:37 日志 streak=2 后
+        // selLen=0）：识别器默认互斥，我方单
+        // 点第一击认领令系统连击识别器失败；
+        // 声明同时识别，选词/选段/菜单认系统。
+        g.delegate = self
+        tapRecognizer = g
         addGestureRecognizer(g)
     }
 
+    func gestureRecognizer(
+        _ gr: UIGestureRecognizer,
+        shouldRecognizeSimultaneouslyWith other:
+            UIGestureRecognizer) -> Bool {
+        gr === tapRecognizer || other === tapRecognizer
+    }
+
+    private weak var tapRecognizer: UITapGestureRecognizer?
+    private var pendingTap: DispatchWorkItem?
     private var lastTapAt: CFAbsoluteTime = 0
     private var lastTapPoint: CGPoint = .zero
     private var tapStreak = 0
@@ -105,6 +120,8 @@ final class EditorTextView: UITextView {
         lastTapAt = now
         lastTapPoint = point
         if tapStreak >= 2 {
+            pendingTap?.cancel()
+            pendingTap = nil
             DiagLog.shared.log(.info,
                 "EDIT gesture=multi-tap streak="
                 + "\(tapStreak) selLen="
@@ -112,12 +129,48 @@ final class EditorTextView: UITextView {
                 + "src=editor-text")
             return
         }
+        // 点蓝区重现工具栏（20:37 真机未过）：
+        // 落点在选区绘制分片内即不干预（原子
+        // 面板同让位），菜单认系统、不退选区；
+        // 选区外才走单点折叠。
+        if selectedRange.length > 0,
+           isFirstResponder,
+           let p0 = position(
+               from: beginningOfDocument,
+               offset: selectedRange.location),
+           let p1 = position(
+               from: beginningOfDocument,
+               offset: selectedRange.location
+                   + selectedRange.length),
+           let tr = textRange(from: p0, to: p1),
+           selectionRects(for: tr).contains(
+               where: { !$0.rect.isNull
+                   && $0.rect.width > 0
+                   && $0.rect.contains(point) }) {
+            pendingTap?.cancel()
+            pendingTap = nil
+            DiagLog.shared.log(.info,
+                "EDIT gesture=tap verdict=sel-menu"
+                + " selLen=\(selectedRange.length)"
+                + " x=\(Int(point.x))"
+                + " y=\(Int(point.y))"
+                + " src=editor-text")
+            return
+        }
         if handleAtomTap(g) { return }
-        handleEditTap(g)
+        // 单点落光标延迟连击窗：第一击程序化
+        // 折叠会重置系统连击计数；延迟 0.35s，
+        // 第二击起取消待办、系统兑现选词选段。
+        pendingTap?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            self?.handleEditTap(point: point)
+        }
+        pendingTap = work
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 0.35, execute: work)
     }
 
-    @objc private func handleEditTap(
-        _ g: UITapGestureRecognizer) {
+    private func handleEditTap(point: CGPoint) {
         // 双击选词/菜单呈现认系统单一真源
         // （用户 17:46 裁定）：不自研显式呈现，
         // 单击只落光标；连击守卫在 handleTap
@@ -139,7 +192,6 @@ final class EditorTextView: UITextView {
                 "EDIT gesture=tap verdict=composing")
             return
         }
-        let point = g.location(in: self)
         var caretOff = -1
         if let pos = closestPosition(to: point) {
             caretOff = offset(
