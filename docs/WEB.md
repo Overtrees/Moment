@@ -104,7 +104,7 @@ $$
 
 **音乐卡**
 
-![Web 音乐卡](../screenshots/web-music.jpg?v=20261221)
+![Web 音乐卡](../screenshots/web-music.jpg?v=20261222)
 
 **编辑页《阳台小花园手记》**
 

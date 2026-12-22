@@ -63,6 +63,21 @@ async function openNote(title) {
   await waitStable();
 }
 await openNote('最近在听的歌');
+// 音乐卡解析等待：种子卡 status=loading，打开时 hydrate 逐张联网解析
+// （骨架 → ready/error）。只等布局稳定会拍到未解析的重试胶囊，故条件
+// 等待到无骨架、无 error 卡、封面图全部成图（complete 且
+// naturalWidth>0）再 decode 落图；超时直接抛错、不出坏图。
+await page.waitForFunction(() => {
+  const covers = [...document.querySelectorAll('.lkc-cover img')];
+  return document.querySelectorAll('.link-card-skeleton').length === 0
+    && document.querySelectorAll('.music-card-error').length === 0
+    && document.querySelectorAll('.lkc-title').length > 0
+    && covers.length > 0
+    && covers.every((img) => img.complete && img.naturalWidth > 0);
+}, null, { timeout: 60000, polling: 200 });
+await page.evaluate(() => Promise.all(
+  [...document.querySelectorAll('.lkc-cover img')].map((img) => img.decode().catch(() => {}))));
+await waitStable();
 await page.screenshot({ path: out + 'web-music.jpg', type: 'jpeg', quality: 88 });
 await page.click('.editor-fab.left');
 await waitStable();

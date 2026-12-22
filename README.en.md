@@ -134,7 +134,7 @@ $$
 
 **Music cards**
 
-![iOS Duo Music cards](./screenshots/duo-music.jpg?v=20261220)
+![iOS Duo Music cards](./screenshots/duo-music.jpg?v=20261222)
 
 **Editor — Balcony Garden Notes**
 
@@ -159,7 +159,7 @@ $$
 
 **Music cards**
 
-<p><img src="./screenshots/ipad-music.jpg?v=20261220" width="520" alt="iOS iPad Music cards"></p>
+<p><img src="./screenshots/ipad-music.jpg?v=20261222" width="520" alt="iOS iPad Music cards"></p>
 
 **Editor — Balcony Garden Notes**
 

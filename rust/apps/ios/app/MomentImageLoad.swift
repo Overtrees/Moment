@@ -452,4 +452,75 @@ enum CardCoverURL {
         return String(url[..<mark.lowerBound])
             + "T002R800x800" + String(url[j...])
     }
+
+    /// mzstatic 封面归一（fix_music_cover_strip，
+    /// Web proxy_img mzstatic 分支同口径）：Worker
+    /// /meta 给 Apple Music 的 cover 是
+    /// 1200x630wp-60.jpg——方形封面垫进 1200×630
+    /// 近白画布、艺术图只占中心（Web blocks.rs
+    /// 实测账），满幅裁切也救不回两侧留白。旧
+    /// 原生读侧正则只认 \d+x\d+bb\.、wp 形不匹
+    /// 配而原样直用（Duo/iPad 音乐卡截图实证：
+    /// Apple 卡艺术图居中、两侧大面积留白）。
+    /// 现与 Web 逐位同构：只换 URL 末段尺寸段
+    /// （<digits>x<digits>(wp|bb)[-<digits>].<ext>
+    /// → 600x600bb.<ext>；bb 支保留旧原生升尺
+    /// 寸行为、wp 支补齐 Web 已归一而原生独缺
+    /// 的一格），逐位扫描、不匹配原样返回，查
+    /// 询串不参与匹配、原样带回，非 mzstatic
+    /// 主机逐字节不变。纯值面、宿主可测。
+    static func normalizeMzstatic(
+        _ url: String) -> String {
+        guard url.contains("mzstatic.com")
+        else { return url }
+        let q = url.firstIndex {
+            $0 == "?" || $0 == "#"
+        } ?? url.endIndex
+        let path = url[..<q]
+        guard let slash = path.lastIndex(of: "/")
+        else { return url }
+        let seg = path[path.index(after: slash)...]
+        guard let dot = seg.lastIndex(of: ".")
+        else { return url }
+        let stem = seg[..<dot]
+        let ext = seg[seg.index(after: dot)...]
+        guard !ext.isEmpty, ext.count <= 5,
+              ext.allSatisfy({
+                  $0.isASCII
+                      && ($0.isLetter || $0.isNumber)
+              })
+        else { return url }
+        var i = stem.startIndex
+        while i < stem.endIndex,
+              stem[i].isASCII && stem[i].isNumber {
+            i = stem.index(after: i)
+        }
+        guard i > stem.startIndex,
+              i < stem.endIndex, stem[i] == "x"
+        else { return url }
+        var j = stem.index(after: i)
+        let d2 = j
+        while j < stem.endIndex,
+              stem[j].isASCII && stem[j].isNumber {
+            j = stem.index(after: j)
+        }
+        guard j > d2 else { return url }
+        let tail = stem[j...]
+        let variantOK: Bool
+        if tail == "wp" || tail == "bb" {
+            variantOK = true
+        } else if tail.hasPrefix("wp-")
+                    || tail.hasPrefix("bb-") {
+            let qd = tail.dropFirst(3)
+            variantOK = !qd.isEmpty && qd.allSatisfy {
+                $0.isASCII && $0.isNumber
+            }
+        } else {
+            variantOK = false
+        }
+        guard variantOK else { return url }
+        return String(path[...slash])
+            + "600x600bb." + String(ext)
+            + String(url[q...])
+    }
 }

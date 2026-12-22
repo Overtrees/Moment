@@ -1524,10 +1524,12 @@ if census @f "$IMGCORE" 'enum CardCoverURL' P 'static func upgradeQQ' =1 'import
 else
   bad "QC162-2 QQ 升尺寸单点漂移"
 fi
-# QC162-3 同 getter 邻支不动锁：mzstatic 归一（600x600bb）逐字在位——本批只加 QQ 分支、Apple
-# 分支行为零漂移。
-if census @f "$BVIEWSALL" 'mzstatic.com' PF '"600x600bb."' PF; then
-  ok "QC162-3 mzstatic 归一邻支不动（600x600bb 在位）"
+# QC162-3 同 getter 邻支锁：mzstatic 归一接入在位——血统：[275]
+# fix_music_cover_strip 把旧内联 bb 正则整替为 CardCoverURL.
+# normalizeMzstatic 纯核心（wp/bb 双形），本锁随机制改判认单点接入，
+# 行为表驱动归 MC275-1。
+if census @f "$BVIEWSALL" 'CardCoverURL.normalizeMzstatic(u)' PF; then
+  ok "QC162-3 mzstatic 归一邻支在位（normalizeMzstatic 单点接入）"
 else
   bad "QC162-3 mzstatic 归一邻支漂移"
 fi

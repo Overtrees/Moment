@@ -47,18 +47,14 @@ struct CardBlockView: View {
         // 800 与 Web 逐字节同果（fix_qq_music_
         // cover_blur）；非 QQ 形态逐字节不变。
         let u = CardCoverURL.upgradeQQ(raw)
-        // mzstatic 封面归一（Web proxy_img 同口径）：
-        // Apple 的 og 图是带大面积透明留白的画布、艺
-        // 术图只占中心一小块（他平台为紧图、独 Apple
-        // 中招，用户实证）；尺寸段改 600x600bb 取紧
-        // 方图后再满幅裁切。
-        if u.contains("mzstatic.com") {
-            return u.replacingOccurrences(
-                of: #"\d+x\d+bb\."#,
-                with: "600x600bb.",
-                options: .regularExpression)
-        }
-        return u
+        // mzstatic 封面归一（Web proxy_img 同口径、
+        // 构成单点 CardCoverURL.normalizeMzstatic）：
+        // Apple 的 og 图是 1200x630wp 垫图画布、艺
+        // 术图只占中心（他平台为紧图、独 Apple 中
+        // 招）；旧内联正则只认 bb 形、wp 形漏归一
+        // 而居中留白（fix_music_cover_strip），现
+        // wp/bb 双形同归 600x600bb 紧方图再满幅裁切。
+        return CardCoverURL.normalizeMzstatic(u)
     }
     var host: String {
         guard let u = URL(string: cardURL),
@@ -110,9 +106,19 @@ struct CardBlockView: View {
     private var readyCard: some View {
         VStack(alignment: .leading, spacing: 0) {
             if !cover.isEmpty {
-                // 封面整幅出血（Web .lkc-cover 口径）：
-                // 2.4:1 盒定几何、图满幅 cover、直角
-                // （卡面裁外角）。
+                // 封面整幅出血（Web .lkc-cover 口径：
+                // width:100% + aspect-ratio 2.4/1，
+                // 宽锚定）：2.4:1 盒定几何、图满幅
+                // cover、直角（卡面裁外角）。宽锚定
+                // 构造（fix_music_cover_strip）：旧
+                // aspectRatio(2.4,.fit) 在双栏行协商
+                // 的有限高提案下按高收缩——封面盒恒
+                // 2.4:1 却窄于卡面、文区 Spacer 满
+                // 卡宽，右侧白条（Duo/iPad 截图实
+                // 测左栏 QQ/Apple 卡封面止于卡内、
+                // 右栏高提案足故满幅）。现 .fill +
+                // maxWidth:.infinity 使盒宽恒 = 卡
+                // 宽、高恒 = 宽/2.4，不受高提案钳。
                 GeometryReader { geo in
                     // bottomSeam（fix_card_zone_
                     // divider）：封面占位态底缘
@@ -125,7 +131,8 @@ struct CardBlockView: View {
                         .frame(width: geo.size.width,
                                height: geo.size.height)
                 }
-                .aspectRatio(2.4, contentMode: .fit)
+                .aspectRatio(2.4, contentMode: .fill)
+                .frame(maxWidth: .infinity)
                 // 封面子面按位取角（贴顶只圆上角、
                 // 与正文交界直角，内角规矩）。
                 .clipShape(CornerRect(tl: Radius.cardL,
@@ -164,6 +171,11 @@ struct CardBlockView: View {
             .padding(.top, cover.isEmpty ? 10 : 6)
             .padding(.bottom, 12)
         }
+        // 卡面恒满行宽（Web 单元 width:100% 口
+        // 径）：行 HStack 尾随 Spacer 与卡内弹性
+        // 面同场协商时卡宽不被分走，封面盒宽锚
+        // 定才有满宽提案（fix_music_cover_strip）。
+        .frame(maxWidth: .infinity, alignment: .leading)
         .contentCard(radius: Radius.cardL)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
@@ -272,7 +284,12 @@ struct CardBlockView: View {
             // 可见，定性见该批报告。
             CornerRect(tl: Radius.cardL, tr: Radius.cardL)
                 .fill(T.contentBg)
-                .aspectRatio(2.4, contentMode: .fit)
+                // 宽锚定与 ready 封面同构造（fix_
+                // music_cover_strip）：.fit 在有限
+                // 高提案下按高收缩、骨架封面窄于
+                // 卡面同病，.fill + 满宽恒满卡宽。
+                .aspectRatio(2.4, contentMode: .fill)
+                .frame(maxWidth: .infinity)
                 // 接缝分割线（fix_card_zone_
                 // divider）：骨架封面（图区占
                 // 位面）与下方字形线条区同卡
@@ -307,6 +324,7 @@ struct CardBlockView: View {
             .padding(.top, 10)
             .padding(.bottom, 12)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .contentCard(radius: Radius.cardL)
         .opacity(pulse.on ? 0.55 : 1)
         .onAppear {

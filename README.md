@@ -134,7 +134,7 @@ $$
 
 **音乐卡**
 
-![iOS Duo 音乐卡](./screenshots/duo-music.jpg?v=20261220)
+![iOS Duo 音乐卡](./screenshots/duo-music.jpg?v=20261222)
 
 **编辑页《阳台小花园手记》**
 
@@ -159,7 +159,7 @@ $$
 
 **音乐卡**
 
-<p><img src="./screenshots/ipad-music.jpg?v=20261220" width="520" alt="iOS iPad 音乐卡"></p>
+<p><img src="./screenshots/ipad-music.jpg?v=20261222" width="520" alt="iOS iPad 音乐卡"></p>
 
 **编辑页《阳台小花园手记》**
 
