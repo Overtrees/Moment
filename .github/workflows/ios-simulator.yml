@@ -12,6 +12,13 @@ name: ios-simulator
 # 形态面才跑，全量 L1 轮仅映射缺失/核心全触及；等待窗令牌单点
 # （scripts/sim_ci_lib.sh）；量测缺失判
 # INCONCLUSIVE 不与产品红同判；同头分叉失败步自动定性。
+# 可观测性（线 C，2026-12-22，WORKFLOW §4.6）：scenes 按
+# audit（L1 审计段）/core（核心段）两段并行 job，matrix 按
+# duo/iphone/ipad 形态段并行 job；逐景/逐形态段进度（名/
+# 耗时/结论）逐行回写 job summary 并入段产物
+# sim-scene-progress.txt，段产物随段终局分段上传，不等整轮；
+# 单步景数上限认注册表头 segment_budget_scenes 声明，
+# 静态门 [268] 腿六校验注册表定义段不超限。
 
 on:
   workflow_dispatch:
@@ -26,6 +33,10 @@ on:
         default: ''
       audit:
         description: '体检/量测场景 csv（空=按 diff 消费方景自动计算；显式给定时按给定跑）'
+        required: false
+        default: ''
+      core:
+        description: '核心景 csv（空=随 audit 口径；显式给定时核心段按给定跑，可与 audit 同给验两段）'
         required: false
         default: ''
       full_matrix:
@@ -60,7 +71,7 @@ env:
 # 动态调度（形态矩阵拆 duo/iphone/ipad 分发、audit 拆景
 # 分发）；仅同 event+同组合新跑取消旧跑（陈旧取代）。
 concurrency:
-  group: ios-simulator-${{ github.event_name }}-${{ github.ref }}-${{ inputs.targets }}-${{ inputs.audit }}-${{ inputs.full_matrix }}
+  group: ios-simulator-${{ github.event_name }}-${{ github.ref }}-${{ inputs.targets }}-${{ inputs.audit }}-${{ inputs.core }}-${{ inputs.full_matrix }}
   cancel-in-progress: true
 
 jobs:
@@ -142,14 +153,104 @@ jobs:
 
 
   scenes:
+    # 两段并行 job（线 C）：audit=L1 审计段（非 core 消费方景）、
+    # core=核心段；全量回退轮两段同跑互不串行，定向轮空段
+    # 选景步后即跳过余步（不空跑绿：选景双空仍硬失败）。
+    name: scenes-${{ matrix.segment }}
     needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        segment: [audit, core]
     runs-on: xcode-27
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - name: 选景与分段（消费方映射单点，段景数认注册表预算）
+        env:
+          SEGMENT: ${{ matrix.segment }}
+          AUDIT_IN: ${{ inputs.audit }}
+          CORE_IN: ${{ inputs.core }}
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE_SHA: ${{ github.event.before }}
+          FULL_MATRIX_INPUT: ${{ inputs.full_matrix }}
+        run: |
+          set -uo pipefail
+          # 消费方景（线 AB/CD）：只定向跑改动消费方的景，L1 为
+          # 前提，不跑全清单；全矩阵仅 full_matrix 显式触发。
+          # 映射单点 scripts/sim_scenes.tsv + sim_consumer_scenes.sh；
+          # B2′ kb 触发并入消费方判定（kb 景 surfaces 命中即消费方）。
+          AUDIT=""; CORE_LIST=""; RUN_CORE=0; SEL_MODE=""
+          if [ -n "$AUDIT_IN" ] || [ -n "$CORE_IN" ]; then
+            SEL_MODE="explicit"; AUDIT="$AUDIT_IN"; CORE_LIST="$CORE_IN"
+            [ -n "$CORE_LIST" ] && RUN_CORE=1
+            echo "EXPLICIT audit=${AUDIT:-none} core=${CORE_LIST:-none}"
+          elif [ "$FULL_MATRIX_INPUT" = "true" ]; then
+            SEL_MODE="full-matrix"
+            AUDIT=$(awk -F'\t' '$3==0 && $1!~/^#/ && $1!~/^matrix-/ {printf "%s%s", sep, $1; sep=","}' scripts/sim_scenes.tsv)
+            CORE_LIST="home,editor-mix,home-search-hit,home-search-empty,recycle,recycle-select,recycle-confirm,scroll-short,scroll-long,statusbar-flip"
+            RUN_CORE=1
+            echo "FULL-MATRIX scenes=$AUDIT"
+          else
+            if [ "$EVENT_NAME" = "push" ] && [ -n "$BEFORE_SHA" ] && [ "$BEFORE_SHA" != "0000000000000000000000000000000000000000" ]; then
+              DIFF_BASE="$BEFORE_SHA"
+            else
+              DIFF_BASE=$(git merge-base origin/main HEAD 2>/dev/null || echo HEAD)
+            fi
+            SEL=$(bash scripts/sim_consumer_scenes.sh "$DIFF_BASE" HEAD)
+            echo "$SEL"
+            SEL_MODE=$(printf '%s' "$SEL" | sed -n 's/^MODE=//p')
+            AUDIT=$(printf '%s' "$SEL" | sed -n 's/^AUDIT=//p')
+            CORE_LIST=$(printf '%s' "$SEL" | sed -n 's/^CORE=//p')
+            [ -n "$CORE_LIST" ] && RUN_CORE=1
+            echo "DIRECTED mode=$SEL_MODE audit=${AUDIT:-none} core=${CORE_LIST:-none}"
+          fi
+          # 空选景硬门（2026-12-22 根治）：选景双空即判定无据，
+          # 硬失败不空跑绿（分段前判定，两段同认）。
+          if [ -z "$AUDIT" ] && [ "$RUN_CORE" != "1" ]; then
+            echo "::error::SELECTION-EMPTY 选景双空，拒绝空跑绿"
+            exit 1
+          fi
+          # 分段过滤：本 job 只跑本段，另一段由并行 job 承接。
+          SEGMENT_ACTIVE=0; SEGMENT_SCENES=""
+          if [ "$SEGMENT" = "audit" ]; then
+            SEGMENT_SCENES="$AUDIT"; RUN_CORE=0; CORE_LIST=""
+            [ -n "$AUDIT" ] && SEGMENT_ACTIVE=1
+          else
+            SEGMENT_SCENES="$CORE_LIST"; AUDIT=""
+            [ "$RUN_CORE" = "1" ] && SEGMENT_ACTIVE=1
+          fi
+          # 段景数预算：上限认注册表头声明（静态门 [268] 腿六
+          # 锁注册表定义段不超限）；定向集超限登记警告不判红
+          # （diff 驱动集非注册表定义集，逐景进度可观测承接）。
+          SEGMENT_CAP=$(sed -n 's/^# segment_budget_scenes:.* '"$SEGMENT"'=\([0-9][0-9]*\).*/\1/p' scripts/sim_scenes.tsv | head -1)
+          SEGMENT_COUNT=0
+          [ -n "$SEGMENT_SCENES" ] && SEGMENT_COUNT=$(printf '%s' "$SEGMENT_SCENES" | tr ',' '\n' | grep -c .)
+          echo "SEGMENT segment=$SEGMENT mode=$SEL_MODE active=$SEGMENT_ACTIVE scenes=$SEGMENT_COUNT cap=${SEGMENT_CAP:-none} list=${SEGMENT_SCENES:-none}"
+          if [ -n "$SEGMENT_CAP" ] && [ "$SEGMENT_COUNT" -gt "$SEGMENT_CAP" ]; then
+            echo "::warning::SEGMENT-OVER-CAP segment=$SEGMENT scenes=$SEGMENT_COUNT cap=${SEGMENT_CAP}（定向集超段预算，逐景进度见 summary）"
+          fi
+          {
+            echo "AUDIT=$AUDIT"
+            echo "CORE_LIST=$CORE_LIST"
+            echo "RUN_CORE=$RUN_CORE"
+            echo "SEGMENT_ACTIVE=$SEGMENT_ACTIVE"
+          } >> "$GITHUB_ENV"
+          if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+            {
+              echo "### scenes-${SEGMENT} 逐景进度（mode=${SEL_MODE} 景数=${SEGMENT_COUNT} 段上限=${SEGMENT_CAP:-none}）"
+              if [ "$SEGMENT_ACTIVE" = "1" ]; then
+                echo "| 景 | 等级 | 耗时s | 结论 |"
+                echo "|---|---|---:|---|"
+              else
+                echo "本段选景为空，跳过（另一段并行 job 承接判定）。"
+              fi
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: 选择 Xcode（严格 27，优先 27.2，无 27 硬失败）
+        if: env.SEGMENT_ACTIVE == '1'
         run: |
           set -euo pipefail
           ls -d /Applications/Xcode*.app || true
@@ -174,13 +275,14 @@ jobs:
       # 工具链钉版（与 rust-web 同版 1.99.0）：浮动 stable
       # 每次升级使 cargo 指纹全失效 + rustup 现装耗时。
       - name: 下载构建产物
+        if: env.SEGMENT_ACTIVE == '1'
         uses: actions/download-artifact@v4
         with:
           name: sim-app-${{ github.sha }}
       - name: 选定模拟器目标
+        if: env.SEGMENT_ACTIVE == '1'
         env:
           TARGETS: ${{ inputs.targets }}
-          AUDIT: ${{ inputs.audit }}
         run: |
           python3 - <<'PYEOF' > sim-targets.txt
           import json, subprocess, os
@@ -208,64 +310,45 @@ jobs:
           # 48779422784，cargo 仅 168s）；boot 回截图步。
 
       - name: Python 依赖单点（venv + pillow，版本入清单）
+        if: env.SEGMENT_ACTIVE == '1'
         run: |
           python3 -m venv /tmp/simvenv
           /tmp/simvenv/bin/pip install --quiet pillow numpy
           /tmp/simvenv/bin/python3 -c "import PIL; print('pillow', PIL.__version__)" | tee -a sim-versions.txt
           python3 --version | tee -a sim-versions.txt
       - name: 模拟器启动+多场景截图
+        if: env.SEGMENT_ACTIVE == '1'
         timeout-minutes: 105
         env:
           TARGETS: ${{ inputs.targets }}
-          AUDIT: ${{ inputs.audit }}
-          EVENT_NAME: ${{ github.event_name }}
-          BEFORE_SHA: ${{ github.event.before }}
-          FULL_MATRIX_INPUT: ${{ inputs.full_matrix }}
+          SEGMENT: ${{ matrix.segment }}
           PYBIN: /tmp/simvenv/bin/python3
         run: |
           set -uo pipefail
           source scripts/sim_ci_lib.sh
           T0=$(date +%s)
-          # 消费方景（线 AB，用户 2026-12-18 16:00；2026-12-20
-          # 21:11 纠正）：只定向跑改动消费方的景，L1 为前提，
-          # 不跑全清单——main push 亦按 diff 消费方映射定向跑，
-          # 全矩阵仅 full_matrix 入参显式触发。映射单点
-          # scripts/sim_scenes.tsv + sim_consumer_scenes.sh；
-          # 映射缺失回退 core 并登记 REGISTRY-GAP。B2′ kb 触发
-          # 并入消费方判定（kb 景 surfaces 命中即消费方）。
-          AUDIT_ORIG="$AUDIT"
-          RUN_CORE=0
-          CORE_LIST=""
-          FULL_MATRIX=0
-          [ "$FULL_MATRIX_INPUT" = "true" ] && FULL_MATRIX=1
-          if [ -n "$AUDIT" ]; then
-            echo "AUDIT explicit scenes=$AUDIT"
-          elif [ "$FULL_MATRIX" = "1" ]; then
-            AUDIT=$(awk -F'\t' '$3==0 && $1!~/^#/ && $1!~/^matrix-/ {printf "%s%s", sep, $1; sep=","}' scripts/sim_scenes.tsv)
-            CORE_LIST="home,editor-mix,home-search-hit,home-search-empty,recycle,recycle-select,recycle-confirm,scroll-short,scroll-long,statusbar-flip"
-            RUN_CORE=1
-            echo "FULL-MATRIX scenes=$AUDIT"
-          else
-            if [ "$EVENT_NAME" = "push" ] && [ -n "$BEFORE_SHA" ] && [ "$BEFORE_SHA" != "0000000000000000000000000000000000000000" ]; then
-              DIFF_BASE="$BEFORE_SHA"
-            else
-              DIFF_BASE=$(git merge-base origin/main HEAD 2>/dev/null || echo HEAD)
-            fi
-            SEL=$(bash scripts/sim_consumer_scenes.sh "$DIFF_BASE" HEAD)
-            echo "$SEL"
-            SEL_MODE=$(printf '%s' "$SEL" | sed -n 's/^MODE=//p')
-            AUDIT=$(printf '%s' "$SEL" | sed -n 's/^AUDIT=//p')
-            CORE_LIST=$(printf '%s' "$SEL" | sed -n 's/^CORE=//p')
-            [ -n "$CORE_LIST" ] && RUN_CORE=1
-            echo "DIRECTED mode=$SEL_MODE audit=${AUDIT:-none} core=${CORE_LIST:-none}"
-            # 空选景硬门（2026-12-22 根治）：选景双空即
-            # 判定无据，硬失败不空跑绿（选景脚本已回退
-            # 全量，此门防脚本与步口径漂移再现空跑）。
-            if [ -z "$AUDIT" ] && [ "$RUN_CORE" != "1" ]; then
-              echo "::error::SELECTION-EMPTY directed 选景双空，拒绝空跑绿"
-              exit 1
-            fi
+          # 选景与分段已由选景步完成（AUDIT/CORE_LIST/RUN_CORE
+          # 经 GITHUB_ENV 传入，本 job 只跑本段）；空选景硬门
+          # 在选景步分段前判定，此处复核防步间口径漂移。
+          echo "SEGMENT-RUN segment=$SEGMENT audit=${AUDIT:-none} core=${CORE_LIST:-none}"
+          if [ -z "${AUDIT:-}" ] && [ "${RUN_CORE:-0}" != "1" ]; then
+            echo "::error::SELECTION-EMPTY 本段选景双空，拒绝空跑绿"
+            exit 1
           fi
+          # 逐景进度回写（线 C 可观测性）：每景终局即追加一行
+          # job summary（景名/等级/耗时/结论）并入段产物进度
+          # 文件；步内卡死时已完成景行在 summary 与进度文件
+          # 可见，卡点景为首个缺行景。结论口径与判定门一致：
+          # PASS/FAIL 只记本景成败，判红与否认 l1_gate 分流。
+          scene_summary() { # scene start_epoch result
+            local dur=$(( $(date +%s) - $2 )) lv
+            lv=$(scene_level "$1"); [ -n "$lv" ] || lv="-"
+            echo "SCENE-PROGRESS segment=$SEGMENT scene=$1 level=$lv dur=${dur}s result=$3"
+            echo "$1 level=$lv dur=${dur}s result=$3" >> sim-scene-progress.txt
+            if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+              echo "| $1 | $lv | $dur | $3 |" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          }
           exec > >(tee sim-shot.log) 2>&1
           xcrun simctl list devices available | tee sim-devices.txt
           # 形态矩阵（2026-12-11 搜索分流验证，harness）：
@@ -2117,7 +2200,8 @@ jobs:
             return 0
           }
           for scene in $(echo "$AUDIT" | tr ',' ' '); do
-            if run_one_scene "$scene"; then echo "SCENE-RESULT scene=$scene level=$(scene_level "$scene") result=PASS"; else scene_fail_record "$scene" verdict-fail; fi
+            SCENE_T0=$(date +%s)
+            if run_one_scene "$scene"; then echo "SCENE-RESULT scene=$scene level=$(scene_level "$scene") result=PASS"; scene_summary "$scene" "$SCENE_T0" PASS; else scene_fail_record "$scene" verdict-fail; scene_summary "$scene" "$SCENE_T0" FAIL; fi
           done
           ls -lh sim-*.png audit-md-*.txt || true
           fi
@@ -2139,6 +2223,7 @@ jobs:
           # 定向核心段（线 CD）：只跑映射命中的核心景
           # （CORE_LIST 由选景单点输出；full_matrix 时全核心）。
           for scene in $(printf '%s' "$CORE_LIST" | tr ',' ' '); do
+            SCENE_T0=$(date +%s)
             phase "core-$scene"
             xcrun simctl terminate "$UDID" com.canopies.moment || true
             clear_ready "$UDID"
@@ -2162,6 +2247,7 @@ jobs:
             if [ "$READY_OK" != "1" ]; then
               echo "CORE-READY-FAIL scene=$scene"
               scene_fail_record "$scene" core-ready-timeout
+              scene_summary "$scene" "$SCENE_T0" FAIL
               continue
             fi
             # 截屏 simctl 偶发挂死超 60s alarm
@@ -2172,7 +2258,7 @@ jobs:
             # run 49987401976 实锤）：重试带
             # --display=1（primary LCD）兜底。
             bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}.png" || { sleep 3; bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot --display=1 "sim-iphone-${scene}.png" || bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}.png"; }
-            test -s "sim-iphone-${scene}.png"
+            if test -s "sim-iphone-${scene}.png"; then scene_summary "$scene" "$SCENE_T0" PASS; else scene_summary "$scene" "$SCENE_T0" FAIL; fi
           done
           # B1′/B2′ 复用扫描（2026-12-17 入册）：核心景现成截图
           # 直接扫，边际秒级。判定失效由合成负对照自测锁：纯
@@ -2227,12 +2313,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/ci_divergence.sh ${{ github.run_id }} || true
-      - name: 上传产物（app+截图+日志）
-        if: always()
+      - name: 上传段产物（截图+日志+逐景进度，段终局即传）
+        if: always() && env.SEGMENT_ACTIVE == '1'
         timeout-minutes: 10
         uses: actions/upload-artifact@v4
         with:
-          name: ios-simulator-${{ github.sha }}
+          name: ios-simulator-${{ matrix.segment }}-${{ github.sha }}
           path: |
             sim-*.png
             sim-build.log
@@ -2243,6 +2329,7 @@ jobs:
             sim-matrix.log
             sim-inconclusive.txt
             sim-scene-failures.txt
+            sim-scene-progress.txt
             sim-diag.json
             sim-targets.txt
             audit-md-*.txt
@@ -2252,7 +2339,15 @@ jobs:
           retention-days: 14
 
   matrix:
+    # 形态段并行 job（线 C）：duo/iphone/ipad 各一段一产物，
+    # 段终局即上传、逐段进度回写 summary，慢形态不再拖整步
+    # 不可观测（WORKFLOW §4.6 matrix 步时长行）。
+    name: matrix-${{ matrix.form }}
     needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        form: [duo, iphone, ipad]
     # 形态矩阵仅在改动触及形态/布局面时跑（用户 2026-12-20
     # 21:11，线 CD）：显式 targets/full_matrix 入参恒跑；
     # push 按选景单点 MATRIX 输出定向跑，默认不跑。
@@ -2270,9 +2365,15 @@ jobs:
           BEFORE_SHA: ${{ github.event.before }}
           TARGETS_IN: ${{ inputs.targets }}
           FULL_IN: ${{ inputs.full_matrix }}
+          FORM: ${{ matrix.form }}
         run: |
+          # 本形态段是否在 targets 子集内（空/all/full 恒在内）。
+          case ",$TARGETS_IN," in
+            ",,"|",all,"|*",$FORM,"*) ;;
+            *) echo "run=false" >> "$GITHUB_OUTPUT"; echo "MATRIX-GATE form=$FORM not-in-targets targets=$TARGETS_IN skip"; exit 0 ;;
+          esac
           if [ -n "$TARGETS_IN" ] || [ "$FULL_IN" = "true" ]; then
-            echo "run=true" >> "$GITHUB_OUTPUT"; echo "MATRIX-GATE explicit run"; exit 0
+            echo "run=true" >> "$GITHUB_OUTPUT"; echo "MATRIX-GATE explicit run form=$FORM"; exit 0
           fi
           if [ "$EVENT_NAME" = "push" ] && [ -n "$BEFORE_SHA" ] && [ "$BEFORE_SHA" != "0000000000000000000000000000000000000000" ]; then
             DIFF_BASE="$BEFORE_SHA"
@@ -2317,8 +2418,7 @@ jobs:
       - name: 选定模拟器目标
         if: steps.gate.outputs.run == 'true'
         env:
-          TARGETS: ${{ inputs.targets != '' && inputs.targets || 'all' }}
-          AUDIT: ${{ inputs.audit }}
+          TARGETS: ${{ matrix.form }}
         run: |
           python3 - <<'PYEOF' > sim-targets.txt
           import json, subprocess, os
@@ -2351,15 +2451,25 @@ jobs:
           /tmp/simvenv/bin/pip install --quiet pillow numpy
           /tmp/simvenv/bin/python3 -c "import PIL; print('pillow', PIL.__version__)" | tee -a sim-versions.txt
           python3 --version | tee -a sim-versions.txt
-      - name: 形态矩阵（duo/iphone/ipad）
+      - name: 形态矩阵（本形态段）
         if: steps.gate.outputs.run == 'true'
         timeout-minutes: 75
         env:
+          FORM: ${{ matrix.form }}
           PYBIN: /tmp/simvenv/bin/python3
         run: |
           set -uo pipefail
           source scripts/sim_ci_lib.sh
           T0=$(date +%s)
+          # 逐形态段进度回写（线 C）：段起写 summary 表头，
+          # 段终局追加耗时/结论行并入段产物进度文件。
+          if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+            {
+              echo "### matrix-${FORM} 形态段进度"
+              echo "| 形态段 | 耗时s | 结论 |"
+              echo "|---|---:|---|"
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
           exec > >(tee sim-matrix.log) 2>&1
           # 形态矩阵（workflow_dispatch targets 指定时）
           cat sim-targets.txt
@@ -2422,6 +2532,7 @@ jobs:
           # hinge 等待在父壳先完成（子壳 wait 不了父进程子进程）。
           if [ -n "${HINGE_PID:-}" ]; then wait "$HINGE_PID" || true; HINGE_PID=""; fi
           while IFS=$'\t' read -r label name udid; do
+            FORM_T0=$(date +%s)
             (
             phase "matrix-$label"
             echo "== $label $name $udid =="
@@ -2803,17 +2914,23 @@ jobs:
               relaunch "$udid" kb-corner2-weather; shot "$udid" sim-duo-unfolded-kbcorner2-weather.png 3
               bounded "$SIM_HINGE_OP_BUDGET" hinge -d "$udid" close || true; sleep 2
             fi
-            ) || matrix_fail_record "matrix-$label" device-fail
+            ) && FORM_RESULT=PASS || { FORM_RESULT=FAIL; matrix_fail_record "matrix-$label" device-fail; }
+            FORM_DUR=$(( $(date +%s) - FORM_T0 ))
+            echo "MATRIX-PROGRESS form=$label dur=${FORM_DUR}s result=$FORM_RESULT"
+            echo "matrix-$label dur=${FORM_DUR}s result=$FORM_RESULT" >> sim-scene-progress.txt
+            if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+              echo "| matrix-$label | $FORM_DUR | $FORM_RESULT |" >> "$GITHUB_STEP_SUMMARY"
+            fi
           done < sim-targets.txt
           ls -lh sim-*.png
           matrix_gate
           inconclusive_gate || exit 1
-      - name: 上传产物（app+截图+日志）
+      - name: 上传形态段产物（截图+日志+段进度，段终局即传）
         if: always() && steps.gate.outputs.run == 'true'
         timeout-minutes: 10
         uses: actions/upload-artifact@v4
         with:
-          name: ios-simulator-matrix-${{ github.sha }}
+          name: ios-simulator-matrix-${{ matrix.form }}-${{ github.sha }}
           path: |
             sim-*.png
             sim-build.log
@@ -2831,6 +2948,7 @@ jobs:
             icon-*.txt
             slash-*.png
             sim-matrix-failures.txt
+            sim-scene-progress.txt
           if-no-files-found: warn
           retention-days: 14
   mac-spotlight-probe:

@@ -458,3 +458,64 @@ case "$RATCHET272" in
   OVER*) bad "[272] 硬编存量超基线（新增硬编须相对化或删等量存量）：$RATCHET272" ;;
   *) ok "[272] 硬编棘轮未超基线（实测/基线 $RATCHET272）" ;;
 esac
+
+# 腿六（线 C 可观测性，WORKFLOW §4.6）：单步景数上限入
+# 注册表预算声明校验——audit 段认全量回退轮 L1 审计集、
+# core 段认回退核心集（core 集加 recycle 截图景），任一
+# 超注册表头 segment_budget_scenes 上限即红（须先拆段或
+# 经裁定抬上限）；workflow 须消费分段并行与逐景/逐形态
+# summary 回写接线。负对照：合成注册表审计集超上限须红、
+# 上限内须绿（同函数双跑，不锁现行计数数值）。
+echo "[268] 腿六 段景数预算 + 可观测性接线（scenes 两段/matrix 形态段并行、逐景 summary、段产物）"
+OBS268=$(python3 - "$WF266" "$REG266" <<'PYEOF'
+import re, sys, tempfile, os
+wf = open(sys.argv[1], encoding="utf-8").read()
+def check(reg_text):
+    bad = []
+    m = re.search(r"segment_budget_scenes:.*audit=(\d+).*core=(\d+)", reg_text)
+    if not m:
+        return ["注册表头 segment_budget_scenes 声明缺失"]
+    cap_audit, cap_core = int(m.group(1)), int(m.group(2))
+    audit_l1 = 0; core_set = 0; has_recycle = False
+    for ln in reg_text.splitlines():
+        if ln.startswith("#") or not ln.strip():
+            continue
+        f = ln.split("\t")
+        if len(f) < 8:
+            continue
+        if f[0] == "recycle":
+            has_recycle = True
+        if f[2].strip() == "1":
+            core_set += 1
+        elif not f[0].startswith("matrix-") and f[7].strip() == "L1":
+            audit_l1 += 1
+    if has_recycle:
+        core_set += 1
+    if audit_l1 > cap_audit:
+        bad.append("audit 段 L1 审计集 %d 超上限 %d" % (audit_l1, cap_audit))
+    if core_set > cap_core:
+        bad.append("core 段核心集 %d 超上限 %d" % (core_set, cap_core))
+    return bad
+bad = check(open(sys.argv[2], encoding="utf-8").read())
+# 负对照：合成注册表审计集超上限须被同函数判红，上限内须绿
+row = "%s\tiphone\t%s\t180\tx\t-\tdone\t%s\n"
+synth_over = "# segment_budget_scenes: audit=%d core=%d\n" % (1, 9)
+synth_over += row % ("s-a", "0", "L1") + row % ("s-b", "0", "L1")
+if not check(synth_over):
+    bad.append("负对照失效：合成审计集超上限未判红")
+synth_ok = "# segment_budget_scenes: audit=%d core=%d\n" % (9, 9)
+synth_ok += row % ("s-a", "0", "L1") + row % ("s-c", "1", "NL")
+if check(synth_ok):
+    bad.append("负对照失效：合成上限内集误判红")
+for tok in ("segment: [audit, core]", "form: [duo, iphone, ipad]",
+            "scene_summary", "MATRIX-PROGRESS", "GITHUB_STEP_SUMMARY",
+            "ios-simulator-${{ matrix.segment }}",
+            "ios-simulator-matrix-${{ matrix.form }}",
+            "segment_budget_scenes", "sim-scene-progress.txt"):
+    if tok not in wf:
+        bad.append("可观测性接线缺失 %s" % tok)
+print("；".join(bad))
+PYEOF
+)
+[ -z "$OBS268" ] && ok "[268] 腿六 段景数不超注册表预算 + 分段/summary/段产物接线在位（负对照双跑）" \
+  || bad "[268] 腿六 段预算或可观测性接线漂移：$OBS268"
