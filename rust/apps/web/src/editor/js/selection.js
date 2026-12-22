@@ -14,8 +14,9 @@
   // Range 架首/末文档单元外侧逐块入选，语义端点经
   // nativeEnds 映射首/末文本条目，复制/删除/覆打/粘贴
   // 全经 nativeSpan 守卫（spanText 逐条目序列化、原子存
-  // 活 K5）。D-3 只约束拖选/Shift 生成面。源码态块渐进：
-  // 首按限本块、再按全篇；斜杠面板开着不接管。
+  // 活 K5）。D-3 只约束拖选/Shift 生成面。单次 Ctrl+A
+  // 即全篇（源码态块同，2026-12-22 与 iOS 对齐，渐进
+  // 两按退役）；斜杠面板开着不接管。
   const isSrcBlock = (el) => !!el && (el.dataset.btype === 'mdsrc' || el.dataset.btype === 'codeBlock' || el.dataset.btype === 'musicInput');
   // 块文走 mdTextUpto 源码坐标单点（<br> 计 \n、剥 ZWSP）：
   // Range.toString 丢换行，代码/mdsrc 多行复制粘连且与
@@ -652,26 +653,8 @@
   // 全选全篇接管单点：Range 架首/末文档单元外侧，预览/
   // 源码/原子/普通块逐块入选；语义端点 nativeEnds 映射
   // 首/末文本条目，消费经 nativeSpan（复制逐条目完整、
-  // 删除原子存活 K5）。源码态渐进：未覆盖本块放行原生
-  // 限本块、已覆盖再按扩全篇；el=null（预览起手）直全篇。
-  function selectionCoversEl(el) {
-    // 认语义端点不认 Range 边界字面：原生块内全选端点落
-    // 首/末文本节点，与 selectNodeContents 的元素边界比
-    // 较恒差一格（探针 E/F 实证二次全选不扩）。
-    const ends = nativeEnds();
-    if (!ends || ends.collapsed) return false;
-    const entries = docEntries();
-    const i = entryIndexOfBid(entries, el.dataset.bid);
-    const ord = orderPair(ends.a, ends.f);
-    if (i < 0 || !ord) return false;
-    const si = entryIndexOfBid(entries, ord[0].bid);
-    const ei = entryIndexOfBid(entries, ord[1].bid);
-    if (si < 0 || ei < 0 || si > i || ei < i) return false;
-    const startOk = si < i || ord[0].off === 0;
-    const endOk = ei > i
-      || ord[1].off >= blockText(el).replace(/\u200b/g, '').length;
-    return startOk && endOk;
-  }
+  // 删除原子存活 K5）。单次即全篇，起手块形态无关
+  // （2026-12-22 渐进两按退役，与 iOS 对齐）。
   // 选区绘制面同步（生产端测 2026-12-22 分叉定因）：
   // .atomic/.md-preview 常态 user-select:none 防点按/拖拽
   // 抢选，全篇 Range 虽逐块相交（探针 intersects 全过）
@@ -688,7 +671,6 @@
     body.classList.toggle('mn-doc-selected', on);
   }
   function selectAllDoc(el) {
-    if (el && isSrcBlock(el) && !selectionCoversEl(el)) return false;
     const units = allUnits();
     const entries = docEntries();
     if (!units.length || !entries.length) return false;

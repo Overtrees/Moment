@@ -6,8 +6,8 @@
 // 两栏全文；混合块篇（表格/公式预览首块、代码、列表
 // 组预览、真列表、分隔预览、图片原子）普通段/预览面
 // 起手一次全篇、复制逐块完整、删除文本清空且原子存
-// 活；源码态块（代码/mdsrc）渐进语义：首按全选限本
-// 块、再按扩全篇（明示口径）。拖选/Shift 扩展的游程
+// 活；源码态块（代码/mdsrc）单次 Ctrl+A 即全篇
+// （2026-12-22 渐进两按退役，与 iOS 对齐）。拖选/Shift 扩展的游程
 // 作用域由 probe_slash_anchor K5a 守、本探针不重复。
 // 用法：node tests/probe_select_all_doc.mjs [baseURL]
 import { L, baseArg, makeChecker, launchBrowser, waitSplash, zipStore } from './lib/harness.mjs';
@@ -217,33 +217,28 @@ await openMemo('sa-mix');
     JSON.stringify(d));
 }
 
-// E（渐进语义）：代码块内首按 Ctrl+A 限本块，再按扩全篇。
+// E（单次全篇）：代码块内一次 Ctrl+A 即全篇。
 await openMemo('sa-code');
 {
   const placed = await setCaret('sa-code1', 2);
   ok('E 前置：光标落代码块', placed);
   await page.keyboard.press('Control+a');
   await page.waitForTimeout(300);
-  const ends = await selEnds();
-  ok('E 代码块内首按全选限本块',
-    ends && ends.a === 'sa-code1' && ends.f === 'sa-code1', JSON.stringify(ends));
-  await page.keyboard.press('Control+a');
-  await page.waitForTimeout(300);
   const hits = await rangeHits();
-  ok('E 代码块内再按全选扩全篇',
+  ok('E 代码块内单次全选即全篇',
     !!hits && hits.hits['sa-c1'] && hits.hits['sa-code1'] && hits.hits['sa-c2'],
     JSON.stringify(hits && hits.hits));
   await page.keyboard.press('Control+c');
   await page.waitForTimeout(400);
   const clip = await page.evaluate(() => navigator.clipboard.readText()).catch(() => '');
-  ok('E 扩全篇复制含代码两侧（代码换行保真）',
+  ok('E 全篇复制含代码两侧（代码换行保真）',
     clip.includes('代码前段文字') && clip.includes('const a = 1;\nconst b = 2;') && clip.includes('代码后段文字'),
     'clip=' + JSON.stringify(clip));
 }
 
 // F：混合块篇（线 M 生产端测复现面）——表格预览作首块、
-// 公式/代码/列表组/真列表/分隔/图片/普通末段。普通段与
-// 预览面起手一次全篇，代码起手渐进两按，复制逐块完整，
+// 公式/代码/列表组/真列表/分隔/图片/普通末段。普通段、
+// 预览面、代码起手均单次全篇，复制逐块完整，
 // 删除文本清空、图片原子存活。
 await openMemo('sa-mixed');
 {
@@ -292,18 +287,12 @@ await openMemo('sa-mixed');
     '混合列表甲', '混合列表乙', '混合真列表甲', '混合真列表乙', '---', '混合普通末段文字'];
   ok('F 复制逐块完整（表/公式/代码/列表/分隔/普通）',
     marks.every((m) => clip.includes(m)), 'clip=' + JSON.stringify(clip));
-  // 代码起手渐进：首按限本块、再按全篇。
+  // 代码起手单次即全篇（渐进退役）。
   await setCaret('sa-x-code', 2);
   await page.keyboard.press('Control+a');
   await page.waitForTimeout(300);
   hits = await rangeHits();
-  ok('F 代码内首按限本块',
-    !!hits && hits.hits['sa-x-code'] && !hits.hits['sa-x-table'] && !hits.hits['sa-x-p2'],
-    JSON.stringify(hits && hits.hits));
-  await page.keyboard.press('Control+a');
-  await page.waitForTimeout(300);
-  hits = await rangeHits();
-  ok('F 代码内再按扩全篇逐块覆盖',
+  ok('F 代码内单次全选即全篇逐块覆盖',
     !!hits && allIds.every((id) => hits.hits[id]),
     JSON.stringify(hits && hits.hits));
   // 预览面聚焦起手：一次全篇 + 复制/删除守卫可达。

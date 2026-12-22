@@ -438,8 +438,7 @@
     // 线 M 混合块，selectAllDoc 单点）：原生全选作用域 =
     // 焦点宿主（本游程/左栏/源码块），全选语义不随栏界/
     // 游程界/块形态变化。斜杠面板开着时不接管（过滤词
-    // 编辑归原生）；源码态块内渐进（首按限本块、再按全
-    // 篇）由 selectAllDoc 自行判定放行。
+    // 编辑归原生）；单次即全篇，源码态块同（渐进退役）。
     if (!panel && (e.ctrlKey || e.metaKey) && !e.altKey
         && (e.key === 'a' || e.key === 'A') && selectAllDoc(el)) {
       e.preventDefault();
