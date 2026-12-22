@@ -466,7 +466,7 @@ esac
 # 经裁定抬上限）；workflow 须消费分段并行与逐景/逐形态
 # summary 回写接线。负对照：合成注册表审计集超上限须红、
 # 上限内须绿（同函数双跑，不锁现行计数数值）。
-echo "[268] 腿六 段景数预算 + 可观测性接线（scenes 两段/matrix 形态段并行、逐景 summary、段产物）"
+echo "OBS268 腿六 段景数预算 + 可观测性接线（scenes 两段/matrix 形态段并行、逐景 summary、段产物）"
 OBS268=$(python3 - "$WF266" "$REG266" <<'PYEOF'
 import re, sys, tempfile, os
 wf = open(sys.argv[1], encoding="utf-8").read()
