@@ -339,8 +339,7 @@ extension ListView {
                     + "\(Int(ff.minX - 20)),"
                     + "\(Int(af.maxY + 6)),"
                     + "\(Int(ff.width + 40))x"
-                    + "\(Int(DuoChrome.shared
-                        .editorTitleCapsuleBaseH))")
+                    + "\(Int(DuoChrome.shared.editorTitleCapsuleBaseH))")
             } else {
                 chk("title-field", false)
             }
