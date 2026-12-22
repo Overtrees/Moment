@@ -541,6 +541,13 @@ extension BlockTextView {
             }
         }
 
+        func textView(_ tv: UITextView,
+                      willDismissEditMenuWith animator:
+                          any UIEditMenuInteractionAnimating) {
+            parent.editor?.clearDocSelectAll(
+                reason: "menu-dismiss")
+        }
+
         func textViewDidChangeSelection(_ tv: UITextView) {
             parent.editor?.noteNativeSelection(
                 length: tv.selectedRange.length)

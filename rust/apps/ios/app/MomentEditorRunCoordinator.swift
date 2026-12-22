@@ -699,6 +699,13 @@ final class RunCoordinator: NSObject,
     }
     // ── 选区面 ─────────────────────────────────
 
+    func textView(_ tv: UITextView,
+                  willDismissEditMenuWith animator:
+                      any UIEditMenuInteractionAnimating) {
+        // 菜单消退无操作即撤全篇高亮（残留根治）。
+        editor?.clearDocSelectAll(reason: "menu-dismiss")
+    }
+
     func textViewDidChangeSelection(_ tv: UITextView) {
         DiagLog.shared.logOnce("sel-step-\(tv.selectedRange.location)-\(editor?.editingBlockId ?? "nil")-\(editor?.focusBlockId ?? "nil")", .info, "EDIT sel-step enter sel=\(tv.selectedRange.location) edit=\(editor?.editingBlockId ?? "nil") focus=\(editor?.focusBlockId ?? "nil")")
         guard let ed = editor else { return }

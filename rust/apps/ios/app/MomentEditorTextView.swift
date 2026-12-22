@@ -80,8 +80,39 @@ final class EditorTextView: UITextView {
         handleEditTap(g)
     }
 
+    private var lastTapAt: CFAbsoluteTime = 0
+    private var lastTapPoint: CGPoint = .zero
+    private lazy var editMenuInteraction =
+        UIEditMenuInteraction(delegate: self)
+
     @objc private func handleEditTap(
         _ g: UITapGestureRecognizer) {
+        // 双击不折叠（真机竞态/段末无词）：第二
+        // 击让原生选词，仍折叠则显式呈现菜单。
+        let now = CFAbsoluteTimeGetCurrent()
+        let tapPoint = g.location(in: self)
+        let isDouble = isFirstResponder
+            && now - lastTapAt < 0.4
+            && hypot(tapPoint.x - lastTapPoint.x,
+                     tapPoint.y - lastTapPoint.y) < 32
+        lastTapAt = now
+        lastTapPoint = tapPoint
+        if isDouble {
+            DiagLog.shared.log(.info,
+                "EDIT gesture=double-tap selLen="
+                + "\(selectedRange.length) "
+                + "src=editor-text")
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 0.08) { [weak self] in
+                guard let self,
+                      self.isFirstResponder,
+                      self.selectedRange.length == 0,
+                      self.navEditor?.draggingId == nil
+                else { return }
+                self.presentCaretEditMenu()
+            }
+            return
+        }
         // 点按落光标单点（fix_ios_caret_tap_
         // position，用户 2026-12-11 21:24：编辑
         // 页正文光标不能跟随手指点按落任意位
@@ -169,6 +200,14 @@ final class EditorTextView: UITextView {
     }
 
     override func layoutSubviews() {
+        // 全篇态原生绘制恒隐藏（208 真机双色未
+        // 根治：begin 时清 tint 后 SwiftUI 更新轮
+        // 把 tint 复位 accent，原生深蓝与行面浅
+        // 蓝叠加）。布局拍自愈单点，不认一次性写。
+        if navEditor?.docSelectAll == true,
+           tintColor != .clear {
+            tintColor = .clear
+        }
         super.layoutSubviews()
         onLayoutSubviews?()
     }
@@ -421,6 +460,48 @@ final class EditorTextView: UITextView {
         }
     }
 
+    /// 拾起期抑制系统编辑菜单（长按撞车根治）。
+    override func canPerformAction(
+        _ action: Selector,
+        withSender sender: Any?) -> Bool {
+        if navEditor?.draggingId != nil {
+            switch action {
+            case #selector(copy(_:)),
+                 #selector(cut(_:)),
+                 #selector(paste(_:)),
+                 #selector(selectAll(_:)),
+                 #selector(delete(_:)):
+                DiagLog.shared.log(.info,
+                    "EDIT menu suppress pickup "
+                    + "action=\(action) "
+                    + "src=editor-text")
+                return false
+            default:
+                break
+            }
+        }
+        return super.canPerformAction(
+            action, withSender: sender)
+    }
+
+    /// 段末/空段双击显式呈现编辑菜单。
+    private func presentCaretEditMenu() {
+        if editMenuInteraction.view == nil {
+            addInteraction(editMenuInteraction)
+        }
+        let caret = caretRect(
+            for: selectedTextRange?.start
+                ?? beginningOfDocument)
+        let cfg = UIEditMenuConfiguration(
+            identifier: "caret-double-tap",
+            sourcePoint: CGPoint(
+                x: caret.midX, y: caret.minY))
+        editMenuInteraction.presentEditMenu(cfg)
+        DiagLog.shared.log(.info,
+            "EDIT menu present caret "
+            + "src=editor-text")
+    }
+
     /// 长按裁决面（文本层原生化重构后）：本视
     /// 图的可选性恒开（isSelectable 无人赋值、
     /// UIKit 默认 true）——点按落焦与选区全走
@@ -659,10 +740,9 @@ final class EditorTextView: UITextView {
         } else {
             srcBlock = nil
         }
+        // 单行 MD 首按即全篇；渐进只留 codeBlock。
         let isSource = srcBlock.map {
             $0.type == "codeBlock"
-                || ($0.type == "paragraph"
-                    && ed.mdKind(for: $0) != "none")
         } ?? false
         let localFull = textStorage.length > 0
             && selectedRange.location == 0
@@ -898,4 +978,14 @@ final class EditorTextView: UITextView {
         super.pressesCancelled(presses, with: event)
     }
 
+}
+extension EditorTextView: UIEditMenuInteractionDelegate {
+    func editMenuInteraction(
+        _ interaction: UIEditMenuInteraction,
+        menuFor configuration: UIEditMenuConfiguration,
+        suggestedActions: [UIMenuElement]
+    ) -> UIMenu? {
+        suggestedActions.isEmpty ? nil
+            : UIMenu(children: suggestedActions)
+    }
 }

@@ -221,6 +221,9 @@ need("delete-history", "pushHistory()" in nav.split("func deleteDocSelectAll")[1
 need("row-highlight", "editor.docSelectAll" in vc)
 need("single-track-paint", "syncDocSelectAllPaint" in nav and ".clear" in nav.split("func syncDocSelectAllPaint")[1][:300] if "func syncDocSelectAllPaint" in nav else False)
 need("collapse-clears", "noteNativeSelection" in nav and "selection-collapse" in nav)
+need("md-singleline-doc", 'mdKind(for: $0) != "none"' not in tv.split("override func selectAll")[1][:1200])
+need("double-tap-menu", "presentCaretEditMenu" in tv and "gesture=double-tap" in tv)
+need("pickup-menu-suppress", "menu suppress pickup" in tv and "draggingId != nil" in tv)
 need("leave-clear", 'clearDocSelectAll(' in view and 'reason: "leave"' in view)
 # 负对照：摘接线变异须被同一判据判红
 mut = tv.replace("beginDocSelectAll(from:", "beginDocSelectAllMut(from:")

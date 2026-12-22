@@ -658,6 +658,8 @@ extension RunCoordinator {
     func shouldAllowSelectionPress(
         tv: UITextView, point: CGPoint) -> Bool {
         guard let ed = editor else { return true }
+        // 拾起已认领恒否决选区长按（撞车仲裁）。
+        if ed.draggingId != nil { return false }
         // 触点 → 段：按段帧纵向定位（段帧由布局
         // 面喂入；未喂入时以光标段近似——布局未
         // 成的窗口内拾起亦未注册，否决从严）。
