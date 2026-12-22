@@ -926,6 +926,18 @@
   // plain 对账不过回 null 回落纯文本（Rust 复验）。
   function clipReadPayload(cd) {
     if (!cd) return null;
+    // 跨端通道实证转储（2026-12-22 用户裁定先实证
+    // 后载荷 v2）：粘贴记 DataTransfer 类型全表 +
+    // HTML 载体在场否，App 复制→Safari 粘贴一趟
+    // 日志即判通道透传。
+    try {
+      const html0 = cd.getData('text/html') || '';
+      mnNote('clip paste types=['
+        + Array.from(cd.types || []).join(',')
+        + '] htmlCarrier='
+        + (html0.includes('data-moment-inlines') ? 1 : 0)
+        + ' src=editor-js-bridge');
+    } catch (_) {}
     let raw = '';
     try { raw = cd.getData(CLIP_MIME) || cd.getData('web ' + CLIP_MIME) || ''; } catch (_) {}
     if (!raw) {

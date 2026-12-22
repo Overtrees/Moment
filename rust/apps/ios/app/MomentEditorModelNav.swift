@@ -54,6 +54,49 @@ extension EditorModel {
         tvRegistry[id]?.tv
     }
 
+    final class WeakCarrierBox {
+        weak var tv: MdCarrierTextView?
+    }
+
+    /// MD 预览承载注册（全选方案 A）：make/
+    /// update 同点调用，编辑器变更时旧册由
+    /// 承载侧先注销再入新册；注册即按当前
+    /// 全篇态对齐绘制（滚动中新承载入册即
+    /// 全蓝，不等下一次 sync）。
+    func registerMdCarrier(_ tv: MdCarrierTextView) {
+        let isNew = mdCarrierRegistry[
+            ObjectIdentifier(tv)]?.tv !== tv
+        let box = WeakCarrierBox()
+        box.tv = tv
+        mdCarrierRegistry[ObjectIdentifier(tv)] = box
+        // 新入册或全篇态才对齐绘制；已入册
+        // 非全篇态不碰选区（update 每拍注册
+        // 不得塌缩承载局部选区）。
+        if isNew || docSelectAll {
+            tv.applyDocSelectAll(docSelectAll)
+        }
+    }
+
+    func unregisterMdCarrier(_ tv: MdCarrierTextView) {
+        mdCarrierRegistry.removeValue(
+            forKey: ObjectIdentifier(tv))
+    }
+
+    /// 承载绘制快照（景判读面）：活承载的
+    /// 可选性/选区长/文本长/基态交互逐项，
+    /// 景锁行为不锁注册表内部形。
+    func mdCarrierSnapshot()
+        -> [(selectable: Bool, selLen: Int,
+             textLen: Int, baseInteractive: Bool)] {
+        mdCarrierRegistry.values.compactMap { box in
+            guard let tv = box.tv else { return nil }
+            return (tv.isSelectable,
+                    tv.selectedRange.length,
+                    tv.textStorage.length,
+                    tv.baseInteractive)
+        }
+    }
+
     /// 焦点会话开始单点（件 3a）：新会话的
     /// editingBlockId 置位必经本点（置位 + 起点
     /// 盖戳同拍）——写点 = 两协调器 textViewDid-
@@ -814,9 +857,37 @@ extension EditorModel {
                     length: 0)
             }
         }
+        // MD 预览承载同轨（方案 A）：骨架块
+        // 承载全篇态可选+全长系统选区，清态
+        // 恢复基态；卡/图/公式/分隔无承载不绘。
+        mdCarrierRegistry = mdCarrierRegistry.filter {
+            $0.value.tv != nil
+        }
+        for box in mdCarrierRegistry.values {
+            box.tv?.applyDocSelectAll(docSelectAll)
+        }
     }
 
-    func beginDocSelectAll(from blockId: String?) {
+    /// 全篇态粘贴文本单点（编辑宿主与 MD
+    /// 承载菜单共用）：剪贴板有文本即整篇
+    /// 替换并回 true；无文本回 false 由调用
+    /// 方走各自后续分流（图片成块等）。
+    @discardableResult
+    func pasteDocSelectAllText() -> Bool {
+        guard docSelectAll,
+              let s = UIPasteboard.general.string,
+              !s.isEmpty else { return false }
+        deleteDocSelectAll(
+            replacement: s.replacingOccurrences(
+                of: BlockState.atomPlaceholder,
+                with: ""))
+        return true
+    }
+
+    func beginDocSelectAll(
+        from blockId: String?,
+        anchor: UIView? = nil
+    ) {
         docSelectAll = true
         syncDocSelectAllPaint()
         selectedBlockId = nil
@@ -825,6 +896,83 @@ extension EditorModel {
             + "\(blocks.count) from="
             + "\(blockId ?? "none")"
             + " src=editor-selection")
+        // 全篇态自动呈现系统编辑菜单（209 真
+        // 机：点全选后工具栏不自动弹出）：锚定
+        // 起手宿主选区首矩形，下一拍呈现避旧
+        // 菜单消退竞态；菜单消退不清态，点选
+        // 区重现（touchesBegan 分流）。
+        let host = anchor
+            ?? blockId.flatMap { tvForBlock($0) }
+            ?? tvRegistry.values.first {
+                $0.tv?.isFirstResponder == true
+            }?.tv
+        if let host {
+            DispatchQueue.main.async { [weak self] in
+                guard self?.docSelectAll == true
+                else { return }
+                self?.presentDocSelectAllMenu(
+                    from: host)
+            }
+        }
+    }
+
+    /// 系统编辑菜单呈现单点（全篇态自动弹
+    /// 出/点选区重现共用）：锚矩形认宿主选
+    /// 区首分片，无选区分片退宿主 bounds。
+    func presentDocSelectAllMenu(from host: UIView) {
+        var rect = host.bounds
+        if let tv = host as? UITextView,
+           let range = tv.selectedTextRange {
+            let frags = tv.selectionRects(for: range)
+                .map(\.rect)
+                .filter { !$0.isNull && $0.width > 0 }
+            if let first = frags.first {
+                rect = first
+            }
+        }
+        UIMenuController.shared.showMenu(
+            from: host, rect: rect)
+        DiagLog.shared.log(.info,
+            "EDIT sel menu present"
+            + " src=editor-selection")
+    }
+
+    /// 全篇态点按裁决单点（编辑宿主/承载共
+    /// 用）：点中选区分片（蓝区）重现菜单不
+    /// 退出、吞点按；点手柄邻域放行系统拖
+    /// 柄；点选区外清态放行落焦。回 true =
+    /// 已吞（调用方不走 super）。
+    func docSelectAllTapVerdict(
+        host: UITextView, point: CGPoint
+    ) -> Bool {
+        guard docSelectAll,
+              let range = host.selectedTextRange
+        else { return false }
+        let frags = host.selectionRects(for: range)
+            .map(\.rect)
+            .filter { !$0.isNull && $0.width > 0 }
+        // 手柄邻域（选区首尾分片两端）放行。
+        if let first = frags.first,
+           let last = frags.last {
+            let handles = [
+                CGPoint(x: first.minX, y: first.minY),
+                CGPoint(x: last.maxX, y: last.maxY),
+            ]
+            if handles.contains(where: {
+                hypot($0.x - point.x,
+                      $0.y - point.y) < 32
+            }) {
+                return false
+            }
+        }
+        if frags.contains(where: {
+            $0.insetBy(dx: -4, dy: -4).contains(point)
+        }) {
+            presentDocSelectAllMenu(from: host)
+            return true
+        }
+        clearDocSelectAll(reason: "tap-outside")
+        return false
     }
 
     /// 原生选区收起即撤全篇高亮（207 残留

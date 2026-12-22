@@ -767,7 +767,8 @@ struct MdTableCellView: View {
                         ordinal: cellOrdinal,
                         segs: cell, charIdx: idx,
                         attr: builtAttr)
-                } : nil)
+                } : nil,
+            selectionEditor: editor)
             .frame(minHeight: font.pointSize
                        * T.mdTableLineHeight)
             .padding(.horizontal, wide

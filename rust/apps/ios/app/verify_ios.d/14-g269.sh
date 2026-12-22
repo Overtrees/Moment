@@ -209,7 +209,7 @@ view = open("MomentEditorView.swift", encoding="utf-8").read()
 bad = []
 def need(name, cond):
     if not cond: bad.append(name)
-need("selectall-doc", "beginDocSelectAll(from:" in tv)
+need("selectall-doc", "beginDocSelectAll(" in tv and "anchor: self" in tv)
 need("selectall-progressive", "isSource, !localFull" in tv)
 need("copy-doc", "copyDocSelectAll()" in tv)
 need("cut-doc", "ed.deleteDocSelectAll()" in tv)
@@ -236,9 +236,16 @@ need("pickup-allowed-single", "func pickupAllowed" in drag and "editor.pickupAll
 need("pickup-core-guard", "guard pickupAllowed(block) else { return }" in drag)
 need("selection-text-family", "hitBlock?.isTextFamily" in runv)
 need("empty-kb-delete", "func deleteEmptyTextBlock" in blocks and "sole block" in blocks)
+# 方案 A 承载绘制+菜单自动呈现/点蓝区重现（2026-12-22 裁定+真机）
+carrier = open("MomentMdTextGroupView.swift", encoding="utf-8").read()
+need("md-carrier-register", "registerMdCarrier" in carrier and "selectionEditor: editor" in open("MomentMdViews.swift", encoding="utf-8").read())
+need("md-carrier-paint", "applyDocSelectAll" in carrier and "mdCarrierRegistry" in nav)
+need("menu-auto-present", "presentDocSelectAllMenu" in nav and "showMenu(" in nav)
+need("tap-blue-reshow", "docSelectAllTapVerdict" in nav and "docSelectAllTapVerdict" in tv and "docSelectAllTapVerdict" in carrier)
+need("carrier-menu-route", "copyDocSelectAll() == true" in carrier and "pasteDocSelectAllText()" in carrier)
 # 负对照：摘接线变异须被同一判据判红
-mut = tv.replace("beginDocSelectAll(from:", "beginDocSelectAllMut(from:")
-if "beginDocSelectAll(from:" in mut:
+mut = tv.replace("beginDocSelectAll(", "beginDocSelectAllMut(")
+if "beginDocSelectAll(" in mut:
     bad.append("negative-control-blind")
 print(",".join(bad))
 PYEOF

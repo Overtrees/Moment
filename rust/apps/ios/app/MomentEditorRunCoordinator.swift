@@ -702,8 +702,10 @@ final class RunCoordinator: NSObject,
     func textView(_ tv: UITextView,
                   willDismissEditMenuWith animator:
                       any UIEditMenuInteractionAnimating) {
-        // 菜单消退无操作即撤全篇高亮（残留根治）。
-        editor?.clearDocSelectAll(reason: "menu-dismiss")
+        // 菜单消退不清全篇态（209 真机：点全
+        // 选后菜单不自动弹、点蓝区退出）：选
+        // 区保留，点蓝区重现菜单；清态认点选
+        // 区外/选区塌缩/离开。
     }
 
     func textViewDidChangeSelection(_ tv: UITextView) {

@@ -544,8 +544,8 @@ extension BlockTextView {
         func textView(_ tv: UITextView,
                       willDismissEditMenuWith animator:
                           any UIEditMenuInteractionAnimating) {
-            parent.editor?.clearDocSelectAll(
-                reason: "menu-dismiss")
+            // 菜单消退不清全篇态（同游程面口径：
+            // 点蓝区重现菜单，清态认点外/塌缩）。
         }
 
         func textViewDidChangeSelection(_ tv: UITextView) {

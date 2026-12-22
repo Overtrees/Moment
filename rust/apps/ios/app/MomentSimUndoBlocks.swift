@@ -539,6 +539,22 @@ final class SelectAllDocRunner {
                     && (tvNow?.textStorage.length ?? 0) > 0,
                 "doc=\(self.ed.docSelectAll) sel="
                     + "\(tvNow?.selectedRange.length ?? -1)")
+            // 方案 A 承载绘制锁：MD 预览承载全
+            // 篇态可选+全长选区（骨架块绘蓝），
+            // 非空承载至少一枚在册。
+            let carriers = self.ed.mdCarrierSnapshot()
+            let liveCarriers = carriers.filter {
+                $0.textLen > 0
+            }
+            self.check(
+                "md-carrier-paint",
+                !liveCarriers.isEmpty
+                    && liveCarriers.allSatisfy {
+                        $0.selectable
+                            && $0.selLen == $0.textLen
+                    },
+                "carriers=\(carriers.count) live="
+                    + "\(liveCarriers.count)")
             self.check(
                 "mixed-copy-complete-ordered",
                 self.clipMarksOK(clip),
@@ -556,6 +572,17 @@ final class SelectAllDocRunner {
                     "collapse-clears-highlight",
                     !self.ed.docSelectAll,
                     "doc=\(self.ed.docSelectAll)")
+                // 清态基态恢复锁：非基态交互承载
+                // 清态后不可选、选区塌缩无残留。
+                let after = self.ed.mdCarrierSnapshot()
+                self.check(
+                    "md-carrier-restore",
+                    after.allSatisfy {
+                        $0.selLen == 0
+                            && ($0.baseInteractive
+                                || !$0.selectable)
+                    },
+                    "carriers=\(after.count)")
                 self.stepLeave(initial)
             }
         }

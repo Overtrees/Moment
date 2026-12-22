@@ -552,7 +552,8 @@ struct MdSegsView: View {
                             editor?.handleMdPreviewCharTap(
                                 block, segs: g.segs,
                                 charIdx: idx, attr: builtAttr)
-                        } : nil)
+                        } : nil,
+                        selectionEditor: editor)
                         .frame(maxWidth: fitWidth ? nil : .infinity,
                                alignment: .leading)
                 }

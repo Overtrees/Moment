@@ -740,7 +740,8 @@ final class EditorTextView: UITextView {
                 + " src=editor-selection")
             return
         }
-        ed.beginDocSelectAll(from: srcBlock?.id)
+        ed.beginDocSelectAll(
+            from: srcBlock?.id, anchor: self)
         super.selectAll(sender)
     }
 
@@ -821,7 +822,15 @@ final class EditorTextView: UITextView {
                                with event: UIEvent?) {
         // 点按散目标列会话（Web pointerdown 口径）。
         navEditor?.resetArrowGoal()
-        navEditor?.clearDocSelectAll(reason: "tap")
+        // 全篇态点蓝区重现菜单不退出（209 真
+        // 机）；点外清态、手柄邻域放行拖柄。
+        if let ed = navEditor, ed.docSelectAll,
+           let touch = touches.first,
+           ed.docSelectAllTapVerdict(
+               host: self,
+               point: touch.location(in: self)) {
+            return
+        }
         super.touchesBegan(touches, with: event)
     }
 

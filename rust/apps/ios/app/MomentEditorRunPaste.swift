@@ -382,8 +382,34 @@ enum ClipboardInlines {
 
     /// 读剪贴板结构化载荷（私有 UTI 在场才判，
     /// 无载荷回 nil 走既有纯文本/图片分流）。
+    /// 跨端通道实证转储（2026-12-22 用户裁定
+    /// 先实证后载荷 v2）：每次粘贴记剪贴板
+    /// 类型全表 + HTML 载体 data-moment-inlines
+    /// 在场否——Safari Web 复制→App 粘贴、
+    /// Universal Clipboard 跨设备粘贴各一趟
+    /// 真机日志即判 HTML 通道透传成立否。
+    static func dumpPasteboardTypes() {
+        let pb = UIPasteboard.general
+        let types = pb.types.joined(separator: ",")
+        var carrier = 0
+        if let html = pb.data(
+            forPasteboardType: "public.html"),
+           let s = String(data: html,
+                          encoding: .utf8),
+           s.contains("data-moment-inlines") {
+            carrier = 1
+        }
+        DiagLog.shared.log(.info,
+            "EDIT clip paste types=[\(types)]"
+            + " htmlCarrier=\(carrier)"
+            + " privateUTI="
+            + "\(pb.types.contains(uti) ? 1 : 0)"
+            + " src=editor-paste")
+    }
+
     static func readPasteboard()
         -> [[String: Any]]? {
+        dumpPasteboardTypes()
         let pb = UIPasteboard.general
         guard let data = pb.data(
             forPasteboardType: uti)
