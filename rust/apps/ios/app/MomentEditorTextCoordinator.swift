@@ -62,12 +62,6 @@ extension BlockTextView {
             DiagLog.shared.log(.trace,
                 "EDIT focus begin "
                 + "\(parent.block.id)")
-            if let ed = parent.editor,
-               ed.docSelectAll {
-                DispatchQueue.main.async {
-                    ed.syncDocSelectAllPaint()
-                }
-            }
             parent.editor?.noteFocusSessionBegan(
                 parent.block.id)
             // 聚焦意图退役单点（fix_editor_tap_

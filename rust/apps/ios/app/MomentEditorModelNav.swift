@@ -39,14 +39,6 @@ extension EditorModel {
         let box = WeakTVBox()
         box.tv = tv
         tvRegistry[blockId] = box
-        // 全篇态滚动中新宿主入册即对齐绘制
-        // （与 MD 承载同口径，不等下一次 sync）。
-        if docSelectAll {
-            tv.selectedRange = NSRange(
-                location: 0,
-                length: tv.textStorage.length)
-            tv.applyDocPaint(true)
-        }
     }
 
     func unregisterTV(_ tv: EditorTextView) {

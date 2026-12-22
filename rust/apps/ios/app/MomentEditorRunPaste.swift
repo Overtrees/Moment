@@ -787,10 +787,6 @@ extension EditorModel {
                         tv.textStorage.length),
                     length: 0)
             }
-            // 非焦点宿主系统不绘选区（211 真机
-            // 下半未绘蓝）：同 tint 色属性补绘，
-            // 焦点宿主原生绘制不叠涂。
-            tv.applyDocPaint(docSelectAll)
         }
         // MD 预览承载同轨（方案 A）：骨架块
         // 承载全篇态可选+全长系统选区，清态

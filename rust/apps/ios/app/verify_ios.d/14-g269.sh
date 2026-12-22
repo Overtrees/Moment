@@ -209,7 +209,7 @@ view = open("MomentEditorView.swift", encoding="utf-8").read()
 bad = []
 def need(name, cond):
     if not cond: bad.append(name)
-need("selectall-doc", "beginDocSelectAll(" in tv and "anchor: self" in tv)
+need("selectall-run-scoped", "select-all run" in tv and "beginDocSelectAll(" not in tv)
 need("selectall-progressive", "isSource, !localFull" in tv)
 need("copy-doc", "copyDocSelectAll()" in tv)
 need("cut-doc", "ed.deleteDocSelectAll()" in tv)
@@ -242,7 +242,7 @@ need("md-carrier-register", "registerMdCarrier" in carrier and "selectionEditor:
 need("md-carrier-paint", "applyDocSelectAll" in carrier and "mdCarrierRegistry" in nav)
 need("carrier-menu-route", "copyDocSelectAll() == true" in carrier and "pasteDocSelectAllText()" in carrier)
 # 非焦点补绘+全篇块载荷（211 真机下半未绘蓝/原子混排粘贴成文本）
-need("nonfocus-paint", "func applyDocPaint" in carrier and "tv.applyDocPaint(docSelectAll)" in nav and "applyDocPaint(on)" in carrier)
+need("no-nonfocus-paint", "applyDocPaint" not in carrier and "applyDocPaint" not in nav)
 need("doc-blocks-payload", "func writeBlocks" in nav and "moment-blocks" in nav and "writeBlocks(" in nav.split("func copyDocSelectAll")[1][:500] if "func copyDocSelectAll" in nav else False)
 need("paste-blocks-splice", "func insertPastedBlocks" in nav and "readPasteboardBlocks()" in tv and "onPasteBlocks" in tv)
 # 负对照：摘接线变异须被同一判据判红

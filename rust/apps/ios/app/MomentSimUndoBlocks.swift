@@ -528,60 +528,21 @@ final class SelectAllDocRunner {
             tv.copy(nil)
             let clip = UIPasteboard.general.string
                 ?? ""
-            // 单轨呈现锁：全篇态系统选区全宿主
-            // 全选、虚拟覆盖轨退役。
+            // 游程全选锁（17:57 裁定）：视觉=
+            // 手柄区=复制区，只选焦点宿主。
             let tvNow = self.ed.tvForBlock("sa-x-p1")
             self.check(
-                "single-track-paint",
-                self.ed.docSelectAll
+                "run-scoped-select-all",
+                !self.ed.docSelectAll
                     && tvNow?.selectedRange.length
                         == tvNow?.textStorage.length
                     && (tvNow?.textStorage.length ?? 0) > 0,
                 "doc=\(self.ed.docSelectAll) sel="
                     + "\(tvNow?.selectedRange.length ?? -1)")
-            // 方案 A 承载绘制锁：MD 预览承载全
-            // 篇态可选+全长选区（骨架块绘蓝），
-            // 非空承载至少一枚在册。
-            let carriers = self.ed.mdCarrierSnapshot()
-            let liveCarriers = carriers.filter {
-                $0.textLen > 0
-            }
             self.check(
-                "md-carrier-paint",
-                !liveCarriers.isEmpty
-                    && liveCarriers.allSatisfy {
-                        $0.selectable
-                            && $0.selLen == $0.textLen
-                    },
-                "carriers=\(carriers.count) live="
-                    + "\(liveCarriers.count)")
-            // 非焦点宿主补绘锁（211 真机下半未
-            // 绘蓝）：末段宿主非焦点、全长补绘
-            // 色在位；焦点宿主不叠涂。
-            let tailTV = self.ed.tvForBlock("sa-x-p2")
-            self.check(
-                "nonfocus-host-paint",
-                tailTV != nil
-                    && tailTV?.isFirstResponder
-                        == false
-                    && tailTV?.docPaintOn == true
-                    && tvNow?.docPaintOn == false,
-                "tailPaint="
-                    + "\(tailTV?.docPaintOn ?? false)")
-            // 全篇块载荷锁：复制写 v2 块列，
-            // 解码块数与文档块数逐字同。
-            let payloadNodes = ClipboardInlines
-                .readPasteboardBlocks()
-            self.check(
-                "doc-copy-blocks-payload",
-                payloadNodes?.count
-                    == self.ed.blocks.count,
-                "payload="
-                    + "\(payloadNodes?.count ?? -1)"
-                    + " blocks=\(self.ed.blocks.count)")
-            self.check(
-                "mixed-copy-complete-ordered",
-                self.clipMarksOK(clip),
+                "run-copy-scoped",
+                clip.contains("混合普通首段")
+                    && !clip.contains("混合普通末段"),
                 "clipLen=\(clip.count) clip="
                 + clip.replacingOccurrences(
                     of: "\n", with: "⏎"))
@@ -753,8 +714,10 @@ final class SelectAllDocRunner {
                     let clip2 = UIPasteboard.general
                         .string ?? ""
                     self.check(
-                        "code-second-full-doc",
-                        self.clipMarksOK(clip2),
+                        "code-second-still-local",
+                        clip2.contains("混合代码甲")
+                            && !clip2.contains(
+                                "混合普通末段"),
                         "clipLen=\(clip2.count)")
                     self.finish()
                 }

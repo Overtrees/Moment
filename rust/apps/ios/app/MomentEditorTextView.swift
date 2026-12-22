@@ -683,44 +683,15 @@ final class EditorTextView: UITextView {
     /// 块、已全选本块再按扩全篇。组字期不接
     /// 管（marked 态归输入法）。
     override func selectAll(_ sender: Any?) {
-        guard let ed = navEditor,
-              markedTextRange == nil else {
-            super.selectAll(sender)
-            return
-        }
-        let srcBlock: BlockState?
-        if let rc = runCoordinator {
-            srcBlock = rc.runMap.locate(
-                selectedRange.location)?.block
-                ?? rc.members.first
-        } else if let bid = navBlockId {
-            srcBlock = ed.blocks.first {
-                $0.id == bid
-            } ?? ed.blocks.filter { $0.isList }
-                .flatMap { $0.itemStates }
-                .first { $0.id == bid }
-        } else {
-            srcBlock = nil
-        }
-        // 单行 MD 首按即全篇；渐进只留 codeBlock。
-        let isSource = srcBlock.map {
-            $0.type == "codeBlock"
-        } ?? false
-        let localFull = textStorage.length > 0
-            && selectedRange.location == 0
-            && selectedRange.length
-                == textStorage.length
-        if isSource, !localFull, !ed.docSelectAll {
-            super.selectAll(sender)
-            DiagLog.shared.log(.info,
-                "EDIT sel select-all local src="
-                + "\(srcBlock?.id ?? "none")"
-                + " src=editor-selection")
-            return
-        }
-        ed.beginDocSelectAll(
-            from: srcBlock?.id, anchor: self)
+        // 全选认焦点游程区域（用户 17:57 裁
+        // 定取代全篇虚拟选区）：手柄覆盖区即
+        // 视觉区即复制区，系统原生全选单源，
+        // 不跨宿主绘蓝避免视觉误导。
         super.selectAll(sender)
+        DiagLog.shared.log(.info,
+            "EDIT sel select-all run len="
+            + "\(selectedRange.length)"
+            + " src=editor-selection")
     }
 
     /// 全篇选区退格/覆打：整篇删除（原子存
