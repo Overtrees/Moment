@@ -89,6 +89,7 @@
    "probe_e2e_banner_slash",
    "probe_hybrid_render",
    "probe_search_cache",
+   "probe_selection_longpress",
    "probe_search_hits",
    "probe_attachment_failures",
    "probe_toast_dedup",
@@ -616,6 +617,16 @@
    "level": "L1",
    "tier": "deploy",
    "live": false,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_selection_longpress",
+   "file": "tests/probe_selection_longpress.mjs",
+   "level": "L2",
+   "tier": "nightly",
+   "live": true,
    "ios_slice": null,
    "contract": "probe",
    "lock_contract": "behavior"

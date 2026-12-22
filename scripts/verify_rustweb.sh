@@ -4295,6 +4295,9 @@ for anchor in ("function armPressVisual(unit, ms)",
                "pressNote('press arm mouse'",
                "pressNote('press cancel move'",
                "pressNote('press cancel sys'",
+               "function selectionIntersectsUnit(u)",
+               "pressNote('press cancel selection'",
+               "drag veto: selection active on unit",
                "classList.remove('mn-pressing')"):
     if anchor not in editor_js:
         bad("editor.js 按压机锚缺失: %s" % anchor)
@@ -4309,6 +4312,13 @@ else:
     runall = open(os.path.join(root, "tests", "l1_manifest.json"), encoding="utf-8").read()
     if "probe_longpress_feel" not in runall:
         bad("l1_manifest.json 未登记 probe_longpress_feel")
+    if "probe_selection_longpress" not in runall:
+        bad("l1_manifest.json 未登记 probe_selection_longpress")
+sel_probe = os.path.join(root, "tests", "probe_selection_longpress.mjs")
+if not os.path.exists(sel_probe):
+    bad("tests/probe_selection_longpress.mjs 缺失")
+elif "SELECTION-LONGPRESS ALL PASS" not in open(sel_probe, encoding="utf-8").read():
+    bad("选区长按探针锚缺失")
 if not fail:
     print("✓ §64 长按手感：--press-p 单点注册+充能帧 / 行 450ms 同值+震动渐进增强+取消记行两卡 / 编辑器武装呈现+决策回传四行 / 探针登记")
 sys.exit(1 if fail else 0)
