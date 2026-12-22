@@ -267,8 +267,14 @@ enum ClipboardInlines {
     /// 属性、正文可见展开面，与 Web clipHtml-
     /// Carrier 同形——Safari/Universal Clipboard
     /// 只透传 public.html，私有 UTI 不跨端。
+    /// 回 Data 而非 String：setItems 的
+    /// public.html 值传 String 时系统只登记
+    /// 纯文本面、html 类型被丢弃（2026-12-22
+    /// 真机日志实证复制后 types 无
+    /// public.html，iOS→Web 载体从未写出、
+    /// 粘贴变普通文本）。
     static func htmlCarrier(
-        data: Data, plain: String) -> String {
+        data: Data, plain: String) -> Data {
         let b64 = data.base64EncodedString()
         let esc = plain
             .replacingOccurrences(
@@ -279,8 +285,8 @@ enum ClipboardInlines {
                 of: ">", with: "&gt;")
             .replacingOccurrences(
                 of: "\n", with: "<br>")
-        return "<span data-moment-inlines=\""
-            + b64 + "\">" + esc + "</span>"
+        return Data(("<span data-moment-inlines=\""
+            + b64 + "\">" + esc + "</span>").utf8)
     }
 
     /// 读 HTML 载体载荷字节（Web 复制经 Safari/
@@ -325,7 +331,10 @@ enum ClipboardInlines {
         DiagLog.shared.log(.info,
             "EDIT clip copy structured atoms="
             + "\(p.atoms) plainLen=\(p.plain.count)"
-            + " bytes=\(p.data.count)")
+            + " bytes=\(p.data.count) types=["
+            + UIPasteboard.general.types
+                .joined(separator: ",")
+            + "] src=editor-copy")
         return p.atoms
     }
 
@@ -499,7 +508,10 @@ enum ClipboardInlines {
         DiagLog.shared.log(.info,
             "EDIT clip copy blocks=\(nodes.count)"
             + " plainLen=\(plain.count)"
-            + " bytes=\(data.count)")
+            + " bytes=\(data.count) types=["
+            + UIPasteboard.general.types
+                .joined(separator: ",")
+            + "] src=editor-copy")
         return true
     }
 
