@@ -42,10 +42,18 @@ self.addEventListener('activate', (e) => {
   // claim 不串行等旧缓存删除：删代与接管并行，导航
   // 不被大缓存删除拖住（同上互等面）。
   e.waitUntil(Promise.all([
-    caches.keys().then((ks) => Promise.all(
-      ks.filter((k) => k.indexOf('moment-') === 0 && k !== CACHE)
-        .map((k) => caches.delete(k))
-    )),
+    // 保留上一缓存代（手动刷新互等根治配套）：等待代
+    // 横幅出现即激活后，旧页仍在内存运行、其指纹资产
+    // 只在上一代缓存里（部署已换文件），删光会令旧页
+    // 懒加载 404。只删比上一代更旧的代，上一代随下
+    // 一次换代自然退役；caches.match 跨代命中。
+    caches.keys().then((ks) => {
+      const gens = ks.filter((k) => k.indexOf('moment-') === 0 && k !== CACHE);
+      const keep = gens.length ? gens[gens.length - 1] : null;
+      return Promise.all(
+        gens.filter((k) => k !== keep).map((k) => caches.delete(k))
+      );
+    }),
     self.clients.claim(),
   ]));
 });

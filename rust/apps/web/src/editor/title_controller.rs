@@ -673,11 +673,10 @@ impl Inner {
         // 文 trim、空回退「无标题」、写信号 + persist ——
         let raw = self.input.value();
         let trimmed = raw.trim().to_string();
-        let committed = if trimmed.is_empty() {
-            crate::i18n::t("editor.untitled")
-        } else {
-            trimmed
-        };
+        // 空提交写空串（标题不保存根治）：字面量「无标
+        // 题」只作展示（display_title_of），入数据会绕
+        // 过新建丢弃且聚焦后成可编辑占位文本。
+        let committed = trimmed;
         let changed = committed != self.committed;
         self.committed = committed.clone();
         if changed {

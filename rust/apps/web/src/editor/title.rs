@@ -54,26 +54,29 @@ pub(super) fn display_title_of(raw: &str) -> String {
     }
 }
 
-/// 返回/菜单动作前同步失焦标题：Controller 只在 blur /
-/// Enter 等时机写标题信号，而 iOS 上点按钮不转移焦点、标
-/// 题会话不会自行失焦——返回流程若直接读标题信号会读到
-/// 未提交的旧值（新备忘误判为空、落盘标题过期）。在此同
-/// 步 blur() 触发 Controller 的失焦提交（同任务内完成），
-/// 再走关闭/菜单流程。标题未聚焦时无操作。
-pub(super) fn blur_title_if_focused() {
-    let Some(doc) = web_sys::window().and_then(|w| w.document()) else {
-        return;
-    };
-    let Some(el) = doc.get_element_by_id("editor-title-text") else {
-        return;
-    };
-    if let Some(active) = doc.active_element() {
-        if active == el {
-            let html: &web_sys::HtmlElement = el.unchecked_ref();
-            // blur 失败不挡关闭流；显式丢弃 Result，避免 must_use 静默
-            let _ = html.blur();
-        }
+/// 返回/菜单动作前同步拉取标题提交（标题不保存根治）：
+/// 旧路靠 blur() 派发事件间接提交，WKWebView 焦点/相位
+/// 脱同步时 typed 文本永不进标题信号。现直接读 DOM
+/// input 现值（仅聚焦编辑态，Idle 展示值截断/占位不
+/// 读），trim 后交调用方写标题信号——保存不依赖平台
+/// 焦点事件时序。空值写空串，字面量「无标题」只作展
+/// 示、永不入数据。返回 None = 非编辑态无待提交文本。
+pub(super) fn flush_title_dom() -> Option<String> {
+    let doc = web_sys::window().and_then(|w| w.document())?;
+    let el = doc.get_element_by_id("editor-title-text")?;
+    let active = doc.active_element()?;
+    if active != el {
+        return None;
     }
+    let input: &web_sys::HtmlInputElement = el.unchecked_ref();
+    let v = input.value().trim().to_string();
+    crate::diag::log(
+        "EDIT",
+        &format!("title flush len={} src=title", v.chars().count()),
+    );
+    let html: &web_sys::HtmlElement = el.unchecked_ref();
+    let _ = html.blur();
+    Some(v)
 }
 
 /// 标题坞静态壳：胶囊/输入/meta 的一次性渲染 +

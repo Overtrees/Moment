@@ -1236,6 +1236,10 @@ grep -q 'id="mn-splash-static"' "$WEB/index.html" || bad "index 应含静态开�
 grep -q 'splashOn' "$WEB/index.html" || bad "外壳看门狗须认开屏在场出救援条"
 grep -q 'reason=deadline' "$WEB/src/splash.rs" || bad "开屏动效门须有硬截止收敛"
 grep -q 'sleep_ms(6_000)' "$WEB/src/main.rs" || bad "开屏停滞门须 6s 有界"
+# SW 更新手动刷新互等锁：横幅出现即激活等待代（非仅点击路径）、activate 保留上一缓存代、修复启动 5s 有界+缓存击穿——任一缺失手动刷新可 >45s 无响应。
+grep -q '等待代立即激活' "$WEB/index.html" || bad "SW 更新横幅须立即激活等待代防手动刷新互等"
+grep -q '保留上一缓存代' "$WEB/sw.js" || bad "SW activate 须保留上一缓存代供旧页资产"
+grep -q 'repair=' "$WEB/index.html" || bad "修复启动重载须带缓存击穿参数"
 for pair in "SPLASH_COLOR_LIGHT 浅" "SPLASH_COLOR_DARK 深"; do
   set -- $pair
   C=$(grep -oE "$1: &str = \"#[0-9A-Fa-f]+\"" "$WEB/src/splash.rs" | grep -oE '#[0-9A-Fa-f]+')

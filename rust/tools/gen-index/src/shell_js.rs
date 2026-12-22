@@ -181,6 +181,25 @@ pub const SWUPD_JS: &str = r#"
       stage('shown', ver);
     }
     function onUpdateReady() {
+      // 等待代立即激活（手动刷新互等根治）：waiting 代
+      // 停驻期间用户手动刷新（不点横幅）导航与激活交接
+      // 互等实测 >45s 无响应（2026-12-22 云端+本机探针
+      // 双复现；点击路径有接管链 1.4s 完成、手动路径绕
+      // 过）。横幅出现即消息激活+claim，旧页内存版照常
+      // 运行、上一缓存代保留供旧指纹资产（sw.js activate
+      // 只删更旧代），手动刷新与点击更新同走新代导航。
+      // 消息须等 waiting 在位再发：installed 事件拍
+      // reg.waiting/installing 可能双空、发给 installing
+      // 的消息会被吞（探针实测激活不发生、手动补发即
+      // 激活）。有界重试至 waiting 出现。
+      var tries = 0;
+      (function activateWaiting() {
+        navigator.serviceWorker.getRegistration().then(function (reg) {
+          var w = reg && reg.waiting;
+          if (w) { w.postMessage({ type: 'SKIP_WAITING' }); return; }
+          if (++tries < 20) setTimeout(activateWaiting, 500);
+        }).catch(function () {});
+      })();
       fetchVersion().then(showPrompt);
     }
     // 首装竞态（fix_web_e2e_banner_slash_click）：旧判据
@@ -455,11 +474,20 @@ pub const RESCUE_JS: &str = r#"
         }).then(function () { if (cacheState === 'pending') cacheState = 'ok'; })
           .catch(function () { cacheState = 'failed'; }));
       }
-      Promise.all(jobs).then(function () {
-        var outcome = (swState === 'failed' || cacheState === 'failed') ? 'partial' : 'ok';
+      // 修复启动有界（同互等面）：unregister/清缓存任一
+      // 挂起（等待代/受控 Worker 在位）不得困住救援——
+      // 5s 竞速到期照常重载，outcome 记 partial；重载带
+      // 缓存击穿参数，防 WKWebView 等 HTTP 缓存回旧壳。
+      var settled = false;
+      function finishRepair() {
+        if (settled) return;
+        settled = true;
+        var outcome = (swState === 'failed' || cacheState === 'failed' || swState === 'pending' || cacheState === 'pending') ? 'partial' : 'ok';
         pushEntry({ kind: 'repair', t: new Date().toISOString(), outcome: outcome, sw: swState, caches: cacheState });
-        location.replace(location.pathname);
-      });
+        location.replace(location.pathname + '?repair=' + Date.now());
+      }
+      setTimeout(finishRepair, 5000);
+      Promise.all(jobs).then(finishRepair);
     }
     function closePanel() {
       if (panel && panel.parentNode) panel.parentNode.removeChild(panel);

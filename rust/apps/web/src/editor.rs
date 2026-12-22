@@ -96,7 +96,7 @@ use export::{
 };
 use cards::{op_music_input, spawn_resolve_card};
 use columns::{canonical_boundary, column_boundary, normalize_boundary};
-use title::{blur_title_if_focused, TitleCapsule};
+use title::{flush_title_dom, TitleCapsule};
 
 /// 媒体文件请求：给图文块换图，或卡片编辑态画廊格
 /// 换图/追加。
@@ -469,7 +469,10 @@ pub fn Editor(
             // 时机写标题信号，点返回不触发标题失焦（iOS 点
             // 按钮不转移焦点），在此同步失焦把会话提交了再
             // 走关闭流程（空备忘判定与落盘标题都读现值）。
-            blur_title_if_focused();
+            if let Some(v) = flush_title_dom() {
+                let mut t = title;
+                t.set(v);
+            }
             let memo_id = memo_id.clone();
             let state_owner = state_owner.clone();
             let new_note_fp = new_note_fp.clone();
@@ -829,7 +832,10 @@ pub fn Editor(
                     e.stop_propagation();
                     // 同 go_back：菜单动作（导出/删除等）读标题
                     // 信号前，先同步失焦落定标题会话。
-                    blur_title_if_focused();
+                    if let Some(v) = flush_title_dom() {
+                        let mut t = title;
+                        t.set(v);
+                    }
                     // 读信号现值而非渲染期快照：状态刚变而未重渲染时
                     // 快照会让开关方向反转（冒烟实测踩过）
                     if *menu_open.read() {

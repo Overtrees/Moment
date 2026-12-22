@@ -447,9 +447,24 @@
     if (!el || !el.isContentEditable || !root.contains(el)) return;
     let off = null;
     if (document.caretRangeFromPoint) {
-      const r = document.caretRangeFromPoint(e.clientX, e.clientY);
-      if (r && el.contains(r.startContainer)) {
-        off = posFromNode(el, r.startContainer, r.startOffset);
+      // 首视觉行中间落段首根治：WKWebView 在首行行盒上
+      // 缘/涂装面命中时 caretRangeFromPoint 可回块首边
+      // 界（off=0），守卫/显式落焦拿假 0 把光标拽段首
+      // （第二视觉行无此面、定位准确）。多 y 采样取首
+      // 个非零落点；仍为 0 且点击远离文本左缘时判估算
+      // 失效（off=null 不武装、不显式落焦，认原生落点）。
+      for (const dy of [0, 4, -4, 8, -8]) {
+        const r = document.caretRangeFromPoint(e.clientX, e.clientY + dy);
+        if (r && el.contains(r.startContainer)) {
+          const v = posFromNode(el, r.startContainer, r.startOffset);
+          if (v > 0) { off = v; break; }
+          if (off === null) off = v;
+        }
+      }
+      if (off === 0) {
+        const rect = el.getBoundingClientRect();
+        const padL = parseFloat(getComputedStyle(el).paddingLeft) || 0;
+        if (e.clientX > rect.left + padL + 24) off = null;
       }
     }
     if (off === null && (el.innerText || '').replace(/\u200b/g, '').trim() === '') off = 0;
