@@ -203,13 +203,26 @@ extension EditorView {
     @ViewBuilder
     func rowView(_ unit: RunFormation.Unit)
         -> some View {
-        switch unit {
-        case .run(let blocks):
-            RunRow(editor: editor, blocks: blocks)
-        case .listRun(let host):
-            RunRow(editor: editor, listHost: host)
-        case .single(let block):
-            BlockRow(editor: editor, block: block)
+        // 全篇选区高亮（线 N）：虚拟选区覆盖每
+        // 行单元（游程/列表/单块含预览与原子），
+        // 纯呈现叠层不入文本存储、零副作用。
+        Group {
+            switch unit {
+            case .run(let blocks):
+                RunRow(editor: editor, blocks: blocks)
+            case .listRun(let host):
+                RunRow(editor: editor, listHost: host)
+            case .single(let block):
+                BlockRow(editor: editor, block: block)
+            }
+        }
+        .overlay {
+            if editor.docSelectAll {
+                RoundedRectangle(cornerRadius: 4)
+                    .fill(Color.accentColor
+                        .opacity(0.18))
+                    .allowsHitTesting(false)
+            }
         }
     }
 

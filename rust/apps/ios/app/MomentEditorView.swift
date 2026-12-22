@@ -828,6 +828,10 @@ struct EditorView: View {
                 + "estContentH=\(Int(estH)) "
                 + "viewH=\(Int(ui.viewH)) "
                 + "heights=\(editor.blocks.map { Int($0.height) })")
+            // 全选离开零副作用（线 N）：虚拟选
+            // 区态离开即清，不触发任何同步/合并。
+            editor.clearDocSelectAll(
+                reason: "leave")
             editor.saveNow()
             // Spotlight 批量提交点（线 CP 裁定
             // ⑤）：离开编辑器即落盘批量点，防抖

@@ -459,6 +459,12 @@ final class SelectAllDocRunner {
                 img,
                 para("sa-x-p2", "混合普通末段文字"),
             ])
+        // 夹具先入 memos 镜像（真实新建篇同路）：
+        // persist 只更新已在镜像的项、不入新篇，
+        // 不入库则离开重开恒 memo-missing（首轮
+        // 50968635850 实证），与全选机制无关。
+        library.memos.insert(item, at: 0)
+        library.touchMemos()
         ed = EditorModel(item: item, library: library)
         push(ed)
         DispatchQueue.main.asyncAfter(

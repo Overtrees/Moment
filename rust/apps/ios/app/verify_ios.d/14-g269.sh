@@ -199,3 +199,33 @@ PYEOF
 )
 [ -z "$SCHEME273" ] && ok "[273] RT 实色整替 + 四面构件 env 失效依赖 + DynFace 退役零残留（负对照自检在位）" \
   || bad "[273] 深浅滞后根治漂移：$SCHEME273"
+
+echo "[274] 全选全篇锁（线 N：selectAll 普通起手全篇/源码渐进、复制剪切删除覆打粘贴单点消费、行面高亮、离开清态零副作用；负对照：摘 beginDocSelectAll 接线须红）"
+SEL274=$(python3 - <<'PYEOF'
+tv = open("MomentEditorTextView.swift", encoding="utf-8").read()
+nav = open("MomentEditorModelNav.swift", encoding="utf-8").read()
+vc = open("MomentEditorViewContent.swift", encoding="utf-8").read()
+view = open("MomentEditorView.swift", encoding="utf-8").read()
+bad = []
+def need(name, cond):
+    if not cond: bad.append(name)
+need("selectall-doc", "beginDocSelectAll(from:" in tv)
+need("selectall-progressive", "isSource, !localFull" in tv)
+need("copy-doc", "copyDocSelectAll()" in tv)
+need("cut-doc", "ed.deleteDocSelectAll()" in tv)
+need("delete-doc", "deleteDocSelectAll() != nil" in tv)
+need("type-doc", "deleteDocSelectAll(replacement: text)" in tv)
+need("serialize-doc", "func docSelectAllText()" in nav)
+need("delete-keeps-atoms", "!$0.isText && !$0.isList" in nav)
+need("delete-history", "pushHistory()" in nav.split("func deleteDocSelectAll")[1][:400] if "func deleteDocSelectAll" in nav else False)
+need("row-highlight", "editor.docSelectAll" in vc)
+need("leave-clear", 'clearDocSelectAll(' in view and 'reason: "leave"' in view)
+# 负对照：摘接线变异须被同一判据判红
+mut = tv.replace("beginDocSelectAll(from:", "beginDocSelectAllMut(from:")
+if "beginDocSelectAll(from:" in mut:
+    bad.append("negative-control-blind")
+print(",".join(bad))
+PYEOF
+)
+[ -z "$SEL274" ] && ok "[274] 全选全篇单点消费 + 源码渐进 + 高亮/离开清态（负对照自检在位）" \
+  || bad "[274] 全选全篇漂移：$SEL274"

@@ -547,6 +547,11 @@ final class EditorTextView: UITextView {
     }
 
     override func copy(_ sender: Any?) {
+        // 全篇选区优先（线 N）：复制认全篇逐块
+        // 文本，不认焦点宿主局部选区。
+        if navEditor?.copyDocSelectAll() == true {
+            return
+        }
         if !writeAtomSelection() {
             super.copy(sender)
         }
@@ -558,6 +563,11 @@ final class EditorTextView: UITextView {
     /// 生。此前无覆写，系统剪切带 attachment +
     /// FFFC 入剪贴板、粘回被图片分流或摘占位。
     override func cut(_ sender: Any?) {
+        if let ed = navEditor, ed.docSelectAll {
+            ed.copyDocSelectAll()
+            ed.deleteDocSelectAll()
+            return
+        }
         if writeAtomSelection() {
             deleteBackward()
         } else {
@@ -567,6 +577,19 @@ final class EditorTextView: UITextView {
 
     override func paste(_ sender: Any?) {
         let pb = UIPasteboard.general
+        // 全篇选区粘贴文本：整篇替换为剪贴板纯
+        // 文本（一步历史）；无文本载荷时先删全
+        // 篇再走既有分流（图片成块等）。
+        if let ed = navEditor, ed.docSelectAll {
+            if let s = pb.string, !s.isEmpty {
+                ed.deleteDocSelectAll(
+                    replacement: s.replacingOccurrences(
+                        of: BlockState.atomPlaceholder,
+                        with: ""))
+                return
+            }
+            ed.deleteDocSelectAll()
+        }
         // 结构化载荷优先（I5）：私有 UTI 在场且校
         // 验过（plain 三方对账）即恢复原子身份落
         // 模型；宿主字面（代码块/MD 源码态）回
@@ -609,13 +632,70 @@ final class EditorTextView: UITextView {
         super.paste(sender)
     }
 
-    /// 全选：系统原生行为——游程视图限本游程
-    /// （主线裁定 D-3，选区界的必然推论）、单
-    /// 块视图限本块；旧虚拟选区升格面（F-09）
-    /// 随 xsel 体系退役（文本层原生化重构）。
-    /// 复制/剪切同理走系统原生（覆写已删）。
+    /// 全选全篇（线 N，2026-12-22，对齐 Web
+    /// 线 E/M 口径，D-3 限本游程口径退役）：
+    /// 普通段/列表起手一次覆盖全篇（模型级虚
+    /// 拟选区 + 本宿主原生选区同拍）；源码态
+    /// （codeBlock/MD 源码段）渐进——首按限本
+    /// 块、已全选本块再按扩全篇。组字期不接
+    /// 管（marked 态归输入法）。
     override func selectAll(_ sender: Any?) {
+        guard let ed = navEditor,
+              markedTextRange == nil else {
+            super.selectAll(sender)
+            return
+        }
+        let srcBlock: BlockState?
+        if let rc = runCoordinator {
+            srcBlock = rc.runMap.locate(
+                selectedRange.location)?.block
+                ?? rc.members.first
+        } else if let bid = navBlockId {
+            srcBlock = ed.blocks.first {
+                $0.id == bid
+            } ?? ed.blocks.filter { $0.isList }
+                .flatMap { $0.itemStates }
+                .first { $0.id == bid }
+        } else {
+            srcBlock = nil
+        }
+        let isSource = srcBlock.map {
+            $0.type == "codeBlock"
+                || ($0.type == "paragraph"
+                    && ed.mdKind(for: $0) != "none")
+        } ?? false
+        let localFull = textStorage.length > 0
+            && selectedRange.location == 0
+            && selectedRange.length
+                == textStorage.length
+        if isSource, !localFull, !ed.docSelectAll {
+            super.selectAll(sender)
+            DiagLog.shared.log(.info,
+                "EDIT sel select-all local src="
+                + "\(srcBlock?.id ?? "none")"
+                + " src=editor-selection")
+            return
+        }
+        ed.beginDocSelectAll(from: srcBlock?.id)
         super.selectAll(sender)
+    }
+
+    /// 全篇选区退格/覆打：整篇删除（原子存
+    /// 活、一步撤销），不落焦点宿主局部删除。
+    override func deleteBackward() {
+        if navEditor?.deleteDocSelectAll() != nil {
+            return
+        }
+        super.deleteBackward()
+    }
+
+    override func insertText(_ text: String) {
+        if let ed = navEditor, ed.docSelectAll,
+           markedTextRange == nil {
+            ed.deleteDocSelectAll(replacement: text)
+            return
+        }
+        super.insertText(text)
     }
 
     override func pressesBegan(_ presses: Set<UIPress>,
@@ -629,6 +709,23 @@ final class EditorTextView: UITextView {
         // 不臆测按压态）。
         shiftHeld = event?.modifierFlags
             .contains(.shift) ?? false
+        // 全篇选区方向键/Esc 收拢（清态后原生
+        // 移动照常，零副作用）。
+        if let ed = navEditor, ed.docSelectAll {
+            for p in presses {
+                switch p.key?.keyCode {
+                case .keyboardUpArrow,
+                     .keyboardDownArrow,
+                     .keyboardLeftArrow,
+                     .keyboardRightArrow,
+                     .keyboardEscape:
+                    ed.clearDocSelectAll(
+                        reason: "key")
+                default:
+                    break
+                }
+            }
+        }
         // 游程视图按键面（文本层原生化重构）：走
         // RunCoordinator.handleRunKey（游程内归
         // 原生、仅边缘消费），不入块面 handleKey
@@ -660,6 +757,7 @@ final class EditorTextView: UITextView {
                                with event: UIEvent?) {
         // 点按散目标列会话（Web pointerdown 口径）。
         navEditor?.resetArrowGoal()
+        navEditor?.clearDocSelectAll(reason: "tap")
         super.touchesBegan(touches, with: event)
     }
 

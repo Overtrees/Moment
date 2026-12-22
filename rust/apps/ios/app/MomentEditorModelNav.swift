@@ -758,4 +758,108 @@ extension EditorModel {
             + (twoPaneIndependent ? "independent" : "flow"))
     }
 
+    // ── 全选全篇（线 N，2026-12-22）──────────
+    // 根因：游程/单块/列表各为独立 UITextView，
+    // 原生 selectAll 作用域 = 焦点宿主，混合块
+    // （表格/公式/代码/列表/分隔断游程）只选局
+    // 部，与 Web 线 E/M 同病（D-3 内部取舍非用
+    // 户裁定）。机制整替：全篇选区为模型级虚拟
+    // 选区态 docSelectAll——行面高亮全篇、复制/
+    // 剪切/删除/覆打/粘贴文本全经本族单点消费，
+    // 不动各宿主文本存储、不触发段同步，离开清
+    // 态零副作用。源码态（codeBlock/MD 源码段）
+    // 渐进：首按限本块、再按扩全篇（Web 口径，
+    // 判定在 EditorTextView.selectAll）。
+
+    /// 全篇纯文本序列化（文档序逐块）：文本块
+    /// 展开文本、列表逐项一行、真分隔块记 ---、
+    /// 原子/卡块展开文本（空则不占行）。
+    func docSelectAllText() -> String {
+        var parts: [String] = []
+        for b in blocks {
+            if b.isList {
+                parts += b.itemStates.map {
+                    $0.expandedText
+                }
+            } else if b.type == "divider" {
+                parts.append("---")
+            } else if b.isText
+                        || !b.expandedText.isEmpty {
+                parts.append(b.expandedText)
+            }
+        }
+        return parts.joined(separator: "\n")
+    }
+
+    func beginDocSelectAll(from blockId: String?) {
+        docSelectAll = true
+        selectedBlockId = nil
+        DiagLog.shared.log(.info,
+            "EDIT sel select-all doc blocks="
+            + "\(blocks.count) from="
+            + "\(blockId ?? "none")"
+            + " src=editor-selection")
+    }
+
+    func clearDocSelectAll(reason: String) {
+        guard docSelectAll else { return }
+        docSelectAll = false
+        DiagLog.shared.log(.info,
+            "EDIT sel select-all clear reason="
+            + "\(reason) src=editor-selection")
+    }
+
+    /// 全篇复制：剪贴板认全篇纯文本（逐块完
+    /// 整、文档序）；结构化载荷不带（跨宿主原
+    /// 子身份恢复不在本线，粘回走纯文本分流）。
+    @discardableResult
+    func copyDocSelectAll() -> Bool {
+        guard docSelectAll else { return false }
+        let text = docSelectAllText()
+        UIPasteboard.general.string = text
+        DiagLog.shared.log(.info,
+            "EDIT sel select-all copy len="
+            + "\(text.count) src=editor-selection")
+        return true
+    }
+
+    /// 全篇删除（剪切/退格/覆打/粘贴文本共用
+    /// 单点）：pushHistory 一步可撤销；文本块与
+    /// 列表整删、结构原子（图片/卡/真分隔等）
+    /// 存活（Web 删除口径），文首补一空段（或
+    /// replacement 段）承接光标。返回新落焦块。
+    @discardableResult
+    func deleteDocSelectAll(
+        replacement: String = ""
+    ) -> BlockState? {
+        guard docSelectAll else { return nil }
+        pushHistory()
+        let kept = blocks.filter {
+            !$0.isText && !$0.isList
+        }
+        let head = BlockState(node: [
+            "id": "b-" + UUID().uuidString
+                .prefix(8).lowercased(),
+            "type": "paragraph",
+            "children": [["text": replacement]],
+        ])
+        blocks = [head] + kept
+        docSelectAll = false
+        selectedBlockId = nil
+        editingBlockId = head.id
+        focusBlockId = head.id
+        focusCaretEnd = !replacement.isEmpty
+        pendingCaretOffset = replacement.count
+        pendingSelectionLength = 0
+        scheduleSave()
+        presentRun(anchorId: head.id,
+                   reason: "select-all-delete")
+        DiagLog.shared.log(.info,
+            "EDIT sel select-all delete kept="
+            + "\(kept.count) repl="
+            + "\(replacement.count)"
+            + " src=editor-selection")
+        return head
+    }
+
 }

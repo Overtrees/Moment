@@ -160,6 +160,8 @@ final class EditorModel: ObservableObject {
     /// 清除面：进入文本编辑（didBeginEditing）、选
     /// 中块被删、再次退格撞另一原子块时覆写。
     @Published var selectedBlockId: String?
+    /// 全篇选区态（线 N 全选全篇）：纯视图态不落盘，逻辑在 Nav 段 docSelectAll 族；离开/点按/方向键清，零副作用。
+    @Published var docSelectAll = false
     /// 空图占位点按 → 选图替换该块（EditorView 呈现）。
     @Published var showReplacePicker = false
     var replaceImageBlockId: String?
