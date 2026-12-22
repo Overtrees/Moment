@@ -146,7 +146,7 @@ const unitKindOf = async (page, bid) => {
   const h = await unitEl(page, bid);
   if (!h) return null;
   return h.evaluate((u) => {
-    if (u.getAttribute('data-bids')) return 'composite';
+    if (u.getAttribute('data-bids')) return 'text'; // MD 预览文本面（线 L：拖选归选区、hold 拾起）
     if (u.getAttribute('data-wrapbid')) return 'atomic';
     if (u.isContentEditable && u.getAttribute('data-bid')) return 'text';
     if (!u.querySelector('[data-bid]')) return 'atomic';

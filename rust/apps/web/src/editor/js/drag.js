@@ -37,17 +37,23 @@
     if (e.target && e.target.classList && e.target.classList.contains('run-host')) return;
     focusUnit = unitOf(e.target);
   });
-  // 单元分类：data-bids 多块组与 todo/标注/列表等含内嵌
-  // 可编辑区的为组合块；blk-wrap（data-wrapbid）为原子
-  // 块；单元本体即 contenteditable 文本的为文本块；其
-  // 余无可编辑内容的按原子块。例外：wrap 的内层可编辑
+  // 单元分类：MD 双态预览面（.md-hit，data-bids 单块/
+  // 列表组）是文本面、按文本块分类（线 L 定因：旧口径
+  // data-bids 一律组合块，桌面鼠标在预览文上拖选全篇
+  // 时移动 ≥6px 即拾起首块重排——选区未成、块序已改
+  // 落盘，离开重开文字错序且新会话撤销灰；与普通文本
+  // 段同口径后拖选归浏览器原生选区，静止 hold 280ms/
+  // 触摸长按 480ms 拾起排序不变）；todo/标注/列表等含
+  // 内嵌可编辑区的为组合块；blk-wrap（data-wrapbid）
+  // 为原子块；单元本体即 contenteditable 文本的为文本
+  // 块；其余无可编辑内容的按原子块。例外：wrap 的内层可编辑
   // 区与 wrap 同 id 时（音乐输入胶囊——输入面即块本体）
   // 按文本块分类，使「光标在本块内长按 = 文本选择」的
   // 既有守卫覆盖它；拾起/菜单的 wrap 命中不依赖本分类
   // （pickup 按 blk-wrap + data-wtype 开卡片菜单），故
   // 光标不在胶囊内时拾起、拖动、菜单与原子块完全一致。
   function unitKind(u) {
-    if (u.getAttribute('data-bids')) return 'composite';
+    if (u.getAttribute('data-bids')) return 'text';
     if (u.getAttribute('data-wrapbid')) {
       const inner = u.querySelector('[data-bid][contenteditable]');
       if (inner && inner.isContentEditable
