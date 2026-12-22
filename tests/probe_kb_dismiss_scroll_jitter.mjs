@@ -125,7 +125,7 @@ await page.evaluate(() => { document.getElementById('kb-img').style.height = '14
 await wait(900);
 m = await measure('T-transit-grow');
 console.log(JSON.stringify(m));
-check('T transit geom settle still pushes caret in band', m.over !== null && m.over <= -12, m);
+check('T transit geom grow does not steal scroll (native)', (await scrollNotes()).length === 0, m);
 await page.evaluate(() => { document.getElementById('kb-img').style.height = ''; });
 await wait(400);
 

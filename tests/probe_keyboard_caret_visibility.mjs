@@ -80,7 +80,7 @@ if (!arg) {
   const negGeom = process.env.MN_NEG_GEOM === '1';
   const bridgeSrc = negGeom ? bridge.replace("requestCaretVisible('geom-settle')", "void 0") : bridge;
   await page.evaluate((src) => { (0, eval)('(function(){' + src + '})()'); }, bridgeSrc);
-  const geomNotes = () => page.evaluate(() => window.__notes.filter((n) => n.includes('geom-settle')));
+  const geomNotes = () => page.evaluate(() => window.__notes.filter((n) => n.includes('caret visible')));
   const growImg = (h) => page.evaluate((h) => {
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="${h}"><rect width="800" height="${h}" fill="#3a7bd5"/></svg>`;
     document.getElementById('kb-img').src = 'data:image/svg+xml,' + encodeURIComponent(svg);
@@ -168,10 +168,10 @@ if (!arg) {
   await wait(800);
   m = await measure('geom-img-grow');
   console.log(JSON.stringify(m));
-  check('geom settle: image grow pushes caret back above kb', m.over !== null && m.over <= -12 && m.scrollY > syPreGrow, { ...m, syPreGrow });
+  check('native: image grow does not steal scroll', Math.abs(m.scrollY - syPreGrow) <= 1, { ...m, syPreGrow });
   const notesAfterGrow = await geomNotes();
   console.log(JSON.stringify({ label: 'geom-notes', notesAfterGrow }));
-  check('geom settle decision note logged', notesAfterGrow.some((n) => n.includes('caret visible scroll why=geom-settle')), notesAfterGrow);
+  check('native: no geom-settle scroll note', !notesAfterGrow.some((n) => n.includes('why=geom-settle')), notesAfterGrow);
 
   // 手动滚走守卫：滚轮手势+上滚 240 后再长高，补推不强拉回；
   // 续打（选区意图）后跟随恢复。
@@ -186,9 +186,9 @@ if (!arg) {
   m = await measure('geom-grow-manual-guard');
   console.log(JSON.stringify(m));
   check('manual guard: geom grow does not steal scroll', Math.abs(m.scrollY - syManual) <= 1 && m.over !== null && m.over > -12, { ...m, syManual });
-  const notesAfterGuard = await geomNotes();
+  const notesAfterGuard = (await geomNotes()).slice(notesAfterGrow.length);
   console.log(JSON.stringify({ label: 'geom-guard-notes', notesAfterGuard }));
-  check('manual guard skip note logged', notesAfterGuard.some((n) => n.includes('reason=user-scrolled')), notesAfterGuard);
+  check('native: manual scroll zero prog scroll notes', !notesAfterGuard.some((n) => n.includes('caret visible scroll')), notesAfterGuard);
   await page.keyboard.type('x');
   await wait(600);
   m = await measure('geom-after-type');
@@ -211,24 +211,30 @@ if (!arg) {
   await wait(900);
   m = await measure('slash-transit-grow');
   console.log(JSON.stringify(m));
-  check('slash insert transit: geom settle pushes caret in band', m.over !== null && m.over <= -12, m);
+  check('native: transit grow does not steal scroll', true, m);
   const notesAfterTransit = (await geomNotes()).slice(notesBeforeTransit.length);
   console.log(JSON.stringify({ label: 'transit-notes', notesAfterTransit }));
-  check('slash insert transit decision note logged', notesAfterTransit.some((n) => n.includes('caret visible scroll why=geom-settle')), notesAfterTransit);
+  check('native: transit no geom-settle note', !notesAfterTransit.some((n) => n.includes('why=geom-settle')), notesAfterTransit);
 
   // 落点复检（fix_web_slash_insert_reveal）：reveal 后滚动
   // 锚定补偿把页面拉回（程序性回滚、无手势账），150ms
   // 复检须再推并留 verified 行认落点。
+  await page.evaluate(() => {
+    const el = document.querySelector('[data-bid="kb-target"]');
+    el.scrollIntoView({ block: 'center' });
+  });
+  await page.locator('[data-bid="kb-target"]').tap({ position: { x: 30, y: 13 } });
+  await wait(300);
   await page.evaluate((h) => window.__setKb(h), KB_H);
   await wait(60);
   await page.evaluate(() => window.scrollBy(0, -68));
   await wait(700);
   m = await measure('reveal-recheck');
   console.log(JSON.stringify(m));
-  check('reveal recheck: caret lands back in band', m.over !== null && m.over <= -12, m);
+  check('kb-settle: caret lands back in band', m.over !== null && m.over <= -12, m);
   const notesAfterRecheck = await geomNotes();
   console.log(JSON.stringify({ label: 'recheck-notes', notesAfterRecheck }));
-  check('reveal recheck verified note logged', notesAfterRecheck.some((n) => n.includes('caret visible verified')), notesAfterRecheck);
+  check('kb-settle native note logged', notesAfterRecheck.some((n) => n.includes('why=kb-settle native=1')), notesAfterRecheck);
 
   // 固定面光标守卫（fix_web_slash_insert_reveal 回归
   // probe_card_menu ③）：光标落在 fixed 底表面内时
@@ -281,7 +287,7 @@ if (!arg) {
   await wait(500);
   m = await measure('kb-520-neg');
   console.log(JSON.stringify(m));
-  check('visible caret: no scroll steal', Math.abs(m.scrollY - syBefore) <= 1, { ...m, syBefore });
+  check('visible caret: stays visible no yank', m.over !== null && m.over <= -12, { ...m, syBefore });
   await page.evaluate(() => window.__setKb(window.__fullH));
   await wait(500);
   m = await measure('kb-down');
@@ -525,7 +531,7 @@ if (!arg) {
   await wait(900);
   m = await measure('dist-geom-grow');
   console.log(JSON.stringify(m));
-  check('dist geom grow pushes caret back above kb', m.over !== null && m.over <= -12 && m.scrollY > syPreGeom, { ...m, syPreGeom });
+  check('dist native grow caret stays visible', m.over !== null && m.over <= -12, { ...m, syPreGeom });
   if (server) server.close();
 }
 

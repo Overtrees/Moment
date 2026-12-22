@@ -158,37 +158,22 @@
     return el.closest('[contenteditable]') || el;
   }
 
-  // ── 光标可见性单源（fix_web_keyboard_caret_visibility）──
-  // 病灶（2026-12-15 同族审计实测）：软键盘升起只缩
-  // visualViewport、innerHeight 不变（无 interactive-widget
-  // 的覆盖式键盘），旧 ensureVisible 拿 innerHeight 判界恒
-  // 判「可见」、vv resize 无任何光标避让监听——点正文下半
-  // 屏进编辑后键盘盖住打字行，页面不上推（探针量测：vv
-  // 852→500 后光标底缘超 vv 底缘 +44、scrollY 不动，续打
-  // 仍 +44）；文末行更无滚动余量（底距仅 safe+32，滚到
-  // 底光标底缘仍在 innerHeight-113、键盘顶之下）。且程序
-  // focus() 无 preventScroll 时浏览器把整游程宿主顶滚入
-  // 视口（scrollY 301→0），兼容 click 随之串到邻段。
-  // 机制整替：①程序聚焦恒 preventScroll（focusHost 单
-  // 点），滚动只归本机制按光标行几何决策；②判界恒走
-  // visualViewport 带 [offsetTop, offsetTop+height]（与斜
-  // 杠面板定位同口径），光标底缘越带底-12 / 顶缘越带顶
-  // +8 才按差值滚正确滚动器（独立双栏栏容器 / window）；
-  // 带底先扣 iOS 系统表单附件栏悬浮占用（vvBand 单源，
-  // fix_web_ios_accessory_caret_occlusion，见下）；
-  // ③键盘高同步为 --mn-kb-h 撑编辑页底距（editor.css 消
-  // 费），文末行也有上推余量；④触发面 = 程序落焦
-  // （__mnFocus）+ vv/window resize（键盘升降）+ 折叠光
-  // 标 selectionchange（打字换行/回车续行跟随）+ 内容几
-  // 何落定 geom-settle（fix_web_geom_settle_reveal：键盘
-  // 在位时上方内容异步定高——图片载入/占位转正/卡片骨架
-  // 转正/字体落定——把光标行顶出 vv 带，旧三触发面无一
-  // 覆盖、续打才恢复；ResizeObserver 守内容面高度、尾缘
-  // 防抖后单点重裁决）。用户手势滚走后 geom-settle 不强
-  // 拉回（手势分类守卫，见下），选区/落焦/键盘升降属光
-  // 标意图、清账后仍按既有触发面跟随；scroll 本身不在触
-  // 发面、非折叠选区不抢，平台已自行揭示时差值 ≤0 恒空
-  // 转、不与 Safari 双推。
+  // ── 原生滚动单源（fix_web_native_scroll，用户 2026-12-22
+  // 裁定按原生重构；真机日志 20:48 实证旧轨互搏：键盘升降
+  // 期 vv/win-resize 连发程序滚动 delta 链 357/-46/195×3/
+  // 129/63…，收键盘后 kb=0 仍 delta=433/438 把页面拽回
+  // 光标——多触发面（vv resize/geom-settle/落点复检）+
+  // 手动账/会话仲裁与 Safari 原生滚动锚定、键盘上推互搏，
+  // 收键盘上滚来回。整替为原生口径：
+  // ①滚动只归浏览器：CSS scroll-padding-block（html 与独立
+  // 栏，editor.css）认 --mn-kb-h，Safari 聚焦/打字原生揭示
+  // 光标行时自动避键盘与附件栏；②JS 永不因 resize/几何
+  // 变化滚页——vv/win resize 只同步 --mn-kb-h 底距变量；
+  // ③仅程序落焦/光标位移（打字/点按）且光标行确在 vv 带
+  // 外时，以原生 scrollIntoView({block:'nearest'}) 一次对齐
+  // 光标所在块（scroll-padding 使落点避键盘），无差值数学、
+  // 无复检链、无仲裁账；④拖选期不滚、松手一次对齐；
+  // ⑤程序聚焦恒 preventScroll，免宿主顶滚串段。
   function focusHost(el) {
     const host = hostOf(el);
     if (!host || !host.focus) return host;
@@ -196,32 +181,8 @@
     catch (_) { host.focus(); }
     return host;
   }
-  // iOS 系统表单附件栏遮挡预留（fix_web_ios_accessory_
-  // caret_occlusion，用户 2026-12-22 真机照片：输入态光
-  // 标行基本都被键盘上方白胶囊栏 ^∨✓ 挡住；线 F 定性栏
-  // 为 WKFormAccessoryView、Web 侧去不掉）。定因：vv 高
-  // 度只扣键盘本体，iOS 26+ 悬浮胶囊栏（约 44pt 栏体+
-  // 上下边距）浮在键盘上方、覆盖 vv 带底部内容区——旧
-  // 判界把光标底缘停在 vv 底-12，光标行（行高约 26）整
-  // 行落在胶囊栏后。栏高无 Web API 可量（vv 不含其占
-  // 用、safe-area 不报），故判据认实测占用：软键盘实测
-  // 升起（vv 扣减 kbRaw>=120，工具栏伸缩的数十 px 抖动
-  // 不触发）且平台为 iOS（iPhone/iPad/iPod UA，或 iPad
-  // 桌面 UA 的 Macintosh+多点触摸；版本可读且 <26 时栏
-  // 为贴键盘附着式、vv 带底已在其上，不预留）才扣预留
-  // 量；预留量 56 为栏体+边距下限（iPad 附着带实报
-  // 56pt 同量级），决策行 acc= 留账供真机校准。桌面/
-  // Android 无此栏恒 0、不误伤。键盘升起判据认 vv 带
-  // 底相对无键盘基线的收缩量而非 innerHeight 差：真机
-  // 2026-12-22 13:03 日志实证 iOS Safari 为 resize 型
-  // 键盘（innerHeight 与 vv 同缩、kbRaw 恒 0，vvBottom
-  // 695→632/603 决策行 kb=0 acc=0），旧判据预留永不
-  // 触发。基线按宽度认历史最大带底（旋转/分屏换宽即
-  // 重学，工具栏数十 px 伸缩低于阈值不入账），编辑聚
-  // 焦期收缩 >=120 才判键盘升起。扣减在 vvBand 单源：
-  // 光标判界、落点复检、原子/面面板钳制（apply 双消费
-  // 方）与 --mn-kb-h 底距（kb 含预留，文末行上推余量
-  // 同步够高）全走有效带底，不在消费方各加常数。
+  // iOS 附件栏预留与 vv 带：同旧口径（栏高无 API、认实测
+  // 收缩量），只供 --mn-kb-h 与面板钳制，不再驱动滚页。
   const IOS_ACCESSORY_RESERVE = 56;
   function accessoryReserve(kbRaw) {
     if (kbRaw < 120) return 0;
@@ -275,13 +236,6 @@
       if (rects && rects.length) return rects[rects.length - 1];
       const r = probe.getBoundingClientRect();
       if (r && (r.height || r.top || r.bottom)) return r;
-      // 无矩形兜底只认同文本节点相邻字符的行矩形
-      // （fix_web_selection_reveal_conflict）：旧口径回落
-      // 父元素矩形（整块高），reveal 按元素顶算 delta 过
-      // 冲大位移（真机 19:36:09 delta=-1687、光标落键盘
-      // 下 gapAfter=-157）。元素矩形不是光标行几何，量
-      // 不到行矩形就不滚（下一次 selectionchange/落焦
-      // 重量），绝不拿块几何冒充光标行。
       const fn = sel.focusNode;
       if (fn.nodeType === 3 && fn.textContent.length) {
         const cp = document.createRange();
@@ -293,74 +247,26 @@
     } catch (_) {}
     return null;
   }
-  // 手动滚动守卫（geom-settle 专用，与 iOS KBAVOID 手势
-  // 分类同义）：只认手势期位移为手动滚动——滚轮、触摸纵
-  // 移、指针按压拖动、非编辑态翻页键；程序滚动与浏览器
-  // 滚动锚定不记账。按滚动器（window / 栏）记账，几何补
-  // 推只查光标所在滚动器；选区变化/落焦/键盘升降是光标
-  // 意图，清账后既有触发面照常跟随。
-  const geomManualScrollers = new Set();
-  const scrollerKeyOf = (el) => {
-    const col = el && el.closest ? el.closest('.editor-column') : null;
-    return col ? 'col:' + (col.dataset.editorColumn || 'col') : 'window';
-  };
-  const markManualScroll = (target) => {
-    if (target && root.contains(target)) geomManualScrollers.add(scrollerKeyOf(target));
-  };
-  onGlobal(window, 'wheel', (e) => markManualScroll(e.target), { passive: true });
-  // 选区拖动状态（fix_web_selection_reveal_conflict）：
-  // 指针/触摸在编辑区内按下且已位移（或选区已非折叠）
-  // 即拖选进行中——reveal 在手指下滚动会与原生选区拖动
-  // 互搏（内容在指针下移位、选区终点漂移、键盘振荡期
-  // vv 触发连发大位移，2026-12-19 真机 19:36:09
-  // delta=-1687）。拖选期 reveal 全抑制（skip-selecting
-  // 决策行）、选区变化不认光标意图不清手动账；松手后
-  // 一次落点复检补推（selReleasePending）。按下未位移
-  // 的静止按压（长按成选前）同样抑制：按下即落折叠光
-  // 标，reveal 在长按等待期滚动会带偏成选锚点。
+  // 拖选期不滚（原生选区自带边缘滚动）；指针会话被系统面
+  // 吞松手时内容/焦点事件清账（同旧口径，防滞留）。
   let selPtrDown = false;
-  let selPtrMoved = false;
   let selReleasePending = false;
   const selPtrDownAt = (target) => {
-    if (target && root.contains(target)) { selPtrDown = true; selPtrMoved = false; }
+    if (target && root.contains(target)) selPtrDown = true;
   };
-  const selPtrMoveMark = () => { if (selPtrDown) selPtrMoved = true; };
   const selPtrUp = () => {
     if (!selPtrDown) return;
     selPtrDown = false;
-    selPtrMoved = false;
     const sel = window.getSelection();
-    // 松手复检只认松手时选区非折叠（拖选/长按成选落点）。
-    // 块拖动拾起清选区、落点时选区折叠，不触发复检滚动
-    // （落位帧差门）；拖选回折叠的落点由折叠光标意图路径
-    // 覆盖，不需复检。
-    const rangeNow = !!(sel && sel.rangeCount && !sel.isCollapsed
-      && sel.focusNode && root.contains(sel.focusNode));
-    if (rangeNow) {
+    if (sel && sel.rangeCount && !sel.isCollapsed
+      && sel.focusNode && root.contains(sel.focusNode)) {
       selReleasePending = true;
       requestCaretVisible('selection');
     }
   };
-  function selectionDragActive() {
-    if (!selPtrDown) return false;
-    const sel = window.getSelection();
-    if (!sel || !sel.rangeCount || !sel.focusNode || !root.contains(sel.focusNode)) return false;
-    return true;
-  }
-  // 指针会话终止单点（fix_web_caret_follow_stuck_drag，
-  // 2026-12-22 真机 18:25:27）：长按调系统粘贴菜单时
-  // touchend/pointerup 被系统面吞掉不达页面，selPtrDown
-  // 永久滞留——粘贴后光标落键盘下（caretBottom=659>
-  // vvBottom=506）reveal 仍 skip selection-drag，后续
-  // 打字/selection/vv 全被同一滞留态挡住不跟随。拖选是
-  // 指针会话：内容事件（粘贴/输入/按键）与焦点离开
-  // （失焦/切后台）发生即会话必已结束，清账；内容事件
-  // 后补一次落点复检（粘贴插入的 focus reveal 随后到，
-  // 本复检只兜插入已落、光标在带外的情形）。
   const endSelPtrSession = (reason, reveal) => {
     if (!selPtrDown) return;
     selPtrDown = false;
-    selPtrMoved = false;
     mnNote('caret drag session end reason=' + reason);
     if (reveal) requestCaretVisible('focus');
   };
@@ -382,446 +288,108 @@
   onGlobal(document, 'visibilitychange', () => {
     if (document.hidden) endSelPtrSession('hidden', false);
   });
-  let geomTouchY = null;
-  onGlobal(window, 'touchstart', (e) => {
-    geomTouchY = e.touches && e.touches[0] ? e.touches[0].clientY : null;
-    selPtrDownAt(e.target);
-  }, { passive: true });
-  onGlobal(window, 'touchmove', (e) => {
-    const y = e.touches && e.touches[0] ? e.touches[0].clientY : null;
-    if (y !== null && geomTouchY !== null && Math.abs(y - geomTouchY) > 8) {
-      markManualScroll(e.target);
-      selPtrMoveMark();
-    }
-  }, { passive: true });
-  onGlobal(window, 'touchend', () => { geomTouchY = null; selPtrUp(); }, { passive: true });
-  onGlobal(window, 'touchcancel', () => { geomTouchY = null; selPtrUp(); }, { passive: true });
-  let geomPtr = null;
-  onGlobal(window, 'pointerdown', (e) => {
-    geomPtr = { y: e.clientY, t: e.target };
-    selPtrDownAt(e.target);
-  }, { passive: true });
-  onGlobal(window, 'pointermove', (e) => {
-    if (geomPtr && e.buttons && Math.abs(e.clientY - geomPtr.y) > 8) {
-      markManualScroll(geomPtr.t);
-      selPtrMoveMark();
-    }
-  }, { passive: true });
-  onGlobal(window, 'pointerup', () => { geomPtr = null; selPtrUp(); }, { passive: true });
-  onGlobal(window, 'pointercancel', () => { geomPtr = null; selPtrUp(); }, { passive: true });
-  onGlobal(window, 'keydown', (e) => {
-    if (e.key !== 'PageDown' && e.key !== 'PageUp' && e.key !== 'Home' && e.key !== 'End') return;
-    const a = document.activeElement;
-    if (a && (a.isContentEditable || a.tagName === 'INPUT' || a.tagName === 'TEXTAREA')) return;
-    geomManualScrollers.add('window');
-  });
-  // geom-settle 决策行（L1 编辑会话裁决单点，2026-12-07
-  // 分级）：只记裁决结果一行、同结果 1 秒限频，不记几何
-  // 流水、不扩相邻面。
-  let geomNoteLastAt = 0;
-  let geomNoteLastOutcome = '';
-  function geomDecisionNote(outcome, text) {
-    const now = Date.now();
-    if (outcome === geomNoteLastOutcome && now - geomNoteLastAt < 1000) return;
-    geomNoteLastOutcome = outcome;
-    geomNoteLastAt = now;
-    mnNote(text);
-  }
-  // 滚动仲裁（fix_web_kb_dismiss_scroll_jitter）：reveal 只认
-  // 光标意图触发——程序落焦、选区光标位移（点按/打字）、
-  // 键盘升起跃迁（kb 升 >60，或同宽 vv 高骤降 >120 覆盖
-  // resize 型键盘）、旋转（宽变）。工具栏伸缩的 vv 抖动、
-  // 收键盘的 vv 回涨、转场期 resize 都不是光标意图：手动
-  // 滚动账在位时一律不抢滚（skip-manual）；失焦真离开
-  // （S8 回顶已执行）后会话结束、reveal 全抑制
-  // （skip-session）；转场 leaving 期抑制（skip-transition）。
-  // 旧口径 vv-resize 清手动账且自身无守卫：收键盘 vv 回涨
-  // 把 S8 回顶拽回光标处与 forceTop 重试互搏、手动滚动期
-  // 工具栏 vv 连发把页面反复拽回光标（2026-12-18 真机
-  // 日志 delta 递减链 306/235/138/1/104…）。
-  let editSessionEnded = false;
-  let editSessionEndedAt = 0;
-  let arbLastKb = -1;
-  let arbLastVvH = -1;
-  let arbLastVvW = -1;
-  let arbLastCaretNode = null;
-  let arbLastCaretOffset = -1;
-  function caretIntentOf(why) {
-    const band = vvBand();
-    const vv = window.visualViewport;
-    const vvH = vv ? vv.height : window.innerHeight;
-    const vvW = vv ? vv.width : window.innerWidth;
-    let intent = false;
-    if (why === 'focus') intent = true;
-    else if (why === 'selection') {
-      const sel = window.getSelection();
-      // 选区意图只认折叠光标位移（点按/打字）：非折叠选
-      // 区变化是选区操纵（拖选扩展/手柄调整），不是光标
-      // 意图——旧口径拖选期焦点位移认意图清手动账，随后
-      // vv/geom 触发在手指下滚页（fix_web_selection_
-      // reveal_conflict）。拖选进行中折叠位移同样不认。
-      if (sel && sel.isCollapsed && sel.focusNode && !selectionDragActive()
-        && (sel.focusNode !== arbLastCaretNode || sel.focusOffset !== arbLastCaretOffset)) intent = true;
-    } else if (why === 'vv-resize' || why === 'win-resize') {
-      if (arbLastKb >= 0 && band.kb - arbLastKb > 60) intent = true;
-      else if (arbLastVvW >= 0 && vvW !== arbLastVvW) intent = true;
-      else if (arbLastVvH > 0 && arbLastVvH - vvH > 120) intent = true;
-    }
-    arbLastKb = band.kb;
-    arbLastVvH = vvH;
-    arbLastVvW = vvW;
-    const sel2 = window.getSelection();
-    if (sel2 && sel2.focusNode) {
-      arbLastCaretNode = sel2.focusNode;
-      arbLastCaretOffset = sel2.focusOffset;
-    }
-    return intent;
-  }
-  function ensureCaretVisible(why, intent, allowRange) {
+  onGlobal(window, 'touchstart', (e) => selPtrDownAt(e.target), { passive: true });
+  onGlobal(window, 'touchend', () => selPtrUp(), { passive: true });
+  onGlobal(window, 'touchcancel', () => selPtrUp(), { passive: true });
+  onGlobal(window, 'pointerdown', (e) => selPtrDownAt(e.target), { passive: true });
+  onGlobal(window, 'pointerup', () => selPtrUp(), { passive: true });
+  onGlobal(window, 'pointercancel', () => selPtrUp(), { passive: true });
+  // 原生对齐单点：光标行在 vv 带内恒空转（浏览器已揭示）；
+  // 带外以 scrollIntoView nearest 对齐光标块一次。固定面
+  // （底表/弹窗）光标不滚窗。决策行认落点事实。
+  let lastCaretNode = null;
+  let lastCaretOffset = -1;
+  function ensureCaretVisible(why, allowRange) {
     if (composing) return;
     const sel = window.getSelection();
     if (!sel || !sel.rangeCount || (!sel.isCollapsed && why !== 'focus' && !allowRange)) return;
+    if (selPtrDown && !allowRange) return;
+    if (document.querySelector('.editor-stage.leaving')) return;
     const rect = caretFocusRect();
     if (!rect || (!rect.height && !rect.top && !rect.bottom)) return;
-    // 拖选抑制（fix_web_selection_reveal_conflict）：手指
-    // 按下拖选期间 reveal 不滚页——原生选区拖动自带边缘
-    // 自动滚动，程序滚动只会让内容在指针下移位、选区终
-    // 点漂移。松手落点复检（allowRange）不在抑制内。
-    if (!allowRange && selectionDragActive()) {
-      geomDecisionNote('skip-selecting', 'caret visible skip why=' + why + ' reason=selection-drag'
-        + ' caretBottom=' + Math.round(rect.bottom)
-        + ' vvBottom=' + Math.round(vvBand().bottom)
-        + ' kb=' + Math.round(vvBand().kb));
-      return;
-    }
     const band = vvBand();
+    if (rect.bottom <= band.bottom - 12 && rect.top >= band.top + 8) return;
     const anchorEl = sel.focusNode.nodeType === 1
       ? sel.focusNode : sel.focusNode.parentElement;
-    const col = anchorEl && anchorEl.closest
-      ? anchorEl.closest('.editor-column') : null;
-    const colScrolls = col && col.scrollHeight > col.clientHeight + 1
-      && /auto|scroll/.test(getComputedStyle(col).overflowY);
-    // 固定面光标守卫：光标落在 position:fixed 祖先内
-    // （底表/弹窗输入面）时窗口滚动移不动它，推滚只
-    // 累积偏移、关表焦点回落再叠加 overshoot 把卡片
-    // 图推出视口（probe_card_menu ③ 实证：sheet 关
-    // 闭 selection/settle 各推 12px gapAfter 恒 0，
-    // focus_return 后 img 落 y=-268）。固定面光标不
-    // 推滚、留决策行。
-    let fixedCaret = false;
+    if (!anchorEl) return;
     for (let n = anchorEl; n && n !== root; n = n.parentElement) {
-      if (getComputedStyle(n).position === 'fixed') { fixedCaret = true; break; }
-    }
-    if (fixedCaret) {
-      geomDecisionNote('skip-fixed', 'caret visible skip why=' + why + ' reason=fixed-caret'
-        + ' caretBottom=' + Math.round(rect.bottom)
-        + ' vvBottom=' + Math.round(band.bottom)
-        + ' kb=' + Math.round(band.kb));
-      return;
-    }
-    if (document.querySelector('.editor-stage.leaving')) {
-      geomDecisionNote('skip-transition', 'caret visible skip why=' + why + ' reason=transition'
-        + ' caretBottom=' + Math.round(rect.bottom)
-        + ' vvBottom=' + Math.round(band.bottom)
-        + ' kb=' + Math.round(band.kb));
-      return;
-    }
-    if (editSessionEnded) {
-      const ae = document.activeElement;
-      if (ae && root.contains(ae)) editSessionEnded = false;
-      else {
-        // 转运例外（fix_web_slash_insert_reveal）：斜杠面板
-        // 点按失焦后焦点恢复前的窗口里卡片定高，geom-settle
-        // 仍须补推——面板在位或失焦后 1200ms 内、选区仍在
-        // root 时放行 geom-settle；vv/win/selection 拽回源
-        // 一律抑制。窗口外定高不抢滚动（会话真结束）。
-        const transit = why === 'geom-settle'
-          && sel.focusNode && root.contains(sel.focusNode)
-          && (document.getElementById('slash-panel')
-            || Date.now() - editSessionEndedAt < 1200);
-        if (!transit) {
-          geomDecisionNote('skip-session', 'caret visible skip why=' + why + ' reason=session-ended'
-            + ' caretBottom=' + Math.round(rect.bottom)
-            + ' vvBottom=' + Math.round(band.bottom)
-            + ' kb=' + Math.round(band.kb));
-          return;
-        }
-      }
-    }
-    if (!intent && geomManualScrollers.has(scrollerKeyOf(anchorEl))) {
-      geomDecisionNote('skip-manual', 'caret visible skip why=' + why + ' reason=user-scrolled'
-        + ' caretBottom=' + Math.round(rect.bottom)
-        + ' vvBottom=' + Math.round(band.bottom)
-        + ' gap=' + Math.round(band.bottom - rect.bottom)
-        + ' kb=' + Math.round(band.kb)
-        + ' scroller=' + (colScrolls ? 'column' : 'window'));
-      return;
-    }
-    if (why === 'geom-settle') {
-      // 几何补推只在编辑会话中裁决：覆盖式键盘在位
-      // （kb>0）、编辑宿主聚焦（resize 型键盘 vv 与
-      // innerHeight 同缩、kb 恒 0，靠聚焦判编辑会话），
-      // 或选区仍在编辑器内（焦点转运期：斜杠面板点按
-      // 失焦、键盘下落、focus_req 未落的窗口里选区仍在
-      // root 内——fix_web_slash_insert_reveal 定因：转运
-      // 期卡片定高被本门静默丢弃、焦点恢复又因
-      // caret-in-block 跳过落焦触发，光标行被推出带外
-      // 无补推）；会话外（选区与焦点都已离开）定高不抢
-      // 滚动，丢弃留决策行不静默。
-      const editing = band.kb > 0
-        || (document.activeElement && root.contains(document.activeElement))
-        || (sel.focusNode && root.contains(sel.focusNode));
-      if (!editing) {
-        geomDecisionNote('skip-noedit', 'caret visible skip why=geom-settle reason=no-editing'
+      if (getComputedStyle(n).position === 'fixed') {
+        mnNote('caret visible skip why=' + why + ' reason=fixed-caret'
           + ' caretBottom=' + Math.round(rect.bottom)
-          + ' vvBottom=' + Math.round(band.bottom)
-          + ' gap=' + Math.round(band.bottom - rect.bottom)
-          + ' kb=' + Math.round(band.kb)
-          + ' scroller=' + (colScrolls ? 'column' : 'window'));
+          + ' vvBottom=' + Math.round(band.bottom));
         return;
       }
-      // 手动滚动守卫已由仲裁单点统一裁决（上 skip-manual），
-      // 本处只留编辑会话门。
     }
-    // 独立滚动栏的可见区是栏 rect 与 vv 带的交集：只认 vv
-    // 带时光标落在栏折叠外、vv 带内会误判可见不补推（线 P
-    // 双栏面）。栏滚动时判界收紧至交集，滚动量仍按差值。
-    let effTop = band.top;
-    let effBottom = band.bottom;
-    if (colScrolls) {
-      const cr = col.getBoundingClientRect();
-      effTop = Math.max(effTop, cr.top);
-      effBottom = Math.min(effBottom, cr.bottom);
-    }
-    let delta = 0;
-    if (rect.bottom > effBottom - 12) delta = rect.bottom - (effBottom - 12);
-    else if (rect.top < effTop + 8) delta = rect.top - (effTop + 8);
-    if (!delta) return;
-    // 滚动量向外取整：分数像素布局（图片自然高折算等）
-    // 下原样滚动会被滚动器钳到整数、终局边距差 1px
-    // （gap=11 实测）；下滚 ceil / 上滚 floor 使终局边距
-    // 恒达令牌值（底 12 / 顶 8）。
-    delta = delta > 0 ? Math.ceil(delta) : Math.floor(delta);
-    if (colScrolls) {
-      col.scrollTop += delta;
-    } else {
-      // 编排滚动打标（与失焦回顶同口径）：免 Rust 侧
-      // 「滚动即关菜单」把斜杠/菜单链误关。
-      window.__mnProgScroll = { y: (window.scrollY || 0) + delta, until: Date.now() + 600 };
-      window.scrollBy(0, delta);
-    }
+    const block = anchorEl.closest('[data-bid]') || anchorEl;
+    window.__mnProgScroll = { y: window.scrollY || 0, until: Date.now() + 600 };
+    block.scrollIntoView({ block: 'nearest', behavior: 'instant' });
     const after = caretFocusRect();
-    const noteText = 'caret visible scroll why=' + why + (allowRange ? ' rel=1' : '')
-      + ' delta=' + Math.round(delta)
+    mnNote('caret visible scroll why=' + why + ' native=1'
       + ' caretBottom=' + Math.round(rect.bottom)
       + ' vvBottom=' + Math.round(band.bottom)
-      + ' gapAfter=' + (after ? Math.round(effBottom - after.bottom) : -999)
-      + ' kb=' + Math.round(band.kb) + ' acc=' + Math.round(band.acc || 0)
-      + ' scroller=' + (colScrolls ? 'column' : 'window');
-    if (why === 'geom-settle') geomDecisionNote('scroll', noteText);
-    else mnNote(noteText);
-    scheduleRevealRecheck(why, !!intent, !!allowRange);
-  }
-  // 落点复检（fix_web_slash_insert_reveal，与 iOS 线 G
-  // scheduleRevealRecheck 同语义）：reveal 量测时卡片高
-  // 度未落定（骨架→落定）或滚动锚定补偿会使实际落点
-  // 仍在带外且无后续触发面——滚动后 150ms 复量、仍在
-  // 带外再推，至多 3 轮；reveal 后用户手势滚走（手动
-  // 账新增）即停，不强拉。达标留 L1 行认落点事实。
-  let revealRecheckTimer = 0;
-  let revealRecheckLeft = 0;
-  let revealManualMarkAtStart = 0;
-  let revealRecheckRange = false;
-  function scheduleRevealRecheck(why, fresh, allowRange) {
-    revealRecheckRange = !!allowRange;
-    if (fresh) {
-      revealManualMarkAtStart = geomManualScrollers.size;
-      revealRecheckLeft = 3;
-    } else if (revealRecheckLeft < 1) {
-      revealRecheckLeft = 1;
-    }
-    if (revealRecheckTimer) clearTimeout(revealRecheckTimer);
-    revealRecheckTimer = setTimeout(() => {
-      revealRecheckTimer = 0;
-      if (geomManualScrollers.size > revealManualMarkAtStart) return;
-      // 锚定补偿的程序性回滚不算用户接管（复检正是为它
-      // 设的）；用户接管恒有手势账，上行已停链。
-      const sel = window.getSelection();
-      if (!sel || !sel.rangeCount || (!sel.isCollapsed && !revealRecheckRange)) return;
-      const rect = caretFocusRect();
-      if (!rect || (!rect.height && !rect.top && !rect.bottom)) return;
-      const band = vvBand();
-      if (rect.bottom <= band.bottom - 12 && rect.top >= band.top + 8) {
-        geomDecisionNote('verified', 'caret visible verified why=' + why
-          + ' caretBottom=' + Math.round(rect.bottom)
-          + ' vvBottom=' + Math.round(band.bottom)
-          + ' gap=' + Math.round(band.bottom - rect.bottom)
-          + ' kb=' + Math.round(band.kb) + ' acc=' + Math.round(band.acc || 0));
-        return;
-      }
-      if (revealRecheckLeft <= 0) return;
-      revealRecheckLeft -= 1;
-      ensureCaretVisible('geom-settle', false, revealRecheckRange);
-    }, 150);
+      + ' gapAfter=' + (after ? Math.round(band.bottom - after.bottom) : -999)
+      + ' kb=' + Math.round(band.kb) + ' acc=' + Math.round(band.acc || 0));
   }
   let caretVisRaf = 0;
-  let caretVisWhy = '';
-  let caretVisIntent = false;
-  let caretVisRange = false;
   function requestCaretVisible(why) {
-    // 只有光标意图触发清手动守卫账并复活编辑会话；工具栏
-    // vv 抖动、收键盘 vv 回涨、geom-settle 都不清账。拖选
-    // 松手复检是一次性光标意图：认焦点端落点补推（含非
-    // 折叠选区），消费后即失效。
-    let intent = caretIntentOf(why);
+    // 只认光标意图：程序落焦、折叠光标位移、拖选松手。
+    // resize/几何变化永不进此门（原生滚动归浏览器）。
     let range = false;
-    if (why === 'selection' && selReleasePending) {
-      selReleasePending = false;
-      intent = true;
-      range = true;
+    if (why === 'selection') {
+      if (selReleasePending) { selReleasePending = false; range = true; }
+      else {
+        const sel = window.getSelection();
+        if (!sel || !sel.isCollapsed || !sel.focusNode) return;
+        if (sel.focusNode === lastCaretNode
+          && sel.focusOffset === lastCaretOffset) return;
+        lastCaretNode = sel.focusNode;
+        lastCaretOffset = sel.focusOffset;
+      }
     }
-    if (intent) {
-      geomManualScrollers.clear();
-      editSessionEnded = false;
-    }
-    caretVisWhy = why;
-    caretVisIntent = caretVisIntent || intent;
-    caretVisRange = caretVisRange || range;
     if (caretVisRaf) return;
     caretVisRaf = requestAnimationFrame(() => {
       caretVisRaf = 0;
-      const w = caretVisWhy;
-      const it = caretVisIntent;
-      const rg = caretVisRange;
-      caretVisWhy = '';
-      caretVisIntent = false;
-      caretVisRange = false;
       syncKbVar();
-      ensureCaretVisible(w, it, rg);
+      ensureCaretVisible(why, range);
     });
   }
   bridgeDisposers.push(() => {
     if (caretVisRaf) cancelAnimationFrame(caretVisRaf);
     caretVisRaf = 0;
-    caretVisWhy = '';
-    caretVisRange = false;
     selPtrDown = false;
-    selPtrMoved = false;
     selReleasePending = false;
-    revealRecheckRange = false;
-    if (revealRecheckTimer) clearTimeout(revealRecheckTimer);
-    revealRecheckTimer = 0;
-    revealRecheckLeft = 0;
   });
-  if (window.visualViewport) {
-    onGlobal(window.visualViewport, 'resize', () => requestCaretVisible('vv-resize'));
-  }
-  onGlobal(window, 'resize', () => requestCaretVisible('win-resize'));
-  onGlobal(document, 'selectionchange', () => requestCaretVisible('selection'));
-  // 内容几何落定观察（fix_web_geom_settle_reveal）：观察面
-  // = .editor-body + 其直子 + 各栏直子——单栏/流式双栏
-  // 由体与直子高度变化捕获，独立双栏栏高恒定、由栏直子
-  // （run-host/blk-wrap/list-wrap）高度变化捕获；图卡、
-  // 媒体、MD 预览、表格等异步定高最终都落到某个直子高
-  // 度上。图片自然尺寸预留（imgsize）只覆盖已知尺寸，
-  // 首次载入/解析失败/非图几何变化仍靠本机制兜底，故补
-  // 推为根治、预留为减负。高度变化经尾缘防抖（50ms 静
-  // 默、250ms 封顶）触发单点重裁决，补推只滚不改高、
-  // 无自激环。观察集随 DOM 增删由 MutationObserver 刷
-  // 新；无 ResizeObserver 的旧 WebKit 回落 MutationObserver
-  // + load 捕获同触发。
-  let geomSettleTimer = 0;
-  let geomSettleFirstAt = 0;
-  function scheduleGeomSettle() {
-    const now = Date.now();
-    if (!geomSettleFirstAt) geomSettleFirstAt = now;
-    if (geomSettleTimer) clearTimeout(geomSettleTimer);
-    const waitMs = Math.max(0, Math.min(50, 250 - (now - geomSettleFirstAt)));
-    geomSettleTimer = setTimeout(() => {
-      geomSettleTimer = 0;
-      geomSettleFirstAt = 0;
-      requestCaretVisible('geom-settle');
-    }, waitMs);
-  }
-  const geomHeights = new Map();
-  const geomObserved = new Set();
-  let geomRO = null;
-  let geomMO = null;
-  let geomRefreshRaf = 0;
-  function geomSurfaces() {
-    const out = [];
-    const body = root.querySelector('.editor-body');
-    if (!body) return out;
-    out.push(body);
-    for (const child of body.children) out.push(child);
-    body.querySelectorAll(':scope > .editor-column').forEach((colEl) => {
-      for (const child of colEl.children) out.push(child);
-    });
-    return out;
-  }
-  function refreshGeomSurfaces() {
-    if (!geomRO) return;
-    const next = new Set(geomSurfaces());
-    for (const el of Array.from(geomObserved)) {
-      if (!next.has(el) || !el.isConnected) {
-        geomRO.unobserve(el);
-        geomObserved.delete(el);
-        geomHeights.delete(el);
-      }
+  // 键盘升起落定单次对齐：动画期 resize 连发只同步变量，
+  // 带底骤降（键盘升起）后静默 350ms 才原生对齐一次；
+  // 收键盘带底回涨永不滚页（20:48 日志 kb=0 delta=433
+  // 拽回即此面），手动上滚无触发面、轨迹归用户。
+  let kbSettleTimer = 0;
+  let lastBandBottom = vvBand().bottom;
+  function onViewportResize() {
+    syncKbVar();
+    const band = vvBand();
+    const editing = document.activeElement
+      && root.contains(document.activeElement);
+    if (editing && lastBandBottom > 0 && lastBandBottom - band.bottom > 120) {
+      if (kbSettleTimer) clearTimeout(kbSettleTimer);
+      kbSettleTimer = setTimeout(() => {
+        kbSettleTimer = 0;
+        lastBandBottom = vvBand().bottom;
+        ensureCaretVisible('kb-settle', false);
+      }, 350);
+    } else if (!kbSettleTimer) {
+      lastBandBottom = band.bottom;
     }
-    for (const el of next) {
-      if (!geomObserved.has(el)) {
-        geomObserved.add(el);
-        geomRO.observe(el);
-      }
-    }
-  }
-  if ('ResizeObserver' in window) {
-    geomRO = new ResizeObserver((entries) => {
-      let changed = false;
-      for (const en of entries) {
-        const h = en.borderBoxSize && en.borderBoxSize[0]
-          ? en.borderBoxSize[0].blockSize : en.contentRect.height;
-        const prev = geomHeights.get(en.target);
-        geomHeights.set(en.target, h);
-        if (prev === undefined || Math.abs(h - prev) >= 1) changed = true;
-      }
-      if (changed) scheduleGeomSettle();
-    });
-    refreshGeomSurfaces();
-    if ('MutationObserver' in window) {
-      geomMO = new MutationObserver(() => {
-        if (geomRefreshRaf) return;
-        geomRefreshRaf = requestAnimationFrame(() => {
-          geomRefreshRaf = 0;
-          refreshGeomSurfaces();
-        });
-      });
-      geomMO.observe(root, { subtree: true, childList: true });
-    }
-  } else if ('MutationObserver' in window) {
-    geomMO = new MutationObserver(() => scheduleGeomSettle());
-    geomMO.observe(root, {
-      subtree: true, childList: true, attributes: true,
-      attributeFilter: ['style', 'class', 'src'],
-    });
-    root.addEventListener('load', scheduleGeomSettle, true);
   }
   bridgeDisposers.push(() => {
-    if (geomRO) geomRO.disconnect();
-    if (geomMO) geomMO.disconnect();
-    if (geomRefreshRaf) cancelAnimationFrame(geomRefreshRaf);
-    if (geomSettleTimer) clearTimeout(geomSettleTimer);
-    geomRO = null;
-    geomMO = null;
-    geomRefreshRaf = 0;
-    geomSettleTimer = 0;
-    geomSettleFirstAt = 0;
-    geomObserved.clear();
-    geomHeights.clear();
-    geomManualScrollers.clear();
-    root.removeEventListener('load', scheduleGeomSettle, true);
+    if (kbSettleTimer) clearTimeout(kbSettleTimer);
+    kbSettleTimer = 0;
   });
+  if (window.visualViewport) {
+    onGlobal(window.visualViewport, 'resize', onViewportResize);
+  }
+  onGlobal(window, 'resize', onViewportResize);
+  onGlobal(document, 'selectionchange', () => requestCaretVisible('selection'));
   syncKbVar();
 
   function fragHtml(range) {
