@@ -200,14 +200,6 @@ final class EditorTextView: UITextView {
     }
 
     override func layoutSubviews() {
-        // 全篇态原生绘制恒隐藏（208 真机双色未
-        // 根治：begin 时清 tint 后 SwiftUI 更新轮
-        // 把 tint 复位 accent，原生深蓝与行面浅
-        // 蓝叠加）。布局拍自愈单点，不认一次性写。
-        if navEditor?.docSelectAll == true,
-           tintColor != .clear {
-            tintColor = .clear
-        }
         super.layoutSubviews()
         onLayoutSubviews?()
     }

@@ -796,9 +796,23 @@ extension EditorModel {
     /// 其深蓝绘制与段落手柄经 tint 清除隐藏，
     /// 全篇只认行面统一高亮一轨；清态恢复继承。
     func syncDocSelectAllPaint() {
+        // 系统选区单一真源：全篇态各宿主原生
+        // 全选（系统样式绘制、焦点宿主手柄可
+        // 拖），清态非焦点宿主选区塌缩。
         for box in tvRegistry.values {
-            box.tv?.tintColor = docSelectAll
-                ? .clear : nil
+            guard let tv = box.tv else { continue }
+            tv.tintColor = nil
+            if docSelectAll {
+                tv.selectedRange = NSRange(
+                    location: 0,
+                    length: tv.textStorage.length)
+            } else if !tv.isFirstResponder {
+                tv.selectedRange = NSRange(
+                    location: min(
+                        tv.selectedRange.location,
+                        tv.textStorage.length),
+                    length: 0)
+            }
         }
     }
 

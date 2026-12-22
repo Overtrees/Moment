@@ -203,9 +203,9 @@ extension EditorView {
     @ViewBuilder
     func rowView(_ unit: RunFormation.Unit)
         -> some View {
-        // 全篇选区高亮（线 N）：虚拟选区覆盖每
-        // 行单元（游程/列表/单块含预览与原子），
-        // 纯呈现叠层不入文本存储、零副作用。
+        // 全选单一真源=系统选区样式（用户
+        // 2026-12-22 定性）：虚拟覆盖轨退役，
+        // 各宿主原生全选绘制、手柄可拖。
         Group {
             switch unit {
             case .run(let blocks):
@@ -214,14 +214,6 @@ extension EditorView {
                 RunRow(editor: editor, listHost: host)
             case .single(let block):
                 BlockRow(editor: editor, block: block)
-            }
-        }
-        .overlay {
-            if editor.docSelectAll {
-                RoundedRectangle(cornerRadius: T.mdFaceRadius)
-                    .fill(Color.accentColor
-                        .opacity(0.25))
-                    .allowsHitTesting(false)
             }
         }
     }

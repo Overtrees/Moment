@@ -528,15 +528,17 @@ final class SelectAllDocRunner {
             tv.copy(nil)
             let clip = UIPasteboard.general.string
                 ?? ""
-            // 单轨呈现锁（207 双色缺陷）：全篇态
-            // 原生绘制隐藏（tint 清除）、清态恢复。
+            // 单轨呈现锁：全篇态系统选区全宿主
+            // 全选、虚拟覆盖轨退役。
             let tvNow = self.ed.tvForBlock("sa-x-p1")
             self.check(
                 "single-track-paint",
                 self.ed.docSelectAll
-                    && tvNow?.tintColor == .clear,
-                "doc=\(self.ed.docSelectAll) tint="
-                    + "\(String(describing: tvNow?.tintColor))")
+                    && tvNow?.selectedRange.length
+                        == tvNow?.textStorage.length
+                    && (tvNow?.textStorage.length ?? 0) > 0,
+                "doc=\(self.ed.docSelectAll) sel="
+                    + "\(tvNow?.selectedRange.length ?? -1)")
             self.check(
                 "mixed-copy-complete-ordered",
                 self.clipMarksOK(clip),
@@ -552,8 +554,7 @@ final class SelectAllDocRunner {
                 deadline: .now() + 0.3) {
                 self.check(
                     "collapse-clears-highlight",
-                    !self.ed.docSelectAll
-                        && tvNow?.tintColor != .clear,
+                    !self.ed.docSelectAll,
                     "doc=\(self.ed.docSelectAll)")
                 self.stepLeave(initial)
             }
