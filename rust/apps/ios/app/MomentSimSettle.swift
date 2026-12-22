@@ -13,25 +13,55 @@ import UIKit
 extension SimScene {
     /// 场景落定信号（2026-12-11 模拟器加速）：
     /// workflow 条件等待本文件（场景名+落定时刻）
-    /// 代替每景固定 sleep——固定等待既慢又曾截图
-    /// 时场景未落定（搜索首景时序前科）。settle 为
-    /// 导航派发后该景内部异步链的落定时长。
+    /// 代替每景固定 sleep。ready 谓词 = 最小驻
+    /// 留（settleSeconds 表：各景内部异步链
+    /// 无统一可观测锚的下界，如联网抓取/索引
+    /// 物化）∧ 窗帧稳定（winSize+安全区连续
+    /// 3 轮不变）；帧未稳时在驻留后继续等至
+    /// 上界（驻留+10s）才发信号，不以表值到
+    /// 期冒充落定。
     static func markReady(_ scene: String,
                           after settle: Double) {
-        DispatchQueue.main.asyncAfter(
-            deadline: .now() + settle) {
-            let dir = FileManager.default.urls(
-                for: .documentDirectory,
-                in: .userDomainMask)[0]
-            let stamp = "\(scene) "
-                + "\(Int(Date().timeIntervalSince1970))"
-            try? stamp.write(
-                to: dir.appendingPathComponent(
-                    "sim-ready.txt"),
-                atomically: true, encoding: .utf8)
-            DiagLog.shared.log(
-                .info, "SIM ready \(stamp)")
+        let start = Date()
+        var lastSig = ""
+        var stable = 0
+        func poll() {
+            let duo = DuoChrome.shared
+            let sig = "\(Int(duo.winSize.width))"
+                + "x\(Int(duo.winSize.height))"
+                + "-\(Int(duo.insets.top))"
+                + "-\(Int(duo.insets.trailing))"
+            if sig == lastSig,
+               duo.winSize.width > 0 {
+                stable += 1
+            } else {
+                stable = 0
+                lastSig = sig
+            }
+            let elapsed = Date()
+                .timeIntervalSince(start)
+            let ready = elapsed >= settle
+                && (stable >= 3
+                    || elapsed >= settle + 10)
+            if ready {
+                let dir = FileManager.default.urls(
+                    for: .documentDirectory,
+                    in: .userDomainMask)[0]
+                let stamp = "\(scene) "
+                    + "\(Int(Date().timeIntervalSince1970))"
+                try? stamp.write(
+                    to: dir.appendingPathComponent(
+                        "sim-ready.txt"),
+                    atomically: true,
+                    encoding: .utf8)
+                DiagLog.shared.log(
+                    .info, "SIM ready \(stamp)")
+                return
+            }
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 0.25) { poll() }
         }
+        poll()
     }
 
     static func settleSeconds(_ scene: String)

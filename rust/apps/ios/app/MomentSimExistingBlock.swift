@@ -20,9 +20,9 @@ extension AuditMdRunner { // 已有笔记真机形态：混排段+引用/代码�
         step(1.5) { for bid in ["ex-mix", "ex-quote", "ex-code", "ex-plain"] {
                 guard let tv = self.ed.tvForBlock(bid), let rc = tv.delegate as? RunCoordinator,
                       let f = rc.segmentFrames[bid] else {
-                    if let mtv = self.ed.tvForBlock("ex-mix"), let mrc = mtv.delegate as? RunCoordinator, let mf = mrc.segmentFrames["ex-mix"] {
-                        let w = mtv.convert(mf, to: nil); let dy: CGFloat = bid == "ex-quote" ? 54 : 104
-                        self.log("existing target \(bid) x=60 y=\(Int(w.midY + dy))") }
+                    // 帧缺失显式 FAIL，不发估式坐标
+                    // （旧 dy 回落换布局即点错段）。
+                    self.log("existing target \(bid) FAIL frame-missing")
                     continue }
                 let w = tv.convert(f, to: nil); self.log("existing target \(bid) x=\(Int(w.minX + 40)) y=\(Int(w.midY))") }
             self.snap("existing", "before"); dump() }

@@ -2,13 +2,17 @@
 """设置首页双列量测（线 AD）：截图水平剖面找卡面列跨。
 
 用法：settings_twocol_scan.py <png> <expect 1|2>
-双列判据：存在剖面含 2 段卡面跨、各 ≥250pt；
+双列判据：存在剖面含 2 段卡面跨、各 ≥ 解析
+SubpageTier.minColumnWidth（产品双列门，不硬编
+严于产品的跨宽）；
 单列判据：所有剖面至多 1 段卡面跨。
 截断量测：双列时右列卡内文字墨迹右缘距卡右缘 ≥8pt
 （值文本右内距约 19pt，贴边即截断嫌疑）。
 """
 import sys
 from PIL import Image
+
+import scan_tokens as tok
 
 
 def load(path):
@@ -27,6 +31,12 @@ def lum(px):
 
 def main():
     path, expect = sys.argv[1], int(sys.argv[2])
+    try:
+        min_col = tok.min_column_width()
+    except tok.TokenParseError as e:
+        print(f"TWOCOL FAIL token-parse {e}")
+        return 1
+    print(tok.tokens_line(minColumnWidth=min_col))
     im, W, H, S = load(path)
     px = im.load()
     corners = [lum(px[4, 4]), lum(px[W - 5, 4]), lum(px[4, H - 5]), lum(px[W - 5, H - 5])]
@@ -51,7 +61,7 @@ def main():
             profiles += 1
         if len(spans) >= 2:
             widths = [b - a for a, b in spans]
-            if min(widths) >= 250:
+            if min(widths) >= min_col:
                 two = (ypt, spans)
                 break
     if expect == 2:

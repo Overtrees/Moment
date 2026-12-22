@@ -5,12 +5,18 @@
 #   冷 daemon install 可超 300s（run 48773610107）→ install 总预算 600s；
 #   冷启 ready 可超 60s（run 49744643164）→ ready 预算 120s。
 # 景等待一律消费令牌或注册表 done_budget_s；静态门禁
-# verify_ios.d/13-g266.sh 禁硬编码短窗。
+# verify_ios.d/13-g268.sh 禁硬编码短窗。
 SIM_DISPATCH_BUDGET=${SIM_DISPATCH_BUDGET:-120}
 SIM_READY_BUDGET=${SIM_READY_BUDGET:-120}
 SIM_SETTLE_BUDGET=${SIM_SETTLE_BUDGET:-180}
 SIM_INSTALL_BUDGET=${SIM_INSTALL_BUDGET:-600}
 SIM_REGISTRY=${SIM_REGISTRY:-scripts/sim_scenes.tsv}
+# 派生子预算（硬编根治 B 路）：单次系统操作/截图/install
+# 单试窗认令牌派生，不再散写字面秒数；数值与旧字面等价
+# （派发 120 的 1/2、1/4，install 总预算 600 的 1/2）。
+SIM_OP_BUDGET=${SIM_OP_BUDGET:-$((SIM_DISPATCH_BUDGET / 2))}
+SIM_SHOT_BUDGET=${SIM_SHOT_BUDGET:-$((SIM_DISPATCH_BUDGET / 4))}
+SIM_INSTALL_OP_BUDGET=${SIM_INSTALL_OP_BUDGET:-$((SIM_INSTALL_BUDGET / 2))}
 
 bounded() { local t=$1; shift; echo "+ bounded ${t}s $*"; perl -e 'alarm shift; exec @ARGV' "$t" "$@"; local rc=$?; echo "rc=$rc"; return $rc; }
 T0=${T0:-$(date +%s)}
@@ -122,22 +128,22 @@ wait_booted() { # udid
 # Missing bundle ID 由重试吸收；总预算耗尽硬失败不假绿）
 install_app() { # udid
   phase "install-start"
-  bounded 60 xcrun simctl boot "$1" || true
+  bounded "$SIM_OP_BUDGET" xcrun simctl boot "$1" || true
   wait_booted "$1"
   local start=$(date +%s) i=0
   while [ $(( $(date +%s) - start )) -lt "$SIM_INSTALL_BUDGET" ]; do
     i=$((i+1))
-    if bounded 300 xcrun simctl install "$1" build-sim/Moment.app; then phase "install-done"; return 0; fi
+    if bounded "$SIM_INSTALL_OP_BUDGET" xcrun simctl install "$1" build-sim/Moment.app; then phase "install-done"; return 0; fi
     echo "install retry $i $1 elapsed=$(( $(date +%s) - start ))s"
     sleep 5
   done
   echo "::error::install 预算耗尽 ${SIM_INSTALL_BUDGET}s $1"; return 1
 }
 launch_app() { # udid scene
-  bounded 60 xcrun simctl launch "$1" com.canopies.moment -momentScene "$2" && return 0
+  bounded "$SIM_OP_BUDGET" xcrun simctl launch "$1" com.canopies.moment -momentScene "$2" && return 0
   echo "launch retry $2"
   xcrun simctl terminate "$1" com.canopies.moment || true
-  bounded 60 xcrun simctl launch "$1" com.canopies.moment -momentScene "$2"
+  bounded "$SIM_OP_BUDGET" xcrun simctl launch "$1" com.canopies.moment -momentScene "$2"
 }
 # orient 带重试与方向回读（#1220 matrix 实证：hinge orient 瞬态
 # 失败被 || echo 吞掉，景在错误方向跑、GRID-COLS 误红产品）。
@@ -146,10 +152,10 @@ launch_app() { # udid scene
 orient_retry() { # udid landscape-left|portrait
   local udid=$1 want=$2 i dims w h
   for i in 1 2 3; do
-    bounded 60 hinge -d "$udid" orient "$want" || true
+    bounded "$SIM_OP_BUDGET" hinge -d "$udid" orient "$want" || true
     sleep 3
     w=""; h=""
-    if bounded 60 xcrun simctl io "$udid" screenshot --display=1 /tmp/orient-check.png >/dev/null 2>&1; then
+    if bounded "$SIM_OP_BUDGET" xcrun simctl io "$udid" screenshot --display=1 /tmp/orient-check.png >/dev/null 2>&1; then
       dims=$(sips -g pixelWidth -g pixelHeight /tmp/orient-check.png 2>/dev/null)
       w=$(echo "$dims" | awk '/pixelWidth/{print $2}')
       h=$(echo "$dims" | awk '/pixelHeight/{print $2}')
@@ -220,9 +226,9 @@ wait_subpage_align() { # udid align lastline pagepat
               # 等（总预算有界），稳才算落定。
               local pybin="${PYBIN:-/tmp/simvenv/bin/python3}"
               [ -x "$pybin" ] || pybin=python3
-              if bounded 30 xcrun simctl io "$udid" screenshot /tmp/subpage-stable-a.png >/dev/null 2>&1; then
+              if bounded "$SIM_SHOT_BUDGET" xcrun simctl io "$udid" screenshot /tmp/subpage-stable-a.png >/dev/null 2>&1; then
                 sleep 2
-                if bounded 30 xcrun simctl io "$udid" screenshot /tmp/subpage-stable-b.png >/dev/null 2>&1 \
+                if bounded "$SIM_SHOT_BUDGET" xcrun simctl io "$udid" screenshot /tmp/subpage-stable-b.png >/dev/null 2>&1 \
                    && "$pybin" scripts/shot_stable_scan.py /tmp/subpage-stable-a.png /tmp/subpage-stable-b.png; then
                   echo "subpage align=${want} page=${pagepat} settled after $(( $(date +%s) - start ))s"; return 0
                 fi

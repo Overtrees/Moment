@@ -335,6 +335,24 @@ extension ListView {
         var open3AtB = -1
         var close2AtB = -1
         var open0At12 = -1
+        // Diag 计数认阶段入口 baseline 增量（绝对
+        // 计数受先行景/重试污染，旧 >=2/>=3 假绿）。
+        var phaseBase: [String: Int] = [:]
+        var settledBase = 0
+        func captureBase() {
+            for id in ["sim-many-0", "sim-many-2", "sim-many-3"] {
+                for verb in ["open", "close"] {
+                    let n = "HOME grid swipe \(verb) id=\(id)"
+                    phaseBase[n] = hasCount(n)
+                }
+            }
+            settledBase = settledMs().count
+        }
+        func delta(_ verb: String, _ id: String) -> Int {
+            let n = "HOME grid swipe \(verb) id=\(id)"
+            return hasCount(n) - (phaseBase[n] ?? 0)
+        }
+        captureBase()
         var retryReveal = ""
         // 阶段 11/12 叠卡首卡 id（线 BU2 合流
         // 定因）：折叠组首卡由组内序决定、不恒
@@ -387,6 +405,7 @@ extension ListView {
         func advance(_ verdict: String) {
             lines.append(verdict)
             phase += 1
+            captureBase()
             if phase == 8 { scrollGridHome() }
             published = false
             publishedB = false
@@ -468,30 +487,20 @@ extension ListView {
                     }
                     topScrollFallback()
                     if !pin0 {
-                        // 钮径动态判读（线 AJ）：
-                        // open 决策行在位 + 钮径钳
-                        // [50,66] + 揭示占卡宽比
-                        // ≤42%（竖屏原生约 40%
-                        // 参照上限）+ 两侧留白各
-                        // 在 (0,20]（判据来源：
-                        // GridSwipeMetrics.make
-                        // 的 trailingInset=钮到卡
-                        // 缘内缩、leadGap=卡内容
-                        // 到钮间隙，两令牌角色即
-                        // 留白须存在且有界；191
-                        // 改判：旧等式钮径+18 锁
-                        // 令牌精确和、改锁令牌角
-                        // 色区间），四项同立才过。
+                        // 钮径判读（线 AJ）：open 增量
+                        // + 钮径占卡宽相对带（不锁绝
+                        // 对钳值）+ 揭示比 ≤42%（原生
+                        // 约 40% 参照）+ 两侧留白各
+                        // (0,20]（trailingInset/leadGap
+                        // 令牌角色：留白存在且有界）。
                         let m = multiSelect
-                            .gridSwipeState(
-                                for: "sim-many-0")
+                            .gridSwipeState(for: "sim-many-0")
                             .metrics
-                        let ratioPct = Int(
-                            m.ratio * 100)
-                        if has("HOME grid swipe open"
-                               + " id=sim-many-0"),
-                           m.diameter >= 50,
-                           m.diameter <= 66,
+                        let ratioPct = Int(m.ratio * 100)
+                        if delta("open", "sim-many-0") >= 1,
+                           m.cardW > 0,
+                           m.diameter >= m.cardW * 0.18,
+                           m.diameter <= m.cardW * 0.42,
                            ratioPct <= 42,
                            m.trailingInset > 0,
                            m.trailingInset <= 20,
@@ -560,14 +569,12 @@ extension ListView {
                         exitMultiSelect()
                     }
                 case 5:
-                    if has("HOME grid swipe open"
-                           + " id=sim-many-3") {
+                    if delta("open", "sim-many-3") >= 1 {
                         advance(
                             "gridswipe flick PASS")
                     }
                 case 6:
-                    if has("HOME grid swipe close"
-                           + " id=sim-many-3") {
+                    if delta("close", "sim-many-3") >= 1 {
                         advance(
                             "gridswipe tapclose PASS")
                     }
@@ -578,14 +585,10 @@ extension ListView {
                     if multiSelect.active {
                         exitMultiSelect()
                     }
-                    // Diag 计数判读：卡 3 第二次
-                    // open（阶段 5 flick 为一）后
-                    // 第二次 close（阶段 6 点按为
-                    // 一）即滚动收起成立。
-                    if hasCount("HOME grid swipe open"
-                           + " id=sim-many-3") >= 2,
-                       hasCount("HOME grid swipe close"
-                           + " id=sim-many-3") >= 2 {
+                    // 本阶段内再 open 后再 close 即
+                    // 滚动收起成立（历史计数不冒充）。
+                    if delta("open", "sim-many-3") >= 1,
+                       delta("close", "sim-many-3") >= 1 {
                         advance(
                             "gridswipe scrollclose"
                             + " PASS")
@@ -629,8 +632,7 @@ extension ListView {
                             + " id=sim-many-2")
                     }
                 case 9:
-                    if hasCount("HOME grid swipe close"
-                           + " id=sim-many-3") >= 3 {
+                    if delta("close", "sim-many-3") >= 1 {
                         advance(
                             "gridswipe close3 PASS")
                     }
@@ -676,15 +678,15 @@ extension ListView {
                         == nil {
                         retryReveal = ""
                     }
-                    if hasCount("HOME grid swipe open"
-                           + " id=sim-many-2") >= 2,
+                    if delta("open", "sim-many-2") >= 1,
                        alive2 {
                         lines.append(
                             "gridswipe overdrag PASS")
+                        // 动画认序位不认 ms 绝对带：
+                        // 本阶段须有新 settled 且为正。
                         let ms = settledMs()
-                        let okMs = ms.contains {
-                            $0 >= 120 && $0 <= 700
-                        }
+                        let okMs = ms.count > settledBase
+                            && (ms.last ?? 0) > 0
                         lines.append(
                             "gridswipe anim"
                             + (okMs ? " PASS" : " FAIL")

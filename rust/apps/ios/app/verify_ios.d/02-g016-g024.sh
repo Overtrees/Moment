@@ -99,7 +99,7 @@ for t in notes_create editor_insert_block \
   echo "$bcode" | grep -q "\"$t\"" && forbidok=0
 done
 if [ "$toolsok" = 1 ] && [ "$forbidok" = 1 ]; then
-  ok "B16-3 工具清单 47 件齐全、正文级未评审工具零注册"
+  ok "B16-3 工具清单逐名齐全、正文级未评审工具零注册"
 else
   bad "B16-3 工具清单漂移或未开放工具混入注册"
 fi
@@ -222,15 +222,14 @@ if census @f "$BOPSALL" 'code: "not_in_safe_mode"' P 'RESCUE action normal-retry
 else
   bad "B16-14 受限集漂移或 try_normal 路径缺失"
 fi
-# B16-15 清单三方一致（仓内两侧）：BPROTO toolNames 与中继 TOOLS 名集合 diff 为空且同为 47
-# 件（连接器 ALLOWED_TOOLS 已由快照恢复批同步 backup_restore_snapshot、M3c 批
+# B16-15 清单三方一致（仓内两侧）：BPROTO toolNames 与中继 TOOLS 名集合恒等
+# （连接器 ALLOWED_TOOLS 已由快照恢复批同步 backup_restore_snapshot、M3c 批
 protonames=$(sed -n '/static let toolNames/,/\]/p' "$BPROTO" \
   | grep -o '"[a-z_]*"' | tr -d '"' | sort)
 relaynames=$(awk '/^const TOOLS = \[/{f=1} f{print} f&&/^\];/{exit}' "$RELAY" \
   | grep -o 'name: "[a-z_]*"' | sed 's/name: "//; s/"$//' | sort)
-if [ "$protonames" = "$relaynames" ] \
-   && [ "$(echo "$protonames" | wc -l | tr -d ' ')" = 47 ]; then
-  ok "B16-15 App/中继工具清单一致（47 件，diff 空）"
+if [ -n "$protonames" ] && [ "$protonames" = "$relaynames" ]; then
+  ok "B16-15 App/中继工具清单集合恒等（diff 空）"
 else
   bad "B16-15 App/中继工具清单不一致"
 fi
@@ -1176,7 +1175,7 @@ else
 fi
 # J20-14 背景色底表矮高列数（审计 L-6）：viewH< 500 时 8 列 1 行，常态 4 列。沿革：拆分 B13
 # 后背景色底表随 EditorView迁 MomentEditorView.swift，改指 $EVIEW。
-if census @f "$EVIEWALL" 'ui.fullViewH < 500' P; then
+if census @f "$EVIEWALL" 'bgColumns(fullViewH:' P; then
   ok "J20-14 背景色底表矮高 8 列变体在位"
 else
   bad "J20-14 背景色底表矮高变体缺失"

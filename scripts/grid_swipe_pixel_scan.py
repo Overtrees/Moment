@@ -10,7 +10,8 @@ circles <png> <winW> <winH>：揭示态截图中橙
 恒 FAIL（负对照）。
 ghost <png> <winW> <winH> <cx> <cy> <cardW>：
 多选态截图中靶卡（中心 cx,cy、卡宽 cardW，
-pt）卡面左缘（cx-cardW/2+32）左侧白层错位
+pt）卡面左缘（cx-cardW/2+解析多选让位带宽，
+网格/列表两消费面同值校验）左侧白层错位
 条宽须 ≤5pt——幽灵层随卡同移后卡面左侧无
 白条；旧口径幽灵不随卡移，白条约 26pt 恒
 FAIL（负对照）。扫描行取卡顶 +18pt（避勾
@@ -26,6 +27,8 @@ import sys
 
 import numpy as np
 from PIL import Image
+
+import scan_tokens as tok
 
 
 def components(mask):
@@ -104,8 +107,12 @@ def scan_circles(path, win_w, win_h):
     for name, mask in (("pin", orange),
                        ("del", red)):
         c = largest(mask)
-        if c is None or c[0] < 200:
-            print(f"BTN-CIRCLE FAIL {name} missing")
+        # 连通域面积认 pt²（旧 <200px 随倍率漂移）：
+        # 钮径 46–70pt 圆面积 >>20pt² 噪声地板。
+        area_pt2 = c[0] / (scale * scale) if c else 0
+        if c is None or area_pt2 < 20:
+            print(f"BTN-CIRCLE FAIL {name} missing "
+                  f"areaPt2={area_pt2:.1f}")
             return 1
         _, ys, xs = c
         wpt = (xs.max() - xs.min() + 1) / scale
@@ -139,8 +146,14 @@ def scan_ghost(path, win_w, win_h, cx, cy,
                 blue_left_of=cx)
     a = np.asarray(im.convert("RGB")).astype(int)
     scale = im.size[0] / win_w
+    try:
+        inset = tok.multiselect_inset()
+    except tok.TokenParseError as e:
+        print(f"GHOST-ALIGN FAIL token-parse {e}")
+        return 1
+    print(tok.tokens_line(multiselectInset=inset))
     left = cx - card_w / 2
-    face_left = left + 32
+    face_left = left + inset
     # 起扫点在卡面左缘外 2pt（避卡面边框线
     # 与标题墨迹）：幽灵错位时该点落在白层
     # 内、向左白 run 约 26pt；同移后该点为

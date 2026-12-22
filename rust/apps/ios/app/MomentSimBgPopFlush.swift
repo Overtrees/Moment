@@ -84,7 +84,9 @@ extension AuditMdRunner {
             self.bgFlush()
         }
         let hex2 = BgSheetView.bgColors[2]
-        step(1.8) {
+        stepWait(8, {
+            self.bgcPersistedById() == hex2
+        }) { _ in
             let p = self.bgcPersistedById()
             self.log("bgpop persisted"
                 + " \(p == hex2 ? "PASS" : "FAIL")"
@@ -100,7 +102,9 @@ extension AuditMdRunner {
                 + " bg=\(self.ed?.bgColor ?? "nil")")
             self.bgFlush()
         }
-        step(1.0) {
+        stepWait(8, {
+            self.bgcRendered(hex2).0
+        }) { _ in
             let (ok, rgb) = self.bgcRendered(hex2)
             self.log("bgpop rendered"
                 + " \(ok ? "PASS" : "FAIL") \(rgb)")
@@ -133,7 +137,9 @@ extension AuditMdRunner {
                 + " \(ok ? "landed" : "FAIL")")
             self.bgFlush()
         }
-        step(1.8) {
+        stepWait(8, {
+            self.bgcPersistedById() == nil
+        }) { _ in
             let p = self.bgcPersistedById()
             self.log("bgpop remove-persisted"
                 + " \(p == nil ? "PASS" : "FAIL")"
@@ -177,7 +183,12 @@ extension AuditMdRunner {
             self.bgcTap("scrim-px", w / 2, top + 100)
         }
         bgcWaitDismissed()
-        step(0.8) {
+        // 取消不改色认关闭链落定信号（底表卸
+        // 载+closing 清账）后断言，不睡固定时。
+        stepWait(8, {
+            self.bgcUI?.showBgSheet == false
+                && self.bgcUI?.bgClosing != true
+        }) { _ in
             let p = self.bgcPersistedById()
             let ok = p == hex5
                 && self.ed?.bgColor == hex5

@@ -20,9 +20,10 @@ COOP/COEP/CORP 头）跑探针；--probe-base live 改打生产域
 （探针经 scripts/launch.mjs 同款 env：MOMENT_PROXY/MOMENT_CDP_URL
 由探针迁移后消费，未迁移探针仍硬编码 exe——见 WORKFLOW 口径）。
 探针名单来源优先级：--probes > --l1-manifest（默认
-tests/l1_manifest.json，存在才读；接受 ["probe_x.mjs",...]、
+tests/l1_manifest.json；接受 ["probe_x.mjs",...]、
 {"probes":[...]}、{"slices":[{"web":"probe_x.mjs","level":"L1"}]}
-三形）> 内置 L1 首批（审计 §3.2.3）。
+三形）。manifest 缺失显式失败（旧内置 L1 死名单
+与 manifest 双轨漂移退役，不回落硬编名单）。
 已知红基线 --known-red FILE（JSON 数组或逐行名单，# 注释）：
 预期红的探针红了记 KNOWN-RED 不算失败；预期红转绿记
 BASELINE-DRIFT 并失败（基线须更新），--allow-known-green 降为警告。
@@ -51,22 +52,6 @@ UA = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) "
       "AppleWebKit/537.36 Chrome/131 Safari/537.36"}
 PLACEHOLDER = b"<!-- MN-APP-CONFIG:INJECT -->"
 CONFIG_RE = re.compile(rb"<script>[^<]*__APP_CONFIG__.*?</script>", re.S)
-DEFAULT_L1 = [
-    "probe_md_bistate.mjs",        # 双态呈现/套用（L1 双态提交链）
-    "probe_md_preview_caret.mjs",  # 预览点按落点映射（L1 双态提交链，线 X 项5）
-    "probe_caret_landing.mjs",     # 方向键跨预览落点+替换终点段首归一（L1 编辑会话，线 P）
-    "probe_md_blur_commit.mjs",    # 焦点转移提交/回车链
-    "probe_char_slash_items.mjs",  # 斜杠套用特征
-    "probe_char_p0_fence_hr.mjs",  # /code 围栏 + --- 原子块
-    "probe_char_md_transitions.mjs",
-    "probe_bridge_input.mjs",      # 编辑输入链
-    "probe_char_kill_restore.mjs", # 保存/杀页恢复（数据面）
-    "probe_backup_fresh.mjs",      # 备份
-    "probe_recycle_card.mjs",      # 回收
-    # 注：probe_storage_mode/probe_recycle_bin 为自服务形态
-    # （忽略 http BASE、测仓内 dist，审计 §3.1 假 live），
-    # 不入默认子集；线 B 假 live 修复后经 l1_manifest 纳入。
-]
 REPO = Path(__file__).resolve().parent.parent
 
 
@@ -239,7 +224,10 @@ def load_probe_list(args):
                     if s.get("web") and s.get("level", "L1") == "L1"], \
                 str(manifest), live_map, level_map
         raise ValueError(f"unrecognized l1 manifest shape: {manifest}")
-    return list(DEFAULT_L1), "builtin L1 first batch (audit 3.2.3)", {}, {}
+    raise ValueError(
+        f"l1 manifest missing: {manifest} "
+        "(no builtin fallback list; pass --probes or "
+        "--l1-manifest)")
 
 
 def load_known_red(args):

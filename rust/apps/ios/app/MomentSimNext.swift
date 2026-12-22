@@ -210,7 +210,7 @@ extension ListView {
 
     /// 景 C 搜索胶囊贴合：activateSearch 升真
     /// 键盘，量键盘帧顶/搜索字段帧/胶囊底推
-    /// 算间距（字段高40居中于52*scale胶囊）、
+    /// 算间距（字段居中于搜索胶囊令牌高）、
     /// homeForm/竖栏钮帧。横屏与 Duo 矩阵同景。
     func openNextSearchKbScene() {
         for i in 0..<12 {
@@ -270,7 +270,7 @@ extension ListView {
             }
             if let f = field {
                 let fr = f.convert(f.bounds, to: nil)
-                let capsuleH = 52 * duo.chromeScale
+                let capsuleH = duo.searchKbCapsuleH
                 let capsuleBottom = fr.maxY
                     + (capsuleH - fr.height) / 2
                 lines.append("field x=\(Int(fr.minX)) "
@@ -796,11 +796,15 @@ extension AuditMdRunner {
                 self.log("caretfeel target tv=nil")
                 return
             }
-            // 空段行片段窗位：段帧中心真点。
+            // 空段行片段窗位：段帧中心真点；帧
+            // 缺失显式 FAIL 不发估式矩形。
             let rc = tv.delegate as? RunCoordinator
-            let f = rc?.segmentFrames["cf-empty"]
-                ?? CGRect(x: 20, y: 40, width: 60,
-                          height: 20)
+            guard let f = rc?
+                .segmentFrames["cf-empty"] else {
+                self.log("caretfeel target FAIL"
+                    + " frame-missing")
+                return
+            }
             let win = tv.convert(f, to: nil)
             self.log("caretfeel target"
                 + " x=\(Int(win.minX + 30))"

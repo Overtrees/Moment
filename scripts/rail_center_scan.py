@@ -12,12 +12,22 @@ form：unfolded-portrait（669pt）/ folded（466pt）/
 unfolded-land（951pt）。
 --expect-from-right：改判钮心距右缘须等于给定值 ±1pt
 （负对照：旧几何 53 在修复后截图上须 FAIL）。
+期望几何不硬编产品令牌：railTop/railSpacing/
+railCenterFromTrailing/cap/chromeScale/页头钮径横距
+启动时解析产品源码（scan_tokens），解析失败显式
+FAIL。unfolded-portrait 顶距无产品令牌（chromeTopPad
++ 安全区 inset 合成、inset 不在令牌面）：顶距降
+MEASURE 留痕，钮心/环心相对判据与钮距仍判；
+phone-land 顶距与钮心同锚 --parity-home 首页图
+实测（不预设 hasRail 分支序）。
 输出 RAIL-CENTER / RAIL-CLEARANCE 行，FAIL 时退出码 1。
 """
 import sys
 
 import numpy as np
 from PIL import Image
+
+import scan_tokens as tok
 
 PT_W = {
     "unfolded-portrait": 669.0,
@@ -251,24 +261,32 @@ def zone_circles(im, scale, x_lo_pt, x_hi_pt, y_hi_pt):
 
 
 # 子页页头钮心期望（pt，距对应屏缘）：竖栏形态认
-# 中心线 48（Duo 三形态安全区左缘与屏左缘同界；
-# 手机横屏认与首页竖栏钮心同列，由 --parity-home
-# 首页截图实测锚定）；iPad inline 形态认内容列缘
-# 口径（列 inset + 横距 16 + 钮半宽 23×1.3），列
-# cap 与 SubpageColumn.wide large=1020 同账。
+# 解析的 railCenterFromTrailing（Duo 三形态安全区
+# 左缘与屏左缘同界；手机横屏认与首页竖栏钮心同列，
+# 由 --parity-home 首页截图实测锚定）；iPad inline
+# 形态认内容列缘口径（列 inset + 解析横距 + 解析
+# 钮半宽×解析 chromeScale），列 cap 解析
+# SubpageColumn cap 表（--column 选列形态，默认
+# wide=设置族）。
 SUBPAGE_RAIL_FORMS = {"folded", "unfolded-portrait",
                       "unfolded-land", "phone-land"}
 
 
-# phone-land 顶距认 hasRail 分支（横屏尾随安全区 ≥60 时
-# railTopPad=188，与首页/编辑页同令牌同落点，实测首页
-# 栏钮顶 188、子页 189.7 同列同顶）。
-RAIL_TOP = {"folded": 188.0, "unfolded-land": 188.0,
-            "unfolded-portrait": 98.0, "phone-land": 188.0}
-
-
 def subpage_scan(path, form, expect, parity_home,
-                 expect_center=48.0, expect_count=None):
+                 expect_center=None, expect_count=None,
+                 column="wide"):
+    try:
+        rail = tok.duo_rail_tokens()
+        if expect_center is None:
+            expect_center = rail["railCenterFromTrailing"]
+        print(tok.tokens_line(
+            railTop=rail["railTop"],
+            railSpacing=rail["railSpacing"],
+            railCenter=rail["railCenterFromTrailing"],
+            expectCenter=expect_center))
+    except tok.TokenParseError as e:
+        print(f"SUBPAGE-CENTER form={form} FAIL token-parse {e}")
+        return 1
     im = Image.open(path).convert("RGB")
     w, _ = im.size
     scale = w / PT_W[form]
@@ -311,14 +329,33 @@ def subpage_scan(path, form, expect, parity_home,
             return 1
         if expect_count is not None:
             ok = ok and len(rights) == expect_count
-        ok = ok and abs(rights[0][1]
-                        - RAIL_TOP[form]) <= 4.0
         if len(rights) >= 2:
             gap = rights[1][1] - rights[0][2]
-            ok = ok and abs(gap - 14.0) <= 4.0
+            ok = ok and abs(
+                gap - rail["railSpacing"]) <= 4.0
+        if form in ("folded", "unfolded-land"):
+            # 系统竖栏：顶距认解析 railTop 令牌。
+            ok = ok and abs(rights[0][1]
+                            - rail["railTop"]) <= 4.0
+        elif form == "unfolded-portrait":
+            # 应用竖栏顶距 = chromeTopPad + 安全区
+            # inset 合成，inset 不在令牌面、无产品
+            # 令牌可解析：顶距降 MEASURE 留痕（钮心/
+            # 环心相对判据与钮距仍判，见下）。
+            try:
+                pad = tok.chrome_top_pad(width_pt)
+            except tok.TokenParseError as e:
+                print(f"SUBPAGE-CENTER form={form} FAIL "
+                      f"token-parse {e}")
+                return 1
+            print(f"SUBPAGE-CENTER form={form} "
+                  f"topMeasure={rights_top[0]} "
+                  f"chromeTopPad={pad} topVerdict=MEASURE "
+                  "(safe-area inset not tokenized)")
         if form == "phone-land":
-            # 手机横屏：栏钮心与首页竖栏钮心同列
-            # （parity 首页截图实测锚定）。
+            # 手机横屏：栏钮心与顶距同锚首页竖栏
+            # 实测（parity 首页截图；不预设 hasRail
+            # 分支序，首页落哪档子页须同档）。
             if parity_home is None:
                 print("SUBPAGE-CENTER phone-land FAIL "
                       "parity-missing")
@@ -334,18 +371,22 @@ def subpage_scan(path, form, expect, parity_home,
                       "home-measure-missing")
                 return 1
             home_from = width_pt - hc[0][0]
+            home_top = hc[0][1]
             ok = ok and all(
                 abs(r - home_from) <= 1.0
                 for r in rights_from)
+            ok = ok and abs(rights[0][1]
+                            - home_top) <= 4.0
             print(f"SUBPAGE-CENTER phone-land "
                   f"homeFromRight={home_from:.2f} "
+                  f"homeTop={home_top:.1f} "
                   f"{'PASS' if ok else 'FAIL'}")
         else:
             ok = ok and all(
                 abs(r - expect_center) <= 1.0
                 for r in rights_from)
-            if ring_pt is not None \
-                    and expect_center == 48.0:
+            if ring_pt is not None and expect_center == \
+                    rail["railCenterFromTrailing"]:
                 ok = ok and all(
                     abs(c[0] - ring_pt) <= 1.0
                     for c in rights)
@@ -353,13 +394,27 @@ def subpage_scan(path, form, expect, parity_home,
                   f"expect={expect_center} "
                   f"{'PASS' if ok else 'FAIL'}")
     else:
-        # iPad inline：列缘口径期望（cap 1020 居中）。
+        # iPad inline：列缘口径期望，cap/档位/缩放/
+        # 钮径/横距全解析产品源码。
         if left_cx is None:
             print(f"SUBPAGE-CENTER form={form} FAIL "
                   "left-missing")
             return 1
-        inset = (width_pt - 1020.0) / 2
-        exp = inset + 16 + 23 * 1.3
+        try:
+            tier = tok.subpage_tier(width_pt)
+            cap = tok.subpage_cap(column, tier)
+            scale_tok = tok.chrome_scale(width_pt)
+            diam, hpad = tok.header_button()
+        except tok.TokenParseError as e:
+            print(f"SUBPAGE-CENTER form={form} FAIL "
+                  f"token-parse {e}")
+            return 1
+        print(tok.tokens_line(
+            tier=tier, column=column, cap=cap,
+            chromeScale=scale_tok, buttonDiam=diam,
+            headerPad=hpad))
+        inset = max(0.0, (width_pt - cap) / 2)
+        exp = inset + hpad + diam / 2 * scale_tok
         ok = abs(left_from - exp) <= 1.5
         if rights:
             ok = ok and abs(rights_from[0] - exp) <= 1.5
@@ -376,7 +431,7 @@ def main() -> int:
         if "--parity-home" in sys.argv:
             parity = sys.argv[
                 sys.argv.index("--parity-home") + 1]
-        ec = 48.0
+        ec = None
         if "--expect-center" in sys.argv:
             ec = float(sys.argv[
                 sys.argv.index("--expect-center") + 1])
@@ -384,9 +439,13 @@ def main() -> int:
         if "--expect-count" in sys.argv:
             cnt = int(sys.argv[
                 sys.argv.index("--expect-count") + 1])
+        column = "wide"
+        if "--column" in sys.argv:
+            column = sys.argv[
+                sys.argv.index("--column") + 1]
         return subpage_scan(
             path, form, "--expect" in sys.argv, parity,
-            ec, cnt)
+            ec, cnt, column)
     expect = None
     if "--expect-from-right" in sys.argv:
         expect = float(

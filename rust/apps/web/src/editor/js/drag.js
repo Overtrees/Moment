@@ -747,6 +747,33 @@
   function pressNote(note) {
     dioxus.send(JSON.stringify({ op: 'drag', note }));
   }
+  // 选区模式判据（fix_web_selection_longpress_conflict，
+  // 用户 2026-12-22 真机报全选/拖动选择与长按偶尔冲突）：
+  // 非折叠选区与被按单元相交 = 用户已在选区流程（全选、
+  // 拖选成选、长按选词后调整），本次按压归选区（系统
+  // 菜单/手柄），长按拾起不得武装。旧仲裁只在按下瞬间
+  // 按「光标是否在本块」快照判定：全选锚点在首块、长按
+  // 后段块时 caretInUnit 为否 → 武装 + user-select:none
+  // （可塌缩既有选区）→ 480ms 拾起销毁选区；拖选成选
+  // 发生在武装窗内时选区形成无人取消按压、计时到期无
+  // 复检照样拾起——冲突随锚点位置与成选时序偶发。根治
+  // 为连续仲裁同判据三点：按下否决、武装窗内选区形成
+  // 取消、计时到期复检；选区不与被按单元相交（他处选
+  // 文、按卡片拾起）不干预。
+  function selectionIntersectsUnit(u) {
+    const sel = window.getSelection();
+    if (!sel || !sel.rangeCount || sel.isCollapsed) return false;
+    try { return sel.getRangeAt(0).intersectsNode(u); }
+    catch (_) { return false; }
+  }
+  onGlobal(document, 'selectionchange', () => {
+    if (!press) return;
+    if (selectionIntersectsUnit(press.unit)) {
+      pressNote('press cancel selection');
+      mnNote('drag veto: selection formed during press src=editor-js-bridge');
+      clearPress();
+    }
+  });
   root.addEventListener('pointerdown', (e) => {
     // 卡片编辑态退出（卡片交互专项）：点编辑卡之外的区
     // 域即退出编辑态（点菜单面板本身不退——点「编辑」进
@@ -768,19 +795,30 @@
     const u = unitOf(t);
     if (!u) return;
     const kind = unitKind(u);
+    if (selectionIntersectsUnit(u)) {
+      mnNote('drag veto: selection active on unit (' + e.pointerType + ') src=editor-js-bridge');
+      return;
+    }
     if (e.pointerType === 'mouse') {
       press = { unit: u, pointerId: e.pointerId, x: e.clientX, y: e.clientY, type: 'mouse', kind, timer: 0 };
       if (kind === 'text') {
         armPressVisual(u, 280);
         pressNote('press arm mouse');
-        // 文本块静止 hold 280ms 拾起；拾起瞬间选区锚在
-        // 本块则清选区（浮块不带选区走）。
+        // 文本块静止 hold 280ms 拾起；与本块相交的非
+        // 折叠选区在场则归选区模式不武装（见选区模式
+        // 判据注），到期复检同判据。
         press.timer = setTimeout(() => {
           const p = press;
           clearPress();
           if (!p || composing) return;
-          const sel = window.getSelection();
-          if (sel && sel.rangeCount && p.unit.contains(sel.anchorNode)) sel.removeAllRanges();
+          // 到期复检（连续仲裁第三点）：武装窗内成选且
+          // selectionchange 被引擎合并/延迟时在此兜住，
+          // 不再清选区强行拾起。
+          if (selectionIntersectsUnit(p.unit)) {
+            pressNote('press cancel selection');
+            mnNote('drag veto: selection at pickup deadline (mouse) src=editor-js-bridge');
+            return;
+          }
           pickup(p.unit, p.pointerId, p.x, p.y);
         }, 280);
       }
@@ -801,6 +839,11 @@
         const p = press;
         clearPress();
         if (!p || composing) return;
+        if (selectionIntersectsUnit(p.unit)) {
+          pressNote('press cancel selection');
+          mnNote('drag veto: selection at pickup deadline (touch) src=editor-js-bridge');
+          return;
+        }
         pickup(p.unit, p.pointerId, p.x, p.y);
       }, 480);
     }

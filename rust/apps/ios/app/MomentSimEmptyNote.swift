@@ -98,6 +98,19 @@ final class EmptyNoteRunner {
         ed.scheduleSave()
     }
 
+    /// 防抖落盘条件等待：认 storage 直读反映
+    /// 目标态（固定睡在慢机防抖未落即关页、
+    /// 快机白等）。超时后仍续行，终态断言照
+    /// 红不掩盖。
+    func planWaitStored(
+        _ check: @escaping (MemoItem?) -> Bool
+    ) {
+        stepWait(20, {
+            check(self.library.storageParsedItems()?
+                .first { $0.id == self.currentId })
+        }) { _ in }
+    }
+
     /// 新建一例：真漏斗打开，等在席对上号。
     func planCreate() {
         step(1.2) { self.createAndOpen() }
@@ -106,7 +119,6 @@ final class EmptyNoteRunner {
             self.log("create seated=\(ok ? 1 : 0)"
                 + " id=\(self.currentId)")
         }
-        step(0.8) {}
     }
 
     /// 真退出并断言终态三面：列表在位、回收
@@ -122,7 +134,21 @@ final class EmptyNoteRunner {
             EditorSeatRegistry.shared
                 .currentEditor == nil
         }) { _ in }
-        step(0.6) {
+        // 终态三面条件等待（关页收口异步落定
+        // 后断言，超时照记实际值判红）。
+        stepWait(20, {
+            let id = self.currentId
+            let inList = self.library.memos
+                .contains { $0.id == id }
+            let inStore = self.library
+                .storageParsedItems()?
+                .contains { $0.id == id } ?? false
+            return inList == expectKept
+                && inStore == expectKept
+                && self.library
+                    .pendingDeletions[id] == nil
+        }) { _ in }
+        step(0.1) {
             let id = self.currentId
             let inList = self.library.memos
                 .contains { $0.id == id }
@@ -162,7 +188,9 @@ final class EmptyNoteRunner {
         step(0.3) {
             self.setText("body-only")
         }
-        step(1.0) {}
+        planWaitStored {
+            $0?.blocks.first?.text == "body-only"
+        }
         planCloseAndAssert("body-keep",
                            expectKept: true)
         // 4 只改头像保存。
@@ -180,7 +208,7 @@ final class EmptyNoteRunner {
         step(0.3) {
             self.editor?.applyBgSheetColor("#123456", src: "sim")
         }
-        step(1.0) {}
+        planWaitStored { $0?.bgColor == "#123456" }
         planCloseAndAssert("bg-keep",
                            expectKept: true)
         // 6 编辑后删空回初始态：等值丢弃。
@@ -188,10 +216,18 @@ final class EmptyNoteRunner {
         step(0.3) {
             self.setText("write-then-delete")
         }
-        step(1.0) {
+        planWaitStored {
+            $0?.blocks.first?.text
+                == "write-then-delete"
+        }
+        step(0.1) {
             self.setText("")
         }
-        step(1.0) {}
+        planWaitStored {
+            $0 == nil
+                || $0?.blocks.first?.text.isEmpty
+                    == true
+        }
         planCloseAndAssert("edit-delete-discard",
                            expectKept: false)
         // 7 只加标签保存（hashtag 正文文本）。
@@ -199,7 +235,9 @@ final class EmptyNoteRunner {
         step(0.3) {
             self.setText("#tagonly")
         }
-        step(1.0) {}
+        planWaitStored {
+            $0?.blocks.first?.text == "#tagonly"
+        }
         planCloseAndAssert("tag-keep",
                            expectKept: true)
         // 8 只改背景图保存。
@@ -207,7 +245,9 @@ final class EmptyNoteRunner {
         step(0.3) {
             self.editor?.setBgImage("fid-empty-note")
         }
-        step(1.0) {}
+        planWaitStored {
+            $0?.bgImageFileId == "fid-empty-note"
+        }
         planCloseAndAssert("bgimg-keep",
                            expectKept: true)
         // 9 改背景后撤销回初始指纹：等值丢弃。
@@ -215,8 +255,11 @@ final class EmptyNoteRunner {
         step(0.3) {
             self.editor?.applyBgSheetColor("#654321", src: "sim")
         }
-        step(1.0) { self.editor?.undo() }
-        step(1.0) {}
+        planWaitStored { $0?.bgColor == "#654321" }
+        step(0.1) { self.editor?.undo() }
+        planWaitStored {
+            $0 == nil || $0?.bgColor == nil
+        }
         planCloseAndAssert("undo-discard",
                            expectKept: false)
         // 10 存量空笔记打开退出不删（create 直建
@@ -227,7 +270,6 @@ final class EmptyNoteRunner {
             self.openMemo(item)
         }
         stepWait(20, { self.editor != nil }) { _ in }
-        step(0.8) {}
         planCloseAndAssert("existing-keep",
                            expectKept: true)
         // 收尾清理保留夹具（静默定删不进回收）。

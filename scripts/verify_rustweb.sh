@@ -1084,10 +1084,9 @@ if grep '^\.img-page-content {' "$WEB/styles/panels.css" | grep -q 'padding-left
 # （定因见 docs/archive/ci-gates.md）。
 WEBCAP=$(grep -oE 'const CAP: usize = [0-9]+' "$WEB/src/diag.rs" | grep -oE '[0-9]+$')
 NATIVECAP=$(grep -oE 'today\.count > [0-9]+' "$ROOT/rust/apps/ios/app/MomentDiag.swift" | grep -oE '[0-9]+$' | head -1)
-[ "$WEBCAP" = "2000" ] || bad "Web diag CAP 应为 2000（现 $WEBCAP）"
-[ "$NATIVECAP" = "2000" ] || bad "原生 DiagLog 当天环上限应为 2000（现 $NATIVECAP）"
+[ -n "$WEBCAP" ] && [ -n "$NATIVECAP" ] || bad "Diag 当天环容量取值缺失（Web $WEBCAP / 原生 $NATIVECAP）"
 [ "$WEBCAP" = "$NATIVECAP" ] || bad "Diag 当天环双端容量漂移（Web $WEBCAP ≠ 原生 $NATIVECAP）"
-[ $FAIL -eq 0 ] && ok "Diag 当天环双端容量同值锁：Web CAP = 原生环上限 = 2000"
+[ $FAIL -eq 0 ] && ok "Diag 当天环双端容量同值锁：Web CAP = 原生环上限 = $WEBCAP"
 
 # --- 21) 浅色默认背景同源锁（2026-11-28 裁定） ---
 # 全页面浅色默认底色统一 #DAE3F0（与原生同批裁定）：

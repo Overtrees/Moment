@@ -2,8 +2,10 @@
 """冷启内容像素断言（fix_ios_launch_underlay_spin）。
 
 判读截图是否纯页底色空白（underlay 盖内容形态）：
-中央区域内非页底色像素占比须 > 阈值。页底色认
-T.bg 浅色 (218,228,240) 与深色近黑两档，容差 ±12。
+中央区域内非页底色像素占比须 > 阈值。页底色启动
+时解析 MomentTokens.swift T.bg 明暗双色（不硬编
+副本：深色纯黑、浅色随令牌漂移），容差 ±12，
+解析失败显式 FAIL。
 纯底色图（真机卡死照片同形）必须转红（负对照）。
 
 用法: launch_content_scan.py <png> [min_frac]
@@ -13,7 +15,7 @@ import sys
 
 from PIL import Image
 
-PAGE_BGS = [(218, 228, 240), (218, 227, 240), (16, 16, 20)]
+import scan_tokens as tok
 
 
 def main() -> int:
@@ -22,6 +24,13 @@ def main() -> int:
         return 2
     path = sys.argv[1]
     min_frac = float(sys.argv[2]) if len(sys.argv) > 2 else 0.02
+    try:
+        page_bgs = list(tok.t_color("bg"))
+    except tok.TokenParseError as e:
+        print(f"LAUNCH-CONTENT FAIL token-parse {e}")
+        return 1
+    print(tok.tokens_line(bgLight=page_bgs[0],
+                          bgDark=page_bgs[1]))
     img = Image.open(path).convert("RGB")
     w, h = img.size
     # 中央区域：避开状态栏与底部手势条，认内容面
@@ -39,7 +48,7 @@ def main() -> int:
             total += 1
             if all(
                 abs(r - br) > 12 or abs(g - bg) > 12 or abs(b - bb) > 12
-                for br, bg, bb in PAGE_BGS
+                for br, bg, bb in page_bgs
             ):
                 non_bg += 1
     frac = non_bg / total if total else 0.0

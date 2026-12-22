@@ -2752,7 +2752,8 @@ def need(name, cond):
 # 123.md §二；其后 SZ216 拆分 RunSpan 入
 need("GH219-1 file", len(hint) > 1000)
 need("GH219-1 build-count",
-     build.count("MomentGestureHint.swift") == 273)  # 线CM SZ216拆MomentSpotlightScene入册增一遍 271→272；线CJ SZ216拆MomentSpotlight入册增一遍 270→271；线BU2 移除 Perf 两文件减两遍 272→270；线BM SZ216拆MomentSimCaretAnchor入册增一遍 271→272；fix_release191 SZ216拆MomentBridgeExportProbeHeader入册增一遍 266→267；fix_release191 SZ216拆MomentExportSharePreview入册增一遍 265→266；fix_release191 SZ216拆MomentBridgeExportFailProbe入册增一遍 264→265；fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册增一遍 260→261；线W入册 MomentSimKbEmptyTail+MomentSimWatchdog+MomentLibraryWatchdog+MomentEditorRunLayoutFill 251→255；SZ216拆MomentSimBgColorHold入册 250→251；SZ216拆MomentSimKbSlashInsert入册 249→250；线N入册 247→249；合流 1.3.8 SZ216 拆 MomentHomeGridEmpty+线M MomentSimHomeGrid 入册 233→235（此前自验批入册 232→233）
+     build.count("MomentGestureHint.swift")
+     == build.count("MomentApp.swift") > 0)  # 相对锁：全遍入参同数（SZ216-2/3 集合锁守完整），不锁绝对遍数
 need("GH219-1 build-obj",
      build.count("gesture_hint.o") == 2)
 need("GH219-1 build-primary",
@@ -5047,7 +5048,8 @@ for code in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
 # primary 补登 + SZ216 拆 RunPaste/WidthCappedLayout 入册：206→209；
 # 第六合流 MdFace/IOS27 入册各增一遍 + AppIntents const-values 抽取遍：209→212；子页大屏批 SubpageLayout 入册 + DuoRail 补登：212→214；SZ216 拆 MomentEditorHeaderCapsule 入册增一遍：214→215；2026-12-12 四支合流 MomentSimNext 入册：215→216。
 need("MS218-8 passes",
-     sh.count("swift-frontend -frontend -c") == 276)  # 线CM SZ216拆MomentSpotlightScene入册增一遍 274→275；线CJ SZ216拆MomentSpotlight入册增一遍 273→274；线BU2 移除 Perf 两文件减两遍 275→273；线BM SZ216拆MomentSimCaretAnchor入册增一遍 274→275；fix_release191 SZ216拆MomentBridgeExportProbeHeader入册增一遍 269→270；fix_release191 SZ216拆MomentExportSharePreview入册增一遍 268→269；fix_release191 SZ216拆MomentBridgeExportFailProbe入册增一遍 267→268；fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册增一遍 261→262；线AD SZ216拆MomentSimSettle 入册增一遍 260→261；线AE2 MomentExportPdfDrawMd 入册增一遍 259→260；线Y SZ216 拆 BridgeScenes 入册增一遍 258→259；线W入册增四遍 254→258；SZ216拆MomentSimBgColorHold入册增一遍 253→254；SZ216拆MomentSimKbSlashInsert入册增一遍 252→253；线N入册增两遍 250→252；合流 1.3.8 SZ216 拆 MomentHomeGridEmpty+线M MomentSimHomeGrid 入册增两遍 236→238；此前自验批入册增一遍 235→236
+     sh.count("swift-frontend -frontend -c")
+     >= sh.count("MomentApp.swift") > 0)  # 相对锁：编译遍不少于全遍入参文件数（SZ216-2/3 集合锁守完整）
 need("MS218-8 primary-multi",
      sh.count('-primary-file "$HERE/MomentHomeMultiSelect.swift"') == 1)
 need("MS218-8 primary-core",
@@ -8433,7 +8435,7 @@ duo = src.get("MomentDuoRail.swift","")
 need("TOPBAR-1 predicate", duo.count("winSize.height < 560") >= 3 and "winSize.width >= 600" in duo and "winSize.width >= 700" not in duo)
 need("TOPBAR-2 subpage-single-source", "DuoChrome.shared.chromeScale" in src.get("MomentSubpageLayout.swift","") and "case .regular: return 1.18" not in src.get("MomentSubpageLayout.swift",""))
 need("TOPBAR-3 editor-icons", "f22 * duo.chromeScale" in src.get("MomentEditorHeader.swift","") and "22 * duo.chromeScale" in src.get("MomentEditorHeaderCapsule.swift",""))
-need("TOPBAR-4 home-search", "140 * duo.chromeScale" in src.get("MomentHomeHeader.swift","") and "groupFontSize * duo.chromeScale" in src.get("MomentHomeHeader.swift",""))
+need("TOPBAR-4 home-search", "duo.searchFieldExpandedW" in src.get("MomentHomeHeader.swift","") and "groupFontSize * duo.chromeScale" in src.get("MomentHomeHeader.swift",""))
 need("TOPBAR-5 subpage-icons", re.search(r"size:\s*f17\s*\*\s*tier\.chromeScale", src.get("MomentSettings.swift","")) and "f17 * duo.chromeScale" in src.get("MomentRecycleBin.swift",""))
 need("TOPBAR-6 title-font", "chromeScale: duo.chromeScale" in src.get("MomentEditorHeader.swift","") and "14 * scale" in src.get("TitleTextField.swift",""))
 print("TOPBAR FAIL: " + "; ".join(problems) if problems else "TOPBAR OK")
@@ -9190,7 +9192,7 @@ need("EMPTYNOTE-8 diag-decision", "EDIT empty-new discard" in en and "EDIT empty
 scenes = src.get("MomentSimScenes.swift", "") + src.get("MomentSimEmptyNote.swift", "")
 need("EMPTYNOTE-9 sim-scene", '"empty-note"' in scenes and all(k in scenes for k in ["pristine-discard", "title-keep", "body-keep", "avatar-keep", "bg-keep", "edit-delete-discard", "tag-keep", "bgimg-keep", "undo-discard", "existing-keep"]) and scenes.count("empty-note ") >= 1)
 # EMPTYNOTE-10 遍数锚（线W入册增四遍 251→255；合流 1.3.8 SZ216 拆 MomentHomeGridEmpty+线M MomentSimHomeGrid 入册 233→235；此前自验批入册 232→233）
-need("EMPTYNOTE-10 build-register", build.count("MomentEmptyNote.swift") == 273 and build.count("MomentSimEmptyNote.swift") == 273 and '-primary-file "$HERE/MomentEmptyNote.swift"' in build and '-primary-file "$HERE/MomentSimEmptyNote.swift"' in build and '"$OUT/emptynote.o"' in build and '"$OUT/simemptynote.o"' in build)
+need("EMPTYNOTE-10 build-register", build.count("MomentEmptyNote.swift") == build.count("MomentApp.swift") > 0 and build.count("MomentSimEmptyNote.swift") == build.count("MomentApp.swift") and '-primary-file "$HERE/MomentEmptyNote.swift"' in build and '-primary-file "$HERE/MomentSimEmptyNote.swift"' in build and '"$OUT/emptynote.o"' in build and '"$OUT/simemptynote.o"' in build)
 need("EMPTYNOTE-12 startup-race", "startup deferred" in en and en.count("runEmptyNewNoteStartupCleanup()") >= 1)
 need("EMPTYNOTE-11 negative-existing", "emptyNewNote" not in src.get("MomentLibraryPersist.swift", "") and en.count("func closeSession") == 1)
 print("EMPTYNOTE FAIL: " + "; ".join(problems) if problems else "EMPTYNOTE OK")
@@ -9219,7 +9221,7 @@ sv = src.get("MomentSimSelfVerify.swift", "") + src.get("MomentSimBridgeScenes.s
 need("SELFVERIFY-1 scenes", all(k in scenes for k in ['"selfverify-dark"', '"selfverify-avatar"', '"selfverify-export-fail"', '"selfverify-editor-landscape"']) and all(k in sv for k in ["openSelfVerifyDarkScene", "openSelfVerifyAvatarScene", "openSelfVerifyExportFailScene", "openSelfVerifyEditorLandscapeScene"]))
 need("BRIDGESIM-1 scenes", all(k in scenes for k in ['"bridge-export-probe"', '"bridge-uitest-md-dual-state"', '"bridge-uitest-md-dual-state-cycles"', '"bridge-uitest-hashtag-pill"', '"bridge-uitest-enter-split"', '"bridge-scenario-selection-crossline"']) and all(k in sv for k in ["openBridgeExportProbeScene", "openBridgeUITestScene", "openBridgeScenarioScene", "UITestDriver.shared.begin", "BridgeExportProbe.run", "BridgeScenarioTools.run"]))
 need("BRIDGESIM-2 sim-build-flag", "-D MOMENT_BRIDGE_TESTS" in open("../../../../scripts/revyl-sim-build.sh", encoding="utf-8").read())
-need("SELFVERIFY-2 build-register", build.count("MomentSimSelfVerify.swift") == 273 and '-primary-file "$HERE/MomentSimSelfVerify.swift"' in build and '"$OUT/simselfverify.o"' in build and build.count("MomentSimBridgeScenes.swift") == 273 and '-primary-file "$HERE/MomentSimBridgeScenes.swift"' in build and '"$OUT/simbridgescenes.o"' in build)
+need("SELFVERIFY-2 build-register", build.count("MomentSimSelfVerify.swift") == build.count("MomentApp.swift") > 0 and '-primary-file "$HERE/MomentSimSelfVerify.swift"' in build and '"$OUT/simselfverify.o"' in build and build.count("MomentSimBridgeScenes.swift") == build.count("MomentApp.swift") and '-primary-file "$HERE/MomentSimBridgeScenes.swift"' in build and '"$OUT/simbridgescenes.o"' in build)
 need("SELFVERIFY-3 editor-form-singlepoint", "duo.homeForm == .duoRail" in src.get("MomentEditorHeader.swift", "") and "if duo.hasRail" not in src.get("MomentEditorHeader.swift", ""))
 need("SELFVERIFY-4 search-gap-token", "duo.kbCapsuleGap" in src.get("MomentHomeHeader.swift", ""))
 need("SELFVERIFY-5 export-rollback-asserts", all(k in sv for k in ["fallback-valid", "file-rollback", "lib-rollback", "inject-cleared", "success-control"]))
@@ -9342,7 +9344,7 @@ view = src.get("MomentEditorView.swift", "")
 need("BGPOP-1 dismiss-single-point", hdr.count("func dismissKeyboardForSurface") == 1 and "EDIT kb dismiss surface=" in hdr and 'revokePendingFocusRequest(\n            via: "surface-' in hdr)
 need("BGPOP-2 surface-matrix", all(f'reason: "{r}"' in cap for r in ["menu","bgSheet","export","attach","avatar","avatarPicker","share"]) and "SurfaceKbDismiss(" in view)
 need("BGPOP-3 text-adjunct-keep", "dismissKeyboardForSurface" not in src.get("MomentEditorMenus.swift","") and "dismissKeyboardForSurface" not in pan)
-need("BGPOP-4 columns-width-gate", "ui.fullViewH < 500" in pan and ">= 436" in pan and "ui.viewH < 500 ? 8 : 4" not in pan)
+need("BGPOP-4 columns-width-gate", "bgColumns(fullViewH:" in pan and ">= 436" in pan and "ui.viewH < 500 ? 8 : 4" not in pan)
 need("BGPOP-5 device-safe-bottom", "20 + ui.deviceSafeBottom" in pan and "20 + ui.safeBottom" not in pan and view.count("ui.deviceSafeBottom =") == 2)
 need("BGPOP-6 full-height-caps", "var fullViewH" in view and pan.count("ui.fullViewH - 67") == 2 and "ui.fullViewH - 28" in pan)
 need("BGPOP-7 sim-scene", '"bg-popup-kb"' in all_src and "func planBgPopupKb()" in all_src and all_src.count("bgpop ") >= 6)

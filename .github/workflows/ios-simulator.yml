@@ -654,9 +654,9 @@ jobs:
             }
             disc_pan_seen() { grep -a "scrolldisc snap" "$f" 2>/dev/null | grep -qE "pan=[12]"; }
             for rot in win rotA rotB; do
-              disc_swipe "$rot" 50 "$SY" 30 0.6
-              disc_swipe "$rot" "$TX" "$SY" 30 0.6
-              disc_swipe "$rot" 50 "$SY" 30 2.0
+              disc_swipe "$rot" "$(( (WW<WH?WW:WH)/8 ))" "$SY" "$((WH/28))" 0.6
+              disc_swipe "$rot" "$TX" "$SY" "$((WH/28))" 0.6
+              disc_swipe "$rot" "$(( (WW<WH?WW:WH)/8 ))" "$SY" "$((WH/28))" 2.0
               if disc_pan_seen; then echo "SCROLLDISC pan engaged rot=$rot"; break; fi
               echo "SCROLLDISC pan not seen rot=$rot, next mapping"
             done
@@ -668,10 +668,10 @@ jobs:
             echo "SCROLLDISC phaseC win ${WW}x${WH}"
             sleep 6
             echo "SCROLLDISC list margin 0.6s"
-            idb ui swipe --udid "$UDID" --duration 0.6 50 500 50 150 || echo "idb swipe FAILED"
+            idb ui swipe --udid "$UDID" --duration 0.6 "$(( (WW<WH?WW:WH)/8 ))" "$((WH*3/5))" "$(( (WW<WH?WW:WH)/8 ))" "$((WH/6))" || echo "idb swipe FAILED"
             sleep 3; grep -a "scrolldisc snap" "$f" | tail -2 || true
             echo "SCROLLDISC list card 0.6s"
-            idb ui swipe --udid "$UDID" --duration 0.6 196 500 196 150 || echo "idb swipe FAILED"
+            idb ui swipe --udid "$UDID" --duration 0.6 "$((WW/2))" "$((WH*3/5))" "$((WW/2))" "$((WH/6))" || echo "idb swipe FAILED"
             sleep 3; grep -a "scrolldisc snap" "$f" | tail -2 || true
             bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-discC.png" || true
             for i in $(seq 1 60); do grep -a -q '^DONE' "$f" 2>/dev/null && break; sleep 2; done
@@ -780,7 +780,7 @@ jobs:
               for i2 in $(seq 1 12); do
                 grep -a -q "gridswipe $1 " "$f" 2>/dev/null && return 0
                 echo "idb scroll gridswipe for $1 try$i2"
-                idb ui swipe --udid "$UDID" 426 320 426 90 || echo "idb scroll FAILED"
+                idb ui swipe --udid "$UDID" "$((WW/2))" "$((WH*4/5))" "$((WW/2))" "$((WH/4))" || echo "idb scroll FAILED"
                 sleep 3
               done
               bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-scroll-$1.png" || true
@@ -926,8 +926,8 @@ jobs:
             bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-disc2-down.png" || true
             grep -a "gridswipe snap phase=7" "$f" | tail -3 || true
             if ! grep -a -q "gridswipe scrollclose PASS" "$f" 2>/dev/null; then
-              echo "DISC2 left-margin 0.6s 50 $SY 50 $EY"
-              idb ui swipe --udid "$UDID" --duration 0.6 50 "$SY" 50 "$EY" || echo "idb vswipe FAILED"
+              echo "DISC2 left-margin 0.6s $(( (WW<WH?WW:WH)/8 )) $SY $(( (WW<WH?WW:WH)/8 )) $EY"
+              idb ui swipe --udid "$UDID" --duration 0.6 "$(( (WW<WH?WW:WH)/8 ))" "$SY" "$(( (WW<WH?WW:WH)/8 ))" "$EY" || echo "idb vswipe FAILED"
               sleep 2
               bounded 60 xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-disc2-margin.png" || true
               grep -a "gridswipe snap phase=7" "$f" | tail -3 || true
@@ -961,8 +961,8 @@ jobs:
             # 惯性）。
             for i in $(seq 1 6); do
               grep -a -q "gridswipe target8 " "$f" 2>/dev/null && break
-              echo "DISC scroll-back try$i 50 120 50 340"
-              idb ui swipe --udid "$UDID" --duration 0.6 50 120 50 340 || echo "idb vswipe FAILED"
+              echo "DISC scroll-back try$i $(( (WW<WH?WW:WH)/8 )) $((WH/3)) $(( (WW<WH?WW:WH)/8 )) $((WH*6/7))"
+              idb ui swipe --udid "$UDID" --duration 0.6 "$(( (WW<WH?WW:WH)/8 ))" "$((WH/3))" "$(( (WW<WH?WW:WH)/8 ))" "$((WH*6/7))" || echo "idb vswipe FAILED"
               sleep 2
               grep -a "gridswipe snap phase=8" "$f" | tail -1 || true
             done
@@ -1777,8 +1777,9 @@ jobs:
                           # 跨段粘贴/撤销选区（线X C2 项6）+终点段首归一/方向键入预览段（线 P）：逐项 PASS、零 FAIL、DONE fails=0
                           cat "audit-md-${scene}.txt" || true
                           P=$(grep -a -c "linex-c2 .* PASS" "audit-md-${scene}.txt" || true)
-                          echo "LINEX-C2 pass=$P"
-                          [ "$P" -ge 37 ] && ! grep -a -q "linex-c2 .* FAIL" "audit-md-${scene}.txt" && grep -a -q "DONE fails=0" "audit-md-${scene}.txt" && echo "LINEX-C2 PASS $P" || { echo "LINEX-C2 FAIL"; return 1; }
+                          N=$(grep -a -o 'DONE fails=0 passes=[0-9]*' "audit-md-${scene}.txt" | tail -1 | sed 's/.*passes=//')
+                          echo "LINEX-C2 pass=$P done-passes=$N"
+                          [ -n "$N" ] && [ "$P" = "$N" ] && [ "$P" -gt 0 ] && ! grep -a -q "linex-c2 .* FAIL" "audit-md-${scene}.txt" && echo "LINEX-C2 PASS $P/$N" || { echo "LINEX-C2 FAIL"; return 1; }
                         fi
             if [ "$scene" = "callout-parity" ]; then
               cat "audit-md-${scene}.txt" || true
@@ -1912,7 +1913,7 @@ jobs:
               # 负对照：剥适配+清备忘层底色后角区须脱离底色（扫描判红
               # 才算锁有效）；扫描仍报底色即判别失效、门禁红。
               cat "audit-md-${scene}.txt" || true
-              "$PYBIN" scripts/kb_pixel_scan.py "sim-iphone-${scene}.png" 546 232 208 212 > kb-scan-${scene}.txt
+              "$PYBIN" scripts/kb_pixel_scan.py "sim-iphone-${scene}.png" 546 232 208 212 > kb-scan-${scene}.txt || true
               cat kb-scan-${scene}.txt
               C=$(grep -a -c "CORNER-COLOR expect=(232, 208, 212) FAIL" kb-scan-${scene}.txt || true)
               echo "KB-CORNER2-EDITOR-OFF colorfail=$C"
@@ -2180,7 +2181,7 @@ jobs:
           im.save("scan-selftest-whiteband.png")
           PYEOF
           if "$PYBIN" scripts/launch_content_scan.py scan-selftest-purebg.png; then echo "SCAN-SELFTEST FAIL purebg-not-red"; exit 1; else echo "SCAN-SELFTEST PASS purebg-red"; fi
-          "$PYBIN" scripts/kb_pixel_scan.py scan-selftest-whiteband.png 546 > scan-selftest-kb.txt
+          "$PYBIN" scripts/kb_pixel_scan.py scan-selftest-whiteband.png 546 > scan-selftest-kb.txt || true
           cat scan-selftest-kb.txt
           W=$(grep -a -c "whitesegs=\[\]" scan-selftest-kb.txt || true)
           [ "$W" = "0" ] && echo "SCAN-SELFTEST PASS whiteband-detected" || { echo "SCAN-SELFTEST FAIL whiteband-missed"; exit 1; }

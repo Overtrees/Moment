@@ -152,13 +152,18 @@ extension AuditMdRunner {
             rowBottom = r.maxY
         }
         let kbTop = KbAvoidProbe.kbTop
-        // 胶囊高约 32-42（随大屏档）+ 间距 1 +
-        // 余量 8：行底须在 kbTop-49 之上（容差
-        // 取胶囊下限档），且行顶不钻页眉占位
-        // （editorTopPad 约 155）之下界 120。
+        // 避让带认产品令牌现算（胶囊高+间距+
+        // 余量，大屏档随 chromeScale 走，写死
+        // 下限档在大屏假绿）；行顶下界认产品
+        // targetTop 同式 editorTopPad+8。
+        let duo = DuoChrome.shared
+        let revealGap = duo.mdBarCapsuleH
+            + duo.kbCapsuleGap
+            + duo.caretRevealMargin
         let visible = kbTop > 0 && rowBottom > 0
-            && rowBottom <= kbTop - 41 + 2
-        let noOvershoot = rowTop >= 120
+            && rowBottom <= kbTop - revealGap + 2
+        let noOvershoot = rowTop
+            >= duo.editorTopPad + 8 - 2
         self.log("kbavoid \(tag)-visible "
             + "\(visible ? "PASS" : "FAIL")"
             + " rowBottom=\(Int(rowBottom))"
@@ -480,8 +485,13 @@ extension AuditMdRunner {
         }
         let kbTop = KbAvoidProbe.kbTop
         let gap = kbTop - rowBottom
+        let duo = DuoChrome.shared
+        let revealGap = duo.mdBarCapsuleH
+            + duo.kbCapsuleGap
+            + duo.caretRevealMargin
         let visible = kbTop > 0 && rowBottom > 0
-            && gap >= 39 && rowTop >= 120
+            && gap >= revealGap - 2
+            && rowTop >= duo.editorTopPad + 8 - 2
         self.log("kbavoidtail \(tag)-visible "
             + "\(visible ? "PASS" : "FAIL")"
             + " rowTop=\(Int(rowTop))"
@@ -533,7 +543,7 @@ extension AuditMdRunner {
     /// 真点末卡下方空白（focusHotZone →
     /// focusBelowMd 新建空段并入同游程）→
     /// 多拍采样光标矩形/段帧/偏移钳制账，断言
-    /// 终局 caretBottom≤kbTop-41 且钳制判定与
+    /// 终局 caretBottom≤kbTop−避让带令牌且钳制判定与
     /// 实际落点一致（未达标时须真抵可滚上限，
     /// 有余量未推即不一致）、落定后偏移不回缩
     /// 把光标拉回键盘下。
@@ -654,7 +664,7 @@ extension AuditMdRunner {
             // +12、游程视图底约 +14，空白点取
             // kbTop-16 必落 focusHotZone（x 取左
             // 侧避居中胶囊钮）；新建行光标底约
-            // kbTop、须真补推约 41 才达目标线
+            // kbTop、须真补推约避让带宽才达目标线
             // （滚太高新行天然可见、景测不到）。
             if let sv = EditorView.EditorUI
                 .simCurrent?
@@ -768,10 +778,14 @@ extension AuditMdRunner {
             KbCardBlankState.s1Offset = offset
             KbCardBlankState.s1Bottom = rowBottom
         }
+        let duo = DuoChrome.shared
+        let revealGap = duo.mdBarCapsuleH
+            + duo.kbCapsuleGap
+            + duo.caretRevealMargin
         if tag == "blank" || tag == "typed" {
             let visible = kbTop > 0 && rowBottom > 0
-                && rowBottom <= kbTop - 41 + 2
-                && rowTop >= 120
+                && rowBottom <= kbTop - revealGap + 2
+                && rowTop >= duo.editorTopPad + 8 - 2
             self.log("kbcardblank \(tag)-visible "
                 + "\(visible ? "PASS" : "FAIL")"
                 + " caretBottom=\(Int(rowBottom))"
@@ -808,7 +822,7 @@ extension AuditMdRunner {
             // 后被拉回，线 G 嫌疑面）。
             let stable = offset
                 >= KbCardBlankState.s1Offset - 2
-                || rowBottom <= kbTop - 39
+                || rowBottom <= kbTop - revealGap + 2
             self.log("kbcardblank blank-stable "
                 + "\(stable ? "PASS" : "FAIL")"
                 + " s1Offset=\(Int(KbCardBlankState.s1Offset))"

@@ -12,7 +12,7 @@ extension AuditMdRunner {
     /// reveal 双端核同病）：空段斜杠插入图片
     /// 占位卡（卡高增高把尾随光标段推出键盘
     /// 带）→ 落焦避让+落点复检须把光标行拉
-    /// 回 kbTop-41 之上；续打复量。真点升键
+    /// 回 kbTop−避让带令牌之上；续打复量。真点升键
     /// 盘、真斜杠链（type "/" + applySlash）。
     func planKbSlashInsert() {
         KbAvoidProbe.token = NotificationCenter
@@ -169,8 +169,12 @@ extension AuditMdRunner {
             rowBottom = r.maxY
         }
         let kbTop = KbAvoidProbe.kbTop
+        let duo = DuoChrome.shared
+        let revealGap = duo.mdBarCapsuleH
+            + duo.kbCapsuleGap
+            + duo.caretRevealMargin
         let visible = kbTop > 0 && rowBottom > 0
-            && rowBottom <= kbTop - 41 + 2
+            && rowBottom <= kbTop - revealGap + 2
         self.log("kbslashinsert \(tag)-visible "
             + "\(visible ? "PASS" : "FAIL")"
             + " rowBottom=\(Int(rowBottom))"

@@ -219,7 +219,8 @@ extension AuditMdRunner {
         stepWait(120, {
             guard let ui = self.bgcUI,
                   ui.showBgSheet else { return false }
-            return ui.bgDotFrames.count >= 8
+            return ui.bgDotFrames.count
+                >= BgSheetView.bgColors.count
                 && ui.bgDotFrames[0].width > 0
         }) { ok in
             if !ok {
@@ -317,14 +318,18 @@ extension AuditMdRunner {
                 + " bg=\(self.ed.bgColor ?? "nil")")
             self.bgFlush()
         }
-        step(1.4) {
+        stepWait(8, {
+            self.bgcPersisted() == hex
+        }) { _ in
             let p = self.bgcPersisted()
             self.log("bgcolor c\(idx) persisted"
                 + " \(p == hex ? "PASS" : "FAIL")"
                 + " stored=\(p ?? "nil")")
             self.bgFlush()
         }
-        step(1.0) {
+        stepWait(8, {
+            self.bgcRendered(hex).0
+        }) { _ in
             let (ok, rgb) = self.bgcRendered(hex)
             self.log("bgcolor c\(idx) rendered"
                 + " \(ok ? "PASS" : "FAIL") \(rgb)")
@@ -361,19 +366,24 @@ extension AuditMdRunner {
                 + " memo=\(self.ed.item.id)")
             self.bgFlush()
         }
-        for i in 0..<8 { bgcPick(i, "c\(i)") }
+        for i in BgSheetView.bgColors.indices {
+            bgcPick(i, "c\(i)")
+        }
         // 重进回读：pop 后以落盘项重建模型 push，
         // 认 init 回读值（真重进同路）。
         step(0.5) { self.bgcPop() }
         bgcRepush()
-        let hex7 = BgSheetView.bgColors[7]
+        let hex7 = BgSheetView.bgColors.last
+            ?? BgSheetView.bgColors[0]
         stepWait(8, { self.ed.bgColor == hex7 }) { ok in
             self.log("bgcolor reenter"
                 + " \(ok ? "PASS" : "FAIL")"
                 + " bg=\(self.ed.bgColor ?? "nil")")
             self.bgFlush()
         }
-        step(1.0) {
+        stepWait(8, {
+            self.bgcRendered(hex7).0
+        }) { _ in
             let (ok, rgb) = self.bgcRendered(hex7)
             self.log("bgcolor reenter-rendered"
                 + " \(ok ? "PASS" : "FAIL") \(rgb)")
@@ -471,7 +481,9 @@ extension AuditMdRunner {
                 + " bg=\(self.ed.bgColor ?? "nil")")
             self.bgFlush()
         }
-        step(1.4) {
+        stepWait(8, {
+            self.bgcPersisted() == nil
+        }) { _ in
             let p = self.bgcPersisted()
             self.log("bgcolor remove-persisted"
                 + " \(p == nil ? "PASS" : "FAIL")"

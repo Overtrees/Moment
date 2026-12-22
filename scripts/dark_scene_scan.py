@@ -6,12 +6,14 @@
 - 恐龙：头像圆内近描边色像素覆盖率在预期带，
   且深色覆盖率 < 浅色覆盖率（线宽 12 vs 22）。
 - 玻璃：标题胶囊内面与页底可分（中位亮度差
-  ≥8 或边缘环对比 ≥6），副标题近 #D8D8DE
-  像素在位。
+  ≥8 或边缘环对比 ≥6），副标题近 T.glassSubtitle
+  深色（解析令牌）像素占比在位。
 - 白图标：返回/更多钮内框亮像素占比在带内且
   最亮 5% 均值 >180；黑图标合成图负对照必红。
 - 横屏形态（--landscape）：返回钮玻璃像素在
-  顶栏左框、竖栏区（y188 起）无钮像素簇。
+  顶栏左框、竖栏区（解析 railTop 起）无钮像素簇。
+描边色认 T.iconMuted 深色解析值；geom win 缺失
+显式 FAIL（不默认写死窗宽）。
 
 用法：
   dark_scene_scan.py dark.png geom.txt [light.png]
@@ -26,6 +28,8 @@ try:
 except ImportError:
     print("FAIL pillow missing")
     sys.exit(1)
+
+import scan_tokens as tok
 
 
 def lum(px):
@@ -79,10 +83,27 @@ def median(vals):
     return s[len(s) // 2] if s else 0
 
 
+def _win_w(g):
+    if "win" not in g:
+        print("FAIL geom-win-missing (no default window width)")
+        return None
+    return int(g["win"].split("x")[0])
+
+
 def check_dark(dark_path, geom_path, light_path=None):
     img = Image.open(dark_path).convert("RGB")
     g = parse_geom(geom_path)
-    win_w = int(g["win"].split("x")[0])
+    win_w = _win_w(g)
+    if win_w is None:
+        return ["geom-win-missing"]
+    try:
+        stroke = tok.t_color("iconMuted")[1]
+        sub = tok.t_color("glassSubtitle")[1]
+    except tok.TokenParseError as e:
+        print(f"FAIL token-parse {e}")
+        return ["token-parse"]
+    print(tok.tokens_line(strokeDark=stroke,
+                          glassSubtitleDark=sub))
     scale = img.width / win_w
     fails = []
 
@@ -102,7 +123,6 @@ def check_dark(dark_path, geom_path, light_path=None):
     # 恐龙覆盖率
     ax, ay, aw, ah = rect(g["avatar"])
     cx, cy, r = S(ax + aw / 2), S(ay + ah / 2), S(aw / 2)
-    stroke = (229, 231, 235)
 
     def coverage(im, cx, cy, r):
         px = im.load()
@@ -146,10 +166,14 @@ def check_dark(dark_path, geom_path, light_path=None):
     print(f"{'PASS' if glass_ok else 'FAIL'} glass-separable sep={sep:.1f} ring={ring_diff:.1f}")
     if not glass_ok:
         fails.append("glass-separable")
-    sub = (216, 216, 222)
     sub_hits = sum(1 for v in cap_vals if dist(v, sub) < 50)
-    sub_ok = sub_hits >= 30
-    print(f"{'PASS' if sub_ok else 'FAIL'} glass-subtitle-pixels hits={sub_hits}")
+    # 占比判据（旧 hits>=30 随倍率/胶囊尺寸漂移）：
+    # 副标题字形像素须占胶囊内面 >0.03%（@3x 等价
+    # 约 23px，与旧门同量级、倍率无关）。
+    sub_frac = sub_hits / len(cap_vals) if cap_vals else 0
+    sub_ok = sub_frac >= 0.0003
+    print(f"{'PASS' if sub_ok else 'FAIL'} glass-subtitle-pixels "
+          f"hits={sub_hits} frac={sub_frac:.5f}")
     if not sub_ok:
         fails.append("glass-subtitle")
 
@@ -171,7 +195,15 @@ def check_dark(dark_path, geom_path, light_path=None):
 def check_landscape(path, geom_path):
     img = Image.open(path).convert("RGB")
     g = parse_geom(geom_path)
-    win_w = int(g["win"].split("x")[0]) if "win" in g else 874
+    win_w = _win_w(g)
+    if win_w is None:
+        return ["geom-win-missing"]
+    try:
+        rail_top = tok.duo_rail_tokens()["railTop"]
+    except tok.TokenParseError as e:
+        print(f"FAIL token-parse {e}")
+        return ["token-parse"]
+    print(tok.tokens_line(railTop=rail_top))
     scale = img.width / win_w
     fails = []
 
@@ -211,8 +243,11 @@ def check_landscape(path, geom_path):
     print(f"{'PASS' if back_ok else 'FAIL'} landscape-back-topleft ratio={back_ratio:.3f}")
     if not back_ok:
         fails.append("landscape-back")
-    # 竖栏区（右缘 60 宽、y188..280）不得有钮像素簇
-    rail_ratio = non_bg_ratio((img.width - S(60), S(188), img.width - S(4), S(280)))
+    # 竖栏区（右缘 60 宽、解析 railTop 起 92pt 高）
+    # 不得有钮像素簇
+    rail_ratio = non_bg_ratio((img.width - S(60), S(rail_top),
+                               img.width - S(4),
+                               S(rail_top + 92)))
     rail_ok = rail_ratio < 0.20
     print(f"{'PASS' if rail_ok else 'FAIL'} landscape-rail-empty ratio={rail_ratio:.3f}")
     if not rail_ok:
@@ -234,7 +269,15 @@ def selftest():
     fails = check_dark("/tmp/dark-selftest.png", "/tmp/dark-selftest.txt")
     ok = "icon-back" in fails
     print(f"{'PASS' if ok else 'FAIL'} selftest-black-icon-detected fails={fails}")
-    return [] if ok else ["selftest"]
+    # 负对照：geom win 缺失须显式红（旧默认 874 假绿面）
+    with open("/tmp/dark-selftest-nowin.txt", "w") as f:
+        f.write("geom back=16,7,46x46\n")
+    land_fails = check_landscape(
+        "/tmp/dark-selftest.png", "/tmp/dark-selftest-nowin.txt")
+    ok2 = "geom-win-missing" in land_fails
+    print(f"{'PASS' if ok2 else 'FAIL'} "
+          f"selftest-win-missing-detected fails={land_fails}")
+    return [] if ok and ok2 else ["selftest"]
 
 
 if __name__ == "__main__":

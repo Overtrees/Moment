@@ -41,8 +41,18 @@ extension AuditMdRunner {
         ctx.draw(cg, in: CGRect(
             x: 0, y: 0, width: w, height: h))
         let ptr = buf
+        // accent 认 T.linkBlue 现算（明暗档随
+        // 令牌走，写死 RGB 令牌改值即假红）。
+        var ar: CGFloat = 0, ag: CGFloat = 0
+        var ab: CGFloat = 0, aa: CGFloat = 0
+        T.linkBlueUI.resolvedColor(
+            with: UITraitCollection(
+                userInterfaceStyle:
+                    dark ? .dark : .light))
+            .getRed(&ar, green: &ag, blue: &ab,
+                    alpha: &aa)
         let accent: (CGFloat, CGFloat, CGFloat) =
-            dark ? (114, 183, 255) : (0, 91, 187)
+            (ar * 255, ag * 255, ab * 255)
         var sx: CGFloat = 0, sy: CGFloat = 0
         var n: CGFloat = 0
         for y in 0..<h {

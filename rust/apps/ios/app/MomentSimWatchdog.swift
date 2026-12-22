@@ -14,6 +14,9 @@ extension AuditMdRunner {
             // 是本线判别行（旧内联复查只看
             // didLoad、挂起流逝宽限即误响）。
             let now: CFAbsoluteTime = 10_000
+            // 宽限/期限认产品令牌现算，景侧不
+            // 复刻秒数（令牌改值步长同步）。
+            let grace = Library.watchdogGraceSeconds
             func dec(_ didLoad: Bool, _ safe: Bool,
                      _ genOK: Bool,
                      _ since: CFAbsoluteTime?)
@@ -22,7 +25,7 @@ extension AuditMdRunner {
                     didLoad: didLoad, bootIsSafe: safe,
                     genOK: genOK,
                     foregroundSince: since,
-                    now: now, grace: 2)
+                    now: now, grace: grace)
             }
             func row(_ name: String,
                      _ got: Library
@@ -34,19 +37,24 @@ extension AuditMdRunner {
                     + " got=\(got) want=\(want)")
             }
             row("loaded-drop", dec(true, false, true,
-                                   now - 10), .drop)
+                                   now - grace * 5),
+                .drop)
             row("safe-drop", dec(false, true, true,
-                                 now - 10), .drop)
+                                 now - grace * 5),
+                .drop)
             row("gen-drop", dec(false, false, false,
-                                now - 10), .drop)
+                                now - grace * 5),
+                .drop)
             row("bg-reschedule",
                 dec(false, false, true, nil),
-                .reschedule(after: 2))
+                .reschedule(after: grace))
             row("grace-reschedule",
-                dec(false, false, true, now - 1),
-                .reschedule(after: 1))
+                dec(false, false, true,
+                    now - grace / 2),
+                .reschedule(after: grace / 2))
             row("fg-fire",
-                dec(false, false, true, now - 3),
+                dec(false, false, true,
+                    now - grace - 1),
                 .fire)
             // 前台累计计时：挂起跨度剔除。
             let fg1 = Library.foregroundMs(
@@ -73,24 +81,25 @@ extension AuditMdRunner {
             self.library.watchdogSceneSuspended()
             self.log("watchdogfg armed-suspended")
         }
-        step(14) {
+        step(Library.watchdogSeconds
+            + Library.watchdogGraceSeconds) {
             let fired = self.library.watchdogFired
             self.log("watchdogfg suspended-nofire "
                 + "\(!fired ? "PASS" : "FAIL")"
                 + " fired=\(fired ? 1 : 0)")
             self.library.watchdogSceneResumed()
         }
-        step(3) {
-            // 回前台重布防满窗：3s 内不得响（宽限
-            // 与 12s 窗均未满）。
+        step(Library.watchdogGraceSeconds + 1) {
+            // 回前台重布防满窗：宽限+1 内不得响
+            // （宽限与期限窗均未满）。
             let fired = self.library.watchdogFired
             self.log("watchdogfg resumed-nofire "
                 + "\(!fired ? "PASS" : "FAIL")"
                 + " fired=\(fired ? 1 : 0)")
         }
-        step(12) {
-            // 前台真挂死：12s+2s 宽限满仍未加载
-            // 必须响。
+        step(Library.watchdogSeconds) {
+            // 前台真挂死：期限+宽限满（本步与
+            // 上步合计）仍未加载必须响。
             let fired = self.library.watchdogFired
             self.log("watchdogfg fg-hang-fire "
                 + "\(fired ? "PASS" : "FAIL")"

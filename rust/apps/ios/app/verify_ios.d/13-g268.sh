@@ -20,9 +20,17 @@ PYEOF
 hard266=$(grep -E 'wait_done "[^"]+" [0-9]+|wait_ready [^|]* [0-9]+( |\|)' "$WF266" || true)
 [ -z "$hard266" ] && ok "workflow 无硬编码等待窗（全走令牌/注册表）" \
   || bad "workflow 硬编码等待窗回潮：$(echo "$hard266" | head -2 | tr '\n' ' ')"
-sb268=$(python3 -c "import sys; print(open(sys.argv[1]).read().count('scene_budget'))" "$WF266")
-[ "$sb268" -ge 5 ] && ok "wait_done 预算认注册表 scene_budget（$sb268 处）" \
-  || bad "wait_done 未认注册表预算（scene_budget $sb268 处）"
+sb268=$(python3 - "$WF266" <<'PYEOF'
+import re, sys
+wf = open(sys.argv[1]).read()
+waits = len(re.findall(r"\bwait_done\s", wf))
+budgets = len(re.findall(r"\$\(scene_budget\s", wf))
+print(f"{waits}/{budgets}")
+PYEOF
+)
+[ "${sb268%/*}" = "${sb268#*/}" ] && [ "${sb268%/*}" -gt 0 ] \
+  && ok "wait_done 预算全认注册表 scene_budget（调用/预算恒等 $sb268）" \
+  || bad "wait_done 预算未全认注册表（调用/预算 $sb268）"
 # 腿二：实测帧通道——Sim 景文件禁 bounds 比例估算点按点；
 # workflow idb 点按禁字面数值坐标。白名单条须带 owner:deadline。
 est266=$(grep -nE 'bounds\.(width|height) \* 0\.' MomentSim*.swift || true)
@@ -31,7 +39,31 @@ if [ -n "$est266" ]; then
 else
   ok "Sim 景无 bounds 比例估算点按点"
 fi
-lit266=$(grep -E 'idb ui (tap|swipe|longpress)[^"]* [0-9]{2,} [0-9]{2,}' "$WF266" || true)
+lit266=$(python3 - "$WF266" <<'PYEOF'
+import re, sys
+bad = []
+for i, ln in enumerate(open(sys.argv[1], encoding="utf-8"), 1):
+    if not re.search(r"idb ui (tap|swipe|longpress)\b", ln):
+        continue
+    if "--help" in ln:
+        continue
+    seg = re.split(r"\|\||&&|;", ln[ln.index("idb ui"):])[0]
+    toks = seg.split()
+    j = 0
+    while j < len(toks):
+        t = toks[j]
+        if t == "--duration":
+            j += 2
+            continue
+        if t == "--udid":
+            j += 2
+            continue
+        if re.fullmatch(r"-?[0-9]+(\.[0-9]+)?", t):
+            bad.append(f"{i}:{t}")
+        j += 1
+print(" ".join(bad))
+PYEOF
+)
 [ -z "$lit266" ] && ok "workflow idb 派发无字面数值坐标（全认实测帧变量）" \
   || bad "workflow idb 字面坐标回潮：$(echo "$lit266" | head -2 | tr '\n' ' ')"
 if [ -f "$ALLOW266" ]; then
@@ -43,9 +75,17 @@ fi
 pil266=$(grep -E 'pip[0-9]* install.*pillow' "$WF266" | grep -vc '/tmp/simvenv/bin/pip' || true)
 [ "$pil266" = "0" ] && ok "pillow 安装单点（venv 步，job 间同式）" \
   || bad "pillow 安装散写回潮（非 venv 式 $pil266 处）"
-sv268=$(python3 -c "import sys; print(open(sys.argv[1]).read().count('sim-versions.txt'))" "$WF266")
-[ "$sv268" -ge 3 ] && ok "环境版本清单入 sim-versions.txt（$sv268 处）" \
-  || bad "环境版本清单缺失（$sv268 处）"
+sv268=$(python3 - "$WF266" <<'PYEOF'
+import sys
+wf = open(sys.argv[1]).read()
+writes = wf.count("tee sim-versions.txt")
+checks = wf.count("xcode_version=Xcode") + wf.count("sdk_version=27")
+print(f"{writes}/{checks}")
+PYEOF
+)
+[ "${sv268%/*}" -gt 0 ] && [ "$(( ${sv268%/*} * 2 ))" = "${sv268#*/}" ] \
+  && ok "环境版本清单入 sim-versions.txt（每 job 写清单/双版本核恒等 $sv268）" \
+  || bad "环境版本清单写/核不恒等（$sv268）"
 # 腿四：景注册表完整——workflow audit case 景名均在注册表
 # （模式景 kb-search-* 等以族登记）、预算 ≥ 派发令牌、
 # quarantine 条带 owner:deadline、surfaces 非空。
@@ -78,7 +118,7 @@ for ln in wf.splitlines():
         if m:
             for n in m.group(1).split('|'):
                 names.add(n)
-core = {'home','editor-mix','home-search-hit','home-search-empty','recycle','scroll-short','scroll-long','statusbar-flip'}
+core = {k for k, f in reg.items() if len(f) > 2 and f[2].strip() == '1'}  # core 集认注册表 core 列，不写死景名
 for n in sorted(names):
     if n in ('*',) or n.startswith('measure-'):
         continue
@@ -89,6 +129,10 @@ for n in sorted(names):
         continue
     if n not in reg and n not in core:
         bad.append(f"景 {n} 未入注册表")
+mtok = re.search(r"^  SIM_DISPATCH_BUDGET: '(\d+)'", wf, re.M)
+dispatch = int(mtok.group(1)) if mtok else None
+if dispatch is None:
+    bad.append("workflow SIM_DISPATCH_BUDGET 令牌缺失")
 for scene, f in reg.items():
     if len(f) < 7:
         bad.append(f"注册表 {scene} 列数不足")
@@ -98,8 +142,8 @@ for scene, f in reg.items():
     if not f[4].strip():
         bad.append(f"注册表 {scene} surfaces 空")
     try:
-        if int(f[3]) < 120:
-            bad.append(f"注册表 {scene} 预算 {f[3]} < 派发令牌 120")
+        if dispatch is not None and int(f[3]) < dispatch:
+            bad.append(f"注册表 {scene} 预算 {f[3]} < 派发令牌 {dispatch}")
     except ValueError:
         bad.append(f"注册表 {scene} 预算非数值 {f[3]}")
     q = f[5].strip()
@@ -181,14 +225,14 @@ need("GRIDSWIPE-5 a11y-actions", ".accessibilityActions" in ms and 'Lang.t(\n   
 langs = {}
 for f in glob.glob("../../web/lang/*.json"):
     langs[f] = json.load(open(f, encoding="utf-8"))
-need("GRIDSWIPE-6 lang-key", len(langs) == 5 and all("list.multi_select" in v for v in langs.values()))
+need("GRIDSWIPE-6 lang-key", len(langs) > 0 and all("list.multi_select" in v for v in langs.values()) and len({frozenset(v) for v in langs.values()}) == 1)  # 认语言目录集：键集恒等，不锁语种数
 # 6 景登记 + CI 门禁 + Diag 锚
 need("GRIDSWIPE-7 scene-gate", all(k in scenes for k in ['"home-grid-swipe"', '"home-grid-swipe-portrait"', '"home-list-swipe"']) and "openHomeGridSwipeScene" in sim and "gridswipe scrollclose" in sim and "GRIDSWIPE GATE PASS" in wf and "HOME grid swipe" in src.get("MomentDiagCoverage.swift", ""))
 # 7 负对照：揭示钮动作走既有单点闭包（onPin/onDelete），不新开删除/置顶路径
 build = ""
 for f in sorted(glob.glob("build-app2.d/*.sh")):
     build += open(f, encoding="utf-8", errors="ignore").read()
-need("GRIDSWIPE-8 build-register", build.count("MomentHomeGridSwipe.swift") == 273 and '-primary-file "$HERE/MomentHomeGridSwipe.swift"' in build and '"$OUT/gridswipe.o"' in build)
+need("GRIDSWIPE-8 build-register", build.count("MomentHomeGridSwipe.swift") == build.count("MomentApp.swift") > 0 and '-primary-file "$HERE/MomentHomeGridSwipe.swift"' in build and '"$OUT/gridswipe.o"' in build)
 need("GRIDSWIPE-9 action-singlepoint", "closeReveal()\n                    onPin()" in ms and "closeReveal()\n                    onDelete()" in ms and "softRemove" not in src.get("MomentHomeGridSwipe.swift", ""))
 # 10 轴向取消残留复位单点 + 定轴 L1 决策行（线 V 判别账 P1/P2）
 need("GRIDSWIPE-10 axis-reset-diag", "HOME grid swipe axis=1" in ms and "HOME grid swipe axis=2" in ms and ms.count("axisLogged = false") >= 2 and "axis2Logged = false" in ms)
@@ -361,3 +405,56 @@ PYEOF
 )
 [ -z "$FW268" ] && ok "[268] lib/workflow 无 \$var 紧跟全角标点（macOS bash 变量名并字面防回潮）" \
   || bad "[268] \$var 紧跟全角标点回潮（须 \${var}）：$FW268"
+
+# [272] 硬编棘轮锁（硬编根治 B 路）：存量硬编判据不可能
+# 一轮清零，本锁只减不增——任一类计数超基线即红，新增
+# 硬编须先相对化或同批删等量存量。基线为落码时脚本现算
+# 登记（2026-12-22）；regen 方式：跑本段看 ok 行实测数，
+# 存量真删后把基线下调到实测数（只许下调，上调须裁定）。
+# 收敛路径与期限：census 正向数值与精确计数随各组改判
+# 逐批认集合恒等/相对判据；workflow PASS 下限待景 DONE
+# 统一带 checks 总数后逐景改 P 与总数恒等（LINEX-C2 已
+# 先行认 DONE passes）；seq/bounded 字面随等待窗令牌化
+# 逐批收口。期限 2027-01-31 前复核存量并续登记或清零。
+# 负对照：任一分段临时加一处 census 正向数值即红。
+echo "[272] 硬编棘轮锁（census 正向数值/精确计数/CSS 数值/PASS 下限/seq/bounded 字面只减不增）"
+RATCHET272=$(python3 - "$WF266" "$LIB266" <<'PYEOF'
+import glob, re, sys
+segs = "\n".join(
+    open(f, encoding="utf-8", errors="ignore").read()
+    for f in sorted(glob.glob("verify_ios.d/*.sh")))
+rw = open("../../../../scripts/verify_rustweb.sh",
+          encoding="utf-8", errors="ignore").read()
+wf = open(sys.argv[1], encoding="utf-8").read()
+lib = open(sys.argv[2], encoding="utf-8").read()
+now = {
+    "census_pos": sum(
+        1 for x in re.findall(r"(?<![\w=])=([0-9]+)[FEI]?\b", segs)
+        if int(x) > 1),
+    "exact_ge3": sum(
+        1 for x in re.findall(r"(?:==|!=)\s*([0-9]+)", segs + rw)
+        if int(x) > 2),
+    "css_num": len(re.findall(
+        r"[0-9]+(?:\.[0-9]+)?(?:px|rem|em|vw|vh|cqw|%)", rw)),
+    "wf_pass_ge": len(re.findall(
+        r'\[\s*"\$[A-Za-z0-9_]+"\s+-ge\s+[0-9]+\s*\]', wf)),
+    "wf_seq": len(re.findall(r"seq 1 [0-9]+", wf)),
+    "bounded_lit": len(re.findall(r"\bbounded [0-9]+", wf + lib)),
+}
+base = {
+    "census_pos": 300,
+    "exact_ge3": 156,
+    "css_num": 391,
+    "wf_pass_ge": 63,
+    "wf_seq": 76,
+    "bounded_lit": 87,
+}
+over = [f"{k} {now[k]}>{base[k]}" for k in base if now[k] > base[k]]
+print(("OVER " + " ".join(over)) if over else
+      " ".join(f"{k}={now[k]}/{base[k]}" for k in base))
+PYEOF
+)
+case "$RATCHET272" in
+  OVER*) bad "[272] 硬编存量超基线（新增硬编须相对化或删等量存量）：$RATCHET272" ;;
+  *) ok "[272] 硬编棘轮未超基线（实测/基线 $RATCHET272）" ;;
+esac

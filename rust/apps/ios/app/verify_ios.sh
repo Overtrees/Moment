@@ -386,20 +386,24 @@ hasE() { grep -qE -- "$1" "$2"; }
 # ── 组段分段（verify_ios.d/，按组拆分、按序
 # source；与原单文件同序同文，切分账见
 # docs/reports/refactor_build_scripts_20261203.md）──
-. "verify_ios.d/01-g001-g015.sh"
-. "verify_ios.d/02-g016-g024.sh"
-. "verify_ios.d/03-g025-g038.sh"
-. "verify_ios.d/04-g039-g050.sh"
-. "verify_ios.d/05-g051-g068.sh"
-. "verify_ios.d/06-g069-g088.sh"
-. "verify_ios.d/07-g087-g120.sh"
-. "verify_ios.d/08-g134-g141.sh"
-. "verify_ios.d/09-g142-g168.sh"
-. "verify_ios.d/10-g169-g199.sh"
-. "verify_ios.d/11-g200-g217.sh"
-. "verify_ios.d/12-g265.sh"
-. "verify_ios.d/13-g268.sh"
-. "verify_ios.d/14-g269.sh"
+# 分段清单认目录派生（硬编根治 B 路）：目录集即
+# source 集（集合恒等由构造保证），编号前缀须
+# 自 01 起连续——删段/跳号即红，不锁段数绝对值。
+seg_expect=1
+seg_count=0
+for seg_file in verify_ios.d/[0-9][0-9]-*.sh; do
+  [ -f "$seg_file" ] || continue
+  seg_num=${seg_file##*/}
+  seg_num=${seg_num%%-*}
+  seg_num=$((10#$seg_num))
+  if [ "$seg_num" != "$seg_expect" ]; then
+    bad "verify_ios 分段编号不连续：期望 $seg_expect 得 $seg_file"
+  fi
+  seg_expect=$((seg_num + 1))
+  seg_count=$((seg_count + 1))
+  . "$seg_file"
+done
+[ "$seg_count" -gt 0 ] || bad "verify_ios 分段目录为空"
 
 # ── 统一收口（2026-12-07 补）：此前仅 01/09 段内有
 # 边界断点（红即 exit 1），11 段等后续段的 bad 只置

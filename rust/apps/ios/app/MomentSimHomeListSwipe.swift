@@ -180,15 +180,21 @@ extension ListView {
             var next = cur
             if let f = rowFrameStore
                 .frames[targetId()] {
-                if f.midY <= 80 {
+                // 发布带认安全区派生（顶安全区下
+                // 内缩、底安全区上内缩），不写死
+                // 单机带界。
+                let bandTop = win.safeAreaInsets.top
+                    + 20
+                let bandBottom = win.bounds.height
+                    - win.safeAreaInsets.bottom - 8
+                if f.midY <= bandTop {
                     next = clamped(
                         cur + f.midY
-                            - (80 + f.height / 2))
-                } else if f.midY
-                    >= win.bounds.height - 40 {
+                            - (bandTop + f.height / 2))
+                } else if f.midY >= bandBottom {
                     next = clamped(
                         cur + f.midY
-                            - (win.bounds.height - 40
+                            - (bandBottom
                                 - f.height / 2))
                 }
             } else {
@@ -297,14 +303,20 @@ extension ListView {
                 if !published, !nav.homeWide,
                    let f = rowFrameStore
                        .frames[targetId()] {
-                    let win = UIApplication.shared
+                    let keyWin = UIApplication.shared
                         .windows.first(where: {
                             $0.isKeyWindow
-                        })?.bounds ?? .zero
+                        })
+                    let win = keyWin?.bounds ?? .zero
+                    let bandTop = (keyWin?
+                        .safeAreaInsets.top ?? 0) + 20
+                    let bandBottom = win.height
+                        - (keyWin?.safeAreaInsets
+                            .bottom ?? 0) - 8
                     let onScreen = f.midX > 0
                         && f.midX < win.width
-                        && f.midY > 80
-                        && f.midY < win.height - 40
+                        && f.midY > bandTop
+                        && f.midY < bandBottom
                     if onScreen {
                         // 稳定判据容差式（线 CS-①，
                         // 同 gridswipe 发布稳定性

@@ -1455,7 +1455,7 @@ print("BS186 OK")
 PYEOF
 )
 if [ "$BS186OUT" = "BS186 OK" ]; then
-  ok "BS186-1/2 粗体单源普查（旁路三形态单点外零、白名单扩展 1/4 与基准段 2 钉）+ 单点出口（boldVariant 定义/消费恰一、mono 出口、工厂粗体出口 125 钉含 DiagView 10）"
+  ok "BS186-1/2 粗体单源普查（旁路三形态单点外零、白名单扩展与基准段钉）+ 单点出口（boldVariant 定义/消费恰一、mono 出口、工厂粗体出口普查钉含 DiagView 出口）"
 else
   bad "BS186 粗体单源漂移：$BS186OUT"
 fi

@@ -128,11 +128,17 @@ struct BgSheetView: View {
                            "#e8e0f0", "#f0e8d0"]
 
     // 8 列只许真横屏宽面（内宽 ≥436 容 44
-    // 色点+12 gap）；竖屏恒 4 列不重叠。
-    var bgColumns: Int {
-        ui.fullViewH < 500
-            && min(600, ui.viewW - 28) - 40 >= 436
+    // 色点+12 gap）；竖屏恒 4 列不重叠。形态
+    // 派生单点抽静态式，呈现面与景期望共读。
+    static func bgColumns(fullViewH: CGFloat,
+                          viewW: CGFloat) -> Int {
+        fullViewH < 500
+            && min(600, viewW - 28) - 40 >= 436
             ? 8 : 4
+    }
+    var bgColumns: Int {
+        Self.bgColumns(fullViewH: ui.fullViewH,
+                       viewW: ui.viewW)
     }
     var body: some View {
         // Web .bg-sheet 全度量：padding 20（底 = 20 +

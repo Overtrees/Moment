@@ -2,21 +2,27 @@
 """设置联系行上下叠量测（线 AH）：双列截图左列
 关于卡内联系行须上下叠且邮箱完整。
 
-用法：contact_stack_scan.py <png>
+用法：contact_stack_scan.py <png> [--email-w PT]
 判据（锁行为不锁代码）：
- 1. 存在双卡面跨剖面（双列在位，跨宽 ≥250pt）；
+ 1. 存在双卡面跨剖面（双列在位，跨宽 ≥ 解析
+    SubpageTier.minColumnWidth 产品双列门）；
  2. 左列左对齐文本带最后三带 = 版本/联系标签/
     邮箱，邮箱带与标签带纵向分离（上下叠）；
  3. 邮箱带左缘与标签带左缘对齐 Δ≤3pt；
- 4. 邮箱墨宽 ∈[140,185]pt（完整邮箱内在宽
-    约 160；横排合并带墨宽≈列内宽 ≥220，
-    截断形同带亦超上限）且右缘距卡右缘
-    ≥8pt。
+ 4. 邮箱完整：--email-w 传决策行 SETTINGS
+    contact emailW 实测内在宽时墨宽须与之
+    相符（容差 max(6pt, 8%)，墨宽略小于内在
+    宽）；未传时降相对判据登记（墨宽 < 列宽
+    −40，横排合并/截断带 ≈ 列内宽必越界，
+    截断终判认决策行 trunc=0）且右缘距卡
+    右缘 ≥8pt。
 负对照：单列截图（跨数 1）或横排截断形
 （标签与邮箱同带）须红。
 """
 import sys
 from PIL import Image
+
+import scan_tokens as tok
 
 
 def load(path):
@@ -33,7 +39,20 @@ def lum(px):
 
 
 def main():
-    path = sys.argv[1]
+    args = sys.argv[1:]
+    email_w = None
+    if "--email-w" in args:
+        i = args.index("--email-w")
+        email_w = float(args[i + 1])
+        del args[i:i + 2]
+    path = args[0]
+    try:
+        min_col = tok.min_column_width()
+    except tok.TokenParseError as e:
+        print(f"CONTACT-STACK FAIL token-parse {e}")
+        return 1
+    print(tok.tokens_line(minColumnWidth=min_col,
+                          emailW=email_w))
     im, W, H, S = load(path)
     px = im.load()
     corners = [lum(px[4, 4]), lum(px[W - 5, 4]),
@@ -55,7 +74,7 @@ def main():
         if run is not None and (W - run) / S >= 80:
             spans.append((run / S, W / S))
         if len(spans) >= 2 and min(
-                b - a for a, b in spans) >= 250:
+                b - a for a, b in spans) >= min_col:
             two = spans
             break
     if not two:
@@ -100,11 +119,19 @@ def main():
     margin_r = lx1 - mail[3]
     align = abs(mail[2] - lab[2])
     sep = mail[0] - lab[1]
-    ok = sep > 2 and align <= 3 \
-        and 140 <= mail_w <= 185 and margin_r >= 8
+    if email_w is not None:
+        mail_ok = abs(mail_w - email_w) <= max(
+            6.0, 0.08 * email_w)
+        mail_mode = "decision-row"
+    else:
+        mail_ok = mail_w < (lx1 - lx0) - 40
+        mail_mode = "relative-register"
+    ok = sep > 2 and align <= 3 and mail_ok \
+        and margin_r >= 8
     print(f"CONTACT-STACK {'PASS' if ok else 'FAIL'} "
           f"colW={lx1 - lx0:.1f} sep={sep:.1f} "
           f"align={align:.1f} mailW={mail_w:.1f} "
+          f"mailMode={mail_mode} "
           f"marginR={margin_r:.1f} "
           f"verTop={ver[0]:.0f} labTop={lab[0]:.0f} "
           f"mailTop={mail[0]:.0f}")

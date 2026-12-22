@@ -508,9 +508,20 @@ extension ListView {
                             userInterfaceStyle: .light))
                         .getRed(&r, green: &g, blue: &b,
                                 alpha: &a)
-                    if Int(r * 255) == 218,
-                       Int(g * 255) == 227,
-                       Int(b * 255) == 240 {
+                    // 页底识别认 T.bg 现算，不写死
+                    // RGB（令牌改值识别面同步）。
+                    var wr: CGFloat = 0
+                    var wg: CGFloat = 0
+                    var wb: CGFloat = 0
+                    var wa: CGFloat = 0
+                    T.bgUI.resolvedColor(
+                        with: UITraitCollection(
+                            userInterfaceStyle: .light))
+                        .getRed(&wr, green: &wg,
+                                blue: &wb, alpha: &wa)
+                    if Int(r * 255) == Int(wr * 255),
+                       Int(g * 255) == Int(wg * 255),
+                       Int(b * 255) == Int(wb * 255) {
                         v.backgroundColor = nil
                         // 只藏无子视图的 underlay 本体，
                         // 宿主/祖先只清底色不藏内容。

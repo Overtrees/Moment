@@ -310,8 +310,8 @@ extension ListView {
         func gap() -> Int {
             guard let f = field() else { return -999 }
             let fr = f.convert(f.bounds, to: nil)
-            let capsuleH = 52
-                * DuoChrome.shared.chromeScale
+            let capsuleH = DuoChrome.shared
+                .searchKbCapsuleH
             let bottom = fr.maxY
                 + (capsuleH - fr.height) / 2
             return Int(kbTop - bottom)
@@ -387,11 +387,18 @@ extension ListView {
                     + DuoChrome.railSpacing + btn / 2
             }
             if tag == "target1" {
-                let railOK = duo.homeForm
+                // 顶距/钮心认令牌等值（松带下界
+                // 在令牌漂移时假绿）：横屏认
+                // railTopPad、竖栏认 railTop，
+                // 钮心认中心线令牌反推。
+                let expectTop = duo.homeForm
                     == .phoneLandscapeRail
-                    ? (top >= 12
-                       && cx > duo.winSize.width - 160)
-                    : top >= 150
+                    ? duo.railTopPad
+                    : DuoChrome.railTop
+                let railOK = top == expectTop
+                    && cx == duo.winSize.width
+                        - DuoChrome
+                            .railCenterFromTrailing
                 lines.append("search-form form "
                     + (duo.homeForm != .inline
                        ? "PASS" : "FAIL")
@@ -538,7 +545,7 @@ extension ListView {
     /// 「竖屏呢」补线）：inline 原地展开形态
     /// 真点按（字段窗坐标发布靶，workflow
     /// idb HID tap，非 activateSearch 程序入
-    /// 口）→升起保持两拍→展开宽 140 量测→
+    /// 口）→升起保持两拍→展开宽令牌量测→
     /// 输入→辞焦收起→再点保持。键盘角区像
     /// 素白带扫描由 workflow 对落定截图执行
     /// （边缘列逐行，kbTop 记账供换算）。
@@ -687,9 +694,8 @@ extension ListView {
                 }
                 let w = f.convert(f.bounds,
                                   to: nil).width
-                return abs(w - 140
-                    * DuoChrome.shared.chromeScale)
-                    <= 3
+                return abs(w - DuoChrome.shared
+                    .searchFieldExpandedW) <= 3
             } extra: {
                 let w = field().map {
                     Int($0.convert($0.bounds,

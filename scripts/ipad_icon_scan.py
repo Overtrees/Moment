@@ -6,11 +6,17 @@
 （图标在位、非占位、边缘锐度与 pad 档同级）。
 
 判据（双图同法量测）：
-- 图标定位：蓝底像素簇 (B>180, B-R>80, B-G>40) 最大连通域近似
-  （行扫描聚合），bbox 宽高均在 [100,200]px（iPad 图标 68pt@2x=136）。
-- 中心色：bbox 中心 9x9 均值与母版 (35,133,244) 各通道差 <=12。
-- 锐度：bbox 内灰度梯度能量（|dx|+|dy| 均值）；prod/actool >= 0.75。
-- 占位判红：无蓝簇或 bbox 尺寸越界或中心色越界 -> FAIL。
+- 图标定位：蓝底像素簇 (B>180, B-R>80, B-G>40) 占比
+  （蓝采样点/总采样点 ≥0.01%，不认绝对计数）最大
+  连通域近似（行扫描聚合），bbox 宽高均在
+  [50,100]pt（倍率认图宽/窗宽推断，iPad 图标
+  68pt；--scale 可显式给定，合成图自测用）。
+- 中心色：同轮互差为主判据（prod/actool 中位蓝
+  各通道差 <=6）；与母版 (35,133,244) 的绝对差
+  降登记打印（玻璃合成轮间漂移使绝对阈误红基线，
+  不判红）。
+- 锐度：bbox 内梯度 p99 均值；prod/actool >= 0.75。
+- 占位判红：无蓝簇或 bbox 尺寸越界或互差越界 -> FAIL。
 负对照（--selftest）：模糊合成图锐度比须 <0.75、灰占位图须定位失败。
 """
 import sys
@@ -21,27 +27,35 @@ except ImportError:
     print("ICON-FALLBACK FAIL pillow-missing")
     sys.exit(1)
 
+import scan_tokens as tok
+
+# 母版色仅登记对照（绝对差不判红，见头注）
 MASTER = (35, 133, 244)
+# 蓝簇占比下限（采样点口径，尺寸/倍率无关）
+MIN_BLUE_FRAC = 0.0001
 
 
 def load(path):
     return Image.open(path).convert("RGB")
 
 
-def locate(img):
+def locate(img, scale):
     w, h = img.size
     px = img.load()
     pts = []
     step = 2
+    sampled = 0
     for y in range(0, h, step):
         for x in range(0, w, step):
+            sampled += 1
             r, g, b = px[x, y]
             if b > 180 and b - r > 80 and b - g > 40:
                 pts.append((x, y))
-    if len(pts) < 200:
+    if not sampled or len(pts) / sampled < MIN_BLUE_FRAC:
         return None
-    # 最密 140x140 窗定位图标簇（主屏多蓝图标，质心法会被拖偏）
-    cell = 70
+    # 最密窗定位图标簇（主屏多蓝图标，质心法会被
+    # 拖偏）；格边认 35pt 换算，不写死 px。
+    cell = max(8, int(35 * scale))
     grid = {}
     for x, y in pts:
         grid.setdefault((x // cell, y // cell), []).append((x, y))
@@ -53,15 +67,15 @@ def locate(img):
                 win += grid.get((gx + dx, gy + dy), [])
         if best is None or len(win) > len(best):
             best = win
-    if not best or len(best) < 200:
+    if not best or len(best) / sampled < MIN_BLUE_FRAC:
         return None
     xs = [p[0] for p in best]
     ys = [p[1] for p in best]
     return (min(xs), min(ys), max(xs), max(ys))
 
 
-def measure(img):
-    box = locate(img)
+def measure(img, scale):
+    box = locate(img, scale)
     if box is None:
         return None
     x0, y0, x1, y1 = box
@@ -91,9 +105,18 @@ def measure(img):
     return {"box": box, "w": w, "h": h, "center": center, "sharp": sharp}
 
 
-def verdict(prod_path, actool_path):
-    prod = measure(load(prod_path))
-    act = measure(load(actool_path))
+def verdict(prod_path, actool_path, scale=None):
+    prod_img = load(prod_path)
+    if scale is None:
+        try:
+            scale, win_pt = tok.infer_scale(prod_img.size[0])
+        except tok.TokenParseError as e:
+            print(f"ICON-FALLBACK FAIL scale-infer {e}")
+            return 1
+        print(tok.tokens_line(scale=round(scale, 3),
+                              winPt=win_pt))
+    prod = measure(prod_img, scale)
+    act = measure(load(actool_path), scale)
     if prod is None:
         print("ICON-FALLBACK FAIL prod-icon-not-located (placeholder/missing)")
         return 1
@@ -102,13 +125,15 @@ def verdict(prod_path, actool_path):
         return 1
     ok = True
     for tag, m in (("prod", prod), ("actool", act)):
-        if not (100 <= m["w"] <= 200 and 100 <= m["h"] <= 200):
-            print(f"ICON-FALLBACK FAIL {tag} bbox={m['w']}x{m['h']} out-of-band")
+        w_pt, h_pt = m["w"] / scale, m["h"] / scale
+        if not (50 <= w_pt <= 100 and 50 <= h_pt <= 100):
+            print(f"ICON-FALLBACK FAIL {tag} "
+                  f"bboxPt={w_pt:.1f}x{h_pt:.1f} out-of-band")
             ok = False
+        # 母版绝对差降登记（不判红，互差为主判据）
         d = max(abs(m["center"][i] - MASTER[i]) for i in range(3))
-        if d > 16:
-            print(f"ICON-FALLBACK FAIL {tag} center={m['center']} delta={d}")
-            ok = False
+        print(f"ICON-FALLBACK register {tag} center={m['center']} "
+              f"masterDelta={d} bboxPt={w_pt:.1f}x{h_pt:.1f}")
     # 同轮互差：回落渲染须与 pad 档同轮渲染逐值接近
     # （玻璃合成轮间漂移 ±13 实证，绝对阈单独判会误红基线）
     mutual = max(abs(prod["center"][i] - act["center"][i]) for i in range(3))
@@ -140,9 +165,10 @@ def selftest():
     base.filter(ImageFilter.GaussianBlur(6)).save("/tmp/icon-selftest-blur.png")
     gray = Image.new("RGB", (400, 400), (200, 200, 200))
     gray.save("/tmp/icon-selftest-gray.png")
-    rc1 = verdict("/tmp/icon-selftest-blur.png", "/tmp/icon-selftest-sharp.png")
-    rc2 = verdict("/tmp/icon-selftest-gray.png", "/tmp/icon-selftest-sharp.png")
-    rc3 = verdict("/tmp/icon-selftest-sharp.png", "/tmp/icon-selftest-sharp.png")
+    # 合成图图标 136px 按 @2x 构造（68pt），显式给倍率
+    rc1 = verdict("/tmp/icon-selftest-blur.png", "/tmp/icon-selftest-sharp.png", scale=2)
+    rc2 = verdict("/tmp/icon-selftest-gray.png", "/tmp/icon-selftest-sharp.png", scale=2)
+    rc3 = verdict("/tmp/icon-selftest-sharp.png", "/tmp/icon-selftest-sharp.png", scale=2)
     if rc1 == 1 and rc2 == 1 and rc3 == 0:
         print("ICON-FALLBACK SELFTEST PASS blur-red gray-red sharp-green")
         return 0
@@ -151,9 +177,16 @@ def selftest():
 
 
 if __name__ == "__main__":
-    if len(sys.argv) == 2 and sys.argv[1] == "--selftest":
+    args = sys.argv[1:]
+    scale_arg = None
+    if "--scale" in args:
+        i = args.index("--scale")
+        scale_arg = float(args[i + 1])
+        del args[i:i + 2]
+    if len(args) == 1 and args[0] == "--selftest":
         sys.exit(selftest())
-    if len(sys.argv) == 3:
-        sys.exit(verdict(sys.argv[1], sys.argv[2]))
-    print("usage: ipad_icon_scan.py <prod.png> <actool.png> | --selftest")
+    if len(args) == 2:
+        sys.exit(verdict(args[0], args[1], scale=scale_arg))
+    print("usage: ipad_icon_scan.py <prod.png> <actool.png> "
+          "[--scale N] | --selftest")
     sys.exit(2)

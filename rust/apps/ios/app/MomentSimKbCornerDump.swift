@@ -164,7 +164,20 @@ extension ListView {
                     + " adjB="
                     + "\(Int(sv.adjustedContentInset.bottom))")
             }
-            let kbTop = 546.0
+            // 键盘顶认 keyboardLayoutGuide 实测
+            // 帧（写死单机值换机型角区点错位）；
+            // 引导缺失显式 FAIL、点位移出屏外
+            // 不发假账。
+            let kbGuide = cv?.keyboardLayoutGuide
+                .layoutFrame
+            let kbTopOpt: CGFloat? =
+                (kbGuide?.height ?? 0) > 0
+                ? kbGuide?.minY : nil
+            if kbTopOpt == nil {
+                lines.append(
+                    "CORNER-PT FAIL kbtop-missing")
+            }
+            let kbTop = kbTopOpt ?? -100
             let pt = CGPoint(x: 2, y: kbTop + 6)
             func walkLayer(
                 _ l: CALayer, _ path: String) {

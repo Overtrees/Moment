@@ -319,9 +319,9 @@ struct HomeFloatingHeader: View {
                 searchFocus: searchFocus,
                 fieldID: .inline,
                 fieldWidth: (searchFocus.wrappedValue != nil)
-                    ? 140 * duo.chromeScale : 0)
+                    ? duo.searchFieldExpandedW : 0)
                 .padding(.horizontal, 14)
-                .frame(height: 66 * duo.chromeScale)
+                .frame(height: duo.homeSearchCapsuleH)
                 .glassControl(radius: Radius.pill)
                 .opacity((searchFocus.wrappedValue != nil)
                          ? 1 : 0)
@@ -351,7 +351,7 @@ struct HomeFloatingHeader: View {
                 }
                 .foregroundStyle(T.glassSubtitle)
                 .padding(.horizontal, 18)
-                .frame(height: 66 * duo.chromeScale)
+                .frame(height: duo.homeSearchCapsuleH)
                 .glassControl(radius: Radius.pill)
             }
             .buttonStyle(CardPressStyle())
@@ -685,7 +685,7 @@ struct HomeSearchKeyboardCapsule: View {
                 .padding(.horizontal, 16)
                 .frame(maxWidth: 560)
                 .frame(height: (searchFocus.wrappedValue != nil)
-                       ? 52 * duo.chromeScale : 0)
+                       ? duo.searchKbCapsuleH : 0)
                 .glassControl(radius: Radius.pill)
                 .padding(.horizontal, 16)
                 // 贴键盘间距 1：kb.bottom 为键盘帧高

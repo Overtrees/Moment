@@ -213,6 +213,32 @@ final class DuoChrome: ObservableObject {
         32 * chromeScale
     }
 
+    /// 搜索贴键盘胶囊高单源（HomeSearchKey-
+    /// boardCapsule 呈现面与景量测共读，禁景
+    /// 侧再写死 52）。
+    var searchKbCapsuleH: CGFloat {
+        52 * chromeScale
+    }
+
+    /// 搜索 inline 展开字段宽单源（呈现面
+    /// 0↔本值与景量测共读，禁景侧写死 140）。
+    var searchFieldExpandedW: CGFloat {
+        140 * chromeScale
+    }
+
+    /// 首页搜索胶囊高单源（inline 展开面与
+    /// 触发钮同高，呈现面共读）。
+    var homeSearchCapsuleH: CGFloat {
+        66 * chromeScale
+    }
+
+    /// 编辑页标题胶囊基高单源（默认档帧高，
+    /// 字号增量由呈现面另加；景几何发布共读
+    /// 基高，禁景侧写死 66）。
+    var editorTitleCapsuleBaseH: CGFloat {
+        66 * chromeScale
+    }
+
     /// 贴键盘胶囊底距键盘顶的间距单源：呈现面
     /// （Menus mdBarLayer 底距）与滚动跟随目标
     /// （ViewContent targetBottom）同消费，禁再

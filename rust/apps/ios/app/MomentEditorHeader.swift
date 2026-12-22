@@ -846,7 +846,7 @@ private var capsuleHeight: CGFloat {
             .lineHeight
         delta += m - m0
     }
-    return 66 * duo.chromeScale + max(0, delta)
+    return duo.editorTitleCapsuleBaseH + max(0, delta)
 }
 
 private var capsuleWidth: CGFloat {

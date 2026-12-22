@@ -12,13 +12,32 @@ import PDFKit
 
 extension ListView {
 
+    /// 条件等待单点（睡后断言根治）：0.25s
+    /// 轮询谓词、超时仍执行 body 由断言照记
+    /// 实际值判红，不固定睡猜落定。
+    func svWait(_ timeout: Double,
+                _ cond: @escaping () -> Bool,
+                _ body: @escaping (Bool) -> Void) {
+        var left = max(1, Int(timeout / 0.25))
+        func tick() {
+            if cond() { body(true); return }
+            left -= 1
+            if left <= 0 { body(false); return }
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 0.25) { tick() }
+        }
+        tick()
+    }
+
     // README 编辑景（线 BN）：打开种子篇进编辑页。
     // Duo 展开态首推可能被形态重建吞掉（在席登记
     // 在、画面不在），认编辑承载真入窗才算打开，
-    // 未入窗重推；首推延后等形态落定。
+    // 未入窗重推；首推等加载+形态落定信号。
     func openReadmeStudioScene(id: String) {
-        DispatchQueue.main.asyncAfter(
-            deadline: .now() + 5) {
+        svWait(20, {
+            self.library.didLoad
+                && DuoChrome.shared.winSize.width > 0
+        }) { _ in
             self.readmeStudioAttempt(id: id, tries: 6)
         }
     }
@@ -233,8 +252,10 @@ extension ListView {
         nav.editorHost.pushEditor(ed, kind: "open") {
             item in openLinkedMemo(item)
         }
-        DispatchQueue.main.asyncAfter(
-            deadline: .now() + 2) {
+        svWait(15, {
+            EditorSeatRegistry.shared.currentMemoId
+                == "sim-selfverify-dark"
+        }) { _ in
             ed.slashQuery = ""
             ed.slashSel = 0
             ed.slashBrowse = true
@@ -317,7 +338,9 @@ extension ListView {
                     "geom capsule="
                     + "\(Int(ff.minX - 20)),"
                     + "\(Int(af.maxY + 6)),"
-                    + "\(Int(ff.width + 40))x66")
+                    + "\(Int(ff.width + 40))x"
+                    + "\(Int(DuoChrome.shared
+                        .editorTitleCapsuleBaseH))")
             } else {
                 chk("title-field", false)
             }
@@ -344,14 +367,20 @@ extension ListView {
                     with: bgv.traitCollection)
                     .getRed(&r, green: &g,
                             blue: &b, alpha: &a)
-                let er = 201.0 / 255 * 0.55
-                let eg = 214.0 / 255 * 0.55
-                let eb = 192.0 / 255 * 0.55
+                // 期望认 memoBgUI 产品单点现算
+                // （压暗比只在产品一处，景侧不
+                // 复刻 0.55 与原色分量）。
+                var er: CGFloat = 0, eg: CGFloat = 0
+                var eb: CGFloat = 0, ea: CGFloat = 0
+                T.memoBgUI(ed.bgColor).resolvedColor(
+                    with: bgv.traitCollection)
+                    .getRed(&er, green: &eg, blue: &eb,
+                            alpha: &ea)
                 chk("bg-surface",
                     a > 0.95
-                    && abs(Double(r) - er) < 0.02
-                    && abs(Double(g) - eg) < 0.02
-                    && abs(Double(b) - eb) < 0.02,
+                    && abs(r - er) < 0.02
+                    && abs(g - eg) < 0.02
+                    && abs(b - eb) < 0.02,
                     "rgb=\(Int(r * 255)),"
                     + "\(Int(g * 255)),"
                     + "\(Int(b * 255))")
@@ -367,19 +396,27 @@ extension ListView {
             chk("glass-branch",
                 branch.contains("GLASS branch="),
                 branch)
-            // 鼠尾草深档 = #C9D6C0 × 0.55
-            // （memoBgUI 压暗单点同值）。
-            lines.append("geom bg=110,117,105")
+            // 深档底色认 memoBgUI 现算发布，
+            // 像素扫描认此行不认写死分量。
+            var gr: CGFloat = 0, gg: CGFloat = 0
+            var gb: CGFloat = 0, ga: CGFloat = 0
+            T.memoBgUI(ed.bgColor).resolvedColor(
+                with: UITraitCollection(
+                    userInterfaceStyle: .dark))
+                .getRed(&gr, green: &gg, blue: &gb,
+                        alpha: &ga)
+            lines.append(
+                "geom bg=\(Int(gr * 255)),"
+                + "\(Int(gg * 255)),"
+                + "\(Int(gb * 255))")
             lines.append("DONE selfverify-dark")
             svWrite("selfverify-dark", lines)
             DiagLog.shared.log(.info,
                 "SIM selfverify-dark geom ready")
             }
         }
-        DispatchQueue.main.asyncAfter(
-            deadline: .now() + 3) {
-            publish(24)
-        }
+        // publish 自带锚点轮询落定，不预睡。
+        publish(48)
     }
 
     // 头像真长按景：发布锚点窗坐标靶，workflow
@@ -523,8 +560,10 @@ extension ListView {
         nav.editorHost.pushEditor(ed, kind: "open") {
             item in openLinkedMemo(item)
         }
-        DispatchQueue.main.asyncAfter(
-            deadline: .now() + 2) { [self] in
+        svWait(15, {
+            EditorSeatRegistry.shared.currentMemoId
+                == "sim-selfverify-landscape"
+        }) { [self] _ in
             guard let ws = UIApplication.shared
                 .connectedScenes.compactMap({
                     $0 as? UIWindowScene
@@ -532,8 +571,15 @@ extension ListView {
             ws.requestGeometryUpdate(
                 .iOS(interfaceOrientations:
                         .landscapeRight)) { _ in }
-            DispatchQueue.main.asyncAfter(
-                deadline: .now() + 3) { [self] in
+            // 旋转落定认形态+返回钮帧在位，
+            // 不睡固定时后断言。
+            svWait(15, {
+                DuoChrome.shared.homeForm
+                    == .phoneLandscapeRail
+                    && (EditorView.EditorUI
+                        .simCurrent?.backBtnFrame?
+                        .width ?? 0) > 0
+            }) { [self] _ in
                 let duo = DuoChrome.shared
                 var lines: [String] = []
                 let form = duo.homeForm.rawValue
@@ -600,8 +646,14 @@ extension ListView {
         nav.editorHost.pushEditor(ed, kind: "open") {
             item in openLinkedMemo(item)
         }
-        DispatchQueue.main.asyncAfter(
-            deadline: .now() + 4) { [self] in
+        svWait(15, {
+            DuoChrome.shared.homeForm == .duoRail
+                && (EditorView.EditorUI.simCurrent?
+                    .backBtnFrame?.width ?? 0) > 0
+                && (EditorView.EditorUI.simCurrent?
+                    .moreBtnFrame?.width ?? 0) > 0
+                && self.svFindAnchor() != nil
+        }) { [self] _ in
             let duo = DuoChrome.shared
             var lines: [String] = []
             let form = duo.homeForm.rawValue
@@ -845,8 +897,20 @@ extension ListView {
                 next()
             }
         }
-        DispatchQueue.main.asyncAfter(
-            deadline: .now() + 2) {
+        // 基线认库快照连续两轮稳定（init 落盘
+        // 落定信号），不睡固定时。
+        var lastSnap = ""
+        var snapStable = 0
+        svWait(15, {
+            let s = libSnap()
+            if s == lastSnap {
+                snapStable += 1
+            } else {
+                snapStable = 0
+                lastSnap = s
+            }
+            return snapStable >= 2
+        }) { _ in
             lib0 = libSnap()
             baseCreate = svDiagCount(
                 "PDF make create failed:")

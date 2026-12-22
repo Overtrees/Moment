@@ -611,9 +611,8 @@ extension ListView {
     // 键盘圆角外观切换景（fix_ios_kb_paint_
     // appearance）：深色升键盘→切浅色→量键盘
     // 容器涂色须跟随浅色备忘底→切回深色同量。
-    // 备忘底 #C9D6C0：浅 (201,214,192)、深
-    // ×0.55 (111,118,106)，容差 28（条带采样
-    // 平均含边缘像素）。before 形态即用户照片
+    // underlay 期望认 T.bg 明暗档现算。
+    // before 形态即用户照片
     // 深色残留条，after 同景截图归 workflow。
     func openKbPaintAppearanceScene() {
         let win = UIApplication.shared.windows.first(
@@ -671,7 +670,19 @@ extension ListView {
                      Int(b * 255)))
         }
         func check(_ label: String,
-                   _ want: (Int, Int, Int)) {
+                   _ style: UIUserInterfaceStyle) {
+            // 期望认 T.bg 现算（明暗档随令牌，
+            // 写死 RGB 令牌改值即假红/假绿）。
+            var wr: CGFloat = 0, wg: CGFloat = 0
+            var wb: CGFloat = 0, wa: CGFloat = 0
+            T.bgUI.resolvedColor(
+                with: UITraitCollection(
+                    userInterfaceStyle: style))
+                .getRed(&wr, green: &wg, blue: &wb,
+                        alpha: &wa)
+            let want = (Int(wr * 255),
+                        Int(wg * 255),
+                        Int(wb * 255))
             let st = underlayState()
             let ok = st.present
                 && st.rgb.map {
@@ -686,17 +697,17 @@ extension ListView {
         }
         DispatchQueue.main.asyncAfter(
             deadline: .now() + 4.5) {
-            check("dark-initial", (0, 0, 0))
+            check("dark-initial", .dark)
             win?.overrideUserInterfaceStyle = .light
         }
         DispatchQueue.main.asyncAfter(
             deadline: .now() + 7) {
-            check("dark-to-light", (218, 227, 240))
+            check("dark-to-light", .light)
             win?.overrideUserInterfaceStyle = .dark
         }
         DispatchQueue.main.asyncAfter(
             deadline: .now() + 9.5) {
-            check("light-to-dark", (0, 0, 0))
+            check("light-to-dark", .dark)
             lines.append("DONE")
             let dir = FileManager.default.urls(
                 for: .documentDirectory,

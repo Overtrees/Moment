@@ -1,4 +1,6 @@
 // CW 宽屏异常量测：1920/1024 首页卡位、备份双栏、铬面右操作轴。
+// 就绪认锚不认固定睡：selector 在位 + 目标几何连续
+// 两帧不变（waitStable），超时显式抛错。
 import { chromium } from 'playwright-core';
 import { exe, launchOpts } from '../tests/lib/launch.mjs';
 
@@ -11,12 +13,49 @@ if (px && !base.includes('localhost')) {
 }
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'], ...proxyOpt });
 
+// 几何稳定锚：selector 命中且其 rect 签名连续两帧
+// 不变才放行（动画/布局落定判据）；超时抛错不静默量测。
+async function waitStable(page, selector, timeout = 15000) {
+  await page.waitForSelector(selector, { timeout });
+  await page.waitForFunction((sel) => {
+    const el = document.querySelector(sel);
+    if (!el) return false;
+    const r = el.getBoundingClientRect();
+    const sig = [r.left, r.top, r.width, r.height]
+      .map((v) => Math.round(v * 10)).join(',');
+    if (window.__cwStableSig === sig) {
+      window.__cwStableSig = undefined;
+      return true;
+    }
+    window.__cwStableSig = sig;
+    return false;
+  }, selector, { timeout, polling: 'raf' });
+}
+
+// 文本行就绪锚：含指定文本的行在位且几何稳定。
+async function waitRowStable(page, text, timeout = 15000) {
+  await page.waitForFunction((t) => {
+    const el = [...document.querySelectorAll('.set-row, .backup-row')]
+      .find((e) => e.textContent.includes(t));
+    if (!el) return false;
+    const r = el.getBoundingClientRect();
+    const sig = [r.left, r.top, r.width, r.height]
+      .map((v) => Math.round(v * 10)).join(',');
+    if (window.__cwRowSig === sig) {
+      window.__cwRowSig = undefined;
+      return true;
+    }
+    window.__cwRowSig = sig;
+    return false;
+  }, text, { timeout, polling: 'raf' });
+}
+
 async function measure(w, h, label) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, colorScheme: 'light' });
   const page = await ctx.newPage();
   await page.goto(base, { waitUntil: 'load' });
   await page.waitForSelector('.list-item', { timeout: 30000 });
-  await page.waitForTimeout(1500);
+  await waitStable(page, '.container');
   const home = await page.evaluate(() => {
     const c = document.querySelector('.container');
     const cs = getComputedStyle(c);
@@ -48,13 +87,13 @@ async function measure(w, h, label) {
 
   // 设置 -> 备份
   await page.click('h1.page-title');
-  await page.waitForSelector('.page-content', { timeout: 15000 });
-  await page.waitForTimeout(600);
+  await waitStable(page, '.page-content');
+  await waitRowStable(page, '备份');
   await page.evaluate(() => {
     const t = [...document.querySelectorAll('.set-row, .backup-row')].find((el) => el.textContent.includes('备份'));
     if (t) t.click();
   });
-  await page.waitForTimeout(900);
+  await waitStable(page, '.backup-groups');
   const backup = await page.evaluate(() => {
     const g = document.querySelector('.backup-groups');
     if (!g) return { found: false, body: document.body.textContent.slice(0, 120) };
@@ -73,12 +112,12 @@ async function measure(w, h, label) {
 
   // 返回设置 -> 回收页
   await page.click('.editor-fab.left').catch(() => {});
-  await page.waitForTimeout(700);
+  await waitRowStable(page, '回收页');
   await page.evaluate(() => {
     const t = [...document.querySelectorAll('.set-row')].find((el) => el.textContent.includes('回收页'));
     if (t) t.click();
   });
-  await page.waitForTimeout(900);
+  await waitStable(page, '.recycle-page');
   const recycle = await page.evaluate(() => {
     // 轴线量测：克隆右槽钮探针元素读落位（种子回收为空时编辑钮不渲染）
     const rp = document.querySelector('.recycle-page');

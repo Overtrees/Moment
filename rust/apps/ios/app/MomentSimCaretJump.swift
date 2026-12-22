@@ -806,16 +806,22 @@ extension AuditMdRunner {
         }
         step(1.2) {
             let ui = EditorView.EditorUI.simCurrent
-            let cols = ui.map {
-                "\($0.bgSheetColumns)"
-            } ?? "?"
+            let cols = ui?.bgSheetColumns ?? -1
+            // 期望认形态派生单点现算（横屏宽面
+            // 8 列/余 4 列），不写死竖屏值。
+            let expectCols = ui.map {
+                BgSheetView.bgColumns(
+                    fullViewH: $0.fullViewH,
+                    viewW: $0.viewW)
+            } ?? -2
             let h = Double(ui?.bgSheetH ?? 0)
             self.log("bgpop kb-dismissed"
                 + " \(BgPopupProbe.kbTop == 0 ? "PASS" : "FAIL")"
                 + " kbTop=\(Int(BgPopupProbe.kbTop))")
             self.log("bgpop columns4"
-                + " \(cols == "4" ? "PASS" : "FAIL")"
-                + " cols=\(cols)")
+                + " \(cols == expectCols ? "PASS" : "FAIL")"
+                + " cols=\(cols)"
+                + " expect=\(expectCols)")
             // 高度锁比例：色板 sheet 为内容贴合的
             // 半屏面，高须为正且小于窗高六成
             // （旧 460 为单机贴合值，线 BU 改比例）。

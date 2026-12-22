@@ -226,7 +226,7 @@ extension ListView {
     /// 景1 真键盘四角：普通段落焦升键盘（教程
     /// sheet 由 workflow 预置 defaults 消），
     /// 量测键盘帧+祖先链逐层底色+窗口清单写回，
-    /// 截图供四角像素采样 vs 页底 (218,227,240)。
+    /// 截图供四角像素采样 vs 页底 T.bg。
     /// 景2/3 公式浅/深：预览态块公式+行内公式，
     /// 深景落定后切 override 深色，轮询 peek
     /// 明暗键 ready 时序+成图亮度写回。
@@ -362,7 +362,7 @@ extension AuditMdRunner {
                 if let pos = tv.position(from: tv.beginningOfDocument, offset: base + off) {
                     tv.selectedTextRange = tv.textRange(from: pos, to: pos)
                     let cr = tv.caretRect(for: pos)  // 实测帧（线 AB）
-                    self.log("existingmix \(bid) caret x=\(self.fmt(cr.minX)) y=\(self.fmt(cr.minY)) h=\(self.fmt(cr.height)) gapH=4.0") }
+                    self.log("existingmix \(bid) caret x=\(self.fmt(cr.minX)) y=\(self.fmt(cr.minY)) h=\(self.fmt(cr.height)) gapH=\(self.fmt(InlineAtomFace.gapH))") }
                 self.snap("existingmix-\(bid)", "caret")
                 self.type("/", into: b) }
             stepWait(10, { self.ed.slashBlockId == bid }) { ok in

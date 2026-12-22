@@ -431,7 +431,7 @@ fi
 # 恰2（自有遍产出 + 主链接行）+ primary 在位。沿革：feat_text_size 新增 MomentTextSize全族收敛 199，
 # 账见 release_0.9.123.md §二。测 200 据实改判，账见 release_0.9.123.md §二。
 if census @f "$SH" '"$OUT/weather.o"' =2; then
-  ok "GS93-2 天气文件构建接线（69 遍 + weather.o ×2 + primary 在位）"
+  ok "GS93-2 天气文件构建接线（weather.o 产出与链接双登记）"
 else
   bad "GS93-2 构建接线漂移（Weather=$(grep -c 'MomentWeather.swift' "$SH") o=$(grep -c '"$OUT/weather.o"' "$SH")）"
 fi

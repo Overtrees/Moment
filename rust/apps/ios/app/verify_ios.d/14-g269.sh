@@ -68,16 +68,20 @@ PYEOF
   || bad "BP-4 单篇漏斗缺项：$ord269b"
 # 腿五：文案五语齐备（单源 lang 包，D9 深检另锁对齐）。
 keys269=$(python3 - <<'PYEOF'
-import json
+import glob, json, os
 need = ["export.exporting", "export.done_pdf", "export.failed"]
 bad = []
-for lang in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
-    d = json.load(open(f"../../../../rust/apps/web/lang/{lang}.json"))
+packs = sorted(glob.glob("../../../../rust/apps/web/lang/*.json"))
+if not packs:
+    bad.append("lang-dir-empty")
+for p in packs:
+    lang = os.path.basename(p)[:-5]
+    d = json.load(open(p))
     bad += [f"{lang}:{k}" for k in need if not d.get(k)]
 print(",".join(bad))
 PYEOF
 )
-[ -z "$keys269" ] && ok "BP-5 导出进度文案五语齐备" \
+[ -z "$keys269" ] && ok "BP-5 导出进度文案语言目录集齐备" \
   || bad "BP-5 文案缺键：$keys269"
 # 腿六：多选分享呈现退场后（线 CG）——生成完成不
 # 得直置 shareItem（面板退场动画中呈现被系统吞、

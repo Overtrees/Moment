@@ -151,22 +151,38 @@ def scan_ios_sim_boot(text):
     # 并发分组锁（2026-12-15）：group 须含 event_name 与
     # inputs.targets/audit，push 与 dispatch、不同拆分组合
     # 不得同组互取消/串行（audit queued 72 分钟前科）。
+    # 不变量（非精确计数）：分组行 >=1 且每行都带三键。
     grp = [ln for ln in text.splitlines()
            if ln.strip().startswith("group: ios-simulator-")]
-    if len(grp) != 1 or "github.event_name" not in grp[0] \
-            or "inputs.targets" not in grp[0] \
-            or "inputs.audit" not in grp[0]:
+    if not grp or any(
+            "github.event_name" not in ln
+            or "inputs.targets" not in ln
+            or "inputs.audit" not in ln for ln in grp):
         bad.append("concurrency 分组未按 event+targets+audit 拆")
-    if both.count("launch_app()") != 1:
-        bad.append("launch_app 定义缺失/重复")
+    # launch_app 单源不变量：定义在 lib（>=1，关键项
+    # 在位）、workflow 内零定义（防双源覆盖），不锁
+    # 精确定义计数。
+    if lib.count("launch_app()") < 1:
+        bad.append("launch_app 定义缺失（lib 单源）")
+    if "launch_app()" in text:
+        bad.append("launch_app workflow 内重复定义（须 lib 单源）")
     # 行为锁（2026-12-16 改判）：audit 景循环新增
     # launch_app 调用点后写死 ==2 误杀；不变量是
     # 「一切 launch 经 launch_app 单源」——直调
-    # simctl launch 只许在定义内两行（bounded 60
-    # 首试+重试），调用点 >=2（audit/core 两分支）。
+    # simctl launch 只许在 lib 定义体内（首试+重试
+    # 两关键项在位、体内 >=2），定义体外零直调，
+    # 调用点 >=2（audit/core 两分支）。
     if text.count('launch_app "$UDID"') < 2:
         bad.append("audit/core 分支未走 launch_app")
-    if both.count("xcrun simctl launch") != 2:
+    body_m = re.search(r"launch_app\(\) \{.*?\n\}",
+                       lib, re.S)
+    body = body_m.group(0) if body_m else ""
+    outside = (text + "\n" + lib.replace(body, "", 1)) \
+        if body else both
+    if body.count("xcrun simctl launch") < 2 \
+            or "launch retry" not in body:
+        bad.append("launch_app 首试+重试关键项缺失")
+    if "xcrun simctl launch" in outside:
         bad.append("simctl launch 直调回潮（须 launch_app 单源）")
     if "bounded 30 xcrun simctl launch" in both:
         bad.append("launch 30s alarm 直调回潮（须 launch_app）")

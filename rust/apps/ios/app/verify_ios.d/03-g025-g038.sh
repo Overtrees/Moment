@@ -1046,7 +1046,7 @@ fi
 # 贴键盘上方间距 1（bottom padding 焦点派生）、宽 maxWidth 560、挂点 safeAreaInset(.bottom)；
 # 常驻层命中与焦点同源；置焦字面全仓恰一处（具名入口内，见 F30-11）——任何第二
 if census @e CAP30 "$CAP30" 'struct HomeSearchKeyboardCapsule: View' PF 'if duo.searchUsesKeyboardCapsule' PF \
-   '? 52 * duo.chromeScale : 0' PF '.frame(maxWidth: 560)' PF \
+   '? duo.searchKbCapsuleH : 0' PF '.frame(maxWidth: 560)' PF \
    'kb.bottom = f.height' PF 'geo.safeAreaInsets.bottom' PF \
    'UIScreen.main.bounds' =0F 'keyboardWillChangeFrameNotification' PF \
    '.allowsHitTesting((searchFocus.wrappedValue != nil))' PF @f "$HOMEALL" 'searchFocused = true' =1F \
@@ -1474,7 +1474,7 @@ fi
 if census @f MomentDuoRail.swift 'enum HomeForm' PF 'case inline, phoneLandscapeRail, duoRail' PF \
    'winSize.height <= 560' =1F 'HOME form=' PF 'searchMode=' PF \
    @f "$HHDR" 'height <= 560' =0F 'duo.homeForm != .inline' PF \
-   '? 140 * duo.chromeScale : 0' PF 'if duo.searchUsesKeyboardCapsule' PF \
+   '? duo.searchFieldExpandedW : 0' PF 'if duo.searchUsesKeyboardCapsule' PF \
    @f "$HOMEALL" 'height <= 560' =1F; then
   ok "F30-26 形态分流单点（判定/双模式/Diag 决策/消费方零散布谓词）"
 else
@@ -1906,8 +1906,9 @@ for p in sorted(sf.LANG_DIR.glob("*.json")):
     for k in sorted(pk):
         if k.startswith("intent.phrase."):
             parts.append(f"{p.name}:{k}={pk[k]}")
-parts += [f"alt={n}" for n in sf.ALT_NAMES]
-parts.append(f"bundle={sf.BUNDLE_ID}")
+_bundle, _alt = sf.parse_identity()
+parts += [f"alt={n}" for n in _alt]
+parts.append(f"bundle={_bundle}")
 neg = hashlib.sha256("\n".join(parts).encode()).hexdigest()
 assert neg != fp, "指纹负对照失效：改短语指纹未变"
 print("ssu assets contract OK")

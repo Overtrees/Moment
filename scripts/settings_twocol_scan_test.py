@@ -6,8 +6,11 @@ A 负对照：右竖栏钮在卡跨外、钮缘墨迹贴钮缘——旧搜索上
   rx0+420 误认钮缘为卡右缘会 TRUNC 假红，新口径须 PASS。
 B 正对照：右卡墨迹真贴卡右缘（margin 3pt）——须 TRUNC-FAIL。
 C 单列对照：expect=1 须 PASS。
+D 产品门对照：双卡各 220pt（解析 minColumnWidth
+  与旧硬编 250 之间）——产品已双列，须 PASS
+  （旧跨宽门假红面）。
 任一例不符退出 1。合成图几何按脚本剖面口径构造
-（951pt @2x，卡跨 ≥250pt、行墨迹在卡跨内）。
+（951pt @2x、行墨迹在卡跨内）。
 """
 import subprocess
 import sys
@@ -78,10 +81,18 @@ def main():
     ok = rc == 0 and "cols=1" in out
     print(f"C single-column: {'PASS' if ok else 'FAIL'} rc={rc} {out}")
     fails += 0 if ok else 1
+    # D：双卡各 220pt（24..244 / 272..492），墨迹 margin 19
+    im, d = base()
+    card(d, 24, 244, 225)
+    card(d, 272, 492, 473)
+    rc, out = run(im, 2)
+    ok = rc == 0 and "TWOCOL PASS" in out
+    print(f"D product-gate-width: {'PASS' if ok else 'FAIL'} rc={rc} {out}")
+    fails += 0 if ok else 1
     if fails:
-        print(f"TWOCOL-TEST FAIL {fails}/3")
+        print(f"TWOCOL-TEST FAIL {fails}/4")
         return 1
-    print("TWOCOL-TEST PASS 3/3")
+    print("TWOCOL-TEST PASS 4/4")
     return 0
 
 

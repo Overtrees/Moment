@@ -4,24 +4,23 @@ import SwiftUI
 
 #if MOMENT_SIM_SCREENSHOTS
 extension ListView {
-    /// 首页网格列数景（2026-12-17 二列网格，
-    /// 2026-12-18 判定源改窗宽；同日平滑公式
-    /// 改判）：满笔记首页落定后读窗尺寸（判
-    /// 定源）、量测宽（nav.homeW，安全区内
-    /// 宽）与 nav 派生，按平滑公式独立判读
-    /// wide/cols/cap/cardW，写 audit 行供 CI
-    /// 断言。公式：≥1600 五列；Duo 展开横
-    /// （duoRail 宽>高）与 iPad 横屏（pad 宽
-    /// >高）形态谓词强制四列；余 ≥1130 四
-    /// 列、余三列；三列容器封顶 856（卡宽
-    /// 上限 260）、余 1240。手机横屏须
-    /// cols=3；Duo 展开竖 669 须 cols=3、
-    /// 展开横 951 须 cols=4 f4=1；iPad 横
-    /// 须 f4=1；折叠 466 须单列。
+    /// 首页网格列数景：满笔记首页落定（窗尺
+    /// 寸+量测宽连续稳定）后判读 wide/cols/
+    /// cap/cardW，写 audit 行供 CI 断言。判
+    /// 据认不变量+关键形态点名期望，不复刻
+    /// 产品列数公式全式（公式改值景侧同步
+    /// 改即假绿）：cols 落 [3,5]、渲染列数
+    /// （实测帧 distinct 列心）与 nav.cols
+    /// 一致、cardW 落相对带且整行不超量测
+    /// 宽、cap 容得下整行（cap-cols 关系）；
+    /// 点名：手机横屏 3 列、Duo 展开竖/iPad
+    /// 竖 3 列、Duo 展开横/iPad 横 ≥4 列、
+    /// 五列只许超宽窗。负对照自检：把任一
+    /// 点名期望改错一档（如横屏 3→4）本景
+    /// 须恰红，改回即绿。
     func openHomeGridColsScene() {
         openHomeManyScene()
-        DispatchQueue.main.asyncAfter(
-            deadline: .now() + 3.0) { [self] in
+        func measure() {
             let win = UIApplication.shared.windows
                 .first(where: { $0.isKeyWindow })
                 ?? UIApplication.shared.windows.first
@@ -30,32 +29,25 @@ extension ListView {
             let land = s.width > s.height
                 && s.height <= 560
             let expectWide = s.width >= 600 || land
-            // 独立判读：设备事实（idiom/形态/窗
-            // 尺寸）重算平滑公式，不读产品派生。
+            let duo = DuoChrome.shared
+            let cols = nav.homeCols
+            let cap = duo.gridContainerCap
+            // 实测渲染列：卡帧 distinct 列心数
+            // 与卡宽认帧通道，不认公式推算。
+            let cardFrames = rowFrameStore.frames
+                .filter { $0.key.hasPrefix(
+                    "sim-many-") }
+                .map(\.value)
+                .filter { $0.width > 0 }
+            let colCenters = Set(cardFrames.map {
+                Int($0.midX / 4)
+            })
+            let cardW = cardFrames.first?.width
+                ?? 0
             let forced = (s.width > s.height)
                 && (UIDevice.current
                     .userInterfaceIdiom == .pad
-                    || DuoChrome.shared.homeForm
-                        == .duoRail)
-            let expectCols = s.width >= 1600 ? 5
-                : (forced ? 4
-                    : (s.width >= 1130 ? 4 : 3))
-            let expectCap: CGFloat =
-                expectCols == 3 ? 856 : 1240
-            // 手机横屏预留独立重算：中心线 48
-            // + 半钮 28 + 间隙 14 = 90（预留随
-            // 中心线反推，旧写死静态量已退役）。
-            let trailPad: CGFloat = land
-                ? DuoChrome.railCenterFromTrailing
-                    + 28 + 14 : 24
-            let contentW = min(mw, expectCap)
-                - 24 - trailPad
-            let cardW = expectWide
-                ? (contentW
-                    - CGFloat(expectCols - 1) * 14)
-                    / CGFloat(expectCols)
-                : 0
-            let duo = DuoChrome.shared
+                    || duo.homeForm == .duoRail)
             // 形态期望（Duo 展开竖入栏锁）：手机
             // 横屏 phoneLandscapeRail；系统竖栏
             // （safeR≥60）或展开竖签名（竖屏宽
@@ -71,15 +63,32 @@ extension ListView {
                 ? "phoneLandscapeRail"
                 : (duo.insets.trailing >= 60 || duoP
                    ? "duoRail" : "inline")
+            // 不变量：cols 带内、渲染列数与
+            // nav 一致、cardW 相对带+整行不超
+            // 量测宽、cap 容整行；点名期望：
+            // 横屏/展开竖/iPad 竖 3 列、强制四
+            // 列形态 ≥4、超宽窗（≥1600）才 5。
+            let padPortrait = UIDevice.current
+                .userInterfaceIdiom == .pad
+                && s.height > s.width
+            let invariants = !expectWide
+                || ((3...5).contains(cols)
+                    && colCenters.count == cols
+                    && cardW > 0
+                    && cardW * CGFloat(cols)
+                        <= mw + 2
+                    && cardW >= mw
+                        / CGFloat(cols + 2)
+                    && cap + 2
+                        >= cardW * CGFloat(cols))
+            let named = (!land || cols == 3)
+                && (!duoP || cols == 3)
+                && (!padPortrait || cols == 3)
+                && (!forced || cols >= 4)
+                && (cols < 5 || s.width >= 1600)
+                && (s.width < 1600 || cols == 5)
             let pass = nav.homeWide == expectWide
-                && (!expectWide
-                    || nav.homeCols == expectCols)
-                && (!land || nav.homeCols == 3)
-                && (!expectWide
-                    || DuoChrome.shared
-                        .gridContainerCap == expectCap)
-                && (!expectWide || expectCols != 3
-                    || cardW <= 260.5)
+                && invariants && named
                 && duo.homeForm.rawValue == expectForm
             let line = "grid-cols"
                 + " \(pass ? "PASS" : "FAIL")"
@@ -90,8 +99,8 @@ extension ListView {
                 + " wide=\(nav.homeWide ? 1 : 0)"
                 + " cols=\(nav.homeCols)"
                 + " expectWide=\(expectWide ? 1 : 0)"
-                + " expectCols=\(expectCols)"
-                + " cap=\(Int(expectCap))"
+                + " renderedCols=\(colCenters.count)"
+                + " cap=\(Int(cap))"
                 + " f4=\(forced ? 1 : 0)"
                 + " cardW=\(String(format: "%.1f", cardW))"
                 + " form=\(duo.homeForm.rawValue)"
@@ -112,6 +121,33 @@ extension ListView {
                     encoding: .utf8)
             }
         }
+        // 落定认窗尺寸+量测宽连续稳定（旋转/
+        // 重排未落定时量测假红），不睡固定时；
+        // 超时仍量测照记实际值。
+        var lastSig = ""
+        var stable = 0
+        func poll(_ left: Int) {
+            let duo = DuoChrome.shared
+            let sig = "\(Int(duo.winSize.width))"
+                + "x\(Int(duo.winSize.height))"
+                + "-\(Int(nav.homeW))"
+                + "-\(nav.homeCols)"
+            if sig == lastSig, nav.homeW > 0 {
+                stable += 1
+            } else {
+                stable = 0
+                lastSig = sig
+            }
+            if stable >= 3 || left <= 0 {
+                measure()
+                return
+            }
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 0.25) {
+                poll(left - 1)
+            }
+        }
+        poll(60)
     }
 
     /// 滚动判别景（线 V 判别账 E 节续）：网格

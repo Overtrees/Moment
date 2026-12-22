@@ -108,7 +108,7 @@ extension AuditMdRunner {
             // 文末空白坐标：内容底（contentSize
             // 底减底距 40+kbPad）滚定键盘顶上方
             // 20，空段光标底约键盘顶附近、须真
-            // 补推约 41 才达目标线；空白点取
+            // 补推约避让带宽才达目标线；空白点取
             // kbTop-16 落 focusHotZone（x 左侧
             // 避居中胶囊钮）。
             guard let ui = EditorView.EditorUI
@@ -152,8 +152,14 @@ extension AuditMdRunner {
                 animated: false)
             let docEnd = CGPoint(x: 0, y: docEndY)
             let y = KbAvoidProbe.kbTop - 6
+            // 空白点 x 认滚动面实测帧左界内缩
+            // （避居中胶囊钮，写死值换宽错位）。
+            let svWin = sv.convert(sv.bounds,
+                                   to: nil)
+            let blankX = svWin.minX
+                + sv.safeAreaInsets.left + 40
             self.log("kbemptytail blank"
-                + " x=76"
+                + " x=\(Int(blankX))"
                 + " y=\(Int(y))"
                 + " docEnd=\(Int(docEnd.y))")
             let dir = FileManager.default.urls(
@@ -235,9 +241,13 @@ extension AuditMdRunner {
             + " offset=\(Int(offset))"
             + " maxY=\(Int(maxY))")
         if tag == "empty" || tag == "typed" {
+            let duo = DuoChrome.shared
+            let revealGap = duo.mdBarCapsuleH
+                + duo.kbCapsuleGap
+                + duo.caretRevealMargin
             let visible = kbTop > 0 && rowBottom > 0
-                && rowBottom <= kbTop - 41 + 2
-                && rowTop >= 120
+                && rowBottom <= kbTop - revealGap + 2
+                && rowTop >= duo.editorTopPad + 8 - 2
             self.log("kbemptytail \(tag)-visible "
                 + "\(visible ? "PASS" : "FAIL")"
                 + " caretBottom=\(Int(rowBottom))"

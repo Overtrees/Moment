@@ -21,9 +21,64 @@
 // CLI 无 app bundle：摄入面认 completion
 // error 与回查命中，系统若因无 bundle 拒绝
 // 摄入，日志如实报 err，不记绿。
+//
+// 硬编根治：domain/过期天数启动时解析产品
+// MomentSpotlight.swift 单源（static let domain、
+// addingTimeInterval(N*24*3600)），解析失败显式
+// FAIL 不回落硬编副本；摄入后 poll-until 四面
+// CSSearchQuery 全命中或 30s 超时（旧固定
+// sleep 3 随索引负载漂移）。
 import Foundation
 import CoreSpotlight
 import UniformTypeIdentifiers
+
+func productTokens() -> (domain: String, expiryDays: Double)? {
+    let arg0 = CommandLine.arguments.first ?? ""
+    let scriptDir = (arg0 as NSString)
+        .deletingLastPathComponent
+    let candidates = [
+        "rust/apps/ios/app/MomentSpotlight.swift",
+        (scriptDir as NSString).appendingPathComponent(
+            "../rust/apps/ios/app/MomentSpotlight.swift"),
+    ]
+    var text: String?
+    for c in candidates {
+        if let t = try? String(contentsOfFile: c,
+                               encoding: .utf8) {
+            text = t
+            break
+        }
+    }
+    guard let src = text else { return nil }
+    func capture(_ pattern: String) -> String? {
+        guard let re = try? NSRegularExpression(
+            pattern: pattern),
+            let m = re.firstMatch(
+                in: src,
+                range: NSRange(src.startIndex...,
+                               in: src)),
+            m.numberOfRanges > 1,
+            let r = Range(m.range(at: 1), in: src)
+        else { return nil }
+        return String(src[r])
+    }
+    guard let domain = capture(
+        "static let domain = \"([^\"]+)\""),
+        let days = capture(
+            "addingTimeInterval\\(([0-9.]+) \\* 24 \\* 3600\\)"),
+        let expiry = Double(days)
+    else { return nil }
+    return (domain, expiry)
+}
+
+guard let tokens = productTokens() else {
+    print("MACSPOT token-parse FAIL "
+        + "(MomentSpotlight.swift domain/expiry)")
+    print("MACSPOT verdict=FAIL")
+    exit(1)
+}
+print("MACSPOT tokens domain=\(tokens.domain) "
+    + "expiryDays=\(tokens.expiryDays)")
 
 func makeItem(id: String, title: String,
               body: String) -> CSSearchableItem {
@@ -41,10 +96,10 @@ func makeItem(id: String, title: String,
     set.thumbnailData = Data([0x89, 0x50, 0x4E, 0x47])
     let item = CSSearchableItem(
         uniqueIdentifier: id,
-        domainIdentifier: "com.canopies.moment.notes",
+        domainIdentifier: tokens.domain,
         attributeSet: set)
     item.expirationDate = Date()
-        .addingTimeInterval(365 * 24 * 3600)
+        .addingTimeInterval(tokens.expiryDays * 24 * 3600)
     return item
 }
 
@@ -93,7 +148,7 @@ func userQueryIDs(text: String) -> [String] {
 }
 
 let named = CSSearchableIndex(
-    name: "com.canopies.moment.notes",
+    name: tokens.domain,
     protectionClass:
         .completeUntilFirstUserAuthentication)
 let def = CSSearchableIndex.default()
@@ -124,19 +179,32 @@ named.indexSearchableItems(namedItems) { e in
 _ = sem.wait(timeout: .now() + 30)
 print("MACSPOT ingest namedErr=\(namedErr) "
     + "defaultErr=\(defaultErr)")
-Thread.sleep(forTimeInterval: 3)
-let cssNamedZh = cssQueryIDs(token: "雾淞桥命名组")
-let cssNamedAscii = cssQueryIDs(token: "CQNamedAlpha")
-let cssDefZh = cssQueryIDs(token: "雾淞桥默认组")
-let cssDefAscii = cssQueryIDs(token: "CQDefaultAlpha")
-let uqNamed = userQueryIDs(text: "雾淞桥命名组")
-let uqDef = userQueryIDs(text: "CQDefaultAlpha")
-let nZh = cssNamedZh.contains("cq-named-zh")
-let nAscii = cssNamedAscii.contains("cq-named-ascii")
-let dZh = cssDefZh.contains("cq-def-zh")
-let dAscii = cssDefAscii.contains("cq-def-ascii")
-let uNamed = uqNamed.contains("cq-named-zh")
-let uDef = uqDef.contains("cq-def-ascii")
+// poll-until：索引摄入异步可见，四面 CSSearchQuery
+// 全命中即停，30s 有界超时（轮询间隔 1s）。
+var nZh = false, nAscii = false
+var dZh = false, dAscii = false
+var uNamed = false, uDef = false
+let deadline = Date().addingTimeInterval(30)
+var rounds = 0
+while true {
+    rounds += 1
+    nZh = cssQueryIDs(token: "雾淞桥命名组")
+        .contains("cq-named-zh")
+    nAscii = cssQueryIDs(token: "CQNamedAlpha")
+        .contains("cq-named-ascii")
+    dZh = cssQueryIDs(token: "雾淞桥默认组")
+        .contains("cq-def-zh")
+    dAscii = cssQueryIDs(token: "CQDefaultAlpha")
+        .contains("cq-def-ascii")
+    uNamed = userQueryIDs(text: "雾淞桥命名组")
+        .contains("cq-named-zh")
+    uDef = userQueryIDs(text: "CQDefaultAlpha")
+        .contains("cq-def-ascii")
+    if nZh && nAscii && dZh && dAscii { break }
+    if Date() >= deadline { break }
+    Thread.sleep(forTimeInterval: 1)
+}
+print("MACSPOT poll rounds=\(rounds)")
 print("MACSPOT cssquery named zh=\(nZh ? 1 : 0) "
     + "ascii=\(nAscii ? 1 : 0) default zh=\(dZh ? 1 : 0) "
     + "ascii=\(dAscii ? 1 : 0)")
