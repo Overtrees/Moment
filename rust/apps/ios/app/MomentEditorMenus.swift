@@ -36,6 +36,11 @@ extension EditorView {
                 }
                 // P-06：遮罩为冗余关闭路、无障碍隐藏。
                 .accessibilityHidden(true)
+                // 拾起跟手期遮罩不拦截触点（菜单骑
+                // 拾起呈现、手指未抬；拦截即拖拽断
+                // 流，真机 2026-12-22）。落位后恢复。
+                .allowsHitTesting(
+                    editor.draggingId == nil)
             cardMenuPanel(block: blk, hasEdit: hasEdit)
                 .frame(width: 216)
                 .position(x: panelLeftX(block: blk,

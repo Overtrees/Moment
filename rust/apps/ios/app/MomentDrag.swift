@@ -173,12 +173,13 @@ final class DragPressEngine: NSObject,
             targetId = nil
         }
         if picked, targetId == id {
-            // 拾起中行被卸载：按取消收尾并恢复滚动
-            // （与行 onDisappear 的状态复位互补）。
-            picked = false
-            targetId = nil
-            scrollView?.isScrollEnabled = true
-            row.onCancel()
+            // 拾起中行重挂（菜单呈现重演算锚点
+            // dismantle）：保留会话等同 id 续接，
+            // 不取消吞 changed（真机拖拽无反应
+            // 2026-12-22）；真卸载 handle 终局清账。
+            DiagLog.shared.log(.info,
+                "DRAG row reregister-keep id=\(id) "
+                + "src=editor-drag")
         }
     }
 
@@ -361,7 +362,7 @@ final class DragPressEngine: NSObject,
     /// 豁免宿主 pan，UITextView 内部识别器组（选区
     /// 长按 + 文本拖放 lift）仍互斥强杀、两败俱在
     /// 文本块（真机定案）。滚动的实际让行仍靠拾起
-    /// 即锁 isScrollEnabled；手指先行移动 >10pt 则
+    /// 即禁 pan 识别器；手指先行移动 >10pt 则
     /// 本识别器以 allowableMovement 自然失败、滚动
     /// 零延迟，此点不变。
     func gestureRecognizer(
@@ -469,14 +470,23 @@ final class DragPressEngine: NSObject,
             }
             picked = true
             startPoint = r.location(in: nil)
-            // 拾起即锁滚动：跟指期间内容不再被 pan
-            // 带走（落位/取消/失败统一恢复）。
-            scrollView?.isScrollEnabled = false
+            // 拾起锁滚动只禁 pan：触点中翻
+            // isScrollEnabled 取消在途触点、
+            // changed 断流（真机 2026-12-22）。
+            scrollView?.panGestureRecognizer
+                .isEnabled = false
             row.onPickup(startPoint, pressStart)
         case .changed:
             if picked, let id = targetId,
                let row = rows[id] {
                 let p = r.location(in: nil)
+                if !changedLoggedOver,
+                   abs(p.y - startPoint.y) > 10 {
+                    DiagLog.shared.log(.info,
+                        "DRAG drag-move id=\(id) dy="
+                        + "\(Int(p.y - startPoint.y)) "
+                        + "src=editor-drag")
+                }
                 row.onDrag(p.x - startPoint.x,
                            p.y - startPoint.y)
             }
@@ -488,7 +498,7 @@ final class DragPressEngine: NSObject,
                 row.onDrop()
             }
             picked = false
-            scrollView?.isScrollEnabled = true
+            scrollView?.panGestureRecognizer.isEnabled = true
         case .cancelled, .failed:
             if picked, let id = targetId,
                let row = rows[id] {
@@ -498,7 +508,7 @@ final class DragPressEngine: NSObject,
                 row.onCancel()
             }
             picked = false
-            scrollView?.isScrollEnabled = true
+            scrollView?.panGestureRecognizer.isEnabled = true
         default: break
         }
     }
@@ -655,18 +665,6 @@ struct DragPressAnchor: UIViewRepresentable {
 /// 系统三指编辑手势的「提示面」在本应用的自持
 /// 等价实现。定因（报告 §二）：系统快捷条（三
 /// 指点按呼出、屏顶悬浮、撤销/剪切/复制/粘贴/
-/// 重做五钮）由系统识别器在呈现前查第一响应者
-/// 的 editingInteractionConfiguration——该面
-/// 已由 fix_undo_view_sync_step7 定案退场
-/// （.none：系统滑动识别器在本层级投递全天零
-/// 命中、且与 UndoSwipeEngine 双投无确定性仲
-/// 裁），提示面随投递面同关。本条在投递单主
-/// （UndoSwipeEngine）同面把提示补回：三指点
-/// 按呼出常驻条、三指滑步进后同条闪现，形态与
-/// 系统条同语言（屏顶居中悬浮胶囊、五钮同序同
-/// 符号、可用态实时派生）。
-///
-/// 单主纪律（本条只呈现与转发、永不记账）：
 /// 撤销/重做只调 EditorModel 漏斗（与滑动触发
 /// 同点同体）；剪切/复制/粘贴只经响应链标准编
 /// 辑动作投给第一响应者（与长按菜单同体、含

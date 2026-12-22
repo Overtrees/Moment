@@ -335,17 +335,24 @@ else
   bad "图片页判定高口径不在（边界图会走错分支被裁）"
 fi
 # 拖拽仲裁回潮哨（2026-11-26 真机「拖不了」定因）：按压引擎段内禁止再出现 require(toFail ——
-# 该关系使长按等 pan 判失败、拾起永不触发；拾起锁滚动isScrollEnabled = false 必须在位。取段来源随
+# 该关系使长按等 pan 判失败、拾起永不触发；拾起锁滚动认禁 pan 识别器（2026-12-22 改判：
+# 触点中翻 isScrollEnabled 取消在途触点、changed 断流，真机拖拽无反应）。取段来源随
 INST=$(grep -v '^[[:space:]]*//' "$DRAG")
 if census @q @e INST "$INST" 'require(toFail' P; then
   bad "拖拽仲裁回潮：引擎内出现 require(toFail（拾起永不触发）"
 else
   ok "拖拽仲裁无 require(toFail 回潮"
 fi
-if census @e INST "$INST" 'isScrollEnabled = false' P; then
-  ok "拾起锁滚动在位"
+if census @e INST "$INST" 'panGestureRecognizer' P '.isEnabled = false' P && ! census @e INST "$INST" 'isScrollEnabled = false' P; then
+  ok "拾起锁滚动在位（禁 pan、不翻滚动开关）"
 else
-  bad "拾起锁滚动缺失（跟指时内容会被 pan 带走）"
+  bad "拾起锁滚动缺失或回潮翻 isScrollEnabled（跟指断流/内容被 pan 带走）"
+fi
+# 卡拖跟手三锁（2026-12-22 真机：拾起/菜单正常、拖拽无反应）：行重挂保留会话、菜单遮罩跟手期不拦截。
+if census @e INST "$INST" 'reregister-keep' P && census @f "$EMENUS" 'allowsHitTesting(' P 'editor.draggingId == nil' P; then
+  ok "卡拖跟手：行重挂保留会话+遮罩不拦截"
+else
+  bad "卡拖跟手锁缺失（行重挂取消会话或遮罩拦截触点）"
 fi
 # 拾起呈现前提组（Web 规格：LIFT_INSET 4 等距框 +liftScaleFor 双轴公式）：LiftFrame
 # 的外扩与缩放公式 (dim - 8) 必须同在。外扩量 0.9.52 起走Radius.liftInset 派生（原字面 padding(-4)）
