@@ -791,8 +791,20 @@ extension EditorModel {
         return parts.joined(separator: "\n")
     }
 
+    /// 全篇选区单轨呈现（207 真机双色缺陷根
+    /// 治）：原生选区只保留范围事实供系统菜单，
+    /// 其深蓝绘制与段落手柄经 tint 清除隐藏，
+    /// 全篇只认行面统一高亮一轨；清态恢复继承。
+    func syncDocSelectAllPaint() {
+        for box in tvRegistry.values {
+            box.tv?.tintColor = docSelectAll
+                ? .clear : nil
+        }
+    }
+
     func beginDocSelectAll(from blockId: String?) {
         docSelectAll = true
+        syncDocSelectAllPaint()
         selectedBlockId = nil
         DiagLog.shared.log(.info,
             "EDIT sel select-all doc blocks="
@@ -801,9 +813,20 @@ extension EditorModel {
             + " src=editor-selection")
     }
 
+    /// 原生选区收起即撤全篇高亮（207 残留
+    /// 缺陷）：点按他处/菜单消退使宿主选区塌
+    /// 缩为光标时虚拟态同步清，不留浅蓝残留。
+    func noteNativeSelection(length: Int) {
+        if docSelectAll, length == 0 {
+            clearDocSelectAll(
+                reason: "selection-collapse")
+        }
+    }
+
     func clearDocSelectAll(reason: String) {
         guard docSelectAll else { return }
         docSelectAll = false
+        syncDocSelectAllPaint()
         DiagLog.shared.log(.info,
             "EDIT sel select-all clear reason="
             + "\(reason) src=editor-selection")
@@ -845,6 +868,7 @@ extension EditorModel {
         ])
         blocks = [head] + kept
         docSelectAll = false
+        syncDocSelectAllPaint()
         selectedBlockId = nil
         editingBlockId = head.id
         focusBlockId = head.id

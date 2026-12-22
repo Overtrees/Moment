@@ -542,6 +542,8 @@ extension BlockTextView {
         }
 
         func textViewDidChangeSelection(_ tv: UITextView) {
+            parent.editor?.noteNativeSelection(
+                length: tv.selectedRange.length)
             // 输入属性按标记继承派生（Marks.typing-
             // Attributes 单点，轮3，与游程面同式）：
             // 种子选中打字替换继承种子标记；旧形态

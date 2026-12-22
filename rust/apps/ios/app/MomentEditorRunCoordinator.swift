@@ -702,6 +702,8 @@ final class RunCoordinator: NSObject,
     func textViewDidChangeSelection(_ tv: UITextView) {
         DiagLog.shared.logOnce("sel-step-\(tv.selectedRange.location)-\(editor?.editingBlockId ?? "nil")-\(editor?.focusBlockId ?? "nil")", .info, "EDIT sel-step enter sel=\(tv.selectedRange.location) edit=\(editor?.editingBlockId ?? "nil") focus=\(editor?.focusBlockId ?? "nil")")
         guard let ed = editor else { return }
+        ed.noteNativeSelection(
+            length: tv.selectedRange.length)
         if presentingFromModel { DiagLog.shared.logOnce("sel-presenting-hold", .info, "EDIT sel presenting hold sel=\(tv.selectedRange.location) src=editor-run"); return }
         // 组字期选区不迁移会话（任务28）：marked
         // 中间态非焦点转移事实（与下方 commit-

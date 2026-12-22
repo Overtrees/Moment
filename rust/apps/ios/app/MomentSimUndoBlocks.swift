@@ -528,13 +528,35 @@ final class SelectAllDocRunner {
             tv.copy(nil)
             let clip = UIPasteboard.general.string
                 ?? ""
+            // 单轨呈现锁（207 双色缺陷）：全篇态
+            // 原生绘制隐藏（tint 清除）、清态恢复。
+            let tvNow = self.ed.tvForBlock("sa-x-p1")
+            self.check(
+                "single-track-paint",
+                self.ed.docSelectAll
+                    && tvNow?.tintColor == .clear,
+                "doc=\(self.ed.docSelectAll) tint="
+                    + "\(String(describing: tvNow?.tintColor))")
             self.check(
                 "mixed-copy-complete-ordered",
                 self.clipMarksOK(clip),
                 "clipLen=\(clip.count) clip="
                 + clip.replacingOccurrences(
                     of: "\n", with: "⏎"))
-            self.stepLeave(initial)
+            // 残留清除锁：原生选区塌缩即撤虚拟
+            // 高亮并恢复 tint（207 浅蓝残留）。
+            tvNow?.selectedRange = NSRange(
+                location: 0, length: 0)
+            self.ed.noteNativeSelection(length: 0)
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 0.3) {
+                self.check(
+                    "collapse-clears-highlight",
+                    !self.ed.docSelectAll
+                        && tvNow?.tintColor != .clear,
+                    "doc=\(self.ed.docSelectAll)")
+                self.stepLeave(initial)
+            }
         }
     }
 

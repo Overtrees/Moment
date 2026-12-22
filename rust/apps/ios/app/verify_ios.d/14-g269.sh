@@ -219,6 +219,8 @@ need("serialize-doc", "func docSelectAllText()" in nav)
 need("delete-keeps-atoms", "!$0.isText && !$0.isList" in nav)
 need("delete-history", "pushHistory()" in nav.split("func deleteDocSelectAll")[1][:400] if "func deleteDocSelectAll" in nav else False)
 need("row-highlight", "editor.docSelectAll" in vc)
+need("single-track-paint", "syncDocSelectAllPaint" in nav and ".clear" in nav.split("func syncDocSelectAllPaint")[1][:300] if "func syncDocSelectAllPaint" in nav else False)
+need("collapse-clears", "noteNativeSelection" in nav and "selection-collapse" in nav)
 need("leave-clear", 'clearDocSelectAll(' in view and 'reason: "leave"' in view)
 # 负对照：摘接线变异须被同一判据判红
 mut = tv.replace("beginDocSelectAll(from:", "beginDocSelectAllMut(from:")

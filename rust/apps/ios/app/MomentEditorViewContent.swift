@@ -220,7 +220,7 @@ extension EditorView {
             if editor.docSelectAll {
                 RoundedRectangle(cornerRadius: T.mdFaceRadius)
                     .fill(Color.accentColor
-                        .opacity(0.18))
+                        .opacity(0.25))
                     .allowsHitTesting(false)
             }
         }
