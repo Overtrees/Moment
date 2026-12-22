@@ -31,6 +31,13 @@ pub struct ImgView {
 #[derive(Clone, Copy)]
 pub struct ImgPage(pub Signal<Option<ImgView>>);
 
+/// 编辑页输入态上下文：编辑器任一输入面在场（正文块/
+/// md 源码/标题/图文面板/卡片编辑）为真、纯预览为假。
+/// App 根提供、编辑器维护；消费方 = 无痕提示条（输入
+/// 态自动隐藏、预览态才显示，用户 2026-12-22 裁定）。
+#[derive(Clone, Copy)]
+pub struct EditorInput(pub Signal<bool>);
+
 /// 图文面板上下文：图文卡/图文混排的文本点击 → 打开完整文本面板。
 #[derive(Clone, Copy)]
 pub struct TextSheet(pub Signal<Option<(String, String)>>);

@@ -1721,18 +1721,32 @@ pub fn unavailable_should_reprobe(ephemeral: bool, strikes: u32) -> bool {
 }
 
 /// 占用矛盾探活判据（纯函数）：本标签已持 Web Lock
-/// （无现行版本持有者）却 SAH 持续占用达 3 轮——持
-/// 有者只可能是旧版本标签或残留/引擎拒绝。探活一
-/// 次：快照有应答 = 旧版持有者真在位，自动进只读；
-/// 无应答 = 假占用嫌疑，记 Diag 并保留占用页即时出
-/// 口（只读/导出钮不再等 120s），不冒充真值降级。
+/// （无现行版本持有者）却 SAH 占用——持有者只可能
+/// 是旧版本标签或旧标签关闭后未释放的残留句柄/引
+/// 擎拒绝。首轮重试即探活一次（旧口径等 3 轮只拖
+/// 长误判占用呈现）：快照有应答 = 旧版持有者真在
+/// 位，自动进只读；无应答 = 残留句柄假占用，记
+/// Diag 并保留占用页即时出口，不冒充真值降级。
 #[cfg_attr(not(feature = "sqlite-backend"), allow(dead_code))]
 pub fn occupied_contradiction_probe(
     claim_held: bool,
     retries: u32,
     probed: bool,
 ) -> bool {
-    claim_held && retries >= 3 && !probed
+    claim_held && retries >= 1 && !probed
+}
+
+/// 持有者心跳过期判据（纯函数）：心跳由持有标签每
+/// 4s 写 localStorage，隐藏标签计时器被节流至约
+/// 1 次/分钟，故过期阈值取 120s——阈内恒判存活不
+/// 误杀后台持有者；无心跳（旧版本持有者/从未写）
+/// 不判过期（证据不足不下结论，负对照）。
+#[cfg_attr(not(feature = "sqlite-backend"), allow(dead_code))]
+pub fn holder_heartbeat_stale(hb_ts_ms: Option<i64>, now_ms: i64) -> bool {
+    match hb_ts_ms {
+        Some(ts) => now_ms - ts > 120_000,
+        None => false,
+    }
 }
 
 /// 桥层 Failed 再探决策（纯函数，可单测）：首次失败
@@ -1964,12 +1978,21 @@ mod tests {
 
     #[test]
     fn occupied_contradiction_probe_decision() {
-        assert!(occupied_contradiction_probe(true, 3, false));
+        assert!(occupied_contradiction_probe(true, 1, false));
         assert!(occupied_contradiction_probe(true, 9, false));
-        // 负对照：排队中（真持有者）/未达轮数/已探过不探。
+        // 负对照：排队中（真持有者）/首轮未重试/已探过不探。
         assert!(!occupied_contradiction_probe(false, 9, false));
-        assert!(!occupied_contradiction_probe(true, 2, false));
+        assert!(!occupied_contradiction_probe(true, 0, false));
         assert!(!occupied_contradiction_probe(true, 9, true));
+    }
+
+    #[test]
+    fn holder_heartbeat_stale_decision() {
+        // 节流窗内（≤120s）恒存活，过阈才判过期。
+        assert!(!holder_heartbeat_stale(Some(0), 120_000));
+        assert!(holder_heartbeat_stale(Some(0), 120_001));
+        // 负对照：无心跳不判过期（旧版持有者证据不足）。
+        assert!(!holder_heartbeat_stale(None, 9_999_999));
     }
 
     #[test]
@@ -2814,6 +2837,79 @@ mod sqlite {
     /// 空先记 contract violation 行、再全量 reject 后
     /// 终止句柄；调用方无需自证无 RPC 在飞（B-3 根治，
     /// 旧形态此处直接 terminate 且靠注释约定）。
+    /// 持有者心跳键（按池隔离，与 Web Lock 同界）。
+    fn holder_hb_key(pool: &str) -> String {
+        format!("moment_holder_hb_v1:{pool}")
+    }
+
+    fn read_holder_heartbeat(pool: &str) -> Option<i64> {
+        web_sys::window()?
+            .local_storage()
+            .ok()
+            .flatten()?
+            .get_item(&holder_hb_key(pool))
+            .ok()
+            .flatten()?
+            .parse::<i64>()
+            .ok()
+    }
+
+    thread_local! {
+        static HOLDER_HB_STARTED: std::cell::Cell<bool> =
+            const { std::cell::Cell::new(false) };
+    }
+
+    /// 持有者心跳 + pagehide 确定性释放（占用锁残留根
+    /// 治，用户 2026-12-22）：旧口径关页只广播、SAH 同
+    /// 步句柄靠引擎回收，WebKit 残留未释放即让新标签
+    /// 单标签误判占用。现持有期每 4s 写心跳（占用方
+    /// 据此判持有者存活/冻结），pagehide 同拍清心跳并
+    /// 终止存储 Worker——句柄随 Worker 死亡确定性释
+    /// 放，不等引擎回收。进 bfcache 同触发：返回后首
+    /// 条 RPC 经 re-init 门重建 Worker，不丢数据面。
+    fn start_holder_heartbeat(pool: &str) {
+        if HOLDER_HB_STARTED.with(|c| c.replace(true)) {
+            return;
+        }
+        let pool_owned = pool.to_string();
+        wasm_bindgen_futures::spawn_local(async move {
+            loop {
+                if let Some(ls) = web_sys::window()
+                    .and_then(|w| w.local_storage().ok().flatten())
+                {
+                    let _ = ls.set_item(
+                        &holder_hb_key(&pool_owned),
+                        &(js_sys::Date::now() as i64).to_string(),
+                    );
+                }
+                sleep_ms(4_000).await;
+            }
+        });
+        let pool_hide = pool.to_string();
+        let on_hide = Closure::<dyn FnMut()>::new(move || {
+            if let Some(ls) = web_sys::window()
+                .and_then(|w| w.local_storage().ok().flatten())
+            {
+                let _ = ls.remove_item(&holder_hb_key(&pool_hide));
+            }
+            let old = BRIDGE.with(|b| b.borrow_mut().take());
+            if let Some(b) = old {
+                teardown_bridge(&b, "pagehide holder release");
+            }
+            crate::diag::log(
+                "SQLITE",
+                "holder pagehide: heartbeat cleared, storage worker terminated (SAH released) src=persist",
+            );
+        });
+        if let Some(w) = web_sys::window() {
+            let _ = w.add_event_listener_with_callback(
+                "pagehide",
+                on_hide.as_ref().unchecked_ref(),
+            );
+        }
+        on_hide.forget();
+    }
+
     fn reset_bridge() {
         let old = BRIDGE.with(|b| b.borrow_mut().take());
         if let Some(b) = old {
@@ -2904,6 +3000,7 @@ mod sqlite {
                     // 混版 split）时记行明示，占用方靠广
                     // 播+轮询兜底、grant 到达后自愈持有。
                     crate::tab_lock::announce_release_on_pagehide(&pool);
+                    start_holder_heartbeat(&pool);
                     if !crate::tab_lock::is_held() {
                         crate::diag::log(
                             "SQLITE",
@@ -2924,10 +3021,18 @@ mod sqlite {
                         set_occupied(true);
                         // 占用行带结构化分类（步位/错误名/
                         // 原文摘要）：「占用」是实证不是猜测。
+                        let hb = read_holder_heartbeat(&pool);
+                        let hb_stale = holder_heartbeat_stale(
+                            hb,
+                            js_sys::Date::now() as i64,
+                        );
                         crate::diag::log_warn(
                             "SQLITE",
                             &format!(
-                                "storage occupied by another tab; waiting for takeover; install {} src=persist",
+                                "storage occupied by another tab; waiting for takeover; claim={claim:?} holder_hb={} hb_stale={} install {} src=persist",
+                                hb.map(|v| v.to_string())
+                                    .unwrap_or_else(|| "none".to_string()),
+                                hb_stale as u8,
                                 info.diag_tail()
                             ),
                         );

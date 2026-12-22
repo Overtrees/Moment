@@ -353,6 +353,37 @@ pub fn Editor(
 
     hooks::use_trail_materialize(doc, active_edit, md_edit);
 
+    // 输入态上报（无痕提示条显隐单源）：任一输入面在场
+    // 即输入态，全不在场即预览态；卸载复位防离页残留。
+    let editor_input = try_use_context::<crate::blocks::EditorInput>();
+    use_effect(move || {
+        let input = active_edit.read().is_some()
+            || md_edit.read().is_some()
+            || *title_editing.read()
+            || text_sheet.read().is_some()
+            || card_edit.read().is_some();
+        if let Some(ctx) = editor_input {
+            if *ctx.0.peek() != input {
+                let mut sig = ctx.0;
+                sig.set(input);
+                diag::log(
+                    "EDIT",
+                    &format!(
+                        "editor input state={} verdict=ephemeral-banner-{} src=editor",
+                        if input { "input" } else { "preview" },
+                        if input { "hidden" } else { "shown" }
+                    ),
+                );
+            }
+        }
+    });
+    use_drop(move || {
+        if let Some(ctx) = editor_input {
+            let mut sig = ctx.0;
+            sig.set(false);
+        }
+    });
+
     // 撤销统一注册守望：桥外直改 doc 的块/原子操作在此
     // 统一入历史栈（fix_web_undo_blocks_20261214）。
     hooks::use_history_watch(doc, hist, hist_idx, hist_clock, layout_sig);

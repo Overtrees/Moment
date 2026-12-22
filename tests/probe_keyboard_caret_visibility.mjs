@@ -356,7 +356,7 @@ if (!arg) {
   const accToken = /IOS_ACCESSORY_RESERVE = (\d+)/.exec(bridge);
   const ACC = accToken ? parseInt(accToken[1], 10) : 0;
   check('accessory reserve token parsed', ACC > 0, { ACC });
-  const accSegment = async (ua, label) => {
+  const accSegment = async (ua, label, resizeType = false) => {
     const c = await browser.newContext({ viewport: VIEW, hasTouch: true, isMobile: true, userAgent: ua });
     const p = await c.newPage();
     p.on('pageerror', (e) => console.log('PAGEERROR', label, String(e).slice(0, 200)));
@@ -388,7 +388,15 @@ if (!arg) {
     await p.waitForTimeout(200);
     await p.locator('[data-bid="kb-target"]').tap({ position: { x: 30, y: 13 } });
     await p.waitForTimeout(400);
-    await p.evaluate((h) => window.__setKb(h), KB_H);
+    if (resizeType) {
+      // resize 型键盘（真机 2026-12-22 13:03：innerHeight
+      // 与 vv 同缩、kbRaw 恒 0）：视口与假 vv 同步收缩，
+      // 预留判据须认基线收缩量、决策行 acc=预留量。
+      await p.setViewportSize({ width: VIEW.width, height: KB_H });
+      await p.evaluate((h) => window.__setKb(h), KB_H);
+    } else {
+      await p.evaluate((h) => window.__setKb(h), KB_H);
+    }
     await p.waitForTimeout(600);
     const up = await meas();
     await p.keyboard.type('续打续打续打');
@@ -420,6 +428,13 @@ if (!arg) {
   check('ios27: doc-end caret above accessory band',
     ios27.last.anchorBid === 'kb-last' && ios27.last.over !== null
       && ios27.last.over <= -(ACC + CARET_MARGIN), ios27.last);
+  const iosResize = await accSegment(
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 27_3 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Mobile/15E148 Safari/604.1',
+    'ios27-resize-kb-accessory', true);
+  check('ios27 resize-kb: accessory reserve triggers on baseline shrink',
+    iosResize.up.over !== null && iosResize.up.over <= -(ACC + CARET_MARGIN)
+      && iosResize.up.kbVar === `${ACC}px`
+      && iosResize.up.accNotes.some((n) => n.includes('acc=' + ACC)), iosResize.up);
   const android = await accSegment(
     'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Mobile Safari/537.36',
     'android-no-accessory');

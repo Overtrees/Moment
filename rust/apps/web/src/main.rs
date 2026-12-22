@@ -3162,6 +3162,10 @@ fn App() -> Element {
     // 单独存还）。
     let mut img_req = use_signal(|| Option::<crate::blocks::ImgView>::None);
     use_context_provider(|| crate::blocks::ImgPage(img_req));
+    // 编辑页输入态（编辑器维护）：无痕提示条输入态隐藏、
+    // 预览态显示的判据单源。
+    let editor_input = use_signal(|| false);
+    use_context_provider(|| crate::blocks::EditorInput(editor_input));
     // 日志视窗页请求（Diag 页写入、App 切页渲染，返回
     // 提交点由 Nav 清除——与 img_req 同口径）。
     let mut diag_view = use_signal(|| Option::<diag::LogViewReq>::None);
@@ -3261,6 +3265,37 @@ fn App() -> Element {
     // 动效结束 ∧ boot_ready（见 splash.rs）。
     let mut boot_ready = use_signal(|| false);
     let mut splash_phase = use_signal(|| 0u8);
+    // 开屏停滞门（正常模式卡开屏根治）：持久加载链任一
+    // 段长挂（存储 Worker init 超时重探、句柄残留占用
+    // 等）时 boot_ready 久不置位、开屏无界困住用户。
+    // 看门狗有界：10s 未就绪即退开屏并出「存储启动较
+    // 久」阻断面（明示等待中、可整页重试），加载真收尾
+    // 后阻断面自撤、数据照常应用——不以种子冒充真值、
+    // 不放行编辑。无痕走 IDB 即时分流不触发本门。
+    let mut boot_stalled = use_signal(|| false);
+    let mut boot_gate = use_signal(|| false);
+    use_hook(move || {
+        spawn(async move {
+            sleep_ms(10_000).await;
+            if !*boot_ready.peek() {
+                boot_stalled.set(true);
+                diag::log_warn(
+                    "APP",
+                    "boot stall gate: persisted load not ready in 10s, splash released to stall surface src=boot",
+                );
+            }
+        });
+    });
+    use_effect(move || {
+        let gate = *boot_ready.read() || *boot_stalled.read();
+        if *boot_gate.peek() != gate {
+            boot_gate.set(gate);
+        }
+        if *boot_ready.read() && *boot_stalled.peek() {
+            boot_stalled.set(false);
+            diag::log("APP", "boot stall recovered: persisted load ready src=boot");
+        }
+    });
     // 派生交接记账：根背景上一拍是否为开屏单色形态
     // （takeover 相位行只在开屏色 → 页面根色的真交接拍
     // 记一次）。
@@ -4365,7 +4400,7 @@ fn App() -> Element {
         // + 本层淡出，卸载后本节点消失（phase 2）。
         if *splash_phase.read() < 2 {
             splash::SplashPage {
-                ready: boot_ready,
+                ready: boot_gate,
                 on_exit_start: move |_| splash_phase.set(1),
                 on_done: move |_| splash_phase.set(2),
             }
@@ -4390,6 +4425,22 @@ fn App() -> Element {
             // 三态空状态呈现，第一标签关闭后由 persist 的
             // 等待循环自动接管、本层随标记清除而消失；「立
             // 即重试」只催促重试，不触碰数据库。
+            if *boot_stalled.read() && !*boot_ready.read() {
+                div {
+                    class: "storage-blocked",
+                    list::EmptyState {
+                        icon: "clock".to_string(),
+                        title: i18n::t("storage.boot_stall_title"),
+                        sub: i18n::t("storage.boot_stall_sub"),
+                        action_label: i18n::t("storage.boot_stall_retry"),
+                        on_action: move |_| {
+                            if let Some(w) = web_sys::window() {
+                                let _ = w.location().reload();
+                            }
+                        },
+                    }
+                }
+            }
             if *storage_blocked.read() {
                 div {
                     class: if *retry_busy.read() { "storage-blocked is-retrying" } else { "storage-blocked" },
@@ -5224,7 +5275,14 @@ fn App() -> Element {
         // 璃口径；支别由 persist 按失败签名推定——
         // ephemeral = 无痕/临时会话（数据不保存），
         // session = 一般不可用（下次启动自动恢复）。
-        if let Some(kind) = storage_session_banner.read().as_deref() {
+        // 无痕提示条显隐（用户 2026-12-22）：编辑页输入
+        // 态自动隐藏（不压光标行/键盘面），预览态才显
+        // 示；非编辑页恒显示。session 支同槽同口径。
+        if let Some(kind) = storage_session_banner
+            .read()
+            .as_deref()
+            .filter(|_| !*editor_input.read())
+        {
             div { class: "storage-readonly-banner", role: "alert",
                 span {
                     {

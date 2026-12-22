@@ -211,7 +211,14 @@
   // 为贴键盘附着式、vv 带底已在其上，不预留）才扣预留
   // 量；预留量 56 为栏体+边距下限（iPad 附着带实报
   // 56pt 同量级），决策行 acc= 留账供真机校准。桌面/
-  // Android 无此栏恒 0、不误伤。扣减在 vvBand 单源：
+  // Android 无此栏恒 0、不误伤。键盘升起判据认 vv 带
+  // 底相对无键盘基线的收缩量而非 innerHeight 差：真机
+  // 2026-12-22 13:03 日志实证 iOS Safari 为 resize 型
+  // 键盘（innerHeight 与 vv 同缩、kbRaw 恒 0，vvBottom
+  // 695→632/603 决策行 kb=0 acc=0），旧判据预留永不
+  // 触发。基线按宽度认历史最大带底（旋转/分屏换宽即
+  // 重学，工具栏数十 px 伸缩低于阈值不入账），编辑聚
+  // 焦期收缩 >=120 才判键盘升起。扣减在 vvBand 单源：
   // 光标判界、落点复检、原子/面面板钳制（apply 双消费
   // 方）与 --mn-kb-h 底距（kb 含预留，文末行上推余量
   // 同步够高）全走有效带底，不在消费方各加常数。
@@ -226,12 +233,19 @@
     if (m && parseInt(m[1], 10) < 26) return 0;
     return IOS_ACCESSORY_RESERVE;
   }
+  let vvBase = { w: 0, bottom: 0 };
   function vvBand() {
     const vv = window.visualViewport;
     if (vv && vv.height > 0) {
       const rawBottom = (vv.offsetTop || 0) + vv.height;
       const kbRaw = Math.max(0, window.innerHeight - rawBottom);
-      const acc = accessoryReserve(kbRaw);
+      const w = window.innerWidth;
+      if (vvBase.w !== w) vvBase = { w, bottom: rawBottom };
+      const editing = document.activeElement
+        && root.contains(document.activeElement);
+      if (rawBottom > vvBase.bottom) vvBase.bottom = rawBottom;
+      const shrink = Math.max(kbRaw, vvBase.bottom - rawBottom);
+      const acc = accessoryReserve(editing ? shrink : kbRaw);
       return { top: vv.offsetTop || 0, bottom: rawBottom - acc,
         kb: kbRaw + acc, acc };
     }
