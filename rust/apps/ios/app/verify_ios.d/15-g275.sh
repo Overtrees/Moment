@@ -111,3 +111,22 @@ PYEOF
 )
 [ -z "$ord277" ] && ok "SH277 日志分享窗口呈现（直呈两处、无 sheet 容器、完成隐窗）" \
   || bad "SH277 日志分享呈现缺项：$ord277"
+
+echo "[278] 连击守卫锁（双击选词/三击选段认系统、第二击起不折叠；负对照：守卫删除逐击落光标即红）"
+ord278=$(python3 - <<'PYEOF'
+def strip(p):
+    return "\n".join(
+        ln for ln in open(p).read().split("\n")
+        if not ln.lstrip().startswith("//"))
+t = strip("MomentEditorTextView.swift")
+checks = {
+  "streak_guard": "tapStreak >= 2" in t
+      and "gesture=multi-tap" in t,
+  "no_explicit_menu": "presentCaretEditMenu" not in t
+      and "showMenu" not in t,
+}
+print(",".join(k for k, v in checks.items() if not v))
+PYEOF
+)
+[ -z "$ord278" ] && ok "DT278 连击守卫在位、无显式菜单呈现" \
+  || bad "DT278 连击守卫缺项：$ord278"

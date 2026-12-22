@@ -78,8 +78,40 @@ final class EditorTextView: UITextView {
         addGestureRecognizer(g)
     }
 
+    private var lastTapAt: CFAbsoluteTime = 0
+    private var lastTapPoint: CGPoint = .zero
+    private var tapStreak = 0
+
     @objc private func handleTap(
         _ g: UITapGestureRecognizer) {
+        // 连击守卫（2026-12-22 18:29 真机双击
+        // 选词/三击选段无效果）：单点识别器逐
+        // 击触发，第二/三击若仍走落光标折叠选
+        // 区，系统选词/选段随即被覆盖（日志逐
+        // 击 gesture=tap verdict=move）。17:46
+        // 删自研呈现轨时连带删了双击不折叠守卫
+        // ——呈现认系统、守卫须留：连击（0.4s
+        // 内、32pt 内）第二击起不干预，选词/
+        // 选段与菜单全由系统兑现，不显式呈现。
+        let now = CFAbsoluteTimeGetCurrent()
+        let point = g.location(in: self)
+        if now - lastTapAt < 0.4
+            && hypot(point.x - lastTapPoint.x,
+                     point.y - lastTapPoint.y) < 32 {
+            tapStreak += 1
+        } else {
+            tapStreak = 1
+        }
+        lastTapAt = now
+        lastTapPoint = point
+        if tapStreak >= 2 {
+            DiagLog.shared.log(.info,
+                "EDIT gesture=multi-tap streak="
+                + "\(tapStreak) selLen="
+                + "\(selectedRange.length) "
+                + "src=editor-text")
+            return
+        }
         if handleAtomTap(g) { return }
         handleEditTap(g)
     }
@@ -87,8 +119,9 @@ final class EditorTextView: UITextView {
     @objc private func handleEditTap(
         _ g: UITapGestureRecognizer) {
         // 双击选词/菜单呈现认系统单一真源
-        // （用户 17:46 裁定）：不自研双击仲裁
-        // 与显式呈现，点按只落光标。
+        // （用户 17:46 裁定）：不自研显式呈现，
+        // 单击只落光标；连击守卫在 handleTap
+        // 单点（第二击起不折叠系统选区）。
         // 点按落光标单点（fix_ios_caret_tap_
         // position，用户 2026-12-11 21:24：编辑
         // 页正文光标不能跟随手指点按落任意位
