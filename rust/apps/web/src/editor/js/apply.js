@@ -1390,6 +1390,25 @@
     const guard = { bid, observer: null, appliedEl: null };
     const apply = (el) => {
       guard.appliedEl = el;
+      // 守卫只救援、不覆盖原生落点（fix_web_tap_caret_jump，
+      // 用户 2026-12-22 真机：点「的」右侧光标先落对、不到
+      // 一秒右跳一字，偶发左跳）：武装偏移来自 pointerdown
+      // caretRangeFromPoint 估算，与 Safari 触摸原生落点亲和
+      // 可差一字；旧口径挂载/重挂载即无条件 __mnFocus 覆
+      // 写，focusBlock 重渲换节点时把已落对的原生光标拽到
+      // 估算位。整替为救援语义：目标内已有折叠光标（原生
+      // 已落）恒不干预，只记决策行；选区丢失（落 BODY/他
+      // 块）才以武装偏移救援落点。len 选区形不走此守卫
+      // 口径（显式选区意图照常落）。
+      const sel = window.getSelection();
+      if (!len && sel && sel.rangeCount && sel.isCollapsed
+          && sel.anchorNode && el.contains(sel.anchorNode)) {
+        mnNote('focus guard native-hold bid=' + bid + ' off=' + offset
+          + ' src=editor-js-bridge');
+        return;
+      }
+      mnNote('focus guard rescue-apply bid=' + bid + ' off=' + offset
+        + ' src=editor-js-bridge');
       window.__mnFocus(bid, offset, len);
     };
     guard.observer = new MutationObserver(() => {

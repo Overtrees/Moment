@@ -468,7 +468,14 @@
     if (sel && sel.rangeCount && !sel.isCollapsed) return;
     let off = p.off;
     const el = root.querySelector('[data-bid="' + p.bid + '"]');
-    if (el && sel && sel.rangeCount && el.contains(sel.anchorNode)) {
+    // 触摸 pointerup 时 Safari 原生落点尚未投递（落点在
+    // touchend/click 阶段），此时 caretInfo 读到的是点按前
+    // 旧光标——以它覆盖 pointerdown 几何估算，守卫救援时
+    // 会把光标拽回旧位（与落点差一字即跳一字，
+    // fix_web_tap_caret_jump）。仅鼠标/笔（mousedown 已落
+    // 点）才认 caretInfo 实测值。
+    if (e.pointerType !== 'touch' && el && sel && sel.rangeCount
+        && el.contains(sel.anchorNode)) {
       off = caretInfo(el).offset;
     }
     if (off === null || typeof window.__mnFocusAtMount !== 'function') return;

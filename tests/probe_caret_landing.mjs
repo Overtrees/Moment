@@ -538,6 +538,34 @@ await page.setViewportSize({ width: 1440, height: 900 });
   }
 }
 
+// T-tapjump：点正文定位光标后静置不跳字
+// （fix_web_tap_caret_jump，用户 2026-12-22 真机：点
+// 「的」右侧光标不到一秒右跳一字、偶发左跳）。落点
+// 守卫只救援不覆盖原生落点；断言点按后 150ms 与
+// 1200ms 光标偏移恒等（锁行为不锁具体偏移）。
+{
+  await openMemo('cl-arrow-same');
+  const el = await page.$('[data-bid="cs-caret"]');
+  chk.ok('T-tapjump 目标段在场', !!el);
+  if (el) {
+    const box = await el.boundingBox();
+    await page.mouse.click(box.x + box.width * 0.4, box.y + box.height / 2);
+    await wait(150);
+    const s1 = await state();
+    await wait(1050);
+    const s2 = await state();
+    dump('T-tapjump-150', s1);
+    dump('T-tapjump-1200', s2);
+    chk.ok('T-tapjump 光标落目标段',
+      !!(s2.caret && s2.caret.a && s2.caret.a.bid === 'cs-caret'),
+      JSON.stringify(s2.caret));
+    chk.ok('T-tapjump 静置不跳字',
+      !!(s1.caret && s2.caret && s1.caret.a && s2.caret.a
+        && s1.caret.a.off === s2.caret.a.off),
+      JSON.stringify({ a: s1.caret && s1.caret.a, b: s2.caret && s2.caret.a }));
+  }
+}
+
 await browser.close();
 if (server) server.close();
 chk.finish('probe_caret_landing FAILURES');

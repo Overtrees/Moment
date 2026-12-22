@@ -316,7 +316,8 @@
       if (getComputedStyle(n).position === 'fixed') {
         mnNote('caret visible skip why=' + why + ' reason=fixed-caret'
           + ' caretBottom=' + Math.round(rect.bottom)
-          + ' vvBottom=' + Math.round(band.bottom));
+          + ' vvBottom=' + Math.round(band.bottom)
+          + ' src=editor-js-bridge');
         return;
       }
     }
@@ -328,7 +329,8 @@
       + ' caretBottom=' + Math.round(rect.bottom)
       + ' vvBottom=' + Math.round(band.bottom)
       + ' gapAfter=' + (after ? Math.round(band.bottom - after.bottom) : -999)
-      + ' kb=' + Math.round(band.kb) + ' acc=' + Math.round(band.acc || 0));
+      + ' kb=' + Math.round(band.kb) + ' acc=' + Math.round(band.acc || 0)
+      + ' src=editor-js-bridge');
   }
   let caretVisRaf = 0;
   function requestCaretVisible(why) {

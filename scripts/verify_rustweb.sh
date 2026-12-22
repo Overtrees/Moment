@@ -7467,7 +7467,7 @@ if not (web.parent.parent.parent / "tests/probe_keyboard_caret_visibility.mjs").
 # 键盘升起落定单次 scrollIntoView nearest；旧仲裁/geom/
 # 复检轨零残留。
 for needle in ("scrollIntoView({ block: 'nearest', behavior: 'instant' })",
-               "why=kb-settle", "onViewportResize",
+               "ensureCaretVisible('kb-settle', false)", "onViewportResize",
                "reason=fixed-caret", "endSelPtrSession",
                "caret drag session end reason="):
     if needle not in js["core.js"]:
@@ -7536,9 +7536,17 @@ for needle in ("function normalizeCaretAnchor(why, force)",
         fail.append("selection 缺 " + needle[:50])
 for name, needle in (("core.js", "normalizeCaretAnchor('caret-by-point');"),
                      ("apply.js", "normalizeCaretAnchor('restore-sel');"),
-                     ("apply.js", "r.setStart(lit, lit.textContent.length);")):
+                     ("apply.js", "r.setStart(lit, lit.textContent.length);"),
+                     # 点按光标跳字锁（fix_web_tap_caret_jump）：
+                     # 落点守卫只救援不覆盖原生折叠光标，
+                     # 决策行 native-hold/rescue-apply 留账
+                     ("apply.js", "focus guard native-hold bid="),
+                     ("apply.js", "focus guard rescue-apply bid=")):
     if needle not in js[name]:
         fail.append(f"{name} 缺 {needle}")
+canvas_js = (web / "src/editor/js/canvas.js").read_text(encoding="utf-8")
+if "e.pointerType !== 'touch'" not in canvas_js:
+    fail.append("canvas 触摸 pointerup 旧光标覆盖守卫缺失")
 # 负对照：锚后新建锚与元素边界字面落点零残留
 if "return [t, 1];" in js["selection.js"]:
     fail.append("selection caretAnchorBeforeEl 锚后落点残留 [t, 1]")
@@ -7760,7 +7768,9 @@ core = (web / "src/editor/js/core.js").read_text(encoding="utf-8")
 ops = (web / "src/editor/ops.rs").read_text(encoding="utf-8")
 for needle in ("function navTargets(", "function landPreview(",
                "caret nav preview land", "mdPreviewSrcOffset(t.el, gx, y)",
-               "effBottom = Math.min(effBottom, cr.bottom)"):
+               # 原生滚动重构（0fa0fa53）删 reveal 判界栏求交，
+               # 光标可见改 scrollIntoView nearest 单次对齐
+               "block.scrollIntoView({ block: 'nearest', behavior: 'instant' });"):
     if needle not in core:
         fail.append("core 缺 " + needle)
 for needle in ("终点段首归一", "end_start_bid", "endnorm="):
