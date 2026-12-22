@@ -243,6 +243,10 @@ need("md-carrier-paint", "applyDocSelectAll" in carrier and "mdCarrierRegistry" 
 need("menu-auto-present", "presentDocSelectAllMenu" in nav and "showMenu(" in nav)
 need("tap-blue-reshow", "docSelectAllTapVerdict" in nav and "docSelectAllTapVerdict" in tv and "docSelectAllTapVerdict" in carrier)
 need("carrier-menu-route", "copyDocSelectAll() == true" in carrier and "pasteDocSelectAllText()" in carrier)
+# 非焦点补绘+全篇块载荷（211 真机下半未绘蓝/原子混排粘贴成文本）
+need("nonfocus-paint", "func applyDocPaint" in carrier and "tv.applyDocPaint(docSelectAll)" in nav and "applyDocPaint(on)" in carrier)
+need("doc-blocks-payload", "func writeBlocks" in nav and "moment-blocks" in nav and "writeBlocks(" in nav.split("func copyDocSelectAll")[1][:500] if "func copyDocSelectAll" in nav else False)
+need("paste-blocks-splice", "func insertPastedBlocks" in nav and "readPasteboardBlocks()" in tv and "onPasteBlocks" in tv)
 # 负对照：摘接线变异须被同一判据判红
 mut = tv.replace("beginDocSelectAll(", "beginDocSelectAllMut(")
 if "beginDocSelectAll(" in mut:

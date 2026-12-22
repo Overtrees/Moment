@@ -555,6 +555,30 @@ final class SelectAllDocRunner {
                     },
                 "carriers=\(carriers.count) live="
                     + "\(liveCarriers.count)")
+            // 非焦点宿主补绘锁（211 真机下半未
+            // 绘蓝）：末段宿主非焦点、全长补绘
+            // 色在位；焦点宿主不叠涂。
+            let tailTV = self.ed.tvForBlock("sa-x-p2")
+            self.check(
+                "nonfocus-host-paint",
+                tailTV != nil
+                    && tailTV?.isFirstResponder
+                        == false
+                    && tailTV?.docPaintOn == true
+                    && tvNow?.docPaintOn == false,
+                "tailPaint="
+                    + "\(tailTV?.docPaintOn ?? false)")
+            // 全篇块载荷锁：复制写 v2 块列，
+            // 解码块数与文档块数逐字同。
+            let payloadNodes = ClipboardInlines
+                .readPasteboardBlocks()
+            self.check(
+                "doc-copy-blocks-payload",
+                payloadNodes?.count
+                    == self.ed.blocks.count,
+                "payload="
+                    + "\(payloadNodes?.count ?? -1)"
+                    + " blocks=\(self.ed.blocks.count)")
             self.check(
                 "mixed-copy-complete-ordered",
                 self.clipMarksOK(clip),

@@ -741,3 +741,54 @@ extension RunCoordinator {
             tv.selectedRange.location)?.block.id
     }
 }
+
+extension RunCoordinator {
+    /// 全篇块载荷粘贴（v2）：光标段切
+    /// before/after 交模型块 splice；列表游
+    /// 程锚宿主块整插其后。
+    func handlePasteBlocks(
+        nodes: [[String: Any]],
+        tv: UITextView) -> Bool {
+        guard let ed = editor else { return false }
+        if let host = listHost {
+            return ed.insertPastedBlocks(
+                nodes: nodes, anchorId: host.id,
+                beforeRuns: nil, afterRuns: nil)
+        }
+        guard let caret = runMap.locate(
+                tv.selectedRange.location),
+              let seg = runMap.segment(
+                forBlockId: caret.block.id)
+        else { return false }
+        let block = caret.block
+        let base = Marks.baseFont(for: block)
+        let suppress = block.type == "todo"
+            && block.checked
+        let segAttr = tv.textStorage
+            .attributedSubstring(from: seg.range)
+        let selLocal = NSRange(
+            location: caret.local,
+            length: max(0, min(
+                tv.selectedRange.length,
+                seg.range.length - caret.local)))
+        let beforeAttr = segAttr
+            .attributedSubstring(from: NSRange(
+                location: 0,
+                length: selLocal.location))
+        let afterStart = selLocal.location
+            + selLocal.length
+        let afterAttr = segAttr
+            .attributedSubstring(from: NSRange(
+                location: afterStart,
+                length: segAttr.length
+                    - afterStart))
+        return ed.insertPastedBlocks(
+            nodes: nodes, anchorId: block.id,
+            beforeRuns: Marks.runs(
+                from: beforeAttr, base: base,
+                suppressStrikethrough: suppress),
+            afterRuns: Marks.runs(
+                from: afterAttr, base: base,
+                suppressStrikethrough: suppress))
+    }
+}

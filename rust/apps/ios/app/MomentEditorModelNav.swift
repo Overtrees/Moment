@@ -39,6 +39,14 @@ extension EditorModel {
         let box = WeakTVBox()
         box.tv = tv
         tvRegistry[blockId] = box
+        // 全篇态滚动中新宿主入册即对齐绘制
+        // （与 MD 承载同口径，不等下一次 sync）。
+        if docSelectAll {
+            tv.selectedRange = NSRange(
+                location: 0,
+                length: tv.textStorage.length)
+            tv.applyDocPaint(true)
+        }
     }
 
     func unregisterTV(_ tv: EditorTextView) {
@@ -95,6 +103,119 @@ extension EditorModel {
                     tv.textStorage.length,
                     tv.baseInteractive)
         }
+    }
+
+    /// 全篇块载荷粘贴 splice（v2）：锚块切
+    /// before/after，载荷块列插锚后（尾非空
+    /// 立同型尾块承接）；锚为空文本块且双端
+    /// 空时整替锚（新篇粘贴不留空首段）。一
+    /// 步历史，落焦末载荷块/尾块。
+    @discardableResult
+    func insertPastedBlocks(
+        nodes: [[String: Any]],
+        anchorId: String,
+        beforeRuns: [[String: Any]]?,
+        afterRuns: [[String: Any]]?) -> Bool {
+        guard let idx = blocks.firstIndex(
+            where: { $0.id == anchorId })
+        else { return false }
+        let anchor = blocks[idx]
+        let fresh = nodes.map { BlockState(node: $0) }
+        guard !fresh.isEmpty else { return false }
+        pushHistory()
+        let beforeEmpty = (beforeRuns ?? [])
+            .allSatisfy {
+                ($0["text"] as? String ?? "")
+                    .isEmpty && $0["_atom"] == nil
+            }
+        let afterEmpty = (afterRuns ?? [])
+            .allSatisfy {
+                ($0["text"] as? String ?? "")
+                    .isEmpty && $0["_atom"] == nil
+            }
+        var focus: BlockState
+        if anchor.isText, beforeEmpty, afterEmpty,
+           anchor.text.isEmpty {
+            blocks.replaceSubrange(
+                idx...idx, with: fresh)
+            focus = fresh.last!
+        } else if anchor.isText,
+                  let beforeRuns, let afterRuns {
+            anchor.runs = beforeRuns
+            anchor.text = beforeRuns.compactMap {
+                $0["text"] as? String
+            }.joined()
+            var node = anchor.node
+            node["children"] = BlockState
+                .childrenFrom(runs: beforeRuns)
+            anchor.node = node
+            anchor.nodeVersion += 1
+            var insert = fresh
+            if !afterEmpty {
+                let tail = BlockState(node: [
+                    "id": "b-" + UUID()
+                        .uuidString.prefix(8)
+                        .lowercased(),
+                    "type": anchor.type,
+                    "children": BlockState
+                        .childrenFrom(
+                            runs: afterRuns),
+                ])
+                insert.append(tail)
+                focus = tail
+            } else {
+                focus = fresh.last!
+            }
+            blocks.insert(
+                contentsOf: insert, at: idx + 1)
+        } else {
+            blocks.insert(
+                contentsOf: fresh, at: idx + 1)
+            focus = fresh.last!
+        }
+        docSelectAll = false
+        syncDocSelectAllPaint()
+        noteFocusSessionBegan(focus.id)
+        editingBlockId = focus.id
+        focusBlockId = focus.id
+        focusCaretEnd = true
+        pendingCaretOffset = focus.text.count
+        pendingSelectionLength = 0
+        scheduleSave()
+        presentRun(anchorId: focus.id,
+                   reason: "paste-blocks")
+        DiagLog.shared.log(.info,
+            "EDIT clip paste blocks=\(fresh.count)"
+            + " anchor=\(anchorId)"
+            + " src=editor-paste")
+        return true
+    }
+
+    /// 全篇态粘贴块载荷：整篇替换为载荷块列
+    /// （一步历史）。
+    @discardableResult
+    func replaceDocWithBlocks(
+        nodes: [[String: Any]]) -> Bool {
+        let fresh = nodes.map { BlockState(node: $0) }
+        guard !fresh.isEmpty else { return false }
+        pushHistory()
+        blocks = fresh
+        docSelectAll = false
+        syncDocSelectAllPaint()
+        let focus = fresh.last!
+        noteFocusSessionBegan(focus.id)
+        editingBlockId = focus.id
+        focusBlockId = focus.id
+        focusCaretEnd = true
+        pendingCaretOffset = focus.text.count
+        pendingSelectionLength = 0
+        scheduleSave()
+        presentRun(anchorId: focus.id,
+                   reason: "paste-blocks-replace")
+        DiagLog.shared.log(.info,
+            "EDIT clip paste blocks replace="
+            + "\(fresh.count) src=editor-paste")
+        return true
     }
 
     /// 焦点会话开始单点（件 3a）：新会话的

@@ -29,6 +29,92 @@ import UIKit
 /// 全篇，不认承载局部选区）；非全篇态全走
 /// 系统原生。基态由 MdTextGroupView 每拍
 /// update 写回，防 updateUIView 覆盖全篇态。
+/// 全篇选区非焦点宿主补绘（211 真机：上半
+/// 焦点游程绘蓝、下半待办/段落/列表未绘）：
+/// 系统选区绘制只认第一响应者宿主，非焦点
+/// 宿主 selectedRange 全长也不绘（方案 A 承
+/// 载同病，景只锁选区长未锁像素）。补绘认
+/// 同一真源色：宿主 tint（accent）30% 透明
+/// 以 backgroundColor 属性涂全长——与焦点宿
+/// 主系统选区同色同轨，焦点宿主不涂（原生
+/// 绘制+手柄），清态逐段恢复原背景（高亮
+/// 标记不丢）。涂装只活在视图 textStorage，
+/// 不入模型；恢复按涂色识别自清，内容重灌
+/// 后亦不残留。
+extension UITextView {
+    private static var docPaintKey: UInt8 = 0
+
+    private var docPaintSaved:
+        [(NSRange, UIColor?)]? {
+        get {
+            objc_getAssociatedObject(
+                self, &Self.docPaintKey)
+                as? [(NSRange, UIColor?)]
+        }
+        set {
+            objc_setAssociatedObject(
+                self, &Self.docPaintKey, newValue,
+                .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+        }
+    }
+
+    /// 补绘色单点：tint 30%（系统选区同口径）。
+    var docPaintColor: UIColor {
+        tintColor.withAlphaComponent(0.30)
+    }
+
+    func applyDocPaint(_ on: Bool) {
+        let full = NSRange(
+            location: 0,
+            length: textStorage.length)
+        if on, !isFirstResponder, full.length > 0 {
+            if docPaintSaved == nil {
+                var saved: [(NSRange, UIColor?)] = []
+                textStorage.enumerateAttribute(
+                    .backgroundColor, in: full
+                ) { v, r, _ in
+                    saved.append(
+                        (r, v as? UIColor))
+                }
+                docPaintSaved = saved
+            }
+            textStorage.beginEditing()
+            textStorage.addAttribute(
+                .backgroundColor,
+                value: docPaintColor, range: full)
+            textStorage.endEditing()
+        } else if docPaintSaved != nil {
+            let saved = docPaintSaved ?? []
+            docPaintSaved = nil
+            textStorage.beginEditing()
+            textStorage.removeAttribute(
+                .backgroundColor, range: full)
+            for (r, c) in saved {
+                guard let c,
+                      r.location + r.length
+                        <= textStorage.length
+                else { continue }
+                textStorage.addAttribute(
+                    .backgroundColor, value: c,
+                    range: r)
+            }
+            textStorage.endEditing()
+        }
+    }
+
+    /// 补绘在位判读（景锁行为）：全长背景为
+    /// 补绘色。
+    var docPaintOn: Bool {
+        guard textStorage.length > 0 else {
+            return false
+        }
+        let c = textStorage.attribute(
+            .backgroundColor, at: 0,
+            effectiveRange: nil) as? UIColor
+        return c == docPaintColor
+    }
+}
+
 final class MdCarrierTextView: UITextView {
     weak var selectionEditor: EditorModel?
     var baseInteractive = false
@@ -55,6 +141,7 @@ final class MdCarrierTextView: UITextView {
                               textStorage.length),
                 length: 0)
         }
+        applyDocPaint(on)
     }
 
     private var docOn: Bool {
@@ -98,6 +185,12 @@ final class MdCarrierTextView: UITextView {
 
     override func paste(_ sender: Any?) {
         if let ed = selectionEditor, ed.docSelectAll {
+            if let nodes = ClipboardInlines
+                .readPasteboardBlocks(),
+               ed.replaceDocWithBlocks(
+                   nodes: nodes) {
+                return
+            }
             if ed.pasteDocSelectAllText() { return }
             // 无文本载荷（图片等）：承载无成块
             // 分流面，只删全篇并记行，不静默吞。

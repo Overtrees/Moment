@@ -62,6 +62,12 @@ extension BlockTextView {
             DiagLog.shared.log(.trace,
                 "EDIT focus begin "
                 + "\(parent.block.id)")
+            if let ed = parent.editor,
+               ed.docSelectAll {
+                DispatchQueue.main.async {
+                    ed.syncDocSelectAllPaint()
+                }
+            }
             parent.editor?.noteFocusSessionBegan(
                 parent.block.id)
             // 聚焦意图退役单点（fix_editor_tap_
@@ -419,6 +425,48 @@ extension BlockTextView {
                     from: afterAttr, base: base,
                     suppressStrikethrough: suppress),
                 children: children)
+        }
+
+        /// 全篇块载荷粘贴（v2）：选区切
+        /// before/after 交模型块 splice；列表
+        /// 项宿主锚列表块整插其后。
+        func handlePasteBlocks(
+            nodes: [[String: Any]],
+            tv: UITextView) -> Bool {
+            guard let editor = parent.editor
+            else { return false }
+            if let host = parent.listParent {
+                return editor.insertPastedBlocks(
+                    nodes: nodes, anchorId: host.id,
+                    beforeRuns: nil, afterRuns: nil)
+            }
+            let base = Marks.baseFont(
+                for: parent.block)
+            let suppress = parent.block.type
+                == "todo" && parent.block.checked
+            let full = tv.attributedText
+                ?? NSAttributedString()
+            let sel = tv.selectedRange
+            let beforeAttr = full
+                .attributedSubstring(from: NSRange(
+                    location: 0,
+                    length: sel.location))
+            let afterStart = sel.location
+                + sel.length
+            let afterAttr = full
+                .attributedSubstring(from: NSRange(
+                    location: afterStart,
+                    length: full.length
+                        - afterStart))
+            return editor.insertPastedBlocks(
+                nodes: nodes,
+                anchorId: parent.block.id,
+                beforeRuns: Marks.runs(
+                    from: beforeAttr, base: base,
+                    suppressStrikethrough: suppress),
+                afterRuns: Marks.runs(
+                    from: afterAttr, base: base,
+                    suppressStrikethrough: suppress))
         }
 
         /// 斜杠量测 + 刷新单点：文本变更与纯选区移动

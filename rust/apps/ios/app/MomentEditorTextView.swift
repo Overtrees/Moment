@@ -24,6 +24,10 @@ final class EditorTextView: UITextView {
             -> [[String: Any]]?)?
     var onPasteInlines:
         (([[String: Any]]) -> Bool)?
+    /// 全篇块载荷粘贴（v2）：协调器切锚块
+    /// before/after 交模型块 splice。
+    var onPasteBlocks:
+        (([[String: Any]]) -> Bool)?
     /// 游程协调器路由（文本层原生化重构）：非空
     /// = 本视图是游程视图——按键面走 RunCoordi-
     /// nator.handleRunKey、长按否决走段级裁决、
@@ -646,6 +650,12 @@ final class EditorTextView: UITextView {
         // 文本（一步历史）；无文本载荷时先删全
         // 篇再走既有分流（图片成块等）。
         if let ed = navEditor, ed.docSelectAll {
+            if let nodes = ClipboardInlines
+                .readPasteboardBlocks(),
+               ed.replaceDocWithBlocks(
+                   nodes: nodes) {
+                return
+            }
             if let s = pb.string, !s.isEmpty {
                 ed.deleteDocSelectAll(
                     replacement: s.replacingOccurrences(
@@ -659,6 +669,12 @@ final class EditorTextView: UITextView {
         // 验过（plain 三方对账）即恢复原子身份落
         // 模型；宿主字面（代码块/MD 源码态）回
         // false 落下方纯文本分流，展开正文不丢。
+        if let nodes = ClipboardInlines
+            .readPasteboardBlocks(),
+           let onPasteBlocks,
+           onPasteBlocks(nodes) {
+            return
+        }
         if let children = ClipboardInlines
             .readPasteboard(),
            let onPasteInlines,

@@ -417,6 +417,131 @@ enum ClipboardInlines {
         return decode(data,
                       clipboardPlain: pb.string)
     }
+
+    // ── 全篇块载荷 v2（211 真机：全选复制粘
+    // 贴新篇原子混排成普通文本）────────────
+    // 全篇复制此前只写纯文本，粘贴侧无结构可
+    // 恢复。v2 同 UTI 载块节点列（flushedNode
+    // 规范形）+ plain 展开面同 item；他 App
+    // 只读 plain 不受影响。粘贴块 splice 恢复
+    // 块型/原子/待办/高亮全身份。
+
+    static let maxBlocks = 512
+
+    @discardableResult
+    static func writeBlocks(
+        nodes: [[String: Any]],
+        plain: String) -> Bool {
+        let obj: [String: Any] = [
+            "v": 2, "kind": "moment-blocks",
+            "plain": plain, "blocks": nodes,
+        ]
+        guard let data = try? JSONSerialization
+            .data(withJSONObject: obj),
+            data.count <= maxBytes else {
+            return false
+        }
+        UIPasteboard.general.setItems([[
+            uti: data,
+            "public.utf8-plain-text": plain,
+        ]])
+        DiagLog.shared.log(.info,
+            "EDIT clip copy blocks=\(nodes.count)"
+            + " plainLen=\(plain.count)"
+            + " bytes=\(data.count)")
+        return true
+    }
+
+    /// v2 解码校验：schema/界限/plain 对账全
+    /// 过才回块节点（全部 id 续号，防与源篇/
+    /// 同篇既有块同身份）；任一不过回 nil 回
+    /// 落既有分流。
+    static func decodeBlocks(
+        _ data: Data,
+        clipboardPlain: String?)
+        -> [[String: Any]]? {
+        func reject(_ why: String)
+            -> [[String: Any]]? {
+            DiagLog.shared.log(.info,
+                "EDIT clip paste blocks reject"
+                + " why=\(why) bytes=\(data.count)"
+                + " src=editor-paste")
+            return nil
+        }
+        guard data.count <= maxBytes else {
+            return reject("oversize")
+        }
+        guard let obj = try? JSONSerialization
+            .jsonObject(with: data)
+            as? [String: Any],
+            (obj["v"] as? Int) == 2,
+            (obj["kind"] as? String)
+                == "moment-blocks",
+            let plain = obj["plain"] as? String,
+            plain.count <= maxPlain,
+            let nodes = obj["blocks"]
+                as? [[String: Any]],
+            !nodes.isEmpty,
+            nodes.count <= maxBlocks,
+            nodes.allSatisfy({
+                $0["type"] as? String != nil
+            })
+        else { return reject("schema") }
+        var count = 0
+        func walk(_ v: Any, depth: Int) -> Bool {
+            count += 1
+            guard count <= maxNodes * 4,
+                  depth <= 10 else { return false }
+            if let d = v as? [String: Any] {
+                return d.values.allSatisfy {
+                    walk($0, depth: depth + 1)
+                }
+            }
+            if let a = v as? [Any] {
+                return a.allSatisfy {
+                    walk($0, depth: depth + 1)
+                }
+            }
+            return true
+        }
+        guard walk(nodes, depth: 0) else {
+            return reject("nodes")
+        }
+        if let clipboardPlain,
+           clipboardPlain != plain {
+            return reject("clipboard-mismatch")
+        }
+        func renew(_ v: Any) -> Any {
+            if var d = v as? [String: Any] {
+                if d["id"] != nil {
+                    d["id"] = "b-" + UUID()
+                        .uuidString.prefix(8)
+                        .lowercased()
+                }
+                for k in d.keys {
+                    d[k] = renew(d[k]!)
+                }
+                return d
+            }
+            if let a = v as? [Any] {
+                return a.map(renew)
+            }
+            return v
+        }
+        return nodes.map {
+            renew($0) as! [String: Any]
+        }
+    }
+
+    static func readPasteboardBlocks()
+        -> [[String: Any]]? {
+        let pb = UIPasteboard.general
+        guard let data = pb.data(
+            forPasteboardType: uti)
+        else { return nil }
+        return decodeBlocks(
+            data, clipboardPlain: pb.string)
+    }
 }
 
 extension EditorModel {
@@ -662,6 +787,10 @@ extension EditorModel {
                         tv.textStorage.length),
                     length: 0)
             }
+            // 非焦点宿主系统不绘选区（211 真机
+            // 下半未绘蓝）：同 tint 色属性补绘，
+            // 焦点宿主原生绘制不叠涂。
+            tv.applyDocPaint(docSelectAll)
         }
         // MD 预览承载同轨（方案 A）：骨架块
         // 承载全篇态可选+全长系统选区，清态
@@ -800,17 +929,23 @@ extension EditorModel {
             + "\(reason) src=editor-selection")
     }
 
-    /// 全篇复制：剪贴板认全篇纯文本（逐块完
-    /// 整、文档序）；结构化载荷不带（跨宿主原
-    /// 子身份恢复不在本线，粘回走纯文本分流）。
+    /// 全篇复制：v2 块载荷（块节点列）+ 纯文
+    /// 本展开面双写同 item——粘回本 App 块
+    /// splice 恢复块型/原子身份，他 App 读
+    /// plain。载荷超限回落纯文本。
     @discardableResult
     func copyDocSelectAll() -> Bool {
         guard docSelectAll else { return false }
         let text = docSelectAllText()
-        UIPasteboard.general.string = text
+        let nodes = blocks.map { $0.flushedNode() }
+        if !ClipboardInlines.writeBlocks(
+            nodes: nodes, plain: text) {
+            UIPasteboard.general.string = text
+        }
         DiagLog.shared.log(.info,
             "EDIT sel select-all copy len="
-            + "\(text.count) src=editor-selection")
+            + "\(text.count) blocks=\(nodes.count)"
+            + " src=editor-selection")
         return true
     }
 

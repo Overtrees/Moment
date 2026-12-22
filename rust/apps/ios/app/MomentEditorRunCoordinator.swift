@@ -212,6 +212,14 @@ final class RunCoordinator: NSObject,
 
     func textViewDidBeginEditing(_ tv: UITextView) {
         guard let ed = editor else { return }
+        // 全篇态焦点转移：补绘随焦点重分（新焦
+        // 点原生绘制、旧焦点补绘），下一拍等第
+        // 一响应者落定。
+        if ed.docSelectAll {
+            DispatchQueue.main.async {
+                ed.syncDocSelectAllPaint()
+            }
+        }
         let caret = runMap.locate(tv.selectedRange.location)
         // 会话归属认意图/既有编辑段优先（线G）：sel 陈旧 0 时 locate 落首段，防持焦转移拽首行。
         var intentBid: String? = nil

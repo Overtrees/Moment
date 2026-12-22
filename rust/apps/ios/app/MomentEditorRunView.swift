@@ -97,6 +97,11 @@ struct RunTextView: UIViewRepresentable {
             return coord.handlePasteInlines(
                 children: children, tv: tv)
         }
+        tv.onPasteBlocks = { [weak tv] nodes in
+            guard let tv else { return false }
+            return coord.handlePasteBlocks(
+                nodes: nodes, tv: tv)
+        }
         return tv
     }
 
