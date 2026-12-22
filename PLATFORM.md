@@ -66,7 +66,7 @@ core 常量），两端实现文档只引用、不另存一份数值。
 |---|---|---|---|---|
 | 文档模型 / 数据格式 / 迁移通道 | 同治 | core 模型与归一通道经 WASM 消费，加载先归一后解析（R17） | 同一 core 实现经 UniFFI 消费 | `DEVELOPMENT.md` 二；`ARCHITECTURE.md` 三（Web 面） |
 | 备份 ZIP 格式与导入导出 | 同治 | core ZIP（memos v2 + manifest v1），浏览器下载导出 | 同一 core ZIP，导出走系统分享面板 | `DEVELOPMENT.md` 二；`docs/user/data-safety.md` |
-| 数据四维（R14）保障 / Diag 纪律 / 证据分级 | 同治 | 红线 7、8 同文适用 | 红线 7、8 同文适用 | `DEVELOPMENT.md` 一、三 |
+| 数据四维（R14）保障 / Diag 纪律 / 证据分级 | 同治 | 同文适用 | 同文适用 | `DEVELOPMENT.md` 一、三 |
 | Diag 容量与记行口径 | 同治 | 环形缓冲（容量与记行口径见权威文档） | 同值同口径 | `ARCHITECTURE.md` 诊断日志节（R44） |
 | 五语语言包内容 | 同治 | 五包单源（装载见 ARCH 二） | 同左入 bundle | `ARCHITECTURE.md` 二 |
 | 语言默认解析与切换 | 同规异法 | 跟随浏览器语言与站内设置 | 全新装跟随系统、存量用户按 zh-CN 解析零突变 | `ARCHITECTURE.md` 二 |
@@ -87,7 +87,7 @@ core 常量），两端实现文档只引用、不另存一份数值。
 | 天气 | 同规异法 | 和风主用 + 彩云兜底，key 仅部署时注入 staging | 同双源与状况文案五语口径，key 构建注入 + 设置页自填 | `docs/WORKFLOW.md` 2.5（R31） |
 | 存储后端 | 分治 | 纯 SQLite 默认 | App 本地 SQLite（core） | `DEVELOPMENT.md` 二；`ARCHITECTURE.md` 三 |
 | 多人 / 同步 | 分治 | 不做同步后端（R20）（定案），跨设备只靠 ZIP | 归原生阶段处理，现仅留 backup provider 接口缝 | `DEVELOPMENT.md` 五 |
-| 诊断检测路（桥） | 分治 | 无桥：Diag 导出 + 浏览器探针（普查锁 gap 见 CONTEXT 待办） | App 内 MCP 桥（读状态/Diag/场景检测） | `docs/WORKFLOW.md` 5.4 |
+| 诊断检测路（桥） | 分治 | 无桥：Diag 导出 + 浏览器探针 | App 内 MCP 桥（读状态/Diag/场景检测） | `docs/WORKFLOW.md` 5.4 |
 | 救援与热更新 | 同规异法 | index 内联救援层 + `?rescue=1`（机制见 ARCH 一） | ops.json 运维指令通道 + 安全模式，下次启动生效 | `docs/WORKFLOW.md` 五；`docs/user/troubleshooting.md` |
 | 测试与验证 | 分治 | 本机全链探针 + 生产域端测，Chromium/WebKit 口径分开标注 | 模拟器 Revyl/Actions 景 + smoke_ios 出包冒烟 + 真机终判；收官改动文件真类型检（R23） | `TESTING.md`；`docs/WORKFLOW.md` 四（纪律层「设备匹配」同治，见 `DEVELOPMENT.md` 三） |
 | 部署与发布 | 分治 | Pages API 部署器出归档，verify_live 判 LIVE == ARCHIVE | 本机交叉编译现编 FFI + parity 双门出包，覆盖安装（R46）分发、交付前核包内含所称提交 | `docs/WORKFLOW.md` 三、5.3 |
@@ -99,7 +99,9 @@ core 常量），两端实现文档只引用、不另存一份数值。
 | 搜索形态 | 同规异法 | 首页搜索原地展开 | 分流形态见 DESIGN 四 | `DESIGN.md` 四；`docs/reports/v1.0.md` |
 | 大屏动态尺寸 | 同规异法 | 同令牌档 | 同令牌档 | `DESIGN.md` 四 |
 | 玻璃键盘采样 | 分治 | 无此面（Web 玻璃面单层 border 定界、整删内描边） | backdrop 采样双条件（R53）：contents 绘制面 + 采样链透明无前挡 | `DEVELOPMENT.md` 一（采样双条件条） |
-| 代码推送（GitHub） | 同治 | 经典 PAT 钥匙串通道，逐批推（R33）不攒批 | 同一通道 | `docs/WORKFLOW.md` 3.7 |
+| 代码推送（GitHub） | 同治 | 见权威文档 | 同一通道 | `docs/WORKFLOW.md` 3.7（R33） |
+| 选区（全选/拖选/双击三击） | 同规异法 | 全选全篇、拖选焦点游程 | 同口径，落点认系统 | `DESIGN.md` 四 |
+| 系统搜索与意图（Spotlight/Siri） | 分治 | 无此面 | 命名+默认索引双写、App Intents | `CONTEXT.md` 当前状态；`docs/reports/v1.4.md` |
 
 ## 四、文档标注规范（供现行文档逐份补标）
 

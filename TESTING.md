@@ -6,7 +6,7 @@
 
 - [〇、运行口径](#〇运行口径)
 - [一、回归矩阵](#一回归矩阵)
-- [二、脚本索引（批 13 P-D6，2026-11-23 建）](#二脚本索引批-13-p-d62026-11-23-建)
+- [二、脚本索引](#二脚本索引)
 - [三、探针与桥景纪律](#三探针与桥景纪律)
 
 ## 〇、运行口径
@@ -117,7 +117,7 @@ dist 与版本戳、体积预算、退役残留、呈现静态锁等），
 | 编辑器（菜单） | 面板宽 246/条目齐全/双栏行窄屏隐藏、撤销/重做、背景色底表设置/移除、导出面板 MD 下载、添加附件 | probe_web_undo_blocks + probe_menu_attach + smoke-rustweb-export（线 BU2 移除 editor2 后分面承接） |
 | 设置/备份页 | 外观/数据/关于结构、文字大小三档（root rem 全应用缩放）+持久、备份 hero/确认弹窗、Drive 未连接如实报待定、诊断页深色日志 UI | smoke-rustweb-settings |
 | 国际化 | 语言包按需下载恰好一次、全 UI 切换（含斜杠面板）、刷新持久、切回中文 | smoke-rustweb-i18n |
-| 启动页 / 深色 / 灯箱 | 原始 HTML 无开屏脸（开屏 = Dioxus 页面）、挂载后出现并于就绪∧动效后移除、深色卡片令牌、灯箱开/关 | verify §51/§24 + probe_lightbox_page（线 BU2 移除 misc 后静态锁承接） |
+| 启动页 / 深色 / 图片页 | 原始 HTML 无开屏脸（开屏 = Dioxus 页面）、挂载后出现并于就绪∧动效后移除、深色卡片令牌、图片页开/关 | verify §51/§24 + probe_lightbox_page（线 BU2 移除 misc 后静态锁承接） |
 | 视觉度量 | 头像/搜索触发/标题胶囊随 chrome 令牌、分组头随字号/粗体令牌、行圆角随 --radius-32、设置顶距 = safe+规格基数+fab 令牌、fab 随 --chrome-fab、标题字号随 --font-14、正文随 --md-font-body/--md-line-height、附件块全幅/图片块左右缩进 ml 0、斜杠面板宽随规格公式 min(上限,vw-边距)/行达 min-height 规格、待办勾选圈圆径=槽/2 圆形（夹具原生 todo + 斜杠 MD 预览）、背景底表随 bottom 规格悬浮；导入仓内 `web-smoke.zip` | verify §63/§76/§38（线 BU2 移除 visual 后静态锁承接） |
 | 根治尾巴（卡片/背景/预览/标题） | 音乐卡状态机（loading 骨架封面+三行骨架线、或 hydrate 后 ready/error、不再渲染附件文件行）、编辑器背景延伸 html/body 且 body::before 渐变随滚动 0→150 淡入、列表预览剥 md 源码（文首 md 备份剥净 + allblocks 夹具与原版 join+strip 口径一致）、标题聚焦编辑/失焦截断 10 字+…/清空变无标题 | smoke-rustweb-tails |
 
@@ -150,7 +150,7 @@ dist 与版本戳、体积预算、退役残留、呈现静态锁等），
 | 流式双栏（专用探针，A-2 回退后） | 流式×宽屏与双栏一致不跨栏（用户 2026-11-24 裁定）：恰两物理栏、无分段容器，原跨栏六类块全部在栏内（宽==栏内容宽）；栏宽=(体内容宽−gap)/2；DOM 序（左++右）==文档序；切分==手算 canonical（规范估高、左 8/右 7）且重开逐块全等；模式往返独立成员==锚、回流式切分复原、流式不落锚/不改锚（layout 读回互比）；栏内/跨栏两向拖拽落盘序与重渲染一致、layout 保持一刀切；右栏末块下方空白落焦右栏末可编辑块；窄屏退化无栏单栏同序同宽；G-2 四断言（无 mode→独立、无 layout 沿 localStorage 默认） | probe_twocol_flow_span |
 | 宽屏种子两列/分隔线（专用探针，云端实测缺陷） | 桌面宽屏打开种子混搭篇 demo_mix：流式双栏右栏以表格 mx9 起头（尾随空段不压栏顶）、两栏首个可见块顶对齐 ≤2px、可见跨度差 ≤110px（1440/1024 双档）；独立滚动首开落锚同分界；分隔线上下距 ≥12px，窄屏单栏同口径负对照。定因：规范估高旧表把 MD 面全估短段致分界假平衡、.md-preview 首末 margin 清零吃 hr 0.85em | probe_wide_seed_layout |
 | 批 3 解析与卡片（专用探针，批 3） | C-28 引用式链接/原始 HTML 白名单面/缩进代码、C-21 Callout 未知类型标题、C-23 失焦 guards、C-27 公式错误态包裹、D-17 图库几何与空态双格（空态首格文案 = 非编辑态引导「长按编辑添加」）、C-11/C-12 link-card div 化与点击委托、C-14 图文卡占位盒/几何/选中轮廓（占位 = camera SVG 图标 + 非编辑态引导文案「长按打开菜单，点『编辑』添加图片」，2026-11-25 图标集统一后口径：emoji 前缀退役、断言改 SVG 在场 + 文案无 emoji）、C-15 混排占位、C-10 附件图 alt、C-03 标题级别、C-04 quote 结构、C-05 todo aria、MD-C10 围栏跨块合并 | probe_batch3 |
-| 卡片块交互（专用探针，卡片交互专项） | 常驻悬浮钮与悬停「•••」钮移除（全页 .blk-del/.blk-more 零残留断言；菜单入口只剩长按+右键）、长按拾起弹浮层菜单（贴卡/原地松手留存/拖动收起/菜单删除落盘）、编辑态门禁（非编辑态点文本区不开表、点图片区仍开灯箱；入态后点文本区开表、点图片区选图实换落盘；点卡外退出）、图库点格换单图保裸串形态、高卡拾起框↔格网间隙 = 4px、覆盖面菜单项构成（音乐有编辑/链接附件分隔线仅删除）、桌面右键全流程（开菜单/Esc 关/菜单编辑入态/点卡外退态/再开菜单删除落盘） | probe_card_menu |
+| 卡片块交互（专用探针，卡片交互专项） | 常驻悬浮钮与悬停「•••」钮移除（全页 .blk-del/.blk-more 零残留断言；菜单入口只剩长按+右键）、长按拾起弹浮层菜单（贴卡/原地松手留存/拖动收起/菜单删除落盘）、编辑态门禁（非编辑态点文本区不开表、点图片区仍进图片页；入态后点文本区开表、点图片区选图实换落盘；点卡外退出）、图库点格换单图保裸串形态、高卡拾起框↔格网间隙 = 4px、覆盖面菜单项构成（音乐有编辑/链接附件分隔线仅删除）、桌面右键全流程（开菜单/Esc 关/菜单编辑入态/点卡外退态/再开菜单删除落盘） | probe_card_menu |
 | IDB 分条存储与导入原子性（专用探针，2026-11-25 合流补登记） | 分条形态（memos 店按篇 + kv 信封 backup_meta/memos_order）：编辑一篇保存写入量为单篇量级（Diag IDB save ok up/del/bytes、full=false）；存量旧全量键 memos_json 首启单事务拆条迁移（count 核对才删旧键、组装内容逐篇深相等、顺序保持、再启幂等）；save_all 三店单事务——导入中途杀页/注入失败后重启恒为导入前态或完整导入态、零混合态 | probe_idb_split |
 | 图标集统一（静态锁，线 BU 退役探针后转静态） | UI 图标单一出处 icons.rs（命名规范 + 全集清单）：Web UI 源码（测试模块与注释除外）与五语言包 emoji 字面零残留、icons.rs SVG 单源在位；导出内容面（待办勾形、MD 附件前缀）为导出格式单列放行。盒尺寸等价为迁移期量测，使命完成随探针退役 | verify_rustweb §126 |
 | 音乐输入胶囊接入（专用探针） | 音乐卡 input 态胶囊接入块级统一机制：胶囊在 .blk-wrap 内（data-wrapbid/data-wtype=musicCard）、文案新版（回车解析口径）；冷长按（光标不在胶囊内）拾起弹卡片菜单（编辑+删除）且 Diag 记 card menu open；长按拖动排序落盘（Diag drag pickup/drop）；光标在胶囊内长按不拾起不弹菜单（文本选择口径、与文本块一致）；菜单删除落盘 + Ctrl+Z 撤销回归且 status=input 保形；全选粘贴链接走 musicInput 解析链（胶囊卸载、URL 干净、终态 ready/error、Diag music input resolve、焦点落卡下方——下方非文本块时补空段并落其首）；ready 音乐卡菜单不被新分类误伤；换篇完整性（两篇互不串、落盘各只一份）。判据边界：-webkit-touch-callout 恢复规则为 WebKit 专有面、Chromium 量不到，以 styles 代码核查为准，iOS 呼出菜单行为留真机终判；box 出口网络不通时解析终态为 error 亦算链走通 | probe_music_capsule |
@@ -176,9 +176,9 @@ dist 与版本戳、体积预算、退役残留、呈现静态锁等），
 | 菜单添加附件唤起（专用探针） | 夹具首块为大图（几何上压在编辑器菜单面板下方）+ 附件图片行：附件行真实 tap 仍进图片页（标题 att-photo.png、扩围入口不回归）；开更多菜单后以真实 touchscreen tap 点「添加附件」label 中心——filechooser 必须触发（label 原生唤起链完整交付）、不进图片页、Diag 记 EDIT menu closed；随后选入文本文件、新附件行落块（menu_att.txt）。守的回归（确诊 diagnose_addatt_imgpage.md）：关菜单不得在 pointerdown 预关——.is-closing 的 pointer-events:none 会在手势中途摘掉面板命中、兼容 click 改道离开 label、唤起链断裂（真机改道落点为下方图片块 → 误入图片页）；程序化 click 绕过命中测试测不出本病，故本探针全程真实 tap。部署史见 `CHANGELOG.md` Rust 版生产里程碑。 | probe_menu_attach |
 | 页面退出过渡（专用探针） | 4x CPU 节流下设置→列表、编辑→列表两条退出路径：① 进场动画 currentTime 在新页首现后 3 个 rAF 帧内 >0（帧数口径，毫秒值仅打印参考；栈式交接路径（设置→列表）硬判、编辑→列表串行口径只打印参考）；② 地标限定 .page-current 内（进入页自身 .main-header/首条 .list-item）单帧步进 ≤10px，并输出 max 步进 argmax 帧信息；③ 定格后（首现 +900ms）步进 ≤1px、scrollTop 全程恒定；④ 编辑路径窗口互洽（串行同帧口径）：离页期间根色恒为编辑值（开时基线）、离页编辑器根自有底恒为开时基线计算色；防回归判据组三条——离页期间无列表层（.page-enter 不在场、.page-current 无子元素）、离页舞台 .editor-stage.leaving 计算 position 非 fixed、提交帧列表出现与根色翻转同帧（±1）且提交后根色撤除不回现、终值变量已撤且 html 计算色 = 列表默认 rgb(242,242,247)；改组内任一判据须连同 Nav 时序一起评审，静态侧另有 verify_rustweb 第 9 节双锁。修法 = 编辑→列表串行同帧交换（窗口内文档只有编辑器一层、提交帧卸载+挂载+翻色同帧、列表可见性以 editor_slot 为门；设置→列表仍走 App 层栈式交接）。判据治理、步进量法取证、白带定案登记、留槽实测对账、恢复集落地与全量回归补记见 diagnose 报告（`docs/archive/diagnose.md` 与 `docs/reports/v0.9.md`）。⑤ 设置→列表串行同帧组（出场窗口内列表不挂载、设置本页 slideOut 在播且 ct 推进、全程无 .page-leaving 节点、提交帧列表紧随出场结束、Diag 两行 TRANS 齐 + 提交后 CENSUS leaving=0）；⑥ 滚动保存/恢复（列表 0 与深滚两位往返：设置内 scrollY=0、返回落定恢复原值、顶部像素剖面 RLE 与进入前逐字一致）；⑦ 组件页链（设置→备份→设置→列表：前进即刻交换、返回逐跳 committed 齐、MutationObserver 监测 .page-leaving 恒 0）；⑧ 图片页进入/返回组（进入：内容层 slideIn 在播、页头返回钮横坐标恒定、编辑器槽位同提交 stage-hidden、IMGPAGE open；返回：slideOut 在播、窗口内编辑器不显形、TRANS image leaving/committed 齐、编辑器滚动恢复进页前实测 ±2）；⑨ 子页落点组（诊断/语言进场根层无 slideIn、出场内容层 page-slide-out 且根层无 slideOut）。 | probe_page_transitions |
 
-未覆盖（需真机）：拼音组合输入；Drive 状态见设置/备份页行。
+真机独有面分工见 `docs/WORKFLOW.md` 5.3（部署后自验）；Drive 状态见设置/备份页行。
 
-## 二、脚本索引（批 13 P-D6，2026-11-23 建）
+## 二、脚本索引
 
 根目录只留在册脚本：日常定向入口（run_scenarios.sh）、全套门禁面
 （run_all_tests.sh 逐套运行）与被在册文档引用的专项/审计探针。已退役脚本仅存 git 历史。新增长期脚本须在本索引补一行；
@@ -194,7 +194,7 @@ dist 与版本戳、体积预算、退役残留、呈现静态锁等），
 | .scratch_slash_anchor / .scratch_slash_ancestor | 斜杠锚定量测（面板锚点与祖先链 containing block 判定） |
 | wide_orig_tmp / wide_run_tmp | 大屏双边对照量测（原版只读 / Rust 侧审计） |
 | scripts/verify_live.py | 部署判据（R30）：LIVE == ARCHIVE 字节全等 + 部署必跑档（tiers.deploy）随每次部署跑 |
-| scripts/verify_docs.sh | 文档门 D1–D5（链接/引用/§三生成一致/release 一致/结构），§三由 scripts/gen_docs_index.py 生成、禁止手改 |
+| scripts/verify_docs.sh | 文档门（链接/引用/§三生成一致/release 一致/结构/单源/同景图账，判据以脚本为准），§三由 scripts/gen_docs_index.py 生成、禁止手改 |
 | scripts/cloud-ime-inject.js | 云端拼音组词注入模拟工具（产品组词光标面由 L1 probe_ime_composition_caret 锁；云端注入/本地真序列/真机三层不互冒，链形见 WORKFLOW 8.17） |
 | probe_caret_anchor_normalize / probe_caret_cover_seq | 选区锚规范化与原子续打盖字真序列探针（锁行为不锁代码） |
 | probe_attach_stream | 附件真流式探针（100MiB 入店峰值增量与存储满回滚） |

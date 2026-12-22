@@ -71,7 +71,7 @@ $$
 
 ### 👀 Read
 
-- Home is grouped by time, with pinning and expand/collapse for long groups, and full-text search at the top covers Chinese and English alike; swipe left on a card or list row to delete or pin, long-press for multi-select
+- Home is grouped by time, with pinning and expand/collapse for long groups in list view (grid view shows all), and full-text search at the top covers Chinese and English alike; swipe left on a card or list row to delete or pin, long-press for multi-select
 - Portrait phones keep the timeline list; wider screens switch the home to a multi-column card grid, and with enough width the editor becomes two-column (optional independent column scrolling, left-to-right content order)
 - Tap an image to open its image page at full size; double-tap or pinch to zoom, and GIFs play automatically
 - Returning from the editor, the editor slides out to the right as home settles back with parallax

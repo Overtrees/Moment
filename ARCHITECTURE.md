@@ -74,10 +74,12 @@
 ### workspace 与依赖方向
 
 ```
-rust/Cargo.toml (workspace: core, storage, apps/web)
+rust/Cargo.toml (workspace: core, storage, ffi, apps/web, tools/gen-index)
   crates/core        moment-core        纯逻辑，零平台依赖
   crates/storage     moment-storage     依赖 core
+  crates/ffi         UniFFI 导出面       依赖 core + storage（iOS 消费）
   apps/web           moment-web         依赖 core（不依赖 storage）
+  tools/gen-index    索引生成工具
   apps/storage-worker 独立 workspace    依赖 storage + core
 ```
 
@@ -129,6 +131,10 @@ rust/Cargo.toml (workspace: core, storage, apps/web)
 | `imgsize.rs` | 图片自然尺寸解析与几何预留 |
 | `failtoast.rs` | 失败 toast 通道（单槽瞬时条、约 4 秒自动消失，失败经此呈现；Diag FAILTOAST 行留痕） |
 | `warmup.rs` | 冷开预热（把编辑器首次执行的纯路径成本提前付掉） |
+| `attach.rs` / `blobio.rs` / `share.rs` | 附件落地、Blob 读写与分享通道 |
+| `recycle.rs` / `new_note.rs` / `splash.rs` | 回收页、新建入口与开屏 |
+| `tab_lock.rs` / `occupied_snapshot.rs` / `dualwatch.rs` | 多标签占用锁、占用快照与双写观察 |
+| `imgzoom.rs` / `timeutil.rs` | 图片页缩放与时间工具 |
 
 ### 样式与语言包的装载形态
 
@@ -304,7 +310,8 @@ IDB 库 `moment-web` v2，三店：
   `ops`（块操作：历史/劈分/合并/粘贴/转换、附件落地）、
   `dispatch`（桥消息分发与持久化落盘）、`render`
   （块组件与斜杠面板）、`cards`（链接/音乐卡解析与
-  音乐输入胶囊）、`columns`（双栏分界）、`title` +
+  音乐输入胶囊）、`columns`（双栏分界）、`clipmat`
+  （跨端剪贴板载体）、`session`（编辑会话）、`title` +
   `title_controller`（标题呈现与编辑会话的唯一所有者）、
   `layers` / `sheets`（页头坞、菜单、底表等浮层）、
   `export`（导出全链）、`hooks/`（按域拆分的信号组与
@@ -418,8 +425,7 @@ storage-worker 独立 workspace 构建，Worker 三资产
   同步后端（见 [`DEVELOPMENT.md`](./DEVELOPMENT.md) 第五节）。
   Web 侧现存的跨设备通道只有 ZIP 导出/导入，导入后
   各设备各自演化、无跨设备冲突检测。
-- **原生 UI 框架未定**：原生侧 UI 框架等待设备实测
-  定案；可携带的是平台无关的两 crate——core 与
-  storage 今天即在原生 target 上编译与测试
-  （workspace default-members 就是这两者），宿主层
-  （Dioxus Web）不预设可移植。
+- **原生宿主**：iOS 为 SwiftUI 宿主经 `crates/ffi`
+  UniFFI 消费 core + storage（default-members 即此
+  两 crate，原生 target 编译与测试）；Web 宿主为
+  Dioxus。双端共用 core 逻辑，宿主层各按端落地。

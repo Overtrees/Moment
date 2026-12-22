@@ -81,7 +81,7 @@ SQLite 接入演进与版本配对见 [`ARCHITECTURE.md`](../ARCHITECTURE.md) �
 - `v1.1.md` — v1.1 版本报告合并（1.1.x（2026-12-12 – 12-13））（历史证据）
 - `v1.2.md` — v1.2 版本报告合并（1.2.0（2026-12-14））（历史证据）
 - `v1.3.md` — v1.3 版本报告合并（1.3.x（2026-12-14 – 12-19））（历史证据）
-- `v1.4.md` — v1.4 版本报告合并（1.4.x（2026-12-19 – ，含 1.4.1/192 与 193 在跑线））（历史证据）
+- `v1.4.md` — v1.4 版本报告合并（1.4.x，2026-12-19 – ）
 
 ### docs/archive/ — 归档打包（26 份）
 
@@ -124,3 +124,4 @@ SQLite 接入演进与版本配对见 [`ARCHITECTURE.md`](../ARCHITECTURE.md) �
 - **2026-12-22**：门面分端——`README.md`/`README.en.md` 统一 iOS 主述，Web 专属面分离至 `docs/WEB.md` 入册；其余混合文档逐份评估后保持双端真源（CONTEXT/DEVELOPMENT/DESIGN/PLATFORM/CHANGELOG/REGISTRY_CHECKLIST 与用户向三份）或标单端专属（ARCHITECTURE/TESTING【Web 专属】），只补标注与指针、不拆双轨。
 
 逐份处置明细见 `docs/archive/docs-governance.md` 与 `docs/reports/v1.4.md`。
+- **2026-12-22**：现行文档全面整理——状态账瘦身归版本账、已裁定规则入册（Web 部署后自验、交付口径、选区定案）、旧口径与失效路径清零，判定口径与 §4.6 对齐。
