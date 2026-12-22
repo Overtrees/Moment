@@ -728,7 +728,16 @@
     saveBtn.addEventListener('click', () => commit(true, 'button'));
     ta.addEventListener('keydown', (ke) => {
       ke.stopPropagation();
-      if (ke.key === 'Enter' && (!ke.shiftKey || isCode) && !ke.isComposing) {
+      // 编辑框内 Ctrl/Cmd+A 单次全篇（2026-12-22 生产
+      // 复测：textarea 吞键只选框内文）：先提交关框，
+      // 再全篇选区接管；rAF 复施防提交重渲染塌选区。
+      if ((ke.ctrlKey || ke.metaKey) && !ke.altKey
+          && (ke.key === 'a' || ke.key === 'A')) {
+        ke.preventDefault();
+        commit(true, 'select-all');
+        selectAllDoc(null);
+        requestAnimationFrame(() => selectAllDoc(null));
+      } else if (ke.key === 'Enter' && (!ke.shiftKey || isCode) && !ke.isComposing) {
         ke.preventDefault();
         commit(true, 'enter');
       } else if (ke.key === 'Escape') {
@@ -954,7 +963,14 @@
     saveBtn.addEventListener('click', () => commit(true, 'button'));
     ta.addEventListener('keydown', (ke) => {
       ke.stopPropagation();
-      if (ke.key === 'Enter' && (!ke.shiftKey || isCode)
+      // 编辑框内 Ctrl/Cmd+A 单次全篇（同原子编辑框）。
+      if ((ke.ctrlKey || ke.metaKey) && !ke.altKey
+          && (ke.key === 'a' || ke.key === 'A')) {
+        ke.preventDefault();
+        commit(true, 'select-all');
+        selectAllDoc(null);
+        requestAnimationFrame(() => selectAllDoc(null));
+      } else if (ke.key === 'Enter' && (!ke.shiftKey || isCode)
           && !ke.isComposing) {
         ke.preventDefault();
         commit(true, 'enter');

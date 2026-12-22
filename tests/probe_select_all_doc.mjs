@@ -38,6 +38,11 @@ const fixtureZip = zipStore([
       { id: 'sa-code1', type: 'codeBlock', children: [{ text: 'const a = 1;\nconst b = 2;' }] },
       para('sa-c2', '代码后段文字'),
     ]),
+    memo('sa-face', '全选面编辑框', [
+      para('sa-f1', '**面编辑首段**文字'),
+      { id: 'sa-fcode', type: 'codeBlock', children: [{ text: 'const 面代码 = 1;' }] },
+      para('sa-f2', '面编辑末段文字'),
+    ]),
     memo('sa-mixed', '全选混合块', [
       para('sa-x-table', '| 混合表头甲 | 混合表头乙 |\n| --- | --- |\n| 混合表格甲 | 混合表格乙 |'),
       para('sa-x-p1', '混合普通首段文字'),
@@ -323,6 +328,21 @@ await openMemo('sa-mixed');
   const paintOff = await page.evaluate(() =>
     document.querySelector('.editor-body')?.classList.contains('mn-doc-selected'));
   ok('F 负对照：选区收起后绘制面恢复常态', paintOff === false, String(paintOff));
+}
+
+// G：行内面编辑框内单次 Ctrl+A 全篇（2026-12-22 生产
+// 复测：点加粗面开 textarea 编辑框，框内全选只选框内文）。
+await openMemo('sa-face');
+{
+  await page.click('strong:has-text("面编辑首段")');
+  await page.waitForSelector('textarea.mn-atom-editor', { timeout: 8000 });
+  await page.keyboard.press('Control+a');
+  await page.waitForTimeout(400);
+  const hits = await rangeHits();
+  const panelGone = await page.evaluate(() => !document.querySelector('textarea.mn-atom-editor'));
+  ok('G 面编辑框内单次 Ctrl+A 全篇且关框',
+    panelGone && !!hits && hits.hits['sa-f1'] && hits.hits['sa-fcode'] && hits.hits['sa-f2'],
+    JSON.stringify({ panelGone, hits: hits && hits.hits }));
 }
 
 await ctx.close();
