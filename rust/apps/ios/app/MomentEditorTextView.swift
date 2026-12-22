@@ -496,7 +496,7 @@ final class EditorTextView: UITextView {
             identifier: "caret-double-tap",
             sourcePoint: CGPoint(
                 x: caret.midX, y: caret.minY))
-        editMenuInteraction.presentEditMenu(cfg)
+        editMenuInteraction.presentEditMenu(with: cfg)
         DiagLog.shared.log(.info,
             "EDIT menu present caret "
             + "src=editor-text")
