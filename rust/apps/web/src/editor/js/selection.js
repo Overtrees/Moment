@@ -636,18 +636,38 @@
       : r.compareBoundaryPoints(Range.END_TO_END, ur) > 0;
   }
   // 原生跨段选区（S3 守卫驱动源，选区读面单点）：语义端
-  // 点不同段给出 {a, f, ord}，内部块（含源码/预览/原子）
-  // 随端点入选不钳制（guardSpan 与锚点源码态否决均已退
-  // 役——全选端点可落代码/mdsrc）。null = 无选区/折叠/
-  // 端点不在条目列/同段未越界（块内归原生；单文本+原子
-  // 篇全选越界成跨段，原子存活归 K5）。
+  // 点不同段给出 {a, f, ord}。全选形（Range 越出首/末
+  // 文档单元）内部块（含源码/预览/原子）随端点入选不
+  // 钳制；手动跨段选区越过源码态块（codeBlock/mdsrc/
+  // musicInput）仍钳到其近侧文本条目末尾——源码块内容
+  // 是瞬时编辑态、手动覆打不得静默吞块（probe_run_host
+  // §8 锁；全选退役钳制时误伤手动面，2026-12-22 L1
+  // 两红定因恢复分面）。null = 无选区/折叠/端点不在
+  // 条目列/同段未越界（块内归原生；单文本+原子篇全选
+  // 越界成跨段，原子存活归 K5）。
   function nativeSpan() {
     const ends = nativeEnds();
     if (!ends || ends.collapsed) return null;
     if (ends.a.bid === ends.f.bid
       && !rangeBeyondDoc('start') && !rangeBeyondDoc('end')) return null;
-    const ord = orderPair(ends.a, ends.f);
+    let ord = orderPair(ends.a, ends.f);
     if (!ord) return null;
+    const fullDoc = rangeBeyondDoc('start') && rangeBeyondDoc('end');
+    if (!fullDoc) {
+      const entries = docEntries();
+      const si = entryIndexOfBid(entries, ord[0].bid);
+      const ei = entryIndexOfBid(entries, ord[1].bid);
+      for (let i = si + 1; i < ei; i++) {
+        if (entries[i].kind === 'text' && isSrcBlock(entries[i].el)) {
+          const prev = entryAt(entries, i - 1, -1, ['text']);
+          if (prev) {
+            const bid = prev.bids[prev.bids.length - 1];
+            ord = [ord[0], { bid, off: blockText(prev.el).length }];
+          }
+          break;
+        }
+      }
+    }
     return { a: ends.a, f: ends.f, ord };
   }
   // 全选全篇接管单点：Range 架首/末文档单元外侧，预览/

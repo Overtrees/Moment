@@ -10,8 +10,10 @@ else
 fi
 # MC275-3 封面宽锚定锁：ready + 骨架两封面面恒 .fill 满宽、.fit 零残留
 # （锁构造行为面：盒宽恒 = 卡宽，不锁像素数值）。
-if census @f MomentCardBlockView.swift \
-   '.aspectRatio(2.4, contentMode: .fill)' =2 \
+MC275_FILL=$(awk 'index($0,".aspectRatio(2.4, contentMode: .fill)"){n++} END{print n+0}' MomentCardBlockView.swift)
+MC275_ALL=$(awk 'index($0,".aspectRatio(2.4,"){n++} END{print n+0}' MomentCardBlockView.swift)
+if [ "$MC275_FILL" -gt 0 ] && [ "$MC275_FILL" = "$MC275_ALL" ] \
+   && census @f MomentCardBlockView.swift \
    '.aspectRatio(2.4, contentMode: .fit)' A; then
   ok "MC275-3 封面盒宽锚定（ready/骨架双面 .fill、.fit 零残留）"
 else

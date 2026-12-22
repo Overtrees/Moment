@@ -218,7 +218,7 @@ extension EditorView {
         }
         .overlay {
             if editor.docSelectAll {
-                RoundedRectangle(cornerRadius: 4)
+                RoundedRectangle(cornerRadius: T.mdFaceRadius)
                     .fill(Color.accentColor
                         .opacity(0.18))
                     .allowsHitTesting(false)

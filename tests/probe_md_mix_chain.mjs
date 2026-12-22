@@ -163,9 +163,12 @@ if (act?.btype === 'mdsrc' || act?.inEditor) {
 }
 const html4 = await hitHtml('mi-a');
 ok('A5 补回标记后 strong 恢复', !!html4 && /<strong[\s>]/.test(html4), html4?.slice(0, 300));
-// A6 链接 URL 编辑：源码内改 example→sample
+// A6 链接 URL 编辑：源码内改 example→sample。块内全选
+// 认 Home+Shift+End（Ctrl+A 自 2026-12-22 单次即全篇、
+// 与 iOS 对齐，源码态同——旧 Ctrl+A 限本块口径退役）。
 await clickBid('mi-a');
-await page.keyboard.press('ControlOrMeta+a');
+await page.keyboard.press('Home');
+await page.keyboard.press('Shift+End');
 await page.keyboard.type(INLINE.replace('粗', '粗字').replace('example.com', 'sample.org') + ' 续写中文');
 await page.waitForTimeout(400);
 await clickText('尾段');
