@@ -8838,6 +8838,7 @@ need("CLIPMAT-6 web-same-schema", "application/x-moment-inlines+json" in clip an
 need("CLIPMAT-7 web-open-materialize", "materialize_atom_segments_on_open" in web and "mix open materialize" in web and "clipmat_open_materialize_bounded" in web)
 need("CLIPMAT-9 cross-end-html-blocks", "func htmlCarrier(" in clip and "plain: String) -> Data" in clip and "-> String {" not in clip.split("func htmlCarrier(")[1].split("func carrierData(")[0] and "func carrierData(" in clip and clip.count('"public.html"') >= 3 and "moment-blocks" in web and "sanitize_clipboard_blocks" in web and "op_paste_blocks" in web and "copyBlocks" in web and "__mnClipWriteBlocks" in web and "clipSpanIsDocWide" in web)
 need("CLIPMAT-8 diag-decisions", "EDIT clip copy structured" in clip and "EDIT clip paste structured" in clip and "EDIT clip paste reject" in clip and "EDIT mix open materialize" in clip)
+need("CLIPMAT-10 href-carrier-sanitize-proof", "moment.invalid/clip#" in clip and "moment.invalid/clip#" in web and "clipHrefPrefix" in clip and "CLIP_HREF" in web and "htmlLen=" in web)
 print("CLIPMAT FAIL: " + "; ".join(problems) if problems else "CLIPMAT OK")
 PYEOF
 )

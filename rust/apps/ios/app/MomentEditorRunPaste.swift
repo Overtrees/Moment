@@ -273,6 +273,12 @@ enum ClipboardInlines {
     /// 真机日志实证复制后 types 无
     /// public.html，iOS→Web 载体从未写出、
     /// 粘贴变普通文本）。
+    /// href 冗余载体（215 真机：复制 types
+    /// 含 public.html、Safari 粘贴 carrier=0，
+    /// 净化剥 data-*）：a[href] 为保留面，
+    /// base64url 入 fragment 双写，超长只留
+    /// 属性面防截断。
+    static let clipHrefPrefix = "https://moment.invalid/clip#"
     static func htmlCarrier(
         data: Data, plain: String) -> Data {
         let b64 = data.base64EncodedString()
@@ -285,8 +291,16 @@ enum ClipboardInlines {
                 of: ">", with: "&gt;")
             .replacingOccurrences(
                 of: "\n", with: "<br>")
-        return Data(("<span data-moment-inlines=\""
-            + b64 + "\">" + esc + "</span>").utf8)
+        let span = "<span data-moment-inlines=\""
+            + b64 + "\">" + esc + "</span>"
+        guard b64.count <= 60_000 else {
+            return Data(span.utf8)
+        }
+        let url = b64.replacingOccurrences(of: "+", with: "-")
+            .replacingOccurrences(of: "/", with: "_")
+            .replacingOccurrences(of: "=", with: "")
+        return Data(("<a href=\"" + clipHrefPrefix
+            + url + "\">" + span + "</a>").utf8)
     }
 
     /// 读 HTML 载体载荷字节（Web 复制经 Safari/
@@ -307,6 +321,17 @@ enum ClipboardInlines {
                 of: "\"") else { continue }
             if let d = Data(base64Encoded:
                 String(rest[..<end])) {
+                return d
+            }
+        }
+        // href fragment 面（base64url 无填充）。
+        if let r = s.range(of: clipHrefPrefix) {
+            let frag = s[r.upperBound...].prefix(while: {
+                $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" })
+            var b64 = String(frag).replacingOccurrences(of: "-", with: "+")
+                .replacingOccurrences(of: "_", with: "/")
+            while b64.count % 4 != 0 { b64 += "=" }
+            if let d = Data(base64Encoded: b64) {
                 return d
             }
         }
@@ -453,7 +478,8 @@ enum ClipboardInlines {
             forPasteboardType: "public.html"),
            let s = String(data: html,
                           encoding: .utf8),
-           s.contains("data-moment-inlines") {
+           s.contains("data-moment-inlines")
+            || s.contains(clipHrefPrefix) {
             carrier = 1
         }
         DiagLog.shared.log(.info,
@@ -476,13 +502,8 @@ enum ClipboardInlines {
                       clipboardPlain: pb.string)
     }
 
-    // ── 全篇块载荷 v2（211 真机：全选复制粘
-    // 贴新篇原子混排成普通文本）────────────
-    // 全篇复制此前只写纯文本，粘贴侧无结构可
-    // 恢复。v2 同 UTI 载块节点列（flushedNode
-    // 规范形）+ plain 展开面同 item；他 App
-    // 只读 plain 不受影响。粘贴块 splice 恢复
-    // 块型/原子/待办/高亮全身份。
+    // ── 全篇块载荷 v2：同 UTI 载块节点列
+    // + plain 同 item，粘贴 splice 恢复身份。
 
     static let maxBlocks = 512
 

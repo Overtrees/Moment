@@ -548,11 +548,19 @@
     const plain = clipPlainOf(out);
     return { v: 1, kind: 'moment-inlines', plain, inlines: out, atoms };
   }
+  // href 冗余载体：Safari 粘贴面净化 HTML 剥
+  // data-* 属性（215 真机 htmlCarrier=0 实证），
+  // a[href] 为净化保留面，载荷 base64url 入
+  // fragment 与属性面双写，读侧任一命中恢复。
+  const CLIP_HREF = 'https://moment.invalid/clip#';
   function clipHtmlCarrier(payload) {
     const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
     const esc = payload.plain.replace(/&/g, '&amp;').replace(/</g, '&lt;')
       .replace(/>/g, '&gt;').replace(/\n/g, '<br>');
-    return '<span data-moment-inlines="' + b64 + '">' + esc + '</span>';
+    const span = '<span data-moment-inlines="' + b64 + '">' + esc + '</span>';
+    if (b64.length > 60000) return span;
+    const url = b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    return '<a href="' + CLIP_HREF + url + '">' + span + '</a>';
   }
   // copy/cut 事件 DataTransfer 双通道写；回原子数。
   function clipWriteData(dt, payload) {
@@ -609,16 +617,21 @@
       mnNote('clip paste types=['
         + Array.from(cd.types || []).join(',')
         + '] htmlCarrier='
-        + (html0.includes('data-moment-inlines') ? 1 : 0)
+        + (html0.includes('data-moment-inlines') ? 'attr'
+          : html0.includes(CLIP_HREF) ? 'href' : 'none')
+        + ' htmlLen=' + html0.length
         + ' src=editor-js-bridge');
     } catch (_) {}
     let raw = '';
     try { raw = cd.getData(CLIP_MIME) || cd.getData('web ' + CLIP_MIME) || ''; } catch (_) {}
     if (!raw) {
       const html = cd.getData('text/html') || '';
-      const m = html.match(/data-moment-(?:inlines|blocks)="([A-Za-z0-9+/=]+)"/);
+      const m = html.match(/data-moment-(?:inlines|blocks)="([A-Za-z0-9+/=]+)"/)
+        || html.match(/moment\.invalid\/clip#([A-Za-z0-9_-]+)/);
       if (m) {
-        try { raw = decodeURIComponent(escape(atob(m[1]))); } catch (e) { mnErr('clip-carrier', e); }
+        let b64 = m[1].replace(/-/g, '+').replace(/_/g, '/');
+        while (b64.length % 4) b64 += '=';
+        try { raw = decodeURIComponent(escape(atob(b64))); } catch (e) { mnErr('clip-carrier', e); }
       }
     }
     if (!raw) return null;
