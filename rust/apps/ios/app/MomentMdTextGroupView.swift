@@ -212,21 +212,6 @@ final class MdCarrierTextView: UITextView {
         super.selectAll(sender)
     }
 
-    override func touchesBegan(
-        _ touches: Set<UITouch>, with event: UIEvent?
-    ) {
-        // 全篇态点蓝区重现菜单不退出（与编辑
-        // 宿主同单点裁决）。
-        if let ed = selectionEditor, ed.docSelectAll,
-           let touch = touches.first,
-           ed.docSelectAllTapVerdict(
-               host: self,
-               point: touch.location(in: self)) {
-            return
-        }
-        super.touchesBegan(touches, with: event)
-    }
-
     override func delete(_ sender: Any?) {
         if selectionEditor?.deleteDocSelectAll() != nil {
             return

@@ -222,7 +222,7 @@ need("no-virtual-overlay", "opacity(0.25)" not in vc)
 need("single-track-paint", "syncDocSelectAllPaint" in nav and "tv.selectedRange = NSRange" in nav.split("func syncDocSelectAllPaint")[1][:600] if "func syncDocSelectAllPaint" in nav else False)
 need("collapse-clears", "noteNativeSelection" in nav and "selection-collapse" in nav)
 need("md-singleline-doc", 'mdKind(for: $0) != "none"' not in tv.split("override func selectAll")[1][:1200])
-need("double-tap-menu", "presentCaretEditMenu" in tv and "gesture=double-tap" in tv)
+need("system-menu-single-source", "showMenu(" not in tv and "showMenu(" not in nav)
 need("pickup-menu-suppress", "menu suppress pickup" in tv and "draggingId != nil" in tv)
 need("leave-clear", 'clearDocSelectAll(' in view and 'reason: "leave"' in view)
 # 文本族拾起全删（2026-12-22 裁定）：谓词单点+核心守卫+选区放行+空块键盘删
@@ -240,8 +240,6 @@ need("empty-kb-delete", "func deleteEmptyTextBlock" in blocks and "sole block" i
 carrier = open("MomentMdTextGroupView.swift", encoding="utf-8").read()
 need("md-carrier-register", "registerMdCarrier" in carrier and "selectionEditor: editor" in open("MomentMdViews.swift", encoding="utf-8").read())
 need("md-carrier-paint", "applyDocSelectAll" in carrier and "mdCarrierRegistry" in nav)
-need("menu-auto-present", "presentDocSelectAllMenu" in nav and "showMenu(" in nav)
-need("tap-blue-reshow", "docSelectAllTapVerdict" in nav and "docSelectAllTapVerdict" in tv and "docSelectAllTapVerdict" in carrier)
 need("carrier-menu-route", "copyDocSelectAll() == true" in carrier and "pasteDocSelectAllText()" in carrier)
 # 非焦点补绘+全篇块载荷（211 真机下半未绘蓝/原子混排粘贴成文本）
 need("nonfocus-paint", "func applyDocPaint" in carrier and "tv.applyDocPaint(docSelectAll)" in nav and "applyDocPaint(on)" in carrier)

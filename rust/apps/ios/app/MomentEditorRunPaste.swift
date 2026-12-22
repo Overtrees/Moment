@@ -831,83 +831,9 @@ extension EditorModel {
             + "\(blocks.count) from="
             + "\(blockId ?? "none")"
             + " src=editor-selection")
-        // 全篇态自动呈现系统编辑菜单（209 真
-        // 机：点全选后工具栏不自动弹出）：锚定
-        // 起手宿主选区首矩形，下一拍呈现避旧
-        // 菜单消退竞态；菜单消退不清态，点选
-        // 区重现（touchesBegan 分流）。
-        let host = anchor
-            ?? blockId.flatMap { tvForBlock($0) }
-            ?? tvRegistry.values.first {
-                $0.tv?.isFirstResponder == true
-            }?.tv
-        if let host {
-            DispatchQueue.main.async { [weak self] in
-                guard self?.docSelectAll == true
-                else { return }
-                self?.presentDocSelectAllMenu(
-                    from: host)
-            }
-        }
-    }
-
-    /// 系统编辑菜单呈现单点（全篇态自动弹
-    /// 出/点选区重现共用）：锚矩形认宿主选
-    /// 区首分片，无选区分片退宿主 bounds。
-    func presentDocSelectAllMenu(from host: UIView) {
-        var rect = host.bounds
-        if let tv = host as? UITextView,
-           let range = tv.selectedTextRange {
-            let frags = tv.selectionRects(for: range)
-                .map(\.rect)
-                .filter { !$0.isNull && $0.width > 0 }
-            if let first = frags.first {
-                rect = first
-            }
-        }
-        UIMenuController.shared.showMenu(
-            from: host, rect: rect)
-        DiagLog.shared.log(.info,
-            "EDIT sel menu present"
-            + " src=editor-selection")
-    }
-
-    /// 全篇态点按裁决单点（编辑宿主/承载共
-    /// 用）：点中选区分片（蓝区）重现菜单不
-    /// 退出、吞点按；点手柄邻域放行系统拖
-    /// 柄；点选区外清态放行落焦。回 true =
-    /// 已吞（调用方不走 super）。
-    func docSelectAllTapVerdict(
-        host: UITextView, point: CGPoint
-    ) -> Bool {
-        guard docSelectAll,
-              let range = host.selectedTextRange
-        else { return false }
-        let frags = host.selectionRects(for: range)
-            .map(\.rect)
-            .filter { !$0.isNull && $0.width > 0 }
-        // 手柄邻域（选区首尾分片两端）放行。
-        if let first = frags.first,
-           let last = frags.last {
-            let handles = [
-                CGPoint(x: first.minX, y: first.minY),
-                CGPoint(x: last.maxX, y: last.maxY),
-            ]
-            if handles.contains(where: {
-                hypot($0.x - point.x,
-                      $0.y - point.y) < 32
-            }) {
-                return false
-            }
-        }
-        if frags.contains(where: {
-            $0.insetBy(dx: -4, dy: -4).contains(point)
-        }) {
-            presentDocSelectAllMenu(from: host)
-            return true
-        }
-        clearDocSelectAll(reason: "tap-outside")
-        return false
+        // 菜单呈现认系统单一真源（用户 17:46
+        // 裁定删自研呈现轨）：全选后系统编辑
+        // 菜单由系统选区面呈现，不显式 showMenu。
     }
 
     /// 原生选区收起即撤全篇高亮（207 残留

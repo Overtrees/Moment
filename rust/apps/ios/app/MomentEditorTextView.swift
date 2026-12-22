@@ -84,37 +84,11 @@ final class EditorTextView: UITextView {
         handleEditTap(g)
     }
 
-    private var lastTapAt: CFAbsoluteTime = 0
-    private var lastTapPoint: CGPoint = .zero
-
     @objc private func handleEditTap(
         _ g: UITapGestureRecognizer) {
-        // 双击不折叠（真机竞态/段末无词）：第二
-        // 击让原生选词，仍折叠则显式呈现菜单。
-        let now = CFAbsoluteTimeGetCurrent()
-        let tapPoint = g.location(in: self)
-        let isDouble = isFirstResponder
-            && now - lastTapAt < 0.4
-            && hypot(tapPoint.x - lastTapPoint.x,
-                     tapPoint.y - lastTapPoint.y) < 32
-        lastTapAt = now
-        lastTapPoint = tapPoint
-        if isDouble {
-            DiagLog.shared.log(.info,
-                "EDIT gesture=double-tap selLen="
-                + "\(selectedRange.length) "
-                + "src=editor-text")
-            DispatchQueue.main.asyncAfter(
-                deadline: .now() + 0.08) { [weak self] in
-                guard let self,
-                      self.isFirstResponder,
-                      self.selectedRange.length == 0,
-                      self.navEditor?.draggingId == nil
-                else { return }
-                self.presentCaretEditMenu()
-            }
-            return
-        }
+        // 双击选词/菜单呈现认系统单一真源
+        // （用户 17:46 裁定）：不自研双击仲裁
+        // 与显式呈现，点按只落光标。
         // 点按落光标单点（fix_ios_caret_tap_
         // position，用户 2026-12-11 21:24：编辑
         // 页正文光标不能跟随手指点按落任意位
@@ -478,18 +452,6 @@ final class EditorTextView: UITextView {
             action, withSender: sender)
     }
 
-    /// 段末/空段双击显式呈现编辑菜单。
-    private func presentCaretEditMenu() {
-        let caret = caretRect(
-            for: selectedTextRange?.start
-                ?? beginningOfDocument)
-        UIMenuController.shared.showMenu(
-            from: self, rect: caret)
-        DiagLog.shared.log(.info,
-            "EDIT menu present caret "
-            + "src=editor-text")
-    }
-
     /// 长按裁决面（文本层原生化重构后）：本视
     /// 图的可选性恒开（isSelectable 无人赋值、
     /// UIKit 默认 true）——点按落焦与选区全走
@@ -838,15 +800,6 @@ final class EditorTextView: UITextView {
                                with event: UIEvent?) {
         // 点按散目标列会话（Web pointerdown 口径）。
         navEditor?.resetArrowGoal()
-        // 全篇态点蓝区重现菜单不退出（209 真
-        // 机）；点外清态、手柄邻域放行拖柄。
-        if let ed = navEditor, ed.docSelectAll,
-           let touch = touches.first,
-           ed.docSelectAllTapVerdict(
-               host: self,
-               point: touch.location(in: self)) {
-            return
-        }
         super.touchesBegan(touches, with: event)
     }
 
