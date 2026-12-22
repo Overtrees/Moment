@@ -3,14 +3,23 @@
   // 选区可跨任意块（拖拽 / Shift+方向 / Ctrl+A / 编程 Range 均
   // 已活体实测）。S2 游程宿主化后宿主内原生选区同样可跨段：
   // 跨段编辑守卫（S3）直读原生端点（nativeSpan）驱动
-  // replaceRange；选区的生成（鼠标拖拽 / Shift+方向 / Ctrl+A /
-  // 触摸手柄）与呈现自 S4 起全归浏览器原生——逐块 CE 宿主时
+  // replaceRange；选区的生成（鼠标拖拽 / Shift+方向 /
+  // 触摸手柄）与呈现自 S4 起归浏览器原生——逐块 CE 宿主时
   // 代的桥内虚拟选区（端点表 + CSS Custom Highlight 涂装 +
-  // 拖拽接管 / Shift 跨块步进 / Ctrl+A 接管）整段退役。原生
-  // 口径的作用域以宿主为界（= 本游程，W 登记口径；与原生线
-  // D-2/D-3 同构）。源码态块（mdsrc/codeBlock/musicInput）
-  // 不作端点、不可被跨越（guardSpan 钳制）：其内容是瞬时编
-  // 辑态、模型 op 不感知未同步文本。
+  // 拖拽接管 / Shift 跨块步进）整段退役。原生口径的作用域
+  // 以宿主为界（= 本游程，W 登记口径；与原生线 D-2 同构）。
+  // Ctrl/Cmd+A 例外（fix_web_select_all_doc，用户
+  // 2026-12-22 点名双列全选只覆盖左栏）：全选语义是全篇，
+  // 栏界与游程界都是呈现/宿主切分、不得改变全选范围——
+  // 桥接管全选、端点落首/末可编辑块（selectAllDoc），选区
+  // 本体仍是原生 Range，复制/删除/覆打/粘贴全经既有
+  // nativeSpan 守卫消费（跨宿主序列化 spanText 单点）。
+  // D-3「全选限本游程」自此只约束拖选/Shift 扩展的原生
+  // 生成面，不再约束全选命令。源码态块（mdsrc/codeBlock/
+  // musicInput）不作全选端点（焦点在源码块内时全选归原生
+  // 限本块）；其在选区内部时随端点定义入选——collectSync
+  // 先行同步（mdsrc 带源码前缀），模型 replaceRange 感知
+  // 全文，不再钳制跨越（旧 guardSpan 退役）。
   const isSrcBlock = (el) => !!el && (el.dataset.btype === 'mdsrc' || el.dataset.btype === 'codeBlock' || el.dataset.btype === 'musicInput');
   function blockText(el) {
     const r = document.createRange();
@@ -450,44 +459,58 @@
     if (ai < fi || (ai === fi && a.off <= f.off)) return [a, f];
     return [f, a];
   }
-  // 选区不得跨越源码态块：焦点端钳到源码块近侧边界
-  function guardSpan(anchor, focus) {
-    const blocks = editableBlocks();
-    const ai = blocks.findIndex((b) => b.dataset.bid === anchor.bid);
-    const fi = blocks.findIndex((b) => b.dataset.bid === focus.bid);
-    if (ai < 0 || fi < 0 || ai === fi) return focus;
-    const step = ai < fi ? 1 : -1;
-    for (let i = ai + step; step > 0 ? i <= fi : i >= fi; i += step) {
-      if (isSrcBlock(blocks[i])) {
-        const nb = blocks[i - step];
-        return step > 0
-          ? { bid: nb.dataset.bid, off: blockText(nb).length }
-          : { bid: nb.dataset.bid, off: 0 };
-      }
-    }
-    return focus;
-  }
   // 原生跨段选区（S3 守卫的驱动源，选区读面单点）：原生
   // Selection 两端落在不同段落时给出 {a, f, ord}——a/f 为
-  // 选区原锚/焦（焦点经 guardSpan 钳制），ord 为文档序
-  // 端点（orderPair）。端点映射走
-  // nativeEnds（nodeBlockEl → data-bid + posFromNode 的
+  // 选区原锚/焦，ord 为文档序端点（orderPair）。端点映射
+  // 走 nativeEnds（nodeBlockEl → data-bid + posFromNode 的
   // UTF-16 偏移），与 S2 的 hostOf/段落口径同源、不新造
-  // 映射。返回 null 的情形（放行原生块内/宿主自有行为）：
-  // 无选区、折叠、同段、端点不在正文或不在可编辑块列、
-  // 锚点落源码态块（源码块自有原生编辑、守卫不接管）、
-  // 钳制后与锚点重合（选区实跨源码块被钳为空）。
+  // 映射。选区范围由端点定义、内部块（含源码态块）随之
+  // 入选，不钳制（fix_web_select_all_doc：旧 guardSpan
+  // 跨源码块钳制使全选复制/删除在源码块处截断，与全选
+  // 全篇语义冲突，整段退役；拖选/Shift 生成面仍受宿主界
+  // 约束、产不出跨源码块选区）。返回 null 的情形（放行
+  // 原生块内/宿主自有行为）：无选区、折叠、同段、端点不
+  // 在正文或不在可编辑块列、锚点落源码态块（源码块自有
+  // 原生编辑、守卫不接管）。
   function nativeSpan() {
     const ends = nativeEnds();
     if (!ends || ends.collapsed || ends.a.bid === ends.f.bid) return null;
     const aEl = root.querySelector('[data-bid="' + ends.a.bid + '"]');
     const fEl = root.querySelector('[data-bid="' + ends.f.bid + '"]');
     if (!aEl || !fEl || isSrcBlock(aEl)) return null;
-    const f = guardSpan(ends.a, ends.f);
-    if (f.bid === ends.a.bid && f.off === ends.a.off) return null;
-    const ord = orderPair(ends.a, f);
+    const ord = orderPair(ends.a, ends.f);
     if (!ord) return null;
-    return { a: ends.a, f, ord };
+    return { a: ends.a, f: ends.f, ord };
+  }
+  // 全选全篇（fix_web_select_all_doc）：Ctrl/Cmd+A 接管单
+  // 点。端点 = 首/末非源码态可编辑块（editableBlocks 文档
+  // 序 = 左栏后右栏，双列与单列同口径、与栏界/游程界无
+  // 关）；焦点在源码态块（mdsrc/codeBlock/musicInput）或
+  // 无可编辑块时返回 false 放行原生（源码块全选限本块）。
+  // 选区本体是原生 Range 跨宿主架设，呈现归浏览器，消费
+  // 全经 nativeSpan 守卫（复制 spanText 跨栏完整、删除/
+  // 覆打/粘贴 replaceRange 原子存活 K5 契约）。首/末块外
+  // 侧的双态预览块（.md-hit，非可编辑）不作端点、不入选
+  // 区，登记残留（见 v1.4 账）；内部预览块经 spanPartsEx
+  // 并入复制。决策记 Diag（端点 + 块数 + src）。
+  function selectAllDoc(el) {
+    if (!el || isSrcBlock(el)) return false;
+    const blocks = editableBlocks().filter((b) => !isSrcBlock(b));
+    if (!blocks.length) return false;
+    const first = blocks[0];
+    const last = blocks[blocks.length - 1];
+    const sp = rangePoint(first, 0, true);
+    const ep = rangePoint(last, Number.MAX_SAFE_INTEGER);
+    const r = document.createRange();
+    r.setStart(sp[0], sp[1]);
+    r.setEnd(ep[0], ep[1]);
+    const sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(r);
+    mdNote('sel select-all doc a=' + first.dataset.bid
+      + ' f=' + last.dataset.bid + ' blocks=' + blocks.length
+      + ' src=editor-selection');
+    return true;
   }
   // 已排序端点间的逐段文本（spanText 用）；crossedHit =
   // 端点间并入了双态预览块渲染文（dragstart 覆写判据）。

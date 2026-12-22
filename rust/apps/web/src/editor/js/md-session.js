@@ -418,9 +418,19 @@
     // 读原生端点走 replaceRange（nativeEditSpan），置于其
     // 余编辑分支之前判定。
     if (nativeEditSpan(e)) return;
-    // Shift+方向扩展与 Ctrl+A 全选自 S4 起归浏览器原生：
-    // 宿主内原生扩展/全选的作用域即本游程（W 登记口径）；
-    // 跨段编辑动作仍由上方守卫在动作点拦截。纯方向键对
+    // Ctrl/Cmd+A 全选全篇接管（fix_web_select_all_doc，
+    // selectAllDoc 单点）：原生全选作用域 = 焦点宿主（本游
+    // 程/左栏），双列只选左栏、复制丢右栏——全选语义不随
+    // 栏界/游程界变化。斜杠面板开着时不接管（过滤词编辑
+    // 归原生）；源码态块内 selectAllDoc 自行放行原生。
+    if (!panel && (e.ctrlKey || e.metaKey) && !e.altKey
+        && (e.key === 'a' || e.key === 'A') && selectAllDoc(el)) {
+      e.preventDefault();
+      return;
+    }
+    // Shift+方向扩展自 S4 起归浏览器原生：宿主内原生扩展
+    // 的作用域即本游程（W 登记口径）；跨段编辑动作仍由上
+    // 方守卫在动作点拦截。纯方向键对
     // 非折叠选区的收拢亦原生（crossBlockArrow 只对折叠
     // 选区生效、非折叠恒放行），Esc 不再清跨段选区（与原
     // 版单宿主同形，S3 对照账已登记）。

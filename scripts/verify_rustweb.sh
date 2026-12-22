@@ -4616,6 +4616,23 @@ if not os.path.exists(sel_probe):
     bad("tests/probe_selection_longpress.mjs 缺失")
 elif "SELECTION-LONGPRESS ALL PASS" not in open(sel_probe, encoding="utf-8").read():
     bad("选区长按探针锚缺失")
+# 全选全篇（fix_web_select_all_doc）：Ctrl/Cmd+A 接管单点
+# 在位、旧 guardSpan 跨源码块钳制退役零残留（负对照）、
+# 探针登记。行为判据在 probe_select_all_doc 真键盘路径。
+for anchor in ("function selectAllDoc(el)",
+               "sel select-all doc a=",
+               "selectAllDoc(el))"):
+    if anchor not in editor_js:
+        bad("editor.js 全选全篇锚缺失: %s" % anchor)
+if "function guardSpan" in editor_js:
+    bad("guardSpan 钳制回潮（全选跨源码块截断）")
+sa_probe = os.path.join(root, "tests", "probe_select_all_doc.mjs")
+if not os.path.exists(sa_probe):
+    bad("tests/probe_select_all_doc.mjs 缺失")
+elif "SELECT-ALL-DOC ALL PASS" not in open(sa_probe, encoding="utf-8").read():
+    bad("全选全篇探针锚缺失")
+if "probe_select_all_doc" not in open(os.path.join(root, "tests", "l1_manifest.json"), encoding="utf-8").read():
+    bad("l1_manifest.json 未登记 probe_select_all_doc")
 if not fail:
     print("✓ §64 长按手感：--press-p 单点注册+充能帧 / 行 450ms 同值+震动渐进增强+取消记行两卡 / 编辑器武装呈现+决策回传四行 / 探针登记")
 sys.exit(1 if fail else 0)

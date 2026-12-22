@@ -90,6 +90,7 @@
    "probe_hybrid_render",
    "probe_search_cache",
    "probe_selection_longpress",
+   "probe_select_all_doc",
    "probe_search_hits",
    "probe_attachment_failures",
    "probe_toast_dedup",
@@ -624,6 +625,16 @@
   {
    "name": "probe_selection_longpress",
    "file": "tests/probe_selection_longpress.mjs",
+   "level": "L2",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_select_all_doc",
+   "file": "tests/probe_select_all_doc.mjs",
    "level": "L2",
    "tier": "nightly",
    "live": true,
