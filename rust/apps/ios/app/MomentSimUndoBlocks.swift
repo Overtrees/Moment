@@ -347,17 +347,20 @@ extension AuditMdRunner {
     }
 }
 
-// ── 全选全篇量测景（线 N，2026-12-22）──
+// ── 全选游程量测景（线 N，2026-12-22）──
 // 混合块篇（表格/公式/分隔 MD 预览、代码、
-// MD 列表组、真列表、图片原子夹普通段）：
-// ①普通段起手 selectAll 复制逐块完整且文
-// 档序；②全选离开（辞焦+saveNow）重开逐
-// 字完整零副作用；③全选删除文本清空、图
-// 片原子存活，撤销逐字恢复、重做再清空；
-// ④代码起手渐进（首按限本块、再按全篇，
-// Web 线 M 口径）。断言认剪贴板/块签名行
-// 为，不认内部选区字段。与 undo-blocks 同
-// 文件（构建清单已在位、免 273 处清单扩散）。
+// MD 列表组、真列表、图片原子夹普通段）。
+// 现行口径（用户 17:57 裁定、213 真机通过）：
+// 全选只认焦点游程，视觉=手柄区=复制区，
+// 跨宿主骨架/卡/图不绘蓝属预期非丢块。
+// ①普通段起手 selectAll 只复制焦点游程，
+// 跨宿主标记全不在剪贴板（负对照）；②全
+// 选离开（辞焦+saveNow）重开逐字完整零副
+// 作用；③全选删除只清焦点游程，跨宿主块
+// 与图片原子存活，撤销逐字恢复、重做再只
+// 清游程；④代码起手两按均限本块。断言认
+// 剪贴板/块签名行为，不认内部选区字段。
+// 与 undo-blocks 同文件（构建清单已在位）。
 extension ListView {
     func openSelectAllDocScene() {
         let runner = SelectAllDocRunner(
@@ -380,8 +383,11 @@ final class SelectAllDocRunner {
     var fails = 0
     var passes = 0
 
-    /// 逐块标记（文档序）：复制完整性与序的
-    /// 判据单源，夹具文本与断言共用。
+    /// 逐块标记（文档序）：焦点游程标记与跨
+    /// 宿主负对照标记的判据单源，夹具文本与
+    /// 断言共用。除焦点首段外均为跨宿主标记：
+    /// 复制/删除后不在场即误扩全篇，在场即
+    /// 游程口径成立（预期非丢块）。
     static let marks = [
         "混合表格甲", "混合普通首段", "混合公式甲",
         "混合代码甲", "混合列表甲", "混合列表乙",
@@ -484,15 +490,10 @@ final class SelectAllDocRunner {
         return tv
     }
 
-    func clipMarksOK(_ clip: String) -> Bool {
-        var pos = clip.startIndex
-        for m in Self.marks {
-            guard let r = clip.range(
-                of: m, range: pos..<clip.endIndex)
-            else { return false }
-            pos = r.upperBound
-        }
-        return clip.contains("---")
+    /// 跨宿主标记（焦点首段之外）：复制负对
+    /// 照认全不在剪贴板，删除负对照认全存活。
+    static var crossHostMarks: [String] {
+        marks.filter { $0 != "混合普通首段" }
     }
 
     func run() {
@@ -542,7 +543,10 @@ final class SelectAllDocRunner {
             self.check(
                 "run-copy-scoped",
                 clip.contains("混合普通首段")
-                    && !clip.contains("混合普通末段"),
+                    && Self.crossHostMarks
+                        .allSatisfy {
+                            !clip.contains($0)
+                        },
                 "clipLen=\(clip.count) clip="
                 + clip.replacingOccurrences(
                     of: "\n", with: "⏎"))
@@ -623,14 +627,23 @@ final class SelectAllDocRunner {
                     deadline: .now() + 0.8) {
                     let sig = self.signature(
                         self.ed.blocks)
-                    let marksGone = Self.marks
-                        .allSatisfy { !sig.contains($0) }
+                    // 游程删除锁：只清焦点首段，
+                    // 跨宿主标记与图片原子全存活
+                    // （负对照：误扩全篇即红）。
+                    let runGone = !sig.contains(
+                        "混合普通首段")
+                    let crossAlive = Self
+                        .crossHostMarks.allSatisfy {
+                            sig.contains($0)
+                        }
                     let imgAlive = self.ed.blocks
                         .contains { $0.type == "image" }
                     self.check(
-                        "delete-text-clear-atom-alive",
-                        marksGone && imgAlive,
-                        "marksGone=\(marksGone) "
+                        "delete-run-scoped-cross-alive",
+                        runGone && crossAlive
+                            && imgAlive,
+                        "runGone=\(runGone) "
+                        + "crossAlive=\(crossAlive) "
                         + "img=\(imgAlive) sig="
                         + sig.replacingOccurrences(
                             of: "\n", with: "⏎"))
@@ -652,18 +665,26 @@ final class SelectAllDocRunner {
                             deadline: .now() + 0.8) {
                             let sigR = self.signature(
                                 self.ed.blocks)
-                            let goneR = Self.marks
+                            let runGoneR = !sigR
+                                .contains(
+                                    "混合普通首段")
+                            let crossAliveR = Self
+                                .crossHostMarks
                                 .allSatisfy {
-                                    !sigR.contains($0)
+                                    sigR.contains($0)
                                 }
                             self.check(
-                                "redo-clears-again",
-                                goneR
+                                "redo-run-scoped-again",
+                                runGoneR
+                                && crossAliveR
                                 && self.ed.blocks
                                     .contains {
                                         $0.type
                                             == "image"
-                                    })
+                                    },
+                                "runGone=\(runGoneR) "
+                                + "crossAlive="
+                                + "\(crossAliveR)")
                             self.ed.undo()
                             DispatchQueue.main
                                 .asyncAfter(
@@ -678,8 +699,8 @@ final class SelectAllDocRunner {
         }
     }
 
-    /// 代码块渐进：首按限本块（复制只有代码、
-    /// 无普通段），再按扩全篇（复制逐块完整）。
+    /// 代码块两按均限本块（游程口径）：复制
+    /// 只有代码、无普通段，第二按不扩全篇。
     func stepCodeProgressive() {
         guard let tv = focusTV("sa-x-code") else {
             check("code-tv", false, "not registered")
@@ -716,6 +737,8 @@ final class SelectAllDocRunner {
                     self.check(
                         "code-second-still-local",
                         clip2.contains("混合代码甲")
+                            && !clip2.contains(
+                                "混合普通首段")
                             && !clip2.contains(
                                 "混合普通末段"),
                         "clipLen=\(clip2.count)")

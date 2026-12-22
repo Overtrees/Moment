@@ -211,6 +211,11 @@ def need(name, cond):
     if not cond: bad.append(name)
 need("selectall-run-scoped", "select-all run" in tv and "beginDocSelectAll(" not in tv)
 need("selectall-run-native", "super.selectAll(sender)" in tv.split("override func selectAll")[1][:600] if "override func selectAll" in tv else False)
+# 景口径锁（select-all-doc 游程口径防回潮）：复制/删除/重做认跨宿主负对照，旧全篇断言名零残留
+scene = open("MomentSimUndoBlocks.swift", encoding="utf-8").read()
+need("scene-run-copy", "run-copy-scoped" in scene and "crossHostMarks" in scene)
+need("scene-run-delete", "delete-run-scoped-cross-alive" in scene and "redo-run-scoped-again" in scene)
+need("scene-no-doc-assert", "delete-text-clear-atom-alive" not in scene and "redo-clears-again" not in scene and "clipMarksOK" not in scene)
 need("copy-doc", "copyDocSelectAll()" in tv)
 need("cut-doc", "ed.deleteDocSelectAll()" in tv)
 need("delete-doc", "deleteDocSelectAll() != nil" in tv)
