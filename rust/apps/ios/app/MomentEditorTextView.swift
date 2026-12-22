@@ -92,7 +92,7 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
     }
 
     private weak var tapRecognizer: UITapGestureRecognizer?
-    private var pendingTap: DispatchWorkItem?
+    private var pendingTap: DispatchWorkItem?; private var preTapRange: NSRange?
     private var lastTapAt: CFAbsoluteTime = 0
     private var lastTapPoint: CGPoint = .zero
     private var tapStreak = 0
@@ -162,34 +162,33 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
         // 折叠会重置系统连击计数；延迟 0.35s，
         // 第二击起取消待办、系统兑现选词选段。
         pendingTap?.cancel()
+        let pre = preTapRange
         let work = DispatchWorkItem { [weak self] in
-            self?.handleEditTap(point: point)
+            self?.handleEditTap(point: point, pre: pre)
         }
         pendingTap = work
         DispatchQueue.main.asyncAfter(
             deadline: .now() + 0.35, execute: work)
     }
 
-    private func handleEditTap(point: CGPoint) {
-        // 双击选词/菜单呈现认系统单一真源
-        // （用户 17:46 裁定）：不自研显式呈现，
-        // 单击只落光标；连击守卫在 handleTap
-        // 单点（第二击起不折叠系统选区）。
-        // 点按落光标单点（fix_ios_caret_tap_
-        // position，用户 2026-12-11 21:24：编辑
-        // 页正文光标不能跟随手指点按落任意位
-        // 置）：已聚焦恒不干预靠原生移光标的旧
-        // 口径在真机未达（与未聚焦原生点按未达
-        // 同族——SwiftUI 滚动容器内 UITextView
-        // 原生点按投递不可靠），整替为点按恒显
-        // 式 closestPosition 落光标：未聚焦落点
-        // +落焦、已聚焦只移光标。组字期不干预
-        // （marked 中间态非落点事实）；双击选词
-        // 由原生面在第二击后接管（本识别器单
-        // 击先落点、选词随后覆盖，不冲突）。
+    private func handleEditTap(point: CGPoint, pre: NSRange?) {
         guard markedTextRange == nil else {
             DiagLog.shared.log(.trace,
                 "EDIT gesture=tap verdict=composing")
+            return
+        }
+        // 待办认系统结果（20:54 真机：第二击未达
+        // 我方识别器、待办未取消，选区菜单秒退；
+        // 显式 closestPosition 覆盖系统光标右跳一
+        // 字）：选区已成或系统已移光标即不干预，
+        // 显式落点只兜底系统未动。
+        if selectedRange.length > 0 {
+            DiagLog.shared.log(.info, "EDIT gesture=tap verdict=sel-hold selLen=\(selectedRange.length) src=editor-text")
+            return
+        }
+        if isFirstResponder, let pre, selectedRange != pre {
+            refreshTypingAfterTap()
+            DiagLog.shared.log(.info, "EDIT gesture=tap verdict=system-caret caret=\(selectedRange.location) src=editor-text")
             return
         }
         var caretOff = -1
@@ -856,6 +855,7 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
                                with event: UIEvent?) {
         // 点按散目标列会话（Web pointerdown 口径）。
         navEditor?.resetArrowGoal()
+        preTapRange = selectedRange
         super.touchesBegan(touches, with: event)
     }
 

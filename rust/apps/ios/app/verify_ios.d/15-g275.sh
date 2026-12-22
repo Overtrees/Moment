@@ -138,6 +138,11 @@ checks = {
       and "asyncAfter" in t,
   "sel_menu_guard": "verdict=sel-menu" in t
       and "selectionRects(for: tr)" in t,
+  # 20:54 真机：待办未取消折叠选区、显式落点
+  # 覆盖系统光标——待办认系统结果守卫。
+  "pending_system_guard": "verdict=sel-hold" in t
+      and "verdict=system-caret" in t
+      and "preTapRange = selectedRange" in t,
 }
 print(",".join(k for k, v in checks.items() if not v))
 PYEOF
