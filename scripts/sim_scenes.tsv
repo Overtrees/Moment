@@ -55,7 +55,7 @@ mix-head-bold	iphone	0	600	rust/apps/ios/app/MomentEditorRun;rust/apps/ios/app/M
 audit-md-a	iphone	0	600	rust/apps/ios/app/MomentEditor;rust/apps/ios/app/MomentSimAuditMd	-	done	L1
 audit-md-b	iphone	0	600	rust/apps/ios/app/MomentEditor;rust/apps/ios/app/MomentSimAuditMd	-	done	L1
 audit-md-mix	iphone	0	600	rust/apps/ios/app/MomentEditor;rust/apps/ios/app/MomentSimAuditMd	-	done	NL
-audit-md-matrix	iphone	0	600	rust/apps/ios/app/MomentEditor;rust/apps/ios/app/MomentSimAuditMd	-	done	L1
+audit-md-matrix	iphone	0	600	rust/apps/ios/app/MomentEditor;rust/apps/ios/app/MomentSimAuditMd;rust/apps/ios/app/MomentMdWidthCappedLayout	-	done	L1
 audit-md-slashseq	iphone	0	600	rust/apps/ios/app/MomentEditor;rust/apps/ios/app/MomentSimSlashSeq	-	done	L1
 first-line-quote	iphone	0	600	rust/apps/ios/app/MomentEditorRun;rust/apps/ios/app/MomentSimNext;rust/apps/ios/app/MomentSimAuditMd	-	done	L1
 existing-mix	iphone	0	600	rust/apps/ios/app/MomentEditorRun;rust/apps/ios/app/MomentSimNext;rust/apps/ios/app/MomentSimAuditMd	-	done	L1
