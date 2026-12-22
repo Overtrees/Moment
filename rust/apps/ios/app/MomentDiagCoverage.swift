@@ -242,7 +242,6 @@ enum DiagCoverage {
                     "MomentEditorBg.swift",
                     "MomentEditorModelBlocks.swift",
                     "MomentEditorModelNav.swift",
-                    "MomentEditorModelSelectAll.swift",
                     "MomentEditorModelSlash.swift",
                     "MomentEditorModelSlashDetect.swift",
                     "MomentEditorModelCards.swift",

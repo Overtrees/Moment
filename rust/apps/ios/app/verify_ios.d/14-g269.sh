@@ -203,7 +203,7 @@ PYEOF
 echo "[274] 全选全篇锁（线 N：selectAll 普通起手全篇/源码渐进、复制剪切删除覆打粘贴单点消费、行面高亮、离开清态零副作用；负对照：摘 beginDocSelectAll 接线须红）"
 SEL274=$(python3 - <<'PYEOF'
 tv = open("MomentEditorTextView.swift", encoding="utf-8").read()
-nav = open("MomentEditorModelNav.swift", encoding="utf-8").read() + open("MomentEditorModelSelectAll.swift", encoding="utf-8").read()
+nav = open("MomentEditorModelNav.swift", encoding="utf-8").read() + open("MomentEditorRunPaste.swift", encoding="utf-8").read()
 vc = open("MomentEditorViewContent.swift", encoding="utf-8").read()
 view = open("MomentEditorView.swift", encoding="utf-8").read()
 bad = []
