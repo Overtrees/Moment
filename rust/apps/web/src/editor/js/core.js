@@ -220,7 +220,13 @@
   }
   let kbVarLast = -1;
   function syncKbVar() {
-    const kb = Math.round(vvBand().kb);
+    let kb = Math.round(vvBand().kb);
+    // 滞回：候选栏上屏/收起使 kb 高频 ±数十 px 抖动，
+    // --mn-kb-h 直驱 editor-pad 底距与 scroll-padding，
+    // 逐帧改变量致整页重排+玻璃 backdrop 重绘闪烁
+    // （图卡在上方时明显，22:01 真机）。键盘在位期
+    // 小幅回落不跟随（只涨不缩），大回落=收键盘才放行。
+    if (kb > 120 && kbVarLast > kb && kbVarLast - kb < 80) kb = kbVarLast;
     if (Math.abs(kb - kbVarLast) <= 1) return kb;
     kbVarLast = kb;
     if (kb > 0) document.documentElement.style.setProperty('--mn-kb-h', kb + 'px');
@@ -336,6 +342,13 @@
     else if (rect.top < band.top + 8) delta = rect.top - (band.top + 8);
     if (!delta) return;
     delta = delta > 0 ? Math.ceil(delta) : Math.floor(delta);
+    // 去重：kb-settle 与 selection 同帧双触发同落点只滚
+    // 一次，免上推抖动（22:01 日志双 scroll 过冲）。
+    const sig = Math.round(rect.bottom) + '/' + Math.round(band.bottom);
+    const nowMs = Date.now();
+    if (sig === ensureCaretVisible._sig && nowMs - (ensureCaretVisible._at || 0) < 300) return;
+    ensureCaretVisible._sig = sig;
+    ensureCaretVisible._at = nowMs;
     let scroller = null;
     for (let n = anchorEl.parentElement; n && n !== root; n = n.parentElement) {
       const oy = getComputedStyle(n).overflowY;
