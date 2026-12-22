@@ -3791,10 +3791,11 @@ need("CF222-1 facade",
      and "LangStore.shared.code" in grid)
 need("CF222-1 rows-pure",
      "LangStore" not in rows)
+# 2026-12-22 网格不折叠改判：方卡折叠钮退役，消费点只余列表提示一处。
 need("CF222-1 consume-count",
-     grid.count('Lang.tf("list.expand_n"') == 2)
+     grid.count('Lang.tf("list.expand_n"') == 1)
 need("CF222-1 consume-routed",
-     grid.count("ExpandCount.format(total)") == 1
+     grid.count("ExpandCount.format(total)") == 0
      and grid.count("ExpandCount.format(hint.0)") == 1)
 need("CF222-1 no-raw-interp",
      '"\\(total)"' not in grid
@@ -3808,7 +3809,7 @@ print("CF222 OK")
 PYEOF
 )
 if [ "$CF222OUT" = "CF222 OK" ]; then
-  ok "CF222-1 折叠计数 core 单源（定义恰一 + 边界表锚 + 门面 FFI 接线 + Grid 两消费点全走格式化 + 旧纯核心零残留）"
+  ok "CF222-1 折叠计数 core 单源（定义恰一 + 边界表锚 + 门面 FFI 接线 + 列表消费点走格式化 + 旧纯核心零残留）"
 else
   bad "CF222-1 折叠计数接线漂移：$CF222OUT"
 fi
@@ -3896,11 +3897,12 @@ need("SR229-1 no-raw-writes",
      and "expandedKeys.remove" not in grid
      and rows.count("expandedKeys.insert") == 1
      and rows.count("expandedKeys.remove") == 1)
+# 2026-12-22 网格不折叠改判：网格钮消费面退役，只余列表提示+桥面。
 need("SR229-1 routed",
      rows.count("expandSublist(key: key)") == 2
      and rows.count("collapseSublist(key: key)") == 1
-     and grid.count("expandSublist(key: key)") == 1
-     and grid.count("collapseSublist(key: key)") == 1)
+     and grid.count("expandSublist(key: key)") == 0
+     and grid.count("collapseSublist(key: key)") == 0)
 # SR229-2 子列面与对账扩面：条目构造单点 + 同点对账
 # （集外注销/离场全清）+ 签名覆盖折叠集 + 折叠派生
 # 只走 HomeRows.fold 单点（负对照：无第二份 >2 规则）。
@@ -3915,7 +3917,8 @@ need("SR229-2 reconcile",
      and "let foldedNow = foldedSublists" in rows)
 need("SR229-2 signature-and-fold",
      rows.count("foldedSublists") >= 3
-     and rows.count("HomeRows.fold(") == 2
+     and rows.count("HomeRows.fold(") == 1
+     and "guard !nav.homeWide else { return [] }" in rows
      and "total > 2" not in rows)
 # SR229-3 场景折叠感知口径：helper 定义 + 决策记行
 # 齐 + 两景全部行调用改走 helper（负对照：Write/
@@ -4480,7 +4483,7 @@ need("TH227-1 core-noprefix", '"#"' not in core_code)
 # 段（单点之外的第三呈现面出现即红）。
 need("TH227-2 chip-count", grid.count("Text(tag)") == 1)
 sq = grid.split("private func squareTags")[1] \
-    .split("private func squareFoldPill")[0] \
+    .split("var newCardRow")[0] \
     if "private func squareTags" in grid else ""
 tr = grid.split("private func titleRow")[1] \
     .split("private func metaRow")[0] \

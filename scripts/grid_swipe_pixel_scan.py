@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""网格左滑圆钮与叠卡幽灵像素量测（线 AJ）。
+"""网格左滑圆钮与卡面对齐像素量测（线 AJ）。
 
 认像素不认令牌自证，两模式：
 circles <png> <winW> <winH>：揭示态截图中橙
@@ -8,20 +8,20 @@ circles <png> <winW> <winH>：揭示态截图中橙
 差 ≤6pt（竖排同列）、纵向心距 ≥40pt。旧
 74×卡高矩形钮包围盒高≈卡高、比值远离 1，
 恒 FAIL（负对照）。
-ghost <png> <winW> <winH> <cx> <cy> <cardW>：
+facealign <png> <winW> <winH> <cx> <cy> <cardW>：
 多选态截图中靶卡（中心 cx,cy、卡宽 cardW，
 pt）卡面左缘（cx-cardW/2+解析多选让位带宽，
 网格/列表两消费面同值校验）左侧白层错位
-条宽须 ≤5pt——幽灵层随卡同移后卡面左侧无
-白条；旧口径幽灵不随卡移，白条约 26pt 恒
-FAIL（负对照）。扫描行取卡顶 +18pt（避勾
-选圆与标题墨迹）；白 = R,G,B 均 >235 且极
-差 <14（contentBg 白层，页底蓝灰极差大不
-入）。
+条宽须 ≤5pt——网格不折叠无叠卡层（2026-
+12-22 裁定），卡面左侧无白条；叠卡层错位
+时白条约 26pt 恒 FAIL（负对照）。扫描行取
+卡顶 +18pt（避勾选圆与标题墨迹）；白 =
+R,G,B 均 >235 且极差 <14（contentBg 白层，
+页底蓝灰极差大不入）。
 截图方向：像素宽高比与窗口宽高比不一致时
-旋转 90° 对齐；ghost 模式再以蓝色勾选圆
-位置定旋转方向（勾选圆须在卡心左侧）。
-输出 BTN-CIRCLE / GHOST-ALIGN 行，FAIL 退 1。
+旋转 90° 对齐；facealign 模式再以蓝色勾选
+圆位置定旋转方向（勾选圆须在卡心左侧）。
+输出 BTN-CIRCLE / FACE-ALIGN 行，FAIL 退 1。
 """
 import sys
 
@@ -71,7 +71,7 @@ def orient(im, win_w, win_h, blue_left_of=None):
     """像素宽高比与窗口不一致时旋转对齐。
 
     blue_left_of: (cx_pt,) 给定时以蓝色勾选圆
-    心须在该 x 左侧定旋转方向（ghost 模式）。
+    心须在该 x 左侧定旋转方向（facealign 模式）。
     """
     w, h = im.size
     if abs(w / h - win_w / win_h) <= \
@@ -140,7 +140,7 @@ def scan_circles(path, win_w, win_h):
     return 0 if ok else 1
 
 
-def scan_ghost(path, win_w, win_h, cx, cy,
+def scan_facealign(path, win_w, win_h, cx, cy,
                card_w):
     im = orient(Image.open(path), win_w, win_h,
                 blue_left_of=cx)
@@ -149,15 +149,15 @@ def scan_ghost(path, win_w, win_h, cx, cy,
     try:
         inset = tok.multiselect_inset()
     except tok.TokenParseError as e:
-        print(f"GHOST-ALIGN FAIL token-parse {e}")
+        print(f"FACE-ALIGN FAIL token-parse {e}")
         return 1
     print(tok.tokens_line(multiselectInset=inset))
     left = cx - card_w / 2
     face_left = left + inset
     # 起扫点在卡面左缘外 2pt（避卡面边框线
-    # 与标题墨迹）：幽灵错位时该点落在白层
-    # 内、向左白 run 约 26pt；同移后该点为
-    # 页底、run≈0。多行取中位抗单行墨迹。
+    # 与标题墨迹）：叠卡层错位时该点落在白
+    # 层内、向左白 run 约 26pt；无叠卡层时
+    # 该点为页底、run≈0。多行取中位抗墨迹。
     runs = []
     for dy in (14, 18, 22, 26):
         y = int((cy - card_w / 2 + dy) * scale)
@@ -175,21 +175,20 @@ def scan_ghost(path, win_w, win_h, cx, cy,
     runs.sort()
     run_pt = runs[len(runs) // 2]
     ok = run_pt <= 5
-    print(f"GHOST-ALIGN whiteRun={run_pt:.1f}pt "
+    print(f"FACE-ALIGN whiteRun={run_pt:.1f}pt "
           f"runs={[round(r, 1) for r in runs]} "
           f"faceLeft={face_left:.0f} "
           f"{'PASS' if ok else 'FAIL'}")
     return 0 if ok else 1
 
 
-def scan_ghost_swipe(path, win_w, win_h, cx,
+def scan_facealign_swipe(path, win_w, win_h, cx,
                      cy, card_w, reveal_w):
-    """左滑揭示态幽灵对齐：卡面右缘外 2pt 起
-    向右白 run（至格右缘）须 ≤5pt。幽灵随卡
-    同移时该点为页底/钮区非白；旧口径幽灵
-    不随卡移，白层露出约揭示宽。扫描行取卡
-    顶 +18pt（圆钮竖排居中、该行在钮上缘
-    之上）。"""
+    """左滑揭示态卡面对齐：卡面右缘外 2pt 起
+    向右白 run（至格右缘）须 ≤5pt。无叠卡层
+    时该点为页底/钮区非白；叠卡层不随卡移
+    时白层露出约揭示宽。扫描行取卡顶 +18pt
+    （圆钮竖排居中、该行在钮上缘之上）。"""
     im = orient(Image.open(path), win_w, win_h)
     a = np.asarray(im.convert("RGB")).astype(int)
     scale = im.size[0] / win_w
@@ -212,7 +211,7 @@ def scan_ghost_swipe(path, win_w, win_h, cx,
     runs.sort()
     run_pt = runs[len(runs) // 2]
     ok = run_pt <= 5
-    print(f"GHOST-SWIPE whiteRun={run_pt:.1f}pt "
+    print(f"FACE-SWIPE whiteRun={run_pt:.1f}pt "
           f"runs={[round(r, 1) for r in runs]} "
           f"faceRight={face_right:.0f} "
           f"{'PASS' if ok else 'FAIL'}")
@@ -225,15 +224,15 @@ def main():
         return scan_circles(sys.argv[2],
                             float(sys.argv[3]),
                             float(sys.argv[4]))
-    if mode == "ghost":
-        return scan_ghost(sys.argv[2],
+    if mode == "facealign":
+        return scan_facealign(sys.argv[2],
                           float(sys.argv[3]),
                           float(sys.argv[4]),
                           float(sys.argv[5]),
                           float(sys.argv[6]),
                           float(sys.argv[7]))
-    if mode == "ghost-swipe":
-        return scan_ghost_swipe(sys.argv[2],
+    if mode == "facealign-swipe":
+        return scan_facealign_swipe(sys.argv[2],
                                 float(sys.argv[3]),
                                 float(sys.argv[4]),
                                 float(sys.argv[5]),

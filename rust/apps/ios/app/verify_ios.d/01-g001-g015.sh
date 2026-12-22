@@ -1509,11 +1509,13 @@ if census @f "$HOMEALL" 'if byBucket\[b\] == nil { names.append(b) }' P @f "$SRC
 else
   bad "小差6 分组序实现不对"
 fi
-# 追加·小差 9：方卡药丸（旧 squareFoldRow 零残留、squareFoldPill 在位）。
-if census @f "$SRC" 'squareFoldRow' A @f "$HOMEALL" 'squareFoldPill' P; then
-  ok "小差9 方卡展开药丸在位、旧实现零残留"
+# 追加·小差 9 改判（2026-12-22 用户裁定 iOS 网格对齐 Web 不折叠）：
+# 方卡折叠药丸整套退役（squareFoldRow/squareFoldPill 零残留），
+# 网格子列全显 ForEach(memos)；列表折叠药丸在 memoRow 不在此面。
+if census @f "$SRC" 'squareFoldRow' A @f "$HOMEALL" 'squareFoldPill' A 'ForEach(memos)' P; then
+  ok "小差9 网格不折叠（方卡药丸退役零残留、子列全显）"
 else
-  bad "小差9 方卡药丸形态不对"
+  bad "小差9 网格折叠残留或子列未全显"
 fi
 # 追加·微差 11/12：标题上限 flex 推导式在位。2026-12-04 改判（align_card_face_text_image，
 # 用户令以图片卡为准对齐）：原推导（文本卡上限mainW * 0.6）退役、两卡统一 = mainW——

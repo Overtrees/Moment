@@ -13,7 +13,9 @@ extension ListView {
     /// 260、四/五列 1240 内容 1192），与 Web
     /// border-box 同账，框缘与页眉收轴同消费
     /// cap 令牌 (W−cap)/2）；方卡 aspect 1/1、
-    /// radius 26；折叠组首卡叠卡呈现。左滑揭示
+    /// radius 26；网格不折叠、组内卡全显流排
+    /// （2026-12-22 裁定对齐 Web，折叠只属列
+    /// 表形态）。左滑揭示
     /// 删除/置顶、长按进多选（与 List 同口径，
     /// MultiGridCardTail 自研揭示）。
     ///
@@ -144,25 +146,15 @@ extension ListView {
 
     /// 空态就绪门单点（SB-9 普查口径）：空态呈现
     /// 与揭示触发共用同一判据，勿再散写。
+    /// 网格子列全显（2026-12-22 裁定）：不经
+    /// 折叠派生，组内图/文子列逐卡入格流排，
+    /// 与注册对账 cardRows(folding: false) 同
+    /// 集同序。
     @ViewBuilder
     private func gridSublist(group: MemoGroup, kind: String,
                              memos: [MemoItem]) -> some View {
-        let key = "\(group.id)-\(kind)"
-        let (shown, folded) = shownInSublist(
-            group: group, kind: kind, memos: memos)
-        ForEach(shown) { memo in
-            squareCard(
-                memo,
-                isImage: kind == "img",
-                stacked: folded,
-                total: memos.count,
-                expand: folded
-                    ? { expandSublist(key: key) }
-                    : nil,
-                collapse: (!folded && memos.count > 2
-                    && memo.id == shown.last?.id)
-                    ? { collapseSublist(key: key) }
-                    : nil)
+        ForEach(memos) { memo in
+            squareCard(memo, isImage: kind == "img")
         }
     }
 
@@ -207,59 +199,20 @@ extension ListView {
         .buttonStyle(CardPressStyle())
     }
     /// 方卡（Web 宽屏口径）：aspect 1/1、radius 26、
-    /// 内边距 14；折叠组首卡带两层幽灵叠卡、整卡点按
-    /// 展开；左滑揭示删除/置顶、长按进多选。
+    /// 内边距 14；网格不折叠（2026-12-22 裁定），
+    /// 无叠卡层、点按打开；左滑揭示删除/置顶、
+    /// 长按进多选。
     private func squareCard(
-        _ memo: MemoItem, isImage: Bool,
-        stacked: Bool, total: Int,
-        expand: (() -> Void)?, collapse: (() -> Void)?
+        _ memo: MemoItem, isImage: Bool
     ) -> some View {
         ZStack {
             Group {
-                // 叠卡幽灵层与卡面同入 Face 内容
-                // （线 AJ 根治）：多选让位与左滑
-                // offset 只作用于 Face 内容，幽灵
-                // 在内容外不随卡同移、露白层错位
-                // （2026-12-19 真机实报）。
-                ZStack {
-                    if stacked {
-                        // 幽灵叠卡层走 DynFace 单点（外观
-                        // 失效依赖与卡面同口径，深浅切换
-                        // 不滞后于主卡面）。
-                        DynFace(shape: RoundedRectangle(
-                                    cornerRadius: Radius.grid),
-                                color: T.contentBg)
-                            .overlay {
-                                RoundedRectangle(cornerRadius: Radius.grid)
-                                    .stroke(T.borderSoft,
-                                            lineWidth: 0.5)
-                            }
-                            .scaleEffect(0.94)
-                            .offset(y: 7)
-                            .opacity(0.68)
-                        DynFace(shape: RoundedRectangle(
-                                    cornerRadius: Radius.grid),
-                                color: T.contentBg)
-                            .overlay {
-                                RoundedRectangle(cornerRadius: Radius.grid)
-                                    .stroke(T.borderSoft,
-                                        lineWidth: 0.5)
-                            }
-                            .scaleEffect(0.97)
-                            .offset(y: 4)
-                            .opacity(0.86)
-                    }
-                    // 图文分类由 gridSublist 的 kind 下传
-                    // （组分区同一次判定），卡内不再重探。
-                    if isImage {
-                        squareImageCard(memo, expand: expand,
-                                        collapse: collapse,
-                                        total: total)
-                    } else {
-                        squareTextCard(memo, total: total,
-                                       expand: expand,
-                                       collapse: collapse)
-                    }
+                // 图文分类由 gridSublist 的 kind 下传
+                // （组分区同一次判定），卡内不再重探。
+                if isImage {
+                    squareImageCard(memo)
+                } else {
+                    squareTextCard(memo)
                 }
             }
             .aspectRatio(1, contentMode: .fit)
@@ -270,13 +223,11 @@ extension ListView {
             .accessibilityAddTraits(.isButton)
             // 卡面手势收口 MultiGridCardTail
             // （impl_list_multiselect 迁入 + 多选
-            // 增量）：点按（展开/打开）/长按进多选/
-            // 左滑揭示置顶/删除（置顶与删除先辞焦
-            // AUD-A-07 经闭包注入；揭示/仲裁见修饰
-            // 器头注）。
+            // 增量）：点按打开/长按进多选/左滑揭示
+            // 置顶/删除（置顶与删除先辞焦 AUD-A-07
+            // 经闭包注入；揭示/仲裁见修饰器头注）。
             .modifier(MultiGridCardTail(
                 memo: memo, store: multiSelect,
-                expand: expand,
                 onOpen: { openMemo(memo) },
                 onPin: {
                     resignSearch()
@@ -296,8 +247,7 @@ extension ListView {
     }
 
     private func squareTextCard(
-        _ memo: MemoItem, total: Int,
-        expand: (() -> Void)?, collapse: (() -> Void)?
+        _ memo: MemoItem
     ) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .top, spacing: 6) {
@@ -323,21 +273,12 @@ extension ListView {
             }
             squareTags(memo, small: false)
             Spacer(minLength: 0)
-            // meta 行：文案 + 折叠/收起药丸同行（钮
-            // 在行右端，与窄屏 metaRow 同构）。
-            HStack(alignment: .bottom, spacing: 6) {
-                Text("\(HomeCardDerivations.shared.ago(for: memo, library: library))  \(HomeCardDerivations.shared.summary(for: memo, isImage: false, library: library))")
-                    .font(FontFactory.font(size: f12, weight: .regular))
-                    .foregroundStyle(T.glassLabel)
-                    .lineLimit(3)
-                    .lineSpacing(5.4)
-                if expand != nil || collapse != nil {
-                    Spacer(minLength: 8)
-                    squareFoldPill(expand: expand,
-                                   collapse: collapse,
-                                   total: total)
-                }
-            }
+            // meta 行：网格不折叠、无折叠药丸。
+            Text("\(HomeCardDerivations.shared.ago(for: memo, library: library))  \(HomeCardDerivations.shared.summary(for: memo, isImage: false, library: library))")
+                .font(FontFactory.font(size: f12, weight: .regular))
+                .foregroundStyle(T.glassLabel)
+                .lineLimit(3)
+                .lineSpacing(5.4)
         }
         .padding(14)
         .frame(maxWidth: .infinity, maxHeight: .infinity,
@@ -346,8 +287,7 @@ extension ListView {
     }
 
     private func squareImageCard(
-        _ memo: MemoItem, expand: (() -> Void)?,
-        collapse: (() -> Void)?, total: Int
+        _ memo: MemoItem
     ) -> some View {
         VStack(spacing: 0) {
             // 封面派生走有界缓存（fix_home_
@@ -394,26 +334,11 @@ extension ListView {
                     .foregroundStyle(T.textMain)
                     .lineLimit(1)
                 squareTags(memo, small: true)
-                // meta 行：文案 + 折叠药丸同行（小差
-                // 9，此前收起钮是 meta 行外的独立行
-                // 纯文字、纵位差一行）。药丸与文本
-                // 方卡同走 squareFoldPill 单点（AUD-
-                // A-06：此前图文卡只有收起支、内联
-                // 自绘同视觉一份，折叠态缺展开药丸
-                // 「展开 · 共 N 条」——Web 两卡渲染
-                // 同一 MemoRow、药丸无分类差）。
-                HStack(spacing: 6) {
-                    Text("\(HomeCardDerivations.shared.ago(for: memo, library: library)) · \(HomeCardDerivations.shared.summary(for: memo, isImage: true, library: library))")
-                        .font(FontFactory.font(size: f12, weight: .regular))
-                        .foregroundStyle(T.glassLabel)
-                        .lineLimit(1)
-                    if expand != nil || collapse != nil {
-                        Spacer(minLength: 8)
-                        squareFoldPill(expand: expand,
-                                       collapse: collapse,
-                                       total: total)
-                    }
-                }
+                // meta 行：网格不折叠、无折叠药丸。
+                Text("\(HomeCardDerivations.shared.ago(for: memo, library: library)) · \(HomeCardDerivations.shared.summary(for: memo, isImage: true, library: library))")
+                    .font(FontFactory.font(size: f12, weight: .regular))
+                    .foregroundStyle(T.glassLabel)
+                    .lineLimit(1)
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 12)
@@ -490,37 +415,6 @@ extension ListView {
         }
     }
 
-    /// 方卡折叠/收起钮（小差 9）：与窄屏同为 meta
-    /// 行内 .expand-btn 玻璃药丸（11 号、padding
-    /// 4/10、radius 14、glass-label 色）——Web 网
-    /// 格与窄屏渲染同一 MemoRow 组件、同一钮；
-    /// 此前原生为独立行 12 号 accent 纯文字（C-A6
-    /// 当时以「网格无同名对应物」排除，经查排除
-    /// 前提不成立）。
-    @ViewBuilder
-    private func squareFoldPill(
-        expand: (() -> Void)?, collapse: (() -> Void)?,
-        total: Int
-    ) -> some View {
-        if let expand {
-            Button(Lang.tf("list.expand_n",
-                           ["n": ExpandCount.format(total)])) { expand() }
-                .font(FontFactory.font(size: f11, weight: .regular))
-                .foregroundStyle(T.glassLabel)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 4)
-                .glassControl(radius: Radius.controlS)
-                .buttonStyle(.plain)
-        } else if let collapse {
-            Button(Lang.t("list.collapse")) { collapse() }
-                .font(FontFactory.font(size: f11, weight: .regular))
-                .foregroundStyle(T.glassLabel)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 4)
-                .glassControl(radius: Radius.controlS)
-                .buttonStyle(.plain)
-        }
-    }
     var newCardRow: some View {
         Button {
             createAndOpen()

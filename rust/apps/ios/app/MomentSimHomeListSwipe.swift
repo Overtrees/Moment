@@ -87,7 +87,8 @@ extension ListView {
                             $0.id
                         })
                 },
-                expandedKeys: nav.expandedKeys)
+                expandedKeys: nav.expandedKeys,
+                folding: true)
                 .compactMap { $0.memoId }
         }
         func snap(_ phase: Int) -> String {

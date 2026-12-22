@@ -911,7 +911,6 @@ struct MultiListRowTail: ViewModifier {
 struct MultiGridCardTail: ViewModifier {
     let memo: MemoItem
     @ObservedObject var store: MultiSelectStore
-    let expand: (() -> Void)?
     let onOpen: () -> Void
     let onPin: () -> Void
     let onDelete: () -> Void
@@ -919,7 +918,7 @@ struct MultiGridCardTail: ViewModifier {
     func body(content: Content) -> some View {
         MultiGridCardFace(
             memo: memo, store: store,
-            expand: expand, onOpen: onOpen,
+            onOpen: onOpen,
             onPin: onPin, onDelete: onDelete,
             swipe: store.gridSwipeState(
                 for: memo.id)) {

@@ -137,8 +137,9 @@ echo "[273] 深浅切换卡面滞后根治锁（降低透明度 RT 支整替实�
 # 根治认共享面单源：GlassCompositeFace RT 支不透明 dyn 填充（内容
 # contentBg/控件 glassControlSolid）、OverlayCard 回退 RT 支 cardBg/
 # tint 实色（系统玻璃支不动）、GlassCard/GlassCompositeFace/
-# ContentCard/OverlayCard/DynFace 五构件读 colorScheme+降低透明度
-# 声明失效依赖、幽灵叠卡收编 DynFace。锁机制形态与分派序，不锁
+# ContentCard/OverlayCard 四构件读 colorScheme+降低透明度声明失效
+# 依赖（DynFace 随网格叠卡退役一并去除，2026-12-22 网格不折叠）。
+# 锁机制形态与分派序，不锁
 # 色值字面（令牌名单源）；负对照自检：内存变异摘 RT 支须被判红。
 SCHEME273=$(python3 - <<'PYEOF'
 import re
@@ -153,8 +154,7 @@ faces = {
     "GlassCard": seg("GlassCard", "enum GlassFace"),
     "GlassCompositeFace": seg("GlassCompositeFace", "struct CheckmarkGlyph"),
     "ContentCard": seg("ContentCard", "struct OverlayCard"),
-    "OverlayCard": seg("OverlayCard", "struct DynFace"),
-    "DynFace": seg("DynFace", "extension View"),
+    "OverlayCard": seg("OverlayCard", "extension View"),
 }
 for name, s in faces.items():
     if not s:
@@ -188,8 +188,8 @@ if src.count("fill(.ultraThinMaterial)") != 2:
     bad.append("material-not-two-sites")
 if "static var glassControlSolid" not in src:
     bad.append("control-solid-token-missing")
-if "DynFace(shape:" not in grid or ".fill(T.contentBg)" in grid:
-    bad.append("ghost-not-dynface")
+if "DynFace" in grid or "DynFace" in src or ".fill(T.contentBg)" in grid:
+    bad.append("dynface-residue")
 # 负对照自检：摘 RT 支的变异文本须触发同一判据
 mut = comp.replace("else if reduceTransparency", "else if false")
 if mut.find("else if reduceTransparency") >= 0:
@@ -197,5 +197,5 @@ if mut.find("else if reduceTransparency") >= 0:
 print(",".join(bad))
 PYEOF
 )
-[ -z "$SCHEME273" ] && ok "[273] RT 实色整替 + 五面构件 env 失效依赖 + 幽灵 DynFace 收编（负对照自检在位）" \
+[ -z "$SCHEME273" ] && ok "[273] RT 实色整替 + 四面构件 env 失效依赖 + DynFace 退役零残留（负对照自检在位）" \
   || bad "[273] 深浅滞后根治漂移：$SCHEME273"

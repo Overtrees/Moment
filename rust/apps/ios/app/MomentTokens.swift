@@ -920,21 +920,6 @@ struct OverlayCard: ViewModifier {
     }
 }
 
-/// 裸 dyn 实色面单点（2026-12-22 深浅滞后排查）：不经玻璃构件的
-/// shape 实色填充（首页幽灵叠卡层）收编于此，读 colorScheme/降低
-/// 透明度声明外观失效依赖；新增裸 dyn 面一律走本构件，不散写 fill。
-struct DynFace<S: Shape>: View {
-    let shape: S
-    let color: Color
-    @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.accessibilityReduceTransparency)
-    private var reduceTransparency
-    var body: some View {
-        let _ = (colorScheme, reduceTransparency)
-        shape.fill(color)
-    }
-}
-
 extension View {
     func overlayCard(radius: CGFloat = Radius.cardS) -> some View {
         modifier(OverlayCard(radius: radius))

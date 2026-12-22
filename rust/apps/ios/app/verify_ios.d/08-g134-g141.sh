@@ -1977,18 +1977,19 @@ if census @f "$HROWSF" 'enum HomeRows' P 'static func fold(' P 'static func card
 else
   bad "SD141-1 派生核心缺件或纯度漂移"
 fi
-# SD141-2 List 单点平铺渲染：单一 ForEach(listRows)；旧 sublist 构造退役零残留；ForEach(shown)
-# 只余网格子列一处。
+# SD141-2 List 单点平铺渲染：单一 ForEach(listRows)；旧 sublist 构造退役零残留；
+# 网格子列全显 ForEach(memos)（2026-12-22 网格不折叠改判，ForEach(shown) 退役）。
 if census @f "$HOMEALL" 'ForEach(listRows)' P 'func listRowView(' P 'private func sublist(' A \
-   'ForEach(shown)' =1; then
-  ok "SD141-2 List 单一 ForEach(listRows) 平铺渲染（sublist 退役、ForEach(shown) 仅网格）"
+   'ForEach(shown)' A 'ForEach(memos)' =1; then
+  ok "SD141-2 List 单一 ForEach(listRows) 平铺渲染（sublist 退役、网格子列全显）"
 else
   bad "SD141-2 List 渲染形态漂移（sublist=$(grep -c 'private func sublist(' "$HOMEALL") foreachShown=$(grep -c 'ForEach(shown)' "$HOMEALL"))"
 fi
-# SD141-3 同源消费：shownRows 经 cardRows、listRows 经 listRows、shownInSublist 委托fold——
-# 行集/注册/网格三方同源一份派生。
-if census @f "$HOMEALL" 'HomeRows.cardRows(' P 'HomeRows.listRows(' P 'HomeRows.fold(' P; then
-  ok "SD141-3 行集同源消费（cardRows/listRows/fold 三委托在位）"
+# SD141-3 同源消费：shownRows 经 cardRows（folding 认形态）、listRows 经 listRows、
+# foldedSublists 委托 fold——行集/注册/网格三方同源一份派生。
+if census @f "$HOMEALL" 'HomeRows.cardRows(' P 'HomeRows.listRows(' P 'HomeRows.fold(' P \
+   'folding: !nav.homeWide' P; then
+  ok "SD141-3 行集同源消费（cardRows folding 分流/listRows/fold 委托在位）"
 else
   bad "SD141-3 行集派生同源漂移"
 fi
@@ -2015,21 +2016,21 @@ check(HomeRows.fold(total: foldTotal, expanded: true).shown == foldTotal
 check(HomeRows.fold(total: 0, expanded: false).shown == 0, "fold0")
 // 折叠文子列 [a,b,c]：只显首卡 a + 展开提示(3)。
 let gFold = [HomeGroupShape(id: "today", imageIds: [], textIds: ["a", "b", "c"])]
-let cards1 = HomeRows.cardRows(groups: gFold, expandedKeys: [])
+let cards1 = HomeRows.cardRows(groups: gFold, expandedKeys: [], folding: true)
 check(cards1.count == 1 && cards1[0].memoId == "a", "folded_shows_first")
 if case .card(_, _, _, .expand(let n)) = cards1[0] {
     check(n == gFold[0].textIds.count, "expand_count")
 } else { check(false, "expand_count") }
 // 删首卡升位：余 [b,c]（≤2 不折）全显、无提示。
 let gPromo = [HomeGroupShape(id: "today", imageIds: [], textIds: ["b", "c"])]
-let cards2 = HomeRows.cardRows(groups: gPromo, expandedKeys: [])
+let cards2 = HomeRows.cardRows(groups: gPromo, expandedKeys: [], folding: true)
 check(cards2.map { $0.memoId } == ["b", "c"], "promotion_set")
 check(cards2.allSatisfy {
     if case .card(_, _, _, .none) = $0 { return true }
     return false
 }, "promotion_no_hint")
 // 展开态 [a,b,c]：全显、末卡收起提示、首卡无提示。
-let cards3 = HomeRows.cardRows(groups: gFold, expandedKeys: ["today-txt"])
+let cards3 = HomeRows.cardRows(groups: gFold, expandedKeys: ["today-txt"], folding: true)
 check(cards3.map { $0.memoId } == ["a", "b", "c"], "expanded_set")
 if case .card(_, _, _, .collapse) = cards3[2] {} else {
     check(false, "collapse_on_last")
@@ -2062,8 +2063,21 @@ let gMulti = [
 ]
 let listAll = HomeRows.listRows(groups: gMulti, expandedKeys: [], flags: flagsFull)
 let cardSeg = listAll.filter { $0.memoId != nil }
-check(cardSeg == HomeRows.cardRows(groups: gMulti, expandedKeys: []),
+check(cardSeg == HomeRows.cardRows(groups: gMulti, expandedKeys: [], folding: true),
       "list_card_segment_equals_cardrows")
+// 网格不折叠（2026-12-22 裁定）：folding=false 时未展开子列全显、无提示，
+// expandedKeys 在场与否同集（负对照：同输入 folding=true 只显首卡，见 cards1）。
+let gridCards = HomeRows.cardRows(groups: gFold, expandedKeys: [], folding: false)
+check(gridCards.map { $0.memoId } == ["a", "b", "c"], "grid_nofold_all_shown")
+check(gridCards.allSatisfy {
+    if case .card(_, _, _, .none) = $0 { return true }
+    return false
+}, "grid_nofold_no_hint")
+check(HomeRows.cardRows(groups: gMulti, expandedKeys: [], folding: false)
+      .map { $0.memoId } == ["p1", "i1", "i2", "a", "b", "c", "w1"],
+      "grid_nofold_multi_all_shown")
+check(HomeRows.cardRows(groups: gFold, expandedKeys: ["today-txt"], folding: false)
+      == gridCards, "grid_nofold_expanded_keys_irrelevant")
 // 身份唯一：全阵 id 无重复。
 check(Set(ids(listAll)).count == ids(listAll).count, "ids_unique")
 if failures == 0 { print("HOME_ROWS_PASS") }
@@ -2081,7 +2095,7 @@ if [ -n "$SWIFTC141" ] \
    && "$SWIFTC141" -O -o "$SD141D/hr_test" \
         "$HROWSF" "$SD141D/main.swift" 2>"$SD141D/err.log" \
    && [ "$("$SD141D/hr_test" 2>/dev/null)" = "HOME_ROWS_PASS" ]; then
-  ok "SD141-4 派生形态学表驱动全过（折叠/升位/组消失/间隔/行序/同源/唯一）"
+  ok "SD141-4 派生形态学表驱动全过（列表折叠/网格全显/升位/组消失/间隔/行序/同源/唯一）"
 else
   bad "SD141-4 派生形态学表驱动失败（swiftc=$SWIFTC141）"
   sed 's/^/    SD141-4: /' "$SD141D/err.log" | head -5

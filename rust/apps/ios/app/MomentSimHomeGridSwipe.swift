@@ -275,7 +275,7 @@ extension ListView {
                 + " selIds="
                 + multiSelect.selection.sorted()
                     .joined(separator: ",")
-                + " head=\(ghostHeadId)"
+                + " head=\(nofoldHeadId)"
                 + " fkeys="
                 + rowFrameStore.frames.keys
                     .sorted().joined(separator: ",")
@@ -354,12 +354,12 @@ extension ListView {
         }
         captureBase()
         var retryReveal = ""
-        // 阶段 11/12 叠卡首卡 id（线 BU2 合流
-        // 定因）：折叠组首卡由组内序决定、不恒
-        // 为 sim-many-0（去置顶后组序变化首卡
-        // 可为 sim-many-2），靶与判读认实测首
-        // 卡，不硬编 sim-many-0。
-        var ghostHeadId = "sim-many-0"
+        // 阶段 11/12 网格不折叠判读首卡 id：组首卡由组内序决定、不恒为
+        // sim-many-0（线 BU2 定因），靶认实测首卡。断言账：锚组文子列
+        // 全集 + 子列键，阶段 11 落定后核注册表全显。
+        var nofoldHeadId = "sim-many-0"
+        var nofoldGroupIds: [String] = []
+        var nofoldKey = "", nofoldTicks = 0, nofoldDone = false
         var lastFrame: CGRect?
         var publishedFrame: CGRect? // 已发布靶帧：漂移 >2pt 重发（线 CS-①）
         var stable = 0
@@ -381,11 +381,9 @@ extension ListView {
             case 8: return publishedB
                 ? "sim-many-3" : "sim-many-2"
             case 9: return "sim-many-3"
-            // 阶段 11/12 叠卡幽灵对齐（线 AJ
-            // 追加项）：折叠组首卡（ghostHeadId
-            // 实测）带幽灵层，多选/左滑两态像
-            // 素判读。
-            case 11, 12: return ghostHeadId
+            // 阶段 11/12 网格不折叠：未展开子列组首卡多选/左滑像素判读，
+            // 组卡全显由注册表断言另核。
+            case 11, 12: return nofoldHeadId
             default: return "sim-many-2"
             }
         }
@@ -398,7 +396,7 @@ extension ListView {
             case 7: return "sim-many-3"
             case 8: return "sim-many-2"
             case 9: return "sim-many-3"
-            case 11, 12: return ghostHeadId
+            case 11, 12: return nofoldHeadId
             default: return "sim-many-2"
             }
         }
@@ -428,9 +426,8 @@ extension ListView {
                 // 首卡动态认帧（线 BU2 合流定
                 // 因）：组装序 texts.first 与渲
                 // 染序可不一致（实测组装首
-                // sim-many-0、渲染首 sim-many-2），
-                // 折叠后仅首卡有活帧——发布前以
-                // 活帧认首卡，帧缺则换认。
+                // sim-many-0、渲染首 sim-many-2）
+                // ——发布前以活帧认首卡，帧缺换认。
                 if phase >= 11, !published,
                    let g = groups.first(where: {
                        $0.texts.contains {
@@ -440,8 +437,8 @@ extension ListView {
                    let h = g.texts.first(where: {
                        rowFrameStore.frames[$0.id]
                            != nil
-                   }), h.id != ghostHeadId {
-                    ghostHeadId = h.id
+                   }), h.id != nofoldHeadId {
+                    nofoldHeadId = h.id
                     stable = 0
                     lastFrame = nil
                 }
@@ -691,34 +688,18 @@ extension ListView {
                             "gridswipe anim"
                             + (okMs ? " PASS" : " FAIL")
                             + " ms=\(ms)")
-                        // 阶段 11 入口先退多选：阶
-                        // 段 7 慢滑可触发长按入多
-                        // 选（191 固定包实证），多
-                        // 选在位时长按变切换选、
-                        // 阶段 11 入选判读失真。
-                        if multiSelect.active {
-                            exitMultiSelect()
-                        }
-                        // 阶段 11 入口：折叠文本组
-                        // 使首卡带叠卡幽灵层（种子
-                        // 场景默认全展开、无幽灵）。
-                        // 锚组认在屏卡 sim-many-2 所
-                        // 在组（线 BU2 合流定因）：
-                        // sim-many-0 所在 today 组折
-                        // 叠后整行滚出屏外、无活帧，
-                        // 旧景靠陈旧帧误打邻卡过关。
-                        if let g = groups.first(
-                            where: {
-                                $0.texts.contains {
-                                    $0.id
-                                        == "sim-many-2"
-                                }
-                            }) {
-                            ghostHeadId = g.texts
-                                .first?.id
-                                ?? "sim-many-0"
-                            nav.expandedKeys.remove(
-                                "\(g.id)-txt")
+                        // 阶段 11 入口先退多选（阶段 7 慢滑可触发长按入多选，
+                        // 191 实证；在位时长按变切换选、入选判读失真）。
+                        if multiSelect.active { exitMultiSelect() }
+                        // 网格不折叠（2026-12-22 裁定）：摘除锚组文子列展开键
+                        // （列表折叠态带入网格），组卡须仍全显，注册表断言在
+                        // 阶段 11 落定后核。锚组认在屏卡 sim-many-2 所在组。
+                        if let g = groups.first(where: {
+                            $0.texts.contains { $0.id == "sim-many-2" } }) {
+                            nofoldHeadId = g.texts.first?.id ?? "sim-many-0"
+                            nofoldGroupIds = g.texts.map(\.id)
+                            nofoldKey = "\(g.id)-txt"
+                            nav.expandedKeys.remove(nofoldKey)
                         }
                         scrollGridHome()
                         phase = 11
@@ -728,9 +709,28 @@ extension ListView {
                         flush()
                     }
                 case 11:
+                    // 网格不折叠注册断言：展开键摘除落定（4 tick）后锚组文
+                    // 子列全集仍在 home.row 注册表、无 home.sublist 折叠面；
+                    // 旧折叠口径被折卡注销+子列面在位恒 FAIL（负对照）。
+                    nofoldTicks += 1
+                    if !nofoldDone, nofoldTicks >= 4 {
+                        nofoldDone = true
+                        let entries = UITestRegistry.shared.all()
+                        let rowIds = Set(entries.filter { $0.id == "home.row" }
+                            .map(\.instance))
+                        let sublistHit = entries.contains {
+                            $0.id == "home.sublist" && $0.instance == nofoldKey }
+                        let allShown = !nofoldGroupIds.isEmpty
+                            && nofoldGroupIds.allSatisfy { rowIds.contains($0) }
+                        lines.append("gridswipe nofold "
+                            + (allShown && !sublistHit ? "PASS" : "FAIL")
+                            + " n=\(nofoldGroupIds.count)"
+                            + " sublist=\(sublistHit ? 1 : 0)")
+                        flush()
+                    }
                     // 长按错卡恢复（线 BU2 合流
-                    // 定因）：折叠+回滚后靶帧可能
-                    // 认陈旧帧，长按落邻卡进多选
+                    // 定因）：回滚后靶帧可能认陈旧
+                    // 帧，长按落邻卡进多选
                     // 而选集不含 sim-many-0——同
                     // 阶段 1/2 误入多选口径退出
                     // 续试，并作废已发布靶（清末知
@@ -740,25 +740,25 @@ extension ListView {
                     // 判据不变。
                     if multiSelect.active,
                        !multiSelect.selection
-                           .contains(ghostHeadId) {
+                           .contains(nofoldHeadId) {
                         exitMultiSelect()
                         published = false
                         stable = 0
                         lastFrame = nil
-                        lastKnown[ghostHeadId] = nil
+                        lastKnown[nofoldHeadId] = nil
                         lines.append(
-                            "gridswipe ghostretry"
+                            "gridswipe nofoldretry"
                             + " sel="
                             + multiSelect.selection
                                 .sorted()
                                 .joined(separator: ","))
                         flush()
                     }
-                    if multiSelect.active,
+                    if nofoldDone, multiSelect.active,
                        multiSelect.selection
-                           .contains(ghostHeadId) {
+                           .contains(nofoldHeadId) {
                         lines.append(
-                            "gridswipe ghostmulti"
+                            "gridswipe nofoldmulti"
                             + " PASS")
                         flush()
                         DispatchQueue.main
@@ -768,23 +768,23 @@ extension ListView {
                             exitMultiSelect()
                             open0At12 = hasCount(
                                 "HOME grid swipe open"
-                                + " id=" + ghostHeadId)
+                                + " id=" + nofoldHeadId)
                             phase = 12
                             published = false
                             stable = 0
                             lastFrame = nil
                             lines.append(
-                                "gridswipe ghostexit")
+                                "gridswipe nofoldexit")
                             flush()
                         }
                         phase = 13
                     }
                 case 12:
                     if hasCount("HOME grid swipe open"
-                           + " id=" + ghostHeadId)
+                           + " id=" + nofoldHeadId)
                         > open0At12 {
                         lines.append(
-                            "gridswipe ghostswipe"
+                            "gridswipe nofoldswipe"
                             + " PASS")
                         flush(done: true)
                         return

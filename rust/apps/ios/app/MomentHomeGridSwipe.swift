@@ -180,7 +180,6 @@ struct MultiGridCardFace<Content: View>: View {
     let memo: MemoItem
     @EnvironmentObject private var langStore: LangStore
     @ObservedObject var store: MultiSelectStore
-    let expand: (() -> Void)?
     let onOpen: () -> Void
     let onPin: () -> Void
     let onDelete: () -> Void
@@ -308,8 +307,6 @@ struct MultiGridCardFace<Content: View>: View {
                     closeReveal()
                 } else if store.active {
                     store.toggleFromRow(id: memo.id)
-                } else if let expand {
-                    expand()
                 } else {
                     onOpen()
                 }

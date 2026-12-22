@@ -236,31 +236,6 @@ extension ListView {
     // perf）：只观察 HomeScrollOffset，滚动帧不再
     // 重演本视图 body。紧凑进度纯函数单源仍为
     // HomeHeaderMath。
-    /// 组内子列（先图后文）：>2 折叠——首卡 meta 带
-    /// 「▼ 展开 N 条」、展开后末卡带「▲ 收起」（Web 口径）。
-    /// 子列折叠派生（fix_home_row_registry 立、
-    /// fix_single_delete_crash 收口）：shown/
-    /// folded 的出处——折叠规则本体在派生核心
-    /// HomeRows.fold，本形（网格子列消费）与行
-    /// 集派生（HomeRows.cardRows → shownRows/
-    /// listRows）同规则同消费，杜绝「渲染一套、
-    /// 注册一套」的分叉（旧制注册随行视图走、
-    /// 与折叠派生无关，是行面与模型脱钩的一半
-    /// 根源）。
-    func shownInSublist(
-        group: MemoGroup, kind: String,
-        memos: [MemoItem]
-    ) -> (shown: [MemoItem], folded: Bool) {
-        let key = "\(group.id)-\(kind)"
-        // 折叠规则单点在派生核心（MomentHome
-        // Rows.fold，fix_single_delete_crash）：
-        // 本形（网格子列消费）与行集派生同规则，
-        // 不许再分叉出第二份 >2/首卡口径。
-        let (shownCount, folded) = HomeRows.fold(
-            total: memos.count,
-            expanded: nav.expandedKeys.contains(key))
-        return (Array(memos.prefix(shownCount)), folded)
-    }
     /// 组形（行集派生输入）：组装分区在
     /// MemoGroup 单点算清，本形只搬 id 序。
     private var groupShapes: [HomeGroupShape] {
@@ -278,10 +253,11 @@ extension ListView {
             visibleMemos.map { ($0.id, $0) })
     }
     /// 呈现行集：派生核心 cardRows 单点（组
-    /// 序 → 组内图子列 → 文子列，折叠经
-    /// HomeRows.fold 同点收窄）；注册对账的唯
-    /// 一真值源，与 List 行阵同源（listRows 的
-    /// 卡行段即本集，SD141 锁）。
+    /// 序 → 组内图子列 → 文子列）；注册对账的
+    /// 唯一真值源。形态定折叠（2026-12-22 裁
+    /// 定）：列表 folding=true（与 listRows 卡
+    /// 行段同集，SD141 锁）、网格 folding=
+    /// false 全显（与 gridSublist 渲染同集）。
     private var shownRows: [(memo: MemoItem,
                              isImage: Bool,
                              form: String)] {
@@ -289,7 +265,8 @@ extension ListView {
         let byId = memosById
         return HomeRows.cardRows(
             groups: groupShapes,
-            expandedKeys: nav.expandedKeys)
+            expandedKeys: nav.expandedKeys,
+            folding: !nav.homeWide)
             .compactMap { row in
                 guard let mid = row.memoId,
                       let memo = byId[mid]
@@ -425,7 +402,7 @@ extension ListView {
         }
     }
     /// 子列展开单点（fix_scenario_row_lookup）：
-    /// 手指路径（列表提示/网格钮）与桥
+    /// 手指路径（列表提示）与桥
     /// home.sublist 展开动作同体——机制只此
     /// 一份、Diag 记行同点。
     /// 仅 .expand 携带（计数、组键）；闭包体走
@@ -455,8 +432,12 @@ extension ListView {
     /// 序。注册对账据此挂 home.sublist 面，场
     /// 景行查找经它走真实展开路径补齐折叠盲
     /// 区；本集不入呈现行集，渲染真值不变。
+    /// 网格形态不折叠（2026-12-22 裁定）：无
+    /// 隐藏集、本集恒空，home.sublist 面随对
+    /// 账摘除。
     private var foldedSublists:
         [(key: String, hidden: [String])] {
+        guard !nav.homeWide else { return [] }
         var out: [(key: String,
                     hidden: [String])] = []
         for g in groupShapes {

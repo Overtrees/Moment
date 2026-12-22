@@ -41,17 +41,18 @@ if census @f "$HOMEALL" 'func liveMemo(_ id: String)' P \
 else
   bad "HR69-4 行面状态仍吃快照"
 fi
-# HR69-5 折叠派生同源：shownInSublist 定义 1+ 消费 4（List 子列/网格子列/shownRows 两子列）——
-# 渲染与注册的折叠集恒同源。改判（fix_single_delete_crash）：折叠规则判据不弱化：规则全仓一份、
-# 三方同源由委托
-if census @f "$HOMEALL" 'func shownInSublist(' =1 'HomeRows.fold(' P \
-   'let (shown, folded) = shownInSublist(' =1 @f "$HROWSF" \
-   'static func fold(' =1 'let (shown, folded) = fold(' =1 \
-   && [ "$(cntF 'shownInSublist(' "$HOMEALL")" -eq $(( $(cntF 'func shownInSublist(' "$HOMEALL") + $(cntF 'let (shown, folded) = shownInSublist(' "$HOMEALL") )) ] \
-   && [ "$(cntF 'fold(' "$HROWSF")" -eq $(( $(cntF 'static func fold(' "$HROWSF") + $(cntF 'let (shown, folded) = fold(' "$HROWSF") )) ]; then
-  ok "HR69-5 折叠派生单点（规则在派生核心 fold、网格与行集同消费）"
+# HR69-5 改判（2026-12-22 用户裁定网格不折叠、列表折叠不变）：折叠规则全仓一份
+# （派生核心 fold），形态由 cardRows folding 入参单点分流——注册 shownRows 认
+# !homeWide、网格渲染全显不经折叠派生（shownInSublist 退役零残留）、折叠子列集
+# 网格恒空（guard !homeWide）。
+if census @f "$HOMEALL" 'shownInSublist' A 'HomeRows.fold(' P \
+   'folding: !nav.homeWide' P 'guard !nav.homeWide else { return [] }' PF \
+   'ForEach(memos)' P @f "$HROWSF" \
+   'static func fold(' =1 'folding: Bool' P \
+   && [ "$(cntF 'fold(' "$HROWSF")" -eq $(( $(cntF 'static func fold(' "$HROWSF") + $(cntF '? fold(' "$HROWSF") )) ]; then
+  ok "HR69-5 折叠派生单点（列表折叠/网格全显 folding 分流、shownInSublist 退役）"
 else
-  bad "HR69-5 折叠派生分叉"
+  bad "HR69-5 折叠派生分叉或网格折叠残留"
 fi
 # HR69-6 景侧两修：home_search_cycle 行断言改等发布 poll；home_surface_roundtrip
 # 首步自密封（closeDest 收导航残留后断言）。
@@ -60,15 +61,15 @@ if census @f "$UITESTALL" '等发布（fix_home_row_' P '景自密封（fix_home
 else
   bad "HR69-6 景侧两修缺件"
 fi
-# HR69-7 @ViewBuilder 归属（0.9.65 组版修复）：builder 属性属 sublist（some View 多语句体靠它组
-# ForEach）——批 5 插入 shownInSublist 时属性留置挂到新函数头上，sublist 丢 builder签名紧邻上一行 ==
-# @ViewBuilder，余判据
+# HR69-7 @ViewBuilder 归属（0.9.65 组版修复，2026-12-22 改判随 shownInSublist
+# 退役）：builder 属性属 listRowView 与 gridSublist（some View 体靠它组 ForEach），
+# 两函数签名紧邻上一行 == @ViewBuilder。
 SUBL_LINE=$(grep -n 'func listRowView(' "$HOMEALL" | head -1 | cut -d: -f1)
-SHOWN_LINE=$(grep -n 'func shownInSublist(' "$HOMEALL" | head -1 | cut -d: -f1)
-if [ -n "$SUBL_LINE" ] && [ -n "$SHOWN_LINE" ] \
+GRID_LINE=$(grep -n 'func gridSublist(' "$HOMEALL" | head -1 | cut -d: -f1)
+if [ -n "$SUBL_LINE" ] && [ -n "$GRID_LINE" ] \
    && [ "$(sed -n "$((SUBL_LINE-1))p" "$HOMEALL" | grep -c '@ViewBuilder')" -eq 1 ] \
-   && [ "$(sed -n "$((SHOWN_LINE-3)),$((SHOWN_LINE-1))p" "$HOMEALL" | grep -c '@ViewBuilder')" -eq 0 ]; then
-  ok "HR69-7 @ViewBuilder 归属 listRowView（纯数据函数不挂）"
+   && [ "$(sed -n "$((GRID_LINE-1))p" "$HOMEALL" | grep -c '@ViewBuilder')" -eq 1 ]; then
+  ok "HR69-7 @ViewBuilder 归属 listRowView/gridSublist"
 else
   bad "HR69-7 @ViewBuilder 归属漂移"
 fi

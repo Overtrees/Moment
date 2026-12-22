@@ -211,11 +211,9 @@ need("GRIDSWIPE-1 menu-retired", ".contextMenu" not in ms and "菜单仅在非�
 need("GRIDSWIPE-2 swipe-mechanism", all(k in ms for k in ["UIPanGestureRecognizer(", "func rubber", "* 0.35", "predictedDx: tx + vx * 0.25", "-revealW / 2", "HOME grid swipe open", "HOME grid swipe settled", "src=grid", "response: 0.32"]))
 # 2b 动态圆钮（线 AJ）：钮径按卡宽派生钳 [50,66]、揭示=钮径+18、圆钮面、决策行带 d/ratio；固定 74×2 矩形口径退役零残留
 need("GRIDSWIPE-11 dynamic-circle", all(k in ms for k in ["struct GridSwipeMetrics", "cardW * 0.29", "min(66, max(50", "Circle().fill(color)", "trailingInset: 10, leadGap: 8", "d=\\(Int(metrics.diameter))", "ratio=", "setMetrics(cardW:"]) and "74×2" not in ms and "static let revealW" not in ms)
-# 2c 叠卡幽灵同变换（线 AJ 追加项）：幽灵层在 Face 内容内（Group 内、MultiGridCardTail 之前），多选让位/左滑 offset 同移
-gi = grid.find("Group {")
-si = grid.find("if stacked {")
-mi = grid.find(".modifier(MultiGridCardTail(")
-need("GRIDSWIPE-12 ghost-same-transform", 0 <= gi < si < mi and "gridswipe ghostmulti" in sim and "gridswipe ghostswipe" in sim and "grid_swipe_pixel_scan.py" in wf)
+# 2c 网格不折叠（2026-12-22 用户裁定对齐 Web）：叠卡层/折叠药丸/展开点按整套退役
+# 零残留，网格子列全显；景 11/12 认注册表全显（nofold）+ 多选/左滑 + 卡面对齐像素门
+need("GRIDSWIPE-12 grid-nofold", all(k not in grid for k in ["if stacked {", "squareFoldPill", "DynFace", "shownInSublist"]) and "ForEach(memos)" in grid and all(k in sim for k in ["gridswipe nofold ", "gridswipe nofoldmulti", "gridswipe nofoldswipe"]) and "grid_swipe_pixel_scan.py facealign" in wf and "gridswipe nofold PASS" in wf)
 # 3 单揭示协调单点：store 承载 + 修饰器读写
 need("GRIDSWIPE-3 single-reveal", "@Published var gridRevealId" in ms and ms.count("gridRevealId") >= 4)
 # 4 长按多选与 List 左滑回归面保留

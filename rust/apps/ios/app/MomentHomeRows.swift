@@ -15,22 +15,24 @@ import Foundation
 // 集与视图两处维护、差分面是全应用最复杂的一
 // 处。本文件把行集派生收为纯函数单点：
 //   · fold —— 子列折叠规则（>2 未展开只显首
-//     卡），ListView.shownInSublist 与本派生
-//     同消费，规则全仓一份；
+//     卡），只属列表形态（2026-12-22 用户裁
+//     定 iOS 网格对齐 Web 不折叠），规则全仓
+//     一份；
 //   · cardRows —— 呈现卡行集（组序 → 图子列
 //     → 文子列），注册对账 shownRows 的唯一
-//     出处；
+//     出处；folding 入参定形态：列表折叠、
+//     网格全显无提示；
 //   · listRows —— 窄屏 List 的完整行阵（结构
 //     行 + 卡行），List body 以单一 ForEach
 //     渲染、行身份显式命名空间化，差分面收敛
 //     为一趟平铺 diff。
 // 纯 Foundation、无 UI 依赖：折叠/升位/组消
 // 失/身份唯一等形态学由 verify [141] SD141-4
-// 宿主表驱动实跑锁定。宽屏网格的视觉构成仍
-// 经 groups + shownInSublist 呈现（不在两次
-// 事故的死亡窗内），其卡集与注册口径由本派
-// 生同源保证（cardRows 与 shownInSublist 共
-// 消费 fold + 同序扫描）。
+// 宿主表驱动实跑锁定。宽屏网格的视觉构成经
+// groups 全显呈现（不在两次事故的死亡窗
+// 内），其卡集与注册口径由本派生同源保证
+// （cardRows folding=false 与网格渲染同集
+// 同序）。
 
 /// 卡行折叠提示（呈现数据，闭包由视图层按
 /// 组键重建——与旧 sublist 内的 expand/collapse
@@ -127,23 +129,30 @@ enum HomeRows {
         return (folded ? 1 : total, folded)
     }
 
-    /// 单子列的卡行（折叠/提示口径与旧 sublist
-    /// 逐项同义：展开提示 = 折叠态首卡 + 全数；
-    /// 收起提示 = 展开态（total > 2）末卡）。
+    /// 单子列的卡行。folding=true（列表形态）：
+    /// 折叠/提示口径与旧 sublist 逐项同义（展
+    /// 开提示 = 折叠态首卡 + 全数；收起提示 =
+    /// 展开态（total > 2）末卡）。folding=
+    /// false（网格形态，2026-12-22 裁定对齐
+    /// Web）：全显、无提示，expandedKeys 不参
+    /// 与——折叠是列表密度呈现，网格不折叠。
     private static func sublistCards(
         groupId: String, isImage: Bool,
-        ids: [String], expandedKeys: Set<String>
+        ids: [String], expandedKeys: Set<String>,
+        folding: Bool
     ) -> [HomeListRow] {
         let key = "\(groupId)-\(isImage ? "img" : "txt")"
-        let (shown, folded) = fold(
-            total: ids.count,
-            expanded: expandedKeys.contains(key))
+        let (shown, folded) = folding
+            ? fold(total: ids.count,
+                   expanded: expandedKeys.contains(key))
+            : (shown: ids.count, folded: false)
         return ids.prefix(shown).enumerated().map {
             idx, mid in
             let hint: HomeRowHint
             if folded && idx == 0 {
                 hint = .expand(count: ids.count)
-            } else if !folded && ids.count > 2
+            } else if folding && !folded
+                        && ids.count > 2
                         && idx == shown - 1 {
                 hint = .collapse
             } else {
@@ -156,20 +165,25 @@ enum HomeRows {
 
     /// 呈现卡行集：组序 → 组内图子列 → 文子
     /// 列（与 body 渲染同序同集，注册对账的
-    /// 唯一出处）。
+    /// 唯一出处）。folding 定形态（列表 true
+    /// 折叠 / 网格 false 全显），调用方按现行
+    /// 形态显式传入、无缺省。
     static func cardRows(
         groups: [HomeGroupShape],
-        expandedKeys: Set<String>) -> [HomeListRow] {
+        expandedKeys: Set<String>,
+        folding: Bool) -> [HomeListRow] {
         var out: [HomeListRow] = []
         for g in groups {
             out += sublistCards(
                 groupId: g.id, isImage: true,
                 ids: g.imageIds,
-                expandedKeys: expandedKeys)
+                expandedKeys: expandedKeys,
+                folding: folding)
             out += sublistCards(
                 groupId: g.id, isImage: false,
                 ids: g.textIds,
-                expandedKeys: expandedKeys)
+                expandedKeys: expandedKeys,
+                folding: folding)
         }
         return out
     }
@@ -193,14 +207,16 @@ enum HomeRows {
             out += sublistCards(
                 groupId: g.id, isImage: true,
                 ids: g.imageIds,
-                expandedKeys: expandedKeys)
+                expandedKeys: expandedKeys,
+                folding: true)
             if !g.imageIds.isEmpty && !g.textIds.isEmpty {
                 out.append(.sublistDivider(groupId: g.id))
             }
             out += sublistCards(
                 groupId: g.id, isImage: false,
                 ids: g.textIds,
-                expandedKeys: expandedKeys)
+                expandedKeys: expandedKeys,
+                folding: true)
         }
         if flags.hasVisible { out.append(.bottomSpacer) }
         if flags.showEmpty { out.append(.emptyState) }

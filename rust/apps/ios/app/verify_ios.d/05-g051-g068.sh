@@ -1267,12 +1267,12 @@ if census @e GH65 "$GH65" '.textCase(.uppercase)' PF; then
 else
   bad "HM65-3 网格组头缺大写呈现（AUD-A-05）"
 fi
-# HM65-4 图文方卡药丸单点（AUD-A-06）：段内走squareFoldPill、无内联自绘收起钮。段界至squareTags。
+# HM65-4 改判（2026-12-22 网格不折叠）：图文方卡无折叠药丸/收起钮。段界至squareTags。
 SI65=$(awk '/private func squareImageCard/,/private func squareTags/' "$HOMEALL")
-if census @e SI65 "$SI65" 'squareFoldPill(expand: expand,' PF 'Button(Lang.t("list.collapse"))' AF; then
-  ok "HM65-4 图文方卡折叠药丸走 squareFoldPill 单点"
+if census @e SI65 "$SI65" 'squareFoldPill' AF 'Button(Lang.t("list.collapse"))' AF 'list.expand_n' AF; then
+  ok "HM65-4 图文方卡无折叠药丸（网格不折叠）"
 else
-  bad "HM65-4 图文方卡药丸漂移（AUD-A-06）"
+  bad "HM65-4 图文方卡折叠残留"
 fi
 # HM65-5 列表动作辞焦（AUD-A-07；有序配对版，补丁债偿还批三改判，audit_patch_debt
 # C-8 同型）：旧式以两段内 resignSearch()计数锁基数（沿革 4→2：

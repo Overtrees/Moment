@@ -1304,9 +1304,10 @@ if census @f "$TOKENS" 'radius: CGFloat = Radius.cardL' ">=$ha_r217" \
 else
   bad "R21-7 修饰器默认值仍有写死"
 fi
-# R21-8 首页方卡单源：26 写死零残留、Radius.grid覆盖主卡/幽灵层/图卡裁切。
-# 硬编清理 A 路：下限认形态集派生（主卡/幽灵/双栏卡/图区裁切/左滑面逐形在位）。
-ha_r218=$(partA ge "$HOMEALL" 'Radius.grid' 'glassCard(radius: Radius.grid' 'RoundedRectangle(cornerRadius: Radius.grid' 'glassCard(radius: Radius.grid' 'clipShape(CornerRect(tl: Radius.grid' 'cornerRadius: Radius.grid' 'radius: Radius.grid')
+# R21-8 首页方卡单源：26 写死零残留、Radius.grid覆盖主卡/图卡裁切（2026-12-22
+# 网格不折叠改判：幽灵层退役，锚集去幽灵形）。
+# 硬编清理 A 路：下限认形态集派生（主卡/图区裁切/图卡裁切/左滑面逐形在位）。
+ha_r218=$(partA ge "$HOMEALL" 'Radius.grid' 'glassCard(radius: Radius.grid' 'clipShape(CornerRect(tl: Radius.grid' 'RoundedRectangle(cornerRadius: Radius.grid' 'radius: Radius.grid')
 if census @f "$SRC" '(corner)?[Rr]adius: 26\)' AE @f "$HOMEALL" '(corner)?[Rr]adius: 26\)' AE 'Radius.grid' \
    ">=$ha_r218" && [ "$ha_r218" -gt 1 ]; then
   ok "R21-8 首页方卡半径全走 Radius.grid"

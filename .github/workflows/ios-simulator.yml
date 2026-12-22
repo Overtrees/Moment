@@ -968,15 +968,15 @@ jobs:
             done
             [ "$ok" = "1" ] || { echo "GRIDSWIPE FAIL multi"; cat "$f" || true; return 1; }
             bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-multi.png" || true
-            # 叠卡幽灵对齐像素门（线 AJ 追加
-            # 项）：多选态靶卡卡面左侧白层错
-            # 位条 ≤5pt（幽灵随卡同移）；旧
-            # 口径白条约 26pt 恒红。几何认
-            # target4 帧中心 + btnsize 卡宽。
+            # 卡面对齐像素门：多选态靶卡卡面
+            # 左侧白层错位条 ≤5pt（网格不折叠
+            # 无叠卡层，2026-12-22 裁定）；有叠
+            # 卡层错位时白条约 26pt 恒红。几何
+            # 认 target4 帧中心 + btnsize 卡宽。
             BS=$(grep -a -m 1 "gridswipe btnsize PASS" "$f" || true)
             CARDW=$(echo "$BS" | sed -E 's/.*card=([0-9]+).*/\1/')
-            echo "GRIDSWIPE ghost target x=$TX y=$TY card=$CARDW"
-            "$PYBIN" scripts/grid_swipe_pixel_scan.py ghost "sim-iphone-${scene}-multi.png" "$WW" "$WH" "$TX" "$TY" "$CARDW" || { echo "GRIDSWIPE FAIL ghost-align-scan"; return 1; }
+            echo "GRIDSWIPE nofold target x=$TX y=$TY card=$CARDW"
+            "$PYBIN" scripts/grid_swipe_pixel_scan.py facealign "sim-iphone-${scene}-multi.png" "$WW" "$WH" "$TX" "$TY" "$CARDW" || { echo "GRIDSWIPE FAIL facealign-scan"; return 1; }
             # 阶段 5 flick 开（短距快速）
             wait_target target5 || return 1
             swipe_lr 70 "0.08" || swipe_lr 90 "0.08" || true
@@ -1085,13 +1085,15 @@ jobs:
             done
             bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-overdrag.png" || true
             [ "$ok" = "1" ] || { echo "GRIDSWIPE FAIL verify gridswipe overdrag PASS"; cat "$f" || true; return 1; }
-            # 阶段 11 叠卡幽灵多选对齐（线 AJ
-            # 追加项）：折叠组首卡真长按进多
-            # 选，截图认卡面左侧白层错位条。
+            # 阶段 11 网格不折叠多选对齐（2026-
+            # 12-22 裁定）：未展开子列组首卡真长
+            # 按进多选，景内核注册表组卡全显
+            # （nofold PASS），截图认卡面左侧无
+            # 白层错位条。
             wait_target target11 || return 1
             ok=0
             # 长按错卡续试（线 BU2 合流定因）：
-            # 景内错卡恢复（ghostretry）会退出
+            # 景内错卡恢复（nofoldretry）会退出
             # 多选并按活帧重发 target11；驱动每
             # 轮失败后等新靶行出现、认末行坐标
             # 续按，不在陈旧坐标上轮转重试。
@@ -1103,9 +1105,9 @@ jobs:
                   rotA) LX=$TY; LY=$((WW-TX)) ;;
                   rotB) LX=$((WH-TY)); LY=$TX ;;
                 esac
-                echo "idb longpress ghost11 $rot $LX $LY"
+                echo "idb longpress nofold11 $rot $LX $LY"
                 idb ui tap --udid "$UDID" --duration 0.9 "$LX" "$LY" || echo "idb longpress FAILED"
-                for i in $(seq 1 "$SIM_ACK_TRIES_MULTI"); do grep -a -q "gridswipe ghostmulti PASS" "$f" 2>/dev/null && { ok=1; break; }; sleep 2; done
+                for i in $(seq 1 "$SIM_ACK_TRIES_MULTI"); do grep -a -q "gridswipe nofoldmulti PASS" "$f" 2>/dev/null && { ok=1; break; }; sleep 2; done
                 [ "$ok" = "1" ] && break
               done
               [ "$ok" = "1" ] && break
@@ -1115,22 +1117,23 @@ jobs:
               [ -n "$line" ] || break
               TX=$(echo "$line" | sed -E 's/.* x=([0-9]+).*/\1/')
               TY=$(echo "$line" | sed -E 's/.* y=([0-9]+).*/\1/')
-              echo "GRIDSWIPE ghost11 retarget attempt=$attempt x=$TX y=$TY"
+              echo "GRIDSWIPE nofold11 retarget attempt=$attempt x=$TX y=$TY"
             done
-            [ "$ok" = "1" ] || { echo "GRIDSWIPE FAIL ghostmulti"; cat "$f" || true; return 1; }
-            bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-ghostmulti.png" || true
+            [ "$ok" = "1" ] || { echo "GRIDSWIPE FAIL nofoldmulti"; cat "$f" || true; return 1; }
+            wait_verify "gridswipe nofold PASS" || return 1
+            bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-nofoldmulti.png" || true
             BS=$(grep -a -m 1 "gridswipe btnsize PASS" "$f" || true)
             CARDW=$(echo "$BS" | sed -E 's/.*card=([0-9]+).*/\1/')
-            "$PYBIN" scripts/grid_swipe_pixel_scan.py ghost "sim-iphone-${scene}-ghostmulti.png" "$WW" "$WH" "$TX" "$TY" "$CARDW" || { echo "GRIDSWIPE FAIL ghost-multi-scan"; return 1; }
-            # 阶段 12 叠卡幽灵左滑对齐：景内
-            # 退出多选后真左滑揭示，截图认卡
-            # 面右缘外白层露出条。
+            "$PYBIN" scripts/grid_swipe_pixel_scan.py facealign "sim-iphone-${scene}-nofoldmulti.png" "$WW" "$WH" "$TX" "$TY" "$CARDW" || { echo "GRIDSWIPE FAIL facealign-multi-scan"; return 1; }
+            # 阶段 12 网格不折叠左滑对齐：景内
+            # 退出多选后真左滑揭示，截图认卡面
+            # 右缘外无白层露出条。
             wait_target target12 || return 1
-            swipe_lr 260 "" || { echo "GRIDSWIPE FAIL ghostreveal12"; return 1; }
-            wait_verify "gridswipe ghostswipe PASS" || return 1
-            bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-ghostswipe.png" || true
+            swipe_lr 260 "" || { echo "GRIDSWIPE FAIL nofoldreveal12"; return 1; }
+            wait_verify "gridswipe nofoldswipe PASS" || return 1
+            bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-nofoldswipe.png" || true
             REVW=$(echo "$BS" | sed -E 's/.* w=([0-9]+).*/\1/')
-            "$PYBIN" scripts/grid_swipe_pixel_scan.py ghost-swipe "sim-iphone-${scene}-ghostswipe.png" "$WW" "$WH" "$TX" "$TY" "$CARDW" "$REVW" || { echo "GRIDSWIPE FAIL ghost-swipe-scan"; return 1; }
+            "$PYBIN" scripts/grid_swipe_pixel_scan.py facealign-swipe "sim-iphone-${scene}-nofoldswipe.png" "$WW" "$WH" "$TX" "$TY" "$CARDW" "$REVW" || { echo "GRIDSWIPE FAIL facealign-swipe-scan"; return 1; }
             wait_done "$f" "$(scene_budget "$scene")" || true
             cat "$f" || true
             local P

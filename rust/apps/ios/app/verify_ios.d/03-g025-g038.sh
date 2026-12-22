@@ -1592,11 +1592,12 @@ fi
 # R31-3 glassControl 只许令牌：pill 总锚 17（线 AI：日志视窗页自持返回钮 glassControl 随页头入 ChromeView 单点退役，18→17；2026-12-11 inline 展开面 glassControl pill +1，17→18；2026-12-10 搜索键盘胶囊 +1，16→17；2026-12-09 Duo 竖栏首页搜索钮 pill +1，15→16；此前收口 12 + 既有 2；fix_glass_blur_census+2：slash
 # 最近丸与备份类型徽章两枚手写 tint填充收编入 glassControl 单点；feat_diag_
 # SA78-2 合计式，不增棘轮存量）。再沿革：
-# 硬编清理 A 路：认折叠钮面集派生（展开/收起/提示展开/提示收起逐钮在位）。
-ha_ctrls=$(partA eq MomentHomeGrid.swift 'glassControl(radius: Radius.controlS)' 'if let expand {' '} else if let collapse {' 'if let hint = expandHint {' 'if let collapse = collapseHint {')
+# 硬编清理 A 路：认折叠钮面集派生（2026-12-22 网格不折叠改判：方卡展开/收起钮
+# 退役，只余列表提示展开/提示收起逐钮在位）。
+ha_ctrls=$(partA eq MomentHomeGrid.swift 'glassControl(radius: Radius.controlS)' 'if let hint = expandHint {' 'if let collapse = collapseHint {')
 if census @f "$HOMEALL" 'glassControl(radius: Radius.controlS)' "=${ha_ctrls}F" && [ "$ha_ctrls" -gt 1 ] \
    && [ "$(( $(grep -cF 'glassControl(radius: Radius.pill)' "$SRC") + $(grep -cF 'glassControl(radius: Radius.pill)' "$BVIEWSALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$DIAGVIEW") + $(grep -cF 'glassControl(radius: Radius.pill)' "$SETALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$EVIEWALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$HOMEALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$HHDR") + $(grep -cF 'glassControl(radius: Radius.pill)' "$RBV") ))" = 17 ]; then
-  ok "R31-3 glassControl 令牌计数锚（pill 17 / controlS 4）"
+  ok "R31-3 glassControl 令牌计数锚（pill 17 / controlS 列表钮面集）"
 else
   bad "R31-3 glassControl 令牌计数漂移"
 fi
