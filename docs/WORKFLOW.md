@@ -588,22 +588,18 @@ REGISTRY-GAP 登记补映射。
 | kb-corner2-weather / -search-dark / -weather-dark | 景量测（量测文件缺失 cat 判红） | INCONCLUSIVE 分流已落地；量测文件生成链待景侧复核 | line-ab | 2026-12-25 |
 | home-grid-swipe | 景驱动（idb swipe 时序/重排动画期靶漂移） | 靶稳定窗+win 三试已落码（线 V）；横屏景判定 50704205256 GATE PASS（pass=10），待同头连跑确认 | line-ab | 2026-12-26 |
 | home-grid-swipe-portrait / home-list-swipe / home-scroll-disc | 景驱动（竖屏 List 懒实例化首行帧与发布门落位、滚动判别 grid 相位 pan 未起） | 线 CS-①：发布稳定改容差式（漂移 ≤1pt 计稳定）+发布后漂移 >2pt 重发靶行、workflow 认末行，portrait 定向轮 50802782491 GATE PASS；list-swipe 景内竖屏自证重发（前景留横屏窗 wide=1 空等定因）、scroll-disc grid 相位落定门（帧+内容高稳定才发布）+驱动横屏映射轮试认 pan 账已落码，定向复证待协调线排期（账见 v1.4 线 CS-①） | line-ab | 2026-12-26 |
-| bridge-export-probe 及 bridge-uitest-* | 探针判读（pdf_text/TOTAL 口径） | 判读改 TOTAL 行已落码（线 Y），待同头连跑复证 | line-y | 2026-12-25 |
-| bg-color-hold | 景驱动（点按落空/量测队列） | 已根治（线 R：重试队首插入+稳定帧+120s 窗），观察期 | line-r（已收口） | 2026-12-25 |
+| bridge-export-probe 及 bridge-uitest-* | 探针判读（pdf_text/TOTAL 口径） | 判读改 TOTAL 行已落码（线 Y）；pdf_todo_* 三项已根治销账（线 CS-①b，复证 50831820215，账见 v1.4）；主项待同头连跑复证，注册表 quarantine line-y 同步在册，2026-12-22 核账无连跑证据不提前销账 | line-y | 2026-12-25 |
+| bg-color-hold | 景驱动（点按落空/量测队列） | 已根治（线 R：重试队首插入+稳定帧+120s 窗），观察期；注册表 quarantine 已摘（-），景红按 L1 判；2026-12-22 核账仓内无同头连跑 3 绿证据、亦无复发登记，到期按纪律处置不提前销账 | line-ab | 2026-12-25 |
 | selfverify-*（dino/glass/landscape 像素判读） | 景判读（未落定采样） | 落定判读分流已落地；像素判读须认落定标记，待景侧补标记断言 | line-ab | 2026-12-25 |
 | Duo hinge/display 通道 | 基础设施（display port） | INCONCLUSIVE 分流已落地（matrix 景无结论登记） | line-ab | 2026-12-25 |
 | kb-slash-insert | 景驱动（kbTop=0 时点按） | 落定前置已由令牌窗覆盖，待复证 | line-ab | 2026-12-25 |
-| caret-jump-head | 景判读（drift 步同拍读在飞落焦意图，与投递完成退役竞速） | 已根治（改锁落点结果+有界等落定），观察期（账见 v1.3） | line-ab | 2026-12-25 |
-| wrap-tap-real | 景驱动（wt8 源码期 plain 坐标/区间在面开翻 editing 分支后失效；固定 90 拍景窗慢 runner 下先于 workflow 收口） | 已根治销账（线 CS-① 完成驱动收口）；三连跑全过：50822247038、50879127638、50882712877（0a1a4aee 同头 scenes success） | line-ab（已收口） | 2026-12-26 |
-| linex-b | 景判读（1600 tick 循环全长超 wait_done 预算） | 末面完成即 flush 落 DONE、内联 verdict 认 DONE 分流、注册表预算 900s 已落码；余下连跑确认并入出包固定包（账见 v1.3） | line-ab | 2026-12-25 |
+| caret-jump-head | 景判读（drift 步同拍读在飞落焦意图，与投递完成退役竞速） | 已根治（改锁落点结果+有界等落定），观察期（账见 v1.3）；注册表 quarantine 已摘（-），景红按 L1 判；2026-12-22 核账仓内无同头连跑 3 绿证据、亦无复发登记，到期按纪律处置不提前销账 | line-ab | 2026-12-25 |
+| linex-b | 景判读（1600 tick 循环全长超 wait_done 预算） | 末面完成即 flush 落 DONE、内联 verdict 认 DONE 分流、注册表预算 900s 已落码；注册表 quarantine 已摘（-），景红按 L1 判；余下连跑确认并入出包固定包（账见 v1.3），2026-12-22 核账仓内无连跑证据不提前销账 | line-ab | 2026-12-25 |
 | matrix orient（iphone/ipad 横屏段） | 基础设施（hinge orient 瞬态失败被吞，景在错误方向跑误红产品） | orient_retry（3 次重试+截图像素宽高回读）+失败登记 INCONCLUSIVE 跳过该方向门禁已落码，待 matrix 定向轮复证 | line-ab | 2026-12-25 |
 | matrix 子页过渡帧（settings/recycle 截图） | 景判读（景 ready 固定 settle 不等导航 push 与页头形态落定，慢 runner 截图读到过渡帧） | relaunch_subpage 等 SUBPAGE 决策行新行 align 认期望形态才截图扫描，未落定登记 INCONCLUSIVE 跳过该页门禁，已落码，待 matrix 定向轮复证 | line-ab | 2026-12-25 |
-| bridge-export-probe pdf_todo_* 三项 | 探针判读（带底全页最大值式被同色卡面拉底、待办行排除扫描区） | 线 CS-①b 定因根治：bandScan 聚合改已绘连续段选段 bandRegion（绘制行带色过半、取最宽段认段底），合成复现旧式 cw=-25/t0=-1 签名、新式 row=(0.087,0.198)、真缺行负对照成立；bandRegionSelfCheck 入探针与 KEYS_OK，复证 run 50831820215 全绿销账（账见 v1.4 线 CS-①） | line-ab | 2026-12-26 |
 | scenes 步运行中可观测性 | 基础设施（运行中 job 日志 blob 未生成、sim-shot.log 仅终局上传，步内景进度外部不可见） | 2026-12-22 四轮全量/定向路 30–42 分钟未终态按有限尝试取消（50857819557/50866080098/50879030390/50888848965/50898694806），卡点景名均不可观测。长跑根源两层：①全量回退轮 47 景单步串行（directed 子集约 12 分钟、全量轮 35 分钟以上，步超时 105 分钟内但超处置先例）；②步内逐景进度与单景耗时外部不可见，停滞处置只能按总时长定性。机制方案（line-ab 立项，期限 2026-12-26）：景进度逐景回写 job summary（景名/耗时/结论），步内日志分段上传（每形态段一产物）；全量轮按景预算拆 scenes 步为 L1 审计段与核心段两步并行 job，单步景数上限入注册表预算列校验 | line-ab | 2026-12-26 |
 | matrix 步时长超先例 | 基础设施（慢 runner/Duo 通道时延，步内进度不可观测同上） | 2026-12-22 50866080098 matrix 步 42 分钟未终态（先例上限 26.5 分钟），无单景卡死实证；按有限尝试定性收口（同头 scenes 真跑绿两轮、祖先头 matrix 已绿且产物在册），取消该路。根治随可观测性项一并（逐景进度回写后可定位慢景） | line-ab | 2026-12-26 |
-| home-grid-swipe ghostmulti | 已根治销账（2026-12-20，线 BU2 跟进）：真因为行帧通道陈旧帧错卡+阶段 11 锚组折叠后整行出屏无活帧+D4 宽硬编 pipefail 静默退，非景状态泄漏 | 帧通道令牌制+活写者集、锚组改认在屏组、首卡活帧认、D4 行为门（账见 v1.4 线 BU2 节）；判定 run 50659449681 build+scenes success | BU2 | 已销账 |
-| matrix DUO-UNFOLDED-LAND twocol TRUNC | 已根治销账（2026-12-21，线 CS-①）：修复 31c97472 卡右缘认卡跨实测缘复证成立——合成对照 scripts/settings_twocol_scan_test.py 3/3（竖栏钮负对照 margin 19.0 过、旧搜索上限式同图 margin 5.0 假红咬住、真截断正对照 TRUNC-FAIL）；matrix 定向轮 50802800023 matrix job success | 合成对照+matrix 复证销账（账见 v1.4 线 CS-①） | line-ab | 已销账 |
-| matrix DUO-UNFOLDED-LAND grid-cols | 基础设施（截图全黑 sim 显示未就绪 + audit 文件跨形态复用读到 folded 陈旧裁决） | 量测通道失效非产品列数红；matrix 形态间 audit 文件清理待 line-ab 根治（账见 v1.4） | release-191 | 2026-12-26 |
+| matrix DUO-UNFOLDED-LAND grid-cols | 基础设施（截图全黑 sim 显示未就绪 + audit 文件跨形态复用读到 folded 陈旧裁决） | 量测通道失效非产品列数红；2026-12-22 代码核账：matrix relaunch 未清 audit-md-<scene>.txt、cp_audit 认 DONE 即读，陈旧裁决风险仍在（unfolded 两腿认 w=951/669 特定行部分缓解，iphone 横/iPad/折叠腿无此门）；根治为 relaunch 前删 audit 或 cp_audit 认新行，待 line-ab 落码复证 | line-ab | 2026-12-26 |
 | matrix SUBPAGE-CENTER duo-unfolded-land bridge+diag | 景判读（bridge 景第二跳 push 未落定即截图；diag 景环检测误认内容面圆环） | 线 CS-①：落定门在目标页 page= 决策行稳定后加双截图页头带像素稳定门（scripts/shot_stable_scan.py，决策行在 onAppear 记行证不了动画落定、175.3 定因）；matrix 定向轮 50802800023 matrix job success（账见 v1.4 线 CS-①）。2026-12-22 50888848965 部分产物复现 folded 段 rightsTop=175.3 FAIL×12（unfolded-land 段 189.3 PASS），线 CX 定性：期望 188 与产品 railTop 逐值一致、175.3 为过渡/未渲染帧签名，落定门未覆盖 folded（稳定门截图无 display 参数、失败回落放行、冻结帧像素稳定三候选盲点），line-ab 处置；扫描期望已改解析产品令牌单源（账见 v1.4 线 CX） | line-ab | 2026-12-26 |
 | search-rotate hold2 | 景驱动（旋转后 idb 点按坐标陈旧；竖栏钮令牌推导 y 与实测差 168pt） | 线 CS-①：景逐 tick 重算重发 rottap、workflow 认末行；50802782491 定因钮列容器顶由根 ZStack 对齐决定、令牌式不可靠（景算 (784,118) vs 截图实测 (826,286)），横屏段改 AX 实测帧优先（axfind Search 钮帧）、景 x 认中心线令牌，定向复证待协调线排期（账见 v1.4 线 CS-①） | line-ab | 2026-12-26 |
 | subpage-diaglog-backtap nav | 景驱动（SettingsNav init 预置 route=.advanced 在 sheet 呈现期未形成 push，高级面自检锚 90s 未注册；签名 backtap nav advanced=0 settings=1 → hits=0/5，#1359 两轮同签名） | 线 CS-①：景导航改经 settings.view openAdvanced 每 4s 重发，50802782491 实证 nav advanced=1/diag=1 导航通；同轮定因横屏腿 orient 后未重拉景致窗仍竖屏坐标，驱动改两腿 orient 后重拉景+首点补点、等退场窗 20s 已落码，定向复证待协调线排期（账见 v1.4 线 CS-①） | line-ab | 2026-12-26 |
@@ -628,7 +624,11 @@ REGISTRY-GAP 登记补映射。
 - 到期处置：根治则删 quarantine 并销账；未根治则续期限
   并写明卡点与下一步，不静默延期。
 
-保留评估账（线 CC，2026-12-20，对上表 19 项逐项评估）：
+保留评估账（线 CC，2026-12-20，对当时 19 项逐项评估；
+其中 wrap-tap-real、home-grid-swipe ghostmulti、
+matrix TWOCOL TRUNC、bridge-export-probe pdf_todo_*
+已根治销账，登记行已删（2026-12-22 线 D 核账，
+证据账见 v1.4 线 CS-①/BU2），下文为评估时点记录）：
 
 - 移除 1 项：search-rotate framesGate 帧时门（L2 子判定）——
   over25/maxMs 硬编阈值锁 runner 帧抖动、非产品行为，
