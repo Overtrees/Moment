@@ -428,7 +428,7 @@ struct SettingsView: View {
             case "subpage-diaglog",
                  "subpage-diaglog-backtap",
                  "subpage-diag",
-                 "subpage-advanced": route = .advanced
+                 "scheme-toggle-subpage", "subpage-advanced": route = .advanced
             case "subpage-backup": route = .backup
             case "subpage-bridge": route = .advanced
             case "readme-gestures": route = .gestures

@@ -223,8 +223,12 @@ extension ListView {
                 // （2026-12-19 真机实报）。
                 ZStack {
                     if stacked {
-                        RoundedRectangle(cornerRadius: Radius.grid)
-                            .fill(T.contentBg)
+                        // 幽灵叠卡层走 DynFace 单点（外观
+                        // 失效依赖与卡面同口径，深浅切换
+                        // 不滞后于主卡面）。
+                        DynFace(shape: RoundedRectangle(
+                                    cornerRadius: Radius.grid),
+                                color: T.contentBg)
                             .overlay {
                                 RoundedRectangle(cornerRadius: Radius.grid)
                                     .stroke(T.borderSoft,
@@ -233,8 +237,9 @@ extension ListView {
                             .scaleEffect(0.94)
                             .offset(y: 7)
                             .opacity(0.68)
-                        RoundedRectangle(cornerRadius: Radius.grid)
-                            .fill(T.contentBg)
+                        DynFace(shape: RoundedRectangle(
+                                    cornerRadius: Radius.grid),
+                                color: T.contentBg)
                             .overlay {
                                 RoundedRectangle(cornerRadius: Radius.grid)
                                     .stroke(T.borderSoft,

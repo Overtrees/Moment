@@ -131,3 +131,6 @@ recycle-confirm	iphone	1	120	rust/apps/ios/app/MomentRecycleBin;rust/apps/ios/ap
 recycle-select	iphone	1	120	rust/apps/ios/app/MomentRecycleBin;rust/apps/ios/app/MomentSettingsBackup;scripts/recycle_actions_scan.py	-	done	L1
 bridge-export-fail-probe	iphone	0	600	rust/apps/ios/app/MomentBridge;rust/apps/ios/app/MomentExportPdf	line-y:2026-12-25	done	L2
 bridge-scenario-multiselect-export	iphone	0	600	rust/apps/ios/app/MomentSimScenes;rust/apps/ios/app/MomentHomeMultiSelect;rust/apps/ios/app/MomentDiag;rust/apps/ios/app/MomentExportPanel;rust/apps/ios/app/MomentBridgeScenariosWrite;rust/apps/web/lang	-	done	L1
+scheme-toggle-home	iphone	0	240	rust/apps/ios/app/MomentTokens;rust/apps/ios/app/MomentSimScenes;rust/apps/ios/app/MomentHomeGrid	-	done	NL
+scheme-toggle-settings	iphone	0	240	rust/apps/ios/app/MomentTokens;rust/apps/ios/app/MomentSimScenes;rust/apps/ios/app/MomentSettings	-	done	NL
+scheme-toggle-subpage	iphone	0	240	rust/apps/ios/app/MomentTokens;rust/apps/ios/app/MomentSimScenes;rust/apps/ios/app/MomentSettingsAdvanced	-	done	NL

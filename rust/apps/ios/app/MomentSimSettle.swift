@@ -99,6 +99,12 @@ extension SimScene {
             return 35
         case "readme-gestures":
             return 8
+        case "scheme-toggle-home",
+             "scheme-toggle-settings",
+             "scheme-toggle-subpage":
+            // 四拍切换+采样链约 9s，落定窗覆盖
+            // 全链后截图认末拍（浅）状态。
+            return 12
         case "readme-home":
             return 6
         case "measure-kb":

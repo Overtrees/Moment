@@ -41,6 +41,49 @@ struct WidthCappedLayout: Layout {
     }
 }
 
+/// 图区高钳布局（fix_imgtextcard_fill_corners 改判）：子视图以宽=提议宽、高不限量
+/// 自然尺寸，容器高 = min(自然高, cap)，子视图垂直居中、超出由 clipShape 裁去
+/// （Web .itc-img-wrap max-height+overflow:hidden+object-fit:cover 等价）：
+/// 布局当场以容器宽派生高，无量测回写、无首帧未钳特例。2026-12-22 自
+/// MomentTokens 迁入布局族（令牌文件贴 1000 行上限、玻璃面 RT 整替需入账）。
+struct HeightCappedLayout: Layout {
+    var cap: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize,
+                      subviews: Subviews,
+                      cache: inout ()) -> CGSize {
+        guard let v = subviews.first
+        else { return .zero }
+        let nat = v.sizeThatFits(
+            ProposedViewSize(width: proposal.width,
+                             height: nil))
+        return CGSize(width: proposal.width
+                        ?? nat.width,
+                      height: min(nat.height, cap))
+    }
+
+    func placeSubviews(in bounds: CGRect,
+                       proposal: ProposedViewSize,
+                       subviews: Subviews,
+                       cache: inout ()) {
+        guard let v = subviews.first else { return }
+        let nat = v.sizeThatFits(
+            ProposedViewSize(width: bounds.width,
+                             height: nil))
+        // 垂直居中置入：钳高时上下对称裁切
+        // （cover 居中口径），未钳时 nat 高
+        // == 容器高、y 落 minY 不变。
+        v.place(at: CGPoint(
+                    x: bounds.minX,
+                    y: bounds.minY
+                        + (bounds.height
+                           - nat.height) / 2),
+                proposal: ProposedViewSize(
+                    width: bounds.width,
+                    height: nat.height))
+    }
+}
+
 // ── MD 预览辅助面（wiki 点按通道 + 预览图，
 // 2026-12-10 SZ216 体量锁自 MomentMdViews.swift
 // 纯搬移迁入）──

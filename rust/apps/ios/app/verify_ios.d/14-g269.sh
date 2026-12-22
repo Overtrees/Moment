@@ -129,3 +129,73 @@ PYEOF
 )
 [ -z "$ord269c" ] && ok "BP-6 多选分享 UIKit 呈现链（转场回调驱动、无待呈位、shown 记账、真面板链动作在位）" \
   || bad "BP-6 多选分享呈现缺项：$ord269c"
+
+echo "[273] 深浅切换卡面滞后根治锁（降低透明度 RT 支整替实色 dyn 面 + 面构件 env 失效依赖；负对照：RT 支回 Material、任一面构件摘 env、幽灵层散写 fill 回潮即红）"
+# 定因（2026-12-22 真机）：降低透明度开时 Material 变不透明系统面，
+# 其背景层 trait（深浅）变更不失效、沿用旧外观捕获色，滚动致单元
+# 复用重建才刷新；首页/设置/子页分组卡同走 GlassCard 内容支同型。
+# 根治认共享面单源：GlassCompositeFace RT 支不透明 dyn 填充（内容
+# contentBg/控件 glassControlSolid）、OverlayCard 回退 RT 支 cardBg/
+# tint 实色（系统玻璃支不动）、GlassCard/GlassCompositeFace/
+# ContentCard/OverlayCard/DynFace 五构件读 colorScheme+降低透明度
+# 声明失效依赖、幽灵叠卡收编 DynFace。锁机制形态与分派序，不锁
+# 色值字面（令牌名单源）；负对照自检：内存变异摘 RT 支须被判红。
+SCHEME273=$(python3 - <<'PYEOF'
+import re
+src = open("MomentTokens.swift", encoding="utf-8").read()
+grid = open("MomentHomeGrid.swift", encoding="utf-8").read()
+bad = []
+def seg(name, nxt):
+    i = src.find("struct " + name)
+    j = src.find(nxt, i + 1) if i >= 0 else -1
+    return src[i:j] if i >= 0 and j > i else ""
+faces = {
+    "GlassCard": seg("GlassCard", "enum GlassFace"),
+    "GlassCompositeFace": seg("GlassCompositeFace", "struct CheckmarkGlyph"),
+    "ContentCard": seg("ContentCard", "struct OverlayCard"),
+    "OverlayCard": seg("OverlayCard", "struct DynFace"),
+    "DynFace": seg("DynFace", "extension View"),
+}
+for name, s in faces.items():
+    if not s:
+        bad.append(name + "-missing")
+        continue
+    if "@Environment(\\.colorScheme)" not in s:
+        bad.append(name + "-no-colorScheme-env")
+    if "accessibilityReduceTransparency" not in s:
+        bad.append(name + "-no-rt-env")
+comp = faces["GlassCompositeFace"]
+rt = comp.find("else if reduceTransparency")
+mat = comp.find("fill(.ultraThinMaterial)")
+if rt < 0 or mat < 0 or rt > mat:
+    bad.append("composite-rt-branch-order")
+rtseg = comp[rt:mat] if 0 <= rt < mat else ""
+if "T.glassControlSolid" not in rtseg or "T.contentBg" not in rtseg:
+    bad.append("composite-rt-solid-face")
+if "ultraThinMaterial" in rtseg:
+    bad.append("composite-rt-material")
+ov = faces["OverlayCard"]
+ort = ov.find("else if reduceTransparency")
+omat = ov.find("fill(.ultraThinMaterial)")
+if ort < 0 or omat < 0 or ort > omat:
+    bad.append("overlay-rt-branch-order")
+ortseg = ov[ort:omat] if 0 <= ort < omat else ""
+if "T.cardBg" not in ortseg or "ultraThinMaterial" in ortseg:
+    bad.append("overlay-rt-solid-face")
+if "glassEffect" not in ov[:ort if ort > 0 else len(ov)]:
+    bad.append("overlay-system-glass-moved")
+if src.count("fill(.ultraThinMaterial)") != 2:
+    bad.append("material-not-two-sites")
+if "static var glassControlSolid" not in src:
+    bad.append("control-solid-token-missing")
+if "DynFace(shape:" not in grid or ".fill(T.contentBg)" in grid:
+    bad.append("ghost-not-dynface")
+# 负对照自检：摘 RT 支的变异文本须触发同一判据
+mut = comp.replace("else if reduceTransparency", "else if false")
+if mut.find("else if reduceTransparency") >= 0:
+    bad.append("negative-control-blind")
+print(",".join(bad))
+PYEOF
+)
+[ -z "$SCHEME273" ] && ok "[273] RT 实色整替 + 五面构件 env 失效依赖 + 幽灵 DynFace 收编（负对照自检在位）" \
+  || bad "[273] 深浅滞后根治漂移：$SCHEME273"

@@ -989,11 +989,14 @@ fi
 
 echo "[105] 上帝文件拆分 B7（refactor_godfile_split：段 29 令牌与玻璃族整段迁 MomentTokens.swift 立全局样式变量单源，纯搬移零数值变更；总图见 docs/archive/godfile-split/plan_godfile_split.md）"
 # GS105-1 迁出单点 + 原文件零残留：段内十四锚符号在 $SRC 恒零、在 $TOKENS
-# 恒恰一（回迁或复制第二份皆红）。
+# 恒恰一（回迁或复制第二份皆红）。改判（2026-12-22 深浅滞后线）：
+# HeightCappedLayout 迁布局族 MomentMdWidthCappedLayout（$MDVIEWSALL
+# 含之）腾令牌文件行数给玻璃面 RT 整替，落位认新址、TOKENS 恒零。
 if census @f "$SRC" 'struct HeightCappedLayout' =0F 'enum MediaGeom' =0F 'enum T {' =0F 'enum Radius' =0F \
    'struct GlassCard' =0F 'struct GlassCompositeFace' =0F 'struct CheckmarkGlyph' =0F 'struct CornerRect' \
    =0F 'struct LiftFrame' =0F 'struct EditStroke' =0F 'struct ContentCard' =0F 'struct OverlayCard' =0F \
-   'struct RowPressStyle' =0F 'struct CardPressStyle' =0F @f "$TOKENS" 'struct HeightCappedLayout' =1F \
+   'struct RowPressStyle' =0F 'struct CardPressStyle' =0F @f "$MDVIEWSALL" 'struct HeightCappedLayout' =1F \
+   @f "$TOKENS" 'struct HeightCappedLayout' =0F \
    'enum MediaGeom' =1F 'enum T {' =1F 'enum Radius' =1F 'struct GlassCard' =1F 'struct GlassCompositeFace' \
    =1F 'struct CheckmarkGlyph' =1F 'struct CornerRect' =1F 'struct LiftFrame' =1F 'struct EditStroke' =1F \
    'struct ContentCard' =1F 'struct OverlayCard' =1F 'struct RowPressStyle' =1F 'struct CardPressStyle' =1F; then

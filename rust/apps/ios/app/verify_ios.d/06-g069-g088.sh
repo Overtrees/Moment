@@ -949,7 +949,8 @@ fi
 echo "[79] 图文卡满宽 + 图区单点（fix_imgtextcard_fill_corners：卡宽恒满栏 / 图区三态收口容器单点 / 占位改前景出面 / 高派生公式）"
 # IT79 普查（ImgTextBlockView 段内，期望独立写于本断言）：① 满宽单点——卡分支 VStack 的maxWidth
 # 帧恰一处、图区容器定义恰一处、卡宽量测通道（areaW）全段零残留（高度核查改位。负对照见批报告。
-IT79OUT=$(python3 - "$BVIEWSALL" "$TOKENS" <<'PYEOF'
+# 改判（2026-12-22）：HeightCappedLayout 迁布局族，高派生公式取段改指 $MDVIEWSALL。
+IT79OUT=$(python3 - "$BVIEWSALL" "$MDVIEWSALL" <<'PYEOF'
 import re, sys
 text = open(sys.argv[1], encoding="utf-8").read()
 tok = open(sys.argv[2], encoding="utf-8").read()

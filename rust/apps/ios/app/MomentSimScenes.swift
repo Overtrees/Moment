@@ -84,6 +84,7 @@ extension ListView {
                 case "panel-menu-dark", "panel-export-dark", "panel-slash-dark", "panel-menu-light", "export-md-dark", "export-md-light", "export-html-dark", "export-html-light", "export-main-dark", "export-main-light": openPanelContrastScene(kind: scene.contains("export-main") ? "export-main" : scene.contains("export-md") ? "export-md" : scene.contains("export-html") ? "export-html" : scene.contains("export") ? "export" : scene.contains("slash") ? "slash" : "menu", dark: scene.hasSuffix("-dark"))
                 case "dino-dark-line12", "dino-light-line22", "dino-light-white4": openDinoLineScene(dark: scene.hasPrefix("dino-dark"))
                 case "selfverify-dark": openSelfVerifyDarkScene()
+                case "scheme-toggle-home", "scheme-toggle-settings", "scheme-toggle-subpage": openSchemeToggleScene(scene)
                 case "selfverify-avatar": openSelfVerifyAvatarScene()
                 case "selfverify-export-fail": openSelfVerifyExportFailScene()
                 case "bridge-export-probe": openBridgeExportProbeScene()
@@ -664,6 +665,129 @@ extension ListView {
         nav.editorHost.pushEditor(ed, kind: "open") {
             item in openLinkedMemo(item)
         }
+    }
+
+    /// 深浅切换卡面滞后景（2026-12-22 真机：降低
+    /// 透明度开时深↔浅即时切换，首页/设置/子页
+    /// 卡面滞后、滚动才正常）：落定后不滚动，
+    /// overrideUserInterfaceStyle 深→浅→深→浅
+    /// 四拍，每拍进程内 layer.render 采样卡面带
+    /// 中位亮度（禁 drawHierarchy afterScreen-
+    /// Updates 掩盖滞后）。判据相对式：浅拍恒亮
+    /// 于深拍且同态两拍可复现，不抄令牌数值。
+    /// 降低透明度景内不可编程开启（系统辅助功
+    /// 能设置无 app 内开关），rt 读数入账明示：
+    /// 本景锁 env 失效依赖与 dyn 面翻转，RT 实
+    /// 色支由静态锁 [273] + 真机终判承接。
+    func openSchemeToggleScene(_ scene: String) {
+        let page = scene.hasSuffix("settings")
+            ? "settings"
+            : scene.hasSuffix("subpage")
+                ? "subpage" : "home"
+        if page != "home" {
+            openSubpageSettingsScene()
+        }
+        var lines: [String] = []
+        func flush(done: Bool = false) {
+            var out = lines
+            if done { out.append("DONE") }
+            let dir = FileManager.default.urls(
+                for: .documentDirectory,
+                in: .userDomainMask)[0]
+            try? out.joined(separator: "\n").write(
+                to: dir.appendingPathComponent(
+                    "audit-md-\(scene).txt"),
+                atomically: true, encoding: .utf8)
+        }
+        func medianLuminance() -> Double? {
+            guard let win = UIApplication.shared
+                .windows.first(where: { $0.isKeyWindow })
+                ?? UIApplication.shared.windows.first
+            else { return nil }
+            let fmt = UIGraphicsImageRendererFormat()
+            fmt.scale = 1
+            let img = UIGraphicsImageRenderer(
+                size: win.bounds.size, format: fmt)
+                .image { ctx in
+                    win.layer.render(in: ctx.cgContext)
+                }
+            guard let cg = img.cgImage,
+                  let data = cg.dataProvider?.data,
+                  let bytes = CFDataGetBytePtr(data)
+            else { return nil }
+            let bpp = cg.bitsPerPixel / 8
+            var lums: [Double] = []
+            let x0 = cg.width / 10, x1 = cg.width * 9 / 10
+            let y0 = cg.height * 32 / 100
+            let y1 = cg.height * 62 / 100
+            var y = y0
+            while y < y1 {
+                var x = x0
+                while x < x1 {
+                    let o = y * cg.bytesPerRow + x * bpp
+                    let r = Double(bytes[o]) / 255
+                    let g = Double(bytes[o + 1]) / 255
+                    let b = Double(bytes[o + 2]) / 255
+                    lums.append(0.2126 * r + 0.7152 * g
+                                + 0.0722 * b)
+                    x += 4
+                }
+                y += 4
+            }
+            guard !lums.isEmpty else { return nil }
+            lums.sort()
+            return lums[lums.count / 2]
+        }
+        let rt = UIAccessibility
+            .isReduceTransparencyEnabled ? 1 : 0
+        lines.append("scheme-toggle page=\(page) rt=\(rt)")
+        flush()
+        // 四拍：深/浅/深/浅，切换后不滚动、短驻
+        // 留即采样（滞后形态下旧色仍在位必被抓）。
+        let styles: [UIUserInterfaceStyle] =
+            [.dark, .light, .dark, .light]
+        var samples: [Double] = []
+        func step(_ i: Int) {
+            if i >= styles.count {
+                let d = [samples[0], samples[2]]
+                let l = [samples[1], samples[3]]
+                let delta = min(l[0], l[1])
+                    - max(d[0], d[1])
+                let repro = abs(l[0] - l[1]) < 0.08
+                    && abs(d[0] - d[1]) < 0.08
+                let ok = samples.count == 4
+                    && delta > 0.25 && repro
+                lines.append("scheme-toggle "
+                    + (ok ? "PASS" : "FAIL")
+                    + " page=\(page) rt=\(rt)"
+                    + " delta=\(String(format: "%.3f", delta))")
+                DiagLog.shared.log(.info,
+                    "SIM scheme-toggle page=\(page) "
+                    + "rt=\(rt) ok=\(ok ? 1 : 0) src=sim")
+                flush(done: true)
+                return
+            }
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + (i == 0 ? 3.5 : 1.2)) {
+                UIApplication.shared.windows.first(
+                    where: { $0.isKeyWindow })?
+                    .overrideUserInterfaceStyle = styles[i]
+                DispatchQueue.main.asyncAfter(
+                    deadline: .now() + 0.6) {
+                    let m = medianLuminance() ?? -1
+                    samples.append(m)
+                    lines.append("scheme-toggle sample"
+                        + " page=\(page) style="
+                        + (styles[i] == .dark
+                            ? "dark" : "light")
+                        + " median="
+                        + String(format: "%.3f", m))
+                    flush()
+                    step(i + 1)
+                }
+            }
+        }
+        step(0)
     }
 
     /// 线 S 量测景：首页点搜索胶囊升真键盘，

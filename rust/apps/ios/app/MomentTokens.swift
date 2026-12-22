@@ -1,56 +1,10 @@
-// 令牌与玻璃族（上帝文件拆分 B7 自 MomentApp.swift 迁出，
-// 纯搬移零行为变更；拆分总图见 docs/reports/
-// plan_godfile_split.md）。全局样式变量单源（用户
-// 2026-11-29 裁定：样式变量独立成文件做全局统一
-// 环境、消费面全量引此单源、不散落字面量）——设计
-// 令牌 T + 半径令牌 Radius + 媒体几何 MediaGeom +
-// 玻璃族（GlassCard/GlassCompositeFace/ContentCard/
-// OverlayCard）+ 形状/按压样式整段迁出，数值逐值不动。
+// 令牌与玻璃族（上帝文件拆分 B7 自 MomentApp.swift 迁出，纯搬移零行为
+// 变更；总图见 docs/reports/plan_godfile_split.md）。全局样式变量单源
+// （用户 2026-11-29 裁定：独立成文件、消费面全量引此单源、不散落字面
+// 量）——令牌 T + Radius + MediaGeom + 玻璃族 + 形状/按压样式。
 import Foundation
 import SwiftUI
 import UIKit
-
-/// 图区高钳布局（fix_imgtextcard_fill_corners 改判）：子视图以宽=提议宽、高不限量
-/// 自然尺寸，容器高 = min(自然高, cap)，子视图垂直居中、超出由 clipShape 裁去
-/// （Web .itc-img-wrap max-height+overflow:hidden+object-fit:cover 等价）：
-/// 布局当场以容器宽派生高，无量测回写、无首帧未钳特例。
-struct HeightCappedLayout: Layout {
-    var cap: CGFloat
-
-    func sizeThatFits(proposal: ProposedViewSize,
-                      subviews: Subviews,
-                      cache: inout ()) -> CGSize {
-        guard let v = subviews.first
-        else { return .zero }
-        let nat = v.sizeThatFits(
-            ProposedViewSize(width: proposal.width,
-                             height: nil))
-        return CGSize(width: proposal.width
-                        ?? nat.width,
-                      height: min(nat.height, cap))
-    }
-
-    func placeSubviews(in bounds: CGRect,
-                       proposal: ProposedViewSize,
-                       subviews: Subviews,
-                       cache: inout ()) {
-        guard let v = subviews.first else { return }
-        let nat = v.sizeThatFits(
-            ProposedViewSize(width: bounds.width,
-                             height: nil))
-        // 垂直居中置入：钳高时上下对称裁切
-        // （cover 居中口径），未钳时 nat 高
-        // == 容器高、y 落 minY 不变。
-        v.place(at: CGPoint(
-                    x: bounds.minX,
-                    y: bounds.minY
-                        + (bounds.height
-                           - nat.height) / 2),
-                proposal: ProposedViewSize(
-                    width: bounds.width,
-                    height: nat.height))
-    }
-}
 
 /// 媒体卡几何单一令牌（两端同规；Web --media-gap 同值 4）：画廊瓦间缝唯一出处
 /// （有图/空态同值）；媒体块卡缘侧内缩已退役，该面无令牌消费点、登记防回潮。
@@ -129,6 +83,11 @@ enum T {
     /// （标签 chip parity 面消费；控件回退另档）。
     static var glassControlTint: Color {
         dynA(0xFFFFFF, 0.60, 0x38383C, 0.543)
+    }
+    /// 控件实色面（降低透明度整替，2026-12-22）：与控件罩层底色逐值
+    /// 同源的不透明档，RT 时面不走 Material（trait 变更不失效滞后）。
+    static var glassControlSolid: Color {
+        dyn(0xFFFFFF, 0x38383C)
     }
     /// 控件回退罩层（fix_ios_glass_realdevice）：
     /// 旧回退 0.60 罩层透出 16% 真机与卡面同色实心
@@ -571,17 +530,12 @@ enum Radius {
         concentric(outer: face, inset: -liftInset)
     }
 
-    /// 附件文件行面半径（Web .attachment-file）：
-    /// 常态 --radius-32；宽屏 spread 段（editor.css
-    /// :726，媒体条件 (min-width:768 且 min-height:
-    /// 600) 或 min-width:1100）--radius-22。宽屏判
-    /// 据由 EditorView.syncWide 按同一媒体式单点喂
-    /// 入（columnsActive），行面（AttachmentRow）
-    /// 与拾起面（CardFace 文件行面型经 cardLift
-    /// Radius 同令牌绑至此派生）共用、两面恒同
-    /// 值。附件图片面不吃宽屏变值（Web
-    /// 宽屏段对 .atomic.attachment 只有 break-
-    /// inside），恒 cardL、不经此派生。
+    /// 附件文件行面半径（Web .attachment-file）：常态 --radius-32；
+    /// 宽屏 spread 段（editor.css:726，(min-width:768 且 min-height:
+    /// 600) 或 min-width:1100）--radius-22。宽屏判据由 EditorView.
+    /// syncWide 同媒体式单点喂入（columnsActive），行面与拾起面
+    /// （cardLiftRadius 同令牌绑此派生）共用恒同值；附件图片面不吃
+    /// 宽屏变值（Web 宽屏段对 .atomic.attachment 只有 break-inside）。
     static func attachmentFile(wide: Bool) -> CGFloat {
         wide ? cardS : cardL
     }
@@ -619,7 +573,13 @@ struct GlassCard: ViewModifier {
     // 不上系统玻璃（卡片标签 chip，用户 2026-12-10
     // 纠正恢复原样式、与卡面同口径）。
     var systemGlass: Bool = true
+    // 外观失效依赖（2026-12-22 深浅滞后根治）：读 colorScheme/降低
+    // 透明度，深浅或 RT 变更即失效重绘，不靠滚动单元复用刷新。
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceTransparency)
+    private var reduceTransparency
     func body(content: Content) -> some View {
+        let _ = colorScheme
         // 控件直挂不裁切：旧 background Color.clear
         // 层 + clipShape 裁掉镜面边/折射读作白丸
         // （fix_ios_glass2）；内容面不进此支。
@@ -648,7 +608,10 @@ struct GlassCard: ViewModifier {
                     systemGlass: systemGlass)
             }
             .overlay {
-                if fallbackGlass {
+                // RT 实色面不挂镜面边/投影（玻璃显形
+                // 层随 Material 一并退场，描边归
+                // glassBorder 与内容面同口径）。
+                if fallbackGlass && !reduceTransparency {
                     RoundedRectangle(cornerRadius: radius)
                         .strokeBorder(LinearGradient(
                             colors: [.white.opacity(0.95),
@@ -662,7 +625,9 @@ struct GlassCard: ViewModifier {
                         .strokeBorder(T.glassBorder, lineWidth: 0.5) }
             }
             .clipShape(RoundedRectangle(cornerRadius: radius))
-            .shadow(color: .black.opacity(fallbackGlass ? 0.14 : 0),
+            .shadow(color: .black.opacity(
+                        fallbackGlass && !reduceTransparency
+                            ? 0.14 : 0),
                     radius: 12, y: 4)
         }
     }
@@ -698,11 +663,22 @@ struct GlassCompositeFace<S: Shape>: View {
     let shape: S
     var control: Bool = false
     var systemGlass: Bool = true
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceTransparency)
+    private var reduceTransparency
     var body: some View {
+        let _ = colorScheme
         if #available(iOS 26.0, *), systemGlass,
            GlassFace.usesSystemGlass(control: control) {
             shape.fill(Color.clear)
                 .glassEffect(.regular.interactive(), in: shape)
+        } else if reduceTransparency {
+            // RT 整替（2026-12-22 真机：降低透明度开时深浅切换卡面
+            // 滞后、滚动才正常）：Material 变不透明系统面后其背景层
+            // trait 变更不失效、沿用旧外观捕获色；面改不透明 dyn
+            // 令牌填充（内容面与罩层底色同源、控件面实色档）。
+            shape.fill(control
+                ? T.glassControlSolid : T.contentBg)
         } else {
             shape.fill(.ultraThinMaterial)
                 .overlay {
@@ -716,14 +692,11 @@ struct GlassCompositeFace<S: Shape>: View {
     }
 }
 
-/// 「完成」打勾（矢量勾线，用户 2026-11-27 规
-/// 格）：编辑页完成胶囊下段的勾形——不用文字、
-/// 不用字符/SF 字形，纯 Path 三点折线（起笔左
-/// 中、谷点左下、收笔右上，短长臂比约 1:2.2）；
-/// 描边由使用点以 StrokeStyle 给（线宽 2.8、圆
-/// 头圆角，与页眉 SF 图标粗体 22 的描边量
-/// 级对齐、光学大小同为 22 框）。坐标按设计框
-/// 取相对值，frame 缩放即等比。
+/// 「完成」打勾（矢量勾线，用户 2026-11-27 规格）：编辑页完成胶囊
+/// 下段勾形，不用文字/字符/SF 字形，纯 Path 三点折线（起笔左中、
+/// 谷点左下、收笔右上，短长臂比约 1:2.2）；描边使用点 StrokeStyle
+/// 给（线宽 2.8、圆头圆角，与页眉 SF 图标粗体 22 量级对齐）。
+/// 坐标按设计框相对值，frame 缩放即等比。
 struct CheckmarkGlyph: Shape {
     func path(in rect: CGRect) -> Path {
         let w = rect.width, h = rect.height
@@ -738,15 +711,12 @@ struct CheckmarkGlyph: Shape {
     }
 }
 
-/// 复合卡子面按位取角（内角规矩，用户 2026-11-27
-/// 裁定，fix_lift_spacing.md）：由子面拼合的卡只有
-/// 外轮廓四角取卡半径、内部交界角一律直角——子面
-/// 按其在卡内的位置显式取角（贴顶只圆上角、贴底
-/// 只圆下角、居中全直角、左右分栏同理）。不靠「无
-/// 裁切即直角」的默认：图文卡占位子面在真机上底角
-/// 呈圆、交界露白缺口（截图三实证），故一律显式
-/// 裁切锁形。纯 Path 弧线实现，不依赖新版 SwiftUI
-/// 形状类型（本工具链模块可见性有前科）。
+/// 复合卡子面按位取角（内角规矩，用户 2026-11-27 裁定，
+/// fix_lift_spacing.md）：拼合卡只有外轮廓四角取卡半径、内部交界
+/// 角一律直角，子面按位置显式取角（贴顶只圆上角、贴底只圆下角、
+/// 居中全直角、左右分栏同理）。不靠「无裁切即直角」默认（图文卡
+/// 占位子面真机底角呈圆、交界露白缺口实证），一律显式裁切锁形；
+/// 纯 Path 弧线实现，不依赖新版 SwiftUI 形状类型。
 struct CornerRect: Shape {
     var tl: CGFloat = 0
     var tr: CGFloat = 0
@@ -790,15 +760,12 @@ struct CornerRect: Shape {
     }
 }
 
-/// 拾起框（Web .mn-lifted::before 口径，用户
-/// 2026-11-26 点名补齐）：块被拾起时其视觉面四边等
-/// 距外扩 LIFT_INSET 4、框半径 = 面半径 + 4（同心嵌
-/// 套、随面动态适配），材质 = glass-content（与
-/// GlassCard 同令牌）、无投影。挂视觉面的 background
-/// 层，随行缩放同步变换（渲染外扩 ≈ 4×scale，与 Web
-/// 逆映射精确 ⊕4 差 <0.2pt，不可感知）。面半径由
-/// 调用方按块型给出（文本系面即行盒、图面 22、卡面
-/// 32 等），解析口径对 Web resolveLiftSurface。
+/// 拾起框（Web .mn-lifted::before 口径，用户 2026-11-26 点名补
+/// 齐）：视觉面四边等距外扩 LIFT_INSET 4、框半径 = 面半径 + 4
+/// （同心嵌套、随面适配），材质 glass-content、无投影。挂视觉面
+/// background 层随行缩放同步变换（渲染外扩 ≈4×scale，与 Web 逆
+/// 映射精确 ⊕4 差 <0.2pt）。面半径调用方按块型给出（文本系行盒、
+/// 图面 22、卡面 32），解析口径对 Web resolveLiftSurface。
 struct LiftFrame: View {
     var faceRadius: CGFloat
     /// 四边外扩量（DragLift.frameInsets 单点派
@@ -826,16 +793,12 @@ struct LiftFrame: View {
     }
 }
 
-/// 卡编辑态蓝框（Web .card-editing 口径，fix_
-/// card_edit_chrome_lifecycle）：2px accent、面
-/// 外 offset 3；框半径由面半径同心派生——
-/// Radius.concentric(outer:inset:) 以 −offset
-/// 反算（= 面半径 + 3），与 Web outline 随
-/// border-radius + offset 同几何。面半径由调
-/// 用方单点派生（BlockRow.editStrokeFace-
-/// Radius），本构件只做同心换算与描边；出现
-/// 与否由调用方以状态机谓词（EditorModel.
-/// isCardEditing）判定，本构件不读状态。
+/// 卡编辑态蓝框（Web .card-editing 口径，fix_card_edit_chrome_
+/// lifecycle）：2px accent、面外 offset 3；框半径同心派生
+/// （Radius.concentric 以 −offset 反算 = 面半径 + 3），与 Web
+/// outline 随 border-radius + offset 同几何。面半径调用方单点
+/// 派生（BlockRow.editStrokeFaceRadius），本构件只做换算与描边；
+/// 出现与否调用方状态机谓词（EditorModel.isCardEditing）判定。
 struct EditStroke: View {
     var faceRadius: CGFloat
     /// 面外偏移（Web outline-offset 3px）。
@@ -853,16 +816,12 @@ struct EditStroke: View {
     }
 }
 
-/// 选中态高亮面（fix_square_highlight_corners_
-/// 20261204，用户 2026-12-04 真机实报定因）：底色
-/// 以宿主面同半径圆角形填充作 background——不用
-/// 裸 Color 矩形：裸色层挂在卡面之外、不吃卡自身
-/// 的 clipShape，帧虽与卡同框、四角必成直角突出
-/// 于胶囊卡圆角之外（多选选中态实报形态）。形状
-/// 与色值收本单点：半径由调用方按宿主面令牌给出
-/// （列表行卡 Radius.cardL、网格方卡 Radius.grid，
-/// 与各面 glassCard 调用同值），本构件不读状态、
-/// 不写第二个数；未选中不落任何层（负对照口径）。
+/// 选中态高亮面（fix_square_highlight_corners_20261204，用户
+/// 2026-12-04 真机实报定因）：底色以宿主面同半径圆角形填充作
+/// background，不用裸 Color 矩形（裸色层不吃卡 clipShape、四角
+/// 直角突出于胶囊卡圆角之外）。形状与色值收本单点：半径调用方
+/// 按宿主面令牌给出（行卡 cardL、方卡 grid，与 glassCard 同值），
+/// 本构件不读状态；未选中不落任何层（负对照口径）。
 struct SelectionTint: ViewModifier {
     let selected: Bool
     let radius: CGFloat
@@ -881,7 +840,11 @@ struct SelectionTint: ViewModifier {
 /// 的材质半透底——那是菜单/底表的面）。
 struct ContentCard: ViewModifier {
     var radius: CGFloat = Radius.cardL
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceTransparency)
+    private var reduceTransparency
     func body(content: Content) -> some View {
+        let _ = (colorScheme, reduceTransparency)
         content
             .background(T.contentBg)
             .overlay {
@@ -900,6 +863,9 @@ struct OverlayCard: ViewModifier {
     var radius: CGFloat = Radius.cardS
     var tint: Color? = nil
     var interactive: Bool = false
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceTransparency)
+    private var reduceTransparency
     @available(iOS 26.0, *)
     private var glass: Glass {
         var g = Glass.regular
@@ -908,7 +874,9 @@ struct OverlayCard: ViewModifier {
         return g
     }
     func body(content: Content) -> some View {
+        let _ = colorScheme
         if #available(iOS 26.0, *) {
+            // 系统玻璃支不动（系统自适应深浅/RT）；
             // 玻璃分支补裁剪与回退分支同规（线H）：
             // glassEffect 不裁内容，超帧内容（面板
             // 按钮行）曾溢出卡面底缘外呈现。
@@ -921,6 +889,19 @@ struct OverlayCard: ViewModifier {
                 content.glassEffect(glass, in: shape)
                     .clipShape(shape)
             }
+        } else if reduceTransparency {
+            // RT 回退整替（同 GlassCompositeFace 定因）：不走
+            // Material，中性面实色 cardBg、tint 钮实色保白字对比。
+            let shape = RoundedRectangle(cornerRadius: radius)
+            content
+                .background {
+                    shape.fill(tint ?? T.cardBg)
+                }
+                .overlay {
+                    shape.strokeBorder(T.overlayBorder,
+                                       lineWidth: 0.5)
+                }
+                .clipShape(shape)
         } else {
             let shape = RoundedRectangle(cornerRadius: radius)
             content
@@ -939,6 +920,20 @@ struct OverlayCard: ViewModifier {
     }
 }
 
+/// 裸 dyn 实色面单点（2026-12-22 深浅滞后排查）：不经玻璃构件的
+/// shape 实色填充（首页幽灵叠卡层）收编于此，读 colorScheme/降低
+/// 透明度声明外观失效依赖；新增裸 dyn 面一律走本构件，不散写 fill。
+struct DynFace<S: Shape>: View {
+    let shape: S
+    let color: Color
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceTransparency)
+    private var reduceTransparency
+    var body: some View {
+        let _ = (colorScheme, reduceTransparency)
+        shape.fill(color)
+    }
+}
 
 extension View {
     func overlayCard(radius: CGFloat = Radius.cardS) -> some View {
