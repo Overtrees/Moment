@@ -771,8 +771,8 @@ fi
 FD58SEG_B=$(awk '/func mergeBlockForward/ {f=1} f {print} f && /^    }$/ {exit}' "$EMODELALL")
 FD58SEG_L=$(awk '/func mergeListItemForward/ {f=1} f {print} f && /^    }$/ {exit}' "$EMODELALL")
 # 硬编清理 A 路：认分支上下文集派生（顶层三支/列表项五支逐支在位）。
-ha_pushb=$(printf '%s' "$FD58SEG_B" | partA eq - 'pushHistory()' 'if b.text.isEmpty {' '} else if next.isText' '} else if next.isList,')
-ha_pushl=$(printf '%s' "$FD58SEG_L" | partA eq - 'pushHistory()' 'if idx < list.itemStates.count - 1 {' 'guard let li else' 'else if list.itemStates.count == 1 {' 'guard li < blocks.count - 1' 'else if next.isList,')
+ha_pushb=$(printf '%s' "$FD58SEG_B" | partA eq - 'pushHistory()' '} else if next.isText' '} else if next.isList,')
+ha_pushl=$(printf '%s' "$FD58SEG_L" | partA eq - 'pushHistory()' 'if idx < list.itemStates.count - 1 {' 'guard let li else' 'else if list.itemStates.count == 1 {' '空末项被困格镜像' 'guard li < blocks.count - 1' 'else if next.isList,')
 if census @e FD58SEG_B "$FD58SEG_B" 'pushHistory()' "=$ha_pushb" @e FD58SEG_L "$FD58SEG_L" 'pushHistory()' "=$ha_pushl" && [ "$ha_pushb" -gt 1 ] && [ "$ha_pushl" -gt 1 ]; then
   ok "FD58-3 前向合并检查点普查（顶层 3 + 列表项 5，单撤销单元）"
 else
@@ -1367,7 +1367,7 @@ fi
 # CG66-5 退格守卫：mergeBlockBackward 段含自身守卫支 + prev 分类 + 专属 Diag。
 # 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
 MB66=$(awk '/func mergeBlockBackward/,/func mergeBlockForward/' "$EMODELALL")
-if census @e MB66 "$MB66" '} else if b.isStructuralAtomic {' PF 'prev.isText && !prev.isStructuralAtomic' PF \
+if census @e MB66 "$MB66" 'if b.isStructuralAtomic {' PF 'prev.isText && !prev.isStructuralAtomic' PF \
    'EDIT merge backspace guarded self' PF; then
   ok "CG66-5 段首退格双向守卫（自身不并出 / 成员前驱落选中支）"
 else

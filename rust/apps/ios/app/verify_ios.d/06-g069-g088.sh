@@ -1745,7 +1745,7 @@ for via in ['"tap"', '"scrim"', '"esc"', '"done"', '"delete"',
             '"tapRow"']:
     if "exitCardEdit(via: %s)" % via not in src:
         problems.append("exit via %s missing" % via)
-if "!editor.isCardEditing(block.id)" not in src:
+if "func pickupAllowed" not in src or "!isCardEditing(block.id)" not in src:
     problems.append("dragAllowed predicate missing")
 a = src.find("func deleteBlock(_ b: BlockState)")
 b = src.find("\n    }", a)

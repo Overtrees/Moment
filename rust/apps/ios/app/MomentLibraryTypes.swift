@@ -133,6 +133,15 @@ final class BlockState: ObservableObject, Identifiable {
     var isList: Bool {
         type == "bulleted-list" || type == "numbered-list"
     }
+    /// 文本族（2026-12-22 用户裁定全删长按拾起，
+    /// 推翻 2026-12-09 两套分工）：内容可打字/成列
+    /// 且非代码块——长按归原生选区、删除只经键盘；
+    /// codeBlock/divider 归卡族保留拾起，未知型不
+    /// 入本族保留拾起（保真兜底删除路）。
+    var isTextFamily: Bool {
+        ((isText && type != "codeBlock") || isList
+            || type == "list-item")
+    }
     /// 列表块的子项状态（list-item 节点逐个成状态）。
     var itemStates: [BlockState] = []
     /// 列表项内的嵌套列表（list-item 的子列表块）。

@@ -225,6 +225,17 @@ need("md-singleline-doc", 'mdKind(for: $0) != "none"' not in tv.split("override 
 need("double-tap-menu", "presentCaretEditMenu" in tv and "gesture=double-tap" in tv)
 need("pickup-menu-suppress", "menu suppress pickup" in tv and "draggingId != nil" in tv)
 need("leave-clear", 'clearDocSelectAll(' in view and 'reason: "leave"' in view)
+# 文本族拾起全删（2026-12-22 裁定）：谓词单点+核心守卫+选区放行+空块键盘删
+model = open("MomentEditorModel.swift", encoding="utf-8").read()
+types = open("MomentLibraryTypes.swift", encoding="utf-8").read()
+drag = open("MomentEditorBlockRowDrag.swift", encoding="utf-8").read()
+runv = open("MomentEditorRunView.swift", encoding="utf-8").read()
+blocks = open("MomentEditorModelBlocks.swift", encoding="utf-8").read()
+need("text-family-predicate", "var isTextFamily" in types and 'type != "codeBlock"' in types)
+need("pickup-allowed-single", "func pickupAllowed" in model and "editor.pickupAllowed(block)" in drag)
+need("pickup-core-guard", "guard pickupAllowed(block) else { return }" in drag)
+need("selection-text-family", "hitBlock?.isTextFamily" in runv)
+need("empty-kb-delete", "func deleteEmptyTextBlock" in blocks and "sole block" in blocks)
 # 负对照：摘接线变异须被同一判据判红
 mut = tv.replace("beginDocSelectAll(from:", "beginDocSelectAllMut(from:")
 if "beginDocSelectAll(from:" in mut:

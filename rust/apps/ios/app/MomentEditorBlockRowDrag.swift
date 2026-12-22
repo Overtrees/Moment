@@ -398,9 +398,7 @@ extension BlockRow {
     /// 一触点双路竞抢（拾起史三轮根治的同型病灶），
     /// 退出编辑态（点卡外）即恢复武装。
     var dragAllowed: Bool {
-        !editor.isEditingTextBlock(block.id,
-                                   isText: block.isText)
-            && !editor.isCardEditing(block.id)
+        editor.pickupAllowed(block)
     }
 
 }
@@ -413,12 +411,23 @@ extension BlockRow {
 // Motion）穿入与签名保留（verify [68] U68-4
 // 锁四签名在行面）。
 extension EditorModel {
+    /// 拾起武装单点（2026-12-22 全删文本族拾起）：
+    /// 文本族永不拾起（长按原生选区、键盘删除真
+    /// 源）；卡族/codeBlock/divider/未知型保留，
+    /// 卡编辑态退场不变。注册面与拾起核心共消费。
+    func pickupAllowed(_ block: BlockState) -> Bool {
+        !block.isTextFamily
+            && !isCardEditing(block.id)
+    }
 
     /// 拾起核心（原 BlockRow.dragPickup(at:)
     /// 本体）。
     func dragPickupCore(block: BlockState,
                         at point: CGPoint?,
                         pressStart: CFAbsoluteTime? = nil) {
+        // 文本族拾起已全删（2026-12-22 裁定）：
+        // 核心守卫使引擎/驱动/行面全入口同界。
+        guard pickupAllowed(block) else { return }
         if draggingId == nil {
             draggingId = block.id
             // 抓握补偿（件 3c）：与几何快照同拍算

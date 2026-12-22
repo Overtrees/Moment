@@ -679,11 +679,18 @@ extension RunCoordinator {
             hitId = sorted.last?.block.id
         }
         guard let hitId else { return true }
-        let allow = ed.isEditingTextBlock(
+        // 文本族拾起全删后长按恒归原生选区（编辑
+        // 态与否同）；卡族段（codeBlock 等）否决、
+        // 长按归拾起。editing 记行保留对账。
+        let hitBlock = runMap.segments.first {
+            $0.block.id == hitId
+        }?.block
+        let allow = hitBlock?.isTextFamily ?? true
+        let editing = ed.isEditingTextBlock(
             hitId, isText: true)
         DiagLog.shared.log(.info,
             "EDIT sel run veto \(hitId) "
-            + "editing=\(allow ? 1 : 0) "
+            + "editing=\(editing ? 1 : 0) "
             + "allow=\(allow ? 1 : 0) src=editor-run")
         return allow
     }}

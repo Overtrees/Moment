@@ -4690,7 +4690,7 @@ need("SEL238-1 veto-point",
      and "shouldAllowSelectionPress" in tview
      and "isEditingTextBlock" in runcoord)
 need("SEL238-1 drag-consumes-rule",
-     "isEditingTextBlock" in rowdrag)
+     "pickupAllowed" in rowdrag)
 # SEL238-2 负对照（恒开不变量）：编辑器文本
 # 面 isSelectable 零赋值（恒开靠无人写）；全
 # app isSelectable 赋值点只许 MD 预览承载一
@@ -4718,7 +4718,7 @@ need("SEL238-2 assignment-single-source", not stray)
 # 规则单点求值（不在行层重述编辑比较）+ 引
 # 擎计时逐字在位（拾起面未被仲裁改动）。
 need("SEL238-3 dragallowed-via-rule",
-     "isEditingTextBlock(block.id" in rowdrag
+     "editor.pickupAllowed(block)" in rowdrag
      and "editor.editingBlockId == block.id"
          not in rowdrag)
 # 改判（第五合流，任务34）：引擎计时 0.48 迁 DragLift.pressDuration 令牌
@@ -4744,10 +4744,10 @@ need("SEL238-5 dispatch",
      'case "editor_selection_crossline"' in cleanup)
 need("SEL238-5 steps",
      "editorSelectionCrosslineSteps" in sel
-     and "veto_matches_editing" in sel
+     and "text_family_always_allowed" in sel
      and "longpress_allowed_editing" in sel
      and "selection_unchanged" in sel
-     and "pickup_still_arms" in sel
+     and "pickup_text_family_deleted" in sel
      and "selGateWanted" not in sel)
 need("SEL238-5 fixture",
      "case longtext" in fixture

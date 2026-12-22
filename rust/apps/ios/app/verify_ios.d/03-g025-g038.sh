@@ -283,7 +283,7 @@ fi
 # MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
 # 硬编清理 A 路：认分支上下文集派生（尾表传递双支/首项递增三支逐支在位）。
 ha_setstart=$(partA eq MomentEditorModelBlocks.swift 'setListStart(nl, listStart(of: list)' '尾表 start 按首项号传递' 'blocks.insert(p, at: li + 1)')
-ha_shiftstart=$(partA eq MomentEditorModelCards.swift 'shiftListStart(list, by: 1)' 'nearestTextBlock(before: li)' 'else if li > 0, blocks[li - 1].isText' 'else if idx == 0 {')
+ha_shiftstart=$(partA eq MomentEditorModelCards.swift 'shiftListStart(list, by: 1)' 'nearestTextBlock(before: li)' '空首项被困格' 'else if li > 0, blocks[li - 1].isText' 'else if idx == 0 {')
 if census @f "$EMODELALL" 'setListStart(nl, listStart(of: list)' "=$ha_setstart" 'shiftListStart(list, by: 1)' "=$ha_shiftstart" \
    'func listStart(of' =1 'func setListStart' =1 'func shiftListStart' =1 && [ "$ha_setstart" -gt 1 ] && [ "$ha_shiftstart" -gt 1 ]; then
   ok "B25-E3-4 start 传递两处 + 首项递增三处齐全"
@@ -1725,7 +1725,7 @@ else
 fi
 # M33-3 卡编辑态行拾起退场：dragAllowed 含卡编辑排除（瓦拖拽与块拾起同触点竞抢的源头收口）。沿革：
 # 2026-11-28 fix_card_edit_chrome_lifecycle——排除判据收成状态机谓词 isCardEditing（与旧
-if census @f "$EVIEWALL" '!editor.isCardEditing(block.id)' P; then
+if census @f "$EVIEWALL" 'func pickupAllowed' P '!block.isTextFamily' P '!isCardEditing(block.id)' P; then
   ok "M33-3 卡编辑态行不拾起（dragAllowed 排除在位）"
 else
   bad "M33-3 卡编辑态仍武装拾起（瓦拖拽将与拾起竞抢）"

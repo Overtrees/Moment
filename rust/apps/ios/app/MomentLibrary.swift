@@ -968,7 +968,7 @@ final class Library: ObservableObject {
           {"id":"g4","type":"paragraph",
            "children":[{"text":"- [ ] 试一试：点开任意一篇，用拼音打一行字"}]},
           {"id":"g5","type":"paragraph",
-           "children":[{"text":"在空段落输入 / ，可以插入标题、待办、图片、音乐卡片等各种块；长按任意一块约半秒把它拾起，拖到目标位置放下即可排序。正在编辑的块长按是选择文字，不会拾起。","bold":true}]},
+           "children":[{"text":"在空段落输入 / ，可以插入标题、待办、图片、音乐卡片等各种块；长按卡片块约半秒把它拾起，拖到目标位置放下即可排序。文本块长按是选择文字，删除文本块用键盘退格。","bold":true}]},
           {"id":"g6","type":"paragraph",
            "children":[{"text":"撤销与重做","bold":true}]},
           {"id":"g7","type":"paragraph",

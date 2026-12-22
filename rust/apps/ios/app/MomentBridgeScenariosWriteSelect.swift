@@ -232,10 +232,9 @@ extension BridgeScenarios {
                             actual: "selectable="
                                 + "\(tv.isSelectable)"),
                         UITestAssertion(
-                            name: "run_veto_matches_editing",
-                            pass: allowed == editing,
-                            expected: "allowed="
-                                + "\(editing)",
+                            name: "run_text_family_always_allowed",
+                            pass: allowed == true,
+                            expected: "allowed=true",
                             actual: "allowed="
                                 + "\(String(describing: allowed)) "
                                 + "editing="
@@ -243,7 +242,7 @@ extension BridgeScenarios {
                                     ?? "none")),
                     ]
                     out.ok = tv.isSelectable
-                        && allowed == editing
+                        && allowed == true
                     done(out)
                 }
             },
@@ -537,7 +536,7 @@ extension BridgeScenarios {
                     // 0 allow=0 行——两态记行齐全。
                     let vetoLogged = diagHas(
                         "EDIT sel run veto \(longId) "
-                        + "editing=0 allow=0")
+                        + "editing=0 allow=1")
                     out.assertions = [
                         UITestAssertion(
                             name: "editing_moved_away",
@@ -546,21 +545,22 @@ extension BridgeScenarios {
                             actual: ok ? "moved"
                                 : "poll timeout"),
                         UITestAssertion(
-                            name: "run_longpress_vetoed_on_blur",
-                            pass: allowed == false,
+                            name: "run_longpress_allowed_on_blur",
+                            pass: allowed == true,
                             expected: "segment long-"
-                                + "press vetoed",
+                                + "press allowed (text "
+                                + "family pickup deleted)",
                             actual: String(
                                 describing: allowed)),
                         UITestAssertion(
                             name: "run_veto_diag_vetoes_blur",
                             pass: vetoLogged,
                             expected: "run veto line "
-                                + "editing=0 allow=0",
+                                + "editing=0 allow=1",
                             actual: vetoLogged
                                 ? "logged" : "missing"),
                     ]
-                    out.ok = ok && allowed == false
+                    out.ok = ok && allowed == true
                         && vetoLogged
                     done(out)
                 }
@@ -600,9 +600,10 @@ extension BridgeScenarios {
                     .draggingId == nil
                 out.assertions = [
                     UITestAssertion(
-                        name: "pickup_still_arms",
-                        pass: picked,
-                        expected: "draggingId=long",
+                        name: "pickup_text_family_deleted",
+                        pass: !picked,
+                        expected: "draggingId=nil "
+                            + "(text pickup deleted)",
                         actual: picked ? "picked"
                             : "not picked"),
                     UITestAssertion(
@@ -612,7 +613,7 @@ extension BridgeScenarios {
                         actual: cleared ? "cleared"
                             : "stuck"),
                 ]
-                out.ok = picked && cleared
+                out.ok = !picked && cleared
                 done(out)
             },
         ]

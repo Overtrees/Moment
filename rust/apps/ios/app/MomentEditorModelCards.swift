@@ -400,7 +400,16 @@ extension EditorModel {
                                reason: "merge-back")
                     return
                 } else {
-                    return
+                    // 空首项被困格（2026-12-22）：无
+                    // 前文本块而表内尚有他项，删项落
+                    // 下一项块首，不再无动作。
+                    pushHistory()
+                    list.itemStates.remove(at: 0)
+                    shiftListStart(list, by: 1)
+                    let target = list.itemStates[0]
+                    focusBlockId = target.id
+                    focusCaretEnd = false
+                    pendingCaretOffset = 0
                 }
             } else if li > 0, blocks[li - 1].isText,
                       !blocks[li - 1].isStructuralAtomic {
@@ -605,6 +614,18 @@ extension EditorModel {
                 focusCaretEnd = false
                 pendingCaretOffset = 0
                 diagCase = "whole-list"
+            }
+            if diagCase == nil,
+               list.itemStates.count > 1 {
+                // 空末项被困格镜像：删项落上一项末。
+                pushHistory()
+                list.itemStates.remove(at: idx)
+                list.nodeVersion += 1
+                let target = list.itemStates[
+                    list.itemStates.count - 1]
+                focusBlockId = target.id
+                focusCaretEnd = true
+                diagCase = "last-empty-prev"
             }
             guard let diagCase else { return }
             scheduleSave()

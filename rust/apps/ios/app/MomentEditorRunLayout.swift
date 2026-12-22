@@ -798,10 +798,7 @@ extension RunCoordinator {
                     enabled: { [weak ed, weak block] in
                         guard let ed, let block
                         else { return false }
-                        return !ed.isEditingTextBlock(
-                            block.id,
-                            isText: block.isText)
-                            && !ed.isCardEditing(block.id)
+                        return ed.pickupAllowed(block)
                     },
                     hitFrameInScroll: {
                         [weak self, weak tv] in

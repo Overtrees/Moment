@@ -512,29 +512,62 @@ extension EditorModel {
     /// 为成员时不并入前块、prev 为成员时落 F-08 选
     /// 中支（impl_card_guard_unify；Web 文本流口径的
     /// 有意偏离，仅限成员集）。
+    /// 空文本块键盘删除（2026-12-22 文本族拾起
+    /// 全删前置）：任一方向有最近文本块即删块落
+    /// 焦（优先按压方向）；双向皆无文本块而篇内
+    /// 尚有他块时删块不落焦（卡间/卡后唯一文本
+    /// 块不再被困）；全篇仅此空块时保留（文档恒
+    /// 至少一块）。返回是否已处理。
+    func deleteEmptyTextBlock(_ b: BlockState,
+                              preferBefore: Bool) -> Bool {
+        guard b.text.isEmpty, b.isText,
+              let i = blocks.firstIndex(
+                where: { $0.id == b.id })
+        else { return false }
+        let before = nearestTextBlock(before: i)
+        let after = nearestTextBlock(after: i)
+        let target = preferBefore
+            ? (before ?? after) : (after ?? before)
+        if target == nil && blocks.count <= 1 {
+            DiagLog.shared.log(.info,
+                "EDIT merge empty \(b.id) kept "
+                + "(sole block)" + " src=editor-merge")
+            return true
+        }
+        pushHistory()
+        blocks.remove(at: i)
+        if let target {
+            focusBlockId = target.id
+            focusCaretEnd = target === before
+            if target === after {
+                pendingCaretOffset = 0
+            }
+            presentRun(anchorId: target.id,
+                       reason: preferBefore
+                           ? "merge-back" : "merge-fwd")
+        } else {
+            editingBlockId = nil
+            focusBlockId = nil
+        }
+        DiagLog.shared.log(.info,
+            "EDIT merge empty \(b.id) deleted -> "
+            + "\(target?.id ?? "none")"
+            + " src=editor-merge")
+        scheduleSave()
+        return true
+    }
+
     func mergeBlockBackward(_ b: BlockState) {
         guard let i = blocks.firstIndex(
-            where: { $0.id == b.id }), i > 0 else { return }
-        let prev = blocks[i - 1]
+            where: { $0.id == b.id }) else { return }
         if b.text.isEmpty {
-            guard let target = nearestTextBlock(before: i)
-            else {
-                // 无更早文本块：保留空块、无动作
-                // （Web 同口径，Diag 对齐其 kept 行）。
-                DiagLog.shared.log(.info,
-                    "EDIT merge empty \(b.id) kept "
-                    + "(only atomics before)" + " src=editor-merge")
-                return
-            }
-            pushHistory()
-            blocks.remove(at: i)
-            focusBlockId = target.id
-            focusCaretEnd = true
-            DiagLog.shared.log(.info,
-                "EDIT merge empty \(b.id) -> \(target.id)" + " src=editor-merge")
-            presentRun(anchorId: target.id,
-                       reason: "merge-back")
-        } else if b.isStructuralAtomic {
+            _ = deleteEmptyTextBlock(b,
+                                     preferBefore: true)
+            return
+        }
+        guard i > 0 else { return }
+        let prev = blocks[i - 1]
+        if b.isStructuralAtomic {
             // 结构守卫·自身支（卡片机制，
             // impl_card_guard_unify）：成员（代码块）
             // 段首退格不并入前块——并入即块身份与字
@@ -621,26 +654,9 @@ extension EditorModel {
         guard let i = blocks.firstIndex(
             where: { $0.id == b.id }) else { return }
         if b.text.isEmpty {
-            guard let target = nearestTextBlock(
-                after: i) else {
-                // 无更晚文本块：保留空块、无动作
-                // （退格空支镜像，Diag 对齐其 kept
-                // 行）。
-                DiagLog.shared.log(.info,
-                    "EDIT merge fwd empty \(b.id) kept "
-                    + "(only atomics after)" + " src=editor-merge")
-                return
-            }
-            pushHistory()
-            blocks.remove(at: i)
-            focusBlockId = target.id
-            focusCaretEnd = false
-            pendingCaretOffset = 0
-            DiagLog.shared.log(.info,
-                "EDIT merge fwd empty \(b.id) "
-                + "-> \(target.id)" + " src=editor-merge")
-            presentRun(anchorId: target.id,
-                       reason: "merge-fwd")
+            _ = deleteEmptyTextBlock(b,
+                                     preferBefore: false)
+            return
         } else if i < blocks.count - 1 {
             let next = blocks[i + 1]
             if b.isStructuralAtomic {
