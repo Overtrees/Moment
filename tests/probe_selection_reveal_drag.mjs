@@ -190,6 +190,44 @@ m = await measure('E-typing-follow');
 console.log(JSON.stringify(m));
 check('E typing follow still pushes caret in band', m.gap !== null && m.gap >= 12, m);
 
+// F 系统菜单吞松手后粘贴跟随（fix_web_caret_follow_
+// stuck_drag，真机 18:25:27）：指针按下不松（模拟
+// touchend 被系统粘贴菜单吞掉）→ 粘贴事件终止指针
+// 会话 → 光标落带外时 reveal 须补推 gap>=12（修复前
+// 红：selPtrDown 滞留，selection/vv 全 skip
+// selection-drag 不跟随）
+await page.evaluate(() => {
+  const r = document.querySelector('[data-bid="sd-c"]').getBoundingClientRect();
+  window.scrollBy(0, r.bottom - 620);
+});
+await wait(300);
+const fBox = await page.locator('[data-bid="sd-c"]').boundingBox();
+await page.mouse.move(fBox.x + 40, fBox.y + 13);
+await page.mouse.down();
+await wait(200);
+await page.evaluate(() => window.__setKb(500));
+await wait(300);
+await clearNotes();
+await page.evaluate(() => {
+  const host = document.querySelector('.run-host');
+  host.dispatchEvent(new Event('paste', { bubbles: true }));
+  const el = document.querySelector('[data-bid="sd-z5"]');
+  const sel = getSelection();
+  const r = document.createRange();
+  r.setStart(el.firstChild, 4); r.collapse(true);
+  sel.removeAllRanges(); sel.addRange(r);
+});
+await wait(800);
+m = await measure('F-paste-after-stuck-drag');
+const fNotes = await notes();
+console.log(JSON.stringify(m));
+check('F paste ends stuck drag session caret follows gap>=12',
+  m.gap !== null && m.gap >= 12
+    && fNotes.some((n) => n.includes('caret drag session end reason=paste')),
+  { gap: m.gap, fNotes: fNotes.filter((n) => n.includes('caret')) });
+await page.mouse.up();
+await wait(300);
+
 const failed = results.filter((r) => !r.ok);
 console.log(failed.length ? 'FAILURES ' + failed.map((r) => r.name).join('; ') : 'ALL PASS');
 await browser.close();

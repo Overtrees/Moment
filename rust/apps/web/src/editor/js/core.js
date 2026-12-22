@@ -347,6 +347,41 @@
     if (!sel || !sel.rangeCount || !sel.focusNode || !root.contains(sel.focusNode)) return false;
     return true;
   }
+  // 指针会话终止单点（fix_web_caret_follow_stuck_drag，
+  // 2026-12-22 真机 18:25:27）：长按调系统粘贴菜单时
+  // touchend/pointerup 被系统面吞掉不达页面，selPtrDown
+  // 永久滞留——粘贴后光标落键盘下（caretBottom=659>
+  // vvBottom=506）reveal 仍 skip selection-drag，后续
+  // 打字/selection/vv 全被同一滞留态挡住不跟随。拖选是
+  // 指针会话：内容事件（粘贴/输入/按键）与焦点离开
+  // （失焦/切后台）发生即会话必已结束，清账；内容事件
+  // 后补一次落点复检（粘贴插入的 focus reveal 随后到，
+  // 本复检只兜插入已落、光标在带外的情形）。
+  const endSelPtrSession = (reason, reveal) => {
+    if (!selPtrDown) return;
+    selPtrDown = false;
+    selPtrMoved = false;
+    mnNote('caret drag session end reason=' + reason);
+    if (reveal) requestCaretVisible('focus');
+  };
+  onGlobal(document, 'paste', (e) => {
+    if (e.target && root.contains(e.target)) endSelPtrSession('paste', true);
+  }, true);
+  onGlobal(document, 'input', (e) => {
+    if (e.target && root.contains(e.target)) endSelPtrSession('input', false);
+  }, true);
+  onGlobal(document, 'keydown', (e) => {
+    if (e.target && root.contains(e.target)) endSelPtrSession('keydown', false);
+  }, true);
+  onGlobal(document, 'focusout', (e) => {
+    if (!e.relatedTarget || !root.contains(e.relatedTarget)) {
+      endSelPtrSession('focusout', false);
+    }
+  }, true);
+  onGlobal(window, 'blur', () => endSelPtrSession('window-blur', false));
+  onGlobal(document, 'visibilitychange', () => {
+    if (document.hidden) endSelPtrSession('hidden', false);
+  });
   let geomTouchY = null;
   onGlobal(window, 'touchstart', (e) => {
     geomTouchY = e.touches && e.touches[0] ? e.touches[0].clientY : null;

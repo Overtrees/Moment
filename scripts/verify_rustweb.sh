@@ -7516,10 +7516,12 @@ seldrag_src = (web.parent.parent.parent / "tests/probe_selection_reveal_drag.mjs
 for needle in ("B no prog scroll during selection drag",
                "C release recheck keeps focus end in band gap>=12",
                "D empty-node caret no overshoot scroll",
-               "E typing follow still pushes caret in band"):
+               "E typing follow still pushes caret in band",
+               "F paste ends stuck drag session caret follows gap>=12"):
     if needle not in seldrag_src:
         fail.append("探针 seldrag 缺 " + needle[:50])
-for needle in ("selectionDragActive", "skip-selecting", "selReleasePending"):
+for needle in ("selectionDragActive", "skip-selecting", "selReleasePending",
+               "endSelPtrSession", "caret drag session end reason="):
     if needle not in js["core.js"]:
         fail.append("core 拖选仲裁缺 " + needle[:50])
 probe_src = (web.parent.parent.parent / "tests/probe_keyboard_caret_visibility.mjs").read_text(encoding="utf-8")
