@@ -492,9 +492,10 @@ final class SelectAllDocRunner {
     func run() {
         ed.saveNow()
         let initial = signature(ed.blocks)
+        let types = ed.blocks.map(\.type)
+            .joined(separator: ",")
         log("initial blocks=\(ed.blocks.count) "
-            + "types=\(ed.blocks.map(\.type)"
-                .joined(separator: ","))")
+            + "types=\(types)")
         guard let tv = focusTV("sa-x-p1") else {
             check("p1-tv", false, "not registered")
             finish()
