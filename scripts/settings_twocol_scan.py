@@ -18,10 +18,12 @@ import scan_tokens as tok
 def load(path):
     im = Image.open(path).convert("RGB")
     w, h = im.size
-    # pt 宽按已知设备宽匹配倍率（iPad @2x 2064px=1032pt，
-    # 旧 w>=1200→@3x 误判使 iPad 量测全缩 2/3）
-    scale = min((2, 3), key=lambda s: min(
-        abs(w / s - pt) for pt in (402, 466, 669, 874, 951, 1032, 1376)))
+    # pt 宽按已知设备宽匹配整数倍率（iPad @2x
+    # 2064px=1032pt，旧 w>=1200→@3x 误判使 iPad 量测
+    # 全缩 2/3）；无匹配显式失败（线 B：旧最近邻猜倍
+    # 率，错面截图静默缩放量测假绿/假红），认
+    # scan_tokens 单源推断。
+    scale, _ = tok.infer_scale(w)
     return im, w, h, scale
 
 
@@ -37,7 +39,11 @@ def main():
         print(f"TWOCOL FAIL token-parse {e}")
         return 1
     print(tok.tokens_line(minColumnWidth=min_col))
-    im, W, H, S = load(path)
+    try:
+        im, W, H, S = load(path)
+    except tok.TokenParseError as e:
+        print(f"TWOCOL FAIL scale-unresolved {e}")
+        return 1
     px = im.load()
     corners = [lum(px[4, 4]), lum(px[W - 5, 4]), lum(px[4, H - 5]), lum(px[W - 5, H - 5])]
     bg = sorted(corners)[1]
@@ -102,6 +108,12 @@ def main():
                     ink_right = x / S
             if ink_right is not None:
                 worst = min(worst, row_r - ink_right)
+        # 无墨行可量（空卡/未渲染）worst 停哨兵 999：
+        # 量测无结论显式 FAIL，不报 margin 999 假绿（线 B）。
+        if worst >= 999:
+            print("TWOCOL FAIL expect=2 ink-missing "
+                  "(no ink rows measured)")
+            return 1
         print(f"TWOCOL PASS cols=2 widths={widths} y={ypt} inkMarginMin={worst:.1f}")
         if worst < 8:
             print(f"TWOCOL TRUNC-FAIL inkMarginMin={worst:.1f} <8")
@@ -110,6 +122,12 @@ def main():
     else:
         if two:
             print(f"TWOCOL FAIL expect=1 two-span={two}")
+            return 1
+        # 零剖面（空图/未渲染/错面）无卡面证据：量测无
+        # 结论显式 FAIL，不报 cols=1 假绿（线 B）。
+        if profiles == 0:
+            print("TWOCOL FAIL expect=1 profiles=0 "
+                  "measure-missing")
             return 1
         print(f"TWOCOL PASS cols=1 profiles={profiles}")
         return 0

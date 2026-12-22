@@ -430,6 +430,12 @@ extension ListView {
                 : "missing FAIL"))
         lines.append("kb-corner2 host="
             + (hostOK ? "clear PASS" : "opaque FAIL"))
+        // kbTop 实测发布（线 B）：角区扫描认景实测键盘顶，
+        // 不认 workflow 夹具字面（546 为单机竖屏值，换机
+        // 型/键盘高即错位）；kb_pixel_scan 认 audit 本行
+        // 优先于 argv。引导缺失时 kbTop=-100，扫描回落
+        // argv 并在账面标源，不假报实测。
+        lines.append("kb-corner2 kbTop=\(Int(kbTop))")
         lines.append("DONE")
         let dir = FileManager.default.urls(
             for: .documentDirectory,

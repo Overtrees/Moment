@@ -258,6 +258,33 @@ subpage_diag_last() { # udid
   [ -n "$c" ] || { echo ""; return; }
   grep -a "SUBPAGE tier=" "$c/Library/Application Support/diag/today.json" 2>/dev/null | tail -1 || true
 }
+# 子页视觉落定单拍（线 B 尾巴清理，folded 175.3 三候选
+# 盲点整替）：截图面认决策行 win= 尺寸对账选面——先默认
+# 面，尺寸不对（Duo 默认截图无 display 参数拍异面/失败，
+# 折叠认 display=1、展开认 display=3，workflow shotarg
+# 同口径）再逐 display 试拍，认尺寸与 win 逐值对上的面；
+# 全面失败返回 1（未落定），绝不回落行稳定放行（旧口径
+# 截图失败即 settled，Duo 上视觉门恒空转，175.3 过渡帧
+# 直达扫描门 FAIL×12 实证）。
+subpage_shot_win() { # udid file win
+  local udid=$1 file=$2 win=$3 disp
+  local pybin="${PYBIN:-/tmp/simvenv/bin/python3}"
+  [ -x "$pybin" ] || pybin=python3
+  rm -f "$file"
+  if bounded "$SIM_SHOT_BUDGET" xcrun simctl io "$udid" screenshot "$file" >/dev/null 2>&1 \
+     && "$pybin" scripts/shot_stable_scan.py --win-check "$file" "$win" >/dev/null; then
+    echo "subpage shot face=default win=$win"; return 0
+  fi
+  for disp in 1 3; do
+    rm -f "$file"
+    if bounded "$SIM_SHOT_BUDGET" xcrun simctl io "$udid" screenshot --display="$disp" "$file" >/dev/null 2>&1 \
+       && "$pybin" scripts/shot_stable_scan.py --win-check "$file" "$win" >/dev/null; then
+      echo "subpage shot face=display$disp win=$win"; return 0
+    fi
+  done
+  echo "subpage shot no face matches win=$win (not settled)"
+  return 1
+}
 wait_subpage_align() { # udid align lastline pagepat
   # 落定认目标页（线 AB 落定门认目标页根治，#1329 实证）：
   # 二级路由景（bridge/diag 经 Advanced 中转）启动链上
@@ -267,56 +294,37 @@ wait_subpage_align() { # udid align lastline pagepat
   # CENTER 误红）。新口径：新行须 align 认期望且 page=
   # 认目标页（pagepat 为 grep -E 模式，en 标题空格转
   # 下划线口径同产品 pageTag；CI 模拟器 locale=en）。
-  local udid=$1 want=$2 prev=$3 pagepat=${4:-} start=$(date +%s) c line
+  # 视觉落定（线 B 整替）：行命中后双截图须同时满足
+  # ①面尺寸与决策行 win= 对账（subpage_shot_win 选面，
+  # 异面/失败不放行）②页头带像素稳定（shot_stable_scan
+  # --win）③内容锚：稳定帧过 rail_center_scan auto
+  # --subpage --expect（钮顶/钮心认产品令牌；冻结过渡
+  # 帧像素自稳定但钮位错位，稳定性单独不算落定）。
+  # 任一不满足继续等至落定预算耗尽返回 1，调用方登记
+  # INCONCLUSIVE；产品真错位同走此路登记（matrix NL，
+  # §4.6 跟踪），不冒充落定后扫描 FAIL 误判时序。
+  local udid=$1 want=$2 prev=$3 pagepat=${4:-} start=$(date +%s) c line win
   c=$(xcrun simctl get_app_container "$udid" com.canopies.moment data 2>/dev/null || true)
   [ -n "$c" ] || return 1
+  local pybin="${PYBIN:-/tmp/simvenv/bin/python3}"
+  [ -x "$pybin" ] || pybin=python3
   while [ $(( $(date +%s) - start )) -lt "$SIM_SETTLE_BUDGET" ]; do
     line=$(grep -a "SUBPAGE tier=" "$c/Library/Application Support/diag/today.json" 2>/dev/null | tail -1 || true)
     if [ -n "$line" ] && [ "$line" != "$prev" ]; then
       case "$line" in *"align=${want}"*)
         if [ -z "$pagepat" ] || printf '%s' "$line" | grep -qE "page=${pagepat}( |$)"; then
-          # 过渡帧防护（#1333 diaglog 实证）：目标页
-          # onAppear 记行在 push 动画起点，立即截图
-          # 会拍到中转页滑出帧（钮心偏 5pt、右槽钮
-          # 未入位）。命中后等 2s 再核同行仍为末行
-          # 才算落定；行变（后续 push）则继续等。
-          # 慢 runner 上 push 动画可拉长至 2s 外
-          # （BO 复跑 diag 钮顶 175.3 vs 落定 189.7
-          # 两试同值）：稳定性核加倍为两段 2s
-          # （命中后 ≥4s 且两核同行）才算落定。
-          sleep 2
-          local line2 line3
-          line2=$(grep -a "SUBPAGE tier=" "$c/Library/Application Support/diag/today.json" 2>/dev/null | tail -1 || true)
-          if [ "$line2" = "$line" ]; then
+          win=$(printf '%s' "$line" | sed -nE 's/.* win=([0-9]+x[0-9]+) .*/\1/p')
+          if [ -z "$win" ]; then
+            echo "subpage decision line missing win= (not settled): $line"
+          elif subpage_shot_win "$udid" /tmp/subpage-stable-a.png "$win"; then
             sleep 2
-            line3=$(grep -a "SUBPAGE tier=" "$c/Library/Application Support/diag/today.json" 2>/dev/null | tail -1 || true)
-            if [ "$line3" = "$line" ]; then
-              # 视觉落定实证（线 CS-①，175.3 根治）：决策行
-              # 在 onAppear（push 动画起点）记行，动画期行
-              # 不变、行稳定证不了视觉落定（慢 runner 动画
-              # 拉长至行稳定窗外，diag 钮顶 175.3 vs 落定
-              # 189.7）。行稳定后加双截图页头带像素稳定门
-              # （shot_stable_scan，间隔 1.5s）：未稳继续
-              # 等（总预算有界），稳才算落定。
-              local pybin="${PYBIN:-/tmp/simvenv/bin/python3}"
-              [ -x "$pybin" ] || pybin=python3
-              if bounded "$SIM_SHOT_BUDGET" xcrun simctl io "$udid" screenshot /tmp/subpage-stable-a.png >/dev/null 2>&1; then
-                sleep 2
-                if bounded "$SIM_SHOT_BUDGET" xcrun simctl io "$udid" screenshot /tmp/subpage-stable-b.png >/dev/null 2>&1 \
-                   && "$pybin" scripts/shot_stable_scan.py /tmp/subpage-stable-a.png /tmp/subpage-stable-b.png; then
-                  echo "subpage align=${want} page=${pagepat} settled after $(( $(date +%s) - start ))s"; return 0
-                fi
-                echo "subpage visual not settled (shot diff), keep waiting"
-              else
-                # 截图通道失败属基础设施：行稳定口径回落
-                # （量测通道失效不冒充视觉落定失败，调用方
-                # 截图门禁自会 INCONCLUSIVE）。
-                echo "subpage stable-shot unavailable, line-settle fallback"
-                echo "subpage align=${want} page=${pagepat} settled after $(( $(date +%s) - start ))s"; return 0
-              fi
+            if subpage_shot_win "$udid" /tmp/subpage-stable-b.png "$win" \
+               && "$pybin" scripts/shot_stable_scan.py /tmp/subpage-stable-a.png /tmp/subpage-stable-b.png --win "$win" \
+               && "$pybin" scripts/rail_center_scan.py /tmp/subpage-stable-b.png auto --subpage --expect; then
+              echo "subpage align=${want} page=${pagepat} settled after $(( $(date +%s) - start ))s"; return 0
             fi
+            echo "subpage visual not settled (stable/anchor), keep waiting"
           fi
-          prev="$line"
         fi;;
       esac
     fi

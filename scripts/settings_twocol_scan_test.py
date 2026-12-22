@@ -89,10 +89,31 @@ def main():
     ok = rc == 0 and "TWOCOL PASS" in out
     print(f"D product-gate-width: {'PASS' if ok else 'FAIL'} rc={rc} {out}")
     fails += 0 if ok else 1
+    # E：空图 expect=1——零剖面无卡面证据须 FAIL
+    # （旧口径 profiles=0 报 cols=1 假绿，线 B 负对照）
+    im, d = base()
+    rc, out = run(im, 1)
+    ok = rc == 1 and "measure-missing" in out
+    print(f"E blank-single negative-control: {'PASS' if ok else 'FAIL'} rc={rc} {out}")
+    fails += 0 if ok else 1
+    # F：双卡无墨 expect=2——inkMargin 哨兵 999 须 FAIL
+    im, d = base()
+    d.rectangle([24 * S, 120 * S, 440 * S, 600 * S], fill=CARD)
+    d.rectangle([480 * S, 120 * S, 880 * S, 600 * S], fill=CARD)
+    rc, out = run(im, 2)
+    ok = rc == 1 and "ink-missing" in out
+    print(f"F inkless-two negative-control: {'PASS' if ok else 'FAIL'} rc={rc} {out}")
+    fails += 0 if ok else 1
+    # G：错面图宽（无整数倍率匹配）须显式 FAIL 不猜倍率
+    im = Image.new("RGB", (1000, 1400), BG)
+    rc, out = run(im, 1)
+    ok = rc == 1 and "scale-unresolved" in out
+    print(f"G wrong-face-width negative-control: {'PASS' if ok else 'FAIL'} rc={rc} {out}")
+    fails += 0 if ok else 1
     if fails:
-        print(f"TWOCOL-TEST FAIL {fails}/4")
+        print(f"TWOCOL-TEST FAIL {fails}/7")
         return 1
-    print("TWOCOL-TEST PASS 4/4")
+    print("TWOCOL-TEST PASS 7/7")
     return 0
 
 

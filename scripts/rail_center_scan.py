@@ -30,6 +30,7 @@ from PIL import Image
 import scan_tokens as tok
 
 PT_W = {
+    "iphone-portrait": 402.0,
     "unfolded-portrait": 669.0,
     "folded": 466.0,
     "unfolded-land": 951.0,
@@ -424,8 +425,40 @@ def subpage_scan(path, form, expect, parity_home,
     return 0 if ok else 1
 
 
+def auto_form(path):
+    """按图宽整数倍率反推形态（PT_W 各宽互异，倍率
+    2/3 唯一命中才认；无命中/多命中返回 None 显式
+    FAIL，不猜形态）。落定门（sim_ci_lib）只有决策行
+    win= 与截图、无 form 入参，内容锚扫描认此反推。"""
+    w = Image.open(path).size[0]
+    hits = [f for f, pt in PT_W.items()
+            if any(abs(w / s - pt) <= 2 for s in (2, 3))]
+    return hits[0] if len(hits) == 1 else None
+
+
 def main() -> int:
     path, form = sys.argv[1], sys.argv[2]
+    if form == "auto":
+        form = auto_form(path)
+        if form is None:
+            print("SUBPAGE-CENTER form=auto FAIL form-unresolved")
+            return 1
+        print(f"SUBPAGE-CENTER form-auto={form}")
+        # phone-land 顶距/钮心认首页 parity 实测，落定门
+        # 无首页图：内容锚在此形态降 MEASURE 留痕（落定
+        # 认像素稳定+窗尺寸，workflow 门禁仍带 parity
+        # 真判），不冒充已判。
+        if form == "phone-land" and "--parity-home" not in sys.argv:
+            print("SUBPAGE-CENTER form=phone-land MEASURE "
+                  "parity-anchor-unavailable")
+            return 0
+        # iphone-portrait 子页 inline 页头无钮心门禁面
+        # （workflow form=none 只扫 TWOCOL）：内容锚降
+        # MEASURE，落定认像素稳定+窗尺寸。
+        if form == "iphone-portrait":
+            print("SUBPAGE-CENTER form=iphone-portrait MEASURE "
+                  "no-center-gate-surface")
+            return 0
     if "--subpage" in sys.argv:
         parity = None
         if "--parity-home" in sys.argv:
