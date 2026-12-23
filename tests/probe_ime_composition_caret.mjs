@@ -37,6 +37,11 @@ body{margin:0;font-family:-apple-system,sans-serif}
 <div class="run-host" contenteditable id="h-tail"><div data-bid="p-tail">普通文本​</div></div>
 <div class="run-host" contenteditable id="h-headskel"><div data-bid="p-headskel" data-btype="mdsrc"><span class="md-heading-line md-heading-h1"><span class="md-skel" contenteditable="false">#&nbsp;</span>​</span></div></div>
 <div class="run-host" contenteditable id="h-plain"><div data-bid="p-plain">普通文本</div></div>
+<div class="run-host" contenteditable id="h-sibling"><div data-bid="p-sibling">普通文本<!--x-->\u200b</div></div>
+<div class="run-host" contenteditable id="h-double"><div data-bid="p-double">普通文本\u200b\u200b</div></div>
+<div class="run-host" contenteditable id="h-select"><div data-bid="p-select">普通文本\u200b</div></div>
+<div class="run-host" contenteditable id="h-srcbound"><div data-bid="p-srcbound" data-btype="mdsrc">\u200b</div></div>
+<div class="run-host" contenteditable id="h-longmid"><div data-bid="p-longmid">${'超长段落正文反复铺陈用于折行量测'.repeat(6)}<span class="mn-atom mn-atom-quote" contenteditable="false">“ hey</span>\u200b</div></div>
 </div>`;
 const selJs = fs.readFileSync(
   new URL('../rust/apps/web/src/editor/js/selection.js', import.meta.url).pathname, 'utf8');
@@ -67,14 +72,19 @@ async function snap(page) {
       caret: rects.length
         ? { left: rects[rects.length - 1].left, top: rects[rects.length - 1].top,
             h: rects[rects.length - 1].height } : null,
-      lastChar, notes: window.__notes.slice() };
+      lastChar, notes: window.__notes.slice(),
+      block: an && an.parentElement && an.parentElement.closest('[data-bid]')
+        ? an.parentElement.closest('[data-bid]').textContent : null,
+      docSel: document.querySelector('.editor-body').classList.contains('mn-doc-selected') };
   });
 }
 async function setup(page) {
   await page.setContent(html);
   await page.waitForTimeout(250);
   await page.evaluate((selJs) => {
-    window.root = document.querySelector('.editor-body');
+    document.body.addEventListener('compositionstart', () => window.__setComposing && window.__setComposing(true));
+    document.body.addEventListener('compositionend', () => window.__setComposing && window.__setComposing(false));
+    window.root = document.body;
     window.__notes = [];
     window.mnNote = (s) => window.__notes.push(s);
     window.onGlobal = (t, ev, fn, opts) => t.addEventListener(ev, fn, opts);
@@ -84,6 +94,9 @@ async function setup(page) {
     window.editableBlocks = () => [...document.querySelectorAll('[data-bid]')];
     window.unitOf = () => null;
     window.resetComposing = () => {};
+    window.allUnits = () => [...document.querySelectorAll('[data-bid]')];
+    window.unitBids = (el) => (el.dataset && el.dataset.bid ? [el.dataset.bid] : null);
+    window.clipSpanIsDocWide = () => false;
     window.mdTextUpto = (el, node, off) => {
       let s = '';
       const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
@@ -104,10 +117,9 @@ async function setup(page) {
       + 'var lastFocusBid = null; var focusUnit = null; var slashFollowBid = null;'
       + 'window.__setComposing = (v) => { composing = v; };'
       + selJs);
-    // core 组字标志监听同构（先于 selection 钩注册序在
-    // 真桥由 core 先行，此处补注册于后不影响摘锚判据）。
-    window.root.addEventListener('compositionstart', () => window.__setComposing(true));
-    window.root.addEventListener('compositionend', () => window.__setComposing(false));
+    // core 组字标志监听同构：真桥 core 先于 selection
+    // 注册，夹具同序（先注册、运行时 __setComposing 已
+    // 定义），composing 标志在 selection 钩前置位。
   }, selJs);
 }
 async function focusEnd(page, hid) {
@@ -126,14 +138,36 @@ async function focusEnd(page, hid) {
     sel.removeAllRanges(); sel.addRange(r);
   }, hid);
 }
-async function runCase(engineName, hid, label, expectDetach) {
+async function focusMode(page, hid, mode) {
+  if (!mode) return focusEnd(page, hid);
+  await page.evaluate(([hid, mode]) => {
+    const host = document.getElementById(hid);
+    host.focus();
+    const blk = host.firstElementChild;
+    const sel = getSelection();
+    const r = document.createRange();
+    if (mode === 'sibling') {
+      const first = blk.firstChild;
+      r.setStart(first, first.textContent.length);
+    } else if (mode === 'select') {
+      const t = blk.firstChild;
+      r.setStart(t, 2); r.setEnd(t, 4);
+      sel.removeAllRanges(); sel.addRange(r); return;
+    } else if (mode === 'boundary') {
+      r.setStart(blk, 0);
+    }
+    r.collapse(true);
+    sel.removeAllRanges(); sel.addRange(r);
+  }, [hid, mode]);
+}
+async function runCase(engineName, hid, label, expectDetach, mode) {
   const browser = engineName === 'chromium'
     ? await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] })
     : await webkit.launch();
   const ctx = await browser.newContext({ viewport: { width: 393, height: 852 } });
   const page = await ctx.newPage();
   await setup(page);
-  await focusEnd(page, hid);
+  await focusMode(page, hid, mode);
   if (engineName === 'chromium') {
     const cdp = await ctx.newCDPSession(page);
     for (const s of STEPS) {
@@ -218,6 +252,11 @@ for (const engine of ['chromium', 'webkit']) {
   await runCase(engine, 'h-head', '段首锚', true);
   await runCase(engine, 'h-tail', '文本尾锚', true);
   await runCase(engine, 'h-plain', '无锚负对照', false);
+  await runCase(engine, 'h-sibling', '独立锚节点', true, 'sibling');
+  await runCase(engine, 'h-double', '双锚串', true);
+  await runCase(engine, 'h-select', '选区替换组字', true, 'select');
+  await runCase(engine, 'h-srcbound', '源码态边界光标', true, 'boundary');
+  await runCase(engine, 'h-longmid', '超长段原子后', true);
 }
 await runCancel();
 // 标题骨架嵌套形态分段上屏（bc-ime-confirm 回归锁）：
@@ -327,5 +366,22 @@ await runHeadSkel('chromium');
 await runHeadSkel('webkit');
 await runHeadSkelCancel();
 
+// 跨块涂装类组字期撤除：全选后直接组字，marked 预览
+// 不被 ::selection 背景盖（compositionstart 同拍清类）。
+{
+  const browser = await webkit.launch();
+  const ctx = await browser.newContext({ viewport: { width: 393, height: 852 } });
+  const page = await ctx.newPage();
+  await setup(page);
+  await focusEnd(page, 'h-plain');
+  await page.evaluate(() => {
+    document.querySelector('.editor-body').classList.add('mn-doc-selected');
+    document.activeElement.dispatchEvent(
+      new CompositionEvent('compositionstart', { bubbles: true, data: '' }));
+  });
+  const st = await snap(page);
+  ok('webkit 组字开始撤跨块涂装类', st.docSel === false, JSON.stringify(st.docSel));
+  await browser.close();
+}
 if (fails.length) { console.error('FAIL ime composition caret', fails.join('; ')); process.exitCode = 1; }
-else console.log('PASS ime composition caret: detach/restore + caret at marked end, both engines');
+else console.log('ALL PASS ime composition caret: detach/restore + caret at marked end, both engines');

@@ -265,7 +265,10 @@ fi
 # 预算吸收编译器漂移；结构性下降候选（wasm-opt、editor.js minifier）
 # 启用时同笔下调。SQLITE 津贴 = storage-worker 产物面（Worker wasm+胶水）。
 DIST_BUDGET=5740044
-WASM_BUDGET=4005682
+WASM_BUDGET=4010039
+# 2026-12-23 顶部渐隐页面色相对色+组字下游锚全摘+
+# z 阶梯令牌入 wasm 实测主 wasm 4,007,039 B，预算
+# 实测+3,000。
 # 2026-12-23 panels 回内嵌（子页首帧关键样式，延后
 # 注入致设置页首入无样式跳变真机实证）实测主 wasm
 # 4,002,682 B，预算实测+3,000；wire 增量约 11KB。
@@ -7643,9 +7646,11 @@ PYEOF117
 # --- 118) 九宫格组词预览光标压字锁
 # （fix_web_ime_composition_caret：混排原子后长拼音组
 # 词折行，iOS Safari IME marked text 与尾随 ZWSP 锚同
-# 节点时光标绘末字之前差一字。compositionstart 摘除光
-# 标正后方 ZWSP 锚（deleteData 保选区、空段唯一内容
-# 换 br 占位），compositionend 空节点恢复；组字型
+# 节点时光标绘末字之前差一字。compositionstart 下游
+# 相邻 ZWSP 锚全摘（跨节点/边界/选区终点/双锚串，
+# deleteData 保选区、空段唯一内容换 br 占位），
+# compositionend 取消逐串原位恢复、上屏不恢复；组字
+# 期 syncDocSelPaint 恒撤跨块涂装类不盖 marked；组字型
 # inputType 不误复位组字标志、不误规范化选区。回归锁
 # （bc-ime-confirm）：br 占位只许锚节点为块唯一直接子
 # 节点——标题骨架块内唯一子节点是 md-heading-line 包
@@ -7661,16 +7666,17 @@ sel = (web / "src/editor/js/selection.js").read_text(encoding="utf-8")
 md = (web / "src/editor/js/md-session.js").read_text(encoding="utf-8")
 for needle in ("function detachCompAnchor()",
                "function restoreCompAnchor(e)",
-               "an.deleteData(off, 1);",
-               "an.replaceWith(document.createElement('br'));",
+               "run.node.deleteData(run.at, run.count);",
+               "only.replaceWith(document.createElement('br'));",
                "detachCompAnchor();",
                "root.addEventListener('compositionend', (e) => restoreCompAnchor(e));",
-               "an.parentNode === el",
+               "only.parentNode === el",
                "' form=' + (brForm ? 'br' : 'node')",
                "ime caret anchor restore skip committed dataLen=",
-               "ime caret anchor restore empty detached",
+               "ime caret anchor restore empty runs=",
                "ime caret anchor detach bid=",
                "ime caret zwsp-after-caret",
+               "if (composing) { body.classList.remove('mn-doc-selected'); return; }",
                "!/Composition/.test(e.inputType || '')"):
     if needle not in sel:
         fail.append("selection 缺 " + needle[:50])
@@ -7687,7 +7693,7 @@ if not (web.parent.parent.parent / "tests/probe_ime_composition_caret.mjs").exis
     fail.append("探针 probe_ime_composition_caret 未入册")
 if fail:
     print("§118 FAIL: " + "; ".join(fail)); sys.exit(1)
-print("✓ §118 组词光标锚：摘锚/恢复+br占位真空段判据+嵌套骨架form=node+取消脱离重建+组字型守卫+真组字探针入册")
+print("✓ §118 组词光标锚：下游相邻锚全摘/逐串恢复+br占位真空段判据+嵌套骨架form=node+组字期撤涂装+组字型守卫+真组字探针入册")
 PYEOF118
 [ $? -ne 0 ] && FAIL=1
 
@@ -8256,6 +8262,25 @@ if not (zvals.get("--z-capsule", 0) < zvals.get("--z-status-fade", 0)
     fail.append("状态栏渐隐层级序位错（应 capsule < status-fade < dock < splash）")
 if "z-index: var(--z-status-fade);" not in styles["base.css"]:
     fail.append("body::before 状态栏渐隐未认 --z-status-fade")
+# 顶部渐隐页面色即时应用：相对色三停靠认根色单源
+# --mn-root-bg（回落 --primary-bg），相对色段内无深浅
+# 分支；恒白/恒黑只许留在 @supports 兜底段（相对色段
+# 之前）。锁消费引用与 alpha 停靠关系，不锁根色值。
+base = styles["base.css"]
+rel_at = base.find("@supports (color: rgb(from red r g b))")
+if rel_at < 0:
+    fail.append("base.css 缺相对色 @supports 段（顶部渐隐页面色）")
+else:
+    seg = base[rel_at:base.find("header {", rel_at)]
+    for alpha in ("0.82", "0.6", "0"):
+        needle = ("rgb(from var(--mn-root-bg, var(--primary-bg)) "
+                  f"r g b / {alpha})")
+        if needle not in seg:
+            fail.append("顶部渐隐相对色停靠缺失 " + needle)
+    if "prefers-color-scheme" in seg:
+        fail.append("顶部渐隐相对色段残留深浅分支（应恒认根色）")
+    if "rgba(255, 255, 255" in seg or "rgba(0, 0, 0" in seg:
+        fail.append("顶部渐隐相对色段残留恒白/恒黑字面")
 core = (web / "src/editor/js/core.js").read_text(encoding="utf-8")
 if "selPtrDown" in core or "requestCaretVisible('selection')" in core:
     fail.append("core.js selectionchange 驱动滚页/拖选配套层回潮")
@@ -8271,6 +8296,28 @@ if fail:
     print("§132 FAIL: " + "; ".join(fail)); sys.exit(1)
 print("✓ §132 系统对齐收敛：揭示归系统+z 阶梯单源+过时 CSS 退役+附件栏同口径")
 PYEOF132
+[ $? -ne 0 ] && FAIL=1
+
+echo "§133 外部文件拖入路由（fix_web_file_drop）"
+python3 - <<'PYEOF133'
+import sys
+from pathlib import Path
+web = Path("rust/apps/web")
+canvas = (web / "src/editor/js/canvas.js").read_text(encoding="utf-8")
+dispatch = (web / "src/editor/dispatch.rs").read_text(encoding="utf-8")
+fail = []
+for needle in ("__mnFileDropBound", "__mnFileDropRoute", "'Files'",
+               "pasteImageFiles(imgs", "fileDropReject"):
+    if needle not in canvas:
+        fail.append("canvas 文件拖入路由缺失 " + needle)
+if '"fileDropReject"' not in dispatch or "attach.image_only" not in dispatch:
+    fail.append("dispatch fileDropReject 提示路缺失")
+if not Path("tests/probe_file_drop.mjs").exists():
+    fail.append("probe_file_drop 探针缺失")
+if fail:
+    print("§133 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §133 外部文件拖入：Files 拦截防导航+图片 pasteImage 路+非图片提示")
+PYEOF133
 [ $? -ne 0 ] && FAIL=1
 
 echo "---"

@@ -1,6 +1,6 @@
 // Rust Web 根治尾巴冒烟：本批次四项修复的覆盖——
 // ① 音乐卡状态机（loading 骨架 / error / ready，不再是附件文件行）
-// ② 编辑器背景系统（html/body 背景延伸 + body::before 顶部静态渐隐渐变，白带根治定案：无 JS 按滚动改写）
+// ② 编辑器背景系统（html/body 背景延伸 + body::before 顶部渐隐渐变认页面色即时应用，无 JS 按滚动改写）
 // ③ 列表预览剥 Markdown 源码（原版 stripMarkdownForPreview 口径）
 import { chromium } from 'playwright-core';
 import { makeChecker } from './lib/harness.mjs';
@@ -124,19 +124,30 @@ const bgTop = await page.evaluate(() => {
     body: getComputedStyle(document.body).backgroundColor,
     html: getComputedStyle(document.documentElement).backgroundColor,
     before: getComputedStyle(document.body, '::before').backgroundImage,
+    beforeZ: Number(getComputedStyle(document.body, '::before').zIndex),
+    capsuleZ: Number(getComputedStyle(document.documentElement).getPropertyValue('--z-capsule')),
+    splashZ: Number(getComputedStyle(document.documentElement).getPropertyValue('--z-splash')),
     token,
   };
 });
 console.log('BG AT TOP:', JSON.stringify(bgTop));
 ok('editor extends bg to html/body (== --color-editor-bg)', bgTop.body === bgTop.token && bgTop.html === bgTop.token);
-ok('body::before static fade gradient at scrollY 0 (white 0.82 -> 0.6 -> 0)', bgTop.before.includes('linear-gradient') && bgTop.before.includes('rgba(255, 255, 255, 0.82)') && bgTop.before.includes('rgba(255, 255, 255, 0.6)'), bgTop.before.slice(0, 60));
+// 渐隐停靠色 == 页面色（编辑器底令牌现值）只改 alpha：
+// 相对色 computed 序列化认 rgba(r,g,b,a) 与 color(srgb …/a)
+// 两形，通道归一后与令牌逐值对账，不锁色值字面。
+const fadeStops = [...bgTop.before.matchAll(/rgba?\(([\d.,\s/]+)\)|color\(srgb ([\d.\s/]+)\)/g)]
+  .map((m) => (m[1] || m[2]).split(/[\s,/]+/).filter(Boolean).map(Number))
+  .map(([r, g, b, a]) => [r > 1 ? r : Math.round(r * 255), g > 1 ? g : Math.round(g * 255), b > 1 ? b : Math.round(b * 255), a]);
+const tokenRgb = bgTop.token.match(/\d+/g).slice(0, 3).map(Number);
+ok('body::before fade gradient follows page color (alpha 0.82 -> 0.6 -> 0)', bgTop.before.includes('linear-gradient') && fadeStops.length === 3 && fadeStops.every(([r, g, b], i) => r === tokenRgb[0] && g === tokenRgb[1] && b === tokenRgb[2] && [0.82, 0.6, 0][i] === fadeStops[i][3]), JSON.stringify(fadeStops));
+ok('body::before status fade below splash (no white gradient over PWA splash)', bgTop.beforeZ > bgTop.capsuleZ && bgTop.beforeZ < bgTop.splashZ, `${bgTop.capsuleZ}<${bgTop.beforeZ}<${bgTop.splashZ}`);
 await page.evaluate(() => window.scrollTo(0, 150));
 await page.waitForTimeout(800);
 const bgScrolled = await page.evaluate(() => getComputedStyle(document.body, '::before').backgroundImage);
 console.log('BG SCROLLED ::before:', bgScrolled.slice(0, 90));
 ok(
   'body::before unchanged after scroll (static gradient, no JS rewrite)',
-  bgScrolled === bgTop.before && bgScrolled.includes('linear-gradient') && bgScrolled.includes('rgba(255, 255, 255, 0.82)'),
+  bgScrolled === bgTop.before && bgScrolled.includes('linear-gradient'),
   bgScrolled.slice(0, 60)
 );
 await page.evaluate(() => window.scrollTo(0, 0));

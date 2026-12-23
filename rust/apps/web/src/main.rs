@@ -438,8 +438,10 @@ fn color_to_rgb_triplet(color: &str) -> Option<String> {
 /// feat_web_splash_rust_page 收编入应用；开屏期本函数
 /// 不被调用、meta 保持缺席，根单色由 apply_root_splash
 /// 直写并经画布传播承载）。
-/// body::before 顶带渐变是 base.css 基础规则（写死白/黑、与
-/// 原版同构），不消费本变量；编辑器曾另有 #body-before-bg
+/// body::before 顶带渐隐是 base.css 基础规则，相对色
+/// 消费本变量（页面色即时应用、只改 alpha，无深浅分支；
+/// 不支持相对色时回落恒白/恒黑兜底段）；编辑器曾另有
+/// #body-before-bg
 /// 改写装置消费 --mn-root-rgb，已整套移除（见 editor.rs
 /// scheme effect 注）。
 /// None = 两路全清：内联 backgroundColor 清空、变量撤除，

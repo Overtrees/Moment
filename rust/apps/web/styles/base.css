@@ -42,6 +42,8 @@
             position: fixed;
             top: 0; left: 0; right: 0;
             height: calc(env(safe-area-inset-top) * 1.2);
+            /* 兜底（不支持相对色，Safari <16.4）：恒白/恒黑
+               深浅分支；相对色段在下方整替为页面色。 */
             background: linear-gradient(
                 to bottom,
                 rgba(255, 255, 255, 0.82) 0%,
@@ -61,6 +63,23 @@
                     rgba(0, 0, 0, 0.82) 0%,
                     rgba(0, 0, 0, 0.6) 50%,
                     rgba(0, 0, 0, 0) 100%
+                );
+            }
+        }
+        /* 页面色即时应用：渐隐色恒认根色单源
+           --mn-root-bg（编辑篇色/开屏色，未设回落
+           --primary-bg 根页面色，本身随深浅派生），
+           相对色只改 alpha 三停靠——换页/换色/深浅
+           翻转同帧跟随、无 JS 改写、无深浅分支；
+           滚动内容钻入状态栏区时渐隐到页面色而非
+           恒白/恒黑（彩色编辑页顶部不再现白带）。 */
+        @supports (color: rgb(from red r g b)) {
+            body::before {
+                background: linear-gradient(
+                    to bottom,
+                    rgb(from var(--mn-root-bg, var(--primary-bg)) r g b / 0.82) 0%,
+                    rgb(from var(--mn-root-bg, var(--primary-bg)) r g b / 0.6) 50%,
+                    rgb(from var(--mn-root-bg, var(--primary-bg)) r g b / 0) 100%
                 );
             }
         }

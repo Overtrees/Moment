@@ -122,7 +122,7 @@ dist 与版本戳、体积预算、退役残留、呈现静态锁等），
 | 国际化 | 语言包按需下载恰好一次、全 UI 切换（含斜杠面板）、刷新持久、切回中文 | smoke-rustweb-i18n |
 | 启动页 / 深色 / 图片页 | 原始 HTML 无开屏脸（开屏 = Dioxus 页面）、挂载后出现并于就绪∧动效后移除、深色卡片令牌、图片页开/关 | verify §51/§24 + probe_lightbox_page（线 BU2 移除 misc 后静态锁承接） |
 | 视觉度量 | 头像/搜索触发/标题胶囊随 chrome 令牌、分组头随字号/粗体令牌、行圆角随 --radius-32、设置顶距 = safe+规格基数+fab 令牌、fab 随 --chrome-fab、标题字号随 --font-14、正文随 --md-font-body/--md-line-height、附件块全幅/图片块左右缩进 ml 0、斜杠面板宽随规格公式 min(上限,vw-边距)/行达 min-height 规格、待办勾选圈圆径=槽/2 圆形（夹具原生 todo + 斜杠 MD 预览）、背景底表随 bottom 规格悬浮；导入仓内 `web-smoke.zip` | verify §63/§76/§38（线 BU2 移除 visual 后静态锁承接） |
-| 根治尾巴（卡片/背景/预览/标题） | 音乐卡状态机（loading 骨架封面+三行骨架线、或 hydrate 后 ready/error、不再渲染附件文件行）、编辑器背景延伸 html/body 且 body::before 渐变随滚动 0→150 淡入、列表预览剥 md 源码（文首 md 备份剥净 + allblocks 夹具与原版 join+strip 口径一致）、标题聚焦编辑/失焦截断 10 字+…/清空变无标题 | smoke-rustweb-tails |
+| 根治尾巴（卡片/背景/预览/标题） | 音乐卡状态机（loading 骨架封面+三行骨架线、或 hydrate 后 ready/error、不再渲染附件文件行）、编辑器背景延伸 html/body 且 body::before 顶部渐隐认页面色（--mn-root-bg 相对色 alpha 0.82→0.6→0、滚动 0→150 不变、序位低于开屏不压 PWA 开屏）、列表预览剥 md 源码（文首 md 备份剥净 + allblocks 夹具与原版 join+strip 口径一致）、标题聚焦编辑/失焦截断 10 字+…/清空变无标题 | smoke-rustweb-tails |
 
 | Wiki 链接与反向链接 | 别名/不存在目标成锚点、代码围栏与行内代码内不成链、点链跳转（编辑器重挂）、反向链接区块与回跳、点不存在链新建同名备忘 | smoke-rustweb-wiki |
 | 差距清单修复批次 | 文案、md 结构预览、链接卡锚点、删空范围、空占位、深链、粘贴成卡/图片、斜杠拼音+最近、SW、双栏独立滚动 | smoke-rustweb-gaps |

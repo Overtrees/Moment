@@ -501,67 +501,108 @@
   // 结束节点仍空（取消组字）才恢复锚保几何落点；已上
   // 屏文本自身即锚、不恢复。摘除只动锚字符本身、光标
   // 偏移不变；决策记 Diag 供真机日志判读。
-  let compAnchorNode = null;
+  // 摘锚覆盖面整替（2026-12-23 超长组字偶发盖字通读
+  // 定因）：旧口径只认折叠光标同文本节点正后方一字为
+  // ZWSP，以下形态全漏网、marked text 尾仍紧邻锚：
+  // ①光标在前一文本节点末尾、锚是独立后兄弟节点
+  // （caretAnchorAfterEl 建锚形）；②元素边界光标在锚
+  // 节点之前（源码态块 normalize 不干预）；③非折叠
+  // 选区组字替换、锚在选区终点之后；④双 ZWSP 锚只
+  // 摘一字。整替为下游相邻锚全摘：自组字落点（折叠
+  // 光标 / 选区终点）沿文档序向后，紧邻的 ZWSP 串
+  // （跨空文本节点）全摘，遇可见字/原子/BR 即止——
+  // 锚与 marked 之间隔可见内容时不属尾锚、不动。
+  let compAnchorRemoved = [];
   let compAnchorParent = null;
-  // node 形态锚节点的父/后兄弟：取消组字时 WebKit 会
-  // 把删空的锚节点一并摘出 DOM（标题骨架取消实证），
-  // 恢复须按原位重建，不能只认活节点。
-  let compAnchorHost = null;
-  let compAnchorNext = null;
   function detachCompAnchor() {
-    compAnchorNode = null;
+    compAnchorRemoved = [];
     compAnchorParent = null;
-    compAnchorHost = null;
-    compAnchorNext = null;
     const sel = window.getSelection();
-    if (!sel || !sel.rangeCount || !sel.isCollapsed || !sel.anchorNode) return;
-    const an = sel.anchorNode;
-    if (an.nodeType !== 3 || !root.contains(an)) return;
-    if (an.textContent[sel.anchorOffset] !== '\u200b') return;
-    const el = nodeBlockEl(an);
-    const off = sel.anchorOffset;
-    // deleteData 而非 data 整赋：整赋会把节点内选区复位
-    // 到 0（双引擎探针实证，文本尾锚组字落段首）。
-    an.deleteData(off, 1);
-    // br 占位只许真空段：锚节点是块的唯一直接子节点。
-    // 标题骨架形态块内只有一个 .md-heading-line 包裹
-    // span（内含 md-skel + 独立 ZWSP 锚节点），旧判据
-    // 只看块子节点数=1 把它误判空段：锚换 br 后选区
-    // 复位到包裹 span 起点（骨架之前），marked text 落
-    // 段首、首段上屏丢失（bc-ime-confirm 回归实证）。
-    // 嵌套形态摘后留空文本节点、光标原地不动，与原子
-    // 后锚同形，IME 附着该节点组字。
-    const brForm = an.data === '' && el && an.parentNode === el
+    if (!sel || !sel.rangeCount || !sel.anchorNode) return;
+    const range = sel.getRangeAt(0);
+    const caretNode = range.endContainer;
+    const caretOff = range.endOffset;
+    if (!root.contains(caretNode)) return;
+    const el = nodeBlockEl(caretNode);
+    if (!el) return;
+    // 下游相邻 ZWSP 串收集：游走块内文本/元素，跳过
+    // 落点之前的节点；落点后首个可见字或元素（原子/
+    // BR/骨架）即止，空文本节点穿透。
+    const walker = document.createTreeWalker(
+      el, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+    const pt = pointRange(caretNode, caretOff);
+    if (!pt) return;
+    let n;
+    const runs = [];
+    while ((n = walker.nextNode())) {
+      if (n !== caretNode) {
+        const nr = document.createRange();
+        nr.selectNodeContents(n);
+        // 整节点在落点之前/恰止于落点：非下游，跳过。
+        if (nr.compareBoundaryPoints(Range.END_TO_START, pt) <= 0) continue;
+        // 落点的祖先元素不是隔断面，穿透看其内下游。
+        if (n.nodeType === 1 && n.contains(caretNode)) continue;
+      }
+      if (n.nodeType === 1) {
+        if (n === caretNode) continue;
+        // 落点后首个元素即隔断（原子/BR/骨架/标记面）：
+        // 其后锚不与 marked 相邻，不摘。
+        break;
+      }
+      const from = n === caretNode ? caretOff : 0;
+      let i = from;
+      while (i < n.textContent.length && n.textContent[i] === '\u200b') i++;
+      if (i > from) runs.push({ node: n, at: from, count: i - from });
+      if (i < n.textContent.length) break;
+    }
+    if (!runs.length) return;
+    for (const run of runs) {
+      compAnchorRemoved.push({ node: run.node, at: run.at,
+        count: run.count, host: run.node.parentNode,
+        next: run.node.nextSibling });
+      // deleteData 而非 data 整赋：整赋会把节点内选区复
+      // 位到 0（双引擎探针实证，文本尾锚组字落段首）。
+      run.node.deleteData(run.at, run.count);
+    }
+    // br 占位只许真空段：锚节点是块的唯一直接子节点
+    // （光标在其内或其前元素边界同形，空块组字丢选区）。标题骨架形态块内只有一个
+    // .md-heading-line 包裹 span（内含 md-skel + 独立
+    // ZWSP 锚节点），旧判据只看块子节点数=1 把它误判
+    // 空段：锚换 br 后选区复位到包裹 span 起点（骨架
+    // 之前），marked text 落段首、首段上屏丢失
+    // （bc-ime-confirm 回归实证）。嵌套形态摘后留空文
+    // 本节点、光标原地不动，与原子后锚同形，IME 附着
+    // 该节点组字。
+    const only = runs.length === 1 ? runs[0].node : null;
+    const brForm = !!only && sel.isCollapsed
+      && only.data === '' && only.parentNode === el
       && el.childNodes.length === 1;
     if (brForm) {
-      // 空段唯一内容摘后只剩空文本节点：Chromium IME 在
-      // 其上/空块上组字丢选区（探针实证），换 br 占位让
-      // IME 附着（marked 落 br 前），结束恢复重建锚节点。
-      compAnchorParent = an.parentNode;
-      an.replaceWith(document.createElement('br'));
+      // 空段唯一内容摘后只剩空文本节点：Chromium IME
+      // 在其上/空块上组字丢选区（探针实证），换 br 占
+      // 位让 IME 附着（marked 落 br 前），结束恢复重
+      // 建锚节点。
+      compAnchorParent = only.parentNode;
+      compAnchorRemoved = [];
+      only.replaceWith(document.createElement('br'));
       const r = document.createRange();
       r.setStart(compAnchorParent, 0);
       r.collapse(true);
       sel.removeAllRanges();
       sel.addRange(r);
-    } else {
-      compAnchorNode = an;
-      compAnchorHost = an.parentNode;
-      compAnchorNext = an.nextSibling;
     }
-    mnNote('ime caret anchor detach bid=' + (el ? el.dataset.bid : '-')
-      + ' off=' + off + ' nodeLen=' + an.data.length
-      + ' form=' + (brForm ? 'br' : 'node'));
+    mnNote('ime caret anchor detach bid=' + el.dataset.bid
+      + ' off=' + caretOff
+      + ' runs=' + runs.length
+      + ' count=' + runs.reduce((a, r2) => a + r2.count, 0)
+      + ' form=' + (brForm ? 'br' : 'node')
+      + ' src=editor-selection');
   }
   function restoreCompAnchor(e) {
-    const an = compAnchorNode;
+    const removed = compAnchorRemoved;
     const parent = compAnchorParent;
-    const host = compAnchorHost;
-    const next = compAnchorNext;
-    compAnchorNode = null;
+    compAnchorRemoved = [];
     compAnchorParent = null;
-    compAnchorHost = null;
-    compAnchorNext = null;
     const sel = window.getSelection();
     if (parent && root.contains(parent)) {
       // br 占位恒摘（上屏后残留会入同步 HTML 成尾换行）。
@@ -579,47 +620,50 @@
         sel.removeAllRanges();
         sel.addRange(r);
       }
-      mnNote('ime caret anchor restore empty');
+      mnNote('ime caret anchor restore empty src=editor-selection');
       return;
     }
-    if (!an) return;
+    if (!removed.length) return;
     // 上屏/取消以 compositionend data 为准：非空 = 已上
     // 屏（落点文本自身即锚），不在空节点/原位再塞 ZWSP
-    // 分隔正文；空 = 取消，恢复锚保几何落点。
+    // 分隔正文；空 = 取消，逐串原位恢复锚保几何落点。
     if (e && e.data) {
       mnNote('ime caret anchor restore skip committed dataLen=' + e.data.length + ' src=editor-js-bridge');
       return;
     }
-    if (root.contains(an)) {
-      if (an.data !== '') {
-        mnNote('ime caret anchor restore skip committed len=' + an.data.length + ' src=editor-js-bridge');
-        return;
+    let caretBack = null;
+    for (const rec of removed) {
+      const zwsp = '\u200b'.repeat(rec.count);
+      if (root.contains(rec.node)) {
+        // 节点仍在：原位回填（取消后节点可含恢复的原文
+        // 本，偏移钳到节点长内）。光标在该节点恢复点之
+        // 后才回锚前（空节点取消形态光标恒在恢复点）。
+        const at = Math.min(rec.at, rec.node.data.length);
+        rec.node.insertData(at, zwsp);
+        if (sel && sel.anchorNode === rec.node && sel.anchorOffset >= at) {
+          caretBack = [rec.node, at];
+        }
+      } else if (rec.host && root.contains(rec.host)) {
+        // 锚节点已被引擎摘出（取消删空）：按摘除时记录
+        // 的父/后兄弟原位重建，光标在该父内才回锚前
+        // （失焦提交路径光标已去他处，不抢）。
+        const t = document.createTextNode(zwsp);
+        rec.host.insertBefore(t,
+          rec.next && rec.next.parentNode === rec.host ? rec.next : null);
+        if (sel && sel.anchorNode && rec.host.contains(sel.anchorNode)) {
+          caretBack = [t, 0];
+        }
       }
-      an.insertData(0, '\u200b');
-      if (sel && sel.anchorNode === an) {
-        const r = document.createRange();
-        r.setStart(an, 0);
-        r.collapse(true);
-        sel.removeAllRanges();
-        sel.addRange(r);
-      }
-      mnNote('ime caret anchor restore empty');
-      return;
     }
-    // 锚节点已被引擎摘出（取消删空）：按摘除时记录的
-    // 父/后兄弟原位重建 ZWSP 锚，光标在该父内才回锚前
-    // （失焦提交路径光标已去他处，不抢）。
-    if (!host || !root.contains(host)) return;
-    const t = document.createTextNode('\u200b');
-    host.insertBefore(t, next && next.parentNode === host ? next : null);
-    if (sel && sel.anchorNode && host.contains(sel.anchorNode)) {
+    if (caretBack && sel) {
       const r = document.createRange();
-      r.setStart(t, 0);
+      r.setStart(caretBack[0], caretBack[1]);
       r.collapse(true);
       sel.removeAllRanges();
       sel.addRange(r);
     }
-    mnNote('ime caret anchor restore empty detached');
+    mnNote('ime caret anchor restore empty runs=' + removed.length
+      + ' src=editor-selection');
   }
   // 端点排序（文档序 = docEntries 阅读序，左栏后右栏）：
   // 原生跨段选区（nativeSpan）的唯一排序点，不另立第二套。
@@ -699,6 +743,12 @@
   function syncDocSelPaint() {
     const body = root.querySelector('.editor-body');
     if (!body) return;
+    // 组字期恒撤涂装类（2026-12-23 通读判别）：全选后
+    // 直接组字时类残留到 selectionchange 才撤，marked
+    // text 非折叠选区被 ::selection 背景盖预览；组字
+    // 本体不需跨块绘制放开，结束拍 selectionchange 重
+    // 同步。compositionstart 钩同拍直调本函数清残留。
+    if (composing) { body.classList.remove('mn-doc-selected'); return; }
     const sel = window.getSelection();
     const on = !!sel && !!sel.rangeCount && !sel.isCollapsed
       && (rangeBeyondDoc('start') || rangeBeyondDoc('end') || !!nativeSpan());
@@ -940,9 +990,12 @@
       mnNote('sel native-span compose-collapse f=' + cspan.f.bid + '@' + cspan.f.off);
       placeNativeAt(cspan.f);
     }
-    // 锚摘除在规范化/收拢后：光标已回锚前，摘正后方
-    // ZWSP，marked text 落无尾锚节点（detachCompAnchor）。
+    // 锚摘除在规范化/收拢后：光标已回锚前，摘下游相
+    // 邻 ZWSP 串，marked text 落无尾锚形态
+    // （detachCompAnchor）；同拍撤跨块涂装类，marked
+    // 预览不被 ::selection 背景盖。
     detachCompAnchor();
+    syncDocSelPaint();
   });
   // 组字结束恢复空锚（取消组字保几何落点）；组字更新拍
   // 若光标后仍现 ZWSP（摘除漏网/IME 自带）记 Diag 决策
@@ -950,13 +1003,32 @@
   root.addEventListener('compositionend', (e) => restoreCompAnchor(e));
   root.addEventListener('compositionupdate', (e) => {
     const sel = window.getSelection();
-    if (!sel || !sel.anchorNode || sel.anchorNode.nodeType !== 3) return;
-    const an = sel.anchorNode;
-    if (an.textContent[sel.anchorOffset] === '\u200b'
-        || an.textContent[sel.focusOffset] === '\u200b') {
+    if (!sel || !sel.rangeCount) return;
+    // 下游相邻锚判读与 detachCompAnchor 同口径：选区终
+    // 点同节点正后方、或终点在节点末尾时下一文本节点
+    // 首字、或元素边界下一子节点首字为 ZWSP 均记行，
+    // 跨节点漏网在真机日志可判（旧口径只看锚节点同节
+    // 点两偏移，跨节点形态日志无痕）。
+    const range = sel.getRangeAt(0);
+    const en = range.endContainer;
+    const eo = range.endOffset;
+    let hit = false;
+    if (en.nodeType === 3) {
+      if (en.textContent[eo] === '\u200b') hit = true;
+      else if (eo >= en.textContent.length) {
+        let sib = en.nextSibling;
+        while (sib && sib.nodeType === 3 && sib.textContent === '') sib = sib.nextSibling;
+        hit = !!sib && sib.nodeType === 3 && sib.textContent[0] === '\u200b';
+      }
+    } else if (en.nodeType === 1) {
+      const child = en.childNodes[eo];
+      hit = !!child && child.nodeType === 3 && child.textContent[0] === '\u200b';
+    }
+    if (hit) {
       mnNote('ime caret zwsp-after-caret dataLen=' + (e.data ? e.data.length : 0)
         + ' aOff=' + sel.anchorOffset + ' fOff=' + sel.focusOffset
-        + ' nodeLen=' + an.textContent.length);
+        + ' endNode=' + en.nodeName
+        + ' src=editor-selection');
     }
   });
 
