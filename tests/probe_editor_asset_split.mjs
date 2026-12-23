@@ -1,12 +1,12 @@
 // 探针：编辑器资产分片（B 件，2026-12-23 冷启体积
-// 审计）——JS 桥 + editor/panels CSS 外置指纹资产、
+// 审计）——JS 桥 + editor CSS 外置（panels 内嵌首帧）指纹资产、
 // 不内嵌主 wasm，SW BIG idle 预缓存、开编辑器前
 // fetch 注入、同代锁定错代有界刷新。
 // 行为锁（负对照：旧内嵌形态必红）：
 // ① dist 恰一件 editor-asset.<gen>.js，文件名世代与
 //    资产内嵌世代逐字一致；
 // ② 主 wasm 不含桥/CSS 标记串（内嵌残留即红），资产
-//    含桥函数与 editor/panels 规则；
+//    含桥函数与 editor 规则；
 // ③ 资产在假 DOM 求值后 style#mn-editor-css 填入
 //    CSS 且 __mnEditorBridge 为函数（注入行为）；
 // ④ 错代负对照：篡改世代后 ready 判据不成立
@@ -33,11 +33,15 @@ ok(asset.startsWith(`window.__mnEditorAssetGen='${gen}';`),
 
 const wasmName = files.find((f) => /moment-web-[a-f0-9]{10}_bg\.wasm$/.test(f)) || '';
 const wasm = wasmName ? fs.readFileSync(path.join(distDir, wasmName)) : Buffer.alloc(0);
-// 桥标记（core.js 独有串）与 editor/panels CSS 独有类名
-for (const marker of ['__mnBridgeCleanup', 'mn-bridge-err', '.editor-root', '.backup-modal']) {
+// 桥标记（core.js 独有串）与 editor CSS 独有类名
+for (const marker of ['__mnBridgeCleanup', 'mn-bridge-err', '.editor-root']) {
   ok(!wasm.includes(marker), `主 wasm 不内嵌 ${marker}（分片出关键路径）`);
   ok(asset.includes(marker), `资产含 ${marker}`);
 }
+// panels 子页首帧关键样式内嵌主 wasm、资产不含（负对照：
+// 延后注入致设置页首入无样式跳变，真机实证回归锁）
+ok(wasm.includes('.backup-modal'), '主 wasm 内嵌 panels .backup-modal（子页首帧有样式）');
+ok(!asset.includes('.backup-modal'), '资产不含 panels 规则（不延后子页样式）');
 
 // 注入行为：假 DOM 求值资产
 const styleEl = { id: '', textContent: '' };
@@ -53,8 +57,8 @@ sandbox.window = sandbox;
 vm.createContext(sandbox);
 vm.runInContext(asset, sandbox);
 ok(styleEl.textContent.includes('.editor-root')
-  && styleEl.textContent.includes('.backup-modal'),
-  '资产求值填入 editor+panels CSS 到占位 style');
+  && !styleEl.textContent.includes('.backup-modal'),
+  '资产求值只填入 editor CSS 到占位 style');
 ok(typeof sandbox.__mnEditorBridge === 'function', '资产求值登记桥函数');
 ok(sandbox.__mnEditorAssetGen === gen, '求值后世代在位');
 

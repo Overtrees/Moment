@@ -20,7 +20,7 @@ cd "$WEB_DIR/../.."
 # splash.rs 删除、不再是生成产物）。
 cargo run --quiet -p moment-gen-index -- --check
 # 编辑器资产分片（B 件，2026-12-23）：JS 桥六文件按序
-# 拼接 + editor/panels CSS 外置为指纹资产
+# 拼接 + editor CSS 外置（panels 内嵌）为指纹资产
 # editor-asset.<hash>.js，不再内嵌主 wasm（原始约
 # 532KB 出关键路径）；hash = 资产内容（世代占位符
 # 形态）md5 前 10 位、同时是世代号，wasm 经
@@ -34,9 +34,7 @@ web = pathlib.Path(os.environ["WEB_DIR"])
 bridge = "".join(
     (web / f"src/editor/js/{n}.js").read_text(encoding="utf-8")
     for n in ("core", "selection", "md-session", "canvas", "apply", "drag"))
-css = "".join(
-    (web / f"styles/{n}.css").read_text(encoding="utf-8")
-    for n in ("editor", "panels"))
+css = (web / "styles/editor.css").read_text(encoding="utf-8")
 body = (
     "window.__mnEditorAssetGen='__GEN__';\n"
     "(function(){var s=document.getElementById('mn-editor-css');"

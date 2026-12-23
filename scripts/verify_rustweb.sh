@@ -95,8 +95,8 @@ for m in tokens base editor panels splash; do
 done
 ORDER="$(grep -o 'OUT_DIR"), "/[a-z]*\.css"' "$WEB/src/main.rs" \
   | sed 's/.*"\///; s/\.css.*//' | tr '\n' ' ')"
-if [ "$ORDER" = "tokens base splash " ]; then
-  ok "样式模块齐全且内嵌拼接顺序 tokens→base→splash（editor/panels 外置资产，§129）"
+if [ "$ORDER" = "tokens base splash panels " ]; then
+  ok "样式模块齐全且内嵌拼接顺序 tokens→base→splash→panels（editor 外置资产，§129）"
 else
   bad "main.rs 样式拼接顺序异常：[$ORDER]"
 fi
@@ -265,11 +265,12 @@ fi
 # 预算吸收编译器漂移；结构性下降候选（wasm-opt、editor.js minifier）
 # 启用时同笔下调。SQLITE 津贴 = storage-worker 产物面（Worker wasm+胶水）。
 DIST_BUDGET=5740044
-WASM_BUDGET=3988398
-# 2026-12-23 B 件编辑器资产分片实测主 wasm
-# 3,985,398 B（JS 桥+editor/panels CSS 外置指纹
-# 资产出关键路径，br11 wire 1,248,007→1,148,902），
-# 预算棘轮下调实测+3,000（旧 4,735,711）。
+WASM_BUDGET=4005682
+# 2026-12-23 panels 回内嵌（子页首帧关键样式，延后
+# 注入致设置页首入无样式跳变真机实证）实测主 wasm
+# 4,002,682 B，预算实测+3,000；wire 增量约 11KB。
+# 同日 B 件分片实测 3,985,398 B（JS 桥+editor CSS
+# 外置，br11 wire 1,248,007→1,148,902）。
 # 2026-12-12 e2e 双横幅/斜杠点按线实测 4,732,711 B
 #（看门狗进度锚定+SW 首装竞态判据+斜杠 pointerup 激活
 # 入链），预算实测+3,000。
@@ -8085,8 +8086,8 @@ print("✓ §128 预压缩：staging br11 自测+探针同形态供数+部署链
 PYEOF128
 [ $? -ne 0 ] && FAIL=1
 
-# --- 129) 编辑器资产分片锁（B 件：JS 桥+editor/
-# panels CSS 外置指纹资产、SW BIG idle 预缓存、开
+# --- 129) 编辑器资产分片锁（B 件：JS 桥+editor CSS
+# 外置指纹资产、panels 内嵌首帧、SW BIG idle 预缓存、开
 # 编辑器前 fetch 注入、同代锁定错代有界刷新、离线
 # 未预缓存失败提示；主 wasm 预算棘轮见 §8）---
 echo "§129 编辑器资产分片（fix_web_editor_asset_split）"
@@ -8094,9 +8095,10 @@ gate python3 - "$WEB" <<'PYEOF129'
 import pathlib, sys
 web = pathlib.Path(sys.argv[1]); fail = []
 main = (web / "src/main.rs").read_text(encoding="utf-8")
-for bad in ('"/editor.css"', '"/panels.css"'):
-    if bad in main:
-        fail.append(f"main.rs 仍内嵌 {bad}（应外置资产）")
+if '"/editor.css"' in main:
+    fail.append("main.rs 仍内嵌 editor.css（应外置资产）")
+if '"/panels.css"' not in main:
+    fail.append("main.rs 未内嵌 panels.css（子页首帧无样式跳变回归）")
 if 'id: "mn-editor-css"' not in main:
     fail.append("main.rs 缺 CSS 占位 style#mn-editor-css")
 if "editor_asset::ensure_loaded" not in main:

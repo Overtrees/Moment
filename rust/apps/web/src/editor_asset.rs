@@ -1,10 +1,11 @@
 //! 编辑器资产分片（B 件，2026-12-23 冷启体积审计）：
-//! JS 桥（约 350KB）与 editor/panels CSS（约 182KB）
+//! JS 桥（约 350KB）与 editor CSS（约 139KB）；panels
+//! CSS 为子页首帧关键样式、内嵌主 wasm 不延后
 //! 不再内嵌主 wasm，构建期外置为指纹资产
 //! editor-asset.<hash>.js（build.sh 生成，hash = 资产
 //! 内容 md5 前 10 位、同时是世代号），SW BIG idle 预
-//! 缓存；开编辑器前 fetch 注入（open_memo 门控），子页
-//! 首访同路触发。版本同代锁定：资产内嵌世代号与
+//! 缓存；开编辑器前 fetch 注入（open_memo 门控）。
+//! 版本同代锁定：资产内嵌世代号与
 //! wasm 编译期世代逐字核对，错代有界刷新一次
 //! （sessionStorage 旗标防刷新环），仍错/离线未预
 //! 缓存/超时走失败 toast、不开无桥编辑器。
