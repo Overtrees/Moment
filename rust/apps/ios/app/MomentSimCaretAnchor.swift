@@ -205,8 +205,12 @@ extension AuditMdRunner {
                 "children": [["text": ""]]])
             self.ed.blocks = [card,
                 self.para("ca-empty", "")]
-            self.ed.editingBlockId = "ca-empty"
-            self.ed.focusBlockId = "ca-empty"
+            // 真形态（223，222 真机证伪）：不预
+            // 置 focus/editing——222 景预置双字段
+            // 掩盖帧高冻结，真机 focus=nil、帧高
+            // 组字前已钳 14 且组字期不重测。
+            self.ed.editingBlockId = nil
+            self.ed.focusBlockId = nil
             self.ed.pendingCaretOffset = 0
         }
         stepWait(10, {
@@ -223,6 +227,11 @@ extension AuditMdRunner {
                 return
             }
             tv.becomeFirstResponder()
+            // 落焦后等 SwiftUI 重测一拍再量组字
+            // 前帧高（真机 tvH=14 持续至组字）。
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 0.3) {
+            let preH = tv.bounds.height
             // 超一行宽（21:07 补充形态：候选行
             // 卡在一行、实际已超行不折）：marked
             // 须折第二行、段高随行数增长。
@@ -256,9 +265,15 @@ extension AuditMdRunner {
                 // 真机形态）同谓词必拒。
                 let degen = CGRect(
                     x: 0, y: -1, width: 2, height: 1)
+                // 负对照二：222 形态帧高冻结 14
+                // 同谓词必拒（preH/tvH 认实测）。
+                let frozen = preH < fs * 2
+                    && tv.bounds.height < fs * 3
                 let pass = fits(cr) && !fits(degen)
+                    && preH >= fs * 2 && !frozen
                 self.log("caret-anchor compose-empty "
                     + "\(pass ? "PASS" : "FAIL") "
+                    + "preH=\(Int(preH.rounded())) "
                     + "tvH=\(Int(tv.bounds.height.rounded())) "
                     + "caretX=\(Int(cr.minX.rounded())) "
                     + "caretH=\(Int(cr.height.rounded())) "
@@ -267,6 +282,7 @@ extension AuditMdRunner {
                 tv.unmarkText()
                 self.snap("ca", "caret-anchor")
                 self.ceDump()
+            }
             }
         }
     }

@@ -445,7 +445,7 @@ Web 构建 → 静态门 → 归档 → 部署 → verify_live 核对的
 ## 六、红线与口径速查（指针）
 
 纪律真源分工（单源规范见 `docs/DOC-STANDARD.md` 7.9）：
-开发红线六条正文在 `CONTEXT.md`「开发红线（单一
+开发红线七条正文在 `CONTEXT.md`「开发红线（单一
 真源）」；开发纪律正文在 `DEVELOPMENT.md` 一/二/
 三章；设计定案在 `DESIGN.md`；平台判据在
 `PLATFORM.md`；架构定案在 `ARCHITECTURE.md`；流程

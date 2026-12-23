@@ -149,6 +149,46 @@ struct RunTextView: UIViewRepresentable {
             let h = RunStyle.emptyParagraphLineHeight
                 + tv.textContainerInset.top
                 + tv.textContainerInset.bottom
+            DiagLog.shared.logOnce(
+                "run-measure-clamp-\(memberBlocks.first?.id ?? "")",
+                .info,
+                "EDIT run measure branch=clamp "
+                + "seg=\(memberBlocks.first?.id ?? "-") "
+                + "modelEmpty=1 storage=0 focus=0 "
+                + "marked=\(tv.markedTextRange != nil ? 1 : 0) "
+                + "h=\(Int(h.rounded())) src=editor-run")
+            return CGSize(width: w, height: h)
+        }
+        // 持焦/编辑中空存储恒一行节奏高（223，
+        // 222 真机证伪）：钳制支已排除持焦，但
+        // 空存储 tv.sizeThatFits 仍回钳制样式
+        // 的 14pt（10+内距，日志 tvH=14 sel=0
+        // 持焦段），帧高矮于行高、组字 caret
+        // 退化行首小点。量测真值认会话：一行
+        // 节奏高+内距，首字/marked 落入零跳变。
+        if tv.textStorage.length == 0,
+           tv.isFirstResponder
+            || memberBlocks.contains(where: {
+                editor?.focusBlockId == $0.id
+                    || editor?.editingBlockId == $0.id
+            }),
+           let first = memberBlocks.first {
+            let font = (tv.typingAttributes[.font]
+                as? UIFont)
+                ?? Marks.baseFont(for: first)
+            let h = font.lineHeight
+                * Marks.rhythmMultiple(for: first)
+                + tv.textContainerInset.top
+                + tv.textContainerInset.bottom
+            DiagLog.shared.logOnce(
+                "run-measure-focused-\(first.id)",
+                .info,
+                "EDIT run measure branch=focused-empty "
+                + "seg=\(first.id) modelEmpty=\(first.text.isEmpty ? 1 : 0) "
+                + "storage=0 first=\(tv.isFirstResponder ? 1 : 0) "
+                + "focus=\(editor?.focusBlockId ?? "nil") "
+                + "edit=\(editor?.editingBlockId ?? "nil") "
+                + "h=\(Int(h.rounded())) src=editor-run")
             return CGSize(width: w, height: h)
         }
         let h = tv.sizeThatFits(CGSize(
@@ -239,6 +279,17 @@ struct RunTextView: UIViewRepresentable {
             // 焦空段钳制口径不变（标题留白根治）。
             let clampE = editor?.focusBlockId != b.id
                 && editor?.editingBlockId != b.id
+            if b.type == "paragraph", b.text.isEmpty {
+                DiagLog.shared.logOnce(
+                    "run-clamp-\(b.id)-\(clampE ? 1 : 0)",
+                    .info,
+                    "EDIT run clamp seg=\(b.id) "
+                    + "clampE=\(clampE ? 1 : 0) "
+                    + "focus=\(editor?.focusBlockId ?? "nil") "
+                    + "edit=\(editor?.editingBlockId ?? "nil") "
+                    + "storage=\(tv.textStorage.length) "
+                    + "src=editor-run")
+            }
             let style = RunStyle.paragraphStyle(
                 for: b, isFirst: i == 0, gap: gap,
                 clampEmpty: clampE,

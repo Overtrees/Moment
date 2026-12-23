@@ -149,6 +149,30 @@ extension RunCoordinator {
             guard let tv = self.tvRef else { return }
             self.composeFlushBypass = true
             self.handleLayout()
+            // 帧高失效单点（223，222 真机证伪）：
+            // 组字期无 @Published 变化、SwiftUI
+            // 不重问 sizeThatFits，帧高冻结组字
+            // 前量测（空段 14pt）；caret 退化使
+            // noteCaretRect 同值守卫亦不发布，
+            // 鸡蛋互锁永不重测。flush（IME 事务
+            // 外）量测内容高与帧高不符即 bump
+            // 代次触发行面重测，只在行数变化拍。
+            if tv.bounds.width > 0 {
+                let needed = tv.sizeThatFits(CGSize(
+                    width: tv.bounds.width,
+                    height: .greatestFiniteMagnitude)
+                ).height
+                if abs(needed - tv.bounds.height)
+                    > 0.5 {
+                    tv.invalidateIntrinsicContentSize()
+                    self.editor?.composeMeasureGen += 1
+                    DiagLog.shared.log(.info,
+                        "EDIT compose measure "
+                        + "frameH=\(Int(tv.bounds.height.rounded())) "
+                        + "needed=\(Int(needed.rounded())) "
+                        + "src=editor-run")
+                }
+            }
             self.noteCaretWinBottom(tv)
             self.composeFlushBypass = false
         }

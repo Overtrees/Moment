@@ -267,11 +267,15 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
         // 退化矩形同入判别（222）：容器矮于行
         // 高时系统矩形 h=1/x=0 级退化，旧门只
         // 认 lag 与高逾上限，退化面零日志账。
+        // 帧高矮于两行同入判别（223）：222 轮
+        // caret 高经钳高覆写仍在带内、x 退化
+        // 行首，旧门零行——判别认帧高真值。
         guard lag != 0 || cr.height > fs * 1.75 + 1
             || cr.height < fs
+            || bounds.height < fs * 2
         else { return }
         DiagLog.shared.logOnce(
-            "caret-compose-geo-\(lag)-\(Int(cr.height))",
+            "caret-compose-geo-\(lag)-\(Int(cr.height))-\(Int(bounds.height))",
             .info,
             "EDIT caret compose-geo "
             + "sel=\(selectedRange.location) "
@@ -279,6 +283,7 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
             + "lag=\(lag) caretX=\(Int(cr.minX)) "
             + "caretTop=\(Int(cr.minY)) "
             + "caretH=\(Int(cr.height)) "
+            + "tvH=\(Int(bounds.height.rounded())) "
             + "fs=\(Int(fs)) src=editor-caret")
     }
 
