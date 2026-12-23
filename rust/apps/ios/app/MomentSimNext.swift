@@ -590,7 +590,7 @@ extension ListView {
                         + (ed.atomEdit?.type ?? "nil")
                         + " faceW=\(Int(r.width))"
                         + " faceH=\(Int(r.height))")
-                    chk("tap-in", ed.atomEdit?.type == "heading", "type=\(ed.atomEdit?.type ?? "nil")")
+                    chk("tap-in", ed.atomEdit != nil && ed.atomEdit?.type == b.runs.compactMap { ($0["_atom"] as? [String: Any]).flatMap { BlockKind.canonicalAtomType($0) } }.first, "type=\(ed.atomEdit?.type ?? "nil")")
                     ed.atomEdit = nil
                     let gOut = SimTapGesture()
                     gOut.pt = CGPoint(

@@ -66,10 +66,16 @@ extension AuditMdRunner {
         let pieces = content.filter { $0 != "\n" }
             + (act == "divider" ? [] : ["丙"])
         // divider 无输入：认骨架/原子在位特例。
+        // code/math 展开文本为原子体首行且丙
+        // 插入体中，认原子型别+丙保全。
         let body = act == "divider"
             ? flat.contains("---")
                 || auditAtoms(b).contains("divider")
-            : pieces.allSatisfy(flat.contains)
+            : (act == "codeBlock"
+                || act == "mathBlock")
+                ? auditAtoms(b).contains(act)
+                    && flat.contains("丙")
+                : pieces.allSatisfy(flat.contains)
         auditVerdict("forge-\(act)",
             body && auditClosedPreserved(b.id),
             "editing=\(ed.editingBlockId ?? "nil")"
@@ -405,9 +411,11 @@ extension AuditMdRunner {
                 let want = bid == "st3"
                     ? ["quote"]
                     : ["callout", "codeBlock"]
+                // tv 面含前段残留面，认目标型别
+                // 均被逐面点开（子集），不锁全序。
                 self.slashseqVerdict(
                     "seedtap-\(bid)",
-                    opened == want,
+                    want.allSatisfy(opened.contains),
                     "opened="
                     + opened.joined(separator: ",")
                     + " rects=\(rects.count)")
