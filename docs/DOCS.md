@@ -48,6 +48,7 @@
 - [`docs/LESSONS.md`](./LESSONS.md)、[`docs/LESSONS-PRESENT.md`](./LESSONS-PRESENT.md)、[`docs/LESSONS-THEMES.md`](./LESSONS-THEMES.md)【双端 · 教训沉淀】
 - [`docs/DOC-STANDARD.md`](./DOC-STANDARD.md)【双端 · 文档结构规范】
 - [`docs/GLOSSARY.md`](./GLOSSARY.md)【双端 · 术语表】
+- [`CONTRIBUTING.md`](../CONTRIBUTING.md)、[`SECURITY.md`](../SECURITY.md)【双端 · 社区健康】
 - [`docs/DOCS.md`](./DOCS.md)【双端】
 
 ## 二、按主题查阅
