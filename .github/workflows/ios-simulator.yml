@@ -366,7 +366,7 @@ jobs:
           test -n "$UDID"
           # idb 工具链(brew+pip)与 boot/install 并行,不串行烧时
           IDB_PID=""
-          case "$AUDIT" in *kb-avoid*|*kb-card-blank*|*kb-slash-insert*|*atom-tap-real*|*mark-tap-real*|*wrap-tap-real*|*md-mark-preview*|*caret-feel*|*existing-block*|*sel-pingpong*|*enter-caret*|*bg-popup-kb*|*bg-color-hold*|*bg-pop-flush*|*search-hold-form*|*search-hold-portrait*|*search-rotate*|*selfverify-avatar*|*linex-b*|*linex-c1*|*home-grid-swipe*|*home-list-swipe*|*home-scroll-disc*|*subpage-diaglog-backtap*)
+          case "$AUDIT" in *kb-avoid*|*kb-card-blank*|*kb-slash-insert*|*atom-tap-real*|*mark-tap-real*|*wrap-tap-real*|*md-mark-preview*|*caret-feel*|*existing-block*|*sel-pingpong*|*enter-caret*|*next-caret*|*bg-popup-kb*|*bg-color-hold*|*bg-pop-flush*|*search-hold-form*|*search-hold-portrait*|*search-rotate*|*selfverify-avatar*|*linex-b*|*linex-c1*|*home-grid-swipe*|*home-list-swipe*|*home-scroll-disc*|*subpage-diaglog-backtap*)
             ( brew install facebook/fb/idb-companion 2>&1 | tail -3 || brew install facebook/fb/idb-companion 2>&1 | tail -3; python3 -m venv /tmp/idbvenv && /tmp/idbvenv/bin/pip install --quiet fb-idb 2>&1 | tail -3; ls /tmp/idbvenv/bin/idb ) &
             IDB_PID=$! ;;
           esac
@@ -1484,6 +1484,40 @@ jobs:
                 else
                   grep -a -q "ce measure" "audit-md-${scene}.txt" && echo "CARET-ALIGN MEASURED" || { echo "CARET-ALIGN INCONCLUSIVE"; return 1; }
                 fi
+                ;;
+              next-caret)
+                # 全块型真触摸：景逐块发布实测帧坐标
+                # （nextcaret target），workflow 逐点 idb
+                # HID 真 tap，景等 selRel 移位发布下一点；
+                # 断言 8 块 PASS+零 FAIL+diag native-hold
+                # >=8（tap2 已持焦认系统落点决策行）。
+                export PATH=/tmp/idbvenv/bin:$PATH
+                NC_FILE="$CONTAINER/Documents/audit-md-${scene}.txt"
+                NC_SEEN=0
+                for i in $(seq 1 150); do
+                  NC_N=$(grep -a -c "nextcaret target" "$NC_FILE" 2>/dev/null || echo 0)
+                  while [ "$NC_SEEN" -lt "$NC_N" ]; do
+                    NC_SEEN=$((NC_SEEN + 1))
+                    NC_LINE=$(grep -a "nextcaret target" "$NC_FILE" | sed -n "${NC_SEEN}p")
+                    TX=$(echo "$NC_LINE" | sed -E 's/.* x=([0-9]+).*/\1/')
+                    TY=$(echo "$NC_LINE" | sed -E 's/.* y=([0-9]+).*/\1/')
+                    echo "idb tap $TX $TY $NC_LINE"
+                    idb ui tap --udid "$UDID" "$TX" "$TY" || echo "idb tap FAILED next-caret"
+                    sleep 2
+                  done
+                  grep -a -q '^DONE' "$NC_FILE" 2>/dev/null && break
+                  sleep 2
+                done
+                bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
+                wait_done "$NC_FILE" "$(scene_budget "$scene")" || true
+                cp "$CONTAINER/Library/Application Support/diag/today.json" sim-diag.json 2>/dev/null || find "$CONTAINER" -name today.json -exec cp {} sim-diag.json \; 2>/dev/null || true
+                cp "$NC_FILE" "audit-md-${scene}.txt" 2>/dev/null || true
+                cat "audit-md-${scene}.txt" || true
+                NC_PASS=$(grep -a -c "nextcaret .* PASS" "audit-md-${scene}.txt" 2>/dev/null || echo 0)
+                NC_HOLD=$(grep -a -o "verdict=native-hold" sim-diag.json 2>/dev/null | wc -l | tr -d ' ')
+                echo "nextcaret pass=$NC_PASS native-hold=$NC_HOLD"
+                grep -a -o "EDIT gesture=tap[^\"]*" sim-diag.json 2>/dev/null | tail -20 || true
+                if grep -a -q "nextcaret ALL PASS" "audit-md-${scene}.txt" && [ "$NC_PASS" -ge 8 ] && ! grep -a -q "nextcaret .* FAIL" "audit-md-${scene}.txt" && [ "${NC_HOLD:-0}" -ge 8 ]; then echo "NEXT-CARET PASS"; else echo "NEXT-CARET FAIL"; return 1; fi
                 ;;
               caret-feel)
                 for i in $(seq 1 "$SIM_POLL_TRIES_DISPATCH"); do grep -q -a "caretfeel target" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done

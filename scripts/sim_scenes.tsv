@@ -89,7 +89,7 @@ matrix-duo	duo	0	600	rust/apps/ios/app/MomentDuoRail;rust/apps/ios/app/MomentHom
 matrix-iphone	iphone	0	600	rust/apps/ios/app/MomentDuoRail;rust/apps/ios/app/MomentHomeHeader;rust/apps/ios/app/MomentHomeGrid;rust/apps/ios/app/MomentHomeListRows;rust/apps/ios/app/MomentStatusBarRoot	-	done	NL
 matrix-ipad	ipad	0	600	rust/apps/ios/app/MomentDuoRail;rust/apps/ios/app/MomentHomeHeader;rust/apps/ios/app/MomentHomeGrid;rust/apps/ios/app/MomentHomeListRows;rust/apps/ios/app/MomentStatusBarRoot;rust/apps/ios/app/Assets	-	done	NL
 next-search-kb	iphone	0	600	rust/apps/ios/app/MomentHomeHeader;rust/apps/ios/app/MomentDuoRail;rust/apps/ios/app/MomentSimNext	-	done	NL
-next-caret	iphone	0	600	rust/apps/ios/app/MomentEditorCaretFollow;rust/apps/ios/app/MomentSimNext	-	done	L1
+next-caret	iphone	0	600	rust/apps/ios/app/MomentEditorCaretFollow;rust/apps/ios/app/MomentEditorTextView;rust/apps/ios/app/MomentSimNext	-	done	L1
 next-attach	iphone	0	600	rust/apps/ios/app/MomentEditor;rust/apps/ios/app/MomentSimNext	-	done	L2
 atom-all	iphone	0	600	rust/apps/ios/app/MomentEditorRun;rust/apps/ios/app/MomentSimNext;rust/apps/ios/app/MomentSimAuditMd	-	done	L1
 imgtext-sheet-kb	iphone	0	600	rust/apps/ios/app/MomentEditor;rust/apps/ios/app/MomentSimKbScenes	-	done	NL

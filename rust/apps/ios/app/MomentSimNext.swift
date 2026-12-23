@@ -118,94 +118,161 @@ extension ListView {
         }
     }
 
-    /// 景 B 光标全块型：逐块合成点按走
-    /// handleEditTap 真链（不冒充真触摸），
-    /// MD 预览型先 beginMdEdit 入编辑面再点
-    /// 按；记 kind/branch/sel 相对段偏移/
-    /// firstResponder。已聚焦二次点按验移位。
+    /// 景 B 光标全块型真触摸（2026-12-23 整替）：旧合成
+    /// perform handleEditTap: 自单识别器整替（45a33019）后
+    /// selector 不存在、景零驱动假覆盖。现逐块发布实测段帧
+    /// 窗坐标，workflow idb HID 真 tap tap1（0.55）/tap2
+    /// （0.2），景等 selRel 移位后发布下一点；断言 tap2 已
+    /// 持焦移位（sel2<sel1、fr=1、len=0），native-hold
+    /// 决策行由 workflow 认 diag。MD 型先 beginMdEdit。
     func openNextCaretScene() {
-        let texts = [
-            "普通文本段落光标落位对照行文字",
-            "## 标题块光标落位对照",
-            "- [ ] 待办项光标落位对照",
+        let texts = ["普通文本段落光标落位对照行文字",
+            "## 标题块光标落位对照", "- [ ] 待办项光标落位对照",
             "- 列表项光标落位对照文字",
             "```swift\nlet total = 320\n```",
-            "$$\nE = mc^2 + 320\n$$",
-            "> 引用块光标落位对照文字",
-            "> [!TIP] 提示块光标落位对照",
-        ]
-        let names = ["plain", "heading", "todo",
-                     "list", "code", "math",
-                     "quote", "callout"]
-        let (ed, blocks) = nextEditor(
-            "next-caret", texts)
+            "$$\nE = mc^2 + 320\n$$", "> 引用块光标落位对照文字",
+            "> [!TIP] 提示块光标落位对照"]
+        let names = ["plain", "heading", "todo", "list",
+                     "code", "math", "quote", "callout"]
+        let (ed, blocks) = nextEditor("next-caret", texts)
         var lines: [String] = []
-        func tap(_ idx: Int, frac: CGFloat,
-                 tag: String) {
+        var passCount = 0
+        func flush() {
+            let dir = FileManager.default.urls(
+                for: .documentDirectory, in: .userDomainMask)[0]
+            try? lines.joined(separator: "\n").write(
+                to: dir.appendingPathComponent("audit-md-next-caret.txt"),
+                atomically: true, encoding: .utf8)
+        }
+        func after(_ sec: Double, _ work: @escaping () -> Void) {
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + sec, execute: work)
+        }
+        // 实测帧通道：段帧缺失/落键盘区恒 nil，调用方有界
+        // 重试后显式 FAIL，不估坐标、不静默降级。
+        func target(_ idx: Int, frac: CGFloat)
+            -> (pt: CGPoint, selRel: Int, fr: Bool)? {
+            let b = blocks[idx]
+            guard let tv = ed.tvForBlock(b.id),
+                  let rc = tv.delegate as? RunCoordinator,
+                  let f = rc.segmentFrames[b.id],
+                  let seg = rc.runMap.segment(forBlockId: b.id)
+            else { return nil }
+            let win = tv.convert(
+                CGPoint(x: f.minX + f.width * frac,
+                        y: f.minY + f.height / 2), to: nil)
+            let winH = tv.window?.bounds.height ?? 852
+            let winW = tv.window?.bounds.width ?? 402
+            guard win.y > 50, win.y < winH - 340,
+                  win.x > 0, win.x < winW else { return nil }
+            return (win,
+                    tv.selectedRange.location - seg.range.location,
+                    tv.isFirstResponder)
+        }
+        func record(_ idx: Int, _ tag: String) -> Int {
             let b = blocks[idx]
             guard let tv = ed.tvForBlock(b.id) else {
-                lines.append("\(names[idx]) \(tag) "
-                    + "tv=nil kind="
-                    + ed.mdKind(for: b))
-                return
+                lines.append("\(names[idx]) \(tag) tv=nil kind="
+                    + ed.mdKind(for: b)); flush(); return -1
             }
-            var segY: CGFloat = 14
-            var segX: CGFloat = 0
-            var segW = tv.bounds.width
-            var segLoc = 0
-            if let rc = tv.delegate
-                as? RunCoordinator,
-               let f = rc.segmentFrames[b.id] {
-                segY = f.minY + f.height / 2
-                segX = f.minX
-                segW = f.width
+            var segLoc = 0, segW = tv.bounds.width
+            if let rc = tv.delegate as? RunCoordinator {
+                segLoc = rc.runMap.segment(forBlockId: b.id)?
+                    .range.location ?? 0
+                segW = rc.segmentFrames[b.id]?.width ?? segW
             }
-            if let rc = tv.delegate
-                as? RunCoordinator,
-               let s = rc.runMap.segment(
-                   forBlockId: b.id) {
-                segLoc = s.range.location
-            }
-            let g = SimTapGesture()
-            g.pt = CGPoint(x: segX + segW * frac,
-                           y: segY)
-            tv.perform(
-                Selector(("handleEditTap:")), with: g)
             let sel = tv.selectedRange
+            let rel = sel.location - segLoc
             lines.append("\(names[idx]) \(tag) kind="
-                + ed.mdKind(for: b)
-                + " branch=" + ed.mdBranch(for: b)
-                + " fr="
-                + "\(tv.isFirstResponder ? 1 : 0)"
-                + " selRel=\(sel.location - segLoc)"
-                + " selLen=\(sel.length)"
-                + " segW=\(Int(segW))")
+                + ed.mdKind(for: b) + " branch="
+                + ed.mdBranch(for: b) + " fr="
+                + "\(tv.isFirstResponder ? 1 : 0) selRel=\(rel)"
+                + " selLen=\(sel.length) segW=\(Int(segW))")
+            flush(); return rel
         }
-        func step(_ idx: Int) {
+        // 状态机 begin→pub1→wait1→pub2→wait2 逐块串行
+        // 握手，等待全有界、超时显式 FAIL。
+        func drive(_ idx: Int, _ phase: String,
+                   base: Int, sel1: Int, left: Int) {
             guard idx < blocks.count else {
-                nextWrite("next-caret", lines)
-                return
+                lines.append(passCount == blocks.count
+                    ? "nextcaret ALL PASS"
+                    : "nextcaret SOME FAIL pass=\(passCount)")
+                nextWrite("next-caret", lines); return
             }
             let b = blocks[idx]
-            let kind = ed.mdKind(for: b)
-            if kind != "plain" && kind != "rich" {
-                ed.beginMdEdit(b)
-            }
-            DispatchQueue.main.asyncAfter(
-                deadline: .now() + 0.9) {
-                tap(idx, frac: 0.55, tag: "tap1")
-                DispatchQueue.main.asyncAfter(
-                    deadline: .now() + 0.5) {
-                    tap(idx, frac: 0.2, tag: "tap2")
-                    DispatchQueue.main.asyncAfter(
-                        deadline: .now() + 0.5) {
-                        step(idx + 1)
-                    }
+            switch phase {
+            case "begin":
+                let kind = ed.mdKind(for: b)
+                if kind != "plain" && kind != "rich" {
+                    ed.beginMdEdit(b)
                 }
+                after(0.9) { drive(idx, "pub1", base: 0, sel1: -1, left: 20) }
+            case "pub1", "pub2":
+                let frac: CGFloat = phase == "pub1" ? 0.55 : 0.2
+                guard let t = target(idx, frac: frac) else {
+                    if left > 0 {
+                        after(0.5) { drive(idx, phase, base: base, sel1: sel1, left: left - 1) }
+                    } else {
+                        lines.append("nextcaret \(names[idx])"
+                            + " FAIL frame-missing phase=\(phase)")
+                        flush()
+                        drive(idx + 1, "begin", base: 0, sel1: -1, left: 0)
+                    }
+                    return
+                }
+                lines.append("nextcaret target \(names[idx]) "
+                    + (phase == "pub1" ? "tap1" : "tap2")
+                    + " x=\(Int(t.pt.x)) y=\(Int(t.pt.y))"
+                    + " selBefore=\(t.selRel)"
+                    + " frBefore=\(t.fr ? 1 : 0)")
+                flush()
+                after(0.5) {
+                    drive(idx, phase == "pub1" ? "wait1" : "wait2",
+                          base: t.selRel, sel1: sel1, left: 30)
+                }
+            case "wait1", "wait2":
+                let now = target(idx, frac: phase == "wait1"
+                    ? 0.55 : 0.2)?.selRel
+                if let now, now != base {
+                    // 落定窗：pendingTap 0.35s+系统落点同拍。
+                    after(0.8) {
+                        if phase == "wait1" {
+                            let s1 = record(idx, "tap1")
+                            drive(idx, "pub2", base: 0,
+                                  sel1: s1, left: 20)
+                        } else {
+                            let s2 = record(idx, "tap2")
+                            let tv = ed.tvForBlock(b.id)
+                            let ok = sel1 > 0 && s2 >= 0
+                                && s2 < sel1
+                                && tv?.isFirstResponder == true
+                                && tv?.selectedRange.length == 0
+                            if ok { passCount += 1 }
+                            lines.append("nextcaret \(names[idx]) "
+                                + (ok ? "PASS" : "FAIL")
+                                + " sel1=\(sel1) sel2=\(s2)")
+                            flush()
+                            drive(idx + 1, "begin", base: 0,
+                                  sel1: -1, left: 0)
+                        }
+                    }
+                } else if left > 0 {
+                    after(0.5) { drive(idx, phase, base: base,
+                                       sel1: sel1, left: left - 1) }
+                } else {
+                    lines.append("nextcaret \(names[idx])"
+                        + " FAIL tap-timeout phase=\(phase)"
+                        + " base=\(base)")
+                    flush()
+                    drive(idx + 1, "begin", base: 0,
+                          sel1: -1, left: 0)
+                }
+            default:
+                drive(idx + 1, "begin", base: 0, sel1: -1, left: 0)
             }
         }
-        DispatchQueue.main.asyncAfter(
-            deadline: .now() + 3) { step(0) }
+        after(3) { drive(0, "begin", base: 0, sel1: -1, left: 0) }
     }
 
     /// 景 C 搜索胶囊贴合：activateSearch 升真

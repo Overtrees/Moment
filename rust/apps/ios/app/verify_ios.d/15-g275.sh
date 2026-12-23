@@ -151,3 +151,32 @@ PYEOF
 )
 [ -z "$ord278" ] && ok "DT278 连击守卫在位、无显式菜单呈现" \
   || bad "DT278 连击守卫缺项：$ord278"
+
+echo "[279] next-caret 真触摸锁（旧合成 selector 零残留+idb 分支+native-hold 判据；负对照：恢复 perform 合成驱动或删 workflow 分支即红）"
+ord279=$(python3 - <<'PYEOF'
+def rd(p):
+    return open(p).read()
+sim = rd("MomentSimNext.swift")
+wf = rd("../../../../.github/workflows/ios-simulator.yml")
+reg = rd("../../../../scripts/sim_scenes.tsv")
+checks = {
+  # 45a33019 单识别器整替后 handleEditTap: selector
+  # 不存在，合成 perform 恒零驱动（假覆盖根因）。
+  "no_synthetic_selector": 'Selector(("handleEditTap:"))' not in sim,
+  "scene_publishes_target": "nextcaret target" in sim
+      and "nextcaret ALL PASS" in sim,
+  "workflow_idb_branch": "next-caret)" in wf
+      and "NEXT-CARET PASS" in wf
+      and "*next-caret*" in wf,
+  "native_hold_gate": "verdict=native-hold" in wf,
+  "registry_l1": any(
+      ln.startswith("next-caret\t")
+      and ln.rstrip().endswith("\tL1")
+      and "MomentEditorTextView" in ln
+      for ln in reg.split("\n")),
+}
+print(",".join(k for k, v in checks.items() if not v))
+PYEOF
+)
+[ -z "$ord279" ] && ok "NC279 next-caret 真 tap 链在位、合成 selector 零残留" \
+  || bad "NC279 next-caret 真 tap 链缺项：$ord279"

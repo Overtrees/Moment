@@ -603,6 +603,7 @@ REGISTRY-GAP 登记补映射。
 | Duo hinge/display 通道 | 基础设施（display port） | INCONCLUSIVE 分流已落地（matrix 景无结论登记） | line-ab | 2026-12-25 |
 | kb-slash-insert | 景驱动（kbTop=0 时点按） | 落定前置已由令牌窗覆盖，待复证 | line-ab | 2026-12-25 |
 | caret-jump-head | 景判读（drift 步同拍读在飞落焦意图，与投递完成退役竞速） | 已根治（改锁落点结果+有界等落定），观察期（账见 v1.3）；注册表 quarantine 已摘（-），景红按 L1 判；2026-12-22 核账仓内无同头连跑 3 绿证据、亦无复发登记，到期按纪律处置不提前销账 | line-ab | 2026-12-25 |
+| next-caret | 景驱动（合成 perform 旧 selector 零驱动假覆盖：45a33019 单识别器整替后 handleEditTap: 不存在，景 verdict 只认 DONE、无 sel 断言，L1 绿不证移位） | 已整替 idb HID 真 tap 握手（景发布实测帧坐标、tap1/tap2 selRel 移位断言、workflow 认 diag verdict=native-hold≥8，静态锁 NC279），待定向轮复证，同头连跑口径未满不记根治销账 | line-ab | 2026-12-26 |
 | linex-b | 景判读（1600 tick 循环全长超 wait_done 预算） | 末面完成即 flush 落 DONE、内联 verdict 认 DONE 分流、注册表预算 900s 已落码；注册表 quarantine 已摘（-），景红按 L1 判；余下连跑确认并入出包固定包（账见 v1.3），2026-12-22 核账仓内无连跑证据不提前销账 | line-ab | 2026-12-25 |
 | matrix orient（iphone/ipad 横屏段） | 基础设施（hinge orient 瞬态失败被吞，景在错误方向跑误红产品） | orient_retry（3 次重试+截图像素宽高回读）+失败登记 INCONCLUSIVE 跳过该方向门禁已落码，待 matrix 定向轮复证 | line-ab | 2026-12-25 |
 | matrix 子页过渡帧（settings/recycle 截图） | 景判读（景 ready 固定 settle 不等导航 push 与页头形态落定，慢 runner 截图读到过渡帧） | relaunch_subpage 等 SUBPAGE 决策行新行 align 认期望形态才截图扫描，未落定登记 INCONCLUSIVE 跳过该页门禁，已落码，待 matrix 定向轮复证 | line-ab | 2026-12-25 |
