@@ -7,17 +7,13 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Overtrees/Moment/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License"></a>
-  <img src="https://img.shields.io/badge/iOS-17%2B-black" alt="iOS 17+">
-  <a href="https://github.com/Overtrees/Moment/releases/tag/v1.4.9"><img src="https://img.shields.io/badge/release-1.4.9%20(216)-brightgreen" alt="Release 1.4.9 (216)"></a>
-  <a href="https://github.com/Overtrees/Moment/commits/main"><img src="https://img.shields.io/github/last-commit/Overtrees/Moment" alt="Last Commit"></a>
-</p>
-
-<p align="center">
-  <a href="https://github.com/Overtrees/Moment/releases/tag/v1.4.9">下载 iOS 1.4.9（216）</a> ·
-  <a href="https://canopies-moment.pages.dev">打开 Web 版</a> ·
-  <a href="./docs/user/guide.md">使用说明</a> ·
-  <a href="./README.en.md">English</a>
+  <a href="https://github.com/Overtrees/Moment/releases/tag/v1.4.9"><img src="https://img.shields.io/badge/iOS%20%E4%B8%8B%E8%BD%BD-1.4.9%20%28216%29-brightgreen?logo=apple&logoColor=white" alt="下载 iOS"></a>
+  <a href="https://canopies-moment.pages.dev"><img src="https://img.shields.io/badge/%E6%89%93%E5%BC%80-Web%20%E7%89%88-blue?logo=safari&logoColor=white" alt="打开 Web 版"></a>
+  <a href="./docs/user/guide.md"><img src="https://img.shields.io/badge/%E4%BD%BF%E7%94%A8-%E8%AF%B4%E6%98%8E-blue?logo=readthedocs&logoColor=white" alt="使用说明"></a>
+  <a href="./README.en.md"><img src="https://img.shields.io/badge/%E8%AF%AD%E8%A8%80-English-blue?logo=googletranslate&logoColor=white" alt="English"></a>
+  <a href="https://github.com/Overtrees/Moment/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?logo=opensourceinitiative&logoColor=white" alt="MIT License"></a>
+  <img src="https://img.shields.io/badge/iOS-17%2B-black?logo=apple&logoColor=white" alt="iOS 17+">
+  <a href="https://github.com/Overtrees/Moment/commits/main"><img src="https://img.shields.io/github/last-commit/Overtrees/Moment?logo=github&logoColor=white" alt="Last Commit"></a>
 </p>
 
 ## 此刻是什么
@@ -103,7 +99,7 @@
 
 ## 快速开始
 
-- **装 iOS**：[GitHub Releases](https://github.com/Overtrees/Moment/releases/tag/v1.4.9) 下载最新版 1.4.9（216）IPA，自行签名后安装（iOS 17 及以上）。
+- **装 iOS**：[GitHub Releases](https://github.com/Overtrees/Moment/releases/tag/v1.4.9) 下载最新版 IPA，自行签名后安装（iOS 17 及以上）。
 - **开 Web**：[canopies-moment.pages.dev](https://canopies-moment.pages.dev) 浏览器打开即写，可添加到主屏幕；两端数据彼此独立，跨端搬运走 ZIP 备份。
 - **上手**：[使用说明](./docs/user/guide.md)（怎么记、怎么找、怎么导出）、[数据安全](./docs/user/data-safety.md)（备份与迁移）、[故障自救](./docs/user/troubleshooting.md)。
 

@@ -1031,9 +1031,19 @@ if mv:
     for name, t in (("README.md", rm_zh), ("README.en.md", rm_en)):
         if mv.group(1) not in t or mv.group(2) not in t:
             d11_bad.append(f"{name} 未带现行版本 {mv.group(1)}/{mv.group(2)}")
-for name, t in (("README.md", rm_zh), ("README.en.md", rm_en)):
-    if "canopies-moment.pages.dev" not in t:
-        d11_bad.append(f"{name} 缺 Web 版入口")
+for name, t, guide, other in (("README.md", rm_zh, "docs/user/guide.md", "README.en.md"),
+                              ("README.en.md", rm_en, "docs/user/guide.en.md", "README.md")):
+    # 首屏统一图标徽章导航：七徽章带 logo、目标齐全
+    if t.count("img.shields.io") < 7 or t.count("logo=") < 7:
+        d11_bad.append(f"{name} 首屏徽章导航不齐（须七枚带 logo 徽章）")
+    for target in ("canopies-moment.pages.dev", guide, other, "blob/main/LICENSE", "commits/main"):
+        if target not in t:
+            d11_bad.append(f"{name} 徽章导航缺目标 {target}")
+    if mv:
+        # 版本号只在下载徽章出现一次（链接 tag 不计）
+        body = t.replace(f"releases/tag/v{mv.group(1)}", "")
+        if body.count(mv.group(1)) != 1:
+            d11_bad.append(f"{name} 版本号出现 {body.count(mv.group(1))} 次，须只在下载徽章一次")
 for stale in ("长按块可以拖动排序", "Long-press a block to drag"):
     for name, t in (("README.md", rm_zh), ("README.en.md", rm_en)):
         if stale in t:
