@@ -103,6 +103,10 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;
+  // 链路测速诊断页（netprobe.html）直通网络：带 np=1
+  // 的请求不走缓存优先，否则测的是本地盘不是链路。
+  // 产品请求从不带此参，关键路径零影响。
+  if (url.searchParams.get('np') === '1') return;
   // 指纹资产（build.sh 内容寻址命名 moment-web.<af>.js /
   // moment-web-<af>_bg.wasm）与 bindgen snippets（目录名自带
   // 内容哈希）：名字即内容、永不变旧，走缓存优先——命中零

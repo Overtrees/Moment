@@ -8133,6 +8133,34 @@ print("✓ §129 编辑器资产分片：外置指纹+BIG 预缓存+开编辑器
 PYEOF129
 [ $? -ne 0 ] && FAIL=1
 
+# --- 130) 链路测速诊断页锁（netprobe：真机三组对照
+# 单路/同源 8 路/跨源判别单流限速 vs 共享瓶颈 vs
+# 资产域；手动触发、不进 SW 预缓存、np=1 直通网络，
+# 不改产品关键路径）---
+echo "§130 链路测速诊断页（netprobe）"
+gate python3 - "$WEB" <<'PYEOF130'
+import pathlib, sys
+web = pathlib.Path(sys.argv[1]); fail = []
+page = (web / "netprobe.html").read_text(encoding="utf-8")
+for needle in ("__WASM_FILE__", "same-single", "same-multi",
+               "alt-single", "alt-multi", "per-flow-limit",
+               "shared-bottleneck", "src=netprobe", "noindex"):
+    if needle not in page:
+        fail.append("netprobe.html 缺 " + needle)
+build = (web / "build.sh").read_text(encoding="utf-8")
+if "netprobe.html" not in build or "__WASM_FILE__" not in build:
+    fail.append("build.sh 未注入指纹 wasm 名生成 dist/netprobe.html")
+sw = (web / "sw.js").read_text(encoding="utf-8")
+if "searchParams.get('np')" not in sw:
+    fail.append("sw.js 缺 np=1 测速直通（cacheFirst 会测本地盘）")
+if "netprobe" in sw.split("const BIG")[0].split("const CORE")[1]:
+    fail.append("sw CORE 含 netprobe（诊断页不应预缓存）")
+if fail:
+    print("§130 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §130 链路测速诊断页：三组对照+判读阈值+SW 直通+不预缓存")
+PYEOF130
+[ $? -ne 0 ] && FAIL=1
+
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"

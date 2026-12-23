@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<meta name="robots" content="noindex,nofollow"/>
+<title>此刻 · 链路测速诊断</title>
+<style>
+  body { margin: 0; padding: 20px 16px 40px; font-family: -apple-system, "PingFang SC", sans-serif; background: #f2f2f7; color: #1c1c1e; }
+  @media (prefers-color-scheme: dark) { body { background: #131315; color: #f2f2f7; } }
+  h1 { font-size: 20px; margin: 0 0 8px; }
+  p { font-size: 14px; line-height: 1.55; margin: 0 0 12px; }
+  label { display: block; font-size: 13px; font-weight: 700; margin: 14px 0 6px; }
+  input { width: 100%; box-sizing: border-box; padding: 12px; border-radius: 12px; border: 0.5px solid rgba(127,127,127,.4); font-size: 14px; background: transparent; color: inherit; }
+  button { width: 100%; padding: 14px; margin-top: 16px; border: none; border-radius: 14px; background: #007aff; color: #fff; font-size: 16px; font-weight: 700; }
+  button:disabled { opacity: .5; }
+  button.secondary { background: rgba(0,122,255,.12); color: #007aff; }
+  pre { margin-top: 16px; padding: 12px; border-radius: 12px; background: rgba(127,127,127,.12); font-family: ui-monospace, Menlo, monospace; font-size: 11px; line-height: 1.6; white-space: pre-wrap; word-break: break-all; min-height: 120px; }
+</style>
+</head>
+<body>
+<h1>链路测速诊断</h1>
+<p>判别冷启慢是单流限速、共享瓶颈还是源站链路问题。三组顺序测（互不争抢），每组窗口上限 20 秒、到限即停，不下完整包：①同源单路 ②同源 8 路并行 ③跨源单路 + 8 路（填备用资产域的同名 wasm 地址才测）。测完点「复制结果」把整段发回。</p>
+<label for="alt">备用资产域 wasm 地址（可选，如 EdgeOne 域名下的同名文件）</label>
+<input id="alt" type="url" inputmode="url" placeholder="https://…/moment-web-xxxx_bg.wasm"/>
+<button id="run">开始测速</button>
+<button id="copy" class="secondary" disabled>复制结果</button>
+<pre id="out">尚未测速。</pre>
+<script>
+// 链路杠杆判别探针（2026-12-23）：真机到 pages.dev 单路
+// 约 37KB/s、主 wasm wire 约 1.15MB 冷启约 31 秒，3 秒
+// 判据靠链路杠杆。三路候选的判别前提不同：预分片/多
+// 连接只在「单流限速」时有效，资产域（EdgeOne 等）只
+// 在「源站链路差」时有效，多源并行两者兼取但最复杂。
+// 本页以窗口限流测速区分三态，不改产品关键路径：
+// 手动触发、不进 SW 预缓存、fetch 带 np=1 令 SW 直通
+// 网络（否则 cacheFirst 命中缓存测的是本地盘）。
+// __WASM_FILE__ 由 build.sh 注入当期指纹 wasm 名。
+(function () {
+  var WASM = '__WASM_FILE__';
+  var WINDOW_MS = 20000, FLOWS = 8;
+  var out = document.getElementById('out');
+  var runBtn = document.getElementById('run');
+  var copyBtn = document.getElementById('copy');
+  var altInput = document.getElementById('alt');
+  var lines = [];
+  try {
+    var q = new URLSearchParams(location.search);
+    altInput.value = q.get('alt') || localStorage.getItem('mn_netprobe_alt') || '';
+    if (q.get('wasm')) WASM = q.get('wasm');
+  } catch (e) {}
+  function log(s) { lines.push(s); out.textContent = lines.join('\n'); }
+  function kbps(bytes, ms) { return ms > 0 ? Math.round(bytes / ms * 1000 / 1024) : 0; }
+  // 单流窗口测速：读到窗口上限即 abort，rate 按实际
+  // 已读字节/耗时；ttfb = fetch 发出到首字节。
+  function flow(url) {
+    var t0 = performance.now(), bytes = 0, ttfb = -1;
+    var ctrl = new AbortController();
+    var timer = setTimeout(function () { ctrl.abort(); }, WINDOW_MS);
+    return fetch(url, { cache: 'no-store', signal: ctrl.signal }).then(function (r) {
+      if (!r.ok) throw new Error('http ' + r.status);
+      var reader = r.body.getReader();
+      function step() {
+        return reader.read().then(function (res) {
+          if (res.done) return;
+          if (ttfb < 0) ttfb = performance.now() - t0;
+          bytes += res.value.length;
+          return step();
+        });
+      }
+      return step().then(function () { return { bytes: bytes, ttfb: ttfb, done: true }; });
+    }).catch(function (e) {
+      if (bytes > 0) return { bytes: bytes, ttfb: ttfb, done: false };
+      throw e;
+    }).then(function (r) {
+      clearTimeout(timer);
+      r.ms = performance.now() - t0;
+      return r;
+    });
+  }
+  function bust(url, i) {
+    return url + (url.indexOf('?') < 0 ? '?' : '&') + 'np=1&f=' + i + '&t=' + Date.now();
+  }
+  function group(name, base, flows) {
+    var t0 = performance.now(), jobs = [];
+    for (var i = 0; i < flows; i++) jobs.push(flow(bust(base, i)));
+    return Promise.all(jobs).then(function (rs) {
+      var bytes = 0, ttfb = -1, done = 0;
+      rs.forEach(function (r) {
+        bytes += r.bytes;
+        if (r.ttfb >= 0 && (ttfb < 0 || r.ttfb < ttfb)) ttfb = r.ttfb;
+        if (r.done) done++;
+      });
+      var ms = performance.now() - t0;
+      var rate = kbps(bytes, ms);
+      log('NETPROBE group=' + name + ' flows=' + flows + ' bytes=' + bytes +
+          ' ms=' + Math.round(ms) + ' kbps=' + rate +
+          ' ttfb_ms=' + Math.round(ttfb) + ' complete=' + done + '/' + flows +
+          ' src=netprobe');
+      return rate;
+    }).catch(function (e) {
+      log('NETPROBE group=' + name + ' flows=' + flows + ' error=' +
+          String(e && e.message || e) + ' src=netprobe');
+      return 0;
+    });
+  }
+  function rtt() {
+    // 小文件往返：链路 RTT/TTFB 基线，与吞吐分开判读。
+    var times = [], chain = Promise.resolve();
+    for (var i = 0; i < 5; i++) {
+      (function () {
+        chain = chain.then(function () {
+          var t0 = performance.now();
+          return fetch(bust('./manifest.json', 'rtt'), { cache: 'no-store' })
+            .then(function (r) { return r.text(); })
+            .then(function () { times.push(performance.now() - t0); })
+            .catch(function () {});
+        });
+      })();
+    }
+    return chain.then(function () {
+      times.sort(function (a, b) { return a - b; });
+      var med = times.length ? Math.round(times[Math.floor(times.length / 2)]) : -1;
+      log('NETPROBE group=rtt samples=' + times.length + ' median_ms=' + med + ' src=netprobe');
+    });
+  }
+  runBtn.addEventListener('click', function () {
+    runBtn.disabled = true; copyBtn.disabled = true; lines = [];
+    var alt = altInput.value.trim();
+    try { localStorage.setItem('mn_netprobe_alt', alt); } catch (e) {}
+    var same = './' + WASM;
+    log('NETPROBE start wasm=' + WASM + ' alt=' + (alt ? 'yes' : 'no') +
+        ' ua=' + navigator.userAgent + ' src=netprobe');
+    var single = 0, multi = 0, altSingle = 0, altMulti = 0;
+    rtt()
+      .then(function () { return group('same-single', same, 1); })
+      .then(function (r) { single = r; return group('same-multi', same, FLOWS); })
+      .then(function (r) {
+        multi = r;
+        if (!alt) return 0;
+        return group('alt-single', alt, 1);
+      })
+      .then(function (r) {
+        altSingle = r;
+        if (!alt) return 0;
+        return group('alt-multi', alt, FLOWS);
+      })
+      .then(function (r) {
+        altMulti = r;
+        // 判读阈值：8 路聚合 ≥ 单路 2 倍 = 单流限速
+        // （预分片/多连接有效）；聚合 ≈ 单路 = 共享
+        // 瓶颈（分片无效、只剩换链路）；跨源单路
+        // ≥ 同源 3 倍 = 资产域有效。
+        var verdict = 'shared-bottleneck';
+        if (single > 0 && multi >= single * 2) verdict = 'per-flow-limit';
+        if (single > 0 && altSingle >= single * 3) verdict += '+alt-domain-wins';
+        log('NETPROBE verdict=' + verdict + ' single_kbps=' + single +
+            ' multi_kbps=' + multi + ' alt_single_kbps=' + altSingle +
+            ' alt_multi_kbps=' + altMulti + ' src=netprobe');
+        runBtn.disabled = false; copyBtn.disabled = false;
+      });
+  });
+  copyBtn.addEventListener('click', function () {
+    var text = lines.join('\n');
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () {
+        copyBtn.textContent = '已复制';
+      });
+    } else {
+      var ta = document.createElement('textarea');
+      ta.value = text; document.body.appendChild(ta);
+      ta.select(); document.execCommand('copy'); ta.remove();
+      copyBtn.textContent = '已复制';
+    }
+  });
+})();
+</script>
+</body>
+</html>

@@ -119,6 +119,12 @@ mv dist/moment-web_bg.wasm "dist/moment-web-${AF}_bg.wasm"
 [ -f dist/moment-web_bg.wasm.d.ts ] && mv dist/moment-web_bg.wasm.d.ts "dist/moment-web-${AF}_bg.wasm.d.ts"
 sed -i "s/moment-web_bg\.wasm/moment-web-${AF}_bg.wasm/g" "dist/moment-web.$AF.js"
 sed -i "s|from './moment-web.js'|from './moment-web.$AF.js'|" dist/index.html
+# 链路测速诊断页（netprobe.html，2026-12-23 链路杠杆
+# 判别）：独立静态页、手动触发、不进 SW 预缓存、不在
+# 产品关键路径；注入当期指纹 wasm 名供真机三组对照
+# 测速（单路/同源 8 路/跨源），fetch 带 np=1 令 SW
+# 直通网络。
+sed "s/__WASM_FILE__/moment-web-${AF}_bg.wasm/" netprobe.html > dist/netprobe.html
 # 开屏并行化注入（fix_web_boot_perf，仅 dist 产物、源
 # index 不动）：head 内 modulepreload 指纹胶水 + 主
 # wasm 单 fetch 承诺（2026-12-23 无痕冷启慢根治）：
