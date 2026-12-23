@@ -505,7 +505,67 @@ extension ListView {
                     + "level=\(w.windowLevel.rawValue)")
                 dump(w, 0)
             }
-            lines.append("DONE")
+            // 行为判读（不认类名/几何硬编）：
+            // sheet 输入面=种子文可编辑
+            // UITextView 在普通窗内可见在位；
+            // 持焦=该面 firstResponder；键盘
+            // 窗=非普通级窗与屏相交且高>0。
+            func chk(_ n: String, _ ok: Bool,
+                     _ d: String) {
+                lines.append("imgtextcheck \(n) "
+                    + (ok ? "PASS" : "FAIL")
+                    + " " + d)
+            }
+            var inputs: [UITextView] = []
+            func hunt(_ v: UIView) {
+                if let tv = v as? UITextView,
+                   tv.isEditable {
+                    inputs.append(tv)
+                }
+                v.subviews.forEach(hunt)
+            }
+            for w in UIApplication.shared.windows
+            where w.windowLevel == .normal {
+                hunt(w)
+            }
+            let sheet = inputs.first {
+                $0.text == "点击输入文字"
+            } ?? inputs.first { $0.isFirstResponder }
+            if let tv = sheet, let win = tv.window {
+                let fr = tv.convert(tv.bounds, to: nil)
+                let visible = !tv.isHidden
+                    && tv.alpha > 0
+                    && fr.width > 0 && fr.height > 0
+                    && fr.intersects(win.bounds)
+                chk("sheet-input", visible,
+                    "seed=\(tv.text == "点击输入文字" ? 1 : 0)"
+                    + " w=\(Int(fr.width))"
+                    + " h=\(Int(fr.height))")
+                chk("keyboard-focus",
+                    tv.isFirstResponder,
+                    "fr=\(tv.isFirstResponder ? 1 : 0)")
+            } else {
+                chk("sheet-input", false,
+                    "inputs=\(inputs.count)")
+                chk("keyboard-focus", false,
+                    "inputs=\(inputs.count)")
+            }
+            let kbWin = UIApplication.shared.windows
+                .first {
+                    $0.windowLevel != .normal
+                        && !$0.isHidden
+                        && $0.bounds.height > 0
+                        && $0.frame.intersects(
+                            UIScreen.main.bounds)
+                }
+            chk("keyboard-window", kbWin != nil,
+                "level="
+                + "\(kbWin?.windowLevel.rawValue ?? -1)"
+                + " h=\(Int(kbWin?.bounds.height ?? 0))")
+            lines.append("DONE "
+                + SimCheckTally.suffix(
+                    lines: lines,
+                    prefix: "imgtextcheck"))
             let dir = FileManager.default.urls(
                 for: .documentDirectory,
                 in: .userDomainMask)[0]

@@ -12,6 +12,18 @@ import PDFKit
 #if MOMENT_SIM_SCREENSHOTS
 
 extension ListView {
+    /// DONE 带检查总数：数行首 ^PASS/^FAIL
+    /// （SimCheckTally.suffixHead 同义），失败
+    /// 分支 FAIL 行同入账，checks=passes+fails。
+    func bridgeDoneLine(_ scene: String,
+                        _ tail: String,
+                        _ lines: [String]) -> String {
+        "DONE \(scene) \(tail) "
+            + SimCheckTally.suffixHead(
+                lines: lines, passHead: "PASS",
+                failHead: "FAIL")
+    }
+
     // ── 桥测转模拟器景（线 Y，2026-12-18 用户
     // 裁定桥测四项转模拟器验）：进程内直调桥
     // 测面同一驱动核/探针（UITestDriver、
@@ -87,18 +99,19 @@ extension ListView {
         switch UITestDriver.shared.begin(
             scenario: scenario, library: library) {
         case .failure(let e):
-            svWrite(scene, [
-                "FAIL uitest begin \(e.code) "
-                + e.message,
-                "DONE \(scene) code=begin_failed"])
+            let lines = ["FAIL uitest begin "
+                + "\(e.code) " + e.message]
+            svWrite(scene, lines + [bridgeDoneLine(
+                scene, "code=begin_failed", lines)])
         case .success(let runId):
             pollBridgeUITest(scene: scene,
                             runId: runId, left: 240)
         }
         #else
-        svWrite(scene, [
-            "FAIL uitest bridge-tests-not-compiled",
-            "DONE \(scene) code=not_compiled"])
+        let lines = [
+            "FAIL uitest bridge-tests-not-compiled"]
+        svWrite(scene, lines + [bridgeDoneLine(
+            scene, "code=not_compiled", lines)])
         #endif
     }
 
@@ -107,16 +120,17 @@ extension ListView {
         scene: String, runId: String, left: Int) {
         guard let job = UITestDriver.shared
             .job(runId) else {
-            svWrite(scene, [
-                "FAIL uitest job-missing",
-                "DONE \(scene) code=job_missing"])
+            let lines = ["FAIL uitest job-missing"]
+            svWrite(scene, lines + [bridgeDoneLine(
+                scene, "code=job_missing", lines)])
             return
         }
         if job.status == "running" {
             guard left > 0 else {
-                svWrite(scene, [
-                    "FAIL uitest timeout",
-                    "DONE \(scene) code=timeout"])
+                let lines = ["FAIL uitest timeout"]
+                svWrite(scene, lines
+                    + [bridgeDoneLine(
+                        scene, "code=timeout", lines)])
                 return
             }
             DispatchQueue.main.asyncAfter(
@@ -161,9 +175,13 @@ extension ListView {
                         + "actual=\(act)"))
             }
         }
-        lines.append(
-            "DONE \(scene) code=\(job.code) "
-            + "status=\(job.status)")
+        if lines.isEmpty {
+            lines.append("FAIL uitest no-steps")
+        }
+        lines.append(bridgeDoneLine(
+            scene,
+            "code=\(job.code) status=\(job.status)",
+            lines))
         svWrite(scene, lines)
     }
     #endif
@@ -176,10 +194,10 @@ extension ListView {
             ["scenario": scenario],
             library: library) {
         case .failure(let e):
-            svWrite(scene, [
-                "FAIL scenario begin \(e.code) "
-                + e.message,
-                "DONE \(scene) code=begin_failed"])
+            let lines = ["FAIL scenario begin "
+                + "\(e.code) " + e.message]
+            svWrite(scene, lines + [bridgeDoneLine(
+                scene, "code=begin_failed", lines)])
         case .success(let payload):
             let runId = payload["runId"]
                 as? String ?? ""
@@ -188,9 +206,10 @@ extension ListView {
                                left: 240)
         }
         #else
-        svWrite(scene, [
-            "FAIL scenario bridge-tests-not-compiled",
-            "DONE \(scene) code=not_compiled"])
+        let lines = [
+            "FAIL scenario bridge-tests-not-compiled"]
+        svWrite(scene, lines + [bridgeDoneLine(
+            scene, "code=not_compiled", lines)])
         #endif
     }
 
@@ -199,16 +218,17 @@ extension ListView {
         scene: String, runId: String, left: Int) {
         guard let run = BridgeScenarioJournal
             .run(runId) else {
-            svWrite(scene, [
-                "FAIL scenario run-missing",
-                "DONE \(scene) code=run_missing"])
+            let lines = ["FAIL scenario run-missing"]
+            svWrite(scene, lines + [bridgeDoneLine(
+                scene, "code=run_missing", lines)])
             return
         }
         if run.status == "running" {
             guard left > 0 else {
-                svWrite(scene, [
-                    "FAIL scenario timeout",
-                    "DONE \(scene) code=timeout"])
+                let lines = ["FAIL scenario timeout"]
+                svWrite(scene, lines
+                    + [bridgeDoneLine(
+                        scene, "code=timeout", lines)])
                 return
             }
             DispatchQueue.main.asyncAfter(
@@ -245,10 +265,17 @@ extension ListView {
                         + "assert \(name)")
                 }
             }
+        } else {
+            lines.append(
+                "FAIL scenario steps-unparseable")
         }
-        lines.append(
-            "DONE \(scene) code=\(run.code) "
-            + "status=\(run.status)")
+        if lines.isEmpty {
+            lines.append("FAIL scenario no-steps")
+        }
+        lines.append(bridgeDoneLine(
+            scene,
+            "code=\(run.code) status=\(run.status)",
+            lines))
         svWrite(scene, lines)
     }
     #endif

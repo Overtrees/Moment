@@ -91,6 +91,38 @@ done_tally_ok() {
   fi
   echo "DONE-TALLY-OK file=$f passes=$passes fails=$fails checks=$checks"
 }
+# 假覆盖根治通用门（一刀口径）：verdict=done 景若无专属
+# 判读块，旧口径只认 DONE 在位即绿——零检查/全 FAIL 亦
+# 绿，覆盖账虚报。通用门只认 DONE tally 恒等：fails=0、
+# checks>0、passes=checks；tally 缺失/不恒等显式红
+# （DONE-TALLY-GATE-FAIL），不回落 DONE 在位放行。
+# 用法：done_tally_gate <file>
+done_tally_gate() {
+  local f=$1 line fails passes checks
+  line=$(grep -a -oE 'DONE .*fails=[0-9]+ passes=[0-9]+ checks=[0-9]+' "$f" 2>/dev/null | tail -1 || true)
+  if [ -z "$line" ]; then echo "DONE-TALLY-GATE-FAIL file=$f reason=tally-missing"; return 1; fi
+  fails=$(printf '%s' "$line" | sed -E 's/.*fails=([0-9]+) passes=[0-9]+ checks=[0-9]+.*/\1/')
+  passes=$(printf '%s' "$line" | sed -E 's/.*fails=[0-9]+ passes=([0-9]+) checks=[0-9]+.*/\1/')
+  checks=$(printf '%s' "$line" | sed -E 's/.*fails=[0-9]+ passes=[0-9]+ checks=([0-9]+).*/\1/')
+  if [ "$fails" != "0" ] || [ "$checks" -le 0 ] || [ "$passes" != "$checks" ]; then
+    echo "DONE-TALLY-GATE-FAIL file=$f done-fails=$fails done-passes=$passes done-checks=$checks"
+    return 1
+  fi
+  echo "DONE-TALLY-GATE-OK file=$f passes=$passes fails=$fails checks=$checks"
+}
+# tally 门名集单源（verify [280] 与注册表恒等锁）：无专属
+# 判读块、判读只认 DONE tally 的景。L1 十三景 + L2/NL
+# 八景；bridge 景旧 DONE code=ok 判读保留，tally 门兜底
+# 防零检查假绿（P>0 由 checks>0 与 passes=checks 保证，
+# 景侧 tally 计数谓词与 PASS 行同源）。
+SIM_TALLY_GATE_SCENES="atom-all audit-md-a audit-md-b audit-md-matrix audit-md-slashseq first-line-quote existing-mix bridge-uitest-md-dual-state bridge-uitest-md-dual-state-cycles bridge-uitest-hashtag-pill bridge-uitest-enter-split bridge-scenario-selection-crossline bridge-scenario-multiselect-export next-attach next-search-kb audit-md-mix imgtext-sheet-kb scheme-toggle-home scheme-toggle-settings scheme-toggle-subpage selfverify-editor-duoportrait"
+# L1 专属判读豁免名集：其余 L1 非 core 景逐项在 workflow
+# 有专属判读块（真触摸序列/像素/Diag 对账等强于 tally
+# 的判据，DONE 形态各异不认 tally 恒等）。L1 非 core
+# 全集 = tally 名集内 L1 十三 ∪ 本豁免集，两集不交，
+# verify [280] 恒等锁；新 L1 非 core 景未登记任一集时
+# workflow 通用门默认走 tally 判读、恒等锁先红促登记。
+SIM_TALLY_EXEMPT_L1="bg-color-hold bg-pop-flush kb-slash-insert enter-caret caret-anchor caret-jump-head formula-caret linex-a linex-b linex-c1 linex-c2 atom-tap-real mark-tap-real wrap-tap-real md-mark-preview existing-block sel-pingpong slash-head mix-head-bold empty-note select-all-doc undo-blocks bridge-export-probe next-caret"
 
 bounded() { local t=$1; shift; echo "+ bounded ${t}s $*"; perl -e 'alarm shift; exec @ARGV' "$t" "$@"; local rc=$?; echo "rc=$rc"; return $rc; }
 T0=${T0:-$(date +%s)}

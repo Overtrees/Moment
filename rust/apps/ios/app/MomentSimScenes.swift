@@ -691,7 +691,16 @@ extension ListView {
         var lines: [String] = []
         func flush(done: Bool = false) {
             var out = lines
-            if done { out.append("DONE") }
+            if done {
+                // DONE 带总数：认既有
+                // "scheme-toggle PASS/FAIL" 行首
+                // 形计数（sample/page 行不入账）。
+                out.append("DONE "
+                    + SimCheckTally.suffixHead(
+                        lines: lines,
+                        passHead: "scheme-toggle PASS",
+                        failHead: "scheme-toggle FAIL"))
+            }
             let dir = FileManager.default.urls(
                 for: .documentDirectory,
                 in: .userDomainMask)[0]

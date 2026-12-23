@@ -3,6 +3,8 @@
 # core=1 为核心精简景（定向口径：映射命中其 surfaces 才跑，不恒跑）；全量 L1 轮仅映射缺失/核心全触及时跑（线 CD）；matrix-* 仅形态面命中才跑。
 # done_budget_s：量测 DONE 等待预算，须 ≥ SIM_DISPATCH_BUDGET（120s，idb 派发停滞实证上界 113s）。
 # level 纪律（verify [268] 锁）：L1 景 verdict 须 done（行为断言）；新景入册须带 level 与必要性依据（R51 先评估）。
+# 截图景（verdict=screenshot）= 证据图，不计覆盖、level 恒 NL（verify [280] 锁）；覆盖账只认 verdict=done 且判读在位的景，workflow 对截图景登记 EVIDENCE-ONLY 行。
+# tally 门口径（假覆盖根治）：无专属判读块的 done 景入 sim_ci_lib SIM_TALLY_GATE_SCENES（L1 十三 + L2/NL 八景），判读认 DONE tally 恒等（fails=0/checks>0/passes=checks）；其余 L1 非 core 景入 SIM_TALLY_EXEMPT_L1（workflow 专属判读块逐项登记）；L1 非 core 全集 = tally 内 L1 十三 ∪ 豁免集，两集不交（verify [280] 恒等锁）。注册表行须有景 dispatch，无实现孤儿行删除不留假覆盖。
 # segment_budget_scenes: audit=40 core=16
 # 单步景数上限（线 C 可观测性，WORKFLOW §4.6）：scenes 两段并行 job 的注册表定义段景数上限——audit 段认全量回退轮 L1 审计集（level=L1 且 core=0 且非 matrix，现行 36），core 段认回退核心集（core=1 加 recycle 截图景，现行 11）；上限留小幅余量，超限静态门 [268] 腿六红，须先拆段或经裁定抬上限，不得静默涨步。定向 diff 集与 full_matrix 手动全集非注册表定义集，超限只在 summary 登记警告。
 home	iphone	1	120	rust/apps/ios/app/MomentHome;rust/apps/ios/app/MomentTokens;rust/apps/ios/app/MomentApp.swift;rust/apps/ios/app/MomentSplashHost;rust/apps/ios/app/MomentStatusBarRoot;scripts/launch_content_scan.py	-	done	L2
@@ -121,10 +123,9 @@ glass-subtitle-light	iphone	0	600	rust/apps/ios/app/MomentTokens;rust/apps/ios/a
 dino-dark-line12	iphone	0	600	rust/apps/ios/app/MomentHomeAvatar;rust/apps/ios/app/MomentTokens;rust/apps/ios/app/MomentSimCaretEnter;scripts/dark_scene_scan.py	-	screenshot	NL
 dino-light-line22	iphone	0	600	rust/apps/ios/app/MomentHomeAvatar;rust/apps/ios/app/MomentTokens;rust/apps/ios/app/MomentSimCaretEnter;scripts/dark_scene_scan.py	-	screenshot	NL
 dino-light-white4	iphone	0	600	rust/apps/ios/app/MomentHomeAvatar;rust/apps/ios/app/MomentTokens;rust/apps/ios/app/MomentSimCaretEnter;scripts/dark_scene_scan.py	-	screenshot	NL
-first-line-enter	iphone	0	600	rust/apps/ios/app/MomentDrag;rust/apps/ios/app/MomentEditorRun;rust/apps/ios/app/MomentSimAuditPlain	-	screenshot	L2
+first-line-enter	iphone	0	600	rust/apps/ios/app/MomentDrag;rust/apps/ios/app/MomentEditorRun;rust/apps/ios/app/MomentSimAuditPlain	-	screenshot	NL
 export-progress	iphone	0	240	rust/apps/ios/app/MomentSimScenes;rust/apps/ios/app/MomentDiag;rust/apps/web/lang	-	screenshot	NL
 export-progress-done	iphone	0	240	rust/apps/ios/app/MomentSimScenes;rust/apps/ios/app/MomentDiag;rust/apps/web/lang	-	screenshot	NL
-next-picker	iphone	0	600	rust/apps/ios/app/MomentEditor;rust/apps/ios/app/MomentSimNext	-	done	L2
 readme-music	iphone	0	240	rust/apps/ios/app/MomentSimScenes;rust/apps/ios/app/MomentLibrarySeed;rust/apps/ios/app/MomentCardBlockView	-	screenshot	NL
 readme-gestures	iphone	0	240	rust/apps/ios/app/MomentSimScenes;rust/apps/ios/app/MomentSettings;rust/apps/ios/app/MomentSettingsGestures	-	screenshot	NL
 readme-home	iphone	0	240	rust/apps/ios/app/MomentSimScenes;rust/apps/ios/app/MomentLibrarySeed	-	screenshot	NL
@@ -132,7 +133,6 @@ readme-home-dark	iphone	0	240	rust/apps/ios/app/MomentSimScenes;rust/apps/ios/ap
 readme-studio	iphone	0	240	rust/apps/ios/app/MomentSimScenes;rust/apps/ios/app/MomentLibrarySeed	-	screenshot	NL
 recycle-confirm	iphone	1	120	rust/apps/ios/app/MomentRecycleBin;rust/apps/ios/app/MomentSettingsBackup;scripts/recycle_actions_scan.py	-	done	L1
 recycle-select	iphone	1	120	rust/apps/ios/app/MomentRecycleBin;rust/apps/ios/app/MomentSettingsBackup;scripts/recycle_actions_scan.py	-	done	L1
-bridge-export-fail-probe	iphone	0	600	rust/apps/ios/app/MomentBridge;rust/apps/ios/app/MomentExportPdf	line-y:2026-12-25	done	L2
 bridge-scenario-multiselect-export	iphone	0	600	rust/apps/ios/app/MomentSimScenes;rust/apps/ios/app/MomentHomeMultiSelect;rust/apps/ios/app/MomentDiag;rust/apps/ios/app/MomentExportPanel;rust/apps/ios/app/MomentBridgeScenariosWrite;rust/apps/web/lang	-	done	L1
 scheme-toggle-home	iphone	0	240	rust/apps/ios/app/MomentTokens;rust/apps/ios/app/MomentSimScenes;rust/apps/ios/app/MomentHomeGrid	-	done	NL
 scheme-toggle-settings	iphone	0	240	rust/apps/ios/app/MomentTokens;rust/apps/ios/app/MomentSimScenes;rust/apps/ios/app/MomentSettings	-	done	NL

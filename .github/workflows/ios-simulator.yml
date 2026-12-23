@@ -2243,6 +2243,27 @@ jobs:
             fi
             cp "$CONTAINER"/Documents/slash-*.png . 2>/dev/null || true
             ls slash-*.png 2>/dev/null | wc -l || true
+            # 假覆盖根治通用门（一刀口径，名集单源
+            # sim_ci_lib）：verdict=done 且（景在 tally
+            # 名集，或 level=L1 且 core!=1 且不在专属
+            # 判读豁免名集）→ DONE tally 恒等门兜底
+            # （fails=0/checks>0/passes=checks，缺失
+            # 或不恒等显式红）；bridge 块旧 DONE
+            # code=ok 判读保留，tally 门防零检查假绿
+            # （P>0 由 checks>0 保证）。截图景只登记
+            # EVIDENCE-ONLY 证据图行，不计覆盖。
+            if [ "$(scene_verdict_kind "$scene")" = "screenshot" ]; then
+              echo "EVIDENCE-ONLY scene=$scene verdict=screenshot（证据图，不计覆盖）"
+            elif [ "$(scene_verdict_kind "$scene")" = "done" ]; then
+              TALLY_GATE=0
+              case " $SIM_TALLY_GATE_SCENES " in *" $scene "*) TALLY_GATE=1 ;; esac
+              if [ "$TALLY_GATE" = "0" ] && [ "$(scene_level "$scene")" = "L1" ] && [ "$(scene_core "$scene")" != "1" ]; then
+                case " $SIM_TALLY_EXEMPT_L1 " in *" $scene "*) ;; *) TALLY_GATE=1 ;; esac
+              fi
+              if [ "$TALLY_GATE" = "1" ]; then
+                done_tally_gate "$AUDIT_TXT" || { echo "DONE-TALLY-GATE scene=$scene FAIL"; return 1; }
+              fi
+            fi
             [ "${BRIDGE_FAIL:-0}" = "1" ] && return 1
             return 0
           }

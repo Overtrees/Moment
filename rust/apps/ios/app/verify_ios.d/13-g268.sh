@@ -517,3 +517,108 @@ PYEOF
 )
 [ -z "$OBS268" ] && ok "[268] 腿六 段景数不超注册表预算 + 分段/summary/段产物接线在位（负对照双跑）" \
   || bad "[268] 腿六 段预算或可观测性接线漂移：$OBS268"
+
+# [280] 假覆盖根治门锁（一刀口径）：verdict=done 景判读
+# 不再认 DONE 在位即绿——tally 名集景与未登记豁免的
+# L1 非 core 景走 done_tally_gate 恒等门（fails=0、
+# checks>0、passes=checks），豁免集逐项须有 workflow
+# 专属判读块；截图景为证据图不计覆盖、level 恒 NL。
+# 锁行为与集合恒等，不锁景名清单文本：名集与注册表
+# 差集、两集相交、豁免无判读块、截图非 NL、workflow
+# 未消费通用门任一即红。静态文本锁棘轮：verify_ios.d
+# 内 need 函数调用计数只减不增（基线为本段落码时实测
+# 登记，本段零新增此类调用；新增锁须锁行为/恒等，
+# 禁纯字面注记式锁，存量真删后基线只许下调）。
+echo "[280] 假覆盖根治门锁（tally 恒等门行为负对照 + 名集/注册表恒等 + 截图证据图 NL + 静态锁棘轮）"
+BEH276=$(mktemp -d)
+libabs276="$(cd "$(dirname "$LIB266")" && pwd)/$(basename "$LIB266")"
+beh276out=$(cd "$BEH276" && bash -c '
+source "$1"
+printf "PASS a\nDONE fails=0 passes=3 checks=3\n" > ok.txt
+printf "DONE fails=1 passes=2 checks=3\n" > fails.txt
+printf "DONE fails=0 passes=0 checks=0\n" > zero.txt
+printf "DONE code=ok\n" > notally.txt
+printf "DONE fails=0 passes=2 checks=3\n" > mismatch.txt
+for f in ok fails zero notally mismatch; do done_tally_gate "$f.txt" > "$f.out" 2>&1; echo "$f=$?"; done
+grep -q DONE-TALLY-GATE-OK ok.out && echo okmark=1 || echo okmark=0
+for f in fails zero notally mismatch; do grep -q DONE-TALLY-GATE-FAIL "$f.out" && echo "${f}mark=1" || echo "${f}mark=0"; done
+' _ "$libabs276" 2>/dev/null | tr '\n' ' ')
+exp276="ok=0 fails=1 zero=1 notally=1 mismatch=1 okmark=1 failsmark=1 zeromark=1 notallymark=1 mismatchmark=1 "
+[ "$beh276out" = "$exp276" ] && ok "[280] done_tally_gate 负对照五例全对（全过绿/fails>0 红/checks=0 红/无 tally 红/不恒等红，红行带 DONE-TALLY-GATE-FAIL）" \
+  || bad "[280] done_tally_gate 行为漂移：得 $beh276out 期望 $exp276"
+rm -rf "$BEH276"
+TALLY276=$(python3 - "$WF266" "$LIB266" "$REG266" <<'PYEOF'
+import glob, re, sys
+wf = open(sys.argv[1], encoding="utf-8").read()
+lib = open(sys.argv[2], encoding="utf-8").read()
+reg = {}
+for ln in open(sys.argv[3], encoding="utf-8"):
+    if ln.startswith("#") or not ln.strip():
+        continue
+    f = ln.rstrip("\n").split("\t")
+    reg[f[0]] = f
+bad = []
+def names(var):
+    m = re.search(r'^%s="([^"]*)"' % var, lib, re.M)
+    return m.group(1).split() if m else None
+tally = names("SIM_TALLY_GATE_SCENES")
+exempt = names("SIM_TALLY_EXEMPT_L1")
+if tally is None or exempt is None:
+    bad.append("lib 名集定义缺失")
+    tally, exempt = tally or [], exempt or []
+if len(tally) != len(set(tally)) or len(exempt) != len(set(exempt)):
+    bad.append("名集内重名")
+tally_set, exempt_set = set(tally), set(exempt)
+for s in sorted(tally_set):
+    if s not in reg:
+        bad.append("tally 景 %s 未入注册表" % s)
+    elif reg[s][6].strip() != "done":
+        bad.append("tally 景 %s verdict 非 done" % s)
+l1_noncore = {s for s, f in reg.items()
+              if len(f) > 7 and f[7].strip() == "L1"
+              and f[2].strip() != "1"}
+tally_l1 = {s for s in tally_set if s in l1_noncore}
+if tally_set & exempt_set:
+    bad.append("tally 与豁免集相交 %s" % sorted(tally_set & exempt_set))
+if not exempt_set <= l1_noncore:
+    bad.append("豁免集含非 L1 非 core 景 %s"
+               % sorted(exempt_set - l1_noncore))
+if tally_l1 | exempt_set != l1_noncore:
+    bad.append("L1 非 core 全集恒等破：未登记 %s 多登记 %s"
+               % (sorted(l1_noncore - tally_l1 - exempt_set),
+                  sorted((tally_l1 | exempt_set) - l1_noncore)))
+for s in sorted(exempt_set):
+    pat = (r'if \[ "\$scene" = "%s" \]|^\s*%s[)|]'
+           r'|[|]%s[)|]' % (re.escape(s), re.escape(s),
+                             re.escape(s)))
+    if wf.count(s) < 2 or not re.search(pat, wf, re.M):
+        bad.append("豁免景 %s workflow 专属判读块缺失" % s)
+shots = [s for s, f in reg.items() if f[6].strip() == "screenshot"]
+for s in shots:
+    if len(reg[s]) < 8 or reg[s][7].strip() != "NL":
+        bad.append("截图景 %s level 非 NL" % s)
+for tok in ('done_tally_gate "$AUDIT_TXT"', "EVIDENCE-ONLY",
+            "SIM_TALLY_GATE_SCENES", "SIM_TALLY_EXEMPT_L1"):
+    if tok not in wf:
+        bad.append("workflow 通用门接线缺失 %s" % tok)
+needle = "need" + "("
+need_count = sum(
+    open(f, encoding="utf-8", errors="ignore").read().count(needle)
+    for f in sorted(glob.glob("verify_ios.d/*.sh")))
+need_base = 997
+if need_count > need_base:
+    bad.append("静态文本锁计数 %d 超基线 %d（只减不增）"
+               % (need_count, need_base))
+if bad:
+    print("BAD " + "；".join(bad[:6]))
+else:
+    print("OK tally=%d tallyL1=%d exempt=%d l1noncore=%d "
+          "screenshot=%d needcount=%d/%d"
+          % (len(tally_set), len(tally_l1), len(exempt_set),
+             len(l1_noncore), len(shots), need_count, need_base))
+PYEOF
+)
+case "$TALLY276" in
+  OK*) ok "[280] 名集/注册表恒等 + 豁免判读块逐项在位 + 截图全 NL + 静态锁棘轮未超基线（$TALLY276）" ;;
+  *) bad "[280] 假覆盖门恒等漂移：$TALLY276" ;;
+esac

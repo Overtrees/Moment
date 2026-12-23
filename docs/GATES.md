@@ -166,6 +166,24 @@ L1 景 + 核心段 + matrix）仅在映射缺失（diff 不可判、
 以映射账（surfaces 命中记录）为据，映射缺口以
 REGISTRY-GAP 登记补映射。
 
+假覆盖根治（一刀口径）：verdict=done 景判读不认
+DONE 在位即绿。无专属判读块的景入 tally 名集
+（`scripts/sim_ci_lib.sh` SIM_TALLY_GATE_SCENES，
+L1 十三景 + L2/NL 八景），workflow 通用门认 DONE
+tally 恒等（fails=0、checks>0、passes=checks，
+缺失/不恒等显式红 DONE-TALLY-GATE-FAIL）；其余
+L1 非 core 景入 SIM_TALLY_EXEMPT_L1，逐项以
+workflow 专属判读块（真触摸序列/像素/Diag 对账）
+判读。L1 非 core 全集 = tally 内 L1 十三 ∪ 豁免
+集、两集不交，verify [280] 恒等锁；新 L1 非 core
+景未登记任一集时通用门默认走 tally 判读。bridge
+景旧 DONE code=ok 判读保留，tally 门兜底防零检查
+假绿。截图景（verdict=screenshot）为证据图：
+workflow 登记 EVIDENCE-ONLY 行、level 恒 NL，
+不计覆盖、不记绿；覆盖账只认 verdict=done 且
+判读在位的景。注册表行须有景 dispatch，无实现
+孤儿行删除，不留名义覆盖。
+
 | 景 | 机制类 | 根治状态 | 归属 | 期限 |
 |---|---|---|---|---|
 | kb-corner2-weather / -search-dark / -weather-dark | 景量测（量测文件缺失 cat 判红） | INCONCLUSIVE 分流已落地；量测文件生成链待景侧复核。线 B（2026-12-22）：kbTop 硬编 546 处置——景发布 keyboardLayoutGuide 实测 kbTop 入 audit（kb-corner2 kbTop= 行），kb_pixel_scan 认 audit 实测优先于 argv、账面 kbTopSrc 标源，workflow 六处 546 降无实测回落（yaml 归 C 线，字面删除待 C 线协调；home-search-hit/selftest 无景发布仍认 argv 回落） | line-ab | 2026-12-25 |

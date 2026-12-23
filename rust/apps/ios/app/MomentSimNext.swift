@@ -6,12 +6,20 @@ import UniformTypeIdentifiers
 
 #if MOMENT_SIM_SCREENSHOTS
 extension ListView {
+    // DONE 带检查总数：传 checkPrefix 的景
+    // 按 "<prefix> <name> PASS/FAIL" 谓词计
+    // 数（SimCheckTally 同义）；不传只旧形。
     private func nextWrite(_ scene: String,
-                           _ lines: [String]) {
+                           _ lines: [String],
+                           checkPrefix: String? = nil) {
         let dir = FileManager.default.urls(
             for: .documentDirectory,
             in: .userDomainMask)[0]
-        try? (lines + ["DONE"]).joined(
+        let done = checkPrefix.map {
+            "DONE " + SimCheckTally.suffix(
+                lines: lines, prefix: $0)
+        } ?? "DONE"
+        try? (lines + [done]).joined(
             separator: "\n").write(
             to: dir.appendingPathComponent(
                 "audit-md-\(scene).txt"),
@@ -50,6 +58,7 @@ extension ListView {
             "## SIM next-attach 附件导入",
             "下方应出现导入块与视频占位面。"])
         var lines: [String] = []
+        func chk(_ n: String, _ ok: Bool, _ d: String) { lines.append("attachcheck \(n) \(ok ? "PASS" : "FAIL") \(d)") }
         let tmp = FileManager.default
             .temporaryDirectory
         func make(_ name: String, _ bytes: Int)
@@ -80,6 +89,9 @@ extension ListView {
                         + "types="
                         + ed.blocks.map { $0.type }
                             .joined(separator: ","))
+                    // 判读：pending 归零+逐文件入块
+                    // （块增量=文件数，不锁型别序）。
+                    chk("imported", ed.pendingImports.isEmpty && ed.blocks.count - blocksBefore == urls.count, "pending=\(ed.pendingImports.count) delta=\(ed.blocks.count - blocksBefore) files=\(urls.count)")
                     cancelPhase()
                     return
                 }
@@ -92,6 +104,7 @@ extension ListView {
                 let big = make("sim-cancel.bin",
                                4_000_000)
                 ed.startAttachImport(urls: [big])
+                let cancelStarted = ed.pendingImports.first != nil
                 if let job = ed.pendingImports.first {
                     ed.cancelAttachImport(job)
                 }
@@ -102,6 +115,10 @@ extension ListView {
                         + "\(ed.pendingImports.count) "
                         + "blocksDeltaAfter="
                         + "\(ed.blocks.count - delta)")
+                    // 判读：取消真启动+pending 归零
+                    // +取消无块增（占位合成 job 在
+                    // 判读后追加，不入账）。
+                    chk("cancel", cancelStarted && ed.pendingImports.isEmpty && ed.blocks.count == delta, "started=\(cancelStarted ? 1 : 0) pending=\(ed.pendingImports.count) delta=\(ed.blocks.count - delta)")
                     // 合成占位面截图（进度/取消钮/
                     // 文件名体积判读）。
                     let job = AttachImportJob(
@@ -111,7 +128,7 @@ extension ListView {
                     ed.pendingImports.append(job)
                     lines.append("placeholder "
                         + "syntheticProgress=0.42")
-                    nextWrite("next-attach", lines)
+                    nextWrite("next-attach", lines, checkPrefix: "attachcheck")
                 }
             }
             poll(40)
@@ -335,11 +352,13 @@ extension ListView {
                     break
                 }
             }
+            func chk(_ n: String, _ ok: Bool, _ d: String) { lines.append("searchkbcheck \(n) \(ok ? "PASS" : "FAIL") \(d)") }
             if let f = field {
                 let fr = f.convert(f.bounds, to: nil)
                 let capsuleH = duo.searchKbCapsuleH
                 let capsuleBottom = fr.maxY
                     + (capsuleH - fr.height) / 2
+                let gap = kbTop - capsuleBottom
                 lines.append("field x=\(Int(fr.minX)) "
                     + "y=\(Int(fr.minY)) "
                     + "w=\(Int(fr.width)) "
@@ -348,9 +367,19 @@ extension ListView {
                     + "capsuleBottom="
                     + "\(Int(capsuleBottom)) "
                     + "gapToKb="
-                    + "\(Int(kbTop - capsuleBottom))")
+                    + "\(Int(gap))")
+                // 判读：field 在窗内+持焦+胶囊底
+                // 贴键盘顶上方（gap 相对判据：
+                // 0≤gap<一胶囊高，不抄令牌数值；
+                // kbTop 未报 -1 时 gap 必红）。
+                chk("field", fr.width > 0 && fr.height > 0 && fr.minX >= 0 && fr.maxX <= duo.winSize.width, "w=\(Int(fr.width)) h=\(Int(fr.height))")
+                chk("focus", f.isFirstResponder, "fr=\(f.isFirstResponder ? 1 : 0)")
+                chk("gap", kbTop > 0 && gap >= 0 && gap < capsuleH, "gap=\(Int(gap)) capsuleH=\(Int(capsuleH)) kbTop=\(Int(kbTop))")
             } else {
                 lines.append("field=nil")
+                chk("field", false, "field=nil")
+                chk("focus", false, "field=nil")
+                chk("gap", false, "field=nil kbTop=\(Int(kbTop))")
             }
             // 竖栏钮帧（右上两钮：不贴顶判读）。
             var btns: [String] = []
@@ -375,7 +404,7 @@ extension ListView {
                 .filter { $0.windowLevel == .normal }
                 .forEach(hunt)
             lines += btns
-            nextWrite("next-search-kb", lines)
+            nextWrite("next-search-kb", lines, checkPrefix: "searchkbcheck")
         }
     }
     /// 全型原子矩阵景（2026-12-12 除表格外全
@@ -445,12 +474,14 @@ extension ListView {
         DispatchQueue.main.asyncAfter(
             deadline: .now() + 3) {
             var lines: [String] = []
+            func chk(_ n: String, _ ok: Bool, _ d: String = "") { lines.append("atomcheck \(n) \(ok ? "PASS" : "FAIL")\(d.isEmpty ? "" : " " + d)") }
             // mdKind 含原子恒 none（逐型）。
             let kinds = blocks.prefix(acts.count).map {
                 ed.mdKind(for: $0)
             }
             lines.append("mdKindAllNone="
                 + "\(kinds.allSatisfy { $0 == "none" } ? 1 : 0)")
+            chk("md-kind-all-none", kinds.allSatisfy { $0 == "none" }, "kinds=\(kinds.joined(separator: ","))")
             // 斜杠分流：段内有他文 heading1 走原子。
             if let b = ed.blocks.first(
                 where: { $0.id == "sim-atom-slash" }) {
@@ -468,7 +499,8 @@ extension ListView {
                 }
                 lines.append("slashAtom=\(hasAtom ? 1 : 0)"
                     + " text=\(b.expandedText)")
-            }
+                chk("slash-atom", hasAtom, "text=\(b.expandedText)")
+            } else { chk("slash-atom", false, "missing=1") }
             // table 段中拆段保文本。
             if let b = ed.blocks.first(
                 where: { $0.id == "sim-atom-table" }) {
@@ -490,7 +522,11 @@ extension ListView {
                     + "\(ed.blocks.count - before)"
                     + " tail=" + texts.joined(
                         separator: " | "))
-            }
+                // 判读：拆段增块+表前/表后文保全
+                // （delta 相对 >0，不锁拆段形数）。
+                let tail = texts.joined(separator: " | ")
+                chk("table-split", ed.blocks.count > before && tail.contains("表前文") && tail.contains("表后文"), "delta=\(ed.blocks.count - before)")
+            } else { chk("table-split", false, "missing=1") }
             // 子编辑：todo 勾选+改文提交。
             if let b = ed.blocks.first(
                 where: { $0.id == "sim-atom-b-6" }),
@@ -509,7 +545,8 @@ extension ListView {
                     + " body="
                     + (after.map(BlockState.atomBodyText)
                        ?? "nil"))
-            }
+                chk("todo-edit", after.map(BlockState.atomChecked) == true && after.map(BlockState.atomBodyText) == "待办已改", "body=\(after.map(BlockState.atomBodyText) ?? "nil")")
+            } else { chk("todo-edit", false, "missing=1") }
             // 点按合成：面内命中开子编辑、面外空
             // 白 miss 不进（真实触摸归真机）。
             if let b = ed.blocks.first(
@@ -553,6 +590,7 @@ extension ListView {
                         + (ed.atomEdit?.type ?? "nil")
                         + " faceW=\(Int(r.width))"
                         + " faceH=\(Int(r.height))")
+                    chk("tap-in", ed.atomEdit?.type == "heading", "type=\(ed.atomEdit?.type ?? "nil")")
                     ed.atomEdit = nil
                     let gOut = SimTapGesture()
                     gOut.pt = CGPoint(
@@ -562,11 +600,14 @@ extension ListView {
                         with: gOut)
                     lines.append("tapOut edit="
                         + "\(ed.atomEdit != nil ? 1 : 0)")
+                    chk("tap-out", ed.atomEdit == nil, "edit=\(ed.atomEdit != nil ? 1 : 0)")
                 } else {
                     lines.append("tap faceRect=nil")
+                    chk("tap-in", false, "faceRect=nil"); chk("tap-out", false, "faceRect=nil")
                 }
             } else {
                 lines.append("tap tv=nil")
+                chk("tap-in", false, "tv=nil"); chk("tap-out", false, "tv=nil")
             }
             // 回车拆段：原子后回车出空行段、原
             // 子与前后文保全（空行完成面）。
@@ -585,7 +626,8 @@ extension ListView {
                 lines.append("enterSplitDelta="
                     + "\(ed.blocks.count - before)"
                     + " expanded=" + b.expandedText)
-            }
+                chk("enter-split", ed.blocks.count - before == 1 && b.expandedText.contains("引用文") && b.expandedText.contains("后文"), "delta=\(ed.blocks.count - before)")
+            } else { chk("enter-split", false, "missing=1") }
             // 整选矩阵（Web 生产域实测同查）：
             // 打字/组字首字/粘贴进子编辑不销毁、
             // 退格整删净、取消恢复原文。
@@ -606,6 +648,7 @@ extension ListView {
                     + (ed.atomEdit?.draft ?? "nil")
                     + " atomKept="
                     + "\(b.runs.contains { $0["_atom"] != nil } ? 1 : 0)")
+                chk("sel-type", hitType && ed.atomEdit?.draft == "新" && b.runs.contains { $0["_atom"] != nil }, "draft=\(ed.atomEdit?.draft ?? "nil")")
                 ed.atomEdit = nil
                 let hitComp = ed
                     .interceptAtomSelectionEdit(
@@ -614,6 +657,7 @@ extension ListView {
                 lines.append("selCompose hit="
                     + "\(hitComp ? 1 : 0) draft="
                     + (ed.atomEdit?.draft ?? "nil"))
+                chk("sel-compose", hitComp && ed.atomEdit?.draft == "ni", "draft=\(ed.atomEdit?.draft ?? "nil")")
                 ed.atomEdit = nil
                 let hitPaste = ed
                     .interceptAtomSelectionEdit(
@@ -623,6 +667,7 @@ extension ListView {
                     + "\(hitPaste ? 1 : 0) draft="
                     + (ed.atomEdit?.draft ?? "nil")
                     + " bodyKept=" + b.expandedText)
+                chk("sel-paste", hitPaste && ed.atomEdit?.draft == "粘贴文" && b.expandedText.contains("提示文"), "draft=\(ed.atomEdit?.draft ?? "nil")")
                 ed.atomEdit = nil
                 // 退格：不拦、整删后前后文净。
                 let hitDel = ed
@@ -635,11 +680,13 @@ extension ListView {
                     + b.expandedText
                     + " placeholder="
                     + "\(b.text.contains(BlockState.atomPlaceholder) ? 1 : 0)")
-            }
+                chk("sel-backspace", !hitDel && b.expandedText.contains("前callout") && b.expandedText.contains("后文") && !b.text.contains(BlockState.atomPlaceholder), "text=\(b.expandedText)")
+            } else { chk("sel-type", false, "missing=1"); chk("sel-compose", false, "missing=1"); chk("sel-paste", false, "missing=1"); chk("sel-backspace", false, "missing=1") }
             // 第二次斜杠插入：零长 token+尾随 /
             // （浏览形）与 token 形各一，/ 恒被吞。
             if let b = ed.blocks.first(
                 where: { $0.id == "sim-atom-slash" }) {
+                let atoms0 = b.runs.filter { $0["_atom"] != nil }.count
                 ed.insertRun(
                     b, at: b.text.count,
                     run: ["text": " /"])
@@ -656,6 +703,7 @@ extension ListView {
                     + "\(atoms1) trailingSlash="
                     + "\(b.expandedText.contains("/") ? 1 : 0)"
                     + " text=" + b.expandedText)
+                chk("slash2-browse", atoms1 == atoms0 + 1 && !b.expandedText.contains("/"), "atoms=\(atoms0)->\(atoms1)")
                 ed.insertRun(
                     b, at: b.text.count,
                     run: ["text": " /quote"])
@@ -672,8 +720,9 @@ extension ListView {
                     + "\(atoms2) trailingSlash="
                     + "\(b.expandedText.contains("/") ? 1 : 0)"
                     + " text=" + b.expandedText)
-            }
-            nextWrite("atom-all", lines)
+                chk("slash2-token", atoms2 == atoms1 + 1 && !b.expandedText.contains("/"), "atoms=\(atoms1)->\(atoms2)")
+            } else { chk("slash2-browse", false, "missing=1"); chk("slash2-token", false, "missing=1") }
+            nextWrite("atom-all", lines, checkPrefix: "atomcheck")
         }
     }
 }
@@ -921,78 +970,4 @@ extension AuditMdRunner {
 
 }
 
-extension AuditMdRunner {
-    /// 首行引用真序列（2026-12-13 真机）：空段
-    /// /选引用落骨架→骨架内打字→/开菜单（不
-    /// 卡死、步骤续行即证）→选标题同行混排，
-    /// 断言双原子并存且骨架前缀零残留。
-    func planFirstLineQuote() {
-        // 全块型骨架升格矩阵（用户扩围：块开头
-        // 都混不了）：逐型空段 / 落骨架→骨架内
-        // 打字→/ 开菜单→异型同行，断言双原子。
-        let hosts: [(String, String)] = [
-            ("quote", "quote"), ("callout", "callout"),
-            ("heading1", "heading"),
-            ("heading2", "heading"),
-            ("heading3", "heading"), ("todo", "todo"),
-            ("bulletList", "bulleted-list"),
-            ("numberList", "numbered-list"),
-            ("codeBlock", "codeBlock"),
-            ("divider", "divider"),
-        ]
-        for (act, hostType) in hosts {
-            let second = hostType == "heading"
-                ? "quote" : "heading1"
-            let secondType = hostType == "heading"
-                ? "quote" : "heading"
-            step(0.9) { self.reset() }
-            step(1.2) {
-                let b = self.target()
-                _ = self.ed.tvForBlock(b.id)?
-                    .becomeFirstResponder()
-                self.type("/", into: b)
-                self.ed.applySlash(act)
-                self.slashSeqLog(
-                    "firstline \(act) skeleton")
-            }
-            step(0.9) {
-                let b = self.target()
-                if act == "divider" {
-                    self.ed.beginMdEdit(b)
-                }
-                self.type("甲", into: b)
-                self.slashSeqLog(
-                    "firstline \(act) typed")
-            }
-            step(0.9) {
-                let b = self.target()
-                self.type("/", into: b)
-                self.log("firstline \(act) menu open="
-                    + (self.ed.slashBlockId ?? "nil"))
-            }
-            step(0.9) {
-                self.ed.applySlash(second)
-                self.slashSeqLog(
-                    "firstline \(act) promoted")
-            }
-            step(0.9) {
-                let b = self.target()
-                self.type("乙", into: b)
-                let atoms = b.runs.compactMap {
-                    ($0["_atom"] as? [String: Any])
-                        .flatMap { BlockKind
-                            .canonicalAtomType($0) }
-                }
-                let pass = atoms
-                    == [hostType, secondType]
-                self.log("firstline \(act) "
-                    + (pass ? "PASS" : "FAIL")
-                    + " atoms="
-                    + atoms.joined(separator: ",")
-                    + " text=[\(b.text)]")
-                self.snap("firstline-\(act)", "final")
-            }
-        }
-    }
-}
 #endif

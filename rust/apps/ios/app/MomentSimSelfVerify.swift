@@ -753,10 +753,14 @@ extension ListView {
                     "FAIL duoportrait-dockcenter"
                     + " anchor=nil")
             }
+            // pass/fail 谓词对称：同认
+            // duoportrait 检查族行首，FAIL 行
+            // 恒入 fails、无关 FAIL 不串账。
             lines.append(svDone(
                 "selfverify-editor-duoportrait",
                 lines,
-                passHead: "PASS duoportrait"))
+                passHead: "PASS duoportrait",
+                failHead: "FAIL duoportrait"))
             svWrite(
                 "selfverify-editor-duoportrait",
                 lines)

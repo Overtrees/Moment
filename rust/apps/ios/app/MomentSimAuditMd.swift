@@ -125,11 +125,20 @@ final class AuditMdRunner {
 
     /// 景→检查行前缀，逐项与 workflow 对应
     /// 景 P 的 grep 谓词 "<prefix> .* PASS"
-    /// 同源（18 景 19 处下限，linex-c1 两处
-    /// 同谓词）。增删景检查前缀须同步此表
-    /// 与 workflow 谓词。
+    /// 同源。增删景检查前缀须同步此表与
+    /// workflow 谓词。audit 四景共 auditcheck
+    /// （逐项末步行为判读）、slashseq 独立
+    /// slashseqcheck、firstline/existingmix
+    /// 沿既有 PASS/FAIL 行入账。
     var checkPrefix: String? {
         switch scene {
+        case "audit-md-a", "audit-md-b",
+             "audit-md-matrix", "audit-md-mix":
+            return "auditcheck"
+        case "audit-md-slashseq":
+            return "slashseqcheck"
+        case "first-line-quote": return "firstline"
+        case "existing-mix": return "existingmix"
         case "atom-input-overflow":
             return "atom-overflow"
         case "caret-anchor": return "caret-anchor"
@@ -547,6 +556,7 @@ final class AuditMdRunner {
         }
         step(0.8) {
             self.measure("\(act) final", self.target())
+            self.auditForgeVerdict(act, content: content)
         }
     }
 
@@ -604,6 +614,7 @@ final class AuditMdRunner {
         }
         step(0.8) {
             self.measure("\(act) final", self.target())
+            self.auditInlineVerdict(act)
         }
     }
 
@@ -646,6 +657,7 @@ final class AuditMdRunner {
         step(0.8) {
             self.measure("\(act) render", self.target())
             self.snap(act, "render")
+            self.auditCardVerdict(act)
         }
     }
 
@@ -726,6 +738,7 @@ final class AuditMdRunner {
                 }
             }
             self.snap("mix", "page")
+            self.auditMixPageVerdict()
             self.ed.pressingId = nil
             self.ed.draggingId = nil
         }
@@ -781,9 +794,11 @@ final class AuditMdRunner {
             }
             step(0.8) {
                 guard let b = self.ed.blocks.first(
-                    where: { $0.id == id }) else { return }
+                    where: { $0.id == id }) else {
+                    self.auditMixChainVerdict(id); return }
                 self.measure("mixchain \(id) render", b)
                 self.snap("mix-\(id)", "render")
+                self.auditMixChainVerdict(id)
             }
         }
         // 行内原子同行混排：普通文本中段 / 插入
@@ -834,6 +849,7 @@ final class AuditMdRunner {
                 self.measure("atommix \(act) reedit", b)
                 self.snap("atommix-\(act)", "reedit")
                 self.ed.commitMdEdit(b)
+                self.auditAtomMixVerdict(act)
             }
         }
     }
@@ -899,6 +915,7 @@ final class AuditMdRunner {
                 self.measure("matrix text-x-\(act) reedit", b)
                 self.snap("matrix-\(act)", "reedit")
                 self.ed.commitMdEdit(b)
+                self.auditMatrixVerdict(act)
             }
         }
         // 块×块：先插 first 于中段，再于段首二次
@@ -931,6 +948,7 @@ final class AuditMdRunner {
                 }
                 self.measure("matrix \(first)-x-\(second) render", b)
                 self.snap("matrix-\(first)-x-\(second)", "render")
+                self.auditMatrixPairVerdict(first, second)
             }
         }
     }

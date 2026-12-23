@@ -117,7 +117,7 @@ extension SimScene {
             return 25
         case "measure-plain-tap":
             return 7
-        case "next-attach", "next-picker":
+        case "next-attach":
             return 12
         case "next-caret":
             return 22
