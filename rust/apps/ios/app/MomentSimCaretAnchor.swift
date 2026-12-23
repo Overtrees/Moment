@@ -97,8 +97,7 @@ extension AuditMdRunner {
                 + "fs=\(Int(m1Fs.rounded())) "
                 + "ratio=\(self.fmt(ratio1)) "
                 + "lineH=\(Int((m1?.line.height ?? -1).rounded())) "
-                + "glyphH=\(Int(((m1?.glyphBottom ?? 0)
-                    - (m1?.glyphTop ?? 0)).rounded()))")
+                + "glyphH=\(Int(((m1?.glyphBottom ?? 0) - (m1?.glyphTop ?? 0)).rounded()))")
             self.logCaretNegCtl(m1)
             FontHub.shared.setTextSizeOverride(
                 .extraExtraExtraLarge)

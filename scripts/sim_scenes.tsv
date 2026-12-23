@@ -38,7 +38,7 @@ kb-card-blank	iphone	0	360	rust/apps/ios/app/MomentEditorCaretFollow;rust/apps/i
 kb-slash-insert	iphone	0	360	rust/apps/ios/app/MomentEditorCaretFollow;rust/apps/ios/app/MomentEditorTextView;rust/apps/ios/app/MomentEditorView;rust/apps/ios/app/MomentEditorUI;rust/apps/ios/app/MomentSimKbSlashInsert;rust/apps/ios/app/MomentEditorRun;rust/apps/ios/app/MomentMarks	-	done	L1
 caret-feel	iphone	0	300	rust/apps/ios/app/MomentEditorCaretFollow;rust/apps/ios/app/MomentEditorTextView;rust/apps/ios/app/MomentSimCaretEnter;rust/apps/ios/app/MomentMarks	-	done	NL
 enter-caret	iphone	0	300	rust/apps/ios/app/MomentEditorCaretFollow;rust/apps/ios/app/MomentEditorTextView;rust/apps/ios/app/MomentSimCaretEnter;rust/apps/ios/app/MomentMarks	-	done	L1
-caret-anchor	iphone	0	600	rust/apps/ios/app/MomentEditorRun;rust/apps/ios/app/MomentEditorTextView;rust/apps/ios/app/MomentEditorView;rust/apps/ios/app/MomentEditorUI;rust/apps/ios/app/MomentSimNext;rust/apps/ios/app/MomentSimAuditMd	-	done	L1
+caret-anchor	iphone	0	600	rust/apps/ios/app/MomentEditorRun;rust/apps/ios/app/MomentEditorTextView;rust/apps/ios/app/MomentEditorView;rust/apps/ios/app/MomentEditorUI;rust/apps/ios/app/MomentSimNext;rust/apps/ios/app/MomentSimAuditMd;rust/apps/ios/app/MomentSimCaretAnchor	-	done	L1
 caret-jump-head	iphone	0	600	rust/apps/ios/app/MomentEditorRun;rust/apps/ios/app/MomentEditorTextView;rust/apps/ios/app/MomentSimCaretJump;rust/apps/ios/app/MomentMarks	-	done	L1
 formula-caret	iphone	0	600	rust/apps/ios/app/MomentEditorRun;rust/apps/ios/app/MomentEditorTextView;rust/apps/ios/app/MomentSimNext;rust/apps/ios/app/MomentSimAuditMd	-	done	L1
 linex-a	iphone	0	600	rust/apps/ios/app/MomentEditorRun;rust/apps/ios/app/MomentEditorTextView;rust/apps/ios/app/MomentSimLineXA;rust/apps/ios/app/MomentEditorModel	-	done	L1
@@ -46,7 +46,7 @@ linex-b	iphone	0	900	rust/apps/ios/app/MomentEditorRun;rust/apps/ios/app/MomentE
 linex-c1	iphone	0	600	rust/apps/ios/app/MomentEditorRun;rust/apps/ios/app/MomentEditorPanelFocus;rust/apps/ios/app/MomentEditorTextView;rust/apps/ios/app/MomentSimLineXC1;rust/apps/ios/app/MomentEditorHeader	-	done	L1
 linex-c2	iphone	0	600	rust/apps/ios/app/MomentEditorRun;rust/apps/ios/app/MomentEditorTextView;rust/apps/ios/app/MomentSimLineXC2;rust/apps/ios/app/MomentEditorModelHistory	-	done	L1
 atom-tap-real	iphone	0	300	rust/apps/ios/app/MomentEditorRun;rust/apps/ios/app/MomentEditorTextView;rust/apps/ios/app/MomentSimNext;rust/apps/ios/app/MomentSimAuditMd	-	done	L1
-mark-tap-real	iphone	0	300	rust/apps/ios/app/MomentEditorRun;rust/apps/ios/app/MomentEditorTextView;rust/apps/ios/app/MomentSimNext;rust/apps/ios/app/MomentSimAuditMd	-	done	L1
+mark-tap-real	iphone	0	300	rust/apps/ios/app/MomentEditorRun;rust/apps/ios/app/MomentEditorTextView;rust/apps/ios/app/MomentSimNext;rust/apps/ios/app/MomentSimAuditMd;rust/apps/ios/app/MomentSimMixHeadBold	-	done	L1
 wrap-tap-real	iphone	0	300	rust/apps/ios/app/MomentEditorRun;rust/apps/ios/app/MomentEditorTextView;rust/apps/ios/app/MomentSimNext;rust/apps/ios/app/MomentSimAuditMd	-	done	L1
 md-mark-preview	iphone	0	300	rust/apps/ios/app/MomentEditorRun;rust/apps/ios/app/MomentEditorTextView;rust/apps/ios/app/MomentSimNext;rust/apps/ios/app/MomentSimAuditMd	-	done	L1
 existing-block	iphone	0	300	rust/apps/ios/app/MomentEditorRun;rust/apps/ios/app/MomentEditorTextView;rust/apps/ios/app/MomentSimNext;rust/apps/ios/app/MomentSimAuditMd	-	done	L1
