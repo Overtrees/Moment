@@ -167,9 +167,12 @@ L1 景 + 核心段 + matrix）仅在映射缺失（diff 不可判、
 REGISTRY-GAP 登记补映射。
 
 判定加速（用户 2026-12-23 裁定）：判定轮合并单点
-派发——并发组只认 ref，同分支 push/dispatch 与同
-代码两线派发只留最新一轮、旧头自动取消，派发前先
-查在跑轮（后派取代先派）；构建产物缓存复用——键锁
+派发——并发组认 ref + 全部工作入参
+（targets/audit/core/full_matrix/device）、不认
+event，同分支同请求（push 与默认 dispatch、同入参
+两线派发）只留最新一轮、旧头自动取消，不同拆分
+组合不同组并行不互取消（冷 daemon 不变量，
+hygiene 锁守键、负对照 selftest）；构建产物缓存复用——键锁
 构建输入全集内容哈希与工具链标识（单点
 `scripts/sim_build_cache.sh`，改源码/换工具链键必
 变负对照锁），只认逐字命中、无部分命中，命中产物

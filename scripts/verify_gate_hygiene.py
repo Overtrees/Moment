@@ -136,6 +136,55 @@ def scan_workflow_dedup(text):
     return bad
 
 
+def scan_concurrency(text):
+    """并发分组不变量（2026-12-15 立、2026-12-23 与单点
+    派发兼得改判）：group 认 ref + 全部工作入参
+    （targets/audit/core/full_matrix/device），不认
+    event。原意防不同拆分组合同组互取消/串行（audit
+    queued 72 分钟前科）；单点派发要同请求去重——push
+    与默认 dispatch 入参同为空/假，同组只留最新一轮，
+    带 event_name 反使同请求拆两组重复抢机位。故键含
+    工作入参、不含 event，两不变量同守。"""
+    bad = []
+    grp = [ln for ln in text.splitlines()
+           if ln.strip().startswith("group: ios-simulator-")]
+    keys = ("github.ref", "inputs.targets", "inputs.audit",
+            "inputs.core", "inputs.full_matrix",
+            "inputs.device")
+    if not grp or any(any(k not in ln for k in keys)
+                      for ln in grp):
+        bad.append("concurrency 分组未按 ref+工作入参拆"
+                   "（不同 targets/audit 会互取消串扰）")
+    if any("github.event_name" in ln for ln in grp):
+        bad.append("concurrency 分组带 event_name"
+                   "（同请求 push/dispatch 拆组重复派发）")
+    return bad
+
+
+def selftest():
+    """负对照：合规键过、event 拆组红、缺 targets 红。"""
+    ok = ("  group: ios-simulator-${{ github.ref }}-"
+          "${{ format('gate-t{0}-a{1}-c{2}-f{3}-d{4}', "
+          "inputs.targets, inputs.audit, inputs.core, "
+          "inputs.full_matrix, inputs.device) }}")
+    cases = [
+        ("合规键", ok, False),
+        ("event拆组", ok.replace("github.ref",
+                                 "github.event_name"), True),
+        ("缺targets", ok.replace("inputs.targets, ", ""),
+         True),
+        ("只认ref", "  group: ios-simulator-"
+         "${{ github.ref }}-gate", True),
+    ]
+    fail = 0
+    for name, sample, want_bad in cases:
+        got_bad = bool(scan_concurrency(sample))
+        print(f"{'✓' if got_bad == want_bad else '✗'} "
+              f"selftest {name}: bad={got_bad}")
+        fail |= got_bad != want_bad
+    return fail
+
+
 def scan_ios_sim_boot(text):
     """冷 daemon 不变量：launch_app 单源重试面，
     禁 launch 30s alarm 直调（run 48999938224 整步
@@ -148,17 +197,7 @@ def scan_ios_sim_boot(text):
     lib = lib_path.read_text(encoding="utf-8") \
         if lib_path.exists() else ""
     both = text + "\n" + lib
-    # 并发分组锁（2026-12-15）：group 须含 event_name 与
-    # inputs.targets/audit，push 与 dispatch、不同拆分组合
-    # 不得同组互取消/串行（audit queued 72 分钟前科）。
-    # 不变量（非精确计数）：分组行 >=1 且每行都带三键。
-    grp = [ln for ln in text.splitlines()
-           if ln.strip().startswith("group: ios-simulator-")]
-    if not grp or any(
-            "github.event_name" not in ln
-            or "inputs.targets" not in ln
-            or "inputs.audit" not in ln for ln in grp):
-        bad.append("concurrency 分组未按 event+targets+audit 拆")
+    bad.extend(scan_concurrency(text))
     # launch_app 单源不变量：定义在 lib（>=1，关键项
     # 在位）、workflow 内零定义（防双源覆盖），不锁
     # 精确定义计数。
@@ -246,4 +285,5 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(selftest() if "--selftest" in sys.argv
+             else main())

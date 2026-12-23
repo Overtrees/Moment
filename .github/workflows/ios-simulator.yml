@@ -72,15 +72,18 @@ env:
   SIM_SETTLE_BUDGET: '180'
   SIM_INSTALL_BUDGET: '600'
 
-# 判定轮合并单点派发（2026-12-23 用户裁定加速）：判定组
-# 只认 ref——同分支 push 与 dispatch、同代码两线派发只留
-# 最新一轮，旧头排队/运行轮自动取消（判定认新头），不再
-# 两轮同抢 Mac 机位互相逾界。代价：同分支不同景子集的
-# 并行判定不再并存，后派取代先派，派发前先查在跑轮。
-# 单景定因（scene 入参）与 Mac 对照（mac_probe）各自成组，
-# 不取消判定轮；同景重复派发只留最新。
+# 判定轮合并单点派发（2026-12-23 用户裁定加速）与冷
+# daemon 不变量兼得：并发组认 ref + 全部工作入参
+# （targets/audit/core/full_matrix/device），不认
+# event——同分支同请求（push 与默认 dispatch、同代码
+# 两线同入参派发）同组只留最新一轮、旧头自动取消，
+# 不再两轮同抢 Mac 机位互相逾界；不同拆分组合
+# （targets/audit 不同）不同组并行、不互取消不串行
+# （audit queued 72 分钟前科，hygiene 锁守此键）。
+# 单景定因（scene 入参）与 Mac 对照（mac_probe）各自
+# 成组，不取消判定轮；同景重复派发只留最新。
 concurrency:
-  group: ios-simulator-${{ github.ref }}-${{ inputs.scene != '' && format('single-{0}', inputs.scene) || inputs.mac_probe == 'true' && 'probe' || 'gate' }}
+  group: ios-simulator-${{ github.ref }}-${{ inputs.scene != '' && format('single-{0}', inputs.scene) || inputs.mac_probe == 'true' && 'probe' || format('gate-t{0}-a{1}-c{2}-f{3}-d{4}', inputs.targets, inputs.audit, inputs.core, inputs.full_matrix == 'true' && '1' || '0', inputs.device) }}
   cancel-in-progress: true
 
 jobs:
