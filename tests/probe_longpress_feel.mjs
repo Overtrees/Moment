@@ -1,6 +1,6 @@
 // 探针：长按手感——真实触摸事件串 + 页内时间线采样断言。
 // 覆盖：列表行长按进多选（450ms）、编辑器块触摸长按拾起
-// （480ms）、桌面文本块 hold 拾起（280ms）。触摸经 CDP
+// （480ms）、桌面文本块 hold 不拾起（2026-12-23 文本族拾起全删）。触摸经 CDP
 // Input.dispatchTouchEvent 真实派发（pointer→touch→兼容
 //  · 负对照：短按不触发、纵滑不误触、移动取消武装、
 // 用法：node tests/probe_longpress_feel.mjs [baseURL]
@@ -199,10 +199,9 @@ await importFixture(page);
 const units = await page.evaluate(() => [...document.querySelectorAll('.editor-body [data-bid]')]
   .map((e) => e.getAttribute('data-bid')));
 L('B units:', JSON.stringify(units.slice(0, 20)));
-// 目标 = 第三块文本段（光标不在其中——开篇焦点至多
-// 落首块；文本块光标不在本块时触摸长按武装拾起）。
+// 目标 = 音乐卡 tc01（卡族长按拾起保留，负对照）。
 const b1 = await page.evaluate(() => {
-  const u = document.querySelectorAll('.editor-body [data-bid]')[2];
+  const u = document.querySelector('.editor-body [data-wrapbid="tc01"]');
   if (!u) return null;
   u.scrollIntoView({ block: 'center' });
   const r = u.getBoundingClientRect();
@@ -313,7 +312,7 @@ ok('Diag 含编辑器武装行 drag press arm touch', diagAll.includes('drag pre
 ok('Diag 含拾起行 drag pickup', diagAll.includes('drag pickup'));
 await ctx.close();
 
-// ================= 桌面：文本块 hold 280ms =================
+// ================= 桌面：文本块 hold 不拾起 =================
 const ctx2 = await browser.newContext({ viewport: { width: 1280, height: 800 } });
 const p2 = await ctx2.newPage();
 p2.on('pageerror', (e) => L('PAGEERROR(d)', String(e).slice(0, 200)));
@@ -341,9 +340,9 @@ if (c1) {
   const cLift = tlC.find((r) => r[3]);
   if (cPress) cPress[0] -= cDown;
   if (cLift) cLift[0] -= cDown;
-  ok('C 按下 ≤120ms 出现按压呈现', !!cPress && cPress[0] <= 120, cPress ? `t=${cPress[0]}` : '从未出现');
-  ok('C 桌面文本块 hold 拾起', !!cLift, cLift ? `t=${cLift[0]}ms` : '未拾起');
-  ok('C 拾起时点 ≈280ms(±90)', !!cLift && Math.abs(cLift[0] - 280) <= 90, cLift ? `t=${cLift[0]}` : '');
+  ok('C 文本按下无按压呈现', !cPress);
+  ok('C 桌面文本块 hold 不拾起', !cLift);
+  ok('C 文本 hold 无菜单', await p2.evaluate(() => !document.querySelector('.card-menu-panel')));
 
   // C2：另一文本块武装后移动 30px → 取消不拾起，
   // 且 Diag 落 press cancel move（移动取消决策的
@@ -396,18 +395,18 @@ if (c1) {
     const c2lift = await p2.evaluate(() => !!document.querySelector('.mn-lifted'));
     await p2.mouse.up();
     await p2.waitForTimeout(300);
-    ok('C2 移动 30px 取消武装不拾起', !c2lift);
+    ok('C2 文本移动不拾起', !c2lift);
     // Diag 落盘有节流：轮询等记行落盘（≤4s），不以
     // 即时读落空判产品缺陷（调试实证记行真实产生、
     // 只是落盘滞后于事件）。
     let diagD = '';
     for (let i = 0; i < 16; i++) {
       diagD = await p2.evaluate(() => localStorage.getItem('moment_diag_v1') || '');
-      if (diagD.includes('drag press cancel move')) break;
+      if (diagD.includes('drag veto: text-family')) break;
       await sleep(250);
     }
-    ok('Diag 含武装行 drag press arm mouse', diagD.includes('drag press arm mouse'));
-    ok('Diag 含移动取消行 drag press cancel move', diagD.includes('drag press cancel move'));
+    ok('Diag 无桌面文本武装行', !diagD.includes('drag press arm mouse'));
+    ok('Diag 含文本族否决行', diagD.includes('drag veto: text-family'));
   } else { ok('C2 找到文本块', false); }
 } else { ok('C 找到文本块', false); }
 await ctx2.close();

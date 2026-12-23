@@ -42,8 +42,8 @@
   // data-bids 一律组合块，桌面鼠标在预览文上拖选全篇
   // 时移动 ≥6px 即拾起首块重排——选区未成、块序已改
   // 落盘，离开重开文字错序且新会话撤销灰；与普通文本
-  // 段同口径后拖选归浏览器原生选区，静止 hold 280ms/
-  // 触摸长按 480ms 拾起排序不变）；todo/标注/列表等含
+  // 段同口径后拖选归浏览器原生选区；文本族拾起已全删
+  // 见 pickupAllowed）；todo/标注/列表等含
   // 内嵌可编辑区的为组合块；blk-wrap（data-wrapbid）
   // 为原子块；单元本体即 contenteditable 文本的为文本
   // 块；其余无可编辑内容的按原子块。例外：wrap 的内层可编辑
@@ -63,6 +63,28 @@
     if (u.isContentEditable && u.getAttribute('data-bid')) return 'text';
     if (!u.querySelector('[data-bid]')) return 'atomic';
     return 'composite';
+  }
+  // 拾起资格单点（2026-12-23 用户裁定 Web 同步 iOS
+  // 2026-12-22 口径）：文本族（段落/标题/引用/callout/
+  // 待办/列表/列表项/MD 预览与源码态）长按恒认原生
+  // 选区、不拾起不排序，接受无拖拽排序；卡块保留自身
+  // 拾起拖拽，codeBlock/divider 归卡族保留，未知型
+  // 保留拾起（保真删除路）。音乐输入胶囊属 musicCard
+  // 卡族保留（光标在胶囊内仍走文本选择，见按压机）。
+  // 判定认块型单源：data-bids（MD 预览/列表组）与
+  // data-listbid（列表宿主）恒文本族；blk-wrap 恒卡族；
+  // 其余认 data-btype（单元本体或内层行）。
+  const TEXT_FAMILY = new Set([
+    'paragraph', 'heading', 'quote', 'callout', 'todo',
+    'bulleted-list', 'numbered-list', 'list-item', 'mdsrc',
+  ]);
+  function pickupAllowed(u) {
+    if (u.getAttribute('data-bids') || u.getAttribute('data-listbid')) return false;
+    if (u.getAttribute('data-wrapbid')) return true;
+    const inner = u.querySelector ? u.querySelector('[data-btype]') : null;
+    const btype = u.getAttribute('data-btype')
+      || (inner ? inner.getAttribute('data-btype') : '');
+    return !TEXT_FAMILY.has(btype);
   }
   function caretInUnit(u) {
     // 直读选区锚点 + 活动元素包含关系，不认 focusUnit 节
@@ -347,12 +369,12 @@
   }
   const liftScaleFor = (dim) => dim > 0
     ? Math.max((dim - 2 * LIFT_INSET) / dim, 0.9) : 1;
-  // 拾起浮层菜单覆盖面：全部拾起单元（用户 2026-12-09
-  // 裁定保留删除两套分工、Web 接入文本/MD 族拾起删除，
-  // 与 iOS 同口径）——卡族菜单编辑+删除、文本/MD/列表
-  // 族仅删除一项（项构成由 Rust 按 wtype 判定，桥只报
-  // 单元类型与覆盖 bid 集）。键盘仍管文本流删除、永不
-  // 删非文本块（K4），拾起管整块删除。
+  // 拾起浮层菜单覆盖面：卡族拾起单元（2026-12-23
+  // 文本族拾起全删后，菜单编辑+删除仅卡族；MD 预览
+  // 右键删除菜单不经拾起，见 canvas contextmenu）。
+  // 项构成由 Rust 按 wtype 判定，桥只报单元类型与
+  // 覆盖 bid 集。键盘管文本流删除、永不删非文本块
+  // （K4），卡族拾起管整块删除。
   // 视觉面解析（一条通用规则，不逐块型写死特例）：拾
   // 起瞬间定该块承载可见背景与圆角的面——
   // ① 显式标记优先：单元内 [data-liftsurface] 元素
@@ -519,13 +541,11 @@
     unit.style.transition = 'translate var(--motion-pop) var(--motion-spring), transform var(--motion-pop) var(--motion-spring)';
     unit.style.translate = compX + 'px ' + compY + 'px';
     unit.style.transform = 'scale(' + lsx + ', ' + lsy + ')';
-    // 拾起浮层菜单：全部单元拾起即贴块弹出（卡族编辑+
-    // 删除、文本/MD/列表族仅删除，项构成 Rust 按 wtype
-    // 判）；手指转入拖动（位移 >10px）由 dragMove 收
-    // 起，原地松手留存待点选。wtype 取值：blk-wrap 自
-    // 带 data-wtype；文本段 data-btype（段本体或内层
-    // ed-line）；MD 预览热区记 'md'、列表宿主记 'list'
-    // ——后两者删除覆盖 bids 全集（合并列表组多块）。
+    // 拾起浮层菜单：卡族单元拾起即贴块弹出（编辑+删除，
+    // 项构成 Rust 按 wtype 判）；手指转入拖动（位移
+    // >10px）由 dragMove 收起，原地松手留存待点选。
+    // wtype 取值：blk-wrap 自带 data-wtype；codeBlock
+    // 段 data-btype（段本体或内层 ed-line）。
     const innerType = unit.querySelector ? unit.querySelector('[data-btype]') : null;
     const wtype0 = unit.getAttribute('data-wtype')
       || unit.getAttribute('data-btype')
@@ -740,7 +760,7 @@
     press = null;
   }
   // 武装呈现挂载：充能时长 = 本次武装规格（触摸
-  // 480 / 桌面文本 280），editor.css .mn-pressing
+  // 480 / 桌面 codeBlock·胶囊 hold 280），editor.css .mn-pressing
   // 消费 --mn-press-dur 与 --press-p。
   function armPressVisual(unit, ms) {
     unit.style.setProperty('--mn-press-dur', ms + 'ms');
@@ -800,6 +820,12 @@
     if (t.closest('button, input, textarea, select, label, .todo-checkbox')) return;
     const u = unitOf(t);
     if (!u) return;
+    // 文本族不武装：长按/拖选恒归原生选区（pickupAllowed
+    // 单点），不挂 user-select:none、不出按压呈现。
+    if (!pickupAllowed(u)) {
+      mnNote('drag veto: text-family pickup retired (' + e.pointerType + ') src=editor-js-bridge');
+      return;
+    }
     const kind = unitKind(u);
     if (selectionIntersectsUnit(u)) {
       mnNote('drag veto: selection active on unit (' + e.pointerType + ') src=editor-js-bridge');
@@ -810,7 +836,7 @@
       if (kind === 'text') {
         armPressVisual(u, 280);
         pressNote('press arm mouse');
-        // 文本块静止 hold 280ms 拾起；与本块相交的非
+        // codeBlock/胶囊静止 hold 280ms 拾起；与本块相交的非
         // 折叠选区在场则归选区模式不武装（见选区模式
         // 判据注），到期复检同判据。
         press.timer = setTimeout(() => {
@@ -829,7 +855,7 @@
         }, 280);
       }
     } else {
-      // touch / pen 长按 480ms：文本块光标在本块内不武
+      // touch / pen 长按 480ms：codeBlock/胶囊光标在本块内不武
       // 装（选词接管）；光标不在本块时按下即给该单元临
       // 时 user-select:none，防系统选区抢跑（仅本次按压，
       // 双击选词不受影响）。
@@ -862,7 +888,7 @@
       if (d2 > 100) { pressNote('press cancel move'); clearPress(); }
       return;
     }
-    // 桌面：原子/组合块移动 ≥6px 即拾起；文本块 hold 中
+    // 桌面：原子/组合块移动 ≥6px 即拾起；codeBlock/胶囊 hold 中
     // 移动 >6px = 选词，本次按下永久放弃（不再武装，待
     // 下次 pointerdown）。
     if (press.kind === 'text') {

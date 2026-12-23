@@ -7482,6 +7482,8 @@ for needle in ("function focusHost(el)", "host.focus({ preventScroll: true })",
                "function vvBand()", "function ensureCaretVisible(",
                "function requestCaretVisible(why)",
                "onGlobal(window.visualViewport, 'resize'",
+               "onGlobal(root, 'focusout'",
+               "if (!editing) kb = 0;",
                "'--mn-kb-h'"):
     if needle not in js["core.js"]:
         fail.append("core 缺 " + needle[:50])
@@ -8318,6 +8320,36 @@ if fail:
     print("§133 FAIL: " + "; ".join(fail)); sys.exit(1)
 print("✓ §133 外部文件拖入：Files 拦截防导航+图片 pasteImage 路+非图片提示")
 PYEOF133
+[ $? -ne 0 ] && FAIL=1
+
+echo "§134 Web 文本族拾起全删（2026-12-23 同步 iOS）"
+python3 - <<'PYEOF134'
+import sys
+from pathlib import Path
+drag = Path("rust/apps/web/src/editor/js/drag.js").read_text(encoding="utf-8")
+fail = []
+for needle in ("function pickupAllowed(u)", "const TEXT_FAMILY = new Set([",
+               "'paragraph', 'heading', 'quote', 'callout', 'todo'",
+               "'bulleted-list', 'numbered-list', 'list-item', 'mdsrc'",
+               "if (!pickupAllowed(u))",
+               "drag veto: text-family pickup retired"):
+    if needle not in drag:
+        fail.append("drag.js 文本族拾起门缺失 " + needle)
+# 负对照：codeBlock/divider 不得进文本族集合（归卡族保留拾起）
+seg = drag[drag.find("const TEXT_FAMILY"):drag.find("function pickupAllowed")]
+for bad in ("codeBlock", "divider", "musicCard"):
+    if bad in seg:
+        fail.append("TEXT_FAMILY 误含卡族型 " + bad)
+for probe in ("probe_drag_pickup", "probe_selection_longpress",
+              "probe_preview_drag_select", "probe_card_menu",
+              "probe_longpress_feel", "probe_drag_sort",
+              "probe_plain_enter_pickup"):
+    if not Path(f"tests/{probe}.mjs").exists():
+        fail.append("探针缺失 " + probe)
+if fail:
+    print("§134 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §134 文本族拾起全删：pickupAllowed 单点+文本族集合、codeBlock/divider/卡族保留")
+PYEOF134
 [ $? -ne 0 ] && FAIL=1
 
 echo "---"

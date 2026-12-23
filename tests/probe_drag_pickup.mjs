@@ -175,41 +175,19 @@ ok('⑥ 文本块快拖产生选区', selLen > 0, 'selLen=' + selLen);
 await page.mouse.up();
 await page.waitForTimeout(300);
 
-// ⑥b 文本块 hold 280ms 拾起，松手原地落位、顺序不变
+// ⑥b 文本块 hold 不拾起（2026-12-23 文本族拾起全删、
+// 与 iOS 对齐）：无拾起态、无菜单、顺序不变。
 await scrollUnitIntoView(page, 'tc03');
 const t3 = await unitRect(page, 'tc03');
 await page.mouse.move(t3.cx, t3.cy);
 await page.mouse.down();
 await page.waitForTimeout(430);
-ok('⑥ 文本块 hold 拾起', (await liftedBid(page)) === 'tc03');
-await page.waitForTimeout(500); // 弹簧落定后量（几何只认落定值）
-const t3radius = await page.evaluate(() => {
-  const el = document.querySelector('.mn-lifted');
-  if (!el) return null;
-  // 拾起框（::before）渲染半径：局部值 × 单元渲染缩放
-  const cs = getComputedStyle(el, '::before');
-  const kx = el.getBoundingClientRect().width / el.offsetWidth;
-  return parseFloat(cs.borderTopLeftRadius) * kx;
-});
-// 无面文本拾起框走墨界预览形（PREVIEW_RADIUS=14，任务33
-// 打磨有意改判，2026-12-11）：旧「半径4=面0+4」过期。
-ok('⑧ 文本块拾起框半径 = 14（无面墨界预览形）', t3radius !== null && Math.abs(t3radius - 14) <= 1.5,
-  'r=' + (t3radius !== null ? t3radius.toFixed(2) : 'null'));
+ok('⑥ 文本块 hold 不拾起', (await liftedBid(page)) === null);
 await page.mouse.up();
-await page.waitForTimeout(900);
-ok('⑥ hold 松手后无残留拾起态', (await liftedBid(page)) === null);
-// 文本族拾起菜单（任务33）：hold 原地松手菜单留存（仅删
-// 除一项），Esc 关闭避免遮罩拦截后续按压。
-const holdMenu = await page.evaluate(() => {
-  const p = document.querySelector('.card-menu-panel');
-  return p ? [...p.querySelectorAll('.menu-item')].map((b) => b.classList.contains('danger')) : null;
-});
-ok('⑥ 文本 hold 菜单留存且仅删除一项', !!holdMenu && holdMenu.length === 1 && holdMenu[0],
-  holdMenu ? JSON.stringify(holdMenu) : 'no panel');
-await page.keyboard.press('Escape');
-await page.waitForTimeout(250);
+await page.waitForTimeout(500);
+ok('⑥ 文本 hold 无菜单', await page.evaluate(() => !document.querySelector('.card-menu-panel')));
 const mHold = await readMemo(page, '双栏混排');
-ok('⑥ hold 原地落位顺序不变', eq(mHold.ids, m0.ids));
+ok('⑥ 文本 hold 顺序不变', eq(mHold.ids, m0.ids));
 
 // ⑥c 原子块移动 ≥6px 拾起
 await scrollUnitIntoView(page, 'tc01');
@@ -237,16 +215,17 @@ ok('⑥ Esc 关菜单', await page.evaluate(() => !document.querySelector('.card
 const mAtom = await readMemo(page, '双栏混排');
 ok('⑥ 原子块回原地落位顺序不变', eq(mAtom.ids, m0.ids));
 
-// ③ 兄弟 FLIP 链：tc02（文本）hold 拾起后压向 tc03 下半，
-// tc03 应上移一个 tc02 槽位（dy = tc02.top - tc03.top），
+// ③ 兄弟 FLIP 链：tc01（音乐卡）移动拾起后压向 tc03 下半，
+// tc03 应上移一个 tc01 槽位，
 // 过渡时长/曲线 = --motion-reorder。
-await scrollUnitIntoView(page, 'tc02');
-const r2 = await unitRect(page, 'tc02');
+await scrollUnitIntoView(page, 'tc01');
+const r2 = await unitRect(page, 'tc01');
 const r3 = await unitRect(page, 'tc03');
 await page.mouse.move(r2.cx, r2.cy);
 await page.mouse.down();
-await page.waitForTimeout(430);
-ok('③ 前置：tc02 已拾起', (await liftedBid(page)) === 'tc02');
+await page.mouse.move(r2.cx + 10, r2.cy + 10);
+await page.waitForTimeout(200);
+ok('③ 前置：tc01 已拾起', (await liftedBid(page)) === 'tc01');
 await page.mouse.move(r3.cx, r3.bottom - 3, { steps: 10 });
 await page.waitForTimeout(500);
 const flip = await page.evaluate(() => {
@@ -260,20 +239,26 @@ const flip = await page.evaluate(() => {
     }
   };
   walk(body);
-  const el = units.find((u) => (u.getAttribute('data-bid') || u.querySelector('[data-bid]')?.getAttribute('data-bid')) === 'tc03');
-  if (!el) return null;
+  const find = (bid) => units.find((u) => (u.getAttribute('data-bid') || u.querySelector('[data-bid]')?.getAttribute('data-bid')) === bid);
+  const el = find('tc03');
+  const el2 = find('tc02');
+  if (!el || !el2) return null;
   const cs = getComputedStyle(el);
   const mtx = new DOMMatrixReadOnly(cs.transform);
+  const cs2 = getComputedStyle(el2);
+  const ty2 = cs2.transform === 'none' ? 0 : new DOMMatrixReadOnly(cs2.transform).m42;
   return {
-    ty: mtx.m42,
+    ty: mtx.m42, ty2,
     dur: cs.transitionDuration,
     tf: cs.transitionTimingFunction,
     token: getComputedStyle(document.documentElement).getPropertyValue('--motion-reorder').trim(),
   };
 });
-const expDy = r2.top - r3.top;
-ok('③ 兄弟位移 = 期望链（≤1px）', !!flip && Math.abs(flip.ty - expDy) <= 1,
-  flip ? `ty=${flip.ty.toFixed(1)} exp=${expDy.toFixed(1)}` : 'no el');
+// 相对判据（不锁边距模型数值）：tc02/tc03 同上移一个
+// tc01 槽位（位移一致且量级 ≈ 卡高+间隙）。
+ok('③ 兄弟位移 = 同槽位移链（≤1px）', !!flip && flip.ty < -r2.h
+  && Math.abs(flip.ty - flip.ty2) <= 1,
+  flip ? `ty=${flip.ty.toFixed(1)} ty2=${flip.ty2.toFixed(1)} cardH=${r2.h.toFixed(1)}` : 'no el');
 ok('③ 让位过渡 = --motion-reorder（0.26s + 曲线）', !!flip && flip.dur.split(',').includes('0.26s')
   && flip.tf.includes('cubic-bezier(0.22, 0.61, 0.36, 1)') && flip.token.includes('260ms'),
   flip ? `dur=${flip.dur} tf=${flip.tf} token=${flip.token}` : 'no el');
@@ -520,18 +505,18 @@ ok('⑧ 偏心抓握点局部比例不漂移（双轴，补偿成立）', !!frac
 await touch('touchCancel');
 await p2.waitForTimeout(600);
 
-// ⑦ 边缘静止自动滚动：拖 tc02（先点 tc03 移光标再长
-// 按 tc02），指停视口底缘带内 600ms 不发 move，窗口
+// ⑦ 边缘静止自动滚动：拖 tc01（音乐卡长按拾起），
+// 指停视口底缘带内 600ms 不发 move，窗口
 // 滚动量应 >0（rAF 循环驱动）。
 const tap3 = await unitRect(p2, 'tc03');
 await touch('touchStart', tap3.cx, tap3.cy);
 await touch('touchEnd');
 await p2.waitForTimeout(500);
-await scrollUnitIntoView(p2, 'tc02');
-const b2 = await unitRect(p2, 'tc02');
+await scrollUnitIntoView(p2, 'tc01');
+const b2 = await unitRect(p2, 'tc01');
 await touch('touchStart', b2.cx, b2.cy);
 await p2.waitForTimeout(680);
-ok('⑦ 前置：tc02 已拾起', (await liftedBid(p2)) === 'tc02');
+ok('⑦ 前置：tc01 已拾起', (await liftedBid(p2)) === 'tc01');
 await touch('touchMove', b2.cx, 830);
 await p2.waitForTimeout(150);
 const sy0 = await p2.evaluate(() => window.scrollY);

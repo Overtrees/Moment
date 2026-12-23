@@ -799,7 +799,7 @@
   // 桌面右键菜单：非编辑面块（blk-wrap 全类型 + MD 预览
   // 热区）右键 → 同一浮层菜单（点锚定位），preventDefault
   // 压掉系统菜单；可编辑区不干预（保留系统菜单与文本行
-  // 为，文本块删除走长按/hold 拾起菜单）。
+  // 为，文本块删除走键盘、MD 预览删除走本右键菜单）。
   root.addEventListener('contextmenu', (e) => {
     const t = e.target;
     if (!t || !t.closest) return;

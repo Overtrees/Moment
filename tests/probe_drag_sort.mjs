@@ -1,5 +1,5 @@
 // 探针（Rust）：块拖拽排序验收——桌面直接拖动（栏内/跨
-// 栏；文本块 hold 280ms 拾起、原子/组合块移动 ≥6px 拾
+// 栏；文本族不拾起、卡块移动 ≥6px 拾
 // 起）、落位帧差、双栏 layout 锚分界块数保持、撤销/重做
 // 回退、落盘重开一致、触摸长按起拖与无拖柄元素（iOS 桌
 // 面式长按拾起契约，2026-11-22 重构）。Chromium 口径。
@@ -146,7 +146,7 @@ const unitKindOf = async (page, bid) => {
   const h = await unitEl(page, bid);
   if (!h) return null;
   return h.evaluate((u) => {
-    if (u.getAttribute('data-bids')) return 'text'; // MD 预览文本面（线 L：拖选归选区、hold 拾起）
+    if (u.getAttribute('data-bids')) return 'text'; // MD 预览文本面（拖选归选区、不拾起）
     if (u.getAttribute('data-wrapbid')) return 'atomic';
     if (u.isContentEditable && u.getAttribute('data-bid')) return 'text';
     if (!u.querySelector('[data-bid]')) return 'atomic';
@@ -215,9 +215,8 @@ async function mouseDrag(page, fromBid, toBid, toHalf /* 'top'|'bottom' */, samp
   }
   await page.mouse.move(from.cx, from.cy);
   await page.mouse.down();
-  // 文本块桌面拾起 = 静止 hold 280ms；原子/组合块靠移动
-  // ≥6px 拾起（步进首步即越阈）。
-  if (kind === 'text') await page.waitForTimeout(380);
+  // 卡块桌面靠移动 ≥6px 拾起（步进首步即越阈）；文本族
+  // 不拾起（mouseDrag 只用于卡块，kind 恒非 text）。
   const steps = 14;
   for (let i = 1; i <= steps; i++) {
     await page.mouse.move(from.cx + (to.cx - from.cx) * (i / steps), from.cy + (targetY - from.cy) * (i / steps));
@@ -265,10 +264,10 @@ const order0 = dom0.all;
 ok('初始 DOM 全序含 tc01..tc15 相对序', eq(order0.filter((x) => x.startsWith('tc')), ['tc01', 'tc02', 'tc03', 'tc04', 'tc05', 'tc06', 'tc07', 'tc08', 'tc09', 'tc10', 'tc11', 'tc12', 'tc13', 'tc14', 'tc15']), order0.join(','));
 ok('初始左栏 = 全序前 5 块', eq(dom0.left, order0.slice(0, 5)), dom0.left.join(','));
 
-// 拖 A：tc02 拖到 tc04 之后（栏内），并采样落位帧
-const expA = moved(order0, 'tc02', 'tc04');
-const fromA = await unitRect(page, 'tc02');
-ok('拖A 执行', await mouseDrag(page, 'tc02', 'tc04', 'bottom', true));
+// 拖 A：tc01（音乐卡）拖到 tc04 之后（栏内），并采样落位帧
+const expA = moved(order0, 'tc01', 'tc04');
+const fromA = await unitRect(page, 'tc01');
+ok('拖A 执行', await mouseDrag(page, 'tc01', 'tc04', 'bottom', true));
 const dsA = await page.evaluate(() => window.__ds || []);
 let lastLiftA = -1;
 dsA.forEach((s, i) => { if (s.lifted) lastLiftA = i; });
@@ -289,11 +288,11 @@ ok('拖A 后落盘序', eq(mA.ids, expA), mA.ids.join(','));
 // 等再读会落在节流窗内假红，改轮询等目标行落盘（200ms 步
 // 进、上限约 6s）后仍按原判据断言。只改读取时序。
 let diagA = await page.evaluate(() => (localStorage.getItem('moment_diag_v1') || ''));
-for (let i = 0; !diagA.includes('move block tc02') && i < 30; i++) {
+for (let i = 0; !diagA.includes('move block tc01') && i < 30; i++) {
   await page.waitForTimeout(200);
   diagA = await page.evaluate(() => (localStorage.getItem('moment_diag_v1') || ''));
 }
-ok('Diag 有 move block tc02', diagA.includes('move block tc02'));
+ok('Diag 有 move block tc02', diagA.includes('move block tc01'));
 
 // 拖 B：tc05（图片，左栏末）跨栏拖到 tc07 之后
 const expB = moved(expA, 'tc05', 'tc07');
@@ -340,7 +339,7 @@ await page.mouse.click(640, 760);
 await page.waitForFunction(() => !document.querySelector('.editor-menu-panel'), null, { timeout: 5000 }).catch(() => {});
 await page.waitForTimeout(300);
 // 拖 C：右栏首块拖到左栏 tc01 之后
-const rightFirst = domT.right[0];
+const rightFirst = domT.right.find((b) => ['tc01','tc05','tc07','tc13','tc15'].includes(b)) || domT.right[0];
 ok('拖C 执行', await mouseDrag(page, rightFirst, 'tc01', 'bottom'));
 const mC = await settle(() => readMemo(page, '双栏混排'), (v) => !!v?.layout && v.layout.left.length === leftCount && v.layout.left.includes(rightFirst));
 ok('拖C 后 layout 左栏块数保持', mC.layout && mC.layout.left.length === leftCount, `left=${mC.layout?.left.length} want ${leftCount}`);
@@ -373,16 +372,15 @@ const touchDrag = async (x0, y0, x1, y1, holdMs) => {
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await p2.waitForTimeout(700);
 };
-// 文本块：点按后无拖柄元素（新契约）→ 光标移出本块后
-// 长按起拖（光标在本块内时长按不武装、选词接管）
-// 拖 tc02 到 tc03 之后
+// 文本块：点按后无拖柄元素；长按拖 tc02 到 tc03 之后
+// 不拾起不重排（文本族拾起全删）
 await scrollUnitIntoView(p2, 'tc02');
 const t2 = await unitRect(p2, 'tc02');
 await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: t2.cx, y: t2.cy, id: 1 }] });
 await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
 await p2.waitForTimeout(800);
 ok('触摸点按后无拖柄元素', await noHandleEl(p2));
-// 点按 tc03 把光标移出 tc02（长按武装的前置条件）
+// 点按 tc03 移光标（与旧武装前置同驱动、断言改判不重排）
 const t3tap = await unitRect(p2, 'tc03');
 await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: t3tap.cx, y: t3tap.cy, id: 1 }] });
 await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
@@ -394,7 +392,7 @@ await touchDrag(t2b2.cx, t2b2.cy, t3.cx, t3.bottom - 3, 750);
 const dragClsT = await p2.evaluate(() => !!document.querySelector('.mn-lifted'));
 ok('文本块长按拖后无残留拾起态', !dragClsT);
 const mm1 = await readMemo(p2, '双栏混排');
-ok('触摸长按拖文本后顺序', eq(mm1.ids.filter((x) => x.startsWith('tc')).slice(0, 4), ['tc01', 'tc03', 'tc02', 'tc04']), mm1.ids.join(','));
+ok('触摸长按拖文本不重排', eq(mm1.ids.filter((x) => x.startsWith('tc')).slice(0, 4), ['tc01', 'tc02', 'tc03', 'tc04']), mm1.ids.join(','));
 // 原子块：长按音乐卡 tc01 → 拾起（.mn-lifted）→ 短距离拖到 tc02 之后
 await scrollUnitIntoView(p2, 'tc01');
 const t1 = await unitRect(p2, 'tc01');
@@ -410,7 +408,7 @@ for (let i = 1; i <= 12; i++) {
 await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
 await p2.waitForTimeout(800);
 const mm2 = await readMemo(p2, '双栏混排');
-ok('长按拖音乐卡后顺序', eq(mm2.ids.filter((x) => x.startsWith('tc')).slice(0, 5), ['tc03', 'tc02', 'tc01', 'tc04', 'tc05']), mm2.ids.join(','));
+ok('长按拖音乐卡后顺序', eq(mm2.ids.filter((x) => x.startsWith('tc')).slice(0, 5), ['tc02', 'tc01', 'tc03', 'tc04', 'tc05']), mm2.ids.join(','));
 await ctx2.close();
 
 await browser.close();

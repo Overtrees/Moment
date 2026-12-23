@@ -5,8 +5,7 @@
 // 选区未成块序已改；离开重开错序、新会话撤销栈空。
 // 判据锁行为（真鼠标/真键盘）：①指南双列拖选 dg1→dg13
 // 成选区含两栏文、离开返回回看块序与文本逐字不变；
-// ②预览面静止 hold 拾起排序仍可用且同会话撤销恢复
-// （长按排序不回归）；③纯文本双列真编辑后 Ctrl+A 全选
+// ②预览面静止 hold 不拾起不排序（文本族拾起全删）；③纯文本双列真编辑后 Ctrl+A 全选
 // +塌缩离开选区，撤销栈不被无编辑动作清空（Ctrl+Z 仍
 // 撤销真编辑）；④混排篇 Ctrl+A 后返回离开、重开内容
 // 逐字不变。
@@ -75,40 +74,22 @@ await openMemo('demo_guide');
     JSON.stringify(after && after.map((x) => x.split(':')[0])));
 }
 
-// B：预览面 hold 拾起排序仍可用 + 同会话撤销恢复。
+// B：预览面 hold 不拾起不排序（2026-12-23 文本族拾起全删）。
 {
   const before = await docOf('demo_guide');
   const a = await page.locator('.md-hit[data-bids="dg2"]').boundingBox();
   const b = await page.locator('.md-hit[data-bids="dg5"]').boundingBox();
   await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
   await page.mouse.down();
-  await page.waitForTimeout(500); // 静止 hold 拾起（文本面口径）
+  await page.waitForTimeout(500); // 静止 hold（旧口径拾起时点已过）
+  ok('B 预览 hold 不拾起', await page.evaluate(() => !document.querySelector('.mn-lifted')));
   await page.mouse.move(b.x + b.width / 2, b.y + b.height - 3, { steps: 16 });
   await page.waitForTimeout(300);
   await page.mouse.up();
-  await page.waitForTimeout(1200);
-  const moved = await docOf('demo_guide');
-  ok('B hold 拾起排序生效（dg2 移位）',
-    JSON.stringify(moved) !== JSON.stringify(before)
-    && moved[0].startsWith('dg1:') && !moved[1].startsWith('dg2:'),
-    JSON.stringify(moved && moved.map((x) => x.split(':')[0])));
-  // hold 落点在粗体面会开行内面编辑浮层（textarea 截获
-  // Ctrl+Z 原生撤销），撤销走菜单真路径（用户面）。
-  await page.keyboard.press('Escape');
-  await page.waitForTimeout(400);
-  await page.click('button.editor-fab.right');
-  await page.waitForTimeout(700);
-  await page.evaluate(() => {
-    const row = [...document.querySelectorAll('*')]
-      .find((e) => e.children.length === 0 && e.innerText === '撤销');
-    if (row) (row.closest('[class]') || row).click();
-    if (row && row.parentElement) row.parentElement.click();
-  });
-  await page.waitForTimeout(1200);
-  const undone = await docOf('demo_guide');
-  ok('B 同会话撤销恢复原序',
-    JSON.stringify(undone) === JSON.stringify(before),
-    JSON.stringify(undone && undone.map((x) => x.split(':')[0])));
+  await page.waitForTimeout(900);
+  const after = await docOf('demo_guide');
+  ok('B 预览 hold 拖动零重排', JSON.stringify(after) === JSON.stringify(before),
+    JSON.stringify(after && after.map((x) => x.split(':')[0])));
 }
 
 // C/D：夹具纯文本双列 + 混排篇。

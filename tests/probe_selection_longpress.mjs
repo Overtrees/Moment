@@ -137,7 +137,7 @@ if (target) {
   await page.waitForTimeout(300);
   ok('C 武装窗内成选不拾起', !c.lifted);
 
-  // D（负对照）：无选区、光标不在块内长按 → 照常拾起。
+  // D：文本族无选区长按恒不拾起（拾起全删）。
   await clearSel();
   await page.waitForTimeout(200);
   pt = await freshPt();
@@ -146,7 +146,22 @@ if (target) {
   const d = await selState();
   await touch(cdp, 'touchEnd', pt.x, pt.y);
   await page.waitForTimeout(500);
-  ok('D 无选区长按照常拾起', d.lifted);
+  ok('D 文本族无选区长按不拾起', !d.lifted);
+
+  // D2（负对照）：卡块无选区长按 → 照常拾起。
+  await clearSel();
+  const cardPt = await page.evaluate(() => {
+    const u = document.querySelector('[data-wrapbid="tc01"]');
+    u.scrollIntoView({ block: 'center' });
+    const r = u.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  });
+  await touch(cdp, 'touchStart', cardPt.x, cardPt.y);
+  await sleep(800);
+  const d2 = await selState();
+  await touch(cdp, 'touchCancel', cardPt.x, cardPt.y);
+  await page.waitForTimeout(500);
+  ok('D2 卡块无选区长按照常拾起', d2.lifted);
 
   // E：快速连选——成选→收拢→再成选后长按仍不拾起。
   await selectInUnit();
@@ -163,10 +178,10 @@ if (target) {
   let diag = '';
   for (let i = 0; i < 16; i++) {
     diag = await page.evaluate(() => localStorage.getItem('moment_diag_v1') || '');
-    if (diag.includes('drag veto: selection')) break;
+    if (diag.includes('drag veto: text-family')) break;
     await sleep(250);
   }
-  ok('Diag 含选区否决行 drag veto: selection', diag.includes('drag veto: selection'));
+  ok('Diag 含文本族否决行 drag veto: text-family', diag.includes('drag veto: text-family'));
 }
 await ctx.close();
 await browser.close();

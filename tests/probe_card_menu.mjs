@@ -337,10 +337,9 @@ for (const [bid, wantEdit, label] of [
   await page.keyboard.press('Escape');
   await page.waitForTimeout(250);
 }
-// ⑧-⑪ 文本/MD/待办/列表族拾起删除（2026-12-09 裁定
-// 删除两套分工、Web 接入）：长按拾起仅删除一项、整块删
-// 除落盘；单行文本拾起 scale 单因子等比（旧双轴异因子
-// 纵钳 0.9 横约 0.98 压扁，任务31 同病）。
+// ⑧-⑪ 文本/MD/待办/列表族长按不拾起（2026-12-23
+// 用户裁定 Web 同步 iOS 全删文本族拾起）：无拾起态、
+// 无菜单、块不消失；删除走键盘（MD 预览右键见⑬）。
 const selPt = (sel) => page.evaluate((q) => {
   const el = document.querySelector(q);
   if (!el) return null;
@@ -354,67 +353,24 @@ const pressSel = async (sel) => {
   await touch('touchStart', pt.x, pt.y);
   return pt;
 };
-const tapMenuDelete = async () => {
+for (const [sel, bid, label] of [
+  ['[data-bid="cm-p2"]', 'cm-p2', '⑧ 文本段'],
+  ['.md-hit[data-bids="cm-mdq"]', 'cm-mdq', '⑨ MD 引用预览'],
+  ['[data-bid="cm-todo"]', 'cm-todo', '⑩ 待办'],
+  ['[data-listbid="cm-list"]', 'cm-list', '⑪ 列表'],
+]) {
+  await pressSel(sel);
+  await page.waitForTimeout(800);
+  const st = await page.evaluate(() => ({
+    lifted: !!document.querySelector('.mn-lifted'),
+    menu: !!document.querySelector('.card-menu-panel'),
+  }));
   await touch('touchEnd');
-  await page.waitForTimeout(650);
-  const pt = await page.evaluate(() => {
-    const b = document.querySelector('.card-menu-panel .menu-item.danger');
-    if (!b) return null;
-    const r = b.getBoundingClientRect();
-    return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
-  });
-  if (pt) await page.touchscreen.tap(pt.x, pt.y);
-  await page.waitForTimeout(700);
-};
-await pressSel('[data-bid="cm-p2"]');
-ms = await waitPanel(page);
-ok('⑧ 文本段长按拾起菜单仅删除一项', !!ms && ms.items.length === 1 && ms.items[0].danger,
-  ms ? JSON.stringify(ms.items) : 'no panel');
-await page.waitForTimeout(450);
-const liftScale = await page.evaluate(() => {
-  const el = document.querySelector('.mn-lifted');
-  if (!el) return null;
-  const m = new DOMMatrixReadOnly(getComputedStyle(el).transform);
-  return { a: m.a, d: m.d };
-});
-const polish = await page.evaluate(() => {
-  const panel = document.querySelector('.card-menu-panel');
-  const lifted = document.querySelector('.mn-lifted');
-  return {
-    anim: panel ? getComputedStyle(panel).animationName : '',
-    shadow: lifted ? getComputedStyle(lifted, '::before').boxShadow : '',
-  };
-});
-ok('⑧ 菜单弹簧入场动画在场（cardMenuIn）', polish.anim.includes('cardMenuIn'), polish.anim);
-ok('⑧ 升起投影 black .16 在场', polish.shadow.includes('rgba(0, 0, 0, 0.16)'), polish.shadow);
-ok('⑧ 拾起 scale 单因子等比（a=d≈0.9，不压扁）', !!liftScale
-  && Math.abs(liftScale.a - liftScale.d) <= 0.01 && Math.abs(liftScale.a - 0.9) <= 0.01,
-  liftScale ? `a=${liftScale.a.toFixed(3)} d=${liftScale.d.toFixed(3)}` : 'no lift');
-await tapMenuDelete();
-let docNow = await readDoc(page);
-ok('⑧ 文本段菜单删除落盘（cm-p2 消失、cm-p1 仍在）', !!docNow
-  && !docNow.some((b) => b.id === 'cm-p2') && docNow.some((b) => b.id === 'cm-p1'));
-await pressSel('.md-hit[data-bids="cm-mdq"]');
-ms = await waitPanel(page);
-ok('⑨ MD 引用预览长按菜单仅删除一项', !!ms && ms.items.length === 1 && ms.items[0].danger,
-  ms ? JSON.stringify(ms.items) : 'no panel');
-await tapMenuDelete();
-docNow = await readDoc(page);
-ok('⑨ MD 引用菜单删除落盘', !!docNow && !docNow.some((b) => b.id === 'cm-mdq'));
-await pressSel('[data-bid="cm-todo"]');
-ms = await waitPanel(page);
-ok('⑩ 待办长按菜单仅删除一项', !!ms && ms.items.length === 1 && ms.items[0].danger,
-  ms ? JSON.stringify(ms.items) : 'no panel');
-await tapMenuDelete();
-docNow = await readDoc(page);
-ok('⑩ 待办菜单删除落盘', !!docNow && !docNow.some((b) => b.id === 'cm-todo'));
-await pressSel('[data-listbid="cm-list"]');
-ms = await waitPanel(page);
-ok('⑪ 列表长按菜单仅删除一项', !!ms && ms.items.length === 1 && ms.items[0].danger,
-  ms ? JSON.stringify(ms.items) : 'no panel');
-await tapMenuDelete();
-docNow = await readDoc(page);
-ok('⑪ 列表整块菜单删除落盘', !!docNow && !docNow.some((b) => b.id === 'cm-list'));
+  await page.waitForTimeout(400);
+  const docNow = await readDoc(page);
+  ok(label + '长按不拾起无菜单、块仍在', !st.lifted && !st.menu
+    && !!docNow && docNow.some((b) => b.id === bid), JSON.stringify(st));
+}
 // ⑫ 光标在本块内长按不武装拾起（选词接管，负对照）
 const p1c = await paraPt(page, 'cm-p1');
 await page.touchscreen.tap(p1c.x, p1c.y);

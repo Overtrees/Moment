@@ -1,8 +1,8 @@
-// 探针：纯文本回车整序 + 短行拾起框收宽
+// 探针：纯文本回车整序 + 短行长按不拾起
 // （fix_plain_text_enter_sync，2026-12-10）。
 // 锁行为：①新建空段首行打字→回车→二行打字→
 // 回车→三行中文+直打，两次回车文本不丢不串、
-// 光标恒落新段；②短行长按拾起，拾起框右缘距
+// 光标恒落新段；②短行长按不拾起（文本族拾起全删）
 // 墨迹恒约 PREVIEW_PAD_H（12px），不留 177px
 // 级右空白椭圆长条（frameInsets 内收钳 -48
 // 旧形态负对照：右间隙 >60 即红）。自服务 dist。
@@ -81,7 +81,7 @@ chk.ok('A 三行中文+直打整序不丢不串',
     && st.text.indexOf('第二行') < st.text.indexOf('中文组字abc123'),
   JSON.stringify(st));
 
-// B 短行拾起：长按拾起后量拾起框↔墨迹四边间隙
+// B 短行长按不拾起（2026-12-23 文本族拾起全删、与 iOS 对齐）
 await openMemo('pe-short');
 const pt = await page.evaluate(() => {
   const el = document.querySelector('[data-bid="pe-short-line"]');
@@ -98,45 +98,9 @@ const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', {
 await touch('touchStart', pt.x, pt.y);
 await wait(750);
 const lifted = await page.evaluate(() => !!document.querySelector('.mn-lifted'));
-chk.ok('B 长按拾起短行', lifted);
-await wait(500); // 拾起弹簧落定后量测（几何只认落定值）
-const geom = await page.evaluate(() => {
-  const el = document.querySelector('.mn-lifted');
-  if (!el) return null;
-  // 墨迹界：单元内文本 Range 矩形并集（与 drag.js inkRectOf 同口径）
-  const range = document.createRange();
-  range.selectNodeContents(el);
-  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-  for (const r of range.getClientRects()) {
-    if (r.width <= 0 || r.height <= 0) continue;
-    x0 = Math.min(x0, r.left); y0 = Math.min(y0, r.top);
-    x1 = Math.max(x1, r.right); y1 = Math.max(y1, r.bottom);
-  }
-  const cs = getComputedStyle(el, '::before');
-  const fl = parseFloat(cs.left) + (el.clientLeft || 0);
-  const ft = parseFloat(cs.top) + (el.clientTop || 0);
-  const fw = parseFloat(cs.width), fh = parseFloat(cs.height);
-  const ur = el.getBoundingClientRect();
-  const kx = ur.width / el.offsetWidth, ky = ur.height / el.offsetHeight;
-  const frame = {
-    left: ur.left + fl * kx, top: ur.top + ft * ky,
-    right: ur.left + (fl + fw) * kx, bottom: ur.top + (ft + fh) * ky,
-  };
-  return {
-    ink: { left: x0, top: y0, right: x1, bottom: y1, w: x1 - x0 },
-    frame, unitW: ur.width,
-    gaps: [x0 - frame.left, frame.right - x1, y0 - frame.top, frame.bottom - y1],
-  };
-});
-chk.ok('B 短行拾起框右间隙≈12（无177右空白）',
-  !!geom && geom.gaps[1] >= 6 && geom.gaps[1] <= 20,
-  geom ? `gaps=${geom.gaps.map((g) => g.toFixed(1)).join('/')} inkW=${geom.ink.w.toFixed(0)} unitW=${geom.unitW.toFixed(0)}` : 'no geom');
-chk.ok('B 短行拾起框左间隙≈12且框随墨收宽',
-  !!geom && geom.gaps[0] >= 6 && geom.gaps[0] <= 20
-    && (geom.frame.right - geom.frame.left) < geom.unitW - 80,
-  geom ? `frameW=${(geom.frame.right - geom.frame.left).toFixed(0)} unitW=${geom.unitW.toFixed(0)}` : 'no geom');
+chk.ok('B 短行长按不拾起', !lifted);
 await touch('touchEnd');
-await wait(600);
+await wait(400);
 
 await browser.close();
 server.close();
