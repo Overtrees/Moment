@@ -180,7 +180,7 @@ jobs:
             CAP=$(sed -n 's/^# segment_budget_scenes:.* '"$segcap"'=\([0-9][0-9]*\).*/\1/p' scripts/sim_scenes.tsv | head -1)
             CNT=$AUDIT_COUNT; [ "$segcap" = "core" ] && CNT=$CORE_COUNT
             if [ -n "$CAP" ] && [ "$CNT" -gt "$CAP" ]; then
-              echo "::warning::SEGMENT-OVER-CAP segment=$segcap scenes=$CNT cap=$CAP（定向集超段预算，逐景进度见 summary）"
+              echo "::warning::SEGMENT-OVER-CAP segment=$segcap scenes=$CNT cap=${CAP}（定向集超段预算，逐景进度见 summary）"
             fi
           done
           echo "SEGMENT segment=gate mode=$SEL_MODE active=$SEGMENT_ACTIVE audit=$AUDIT_COUNT core=$CORE_COUNT list=${AUDIT:-none}|${CORE_LIST:-none}"

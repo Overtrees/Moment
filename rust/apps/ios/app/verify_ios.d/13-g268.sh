@@ -391,9 +391,9 @@ exp271="l2fail=0 l1fail=1 gapfail=1 corefail=1 l2inc=0 l1inc=1 matrix=0 "
 rm -rf "$BEH270"
 # 腿（线 BX）：macOS bash 3.2 把 $var 后紧跟全角标点并入
 # 变量名（set -u 下 unbound 判红，run 50638678466 实证
-# l1_gate 登记行崩）——lib/workflow 内 $var 后禁紧跟非
-# ASCII，须 ${var} 形式。
-FW268=$(python3 - "$LIB266" "$WF266" <<'PYEOF'
+# l1_gate 登记行崩）——lib/workflow/sim-build action（单job
+# 合并后构建步消费面）内 $var 后禁紧跟非 ASCII，须 ${var}。
+FW268=$(python3 - "$LIB266" "$WF266" "../../../../.github/actions/sim-build/action.yml" <<'PYEOF'
 import re, sys
 bad = []
 for f in sys.argv[1:]:
