@@ -9036,7 +9036,9 @@ need("CARETANCHOR-4 forge-content-coord", "contentCol" in src.get("MomentEditorM
 need("CARETANCHOR-5 system-affinity", "selectionAffinity ==" not in src.get("MomentEditorTextView.swift","") and "override func caretRect(" not in src.get("MomentEditorTextView.swift",""))
 need("CARETANCHOR-6 undo-units", "item.nestedList" in src.get("MomentEditorModelHistory.swift","") and "\\u{FFFC}" in src.get("MomentEditorModelHistory.swift",""))
 scenes = src.get("MomentSimScenes.swift","") + src.get("MomentSimAuditMd.swift","") + src.get("MomentSimCaretEnter.swift","") + src.get("MomentSimCaretAnchor.swift","") + src.get("MomentSimKbAvoid.swift","") + src.get("MomentSimKbSlashInsert.swift","") + src.get("MomentSimSlashSeq.swift","")
-need("CARETANCHOR-7 sim-scene", '"caret-anchor"' in scenes and "func planCaretAnchor()" in scenes and scenes.count("caret-anchor ") >= 5)
+# 改判（2026-12-23 caretRect 整替后）：caret-height 旧比值带锁自研高作废，
+# 同一 need 合计式改锁行为谓词+负对照在位、旧带字面零残留（need 棘轮不增）。
+need("CARETANCHOR-7 sim-scene+behavior-caret", '"caret-anchor"' in scenes and "func planCaretAnchor()" in scenes and scenes.count("caret-anchor ") >= 5 and "func caretFitsLine(" in scenes and "caret-negctl" in scenes and "ratio1 >= 1.45" not in src.get("MomentSimCaretAnchor.swift",""))
 print("CARETANCHOR FAIL: " + "; ".join(problems) if problems else "CARETANCHOR OK")
 PYEOF
 )
@@ -9114,7 +9116,7 @@ need("KBAVOID-12 reveal-readiness-retry", "func scheduleFollowRetry(" in vc and 
 need("KBAVOID-13 user-scroll-gesture", "isDragging" in vc and "isDecelerating" in vc and "userGesture" in vc)
 need("KBAVOID-14 clamp-recheck", "func scheduleRevealRecheck(" in vc and "want - clamped > 0.5" in vc and "scheduleRevealRecheck(" in vc and "scheduleClampRecheck" not in vc)
 need("KBAVOID-15 card-blank-scene", '"kb-card-blank"' in scenes and "func planKbCardBlank()" in scenes and scenes.count("kbcardblank ") >= 5 and "clampconsist" in scenes and "blank-stable" in scenes and "caretseg" in scenes)
-need("KBAVOID-16+17 verify-landing+system-curve-sync-anchor", "EDIT caret reveal verified" in vc and "duration + 0.06" in vc and "segmentFirstLineCenters[bid]" in vc and "keyboardAnimationCurveUserInfoKey" in src.get("MomentEditorUI.swift","") and "kbAnimCurve" in vc and "beginFromCurrentState" in vc and "kbPad = frame.height" in src.get("MomentEditorUI.swift","") and "FollowAnchorStore.offsetByKey" in vc and "anchor-restore" in vc and "ui.userScrollAt <= FollowAnchorStore.at" in vc and "rowBottom > targetBottom + 0.5" in vc)
+need("KBAVOID-16+17 verify-landing+system-curve-transient-guard", "EDIT caret reveal verified" in vc and "duration + 0.06" in vc and "segmentFirstLineCenters[bid]" in vc and "keyboardAnimationCurveUserInfoKey" in src.get("MomentEditorUI.swift","") and "kbAnimCurve" in vc and "beginFromCurrentState" in vc and "kbPad = frame.height" in src.get("MomentEditorUI.swift","") and "rowBottom < targetTop" in vc and "anchor-restore" not in vc and "FollowAnchorStore" not in vc and "rowBottom > targetBottom + 0.5" in vc)
 print("KBAVOID FAIL: " + "; ".join(problems) if problems else "KBAVOID OK")
 PYEOF
 )

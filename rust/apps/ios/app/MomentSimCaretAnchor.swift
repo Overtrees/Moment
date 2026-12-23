@@ -1,6 +1,6 @@
 // 光标锚审计景（线X）：forge 行列映射/空项
-// 退出意图/意图代次防误清/caret 几何高与
-// 字号升档同比（线 BM），仅 sim 编入。
+// 退出意图/意图代次防误清/caret 贴行不盖字
+// 与字号升档同比（线 BM），仅 sim 编入。
 // SZ216 体量拆分（2026-12-20）：自
 // MomentSimCaretEnter.swift 迁出（辞焦补刷
 // 五行为撑破 1000 行上限），景步序与断言
@@ -11,7 +11,7 @@ import UIKit
 #if MOMENT_SIM_SCREENSHOTS
 extension AuditMdRunner {
     /// 线X 光标锚审计景：forge 行列映射/空项退出
-    /// 意图/意图代次防误清/caret 几何高，逐项 PASS。
+    /// 意图/意图代次防误清/caret 贴行，逐项 PASS。
     func planCaretAnchor() {
         step(0.9) {
             self.ed.wantsInitialFocus = false
@@ -74,20 +74,32 @@ extension AuditMdRunner {
         stepWait(10, {
             self.ed.tvForBlock("ca-geo")?.window != nil
         }) { ok in
-            // 光标高随字号（线 BM 改判）：判据锁行
-            // 为——高/字号比落行高比带内，且字号档
-            // 升档后高随字号同比增长（不锁 26 定值）。
+            // 光标贴行（2026-12-23 改判）：caretRect
+            // 自研覆盖整替退役后光标高回原生行片段
+            // 高（实测 h=35 fs=16 ratio=2.2），旧判
+            // 据高/字号比带锁的是自研高（26/16）而
+            // 非行为，作废。判据改锁行为、锚全实测：
+            // 光标纵贯字形区间（不短于字形、不错位
+            // 盖不住字）、不溢出所在行片段（不探入
+            // 邻行盖字）、窄条（不盖字宽）。ratio
+            // 只留账面不判。负对照同景合成短/溢/宽
+            // 三形态须被同一谓词拒绝。
             let m1 = self.measureCaretGeo(ok: ok)
-            m1H = m1.h
-            m1Fs = m1.fs
-            let ratio1 = m1.fs > 0 ? m1.h / m1.fs : -1
-            let pass1 = ratio1 >= 1.45
-                && ratio1 <= 1.8
+            m1H = m1?.caret.height ?? -1
+            m1Fs = m1?.fs ?? -1
+            let ratio1 = m1Fs > 0 ? m1H / m1Fs : -1
+            let pass1 = m1.map {
+                self.caretFitsLine($0, caret: $0.caret)
+            } ?? false
             self.log("caret-anchor caret-height "
                 + "\(pass1 ? "PASS" : "FAIL") "
-                + "h=\(Int(m1.h.rounded())) "
-                + "fs=\(Int(m1.fs.rounded())) "
-                + "ratio=\(self.fmt(ratio1))")
+                + "h=\(Int(m1H.rounded())) "
+                + "fs=\(Int(m1Fs.rounded())) "
+                + "ratio=\(self.fmt(ratio1)) "
+                + "lineH=\(Int((m1?.line.height ?? -1).rounded())) "
+                + "glyphH=\(Int(((m1?.glyphBottom ?? 0)
+                    - (m1?.glyphTop ?? 0)).rounded()))")
+            self.logCaretNegCtl(m1)
             FontHub.shared.setTextSizeOverride(
                 .extraExtraExtraLarge)
             self.resignCaretGeoForFontRefresh()
@@ -97,37 +109,141 @@ extension AuditMdRunner {
                 && self.measureCaretFs() > m1Fs * 1.2
         }) { scaled in
             let m2 = self.measureCaretGeo(ok: true)
-            let hr = m1H > 0 ? m2.h / m1H : -1
-            let fr = m1Fs > 0
-                ? m2.fs / m1Fs : -1
+            let m2H = m2?.caret.height ?? -1
+            let m2Fs = m2?.fs ?? -1
+            let hr = m1H > 0 ? m2H / m1H : -1
+            let fr = m1Fs > 0 ? m2Fs / m1Fs : -1
             let pass2 = scaled && fr > 1.2
                 && abs(hr - fr) <= fr * 0.2
+                && (m2.map {
+                    self.caretFitsLine($0, caret: $0.caret)
+                } ?? false)
             self.log("caret-anchor caret-fontscale "
                 + "\(pass2 ? "PASS" : "FAIL") "
                 + "h=\(Int(m1H.rounded()))->"
-                + "\(Int(m2.h.rounded())) "
+                + "\(Int(m2H.rounded())) "
                 + "fs=\(Int(m1Fs.rounded()))->"
-                + "\(Int(m2.fs.rounded()))")
+                + "\(Int(m2Fs.rounded()))")
             FontHub.shared.setTextSizeOverride(nil)
             self.snap("ca", "caret-anchor")
             self.ceDump()
         }
     }
 
-    /// ca-geo 段光标高+存储字号量测。
-    func measureCaretGeo(
-        ok: Bool) -> (h: CGFloat, fs: CGFloat) {
+    /// ca-geo 段光标几何量测：caret 矩形、所在
+    /// 行片段矩形、字形纵区间、存储字号，全实测
+    /// 同视图坐标系。行片段/基线口径与产品段帧
+    /// 量测同式（片段帧 + typographicBounds +
+    /// 容器内距，基线再加 glyphOrigin.y）；字形
+    /// 区间认存储字体 ascender/descender。量测
+    /// 不可达回 nil，判据显式 FAIL 不估式回落。
+    func measureCaretGeo(ok: Bool) -> (
+        caret: CGRect, line: CGRect,
+        glyphTop: CGFloat, glyphBottom: CGFloat,
+        fs: CGFloat)? {
         guard ok,
               let tv = ed.tvForBlock("ca-geo"),
+              tv.textStorage.length > 8,
               let pos = tv.position(
                   from: tv.beginningOfDocument,
-                  offset: 8)
-        else { return (-1, -1) }
-        let fs = (tv.textStorage.attribute(
-            .font, at: 8,
-            effectiveRange: nil) as? UIFont)?
-            .pointSize ?? -1
-        return (tv.caretRect(for: pos).height, fs)
+                  offset: 8),
+              let font = tv.textStorage.attribute(
+                  .font, at: 8,
+                  effectiveRange: nil) as? UIFont,
+              let lm = tv.textLayoutManager
+        else { return nil }
+        var found: (line: CGRect, baseline: CGFloat)?
+        let docStart = lm.documentRange.location
+        lm.enumerateTextLayoutFragments(
+            from: docStart, options: [.ensuresLayout]
+        ) { frag in
+            let fragStart = lm.offset(
+                from: docStart,
+                to: frag.rangeInElement.location)
+            for line in frag.textLineFragments {
+                let s = fragStart
+                    + line.characterRange.location
+                guard s <= 8,
+                      8 < s + line.characterRange.length
+                else { continue }
+                var r = line.typographicBounds
+                r.origin.x += frag.layoutFragmentFrame
+                    .origin.x + tv.textContainerInset.left
+                r.origin.y += frag.layoutFragmentFrame
+                    .origin.y + tv.textContainerInset.top
+                let baseline = frag
+                    .layoutFragmentFrame.origin.y
+                    + tv.textContainerInset.top
+                    + line.typographicBounds.origin.y
+                    + line.glyphOrigin.y
+                found = (r, baseline)
+                return false
+            }
+            return true
+        }
+        guard let found else { return nil }
+        return (tv.caretRect(for: pos), found.line,
+                found.baseline - font.ascender,
+                found.baseline - font.descender,
+                font.pointSize)
+    }
+
+    /// 光标贴行谓词（行为判据单点，实测与负对
+    /// 照共用）：纵贯字形区间、不溢行片段、窄条
+    /// 不盖字。容差全认字号相对量：原生光标超出
+    /// 取整行盒的实测差（h=35 对行盒约 33.4）
+    /// 由行容差 fs/4 吸收，字形覆盖容差 fs/8
+    /// 只吸收取整、不放行钳短光标（空段钳制
+    /// 10pt 形态顶底各缺约四分之一字形高）。
+    func caretFitsLine(
+        _ g: (caret: CGRect, line: CGRect,
+              glyphTop: CGFloat, glyphBottom: CGFloat,
+              fs: CGFloat),
+        caret c: CGRect) -> Bool {
+        let lineTol = g.fs / 4
+        let coverTol = g.fs / 8
+        return c.width > 0 && c.width <= g.fs / 4
+            && c.minY <= g.glyphTop + coverTol
+            && c.maxY >= g.glyphBottom - coverTol
+            && c.minY >= g.line.minY - lineTol
+            && c.maxY <= g.line.maxY + lineTol
+            && c.minX >= g.line.minX - lineTol
+            && c.maxX <= g.line.maxX + lineTol
+    }
+
+    /// 负对照：同一谓词须接受实测光标、拒绝合
+    /// 成三形态——钳短（高取字形高之半居中，空
+    /// 段钳制形态）、底探（下移半行高入邻行）、
+    /// 盖字宽条（宽取整字号）。任一误判即 FAIL，
+    /// 防谓词恒真/恒假假绿。
+    func logCaretNegCtl(
+        _ m: (caret: CGRect, line: CGRect,
+              glyphTop: CGFloat, glyphBottom: CGFloat,
+              fs: CGFloat)?) {
+        guard let m else {
+            log("caret-anchor caret-negctl FAIL "
+                + "reason=measure-nil")
+            return
+        }
+        let glyphH = m.glyphBottom - m.glyphTop
+        let center = (m.glyphTop + m.glyphBottom) / 2
+        let short = CGRect(
+            x: m.caret.minX, y: center - glyphH / 4,
+            width: m.caret.width, height: glyphH / 2)
+        let spill = m.caret.offsetBy(
+            dx: 0, dy: m.line.height / 2)
+        let wide = CGRect(
+            x: m.caret.minX, y: m.caret.minY,
+            width: m.fs, height: m.caret.height)
+        let ok = caretFitsLine(m, caret: m.caret)
+            && !caretFitsLine(m, caret: short)
+            && !caretFitsLine(m, caret: spill)
+            && !caretFitsLine(m, caret: wide)
+        log("caret-anchor caret-negctl "
+            + "\(ok ? "PASS" : "FAIL") "
+            + "short=\(caretFitsLine(m, caret: short) ? 1 : 0) "
+            + "spill=\(caretFitsLine(m, caret: spill) ? 1 : 0) "
+            + "wide=\(caretFitsLine(m, caret: wide) ? 1 : 0)")
     }
 
     /// ca-geo 段存储字号（字体档切换落定判据）。

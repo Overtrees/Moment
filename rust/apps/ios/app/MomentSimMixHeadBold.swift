@@ -599,6 +599,11 @@ extension AuditMdRunner {
     /// 与 expect 逐一对应（粗体/高亮/标签/链
     /// 接/代码/删除/斜体+引用原子统一面板）。
     func planMarkTapReal() {
+        // 终局账（线C）：靶数/linkgate/opened
+        // 跨 step 记账，after 步 tally 汇总。
+        var targetCount = 0
+        var linkGateOK = false
+        var openedCount = 0
         step(0.9) {
             self.ed.wantsInitialFocus = false
             self.ed.blocks = [
@@ -617,9 +622,25 @@ extension AuditMdRunner {
                         ["text": "x", "code": true],
                         ["text": "7",
                          "strikethrough": true],
+                        // link 靶不可打开 scheme
+                        // （线C 根治）：编辑宿主 TV
+                        // delegate（RunCoordinator）
+                        // 无 shouldInteractWith 拦
+                        // 截，Marks 打的 .link 属性
+                        // 点按走 UITextView 默认系
+                        // 统打开；https 靶 tap 即跳
+                        // Safari 退后台，step 队列
+                        // （main asyncAfter）挂起、
+                        // DONE 300s 超时、opened
+                        // 7/8。面型与面板只认 _link
+                        // 非空（InlineTapFaces /
+                        // openMarkEdit），换自造未
+                        // 注册 scheme 不改被测行为，
+                        // 系统打开无认领者即无跳
+                        // 转；下方 linkgate 锁之。
                         ["type": "link",
                          "attrs": ["url":
-                            "https://example.com"],
+                            "moment-marktap-unopenable://link"],
                          "children": [
                             ["text": "链"]]],
                     ]]),
@@ -646,8 +667,56 @@ extension AuditMdRunner {
             let base = rc?.runMap.segment(
                 forBlockId: "mt9")?.range.location
                 ?? 0
-            for f in InlineTapFaces.faces(
-                blocks: [(b, base)]) {
+            let faces = InlineTapFaces.faces(
+                blocks: [(b, base)])
+            targetCount = faces.count
+            // linkgate 行为锁+负对照（线C）：
+            // link 面须在位且靶 URL 系统不可打
+            // 开（canOpenURL=0）且不在产品打开
+            // 白名单（safeHttpUrl 置空，单源谓
+            // 词）；负对照 https 同谓词须判可打
+            // 开/白名单非空，证谓词在本环境可
+            // 判真、非恒假空转。canOpenURL 对
+            // 未声明 scheme 恒假，故另认 scheme
+            // 为自造未注册名（全仓无 URL scheme
+            // 注册）；终局 tally 的 fg/opened
+            // 全数是 tap 不跳走的实行为证据。
+            // 门红不扣靶：靶照发，回归 https 时
+            // tap 跳转自红且本行预记根因。
+            let linkFace = faces.first {
+                $0.type == "link" }
+            let linkURL = linkFace.flatMap {
+                URL(string: $0.url) }
+            let linkCanOpen = linkURL.map {
+                UIApplication.shared.canOpenURL($0)
+            } ?? true
+            let linkSafe = linkFace.map {
+                safeHttpUrl(url: $0.url)
+            } ?? "missing"
+            let negURL = URL(
+                string: "https://example.com")!
+            let negCanOpen = UIApplication.shared
+                .canOpenURL(negURL)
+            let negSafe = safeHttpUrl(
+                url: negURL.absoluteString)
+            linkGateOK = linkFace != nil
+                && linkURL != nil
+                && !linkCanOpen
+                && linkSafe.isEmpty
+                && negCanOpen
+                && !negSafe.isEmpty
+            self.log("marktap linkgate "
+                + (linkGateOK ? "PASS" : "FAIL")
+                + " scheme="
+                + (linkURL?.scheme ?? "nil")
+                + " canOpen=\(linkCanOpen ? 1 : 0)"
+                + " safeEmpty="
+                + "\(linkSafe.isEmpty ? 1 : 0)"
+                + " negHttpsCanOpen="
+                + "\(negCanOpen ? 1 : 0)"
+                + " negSafeEmpty="
+                + "\(negSafe.isEmpty ? 1 : 0)")
+            for f in faces {
                 guard let p0 = tv.position(
                         from: tv.beginningOfDocument,
                         offset: f.storageRange
@@ -675,6 +744,7 @@ extension AuditMdRunner {
         for _ in 0..<120 {
             step(1) {
                 if let st = self.ed.atomEdit {
+                    openedCount += 1
                     self.log("marktap opened"
                         + " \(st.type)")
                     self.ed.atomEdit = nil
@@ -689,6 +759,21 @@ extension AuditMdRunner {
             }
         }
         step(1) {
+            // tally 认相对账：opened 全数等于
+            // 靶数、linkgate 过、终局仍前台
+            // （tap 未跳系统打开的实行为）。
+            let fg = UIApplication.shared
+                .applicationState == .active
+            let tallyOK = linkGateOK
+                && targetCount > 0
+                && openedCount == targetCount
+                && fg
+            self.log("marktap tally "
+                + (tallyOK ? "PASS" : "FAIL")
+                + " openedCount=\(openedCount)"
+                + " targets=\(targetCount)"
+                + " linkGate=\(linkGateOK ? 1 : 0)"
+                + " fg=\(fg ? 1 : 0)")
             self.log("marktap after")
             self.snap("marktap", "after")
             self.mhbDump()

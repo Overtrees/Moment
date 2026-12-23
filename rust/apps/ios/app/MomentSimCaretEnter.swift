@@ -125,55 +125,25 @@ extension AuditMdRunner {
             self.ceSel("final")
             self.snap("ce", "enter-after"); self.ceDump()
         }
-        // 组字近满行光标亲和负对照（2026-12-23
-        // 真机：marked 拼音近满行光标跳行首）：
-        // 长 marked 后光标矩形须与 marked 末行
-        // 分片同账——或贴末行右缘、或落次行行
-        // 首，恒不许左缘+末行同行（x/y 分属两
-        // 行拼合）。光标全认系统后亲和单源。
+        // 组字近满行亲和（2026-12-23 真机跳行首）：光标或贴末行右缘、或落次行行首，
+        // 恒不许左缘+末行同行拼合；光标全认系统。量测只认落定值：同拍 tv 帧高未涨、
+        // 折行尾行在旧容器高外，caretRect 回 (0,-1) 哨兵、frags 只回首行，旧同拍
+        // 量测误判拼合（哨兵与末行不同行）。置 marked 与量测分步，条件等待有效且
+        // 连续两轮同账（帧高入签）才判，超时 FAIL unsettled 与产品拼合分账。
         step(0.9) {
-            let fid = self.ed.editingBlockId
-                ?? "ce-plain"
-            guard let tv = self.ed.tvForBlock(fid)
-            else {
-                self.log("ce marked-full FAIL no-tv")
-                self.ceDump(); return
+            let fid = self.ed.editingBlockId ?? "ce-plain"
+            guard let tv = self.ed.tvForBlock(fid) else {
+                self.log("ce marked-full FAIL no-tv"); self.ceDump(); return
             }
             _ = tv.becomeFirstResponder()
-            let py = "s le po ge he xie gong ding "
-                + "din er msn ren po ren po"
-            tv.setMarkedText(py, selectedRange:
-                NSRange(location: py.utf16.count,
-                        length: 0))
-            tv.layoutIfNeeded()
-            guard let mr = tv.markedTextRange,
-                  let pos = tv.selectedTextRange?.start
-            else {
-                self.log("ce marked-full FAIL no-marked")
-                self.ceDump(); return
-            }
-            let cr = tv.caretRect(for: pos)
-            let frags = tv.selectionRects(for: mr)
-                .map(\.rect)
-                .filter { !$0.isNull && $0.width > 0 }
-            let last = frags.max(by: {
-                $0.minY < $1.minY })
-            let left = tv.textContainerInset.left
-                + tv.textContainer.lineFragmentPadding
-            let coherent = last.map {
-                cr.minX > left + 2
-                    || cr.minY >= $0.maxY - 2
-            } ?? false
-            self.log("ce marked-full "
-                + (coherent ? "PASS" : "FAIL")
-                + " caretX=\(Int(cr.minX))"
-                + " caretY=\(Int(cr.minY))"
-                + " lastMaxY="
-                + "\(Int(last?.maxY ?? -1))"
-                + " frags=\(frags.count)")
-            self.snap("ce", "marked-full")
-            tv.unmarkText()
+            let py = "s le po ge he xie gong ding din er msn ren po ren po"
+            Self.ceMarkedSig = ""; Self.ceMarkedStable = 0
+            tv.setMarkedText(py, selectedRange: NSRange(
+                location: py.utf16.count, length: 0))
             self.ceDump()
+        }
+        stepWait(10, { self.ceMarkedSettled() }) {
+            ok in self.ceMarkedVerdict(settled: ok)
         }
         for _ in 0..<8 {
             step(1) { self.ceSel("poll") }
@@ -238,6 +208,89 @@ extension AuditMdRunner {
             + " back=\(back) edit=\(now)"
             + " new=\(newIds.joined(separator: ","))")
         snap("ce", tag); ceDump()
+    }
+    static var ceMarkedSig = ""
+    static var ceMarkedStable = 0
+    /// 行为判据（锁行为不锁像素）：同行认 midY 落末分片行带；合法仅末行同行贴
+    /// 分片右缘、或次行行首。左缘+末行同行恒假，哨兵 (0,-1) 亦假（落定门分账）。
+    static func ceMarkedCoherent(caret: CGRect, last: CGRect,
+                                 left: CGFloat) -> Bool {
+        if caret.midY >= last.minY - 2 && caret.midY < last.maxY + 2 {
+            return caret.minX > left + 2 && caret.minX >= last.maxX - 4
+        }
+        return caret.midY >= last.maxY - 2 && caret.minX <= left + 2
+    }
+    /// 量测一轮：全量布局后取 marked 末位 caretRect 与末分片，选区同位另账。
+    func ceMarkedMeasure() -> (tv: UITextView, caret: CGRect, last: CGRect,
+        frags: Int, left: CGFloat, right: CGFloat, selOK: Bool)? {
+        let fid = ed.editingBlockId ?? "ce-plain"
+        guard let tv = ed.tvForBlock(fid), tv.window != nil,
+              tv.isFirstResponder, let mr = tv.markedTextRange
+        else { return nil }
+        tv.layoutIfNeeded()
+        if let lm = tv.textLayoutManager { lm.ensureLayout(for: lm.documentRange) }
+        let end = tv.offset(from: tv.beginningOfDocument, to: mr.end)
+        guard let pos = tv.position(from: tv.beginningOfDocument,
+                                    offset: end) else { return nil }
+        let frags = tv.selectionRects(for: mr).map(\.rect).filter {
+            !$0.isNull && $0.width > 0 && $0.height > 0 }
+        guard let last = frags.max(by: { $0.minY < $1.minY })
+        else { return nil }
+        let pad = tv.textContainer.lineFragmentPadding
+        return (tv, tv.caretRect(for: pos), last, frags.count,
+                tv.textContainerInset.left + pad,
+                tv.bounds.width - tv.textContainerInset.right - pad,
+                tv.selectedRange.location == end
+                    && tv.selectedRange.length == 0)
+    }
+    /// 落定门：矩形有效且含帧高签名连续两轮同账；哨兵/过渡帧恒不落定。
+    func ceMarkedSettled() -> Bool {
+        guard let m = ceMarkedMeasure() else {
+            Self.ceMarkedStable = 0; return false
+        }
+        let c = m.caret
+        guard c.minX.isFinite, c.minY.isFinite, c.height > 0,
+              c.minX >= m.left - 2, c.minY >= 0, m.last.minY.isFinite
+        else { Self.ceMarkedStable = 0; Self.ceMarkedSig = ""; return false }
+        let sig = "\(Int(c.minX * 2)),\(Int(c.minY * 2)),\(m.frags),"
+            + "\(Int(m.last.maxX * 2)),\(Int(m.last.maxY * 2)),"
+            + "\(Int(m.tv.bounds.height * 2)),\(m.selOK ? 1 : 0)"
+        Self.ceMarkedStable = sig == Self.ceMarkedSig
+            ? Self.ceMarkedStable + 1 : 1
+        Self.ceMarkedSig = sig
+        return Self.ceMarkedStable >= 2
+    }
+    func ceMarkedVerdict(settled: Bool) {
+        guard let m = ceMarkedMeasure() else {
+            log("ce marked-full FAIL no-marked")
+            ceDump(); return
+        }
+        let c = m.caret, last = m.last
+        // 前提：须真折行或末分片近满行，否则亲和界未行使、PASS 假绿。
+        let premise = m.frags >= 2
+            || last.maxX >= m.left + (m.right - m.left) * 0.85
+        // 负对照：拼合/哨兵形须拒、两合法形须受；对照不过主判不绿。
+        let h = max(last.height, 1)
+        func coh(_ x: CGFloat, _ y: CGFloat) -> Bool {
+            Self.ceMarkedCoherent(caret: CGRect(
+                x: x, y: y, width: 2, height: h), last: last, left: m.left)
+        }
+        let negOK = !coh(m.left, last.minY) && !coh(0, -1)
+            && coh(last.maxX, last.minY) && coh(m.left, last.maxY + 2)
+        log("ce marked-negctl " + (negOK ? "PASS" : "FAIL"))
+        let coherent = Self.ceMarkedCoherent(
+            caret: c, last: last, left: m.left)
+        let pass = settled && premise && m.selOK && coherent && negOK
+        let why = !settled ? " unsettled" : !premise ? " premise"
+            : !m.selOK ? " sel-moved" : !coherent ? " splice"
+            : !negOK ? " negctl" : ""
+        log("ce marked-full " + (pass ? "PASS" : "FAIL" + why)
+            + " caretX=\(Int(c.minX)) caretY=\(Int(c.minY))"
+            + " caretH=\(Int(c.height)) lastMaxY=\(Int(last.maxY))"
+            + " lastMaxX=\(Int(last.maxX)) frags=\(m.frags)"
+            + " left=\(Int(m.left)) right=\(Int(m.right))"
+            + " tvH=\(Int(m.tv.bounds.height)) selOK=\(m.selOK ? 1 : 0)")
+        snap("ce", "marked-full"); m.tv.unmarkText(); ceDump()
     }
     // ── slash-head：空段首插（线 G 续作，Web
     // 三型定案对齐）：胶囊五型产原子+面板+
