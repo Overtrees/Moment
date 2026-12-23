@@ -275,7 +275,7 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
             || bounds.height < fs * 2
         else { return }
         DiagLog.shared.logOnce(
-            "caret-compose-geo-\(lag)-\(Int(cr.height))-\(Int(bounds.height))",
+            "caret-compose-geo-\(lag)-\(Int(cr.height))-\(Int(bounds.height))-\(selectedRange.location / 10)",
             .info,
             "EDIT caret compose-geo "
             + "sel=\(selectedRange.location) "

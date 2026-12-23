@@ -126,74 +126,33 @@ struct RunTextView: UIViewRepresentable {
                 lm.ensureLayout(for: lm.documentRange)
             }
         }
-        // 整游程皆空段落（零长串无字符承载段
-        // 样式）：量测回钳制行高+内距，不认
-        // UITextView 按字体行高的约 37.7pt
-        // （RunStyle.emptyParagraphLineHeight
-        // 单点，首字落入即恢复正常量测）。
-        // 钳制真值认存储非模型（222，221 真机
-        // 卡块下空段组字光标退化行首小蓝点）：
-        // 组字期模型文本冻结恒空、存储已含长
-        // marked，只认模型空使帧高恒钳 14pt、
-        // 容器矮于行高，系统 caretRect 退化
-        // x=0/h=1 级矩形（日志 tvH=14 sel=62
-        // marked=1）。存储非空或成员持焦/编辑
-        // 中（与 reload clampE 同口径）恒正常
-        // 量测，钳制只归真空非焦呈现。
-        if tv.textStorage.length == 0,
-           memberBlocks.allSatisfy({
-            $0.type == "paragraph" && $0.text.isEmpty
-                && editor?.focusBlockId != $0.id
-                && editor?.editingBlockId != $0.id
-        }) {
-            let h = RunStyle.emptyParagraphLineHeight
-                + tv.textContainerInset.top
-                + tv.textContainerInset.bottom
-            DiagLog.shared.logOnce(
-                "run-measure-clamp-\(memberBlocks.first?.id ?? "")",
-                .info,
-                "EDIT run measure branch=clamp "
-                + "seg=\(memberBlocks.first?.id ?? "-") "
-                + "modelEmpty=1 storage=0 focus=0 "
-                + "marked=\(tv.markedTextRange != nil ? 1 : 0) "
-                + "h=\(Int(h.rounded())) src=editor-run")
-            return CGSize(width: w, height: h)
-        }
-        // 持焦/编辑中空存储恒一行节奏高（223，
-        // 222 真机证伪）：钳制支已排除持焦，但
-        // 空存储 tv.sizeThatFits 仍回钳制样式
-        // 的 14pt（10+内距，日志 tvH=14 sel=0
-        // 持焦段），帧高矮于行高、组字 caret
-        // 退化行首小点。量测真值认会话：一行
-        // 节奏高+内距，首字/marked 落入零跳变。
-        if tv.textStorage.length == 0,
-           tv.isFirstResponder
-            || memberBlocks.contains(where: {
-                editor?.focusBlockId == $0.id
-                    || editor?.editingBlockId == $0.id
-            }),
-           let first = memberBlocks.first {
-            let font = (tv.typingAttributes[.font]
-                as? UIFont)
-                ?? Marks.baseFont(for: first)
-            let h = font.lineHeight
-                * Marks.rhythmMultiple(for: first)
-                + tv.textContainerInset.top
-                + tv.textContainerInset.bottom
-            DiagLog.shared.logOnce(
-                "run-measure-focused-\(first.id)",
-                .info,
-                "EDIT run measure branch=focused-empty "
-                + "seg=\(first.id) modelEmpty=\(first.text.isEmpty ? 1 : 0) "
-                + "storage=0 first=\(tv.isFirstResponder ? 1 : 0) "
-                + "focus=\(editor?.focusBlockId ?? "nil") "
-                + "edit=\(editor?.editingBlockId ?? "nil") "
-                + "h=\(Int(h.rounded())) src=editor-run")
-            return CGSize(width: w, height: h)
-        }
+        // 量测认系统（224 整替，用户裁定系统
+        // 收敛）：删 222/223 空段钳高/持焦量测
+        // 支与 224 下限补丁——空段呈现钳制只归
+        // 段样式（reload clampE，持焦恒不钳），
+        // 帧高恒 UITextView 系统量测，组字 marked
+        // 增长系统量测随行高。异常矮高必记行
+        // （R53 写者点+输入真值，键含状态桶防
+        // 去重吞异常拍）。
         let h = tv.sizeThatFits(CGSize(
             width: w,
             height: .greatestFiniteMagnitude)).height
+        if tv.isFirstResponder, h < 32 {
+            DiagLog.shared.logOnce(
+                "run-measure-short-\(memberBlocks.first?.id ?? "")"
+                + "-\(Int(h.rounded()))"
+                + "-\(editor?.editingBlockId ?? "nil")"
+                + "-\(tv.markedTextRange != nil ? 1 : 0)",
+                .info,
+                "EDIT run measure branch=short "
+                + "seg=\(memberBlocks.first?.id ?? "-") "
+                + "h=\(Int(h.rounded())) "
+                + "storage=\(tv.textStorage.length) "
+                + "marked=\(tv.markedTextRange != nil ? 1 : 0) "
+                + "focus=\(editor?.focusBlockId ?? "nil") "
+                + "edit=\(editor?.editingBlockId ?? "nil") "
+                + "src=editor-run")
+        }
         return CGSize(width: w, height: h)
     }
 
@@ -697,6 +656,12 @@ struct RunTextView: UIViewRepresentable {
         DiagLog.shared.crumb("EDIT deliver-step done")
         // 程序化落点同拍刷输入属性（单点注见
         // RunCoordinator.refreshTypingAttributes）。
+        // 认领投递同拍落会话（224）：同 tv 再落
+        // 焦 didBegin 不重发、他 tv didEnd 迟到清
+        // editing，真机组字期 edit=nil 实证——
+        // 会话恒随投递落点，不靠 didBegin 单路。
+        ed.landEditingSession(to: target.id,
+                              via: "claim")
         coord.refreshTypingAttributes(
             tv, for: target, reason: "deliver")
         coord.noteCaretWinBottom(tv)

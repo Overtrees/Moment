@@ -158,18 +158,33 @@ extension RunCoordinator {
             // 外）量测内容高与帧高不符即 bump
             // 代次触发行面重测，只在行数变化拍。
             if tv.bounds.width > 0 {
-                let needed = tv.sizeThatFits(CGSize(
+                // needed 不认钳制样式存储（224）：
+                // 空段钳制 maximumLineHeight 烘入
+                // 存储，tv.sizeThatFits 回 14pt 与
+                // 冻结帧高相等，223 失效单点恒不
+                // 触发、判别行零行。组字在途 needed
+                // 下限认一行节奏高（与量测下限同
+                // 口径），帧矮于两行必记行必失效。
+                var needed = tv.sizeThatFits(CGSize(
                     width: tv.bounds.width,
                     height: .greatestFiniteMagnitude)
                 ).height
+                let fs = (tv.typingAttributes[.font]
+                    as? UIFont)?.pointSize ?? 16
+                if tv.markedTextRange != nil {
+                    needed = max(needed, fs * 2)
+                }
                 if abs(needed - tv.bounds.height)
-                    > 0.5 {
+                    > 0.5
+                    || tv.bounds.height < fs * 2 {
                     tv.invalidateIntrinsicContentSize()
                     self.editor?.composeMeasureGen += 1
                     DiagLog.shared.log(.info,
                         "EDIT compose measure "
                         + "frameH=\(Int(tv.bounds.height.rounded())) "
                         + "needed=\(Int(needed.rounded())) "
+                        + "marked=\(tv.markedTextRange != nil ? 1 : 0) "
+                        + "edit=\(self.editor?.editingBlockId ?? "nil") "
                         + "src=editor-run")
                 }
             }

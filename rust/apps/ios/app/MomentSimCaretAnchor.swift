@@ -210,12 +210,19 @@ extension AuditMdRunner {
             // 掩盖帧高冻结，真机 focus=nil、帧高
             // 组字前已钳 14 且组字期不重测。
             self.ed.editingBlockId = nil
-            self.ed.focusBlockId = nil
+            // 真形态二（224，223 真机证伪）：画布
+            // 落焦路径 focusBlockId 意图认领，非直
+            // 调 becomeFirstResponder——真机同 tv
+            // 再落焦 didBegin 不重发、组字期
+            // edit=nil，223 景直调掩盖。
+            self.ed.focusBlockId = "ca-empty"
             self.ed.pendingCaretOffset = 0
         }
         stepWait(10, {
             self.ed.tvForBlock("ca-empty")?.window
                 != nil
+                && (self.ed.tvForBlock("ca-empty")?
+                    .isFirstResponder ?? false)
         }) { ok in
             guard ok,
                   let tv = self.ed
@@ -226,7 +233,8 @@ extension AuditMdRunner {
                 self.ceDump()
                 return
             }
-            tv.becomeFirstResponder()
+            // 认领路径落焦（focusBlockId 意图经
+            // updateUIView 消费），等持焦落定。
             // 落焦后等 SwiftUI 重测一拍再量组字
             // 前帧高（真机 tvH=14 持续至组字）。
             DispatchQueue.main.asyncAfter(
@@ -269,8 +277,24 @@ extension AuditMdRunner {
                 // 同谓词必拒（preH/tvH 认实测）。
                 let frozen = preH < fs * 2
                     && tv.bounds.height < fs * 3
+                // 诊断必出断言（224，R53）：真形态
+                // 下量测/失效决策行至少一行入 Diag
+                // （223 真机全日志零行，logOnce 去重
+                // 吞异常拍）；会话须随投递落点。
+                let diagHit = DiagLog.shared.today
+                    .contains {
+                        $0.text.contains(
+                            "EDIT run measure")
+                        || $0.text.contains(
+                            "EDIT compose measure")
+                        || $0.text.contains(
+                            "EDIT caret compose-geo")
+                    }
                 let pass = fits(cr) && !fits(degen)
                     && preH >= fs * 2 && !frozen
+                    && diagHit
+                    && self.ed.editingBlockId
+                        == "ca-empty"
                 self.log("caret-anchor compose-empty "
                     + "\(pass ? "PASS" : "FAIL") "
                     + "preH=\(Int(preH.rounded())) "
@@ -278,7 +302,9 @@ extension AuditMdRunner {
                     + "caretX=\(Int(cr.minX.rounded())) "
                     + "caretH=\(Int(cr.height.rounded())) "
                     + "fs=\(Int(fs.rounded())) "
-                    + "neg=\(fits(degen) ? 0 : 1)")
+                    + "neg=\(fits(degen) ? 0 : 1) "
+                    + "diag=\(diagHit ? 1 : 0) "
+                    + "edit=\(self.ed.editingBlockId ?? "nil")")
                 tv.unmarkText()
                 self.snap("ca", "caret-anchor")
                 self.ceDump()
