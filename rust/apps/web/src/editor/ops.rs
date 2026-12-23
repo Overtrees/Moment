@@ -1795,8 +1795,8 @@ pub(super) fn strip_md_prefixes(text: &str) -> String {
 
 /// 智能前缀命中（原版 editor.js:1919-1956 的 PATTERNS 表，
 /// 逐条镜像其 JS 正则语义）：对段落首叶文本（S3 字面口径
-/// 下即整段纯文本）判定。(.+) 不跨行——多行文本只看首行，
-/// 首行之外的内容在原版转换时一并丢弃，此处同口径。
+/// 下即整段纯文本）判定。(.+) 不跨行——多行文本只看首行；
+/// 首行之外尾行由 apply_smart_prefix 拆段保全，不丢弃。
 /// 落点偏移长（恒 UTF-16 口径，JS 选区单位）：
 /// 智能前缀转换后光标落正文末尾，标量计数在
 /// 星平面/ZWJ 文本下提前落点（线 X 项3）。
@@ -1867,7 +1867,13 @@ pub(super) fn apply_smart_prefix(
     doc: &mut Signal<Vec<Node>>,
     skip_bid: Option<&str>,
     only_bids: &[String],
-) -> Option<(String, String, usize, Option<String>)> {
+) -> Option<(
+    String,
+    String,
+    usize,
+    Option<String>,
+    Option<(String, usize, usize)>,
+)> {
     let mut d = doc.read().clone();
     for i in 0..d.len() {
         if d[i].block_type() != Some("paragraph") {
@@ -1901,6 +1907,34 @@ pub(super) fn apply_smart_prefix(
             continue;
         };
         let bid = d[i].id.clone().unwrap_or_default();
+        // 多行整块入模型（fill/整段输入走 inputSync）时首行
+        // 命中前缀、尾行不得随转换丢弃（旧口径只留首行，
+        // 正文行静默丢失实证）：尾行逐行拆为段落插入转换块
+        // 之后，返回末尾段 (id, 文长, 首行原始长) 供调用方
+        // 按 caret 所在行定落点。pasteText 路首块本就单行、
+        // 尾行为空，不受影响。
+        let tail_lines: Vec<String> = raw
+            .split('\n')
+            .skip(1)
+            .map(|s| s.to_string())
+            .collect();
+        let first_len = caret_utf16_len(raw.split('\n').next().unwrap_or(""));
+        let mut insert_tail = |d: &mut Vec<Node>| -> Option<(String, usize, usize)> {
+            if tail_lines.is_empty() {
+                return None;
+            }
+            let mut last = None;
+            for (k, line) in tail_lines.iter().enumerate() {
+                let mut p = new_block("paragraph");
+                if !line.is_empty() {
+                    p.children = Some(vec![text_node(line)]);
+                }
+                let pid = p.id.clone().unwrap_or_default();
+                last = Some((pid, caret_utf16_len(line), first_len));
+                d.insert(i + 1 + k, p);
+            }
+            last
+        };
         match hit {
             PrefixHit::Divider => {
                 // 原版 editor.js 智能前缀 `---`：原地替换为
@@ -1930,7 +1964,7 @@ pub(super) fn apply_smart_prefix(
                     "EDIT",
                     &format!("smart prefix -> divider {bid} focus {focus_id}"),
                 );
-                return Some((bid, focus_id, 0, None));
+                return Some((bid, focus_id, 0, None, None));
             }
             PrefixHit::Heading(level, text) => {
                 let len = caret_utf16_len(&text);
@@ -1941,9 +1975,10 @@ pub(super) fn apply_smart_prefix(
                 clear_type_fields(n);
                 set_attr(n, "level", json!(level as u64));
                 n.children = Some(kids);
+                let tail = insert_tail(&mut d);
                 doc.set(d);
                 diag::log("EDIT", &format!("smart prefix -> heading{level} {bid}"));
-                return Some((bid.clone(), bid, len, Some(html)));
+                return Some((bid.clone(), bid, len, Some(html), tail));
             }
             PrefixHit::Quote(text) => {
                 let len = caret_utf16_len(&text);
@@ -1953,9 +1988,10 @@ pub(super) fn apply_smart_prefix(
                 n.node_type = Some("quote".to_string());
                 clear_type_fields(n);
                 n.children = Some(kids);
+                let tail = insert_tail(&mut d);
                 doc.set(d);
                 diag::log("EDIT", &format!("smart prefix -> quote {bid}"));
-                return Some((bid.clone(), bid, len, Some(html)));
+                return Some((bid.clone(), bid, len, Some(html), tail));
             }
             PrefixHit::Todo(text) => {
                 let len = caret_utf16_len(&text);
@@ -1966,9 +2002,10 @@ pub(super) fn apply_smart_prefix(
                 clear_type_fields(n);
                 set_attr(n, "checked", json!(false));
                 n.children = Some(kids);
+                let tail = insert_tail(&mut d);
                 doc.set(d);
                 diag::log("EDIT", &format!("smart prefix -> todo {bid}"));
-                return Some((bid.clone(), bid, len, Some(html)));
+                return Some((bid.clone(), bid, len, Some(html), tail));
             }
         }
     }

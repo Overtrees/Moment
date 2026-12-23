@@ -715,7 +715,18 @@
     // 途崩溃靠保留条目恢复；落盘已成后条目按戳判陈
     // 旧摘除（ops.rs partition_pending_input）。
     if (Object.keys(map).length) {
-      dioxus.send(JSON.stringify({ op: 'inputSync', map }));
+      // caret 随行：智能前缀转换按剥离量映射落点保相对
+      // 位置（段首打「# 标题」于后文前不跳段尾，dispatch
+      // 同账）；选区不在脏块内不带该块 caret。
+      const carets = {};
+      const sel = window.getSelection();
+      Object.keys(map).forEach((dbid) => {
+        const cur = root.querySelector('[data-bid="' + dbid + '"]');
+        if (cur && sel && sel.rangeCount && cur.contains(sel.anchorNode)) {
+          carets[dbid] = caretInfo(cur).offset;
+        }
+      });
+      dioxus.send(JSON.stringify({ op: 'inputSync', map, carets }));
     }
   }
   bridgeDisposers.push(() => {

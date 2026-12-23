@@ -1540,21 +1540,30 @@ pub(super) fn handle_bridge_msg(
         } else {
             vec![bid.to_string()]
         };
-        // 粘贴落点不被智能前缀覆盖（fix_web_caret_jump_
-        // insert_paste）：多行粘贴首行命中前缀时转换只回
-        // 写首块 DOM，终局光标归粘贴末行（旧口径覆写
-        // focus_req 到首行末、光标跳上行实证）；单行粘贴
-        // 按前缀剥离量映射粘贴后 caret（旧口径落转换文
-        // 末、越过光标后原文跳段尾实证）。
-        let raw_len = if op == "pasteSync" {
+        // 智能前缀转换保 caret 相对位置（fix_web_caret_jump_
+        // insert_paste + fill/打字路同病根治）：多行粘贴首行
+        // 命中前缀时转换只回写首块 DOM，终局光标归粘贴末行
+        // （旧口径覆写 focus_req 到首行末、光标跳上行实证）；
+        // 单行粘贴/逐字打字/整段填入按前缀剥离量映射转换前
+        // caret（旧口径落转换文末、越过光标后原文跳段尾实
+        // 证：段首打「# 标题」于后文前、续打串段尾）。多行
+        // 整块入模型尾行已拆段保全，caret 在尾行区则落末尾
+        // 段对应偏移。无 caret 随行时维持转换文末旧口径。
+        let raw_lens: std::collections::HashMap<String, usize> = {
             let d = doc.read().clone();
-            find_loc(&d, bid)
-                .map(|loc| node_at(&d, loc).plain_text().encode_utf16().count())
-                .unwrap_or(0)
-        } else {
-            0
+            changed_bids
+                .iter()
+                .filter_map(|b| {
+                    find_loc(&d, b).map(|loc| {
+                        (
+                            b.clone(),
+                            node_at(&d, loc).plain_text().encode_utf16().count(),
+                        )
+                    })
+                })
+                .collect()
         };
-        if let Some((cid, fid, coff, dom_html)) =
+        if let Some((cid, fid, coff, dom_html, tail)) =
             apply_smart_prefix(&mut doc, md_skip.as_deref(), &changed_bids)
         {
             if op == "pasteText" {
@@ -1565,14 +1574,65 @@ pub(super) fn handle_bridge_msg(
                     "EDIT",
                     &format!("smart prefix paste keep caret fid={fid} src=editor-dispatch"),
                 );
-            } else if op == "pasteSync" && dom_html.is_some() {
-                let caret_old = v.get("caret").and_then(|x| x.as_u64()).unwrap_or(0) as usize;
-                let delta = raw_len.saturating_sub(coff);
-                let caret_new = caret_old.saturating_sub(delta).min(coff);
-                if let Some(html) = dom_html {
-                    dom_set.set(Some((cid, html, caret_new)));
+            } else if dom_html.is_some()
+                && matches!(op, "pasteSync" | "inputSync")
+            {
+                let caret_old = if op == "pasteSync" {
+                    v.get("caret").and_then(|x| x.as_u64()).map(|x| x as usize)
+                } else {
+                    v.get("carets")
+                        .and_then(|c| c.get(&cid))
+                        .and_then(|x| x.as_u64())
+                        .map(|x| x as usize)
+                };
+                let raw_len = raw_lens.get(&cid).copied().unwrap_or(0);
+                match (caret_old, &tail) {
+                    (Some(old), Some((tail_id, tail_len, first_len)))
+                        if old > *first_len =>
+                    {
+                        // caret 在尾行区：落末尾段同相对偏移
+                        // （raw 末尾 tail_len 长即末行文）。
+                        let off = old
+                            .saturating_sub(raw_len.saturating_sub(*tail_len))
+                            .min(*tail_len);
+                        if let Some(html) = dom_html {
+                            dom_set.set(Some((cid, html, coff)));
+                        }
+                        focus_req.set(Some((tail_id.clone(), off)));
+                        diag::log(
+                            "EDIT",
+                            &format!(
+                                "smart prefix tail keep caret op={op} off={off} src=editor-dispatch"
+                            ),
+                        );
+                    }
+                    (Some(old), _) => {
+                        let delta = raw_len.saturating_sub(coff);
+                        let caret_new = old.saturating_sub(delta).min(coff);
+                        if let Some(html) = dom_html {
+                            dom_set.set(Some((cid, html, caret_new)));
+                        }
+                        focus_req.set(Some((fid, caret_new)));
+                        diag::log(
+                            "EDIT",
+                            &format!(
+                                "smart prefix keep caret op={op} old={old} new={caret_new} src=editor-dispatch"
+                            ),
+                        );
+                    }
+                    (None, Some((tail_id, tail_len, _))) => {
+                        if let Some(html) = dom_html {
+                            dom_set.set(Some((cid, html, coff)));
+                        }
+                        focus_req.set(Some((tail_id.clone(), *tail_len)));
+                    }
+                    (None, None) => {
+                        if let Some(html) = dom_html {
+                            dom_set.set(Some((cid, html, coff)));
+                        }
+                        focus_req.set(Some((fid, coff)));
+                    }
                 }
-                focus_req.set(Some((fid, caret_new)));
             } else {
                 if let Some(html) = dom_html {
                     dom_set.set(Some((cid, html, coff)));

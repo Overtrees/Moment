@@ -44,7 +44,8 @@ const FIXTURE = CASES.map(([id, , target]) => mk(id, target));
 // 光标乱跳判别格（fix_web_caret_jump_insert_paste）：
 // 智能前缀夺焦/预览守卫不落点/宿主边界规范化跳段尾。
 FIXTURE.push(mk('jumpA', ''), mk('jumpB', '目标段文字'),
-  mk('jumpC', ''), mk('jumpD', '原有后文'), mk('jumpE', ''));
+  mk('jumpC', ''), mk('jumpD', '原有后文'), mk('jumpE', ''),
+  mk('jumpF', ''), mk('jumpG', '后文段落'));
 const fixtureZip = zipStore([
   { name: 'memos.json', data: JSON.stringify({ version: 2, exportedAt: TS, memos: FIXTURE, avatars: {} }) },
   { name: 'manifest.json', data: JSON.stringify({ version: 1, attachments: {} }) },
@@ -305,6 +306,40 @@ for (const [id, act, , pos] of CASES.filter(([i]) => !only || i.includes(only)))
   st = await caretState();
   chk.ok('jumpE 手打智能前缀落点不变',
     st.blocks.some((b) => b.text.includes('手打标题MARK')),
+    JSON.stringify(st.blocks.map((b) => b.text)));
+  // F 整段填入（DOM 直写 + input，走 inputSync 非 paste
+  // 路）多行首行智能前缀：尾行保全拆段、续打落尾行末，
+  // 不丢正文行不串标题（内置 fill 形态实证）。
+  await openJump('jumpF');
+  await page.evaluate(() => {
+    const el = document.querySelector('[data-bid="jumpF-t"]');
+    el.focus();
+    el.innerText = '# 标题行\n正文行';
+    const r = document.createRange();
+    r.selectNodeContents(el); r.collapse(false);
+    const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+    el.dispatchEvent(new InputEvent('input',
+      { bubbles: true, inputType: 'insertText', data: '# 标题行\n正文行' }));
+  });
+  await wait(900);
+  await page.keyboard.type('MARK');
+  await wait(600);
+  st = await caretState();
+  chk.ok('jumpF 整段填入尾行保全续打落尾行',
+    st.blocks.some((b) => b.text.includes('正文行MARK'))
+      && !st.blocks.some((b) => b.text.includes('标题行MARK')),
+    JSON.stringify(st.blocks.map((b) => b.text)));
+  // G 段首逐字打智能前缀于后文前：转换保 caret 相对位
+  // 置，续打停标题后后文前，不跳段尾（内置逐字实证）。
+  await openJump('jumpG');
+  await page.keyboard.press('Home');
+  await page.keyboard.type('# 标题');
+  await wait(900);
+  await page.keyboard.type('MARK');
+  await wait(600);
+  st = await caretState();
+  chk.ok('jumpG 段首逐字智能前缀 caret 映射',
+    st.blocks.some((b) => b.text.includes('标题MARK后文段落')),
     JSON.stringify(st.blocks.map((b) => b.text)));
 }
 
