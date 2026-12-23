@@ -2007,17 +2007,22 @@ for side in ('left', 'right'):
 def block(css, sel):
     m = re.search(sel + r'\s*\{([^}]*)\}', css)
     return m.group(1) if m else None
-fab_l = block(edc, r'\.editor-fab\.left')
-fab_r = block(edc, r'\.editor-fab\.right')
+# 共用面回内嵌首帧（2026-12-23，6e7b5df8）：fab 规则块随
+# 返回钮等共用面迁 base.css，dock/面板仍 editor.css；本锁认
+# 消费面所在表，不认旧落点（§129 锁落点本身）。
+fab_l = block(base, r'\.editor-fab\.left')
+fab_r = block(base, r'\.editor-fab\.right')
 dock = block(edc, r'\.editor-title-dock')
 panel = block(edc, r'\.editor-menu-panel,\s*\.editor-export-panel')
-scopes = {'.editor-fab.left': (fab_l, ('left',)),
-          '.editor-fab.right': (fab_r, ('right',)),
-          '菜单/导出面板共享规则': (panel, ('right',)),
-          '.editor-title-dock': (dock, ('left', 'right'))}
-for name, (b, _props) in scopes.items():
+recycle = block(pan, r'\.recycle-head-capsule')
+scopes = {'.editor-fab.left': (fab_l, ('left',), 'base.css'),
+          '.editor-fab.right': (fab_r, ('right',), 'base.css'),
+          '菜单/导出面板共享规则': (panel, ('right',), 'editor.css'),
+          '.editor-title-dock': (dock, ('left', 'right'), 'editor.css'),
+          '.recycle-head-capsule': (recycle, ('left',), 'panels.css')}
+for name, (b, _props, _file) in scopes.items():
     if b is None:
-        errs.append(f'editor.css 缺 {name} 规则块')
+        errs.append(f'{_file} 缺 {name} 规则块')
 if fab_l is not None and 'left: var(--editor-top-inset-left);' not in fab_l:
     errs.append('.editor-fab.left 的 left 未走 var(--editor-top-inset-left)')
 if fab_r is not None and 'right: var(--editor-top-inset-right);' not in fab_r:
@@ -2029,21 +2034,26 @@ if dock is not None:
         errs.append('.editor-title-dock 的 left 未走 calc(var(--editor-top-inset-left) + var(--chrome-fab))')
     if 'right: calc(var(--editor-top-inset-right) + var(--chrome-fab));' not in dock:
         errs.append('.editor-title-dock 的 right 未走 calc(var(--editor-top-inset-right) + var(--chrome-fab))')
-for name, (b, props) in scopes.items():
+if recycle is not None and 'left: var(--editor-top-inset-left);' not in recycle:
+    errs.append('.recycle-head-capsule 的 left 未走 var(--editor-top-inset-left)')
+for name, (b, props, _file) in scopes.items():
     if b is None:
         continue
     for p in props:
         if re.search(r'(?<![\w-])' + p + r':\s*[0-9]', b):
             errs.append(f'{name} 的 {p} 残留写死数值（须走顶行 inset 变量派生）')
-nl = len(re.findall(r'var\(--editor-top-inset-left\)', edc))
-nr = len(re.findall(r'var\(--editor-top-inset-right\)', edc))
-if nl != 2:
-    errs.append(f'editor.css var(--editor-top-inset-left) 消费须恰两处（fab.left + dock left，现 {nl}）')
+# 消费普查认三表全集（fab 迁 base 后单表计数必漏；recycle
+# 头胶囊同簇消费 left 一并入册，旧锁只数 editor.css 漏此面）。
+nl = sum(len(re.findall(r'var\(--editor-top-inset-left\)', c)) for c in (base, edc, pan))
+nr = sum(len(re.findall(r'var\(--editor-top-inset-right\)', c)) for c in (base, edc, pan))
+_left_consumers = ("fab.left", "dock left", "recycle-head-capsule")
+if nl != len(_left_consumers):
+    errs.append(f'三表 var(--editor-top-inset-left) 消费须与登记表同数（{" + ".join(_left_consumers)}，现 {nl}）')
 # 2026-12-07 入口③撤销（MD 套用顶栏钮移除）：md-menu 消费面
 # 随之消失，消费方登记表如下，计数认登记表长度。
 _right_consumers = ("fab.right", "菜单/导出面板", "dock right")
 if nr != len(_right_consumers):
-    errs.append(f'editor.css var(--editor-top-inset-right) 消费须与登记表同数（{" + ".join(_right_consumers)}，现 {nr}）')
+    errs.append(f'三表 var(--editor-top-inset-right) 消费须与登记表同数（{" + ".join(_right_consumers)}，现 {nr}）')
 if errs:
     for e in errs:
         print('✗ ' + e)
@@ -2304,7 +2314,10 @@ B, N = "var(--font-weight-bold)", "var(--font-weight-normal)"
 # export.rs bold 8→10：导出 parity 高亮字重对齐编辑面 +1、断言串同值 +1（2026-12-12 合流改判）
 # panels.css bold 13→15：线 AS 导出子面板标题/导出钮粗体两处入册（2026-12-19）
 # editor.css bold 32→35：任务39 引用引号标三面各 +1；35→36：尾巴4 多行 heading 行放大 +1（2026-12-09）；36→38：行内原子引用/callout 图标标各 +1；export.rs bold 2→4：导出兜底原子面同两标（2026-12-09）
-REG = {"styles/base.css": {B: 14, N: 2}, "styles/editor.css": {B: 42},
+# base.css bold 14→17、editor.css 42→39：共用面（空状态标题/钮、
+# 分区头三处粗体）随返回钮等整替回 base 内嵌首帧（2026-12-23，
+# 6e7b5df8），普查登记随迁、总量守恒。
+REG = {"styles/base.css": {B: 17, N: 2}, "styles/editor.css": {B: 39},
        "styles/panels.css": {B: 15, N: 2}, "styles/splash.css": {}, "styles/tokens.css": {},
        "index.html": {"400": 2, "700": 5},
        "src/settings.rs": {B: 2}, "src/editor/export.rs": {B: 12}}  # 线AE2 callout 头行 chip/标题两处粗体变量入册 10→12
@@ -7288,7 +7301,8 @@ if "color: inherit" not in base.split("body {")[0]:
 def block(css, sel):
     m = re.search(re.escape(sel) + r"\s*\{([^}]*)\}", css)
     return m.group(1) if m else ""
-for name, css, sel in (("editor-fab", ed, ".editor-fab"), ("recycle-action-btn", pan, ".recycle-action-btn"), ("multi-row", base, ".multi-row")):
+# editor-fab 随共用面迁 base.css 内嵌首帧（2026-12-23），认 base。
+for name, css, sel in (("editor-fab", base, ".editor-fab"), ("recycle-action-btn", pan, ".recycle-action-btn"), ("multi-row", base, ".multi-row")):
     if "color: var(--glass-control-fg)" not in block(css, sel):
         fail.append(name + " 未消费 --glass-control-fg")
 # 负对照：变体色不被基色吃掉（特异性更高仍在）
