@@ -148,10 +148,15 @@ extension EditorView {
 
     /// 滚动跟随签名（caret 路）：焦点/编辑块 +
     /// 块数 + 总字数（同块内回车拆行字数不变、
-    /// 块数变；同块续打字数变）+ 光标行窗位 +
-    /// 面板开合（斜杠/原子/链接面板开合重判可
-    /// 视，面板自身翻转收缩保输入行、跟随只保
-    /// 光标行不沉键盘）。
+    /// 块数变；同块续打字数变）+ 光标事件戳 +
+    /// 面板开合。219 去窗位项：caretWinTop/
+    /// Bottom 过渡值入签名自激触发（重置拍窗
+    /// 位跳变即触发 caret 路按过渡量测上拉）；
+    /// 消费方评估——打字由字数/块数覆盖、落
+    /// 焦由焦点块覆盖，唯同块纯选区移动（点
+    /// 他行/方向键）三者皆不覆盖，故以选区事
+    /// 件戳（noteCaretRect 真变化盖戳、非窗
+    /// 位值）承接该触发面，滚动自身不盖戳。
     var caretScrollSig: String {
         let chars = editor.blocks.reduce(0) {
             $0 + $1.text.count
@@ -162,8 +167,7 @@ extension EditorView {
         return "\(editor.focusBlockId ?? "")|"
             + "\(editor.editingBlockId ?? "")|"
             + "\(editor.blocks.count)|\(chars)|"
-            + "\(Int(editor.caretWinTop))|"
-            + "\(Int(editor.caretWinBottom))|"
+            + "\(Int(editor.caretEventAt * 10000))|"
             + "\(panel ? 1 : 0)"
     }
 
@@ -805,7 +809,19 @@ struct EditorScrollSurfaceProbe: UIViewRepresentable {
                             .WeakScrollBox()
                         box.sv = sv
                         ui.scrollViewByKey[surface] = box
+                        // 滚动面换代：旧面跟随目标
+                        // 与观测账作废、不跨面恢复。
+                        ui.followTargetOffsetByKey[
+                            surface] = nil
+                        ui.followObservedOffsetByKey[
+                            surface] = nil
                     }
+                    // layout 拍 offset 重置守卫
+                    // （219 单真源）：语义位置在
+                    // 本拍重置 offset 时同拍恢复
+                    // 跟随目标、不待呈现后上拉。
+                    ui.restoreFollowOffsetIfReset(
+                        surface, via: "layout")
                     return
                 }
                 cur = c.superview

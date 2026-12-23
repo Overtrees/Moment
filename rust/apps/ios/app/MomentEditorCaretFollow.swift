@@ -120,10 +120,25 @@ extension EditorView {
         guard let win = ui.scrollWinByKey[surface],
               win.height > 0
         else { return }
+        // offset 重置守卫入口拍（219）：量测
+        // 前先同拍恢复被语义位置重置的
+        // offset，量测不认重置后窗位；探针
+        // layout 拍同守卫先行时此处无跳变。
+        ui.restoreFollowOffsetIfReset(
+            surface, via: "follow-entry")
         // 光标行矩形现取（tv 在位恒真值）。
         var rowTop = editor.caretWinTop
         var rowBottom = editor.caretWinBottom
         var rectReady = false
+        // 量测样本来源账（219 判别行）：tv
+        // 窗帧/选区/段帧就绪/组字态随裁决
+        // 行同出，样本分叉可判来源面。
+        var sampleTvY = -1
+        var sampleTvH = -1
+        var sampleSel = -1
+        var sampleSelLen = -1
+        var sampleSeg = -1
+        var sampleMarked = -1
         if let tv = editor.tvForBlock(bid),
            tv.window != nil,
            let pos = tv.position(
@@ -146,6 +161,14 @@ extension EditorView {
             } else {
                 segReady = true
             }
+            sampleTvY = Int(tv.convert(
+                tv.bounds, to: nil).minY)
+            sampleTvH = Int(tv.bounds.height)
+            sampleSel = tv.selectedRange.location
+            sampleSelLen = tv.selectedRange.length
+            sampleSeg = segReady ? 1 : 0
+            sampleMarked =
+                tv.markedTextRange != nil ? 1 : 0
             if r.height > 0, r.minY.isFinite, segReady {
                 rowTop = r.minY
                 rowBottom = r.maxY
@@ -179,22 +202,81 @@ extension EditorView {
         let targetTop = win.minY
             + (surface.hasPrefix("col")
                ? 8 : duoChrome.editorTopPad + 8)
-        // 过渡几何守卫（2026-12-23 217 真机）：
-        // 组字换行内容高落定拍，键盘路量得光
-        // 标整行在窗顶之上（caretBottom=61/
-        // -659），与紧随光标路量测（815）分叉
-        // 约两屏——段帧/tv 帧过渡态量测不可
-        // 信。据此上拉再被光标路推下即上下震
-        // 荡。键盘路整行在顶线之上恒认过渡
-        // 态，有界重试等落定重裁决，不推滚；
-        // 落焦在上方走 caret 路不受此界。
-        if reason == .keyboard, ui.kbVisible,
-           rowBottom < targetTop {
-            scheduleFollowRetry(
-                proxy, surface: surface,
-                scope: scope, reason: reason,
-                key: key)
-            return
+        // 过渡量测有效性门（219 全触发路）：
+        // 218 守卫只罩 keyboard 路，caret 路
+        // 同过渡量测漏网（真机 14 链 10 链
+        // caret/up caretBottom=61 offset=105
+        // delta=-166 后 down 814/815）。现
+        // caret/keyboard/settle/复检全路同
+        // 门：键盘在位且整行在顶线之上恒先
+        // 认过渡态、有界重试等落定不推滚。
+        // 合法上方落焦判别认稳定性：同一样
+        // 本（面/行/行底/offset）持续稳定达
+        // 0.2s（重试拍逐拍复测、打字触发不
+        // 加速）或重试预算将耗尽即接受、照
+        // 常拉回，不得永久挡；过渡样本在窗
+        // 内必跳变（落定量测/offset 恢复）
+        // 使样本签名变更、计时重置。
+        let sampleOffset = ui.scrollViewByKey[
+            surface]?.sv?.contentOffset.y ?? -9999
+        if ui.kbVisible, rowBottom < targetTop {
+            let sampleKey = "\(surface)|\(key)|"
+                + "\(bid)|\(Int(rowBottom))|"
+                + "\(Int(sampleOffset))"
+            let now = CFAbsoluteTimeGetCurrent()
+            if ui.followTransientKey != sampleKey {
+                ui.followTransientKey = sampleKey
+                ui.followTransientSince = now
+            }
+            let stableMs = Int(
+                (now - ui.followTransientSince)
+                    * 1000)
+            let budgetLast = ui.followRetryLeft == 1
+            if stableMs < 200, !budgetLast {
+                DiagLog.shared.logOnce(
+                    "caret-transient-hold-\(surface)"
+                        + "-\(key)-\(Int(rowBottom))"
+                        + "-\(ui.followChainSeq)",
+                    .info,
+                    "EDIT caret transient-hold "
+                    + "key=\(key) surface=\(surface) "
+                    + "reason="
+                    + "\(reason == .keyboard ? "kb" : "caret") "
+                    + "caretBottom=\(Int(rowBottom)) "
+                    + "targetTop=\(Int(targetTop)) "
+                    + "offset=\(Int(sampleOffset)) "
+                    + "tvY=\(sampleTvY) "
+                    + "tvH=\(sampleTvH) "
+                    + "sel=\(sampleSel) "
+                    + "selLen=\(sampleSelLen) "
+                    + "seg=\(sampleSeg) "
+                    + "marked=\(sampleMarked) "
+                    + "stableMs=\(stableMs) "
+                    + "src=editor-caret")
+                scheduleFollowRetry(
+                    proxy, surface: surface,
+                    scope: scope, reason: reason,
+                    key: key)
+                return
+            }
+            DiagLog.shared.logOnce(
+                "caret-transient-accept-\(surface)"
+                    + "-\(key)-\(Int(rowBottom))"
+                    + "-\(ui.followChainSeq)",
+                .info,
+                "EDIT caret transient-accept "
+                + "key=\(key) surface=\(surface) "
+                + "caretBottom=\(Int(rowBottom)) "
+                + "offset=\(Int(sampleOffset)) "
+                + "tvY=\(sampleTvY) sel=\(sampleSel) "
+                + "seg=\(sampleSeg) "
+                + "marked=\(sampleMarked) "
+                + "stableMs=\(stableMs) "
+                + "budgetLast=\(budgetLast ? 1 : 0) "
+                + "src=editor-caret")
+            ui.followTransientKey = ""
+        } else {
+            ui.followTransientKey = ""
         }
         // 容差 0.5：行底恰停目标线/行顶恰停顶
         // 线不算未达标（真机 delta=0 零推开链
@@ -236,6 +318,14 @@ extension EditorView {
                         scope: scope, reason: reason,
                         key: key)
                 }
+            }
+            // 落定落点入单真源账：其后 offset
+            // 上跳重置由守卫同拍恢复本值。
+            if let sv = ui.scrollViewByKey[
+                surface]?.sv, sv.window != nil {
+                ui.noteFollowTarget(
+                    surface,
+                    offset: sv.contentOffset.y)
             }
             ui.followRetryLeft = 0
             return
@@ -294,7 +384,16 @@ extension EditorView {
                 + "targetOffset=\(Int(clamped)) "
                 + "clamped=\(want - clamped > 0.5 ? 1 : 0) "
                 + "clampShort=\(Int(want - clamped)) "
+                + "tvY=\(sampleTvY) tvH=\(sampleTvH) "
+                + "sel=\(sampleSel) "
+                + "selLen=\(sampleSelLen) "
+                + "seg=\(sampleSeg) "
+                + "marked=\(sampleMarked) "
+                + "contentCaret="
+                + "\(Int(rowBottom + sv.contentOffset.y)) "
                 + "chain=\(ui.followChainSeq) src=editor-caret")
+            ui.noteFollowTarget(
+                surface, offset: clamped)
             UIView.animate(
                 withDuration: duration,
                 delay: 0,
@@ -337,6 +436,9 @@ extension EditorView {
             return
         }
         // 回落：滚动面未注册（首帧竞态）走标记锚。
+        // 标记锚落点不可知、单真源账作废，
+        // 注册后首个 delta 落点重新记账。
+        ui.followTargetOffsetByKey[surface] = nil
         guard let markerY =
                 ui.caretMarkerWinYByKey[surface],
               markerY > 0

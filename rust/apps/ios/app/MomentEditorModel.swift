@@ -904,14 +904,13 @@ final class EditorModel: ObservableObject {
         get { slashSession.anchorTopY }
         set { slashSession.anchorTopY = newValue }
     }
-    /// 光标行底窗口 Y（滚动跟随判遮挡单源，
-    /// updateSlash 入口无条件喂入）。
-    @Published var caretWinBottom: CGFloat = 0
-    /// 光标行顶窗口 Y（与行底同点喂入：跟随决策与空段展开判定对账）。
-    @Published var caretWinTop: CGFloat = 0
-    /// 最近光标事件时刻（矩形真变化盖戳，fix_ios_kb_caret_visibility）：
-    /// 键盘帧跟随与手动滚动抢回的裁决量——手动滚后无新事件，帧变不抢。
-    var caretEventAt: TimeInterval = 0
+    /// 光标行底/顶窗口 Y（量测账、非 Published：
+    /// 219 窗位退出跟随签名、发布只剩 body 自激）。
+    var caretWinBottom: CGFloat = 0
+    var caretWinTop: CGFloat = 0
+    /// 最近光标事件时刻（矩形真变化盖戳）：手动
+    /// 滚动抢回裁决量 + 跟随签名选区事件项。
+    @Published var caretEventAt: TimeInterval = 0
     /// 光标窗矩形喂入单点（体检线3 A3①）：选区回调/落点/present 尾/
     /// updateSlash 共用，纯选区移动亦刷新行底触发跟随（旧形态仅斜杠
     /// 在位时更新，下移到键盘下行不滚）。同值不发布（防 body 自激环）。

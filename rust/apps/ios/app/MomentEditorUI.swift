@@ -124,6 +124,150 @@ extension EditorView {
         var followLastCaretBottom: CGFloat = 0
         var followLastKbTop: CGFloat = 0
         var followLastTarget: CGFloat = 0
+        /// 滚动位置单真源（219 根治）：编辑器内
+        /// contentOffset 的唯一程序写者是
+        /// followCaret（全仓核：编辑面无第二写
+        /// 点），其落点即本账目标。SwiftUI
+        /// ScrollView 语义位置在组字落定拍把
+        /// offset 重置回顶锚（218 真机恒 105）
+        /// 与直调 offset 双真源分叉——不采
+        /// scrollPosition 身份锚（锚行 id 不变
+        /// 时语义位置仍由 SwiftUI 维护、与
+        /// delta 精确落点双写同病，且用户滚
+        /// 动回写身份会抢跟随）；收敛为探针
+        /// layout 拍 + followCaret 入口双点同
+        /// 一守卫：键盘在位、无手势、用户未
+        /// 在目标落定后手动滚过，而 offset
+        /// 上跳逾行为常数（重置签名）即同拍
+        /// 恢复目标。合法上方落焦不被永久
+        /// 挡：恢复后量测整行在顶线之上走
+        /// 过渡门稳定性判别、落定后拉回。
+        var followTargetOffsetByKey:
+            [String: CGFloat] = [:]
+        var followTargetAt: TimeInterval = 0
+        /// offset 观测账（写者判别）：探针
+        /// layout 拍与 follow 入口各记前后值
+        /// 与 contentSize，跳变首见面（via）
+        /// 区分 layout 拍内重置与拍外重置。
+        var followObservedOffsetByKey:
+            [String: CGFloat] = [:]
+        var followObservedContentHByKey:
+            [String: CGFloat] = [:]
+        /// 过渡量测样本（稳定性判别账）：整
+        /// 行在顶线之上的样本签名与首见时
+        /// 刻，持续稳定达窗才认合法上方。
+        var followTransientKey = ""
+        var followTransientSince: TimeInterval = 0
+
+        func noteFollowTarget(_ surface: String,
+                              offset: CGFloat) {
+            followTargetOffsetByKey[surface] = offset
+            followTargetAt =
+                CFAbsoluteTimeGetCurrent()
+            followObservedOffsetByKey[surface] =
+                offset
+        }
+
+        /// offset 重置守卫单点（探针 layout
+        /// 拍 via=layout、followCaret 入口
+        /// via=follow-entry 共用）：判别行
+        /// 带 via/前后 offset/contentSize 前
+        /// 后/目标/手势与用户滚动账，src
+        /// 恒 editor-caret。返回是否已恢复。
+        @discardableResult
+        func restoreFollowOffsetIfReset(
+            _ surface: String, via: String) -> Bool {
+            guard let sv =
+                    scrollViewByKey[surface]?.sv,
+                  sv.window != nil else { return false }
+            let now = sv.contentOffset.y
+            let contentH = sv.contentSize.height
+            let prev =
+                followObservedOffsetByKey[surface]
+            let prevContentH =
+                followObservedContentHByKey[surface]
+            followObservedOffsetByKey[surface] = now
+            followObservedContentHByKey[surface] =
+                contentH
+            let gesture = sv.isDragging
+                || sv.isTracking || sv.isDecelerating
+            // 跳变判别行：无目标账时也记，写者
+            // 判别不依赖守卫是否命中。
+            if let prev, prev - now > 120,
+               !gesture {
+                DiagLog.shared.logOnce(
+                    "caret-offset-jump-\(surface)"
+                        + "-\(Int(prev))-\(Int(now))"
+                        + "-\(followChainSeq)",
+                    .info,
+                    "EDIT caret offset-jump "
+                    + "surface=\(surface) via=\(via) "
+                    + "prev=\(Int(prev)) "
+                    + "now=\(Int(now)) "
+                    + "contentH=\(Int(contentH)) "
+                    + "prevContentH="
+                    + "\(Int(prevContentH ?? -1)) "
+                    + "kb=\(kbVisible ? 1 : 0) "
+                    + "chain=\(followChainSeq) "
+                    + "src=editor-caret")
+            }
+            guard kbVisible, !gesture,
+                  let target =
+                    followTargetOffsetByKey[surface]
+            else { return false }
+            if userScrollAt > followTargetAt,
+               userScrollAt > 0 {
+                // 用户在目标落定后手动滚过：目
+                // 标作废、不抢回（手动守卫同界）。
+                followTargetOffsetByKey[surface] =
+                    nil
+                DiagLog.shared.logOnce(
+                    "caret-offset-guard-skip-"
+                        + "\(surface)-"
+                        + "\(Int(userScrollAt))",
+                    .info,
+                    "EDIT caret offset-guard skip "
+                    + "surface=\(surface) via=\(via) "
+                    + "reason=userScrolled "
+                    + "offset=\(Int(now)) "
+                    + "target=\(Int(target)) "
+                    + "src=editor-caret")
+                return false
+            }
+            let minY = -sv.adjustedContentInset.top
+            let maxY = max(minY,
+                contentH
+                    + sv.adjustedContentInset.bottom
+                    - sv.bounds.height)
+            let clamped = min(max(target, minY), maxY)
+            guard clamped - now > 120 else {
+                return false
+            }
+            sv.contentOffset = CGPoint(
+                x: sv.contentOffset.x, y: clamped)
+            followObservedOffsetByKey[surface] =
+                clamped
+            DiagLog.shared.logOnce(
+                "caret-offset-reset-\(surface)"
+                    + "-\(Int(now))-\(Int(clamped))"
+                    + "-\(followChainSeq)",
+                .info,
+                "EDIT caret offset-reset "
+                + "surface=\(surface) via=\(via) "
+                + "offsetBefore=\(Int(now)) "
+                + "target=\(Int(clamped)) "
+                + "contentH=\(Int(contentH)) "
+                + "prevContentH="
+                + "\(Int(prevContentH ?? -1)) "
+                + "insetTop="
+                + "\(Int(sv.adjustedContentInset.top)) "
+                + "insetBottom="
+                + "\(Int(sv.adjustedContentInset.bottom)) "
+                + "boundsH=\(Int(sv.bounds.height)) "
+                + "chain=\(followChainSeq) "
+                + "src=editor-caret")
+            return true
+        }
         private var kbTokens: [NSObjectProtocol] = []
 
         init() {
@@ -247,6 +391,12 @@ extension EditorView {
                 + "top=\(Int(kbTopWinY))")
             guard kbVisible != visible else { return }
             kbVisible = visible
+            if !visible {
+                // 收键盘清跟随目标与过渡样本：
+                // 下次升起不认上会话陈旧落点。
+                followTargetOffsetByKey.removeAll()
+                followTransientKey = ""
+            }
             DiagLog.shared.log(.trace,
                 "EDIT kb visible=\(visible ? 1 : 0) "
                 + "src=notify h=\(Int(height))")
