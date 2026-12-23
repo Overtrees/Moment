@@ -166,6 +166,20 @@ L1 景 + 核心段 + matrix）仅在映射缺失（diff 不可判、
 以映射账（surfaces 命中记录）为据，映射缺口以
 REGISTRY-GAP 登记补映射。
 
+判定加速（用户 2026-12-23 裁定）：判定轮合并单点
+派发——并发组只认 ref，同分支 push/dispatch 与同
+代码两线派发只留最新一轮、旧头自动取消，派发前先
+查在跑轮（后派取代先派）；构建产物缓存复用——键锁
+构建输入全集内容哈希与工具链标识（单点
+`scripts/sim_build_cache.sh`，改源码/换工具链键必
+变负对照锁），只认逐字命中、无部分命中，命中产物
+树哈希对账不符硬失败；单景定因通道——
+`workflow_dispatch` 的 `scene` 入参只跑注册表单景
+供定因复跑，自成并发组不取消判定轮，**不替代 L1
+整集判定门**，单景绿不记判定通过。Mac Spotlight
+对照改显式 `mac_probe=true` 才跑，不再随判定
+dispatch 顺带占机位。静态锁 verify [281]。
+
 假覆盖根治（一刀口径）：verdict=done 景判读不认
 DONE 在位即绿。无专属判读块的景入 tally 名集
 （`scripts/sim_ci_lib.sh` SIM_TALLY_GATE_SCENES，

@@ -43,6 +43,14 @@ on:
         description: '合流门禁全矩阵（true=全部注册景+三设备矩阵）'
         required: false
         default: 'false'
+      scene:
+        description: '单景定因复跑（注册表景名；只跑该景，不替代 L1 整集判定门）'
+        required: false
+        default: ''
+      mac_probe:
+        description: 'Mac Spotlight 对照探针（true=只跑对照 job，不占判定组）'
+        required: false
+        default: 'false'
   push:
     branches: [main, 'feat/**', 'fix/**', 'audit/**', 'gate/**']
     paths:
@@ -64,18 +72,20 @@ env:
   SIM_SETTLE_BUDGET: '180'
   SIM_INSTALL_BUDGET: '600'
 
-# 并发分组按 event+targets+audit 拆（2026-12-15 根治）：
-# 旧组只认 ref，push 核心景与 dispatch audit 同组互取消/
-# 串行排队（audit 第四轮 queued 约 72 分钟）。现 push 与
-# dispatch 分组、不同 targets/audit 组合各自成组可并行
-# 动态调度（形态矩阵拆 duo/iphone/ipad 分发、audit 拆景
-# 分发）；仅同 event+同组合新跑取消旧跑（陈旧取代）。
+# 判定轮合并单点派发（2026-12-23 用户裁定加速）：判定组
+# 只认 ref——同分支 push 与 dispatch、同代码两线派发只留
+# 最新一轮，旧头排队/运行轮自动取消（判定认新头），不再
+# 两轮同抢 Mac 机位互相逾界。代价：同分支不同景子集的
+# 并行判定不再并存，后派取代先派，派发前先查在跑轮。
+# 单景定因（scene 入参）与 Mac 对照（mac_probe）各自成组，
+# 不取消判定轮；同景重复派发只留最新。
 concurrency:
-  group: ios-simulator-${{ github.event_name }}-${{ github.ref }}-${{ inputs.targets }}-${{ inputs.audit }}-${{ inputs.core }}-${{ inputs.full_matrix }}
+  group: ios-simulator-${{ github.ref }}-${{ inputs.scene != '' && format('single-{0}', inputs.scene) || inputs.mac_probe == 'true' && 'probe' || 'gate' }}
   cancel-in-progress: true
 
 jobs:
   build:
+    if: inputs.mac_probe != 'true'
     runs-on: xcode-27
     timeout-minutes: 30
     steps:
@@ -106,9 +116,42 @@ jobs:
           xcrun simctl list runtimes | tee sim-runtimes.txt
           grep -Eq 'iOS 27\.2' sim-runtimes.txt || { echo "::error::无 iOS 27 模拟器 runtime"; exit 1; }
 
+      # 构建产物缓存复用（2026-12-23 用户裁定加速）：键锁
+      # 构建输入全集内容哈希+工具链标识（sim_build_cache.sh
+      # 单点，负对照 selftest 锁改源码/换工具链必失效）；
+      # 只认逐字命中、不设 restore-keys 部分命中。命中跳过
+      # Rust 工具链与全量构建，产物树哈希对账后才用。
+      - name: 计算构建缓存键
+        id: cachekey
+        run: |
+          set -euo pipefail
+          SIM_TOOLCHAIN_ID="$(grep '^xcode_version=' sim-versions.txt) $(grep '^sdk_version=' sim-versions.txt) rust=1.99.0" \
+            bash scripts/sim_build_cache.sh selftest
+          KEY=$(SIM_TOOLCHAIN_ID="$(grep '^xcode_version=' sim-versions.txt) $(grep '^sdk_version=' sim-versions.txt) rust=1.99.0" \
+            bash scripts/sim_build_cache.sh key)
+          echo "BUILD-CACHE-KEY $KEY"
+          echo "key=$KEY" >> "$GITHUB_OUTPUT"
+      - name: 恢复构建产物缓存（逐字命中才用）
+        id: appcache
+        uses: actions/cache@v4
+        with:
+          path: |
+            build-sim/Moment.app
+            build-sim/cache-manifest.txt
+          key: sim-app-${{ steps.cachekey.outputs.key }}
+      - name: 缓存命中产物对账
+        if: steps.appcache.outputs.cache-hit == 'true'
+        run: |
+          set -euo pipefail
+          bash scripts/sim_build_cache.sh verify build-sim/Moment.app \
+            "${{ steps.cachekey.outputs.key }}" build-sim/cache-manifest.txt
+          echo "BUILD-CACHE-HIT key=${{ steps.cachekey.outputs.key }}（跳过全量构建）" | tee sim-build.log
+          echo "bundle ok com.canopies.moment (cache)" | tee -a sim-versions.txt
+
       # 工具链钉版（与 rust-web 同版 1.99.0）：浮动 stable
       # 每次升级使 cargo 指纹全失效 + rustup 现装耗时。
       - uses: dtolnay/rust-toolchain@master
+        if: steps.appcache.outputs.cache-hit != 'true'
         with:
           toolchain: 1.99.0
           targets: aarch64-apple-ios-sim
@@ -118,6 +161,7 @@ jobs:
       # rust-cache 清理指纹/只留依赖产物，shared-key
       # 跨 fix 支共享（main 存、分支读）。
       - uses: Swatinem/rust-cache@v2
+        if: steps.appcache.outputs.cache-hit != 'true'
         with:
           workspaces: rust
           shared-key: ios-sim
@@ -128,6 +172,7 @@ jobs:
       # 构建前先 boot 目标设备，460s 构建期完成预热，
       # 截图步 bootstatus 秒回、install 走热 daemon。
       - name: 构建 arm64-sim Moment.app（产物校验+失败重编一次）
+        if: steps.appcache.outputs.cache-hit != 'true'
         run: |
           set -o pipefail
           verify_bundle() {
@@ -141,6 +186,9 @@ jobs:
             verify_bundle || { echo "::error::构建产物不完整（bundle id/可执行文件缺失）"; exit 1; }
           fi
           echo "bundle ok com.canopies.moment" | tee -a sim-versions.txt
+          # 产物清单随缓存同存（post 步保存），命中轮对账认此。
+          bash scripts/sim_build_cache.sh manifest build-sim/Moment.app \
+            "${{ steps.cachekey.outputs.key }}" build-sim/cache-manifest.txt
       - name: 上传构建产物（供 scenes/matrix job）
         uses: actions/upload-artifact@v4
         with:
@@ -173,6 +221,7 @@ jobs:
           SEGMENT: ${{ matrix.segment }}
           AUDIT_IN: ${{ inputs.audit }}
           CORE_IN: ${{ inputs.core }}
+          SCENE_IN: ${{ inputs.scene }}
           EVENT_NAME: ${{ github.event_name }}
           BEFORE_SHA: ${{ github.event.before }}
           FULL_MATRIX_INPUT: ${{ inputs.full_matrix }}
@@ -183,7 +232,20 @@ jobs:
           # 映射单点 scripts/sim_scenes.tsv + sim_consumer_scenes.sh；
           # B2′ kb 触发并入消费方判定（kb 景 surfaces 命中即消费方）。
           AUDIT=""; CORE_LIST=""; RUN_CORE=0; SEL_MODE=""
-          if [ -n "$AUDIT_IN" ] || [ -n "$CORE_IN" ]; then
+          if [ -n "$SCENE_IN" ]; then
+            # 单景定因通道（2026-12-23 用户裁定）：只跑该景
+            # 供定因复跑，不替代 L1 整集判定门（GATES 4.6）；
+            # 景名须在注册表，未登记硬失败不空跑。
+            SEL_MODE="single-scene"
+            ROW=$(awk -F'\t' -v s="$SCENE_IN" '$1==s{print $3; exit}' scripts/sim_scenes.tsv)
+            if [ -z "$ROW" ]; then
+              echo "::error::SINGLE-SCENE-UNKNOWN scene=$SCENE_IN 不在注册表"
+              exit 1
+            fi
+            if [ "$ROW" = "1" ]; then CORE_LIST="$SCENE_IN"; RUN_CORE=1;
+            else AUDIT="$SCENE_IN"; fi
+            echo "SINGLE-SCENE scene=$SCENE_IN core=${ROW}（定因复跑，不作判定门结论）"
+          elif [ -n "$AUDIT_IN" ] || [ -n "$CORE_IN" ]; then
             SEL_MODE="explicit"; AUDIT="$AUDIT_IN"; CORE_LIST="$CORE_IN"
             [ -n "$CORE_LIST" ] && RUN_CORE=1
             echo "EXPLICIT audit=${AUDIT:-none} core=${CORE_LIST:-none}"
@@ -2419,7 +2481,7 @@ jobs:
     # 形态矩阵仅在改动触及形态/布局面时跑（用户 2026-12-20
     # 21:11，线 CD）：显式 targets/full_matrix 入参恒跑；
     # push 按选景单点 MATRIX 输出定向跑，默认不跑。
-    if: ${{ inputs.targets != '' || inputs.full_matrix == 'true' || github.event_name == 'push' }}
+    if: ${{ inputs.scene == '' && inputs.mac_probe != 'true' && (inputs.targets != '' || inputs.full_matrix == 'true' || github.event_name == 'push') }}
     runs-on: xcode-27
     timeout-minutes: 90
     steps:
@@ -3027,9 +3089,10 @@ jobs:
     # 判定门依赖链上，红了只显红不挡判定门；
     # 结论只认产物日志 MACSPOT verdict 行
     # （19:48 假绿定因：编译错误被管道与
-    # continue-on-error 双掩盖）。仅 dispatch
-    # 跑。
-    if: github.event_name == 'workflow_dispatch'
+    # continue-on-error 双掩盖）。显式 mac_probe=true
+    # 才跑（2026-12-23 单点派发：判定 dispatch 不再
+    # 顺带占机位跑对照，对照自成并发组不取消判定轮）。
+    if: github.event_name == 'workflow_dispatch' && inputs.mac_probe == 'true'
     runs-on: macos-26
     timeout-minutes: 15
     steps:
