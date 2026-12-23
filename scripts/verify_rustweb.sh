@@ -8126,6 +8126,13 @@ if "editor-asset.__GEN__.js" not in big:
     fail.append("sw BIG 缺编辑器资产 idle 预缓存")
 if "editor-asset\\.[a-f0-9]{10}\\.js" not in sw:
     fail.append("sw cacheFirst 未认资产指纹名")
+base = (web / "styles/base.css").read_text(encoding="utf-8")
+editor = (web / "styles/editor.css").read_text(encoding="utf-8")
+for marker in (".editor-fab {", ".empty-state {", ".section-header {", ".editor-column-toggle-track {"):
+    if marker not in base:
+        fail.append("base.css 缺共用面 " + marker + "（首入子页无样式回归）")
+    if marker in editor:
+        fail.append("editor.css 仍含共用面 " + marker + "（延后资产首帧缺失）")
 probe = web.parent.parent.parent / "tests/probe_editor_asset_split.mjs"
 if not probe.exists():
     fail.append("探针 probe_editor_asset_split 未入册")

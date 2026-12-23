@@ -42,6 +42,13 @@ for (const marker of ['__mnBridgeCleanup', 'mn-bridge-err', '.editor-root']) {
 // 延后注入致设置页首入无样式跳变，真机实证回归锁）
 ok(wasm.includes('.backup-modal'), '主 wasm 内嵌 panels .backup-modal（子页首帧有样式）');
 ok(!asset.includes('.backup-modal'), '资产不含 panels 规则（不延后子页样式）');
+// 共用面（返回钮/空状态/分区头/开关）内嵌首帧、资产不含
+// （负对照：随 editor 延后致首入子页返回钮无样式小方块、
+// 开过编辑器才正常，真机 2026-12-23 间歇实证回归锁）
+for (const marker of ['.editor-fab {', '.empty-state {', '.section-header {', '.editor-column-toggle-track {']) {
+  ok(wasm.includes(marker), `主 wasm 内嵌共用面 ${marker}（首帧有样式）`);
+  ok(!asset.includes(marker), `资产不含共用面 ${marker}（不延后）`);
+}
 
 // 注入行为：假 DOM 求值资产
 const styleEl = { id: '', textContent: '' };

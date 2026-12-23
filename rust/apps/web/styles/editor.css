@@ -217,25 +217,6 @@
 .markdown-render img, .editor-body img { max-width: 100%; height: auto; border-radius: var(--radius-10); margin: 0.4em 0; }
 /* tables are bounded and scroll within their own content box on narrow screens */
 
-/* 三态空状态（批 12 P-U2）：空库/搜索零结果/加载失败共用 */
-.empty-state { text-align: center; padding: 56px 24px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
-/* 图标集统一批：内含 SVG（44px 字形），盒高以 1lh 锁回 emoji
-   时代的行盒高（44×1.1），flex 居中。 */
-.empty-state-icon { font-size: 44px; line-height: 1.1; opacity: 0.55; display: flex; align-items: center; justify-content: center; height: 1lh; }
-.empty-state-title { font-size: var(--font-16); font-weight: var(--font-weight-bold); }
-.empty-state-sub { font-size: var(--font-13); color: var(--text-secondary); line-height: 1.55; max-width: 280px; }
-.empty-state-btn { margin-top: 10px; padding: 9px 22px; border-radius: 999px; border: none; background: var(--color-accent); color: #fff; font-size: var(--font-14); font-weight: var(--font-weight-bold); cursor: pointer; }
-.section-header {
-    padding: 24px 4px 6px;
-    font-size: 0.875rem;
-    font-weight: var(--font-weight-bold);
-    color: var(--text-secondary);
-    letter-spacing: 0.3px;
-    text-transform: uppercase;
-}
-.section-header:first-child {
-    padding-top: 4px;
-}
 
 @keyframes slideInFromRight {
     from { opacity: 0.94; transform: translate3d(24px, 0, 0); }
@@ -321,34 +302,6 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
    块口径 disarm，长按选词/粘贴的系统菜单须可用（与裸挂
    文本块同口径），不随 wrap 的拾起防扰一并压掉。 */
 .editor-body .blk-wrap .music-input-pill { -webkit-touch-callout: default; }
-/* 编辑器悬浮按钮 */
-.editor-fab {
-    position: fixed;
-    z-index: 3001;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: var(--chrome-fab);
-    height: var(--chrome-fab);
-    border-radius: 50%;
-    background: var(--glass-control-bg);
-    backdrop-filter: var(--glass-control-filter);
-    -webkit-backdrop-filter: var(--glass-control-filter);
-    border: 0.5px solid var(--glass-control-border);
-    color: var(--glass-control-fg);
-    cursor: pointer;
-    padding: 0;
-    touch-action: manipulation;
-}
-.editor-fab svg { width: calc(22px * var(--chrome-scale)); height: calc(22px * var(--chrome-scale)); }
-.editor-fab.left {
-    left: var(--editor-top-inset-left);
-    top: calc(env(safe-area-inset-top) + 7px);
-}
-.editor-fab.right {
-    right: var(--editor-top-inset-right);
-    top: calc(env(safe-area-inset-top) + 7px);
-}
 /* 编辑态块级 Markdown（包括 .md-preview.block 内部）复用阅读态语义层级。 */
 .editor-body .callout {
     box-sizing: border-box;
@@ -1275,33 +1228,6 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
   margin-top: 2px;
   color: var(--text-secondary);
   font-size: var(--font-11);
-}
-.editor-column-toggle-track {
-  box-sizing: border-box;
-  width: var(--editor-column-switch-width);
-  height: var(--editor-column-switch-height);
-  flex: 0 0 var(--editor-column-switch-width);
-  display: flex;
-  align-items: center;
-  padding: var(--editor-column-switch-inset);
-  border: 0;
-  border-radius: var(--radius-999);
-  background: var(--editor-column-switch-off-bg);
-  transition: background-color 160ms ease;
-}
-.editor-column-toggle-track[aria-checked="true"] { background: var(--editor-column-switch-on-bg); }
-.editor-column-toggle-knob {
-  width: var(--editor-column-switch-knob-size);
-  height: var(--editor-column-switch-knob-size);
-  flex: 0 0 var(--editor-column-switch-knob-size);
-  border-radius: var(--radius-circle);
-  background: var(--editor-column-switch-knob-bg);
-  transition: transform 160ms ease;
-}
-.editor-column-toggle-track[aria-checked="true"] .editor-column-toggle-knob { transform: translateX(var(--editor-column-switch-knob-travel)); }
-@media (prefers-reduced-motion: reduce) {
-  .editor-column-toggle-track,
-  .editor-column-toggle-knob { transition: none; }
 }
 
 @media (min-width: 768px) and (min-height: 600px), (min-width: 1100px) {

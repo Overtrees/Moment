@@ -398,6 +398,86 @@
 /* 首页搜索展开面板（用户 2026-12-11 裁定恢复原有）：
    右上原地展开，与触发钮同锚（right 20/top 7），
    不贴键盘、不底部居中。 */
+/* 共用面样式单源（子页/列表/回收/诊断与编辑器共用）：必须内嵌
+   首帧，禁随 editor.css 延后资产——首入子页未开编辑器时返回钮
+   无样式小方块、开过编辑器后才正常（真机 2026-12-23 实证）。 */
+/* 三态空状态（批 12 P-U2）：空库/搜索零结果/加载失败共用 */
+.empty-state { text-align: center; padding: 56px 24px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+/* 图标集统一批：内含 SVG（44px 字形），盒高以 1lh 锁回 emoji
+   时代的行盒高（44×1.1），flex 居中。 */
+.empty-state-icon { font-size: 44px; line-height: 1.1; opacity: 0.55; display: flex; align-items: center; justify-content: center; height: 1lh; }
+.empty-state-title { font-size: var(--font-16); font-weight: var(--font-weight-bold); }
+.empty-state-sub { font-size: var(--font-13); color: var(--text-secondary); line-height: 1.55; max-width: 280px; }
+.empty-state-btn { margin-top: 10px; padding: 9px 22px; border-radius: 999px; border: none; background: var(--color-accent); color: #fff; font-size: var(--font-14); font-weight: var(--font-weight-bold); cursor: pointer; }
+.section-header {
+    padding: 24px 4px 6px;
+    font-size: 0.875rem;
+    font-weight: var(--font-weight-bold);
+    color: var(--text-secondary);
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+}
+.section-header:first-child {
+    padding-top: 4px;
+}
+
+/* 编辑器悬浮按钮 */
+.editor-fab {
+    position: fixed;
+    z-index: 3001;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--chrome-fab);
+    height: var(--chrome-fab);
+    border-radius: 50%;
+    background: var(--glass-control-bg);
+    backdrop-filter: var(--glass-control-filter);
+    -webkit-backdrop-filter: var(--glass-control-filter);
+    border: 0.5px solid var(--glass-control-border);
+    color: var(--glass-control-fg);
+    cursor: pointer;
+    padding: 0;
+    touch-action: manipulation;
+}
+.editor-fab svg { width: calc(22px * var(--chrome-scale)); height: calc(22px * var(--chrome-scale)); }
+.editor-fab.left {
+    left: var(--editor-top-inset-left);
+    top: calc(env(safe-area-inset-top) + 7px);
+}
+.editor-fab.right {
+    right: var(--editor-top-inset-right);
+    top: calc(env(safe-area-inset-top) + 7px);
+}
+
+.editor-column-toggle-track {
+  box-sizing: border-box;
+  width: var(--editor-column-switch-width);
+  height: var(--editor-column-switch-height);
+  flex: 0 0 var(--editor-column-switch-width);
+  display: flex;
+  align-items: center;
+  padding: var(--editor-column-switch-inset);
+  border: 0;
+  border-radius: var(--radius-999);
+  background: var(--editor-column-switch-off-bg);
+  transition: background-color 160ms ease;
+}
+.editor-column-toggle-track[aria-checked="true"] { background: var(--editor-column-switch-on-bg); }
+.editor-column-toggle-knob {
+  width: var(--editor-column-switch-knob-size);
+  height: var(--editor-column-switch-knob-size);
+  flex: 0 0 var(--editor-column-switch-knob-size);
+  border-radius: var(--radius-circle);
+  background: var(--editor-column-switch-knob-bg);
+  transition: transform 160ms ease;
+}
+.editor-column-toggle-track[aria-checked="true"] .editor-column-toggle-knob { transform: translateX(var(--editor-column-switch-knob-travel)); }
+@media (prefers-reduced-motion: reduce) {
+  .editor-column-toggle-track,
+  .editor-column-toggle-knob { transition: none; }
+}
+
 .glass-search-panel {
     position: absolute; right: 20px; top: 7px; height: var(--chrome-capsule-h);
     display: flex; align-items: center; gap: 8px; padding: 0 calc(14px * var(--chrome-scale));
