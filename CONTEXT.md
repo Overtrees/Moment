@@ -70,7 +70,7 @@ iOS 第三、四章）；入口：构建
 部署判据（R30）`python3 scripts/verify_live.py --stamp <戳>`
 （LIVE == ARCHIVE）、推送见 WORKFLOW 3.7。
 
-## 当前状态（2026-12-22）
+## 当前状态（2026-12-23）
 
 
 - **iOS**：现行包 1.4.9/216（tag `v1.4.9`）。216 内容与真机终判状态见出包账 `docs/reports/v1.4.md`；逐版账同处，本文不复述。交付口径（文叔叔链接、签名改包名）见 `docs/WORKFLOW.md` 3.8。
@@ -82,9 +82,7 @@ iOS 第三、四章）；入口：构建
 
 只挂未结项；已结账见 `docs/reports/v0.9.md`、`v1.4.md` 与 `CHANGELOG.md`。
 
-- [2026-12-22] 真机复测余项：Siri 中文短语、Summarize 文案、杀进程后实体列表（Spotlight 精确标题已随 203/204 真机终判通过销账；导出子面板与蓝底字形、caret 随字号已通过；撤销粒度定案文本逐字/原子块整块，账见 `docs/reports/v1.4.md` 线 BQ/CR）。
-- [2026-12-06] Web S5 真机面：触摸手柄选区与真机 WebKit 扩展/全选抽验未结（探针面已绿，账见 `docs/reports/v0.9.md`）；Web 余项按 `docs/WORKFLOW.md` 5.3 自验口径销账，不待真机回报。
-- [2026-12-16] 白角深色复核：深色与降低透明度复核未报（账见 `docs/reports/v1.3.md`）。
+- [2026-12-06] Web S5 真机面（Web 面，非 iOS 待办）：触摸手柄选区与真机 WebKit 扩展/全选抽验未结（探针面已绿，账见 `docs/reports/v0.9.md`）；Web 余项按 `docs/WORKFLOW.md` 5.3 自验口径销账，不待真机回报。
 - [2026-12-20] WidgetKit 扩展：以用户通知为准（账号就绪后用户通知再立项）。
 - [2026-12-22] Siri 授权 + CSIndexExtension 增强项：用户 12:59 定案与小组件同样式——增强项代码在位、待付费开发者账号/profile 覆盖后激活，现行不触发不影响下拉搜索（203/204 真机通过），待裁定两项销账。Siri 授权守卫代码在位（`1f7d8d06`，权限中心点按触发、实签 `com.apple.developer.siri` entitlement 不在位恒不可用不触系统面）；CSIndexExtension 与 WidgetKit 同门待 profile 覆盖（app 内 delegate 重索引/水合回供在位，扩展本体不硬上不捆绑）。激活条件 = 付费开发者账号/profile 覆盖 entitlement 与扩展 id，届时同批加键/立项捆绑并验弹窗、开关登记与 appex 装机回归。账见 `docs/reports/v1.4.md` 线 J/O 节。
 
