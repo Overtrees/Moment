@@ -32,6 +32,7 @@ extension EditorModel {
             target.id] ?? ""
         history.baseline = pre
         history.baselineKey = preKey
+        history.baselineFeedCovered = false
         let r = history.recordOpBoundaryCollapsing(
             payload: pre, key: preKey,
             sel: UndoSel(blockId: target.id,

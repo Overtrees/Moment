@@ -644,6 +644,14 @@ final class SelectAllDocRunner {
                 self.log(self.histDetail("pre-delete"))
                 tv.deleteBackward()
                 self.log(self.histDetail("post-delete"))
+                // 删除必记撤销步（行为锁）：程序化
+                // deleteBackward 不经 shouldChange
+                // 馈入，漏斗捕获须补记返回点——深
+                // 度为 0 即 undo 无步可退（真红形）。
+                self.check(
+                    "delete-records-undo-step",
+                    self.ed.history.undoDepth >= 1,
+                    self.histDetail("delete-step"))
                 DispatchQueue.main.asyncAfter(
                     deadline: .now() + 0.8) {
                     let sig = self.signature(

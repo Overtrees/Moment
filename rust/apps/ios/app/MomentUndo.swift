@@ -196,6 +196,16 @@ struct UndoHistoryCore<Payload> {
     var baselineKey: String?
     var captureSuppress = false
     var lastTextFeedAt: Double = 0
+    /// 基线以来是否有文本馈入记过返回点
+    /// （select-all-doc undo 真红根治）：漏斗
+    /// 捕获单单元文本差分时，馈入覆盖在位才
+    /// 认领推进基线；无覆盖 = 变更未经常规馈
+    /// 入面到达（程序化 deleteBackward/剪切
+    /// 等 UIKeyInput 直写不经 shouldChange），
+    /// 捕获须以基线补记返回点，否则删除无撤
+    /// 销步。基线每次推进/重置恒清零，文本馈
+    /// 入恒置位。
+    var baselineFeedCovered = false
 
     var canUndo: Bool { !undoStack.isEmpty }
     var canRedo: Bool { !redoStack.isEmpty }

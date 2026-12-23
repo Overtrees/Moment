@@ -369,6 +369,7 @@ extension EditorModel {
         // 爆发合并成一步。
         history.baseline = s
         history.baselineKey = snapshotKey(s)
+        history.baselineFeedCovered = false
         let r = history.recordOpBoundary(
             payload: s, key: snapshotKey(s),
             sel: currentSel())
@@ -412,6 +413,7 @@ extension EditorModel {
         // 开头）。
         history.lastTextFeedAt =
             ProcessInfo.processInfo.systemUptime
+        history.baselineFeedCovered = true
         let r = history.noteTextWillChange(
             entry: { let s = snapshot()
                      return (s, snapshotKey(s)) },
@@ -507,8 +509,13 @@ extension EditorModel {
     /// 核心去重不双步；未显式注册的变更（图文
     /// sheet 直改 node、物化承接、卡片子编辑等）
     /// 在此补记变更前基线为返回点。纯单单元文
-    /// 本差分归文本爆发馈入（noteTextWillChange）
-    /// 所有，不在此重复记步、只推进基线。
+    /// 本差分：基线以来文本馈入（noteTextWill-
+    /// Change）已记返回点时不在此重复记步、只
+    /// 推进基线；无馈入覆盖（程序化 delete-
+    /// Backward/剪切等 UIKeyInput 直写不经
+    /// shouldChange 馈入面，select-all-doc
+    /// undo 真红实证 depth 恒 0）则以基线补记
+    /// 返回点，删除/直写恒有撤销步。
     func captureHistoryBaseline(via: String) {
         // 爆发窗内逐键 scheduleSave 不付全量快照
         // 成本：文本馈入已记返回点，基线在窗后
@@ -525,19 +532,40 @@ extension EditorModel {
               let baseKey = history.baselineKey else {
             history.baseline = cur
             history.baselineKey = key
+            history.baselineFeedCovered = false
             return
         }
         if key == baseKey { return }
         defer {
             history.baseline = cur
             history.baselineKey = key
+            history.baselineFeedCovered = false
         }
         if history.captureSuppress { return }
         if Self.deriveAfterSel(before: base,
                                after: cur) != nil {
-            DiagLog.shared.log(.trace,
-                "EDIT undo capture adopt text via="
-                + via)
+            if history.baselineFeedCovered {
+                DiagLog.shared.log(.trace,
+                    "EDIT undo capture adopt text via="
+                    + via)
+                return
+            }
+            // 无馈入覆盖的单单元文本变更：基线即
+            // 变更前态，补记返回点（sel 取差分
+            // before 选区，撤销恰恢复被删范围）；
+            // 与栈顶同键时核心去重不双步。
+            let beforeSel = Self.deriveSpanSels(
+                before: base, after: cur)?.before
+            let r = history.recordOpBoundary(
+                payload: base, key: baseKey,
+                sel: beforeSel ?? currentSel())
+            DiagLog.shared.log(.info,
+                "EDIT undo capture text-unfed via="
+                + via
+                + " r=\(r == .pushed ? "push" : "dedup")"
+                + " depth=\(history.undoDepth)"
+                + " src=editor-undo")
+            syncHistoryFlags()
             return
         }
         if historyDiffBenign(base, cur) {
@@ -624,6 +652,7 @@ extension EditorModel {
         history.baselineKey = history.baseline.map {
             snapshotKey($0)
         }
+        history.baselineFeedCovered = false
     }
 
     /// 按 id 找文本单元（顶层文本块或列表项）：返
