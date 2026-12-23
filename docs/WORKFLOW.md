@@ -445,7 +445,7 @@ Web 构建 → 静态门 → 归档 → 部署 → verify_live 核对的
 
 ## 六、红线与口径速查（指针）
 
-纪律真源分工（单源规范见 `DEVELOPMENT.md` 7.9）：
+纪律真源分工（单源规范见 `docs/DOC-STANDARD.md` 7.9）：
 开发红线六条正文在 `CONTEXT.md`「开发红线（单一
 真源）」；开发纪律正文在 `DEVELOPMENT.md` 一/二/
 三章；设计定案在 `DESIGN.md`；平台判据在
@@ -494,4 +494,4 @@ Web 构建 → 静态门 → 归档 → 部署 → verify_live 核对的
 
 ## 八、可复用链路
 
-正文迁 `docs/CHAINS.md`（节号 8.1–8.22 不变），本处只留指针。
+正文迁 `docs/CHAINS.md`（8.1–8.15）与 `docs/CHAINS-DIAG.md`（8.16–8.22），节号不变，本处只留指针。

@@ -4,7 +4,7 @@
 # docs/archive/docs-governance/eval_docs_index_duplication_20261202.md，
 # 落地账见 docs/archive/docs-governance/fix_docs_index_generated_20261202.md）。
 #
-# 口径（生成纪律见 DEVELOPMENT.md 第七章 7.7）：
+# 口径（生成纪律见 docs/DOC-STANDARD.md 第七章 7.7）：
 #  - §三整段由本脚本从磁盘文件机械生成，禁止手写、手改；
 #    手改会被 scripts/verify_docs.sh 的 D3 逐字对账判红。
 #  - 数据源：docs/reports/*.md 与 docs/archive/**/*.md 的
@@ -80,7 +80,7 @@ def h1_of(path):
     return m.group(1).strip()
 
 
-# 结论状态头注（DEVELOPMENT 7.9，D8 机器门）：名录随
+# 结论状态头注（docs/DOC-STANDARD.md 7.9，D8 机器门）：名录随
 # 报告头注标注——被取代标「→取代」指向承接报告，
 # 历史证据标「（历史证据）」，现行与未标记者不加标
 # （未标存量由 verify_docs D8 警告计数，批 D 补标中）。
@@ -162,13 +162,13 @@ def build_section(root):
     out.append("")
     out.append("> **本节由脚本生成，勿手改。** 生成命令："
                "`python3 scripts/gen_docs_index.py`（生成纪律见 "
-               "`DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 "
+               "`docs/DOC-STANDARD.md` 第七章 7.7）。新报告只需把文件落入 "
                "`docs/reports/` 对应版本文档再跑一次生成即入册；"
                "`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。")
     out.append("")
     out.append("组内用途取各报告标题行原文；被取代者标「→取代」，"
                "历史证据标「（历史证据）」（头注格式见 "
-               "`DEVELOPMENT.md` 7.9）。")
+               "`docs/DOC-STANDARD.md` 7.9）。")
     for title, intro, files in buckets:
         if not files:
             continue

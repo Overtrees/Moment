@@ -13,14 +13,14 @@
 #     且生成结果须过契约环境交叉比（逆序副本树 +
 #     LANG=C 子进程复生成逐字一致）——禁止自比自生成，
 #     定因见 fix_ci_docs_index_order_20261202.md）。
-#     （生成纪律见 DEVELOPMENT.md 第七章 7.7：§三禁止
+#     （生成纪律见 docs/DOC-STANDARD.md 第七章 7.7：§三禁止
 #     手改 §三一行即红、重跑生成即绿（负对照账见
 #     docs/archive/docs-governance/fix_docs_index_generated_20261202.md）。
 #  D4 release 一致性（硬）：release_X.Y.Z.md 命名须
 #     存在；不得有高于现行版本的 release 报告。
 #     工作树内先行供构建/冒烟，bump 的提交必须与该版
 #     docs/archive/ci-gates/fix_ci_rustweb.md）。
-#     正文见 DEVELOPMENT.md 第七章）：现行层不设头置
+#     正文见 docs/DOC-STANDARD.md 第七章）：现行层不设头置
 #     元信息与节级核对行（残留即红）；用户向文档
 #     全文不得有状态行；不得有 H4 以下标题；现行层
 #     长文须有本文目录；docs/reports 与 docs/archive
@@ -391,7 +391,7 @@ else:
           f"{'.'.join(map(str, cur))} 出包账节在位、"
           f"{len(seen)} 个版本节合规、无未来版本节")
 
-# --- D5) 文档结构（硬，规范见 DEVELOPMENT.md 第七章） ---
+# --- D5) 文档结构（硬，规范见 docs/DOC-STANDARD.md 第七章） ---
 CUR_LAYER = [
     "ARCHITECTURE.md", "CHANGELOG.md", "CONTEXT.md",
     "DESIGN.md", "DEVELOPMENT.md", "PLATFORM.md",
@@ -403,11 +403,15 @@ CUR_LAYER = [
     "docs/user/troubleshooting.en.md",
     "docs/REGISTRY_CHECKLIST.md", "docs/DECISIONS.md",
     "docs/SPEC.md", "docs/GATES.md", "docs/CHAINS.md",
-    "docs/LESSONS.md",
+    "docs/CHAINS-DIAG.md", "docs/LESSONS.md",
+    "docs/LESSONS-PRESENT.md", "docs/LESSONS-THEMES.md",
+    "docs/DOC-STANDARD.md",
 ]
 TOC_EXEMPT = {"docs/DOCS.md", "CHANGELOG.md",
               "README.md", "README.en.md"}
-H4_EXEMPT = {"DEVELOPMENT.md", "docs/LESSONS.md"}
+H4_EXEMPT = {"DEVELOPMENT.md", "docs/LESSONS.md",
+             "docs/LESSONS-PRESENT.md",
+             "docs/LESSONS-THEMES.md"}
 # 用户向八份走形态二（无状态行，规范 7.1 再改判
 # 2026-12-02）：全文不得有头置元信息块、不得有状态行
 # （中英式样任一位置命中即红）。
@@ -564,7 +568,7 @@ for v in sorted(seen):
         if v >= D6_EFFECTIVE:
             d6_bad.append(
                 f"{p.name} {'.'.join(map(str, v))}（缺同景图账小节，"
-                f"B4 规范见 DEVELOPMENT 7.6）")
+                f"B4 规范见 docs/DOC-STANDARD.md 7.6）")
         elif ".".join(map(str, v)) in D6_EXEMPT:
             d6_exempted += 1
         else:
@@ -603,7 +607,7 @@ else:
           f"（逐份点名见 D6_EXEMPT 表）")
 
 # --- D7) 单源分工对账（硬，2026-12-19 立，2026-12-20 改判） ---
-# 规范单点见 DEVELOPMENT.md 7.9「单源分工」：每条纪律
+# 规范单点见 docs/DOC-STANDARD.md 7.9「单源分工」：每条纪律
 # 正文只存在于一个真源文档（六条红线→CONTEXT、开发
 # 纪律→DEVELOPMENT 一/二/三章、设计定案→DESIGN、
 # 流程→WORKFLOW、平台判据→PLATFORM、架构→
@@ -631,11 +635,16 @@ else:
 #     放行并计数。
 import datetime
 dev_text = texts[ROOT / "DEVELOPMENT.md"]
-wf_text = texts[ROOT / "docs" / "CHAINS.md"]
+wf_text = (texts[ROOT / "docs" / "CHAINS.md"]
+           + texts[ROOT / "docs" / "CHAINS-DIAG.md"])
 ctx_text = texts[ROOT / "CONTEXT.md"]
 D7_DOCS = {
     "CONTEXT": ("CONTEXT.md", ctx_text),
-    "DEVELOPMENT": ("DEVELOPMENT.md", dev_text + texts[ROOT / "docs" / "LESSONS.md"]),
+    "DEVELOPMENT": ("DEVELOPMENT.md", dev_text
+                    + texts[ROOT / "docs" / "LESSONS.md"]
+                    + texts[ROOT / "docs" / "LESSONS-PRESENT.md"]
+                    + texts[ROOT / "docs" / "LESSONS-THEMES.md"]
+                    + texts[ROOT / "docs" / "DOC-STANDARD.md"]),
     "DESIGN": ("DESIGN.md", texts[ROOT / "DESIGN.md"]),
     "WORKFLOW": ("docs/GATES.md", texts[ROOT / "docs" / "GATES.md"] + texts[ROOT / "docs" / "WORKFLOW.md"]),
     "PLATFORM": ("PLATFORM.md", texts[ROOT / "PLATFORM.md"]),
@@ -771,7 +780,9 @@ elif cur:
             f"CONTEXT.md 现行包 build {m_pkg.group(4)} 与"
             f"构建 CFBundleVersion {cur_build} 不一致")
 # ③ WORKFLOW §8 教训指针
-ch6 = texts[ROOT / "docs" / "LESSONS.md"]
+ch6 = (texts[ROOT / "docs" / "LESSONS.md"]
+       + texts[ROOT / "docs" / "LESSONS-PRESENT.md"]
+       + texts[ROOT / "docs" / "LESSONS-THEMES.md"])
 ch6_secs = set(re.findall(r"^### (6\.\d+)", ch6, re.M))
 ch6_lessons = set(int(x) for x in
                   re.findall(r"^#### (\d+)\.", ch6, re.M))
@@ -835,7 +846,7 @@ else:
           f"齐全（无教训沉淀 {d7_ptr_none} 节）")
 
 # --- D8) 报告结论状态头注（2026-12-19 文档单源批立） ---
-# 规范见 DEVELOPMENT.md 7.9：docs/reports 每份报告须
+# 规范见 docs/DOC-STANDARD.md 7.9：docs/reports 每份报告须
 # 带结论状态头注，置于状态行之后、文件头 6 行内
 # （与 D5 证据层状态行同窗），格式统一三式（行首）：
 #   > 结论状态：现行

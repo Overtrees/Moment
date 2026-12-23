@@ -1,7 +1,6 @@
 # Moment 文档总索引（DOCS.md）
 
-
-先按本页定位，再进原文。分层：现行层（根目录与 `docs/`）· 证据层（`docs/reports/`，只作回溯）· 归档层（`docs/archive/`）。份数以第三节生成名录为准（`DEVELOPMENT.md` 7.7），历史处置见文末处置账。
+先按本页定位，再进原文。分层：现行层（根目录与 `docs/`）· 证据层（`docs/reports/`，只作回溯）· 归档层（`docs/archive/`）。份数以第三节生成名录为准（`docs/DOC-STANDARD.md` 7.7），历史处置见文末处置账。
 
 ## 场景路由（只读清单）
 
@@ -14,8 +13,8 @@
 | 部署 Web | `docs/WORKFLOW.md` 3.9、`docs/GATES.md` 5.3、`docs/CHAINS.md` 8.2、`docs/WEB.md` |
 | 验证判定 | `docs/GATES.md` 4.6、`DEVELOPMENT.md` 三、`TESTING.md` |
 | 发版 | `docs/WORKFLOW.md` 3.2/3.8、`CHANGELOG.md` 当前版条、`docs/DECISIONS.md` |
-| 诊断 | `docs/GATES.md` 4.5/8.3/8.20、`docs/LESSONS.md` 六章对应节 |
-| 文档维护 | 本页、`DEVELOPMENT.md` 七章、`docs/DECISIONS.md`；每日核销跑 `scripts/verify_docs.sh` 全门（含 D9/D10） |
+| 诊断 | `docs/GATES.md` 4.5、`docs/CHAINS.md` 8.3、`docs/CHAINS-DIAG.md` 8.20、LESSONS 三册对应节 |
+| 文档维护 | 本页、`docs/DOC-STANDARD.md` 七章、`docs/DECISIONS.md`；每日核销跑 `scripts/verify_docs.sh` 全门（含 D9/D10） |
 
 ## 一、现行必读
 
@@ -35,8 +34,9 @@
 - [`docs/DECISIONS.md`](./DECISIONS.md)【双端 · 裁定日志】
 - [`docs/SPEC.md`](./SPEC.md)【双端 · 产品规格】
 - [`docs/GATES.md`](./GATES.md)【双端 · 质量门与运维】
-- [`docs/CHAINS.md`](./CHAINS.md)【双端 · 可复用链路】
-- [`docs/LESSONS.md`](./LESSONS.md)【双端 · 教训沉淀】
+- [`docs/CHAINS.md`](./CHAINS.md)、[`docs/CHAINS-DIAG.md`](./CHAINS-DIAG.md)【双端 · 可复用链路】
+- [`docs/LESSONS.md`](./LESSONS.md)、[`docs/LESSONS-PRESENT.md`](./LESSONS-PRESENT.md)、[`docs/LESSONS-THEMES.md`](./LESSONS-THEMES.md)【双端 · 教训沉淀】
+- [`docs/DOC-STANDARD.md`](./DOC-STANDARD.md)【双端 · 文档结构规范】
 - [`docs/DOCS.md`](./DOCS.md)【双端】
 
 ## 二、按主题查阅
@@ -58,18 +58,18 @@
 查链先读链尾结论与现行承接点，过程条目只在追溯时翻（版本文档内按线名查）：
 
 - **MD 双态与菜单**：`v0.9.md` 双态整批与逐项普查；现行口径 `DESIGN.md` 四。
-- **游程呈现**：`v0.9.md`；教训 `docs/LESSONS.md` 六章 35–37。
+- **游程呈现**：`v0.9.md`；教训 `docs/LESSONS-PRESENT.md` 六章 35–37。
 - **导出保真**：`v0.9.md`、`v1.3.md`、`v1.4.md`；现行口径 `DESIGN.md` 一、五。
-- **工具栏与键盘**：`release-0.9.md`、`v1.3.md`；机制全账 `docs/CHAINS.md` 8.18/8.19，红线 R53/R54。
+- **工具栏与键盘**：`release-0.9.md`、`v1.3.md`；机制全账 `docs/CHAINS-DIAG.md` 8.18/8.19，红线 R53/R54。
 - **重构波次与数据面**：`docs/archive/retrospect.md` 二节；现行口径 `DEVELOPMENT.md` 二、`ARCHITECTURE.md` 三。
-- **行内原子与物化身份**：回顾三节；现行口径 `docs/LESSONS.md` 六·物化身份保真。
+- **行内原子与物化身份**：回顾三节；现行口径 `docs/LESSONS-THEMES.md` 六·物化身份保真。
 - **搜索与大屏形态**：`v1.0.md`、`v1.1.md`；现行口径 `DESIGN.md` 四、五。
-- **探针与门禁**：`TESTING.md`、`docs/CHAINS.md` 8.13/8.17/8.21；教训 `docs/LESSONS.md` 六章 47–96。
+- **探针与门禁**：`TESTING.md`、`docs/CHAINS.md` 8.13、`docs/CHAINS-DIAG.md` 8.17/8.21；教训 `docs/LESSONS-PRESENT.md` 六章 47–50 与 `docs/LESSONS-THEMES.md` 51–96。
 
 ### 工程治理（清单与门禁）
 
 - [`docs/REGISTRY_CHECKLIST.md`](./REGISTRY_CHECKLIST.md) — 新增呈现面登记清单：全仓登记册（I5/MD64/AX218/DiagCoverage/锁号/种子/手势页/桥面 + Web §54/§8）收敛单点，功能需求派单与报告逐项引用打勾；组版前硬门见 DEVELOPMENT.md R50。【双端】
-- 教训与红线盘点原稿见 `docs/archive/docs-governance.md`；现行落点见 `docs/LESSONS.md` 六章与红线总册。
+- 教训与红线盘点原稿见 `docs/archive/docs-governance.md`；现行落点见 LESSONS 三册六章与红线总册。
 
 ### 存储 Worker（SQLite 接入专题）【Web】
 
@@ -87,9 +87,9 @@ SQLite 接入演进与版本配对见 [`ARCHITECTURE.md`](../ARCHITECTURE.md) �
 
 ## 三、历史归档：docs/reports/（7 份）与 docs/archive/（26 份）
 
-> **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 对应版本文档再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
+> **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `docs/DOC-STANDARD.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 对应版本文档再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
-组内用途取各报告标题行原文；被取代者标「→取代」，历史证据标「（历史证据）」（头注格式见 `DEVELOPMENT.md` 7.9）。
+组内用途取各报告标题行原文；被取代者标「→取代」，历史证据标「（历史证据）」（头注格式见 `docs/DOC-STANDARD.md` 7.9）。
 
 ### 版本合并文档（7 份）
 
