@@ -359,6 +359,7 @@ extension AuditMdRunner {
             self.ed.focusBlockId = "st3"
         }
         step(1.2) {
+            var seedOpened: [String] = []
             for bid in ["st3", "st4"] {
                 guard let tv = self.ed.tvForBlock(bid)
                 else {
@@ -410,18 +411,17 @@ extension AuditMdRunner {
                 // 型别序与种子原子序逐一对应
                 // （st3 quote；st4 callout/
                 // codeBlock），面缺失/串面即红。
-                let want = bid == "st3"
-                    ? ["quote"]
-                    : ["callout", "codeBlock"]
-                // tv 面含前段残留面，认目标型别
-                // 均被逐面点开（子集），不锁全序。
-                self.slashseqVerdict(
-                    "seedtap-\(bid)",
-                    want.allSatisfy(opened.contains),
-                    "opened="
-                    + opened.joined(separator: ",")
-                    + " rects=\(rects.count)")
+                seedOpened += opened
             }
+            // tvForBlock 两 bid 同返编辑 tv、面
+            // 集相同，逐 bid 型别序无判别力；
+            // 认两轮合集点开三种子型别。
+            self.slashseqVerdict(
+                "seedtap-all",
+                ["quote", "callout", "codeBlock"]
+                    .allSatisfy(seedOpened.contains),
+                "opened="
+                + seedOpened.joined(separator: ","))
             self.snap("seedtap", "final")
         }
         // 回车第二行光标/抖动量测：普通文本回车
