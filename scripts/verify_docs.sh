@@ -1106,6 +1106,35 @@ if d12_bad:
 else:
     print(f"✓ 排版规范：头部 {len(D12_HEAD)} 册齐全、标题无 emoji、图片 alt/宽度档、提示块定级合法")
 
+# --- D14) 截图资产清单对账（硬，2026-12-23 立） ---
+# screenshots/ 目录与清单逐件一致、清单引用处实存、
+# 每件至少被一处文档引用（未引用不留仓）。
+d14_bad = []
+shot_dir = ROOT / "screenshots"
+shot_list = shot_dir / "README.md"
+if not shot_list.exists():
+    d14_bad.append("screenshots/README.md 清单缺失")
+else:
+    lt = shot_list.read_text(encoding="utf-8")
+    listed = set(re.findall(r"`([\w-]+\.jpg)`", lt))
+    actual = {q.name for q in shot_dir.glob("*.jpg")}
+    for n in sorted(actual - listed):
+        d14_bad.append(f"screenshots/{n} 未入清单")
+    for n in sorted(listed - actual):
+        d14_bad.append(f"清单登记 {n} 但文件缺失")
+    refd = set()
+    for src in ("README.md", "README.en.md", "docs/WEB.md"):
+        refd |= set(re.findall(r"screenshots/([\w-]+\.jpg)",
+                               texts[ROOT / src]))
+    for n in sorted(actual - refd):
+        d14_bad.append(f"screenshots/{n} 未被文档引用")
+if d14_bad:
+    for b in d14_bad[:40]:
+        print(f"✗ 截图资产清单：{b}")
+    fail = True
+else:
+    print("✓ 截图资产清单：目录与清单逐件一致、引用齐全")
+
 if fail:
     print("再生：一键再生计数/清单 → bash scripts/regen_counts.sh（线 AB）")
 sys.exit(1 if fail else 0)
