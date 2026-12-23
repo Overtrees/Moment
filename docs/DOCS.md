@@ -3,6 +3,20 @@
 
 先按本页定位，再进原文。分层：现行层（根目录与 `docs/`）· 证据层（`docs/reports/`，只作回溯）· 归档层（`docs/archive/`）。份数以第三节生成名录为准（`DEVELOPMENT.md` 7.7），历史处置见文末处置账。
 
+## 场景路由（只读清单）
+
+新线接手先认场景，只读对应行；跨场景再加读。裁定查 [`docs/DECISIONS.md`](./DECISIONS.md)。
+
+| 场景 | 只读 |
+|---|---|
+| 改编辑器 | `CONTEXT.md` 红线、`DESIGN.md` 四、`DEVELOPMENT.md` 一/三 |
+| 出包 | `docs/WORKFLOW.md` 三/四章、`docs/WORKFLOW.md` 8.1/8.6/8.7 |
+| 部署 Web | `docs/WORKFLOW.md` 3.9/5.3/8.2、`docs/WEB.md` |
+| 验证判定 | `docs/WORKFLOW.md` 4.6、`DEVELOPMENT.md` 三、`TESTING.md` |
+| 发版 | `docs/WORKFLOW.md` 3.2/3.8、`CHANGELOG.md` 当前版条、`docs/DECISIONS.md` |
+| 诊断 | `docs/WORKFLOW.md` 4.5/8.3/8.20、`DEVELOPMENT.md` 六章对应节 |
+| 文档维护 | 本页、`DEVELOPMENT.md` 七章、`docs/DECISIONS.md` |
+
 ## 一、现行必读
 
 接管开发按此顺序读，读完 CONTEXT、WORKFLOW、DEVELOPMENT、ARCHITECTURE 即可独立推进（逐份定位以各文档首节导语为准）：
@@ -18,6 +32,7 @@
 - [`docs/REGISTRY_CHECKLIST.md`](./REGISTRY_CHECKLIST.md)【双端】
 - [`README.md`](../README.md)【iOS 专属】
 - [`docs/WEB.md`](./WEB.md)【Web 专属】
+- [`docs/DECISIONS.md`](./DECISIONS.md)【双端 · 裁定日志】
 - [`docs/DOCS.md`](./DOCS.md)【双端】
 
 ## 二、按主题查阅
@@ -27,6 +42,7 @@
 - [`docs/user/guide.md`](./user/guide.md) — 使用说明：记笔记与块编辑、卡片与图片、搜索、双栏、单篇导出、设置项与备份迁移入口。
 - [`docs/user/data-safety.md`](./user/data-safety.md) — 数据安全：数据只存本机、无云端同步的现状、ZIP 备份保全与整包替换口径、会丢数据的操作红线。
 - [`docs/user/troubleshooting.md`](./user/troubleshooting.md) — 故障自救：救援层入口与修复启动边界、iOS 闪退处置、找开发者时要带的诊断与信息。
+- 英文版：[`docs/user/guide.en.md`](./user/guide.en.md)、[`docs/user/data-safety.en.md`](./user/data-safety.en.md)、[`docs/user/troubleshooting.en.md`](./user/troubleshooting.en.md)，与中文版同口径。
 - [`README.en.md`](../README.en.md) — 英文版 README【iOS 专属】：与中文版同结构、按现行事实写，中英互链；Web 版门面见 [`docs/WEB.md`](./WEB.md)【Web 专属】。
 
 ### 阶段回顾

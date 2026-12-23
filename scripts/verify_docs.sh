@@ -401,7 +401,7 @@ CUR_LAYER = [
     "docs/user/troubleshooting.md",
     "docs/user/guide.en.md", "docs/user/data-safety.en.md",
     "docs/user/troubleshooting.en.md",
-    "docs/REGISTRY_CHECKLIST.md",
+    "docs/REGISTRY_CHECKLIST.md", "docs/DECISIONS.md",
 ]
 TOC_EXEMPT = {"docs/DOCS.md", "CHANGELOG.md",
               "README.md", "README.en.md"}
@@ -918,6 +918,42 @@ if d8_missing_stock:
     print(f"⚠ 报告结论状态：存量 {d8_missing_stock} 份缺头注"
           f"（点名豁免中，只警告不判红；豁免件补标后"
           f"移除 D8_EXEMPT 对应条目）")
+
+
+# --- D9) 孤儿指针与重复裁定（硬，2026-12-23 文档一档立） ---
+# 行为口径：现行层文件须被 DOCS.md 索引引用（孤儿判红）；
+# DECISIONS 裁定条须带日期与正文指针、指针文件实存、
+# 同日同裁定标题重复登记判红。锁登记行为不锁措辞。
+d9_bad = []
+docs_idx = texts[ROOT / "docs" / "DOCS.md"]
+for rel in CUR_LAYER:
+    if rel == "docs/DOCS.md":
+        continue
+    if pathlib.Path(rel).name not in docs_idx:
+        d9_bad.append(f"{rel}（现行层孤儿：未被 docs/DOCS.md 索引引用）")
+dec = texts.get(ROOT / "docs" / "DECISIONS.md", "")
+seen_dec = set()
+n_dec = 0
+for line in dec.splitlines():
+    m = re.match(r"^- \[(\d{4}-\d{2}-\d{2})\] (.+?)。正文：`([^`]+)`", line)
+    if line.startswith("- ["):
+        n_dec += 1
+        if not m:
+            d9_bad.append(f"docs/DECISIONS.md 裁定条格式错：{line[:60]}")
+            continue
+        key = (m.group(1), m.group(2))
+        if key in seen_dec:
+            d9_bad.append(f"docs/DECISIONS.md 重复裁定登记：{key[0]} {key[1]}")
+        seen_dec.add(key)
+        ptr = m.group(3).split()[0]
+        if not (ROOT / ptr).exists() and ptr not in basenames:
+            d9_bad.append(f"docs/DECISIONS.md 正文指针悬空：{ptr}")
+if d9_bad:
+    for b in d9_bad:
+        print(f"✗ 孤儿与重复裁定：{b}")
+    fail = True
+else:
+    print(f"✓ 孤儿与重复裁定：现行层全部入索引、裁定登记 {n_dec} 条无重复且指针实存")
 
 if fail:
     print("再生：一键再生计数/清单 → bash scripts/regen_counts.sh（线 AB）")
