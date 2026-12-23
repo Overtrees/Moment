@@ -957,6 +957,51 @@ if d9_bad:
 else:
     print(f"✓ 孤儿与重复裁定：现行层全部入索引、裁定登记 {n_dec} 条无重复且指针实存")
 
+
+# --- D10) 漂移与规格一致性（硬，2026-12-23 文档三档立） ---
+# ① SPEC 每行功能面须有口径指针文件实存、验收/证据/L1
+#    三列非空；② DECISIONS 正文指针文件须被 SPEC 或
+#    DOCS 索引引用（裁定与规格/索引一致）；③ 现行层
+#    同一 H3 标题跨文件重复出现报警判红（规则漂移
+#    信号，节号前缀剥离后比对；目录/指针节豁免）。
+d10_bad = []
+spec = texts.get(ROOT / "docs" / "SPEC.md", "")
+n_spec = 0
+for line in spec.splitlines():
+    if line.startswith("| ") and "功能面" not in line and "---" not in line:
+        cells = [c.strip() for c in line.strip("|").split("|")]
+        n_spec += 1
+        if len(cells) != 5 or not all(cells):
+            d10_bad.append(f"docs/SPEC.md 功能面行列不齐：{line[:60]}")
+            continue
+        for ptr in re.findall(r"`([^`]+)`", cells[1]):
+            if not (ROOT / ptr).exists():
+                d10_bad.append(f"docs/SPEC.md 口径指针悬空：{ptr}")
+for line in dec.splitlines():
+    m = re.match(r"^- \[\d{4}-\d{2}-\d{2}\] .+?。正文：`([^`]+)`", line)
+    if m:
+        ptr = m.group(1).split()[0]
+        if pathlib.Path(ptr).name not in spec and pathlib.Path(ptr).name not in docs_idx:
+            d10_bad.append(f"docs/DECISIONS.md 裁定正文 {ptr} 未被 SPEC/DOCS 引用（一致性漂移）")
+from collections import defaultdict
+h3 = defaultdict(set)
+for rel in CUR_LAYER:
+    if rel.startswith("docs/user/"):
+        continue
+    for line in texts[ROOT / rel].splitlines():
+        m = re.match(r"^### (?:\d+\.\d+\s+)?(.+)$", line)
+        if m and len(m.group(1)) >= 6:
+            h3[m.group(1).strip()].add(rel)
+for title, where in sorted(h3.items()):
+    if len(where) > 1:
+        d10_bad.append(f"H3 标题跨文件重复「{title}」：{sorted(where)}（漂移信号，合并或改名区分）")
+if d10_bad:
+    for b in d10_bad[:40]:
+        print(f"✗ 漂移与规格一致性：{b}")
+    fail = True
+else:
+    print(f"✓ 漂移与规格一致性：SPEC {n_spec} 功能面指针与三列齐全、裁定引用一致、H3 无跨文件重复")
+
 if fail:
     print("再生：一键再生计数/清单 → bash scripts/regen_counts.sh（线 AB）")
 sys.exit(1 if fail else 0)

@@ -215,7 +215,7 @@ distArg/reportErrors`）；不再逐支复制 ok/fails/zipStore
 `rust/apps/ios/app/verify_ios_census.py`（常驻进程 +
 文件/正则缓存，判据与原内嵌版逐字等价）。
 
-### 探针就绪门（Web 探针起手纪律）
+### Web 探针就绪检查表
 
 首交互**禁固定睡眠**：导航后开屏覆盖窗约 1.5 秒、退场
 时刻逐次漂移，固定 700/900ms 定时起手会落入覆盖窗内，

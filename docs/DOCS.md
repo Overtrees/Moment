@@ -15,7 +15,7 @@
 | 验证判定 | `docs/GATES.md` 4.6、`DEVELOPMENT.md` 三、`TESTING.md` |
 | 发版 | `docs/WORKFLOW.md` 3.2/3.8、`CHANGELOG.md` 当前版条、`docs/DECISIONS.md` |
 | 诊断 | `docs/GATES.md` 4.5/8.3/8.20、`docs/LESSONS.md` 六章对应节 |
-| 文档维护 | 本页、`DEVELOPMENT.md` 七章、`docs/DECISIONS.md` |
+| 文档维护 | 本页、`DEVELOPMENT.md` 七章、`docs/DECISIONS.md`；每日核销跑 `scripts/verify_docs.sh` 全门（含 D9/D10） |
 
 ## 一、现行必读
 
@@ -145,3 +145,4 @@ SQLite 接入演进与版本配对见 [`ARCHITECTURE.md`](../ARCHITECTURE.md) �
 
 逐份处置明细见 `docs/archive/docs-governance.md` 与 `docs/reports/v1.4.md`。
 - **2026-12-22**：现行文档全面整理——状态账瘦身归版本账、已裁定规则入册（Web 部署后自验、交付口径、选区定案）、旧口径与失效路径清零，判定口径与 §4.6 对齐。
+- **2026-12-23**：文档体系三档优化——场景路由与裁定日志、WORKFLOW/DEVELOPMENT 按域拆分与产品规格册、漂移与一致性门 D9/D10。
