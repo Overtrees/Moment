@@ -774,14 +774,29 @@ fn log_boot_timeline() {
             .and_then(|v| v.as_f64())
             .unwrap_or(-1.0)
     };
-    let nav_ms = entries("navigation")
-        .first()
+    let nav_entry = entries("navigation").into_iter().next();
+    let nav_ms = nav_entry
+        .as_ref()
         .map(|e| num(e, "responseEnd"))
+        .unwrap_or(-1.0);
+    let nav_ttfb_ms = nav_entry
+        .as_ref()
+        .map(|e| num(e, "responseStart"))
         .unwrap_or(-1.0);
     let mut glue_ms = -1.0f64;
     let mut wasm_ms = -1.0f64;
     let mut wasm_transfer = 0.0f64;
     let mut wasm_entries = 0usize;
+    // wasm 段细拆（2026-12-23 真机无痕 wasm 段 43.5s：
+    // 单路已生效但构成不明——排队/TTFB/吞吐/编译须分开
+    // 判读）：fetch 起、请求发出、首字节、下载完四时刻
+    // + 编码字节 + 协议，init_ms 与 wasm_ms 差即下载后
+    // 编译/实例化尾段（流式编译重叠时应近零）。
+    let mut wasm_fetch_ms = -1.0f64;
+    let mut wasm_req_ms = -1.0f64;
+    let mut wasm_ttfb_ms = -1.0f64;
+    let mut wasm_encoded = 0.0f64;
+    let mut wasm_proto = String::from("?");
     for e in entries("resource") {
         let name = js_sys::Reflect::get(&e, &wasm_bindgen::JsValue::from_str("name"))
             .ok()
@@ -792,7 +807,20 @@ fn log_boot_timeline() {
         }
         if name.contains("moment-web") && name.ends_with("_bg.wasm") {
             wasm_entries += 1;
-            wasm_ms = wasm_ms.max(num(&e, "responseEnd"));
+            if num(&e, "responseEnd") >= wasm_ms {
+                wasm_ms = num(&e, "responseEnd");
+                wasm_fetch_ms = num(&e, "fetchStart");
+                wasm_req_ms = num(&e, "requestStart");
+                wasm_ttfb_ms = num(&e, "responseStart");
+                wasm_encoded = num(&e, "encodedBodySize");
+                wasm_proto = js_sys::Reflect::get(
+                    &e,
+                    &wasm_bindgen::JsValue::from_str("nextHopProtocol"),
+                )
+                .ok()
+                .and_then(|v| v.as_string())
+                .unwrap_or_else(|| "?".to_string());
+            }
             wasm_transfer = wasm_transfer.max(num(&e, "transferSize"));
         }
     }
@@ -822,7 +850,7 @@ fn log_boot_timeline() {
     log(
         "BOOT",
         &format!(
-            "timeline nav_ms={nav_ms:.0} glue_ms={glue_ms:.0} wasm_ms={wasm_ms:.0} wasm_entries={wasm_entries} wasm_transfer={wasm_transfer:.0} sw={sw_state} init_ms={now:.0} src=boot"
+            "timeline nav_ms={nav_ms:.0} nav_ttfb_ms={nav_ttfb_ms:.0} glue_ms={glue_ms:.0} wasm_fetch_ms={wasm_fetch_ms:.0} wasm_req_ms={wasm_req_ms:.0} wasm_ttfb_ms={wasm_ttfb_ms:.0} wasm_ms={wasm_ms:.0} wasm_entries={wasm_entries} wasm_transfer={wasm_transfer:.0} wasm_encoded={wasm_encoded:.0} wasm_proto={wasm_proto} sw={sw_state} init_ms={now:.0} src=boot"
         ),
     );
 }

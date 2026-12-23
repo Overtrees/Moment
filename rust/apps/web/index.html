@@ -17,7 +17,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
-<link rel="icon" href="./icon-192.png"/>
+<link rel="icon" href="./icon-192.png" fetchpriority="low"/>
 <link rel="apple-touch-icon" href="./icon-192.png"/>
 <link rel="manifest" href="./manifest.json"/>
 <title>此刻 · Rust Web</title>
@@ -439,6 +439,18 @@ init();
         precacheSent = true;
         clearInterval(precachePoll);
         var send = function () {
+          // 易失上下文（OPFS 预探拒绝）PRECACHE_BIG 会整包
+          // 重下（首启页不受 SW 控制、fetch 未入缓存），
+          // 43s 级链路下纯抢带宽；改 force-cache 回填已
+          // 下载主 wasm 入缓存，同会话二启仍命中、零重下。
+          if (window.__mnOpfsUnavailable && window.__mnWasmUrl) {
+            fetch(window.__mnWasmUrl, { cache: 'force-cache' })
+              .then(function (r) {
+                return caches.open('moment-runtime')
+                  .then(function (c) { return c.put(window.__mnWasmUrl, r); });
+              }).catch(function () {});
+            return;
+          }
           try { w.postMessage({ type: 'PRECACHE_BIG' }); } catch (e) {}
         };
         if (window.requestIdleCallback) requestIdleCallback(send, { timeout: 5000 });

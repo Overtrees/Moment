@@ -109,9 +109,16 @@ sed -i "s|from './moment-web.js'|from './moment-web.$AF.js'|" dist/index.html
 AF="$AF" SQLITE_BUILD="$SQLITE_BUILD" python3 - <<'PYEOF'
 import os, pathlib
 af = os.environ["AF"]
+import glob
+snippets = "".join(
+    f'<link rel="modulepreload" href="./{p}"/>'
+    for p in sorted(glob.glob("dist/snippets/*/*.js"))
+    for p in [p[len("dist/"):]]
+)
 tags = (
-    f'<link rel="modulepreload" href="./moment-web.{af}.js"/>'
-    f"<script>window.__mnWasmFetch=fetch('./moment-web-{af}_bg.wasm');</script>"
+    f'<link rel="modulepreload" fetchpriority="high" href="./moment-web.{af}.js"/>'
+    + snippets
+    + f"<script>window.__mnWasmUrl='./moment-web-{af}_bg.wasm';window.__mnWasmFetch=fetch(window.__mnWasmUrl,{{priority:'high'}});</script>"
 )
 if os.environ.get("SQLITE_BUILD") == "1":
     tags += (

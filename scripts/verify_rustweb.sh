@@ -8033,8 +8033,13 @@ for bad in ("_bg.wasm", "icon-512", "lang/"):
 if "PRECACHE_BIG" not in sw:
     fail.append("sw 缺 PRECACHE_BIG 延后预缓存")
 diag = (web / "src/diag.rs").read_text(encoding="utf-8")
-if "timeline nav_ms=" not in diag or "wasm_entries=" not in diag:
-    fail.append("diag 缺 BOOT timeline 决策行")
+for needle in ("timeline nav_ms=", "wasm_entries=", "wasm_fetch_ms=",
+               "wasm_ttfb_ms=", "wasm_proto="):
+    if needle not in diag:
+        fail.append("diag BOOT timeline 缺细拆字段 " + needle)
+shell = (web.parent.parent / "tools/gen-index/src/shell_js.rs").read_text(encoding="utf-8")
+if "force-cache" not in shell or "moment-runtime" not in shell:
+    fail.append("外壳缺易失上下文 force-cache 回填（PRECACHE_BIG 整包重下浪费）")
 persist = (web / "src/persist.rs").read_text(encoding="utf-8")
 for needle in ("opfs_directory_probe", "branch=fallback-opfs-probe",
                "skipped: snapshot unparseable"):
