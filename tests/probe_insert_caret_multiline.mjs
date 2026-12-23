@@ -41,6 +41,10 @@ for (const act of ['quote', 'callout', 'bold', 'divider']) {
   CASES.push([`midpos-text-${act}`, act, '目标段文字', 'mid']);
 }
 const FIXTURE = CASES.map(([id, , target]) => mk(id, target));
+// 光标乱跳判别格（fix_web_caret_jump_insert_paste）：
+// 智能前缀夺焦/预览守卫不落点/宿主边界规范化跳段尾。
+FIXTURE.push(mk('jumpA', ''), mk('jumpB', '目标段文字'),
+  mk('jumpC', ''), mk('jumpD', '原有后文'), mk('jumpE', ''));
 const fixtureZip = zipStore([
   { name: 'memos.json', data: JSON.stringify({ version: 2, exportedAt: TS, memos: FIXTURE, avatars: {} }) },
   { name: 'manifest.json', data: JSON.stringify({ version: 1, attachments: {} }) },
@@ -210,6 +214,97 @@ for (const [id, act, , pos] of CASES.filter(([i]) => !only || i.includes(only)))
   st = await caretState();
   chk.ok('粘贴后续打落粘贴段',
     st.blocks.some((b) => b.text.includes('粘贴次行') && b.text.includes('续打标记')),
+    JSON.stringify(st.blocks.map((b) => b.text)));
+}
+
+// ── 光标乱跳判别格：selection 锚 + caret 矩形 + 续打
+// 标记落点三账对账（真移 vs 画错行以标记落点为准）。
+{
+  const openJump = async (id) => {
+    await page.goto(base + '?open=' + id, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector(`[data-bid="${id}-t"]`, { timeout: 20000 });
+    await page.waitForFunction(() => !document.querySelector('#mn-splash'), null, { timeout: 20000 });
+    await wait(300);
+    await page.click(`[data-bid="${id}-t"]`);
+    await wait(250);
+  };
+  const pasteText = (t) => page.evaluate((text) => {
+    const dt = new DataTransfer();
+    dt.setData('text/plain', text);
+    document.activeElement.dispatchEvent(new ClipboardEvent('paste',
+      { bubbles: true, cancelable: true, clipboardData: dt }));
+  }, t);
+  // A 块首多行粘贴首行命中智能前缀：转换保真、终局
+  // 光标归粘贴末行（旧口径夺焦回首行末、续打串标题）。
+  await openJump('jumpA');
+  await pasteText('# 标题行\n正文行');
+  await wait(900);
+  let st = await caretState();
+  console.log('jumpA caret=', st.bid, JSON.stringify(st.rect),
+    JSON.stringify(st.blocks.map((b) => b.text)));
+  await page.keyboard.type('MARK');
+  await wait(600);
+  st = await caretState();
+  chk.ok('jumpA 智能前缀不夺粘贴落点',
+    st.blocks.some((b) => b.text.includes('正文行MARK'))
+      && !st.blocks.some((b) => b.text.includes('标题行MARK')),
+    JSON.stringify(st.blocks.map((b) => b.text)));
+  // B run-host 边界选区规范化：段前边界恒落段首，
+  // 不误计整段长跳段尾。
+  await openJump('jumpB');
+  await page.evaluate(() => {
+    const t = document.querySelector('[data-bid="jumpB-t"]');
+    const host = t.closest('.run-host');
+    const idx = [...host.childNodes].indexOf(t);
+    const r = document.createRange();
+    r.setStart(host, idx); r.collapse(true);
+    const sel = window.getSelection();
+    sel.removeAllRanges(); sel.addRange(r);
+  });
+  await wait(500);
+  await page.keyboard.type('MARK');
+  await wait(600);
+  st = await caretState();
+  chk.ok('jumpB 宿主边界规范化落段首',
+    st.blocks.some((b) => b.bid === 'jumpB-t' && b.text.startsWith('MARK目标段文字')),
+    JSON.stringify(st.blocks.map((b) => b.text)));
+  // C 多行粘贴末行 MD 形：目标预览面激活落点，续打
+  // 落末行不串上行。
+  await openJump('jumpC');
+  await pasteText('首行文字\n# 末行标题');
+  await wait(1200);
+  st = await caretState();
+  console.log('jumpC caret=', st.bid, JSON.stringify(st.rect),
+    JSON.stringify(st.blocks.map((b) => b.text)));
+  await page.keyboard.type('MARK');
+  await wait(600);
+  st = await caretState();
+  chk.ok('jumpC 粘贴末行预览激活落点',
+    st.blocks.some((b) => b.text.includes('末行标题') && b.text.includes('MARK'))
+      && !st.blocks.some((b) => b.text.includes('首行文字MARK')),
+    JSON.stringify(st.blocks.map((b) => b.text)));
+  // D 单行粘贴智能前缀 + 光标后原文：caret 按剥离量
+  // 映射停粘贴末，不跳段尾越过后文。
+  await openJump('jumpD');
+  await page.keyboard.press('Home');
+  await pasteText('# 标题');
+  await wait(900);
+  await page.keyboard.type('MARK');
+  await wait(600);
+  st = await caretState();
+  chk.ok('jumpD 单行粘贴智能前缀 caret 映射',
+    st.blocks.some((b) => b.text.includes('标题MARK原有后文')),
+    JSON.stringify(st.blocks.map((b) => b.text)));
+  // E 负对照：手打智能前缀转换后光标仍落转换文末
+  // （粘贴保落点不误伤打字路）。
+  await openJump('jumpE');
+  await page.keyboard.type('# 手打标题');
+  await wait(900);
+  await page.keyboard.type('MARK');
+  await wait(600);
+  st = await caretState();
+  chk.ok('jumpE 手打智能前缀落点不变',
+    st.blocks.some((b) => b.text.includes('手打标题MARK')),
     JSON.stringify(st.blocks.map((b) => b.text)));
 }
 

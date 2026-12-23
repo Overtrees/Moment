@@ -1540,13 +1540,45 @@ pub(super) fn handle_bridge_msg(
         } else {
             vec![bid.to_string()]
         };
+        // 粘贴落点不被智能前缀覆盖（fix_web_caret_jump_
+        // insert_paste）：多行粘贴首行命中前缀时转换只回
+        // 写首块 DOM，终局光标归粘贴末行（旧口径覆写
+        // focus_req 到首行末、光标跳上行实证）；单行粘贴
+        // 按前缀剥离量映射粘贴后 caret（旧口径落转换文
+        // 末、越过光标后原文跳段尾实证）。
+        let raw_len = if op == "pasteSync" {
+            let d = doc.read().clone();
+            find_loc(&d, bid)
+                .map(|loc| node_at(&d, loc).plain_text().encode_utf16().count())
+                .unwrap_or(0)
+        } else {
+            0
+        };
         if let Some((cid, fid, coff, dom_html)) =
             apply_smart_prefix(&mut doc, md_skip.as_deref(), &changed_bids)
         {
-            if let Some(html) = dom_html {
-                dom_set.set(Some((cid, html, coff)));
+            if op == "pasteText" {
+                if let Some(html) = dom_html {
+                    dom_set.set(Some((cid, html, coff)));
+                }
+                diag::log(
+                    "EDIT",
+                    &format!("smart prefix paste keep caret fid={fid} src=editor-dispatch"),
+                );
+            } else if op == "pasteSync" && dom_html.is_some() {
+                let caret_old = v.get("caret").and_then(|x| x.as_u64()).unwrap_or(0) as usize;
+                let delta = raw_len.saturating_sub(coff);
+                let caret_new = caret_old.saturating_sub(delta).min(coff);
+                if let Some(html) = dom_html {
+                    dom_set.set(Some((cid, html, caret_new)));
+                }
+                focus_req.set(Some((fid, caret_new)));
+            } else {
+                if let Some(html) = dom_html {
+                    dom_set.set(Some((cid, html, coff)));
+                }
+                focus_req.set(Some((fid, coff)));
             }
-            focus_req.set(Some((fid, coff)));
             persist.call(doc.read().clone(), title.read().clone(), data);
         }
     }

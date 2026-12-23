@@ -214,85 +214,84 @@ pub(in crate::editor) fn use_focus_requests(
     mut focus_req: Signal<Option<(String, usize)>>,
     mut dom_set: Signal<Option<(String, String, usize)>>,
 ) {
-// 结构操作后的光标恢复（消费成败记行，
-// feat_web_diag_decision_coverage：此前桥未就绪时
-// __mnFocus 缺席即静默无聚焦、无从分辨请求被吞还是
-// 已落点；JS 回送 1/0，成功按块 log_once、失败恒记）
+// 结构操作后的光标恢复与 DOM 回写（消费成败记行，
+// feat_web_diag_decision_coverage）：dom_set 与 focus_req
+// 合并单 effect 有序投递——同一结构操作双置时旧双
+// effect 各自 spawn eval 无序保证，focus 先落末块、
+// dom_set 后到附带聚焦拽回首块（光标跳上行），且守卫
+// 随 focusin 撤防无人拉回。整替为单 eval 序：先
+// __mnSetHtml 回写、后 __mnFocusAtMount 权威落点
+// （auth=1，武装偏移为模型真值）；桥侧 dom_set 另有
+// 守卫武装他块不抢焦兜底跨消息迟到。spawn_forever：
+// 清信号会再入本 effect，普通 spawn 会被掐断导致投递
+// 未达（MB-C）。
 use_effect(move || {
-    let req = focus_req.read().clone();
-    if let Some((bid, off)) = req {
+    let freq = focus_req.read().clone();
+    let dreq = dom_set.read().clone();
+    if freq.is_none() && dreq.is_none() {
+        return;
+    }
+    if freq.is_some() {
         focus_req.set(None);
-        spawn(async move {
-            // 落点消费改走挂载守卫（批七修复线整替）：一次性
-            // __mnFocus 在「落点本身引发的渲染重构」下必丢——
-            // 如 Enter 拆段后焦点落新段使源段失活、para_md
-            // 段随之退出游程、整只 .run-host 被换新节点，焦
-            // 点随旧宿主脱落（smoke-highlight ③ 实证：focus
-            // req applied 后紧跟 blur、activeElement=BODY）。
-            // __mnFocusAtMount 是 M9 已证的站立守卫：目标被
-            // 重挂载即对新节点重落、只在用户接管（按键/点
-            // 按/组字/焦点转他块）时撤防，与 md 源码落点同
-            // 机制单点。守卫缺席（桥未就绪）才回落一次性
-            // __mnFocus 并记 dropped。
-            let js = format!(
-                "if (window.__mnFocusAtMount) {{ window.__mnFocusAtMount({}, {}); dioxus.send(1); }} else if (window.__mnFocus) {{ window.__mnFocus({}, {}); dioxus.send(1); }} else {{ dioxus.send(0); }}",
-                serde_json::to_string(&bid).unwrap_or_default(),
-                off,
-                serde_json::to_string(&bid).unwrap_or_default(),
-                off
-            );
-            let mut eval = document::eval(&js);
-            match eval.recv::<Value>().await {
-                Ok(v) if v.as_i64() == Some(1) => {
-                    diag::log_once(
-                        &format!("focus-req-ok-{bid}"),
-                        "EDIT",
-                        &format!("focus req applied {bid}@{off} src=editor-focus"),
-                    );
-                }
-                _ => {
-                    diag::log_warn(
-                        "EDIT",
-                        &format!("focus req dropped {bid}@{off}: bridge not ready src=editor-focus"),
-                    );
-                }
-            }
-        });
     }
-});
-
-// 多行粘贴后，当前块的 DOM 由桥按模型回写（非受控块不会
-// 自己重渲染）并把光标放到首行末尾（成败记行同上）
-use_effect(move || {
-    let req = dom_set.read().clone();
-    if let Some((bid, html, off)) = req {
+    if dreq.is_some() {
         dom_set.set(None);
-        // spawn_forever：dom_set.set(None) 会再入本 effect；
-        // 普通 spawn 会被掐断导致 __mnSetHtml 未达（MB-C）。
-        spawn_forever(async move {
-            let js = format!(
-                "if (window.__mnSetHtml) {{ window.__mnSetHtml({}, {}, {}); dioxus.send(1); }} else {{ dioxus.send(0); }}",
-                serde_json::to_string(&bid).unwrap_or_default(),
-                serde_json::to_string(&html).unwrap_or_default(),
-                off
-            );
-            let mut eval = document::eval(&js);
-            match eval.recv::<Value>().await {
-                Ok(v) if v.as_i64() == Some(1) => {
-                    diag::log_once(
-                        &format!("dom-set-ok-{bid}"),
-                        "EDIT",
-                        &format!("dom set applied {bid}@{off}"),
-                    );
-                }
-                _ => {
-                    diag::log_warn(
-                        "EDIT",
-                        &format!("dom set dropped {bid}@{off}: bridge not ready src=editor-focus"),
-                    );
-                }
-            }
-        });
     }
+    spawn_forever(async move {
+        let mut parts: Vec<String> = Vec::new();
+        if let Some((bid, html, off)) = &dreq {
+            parts.push(format!(
+                "window.__mnSetHtml ? (window.__mnSetHtml({}, {}, {}), 1) : 0",
+                serde_json::to_string(bid).unwrap_or_default(),
+                serde_json::to_string(html).unwrap_or_default(),
+                off
+            ));
+        }
+        if let Some((bid, off)) = &freq {
+            parts.push(format!(
+                "window.__mnFocusAtMount ? (window.__mnFocusAtMount({}, {}, 0, 1), 1) : (window.__mnFocus ? (window.__mnFocus({}, {}), 1) : 0)",
+                serde_json::to_string(bid).unwrap_or_default(),
+                off,
+                serde_json::to_string(bid).unwrap_or_default(),
+                off
+            ));
+        }
+        let js = format!("dioxus.send([{}]);", parts.join(", "));
+        let mut eval = document::eval(&js);
+        let oks: Vec<i64> = eval
+            .recv::<Vec<i64>>()
+            .await
+            .unwrap_or_default();
+        let mut idx = 0;
+        if let Some((bid, _, off)) = &dreq {
+            if oks.get(idx) == Some(&1) {
+                diag::log_once(
+                    &format!("dom-set-ok-{bid}"),
+                    "EDIT",
+                    &format!("dom set applied {bid}@{off} src=editor-focus"),
+                );
+            } else {
+                diag::log_warn(
+                    "EDIT",
+                    &format!("dom set dropped {bid}@{off}: bridge not ready src=editor-focus"),
+                );
+            }
+            idx += 1;
+        }
+        if let Some((bid, off)) = &freq {
+            if oks.get(idx) == Some(&1) {
+                diag::log_once(
+                    &format!("focus-req-ok-{bid}"),
+                    "EDIT",
+                    &format!("focus req applied {bid}@{off} src=editor-focus"),
+                );
+            } else {
+                diag::log_warn(
+                    "EDIT",
+                    &format!("focus req dropped {bid}@{off}: bridge not ready src=editor-focus"),
+                );
+            }
+        }
+    });
 });
 }

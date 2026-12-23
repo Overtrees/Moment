@@ -1272,6 +1272,16 @@
       mnNote('dom set no-steal bid=' + bid);
       return;
     }
+    // 落点守卫已武装他块（粘贴/拆分双投递：dom_set 回
+    // 写首块、focus 守卫落末块）：dom_set 附带聚焦不得
+    // 抢回首块——投递序反转时光标被拽回上行且守卫随
+    // focusin 他块撤防、无人拉回。只换 HTML，终局落点
+    // 归守卫（fix_web_caret_jump_insert_paste）。
+    if (mnMdFocusGuard && mnMdFocusGuard.bid !== bid) {
+      mnNote('dom set no-steal guard bid=' + bid
+        + ' guardBid=' + mnMdFocusGuard.bid + ' src=editor-js-bridge');
+      return;
+    }
     window.__mnFocus(bid, offset);
   };
   // 行内派生重涂（web-editor-text-run S1）：Rust 在同步
@@ -1381,13 +1391,45 @@
     const el = e.target && e.target.closest ? e.target.closest('[data-bid]') : null;
     if (el && el.dataset.bid !== mnMdFocusGuard.bid) disarmMdFocusGuard('focus-other');
   }, true);
-  window.__mnFocusAtMount = (bid, offset, len) => {
+  window.__mnFocusAtMount = (bid, offset, len, auth) => {
     disarmMdFocusGuard('replace');
     const findTarget = () => {
       const el = root.querySelector('[data-bid="' + bid + '"]');
       return el && el.isContentEditable ? el : null;
     };
-    const guard = { bid, observer: null, appliedEl: null };
+    const guard = { bid, observer: null, appliedEl: null, activated: false };
+    // 目标渲染为 MD 预览（.md-hit 无 data-bid）/原子块时
+    // 可编辑目标永不出现，守卫旧口径恒等、光标滞留上行
+    // （粘贴末行 # 标题实证）：预览面经 mdEnter/focusBlock
+    // 激活为源码编辑态后由 observer 落点（与方向键
+    // landPreview 同路）；原子面落相邻可编辑条目
+    // （placeNativeAt 同口径）后撤防，不留陈旧守卫抢焦。
+    const tryFallback = () => {
+      if (guard.activated) return;
+      const hit = [...root.querySelectorAll('.md-hit')]
+        .find((n) => (n.dataset.bids || '').split(',').includes(bid));
+      if (hit) {
+        guard.activated = true;
+        const bids = (hit.dataset.bids || '').split(',').filter(Boolean);
+        if (bids.length >= 2) {
+          dioxus.send(JSON.stringify({ op: 'mdEnter', id: bids[0], bids, off: offset }));
+        } else {
+          dioxus.send(JSON.stringify({ op: 'focusBlock', id: bid, collapsed: true }));
+        }
+        mnNote('focus guard preview-activate bid=' + bid + ' off=' + offset
+          + ' group=' + bids.length + ' src=editor-js-bridge');
+        return;
+      }
+      const entries = docEntries();
+      const i = entryIndexOfBid(entries, bid);
+      if (i >= 0 && entries[i].kind === 'atomic') {
+        guard.activated = true;
+        mnNote('focus guard atomic-land bid=' + bid + ' off=' + offset
+          + ' src=editor-js-bridge');
+        placeNativeAt({ bid, off: offset });
+        disarmMdFocusGuard('atomic-land');
+      }
+    };
     const apply = (el) => {
       guard.appliedEl = el;
       // 守卫只救援、不覆盖原生落点（fix_web_tap_caret_jump，
@@ -1401,8 +1443,15 @@
       // 块）才以武装偏移救援落点。len 选区形不走此守卫
       // 口径（显式选区意图照常落）。
       const sel = window.getSelection();
+      // 权威落点（auth，结构操作 focus_req）：武装偏移是
+      // 模型真值，同块旧光标在场不构成 native-hold——只
+      // 认偏移已对齐才 hold，否则落武装位（插入块后同
+      // 节点换 innerHTML 光标塌段首、守卫因元素未变不
+      // 救援的同族面）。点按估算武装（auth 缺席）维持
+      // 原生落点优先口径不变。
       if (!len && sel && sel.rangeCount && sel.isCollapsed
-          && sel.anchorNode && el.contains(sel.anchorNode)) {
+          && sel.anchorNode && el.contains(sel.anchorNode)
+          && (!auth || posFromNode(el, sel.anchorNode, sel.anchorOffset) === offset)) {
         mnNote('focus guard native-hold bid=' + bid + ' off=' + offset
           + ' src=editor-js-bridge');
         return;
@@ -1415,10 +1464,12 @@
       if (mnMdFocusGuard !== guard) return;
       const el = findTarget();
       if (el && el !== guard.appliedEl) apply(el);
+      else if (!el) tryFallback();
     });
     mnMdFocusGuard = guard;
     const now = findTarget();
     if (now) apply(now);
+    else tryFallback();
     guard.observer.observe(root, { childList: true, subtree: true });
   };
   // ---------- 块排序（iOS 桌面式长按拾起，新增能力） ----------

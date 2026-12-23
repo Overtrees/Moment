@@ -1270,7 +1270,9 @@
       if (btype === 'mdsrc') {
         dioxus.send(JSON.stringify({ op: 'mdText', id: el.dataset.bid, text: el.innerText || '' }));
       } else if (btype !== 'codeBlock') {
-        dioxus.send(JSON.stringify({ op: 'pasteSync', id: el.dataset.bid, html: el.innerHTML }));
+        // caret 随行：智能前缀转换后按剥离量映射落点，
+        // 不落转换文末越过光标后原文（dispatch 同账）。
+        dioxus.send(JSON.stringify({ op: 'pasteSync', id: el.dataset.bid, html: el.innerHTML, caret: caretInfo(el).offset }));
       }
     }
   });

@@ -424,7 +424,21 @@
     let pn = null, po = 0, form = null;
     if (an.nodeType === 1) {
       form = 'boundary';
-      const off = posFromNode(el, an, sel.anchorOffset);
+      // 锚在 el 祖先（run-host）边界时 posFromNode 永不
+      // 命中锚、误计整段长落段尾（重渲摘节点后选区收拢
+      // 宿主边界、插入/粘贴后光标跳段尾/上行实证）：按
+      // 边界点与 el 内容的文档序定偏移——el 前为 0、el
+      // 后为全文长、el 内同旧口径。
+      let off;
+      if (an !== el && an.contains(el)) {
+        const pt = pointRange(an, sel.anchorOffset);
+        const er = document.createRange();
+        er.selectNodeContents(el);
+        off = !pt || pt.compareBoundaryPoints(Range.START_TO_START, er) <= 0
+          ? 0 : blockText(el).length;
+      } else {
+        off = posFromNode(el, an, sel.anchorOffset);
+      }
       [pn, po] = rangePoint(el, off);
     } else if (an.nodeType === 3) {
       const face = an.parentElement && an.parentElement.closest
