@@ -1,0 +1,108 @@
+name: sim-build
+description: >-
+  iOS 模拟器构建单点（严格 Xcode 27.2 选择、构建产物缓存逐字命中+对账、
+  Rust 工具链钉版、arm64-sim Moment.app 构建与 bundle 校验）。
+  gate 单 job 与 matrix 形态段共用同一构建面，不复制步骤；
+  产物落 build-sim/Moment.app 供同 job 后续景步消费。
+runs:
+  using: composite
+  steps:
+    - name: 选择 Xcode（严格 27，优先 27.2，无 27 硬失败）
+      shell: bash
+      run: |
+        set -euo pipefail
+        ls -d /Applications/Xcode*.app || true
+        XC="$(ls -d /Applications/Xcode_27.2*.app 2>/dev/null | sort -V | tail -1 || true)"
+        if [ -z "$XC" ]; then
+          echo "::error::镜像无 Xcode 27.2（严格 27.2，不退 27.0/27.1/26），硬失败"
+          exit 1
+        fi
+        echo "选中 Xcode: $XC"
+        sudo xcode-select -s "$XC/Contents/Developer"
+        {
+          echo "xcode_app=$XC"
+          echo "xcode_version=$(xcodebuild -version | head -1)"
+          echo "sdk_path=$(xcrun --sdk iphonesimulator --show-sdk-path)"
+          echo "sdk_version=$(xcrun --sdk iphonesimulator --show-sdk-version)"
+        } | tee sim-versions.txt
+        grep -Eq '^xcode_version=Xcode 27\.2(\.|$)' sim-versions.txt || { echo "::error::xcodebuild 非 27"; exit 1; }
+        grep -Eq '^sdk_version=27\.2(\.|$)' sim-versions.txt || { echo "::error::iphonesimulator SDK 非 27"; exit 1; }
+        xcrun simctl list runtimes | tee sim-runtimes.txt
+        grep -Eq 'iOS 27\.2' sim-runtimes.txt || { echo "::error::无 iOS 27 模拟器 runtime"; exit 1; }
+
+    # 构建产物缓存复用（2026-12-23 用户裁定加速）：键锁
+    # 构建输入全集内容哈希+工具链标识（sim_build_cache.sh
+    # 单点，负对照 selftest 锁改源码/换工具链必失效）；
+    # 只认逐字命中、不设 restore-keys 部分命中。命中跳过
+    # Rust 工具链与全量构建，产物树哈希对账后才用。
+    - name: 计算构建缓存键
+      id: cachekey
+      shell: bash
+      run: |
+        set -euo pipefail
+        SIM_TOOLCHAIN_ID="$(grep '^xcode_version=' sim-versions.txt) $(grep '^sdk_version=' sim-versions.txt) rust=1.99.0" \
+          bash scripts/sim_build_cache.sh selftest
+        KEY=$(SIM_TOOLCHAIN_ID="$(grep '^xcode_version=' sim-versions.txt) $(grep '^sdk_version=' sim-versions.txt) rust=1.99.0" \
+          bash scripts/sim_build_cache.sh key)
+        echo "BUILD-CACHE-KEY $KEY"
+        echo "key=$KEY" >> "$GITHUB_OUTPUT"
+    - name: 恢复构建产物缓存（逐字命中才用）
+      id: appcache
+      uses: actions/cache@v4
+      with:
+        path: |
+          build-sim/Moment.app
+          build-sim/cache-manifest.txt
+        key: sim-app-${{ steps.cachekey.outputs.key }}
+    - name: 缓存命中产物对账
+      if: steps.appcache.outputs.cache-hit == 'true'
+      shell: bash
+      run: |
+        set -euo pipefail
+        bash scripts/sim_build_cache.sh verify build-sim/Moment.app \
+          "${{ steps.cachekey.outputs.key }}" build-sim/cache-manifest.txt
+        echo "BUILD-CACHE-HIT key=${{ steps.cachekey.outputs.key }}（跳过全量构建）" | tee sim-build.log
+        echo "bundle ok com.canopies.moment (cache)" | tee -a sim-versions.txt
+
+    # 工具链钉版（与 rust-web 同版 1.99.0）：浮动 stable
+    # 每次升级使 cargo 指纹全失效 + rustup 现装耗时。
+    - uses: dtolnay/rust-toolchain@master
+      if: steps.appcache.outputs.cache-hit != 'true'
+      with:
+        toolchain: 1.99.0
+        targets: aarch64-apple-ios-sim
+    # rust-cache 代 actions/cache 裸 target：后者受
+    # checkout mtime 失效（源码恒新于恢复产物→66 crate
+    # 全编）且分支作用域+失败不存，实测恒未命中。
+    # rust-cache 清理指纹/只留依赖产物，shared-key
+    # 跨 fix 支共享（main 存、分支读）。
+    - uses: Swatinem/rust-cache@v2
+      if: steps.appcache.outputs.cache-hit != 'true'
+      with:
+        workspaces: rust
+        shared-key: ios-sim
+        cache-targets: true
+
+    # boot 与构建重叠（2026-12-11 瓶颈根治）：install
+    # 413s 大头是 boot 后 daemon/installd 冷初始化；
+    # 构建前先 boot 目标设备，460s 构建期完成预热，
+    # 截图步 bootstatus 秒回、install 走热 daemon。
+    - name: 构建 arm64-sim Moment.app（产物校验+失败重编一次）
+      if: steps.appcache.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        set -o pipefail
+        verify_bundle() {
+          BID=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' build-sim/Moment.app/Info.plist 2>/dev/null || true)
+          [ "$BID" = "com.canopies.moment" ] && [ -x build-sim/Moment.app/Moment ]
+        }
+        bash scripts/revyl-sim-build.sh 2>&1 | tee sim-build.log
+        if ! verify_bundle; then
+          echo "BUILD-PRODUCT-INCOMPLETE bundle 校验失败，重编一次"
+          bash scripts/revyl-sim-build.sh 2>&1 | tee -a sim-build.log
+          verify_bundle || { echo "::error::构建产物不完整（bundle id/可执行文件缺失）"; exit 1; }
+        fi
+        echo "bundle ok com.canopies.moment" | tee -a sim-versions.txt
+        # 产物清单随缓存同存（post 步保存），命中轮对账认此。
+        bash scripts/sim_build_cache.sh manifest build-sim/Moment.app \
+          "${{ steps.cachekey.outputs.key }}" build-sim/cache-manifest.txt

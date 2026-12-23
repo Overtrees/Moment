@@ -77,9 +77,9 @@ fi
 pil266=$(grep -E 'pip[0-9]* install.*pillow' "$WF266" | grep -vc '/tmp/simvenv/bin/pip' || true)
 [ "$pil266" = "0" ] && ok "pillow 安装单点（venv 步，job 间同式）" \
   || bad "pillow 安装散写回潮（非 venv 式 $pil266 处）"
-sv268=$(python3 - "$WF266" <<'PYEOF'
+sv268=$(python3 - "$WF266" "../../../../.github/actions/sim-build/action.yml" <<'PYEOF'
 import sys
-wf = open(sys.argv[1]).read()
+wf = open(sys.argv[1]).read() + open(sys.argv[2]).read()
 writes = wf.count("tee sim-versions.txt")
 checks = wf.count("xcode_version=Xcode") + wf.count("sdk_version=27")
 print(f"{writes}/{checks}")
@@ -466,7 +466,7 @@ esac
 # 经裁定抬上限）；workflow 须消费分段并行与逐景/逐形态
 # summary 回写接线。负对照：合成注册表审计集超上限须红、
 # 上限内须绿（同函数双跑，不锁现行计数数值）。
-echo "OBS268 腿六 段景数预算 + 可观测性接线（scenes 两段/matrix 形态段并行、逐景 summary、段产物）"
+echo "OBS268 腿六 段景数预算 + 可观测性接线（scenes-gate 单 job 两段顺序/matrix 形态段另派、逐景 summary、判定产物）"
 OBS268=$(python3 - "$WF266" "$REG266" <<'PYEOF'
 import re, sys, tempfile, os
 wf = open(sys.argv[1], encoding="utf-8").read()
@@ -507,9 +507,9 @@ synth_ok = "# segment_budget_scenes: audit=%d core=%d\n" % (9, 9)
 synth_ok += row % ("s-a", "0", "L1") + row % ("s-c", "1", "NL")
 if check(synth_ok):
     bad.append("负对照失效：合成上限内集误判红")
-for tok in ("segment: [audit, core]", "form: [duo, iphone, ipad]",
+for tok in ("name: scenes-gate", "form: [duo, iphone, ipad]",
             "scene_summary", "MATRIX-PROGRESS", "GITHUB_STEP_SUMMARY",
-            "ios-simulator-${{ matrix.segment }}",
+            "ios-simulator-gate-${{ github.sha }}",
             "ios-simulator-matrix-${{ matrix.form }}",
             "segment_budget_scenes", "sim-scene-progress.txt"):
     if tok not in wf:
@@ -517,7 +517,7 @@ for tok in ("segment: [audit, core]", "form: [duo, iphone, ipad]",
 print("；".join(bad))
 PYEOF
 )
-[ -z "$OBS268" ] && ok "[268] 腿六 段景数不超注册表预算 + 分段/summary/段产物接线在位（负对照双跑）" \
+[ -z "$OBS268" ] && ok "[268] 腿六 段景数不超注册表预算 + 单job/summary/判定产物接线在位（负对照双跑）" \
   || bad "[268] 腿六 段预算或可观测性接线漂移：$OBS268"
 
 # [280] 假覆盖根治门锁（一刀口径）：verdict=done 景判读

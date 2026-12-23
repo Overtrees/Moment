@@ -5,18 +5,22 @@ name: ios-simulator
 # 资源/AppIntents 元数据断言），差异仅执行机：macos-26 runner + Xcode 27.2
 # 严格 Xcode 27（用户 2026-12-10 裁定）：优先 27.2，无 27.2 退最高 27.x，
 # 无任何 27 硬失败，绝不退 26；模拟器 runtime 亦须 iOS 27，无则硬失败。
-# 产物 artifact：Moment.app + 首页截图 + simctl 清单；非交互，无 Duo 点按会话，
+# 产物 artifact：判定截图/日志/逐景进度 + simctl 清单；非交互，无 Duo 点按会话，
 # 不冒充真机终判。真机 ipa 仍本机交叉编译（优先级3兜底）。
-# CI 红根治（线 AB，2026-12-18）：job 拆 build/scenes/matrix 并行；
 # 定向判定（线 CD）：只跑改动消费方景，核心景触及才跑、matrix 触及
 # 形态面才跑，全量 L1 轮仅映射缺失/核心全触及；等待窗令牌单点
 # （scripts/sim_ci_lib.sh）；量测缺失判
 # INCONCLUSIVE 不与产品红同判；同头分叉失败步自动定性。
-# 可观测性（线 C，2026-12-22，WORKFLOW §4.6）：scenes 按
-# audit（L1 审计段）/core（核心段）两段并行 job，matrix 按
-# duo/iphone/ipad 形态段并行 job；逐景/逐形态段进度（名/
+# 单 job 判定（2026-12-23 用户裁定）：托管 macOS 机位短缺、
+# 排队约 15 分钟被系统取消（社区实测），旧 build→scenes 两段
+# needs 串联每轮抢两次机位、任一逾界整轮作废。build 与
+# scenes 合并单 job（构建步抽 .github/actions/sim-build 单点），
+# audit/core 两段同 job 顺序跑、只排一次队，判读口径不变；
+# matrix 形态面显式另派（targets/full_matrix），push 不再
+# 自动占三形态机位，形态触及时 gate 步警告点名另派。
+# 可观测性（线 C，2026-12-22，WORKFLOW §4.6）：逐景/逐形态段进度（名/
 # 耗时/结论）逐行回写 job summary 并入段产物
-# sim-scene-progress.txt，段产物随段终局分段上传，不等整轮；
+# sim-scene-progress.txt，判定产物随 job 终局上传；
 # 单步景数上限认注册表头 segment_budget_scenes 声明，
 # 静态门 [268] 腿六校验注册表定义段不超限。
 
@@ -61,6 +65,7 @@ on:
       - 'scripts/sim_ci_lib.sh'
       - 'scripts/sim_consumer_scenes.sh'
       - '.github/workflows/ios-simulator.yml'
+      - '.github/actions/sim-build/action.yml'
 
 permissions:
   contents: write
@@ -87,141 +92,20 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build:
+  scenes:
+    # 单 job 判定（2026-12-23 用户裁定）：构建与 audit/core
+    # 两段同 job 顺序跑，只排一次机位队；选景双空硬失败
+    # 不空跑绿。段产物/逐景 summary 口径不变。
+    name: scenes-gate
     if: inputs.mac_probe != 'true'
     runs-on: xcode-27
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          # B2′ 路径触发须 push 前后 diff，浅克隆取不到 before
-          fetch-depth: 0
-
-      - name: 选择 Xcode（严格 27，优先 27.2，无 27 硬失败）
-        run: |
-          set -euo pipefail
-          ls -d /Applications/Xcode*.app || true
-          XC="$(ls -d /Applications/Xcode_27.2*.app 2>/dev/null | sort -V | tail -1 || true)"
-          if [ -z "$XC" ]; then
-            echo "::error::镜像无 Xcode 27.2（严格 27.2，不退 27.0/27.1/26），硬失败"
-            exit 1
-          fi
-          echo "选中 Xcode: $XC"
-          sudo xcode-select -s "$XC/Contents/Developer"
-          {
-            echo "xcode_app=$XC"
-            echo "xcode_version=$(xcodebuild -version | head -1)"
-            echo "sdk_path=$(xcrun --sdk iphonesimulator --show-sdk-path)"
-            echo "sdk_version=$(xcrun --sdk iphonesimulator --show-sdk-version)"
-          } | tee sim-versions.txt
-          grep -Eq '^xcode_version=Xcode 27\.2(\.|$)' sim-versions.txt || { echo "::error::xcodebuild 非 27"; exit 1; }
-          grep -Eq '^sdk_version=27\.2(\.|$)' sim-versions.txt || { echo "::error::iphonesimulator SDK 非 27"; exit 1; }
-          xcrun simctl list runtimes | tee sim-runtimes.txt
-          grep -Eq 'iOS 27\.2' sim-runtimes.txt || { echo "::error::无 iOS 27 模拟器 runtime"; exit 1; }
-
-      # 构建产物缓存复用（2026-12-23 用户裁定加速）：键锁
-      # 构建输入全集内容哈希+工具链标识（sim_build_cache.sh
-      # 单点，负对照 selftest 锁改源码/换工具链必失效）；
-      # 只认逐字命中、不设 restore-keys 部分命中。命中跳过
-      # Rust 工具链与全量构建，产物树哈希对账后才用。
-      - name: 计算构建缓存键
-        id: cachekey
-        run: |
-          set -euo pipefail
-          SIM_TOOLCHAIN_ID="$(grep '^xcode_version=' sim-versions.txt) $(grep '^sdk_version=' sim-versions.txt) rust=1.99.0" \
-            bash scripts/sim_build_cache.sh selftest
-          KEY=$(SIM_TOOLCHAIN_ID="$(grep '^xcode_version=' sim-versions.txt) $(grep '^sdk_version=' sim-versions.txt) rust=1.99.0" \
-            bash scripts/sim_build_cache.sh key)
-          echo "BUILD-CACHE-KEY $KEY"
-          echo "key=$KEY" >> "$GITHUB_OUTPUT"
-      - name: 恢复构建产物缓存（逐字命中才用）
-        id: appcache
-        uses: actions/cache@v4
-        with:
-          path: |
-            build-sim/Moment.app
-            build-sim/cache-manifest.txt
-          key: sim-app-${{ steps.cachekey.outputs.key }}
-      - name: 缓存命中产物对账
-        if: steps.appcache.outputs.cache-hit == 'true'
-        run: |
-          set -euo pipefail
-          bash scripts/sim_build_cache.sh verify build-sim/Moment.app \
-            "${{ steps.cachekey.outputs.key }}" build-sim/cache-manifest.txt
-          echo "BUILD-CACHE-HIT key=${{ steps.cachekey.outputs.key }}（跳过全量构建）" | tee sim-build.log
-          echo "bundle ok com.canopies.moment (cache)" | tee -a sim-versions.txt
-
-      # 工具链钉版（与 rust-web 同版 1.99.0）：浮动 stable
-      # 每次升级使 cargo 指纹全失效 + rustup 现装耗时。
-      - uses: dtolnay/rust-toolchain@master
-        if: steps.appcache.outputs.cache-hit != 'true'
-        with:
-          toolchain: 1.99.0
-          targets: aarch64-apple-ios-sim
-      # rust-cache 代 actions/cache 裸 target：后者受
-      # checkout mtime 失效（源码恒新于恢复产物→66 crate
-      # 全编）且分支作用域+失败不存，实测恒未命中。
-      # rust-cache 清理指纹/只留依赖产物，shared-key
-      # 跨 fix 支共享（main 存、分支读）。
-      - uses: Swatinem/rust-cache@v2
-        if: steps.appcache.outputs.cache-hit != 'true'
-        with:
-          workspaces: rust
-          shared-key: ios-sim
-          cache-targets: true
-
-      # boot 与构建重叠（2026-12-11 瓶颈根治）：install
-      # 413s 大头是 boot 后 daemon/installd 冷初始化；
-      # 构建前先 boot 目标设备，460s 构建期完成预热，
-      # 截图步 bootstatus 秒回、install 走热 daemon。
-      - name: 构建 arm64-sim Moment.app（产物校验+失败重编一次）
-        if: steps.appcache.outputs.cache-hit != 'true'
-        run: |
-          set -o pipefail
-          verify_bundle() {
-            BID=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' build-sim/Moment.app/Info.plist 2>/dev/null || true)
-            [ "$BID" = "com.canopies.moment" ] && [ -x build-sim/Moment.app/Moment ]
-          }
-          bash scripts/revyl-sim-build.sh 2>&1 | tee sim-build.log
-          if ! verify_bundle; then
-            echo "BUILD-PRODUCT-INCOMPLETE bundle 校验失败，重编一次"
-            bash scripts/revyl-sim-build.sh 2>&1 | tee -a sim-build.log
-            verify_bundle || { echo "::error::构建产物不完整（bundle id/可执行文件缺失）"; exit 1; }
-          fi
-          echo "bundle ok com.canopies.moment" | tee -a sim-versions.txt
-          # 产物清单随缓存同存（post 步保存），命中轮对账认此。
-          bash scripts/sim_build_cache.sh manifest build-sim/Moment.app \
-            "${{ steps.cachekey.outputs.key }}" build-sim/cache-manifest.txt
-      - name: 上传构建产物（供 scenes/matrix job）
-        uses: actions/upload-artifact@v4
-        with:
-          name: sim-app-${{ github.sha }}
-          path: |
-            build-sim/Moment.app
-            sim-versions.txt
-            sim-build.log
-          retention-days: 3
-
-
-  scenes:
-    # 两段并行 job（线 C）：audit=L1 审计段（非 core 消费方景）、
-    # core=核心段；全量回退轮两段同跑互不串行，定向轮空段
-    # 选景步后即跳过余步（不空跑绿：选景双空仍硬失败）。
-    name: scenes-${{ matrix.segment }}
-    needs: build
-    strategy:
-      fail-fast: false
-      matrix:
-        segment: [audit, core]
-    runs-on: xcode-27
-    timeout-minutes: 120
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
       - name: 选景与分段（消费方映射单点，段景数认注册表预算）
         env:
-          SEGMENT: ${{ matrix.segment }}
           AUDIT_IN: ${{ inputs.audit }}
           CORE_IN: ${{ inputs.core }}
           SCENE_IN: ${{ inputs.scene }}
@@ -267,6 +151,10 @@ jobs:
             SEL=$(bash scripts/sim_consumer_scenes.sh "$DIFF_BASE" HEAD)
             echo "$SEL"
             SEL_MODE=$(printf '%s' "$SEL" | sed -n 's/^MODE=//p')
+            MATRIX_TOUCHED=$(printf '%s' "$SEL" | sed -n 's/^MATRIX=//p')
+            if [ "$MATRIX_TOUCHED" = "1" ]; then
+              echo "::warning::MATRIX-REDISPATCH 改动触及形态/布局面，matrix 形态段须显式另派（targets=duo,iphone,ipad 或 full_matrix=true），本轮 gate 不占形态机位"
+            fi
             AUDIT=$(printf '%s' "$SEL" | sed -n 's/^AUDIT=//p')
             CORE_LIST=$(printf '%s' "$SEL" | sed -n 's/^CORE=//p')
             [ -n "$CORE_LIST" ] && RUN_CORE=1
@@ -278,25 +166,24 @@ jobs:
             echo "::error::SELECTION-EMPTY 选景双空，拒绝空跑绿"
             exit 1
           fi
-          # 分段过滤：本 job 只跑本段，另一段由并行 job 承接。
-          SEGMENT_ACTIVE=0; SEGMENT_SCENES=""
-          if [ "$SEGMENT" = "audit" ]; then
-            SEGMENT_SCENES="$AUDIT"; RUN_CORE=0; CORE_LIST=""
-            [ -n "$AUDIT" ] && SEGMENT_ACTIVE=1
-          else
-            SEGMENT_SCENES="$CORE_LIST"; AUDIT=""
-            [ "$RUN_CORE" = "1" ] && SEGMENT_ACTIVE=1
-          fi
+          # 单 job 两段顺序跑：audit 段与 core 段同 job 承接，
+          # 不再分段过滤到并行 job（判读口径不变）。
+          SEGMENT_ACTIVE=1
+          AUDIT_COUNT=0; CORE_COUNT=0
+          [ -n "$AUDIT" ] && AUDIT_COUNT=$(printf '%s' "$AUDIT" | tr ',' '\n' | grep -c .)
+          [ -n "$CORE_LIST" ] && CORE_COUNT=$(printf '%s' "$CORE_LIST" | tr ',' '\n' | grep -c .)
+          SEGMENT_COUNT=$((AUDIT_COUNT + CORE_COUNT))
           # 段景数预算：上限认注册表头声明（静态门 [268] 腿六
           # 锁注册表定义段不超限）；定向集超限登记警告不判红
           # （diff 驱动集非注册表定义集，逐景进度可观测承接）。
-          SEGMENT_CAP=$(sed -n 's/^# segment_budget_scenes:.* '"$SEGMENT"'=\([0-9][0-9]*\).*/\1/p' scripts/sim_scenes.tsv | head -1)
-          SEGMENT_COUNT=0
-          [ -n "$SEGMENT_SCENES" ] && SEGMENT_COUNT=$(printf '%s' "$SEGMENT_SCENES" | tr ',' '\n' | grep -c .)
-          echo "SEGMENT segment=$SEGMENT mode=$SEL_MODE active=$SEGMENT_ACTIVE scenes=$SEGMENT_COUNT cap=${SEGMENT_CAP:-none} list=${SEGMENT_SCENES:-none}"
-          if [ -n "$SEGMENT_CAP" ] && [ "$SEGMENT_COUNT" -gt "$SEGMENT_CAP" ]; then
-            echo "::warning::SEGMENT-OVER-CAP segment=$SEGMENT scenes=$SEGMENT_COUNT cap=${SEGMENT_CAP}（定向集超段预算，逐景进度见 summary）"
-          fi
+          for segcap in audit core; do
+            CAP=$(sed -n 's/^# segment_budget_scenes:.* '"$segcap"'=\([0-9][0-9]*\).*/\1/p' scripts/sim_scenes.tsv | head -1)
+            CNT=$AUDIT_COUNT; [ "$segcap" = "core" ] && CNT=$CORE_COUNT
+            if [ -n "$CAP" ] && [ "$CNT" -gt "$CAP" ]; then
+              echo "::warning::SEGMENT-OVER-CAP segment=$segcap scenes=$CNT cap=$CAP（定向集超段预算，逐景进度见 summary）"
+            fi
+          done
+          echo "SEGMENT segment=gate mode=$SEL_MODE active=$SEGMENT_ACTIVE audit=$AUDIT_COUNT core=$CORE_COUNT list=${AUDIT:-none}|${CORE_LIST:-none}"
           {
             echo "AUDIT=$AUDIT"
             echo "CORE_LIST=$CORE_LIST"
@@ -305,45 +192,17 @@ jobs:
           } >> "$GITHUB_ENV"
           if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
             {
-              echo "### scenes-${SEGMENT} 逐景进度（mode=${SEL_MODE} 景数=${SEGMENT_COUNT} 段上限=${SEGMENT_CAP:-none}）"
+              echo "### scenes-gate 逐景进度（mode=${SEL_MODE} audit=${AUDIT_COUNT} core=${CORE_COUNT}）"
               if [ "$SEGMENT_ACTIVE" = "1" ]; then
                 echo "| 景 | 等级 | 耗时s | 结论 |"
                 echo "|---|---|---:|---|"
               else
-                echo "本段选景为空，跳过（另一段并行 job 承接判定）。"
+                echo "选景为空。"
               fi
             } >> "$GITHUB_STEP_SUMMARY"
           fi
-      - name: 选择 Xcode（严格 27，优先 27.2，无 27 硬失败）
-        if: env.SEGMENT_ACTIVE == '1'
-        run: |
-          set -euo pipefail
-          ls -d /Applications/Xcode*.app || true
-          XC="$(ls -d /Applications/Xcode_27.2*.app 2>/dev/null | sort -V | tail -1 || true)"
-          if [ -z "$XC" ]; then
-            echo "::error::镜像无 Xcode 27.2（严格 27.2，不退 27.0/27.1/26），硬失败"
-            exit 1
-          fi
-          echo "选中 Xcode: $XC"
-          sudo xcode-select -s "$XC/Contents/Developer"
-          {
-            echo "xcode_app=$XC"
-            echo "xcode_version=$(xcodebuild -version | head -1)"
-            echo "sdk_path=$(xcrun --sdk iphonesimulator --show-sdk-path)"
-            echo "sdk_version=$(xcrun --sdk iphonesimulator --show-sdk-version)"
-          } | tee sim-versions.txt
-          grep -Eq '^xcode_version=Xcode 27\.2(\.|$)' sim-versions.txt || { echo "::error::xcodebuild 非 27"; exit 1; }
-          grep -Eq '^sdk_version=27\.2(\.|$)' sim-versions.txt || { echo "::error::iphonesimulator SDK 非 27"; exit 1; }
-          xcrun simctl list runtimes | tee sim-runtimes.txt
-          grep -Eq 'iOS 27\.2' sim-runtimes.txt || { echo "::error::无 iOS 27 模拟器 runtime"; exit 1; }
-
-      # 工具链钉版（与 rust-web 同版 1.99.0）：浮动 stable
-      # 每次升级使 cargo 指纹全失效 + rustup 现装耗时。
-      - name: 下载构建产物
-        if: env.SEGMENT_ACTIVE == '1'
-        uses: actions/download-artifact@v4
-        with:
-          name: sim-app-${{ github.sha }}
+      - name: 构建 Moment.app（sim-build 单点，与景同 job 只排一次队）
+        uses: ./.github/actions/sim-build
       - name: 选定模拟器目标
         if: env.SEGMENT_ACTIVE == '1'
         env:
@@ -383,10 +242,10 @@ jobs:
           python3 --version | tee -a sim-versions.txt
       - name: 模拟器启动+多场景截图
         if: env.SEGMENT_ACTIVE == '1'
-        timeout-minutes: 105
+        timeout-minutes: 150
         env:
           TARGETS: ${{ inputs.targets }}
-          SEGMENT: ${{ matrix.segment }}
+          SEGMENT: gate
           PYBIN: /tmp/simvenv/bin/python3
         run: |
           set -uo pipefail
@@ -2349,6 +2208,15 @@ jobs:
           UDID=$(awk -F'\t' '$1=="iphone"{print $3}' sim-targets.txt)
           echo "iphone udid=$UDID"
           test -n "$UDID"
+          # 单 job 两段顺序跑（2026-12-23）：audit 段数据残留
+          # 不得污染 core 段，段间 uninstall 还原旧并行 job
+          # 的新鲜 app 数据等价态（判读口径不变；不用
+          # shutdown/erase，冷 daemon 不变量）。
+          if [ -n "${AUDIT:-}" ]; then
+            xcrun simctl terminate "$UDID" com.canopies.moment || true
+            bounded "$SIM_OP_BUDGET" xcrun simctl uninstall "$UDID" com.canopies.moment || true
+            phase core-uninstall-after-audit
+          fi
           bounded "$SIM_BOOT_BUDGET" xcrun simctl boot "$UDID" || true
           install_app "$UDID"
           xcrun simctl privacy "$UDID" grant location com.canopies.moment || true
@@ -2446,12 +2314,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/ci_divergence.sh ${{ github.run_id }} || true
-      - name: 上传段产物（截图+日志+逐景进度，段终局即传）
+      - name: 上传判定产物（截图+日志+逐景进度）
         if: always() && env.SEGMENT_ACTIVE == '1'
         timeout-minutes: 10
         uses: actions/upload-artifact@v4
         with:
-          name: ios-simulator-${{ matrix.segment }}-${{ github.sha }}
+          name: ios-simulator-gate-${{ github.sha }}
           path: |
             sim-*.png
             sim-build.log
@@ -2476,15 +2344,15 @@ jobs:
     # 段终局即上传、逐段进度回写 summary，慢形态不再拖整步
     # 不可观测（WORKFLOW §4.6 matrix 步时长行）。
     name: matrix-${{ matrix.form }}
-    needs: build
     strategy:
       fail-fast: false
       matrix:
         form: [duo, iphone, ipad]
-    # 形态矩阵仅在改动触及形态/布局面时跑（用户 2026-12-20
-    # 21:11，线 CD）：显式 targets/full_matrix 入参恒跑；
-    # push 按选景单点 MATRIX 输出定向跑，默认不跑。
-    if: ${{ inputs.scene == '' && inputs.mac_probe != 'true' && (inputs.targets != '' || inputs.full_matrix == 'true' || github.event_name == 'push') }}
+    # 形态矩阵显式另派（2026-12-23 用户裁定单 job 判定）：
+    # 仅 targets/full_matrix 入参跑，自带 sim-build 构建步
+    # 不依赖 gate 终态；push 触及形态面由 gate 步
+    # MATRIX-REDISPATCH 警告点名另派，不自动占三形态机位。
+    if: ${{ inputs.scene == '' && inputs.mac_probe != 'true' && (inputs.targets != '' || inputs.full_matrix == 'true') }}
     runs-on: xcode-27
     timeout-minutes: 90
     steps:
@@ -2494,10 +2362,7 @@ jobs:
       - name: 形态面定向门（选景单点 MATRIX 输出）
         id: gate
         env:
-          EVENT_NAME: ${{ github.event_name }}
-          BEFORE_SHA: ${{ github.event.before }}
           TARGETS_IN: ${{ inputs.targets }}
-          FULL_IN: ${{ inputs.full_matrix }}
           FORM: ${{ matrix.form }}
         run: |
           # 本形态段是否在 targets 子集内（空/all/full 恒在内）。
@@ -2505,49 +2370,10 @@ jobs:
             ",,"|",all,"|*",$FORM,"*) ;;
             *) echo "run=false" >> "$GITHUB_OUTPUT"; echo "MATRIX-GATE form=$FORM not-in-targets targets=$TARGETS_IN skip"; exit 0 ;;
           esac
-          if [ -n "$TARGETS_IN" ] || [ "$FULL_IN" = "true" ]; then
-            echo "run=true" >> "$GITHUB_OUTPUT"; echo "MATRIX-GATE explicit run form=$FORM"; exit 0
-          fi
-          if [ "$EVENT_NAME" = "push" ] && [ -n "$BEFORE_SHA" ] && [ "$BEFORE_SHA" != "0000000000000000000000000000000000000000" ]; then
-            DIFF_BASE="$BEFORE_SHA"
-          else
-            DIFF_BASE=$(git merge-base origin/main HEAD 2>/dev/null || echo HEAD)
-          fi
-          SEL=$(bash scripts/sim_consumer_scenes.sh "$DIFF_BASE" HEAD)
-          echo "$SEL"
-          M=$(printf '%s' "$SEL" | sed -n 's/^MATRIX=//p')
-          if [ "$M" = "1" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; echo "MATRIX-GATE morphology-touched run";
-          else echo "run=false" >> "$GITHUB_OUTPUT"; echo "MATRIX-GATE skip（未触及形态/布局面，默认不跑）"; fi
-      - name: 选择 Xcode（严格 27，优先 27.2，无 27 硬失败）
+          echo "run=true" >> "$GITHUB_OUTPUT"; echo "MATRIX-GATE explicit run form=$FORM"
+      - name: 构建 Moment.app（sim-build 单点，形态段另派自建）
         if: steps.gate.outputs.run == 'true'
-        run: |
-          set -euo pipefail
-          ls -d /Applications/Xcode*.app || true
-          XC="$(ls -d /Applications/Xcode_27.2*.app 2>/dev/null | sort -V | tail -1 || true)"
-          if [ -z "$XC" ]; then
-            echo "::error::镜像无 Xcode 27.2（严格 27.2，不退 27.0/27.1/26），硬失败"
-            exit 1
-          fi
-          echo "选中 Xcode: $XC"
-          sudo xcode-select -s "$XC/Contents/Developer"
-          {
-            echo "xcode_app=$XC"
-            echo "xcode_version=$(xcodebuild -version | head -1)"
-            echo "sdk_path=$(xcrun --sdk iphonesimulator --show-sdk-path)"
-            echo "sdk_version=$(xcrun --sdk iphonesimulator --show-sdk-version)"
-          } | tee sim-versions.txt
-          grep -Eq '^xcode_version=Xcode 27\.2(\.|$)' sim-versions.txt || { echo "::error::xcodebuild 非 27"; exit 1; }
-          grep -Eq '^sdk_version=27\.2(\.|$)' sim-versions.txt || { echo "::error::iphonesimulator SDK 非 27"; exit 1; }
-          xcrun simctl list runtimes | tee sim-runtimes.txt
-          grep -Eq 'iOS 27\.2' sim-runtimes.txt || { echo "::error::无 iOS 27 模拟器 runtime"; exit 1; }
-
-      # 工具链钉版（与 rust-web 同版 1.99.0）：浮动 stable
-      # 每次升级使 cargo 指纹全失效 + rustup 现装耗时。
-      - name: 下载构建产物
-        if: steps.gate.outputs.run == 'true'
-        uses: actions/download-artifact@v4
-        with:
-          name: sim-app-${{ github.sha }}
+        uses: ./.github/actions/sim-build
       - name: 选定模拟器目标
         if: steps.gate.outputs.run == 'true'
         env:

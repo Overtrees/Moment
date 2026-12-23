@@ -181,7 +181,16 @@ hygiene 锁守键、负对照 selftest）；构建产物缓存复用——键锁
 供定因复跑，自成并发组不取消判定轮，**不替代 L1
 整集判定门**，单景绿不记判定通过。Mac Spotlight
 对照改显式 `mac_probe=true` 才跑，不再随判定
-dispatch 顺带占机位。静态锁 verify [281]。
+dispatch 顺带占机位。单 job 判定（2026-12-23
+用户裁定）：托管 macOS 机位短缺、排队约 15 分钟
+被系统取消，build 与 scenes 合并单 job 只排
+一次队（构建步抽 `.github/actions/sim-build`
+单点，audit/core 两段同 job 顺序跑、段间 uninstall
+还原新鲜 app 数据等价态），判读口径不变；matrix
+形态段显式另派（targets/full_matrix），push
+触及形态面由 gate 步 MATRIX-REDISPATCH 警告
+点名另派、不自动占三形态机位。静态锁 verify
+[281]（含 needs 串联回潮负对照）。
 
 假覆盖根治（一刀口径）：verdict=done 景判读不认
 DONE 在位即绿。无专属判读块的景入 tally 名集
