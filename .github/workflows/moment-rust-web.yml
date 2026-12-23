@@ -136,6 +136,15 @@ jobs:
       - name: build web dist
         if: steps.faces.outputs.web == 'true'
         run: bash rust/apps/web/build.sh
+      # §128 预压缩自测硬依赖 python brotli 模块（与部署机
+      # 同版钉 1.1.0）：runner 系统 python 无此模块，自测
+      # Exit 2 致 verify 全节 ✓ 仍 FAILED（轮 51271286769
+      # 实证，c9ebb82a 入 §128 后 web 面轮恒红）。一次性
+      # runner 用 --break-system-packages 直装系统 python，
+      # 与 verify 内 python3 调用同解释器。
+      - name: install python brotli（§128 预压缩自测依赖）
+        if: steps.faces.outputs.web == 'true'
+        run: python3 -m pip install --break-system-packages brotli==1.1.0
       - name: verify rustweb（静态一致性 + 体积预算门）
         if: steps.faces.outputs.web == 'true'
         run: |

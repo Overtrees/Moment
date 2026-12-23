@@ -8082,9 +8082,12 @@ PYEOF127
 # Accept-Encoding 协商转码，判别实证 canopies-brtest。
 # dist/归档保持原始字节，仅 staging 预压缩）---
 echo "§128 staging br11 预压缩（fix_web_precompressed_br11）"
+# 节 verdict 认两门合集：自测红（CI 缺 brotli 模块轮
+# 51271286769 实证）时不得由第二门单独打印 ✓ 掩盖。
 gate python3 "$WEB/../../../scripts/precompress_staging.py" --selftest
-[ $? -ne 0 ] && FAIL=1
-gate python3 - "$WEB" <<'PYEOF128'
+S128=$?
+[ $S128 -ne 0 ] && FAIL=1
+gate python3 - "$WEB" "$S128" <<'PYEOF128'
 import pathlib, sys
 web = pathlib.Path(sys.argv[1]); fail = []
 probe = (web.parent.parent.parent
@@ -8094,6 +8097,8 @@ if "BROTLI_PARAM_QUALITY" not in probe or "'br'" not in probe:
 chains = (web.parent.parent.parent / "docs/CHAINS.md").read_text(encoding="utf-8")
 if "precompress_staging" not in chains:
     fail.append("CHAINS 部署链未记 staging 预压缩步")
+if sys.argv[2] != "0":
+    fail.append(f"precompress_staging --selftest 退出码 {sys.argv[2]}（缺 brotli 模块或自测红，见上行）")
 if fail:
     print("§128 FAIL: " + "; ".join(fail)); sys.exit(1)
 print("✓ §128 预压缩：staging br11 自测+探针同形态供数+部署链在册")
