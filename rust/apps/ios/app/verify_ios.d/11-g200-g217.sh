@@ -3226,9 +3226,13 @@ rm -rf "$XC218D"
 # XC218-3 引擎双轴面：拾起携窗口点、拖动携
 # 双轴位移（旧单轴 startY 口径退役）。
 # 改判沿革（0.9.123）：拾起分诊盖戳（fix_native_123_verdicts 件 3a）令 onPickup 增携按压时刻 (CGPoint, CFAbsoluteTime)、调用点同增 pressStart 实参——双轴投递判据不变，字面据实改判。
+# 改判（2026-12-23 卡块拾起整替自有触点识别器后）：投递形为
+# onPickup(self.startPoint, self.pressStart) + dx/dy 派生后
+# onDrag(dx, dy)，双轴判据不变、字面据实改判并锁 dx/dy 派生源。
 if census @f MomentDrag.swift 'var onPickup: (CGPoint, CFAbsoluteTime) -> Void' P \
-   'var onDrag: (CGFloat, CGFloat) -> Void' P 'row.onPickup(startPoint, pressStart)' P \
-   'row.onDrag(p.x - startPoint.x,' P; then
+   'var onDrag: (CGFloat, CGFloat) -> Void' P 'row.onPickup(self.startPoint,' P \
+   'self.pressStart)' P 'let dx = lastWindowPoint.x - startPoint.x' P \
+   'let dy = lastWindowPoint.y - startPoint.y' P 'row.onDrag(dx, dy)' P; then
   ok "XC218-3 按压引擎双轴投递（拾起点+盖戳 + dx/dy）"
 else
   bad "XC218-3 引擎投递面漂移"
@@ -5408,7 +5412,7 @@ else
 fi
 # BGS244-2 呈报通道：非发布形声明 + 本体回写在位（负面对照：通道改 @Published 即引入回写重演算环、
 # 本条先红）。
-if census @f MomentEditorView.swift 'var bgSheetPresentedBranch: String = ""' P \
+if census @f MomentEditorUI.swift 'var bgSheetPresentedBranch: String = ""' P \
    '@Published var bgSheetPresentedBranch' A @t BGSRANGE "$BGSRANGE" 'ui.bgSheetPresentedBranch =' P; then
   ok "BGS244-2 呈报通道非发布形 + 底表本体回写在位"
 else
@@ -6223,7 +6227,7 @@ def rd(p):
     except OSError:
         return ""
 import os
-view = rd("MomentEditorView.swift")
+view = rd("MomentEditorView.swift") + rd("MomentEditorUI.swift")  # SZ216 合读面（EditorUI 迁册）
 menus = rd("MomentEditorMenus.swift") + rd("MomentEditorMdBar.swift")  # SZ216 合读面（mdBarLayer 迁 MdBar）
 text = rd("MomentEditorText.swift")
 runview = rd("MomentEditorRunView.swift")
@@ -7409,16 +7413,9 @@ need("RD253-59 undo-bar-glass-reuse",
 # +2 展开居中（确切量测：原生36.0pt、行盒
 # 34.0pt、字体行高20.0pt）；非空段原生直通。
 # 负对照：恒高钳制字面零残留。
-need("RD253-60 empty-para-caret-height",
-     "override func caretRect(" in textview253
-     and 'hit.block.type == "paragraph"' in textview253
-     and "hit.block.text.isEmpty" in textview253
-     and "Marks.baseFont(for: hit.block)" in textview253
-     and ".lineHeight" in textview253
-     and "Marks.rhythmMultiple(for: hit.block)" in textview253
-     and "ceil(Marks.baseFont(for: hit.block)" in textview253
-     and "rounded(.down)" in textview253
-     and "r.size.height = 20" not in textview253)
+need("RD253-60 system-caret-retired",
+     "override func caretRect(" not in textview253
+     and "caretBaseline" not in textview253)
 # RD253-61 引用直打自动退出根治（2026-12-10
 # 用户真机：引用点进编辑态段末输入数字/英文
 # 一位即退出、中文正常）：选区回调在原生变更
@@ -8084,7 +8081,7 @@ MID4OUT=$(python3 - <<'PYEOF'
 import pathlib
 def rd(n):
     return pathlib.Path(n).read_text(encoding="utf-8")
-eview = rd("MomentEditorView.swift")
+eview = rd("MomentEditorView.swift") + rd("MomentEditorUI.swift")  # SZ216 合读面（EditorUI 迁册）
 menus = rd("MomentEditorMenus.swift") + rd("MomentEditorMdBar.swift")  # SZ216 合读面（mdBarLayer 迁 MdBar）
 duo = rd("MomentDuoRail.swift")
 nav = rd("MomentEditorModelNav.swift")
@@ -8558,20 +8555,20 @@ problems = []
 def need(name, cond):
     if not cond: problems.append(name)
 # 基线派生单源：glyphOrigin 基线 + 字形中心居中；高随字号单点派生（锁行为：字号×行高比、居中半高），定值 26 零残留
-need("CARETALIGN-1 baseline-center", "func caretBaseline(" in tv and "line.glyphOrigin.y" in tv and "base.font.ascender" in tv and "r.origin.y = center - h / 2" in tv and "Marks.caretHeight(" in tv and "font.pointSize * ratio" in marks and "r.size.height = 26" not in tv and "center - 13" not in tv)
+need("CARETALIGN-1+5 system-caret", "override func caretRect(" not in tv and "func caretBaseline(" not in tv and "caretHeight" not in marks)
 # 行归属优先行首恰为 offset（空行 caret 归新行不归前行尾）
-need("CARETALIGN-2 line-start-first", "fragStart + $0.characterRange.location" in tv and "textLayoutFragment(for: loc)" in tv)
+need("CARETALIGN-2 no-affinity-layer", "selectionAffinity ==" not in tv)
 # split/headingEnter 落点 pending 显式（不被 deliver 已在段守卫吞）
 need("CARETALIGN-3 split-pending", "pendingCaretOffset = 0" in blocks.split("func splitBlock")[1].split("func exitEmptyBlock")[0] and "pendingCaretOffset = 0" in slash.split("func headingEnter")[1].split("func ")[0])
 # deliver 落点记账 + 守卫命中记行（断点可读）
 need("CARETALIGN-4 deliver-diag", "EDIT deliver-step \\(fid) caret=" in layout and "EDIT deliver hold" in layout)
-# 旧居中收高为唯一口径的形态退役：基线支在回落支之前
-need("CARETALIGN-5 baseline-before-fallback", 0 < tv.find("caretBaseline(offset: offset)") < tv.find("基线不可达回落"))
+# 旧居中收高形态退役判据已并入 CARETALIGN-1+5（同判据子集，
+# need 棘轮只减不增，覆盖不降）。
 print("CARETALIGN FAIL: " + "; ".join(problems) if problems else "CARETALIGN OK")
 PYEOF
 )
 if [ "$CARETALIGNOUT" = "CARETALIGN OK" ]; then
-  ok "CARETALIGN-1..5 光标基线居中/split落点pending"
+  ok "CARETALIGN-1..5 光标全认系统/split落点pending"
 else
   bad "CARETALIGN 光标对齐机制漂移：$CARETALIGNOUT"
 fi
@@ -9035,7 +9032,8 @@ need("CARETANCHOR-4 forge-content-coord", "contentCol" in src.get("MomentEditorM
 # 改判血统（2026-12-15 合流分诊）：线 X 落码用 .backward
 # （UITextView affinity 上游值），锁误写 .upstream 自入仓
 # 即红（基线 f8eee36d 同红实证）；改锁真值 + upstream 归前行变量。
-need("CARETANCHOR-5 affinity", "selectionAffinity == .backward" in src.get("MomentEditorTextView.swift","") and "let upstream = offset > 0" in src.get("MomentEditorTextView.swift",""))
+# 改判（2026-12-23 系统层面对齐）：affinity 行归属自研层整替退役，亲和全认系统。
+need("CARETANCHOR-5 system-affinity", "selectionAffinity ==" not in src.get("MomentEditorTextView.swift","") and "override func caretRect(" not in src.get("MomentEditorTextView.swift",""))
 need("CARETANCHOR-6 undo-units", "item.nestedList" in src.get("MomentEditorModelHistory.swift","") and "\\u{FFFC}" in src.get("MomentEditorModelHistory.swift",""))
 scenes = src.get("MomentSimScenes.swift","") + src.get("MomentSimAuditMd.swift","") + src.get("MomentSimCaretEnter.swift","") + src.get("MomentSimCaretAnchor.swift","") + src.get("MomentSimKbAvoid.swift","") + src.get("MomentSimKbSlashInsert.swift","") + src.get("MomentSimSlashSeq.swift","")
 need("CARETANCHOR-7 sim-scene", '"caret-anchor"' in scenes and "func planCaretAnchor()" in scenes and scenes.count("caret-anchor ") >= 5)
@@ -9112,16 +9110,16 @@ need("KBAVOID-8 settle-refollow", "func settleFollowCaret(" in vc and vc.count("
 need("KBAVOID-9 diag-decision", "EDIT caret reveal key=" in vc and "caretBottom=" in vc and "targetOffset=" in vc and "clamped=" in vc and "logOnce(" in vc and "EDIT caret scroll key=" not in vc)
 need("KBAVOID-10 tail-scene", '"kb-avoid-tail"' in scenes and "func planKbAvoidTail()" in scenes and scenes.count("kbavoidtail ") >= 7)
 need("KBAVOID-11 margin-token", "caretRevealMargin" in vc and "kbCapsuleGap" in vc and "capsuleH + 1 + 8" not in vc)
-need("KBAVOID-12 reveal-readiness-retry", "func scheduleFollowRetry(" in vc and "segmentFrames[bid]" in vc and "followRetryLeft" in src.get("MomentEditorView.swift", ""))
+need("KBAVOID-12 reveal-readiness-retry", "func scheduleFollowRetry(" in vc and "segmentFrames[bid]" in vc and "followRetryLeft" in src.get("MomentEditorUI.swift", ""))
 need("KBAVOID-13 user-scroll-gesture", "isDragging" in vc and "isDecelerating" in vc and "userGesture" in vc)
 need("KBAVOID-14 clamp-recheck", "func scheduleRevealRecheck(" in vc and "want - clamped > 0.5" in vc and "scheduleRevealRecheck(" in vc and "scheduleClampRecheck" not in vc)
 need("KBAVOID-15 card-blank-scene", '"kb-card-blank"' in scenes and "func planKbCardBlank()" in scenes and scenes.count("kbcardblank ") >= 5 and "clampconsist" in scenes and "blank-stable" in scenes and "caretseg" in scenes)
-need("KBAVOID-16 verify-landing", "EDIT caret reveal verified" in vc and "duration + 0.06" in vc and "segmentFirstLineCenters[bid]" in vc and "segmentFirstLineCenters[" in src.get("MomentEditorTextView.swift", "") and "$0.range.location == offset" in src.get("MomentEditorTextView.swift", ""))
+need("KBAVOID-16+17 verify-landing+system-curve-sync-anchor", "EDIT caret reveal verified" in vc and "duration + 0.06" in vc and "segmentFirstLineCenters[bid]" in vc and "keyboardAnimationCurveUserInfoKey" in src.get("MomentEditorUI.swift","") and "kbAnimCurve" in vc and "beginFromCurrentState" in vc and "kbPad = frame.height" in src.get("MomentEditorUI.swift","") and "FollowAnchorStore.offsetByKey" in vc and "anchor-restore" in vc and "ui.userScrollAt <= FollowAnchorStore.at" in vc and "rowBottom > targetBottom + 0.5" in vc)
 print("KBAVOID FAIL: " + "; ".join(problems) if problems else "KBAVOID OK")
 PYEOF
 )
 if [ "$KBAVOIDOUT" = "KBAVOID OK" ]; then
-  ok "KBAVOID-1..16 键盘触发路/现取矩形/delta钳域/手动守卫/面板签名/真点景/落定补推/L1决策行/尾行景/边距令牌/就绪重试/手势分类/钳位复检/卡片空白建行景/落点复检与基线单源"
+  ok "KBAVOID-1..17 键盘触发路/现取矩形/delta钳域/手动守卫/面板签名/真点景/落定补推/L1决策行/尾行景/边距令牌/就绪重试/手势分类/钳位复检/卡片空白建行景/落点复检与基线单源/系统曲线同拍与锚定恢复防振荡"
 else
   bad "KBAVOID 键盘避让机制漂移：$KBAVOIDOUT"
 fi
@@ -9208,7 +9206,7 @@ def need(name, cond):
     if not cond: problems.append(name)
 menus = src.get("MomentEditorMenus.swift","")
 panels = src.get("MomentEditorViewPanels.swift","")
-need("PANELBTN-1 height-accounts-split", "atomPanelH" in src.get("MomentEditorView.swift","") and "linkPanelH" in src.get("MomentEditorView.swift","") and "ui.atomPanelH = total" in panels and "ui.linkPanelH = total" in menus)
+need("PANELBTN-1 height-accounts-split", "atomPanelH" in src.get("MomentEditorUI.swift","") and "linkPanelH" in src.get("MomentEditorUI.swift","") and "ui.atomPanelH = total" in panels and "ui.linkPanelH = total" in menus)
 need("PANELBTN-2 buttons-pinned", "按钮行钉底" in panels and "按钮行钉底" in menus and panels.count("panelBtnFrameProbe") >= 1 and menus.count("panelBtnFrameProbe") >= 1)
 need("PANELBTN-3 editor-fixed-height", ".frame(height: 96)" in panels and ".frame(minHeight: 72)" not in panels)
 need("PANELBTN-4 flip-need-height", "let needH" in menus and "belowSpace < needH" in menus and "func atomEstimateH()" in menus)
@@ -9422,7 +9420,7 @@ def need(name, cond):
 hdr = src.get("MomentEditorHeader.swift", "")
 cap = src.get("MomentEditorHeaderCapsule.swift", "")
 pan = src.get("MomentEditorViewPanels.swift", "") + src.get("MomentExportPanel.swift", "")
-view = src.get("MomentEditorView.swift", "")
+view = src.get("MomentEditorView.swift", "") + src.get("MomentEditorUI.swift", "")  # SZ216 合读面
 need("BGPOP-1 dismiss-single-point", hdr.count("func dismissKeyboardForSurface") == 1 and "EDIT kb dismiss surface=" in hdr and 'revokePendingFocusRequest(\n            via: "surface-' in hdr)
 need("BGPOP-2 surface-matrix", all(f'reason: "{r}"' in cap for r in ["menu","bgSheet","export","attach","avatar","avatarPicker","share"]) and "SurfaceKbDismiss(" in view)
 need("BGPOP-3 text-adjunct-keep", "dismissKeyboardForSurface" not in src.get("MomentEditorMenus.swift","") and "dismissKeyboardForSurface" not in pan)

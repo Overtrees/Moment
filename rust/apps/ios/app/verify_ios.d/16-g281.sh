@@ -2,7 +2,6 @@
 echo "[281] CI 判定加速（判定轮单点派发/构建缓存逐字命中/单景定因通道；负对照：并发组带 event 拆组或只认 ref 并组、缓存加 restore-keys 部分命中、单景冒充判定门任一回潮即红）"
 WF281="../../../../.github/workflows/ios-simulator.yml"
 # 腿一/二/四：Python 行为判读（PD73 弱断言腾位，判据不变）。
-PYEOF
 while IFS= read -r ln281; do
   case "$ln281" in
     OK281\ *) ok "${ln281#OK281 }" ;;

@@ -817,18 +817,19 @@ extension EditorModel {
 // ── 全选全篇族（自 Nav 拆入本文件，体量锁）──
 extension EditorModel {
 
-    // ── 全选全篇（线 N，2026-12-22）──────────
-    // 根因：游程/单块/列表各为独立 UITextView，
-    // 原生 selectAll 作用域 = 焦点宿主，混合块
-    // （表格/公式/代码/列表/分隔断游程）只选局
-    // 部，与 Web 线 E/M 同病（D-3 内部取舍非用
-    // 户裁定）。机制整替：全篇选区为模型级虚拟
-    // 选区态 docSelectAll——行面高亮全篇、复制/
-    // 剪切/删除/覆打/粘贴文本全经本族单点消费，
-    // 不动各宿主文本存储、不触发段同步，离开清
-    // 态零副作用。源码态（codeBlock/MD 源码段）
-    // 渐进：首按限本块、再按扩全篇（Web 口径，
-    // 判定在 EditorTextView.selectAll）。
+    // ── 全选全篇族（线 N，2026-12-22；退役中）──
+    // 用户裁定全选认焦点游程、系统选区单一真源
+    // 后入口 beginDocSelectAll 零调用，2026-12-23
+    // 已删入口：docSelectAll 恒 false，本族消费
+    // 支（复制/剪切/删除/覆打/粘贴/清态）恒不触
+    // 发。剩余族（本文件族体、Model 态、ModelNav
+    // 清态与承载注册、MdTextGroupView 承载支、
+    // EditorTextView 消费支、EditorView 离开清态、
+    // SimUndoBlocks 断言面）待他线收口后整删——
+    // 删时注意 syncDocSelectAllPaint 清态支现仍
+    // 被粘贴块 splice 调用（塌缩非焦点宿主选区
+    // 的活副作用），须先整替为独立清选区单点或
+    // 实证冗余再删，不得连带误伤。
 
     /// 全篇纯文本序列化（文档序逐块）：文本块
     /// 展开文本、列表逐项一行、真分隔块记 ---、
@@ -898,23 +899,6 @@ extension EditorModel {
                 of: BlockState.atomPlaceholder,
                 with: ""))
         return true
-    }
-
-    func beginDocSelectAll(
-        from blockId: String?,
-        anchor: UIView? = nil
-    ) {
-        docSelectAll = true
-        syncDocSelectAllPaint()
-        selectedBlockId = nil
-        DiagLog.shared.log(.info,
-            "EDIT sel select-all doc blocks="
-            + "\(blocks.count) from="
-            + "\(blockId ?? "none")"
-            + " src=editor-selection")
-        // 菜单呈现认系统单一真源（用户 17:46
-        // 裁定删自研呈现轨）：全选后系统编辑
-        // 菜单由系统选区面呈现，不显式 showMenu。
     }
 
     /// 原生选区收起即撤全篇高亮（207 残留

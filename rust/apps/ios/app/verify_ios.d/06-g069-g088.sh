@@ -1080,10 +1080,12 @@ fi
 # GL80-5 系统玻璃显形（fix_ios_liquid_glass，用户真机实报「没看到 glass」）：
 # 控件面 interactive 镜面高光 + 26+ 去描边（描边压平玻璃）+ 分支判定单点
 # GlassFace + 启动 Diag 决策行；负对照：旧 .regular 静置形清零。
+# 2026-12-23 收敛：GlassCompositeFace 系统支恒不可达整替删除，系统玻璃
+# 只认 GlassCard 控件直挂一支，shape.fill(Color.clear) 玻璃形清零（AF）。
 if census @e GCSEG "$GCSEG" 'GlassFace.usesSystemGlass(control: control)' PF \
    'content.glassEffect(' PF '.regular.interactive(),' PF \
    'systemGlass: systemGlass' PF 'var systemGlass: Bool = true' PF \
-   'shape.fill(Color.clear)' PF 'if control, #available' PF \
+   'shape.fill(Color.clear)' AF 'if control, #available' PF \
    '.regular,' AF \
    && census @f "$TOKENS" 'enum GlassFace' PF 'GLASS branch=' PF 'reduceTransparency=' PF; then
   ok "GL80-5 系统玻璃显形（仅控件直挂+内容面parity合成 + 去描边 + Diag）"
@@ -1828,7 +1830,8 @@ gc = body("GlassCard")
 if not (face.count(".fill(.ultraThinMaterial)") == 1
         and "? T.glassControlFallbackTint" in face
         and ": T.glassControlTint)" in face
-        and ".glassEffect(.regular.interactive(), in: shape)" in face
+        and "glassEffect" not in face
+        and "content.glassEffect(" in gc
         and ": T.glassTint)" in face
         and gc.count("GlassCompositeFace(") == 1):
     problems.append("SK89-1 glass composite single point")

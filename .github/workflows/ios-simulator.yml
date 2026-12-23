@@ -1545,7 +1545,7 @@ jobs:
                 cat "audit-md-${scene}.txt" || true
                 if [ "$scene" = "enter-caret" ]; then
                   if grep -a -q "ce split2 REPRODUCED" "audit-md-${scene}.txt"; then echo "ENTER-CARET REPRODUCED"; return 1; fi
-                  if grep -a -q "ce split1 PASS" "audit-md-${scene}.txt" && grep -a -q "ce split2 PASS" "audit-md-${scene}.txt"; then echo "ENTER-CARET NOT-REPRODUCED"; else echo "ENTER-CARET INCONCLUSIVE"; return 1; fi
+                  if grep -a -q "ce split1 PASS" "audit-md-${scene}.txt" && grep -a -q "ce split2 PASS" "audit-md-${scene}.txt" && grep -a -q "ce marked-full PASS" "audit-md-${scene}.txt"; then echo "ENTER-CARET NOT-REPRODUCED"; else echo "ENTER-CARET INCONCLUSIVE"; return 1; fi
                 else
                   grep -a -q "ce measure" "audit-md-${scene}.txt" && echo "CARET-ALIGN MEASURED" || { echo "CARET-ALIGN INCONCLUSIVE"; return 1; }
                 fi

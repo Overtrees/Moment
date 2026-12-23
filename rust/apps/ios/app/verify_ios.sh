@@ -126,6 +126,7 @@ EVIEWALL=$(mktemp /tmp/moment_eview_family.XXXXXX)
 cat MomentEditorBlockRow.swift \
   MomentEditorBlockRowDrag.swift \
   MomentEditorView.swift \
+  MomentEditorUI.swift \
   MomentEditorViewPanels.swift \
   MomentExportPanel.swift \
   MomentEditorViewContent.swift \

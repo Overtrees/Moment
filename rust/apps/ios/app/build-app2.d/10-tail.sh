@@ -60,7 +60,7 @@ export PATH=$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin:$HOME/tools
   "$OUT/settings.o" "$OUT/settings_backup.o" "$OUT/settings_weather.o" "$OUT/settings_gestures.o" "$OUT/settings_language.o" "$OUT/settings_advanced.o" \
   "$OUT/library.o" "$OUT/librarywatchdog.o" "$OUT/library_load.o" "$OUT/library_deletion.o" "$OUT/library_persist.o" "$OUT/library_backup.o" "$OUT/library_mdimport.o" "$OUT/library_links.o" "$OUT/library_types.o" "$OUT/library_seed.o" "$OUT/home_derive.o" "$OUT/home_avatar.o" "$OUT/home_scroll.o" "$OUT/home_listrows.o" "$OUT/home_grid.o" "$OUT/home_grid_empty.o" "$OUT/home_multiselect.o" "$OUT/home_multi_export_options.o" "$OUT/multi_export_core.o" \
   "$OUT/persistedledger.o" \
-  "$OUT/editorview.o" "$OUT/editor_blockrow.o" "$OUT/editor_header.o" "$OUT/editor_header_capsule.o" "$OUT/editor_menus.o" "$OUT/editor_mdbar.o" \
+  "$OUT/editorview.o" "$OUT/editorui.o" "$OUT/editor_blockrow.o" "$OUT/editor_header.o" "$OUT/editor_header_capsule.o" "$OUT/editor_menus.o" "$OUT/editor_mdbar.o" \
   "$OUT/editorview_panels.o" "$OUT/editor_panelfocus.o" "$OUT/editorview_content.o" "$OUT/editor_caretfollow.o" \
   "$OUT/editormodel.o" "$OUT/editormodel_trace.o" "$OUT/editormodel_md.o" "$OUT/editormodel_md_enter.o" "$OUT/scalar_grapheme.o" "$OUT/editor_modelmd_handoff.o" "$OUT/editor_mixmap.o" "$OUT/editormodel_history.o" "$OUT/editormodel_historyslash.o" "$OUT/editorbg.o" "$OUT/editormodel_blocks.o" "$OUT/editormodel_nav.o" "$OUT/editormodel_slash.o" "$OUT/editormodel_slashdetect.o" "$OUT/editormodel_slashcmds.o" "$OUT/editormodel_cards.o" "$OUT/editormodel_dragexport.o" \
   "$OUT/icons.o" \

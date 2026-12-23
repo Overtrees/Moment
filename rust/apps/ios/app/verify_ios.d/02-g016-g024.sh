@@ -32,15 +32,15 @@ prim = set(re.findall(
 objs = collections.Counter(re.findall(
     r'"\$OUT/([A-Za-z0-9_]+\.o)"', sh))
 exc = {"MomentLiveOpsWidget.swift": 2,
-       "MomentLiveOpsAttributes.swift": 275, # 线CM SZ216拆MomentSpotlightScene入册增一遍 273→274；线CJ SZ216拆MomentSpotlight入册增一遍 272→273；  # 线BU2 移除 Perf 两文件减两遍 274→272；线BM SZ216拆MomentSimCaretAnchor入册增一遍 273→274；fix_release191 SZ216拆MomentBridgeExportProbeHeader入册增一遍 268→269；fix_release191 SZ216拆MomentExportSharePreview入册增一遍 267→268；fix_release191 SZ216拆MomentBridgeExportFailProbe入册增一遍 266→267；fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册增一遍 260→261
-       "MomentIOS27.swift": 274}  # 线CM SZ216拆MomentSpotlightScene入册增一遍 272→273；线CJ SZ216拆MomentSpotlight入册增一遍 271→272；  # 线BU2 移除 Perf 两文件减两遍 273→271；线BM SZ216拆MomentSimCaretAnchor入册增一遍 272→273；fix_release191 SZ216拆MomentBridgeExportProbeHeader入册增一遍 267→268；fix_release191 SZ216拆MomentExportSharePreview入册增一遍 266→267；fix_release191 SZ216拆MomentBridgeExportFailProbe入册增一遍 265→266；fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册增一遍 259→260
+       "MomentLiveOpsAttributes.swift": 276, # SZ216拆MomentEditorUI入册增一遍 275→276；线CM SZ216拆MomentSpotlightScene入册增一遍 273→274；线CJ SZ216拆MomentSpotlight入册增一遍 272→273；  # 线BU2 移除 Perf 两文件减两遍 274→272；线BM SZ216拆MomentSimCaretAnchor入册增一遍 273→274；fix_release191 SZ216拆MomentBridgeExportProbeHeader入册增一遍 268→269；fix_release191 SZ216拆MomentExportSharePreview入册增一遍 267→268；fix_release191 SZ216拆MomentBridgeExportFailProbe入册增一遍 266→267；fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册增一遍 260→261
+       "MomentIOS27.swift": 275}  # SZ216拆MomentEditorUI入册增一遍 274→275；线CM SZ216拆MomentSpotlightScene入册增一遍 272→273；线CJ SZ216拆MomentSpotlight入册增一遍 271→272；  # 线BU2 移除 Perf 两文件减两遍 273→271；线BM SZ216拆MomentSimCaretAnchor入册增一遍 272→273；fix_release191 SZ216拆MomentBridgeExportProbeHeader入册增一遍 267→268；fix_release191 SZ216拆MomentExportSharePreview入册增一遍 266→267；fix_release191 SZ216拆MomentBridgeExportFailProbe入册增一遍 265→266；fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册增一遍 259→260
 bad = []
 if set(refs) != disk:
     bad.append(f"refs-disk={sorted(set(refs) ^ disk)}")
 if prim != disk:
     bad.append(f"primary-disk={sorted(prim ^ disk)}")
 for name in sorted(disk):
-    want = exc.get(name, 273)  # 线CM SZ216拆MomentSpotlightScene入册增一遍 271→272；线CJ SZ216拆MomentSpotlight入册增一遍 270→271；  # 线BU2 移除 Perf 两文件减两遍 272→270；线BM SZ216拆MomentSimCaretAnchor入册增一遍 271→272；fix_release191 SZ216拆MomentBridgeExportProbeHeader入册增一遍 266→267；fix_release191 SZ216拆MomentExportSharePreview入册增一遍 265→266；fix_release191 SZ216拆MomentBridgeExportFailProbe入册增一遍 264→265；fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册 258→259；线AD SZ216拆MomentSimSettle 入册 257→258；线W入册 MomentSimKbEmptyTail+MomentSimWatchdog+MomentLibraryWatchdog+MomentEditorRunLayoutFill 251→255；SZ216拆MomentSimBgColorHold入册 250→251；SZ216拆MomentSimKbSlashInsert入册 249→250
+    want = exc.get(name, 274)  # SZ216拆MomentEditorUI入册增一遍 273→274；线CM SZ216拆MomentSpotlightScene入册增一遍 271→272；线CJ SZ216拆MomentSpotlight入册增一遍 270→271；  # 线BU2 移除 Perf 两文件减两遍 272→270；线BM SZ216拆MomentSimCaretAnchor入册增一遍 271→272；fix_release191 SZ216拆MomentBridgeExportProbeHeader入册增一遍 266→267；fix_release191 SZ216拆MomentExportSharePreview入册增一遍 265→266；fix_release191 SZ216拆MomentBridgeExportFailProbe入册增一遍 264→265；fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册 258→259；线AD SZ216拆MomentSimSettle 入册 257→258；线W入册 MomentSimKbEmptyTail+MomentSimWatchdog+MomentLibraryWatchdog+MomentEditorRunLayoutFill 251→255；SZ216拆MomentSimBgColorHold入册 250→251；SZ216拆MomentSimKbSlashInsert入册 249→250
     if refs[name] != want:
         bad.append(f"{name} refs={refs[name]} want {want}")
 for name, n in sorted(objs.items()):
@@ -1818,11 +1818,11 @@ for path in sorted(glob.glob("./*.swift")):
         # 改 UITest 族合读（口径不变）。
         uit += src
 problems = []
-# 改判（2026-12-08 光标根治）：正文面 caretRect 高钳制恰 1（空行大条根治，
-# 标题面仍零覆盖）；总 census 恒 1 且落 EditorTextView。
-if total != 1 or clamp != 1:
+# 改判（2026-12-23 系统层面对齐）：caretRect 覆盖整替退役，
+# 正文/标题面均零覆盖、光标全认系统；总 census 恒 0。
+if total != 0 or clamp != 0:
     problems.append(
-        "caretRect override census %d clamp %d != 1/1"
+        "caretRect override census %d clamp %d != 0/0"
         % (total, clamp))
 if ";p=" not in ttf or \
         "attributedPlaceholder" not in ttf:
@@ -1859,7 +1859,7 @@ print("T24-14 OK")
 PYEOF
 )
 if [ "$T24COUT" = "T24-14 OK" ]; then
-  ok "T24-14 空文本插入点口径改判在位（caretRect 覆盖仅正文高钳制 1 处、占位格以块起始缘为参照、旧居中量法退役、p= 派生经 TextKit 字段字体基）"
+  ok "T24-14 空文本插入点口径改判在位（caretRect 覆盖零处全认系统、占位格以块起始缘为参照、旧居中量法退役、p= 派生经 TextKit 字段字体基）"
 else
   bad "T24-14 空文本插入点口径破裂（覆盖回潮或占位格量法漂移回胶囊中心）：$T24COUT"
 fi

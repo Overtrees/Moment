@@ -657,8 +657,11 @@ enum GlassFace {
 
 /// 玻璃合成面单点：面纱+罩层合成只此一处，
 /// GlassCard 与首页封面占位共用；罩层档位由
-/// control 分派。控件面 26+ 在此亦系统玻璃
-/// （占位面 control=false 恒合成）。
+/// control 分派。系统玻璃只认 GlassCard 控件
+/// 直挂一支（2026-12-23 收敛：本面旧系统支在
+/// 两调用点恒不可达——GlassCard 回退支已排除
+/// 系统条件、占位面 control=false——整替删除，
+/// 本面恒合成/RT 实色，行为等价）。
 struct GlassCompositeFace<S: Shape>: View {
     let shape: S
     var control: Bool = false
@@ -668,11 +671,7 @@ struct GlassCompositeFace<S: Shape>: View {
     private var reduceTransparency
     var body: some View {
         let _ = colorScheme
-        if #available(iOS 26.0, *), systemGlass,
-           GlassFace.usesSystemGlass(control: control) {
-            shape.fill(Color.clear)
-                .glassEffect(.regular.interactive(), in: shape)
-        } else if reduceTransparency {
+        if reduceTransparency {
             // RT 整替（2026-12-22 真机：降低透明度开时深浅切换卡面
             // 滞后、滚动才正常）：Material 变不透明系统面后其背景层
             // trait 变更不失效、沿用旧外观捕获色；面改不透明 dyn

@@ -165,7 +165,7 @@ for name, s in faces.items():
     if "accessibilityReduceTransparency" not in s:
         bad.append(name + "-no-rt-env")
 comp = faces["GlassCompositeFace"]
-rt = comp.find("else if reduceTransparency")
+rt = comp.find("if reduceTransparency")
 mat = comp.find("fill(.ultraThinMaterial)")
 if rt < 0 or mat < 0 or rt > mat:
     bad.append("composite-rt-branch-order")
@@ -191,8 +191,8 @@ if "static var glassControlSolid" not in src:
 if "DynFace" in grid or "DynFace" in src or ".fill(T.contentBg)" in grid:
     bad.append("dynface-residue")
 # 负对照自检：摘 RT 支的变异文本须触发同一判据
-mut = comp.replace("else if reduceTransparency", "else if false")
-if mut.find("else if reduceTransparency") >= 0:
+mut = comp.replace("if reduceTransparency", "if false")
+if mut.find("if reduceTransparency") >= 0:
     bad.append("negative-control-blind")
 print(",".join(bad))
 PYEOF
@@ -200,7 +200,7 @@ PYEOF
 [ -z "$SCHEME273" ] && ok "[273] RT 实色整替 + 四面构件 env 失效依赖 + DynFace 退役零残留（负对照自检在位）" \
   || bad "[273] 深浅滞后根治漂移：$SCHEME273"
 
-echo "[274] 全选全篇锁（线 N：selectAll 普通起手全篇/源码渐进、复制剪切删除覆打粘贴单点消费、行面高亮、离开清态零副作用；负对照：摘 beginDocSelectAll 接线须红）"
+echo "[274] 全选游程锁（线 N 退役中：selectAll 认焦点游程系统选区、beginDocSelectAll 入口已删恒不置全篇态、剩余族待他线收口整删、两协调器空体 willDismiss 已删认系统默认；负对照：入口/置真/空体回潮须红）"
 SEL274=$(python3 - <<'PYEOF'
 tv = open("MomentEditorTextView.swift", encoding="utf-8").read()
 nav = open("MomentEditorModelNav.swift", encoding="utf-8").read() + open("MomentEditorRunPaste.swift", encoding="utf-8").read()
@@ -250,12 +250,21 @@ need("carrier-menu-route", "copyDocSelectAll() == true" in carrier and "pasteDoc
 need("no-nonfocus-paint", "applyDocPaint" not in carrier and "applyDocPaint" not in nav)
 need("doc-blocks-payload", "func writeBlocks" in nav and "moment-blocks" in nav and "writeBlocks(" in nav.split("func copyDocSelectAll")[1][:500] if "func copyDocSelectAll" in nav else False)
 need("paste-blocks-splice", "func insertPastedBlocks" in nav and "readPasteboardBlocks()" in tv and "onPasteBlocks" in tv)
-# 负对照：摘接线变异须被同一判据判红
-mut = tv.replace("beginDocSelectAll(", "beginDocSelectAllMut(")
-if "beginDocSelectAll(" in mut:
+# 入口退役锁（2026-12-23）：beginDocSelectAll 定义与调用零残留、
+# docSelectAll 无置真点（恒 false，剩余族恒不触发待整删）；
+# 两协调器空体 willDismissEditMenuWith 已删（系统默认即无操作）。
+coord = open("MomentEditorTextCoordinator.swift", encoding="utf-8").read() \
+    + open("MomentEditorRunCoordinator.swift", encoding="utf-8").read()
+allsrc = tv + nav + carrier + view + model + coord
+need("doc-entry+willdismiss-retired", "beginDocSelectAll(" not in allsrc
+     and "docSelectAll = true" not in allsrc
+     and "willDismissEditMenuWith" not in coord)
+# 负对照：入口/置真回潮变异须被同一判据判红
+mut = allsrc + "\nbeginDocSelectAll(from: nil) docSelectAll = true\n"
+if "beginDocSelectAll(" not in mut or "docSelectAll = true" not in mut:
     bad.append("negative-control-blind")
 print(",".join(bad))
 PYEOF
 )
-[ -z "$SEL274" ] && ok "[274] 全选全篇单点消费 + 源码渐进 + 高亮/离开清态（负对照自检在位）" \
+[ -z "$SEL274" ] && ok "[274] 全选游程 + 全篇入口退役恒不置真 + 空体 willDismiss 退役（负对照自检在位）" \
   || bad "[274] 全选全篇漂移：$SEL274"

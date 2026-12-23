@@ -699,15 +699,6 @@ final class RunCoordinator: NSObject,
     }
     // ── 选区面 ─────────────────────────────────
 
-    func textView(_ tv: UITextView,
-                  willDismissEditMenuWith animator:
-                      any UIEditMenuInteractionAnimating) {
-        // 菜单消退不清全篇态（209 真机：点全
-        // 选后菜单不自动弹、点蓝区退出）：选
-        // 区保留，点蓝区重现菜单；清态认点选
-        // 区外/选区塌缩/离开。
-    }
-
     func textViewDidChangeSelection(_ tv: UITextView) {
         DiagLog.shared.logOnce("sel-step-\(tv.selectedRange.location)-\(editor?.editingBlockId ?? "nil")-\(editor?.focusBlockId ?? "nil")", .info, "EDIT sel-step enter sel=\(tv.selectedRange.location) edit=\(editor?.editingBlockId ?? "nil") focus=\(editor?.focusBlockId ?? "nil")")
         guard let ed = editor else { return }

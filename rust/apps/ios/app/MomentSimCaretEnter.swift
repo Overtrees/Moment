@@ -125,6 +125,56 @@ extension AuditMdRunner {
             self.ceSel("final")
             self.snap("ce", "enter-after"); self.ceDump()
         }
+        // 组字近满行光标亲和负对照（2026-12-23
+        // 真机：marked 拼音近满行光标跳行首）：
+        // 长 marked 后光标矩形须与 marked 末行
+        // 分片同账——或贴末行右缘、或落次行行
+        // 首，恒不许左缘+末行同行（x/y 分属两
+        // 行拼合）。光标全认系统后亲和单源。
+        step(0.9) {
+            let fid = self.ed.editingBlockId
+                ?? "ce-plain"
+            guard let tv = self.ed.tvForBlock(fid)
+            else {
+                self.log("ce marked-full FAIL no-tv")
+                self.ceDump(); return
+            }
+            _ = tv.becomeFirstResponder()
+            let py = "s le po ge he xie gong ding "
+                + "din er msn ren po ren po"
+            tv.setMarkedText(py, selectedRange:
+                NSRange(location: py.utf16.count,
+                        length: 0))
+            tv.layoutIfNeeded()
+            guard let mr = tv.markedTextRange,
+                  let pos = tv.selectedTextRange?.start
+            else {
+                self.log("ce marked-full FAIL no-marked")
+                self.ceDump(); return
+            }
+            let cr = tv.caretRect(for: pos)
+            let frags = tv.selectionRects(for: mr)
+                .map(\.rect)
+                .filter { !$0.isNull && $0.width > 0 }
+            let last = frags.max(by: {
+                $0.minY < $1.minY })
+            let left = tv.textContainerInset.left
+                + tv.textContainer.lineFragmentPadding
+            let coherent = last.map {
+                cr.minX > left + 2
+                    || cr.minY >= $0.maxY - 2
+            } ?? false
+            self.log("ce marked-full "
+                + (coherent ? "PASS" : "FAIL")
+                + " caretX=\(Int(cr.minX))"
+                + " caretY=\(Int(cr.minY))"
+                + " lastMaxY="
+                + "\(Int(last?.maxY ?? -1))"
+                + " frags=\(frags.count)")
+            self.snap("ce", "marked-full")
+            tv.unmarkText()
+            self.ceDump()
+        }
         for _ in 0..<8 {
             step(1) { self.ceSel("poll") }
         }
