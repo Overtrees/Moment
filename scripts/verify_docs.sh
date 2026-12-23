@@ -1013,6 +1013,38 @@ if d10_bad:
 else:
     print(f"✓ 漂移与规格一致性：SPEC {n_spec} 功能面指针与三列齐全、裁定引用一致、H3 无跨文件重复")
 
+# --- D11) README 双语对账与口径一致性（硬，2026-12-23 立） ---
+# 行为口径：中英 README 节结构（H2/H3 数）一致、现行版
+# 本号与双端入口两边都在、已取代口径短语不得残留。
+# 锁同步行为不锁措辞；版本认 CONTEXT 现行包。
+d11_bad = []
+rm_zh = texts.get(ROOT / "README.md", "")
+rm_en = texts.get(ROOT / "README.en.md", "")
+for lvl in ("## ", "### "):
+    nz = sum(1 for l in rm_zh.splitlines() if l.startswith(lvl))
+    ne = sum(1 for l in rm_en.splitlines() if l.startswith(lvl))
+    if nz != ne:
+        d11_bad.append(f"README 双语 {lvl.strip()} 节数不一致：中 {nz} 英 {ne}")
+ctx = texts.get(ROOT / "CONTEXT.md", "")
+mv = re.search(r"现行包[^\d]*(\d+\.\d+\.\d+)[^\d]*(\d+)", ctx)
+if mv:
+    for name, t in (("README.md", rm_zh), ("README.en.md", rm_en)):
+        if mv.group(1) not in t or mv.group(2) not in t:
+            d11_bad.append(f"{name} 未带现行版本 {mv.group(1)}/{mv.group(2)}")
+for name, t in (("README.md", rm_zh), ("README.en.md", rm_en)):
+    if "canopies-moment.pages.dev" not in t:
+        d11_bad.append(f"{name} 缺 Web 版入口")
+for stale in ("长按块可以拖动排序", "Long-press a block to drag"):
+    for name, t in (("README.md", rm_zh), ("README.en.md", rm_en)):
+        if stale in t:
+            d11_bad.append(f"{name} 残留已取代口径：{stale}")
+if d11_bad:
+    for b in d11_bad:
+        print(f"✗ README 双语对账：{b}")
+    fail = True
+else:
+    print("✓ README 双语对账：节结构一致、现行版本与双端入口在位、无已取代口径残留")
+
 if fail:
     print("再生：一键再生计数/清单 → bash scripts/regen_counts.sh（线 AB）")
 sys.exit(1 if fail else 0)

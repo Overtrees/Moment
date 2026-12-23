@@ -427,7 +427,7 @@ git ls-remote "https://Overtrees:${PAT}@github.com/Overtrees/Moment.git" main
   终判类——体感、光标、视觉、崩溃——才提用户验，其余
   自己验完再报；未验项逐项列明、不写成已验）。
 
-终版发版同批核对用户文档（`docs/user/` 中英六份）与现行功能一致，过期口径同批修正，不留到下一版。
+终版发版同批核对用户文档（`docs/user/` 中英六份）与现行功能一致，过期口径同批修正，不留到下一版；同批更新 README 中英双版版本号与截图（`screenshots/` 三形态 + Web，旧图换新不叠加），`verify_docs` D11 双语对账绿才发。
 
 ### 3.9 Web 侧流程
 
