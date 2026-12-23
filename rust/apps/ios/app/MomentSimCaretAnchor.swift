@@ -240,12 +240,16 @@ extension AuditMdRunner {
             DispatchQueue.main.asyncAfter(
                 deadline: .now() + 0.3) {
             let preH = tv.bounds.height
+            let preTop = tv.convert(
+                CGPoint.zero, to: nil).y
             // 超一行宽（21:07 补充形态：候选行
             // 卡在一行、实际已超行不折）：marked
-            // 须折第二行、段高随行数增长。
-            let marked = "po gong din di di heng di "
+            // 须折行、段高随行数增长。225 增至
+            // 四行级（真机四行首行盖卡）：段顶恒
+            // 在卡底下方、向下生长不居中溢出。
+            let phrase = "po gong din di di heng di "
                 + "min ding din ni h mei ding ni "
-                + "po gong din di di heng di min"
+            let marked = phrase + phrase + phrase
             tv.setMarkedText(
                 marked,
                 selectedRange: NSRange(
@@ -265,9 +269,21 @@ extension AuditMdRunner {
                 let fits = { (c: CGRect) in
                     c.height >= fs
                         && c.height <= fs * 1.625 + 1
-                        && c.minX > tv.bounds.width / 4
-                        && c.minY >= fs
-                        && tv.bounds.height >= fs * 3
+                        && c.minY >= fs * 3
+                        && tv.bounds.height >= fs * 6
+                }
+                // 段顶不入卡区（225）：tv 窗口顶恒
+                // 在卡块底下方（行间隙容差 1pt）；
+                // 负对照上顶一行情形态同谓词必拒
+                // （旧 24pt 定高居中溢出形态）。
+                let card = self.ed.blocks.first
+                let cardBottom = (card?.winMinY ?? 0)
+                    + (card?.height ?? 0)
+                let tvTop = tv.convert(
+                    CGPoint.zero, to: nil).y
+                let topOK = { (top: CGFloat) in
+                    cardBottom > 0
+                        && top >= cardBottom - 1
                 }
                 // 负对照：退化矩形（x=0/h=1，221
                 // 真机形态）同谓词必拒。
@@ -293,6 +309,9 @@ extension AuditMdRunner {
                 let pass = fits(cr) && !fits(degen)
                     && preH >= fs * 2 && !frozen
                     && diagHit
+                    && topOK(tvTop)
+                    && !topOK(cardBottom - fs * 2)
+                    && abs(tvTop - preTop) <= 1
                     && self.ed.editingBlockId
                         == "ca-empty"
                 self.log("caret-anchor compose-empty "
@@ -303,6 +322,8 @@ extension AuditMdRunner {
                     + "caretH=\(Int(cr.height.rounded())) "
                     + "fs=\(Int(fs.rounded())) "
                     + "neg=\(fits(degen) ? 0 : 1) "
+                    + "tvTop=\(Int(tvTop.rounded())) "
+                    + "cardBottom=\(Int(cardBottom.rounded())) "
                     + "diag=\(diagHit ? 1 : 0) "
                     + "edit=\(self.ed.editingBlockId ?? "nil")")
                 tv.unmarkText()

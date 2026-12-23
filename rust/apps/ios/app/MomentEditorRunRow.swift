@@ -171,19 +171,17 @@ struct RunRow: View {
                     .allowsHitTesting(false)
             }
         }
-        // 整游程皆空段：量测钳制在 SwiftUI 布局
-        // 面未生效（2026-12-10 严格27截图量测空
-        // 段仍撑约31pt，标题三档顶距74/66pt），
-        // 行盒定高单点兑现钳制；落焦时展开至正
-        // 文行高保光标完整呈现。
-        .frame(height: slice.allSatisfy({
-            $0.type == "paragraph" && $0.text.isEmpty
-        }) ? (slice.contains(where: {
-            $0.id == editor.focusBlockId
-                || $0.id == editor.editingBlockId
-        }) ? 24
-            : 2)
-            : nil)
+        // 整游程皆空段呈现钳制（225 整替）：
+        // 旧行盒定高落焦 24/非焦 2 双真值——组
+        // 字期模型文本冻结恒空，marked 增至多行
+        // 时系统量测高（224）被 24pt 行盒居中溢
+        // 出上下，首行盖上方卡块且随行数上顶
+        // （真机四行 marked 首行压卡底实证）。
+        // 钳制只归非编辑呈现（与段样式 clampE
+        // 同口径单真值）：成员持焦/编辑中恒无定
+        // 高、认系统布局向下生长；非编辑空段定
+        // 高 2 兑现留白钳制（2026-12-10 量测）。
+        .frame(height: emptyRowClamp(slice))
         .background {
             // 成员 UITest 锚（editor.blockRow 面）：
             // 零尺寸背景层逐成员注册（与 BlockRow
@@ -199,6 +197,34 @@ struct RunRow: View {
                 }
             }
         }
+    }
+
+    /// 空游程行盒钳制单点（225）：全空且无成
+    /// 员持焦/编辑中才定高 2（呈现留白）；编辑
+    /// 会话恒 nil 认系统布局（组字 marked 增长
+    /// 向下生长、不居中溢出盖上方块）。决策行
+    /// 在分叉点带输入真值（R53，键含状态桶防
+    /// 去重吞异常拍）。
+    private func emptyRowClamp(
+        _ slice: [BlockState]) -> CGFloat? {
+        guard slice.allSatisfy({
+            $0.type == "paragraph" && $0.text.isEmpty
+        }) else { return nil }
+        let inSession = slice.contains(where: {
+            $0.id == editor.focusBlockId
+                || $0.id == editor.editingBlockId
+        })
+        DiagLog.shared.logOnce(
+            "run-rowclamp-\(slice.first?.id ?? "")"
+            + "-\(inSession ? 1 : 0)",
+            .info,
+            "EDIT run rowclamp "
+            + "seg=\(slice.first?.id ?? "-") "
+            + "branch=\(inSession ? "system" : "clamp2") "
+            + "focus=\(editor.focusBlockId ?? "nil") "
+            + "edit=\(editor.editingBlockId ?? "nil") "
+            + "src=editor-run")
+        return inSession ? nil : 2
     }
 
     /// 拾起面半径：有编辑面段（真型引用/
