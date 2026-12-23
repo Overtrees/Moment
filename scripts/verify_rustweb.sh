@@ -1895,18 +1895,18 @@ check_bar(".storage-readonly-banner（只读横幅）", base, r"\.storage-readon
 check_bar(".gesture-hint（手势提示条）", panels, r"\.gesture-hint", "LR")
 # 诊断浮点/面板已去除（用户 2026-12-08 裁定，失败改瞬时
 # toast）：.eb-* 规则零残留；.fail-toast 几何全复用
-# .backup-toast（上行已锁两侧公式），本规则仅抬层级 9999。
+# .backup-toast（上行已锁两侧公式），本规则仅抬层级 --z-top。
 if re.search(r"\.eb-", base):
     print("✗ 浮动面安全区锁违反：.eb-* 诊断浮点样式残留（应已随浮点去除删除）")
     fail = True
 else:
     print("✓ 浮动面安全区锁：.eb-* 诊断浮点样式零残留")
 r = rule(base, r"\.fail-toast")
-if r is None or "z-index:9999" not in r:
-    print("✗ 浮动面安全区锁违反：.fail-toast 层级规则缺失（应 z-index:9999，几何复用 .backup-toast）")
+if r is None or "z-index:var(--z-top)" not in r:
+    print("✗ 浮动面安全区锁违反：.fail-toast 层级规则缺失（应 z-index:var(--z-top)，几何复用 .backup-toast）")
     fail = True
 else:
-    print("✓ 浮动面安全区锁：.fail-toast 层级 9999 在位（几何复用 .backup-toast）")
+    print("✓ 浮动面安全区锁：.fail-toast 层级 --z-top 在位（几何复用 .backup-toast）")
 check_bar(".diag-export-btn（诊断导出钮）", panels, r"\.diag-export-btn", "R")
 
 r = rule(base, r"\.storage-blocked")
@@ -3582,7 +3582,7 @@ for token in ('mn-splash-breath-logo', 'mn-splash-breath-tag'):
 if '@keyframes mnSplashBreathTag {' in splash_css or '@keyframes mnSplashBreathTag {' in html:
     bad("标语旧用户单位关键帧 mnSplashBreathTag 回潮（CSS 口径为 mnSplashBreathTagCss / 动态 mnSplashBreathTagDyn）")
 for token in (
-    "#mn-splash { position: fixed; inset: 0; z-index: 5900; overflow: hidden; }",
+    "#mn-splash { position: fixed; inset: 0; z-index: var(--z-splash); overflow: hidden; }",
     f"#mn-splash .mn-splash-art {{ position: absolute; display: block; inset: 0; width: {FULL51}; height: {FULL51}; }}",
     ".mn-splash-logo-d { display: none; }",
     ".mn-splash-tagline { fill: #FFFFFF; }",
@@ -7494,7 +7494,7 @@ for name, src in js.items():
 import os as _os121
 if f"var(--mn-kb-h, {_os121.environ['CSS_ZERO']})" not in css:
     fail.append("editor.css 未消费 --mn-kb-h 底距")
-if "vy + vh - top - 16.0" not in render:  # 边距 16 沿旧口径（合流 verify_live slash_anchor S3 定因：8 使面板底越 vh-14）
+if "band_bottom - top - 16.0" not in render:  # 边距 16 沿旧口径；带底认 --mn-kb-h 单源含附件栏预留（§132）
     fail.append("render 斜杠面板限高未走 vv 带底")
 if "calc(100dvh - {}px)" in render:
     fail.append("render 斜杠面板 100dvh 限高残留")
@@ -8219,6 +8219,58 @@ if fail:
     print("§131 FAIL: " + "; ".join(fail)); sys.exit(1)
 print("✓ §131 index 瘦身：产物零注释+字节棘轮+预压缩扩围 index/胶水/snippets")
 PYEOF131
+[ $? -ne 0 ] && FAIL=1
+
+# --- 132) 系统对齐收敛锁（fix_web_system_align：
+# 输入揭示归系统、selectionchange 不驱动滚页；全局
+# z 阶梯令牌单源、过时 overflow-scrolling 退役；
+# 斜杠面板/搜索胶囊附件栏预留与 vvBand 同口径）---
+echo "§132 系统对齐收敛（fix_web_system_align）"
+gate python3 - "$WEB" <<'PYEOF132'
+import pathlib, re, sys
+web = pathlib.Path(sys.argv[1]); fail = []
+styles = {n: (web / "styles" / n).read_text(encoding="utf-8")
+          for n in ("tokens.css", "base.css", "editor.css",
+                    "panels.css", "splash.css")}
+for name, css in styles.items():
+    if "-webkit-overflow-scrolling" in css:
+        fail.append(name + " 残留过时 -webkit-overflow-scrolling")
+    for m in re.finditer(r"z-index: (\d+);", css):
+        if int(m.group(1)) >= 450:
+            fail.append(name + " 全局 z 散写字面 " + m.group(1)
+                        + "（应引 --z-* 阶梯）")
+for tok in ("--z-hint", "--z-chrome", "--z-popover", "--z-sticky",
+            "--z-capsule", "--z-status-fade", "--z-dock", "--z-scrim", "--z-panel",
+            "--z-banner", "--z-sheet-scrim", "--z-sheet",
+            "--z-modal", "--z-modal-bar", "--z-splash",
+            "--z-multi-sheet", "--z-top"):
+    if tok + ":" not in styles["tokens.css"]:
+        fail.append("tokens.css 缺层级令牌 " + tok)
+# 状态栏渐隐序位锁：只压内容/页眉/胶囊，不压开屏
+# （PWA 开屏顶部白渐变根治，body::before 曾居 --z-top）。
+zvals = {}
+for m in re.finditer(r"(--z-[a-z-]+):\s*(\d+);", styles["tokens.css"]):
+    zvals[m.group(1)] = int(m.group(2))
+if not (zvals.get("--z-capsule", 0) < zvals.get("--z-status-fade", 0)
+        < zvals.get("--z-dock", 0) < zvals.get("--z-splash", 0)):
+    fail.append("状态栏渐隐层级序位错（应 capsule < status-fade < dock < splash）")
+if "z-index: var(--z-status-fade);" not in styles["base.css"]:
+    fail.append("body::before 状态栏渐隐未认 --z-status-fade")
+core = (web / "src/editor/js/core.js").read_text(encoding="utf-8")
+if "selPtrDown" in core or "requestCaretVisible('selection')" in core:
+    fail.append("core.js selectionchange 驱动滚页/拖选配套层回潮")
+if "ensureCaretVisible('kb-settle')" not in core:
+    fail.append("core.js 缺键盘落定一次对齐")
+render = (web / "src/editor/render.rs").read_text(encoding="utf-8")
+if '"--mn-kb-h"' not in render or "band_bottom" not in render:
+    fail.append("斜杠面板带底未认 --mn-kb-h 单源（含附件栏预留）")
+main = (web / "src/main.rs").read_text(encoding="utf-8")
+if "kb >= 120 && ios ? 56" not in main:
+    fail.append("搜索胶囊附件栏预留口径缺失（应与 vvBand 同值）")
+if fail:
+    print("§132 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §132 系统对齐收敛：揭示归系统+z 阶梯单源+过时 CSS 退役+附件栏同口径")
+PYEOF132
 [ $? -ne 0 ] && FAIL=1
 
 echo "---"

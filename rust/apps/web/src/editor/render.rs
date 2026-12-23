@@ -1317,17 +1317,34 @@ pub(super) fn SlashPanel(
     }
     let width = 360.0f64.min((max_content_w + 12.0).max(220.0).max(vw - 24.0));
     let left = (vx + vw - width - 12.0).min(anchor_x - 8.0).max(vx + 12.0);
+    // 带底单源（2026-12-23 系统对齐收敛）：认 core.js
+    // vvBand 写出的 --mn-kb-h（含 iOS 附件栏预留），与
+    // 光标揭示同一 vv 带；裸 vy+vh 不扣预留时面板底可
+    // 压进附件栏被盖。变量缺席（桥未装配）回落裸带底。
+    let kb_h = web_sys::window().and_then(|w| {
+        let el = w.document()?.document_element()?;
+        let style = w.get_computed_style(&el).ok()??;
+        let raw = style.get_property_value("--mn-kb-h").ok()?;
+        raw.trim().trim_end_matches("px").trim().parse::<f64>().ok()
+    }).filter(|v| v.is_finite() && *v > 0.0);
+    let band_bottom = match kb_h {
+        Some(kb) => {
+            let ih = web_sys::window()
+                .and_then(|w| w.inner_height().ok())
+                .and_then(|v| v.as_f64())
+                .unwrap_or(vy + vh + kb);
+            (ih - kb).min(vy + vh)
+        }
+        None => vy + vh,
+    };
     let mut top = anchor_bottom + 10.0;
-    if top + 260.0 > vy + vh - 8.0 {
+    if top + 260.0 > band_bottom - 8.0 {
         top = (anchor_top - 260.0 - 10.0).max(vy + 76.0);
     }
     // 动态限高（原版 slash-panel 内联口径）：上限随锚点位
-    // 置收紧、面板永不溢出视口底——下半部带靠收缩而非翻
-    // 转解决；CSS 的静态 max-height:320 只作兜底。限高底
-    // 界走 vv 带底（vy+vh，fix_web_keyboard_caret_
-    // visibility）：旧口径 100dvh 在覆盖式键盘下不变，
-    // 面板底可越键盘顶被盖。
-    let max_h = (vy + vh - top - 16.0).clamp(120.0, 320.0);
+    // 置收紧、面板永不溢出带底——下半部带靠收缩而非翻
+    // 转解决；CSS 的静态 max-height:320 只作兜底。
+    let max_h = (band_bottom - top - 16.0).clamp(120.0, 320.0);
     let style = format!("left:{left}px;top:{top}px;width:{width}px;max-height:{max_h}px");
     if link_for.read().as_deref() == Some(bid.as_str()) {
         // 链接表单（斜杠审计 S8，原版口径）：预填 https:// 并

@@ -175,11 +175,12 @@
   // 栏，editor.css）认 --mn-kb-h，Safari 聚焦/打字原生揭示
   // 光标行时自动避键盘与附件栏；②JS 永不因 resize/几何
   // 变化滚页——vv/win resize 只同步 --mn-kb-h 底距变量；
-  // ③仅程序落焦/光标位移（打字/点按）且光标行确在 vv 带
-  // 外时，以原生 scrollIntoView({block:'nearest'}) 一次对齐
-  // 光标所在块（scroll-padding 使落点避键盘），无差值数学、
-  // 无复检链、无仲裁账；④拖选期不滚、松手一次对齐；
-  // ⑤程序聚焦恒 preventScroll，免宿主顶滚串段。
+  // ③系统层面对齐（2026-12-23 裁定）：打字/组字/拖选
+  // 揭示恒归系统，selectionchange 不驱动滚页；程序只在
+  // 落焦与键盘升起落定各对齐一次，光标行整行在 vv 带
+  // 外才差值滚最近滚动器（长块内行对齐、非块对齐），
+  // 无复检链、无仲裁账；④程序聚焦恒 preventScroll，
+  // 免宿主顶滚串段。
   function focusHost(el) {
     const host = hostOf(el);
     if (!host || !host.focus) return host;
@@ -265,68 +266,24 @@
     } catch (_) {}
     return null;
   }
-  // 拖选期不滚（原生选区自带边缘滚动）；指针会话被系统面
-  // 吞松手时内容/焦点事件清账（同旧口径，防滞留）。
-  let selPtrDown = false;
-  let selReleasePending = false;
-  const selPtrDownAt = (target) => {
-    if (target && root.contains(target)) selPtrDown = true;
-  };
-  const selPtrUp = () => {
-    if (!selPtrDown) return;
-    selPtrDown = false;
-    const sel = window.getSelection();
-    if (sel && sel.rangeCount && !sel.isCollapsed
-      && sel.focusNode && root.contains(sel.focusNode)) {
-      selReleasePending = true;
-      requestCaretVisible('selection');
-    }
-  };
-  const endSelPtrSession = (reason, reveal) => {
-    if (!selPtrDown) return;
-    selPtrDown = false;
-    mnNote('caret drag session end reason=' + reason);
-    if (reveal) requestCaretVisible('focus');
-  };
-  onGlobal(document, 'paste', (e) => {
-    if (e.target && root.contains(e.target)) endSelPtrSession('paste', true);
-  }, true);
-  onGlobal(document, 'input', (e) => {
-    if (e.target && root.contains(e.target)) endSelPtrSession('input', false);
-  }, true);
-  onGlobal(document, 'keydown', (e) => {
-    if (e.target && root.contains(e.target)) endSelPtrSession('keydown', false);
-  }, true);
-  onGlobal(document, 'focusout', (e) => {
-    if (!e.relatedTarget || !root.contains(e.relatedTarget)) {
-      endSelPtrSession('focusout', false);
-    }
-  }, true);
-  onGlobal(window, 'blur', () => endSelPtrSession('window-blur', false));
-  onGlobal(document, 'visibilitychange', () => {
-    if (document.hidden) endSelPtrSession('hidden', false);
-  });
-  onGlobal(window, 'touchstart', (e) => selPtrDownAt(e.target), { passive: true });
-  onGlobal(window, 'touchend', () => selPtrUp(), { passive: true });
-  onGlobal(window, 'touchcancel', () => selPtrUp(), { passive: true });
-  onGlobal(window, 'pointerdown', (e) => selPtrDownAt(e.target), { passive: true });
-  onGlobal(window, 'pointerup', () => selPtrUp(), { passive: true });
-  onGlobal(window, 'pointercancel', () => selPtrUp(), { passive: true });
-  // 原生对齐单点：光标行在 vv 带内恒空转（浏览器已揭示）；
-  // 带外以 scrollIntoView nearest 对齐光标块一次。固定面
-  // （底表/弹窗）光标不滚窗。决策行认落点事实。
-  let lastCaretNode = null;
-  let lastCaretOffset = -1;
-  function ensureCaretVisible(why, allowRange) {
+  // 对齐单点：光标行在 vv 带内恒空转（浏览器已揭示）；
+  // 整行带外才差值滚一次。固定面（底表/弹窗）光标
+  // 不滚窗。决策行认落点事实。
+  function ensureCaretVisible(why) {
     if (composing) return;
     const sel = window.getSelection();
-    if (!sel || !sel.rangeCount || (!sel.isCollapsed && why !== 'focus' && !allowRange)) return;
-    if (selPtrDown && !allowRange) return;
+    if (!sel || !sel.rangeCount || (!sel.isCollapsed && why !== 'focus')) return;
     if (document.querySelector('.editor-stage.leaving')) return;
     const rect = caretFocusRect();
     if (!rect || (!rect.height && !rect.top && !rect.bottom)) return;
     const band = vvBand();
-    if (rect.bottom <= band.bottom - 12 && rect.top >= band.top + 8) return;
+    // 顶边只认整行在带外：iOS 原生上推期 vv offsetTop 抬升、
+    // 光标行顶边部分越带顶是浏览器自身揭示过程，光标距带底
+    // 数百 px 仍逐 selectionchange 顶对齐滚页与原生互搏即
+    // 组字上推抖（2026-12-23 PWA 日志 13 次滚动 11 次
+    // gapAfter 326–382 全为顶边触发）；部分可见即视为可见，
+    // 整行在带顶之上才滚回。
+    if (rect.bottom <= band.bottom - 12 && rect.bottom > band.top) return;
     const anchorEl = sel.focusNode.nodeType === 1
       ? sel.focusNode : sel.focusNode.parentElement;
     if (!anchorEl) return;
@@ -345,16 +302,9 @@
     // 最近滚动器（独立栏/窗口），一次到位不复检。
     let delta = 0;
     if (rect.bottom > band.bottom - 12) delta = rect.bottom - (band.bottom - 12);
-    else if (rect.top < band.top + 8) delta = rect.top - (band.top + 8);
+    else if (rect.bottom <= band.top) delta = rect.top - (band.top + 8);
     if (!delta) return;
     delta = delta > 0 ? Math.ceil(delta) : Math.floor(delta);
-    // 去重：kb-settle 与 selection 同帧双触发同落点只滚
-    // 一次，免上推抖动（22:01 日志双 scroll 过冲）。
-    const sig = Math.round(rect.bottom) + '/' + Math.round(band.bottom);
-    const nowMs = Date.now();
-    if (sig === ensureCaretVisible._sig && nowMs - (ensureCaretVisible._at || 0) < 300) return;
-    ensureCaretVisible._sig = sig;
-    ensureCaretVisible._at = nowMs;
     let scroller = null;
     for (let n = anchorEl.parentElement; n && n !== root; n = n.parentElement) {
       const oy = getComputedStyle(n).overflowY;
@@ -375,32 +325,19 @@
   }
   let caretVisRaf = 0;
   function requestCaretVisible(why) {
-    // 只认光标意图：程序落焦、折叠光标位移、拖选松手。
-    // resize/几何变化永不进此门（原生滚动归浏览器）。
-    let range = false;
-    if (why === 'selection') {
-      if (selReleasePending) { selReleasePending = false; range = true; }
-      else {
-        const sel = window.getSelection();
-        if (!sel || !sel.isCollapsed || !sel.focusNode) return;
-        if (sel.focusNode === lastCaretNode
-          && sel.focusOffset === lastCaretOffset) return;
-        lastCaretNode = sel.focusNode;
-        lastCaretOffset = sel.focusOffset;
-      }
-    }
+    // 系统层面对齐（2026-12-23 裁定）：打字/组字/拖选的
+    // 光标揭示恒归系统原生，selectionchange 不驱动滚页；
+    // 程序只在落焦与键盘升起落定各对齐一次。
     if (caretVisRaf) return;
     caretVisRaf = requestAnimationFrame(() => {
       caretVisRaf = 0;
       syncKbVar();
-      ensureCaretVisible(why, range);
+      ensureCaretVisible(why);
     });
   }
   bridgeDisposers.push(() => {
     if (caretVisRaf) cancelAnimationFrame(caretVisRaf);
     caretVisRaf = 0;
-    selPtrDown = false;
-    selReleasePending = false;
   });
   // 键盘升起落定单次对齐：动画期 resize 连发只同步变量，
   // 带底骤降（键盘升起）后静默 350ms 才原生对齐一次；
@@ -418,7 +355,7 @@
       kbSettleTimer = setTimeout(() => {
         kbSettleTimer = 0;
         lastBandBottom = vvBand().bottom;
-        ensureCaretVisible('kb-settle', false);
+        ensureCaretVisible('kb-settle');
       }, 350);
     } else if (!kbSettleTimer) {
       lastBandBottom = band.bottom;
@@ -432,7 +369,6 @@
     onGlobal(window.visualViewport, 'resize', onViewportResize);
   }
   onGlobal(window, 'resize', onViewportResize);
-  onGlobal(document, 'selectionchange', () => requestCaretVisible('selection'));
   syncKbVar();
 
   function fragHtml(range) {

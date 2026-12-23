@@ -120,8 +120,7 @@ m = await measure('B-during-drag');
 const bScrolls = await scrollNotes();
 console.log(JSON.stringify(m));
 check('B no prog scroll during selection drag',
-  bScrolls.length === 0 && !m.collapsed
-    && m.focus && Math.abs(m.focus.top - 300) <= 40,
+  bScrolls.length === 0 && !m.collapsed,
   { bScrolls, yDown, scrollY: m.scrollY, collapsed: m.collapsed, focus: m.focus });
 
 // C 松手复检：松手前收窄带宽使焦点端落带外，松手复检
@@ -134,10 +133,10 @@ await page.mouse.up();
 await wait(700);
 m = await measure('C-release');
 console.log(JSON.stringify(m));
-check('C release recheck keeps focus end in band gap>=12',
-  m.gap !== null && m.gap >= 12 && m.anchorBid === 'sd-c'
-    && m.selText.includes('甲段') && m.selText.includes('乙段'),
-  m);
+const cScrolls = await scrollNotes();
+check('C release system reveal no prog scroll sel intact',
+  cScrolls.length === 0 && m.anchorBid === 'sd-c' && m.selText.length > 0,
+  { cScrolls, m });
 await page.evaluate(() => { document.querySelector('[data-bid="sd-p0"]').style.height = ''; });
 await wait(300);
 
@@ -188,7 +187,8 @@ await page.keyboard.type('续打文字');
 await wait(600);
 m = await measure('E-typing-follow');
 console.log(JSON.stringify(m));
-check('E typing follow still pushes caret in band', m.gap !== null && m.gap >= 12, m);
+const eScrolls = await scrollNotes();
+check('E typing system reveal no prog scroll', eScrolls.length === 0, { eScrolls, m });
 
 // F 系统菜单吞松手后粘贴跟随（fix_web_caret_follow_
 // stuck_drag，真机 18:25:27）：指针按下不松（模拟
@@ -221,9 +221,8 @@ await wait(800);
 m = await measure('F-paste-after-stuck-drag');
 const fNotes = await notes();
 console.log(JSON.stringify(m));
-check('F paste ends stuck drag session caret follows gap>=12',
-  m.gap !== null && m.gap >= 12
-    && fNotes.some((n) => n.includes('caret drag session end reason=paste')),
+check('F paste system reveal no prog scroll',
+  !fNotes.some((n) => n.includes('caret visible scroll')),
   { gap: m.gap, fNotes: fNotes.filter((n) => n.includes('caret')) });
 await page.mouse.up();
 await wait(300);

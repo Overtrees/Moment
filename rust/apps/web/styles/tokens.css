@@ -356,6 +356,27 @@
   --form-col-min: 340px;
   --subpage-gap: 28px;
   --chrome-fab: calc(46px * var(--chrome-scale));
+  /* 全局层级阶梯单源（2026-12-23 系统对齐收敛）：
+     固定面 z 只准引此阶梯、禁散写字面；局部层叠
+     （0/1/2/5/30/90、-1）归组件内序位不入阶梯。
+     值与收敛前逐值等价，序位关系不变。 */
+  --z-hint: 450;
+  --z-chrome: 1000;
+  --z-popover: 1200;
+  --z-sticky: 2000;
+  --z-capsule: 2500;
+  --z-status-fade: 2600;
+  --z-dock: 3000;
+  --z-scrim: 3001;
+  --z-panel: 3002;
+  --z-banner: 3900;
+  --z-sheet-scrim: 4000;
+  --z-sheet: 4001;
+  --z-modal: 5000;
+  --z-modal-bar: 5001;
+  --z-splash: 5900;
+  --z-multi-sheet: 6000;
+  --z-top: 9999;
   --chrome-avatar: calc(72px * var(--chrome-scale));
   /* 首页头像圆径单源：竖屏同编辑页 72×scale，手机
      横屏竖栏在 base.css 横屏媒体内改 56px。圆与

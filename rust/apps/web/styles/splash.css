@@ -32,7 +32,7 @@
    （50%/43.56%），标语纵移 CSS 口径 −0.9%（=23.004/
    2556）；非参考画幅由 fg 脚本按 slice/fg 实测精修
    （动态关键帧 mnSplashBreathTagDyn）。 */
-  #mn-splash { position: fixed; inset: 0; z-index: 5900; overflow: hidden; }
+  #mn-splash { position: fixed; inset: 0; z-index: var(--z-splash); overflow: hidden; }
   #mn-splash .mn-splash-art { position: absolute; display: block; inset: 0; width: 100%; height: 100%; }
   .mn-splash-logo-d { display: none; }
   .mn-splash-tagline { fill: #FFFFFF; }

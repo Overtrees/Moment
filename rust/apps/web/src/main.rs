@@ -241,14 +241,21 @@ fn KeyedAvatar(
 /// 收起即卸监听清变量；竖屏原地展开恒不写入
 /// （线 D 负对照口径保留）。软键盘在 Web 无原生
 /// 键盘帧事件，visualViewport 是能力边界内同款
-/// 语义（胶囊底距键盘顶 1px）。
+/// 语义（胶囊底距键盘顶 1px）。附件栏预留与编辑器
+/// vvBand 同口径（2026-12-23 系统对齐收敛：裸 vv
+/// 不扣预留时胶囊压进 iOS 附件栏；kb≥120 且 iOS
+/// 设备面预留 56，与 core.js accessoryReserve 同值）。
 fn search_kb_watch(on: bool) {
     let js = if on {
         "const mq = matchMedia('(orientation: landscape) and (max-height: 560px) and (pointer: coarse)'); \
          if (mq.matches && window.visualViewport && !window.__mnSearchKb) { \
            const vv = window.visualViewport; \
-           const f = () => document.documentElement.style.setProperty('--search-kb', \
-             Math.max(0, innerHeight - (vv.height + vv.offsetTop)) + 'px'); \
+           const f = () => { const kb = Math.max(0, innerHeight - (vv.height + vv.offsetTop)); \
+             const ua = navigator.userAgent || ''; const plat = navigator.platform || ''; \
+             const ios = /iPhone|iPad|iPod/.test(ua + plat) \
+               || (/Macintosh|MacIntel/.test(ua + plat) && (navigator.maxTouchPoints || 0) > 1); \
+             document.documentElement.style.setProperty('--search-kb', \
+               (kb + (kb >= 120 && ios ? 56 : 0)) + 'px'); }; \
            f(); vv.addEventListener('resize', f); vv.addEventListener('scroll', f); \
            window.__mnSearchKb = () => { vv.removeEventListener('resize', f); \
              vv.removeEventListener('scroll', f); \

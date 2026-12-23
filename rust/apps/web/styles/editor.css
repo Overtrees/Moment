@@ -15,7 +15,7 @@
 .markdown-render .md-table-wrap,
 .editor-body .md-table-wrap {
     width: fit-content; max-width: 100%;
-    overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none;
+    overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
     margin: var(--md-table-margin-v) 0;
     font-size: var(--md-table-font-size); line-height: var(--md-table-line-height);
     border-radius: var(--md-face-radius);
@@ -385,7 +385,7 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
 .markdown-render .math-block,
 .editor-body .math-block {
     box-sizing: border-box; width: fit-content; max-width: 100%; margin: 0.75em auto; overflow-x: auto; overflow-y: hidden;
-    padding: var(--md-face-pad-v) var(--md-face-pad-h); text-align: center; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch;
+    padding: var(--md-face-pad-v) var(--md-face-pad-h); text-align: center; overscroll-behavior-x: contain;
     background: var(--md-face-math-bg); border: 0.5px solid var(--md-face-border); border-radius: var(--md-face-radius);
     backdrop-filter: var(--md-face-filter); -webkit-backdrop-filter: var(--md-face-filter);
 }
@@ -403,7 +403,7 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
        逐值一致（probe_substitute 基线断言锁）。 */
     display: inline-flex; align-items: baseline; max-width: 100%; overflow-x: auto; overflow-y: hidden;
     vertical-align: baseline; line-height: 1; padding: 2px 0;
-    overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
 }
 .markdown-render .math-source,
 .editor-body .math-source { white-space: pre-wrap; overflow-wrap: anywhere; color: #cc0000; }
@@ -829,15 +829,15 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
     /* backdrop 定位基线（原版内联 fixedOverlay）：fixed
        全屏透明层——此前只有 opacity/transition 两条、缺定
        位，backdrop 退化为流内空 div、点不到也盖不住。 */
-    .image-text-sheet-backdrop { position: fixed; inset: 0; z-index: 4000; background: transparent; }
+    .image-text-sheet-backdrop { position: fixed; inset: 0; z-index: var(--z-sheet-scrim); background: transparent; }
     .image-text-sheet-backdrop { opacity: 1; transition: opacity var(--motion-sheet-fade) ease; }
     .image-text-sheet-backdrop.is-closing { opacity: 0; }
-    .image-text-sheet-wrap { position: fixed; z-index: 4001; left: 0; right: 0; bottom: calc(var(--safe-bottom) + 14px); display: flex; justify-content: center; padding: 0 14px; pointer-events: none; transform: translateY(0); opacity: 1; transition: opacity var(--motion-sheet-fade) ease, transform var(--motion-sheet) var(--motion-spring); }
+    .image-text-sheet-wrap { position: fixed; z-index: var(--z-sheet); left: 0; right: 0; bottom: calc(var(--safe-bottom) + 14px); display: flex; justify-content: center; padding: 0 14px; pointer-events: none; transform: translateY(0); opacity: 1; transition: opacity var(--motion-sheet-fade) ease, transform var(--motion-sheet) var(--motion-spring); }
     .image-text-sheet-wrap.is-closing { transform: translateY(20px); opacity: 0; }
     .image-text-sheet { box-sizing: border-box; width: 100%; max-width: 600px; max-height: min(78dvh, 680px); display: flex; flex-direction: column; overflow: hidden; pointer-events: auto; padding: 20px 20px calc(20px + var(--safe-bottom)); background: var(--glass-overlay-bg); backdrop-filter: var(--glass-overlay-filter); -webkit-backdrop-filter: var(--glass-overlay-filter); border: 0.5px solid var(--glass-overlay-border); border-radius: var(--radius-28); color: var(--text-main); }
     .image-text-sheet-header { flex: 0 0 auto; display: flex; align-items: center; justify-content: center; position: relative; min-height: 40px; }
     .image-text-sheet-header h2 { margin-top: 0; color: var(--text-main); }
-    .image-text-sheet-content { min-height: 44px; max-height: min(58dvh, 500px); overflow: auto; padding: 4px 2px 10px; color: var(--text-main); font-size: var(--font-16); line-height: var(--md-line-height); white-space: pre-wrap; overflow-wrap: anywhere; -webkit-overflow-scrolling: touch; }
+    .image-text-sheet-content { min-height: 44px; max-height: min(58dvh, 500px); overflow: auto; padding: 4px 2px 10px; color: var(--text-main); font-size: var(--font-16); line-height: var(--md-line-height); white-space: pre-wrap; overflow-wrap: anywhere; }
     .image-text-sheet-editor { box-sizing: border-box; width: 100%; min-height: 160px; max-height: min(58dvh, 500px); resize: vertical; overflow: auto; padding: 12px; border: 1px solid var(--border-color); border-radius: var(--radius-12); outline: none; background: var(--fill-subtle); color: var(--text-main); font: var(--font-16)/var(--md-line-height) var(--font-family-base); white-space: pre-wrap; }
     .image-text-sheet-editor:focus-visible { border-color: var(--md-focus-ring); outline: 3px solid var(--md-focus-ring); outline-offset: 2px; }
     .image-text-sheet-footer { flex: 0 0 auto; display: flex; justify-content: flex-end; padding-top: 10px; }
@@ -1256,7 +1256,7 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
     overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior-y: contain;
-    -webkit-overflow-scrolling: touch;
+   
     scrollbar-gutter: stable;
     scroll-padding-block: 12px calc(24px + var(--mn-kb-h, 0px));
     padding-top: 4px;
@@ -1490,7 +1490,7 @@ body.mn-banner-present .editor-pad { padding-bottom: calc(env(safe-area-inset-bo
    两侧预留 = 顶行 inset 变量 + fab 宽 46（原写死 62 = 16 + 46 的
    派生化，fix_web_editor_toprow_safearea）：横屏 inset 增大时预留
    同步增、坞心恒居两 fab 之间。 */
-.editor-title-dock { position: fixed; z-index: 3000; top: calc(env(safe-area-inset-top) + 7px); left: calc(var(--editor-top-inset-left) + var(--chrome-fab)); right: calc(var(--editor-top-inset-right) + var(--chrome-fab)); display: flex; flex-direction: column; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px; transition: all 0.25s ease; pointer-events: none; }
+.editor-title-dock { position: fixed; z-index: var(--z-dock); top: calc(env(safe-area-inset-top) + 7px); left: calc(var(--editor-top-inset-left) + var(--chrome-fab)); right: calc(var(--editor-top-inset-right) + var(--chrome-fab)); display: flex; flex-direction: column; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px; transition: all 0.25s ease; pointer-events: none; }
 .editor-title-dock.scrolled { flex-direction: row; gap: 8px; }
 .editor-avatar-button { flex-shrink: 0; pointer-events: auto; width: var(--chrome-avatar); height: var(--chrome-avatar); border-radius: var(--radius-circle); border: 0.5px solid var(--glass-control-border); background: var(--glass-control-bg); backdrop-filter: var(--glass-control-filter); -webkit-backdrop-filter: var(--glass-control-filter); cursor: pointer; padding: 0; overflow: hidden; }
 .editor-avatar-button img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -1522,7 +1522,7 @@ body.mn-banner-present .editor-pad { padding-bottom: calc(env(safe-area-inset-bo
    展开；我方代码对标题元素 scrollLeft 的写入为零。 */
 .editor-title-dock.scrolled .editor-title-meta { display: none; }
 /* ••• 菜单与导出面板（原版 .editor-menu-panel 度量） */
-.menu-scrim { position: fixed; inset: 0; z-index: 3001; background: transparent; transition: background var(--motion-pop) ease; }
+.menu-scrim { position: fixed; inset: 0; z-index: var(--z-scrim); background: transparent; transition: background var(--motion-pop) ease; }
 /* 菜单/导出面板外壳（原版由 editor.js 内联样式给出：fixed 右 16、
    top = safe+7+46+6、宽 246、玻璃 overlay、radius 22、内距 7、
    原点 85% -18px）。进场按原版 transition 的分属性口径拆两条
@@ -1533,7 +1533,7 @@ body.mn-banner-present .editor-pad { padding-bottom: calc(env(safe-area-inset-bo
    派生化（fix_web_editor_toprow_safearea）：right 引顶行
    inset 变量 --editor-top-inset-right、与右 fab 同源同移，
    竖屏恒 16 与原值逐值相同，上文「右 16」为原版出处沿革。 */
-.editor-menu-panel, .editor-export-panel { position: fixed; z-index: 3002; right: var(--editor-top-inset-right); top: calc(env(safe-area-inset-top) + 7px + var(--chrome-fab) + 6px); width: calc(246px * var(--chrome-scale)); max-width: calc(100vw - 24px); background: var(--glass-overlay-bg); backdrop-filter: var(--glass-overlay-filter); -webkit-backdrop-filter: var(--glass-overlay-filter); border: 0.5px solid var(--glass-overlay-border); border-radius: var(--radius-22); overflow: hidden; overflow-y: auto; max-height: calc(100dvh - env(safe-area-inset-top) - 64px); transform-origin: 85% -18px; box-sizing: border-box; }
+.editor-menu-panel, .editor-export-panel { position: fixed; z-index: var(--z-panel); right: var(--editor-top-inset-right); top: calc(env(safe-area-inset-top) + 7px + var(--chrome-fab) + 6px); width: calc(246px * var(--chrome-scale)); max-width: calc(100vw - 24px); background: var(--glass-overlay-bg); backdrop-filter: var(--glass-overlay-filter); -webkit-backdrop-filter: var(--glass-overlay-filter); border: 0.5px solid var(--glass-overlay-border); border-radius: var(--radius-22); overflow: hidden; overflow-y: auto; max-height: calc(100dvh - env(safe-area-inset-top) - 64px); transform-origin: 85% -18px; box-sizing: border-box; }
 /* 菜单进出场（原版 openEditorMenu/closeEditorMenu 的
    closing 态 + transition 口径，与导出面板同机制）：挂载
    即 closing 态、双 rAF 撤下入场；关闭置 closing 态播到
@@ -1582,8 +1582,8 @@ body.mn-banner-present .editor-pad { padding-bottom: calc(env(safe-area-inset-bo
 .editor-export-choice:active { transform: scale(0.975); background: var(--fill-hover-strong); }
 .export-badge { flex: 0 0 40px; height: 40px; border-radius: var(--radius-12); background: var(--fill-accent-10); color: var(--editor-menu-icon-color); display: flex; align-items: center; justify-content: center; font-size: var(--font-12); font-weight: var(--font-weight-bold); font-family: var(--font-family-mono); }
 /* 背景色浮动底表（原版 BgSheet 度量） */
-.sheet-scrim { position: fixed; inset: 0; z-index: 4000; background: transparent; }
-.sheet-wrap { position: fixed; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 14px); z-index: 4001; display: flex; justify-content: center; padding: 0 14px; pointer-events: none; opacity: 1; transform: translateY(0); transition: opacity var(--motion-sheet-fade) ease, transform var(--motion-sheet) var(--motion-spring); }
+.sheet-scrim { position: fixed; inset: 0; z-index: var(--z-sheet-scrim); background: transparent; }
+.sheet-wrap { position: fixed; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 14px); z-index: var(--z-sheet); display: flex; justify-content: center; padding: 0 14px; pointer-events: none; opacity: 1; transform: translateY(0); transition: opacity var(--motion-sheet-fade) ease, transform var(--motion-sheet) var(--motion-spring); }
 /* 背景底表出场终态（原版 BgSheet closing 内联口径）：
    opacity 200ms / transform 250ms 弹簧由 .sheet-wrap 的
    transition 声明承担，本类只给终态值。 */
@@ -1661,8 +1661,8 @@ body.mn-banner-present .editor-pad { padding-bottom: calc(env(safe-area-inset-bo
    （.editor-menu-panel/.menu-item）同源同令牌，只改定位
    与宽度——菜单贴卡弹出（长按锚卡、桌面锚点），坐标由
    渲染侧按视口钳制后内联给出。 */
-.card-menu-scrim { position: fixed; inset: 0; z-index: 3001; }
-.card-menu-panel { position: fixed; z-index: 3002; width: 216px; background: var(--glass-overlay-bg); backdrop-filter: var(--glass-overlay-filter); -webkit-backdrop-filter: var(--glass-overlay-filter); border: 0.5px solid var(--glass-overlay-border); border-radius: var(--radius-22); box-shadow: var(--glass-shadow), 0 12px 32px rgba(0, 0, 0, 0.18); overflow: hidden; transform-origin: 24px 0; animation: cardMenuIn 280ms var(--motion-spring) both; transition: opacity 150ms ease; }
+.card-menu-scrim { position: fixed; inset: 0; z-index: var(--z-scrim); }
+.card-menu-panel { position: fixed; z-index: var(--z-panel); width: 216px; background: var(--glass-overlay-bg); backdrop-filter: var(--glass-overlay-filter); -webkit-backdrop-filter: var(--glass-overlay-filter); border: 0.5px solid var(--glass-overlay-border); border-radius: var(--radius-22); box-shadow: var(--glass-shadow), 0 12px 32px rgba(0, 0, 0, 0.18); overflow: hidden; transform-origin: 24px 0; animation: cardMenuIn 280ms var(--motion-spring) both; transition: opacity 150ms ease; }
 /* 菜单入场（任务34 参数表：scale .92→1 + 淡入，response
    .28/damping .86 以 280ms 弹簧令牌等效）；转拖动淡出
    150ms（桥挂 .mn-menu-fading 后延时发 hide）。减弱动态
@@ -1722,7 +1722,7 @@ body.mn-banner-present .editor-pad { padding-bottom: calc(env(safe-area-inset-bo
 .gallery-add-bar-icon { display: inline-flex; }
 .gallery-add-bar-label { font-size: var(--font-12); }
 /* 斜杠面板（原版度量，定位由 JS 按光标设置） */
-.slash-panel { position: fixed; z-index: 9999; max-width: calc(100vw - 24px); max-height: 320px; overflow-y: auto; background: var(--glass-overlay-bg); backdrop-filter: var(--glass-overlay-filter); -webkit-backdrop-filter: var(--glass-overlay-filter); border: 0.5px solid var(--glass-overlay-border); border-radius: var(--radius-22); padding: 8px; box-sizing: border-box; animation: slashIn var(--motion-slash) ease both; }
+.slash-panel { position: fixed; z-index: var(--z-top); max-width: calc(100vw - 24px); max-height: 320px; overflow-y: auto; background: var(--glass-overlay-bg); backdrop-filter: var(--glass-overlay-filter); -webkit-backdrop-filter: var(--glass-overlay-filter); border: 0.5px solid var(--glass-overlay-border); border-radius: var(--radius-22); padding: 8px; box-sizing: border-box; animation: slashIn var(--motion-slash) ease both; }
 @keyframes slashIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
 .slash-panel .slash-row { box-sizing: border-box; width: 100%; min-height: 48px; display: flex; align-items: center; gap: 10px; margin: 1px 0; padding: 7px 9px; border: 0; border-radius: var(--radius-14); background: transparent; color: var(--text-main); font: inherit; text-align: left; cursor: pointer; }
 .slash-panel .slash-row:hover, .slash-panel .slash-row.sel { background: var(--fill-hover); }

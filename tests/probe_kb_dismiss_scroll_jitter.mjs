@@ -51,6 +51,7 @@ await page.evaluate(() => {
   window.__notes = [];
   window.dioxus = { send: (s) => { try { const o = JSON.parse(s); if (o && o.op === 'diagNote') window.__notes.push(o.note); } catch (_) {} } };
   window.__setKb = (h) => { fake.height = h; fake.dispatchEvent(new Event('resize')); };
+  window.__setOffset = (t) => { fake.offsetTop = t; };
   window.__traj = [];
   window.__trajTimer = setInterval(() => { window.__traj.push(Math.round(scrollY)); }, 40);
 });
@@ -198,6 +199,23 @@ await wait(600);
 m = await measure('E-kb-up-again');
 console.log(JSON.stringify(m));
 check('E kb rise still pushes caret after fix', m.over !== null && m.over <= -12, m);
+
+// G 组字上推抖（2026-12-23 PWA 真机）：iOS 原生上推期
+// vv offsetTop 抬升使光标行顶边部分越带顶、距带底数百
+// px，旧顶边条件逐 selectionchange 顶对齐滚页与原生互
+// 搏。部分可见即视为可见：打字不得有程序滚动（负对照：
+// 旧条件此景必滚）。
+await page.evaluate(() => {
+  const r = getSelection().getRangeAt(0).getBoundingClientRect();
+  window.__setOffset(Math.round(r.top) + 10);
+});
+await clearNotes();
+await page.keyboard.type('抖');
+await wait(600);
+const gScrolls = await scrollNotes();
+check('G partial top clip during native push no prog scroll', gScrolls.length === 0, { gScrolls });
+await page.evaluate(() => window.__setOffset(0));
+await wait(200);
 
 // F 光标行渲染干净（用户 21:31 更正：叠影为附件栏半透明
 // 透出、非渲染损坏；此处顺带像素确认）：键盘在位打字+

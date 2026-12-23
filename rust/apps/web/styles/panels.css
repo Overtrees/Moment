@@ -12,7 +12,7 @@
    同槽条同口径 env+16（旧 env+20 令其顶高出横幅
    4.6px、深底露黑边），消费协调器 --mn-hint-slot-lift
    让 toast/更新条/救援条，横幅再让本条全栈堆叠。 */
-.gesture-hint { position: fixed; left: max(16px, env(safe-area-inset-left)); right: max(16px, env(safe-area-inset-right)); bottom: calc(env(safe-area-inset-bottom, 0px) + 16px + var(--mn-hint-slot-lift, 0px)); z-index: 450; display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 14px; background: #1c1c1e; color: #fff; }
+.gesture-hint { position: fixed; left: max(16px, env(safe-area-inset-left)); right: max(16px, env(safe-area-inset-right)); bottom: calc(env(safe-area-inset-bottom, 0px) + 16px + var(--mn-hint-slot-lift, 0px)); z-index: var(--z-hint); display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 14px; background: #1c1c1e; color: #fff; }
 .gesture-hint-text { flex: 1; font-size: var(--font-13); line-height: 1.55; }
 
 /* P-U8 超期横幅：玻璃卡形态 + 警示色文字（与 .backup-hero
@@ -258,7 +258,7 @@
    用户裁定 C 撤掉此前的 rgba(0,0,0,0.28) 压暗呈现（连带
    settings.rs 的 DimLayer 注册注销，见 main.rs DimStack
    注释），勿以「遮罩太淡」为由加回。 */
-.backup-modal-scrim { position: fixed; inset: 0; z-index: 5000; background: transparent; display: flex; align-items: flex-end; justify-content: center; padding: 0 14px; padding-bottom: calc(env(safe-area-inset-bottom) + 14px); box-sizing: border-box; }
+.backup-modal-scrim { position: fixed; inset: 0; z-index: var(--z-modal); background: transparent; display: flex; align-items: flex-end; justify-content: center; padding: 0 14px; padding-bottom: calc(env(safe-area-inset-bottom) + 14px); box-sizing: border-box; }
 /* sheetIn 进场：原版确认底表无进场动画，本应用的 250ms 弹簧
    进场经确认作为有意保留的产品动效（有意偏离原版，不再以
    1:1 为由删除）；时长/曲线走浮层动效令牌。2026-11-23 按用户
@@ -297,7 +297,7 @@
    none，后两值 .page-title.compact 本已同值）。 */
 .advanced-page { background: var(--primary-bg); min-height: 100vh; }
 .advanced-page .page-title.compact { visibility: visible; opacity: 1; pointer-events: none; }
-.recycle-head-capsule { position: fixed; z-index: 3001; left: var(--editor-top-inset-left); top: calc(env(safe-area-inset-top) + 7px); display: flex; align-items: center; height: var(--chrome-fab); padding: 0 calc(16px * var(--chrome-scale)); border-radius: var(--radius-999); background: var(--glass-control-bg); backdrop-filter: var(--glass-control-filter); -webkit-backdrop-filter: var(--glass-control-filter); border: 0.5px solid var(--glass-control-border); font-size: calc(var(--font-14) * var(--chrome-scale)); font-weight: var(--font-weight-bold); color: var(--text-main); cursor: pointer; font-family: inherit; touch-action: manipulation; }
+.recycle-head-capsule { position: fixed; z-index: var(--z-scrim); left: var(--editor-top-inset-left); top: calc(env(safe-area-inset-top) + 7px); display: flex; align-items: center; height: var(--chrome-fab); padding: 0 calc(16px * var(--chrome-scale)); border-radius: var(--radius-999); background: var(--glass-control-bg); backdrop-filter: var(--glass-control-filter); -webkit-backdrop-filter: var(--glass-control-filter); border: 0.5px solid var(--glass-control-border); font-size: calc(var(--font-14) * var(--chrome-scale)); font-weight: var(--font-weight-bold); color: var(--text-main); cursor: pointer; font-family: inherit; touch-action: manipulation; }
 .recycle-head-icon { display: none; align-items: center; justify-content: center; }
 .recycle-body.selecting { padding-bottom: 64px; }
 .recycle-row { display: flex; align-items: center; gap: 12px; padding: 14px 16px; }
@@ -326,7 +326,7 @@
 /* 底部悬浮动作钮对（仅多选态）：容器不拦截点按、钮
    本体承接；左右与页头钮镜像（横距 16、底距 7），胶
    囊横内距 18/纵内距 12、字 14 粗体，不写死宽高。 */
-.recycle-actions { position: fixed; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 7px); z-index: 3001; display: flex; justify-content: space-between; padding: 0 16px; pointer-events: none; box-sizing: border-box; }
+.recycle-actions { position: fixed; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 7px); z-index: var(--z-scrim); display: flex; justify-content: space-between; padding: 0 16px; pointer-events: none; box-sizing: border-box; }
 .recycle-action-btn { pointer-events: auto; display: flex; align-items: center; padding: calc(12px * var(--chrome-scale)) calc(18px * var(--chrome-scale)); border-radius: var(--radius-999); background: var(--glass-control-bg); backdrop-filter: var(--glass-control-filter); -webkit-backdrop-filter: var(--glass-control-filter); border: 0.5px solid var(--glass-control-border); color: var(--glass-control-fg); font-size: calc(var(--font-14) * var(--chrome-scale)); font-weight: var(--font-weight-bold); cursor: pointer; font-family: inherit; touch-action: manipulation; }
 .recycle-action-btn.restore { color: var(--color-accent); }
 .recycle-action-btn.purge { color: var(--color-danger); }
@@ -428,7 +428,7 @@
 .diag-log-page { background: var(--primary-bg); display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
 .diag-log-content { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .diag-fill { flex: 1; max-height: none; }
-.diag-export-btn { position: fixed; right: max(16px, env(safe-area-inset-right)); top: calc(env(safe-area-inset-top) + 7px); z-index: 3001; width: var(--chrome-fab); height: var(--chrome-fab); padding: 0; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-999); background: var(--glass-control-bg); backdrop-filter: var(--glass-control-filter); -webkit-backdrop-filter: var(--glass-control-filter); border: 0.5px solid var(--glass-control-border); color: var(--text-main); cursor: pointer; touch-action: manipulation; transition: transform var(--motion-fade) ease; }
+.diag-export-btn { position: fixed; right: max(16px, env(safe-area-inset-right)); top: calc(env(safe-area-inset-top) + 7px); z-index: var(--z-scrim); width: var(--chrome-fab); height: var(--chrome-fab); padding: 0; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-999); background: var(--glass-control-bg); backdrop-filter: var(--glass-control-filter); -webkit-backdrop-filter: var(--glass-control-filter); border: 0.5px solid var(--glass-control-border); color: var(--text-main); cursor: pointer; touch-action: manipulation; transition: transform var(--motion-fade) ease; }
 .diag-export-btn:active { transform: scale(0.975); }
 
 /* 存储独占提示（阶段二多标签口径，SQLite 后端）：SAHPool

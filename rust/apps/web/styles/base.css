@@ -48,7 +48,10 @@
                 rgba(255, 255, 255, 0.6) 50%,
                 rgba(255, 255, 255, 0) 100%
             );
-            z-index: 9999;
+            /* 状态栏渐隐只压滚动内容/页眉/胶囊，不压
+               开屏与浮层：--z-status-fade 居胶囊之上、
+               dock/splash 之下（PWA 开屏白渐变根治）。 */
+            z-index: var(--z-status-fade);
             pointer-events: none;
         }
         @media (prefers-color-scheme: dark) {
@@ -63,7 +66,7 @@
         }
     }
     header {
-        position: sticky; top: 0; z-index: 2000;
+        position: sticky; top: 0; z-index: var(--z-sticky);
         padding-top: env(safe-area-inset-top);
         width: 100%;
         background: transparent;
@@ -93,7 +96,7 @@
         font-weight: var(--font-weight-bold);
     }
     .page-title {
-        position: relative; z-index: 1000; padding: 4px 20px 10px 20px;
+        position: relative; z-index: var(--z-chrome); padding: 4px 20px 10px 20px;
         font-size: 2.125rem; font-weight: var(--font-weight-bold); letter-spacing: -1px; pointer-events: none; opacity: 0.9;
         transition: none;
         text-align: left;
@@ -111,7 +114,7 @@
         outline: 2px solid var(--color-accent); outline-offset: 3px;
     }
     .home-avatar-menu {
-        position: absolute; top: calc(100% + 10px); left: 0; z-index: 1200;
+        position: absolute; top: calc(100% + 10px); left: 0; z-index: var(--z-popover);
         min-width: calc(176px * var(--chrome-scale)); padding: calc(6px * var(--chrome-scale)); border-radius: calc(var(--radius-20) * var(--chrome-scale));
         background: var(--glass-control-bg);
         border: 0.5px solid var(--glass-control-border);
@@ -133,7 +136,7 @@
         top: calc(env(safe-area-inset-top) + 7px);
         left: 50%;
         transform: translateX(-50%);
-        z-index: 2500;
+        z-index: var(--z-capsule);
         text-align: center;
         font-size: calc(1.0625rem * var(--chrome-scale));
         font-weight: var(--font-weight-bold);
@@ -424,7 +427,7 @@
 /* 编辑器悬浮按钮 */
 .editor-fab {
     position: fixed;
-    z-index: 3001;
+    z-index: var(--z-scrim);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -963,7 +966,7 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
     .page-title:not(.compact) {
         position: fixed; top: 20px;
         right: calc(20px + var(--rail-safe-right)); left: auto;
-        padding: 0; z-index: 1000; font-size: 0; line-height: 0;
+        padding: 0; z-index: var(--z-chrome); font-size: 0; line-height: 0;
         opacity: 1 !important; visibility: visible !important;
         transform: none !important;
     }
@@ -984,7 +987,7 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
         width: min(560px, calc(100vw - 32px
             - var(--rail-safe-left) - var(--rail-safe-right))); height: 52px;
         opacity: 1 !important; visibility: visible !important;
-        z-index: 2500;
+        z-index: var(--z-capsule);
     }
     .glass-search-panel .glass-search-input {
         flex: 1 1 auto; width: auto; min-width: 0; height: 44px;
@@ -1083,7 +1086,7 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
    条端退出挖孔区。 */
 .backup-toast {
   position: fixed; left: max(16px, env(safe-area-inset-left)); right: max(16px, env(safe-area-inset-right)); bottom: calc(env(safe-area-inset-bottom) + 16px);
-  z-index: 5000; background: var(--glass-overlay-bg); backdrop-filter: var(--glass-overlay-filter); -webkit-backdrop-filter: var(--glass-overlay-filter);
+  z-index: var(--z-modal); background: var(--glass-overlay-bg); backdrop-filter: var(--glass-overlay-filter); -webkit-backdrop-filter: var(--glass-overlay-filter);
   border: 0.5px solid var(--glass-overlay-border); border-radius: var(--radius-28);
   padding: 14px 16px; display: flex; align-items: center; gap: 10px; overflow: hidden;
   pointer-events: none;
@@ -1144,7 +1147,7 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
 /* 操作栏：与 .backup-toast 同定位/同玻璃/同动效
    族（上滑进场 toastSlideUpBar），z 高于 toast
    一层（多选删除后栏先退场、toast 随后入场）。 */
-.multi-bar { position: fixed; left: max(16px, env(safe-area-inset-left)); right: max(16px, env(safe-area-inset-right)); bottom: calc(env(safe-area-inset-bottom) + 16px); z-index: 5001; background: var(--glass-overlay-bg); backdrop-filter: var(--glass-overlay-filter); -webkit-backdrop-filter: var(--glass-overlay-filter); border: 0.5px solid var(--glass-overlay-border); border-radius: var(--radius-28); padding: 14px 16px; display: flex; align-items: center; gap: 10px; animation: toastSlideUpBar var(--motion-pop) var(--motion-spring) both; }
+.multi-bar { position: fixed; left: max(16px, env(safe-area-inset-left)); right: max(16px, env(safe-area-inset-right)); bottom: calc(env(safe-area-inset-bottom) + 16px); z-index: var(--z-modal-bar); background: var(--glass-overlay-bg); backdrop-filter: var(--glass-overlay-filter); -webkit-backdrop-filter: var(--glass-overlay-filter); border: 0.5px solid var(--glass-overlay-border); border-radius: var(--radius-28); padding: 14px 16px; display: flex; align-items: center; gap: 10px; animation: toastSlideUpBar var(--motion-pop) var(--motion-spring) both; }
 .multi-bar-btn { flex-shrink: 0; background: none; border: none; padding: 6px 10px; font-size: var(--font-14); font-weight: var(--font-weight-bold); color: var(--text-main); cursor: pointer; border-radius: var(--radius-999); -webkit-tap-highlight-color: transparent; transition: transform 0.15s ease, background 0.15s ease; }
 .multi-bar-btn:active { transform: scale(0.975); background: var(--fill-accent-10); }
 .multi-bar-btn.accent { color: var(--color-accent); }
@@ -1155,7 +1158,7 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
 /* 导出面板：与备份确认底表同形态（.backup-modal
    浮置卡 + 透明遮罩 + sheetIn 250ms 纯淡入——底
    表进场无位移是既定裁定，不另起上滑形态）。 */
-.multi-sheet-scrim { position: fixed; inset: 0; z-index: 6000; background: transparent; display: flex; align-items: flex-end; justify-content: center; padding: 0 14px; padding-bottom: calc(env(safe-area-inset-bottom) + 14px); box-sizing: border-box; }
+.multi-sheet-scrim { position: fixed; inset: 0; z-index: var(--z-multi-sheet); background: transparent; display: flex; align-items: flex-end; justify-content: center; padding: 0 14px; padding-bottom: calc(env(safe-area-inset-bottom) + 14px); box-sizing: border-box; }
 .multi-sheet { width: 100%; max-width: 600px; background: var(--glass-overlay-bg); backdrop-filter: var(--glass-overlay-filter); -webkit-backdrop-filter: var(--glass-overlay-filter); border: 0.5px solid var(--glass-overlay-border); border-radius: var(--radius-28); padding: 14px; box-sizing: border-box; animation: sheetIn var(--motion-sheet) var(--motion-spring) both; }
 .multi-sheet-title { font-size: var(--font-15); font-weight: var(--font-weight-bold); color: var(--text-main); padding: 4px 10px 10px; }
 .multi-row { display: flex; align-items: center; gap: 12px; width: 100%; background: none; border: none; padding: 10px; cursor: pointer; color: var(--glass-control-fg); border-radius: var(--radius-14); text-align: left; font-family: inherit; -webkit-tap-highlight-color: transparent; transition: transform 0.15s ease, background 0.15s ease; }
@@ -1173,7 +1176,7 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
    全宽条，本规则仅抬层级——高于多选操作栏/底表/开屏
    （5001/6000/5900）与斜杠面板同层 9999，挂 App 根
    末尾同层后绘居上，失败提示不被浮层盖住。 */
-.fail-toast { z-index: 9999; }
+.fail-toast { z-index: var(--z-top); }
 /* 页面进入动画的填充只能 backwards：slideInFromRight 的终帧是
    translate3d(0,0,0)，fill both 会让这层 transform 在动画结束后
    常驻——带 transform 的祖先是 fixed 后代的包含块，页内一切
@@ -1212,7 +1215,7 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
 /* 存储独占/只读覆盖面（首页消费，B 件分片时自
    panels.css 迁入内嵌层：资产未注入时首页占用/
    只读横幅仍须有样式；规则本体逐字不变）。 */
-.storage-blocked { position: fixed; inset: 0; z-index: 4000; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--mn-root-bg, var(--primary-bg)); padding: calc(env(safe-area-inset-top) + 24px) calc(env(safe-area-inset-right) + 24px) calc(env(safe-area-inset-bottom) + 24px) calc(env(safe-area-inset-left) + 24px); animation: sheetIn var(--motion-sheet) var(--motion-spring) both; }
+.storage-blocked { position: fixed; inset: 0; z-index: var(--z-sheet-scrim); display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--mn-root-bg, var(--primary-bg)); padding: calc(env(safe-area-inset-top) + 24px) calc(env(safe-area-inset-right) + 24px) calc(env(safe-area-inset-bottom) + 24px) calc(env(safe-area-inset-left) + 24px); animation: sheetIn var(--motion-sheet) var(--motion-spring) both; }
 
 /* 占用长等待出口钮（B-5）：次级形态（描边、透明底，
    与主钮的实心强调分层），位于空状态块之下；导出中
@@ -1270,7 +1273,7 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
    lift + 高 + 8px 间隙，否则在场占用者最大高度 + 8），
    整条上移至最顶占用者之上；无占用时变量缺省 0、底距
    与原口径逐值相同。会话横幅同 class 同口径。 */
-.storage-readonly-banner { --glass-overlay-bg: rgba(255, 255, 255, 0.97); position: fixed; left: max(16px, env(safe-area-inset-left)); right: max(16px, env(safe-area-inset-right)); bottom: calc(env(safe-area-inset-bottom, 0px) + 16px + var(--mn-bottom-slot-lift, 0px)); z-index: 3900; padding: 12px 16px; border-radius: var(--radius-32); background: var(--glass-overlay-bg); backdrop-filter: var(--glass-overlay-filter); -webkit-backdrop-filter: var(--glass-overlay-filter); border: 0.5px solid var(--glass-overlay-border); box-shadow: none; color: var(--text-main); font-size: var(--font-13); line-height: 1.5; text-align: center; }
+.storage-readonly-banner { --glass-overlay-bg: rgba(255, 255, 255, 0.97); position: fixed; left: max(16px, env(safe-area-inset-left)); right: max(16px, env(safe-area-inset-right)); bottom: calc(env(safe-area-inset-bottom, 0px) + 16px + var(--mn-bottom-slot-lift, 0px)); z-index: var(--z-banner); padding: 12px 16px; border-radius: var(--radius-32); background: var(--glass-overlay-bg); backdrop-filter: var(--glass-overlay-filter); -webkit-backdrop-filter: var(--glass-overlay-filter); border: 0.5px solid var(--glass-overlay-border); box-shadow: none; color: var(--text-main); font-size: var(--font-13); line-height: 1.5; text-align: center; }
 @media (prefers-color-scheme: dark) { .storage-readonly-banner { --glass-overlay-bg: rgba(28, 28, 30, 0.98); } }
 @media (prefers-reduced-transparency: reduce) { .storage-readonly-banner { --glass-overlay-bg: rgba(255, 255, 255, 0.98); } }
 @media (prefers-reduced-transparency: reduce) and (prefers-color-scheme: dark) { .storage-readonly-banner { --glass-overlay-bg: rgba(28, 28, 30, 0.99); } }
