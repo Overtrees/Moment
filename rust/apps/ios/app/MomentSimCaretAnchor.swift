@@ -100,12 +100,19 @@ extension AuditMdRunner {
                 + "glyphH=\(Int(((m1?.glyphBottom ?? 0) - (m1?.glyphTop ?? 0)).rounded()))")
             self.logCaretNegCtl(m1)
             // 字号升档后置 compose-marked 之后
-            // （227 步序根治）：220 把 marked 步插
-            // 在升档/辞焦与 fontscale 之间，marked
-            // 继承升档字号与辞焦态，caretRect 回
-            // 退化矩形（226 头实测 fs=21 caretH=2
-            // caretX=0），量的是过渡态非组字行为。
+            // （227 步序）：226 头 fs=21 退化矩形
+            // 曾归因升档过渡，227 头 fs=16 仍退
+            // 化证伪该归因，真因见 marked 步注
+            // （228 落定门）；升档后置保留，marked
+            // 量测不混字号档变量。
         }
+        // compose-marked 连发同步账跨步共享：
+        // 连发拍 lag/measureDelta 同步捕获（221
+        // 锁），几何量测分步落定后判（228）。
+        var burstLag = -999
+        var burstDelta = -999
+        var burstNeg = false
+        var burstReady = false
         step(0.6) {
             self.ed.tvForBlock("ca-geo")?
                 .becomeFirstResponder()
@@ -162,7 +169,51 @@ extension AuditMdRunner {
             }
             let negOK = !burstOK(1, 0)
                 && !burstOK(0, 3)
-            let lag = lagMax
+            burstLag = lagMax
+            burstDelta = measureDelta
+            burstNeg = negOK && measure0 >= 0
+                && burstOK(lagMax, measureDelta)
+            burstReady = true
+            // 几何不在连发同拍量（228 定性，227
+            // 头 attempt5 实测 fs=16 仍 caretH=2
+            // caretX=0，升档过渡说证伪）：同步连
+            // 发无 runloop 间隔，组字 flush（221
+            // defer 下一 runloop）未落、帧高仍单
+            // 行，marked 折行尾行在容器高外，
+            // caretRect 回 (0,-1) 级哨兵——与
+            // enter-caret marked-full 已登记形态
+            // 同族，该景置 marked 与量测分步加落
+            // 定门，本景独缺。真 IME 逐键有
+            // runloop 间隔、flush 逐拍涨帧，连发
+            // 同拍量的是未落定帧非组字行为。几
+            // 何改下一步落定后量，同步账不变。
+        }
+        // 落定门：持焦、marked 在途、caret 有效
+        // 且落帧内（帧高已随 flush 涨至容纳折
+        // 行尾行）；超时仍量测记 FAIL 真值。
+        stepWait(10, {
+            guard burstReady,
+                  let tv = self.ed.tvForBlock("ca-geo"),
+                  tv.window != nil,
+                  tv.isFirstResponder,
+                  tv.markedTextRange != nil,
+                  let pos = tv.position(
+                      from: tv.beginningOfDocument,
+                      offset: tv.selectedRange.location)
+            else { return false }
+            let cr = tv.caretRect(for: pos)
+            let fs = self.measureCaretFs()
+            return fs > 0 && cr.height >= fs
+                && cr.minY >= 0
+                && cr.maxY <= tv.bounds.height + 1
+        }) { settled in
+            guard burstReady,
+                  let tv = self.ed.tvForBlock("ca-geo")
+            else {
+                self.log("caret-anchor compose-marked "
+                    + "FAIL reason=no-burst")
+                return
+            }
             let endPos = tv.position(
                 from: tv.beginningOfDocument,
                 offset: tv.selectedRange.location)
@@ -170,19 +221,33 @@ extension AuditMdRunner {
                 tv.caretRect(for: $0)
             } ?? .zero
             let fs = self.measureCaretFs()
-            let pass = burstOK(lagMax, measureDelta)
-                && negOK && measure0 >= 0 && fs > 0
+            let mEnd = tv.markedTextRange.map {
+                tv.offset(
+                    from: tv.beginningOfDocument,
+                    to: $0.end)
+            } ?? -1
+            let lagSettled = mEnd
+                - tv.selectedRange.location
+            let pass = settled && burstNeg && fs > 0
+                && lagSettled == 0
                 && cr.height >= fs
                 && cr.height <= fs * 1.625 + 1
                 && cr.width > 0 && cr.width <= fs / 4
+                && cr.minY >= 0
+                && cr.maxY <= tv.bounds.height + 1
             self.log("caret-anchor compose-marked "
                 + "\(pass ? "PASS" : "FAIL") "
-                + "lag=\(lag) "
-                + "measureDelta=\(measureDelta) "
-                + "neg=\(negOK ? 1 : 0) "
+                + "lag=\(burstLag) "
+                + "measureDelta=\(burstDelta) "
+                + "neg=\(burstNeg ? 1 : 0) "
                 + "caretH=\(Int(cr.height.rounded())) "
                 + "fs=\(Int(fs.rounded())) "
-                + "caretX=\(Int(cr.minX.rounded()))")
+                + "caretX=\(Int(cr.minX.rounded())) "
+                + "tvH=\(Int(tv.bounds.height.rounded())) "
+                + "sel=\(tv.selectedRange.location) "
+                + "markedEnd=\(mEnd) "
+                + "fr=\(tv.isFirstResponder ? 1 : 0) "
+                + "settled=\(settled ? 1 : 0)")
             tv.unmarkText()
             FontHub.shared.setTextSizeOverride(
                 .extraExtraExtraLarge)
