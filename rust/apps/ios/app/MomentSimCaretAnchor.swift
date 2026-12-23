@@ -332,6 +332,46 @@ extension AuditMdRunner {
             }
             }
         }
+        step(0.6) {
+            // 删除边界（226，用户裁定）：上文本
+            // —图卡—下文本，下段段首退格（非空
+            // 与删至空两态）恒停下段首，不跳卡
+            // 落上段、不删卡、上段不变；负对照
+            // 旧跳卡形态（焦点落上段/块数减）
+            // 同谓词必拒。
+            let up = self.para("ca-del-up", "above")
+            let card = BlockState(node: [
+                "id": "ca-del-card", "type": "image",
+                "children": [["text": ""]]])
+            let down = self.para("ca-del-down", "ab")
+            self.ed.blocks = [up, card, down]
+            self.ed.focusBlockId = "ca-del-down"
+            self.ed.mergeBlockBackward(down)
+            let kept1 = self.ed.blocks.count == 3
+                && up.text == "above"
+                && down.text == "ab"
+                && self.ed.focusBlockId
+                    == "ca-del-down"
+                && self.ed.pendingCaretOffset == 0
+            down.text = ""
+            self.ed.mergeBlockBackward(down)
+            let boundaryOK = {
+                (count: Int, focus: String?) in
+                count == 3 && focus == "ca-del-down"
+            }
+            let kept2 = boundaryOK(
+                self.ed.blocks.count,
+                self.ed.focusBlockId)
+                && up.text == "above"
+                && self.ed.pendingCaretOffset == 0
+            let neg = !boundaryOK(2, "ca-del-up")
+            let pass = kept1 && kept2 && neg
+            self.log("caret-anchor delete-boundary "
+                + "\(pass ? "PASS" : "FAIL") "
+                + "blocks=\(self.ed.blocks.count) "
+                + "focus=\(self.ed.focusBlockId ?? "nil") "
+                + "up=\(up.text) neg=\(neg ? 1 : 0)")
+        }
     }
 
     /// ca-geo 段光标几何量测：caret 矩形、所在

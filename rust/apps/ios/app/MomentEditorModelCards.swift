@@ -363,6 +363,28 @@ extension EditorModel {
             where: { $0 === item }) else { return }
         let li = blocks.firstIndex(where: { $0 === list })
         if idx == 0, let li {
+            // 删除边界（2026-12-23 用户裁定）：
+            // 列表紧邻上块为图卡等结构原子时首
+            // 项段首退格恒停首项首，不跳卡落上
+            // 段、不选中卡（顶层段同口径）。
+            if li > 0 {
+                let prev = blocks[li - 1]
+                let prevIsList = prev.isList
+                    && !prev.itemStates.isEmpty
+                if prev.isStructuralAtomic
+                    && !prevIsList {
+                    focusBlockId = item.id
+                    focusCaretEnd = false
+                    pendingCaretOffset = 0
+                    DiagLog.shared.log(.info,
+                        "EDIT merge backspace "
+                        + "card-boundary prev=\(prev.id) "
+                        + "cur=\(item.id) "
+                        + "empty=\(item.text.isEmpty ? 1 : 0) "
+                        + "kept src=editor-merge")
+                    return
+                }
+            }
             // T-14/T-15：首项退格按 prev_sibling 分类
             // （Web op_merge 口径），不再一律提出成段。
             if item.text.isEmpty {
@@ -432,26 +454,6 @@ extension EditorModel {
                 focusBlockId = prev.id
                 focusCaretEnd = false
                 pendingCaretOffset = junction
-            } else if li > 0,
-                      blocks[li - 1].isStructuralAtomic,
-                      !(blocks[li - 1].isList
-                        && !blocks[li - 1].itemStates
-                            .isEmpty) {
-                // F-08：非空首项段首退格撞原子前驱
-                // ——Web op_merge 对 Item(li,0) 经
-                // classify_top 同归原子支：不删不
-                // 提，只把原子块带入选中态（与顶层
-                // mergeBlockBackward 原子支同口径；
-                // 此前误记「无动作」、实为死键）。分
-                // 类 2026-11-28 起经 isStructuralAtomic
-                // 单点（原 !isText 直判与之等价域外，
-                // 新增代码块同入此支）。
-                selectedBlockId = blocks[li - 1].id
-                DiagLog.shared.log(.info,
-                    "EDIT merge backspace before atomic "
-                    + "\(blocks[li - 1].id) selected "
-                    + "(kept)" + " src=editor-merge")
-                return
             } else {
                 // 无前块：不删不提、无动作（Web 无
                 // prev 同口径）。

@@ -1382,11 +1382,11 @@ if census @e MF66 "$MF66" 'if b.isStructuralAtomic {' PF 'next.isText && !next.i
 else
   bad "CG66-6 前向删除守卫缺件（mergeBlockForward）"
 fi
-# CG66-7 列表镜像：首项退格两支与末项前删一支同点分类。
+# CG66-7 列表镜像：首项退格边界支与末项前删一支同点分类（226 删除边界改判）。
 # 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
 LB66=$(awk '/func mergeListItemBackward/,/func mergeListItemForward/' "$EMODELALL")
 LF66=$(awk '/func mergeListItemForward/,/func clearDragState/' "$EMODELALL")
-if census @e LB66 "$LB66" '!blocks[li - 1].isStructuralAtomic' PF 'blocks[li - 1].isStructuralAtomic,' PF @e \
+if census @e LB66 "$LB66" '!blocks[li - 1].isStructuralAtomic' PF 'prev.isStructuralAtomic' PF @e \
    LF66 "$LF66" 'next.isText && !next.isStructuralAtomic' PF; then
   ok "CG66-7 列表项合并镜像三支同点分类（代码块邻接不被项合并溶解）"
 else

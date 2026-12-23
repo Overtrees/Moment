@@ -560,6 +560,27 @@ extension EditorModel {
     func mergeBlockBackward(_ b: BlockState) {
         guard let i = blocks.firstIndex(
             where: { $0.id == b.id }) else { return }
+        // 删除边界（2026-12-23 用户裁定，与 Web
+        // 口径对齐）：紧邻上块为图卡等结构原子
+        // （列表除外）时段首退格恒停当前段首——
+        // 空段不删块跳卡落上段、非空不选中卡，
+        // 光标不动；删上部分须滚动点按定位。
+        if i > 0 {
+            let prev = blocks[i - 1]
+            let prevIsList = prev.isList
+                && !prev.itemStates.isEmpty
+            if prev.isStructuralAtomic && !prevIsList {
+                focusBlockId = b.id
+                focusCaretEnd = false
+                pendingCaretOffset = 0
+                DiagLog.shared.log(.info,
+                    "EDIT merge backspace card-boundary "
+                    + "prev=\(prev.id) cur=\(b.id) "
+                    + "empty=\(b.text.isEmpty ? 1 : 0) "
+                    + "kept src=editor-merge")
+                return
+            }
+        }
         if b.text.isEmpty {
             _ = deleteEmptyTextBlock(b,
                                      preferBefore: true)
@@ -614,17 +635,16 @@ extension EditorModel {
             presentRun(anchorId: last.id,
                        reason: "merge-back")
         } else {
-            // F-08：非空块段首退格撞原子前驱——Web
-            // op_merge 原子支口径：不删原子块、不并
-            // 文本，只把原子块带入选中态（sel_block
-            // 同位），两块与文本全保留；键盘永不删
-            // 非文本块（删除走卡菜单明路）。此前三
-            // 分支全不命中、按键已被 shouldChange
-            // 吞掉，是无效果、无 Diag 的死键。
-            selectedBlockId = prev.id
+            // 原子前驱已由上方删除边界支收口，
+            // 本支仅防御不可达形态：不删不并、
+            // 光标停当前段首。
+            focusBlockId = b.id
+            focusCaretEnd = false
+            pendingCaretOffset = 0
             DiagLog.shared.log(.info,
-                "EDIT merge backspace before atomic "
-                + "\(prev.id) selected (kept)" + " src=editor-merge")
+                "EDIT merge backspace card-boundary "
+                + "prev=\(prev.id) cur=\(b.id) "
+                + "empty=0 kept src=editor-merge")
         }
         scheduleSave()
     }

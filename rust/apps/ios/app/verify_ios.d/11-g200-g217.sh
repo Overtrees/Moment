@@ -9044,7 +9044,7 @@ need("CARETANCHOR-6 undo-units", "item.nestedList" in src.get("MomentEditorModel
 scenes = src.get("MomentSimScenes.swift","") + src.get("MomentSimAuditMd.swift","") + src.get("MomentSimCaretEnter.swift","") + src.get("MomentSimCaretAnchor.swift","") + src.get("MomentSimKbAvoid.swift","") + src.get("MomentSimKbSlashInsert.swift","") + src.get("MomentSimSlashSeq.swift","")
 # 改判（2026-12-23 caretRect 整替后）：caret-height 旧比值带锁自研高作废，
 # 同一 need 合计式改锁行为谓词+负对照在位、旧带字面零残留（need 棘轮不增）。
-need("CARETANCHOR-7 sim-scene+behavior-caret", '"caret-anchor"' in scenes and "func planCaretAnchor()" in scenes and scenes.count("caret-anchor ") >= 6 and "func caretFitsLine(" in scenes and "caret-negctl" in scenes and "compose-marked" in scenes and "setMarkedText(" in scenes and "tall=" in scenes and "let lineTol: CGFloat = 1" in src.get("MomentSimCaretAnchor.swift","") and "ratio1 >= 1.45" not in src.get("MomentSimCaretAnchor.swift","") and "compose-empty" in scenes and "ca-empty" in scenes)
+need("CARETANCHOR-7 sim-scene+behavior-caret", '"caret-anchor"' in scenes and "func planCaretAnchor()" in scenes and scenes.count("caret-anchor ") >= 6 and "func caretFitsLine(" in scenes and "caret-negctl" in scenes and "compose-marked" in scenes and "setMarkedText(" in scenes and "tall=" in scenes and "let lineTol: CGFloat = 1" in src.get("MomentSimCaretAnchor.swift","") and "ratio1 >= 1.45" not in src.get("MomentSimCaretAnchor.swift","") and "compose-empty" in scenes and "ca-empty" in scenes and "delete-boundary" in scenes and "card-boundary" in src.get("MomentEditorModelBlocks.swift","") and "card-boundary" in src.get("MomentEditorModelCards.swift",""))
 print("CARETANCHOR FAIL: " + "; ".join(problems) if problems else "CARETANCHOR OK")
 PYEOF
 )

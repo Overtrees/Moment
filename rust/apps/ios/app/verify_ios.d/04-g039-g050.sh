@@ -284,15 +284,13 @@ else
   bad "E43-2 智能前缀退役残留"
 fi
 
-# E43-3 原子退格（F-08）：选中态声明恰 1、顶层与列表首项两支各恰 1 处赋值、Diag 行恰 2。沿革：拆分
-# B14 后四腿随 EditorModel 迁MomentEditorModel.swift，全腿改指 $EMODEL
-# 硬编清理 A 路：认双支文件集派生（块合并/卡合并逐支在位）。
-ha_bsatomic=$(partA eqf - 'backspace before atomic' MomentEditorModelBlocks.swift MomentEditorModelCards.swift)
-if census @f "$EMODELALL" '@Published var selectedBlockId' =1 'selectedBlockId = prev.id' =1 \
-   'selectedBlockId = blocks\[li - 1\].id' =1 'backspace before atomic' "=$ha_bsatomic" && [ "$ha_bsatomic" -gt 1 ]; then
-  ok "E43-3 原子前驱退格两支选中态 + Diag（F-08）"
+# E43-3 删除边界（226 用户裁定改判，旧 F-08 选中卡形态退役）：顶层与列表首项两支
+# card-boundary 决策行在位、退格选中卡旧形态零残留。
+if census @f "$EMODELALL" '@Published var selectedBlockId' =1 'selectedBlockId = prev.id' =0 \
+   'backspace before atomic' =0 'card-boundary' PF; then
+  ok "E43-3 卡邻退格边界两支停段首 + Diag（226）"
 else
-  bad "E43-3 原子退格支缺失或漂移"
+  bad "E43-3 删除边界支缺失或漂移"
 fi
 # E43-4 斜杠守卫集（M-01）：updateSlash 段内heading/quote 排除各恰 1。
 E43SEG_SLASH=$(awk '/func updateSlash/ {f=1} f {print} f && /^    }$/ {exit}' "$EMODELALL")
