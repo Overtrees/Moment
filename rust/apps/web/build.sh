@@ -19,6 +19,40 @@ cd "$WEB_DIR/../.."
 # （fix_web_splash_single_file，原 splash_art.rs 已并入
 # splash.rs 删除、不再是生成产物）。
 cargo run --quiet -p moment-gen-index -- --check
+# 编辑器资产分片（B 件，2026-12-23）：JS 桥六文件按序
+# 拼接 + editor/panels CSS 外置为指纹资产
+# editor-asset.<hash>.js，不再内嵌主 wasm（原始约
+# 532KB 出关键路径）；hash = 资产内容（世代占位符
+# 形态）md5 前 10 位、同时是世代号，wasm 经
+# MOMENT_EDITOR_ASSET 编译期锁定同代，资产内嵌世代
+# 号供运行时核对（错代有界刷新，见 editor_asset.rs）。
+# 桥本体逐字不变、仅包函数形态供 dioxus 通道调用；
+# CSS 以 JSON 串注入占位 style#mn-editor-css。
+EDITOR_ASSET=$(WEB_DIR="$WEB_DIR" python3 - <<'PYEOF'
+import hashlib, json, os, pathlib
+web = pathlib.Path(os.environ["WEB_DIR"])
+bridge = "".join(
+    (web / f"src/editor/js/{n}.js").read_text(encoding="utf-8")
+    for n in ("core", "selection", "md-session", "canvas", "apply", "drag"))
+css = "".join(
+    (web / f"styles/{n}.css").read_text(encoding="utf-8")
+    for n in ("editor", "panels"))
+body = (
+    "window.__mnEditorAssetGen='__GEN__';\n"
+    "(function(){var s=document.getElementById('mn-editor-css');"
+    "if(!s){s=document.createElement('style');s.id='mn-editor-css';"
+    "document.head.appendChild(s);}s.textContent="
+    + json.dumps(css, ensure_ascii=False) + ";})();\n"
+    "window.__mnEditorBridge=function(dioxus){" + bridge + "\n};\n"
+)
+gen = hashlib.md5(body.encode("utf-8")).hexdigest()[:10]
+name = f"editor-asset.{gen}.js"
+(web / ".editor-asset.js").write_text(
+    body.replace("__GEN__", gen), encoding="utf-8")
+print(name)
+PYEOF
+)
+export MOMENT_EDITOR_ASSET="$EDITOR_ASSET"
 SQLITE_BUILD="${MOMENT_SQLITE:-1}"
 if [ "$SQLITE_BUILD" = "1" ]; then
   cargo build -p moment-web --target wasm32-unknown-unknown --profile web --features sqlite-backend
@@ -59,6 +93,7 @@ rm -rf dist
 wasm-bindgen --target web --out-dir dist --out-name moment-web ../../target/wasm32-unknown-unknown/web/moment-web.wasm
 optimize_wasm dist/moment-web_bg.wasm
 cp index.html dist/index.html
+mv .editor-asset.js "dist/$EDITOR_ASSET"
 cp manifest.json dist/manifest.json
 cp icon-192.png icon-512.png dist/
 cp -r lang dist/lang
@@ -151,6 +186,7 @@ PYEOF
 sed -e "s/__VERSION__/$VER/" \
     -e "s|\\./moment-web\\.js|./moment-web.$AF.js|" \
     -e "s|\\./moment-web_bg\\.wasm|./moment-web-${AF}_bg.wasm|" \
+    -e "s|\\./editor-asset\\.__GEN__\\.js|./$EDITOR_ASSET|" \
     sw.js > dist/sw.js
 # 指纹资产 immutable 长缓存（内容寻址、永不变旧）；枢轴
 # index.html/sw.js 不在此列，保持平台默认 must-revalidate。
@@ -160,6 +196,8 @@ cat > dist/_headers <<EOF
 /moment-web-${AF}_bg.wasm
   Cache-Control: public, max-age=31536000, immutable
 /snippets/*
+  Cache-Control: public, max-age=31536000, immutable
+/$EDITOR_ASSET
   Cache-Control: public, max-age=31536000, immutable
 EOF
 if [ "$SQLITE_BUILD" = "1" ]; then

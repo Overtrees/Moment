@@ -131,6 +131,13 @@ fn minify_css(src: &str) -> String {
 }
 
 fn main() {
+    // 编辑器资产指纹名（B 件分片）：build.sh 生成资产
+    // 后经环境变量注入；无注入落 dev 名（资产缺失走
+    // 失败提示面）。env 变化须重编以换世代锁定。
+    println!("cargo:rerun-if-env-changed=MOMENT_EDITOR_ASSET");
+    let asset = std::env::var("MOMENT_EDITOR_ASSET")
+        .unwrap_or_else(|_| "editor-asset.dev.js".to_string());
+    println!("cargo:rustc-env=MOMENT_EDITOR_ASSET={asset}");
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).to_path_buf();
     let out = Path::new(&std::env::var("OUT_DIR").expect("OUT_DIR")).to_path_buf();
     for m in ["tokens", "base", "editor", "panels", "splash"] {

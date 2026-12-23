@@ -95,8 +95,8 @@ for m in tokens base editor panels splash; do
 done
 ORDER="$(grep -o 'OUT_DIR"), "/[a-z]*\.css"' "$WEB/src/main.rs" \
   | sed 's/.*"\///; s/\.css.*//' | tr '\n' ' ')"
-if [ "$ORDER" = "tokens base editor panels splash " ]; then
-  ok "样式五模块齐全且拼接顺序 tokens→base→editor→panels→splash"
+if [ "$ORDER" = "tokens base splash " ]; then
+  ok "样式模块齐全且内嵌拼接顺序 tokens→base→splash（editor/panels 外置资产，§129）"
 else
   bad "main.rs 样式拼接顺序异常：[$ORDER]"
 fi
@@ -265,7 +265,11 @@ fi
 # 预算吸收编译器漂移；结构性下降候选（wasm-opt、editor.js minifier）
 # 启用时同笔下调。SQLITE 津贴 = storage-worker 产物面（Worker wasm+胶水）。
 DIST_BUDGET=5740044
-WASM_BUDGET=4735711
+WASM_BUDGET=3988398
+# 2026-12-23 B 件编辑器资产分片实测主 wasm
+# 3,985,398 B（JS 桥+editor/panels CSS 外置指纹
+# 资产出关键路径，br11 wire 1,248,007→1,148,902），
+# 预算棘轮下调实测+3,000（旧 4,735,711）。
 # 2026-12-12 e2e 双横幅/斜杠点按线实测 4,732,711 B
 #（看门狗进度锚定+SW 首装竞态判据+斜杠 pointerup 激活
 # 入链），预算实测+3,000。
@@ -796,7 +800,8 @@ def tok_raw(name, src):
 
 borders = tok_vals("--glass-overlay-border", tokens)   # [浅, 深]
 filters = [norm(v) for v in re.findall(r"--glass-overlay-filter\s*:\s*([^;]+);", tokens)]  # [浅, 深]
-base_bg = tok_vals("--glass-overlay-bg", base)         # base.css 提实四值 [not浅, not深, rt浅, rt深]
+base_nobanner = re.sub(r"\.storage-readonly-banner[^{]*\{[^}]*\}", "", base)
+base_bg = tok_vals("--glass-overlay-bg", base_nobanner)  # base.css 提实四值（横幅作用域覆写除外）
 textmains = tok_vals("--text-main", tokens)            # [浅, 深]
 radius = tok_raw("--radius-28", tokens)
 pop = tok_raw("--motion-pop", tokens)
@@ -1051,9 +1056,9 @@ fi
 grep -q 'fn notify_state' "$WEB/src/persist.rs" || bad "persist 缺状态 notify 入口（呈现同步应经回调推送）"
 grep -q 'persist::set_state_listener' "$WEB/src/main.rs" || bad "main.rs 未注册 persist 状态回调"
 if grep -q 'sleep_ms(500)' "$WEB/src/main.rs"; then bad "main.rs 残留 500ms 存储状态轮询（应经 persist 回调推送）"; fi
-grep -q '.storage-blocked { .*background: var(--mn-root-bg, var(--primary-bg))' "$WEB/styles/panels.css" \
+grep -q '.storage-blocked { .*background: var(--mn-root-bg, var(--primary-bg))' "$WEB/styles/base.css" \
   || bad ".storage-blocked 底色未走根色同源表达式 var(--mn-root-bg, var(--primary-bg))"
-grep -q '.storage-blocked { .*animation: sheetIn var(--motion-sheet) var(--motion-spring) both' "$WEB/styles/panels.css" \
+grep -q '.storage-blocked { .*animation: sheetIn var(--motion-sheet) var(--motion-spring) both' "$WEB/styles/base.css" \
   || bad ".storage-blocked 进场未对齐 sheetIn 单一口径"
 # 接管根治（2026-11-25 真机缺陷）：等待重试须重建
 # Worker（同实例反复 install 在 WebKit 拿不到已释放句
@@ -1338,7 +1343,8 @@ if len(jss) == 1 and len(wasms) == 1:
         else:
             h = hp.read_text(encoding="utf-8")
             rules = [ln.strip() for ln in h.splitlines() if ln.strip() and not ln.startswith((" ", "\t"))]
-            want_paths = (f"/moment-web.{af}.js", f"/moment-web-{af}_bg.wasm", "/snippets/*")
+            assets = [f.name for f in dist.glob("editor-asset.*.js")]
+            want_paths = (f"/moment-web.{af}.js", f"/moment-web-{af}_bg.wasm", "/snippets/*") + tuple("/" + a for a in assets)
             for want in want_paths:
                 if want not in rules: bad(f"_headers 缺规则路径 {want}")
             imm = h.count("max-age=31536000, immutable")
@@ -1883,7 +1889,7 @@ def check_bar(name, text, sel_pat, sides):
 
 check_bar("#mn-swupd（外壳更新条）", html, r"#mn-swupd", "LR")
 check_bar(".backup-toast（应用 toast）", base, r"\.backup-toast", "LR")
-check_bar(".storage-readonly-banner（只读横幅）", panels, r"\.storage-readonly-banner", "LR")
+check_bar(".storage-readonly-banner（只读横幅）", base, r"\.storage-readonly-banner", "LR")
 check_bar(".gesture-hint（手势提示条）", panels, r"\.gesture-hint", "LR")
 # 诊断浮点/面板已去除（用户 2026-12-08 裁定，失败改瞬时
 # toast）：.eb-* 规则零残留；.fail-toast 几何全复用
@@ -1901,7 +1907,7 @@ else:
     print("✓ 浮动面安全区锁：.fail-toast 层级 9999 在位（几何复用 .backup-toast）")
 check_bar(".diag-export-btn（诊断导出钮）", panels, r"\.diag-export-btn", "R")
 
-r = rule(panels, r"\.storage-blocked")
+r = rule(base, r"\.storage-blocked")
 # 四边净空认 --page-padding-x 宽档值（级联尾值解析）。
 wide_x = norm(os.environ["TOKALL_PAGE_PADDING_X"].split("|")[-1])
 want_pad = "padding:" + "".join(
@@ -3202,15 +3208,15 @@ BOT47 = _bot47.group(1) if _bot47 else None
 ZERO47 = os.environ["CSS_ZERO"]
 if not BOT47:
     bad("toast 本体底距解析失败（单源缺失，零回落）")
-m = re.search(r"\.storage-readonly-banner\s*\{([^}]*)\}", panels)
+m = re.search(r"\.storage-readonly-banner\s*\{([^}]*)\}", _base47)
 if not m:
-    bad("panels.css 未找到 .storage-readonly-banner 规则")
+    bad("base.css 未找到 .storage-readonly-banner 规则")
 else:
     want = f"bottom:calc(env(safe-area-inset-bottom,{ZERO47})+{BOT47}+var(--mn-bottom-slot-lift,{ZERO47}))"
     if want not in norm(m.group(1)):
         bad("横幅 bottom 应为 env + toast 底距同值 + var(--mn-bottom-slot-lift, 零回落)（让位消费面）")
-if panels.count("--mn-bottom-slot-lift") != 1:
-    bad("panels.css 中 --mn-bottom-slot-lift 消费应恰一处（横幅规则）")
+if _base47.count("--mn-bottom-slot-lift") != 1:
+    bad("base.css 中 --mn-bottom-slot-lift 消费应恰一处（横幅规则）")
 # 手势提示条同槽（2026-12-08 黑块修复）：底距对齐 toast
 # 并消费 --mn-hint-slot-lift 让 toast/更新条/救援条，横幅
 # 再让全栈；提示条漏入协调即深底从横幅后露黑块。
@@ -4394,9 +4400,9 @@ if "占用即启动终局（B-5 线实证）" not in main:
 for name, text in srcs.items():
     if "open_readonly" in text:
         bad("open_readonly 被接进 Web UI: %s" % name)
-panels = read("styles/panels.css")
+panels = read("styles/base.css")
 if ".storage-snapshot-export-btn" not in panels:
-    bad("panels.css 快照出口钮类缺失")
+    bad("base.css 快照出口钮类缺失")
 
 if not fail:
     print("✓ §61 B-5/B-8：save_all 按引用全链 + 克隆零残留 + 持有者快照导出单点（旧镜像路径零残留）+ 占用阈值出口接线 + open_readonly 零接线")
@@ -4495,10 +4501,10 @@ for anchor in ("persist::request_readonly_open()",
                "storage_readonly_source"):
     if anchor not in main:
         bad("main 只读打开呈现接线缺失: %s" % anchor)
-panels = read("styles/panels.css")
+panels = read("styles/base.css")
 for cls in (".storage-readonly-open-btn", ".storage-readonly-reload-btn"):
     if cls not in panels:
-        bad("panels.css 只读打开类缺失: %s" % cls)
+        bad("base.css 只读打开类缺失: %s" % cls)
 # 五语键齐平（五键 × 五包，含快照失败文案）。
 keys = ("storage.occupied_readonly_open", "storage.occupied_readonly_opening",
         "storage.occupied_readonly_failed",
@@ -4534,9 +4540,9 @@ def norm(v):
 panels = strip_css((web / "styles/panels.css").read_text(encoding="utf-8"))
 base = strip_css((web / "styles/base.css").read_text(encoding="utf-8"))
 tokens = strip_css((web / "styles/tokens.css").read_text(encoding="utf-8"))
-m = re.search(r"\.storage-readonly-banner\s*\{([^}]*)\}", panels)
+m = re.search(r"\.storage-readonly-banner\s*\{([^}]*)\}", base)
 if not m:
-    bad("panels.css 未找到 .storage-readonly-banner 规则")
+    bad("base.css 未找到 .storage-readonly-banner 规则")
 else:
     rule = norm(m.group(1))
     if "border-radius:var(--radius-32)" not in rule:
@@ -8077,6 +8083,54 @@ if fail:
     print("§128 FAIL: " + "; ".join(fail)); sys.exit(1)
 print("✓ §128 预压缩：staging br11 自测+探针同形态供数+部署链在册")
 PYEOF128
+[ $? -ne 0 ] && FAIL=1
+
+# --- 129) 编辑器资产分片锁（B 件：JS 桥+editor/
+# panels CSS 外置指纹资产、SW BIG idle 预缓存、开
+# 编辑器前 fetch 注入、同代锁定错代有界刷新、离线
+# 未预缓存失败提示；主 wasm 预算棘轮见 §8）---
+echo "§129 编辑器资产分片（fix_web_editor_asset_split）"
+gate python3 - "$WEB" <<'PYEOF129'
+import pathlib, sys
+web = pathlib.Path(sys.argv[1]); fail = []
+main = (web / "src/main.rs").read_text(encoding="utf-8")
+for bad in ('"/editor.css"', '"/panels.css"'):
+    if bad in main:
+        fail.append(f"main.rs 仍内嵌 {bad}（应外置资产）")
+if 'id: "mn-editor-css"' not in main:
+    fail.append("main.rs 缺 CSS 占位 style#mn-editor-css")
+if "editor_asset::ensure_loaded" not in main:
+    fail.append("main.rs 缺开编辑器/子页资产门控")
+bridge = (web / "src/editor/bridge.rs").read_text(encoding="utf-8")
+if "include_str!" in bridge:
+    fail.append("bridge.rs 仍 include_str 内嵌桥 JS")
+wire = (web / "src/editor/hooks/bridge_wire.rs").read_text(encoding="utf-8")
+if "__mnEditorBridge(dioxus)" not in wire:
+    fail.append("bridge_wire 未经资产桥函数装载")
+asset = (web / "src/editor_asset.rs").read_text(encoding="utf-8")
+for needle in ("MOMENT_EDITOR_ASSET", "gen-mismatch", "mn-asset-refresh-",
+               "AbortController", "notice_warn", "EDITOR-ASSET verdict="):
+    if needle not in asset:
+        fail.append("editor_asset.rs 缺 " + needle)
+build = (web / "build.sh").read_text(encoding="utf-8")
+for needle in ("editor-asset.", "MOMENT_EDITOR_ASSET", "__mnEditorBridge=function"):
+    if needle not in build:
+        fail.append("build.sh 缺资产生成 " + needle)
+sw = (web / "sw.js").read_text(encoding="utf-8")
+core, _, big = sw.partition("const BIG")
+if "editor-asset" in core:
+    fail.append("sw CORE 含编辑器资产（应延后 BIG）")
+if "editor-asset.__GEN__.js" not in big:
+    fail.append("sw BIG 缺编辑器资产 idle 预缓存")
+if "editor-asset\\.[a-f0-9]{10}\\.js" not in sw:
+    fail.append("sw cacheFirst 未认资产指纹名")
+probe = web.parent.parent.parent / "tests/probe_editor_asset_split.mjs"
+if not probe.exists():
+    fail.append("探针 probe_editor_asset_split 未入册")
+if fail:
+    print("§129 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §129 编辑器资产分片：外置指纹+BIG 预缓存+开编辑器门控+同代锁定+探针入册")
+PYEOF129
 [ $? -ne 0 ] && FAIL=1
 
 echo "---"

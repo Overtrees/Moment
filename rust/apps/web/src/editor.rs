@@ -57,7 +57,7 @@ mod sheets;
 mod title;
 mod title_controller;
 
-use bridge::{sync_editor_cleanup, EDITOR_JS};
+use bridge::sync_editor_cleanup;
 use dispatch::{
     apply_memo_to_data, build_memo_update, handle_bridge_msg, perf_now_ms, queue_inline_paints,
     save_memo_delta, PersistHandle,

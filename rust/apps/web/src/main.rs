@@ -13,6 +13,7 @@ mod blocks;
 mod diag;
 mod dualwatch;
 mod editor;
+mod editor_asset;
 mod failtoast;
 mod icons;
 mod idb;
@@ -43,16 +44,16 @@ const EMPTY_MANIFEST: &str = "{\"version\":1,\"attachments\":{}}";
 
 /// 样式按模块拆分（styles/ 目录，对齐原版 styles 的组织）：
 /// tokens.css 设计令牌（含深色令牌组）/ base.css 基础+列表 /
-/// editor.css 编辑器+块渲染 / panels.css 功能页 / splash.css
-/// 开屏页（Dioxus 页面，见 splash.rs）。
+/// splash.css 开屏页（Dioxus 页面，见 splash.rs）内嵌主
+/// wasm；editor.css 编辑器+块渲染 / panels.css 功能页随
+/// JS 桥外置指纹资产延后注入（B 件分片，见
+/// editor_asset.rs，占位 style#mn-editor-css 在 App 根）。
 /// 组件里禁止再堆内联样式；动态值只走 CSS 变量注入。
 /// 装载走 build.rs 的 OUT_DIR 副本：源文件保留注释文档，
 /// 副本已剥注释（级联语义零变，见 build.rs 与 slim 报告）。
 const CSS: &str = concat!(
     include_str!(concat!(env!("OUT_DIR"), "/tokens.css")),
     include_str!(concat!(env!("OUT_DIR"), "/base.css")),
-    include_str!(concat!(env!("OUT_DIR"), "/editor.css")),
-    include_str!(concat!(env!("OUT_DIR"), "/panels.css")),
     include_str!(concat!(env!("OUT_DIR"), "/splash.css")),
 );
 
@@ -3149,6 +3150,16 @@ fn App() -> Element {
     // | diaglog 日志视窗页（Diag 页点归档胶囊/当天卡进入，
     // 与 image 同级、返回回 diag）
     let mut page = use_signal(|| "");
+    // 编辑器资产分片触发（B 件）：子页（panels.css 消费
+    // 面）首访即触发注入，编辑器开路由 open_memo 门控
+    // 先行；已注入同代时 ensure 内同步短路、零请求。
+    use_effect(move || {
+        if !page.read().is_empty() && !editor_asset::is_loaded() {
+            spawn(async move {
+                editor_asset::ensure_loaded("subpage").await;
+            });
+        }
+    });
     // 页面交接状态（统一机制，见 Nav）：离页条目
     // （组件页/编辑器各一槽）+ 代际 + 编辑器离页翻转信号。
     let leaving_page = use_signal(|| Option::<LeavingPage>::None);
@@ -4229,7 +4240,7 @@ fn App() -> Element {
     //（handleNew :275 先存 scrollRestoreRef）与 Wiki 跳转命中
     //（openWikiTarget 走 openEditor）在原版同样先存滚动位置，
     // 故全部入口收敛到这里。
-    let open_memo = move |mid: String| {
+    let open_memo_now = move |mid: String| {
         // 栈式交接：若有编辑器正在离页（如关闭后快速重开），
         // 先清离页条目并复位 closing——同 id 时槽位实例续用、
         // 异 id 时换键重挂（见 Nav::clear_editor_leaving）。
@@ -4260,6 +4271,22 @@ fn App() -> Element {
         }
         let mut sel = selected;
         sel.set(Some(mid));
+    };
+    // 编辑器资产门控（B 件分片）：资产同代在位同步直开
+    // （稳态行为逐字不变）；未注入先有界 fetch 注入、
+    // 成功才开，失败已 toast 且不开无桥编辑器。滚动保
+    // 存与根色先行都在 open_memo_now 内、等待后执行，
+    // 等待期列表形态与滚动原样。
+    let open_memo = move |mid: String| {
+        if editor_asset::is_loaded() {
+            open_memo_now(mid);
+        } else {
+            spawn(async move {
+                if editor_asset::ensure_loaded("open-editor").await {
+                    open_memo_now(mid);
+                }
+            });
+        }
     };
 
     // 新建备忘并打开（NewCard 与空库空状态按钮共用同一路，
@@ -4393,6 +4420,9 @@ fn App() -> Element {
 
     rsx! {
         document::Style { {CSS} }
+        // 编辑器资产 CSS 占位（B 件分片）：资产注入时填
+        // editor+panels CSS，级联序在内嵌样式之后。
+        style { id: "mn-editor-css" }
         // 开屏页（首页前的正式状态，feat_web_splash_rust_
         // page）：首页同拍挂载于其下（与外壳时代结构同——
         // 应用在覆盖层下完成首帧与数据加载），开屏层只持

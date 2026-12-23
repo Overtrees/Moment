@@ -136,7 +136,7 @@ let auto_focus_first = use_hook(|| -> Option<String> {
     let target = auto_focus_first.clone();
     use_effect(move || {
         if let Some(fid) = target.clone() {
-            // 桥（EDITOR_JS）由挂载 effect 异步安装，
+            // 桥（编辑器资产）由挂载 effect 异步安装，
             // __mnFocus 未就绪时直接调用会被空转；原版
             // 同策略（同步尝试 + rAF 重试 + 延时 effect
             // 兜底）：eval 内轮询就绪后直接聚焦并回传

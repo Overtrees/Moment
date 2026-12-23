@@ -180,9 +180,17 @@ pub(in crate::editor) fn use_bridge_loop(
         diag::log("EDIT", &format!("open memo={memo_id}"));
         let memo_id = memo_id.clone();
         spawn(async move {
+            // 编辑器资产门（B 件分片）：open_memo 已门控
+            // 先行，此处复核同代在位（只读打开等旁路挂
+            // 载同口径）；失败已 toast，桥不装、消息循环
+            // 不起，不静默半开。
+            if !crate::editor_asset::ensure_loaded("bridge-wire").await {
+                diag::log("EDIT", "bridge asset unavailable, loop not started src=editor-bridge-wire");
+                return;
+            }
             // 工厂种子文注入（fix_factory_seed_i18n_2）：
             // 行内命令/链接无选区占位文由 JS 桥就地写入
-            // 文档，桥本体是静态 include_str，无从查语言
+            // 文档，桥本体是外置资产，无从查语言
             // 包——装载时在同一 eval 串头部先以当前语言
             // 按规格 seed_key 解析行内/链接种子文
             // 置 window 全局，桥内两条调用路径（Rust 驱
@@ -255,7 +263,7 @@ pub(in crate::editor) fn use_bridge_loop(
                 },
             });
             let js = format!(
-                "window.__mnSeedInline = {}; window.__mnSeedLink = {}; window.__mnSrcMarks = {}; window.__mnInlineActs = {}; window.__mnAtomLabels = {};\n{}",
+                "window.__mnSeedInline = {}; window.__mnSeedLink = {}; window.__mnSrcMarks = {}; window.__mnInlineActs = {}; window.__mnAtomLabels = {};\nwindow.__mnEditorBridge(dioxus);",
                 serde_json::to_string(&crate::i18n::t(seed_key("bold")))
                     .unwrap_or_default(),
                 serde_json::to_string(&crate::i18n::t(seed_key("link")))
@@ -264,7 +272,6 @@ pub(in crate::editor) fn use_bridge_loop(
                 serde_json::to_string(super::super::session::INLINE_ACTS)
                     .unwrap_or_default(),
                 serde_json::to_string(&atom_labels).unwrap_or_default(),
-                EDITOR_JS,
             );
             let mut eval = document::eval(&js);
             while let Ok(msg) = eval.recv::<String>().await {

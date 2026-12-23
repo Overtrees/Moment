@@ -56,10 +56,17 @@ def precompress(src: Path, dst: Path, weather_keys: Path | None) -> list[str]:
     if not wasms:
         print("staging 内无 *_bg.wasm：停步", file=sys.stderr)
         raise SystemExit(2)
-    for wasm in wasms:
+    # 编辑器资产（B 件分片）同走 br11：指纹 JS 资产
+    # 边缘即时 br 质量差同 wasm 面，预压缩省 wire。
+    assets = sorted(dst.glob("editor-asset.*.js"))
+    for wasm in wasms + assets:
         raw = wasm.read_bytes()
-        if raw[:4] != b"\x00asm":
+        is_wasm = wasm.name.endswith("_bg.wasm")
+        if is_wasm and raw[:4] != b"\x00asm":
             print(f"{wasm} 非原始 wasm（已压缩？）：停步", file=sys.stderr)
+            raise SystemExit(2)
+        if not is_wasm and not raw.startswith(b"window.__mnEditorAssetGen="):
+            print(f"{wasm} 非原始编辑器资产（已压缩？）：停步", file=sys.stderr)
             raise SystemExit(2)
         comp = brotli.compress(raw, quality=11)
         # 一比一门：解压逐字节全等才落盘（压缩项门禁同口径）。
@@ -129,6 +136,8 @@ def selftest() -> int:
         (src / "moment-web-0123456789_bg.wasm").write_bytes(main)
         (src / "storage-worker/pkg/moment_storage_worker_bg.wasm") \
             .write_bytes(store)
+        asset = b"window.__mnEditorAssetGen='0123456789';" + b"x" * 8192
+        (src / "editor-asset.0123456789.js").write_bytes(asset)
         (src / "index.html").write_text(
             f"<html>{PLACEHOLDER}</html>", encoding="utf-8")
         (src / "_headers").write_text(
@@ -145,8 +154,10 @@ def selftest() -> int:
         assert brotli.decompress(
             (dst / "storage-worker/pkg/moment_storage_worker_bg.wasm")
             .read_bytes()) == store
+        assert brotli.decompress(
+            (dst / "editor-asset.0123456789.js").read_bytes()) == asset
         h = (dst / "_headers").read_text(encoding="utf-8")
-        assert h.count("Content-Encoding: br") == 2, h
+        assert h.count("Content-Encoding: br") == 3, h
         store_block = h.split("/storage-worker/")[1]
         assert "immutable" not in store_block, h
         assert "__APP_CONFIG__" in (dst / "index.html").read_text(

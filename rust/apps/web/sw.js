@@ -23,6 +23,7 @@ const CORE = [
 // 才下载且 localStorage 缓存；图标仅安装/收藏面消费），
 // gz 合计约 0.28MB 随 install 争抢首启带宽，一并延后。
 const BIG = [
+  './editor-asset.__GEN__.js',
   './moment-web_bg.wasm',
   './storage-worker/pkg/moment_storage_worker_bg.wasm',
   './icon-192.png',
@@ -114,6 +115,7 @@ self.addEventListener('fetch', (e) => {
   // RTT（慢链路下 wasm 877KB wire 甚至整包重下）才开
   // 得了库。换版由新 SW 预缓存新代三件后整代切换。
   const cacheFirst = /\/moment-web[^/]*[.-][a-f0-9]{10}[^/]*\.(js|wasm)$/.test(url.pathname)
+    || /\/editor-asset\.[a-f0-9]{10}\.js$/.test(url.pathname)
     || url.pathname.includes('/snippets/')
     || url.pathname.includes('/storage-worker/');
   if (cacheFirst) {

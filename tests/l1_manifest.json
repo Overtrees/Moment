@@ -119,6 +119,7 @@
    "probe_web_search_restore",
    "probe_web_boot_budget",
    "probe_boot_ephemeral_budget",
+   "probe_editor_asset_split",
    "probe_web_audit_mid3",
    "probe_web_e2e_sw_layout",
    "probe_mix_matrix",
@@ -1537,6 +1538,16 @@
   {
    "name": "probe_boot_ephemeral_budget",
    "file": "tests/probe_boot_ephemeral_budget.mjs",
+   "level": "L1",
+   "tier": "nightly",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_editor_asset_split",
+   "file": "tests/probe_editor_asset_split.mjs",
    "level": "L1",
    "tier": "nightly",
    "live": true,
