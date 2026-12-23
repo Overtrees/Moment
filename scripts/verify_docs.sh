@@ -123,6 +123,8 @@ EXEMPT_FILE_TOKEN = {
     # PUSH.md 跳转页 2026-12-20 线 BE 删除：DOCS 处置账
     # 两处为删除时点历史记录、正文不回改。
     ("docs/DOCS.md", "PUSH.md"),
+    # 处置账 2026-12-23 自 DOCS 迁入 docs-governance，PUSH.md 为删除记录。
+    ("docs/archive/docs-governance.md", "PUSH.md"),
     ("docs/archive/docs-governance/audit_docs_coverage_20261202.md",
      "PUSH.md"),
     ("docs/archive/docs-governance/docs-restructure-plan-20261216.md",

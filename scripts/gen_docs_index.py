@@ -131,63 +131,27 @@ def collect(root):
 
 
 def build_section(root):
-    """生成 §三整段文本（以单个 \\n 结尾，不含其后空行）。
+    """生成 §三整段文本（计数 + 两 INDEX 链接，2026-12-23 瘦身）。
 
+    逐件名录认 docs/reports/INDEX.md 与 docs/archive/INDEX.md，
+    本节不重复罗列；D3 仍逐字对账计数与链接形态。
     返回 (section_text, n_reports, n_archive)。
     """
     reports, archive = collect(root)
-    named = set()
-    for keys, _, _ in GROUPS:
-        named |= keys
-    buckets = []
-    used = set()
-    for keys, title, intro in GROUPS:
-        files = [p for p in reports if prefix_of(p.name) in keys]
-        used |= {p.name for p in files}
-        buckets.append((title, intro, files))
-    others = [p for p in reports if p.name not in used]
-    # 其他组组注：前缀实况机械生成（份数降序、同数按前缀升序）
-    from collections import Counter
-    cnt = Counter(prefix_of(p.name) for p in others)
-    facts = "、".join(
-        f"{k} {v}" for k, v in
-        sorted(cnt.items(), key=lambda kv: (-kv[1], kv[0])))
-    other_intro = (f"未入上列命名线的单件与小组（本组前缀实况："
-                   f"{facts}），各自主题见文件名与标题。")
-    buckets.append((OTHER_TITLE, other_intro, others))
-
     out = []
     out.append(f"## 三、历史归档：docs/reports/（{len(reports)} 份）"
                f"与 docs/archive/（{len(archive)} 份）")
     out.append("")
     out.append("> **本节由脚本生成，勿手改。** 生成命令："
                "`python3 scripts/gen_docs_index.py`（生成纪律见 "
-               "`docs/DOC-STANDARD.md` 第七章 7.7）。新报告只需把文件落入 "
-               "`docs/reports/` 对应版本文档再跑一次生成即入册；"
-               "`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。")
+               "`docs/DOC-STANDARD.md` 第七章 7.7）；"
+               "`scripts/verify_docs.sh` 的 D3 对本节计数与链接形态逐字对账。")
     out.append("")
-    out.append("组内用途取各报告标题行原文；被取代者标「→取代」，"
-               "历史证据标「（历史证据）」（头注格式见 "
-               "`docs/DOC-STANDARD.md` 7.9）。")
-    for title, intro, files in buckets:
-        if not files:
-            continue
-        out.append("")
-        out.append(f"### {title.format(n=len(files))}")
-        out.append("")
-        out.append(intro)
-        out.append("")
-        for p in files:
-            out.append(f"- `{p.name}` — {h1_of(p)}"
-                       f"{conclusion_suffix(p)}")
-    if archive:
-        out.append("")
-        out.append(f"### {ARCHIVE_TITLE.format(n=len(archive))}")
-        out.append("")
-        out.append(ARCHIVE_INTRO)
-        out.append("")
-        for p in archive:
-            out.append(f"- `{p.name}` — {h1_of(p)}")
+    out.append(f"- 证据层 reports {len(reports)} 份（版本合并文档）："
+               "逐件名录见 [`docs/reports/INDEX.md`](./reports/INDEX.md)。")
+    out.append(f"- 归档层 archive {len(archive)} 份（主题合并文档）："
+               "逐件名录见 [`docs/archive/INDEX.md`](./archive/INDEX.md)。"
+               "现行口径以根规范为准，本层只作证据回溯。")
     return "\n".join(out) + "\n", len(reports), len(archive)
 
 

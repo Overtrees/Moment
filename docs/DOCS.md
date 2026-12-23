@@ -99,62 +99,11 @@ SQLite 接入演进与版本配对见 [`ARCHITECTURE.md`](../ARCHITECTURE.md) �
 
 ## 三、历史归档：docs/reports/（7 份）与 docs/archive/（26 份）
 
-> **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `docs/DOC-STANDARD.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 对应版本文档再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
+> **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `docs/DOC-STANDARD.md` 第七章 7.7）；`scripts/verify_docs.sh` 的 D3 对本节计数与链接形态逐字对账。
 
-组内用途取各报告标题行原文；被取代者标「→取代」，历史证据标「（历史证据）」（头注格式见 `docs/DOC-STANDARD.md` 7.9）。
+- 证据层 reports 7 份（版本合并文档）：逐件名录见 [`docs/reports/INDEX.md`](./reports/INDEX.md)。
+- 归档层 archive 26 份（主题合并文档）：逐件名录见 [`docs/archive/INDEX.md`](./archive/INDEX.md)。现行口径以根规范为准，本层只作证据回溯。
 
-### 版本合并文档（7 份）
+## 处置账
 
-每版本一份，含出包账节与线报告精简条目；新线收口即时追加进当前版本文档。
-
-- `INDEX.md` — docs/reports 版本合并索引
-- `v0.9.md` — v0.9 版本报告合并（0.9.x 迭代期（2026-11-21 – 2026-12-09））（历史证据）
-- `v1.0.md` — v1.0 版本报告合并（1.0.x（2026-12-09 – 12-11））（历史证据）
-- `v1.1.md` — v1.1 版本报告合并（1.1.x（2026-12-12 – 12-13））（历史证据）
-- `v1.2.md` — v1.2 版本报告合并（1.2.0（2026-12-14））（历史证据）
-- `v1.3.md` — v1.3 版本报告合并（1.3.x（2026-12-14 – 12-19））（历史证据）
-- `v1.4.md` — v1.4 版本报告合并（1.4.x，2026-12-19 – ）
-
-### docs/archive/ — 归档打包（26 份）
-
-每主题一份合并文档、每条一句话；总索引见 docs/archive/INDEX.md。现行口径以根规范为准，本层只作证据回溯。
-
-- `INDEX.md` — docs/archive 总索引
-- `audit-batches.md` — 归档主题：audit-batches（精简合并）
-- `audit-full-parts.md` — 归档主题：audit-full-parts（精简合并）
-- `bg.md` — 归档主题：bg（精简合并）
-- `bridge.md` — 归档主题：bridge（精简合并）
-- `ci-gates.md` — 归档主题：ci-gates（精简合并）
-- `deploy-web.md` — 归档主题：deploy-web（精简合并）
-- `diagnose.md` — 归档主题：diagnose（精简合并）
-- `docs-governance.md` — 归档主题：docs-governance（精简合并）
-- `editor-tap.md` — 归档主题：editor-tap（精简合并）
-- `gallery.md` — 归档主题：gallery（精简合并）
-- `gesture-avatar.md` — 归档主题：gesture-avatar（精简合并）
-- `godfile-split.md` — 归档主题：godfile-split（精简合并）
-- `hashtag.md` — 归档主题：hashtag（精简合并）
-- `landing.md` — 归档主题：landing（精简合并）
-- `release-0.9.md` — 0.9.x 旧版本流水（归档合并）
-- `repay.md` — 归档主题：repay（精简合并）
-- `retrospect.md` — 归档主题：retrospect（精简合并）
-- `seed.md` — 归档主题：seed（精简合并）
-- `selftest.md` — 归档主题：selftest（精简合并）
-- `slash.md` — 归档主题：slash（精简合并）
-- `splash.md` — 归档主题：splash（精简合并）
-- `statusbar.md` — 归档主题：statusbar（精简合并）
-- `title-capsule.md` — 归档主题：title-capsule（精简合并）
-- `undo.md` — 归档主题：undo（精简合并）
-- `weather.md` — 归档主题：weather（精简合并）
-
-## 处置账（精简版）
-
-- **2026-12-02**：现行层瘦身（原版两文档降级证据层）；六链打包入 archive；《教训沉淀》并入 `docs/LESSONS.md` 六章；本页新建。
-- **2026-12-06**：沉淀补齐与 README 修正；零引用过程件删 8 份；八链打包（74 份）；主干合并批（main 为双端真源）；开屏链打包。
-- **2026-12-16**：12 链打包 154 份、删 3 份、合并 1 组；现行层修复 13 份；lessons 46 条并入六章 51–96，红线 R53–R57 入册。
-- **2026-12-20**：六条红线入 `CONTEXT.md` 单一真源、其余纪律按作用分发（线 BB/BC）；reports 684 份按版本合并为 7 份、archive 约 318 份合并为 26 份（线 BD）；散文档 11 份并入真源（线 BF）；13 份现行规范去重、`PUSH.md` 删除（线 BE）；spike 代码退役（线 BH）；现行文档头部精简（线 BI）。
-
-- **2026-12-22**：门面分端——`README.md`/`README.en.md` 统一 iOS 主述，Web 专属面分离至 `docs/WEB.md` 入册；其余混合文档逐份评估后保持双端真源（CONTEXT/DEVELOPMENT/DESIGN/PLATFORM/CHANGELOG/REGISTRY_CHECKLIST 与用户向三份）或标单端专属（ARCHITECTURE/TESTING【Web 专属】），只补标注与指针、不拆双轨。
-
-逐份处置明细见 `docs/archive/docs-governance.md` 与 `docs/reports/v1.4.md`。
-- **2026-12-22**：现行文档全面整理——状态账瘦身归版本账、已裁定规则入册（Web 部署后自验、交付口径、选区定案）、旧口径与失效路径清零，判定口径与 §4.6 对齐。
-- **2026-12-23**：文档体系三档优化——场景路由与裁定日志、WORKFLOW/DEVELOPMENT 按域拆分与产品规格册、漂移与一致性门 D9/D10。
+处置账已迁 [`docs/archive/docs-governance.md`](./archive/docs-governance.md)，本页只留指针。
