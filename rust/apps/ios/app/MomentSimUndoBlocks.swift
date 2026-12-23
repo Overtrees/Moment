@@ -610,6 +610,25 @@ final class SelectAllDocRunner {
         }
     }
 
+    /// 历史判别账（undo-restores-verbatim 真红
+    /// 定因）：深度 + 栈顶/基线载荷中焦点首段
+    /// 文本——区分栈空、栈顶为删除后态、恢复
+    /// 后被回同步三候选。
+    func histDetail(_ tag: String) -> String {
+        let top = ed.history.undoStack.last.map {
+            EditorModel.payloadTextUnits(
+                $0.payload)["sa-x-p1"] ?? "∅"
+        } ?? "none"
+        let base = ed.history.baseline.map {
+            EditorModel.payloadTextUnits(
+                $0)["sa-x-p1"] ?? "∅"
+        } ?? "none"
+        return "hist[\(tag)] depth="
+            + "\(ed.history.undoDepth) redo="
+            + "\(ed.history.redoDepth) topP1="
+            + "\(top) baseP1=\(base)"
+    }
+
     func stepDeleteUndo(_ initial: String) {
         guard let tv = focusTV("sa-x-p1") else {
             check("p1-tv-delete", false)
@@ -622,7 +641,9 @@ final class SelectAllDocRunner {
             tv.selectAll(nil)
             DispatchQueue.main.asyncAfter(
                 deadline: .now() + 0.5) {
+                self.log(self.histDetail("pre-delete"))
                 tv.deleteBackward()
+                self.log(self.histDetail("post-delete"))
                 DispatchQueue.main.asyncAfter(
                     deadline: .now() + 0.8) {
                     let sig = self.signature(
@@ -647,7 +668,9 @@ final class SelectAllDocRunner {
                         + "img=\(imgAlive) sig="
                         + sig.replacingOccurrences(
                             of: "\n", with: "⏎"))
+                    self.log(self.histDetail("pre-undo"))
                     self.ed.undo()
+                    self.log(self.histDetail("post-undo"))
                     DispatchQueue.main.asyncAfter(
                         deadline: .now() + 0.8) {
                         let sigU = self.signature(
@@ -655,11 +678,13 @@ final class SelectAllDocRunner {
                         self.check(
                             "undo-restores-verbatim",
                             sigU == initial,
-                            sigU == initial ? ""
+                            (sigU == initial ? ""
                             : "sig=" + sigU
                                 .replacingOccurrences(
                                     of: "\n",
                                     with: "⏎"))
+                            + " "
+                            + self.histDetail("undo-check"))
                         self.ed.redo()
                         DispatchQueue.main.asyncAfter(
                             deadline: .now() + 0.8) {
