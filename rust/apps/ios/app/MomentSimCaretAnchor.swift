@@ -193,8 +193,81 @@ extension AuditMdRunner {
                 + "fs=\(Int(m1Fs.rounded()))->"
                 + "\(Int(m2Fs.rounded()))")
             FontHub.shared.setTextSizeOverride(nil)
-            self.snap("ca", "caret-anchor")
-            self.ceDump()
+        }
+        step(0.6) {
+            // 卡块下空段组字（222 行为锁，221
+            // 真机照片+日志 tvH=14 sel=62）：图
+            // 片卡断游程、卡下空段独占游程，模
+            // 型空而存储含长 marked 时帧高不得
+            // 钳 14，caret 恒行末位高带内。
+            let card = BlockState(node: [
+                "id": "ca-card", "type": "image",
+                "children": [["text": ""]]])
+            self.ed.blocks = [card,
+                self.para("ca-empty", "")]
+            self.ed.editingBlockId = "ca-empty"
+            self.ed.focusBlockId = "ca-empty"
+            self.ed.pendingCaretOffset = 0
+        }
+        stepWait(10, {
+            self.ed.tvForBlock("ca-empty")?.window
+                != nil
+        }) { ok in
+            guard ok,
+                  let tv = self.ed
+                    .tvForBlock("ca-empty") else {
+                self.log("caret-anchor compose-empty "
+                    + "FAIL reason=no-tv")
+                self.snap("ca", "caret-anchor")
+                self.ceDump()
+                return
+            }
+            tv.becomeFirstResponder()
+            // 超一行宽（21:07 补充形态：候选行
+            // 卡在一行、实际已超行不折）：marked
+            // 须折第二行、段高随行数增长。
+            let marked = "po gong din di di heng di "
+                + "min ding din ni h mei ding ni "
+                + "po gong din di di heng di min"
+            tv.setMarkedText(
+                marked,
+                selectedRange: NSRange(
+                    location: marked.count,
+                    length: 0))
+            // 组字 flush 下一 runloop 落帧高，
+            // 落定后量测（条件等待不睡后断言）。
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 0.5) {
+                let fs = (tv.typingAttributes[.font]
+                    as? UIFont)?.pointSize ?? 16
+                let cr = tv.position(
+                    from: tv.beginningOfDocument,
+                    offset: tv.selectedRange.location)
+                    .map { tv.caretRect(for: $0) }
+                    ?? .zero
+                let fits = { (c: CGRect) in
+                    c.height >= fs
+                        && c.height <= fs * 1.625 + 1
+                        && c.minX > tv.bounds.width / 4
+                        && c.minY >= fs
+                        && tv.bounds.height >= fs * 3
+                }
+                // 负对照：退化矩形（x=0/h=1，221
+                // 真机形态）同谓词必拒。
+                let degen = CGRect(
+                    x: 0, y: -1, width: 2, height: 1)
+                let pass = fits(cr) && !fits(degen)
+                self.log("caret-anchor compose-empty "
+                    + "\(pass ? "PASS" : "FAIL") "
+                    + "tvH=\(Int(tv.bounds.height.rounded())) "
+                    + "caretX=\(Int(cr.minX.rounded())) "
+                    + "caretH=\(Int(cr.height.rounded())) "
+                    + "fs=\(Int(fs.rounded())) "
+                    + "neg=\(fits(degen) ? 0 : 1)")
+                tv.unmarkText()
+                self.snap("ca", "caret-anchor")
+                self.ceDump()
+            }
         }
     }
 

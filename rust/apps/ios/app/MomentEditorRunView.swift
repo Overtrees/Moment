@@ -131,8 +131,20 @@ struct RunTextView: UIViewRepresentable {
         // UITextView 按字体行高的约 37.7pt
         // （RunStyle.emptyParagraphLineHeight
         // 单点，首字落入即恢复正常量测）。
-        if memberBlocks.allSatisfy({
+        // 钳制真值认存储非模型（222，221 真机
+        // 卡块下空段组字光标退化行首小蓝点）：
+        // 组字期模型文本冻结恒空、存储已含长
+        // marked，只认模型空使帧高恒钳 14pt、
+        // 容器矮于行高，系统 caretRect 退化
+        // x=0/h=1 级矩形（日志 tvH=14 sel=62
+        // marked=1）。存储非空或成员持焦/编辑
+        // 中（与 reload clampE 同口径）恒正常
+        // 量测，钳制只归真空非焦呈现。
+        if tv.textStorage.length == 0,
+           memberBlocks.allSatisfy({
             $0.type == "paragraph" && $0.text.isEmpty
+                && editor?.focusBlockId != $0.id
+                && editor?.editingBlockId != $0.id
         }) {
             let h = RunStyle.emptyParagraphLineHeight
                 + tv.textContainerInset.top

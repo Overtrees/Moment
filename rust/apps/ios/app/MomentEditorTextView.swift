@@ -264,7 +264,11 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
             for: selectedTextRange?.start ?? mr.end)
         let fs = (typingAttributes[.font] as? UIFont)?
             .pointSize ?? 16
+        // 退化矩形同入判别（222）：容器矮于行
+        // 高时系统矩形 h=1/x=0 级退化，旧门只
+        // 认 lag 与高逾上限，退化面零日志账。
         guard lag != 0 || cr.height > fs * 1.75 + 1
+            || cr.height < fs
         else { return }
         DiagLog.shared.logOnce(
             "caret-compose-geo-\(lag)-\(Int(cr.height))",
