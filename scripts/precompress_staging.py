@@ -12,11 +12,15 @@ gzip 变体。SW Cache API 存解码后字节、命中
 compileStreaming 正常（Chromium 实测；生产现行
 边缘即时 br 本就同形态经 SW 缓存、真机二启在案）。
 
-形态：dist/归档保持原始 wasm（探针、verify §8、
+形态：dist/归档保持原始字节（探针、verify §8、
 指纹与戳口径零改动），仅部署 staging 副本把双
-*_bg.wasm 换 br11 字节并在 _headers 声明
-Content-Encoding: br。天气双 key 注入同 staging
-一步完成（值只从仓外文件读、不打印不入仓）。
+*_bg.wasm、编辑器资产、index.html、胶水 JS 与
+snippets 换 br11 字节并在 _headers 声明
+Content-Encoding: br（fix_web_index_slim 扩围：
+index/胶水/snippets 此前走边缘即时压缩、质量差
+同 wasm 面）。天气双 key 注入同 staging 一步完成
+（值只从仓外文件读、不打印不入仓），注入先于
+index 预压缩。sw.js 不预压缩（更新字节比对面）。
 
 Usage:
   precompress_staging.py <dist> <staging> [--weather-keys FILE]
@@ -52,56 +56,6 @@ def precompress(src: Path, dst: Path, weather_keys: Path | None) -> list[str]:
     headers_path = dst / "_headers"
     headers = headers_path.read_text(encoding="utf-8") \
         if headers_path.exists() else ""
-    wasms = sorted(dst.rglob("*_bg.wasm"))
-    if not wasms:
-        print("staging 内无 *_bg.wasm：停步", file=sys.stderr)
-        raise SystemExit(2)
-    # 编辑器资产（B 件分片）同走 br11：指纹 JS 资产
-    # 边缘即时 br 质量差同 wasm 面，预压缩省 wire。
-    assets = sorted(dst.glob("editor-asset.*.js"))
-    for wasm in wasms + assets:
-        raw = wasm.read_bytes()
-        is_wasm = wasm.name.endswith("_bg.wasm")
-        if is_wasm and raw[:4] != b"\x00asm":
-            print(f"{wasm} 非原始 wasm（已压缩？）：停步", file=sys.stderr)
-            raise SystemExit(2)
-        if not is_wasm and not raw.startswith(b"window.__mnEditorAssetGen="):
-            print(f"{wasm} 非原始编辑器资产（已压缩？）：停步", file=sys.stderr)
-            raise SystemExit(2)
-        comp = brotli.compress(raw, quality=11)
-        # 一比一门：解压逐字节全等才落盘（压缩项门禁同口径）。
-        if hashlib.sha256(brotli.decompress(comp)).digest() != \
-                hashlib.sha256(raw).digest():
-            print(f"{wasm} br11 解压与原始不全等：停步", file=sys.stderr)
-            raise SystemExit(2)
-        wasm.write_bytes(comp)
-        rel = "/" + wasm.relative_to(dst).as_posix()
-        report.append(f"{rel} raw={len(raw)} br11={len(comp)}")
-        # _headers：已有该路径规则块则块内补行，否则新块。
-        # 存储 wasm 名无指纹，只声明编码不加 immutable
-        # （同名换版时 HTTP 长缓存会毒化旧字节）。
-        lines = headers.splitlines()
-        out, in_block, done = [], False, False
-        for ln in lines:
-            if ln.strip() == rel:
-                in_block = True
-                out.append(ln)
-                continue
-            if in_block and ln and not ln[0].isspace():
-                if not done:
-                    out.append("  Content-Encoding: br")
-                    done = True
-                in_block = False
-            if in_block and "Content-Encoding" in ln:
-                done = True
-            out.append(ln)
-        if in_block and not done:
-            out.append("  Content-Encoding: br")
-            done = True
-        headers = "\n".join(out) + ("\n" if out else "")
-        if not done:
-            headers += f"{rel}\n  Content-Encoding: br\n"
-    headers_path.write_text(headers, encoding="utf-8")
     if weather_keys is not None:
         keys = json.loads(weather_keys.read_text(encoding="utf-8"))
         idx = dst / "index.html"
@@ -123,6 +77,78 @@ def precompress(src: Path, dst: Path, weather_keys: Path | None) -> list[str]:
             "<script>window.__APP_CONFIG__={" + body + "};</script>", 1)
         idx.write_text(html, encoding="utf-8")
         report.append("weather config injected (values not printed)")
+    wasms = sorted(dst.rglob("*_bg.wasm"))
+    if not wasms:
+        print("staging 内无 *_bg.wasm：停步", file=sys.stderr)
+        raise SystemExit(2)
+    # 编辑器资产（B 件分片）同走 br11：指纹 JS 资产
+    # 边缘即时 br 质量差同 wasm 面，预压缩省 wire。
+    assets = sorted(dst.glob("editor-asset.*.js"))
+    # index/胶水/snippets 同走 br11（fix_web_index_slim）。
+    shell = [dst / "index.html"] + sorted(dst.glob("moment-web.*.js")) \
+        + sorted(dst.rglob("snippets/**/*.js"))
+    for wasm in wasms + assets + shell:
+        raw = wasm.read_bytes()
+        is_wasm = wasm.name.endswith("_bg.wasm")
+        if is_wasm and raw[:4] != b"\x00asm":
+            print(f"{wasm} 非原始 wasm（已压缩？）：停步", file=sys.stderr)
+            raise SystemExit(2)
+        if wasm.name.startswith("editor-asset.") and \
+                not raw.startswith(b"window.__mnEditorAssetGen="):
+            print(f"{wasm} 非原始编辑器资产（已压缩？）：停步", file=sys.stderr)
+            raise SystemExit(2)
+        if wasm.name == "index.html" and \
+                not raw.startswith(b"<!DOCTYPE html>"):
+            print(f"{wasm} 非原始 index（已压缩？）：停步", file=sys.stderr)
+            raise SystemExit(2)
+        if wasm.suffix == ".js" and not wasm.name.startswith("editor-asset."):
+            try:
+                raw.decode("utf-8")
+            except UnicodeDecodeError:
+                print(f"{wasm} 非原始 JS（已压缩？）：停步", file=sys.stderr)
+                raise SystemExit(2)
+        comp = brotli.compress(raw, quality=11)
+        # 一比一门：解压逐字节全等才落盘（压缩项门禁同口径）。
+        if hashlib.sha256(brotli.decompress(comp)).digest() != \
+                hashlib.sha256(raw).digest():
+            print(f"{wasm} br11 解压与原始不全等：停步", file=sys.stderr)
+            raise SystemExit(2)
+        wasm.write_bytes(comp)
+        rel = "/" + wasm.relative_to(dst).as_posix()
+        # _headers 规则键：snippets 用通配块、index 双键
+        # （/ 与 /index.html 同字节面，缺一根路径不协商）。
+        rule_keys = [rel]
+        if rel.startswith("/snippets/"):
+            rule_keys = ["/snippets/*"]
+        elif rel == "/index.html":
+            rule_keys = ["/", "/index.html"]
+        report.append(f"{rel} raw={len(raw)} br11={len(comp)}")
+        # _headers：已有该路径规则块则块内补行，否则新块。
+        # 存储 wasm 名无指纹，只声明编码不加 immutable
+        # （同名换版时 HTTP 长缓存会毒化旧字节）。
+        for rule_key in rule_keys:
+            lines = headers.splitlines()
+            out, in_block, done = [], False, False
+            for ln in lines:
+                if ln.strip() == rule_key:
+                    in_block = True
+                    out.append(ln)
+                    continue
+                if in_block and ln and not ln[0].isspace():
+                    if not done:
+                        out.append("  Content-Encoding: br")
+                        done = True
+                    in_block = False
+                if in_block and "Content-Encoding" in ln:
+                    done = True
+                out.append(ln)
+            if in_block and not done:
+                out.append("  Content-Encoding: br")
+                done = True
+            headers = "\n".join(out) + ("\n" if out else "")
+            if not done:
+                headers += f"{rule_key}\n  Content-Encoding: br\n"
+    headers_path.write_text(headers, encoding="utf-8")
     return report
 
 
@@ -139,7 +165,13 @@ def selftest() -> int:
         asset = b"window.__mnEditorAssetGen='0123456789';" + b"x" * 8192
         (src / "editor-asset.0123456789.js").write_bytes(asset)
         (src / "index.html").write_text(
-            f"<html>{PLACEHOLDER}</html>", encoding="utf-8")
+            f"<!DOCTYPE html><html>{PLACEHOLDER}</html>",
+            encoding="utf-8")
+        glue = b"import init from './x.js';\n" + b"y" * 4096
+        (src / "moment-web.0123456789.js").write_bytes(glue)
+        (src / "snippets/pkg").mkdir(parents=True)
+        snippet = b"export const a = 1;\n" + b"z" * 2048
+        (src / "snippets/pkg/inline0.js").write_bytes(snippet)
         (src / "_headers").write_text(
             "/moment-web-0123456789_bg.wasm\n"
             "  Cache-Control: public, max-age=31536000, immutable\n",
@@ -157,11 +189,19 @@ def selftest() -> int:
         assert brotli.decompress(
             (dst / "editor-asset.0123456789.js").read_bytes()) == asset
         h = (dst / "_headers").read_text(encoding="utf-8")
-        assert h.count("Content-Encoding: br") == 3, h
+        assert h.count("Content-Encoding: br") == 7, h
         store_block = h.split("/storage-worker/")[1]
         assert "immutable" not in store_block, h
-        assert "__APP_CONFIG__" in (dst / "index.html").read_text(
-            encoding="utf-8")
+        # index/胶水/snippets 预压缩扩围：解压全等（index
+        # 含注入 config）+ 双键/通配头声明。
+        assert b"__APP_CONFIG__" in brotli.decompress(
+            (dst / "index.html").read_bytes())
+        assert brotli.decompress(
+            (dst / "moment-web.0123456789.js").read_bytes()) == glue
+        assert brotli.decompress(
+            (dst / "snippets/pkg/inline0.js").read_bytes()) == snippet
+        assert "\n/\n  Content-Encoding: br" in "\n" + h
+        assert "/snippets/*" in h
         # 负对照：已压缩字节再入必须停步（防双压）
         try:
             precompress(dst, Path(td) / "again", None)

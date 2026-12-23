@@ -44,7 +44,7 @@ tree 出包（见 2.1 / 2.2）→
 
 > 教训指针：LESSONS 六·6.4 第 16 条、六·6.5 第 31 条
 
-构建（`bash rust/apps/web/build.sh`，生产口径恒带 `MOMENT_SQLITE=1`）→ 静态门（`bash scripts/verify_rustweb.sh`）→ 归档（dist 原样落 `~/workspace/moment-releases/<戳>`，原始 wasm 字节）→ staging 副本（`scripts/precompress_staging.py <归档> <staging> --weather-keys <仓外 key 文件>`：双 wasm 换 br11 预压缩字节并在 `_headers` 声明 `Content-Encoding: br`、天气双 key 同步注入；仓库与归档保持无 key、未压缩干净版）→ 部署（`scripts/deploy_api.py <staging> canopies-moment`）→ 核对（`python3 scripts/verify_live.py --stamp <戳>`，判据见 5.3）→ 线上实读与部署后自验（5.3）→ 同批同步 `CONTEXT.md` 生产戳与 `CHANGELOG.md` 生产里程碑。分级执行口径见 `DEVELOPMENT.md` 三章（R25）；生产域浏览器探针经 `MOMENT_PROXY` / `MOMENT_CDP_URL` 外接或云浏览器等价路径，自服务探针在 live 模式显式 SKIP-LIVE。部署前置门见第七节「Web 部署门」；红项分诊走 8.13。
+构建（`bash rust/apps/web/build.sh`，生产口径恒带 `MOMENT_SQLITE=1`）→ 静态门（`bash scripts/verify_rustweb.sh`）→ 归档（dist 原样落 `~/workspace/moment-releases/<戳>`，原始 wasm 字节）→ staging 副本（`scripts/precompress_staging.py <归档> <staging> --weather-keys <仓外 key 文件>`：双 wasm 与 index/胶水/snippets 换 br11 预压缩字节并在 `_headers` 声明 `Content-Encoding: br`、天气双 key 同步注入；仓库与归档保持无 key、未压缩干净版）→ 部署（`scripts/deploy_api.py <staging> canopies-moment`）→ 核对（`python3 scripts/verify_live.py --stamp <戳>`，判据见 5.3）→ 线上实读与部署后自验（5.3）→ 同批同步 `CONTEXT.md` 生产戳与 `CHANGELOG.md` 生产里程碑。分级执行口径见 `DEVELOPMENT.md` 三章（R25）；生产域浏览器探针经 `MOMENT_PROXY` / `MOMENT_CDP_URL` 外接或云浏览器等价路径，自服务探针在 live 模式显式 SKIP-LIVE。部署前置门见第七节「Web 部署门」；红项分诊走 8.13。
 
 ### 8.3 定因 → 根治 → 断言 → 真机终判链
 

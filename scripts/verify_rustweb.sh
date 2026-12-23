@@ -1244,7 +1244,8 @@ grep -q 'splashOn' "$WEB/index.html" || bad "外壳看门狗须认开屏在场�
 grep -q 'reason=deadline' "$WEB/src/splash.rs" || bad "开屏动效门须有硬截止收敛"
 grep -q 'sleep_ms(6_000)' "$WEB/src/main.rs" || bad "开屏停滞门须 6s 有界"
 # SW 更新手动刷新互等锁：横幅出现即激活等待代（非仅点击路径）、activate 保留上一缓存代、修复启动 5s 有界+缓存击穿——任一缺失手动刷新可 >45s 无响应。
-grep -q '等待代立即激活' "$WEB/index.html" || bad "SW 更新横幅须立即激活等待代防手动刷新互等"
+# 行为令牌（fix_web_index_slim 后注释不入产物、锁行为不锁注释文本）。
+grep -q 'activateWaiting' "$WEB/index.html" && grep -q "SKIP_WAITING" "$WEB/index.html" || bad "SW 更新横幅须立即激活等待代防手动刷新互等"
 grep -q '保留上一缓存代' "$WEB/sw.js" || bad "SW activate 须保留上一缓存代供旧页资产"
 grep -q 'repair=' "$WEB/index.html" || bad "修复启动重载须带缓存击穿参数"
 for pair in "SPLASH_COLOR_LIGHT 浅" "SPLASH_COLOR_DARK 深"; do
@@ -7478,7 +7479,6 @@ for needle in ("function focusHost(el)", "host.focus({ preventScroll: true })",
                "function vvBand()", "function ensureCaretVisible(",
                "function requestCaretVisible(why)",
                "onGlobal(window.visualViewport, 'resize'",
-               "onGlobal(document, 'selectionchange', () => requestCaretVisible('selection'))",
                "'--mn-kb-h'"):
     if needle not in js["core.js"]:
         fail.append("core 缺 " + needle[:50])
@@ -7507,14 +7507,15 @@ if not (web.parent.parent.parent / "tests/probe_keyboard_caret_visibility.mjs").
 for needle in ("scroller.scrollBy({ top: delta, behavior: 'instant' })",
                "window.scrollBy({ top: delta, behavior: 'instant' })",
                "function accessoryReserve(kbRaw)",
-               "ensureCaretVisible('kb-settle', false)", "onViewportResize",
-               "reason=fixed-caret", "endSelPtrSession",
-               "caret drag session end reason="):
+               "ensureCaretVisible('kb-settle')", "onViewportResize",
+               "reason=fixed-caret"):
     if needle not in js["core.js"]:
         fail.append("core native 缺 " + needle[:50])
 for bad in ("geomManualScrollers", "scheduleGeomSettle", "caretIntentOf",
             "scheduleRevealRecheck", "editSessionEnded", "why=geom-settle",
-            "window.scrollBy(0, delta)"):
+            "window.scrollBy(0, delta)",
+            "requestCaretVisible('selection')", "selPtrDown",
+            "endSelPtrSession"):
     if bad in js["core.js"] or bad in js["md-session.js"]:
         fail.append("旧滚动仲裁残留 " + bad)
 if "scroll-padding-block" not in css or "--mn-kb-h" not in css:
@@ -7526,17 +7527,18 @@ for needle in ("B no reveal scroll after blur-dismiss",
                "C no prog scroll during manual scroll",
                "D no reveal scroll during leaving transition",
                "T transit geom grow does not steal scroll (native)",
-               "E kb rise still pushes caret after fix"):
+               "E kb rise still pushes caret after fix",
+               "G partial top clip during native push no prog scroll"):
     if needle not in jitter_src:
         fail.append("探针 jitter 缺 " + needle[:50])
 if not (web.parent.parent.parent / "tests/probe_selection_reveal_drag.mjs").exists():
     fail.append("探针 probe_selection_reveal_drag 未入册")
 seldrag_src = (web.parent.parent.parent / "tests/probe_selection_reveal_drag.mjs").read_text(encoding="utf-8")
 for needle in ("B no prog scroll during selection drag",
-               "C release recheck keeps focus end in band gap>=12",
+               "C release system reveal no prog scroll sel intact",
                "D empty-node caret no overshoot scroll",
-               "E typing follow still pushes caret in band",
-               "F paste ends stuck drag session caret follows gap>=12"):
+               "E typing system reveal no prog scroll",
+               "F paste system reveal no prog scroll"):
     if needle not in seldrag_src:
         fail.append("探针 seldrag 缺 " + needle[:50])
 probe_src = (web.parent.parent.parent / "tests/probe_keyboard_caret_visibility.mjs").read_text(encoding="utf-8")
@@ -8187,6 +8189,36 @@ if fail:
     print("§130 FAIL: " + "; ".join(fail)); sys.exit(1)
 print("✓ §130 链路测速诊断页：三组对照+判读阈值+SW 直通+不预缓存")
 PYEOF130
+[ $? -ne 0 ] && FAIL=1
+
+# --- 131) index 瘦身锁（fix_web_index_slim：外壳注释/
+# 缩进只留维护源、产物剥除，index 原始字节棘轮；
+# staging 预压缩扩围 index/胶水/snippets，sw 不压）---
+echo "§131 index 瘦身（fix_web_index_slim）"
+gate python3 - "$WEB" <<'PYEOF131'
+import pathlib, sys
+web = pathlib.Path(sys.argv[1]); fail = []
+index = (web / "index.html").read_text(encoding="utf-8")
+if "/*" in index:
+    fail.append("index 残留块注释（外壳瘦身回潮）")
+if any(l.strip().startswith("//") for l in index.splitlines()):
+    fail.append("index 残留行注释（外壳瘦身回潮）")
+# 原始字节棘轮：2026-12-23 瘦身实测 63,706 B，帽取
+# 实测+1,294；增量须同笔按实测重定并注归因（§8 同规）。
+if len(index.encode()) > 65000:
+    fail.append(f"index 原始字节 {len(index.encode())} 超瘦身棘轮 65000")
+gen = (web.parent.parent / "tools/gen-index/src/main.rs").read_text(encoding="utf-8")
+if "strip_shell" not in gen:
+    fail.append("gen-index 缺 strip_shell 瘦身发射")
+pre = (web.parent.parent.parent / "scripts/precompress_staging.py").read_text(encoding="utf-8")
+for needle in ('"index.html"', "moment-web.*.js", "snippets/**/*.js",
+               'rule_keys = ["/", "/index.html"]'):
+    if needle not in pre:
+        fail.append("precompress_staging 缺扩围面 " + needle)
+if fail:
+    print("§131 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §131 index 瘦身：产物零注释+字节棘轮+预压缩扩围 index/胶水/snippets")
+PYEOF131
 [ $? -ne 0 ] && FAIL=1
 
 echo "---"

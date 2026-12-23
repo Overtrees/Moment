@@ -91,6 +91,121 @@ fn build_root_fragment(c: &SplashConsts) -> String {
     )
 }
 
+/// 外壳段发射瘦身（fix_web_index_slim）：源常量保留完整
+/// 注释与缩进供维护，产物剥注释 + 行首缩进 + 空行——
+/// 注释约 15.5KB 原始字节随 index 每趟冷启传输与解析，
+/// 剥除后行为逐字等价（字符串/正则字面量内不剥，扫描
+/// 器认引号、转义、正则类与除法判别；块注释以单空格
+/// 替代防 token 粘连，行注释保留换行防 ASI 形态变化）。
+fn strip_shell(seg: &str, js: bool) -> String {
+    let b: Vec<char> = seg.chars().collect();
+    let mut out = String::with_capacity(seg.len());
+    let mut i = 0;
+    // 上一显著字符（正则 vs 除法判别）与上一词（return 等）。
+    let mut prev: Option<char> = None;
+    let mut prev_word = String::new();
+    while i < b.len() {
+        let c = b[i];
+        let next = b.get(i + 1).copied();
+        if c == '/' && next == Some('*') {
+            // 块注释（JS/CSS 同）：跳到 */，以单空格替代。
+            i += 2;
+            while i + 1 < b.len() && !(b[i] == '*' && b[i + 1] == '/') {
+                i += 1;
+            }
+            i = (i + 2).min(b.len());
+            out.push(' ');
+            continue;
+        }
+        if js && c == '/' && next == Some('/') {
+            while i < b.len() && b[i] != '\n' {
+                i += 1;
+            }
+            continue;
+        }
+        if c == '\'' || c == '"' || (js && c == '`') {
+            // 字符串/模板字面量逐字保留（含转义）。
+            out.push(c);
+            i += 1;
+            while i < b.len() {
+                let d = b[i];
+                out.push(d);
+                i += 1;
+                if d == '\\' && i < b.len() {
+                    out.push(b[i]);
+                    i += 1;
+                } else if d == c {
+                    break;
+                }
+            }
+            prev = Some(c);
+            prev_word.clear();
+            continue;
+        }
+        if js && c == '/' {
+            // 正则字面量判别：上一显著字符为运算符/开界符
+            // 或 return/typeof/case 等关键字时 / 起正则，
+            // 否则为除法。正则内认字符类与转义、逐字保留。
+            let regex_ctx = match prev {
+                None => true,
+                Some(p) => {
+                    "(,=:[!&|?{};+-*%<>^~".contains(p)
+                        || matches!(
+                            prev_word.as_str(),
+                            "return" | "typeof" | "case" | "in" | "of"
+                        )
+                }
+            };
+            if regex_ctx {
+                out.push(c);
+                i += 1;
+                let mut in_class = false;
+                while i < b.len() {
+                    let d = b[i];
+                    out.push(d);
+                    i += 1;
+                    if d == '\\' && i < b.len() {
+                        out.push(b[i]);
+                        i += 1;
+                    } else if d == '[' {
+                        in_class = true;
+                    } else if d == ']' {
+                        in_class = false;
+                    } else if d == '/' && !in_class {
+                        break;
+                    } else if d == '\n' {
+                        break;
+                    }
+                }
+                prev = Some('/');
+                prev_word.clear();
+                continue;
+            }
+        }
+        out.push(c);
+        i += 1;
+        if !c.is_whitespace() {
+            prev = Some(c);
+            if c.is_alphanumeric() || c == '_' || c == '$' {
+                prev_word.push(c);
+            } else {
+                prev_word.clear();
+            }
+        }
+    }
+    // 行首缩进与空行剥除（换行保留、ASI 形态不变）。
+    let mut slim = String::with_capacity(out.len());
+    for line in out.lines() {
+        let t = line.trim_start();
+        if t.is_empty() {
+            continue;
+        }
+        slim.push_str(t);
+        slim.push('\n');
+    }
+    slim
+}
+
 fn build_index(c: &SplashConsts, light: &SplashData, dark: &SplashData) -> String {
     let head_a = HEAD_A.replacen("<head>\n", &format!("<head>\n{}\n", BANNER), 1);
     let mut s = String::new();
@@ -104,9 +219,9 @@ fn build_index(c: &SplashConsts, light: &SplashData, dark: &SplashData) -> Strin
     s += HEAD_B;
     s += shell_css::BODY_RULE;
     s += "\n";
-    s += shell_css::SHELL_CSS;
+    s += &strip_shell(shell_css::SHELL_CSS, false);
     s += "\n";
-    s += shell_css::STATIC_SPLASH_CSS;
+    s += &strip_shell(shell_css::STATIC_SPLASH_CSS, false);
     s += JOINT_PRE_MIGRATION;
     // 静态开屏片段（背板首帧）：与应用开屏页同一件 SVG
     //（face::build_fragment 与 splash.rs SPLASH_SVG_HTML
@@ -120,22 +235,22 @@ fn build_index(c: &SplashConsts, light: &SplashData, dark: &SplashData) -> Strin
     // 节奏锚点（opt_web_splash_pacing）：片段后同步记
     // 背板首帧时刻，应用读此锚对齐呼吸相位/驻留门。
     s += "<script>";
-    s += shell_js::SPLASH_ANCHOR_JS;
+    s += &strip_shell(shell_js::SPLASH_ANCHOR_JS, true);
     s += "</script>";
     s += "<script>";
-    s += shell_js::MIGRATION_JS;
+    s += &strip_shell(shell_js::MIGRATION_JS, true);
     s += "</script>";
     s += JOINT_PRE_SWUPD;
     s += "<script>";
-    s += shell_js::SWUPD_JS;
+    s += &strip_shell(shell_js::SWUPD_JS, true);
     s += "</script>";
     s += JOINT_PRE_RESCUE;
     s += "<script>";
-    s += shell_js::RESCUE_JS;
+    s += &strip_shell(shell_js::RESCUE_JS, true);
     s += "</script>";
     s += JOINT_PRE_SLOT;
     s += "<script>";
-    s += shell_js::SLOT_JS;
+    s += &strip_shell(shell_js::SLOT_JS, true);
     s += "</script>";
     s += TAIL;
     s
@@ -270,6 +385,18 @@ fn main() {
             }
             if index.contains("mn-splash-breath-") {
                 println!("✗ 静态片段/CSS 回潮组上呼吸类 mn-splash-breath-*（呼吸承载已迁 svg 元素本体、组上动画在 WebKit 主线程吞帧）");
+                ok = false;
+            }
+            // 瘦身负对照（fix_web_index_slim）：产物外壳段
+            // 不得残留块注释/行首行注释（源注释只留维护面、
+            // 不随冷启传输）；字符串内 // 不在此判（行首
+            // 形态才算注释残留）。
+            if index.contains("/*") {
+                println!("✗ index 残留块注释（外壳段瘦身未生效）");
+                ok = false;
+            }
+            if index.lines().any(|l| l.trim_start().starts_with("//")) {
+                println!("✗ index 残留行注释（外壳段瘦身未生效）");
                 ok = false;
             }
             if ok {
