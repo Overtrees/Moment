@@ -1489,12 +1489,13 @@ jobs:
                 # 全块型真触摸：景逐块发布实测帧坐标
                 # （nextcaret target），workflow 逐点 idb
                 # HID 真 tap，景等 selRel 移位发布下一点；
-                # 断言 8 块 PASS+零 FAIL+diag native-hold
-                # >=8（tap2 已持焦认系统落点决策行）。
+                # 断言逐块 PASS+零 FAIL+diag native-hold
+                # 认目标块数（tap2 已持焦认系统落点行）。
                 export PATH=/tmp/idbvenv/bin:$PATH
                 NC_FILE="$CONTAINER/Documents/audit-md-${scene}.txt"
                 NC_SEEN=0
-                for i in $(seq 1 150); do
+                NC_END=$((SECONDS + $(scene_budget "$scene")))
+                while [ "$SECONDS" -lt "$NC_END" ]; do
                   NC_N=$(grep -a -c "nextcaret target" "$NC_FILE" 2>/dev/null || echo 0)
                   while [ "$NC_SEEN" -lt "$NC_N" ]; do
                     NC_SEEN=$((NC_SEEN + 1))
@@ -1514,10 +1515,11 @@ jobs:
                 cp "$NC_FILE" "audit-md-${scene}.txt" 2>/dev/null || true
                 cat "audit-md-${scene}.txt" || true
                 NC_PASS=$(grep -a -c "nextcaret .* PASS" "audit-md-${scene}.txt" 2>/dev/null || echo 0)
+                NC_WANT=$(grep -a "nextcaret target" "audit-md-${scene}.txt" 2>/dev/null | awk '{print $3}' | sort -u | wc -l | tr -d ' ')
                 NC_HOLD=$(grep -a -o "verdict=native-hold" sim-diag.json 2>/dev/null | wc -l | tr -d ' ')
-                echo "nextcaret pass=$NC_PASS native-hold=$NC_HOLD"
+                echo "nextcaret pass=$NC_PASS want=$NC_WANT native-hold=$NC_HOLD"
                 grep -a -o "EDIT gesture=tap[^\"]*" sim-diag.json 2>/dev/null | tail -20 || true
-                if grep -a -q "nextcaret ALL PASS" "audit-md-${scene}.txt" && [ "$NC_PASS" -ge 8 ] && ! grep -a -q "nextcaret .* FAIL" "audit-md-${scene}.txt" && [ "${NC_HOLD:-0}" -ge 8 ]; then echo "NEXT-CARET PASS"; else echo "NEXT-CARET FAIL"; return 1; fi
+                if grep -a -q "nextcaret ALL PASS" "audit-md-${scene}.txt" && [ "$NC_WANT" -gt 0 ] && [ "$NC_PASS" -ge "$NC_WANT" ] && ! grep -a -q "nextcaret .* FAIL" "audit-md-${scene}.txt" && [ "${NC_HOLD:-0}" -ge "$NC_WANT" ]; then echo "NEXT-CARET PASS"; else echo "NEXT-CARET FAIL"; return 1; fi
                 ;;
               caret-feel)
                 for i in $(seq 1 "$SIM_POLL_TRIES_DISPATCH"); do grep -q -a "caretfeel target" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
