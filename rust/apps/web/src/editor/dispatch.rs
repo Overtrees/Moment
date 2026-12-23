@@ -1357,6 +1357,14 @@ pub(super) fn handle_bridge_msg(
                 }
             }
         }
+        "fileDropReject" => {
+            // 外部文件拖入非图片拦截（桥 canvas 文件拖入
+            // 路由）：与媒体选择路同提示 attach.image_only，
+            // 不静默吞文件。
+            let count = v.get("count").and_then(|x| x.as_u64()).unwrap_or(0);
+            crate::failtoast::notice_warn(&crate::i18n::t("attach.image_only"), None);
+            diag::log("EDIT", &format!("file drop reject count={count} src=editor-dispatch"));
+        }
         "pasteImage" => {
             let name = v
                 .get("name")

@@ -132,7 +132,8 @@
    "probe_slash_head_mix",
    "probe_web_inline_click",
    "probe_import_home_settle",
-   "probe_wide_axis"
+   "probe_wide_axis",
+   "probe_file_drop"
   ],
   "baseline": [
    "probe_char_slash_items"
@@ -1711,6 +1712,16 @@
    "level": "L2",
    "tier": "nightly",
    "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_file_drop",
+   "file": "tests/probe_file_drop.mjs",
+   "level": "L2",
+   "tier": "nightly",
+   "live": false,
    "ios_slice": null,
    "contract": "probe",
    "lock_contract": "behavior"

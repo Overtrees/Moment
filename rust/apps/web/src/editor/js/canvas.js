@@ -1099,10 +1099,9 @@
 
   // 图片粘贴发送单点：逐项读 b64 发 pasteImage op
   // （锚块 id 由调用方定——普通粘贴为目标块、跨段
-  // 选区粘贴为删后接合块）。
-  function pasteImageItems(items, bid) {
-    items.forEach((it) => {
-      const f = it.getAsFile();
+  // 选区粘贴为删后接合块；外部文件拖入同路，见下）。
+  function pasteImageFiles(files, bid) {
+    files.forEach((f) => {
       if (!f) return;
       const reader = new FileReader();
       reader.onload = () => {
@@ -1111,6 +1110,55 @@
       };
       reader.readAsDataURL(f);
     });
+  }
+  function pasteImageItems(items, bid) {
+    pasteImageFiles(items.map((it) => it.getAsFile()), bid);
+  }
+
+  // 外部文件拖入路由（用户 2026-12-23 裁定）：桌面把文件
+  // 拖进页面此前无人拦截，浏览器默认导航打开文件、离开
+  // 笔记丢编辑态。document 级单装（__mnFileDropBound 防
+  // 编辑器多次挂载叠监听），只认 dataTransfer 带 Files
+  // 的外部拖入——内部文本/块拖拽不带 Files、原样放行。
+  // dragover 必须 preventDefault 才允许 drop 且不导航；
+  // drop 图片走 pasteImage 既有导入路（锚 = 落点块，无
+  // 落点块认最近聚焦块、再无认末个可编辑块），非图片
+  // 发 fileDropReject 走 attach.image_only 提示不静默。
+  // 路由闭包每代桥刷新（__mnFileDropRoute），编辑器已
+  // 卸载（root 不在文档）时只拦截不导入。
+  window.__mnFileDropRoute = (e) => {
+    const dt = e.dataTransfer;
+    if (!dt || !dt.types || Array.from(dt.types).indexOf('Files') < 0) return false;
+    e.preventDefault();
+    if (e.type === 'dragover') { dt.dropEffect = 'copy'; return true; }
+    if (!root.isConnected) return true;
+    const files = dt.files ? Array.from(dt.files) : [];
+    const imgs = files.filter((f) => f.type && f.type.indexOf('image/') === 0);
+    const rest = files.length - imgs.length;
+    if (imgs.length) {
+      // 锚块解析：落点块（预览面 md-hit 认 data-bids 首
+      // 员）> 光标块 > 最近聚焦块 > 文末块，恒有锚不丢图。
+      const t = e.target && e.target.closest ? e.target : null;
+      const hit = t && t.closest('.md-hit[data-bids]');
+      const hitBid = hit ? (hit.dataset.bids || '').split(',')[0] : null;
+      const el = editableOf(e)
+        || (lastFocusBid && root.querySelector('[data-bid="' + lastFocusBid + '"]'))
+        || editableBlocks().slice(-1)[0]
+        || root.querySelectorAll('[data-bid]').item(root.querySelectorAll('[data-bid]').length - 1);
+      const bid = hitBid || (el && el.dataset.bid);
+      if (bid) pasteImageFiles(imgs, bid);
+      mnNote('file drop images=' + imgs.length + ' bid=' + (bid || 'none') + ' src=editor-canvas');
+    }
+    if (rest > 0) {
+      dioxus.send(JSON.stringify({ op: 'fileDropReject', count: rest }));
+      mnNote('file drop reject count=' + rest + ' src=editor-canvas');
+    }
+    return true;
+  };
+  if (!window.__mnFileDropBound) {
+    window.__mnFileDropBound = true;
+    document.addEventListener('dragover', (e) => { if (window.__mnFileDropRoute) window.__mnFileDropRoute(e); });
+    document.addEventListener('drop', (e) => { if (window.__mnFileDropRoute) window.__mnFileDropRoute(e); });
   }
 
   root.addEventListener('paste', (e) => {
