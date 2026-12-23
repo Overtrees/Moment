@@ -1106,6 +1106,43 @@ if d12_bad:
 else:
     print(f"✓ 排版规范：头部 {len(D12_HEAD)} 册齐全、标题无 emoji、图片 alt/宽度档、提示块定级合法")
 
+
+# --- D13) 外链探活（登记不误报，2026-12-23 立） ---
+# 默认跳过（CI 无网/限流不误报）；每日核销以
+# VERIFY_DOCS_EXTERNAL=1 bash scripts/verify_docs.sh
+# 启用。探活失败只登记警告、不判红，连续失败由
+# 每日核销人工定性（真失效改链、网络抖动忽略）。
+import os as _os
+if _os.environ.get("VERIFY_DOCS_EXTERNAL") == "1":
+    import urllib.request, urllib.error
+    ext = set()
+    for rel in CUR_LAYER + ["docs/WEB.md", "CONTRIBUTING.md",
+                            "SECURITY.md"]:
+        if (ROOT / rel).exists():
+            ext |= set(re.findall(r"https://[^)\s\"'<>]+",
+                                  texts.get(ROOT / rel, "")))
+    ext = sorted(u.rstrip("，。；：）`") for u in ext
+                 if "（" not in u and "${" not in u
+                 and "`" not in u)
+    ext_bad = []
+    for u in ext:
+        try:
+            req = urllib.request.Request(
+                u, method="HEAD",
+                headers={"User-Agent": "verify-docs"})
+            with urllib.request.urlopen(req, timeout=10) as r:
+                if r.status >= 400:
+                    ext_bad.append(f"{u} HTTP {r.status}")
+        except Exception as e:
+            ext_bad.append(f"{u} {type(e).__name__}")
+    if ext_bad:
+        for b in ext_bad:
+            print(f"⚠ 外链探活登记（不判红）：{b}")
+    else:
+        print(f"✓ 外链探活：{len(ext)} 条全部可达")
+else:
+    print("○ 外链探活：默认跳过（每日核销 VERIFY_DOCS_EXTERNAL=1 启用，失败登记不误报）")
+
 # --- D14) 截图资产清单对账（硬，2026-12-23 立） ---
 # screenshots/ 目录与清单逐件一致、清单引用处实存、
 # 每件至少被一处文档引用（未引用不留仓）。

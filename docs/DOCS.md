@@ -24,7 +24,7 @@
 | 验证判定 | `docs/GATES.md` 4.6、`DEVELOPMENT.md` 三、`TESTING.md` |
 | 发版 | `docs/WORKFLOW.md` 3.2/3.8、`CHANGELOG.md` 当前版条、`docs/DECISIONS.md` |
 | 诊断 | `docs/GATES.md` 4.5、`docs/CHAINS.md` 8.3、`docs/CHAINS-DIAG.md` 8.20、LESSONS 三册对应节 |
-| 文档维护 | 本页、`docs/DOC-STANDARD.md` 七章、`docs/DECISIONS.md`；每日核销跑 `scripts/verify_docs.sh` 全门（含 D9/D10） |
+| 文档维护 | 本页、`docs/DOC-STANDARD.md` 七章、`docs/DECISIONS.md`；每日核销跑 `scripts/verify_docs.sh` 全门（含 D9/D10），外链探活以 `VERIFY_DOCS_EXTERNAL=1` 启用、失败登记不误报 |
 
 ## 一、现行必读
 
