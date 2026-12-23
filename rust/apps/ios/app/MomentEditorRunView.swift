@@ -595,7 +595,11 @@ struct RunTextView: UIViewRepresentable {
     private func deliverCaret(
         _ tv: UITextView, ed: EditorModel,
         target: BlockState, clearPending: Bool) {
-        guard let coord = tv.delegate as? RunCoordinator,
+        // 组字期零自研选区写入（221 census）：
+        // 认领投递组字在途恒 defer，意图留账待
+        // 上屏后认领轮再投。
+        guard tv.markedTextRange == nil,
+              let coord = tv.delegate as? RunCoordinator,
               let seg = coord.runMap.segment(
                   forBlockId: target.id)
         else { return }

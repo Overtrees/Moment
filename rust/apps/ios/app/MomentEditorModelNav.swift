@@ -284,6 +284,12 @@ extension EditorModel {
         guard let tv = tvForBlock(blockId) else {
             return false
         }
+        // 组字期选区零自研写入（221 census）：
+        // marked 在途拾起不收敛选区/不辞焦，系
+        // 统 marked/selectedRange 单源。
+        guard tv.markedTextRange == nil else {
+            return false
+        }
         var acted = false
         if tv.selectedTextRange != nil {
             tv.selectedTextRange = nil

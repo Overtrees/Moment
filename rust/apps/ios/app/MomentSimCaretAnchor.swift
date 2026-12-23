@@ -116,17 +116,41 @@ extension AuditMdRunner {
                     + "FAIL reason=no-tv")
                 return
             }
-            let marked = "ni ding ding ni din j din d "
-                + "gen ge he ge de ge ni ding"
-            tv.setMarkedText(
-                marked,
-                selectedRange: NSRange(
-                    location: marked.count, length: 0))
-            let lag = tv.markedTextRange.map {
-                tv.offset(from: tv.beginningOfDocument,
-                          to: $0.end)
-                    - tv.selectedRange.location
-            } ?? -999
+            // 快速长 marked 逐拍（221 行为锁）：
+            // 同步连发逐字 setMarkedText（快速连
+            // 续输入形态），逐拍 lag 恒 0 且同步
+            // 量测零增（组字期布局/发布合并 defer
+            // 至事务外，旧同拍全量量测形态
+            // measureDelta>0 必红）；负对照同谓词
+            // 拒 lag=1 与 measureDelta=3 合成形态。
+            let rc = tv.delegate as? RunCoordinator
+            let measure0 = rc?.layoutMeasureCount ?? -1
+            var marked = ""
+            var lagMax = 0
+            for ch in "ni ding ding ni din j din d "
+                + "gen ge he ge de ge ni ding" {
+                marked.append(ch)
+                tv.setMarkedText(
+                    marked,
+                    selectedRange: NSRange(
+                        location: marked.count,
+                        length: 0))
+                let l = tv.markedTextRange.map {
+                    tv.offset(
+                        from: tv.beginningOfDocument,
+                        to: $0.end)
+                        - tv.selectedRange.location
+                } ?? -999
+                lagMax = max(lagMax, l)
+            }
+            let measureDelta = (rc?.layoutMeasureCount
+                ?? -1) - measure0
+            let burstOK = { (lag: Int, delta: Int) in
+                lag == 0 && delta == 0
+            }
+            let negOK = !burstOK(1, 0)
+                && !burstOK(0, 3)
+            let lag = lagMax
             let endPos = tv.position(
                 from: tv.beginningOfDocument,
                 offset: tv.selectedRange.location)
@@ -134,12 +158,15 @@ extension AuditMdRunner {
                 tv.caretRect(for: $0)
             } ?? .zero
             let fs = self.measureCaretFs()
-            let ok = lag == 0 && fs > 0
+            let ok = burstOK(lagMax, measureDelta)
+                && negOK && measure0 >= 0 && fs > 0
                 && cr.height <= fs * 1.625 + 1
                 && cr.width > 0 && cr.width <= fs / 4
             self.log("caret-anchor compose-marked "
                 + "\(ok ? "PASS" : "FAIL") "
                 + "lag=\(lag) "
+                + "measureDelta=\(measureDelta) "
+                + "neg=\(negOK ? 1 : 0) "
                 + "caretH=\(Int(cr.height.rounded())) "
                 + "fs=\(Int(fs.rounded())) "
                 + "caretX=\(Int(cr.minX.rounded()))")

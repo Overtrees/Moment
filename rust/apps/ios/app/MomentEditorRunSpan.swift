@@ -414,7 +414,9 @@ extension RunCoordinator {
     @discardableResult
     func applySpanSelection(
         _ sel: UndoSel, tv: UITextView) -> Bool {
-        guard let sSeg = runMap.segment(
+        // 组字期零自研选区写入（221 census）。
+        guard tv.markedTextRange == nil,
+              let sSeg = runMap.segment(
                   forBlockId: sel.blockId),
               let eSeg = runMap.segment(
                   forBlockId: sel.endBlockId),

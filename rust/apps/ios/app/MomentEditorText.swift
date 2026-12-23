@@ -552,6 +552,8 @@ struct BlockTextView: UIViewRepresentable {
     /// 不把有界尝试烧在构造上必败的拍上。
     private func claimInitialFocus(_ tv: UITextView,
                                    ed: EditorModel) {
+        // 组字期零自研选区写入（221 census）。
+        guard tv.markedTextRange == nil else { return }
         if tv.isFirstResponder {
             ed.wantsInitialFocus = false
             return
@@ -636,6 +638,8 @@ struct BlockTextView: UIViewRepresentable {
     private func consumeFocusRequest(
         _ tv: UITextView, ed: EditorModel,
         coordinator: Coordinator) {
+        // 组字期零自研选区写入（221 census）。
+        guard tv.markedTextRange == nil else { return }
         if coordinator.focusClaimFor != block.id {
             coordinator.focusClaimFor = block.id
             coordinator.focusClaimAttempts = 0

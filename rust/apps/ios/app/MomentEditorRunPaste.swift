@@ -860,7 +860,10 @@ extension EditorModel {
         // 全选（系统样式绘制、焦点宿主手柄可
         // 拖），清态非焦点宿主选区塌缩。
         for box in tvRegistry.values {
-            guard let tv = box.tv else { continue }
+            // 组字期零自研选区写入（221 census）。
+            guard let tv = box.tv,
+                  tv.markedTextRange == nil
+            else { continue }
             tv.tintColor = nil
             if docSelectAll {
                 tv.selectedRange = NSRange(

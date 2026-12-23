@@ -38,6 +38,9 @@ final class MdCarrierTextView: UITextView {
     private(set) var applyingDocSelection = false
 
     func applyDocSelectAll(_ on: Bool) {
+        // 组字期零自研选区写入（221 census；
+        // 承载不可编辑本无 marked，守卫同轨）。
+        guard markedTextRange == nil else { return }
         applyingDocSelection = true
         defer { applyingDocSelection = false }
         if on {

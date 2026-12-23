@@ -30,6 +30,10 @@ final class RunCoordinator: NSObject,
     var lastFocusIntent: String?
     /// 组字在途旗（块协调器同名单点语义）。
     var wasComposing = false
+    /// 组字期布局/光标发布合并 defer 账（221，
+    /// 调度单点 scheduleComposeFlush 见 RunSig）。
+    var composeFlushScheduled = false
+    var composeFlushBypass = false
     /// 选区行跨度记行签名（块协调器同口径）。
     var selSpanSig = ""
     let inputMeter = InputLatencyMeter()
@@ -195,6 +199,12 @@ final class RunCoordinator: NSObject,
     /// 测光标沉胶囊后 6 回车才动）。落点面与
     /// present 尾同拍调用本单点。
     func noteCaretWinBottom(_ tv: UITextView) {
+        // 组字期 defer（221，RunSig 调度注）。
+        if tv.markedTextRange != nil,
+           !composeFlushBypass {
+            scheduleComposeFlush()
+            return
+        }
         guard let ed = editor, tv.window != nil,
               let end = tv.position(
                 from: tv.beginningOfDocument,

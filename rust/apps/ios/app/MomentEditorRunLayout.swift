@@ -22,6 +22,10 @@ extension RunCoordinator {
     /// 期零扰，与 sizeThatFits 的 laidOutSig 同
     /// 口径但独立账——量测面是段帧、非内容高）。
     func handleLayout() {
+        // 组字期 defer（221，RunSig 调度注）。
+        if tvRef?.markedTextRange != nil, !composeFlushBypass {
+            scheduleComposeFlush(); return
+        }
         guard let tv = tvRef, tv.bounds.width > 0,
               let lm = tv.textLayoutManager
         else { return }
@@ -525,7 +529,8 @@ extension RunCoordinator {
         _ tv: UITextView,
         anchor: (startId: String, startLocal: Int,
                  endId: String, endLocal: Int)) {
-        guard let start = runMap.offset(
+        // 组字期零自研选区写入（221 census）。
+        guard tv.markedTextRange == nil, let start = runMap.offset(
                 blockId: anchor.startId,
                 local: anchor.startLocal),
               let end = runMap.offset(

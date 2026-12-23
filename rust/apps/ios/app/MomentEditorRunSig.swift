@@ -124,6 +124,36 @@ extension BlockTextView.Coordinator:
 }
 
 extension RunCoordinator {
+    /// 组字期同步重活合并 defer 单点（221 根
+    /// 治，用户真机快速长 marked 光标跳末字左
+    /// 侧、compose-geo lag=1/2 实证选区真落
+    /// 后）：选区写者 census 全清后组字期零自
+    /// 研写入可达，落后源是 IME 事务内同步重
+    /// 活——didChange/layoutSubviews 同拍
+    /// handleLayout 全文 ensureLayout+段帧枚举
+    /// +feedMetrics 发布、选区回调同拍
+    /// noteCaretWinBottom 发布，快速长段逐键
+    /// 全量重排+SwiftUI 更新轮重入，系统选区
+    /// 落 marked 末尾被压后合并。块面组字期早
+    /// 退零发布本无此病，游程面收敛同口径：
+    /// 组字期两入口只登记合并、下一 runloop
+    /// 事务外单次 flush（面层/跟随至多迟一
+    /// 拍，签名去重防自激）；选区单源认系统
+    /// marked/selectedRange，自研零写入。
+    func scheduleComposeFlush() {
+        guard !composeFlushScheduled else { return }
+        composeFlushScheduled = true
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.composeFlushScheduled = false
+            guard let tv = self.tvRef else { return }
+            self.composeFlushBypass = true
+            self.handleLayout()
+            self.noteCaretWinBottom(tv)
+            self.composeFlushBypass = false
+        }
+    }
+
     /// 装饰上下文刷新（reloadRun 尾段）：段表 +
     /// 列表标记账与 RunMap 同拍更新。
     func refreshDecorContext() {
