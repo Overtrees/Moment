@@ -293,6 +293,22 @@ if (!arg) {
   m = await measure('kb-down');
   console.log(JSON.stringify(m));
   check('kb down clears kb var', m.kbVar === '(unset)', m);
+  // 失焦撤底距余量（2026-12-23 真机文末整屏空白）：
+  // 键盘模拟仍在位（vv 未回涨、无 resize）时 blur，
+  // --mn-kb-h 须撤除，底距不滞留键盘高。
+  await page.evaluate((h) => {
+    const el = document.querySelector('[data-bid="kb-last"]');
+    el.focus();
+    window.__setKb(h);
+  }, KB_H);
+  await wait(500);
+  await page.evaluate(() => document.activeElement && document.activeElement.blur());
+  await wait(500);
+  m = await measure('blur-kb-still-up');
+  console.log(JSON.stringify(m));
+  check('blur clears kb var without vv resize', m.kbVar === '(unset)', m);
+  await page.evaluate(() => window.__setKb(window.__fullH));
+  await wait(300);
 
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   await wait(300);

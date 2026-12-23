@@ -228,6 +228,15 @@
   let kbVarLast = -1;
   function syncKbVar() {
     let kb = Math.round(vvBand().kb);
+    // 底距余量只服务编辑态上推：非编辑态恒撤变量。
+    // 此前只认 vv/win resize 同步，收键盘动画被打断
+    // （深浅翻转/失焦路径）时末帧 resize 缺席，--mn-kb-h
+    // 滞留键盘高，文末拖出整屏可滚空白（2026-12-23
+    // 真机 scroll=2202、内容下大片空白）。编辑态单源
+    // 判据与 vvBand 同口径，失焦由下方 focusout 触发。
+    const editing = document.activeElement
+      && root.contains(document.activeElement);
+    if (!editing) kb = 0;
     // 滞回：候选栏上屏/收起使 kb 高频 ±数十 px 抖动，
     // --mn-kb-h 直驱 editor-pad 底距与 scroll-padding，
     // 逐帧改变量致整页重排+玻璃 backdrop 重绘闪烁
@@ -369,6 +378,11 @@
     onGlobal(window.visualViewport, 'resize', onViewportResize);
   }
   onGlobal(window, 'resize', onViewportResize);
+  // 失焦同拍撤底距余量（activeElement 已更新后判编辑
+  // 态；焦点在编辑器内迁移时 editing 恒真、不误撤）。
+  onGlobal(root, 'focusout', () => {
+    requestAnimationFrame(() => syncKbVar());
+  });
   syncKbVar();
 
   function fragHtml(range) {

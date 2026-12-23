@@ -7,21 +7,6 @@ import Foundation
 import SwiftUI
 import UIKit
 
-/// 跟随锚定账（2026-12-23 真机纯文本振荡）：
-/// 上次跟随落定偏移（按面）+ 行键 + 时刻。
-/// 纯文本游程组字换行致内容高变化时滚动偏
-/// 移被布局锚定重置回约 105、光标沉键盘
-/// 下，settle 路再大步推回——每换行一轮跳
-/// 上推下；图卡笔记内容高大、偏移不被重置
-/// 故过渡自然。键盘路同行且锚后无手动滚动
-/// 时瞬时恢复锚定偏移再小步推，重置不进
-/// 动画。行键守卫防跨篇/换行误恢复。
-enum FollowAnchorStore {
-    static var offsetByKey: [String: CGFloat] = [:]
-    static var rowKey: String = ""
-    static var at: TimeInterval = 0
-}
-
 extension EditorView.EditorUI {
     // 键盘落定底距去抖应用（自 MomentEditorView 迁入，SZ216 体量拆分）。
         func settleKbPad(_ sb: CGFloat) {
@@ -186,46 +171,6 @@ extension EditorView {
         ui.followRetryWork?.cancel()
         ui.followRetryWork = nil
         guard rowBottom > rowTop else { return }
-        // 锚定恢复（纯文本振荡根治）：键盘路
-        // （内容高落定/帧变）同行裁决时，偏移
-        // 若较上次跟随落定被布局锚定重置上移
-        // 超一行且锚后无手动滚动，瞬时恢复锚
-        // 定偏移（不进动画、重置不显形），行矩
-        // 形按位移同步修正后只剩小步推。手动
-        // 滚动后锚失效、落焦换行（caret 路/异
-        // 行键）不恢复，不抢用户位置。
-        if reason == .keyboard, ui.kbVisible,
-           FollowAnchorStore.rowKey == key,
-           ui.userScrollAt <= FollowAnchorStore.at,
-           let anchor = FollowAnchorStore.offsetByKey[surface],
-           let sv = ui.scrollViewByKey[surface]?.sv,
-           sv.window != nil,
-           !sv.isDragging, !sv.isTracking,
-           anchor - sv.contentOffset.y > 44 {
-            let minY = -sv.adjustedContentInset.top
-            let maxY = max(minY,
-                sv.contentSize.height
-                    + sv.adjustedContentInset.bottom
-                    - sv.bounds.height)
-            let restored = min(max(anchor, minY), maxY)
-            let shift = restored - sv.contentOffset.y
-            if shift > 0.5 {
-                DiagLog.shared.logOnce(
-                    "caret-reveal-anchor-\(surface)"
-                        + "-\(key)-\(Int(restored / 8))",
-                    .info,
-                    "EDIT caret reveal anchor-restore "
-                    + "key=\(key) surface=\(surface) "
-                    + "offset=\(Int(sv.contentOffset.y)) "
-                    + "anchor=\(Int(restored)) "
-                    + "caretBottom=\(Int(rowBottom)) "
-                    + "src=editor-caret")
-                sv.contentOffset = CGPoint(
-                    x: sv.contentOffset.x, y: restored)
-                rowTop -= shift
-                rowBottom -= shift
-            }
-        }
         let kbTop = ui.kbTopWinY
         let capsuleH = duoChrome.mdBarCapsuleH
         let targetBottom = kbTop
@@ -234,6 +179,23 @@ extension EditorView {
         let targetTop = win.minY
             + (surface.hasPrefix("col")
                ? 8 : duoChrome.editorTopPad + 8)
+        // 过渡几何守卫（2026-12-23 217 真机）：
+        // 组字换行内容高落定拍，键盘路量得光
+        // 标整行在窗顶之上（caretBottom=61/
+        // -659），与紧随光标路量测（815）分叉
+        // 约两屏——段帧/tv 帧过渡态量测不可
+        // 信。据此上拉再被光标路推下即上下震
+        // 荡。键盘路整行在顶线之上恒认过渡
+        // 态，有界重试等落定重裁决，不推滚；
+        // 落焦在上方走 caret 路不受此界。
+        if reason == .keyboard, ui.kbVisible,
+           rowBottom < targetTop {
+            scheduleFollowRetry(
+                proxy, surface: surface,
+                scope: scope, reason: reason,
+                key: key)
+            return
+        }
         // 容差 0.5：行底恰停目标线/行顶恰停顶
         // 线不算未达标（真机 delta=0 零推开链
         // 耗账池记 exhausted 假终局）。
@@ -276,16 +238,6 @@ extension EditorView {
                 }
             }
             ui.followRetryLeft = 0
-            // 达标落定更新锚定账（锚定恢复判据）。
-            if ui.kbVisible,
-               let sv = ui.scrollViewByKey[surface]?.sv,
-               sv.window != nil {
-                FollowAnchorStore.offsetByKey[surface] =
-                    sv.contentOffset.y
-                FollowAnchorStore.rowKey = key
-                FollowAnchorStore.at =
-                    CFAbsoluteTimeGetCurrent()
-            }
             return
         }
         // 与键盘同拍：键盘在位时 caret 路（打字/
@@ -343,11 +295,6 @@ extension EditorView {
                 + "clamped=\(want - clamped > 0.5 ? 1 : 0) "
                 + "clampShort=\(Int(want - clamped)) "
                 + "chain=\(ui.followChainSeq) src=editor-caret")
-            // 推滚落点即新锚（锚定恢复判据随推
-            // 滚推进，换行小步推后锚同步）。
-            FollowAnchorStore.offsetByKey[surface] = clamped
-            FollowAnchorStore.rowKey = key
-            FollowAnchorStore.at = CFAbsoluteTimeGetCurrent()
             UIView.animate(
                 withDuration: duration,
                 delay: 0,
