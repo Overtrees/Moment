@@ -437,10 +437,9 @@ struct EditorView: View {
                     // kbVisible 已移交 EditorUI 的键
                     // 盘通知单点喂入，本段只管量测类
                     // 三件（safeBottom/CREATE/kbPad）。
-                    // 底距落定应用（0.9.48）：动画期逐
-                    // 帧值只记 safeBottom，kbPad 去抖后
-                    // 一次生效、不逐帧重排内容。
-                    ui.settleKbPad(sb)
+                    // kbPad 不在此写：220 起单源派生
+                    // 自键盘事实（EditorUI.kbPad），
+                    // 几何路只记 safeBottom 量测。
                 }
         })
         .onAppear {

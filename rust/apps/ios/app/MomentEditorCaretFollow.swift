@@ -7,22 +7,6 @@ import Foundation
 import SwiftUI
 import UIKit
 
-extension EditorView.EditorUI {
-    // 键盘落定底距去抖应用（自 MomentEditorView 迁入，SZ216 体量拆分）。
-        func settleKbPad(_ sb: CGFloat) {
-            kbPadWork?.cancel()
-            let work = DispatchWorkItem { [weak self] in
-                guard let self, self.kbPad != sb else {
-                    return
-                }
-                self.kbPad = sb
-            }
-            kbPadWork = work
-            DispatchQueue.main.asyncAfter(
-                deadline: .now() + 0.08, execute: work)
-        }
-}
-
 extension EditorView {
 
     /// 滚动跟随 1pt 底标记（各滚动面一份，id

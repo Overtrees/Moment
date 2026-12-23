@@ -1818,11 +1818,12 @@ for path in sorted(glob.glob("./*.swift")):
         # 改 UITest 族合读（口径不变）。
         uit += src
 problems = []
-# 改判（2026-12-23 系统层面对齐）：caretRect 覆盖整替退役，
-# 正文/标题面均零覆盖、光标全认系统；总 census 恒 0。
-if total != 0 or clamp != 0:
+# 改判（2026-12-23 220 光标高根治）：位置/亲和全认系统，
+# 唯一覆盖 = EditorTextView super 矩形内底锚钳高一处；
+# census 恒 1/1，多一处即自研回潮。
+if total != 1 or clamp != 1:
     problems.append(
-        "caretRect override census %d clamp %d != 0/0"
+        "caretRect override census %d clamp %d != 1/1"
         % (total, clamp))
 if ";p=" not in ttf or \
         "attributedPlaceholder" not in ttf:

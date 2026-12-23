@@ -103,6 +103,48 @@ extension AuditMdRunner {
                 .extraExtraExtraLarge)
             self.resignCaretGeoForFontRefresh()
         }
+        step(0.6) {
+            // 长 marked 快速组字（220 L1 行为锁）：
+            // 程序化 setMarkedText 长拼音串，落定
+            // 断言选区不落后 marked 末尾（lag=0）、
+            // caret 高不逾字号节奏上限、不盖末字
+            // （x 认 marked 末尾位）。量测不可达显
+            // 式 FAIL 不估式回落。
+            guard let tv = self.ed.tvForBlock("ca-geo"),
+                  tv.window != nil else {
+                self.log("caret-anchor compose-marked "
+                    + "FAIL reason=no-tv")
+                return
+            }
+            let marked = "ni ding ding ni din j din d "
+                + "gen ge he ge de ge ni ding"
+            tv.setMarkedText(
+                marked,
+                selectedRange: NSRange(
+                    location: marked.count, length: 0))
+            let lag = tv.markedTextRange.map {
+                tv.offset(from: tv.beginningOfDocument,
+                          to: $0.end)
+                    - tv.selectedRange.location
+            } ?? -999
+            let endPos = tv.position(
+                from: tv.beginningOfDocument,
+                offset: tv.selectedRange.location)
+            let cr = endPos.map {
+                tv.caretRect(for: $0)
+            } ?? .zero
+            let fs = self.measureCaretFs()
+            let ok = lag == 0 && fs > 0
+                && cr.height <= fs * 1.625 + 1
+                && cr.width > 0 && cr.width <= fs / 4
+            self.log("caret-anchor compose-marked "
+                + "\(ok ? "PASS" : "FAIL") "
+                + "lag=\(lag) "
+                + "caretH=\(Int(cr.height.rounded())) "
+                + "fs=\(Int(fs.rounded())) "
+                + "caretX=\(Int(cr.minX.rounded()))")
+            tv.unmarkText()
+        }
         stepWait(10, {
             m1Fs > 0
                 && self.measureCaretFs() > m1Fs * 1.2
@@ -189,17 +231,17 @@ extension AuditMdRunner {
 
     /// 光标贴行谓词（行为判据单点，实测与负对
     /// 照共用）：纵贯字形区间、不溢行片段、窄条
-    /// 不盖字。容差全认字号相对量：原生光标超出
-    /// 取整行盒的实测差（h=35 对行盒约 33.4）
-    /// 由行容差 fs/4 吸收，字形覆盖容差 fs/8
-    /// 只吸收取整、不放行钳短光标（空段钳制
-    /// 10pt 形态顶底各缺约四分之一字形高）。
+    /// 不盖字。220 收紧行容差 fs/4→1pt：旧容差
+    /// 恰吸收原生高溢出（h=35.7 对行盒 33.4），
+    /// 对 219 真机光标跨行盖字结构性失明；钳高
+    /// 后实测高 26 在行盒内，1pt 只吸收取整。
+    /// 字形覆盖容差 fs/8 不变。
     func caretFitsLine(
         _ g: (caret: CGRect, line: CGRect,
               glyphTop: CGFloat, glyphBottom: CGFloat,
               fs: CGFloat),
         caret c: CGRect) -> Bool {
-        let lineTol = g.fs / 4
+        let lineTol: CGFloat = 1
         let coverTol = g.fs / 8
         return c.width > 0 && c.width <= g.fs / 4
             && c.minY <= g.glyphTop + coverTol
@@ -234,15 +276,25 @@ extension AuditMdRunner {
         let wide = CGRect(
             x: m.caret.minX, y: m.caret.minY,
             width: m.fs, height: m.caret.height)
+        // 高溢形态（220 负对照）：底锚高 2.2×fs
+        // = 219 原生高形态，旧 fs/4 容差放行、
+        // 收紧后须拒。
+        let tall = CGRect(
+            x: m.caret.minX,
+            y: m.caret.maxY - m.fs * 2.2,
+            width: m.caret.width,
+            height: m.fs * 2.2)
         let ok = caretFitsLine(m, caret: m.caret)
             && !caretFitsLine(m, caret: short)
             && !caretFitsLine(m, caret: spill)
             && !caretFitsLine(m, caret: wide)
+            && !caretFitsLine(m, caret: tall)
         log("caret-anchor caret-negctl "
             + "\(ok ? "PASS" : "FAIL") "
             + "short=\(caretFitsLine(m, caret: short) ? 1 : 0) "
             + "spill=\(caretFitsLine(m, caret: spill) ? 1 : 0) "
-            + "wide=\(caretFitsLine(m, caret: wide) ? 1 : 0)")
+            + "wide=\(caretFitsLine(m, caret: wide) ? 1 : 0) "
+            + "tall=\(caretFitsLine(m, caret: tall) ? 1 : 0)")
     }
 
     /// ca-geo 段存储字号（字体档切换落定判据）。

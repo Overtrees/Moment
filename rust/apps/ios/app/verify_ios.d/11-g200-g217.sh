@@ -7413,8 +7413,9 @@ need("RD253-59 undo-bar-glass-reuse",
 # +2 展开居中（确切量测：原生36.0pt、行盒
 # 34.0pt、字体行高20.0pt）；非空段原生直通。
 # 负对照：恒高钳制字面零残留。
-need("RD253-60 system-caret-retired",
-     "override func caretRect(" not in textview253
+need("RD253-60 system-caret-super-clamp",
+     textview253.count("override func caretRect(") == 1
+     and "super.caretRect(for: position)" in textview253
      and "caretBaseline" not in textview253)
 # RD253-61 引用直打自动退出根治（2026-12-10
 # 用户真机：引用点进编辑态段末输入数字/英文
@@ -8555,7 +8556,7 @@ problems = []
 def need(name, cond):
     if not cond: problems.append(name)
 # 基线派生单源：glyphOrigin 基线 + 字形中心居中；高随字号单点派生（锁行为：字号×行高比、居中半高），定值 26 零残留
-need("CARETALIGN-1+5 system-caret", "override func caretRect(" not in tv and "func caretBaseline(" not in tv and "caretHeight" not in marks)
+need("CARETALIGN-1+5 system-caret-super-clamp", tv.count("override func caretRect(") == 1 and "super.caretRect(for: position)" in tv and "fs * 1.625" in tv and "func caretBaseline(" not in tv and "caretHeight" not in marks)
 # 行归属优先行首恰为 offset（空行 caret 归新行不归前行尾）
 need("CARETALIGN-2 no-affinity-layer", "selectionAffinity ==" not in tv)
 # split/headingEnter 落点 pending 显式（不被 deliver 已在段守卫吞）
@@ -9033,12 +9034,12 @@ need("CARETANCHOR-4 forge-content-coord", "contentCol" in src.get("MomentEditorM
 # （UITextView affinity 上游值），锁误写 .upstream 自入仓
 # 即红（基线 f8eee36d 同红实证）；改锁真值 + upstream 归前行变量。
 # 改判（2026-12-23 系统层面对齐）：affinity 行归属自研层整替退役，亲和全认系统。
-need("CARETANCHOR-5 system-affinity", "selectionAffinity ==" not in src.get("MomentEditorTextView.swift","") and "override func caretRect(" not in src.get("MomentEditorTextView.swift",""))
+need("CARETANCHOR-5 system-affinity+super-clamp-height", "selectionAffinity ==" not in src.get("MomentEditorTextView.swift","") and "override func caretRect(" in src.get("MomentEditorTextView.swift","") and "super.caretRect(for: position)" in src.get("MomentEditorTextView.swift","") and "fs * 1.625" in src.get("MomentEditorTextView.swift","") and "EDIT caret compose-geo" in src.get("MomentEditorTextView.swift","") and "lag=" in src.get("MomentEditorTextView.swift","") and "noteComposeGeo()" in src.get("MomentEditorRunCoordinator.swift",""))
 need("CARETANCHOR-6 undo-units", "item.nestedList" in src.get("MomentEditorModelHistory.swift","") and "\\u{FFFC}" in src.get("MomentEditorModelHistory.swift",""))
 scenes = src.get("MomentSimScenes.swift","") + src.get("MomentSimAuditMd.swift","") + src.get("MomentSimCaretEnter.swift","") + src.get("MomentSimCaretAnchor.swift","") + src.get("MomentSimKbAvoid.swift","") + src.get("MomentSimKbSlashInsert.swift","") + src.get("MomentSimSlashSeq.swift","")
 # 改判（2026-12-23 caretRect 整替后）：caret-height 旧比值带锁自研高作废，
 # 同一 need 合计式改锁行为谓词+负对照在位、旧带字面零残留（need 棘轮不增）。
-need("CARETANCHOR-7 sim-scene+behavior-caret", '"caret-anchor"' in scenes and "func planCaretAnchor()" in scenes and scenes.count("caret-anchor ") >= 5 and "func caretFitsLine(" in scenes and "caret-negctl" in scenes and "ratio1 >= 1.45" not in src.get("MomentSimCaretAnchor.swift",""))
+need("CARETANCHOR-7 sim-scene+behavior-caret", '"caret-anchor"' in scenes and "func planCaretAnchor()" in scenes and scenes.count("caret-anchor ") >= 6 and "func caretFitsLine(" in scenes and "caret-negctl" in scenes and "compose-marked" in scenes and "setMarkedText(" in scenes and "tall=" in scenes and "let lineTol: CGFloat = 1" in src.get("MomentSimCaretAnchor.swift","") and "ratio1 >= 1.45" not in src.get("MomentSimCaretAnchor.swift",""))
 print("CARETANCHOR FAIL: " + "; ".join(problems) if problems else "CARETANCHOR OK")
 PYEOF
 )
@@ -9116,12 +9117,12 @@ need("KBAVOID-12 reveal-readiness-retry", "func scheduleFollowRetry(" in vc and 
 need("KBAVOID-13 user-scroll-gesture", "isDragging" in vc and "isDecelerating" in vc and "userGesture" in vc)
 need("KBAVOID-14 clamp-recheck", "func scheduleRevealRecheck(" in vc and "want - clamped > 0.5" in vc and "scheduleRevealRecheck(" in vc and "scheduleClampRecheck" not in vc)
 need("KBAVOID-15 card-blank-scene", '"kb-card-blank"' in scenes and "func planKbCardBlank()" in scenes and scenes.count("kbcardblank ") >= 5 and "clampconsist" in scenes and "blank-stable" in scenes and "caretseg" in scenes)
-need("KBAVOID-16..21 verify-landing+system-curve-transient-guard+allpath-gate+offset-single-source+sig-no-window+diag-discrimination", "EDIT caret reveal verified" in vc and "duration + 0.06" in vc and "segmentFirstLineCenters[bid]" in vc and "keyboardAnimationCurveUserInfoKey" in src.get("MomentEditorUI.swift","") and "kbAnimCurve" in vc and "beginFromCurrentState" in vc and "kbPad = frame.height" in src.get("MomentEditorUI.swift","") and "rowBottom < targetTop" in vc and "anchor-restore" not in vc and "FollowAnchorStore" not in vc and "rowBottom > targetBottom + 0.5" in vc and ("ui.kbVisible, rowBottom < targetTop" in vc and "reason == .keyboard, ui.kbVisible" not in vc and "followTransientSince" in src.get("MomentEditorUI.swift","") and "transient-accept" in vc and "stableMs" in vc) and ("func restoreFollowOffsetIfReset(" in src.get("MomentEditorUI.swift","") and vc.count("restoreFollowOffsetIfReset(") >= 2 and "noteFollowTarget(" in vc and "FollowAnchorStore" not in vc and "scrollPosition" not in vc and "reason=userScrolled" in src.get("MomentEditorUI.swift","")) and ("editor.caretWinTop" not in src.get("MomentEditorViewContent.swift","") and "editor.caretWinBottom" not in src.get("MomentEditorViewContent.swift","") and "caretEventAt * 10000" in src.get("MomentEditorViewContent.swift","")) and ("EDIT caret offset-jump" in src.get("MomentEditorUI.swift","") and "EDIT caret offset-reset" in src.get("MomentEditorUI.swift","") and "prevContentH=" in src.get("MomentEditorUI.swift","") and "EDIT caret transient-hold" in vc and "tvY=" in vc and "sel=" in vc and "seg=" in vc and "marked=" in vc and "contentCaret=" in vc and vc.count("src=editor-caret") >= 6))
+need("KBAVOID-16..21 verify-landing+system-curve-transient-guard+allpath-gate+offset-single-source+sig-no-window+diag-discrimination", "EDIT caret reveal verified" in vc and "duration + 0.06" in vc and "segmentFirstLineCenters[bid]" in vc and "keyboardAnimationCurveUserInfoKey" in src.get("MomentEditorUI.swift","") and "kbAnimCurve" in vc and "beginFromCurrentState" in vc and "var kbPad: CGFloat" in src.get("MomentEditorUI.swift","") and "kbVisible ? kbHeight : 0" in src.get("MomentEditorUI.swift","") and "settleKbPad" not in vc and "settleKbPad" not in src.get("MomentEditorUI.swift","") and "minHeight: 44, maxHeight: .infinity" in src.get("MomentEditorViewContent.swift","") and "minHeight: 220" not in src.get("MomentEditorViewContent.swift","") and "rowBottom < targetTop" in vc and "anchor-restore" not in vc and "FollowAnchorStore" not in vc and "rowBottom > targetBottom + 0.5" in vc and ("ui.kbVisible, rowBottom < targetTop" in vc and "reason == .keyboard, ui.kbVisible" not in vc and "followTransientSince" in src.get("MomentEditorUI.swift","") and "transient-accept" in vc and "stableMs" in vc) and ("func restoreFollowOffsetIfReset(" in src.get("MomentEditorUI.swift","") and vc.count("restoreFollowOffsetIfReset(") >= 2 and "noteFollowTarget(" in vc and "FollowAnchorStore" not in vc and "scrollPosition" not in vc and "reason=userScrolled" in src.get("MomentEditorUI.swift","")) and ("editor.caretWinTop" not in src.get("MomentEditorViewContent.swift","") and "editor.caretWinBottom" not in src.get("MomentEditorViewContent.swift","") and "caretEventAt * 10000" in src.get("MomentEditorViewContent.swift","")) and ("EDIT caret offset-jump" in src.get("MomentEditorUI.swift","") and "EDIT caret offset-reset" in src.get("MomentEditorUI.swift","") and "prevContentH=" in src.get("MomentEditorUI.swift","") and "EDIT caret transient-hold" in vc and "tvY=" in vc and "sel=" in vc and "seg=" in vc and "marked=" in vc and "contentCaret=" in vc and vc.count("src=editor-caret") >= 6))
 print("KBAVOID FAIL: " + "; ".join(problems) if problems else "KBAVOID OK")
 PYEOF
 )
 if [ "$KBAVOIDOUT" = "KBAVOID OK" ]; then
-  ok "KBAVOID-1..21 键盘触发路/现取矩形/delta钳域/手动守卫/面板签名/真点景/落定补推/L1决策行/尾行景/边距令牌/就绪重试/手势分类/钳位复检/卡片空白建行景/落点复检与基线单源/系统曲线同拍与锚定恢复防振荡"
+  ok "KBAVOID-1..21+kbpad-single-source+hotzone44 键盘触发路/现取矩形/delta钳域/手动守卫/面板签名/真点景/落定补推/L1决策行/尾行景/边距令牌/就绪重试/手势分类/钳位复检/卡片空白建行景/落点复检与基线单源/系统曲线同拍与锚定恢复防振荡"
 else
   bad "KBAVOID 键盘避让机制漂移：$KBAVOIDOUT"
 fi

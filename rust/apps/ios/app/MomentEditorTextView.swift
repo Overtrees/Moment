@@ -245,19 +245,79 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
                 for: block))
     }
 
+
+    /// 组字光标几何判别行（220，219 真机光标
+    /// 盖候选拼音日志无 caret 矩形账缺口）：异
+    /// 常形态才记——选区落后 marked 末尾
+    /// （lag≠0）或 caret 高逾字号节奏上限；lag
+    /// 持续非零 = 选区真落后，lag=0 而照片 x
+    /// 偏 = 渲染帧落后，两面可分。限频键认
+    /// lag/高桶，src=editor-caret。
+    func noteComposeGeo() {
+        guard let mr = markedTextRange else { return }
+        let mStart = offset(
+            from: beginningOfDocument, to: mr.start)
+        let mEnd = offset(
+            from: beginningOfDocument, to: mr.end)
+        let lag = mEnd - selectedRange.location
+        let cr = caretRect(
+            for: selectedTextRange?.start ?? mr.end)
+        let fs = (typingAttributes[.font] as? UIFont)?
+            .pointSize ?? 16
+        guard lag != 0 || cr.height > fs * 1.75 + 1
+        else { return }
+        DiagLog.shared.logOnce(
+            "caret-compose-geo-\(lag)-\(Int(cr.height))",
+            .info,
+            "EDIT caret compose-geo "
+            + "sel=\(selectedRange.location) "
+            + "marked=\(mStart)+\(mEnd - mStart) "
+            + "lag=\(lag) caretX=\(Int(cr.minX)) "
+            + "caretTop=\(Int(cr.minY)) "
+            + "caretH=\(Int(cr.height)) "
+            + "fs=\(Int(fs)) src=editor-caret")
+    }
+
     override func layoutSubviews() {
         super.layoutSubviews()
         onLayoutSubviews?()
     }
 
-    // 光标全认系统（2026-12-23 用户裁定系统
-    // 层面对齐）：caretRect 覆盖与基线亲和层
-    // 整替退役——旧覆盖只改 y/高、x 认原生，
+    // 光标位置/亲和全认系统（2026-12-23 系统
+    // 层面对齐）：旧覆盖只改 y/高、x 认原生，
     // 组字近满行折行亲和时原生 x 已落次行行
-    // 首、自研 y 仍锚本行，拼出行首光标（真
-    // 机照片 marked 近满行光标跳行首）。光标
-    // 位置/高/亲和恒 UITextView 原生单源，不
-    // 再自研绘制。
+    // 首、自研 y 仍锚本行，拼出行首光标。220
+    // 高面根治（219 真机快速组字光标盖候选拼
+    // 音）：原生 caret 高约 35.7pt > 行距
+    // 33.4pt（1.75 倍数），顶探入上一行贴字
+    // 形底。现只取 super 矩形在其内部底锚钳
+    // 高（上限 1.625×字号，旧自研高同值）：
+    // x/宽/行归属全认 super 同一矩形，折行亲
+    // 和时 super 的 x/y 同属次行，钳高结构性
+    // 不可能再拼出跨行光标；底锚使 caret 底
+    // 与跟随目标 caretBottom 逐值不变。
+    override func caretRect(
+        for position: UITextPosition) -> CGRect {
+        var r = super.caretRect(for: position)
+        let off = offset(
+            from: beginningOfDocument, to: position)
+        let idx = min(max(off - 1, 0),
+                      max(textStorage.length - 1, 0))
+        let fs = (textStorage.length > 0
+            ? (textStorage.attribute(
+                .font, at: idx,
+                effectiveRange: nil) as? UIFont)?
+                .pointSize
+            : nil)
+            ?? (typingAttributes[.font] as? UIFont)?
+                .pointSize ?? 16
+        let cap = fs * 1.625
+        if r.height > cap {
+            r.origin.y = r.maxY - cap
+            r.size.height = cap
+        }
+        return r
+    }
     /// 入窗回调（补丁债偿还批一 A-1）：由
     /// BlockTextView 注入——新建篇初始落焦认领
     /// 的入窗单点。视图真入窗是认领的因果时刻

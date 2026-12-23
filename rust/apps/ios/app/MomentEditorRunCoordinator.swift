@@ -743,6 +743,7 @@ final class RunCoordinator: NSObject,
                     "EDIT sel unsynced hold "
                     + "delta=\(unsyncedDelta(tv)) src=editor-run")
             }
+            (tv as? EditorTextView)?.noteComposeGeo()
             noteCaretWinBottom(tv)
             return
         }

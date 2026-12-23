@@ -343,20 +343,14 @@ extension EditorView {
                 && (frame?.height ?? 0) > 0
             kbTopWinY = visible
                 ? (frame?.minY ?? 0) : 0
-            if visible, let frame {
-                // 底距预应用：通知 end 帧即落定
-                // 安全区量，willShow 同拍一次应用
-                // 使可滚域先于推滚入账，消首推钳
-                // 位两步推（旧 80ms 去抖落定后第
-                // 二推补 clampShort）。一次布局非
-                // 逐帧重排，S3 不复现；几何路
-                // settleKbPad 后续同值 no-op。
-                kbPadWork?.cancel()
-                kbPadWork = nil
-                if kbPad != frame.height {
-                    kbPad = frame.height
-                }
-            }
+            // kbPad 单源派生（220 根治）：底距恒
+            // kbVisible ? kbHeight : 0，与键盘事实
+            // 同拍同源——willShow 同拍入账消首推
+            // 钳位两步推，hide 同拍归零。旧双写
+            // （通知预应用 + 几何去抖覆写去
+            // 抖覆写）hide 不对称清零、静息残留
+            // 设备安全区 34，几何 onChange 漏发
+            // 即残留整键盘高无第二道防线，整替。
             setKbVisible(
                 visible,
                 height: visible
@@ -388,6 +382,7 @@ extension EditorView {
                 "EDIT kb frame src=\(src) "
                 + "visible=\(visible ? 1 : 0) "
                 + "h=\(Int(kbHeight)) "
+                + "kbPad=\(Int(visible ? height : 0)) "
                 + "top=\(Int(kbTopWinY))")
             guard kbVisible != visible else { return }
             kbVisible = visible
@@ -445,13 +440,14 @@ extension EditorView {
         /// 态不再每轮 body 重构整树（S2），转场落定
         /// 后预建或首次打开时即时建（见 EditorView）。
         @Published var menuBuilt = false
-        /// 键盘落定底距（0.9.48，治 S3）：编辑区内容
-        /// 对键盘安全区免疫、框高恒定，键盘遮挡量改
-        /// 由内容底 padding 在落定时一次应用（去抖
-        /// 80ms，动画期不逐帧重排）；落定值与旧口径
-        /// （安全区逐帧收缩框高）的稳态避让量一致。
-        @Published var kbPad: CGFloat = 0
-        var kbPadWork: DispatchWorkItem?
+        /// 键盘底距（220 单源派生）：内容底
+        /// padding 避让量恒认键盘事实——可见期
+        /// = 键盘帧高、收起恒 0，不再独立存储
+        /// （双写残留根治见 noteKbFrame）。消费
+        /// 面经 kbHeight/kbVisible 发布同拍重构。
+        var kbPad: CGFloat {
+            kbVisible ? kbHeight : 0
+        }
         /// 斜杠/链接面板内容实测高（面板内 VStack
         /// onGeometryChange 回写，任务22 改内容高口
         /// 径与 menuPanelH 同机制）：帧高 = min(内
