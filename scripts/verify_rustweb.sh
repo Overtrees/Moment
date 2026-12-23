@@ -1107,7 +1107,8 @@ grep -q "indexOf('mynote_')" "$WEB/index.html" || bad "index.html 缺 localStora
 grep -q 'fn migrate_legacy_db' "$WEB/src/idb.rs" || bad "idb.rs 缺 IDB 库改名搬运 migrate_legacy_db"
 grep -q 'const DB_NAME: &str = "moment-web"' "$WEB/src/idb.rs" || bad "idb.rs 现行库名不是 moment-web"
 # dist 级（仅 sqlite 构建产物在场时查）：Worker 资产齐全
-# 且三条资产都在 dist/sw.js 的 CORE 清单内（同戳换代）。
+# 且三条资产都在 dist/sw.js 的 CORE/BIG 清单内（同戳换代；
+# 存储 wasm 在 BIG 延后预缓存，2026-12-23 无痕冷启根治）。
 if [ -d "$DIST/storage-worker" ]; then
   for f in storage-worker/worker.js storage-worker/index.html \
            storage-worker/pkg/moment_storage_worker.js \
@@ -1115,17 +1116,17 @@ if [ -d "$DIST/storage-worker" ]; then
     [ -f "$DIST/$f" ] || bad "sqlite dist 缺失：$f"
   done
   for a in './storage-worker/worker.js' './storage-worker/pkg/moment_storage_worker.js' './storage-worker/pkg/moment_storage_worker_bg.wasm'; do
-    grep -qF "'$a'," "$DIST/sw.js" || bad "dist/sw.js CORE 未纳入 Worker 资产：$a"
+    grep -qF "'$a'," "$DIST/sw.js" || bad "dist/sw.js CORE/BIG 未纳入 Worker 资产：$a"
   done
   # CORE 重复 URL 锁：cache.addAll 对重复请求整批拒绝、
   # SW 安装失败（2026-12-19 并发构建交错追加实证）。
-  python3 - "$DIST/sw.js" <<'PYEOF' || bad "dist/sw.js CORE 含重复 URL（addAll 整批拒绝、SW 装不上）"
+  python3 - "$DIST/sw.js" <<'PYEOF' || bad "dist/sw.js CORE/BIG 含重复 URL（addAll 整批拒绝、SW 装不上）"
 import re, sys
 sw = open(sys.argv[1], encoding="utf-8").read()
-core = re.findall(r"'(\./[^']*)',", sw.split("];")[0])
+core = re.findall(r"'(\./[^']*)',", sw.split("self.addEventListener")[0])
 sys.exit(0 if len(core) == len(set(core)) else 1)
 PYEOF
-  [ $FAIL -eq 0 ] && ok "阶段二静态锁：sqlite dist Worker 资产齐全且在 sw CORE 内"
+  [ $FAIL -eq 0 ] && ok "阶段二静态锁：sqlite dist Worker 资产齐全且在 sw CORE/BIG 内"
 else
   echo "⊘ 阶段二 dist 级锁跳过（dist 无 storage-worker，非 sqlite 构建）"
 fi
@@ -1320,7 +1321,10 @@ if len(jss) == 1 and len(wasms) == 1:
             bad("dist/index.html 仍引用裸名 moment-web.js")
         swd = (dist / "sw.js").read_text(encoding="utf-8")
         for want in (f"'./moment-web.{af}.js'", f"'./moment-web-{af}_bg.wasm'"):
-            if want not in swd: bad(f"dist/sw.js CORE 缺指纹条目 {want}")
+            if want not in swd: bad(f"dist/sw.js CORE/BIG 缺指纹条目 {want}")
+        core_part = swd.split("const BIG")[0]
+        if f"'./moment-web-{af}_bg.wasm'" in core_part: bad("dist/sw.js 主 wasm 仍在 CORE install addAll（应延后 BIG 预缓存）")
+        if "PRECACHE_BIG" not in swd: bad("dist/sw.js 缺 PRECACHE_BIG 延后预缓存")
         for bare in ("'./moment-web.js'", "'./moment-web_bg.wasm'"):
             if bare in swd: bad(f"dist/sw.js CORE 仍含裸名条目 {bare}")
         glue = js.read_text(encoding="utf-8")
@@ -1353,10 +1357,15 @@ if len(jss) == 1 and len(wasms) == 1:
     # 导航网络优先有界等待（超时回缓存），防回退串行回源。
     if "/storage-worker/" not in swsrc: bad("sw.js 缓存优先分支未覆盖 /storage-worker/（Worker 三件每启串行回源）")
     if "NAV_TIMEOUT_MS" not in swsrc: bad("sw.js 缺导航超时回缓存（NAV_TIMEOUT_MS）")
-    # dist index 并行化注入：preload 胶水/wasm + Worker 预热
+    # dist index 并行化注入：modulepreload 胶水 + 主 wasm
+    # 单 fetch 承诺（preload as=fetch 在 WebKit 不复用、
+    # 三下实证后退役，负对照锁其零残留）+ Worker 预热
     idx_all = (dist / "index.html").read_text(encoding="utf-8")
     if 'rel="modulepreload"' not in idx_all: bad("dist/index.html 缺胶水 modulepreload 注入")
-    if 'rel="preload" as="fetch" type="application/wasm"' not in idx_all: bad("dist/index.html 缺主 wasm preload 注入")
+    if 'rel="preload" as="fetch"' in idx_all: bad("dist/index.html 残留主 wasm preload（WebKit 不复用致重复下载）")
+    if "__mnWasmFetch=fetch(" not in idx_all: bad("dist/index.html 缺主 wasm 单 fetch 承诺注入")
+    if "init(window.__mnWasmFetch)" not in idx_all: bad("dist/index.html init 未消费单 fetch 承诺")
+    if "getDirectory" not in idx_all: bad("dist/index.html 预热缺 OPFS directory 门控")
     if (dist / "storage-worker").exists() and "__mnStorageWorker" not in idx_all:
         bad("dist/index.html 缺存储 Worker 预热注入（__mnStorageWorker）")
     # 构建口径锁：release profile 三键
@@ -1366,7 +1375,7 @@ if len(jss) == 1 and len(wasms) == 1:
         if want not in rel: bad(f"rust/Cargo.toml [profile.release] 缺口径键 {want}")
 for m in fail: print("✗ " + m)
 if fail: sys.exit(1)
-print("✓ 启动缓存面锁：指纹 AF 与内容对复算一致、三面同指、_headers 三条 immutable、sw 缓存优先（含 storage-worker）在先、导航超时回缓存、preload/预热注入在位、构建口径三键在位")
+print("✓ 启动缓存面锁：指纹 AF 与内容对复算一致、三面同指、_headers 三条 immutable、sw 缓存优先（含 storage-worker）在先、导航超时回缓存、单fetch/OPFS门控预热注入在位、构建口径三键在位")
 PYEOF
 # --- 23) 画廊有图态追加入口（操作条） + file input 复位 + 媒体几何令牌锁（2026-11-28） ---
 # 定案见 docs/archive/gallery.md（添加 machinery 完
@@ -7998,6 +8007,46 @@ if fail:
     print("§126 FAIL: " + "; ".join(fail[:6])); sys.exit(1)
 print("✓ §126 UI emoji 残留：源码与语言包零残留（导出内容面放行）+ icons.rs SVG 单源在位")
 PYEOF126
+[ $? -ne 0 ] && FAIL=1
+
+# --- 127) 易失上下文冷启单路下载锁
+# （fix_web_ephemeral_boot_slow：主 wasm 三下/存储 wasm
+# 两下重复争抢根治——head 单 fetch 承诺、SW CORE 小件
+# 化+PRECACHE_BIG 延后、预热 OPFS 门控、BOOT timeline
+# 决策行、manifest 空态单源。探针入册锁行为）---
+echo "§127 易失冷启单路下载（fix_web_ephemeral_boot_slow）"
+gate python3 - "$WEB" <<'PYEOF127'
+import pathlib, sys
+web = pathlib.Path(sys.argv[1]); fail = []
+build = (web / "build.sh").read_text(encoding="utf-8")
+for needle in ("__mnWasmFetch=fetch(", "init(window.__mnWasmFetch)",
+               "navigator.storage.getDirectory()"):
+    if needle not in build:
+        fail.append("build.sh 缺 " + needle)
+if 'rel="preload" as="fetch"' in build:
+    fail.append("build.sh preload as=fetch 残留（WebKit 不复用、重复下载）")
+sw = (web / "sw.js").read_text(encoding="utf-8")
+core = sw.split("const BIG")[0]
+for bad in ("_bg.wasm", "icon-512", "lang/"):
+    if bad in core:
+        fail.append(f"sw CORE 含非启动关键件 {bad}（应延后 BIG）")
+if "PRECACHE_BIG" not in sw:
+    fail.append("sw 缺 PRECACHE_BIG 延后预缓存")
+diag = (web / "src/diag.rs").read_text(encoding="utf-8")
+if "timeline nav_ms=" not in diag or "wasm_entries=" not in diag:
+    fail.append("diag 缺 BOOT timeline 决策行")
+persist = (web / "src/persist.rs").read_text(encoding="utf-8")
+for needle in ("opfs_directory_probe", "branch=fallback-opfs-probe",
+               "skipped: snapshot unparseable"):
+    if needle not in persist:
+        fail.append("persist 缺 " + needle)
+probe = web.parent.parent.parent / "tests/probe_boot_ephemeral_budget.mjs"
+if not probe.exists():
+    fail.append("探针 probe_boot_ephemeral_budget 未入册")
+if fail:
+    print("§127 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §127 易失冷启：单 fetch 承诺+CORE 小件化+预热 OPFS 门控+BOOT 决策行+探针入册")
+PYEOF127
 [ $? -ne 0 ] && FAIL=1
 
 echo "---"

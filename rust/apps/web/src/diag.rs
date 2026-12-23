@@ -675,10 +675,32 @@ fn drain_rescue_log() {
             .get("afterRepair")
             .and_then(|v| v.as_bool())
             .unwrap_or(false);
+        // SW 态与缓存代名入行（2026-12-23 启动慢判别）：
+        // 此前只记计数，等待代/缓存代切换无从判读。
+        let sw_states = snap
+            .get("sw")
+            .and_then(|v| v.as_array())
+            .map(|arr| {
+                arr.iter()
+                    .filter_map(|s| s.get("state").and_then(|v| v.as_str()))
+                    .collect::<Vec<_>>()
+                    .join(",")
+            })
+            .unwrap_or_default();
+        let cache_names = snap
+            .get("caches")
+            .and_then(|v| v.as_array())
+            .map(|arr| {
+                arr.iter()
+                    .filter_map(|v| v.as_str())
+                    .collect::<Vec<_>>()
+                    .join(",")
+            })
+            .unwrap_or_default();
         log(
             "RESCUE",
             &format!(
-                "snapshot at={at} sw={} caches={} idb={} ls={} afterRepair={after}",
+                "snapshot at={at} sw={} sw_states=[{sw_states}] caches={} cache_names=[{cache_names}] idb={} ls={} afterRepair={after} src=rescue",
                 count("sw"),
                 count("caches"),
                 count("idb"),
@@ -705,6 +727,104 @@ fn mark_boot_ok(stage: &str) {
         let t = js_sys::Date::now() as i64;
         let _ = storage.set_item(BOOT_OK_KEY, &format!("{{\"t\":{t},\"s\":\"{stage}\"}}"));
     }
+}
+
+/// 启动时间线决策行（L1 启动面，2026-12-23 无痕冷启
+/// 慢根治）：init 时刻回读 performance 资源计时，把
+/// init 前段构成（导航→外壳→胶水→主 wasm 下载/流式
+/// 编译）与 SW 控制态一次入 Diag——此前慢段全在 init
+/// 之前、日志零构成，只能靠外推。字段：nav_ms=导航
+/// 响应结束、glue_ms/wasm_ms=资源结束时刻（相对导航
+/// 起点）、wasm_transfer=传输字节（重复下载时资源条
+/// 目多条、取最大单条并记 wasm_entries 条数）、
+/// sw=controller 态、init_ms=本行时刻。src=boot。
+fn log_boot_timeline() {
+    use wasm_bindgen::JsCast;
+    let Some(window) = web_sys::window() else {
+        return;
+    };
+    let perf = match js_sys::Reflect::get(&window, &wasm_bindgen::JsValue::from_str("performance")) {
+        Ok(p) if !p.is_undefined() && !p.is_null() => p,
+        _ => return,
+    };
+    let now = js_sys::Reflect::get(&perf, &wasm_bindgen::JsValue::from_str("now"))
+        .ok()
+        .and_then(|f| f.dyn_into::<js_sys::Function>().ok())
+        .and_then(|f| f.call0(&perf).ok())
+        .and_then(|v| v.as_f64())
+        .unwrap_or(-1.0);
+    let entries = |kind: &str| -> Vec<wasm_bindgen::JsValue> {
+        let Ok(f) = js_sys::Reflect::get(
+            &perf,
+            &wasm_bindgen::JsValue::from_str("getEntriesByType"),
+        ) else {
+            return Vec::new();
+        };
+        let Ok(f) = f.dyn_into::<js_sys::Function>() else {
+            return Vec::new();
+        };
+        let Ok(arr) = f.call1(&perf, &wasm_bindgen::JsValue::from_str(kind)) else {
+            return Vec::new();
+        };
+        js_sys::Array::from(&arr).iter().collect()
+    };
+    let num = |e: &wasm_bindgen::JsValue, k: &str| -> f64 {
+        js_sys::Reflect::get(e, &wasm_bindgen::JsValue::from_str(k))
+            .ok()
+            .and_then(|v| v.as_f64())
+            .unwrap_or(-1.0)
+    };
+    let nav_ms = entries("navigation")
+        .first()
+        .map(|e| num(e, "responseEnd"))
+        .unwrap_or(-1.0);
+    let mut glue_ms = -1.0f64;
+    let mut wasm_ms = -1.0f64;
+    let mut wasm_transfer = 0.0f64;
+    let mut wasm_entries = 0usize;
+    for e in entries("resource") {
+        let name = js_sys::Reflect::get(&e, &wasm_bindgen::JsValue::from_str("name"))
+            .ok()
+            .and_then(|v| v.as_string())
+            .unwrap_or_default();
+        if name.contains("moment-web") && name.ends_with(".js") {
+            glue_ms = glue_ms.max(num(&e, "responseEnd"));
+        }
+        if name.contains("moment-web") && name.ends_with("_bg.wasm") {
+            wasm_entries += 1;
+            wasm_ms = wasm_ms.max(num(&e, "responseEnd"));
+            wasm_transfer = wasm_transfer.max(num(&e, "transferSize"));
+        }
+    }
+    let sw_state = js_sys::Reflect::get(&window.navigator(), &wasm_bindgen::JsValue::from_str("serviceWorker"))
+        .ok()
+        .and_then(|sw| {
+            js_sys::Reflect::get(&sw, &wasm_bindgen::JsValue::from_str("controller")).ok()
+        })
+        .map(|c| {
+            if c.is_null() || c.is_undefined() {
+                "none"
+            } else {
+                js_sys::Reflect::get(&c, &wasm_bindgen::JsValue::from_str("state"))
+                    .ok()
+                    .and_then(|v| v.as_string())
+                    .map(|s| match s.as_str() {
+                        "activated" => "activated",
+                        "activating" => "activating",
+                        "installed" => "installed",
+                        "installing" => "installing",
+                        _ => "other",
+                    })
+                    .unwrap_or("other")
+            }
+        })
+        .unwrap_or("absent");
+    log(
+        "BOOT",
+        &format!(
+            "timeline nav_ms={nav_ms:.0} glue_ms={glue_ms:.0} wasm_ms={wasm_ms:.0} wasm_entries={wasm_entries} wasm_transfer={wasm_transfer:.0} sw={sw_state} init_ms={now:.0} src=boot"
+        ),
+    );
 }
 
 /// 启动时从 localStorage 读回历史日志（main 里调一次）。
@@ -765,6 +885,7 @@ pub fn init() {
     drain_splash_events();
     drain_rescue_log();
     drain_panic_log();
+    log_boot_timeline();
     // boot 进度标记两段（救援层看门狗）：init 段即时写
     // （推进证据、截止锚点），ready 段 init 后 2s 存活闭
     // 包写（与节流落盘同款 once 闭包 + set_timeout）。

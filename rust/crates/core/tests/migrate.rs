@@ -551,7 +551,12 @@ fn manifest_lenient_parse_paths() {
     )
     .unwrap();
     assert_eq!(m.attachments.len(), 1);
-    // 全坏 → None（调用方回退空清单）。
+    // 空态（seed 首存未写 manifest 键、读侧回空串）按
+    // 空清单解析，对账真跑不误报 unparseable。
+    let m = manifest_parse_lenient("").unwrap();
+    assert!(m.attachments.is_empty());
+    assert!(manifest_parse_lenient("  ").unwrap().attachments.is_empty());
+    // 全坏 → None（调用方回退空清单，负对照）。
     assert!(manifest_parse_lenient("not json").is_none());
     assert!(manifest_parse_lenient(r#"{"attachments":{}}"#).is_none());
 }

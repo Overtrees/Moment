@@ -2,12 +2,29 @@
 // 版本号由 build.sh 用 wasm md5 戳入，部署即换缓存代。
 const VERSION = '__VERSION__';
 const CACHE = 'moment-' + VERSION;
+// CORE 只留小件（2026-12-23 无痕冷启慢根治）：双 wasm
+// （gz 合计约 2.6MB）此前随 install addAll 与页面自身
+// 下载重复争抢——易失上下文 HTTP 缓存不共享/不保留，
+// force-cache 亦不去重（WebKit 探针实测主 wasm 三下、
+// 存储 wasm 两下，首启 26s）；更新代 install 同理拖慢
+// 首刷接管。双 wasm 移 BIG，页面 boot ready 后 idle
+// 发 PRECACHE_BIG 消息后台预缓存（见外壳脚本），首启
+// 带宽全给页面自身单路下载；未及预缓存即关页时下启
+// cacheFirst 运行时回填，离线完整性至多延一启。
 const CORE = [
   './',
   './index.html',
   './moment-web.js',
-  './moment-web_bg.wasm',
   './manifest.json',
+  './storage-worker/worker.js',
+  './storage-worker/pkg/moment_storage_worker.js',
+];
+// 图标与语言包同理非启动关键（zh-CN 内嵌保底、其余选中
+// 才下载且 localStorage 缓存；图标仅安装/收藏面消费），
+// gz 合计约 0.28MB 随 install 争抢首启带宽，一并延后。
+const BIG = [
+  './moment-web_bg.wasm',
+  './storage-worker/pkg/moment_storage_worker_bg.wasm',
   './icon-192.png',
   './icon-512.png',
   './lang/zh-CN.json',
@@ -15,9 +32,6 @@ const CORE = [
   './lang/en-US.json',
   './lang/ja-JP.json',
   './lang/ko-KR.json',
-  './storage-worker/worker.js',
-  './storage-worker/pkg/moment_storage_worker.js',
-  './storage-worker/pkg/moment_storage_worker_bg.wasm',
 ];
 
 self.addEventListener('install', (e) => {
@@ -36,6 +50,20 @@ self.addEventListener('install', (e) => {
 // 接管链，激活完成 claim 后 controllerchange 必达。
 self.addEventListener('message', (e) => {
   if (e.data && e.data.type === 'SKIP_WAITING') self.skipWaiting();
+  // 大资产后台预缓存：页面 boot ready 后 idle 发来，
+  // waitUntil 保活至 addAll 完成；已缓存条目 addAll
+  // 仍会回源校验，故先 match 过滤未缓存者。
+  if (e.data && e.data.type === 'PRECACHE_BIG') {
+    e.waitUntil(
+      caches.open(CACHE).then(async (c) => {
+        const missing = [];
+        for (const u of BIG) {
+          if (!(await c.match(u, { ignoreSearch: true }))) missing.push(u);
+        }
+        if (missing.length) await c.addAll(missing);
+      }).catch(() => {})
+    );
+  }
 });
 
 self.addEventListener('activate', (e) => {

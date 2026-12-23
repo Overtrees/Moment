@@ -40,14 +40,15 @@ const server = http.createServer((req, res) => {
   });
 });
 await new Promise((r) => server.listen(PORT, r));
+const wasmName = fs.readdirSync(distDir).find((f) => /^moment-web(-[a-f0-9]{10})?_bg\.wasm$/.test(f));
 const servedMd5 = await new Promise((resolve) => {
-  http.get(`${BASE}moment-web_bg.wasm`, (res) => {
+  http.get(`${BASE}${wasmName}`, (res) => {
     const chunks = [];
     res.on('data', (c) => chunks.push(c));
     res.on('end', () => resolve(createHash('md5').update(Buffer.concat(chunks)).digest('hex')));
   });
 });
-const diskMd5 = createHash('md5').update(fs.readFileSync(path.join(distDir, 'moment-web_bg.wasm'))).digest('hex');
+const diskMd5 = createHash('md5').update(fs.readFileSync(path.join(distDir, wasmName))).digest('hex');
 console.log(`served wasm md5=${servedMd5} disk md5=${diskMd5} ${servedMd5 === diskMd5 ? 'MATCH' : 'MISMATCH'}`);
 if (servedMd5 !== diskMd5) { console.log('✗ FAIL 服务身份不符'); process.exit(1); }
 
@@ -109,7 +110,7 @@ ok('W1 列表就绪（易失上下文 IDB 会话）', await listReady(page));
 await sleep(3000);
 clearInterval(sampler);
 ok('W1 全程未出现 .storage-blocked 阻断层', !blockedSeen && !(await page.evaluate(() => !!document.querySelector('.storage-blocked'))));
-ok('W2 Diag backend 模式行', await waitDiag(page, /SQLITE backend mode=dual/),
+ok('W2 Diag backend 模式行', await waitDiag(page, /SQLITE backend mode=sqlite/),
   (await diagLines(page)).filter((l) => l.includes('backend mode')).pop() || 'none');
 ok('W2 Diag session idb fallback 行（step=directory）', await waitDiag(page, /session idb fallback: sqlite unavailable step=directory/, 20000),
   (await diagLines(page)).filter((l) => l.includes('session idb fallback')).pop() || 'none');
@@ -149,9 +150,9 @@ await page.waitForSelector('.editor-body [data-bid]', { timeout: 30000 }).catch(
 const para = page.locator('.editor-body [data-bid]').first();
 await para.click().catch(() => {});
 await page.keyboard.type('E');
-const idbSave = await waitDiag(page, /IDB save ok/, 30000);
+const idbSave = await waitDiag(page, /IDB save_memo ok/, 30000);
 const linesNow = await diagLines(page);
-ok('W5 编辑保存走 IDB 臂（IDB save ok）', idbSave, linesNow.filter((l) => l.includes('save')).slice(-2).join(' | ') || 'none');
+ok('W5 编辑保存走 IDB 臂（IDB save_memo ok）', idbSave, linesNow.filter((l) => l.includes('save')).slice(-2).join(' | ') || 'none');
 ok('W5 无 save_sync 行（未走 SQLite 主写）', !linesNow.slice(off).some((l) => l.includes('save_sync')));
 
 // 重载：会话内 IDB 数据仍在、仍无阻断层、横幅仍在。

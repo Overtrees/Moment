@@ -571,6 +571,13 @@ fn normalize_manifest_entry(entry: &mut Map<String, Value>, stats: &mut Migratio
 /// 是旧格式原文、未经本通道；新写入一律是模型序列化（原生
 /// 形），直解即中。
 pub fn manifest_parse_lenient(raw: &str) -> Option<Manifest> {
+    // 空态单源（2026-12-23 无痕冷启实证）：seed 首存
+    // write_full 不写 manifest 键，读侧缺键回空串——空串
+    // 是「无清单登记」的合法空态、不是坏数据，按空清单
+    // 解析，对账真跑；此前误判 unparseable 跳过且记 ok。
+    if raw.trim().is_empty() {
+        return Some(Manifest::default());
+    }
     if let Ok(m) = serde_json::from_str::<Manifest>(raw) {
         return Some(m);
     }

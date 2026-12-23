@@ -239,6 +239,36 @@ pub const SWUPD_JS: &str = r#"
           if (p && p.catch) p.catch(function () {});
         } catch (e) {}
       });
+      // 大资产后台预缓存触发（2026-12-23 无痕冷启慢
+      // 根治）：双 wasm 不再随 SW install addAll 与首启
+      // 下载争抢，boot ready 且开屏退场后 idle 发
+      // PRECACHE_BIG 给现行 worker 后台补缓存。轮询
+      // 有界（120s），只发一次；worker 未就绪时等其
+      // 激活（controllerchange 后再取 active）。
+      var precacheSent = false;
+      var precacheTries = 0;
+      var precachePoll = setInterval(function () {
+        if (precacheSent || ++precacheTries > 120) {
+          clearInterval(precachePoll);
+          return;
+        }
+        var boot = null;
+        try { boot = localStorage.getItem('moment_boot_ok'); } catch (e) {}
+        var ready = false;
+        try { ready = !!boot && JSON.parse(boot).s === 'ready'; } catch (e) {}
+        var splashOn = !!(document.getElementById('mn-splash-static')
+          || document.getElementById('mn-splash'));
+        if (!ready || splashOn) return;
+        var w = reg.active || reg.waiting || reg.installing;
+        if (!w) return;
+        precacheSent = true;
+        clearInterval(precachePoll);
+        var send = function () {
+          try { w.postMessage({ type: 'PRECACHE_BIG' }); } catch (e) {}
+        };
+        if (window.requestIdleCallback) requestIdleCallback(send, { timeout: 5000 });
+        else setTimeout(send, 1000);
+      }, 1000);
     }).catch(function () {});
   })();
 "#;

@@ -2756,6 +2756,58 @@ mod sqlite {
         Failed(String),
     }
 
+    /// OPFS directory 步主线程预探（2026-12-23 无痕冷启
+    /// 根治）：Worker install 第①步即 getDirectory，易失
+    /// 上下文（无痕）在此必拒——此前须先下载+编译存储
+    /// wasm（gz 约 0.9MB）才知道回落，与主 wasm 争抢
+    /// 带宽/CPU，慢段大头。主线程同 API 预探（WebKit
+    /// 易失上下文实测同签名 UnknownError 拒绝、Chromium
+    /// 正常上下文通过）：拒绝即构造与 Worker 回报同形
+    /// 的 InstallInfo（step=directory）直进会话降级，
+    /// 不 spawn Worker；通过或 API 缺失则照常走 Worker
+    /// （SAHPool 后续步仍由 Worker 定案，语义不变）。
+    async fn opfs_directory_probe() -> Option<InstallInfo> {
+        let window = web_sys::window()?;
+        let nav = window.navigator();
+        let storage = js_sys::Reflect::get(&nav, &JsValue::from_str("storage")).ok()?;
+        if storage.is_undefined() || storage.is_null() {
+            return None;
+        }
+        let get_dir = js_sys::Reflect::get(&storage, &JsValue::from_str("getDirectory"))
+            .ok()
+            .filter(|f| f.is_function())?;
+        let promise = js_sys::Reflect::apply(
+            &get_dir.unchecked_into::<js_sys::Function>(),
+            &storage,
+            &js_sys::Array::new(),
+        )
+        .ok()?;
+        match wasm_bindgen_futures::JsFuture::from(js_sys::Promise::from(promise)).await {
+            Ok(_) => None,
+            Err(e) => {
+                let name = js_sys::Reflect::get(&e, &JsValue::from_str("name"))
+                    .ok()
+                    .and_then(|v| v.as_string())
+                    .unwrap_or_else(|| "UnknownError".to_string());
+                let msg = js_sys::Reflect::get(&e, &JsValue::from_str("message"))
+                    .ok()
+                    .and_then(|v| v.as_string())
+                    .unwrap_or_default();
+                crate::diag::log(
+                    "SQLITE",
+                    &format!(
+                        "opfs directory probe rejected name={name}, session fallback without worker spawn src=persist"
+                    ),
+                );
+                Some(InstallInfo {
+                    step: "directory".to_string(),
+                    name,
+                    msg,
+                })
+            }
+        }
+    }
+
     async fn bridge_init() -> InitOutcome {
         let pool = resolve_pool_id().await;
         let payload = obj_payload(&[("pool", JsValue::from_str(&pool))]);
@@ -3543,13 +3595,46 @@ mod sqlite {
                 *cell.borrow_mut() = Some(v);
             });
         }
+        // OPFS directory 预探：易失上下文不 spawn 存储
+        // Worker 直进会话降级（见 opfs_directory_probe）。
+        if let Some(info) = opfs_directory_probe().await {
+            crate::tab_lock::release_all();
+            set_occupied(false);
+            let state = unavailable_state(&info, 1).await;
+            crate::diag::log(
+                "SQLITE",
+                &format!(
+                    "boot load segments branch=fallback-opfs-probe total_ms={:.0} src=persist",
+                    js_sys::Date::now() - t_boot
+                ),
+            );
+            return state;
+        }
         loop {
             match wait_ready().await {
                 WaitOutcome::Ready => break,
                 WaitOutcome::Unavailable(info, attempts) => {
-                    return unavailable_state(&info, attempts).await
+                    let state = unavailable_state(&info, attempts).await;
+                    crate::diag::log(
+                        "SQLITE",
+                        &format!(
+                            "boot load segments branch=fallback-unavailable total_ms={:.0} src=persist",
+                            js_sys::Date::now() - t_boot
+                        ),
+                    );
+                    return state;
                 }
-                WaitOutcome::Failed => return hard_failure_state().await,
+                WaitOutcome::Failed => {
+                    let state = hard_failure_state().await;
+                    crate::diag::log(
+                        "SQLITE",
+                        &format!(
+                            "boot load segments branch=fallback-hard-failure total_ms={:.0} src=persist",
+                            js_sys::Date::now() - t_boot
+                        ),
+                    );
+                    return state;
+                }
                 // 只读打开无快照（持有者无应答）：回占用
                 // 等待——接管与再次只读打开两出口都保留，
                 // 不以旧镜像/空库冒充真值呈现。
@@ -4139,6 +4224,13 @@ mod sqlite {
                         );
                         return pruned;
                     }
+                    Err(e) if e.starts_with("skipped:") => crate::diag::log_warn(
+                        "SQLITE",
+                        &format!(
+                            "reconcile attachments-only skipped truth={} {e} src=persist",
+                            truth.label()
+                        ),
+                    ),
                     Err(e) => crate::diag::log_warn(
                         "SQLITE",
                         &format!(
@@ -4392,7 +4484,11 @@ mod sqlite {
             None => load_truth_pair(truth).await?,
         };
         let Some(snap) = parse_attach_snapshot(&memos_json, &manifest_raw) else {
-            return Ok(Vec::new());
+            // 跳过与 ok 分开记（2026-12-23）：快照解析不成
+            // 时对账未真跑，此前回 Ok 令调用方记
+            // attachments-only ok，假阳性。回 Err 带
+            // skipped 前缀，调用方按跳过记行。
+            return Err("skipped: snapshot unparseable".to_string());
         };
         // 字节店实有集（id + 字节 FNV 哈希）：指纹只需
         // 哈希、不整包驻留；取不到字节的个别 id 不入账
