@@ -402,10 +402,12 @@ CUR_LAYER = [
     "docs/user/guide.en.md", "docs/user/data-safety.en.md",
     "docs/user/troubleshooting.en.md",
     "docs/REGISTRY_CHECKLIST.md", "docs/DECISIONS.md",
+    "docs/SPEC.md", "docs/GATES.md", "docs/CHAINS.md",
+    "docs/LESSONS.md",
 ]
 TOC_EXEMPT = {"docs/DOCS.md", "CHANGELOG.md",
               "README.md", "README.en.md"}
-H4_EXEMPT = {"DEVELOPMENT.md"}
+H4_EXEMPT = {"DEVELOPMENT.md", "docs/LESSONS.md"}
 # 用户向八份走形态二（无状态行，规范 7.1 再改判
 # 2026-12-02）：全文不得有头置元信息块、不得有状态行
 # （中英式样任一位置命中即红）。
@@ -629,13 +631,13 @@ else:
 #     放行并计数。
 import datetime
 dev_text = texts[ROOT / "DEVELOPMENT.md"]
-wf_text = texts[ROOT / "docs" / "WORKFLOW.md"]
+wf_text = texts[ROOT / "docs" / "CHAINS.md"]
 ctx_text = texts[ROOT / "CONTEXT.md"]
 D7_DOCS = {
     "CONTEXT": ("CONTEXT.md", ctx_text),
-    "DEVELOPMENT": ("DEVELOPMENT.md", dev_text),
+    "DEVELOPMENT": ("DEVELOPMENT.md", dev_text + texts[ROOT / "docs" / "LESSONS.md"]),
     "DESIGN": ("DESIGN.md", texts[ROOT / "DESIGN.md"]),
-    "WORKFLOW": ("docs/WORKFLOW.md", wf_text),
+    "WORKFLOW": ("docs/GATES.md", texts[ROOT / "docs" / "GATES.md"] + texts[ROOT / "docs" / "WORKFLOW.md"]),
     "PLATFORM": ("PLATFORM.md", texts[ROOT / "PLATFORM.md"]),
     "ARCHITECTURE": ("ARCHITECTURE.md",
                      texts[ROOT / "ARCHITECTURE.md"]),
@@ -769,7 +771,7 @@ elif cur:
             f"CONTEXT.md 现行包 build {m_pkg.group(4)} 与"
             f"构建 CFBundleVersion {cur_build} 不一致")
 # ③ WORKFLOW §8 教训指针
-ch6 = dev_text.split("## 六、", 1)[1].split("\n## 七、", 1)[0]
+ch6 = texts[ROOT / "docs" / "LESSONS.md"]
 ch6_secs = set(re.findall(r"^### (6\.\d+)", ch6, re.M))
 ch6_lessons = set(int(x) for x in
                   re.findall(r"^#### (\d+)\.", ch6, re.M))
@@ -786,7 +788,7 @@ for i, line in enumerate(wf_lines):
             break
     if ptr is None:
         d7_bad.append(
-            f"docs/WORKFLOW.md §{mh.group(1)} 缺教训指针行"
+            f"docs/CHAINS.md §{mh.group(1)} 缺教训指针行"
             f"（节首 4 行内须有「> 教训指针：…」）")
         continue
     d7_ptr += 1
@@ -806,20 +808,20 @@ for i, line in enumerate(wf_lines):
                 nums.append(int(tok))
     if not secs or not nums:
         d7_bad.append(
-            f"docs/WORKFLOW.md §{mh.group(1)} 教训指针不可"
+            f"docs/CHAINS.md §{mh.group(1)} 教训指针不可"
             f"机器对账（须含「六·6.x」节号与「第 N 条」"
             f"条号，或显式声明无教训沉淀）：{ptr}")
         continue
     for s in secs:
         if s not in ch6_secs:
             d7_bad.append(
-                f"docs/WORKFLOW.md §{mh.group(1)} 教训指针"
-                f"所引 DEVELOPMENT 六·{s} 不存在")
+                f"docs/CHAINS.md §{mh.group(1)} 教训指针"
+                f"所引 LESSONS 六·{s} 不存在")
     for n in nums:
         if n not in ch6_lessons:
             d7_bad.append(
-                f"docs/WORKFLOW.md §{mh.group(1)} 教训指针"
-                f"所引 DEVELOPMENT 第六章第 {n} 条不存在")
+                f"docs/CHAINS.md §{mh.group(1)} 教训指针"
+                f"所引 LESSONS 第六章第 {n} 条不存在")
 if d7_bad:
     for b in d7_bad[:40]:
         print(f"✗ 单源分工对账：{b}")

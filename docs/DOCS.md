@@ -5,16 +5,16 @@
 
 ## 场景路由（只读清单）
 
-新线接手先认场景，只读对应行；跨场景再加读。裁定查 [`docs/DECISIONS.md`](./DECISIONS.md)。
+新线接手先认场景，只读对应行；跨场景再加读。裁定查 [`docs/DECISIONS.md`](./DECISIONS.md)，规格查 [`docs/SPEC.md`](./SPEC.md)。
 
 | 场景 | 只读 |
 |---|---|
-| 改编辑器 | `CONTEXT.md` 红线、`DESIGN.md` 四、`DEVELOPMENT.md` 一/三 |
-| 出包 | `docs/WORKFLOW.md` 三/四章、`docs/WORKFLOW.md` 8.1/8.6/8.7 |
-| 部署 Web | `docs/WORKFLOW.md` 3.9/5.3/8.2、`docs/WEB.md` |
-| 验证判定 | `docs/WORKFLOW.md` 4.6、`DEVELOPMENT.md` 三、`TESTING.md` |
+| 改编辑器 | `CONTEXT.md` 红线、`DESIGN.md` 四、`DEVELOPMENT.md` 一/三、`docs/SPEC.md` 编辑面 |
+| 出包 | `docs/WORKFLOW.md` 三章、`docs/GATES.md` 四章、`docs/CHAINS.md` 8.1/8.6/8.7 |
+| 部署 Web | `docs/WORKFLOW.md` 3.9、`docs/GATES.md` 5.3、`docs/CHAINS.md` 8.2、`docs/WEB.md` |
+| 验证判定 | `docs/GATES.md` 4.6、`DEVELOPMENT.md` 三、`TESTING.md` |
 | 发版 | `docs/WORKFLOW.md` 3.2/3.8、`CHANGELOG.md` 当前版条、`docs/DECISIONS.md` |
-| 诊断 | `docs/WORKFLOW.md` 4.5/8.3/8.20、`DEVELOPMENT.md` 六章对应节 |
+| 诊断 | `docs/GATES.md` 4.5/8.3/8.20、`docs/LESSONS.md` 六章对应节 |
 | 文档维护 | 本页、`DEVELOPMENT.md` 七章、`docs/DECISIONS.md` |
 
 ## 一、现行必读
@@ -33,6 +33,10 @@
 - [`README.md`](../README.md)【iOS 专属】
 - [`docs/WEB.md`](./WEB.md)【Web 专属】
 - [`docs/DECISIONS.md`](./DECISIONS.md)【双端 · 裁定日志】
+- [`docs/SPEC.md`](./SPEC.md)【双端 · 产品规格】
+- [`docs/GATES.md`](./GATES.md)【双端 · 质量门与运维】
+- [`docs/CHAINS.md`](./CHAINS.md)【双端 · 可复用链路】
+- [`docs/LESSONS.md`](./LESSONS.md)【双端 · 教训沉淀】
 - [`docs/DOCS.md`](./DOCS.md)【双端】
 
 ## 二、按主题查阅
@@ -54,18 +58,18 @@
 查链先读链尾结论与现行承接点，过程条目只在追溯时翻（版本文档内按线名查）：
 
 - **MD 双态与菜单**：`v0.9.md` 双态整批与逐项普查；现行口径 `DESIGN.md` 四。
-- **游程呈现**：`v0.9.md`；教训 `DEVELOPMENT.md` 六章 35–37。
+- **游程呈现**：`v0.9.md`；教训 `docs/LESSONS.md` 六章 35–37。
 - **导出保真**：`v0.9.md`、`v1.3.md`、`v1.4.md`；现行口径 `DESIGN.md` 一、五。
-- **工具栏与键盘**：`release-0.9.md`、`v1.3.md`；机制全账 `docs/WORKFLOW.md` 8.18/8.19，红线 R53/R54。
+- **工具栏与键盘**：`release-0.9.md`、`v1.3.md`；机制全账 `docs/CHAINS.md` 8.18/8.19，红线 R53/R54。
 - **重构波次与数据面**：`docs/archive/retrospect.md` 二节；现行口径 `DEVELOPMENT.md` 二、`ARCHITECTURE.md` 三。
-- **行内原子与物化身份**：回顾三节；现行口径 `DEVELOPMENT.md` 六·物化身份保真。
+- **行内原子与物化身份**：回顾三节；现行口径 `docs/LESSONS.md` 六·物化身份保真。
 - **搜索与大屏形态**：`v1.0.md`、`v1.1.md`；现行口径 `DESIGN.md` 四、五。
-- **探针与门禁**：`TESTING.md`、`docs/WORKFLOW.md` 8.13/8.17/8.21；教训 `DEVELOPMENT.md` 六章 47–96。
+- **探针与门禁**：`TESTING.md`、`docs/CHAINS.md` 8.13/8.17/8.21；教训 `docs/LESSONS.md` 六章 47–96。
 
 ### 工程治理（清单与门禁）
 
 - [`docs/REGISTRY_CHECKLIST.md`](./REGISTRY_CHECKLIST.md) — 新增呈现面登记清单：全仓登记册（I5/MD64/AX218/DiagCoverage/锁号/种子/手势页/桥面 + Web §54/§8）收敛单点，功能需求派单与报告逐项引用打勾；组版前硬门见 DEVELOPMENT.md R50。【双端】
-- 教训与红线盘点原稿见 `docs/archive/docs-governance.md`；现行落点见 `DEVELOPMENT.md` 六章与红线总册。
+- 教训与红线盘点原稿见 `docs/archive/docs-governance.md`；现行落点见 `docs/LESSONS.md` 六章与红线总册。
 
 ### 存储 Worker（SQLite 接入专题）【Web】
 
@@ -74,7 +78,7 @@ SQLite 接入演进与版本配对见 [`ARCHITECTURE.md`](../ARCHITECTURE.md) �
 ### 技术验证（spike）与模块内说明
 
 - patched accord 工具链与图标 Assets.car 编译：版本账与构建法见 [`docs/WORKFLOW.md`](./WORKFLOW.md) 2.3，图标资产口径见 [`DESIGN.md`](../DESIGN.md) 三·iOS 应用图标与开屏资产。
-- iOS 阶段 1 spike 工具链禁区（@State、List+Section、导航/转场口径）：见 [`docs/WORKFLOW.md`](./WORKFLOW.md) 4.3（禁区口径为现行规则）。
+- iOS 阶段 1 spike 工具链禁区（@State、List+Section、导航/转场口径）：见 [`docs/GATES.md`](./GATES.md) 4.3（禁区口径为现行规则）。
 - 迁移通道回归语料（测试夹具）来源与脱敏口径：见 [`TESTING.md`](../TESTING.md) 三·迁移语料夹具。
 
 ### 原版参照
@@ -132,7 +136,7 @@ SQLite 接入演进与版本配对见 [`ARCHITECTURE.md`](../ARCHITECTURE.md) �
 
 ## 处置账（精简版）
 
-- **2026-12-02**：现行层瘦身（原版两文档降级证据层）；六链打包入 archive；《教训沉淀》并入 `DEVELOPMENT.md` 六章；本页新建。
+- **2026-12-02**：现行层瘦身（原版两文档降级证据层）；六链打包入 archive；《教训沉淀》并入 `docs/LESSONS.md` 六章；本页新建。
 - **2026-12-06**：沉淀补齐与 README 修正；零引用过程件删 8 份；八链打包（74 份）；主干合并批（main 为双端真源）；开屏链打包。
 - **2026-12-16**：12 链打包 154 份、删 3 份、合并 1 组；现行层修复 13 份；lessons 46 条并入六章 51–96，红线 R53–R57 入册。
 - **2026-12-20**：六条红线入 `CONTEXT.md` 单一真源、其余纪律按作用分发（线 BB/BC）；reports 684 份按版本合并为 7 份、archive 约 318 份合并为 26 份（线 BD）；散文档 11 份并入真源（线 BF）；13 份现行规范去重、`PUSH.md` 删除（线 BE）；spike 代码退役（线 BH）；现行文档头部精简（线 BI）。

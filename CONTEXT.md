@@ -63,7 +63,7 @@
 ## 构建 / 验证 / 部署
 
 
-流程真源在 `docs/WORKFLOW.md`（Web 3.9/5.3/8.2、
+流程真源在 `docs/WORKFLOW.md`（Web 3.9、`docs/GATES.md` 5.3、`docs/CHAINS.md` 8.2、
 iOS 第三、四章）；入口：构建
 `bash rust/apps/web/build.sh`、静态门
 `bash scripts/verify_rustweb.sh`、单元 `cargo test`、
@@ -74,7 +74,7 @@ iOS 第三、四章）；入口：构建
 
 
 - **iOS**：现行包 1.4.9/216 终版（207–216 同版迭代合并，tag `v1.4.9`，Release 资产只留 216）。216 内容与真机终判状态见出包账 `docs/reports/v1.4.md`；逐版账同处，本文不复述。交付口径（文叔叔链接、签名改包名）见 `docs/WORKFLOW.md` 3.8。
-- **Web**：生产戳 `5e743fcd5a`，部署账见 `CHANGELOG.md`；部署后自验口径见 `docs/WORKFLOW.md` 5.3。
+- **Web**：生产戳 `5e743fcd5a`，部署账见 `CHANGELOG.md`；部署后自验口径见 `docs/GATES.md` 5.3。
 - **定案正文**：导出/网格/Duo 见 `DESIGN.md` 一、五；存储（纯 SQLite 默认、IDB 降级救援）见 `ARCHITECTURE.md` 三。
 
 ## 待办大项
@@ -82,7 +82,7 @@ iOS 第三、四章）；入口：构建
 
 只挂未结项；已结账见 `docs/reports/v0.9.md`、`v1.4.md` 与 `CHANGELOG.md`。
 
-- [2026-12-06] Web S5 真机面（Web 面，非 iOS 待办）：触摸手柄选区与真机 WebKit 扩展/全选抽验未结（探针面已绿，账见 `docs/reports/v0.9.md`）；Web 余项按 `docs/WORKFLOW.md` 5.3 自验口径销账，不待真机回报。
+- [2026-12-06] Web S5 真机面（Web 面，非 iOS 待办）：触摸手柄选区与真机 WebKit 扩展/全选抽验未结（探针面已绿，账见 `docs/reports/v0.9.md`）；Web 余项按 `docs/GATES.md` 5.3 自验口径销账，不待真机回报。
 - [2026-12-20] WidgetKit 扩展：以用户通知为准（账号就绪后用户通知再立项）。
 - [2026-12-22] Siri 授权 + CSIndexExtension 增强项：用户 12:59 定案与小组件同样式——增强项代码在位、待付费开发者账号/profile 覆盖后激活，现行不触发不影响下拉搜索（203/204 真机通过），待裁定两项销账。Siri 授权守卫代码在位（`1f7d8d06`，权限中心点按触发、实签 `com.apple.developer.siri` entitlement 不在位恒不可用不触系统面）；CSIndexExtension 与 WidgetKit 同门待 profile 覆盖（app 内 delegate 重索引/水合回供在位，扩展本体不硬上不捆绑）。激活条件 = 付费开发者账号/profile 覆盖 entitlement 与扩展 id，届时同批加键/立项捆绑并验弹窗、开关登记与 appex 装机回归。账见 `docs/reports/v1.4.md` 线 J/O 节。
 

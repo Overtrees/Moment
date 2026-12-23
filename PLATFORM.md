@@ -87,15 +87,15 @@ core 常量），两端实现文档只引用、不另存一份数值。
 | 天气 | 同规异法 | 和风主用 + 彩云兜底，key 仅部署时注入 staging | 同双源与状况文案五语口径，key 构建注入 + 设置页自填 | `docs/WORKFLOW.md` 2.5（R31） |
 | 存储后端 | 分治 | 纯 SQLite 默认 | App 本地 SQLite（core） | `DEVELOPMENT.md` 二；`ARCHITECTURE.md` 三 |
 | 多人 / 同步 | 分治 | 不做同步后端（R20）（定案），跨设备只靠 ZIP | 归原生阶段处理，现仅留 backup provider 接口缝 | `DEVELOPMENT.md` 五 |
-| 诊断检测路（桥） | 分治 | 无桥：Diag 导出 + 浏览器探针 | App 内 MCP 桥（读状态/Diag/场景检测） | `docs/WORKFLOW.md` 5.4 |
+| 诊断检测路（桥） | 分治 | 无桥：Diag 导出 + 浏览器探针 | App 内 MCP 桥（读状态/Diag/场景检测） | `docs/GATES.md` 5.4 |
 | 救援与热更新 | 同规异法 | index 内联救援层 + `?rescue=1`（机制见 ARCH 一） | ops.json 运维指令通道 + 安全模式，下次启动生效 | `docs/WORKFLOW.md` 五；`docs/user/troubleshooting.md` |
 | 测试与验证 | 分治 | 本机全链探针 + 生产域端测，Chromium/WebKit 口径分开标注 | 模拟器 Revyl/Actions 景 + smoke_ios 出包冒烟 + 真机终判；收官改动文件真类型检（R23） | `TESTING.md`；`docs/WORKFLOW.md` 四（纪律层「设备匹配」同治，见 `DEVELOPMENT.md` 三） |
-| 部署与发布 | 分治 | Pages API 部署器出归档，verify_live 判 LIVE == ARCHIVE | 本机交叉编译现编 FFI + parity 双门出包，覆盖安装（R46）分发、交付前核包内含所称提交 | `docs/WORKFLOW.md` 三、5.3 |
+| 部署与发布 | 分治 | Pages API 部署器出归档，verify_live 判 LIVE == ARCHIVE | 本机交叉编译现编 FFI + parity 双门出包，覆盖安装（R46）分发、交付前核包内含所称提交 | `docs/WORKFLOW.md` 三、`docs/GATES.md` 5.3 |
 | 文档门面 | 分治 | Web 专属面在 `docs/WEB.md`，架构/测试专属文档为 `ARCHITECTURE.md`/`TESTING.md` | iOS 主述在 `README.md`/`README.en.md` | `docs/DOCS.md` 一、二 |
 | 签名与平台能力（推送/实况/iCloud） | 分治 | 无此面 | 正式能力等个人 Developer 账号 | `CONTEXT.md` 当前状态；`docs/WORKFLOW.md` 七 |
-| 行内原子身份与物化 | 同治 | core Node 字段单源（highlight/lang/children 标记），物化逐行判定 | 同一 core 字段与判定口径，面层按端落地 | `DEVELOPMENT.md` 六（物化身份保真）；`docs/archive/retrospect.md` 三 |
+| 行内原子身份与物化 | 同治 | core Node 字段单源（highlight/lang/children 标记），物化逐行判定 | 同一 core 字段与判定口径，面层按端落地 | `docs/LESSONS.md` 六（物化身份保真）；`docs/archive/retrospect.md` 三 |
 | 附件存储与流式 | 同规异法 | Blob 本体入店/回读/导出分块、存量双读，无上限只受浏览器存储约束 | spool + 增量指纹 + blob 增量写回读，无上限只受本地存储约束 | `ARCHITECTURE.md` 三 |
-| 组字验证 | 同规异法 | 云端注入模拟 + 本地真组字序列 + 真机终判三层 | 本地真序列 + 真机九宫格终判 | `docs/WORKFLOW.md` 8.17 |
+| 组字验证 | 同规异法 | 云端注入模拟 + 本地真组字序列 + 真机终判三层 | 本地真序列 + 真机九宫格终判 | `docs/CHAINS.md` 8.17 |
 | 搜索形态 | 同规异法 | 首页搜索原地展开 | 分流形态见 DESIGN 四 | `DESIGN.md` 四；`docs/reports/v1.0.md` |
 | 大屏动态尺寸 | 同规异法 | 同令牌档 | 同令牌档 | `DESIGN.md` 四 |
 | 玻璃键盘采样 | 分治 | 无此面（Web 玻璃面单层 border 定界、整删内描边） | backdrop 采样双条件（R53）：contents 绘制面 + 采样链透明无前挡 | `DEVELOPMENT.md` 一（采样双条件条） |

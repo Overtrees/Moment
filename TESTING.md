@@ -176,7 +176,7 @@ dist 与版本戳、体积预算、退役残留、呈现静态锁等），
 | 菜单添加附件唤起（专用探针） | 夹具首块为大图（几何上压在编辑器菜单面板下方）+ 附件图片行：附件行真实 tap 仍进图片页（标题 att-photo.png、扩围入口不回归）；开更多菜单后以真实 touchscreen tap 点「添加附件」label 中心——filechooser 必须触发（label 原生唤起链完整交付）、不进图片页、Diag 记 EDIT menu closed；随后选入文本文件、新附件行落块（menu_att.txt）。守的回归（确诊 diagnose_addatt_imgpage.md）：关菜单不得在 pointerdown 预关——.is-closing 的 pointer-events:none 会在手势中途摘掉面板命中、兼容 click 改道离开 label、唤起链断裂（真机改道落点为下方图片块 → 误入图片页）；程序化 click 绕过命中测试测不出本病，故本探针全程真实 tap。部署史见 `CHANGELOG.md` Rust 版生产里程碑。 | probe_menu_attach |
 | 页面退出过渡（专用探针） | 4x CPU 节流下设置→列表、编辑→列表两条退出路径：① 进场动画 currentTime 在新页首现后 3 个 rAF 帧内 >0（帧数口径，毫秒值仅打印参考；栈式交接路径（设置→列表）硬判、编辑→列表串行口径只打印参考）；② 地标限定 .page-current 内（进入页自身 .main-header/首条 .list-item）单帧步进 ≤10px，并输出 max 步进 argmax 帧信息；③ 定格后（首现 +900ms）步进 ≤1px、scrollTop 全程恒定；④ 编辑路径窗口互洽（串行同帧口径）：离页期间根色恒为编辑值（开时基线）、离页编辑器根自有底恒为开时基线计算色；防回归判据组三条——离页期间无列表层（.page-enter 不在场、.page-current 无子元素）、离页舞台 .editor-stage.leaving 计算 position 非 fixed、提交帧列表出现与根色翻转同帧（±1）且提交后根色撤除不回现、终值变量已撤且 html 计算色 = 列表默认 rgb(242,242,247)；改组内任一判据须连同 Nav 时序一起评审，静态侧另有 verify_rustweb 第 9 节双锁。修法 = 编辑→列表串行同帧交换（窗口内文档只有编辑器一层、提交帧卸载+挂载+翻色同帧、列表可见性以 editor_slot 为门；设置→列表仍走 App 层栈式交接）。判据治理、步进量法取证、白带定案登记、留槽实测对账、恢复集落地与全量回归补记见 diagnose 报告（`docs/archive/diagnose.md` 与 `docs/reports/v0.9.md`）。⑤ 设置→列表串行同帧组（出场窗口内列表不挂载、设置本页 slideOut 在播且 ct 推进、全程无 .page-leaving 节点、提交帧列表紧随出场结束、Diag 两行 TRANS 齐 + 提交后 CENSUS leaving=0）；⑥ 滚动保存/恢复（列表 0 与深滚两位往返：设置内 scrollY=0、返回落定恢复原值、顶部像素剖面 RLE 与进入前逐字一致）；⑦ 组件页链（设置→备份→设置→列表：前进即刻交换、返回逐跳 committed 齐、MutationObserver 监测 .page-leaving 恒 0）；⑧ 图片页进入/返回组（进入：内容层 slideIn 在播、页头返回钮横坐标恒定、编辑器槽位同提交 stage-hidden、IMGPAGE open；返回：slideOut 在播、窗口内编辑器不显形、TRANS image leaving/committed 齐、编辑器滚动恢复进页前实测 ±2）；⑨ 子页落点组（诊断/语言进场根层无 slideIn、出场内容层 page-slide-out 且根层无 slideOut）。 | probe_page_transitions |
 
-真机独有面分工见 `docs/WORKFLOW.md` 5.3（部署后自验）；Drive 状态见设置/备份页行。
+真机独有面分工见 `docs/GATES.md` 5.3（部署后自验）；Drive 状态见设置/备份页行。
 
 ## 二、脚本索引
 
@@ -195,7 +195,7 @@ dist 与版本戳、体积预算、退役残留、呈现静态锁等），
 | wide_orig_tmp / wide_run_tmp | 大屏双边对照量测（原版只读 / Rust 侧审计） |
 | scripts/verify_live.py | 部署判据（R30）：LIVE == ARCHIVE 字节全等 + 部署必跑档（tiers.deploy）随每次部署跑 |
 | scripts/verify_docs.sh | 文档门（链接/引用/§三生成一致/release 一致/结构/单源/同景图账，判据以脚本为准），§三由 scripts/gen_docs_index.py 生成、禁止手改 |
-| scripts/cloud-ime-inject.js | 云端拼音组词注入模拟工具（产品组词光标面由 L1 probe_ime_composition_caret 锁；云端注入/本地真序列/真机三层不互冒，链形见 WORKFLOW 8.17） |
+| scripts/cloud-ime-inject.js | 云端拼音组词注入模拟工具（产品组词光标面由 L1 probe_ime_composition_caret 锁；云端注入/本地真序列/真机三层不互冒，链形见 CHAINS 8.17） |
 | probe_caret_anchor_normalize / probe_caret_cover_seq | 选区锚规范化与原子续打盖字真序列探针（锁行为不锁代码） |
 | probe_attach_stream | 附件真流式探针（100MiB 入店峰值增量与存储满回滚） |
 
@@ -224,7 +224,7 @@ distArg/reportErrors`）；不再逐支复制 ok/fails/zipStore
 落焦/效果验证 → 未达重点一次。新探针起手即带门；存量
 固定睡眠起手已逐支普查整替（补门/已设门/不需门逐支
 列账），整替时判据不动、原版负对照同签名复红才算定因。
-链形见 `docs/WORKFLOW.md` 8.9。
+链形见 `docs/CHAINS.md` 8.9。
 
 ### 迁移语料夹具（来源与脱敏口径）
 
@@ -338,7 +338,7 @@ dryRun 取 actionToken（60 秒有效）→ 带 token 实跑 →
 `uitest_get_result`；scenarios 景走 `scenarios_run` /
 `scenarios_get_result`，两类结果通道勿混。
 `snapshot_restore_drill` 须显式 `armRestore: true`。
-装机后收口固定包清单见 `docs/WORKFLOW.md` 8.6，交付前先桥上打开编辑页。
+装机后收口固定包清单见 `docs/CHAINS.md` 8.6，交付前先桥上打开编辑页。
 
 `slash_menu_flow` 已由 `md_dual_state` /
 `md_dual_state_cycles` 代替，日常不再点该旧名。诊断日志覆盖
@@ -348,4 +348,4 @@ dryRun 取 actionToken（60 秒有效）→ 带 token 实跑 →
 
 ### 量法定罪新例
 
-- **判词伪影判读**见套马节与 `docs/WORKFLOW.md` 8.4。
+- **判词伪影判读**见套马节与 `docs/CHAINS.md` 8.4。

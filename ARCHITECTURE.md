@@ -21,7 +21,7 @@
 
 应用分两层：**纯逻辑层**（文档模型、迁移、备份、公式渲染、存储同步，
 平台无关的 Rust 代码）与**宿主层**（Dioxus DOM Web 应用，跑在浏览器里，
-经 wasm 执行）。路线取舍史见 `DEVELOPMENT.md` 第六章。
+经 wasm 执行）。路线取舍史见 `docs/LESSONS.md` 六章。
 
 ### 运行单元全景
 
@@ -98,7 +98,7 @@ rust/Cargo.toml (workspace: core, storage, ffi, apps/web, tools/gen-index)
   `build_zip`（ZIP 取 STORED 确定性口径，分叉参数承接、卡臂冻结登记，
   账见 `docs/reports/v0.9.md`）——双端文本规则单源，Web 直调 core、
   iOS 经 `crates/ffi` UniFFI 导出面消费（项数以契约
-  测试表为准，见 `docs/WORKFLOW.md` 4.4）。
+  测试表为准，见 `docs/GATES.md` 4.4）。
 - **storage**（`rust/crates/storage`）：`Store` 封装 rusqlite
   连接与库操作——差量同步 `sync_library`、整库替换
   `replace_library`、归一重跑 `renormalize_library`（带
@@ -404,7 +404,7 @@ storage-worker 独立 workspace 构建，Worker 三资产
 即代）。
 
 部署流程（staging 注入、归档、部署器、verify_live
-判据）真源在 `docs/WORKFLOW.md` 5.3 与 8.2；静态门
+判据）真源在 `docs/GATES.md` 5.3 与 8.2；静态门
 `scripts/verify_rustweb.sh` 各节以脚本节题为准，
 浏览器侧回归矩阵见 `TESTING.md`。
 
