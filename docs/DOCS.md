@@ -14,7 +14,7 @@
 
 ## 场景路由（只读清单）
 
-新线接手先认场景，只读对应行；跨场景再加读。裁定查 [`docs/DECISIONS.md`](./DECISIONS.md)，规格查 [`docs/SPEC.md`](./SPEC.md)。
+新线接手先认场景，只读对应行；跨场景再加读。裁定查 [`docs/DECISIONS.md`](./DECISIONS.md)，规格查 [`docs/SPEC.md`](./SPEC.md)，自造词查 [`docs/GLOSSARY.md`](./GLOSSARY.md)。
 
 | 场景 | 只读 |
 |---|---|
@@ -47,6 +47,7 @@
 - [`docs/CHAINS.md`](./CHAINS.md)、[`docs/CHAINS-DIAG.md`](./CHAINS-DIAG.md)【双端 · 可复用链路】
 - [`docs/LESSONS.md`](./LESSONS.md)、[`docs/LESSONS-PRESENT.md`](./LESSONS-PRESENT.md)、[`docs/LESSONS-THEMES.md`](./LESSONS-THEMES.md)【双端 · 教训沉淀】
 - [`docs/DOC-STANDARD.md`](./DOC-STANDARD.md)【双端 · 文档结构规范】
+- [`docs/GLOSSARY.md`](./GLOSSARY.md)【双端 · 术语表】
 - [`docs/DOCS.md`](./DOCS.md)【双端】
 
 ## 二、按主题查阅

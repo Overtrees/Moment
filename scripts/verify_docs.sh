@@ -405,7 +405,7 @@ CUR_LAYER = [
     "docs/SPEC.md", "docs/GATES.md", "docs/CHAINS.md",
     "docs/CHAINS-DIAG.md", "docs/LESSONS.md",
     "docs/LESSONS-PRESENT.md", "docs/LESSONS-THEMES.md",
-    "docs/DOC-STANDARD.md",
+    "docs/DOC-STANDARD.md", "docs/GLOSSARY.md",
 ]
 TOC_EXEMPT = {"docs/DOCS.md", "CHANGELOG.md",
               "README.md", "README.en.md"}
