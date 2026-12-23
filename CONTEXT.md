@@ -73,7 +73,7 @@ iOS 第三、四章）；入口：构建
 ## 当前状态（2026-12-22）
 
 
-- **iOS**：现行包 1.4.9/215（tag `v1.4.9`）。215 内容与真机终判状态见出包账 `docs/reports/v1.4.md`；逐版账同处，本文不复述。交付口径（文叔叔链接、签名改包名）见 `docs/WORKFLOW.md` 3.8。
+- **iOS**：现行包 1.4.9/216（tag `v1.4.9`）。216 内容与真机终判状态见出包账 `docs/reports/v1.4.md`；逐版账同处，本文不复述。交付口径（文叔叔链接、签名改包名）见 `docs/WORKFLOW.md` 3.8。
 - **Web**：生产戳 `a46e569d60`，部署账见 `CHANGELOG.md`；部署后自验口径见 `docs/WORKFLOW.md` 5.3。
 - **定案正文**：导出/网格/Duo 见 `DESIGN.md` 一、五；存储（纯 SQLite 默认、IDB 降级救援）见 `ARCHITECTURE.md` 三。
 
