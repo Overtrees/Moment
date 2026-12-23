@@ -190,7 +190,39 @@ dispatch 顺带占机位。单 job 判定（2026-12-23
 形态段显式另派（targets/full_matrix），push
 触及形态面由 gate 步 MATRIX-REDISPATCH 警告
 点名另派、不自动占三形态机位。静态锁 verify
-[281]（含 needs 串联回潮负对照）。
+[281]（含 needs 串联回潮负对照）。未获机位
+自动有界重跑守望（2026-12-24 落地）：托管
+macOS 机位短缺时判定 job 排队约 15 分钟未获
+机位被系统取消（227 头两轮 51384062242 /
+51389263168 均精确 15 分 05 秒、scenes-gate
+cancelled、steps=0、runner_id=0，注解
+"The job was not acquired by Runner of type
+hosted"；timeout 只计运行期、并发组与标签
+均已排除，取消机制在平台侧、YAML 内无参数
+可延长排队）。守望 workflow
+（`.github/workflows/ios-simulator-watchdog.yml`，
+ubuntu、workflow_run 认 ios-simulator 终态）
+把「人工发现取消→重派」抽签循环自动化且
+有界：仅当存在未获机位形态 job
+（conclusion=cancelled 且 steps=0 且
+runner_id=0）且全轮无真红 job
+（conclusion=failure 且 steps>0）时
+rerun-failed-jobs（只重跑 failed/cancelled
+job、成功 job 不重跑）；真红/景红绝不重跑、
+不掩盖判定；run_attempt 上限 6 次封顶，
+超限登记停派；旧头（head_sha 非分支现行头）
+不重跑、只留最新头判定；整轮
+conclusion=cancelled（并发取代/人工取消）
+不触发守望。每次决策一行 WATCHDOG 决策行
+（src=workflow_run + run/attempt/head 真值
++ decision）入守望日志。权限最小化：
+actions: write（rerun 与 jobs 查询）+
+contents: read（旧头判别），仅此 workflow。
+静态锁 verify_gate_hygiene 守望不变量
+（含删判别/放大上限/整轮 rerun/权限越界
+负对照）。守望重跑不改变判定口径：L1 全绿
+仍认判定轮终态，重跑 attempt 的景证据与
+首轮同权，超限停派后判定欠账待人工处置。
 
 假覆盖根治（一刀口径）：verdict=done 景判读不认
 DONE 在位即绿。无专属判读块的景入 tally 名集

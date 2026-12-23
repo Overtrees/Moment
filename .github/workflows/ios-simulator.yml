@@ -65,6 +65,7 @@ on:
       - 'scripts/sim_ci_lib.sh'
       - 'scripts/sim_consumer_scenes.sh'
       - '.github/workflows/ios-simulator.yml'
+      - '.github/workflows/ios-simulator-watchdog.yml'
       - '.github/actions/sim-build/action.yml'
 
 permissions:

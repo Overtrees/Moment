@@ -20,6 +20,12 @@
    两门都跳）；桥清单对账 CI 只跑 ios_static [16]
    （B16-15/B16-24 超集），workflow 不得再调
    check_manifest_sync.py 独立步（双跑回潮即红）。
+5. 判定未获机位守望不变量（2026-12-24）：
+   ios-simulator-watchdog 认 workflow_run 终态、
+   未获机位形态（cancelled+steps=0+runner_id=0）
+   才 rerun-failed-jobs、attempt 上限封顶、真红
+   不重跑、权限不超 actions:write+contents:read；
+   形态判别或上限被删改即红（口径 GATES §4.6）。
 """
 import re
 import subprocess
@@ -161,6 +167,44 @@ def scan_concurrency(text):
     return bad
 
 
+def scan_watchdog(text):
+    """判定未获机位守望不变量（2026-12-24）：守望
+    只在未获机位形态（cancelled+steps=0+
+    runner_id=0）且无真红时 rerun-failed-jobs，
+    attempt 上限封顶，权限最小化。锁机制锚点：
+    形态判别三真值、真红停派、上限常数、端点
+    认 rerun-failed-jobs 不认整轮 rerun。"""
+    bad = []
+    if "workflow_run:" not in text \
+            or "workflows: [ios-simulator]" not in text:
+        bad.append("守望未认 ios-simulator workflow_run 终态")
+    if "conclusion == 'failure'" not in text:
+        bad.append("守望未限定整轮 failure"
+                   "（cancelled 旧头会被复活）")
+    for tok in ('"cancelled"', "steps == 0", "rid == 0",
+                '"failure"', "steps > 0"):
+        if tok not in text:
+            bad.append(f"守望形态判别真值缺失 {tok}"
+                       "（未获机位/真红分不清）")
+    if "rerun-failed-jobs" not in text:
+        bad.append("守望未走 rerun-failed-jobs 端点")
+    if re.search(r"runs/\$\{RUN_ID\}/rerun[\"'\s]", text):
+        bad.append("守望整轮 rerun 回潮"
+                   "（成功 job 重跑抢机位）")
+    m = re.search(r"MAX_ATTEMPT=(\d+)", text)
+    if not m or not (1 < int(m.group(1)) <= 6):
+        bad.append("守望 attempt 上限缺失或超 6"
+                   "（无限抽签回潮）")
+    if "actions: write" not in text:
+        bad.append("守望缺 actions: write（rerun 无权限）")
+    if "contents: write" in text:
+        bad.append("守望权限越界 contents: write")
+    if "decision=attempt-cap" not in text \
+            or "decision=stale-head" not in text:
+        bad.append("守望决策行缺失（超限/旧头停派无账）")
+    return bad
+
+
 def selftest():
     """负对照：合规键过、event 拆组红、缺 targets 红。"""
     ok = ("  group: ios-simulator-${{ github.ref }}-"
@@ -179,6 +223,35 @@ def selftest():
     fail = 0
     for name, sample, want_bad in cases:
         got_bad = bool(scan_concurrency(sample))
+        print(f"{'✓' if got_bad == want_bad else '✗'} "
+              f"selftest {name}: bad={got_bad}")
+        fail |= got_bad != want_bad
+    # 守望负对照：合规过、删 runner_id 判别红、
+    # 上限放大红、整轮 rerun 红、权限越界红。
+    wok = ("on:\n  workflow_run:\n"
+           "    workflows: [ios-simulator]\n"
+           "permissions:\n  actions: write\n"
+           "  contents: read\n"
+           "if: github.event.workflow_run."
+           "conclusion == 'failure'\n"
+           "MAX_ATTEMPT=6\n"
+           'form: "cancelled" steps == 0 rid == 0 '
+           '"failure" steps > 0\n'
+           "gh api -X POST repos/x/actions/runs/"
+           "${RUN_ID}/rerun-failed-jobs\n"
+           "decision=attempt-cap decision=stale-head\n")
+    wcases = [
+        ("守望合规", wok, False),
+        ("守望删runner判别", wok.replace("rid == 0", "rid"), True),
+        ("守望上限放大", wok.replace("MAX_ATTEMPT=6",
+                                     "MAX_ATTEMPT=99"), True),
+        ("守望整轮rerun", wok.replace("rerun-failed-jobs",
+                                      "rerun"), True),
+        ("守望权限越界", wok.replace("contents: read",
+                                     "contents: write"), True),
+    ]
+    for name, sample, want_bad in wcases:
+        got_bad = bool(scan_watchdog(sample))
         print(f"{'✓' if got_bad == want_bad else '✗'} "
               f"selftest {name}: bad={got_bad}")
         fail |= got_bad != want_bad
@@ -248,6 +321,9 @@ def main():
     dedup = scan_workflow_dedup(wf.read_text(encoding="utf-8"))
     ios_wf = ROOT / ".github/workflows/ios-simulator.yml"
     sim_boot = scan_ios_sim_boot(ios_wf.read_text(encoding="utf-8"))
+    wd_wf = ROOT / ".github/workflows/ios-simulator-watchdog.yml"
+    watchdog = scan_watchdog(wd_wf.read_text(encoding="utf-8")) \
+        if wd_wf.exists() else ["守望 workflow 缺失"]
     fail = 0
     if secrets:
         fail = 1
@@ -281,6 +357,14 @@ def main():
     else:
         print("✓ iOS 模拟器冷 daemon 不变量：launch_app "
               "重试面在场、bootstatus 不作硬门")
+    if watchdog:
+        fail = 1
+        print("✗ 判定未获机位守望不变量违规：")
+        for s in watchdog:
+            print("  " + s)
+    else:
+        print("✓ 判定未获机位守望不变量：形态判别、"
+              "attempt 上限、真红停派、权限最小化在位")
     return fail
 
 

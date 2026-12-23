@@ -1,0 +1,128 @@
+name: ios-simulator-watchdog
+
+# 判定未获机位自动有界重跑守望（2026-12-24 落地，
+# 口径真源 docs/GATES.md §4.6 判定加速段）。
+# 定因实证：托管 macOS（xcode-27）机位短缺时，判定
+# job 排队约 15 分钟未获机位被 GitHub 系统取消
+# （227 头两轮 51384062242 / 51389263168 均精确
+# 15 分 05 秒、scenes-gate cancelled、steps=0、
+# runner_id=0，注解 "The job was not acquired by
+# Runner of type hosted"），整轮结论 failure、景
+# 零运行、L1 零证据。取消机制在平台侧，判定
+# workflow 内无参数可延长排队（timeout 只计运行
+# 期、并发组与标签均已排除）；唯一杠杆是把
+# 「人工发现取消→重派」的抽签循环自动化且有界。
+# 判别认未获机位形态（分叉点真值）：job
+# conclusion=cancelled 且 steps=0 且 runner_id
+# 为 0/空。仅当存在此形态 job、且全轮无真红
+# job（conclusion=failure 且 steps>0）时才
+# rerun-failed-jobs（该端点重跑 failed/cancelled
+# /timed-out job 及其依赖，已成功 job 不重跑）；
+# 真红/景红绝不重跑、不掩盖判定。run_attempt
+# 上限 6 次封顶，超限登记停派（决策行
+# decision=attempt-cap），不无限抽签。旧头
+# （head_sha 已非分支现行头）不重跑，只留最新
+# 头判定。整轮 conclusion=cancelled（并发取代/
+# 人工取消）不触发本守望（job 级 if 认 failure）。
+# 每次决策一行 WATCHDOG 决策行（src=workflow_run
+# + run/attempt/head 真值 + decision），日志可读
+# 分清责任面：未获机位重跑 / 真红停派 / 旧头
+# 停派 / 超限停派。
+
+on:
+  workflow_run:
+    workflows: [ios-simulator]
+    types: [completed]
+
+# 权限最小化：actions: write 仅供 rerun-failed-jobs
+# 与 jobs 查询；contents: read 仅供旧头判别查分支
+# 现行头。无写仓、无其他 scope。
+permissions:
+  actions: write
+  contents: read
+
+# 同一判定轮的守望串行（attempt 递增同 run id），
+# 不互取消：每 attempt 终态各判一次。
+concurrency:
+  group: ios-simulator-watchdog-${{ github.event.workflow_run.id }}
+  cancel-in-progress: false
+
+jobs:
+  rerun-no-runner:
+    name: watchdog-rerun
+    if: github.event.workflow_run.conclusion == 'failure'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: 未获机位判别与有界重跑（决策行见日志）
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          set -uo pipefail
+          MAX_ATTEMPT=6
+          log() { echo "WATCHDOG src=workflow_run run=$RUN_ID attempt=$RUN_ATTEMPT head=$HEAD_SHA branch=$HEAD_BRANCH $*"; }
+          log "decision=inspect max_attempt=$MAX_ATTEMPT"
+          if [ "$RUN_ATTEMPT" -ge "$MAX_ATTEMPT" ]; then
+            log "decision=attempt-cap action=stop（已达上限登记停派，不无限抽签）"
+            echo "::warning::WATCHDOG attempt-cap run=$RUN_ID attempt=$RUN_ATTEMPT 未获机位重跑达上限，登记停派，判定欠账待人工处置"
+            exit 0
+          fi
+          # 旧头判别：head_sha 非分支现行头即旧头，
+          # 不重跑（只留最新头判定，旧头重跑只抢机位）。
+          CUR=""
+          for i in 1 2 3; do
+            CUR=$(gh api "repos/${GITHUB_REPOSITORY}/branches/${HEAD_BRANCH}" --jq .commit.sha 2>/dev/null) && break
+            CUR=""; sleep 5
+          done
+          if [ -z "$CUR" ]; then
+            log "decision=head-lookup-fail action=stop（分支现行头查不到，显式失败不静默重跑）"
+            exit 1
+          fi
+          if [ "$CUR" != "$HEAD_SHA" ]; then
+            log "decision=stale-head current=$CUR action=stop（旧头不重跑）"
+            exit 0
+          fi
+          # 本 attempt 全部 job 形态判别（分叉点真值）。
+          JOBS=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}/attempts/${RUN_ATTEMPT}/jobs?per_page=100") || {
+            log "decision=jobs-lookup-fail action=stop"
+            exit 1
+          }
+          VERDICT=$(printf '%s' "$JOBS" | python3 -c '
+          import json, sys
+          jobs = json.load(sys.stdin).get("jobs", [])
+          def form(j):
+              steps = len(j.get("steps") or [])
+              rid = j.get("runner_id") or 0
+              if j.get("conclusion") == "cancelled" and steps == 0 and rid == 0:
+                  return "no-runner"
+              if j.get("conclusion") == "failure" and steps > 0:
+                  return "true-red"
+              return "other"
+          forms = {j.get("name", "?"): form(j) for j in jobs}
+          no_runner = [n for n, f in forms.items() if f == "no-runner"]
+          true_red = [n for n, f in forms.items() if f == "true-red"]
+          detail = ",".join(f"{n}:{f}" for n, f in sorted(forms.items()))
+          if true_red:
+              print(f"decision=true-red jobs={detail} action=stop")
+          elif no_runner:
+              print(f"decision=no-runner jobs={detail} action=rerun-failed-jobs")
+          else:
+              print(f"decision=no-no-runner jobs={detail} action=stop")
+          ')
+          log "$VERDICT"
+          case "$VERDICT" in
+            *"action=rerun-failed-jobs"*)
+              gh api -X POST "repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}/rerun-failed-jobs" || {
+                log "decision=rerun-api-fail action=stop"
+                exit 1
+              }
+              log "decision=rerun-dispatched next_attempt=$((RUN_ATTEMPT + 1))"
+              ;;
+            *)
+              log "decision=stand-down（真红或非未获机位形态，不重跑）"
+              ;;
+          esac
