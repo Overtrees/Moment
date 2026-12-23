@@ -16,7 +16,6 @@ extension EditorModel {
          "bgColor": bgColor ?? NSNull(),
          "bgImage": bgImageFileId ?? NSNull()]
     }
-
     /// 快照规范键（去重判等）：JSONSerialization
     /// sortedKeys 规范序列化——同一文档恒同键。
     /// 序列化失败（理论不可达，快照全为 JSON 形）
@@ -30,7 +29,6 @@ extension EditorModel {
         else { return UUID().uuidString }
         return str
     }
-
     /// 快照载荷 → 文本单元文本表（fix_redo_
     /// caret_real_path 派生面）：递归 doc 节点
     /// 树，凡带 id 的节点记其「自有文本」= 直属
@@ -450,7 +448,6 @@ extension EditorModel {
         }
         if r != .withinBurst { syncHistoryFlags() }
     }
-
     func syncHistoryFlags() {
         canUndo = history.canUndo
         canRedo = history.canRedo
@@ -625,7 +622,6 @@ extension EditorModel {
         collect(oldBlocks)
         apply(newBlocks)
     }
-
     private func applySnapshot(_ s: [String: Any]) {
         title = s["title"] as? String ?? title
         let doc = s["doc"] as? [[String: Any]] ?? []
@@ -865,7 +861,6 @@ extension EditorModel {
             + "dedup=\(history.dedupedCount) "
             + "focus=\(restored)")
     }
-
     func redo() {
         captureHistoryBaseline(via: "redo")
         let cur = snapshot()
@@ -941,7 +936,6 @@ extension EditorModel {
         }
         return blocks.reduce(0) { $0 + count($1) }
     }
-
     private func preparedItem() -> MemoItem {
         var it = item
         it.title = title
@@ -969,7 +963,6 @@ extension EditorModel {
         }
         return it
     }
-
     func scheduleSave() {
         // 已丢弃的新建空笔记封死复活保存
         // （onDisappear/防抖迟到工作项同守）。
@@ -987,7 +980,6 @@ extension EditorModel {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6,
                                       execute: work)
     }
-
     func saveNow() {
         if emptyNewNote?.discarded == true { return }
         captureHistoryBaseline(via: "saveNow")
@@ -1002,6 +994,5 @@ extension EditorModel {
         SpotlightIndexer.shared
             .donateViewNoteActivity(memo: item)
     }
-
 
 }

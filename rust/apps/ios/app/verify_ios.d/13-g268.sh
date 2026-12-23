@@ -22,15 +22,17 @@ hard266=$(grep -E 'wait_done "[^"]+" [0-9]+|wait_ready [^|]* [0-9]+( |\|)' "$WF2
   || bad "workflow 硬编码等待窗回潮：$(echo "$hard266" | head -2 | tr '\n' ' ')"
 sb268=$(python3 - "$WF266" <<'PYEOF'
 import re, sys
-wf = open(sys.argv[1]).read()
-waits = len(re.findall(r"\bwait_done\s", wf))
-budgets = len(re.findall(r"\$\(scene_budget\s", wf))
-print(f"{waits}/{budgets}")
+# 行为锁：每处 wait_done 调用同行必带 $(scene_budget 预算；
+# scene_budget 另可作自定义截止（next-caret NC_END）不计恒等。
+lines = open(sys.argv[1]).read().splitlines()
+waits = [ln for ln in lines if re.search(r"\bwait_done\s", ln)]
+unbudgeted = [ln for ln in waits if "$(scene_budget" not in ln]
+print(f"{len(waits)-len(unbudgeted)}/{len(waits)}")
 PYEOF
 )
 [ "${sb268%/*}" = "${sb268#*/}" ] && [ "${sb268%/*}" -gt 0 ] \
-  && ok "wait_done 预算全认注册表 scene_budget（调用/预算恒等 $sb268）" \
-  || bad "wait_done 预算未全认注册表（调用/预算 $sb268）"
+  && ok "wait_done 预算全认注册表 scene_budget（带预算/调用 $sb268）" \
+  || bad "wait_done 预算未全认注册表（带预算/调用 $sb268）"
 # 腿二：实测帧通道——Sim 景文件禁 bounds 比例估算点按点；
 # workflow idb 点按禁字面数值坐标。白名单条须带 owner:deadline。
 est266=$(grep -nE 'bounds\.(width|height) \* 0\.' MomentSim*.swift || true)
@@ -540,8 +542,8 @@ printf "DONE fails=0 passes=0 checks=0\n" > zero.txt
 printf "DONE code=ok\n" > notally.txt
 printf "DONE fails=0 passes=2 checks=3\n" > mismatch.txt
 for f in ok fails zero notally mismatch; do done_tally_gate "$f.txt" > "$f.out" 2>&1; echo "$f=$?"; done
-grep -q DONE-TALLY-GATE-OK ok.out && echo okmark=1 || echo okmark=0
-for f in fails zero notally mismatch; do grep -q DONE-TALLY-GATE-FAIL "$f.out" && echo "${f}mark=1" || echo "${f}mark=0"; done
+case "$(cat ok.out)" in *DONE-TALLY-GATE-OK*) echo okmark=1;; *) echo okmark=0;; esac
+for f in fails zero notally mismatch; do case "$(cat $f.out)" in *DONE-TALLY-GATE-FAIL*) echo "${f}mark=1";; *) echo "${f}mark=0";; esac; done
 ' _ "$libabs276" 2>/dev/null | tr '\n' ' ')
 exp276="ok=0 fails=1 zero=1 notally=1 mismatch=1 okmark=1 failsmark=1 zeromark=1 notallymark=1 mismatchmark=1 "
 [ "$beh276out" = "$exp276" ] && ok "[280] done_tally_gate 负对照五例全对（全过绿/fails>0 红/checks=0 红/无 tally 红/不恒等红，红行带 DONE-TALLY-GATE-FAIL）" \
