@@ -41,12 +41,9 @@ Paste a music link and it becomes a card — the first of many small, thoughtful
 
 ## Highlights
 
-| | Typical note apps | Moment |
-|---|---|---|
-| **Organization** | Folders / tag trees / databases | Open and write; a time stream |
-| **Account** | Sign-up required | No sign-in |
-| **Look** | Function first | Native iOS feel (frosted glass, transitions, rounded corners) |
-
+- **Organization**: no folders, tag trees, or databases — open and write, a time stream.
+- **Account**: no sign-up required, no sign-in.
+- **Look**: more than function first — a native iOS feel (frosted glass, transitions, rounded corners).
 - **Two platforms, one behavior**: iOS and Web share the same editing rules, and cross-platform paste preserves block structure; the Web version runs in the browser and can be added to the home screen as an app.
 - **Integrated with the system**: notes appear in system pull-down search and Spotlight; App Intents let Shortcuts open and create notes, and Siri phrases create them too; on-device Foundation Models provide summaries on supported systems and devices, degrading gracefully where unavailable.
 - **Selection follows the system**: tap placement, double-tap word select, triple-tap paragraph select, select-all, and menus all follow native iOS behavior; card blocks long-press to pick up and drag, text blocks long-press to select text.
