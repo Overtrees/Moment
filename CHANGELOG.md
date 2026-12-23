@@ -16,7 +16,7 @@
 
 ### 2026-12-23 · Web 生产戳 846422afc9
 
-- 无痕冷启判别批：BOOT 时间线细拆 fetch/TTFB/协议，易失上下文 force-cache 回填免 PRECACHE 整包重下，fetchpriority 与 snippets 预载。
+- 无痕冷启判别批：BOOT 时间线细拆 fetch/TTFB/协议，易失上下文 force-cache 回填免 PRECACHE 整包重下，fetchpriority 与 snippets 预载；双 wasm 部署 staging br11 预压缩（主 wasm wire 1.630MB→1.248MB、存储 wasm 874KB→681KB，边缘按 Accept-Encoding 协商回落）。
 
 ### 2026-12-23 · Web 生产戳 94a640268f
 

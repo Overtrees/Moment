@@ -8054,6 +8054,31 @@ print("✓ §127 易失冷启：单 fetch 承诺+CORE 小件化+预热 OPFS 门�
 PYEOF127
 [ $? -ne 0 ] && FAIL=1
 
+# --- 128) 部署 staging br11 预压缩锁
+# （fix_web_precompressed_br11：边缘即时 br 主 wasm
+# wire 1.630MB vs br11 1.248MB 差 382KB、存储 wasm
+# 差 193KB；Pages 认 _headers Content-Encoding 并按
+# Accept-Encoding 协商转码，判别实证 canopies-brtest。
+# dist/归档保持原始字节，仅 staging 预压缩）---
+echo "§128 staging br11 预压缩（fix_web_precompressed_br11）"
+gate python3 "$WEB/../../../scripts/precompress_staging.py" --selftest
+[ $? -ne 0 ] && FAIL=1
+gate python3 - "$WEB" <<'PYEOF128'
+import pathlib, sys
+web = pathlib.Path(sys.argv[1]); fail = []
+probe = (web.parent.parent.parent
+         / "tests/probe_boot_ephemeral_budget.mjs").read_text(encoding="utf-8")
+if "BROTLI_PARAM_QUALITY" not in probe or "'br'" not in probe:
+    fail.append("冷启预算探针未以 br11 形态供 wasm（预算口径与生产 wire 脱钩）")
+chains = (web.parent.parent.parent / "docs/CHAINS.md").read_text(encoding="utf-8")
+if "precompress_staging" not in chains:
+    fail.append("CHAINS 部署链未记 staging 预压缩步")
+if fail:
+    print("§128 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §128 预压缩：staging br11 自测+探针同形态供数+部署链在册")
+PYEOF128
+[ $? -ne 0 ] && FAIL=1
+
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"

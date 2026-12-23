@@ -39,8 +39,17 @@ let nextSlot = 0;
 let bytesServed = 0;
 const reqLog = [];
 const gzCache = new Map();
+// 供数形态对齐生产（fix_web_precompressed_br11）：
+// 双 wasm 生产为 br11 预压缩 wire，探针同形态供数
+// （此前 gzip6 供数比生产 wire 还大、预算口径失真）；
+// 其余小件边缘即时压缩，gzip6 近似。
 function bodyFor(file) {
-  if (!gzCache.has(file)) gzCache.set(file, zlib.gzipSync(fs.readFileSync(file), { level: 6 }));
+  if (!gzCache.has(file)) {
+    const raw = fs.readFileSync(file);
+    gzCache.set(file, file.endsWith('_bg.wasm')
+      ? zlib.brotliCompressSync(raw, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 11 } })
+      : zlib.gzipSync(raw, { level: 6 }));
+  }
   return gzCache.get(file);
 }
 const server = http.createServer((req, res) => {
@@ -57,7 +66,7 @@ const server = http.createServer((req, res) => {
   setTimeout(() => {
     res.writeHead(200, {
       'Content-Type': MIME[path.extname(file)] || 'application/octet-stream',
-      'Content-Encoding': 'gzip',
+      'Content-Encoding': p.endsWith('_bg.wasm') ? 'br' : 'gzip',
       'Cross-Origin-Opener-Policy': 'same-origin',
       'Cross-Origin-Embedder-Policy': 'require-corp',
       'Cross-Origin-Resource-Policy': 'same-origin',
