@@ -1,6 +1,13 @@
 # Moment 教训沉淀 · 呈现与导出（LESSONS-PRESENT.md）
 
-**本文目录**：六、教训沉淀 6.6（节号不变）；6.1–6.5 见 `docs/LESSONS.md`，6.7 见 `docs/LESSONS-THEMES.md`。
+教训沉淀 6.6（节号不变）；6.1–6.5 见 `docs/LESSONS.md`，6.7 见 `docs/LESSONS-THEMES.md`。
+
+> 文档索引：[DOCS.md](DOCS.md)
+
+**本文目录**
+
+- [6.6 呈现链、导出与执行口径](#66-呈现链导出与执行口径)
+
 
 ### 6.6 呈现链、导出与执行口径
 

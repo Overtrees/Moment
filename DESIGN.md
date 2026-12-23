@@ -2,9 +2,9 @@
 
 已定案 UI/UX 口径：呈现规格双端一致、实现按端落。适用面【双端 · 同规异法】（判据见 `PLATFORM.md` 一、四）：规格只存本文一处、两端实现只引用不另存数值，故不按端拆分；各节适用面标在节首。
 
-> 文档导航：[总索引](./docs/DOCS.md) · [CONTEXT](./CONTEXT.md) · [ARCHITECTURE](./ARCHITECTURE.md) · [DEVELOPMENT](./DEVELOPMENT.md) · [CHANGELOG](./CHANGELOG.md)
+> 文档索引：[DOCS.md](docs/DOCS.md)
 
-**本文目录**：
+**本文目录**
 
 - [一、总则](#一总则)
 - [二、浮层与提示呈现](#二浮层与提示呈现)
@@ -14,6 +14,9 @@
 - [六、存储相关呈现](#六存储相关呈现)
 - [七、安全区与视口](#七安全区与视口)
 - [八、设置页结构](#八设置页结构)
+
+> 文档导航：[总索引](./docs/DOCS.md) · [CONTEXT](./CONTEXT.md) · [ARCHITECTURE](./ARCHITECTURE.md) · [DEVELOPMENT](./DEVELOPMENT.md) · [CHANGELOG](./CHANGELOG.md)
+
 
 ## 一、总则
 

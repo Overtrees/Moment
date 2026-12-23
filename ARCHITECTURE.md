@@ -2,7 +2,9 @@
 
 系统结构与流向：运行单元、数据流、模块边界。
 
-**本文目录**：
+> 文档索引：[DOCS.md](docs/DOCS.md)
+
+**本文目录**
 
 - [一、总体架构](#一总体架构)
 - [二、代码结构](#二代码结构)
@@ -10,7 +12,6 @@
 - [四、编辑器架构](#四编辑器架构)
 - [五、构建与部署链](#五构建与部署链)
 - [六、扩展接缝](#六扩展接缝)
-
 
 
 工程规矩见 [`DEVELOPMENT.md`](./DEVELOPMENT.md)，UI 口径见 [`DESIGN.md`](./DESIGN.md)。适用面【分治 · Web】（Web 专属）：运行单元与存储落点以 Web 为主体，文档模型与迁移属共用 core（双端同治、此处只记 Web 消费面）；原生宿主与 FFI 流程面见 [`docs/WORKFLOW.md`](./docs/WORKFLOW.md) 三章，Web 门面见 [`docs/WEB.md`](./docs/WEB.md)。
@@ -25,7 +26,7 @@
 
 ### 运行单元全景
 
-```
+```text
 ┌─ 页面主线程 ─────────────────────────────────────────────┐
 │ Dioxus 应用 (rust/apps/web, wasm)                        │
 │ 列表 / 编辑器 / 设置 / Diag 等全部页面与状态              │
@@ -73,7 +74,7 @@
 
 ### workspace 与依赖方向
 
-```
+```text
 rust/Cargo.toml (workspace: core, storage, ffi, apps/web, tools/gen-index)
   crates/core        moment-core        纯逻辑，零平台依赖
   crates/storage     moment-storage     依赖 core
@@ -164,7 +165,7 @@ JSON）。块形约定（attrs 各字段的落点、段落形态承载
 后端形态 `Backend { Idb, Dual, Sqlite }`，启动时解析一次、
 运行中不变（切换靠重启）：
 
-```
+```text
 解析序：URL ?backend= ＞ localStorage moment_backend_v1 ＞ 构建默认
   - 带 sqlite-backend feature 的构建（生产）：默认 Sqlite
   - 无 feature 的构建：恒 Idb（Worker 后端不存在）

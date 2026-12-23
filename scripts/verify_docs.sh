@@ -1045,6 +1045,57 @@ if d11_bad:
 else:
     print("✓ README 双语对账：节结构一致、现行版本与双端入口在位、无已取代口径残留")
 
+
+# --- D12) 排版规范（硬，2026-12-23 立，DOC-STANDARD 7.10） ---
+# 行为口径：现行层内部册头部齐全（H1/定位/回索引/目录）、
+# 标题无 emoji（README 除外）、图片 alt 非空且宽度在档位内、
+# 提示块定级合法。锁排版行为不锁措辞。
+import unicodedata
+d12_bad = []
+D12_HEAD = [r for r in CUR_LAYER if not r.startswith("docs/user/")
+            and r not in ("README.md", "README.en.md")]
+for rel in D12_HEAD:
+    lines = texts[ROOT / rel].splitlines()
+    head = "\n".join(lines[:40])
+    if not any(l.startswith("# ") for l in lines[:3]):
+        d12_bad.append(f"{rel} 头部缺 H1")
+    if "文档索引" not in head:
+        d12_bad.append(f"{rel} 头部缺回索引行")
+    n_h2 = sum(1 for l in lines if l.startswith("## "))
+    n_h3 = sum(1 for l in lines if l.startswith("### "))
+    if (n_h2 >= 2 or n_h3 >= 1) and "本文目录" not in head:
+        d12_bad.append(f"{rel} 头部缺本文目录")
+for rel in CUR_LAYER + ["docs/WEB.md"]:
+    if rel in ("README.md", "README.en.md"):
+        continue
+    for line in texts[ROOT / rel].splitlines():
+        if re.match(r"^#{1,3} ", line) and any(
+                ord(c) >= 0x1F000 or 0x2600 <= ord(c) <= 0x27BF
+                for c in line):
+            d12_bad.append(f"{rel} 标题含 emoji：{line[:50]}")
+    for m in re.finditer(r'<img [^>]*>', texts[ROOT / rel]):
+        tag = m.group(0)
+        if "img.shields.io" in tag:
+            continue
+        alt = re.search(r'alt="([^"]*)"', tag)
+        if not alt or not alt.group(1).strip():
+            d12_bad.append(f"{rel} 图片缺 alt：{tag[:70]}")
+        w = re.search(r'width="(\d+)"', tag)
+        if w and w.group(1) not in ("80", "240", "360", "520"):
+            d12_bad.append(f"{rel} 图片宽度非档位 {w.group(1)}：{tag[:70]}")
+    for m in re.finditer(r'!\[([^\]]*)\]\(', texts[ROOT / rel]):
+        if not m.group(1).strip():
+            d12_bad.append(f"{rel} 图片缺 alt（md 形态）")
+    for m in re.finditer(r'^> \[!(\w+)\]', texts[ROOT / rel], re.M):
+        if m.group(1) not in ("NOTE", "TIP", "IMPORTANT", "WARNING", "CAUTION"):
+            d12_bad.append(f"{rel} 提示块定级非法：{m.group(1)}")
+if d12_bad:
+    for b in d12_bad[:40]:
+        print(f"✗ 排版规范：{b}")
+    fail = True
+else:
+    print(f"✓ 排版规范：头部 {len(D12_HEAD)} 册齐全、标题无 emoji、图片 alt/宽度档、提示块定级合法")
+
 if fail:
     print("再生：一键再生计数/清单 → bash scripts/regen_counts.sh（线 AB）")
 sys.exit(1 if fail else 0)

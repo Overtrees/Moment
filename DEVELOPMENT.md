@@ -2,9 +2,9 @@
 
 本文管红线索引与开发纪律，单源分工见 `docs/DOC-STANDARD.md` 7.9，教训见 LESSONS 三册。适用面【双端】：红线与纪律双端同文生效，单端条目在节内标注（如二·存储后端纪律【Web】、三章 iOS 出包门），标注取值见 `PLATFORM.md` 四；不按端拆分，防红线双轨漂移。
 
-> 文档导航：[总索引](./docs/DOCS.md) · [CONTEXT](./CONTEXT.md) · [ARCHITECTURE](./ARCHITECTURE.md) · [DESIGN](./DESIGN.md) · [CHANGELOG](./CHANGELOG.md)
+> 文档索引：[DOCS.md](docs/DOCS.md)
 
-**本文目录**：
+**本文目录**
 
 - [〇、红线总册（真源索引表）](#〇红线总册真源索引表)
 - [一、工程红线](#一工程红线)
@@ -13,6 +13,10 @@
 - [四、部署与推送纪律](#四部署与推送纪律)
 - [五、多人/同步边界（已定案）](#五多人同步边界已定案)
 - [六、教训沉淀](#六教训沉淀)
+- [七、文档结构规范](#七文档结构规范)
+
+> 文档导航：[总索引](./docs/DOCS.md) · [CONTEXT](./CONTEXT.md) · [ARCHITECTURE](./ARCHITECTURE.md) · [DESIGN](./DESIGN.md) · [CHANGELOG](./CHANGELOG.md)
+
 - 七、文档结构规范：正文迁 `docs/DOC-STANDARD.md`（节号 7.1–7.9 不变）
 
 ## 〇、红线总册（真源索引表）

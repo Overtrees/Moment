@@ -1,6 +1,13 @@
 # Moment 教训沉淀 · 主题提炼（LESSONS-THEMES.md）
 
-**本文目录**：六、教训沉淀 6.7（节号与主题锚点不变）；6.1–6.5 见 `docs/LESSONS.md`，6.6 见 `docs/LESSONS-PRESENT.md`。
+教训沉淀 6.7（节号与主题锚点不变）；6.1–6.5 见 `docs/LESSONS.md`，6.6 见 `docs/LESSONS-PRESENT.md`。
+
+> 文档索引：[DOCS.md](DOCS.md)
+
+**本文目录**
+
+- [6.7 提炼教训](#67-提炼教训)
+
 
 ### 6.7 提炼教训
 

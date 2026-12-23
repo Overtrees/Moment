@@ -1,6 +1,14 @@
 # Moment 质量门与运维面（GATES.md）
 
-**本文目录**：四、质量门；五、运维面（节号与原 WORKFLOW 四/五章一致）。日常流见 `docs/WORKFLOW.md`，可复用链路见 `docs/CHAINS.md`。
+四、质量门；五、运维面（节号与原 WORKFLOW 四/五章一致）。日常流见 `docs/WORKFLOW.md`，可复用链路见 `docs/CHAINS.md`。
+
+> 文档索引：[DOCS.md](DOCS.md)
+
+**本文目录**
+
+- [四、质量门【iOS】](#四质量门ios)
+- [五、运维面](#五运维面)
+
 
 ## 四、质量门【iOS】
 
@@ -117,7 +125,8 @@ quarantine 景的量测无结论只登记不判产品红（核心景除外）；
 到期未根治须续登记并点名归属线，不得静默重跑凑绿。
 分类账：`docs/reports/v1.3.md`。
 
-判定门（用户 2026-12-20 裁定）：判定结论只认 L1 全绿。
+> [!WARNING]
+> 判定门（用户 2026-12-20 裁定）：判定结论只认 L1 全绿。
 L1 集 = 模拟器景注册表 level=L1 的景 + core 烟雾景段
 （B1′/B2′ 扫描同段）+ Web 探针 manifest level=L1 +
 静态行为锁（verify_ios / verify_rustweb 等构建期锁）与
@@ -318,4 +327,3 @@ python3 ~/workspace/custom-connectors/custom.moment-bridge/bin/client.py call-to
 桥景调用法见 `TESTING.md` 三节桥景清单；`export_probe` 项数以桥清单实查为准，每版装机后全项跑（见 8.6）。
 
 ---
-

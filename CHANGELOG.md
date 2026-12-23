@@ -1,16 +1,27 @@
 # Changelog
 
-双端生产里程碑与原版版本史，逐版细节查 release 报告；现行状态以 `CONTEXT.md` 为准。每次发版或生产部署后更新。
+双端生产里程碑与原版版本史，逐版细节查 release 报告；现行状态以 `CONTEXT.md` 为准。每次发版或生产部署后更新。阶段回顾见 [retrospect](./docs/archive/retrospect.md)。
+
+> 文档索引：[DOCS.md](docs/DOCS.md)
+
+**本文目录**
+
+- [Rust 版生产里程碑（现行实现，线上 canopies-moment.pages.dev）](#rust-版生产里程碑现行实现线上-canopies-momentpagesdev)
+- [iOS 原生版里程碑](#ios-原生版里程碑)
+- [Unreleased](#unreleased)
+- [2.2.7](#227)
+- [2.2.6](#226)
+- [2.2.5](#225)
+- [2.2.4](#224)
+- [2.2.3](#223)
+- [2.2.2](#222)
+- [2.2.1](#221)
+- [2.2.0](#220)
+- [2.0.2](#202)
 
 
 > **文档导航**：[文档总索引](./docs/DOCS.md) · [CONTEXT.md](./CONTEXT.md) · [ARCHITECTURE.md](./ARCHITECTURE.md) · [DEVELOPMENT.md](./DEVELOPMENT.md) · [DESIGN.md](./DESIGN.md)
 
-**本文目录**：
-
-- [阶段回顾（2026-11-21→27，Web/iOS 分章）](./docs/archive/retrospect.md)
-- [Rust 版生产里程碑](#rust-版生产里程碑现行实现线上-canopies-momentpagesdev)
-- [iOS 原生版里程碑](#ios-原生版里程碑)
-- [Unreleased](#unreleased)
   - [Rust Web 重构（生产前批次记录）](#rust-web-重构生产前批次记录生产里程碑见文首rust-版生产里程碑)
 - [原版版本史（2.2.7 → 2.0.2）](#227)
 
