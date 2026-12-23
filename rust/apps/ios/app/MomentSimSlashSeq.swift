@@ -353,7 +353,9 @@ extension AuditMdRunner {
                     ]]),
                 self.para("am-below", "下行对照乙"),
             ]
-            self.ed.editingBlockId = nil
+            // 进 st3 编辑态强制 tv 按新块重建，
+            // 免前段 capsule 面残留串账。
+            self.ed.editingBlockId = "st3"
             self.ed.focusBlockId = "st3"
         }
         step(1.2) {
