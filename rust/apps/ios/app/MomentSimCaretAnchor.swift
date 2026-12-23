@@ -99,18 +99,30 @@ extension AuditMdRunner {
                 + "lineH=\(Int((m1?.line.height ?? -1).rounded())) "
                 + "glyphH=\(Int(((m1?.glyphBottom ?? 0) - (m1?.glyphTop ?? 0)).rounded()))")
             self.logCaretNegCtl(m1)
-            FontHub.shared.setTextSizeOverride(
-                .extraExtraExtraLarge)
-            self.resignCaretGeoForFontRefresh()
+            // 字号升档后置 compose-marked 之后
+            // （227 步序根治）：220 把 marked 步插
+            // 在升档/辞焦与 fontscale 之间，marked
+            // 继承升档字号与辞焦态，caretRect 回
+            // 退化矩形（226 头实测 fs=21 caretH=2
+            // caretX=0），量的是过渡态非组字行为。
         }
         step(0.6) {
+            self.ed.tvForBlock("ca-geo")?
+                .becomeFirstResponder()
+        }
+        stepWait(10, {
+            let tv = self.ed.tvForBlock("ca-geo")
+            return tv?.window != nil
+                && (tv?.isFirstResponder ?? false)
+        }) { ok in
             // 长 marked 快速组字（220 L1 行为锁）：
             // 程序化 setMarkedText 长拼音串，落定
             // 断言选区不落后 marked 末尾（lag=0）、
             // caret 高不逾字号节奏上限、不盖末字
             // （x 认 marked 末尾位）。量测不可达显
             // 式 FAIL 不估式回落。
-            guard let tv = self.ed.tvForBlock("ca-geo"),
+            guard ok,
+                  let tv = self.ed.tvForBlock("ca-geo"),
                   tv.window != nil else {
                 self.log("caret-anchor compose-marked "
                     + "FAIL reason=no-tv")
@@ -158,12 +170,13 @@ extension AuditMdRunner {
                 tv.caretRect(for: $0)
             } ?? .zero
             let fs = self.measureCaretFs()
-            let ok = burstOK(lagMax, measureDelta)
+            let pass = burstOK(lagMax, measureDelta)
                 && negOK && measure0 >= 0 && fs > 0
+                && cr.height >= fs
                 && cr.height <= fs * 1.625 + 1
                 && cr.width > 0 && cr.width <= fs / 4
             self.log("caret-anchor compose-marked "
-                + "\(ok ? "PASS" : "FAIL") "
+                + "\(pass ? "PASS" : "FAIL") "
                 + "lag=\(lag) "
                 + "measureDelta=\(measureDelta) "
                 + "neg=\(negOK ? 1 : 0) "
@@ -171,6 +184,9 @@ extension AuditMdRunner {
                 + "fs=\(Int(fs.rounded())) "
                 + "caretX=\(Int(cr.minX.rounded()))")
             tv.unmarkText()
+            FontHub.shared.setTextSizeOverride(
+                .extraExtraExtraLarge)
+            self.resignCaretGeoForFontRefresh()
         }
         stepWait(10, {
             m1Fs > 0
@@ -194,6 +210,17 @@ extension AuditMdRunner {
                 + "\(Int(m2Fs.rounded()))")
             FontHub.shared.setTextSizeOverride(nil)
         }
+        // compose-empty 跨步量测共享（227 步序
+        // 根治）：旧嵌套 asyncAfter 逃逸步队列，
+        // 后续步（226 delete-boundary）先于量测
+        // 执行并覆盖 blocks/edit，量测读到已拆
+        // 场景（226 头实测 tvTop=0 edit=
+        // ca-del-down，记行落 delete 之后且
+        // flush tally 漏记）。改 stepWait 阻塞
+        // 队列、条件等待帧高落定。
+        var emptyReady = false
+        var emptyPreH: CGFloat = -1
+        var emptyPreTop: CGFloat = -1
         step(0.6) {
             // 卡块下空段组字（222 行为锁，221
             // 真机照片+日志 tvH=14 sel=62）：图
@@ -225,22 +252,28 @@ extension AuditMdRunner {
                     .isFirstResponder ?? false)
         }) { ok in
             guard ok,
-                  let tv = self.ed
-                    .tvForBlock("ca-empty") else {
+                  self.ed.tvForBlock("ca-empty")
+                    != nil else {
                 self.log("caret-anchor compose-empty "
                     + "FAIL reason=no-tv")
                 self.snap("ca", "caret-anchor")
                 self.ceDump()
                 return
             }
-            // 认领路径落焦（focusBlockId 意图经
-            // updateUIView 消费），等持焦落定。
-            // 落焦后等 SwiftUI 重测一拍再量组字
-            // 前帧高（真机 tvH=14 持续至组字）。
-            DispatchQueue.main.asyncAfter(
-                deadline: .now() + 0.3) {
-            let preH = tv.bounds.height
-            let preTop = tv.convert(
+            emptyReady = true
+        }
+        // 认领路径落焦（focusBlockId 意图经
+        // updateUIView 消费），等持焦落定。
+        // 落焦后等 SwiftUI 重测一拍再量组字
+        // 前帧高（真机 tvH=14 持续至组字）。
+        step(0.3) {
+            guard emptyReady,
+                  let tv = self.ed
+                    .tvForBlock("ca-empty") else {
+                return
+            }
+            emptyPreH = tv.bounds.height
+            emptyPreTop = tv.convert(
                 CGPoint.zero, to: nil).y
             // 超一行宽（21:07 补充形态：候选行
             // 卡在一行、实际已超行不折）：marked
@@ -255,10 +288,27 @@ extension AuditMdRunner {
                 selectedRange: NSRange(
                     location: marked.count,
                     length: 0))
-            // 组字 flush 下一 runloop 落帧高，
-            // 落定后量测（条件等待不睡后断言）。
-            DispatchQueue.main.asyncAfter(
-                deadline: .now() + 0.5) {
+        }
+        // 组字 flush 下一 runloop 落帧高，条件
+        // 等待帧高落定后量测（不睡后断言）；
+        // 超时仍量测记 FAIL 真值不静默跳过。
+        stepWait(10, {
+            guard emptyReady,
+                  let tv = self.ed
+                    .tvForBlock("ca-empty") else {
+                return true
+            }
+            let fs = (tv.typingAttributes[.font]
+                as? UIFont)?.pointSize ?? 16
+            return tv.bounds.height >= fs * 6
+        }) { _ in
+            guard emptyReady,
+                  let tv = self.ed
+                    .tvForBlock("ca-empty") else {
+                return
+            }
+            let preH = emptyPreH
+            let preTop = emptyPreTop
                 let fs = (tv.typingAttributes[.font]
                     as? UIFont)?.pointSize ?? 16
                 let cr = tv.position(
@@ -329,8 +379,6 @@ extension AuditMdRunner {
                 tv.unmarkText()
                 self.snap("ca", "caret-anchor")
                 self.ceDump()
-            }
-            }
         }
         step(0.6) {
             // 删除边界（226，用户裁定）：上文本
@@ -434,11 +482,15 @@ extension AuditMdRunner {
 
     /// 光标贴行谓词（行为判据单点，实测与负对
     /// 照共用）：纵贯字形区间、不溢行片段、窄条
-    /// 不盖字。220 收紧行容差 fs/4→1pt：旧容差
-    /// 恰吸收原生高溢出（h=35.7 对行盒 33.4），
-    /// 对 219 真机光标跨行盖字结构性失明；钳高
-    /// 后实测高 26 在行盒内，1pt 只吸收取整。
-    /// 字形覆盖容差 fs/8 不变。
+    /// 不盖字、高不逾字号节奏上限。220 收紧行
+    /// 容差 fs/4→1pt；227 补高上限入谓词单点：
+    /// 行盒 33.4≈2.09fs，底锚 2.2fs 高溢形态
+    /// 顶底溢出各约 1pt、恰落行容差内，单靠
+    /// 不溢行判据结构性放行（226 头 negctl
+    /// tall=1 实测，产品光标 h=26 正常）；高
+    /// 上限与 compose 两锁同口径，判别面认
+    /// 节奏高行为而非行盒几何。字形覆盖容差
+    /// fs/8 不变。
     func caretFitsLine(
         _ g: (caret: CGRect, line: CGRect,
               glyphTop: CGFloat, glyphBottom: CGFloat,
@@ -447,6 +499,7 @@ extension AuditMdRunner {
         let lineTol: CGFloat = 1
         let coverTol = g.fs / 8
         return c.width > 0 && c.width <= g.fs / 4
+            && c.height <= g.fs * 1.625 + 1
             && c.minY <= g.glyphTop + coverTol
             && c.maxY >= g.glyphBottom - coverTol
             && c.minY >= g.line.minY - lineTol
