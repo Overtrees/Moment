@@ -786,3 +786,52 @@ struct BlockTextView: UIViewRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
 }
+
+// ── 光标位长按系统编辑菜单 ─────────────────────
+// 裁决单点在 EditorTextView.gestureRecognizer-
+// ShouldBegin（长按分叉）：持焦折叠光标近旁长按
+// 否决系统选词（落点列向不可靠、长串选词跨行跳
+// 显，249 真机），本扩展只兑现呈现——系统
+// UIMenuController 编辑菜单（粘贴/全选认
+// canPerformAction）锚原光标矩形，光标零移动；
+// 光标外长按选词/选段全认系统。UIEditMenu-
+// Interaction 的 Swift 便利构造在 tree 交叉 SDK
+// stub 无符号（链接实证），不为它引入动态调用。
+extension EditorTextView {
+    /// 触点是否落在当前折叠光标近旁（光标矩形
+    /// 横扩一指宽、纵扩半行：手指盖住光标长按
+    /// 即命中，同行远处长按仍归系统选词）。
+    func caretLongPressMenuHit(point: CGPoint) -> Bool {
+        guard isFirstResponder,
+              selectedRange.length == 0,
+              markedTextRange == nil,
+              let pos = selectedTextRange?.start
+        else { return false }
+        let r = caretRect(for: pos)
+        guard !r.isNull, r.height > 0 else { return false }
+        return r.insetBy(dx: -28, dy: -r.height * 0.6)
+            .contains(point)
+    }
+
+    /// 否决拍下一 runloop 呈现（仲裁栈内不呈
+    /// 现）；呈现前复核光标未动，动了即弃并记
+    /// 行，不拿陈旧光标弹菜单。
+    func presentCaretLongPressMenu(caret: Int) {
+        guard isFirstResponder,
+              selectedRange.location == caret,
+              selectedRange.length == 0,
+              let pos = selectedTextRange?.start
+        else {
+            DiagLog.shared.log(.info,
+                "EDIT gesture=longpress "
+                + "verdict=caret-menu-skip "
+                + "caretBefore=\(caret) "
+                + "caret=\(selectedRange.location) "
+                + "selLen=\(selectedRange.length) "
+                + "src=editor-text")
+            return
+        }
+        UIMenuController.shared.showMenu(
+            from: self, rect: caretRect(for: pos))
+    }
+}

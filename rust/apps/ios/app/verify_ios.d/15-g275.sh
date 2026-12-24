@@ -149,7 +149,7 @@ checks = {
 print(",".join(k for k, v in checks.items() if not v))
 PYEOF
 )
-[ -z "$ord278" ] && ok "DT278 连击守卫在位、无显式菜单呈现" \
+[ -z "$ord278" ] && ok "DT278 连击守卫在位、点按路无显式菜单呈现（光标位长按菜单见282）" \
   || bad "DT278 连击守卫缺项：$ord278"
 
 echo "[279] next-caret 真触摸锁（旧合成 selector 零残留+idb 分支+tap-place 判据；负对照：恢复 perform 合成驱动或删 workflow 分支即红）"
