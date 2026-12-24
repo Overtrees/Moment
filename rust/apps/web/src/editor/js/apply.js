@@ -1138,6 +1138,11 @@
   }
   root.addEventListener('keydown', (e) => {
     if (atomEditorEl) return;
+    // 组字进行中选区恒为 marked、整选原子形态不存在，
+    // 逐键全原子扫描纯属组字热路径重活（iOS 229 lag
+    // 同族：逐键全量只认必要拍）。首键 229 时 composing
+    // 标志未起、仍走扫描拦截，compositionstart 兜底同在。
+    if (composing) return;
     const sp = selectedAtom();
     if (!sp) return;
     const node = atomNodeOf(sp);
@@ -1182,6 +1187,9 @@
   // 整选输入不走原生选区替换。
   root.addEventListener('beforeinput', (e) => {
     if (atomEditorEl) return;
+    // 组字拍（insertCompositionText）同 keydown 口径跳扫描；
+    // 上屏拍 isComposing=false 照常拦截整选输入。
+    if (e.isComposing) return;
     const sp = selectedAtom();
     if (!sp) return;
     const node = atomNodeOf(sp);

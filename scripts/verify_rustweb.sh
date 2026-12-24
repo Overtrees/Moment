@@ -8352,6 +8352,74 @@ print("✓ §134 文本族拾起全删：pickupAllowed 单点+文本族集合、
 PYEOF134
 [ $? -ne 0 ] && FAIL=1
 
+echo "§135 组字热路径逐键重活门（2026-12-24 iOS 229 lag 同病排查）"
+python3 - <<'PYEOF135'
+import sys
+from pathlib import Path
+apply_js = Path("rust/apps/web/src/editor/js/apply.js").read_text(encoding="utf-8")
+md_js = Path("rust/apps/web/src/editor/js/md-session.js").read_text(encoding="utf-8")
+fail = []
+# keydown/beforeinput 两路：组字守卫必须在 selectedAtom 全原子扫描之前
+for handler, guard in (("root.addEventListener('keydown'", "if (composing) return;"),
+                       ("root.addEventListener('beforeinput'", "if (e.isComposing) return;")):
+    seg = apply_js[apply_js.find(handler):]
+    seg = seg[:seg.find("const sp = selectedAtom();")]
+    if guard not in seg:
+        fail.append(handler + " 组字守卫未在 selectedAtom 扫描前 " + guard)
+# 负对照：compositionstart 兜底拦截不得被守卫误杀（首键/兜底仍扫描）
+cs = apply_js[apply_js.find("root.addEventListener('compositionstart'"):]
+if "const sp = selectedAtom();" not in cs[:400]:
+    fail.append("compositionstart 整选兜底扫描缺失")
+# mdsrc 组字 Diag 只认回车拍，逐键流水退役
+if "el.dataset.btype === 'mdsrc' && e.key === 'Enter'" not in md_js:
+    fail.append("mdsrc 组字 Diag 未收敛回车拍")
+if fail:
+    print("§135 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §135 组字逐键零全原子扫描、mdsrc Diag 只认回车拍、整选首键/兜底拦截保留")
+PYEOF135
+[ $? -ne 0 ] && FAIL=1
+
+echo "§136 卡下组字盖行/留距门（2026-12-24 真机两形）"
+python3 - <<'PYEOF136'
+import sys
+from pathlib import Path
+core = Path("rust/apps/web/src/editor/js/core.js").read_text(encoding="utf-8")
+fail = []
+for needle in ("why !== 'compose-fold'",
+               "root.addEventListener('compositionupdate'",
+               "rect.bottom > vvBand().bottom - 12",
+               "ensureCaretVisible('compose-fold')",
+               "kbShrinkForce"):
+    if needle not in core:
+        fail.append("core.js 缺失 " + needle)
+# 负对照：组字期 selectionchange 仍不得驱动滚页（219 震荡防线）
+if "selectionchange 不驱动滚页" not in core:
+    fail.append("selectionchange 不滚页口径丢失")
+if fail:
+    print("§136 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §136 组字折行盖行拍对齐+kb 回落静默跟随，selectionchange 不滚页保留")
+PYEOF136
+[ $? -ne 0 ] && FAIL=1
+
+echo "§137 删除边界卡下停段首（2026-12-24 与 iOS 226 同步）"
+python3 - <<'PYEOF137'
+import sys
+from pathlib import Path
+ops = Path("rust/apps/web/src/editor/ops.rs").read_text(encoding="utf-8")
+fail = []
+seg = ops[ops.find("pub(super) fn op_merge("):ops.find("/// 前向删除合并")]
+if "merge backspace card-boundary" not in seg:
+    fail.append("op_merge card-boundary 决策行缺失")
+# 负对照：旧跳卡/选卡两形不得残留于 op_merge
+for bad in ("empty block removed over atomics", "backspace before atomic"):
+    if bad in seg:
+        fail.append("op_merge 旧形残留 " + bad)
+if fail:
+    print("§137 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §137 卡下段首退格停段首、跳卡/选卡旧形零残留")
+PYEOF137
+[ $? -ne 0 ] && FAIL=1
+
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"

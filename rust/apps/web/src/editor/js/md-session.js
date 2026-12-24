@@ -376,7 +376,9 @@
       resetComposing('keydown-stale', el.dataset.bid);
     }
     if (composing || e.isComposing || e.keyCode === 229) {
-      if (el.dataset.btype === 'mdsrc') {
+      // 决策行只认回车拍（提交被吞的分叉点）；逐键流水
+      // 跨 WASM 边界发 Diag 是组字热路径重活（229 同族）。
+      if (el.dataset.btype === 'mdsrc' && e.key === 'Enter') {
         mdNote('md链 keydown key=' + e.key + ' → 组字守卫吞键、不提交'
           + '（原因：组字中 keyCode=' + e.keyCode + ' isComposing=' + !!e.isComposing
           + ' composing=' + composing + '）bid=' + el.dataset.bid);

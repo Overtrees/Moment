@@ -226,6 +226,8 @@
     return { top: 0, bottom: window.innerHeight, kb: 0, acc: 0 };
   }
   let kbVarLast = -1;
+  let kbShrinkTimer = 0;
+  let kbShrinkForce = false;
   function syncKbVar() {
     let kb = Math.round(vvBand().kb);
     // 底距余量只服务编辑态上推：非编辑态恒撤变量。
@@ -242,7 +244,22 @@
     // 逐帧改变量致整页重排+玻璃 backdrop 重绘闪烁
     // （图卡在上方时明显，22:01 真机）。键盘在位期
     // 小幅回落不跟随（只涨不缩），大回落=收键盘才放行。
-    if (kb > 120 && kbVarLast > kb && kbVarLast - kb < 80) kb = kbVarLast;
+    if (kb > 120 && kbVarLast > kb && kbVarLast - kb < 80
+        && !kbShrinkForce) {
+      // 滞回只挡抖动拍：候选栏收起后 kb 真回落若恒不跟随，
+      // scroll-padding 残留至多 79px 过量、原生揭示上推
+      // 过大留距（2026-12-24 真机卡下组字第二形）。静默
+      // 400ms 后强制跟随一次，抖动期不逐帧改变量。
+      if (!kbShrinkTimer) {
+        kbShrinkTimer = setTimeout(() => {
+          kbShrinkTimer = 0;
+          kbShrinkForce = true;
+          syncKbVar();
+          kbShrinkForce = false;
+        }, 400);
+      }
+      kb = kbVarLast;
+    }
     if (Math.abs(kb - kbVarLast) <= 1) return kb;
     kbVarLast = kb;
     if (kb > 0) document.documentElement.style.setProperty('--mn-kb-h', kb + 'px');
@@ -279,9 +296,15 @@
   // 整行带外才差值滚一次。固定面（底表/弹窗）光标
   // 不滚窗。决策行认落点事实。
   function ensureCaretVisible(why) {
-    if (composing) return;
+    // 组字期恒归原生揭示，唯折行盖行拍例外（2026-12-24
+    // 真机：卡块下方快速组字行被附件条盖、纯文本段无此
+    // 形——卡在上方时 Safari 滚动锚定认卡面、marked 折行
+    // 向下生长不触发原生揭示）。只认盖行判据差值滚一次，
+    // 同行逐键不触发（229 折行拍口径）。
+    if (composing && why !== 'compose-fold') return;
     const sel = window.getSelection();
-    if (!sel || !sel.rangeCount || (!sel.isCollapsed && why !== 'focus')) return;
+    if (!sel || !sel.rangeCount
+        || (!sel.isCollapsed && why !== 'focus' && why !== 'compose-fold')) return;
     if (document.querySelector('.editor-stage.leaving')) return;
     const rect = caretFocusRect();
     if (!rect || (!rect.height && !rect.top && !rect.bottom)) return;
@@ -332,6 +355,21 @@
       + ' kb=' + Math.round(band.kb) + ' acc=' + Math.round(band.acc || 0)
       + ' src=editor-js-bridge');
   }
+  // 组字折行盖行拍：compositionupdate 后 rAF 量光标行，
+  // 整行底越 vv 带底（含附件预留）才对齐；带内恒空转。
+  let composeFoldRaf = 0;
+  root.addEventListener('compositionupdate', () => {
+    if (composeFoldRaf) return;
+    composeFoldRaf = requestAnimationFrame(() => {
+      composeFoldRaf = 0;
+      if (!composing) return;
+      const rect = caretFocusRect();
+      if (!rect) return;
+      if (rect.bottom > vvBand().bottom - 12) {
+        ensureCaretVisible('compose-fold');
+      }
+    });
+  });
   let caretVisRaf = 0;
   function requestCaretVisible(why) {
     // 系统层面对齐（2026-12-23 裁定）：打字/组字/拖选的

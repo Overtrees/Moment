@@ -649,7 +649,7 @@ pub(super) fn op_merge(
     html: &str,
     focus_req: &mut Signal<Option<(String, usize)>>,
     dom_set: &mut Signal<Option<(String, String, usize)>>,
-    sel_block: &mut Signal<Option<String>>,
+    _sel_block: &mut Signal<Option<String>>,
     md_edit: &mut Signal<Option<String>>,
 ) {
     let mut d = doc.read().clone();
@@ -719,65 +719,21 @@ pub(super) fn op_merge(
             focus_req.set(Some((prev_id, junction)));
         }
         PrevKind::Atomic(ai) => {
+            // 删除边界（2026-12-24 用户裁定与 iOS 226 同步）：
+            // 紧邻上块为结构原子（图卡/卡块等）时段首退格
+            // 恒停当前段首——空段不删段、不跳卡落上段，
+            // 非空不选卡；删上段须点按定位后删。旧 B-3
+            // 空段跳原子与 K2 非空选卡两支同批退役。
             let atom_id = d[ai].id.clone().unwrap_or_default();
             let cur_empty = editor_html_to_inlines(html)
                 .iter()
                 .all(|n| n.plain_text().is_empty());
-            if cur_empty {
-                // B-3（原版 editor.js 退格分支口径）：空段退
-                // 格沿文档序向前跳过**全部**连续原子块，落到
-                // 更早文本块末尾一步到位；前面只有原子块/无
-                // 块时保留空段、什么都不做（原版 preventDefault
-                // 保留空段，避免删除后选区失焦）。全程不删任
-                // 何非文本块——原子块原样保留，删卡仍走长按/
-                // 右键菜单明路（键盘不变量不破：本支只删空段
-                // 本身）。此前实现为删空段+选中紧邻原子块
-                // （K3 落点），需再按一次退格且仍无文本光标，
-                // 本次按原版与 landing_plan 批 4 口径改落点。
-                let mut target: Option<Loc> = None;
-                for j in (0..ai).rev() {
-                    match prev_sibling(&d, Loc::Top(j + 1)) {
-                        PrevKind::Text(t) => {
-                            target = Some(t);
-                            break;
-                        }
-                        PrevKind::Atomic(_) => {}
-                        PrevKind::None => break,
-                    }
-                }
-                match target {
-                    Some(t) => {
-                        let target_id = node_at(&d, t).id.clone().unwrap_or_default();
-                        let end = plain_len(node_at(&d, t));
-                        remove_cur(&mut d);
-                        doc.set(d);
-                        focus_req.set(Some((target_id.clone(), end)));
-                        diag::log(
-                            "EDIT",
-                            &format!(
-                                "merge: empty block removed over atomics, caret to end of {target_id}"
-                            ),
-                        );
-                    }
-                    None => {
-                        diag::log(
-                            "EDIT",
-                            "merge: empty block kept (only atomics before)",
-                        );
-                    }
-                }
-            } else {
-                // 键盘删块收口（K2）：非空块块首退格撞上原子
-                // 块时不再删卡（旧行为与「文本被吸入原子 div
-                // 后被 parser 丢弃」的原版缺陷同为键盘直删非
-                // 文本块，一并收口）——至多把该卡带入选中态
-                // （与空段支同落点），两块与文本全保留。
-                sel_block.set(Some(atom_id.clone()));
-                diag::log(
-                    "EDIT",
-                    &format!("merge: backspace before atomic {atom_id} selected (kept)"),
-                );
-            }
+            diag::log(
+                "EDIT",
+                &format!(
+                    "merge backspace card-boundary prev={atom_id} cur={bid} empty={cur_empty} src=editor-ops"
+                ),
+            );
         }
     }
 }
