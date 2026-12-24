@@ -1,5 +1,5 @@
 # verify_ios 分段 17：组 [282]（光标位长按系统菜单锁）。
-echo "[282] 光标位长按认系统菜单不跳行（持焦折叠光标近旁长按否决系统选词、UIMenuController 系统编辑菜单锚原光标、光标外长按选词不变；负对照：删否决回系统选词跳行、菜单改自研动作、光标外也否决任一即红）"
+echo "[282] 光标位长按认系统菜单不跳行（持焦折叠光标近旁长按否决系统选词、UIMenuController 系统编辑菜单锚原光标、光标外长按选词不变；负对照：删否决回系统选词跳行、菜单改自研动作、光标外也否决、删震动/放行决策行/时延行任一即红）"
 ord282=$(python3 - <<'PYEOF'
 def strip(p):
     return "\n".join(
@@ -28,6 +28,17 @@ checks = {
   # 呈现前复核光标未动，动了弃呈现记行。
   "stale_guard": "verdict=caret-menu-skip" in m
       and "selectedRange.location == caret" in m,
+  # 删层回系统（22:31 裁定）：不叠等值谓词/
+  # 自备震动/已在位分支，近旁只认矩形扩边、
+  # 呈现认系统 showMenu；只补放行/呈现决策行。
+  "no_extra_layer": "prepareCaretMenuHaptic" not in m
+      and "impactOccurred" not in m
+      and "isMenuVisible" not in m,
+  "allow_diag": "verdict=system-select" in t
+      and "nearOff=" in t and "msHold=" in t,
+  "present_diag": "verdict=caret-menu-present" in m
+      and "msPresent=" in m
+      and m.count("markedTextRange == nil") >= 2,
 }
 print(",".join(k for k, v in checks.items() if not v))
 PYEOF

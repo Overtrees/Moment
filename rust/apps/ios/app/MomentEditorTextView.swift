@@ -106,9 +106,11 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
     }
 
     private weak var tapRecognizer: UITapGestureRecognizer?
-    private var lastTapAt: CFAbsoluteTime = 0
-    private var lastTapPoint: CGPoint = .zero
-    private var tapStreak = 0
+    /// 触摸真值（touchesBegan 喂入）：连击认
+    /// 系统 tapCount（与双击选词同源，不自研
+    /// 时距常数）；按下时刻供时延决策行对账。
+    private var lastTouchTapCount = 1
+    private var lastTouchDownAt: TimeInterval = 0
 
     @objc private func handleTap(
         _ g: UITapGestureRecognizer) {
@@ -118,35 +120,21 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
         // 区，系统选词/选段随即被覆盖（日志逐
         // 击 gesture=tap verdict=move）。17:46
         // 删自研呈现轨时连带删了双击不折叠守卫
-        // ——呈现认系统、守卫须留：连击（0.4s
-        // 内、32pt 内）第二击起不干预，选词/
+        // ——呈现认系统、守卫须留：连击第二击起不干预，选词/
         // 选段与菜单全由系统兑现，不显式呈现。
-        let now = CFAbsoluteTimeGetCurrent()
         let point = g.location(in: self)
-        if now - lastTapAt < 0.4
-            && hypot(point.x - lastTapPoint.x,
-                     point.y - lastTapPoint.y) < 32 {
-            tapStreak += 1
-        } else {
-            tapStreak = 1
-        }
-        lastTapAt = now
-        lastTapPoint = point
-        // 组字期点按单点守卫（250 统一收敛审
-        // 计）：旧守卫只罩落光标支，蓝区/原子
-        // 面板支在守卫外、组字中点原子可开面
-        // 板破 IME 事务；入口单点早退，组字
-        // 上屏认系统候选/失焦路径不变。
+        // 组字期点按全让系统（光标单点真值）：
+        // marked 在位自研链零干预，系统同拍提交落光标。
         if markedTextRange != nil {
-            DiagLog.shared.log(.info,
-                "EDIT gesture=tap verdict=composing "
-                + "src=editor-text")
+            DiagLog.shared.log(.trace,
+                "EDIT gesture=tap verdict=composing"
+                + " src=editor-text")
             return
         }
-        if tapStreak >= 2 {
+        if lastTouchTapCount >= 2 {
             DiagLog.shared.log(.info,
                 "EDIT gesture=multi-tap streak="
-                + "\(tapStreak) selLen="
+                + "\(lastTouchTapCount) selLen="
                 + "\(selectedRange.length) "
                 + "src=editor-text")
             return
@@ -177,7 +165,14 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
                 + " src=editor-text")
             return
         }
-        if handleAtomTap(g) { return }
+        // 落点单算：原子过滤与落光标同认一拍。
+        let pos = closestPosition(to: point)
+        let caretOff = pos.map {
+            offset(from: beginningOfDocument, to: $0)
+        } ?? -1
+        if handleAtomTap(g, caretOff: caretOff) {
+            return
+        }
         // 单点即时显式落光标（2026-12-24 247
         // 真机光标不跟随任意点按）：12-11 根治
         // 本为点按恒显式落光标；12-22 为治跳
@@ -190,10 +185,13 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
         // closestPosition 落点，与系统同点同
         // 式、无陈旧窗；第二击起连击守卫不干
         // 预，选词/选段/菜单仍认系统。
-        handleEditTap(point: point)
+        handleEditTap(point: point, pos: pos,
+            caretOff: caretOff)
     }
 
-    private func handleEditTap(point: CGPoint) {
+    private func handleEditTap(point: CGPoint,
+        pos: UITextPosition?, caretOff: Int) {
+        let t0 = ProcessInfo.processInfo.systemUptime
         guard markedTextRange == nil else {
             DiagLog.shared.log(.trace,
                 "EDIT gesture=tap verdict=composing")
@@ -201,15 +199,12 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
         }
         let caretBefore = selectedRange.location
         let wasFirstResponder = isFirstResponder
-        var caretOff = -1
-        if let pos = closestPosition(to: point) {
-            caretOff = offset(
-                from: beginningOfDocument, to: pos)
-            DiagLog.shared.crumb(
-                "EDIT tap-step pre caret=\(caretOff)")
+        // 落位前零同步刷盘：旧 tap-step 面包屑
+        // 每击两次 crumb 同步 drain 卡主线程，
+        // 退役；tap-place 带时延真值同账对账。
+        if let pos {
             selectedTextRange = textRange(
                 from: pos, to: pos)
-            DiagLog.shared.crumb("EDIT tap-step sel done")
         }
         let ok = wasFirstResponder
             || becomeFirstResponder()
@@ -221,36 +216,9 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
             + " fr=\(wasFirstResponder ? 1 : 0)"
             + " ok=\(ok ? 1 : 0)"
             + " x=\(Int(point.x)) y=\(Int(point.y))"
+            + " msDown=\(lastTouchDownAt > 0 ? Int((t0 - lastTouchDownAt) * 1000) : -1)"
+            + " msHandler=\(Int((ProcessInfo.processInfo.systemUptime - t0) * 1000))"
             + " src=editor-text")
-    }
-
-    /// 点按落点同拍刷 typing（程序化选区不触发
-    /// 回调，旧靠原生竞态）：游程面走协调器单
-    /// 点，单块面同式派生。
-    private func refreshTypingAfterTap() {
-        if let rc = runCoordinator,
-           let hit = rc.runMap.locate(
-               selectedRange.location) {
-            rc.refreshTypingAttributes(
-                self, for: hit.block, reason: "tap")
-            return
-        }
-        guard let ed = navEditor,
-              let bid = navBlockId,
-              let block = ed.blocks.first(
-                  where: { $0.id == bid })
-        else { return }
-        typingAttributes = Marks.typingAttributes(
-            in: textStorage, selection: selectedRange,
-            segment: NSRange(location: 0,
-                             length: textStorage.length),
-            block: block,
-            baseColor: BlockTextView.baseColorUI(
-                for: block),
-            dark: traitCollection.userInterfaceStyle
-                == .dark,
-            paragraphStyle: Marks.rhythmStyle(
-                for: block))
     }
 
 
@@ -426,8 +394,13 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
             // 菜单在原光标处弹粘贴/全选，光
             // 标零移动；光标外长按选词/选段与
             // 非持焦长按全认系统不变。
+            let msHold = lastTouchDownAt > 0 ? Int(
+                (ProcessInfo.processInfo.systemUptime
+                    - lastTouchDownAt) * 1000) : -1
             if caretLongPressMenuHit(point: point) {
                 let caret = selectedRange.location
+                let decidedAt = ProcessInfo
+                    .processInfo.systemUptime
                 DiagLog.shared.log(.info,
                     "EDIT gesture=longpress "
                     + "verdict=caret-menu "
@@ -435,13 +408,23 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
                     + "caret=\(caret) "
                     + "x=\(Int(point.x)) "
                     + "y=\(Int(point.y)) "
+                    + "msHold=\(msHold) "
                     + "src=editor-text")
                 DispatchQueue.main.async { [weak self] in
                     self?.presentCaretLongPressMenu(
-                        caret: caret)
+                        caret: caret,
+                        decidedAt: decidedAt)
                 }
                 return false
             }
+            // 放行路同记决策行（旧静默放行，
+            // 21-54 日志无行对账）：nearOff 入账
+            // 判近旁判据漏命中。
+            let nearOff = closestPosition(to: point)
+                .map { offset(from: beginningOfDocument,
+                              to: $0) } ?? -1
+            DiagLog.shared.log(.info,
+                "EDIT gesture=longpress verdict=system-select caret=\(selectedRange.location) selLen=\(selectedRange.length) nearOff=\(nearOff) x=\(Int(point.x)) y=\(Int(point.y)) msHold=\(msHold) src=editor-text")
             return true
         }
         // 块面否决点退役（文本层原生化重构，设
@@ -833,6 +816,10 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
                                with event: UIEvent?) {
         // 点按散目标列会话（Web pointerdown 口径）。
         navEditor?.resetArrowGoal()
+        if touches.count == 1, let t = touches.first {
+            lastTouchTapCount = t.tapCount
+            lastTouchDownAt = t.timestamp
+        }
         super.touchesBegan(touches, with: event)
     }
 
@@ -844,9 +831,20 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
     /// 别器 cancels=false，落焦已由原生面兑现）。
     /// 决策记行：命中/未命中（含原子数与点位）
     /// 均入 Diag，非事件可读断点。
+    /// 景合成点按入口（selector 单参）。
     @discardableResult
     @objc private func handleAtomTap(
         _ g: UITapGestureRecognizer) -> Bool {
+        let off = closestPosition(
+            to: g.location(in: self)).map {
+            offset(from: beginningOfDocument, to: $0)
+        } ?? -1
+        return handleAtomTap(g, caretOff: off)
+    }
+    @discardableResult
+    private func handleAtomTap(
+        _ g: UITapGestureRecognizer,
+        caretOff: Int) -> Bool {
         guard let ed = navEditor,
               ed.atomEdit == nil else {
             DiagLog.shared.log(.info,
@@ -880,8 +878,20 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
         } else {
             blocks = []
         }
+        // 面账按落点收敛：旧每击全块枚举面账
+        // +逐面 selectionRects 量测后才落光标，
+        // 长篇随面数变钝；触点面恒在落点邻域
+        // （界内/界旁），只枚举落点±1 段与面。
+        let scopedBlocks = caretOff >= 0
+            ? blocks.filter { b, base in
+                caretOff >= base - 1 && caretOff
+                    <= base + (b.text as NSString)
+                        .length + 1
+            } : blocks
         let faces = InlineTapFaces.faces(
-            blocks: blocks)
+            blocks: scopedBlocks).filter { f in
+            caretOff < 0 || (caretOff >= f.storageRange.location - 1
+                && caretOff <= f.storageRange.location + f.storageRange.length + 1) }
         var candidates:
             [(InlineTapFace, CGRect, CGFloat)] = []
         var nearest: (String, CGFloat)?
@@ -928,14 +938,14 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
             // miss 记决策账：面数/最近面型与距
             // （pt），非事件可读断点。
             let nd = nearest.map {
-                Int($0.1.squareRoot().rounded())
-            } ?? -1
+                Int($0.1.squareRoot().rounded()) } ?? -1
+            let mx = Int(point.x), my = Int(point.y)
+            let nf = faces.count
+            let nt = nearest?.0 ?? "none"
             DiagLog.shared.log(.info,
-                "EDIT atom tap miss "
-                + "x=\(Int(point.x)) y=\(Int(point.y)) "
-                + "faces=\(faces.count) "
-                + "nearest=\(nearest?.0 ?? "none")"
-                + "@\(nd) src=editor-atom")
+                "EDIT atom tap miss x=\(mx) y=\(my) "
+                + "faces=\(nf) nearest=\(nt)@\(nd) "
+                + "src=editor-atom")
             return false
         }
         // 面板锚认被点面窗帧（滚动后 winMinY 陈
