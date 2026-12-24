@@ -158,15 +158,15 @@ extension EditorView {
     /// 件戳（noteCaretRect 真变化盖戳、非窗
     /// 位值）承接该触发面，滚动自身不盖戳。
     var caretScrollSig: String {
-        let chars = editor.blocks.reduce(0) {
-            $0 + $1.text.count
-        }
+        // O(1)（234 补移植）：旧形每 body 轮全
+        // 文 reduce 字数；同块续打跟随触发由
+        // caretEventAt 承接，拆/合块由块数承接。
         let panel = editor.slashBlockId != nil
             || editor.atomEdit != nil
             || editor.linkFormBlockId != nil
         return "\(editor.focusBlockId ?? "")|"
             + "\(editor.editingBlockId ?? "")|"
-            + "\(editor.blocks.count)|\(chars)|"
+            + "\(editor.blocks.count)|"
             + "\(Int(editor.caretEventAt * 10000))|"
             + "\(panel ? 1 : 0)"
     }

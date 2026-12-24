@@ -253,6 +253,8 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
     /// 持续非零 = 选区真落后，lag=0 而照片 x
     /// 偏 = 渲染帧落后，两面可分。限频键认
     /// lag/高桶，src=editor-caret。
+    private var lastGeoBucket = -1
+    private var lastGeoLag = Int.min
     func noteComposeGeo() {
         guard let mr = markedTextRange else { return }
         let mStart = offset(
@@ -270,6 +272,14 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
         // 帧拍量，判别面不缩。
         guard lag != 0 || bounds.height < fs * 2
         else { return }
+        // 245 诊断降频：lag 持续拍逐键 caretRect
+        // 强制 marked 段重排、诊断自加重 lag；
+        // 记行键本认 lag/高/sel 桶，同桶同 lag
+        // 零量测（决策行不缩、只去重复量测）。
+        let bucket = selectedRange.location / 10
+        if bucket == lastGeoBucket
+            && lag == lastGeoLag { return }
+        lastGeoBucket = bucket; lastGeoLag = lag
         let cr = caretRect(
             for: selectedTextRange?.start ?? mr.end)
         // 退化矩形同入判别（222）：容器矮于行
@@ -293,6 +303,20 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
             + "caretH=\(Int(cr.height)) "
             + "tvH=\(Int(bounds.height.rounded())) "
             + "fs=\(Int(fs)) src=editor-caret")
+    }
+
+    // 238 补移植成本归因：系统 marked 事务整
+    // 段与绘制段计时（嵌套自有回调另账，差值
+    // =系统段；243 flush 子段近零后残留判别）。
+    override func setMarkedText(_ markedText: String?, selectedRange: NSRange) {
+        let t0 = CFAbsoluteTimeGetCurrent()
+        super.setMarkedText(markedText, selectedRange: selectedRange)
+        runCoordinator?.msMarked += (CFAbsoluteTimeGetCurrent()-t0)*1000
+    }
+    override func draw(_ rect: CGRect) {
+        let t0 = CFAbsoluteTimeGetCurrent()
+        super.draw(rect)
+        if markedTextRange != nil { runCoordinator?.msDraw += (CFAbsoluteTimeGetCurrent()-t0)*1000 }
     }
 
     override func layoutSubviews() {

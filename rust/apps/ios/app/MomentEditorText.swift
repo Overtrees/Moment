@@ -194,6 +194,7 @@ struct BlockTextView: UIViewRepresentable {
         // 线审计布局线定案）。量测前强制全量布局；
         // 同一文本+宽度只做一次（签名缓存），滚动期
         // 的重复量测不再反复全量布局。
+        var sigKey = ""
         if let lm = tv.textLayoutManager {
             let sig = RunLayoutSig.make(
                 width: w, height: 0,
@@ -202,15 +203,32 @@ struct BlockTextView: UIViewRepresentable {
                     .userInterfaceStyle.rawValue,
                 attrGen: context.coordinator.attrGen,
                 epoch: FontHub.shared.epoch)
+            sigKey = sig
             if context.coordinator.laidOutSig != sig {
                 context.coordinator.laidOutSig = sig
                 lm.ensureLayout(for: lm.documentRange)
+            }
+            // 问高回存值（234 补移植，游程面同口径）。
+            if RunLayoutSig.sizeCacheHit(
+                sig: sig,
+                cachedSig: context.coordinator
+                    .sizeCacheSig,
+                cachedH: context.coordinator
+                    .sizeCacheH) {
+                return CGSize(
+                    width: w,
+                    height: context.coordinator
+                        .sizeCacheH)
             }
         }
         let h = tv.sizeThatFits(CGSize(
             width: w, height: .greatestFiniteMagnitude)).height
         if tv.markedTextRange != nil {
             context.coordinator.composeFrozenH = h
+        }
+        if !sigKey.isEmpty {
+            context.coordinator.sizeCacheSig = sigKey
+            context.coordinator.sizeCacheH = h
         }
         // 记录只入 contentH（自守卫）：本函数回的
         // 是 UITextView 内容高、布局由返回值驱动；

@@ -18,6 +18,15 @@ enum RunLayoutSig {
         "L\(Int(width))x\(Int(height))|\(textHash)"
             + "|\(style)|a\(attrGen)|e\(epoch)"
     }
+    /// 问高存值命中判据（234 补移植，景直测
+    /// 面）：签名全等且存高有效才回存值零量测。
+    static func sizeCacheHit(
+        sig: String, cachedSig: String,
+        cachedH: CGFloat
+    ) -> Bool {
+        !sig.isEmpty && sig == cachedSig
+            && cachedH > 0
+    }
     /// 属性变更是否影响布局量测：协调器持全存储
     /// 影子账（逐 run 的 .font/.paragraphStyle
     /// 值，装配时播种、每次 didProcess 后刷新）；
@@ -114,6 +123,8 @@ extension RunCoordinator: NSTextStorageDelegate {
             .EditActions,
         range editedRange: NSRange,
         changeInLength delta: Int) {
+        let t0 = CFAbsoluteTimeGetCurrent()
+        defer { msStorage += (CFAbsoluteTimeGetCurrent()-t0)*1000 }
         if editedMask.contains(.editedCharacters) {
             textGen &+= 1
         }
@@ -139,6 +150,12 @@ extension RunCoordinator: NSTextStorageDelegate {
             RunLayoutSig.shiftedShadow(
                 &attrShadow, range: editedRange,
                 delta: delta)
+        } else if tvRef?.markedTextRange != nil {
+            // 238 补移植：组字期纯属性编辑（IME
+            // 下划线）跳过全存储影子重建，提交拍
+            // 字符编辑增量账续接、属性真值由
+            // attrGen 判据认 editedRange 现值。
+            nAttrOnly += 1
         } else {
             attrShadow = RunLayoutSig.shadow(
                 textStorage)
@@ -205,6 +222,8 @@ extension RunCoordinator {
         guard !composeFlushScheduled else { return }
         composeFlushScheduled = true
         DispatchQueue.main.async { [weak self] in
+            let ft0 = CFAbsoluteTimeGetCurrent()
+            defer { self?.msFlush += (CFAbsoluteTimeGetCurrent()-ft0)*1000 }
             guard let self else { return }
             self.composeFlushScheduled = false
             guard let tv = self.tvRef else { return }
@@ -457,5 +476,46 @@ extension RunCoordinator {
             }
         }
         layoutDelegate.context = ctx
+        // 235 补移植装卸同口径：列表装委托绘
+        // 标记，非列表卸委托认系统片段（见
+        // RunView makeUIView）。
+        tvRef?.textLayoutManager?.delegate =
+            ctx.isList ? layoutDelegate : nil
+    }
+
+    /// 冷路径预热（236 补移植）：TK2 首片段
+    /// 布局/首绘、字体塑形缓存、段帧量测首建
+    /// 全压首轮逐键。持焦拍（键盘动画窗内、
+    /// 首键前）异步预热全段布局+绘制+光标量
+    /// 测，只首焦一次，组字在途不抢。
+    func prewarmColdPath(_ tv: UITextView) {
+        guard !prewarmDone else { return }
+        prewarmDone = true
+        DispatchQueue.main.async { [weak self, weak tv] in
+            guard let self, let tv,
+                  tv.markedTextRange == nil,
+                  tv.bounds.width > 0,
+                  let lm = tv.textLayoutManager
+            else { return }
+            lm.ensureLayout(for: lm.documentRange)
+            self.handleLayout()
+            tv.layoutIfNeeded()
+            _ = tv.snapshotView(
+                afterScreenUpdates: false)
+            if let end = tv.position(
+                from: tv.beginningOfDocument,
+                offset: tv.selectedRange.location) {
+                _ = tv.caretRect(for: end)
+            }
+            if self.composeFrozenH <= 0 {
+                self.composeFrozenH =
+                    tv.bounds.height
+            }
+            DiagLog.shared.log(.info,
+                "EDIT compose prewarm storage="
+                + "\(tv.textStorage.length) "
+                + "h=\(Int(tv.bounds.height)) "
+                + "src=editor-run")
+        }
     }
 }

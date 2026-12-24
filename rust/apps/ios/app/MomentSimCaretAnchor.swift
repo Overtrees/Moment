@@ -359,10 +359,23 @@ extension AuditMdRunner {
                     && due(3, 10)
                     && fn(100, 80, 24) == 124
                     && fn(-1, 80, 24) == 104
+                // 245 补移植锁：问高存值命中判据
+                // （签名异/存高无效必拒，负对照）
+                // +非列表游程片段委托已卸（系统
+                // 片段，负对照委托在位形态必红）。
+                let sc = RunLayoutSig.sizeCacheHit
+                let cachePass = sc("a", "a", 100)
+                    && !sc("a", "b", 100)
+                    && !sc("a", "a", -1)
+                    && !sc("", "", 100)
+                let delegatePass =
+                    tv.textLayoutManager?.delegate
+                    == nil
                 let freezePass = frozen?.height
                     == tv.bounds.height
                     && foldFree == nil && wdPass
-                    && flushPass
+                    && flushPass && cachePass
+                    && delegatePass
                 self.log("caret-anchor compose-freeze "
                     + "\(freezePass ? "PASS" : "FAIL") "
                     + "frozenH=\(Int(frozen?.height ?? -1)) "

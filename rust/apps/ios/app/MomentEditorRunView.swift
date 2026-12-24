@@ -67,8 +67,15 @@ struct RunTextView: UIViewRepresentable {
         // 游程布局委托（段面饰片段工厂）：委托为
         // 游程专属实例（携 RunDecorContext）；标签
         // 涂装为纯属性、无片段面（HT236 改判）。
+        // 235 补移植：自定义片段只绘列表标记，
+        // 非列表游程不装委托——TK2 整段片段逐
+        // 键重排+重绘（243 真机 storage≈5200
+        // lag=1/2 残留），自研片段子类再叠一层
+        // draw 分发；非列表认系统片段。列表面
+        // refreshDecorContext 同步装卸。
         if let lm = tv.textLayoutManager {
-            lm.delegate = coord.layoutDelegate
+            lm.delegate = listHost == nil
+                ? nil : coord.layoutDelegate
             DiagLog.shared.logOnce(
                 "edit-hashtag-layout-ok", .info,
                 "EDIT hashtag layout delegate=1 src=editor-hashtag")
@@ -126,6 +133,7 @@ struct RunTextView: UIViewRepresentable {
             .composeFrozenSize(tv, width: w) {
             return frozen
         }
+        var sigKey = ""
         if let lm = tv.textLayoutManager {
             let sig = RunLayoutSig.make(
                 width: w, height: 0,
@@ -134,9 +142,24 @@ struct RunTextView: UIViewRepresentable {
                     .userInterfaceStyle.rawValue,
                 attrGen: context.coordinator.attrGen,
                 epoch: FontHub.shared.epoch)
+            sigKey = sig
             if context.coordinator.sizeLayoutSig != sig {
                 context.coordinator.sizeLayoutSig = sig
                 lm.ensureLayout(for: lm.documentRange)
+            }
+            // 问高回存值（234 补移植）：签名命中
+            // 零量测。
+            if RunLayoutSig.sizeCacheHit(
+                sig: sig,
+                cachedSig: context.coordinator
+                    .sizeCacheSig,
+                cachedH: context.coordinator
+                    .sizeCacheH) {
+                context.coordinator.sizeCacheHits += 1
+                return CGSize(
+                    width: w,
+                    height: context.coordinator
+                        .sizeCacheH)
             }
         }
         // 量测认系统（224 整替，用户裁定系统
@@ -153,6 +176,10 @@ struct RunTextView: UIViewRepresentable {
         if tv.markedTextRange != nil {
             context.coordinator.composeFrozenH = h
             context.coordinator.composeFoldPending = false
+        }
+        if !sigKey.isEmpty {
+            context.coordinator.sizeCacheSig = sigKey
+            context.coordinator.sizeCacheH = h
         }
         if tv.isFirstResponder, h < 32 {
             DiagLog.shared.logOnce(

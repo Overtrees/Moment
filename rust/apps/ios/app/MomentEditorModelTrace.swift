@@ -68,6 +68,7 @@ extension EditorModel {
     /// EditorView body 轮数（S2 量测）：body 入口
     /// 每轮 +1，settle 行汇总。
     func noteBodyPass() {
+        bodyPassTotal += 1
         guard traceCreateStart > 0 else { return }
         traceBodyPasses += 1
     }

@@ -37,8 +37,11 @@ final class RunCoordinator: NSObject,
     var composeFoldMarkedLen = 0 // 233 看门狗账
     var msCaret=0.0; var msMeasure=0.0; var msNote=0.0 // 243 flush 子段账（239 机制移植）
     var composeCaretCheckLen = -1 // 243 caretRect 降频账
-    /// 选区行跨度记行签名（块协调器同口径）。
-    var selSpanSig = ""
+    // 245 补移植账：234 问高/body、236 预热、238 分段。
+    var sizeCacheSig = ""; var sizeCacheH: CGFloat = -1; var sizeCacheHits = 0
+    var composeBody0 = 0; var composePub0 = 0; var composeRound = 0; var prewarmDone = false
+    var msMarked=0.0; var msStorage=0.0; var msChange=0.0; var msSel=0.0; var msFlush=0.0; var msDraw=0.0; var nAttrOnly=0
+    var selSpanSig = "" // 选区行跨度记行签名
     let inputMeter = InputLatencyMeter()
     /// 已做全量布局的文本签名（量测去重，块协调
     /// 器 laidOutSig 同口径）。
@@ -237,7 +240,7 @@ final class RunCoordinator: NSObject,
             ed.invalidateSlashSession(
                 reason: "focusMovedBlock")
         }
-    }
+        prewarmColdPath(tv) }
 
     func textViewDidEndEditing(_ tv: UITextView) {
         inputMeter.flush()
@@ -626,7 +629,7 @@ final class RunCoordinator: NSObject,
 
     // ── 变更同步（didChange）───────────────────
 
-    func textViewDidChange(_ tv: UITextView) {
+    func textViewDidChange(_ tv: UITextView) { let t0 = CFAbsoluteTimeGetCurrent(); defer { if tv.markedTextRange != nil { msChange += (CFAbsoluteTimeGetCurrent()-t0)*1000 } } // 238 计时
         guard let ed = editor else { return }
         ed.resetArrowGoal()
         if tv.markedTextRange != nil {
@@ -679,7 +682,7 @@ final class RunCoordinator: NSObject,
                         delta: delta)
                 }
             }
-            wasComposing = true
+            if !wasComposing { composeRound += 1; composeBody0 = ed.bodyPassTotal; composePub0 = ed.publishTotal }; wasComposing = true
             composeKeys += 1
             // 面层同拍跟随（fix_ios_atom_input_
             // overflow）：面层只随 layoutSubviews
@@ -693,9 +696,9 @@ final class RunCoordinator: NSObject,
         if wasComposing {
             // 组字每键成本决策行（232 R53）：sizeFits≈keys 且 frozenHits≈0 即冻结失效回潮。
             wasComposing = false
-            DiagLog.shared.log(.info, "EDIT compose cost keys=\(composeKeys) sizeFits=\(composeSizeFits) frozenHits=\(composeFrozenHits) folds=\(composeFolds) msCaret=\(Int(msCaret)) msMeasure=\(Int(msMeasure)) msNote=\(Int(msNote)) src=editor-run")
-            composeKeys = 0; composeSizeFits = 0; composeFrozenHits = 0; composeFolds = 0
-            msCaret=0; msMeasure=0; msNote=0
+            DiagLog.shared.log(.info, "EDIT compose cost keys=\(composeKeys) sizeFits=\(composeSizeFits) frozenHits=\(composeFrozenHits) folds=\(composeFolds) body=\(ed.bodyPassTotal - composeBody0) pub=\(ed.publishTotal - composePub0) cacheHits=\(sizeCacheHits) storage=\(tv.textStorage.length) round=\(composeRound) cold=\(composeRound <= 1 ? 1 : 0) prewarm=\(prewarmDone ? 1 : 0) tk=2 msMarked=\(Int(msMarked)) msStorage=\(Int(msStorage)) msChange=\(Int(msChange)) msSel=\(Int(msSel)) msFlush=\(Int(msFlush)) msCaret=\(Int(msCaret)) msMeasure=\(Int(msMeasure)) msNote=\(Int(msNote)) msDraw=\(Int(msDraw)) attrOnly=\(nAttrOnly) src=editor-run")
+            composeKeys = 0; composeSizeFits = 0; composeFrozenHits = 0; composeFolds = 0; sizeCacheHits = 0
+            msCaret=0; msMeasure=0; msNote=0; msMarked=0; msStorage=0; msChange=0; msSel=0; msFlush=0; msDraw=0; nAttrOnly=0
             composeFrozenH = -1; composeFoldPending = false; composeFoldMarkedLen = 0; composeCaretCheckLen = -1
         }
         // 同步单点 flushUnsyncedEdit（RunSpan）：
@@ -706,7 +709,7 @@ final class RunCoordinator: NSObject,
     }
     // ── 选区面 ─────────────────────────────────
 
-    func textViewDidChangeSelection(_ tv: UITextView) {
+    func textViewDidChangeSelection(_ tv: UITextView) { let t0 = CFAbsoluteTimeGetCurrent(); defer { if tv.markedTextRange != nil { msSel += (CFAbsoluteTimeGetCurrent()-t0)*1000 } } // 238 计时
         // sel-step trace（229），组字期跳过（230）。
         if tv.markedTextRange == nil { DiagLog.shared.logOnce("sel-step-\(tv.selectedRange.location)-\(editor?.editingBlockId ?? "nil")-\(editor?.focusBlockId ?? "nil")", .trace, "EDIT sel-step enter sel=\(tv.selectedRange.location) edit=\(editor?.editingBlockId ?? "nil") focus=\(editor?.focusBlockId ?? "nil")") }
         guard let ed = editor else { return }

@@ -131,6 +131,7 @@ final class EditorModel: ObservableObject {
     @Published var editingBlockId: String?
     /// 组字帧高失效代次账（232 去发布：无消费方读值、@Published 却整页 body 重评；重测认 invalidateIntrinsic+caretEventAt 单发布）。
     var composeMeasureGen = 0
+    var bodyPassTotal = 0; var publishTotal = 0 // 234 成本账
     /// 焦点会话起点戳（fix_native_123_verdicts_
     /// 20261205 件 3a）：「新会话开始」的
     /// editingBlockId 置位必经 noteFocusSession-
@@ -925,7 +926,7 @@ final class EditorModel: ObservableObject {
             { caretWinBottom = rect.maxY; changed = true }
         if abs(rect.minY - caretWinTop) > 0.5
             { caretWinTop = rect.minY; changed = true }
-        if changed { caretEventAt = CFAbsoluteTimeGetCurrent() }
+        if changed { publishTotal += 1; caretEventAt = CFAbsoluteTimeGetCurrent() }
     }
     var slashAnchorBottomY: CGFloat {
         get { slashSession.anchorBottomY }

@@ -34,6 +34,7 @@ extension BlockTextView {
         /// 才真量测。
         var composeFrozenH: CGFloat = -1
         var composeCaretTop: CGFloat = -1
+        var sizeCacheSig = ""; var sizeCacheH: CGFloat = -1 // 234 问高存值
         var attrShadow: [RunLayoutSig.AttrRun] = []
         /// 选区行跨度记行签名（fix_editor_
         /// crossline_selection）：非空选区的
