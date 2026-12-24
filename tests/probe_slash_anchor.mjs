@@ -348,7 +348,8 @@ await openMemo(p3, 'kb-k1');
   d = await readDoc(p3, '键盘K1选中删');
   ok('K1 选中卡 Delete 不删块（落盘不变）', !!d && d.map((b) => b.type).join(',') === 'paragraph,image,paragraph', JSON.stringify(d)); }
 
-// K2 块首退格邻卡（非空）→ 至多选中
+// K2 块首退格邻卡（非空）→ 停段首（2026-12-24 删除
+// 边界与 iOS 226 同步，§137：不选卡、不跳卡、光标不动）
 await openMemo(p3, 'kb-k2');
 await setCaret(p3, 'k2-2', 0);
 await p3.keyboard.press('Backspace');
@@ -356,30 +357,25 @@ await p3.waitForTimeout(700);
 { const d = await readDoc(p3, '键盘K2块首邻卡');
   ok('K2 块首退格邻卡：卡与文本都保留', !!d && d.map((b) => b.type).join(',') === 'paragraph,image,paragraph' && d[2].text === 'bbbb', JSON.stringify(d));
   const sb = await selBid(p3);
-  ok('K2 退格至多选中该卡', sb === 'k2-img', 'sel=' + sb); }
+  ok('K2 退格停段首不选中该卡', sb === null, 'sel=' + sb); }
 
-// K3 空段退格邻卡 → 删空段、画廊保留、光标一步越原子块
-// 落更早文本块末尾（B-3 原版口径，600d699 定案；旧断言
-// 「选中画廊」是 B-3 前的 Rust 落点、已被 probe_b_group
-// B-3 段六项取代，此处同步改判，判据强度不变）。
-// 落盘序列容忍尾随空段在/不在：删空段后画廊成文末原子，
-// materialize_trails 在模型层补尾随段（正确终态），但其
-// 落盘时机随保存节拍浮动（2026-12-07 实测两跑一有一无、
-// 静置 10s 亦可不落盘，返回列表全量落盘才定）——锁不变量
-// 「aaaa 段 + 画廊 + 至多一个空尾随段」，不锁竞态结果。
+// K3 空段退格邻卡 → 停段首（§137：空段不删、光标不
+// 越画廊、不选中；取代 B-3 越原子块旧口径）
 await openMemo(p3, 'kb-k3');
 await setCaret(p3, 'k3-2', 0);
 await p3.keyboard.press('Backspace');
-{ const k3ok = (d) => !!d && d.length >= 2 && d.length <= 3
+await p3.waitForTimeout(700);
+{ const k3ok = (d) => !!d && d.length === 3
     && d[0].type === 'paragraph' && d[0].text === 'aaaa'
     && d[1].type === 'gallery'
-    && (d.length === 2 || (d[2].type === 'paragraph' && d[2].text === ''));
-  const d = await waitDoc(p3, '键盘K3空段邻卡', k3ok);
-  ok('K3 空段退格：空段删除、画廊保留（至多空尾随段）', k3ok(d), JSON.stringify(d));
+    && d[2].type === 'paragraph' && d[2].text === '';
+  const d = await readDoc(p3, '键盘K3空段邻卡');
+  ok('K3 空段退格：空段与画廊都保留', k3ok(d), JSON.stringify(d));
   const bi = await caretBlockIdx(p3);
-  ok('K3 退格后光标落更早文本块（越过画廊）', bi === 0, 'bi=' + bi);
+  // [data-bid] 序列只含可编辑段（画廊不在内）：1 = 空段 k3-2
+  ok('K3 退格后光标停空段段首', bi === 1, 'bi=' + bi);
   const sb = await selBid(p3);
-  ok('K3 退格后不选中画廊（B-3 口径）', sb === null, 'sel=' + sb); }
+  ok('K3 退格后不选中画廊', sb === null, 'sel=' + sb); }
 
 // K4 音乐胶囊段首退格不删
 await openMemo(p3, 'kb-k4');

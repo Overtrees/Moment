@@ -930,7 +930,7 @@
   // 的 scroll/resize、document selectionchange 都经 rAF 节流
   // 重算锚点，发 slashPos 只更新坐标。守卫（S6 根治点）：当
   // 前选区必须仍在调用块内才重锚——选区已离开（焦点落链接
-  // 表单 input）时锚点保持不动，失焦回顶的滚动不得再改写
+  // 表单 input）时锚点保持不动，失焦后的滚动不得再改写
   // 表单锚点。坐标未变不发（Diag 只记真实更新）。
   let slashFollowBid = null;
   let slashFollowRaf = 0;

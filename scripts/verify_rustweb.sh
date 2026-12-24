@@ -8460,6 +8460,30 @@ print("✓ §139 背板件保留连续动画、退出淡出后移除，换件重
 PYEOF139
 [ $? -ne 0 ] && FAIL=1
 
+echo "§140 失焦锚定保持取代 S8 回顶（2026-12-24 真机 blur force unscrolled）"
+python3 - <<'PYEOF140'
+import sys
+from pathlib import Path
+md = Path("rust/apps/web/src/editor/js/md-session.js").read_text(encoding="utf-8")
+disp = Path("rust/apps/web/src/editor/dispatch.rs").read_text(encoding="utf-8")
+smoke = Path("tests/smoke-rustweb-blocks.mjs").read_text(encoding="utf-8")
+fail = []
+if "blur anchor keep scrollY=" not in md:
+    fail.append("md-session 缺失焦锚定保持决策行")
+# 负对照：S8 回顶旧形全链零残留（桥滚顶/forceTop op/压 ed_scroll）
+for bad in ("forceTop", "window.scrollTo(0, 0)", "lastPointerInEditor"):
+    if bad in md:
+        fail.append("md-session S8 旧形残留 " + bad)
+if "forceTop" in disp or "force unscrolled" in disp:
+    fail.append("dispatch forceTop 孤儿臂残留")
+if "blur keeps scroll anchor" not in smoke:
+    fail.append("smoke 失焦保持断言缺失")
+if fail:
+    print("§140 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §140 失焦停留位置保持、S8 回顶全链退役")
+PYEOF140
+[ $? -ne 0 ] && FAIL=1
+
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"

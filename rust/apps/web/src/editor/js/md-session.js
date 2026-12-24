@@ -996,14 +996,8 @@
     }
   });
 
-  // 最近一次指针是否落在编辑区内（S8 判定用）：分块架构下
-  // 点原子块会让焦点落到 body，单看 activeElement 分不清
-  // 「还在编辑区里点按」与「点外面收键盘」；原版单宿主靠焦
-  // 点包含关系区分，这里用最近指针位置合成同一判定。
-  let lastPointerInEditor = 0;
   root.addEventListener('pointerdown', (e) => {
     resetArrowGoal();
-    lastPointerInEditor = e.target && e.target.closest && e.target.closest('.editor-body, .editor-title-dock') ? Date.now() : 0;
     // 点原子块同样刷新「最近聚焦」标记（B-9 engaged 判定用：
     // 点别的块即解除音乐胶囊的 engaged，与原版点击清
     // activeMusicInputId 同口径；点胶囊本尊经其 blk-wrap
@@ -1018,7 +1012,7 @@
     if (!el && caretBid && e.target && e.target.closest && e.target.closest('[contenteditable]')) {
       // 宿主失焦且选区已撤（部分 WebKit blur 后选区即空，
       // editableOf 无从解析）：离焦段 = 跟踪器记的光标段，
-      // blurBlock 与下方失焦回顶判定以它为准（陷阱 3 的
+      // blurBlock 与下方失焦锚定判定以它为准（陷阱 3 的
       // 失焦侧）。
       el = root.querySelector('[data-bid="' + caretBid + '"]');
       if (el) mnNote('focus host-focusout bid=' + caretBid);
@@ -1109,41 +1103,19 @@
           } else if (verdict.startsWith('commit')) mdCommit(el, 'focus-transfer');
         }
       }
-      // 失焦回顶（滚动审计 S8，原版 use-editor-dom.js:425-450）：
-      // 焦点真正离开编辑区（不在正文、不在标题坞、也不是刚
-      // 点了编辑区内的原子块）时 scrollTo(0,0) 回顶，并以
-      // 80ms × 6 次重发 forceTop 压住 iOS 的异步滚动恢复
-      // （原版同机制：scrollTo 一次 + setEditorScrolled(false)
-      // 重试六次；标题重新获焦即停）。
+      // 失焦锚定保持（2026-12-24 用户裁定，取代滚动审计
+      // S8 原版失焦回顶）：收键盘/失焦只改可视区，停留
+      // 位置恒保持，不强制回顶、不压 ed_scroll。S8 回顶
+      // 与同日收键盘锚定保持（core.js syncKbVar）互斥，
+      // 真机日志 blur 后 force unscrolled 即重置写者。
+      // 决策行记写者点真值（R53）：真离开编辑区才记，
+      // 结构性卸载与编辑区内迁移不记。
       requestAnimationFrame(() => {
-        // 结构性卸载（块被重渲染替换，如音乐胶囊解析后换成
-        // 骨架）不是用户失焦：节点已脱离文档时不回顶，否则
-        // 骨架期会被 forceTop 拽着滚。
         if (!document.contains(el)) return;
         const active = document.activeElement;
         if (active && active.closest && (active.closest('.editor-body') || active.closest('.editor-title-dock'))) return;
-        if (Date.now() - lastPointerInEditor < 500) return;
-        // 回顶是应用编排滚动、不是用户滚动：先给滚动订阅打
-        // 标（__mnProgScroll 窗口内的上报带 prog 标记），免
-        // Rust 侧「滚动即关菜单」把刚打开的菜单（fab 点按正
-        // 是失焦来源）或在飞的菜单→底表链误关——BgSheet 挂
-        // 载丢失的确诊与口径见 diagnose_bgsheet_after_att.md。
-        // 窗口 600ms 覆盖滚动事件派发与平滑滚动尾流；窗口级
-        // 编排滚动今后新增时同打此标。
-        window.__mnProgScroll = { y: 0, until: Date.now() + 600 };
-        // 原生滚动口径（fix_web_native_scroll）：resize 永不
-        // 滚页，回顶后无 reveal 拽回，无需会话结束标记。
-        if (window.visualViewport) window.scrollTo(0, 0);
-        dioxus.send(JSON.stringify({ op: 'forceTop' }));
-        let retries = 0;
-        const force = () => {
-          const cur = document.activeElement;
-          if (cur && cur.closest && (cur.closest('.editor-body') || cur.closest('.editor-title-dock'))) return;
-          dioxus.send(JSON.stringify({ op: 'forceTop' }));
-          retries++;
-          if (retries < 6) setTimeout(force, 80);
-        };
-        setTimeout(force, 80);
+        mnNote('blur anchor keep scrollY=' + Math.round(window.scrollY || 0)
+          + ' bid=' + el.dataset.bid + ' src=editor-js-bridge');
       });
     }
   });

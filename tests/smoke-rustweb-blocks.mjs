@@ -229,21 +229,22 @@ await page.evaluate(() => window.scrollTo(0, 320));
 await page.waitForTimeout(400);
 const s7b = await page.evaluate(() => document.querySelector('.editor-title-dock')?.classList.contains('scrolled'));
 ok('S7 scrolled flips normally after title blur', s7b === true);
-// S8 失焦回顶：滚动态下程序化失焦（等指针守卫过期）→ 回
-// 到顶部且坞回未滚动形态（原版 use-editor-dom 口径）
+// 失焦锚定保持（2026-12-24 取代 S8 失焦回顶）：滚动态下
+// 程序化失焦 → 停留位置与坞形态恒保持，不强制回顶
 await page.waitForTimeout(600);
 await page.evaluate(() => {
   const el = document.querySelector('[data-bid="b21"]');
   if (el) el.focus();
 });
 await page.waitForTimeout(150);
+const s8before = await page.evaluate(() => window.scrollY);
 await page.evaluate(() => { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); });
 await page.waitForTimeout(500);
 const s8 = await page.evaluate(() => ({
   y: window.scrollY,
   scrolled: document.querySelector('.editor-title-dock')?.classList.contains('scrolled'),
 }));
-ok('S8 blur forces scroll top + unscrolled dock', s8.y === 0 && s8.scrolled === false);
+ok('blur keeps scroll anchor + dock state (S8 retired)', s8before > 30 && Math.abs(s8.y - s8before) <= 2 && s8.scrolled === true);
 
 // ===== 第二阶段：md 边缘语料 e01–e17（fixtures/md-edge.zip，
 // 与 audit_slash_md_report.md §二 的双边实测语料同构） =====

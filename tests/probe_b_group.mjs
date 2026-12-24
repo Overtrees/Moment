@@ -1,5 +1,5 @@
-// 探针（批 4 B 组余项）：B-14 占位符空判定 / B-3 空块退格越
-// 原子块 / B-7 撤销带 layout 快照。各段判据独立，任一红整
+// 探针（批 4 B 组余项）：B-14 占位符空判定 / B-3 空块退格停
+// 段首 / B-7 撤销带 layout 快照。各段判据独立，任一红整
 // 文件非零退出。Chromium 口径。用法：node probe_b_group.mjs [base]
 import { L, baseArg, makeChecker, launchBrowser, mobilePage, waitSplash, zipStore } from './lib/harness.mjs';
 import { enableTruth, readTruth } from './lib/truth.mjs';
@@ -19,7 +19,8 @@ const fixtureZip = zipStore([
     memo('pb3-skip', 'B3越原子块', [para('pb3-t', '文本甲'), img('pb3-i'), para('pb3-e', '')]),
     memo('pb3-multi', 'B3越连续原子块', [para('pb3m-t', '甲乙'), img('pb3m-i'), div('pb3m-d'), para('pb3m-e', '')]),
     memo('pb3-keep', 'B3只有原子块', [img('pb3k-i'), para('pb3k-e', '')]),
-    memo('pb7', 'B7双栏撤销', ['一', '二', '三', '四', '五', '六'].map((t, i) => para('pb7-p' + (i + 1), '段落' + t)),
+    // p6 为图卡块：文本拾起已删（§134），跨栏拖拽认卡块拾起
+    memo('pb7', 'B7双栏撤销', [...['一', '二', '三', '四', '五'].map((t, i) => para('pb7-p' + (i + 1), '段落' + t)), img('pb7-p6')],
       { layout: { version: 1, mode: 'independent', left: ['pb7-p1', 'pb7-p2', 'pb7-p3'], right: ['pb7-p4', 'pb7-p5', 'pb7-p6'] } }),
   ], avatars: {} }) },
   { name: 'manifest.json', data: JSON.stringify({ version: 1, attachments: {} }) },
@@ -105,20 +106,21 @@ async function focusBlockEnd(bid) {
   await page.waitForTimeout(250);
 }
 
-// ---------- B-3 空块退格越原子块（原版一步落更早文本块末尾） ----------
+// ---------- B-3 空块退格停段首（2026-12-24 删除边界
+// 与 iOS 226 同步 §137：不删空段、不越原子块、光标不动） ----------
 {
   await openMemo('pb3-skip');
   await focusBlockEnd('pb3-e');
   await page.keyboard.press('Backspace');
-  const docSkip = await settle(() => readDoc('pb3-skip'), (v) => JSON.stringify(v) === JSON.stringify(['paragraph', 'image']));
-  ok('B-3 [文本][图][空段] 退格后空段删除、图保留', JSON.stringify(docSkip) === JSON.stringify(['paragraph', 'image']), JSON.stringify(docSkip));
-  ok('B-3 光标一步落文本块末尾', (await caretIn('pb3-t')) === 3, String(await caretIn('pb3-t')));
+  await page.waitForTimeout(500);
+  ok('B-3 [文本][图][空段] 退格后空段与图都保留', JSON.stringify(await readDoc('pb3-skip')) === JSON.stringify(['paragraph', 'image', 'paragraph']), JSON.stringify(await readDoc('pb3-skip')));
+  ok('B-3 光标停空段段首', (await caretIn('pb3-e')) === 0, String(await caretIn('pb3-e')));
   await openMemo('pb3-multi');
   await focusBlockEnd('pb3m-e');
   await page.keyboard.press('Backspace');
-  const docMulti = await settle(() => readDoc('pb3-multi'), (v) => JSON.stringify(v) === JSON.stringify(['paragraph', 'image', 'divider']));
-  ok('B-3 连续原子块（图+分割线）一并越过', JSON.stringify(docMulti) === JSON.stringify(['paragraph', 'image', 'divider']), JSON.stringify(docMulti));
-  ok('B-3 光标落更早文本块末尾', (await caretIn('pb3m-t')) === 2, String(await caretIn('pb3m-t')));
+  await page.waitForTimeout(500);
+  ok('B-3 连续原子块（图+分割线）不越过、空段保留', JSON.stringify(await readDoc('pb3-multi')) === JSON.stringify(['paragraph', 'image', 'divider', 'paragraph']), JSON.stringify(await readDoc('pb3-multi')));
+  ok('B-3 光标停空段段首（连续原子）', (await caretIn('pb3m-e')) === 0, String(await caretIn('pb3m-e')));
   await openMemo('pb3-keep');
   await focusBlockEnd('pb3k-e');
   await page.keyboard.press('Backspace');
@@ -232,13 +234,15 @@ async function mouseDragText(page, fromBid, toBid, toHalf) {
   await open7('pb7');
   const L0 = ['pb7-p1', 'pb7-p2', 'pb7-p3'];
   const R0 = ['pb7-p4', 'pb7-p5', 'pb7-p6'];
+  // 图卡文末物化尾随空段：doc/DOM 序认前缀、锚成员认全等
+  const eqPre = (a, b) => Array.isArray(a) && eq(a.slice(0, b.length), b);
   const dom0 = await domUnits(p2);
   ok('B-7 初始左栏 = 锚 left', eq(dom0.left, L0), dom0.left.join(','));
-  ok('B-7 初始右栏 = 锚 right', eq(dom0.right, R0), dom0.right.join(','));
+  ok('B-7 初始右栏 = 锚 right', eqPre(dom0.right, R0), dom0.right.join(','));
   // 跨栏拖拽：右栏末块 p6 拖到左栏首块 p1 之前（doc 序与锚成员同时变）
   ok('B-7 跨栏拖拽执行', await mouseDragText(p2, 'pb7-p6', 'pb7-p1', 'top'));
-  const mMove = await settle(() => readMemoById(p2, 'pb7'), (v) => eq(v?.ids, ['pb7-p6', 'pb7-p1', 'pb7-p2', 'pb7-p3', 'pb7-p4', 'pb7-p5']) && eq(v?.layout?.left, ['pb7-p6', 'pb7-p1', 'pb7-p2']));
-  ok('B-7 拖后 doc 序', eq(mMove.ids, ['pb7-p6', 'pb7-p1', 'pb7-p2', 'pb7-p3', 'pb7-p4', 'pb7-p5']), mMove.ids.join(','));
+  const mMove = await settle(() => readMemoById(p2, 'pb7'), (v) => eqPre(v?.ids, ['pb7-p6', 'pb7-p1', 'pb7-p2', 'pb7-p3', 'pb7-p4', 'pb7-p5']) && eq(v?.layout?.left, ['pb7-p6', 'pb7-p1', 'pb7-p2']));
+  ok('B-7 拖后 doc 序', eqPre(mMove.ids, ['pb7-p6', 'pb7-p1', 'pb7-p2', 'pb7-p3', 'pb7-p4', 'pb7-p5']), mMove.ids.join(','));
   ok('B-7 拖后锚 left 按原分界块数重写', eq(mMove.layout?.left, ['pb7-p6', 'pb7-p1', 'pb7-p2']), (mMove.layout?.left || []).join(','));
   const domMove = await settle(() => domUnits(p2), (v) => eq(v.left, mMove.layout?.left));
   ok('B-7 拖后 DOM 左栏 == 锚 left', eq(domMove.left, mMove.layout?.left), domMove.left.join(','));
@@ -247,13 +251,13 @@ async function mouseDragText(page, fromBid, toBid, toHalf) {
   await p2.mouse.click(uPt.cx, uPt.cy);
   await p2.waitForTimeout(300);
   await p2.keyboard.press('Control+z');
-  const mUndo = await settle(() => readMemoById(p2, 'pb7'), (v) => eq(v?.ids, [...L0, ...R0]) && eq(v?.layout?.left, L0) && eq(v?.layout?.right, R0));
-  ok('B-7 撤销后 doc 序回拖前', eq(mUndo.ids, [...L0, ...R0]), mUndo.ids.join(','));
+  const mUndo = await settle(() => readMemoById(p2, 'pb7'), (v) => eqPre(v?.ids, [...L0, ...R0]) && eq(v?.layout?.left, L0) && eq(v?.layout?.right, R0));
+  ok('B-7 撤销后 doc 序回拖前', eqPre(mUndo.ids, [...L0, ...R0]), mUndo.ids.join(','));
   ok('B-7 撤销后锚 left 回拖前（layout 随历史回退）', eq(mUndo.layout?.left, L0), (mUndo.layout?.left || []).join(','));
   ok('B-7 撤销后锚 right 回拖前', eq(mUndo.layout?.right, R0), (mUndo.layout?.right || []).join(','));
-  const domUndo = await settle(() => domUnits(p2), (v) => eq(v.left, L0) && eq(v.right, R0));
+  const domUndo = await settle(() => domUnits(p2), (v) => eq(v.left, L0) && eqPre(v.right, R0));
   ok('B-7 撤销后 DOM 左栏回拖前', eq(domUndo.left, L0), domUndo.left.join(','));
-  ok('B-7 撤销后 DOM 右栏回拖前', eq(domUndo.right, R0), domUndo.right.join(','));
+  ok('B-7 撤销后 DOM 右栏回拖前', eqPre(domUndo.right, R0), domUndo.right.join(','));
   // 重做：doc 与 layout 一并回到拖后
   await p2.keyboard.press('Control+y');
   const mRedo = await settle(() => readMemoById(p2, 'pb7'), (v) => eq(v?.ids, mMove.ids) && eq(v?.layout?.left, mMove.layout?.left));

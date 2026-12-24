@@ -35,7 +35,7 @@ use_effect(move || {
         );
         while let Ok(v) = eval.recv::<Vec<f64>>().await {
             let y = v.first().copied().unwrap_or(0.0);
-            // prog=1：应用编排滚动（桥 S8 失焦回顶在
+            // prog=1：应用编排滚动（桥光标对齐在
             // __mnProgScroll 窗口内打标）——不是用户滚
             // 动，不触发下方「滚动即关菜单/导出面板」；
             // 滚动量本身照常消费（标题坞状态、斜杠跟随

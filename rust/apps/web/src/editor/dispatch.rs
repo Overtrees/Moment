@@ -263,15 +263,6 @@ pub(super) fn handle_bridge_msg(
             }
             return (true, false);
         }
-        "forceTop" => {
-            // 失焦回顶（滚动审计 S8）：桥已 scrollTo(0,0)，这里
-            // 把滚动量状态压回 0（标题坞回未滚动形态）。桥以
-            // 80ms 间隔重发最多 6 次，压住 iOS 异步恢复的滚动。
-            if *ed_scroll.read() != 0.0 {
-                ed_scroll.set(0.0);
-            }
-            diag::log_once("force-top", "EDIT", "blur -> force unscrolled (S8)");
-        }
         "caretMove" => {
             let dir = v.get("dir").and_then(|x| x.as_str()).unwrap_or("");
             diag::trace("EDIT", &format!("caret cross-block {dir} from {bid}"));
