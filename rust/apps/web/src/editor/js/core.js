@@ -260,6 +260,27 @@
       }
       kb = kbVarLast;
     }
+    // 收键盘锚定保持（2026-12-24 真机：收键盘后停留
+    // 位置被重置、须重新滚动回输入处）：底距随 kb 一次
+    // 撤净使文档高骤缩 kb px，scrollY 超新上限被浏览器
+    // 钳制上跳——重置写者是钳制、非程序滚页。收键盘只
+    // 改可视区：底距只缩到不钳制当前 scrollY 的量，
+    // 残余底距在用户上滚时随 scroll 衰减（下方监听），
+    // 停留位置恒不变、文末空白不常驻。
+    if (kb < kbVarLast && kbVarLast > 0) {
+      const docH = document.documentElement.scrollHeight;
+      const need = Math.ceil((window.scrollY || 0) + window.innerHeight
+        - (docH - kbVarLast));
+      if (need > kb) {
+        const residual = Math.min(need, kbVarLast);
+        if (kb === 0 && residual > 1 && kbVarLast - residual > 1) {
+          mnNote('kb dismiss anchor keep scrollY='
+            + Math.round(window.scrollY || 0)
+            + ' residual=' + residual + ' src=editor-js-bridge');
+        }
+        kb = residual;
+      }
+    }
     if (Math.abs(kb - kbVarLast) <= 1) return kb;
     kbVarLast = kb;
     if (kb > 0) document.documentElement.style.setProperty('--mn-kb-h', kb + 'px');
@@ -421,6 +442,15 @@
   onGlobal(root, 'focusout', () => {
     requestAnimationFrame(() => syncKbVar());
   });
+  // 残余底距衰减：非编辑态用户上滚后 scrollY 下降，
+  // 锚定保持所需的残余量同步缩小直至撤净。
+  onGlobal(window, 'scroll', () => {
+    if (kbVarLast > 0
+        && !(document.activeElement
+          && root.contains(document.activeElement))) {
+      syncKbVar();
+    }
+  }, { passive: true });
   syncKbVar();
 
   function fragHtml(range) {

@@ -3526,7 +3526,7 @@ for token in (
 splash = art
 for token in (
     "pub fn SplashPage(",
-    "dangerous_inner_html: SPLASH_SVG_HTML",
+    "dangerous_inner_html: if *keep_static.read()",
     '"phase show t={} theme=absent"',
     '"phase data t={}"',
     # timeline 行改判（feat_web_diag_decision_coverage
@@ -3596,7 +3596,7 @@ for token in (
     "#mn-splash .mn-splash-art-tag { will-change: transform; animation: mnSplashBreathTagCss 1000ms linear 500ms both; }",
     f"{PEAK} {{ transform: scale({_kf.group(3) if _kf else '?'}); animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }}",
     f"{PEAK} {{ transform: translateY({_kft.group(3) if _kft else '?'}); animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }}",
-    "#mn-splash.mn-splash-leaving { opacity: 0; transition: opacity 260ms ease-out; pointer-events: none; }",
+    "#mn-splash.mn-splash-leaving, #mn-splash-static.mn-splash-leaving { opacity: 0; transition: opacity 260ms ease-out; pointer-events: none; }",
 ):
     if token not in splash_css:
         bad(f"styles/splash.css 规格常量缺失: {token[:60]}")
@@ -8418,6 +8418,46 @@ if fail:
     print("§137 FAIL: " + "; ".join(fail)); sys.exit(1)
 print("✓ §137 卡下段首退格停段首、跳卡/选卡旧形零残留")
 PYEOF137
+[ $? -ne 0 ] && FAIL=1
+
+echo "§138 收键盘锚定保持（2026-12-24 真机停留位置重置）"
+python3 - <<'PYEOF138'
+import sys
+from pathlib import Path
+core = Path("rust/apps/web/src/editor/js/core.js").read_text(encoding="utf-8")
+fail = []
+for needle in ("kb dismiss anchor keep", "const need = Math.ceil((window.scrollY",
+               "残余底距衰减"):
+    if needle not in core:
+        fail.append("core.js 缺失 " + needle)
+# 负对照：收键盘永不程序滚页口径保留
+if "收键盘带底回涨永不滚页" not in core:
+    fail.append("收键盘不滚页口径丢失")
+if fail:
+    print("§138 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §138 收键盘底距只缩到不钳制 scrollY、残余随上滚衰减")
+PYEOF138
+[ $? -ne 0 ] && FAIL=1
+
+echo "§139 开屏静态背板保留（2026-12-24 衔接排查）"
+python3 - <<'PYEOF139'
+import sys
+from pathlib import Path
+sp = Path("rust/apps/web/src/splash.rs").read_text(encoding="utf-8")
+css = Path("rust/apps/web/styles/splash.css").read_text(encoding="utf-8")
+fail = []
+for needle in ("keep_static", "mn-splash-static.mn-splash-leaving" if False else "classList.add('mn-splash-leaving')"):
+    if needle not in sp:
+        fail.append("splash.rs 缺失 " + needle)
+if "#mn-splash-static.mn-splash-leaving" not in css:
+    fail.append("splash.css 缺静态件淡出规则")
+# 负对照：挂载同拍无条件摘除静态件旧形不得残留
+if 'if !*keep_static.peek()' not in sp:
+    fail.append("静态件摘除未认 keep_static 门")
+if fail:
+    print("§139 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §139 背板件保留连续动画、退出淡出后移除，换件重播消除")
+PYEOF139
 [ $? -ne 0 ] && FAIL=1
 
 echo "---"

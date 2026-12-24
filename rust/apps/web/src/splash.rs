@@ -124,7 +124,7 @@ fn install_fg_mode() {
           window.__mnSplashFg = 1;
           var lastDy = null;
           var applyFgMode = function () {
-            var art = document.querySelector('#mn-splash .mn-splash-art');
+            var art = document.querySelector('#mn-splash-static .mn-splash-art, #mn-splash .mn-splash-art');
             var box = art ? art.getBoundingClientRect() : null;
             var vw = box ? box.width : window.innerWidth, vh = box ? box.height : window.innerHeight;
             if (!vw || !vh) return;
@@ -141,8 +141,8 @@ fn install_fg_mode() {
             // 关键帧仅在 dy 变化 >0.5px 时改写（改名/改帧
             // 会重启该动画、防 resize 抖动反复重启）。
             var refineBreath = function (wide, f) {
-              var artLogo = document.querySelector('#mn-splash .mn-splash-art-logo');
-              var artTag = document.querySelector('#mn-splash .mn-splash-art-tag');
+              var artLogo = document.querySelector('#mn-splash-static .mn-splash-art-logo, #mn-splash .mn-splash-art-logo');
+              var artTag = document.querySelector('#mn-splash-static .mn-splash-art-tag, #mn-splash .mn-splash-art-tag');
               if (!artLogo || !artTag) return;
               var oy = wide ? 0.35 * vh : vh / 2 + (1113.5 - 1278) * s;
               var dy = -23.004 * (wide ? f : s);
@@ -209,6 +209,17 @@ pub fn SplashPage(
     // __mnSplashT0 回算（anchor = now − elapsed），供
     // exit 拍 pace 节奏记账（dwell/purewait/lag）。
     let mut anchor_at = use_signal(|| Option::<f64>::None);
+    // 静态背板保留（2026-12-24 开屏衔接排查）：背板件
+    // 在场时本页不重渲染同件、不摘除——换件重播呼吸是
+    // 挂载拍跳帧源（新件首帧 scale=1、位移 delay 后才
+    // 接续相位）。静态件动画自首帧连续，退出淡出后移除；
+    // 背板缺席（旧缓存）回落本页渲染旧路。
+    let keep_static = use_signal(|| {
+        web_sys::window()
+            .and_then(|w| w.document())
+            .map(|d| d.get_element_by_id("mn-splash-static").is_some())
+            .unwrap_or(false)
+    });
     let mut exited = use_signal(|| false);
     let mut fading = use_signal(|| false);
     let mut skipped = use_signal(|| false);
@@ -237,10 +248,15 @@ pub fn SplashPage(
                 );
             }
         });
-        let _ = document::eval(
-            "var n = document.getElementById('mn-splash-static'); if (n) n.remove();",
-        );
+        if !*keep_static.peek() {
+            let _ = document::eval(
+                "var n = document.getElementById('mn-splash-static'); if (n) n.remove();",
+            );
+        }
         if rescue_requested() {
+            let _ = document::eval(
+                "var n = document.getElementById('mn-splash-static'); if (n) n.remove();",
+            );
             skipped.set(true);
             diag::trace(
                 "SPLASH",
@@ -274,7 +290,7 @@ pub fn SplashPage(
         let mut anchor_eval = document::eval(
             r##"var t0 = (typeof window.__mnSplashT0 === 'number') ? window.__mnSplashT0 : -1;
                 var elapsed = t0 >= 0 ? Math.max(0, performance.now() - t0) : 0;
-                if (elapsed > 0) {
+                if (elapsed > 0 && !document.getElementById('mn-splash-static')) {
                   var d = (500 - elapsed) + 'ms';
                   document.querySelectorAll('.mn-splash-art-logo, .mn-splash-art-tag').forEach(function (el) { el.style.animationDelay = d; });
                 }
@@ -399,6 +415,11 @@ pub fn SplashPage(
                 }
                 on_exit_start.call(());
                 fading.set(true);
+                if *keep_static.peek() {
+                    let _ = document::eval(
+                        "var n = document.getElementById('mn-splash-static'); if (n) n.classList.add('mn-splash-leaving');",
+                    );
+                }
                 let fade = if *skipped.read() || reduced_motion() {
                     0
                 } else {
@@ -414,6 +435,9 @@ pub fn SplashPage(
                             theme_state()
                         ),
                     );
+                    let _ = document::eval(
+                        "var n = document.getElementById('mn-splash-static'); if (n) n.remove();",
+                    );
                     on_done.call(());
                 });
             }
@@ -425,7 +449,7 @@ pub fn SplashPage(
             id: "mn-splash",
             class: if *fading.read() { "mn-splash-leaving" } else { "" },
             "aria-hidden": "true",
-            dangerous_inner_html: SPLASH_SVG_HTML,
+            dangerous_inner_html: if *keep_static.read() { "" } else { SPLASH_SVG_HTML },
         }
     }
 }
