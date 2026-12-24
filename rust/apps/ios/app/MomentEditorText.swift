@@ -166,6 +166,28 @@ struct BlockTextView: UIViewRepresentable {
             ? min(capW, Self.longestLineWidth(
                 tv.attributedText))
             : capW
+        // 组字量测冻结（232，游程面同账）：逐键
+        // 签名 miss 全文 ensureLayout+量测退役，
+        // 同行回冻结高、折行（caret 行顶变）才
+        // 真量测；代码块宽随最长行不冻结。
+        if tv.markedTextRange != nil,
+           block.type != "codeBlock" {
+            let coord = context.coordinator
+            var top: CGFloat = -1
+            if let end = tv.position(
+                from: tv.beginningOfDocument,
+                offset: tv.selectedRange.location) {
+                top = tv.caretRect(for: end).minY
+            }
+            if coord.composeFrozenH > 0, top >= 0,
+               abs(top - coord.composeCaretTop) < 0.5,
+               abs(w - tv.bounds.width) < 0.5 {
+                return CGSize(
+                    width: w,
+                    height: coord.composeFrozenH)
+            }
+            coord.composeCaretTop = top
+        }
         // TextKit 2 惰性布局：长文本 sizeThatFits 只统
         // 计已布局片段、回报偏小高度——内容总高被算小
         // 后 ScrollView 判定无可滚、超帧文本被裁（三
@@ -187,6 +209,9 @@ struct BlockTextView: UIViewRepresentable {
         }
         let h = tv.sizeThatFits(CGSize(
             width: w, height: .greatestFiniteMagnitude)).height
+        if tv.markedTextRange != nil {
+            context.coordinator.composeFrozenH = h
+        }
         // 记录只入 contentH（自守卫）：本函数回的
         // 是 UITextView 内容高、布局由返回值驱动；
         // 行盒高归行盒 GeometryReader 单点喂

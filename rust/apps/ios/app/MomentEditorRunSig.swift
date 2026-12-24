@@ -282,10 +282,20 @@ extension RunCoordinator {
                 if abs(needed - tv.bounds.height)
                     > 0.5
                     || tv.bounds.height < fs * 2 {
-                    // 折行拍补全量布局（面层/段帧
-                    // 随行高落位），同行拍零全量。
+                    // 折行拍全量布局 defer 至组字
+                    // 结束（232）：handleLayout 全文
+                    // ensureLayout+段帧枚举+height
+                    // 逐块发布+拖拽注册，折行拍与系
+                    // 统选区落位抢主线程；段帧/面层
+                    // 组字期陈旧一折行、结束拍同账
+                    // 收敛（laidOutSig 未消费）。放
+                    // 行量测冻结一次 + 光标发布先行
+                    // （follow 同拍裁决、胶囊挡行窗
+                    // 口只剩一帧），再失效帧高。
                     if composing {
-                        self.handleLayout()
+                        self.composeFoldPending = true
+                        self.composeFolds += 1
+                        self.noteCaretWinBottom(tv)
                     }
                     tv.invalidateIntrinsicContentSize()
                     self.editor?.composeMeasureGen += 1
@@ -302,6 +312,21 @@ extension RunCoordinator {
             self.noteCaretWinBottom(tv)
             self.composeFlushBypass = false
         }
+    }
+
+    /// 组字冻结高判据单点（232，景直测面）：
+    /// 折行待量/无冻结值/宽变回 nil 走真量测，
+    /// 同行回冻结高并记命中账。
+    func composeFrozenSize(
+        _ tv: UITextView, width w: CGFloat
+    ) -> CGSize? {
+        composeSizeFits += 1
+        guard !composeFoldPending,
+              composeFrozenH > 0,
+              abs(w - tv.bounds.width) < 0.5
+        else { return nil }
+        composeFrozenHits += 1
+        return CGSize(width: w, height: composeFrozenH)
     }
 
     /// 装饰上下文刷新（reloadRun 尾段）：段表 +

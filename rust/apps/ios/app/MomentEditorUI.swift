@@ -269,6 +269,24 @@ extension EditorView {
             return true
         }
         private var kbTokens: [NSObjectProtocol] = []
+        /// offset 重置 KVO 账（232 震荡根治）：
+        /// 极端组字每折行 SwiftUI 语义位置把
+        /// offset 重置回锚位（真机恒 1384），旧
+        /// 守卫在 follow 入口才恢复、重置帧已
+        /// 呈现成上推震荡。KVO 在写拍内同拍恢
+        /// 复、渲染前收敛；判据全认既有守卫单
+        /// 点（kb/手势/用户滚动/120 阈值），恢
+        /// 复写触发的二次 KVO 因已达目标自停。
+        private var offsetObs: [String: NSKeyValueObservation] = [:]
+        func observeScrollOffset(_ surface: String,
+                                 _ sv: UIScrollView) {
+            offsetObs[surface] = sv.observe(
+                \.contentOffset, options: [.new]
+            ) { [weak self] _, _ in
+                self?.restoreFollowOffsetIfReset(
+                    surface, via: "kvo")
+            }
+        }
 
         init() {
             #if MOMENT_SIM_SCREENSHOTS

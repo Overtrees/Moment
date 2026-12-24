@@ -129,8 +129,8 @@ final class EditorModel: ObservableObject {
     @Published var focusBlockId: String?
     @Published var focusCaretEnd = false
     @Published var editingBlockId: String?
-    /// 组字帧高失效代次（223）：flush 量测与帧高不符时 bump 触发重测，只行数变化拍。
-    @Published var composeMeasureGen = 0
+    /// 组字帧高失效代次账（232 去发布：无消费方读值、@Published 却整页 body 重评；重测认 invalidateIntrinsic+caretEventAt 单发布）。
+    var composeMeasureGen = 0
     /// 焦点会话起点戳（fix_native_123_verdicts_
     /// 20261205 件 3a）：「新会话开始」的
     /// editingBlockId 置位必经 noteFocusSession-

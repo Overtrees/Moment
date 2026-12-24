@@ -819,6 +819,7 @@ struct EditorScrollSurfaceProbe: UIViewRepresentable {
                             surface] = nil
                         ui.followObservedOffsetByKey[
                             surface] = nil
+                        ui.observeScrollOffset(surface, sv)
                     }
                     // layout 拍 offset 重置守卫
                     // （219 单真源）：语义位置在

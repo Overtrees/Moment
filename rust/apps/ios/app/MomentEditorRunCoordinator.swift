@@ -21,12 +21,8 @@ final class RunCoordinator: NSObject,
     /// 聚焦请求认领账（换目标归零、成功/耗尽同清）。
     var focusClaimFor: String?
     var focusClaimAttempts = 0
-    /// 落焦意图投递账（fix_run_present_
-    /// residuals_20261205 F-6）：updateUIView
-    /// 上轮所见 focusBlockId 值——已持焦投递
-    /// 面以「意图值变化」为边沿触发（同一意图
-    /// 只投一次，防投递后用户手移光标被后续
-    /// 渲染轮拽回；新意图换值即再投）。
+    /// 落焦意图投递账（fix_run_present_residuals_20261205 F-6）：updateUIView上轮所见 focusBlockId 值——已持焦投递面以「意
+    /// 图值变化」为边沿触发（同一意图只投一次，防投递后用户手移光标被后续渲染轮拽回；新意图换值即再投）。
     var lastFocusIntent: String?
     /// 组字在途旗（块协调器同名单点语义）。
     var wasComposing = false
@@ -34,17 +30,18 @@ final class RunCoordinator: NSObject,
     /// 调度单点 scheduleComposeFlush 见 RunSig）。
     var composeFlushScheduled = false; var composeFlushBypass = false
     var lastComposeCaretTop = -1.0; var textGen = 0 // 230
+    /// 组字量测冻结+成本账（232）：同行回冻结高零量测、折行放行一次；计数供结束决策行。
+    var composeFrozenH: CGFloat = -1; var composeFoldPending = false
+    var composeKeys = 0; var composeSizeFits = 0
+    var composeFrozenHits = 0; var composeFolds = 0
     /// 选区行跨度记行签名（块协调器同口径）。
     var selSpanSig = ""
     let inputMeter = InputLatencyMeter()
     /// 已做全量布局的文本签名（量测去重，块协调
     /// 器 laidOutSig 同口径）。
     var laidOutSig = ""
-    /// sizeThatFits 全量布局去重签名（与布局面
-    /// laidOutSig 分账：旧共享一账两格式互覆，
-    /// present 同拍旧高度量测后签名命中、面帧
-    /// 截断不重算——公式/代码空骨架面只裹首行
-    /// 真机实证）。
+    /// sizeThatFits 全量布局去重签名（与布局面laidOutSig 分账：旧共享一账两格式互覆，present 同拍旧高度量测后签名命中、面帧截断不重算——公式/代码空骨架面
+    /// 只裹首行真机实证）。
     var sizeLayoutSig = ""
     /// 属性代次（线X 项7）：storage delegate 在字体/
     /// 段落样式直写时 bump，入布局签名；量测计数供
@@ -66,12 +63,8 @@ final class RunCoordinator: NSObject,
     /// 子视图定位 / 拾起命中帧 / BlockState 量测
     /// 回写的共同读面。
     var segmentFrames: [String: CGRect] = [:]
-    /// 段首行字形中心 y（文本视图坐标系，布局面
-    /// 与段帧同遍喂入）：待办勾选钮的纵向锚单点
-    /// 读面（fix_native_123_verdicts_20261205
-    /// 件 4——锚对象 = 首行字形中心，非段帧并集
-    /// 中点：并集含全段行距分配、多行段系统性偏
-    /// 移，F-4 段帧中心锚装机未达位）。
+    /// 段首行字形中心 y（文本视图坐标系，布局面与段帧同遍喂入）：待办勾选钮的纵向锚单点读面（fix_native_123_verdicts_20261205件 4——锚对象 = 首行字
+    /// 形中心，非段帧并集中点：并集含全段行距分配、多行段系统性偏移，F-4 段帧中心锚装机未达位）。
     var segmentFirstLineCenters: [String: CGFloat] = [:]
     /// 待办锚判读记行闩（首达帧每钮记一行
     /// glyph/btn/segmid 三值、装机读数定锚真值）。
@@ -88,13 +81,8 @@ final class RunCoordinator: NSObject,
     /// 已向 DragPressEngine 注册的成员 id 集
     /// （成员变更时差分注销）。
     var registeredDragIds: Set<String> = []
-    /// 滚动视图级手势引擎（拾起 + 三指撤销/提
-    /// 示条）是否已在本游程的祖先滚动视图上武
-    /// 装绑定：首帧布局可能早于入窗（window
-    /// nil 时 registerDragRows 早退），签名去重
-    /// 后不再重试即整页手势面静默缺席——未武
-    /// 装时 handleLayout 每拍重试注册（入窗后
-    /// 首拍即达位，武装后零扰）。
+    /// 滚动视图级手势引擎（拾起 + 三指撤销/提示条）是否已在本游程的祖先滚动视图上武装绑定：首帧布局可能早于入窗（windownil 时 registerDragRows 早退），签名
+    /// 去重后不再重试即整页手势面静默缺席——未武装时 handleLayout 每拍重试注册（入窗后首拍即达位，武装后零扰）。
     var gestureEnginesArmed = false
     /// 缘饰子视图池（待办勾选钮 / 提示标题行，
     /// 按块 id 持有、布局面复位）。
@@ -115,10 +103,7 @@ final class RunCoordinator: NSObject,
     var layoutFirstLogged = false
     var layoutEmptyLogged = false
 
-    /// 原生放行编辑的待同步账（shouldChange 放
-    /// 行支记、didChange 消费）：块内编辑恒被分
-    /// 诊限定在单块内，故同步只需 (块, 块内区
-    /// 间, 替换文本) 三元组。
+    /// 原生放行编辑的待同步账（shouldChange 放行支记、didChange 消费）：块内编辑恒被分诊限定在单块内，故同步只需 (块, 块内区间, 替换文本) 三元组。
     struct PendingEdit {
         var blockId: String
         var range: NSRange
@@ -692,6 +677,7 @@ final class RunCoordinator: NSObject,
                 }
             }
             wasComposing = true
+            composeKeys += 1
             // 面层同拍跟随（fix_ios_atom_input_
             // overflow）：面层只随 layoutSubviews
             // 更新，单行打字高度不变布局拍不达、
@@ -701,6 +687,13 @@ final class RunCoordinator: NSObject,
             handleLayout()
         }
         guard tv.markedTextRange == nil else { return }
+        if wasComposing {
+            // 组字每键成本决策行（232 R53）：sizeFits≈keys 且 frozenHits≈0 即冻结失效回潮。
+            wasComposing = false
+            DiagLog.shared.log(.info, "EDIT compose cost keys=\(composeKeys) sizeFits=\(composeSizeFits) frozenHits=\(composeFrozenHits) folds=\(composeFolds) src=editor-run")
+            composeKeys = 0; composeSizeFits = 0; composeFrozenHits = 0; composeFolds = 0
+            composeFrozenH = -1; composeFoldPending = false
+        }
         // 同步单点 flushUnsyncedEdit（RunSpan）：
         // didChange 与分发前冲刷共用同一对账体，
         // 不再各持一份同步逻辑。

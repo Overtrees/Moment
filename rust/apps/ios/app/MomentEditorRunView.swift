@@ -113,6 +113,19 @@ struct RunTextView: UIViewRepresentable {
                       context: Context) -> CGSize? {
         let w = proposal.width
             ?? (UIScreen.main.bounds.width - 32)
+        // 组字量测冻结（232 成本账）：textGen 逐
+        // 键 bump 使签名恒 miss，SwiftUI 布局轮
+        // 逐键问高即逐键 ensureLayout(全文)+全文
+        // 量测（231 真机同行 lag=1/2 持续、折行
+        // 拍外无发布，占用在此）。同行高恒不变：
+        // 组字期恒回冻结高零量测，flush 折行拍
+        // 置 foldPending 放行一次真量测并更新冻
+        // 结高；首问无冻结值走真量测播种。
+        if tv.markedTextRange != nil,
+           let frozen = context.coordinator
+            .composeFrozenSize(tv, width: w) {
+            return frozen
+        }
         if let lm = tv.textLayoutManager {
             let sig = RunLayoutSig.make(
                 width: w, height: 0,
@@ -137,6 +150,10 @@ struct RunTextView: UIViewRepresentable {
         let h = tv.sizeThatFits(CGSize(
             width: w,
             height: .greatestFiniteMagnitude)).height
+        if tv.markedTextRange != nil {
+            context.coordinator.composeFrozenH = h
+            context.coordinator.composeFoldPending = false
+        }
         if tv.isFirstResponder, h < 32 {
             DiagLog.shared.logOnce(
                 "run-measure-short-\(memberBlocks.first?.id ?? "")"

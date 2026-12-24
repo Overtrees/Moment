@@ -323,6 +323,27 @@ extension AuditMdRunner {
                 + "len=\(big.count) lag=\(lagMax) "
                 + "measureDelta=\(mDelta) "
                 + "neg=\(lagMax == 2 ? 0 : 1)")
+            // 量测冻结行为锁（232）：同行恒回冻结
+            // 高、折行待量恒放行真量测（负对照：
+            // foldPending 时冻结命中必为 nil）。
+            if let rc4 = tv.delegate
+                as? RunCoordinator {
+                rc4.composeFrozenH = tv.bounds.height
+                rc4.composeFoldPending = false
+                let frozen = rc4.composeFrozenSize(
+                    tv, width: tv.bounds.width)
+                rc4.composeFoldPending = true
+                let foldFree = rc4.composeFrozenSize(
+                    tv, width: tv.bounds.width)
+                rc4.composeFoldPending = false
+                let freezePass = frozen?.height
+                    == tv.bounds.height
+                    && foldFree == nil
+                self.log("caret-anchor compose-freeze "
+                    + "\(freezePass ? "PASS" : "FAIL") "
+                    + "frozenH=\(Int(frozen?.height ?? -1)) "
+                    + "neg=\(foldFree == nil ? 1 : 0)")
+            }
             tv.unmarkText()
             FontHub.shared.setTextSizeOverride(
                 .extraExtraExtraLarge)

@@ -29,6 +29,11 @@ extension BlockTextView {
         /// 属性代次（线X 项7，游程协调器同名同义）。
         var attrGen = 0
     var textGen = 0
+        /// 组字量测冻结账（232，游程面同口径）：
+        /// 同行恒回冻结高，caret 行顶变（折行）
+        /// 才真量测。
+        var composeFrozenH: CGFloat = -1
+        var composeCaretTop: CGFloat = -1
         var attrShadow: [RunLayoutSig.AttrRun] = []
         /// 选区行跨度记行签名（fix_editor_
         /// crossline_selection）：非空选区的

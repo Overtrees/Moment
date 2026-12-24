@@ -158,6 +158,25 @@ extension EditorView {
                 rowBottom = r.maxY
                 rectReady = true
             }
+            // 组字折行退化矩形派生（232 震荡同源）：
+            // 折行拍 caretRect 退化 h=1/顶 -1 级，
+            // 旧路认就绪后 transient-hold 迟推、
+            // delta 批量跳（真机 caretBottom 61/
+            // 负值 hold 后 delta 61–127）。marked
+            // 末在存储末时组字行恒为段末行，行底
+            // 认 tv 窗底内距同拍裁决；中段组字不
+            // 派生、走既有重试。
+            if sampleMarked == 1, r.height < 16,
+               let mr = tv.markedTextRange,
+               tv.offset(from: tv.beginningOfDocument,
+                         to: mr.end)
+                   >= tv.textStorage.length - 1 {
+                let tvWin = tv.convert(tv.bounds, to: nil)
+                rowBottom = tvWin.maxY
+                    - tv.textContainerInset.bottom
+                rowTop = rowBottom - 26
+                rectReady = true
+            }
         }
         if !rectReady {
             // 几何未就绪不裁决（存储矩形是旧行
