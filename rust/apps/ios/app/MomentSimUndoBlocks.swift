@@ -498,7 +498,11 @@ final class SelectAllDocRunner {
                     "children": [["text": "卡隔下尾"],
                         ["id": "sa-x-clow2q", "type": "quote",
                          "children": [["text": "下尾引文"]]],
-                        ["text": "续文"]]]),
+                        ["text": "续文"],
+                        // 行内卡型原子混排（249 真机：段内原子切界致行末全选只覆盖最近原子、文本行全选止于混排首原子）
+                        ["id": "sa-x-clow2m", "type": "mathBlock",
+                         "children": [["text": "混排公式"]]],
+                        ["text": "混排尾文"]]]),
             ])
         // 夹具先入 memos 镜像（真实新建篇同路）：
         // persist 只更新已在镜像的项、不入新篇，

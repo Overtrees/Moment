@@ -29,7 +29,8 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
     var onPasteBlocks:
         (([[String: Any]]) -> Bool)?
     /// 全选范围单点（卡隔断一致性）：协调器按
-    /// 焦点文本区（卡段/卡原子为界）回选区真
+    /// 焦点文本区（卡面整段为界、行内原子不
+    /// 切界）回选区真
     /// 值；nil 回落系统全选（单块宿主）。
     var onSelectAllScope:
         ((EditorTextView) -> NSRange?)?
@@ -692,7 +693,8 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
         // 程卡段隔断时系统全选整宿主、复制含
         // 卡上文本而手柄/视觉只在卡下区）：选
         // 区真值单源=手柄覆盖区，协调器按卡
-        // 段/卡原子为界回范围，复制/剪切/删
+        // 面整段为界回范围（行内原子不切界，
+        // 249 真机），复制/剪切/删
         // 除/粘贴覆打恒认同一 selectedRange。
         if let scope = onSelectAllScope?(self),
            scope.length > 0,

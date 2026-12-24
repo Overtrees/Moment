@@ -690,7 +690,12 @@ extension RunCoordinator {
     /// 下区）：焦点文本区 = 光标段向两侧扩至
     /// 卡面段（callout/math/code 编辑面，quote
     /// 文本面不隔断）为界；光标在卡面段内只
-    /// 选本段。段内卡型原子占位再切界。回范
+    /// 选本段。行内原子占位不切界（249 真机：
+    /// 段内卡型原子切界致混排行末全选只覆盖
+    /// 最近原子、文本行全选止于混排首原子，
+    /// 日志 20-41 scope len=1/250 of 256）——
+    /// 全选一次覆盖文本+同行原子混排整区，
+    /// 隔断只认卡面整段。回范
     /// 围即选区真值，复制/剪切/删除/粘贴覆
     /// 打同认 selectedRange 不另扩。
     func selectAllScope(
@@ -720,43 +725,9 @@ extension RunCoordinator {
               !isCardFace(segs[hi + 1].block) {
             hi += 1
         }
-        idx = lo
-        var start = segs[lo].range.location
-        var end = segs[hi].range.location
+        let start = segs[lo].range.location
+        let end = segs[hi].range.location
             + segs[hi].range.length
-        // 段内卡型原子占位切界（图文/音乐/链接
-        // 卡等行内卡面与卡段同口径隔断）。
-        let cardAtoms: Set<String> = [
-            "imgTextCard", "musicCard",
-            "link-card", "embedCard", "table",
-            "mathBlock", "attachment", "video",
-            "audio",
-        ]
-        if end > start {
-            tv.textStorage.enumerateAttribute(
-                Marks.atomKey,
-                in: NSRange(location: start,
-                            length: end - start)
-            ) { value, range, _ in
-                guard let json = value as? String,
-                      let data = json.data(
-                          using: .utf8),
-                      let atom = try? JSONSerialization
-                          .jsonObject(with: data)
-                          as? [String: Any],
-                      let t = atom["type"] as? String,
-                      cardAtoms.contains(t)
-                else { return }
-                if range.location
-                    + range.length <= caret {
-                    start = max(start,
-                                range.location
-                                    + range.length)
-                } else if range.location >= caret {
-                    end = min(end, range.location)
-                }
-            }
-        }
         guard end > start else { return nil }
         DiagLog.shared.log(.info,
             "EDIT sel select-all scope loc=\(start)"

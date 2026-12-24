@@ -211,7 +211,7 @@ def need(name, cond):
     if not cond: bad.append(name)
 need("selectall-run-scoped", "select-all run" in tv and "beginDocSelectAll(" not in tv)
 # 卡隔断范围锁并入同 need（246 真机复制含卡上文本、棘轮不增）：selectAll 恒认协调器焦点文本区范围、super 仅单块回落、卡景三判在位；整宿主全选回潮（无 scope 直 super）须红
-need("selectall-run-native", "onSelectAllScope" in tv and "super.selectAll(sender)" in tv and "func selectAllScope" in nav and "select-all scope" in nav and all(k in open("MomentSimUndoBlocks.swift", encoding="utf-8").read() + open("MomentSimCalloutParity.swift", encoding="utf-8").read() for k in ["card-scope-copy", "card-scope-cut", "card-scope-paste"]))
+need("selectall-run-native", "onSelectAllScope" in tv and "super.selectAll(sender)" in tv and "func selectAllScope" in nav and "select-all scope" in nav and "cardAtoms" not in nav and all(k in open("MomentSimUndoBlocks.swift", encoding="utf-8").read() + open("MomentSimCalloutParity.swift", encoding="utf-8").read() for k in ["card-scope-copy", "card-scope-cut", "card-scope-paste", "inline-atom-copy", "inline-atom-end"]))
 # 景口径锁（select-all-doc 游程口径防回潮）：复制/删除/重做认跨宿主负对照，旧全篇断言名零残留
 scene = open("MomentSimUndoBlocks.swift", encoding="utf-8").read()
 need("scene-run-copy", "run-copy-scoped" in scene and "crossHostMarks" in scene)
