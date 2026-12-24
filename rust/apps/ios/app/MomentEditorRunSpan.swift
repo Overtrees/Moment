@@ -639,7 +639,13 @@ extension RunCoordinator {
                 // 重建、决策行入账。
                 DiagLog.shared.log(.warn,
                     "EDIT run rebuild sync-mismatch "
-                    + "\(block.id) src=editor-run")
+                    + "\(block.id) delta=\(delta) "
+                    + "segLen=\(seg.range.length) "
+                    + "storage=\(storage.length) "
+                    + "mapLen=\(runMap.length) "
+                    + "sel=\(tv.selectedRange.location)"
+                    + "+\(tv.selectedRange.length) "
+                    + "src=editor-run")
                 lastSignature = ""
             }
         }

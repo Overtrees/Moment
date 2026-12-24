@@ -214,7 +214,8 @@ need("selectall-run-native", "super.selectAll(sender)" in tv.split("override fun
 # 景口径锁（select-all-doc 游程口径防回潮）：复制/删除/重做认跨宿主负对照，旧全篇断言名零残留
 scene = open("MomentSimUndoBlocks.swift", encoding="utf-8").read()
 need("scene-run-copy", "run-copy-scoped" in scene and "crossHostMarks" in scene)
-need("scene-run-delete", "delete-run-scoped-cross-alive" in scene and "redo-run-scoped-again" in scene)
+# 选区删除漏斗锁并入同 need（243 全选剪切复活、棘轮不增）：cut/delete 恒过 shouldChange 分诊、super.cut 直删回潮须红、多段景四判在位
+need("scene-run-delete", "delete-run-scoped-cross-alive" in scene and "redo-run-scoped-again" in scene and "deleteSelectionViaFunnel" in tv and 'src: "cut"' in tv and 'src: "delete"' in tv and "super.cut(sender)" not in tv and all(k in scene for k in ["multiseg-cut-deletes", "multiseg-cut-clipboard", "multiseg-menu-delete", "multiseg-paste-replace"]))
 need("scene-no-doc-assert", "delete-text-clear-atom-alive" not in scene and "redo-clears-again" not in scene and "clipMarksOK" not in scene)
 need("copy-doc", "copyDocSelectAll()" in tv)
 need("cut-doc", "ed.deleteDocSelectAll()" in tv)

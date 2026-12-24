@@ -393,6 +393,7 @@ final class SelectAllDocRunner {
         "混合代码甲", "混合列表甲", "混合列表乙",
         "混合真列表甲", "混合真列表乙",
         "混合普通末段",
+        "多段剪切甲段", "多段剪切丙段",
     ]
 
     init(library: Library) { self.library = library }
@@ -464,6 +465,28 @@ final class SelectAllDocRunner {
                 para("sa-x-divider", "---"),
                 img,
                 para("sa-x-p2", "混合普通末段文字"),
+                // 多段同游程（243 全选剪切复活
+                // 景）：代码宿主隔断后连续三段含
+                // 行内原子，全选剪切/删除/粘贴
+                // 覆打跨段面。
+                BlockState(node: [
+                    "id": "sa-x-msep",
+                    "type": "codeBlock",
+                    "children": [
+                        ["text": "分隔代码"]]]),
+                para("sa-x-m1", "多段剪切甲段文字"),
+                BlockState(node: [
+                    "id": "sa-x-m2",
+                    "type": "paragraph",
+                    "children": [
+                        ["text": "多段乙段"],
+                        ["id": "sa-x-m2q",
+                         "type": "quote",
+                         "children": [
+                            ["text": "引文乙"]]],
+                        ["text": "续文"],
+                    ]]),
+                para("sa-x-m3", "多段剪切丙段文字"),
             ])
         // 夹具先入 memos 镜像（真实新建篇同路）：
         // persist 只更新已在镜像的项、不入新篇，
@@ -775,7 +798,154 @@ final class SelectAllDocRunner {
                             && !clip2.contains(
                                 "混合普通末段"),
                         "clipLen=\(clip2.count)")
-                    self.finish()
+                    self.stepMultiSegCut()
+                }
+            }
+        }
+    }
+
+    /// 多段游程全选剪切/删除/粘贴覆打
+    /// （243 真机：全选剪切文本复活、光标落
+    /// 首行行首）：剪切后三段标记全离模型、
+    /// 剪贴板含展开文、跨宿主末段存活（负对
+    /// 照）；撤销恢复；菜单 delete 同判；纯文
+    /// 本粘贴覆打整段替换。
+    func stepMultiSegCut() {
+        guard let tv = focusTV("sa-x-m1") else {
+            check("multiseg-tv", false)
+            finish()
+            return
+        }
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 0.6) {
+            tv.becomeFirstResponder()
+            tv.selectAll(nil)
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 0.5) {
+                UIPasteboard.general.string = ""
+                tv.cut(nil)
+                DispatchQueue.main.asyncAfter(
+                    deadline: .now() + 0.8) {
+                    let sig = self.signature(
+                        self.ed.blocks)
+                    let clip = UIPasteboard
+                        .general.string ?? ""
+                    self.check(
+                        "multiseg-cut-deletes",
+                        !sig.contains("多段剪切甲段")
+                            && !sig.contains(
+                                "多段剪切丙段")
+                            && !sig.contains("引文乙")
+                            && sig.contains(
+                                "混合普通末段"),
+                        "sig=" + sig
+                            .replacingOccurrences(
+                                of: "\n",
+                                with: "⏎"))
+                    self.check(
+                        "multiseg-cut-clipboard",
+                        clip.contains("多段剪切甲段")
+                            && clip.contains(
+                                "多段剪切丙段"),
+                        "clipLen=\(clip.count)")
+                    self.ed.undo()
+                    DispatchQueue.main
+                        .asyncAfter(
+                            deadline: .now()
+                                + 0.8) {
+                        let sigU = self.signature(
+                            self.ed.blocks)
+                        self.check(
+                            "multiseg-cut-undo",
+                            sigU.contains(
+                                "多段剪切甲段")
+                                && sigU.contains(
+                                    "多段剪切丙段"),
+                            "")
+                        self.stepMultiSegDeletePaste()
+                    }
+                }
+            }
+        }
+    }
+
+    func stepMultiSegDeletePaste() {
+        guard let tv = focusTV("sa-x-m1") else {
+            check("multiseg-tv2", false)
+            finish()
+            return
+        }
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 0.6) {
+            tv.becomeFirstResponder()
+            tv.selectAll(nil)
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 0.5) {
+                tv.delete(nil)
+                DispatchQueue.main.asyncAfter(
+                    deadline: .now() + 0.8) {
+                    let sig = self.signature(
+                        self.ed.blocks)
+                    self.check(
+                        "multiseg-menu-delete",
+                        !sig.contains("多段剪切甲段")
+                            && !sig.contains(
+                                "多段剪切丙段")
+                            && sig.contains(
+                                "混合普通末段"),
+                        "")
+                    self.ed.undo()
+                    DispatchQueue.main
+                        .asyncAfter(
+                            deadline: .now()
+                                + 0.8) {
+                        guard let tv2 = self
+                            .focusTV("sa-x-m1")
+                        else {
+                            self.check(
+                                "multiseg-tv3",
+                                false)
+                            self.finish()
+                            return
+                        }
+                        tv2.becomeFirstResponder()
+                        tv2.selectAll(nil)
+                        DispatchQueue.main
+                            .asyncAfter(
+                                deadline: .now()
+                                    + 0.5) {
+                            UIPasteboard.general
+                                .string =
+                                "粘贴替换文字"
+                            tv2.paste(nil)
+                            DispatchQueue.main
+                                .asyncAfter(
+                                    deadline:
+                                        .now()
+                                        + 0.8) {
+                                let sigP = self
+                                    .signature(
+                                        self.ed
+                                            .blocks)
+                                self.check(
+                                    "multiseg-paste-replace",
+                                    sigP.contains(
+                                        "粘贴替换文字")
+                                        && !sigP
+                                            .contains(
+                                                "多段剪切甲段")
+                                        && sigP
+                                            .contains(
+                                                "混合普通末段"),
+                                    "sig=" + sigP
+                                        .replacingOccurrences(
+                                            of: "\n",
+                                            with:
+                                                "⏎"))
+                                self.finish()
+                            }
+                        }
+                    }
                 }
             }
         }
