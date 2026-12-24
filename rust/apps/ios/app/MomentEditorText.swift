@@ -175,7 +175,7 @@ struct BlockTextView: UIViewRepresentable {
         if let lm = tv.textLayoutManager {
             let sig = RunLayoutSig.make(
                 width: w, height: 0,
-                textHash: tv.textStorage.string.hashValue,
+                textHash: context.coordinator.textGen,
                 style: tv.traitCollection
                     .userInterfaceStyle.rawValue,
                 attrGen: context.coordinator.attrGen,

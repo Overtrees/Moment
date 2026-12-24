@@ -38,7 +38,7 @@ extension RunCoordinator {
         let sig = RunLayoutSig.make(
             width: tv.bounds.width,
             height: tv.bounds.height,
-            textHash: tv.textStorage.string.hashValue,
+            textHash: textGen,
             style: tv.traitCollection
                 .userInterfaceStyle.rawValue,
             attrGen: attrGen,

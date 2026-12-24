@@ -32,8 +32,8 @@ final class RunCoordinator: NSObject,
     var wasComposing = false
     /// 组字期布局/光标发布合并 defer 账（221，
     /// 调度单点 scheduleComposeFlush 见 RunSig）。
-    var composeFlushScheduled = false
-    var composeFlushBypass = false
+    var composeFlushScheduled = false; var composeFlushBypass = false
+    var lastComposeCaretTop = -1.0; var textGen = 0 // 230
     /// 选区行跨度记行签名（块协调器同口径）。
     var selSpanSig = ""
     let inputMeter = InputLatencyMeter()
@@ -710,8 +710,8 @@ final class RunCoordinator: NSObject,
     // ── 选区面 ─────────────────────────────────
 
     func textViewDidChangeSelection(_ tv: UITextView) {
-        // 逐键流水降 trace（229）：唯一键 logOnce 每键 info 入环是组字热路径负载；lag 判别归 compose-geo。
-        DiagLog.shared.logOnce("sel-step-\(tv.selectedRange.location)-\(editor?.editingBlockId ?? "nil")-\(editor?.focusBlockId ?? "nil")", .trace, "EDIT sel-step enter sel=\(tv.selectedRange.location) edit=\(editor?.editingBlockId ?? "nil") focus=\(editor?.focusBlockId ?? "nil")")
+        // sel-step trace（229），组字期跳过（230）。
+        if tv.markedTextRange == nil { DiagLog.shared.logOnce("sel-step-\(tv.selectedRange.location)-\(editor?.editingBlockId ?? "nil")-\(editor?.focusBlockId ?? "nil")", .trace, "EDIT sel-step enter sel=\(tv.selectedRange.location) edit=\(editor?.editingBlockId ?? "nil") focus=\(editor?.focusBlockId ?? "nil")") }
         guard let ed = editor else { return }
         ed.noteNativeSelection(
             length: tv.selectedRange.length)

@@ -116,7 +116,7 @@ struct RunTextView: UIViewRepresentable {
         if let lm = tv.textLayoutManager {
             let sig = RunLayoutSig.make(
                 width: w, height: 0,
-                textHash: tv.textStorage.string.hashValue,
+                textHash: context.coordinator.textGen,
                 style: tv.traitCollection
                     .userInterfaceStyle.rawValue,
                 attrGen: context.coordinator.attrGen,
@@ -351,6 +351,12 @@ struct RunTextView: UIViewRepresentable {
             etv.runCoordinator = coord
             installWindowClaim(etv)
         }
+        // 230：组字期 updateUIView 最小更新——
+        // 签名拼接/joinedText/tv.text 全文比对
+        // 逐渲染轮 O(n)，组字中结构恒不变（重
+        // 载门本就组字挡下），整段跳过、结束拍
+        // 首轮全量收敛。持焦组字无认领/投递面。
+        if tv.markedTextRange != nil { return }
         let sig = signature()
         let sigChanged = coord.lastSignature != sig
         // 初始落焦认领（块面同位：认领尝试先于内

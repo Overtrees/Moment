@@ -28,6 +28,7 @@ extension BlockTextView {
         var laidOutSig = ""
         /// 属性代次（线X 项7，游程协调器同名同义）。
         var attrGen = 0
+    var textGen = 0
         var attrShadow: [RunLayoutSig.AttrRun] = []
         /// 选区行跨度记行签名（fix_editor_
         /// crossline_selection）：非空选区的

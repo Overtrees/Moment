@@ -106,6 +106,9 @@ extension RunCoordinator: NSTextStorageDelegate {
             .EditActions,
         range editedRange: NSRange,
         changeInLength delta: Int) {
+        if editedMask.contains(.editedCharacters) {
+            textGen &+= 1
+        }
         if editedMask.contains(.editedAttributes),
            !editedMask.contains(.editedCharacters),
            RunLayoutSig.layoutAttrsChanged(
@@ -119,8 +122,12 @@ extension RunCoordinator: NSTextStorageDelegate {
         }
         // 字符编辑增量平移、属性编辑全枚举
         // （229 组字热路径，见 shiftedShadow）。
-        if editedMask.contains(.editedCharacters),
-           !editedMask.contains(.editedAttributes) {
+        // 230：IME marked 编辑双掩同至（字符+
+        // 下划线属性），229 只认纯字符支、组字
+        // 逐键全枚举影子账漏网；字符在场恒增量
+        // 平移（属性值变化由上方 attrGen 判据
+        // 认 editedRange 现值对账，不靠影子刷新）。
+        if editedMask.contains(.editedCharacters) {
             attrShadow = RunLayoutSig.shiftedShadow(
                 attrShadow, range: editedRange,
                 delta: delta)
@@ -139,6 +146,7 @@ extension BlockTextView.Coordinator:
             .EditActions,
         range editedRange: NSRange,
         changeInLength delta: Int) {
+        if editedMask.contains(.editedCharacters) { textGen &+= 1 }
         if editedMask.contains(.editedAttributes),
            !editedMask.contains(.editedCharacters),
            RunLayoutSig.layoutAttrsChanged(
@@ -152,8 +160,12 @@ extension BlockTextView.Coordinator:
         }
         // 字符编辑增量平移、属性编辑全枚举
         // （229 组字热路径，见 shiftedShadow）。
-        if editedMask.contains(.editedCharacters),
-           !editedMask.contains(.editedAttributes) {
+        // 230：IME marked 编辑双掩同至（字符+
+        // 下划线属性），229 只认纯字符支、组字
+        // 逐键全枚举影子账漏网；字符在场恒增量
+        // 平移（属性值变化由上方 attrGen 判据
+        // 认 editedRange 现值对账，不靠影子刷新）。
+        if editedMask.contains(.editedCharacters) {
             attrShadow = RunLayoutSig.shiftedShadow(
                 attrShadow, range: editedRange,
                 delta: delta)
@@ -204,6 +216,35 @@ extension RunCoordinator {
             let composing = tv.markedTextRange != nil
             if !composing {
                 self.handleLayout()
+            }
+            // 230：同行逐键 flush 零量测零发布——
+            // 229 同行仍逐键 sizeThatFits 全文量
+            // 测+noteCaret，15 键/秒主线程恒忙、
+            // 系统选区落 marked 末尾恒排其后
+            // （229 真机 lag=1/2 持续）。折行判别
+            // 只量 caret 行顶（单行布局），行顶
+            // 未变且帧高足两行即整拍跳过；折行/
+            // 矮帧/结束拍才走下方全量+失效+跟随。
+            if composing, tv.bounds.width > 0 {
+                let fs0 = (tv.typingAttributes[.font]
+                    as? UIFont)?.pointSize ?? 16
+                var caretTop = -1.0
+                if let end = tv.position(
+                    from: tv.beginningOfDocument,
+                    offset: tv.selectedRange.location) {
+                    caretTop = tv.caretRect(for: end).minY
+                }
+                let folded = caretTop >= 0
+                    && abs(caretTop
+                        - self.lastComposeCaretTop) > 0.5
+                if caretTop >= 0 {
+                    self.lastComposeCaretTop = caretTop
+                }
+                if !folded
+                    && tv.bounds.height >= fs0 * 2 {
+                    self.composeFlushBypass = false
+                    return
+                }
             }
             // 帧高失效单点（223，222 真机证伪）：
             // 组字期无 @Published 变化、SwiftUI
