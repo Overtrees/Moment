@@ -408,10 +408,42 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
         // 构）：与拾起共用一视图，裁决按触点段
         // 走 RunCoordinator.shouldAllowSelection-
         // Press（块面否决点的段级等价形态）。
-        if gr is UILongPressGestureRecognizer,
-           let rc = runCoordinator {
-            return rc.shouldAllowSelectionPress(
-                tv: self, point: gr.location(in: self))
+        if gr is UILongPressGestureRecognizer {
+            let point = gr.location(in: self)
+            if let rc = runCoordinator,
+               !rc.shouldAllowSelectionPress(
+                   tv: self, point: point) {
+                return false
+            }
+            // 光标位长按认系统菜单不认系统选词
+            // （2026-12-24 249 真机：点按定位后
+            // 在光标处长按、震动后光标跳行——系
+            // 统长按选词落点与点按同病列向不可
+            // 靠，日志 caretBefore 反复落行末
+            // 166/91 而 tap-place 认 146/84，长
+            // 无空格串选词更跨行跳显）。裁决单
+            // 点：持焦折叠光标且触点在光标近旁
+            // 时否决系统选词长按，改由系统编辑
+            // 菜单在原光标处弹粘贴/全选，光
+            // 标零移动；光标外长按选词/选段与
+            // 非持焦长按全认系统不变。
+            if caretLongPressMenuHit(point: point) {
+                let caret = selectedRange.location
+                DiagLog.shared.log(.info,
+                    "EDIT gesture=longpress "
+                    + "verdict=caret-menu "
+                    + "caretBefore=\(caret) "
+                    + "caret=\(caret) "
+                    + "x=\(Int(point.x)) "
+                    + "y=\(Int(point.y)) "
+                    + "src=editor-text")
+                DispatchQueue.main.async { [weak self] in
+                    self?.presentCaretLongPressMenu(
+                        caret: caret)
+                }
+                return false
+            }
+            return true
         }
         // 块面否决点退役（文本层原生化重构，设
         // 计 §1.4）：非编辑态长按起选为目标行为
