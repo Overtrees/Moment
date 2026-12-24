@@ -267,7 +267,7 @@ extension AuditMdRunner {
 
 // 卡隔断全选景步（select-all-doc 续，体量锁拆册）
 extension SelectAllDocRunner {
-    /// 卡隔断全选范围（246 真机）：下区全选复制不含卡上/卡段（负对照旧整宿主载荷须红）、剪切只删下区、粘贴覆打只替下区。
+    /// 卡隔断全选范围（246 真机）：下区全选复制不含卡上/卡段（负对照旧整宿主载荷须红）、剪切只删下区、粘贴覆打只替下区。行内原子不切界（249 真机）：文本行全选含混排原子后尾文、混排行末全选含下区首文，负对照段内切界旧形态两判须红。
     func stepCardScope() {
         guard let tv = focusTV("sa-x-clow") else {
             check("card-tv", false); finish(); return
@@ -280,11 +280,25 @@ extension SelectAllDocRunner {
                 self.check("card-scope-copy", clip.contains("卡隔下段")
                     && clip.contains("卡隔下尾") && !clip.contains("卡隔上段")
                     && !clip.contains("卡隔提示"), "clipLen=" + String(clip.count))
+                self.check("inline-atom-copy", clip.contains("混排尾文")
+                    && !clip.contains("卡隔上段"), "clipLen=" + String(clip.count))
+                // 混排行末（选区尾后）全选同覆盖整区，不止最近原子
+                tv.selectedRange = NSRange(
+                    location: tv.textStorage.length, length: 0)
+                tv.selectAll(nil)
+                UIPasteboard.general.string = ""; tv.copy(nil)
+                let clipEnd = UIPasteboard.general.string ?? ""
+                self.check("inline-atom-end", clipEnd.contains("卡隔下段")
+                    && clipEnd.contains("混排尾文")
+                    && !clipEnd.contains("卡隔上段")
+                    && !clipEnd.contains("卡隔提示"),
+                    "clipLen=" + String(clipEnd.count))
                 tv.cut(nil)
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
                     let sig = self.signature(self.ed.blocks)
                     self.check("card-scope-cut", !sig.contains("卡隔下段")
-                        && !sig.contains("卡隔下尾") && sig.contains("卡隔上段")
+                        && !sig.contains("卡隔下尾") && !sig.contains("混排尾文")
+                        && sig.contains("卡隔上段")
                         && sig.contains("卡隔提示"), "")
                     self.ed.undo()
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
@@ -298,7 +312,8 @@ extension SelectAllDocRunner {
                             DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
                                 let sigP = self.signature(self.ed.blocks)
                                 self.check("card-scope-paste", sigP.contains("卡下替换文字")
-                                    && !sigP.contains("卡隔下段") && sigP.contains("卡隔上段")
+                                    && !sigP.contains("卡隔下段") && !sigP.contains("混排尾文")
+                                    && sigP.contains("卡隔上段")
                                     && sigP.contains("卡隔提示"), "")
                                 self.finish()
                             }
