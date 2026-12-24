@@ -322,13 +322,25 @@
     // 形——卡在上方时 Safari 滚动锚定认卡面、marked 折行
     // 向下生长不触发原生揭示）。只认盖行判据差值滚一次，
     // 同行逐键不触发（229 折行拍口径）。
-    if (composing && why !== 'compose-fold') return;
+    if (composing && why !== 'compose-fold') {
+      mnNote('caret visible skip why=' + why + ' reason=composing'
+        + ' src=editor-js-bridge');
+      return;
+    }
     const sel = window.getSelection();
     if (!sel || !sel.rangeCount
-        || (!sel.isCollapsed && why !== 'focus' && why !== 'compose-fold')) return;
+        || (!sel.isCollapsed && why !== 'focus' && why !== 'compose-fold')) {
+      mnNote('caret visible skip why=' + why + ' reason=no-caret'
+        + ' src=editor-js-bridge');
+      return;
+    }
     if (document.querySelector('.editor-stage.leaving')) return;
     const rect = caretFocusRect();
-    if (!rect || (!rect.height && !rect.top && !rect.bottom)) return;
+    if (!rect || (!rect.height && !rect.top && !rect.bottom)) {
+      mnNote('caret visible skip why=' + why + ' reason=no-rect'
+        + ' src=editor-js-bridge');
+      return;
+    }
     const band = vvBand();
     // 顶边只认整行在带外：iOS 原生上推期 vv offsetTop 抬升、
     // 光标行顶边部分越带顶是浏览器自身揭示过程，光标距带底
@@ -336,7 +348,18 @@
     // 组字上推抖（2026-12-23 PWA 日志 13 次滚动 11 次
     // gapAfter 326–382 全为顶边触发）；部分可见即视为可见，
     // 整行在带顶之上才滚回。
-    if (rect.bottom <= band.bottom - 12 && rect.bottom > band.top) return;
+    if (rect.bottom <= band.bottom - 12 && rect.bottom > band.top) {
+      // 带内空转也留决策行（2026-12-24 真机胶囊盖行：
+      // 新戳两段输入态无任何 caret visible 行，落焦对齐
+      // 是带内空转还是未触发不可分，责任面判不了）。
+      mnNote('caret visible inband why=' + why
+        + ' caretBottom=' + Math.round(rect.bottom)
+        + ' vvBottom=' + Math.round(band.bottom)
+        + ' gap=' + Math.round(band.bottom - rect.bottom)
+        + ' kb=' + Math.round(band.kb) + ' acc=' + Math.round(band.acc || 0)
+        + ' src=editor-js-bridge');
+      return;
+    }
     const anchorEl = sel.focusNode.nodeType === 1
       ? sel.focusNode : sel.focusNode.parentElement;
     if (!anchorEl) return;
@@ -412,21 +435,29 @@
   // 收键盘带底回涨永不滚页（20:48 日志 kb=0 delta=433
   // 拽回即此面），手动上滚无触发面、轨迹归用户。
   let kbSettleTimer = 0;
-  let lastBandBottom = vvBand().bottom;
+  // 带底峰值基线：键盘升起判据认相对峰值的累计跌幅，
+  // 不认单步跌幅——旧口径 lastBandBottom 随每步 resize
+  // 跟随下移，键盘动画分步收缩（每步 <120）时累计跌
+  // 数百 px 也永不触发 kb-settle（2026-12-24 真机新戳
+  // 两段输入态无 kb-settle 行、输入行被胶囊盖；早段
+  // 单步大跳时同机制正常触发，acc=56 gapAfter=12）。
+  // 峰值只涨不跌（收键盘/浏览器铬面回涨时抬升），
+  // settle 落定后以当前带底重锚，候选栏 ±数十 px
+  // 抖动不重复触发。
+  let bandBottomPeak = vvBand().bottom;
   function onViewportResize() {
     syncKbVar();
     const band = vvBand();
+    if (band.bottom > bandBottomPeak) bandBottomPeak = band.bottom;
     const editing = document.activeElement
       && root.contains(document.activeElement);
-    if (editing && lastBandBottom > 0 && lastBandBottom - band.bottom > 120) {
+    if (editing && bandBottomPeak - band.bottom > 120) {
       if (kbSettleTimer) clearTimeout(kbSettleTimer);
       kbSettleTimer = setTimeout(() => {
         kbSettleTimer = 0;
-        lastBandBottom = vvBand().bottom;
+        bandBottomPeak = vvBand().bottom;
         ensureCaretVisible('kb-settle');
       }, 350);
-    } else if (!kbSettleTimer) {
-      lastBandBottom = band.bottom;
     }
   }
   bridgeDisposers.push(() => {
@@ -441,6 +472,20 @@
   // 态；焦点在编辑器内迁移时 editing 恒真、不误撤）。
   onGlobal(root, 'focusout', () => {
     requestAnimationFrame(() => syncKbVar());
+  });
+  // 落焦对齐触发收敛 focusin 单源（2026-12-24 胶囊盖
+  // 行链路脆弱性）：旧触发面只有 __mnFocus 一处，点按
+  // 原生落焦/守卫 native-hold/宿主迁移等不经 __mnFocus
+  // 的落焦路径全漏。focusin 覆盖全部焦点变更路径；
+  // 同宿主内选区迁移（insertPara 等无 focusin）仍由
+  // __mnFocus 触发，两路经 requestCaretVisible rAF 去重
+  // 汇入 ensureCaretVisible 单点判读，每次判读必记
+  // 决策行（scroll/inband/skip+原因+带底/acc 真值）。
+  onGlobal(root, 'focusin', (e) => {
+    if (e.target && e.target.closest
+        && e.target.closest('[contenteditable]')) {
+      requestCaretVisible('focus');
+    }
   });
   // 残余底距衰减：非编辑态用户上滚后 scrollY 下降，
   // 锚定保持所需的残余量同步缩小直至撤净。

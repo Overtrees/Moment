@@ -281,6 +281,30 @@ if (!arg) {
   await page.evaluate(() => { document.getElementById('kb-img').style.height = ''; });
   await wait(900);
 
+  // 分步键盘升起（2026-12-24 真机胶囊盖行）：键盘动画
+  // 分步收缩 vv（每步 <120）时 kb-settle 须按累计跌幅
+  // 触发对齐——旧单步判据基线跟随下移永不触发，输入
+  // 行停在附件胶囊下。负对照：单步判据下本场景无
+  // kb-settle 行且光标越带。
+  await page.evaluate((viewH) => {
+    const r = document.querySelector('[data-bid="kb-target"]').getBoundingClientRect();
+    window.scrollBy(0, r.bottom - (viewH - 40));
+  }, VIEW.height);
+  await wait(200);
+  const settleBefore = (await geomNotes()).filter((n) => n.includes('why=kb-settle')).length;
+  for (const h of [760, 700, 640, 580, KB_H]) {
+    await page.evaluate((hh) => window.__setKb(hh), h);
+    await wait(60);
+  }
+  await wait(800);
+  m = await measure('kb-stepped-rise');
+  console.log(JSON.stringify(m));
+  const settleAfter = (await geomNotes()).filter((n) => n.includes('why=kb-settle')).length;
+  check('stepped kb rise: kb-settle fires on cumulative drop', settleAfter > settleBefore, { settleBefore, settleAfter });
+  check('stepped kb rise: caret back in band', m.over !== null && m.over <= -CARET_MARGIN, m);
+  await page.evaluate(() => window.__setKb(window.__fullH));
+  await wait(500);
+
   m = await measure('pre-kb-520');
   const syBefore = m.scrollY;
   await page.evaluate(() => window.__setKb(520));
