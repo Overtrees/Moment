@@ -524,7 +524,13 @@ final class SelectAllDocRunner {
             return nil
         }
         tv.becomeFirstResponder()
-        tv.selectedRange = NSRange(location: 1,
+        // 落点认段内偏移单点（251 CI：绝对
+        // 偏移 1 落游程首段，卡隔断全选误认
+        // 卡上段 clipLen=6 假红；pending
+        // 投递未消费拍景直落须同口径）。
+        let caret = tv.runCoordinator?.runMap
+            .offset(blockId: id, local: 1) ?? 1
+        tv.selectedRange = NSRange(location: caret,
                                    length: 0)
         return tv
     }

@@ -241,6 +241,13 @@ extension RunCoordinator {
             // 判折行（系统量测认缓存布局）与
             // 光标跟随。判别行带 layout 真值。
             let composing = tv.markedTextRange != nil
+            // 本拍折行行数（251 CI compose-empty
+            // tvH=71 caretH=2：marked 单拍跳增
+            // 多行时增量 needed 只加一行、帧高
+            // 恒矮于内容且无后续键触发再涨。
+            // 行数认 marked 增长/行容量派生，
+            // 逐键折行恒 1 不变）。
+            var foldLines = 1
             if !composing {
                 self.handleLayout()
             }
@@ -298,6 +305,10 @@ extension RunCoordinator {
                     && abs(caretTop
                         - self.lastComposeCaretTop) > 0.5)
                 if watchdog {
+                    foldLines = max(1, Int(ceil(
+                        Double(max(0, markedLen
+                            - self.composeFoldMarkedLen))
+                        / Double(capacity))))
                     self.composeFoldMarkedLen = markedLen
                     DiagLog.shared.log(.info,
                         "EDIT compose fold-detect "
@@ -353,7 +364,7 @@ extension RunCoordinator {
                     needed = Self.composeFoldNeeded(
                         frozenH: self.composeFrozenH,
                         frameH: tv.bounds.height,
-                        step: step)
+                        step: step, lines: foldLines)
                     needed = max(needed, fs * 2)
                 } else {
                     needed = tv.sizeThatFits(CGSize(
@@ -488,9 +499,10 @@ extension RunCoordinator {
     /// 冻结/帧高取大 + 一行步长。
     static func composeFoldNeeded(
         frozenH: CGFloat, frameH: CGFloat,
-        step: CGFloat
+        step: CGFloat, lines: Int = 1
     ) -> CGFloat {
-        max(frozenH, frameH) + step
+        max(frozenH, frameH)
+            + step * CGFloat(max(1, lines))
     }
 
     /// 折行看门狗纯判据（233，景直测面）：

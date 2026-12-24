@@ -359,6 +359,10 @@ extension AuditMdRunner {
                     && due(3, 10)
                     && fn(100, 80, 24) == 124
                     && fn(-1, 80, 24) == 104
+                    // 单拍跳增四行 needed 认行数
+                    // （负对照恒加一行形态必红）。
+                    && fn(38, 38, 33, 4) == 170
+                    && fn(38, 38, 33, 0) == 71
                 // 245 补移植锁：问高存值命中判据
                 // （签名异/存高无效必拒，负对照）
                 // +非列表游程片段委托已卸（系统
@@ -388,15 +392,19 @@ extension AuditMdRunner {
             // 非零选区/取消上屏负对照必拒。
             let ce = RunCoordinator.composeCommitEnd
             let lf = RunCoordinator.composeCommitLagFix
-            let commitPass = ce(7369, 332, 7701, 7665) == 7633
+            // 上屏末位 = 起点 7369 + 上屏长
+            // (7665-(7701-332)=296) = 7665
+            // （251 CI 景期望 7633 算术错假红，
+            // 产品派生与存储长恒等）。
+            let commitPass = ce(7369, 332, 7701, 7665) == 7665
                 && ce(100, 10, 200, 190) == 100
                 && ce(100, 0, 200, 200) == nil
-                && lf(7632, 0, 7633) && lf(7631, 0, 7633)
-                && !lf(7633, 0, 7633) && !lf(7600, 0, 7633)
-                && !lf(7632, 5, 7633) && !lf(7634, 0, 7633)
+                && lf(7664, 0, 7665) && lf(7663, 0, 7665)
+                && !lf(7665, 0, 7665) && !lf(7600, 0, 7665)
+                && !lf(7664, 5, 7665) && !lf(7666, 0, 7665)
             self.log("caret-anchor compose-commit "
                 + "\(commitPass ? "PASS" : "FAIL") "
-                + "neg=\(!lf(7633, 0, 7633) ? 1 : 0)")
+                + "neg=\(!lf(7665, 0, 7665) ? 1 : 0)")
             tv.unmarkText()
             FontHub.shared.setTextSizeOverride(
                 .extraExtraExtraLarge)
