@@ -132,6 +132,17 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
         }
         lastTapAt = now
         lastTapPoint = point
+        // 组字期点按单点守卫（250 统一收敛审
+        // 计）：旧守卫只罩落光标支，蓝区/原子
+        // 面板支在守卫外、组字中点原子可开面
+        // 板破 IME 事务；入口单点早退，组字
+        // 上屏认系统候选/失焦路径不变。
+        if markedTextRange != nil {
+            DiagLog.shared.log(.info,
+                "EDIT gesture=tap verdict=composing "
+                + "src=editor-text")
+            return
+        }
         if tapStreak >= 2 {
             DiagLog.shared.log(.info,
                 "EDIT gesture=multi-tap streak="
@@ -269,35 +280,22 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
         // 帧拍量，判别面不缩。
         guard lag != 0 || bounds.height < fs * 2
         else { return }
-        // 245 诊断降频：lag 持续拍逐键 caretRect
-        // 强制 marked 段重排、诊断自加重 lag；
-        // 记行键本认 lag/高/sel 桶，同桶同 lag
-        // 零量测（决策行不缩、只去重复量测）。
+        // 250 诊断去量测：lag 拍 caretRect 强
+        // 制 marked 段重排、诊断自加重 lag
+        // （245 降频后仍每 10 字一查）；判别真
+        // 值只认 sel/marked/lag/帧高，caret
+        // 矩形字段退役（矮帧退化面认 tvH）。
         let bucket = selectedRange.location / 10
         if bucket == lastGeoBucket
             && lag == lastGeoLag { return }
         lastGeoBucket = bucket; lastGeoLag = lag
-        let cr = caretRect(
-            for: selectedTextRange?.start ?? mr.end)
-        // 退化矩形同入判别（222）：容器矮于行
-        // 高时系统矩形 h=1/x=0 级退化，旧门只
-        // 认 lag 与高逾上限，退化面零日志账。
-        // 帧高矮于两行同入判别（223）：222 轮
-        // caret 高经钳高覆写仍在带内、x 退化
-        // 行首，旧门零行——判别认帧高真值。
-        guard lag != 0 || cr.height > fs * 1.75 + 1
-            || cr.height < fs
-            || bounds.height < fs * 2
-        else { return }
         DiagLog.shared.logOnce(
-            "caret-compose-geo-\(lag)-\(Int(cr.height))-\(Int(bounds.height))-\(selectedRange.location / 10)",
+            "caret-compose-geo-\(lag)-\(Int(bounds.height))-\(selectedRange.location / 10)",
             .info,
             "EDIT caret compose-geo "
             + "sel=\(selectedRange.location) "
             + "marked=\(mStart)+\(mEnd - mStart) "
-            + "lag=\(lag) caretX=\(Int(cr.minX)) "
-            + "caretTop=\(Int(cr.minY)) "
-            + "caretH=\(Int(cr.height)) "
+            + "lag=\(lag) "
             + "tvH=\(Int(bounds.height.rounded())) "
             + "fs=\(Int(fs)) src=editor-caret")
     }
@@ -720,6 +718,12 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
     /// 块、已全选本块再按扩全篇。组字期不接
     /// 管（marked 态归输入法）。
     override func selectAll(_ sender: Any?) {
+        // 组字期不接管（250 census 补洞：注释
+        // 早立此口径、守卫漏落，marked 中写选
+        // 区破 IME 事务）。
+        if markedTextRange != nil {
+            super.selectAll(sender); return
+        }
         // 全选认焦点文本区（用户 17:57 裁定取
         // 代全篇虚拟选区；246 真机续报：同游
         // 程卡段隔断时系统全选整宿主、复制含

@@ -39,7 +39,7 @@ final class RunCoordinator: NSObject,
     var composeCaretCheckLen = -1 // 243 caretRect 降频账
     // 245 补移植账：234 问高/body、236 预热、238 分段。
     var sizeCacheSig = ""; var sizeCacheH: CGFloat = -1; var sizeCacheHits = 0
-    var composeBody0 = 0; var composePub0 = 0; var composeRound = 0; var prewarmDone = false
+    var composeBody0 = 0; var composePub0 = 0; var composeRound = 0; var prewarmDone = false; var lastMarkedStart = 0; var lastMarkedLen = 0; var lastMarkedStorageLen = 0 // 250 提交拍 caret 校正账（RunSig）
     var msMarked=0.0; var msStorage=0.0; var msChange=0.0; var msSel=0.0; var msFlush=0.0; var msDraw=0.0; var nAttrOnly=0
     var selSpanSig = "" // 选区行跨度记行签名
     let inputMeter = InputLatencyMeter()
@@ -683,7 +683,7 @@ final class RunCoordinator: NSObject,
                 }
             }
             if !wasComposing { composeRound += 1; composeBody0 = ed.bodyPassTotal; composePub0 = ed.publishTotal }; wasComposing = true
-            composeKeys += 1
+            composeKeys += 1; noteComposeMarked(tv)
             // 面层同拍跟随（fix_ios_atom_input_
             // overflow）：面层只随 layoutSubviews
             // 更新，单行打字高度不变布局拍不达、
@@ -695,7 +695,7 @@ final class RunCoordinator: NSObject,
         guard tv.markedTextRange == nil else { return }
         if wasComposing {
             // 组字每键成本决策行（232 R53）：sizeFits≈keys 且 frozenHits≈0 即冻结失效回潮。
-            wasComposing = false
+            wasComposing = false; fixComposeCommitCaret(tv)
             DiagLog.shared.log(.info, "EDIT compose cost keys=\(composeKeys) sizeFits=\(composeSizeFits) frozenHits=\(composeFrozenHits) folds=\(composeFolds) body=\(ed.bodyPassTotal - composeBody0) pub=\(ed.publishTotal - composePub0) cacheHits=\(sizeCacheHits) storage=\(tv.textStorage.length) round=\(composeRound) cold=\(composeRound <= 1 ? 1 : 0) prewarm=\(prewarmDone ? 1 : 0) tk=2 msMarked=\(Int(msMarked)) msStorage=\(Int(msStorage)) msChange=\(Int(msChange)) msSel=\(Int(msSel)) msFlush=\(Int(msFlush)) msCaret=\(Int(msCaret)) msMeasure=\(Int(msMeasure)) msNote=\(Int(msNote)) msDraw=\(Int(msDraw)) attrOnly=\(nAttrOnly) src=editor-run")
             composeKeys = 0; composeSizeFits = 0; composeFrozenHits = 0; composeFolds = 0; sizeCacheHits = 0
             msCaret=0; msMeasure=0; msNote=0; msMarked=0; msStorage=0; msChange=0; msSel=0; msFlush=0; msDraw=0; nAttrOnly=0

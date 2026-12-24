@@ -408,6 +408,72 @@ extension RunCoordinator {
         }
     }
 
+    /// 组字末态账（250 真机候选上屏光标跳末
+    /// 字左侧复现：marked 332/storage 7665，
+    /// lag=1/2 自 marked 224 起持续、自有分段
+    /// 成本近零——系统选区落 marked 末尾在超
+    /// 长 marked+大存储下恒滞后一拍，减负面
+    /// 已无可减）。提交拍 caret 真值单点：末
+    /// 态 marked 起点/长/存储长记账，提交拍
+    /// 以存储长差派生上屏文本长与上屏末位，
+    /// 系统选区呈 lag 签名（末位前 1–2）即校
+    /// 正至上屏末位；远选区（点按他处上屏）
+    /// 与零 lag 不扰。写入只在 marked 已清的
+    /// 提交拍（IME 事务外），组字期零自研选
+    /// 区写入 census 不变；部分上屏 marked
+    /// 仍在途不写、末态账随拍更新。
+    func noteComposeMarked(_ tv: UITextView) {
+        guard let mr = tv.markedTextRange else { return }
+        lastMarkedStart = tv.offset(
+            from: tv.beginningOfDocument, to: mr.start)
+        lastMarkedLen = tv.offset(
+            from: mr.start, to: mr.end)
+        lastMarkedStorageLen = tv.textStorage.length
+    }
+    /// 上屏末位派生（景直测面）：提交后存储长
+    /// 减组字外文本长 = 上屏长，起点+上屏长。
+    static func composeCommitEnd(
+        markedStart: Int, markedLen: Int,
+        markedStorageLen: Int, storageLen: Int
+    ) -> Int? {
+        let committed = storageLen
+            - (markedStorageLen - markedLen)
+        guard markedLen > 0, committed >= 0
+        else { return nil }
+        return markedStart + committed
+    }
+    /// lag 签名判据（景直测面）：折叠选区落上
+    /// 屏末位前 1–2 才校正，其余形态认系统。
+    static func composeCommitLagFix(
+        selLoc: Int, selLen: Int, commitEnd: Int
+    ) -> Bool {
+        selLen == 0
+            && commitEnd - selLoc >= 1
+            && commitEnd - selLoc <= 2
+    }
+    func fixComposeCommitCaret(_ tv: UITextView) {
+        defer { lastMarkedLen = 0 }
+        guard let end = Self.composeCommitEnd(
+            markedStart: lastMarkedStart,
+            markedLen: lastMarkedLen,
+            markedStorageLen: lastMarkedStorageLen,
+            storageLen: tv.textStorage.length),
+              end <= tv.textStorage.length,
+              Self.composeCommitLagFix(
+                selLoc: tv.selectedRange.location,
+                selLen: tv.selectedRange.length,
+                commitEnd: end)
+        else { return }
+        DiagLog.shared.log(.info,
+            "EDIT caret commit-fix "
+            + "selBefore=\(tv.selectedRange.location) "
+            + "commitEnd=\(end) "
+            + "lag=\(end - tv.selectedRange.location) "
+            + "src=editor-caret")
+        tv.selectedRange = NSRange(
+            location: end, length: 0)
+    }
+
     /// caretRect 降频判据（243，景直测面）：
     /// 首查恒 due，marked 增长满 6 字再查。
     static func composeCaretCheckDue(
