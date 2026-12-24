@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Overtrees/Moment/releases/tag/v1.4.9"><img src="https://img.shields.io/badge/Download%20iOS-1.4.9%20%28247%29-brightgreen?logo=apple&logoColor=white" alt="Download iOS"></a>
+  <a href="https://github.com/Overtrees/Moment/releases/tag/v1.5.0"><img src="https://img.shields.io/badge/Download%20iOS-1.5.0%20%28248%29-brightgreen?logo=apple&logoColor=white" alt="Download iOS"></a>
   <a href="https://canopies-moment.pages.dev"><img src="https://img.shields.io/badge/Open-Web%20version-blue?logo=safari&logoColor=white" alt="Open the Web version"></a>
   <a href="./docs/user/guide.en.md"><img src="https://img.shields.io/badge/User-guide-blue?logo=readthedocs&logoColor=white" alt="User guide"></a>
   <a href="./README.md"><img src="https://img.shields.io/badge/Language-%E4%B8%AD%E6%96%87%E7%89%88-blue?logo=googletranslate&logoColor=white" alt="中文版"></a>
@@ -99,7 +99,7 @@ Notes stay on this device and are never uploaded; the only network features are 
 
 ## Quick start
 
-- **Install iOS**: download the latest IPA from [GitHub Releases](https://github.com/Overtrees/Moment/releases/tag/v1.4.9) and install after signing it yourself (iOS 17 or later).
+- **Install iOS**: download the latest IPA from [GitHub Releases](https://github.com/Overtrees/Moment/releases/tag/v1.5.0) and install after signing it yourself (iOS 17 or later).
 - **Open Web**: [canopies-moment.pages.dev](https://canopies-moment.pages.dev) in the browser, addable to the home screen; the two platforms' data are independent, move between them with ZIP backups.
 - **Get going**: [User guide](./docs/user/guide.en.md), [Data safety](./docs/user/data-safety.en.md), [Troubleshooting](./docs/user/troubleshooting.en.md).
 
