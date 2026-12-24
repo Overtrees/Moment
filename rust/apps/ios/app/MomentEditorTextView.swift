@@ -509,21 +509,78 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
         }
     }
 
-    /// 剪切含原子选区：同复制双写后删选区（删
-    /// 除走原生 deleteBackward 的 shouldChange
-    /// 漏斗，撤销/同步同口径）；无原子走系统原
-    /// 生。此前无覆写，系统剪切带 attachment +
-    /// FFFC 入剪贴板、粘回被图片分流或摘占位。
+    /// 选区删除单点漏斗（243 真机全选剪切无
+    /// 效根治）：程序化 deleteBackward 与系统
+    /// cut/delete 菜单动作均不经 shouldChange
+    /// 馈入（select-all-doc 景注实证）——活串
+    /// 先删、didChange 缺账同步把跨段删除量
+    /// 误归首段，段长对账为负走 sync-mismatch
+    /// 整表重建，模型未删文本整段复活、光标
+    /// 落覆盖区首行行首（17-05 日志 select-all
+    /// len=253→clip copy atoms=4→sync-mismatch
+    /// →sel=0）。删除恒先过协调器 shouldChange
+    /// 分诊（跨段 replaceRunSpan/段首合并/撤销
+    /// 检查点同键盘删除一轨）：分诊回 false =
+    /// 模型面已兑现；回 true = 放行原生应用，
+    /// 本点同拍落活串并投 didChange 同步。
+    @discardableResult
+    func deleteSelectionViaFunnel(
+        src: String) -> Bool {
+        let range = selectedRange
+        guard markedTextRange == nil,
+              range.length > 0,
+              range.location + range.length
+                <= textStorage.length
+        else { return false }
+        DiagLog.shared.log(.info,
+            "EDIT sel delete-funnel src=\(src) "
+            + "loc=\(range.location) "
+            + "len=\(range.length) "
+            + "storage=\(textStorage.length)")
+        if let delegate,
+           delegate.responds(to: #selector(
+               UITextViewDelegate.textView(
+                   _:shouldChangeTextIn:
+                   replacementText:))) {
+            guard delegate.textView?(
+                self, shouldChangeTextIn: range,
+                replacementText: "") == true
+            else { return true }
+            textStorage.replaceCharacters(
+                in: range, with: "")
+            selectedRange = NSRange(
+                location: range.location,
+                length: 0)
+            delegate.textViewDidChange?(self)
+            return true
+        }
+        super.deleteBackward()
+        return true
+    }
+
+    /// 剪切：复制面同 copy 单点（全篇/原子双
+    /// 写/系统原生），删除面恒走漏斗单点——
+    /// 旧形态无原子走 super.cut、含原子走
+    /// deleteBackward，两路均绕 shouldChange，
+    /// 跨段选区剪切同病（文本复活）。
     override func cut(_ sender: Any?) {
         if let ed = navEditor, ed.docSelectAll {
             ed.copyDocSelectAll()
             ed.deleteDocSelectAll()
             return
         }
-        if writeAtomSelection() {
-            deleteBackward()
-        } else {
-            super.cut(sender)
+        copy(sender)
+        deleteSelectionViaFunnel(src: "cut")
+    }
+
+    /// 菜单删除项同漏斗（系统 delete 动作绕
+    /// shouldChange 与剪切同病）。
+    override func delete(_ sender: Any?) {
+        if navEditor?.deleteDocSelectAll() != nil {
+            return
+        }
+        if !deleteSelectionViaFunnel(src: "delete") {
+            super.delete(sender)
         }
     }
 
@@ -619,6 +676,14 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
     /// 活、一步撤销），不落焦点宿主局部删除。
     override func deleteBackward() {
         if navEditor?.deleteDocSelectAll() != nil {
+            return
+        }
+        // 非零选区退格同漏斗（程序化/菜单面绕
+        // shouldChange 跨段复活同病）；零选区
+        // 单字退格认系统原生（键盘面本经分诊）。
+        if selectedRange.length > 0,
+           deleteSelectionViaFunnel(
+               src: "delete-backward") {
             return
         }
         super.deleteBackward()
