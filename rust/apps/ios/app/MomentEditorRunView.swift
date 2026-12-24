@@ -99,6 +99,9 @@ struct RunTextView: UIViewRepresentable {
         tv.onCopyRuns = { attr, range in
             coord.copyRuns(attr, range: range)
         }
+        tv.onSelectAllScope = { tv in
+            coord.selectAllScope(tv: tv)
+        }
         tv.onPasteInlines = { [weak tv] children in
             guard let tv else { return false }
             return coord.handlePasteInlines(
