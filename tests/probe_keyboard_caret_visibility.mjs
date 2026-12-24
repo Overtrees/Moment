@@ -70,7 +70,27 @@ if (!arg) {
     Object.defineProperty(window, 'visualViewport', { value: fake, configurable: true });
     window.__fakeVv = fake;
     window.__notes = [];
-    window.dioxus = { send: (s) => { try { const o = JSON.parse(s); if (o && o.op === 'diagNote') window.__notes.push(o.note); } catch (_) {} } };
+    // Rust 消费方复刻（2026-12-24 夹具 2 红定因①）：普通
+    // 段回车真路径 = keydown 发 op split → Rust op_split
+    // 插新段 + focus_req → __mnFocus 新段首对齐。旧 stub
+    // 丢弃 split、无新段无对齐触发，续打在原块折行越带
+    // over=13 是夹具缺消费方、非产品缺陷（dist 真应用
+    // 同序列 PASS）。此处按真路径复刻拆段落焦。
+    window.dioxus = { send: (s) => { try { const o = JSON.parse(s);
+      if (o && o.op === 'diagNote') window.__notes.push(o.note);
+      if (o && o.op === 'split') setTimeout(() => {
+        const el = document.querySelector('[data-bid="' + o.id + '"]');
+        if (!el) return;
+        el.innerHTML = o.before || '';
+        const n = document.createElement('div');
+        n.className = 'blk-p ed-line';
+        n.dataset.bid = 'kb-enter-next';
+        n.dataset.btype = 'paragraph';
+        n.innerHTML = o.after || '';
+        el.after(n);
+        if (window.__mnFocus) window.__mnFocus('kb-enter-next', 0);
+      }, 0);
+    } catch (_) {} } };
     window.__fullH = view.height;
     window.__setKb = (h) => { fake.height = h; fake.dispatchEvent(new Event('resize')); };
   }, VIEW);
@@ -165,7 +185,9 @@ if (!arg) {
   await wait(500);
   m = await measure('enter-typing');
   console.log(JSON.stringify(m));
-  check('enter+typing keeps caret visible', m.over !== null && m.over <= -12, m);
+  // 回车落点认拆段新段（op split 真路径），不只认 over：
+  // 落点仍在原块即夹具消费方缺席、判据无效显式红。
+  check('enter+typing keeps caret visible', m.anchorBid === 'kb-enter-next' && m.over !== null && m.over <= -12, m);
 
   // C 图卡异步定高（fix_web_geom_settle_reveal）：键盘在位时
   // 上方真 img 换更高自然尺寸（异步落定 +171px 量级），几何
@@ -248,31 +270,33 @@ if (!arg) {
   // 窗口滚动移不动它，reveal/settle 不得推滚累积
   // 偏移（关表焦点回落叠加 overshoot 把卡片图推
   // 出视口），留 reason=fixed-caret 决策行。
+  // 触发面认真路径（2026-12-24 夹具 2 红定因②）：旧段
+  // 靠同值 kb resize+图长高触发，geom-settle 已在原生
+  // 滚动重构退役、同值 resize 不触发 kb-settle，判读
+  // 根本没跑、skip 行无从记——夹具构造分叉。真路径
+  // 两触发面：底表输入面落焦（focusin）与键盘再升起
+  // 落定（kb-settle 累计跌幅），逐面各记一行。
   await page.evaluate(() => {
     const sheet = document.createElement('div');
     sheet.id = 'kb-fixed-sheet';
     sheet.style.cssText = 'position:fixed;left:0;right:0;bottom:0;height:120px;background:#fff;z-index:50';
-    sheet.textContent = '底表输入面文字';
+    sheet.innerHTML = '<div contenteditable="true">底表输入面文字</div>';
     document.getElementById('editor-root').appendChild(sheet);
-    const sel = window.getSelection();
-    const range = document.createRange();
-    range.setStart(sheet.firstChild, 3);
-    range.collapse(true);
-    sel.removeAllRanges();
-    sel.addRange(range);
   });
   await wait(200);
   const syFixed0 = (await measure('fixed-pre')).scrollY;
-  await page.evaluate((h) => window.__setKb(h), KB_H);
-  await wait(300);
-  await growImg(1500);
-  await wait(700);
+  await page.locator('#kb-fixed-sheet [contenteditable]').tap();
+  await wait(500);
+  await page.evaluate(() => window.__setKb(360));
+  await wait(900);
   m = await measure('fixed-caret');
   console.log(JSON.stringify(m));
   check('fixed caret: reveal does not scroll window', Math.abs(m.scrollY - syFixed0) <= 1, { ...m, syFixed0 });
   const fixedNotes = await page.evaluate(() => window.__notes.filter((n) => n.includes('reason=fixed-caret')));
   console.log(JSON.stringify({ label: 'fixed-notes', fixedNotes }));
-  check('fixed caret skip note logged', fixedNotes.length > 0, fixedNotes);
+  check('fixed caret skip note logged',
+    fixedNotes.some((n) => n.includes('why=focus'))
+      && fixedNotes.some((n) => n.includes('why=kb-settle')), fixedNotes);
   await page.evaluate(() => {
     document.getElementById('kb-fixed-sheet').remove();
     const sel = window.getSelection();
@@ -365,7 +389,8 @@ if (!arg) {
     window.__setKb(h);
   }, KB_H);
   await wait(500);
-  await page.locator('[data-bid="kb-target"] strong').tap();
+  // strong 随回车拆段 afterHtml 落入 kb-enter-next（真路径）。
+  await page.locator('[data-bid="kb-enter-next"] strong').tap();
   await wait(600);
   const panel = await page.evaluate(() => {
     const w = document.querySelector('.mn-atom-editor-wrap');
