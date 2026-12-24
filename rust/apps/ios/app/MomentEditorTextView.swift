@@ -75,6 +75,14 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
             target: self,
             action: #selector(handleTap(_:)))
         g.cancelsTouchesInView = false
+        // 触摸不延迟（2026-12-24 247 真机点按
+        // 光标不跟随）：delaysTouchesEnded 默认
+        // true 扣住 touchesEnded 至识别器裁决，
+        // 系统文本交互落点随之不可靠（日志同行
+        // x126–216 全落 caret=92）；恒不延迟、
+        // 不取消，系统与自研同拍各认其面。
+        g.delaysTouchesBegan = false
+        g.delaysTouchesEnded = false
         // 同时识别（20:37 日志 streak=2 后
         // selLen=0）：识别器默认互斥，我方单
         // 点第一击认领令系统连击识别器失败；
@@ -92,7 +100,6 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
     }
 
     private weak var tapRecognizer: UITapGestureRecognizer?
-    private var pendingTap: DispatchWorkItem?
     private var lastTapAt: CFAbsoluteTime = 0
     private var lastTapPoint: CGPoint = .zero
     private var tapStreak = 0
@@ -120,8 +127,6 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
         lastTapAt = now
         lastTapPoint = point
         if tapStreak >= 2 {
-            pendingTap?.cancel()
-            pendingTap = nil
             DiagLog.shared.log(.info,
                 "EDIT gesture=multi-tap streak="
                 + "\(tapStreak) selLen="
@@ -147,8 +152,6 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
                where: { !$0.rect.isNull
                    && $0.rect.width > 0
                    && $0.rect.contains(point) }) {
-            pendingTap?.cancel()
-            pendingTap = nil
             DiagLog.shared.log(.info,
                 "EDIT gesture=tap verdict=sel-menu"
                 + " selLen=\(selectedRange.length)"
@@ -158,16 +161,19 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
             return
         }
         if handleAtomTap(g) { return }
-        // 单点落光标延迟连击窗：第一击程序化
-        // 折叠会重置系统连击计数；延迟 0.35s，
-        // 第二击起取消待办、系统兑现选词选段。
-        pendingTap?.cancel()
-        let work = DispatchWorkItem { [weak self] in
-            self?.handleEditTap(point: point)
-        }
-        pendingTap = work
-        DispatchQueue.main.asyncAfter(
-            deadline: .now() + 0.35, execute: work)
+        // 单点即时显式落光标（2026-12-24 247
+        // 真机光标不跟随任意点按）：12-11 根治
+        // 本为点按恒显式落光标；12-22 为治跳
+        // ±1字整替 native-hold 认系统，但系统
+        // 落点在自研识别器仲裁下不可靠——247
+        // 日志同行 x126–216 全落 caret=92、
+        // x300 才 117，列向不跟随。跳字真因是
+        // 0.35s 延迟待办以陈旧点位覆盖，非显
+        // 式落点本身：同拍以新鲜点位
+        // closestPosition 落点，与系统同点同
+        // 式、无陈旧窗；第二击起连击守卫不干
+        // 预，选词/选段/菜单仍认系统。
+        handleEditTap(point: point)
     }
 
     private func handleEditTap(point: CGPoint) {
@@ -176,44 +182,29 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
                 "EDIT gesture=tap verdict=composing")
             return
         }
-        // 已持焦认系统落点单源（22:02 真机 215
-        // 仍跳±1字）：preTapRange 守卫证伪——
-        // touchesBegan 记账时系统已移光标，守卫
-        // 恒等放行，0.35s 后显式 closestPosition
-        // 以陈旧点位/亲和差覆盖系统光标（日志
-        // verdict=move 连发）。已持焦恒不显式落
-        // 点（选区/光标/菜单全认系统），显式落点
-        // 只服务未持焦入焦。
-        if isFirstResponder {
-            refreshTypingAfterTap()
-            DiagLog.shared.log(.info, "EDIT gesture=tap verdict=native-hold caret=\(selectedRange.location) selLen=\(selectedRange.length) src=editor-text")
-            return
-        }
+        let caretBefore = selectedRange.location
+        let wasFirstResponder = isFirstResponder
         var caretOff = -1
         if let pos = closestPosition(to: point) {
             caretOff = offset(
                 from: beginningOfDocument, to: pos)
-            // 先算 affinity 后写选区：写选区同步
-            // 触发选区回调换面（骨架/预览迁移），
-            // 其后 caretRect 读陈旧面重入闪退
-            // （2026-12-13 已有笔记点普通段）。
             DiagLog.shared.crumb(
                 "EDIT tap-step pre caret=\(caretOff)")
-            // selectionAffinity 写已整删（2026-12-13
-            // 面包屑断点 proven：sel done 后 affinity
-            // done 永不到达，逐tap普通段闪退；affinity
-            // 回原生默认，tapAffinity 一并退役）。
             selectedTextRange = textRange(
                 from: pos, to: pos)
             DiagLog.shared.crumb("EDIT tap-step sel done")
         }
-        let ok = becomeFirstResponder()
+        let ok = wasFirstResponder
+            || becomeFirstResponder()
         if ok { refreshTypingAfterTap() }
         DiagLog.shared.log(.info,
-            "EDIT gesture=tap verdict="
-            + (ok ? "focus" : "failed")
+            "EDIT gesture=tap verdict=tap-place"
+            + " caretBefore=\(caretBefore)"
             + " caret=\(caretOff)"
-            + " x=\(Int(point.x)) y=\(Int(point.y)) src=editor-text")
+            + " fr=\(wasFirstResponder ? 1 : 0)"
+            + " ok=\(ok ? 1 : 0)"
+            + " x=\(Int(point.x)) y=\(Int(point.y))"
+            + " src=editor-text")
     }
 
     /// 点按落点同拍刷 typing（程序化选区不触发

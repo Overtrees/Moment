@@ -134,17 +134,17 @@ checks = {
   # 20:37 真机：互斥仲裁吞系统连击、单点折叠
   # 吞点蓝区菜单——同时识别+延迟折叠+蓝区守卫。
   "simultaneous": "shouldRecognizeSimultaneouslyWith" in t,
-  "deferred_collapse": "pendingTap?.cancel()" in t
-      and "asyncAfter" in t,
+  "immediate_place": "handleEditTap(point: point)" in t
+      and "pendingTap" not in t
+      and "delaysTouchesEnded = false" in t,
   "sel_menu_guard": "verdict=sel-menu" in t
       and "selectionRects(for: tr)" in t,
-  # 22:02 真机：preTapRange 守卫恒等放行、
-  # 显式落点覆盖系统光标跳±1字——已持焦
-  # native-hold 单源，显式落点只入焦。
-  "pending_system_guard": "verdict=native-hold" in t
-      and "preTapRange" not in t
-      and t.index("verdict=native-hold")
-          < t.index("closestPosition"),
+  # 247 真机：native-hold 系统落点列向不跟随
+  # （同行多 x 同 caret）——同拍新鲜点位显式
+  # 落点单源，延迟待办/陈旧点位零残留。
+  "tap_place_guard": "verdict=tap-place" in t
+      and "caretBefore=" in t
+      and "preTapRange" not in t,
 }
 print(",".join(k for k, v in checks.items() if not v))
 PYEOF
@@ -152,7 +152,7 @@ PYEOF
 [ -z "$ord278" ] && ok "DT278 连击守卫在位、无显式菜单呈现" \
   || bad "DT278 连击守卫缺项：$ord278"
 
-echo "[279] next-caret 真触摸锁（旧合成 selector 零残留+idb 分支+native-hold 判据；负对照：恢复 perform 合成驱动或删 workflow 分支即红）"
+echo "[279] next-caret 真触摸锁（旧合成 selector 零残留+idb 分支+tap-place 判据；负对照：恢复 perform 合成驱动或删 workflow 分支即红）"
 ord279=$(python3 - <<'PYEOF'
 def rd(p):
     return open(p).read()
@@ -168,7 +168,7 @@ checks = {
   "workflow_idb_branch": "next-caret)" in wf
       and "NEXT-CARET PASS" in wf
       and "*next-caret*" in wf,
-  "native_hold_gate": "verdict=native-hold" in wf,
+  "tap_place_gate": "verdict=tap-place" in wf,
   "registry_l1": any(
       ln.startswith("next-caret\t")
       and ln.rstrip().endswith("\tL1")
