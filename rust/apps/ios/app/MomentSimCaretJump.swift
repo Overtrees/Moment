@@ -178,6 +178,36 @@ extension AuditMdRunner {
     // 板不越屏底；callout 长草稿+深色复刻照
     // 片形态，quote 浅色对照。
     func planAtomPanel() {
+        // 放置钳制式判别（2026-12-24 首点面板
+        // 被键盘压）：首开锚沉键盘下期望顶 461
+        // 高 209 可见底界 478，未钳底 670 越界
+        // （负对照），钳后底贴 466；二次锚已
+        // 入可见区期望顶 234 钳制不动；键盘未
+        // 升满屏底界 852 不钳。
+        step(0.1) {
+            let first = EditorView
+                .panelTopClamped(
+                    desired: 461, height: 209,
+                    visBottom: 478)
+            let second = EditorView
+                .panelTopClamped(
+                    desired: 234, height: 209,
+                    visBottom: 478)
+            let noKb = EditorView
+                .panelTopClamped(
+                    desired: 461, height: 209,
+                    visBottom: 852)
+            let ok = 461 + 209 > 478
+                && first + 209 <= 478 - 12
+                && second == 234
+                && noKb == 461
+            self.log("atom-panel place-clamp "
+                + "\(ok ? "PASS" : "FAIL")"
+                + " firstTop=\(Int(first))"
+                + " secondTop=\(Int(second))"
+                + " noKbTop=\(Int(noKb))")
+            self.ceDump()
+        }
         let types = ["callout", "quote",
                      "codeBlock", "formula",
                      "mathBlock", "heading",
@@ -247,11 +277,21 @@ extension AuditMdRunner {
                     .flatMap(\.windows)
                     .first(where: \.isKeyWindow)?
                     .bounds.height ?? 852
+                // 可见底界认键盘账（首点被键盘压
+                // 根治锁）：键盘在位面板底恒 ≤ 键
+                // 盘顶 −8，旧断言只认屏底放行沉
+                // 键盘形态。
+                let kbUI = EditorView.EditorUI
+                    .simCurrent
+                let visBottom = (kbUI?.kbVisible
+                    == true)
+                    ? winH - (kbUI?.kbHeight ?? 0)
+                    : winH
                 let pass = ok && pf != nil
                     && bf != nil
                     && bf!.maxY <= pf!.maxY - 10
                     && bf!.minY >= pf!.minY
-                    && pf!.maxY <= winH - 8
+                    && pf!.maxY <= visBottom - 8
                     && bf!.height >= 40
                 self.log("atom-panel \(t)"
                     + " \(pass ? "PASS" : "FAIL")"
@@ -261,7 +301,9 @@ extension AuditMdRunner {
                     + "\(Int(bf?.maxY ?? -1))"
                     + " panelH="
                     + "\(Int(pf?.height ?? -1))"
-                    + " winH=\(Int(winH))")
+                    + " winH=\(Int(winH))"
+                    + " kb=\(kbUI?.kbVisible == true ? 1 : 0)"
+                    + " visBottom=\(Int(visBottom))")
                 self.snap("atom-panel", t)
                 self.ed.atomEdit = nil
                 self.ceDump()

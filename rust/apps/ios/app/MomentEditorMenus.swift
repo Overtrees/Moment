@@ -287,11 +287,22 @@ extension EditorView {
             let maxH = flipped
                 ? min(320, max(aboveSpace, 120))
                 : min(320, max(belowSpace, 120))
-            let panelTop = flipped
-                ? max(12, anchorTop - 10
-                    - min(hRaw, maxH))
-                : belowTop
             let h = max(min(hRaw, maxH), 0)
+            // 可见底界钳制（2026-12-24 真机首点
+            // 原子面板被键盘压）：翻转只保证面板
+            // 底 = 锚顶 −10，锚本身在键盘顶以下
+            // （首开键盘未升、锚在下半屏，面板
+            // 聚焦唤起键盘）时面板底仍沉键盘下；
+            // 二次点按时锚已被 caret reveal 滚入
+            // 可见区故正常。放置单点恒钳面板底
+            // ≤ 可见底界 −12，键盘升起重算同拍
+            // 上移，不认锚位假设。
+            let desiredTop = flipped
+                ? max(12, anchorTop - 10 - h)
+                : belowTop
+            let panelTop = Self.panelTopClamped(
+                desired: desiredTop, height: h,
+                visBottom: visBottom)
             Group {
                 if editor.atomEdit != nil {
                     atomEditPanel(maxH: maxH)
@@ -322,6 +333,49 @@ extension EditorView {
                                   viewW: geo.size.width)
                     + panelW / 2,
                 y: panelTop + h / 2)
+            // 放置决策行（分叉点真值）：首开键盘
+            // 未升与升起后重算各一行，锚/可见底
+            // 界/翻转/钳后顶底同行可判面板沉键盘
+            // 断在哪段；同值不重记（onChange 认
+            // 放置签名）。
+            .onAppear {
+                DiagLog.shared.log(.info,
+                    "EDIT panel place kind="
+                    + (editor.atomEdit != nil
+                        ? "atom"
+                        : editor.linkFormBlockId != nil
+                            ? "link" : "slash")
+                    + " anchorTop=\(Int(anchorTop))"
+                    + " belowTop=\(Int(belowTop))"
+                    + " visBottom=\(Int(visBottom))"
+                    + " kb=\(ui.kbVisible ? 1 : 0)"
+                    + " kbH=\(Int(ui.kbHeight))"
+                    + " flipped=\(flipped ? 1 : 0)"
+                    + " top=\(Int(panelTop))"
+                    + " bottom=\(Int(panelTop + h))"
+                    + " h=\(Int(h))"
+                    + " maxH=\(Int(maxH)) src=panel")
+            }
+            .onChange(of: "\(Int(panelTop))|"
+                + "\(Int(visBottom))|"
+                + "\(flipped ? 1 : 0)") { _ in
+                DiagLog.shared.log(.info,
+                    "EDIT panel place kind="
+                    + (editor.atomEdit != nil
+                        ? "atom"
+                        : editor.linkFormBlockId != nil
+                            ? "link" : "slash")
+                    + " anchorTop=\(Int(anchorTop))"
+                    + " belowTop=\(Int(belowTop))"
+                    + " visBottom=\(Int(visBottom))"
+                    + " kb=\(ui.kbVisible ? 1 : 0)"
+                    + " kbH=\(Int(ui.kbHeight))"
+                    + " flipped=\(flipped ? 1 : 0)"
+                    + " top=\(Int(panelTop))"
+                    + " bottom=\(Int(panelTop + h))"
+                    + " h=\(Int(h))"
+                    + " maxH=\(Int(maxH)) src=panel")
+            }
         }
         // 锚 Y 为窗口系：本层须满屏忽略上下安全
         // 区，geo 原点才与窗口系重合；只忽略键盘
@@ -330,6 +384,18 @@ extension EditorView {
         // 而非设计 10）。
         .ignoresSafeArea(.all, edges: [.top, .bottom])
         .transition(.opacity)
+    }
+
+    /// 面板放置顶边钳制单点：期望顶（锚下/
+    /// 上翻）钳入 [12, 可见底界 −12 − 面板高]，
+    /// 面板底恒不越可见底界（键盘顶）。景以
+    /// 本式锁首开锚沉键盘下形态与二次正常形
+    /// 态（负对照：未钳底越界、钳后贴界）。
+    static func panelTopClamped(
+        desired: CGFloat, height: CGFloat,
+        visBottom: CGFloat) -> CGFloat {
+        min(max(desired, 12),
+            max(12, visBottom - 12 - height))
     }
 
     /// 斜杠面板宽（J2-F17，Web render.rs:637-650 公
