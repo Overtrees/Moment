@@ -381,6 +381,22 @@ extension AuditMdRunner {
                     + "frozenH=\(Int(frozen?.height ?? -1)) "
                     + "neg=\(foldFree == nil ? 1 : 0)")
             }
+            // 提交拍 caret 校正锁（250 真机候选
+            // 上屏跳末字左侧）：上屏末位派生认存
+            // 储长差（拼音 332→上屏缩短形态），
+            // lag 1–2 签名才校正；零 lag/远选区/
+            // 非零选区/取消上屏负对照必拒。
+            let ce = RunCoordinator.composeCommitEnd
+            let lf = RunCoordinator.composeCommitLagFix
+            let commitPass = ce(7369, 332, 7701, 7665) == 7633
+                && ce(100, 10, 200, 190) == 100
+                && ce(100, 0, 200, 200) == nil
+                && lf(7632, 0, 7633) && lf(7631, 0, 7633)
+                && !lf(7633, 0, 7633) && !lf(7600, 0, 7633)
+                && !lf(7632, 5, 7633) && !lf(7634, 0, 7633)
+            self.log("caret-anchor compose-commit "
+                + "\(commitPass ? "PASS" : "FAIL") "
+                + "neg=\(!lf(7633, 0, 7633) ? 1 : 0)")
             tv.unmarkText()
             FontHub.shared.setTextSizeOverride(
                 .extraExtraExtraLarge)
