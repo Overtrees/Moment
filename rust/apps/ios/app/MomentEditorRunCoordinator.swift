@@ -34,6 +34,7 @@ final class RunCoordinator: NSObject,
     var composeFrozenH: CGFloat = -1; var composeFoldPending = false
     var composeKeys = 0; var composeSizeFits = 0
     var composeFrozenHits = 0; var composeFolds = 0
+    var composeFoldMarkedLen = 0 // 233 看门狗账
     /// 选区行跨度记行签名（块协调器同口径）。
     var selSpanSig = ""
     let inputMeter = InputLatencyMeter()
@@ -692,7 +693,7 @@ final class RunCoordinator: NSObject,
             wasComposing = false
             DiagLog.shared.log(.info, "EDIT compose cost keys=\(composeKeys) sizeFits=\(composeSizeFits) frozenHits=\(composeFrozenHits) folds=\(composeFolds) src=editor-run")
             composeKeys = 0; composeSizeFits = 0; composeFrozenHits = 0; composeFolds = 0
-            composeFrozenH = -1; composeFoldPending = false
+            composeFrozenH = -1; composeFoldPending = false; composeFoldMarkedLen = 0
         }
         // 同步单点 flushUnsyncedEdit（RunSpan）：
         // didChange 与分发前冲刷共用同一对账体，

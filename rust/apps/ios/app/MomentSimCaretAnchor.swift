@@ -336,9 +336,17 @@ extension AuditMdRunner {
                 let foldFree = rc4.composeFrozenSize(
                     tv, width: tv.bounds.width)
                 rc4.composeFoldPending = false
+                // 233 看门狗锁：退化/超容量必放行、
+                // 同行增长未超容量不放行（负对照
+                // folds 恒 0 形态必红）。
+                let wd = RunCoordinator
+                    .composeFoldWatchdog
+                let wdPass = wd(-1, 10, 0, 40)
+                    && wd(0, 50, 0, 40)
+                    && !wd(0, 10, 0, 40)
                 let freezePass = frozen?.height
                     == tv.bounds.height
-                    && foldFree == nil
+                    && foldFree == nil && wdPass
                 self.log("caret-anchor compose-freeze "
                     + "\(freezePass ? "PASS" : "FAIL") "
                     + "frozenH=\(Int(frozen?.height ?? -1)) "

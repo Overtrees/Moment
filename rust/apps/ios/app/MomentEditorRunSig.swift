@@ -242,9 +242,35 @@ extension RunCoordinator {
                     offset: tv.selectedRange.location) {
                     caretTop = tv.caretRect(for: end).minY
                 }
-                let folded = caretTop >= 0
+                // 233 看门狗：帧高冻结时 caret 越界
+                // 退化（minY=-1）使行顶判别恒假自锁
+                // （232 真机 folds=0 卡死一行）。判别
+                // 真值不认被冻结量测：退化即溢出、
+                // marked 增长超行容量恒放行。
+                let markedLen = tv.markedTextRange.map {
+                    tv.offset(from: $0.start, to: $0.end)
+                } ?? 0
+                let capacity = max(8, Int(
+                    tv.bounds.width / (fs0 * 0.6)))
+                let watchdog = Self.composeFoldWatchdog(
+                    caretTop: caretTop,
+                    markedLen: markedLen,
+                    lastFoldLen: self.composeFoldMarkedLen,
+                    capacity: capacity)
+                let folded = watchdog
+                    || (caretTop >= 0
                     && abs(caretTop
-                        - self.lastComposeCaretTop) > 0.5
+                        - self.lastComposeCaretTop) > 0.5)
+                if watchdog {
+                    self.composeFoldMarkedLen = markedLen
+                    DiagLog.shared.log(.info,
+                        "EDIT compose fold-detect "
+                        + "caretTop=\(Int(caretTop)) "
+                        + "markedLen=\(markedLen) "
+                        + "cap=\(capacity) "
+                        + "via=\(caretTop < 0 ? "degenerate" : "capacity") "
+                        + "src=editor-run")
+                }
                 if caretTop >= 0 {
                     self.lastComposeCaretTop = caretTop
                 }
@@ -295,6 +321,12 @@ extension RunCoordinator {
                     if composing {
                         self.composeFoldPending = true
                         self.composeFolds += 1
+                        self.composeFoldMarkedLen =
+                            tv.markedTextRange.map {
+                                tv.offset(
+                                    from: $0.start,
+                                    to: $0.end)
+                            } ?? 0
                         self.noteCaretWinBottom(tv)
                     }
                     tv.invalidateIntrinsicContentSize()
@@ -312,6 +344,17 @@ extension RunCoordinator {
             self.noteCaretWinBottom(tv)
             self.composeFlushBypass = false
         }
+    }
+
+    /// 折行看门狗纯判据（233，景直测面）：
+    /// caret 退化（越冻结帧）或 marked 增长
+    /// 超行容量即放行量测，冻结自解。
+    static func composeFoldWatchdog(
+        caretTop: Double, markedLen: Int,
+        lastFoldLen: Int, capacity: Int
+    ) -> Bool {
+        caretTop < 0
+            || markedLen - lastFoldLen >= capacity
     }
 
     /// 组字冻结高判据单点（232，景直测面）：
