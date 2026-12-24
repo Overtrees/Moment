@@ -236,11 +236,28 @@ extension RunCoordinator {
             if composing, tv.bounds.width > 0 {
                 let fs0 = (tv.typingAttributes[.font]
                     as? UIFont)?.pointSize ?? 16
-                var caretTop = -1.0
-                if let end = tv.position(
+                // 243（239 机制移植）：逐键
+                // caretRect 强制 marked 区重排是
+                // 同行拍唯一重活。折行判别降频：
+                // marked 增长满 6 字才查 caretTop，
+                // 其余拍认上次行顶（折行检出迟
+                // ≤6 键、看门狗容量拍兜底）。
+                let markedNow = tv.markedTextRange.map {
+                    tv.offset(from: $0.start, to: $0.end)
+                } ?? 0
+                var caretTop = self.lastComposeCaretTop
+                var caretChecked = false
+                if Self.composeCaretCheckDue(
+                    markedLen: markedNow,
+                    lastCheckLen: self.composeCaretCheckLen),
+                   let end = tv.position(
                     from: tv.beginningOfDocument,
                     offset: tv.selectedRange.location) {
+                    let ct0 = CFAbsoluteTimeGetCurrent()
                     caretTop = tv.caretRect(for: end).minY
+                    self.msCaret += (CFAbsoluteTimeGetCurrent()-ct0)*1000
+                    self.composeCaretCheckLen = markedNow
+                    caretChecked = true
                 }
                 // 233 看门狗：帧高冻结时 caret 越界
                 // 退化（minY=-1）使行顶判别恒假自锁
@@ -253,12 +270,12 @@ extension RunCoordinator {
                 let capacity = max(8, Int(
                     tv.bounds.width / (fs0 * 0.6)))
                 let watchdog = Self.composeFoldWatchdog(
-                    caretTop: caretTop,
+                    caretTop: caretChecked ? caretTop : 0,
                     markedLen: markedLen,
                     lastFoldLen: self.composeFoldMarkedLen,
                     capacity: capacity)
                 let folded = watchdog
-                    || (caretTop >= 0
+                    || (caretChecked && caretTop >= 0
                     && abs(caretTop
                         - self.lastComposeCaretTop) > 0.5)
                 if watchdog {
@@ -271,7 +288,7 @@ extension RunCoordinator {
                         + "via=\(caretTop < 0 ? "degenerate" : "capacity") "
                         + "src=editor-run")
                 }
-                if caretTop >= 0 {
+                if caretChecked && caretTop >= 0 {
                     self.lastComposeCaretTop = caretTop
                 }
                 if !folded
@@ -296,15 +313,36 @@ extension RunCoordinator {
                 // 触发、判别行零行。组字在途 needed
                 // 下限认一行节奏高（与量测下限同
                 // 口径），帧矮于两行必记行必失效。
-                var needed = tv.sizeThatFits(CGSize(
-                    width: tv.bounds.width,
-                    height: .greatestFiniteMagnitude)
-                ).height
                 let fs = (tv.typingAttributes[.font]
                     as? UIFont)?.pointSize ?? 16
-                if tv.markedTextRange != nil {
+                // 243（239 机制移植）：折行拍
+                // tv.sizeThatFits 全文量测改增量
+                // ——折行恰增一行节奏高，冻结高
+                // +步长即 needed，组字结束拍真
+                // 量测收敛漂移。
+                let mt0 = CFAbsoluteTimeGetCurrent()
+                var needed: CGFloat
+                if composing {
+                    let font = tv.typingAttributes[.font]
+                        as? UIFont
+                    let mult = (tv.typingAttributes[
+                        .paragraphStyle]
+                        as? NSParagraphStyle)?
+                        .lineHeightMultiple ?? 0
+                    let step = (font?.lineHeight ?? fs)
+                        * (mult > 0 ? mult : 1.2)
+                    needed = Self.composeFoldNeeded(
+                        frozenH: self.composeFrozenH,
+                        frameH: tv.bounds.height,
+                        step: step)
                     needed = max(needed, fs * 2)
+                } else {
+                    needed = tv.sizeThatFits(CGSize(
+                        width: tv.bounds.width,
+                        height: .greatestFiniteMagnitude)
+                    ).height
                 }
+                self.msMeasure += (CFAbsoluteTimeGetCurrent()-mt0)*1000
                 if abs(needed - tv.bounds.height)
                     > 0.5
                     || tv.bounds.height < fs * 2 {
@@ -319,7 +357,10 @@ extension RunCoordinator {
                     // （follow 同拍裁决、胶囊挡行窗
                     // 口只剩一帧），再失效帧高。
                     if composing {
-                        self.composeFoldPending = true
+                        // 243：冻结高认增量 needed，
+                        // 不置 foldPending 放行全文真
+                        // 量测（SwiftUI 问高回冻结值）。
+                        self.composeFrozenH = needed
                         self.composeFolds += 1
                         self.composeFoldMarkedLen =
                             tv.markedTextRange.map {
@@ -341,9 +382,30 @@ extension RunCoordinator {
                         + "src=editor-run")
                 }
             }
+            let nt0 = CFAbsoluteTimeGetCurrent()
             self.noteCaretWinBottom(tv)
+            self.msNote += (CFAbsoluteTimeGetCurrent()-nt0)*1000
             self.composeFlushBypass = false
         }
+    }
+
+    /// caretRect 降频判据（243，景直测面）：
+    /// 首查恒 due，marked 增长满 6 字再查。
+    static func composeCaretCheckDue(
+        markedLen: Int, lastCheckLen: Int
+    ) -> Bool {
+        lastCheckLen < 0
+            || markedLen - lastCheckLen >= 6
+            || markedLen < lastCheckLen
+    }
+
+    /// 折行增量 needed（243，景直测面）：
+    /// 冻结/帧高取大 + 一行步长。
+    static func composeFoldNeeded(
+        frozenH: CGFloat, frameH: CGFloat,
+        step: CGFloat
+    ) -> CGFloat {
+        max(frozenH, frameH) + step
     }
 
     /// 折行看门狗纯判据（233，景直测面）：

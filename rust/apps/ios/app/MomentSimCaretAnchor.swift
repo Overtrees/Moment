@@ -344,9 +344,25 @@ extension AuditMdRunner {
                 let wdPass = wd(-1, 10, 0, 40)
                     && wd(0, 50, 0, 40)
                     && !wd(0, 10, 0, 40)
+                // 243 flush 子段锁（239 机制）：
+                // caret 降频（增长<6 不查、满 6
+                // 查、首查 due，负对照逐键查形
+                // 态必红）+折行增量 needed（冻
+                // 结/帧取大+步长，负对照全文量
+                // 测形态 needed 与步长无关必红）。
+                let due = RunCoordinator
+                    .composeCaretCheckDue
+                let fn = RunCoordinator
+                    .composeFoldNeeded
+                let flushPass = due(0, -1)
+                    && !due(5, 0) && due(6, 0)
+                    && due(3, 10)
+                    && fn(100, 80, 24) == 124
+                    && fn(-1, 80, 24) == 104
                 let freezePass = frozen?.height
                     == tv.bounds.height
                     && foldFree == nil && wdPass
+                    && flushPass
                 self.log("caret-anchor compose-freeze "
                     + "\(freezePass ? "PASS" : "FAIL") "
                     + "frozenH=\(Int(frozen?.height ?? -1)) "

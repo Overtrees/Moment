@@ -35,6 +35,8 @@ final class RunCoordinator: NSObject,
     var composeKeys = 0; var composeSizeFits = 0
     var composeFrozenHits = 0; var composeFolds = 0
     var composeFoldMarkedLen = 0 // 233 看门狗账
+    var msCaret=0.0; var msMeasure=0.0; var msNote=0.0 // 243 flush 子段账（239 机制移植）
+    var composeCaretCheckLen = -1 // 243 caretRect 降频账
     /// 选区行跨度记行签名（块协调器同口径）。
     var selSpanSig = ""
     let inputMeter = InputLatencyMeter()
@@ -691,9 +693,10 @@ final class RunCoordinator: NSObject,
         if wasComposing {
             // 组字每键成本决策行（232 R53）：sizeFits≈keys 且 frozenHits≈0 即冻结失效回潮。
             wasComposing = false
-            DiagLog.shared.log(.info, "EDIT compose cost keys=\(composeKeys) sizeFits=\(composeSizeFits) frozenHits=\(composeFrozenHits) folds=\(composeFolds) src=editor-run")
+            DiagLog.shared.log(.info, "EDIT compose cost keys=\(composeKeys) sizeFits=\(composeSizeFits) frozenHits=\(composeFrozenHits) folds=\(composeFolds) msCaret=\(Int(msCaret)) msMeasure=\(Int(msMeasure)) msNote=\(Int(msNote)) src=editor-run")
             composeKeys = 0; composeSizeFits = 0; composeFrozenHits = 0; composeFolds = 0
-            composeFrozenH = -1; composeFoldPending = false; composeFoldMarkedLen = 0
+            msCaret=0; msMeasure=0; msNote=0
+            composeFrozenH = -1; composeFoldPending = false; composeFoldMarkedLen = 0; composeCaretCheckLen = -1
         }
         // 同步单点 flushUnsyncedEdit（RunSpan）：
         // didChange 与分发前冲刷共用同一对账体，
