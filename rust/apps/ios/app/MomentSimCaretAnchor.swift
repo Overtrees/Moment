@@ -113,6 +113,7 @@ extension AuditMdRunner {
         var burstDelta = -999
         var burstNeg = false
         var burstReady = false
+        var flushMeasureBefore = -1
         step(0.6) {
             self.ed.tvForBlock("ca-geo")?
                 .becomeFirstResponder()
@@ -248,6 +249,47 @@ extension AuditMdRunner {
                 + "markedEnd=\(mEnd) "
                 + "fr=\(tv.isFirstResponder ? 1 : 0) "
                 + "settled=\(settled ? 1 : 0)")
+            // 同行逐键 flush 零全量（229 行为
+            // 锁，228 真机 lag=1/2 持续）：同长
+            // marked 改写（不折行）后等 flush
+            // 落定，全量布局计数恒不变；负对照
+            // 同谓词拒计数增形态（221 defer 逐
+            // 键全量旧形态）。
+            let rc2 = tv.delegate as? RunCoordinator
+            flushMeasureBefore =
+                rc2?.layoutMeasureCount ?? -1
+            if let mr = tv.markedTextRange {
+                let cur = tv.text(
+                    in: mr) ?? ""
+                tv.setMarkedText(
+                    String(cur.dropLast()) + "x",
+                    selectedRange: NSRange(
+                        location: cur.count,
+                        length: 0))
+            }
+        }
+        // flush 落定后量计数（同步量恒零增、
+        // 假绿形态，须跨 runloop）。
+        step(0.5) {
+            guard let tv = self.ed
+                .tvForBlock("ca-geo") else {
+                self.log("caret-anchor "
+                    + "compose-flush FAIL "
+                    + "reason=no-tv")
+                return
+            }
+            let rc2 = tv.delegate as? RunCoordinator
+            let measureAfter =
+                rc2?.layoutMeasureCount ?? -1
+            let flushOK = { (d: Int) in d == 0 }
+            let delta = measureAfter
+                - flushMeasureBefore
+            let flushPass = flushMeasureBefore >= 0
+                && flushOK(delta) && !flushOK(3)
+            self.log("caret-anchor compose-flush "
+                + "\(flushPass ? "PASS" : "FAIL") "
+                + "measureDelta=\(delta) "
+                + "neg=\(flushOK(3) ? 0 : 1)")
             tv.unmarkText()
             FontHub.shared.setTextSizeOverride(
                 .extraExtraExtraLarge)
@@ -441,9 +483,57 @@ extension AuditMdRunner {
                     + "cardBottom=\(Int(cardBottom.rounded())) "
                     + "diag=\(diagHit ? 1 : 0) "
                     + "edit=\(self.ed.editingBlockId ?? "nil")")
-                tv.unmarkText()
                 self.snap("ca", "caret-anchor")
                 self.ceDump()
+        }
+        // 收起态（229 行为锁，228 真机照片）：
+        // 会话清（收键盘/退卡编辑）而 marked
+        // 残留存储、模型恒空——行盒钳制认呈
+        // 现内容恒不复临，段顶恒在卡底下不
+        // 居中溢出盖卡。真形态认日志真值
+        // edit=nil focus=nil marked=1，不辞
+        // 焦（辞焦提交形态与残留形态分叉）。
+        step(0.3) {
+            self.ed.editingBlockId = nil
+            self.ed.focusBlockId = nil
+        }
+        step(0.5) {
+            guard let tv = self.ed
+                .tvForBlock("ca-empty") else {
+                self.log("caret-anchor "
+                    + "compose-collapse FAIL "
+                    + "reason=no-tv")
+                return
+            }
+            let card = self.ed.blocks.first
+            let cardBottom = (card?.winMinY ?? 0)
+                + (card?.height ?? 0)
+            let tvTop = tv.convert(
+                CGPoint.zero, to: nil).y
+            let fs = (tv.typingAttributes[.font]
+                as? UIFont)?.pointSize ?? 16
+            let topOK = { (top: CGFloat) in
+                cardBottom > 0
+                    && top >= cardBottom - 1
+            }
+            let storage = tv.textStorage.length
+            let marked = tv.markedTextRange != nil
+            let pass = storage > 0 && marked
+                && topOK(tvTop)
+                && !topOK(cardBottom - fs * 2)
+                && tv.bounds.height >= fs * 6
+            self.log("caret-anchor "
+                + "compose-collapse "
+                + "\(pass ? "PASS" : "FAIL") "
+                + "tvTop=\(Int(tvTop.rounded())) "
+                + "cardBottom="
+                + "\(Int(cardBottom.rounded())) "
+                + "tvH="
+                + "\(Int(tv.bounds.height.rounded())) "
+                + "storage=\(storage) "
+                + "marked=\(marked ? 1 : 0) "
+                + "neg=\(topOK(cardBottom - fs * 2) ? 0 : 1)")
+            tv.unmarkText()
         }
         step(0.6) {
             // 删除边界（226，用户裁定）：上文本

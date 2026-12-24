@@ -48,6 +48,27 @@ enum RunLayoutSig {
         }
         return out
     }
+    /// 字符编辑影子账增量平移（229）：逐键
+    /// 全存储枚举重建影子账是组字热路径同
+    /// 步重活；字符增删只平移/伸缩区间，属
+    /// 性值不变，增量账与全枚举等价（编辑
+    /// 区间所在 run 伸缩、其后 run 平移）。
+    static func shiftedShadow(
+        _ shadow: [AttrRun], range: NSRange,
+        delta: Int) -> [AttrRun] {
+        shadow.compactMap { run in
+            var r = run
+            if run.range.location
+                >= range.location + range.length {
+                r.range.location += delta
+            } else if run.range.location
+                + run.range.length > range.location {
+                r.range.length = max(
+                    0, run.range.length + delta)
+            }
+            return r.range.length > 0 ? r : nil
+        }
+    }
     static func layoutAttrsChanged(
         _ storage: NSTextStorage,
         range: NSRange,
@@ -96,7 +117,17 @@ extension RunCoordinator: NSTextStorageDelegate {
                 + "range=\(editedRange.location)"
                 + "+\(editedRange.length) src=run")
         }
-        attrShadow = RunLayoutSig.shadow(textStorage)
+        // 字符编辑增量平移、属性编辑全枚举
+        // （229 组字热路径，见 shiftedShadow）。
+        if editedMask.contains(.editedCharacters),
+           !editedMask.contains(.editedAttributes) {
+            attrShadow = RunLayoutSig.shiftedShadow(
+                attrShadow, range: editedRange,
+                delta: delta)
+        } else {
+            attrShadow = RunLayoutSig.shadow(
+                textStorage)
+        }
     }
 }
 
@@ -119,7 +150,17 @@ extension BlockTextView.Coordinator:
                 + "range=\(editedRange.location)"
                 + "+\(editedRange.length) src=block")
         }
-        attrShadow = RunLayoutSig.shadow(textStorage)
+        // 字符编辑增量平移、属性编辑全枚举
+        // （229 组字热路径，见 shiftedShadow）。
+        if editedMask.contains(.editedCharacters),
+           !editedMask.contains(.editedAttributes) {
+            attrShadow = RunLayoutSig.shiftedShadow(
+                attrShadow, range: editedRange,
+                delta: delta)
+        } else {
+            attrShadow = RunLayoutSig.shadow(
+                textStorage)
+        }
     }
 }
 
@@ -148,7 +189,22 @@ extension RunCoordinator {
             self.composeFlushScheduled = false
             guard let tv = self.tvRef else { return }
             self.composeFlushBypass = true
-            self.handleLayout()
+            // 组字期全量布局只认折行拍（229，
+            // 228 真机 lag=1/2 持续实证）：221
+            // defer 只挪时不减量——逐键 flush
+            // 全文 ensureLayout+段帧枚举+量测
+            // 回写+拖拽注册占主线程，快速连打
+            // 时系统选区落 marked 末尾恒排在
+            // flush 与下一键之后，lag 恒 1/2。
+            // 同行逐键段帧/面层/注册无变化，
+            // 全量布局只在帧高变化（折行）或
+            // 组字结束拍执行；同行拍只量 needed
+            // 判折行（系统量测认缓存布局）与
+            // 光标跟随。判别行带 layout 真值。
+            let composing = tv.markedTextRange != nil
+            if !composing {
+                self.handleLayout()
+            }
             // 帧高失效单点（223，222 真机证伪）：
             // 组字期无 @Published 变化、SwiftUI
             // 不重问 sizeThatFits，帧高冻结组字
@@ -177,6 +233,11 @@ extension RunCoordinator {
                 if abs(needed - tv.bounds.height)
                     > 0.5
                     || tv.bounds.height < fs * 2 {
+                    // 折行拍补全量布局（面层/段帧
+                    // 随行高落位），同行拍零全量。
+                    if composing {
+                        self.handleLayout()
+                    }
                     tv.invalidateIntrinsicContentSize()
                     self.editor?.composeMeasureGen += 1
                     DiagLog.shared.log(.info,
@@ -184,6 +245,7 @@ extension RunCoordinator {
                         + "frameH=\(Int(tv.bounds.height.rounded())) "
                         + "needed=\(Int(needed.rounded())) "
                         + "marked=\(tv.markedTextRange != nil ? 1 : 0) "
+                        + "layout=1 "
                         + "edit=\(self.editor?.editingBlockId ?? "nil") "
                         + "src=editor-run")
                 }

@@ -710,7 +710,8 @@ final class RunCoordinator: NSObject,
     // ── 选区面 ─────────────────────────────────
 
     func textViewDidChangeSelection(_ tv: UITextView) {
-        DiagLog.shared.logOnce("sel-step-\(tv.selectedRange.location)-\(editor?.editingBlockId ?? "nil")-\(editor?.focusBlockId ?? "nil")", .info, "EDIT sel-step enter sel=\(tv.selectedRange.location) edit=\(editor?.editingBlockId ?? "nil") focus=\(editor?.focusBlockId ?? "nil")")
+        // 逐键流水降 trace（229）：唯一键 logOnce 每键 info 入环是组字热路径负载；lag 判别归 compose-geo。
+        DiagLog.shared.logOnce("sel-step-\(tv.selectedRange.location)-\(editor?.editingBlockId ?? "nil")-\(editor?.focusBlockId ?? "nil")", .trace, "EDIT sel-step enter sel=\(tv.selectedRange.location) edit=\(editor?.editingBlockId ?? "nil") focus=\(editor?.focusBlockId ?? "nil")")
         guard let ed = editor else { return }
         ed.noteNativeSelection(
             length: tv.selectedRange.length)

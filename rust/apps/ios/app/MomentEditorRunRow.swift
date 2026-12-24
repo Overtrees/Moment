@@ -33,6 +33,10 @@ final class RunRowState: ObservableObject {
     /// 派生）：无面段按墨迹界归一留白、有面段
     /// 恒等距；捕获拍与快照同置。
     @Published var snapInsets: EdgeInsets? = nil
+    /// 行盒钳制上拍分支（229）：分支变化必记
+    /// 行，logOnce 同键回访吞异常拍（228 真
+    /// 机收键盘后 clamp2 复临零行）整替。
+    var lastRowClampBranch: String? = nil
 }
 
 struct RunRow: View {
@@ -181,7 +185,11 @@ struct RunRow: View {
         // 同口径单真值）：成员持焦/编辑中恒无定
         // 高、认系统布局向下生长；非编辑空段定
         // 高 2 兑现留白钳制（2026-12-10 量测）。
-        .frame(height: emptyRowClamp(slice))
+        // 顶锚（229）：钳制高内内容恒贴顶向下
+        // 溢出，居中溢出上顶盖上方块结构性不
+        // 可能（收键盘后 marked 残留形态）。
+        .frame(height: emptyRowClamp(slice),
+               alignment: .top)
         .background {
             // 成员 UITest 锚（editor.blockRow 面）：
             // 零尺寸背景层逐成员注册（与 BlockRow
@@ -199,12 +207,18 @@ struct RunRow: View {
         }
     }
 
-    /// 空游程行盒钳制单点（225）：全空且无成
-    /// 员持焦/编辑中才定高 2（呈现留白）；编辑
-    /// 会话恒 nil 认系统布局（组字 marked 增长
-    /// 向下生长、不居中溢出盖上方块）。决策行
-    /// 在分叉点带输入真值（R53，键含状态桶防
-    /// 去重吞异常拍）。
+    /// 空游程行盒钳制单点（225/229）：钳制只
+    /// 归真空呈现——模型全空且呈现存储亦空
+    /// 且无成员持焦/编辑中才定高 2。225 谓词
+    /// 只认会话：收键盘/退卡编辑后会话清而
+    /// marked 残留存储（模型恒空、重载门组字
+    /// 挡回），钳制复临、171pt 内容居中溢出
+    /// 上顶盖卡（228 真机照片行盒中心账：
+    /// 溢出上 84.5、行盒顶在卡底下约 21、
+    /// 首行入卡约 63pt 逐值合）。呈现内容是
+    /// 钳制真值，会话只是其一信号。决策行在
+    /// 分叉点带输入真值（R53），分支变化必
+    /// 记行（logOnce 同键回访吞拍整替）。
     private func emptyRowClamp(
         _ slice: [BlockState]) -> CGFloat? {
         guard slice.allSatisfy({
@@ -214,17 +228,27 @@ struct RunRow: View {
             $0.id == editor.focusBlockId
                 || $0.id == editor.editingBlockId
         })
-        DiagLog.shared.logOnce(
-            "run-rowclamp-\(slice.first?.id ?? "")"
-            + "-\(inSession ? 1 : 0)",
-            .info,
-            "EDIT run rowclamp "
-            + "seg=\(slice.first?.id ?? "-") "
-            + "branch=\(inSession ? "system" : "clamp2") "
-            + "focus=\(editor.focusBlockId ?? "nil") "
-            + "edit=\(editor.editingBlockId ?? "nil") "
-            + "src=editor-run")
-        return inSession ? nil : 2
+        let tv = slice.first.flatMap {
+            editor.tvForBlock($0.id)
+        }
+        let storageLen = tv?.textStorage.length ?? 0
+        let marked = tv?.markedTextRange != nil
+        let presented = storageLen > 0 || marked
+        let branch = (inSession || presented)
+            ? "system" : "clamp2"
+        if rowState.lastRowClampBranch != branch {
+            rowState.lastRowClampBranch = branch
+            DiagLog.shared.log(.info,
+                "EDIT run rowclamp "
+                + "seg=\(slice.first?.id ?? "-") "
+                + "branch=\(branch) "
+                + "focus=\(editor.focusBlockId ?? "nil") "
+                + "edit=\(editor.editingBlockId ?? "nil") "
+                + "storage=\(storageLen) "
+                + "marked=\(marked ? 1 : 0) "
+                + "src=editor-run")
+        }
+        return branch == "system" ? nil : 2
     }
 
     /// 拾起面半径：有编辑面段（真型引用/
