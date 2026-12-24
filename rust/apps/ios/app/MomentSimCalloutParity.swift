@@ -264,4 +264,50 @@ extension AuditMdRunner {
         }
     }
 }
+
+// 卡隔断全选景步（select-all-doc 续，体量锁拆册）
+extension SelectAllDocRunner {
+    /// 卡隔断全选范围（246 真机）：下区全选复制不含卡上/卡段（负对照旧整宿主载荷须红）、剪切只删下区、粘贴覆打只替下区。
+    func stepCardScope() {
+        guard let tv = focusTV("sa-x-clow") else {
+            check("card-tv", false); finish(); return
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+            tv.becomeFirstResponder(); tv.selectAll(nil)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                UIPasteboard.general.string = ""; tv.copy(nil)
+                let clip = UIPasteboard.general.string ?? ""
+                self.check("card-scope-copy", clip.contains("卡隔下段")
+                    && clip.contains("卡隔下尾") && !clip.contains("卡隔上段")
+                    && !clip.contains("卡隔提示"), "clipLen=" + String(clip.count))
+                tv.cut(nil)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                    let sig = self.signature(self.ed.blocks)
+                    self.check("card-scope-cut", !sig.contains("卡隔下段")
+                        && !sig.contains("卡隔下尾") && sig.contains("卡隔上段")
+                        && sig.contains("卡隔提示"), "")
+                    self.ed.undo()
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                        guard let tv2 = self.focusTV("sa-x-clow") else {
+                            self.check("card-tv2", false); self.finish(); return
+                        }
+                        tv2.becomeFirstResponder(); tv2.selectAll(nil)
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                            UIPasteboard.general.string = "卡下替换文字"
+                            tv2.paste(nil)
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                                let sigP = self.signature(self.ed.blocks)
+                                self.check("card-scope-paste", sigP.contains("卡下替换文字")
+                                    && !sigP.contains("卡隔下段") && sigP.contains("卡隔上段")
+                                    && sigP.contains("卡隔提示"), "")
+                                self.finish()
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+}
 #endif

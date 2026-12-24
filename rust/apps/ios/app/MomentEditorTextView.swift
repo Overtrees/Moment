@@ -28,6 +28,11 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
     /// before/after 交模型块 splice。
     var onPasteBlocks:
         (([[String: Any]]) -> Bool)?
+    /// 全选范围单点（卡隔断一致性）：协调器按
+    /// 焦点文本区（卡段/卡原子为界）回选区真
+    /// 值；nil 回落系统全选（单块宿主）。
+    var onSelectAllScope:
+        ((EditorTextView) -> NSRange?)?
     /// 游程协调器路由（文本层原生化重构）：非空
     /// = 本视图是游程视图——按键面走 RunCoordi-
     /// nator.handleRunKey、长按否决走段级裁决、
@@ -528,6 +533,12 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
         if navEditor?.copyDocSelectAll() == true {
             return
         }
+        DiagLog.shared.log(.info,
+            "EDIT sel copy range loc="
+            + "\(selectedRange.location) len="
+            + "\(selectedRange.length) storage="
+            + "\(textStorage.length)"
+            + " src=editor-copy")
         if !writeAtomSelection() {
             super.copy(sender)
         }
@@ -685,14 +696,26 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
     /// 块、已全选本块再按扩全篇。组字期不接
     /// 管（marked 态归输入法）。
     override func selectAll(_ sender: Any?) {
-        // 全选认焦点游程区域（用户 17:57 裁
-        // 定取代全篇虚拟选区）：手柄覆盖区即
-        // 视觉区即复制区，系统原生全选单源，
-        // 不跨宿主绘蓝避免视觉误导。
-        super.selectAll(sender)
+        // 全选认焦点文本区（用户 17:57 裁定取
+        // 代全篇虚拟选区；246 真机续报：同游
+        // 程卡段隔断时系统全选整宿主、复制含
+        // 卡上文本而手柄/视觉只在卡下区）：选
+        // 区真值单源=手柄覆盖区，协调器按卡
+        // 段/卡原子为界回范围，复制/剪切/删
+        // 除/粘贴覆打恒认同一 selectedRange。
+        if let scope = onSelectAllScope?(self),
+           scope.length > 0,
+           scope.location + scope.length
+               <= textStorage.length {
+            selectedRange = scope
+        } else {
+            super.selectAll(sender)
+        }
         DiagLog.shared.log(.info,
-            "EDIT sel select-all run len="
-            + "\(selectedRange.length)"
+            "EDIT sel select-all run loc="
+            + "\(selectedRange.location) len="
+            + "\(selectedRange.length) storage="
+            + "\(textStorage.length)"
             + " src=editor-selection")
     }
 

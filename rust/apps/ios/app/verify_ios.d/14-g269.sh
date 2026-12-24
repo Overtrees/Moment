@@ -203,14 +203,15 @@ PYEOF
 echo "[274] 全选游程锁（线 N 退役中：selectAll 认焦点游程系统选区、beginDocSelectAll 入口已删恒不置全篇态、剩余族待他线收口整删、两协调器空体 willDismiss 已删认系统默认；负对照：入口/置真/空体回潮须红）"
 SEL274=$(python3 - <<'PYEOF'
 tv = open("MomentEditorTextView.swift", encoding="utf-8").read()
-nav = open("MomentEditorModelNav.swift", encoding="utf-8").read() + open("MomentEditorRunPaste.swift", encoding="utf-8").read()
+nav = open("MomentEditorModelNav.swift", encoding="utf-8").read() + open("MomentEditorRunPaste.swift", encoding="utf-8").read() + open("MomentEditorRunMap.swift", encoding="utf-8").read()
 vc = open("MomentEditorViewContent.swift", encoding="utf-8").read()
 view = open("MomentEditorView.swift", encoding="utf-8").read()
 bad = []
 def need(name, cond):
     if not cond: bad.append(name)
 need("selectall-run-scoped", "select-all run" in tv and "beginDocSelectAll(" not in tv)
-need("selectall-run-native", "super.selectAll(sender)" in tv.split("override func selectAll")[1][:600] if "override func selectAll" in tv else False)
+# 卡隔断范围锁并入同 need（246 真机复制含卡上文本、棘轮不增）：selectAll 恒认协调器焦点文本区范围、super 仅单块回落、卡景三判在位；整宿主全选回潮（无 scope 直 super）须红
+need("selectall-run-native", "onSelectAllScope" in tv and "super.selectAll(sender)" in tv and "func selectAllScope" in nav and "select-all scope" in nav and all(k in open("MomentSimUndoBlocks.swift", encoding="utf-8").read() + open("MomentSimCalloutParity.swift", encoding="utf-8").read() for k in ["card-scope-copy", "card-scope-cut", "card-scope-paste"]))
 # 景口径锁（select-all-doc 游程口径防回潮）：复制/删除/重做认跨宿主负对照，旧全篇断言名零残留
 scene = open("MomentSimUndoBlocks.swift", encoding="utf-8").read()
 need("scene-run-copy", "run-copy-scoped" in scene and "crossHostMarks" in scene)

@@ -394,7 +394,7 @@ final class SelectAllDocRunner {
         "混合真列表甲", "混合真列表乙",
         "混合普通末段",
         "多段剪切甲段", "多段剪切丙段",
-    ]
+        "卡隔上段", "卡隔提示", "卡隔下段", "卡隔下尾",    ]
 
     init(library: Library) { self.library = library }
 
@@ -487,6 +487,18 @@ final class SelectAllDocRunner {
                         ["text": "续文"],
                     ]]),
                 para("sa-x-m3", "多段剪切丙段文字"),
+                // 卡隔断形态（246 真机：上文本+卡段+下文本同游程，全选复制含卡上文本而手柄只在卡下区）
+                BlockState(node: ["id": "sa-x-csep", "type": "codeBlock",
+                    "children": [["text": "卡隔分隔"]]]),
+                para("sa-x-cup", "卡隔上段文字"),
+                BlockState(node: ["id": "sa-x-card", "type": "callout",
+                    "calloutType": "info", "children": [["text": "卡隔提示文字"]]]),
+                para("sa-x-clow", "卡隔下段文字"),
+                BlockState(node: ["id": "sa-x-clow2", "type": "paragraph",
+                    "children": [["text": "卡隔下尾"],
+                        ["id": "sa-x-clow2q", "type": "quote",
+                         "children": [["text": "下尾引文"]]],
+                        ["text": "续文"]]]),
             ])
         // 夹具先入 memos 镜像（真实新建篇同路）：
         // persist 只更新已在镜像的项、不入新篇，
@@ -942,7 +954,7 @@ final class SelectAllDocRunner {
                                             of: "\n",
                                             with:
                                                 "⏎"))
-                                self.finish()
+                                self.stepCardScope()
                             }
                         }
                     }

@@ -681,3 +681,90 @@ enum RunFormation {
         return out
     }
 }
+
+// ── 全选范围单点（卡隔断一致性）──
+extension RunCoordinator {
+    /// 全选范围单点（卡隔断一致性，246 真机：
+    /// 上文本+卡段+下文本同游程，系统全选整
+    /// 宿主致复制含卡上文本、手柄视觉只在卡
+    /// 下区）：焦点文本区 = 光标段向两侧扩至
+    /// 卡面段（callout/math/code 编辑面，quote
+    /// 文本面不隔断）为界；光标在卡面段内只
+    /// 选本段。段内卡型原子占位再切界。回范
+    /// 围即选区真值，复制/剪切/删除/粘贴覆
+    /// 打同认 selectedRange 不另扩。
+    func selectAllScope(
+        tv: UITextView) -> NSRange? {
+        let segs = runMap.segments
+        guard !segs.isEmpty else { return nil }
+        let caret = tv.selectedRange.location
+        func isCardFace(_ b: BlockState) -> Bool {
+            guard let f = RunStyle.editFace(b)
+            else { return false }
+            return f.kind != .quote
+        }
+        var idx = segs.firstIndex {
+            caret <= $0.range.location
+                + $0.range.length
+        } ?? segs.count - 1
+        if isCardFace(segs[idx].block) {
+            return segs[idx].range
+        }
+        var lo = idx
+        while lo > 0,
+              !isCardFace(segs[lo - 1].block) {
+            lo -= 1
+        }
+        var hi = idx
+        while hi + 1 < segs.count,
+              !isCardFace(segs[hi + 1].block) {
+            hi += 1
+        }
+        idx = lo
+        var start = segs[lo].range.location
+        var end = segs[hi].range.location
+            + segs[hi].range.length
+        // 段内卡型原子占位切界（图文/音乐/链接
+        // 卡等行内卡面与卡段同口径隔断）。
+        let cardAtoms: Set<String> = [
+            "imgTextCard", "musicCard",
+            "link-card", "embedCard", "table",
+            "mathBlock", "attachment", "video",
+            "audio",
+        ]
+        if end > start {
+            tv.textStorage.enumerateAttribute(
+                Marks.atomKey,
+                in: NSRange(location: start,
+                            length: end - start)
+            ) { value, range, _ in
+                guard let json = value as? String,
+                      let data = json.data(
+                          using: .utf8),
+                      let atom = try? JSONSerialization
+                          .jsonObject(with: data)
+                          as? [String: Any],
+                      let t = atom["type"] as? String,
+                      cardAtoms.contains(t)
+                else { return }
+                if range.location
+                    + range.length <= caret {
+                    start = max(start,
+                                range.location
+                                    + range.length)
+                } else if range.location >= caret {
+                    end = min(end, range.location)
+                }
+            }
+        }
+        guard end > start else { return nil }
+        DiagLog.shared.log(.info,
+            "EDIT sel select-all scope loc=\(start)"
+            + " len=\(end - start) caret=\(caret)"
+            + " segs=\(lo)-\(hi)/\(segs.count)"
+            + " src=editor-selection")
+        return NSRange(location: start,
+                       length: end - start)
+    }
+
+}
