@@ -78,7 +78,14 @@ if (!arg) {
   // （ResizeObserver 与 MutationObserver 回落双路同断），C
   // 场景须复红（光标被顶出 vv 带且无补推）。
   const negGeom = process.env.MN_NEG_GEOM === '1';
-  const bridgeSrc = negGeom ? bridge.replace("requestCaretVisible('geom-settle')", "void 0") : bridge;
+  // 负对照模式（MN_NEG_CVDEDUP=1）：摘 cvNote seq（判读
+  // 行回 mnNote 同串去重），同位置二次落焦段须复红
+  // （第二行被吞）。
+  const negCvDedup = process.env.MN_NEG_CVDEDUP === '1';
+  let bridgeSrc = negGeom ? bridge.replace("requestCaretVisible('geom-settle')", "void 0") : bridge;
+  if (negCvDedup) bridgeSrc = bridgeSrc.replace(
+    "const cvNote = (note) => mnNote(note + ' seq=' + (++cvSeq));",
+    "const cvNote = (note) => mnNote(note);");
   await page.evaluate((src) => { (0, eval)('(function(){' + src + '})()'); }, bridgeSrc);
   const geomNotes = () => page.evaluate(() => window.__notes.filter((n) => n.includes('caret visible')));
   const growImg = (h) => page.evaluate((h) => {
@@ -375,6 +382,47 @@ if (!arg) {
   check('face panel closes on Escape', panelAfterEsc === false, { panelAfterEsc });
   await page.evaluate(() => window.__setKb(window.__fullH));
   await wait(300);
+
+  // 同位置二次落焦判读必记（2026-12-24 云端实测
+  // 22d45f9ac7：第二次落焦 caretBottom 与第一次同值，
+  // inband 行被 mnNote 同串去重吞、只有 focus 行）。
+  // 目标行居中带内，同坐标点按→失焦→同坐标再点按，
+  // 两次落焦各记一行 caret visible inband why=focus，
+  // 且两行 caretBottom 同值（同位置前提，值不同则
+  // 本段判据无效、显式红）。
+  await page.evaluate(() => {
+    document.querySelector('[data-bid="kb-target"]')
+      .scrollIntoView({ block: 'center' });
+  });
+  await wait(300);
+  const inbandFocus = async () => (await geomNotes())
+    .filter((n) => n.includes('caret visible inband why=focus'));
+  const inband0 = (await inbandFocus()).length;
+  await page.locator('[data-bid="kb-target"]').tap({ position: { x: 30, y: 13 } });
+  await wait(500);
+  const inband1 = await inbandFocus();
+  await page.evaluate(() => document.activeElement && document.activeElement.blur());
+  await wait(400);
+  await page.locator('[data-bid="kb-target"]').tap({ position: { x: 30, y: 13 } });
+  await wait(500);
+  const inband2 = await inbandFocus();
+  const caretBottomOf = (n) => /caretBottom=(-?\d+)/.exec(n || '')?.[1];
+  const samePos = inband2.length >= 2
+    && caretBottomOf(inband2[inband2.length - 1]) === caretBottomOf(inband2[inband2.length - 2]);
+  console.log(JSON.stringify({ label: 'refocus-same-pos', inband0,
+    first: inband1.length, second: inband2.length,
+    lastTwo: inband2.slice(-2), samePos }));
+  if (negCvDedup) {
+    // 摘 seq 时同串行可能已被更早同值判读占用、首点
+    // 即吞；判据认二次落焦零新增（跨落焦吞行复红）。
+    check('neg-control: seq off swallows second same-pos focus note',
+      inband2.length === inband1.length,
+      { inband0, first: inband1.length, second: inband2.length });
+  } else {
+    check('refocus same caret pos: each focus logs inband note',
+      inband1.length === inband0 + 1 && inband2.length === inband1.length + 1 && samePos,
+      { inband0, first: inband1.length, second: inband2.length, samePos });
+  }
 
   await page.setViewportSize(LAND);
   await page.evaluate((land) => { window.__fakeVv.width = land.width; window.__setKb(land.height); }, LAND);

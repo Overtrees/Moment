@@ -83,6 +83,16 @@
   // 真机日志 md enter 决策行 0 次的可见性根治之一）。
   let mdSeq = 0;
   const mdNote = (note) => mnNote(note + ' seq=' + (++mdSeq));
+  // 光标可见判读决策行序号（2026-12-24 云端实测：同
+  // caretBottom 二次落焦只有 focus 行、无 caret visible
+  // 行）：判读行值全同（同位置 inband/skip）时 mnNote
+  // 同串去重跨落焦吞行，违判读必记、责任面判不了。
+  // 判读决策行带单调 seq 恒可达；去重只剩
+  // requestCaretVisible rAF 合并同帧重复触发（同一次
+  // 判读），不跨判读吞行。kb dismiss anchor keep 同族
+  // （同 scrollY/residual 重复收键盘同串）同走本口。
+  let cvSeq = 0;
+  const cvNote = (note) => mnNote(note + ' seq=' + (++cvSeq));
   // 组字标志强制复位单点（fix_md_enter_blur_commit_20261207）：
   // iOS 斜杠点选失焦后可能不补发 compositionend，标志卡
   // true 会吞 keydown/input 全链。focusout 与斜杠套用时
@@ -274,7 +284,7 @@
       if (need > kb) {
         const residual = Math.min(need, kbVarLast);
         if (kb === 0 && residual > 1 && kbVarLast - residual > 1) {
-          mnNote('kb dismiss anchor keep scrollY='
+          cvNote('kb dismiss anchor keep scrollY='
             + Math.round(window.scrollY || 0)
             + ' residual=' + residual + ' src=editor-js-bridge');
         }
@@ -323,21 +333,25 @@
     // 向下生长不触发原生揭示）。只认盖行判据差值滚一次，
     // 同行逐键不触发（229 折行拍口径）。
     if (composing && why !== 'compose-fold') {
-      mnNote('caret visible skip why=' + why + ' reason=composing'
+      cvNote('caret visible skip why=' + why + ' reason=composing'
         + ' src=editor-js-bridge');
       return;
     }
     const sel = window.getSelection();
     if (!sel || !sel.rangeCount
         || (!sel.isCollapsed && why !== 'focus' && why !== 'compose-fold')) {
-      mnNote('caret visible skip why=' + why + ' reason=no-caret'
+      cvNote('caret visible skip why=' + why + ' reason=no-caret'
         + ' src=editor-js-bridge');
       return;
     }
-    if (document.querySelector('.editor-stage.leaving')) return;
+    if (document.querySelector('.editor-stage.leaving')) {
+      cvNote('caret visible skip why=' + why + ' reason=leaving'
+        + ' src=editor-js-bridge');
+      return;
+    }
     const rect = caretFocusRect();
     if (!rect || (!rect.height && !rect.top && !rect.bottom)) {
-      mnNote('caret visible skip why=' + why + ' reason=no-rect'
+      cvNote('caret visible skip why=' + why + ' reason=no-rect'
         + ' src=editor-js-bridge');
       return;
     }
@@ -352,7 +366,7 @@
       // 带内空转也留决策行（2026-12-24 真机胶囊盖行：
       // 新戳两段输入态无任何 caret visible 行，落焦对齐
       // 是带内空转还是未触发不可分，责任面判不了）。
-      mnNote('caret visible inband why=' + why
+      cvNote('caret visible inband why=' + why
         + ' caretBottom=' + Math.round(rect.bottom)
         + ' vvBottom=' + Math.round(band.bottom)
         + ' gap=' + Math.round(band.bottom - rect.bottom)
@@ -362,10 +376,16 @@
     }
     const anchorEl = sel.focusNode.nodeType === 1
       ? sel.focusNode : sel.focusNode.parentElement;
-    if (!anchorEl) return;
+    if (!anchorEl) {
+      cvNote('caret visible skip why=' + why + ' reason=no-anchor'
+        + ' caretBottom=' + Math.round(rect.bottom)
+        + ' vvBottom=' + Math.round(band.bottom)
+        + ' src=editor-js-bridge');
+      return;
+    }
     for (let n = anchorEl; n && n !== root; n = n.parentElement) {
       if (getComputedStyle(n).position === 'fixed') {
-        mnNote('caret visible skip why=' + why + ' reason=fixed-caret'
+        cvNote('caret visible skip why=' + why + ' reason=fixed-caret'
           + ' caretBottom=' + Math.round(rect.bottom)
           + ' vvBottom=' + Math.round(band.bottom)
           + ' src=editor-js-bridge');
@@ -379,7 +399,13 @@
     let delta = 0;
     if (rect.bottom > band.bottom - 12) delta = rect.bottom - (band.bottom - 12);
     else if (rect.bottom <= band.top) delta = rect.top - (band.top + 8);
-    if (!delta) return;
+    if (!delta) {
+      cvNote('caret visible skip why=' + why + ' reason=zero-delta'
+        + ' caretBottom=' + Math.round(rect.bottom)
+        + ' vvBottom=' + Math.round(band.bottom)
+        + ' src=editor-js-bridge');
+      return;
+    }
     delta = delta > 0 ? Math.ceil(delta) : Math.floor(delta);
     let scroller = null;
     for (let n = anchorEl.parentElement; n && n !== root; n = n.parentElement) {
@@ -392,7 +418,7 @@
     if (scroller) scroller.scrollBy({ top: delta, behavior: 'instant' });
     else window.scrollBy({ top: delta, behavior: 'instant' });
     const after = caretFocusRect();
-    mnNote('caret visible scroll why=' + why + ' native=1'
+    cvNote('caret visible scroll why=' + why + ' native=1'
       + ' caretBottom=' + Math.round(rect.bottom)
       + ' vvBottom=' + Math.round(band.bottom)
       + ' gapAfter=' + (after ? Math.round(band.bottom - after.bottom) : -999)
