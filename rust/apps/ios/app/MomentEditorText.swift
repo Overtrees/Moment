@@ -798,6 +798,35 @@ struct BlockTextView: UIViewRepresentable {
 // Interaction 的 Swift 便利构造在 tree 交叉 SDK
 // stub 无符号（链接实证），不为它引入动态调用。
 extension EditorTextView {
+    /// 点按落点同拍刷 typing（程序化选区不触发
+    /// 回调，旧靠原生竞态）：游程面走协调器单
+    /// 点，单块面同式派生。
+    func refreshTypingAfterTap() {
+        if let rc = runCoordinator,
+           let hit = rc.runMap.locate(
+               selectedRange.location) {
+            rc.refreshTypingAttributes(
+                self, for: hit.block, reason: "tap")
+            return
+        }
+        guard let ed = navEditor,
+              let bid = navBlockId,
+              let block = ed.blocks.first(
+                  where: { $0.id == bid })
+        else { return }
+        typingAttributes = Marks.typingAttributes(
+            in: textStorage, selection: selectedRange,
+            segment: NSRange(location: 0,
+                             length: textStorage.length),
+            block: block,
+            baseColor: BlockTextView.baseColorUI(
+                for: block),
+            dark: traitCollection.userInterfaceStyle
+                == .dark,
+            paragraphStyle: Marks.rhythmStyle(
+                for: block))
+    }
+
     /// 触点是否落在当前折叠光标近旁（光标矩形
     /// 横扩一指宽、纵扩半行：手指盖住光标长按
     /// 即命中，同行远处长按仍归系统选词）。
@@ -816,8 +845,10 @@ extension EditorTextView {
     /// 否决拍下一 runloop 呈现（仲裁栈内不呈
     /// 现）；呈现前复核光标未动，动了即弃并记
     /// 行，不拿陈旧光标弹菜单。
-    func presentCaretLongPressMenu(caret: Int) {
+    func presentCaretLongPressMenu(
+        caret: Int, decidedAt: TimeInterval = 0) {
         guard isFirstResponder,
+              markedTextRange == nil,
               selectedRange.location == caret,
               selectedRange.length == 0,
               let pos = selectedTextRange?.start
@@ -833,5 +864,11 @@ extension EditorTextView {
         }
         UIMenuController.shared.showMenu(
             from: self, rect: caretRect(for: pos))
+        DiagLog.shared.log(.info,
+            "EDIT gesture=longpress "
+            + "verdict=caret-menu-present "
+            + "caret=\(caret) "
+            + "msPresent=\(decidedAt > 0 ? Int((ProcessInfo.processInfo.systemUptime - decidedAt) * 1000) : -1) "
+            + "src=editor-text")
     }
 }

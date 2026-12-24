@@ -119,7 +119,7 @@ PYEOF
 [ -z "$ord277" ] && ok "SH277 日志分享窗口呈现（直呈两处、无 sheet 容器、完成隐窗）" \
   || bad "SH277 日志分享呈现缺项：$ord277"
 
-echo "[278] 连击守卫锁（双击选词/三击选段认系统、第二击起不折叠；负对照：守卫删除逐击落光标即红）"
+echo "[278] 连击守卫+点按跟手锁（连击认系统 tapCount 第二击起不折叠、落位前零同步刷盘、原子面按落点收敛、时延真值入决策行；负对照：守卫删除/恢复自研时距常数/恢复 crumb 同步刷盘/恢复全量面扫描任一即红）"
 ord278=$(python3 - <<'PYEOF'
 def strip(p):
     return "\n".join(
@@ -127,14 +127,16 @@ def strip(p):
         if not ln.lstrip().startswith("//"))
 t = strip("MomentEditorTextView.swift")
 checks = {
-  "streak_guard": "tapStreak >= 2" in t
+  "streak_guard": "lastTouchTapCount >= 2" in t
+      and "lastTouchTapCount = t.tapCount" in t
+      and "tapStreak" not in t
       and "gesture=multi-tap" in t,
   "no_explicit_menu": "presentCaretEditMenu" not in t
       and "showMenu" not in t,
   # 20:37 真机：互斥仲裁吞系统连击、单点折叠
   # 吞点蓝区菜单——同时识别+延迟折叠+蓝区守卫。
   "simultaneous": "shouldRecognizeSimultaneouslyWith" in t,
-  "immediate_place": "handleEditTap(point: point)" in t
+  "immediate_place": "handleEditTap(point: point," in t
       and "pendingTap" not in t
       and "delaysTouchesEnded = false" in t,
   "sel_menu_guard": "verdict=sel-menu" in t
@@ -145,6 +147,21 @@ checks = {
   "tap_place_guard": "verdict=tap-place" in t
       and "caretBefore=" in t
       and "preTapRange" not in t,
+  # 250 真机通过后跟手打磨：落位前零同步刷
+  # 盘（tap-step crumb 退役）、原子面账按落
+  # 点±1 收敛、时延真值；菜单消隐认系统不叠层。
+  "no_sync_crumb": "crumb(" not in t
+      and "tap-step" not in t,
+  "atom_scope": "scopedBlocks" in t
+      and "handleAtomTap(g, caretOff: caretOff)" in t,
+  "no_menu_layer": "hideMenu()" not in t,
+  "latency_diag": "msDown=" in t
+      and "msHandler=" in t,
+  # 组字期点按全让系统：marked 守卫在原子面/
+  # 落点计算之前（光标单点真值，负对照：守卫
+  # 后移或删即红）。
+  "composing_guard": t.find("verdict=composing")
+      < t.find("handleAtomTap(g, caretOff:"),
 }
 print(",".join(k for k, v in checks.items() if not v))
 PYEOF
