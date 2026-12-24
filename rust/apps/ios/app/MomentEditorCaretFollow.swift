@@ -317,8 +317,15 @@ extension EditorView {
         // 与键盘同拍：键盘在位时 caret 路（打字/
         // 组字续推）同认系统时长+曲线，不再自
         // 研 0.2 easeOut 与键盘动画相位错开。
-        let duration = (reason == .keyboard
-            || ui.kbVisible)
+        // 231 组字折行拍即时滚：留距账本已含
+        // 胶囊高（target=kbTop−41，日志逐值
+        // 合），偶发挡行是折行新行先落胶囊下
+        // （caretBottom 470–564）再动画 0.25s
+        // 推回——快速组字动画期整行被胶囊挡。
+        // 组字在途推滚零动画同拍落位（系统备
+        // 忘录续打跟随同形），键盘升降路不变。
+        let duration = sampleMarked == 1 ? 0
+            : (reason == .keyboard || ui.kbVisible)
             ? ui.kbAnimDuration : 0.2
         ui.followScrollUntil =
             CFAbsoluteTimeGetCurrent() + duration + 0.25

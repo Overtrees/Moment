@@ -54,20 +54,28 @@ enum RunLayoutSig {
     /// 性值不变，增量账与全枚举等价（编辑
     /// 区间所在 run 伸缩、其后 run 平移）。
     static func shiftedShadow(
-        _ shadow: [AttrRun], range: NSRange,
-        delta: Int) -> [AttrRun] {
-        shadow.compactMap { run in
-            var r = run
-            if run.range.location
+        _ shadow: inout [AttrRun], range: NSRange,
+        delta: Int) {
+        // 231 原地平移：compactMap 逐键新数组
+        // 分配（组字热路径），原地改区间零分配，
+        // 零长 run 同口径剔除。
+        var w = 0
+        for i in shadow.indices {
+            var r = shadow[i]
+            if r.range.location
                 >= range.location + range.length {
                 r.range.location += delta
-            } else if run.range.location
-                + run.range.length > range.location {
+            } else if r.range.location
+                + r.range.length > range.location {
                 r.range.length = max(
-                    0, run.range.length + delta)
+                    0, r.range.length + delta)
             }
-            return r.range.length > 0 ? r : nil
+            if r.range.length > 0 {
+                shadow[w] = r
+                w += 1
+            }
         }
+        shadow.removeLast(shadow.count - w)
     }
     static func layoutAttrsChanged(
         _ storage: NSTextStorage,
@@ -128,8 +136,8 @@ extension RunCoordinator: NSTextStorageDelegate {
         // 平移（属性值变化由上方 attrGen 判据
         // 认 editedRange 现值对账，不靠影子刷新）。
         if editedMask.contains(.editedCharacters) {
-            attrShadow = RunLayoutSig.shiftedShadow(
-                attrShadow, range: editedRange,
+            RunLayoutSig.shiftedShadow(
+                &attrShadow, range: editedRange,
                 delta: delta)
         } else {
             attrShadow = RunLayoutSig.shadow(
@@ -166,8 +174,8 @@ extension BlockTextView.Coordinator:
         // 平移（属性值变化由上方 attrGen 判据
         // 认 editedRange 现值对账，不靠影子刷新）。
         if editedMask.contains(.editedCharacters) {
-            attrShadow = RunLayoutSig.shiftedShadow(
-                attrShadow, range: editedRange,
+            RunLayoutSig.shiftedShadow(
+                &attrShadow, range: editedRange,
                 delta: delta)
         } else {
             attrShadow = RunLayoutSig.shadow(

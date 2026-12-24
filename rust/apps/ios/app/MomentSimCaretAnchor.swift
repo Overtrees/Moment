@@ -290,6 +290,39 @@ extension AuditMdRunner {
                 + "\(flushPass ? "PASS" : "FAIL") "
                 + "measureDelta=\(delta) "
                 + "neg=\(flushOK(3) ? 0 : 1)")
+            // 超长段连发（231 行为锁，230 真机
+            // 514 字 marked lag=2/3 偶发）：同步
+            // 连发至 500 字级，逐拍 lag 恒 0 且
+            // 同步全量量测零增——自有逐键工作
+            // 恒零的判别面；负对照拒 lag=2 形态。
+            let rc3 = tv.delegate as? RunCoordinator
+            let m0 = rc3?.layoutMeasureCount ?? -1
+            var big = ""
+            var lagMax = 0
+            while big.count < 500 {
+                big += "po "
+                tv.setMarkedText(
+                    big,
+                    selectedRange: NSRange(
+                        location: big.count,
+                        length: 0))
+                let l = tv.markedTextRange.map {
+                    tv.offset(
+                        from: tv.beginningOfDocument,
+                        to: $0.end)
+                        - tv.selectedRange.location
+                } ?? -999
+                lagMax = max(lagMax, l)
+            }
+            let mDelta = (rc3?.layoutMeasureCount
+                ?? -1) - m0
+            let burstPass = m0 >= 0 && lagMax == 0
+                && mDelta == 0
+            self.log("caret-anchor compose-burst "
+                + "\(burstPass ? "PASS" : "FAIL") "
+                + "len=\(big.count) lag=\(lagMax) "
+                + "measureDelta=\(mDelta) "
+                + "neg=\(lagMax == 2 ? 0 : 1)")
             tv.unmarkText()
             FontHub.shared.setTextSizeOverride(
                 .extraExtraExtraLarge)

@@ -21,6 +21,7 @@ final class RunDecorContext {
     /// 切片首项在宿主全项序中的下标（标记序号
     /// = listStart + indexOffset + 片内序）。
     var indexOffset = 0
+    var drawLogged = false
 }
 
 /// 游程布局委托（片段工厂）：全部元素回装饰片
@@ -90,10 +91,18 @@ final class RunDecorFragment:
         // = 上下文段表），与 frag factory 行成对
         // 判读片段绘制链（工厂达 → 片段建 →
         // draw 达）的断点落位。
-        DiagLog.shared.logOnce(
-            "edit-run-decor-draw", .info,
-            "EDIT run decor draw segs="
-            + "\(decor.segments.count)")
+        // 231：非列表段本片段零绘制（面层归布
+        // 局面），逐片段逐绘制扫段表+行数组分
+        // 配是组字逐键重绘的自有 O(片段×段)
+        // 工作——非列表恒早退，记行闩认上下文
+        // 布尔不走 logOnce 逐绘制分配。
+        if !decor.drawLogged {
+            decor.drawLogged = true
+            DiagLog.shared.log(.info,
+                "EDIT run decor draw segs="
+                + "\(decor.segments.count)")
+        }
+        guard decor.isList else { return }
         let docStart = lm.documentRange.location
         let fragStart = lm.offset(
             from: docStart, to: rangeInElement.location)

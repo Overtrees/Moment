@@ -260,10 +260,18 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
         let mEnd = offset(
             from: beginningOfDocument, to: mr.end)
         let lag = mEnd - selectedRange.location
-        let cr = caretRect(
-            for: selectedTextRange?.start ?? mr.end)
         let fs = (typingAttributes[.font] as? UIFont)?
             .pointSize ?? 16
+        // 231：常态拍（lag=0 且帧高足两行）零
+        // caretRect——本判别行挂选区回调逐键，
+        // caretRect 强制布局量测与系统选区落
+        // 位同主线程竞争（230 超长段 lag=2/3
+        // 偶发）；退化/高异常只在 lag≠0 或矮
+        // 帧拍量，判别面不缩。
+        guard lag != 0 || bounds.height < fs * 2
+        else { return }
+        let cr = caretRect(
+            for: selectedTextRange?.start ?? mr.end)
         // 退化矩形同入判别（222）：容器矮于行
         // 高时系统矩形 h=1/x=0 级退化，旧门只
         // 认 lag 与高逾上限，退化面零日志账。
