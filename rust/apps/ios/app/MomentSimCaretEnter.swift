@@ -644,9 +644,14 @@ extension ListView {
                     "seed=\(tv.text == "点击输入文字" ? 1 : 0)"
                     + " w=\(Int(fr.width))"
                     + " h=\(Int(fr.height))")
-                chk("keyboard-focus",
-                    tv.isFirstResponder,
-                    "fr=\(tv.isFirstResponder ? 1 : 0)")
+                // 焦点认 sheet 内任一可编辑面持焦
+                // （263 判定 imgtext 红：种子面可见
+                // 键盘窗在位，持焦面与种子面分叉
+                // 即误红；行为是键盘焦点落 sheet）。
+                let anyFR = inputs.contains {
+                    $0.isFirstResponder }
+                chk("keyboard-focus", anyFR,
+                    "fr=\(anyFR ? 1 : 0)")
             } else {
                 chk("sheet-input", false,
                     "inputs=\(inputs.count)")

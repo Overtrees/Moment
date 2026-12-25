@@ -305,8 +305,17 @@ extension SelectAllDocRunner {
                         guard let tv2 = self.focusTV("sa-x-clow") else {
                             self.check("card-tv2", false); self.finish(); return
                         }
-                        tv2.becomeFirstResponder(); tv2.selectAll(nil)
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                        tv2.becomeFirstResponder()
+                        // pending caret 投递落定后全选、
+                        // 选区非零才粘贴（263 判定
+                        // sel=15+0 投递折叠选区实证）。
+                        self.waitUntil {
+                            self.ed.pendingCaretOffset == nil
+                        } {
+                        tv2.selectAll(nil)
+                        self.waitUntil {
+                            tv2.selectedRange.length > 0
+                        } {
                             UIPasteboard.general.string = "卡下替换文字"
                             let selBefore = tv2.selectedRange
                             tv2.paste(nil)
@@ -330,6 +339,7 @@ extension SelectAllDocRunner {
                             }
                             DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { poll(10) }
                         }
+                        }
                     }
                 }
             }
@@ -352,7 +362,12 @@ extension SelectAllDocRunner {
                 self.check("menudel-collapsed-gate", off && on, "off=\(off) on=\(on)")
                 self.check("menudel-collapsed-backward", !sig.contains("粘贴替换文字"), "")
                 self.ed.undo()
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { self.stepMenuDeleteWordPara(base: base) }
+                // 撤销落定条件等待（263 判定：固定
+                // 睡后选词删除读未恢复 sig 误红）。
+                self.waitUntil {
+                    self.signature(self.ed.blocks)
+                        .contains("粘贴替换文字")
+                } { self.stepMenuDeleteWordPara(base: base) }
             }
         }
     }
@@ -365,21 +380,34 @@ extension SelectAllDocRunner {
         tv.selectedRange = NSRange(location: base, length: 2)
         let wordOn = tv.canPerformAction(del, withSender: nil)
         tv.delete(nil)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+        self.waitUntil {
+            let s = self.signature(self.ed.blocks)
+            return !s.contains("粘贴")
+                && s.contains("替换文字")
+        } {
             let sigW = self.signature(self.ed.blocks)
             self.check("menudel-word-delete", wordOn && !sigW.contains("粘贴") && sigW.contains("替换文字"), "on=\(wordOn)")
             self.ed.undo()
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+            self.waitUntil {
+                self.signature(self.ed.blocks)
+                    .contains("粘贴替换文字")
+            } {
                 guard let tv2 = self.focusTV("sa-x-m1") else { self.check("menudel-para-tv", false); self.finish(); return }
                 tv2.becomeFirstResponder()
                 tv2.selectedRange = NSRange(location: base, length: 6)
                 let paraOn = tv2.canPerformAction(del, withSender: nil)
                 tv2.delete(nil)
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                self.waitUntil {
+                    !self.signature(self.ed.blocks)
+                        .contains("替换文字")
+                } {
                     let sigP = self.signature(self.ed.blocks)
                     self.check("menudel-para-delete", paraOn && !sigP.contains("替换文字"), "on=\(paraOn)")
                     self.ed.undo()
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { self.stepCardScope() }
+                    self.waitUntil {
+                        self.signature(self.ed.blocks)
+                            .contains("粘贴替换文字")
+                    } { self.stepCardScope() }
                 }
             }
         }

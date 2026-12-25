@@ -145,7 +145,10 @@ extension AuditMdRunner {
             + " blocks=\(ed.blocks.count)")
     }
     func auditAtomMixVerdict(_ act: String) {
-        let b = target(), flat = b.expandedText
+        // 回车拆段后文跨块保全认 joined（263 判定
+        // atommix 四型红：只认目标块 flat，后文乙
+        // 拆入新块即误红；matrix 同口径已 joined）。
+        let b = target(), flat = auditJoined()
         let typed = act == "formula"
             ? "y^2" : "续打丙"
         auditVerdict("atommix-\(act)",
