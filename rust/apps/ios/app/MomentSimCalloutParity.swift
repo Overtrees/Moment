@@ -340,7 +340,35 @@ extension SelectAllDocRunner {
                 self.check("menudel-collapsed-gate", off && on, "off=\(off) on=\(on)")
                 self.check("menudel-collapsed-backward", !sig.contains("粘贴替换文字"), "")
                 self.ed.undo()
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { self.stepCardScope() }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { self.stepMenuDeleteWordPara(base: base) }
+            }
+        }
+    }
+
+    /// 备忘录对齐：双击选词/三击选段（非零选区）菜单删除在位且走漏斗删选区，撤销恢复。
+    func stepMenuDeleteWordPara(base: Int) {
+        guard let tv = focusTV("sa-x-m1") else { check("menudel-word-tv", false); finish(); return }
+        let del = #selector(UIResponderStandardEditActions.delete(_:))
+        tv.becomeFirstResponder()
+        tv.selectedRange = NSRange(location: base, length: 2)
+        let wordOn = tv.canPerformAction(del, withSender: nil)
+        tv.delete(nil)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+            let sigW = self.signature(self.ed.blocks)
+            self.check("menudel-word-delete", wordOn && !sigW.contains("粘贴") && sigW.contains("替换文字"), "on=\(wordOn)")
+            self.ed.undo()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                guard let tv2 = self.focusTV("sa-x-m1") else { self.check("menudel-para-tv", false); self.finish(); return }
+                tv2.becomeFirstResponder()
+                tv2.selectedRange = NSRange(location: base, length: 6)
+                let paraOn = tv2.canPerformAction(del, withSender: nil)
+                tv2.delete(nil)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                    let sigP = self.signature(self.ed.blocks)
+                    self.check("menudel-para-delete", paraOn && !sigP.contains("替换文字"), "on=\(paraOn)")
+                    self.ed.undo()
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { self.stepCardScope() }
+                }
             }
         }
     }
