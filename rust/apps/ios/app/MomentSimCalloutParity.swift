@@ -311,11 +311,11 @@ extension SelectAllDocRunner {
                         // sel=15+0 投递折叠选区实证）。
                         self.waitUntil {
                             self.ed.pendingCaretOffset == nil
-                        } {
+                        } done: {
                         tv2.selectAll(nil)
                         self.waitUntil {
                             tv2.selectedRange.length > 0
-                        } {
+                        } done: {
                             UIPasteboard.general.string = "卡下替换文字"
                             let selBefore = tv2.selectedRange
                             tv2.paste(nil)
@@ -367,7 +367,7 @@ extension SelectAllDocRunner {
                 self.waitUntil {
                     self.signature(self.ed.blocks)
                         .contains("粘贴替换文字")
-                } { self.stepMenuDeleteWordPara(base: base) }
+                } done: { self.stepMenuDeleteWordPara(base: base) }
             }
         }
     }
@@ -384,14 +384,14 @@ extension SelectAllDocRunner {
             let s = self.signature(self.ed.blocks)
             return !s.contains("粘贴")
                 && s.contains("替换文字")
-        } {
+        } done: {
             let sigW = self.signature(self.ed.blocks)
             self.check("menudel-word-delete", wordOn && !sigW.contains("粘贴") && sigW.contains("替换文字"), "on=\(wordOn)")
             self.ed.undo()
             self.waitUntil {
                 self.signature(self.ed.blocks)
                     .contains("粘贴替换文字")
-            } {
+            } done: {
                 guard let tv2 = self.focusTV("sa-x-m1") else { self.check("menudel-para-tv", false); self.finish(); return }
                 tv2.becomeFirstResponder()
                 tv2.selectedRange = NSRange(location: base, length: 6)
@@ -400,14 +400,14 @@ extension SelectAllDocRunner {
                 self.waitUntil {
                     !self.signature(self.ed.blocks)
                         .contains("替换文字")
-                } {
+                } done: {
                     let sigP = self.signature(self.ed.blocks)
                     self.check("menudel-para-delete", paraOn && !sigP.contains("替换文字"), "on=\(paraOn)")
                     self.ed.undo()
                     self.waitUntil {
                         self.signature(self.ed.blocks)
                             .contains("粘贴替换文字")
-                    } { self.stepCardScope() }
+                    } done: { self.stepCardScope() }
                 }
             }
         }

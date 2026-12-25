@@ -16,9 +16,12 @@ checks = {
   "commit_form_single_consumer":
       "wasComposing = false; fixComposeCommitCaret" not in runcoord
       and "let commitTransition = wasComposing" in span,
-  "scene_wait_until": "func waitUntil" in undo
-      and undo.count("waitUntil") >= 3
-      and parity.count("waitUntil") >= 5,
+  # done 标签锁：双尾随闭包第二闭包无标签非法
+  # （266 构建步三轮红根因），调用点全认 done:
+  "scene_wait_until": "done: @escaping" in undo
+      and undo.count("} done: {") >= 2
+      and parity.count("} done: {") >= 7
+      and "} {" not in undo and "} {" not in parity,
   "atommix_joined": "let b = target(), flat = auditJoined()" in slash,
   "imgtext_any_fr": "let anyFR = inputs.contains" in caret,
 }

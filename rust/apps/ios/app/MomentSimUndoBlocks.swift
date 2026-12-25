@@ -517,11 +517,13 @@ final class SelectAllDocRunner {
     }
 
     /// 条件等待有界（263 判定：睡后断言高负载下投递未落定折叠选区 sel=15+0）。
+    /// done 须带标签：双尾随闭包第二闭包无标签非法（266 判定构建步三轮红根因，
+    /// primary 未覆盖景文件漏检、全模块编译才爆）。
     func waitUntil(_ left: Int = 25, _ cond: @escaping () -> Bool,
-                   _ done: @escaping () -> Void) {
+                   done: @escaping () -> Void) {
         if cond() || left == 0 { done(); return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
-            self.waitUntil(left - 1, cond, done) }
+            self.waitUntil(left - 1, cond, done: done) }
     }
 
     func focusTV(_ id: String) -> EditorTextView? {
@@ -940,9 +942,9 @@ final class SelectAllDocRunner {
                         }
                         tv2.becomeFirstResponder()
                         // pending 投递落定+选区非零才粘贴（263 判定折叠实证）。
-                        self.waitUntil { self.ed.pendingCaretOffset == nil } {
+                        self.waitUntil { self.ed.pendingCaretOffset == nil } done: {
                             tv2.selectAll(nil)
-                            self.waitUntil { tv2.selectedRange.length > 0 } {
+                            self.waitUntil { tv2.selectedRange.length > 0 } done: {
                                 UIPasteboard.general.string = "粘贴替换文字"
                                 tv2.paste(nil)
                                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
