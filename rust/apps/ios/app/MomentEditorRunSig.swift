@@ -455,6 +455,10 @@ extension RunCoordinator {
     }
     /// lag 签名判据（景直测面）：折叠选区落上
     /// 屏末位前 1–2 才校正，其余形态认系统。
+    /// 254 复发核账：本机制 252→254 零改动，
+    /// 日志 sel=10443=storage 末位（位置正
+    /// 确），跳左为视觉/覆写面非触发破坏；只
+    /// 加 commit-skip 决策行分责任面。
     static func composeCommitLagFix(
         selLoc: Int, selLen: Int, commitEnd: Int
     ) -> Bool {
@@ -474,15 +478,26 @@ extension RunCoordinator {
                 selLoc: tv.selectedRange.location,
                 selLen: tv.selectedRange.length,
                 commitEnd: end)
-        else { return }
+        else {
+            DiagLog.shared.log(.info,
+                "EDIT caret commit-skip "
+                + "sel=\(tv.selectedRange.location) "
+                + "selLen=\(tv.selectedRange.length) "
+                + "start=\(lastMarkedStart) "
+                + "markedLen=\(lastMarkedLen) "
+                + "src=editor-caret")
+            return
+        }
         DiagLog.shared.log(.info,
             "EDIT caret commit-fix "
             + "selBefore=\(tv.selectedRange.location) "
             + "commitEnd=\(end) "
             + "lag=\(end - tv.selectedRange.location) "
             + "src=editor-caret")
+        (tv as? EditorTextView)?.tapGuardBypass = true
         tv.selectedRange = NSRange(
             location: end, length: 0)
+        (tv as? EditorTextView)?.tapGuardBypass = false
     }
 
     /// caretRect 降频判据（243，景直测面）：

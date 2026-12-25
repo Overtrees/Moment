@@ -58,44 +58,19 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
         installAtomTap()
     }
 
-    /// 原子点按识别器（行内原子一期）：与公式
-    /// 点按同机制（MdViews mathTap 先例）——
-    /// UITapGestureRecognizer + cancelsTouches-
-    /// InView=false 与原生落焦/选区共存。旧
-    /// touchesEnded 面实测不达（游程/文本交互
-    /// 识别器认领单点后取消视图触摸投递，模拟
-    /// 器两轮点按均只落焦不开面板），整替为识
-    /// 别器面、不在 touches 层打补丁。
     private func installAtomTap() {
-        // 单识别器分流（fix/ios-atom-tap-edit 真
-        // 触摸复现定根因）：旧形态 atom/edit 两枚
-        // tap 识别器同挂一视图无 simultaneous 声
-        // 明，平台互斥仲裁只活一枚——真 tap 引用
-        // 面只升键盘落焦、子编辑面板永不开（idb
-        // HID tap 模拟器严格 27.2 实证，合成直调
-        // handleAtomTap 绕仲裁假绿）。整替为单枚
-        // 识别器内分流：原子命中开子编辑、未命中
-        // 落焦移光标，仲裁面只剩与系统识别器共存
-        // （cancels=false 不变）。
         let g = EditorTapRecognizer(
             target: self,
             action: #selector(handleTap(_:)))
         g.cancelsTouchesInView = false
-        // 触摸不延迟（2026-12-24 247 真机点按
-        // 光标不跟随）：delaysTouchesEnded 默认
-        // true 扣住 touchesEnded 至识别器裁决，
-        // 系统文本交互落点随之不可靠（日志同行
-        // x126–216 全落 caret=92）；恒不延迟、
-        // 不取消，系统与自研同拍各认其面。
         g.delaysTouchesBegan = false
         g.delaysTouchesEnded = false
-        // 同时识别（20:37 日志 streak=2 后
-        // selLen=0）：识别器默认互斥，我方单
         // 点第一击认领令系统连击识别器失败；
         // 声明同时识别，选词/选段/菜单认系统。
         g.delegate = self
         tapRecognizer = g
         addGestureRecognizer(g)
+        neutralizeSystemSingleTap()
     }
 
     func gestureRecognizer(
@@ -105,7 +80,61 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
         gr === tapRecognizer || other === tapRecognizer
     }
 
-    private weak var tapRecognizer: EditorTapRecognizer?
+    weak var tapRecognizer: EditorTapRecognizer?
+    var neutralizedTaps = Set<ObjectIdentifier>()
+    var tapGuardCaret = -1
+    var tapGuardAt: TimeInterval = 0
+    var tapGuardBypass = false
+    /// 选区写者守卫：tap-place 后短窗外部折叠
+    /// 改位恒拒记行，非零选区恒放行（TapGuard）。
+    override var selectedTextRange: UITextRange? {
+        get { super.selectedTextRange }
+        set {
+            if !tapGuardBypass, tapGuardCaret >= 0,
+               markedTextRange == nil,
+               ProcessInfo.processInfo.systemUptime
+                   - tapGuardAt < 0.25,
+               let r = newValue, r.isEmpty {
+                let loc = offset(from: beginningOfDocument,
+                                 to: r.start)
+                if loc != tapGuardCaret {
+                    DiagLog.shared.log(.info,
+                        "EDIT gesture=tap verdict=sel-rewrite-reject"
+                        + " guard=\(tapGuardCaret) loc=\(loc)"
+                        + " src=editor-text")
+                    return
+                }
+            }
+            super.selectedTextRange = newValue
+        }
+    }
+    /// 系统单点中和（254 veto 零行：识别器不在
+    /// 本视图裁决面，后写覆写回行末）：递归枚举
+    /// 子视图，系统单点 require(toFail:)+禁用，
+    /// 双击/长按认系统不变。
+    func neutralizeSystemSingleTap() {
+        var stack: [UIView] = [self]
+        while let v = stack.popLast() {
+            stack.append(contentsOf: v.subviews)
+            for gr in v.gestureRecognizers ?? [] {
+                guard let tap = gr as? UITapGestureRecognizer,
+                      !(tap is EditorTapRecognizer),
+                      tap.numberOfTapsRequired == 1,
+                      !neutralizedTaps.contains(
+                          ObjectIdentifier(tap))
+                else { continue }
+                neutralizedTaps.insert(ObjectIdentifier(tap))
+                if let own = tapRecognizer {
+                    tap.require(toFail: own)
+                }
+                tap.isEnabled = false
+                DiagLog.shared.log(.info,
+                    "EDIT gesture=tap verdict=sys-tap-neutralize"
+                    + " cls=\(type(of: tap))"
+                    + " view=\(type(of: v)) src=editor-text")
+            }
+        }
+    }
     var lastTapPoint: CGPoint?
     /// 触摸真值（touchesBegan 喂入）：连击认
     /// 系统 tapCount（与双击选词同源，不自研
@@ -119,9 +148,6 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
         // 段认系统；异处连点仍落光标（2026-12-25
         // 快速连点跟随不稳，守卫认落点距离）。
         let point = g.location(in: self)
-        // 长按松手不落光标：达 pressDuration 单源
-        // 时限即系统选词/拖选面，单点恒让行，决
-        // 策行带选区/时长分清长按路径。
         let tap = g as? EditorTapRecognizer
         let hold = tap.map { ProcessInfo.processInfo
             .systemUptime - $0.downAt } ?? 0
@@ -132,8 +158,6 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
         if let tap { lastTouchTapCount = tap.downTapCount
             lastTouchDownAt = tap.downAt }
         defer { lastTapPoint = point }
-        // 组字期点按全让系统（光标单点真值）：
-        // marked 在位自研链零干预，系统同拍提交落光标。
         if markedTextRange != nil {
             DiagLog.shared.log(.trace,
                 "EDIT gesture=tap verdict=composing"
@@ -151,10 +175,6 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
                 + "src=editor-text")
             return
         }
-        // 点蓝区重现工具栏（20:37 真机未过）：
-        // 落点在选区绘制分片内即不干预（原子
-        // 面板同让位），菜单认系统、不退选区；
-        // 选区外才走单点折叠。
         if selectedRange.length > 0,
            isFirstResponder,
            let p0 = position(
@@ -177,7 +197,6 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
                 + " src=editor-text")
             return
         }
-        // 落点单算：原子过滤与落光标同认一拍。
         let pos = closestPosition(to: point)
         let caretOff = pos.map {
             offset(from: beginningOfDocument, to: $0)
@@ -185,18 +204,6 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
         if handleAtomTap(g, caretOff: caretOff) {
             return
         }
-        // 单点即时显式落光标（2026-12-24 247
-        // 真机光标不跟随任意点按）：12-11 根治
-        // 本为点按恒显式落光标；12-22 为治跳
-        // ±1字整替 native-hold 认系统，但系统
-        // 落点在自研识别器仲裁下不可靠——247
-        // 日志同行 x126–216 全落 caret=92、
-        // x300 才 117，列向不跟随。跳字真因是
-        // 0.35s 延迟待办以陈旧点位覆盖，非显
-        // 式落点本身：同拍以新鲜点位
-        // closestPosition 落点，与系统同点同
-        // 式、无陈旧窗；第二击起连击守卫不干
-        // 预，选词/选段/菜单仍认系统。
         handleEditTap(point: point, pos: pos,
             caretOff: caretOff)
     }
@@ -211,12 +218,13 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
         }
         let caretBefore = selectedRange.location
         let wasFirstResponder = isFirstResponder
-        // 落位前零同步刷盘：旧 tap-step 面包屑
-        // 每击两次 crumb 同步 drain 卡主线程，
-        // 退役；tap-place 带时延真值同账对账。
         if let pos {
+            tapGuardBypass = true
             selectedTextRange = textRange(
                 from: pos, to: pos)
+            tapGuardBypass = false
+            tapGuardCaret = caretOff
+            tapGuardAt = ProcessInfo.processInfo.systemUptime
         }
         let ok = wasFirstResponder
             || becomeFirstResponder()
@@ -234,11 +242,6 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
     }
 
 
-    /// 组字光标几何判别行（220，219 真机光标
-    /// 盖候选拼音日志无 caret 矩形账缺口）：异
-    /// 常形态才记——选区落后 marked 末尾
-    /// （lag≠0）或 caret 高逾字号节奏上限；lag
-    /// 持续非零 = 选区真落后，lag=0 而照片 x
     /// 偏 = 渲染帧落后，两面可分。限频键认
     /// lag/高桶，src=editor-caret。
     private var lastGeoBucket = -1
@@ -296,6 +299,7 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
 
     override func layoutSubviews() {
         super.layoutSubviews()
+        neutralizeSystemSingleTap()
         onLayoutSubviews?()
     }
 
@@ -341,9 +345,16 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
     /// 0.2s 定时重开门的近似兜底（已删）。
     var onDidMoveToWindow: (() -> Void)?
 
+    override func becomeFirstResponder() -> Bool {
+        let ok = super.becomeFirstResponder()
+        neutralizeSystemSingleTap()
+        return ok
+    }
+
     override func didMoveToWindow() {
         super.didMoveToWindow()
         if window != nil {
+            neutralizeSystemSingleTap()
             onDidMoveToWindow?()
         }
     }
