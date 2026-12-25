@@ -477,7 +477,7 @@
    非页头钮、不入栏。非横屏逐值不变（本段仅媒体内）。 */
 @media (orientation: landscape) and (max-height: 560px) and (pointer: coarse) {
     body .editor-fab.left, body:has(.page-content) .editor-fab.left, body .recycle-page .editor-fab.left, body .img-page .editor-fab.left, body .diag-log-page .editor-fab.left { left: auto; right: calc(48px + var(--rail-safe-right) - var(--chrome-fab) / 2); top: 20px; }
-    body .editor-fab.right { right: calc(48px + var(--rail-safe-right) - var(--chrome-fab) / 2); top: calc(20px + var(--chrome-fab) + 14px); }
+    body .editor-fab.right, body:has(.page-content) .editor-fab.right, body .recycle-page .editor-fab.right { right: calc(48px + var(--rail-safe-right) - var(--chrome-fab) / 2); top: calc(20px + var(--chrome-fab) + 14px); }
     .recycle-head-capsule { left: auto; right: calc(48px + var(--rail-safe-right) - var(--chrome-fab) / 2); top: 20px; width: var(--chrome-fab); padding: 0; border-radius: 50%; justify-content: center; }
     .recycle-head-capsule .recycle-head-text { display: none; }
     .recycle-head-capsule .recycle-head-icon { display: flex; }
@@ -494,8 +494,12 @@
    容器查询认 .page-content 内容盒宽。表单分组
    页（设置/备份/诊断）走平衡多列流（columns
    按内容高自动平衡，分组 break-inside 不拆），
-   列数由列宽下限 --form-col-min 340 派生：
-   内容宽 ≥708 两列、≥1076 三列、≥1444 四列
+   双列触发与 iOS app 对齐（2026-12-25 用户裁
+   定）：列宽下限 --subpage-col-min 202 同 iOS
+   谓词，内容可用宽 ≥432 两列（手机横屏安全区
+   内距后约 596–671 仍双列）；三/四列宽档认
+   --form-col-min 340 派生：≥1076 三列、
+   ≥1444 四列
    （旧固定分组网格右列短、右下空洞退役）；
    独立卡页（回收条目/手势/语言）网格认首页
    卡宽下限 --card-min 260 auto-fill、槽距 14
@@ -504,7 +508,7 @@
    列触发单阈值 548=2×260+28。窄于阈值逐值
    单列（手机两档回归不变）。 */
 .page-content.cq { container-type: inline-size; }
-@container (min-width: 708px) {
+@container (min-width: 432px) {
     .set-groups, .diag-groups { columns: 2; column-gap: var(--subpage-gap); }
     .set-groups > *, .diag-groups > * { break-inside: avoid; }
     /* 线 CW：备份两语义组由平衡多列整替为双列网格

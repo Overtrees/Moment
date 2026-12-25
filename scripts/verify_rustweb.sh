@@ -2380,6 +2380,7 @@ WIDE_X = (float(WIDE_X.group(1)), WIDE_X.group(2))
 FACE_V, FACE_H = _px("TOK_MD_FACE_PAD_V"), _px("TOK_MD_FACE_PAD_H")
 CARD_GAP = _px("TOK_CARD_GAP")
 CARD_MIN, FORM_COL, SUB_GAP = _px("TOK_CARD_MIN"), _px("TOK_FORM_COL_MIN"), _px("TOK_SUBPAGE_GAP")
+SUBPAGE_COL = _px("TOK_SUBPAGE_COL_MIN")
 AVATAR = os.environ["BASETOK_HOME_AVATAR"]
 _av = _re39.fullmatch(r"([0-9.]+)([a-z%]+)", AVATAR)
 RAIL_RESERVE = _len(PAGE_X[0] + float(_av.group(1)) + FACE_H[0])
@@ -2530,7 +2531,7 @@ for frag in (f"right: calc({RAIL_CENTER} + var(--rail-safe-right) - var(--chrome
              ".recycle-head-capsule .recycle-head-icon { display: flex; }",
              f".recycle-actions {{ padding-left: calc({TOAST_EDGE} + var(--rail-safe-left)); padding-right: calc({RAIL_RESERVE} + var(--rail-safe-right)); }}",
              ".page-content.cq { container-type: inline-size; }",
-             f"@container (min-width: {_container(2, FORM_COL)}) {{",
+             f"@container (min-width: {_container(2, SUBPAGE_COL)}) {{",
              ".set-groups, .diag-groups { columns: 2; column-gap: var(--subpage-gap); }",
              ".set-groups > *, .diag-groups > * { break-inside: avoid; }",
              # 线 CW：备份双列网格拉伸整替多列流（右栏空洞根治）
@@ -6923,9 +6924,13 @@ fail=[]
 # FAB 同轴偏移认宽档横距+面纵距。
 def _num97(v): return float(re.match(r"[0-9.]+", v).group())
 _form97, _gap97 = _num97(os.environ["TOK_FORM_COL_MIN"]), _num97(os.environ["TOK_SUBPAGE_GAP"])
+_sub97 = _num97(os.environ["TOK_SUBPAGE_COL_MIN"])
 _cont97 = lambda cols: f"{_form97 * cols + _gap97 * (cols - 1):g}px"
+# 双列触发与 iOS 对齐：列宽下限 --subpage-col-min 派生
+_cont2_97 = f"{_sub97 * 2 + _gap97:g}px"
 _axis97 = f"{_num97(os.environ['TOKALL_PAGE_PADDING_X'].split('|')[-1]) + _num97(os.environ['TOK_MD_FACE_PAD_V']):g}px"
 for n in (f"--card-min: {os.environ['TOK_CARD_MIN']};",
+          f"--subpage-col-min: {os.environ['TOK_SUBPAGE_COL_MIN']};",
           f"--form-col-min: {os.environ['TOK_FORM_COL_MIN']};",
           f"--subpage-gap: {os.environ['TOK_SUBPAGE_GAP']};",
           f"@media (min-width: {os.environ['BP_TOKENS_MINW'].split()[0]}) and "
@@ -6935,7 +6940,7 @@ for n in (f"--card-min: {os.environ['TOK_CARD_MIN']};",
 for n in ("max-width: var(--grid-cap); margin-inline: auto;",
           ".page-content-wide { max-width: var(--grid-cap); }",
           f"body:has(.page-content) .editor-fab.left {{ left: max(calc(({os.environ['CSS_VW_FULL']} - var(--grid-cap)) / 2 + {_axis97}), env(safe-area-inset-left)); }}",
-          f"@container (min-width: {_cont97(2)})",
+          f"@container (min-width: {_cont2_97})",
           "columns: 2; column-gap: var(--subpage-gap);",
           f"@container (min-width: {_cont97(3)})",
           f"@container (min-width: {_cont97(4)})",
@@ -6950,7 +6955,7 @@ for n in ("max-width: var(--grid-cap); margin-inline: auto;",
 # 非派生容器阈值分叉——面板容器断点须全在派生集内）
 for n in ("--subpage-col:","var(--subpage-col","grid-template-columns: 1fr 1fr",".set-g-data { grid-column"):
     if n in tok or n in pan: fail.append(f"旧形态残留 {n}")
-_derived97 = {_cont97(c) for c in (2, 3, 4)} | {
+_derived97 = {_cont97(c) for c in (3, 4)} | {_cont2_97} | {
     f"{_num97(os.environ['TOK_CARD_MIN']) * 2 + _gap97:g}px"}
 for _bp97 in re.findall(r"@container \(min-width: ([0-9.]+[a-z%]+)\)", pan):
     if _bp97 not in _derived97:

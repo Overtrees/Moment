@@ -48,6 +48,10 @@ const PORT_CENTER = PORT_INSET + FAB_PX / 2;
 // 列宽可比；堆叠=同左缘且落左列底缘之下。
 const sideBySide = (a, b) => !!a && !!b && b.x >= a.right - 1 && Math.abs(b.y - a.y) <= 1 && b.w >= a.w * 0.5 && a.w > 0;
 const stacked = (a, b) => !!a && !!b && Math.abs(b.x - a.x) <= 1 && b.y >= a.bottom - 1;
+// 平衡多列流：分组按高平衡分列，右列未必是第二组
+// （四组夹具右列为技巧/关于）；双列事实 = 存在右列
+// 组贴左列右缘且列宽可比，单列时全组同左缘。
+const twoColGroups = (r) => [r.gData, r.gTips, r.gAbout].some((g) => sideBySide(r.gAppearance, g) || (g && g.x >= r.gAppearance.right - 1 && g.w >= r.gAppearance.w * 0.5));
 
 const editorBody = `
 <div style="background:var(--primary-bg);min-height:100vh">
@@ -165,12 +169,14 @@ if (LIVE) {
   ok('live-settings back-center', !!back1 && Math.abs(back1.fromRight - RAIL_CENTER) <= 1, JSON.stringify(back1));
   const groups = await page.evaluate(() => {
     const a = document.querySelector('.set-g-appearance');
-    const d = document.querySelector('.set-g-data');
-    if (!a || !d) return null;
-    const ra = a.getBoundingClientRect(); const rd = d.getBoundingClientRect();
-    return { ax: ra.x, dx: rd.x, aw: ra.width, dw: rd.width, ay: ra.y, dy: rd.y };
+    if (!a) return null;
+    const ra = a.getBoundingClientRect();
+    // 平衡多列右列未必是第二组：任一分组贴左列右缘即双列
+    const right = [...document.querySelectorAll('.set-group')].map((g) => g.getBoundingClientRect())
+      .find((r) => r.x >= ra.right - 1 && r.width >= ra.width * 0.5);
+    return { ax: ra.x, aw: ra.width, rx: right ? right.x : null, rw: right ? right.width : null };
   });
-  ok('live-settings twocol', !!groups && groups.dx >= groups.ax + groups.aw - 1 && Math.abs(groups.dy - groups.ay) <= 1 && groups.dw >= groups.aw * 0.5, JSON.stringify(groups));
+  ok('live-settings twocol', !!groups && groups.rx !== null, JSON.stringify(groups));
   await page.evaluate(() => {
     const rows = [...document.querySelectorAll('.set-row, .list-item')];
     const t = rows.find((b) => b.textContent.includes('回收'));
@@ -230,8 +236,8 @@ for (const safe of [0, 67]) {
     ok(`land-settings-${tag} title-center`, Math.abs(rects.title.cx - titleCenter) <= 1.5, `titleCx=${rects.title.cx.toFixed(2)} expect=${titleCenter}`);
     const pcPad = await page.evaluate(() => { const cs = getComputedStyle(document.getElementById('pageContent')); return { l: parseFloat(cs.paddingLeft), r: parseFloat(cs.paddingRight) }; });
     ok(`land-settings-${tag} content-safearea`, Math.abs(pcPad.l - (24 + safe)) <= 1 && Math.abs(pcPad.r - (RAIL_RESERVE + safe)) <= 1, JSON.stringify(pcPad));
-    ok(`land-settings-${tag} twocol`, sideBySide(rects.gAppearance, rects.gData), `appX=${rects.gAppearance.x} dataX=${rects.gData.x} appW=${rects.gAppearance.w} dataW=${rects.gData.w}`);
-    ok(`land-settings-${tag} twocol-leftstack`, Math.abs(rects.gTips.x - rects.gAppearance.x) <= 1 && Math.abs(rects.gAbout.x - rects.gAppearance.x) <= 1 && rects.gTips.y > rects.gAppearance.y && rects.gAbout.y > rects.gTips.y, `tipsX=${rects.gTips.x} aboutX=${rects.gAbout.x}`);
+    ok(`land-settings-${tag} twocol`, twoColGroups(rects), `appX=${rects.gAppearance.x} dataX=${rects.gData.x} tipsX=${rects.gTips.x} appW=${rects.gAppearance.w}`);
+    ok(`land-settings-${tag} twocol-rightcol`, rects.gTips.x >= rects.gAppearance.right - 1 && Math.abs(rects.gAbout.x - rects.gTips.x) <= 1, `tipsX=${rects.gTips.x} aboutX=${rects.gAbout.x}`);
     await ctx.close();
   }
   { // 卡片页双列网格横屏
@@ -311,7 +317,7 @@ for (const safe of [0, 67]) {
   for (const [tag, vp] of [['duo-up', { width: 669, height: 951 }], ['narrow500', { width: 500, height: 800 }]]) {
     const { page, ctx, rects } = await render(browser, settingsBody, vp, 0);
     await page.screenshot({ path: `${SHOT}/web-${tag}-settings.png` });
-    ok(`${tag}-settings twocol`, sideBySide(rects.gAppearance, rects.gData), `appX=${rects.gAppearance.x} dataX=${rects.gData.x} appW=${rects.gAppearance.w} dataW=${rects.gData.w}`);
+    ok(`${tag}-settings twocol`, twoColGroups(rects), `appX=${rects.gAppearance.x} tipsX=${rects.gTips.x} appW=${rects.gAppearance.w}`);
     const mail = await page.evaluate(() => {
       const em = document.getElementById('contactEmail');
       const lab = document.getElementById('contactLabel');
@@ -371,6 +377,16 @@ for (const safe of [0, 67]) {
     ok('port-diag singlecol', stacked(rects.dMain, rects.dSide), `mainX=${rects.dMain.x} sideX=${rects.dSide.x} sideY=${rects.dSide.y}`);
     await ctx.close();
   }
+}
+{ // 手机横屏 844 刘海双侧模拟：安全区内距后内容宽
+  // 仍双列（双列触发与 iOS 对齐，列宽下限派生；
+  // 旧 708 阈值此档单列为负对照血统）
+  const { page, ctx, rects } = await render(browser, settingsBody, { width: 844, height: 390 }, 67);
+  await page.screenshot({ path: `${SHOT}/web-land844-settings-notch.png` });
+  const pcPad = await page.evaluate(() => { const cs = getComputedStyle(document.getElementById('pageContent')); return { l: parseFloat(cs.paddingLeft), r: parseFloat(cs.paddingRight) }; });
+  ok('land844-settings-notch content-safearea', Math.abs(pcPad.l - (24 + 67)) <= 1 && Math.abs(pcPad.r - (RAIL_RESERVE + 67)) <= 1, JSON.stringify(pcPad));
+  ok('land844-settings-notch twocol', twoColGroups(rects), `appX=${rects.gAppearance.x} tipsX=${rects.gTips.x} appW=${rects.gAppearance.w}`);
+  await ctx.close();
 }
 await browser.close();
 chk.finish('SUBPAGE-RAIL');
