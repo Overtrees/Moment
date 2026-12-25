@@ -11,14 +11,14 @@ checks = {
   "recursive_neutralize": "verdict=sys-tap-neutralize" in tg
       and "v.subviews" in tg
       and "require(toFail:" in tg
-      and "isEnabled = false" in tg,
+      and "tap.isEnabled = false" not in tg,
   "only_single_tap": "numberOfTapsRequired == 1" in tg
       and "!(tap is EditorTapRecognizer)" in tg,
   "writer_guard": "verdict=sel-rewrite-reject" in tv
       and "override var selectedTextRange" in tv
       and "r.isEmpty" in tv,
   "guard_armed_on_tap": "tapGuardCaret = caretOff" in tv,
-  "neutralize_hooks": tv.count("neutralizeSystemSingleTap()") >= 3,
+  "neutralize_hooks": tv.count("neutralizeSystemSingleTap(") >= 4,
   "commit_skip_diag": "commit-skip" in open("MomentEditorRunSig.swift").read(),
 }
 print(",".join(k for k, v in checks.items() if not v))

@@ -105,14 +105,23 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
                     return
                 }
             }
+            // 选区写者决策行（L1/R53 写者点）：只记空↔非空跃迁，长按选词建立/被折叠各一行分责任面，拖选不刷屏。
+            let prevLen = super.selectedTextRange.map { offset(from: $0.start, to: $0.end) } ?? -1
+            let newLen = newValue.map { offset(from: $0.start, to: $0.end) } ?? -1
+            if (prevLen == 0) != (newLen == 0), markedTextRange == nil {
+                let loc = newValue.map { offset(from: beginningOfDocument, to: $0.start) } ?? -1
+                DiagLog.shared.log(.info, "EDIT gesture=sel verdict=sel-write loc=\(loc) len=\(newLen) prevLen=\(prevLen) bypass=\(tapGuardBypass ? 1 : 0) src=editor-text")
+            }
             super.selectedTextRange = newValue
         }
     }
-    /// 系统单点中和（254 veto 零行：识别器不在
-    /// 本视图裁决面，后写覆写回行末）：递归枚举
-    /// 子视图，系统单点 require(toFail:)+禁用，
-    /// 双击/长按认系统不变。
-    func neutralizeSystemSingleTap() {
+    /// 系统单点中和：递归枚举子视图，系统单点只 require(toFail: 自研单点)、不禁用——禁用打断 UITextInteraction 复合状态机（255 长按震动后选区折叠）；快点按系统单点失败保单写者，长按自研自行失败后系统全放行。形状门：直属子视图/识别器数不变跳过递归枚举（layout 逐拍浪费），后到面改直属数、入窗/首响应直呼兜底。
+    private var neutralizeShape = -1
+    func neutralizeSystemSingleTap(force: Bool = false) {
+        let shape = subviews.count * 100
+            + (gestureRecognizers?.count ?? 0)
+        if !force, shape == neutralizeShape { return }
+        neutralizeShape = shape
         var stack: [UIView] = [self]
         while let v = stack.popLast() {
             stack.append(contentsOf: v.subviews)
@@ -127,11 +136,7 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
                 if let own = tapRecognizer {
                     tap.require(toFail: own)
                 }
-                tap.isEnabled = false
-                DiagLog.shared.log(.info,
-                    "EDIT gesture=tap verdict=sys-tap-neutralize"
-                    + " cls=\(type(of: tap))"
-                    + " view=\(type(of: v)) src=editor-text")
+                DiagLog.shared.log(.info, "EDIT gesture=tap verdict=sys-tap-neutralize cls=\(type(of: tap)) view=\(type(of: v)) src=editor-text")
             }
         }
     }
@@ -233,6 +238,8 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
             "EDIT gesture=tap verdict=tap-place"
             + " caretBefore=\(caretBefore)"
             + " caret=\(caretOff)"
+            + " selAfter=\(selectedRange.location)"
+            + " storage=\(textStorage.length)"
             + " fr=\(wasFirstResponder ? 1 : 0)"
             + " ok=\(ok ? 1 : 0)"
             + " x=\(Int(point.x)) y=\(Int(point.y))"
@@ -347,14 +354,14 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
 
     override func becomeFirstResponder() -> Bool {
         let ok = super.becomeFirstResponder()
-        neutralizeSystemSingleTap()
+        neutralizeSystemSingleTap(force: true)
         return ok
     }
 
     override func didMoveToWindow() {
         super.didMoveToWindow()
         if window != nil {
-            neutralizeSystemSingleTap()
+            neutralizeSystemSingleTap(force: true)
             onDidMoveToWindow?()
         }
     }

@@ -803,6 +803,31 @@ final class EditorTapRecognizer:
         }
         super.touchesBegan(touches, with: event)
     }
+    /// 长按让行（255 真机震动跳定因）：自研单点
+    /// 在长按松手时若仍识别成功，会与系统文本
+    /// 交互的选词/菜单状态机同拍竞合——系统已
+    /// 震动选词、自研识别成功又令其收拢折叠，
+    /// 选区闪现后 selLen=0。长按满武装时长即
+    /// 自行失败：系统单点 require(toFail:) 随
+    /// 之放行、长按选词与菜单全认系统（备忘录
+    /// 口径）；快点按识别成功、系统单点失败，
+    /// 落点单写者不变。
+    override func touchesEnded(
+        _ touches: Set<UITouch>, with event: UIEvent) {
+        if let t = touches.first,
+           t.timestamp - downAt
+               >= DragLift.pressDuration {
+            let p = t.location(in: view)
+            DiagLog.shared.log(.info,
+                "EDIT gesture=longpress verdict=longpress-yield"
+                + " x=\(Int(p.x)) y=\(Int(p.y))"
+                + " msHold=\(Int((t.timestamp - downAt) * 1000))"
+                + " src=editor-text")
+            state = .failed
+            return
+        }
+        super.touchesEnded(touches, with: event)
+    }
 }
 
 extension EditorTextView {
