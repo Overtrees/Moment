@@ -54,13 +54,16 @@ const editorBody = `
 <button class="editor-fab left" id="back">‹</button>
 <button class="editor-fab right" id="more">•••</button>
 <div class="editor-title-dock" id="dock"><div class="page-title compact" style="position:static;transform:none">标题</div></div>
+<div class="editor-pad" id="editorPad"><div id="editorText">正文</div></div>
+<div class="slash-panel" id="slashPanel" style="left:0;top:0;width:9999px">斜杠</div>
+<div class="mn-atom-editor-wrap" id="atomWrap" style="left:0;top:0;width:9999px">原子</div>
 <div class="editor-menu-panel" id="panel"><div class="export-head"><div class="export-title">菜单</div></div></div>
 </div>`;
 const settingsBody = `
 <div style="background:var(--primary-bg);min-height:100vh">
 <button class="editor-fab left" id="back">‹</button>
 <div class="page-title compact" id="title">设置</div>
-<div class="page-content cq"><div class="set-groups">
+<div class="page-content cq" id="pageContent"><div class="set-groups">
 <div class="set-group set-g-appearance" id="gAppearance"><div class="section-header section-head-tight">外观</div><div class="backup-card"><div class="set-row"><span>外观</span></div></div><div class="page-gap"></div></div>
 <div class="set-group set-g-data" id="gData"><div class="section-header section-head-tight">数据</div><div class="backup-card"><div class="set-row"><span>备份</span></div></div><div class="page-gap"></div></div>
 <div class="set-group set-g-tips" id="gTips"><div class="section-header section-head-tight">技巧</div><div class="backup-card"><div class="set-row"><span>手势</span></div></div><div class="page-gap"></div></div>
@@ -117,7 +120,7 @@ async function render(browser, body, vp, safe) {
   await page.waitForTimeout(150);
   const rects = await page.evaluate(() => {
     const out = {};
-    for (const id of ['back', 'more', 'edit', 'confirm', 'capsule', 'dock', 'panel', 'title', 'purge', 'restore', 'gAppearance', 'gData', 'gTips', 'gAbout', 'contactRow', 'contactLabel', 'contactEmail', 'r1', 'r2', 'r3', 'gr1', 'gr2', 'l1', 'l2', 'bMain', 'bHist', 'dMain', 'dSide', 'dBody', 'dHistHead', 'sumCard', 'emptyCard']) {
+    for (const id of ['back', 'more', 'edit', 'confirm', 'capsule', 'dock', 'panel', 'title', 'purge', 'restore', 'gAppearance', 'gData', 'gTips', 'gAbout', 'contactRow', 'contactLabel', 'contactEmail', 'r1', 'r2', 'r3', 'gr1', 'gr2', 'l1', 'l2', 'editorPad', 'editorText', 'pageContent', 'slashPanel', 'atomWrap', 'bMain', 'bHist', 'dMain', 'dSide', 'dBody', 'dHistHead', 'sumCard', 'emptyCard']) {
       const el = document.getElementById(id);
       if (!el) continue;
       const r = el.getBoundingClientRect();
@@ -211,6 +214,10 @@ for (const safe of [0, 67]) {
     const dockCenter = (rects.dock.x + rects.dock.right) / 2;
     const contentCenter = safe + (rects.vw - safe - RAIL_RESERVE - safe) / 2;
     ok(`land-editor-${tag} dock-center`, Math.abs(dockCenter - contentCenter) <= 1, `dock=${dockCenter.toFixed(2)} expect=${contentCenter}`);
+    const pad = await page.evaluate(() => { const cs = getComputedStyle(document.getElementById('editorPad')); return { l: parseFloat(cs.paddingLeft), r: parseFloat(cs.paddingRight) }; });
+    ok(`land-editor-${tag} pad-safearea`, Math.abs(pad.l - (24 + safe)) <= 1 && Math.abs(pad.r - (RAIL_RESERVE + safe)) <= 1, JSON.stringify(pad));
+    ok(`land-editor-${tag} slash-clamp`, rects.slashPanel.w <= rects.vw - 24 - 2 * safe + 1, `w=${rects.slashPanel.w} vw=${rects.vw} safe=${safe}`);
+    ok(`land-editor-${tag} atom-clamp`, rects.atomWrap.w <= rects.vw - 16 - 2 * safe + 1, `w=${rects.atomWrap.w} vw=${rects.vw} safe=${safe}`);
     ok(`land-editor-${tag} panel-anchor`, Math.abs((rects.vw - rects.panel.right) - (PANEL_RIGHT + safe)) <= 1 && Math.abs(rects.panel.y - PANEL_TOP) <= 1, `panelRightFrom=${(rects.vw - rects.panel.right).toFixed(2)} panelTop=${rects.panel.y}`);
     await ctx.close();
   }
@@ -221,6 +228,8 @@ for (const safe of [0, 67]) {
     ok(`land-settings-${tag} back-top`, Math.abs(rects.back.y - RAIL_TOP) <= 1, `top=${rects.back.y}`);
     const titleCenter = safe + (rects.vw - 2 * safe) / 2;
     ok(`land-settings-${tag} title-center`, Math.abs(rects.title.cx - titleCenter) <= 1.5, `titleCx=${rects.title.cx.toFixed(2)} expect=${titleCenter}`);
+    const pcPad = await page.evaluate(() => { const cs = getComputedStyle(document.getElementById('pageContent')); return { l: parseFloat(cs.paddingLeft), r: parseFloat(cs.paddingRight) }; });
+    ok(`land-settings-${tag} content-safearea`, Math.abs(pcPad.l - (24 + safe)) <= 1 && Math.abs(pcPad.r - (RAIL_RESERVE + safe)) <= 1, JSON.stringify(pcPad));
     ok(`land-settings-${tag} twocol`, sideBySide(rects.gAppearance, rects.gData), `appX=${rects.gAppearance.x} dataX=${rects.gData.x} appW=${rects.gAppearance.w} dataW=${rects.gData.w}`);
     ok(`land-settings-${tag} twocol-leftstack`, Math.abs(rects.gTips.x - rects.gAppearance.x) <= 1 && Math.abs(rects.gAbout.x - rects.gAppearance.x) <= 1 && rects.gTips.y > rects.gAppearance.y && rects.gAbout.y > rects.gTips.y, `tipsX=${rects.gTips.x} aboutX=${rects.gAbout.x}`);
     await ctx.close();

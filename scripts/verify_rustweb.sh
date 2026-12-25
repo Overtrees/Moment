@@ -2555,7 +2555,7 @@ for frag in (f".editor-title-dock {{ left: var(--rail-safe-left); right: calc({R
              # 栏预留+rail-right），浮层宽钳扣两侧 inset；
              # 任一回落恒值钻刘海即红（负对照）。
              f".editor-pad {{ padding-left: calc({_len(WIDE_X[0])} + var(--rail-safe-left)); padding-right: calc({RAIL_RESERVE} + var(--rail-safe-right)); }}",
-             f".slash-panel {{ max-width: calc({VW39} - {_len(WIDE_X[0])} - var(--rail-safe-left) - var(--rail-safe-right)); }}",
+             f".slash-panel {{ position: fixed; z-index: var(--z-top); max-width: calc({VW39} - {_len(WIDE_X[0])} - var(--rail-safe-left) - var(--rail-safe-right));",
              f".mn-atom-editor-wrap {{ max-width: calc({VW39} - {TOAST_EDGE} - var(--rail-safe-left) - var(--rail-safe-right)); }}",
              "pre::-webkit-scrollbar"):
     if frag not in _ed:
