@@ -129,4 +129,172 @@ extension SimScene {
     }
 }
 
+
+extension ListView {
+    // 双栏滚动恢复景（264，用户裁定以模拟器
+    // 为准）：宽屏长笔记滚动→真 pop 离开→
+    // 重进，flow 整页面与 independent 双栏面
+    // 逐腿断言 offset 恢复（旧 guard wide 整
+    // 段跳过时恒重置顶部、双腿红，负对照）。
+    // 程序化置 offset 只驱动位置，capture/
+    // restore 走产品 onDisappear/onAppear 真链。
+    func openScrollRestoreWideScene() {
+        let id = "sim-scroll-restore-wide"
+        var dict = UserDefaults.standard
+            .dictionary(forKey: "scrollRestoreAnchors")
+            as? [String: String] ?? [:]
+        dict.removeValue(forKey: id)
+        UserDefaults.standard.set(
+            dict, forKey: "scrollRestoreAnchors")
+        let now = Clock.isoNow()
+        let blocks = (0..<80).map { i in
+            BlockState(node: [
+                "id": "\(id)-b\(i)",
+                "type": "paragraph",
+                "children": [["text":
+                    "双栏滚动恢复自验第\(i)段："
+                    + "长笔记在宽屏双栏下滚动后"
+                    + "离开重进，位置应恢复到离开"
+                    + "时的块与比例，而不是重置到"
+                    + "顶部。本段文字只为撑高。"]],
+            ])
+        }
+        func makeItem(mode: String) -> MemoItem {
+            var item = MemoItem(
+                id: id, title: "双栏滚动恢复",
+                pinned: false, createdAt: now,
+                updatedAt: now, blocks: blocks)
+            item.raw["layout"] = ["mode": mode]
+            return item
+        }
+        var lines: [String] = []
+        func chk(_ name: String, _ ok: Bool,
+                 _ extra: String = "") {
+            lines.append(
+                "\(ok ? "PASS" : "FAIL") \(name)"
+                + (extra.isEmpty ? "" : " \(extra)"))
+        }
+        func ui() -> EditorView.EditorUI? {
+            EditorView.EditorUI.simCurrent
+        }
+        func push(_ mode: String) {
+            let ed = EditorModel(
+                item: makeItem(mode: mode),
+                library: library)
+            ed.wantsInitialFocus = false
+            nav.editorHost.pushEditor(
+                ed, kind: "open") { item in
+                openLinkedMemo(item)
+            }
+        }
+        func pop() {
+            EditorHostingController.active?
+                .navigationController?
+                .popViewController(animated: false)
+        }
+        // 腿1 flow：整页滚 1500 离开重进恢复。
+        push("flow")
+        svWait(20, {
+            ui()?.wide == true
+                && ui()?.scrollViewByKey["flow"]?.sv
+                    != nil
+        }) { [self] ok in
+            chk("wide-flow-surface", ok,
+                "wide=\(ui()?.wide == true ? 1 : 0)")
+            guard let sv = ui()?
+                .scrollViewByKey["flow"]?.sv
+            else { finish(); return }
+            sv.contentOffset.y = 1500
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 0.6) { [self] in
+                pop()
+                svWait(15, {
+                    EditorHostingController.active
+                        == nil
+                }) { [self] _ in
+                    push("flow")
+                    svWait(20, {
+                        (ui()?.scrollViewByKey["flow"]?
+                            .sv?.contentOffset.y ?? 0)
+                            > 800
+                    }) { [self] ok2 in
+                        let off = ui()?
+                            .scrollViewByKey["flow"]?
+                            .sv?.contentOffset.y ?? -1
+                        chk("wide-flow-restore", ok2,
+                            "offset=\(Int(off))")
+                        pop()
+                        svWait(15, {
+                            EditorHostingController
+                                .active == nil
+                        }) { [self] _ in leg2() }
+                    }
+                }
+            }
+        }
+        // 腿2 independent：左右栏各滚 900 离开
+        // 重进双栏各自恢复。
+        func leg2() {
+            push("independent")
+            svWait(20, {
+                ui()?.wide == true
+                    && ui()?.scrollViewByKey["col0"]?
+                        .sv != nil
+                    && ui()?.scrollViewByKey["col1"]?
+                        .sv != nil
+            }) { [self] ok in
+                chk("wide-ind-surface", ok)
+                guard let s0 = ui()?
+                        .scrollViewByKey["col0"]?.sv,
+                      let s1 = ui()?
+                        .scrollViewByKey["col1"]?.sv
+                else { finish(); return }
+                s0.contentOffset.y = 900
+                s1.contentOffset.y = 900
+                DispatchQueue.main.asyncAfter(
+                    deadline: .now() + 0.6) { [self] in
+                    pop()
+                    svWait(15, {
+                        EditorHostingController.active
+                            == nil
+                    }) { [self] _ in
+                        push("independent")
+                        svWait(20, {
+                            (ui()?.scrollViewByKey[
+                                "col0"]?.sv?
+                                .contentOffset.y ?? 0)
+                                > 450
+                            && (ui()?.scrollViewByKey[
+                                "col1"]?.sv?
+                                .contentOffset.y ?? 0)
+                                > 450
+                        }) { [self] ok2 in
+                            let o0 = ui()?
+                                .scrollViewByKey["col0"]?
+                                .sv?.contentOffset.y
+                                ?? -1
+                            let o1 = ui()?
+                                .scrollViewByKey["col1"]?
+                                .sv?.contentOffset.y
+                                ?? -1
+                            chk("wide-ind-restore",
+                                ok2,
+                                "col0=\(Int(o0)) "
+                                + "col1=\(Int(o1))")
+                            finish()
+                        }
+                    }
+                }
+            }
+        }
+        func finish() {
+            lines.append(svDone(
+                "scroll-restore-wide", lines,
+                passHead: "PASS wide",
+                failHead: "FAIL wide"))
+            svWrite("scroll-restore-wide", lines)
+        }
+    }
+}
+
 #endif

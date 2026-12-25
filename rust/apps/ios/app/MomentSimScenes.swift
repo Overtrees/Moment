@@ -99,6 +99,7 @@ extension ListView {
                 case "export-progress-done": openExportProgressScene(done: true)
                 case "selfverify-editor-landscape": openSelfVerifyEditorLandscapeScene()
                 case "selfverify-editor-duoportrait": openSelfVerifyEditorDuoPortraitScene()
+                case "scroll-restore-wide": openScrollRestoreWideScene()
                 case "audit-md-a", "audit-md-b",
                      "audit-md-mix", "audit-md-lift",
                      "audit-md-matrix", "audit-md-slashseq", "atom-tap-real", "caret-feel", "first-line-quote", "existing-block", "existing-mix", "sel-pingpong", "enter-caret", "mix-head-bold", "mark-tap-real", "wrap-tap-real", "md-mark-preview", "slash-head", "atom-input-overflow", "caret-anchor", "formula-caret", "kb-avoid", "kb-avoid-tail", "kb-card-blank", "kb-avoid-emptytail", "watchdog-fg", "kb-slash-insert", "edit-bar", "caret-jump-head", "atom-panel", "callout-parity", "bg-popup-kb", "bg-color-hold", "bg-pop-flush", "linex-a", "linex-c1", "linex-b":
