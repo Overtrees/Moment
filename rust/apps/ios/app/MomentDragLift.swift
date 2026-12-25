@@ -165,6 +165,7 @@ enum DragLift {
             pickupGen = g
         }
         static func pickup() {
+            DiagLog.shared.log(.info, "DRAG haptic=pickup src=editor-drag")
             if let g = pickupGen {
                 g.impactOccurred()
                 pickupGen = nil
@@ -174,18 +175,22 @@ enum DragLift {
             }
         }
         static func drop() {
+            DiagLog.shared.log(.info, "DRAG haptic=drop src=editor-drag")
             UIImpactFeedbackGenerator(style: .light)
                 .impactOccurred()
         }
         static func cancel() {
+            DiagLog.shared.log(.info, "DRAG haptic=cancel src=editor-drag")
             UIImpactFeedbackGenerator(style: .light)
                 .impactOccurred()
         }
         static func targetTick() {
+            DiagLog.shared.log(.info, "DRAG haptic=targetTick src=editor-drag")
             UISelectionFeedbackGenerator()
                 .selectionChanged()
         }
         static func delete() {
+            DiagLog.shared.log(.info, "DRAG haptic=delete src=editor-drag")
             UINotificationFeedbackGenerator()
                 .notificationOccurred(.warning)
         }

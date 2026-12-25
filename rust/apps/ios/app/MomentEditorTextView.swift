@@ -223,6 +223,11 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
             + " accessory=\(c.accessory)"
             + " sysTaps=\(c.sysTaps) frCls=\(c.fr)"
             + " x=\(Int(point.x)) y=\(Int(point.y))"
+            + " coY=\(Int(contentOffset.y))"
+            + " boY=\(Int(bounds.origin.y))"
+            + " vpH=\(Int(textLayoutManager?.textViewportLayoutController.viewportBounds.height ?? -1))"
+            + " tvH=\(Int(bounds.height))"
+            + " charAt=\(characterRange(at: point).map { offset(from: beginningOfDocument, to: $0.start) } ?? -1)"
             + " msDown=\(lastTouchDownAt > 0 ? Int((t0 - lastTouchDownAt) * 1000) : -1)"
             + " msHandler=\(Int((ProcessInfo.processInfo.systemUptime - t0) * 1000))"
             + " src=editor-text")
@@ -723,6 +728,14 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
                                with event: UIEvent?) {
         // 点按散目标列会话（Web pointerdown 口径）。
         navEditor?.resetArrowGoal()
+        // 按下拍落定布局（262）：系统单击命中
+        // 前 ensureLayout 全文 + layoutViewport 落定，命中布局与显示布局同源；成本
+        // 认已落定布局的增量核对（handleLayout
+        // 同式全文 ensure）。
+        if let lm = textLayoutManager {
+            lm.ensureLayout(for: lm.documentRange)
+            lm.textViewportLayoutController.layoutViewport()
+        }
         if touches.count == 1, let t = touches.first {
             lastTouchTapCount = t.tapCount
             lastTouchDownAt = t.timestamp
