@@ -79,6 +79,14 @@ final class MdCarrierTextView: UITextView {
                 return false
             }
         }
+        // 只读承载非全篇态不供删除/剪切（253
+        // 菜单删除闪退同族可用性单点）：选区
+        // 删除只认全篇虚拟选区，局部选区只供
+        // 复制/全选系统面。
+        if action == #selector(delete(_:))
+            || action == #selector(cut(_:)) {
+            return false
+        }
         return super.canPerformAction(
             action, withSender: sender)
     }
@@ -126,10 +134,17 @@ final class MdCarrierTextView: UITextView {
     }
 
     override func delete(_ sender: Any?) {
+        DiagLog.shared.log(.info,
+            "EDIT menu action=delete loc="
+            + "\(selectedRange.location) len="
+            + "\(selectedRange.length) carrier=1"
+            + " docAll=\(docOn ? 1 : 0)"
+            + " src=editor-menu")
         if selectionEditor?.deleteDocSelectAll() != nil {
             return
         }
-        super.delete(sender)
+        // 非全篇态只读承载删除恒空转记行，不
+        // 落 super.delete（253 闪退面同替）。
     }
 }
 

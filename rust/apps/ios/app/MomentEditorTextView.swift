@@ -361,17 +361,19 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
                  #selector(paste(_:)),
                  #selector(selectAll(_:)),
                  #selector(delete(_:)):
-                DiagLog.shared.log(.info,
-                    "EDIT menu suppress pickup "
-                    + "action=\(action) "
-                    + "src=editor-text")
+                DiagLog.shared.log(.info, "EDIT menu suppress pickup action=\(action) src=editor-text")
                 return false
             default:
                 break
             }
         }
-        return super.canPerformAction(
-            action, withSender: sender)
+        // 菜单可用性单点（253 折叠删除闪退）：复制/剪切/删除只认非零选区（全篇虚拟除外）。
+        switch action {
+        case #selector(copy(_:)), #selector(cut(_:)), #selector(delete(_:)):
+            return selectedRange.length > 0 || navEditor?.docSelectAll == true
+        default: break
+        }
+        return super.canPerformAction(action, withSender: sender)
     }
 
     /// 长按裁决面（文本层原生化重构后）：本视
@@ -630,12 +632,10 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
     /// 菜单删除项同漏斗（系统 delete 动作绕
     /// shouldChange 与剪切同病）。
     override func delete(_ sender: Any?) {
-        if navEditor?.deleteDocSelectAll() != nil {
-            return
-        }
-        if !deleteSelectionViaFunnel(src: "delete") {
-            super.delete(sender)
-        }
+        // 入口决策行带选区真值（253 删除拍零行）；折叠恒走 deleteBackward 键盘同链，不落 super.delete。
+        DiagLog.shared.log(.info, "EDIT menu action=delete loc=\(selectedRange.location) len=\(selectedRange.length) storage=\(textStorage.length) docAll=\(navEditor?.docSelectAll == true ? 1 : 0) drag=\(navEditor?.draggingId ?? "nil") src=editor-menu")
+        if navEditor?.deleteDocSelectAll() != nil { return }
+        if !deleteSelectionViaFunnel(src: "delete") { deleteBackward() }
     }
 
     override func paste(_ sender: Any?) {

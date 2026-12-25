@@ -964,7 +964,7 @@ final class SelectAllDocRunner {
                                             of: "\n",
                                             with:
                                                 "⏎"))
-                                self.stepCardScope()
+                                self.stepMenuDeleteCollapsed()
                             }
                         }
                     }
