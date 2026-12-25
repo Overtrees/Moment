@@ -647,9 +647,10 @@
     const vw = window.innerWidth;
     const band = vvBand();
     const vh = band.bottom;
-    const width = Math.min(420, Math.max(220, rect.width), vw - 16);
+    const safe = safeInsets();
+    const width = Math.min(420, Math.max(220, rect.width), vw - 16 - safe.left - safe.right);
     wrap.style.width = width + 'px';
-    wrap.style.left = Math.min(Math.max(8, rect.left), Math.max(8, vw - width - 8)) + 'px';
+    wrap.style.left = Math.min(Math.max(8 + safe.left, rect.left), Math.max(8 + safe.left, vw - width - 8 - safe.right)) + 'px';
     wrap.style.top = (rect.bottom + 6) + 'px';
     wrap.dataset.atomId = node.id || '';
     document.body.appendChild(wrap);
@@ -909,10 +910,11 @@
     const vw = window.innerWidth;
     const band = vvBand();
     const vh = band.bottom;
-    const width = Math.min(420, Math.max(220, rect.width), vw - 16);
+    const safe = safeInsets();
+    const width = Math.min(420, Math.max(220, rect.width), vw - 16 - safe.left - safe.right);
     wrap.style.width = width + 'px';
-    wrap.style.left = Math.min(Math.max(8, rect.left),
-      Math.max(8, vw - width - 8)) + 'px';
+    wrap.style.left = Math.min(Math.max(8 + safe.left, rect.left),
+      Math.max(8 + safe.left, vw - width - 8 - safe.right)) + 'px';
     wrap.style.top = (rect.bottom + 6) + 'px';
     document.body.appendChild(wrap);
     facePanelEl = wrap;

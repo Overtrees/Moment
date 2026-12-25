@@ -2550,9 +2550,37 @@ for frag in (f"right: calc({RAIL_CENTER} + var(--rail-safe-right) - var(--chrome
         bad("横屏子页入栏几何缺失: %s" % frag)
 for frag in (f".editor-title-dock {{ left: var(--rail-safe-left); right: calc({RAIL_RESERVE} + var(--rail-safe-right)); }}",
              f".editor-menu-panel, .editor-export-panel {{ right: calc({_len(PAGE_X[0])} + var(--rail-safe-right)); top: calc({_len(PAGE_X[0])} + var(--chrome-fab) * 2 + {_len(PAGE_X[0])}); }}",
+             # 横屏安全区补齐（2026-12-25）：正文/子页内容
+             # 横向认首页同口径（宽档横距+rail-left /
+             # 栏预留+rail-right），浮层宽钳扣两侧 inset；
+             # 任一回落恒值钻刘海即红（负对照）。
+             f".editor-pad {{ padding-left: calc({_len(WIDE_X[0])} + var(--rail-safe-left)); padding-right: calc({RAIL_RESERVE} + var(--rail-safe-right)); }}",
+             f".slash-panel {{ max-width: calc({VW39} - {_len(WIDE_X[0])} - var(--rail-safe-left) - var(--rail-safe-right)); }}",
+             f".mn-atom-editor-wrap {{ max-width: calc({VW39} - {TOAST_EDGE} - var(--rail-safe-left) - var(--rail-safe-right)); }}",
              "pre::-webkit-scrollbar"):
     if frag not in _ed:
         bad("横屏编辑入栏几何缺失: %s" % frag)
+if f".page-content {{ padding-left: calc({_len(WIDE_X[0])} + var(--rail-safe-left)); padding-right: calc({RAIL_RESERVE} + var(--rail-safe-right)); }}" not in _pan:
+    bad("横屏子页内容安全区几何缺失（.page-content 须认首页同口径）")
+# 浮层定位钳制认安全区真值单源：core.js 探针实测
+# 写 --mn-safe-*，斜杠 Rust 读变量、原子 JS 直读
+# safeInsets；任一回落裸边距钳制即红。
+_core = read("src/editor/js/core.js")
+_apply = read("src/editor/js/apply.js")
+_render = read("src/editor/render.rs")
+for frag in ("function safeInsets()",
+             "env(safe-area-inset-left,0px)",
+             "setProperty('--mn-safe-left'",
+             "setProperty('--mn-safe-right'"):
+    if frag not in _core:
+        bad("安全区真值单源缺失: %s" % frag)
+if _apply.count("const safe = safeInsets();") != 2 \
+        or "vw - width - 8 - safe.right" not in _apply:
+    bad("原子浮层钳制未认安全区真值（两处须同式）")
+for frag in ('safe_var("--mn-safe-left")', 'safe_var("--mn-safe-right")',
+             "vw - 24.0 - safe_left - safe_right"):
+    if frag not in _render:
+        bad("斜杠面板钳制未认安全区真值: %s" % frag)
 # 线 AI 子页双列分组接线：备份/诊断页分组容器在场
 # （CSS 几何上方 frag 锁、rsx 分组此处锁；任一退回
 # 单列平铺即红）。

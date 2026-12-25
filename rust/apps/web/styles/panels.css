@@ -483,6 +483,11 @@
     .recycle-head-capsule .recycle-head-icon { display: flex; }
     .recycle-actions { padding-left: calc(16px + var(--rail-safe-left)); padding-right: calc(90px + var(--rail-safe-right)); }
     .diag-export-btn { right: calc(48px + var(--rail-safe-right) - var(--chrome-fab) / 2); top: calc(20px + var(--chrome-fab) + 14px); }
+    /* 子页内容横向认首页同口径（2026-12-25 横屏
+       安全区补齐）：共用 .page-content 一处收敛，
+       左 24+刘海侧 inset、右 90 竖栏预留+inset，
+       全子页受益；非横屏恒 --page-padding-x。 */
+    .page-content { padding-left: calc(24px + var(--rail-safe-left)); padding-right: calc(90px + var(--rail-safe-right)); }
 }
 /* 子页内容多列（线 CV 整替，2026-12-21 用户实
    报宽屏不协调）：列结构认卡宽下限单源派生，
