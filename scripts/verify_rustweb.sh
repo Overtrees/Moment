@@ -2570,7 +2570,7 @@ _core = read("src/editor/js/core.js")
 _apply = read("src/editor/js/apply.js")
 _render = read("src/editor/render.rs")
 for frag in ("function safeInsets()",
-             "env(safe-area-inset-left,0px)",
+             f"env(safe-area-inset-left,{ZERO39})",
              "setProperty('--mn-safe-left'",
              "setProperty('--mn-safe-right'"):
     if frag not in _core:

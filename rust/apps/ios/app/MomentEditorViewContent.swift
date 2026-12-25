@@ -642,6 +642,12 @@ extension EditorView {
                         .background(EditorScrollSurfaceProbe(
                             surface: "col1", ui: ui))
                 }
+                // 右栏同挂 editorScroll 坐标系
+                // （266）：行 frameMinY 视口系与
+                // 左栏/单列同口径，滚动恢复内容
+                // 表换算认本栏 offset；旧形右栏
+                // 无此系、量测落空。
+                .coordinateSpace(name: "editorScroll")
                 .onGeometryChange(for: CGRect.self) {
                     geo in
                     geo.frame(in: .global)

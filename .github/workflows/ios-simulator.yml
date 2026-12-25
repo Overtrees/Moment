@@ -2802,6 +2802,11 @@ jobs:
               grep -a -q "grid-cols PASS w=951 .* cols=4" audit-md-duo-unfolded-land-home-grid-cols.txt && echo "GRID-COLS DUO-UNFOLDED-LAND PASS" || { echo "GRID-COLS DUO-UNFOLDED-LAND FAIL"; cat audit-md-duo-unfolded-land-home-grid-cols.txt; exit 1; }
               fi
               "$PYBIN" scripts/rail_center_scan.py sim-duo-unfolded-land-home-grid.png unfolded-land || { echo "RAIL-CENTER DUO-UNFOLDED-LAND FAIL"; exit 1; }
+              # Duo 展开横屏双栏滚动恢复（266，用户裁定覆盖 Duo 展开态 flow/independent 两形态，以模拟器为准）
+              relaunch "$udid" scroll-restore-wide; shot "$udid" sim-duo-unfolded-land-scroll-restore-wide.png 3
+              cp_audit "$udid" scroll-restore-wide audit-md-duo-unfolded-land-scroll-restore-wide.txt duo-unfolded-land-scroll-restore-wide || true
+              cat audit-md-duo-unfolded-land-scroll-restore-wide.txt 2>/dev/null || true
+              grep -a -q "PASS wide-flow-restore" audit-md-duo-unfolded-land-scroll-restore-wide.txt && grep -a -q "PASS wide-ind-restore" audit-md-duo-unfolded-land-scroll-restore-wide.txt && echo "SCROLL-RESTORE-WIDE DUO-UNFOLDED-LAND PASS" || { echo "SCROLL-RESTORE-WIDE DUO-UNFOLDED-LAND FAIL"; exit 1; }
               relaunch "$udid" readme-home; shot "$udid" sim-duo-unfolded-land-home.png 3
               relaunch "$udid" readme-gestures; shot "$udid" sim-duo-unfolded-land-gestures.png 3
               relaunch "$udid" readme-music; shot "$udid" sim-duo-unfolded-land-editor-music.png 3

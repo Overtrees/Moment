@@ -13,27 +13,69 @@ import UIKit
 enum ScrollRestoreStore {
     private static let key = "scrollRestoreAnchors"
     struct Anchor {
+        var surface: String = "single"
         var blockId: String
         var frac: Double      // 块内偏移比例 0...1
-        var topY: Double      // 保存时块顶视口 Y
+        var topY: Double      // 保存时块顶内容 Y
     }
-    static func load(noteId: String) -> Anchor? {
+    /// 当前形态滚动面集（266 双栏补齐）：
+    /// 单列 single、宽屏 flow 整页一面、
+    /// independent 左右栏各一面。
+    static func surfaces(wide: Bool,
+                         independent: Bool)
+        -> [String] {
+        if !wide { return ["single"] }
+        return independent
+            ? ["col0", "col1"] : ["flow"]
+    }
+    /// 锚面→当前面映射纯判据：同形态直认；
+    /// 跨形态按锚块所在栏落面（单列锚进双栏
+    /// 认栏、双栏锚回单列认 single）。
+    static func restoreSurface(
+        anchorSurface: String, wide: Bool,
+        independent: Bool, boundary: Int,
+        blockIndex: Int) -> String {
+        let cur = surfaces(wide: wide,
+                           independent: independent)
+        if cur.contains(anchorSurface) {
+            return anchorSurface
+        }
+        if !wide { return "single" }
+        if !independent { return "flow" }
+        return blockIndex < boundary
+            ? "col0" : "col1"
+    }
+    static func loadAll(noteId: String) -> [Anchor] {
         let dict = UserDefaults.standard
             .dictionary(forKey: key) as? [String: String]
-        guard let raw = dict?[noteId] else { return nil }
-        let p = raw.split(separator: "|")
-        guard p.count == 3, let f = Double(p[1]),
-              let y = Double(p[2]) else { return nil }
-        return Anchor(blockId: String(p[0]),
-                      frac: min(max(f, 0), 1), topY: y)
+        guard let raw = dict?[noteId] else { return [] }
+        return raw.split(separator: ";").compactMap {
+            let p = $0.split(separator: "|")
+            // 旧形 block|frac|topY 认 single。
+            if p.count == 3, let f = Double(p[1]),
+               let y = Double(p[2]) {
+                return Anchor(
+                    blockId: String(p[0]),
+                    frac: min(max(f, 0), 1), topY: y)
+            }
+            guard p.count == 4, let f = Double(p[2]),
+                  let y = Double(p[3]) else { return nil }
+            return Anchor(
+                surface: String(p[0]),
+                blockId: String(p[1]),
+                frac: min(max(f, 0), 1), topY: y)
+        }
     }
-    static func save(noteId: String, anchor: Anchor?) {
+    static func save(noteId: String,
+                     anchors: [Anchor]) {
         var dict = UserDefaults.standard
             .dictionary(forKey: key) as? [String: String]
             ?? [:]
-        if let anchor {
-            dict[noteId] = "\(anchor.blockId)"
-                + "|\(anchor.frac)|\(anchor.topY)"
+        if !anchors.isEmpty {
+            dict[noteId] = anchors.map {
+                "\($0.surface)|\($0.blockId)"
+                    + "|\($0.frac)|\($0.topY)"
+            }.joined(separator: ";")
         } else {
             dict.removeValue(forKey: noteId)
         }
@@ -85,6 +127,28 @@ enum ScrollRestoreStore {
 }
 
 extension EditorView {
+    /// 面→块切片：col0/col1 认分界切片，
+    /// single/flow 认全文（flow 两栏同页，
+    /// 表按两栏切片各自组游程合并）。
+    func scrollSlices(
+        surface: String) -> [[BlockState]] {
+        let b = min(editor.columnBoundaryIndex,
+                    editor.blocks.count)
+        switch surface {
+        case "col0":
+            return [Array(editor.blocks[0..<b])]
+        case "col1":
+            return [Array(
+                editor.blocks[b..<editor.blocks.count])]
+        case "flow":
+            return [Array(editor.blocks[0..<b]),
+                    Array(editor.blocks[
+                        b..<editor.blocks.count])]
+        default:
+            return [editor.blocks]
+        }
+    }
+
     /// 块顶内容坐标表（263 单源）：frameMinY
     /// 两写者两系——游程成员 RunLayout 写内容
     /// 坐标（convert to sv），单块/宿主行写
@@ -93,16 +157,20 @@ extension EditorView {
     /// restore 同表同系。262 前混系直比 pick
     /// 恒 nil、save 全 block=none 实证。
     func scrollContentTable(
-        offsetY: CGFloat
+        offsetY: CGFloat, surface: String
     ) -> [(id: String, top: Double, h: Double)] {
         var runIds = Set<String>()
-        for unit in RunFormation.units(
-            for: editor.blocks, editor: editor) {
-            if case .run(let members) = unit {
-                runIds.formUnion(members.map(\.id))
+        var sliceBlocks: [BlockState] = []
+        for slice in scrollSlices(surface: surface) {
+            sliceBlocks += slice
+            for unit in RunFormation.units(
+                for: slice, editor: editor) {
+                if case .run(let members) = unit {
+                    runIds.formUnion(members.map(\.id))
+                }
             }
         }
-        return editor.blocks.map { b in
+        return sliceBlocks.map { b in
             let top = runIds.contains(b.id)
                 ? Double(b.frameMinY)
                 : Double(b.frameMinY + offsetY)
@@ -111,127 +179,172 @@ extension EditorView {
         }
     }
 
-    /// 离开时写锚（onDisappear 单点）：内容线
-    /// = contentOffset.y + editorTopPad，pick
-    /// 认内容坐标表；双栏暂不存（登记未覆盖
-    /// 面）。pick nil 分两类：页眉区合法不存
-    /// （删锚回顶部即原位）vs 几何缺失（sv
-    /// 不在/块高全零，不删旧锚）。
+    /// 离开时写锚（onDisappear 单点）：逐面
+    /// 内容线 = contentOffset.y + editorTopPad，
+    /// pick 认内容坐标表；双栏 flow 一锚、
+    /// independent 两栏各一锚（266 补齐，旧
+    /// guard wide 整段跳过致双栏重进重置）。
+    /// pick nil 分两类：页眉区合法不存（该面
+    /// 无锚回顶部即原位）vs 几何缺失（sv 不
+    /// 在/块高全零，整表不写、不删旧锚）。
     func captureScrollAnchor() {
-        guard !ui.wide else { return }
         let topPad = Double(duoChrome.editorTopPad)
-        guard let sv = ui.scrollViewByKey["single"]?.sv
-        else {
+        let surfaces = ScrollRestoreStore.surfaces(
+            wide: ui.wide,
+            independent: editor.twoPaneIndependent)
+        var anchors: [ScrollRestoreStore.Anchor] = []
+        for surface in surfaces {
+            guard let sv = ui.scrollViewByKey[surface]?.sv
+            else {
+                DiagLog.shared.log(.info,
+                    "EDIT scroll-restore save "
+                    + "note=\(editor.item.id) "
+                    + "surface=\(surface) "
+                    + "block=none why=geom-missing "
+                    + "src=editor-scroll")
+                return
+            }
+            let offsetY = sv.contentOffset.y
+            let table = scrollContentTable(
+                offsetY: offsetY, surface: surface)
+            guard table.contains(where: { $0.h > 0 })
+            else {
+                DiagLog.shared.log(.info,
+                    "EDIT scroll-restore save "
+                    + "note=\(editor.item.id) "
+                    + "surface=\(surface) "
+                    + "block=none why=geom-missing "
+                    + "offset=\(Int(offsetY)) "
+                    + "src=editor-scroll")
+                return
+            }
+            let topLine = Double(offsetY) + topPad
+            var anchor = ScrollRestoreStore.pick(
+                blocks: table, topLine: topLine)
+            anchor?.surface = surface
+            if let anchor { anchors.append(anchor) }
             DiagLog.shared.log(.info,
                 "EDIT scroll-restore save "
                 + "note=\(editor.item.id) "
-                + "block=none why=geom-missing "
-                + "src=editor-scroll")
-            return
-        }
-        let offsetY = sv.contentOffset.y
-        let table = scrollContentTable(offsetY: offsetY)
-        guard table.contains(where: { $0.h > 0 }) else {
-            DiagLog.shared.log(.info,
-                "EDIT scroll-restore save "
-                + "note=\(editor.item.id) "
-                + "block=none why=geom-missing "
+                + "surface=\(surface) "
+                + "block=\(anchor?.blockId ?? "none") "
+                + "frac=\(anchor.map { Int($0.frac * 100) } ?? -1) "
+                + "why=\(anchor == nil ? "header" : "ok") "
                 + "offset=\(Int(offsetY)) "
+                + "topLine=\(Int(topLine)) "
+                + "firstTop=\(Int(table.first?.top ?? -1)) "
+                + "lastTop=\(Int(table.last?.top ?? -1)) "
                 + "src=editor-scroll")
-            return
         }
-        let topLine = Double(offsetY) + topPad
-        let anchor = ScrollRestoreStore.pick(
-            blocks: table, topLine: topLine)
         ScrollRestoreStore.save(
-            noteId: editor.item.id, anchor: anchor)
-        DiagLog.shared.log(.info,
-            "EDIT scroll-restore save "
-            + "note=\(editor.item.id) "
-            + "block=\(anchor?.blockId ?? "none") "
-            + "frac=\(anchor.map { Int($0.frac * 100) } ?? -1) "
-            + "why=\(anchor == nil ? "header" : "ok") "
-            + "offset=\(Int(offsetY)) "
-            + "topLine=\(Int(topLine)) "
-            + "firstTop=\(Int(table.first?.top ?? -1)) "
-            + "lastTop=\(Int(table.last?.top ?? -1)) "
-            + "src=editor-scroll")
+            noteId: editor.item.id, anchors: anchors)
     }
 
     /// 进入恢复：首布局后有界重试（块帧/滚动面
     /// 注册就绪即恢复，渲染落定前完成）；新建/
     /// 初始落焦不恢复。恢复写 offset 后清跟随
     /// 目标，防 offset 守卫按旧目标抢回、光标
-    /// reveal 不在本拍触发（恢复优先）。
+    /// reveal 不在本拍触发（恢复优先）。形态
+    /// 未同步（viewW=0）不抢先认单列面，重试
+    /// 拍逐拍重解当前面（跨形态锚认映射）。
     func restoreScrollAnchorIfNeeded() {
         guard !editor.wantsInitialFocus,
-              editor.emptyNewNote == nil,
-              !ui.wide,
-              let anchor = ScrollRestoreStore.load(
-                  noteId: editor.item.id)
+              editor.emptyNewNote == nil
         else { return }
-        attemptScrollRestore(anchor, left: 30)
+        let anchors = ScrollRestoreStore.loadAll(
+            noteId: editor.item.id)
+        guard !anchors.isEmpty else { return }
+        attemptScrollRestore(anchors, left: 30)
     }
 
     private func attemptScrollRestore(
-        _ anchor: ScrollRestoreStore.Anchor,
+        _ anchors: [ScrollRestoreStore.Anchor],
         left: Int) {
         guard left > 0 else {
             DiagLog.shared.log(.info,
                 "EDIT scroll-restore giveup "
-                + "block=\(anchor.blockId) "
+                + "block=\(anchors.first?.blockId ?? "none") "
                 + "src=editor-scroll")
             return
         }
-        guard let block = editor.blocks.first(
-                where: { $0.id == anchor.blockId }),
-              let sv = ui.scrollViewByKey["single"]?.sv,
-              sv.window != nil, block.height > 0,
-              block.frameMinY != 0
-                  || editor.blocks.first?.id
-                      == anchor.blockId
-        else {
+        func retry() {
             DispatchQueue.main.asyncAfter(
                 deadline: .now() + 0.05) {
                 attemptScrollRestore(
-                    anchor, left: left - 1)
+                    anchors, left: left - 1)
             }
-            return
         }
-        // 目标 offset 一式（263 内容坐标单源）：
-        // 锚块当前内容顶（同 capture 表换算）+
-        // 比例内偏移 − 顶线内距。
-        let table = scrollContentTable(
-            offsetY: sv.contentOffset.y)
-        guard let row = table.first(
-            where: { $0.id == anchor.blockId })
-        else {
-            DispatchQueue.main.asyncAfter(
-                deadline: .now() + 0.05) {
-                attemptScrollRestore(
-                    anchor, left: left - 1)
-            }
-            return
+        guard ui.viewW > 0 else { retry(); return }
+        let boundary = min(
+            editor.columnBoundaryIndex,
+            editor.blocks.count)
+        // 锚块已删的锚丢弃，不挡其余面恢复。
+        let live = anchors.filter { a in
+            editor.blocks.contains { $0.id == a.blockId }
         }
-        let target = ScrollRestoreStore.targetOffset(
-            anchor: anchor, curTop: row.top,
-            curH: row.h,
-            topPad: Double(duoChrome.editorTopPad))
-        let minY = -sv.adjustedContentInset.top
-        let maxY = max(minY,
-            sv.contentSize.height
-                + sv.adjustedContentInset.bottom
-                - sv.bounds.height)
-        sv.contentOffset = CGPoint(
-            x: sv.contentOffset.x,
-            y: min(max(CGFloat(target), minY), maxY))
+        guard !live.isEmpty else { return }
+        var plan: [(surface: String,
+                    anchor: ScrollRestoreStore.Anchor,
+                    sv: UIScrollView,
+                    row: (id: String, top: Double,
+                          h: Double))] = []
+        for anchor in live {
+            guard let idx = editor.blocks.firstIndex(
+                    where: { $0.id == anchor.blockId })
+            else { continue }
+            let surface = ScrollRestoreStore
+                .restoreSurface(
+                    anchorSurface: anchor.surface,
+                    wide: ui.wide,
+                    independent:
+                        editor.twoPaneIndependent,
+                    boundary: boundary,
+                    blockIndex: idx)
+            // 同面多锚（跨形态汇入）认首锚。
+            if plan.contains(where: {
+                $0.surface == surface }) { continue }
+            guard let sv = ui.scrollViewByKey[surface]?.sv,
+                  sv.window != nil
+            else { retry(); return }
+            let table = scrollContentTable(
+                offsetY: sv.contentOffset.y,
+                surface: surface)
+            guard let row = table.first(where: {
+                      $0.id == anchor.blockId }),
+                  row.h > 0,
+                  row.top != 0
+                      || table.first?.id
+                          == anchor.blockId
+            else { retry(); return }
+            plan.append((surface, anchor, sv, row))
+        }
+        for item in plan {
+            let target = ScrollRestoreStore
+                .targetOffset(
+                    anchor: item.anchor,
+                    curTop: item.row.top,
+                    curH: item.row.h,
+                    topPad: Double(
+                        duoChrome.editorTopPad))
+            let sv = item.sv
+            let minY = -sv.adjustedContentInset.top
+            let maxY = max(minY,
+                sv.contentSize.height
+                    + sv.adjustedContentInset.bottom
+                    - sv.bounds.height)
+            sv.contentOffset = CGPoint(
+                x: sv.contentOffset.x,
+                y: min(max(CGFloat(target), minY),
+                       maxY))
+            DiagLog.shared.log(.info,
+                "EDIT scroll-restore apply "
+                + "surface=\(item.surface) "
+                + "block=\(item.anchor.blockId) "
+                + "target=\(Int(target)) "
+                + "offset=\(Int(sv.contentOffset.y)) "
+                + "curTop=\(Int(item.row.top)) "
+                + "src=editor-scroll")
+        }
         ui.followTargetOffsetByKey.removeAll()
-        DiagLog.shared.log(.info,
-            "EDIT scroll-restore apply "
-            + "block=\(anchor.blockId) "
-            + "target=\(Int(target)) "
-            + "offset=\(Int(sv.contentOffset.y)) "
-            + "curTop=\(Int(row.top)) "
-            + "src=editor-scroll")
     }
 }

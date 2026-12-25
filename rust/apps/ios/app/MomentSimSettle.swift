@@ -131,7 +131,7 @@ extension SimScene {
 
 
 extension ListView {
-    // 双栏滚动恢复景（264，用户裁定以模拟器
+    // 双栏滚动恢复景（266，用户裁定以模拟器
     // 为准）：宽屏长笔记滚动→真 pop 离开→
     // 重进，flow 整页面与 independent 双栏面
     // 逐腿断言 offset 恢复（旧 guard wide 整
