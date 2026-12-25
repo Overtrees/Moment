@@ -303,3 +303,41 @@ extension RunCoordinator {
     }
 
 }
+
+extension RunCoordinator {
+    /// 游程层树普查行（滚动结构线判别，L1 编辑
+    /// 面滚动帧构成决策）：首布局一拍递归数层
+    /// 与 contents 位图形态——tile 化（多小图）
+    /// 与全高单图（maxContentsH≈内容高×倍率）
+    /// 代码层不可见，255 真机日志据此定结构层
+    /// 与状态栏 bitmapCrossing 源图两未知。只
+    /// 在首布局调用一次，滚动期零成本。
+    func layerCensusLine(_ tv: UITextView) -> String {
+        var layers = 0
+        var contentsLayers = 0
+        var maxW = 0
+        var maxH = 0
+        var stack: [CALayer] = [tv.layer]
+        while let layer = stack.popLast() {
+            layers += 1
+            if let img = layer.contents,
+               CFGetTypeID(img as CFTypeRef)
+                == CGImage.typeID {
+                let cg = img as! CGImage
+                contentsLayers += 1
+                maxW = max(maxW, cg.width)
+                maxH = max(maxH, cg.height)
+            }
+            stack.append(
+                contentsOf: layer.sublayers ?? [])
+        }
+        return "EDIT run layout first frames="
+            + "\(segmentFrames.count) todos="
+            + "\(edgeButtons.count) layers=\(layers) "
+            + "contents=\(contentsLayers) "
+            + "maxContents=\(maxW)x\(maxH) "
+            + "tvH=\(Int(tv.bounds.height)) "
+            + "storage=\(tv.textStorage.length) "
+            + "src=editor-run"
+    }
+}

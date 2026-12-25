@@ -146,6 +146,81 @@ struct UITestAnchor: UIViewRepresentable {
     }
 }
 
+/// 多条目注册锚点（滚动结构线）：一宿主视图
+/// 注册 N 条目，替逐成员一锚——游程成员逐个
+/// 0 尺寸锚在生产包亦各建一 UIView，一万字
+/// 游程约 400 成员即约 400 个常驻视图随滚动
+/// 内容层树逐帧遍历；合并后恒 1 个。注册纪
+/// 律同 UITestAnchor：updateUIView 以当轮闭
+/// 包刷新、成员集变化剪除消失条目、dismantle
+/// 全注销；每条目独立属主（注册表属主只认
+/// 单键，共用属主会互 evict）。frameInWindow
+/// 认宿主整行帧（旧逐成员锚为行原点 0 尺寸，
+/// 消费方只作在位标记、几何判读走 BlockState
+/// 量测通道，见 BlockRow 注）。
+struct UITestAnchorMulti: UIViewRepresentable {
+    var makeEntries: () -> [UITestSurfaceEntry]
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator()
+    }
+
+    func makeUIView(context: Context) -> UIView {
+        let v = UIView()
+        v.backgroundColor = .clear
+        v.isUserInteractionEnabled = false
+        return v
+    }
+
+    func updateUIView(_ v: UIView,
+                      context: Context) {
+        context.coordinator.register(
+            makeEntries(), host: v)
+    }
+
+    static func dismantleUIView(
+        _ v: UIView, coordinator: Coordinator) {
+        coordinator.unregisterAll()
+    }
+
+    final class Coordinator {
+        private var owners: [String: UUID] = [:]
+        func register(
+            _ entries: [UITestSurfaceEntry],
+            host: UIView
+        ) {
+            var seen: Set<String> = []
+            for var entry in entries {
+                let k = entry.id + "\u{1}"
+                    + entry.instance
+                seen.insert(k)
+                entry.frameInWindow = { [weak host] in
+                    guard let host else { return nil }
+                    return host.convert(
+                        host.bounds, to: nil)
+                }
+                let owner = owners[k] ?? UUID()
+                owners[k] = owner
+                UITestRegistry.shared.register(
+                    entry, owner: owner)
+            }
+            for (k, owner) in owners
+            where !seen.contains(k) {
+                UITestRegistry.shared.unregister(
+                    owner: owner)
+                owners[k] = nil
+            }
+        }
+        func unregisterAll() {
+            for (_, owner) in owners {
+                UITestRegistry.shared.unregister(
+                    owner: owner)
+            }
+            owners = [:]
+        }
+    }
+}
+
 /// 滚动锚点（U4a）：与 UITestAnchor 同注册纪
 /// 律，另持宿主视图弱引用——动作/量测沿
 /// superview 链找承载的 UIScrollView（编辑器
@@ -570,6 +645,20 @@ struct UITestAnchor: UIViewRepresentable {
 
 struct UITestScrollAnchor: UIViewRepresentable {
     var makeEntry: () -> UITestSurfaceEntry
+    func makeUIView(context: Context) -> UIView {
+        let v = UIView()
+        v.backgroundColor = .clear
+        v.isUserInteractionEnabled = false
+        return v
+    }
+    func updateUIView(_ v: UIView,
+                      context: Context) {}
+}
+
+// 生产桩同形：恒一宿主视图、不注册、不调用
+// makeEntries（逐成员条目闭包零构建）。
+struct UITestAnchorMulti: UIViewRepresentable {
+    var makeEntries: () -> [UITestSurfaceEntry]
     func makeUIView(context: Context) -> UIView {
         let v = UIView()
         v.backgroundColor = .clear

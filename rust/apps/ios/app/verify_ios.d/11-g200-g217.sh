@@ -5731,8 +5731,12 @@ need("RD249-3 layout-selfheal",
      "coord.segmentFrames.isEmpty" in runview
      and "coord.handleLayout()" in runview)
 # RD249-4 布局面决策记行三行（首帧/空帧/恢复）。
+# 首帧行 2026-12-25 滚动结构线改判：行体迁
+# RunDecor layerCensusLine（层树普查字段并入、
+# 升 info），发射点仍在 RunLayout 首布局拍。
 need("RD249-4 layout-lines",
-     "EDIT run layout first" in runlayout
+     "EDIT run layout first" in decor
+     and "layerCensusLine(tv)" in runlayout
      and "EDIT run layout empty" in runlayout
      and "EDIT run layout recover" in runlayout)
 # RD249-5 派生分账：repaint 回 RepaintResult、

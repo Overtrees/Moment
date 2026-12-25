@@ -192,17 +192,16 @@ struct RunRow: View {
                alignment: .top)
         .background {
             // 成员 UITest 锚（editor.blockRow 面）：
-            // 零尺寸背景层逐成员注册（与 BlockRow
-            // 同 id/kind、状态口径见 anchorState）。
-            ZStack {
-                ForEach(slice) { block in
-                    Color.clear
-                        .frame(width: 0, height: 0)
-                        .background(UITestAnchor(
-                            providesFrame: false) {
-                            anchorEntry(for: block)
-                        })
-                }
+            // 一宿主多条目注册（与 BlockRow 同
+            // id/kind、状态口径见 anchorEntry）。
+            // 旧形逐成员一 0 尺寸锚：生产桩亦各
+            // 建一 UIView，长游程成员数即常驻视
+            // 图数、随滚动内容层树逐帧遍历（滚
+            // 动结构线合并，行为等价：条目集/动
+            // 作/状态逐成员不变，frame 只作在位
+            // 标记改认整行帧）。
+            UITestAnchorMulti {
+                slice.map { anchorEntry(for: $0) }
             }
         }
     }
