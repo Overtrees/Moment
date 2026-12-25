@@ -795,6 +795,7 @@ final class EditorTapRecognizer:
     UITapGestureRecognizer {
     private(set) var downAt: TimeInterval = 0
     private(set) var downTapCount = 1
+    private var yieldWork: DispatchWorkItem?
     override func touchesBegan(
         _ touches: Set<UITouch>, with event: UIEvent) {
         if let t = touches.first {
@@ -802,6 +803,37 @@ final class EditorTapRecognizer:
             downTapCount = t.tapCount
         }
         super.touchesBegan(touches, with: event)
+        // 258 极端偶发残余根治：让行只在松手拍
+        // 失败时，长按期间自研单点恒 pending，
+        // 系统单点 require(toFail:) 与文本交互
+        // 选词状态机被压至松手——偶发震动后选
+        // 区未建立（16-10/16-11 sel-write 零行、
+        // yield msHold 662–1429 全在松手拍）。
+        // 满 pressDuration 即自行失败让行（与
+        // 拾起充能同窗），系统长按在按压期接管。
+        yieldWork?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            guard let self,
+                  self.state == .possible
+                      || self.state == .began
+            else { return }
+            let p = self.location(in: self.view)
+            DiagLog.shared.log(.info,
+                "EDIT gesture=longpress verdict=longpress-yield-early"
+                + " x=\(Int(p.x)) y=\(Int(p.y))"
+                + " msHold=\(Int(DragLift.pressDuration * 1000))"
+                + " src=editor-text")
+            self.state = .failed
+        }
+        yieldWork = work
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + DragLift.pressDuration,
+            execute: work)
+    }
+    override func touchesCancelled(
+        _ touches: Set<UITouch>, with event: UIEvent) {
+        yieldWork?.cancel(); yieldWork = nil
+        super.touchesCancelled(touches, with: event)
     }
     /// 长按让行（255 真机震动跳定因）：自研单点
     /// 在长按松手时若仍识别成功，会与系统文本
@@ -814,6 +846,7 @@ final class EditorTapRecognizer:
     /// 落点单写者不变。
     override func touchesEnded(
         _ touches: Set<UITouch>, with event: UIEvent) {
+        yieldWork?.cancel(); yieldWork = nil
         if let t = touches.first,
            t.timestamp - downAt
                >= DragLift.pressDuration {

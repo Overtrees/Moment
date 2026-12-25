@@ -453,31 +453,28 @@ extension RunCoordinator {
         else { return nil }
         return markedStart + committed
     }
-    /// lag 签名判据（景直测面）：折叠选区落上
-    /// 屏末位前 1–2 才校正，其余形态认系统。
-    /// 254 复发核账：本机制 252→254 零改动，
-    /// 日志 sel=10443=storage 末位（位置正
-    /// 确），跳左为视觉/覆写面非触发破坏；只
-    /// 加 commit-skip 决策行分责任面。
+    /// lag 签名判据（景直测面，258 整替 1–2
+    /// 窗）：折叠选区落在 marked 区间内
+    /// [start, commitEnd) 即系统滞后签名、校
+    /// 正至上屏末位——256 真机 lag 2~4 漏出
+    /// 旧窗、提交数值精确而 caret 显示左侧。
+    /// 区间外（点按他处/零 lag/越末位）认系统。
     static func composeCommitLagFix(
-        selLoc: Int, selLen: Int, commitEnd: Int
+        selLoc: Int, selLen: Int,
+        markedStart: Int, commitEnd: Int
     ) -> Bool {
         selLen == 0
-            && commitEnd - selLoc >= 1
-            && commitEnd - selLoc <= 2
+            && selLoc >= markedStart
+            && selLoc < commitEnd
     }
     func fixComposeCommitCaret(_ tv: UITextView) {
-        defer { lastMarkedLen = 0 }
+        defer { lastMarkedLen = 0; composeMaxLag = 0 }
         guard let end = Self.composeCommitEnd(
             markedStart: lastMarkedStart,
             markedLen: lastMarkedLen,
             markedStorageLen: lastMarkedStorageLen,
             storageLen: tv.textStorage.length),
-              end <= tv.textStorage.length,
-              Self.composeCommitLagFix(
-                selLoc: tv.selectedRange.location,
-                selLen: tv.selectedRange.length,
-                commitEnd: end)
+              end <= tv.textStorage.length
         else {
             DiagLog.shared.log(.info,
                 "EDIT caret commit-skip "
@@ -485,14 +482,42 @@ extension RunCoordinator {
                 + "selLen=\(tv.selectedRange.length) "
                 + "start=\(lastMarkedStart) "
                 + "markedLen=\(lastMarkedLen) "
+                + "maxLag=\(composeMaxLag) "
                 + "src=editor-caret")
             return
         }
+        let sel = tv.selectedRange
+        let lagFix = Self.composeCommitLagFix(
+            selLoc: sel.location, selLen: sel.length,
+            markedStart: lastMarkedStart,
+            commitEnd: end)
+        // sel 已精确但本轮组字期 lag>0：系统 caret
+        // 绘制帧可停在滞后位（256 显示左侧、数值
+        // 对），提交拍同值重断言选区真值单点刷
+        // 新系统 caret；零 lag 轮不扰。
+        let reassert = !lagFix && sel.length == 0
+            && sel.location == end && composeMaxLag > 0
+        guard lagFix || reassert else {
+            DiagLog.shared.log(.info,
+                "EDIT caret commit-skip "
+                + "sel=\(sel.location) "
+                + "selLen=\(sel.length) "
+                + "start=\(lastMarkedStart) "
+                + "markedLen=\(lastMarkedLen) "
+                + "maxLag=\(composeMaxLag) "
+                + "src=editor-caret")
+            return
+        }
+        let cr = tv.position(
+            from: tv.beginningOfDocument, offset: end)
+            .map { tv.caretRect(for: $0) } ?? .zero
         DiagLog.shared.log(.info,
-            "EDIT caret commit-fix "
-            + "selBefore=\(tv.selectedRange.location) "
+            (lagFix ? "EDIT caret commit-fix " : "EDIT caret commit-reassert ")
+            + "selBefore=\(sel.location) "
             + "commitEnd=\(end) "
-            + "lag=\(end - tv.selectedRange.location) "
+            + "lag=\(end - sel.location) "
+            + "maxLag=\(composeMaxLag) "
+            + "caretX=\(Int(cr.minX)) caretY=\(Int(cr.minY)) "
             + "src=editor-caret")
         (tv as? EditorTextView)?.tapGuardBypass = true
         tv.selectedRange = NSRange(

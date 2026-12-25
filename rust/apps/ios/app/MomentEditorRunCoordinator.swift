@@ -4,7 +4,6 @@
 // 结构键调 EditorModel 既有结构 op 单点；跨段变更走 replaceRunSpan 单点。
 // 选区/焦点面：editingBlockId 由光标归属派生；长按段级否决在
 // shouldAllowSelectionPress（游程与拾起共用一视图，见该注）。
-
 import Foundation
 import SwiftUI
 import UIKit
@@ -40,6 +39,7 @@ final class RunCoordinator: NSObject,
     // 245 补移植账：234 问高/body、236 预热、238 分段。
     var sizeCacheSig = ""; var sizeCacheH: CGFloat = -1; var sizeCacheHits = 0
     var composeBody0 = 0; var composePub0 = 0; var composeRound = 0; var prewarmDone = false; var lastMarkedStart = 0; var lastMarkedLen = 0; var lastMarkedStorageLen = 0 // 250 提交拍 caret 校正账（RunSig）
+    var composeMaxLag = 0 // 258 本轮组字 lag 峰值（提交拍 caret 重断言判据）
     var msMarked=0.0; var msStorage=0.0; var msChange=0.0; var msSel=0.0; var msFlush=0.0; var msDraw=0.0; var nAttrOnly=0
     var selSpanSig = "" // 选区行跨度记行签名
     let inputMeter = InputLatencyMeter()

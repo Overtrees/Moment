@@ -8,7 +8,6 @@
 import Foundation
 import SwiftUI
 import UIKit
-
 // ── 自适应高度 UITextView（系统输入法组字） ─────────
 /// 编辑器文本视图：粘贴先过分流（成卡判定），消费则
 /// 不走原生粘贴（Web paste 口径）。
@@ -45,19 +44,16 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
     /// ——layoutSubviews 后由 RunCoordinator 做
     /// 段帧量测/量测回写/缘饰定位/拾起锚注册。
     var onLayoutSubviews: (() -> Void)?
-
     override init(frame: CGRect,
                   textContainer: NSTextContainer?) {
         super.init(frame: frame,
                    textContainer: textContainer)
         installAtomTap()
     }
-
     required init?(coder: NSCoder) {
         super.init(coder: coder)
         installAtomTap()
     }
-
     private func installAtomTap() {
         let g = EditorTapRecognizer(
             target: self,
@@ -72,14 +68,35 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
         addGestureRecognizer(g)
         neutralizeSystemSingleTap()
     }
-
     func gestureRecognizer(
         _ gr: UIGestureRecognizer,
         shouldRecognizeSimultaneouslyWith other:
             UIGestureRecognizer) -> Bool {
         gr === tapRecognizer || other === tapRecognizer
     }
-
+    /// 点按后选区写者诊断（258 续查：15:04
+    /// tap-place 后光标前移 68–103、写者无行；
+    /// 自研写者走 selectedRange 不经 selected-
+    /// TextRange 守卫/记行面）。tap 后 3s 内折
+    /// 叠位偏离落点记行分责任面，info/src。
+    override var selectedRange: NSRange {
+        didSet {
+            guard tapGuardCaret >= 0,
+                  selectedRange.length == 0,
+                  selectedRange.location != tapGuardCaret,
+                  markedTextRange == nil,
+                  ProcessInfo.processInfo.systemUptime
+                      - tapGuardAt < 3 else { return }
+            DiagLog.shared.log(.info,
+                "EDIT gesture=tap verdict=sel-range-write"
+                + " guard=\(tapGuardCaret)"
+                + " loc=\(selectedRange.location)"
+                + " prev=\(oldValue.location)"
+                + " msAfterTap=\(Int((ProcessInfo.processInfo.systemUptime - tapGuardAt) * 1000))"
+                + " bypass=\(tapGuardBypass ? 1 : 0)"
+                + " src=editor-text")
+        }
+    }
     weak var tapRecognizer: EditorTapRecognizer?
     var neutralizedTaps = Set<ObjectIdentifier>()
     var tapGuardCaret = -1
@@ -111,6 +128,21 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
             if (prevLen == 0) != (newLen == 0), markedTextRange == nil {
                 let loc = newValue.map { offset(from: beginningOfDocument, to: $0.start) } ?? -1
                 DiagLog.shared.log(.info, "EDIT gesture=sel verdict=sel-write loc=\(loc) len=\(newLen) prevLen=\(prevLen) bypass=\(tapGuardBypass ? 1 : 0) src=editor-text")
+            }
+            if !tapGuardBypass, tapGuardCaret >= 0,
+               markedTextRange == nil,
+               ProcessInfo.processInfo.systemUptime
+                   - tapGuardAt < 3,
+               let r = newValue, r.isEmpty {
+                let loc = offset(from: beginningOfDocument,
+                                 to: r.start)
+                if loc != tapGuardCaret {
+                    DiagLog.shared.log(.info,
+                        "EDIT gesture=tap verdict=sel-textrange-write"
+                        + " guard=\(tapGuardCaret) loc=\(loc)"
+                        + " msAfterTap=\(Int((ProcessInfo.processInfo.systemUptime - tapGuardAt) * 1000))"
+                        + " src=editor-text")
+                }
             }
             super.selectedTextRange = newValue
         }
@@ -146,7 +178,6 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
     /// 时距常数）；按下时刻供时延决策行对账。
     private var lastTouchTapCount = 1
     private var lastTouchDownAt: TimeInterval = 0
-
     @objc private func handleTap(
         _ g: UITapGestureRecognizer) {
         // 连击守卫：同处第二击起不干预，选词/选
@@ -212,7 +243,6 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
         handleEditTap(point: point, pos: pos,
             caretOff: caretOff)
     }
-
     private func handleEditTap(point: CGPoint,
         pos: UITextPosition?, caretOff: Int) {
         let t0 = ProcessInfo.processInfo.systemUptime
@@ -247,8 +277,6 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
             + " msHandler=\(Int((ProcessInfo.processInfo.systemUptime - t0) * 1000))"
             + " src=editor-text")
     }
-
-
     /// 偏 = 渲染帧落后，两面可分。限频键认
     /// lag/高桶，src=editor-caret。
     private var lastGeoBucket = -1
@@ -260,6 +288,7 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
         let mEnd = offset(
             from: beginningOfDocument, to: mr.end)
         let lag = mEnd - selectedRange.location
+        if lag > 0, let rc = runCoordinator { rc.composeMaxLag = max(rc.composeMaxLag, lag) }
         let fs = (typingAttributes[.font] as? UIFont)?
             .pointSize ?? 16
         // 231：常态拍（lag=0 且帧高足两行）零
@@ -289,7 +318,6 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
             + "tvH=\(Int(bounds.height.rounded())) "
             + "fs=\(Int(fs)) src=editor-caret")
     }
-
     // 238 补移植成本归因：系统 marked 事务整
     // 段与绘制段计时（嵌套自有回调另账，差值
     // =系统段；243 flush 子段近零后残留判别）。
@@ -303,13 +331,11 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
         super.draw(rect)
         if markedTextRange != nil { runCoordinator?.msDraw += (CFAbsoluteTimeGetCurrent()-t0)*1000 }
     }
-
     override func layoutSubviews() {
         super.layoutSubviews()
         neutralizeSystemSingleTap()
         onLayoutSubviews?()
     }
-
     // 光标位置/亲和全认系统（2026-12-23 系统
     // 层面对齐）：旧覆盖只改 y/高、x 认原生，
     // 组字近满行折行亲和时原生 x 已落次行行
@@ -326,18 +352,11 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
     override func caretRect(
         for position: UITextPosition) -> CGRect {
         var r = super.caretRect(for: position)
-        let off = offset(
-            from: beginningOfDocument, to: position)
-        let idx = min(max(off - 1, 0),
-                      max(textStorage.length - 1, 0))
-        let fs = (textStorage.length > 0
-            ? (textStorage.attribute(
-                .font, at: idx,
-                effectiveRange: nil) as? UIFont)?
-                .pointSize
-            : nil)
-            ?? (typingAttributes[.font] as? UIFont)?
-                .pointSize ?? 16
+        // 258 纯化：字号只认 typing/font 单源，
+        // 不读 textStorage 属性（组字快速连续调
+        // 用时属性读触布局、caret 帧可滞后）。
+        let fs = (typingAttributes[.font] as? UIFont)?
+            .pointSize ?? font?.pointSize ?? 16
         let cap = fs * 1.625
         if r.height > cap {
             r.origin.y = r.maxY - cap
@@ -351,13 +370,11 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
     /// （window != nil 保证），替代转场宿主旧
     /// 0.2s 定时重开门的近似兜底（已删）。
     var onDidMoveToWindow: (() -> Void)?
-
     override func becomeFirstResponder() -> Bool {
         let ok = super.becomeFirstResponder()
         neutralizeSystemSingleTap(force: true)
         return ok
     }
-
     override func didMoveToWindow() {
         super.didMoveToWindow()
         if window != nil {
@@ -365,7 +382,6 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
             onDidMoveToWindow?()
         }
     }
-
     /// 拾起期抑制系统编辑菜单（长按撞车根治）。
     override func canPerformAction(
         _ action: Selector,
@@ -391,7 +407,6 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
         }
         return super.canPerformAction(action, withSender: sender)
     }
-
     /// 长按裁决面（文本层原生化重构后）：本视
     /// 图的可选性恒开（isSelectable 无人赋值、
     /// UIKit 默认 true）——点按落焦与选区全走
@@ -458,7 +473,6 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
     /// 景 enter_split 的负对照留同体驱动面（UIPresses-
     /// Event 不可构造、场景无法伪造按键事件）。
     var shiftHeld = false
-
     // E2/F-12 单轨（fix_undo_redo_apply 改判）：
     // 系统手势面（三指滑/摇一摇/编辑菜单撤销项）
     // 只投 undoManager——旧形态钉 nil 等于把手势
@@ -474,7 +488,6 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
         return engineUndo
     }
     private let engineUndo = EngineUndoManager()
-
     // 三指编辑手势单主（fix_undo_view_sync_
     // step7）：系统编辑手势（三指滑/捏合/三指
     // 点按）在本应用层级从未投递达漏斗——
@@ -488,7 +501,6 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
     // 解析、不经本面、不受影响）。
     override var editingInteractionConfiguration:
         UIEditingInteractionConfiguration { .none }
-
     /// 含原子选区写剪贴板单点（复制/剪切共
     /// 用）：结构化载荷 + 展开纯文本双写（I5，
     /// ClipboardInlines.write）——粘回本应用恢
@@ -544,7 +556,6 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
             "EDIT atom copy expand len=\(out.count)")
         return true
     }
-
     override func copy(_ sender: Any?) {
         // 全篇选区优先（线 N）：复制认全篇逐块
         // 文本，不认焦点宿主局部选区。
@@ -561,7 +572,6 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
             super.copy(sender)
         }
     }
-
     /// 选区删除单点漏斗（243 真机全选剪切无
     /// 效根治）：程序化 deleteBackward 与系统
     /// cut/delete 菜单动作均不经 shouldChange
@@ -610,7 +620,6 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
         super.deleteBackward()
         return true
     }
-
     /// 剪切：复制面同 copy 单点（全篇/原子双
     /// 写/系统原生），删除面恒走漏斗单点——
     /// 旧形态无原子走 super.cut、含原子走
@@ -625,7 +634,6 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
         copy(sender)
         deleteSelectionViaFunnel(src: "cut")
     }
-
     /// 菜单删除项同漏斗（系统 delete 动作绕
     /// shouldChange 与剪切同病）。
     override func delete(_ sender: Any?) {
@@ -634,7 +642,6 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
         if navEditor?.deleteDocSelectAll() != nil { return }
         if !deleteSelectionViaFunnel(src: "delete") { deleteBackward() }
     }
-
     override func paste(_ sender: Any?) {
         let pb = UIPasteboard.general
         // 全篇选区粘贴文本：整篇替换为剪贴板纯
@@ -703,7 +710,6 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
         }
         super.paste(sender)
     }
-
     /// 全选全篇（线 N，2026-12-22，对齐 Web
     /// 线 E/M 口径，D-3 限本游程口径退役）：
     /// 普通段/列表起手一次覆盖全篇（模型级虚
@@ -741,7 +747,6 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
             + "\(textStorage.length)"
             + " src=editor-selection")
     }
-
     /// 全篇选区退格/覆打：整篇删除（原子存
     /// 活、一步撤销），不落焦点宿主局部删除。
     override func deleteBackward() {
@@ -758,7 +763,6 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
         }
         super.deleteBackward()
     }
-
     override func insertText(_ text: String) {
         if let ed = navEditor, ed.docSelectAll,
            markedTextRange == nil {
@@ -767,7 +771,6 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
         }
         super.insertText(text)
     }
-
     override func pressesBegan(_ presses: Set<UIPress>,
                                with event: UIPressesEvent?) {
         // 按本拍 modifierFlags 直接赋值（与

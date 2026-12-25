@@ -388,7 +388,7 @@ extension AuditMdRunner {
             // 提交拍 caret 校正锁（250 真机候选
             // 上屏跳末字左侧）：上屏末位派生认存
             // 储长差（拼音 332→上屏缩短形态），
-            // lag 1–2 签名才校正；零 lag/远选区/
+            // marked 区间内 lag 签名校正（258 lag2~4）；零 lag/区间外/
             // 非零选区/取消上屏负对照必拒。
             let ce = RunCoordinator.composeCommitEnd
             let lf = RunCoordinator.composeCommitLagFix
@@ -399,9 +399,9 @@ extension AuditMdRunner {
             let commitPass = ce(7369, 332, 7701, 7665) == 7665
                 && ce(100, 10, 200, 190) == 100
                 && ce(100, 0, 200, 200) == nil
-                && lf(7664, 0, 7665) && lf(7663, 0, 7665)
-                && !lf(7665, 0, 7665) && !lf(7600, 0, 7665)
-                && !lf(7664, 5, 7665) && !lf(7666, 0, 7665)
+                && lf(7664, 0, 7369, 7665) && lf(7661, 0, 7369, 7665)
+                && !lf(7665, 0, 7369, 7665) && !lf(7300, 0, 7369, 7665)
+                && !lf(7664, 5, 7369, 7665) && !lf(7666, 0, 7369, 7665)
             self.log("caret-anchor compose-commit "
                 + "\(commitPass ? "PASS" : "FAIL") "
                 + "neg=\(!lf(7665, 0, 7665) ? 1 : 0)")
