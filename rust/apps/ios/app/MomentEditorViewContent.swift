@@ -281,6 +281,20 @@ extension EditorView {
                 ui.kbVisibleAtUserScroll = ui.kbVisible
             }
             s.scrollY = v
+            // 滚动帧量测起臂（fix_editor_
+            // scrollperf，L1 编辑面判别）：与状态
+            // 栏重估同点喂，sbEval/sbSample 桶现
+            // 成接线，汇总行 info 导出可见；
+            // chars/blocks 收口取一次、逐帧零算。
+            ScrollFrameMeter.shared.noteActivity(
+                source: "editor-scroll") { [weak editor] in
+                guard let editor else { return "" }
+                let chars = editor.blocks.reduce(0) {
+                    $0 + EditorModel.plainText(of: $1).count
+                }
+                return "chars=\(chars) "
+                    + "blocks=\(editor.blocks.count)"
+            }
             // 状态栏带下内容随滚动变（单列/flow
             // 探针覆盖形态）：同点送引擎重估，答
             // 案跟带下实景（fix_statusbar_band_
