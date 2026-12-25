@@ -27,6 +27,13 @@ for seg in glob.glob("build-app2.d/*.sh"):
     if t.count("MomentEditorView.swift") != \
             t.count("MomentEditorScrollRestore.swift"):
         checks["build_reg_" + seg] = False
+allseg = "".join(open(s).read()
+    for s in glob.glob("build-app2.d/*.sh"))
+checks["build_primary"] = \
+    '-primary-file "$HERE/MomentEditorScrollRestore.swift"' \
+    in allseg
+checks["build_link"] = "editor_scrollrestore.o" in \
+    open("build-app2.d/10-tail.sh").read()
 print(",".join(k for k, v in checks.items() if not v))
 PYEOF
 )

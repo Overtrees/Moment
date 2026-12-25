@@ -404,7 +404,7 @@ extension AuditMdRunner {
                 && !lf(7664, 5, 7369, 7665) && !lf(7666, 0, 7369, 7665)
             self.log("caret-anchor compose-commit "
                 + "\(commitPass ? "PASS" : "FAIL") "
-                + "neg=\(!lf(7665, 0, 7665) ? 1 : 0)")
+                + "neg=\(!lf(7665, 0, 7369, 7665) ? 1 : 0)")
             tv.unmarkText()
             FontHub.shared.setTextSizeOverride(
                 .extraExtraExtraLarge)
