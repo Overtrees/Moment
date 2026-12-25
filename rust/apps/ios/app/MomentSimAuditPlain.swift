@@ -240,7 +240,7 @@ extension ListView {
 }
 
 /// 合成点按识别器（量测景专用）：location 回
-/// 预置点位，驱动 handleEditTap 真处理链。
+/// 预置点位，驱动观测识别器真处理链。
 final class SimTapGesture: UITapGestureRecognizer {
     var pt: CGPoint = .zero
     override func location(in view: UIView?)

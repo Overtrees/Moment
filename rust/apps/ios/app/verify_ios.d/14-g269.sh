@@ -241,7 +241,8 @@ blocks = open("MomentEditorModelBlocks.swift", encoding="utf-8").read()
 need("text-family-predicate", "var isTextFamily" in types and 'type != "codeBlock"' in types)
 need("pickup-allowed-single", "func pickupAllowed" in drag and "editor.pickupAllowed(block)" in drag)
 need("pickup-core-guard", "guard pickupAllowed(block) else { return }" in drag)
-need("selection-text-family", "hitBlock?.isTextFamily" in runv)
+# 改判（259）：段级否决整删，文本族长按全认系统、拾起认 pickupAllowed。
+need("selection-text-family", "hitBlock?.isTextFamily" not in runv and "pickupAllowed" in drag)
 need("empty-kb-delete", "func deleteEmptyTextBlock" in blocks and "sole block" in blocks)
 # 方案 A 承载绘制+菜单自动呈现/点蓝区重现（2026-12-22 裁定+真机）
 carrier = open("MomentMdTextGroupView.swift", encoding="utf-8").read()

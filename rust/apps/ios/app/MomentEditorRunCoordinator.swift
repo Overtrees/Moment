@@ -2,8 +2,8 @@
 // RunTextView 的 UITextViewDelegate：与块协调器逐支同构，坐标经 RunMap 单点换算。
 // 块内变更走块协调器同支（撤销检查点+原生放行、didChange 同步+派生重涂）；
 // 结构键调 EditorModel 既有结构 op 单点；跨段变更走 replaceRunSpan 单点。
-// 选区/焦点面：editingBlockId 由光标归属派生；长按段级否决在
-// shouldAllowSelectionPress（游程与拾起共用一视图，见该注）。
+// 选区/焦点面：editingBlockId 由光标归属派生；点按/长按
+// 全认系统单写者（259），拾起仲裁归 pickupAllowed 注册面。
 import Foundation
 import SwiftUI
 import UIKit

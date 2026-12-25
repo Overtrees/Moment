@@ -9,10 +9,10 @@
 // （SEL238）/块面否决点（EDIT sel veto）/选区拖动观
 // 测（SelDrag）/跨块交接（xsel）全数退役，新景证新
 // 面状态机——
-//   · 段级否决：游程视图的长按裁决按触点段走
-//     RunCoordinator.shouldAllowSelectionPress，与
-//     「该段正在编辑」逐值同值、裁决同点记行
-//     EDIT sel run veto（双态各断言一态）；
+//   · 系统单写者（259 整替段级否决死裁决）：
+//     观测识别器纯观测（不取消触摸+同时识别）、
+//     可选性恒开，点按/长按全认系统（双态各断
+//     言一态）；
 //   · 游程内跨行选区：程序化跨 3 视觉行选区 0.8s
 //     后逐值不变、EDIT sel run 跨度记行 ≥2；
 //   · 跨段（含空段）选区：选区自长段中段连续跨越
@@ -24,7 +24,7 @@
 //     在（info 常开、非 trace 流水档）；
 //   · 拾起负对照不回归（行面驱动拾起同入口）。
 // 真实手指的识别器仲裁不在本景证据面（grades 已
-// 声明 unknown）——判读靠段级否决构造 + EDIT sel
+// 声明 unknown）——判读靠 census + EDIT sel
 // run/DRAG Diag 行在真实尝试中的对位。
 // 时序纪律（0.9.118 实跑教训 memo_busy）：全景只
 // 建一个夹具、只开一次编辑器——旧景第二夹具在第
@@ -49,21 +49,17 @@ extension BridgeScenarios {
         return (ed, tv)
     }
 
-    /// 段级否决裁决回读：以目标段段帧中心点问游
-    /// 程协调器的段级裁决点（shouldAllowSelec-
-    /// tionPress）——裁决只取决于触点段 + 模型
-    /// 编辑态，回读即裁决本体的同步求值、非状态
-    /// 侧写。段帧未喂入/非游程视图回 nil（步据
-    /// 此如实失败）。
-    private static func runSegmentAllowed(
-        _ tv: EditorTextView,
-        blockId: String) -> Bool? {
-        guard let rc = tv.delegate as? RunCoordinator,
-              let frame = rc.segmentFrames[blockId]
-        else { return nil }
-        return rc.shouldAllowSelectionPress(
-            tv: tv,
-            point: CGPoint(x: frame.midX, y: frame.midY))
+    /// 系统单写者 census 回读（259）：观测识别器纯观测
+    /// （不取消触摸+同时识别放行）为实证。
+    private static func observerPure(
+        _ tv: EditorTextView) -> Bool {
+        guard let g = tv.tapRecognizer else {
+            return false
+        }
+        return !g.cancelsTouchesInView
+            && tv.gestureRecognizer(
+                g, shouldRecognizeSimultaneouslyWith:
+                    UITapGestureRecognizer())
     }
 
     /// Diag 今日环内字面前缀存在性：否决裁决行
@@ -195,7 +191,7 @@ extension BridgeScenarios {
             },
             BridgeScenarioStep(
                 kind: "callInternal",
-                label: "run arbitration invariant before focus"
+                label: "system single writer invariant before focus"
             ) { ctx, done in
                 let longId = ctx.scratch["longId"]
                     as? String ?? ""
@@ -213,17 +209,10 @@ extension BridgeScenarios {
                         done(out)
                         return
                     }
-                    // 段级仲裁不变量（与初始编辑态
-                    // 无关恒成立）：可选性恒开 + 长
-                    // 段段级裁决与「本段正在编辑」
-                    // 逐值同值——规则单点 isEdit-
-                    // ingTextBlock 的游程执行面。
-                    // 初始落焦认领若已使本段编辑
-                    // 中，裁决同为放行。
-                    let editing = ed.isEditingTextBlock(
-                        longId, isText: true)
-                    let allowed = runSegmentAllowed(
-                        tv, blockId: longId)
+                    // 系统单写者不变量（259，与编
+                    // 辑态无关恒成立）：可选性恒开
+                    // + 无识别器被观测单点门控。
+                    let pure = observerPure(tv)
                     out.assertions = [
                         UITestAssertion(
                             name: "selectable_always_open",
@@ -232,23 +221,21 @@ extension BridgeScenarios {
                             actual: "selectable="
                                 + "\(tv.isSelectable)"),
                         UITestAssertion(
-                            name: "run_text_family_always_allowed",
-                            pass: allowed == true,
-                            expected: "allowed=true",
-                            actual: "allowed="
-                                + "\(String(describing: allowed)) "
+                            name: "system_single_writer_ungated",
+                            pass: pure,
+                            expected: "observer pure",
+                            actual: "pure=\(pure) "
                                 + "editing="
                                 + (ed.editingBlockId
                                     ?? "none")),
                     ]
-                    out.ok = tv.isSelectable
-                        && allowed == true
+                    out.ok = tv.isSelectable && pure
                     done(out)
                 }
             },
             BridgeScenarioStep(
                 kind: "callInternal",
-                label: "focus long block, run arbitration follows"
+                label: "focus long block, system single writer holds"
             ) { ctx, done in
                 let longId = ctx.scratch["longId"]
                     as? String ?? ""
@@ -271,19 +258,8 @@ extension BridgeScenarios {
                 } done: { ok in
                     var out =
                         BridgeScenarioStepOutcome()
-                    let allowed = seatedTV(longId)
-                        .flatMap {
-                            runSegmentAllowed(
-                                $0.1, blockId: longId)
-                        }
-                    // 段级否决裁决记行：上方回读的
-                    // 同步求值即裁决本体、同点记行
-                    // ——本步断言 editing=1 allow=1
-                    // 行已入 Diag 环（决策点覆盖的
-                    // 桥侧证据面）。
-                    let vetoLogged = diagHas(
-                        "EDIT sel run veto \(longId) "
-                        + "editing=1 allow=1")
+                    let pure = seatedTV(longId)
+                        .map { observerPure($0.1) } ?? false
                     out.assertions = [
                         UITestAssertion(
                             name: "editing_and_responder",
@@ -293,22 +269,12 @@ extension BridgeScenarios {
                             actual: ok ? "all true"
                                 : "poll timeout"),
                         UITestAssertion(
-                            name: "run_longpress_allowed_editing",
-                            pass: allowed == true,
-                            expected: "segment long-"
-                                + "press allowed",
-                            actual: String(
-                                describing: allowed)),
-                        UITestAssertion(
-                            name: "run_veto_diag_allows_editing",
-                            pass: vetoLogged,
-                            expected: "run veto line "
-                                + "editing=1 allow=1",
-                            actual: vetoLogged
-                                ? "logged" : "missing"),
+                            name: "system_single_writer_editing",
+                            pass: pure,
+                            expected: "observer pure",
+                            actual: "pure=\(pure)"),
                     ]
-                    out.ok = ok && allowed == true
-                        && vetoLogged
+                    out.ok = ok && pure
                     done(out)
                 }
             },
@@ -502,7 +468,7 @@ extension BridgeScenarios {
             },
             BridgeScenarioStep(
                 kind: "callInternal",
-                label: "focus moves away, run arbitration flips back"
+                label: "focus moves away, system single writer holds"
             ) { ctx, done in
                 let longId = ctx.scratch["longId"]
                     as? String ?? ""
@@ -526,17 +492,8 @@ extension BridgeScenarios {
                 } done: { ok in
                     var out =
                         BridgeScenarioStepOutcome()
-                    let allowed = seatedTV(longId)
-                        .flatMap {
-                            runSegmentAllowed(
-                                $0.1, blockId: longId)
-                        }
-                    // 段级否决记行负对照：焦点迁出
-                    // 后长段裁决回读同步产 editing=
-                    // 0 allow=0 行——两态记行齐全。
-                    let vetoLogged = diagHas(
-                        "EDIT sel run veto \(longId) "
-                        + "editing=0 allow=1")
+                    let pure = seatedTV(longId)
+                        .map { observerPure($0.1) } ?? false
                     out.assertions = [
                         UITestAssertion(
                             name: "editing_moved_away",
@@ -545,23 +502,12 @@ extension BridgeScenarios {
                             actual: ok ? "moved"
                                 : "poll timeout"),
                         UITestAssertion(
-                            name: "run_longpress_allowed_on_blur",
-                            pass: allowed == true,
-                            expected: "segment long-"
-                                + "press allowed (text "
-                                + "family pickup deleted)",
-                            actual: String(
-                                describing: allowed)),
-                        UITestAssertion(
-                            name: "run_veto_diag_vetoes_blur",
-                            pass: vetoLogged,
-                            expected: "run veto line "
-                                + "editing=0 allow=1",
-                            actual: vetoLogged
-                                ? "logged" : "missing"),
+                            name: "system_single_writer_blur",
+                            pass: pure,
+                            expected: "observer pure",
+                            actual: "pure=\(pure)"),
                     ]
-                    out.ok = ok && allowed == true
-                        && vetoLogged
+                    out.ok = ok && pure
                     done(out)
                 }
             },

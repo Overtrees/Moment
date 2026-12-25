@@ -1,4 +1,6 @@
 # verify_ios 分段 28：组 [293]（组字提交 caret 锁）。
+# 改判血统（259）：longpress-yield-early 与 tap 双面
+# 写者诊断随系统单写者整替退役，改守零残留+census。
 echo "[293] 组字提交 caret 真值单点：marked 区间内 lag 全校正+lag 轮 sel 精确同值重断言+caretRect 纯化（负对照：1-2 窗/区间外校正/storage 属性读回潮即红，256 lag2~4 实证）"
 ord293=$(python3 - <<'PYEOF'
 def strip(p):
@@ -14,9 +16,10 @@ checks = {
   "commit_reassert": "commit-reassert" in sig
       and "composeMaxLag > 0" in sig,
   "maxlag_track": "composeMaxLag" in tv,
-  "longpress_yield_early": "longpress-yield-early" in open("MomentEditorText.swift").read(),
-  "tap_writer_diag": "verdict=sel-range-write" in tv
-      and "verdict=sel-textrange-write" in tv,
+  "yield_retired": "longpress-yield" not in open("MomentEditorText.swift").read(),
+  "tap_writer_diag": "verdict=sel-range-write" not in tv
+      and "verdict=sel-textrange-write" not in tv
+      and "accessory=" in tv and "sysTaps=" in tv,
   "caret_rect_pure": "textStorage.attribute" not in tv.split("override func caretRect")[1].split("onDidMoveToWindow")[0],
 }
 print(",".join(k for k, v in checks.items() if not v))

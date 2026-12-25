@@ -136,7 +136,7 @@ extension ListView {
     }
 
     /// 景 B 光标全块型真触摸（2026-12-23 整替）：旧合成
-    /// perform handleEditTap: 自单识别器整替（45a33019）后
+    /// 合成 perform 自单识别器整替（45a33019）后
     /// selector 不存在、景零驱动假覆盖。现逐块发布实测段帧
     /// 窗坐标，workflow idb HID 真 tap tap1（0.55）/tap2
     /// （0.2），景等 selRel 移位后发布下一点；断言 tap2 已

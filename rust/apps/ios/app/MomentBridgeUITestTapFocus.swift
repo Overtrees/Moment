@@ -42,13 +42,17 @@ enum UITestScenarioBodyTapFocus {
         }
     }
 
-    /// 长按仲裁回读：以同类识别器实例问视图的
-    /// 否决点（裁决只取决于识别器族 + 模型编
-    /// 辑态，替身实例与内部实例同判）。
-    private static func longPressAllowed(
+    /// 系统单写者回读（259）：观测识别器纯观测
+    /// （不取消触摸+同时识别放行）。
+    private static func observerPure(
         _ tv: EditorTextView) -> Bool {
-        tv.gestureRecognizerShouldBegin(
-            UILongPressGestureRecognizer())
+        guard let g = tv.tapRecognizer else {
+            return false
+        }
+        return !g.cancelsTouchesInView
+            && tv.gestureRecognizer(
+                g, shouldRecognizeSimultaneouslyWith:
+                    UITapGestureRecognizer())
     }
 
     static func steps() -> [UITestStep] {
@@ -98,11 +102,10 @@ enum UITestScenarioBodyTapFocus {
                     "editing != target",
                     ed.editingBlockId ?? "nil"))
                 out.assertions.append(a(
-                    "longpress_vetoed_before_edit",
-                    !longPressAllowed(tv),
-                    "long-press vetoed",
-                    longPressAllowed(tv)
-                        ? "allowed" : "vetoed"))
+                    "system_single_writer_before_edit",
+                    observerPure(tv),
+                    "observer pure",
+                    "pure=\(observerPure(tv))"))
                 // 落点 = 第 2 字光标矩形中心 →
                 // closestPosition 求原生落点（与点
                 // 按 handler 同一求点面）。
@@ -158,11 +161,10 @@ enum UITestScenarioBodyTapFocus {
                         "(\(caret),0)",
                         "\(tv.selectedRange)"))
                     out.assertions.append(a(
-                        "longpress_allowed_in_edit",
-                        longPressAllowed(tv),
-                        "long-press allowed",
-                        longPressAllowed(tv)
-                            ? "allowed" : "vetoed"))
+                        "system_single_writer_in_edit",
+                        observerPure(tv),
+                        "observer pure",
+                        "pure=\(observerPure(tv))"))
                     out.ok = out.assertions
                         .allSatisfy { $0.pass }
                     done(out)

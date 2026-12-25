@@ -63,11 +63,9 @@ struct BlockTextView: UIViewRepresentable {
     /// 0.9.114（门关吞投递）与 0.9.115（翻转
     /// 同轮投递不接合、意图早亡门回关）连坏
     /// 于同一耦合。现行分工：可选性恒开、点
-    /// 按/选区全原生；长按分工由规则单点
-    /// EditorModel.isEditingTextBlock 裁决，
-    /// 执行点在手势层两处（引擎行武装 drag-
-    /// Allowed + EditorTextView 的识别器否
-    /// 决 gestureRecognizerShouldBegin）。
+    /// 按/选区全原生（259 系统单写者）；长按
+    /// 分工只剩拾起侧引擎行武装 dragAllowed
+    /// （pickupAllowed），文本侧零裁决。
     /// 本面只剩聚焦请求的投递执行（consume-
     /// FocusRequest 等）：目标恒就绪、无就绪
     /// 谓词。沿革与三问答卷见报告 fix_editor_
@@ -372,13 +370,9 @@ struct BlockTextView: UIViewRepresentable {
             editor?.registerTV(etv, blockId: block.id)
             installWindowClaim(etv)
         }
-        // 长按分工不在本面（fix_editor_tap_
-        // session 机制替换）：SEL238 的选区门逐
-        // 轮同步已整段退役——分工由手势层仲裁
-        // （规则单点 isEditingTextBlock、执行点
-        // dragAllowed + EditorTextView 识别器否
-        // 决），本面回到纯投递/内容同步，无就绪
-        // 同步段。沿革见文件头机制注。
+        // 长按分工不在本面（259 系统单写者）：
+        // 文本长按全认系统、卡拾起认 dragAllowed
+        // 注册面，本面纯投递/内容同步。
         let key = "\(block.type)-\(block.level)-"
             + "\(block.nodeVersion)"
         let typeChanged = context.coordinator.lastTypeKey != key
@@ -787,15 +781,16 @@ struct BlockTextView: UIViewRepresentable {
 
 }
 
-/// 点按识别器自记按下真值（2026-12-25 长按跳行
-/// 定因）：UITap 无最长按压时限，长按松手仍触发
-/// 单点折叠系统选区跳行；视图 touchesBegan 被系
-/// 统认领时不投递，按下时刻改识别器自记同源。
+/// 纯观测点按识别器（259 系统单写者整替）：
+/// 只自记按下真值供连击守卫/长按观测拍判读
+/// （downAt/downTapCount，系统 tapCount 同源）；
+/// 零失败让行、零定时、零选区写——系统识别器
+/// 不被 require 门控，长按期亦不 pending 压
+/// 系统文本交互状态机（258 sel-write 零行根因）。
 final class EditorTapRecognizer:
     UITapGestureRecognizer {
     private(set) var downAt: TimeInterval = 0
     private(set) var downTapCount = 1
-    private var yieldWork: DispatchWorkItem?
     override func touchesBegan(
         _ touches: Set<UITouch>, with event: UIEvent) {
         if let t = touches.first {
@@ -803,65 +798,9 @@ final class EditorTapRecognizer:
             downTapCount = t.tapCount
         }
         super.touchesBegan(touches, with: event)
-        // 258 极端偶发残余根治：让行只在松手拍
-        // 失败时，长按期间自研单点恒 pending，
-        // 系统单点 require(toFail:) 与文本交互
-        // 选词状态机被压至松手——偶发震动后选
-        // 区未建立（16-10/16-11 sel-write 零行、
-        // yield msHold 662–1429 全在松手拍）。
-        // 满 pressDuration 即自行失败让行（与
-        // 拾起充能同窗），系统长按在按压期接管。
-        yieldWork?.cancel()
-        let work = DispatchWorkItem { [weak self] in
-            guard let self,
-                  self.state == .possible
-                      || self.state == .began
-            else { return }
-            let p = self.location(in: self.view)
-            DiagLog.shared.log(.info,
-                "EDIT gesture=longpress verdict=longpress-yield-early"
-                + " x=\(Int(p.x)) y=\(Int(p.y))"
-                + " msHold=\(Int(DragLift.pressDuration * 1000))"
-                + " src=editor-text")
-            self.state = .failed
-        }
-        yieldWork = work
-        DispatchQueue.main.asyncAfter(
-            deadline: .now() + DragLift.pressDuration,
-            execute: work)
-    }
-    override func touchesCancelled(
-        _ touches: Set<UITouch>, with event: UIEvent) {
-        yieldWork?.cancel(); yieldWork = nil
-        super.touchesCancelled(touches, with: event)
-    }
-    /// 长按让行（255 真机震动跳定因）：自研单点
-    /// 在长按松手时若仍识别成功，会与系统文本
-    /// 交互的选词/菜单状态机同拍竞合——系统已
-    /// 震动选词、自研识别成功又令其收拢折叠，
-    /// 选区闪现后 selLen=0。长按满武装时长即
-    /// 自行失败：系统单点 require(toFail:) 随
-    /// 之放行、长按选词与菜单全认系统（备忘录
-    /// 口径）；快点按识别成功、系统单点失败，
-    /// 落点单写者不变。
-    override func touchesEnded(
-        _ touches: Set<UITouch>, with event: UIEvent) {
-        yieldWork?.cancel(); yieldWork = nil
-        if let t = touches.first,
-           t.timestamp - downAt
-               >= DragLift.pressDuration {
-            let p = t.location(in: view)
-            DiagLog.shared.log(.info,
-                "EDIT gesture=longpress verdict=longpress-yield"
-                + " x=\(Int(p.x)) y=\(Int(p.y))"
-                + " msHold=\(Int((t.timestamp - downAt) * 1000))"
-                + " src=editor-text")
-            state = .failed
-            return
-        }
-        super.touchesEnded(touches, with: event)
     }
 }
+
 
 extension EditorTextView {
     /// 点按落点同拍刷 typing（程序化选区不触发

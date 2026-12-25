@@ -4677,8 +4677,11 @@ def need(name, cond):
 # 机制替换再改判，2026-12-04）：SEL238 初版
 # 的 isSelectable 状态门（谓词逐轮同步）与
 # TF239 的意图条款先后于 0.9.114/115 坏在同
+# 改判（259 系统单写者）：规则谓词与死裁决同批退役，
+# 长按分工只剩 pickupAllowed 注册面，零残留为据。
 need("SEL238-1 rule-single-source",
-     "func isEditingTextBlock" in emodel)
+     "func isEditingTextBlock" not in emodel
+     and "func pickupAllowed" in rowdrag)
 need("SEL238-1 gate-gone",
      "selGateWanted" not in text
      and "applySelGate" not in text
@@ -4689,10 +4692,10 @@ need("SEL238-1 gate-gone",
 # 级裁决消费规则单点），本锁改守新形态（机
 # 制 = 规则单点 + 手势层执行点，判据随迁）。
 need("SEL238-1 veto-point",
-     "gestureRecognizerShouldBegin" in tview
-     and "UILongPressGestureRecognizer" in tview
-     and "shouldAllowSelectionPress" in tview
-     and "isEditingTextBlock" in runcoord)
+     "gestureRecognizerShouldBegin" not in tview
+     and "shouldAllowSelectionPress" not in tview
+     and "shouldAllowSelectionPress" not in runcoord
+     and "isEditingTextBlock" not in runcoord)
 need("SEL238-1 drag-consumes-rule",
      "pickupAllowed" in rowdrag)
 # SEL238-2 负对照（恒开不变量）：编辑器文本
@@ -4748,8 +4751,8 @@ need("SEL238-5 dispatch",
      'case "editor_selection_crossline"' in cleanup)
 need("SEL238-5 steps",
      "editorSelectionCrosslineSteps" in sel
-     and "text_family_always_allowed" in sel
-     and "longpress_allowed_editing" in sel
+     and "system_single_writer_ungated" in sel
+     and "system_single_writer_editing" in sel
      and "selection_unchanged" in sel
      and "pickup_text_family_deleted" in sel
      and "selGateWanted" not in sel)
@@ -4799,17 +4802,20 @@ need("TF239-1 recognizer-gone",
 # 改判（fix_ios_caret_tap_position）：已聚焦亦显式移光标。
 # 改判（2026-12-25 长按跳行）：verdict=move 旧字面
 # 只在注释、决策行真值认 tap-place。
+# 改判（259 系统单写者）：自研落焦写者整删，观测拍
+# 记 tap-place writer=system，落焦/选区恒系统。
 need("TF239-1 tap-focus-single-point",
-     "handleEditTap" in tview
-     and "verdict=tap-place" in tview)
+     "handleEditTap" not in tview
+     and "verdict=tap-place" in tview
+     and "writer=system" in tview)
 # TF239-2 仲裁否决形态：长按族 + 规则单点求
 # 值（不在视图层重述编辑比较）。
 # 改判（文本层原生化重构 S4，2026-12-05，
 # R51）：否决形态随裁决面迁游程段级——形态
 need("TF239-2 veto-form",
-     "isEditingTextBlock(" in runcoord
-     and "EDIT sel run veto" in runcoord
-     and "shouldAllowSelectionPress" in tview)
+     "isEditingTextBlock(" not in runcoord
+     and "EDIT sel run veto" not in runcoord
+     and "shouldAllowSelectionPress" not in tview)
 # TF239-3 点按路径无应用记行（EDIT tap focus
 # 随识别器退役、两文件零残留）。
 need("TF239-3 tap-line-gone",
@@ -4834,8 +4840,8 @@ need("TF239-5 dcov-begin",
 # 桥景随新面重写——回读点自块面否决点（long-
 need("TF239-6 scenario-single-source",
      "selGateWanted" not in sel
-     and "runSegmentAllowed" in sel
-     and "shouldAllowSelectionPress" in sel)
+     and "observerPure" in sel
+     and "shouldAllowSelectionPress" not in sel)
 # TF239-7 全仓普查收口：跨块导航 navFocus 的
 # 同步投递形态——意图先行 + 直投（目标恒就
 # 绪、无开门调用），二序锁死。
@@ -4893,7 +4899,7 @@ need("TF239-10 scenario-entry",
      and "EDIT focus begin" in tapscen
      and "handleFocusTap" not in tapscen)
 need("TF239-10 scenario-arbitration",
-     "gestureRecognizerShouldBegin" in tapscen)
+     "observerPure(tv)" in tapscen)
 if problems:
     print("TF239 FAIL: " + "; ".join(problems))
     sys.exit(1)
@@ -5623,7 +5629,8 @@ for p in glob.glob("*.swift"):
 need("RN248-3 zero-residue", not residue)
 # RN248-4 Diag 登记：新行四锚 + decision 两锚
 # 在位、退役锚零残留。
-for a in ['"EDIT sel run"', '"EDIT sel run veto"',
+# 改判（259）：sel run veto 锚退役，sel-write 跃迁锚入册。
+for a in ['"EDIT sel run"', '"EDIT gesture=sel verdict=sel-write"',
           '"EDIT replace run-span"',
           '"EDIT run rebuild"',
           '"EDIT hashtag derive"']:
@@ -5635,10 +5642,11 @@ for a in ['"EDIT sel veto"', '"EDIT sel drag"',
     need("RN248-4 dcov-gone:" + a, a not in dcov)
 # RN248-5 段级否决：裁决点 + 记行在协调器、
 # TextView 游程支路由在位。
+# 改判（259）：段级否决死裁决整删，gated census 为据。
 need("RN248-5 segment-veto",
-     "func shouldAllowSelectionPress" in runcoord
-     and "EDIT sel run veto" in runcoord
-     and "shouldAllowSelectionPress" in tview)
+     "func shouldAllowSelectionPress" not in runcoord
+     and "EDIT sel run veto" not in runcoord
+     and "func tapCensus" in tview)
 # RN248-6 单一派生单点：InlineDerive 定义恰
 # 一、两建串面同调 build、派生记行在位。
 need("RN248-6 derive-def",
@@ -5650,9 +5658,9 @@ need("RN248-6 derive-uses",
 # RN248-7 桥景新面：段级回读 + 双态断言名 +
 # D-1 连接断言名在位。
 need("RN248-7 scenario",
-     "runSegmentAllowed" in sel
-     and "run_veto_diag_allows_editing" in sel
-     and "run_veto_diag_vetoes_blur" in sel
+     "observerPure" in sel
+     and "system_single_writer_editing" in sel
+     and "system_single_writer_blur" in sel
      and "junction_single_newlines_d1" in sel)
 if problems:
     print("RN248 FAIL: " + "; ".join(problems)
@@ -8422,9 +8430,11 @@ problems = []
 def need(name, cond):
     if not cond:
         problems.append(name)
+# 改判（259 系统单写者）：未聚焦落焦认系统单点，
+# 自研写者/显式 becomeFirstResponder 零残留。
 need("QTP-1 tap-focus-unfocused",
-     "handleEditTap" in tv
-     and "becomeFirstResponder()" in tv)
+     "handleEditTap" not in tv
+     and "writer=system" in tv)
 # 改判（fix_ios_caret_tap_position，用户 2026-12-11
 # 21:24 光标不能跟随点按）：已聚焦不干预旧口径退
 # 役，点按恒显式落光标、组字期守卫。
@@ -9047,7 +9057,7 @@ need("CARETANCHOR-4 forge-content-coord", "contentCol" in src.get("MomentEditorM
 # 改判（2026-12-24 250 上屏跳末字左侧）：geo 诊断去 caretRect 量测
 # （cr.height 判据退役、矮帧认 bounds.height<fs*2）；第 18 处写者=
 # 提交拍 caret 校正（RunSig，marked 已清才写、组字不可达）入账。
-census_expected = {"MomentEditorModelNav.swift": 3, "MomentEditorRunLayout.swift": 2, "MomentEditorRunSpan.swift": 1, "MomentEditorRunView.swift": 1, "MomentEditorText.swift": 3, "MomentEditorTextView.swift": 3, "MomentMdTextGroupView.swift": 2, "MomentEditorRunPaste.swift": 2, "TitleTextField.swift": 1, "MomentEditorRunSig.swift": 1}
+census_expected = {"MomentEditorModelNav.swift": 3, "MomentEditorRunLayout.swift": 2, "MomentEditorRunSpan.swift": 1, "MomentEditorRunView.swift": 1, "MomentEditorText.swift": 3, "MomentEditorTextView.swift": 2, "MomentMdTextGroupView.swift": 2, "MomentEditorRunPaste.swift": 2, "TitleTextField.swift": 1, "MomentEditorRunSig.swift": 1}
 census_counts = {f: open(f, encoding="utf-8").read().count("selectedRange = NSRange") + open(f, encoding="utf-8").read().count("selectedTextRange = ") for f in census_expected}
 need("CARETANCHOR-5 system-affinity+super-clamp-height+compose-census", "selectionAffinity ==" not in src.get("MomentEditorTextView.swift","") and "override func caretRect(" in src.get("MomentEditorTextView.swift","") and "super.caretRect(for: position)" in src.get("MomentEditorTextView.swift","") and "fs * 1.625" in src.get("MomentEditorTextView.swift","") and "EDIT caret compose-geo" in src.get("MomentEditorTextView.swift","") and "lag=" in src.get("MomentEditorTextView.swift","") and "noteComposeGeo()" in src.get("MomentEditorRunCoordinator.swift","") and census_counts == census_expected and "func scheduleComposeFlush()" in src.get("MomentEditorRunSig.swift","") and "scheduleComposeFlush()" in src.get("MomentEditorRunLayout.swift","") and "scheduleComposeFlush()" in src.get("MomentEditorRunCoordinator.swift","") and src.get("MomentEditorModelNav.swift","").count("markedTextRange == nil") >= 4 and "guard tv.markedTextRange == nil" in src.get("MomentEditorRunSpan.swift","") and "guard tv.markedTextRange == nil" in src.get("MomentEditorRunView.swift","") and "tv.markedTextRange == nil" in src.get("MomentEditorRunPaste.swift","") and "guard markedTextRange == nil" in src.get("MomentMdTextGroupView.swift","") and src.get("MomentEditorText.swift","").count("guard tv.markedTextRange == nil else { return }") >= 2 and "measureDelta" in src.get("MomentSimCaretAnchor.swift","") and "branch=short" in src.get("MomentEditorRunView.swift","") and "fixComposeCommitCaret" in src.get("MomentEditorRunSig.swift","") and "composeMeasureGen" in src.get("MomentEditorRunSig.swift","") and "composeMeasureGen" in src.get("MomentEditorModel.swift","") and "bounds.height < fs * 2" in src.get("MomentEditorTextView.swift","") and {f: src.get(f,"").count("emptyParagraphLineHeight") for f in ["MomentEditorRunLayoutFill.swift","MomentEditorRunMap.swift","MomentEditorRunView.swift"]} == {"MomentEditorRunLayoutFill.swift":3,"MomentEditorRunMap.swift":2,"MomentEditorRunView.swift":0} and "preH" in src.get("MomentSimCaretAnchor.swift","") and "func emptyRowClamp" in src.get("MomentEditorRunRow.swift","") and "EDIT run rowclamp" in src.get("MomentEditorRunRow.swift","") and "? 24" not in src.get("MomentEditorRunRow.swift","") and "topOK" in src.get("MomentSimCaretAnchor.swift","") and "cardBottom" in src.get("MomentSimCaretAnchor.swift","") and "compose-collapse" in src.get("MomentSimCaretAnchor.swift","") and "compose-flush" in src.get("MomentSimCaretAnchor.swift","") and "lastRowClampBranch" in src.get("MomentEditorRunRow.swift","") and "alignment: .top" in src.get("MomentEditorRunRow.swift","") and "shiftedShadow" in src.get("MomentEditorRunSig.swift",""))
 need("CARETANCHOR-6 undo-units", "item.nestedList" in src.get("MomentEditorModelHistory.swift","") and "\\u{FFFC}" in src.get("MomentEditorModelHistory.swift",""))

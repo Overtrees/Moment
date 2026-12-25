@@ -140,22 +140,9 @@ final class EditorModel: ObservableObject {
     /// 存在的他段会话」（游程豁免保护）；会话内
     /// 光标迁移的写点不经盖戳点。
     var focusSessionBeganAt: CFAbsoluteTime = 0
-    /// 长按分工的规则单点（fix_editor_tap_
-    /// session 机制替换）：「本块是正在编辑的
-    /// 文本块」⇔ 长按归文本（选区）；其余块的
-    /// 长按归块拾起。两个执行点同源消费本谓
-    /// 词、各自不再重述规则——拾起侧 Drag-
-    /// PressEngine 经行武装 dragAllowed 读，
-    /// 文本侧 EditorTextView 的识别器否决点
-    /// （gestureRecognizerShouldBegin）读。
-    /// SEL238 的 isSelectable 状态门与本谓词
-    /// 是同一规则的两套执行（状态谓词层 +
-    /// 手势层），双机制并存即 0.9.114/115 连
-    /// 坏的结构根源，已整段退役（报告 Q3）。
-    func isEditingTextBlock(_ blockId: String,
-                            isText: Bool) -> Bool {
-        isText && editingBlockId == blockId
-    }
+    // 长按分工（259）：文本族长按全认系统选区，
+    // 卡族拾起认 pickupAllowed 注册面；旧规则
+    // 谓词与文本侧死裁决同批退役、零消费方。
     /// 原子块选中态（F-08，Web sel_block 同位）：段
     /// 首退格撞原子前驱时置位、行面描边呈现；纯视
     /// 图态不落盘，键盘永不据此删块（Web 选中态下

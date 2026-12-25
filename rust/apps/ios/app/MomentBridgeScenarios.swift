@@ -375,17 +375,16 @@ enum BridgeScenarioRegistry {
                 "gestureArbitration": "unknown",
                 "touchFeel": "unknown",
             ],
-            summary: "selGap 夹具开编辑器→段级"
-                + "否决不变量（可选性恒开+触点段"
-                + "裁决与编辑态逐值同值）→落焦放"
-                + "行+EDIT sel run veto 记行→游"
+            summary: "selGap 夹具开编辑器→系统"
+                + "单写者不变量（可选性恒开+观测纯观测）"
+                + "→落焦放行→游"
                 + "程内跨 3 行选区 0.8s 后逐值不"
                 + "变+跨度记行→跨空段选区连续抵"
                 + "达后续段+段间单 \\n（D-1）→焦"
-                + "点迁移否决回关+记行→拾起负对"
+                + "点迁移单写者恒持→拾起负对"
                 + "照不回归（文本层原生化重构 S5"
                 + "重写；手指仲裁不在本景证据面、"
-                + "靠段级否决构造与 Diag 对位判读）"),
+                + "靠 census 与 Diag 对位判读）"),
         BridgeScenarioDescriptor(
             id: "bg_apply_instant",
             requiredScopes: ["write"],

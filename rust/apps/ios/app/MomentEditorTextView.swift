@@ -61,12 +61,14 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
         g.cancelsTouchesInView = false
         g.delaysTouchesBegan = false
         g.delaysTouchesEnded = false
-        // 点第一击认领令系统连击识别器失败；
-        // 声明同时识别，选词/选段/菜单认系统。
+        // 纯观测识别器（259 系统单写者整替）：
+        // 同时识别零选区写，只做原子命中/typing
+        // 刷新/决策记行；点按落焦、双击选词、
+        // 长按选词与菜单全认系统 UITextInter-
+        // action 单写者，不 require、不否决。
         g.delegate = self
         tapRecognizer = g
         addGestureRecognizer(g)
-        neutralizeSystemSingleTap()
     }
     func gestureRecognizer(
         _ gr: UIGestureRecognizer,
@@ -74,103 +76,54 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
             UIGestureRecognizer) -> Bool {
         gr === tapRecognizer || other === tapRecognizer
     }
-    /// 点按后选区写者诊断（258 续查：15:04
-    /// tap-place 后光标前移 68–103、写者无行；
-    /// 自研写者走 selectedRange 不经 selected-
-    /// TextRange 守卫/记行面）。tap 后 3s 内折
-    /// 叠位偏离落点记行分责任面，info/src。
-    override var selectedRange: NSRange {
-        didSet {
-            guard tapGuardCaret >= 0,
-                  selectedRange.length == 0,
-                  selectedRange.location != tapGuardCaret,
-                  markedTextRange == nil,
-                  ProcessInfo.processInfo.systemUptime
-                      - tapGuardAt < 3 else { return }
-            DiagLog.shared.log(.info,
-                "EDIT gesture=tap verdict=sel-range-write"
-                + " guard=\(tapGuardCaret)"
-                + " loc=\(selectedRange.location)"
-                + " prev=\(oldValue.location)"
-                + " msAfterTap=\(Int((ProcessInfo.processInfo.systemUptime - tapGuardAt) * 1000))"
-                + " bypass=\(tapGuardBypass ? 1 : 0)"
-                + " src=editor-text")
-        }
-    }
     weak var tapRecognizer: EditorTapRecognizer?
-    var neutralizedTaps = Set<ObjectIdentifier>()
-    var tapGuardCaret = -1
-    var tapGuardAt: TimeInterval = 0
-    var tapGuardBypass = false
-    /// 选区写者守卫：tap-place 后短窗外部折叠
-    /// 改位恒拒记行，非零选区恒放行（TapGuard）。
+    /// 选区跃迁决策行（L1/R53 写者点，259 保留）：
+    /// 只记空↔非空跃迁——长按选词建立/被折叠各
+    /// 一行分责任面，拖选不刷屏；零守卫零拒写，
+    /// 选区写者恒系统（程序化投递面除外）。
     override var selectedTextRange: UITextRange? {
         get { super.selectedTextRange }
         set {
-            if !tapGuardBypass, tapGuardCaret >= 0,
-               markedTextRange == nil,
-               ProcessInfo.processInfo.systemUptime
-                   - tapGuardAt < 0.25,
-               let r = newValue, r.isEmpty {
-                let loc = offset(from: beginningOfDocument,
-                                 to: r.start)
-                if loc != tapGuardCaret {
-                    DiagLog.shared.log(.info,
-                        "EDIT gesture=tap verdict=sel-rewrite-reject"
-                        + " guard=\(tapGuardCaret) loc=\(loc)"
-                        + " src=editor-text")
-                    return
-                }
-            }
-            // 选区写者决策行（L1/R53 写者点）：只记空↔非空跃迁，长按选词建立/被折叠各一行分责任面，拖选不刷屏。
             let prevLen = super.selectedTextRange.map { offset(from: $0.start, to: $0.end) } ?? -1
             let newLen = newValue.map { offset(from: $0.start, to: $0.end) } ?? -1
             if (prevLen == 0) != (newLen == 0), markedTextRange == nil {
                 let loc = newValue.map { offset(from: beginningOfDocument, to: $0.start) } ?? -1
-                DiagLog.shared.log(.info, "EDIT gesture=sel verdict=sel-write loc=\(loc) len=\(newLen) prevLen=\(prevLen) bypass=\(tapGuardBypass ? 1 : 0) src=editor-text")
-            }
-            if !tapGuardBypass, tapGuardCaret >= 0,
-               markedTextRange == nil,
-               ProcessInfo.processInfo.systemUptime
-                   - tapGuardAt < 3,
-               let r = newValue, r.isEmpty {
-                let loc = offset(from: beginningOfDocument,
-                                 to: r.start)
-                if loc != tapGuardCaret {
-                    DiagLog.shared.log(.info,
-                        "EDIT gesture=tap verdict=sel-textrange-write"
-                        + " guard=\(tapGuardCaret) loc=\(loc)"
-                        + " msAfterTap=\(Int((ProcessInfo.processInfo.systemUptime - tapGuardAt) * 1000))"
-                        + " src=editor-text")
-                }
+                DiagLog.shared.log(.info, "EDIT gesture=sel verdict=sel-write loc=\(loc) len=\(newLen) prevLen=\(prevLen) src=editor-text")
             }
             super.selectedTextRange = newValue
         }
     }
-    /// 系统单点中和：递归枚举子视图，系统单点只 require(toFail: 自研单点)、不禁用——禁用打断 UITextInteraction 复合状态机（255 长按震动后选区折叠）；快点按系统单点失败保单写者，长按自研自行失败后系统全放行。形状门：直属子视图/识别器数不变跳过递归枚举（layout 逐拍浪费），后到面改直属数、入窗/首响应直呼兜底。
-    private var neutralizeShape = -1
-    func neutralizeSystemSingleTap(force: Bool = false) {
-        let shape = subviews.count * 100
-            + (gestureRecognizers?.count ?? 0)
-        if !force, shape == neutralizeShape { return }
-        neutralizeShape = shape
-        var stack: [UIView] = [self]
-        while let v = stack.popLast() {
+    /// 影子光标判别 census（259，L1 决策：双实例
+    /// vs 单实例瞬时帧）：点按/长按拍记窗内
+    /// CursorAccessory 子视图数、第一响应者类名、
+    /// 窗内系统单点识别器数（require 门控无公开
+    /// 回读面，零门控由静态锁守代码面）。每拍一
+    /// 行、天然限频。
+    func tapCensus() -> (accessory: Int, sysTaps: Int,
+                         fr: String) {
+        var accessory = 0, sysTaps = 0
+        var fr = "none"
+        var stack: [UIView] = [window ?? self]
+        var seen = 0
+        while let v = stack.popLast(), seen < 4000 {
+            seen += 1
             stack.append(contentsOf: v.subviews)
+            if String(describing: type(of: v))
+                .contains("CursorAccessory") {
+                accessory += 1
+            }
+            if v.isFirstResponder {
+                fr = String(describing: type(of: v))
+            }
             for gr in v.gestureRecognizers ?? [] {
-                guard let tap = gr as? UITapGestureRecognizer,
-                      !(tap is EditorTapRecognizer),
-                      tap.numberOfTapsRequired == 1,
-                      !neutralizedTaps.contains(
-                          ObjectIdentifier(tap))
-                else { continue }
-                neutralizedTaps.insert(ObjectIdentifier(tap))
-                if let own = tapRecognizer {
-                    tap.require(toFail: own)
+                if let tap = gr as? UITapGestureRecognizer,
+                   !(tap is EditorTapRecognizer),
+                   tap.numberOfTapsRequired == 1 {
+                    sysTaps += 1
                 }
-                DiagLog.shared.log(.info, "EDIT gesture=tap verdict=sys-tap-neutralize cls=\(type(of: tap)) view=\(type(of: v)) src=editor-text")
             }
         }
+        return (accessory, sysTaps, fr)
     }
     var lastTapPoint: CGPoint?
     /// 触摸真值（touchesBegan 喂入）：连击认
@@ -188,7 +141,15 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
         let hold = tap.map { ProcessInfo.processInfo
             .systemUptime - $0.downAt } ?? 0
         if hold >= DragLift.pressDuration {
-            DiagLog.shared.log(.info, "EDIT gesture=longpress verdict=longpress-release caret=\(selectedRange.location) selLen=\(selectedRange.length) x=\(Int(point.x)) y=\(Int(point.y)) msHold=\(Int(hold * 1000)) src=editor-text")
+            // 长按松手观测拍：选区已由系统建立
+            // （sel-write 跃迁行对账），本拍只记
+            // census 判影子双实例/瞬时帧，零干预。
+            let c = tapCensus()
+            let nearOff = closestPosition(to: point)
+                .map { offset(from: beginningOfDocument,
+                              to: $0) } ?? -1
+            DiagLog.shared.log(.info, "EDIT gesture=longpress verdict=longpress-release caret=\(selectedRange.location) selLen=\(selectedRange.length) x=\(Int(point.x)) y=\(Int(point.y)) msHold=\(Int(hold * 1000)) accessory=\(c.accessory) sysTaps=\(c.sysTaps) frCls=\(c.fr) src=editor-text")
+            DiagLog.shared.log(.info, "EDIT gesture=longpress verdict=system-select caret=\(selectedRange.location) selLen=\(selectedRange.length) nearOff=\(nearOff) x=\(Int(point.x)) y=\(Int(point.y)) msHold=\(Int(hold * 1000)) src=editor-text")
             return
         }
         if let tap { lastTouchTapCount = tap.downTapCount
@@ -238,40 +199,29 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
             offset(from: beginningOfDocument, to: $0)
         } ?? -1
         if handleAtomTap(g, caretOff: caretOff) {
+            let c = tapCensus()
+            DiagLog.shared.log(.info, "EDIT gesture=tap verdict=atom-observe caret=\(caretOff) accessory=\(c.accessory) sysTaps=\(c.sysTaps) frCls=\(c.fr) src=editor-text")
             return
         }
-        handleEditTap(point: point, pos: pos,
-            caretOff: caretOff)
-    }
-    private func handleEditTap(point: CGPoint,
-        pos: UITextPosition?, caretOff: Int) {
+        // 纯观测收尾（259 系统单写者）：落焦与
+        // 选区写恒系统，本拍只刷 typing 并记账。
+        // typing 时序：观测拍可能先于系统写选
+        // 区，系统写后 textViewDidChangeSelection
+        // 两协调器同点再刷（游程/单块已核）；选
+        // 区未变无回调时本拍刷新兜底。
         let t0 = ProcessInfo.processInfo.systemUptime
-        guard markedTextRange == nil else {
-            DiagLog.shared.log(.trace,
-                "EDIT gesture=tap verdict=composing")
-            return
-        }
         let caretBefore = selectedRange.location
-        let wasFirstResponder = isFirstResponder
-        if let pos {
-            tapGuardBypass = true
-            selectedTextRange = textRange(
-                from: pos, to: pos)
-            tapGuardBypass = false
-            tapGuardCaret = caretOff
-            tapGuardAt = ProcessInfo.processInfo.systemUptime
-        }
-        let ok = wasFirstResponder
-            || becomeFirstResponder()
-        if ok { refreshTypingAfterTap() }
+        refreshTypingAfterTap()
+        let c = tapCensus()
         DiagLog.shared.log(.info,
-            "EDIT gesture=tap verdict=tap-place"
-            + " caretBefore=\(caretBefore)"
+            "EDIT gesture=tap verdict=tap-place caretBefore=\(caretBefore)"
+            + " writer=system"
             + " caret=\(caretOff)"
-            + " selAfter=\(selectedRange.location)"
+            + " selObs=\(selectedRange.location)"
             + " storage=\(textStorage.length)"
-            + " fr=\(wasFirstResponder ? 1 : 0)"
-            + " ok=\(ok ? 1 : 0)"
+            + " fr=\(isFirstResponder ? 1 : 0)"
+            + " accessory=\(c.accessory)"
+            + " sysTaps=\(c.sysTaps) frCls=\(c.fr)"
             + " x=\(Int(point.x)) y=\(Int(point.y))"
             + " msDown=\(lastTouchDownAt > 0 ? Int((t0 - lastTouchDownAt) * 1000) : -1)"
             + " msHandler=\(Int((ProcessInfo.processInfo.systemUptime - t0) * 1000))"
@@ -333,7 +283,6 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
     }
     override func layoutSubviews() {
         super.layoutSubviews()
-        neutralizeSystemSingleTap()
         onLayoutSubviews?()
     }
     // 光标位置/亲和全认系统（2026-12-23 系统
@@ -370,15 +319,9 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
     /// （window != nil 保证），替代转场宿主旧
     /// 0.2s 定时重开门的近似兜底（已删）。
     var onDidMoveToWindow: (() -> Void)?
-    override func becomeFirstResponder() -> Bool {
-        let ok = super.becomeFirstResponder()
-        neutralizeSystemSingleTap(force: true)
-        return ok
-    }
     override func didMoveToWindow() {
         super.didMoveToWindow()
         if window != nil {
-            neutralizeSystemSingleTap(force: true)
             onDidMoveToWindow?()
         }
     }
@@ -407,61 +350,11 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
         }
         return super.canPerformAction(action, withSender: sender)
     }
-    /// 长按裁决面（文本层原生化重构后）：本视
-    /// 图的可选性恒开（isSelectable 无人赋值、
-    /// UIKit 默认 true）——点按落焦与选区全走
-    /// UIKit 原生面。长按一族仅游程视图在此裁
-    /// 决（段级否决，见函数内注）；单块视图恒
-    /// 放行——块面否决点已退役（设计 §1.4），
-    /// 拾起仲裁归 DragPressEngine 单点。点按/
-    /// 双击识别器不在裁决面：单点原生落焦、双
-    /// 击原生选词，均为编辑会话的正道。
-    override func gestureRecognizerShouldBegin(
-        _ gr: UIGestureRecognizer) -> Bool {
-        // 单点单写者（10:53 日志：纯字母长串行
-        // 自研落 144-155 后系统单点后写回行末
-        // 166，中文行不覆写）：否决系统单点，
-        // 落点只认自研一写；双击/长按认系统。
-        if let tap = gr as? UITapGestureRecognizer,
-           !(tap is EditorTapRecognizer),
-           tap.numberOfTapsRequired == 1 {
-            DiagLog.shared.logOnce(
-                "sys-tap-veto-\(type(of: tap))", .info,
-                "EDIT gesture=tap verdict=sys-tap-veto "
-                + "cls=\(type(of: tap)) src=editor-text")
-            return false
-        }
-        // 游程视图的段级否决（文本层原生化重
-        // 构）：与拾起共用一视图，裁决按触点段
-        // 走 RunCoordinator.shouldAllowSelection-
-        // Press（块面否决点的段级等价形态）。
-        if gr is UILongPressGestureRecognizer {
-            let point = gr.location(in: self)
-            if let rc = runCoordinator,
-               !rc.shouldAllowSelectionPress(
-                   tv: self, point: point) {
-                return false
-            }
-            // 放行路同记决策行（旧静默放行，
-            // 21-54 日志无行对账）：nearOff 入账
-            // 判近旁判据漏命中。
-            let msHold = lastTouchDownAt > 0 ? Int(
-                (ProcessInfo.processInfo.systemUptime
-                    - lastTouchDownAt) * 1000) : -1
-            let nearOff = closestPosition(to: point)
-                .map { offset(from: beginningOfDocument,
-                              to: $0) } ?? -1
-            DiagLog.shared.log(.info,
-                "EDIT gesture=longpress verdict=system-select caret=\(selectedRange.location) selLen=\(selectedRange.length) nearOff=\(nearOff) x=\(Int(point.x)) y=\(Int(point.y)) msHold=\(msHold) src=editor-text")
-            return true
-        }
-        // 块面否决点退役（文本层原生化重构，设
-        // 计 §1.4）：非编辑态长按起选为目标行为
-        // 本身（备忘录口径）、拾起仲裁归 Drag-
-        // PressEngine 单点；单块文本视图（code-
-        // Block/MD 段）不再在此裁决长按。
-        return true
-    }
+    // 系统识别器裁决面整删（259）：系统单点
+    // 否决与长按段级否决均为死代码（系统识别
+    // 器 delegate 非本视图、真机零行），点按/
+    // 长按全认系统；卡块拾起仲裁归 DragPress-
+    // Engine 的 pickupAllowed 注册面，不受影响。
     /// 跨块方向键导航的模型钩（BlockTextView 注入）：
     /// pressesBegan 先问 EditorModel.handleKey，消费
     /// 则默认光标移动不发生。

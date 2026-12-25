@@ -136,7 +136,9 @@ checks = {
   # 20:37 真机：互斥仲裁吞系统连击、单点折叠
   # 吞点蓝区菜单——同时识别+延迟折叠+蓝区守卫。
   "simultaneous": "shouldRecognizeSimultaneouslyWith" in t,
-  "immediate_place": "handleEditTap(point: point," in t
+  # 改判（259 系统单写者）：自研落点写整删，观测拍零选区写。
+  "immediate_place": "handleEditTap" not in t
+      and "writer=system" in t
       and "pendingTap" not in t
       and "delaysTouchesEnded = false" in t,
   "sel_menu_guard": "verdict=sel-menu" in t

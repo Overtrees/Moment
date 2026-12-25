@@ -519,10 +519,8 @@ extension RunCoordinator {
             + "maxLag=\(composeMaxLag) "
             + "caretX=\(Int(cr.minX)) caretY=\(Int(cr.minY)) "
             + "src=editor-caret")
-        (tv as? EditorTextView)?.tapGuardBypass = true
         tv.selectedRange = NSRange(
             location: end, length: 0)
-        (tv as? EditorTextView)?.tapGuardBypass = false
     }
 
     /// caretRect 降频判据（243，景直测面）：

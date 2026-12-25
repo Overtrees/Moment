@@ -13,9 +13,10 @@ checks = {
   "disarmed_blocks": "disarmedId = id" in dg,
   "arm_diag_info": "verdict=arm" in dg
       and ".log(.info," in dg,
-  "sys_single_tap_veto": "verdict=sys-tap-veto" in tv
-      and "numberOfTapsRequired == 1" in tv
-      and "!(tap is EditorTapRecognizer)" in tv,
+  # 改判（259 系统单写者）：系统单点否决/中和整删，gated census 为据。
+  "sys_single_tap_veto": "verdict=sys-tap-veto" not in tv
+      and "require(toFail:" not in tv
+      and "func tapCensus" in tv,
 }
 print(",".join(k for k, v in checks.items() if not v))
 PYEOF
