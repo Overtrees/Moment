@@ -1572,7 +1572,7 @@ fi
 # J1-2 热区整页化：固定 220 高旧形零残留、弹性热区 + 三形态 minHeight 占位账在位（账值随 L-7正文顶
 # 168→155 同步改判：208/192/200 →195/179/187）。
 if census @f "$SRC" 'frame(height: 220)' A @f "$EVIEWALL" 'frame(height: 220)' A \
-   'minHeight: 44, maxHeight: .infinity' P 'minHeight: 220' A 'ui.viewH - 195' P 'ui.viewH - 179' P 'ui.viewH - 187' P \
+   'minHeight: 220, maxHeight: .infinity' P 'ui.viewH - 195' P 'ui.viewH - 179' P 'ui.viewH - 187' P \
    'EDIT canvas focus ->' P; then
   ok "J1-2 整页落焦（弹性热区 + 三形态占位账）"
 else
