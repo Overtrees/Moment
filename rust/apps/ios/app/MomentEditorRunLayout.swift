@@ -70,10 +70,8 @@ extension RunCoordinator {
         // 恢复晚于首显）。
         if !layoutFirstLogged {
             layoutFirstLogged = true
-            DiagLog.shared.log(.trace,
-                "EDIT run layout first frames="
-                + "\(segmentFrames.count) todos="
-                + "\(edgeButtons.count)")
+            DiagLog.shared.log(
+                .info, layerCensusLine(tv))
         }
         if segmentFrames.isEmpty, !runMap.isEmpty {
             if !layoutEmptyLogged {
