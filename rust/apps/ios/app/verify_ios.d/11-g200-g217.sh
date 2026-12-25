@@ -4797,9 +4797,11 @@ need("TF239-1 recognizer-gone",
      and "handleFocusTap" not in tview)
 # 改判（fix_ios_plain_tap_edit）：点按落焦单点恢复，QTP 锁新形态。
 # 改判（fix_ios_caret_tap_position）：已聚焦亦显式移光标。
+# 改判（2026-12-25 长按跳行）：verdict=move 旧字面
+# 只在注释、决策行真值认 tap-place。
 need("TF239-1 tap-focus-single-point",
      "handleEditTap" in tview
-     and "verdict=move" in tview)
+     and "verdict=tap-place" in tview)
 # TF239-2 仲裁否决形态：长按族 + 规则单点求
 # 值（不在视图层重述编辑比较）。
 # 改判（文本层原生化重构 S4，2026-12-05，
@@ -8423,7 +8425,7 @@ need("QTP-1 tap-focus-unfocused",
 # 21:24 光标不能跟随点按）：已聚焦不干预旧口径退
 # 役，点按恒显式落光标、组字期守卫。
 need("QTP-5 tap-move-focused",
-     "verdict=move" in tv
+     "verdict=tap-place" in tv
      and "markedTextRange == nil" in tv
      and "verdict=already" not in tv)
 need("QTP-2 caret-at-tap",
@@ -8478,7 +8480,7 @@ def need(name, cond):
 need("MIX-1 atom-kind-gate", "EDIT atom kind-gate none" in all_s and "block.hasAtomRun" in src.get("MomentEditorModelMd.swift","")) # F1 改判：判据收口 hasAtomRun 单点（真+不透明原子同门，Web has_inline_atom 同口径），旧 isInlineAtom 窄门退役
 need("MIX-2 plain-tap-fallback", "onCharTap" in src.get("MomentMdViews.swift","") and "handleMdPreviewCharTap" in all_s and "md mark tap fallback" in all_s) # 线E续改判：普通点按回编辑并入字符点按分流（标记开面板/普通进编辑），旧 onPlainTap 退役
 need("MIX-3 atom-tap-attachment-rect", "selectionRects(" in src.get("MomentEditorTextView.swift","") and "boundingRect(\n                forGlyphRange" not in src.get("MomentEditorTextView.swift",""))
-need("MIX-9 single-tap-dispatch", src.get("MomentEditorTextView.swift","").count("UITapGestureRecognizer(") == 1 and "handleTap(_:)" in src.get("MomentEditorTextView.swift",""))
+need("MIX-9 single-tap-dispatch", src.get("MomentEditorTextView.swift","").count("EditorTapRecognizer(") == 1 and "handleTap(_:)" in src.get("MomentEditorTextView.swift",""))
 need("MIX-10 atom-tap-face-only", "characterIndex(" not in src.get("MomentEditorTextView.swift","") and "candidates.min" in src.get("MomentEditorTextView.swift","") and "frags.first(where:" in src.get("MomentEditorTextView.swift",""))
 need("MIX-4 atom-tap-no-expand", "insetBy(dx: -2, dy: -4)" not in src.get("MomentEditorTextView.swift","") and "热区随面收敛" in src.get("MomentEditorTextView.swift",""))
 need("MIX-5 atom-all-types-face", all(x in src.get("MomentMdFace.swift","") for x in ['case "heading":','case "todo":','case "divider":','case "gallery":','case "mathBlock":']))

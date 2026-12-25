@@ -797,10 +797,56 @@ struct BlockTextView: UIViewRepresentable {
 // 光标外长按选词/选段全认系统。UIEditMenu-
 // Interaction 的 Swift 便利构造在 tree 交叉 SDK
 // stub 无符号（链接实证），不为它引入动态调用。
+/// 点按识别器自记按下真值（2026-12-25 长按跳行
+/// 定因）：UITap 无最长按压时限，长按松手仍触发
+/// 单点折叠系统选区跳行；视图 touchesBegan 被系
+/// 统认领时不投递，按下时刻改识别器自记同源。
+final class EditorTapRecognizer:
+    UITapGestureRecognizer {
+    private(set) var downAt: TimeInterval = 0
+    private(set) var downTapCount = 1
+    override func touchesBegan(
+        _ touches: Set<UITouch>, with event: UIEvent) {
+        if let t = touches.first {
+            downAt = t.timestamp
+            downTapCount = t.tapCount
+        }
+        super.touchesBegan(touches, with: event)
+    }
+}
+
 extension EditorTextView {
     /// 点按落点同拍刷 typing（程序化选区不触发
     /// 回调，旧靠原生竞态）：游程面走协调器单
     /// 点，单块面同式派生。
+    /// 光标位长按自有识别器（2026-12-25 日志证
+    /// shouldBegin 否决面未达、菜单偶发无反应）：
+    /// 与系统并行观测，began 拍近光标即恢复折叠
+    /// 光标并呈现菜单，远处只记 system-select 行
+    /// 不干预；每支必记行、空转不静默。
+    func installCaretLongPress() {
+        let lp = UILongPressGestureRecognizer(
+            target: self,
+            action: #selector(handleCaretLongPress(_:)))
+        lp.minimumPressDuration = DragLift.pressDuration
+        lp.cancelsTouchesInView = false
+        lp.delegate = self
+        caretPressRecognizer = lp
+        addGestureRecognizer(lp)
+    }
+    @objc func handleCaretLongPress(
+        _ g: UILongPressGestureRecognizer) {
+        guard g.state == .began else { return }
+        let point = g.location(in: self)
+        if caretLongPressMenuHit(point: point) {
+            let caret = selectedRange.location
+            DiagLog.shared.log(.info, "EDIT gesture=longpress verdict=caret-menu caret=\(caret) x=\(Int(point.x)) y=\(Int(point.y)) src=editor-text")
+            presentCaretLongPressMenu(caret: caret,
+                decidedAt: ProcessInfo.processInfo.systemUptime)
+        } else {
+            DiagLog.shared.log(.info, "EDIT gesture=longpress verdict=system-select caret=\(selectedRange.location) selLen=\(selectedRange.length) x=\(Int(point.x)) y=\(Int(point.y)) src=editor-text")
+        }
+    }
     func refreshTypingAfterTap() {
         if let rc = runCoordinator,
            let hit = rc.runMap.locate(

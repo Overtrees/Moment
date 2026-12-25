@@ -77,7 +77,7 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
         // 识别器内分流：原子命中开子编辑、未命中
         // 落焦移光标，仲裁面只剩与系统识别器共存
         // （cancels=false 不变）。
-        let g = UITapGestureRecognizer(
+        let g = EditorTapRecognizer(
             target: self,
             action: #selector(handleTap(_:)))
         g.cancelsTouchesInView = false
@@ -96,16 +96,19 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
         g.delegate = self
         tapRecognizer = g
         addGestureRecognizer(g)
+        installCaretLongPress()
     }
 
     func gestureRecognizer(
         _ gr: UIGestureRecognizer,
         shouldRecognizeSimultaneouslyWith other:
             UIGestureRecognizer) -> Bool {
-        gr === tapRecognizer || other === tapRecognizer
+        gr === tapRecognizer || other === tapRecognizer || gr === caretPressRecognizer || other === caretPressRecognizer
     }
 
-    private weak var tapRecognizer: UITapGestureRecognizer?
+    private weak var tapRecognizer: EditorTapRecognizer?
+    weak var caretPressRecognizer: UILongPressGestureRecognizer?
+    var lastTapPoint: CGPoint?
     /// 触摸真值（touchesBegan 喂入）：连击认
     /// 系统 tapCount（与双击选词同源，不自研
     /// 时距常数）；按下时刻供时延决策行对账。
@@ -114,15 +117,23 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
 
     @objc private func handleTap(
         _ g: UITapGestureRecognizer) {
-        // 连击守卫（2026-12-22 18:29 真机双击
-        // 选词/三击选段无效果）：单点识别器逐
-        // 击触发，第二/三击若仍走落光标折叠选
-        // 区，系统选词/选段随即被覆盖（日志逐
-        // 击 gesture=tap verdict=move）。17:46
-        // 删自研呈现轨时连带删了双击不折叠守卫
-        // ——呈现认系统、守卫须留：连击第二击起不干预，选词/
-        // 选段与菜单全由系统兑现，不显式呈现。
+        // 连击守卫：同处第二击起不干预，选词/选
+        // 段认系统；异处连点仍落光标（2026-12-25
+        // 快速连点跟随不稳，守卫认落点距离）。
         let point = g.location(in: self)
+        // 长按松手不落光标：达 pressDuration 单源
+        // 时限即系统选词/拖选面，单点恒让行，决
+        // 策行带选区/时长分清长按路径。
+        let tap = g as? EditorTapRecognizer
+        let hold = tap.map { ProcessInfo.processInfo
+            .systemUptime - $0.downAt } ?? 0
+        if hold >= DragLift.pressDuration {
+            DiagLog.shared.log(.info, "EDIT gesture=longpress verdict=longpress-release caret=\(selectedRange.location) selLen=\(selectedRange.length) x=\(Int(point.x)) y=\(Int(point.y)) msHold=\(Int(hold * 1000)) src=editor-text")
+            return
+        }
+        if let tap { lastTouchTapCount = tap.downTapCount
+            lastTouchDownAt = tap.downAt }
+        defer { lastTapPoint = point }
         // 组字期点按全让系统（光标单点真值）：
         // marked 在位自研链零干预，系统同拍提交落光标。
         if markedTextRange != nil {
@@ -131,7 +142,10 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
                 + " src=editor-text")
             return
         }
-        if lastTouchTapCount >= 2 {
+        if lastTouchTapCount >= 2,
+           let prev = lastTapPoint,
+           hypot(point.x - prev.x,
+                 point.y - prev.y) <= 44 {
             DiagLog.shared.log(.info,
                 "EDIT gesture=multi-tap streak="
                 + "\(lastTouchTapCount) selLen="
