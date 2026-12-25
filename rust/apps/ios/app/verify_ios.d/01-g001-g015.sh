@@ -343,7 +343,8 @@ if census @q @e INST "$INST" 'require(toFail' P; then
 else
   ok "拖拽仲裁无 require(toFail 回潮"
 fi
-if census @e INST "$INST" 'panGestureRecognizer' P '.isEnabled = false' P && ! census @e INST "$INST" 'isScrollEnabled = false' P; then
+# 缺席判据用 A 期望单调用（2026-12-25 改判：negated P 形恒打印 census FAIL 噪声行，CI 假红；判据本体不变）。
+if census @e INST "$INST" 'panGestureRecognizer' P '.isEnabled = false' P 'isScrollEnabled = false' A; then
   ok "拾起锁滚动在位（禁 pan、不翻滚动开关）"
 else
   bad "拾起锁滚动缺失或回潮翻 isScrollEnabled（跟指断流/内容被 pan 带走）"

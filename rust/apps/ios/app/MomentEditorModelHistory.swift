@@ -4,7 +4,7 @@ import SwiftUI
 import UIKit
 extension EditorModel {
     func snapshot() -> [String: Any] {
-        // 快照全集含背景色/图（fix_ios_undo_blocks）。
+        // 快照含背景（setBgImage pushHistory 撤销同态）。
         ["title": title,
          "doc": blocks.map { $0.flushedNode() },
          "layout": layout ?? NSNull(),
