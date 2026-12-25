@@ -19,6 +19,14 @@ checks = {
       and "restoreScrollAnchorIfNeeded()" in view,
   "diag_src": sr.count("src=editor-scroll") >= 3,
 }
+# 构建遍登记对账：凡编 EditorView 的遍必带
+# ScrollRestore（261 首构建漏 02-09 分段实证）
+import glob
+for seg in glob.glob("build-app2.d/*.sh"):
+    t = open(seg).read()
+    if t.count("MomentEditorView.swift") != \
+            t.count("MomentEditorScrollRestore.swift"):
+        checks["build_reg_" + seg] = False
 print(",".join(k for k, v in checks.items() if not v))
 PYEOF
 )

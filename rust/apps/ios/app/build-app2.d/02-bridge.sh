@@ -64,7 +64,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" "$HERE/MomentLibraryWatchdog.swift" \
   "$HERE/MomentPersistedLedger.swift" \
-  "$HERE/MomentEditorView.swift" "$HERE/MomentEditorUI.swift" \
+  "$HERE/MomentEditorView.swift" "$HERE/MomentEditorUI.swift" "$HERE/MomentEditorScrollRestore.swift" \
   "$HERE/MomentEditorModel.swift" "$HERE/MomentEditorModelTrace.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
@@ -135,7 +135,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" "$HERE/MomentLibraryWatchdog.swift" \
   "$HERE/MomentPersistedLedger.swift" \
-  "$HERE/MomentEditorView.swift" "$HERE/MomentEditorUI.swift" \
+  "$HERE/MomentEditorView.swift" "$HERE/MomentEditorUI.swift" "$HERE/MomentEditorScrollRestore.swift" \
   "$HERE/MomentEditorModel.swift" "$HERE/MomentEditorModelTrace.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
@@ -207,7 +207,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" "$HERE/MomentLibraryWatchdog.swift" \
   "$HERE/MomentPersistedLedger.swift" \
-  "$HERE/MomentEditorView.swift" "$HERE/MomentEditorUI.swift" \
+  "$HERE/MomentEditorView.swift" "$HERE/MomentEditorUI.swift" "$HERE/MomentEditorScrollRestore.swift" \
   "$HERE/MomentEditorModel.swift" "$HERE/MomentEditorModelTrace.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
@@ -276,7 +276,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" "$HERE/MomentEditorTextView.swift" "$HERE/MomentEditorHashtag.swift" \
   "$HERE/MomentSettings.swift" \
-  "$HERE/MomentEditorView.swift" "$HERE/MomentEditorUI.swift" \
+  "$HERE/MomentEditorView.swift" "$HERE/MomentEditorUI.swift" "$HERE/MomentEditorScrollRestore.swift" \
   "$HERE/MomentEditorModel.swift" "$HERE/MomentEditorModelTrace.swift" \
   "$HERE/MomentLibrary.swift" "$HERE/MomentLibraryWatchdog.swift" \
   "$HERE/MomentInputLatency.swift" \
@@ -352,7 +352,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" "$HERE/MomentLibraryWatchdog.swift" \
   "$HERE/MomentPersistedLedger.swift" \
-  "$HERE/MomentEditorView.swift" "$HERE/MomentEditorUI.swift" \
+  "$HERE/MomentEditorView.swift" "$HERE/MomentEditorUI.swift" "$HERE/MomentEditorScrollRestore.swift" \
   "$HERE/MomentEditorModel.swift" "$HERE/MomentEditorModelTrace.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
@@ -421,7 +421,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" "$HERE/MomentEditorTextView.swift" "$HERE/MomentEditorHashtag.swift" \
   "$HERE/MomentSettings.swift" \
-  "$HERE/MomentEditorView.swift" "$HERE/MomentEditorUI.swift" \
+  "$HERE/MomentEditorView.swift" "$HERE/MomentEditorUI.swift" "$HERE/MomentEditorScrollRestore.swift" \
   "$HERE/MomentEditorModel.swift" "$HERE/MomentEditorModelTrace.swift" \
   "$HERE/MomentLibrary.swift" "$HERE/MomentLibraryWatchdog.swift" \
   "$HERE/MomentInputLatency.swift" \
@@ -494,7 +494,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" "$HERE/MomentEditorTextView.swift" "$HERE/MomentEditorHashtag.swift" \
   "$HERE/MomentSettings.swift" \
-  "$HERE/MomentEditorView.swift" "$HERE/MomentEditorUI.swift" \
+  "$HERE/MomentEditorView.swift" "$HERE/MomentEditorUI.swift" "$HERE/MomentEditorScrollRestore.swift" \
   "$HERE/MomentEditorModel.swift" "$HERE/MomentEditorModelTrace.swift" \
   "$HERE/MomentLibrary.swift" "$HERE/MomentLibraryWatchdog.swift" \
   "$HERE/MomentInputLatency.swift" \
@@ -567,7 +567,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" "$HERE/MomentEditorTextView.swift" "$HERE/MomentEditorHashtag.swift" \
   "$HERE/MomentSettings.swift" \
-  "$HERE/MomentEditorView.swift" "$HERE/MomentEditorUI.swift" \
+  "$HERE/MomentEditorView.swift" "$HERE/MomentEditorUI.swift" "$HERE/MomentEditorScrollRestore.swift" \
   "$HERE/MomentEditorModel.swift" "$HERE/MomentEditorModelTrace.swift" \
   "$HERE/MomentLibrary.swift" "$HERE/MomentLibraryWatchdog.swift" \
   "$HERE/MomentInputLatency.swift" \
@@ -640,7 +640,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" "$HERE/MomentEditorTextView.swift" "$HERE/MomentEditorHashtag.swift" \
   "$HERE/MomentSettings.swift" \
-  "$HERE/MomentEditorView.swift" "$HERE/MomentEditorUI.swift" \
+  "$HERE/MomentEditorView.swift" "$HERE/MomentEditorUI.swift" "$HERE/MomentEditorScrollRestore.swift" \
   "$HERE/MomentEditorModel.swift" "$HERE/MomentEditorModelTrace.swift" \
   "$HERE/MomentLibrary.swift" "$HERE/MomentLibraryWatchdog.swift" \
   "$HERE/MomentInputLatency.swift" \
@@ -713,7 +713,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" "$HERE/MomentEditorTextView.swift" "$HERE/MomentEditorHashtag.swift" \
   "$HERE/MomentSettings.swift" \
-  "$HERE/MomentEditorView.swift" "$HERE/MomentEditorUI.swift" \
+  "$HERE/MomentEditorView.swift" "$HERE/MomentEditorUI.swift" "$HERE/MomentEditorScrollRestore.swift" \
   "$HERE/MomentEditorModel.swift" "$HERE/MomentEditorModelTrace.swift" \
   "$HERE/MomentLibrary.swift" "$HERE/MomentLibraryWatchdog.swift" \
   "$HERE/MomentInputLatency.swift" \
@@ -788,7 +788,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" "$HERE/MomentLibraryWatchdog.swift" \
   "$HERE/MomentPersistedLedger.swift" \
-  "$HERE/MomentEditorView.swift" "$HERE/MomentEditorUI.swift" \
+  "$HERE/MomentEditorView.swift" "$HERE/MomentEditorUI.swift" "$HERE/MomentEditorScrollRestore.swift" \
   "$HERE/MomentEditorModel.swift" "$HERE/MomentEditorModelTrace.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
@@ -857,7 +857,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" "$HERE/MomentEditorTextView.swift" "$HERE/MomentEditorHashtag.swift" \
   "$HERE/MomentSettings.swift" \
-  "$HERE/MomentEditorView.swift" "$HERE/MomentEditorUI.swift" \
+  "$HERE/MomentEditorView.swift" "$HERE/MomentEditorUI.swift" "$HERE/MomentEditorScrollRestore.swift" \
   "$HERE/MomentEditorModel.swift" "$HERE/MomentEditorModelTrace.swift" \
   "$HERE/MomentLibrary.swift" "$HERE/MomentLibraryWatchdog.swift" \
   "$HERE/MomentInputLatency.swift" \
@@ -932,7 +932,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" "$HERE/MomentLibraryWatchdog.swift" \
   "$HERE/MomentPersistedLedger.swift" \
-  "$HERE/MomentEditorView.swift" "$HERE/MomentEditorUI.swift" \
+  "$HERE/MomentEditorView.swift" "$HERE/MomentEditorUI.swift" "$HERE/MomentEditorScrollRestore.swift" \
   "$HERE/MomentEditorModel.swift" "$HERE/MomentEditorModelTrace.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
@@ -1005,7 +1005,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" "$HERE/MomentLibraryWatchdog.swift" \
   "$HERE/MomentPersistedLedger.swift" \
-  "$HERE/MomentEditorView.swift" "$HERE/MomentEditorUI.swift" \
+  "$HERE/MomentEditorView.swift" "$HERE/MomentEditorUI.swift" "$HERE/MomentEditorScrollRestore.swift" \
   "$HERE/MomentEditorModel.swift" "$HERE/MomentEditorModelTrace.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
@@ -1074,7 +1074,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" "$HERE/MomentEditorTextView.swift" "$HERE/MomentEditorHashtag.swift" \
   "$HERE/MomentSettings.swift" \
-  "$HERE/MomentEditorView.swift" "$HERE/MomentEditorUI.swift" \
+  "$HERE/MomentEditorView.swift" "$HERE/MomentEditorUI.swift" "$HERE/MomentEditorScrollRestore.swift" \
   "$HERE/MomentEditorModel.swift" "$HERE/MomentEditorModelTrace.swift" \
   "$HERE/MomentLibrary.swift" "$HERE/MomentLibraryWatchdog.swift" \
   "$HERE/MomentInputLatency.swift" \
@@ -1147,7 +1147,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" "$HERE/MomentEditorTextView.swift" "$HERE/MomentEditorHashtag.swift" \
   "$HERE/MomentSettings.swift" \
-  "$HERE/MomentEditorView.swift" "$HERE/MomentEditorUI.swift" \
+  "$HERE/MomentEditorView.swift" "$HERE/MomentEditorUI.swift" "$HERE/MomentEditorScrollRestore.swift" \
   "$HERE/MomentEditorModel.swift" "$HERE/MomentEditorModelTrace.swift" \
   "$HERE/MomentLibrary.swift" "$HERE/MomentLibraryWatchdog.swift" \
   "$HERE/MomentInputLatency.swift" \
@@ -1219,7 +1219,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" "$HERE/MomentEditorTextView.swift" "$HERE/MomentEditorHashtag.swift" \
   "$HERE/MomentSettings.swift" \
-  "$HERE/MomentEditorView.swift" "$HERE/MomentEditorUI.swift" \
+  "$HERE/MomentEditorView.swift" "$HERE/MomentEditorUI.swift" "$HERE/MomentEditorScrollRestore.swift" \
   "$HERE/MomentEditorModel.swift" "$HERE/MomentEditorModelTrace.swift" \
   "$HERE/MomentLibrary.swift" "$HERE/MomentLibraryWatchdog.swift" \
   "$HERE/MomentInputLatency.swift" \
