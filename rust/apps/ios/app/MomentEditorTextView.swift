@@ -67,6 +67,9 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
         // 长按选词与菜单全认系统 UITextInter-
         // action 单写者，不 require、不否决。
         g.delegate = self
+        g.onDown = { [weak self] in
+            self?.ensureLayoutForTap()
+        }
         tapRecognizer = g
         addGestureRecognizer(g)
     }
@@ -124,6 +127,21 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
             }
         }
         return (accessory, sysTaps, fr)
+    }
+    /// viewportRange 判别字段（263）：TK2 视口
+    /// 布局覆盖区间偏移，系统落点吸附行末时
+    /// 对账估计片段边界。
+    func viewportRangeText() -> String {
+        guard let lm = textLayoutManager,
+              let r = lm.textViewportLayoutController
+                  .viewportRange else { return "none" }
+        guard let cm = lm.textContentManager
+            as? NSTextContentStorage else {
+            return "nostorage"
+        }
+        let doc = lm.documentRange.location
+        return "\(cm.offset(from: doc, to: r.location))"
+            + "+\(cm.offset(from: r.location, to: r.endLocation))"
     }
     var lastTapPoint: CGPoint?
     /// 触摸真值（touchesBegan 喂入）：连击认
@@ -228,6 +246,11 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
             + " vpH=\(Int(textLayoutManager?.textViewportLayoutController.viewportBounds.height ?? -1))"
             + " tvH=\(Int(bounds.height))"
             + " charAt=\(characterRange(at: point).map { offset(from: beginningOfDocument, to: $0.start) } ?? -1)"
+            + " word=\(characterRange(at: point).map { "\(offset(from: beginningOfDocument, to: $0.start))+\(offset(from: $0.start, to: $0.end))" } ?? "none")"
+            + " vpOriginY=\(Int(textLayoutManager?.textViewportLayoutController.viewportBounds.origin.y ?? -1))"
+            + " vpRange=\(viewportRangeText())"
+            + " msEnsureLag=\(lastTouchDownAt > 0 && lastEnsureAt > 0 ? Int((lastEnsureAt - lastTouchDownAt) * 1000) : -1)"
+            + " msEnsure=\(Int(lastEnsureMs))"
             + " msDown=\(lastTouchDownAt > 0 ? Int((t0 - lastTouchDownAt) * 1000) : -1)"
             + " msHandler=\(Int((ProcessInfo.processInfo.systemUptime - t0) * 1000))"
             + " src=editor-text")
@@ -724,18 +747,33 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
         super.pressesBegan(presses, with: event)
     }
 
+    /// 按下拍落定布局（263 方案 A）：由识别器
+    /// touchesBegan 同步调用（不受外层滚动
+    /// delaysContentTouches 延迟），系统单击
+    /// 命中前 ensureLayout 全文落定，命中布局
+    /// 与显示布局同源、系统仍单写者。成本认
+    /// 已落定布局增量核对（滚动起手同跑，
+    /// msEnsure 决策字段量真值）；不再紧随
+    /// layoutViewport（次嫌疑：按 viewportBounds
+    /// 重估计界外片段打回估计态，判别字段
+    /// vpOriginY/vpRange 对账）。
+    private var lastEnsureAt: TimeInterval = 0
+    private var lastEnsureMs: Double = -1
+    func ensureLayoutForTap() {
+        let t0 = ProcessInfo.processInfo.systemUptime
+        lastEnsureAt = t0
+        if let lm = textLayoutManager {
+            lm.ensureLayout(for: lm.documentRange)
+        }
+        lastEnsureMs =
+            (ProcessInfo.processInfo.systemUptime - t0)
+            * 1000
+    }
+
     override func touchesBegan(_ touches: Set<UITouch>,
                                with event: UIEvent?) {
         // 点按散目标列会话（Web pointerdown 口径）。
         navEditor?.resetArrowGoal()
-        // 按下拍落定布局（262）：系统单击命中
-        // 前 ensureLayout 全文 + layoutViewport 落定，命中布局与显示布局同源；成本
-        // 认已落定布局的增量核对（handleLayout
-        // 同式全文 ensure）。
-        if let lm = textLayoutManager {
-            lm.ensureLayout(for: lm.documentRange)
-            lm.textViewportLayoutController.layoutViewport()
-        }
         if touches.count == 1, let t = touches.first {
             lastTouchTapCount = t.tapCount
             lastTouchDownAt = t.timestamp

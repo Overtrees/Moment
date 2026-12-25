@@ -11,7 +11,13 @@ checks = {
   "anchor_block_frac": "blockId" in sr and "frac" in sr
       and "contentOffset.y)|" not in sr,
   "pick_pure": "static func pick" in sr
-      and "static func delta" in sr,
+      and "static func targetOffset" in sr
+      and "static func delta" not in sr,
+  "content_coords": "scrollContentTable" in sr
+      and "contentOffset.y" in sr
+      and "topLine=" in sr
+      and "why=geom-missing" in sr
+      and "why=" in sr,
   "skip_initial_focus": "wantsInitialFocus" in sr
       and "emptyNewNote" in sr,
   "restore_priority": "followTargetOffsetByKey.removeAll()" in sr,

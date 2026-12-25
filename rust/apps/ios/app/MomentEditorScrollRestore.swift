@@ -47,13 +47,17 @@ enum ScrollRestoreStore {
         }
         UserDefaults.standard.set(dict, forKey: key)
     }
-    /// 纯判据（行为锁负对照面）：给定块表
-    /// （id/顶 Y/高）与视口顶线，选锚块与比例；
-    /// 内容增删后同块仍命中、字号变高比例不变。
+    /// 纯判据（行为锁负对照面）：块表与顶线
+    /// 恒内容坐标（263 单源，topY=块顶内容
+    /// Y）；选锚块与比例，内容增删后同块仍
+    /// 命中、字号变高比例不变。顶线在首块
+    /// 之上（页眉区）回 nil=合法不存；顶线
+    /// 在末块之下锚末块 frac=1。
     static func pick(
         blocks: [(id: String, top: Double, h: Double)],
         topLine: Double) -> Anchor? {
-        for b in blocks where b.h > 0 {
+        let live = blocks.filter { $0.h > 0 }
+        for b in live {
             if b.top <= topLine
                 && topLine < b.top + b.h {
                 return Anchor(
@@ -62,34 +66,81 @@ enum ScrollRestoreStore {
                     topY: b.top)
             }
         }
-        // 顶线在首块之上（页眉区）：不存锚，
-        // 重进回顶部即原位。
+        if let last = live.last,
+           topLine >= last.top + last.h {
+            return Anchor(blockId: last.id,
+                          frac: 1, topY: last.top)
+        }
         return nil
     }
-    /// 恢复位移纯判据：当前块顶 Y → 目标块顶 Y
-    /// （保存 Y 按比例差修正块高变化）。
-    static func delta(anchor: Anchor,
-                      curTop: Double,
-                      curH: Double,
-                      savedH: Double) -> Double {
-        let wantTop = anchor.topY
-            + anchor.frac * (savedH - curH)
-        return curTop - wantTop
+    /// 恢复目标 offset 纯判据一式（263）：锚块
+    /// 当前内容顶 + 比例内偏移 − 视口顶线内距
+    /// = 目标 contentOffset.y，删 delta 双义。
+    static func targetOffset(anchor: Anchor,
+                             curTop: Double,
+                             curH: Double,
+                             topPad: Double) -> Double {
+        curTop + anchor.frac * curH - topPad
     }
 }
 
 extension EditorView {
-    /// 离开时写锚（onDisappear 单点）：认单列/
-    /// flow 主面块帧（frameMinY 为 editorScroll
-    /// 视口坐标）；双栏 independent 右栏帧系不
-    /// 同、暂不存（登记未覆盖面）。
+    /// 块顶内容坐标表（263 单源）：frameMinY
+    /// 两写者两系——游程成员 RunLayout 写内容
+    /// 坐标（convert to sv），单块/宿主行写
+    /// editorScroll 视口坐标；本表统一换算内容
+    /// 坐标（视口系 +contentOffset），capture/
+    /// restore 同表同系。262 前混系直比 pick
+    /// 恒 nil、save 全 block=none 实证。
+    func scrollContentTable(
+        offsetY: CGFloat
+    ) -> [(id: String, top: Double, h: Double)] {
+        var runIds = Set<String>()
+        for unit in RunFormation.units(
+            for: editor.blocks, editor: editor) {
+            if case .run(let members) = unit {
+                runIds.formUnion(members.map(\.id))
+            }
+        }
+        return editor.blocks.map { b in
+            let top = runIds.contains(b.id)
+                ? Double(b.frameMinY)
+                : Double(b.frameMinY + offsetY)
+            return (id: b.id, top: top,
+                    h: Double(b.height))
+        }
+    }
+
+    /// 离开时写锚（onDisappear 单点）：内容线
+    /// = contentOffset.y + editorTopPad，pick
+    /// 认内容坐标表；双栏暂不存（登记未覆盖
+    /// 面）。pick nil 分两类：页眉区合法不存
+    /// （删锚回顶部即原位）vs 几何缺失（sv
+    /// 不在/块高全零，不删旧锚）。
     func captureScrollAnchor() {
         guard !ui.wide else { return }
-        let topLine = Double(duoChrome.editorTopPad)
-        let table = editor.blocks.map {
-            (id: $0.id, top: Double($0.frameMinY),
-             h: Double($0.height))
+        let topPad = Double(duoChrome.editorTopPad)
+        guard let sv = ui.scrollViewByKey["single"]?.sv
+        else {
+            DiagLog.shared.log(.info,
+                "EDIT scroll-restore save "
+                + "note=\(editor.item.id) "
+                + "block=none why=geom-missing "
+                + "src=editor-scroll")
+            return
         }
+        let offsetY = sv.contentOffset.y
+        let table = scrollContentTable(offsetY: offsetY)
+        guard table.contains(where: { $0.h > 0 }) else {
+            DiagLog.shared.log(.info,
+                "EDIT scroll-restore save "
+                + "note=\(editor.item.id) "
+                + "block=none why=geom-missing "
+                + "offset=\(Int(offsetY)) "
+                + "src=editor-scroll")
+            return
+        }
+        let topLine = Double(offsetY) + topPad
         let anchor = ScrollRestoreStore.pick(
             blocks: table, topLine: topLine)
         ScrollRestoreStore.save(
@@ -99,6 +150,11 @@ extension EditorView {
             + "note=\(editor.item.id) "
             + "block=\(anchor?.blockId ?? "none") "
             + "frac=\(anchor.map { Int($0.frac * 100) } ?? -1) "
+            + "why=\(anchor == nil ? "header" : "ok") "
+            + "offset=\(Int(offsetY)) "
+            + "topLine=\(Int(topLine)) "
+            + "firstTop=\(Int(table.first?.top ?? -1)) "
+            + "lastTop=\(Int(table.last?.top ?? -1)) "
             + "src=editor-scroll")
     }
 
@@ -142,32 +198,40 @@ extension EditorView {
             }
             return
         }
-        // 保存时块高不可知（只存比例）：以当前高
-        // 近似 savedH，delta 退化为顶对齐+比例
-        // 内偏移由 topY 本身承载（保存 Y 已含
-        // 当时比例位）。
-        let d = ScrollRestoreStore.delta(
-            anchor: anchor,
-            curTop: Double(block.frameMinY),
-            curH: Double(block.height),
-            savedH: Double(block.height))
-        if abs(d) > 1 {
-            let minY = -sv.adjustedContentInset.top
-            let maxY = max(minY,
-                sv.contentSize.height
-                    + sv.adjustedContentInset.bottom
-                    - sv.bounds.height)
-            sv.contentOffset = CGPoint(
-                x: sv.contentOffset.x,
-                y: min(max(sv.contentOffset.y
-                           + CGFloat(d), minY), maxY))
+        // 目标 offset 一式（263 内容坐标单源）：
+        // 锚块当前内容顶（同 capture 表换算）+
+        // 比例内偏移 − 顶线内距。
+        let table = scrollContentTable(
+            offsetY: sv.contentOffset.y)
+        guard let row = table.first(
+            where: { $0.id == anchor.blockId })
+        else {
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 0.05) {
+                attemptScrollRestore(
+                    anchor, left: left - 1)
+            }
+            return
         }
+        let target = ScrollRestoreStore.targetOffset(
+            anchor: anchor, curTop: row.top,
+            curH: row.h,
+            topPad: Double(duoChrome.editorTopPad))
+        let minY = -sv.adjustedContentInset.top
+        let maxY = max(minY,
+            sv.contentSize.height
+                + sv.adjustedContentInset.bottom
+                - sv.bounds.height)
+        sv.contentOffset = CGPoint(
+            x: sv.contentOffset.x,
+            y: min(max(CGFloat(target), minY), maxY))
         ui.followTargetOffsetByKey.removeAll()
         DiagLog.shared.log(.info,
             "EDIT scroll-restore apply "
             + "block=\(anchor.blockId) "
-            + "delta=\(Int(d)) "
+            + "target=\(Int(target)) "
             + "offset=\(Int(sv.contentOffset.y)) "
+            + "curTop=\(Int(row.top)) "
             + "src=editor-scroll")
     }
 }

@@ -791,12 +791,19 @@ final class EditorTapRecognizer:
     UITapGestureRecognizer {
     private(set) var downAt: TimeInterval = 0
     private(set) var downTapCount = 1
+    /// 按下拍回调（263 方案 A）：识别器
+    /// touchesBegan 不受外层 ScrollView
+    /// delaysContentTouches 延迟，系统单击
+    /// 命中前在此落定布局（262 放视图
+    /// touchesBegan 被延迟到命中后、失效）。
+    var onDown: (() -> Void)?
     override func touchesBegan(
         _ touches: Set<UITouch>, with event: UIEvent) {
         if let t = touches.first {
             downAt = t.timestamp
             downTapCount = t.tapCount
         }
+        onDown?()
         super.touchesBegan(touches, with: event)
     }
 }
