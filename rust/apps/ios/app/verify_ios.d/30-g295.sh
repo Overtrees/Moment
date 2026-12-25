@@ -1,4 +1,4 @@
-# verify_ios 分段 29：组 [295]（影子光标根治锁，259）。
+# verify_ios 分段 30：组 [295]（影子光标根治锁，259）。
 # 定因：自研写者与被 require 延迟解封的系统
 # UITextInteraction 双写同一选区（16-49 日志
 # sel-textrange-write 恒系统后写回词块末、影子=
