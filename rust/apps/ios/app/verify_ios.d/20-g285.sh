@@ -1,24 +1,22 @@
-# verify_ios 分段 20：组 [285]（充能识别对象锁）。
-echo "[285] 充能命中认最小帧、未武装不穿透重叠武装行（负对照：回字典序首武装认领即红）"
+# verify_ios 分段 20：组 [285]（菜单删除折叠闪退锁）。
+echo "[285] 菜单删除可用性单点+折叠键盘同链（负对照：折叠放行 delete/回 super.delete/入口无决策行任一即红）"
 ord285=$(python3 - <<'PYEOF'
 def strip(p):
     return "\n".join(
         ln for ln in open(p).read().split("\n")
         if not ln.lstrip().startswith("//"))
-dg = strip("MomentDrag.swift")
 tv = strip("MomentEditorTextView.swift")
+md = strip("MomentMdTextGroupView.swift")
 checks = {
-  "smallest_frame_hit": "hits.sort" in dg
-      and "hits.first" in dg,
-  "disarmed_blocks": "disarmedId = id" in dg,
-  "arm_diag_info": "verdict=arm" in dg
-      and ".log(.info," in dg,
-  "sys_single_tap_veto": "verdict=sys-tap-veto" in tv
-      and "numberOfTapsRequired == 1" in tv
-      and "!(tap is EditorTapRecognizer)" in tv,
+  "gate_collapsed": "selectedRange.length > 0 || navEditor?.docSelectAll" in tv,
+  "no_super_delete": "super.delete(sender)" not in tv and "super.delete(sender)" not in md,
+  "entry_log": "EDIT menu action=delete" in tv and "src=editor-menu" in tv,
+  "collapsed_keyboard_chain": 'deleteSelectionViaFunnel(src: "delete")' in tv
+      and "deleteBackward()" in tv,
+  "carrier_gate": "#selector(delete(_:))" in md and "docAll=" in md,
 }
 print(",".join(k for k, v in checks.items() if not v))
 PYEOF
 )
-[ -z "$ord285" ] && ok "CC285 充能识别对象单点在位" \
-  || bad "CC285 充能识别缺项：$ord285"
+[ -z "$ord285" ] && ok "CC285 菜单删除可用性+折叠同链在位" \
+  || bad "CC285 菜单删除缺项：$ord285"

@@ -324,5 +324,25 @@ extension SelectAllDocRunner {
         }
     }
 
+    /// 菜单删除折叠（253 闪退）：可用性折叠否/选区可（负对照），直调 delete 删前一字不崩。
+    func stepMenuDeleteCollapsed() {
+        guard let tv = focusTV("sa-x-m1") else { check("menudel-tv", false); finish(); return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+            tv.becomeFirstResponder(); let base = tv.selectedRange.location
+            let del = #selector(UIResponderStandardEditActions.delete(_:))
+            tv.selectedRange = NSRange(location: base + 2, length: 0)
+            let off = !tv.canPerformAction(del, withSender: nil)
+            tv.selectedRange = NSRange(location: base, length: 2)
+            let on = tv.canPerformAction(del, withSender: nil)
+            tv.selectedRange = NSRange(location: base + 2, length: 0); tv.delete(nil)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                let sig = self.signature(self.ed.blocks)
+                self.check("menudel-collapsed-gate", off && on, "off=\(off) on=\(on)")
+                self.check("menudel-collapsed-backward", !sig.contains("粘贴替换文字"), "")
+                self.ed.undo()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { self.stepCardScope() }
+            }
+        }
+    }
 }
 #endif
