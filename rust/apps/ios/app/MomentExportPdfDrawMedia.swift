@@ -54,11 +54,12 @@ struct PdfDrawTheme {
             c.resolvedColor(with: traits)
         }
         var pillH: CGFloat = 66
+            * (PdfDrawEngine.pageW / 393)
         var todoD: CGFloat = 22
         var map: [String: String] = [:]
         for (k, v) in ExportTheme.vars(dark: dark) {
             map[k] = v
-            if k == "--pill-h", let n = parsePt(v) {
+            if k == "--pill-h", let n = parseVW(v) {
                 pillH = n
             }
             if k == "--todo-d", let n = parseVW(v) {
