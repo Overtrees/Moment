@@ -21,6 +21,8 @@ checks = {
       and "storage=" in tv,
   "hotzone_219": "minHeight: 220, maxHeight: .infinity"
       in strip("MomentEditorViewContent.swift"),
+  "split_caret_diag": "caretIntent=0 src=editor-split"
+      in strip("MomentEditorModelBlocks.swift"),
 }
 print(",".join(k for k, v in checks.items() if not v))
 PYEOF

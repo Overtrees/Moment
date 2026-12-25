@@ -280,8 +280,7 @@ extension EditorModel {
         landEditingSession(from: b.id, to: nb.id,
                            via: "split")
         scheduleSave()
-        DiagLog.shared.log(.info,
-            "EDIT split \(b.type) \(b.id) -> \(nb.id)")
+        DiagLog.shared.log(.info, "EDIT split \(b.type) \(b.id) -> \(nb.id) beforeLen=\(before.length) afterLen=\(after.length) caretIntent=0 src=editor-split")
         presentRun(anchorId: b.id, reason: "split")
     }
 
