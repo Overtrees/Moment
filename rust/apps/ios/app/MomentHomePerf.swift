@@ -77,6 +77,11 @@ final class ScrollFrameMeter: NSObject {
     private var frameBuckets: [String: Double] = [:]
     private var longLines = 0
     private var lastSnapshot = Snapshot()
+    /// 会话上下文真值供给（编辑页滚动判别
+    /// fix_editor_scrollperf）：起臂时存闭包、
+    /// 收口时取一次（字符数/块数），逐帧零计算；
+    /// 弱捕获供给方，供给方已释放则记空。
+    private var contextProvider: (() -> String)?
 
     private override init() { super.init() }
 
@@ -95,12 +100,16 @@ final class ScrollFrameMeter: NSObject {
 
     // MARK: - 会话生命周期
 
-    /// 滚动活动心跳（noteHomeScrolled 单点喂）：无会话
-    /// 则起臂，有会话则续命。开销 = 一次时间读 + 比较。
-    func noteActivity(source: String) {
+    /// 滚动活动心跳（首页 noteHomeScrolled / 编辑页
+    /// updateScrollY 两单点喂）：无会话则起臂，有会话
+    /// 则续命。开销 = 一次时间读 + 比较。context 仅
+    /// 起臂拍存下、收口取一次，不逐帧求值。
+    func noteActivity(source: String,
+                      context: (() -> String)? = nil) {
         let now = CFAbsoluteTimeGetCurrent()
         lastActivity = now
         if !active {
+            contextProvider = context
             begin(source: source)
         }
     }
@@ -143,14 +152,48 @@ final class ScrollFrameMeter: NSObject {
         link = nil
         lastSnapshot = makeSnapshot()
         let s = lastSnapshot
-        DiagLog.shared.log(.trace,
-            "SCROLLPERF session src=\(source) "
-            + "frames=\(s.frames) gt16=\(s.gt16) "
-            + "gt33=\(s.gt33) "
-            + "max=\(fmtMs(s.maxMs)) "
-            + "p95=\(fmtMs(s.p95Ms)) "
-            + "peakWork=\(fmtMs(s.peakWorkMs)) "
-            + "buckets \(bucketSummary(s.buckets))")
+        // 编辑页滚动判别（fix_editor_scrollperf，
+        // L1 编辑面）：汇总行升 info 导出可见，
+        // 锁的决策 = 状态栏评估/采样是否占滚动
+        // 长帧。判读三分支：sbSampleN=0 且
+        // sbEvalPerFrame<0.5 销项；sbSample 约
+        // 25 次/秒为 hard 恒触发采样；
+        // sbEvalPerFrame>1 且 sbSampleN=0 查
+        // canvas 源图。首页会话维持 trace 流水。
+        if source == "editor-scroll" {
+            let sbEval = s.buckets["sbEval"]
+            let sbSample = s.buckets["sbSample"]
+            let perFrame = s.frames > 0
+                ? (sbEval?.totalMs ?? 0)
+                    / Double(s.frames) : 0
+            let ctx = contextProvider?() ?? ""
+            DiagLog.shared.log(.info,
+                "SCROLLPERF session src=\(source) "
+                + "frames=\(s.frames) gt16=\(s.gt16) "
+                + "gt33=\(s.gt33) "
+                + "max=\(fmtMs(s.maxMs)) "
+                + "p95=\(fmtMs(s.p95Ms)) "
+                + "peakWork=\(fmtMs(s.peakWorkMs)) "
+                + "sbEvalMs="
+                + "\(fmtMs(sbEval?.totalMs ?? 0)) "
+                + "sbEvalN=\(sbEval?.count ?? 0) "
+                + "sbEvalPerFrame=\(fmtMs(perFrame)) "
+                + "sbSampleN=\(sbSample?.count ?? 0) "
+                + "sbSampleMs="
+                + "\(fmtMs(sbSample?.totalMs ?? 0)) "
+                + (ctx.isEmpty ? "" : ctx + " ")
+                + "buckets \(bucketSummary(s.buckets))")
+        } else {
+            DiagLog.shared.log(.trace,
+                "SCROLLPERF session src=\(source) "
+                + "frames=\(s.frames) gt16=\(s.gt16) "
+                + "gt33=\(s.gt33) "
+                + "max=\(fmtMs(s.maxMs)) "
+                + "p95=\(fmtMs(s.p95Ms)) "
+                + "peakWork=\(fmtMs(s.peakWorkMs)) "
+                + "buckets \(bucketSummary(s.buckets))")
+        }
+        contextProvider = nil
     }
 
     @objc private func tick(_ l: CADisplayLink) {
