@@ -308,15 +308,27 @@ extension SelectAllDocRunner {
                         tv2.becomeFirstResponder(); tv2.selectAll(nil)
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
                             UIPasteboard.general.string = "卡下替换文字"
+                            let selBefore = tv2.selectedRange
                             tv2.paste(nil)
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                            // 条件等待落定（253 判定单判红：固定 0.8s 睡后断言
+                            // 在高负载下粘贴未落定即判、且零明细不可分真假红）
+                            func poll(_ left: Int) {
                                 let sigP = self.signature(self.ed.blocks)
-                                self.check("card-scope-paste", sigP.contains("卡下替换文字")
+                                let ok = sigP.contains("卡下替换文字")
                                     && !sigP.contains("卡隔下段") && !sigP.contains("混排尾文")
                                     && sigP.contains("卡隔上段")
-                                    && sigP.contains("卡隔提示"), "")
-                                self.finish()
+                                    && sigP.contains("卡隔提示")
+                                if ok || left == 0 {
+                                    self.check("card-scope-paste", ok,
+                                        "sel=\(selBefore.location)+\(selBefore.length)"
+                                        + " sig=" + sigP)
+                                    self.finish(); return
+                                }
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                                    poll(left - 1)
+                                }
                             }
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { poll(10) }
                         }
                     }
                 }
