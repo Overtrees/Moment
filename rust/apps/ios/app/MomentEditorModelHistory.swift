@@ -1,25 +1,17 @@
-// MomentEditorModelHistory.swift：EditorModel 作用域拆分（撤销历史与落盘面）
-// 上帝文件第二轮·纯搬移、行为等价；自
-// MomentEditorModel.swift 迁出，核心状态留在原文件。
+// EditorModel 拆分：撤销历史与落盘面（纯搬移）。
 import Foundation
 import SwiftUI
 import UIKit
 extension EditorModel {
     func snapshot() -> [String: Any] {
-        // 快照全集（fix_ios_undo_blocks）：背景色/图
-        // 此前不在快照内，applyBgSheetColor/
-        // setBgImage 虽 pushHistory，撤销步进同态
-        // 跳步恒无事发生——背景撤销无效即此因。
+        // 快照含背景（setBgImage pushHistory 撤销同态）。
         ["title": title,
          "doc": blocks.map { $0.flushedNode() },
          "layout": layout ?? NSNull(),
          "bgColor": bgColor ?? NSNull(),
          "bgImage": bgImageFileId ?? NSNull()]
     }
-    /// 快照规范键（去重判等）：JSONSerialization
-    /// sortedKeys 规范序列化——同一文档恒同键。
-    /// 序列化失败（理论不可达，快照全为 JSON 形）
-    /// 以唯一串兜底：去重永不误并、仅退化为不去重。
+    /// 快照规范键：sortedKeys 序列化，失败唯一串兜底。
     func snapshotKey(_ s: [String: Any])
         -> String {
         guard let data = try? JSONSerialization.data(
@@ -29,15 +21,8 @@ extension EditorModel {
         else { return UUID().uuidString }
         return str
     }
-    /// 快照载荷 → 文本单元文本表（fix_redo_
-    /// caret_real_path 派生面）：递归 doc 节点
-    /// 树，凡带 id 的节点记其「自有文本」= 直属
-    /// run 子项的 text 拼接（link 子项取其内层
-    /// text；带 id 的子节点是列表项/嵌套列表、
-    /// 不计入父文本、各自成条）。与 textUnit
-    /// 的单元口径同集（顶层文本块 + 各层列表
-    /// 项）；非文本节点自有文本恒空串、两态恒
-    /// 等不入差分。
+    /// 快照载荷 → 文本单元文本表：递归 doc 树，
+    /// 带 id 节点记自有文本（直属 run 拼接）。
     static func payloadTextUnits(
         _ payload: [String: Any]) -> [String: String] {
         var out: [String: String] = [:]
@@ -887,26 +872,16 @@ extension EditorModel {
             + "focus=\(restored)")
     }
 
-    /// 正文字数（2026-12-05 用户改判口径，
-    /// 双端同规、定义全文见报告
-    /// fix_wordcount_all_text_20261205）：
-    /// 计入全部文本块——paragraph / heading /
-    /// quote / todo / callout / codeBlock 与
-    /// 列表项（嵌套列表递归）；原子/卡片块
-    /// （image/gallery/video/musicCard/
-    /// link-card/imgTextCard/imageTextRow/
-    /// attachment/divider 等）不计；callout
-    /// 型式标题是 i18n 固定文案、非用户文本，
-    /// 不计。取文本 = 块纯文本（列表项取自身
-    /// 行内文本、嵌套列表另行递归），算法沿
-    /// 旧规：去 \n、按 UTF-16 码元计长（JS
-    /// String.length 口径，星光平面字符算 2）。
-    /// 旧口径只计顶层 paragraph（原版
-    /// editor.js:2454 同源、F7 A-2），全待办
-    /// 篇恒 0 字即本次改判缘起；旧注「首叶子」
-    /// 余差随双端统一整段纯文本一并销账。
+    /// 正文字数（2026-12-05 改判口径，双端同规，
+    /// 定义见 fix_wordcount_all_text_20261205）：
+    /// 全部文本块+列表项递归，原子/卡片不计；
+    /// 去 \n 按 UTF-16 计长。实例面走签名缓存
+    /// （滚动优化 A）：签名未变零全文分配，
+    /// 文本/结构变更签名必变自动失效。
     var wordCount: Int {
-        Self.wordCount(of: blocks)
+        wordCountCache.value(for: blocks) {
+            Self.wordCount(of: blocks)
+        }
     }
 
     /// 字数派生单点（实例面与首页多选导出共用：
@@ -995,4 +970,27 @@ extension EditorModel {
             .donateViewNoteActivity(memo: item)
     }
 
+}
+
+/// 字数签名缓存（滚动优化 A）：签名由块序/型别/
+/// 文本哈希递归合成（零分配）；未变回缓存值，
+/// 文本或结构变更签名必变、自动失效重算。
+final class WordCountCache {
+    private var sig: Int?
+    private var cached = 0
+    func value(for blocks: [BlockState],
+               compute: () -> Int) -> Int {
+        var h = Hasher()
+        func walk(_ b: BlockState) {
+            h.combine(b.id); h.combine(b.type)
+            h.combine(b.text)
+            b.itemStates.forEach(walk)
+            if let n = b.nestedList { walk(n) }
+        }
+        blocks.forEach(walk)
+        let s = h.finalize()
+        if s == sig { return cached }
+        sig = s; cached = compute()
+        return cached
+    }
 }

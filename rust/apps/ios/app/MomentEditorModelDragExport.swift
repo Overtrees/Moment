@@ -5,6 +5,31 @@ import Foundation
 import SwiftUI
 import UIKit
 extension EditorModel {
+    /// 行几何回报门（滚动优化 A）：位置类量测
+    /// （frameMin/winMin/faceMin）仅在消费方在席
+    /// 时逐帧回报——按压/拖拽（拾起原点、跨栏
+    /// 快照）与浮层锚定（卡菜单/斜杠/原子/链接）；
+    /// 平时零回报，滚动帧不跑逐行闭包。开门拍
+    /// 行面以当刻几何刷新（见 BlockRow/RunRow），
+    /// 尺寸类量测（height/rowW/face 尺寸）不入
+    /// 门、恒随布局回报。
+    var rowGeometryLive: Bool {
+        pressingId != nil || draggingId != nil
+            || cardMenuBlockId != nil
+            || slashBlockId != nil
+            || atomEdit != nil
+            || linkFormBlockId != nil
+    }
+    /// 锚行开门刷新后 bump 代次：浮层以新帧
+    /// 重演算（非锚行刷新不触发）。
+    func noteGeometryRefreshed(id: String) {
+        if id == cardMenuBlockId
+            || id == slashBlockId
+            || id == atomEdit?.blockId
+            || id == linkFormBlockId {
+            geometryEpoch += 1
+        }
+    }
     /// 拖拽态单点复位（M-10）：手势取消与行卸载两
     /// 路共用——除跟手量外，拾起骑乘的菜单（形态
     /// U 后单层单字段）一并按 id 清除，防取消后孤

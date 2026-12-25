@@ -1,9 +1,5 @@
-// 编辑器模型层（上帝文件拆分 B14 自 MomentApp.swift 迁出，
-// 纯搬移零行为变更；拆分总图见 docs/reports/
-// plan_godfile_split.md）。ImageTarget + EditorScrollState
-// + EditorModel（编辑器状态共享最密的模型单点：块状态/
-// 选区/撤销接线/斜杠命令/导出动作）整段迁出；斜杠命令表
-// SlashCmd + SlashCmds 第二轮迁 MomentEditorModelSlashCmds.swift。
+// 编辑器模型层（拆分 B14 迁出，纯搬移）：ImageTarget
+// + EditorScrollState + EditorModel 状态单点。
 import Foundation
 import SwiftUI
 import UIKit
@@ -16,18 +12,21 @@ struct ImageTarget: Identifiable {
     var name: String
 }
 
-/// 编辑页滚动状态（独立对象）：scrollY 的发布只失效
-/// 观察它的页眉子树。教训——ObservableObject 订阅是
-/// 对象粒度，scrollY 与 EditorUI 共居一对象时，滚动
-/// 逐帧发布会连带整个编辑页重演算（0.9.6 隔离无效
-/// 的根源，三线审计定案）。
+/// 编辑页滚动状态（独立对象，0.9.6 隔离定案）：
+/// 连续量 scrollY 非发布（写者 updateScrollY 不变，
+/// 读方自检面/阈值派生），页眉只认紧凑布尔边沿
+/// ——逐帧发布整删（滚动优化 A，2026-12-25）。
 final class EditorScrollState: ObservableObject {
-    @Published var scrollY: CGFloat = 0
+    var scrollY: CGFloat = 0 {
+        didSet {
+            let c = scrollY > 30
+            if c != dockCompact { dockCompact = c }
+        }
+    }
+    /// 紧凑坞布尔（阈值字面单点）：仅翻转发布。
+    @Published var dockCompact = false
     var maxScrollY: CGFloat = 0
-    /// 静止基线（首个有效探针值捕获）与捕获时的形态；
-    /// 形态切换即作废重捕。0.9.9 曾改常数 168 推算，
-    /// 与真机探针实际静止值不符、页眉开篇即紧凑——
-    /// 退回捕获制（0.9.7 真机形态）并加两道守卫。
+    /// 静止基线捕获制（首个有效探针值+形态，切换重捕）。
     var baseY: CGFloat?
     var baseMode = -1
     /// SCROLL 轨迹打点节流（诊断用）：上次记行值与时刻。
@@ -37,15 +36,13 @@ final class EditorScrollState: ObservableObject {
 
 final class EditorModel: ObservableObject {
     let scrollState = EditorScrollState()
+    let wordCountCache = WordCountCache()
     @Published var title: String
     @Published var blocks: [BlockState]
     /// 附件异步导入占位队列（不落盘）。
     @Published var pendingImports: [AttachImportJob] = []
     @Published var draggingId: String?
-    /// 按压充能块（任务34）：长按武装期（认领
-    /// →480ms 拾起/失败/松手）呈现充能反馈的
-    /// 块 id；引擎 arm/end 回调单点置清，与
-    /// draggingId 同拍交接不双显。
+    /// 按压充能块 id（任务34）：引擎 arm/end 单点置清。
     @Published var pressingId: String?
     @Published var dragDy: CGFloat = 0
     /// 横向跟手量（P-08 跨栏）：仅 independent
@@ -132,6 +129,9 @@ final class EditorModel: ObservableObject {
     /// 组字帧高失效代次账（232 去发布：无消费方读值、@Published 却整页 body 重评；重测认 invalidateIntrinsic+caretEventAt 单发布）。
     var composeMeasureGen = 0
     var bodyPassTotal = 0; var publishTotal = 0 // 234 成本账
+    /// 行几何刷新代次：面板锚行开门刷新后 bump，
+    /// 浮层据此以新帧重演算（滚动优化 A）。
+    @Published var geometryEpoch = 0
     /// 焦点会话起点戳（fix_native_123_verdicts_
     /// 20261205 件 3a）：「新会话开始」的
     /// editingBlockId 置位必经 noteFocusSession-
