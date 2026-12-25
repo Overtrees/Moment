@@ -269,12 +269,10 @@ final class DragPressEngine: NSObject,
                 "DRAG press reject button src=editor-drag")
             return false
         }
-        var disarmedId: String?
+        // 识别对象单点：命中认最小帧，未武装不穿透重叠武装行（震动跳行根治）。
+        var hits: [(String, Row, CGRect)] = []
         for (id, row) in rows {
             guard let hv = row.hostView else { continue }
-            // 命中帧覆写在位时以其为准（返回 nil =
-            // 帧未就绪、本行不命中，不回退宿主全
-            // 帧——游程共用宿主下回退即误认领）。
             let f: CGRect?
             if let provider = row.hitFrameInScroll {
                 f = provider()
@@ -282,6 +280,14 @@ final class DragPressEngine: NSObject,
                 f = hv.convert(hv.bounds, to: sv)
             }
             guard let f, f.contains(pt) else { continue }
+            hits.append((id, row, f))
+        }
+        hits.sort {
+            ($0.2.height, $0.2.width)
+                < ($1.2.height, $1.2.width)
+        }
+        var disarmedId: String?
+        if let (id, row, _) = hits.first {
             if row.enabled() {
                 targetId = id
                 pressStart = CFAbsoluteTimeGetCurrent()
@@ -314,10 +320,7 @@ final class DragPressEngine: NSObject,
         return false
     }
 
-    /// 充能 arm 延迟排程：静止满 pressArmDelay
-    /// 且 pan 未始、窗口位移未越 10pt 才呈现充
-    /// 能。滚动/点按触点在延迟内被 pan 仲裁或
-    /// 终局取消，零点按态、零 pressingId 发布。
+    /// 充能 arm：静止满延迟且 pan 未始才呈现。
     private func scheduleArm(id: String) {
         armWork?.cancel()
         let work = DispatchWorkItem { [weak self] in
@@ -351,9 +354,9 @@ final class DragPressEngine: NSObject,
                 return
             }
             self.armed = true
-            DiagLog.shared.log(.trace,
+            DiagLog.shared.log(.info,
                 "DRAG gesture=press verdict=arm id=\(id) "
-                + "reason=stationary disp=\(Int(disp))")
+                + "reason=stationary disp=\(Int(disp)) src=editor-drag")
             row.onPressArm?()
         }
         armWork = work

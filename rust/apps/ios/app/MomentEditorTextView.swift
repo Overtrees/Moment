@@ -96,18 +96,16 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
         g.delegate = self
         tapRecognizer = g
         addGestureRecognizer(g)
-        installCaretLongPress()
     }
 
     func gestureRecognizer(
         _ gr: UIGestureRecognizer,
         shouldRecognizeSimultaneouslyWith other:
             UIGestureRecognizer) -> Bool {
-        gr === tapRecognizer || other === tapRecognizer || gr === caretPressRecognizer || other === caretPressRecognizer
+        gr === tapRecognizer || other === tapRecognizer
     }
 
     private weak var tapRecognizer: EditorTapRecognizer?
-    weak var caretPressRecognizer: UILongPressGestureRecognizer?
     var lastTapPoint: CGPoint?
     /// 触摸真值（touchesBegan 喂入）：连击认
     /// 系统 tapCount（与双击选词同源，不自研
@@ -385,6 +383,19 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
     /// 击原生选词，均为编辑会话的正道。
     override func gestureRecognizerShouldBegin(
         _ gr: UIGestureRecognizer) -> Bool {
+        // 单点单写者（10:53 日志：纯字母长串行
+        // 自研落 144-155 后系统单点后写回行末
+        // 166，中文行不覆写）：否决系统单点，
+        // 落点只认自研一写；双击/长按认系统。
+        if let tap = gr as? UITapGestureRecognizer,
+           !(tap is EditorTapRecognizer),
+           tap.numberOfTapsRequired == 1 {
+            DiagLog.shared.logOnce(
+                "sys-tap-veto-\(type(of: tap))", .info,
+                "EDIT gesture=tap verdict=sys-tap-veto "
+                + "cls=\(type(of: tap)) src=editor-text")
+            return false
+        }
         // 游程视图的段级否决（文本层原生化重
         // 构）：与拾起共用一视图，裁决按触点段
         // 走 RunCoordinator.shouldAllowSelection-
@@ -396,44 +407,12 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
                    tv: self, point: point) {
                 return false
             }
-            // 光标位长按认系统菜单不认系统选词
-            // （2026-12-24 249 真机：点按定位后
-            // 在光标处长按、震动后光标跳行——系
-            // 统长按选词落点与点按同病列向不可
-            // 靠，日志 caretBefore 反复落行末
-            // 166/91 而 tap-place 认 146/84，长
-            // 无空格串选词更跨行跳显）。裁决单
-            // 点：持焦折叠光标且触点在光标近旁
-            // 时否决系统选词长按，改由系统编辑
-            // 菜单在原光标处弹粘贴/全选，光
-            // 标零移动；光标外长按选词/选段与
-            // 非持焦长按全认系统不变。
-            let msHold = lastTouchDownAt > 0 ? Int(
-                (ProcessInfo.processInfo.systemUptime
-                    - lastTouchDownAt) * 1000) : -1
-            if caretLongPressMenuHit(point: point) {
-                let caret = selectedRange.location
-                let decidedAt = ProcessInfo
-                    .processInfo.systemUptime
-                DiagLog.shared.log(.info,
-                    "EDIT gesture=longpress "
-                    + "verdict=caret-menu "
-                    + "caretBefore=\(caret) "
-                    + "caret=\(caret) "
-                    + "x=\(Int(point.x)) "
-                    + "y=\(Int(point.y)) "
-                    + "msHold=\(msHold) "
-                    + "src=editor-text")
-                DispatchQueue.main.async { [weak self] in
-                    self?.presentCaretLongPressMenu(
-                        caret: caret,
-                        decidedAt: decidedAt)
-                }
-                return false
-            }
             // 放行路同记决策行（旧静默放行，
             // 21-54 日志无行对账）：nearOff 入账
             // 判近旁判据漏命中。
+            let msHold = lastTouchDownAt > 0 ? Int(
+                (ProcessInfo.processInfo.systemUptime
+                    - lastTouchDownAt) * 1000) : -1
             let nearOff = closestPosition(to: point)
                 .map { offset(from: beginningOfDocument,
                               to: $0) } ?? -1
