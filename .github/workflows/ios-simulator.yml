@@ -2680,6 +2680,10 @@ jobs:
               relaunch "$udid" home-search-hit; shot "$udid" sim-ipad-portrait-search-hit.png
               relaunch "$udid" home-grid-cols; shot "$udid" sim-ipad-portrait-home-grid.png
               cp_audit "$udid" home-grid-cols audit-md-ipad-portrait-home-grid-cols.txt ipad-portrait-home-grid-cols
+              relaunch "$udid" scroll-restore-wide; shot "$udid" sim-ipad-portrait-scroll-restore-wide.png
+              cp_audit "$udid" scroll-restore-wide audit-md-ipad-portrait-scroll-restore-wide.txt ipad-portrait-scroll-restore-wide || true
+              cat audit-md-ipad-portrait-scroll-restore-wide.txt 2>/dev/null || true
+              grep -a -q "PASS wide-flow-restore" audit-md-ipad-portrait-scroll-restore-wide.txt && grep -a -q "PASS wide-ind-restore" audit-md-ipad-portrait-scroll-restore-wide.txt && echo "SCROLL-RESTORE-WIDE IPAD PASS" || { echo "SCROLL-RESTORE-WIDE IPAD FAIL"; exit 1; }
               if grep -a -q "^DONE" audit-md-ipad-portrait-home-grid-cols.txt 2>/dev/null; then
               grep -a -q "grid-cols PASS" audit-md-ipad-portrait-home-grid-cols.txt && echo "GRID-COLS IPAD-PORTRAIT PASS" || { echo "GRID-COLS IPAD-PORTRAIT FAIL"; cat audit-md-ipad-portrait-home-grid-cols.txt; exit 1; }
               fi
