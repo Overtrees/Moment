@@ -128,6 +128,33 @@ struct BlockRow: View {
         editor.mdBranch(for: block)
     }
 
+    /// 行位置量测单点（滚动优化 A）：frameMin/
+    /// winMin/faceMin 仅几何门开期与开门拍刷新
+    /// 写（editor.rowGeometryLive），平时零回报；
+    /// 尺寸类恒随布局在行盒背景回报。
+    private func writeRowPosition(
+        _ geo: GeometryProxy) {
+        block.frameMinY = geo.frame(
+            in: .named("editorScroll")).minY
+        block.frameMinX = geo.frame(
+            in: .named("editorScroll")).minX
+        block.winMinX = geo.frame(
+            in: .global).minX
+        block.winMinY = geo.frame(
+            in: .global).minY
+        if liftFaceRadius != nil {
+            block.faceMinX = block.frameMinX
+            block.faceMinY = block.frameMinY
+        }
+    }
+    /// 子视图面（image/gallery）位置单点，同门。
+    private func writeFacePosition(
+        _ geo: GeometryProxy) {
+        let f = geo.frame(in: .named("editorScroll"))
+        block.faceMinX = f.minX
+        block.faceMinY = f.minY
+    }
+
     // 行面口径（Web editor.css）：常态无底无框；引用 =
     // 淡底+3px 蓝竖条+10 圆角，提示 = 语义淡底+12 圆角；
     // 块操作收进长按菜单（与原版一致，常驻按钮已撤）。
@@ -394,21 +421,22 @@ struct BlockRow: View {
                     .background(GeometryReader { geo in
                         Color.clear
                             .onAppear {
-                                let f = geo.frame(
-                                    in: .named("editorScroll"))
-                                block.faceMinX = f.minX
-                                block.faceMinY = f.minY
+                                writeFacePosition(geo)
                                 block.faceW = geo.size.width
                                 block.faceH = geo.size.height
                                 block.faceRadius = -1
                             }
                             .onChange(of: geo.frame(
-                                in: .named("editorScroll")).minX) { x in
-                                block.faceMinX = x
+                                in: .named("editorScroll")).minY) { _ in
+                                if editor.rowGeometryLive {
+                                    writeFacePosition(geo)
+                                }
                             }
-                            .onChange(of: geo.frame(
-                                in: .named("editorScroll")).minY) { y in
-                                block.faceMinY = y
+                            .onChange(of: editor.rowGeometryLive) {
+                                live in
+                                if live {
+                                    writeFacePosition(geo)
+                                }
                             }
                             .onChange(of: geo.size.width) { w in
                                 block.faceW = w
@@ -444,21 +472,22 @@ struct BlockRow: View {
                     .background(GeometryReader { geo in
                         Color.clear
                             .onAppear {
-                                let f = geo.frame(
-                                    in: .named("editorScroll"))
-                                block.faceMinX = f.minX
-                                block.faceMinY = f.minY
+                                writeFacePosition(geo)
                                 block.faceW = geo.size.width
                                 block.faceH = geo.size.height
                                 block.faceRadius = -1
                             }
                             .onChange(of: geo.frame(
-                                in: .named("editorScroll")).minX) { x in
-                                block.faceMinX = x
+                                in: .named("editorScroll")).minY) { _ in
+                                if editor.rowGeometryLive {
+                                    writeFacePosition(geo)
+                                }
                             }
-                            .onChange(of: geo.frame(
-                                in: .named("editorScroll")).minY) { y in
-                                block.faceMinY = y
+                            .onChange(of: editor.rowGeometryLive) {
+                                live in
+                                if live {
+                                    writeFacePosition(geo)
+                                }
                             }
                             .onChange(of: geo.size.width) { w in
                                 block.faceW = w
@@ -680,37 +709,18 @@ struct BlockRow: View {
             }
         }
         .background(GeometryReader { geo in
-            // 行盒高回报（拖拽落点累加用）：全块型无
-            // 条件写——height 的单点口径 = 行盒高（见
-            // BlockState height 字段注；旧文本块由
-            // UITextView 内容高喂入的双喂已废，内容
-            // 高另记 contentH）。块顶位置一并回报
-            // （斜杠面板锚定；非 Published 不触发重演算）。
+            // 行盒量测：尺寸恒随布局回报（height
+            // 单点口径见 BlockState 字段注）；位置
+            // 类入几何门（滚动优化 A）——平时零回
+            // 报，开门拍刷新、开门期随帧跟随。
             Color.clear
                 .onAppear {
                     block.height = geo.size.height
                     block.rowW = geo.size.width
-                    block.frameMinY = geo.frame(
-                        in: .named("editorScroll")).minY
-                    block.frameMinX = geo.frame(
-                        in: .named("editorScroll")).minX
-                    // 窗口帧回报（跨栏几何面，
-                    // P-08）：与 editorScroll 帧同
-                    // 点、.global 同一坐标系两栏
-                    // 可比，拾起时由模型快照消费。
-                    block.winMinX = geo.frame(
-                        in: .global).minX
-                    block.winMinY = geo.frame(
-                        in: .global).minY
-                    // 卡面通道（U2）：行级面（面 ≡
-                    // 行槽）与行帧同点回报；面在子
-                    // 视图的块型（liftFaceRadius ==
-                    // nil）由行内分支面回报，不在此
-                    // 写（哨兵 −1/未回报口径见
-                    // BlockState face 字段注）。
+                    writeRowPosition(geo)
+                    // 卡面通道（U2）：行级面尺寸/半径
+                    // 同点回报；子视图面由分支面回报。
                     if let r = liftFaceRadius {
-                        block.faceMinX = block.frameMinX
-                        block.faceMinY = block.frameMinY
                         block.faceW = geo.size.width
                         block.faceH = geo.size.height
                         block.faceRadius = r
@@ -729,26 +739,24 @@ struct BlockRow: View {
                     }
                 }
                 .onChange(of: geo.frame(
-                    in: .named("editorScroll")).minY) { y in
-                    block.frameMinY = y
-                    if liftFaceRadius != nil {
-                        block.faceMinY = y
+                    in: .named("editorScroll")).minY) { _ in
+                    if editor.rowGeometryLive {
+                        writeRowPosition(geo)
                     }
                 }
                 .onChange(of: geo.frame(
-                    in: .named("editorScroll")).minX) { x in
-                    block.frameMinX = x
-                    if liftFaceRadius != nil {
-                        block.faceMinX = x
+                    in: .global).minY) { _ in
+                    if editor.rowGeometryLive {
+                        writeRowPosition(geo)
                     }
                 }
-                .onChange(of: geo.frame(
-                    in: .global).minX) { x in
-                    block.winMinX = x
-                }
-                .onChange(of: geo.frame(
-                    in: .global).minY) { y in
-                    block.winMinY = y
+                .onChange(of: editor.rowGeometryLive) {
+                    live in
+                    if live {
+                        writeRowPosition(geo)
+                        editor.noteGeometryRefreshed(
+                            id: block.id)
+                    }
                 }
         })
         .background(DragPressAnchor(

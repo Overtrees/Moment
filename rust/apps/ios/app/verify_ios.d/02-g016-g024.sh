@@ -1546,11 +1546,13 @@ if census @e CAP "$CAP" 'if truncated {' P 'contentShape(Rectangle())' P 'Spatia
 else
   bad "T24-2 截断覆盖层置焦路径缺失"
 fi
-# T24-3 坞态单点派生：dockCompact 定义一处、headerOverlay/capsuleWidth/动画值共用；段内scrollY > 30
+# T24-3 坞态单点派生：dockCompact 定义一处、headerOverlay/capsuleWidth/动画值共用；阈值
 # 字面仅剩定义处一处（防口径漂移与会话期坞翻转重建字段）。
+# 改判（2026-12-25 滚动优化 A）：阈值派生迁 EditorScrollState 布尔边沿（scrollY 非发布、
+# dockCompact 仅翻转发布），页眉只认 scroll.dockCompact——判据强度不变、字面据实改判。
 # 硬编清理 A 路：下限认消费面集派生（定义/观察/分支/胶囊宽逐面在位）。
 ha_t243=$(printf '%s' "$HDR" | partA ge - 'dockCompact' 'private var dockCompact' 'onChange(of: dockCompact)' 'if dockCompact {' 'let compact = dockCompact')
-if census @e HDR "$HDR" 'scroll.scrollY > 30' =1 'dockCompact' ">=$ha_t243" 'let compact = dockCompact' P && [ "$ha_t243" -gt 1 ]; then
+if census @e HDR "$HDR" 'scroll.dockCompact' P 'scroll.scrollY > 30' =0 'dockCompact' ">=$ha_t243" 'let compact = dockCompact' P @f MomentEditorModel.swift 'scrollY > 30' =1 && [ "$ha_t243" -gt 1 ]; then
   ok "T24-3 坞态 dockCompact 单点派生（编辑期冻结、双处共用）"
 else
   bad "T24-3 坞态派生漂移或会话期仍可翻转"

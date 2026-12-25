@@ -689,7 +689,7 @@ fi
 # 会话开始那一刻锁存必等于当刻实时值。
 # 硬编清理 A 路：同步点认三时点上下文集派生（出现/滚动/失焦逐点在位），
 # 写者总数与同步点恒等（封闭性）。
-ha_latched=$(printf '%s' "$HDR" | partA eq - 'dockSession.latchedCompact = liveDockCompact' '.onAppear { dockSession' '.onChange(of: scroll.scrollY)' '.onChange(of: titleControl.focused)')
+ha_latched=$(printf '%s' "$HDR" | partA eq - 'dockSession.latchedCompact = liveDockCompact' '.onAppear { dockSession' '.onChange(of: scroll.dockCompact)' '.onChange(of: titleControl.focused)')
 if census @e HDR "$HDR" '.onAppear { dockSession.latchedCompact = liveDockCompact }' PF 'if !titleFocused' \
    PF 'dockSession.latchedCompact = liveDockCompact' "=${ha_latched}F" && [ "$ha_latched" -gt 1 ]; then
   ok "F28-2 锁存同步三点在位（出现/滚动/失焦）"

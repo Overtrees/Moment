@@ -10,7 +10,10 @@ import UniformTypeIdentifiers
 
 extension EditorView {
     var cardMenuLayer: some View {
-        GeometryReader { geo in
+        // 锚行几何开门刷新代次（滚动优化 A）：
+        // 刷新后以新帧重演算定位。
+        let _ = editor.geometryEpoch
+        return GeometryReader { geo in
             let menuBid = editor.cardMenuBlockId ?? ""
             let blk = editor.blocks.first { $0.id == menuBid }
             let top = (blk?.frameMinY ?? 160)
@@ -210,7 +213,8 @@ extension EditorView {
     /// 的既有近似）。本层忽略键盘安全区，使
     /// geo.size.height / 上翻阈值按满屏计。
     var slashLayer: some View {
-        GeometryReader { geo in
+        let _ = editor.geometryEpoch
+        return GeometryReader { geo in
             let anchorId = editor.atomEdit?.blockId
                 ?? editor.linkFormBlockId
                 ?? editor.slashBlockId

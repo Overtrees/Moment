@@ -75,6 +75,12 @@ struct RunRow: View {
         .onChange(of: editor.draggingId) { id in
             captureSnapshot(for: id)
         }
+        // 几何门开门拍（滚动优化 A）：成员窗帧
+        // 以活 textView 段盒 convert 现取刷新，
+        // 供跨栏快照/拾起原点消费；平时零回报。
+        .onChange(of: editor.rowGeometryLive) { live in
+            if live { refreshMemberWinFrames() }
+        }
         .onDisappear {
             if let did = editor.draggingId,
                members.contains(where: { $0.id == did }) {
@@ -483,21 +489,47 @@ struct RunRow: View {
                 }
                 .onChange(of: geo.frame(
                     in: .named("editorScroll")).minY) { _ in
-                    feedHostMetrics(host, geo: geo)
-                }
-                .onChange(of: geo.frame(
-                    in: .named("editorScroll")).minX) { _ in
-                    feedHostMetrics(host, geo: geo)
+                    if editor.rowGeometryLive {
+                        feedHostMetrics(host, geo: geo)
+                    }
                 }
                 .onChange(of: geo.frame(
                     in: .global).minY) { _ in
-                    feedHostMetrics(host, geo: geo)
+                    if editor.rowGeometryLive {
+                        feedHostMetrics(host, geo: geo)
+                    }
                 }
-                .onChange(of: geo.frame(
-                    in: .global).minX) { _ in
-                    feedHostMetrics(host, geo: geo)
+                .onChange(of: editor.rowGeometryLive) {
+                    live in
+                    if live {
+                        feedHostMetrics(host, geo: geo)
+                        editor.noteGeometryRefreshed(
+                            id: host.id)
+                    }
                 }
         })
+    }
+
+    /// 成员窗帧现取（几何门开门拍）：段盒经活
+    /// textView convert 到窗口系，与 RunLayout
+    /// 布局喂入同口径；无活视图成员保持旧值
+    /// （合成帧驱动面不被覆盖）。
+    private func refreshMemberWinFrames() {
+        for m in members {
+            guard let tv = editor.tvForBlock(m.id),
+                  let rc = tv.delegate
+                    as? RunCoordinator,
+                  let box = rc.segmentBoxes[m.id]
+            else { continue }
+            let w = tv.convert(
+                CGRect(x: 0, y: box.top,
+                       width: tv.bounds.width,
+                       height: box.height),
+                to: nil)
+            m.winMinX = w.minX
+            m.winMinY = w.minY
+            editor.noteGeometryRefreshed(id: m.id)
+        }
     }
 
     private func feedHostMetrics(

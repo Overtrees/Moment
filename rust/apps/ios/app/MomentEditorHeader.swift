@@ -86,10 +86,10 @@ struct EditorHeaderView: View {
     // 返回/更多迁竖栏，标题坞恢复原布局。
     @ObservedObject var duo = DuoChrome.shared
 
-    /// 坞态实时派生：滚动过阈值为紧凑。段内阈值
-    /// 字面仅此一处（T24-3 锁）。
+    /// 坞态实时派生：认滚动状态布尔边沿（阈值
+    /// 字面在 EditorScrollState 单点，T24-3 锁）。
     private var liveDockCompact: Bool {
-        scroll.scrollY > 30
+        scroll.dockCompact
     }
 
     /// 会话锁存（横排点按卡死根治，定案 fix_title_
@@ -196,7 +196,7 @@ struct EditorHeaderView: View {
         // 律见 DockSession 注释：同步写仅此三处，
         // F28-3 锁写者封闭）——
         .onAppear { dockSession.latchedCompact = liveDockCompact }
-        .onChange(of: scroll.scrollY) { _ in
+        .onChange(of: scroll.dockCompact) { _ in
             // 非会话期锁存跟随实时；会话期不写（冻
             // 结即 S7 抑制的落点）。值未变不写，免
             // 滚动帧频下无谓失效。
