@@ -154,10 +154,25 @@ enum StatusBarPixel {
         // ——带区（y ∈ [0, bandH]、全宽）恰铺满位
         // 图，带外内容被上下文裁掉。平均与行序无
         // 关，只认映射进位图的区域即带区本身。
+        // 渲染认带内剪枝（fix_statusbar_band_
+        // prune，256 真机定案）：旧 layer.render
+        // 整树离屏——位图虽小，遍历/重采样/背板
+        // 成本认全树（编辑页一万五千字单次
+        // 57–114ms、每帧采样帧 p95 92–127ms，
+        // 不采样会话 p95 20.8）。整替为只走与带
+        // 相交的子树、逐层只绘自身面（底色/
+        // contents/渐变/形状/文本/边框），带外
+        // 子树整枝剪掉，成本认带内层数不认全树。
         ctx.translateBy(x: 0, y: CGFloat(rows))
         ctx.scaleBy(x: CGFloat(cols) / w,
                     y: -CGFloat(rows) / bandH)
-        layer.render(in: ctx)
+        let band = CGRect(
+            x: layer.bounds.origin.x,
+            y: layer.bounds.origin.y,
+            width: w, height: bandH)
+        renderBand(ctx: ctx, layer: layer,
+                   toRoot: .identity, opacity: 1,
+                   band: band)
         var alphaSum: CGFloat = 0
         var sr: CGFloat = 0
         var sg: CGFloat = 0
@@ -501,11 +516,17 @@ final class StatusBarBandSampler {
                 lastGateKnown = gate.known
                 let wText = String(
                     format: "%.3f", gate.weight)
-                DiagLog.shared.log(.trace,
+                // 门决策行升 info 导出可见（256
+                // 定案时 trace 级真机日志零行、责
+                // 任面不可分）：只记 known↔sample
+                // 翻转，锁 L1 状态栏判定决策
+                // （零采样 vs 采样及主因权重）。
+                DiagLog.shared.log(.info,
                     "STATUSBAR band gate="
                     + (gate.known ? "known" : "sample")
                     + " w=\(wText)"
-                    + " reason=\(gate.reason)")
+                    + " reason=\(gate.reason)"
+                    + " src=statusbar")
             }
             if gate.known { return .knownData }
         }
@@ -550,7 +571,18 @@ final class StatusBarBandSampler {
         var weight: CGFloat = 0
         var topW: CGFloat = 0
         var reason = "none"
-        var hard = false
+        // 未知几何（sublayerTransform/三维
+        // transform）不再硬否决整门（fix_
+        // statusbar_band_prune，256 真机定案：
+        // 编辑页滚动 sbSample≈sbEval 全额、单
+        // 次 57–114ms——旧 hard 路径任一相交
+        // 祖先 sublayerTransform 非恒等或任一
+        // 子层三维 transform（哪怕子层不在带
+        // 内）即恒采样，known 在玻璃页眉/宿主
+        // 层树下不可达）。未知几何改按其带内
+        // 覆盖面积上界计权：覆盖推不过阈值即
+        // 已知，推得过才采样——与媒体/未知
+        // contents 同一权重口径，无第二机制。
         func addW(_ w: CGFloat, _ why: String) {
             guard w > 0 else { return }
             weight += w
@@ -571,6 +603,15 @@ final class StatusBarBandSampler {
                     + abs(l.shadowOffset.width)
                     + abs(l.shadowOffset.height), 40)
                 reach = frame.insetBy(dx: -m, dy: -m)
+            }
+            if !CATransform3DIsIdentity(
+                l.sublayerTransform) {
+                // 子层可被投影出本层帧：到达面扩
+                // 一倍认，带外整枝剪枝不漏投影入
+                // 带的子层（权重在下按带内面积计）。
+                reach = reach.insetBy(
+                    dx: -frame.width / 2,
+                    dy: -frame.height / 2)
             }
             guard reach.intersects(band) else { return }
             let inter = frame.intersection(band)
@@ -655,15 +696,38 @@ final class StatusBarBandSampler {
                   !subs.isEmpty else { return }
             if !CATransform3DIsIdentity(
                 l.sublayerTransform) {
-                hard = true
-                reason = "sublayerTransform"
-                return
+                // 子层几何被 sublayerTransform 重
+                // 排：未知覆盖上界认到达面带内面
+                // 积，子层仍按恒等近似遍历计权
+                // （重复计权只更保守）。
+                let ri = reach.intersection(band)
+                if !ri.isNull {
+                    addW(ri.width * ri.height
+                         / bandArea * opacity,
+                         "sublayerTransform")
+                }
             }
             for sub in subs {
                 guard let m = Self.affine(
                     of: sub.transform) else {
-                    hard = true
-                    reason = "transform3d"
+                    // 三维子层：仿射近似帧扩一倍认
+                    // 覆盖上界；近似帧不达带即整枝
+                    // 无关（旧口径不在带内也硬否决
+                    // 整门，恒采样根源之一）。
+                    let approx = Self.approxFrame(
+                        of: sub, toRoot: toRoot)
+                    let reach3d = approx.insetBy(
+                        dx: -approx.width / 2,
+                        dy: -approx.height / 2)
+                    let inter3d = reach3d
+                        .intersection(band)
+                    if !inter3d.isNull {
+                        addW(inter3d.width
+                             * inter3d.height
+                             / bandArea * opacity
+                             * CGFloat(sub.opacity),
+                             "transform3d")
+                    }
                     continue
                 }
                 let anchor = CGPoint(
@@ -686,7 +750,6 @@ final class StatusBarBandSampler {
         }
         visit(layer, .identity, 1)
         let w = min(weight, 1)
-        if hard { return (false, w, reason) }
         if abs(dataLum - threshold) < 0.03 {
             return (false, w, "nearThreshold")
         }
@@ -697,8 +760,37 @@ final class StatusBarBandSampler {
         return (known, w, reason)
     }
 
+    /// 三维子层仿射近似帧（身份门覆盖上界
+    /// 面）：transform 仿射分量 + position/
+    /// anchor 同 visit 几何口径，透视差由调
+    /// 用方扩面容纳。
+    private static func approxFrame(
+        of sub: CALayer,
+        toRoot: CGAffineTransform) -> CGRect {
+        let t = sub.transform
+        let m = CGAffineTransform(
+            a: t.m11, b: t.m12, c: t.m21,
+            d: t.m22, tx: t.m41, ty: t.m42)
+        let anchor = CGPoint(
+            x: sub.bounds.origin.x
+                + sub.anchorPoint.x
+                    * sub.bounds.width,
+            y: sub.bounds.origin.y
+                + sub.anchorPoint.y
+                    * sub.bounds.height)
+        let local = CGAffineTransform(
+            translationX: -anchor.x, y: -anchor.y)
+            .concatenating(m)
+            .concatenating(CGAffineTransform(
+                translationX: sub.position.x,
+                y: sub.position.y))
+        return sub.bounds.applying(
+            local.concatenating(toRoot))
+    }
+
     /// CATransform3D 的仿射面；含透视/三维分量
-    /// 回 nil（身份门保守采样，不近似几何）。
+    /// 回 nil（身份门按未知覆盖权重计，见
+    /// bandGate transform3d 权重）。
     private static func affine(of t: CATransform3D)
         -> CGAffineTransform? {
         let eps: CGFloat = 0.0001

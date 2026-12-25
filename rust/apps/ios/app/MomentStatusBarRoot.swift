@@ -790,3 +790,210 @@ struct StatusBarRootContainer<Content: View>:
         }
     }
 }
+
+// ── 带区条带带内剪枝渲染（fix_statusbar_band_prune，
+// 256 真机定案；采样器本体在 MomentStatusBarPixel）──
+extension StatusBarPixel {
+    /// 带内剪枝渲染：只走与带相交的子树，逐层
+    /// 按树序绘自身面（底色→contents/渐变/形状/
+    /// 文本→子层→边框）。非 CGImage contents
+    /// （背板/玻璃）与委托自绘不绘——其下已绘层
+    /// 即带下实景；mask 不复刻，登记。
+    static func renderBand(
+        ctx: CGContext, layer: CALayer,
+        toRoot: CGAffineTransform,
+        opacity: CGFloat, band: CGRect) {
+        let eff = opacity * CGFloat(layer.opacity)
+        if layer.isHidden || eff < 0.02 { return }
+        let frame = layer.bounds.applying(toRoot)
+        var reach = frame
+        if layer.shadowOpacity > 0.01 {
+            let m = min(layer.shadowRadius
+                + abs(layer.shadowOffset.width)
+                + abs(layer.shadowOffset.height), 40)
+            reach = frame.insetBy(dx: -m, dy: -m)
+        }
+        guard reach.intersects(band) else { return }
+        ctx.saveGState()
+        ctx.setAlpha(eff)
+        ctx.concatenate(toRoot)
+        let b = layer.bounds
+        let radius = min(layer.cornerRadius,
+                         min(b.width, b.height) / 2)
+        if radius > 0 {
+            ctx.addPath(CGPath(
+                roundedRect: b, cornerWidth: radius,
+                cornerHeight: radius, transform: nil))
+            ctx.clip()
+        }
+        if let bg = layer.backgroundColor,
+           bg.alpha > 0.003 {
+            ctx.setFillColor(bg)
+            ctx.fill(b)
+        }
+        if let grad = layer as? CAGradientLayer,
+           let colors = grad.colors as? [CGColor],
+           !colors.isEmpty {
+            let locs = (grad.locations as? [NSNumber])?
+                .map { CGFloat($0.doubleValue) }
+            if let g = CGGradient(
+                colorsSpace: CGColorSpaceCreateDeviceRGB(),
+                colors: colors as CFArray,
+                locations: locs) {
+                ctx.drawLinearGradient(
+                    g,
+                    start: CGPoint(
+                        x: b.minX + grad.startPoint.x
+                            * b.width,
+                        y: b.minY + grad.startPoint.y
+                            * b.height),
+                    end: CGPoint(
+                        x: b.minX + grad.endPoint.x
+                            * b.width,
+                        y: b.minY + grad.endPoint.y
+                            * b.height),
+                    options: [.drawsBeforeStartLocation,
+                              .drawsAfterEndLocation])
+            }
+        } else if let shape = layer as? CAShapeLayer,
+                  let path = shape.path {
+            if let fill = shape.fillColor,
+               fill.alpha > 0.003 {
+                ctx.setFillColor(fill)
+                ctx.addPath(path)
+                ctx.fillPath()
+            }
+            if let stroke = shape.strokeColor,
+               stroke.alpha > 0.003,
+               shape.lineWidth > 0 {
+                ctx.setStrokeColor(stroke)
+                ctx.setLineWidth(shape.lineWidth)
+                ctx.addPath(path)
+                ctx.strokePath()
+            }
+        } else if let text = layer as? CATextLayer,
+                  let s = text.string as? String,
+                  !s.isEmpty {
+            let font = (text.font as? UIFont)
+                ?? FontFactory.uiFont(
+                    size: text.fontSize)
+            let color = text.foregroundColor
+                .map { UIColor(cgColor: $0) }
+                ?? UIColor.black
+            (s as NSString).draw(
+                in: b,
+                withAttributes: [.font: font,
+                                 .foregroundColor: color])
+        } else if let contents = layer.contents,
+                  CFGetTypeID(contents as CFTypeRef)
+                      == CGImage.typeID {
+            let cg = contents as! CGImage
+            let rect = contentsRect(
+                layer: layer, cg: cg)
+            if rect.width > 0, rect.height > 0 {
+                ctx.saveGState()
+                ctx.clip(to: b)
+                ctx.translateBy(x: rect.minX,
+                                y: rect.maxY)
+                ctx.scaleBy(x: 1, y: -1)
+                ctx.draw(cg, in: CGRect(
+                    x: 0, y: 0, width: rect.width,
+                    height: rect.height))
+                ctx.restoreGState()
+            }
+        }
+        ctx.restoreGState()
+        if let subs = layer.sublayers {
+            ctx.saveGState()
+            if layer.masksToBounds {
+                ctx.concatenate(toRoot)
+                if radius > 0 {
+                    ctx.addPath(CGPath(
+                        roundedRect: b,
+                        cornerWidth: radius,
+                        cornerHeight: radius,
+                        transform: nil))
+                } else {
+                    ctx.addRect(b)
+                }
+                ctx.clip()
+                ctx.concatenate(toRoot.inverted())
+            }
+            for sub in subs {
+                let m = affineApprox(of: sub.transform)
+                let anchor = CGPoint(
+                    x: sub.bounds.origin.x
+                        + sub.anchorPoint.x
+                            * sub.bounds.width,
+                    y: sub.bounds.origin.y
+                        + sub.anchorPoint.y
+                            * sub.bounds.height)
+                let local = CGAffineTransform(
+                    translationX: -anchor.x,
+                    y: -anchor.y)
+                    .concatenating(m)
+                    .concatenating(CGAffineTransform(
+                        translationX: sub.position.x,
+                        y: sub.position.y))
+                renderBand(
+                    ctx: ctx, layer: sub,
+                    toRoot: local.concatenating(toRoot),
+                    opacity: eff, band: band)
+            }
+            ctx.restoreGState()
+        }
+        if layer.borderWidth > 0,
+           let bc = layer.borderColor,
+           bc.alpha > 0.003 {
+            ctx.saveGState()
+            ctx.setAlpha(eff)
+            ctx.concatenate(toRoot)
+            ctx.setStrokeColor(bc)
+            ctx.setLineWidth(layer.borderWidth)
+            ctx.stroke(b.insetBy(
+                dx: layer.borderWidth / 2,
+                dy: layer.borderWidth / 2))
+            ctx.restoreGState()
+        }
+    }
+
+    /// contents 绘制矩形（contentsRect+gravity
+    /// 主形态；余认居中原尺寸）。
+    static func contentsRect(
+        layer: CALayer, cg: CGImage) -> CGRect {
+        let b = layer.bounds
+        let cr = layer.contentsRect
+        let base = CGRect(
+            x: b.minX + cr.minX * b.width,
+            y: b.minY + cr.minY * b.height,
+            width: cr.width * b.width,
+            height: cr.height * b.height)
+        let iw = CGFloat(cg.width) / max(layer.contentsScale, 1)
+        let ih = CGFloat(cg.height) / max(layer.contentsScale, 1)
+        guard iw > 0, ih > 0, base.width > 0,
+              base.height > 0 else { return base }
+        switch layer.contentsGravity {
+        case .resize:
+            return base
+        case .resizeAspect, .resizeAspectFill:
+            let s = layer.contentsGravity == .resizeAspect
+                ? min(base.width / iw, base.height / ih)
+                : max(base.width / iw, base.height / ih)
+            return CGRect(x: base.midX - iw * s / 2,
+                          y: base.midY - ih * s / 2,
+                          width: iw * s, height: ih * s)
+        default:
+            return CGRect(x: base.midX - iw / 2,
+                          y: base.midY - ih / 2,
+                          width: iw, height: ih)
+        }
+    }
+
+    /// CATransform3D 仿射近似（采样面三维层按
+    /// 仿射绘；身份门仍按未知权重计）。
+    static func affineApprox(
+        of t: CATransform3D) -> CGAffineTransform {
+        CGAffineTransform(a: t.m11, b: t.m12, c: t.m21,
+                          d: t.m22, tx: t.m41, ty: t.m42)
+    }
+}

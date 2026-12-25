@@ -31,12 +31,18 @@ struct MdPreviewView: View {
 
     private final class FrameStore:
         ObservableObject {
-        @Published var frames: [Int: CGRect] = [:]
+        // 三量只在点按手势时读、body 不读，恒非
+        // 发布（fix_statusbar_band_prune 同批全
+        // 面排查）：globalOrigin 随滚动逐帧变，
+        // @Published 写使每 MD 预览行 body 逐帧
+        // 重演算（mdBlocks 比较+子块 ForEach），
+        // 与行几何消费门同族——量测通道不发布。
+        var frames: [Int: CGRect] = [:]
         /// 整盒高（含内边距），点按过半判据的分母。
-        @Published var boxH: CGFloat = 0
+        var boxH: CGFloat = 0
         /// 预览盒窗坐标原点（线 X 项5）：手势本地
         /// 点转窗点供承载委托命中。
-        @Published var globalOrigin: CGPoint = .zero
+        var globalOrigin: CGPoint = .zero
     }
 
     var body: some View {

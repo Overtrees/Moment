@@ -135,13 +135,14 @@ fi
 # / snapshotView /UIGraphicsImageRenderer / UIGraphics波次 2 改判（2026-12-07）：
 # 视频帧采样器videoCenter 为零消费死件、线 A 退役删净（含 AVFoundation import），原两 AV
 # 在位腿改判零残留腿，禁区与现行采样器形态不变；形态腿升级 python 精确计数（PD73 腾位）。
+# render(in: 计数 4→3（256 fix_statusbar_band_prune：bandStrip 整树离屏整替带内剪枝渲染，余三处为 bottomStrip/verticalProfile/layerPoint）。
 SB12OUT=$(python3 - <<'PYEOF'
 import pathlib
 pix = pathlib.Path("MomentStatusBarPixel.swift").read_text(encoding="utf-8")
 code = "\n".join(
     ln for ln in pix.splitlines()
     if not ln.lstrip().startswith("//"))
-want = [("cropping(", 1), ("render(in:", 4),
+want = [("cropping(", 1), ("render(in:", 3),
         ("videoCenter", 0), ("AVPlayerItemVideoOutput", 0),
         ("copyPixelBuffer", 0), ("import AVFoundation", 0)]
 bad = [p for p, n in want if code.count(p) != n]
