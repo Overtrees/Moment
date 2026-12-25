@@ -15,10 +15,9 @@ checks = {
   "hold_guard_single_source":
       "hold >= DragLift.pressDuration" in tv
       and "verdict=longpress-release" in tv,
-  "own_longpress_menu":
-      "installCaretLongPress" in tx
-      and "handleCaretLongPress" in tx
-      and "verdict=system-select" in tx,
+  "longpress_system_path":
+      "installCaretLongPress" not in tx
+      and "verdict=system-select" in tv,
   "rapid_tap_distance":
       "lastTapPoint" in tv and "<= 44" in tv,
   "guard_before_place":
