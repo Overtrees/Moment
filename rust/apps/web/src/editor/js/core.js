@@ -235,6 +235,23 @@
     }
     return { top: 0, bottom: window.innerHeight, kb: 0, acc: 0 };
   }
+  // 横向安全区真值（2026-12-25 横屏安全区补齐）：
+  // env() 在自定义属性 computed 值中不保证解析为
+  // px，故以探针元素 padding 实测单源读取；浮层
+  // 横向钳制（斜杠认 --mn-safe-* 变量、原子直读
+  // 本函数）同认此真值，竖屏恒 0 逐值不变。
+  function safeInsets() {
+    const probe = document.createElement('div');
+    probe.style.cssText = 'position:fixed;visibility:hidden;'
+      + 'padding-left:env(safe-area-inset-left,0px);'
+      + 'padding-right:env(safe-area-inset-right,0px)';
+    document.body.appendChild(probe);
+    const cs = getComputedStyle(probe);
+    const left = parseFloat(cs.paddingLeft) || 0;
+    const right = parseFloat(cs.paddingRight) || 0;
+    probe.remove();
+    return { left, right };
+  }
   let kbVarLast = -1;
   let kbShrinkTimer = 0;
   let kbShrinkForce = false;
@@ -291,6 +308,9 @@
         kb = residual;
       }
     }
+    const safe = safeInsets();
+    document.documentElement.style.setProperty('--mn-safe-left', safe.left + 'px');
+    document.documentElement.style.setProperty('--mn-safe-right', safe.right + 'px');
     if (Math.abs(kb - kbVarLast) <= 1) return kb;
     kbVarLast = kb;
     if (kb > 0) document.documentElement.style.setProperty('--mn-kb-h', kb + 'px');

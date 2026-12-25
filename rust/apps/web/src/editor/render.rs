@@ -1315,8 +1315,21 @@ pub(super) fn SlashPanel(
             max_content_w = row_w;
         }
     }
-    let width = 360.0f64.min((max_content_w + 12.0).max(220.0).max(vw - 24.0));
-    let left = (vx + vw - width - 12.0).min(anchor_x - 8.0).max(vx + 12.0);
+    // 横向安全区钳制（2026-12-25 横屏安全区补齐）：
+    // 认 core.js safeInsets 写出的 --mn-safe-* 真值，
+    // 面板不钻刘海侧；变量缺席/竖屏恒 0 逐值不变。
+    let safe_var = |name: &str| {
+        web_sys::window().and_then(|w| {
+            let el = w.document()?.document_element()?;
+            let style = w.get_computed_style(&el).ok()??;
+            let raw = style.get_property_value(name).ok()?;
+            raw.trim().trim_end_matches("px").trim().parse::<f64>().ok()
+        }).filter(|v| v.is_finite() && *v > 0.0).unwrap_or(0.0)
+    };
+    let safe_left = safe_var("--mn-safe-left");
+    let safe_right = safe_var("--mn-safe-right");
+    let width = 360.0f64.min((max_content_w + 12.0).max(220.0).max(vw - 24.0 - safe_left - safe_right));
+    let left = (vx + vw - width - 12.0 - safe_right).min(anchor_x - 8.0).max(vx + 12.0 + safe_left);
     // 带底单源（2026-12-23 系统对齐收敛）：认 core.js
     // vvBand 写出的 --mn-kb-h（含 iOS 附件栏预留），与
     // 光标揭示同一 vv 带；裸 vy+vh 不扣预留时面板底可

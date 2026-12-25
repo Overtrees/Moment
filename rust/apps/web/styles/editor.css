@@ -1551,6 +1551,13 @@ body.mn-banner-present .editor-pad { padding-bottom: calc(env(safe-area-inset-bo
 @media (orientation: landscape) and (max-height: 560px) and (pointer: coarse) {
     .editor-title-dock { left: var(--rail-safe-left); right: calc(90px + var(--rail-safe-right)); }
     .editor-menu-panel, .editor-export-panel { right: calc(20px + var(--rail-safe-right)); top: calc(20px + var(--chrome-fab) * 2 + 20px); }
+    /* 正文横向认首页同口径（2026-12-25 横屏安全区
+       补齐）：左 24+刘海侧 inset、右 90 竖栏预留+
+       inset，正文不钻挖孔/竖栏钮下；非横屏恒 16。 */
+    .editor-pad { padding-left: calc(24px + var(--rail-safe-left)); padding-right: calc(90px + var(--rail-safe-right)); }
+    /* 斜杠/原子浮层宽钳扣两侧 inset（定位钳制认
+       --mn-safe-* 真值，见 core.js safeInsets）。 */
+    .mn-atom-editor-wrap { max-width: calc(100vw - 16px - var(--rail-safe-left) - var(--rail-safe-right)); }
 }
 .menu-inner { padding: calc(7px * var(--chrome-scale)); }
 .menu-item { width: 100%; min-height: calc(50px * var(--chrome-scale)); border: none; background: transparent; border-radius: var(--radius-17); display: flex; align-items: center; gap: calc(11px * var(--chrome-scale)); padding: calc(8px * var(--chrome-scale)) calc(10px * var(--chrome-scale)); color: var(--text-main); font-family: inherit; cursor: pointer; text-align: left; box-sizing: border-box; }
@@ -1722,7 +1729,7 @@ body.mn-banner-present .editor-pad { padding-bottom: calc(env(safe-area-inset-bo
 .gallery-add-bar-icon { display: inline-flex; }
 .gallery-add-bar-label { font-size: var(--font-12); }
 /* 斜杠面板（原版度量，定位由 JS 按光标设置） */
-.slash-panel { position: fixed; z-index: var(--z-top); max-width: calc(100vw - 24px); max-height: 320px; overflow-y: auto; background: var(--glass-overlay-bg); backdrop-filter: var(--glass-overlay-filter); -webkit-backdrop-filter: var(--glass-overlay-filter); border: 0.5px solid var(--glass-overlay-border); border-radius: var(--radius-22); padding: 8px; box-sizing: border-box; animation: slashIn var(--motion-slash) ease both; }
+.slash-panel { position: fixed; z-index: var(--z-top); max-width: calc(100vw - 24px - var(--rail-safe-left) - var(--rail-safe-right)); max-height: 320px; overflow-y: auto; background: var(--glass-overlay-bg); backdrop-filter: var(--glass-overlay-filter); -webkit-backdrop-filter: var(--glass-overlay-filter); border: 0.5px solid var(--glass-overlay-border); border-radius: var(--radius-22); padding: 8px; box-sizing: border-box; animation: slashIn var(--motion-slash) ease both; }
 @keyframes slashIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
 .slash-panel .slash-row { box-sizing: border-box; width: 100%; min-height: 48px; display: flex; align-items: center; gap: 10px; margin: 1px 0; padding: 7px 9px; border: 0; border-radius: var(--radius-14); background: transparent; color: var(--text-main); font: inherit; text-align: left; cursor: pointer; }
 .slash-panel .slash-row:hover, .slash-panel .slash-row.sel { background: var(--fill-hover); }
