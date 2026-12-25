@@ -708,9 +708,18 @@ final class PdfDrawFlow {
         c.setLineWidth(0.5)
         c.strokePath()
         // 标题胶囊（高 pillH、标题 + meta 居中）。
-        let titleFont = TitleTextField.fieldFont()
-        let metaFont = Marks.dynFont(
+        // 胶囊内字体随 k 缩放（fix_pdf_pill_
+        // scale_20261225）：与 --font-title/
+        // --font-meta cqw 单源同式（编辑页字号
+        // × 页宽/393），旧绝对字号在 612 纸面
+        // 相对缩水约 64%。
+        let titleBase = TitleTextField.fieldFont()
+        let titleFont = titleBase.withSize(
+            titleBase.pointSize * k)
+        let metaBase = Marks.dynFont(
             size: 10, style: .caption2)
+        let metaFont = metaBase.withSize(
+            metaBase.pointSize * k)
         let shown = Self.shownTitle(ctx.displayTitle)
         let titleW = Self.lineWidth(
             text: shown, font: titleFont)
@@ -741,13 +750,13 @@ final class PdfDrawFlow {
         let metaH = metaFont.lineHeight * 1.2
         let innerW = pillW - 40 * k
         var ty = pillRect.minY + (theme.pillH
-            - titleH - 3 - metaH) / 2
+            - titleH - 3 * k - metaH) / 2
         drawCenteredLine(
             text: shown, font: titleFont,
             color: theme.textMain,
             cx: pageW / 2, topY: ty, width: innerW,
             lineHeight: titleH)
-        ty += titleH + 3
+        ty += titleH + 3 * k
         drawCenteredLine(
             text: ctx.subtitle, font: metaFont,
             color: theme.textSecondary,

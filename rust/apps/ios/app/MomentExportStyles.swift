@@ -148,9 +148,23 @@ enum ExportTheme {
         }
         v.append(contentsOf: [
             ("--font-body", px(Marks.dynFont(size: 16))),
-            ("--font-title", px(TitleTextField.fieldFont())),
-            ("--font-meta", px(Marks.dynFont(
-                size: 10, style: .caption2))),
+            // 胶囊内字体比例制（fix_pdf_pill_
+            // scale_20261225）：标题/meta 只供标题
+            // 胶囊消费，胶囊几何（钮/头像/内距/
+            // 最小宽）全按页宽比例缩放，此二字号
+            // 若保持 px 绝对，612 纸面相对缩水至
+            // 393/612≈64%（用户真机实报 PDF 胶囊
+            // 明显偏小、HTML 手机宽正常）。改 cqw
+            // 发出（值/393），393 宽处与编辑页逐
+            // 值相等、任意渲染宽同构；正文字号族
+            // 不入比例制不变。
+            ("--font-title", String(format: "%.4fcqw",
+                TitleTextField.fieldFont().pointSize
+                    / 393 * 100)),
+            ("--font-meta", String(format: "%.4fcqw",
+                Marks.dynFont(size: 10,
+                    style: .caption2).pointSize
+                    / 393 * 100)),
             ("--font-h1", px(Marks.dynFont(
                 size: Marks.headingPointSize(level: 1),
                 weight: .bold, style: .title1))),
@@ -294,14 +308,20 @@ enum ExportTheme {
                 - FontFactory.baseFont(size: 10)
                     .lineHeight)
         let pillH = 66 + max(0, delta)
-        func pxn(_ n: CGFloat) -> String {
-            n == n.rounded() ? "\(Int(n))px"
-                : String(format: "%.1fpx", n)
-        }
+        // 胶囊高比例制（fix_pdf_pill_scale_
+        // 20261225）：胶囊是页眉 chrome 几何面，
+        // 与坞栈/钮/头像同按页宽比例缩放——旧
+        // px 绝对在 612 纸面相对缩水至约 64%
+        // （66/612 对编辑页 66/393），用户真机
+        // 实报 PDF 胶囊偏小。改 cqw 发出（值/
+        // 393），393 宽处逐值相等；字体增量
+        // delta 同入比例（字号档放大随胶囊同
+        // 缩）。页眉总账随之纯 cqw 单式。
         v.append(contentsOf: [
-            ("--pill-h", pxn(pillH)),
-            ("--header-h", "calc(21.6285cqw + "
-                + pxn(pillH) + ")"),
+            ("--pill-h", String(format: "%.4fcqw",
+                pillH / 393 * 100)),
+            ("--header-h", String(format: "%.4fcqw",
+                (85 + pillH) / 393 * 100)),
         ])
         return v
     }
@@ -384,7 +404,7 @@ body{margin:0;color:var(--text-main);font-size:var(--font-body);font-weight:var(
 .moment-export-avatar{box-sizing:border-box;width:26.7658%;aspect-ratio:1/1;overflow:hidden;border:0.5px solid var(--glass-control-border);border-radius:50%;background:var(--glass-control-bg);display:flex;align-items:flex-end;justify-content:center}
 .moment-export-avatar img{display:block;width:100%;height:100%;object-fit:cover}
 .moment-export-avatar-fallback{display:flex;width:100%;height:100%;align-items:flex-end;justify-content:center;overflow:hidden}
-.moment-export-title-pill{box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:24.5353%;max-width:100%;height:var(--pill-h);overflow:hidden;padding:0 7.4349%;border:0.5px solid var(--glass-control-border);border-radius:var(--radius-33);background:var(--glass-control-bg)}
+.moment-export-title-pill{box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.7634cqw;min-width:24.5353%;max-width:100%;height:var(--pill-h);overflow:hidden;padding:0 7.4349%;border:0.5px solid var(--glass-control-border);border-radius:var(--radius-33);background:var(--glass-control-bg)}
 .moment-export-title-pill .note-title{box-sizing:border-box;max-width:100%;margin:0;color:var(--text-main);font-weight:700;font-size:var(--font-title);line-height:1.3;letter-spacing:-.2px;text-align:center;overflow-wrap:anywhere}
 .moment-export-meta{width:100%;color:var(--text-secondary);font-size:var(--font-meta);line-height:1.2;text-align:center;white-space:nowrap}
 .editor-body{box-sizing:border-box;min-height:0;padding:4px 0;color:var(--text-main);font-size:var(--font-body);line-height:var(--line-body);overflow-wrap:anywhere}

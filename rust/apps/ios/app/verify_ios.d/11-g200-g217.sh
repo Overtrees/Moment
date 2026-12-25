@@ -3546,7 +3546,7 @@ else
 fi
 # PR234-27 编辑页比例制总锁（fix_export_fidelity_full_20261205 新增，R51）：本批机制 =
 # 导出横向几何单点比例化——判据构造点成套在位（页眉 calc 栈 + chrome 比
-if census @f MomentExportStyles.swift 'calc(21.6285cqw' P 'width:11.7048%;aspect-ratio:1/1' P \
+if census @f MomentExportStyles.swift '(85 + pillH) / 393' P 'width:11.7048%;aspect-ratio:1/1' P \
    'width:26.7658%;aspect-ratio:1/1' P 'padding:24px 16px 40px' =0 @f MomentExportPdfDraw.swift \
    'var scaleK: CGFloat' P @f MomentExportPdfDrawMedia.swift '85 \* (PdfDrawEngine.pageW' P @f \
    MomentBridgeExportProbePixel.swift '78 / 393' P 'let base = draw' =0 'bandLeft \* (base' =0; then
