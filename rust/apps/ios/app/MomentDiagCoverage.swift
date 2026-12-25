@@ -219,6 +219,7 @@ enum DiagCoverage {
         DiagCoverageEntry(
             module: "editor",
             files: ["MomentEditorView.swift",
+                    "MomentEditorScrollRestore.swift",
                     "MomentEditorUI.swift",
                     "MomentEditorViewPanels.swift",
                     "MomentEditorPanelFocus.swift",
