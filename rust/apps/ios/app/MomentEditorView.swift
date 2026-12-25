@@ -448,6 +448,7 @@ struct EditorView: View {
             // 赠+新建计时出现点归模型侧
             // noteEditorAppear，本页只留 UI 面。
             editor.noteEditorAppear()
+            restoreScrollAnchorIfNeeded()
             // 标题草稿/反链初值已在 init 种子化
             // （0.9.48），此处不再回写 @Published 触
             // 发二次全量 body（治 S2）。
@@ -489,6 +490,7 @@ struct EditorView: View {
                 + "heights=\(editor.blocks.map { Int($0.height) })")
             // 全选离开零副作用（线 N）：虚拟选
             // 区态离开即清，不触发任何同步/合并。
+            captureScrollAnchor()
             editor.clearDocSelectAll(
                 reason: "leave")
             editor.saveNow()
