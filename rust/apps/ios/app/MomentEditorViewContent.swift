@@ -375,18 +375,18 @@ extension EditorView {
     /// 「下缘点不出新行」。
     /// 整页化口径：各形态内容 VStack 挂 frame
     /// (minHeight: 视口高 − 上下 padding 账) 撑满视
-    /// 口，热区弹性吸收余高至页底（220 根治：
-    /// 旧 minHeight 220 无条件撑高，内容超视口
-    /// 时仍在文末垫 220pt 可滚空白≈6.6 行，真
-    /// 机 219 收键盘下方空白 340pt 主构成；现
-    /// 下限只保 44pt 点按带，余高吸收不变）；
+    /// 口，热区 minHeight 220 + 弹性吸收余高至
+    /// 页底（219 设计，用户 2026-12-25 令恢复：
+    /// 收键盘后文末下方保留约 6.6 行空白行数；
+    /// 220 改 44 后空白过少，整替回 219 量，
+    /// kbPad 单源派生不变不回双写残留）；
     /// 点按即时落焦（原生手势无 Web 的位移门/
     /// 触摸回声问题，手势内同步兑现、等价更优）。
     /// slice = 本栏块切片；栏内无块回退全文末块。
     func focusHotZone(slice: [BlockState])
         -> some View {
         Color.clear
-            .frame(minHeight: 44, maxHeight: .infinity)
+            .frame(minHeight: 220, maxHeight: .infinity)
             .contentShape(Rectangle())
             .onTapGesture {
                 let anchor = slice.last ?? editor.blocks.last

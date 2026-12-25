@@ -19,6 +19,8 @@ checks = {
       and "prevLen" in tv,
   "tap_place_sel_after": "selAfter=" in tv
       and "storage=" in tv,
+  "hotzone_219": "minHeight: 220, maxHeight: .infinity"
+      in strip("MomentEditorViewContent.swift"),
 }
 print(",".join(k for k, v in checks.items() if not v))
 PYEOF
