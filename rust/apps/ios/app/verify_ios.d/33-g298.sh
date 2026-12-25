@@ -20,7 +20,8 @@ checks = {
   # （266 构建步三轮红根因），调用点全认 done:
   "scene_wait_until": "done: @escaping" in undo
       and undo.count("} done: {") >= 2
-      and parity.count("} done: {") >= 7
+      and parity.count("} done: {") >= 9
+      and parity.count("pendingCaretOffset == nil") >= 3
       and "} {" not in undo and "} {" not in parity,
   "atommix_joined": "let b = target(), flat = auditJoined()" in slash,
   "imgtext_any_fr": "let anyFR = inputs.contains" in caret,
