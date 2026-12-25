@@ -14,6 +14,7 @@ checks = {
   "collapsed_keyboard_chain": 'deleteSelectionViaFunnel(src: "delete")' in tv
       and "deleteBackward()" in tv,
   "carrier_gate": "#selector(delete(_:))" in md and "docAll=" in md,
+  "word_para_scene": "menudel-word-delete" in strip("MomentSimCalloutParity.swift") and "menudel-para-delete" in strip("MomentSimCalloutParity.swift"),
 }
 print(",".join(k for k, v in checks.items() if not v))
 PYEOF
