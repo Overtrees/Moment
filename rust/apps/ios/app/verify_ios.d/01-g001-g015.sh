@@ -1338,7 +1338,7 @@ else
   bad "SR-4 手势命名值漂移（行速览/页题预览五语值不符）"
 fi
 # SR-5 高级页收纳锁（P-07，2026-12-03；2026-12-26 桥升级阶段二改判：桥行提升根数据组直达恰一、
-# 诊断行仍零残留、高级行恰一，行序=备份<回收<权限<天气<高级<桥；高级页桥行保留同目的地）；高级页本体
+# 诊断行仍零残留、高级行恰一，行序=备份<回收<权限<天气<高级<桥；2026-12-26 入口去重改判：高级页桥行/路由退役、只留根直达）；高级页本体
 if python3 - "$LANGDIR" "$SH" <<'PYEOF'
 import json, pathlib, sys
 root = pathlib.Path("MomentSettings.swift").read_text(encoding="utf-8")
@@ -1367,16 +1367,17 @@ if "struct AdvancedView" not in adv:
     ok = False
 if adv.count("navigationDestination(item: Binding(") != 1:
     ok = False
-if "DiagView(library:" not in adv or "BridgeSettingsView()" not in adv:
+if "DiagView(library:" not in adv:
+    ok = False
+if 'SetRow(title: Lang.t("settings.bridge")' in adv:
     ok = False
 dpos = adv.find('SetRow(title: Lang.t("settings.diag")')
-bpos = adv.find('SetRow(title: Lang.t("settings.bridge")')
-if dpos < 0 or bpos < 0 or dpos > bpos:
+if dpos < 0:
     ok = False
 for lit in ('id: "settings.advanced",', '"openDiag"',
-            '"openBridge"', '"dismiss"',
+'"dismiss"',
             '"SET adv route ->"', '"SET advanced enter"',
-            "T.borderSoft", "frame(height: 0.5)"):
+):
     if lit not in adv:
         ok = False
 exp = {"zh-CN": "高级", "zh-TW": "進階",
@@ -1414,7 +1415,7 @@ if not any('primary-file "$HERE/'
 sys.exit(0 if ok else 1)
 PYEOF
 then
-  ok "SR-5 高级页收纳+桥入口提升：根数据组诊断零残留/桥直达恰一（行序 备份<回收<权限<天气<高级<桥）/ 高级页目的地直挂+两页构造+行序+自检面+Diag 产线 / 五语值锁 / 构建接线 217 遍"
+  ok "SR-5 高级页收纳+桥入口提升：根数据组诊断零残留/桥直达恰一（行序 备份<回收<权限<天气<高级<桥）/ 高级页目的地直挂+诊断页构造+自检面+Diag 产线 / 五语值锁 / 构建接线 217 遍"
 else
   bad "SR-5 高级页收纳结构漂移"
 fi

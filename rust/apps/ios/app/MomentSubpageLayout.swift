@@ -198,11 +198,6 @@ enum SubpageTier: Equatable {
         twoColumn(.wide, gutter: 28)
     }
 
-    /// 高级页双栏（线 AI）：两运维入口彼此
-    /// 独立，双列时各成一卡并排；谓词同源。
-    var advancedTwoColumn: Bool {
-        twoColumn(.wide, gutter: 28)
-    }
 
     /// 设置联系行形态单点（线 AH，用户裁定
     /// B）：双列时联系行上下叠（标签在上、

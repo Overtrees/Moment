@@ -85,6 +85,24 @@ struct BridgeSettingsView: View {
         Lang.t("bridge.scope_" + scope)
     }
 
+    private var overviewNote: String {
+        if bridge.scopes.isEmpty {
+            return Lang.t("bridge.overview_note")
+        }
+        var parts = [Lang.tf(
+            "bridge.overview_note_granted",
+            ["names": bridge.scopes.map(scopeName)
+                .joined(separator: " · ")])]
+        if !bridge.ungrantedScopes.isEmpty {
+            parts.append(Lang.tf(
+                "bridge.overview_note_ungranted",
+                ["names": bridge.ungrantedScopes
+                    .map(scopeName)
+                    .joined(separator: " · ")]))
+        }
+        return parts.joined(separator: " ")
+    }
+
     /// 吊销回执文案键映射（桥呈现小批 ①）：回执
     /// 状态源在协调器 revokeOutcome，本页只映射
     /// 呈现；未确认的警示色在渲染点按态取。
@@ -211,22 +229,6 @@ struct BridgeSettingsView: View {
 
                     pairingSection
                         .padding(.top, 24)
-
-                    // 工具面概览（阶段二内容升级）：
-                    // 定位自动化/AI 接口/插件生态。
-                    VStack(alignment: .leading,
-                           spacing: 4) {
-                        Text(Lang.t("bridge.overview_title"))
-                            .font(FontFactory.font(size: f16, weight: .regular))
-                            .foregroundStyle(T.textMain)
-                        Text(Lang.t("bridge.overview_note"))
-                            .font(FontFactory.font(size: f12, weight: .regular))
-                            .foregroundStyle(T.textSecondary)
-                    }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 14)
-                    .glassCard(radius: Radius.panel)
-                    .padding(.top, 24)
 
                     // 插件管理面（阶段四脚本宿主）：
                     // 已装列表/启停/权限/导入/运行，
@@ -463,7 +465,7 @@ struct BridgeSettingsView: View {
     private var pairingSection: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text(Lang.t("bridge.scopes"))
+                Text(Lang.t("bridge.overview_title"))
                     .font(FontFactory.font(size: f16, weight: .bold))
                     .foregroundStyle(T.textMain)
                 Spacer()
@@ -471,6 +473,11 @@ struct BridgeSettingsView: View {
                     .font(FontFactory.font(size: f13, weight: .regular))
                     .foregroundStyle(T.textSecondary)
             }
+            // 已授权能力行内状态（2026-12-26
+            // 合并卡）：描述随实际授权态动态生成。
+            Text(overviewNote)
+                .font(FontFactory.font(size: f12, weight: .regular))
+                .foregroundStyle(T.textSecondary)
             // 断开原因行（桥呈现小批 ③）：映射派
             // 生在协调器 stateReasonKey（仅
             // backoff/connecting 带因），本页只渲

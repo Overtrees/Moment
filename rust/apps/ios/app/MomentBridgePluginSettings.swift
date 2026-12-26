@@ -151,6 +151,22 @@ struct BridgePluginSectionView: View {
         .onAppear { store.reload() }
     }
 
+    /// 工具名用户话映射单源（2026-12-26）：
+    /// 权限面只显用户话，工具名仅开发者模式
+    /// 副行保留。映射键 tool.<name> 五语，
+    /// 锁 [308] 核 56 件全覆盖。
+    private func toolLabel(_ name: String) -> String {
+        let label = Lang.t("tool." + name)
+        return store.developerMode
+            ? label + " (" + name + ")" : label
+    }
+
+    private func toolLabels(
+        _ tools: [String]) -> String {
+        tools.sorted().map(toolLabel)
+            .joined(separator: " · ")
+    }
+
     /// 确认页正文：名/版/作者/签名态 + 声明工
     /// 具全集（权限查看同源，不另造清单）。
     private func pendingMessage(
@@ -162,8 +178,7 @@ struct BridgePluginSectionView: View {
         return "\(m.name) \(m.version) · \(m.author)"
             + " · \(signState)\n"
             + Lang.t("bridge.plugin_tools") + ": "
-            + m.tools.sorted()
-                .joined(separator: ", ")
+            + toolLabels(m.tools)
     }
 
     @ViewBuilder
@@ -175,7 +190,7 @@ struct BridgePluginSectionView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(m.name)
                         .font(FontFactory.font(
-                            size: f14, weight: .bold))
+                            size: f16, weight: .bold))
                         .foregroundStyle(T.textMain)
                     Text("\(m.version) · \(m.author)"
                         + (item.unsigned
@@ -196,6 +211,7 @@ struct BridgePluginSectionView: View {
                         store.setEnabled(item.id, $0)
                     }))
                     .labelsHidden()
+                    .controlSize(.small)
                     .accessibilityLabel(m.name)
             }
             HStack(spacing: 16) {
@@ -203,26 +219,11 @@ struct BridgePluginSectionView: View {
                     run(item)
                 }
                 .font(FontFactory.font(
-                    size: f13, weight: .bold))
+                    size: f14, weight: .bold))
                 .foregroundStyle(T.accent)
                 .disabled(!item.enabled
                     || ui.runningId != nil)
-                Button(Lang.t(
-                    "bridge.plugin_permissions")) {
-                    ui.expandedId =
-                        ui.expandedId == item.id
-                            ? nil : item.id
-                }
-                .font(FontFactory.font(
-                    size: f13, weight: .regular))
-                .foregroundStyle(T.textMain)
-                Button(Lang.t(
-                    "bridge.plugin_uninstall")) {
-                    store.uninstall(item.id)
-                }
-                .font(FontFactory.font(
-                    size: f13, weight: .regular))
-                .foregroundStyle(T.warning)
+                Spacer()
                 if ui.runningId == item.id {
                     Text(Lang.t(
                         "bridge.plugin_running"))
@@ -231,13 +232,29 @@ struct BridgePluginSectionView: View {
                             weight: .regular))
                         .foregroundStyle(T.textSecondary)
                 }
+                Menu {
+                    Button(Lang.t(
+                        "bridge.plugin_permissions")) {
+                        ui.expandedId =
+                            ui.expandedId == item.id
+                                ? nil : item.id
+                    }
+                    Button(Lang.t(
+                        "bridge.plugin_uninstall"),
+                        role: .destructive) {
+                        store.uninstall(item.id)
+                    }
+                } label: {
+                    Image(systemName: Icons.ellipsisCircle)
+                        .foregroundStyle(T.textSecondary)
+                }
+                .accessibilityLabel(m.name)
             }
             if ui.expandedId == item.id {
                 Text(Lang.t("bridge.plugin_tools")
-                    + ": " + m.tools.sorted()
-                        .joined(separator: ", "))
-                    .font(.system(size: f12,
-                                  design: .monospaced))
+                    + ": " + toolLabels(m.tools))
+                    .font(FontFactory.font(
+                        size: f12, weight: .regular))
                     .foregroundStyle(T.textSecondary)
                     .textSelection(.enabled)
             }
@@ -337,7 +354,7 @@ struct BridgePluginSectionView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(entry.name)
                     .font(FontFactory.font(
-                        size: f14, weight: .bold))
+                        size: f16, weight: .bold))
                     .foregroundStyle(T.textMain)
                 Text("\(entry.version) · \(entry.author)"
                     + (updatable

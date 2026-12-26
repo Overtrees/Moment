@@ -12,34 +12,42 @@ struct UserGuideView: View {
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var langStore: LangStore
     @ObservedObject private var fontHub = FontHub.shared
-    private var f25: CGFloat {
-        FontFactory.scaledSize(25, style: .title1)
+    // 字阶对齐设置族单源：行题 f16 粗（SetRow）、
+    // 正文 f13（BackupRow 描述）、图标槽 24 accent。
+    private var f16: CGFloat {
+        FontFactory.scaledSize(16, style: .callout)
     }
-    private var f14: CGFloat {
-        FontFactory.scaledSize(14, style: .body)
-    }
-    private var f12: CGFloat {
-        FontFactory.scaledSize(12, style: .caption1)
+    private var f13: CGFloat {
+        FontFactory.scaledSize(13, style: .footnote)
     }
 
-    /// 模块节（图标/标题键/正文键）：文案走语言包
-    /// guide.sN_*，五语同键。
-    private var sections: [(String, String, String)] {
+    /// 分组（2026-12-26 整理）：编辑与排版 /
+    /// 数据与扩展 / 快捷操作；手势行并入第三组。
+    private var groups: [(String, [(String, String, String)])] {
         [
-            (Icons.pencil, Lang.t("guide.s1_title"),
-             Lang.t("guide.s1_body")),
-            (Icons.textCursor, Lang.t("guide.s2_title"),
-             Lang.t("guide.s2_body")),
-            (Icons.photo, Lang.t("guide.s3_title"),
-             Lang.t("guide.s3_body")),
-            (Icons.rectangleSplit2x1, Lang.t("guide.s4_title"),
-             Lang.t("guide.s4_body")),
-            (Icons.squareAndArrowUp, Lang.t("guide.s5_title"),
-             Lang.t("guide.s5_body")),
-            (Icons.link, Lang.t("guide.s6_title"),
-             Lang.t("guide.s6_body")),
-            (Icons.lightbulbFill, Lang.t("guide.s7_title"),
-             Lang.t("guide.s7_body")),
+            (Lang.t("guide.g1_title"), [
+                (Icons.pencil, Lang.t("guide.s1_title"),
+                 Lang.t("guide.s1_body")),
+                (Icons.textCursor, Lang.t("guide.s2_title"),
+                 Lang.t("guide.s2_body")),
+                (Icons.photo, Lang.t("guide.s3_title"),
+                 Lang.t("guide.s3_body")),
+                (Icons.rectangleSplit2x1,
+                 Lang.t("guide.s4_title"),
+                 Lang.t("guide.s4_body")),
+            ]),
+            (Lang.t("guide.g2_title"), [
+                (Icons.squareAndArrowUp,
+                 Lang.t("guide.s5_title"),
+                 Lang.t("guide.s5_body")),
+                (Icons.link, Lang.t("guide.s6_title"),
+                 Lang.t("guide.s6_body")),
+            ]),
+            (Lang.t("guide.g3_title"), [
+                (Icons.lightbulbFill,
+                 Lang.t("guide.s7_title"),
+                 Lang.t("guide.s7_body")),
+            ] + gestureRows),
         ]
     }
 
@@ -66,28 +74,30 @@ struct UserGuideView: View {
 
     private func guideRow(icon: String, title: String,
                           body: String) -> some View {
-        HStack(alignment: .top, spacing: 12) {
+        HStack(alignment: .top, spacing: 11) {
             Image(systemName: icon)
-                .font(FontFactory.font(size: min(f25, 25),
+                .font(FontFactory.font(size: min(f16, 24),
                                        weight: .regular))
-                .foregroundStyle(T.textMain)
-                .frame(width: 25, height: 25)
+                .foregroundStyle(T.accent)
+                .frame(width: 24
+                       * SubpageLayout.tier.chromeScale,
+                       height: 24
+                       * SubpageLayout.tier.chromeScale)
             VStack(alignment: .leading, spacing: 6) {
                 Text(title)
-                    .font(FontFactory.font(size: f14,
+                    .font(FontFactory.font(size: f16,
                                            weight: .bold))
-                    .lineSpacing(5.6)
                     .foregroundStyle(T.textMain)
                 Text(body)
-                    .font(FontFactory.font(size: f12,
+                    .font(FontFactory.font(size: f13,
                                            weight: .regular))
-                    .lineSpacing(6.6)
+                    .lineSpacing(4)
                     .foregroundStyle(T.textSecondary)
             }
             Spacer()
         }
         .padding(.horizontal, 16 * SubpageLayout.tier.rowPadH)
-        .padding(.vertical, 13 * SubpageLayout.tier.rowPadV)
+        .padding(.vertical, 14 * SubpageLayout.tier.rowPadV)
     }
 
     var body: some View {
@@ -98,75 +108,57 @@ struct UserGuideView: View {
                    onBack: { dismiss() },
                    column: .wide) {
             ScrollView {
-                // 双列口径（子页双列内容宽≥432 触发，
-                // cardColumns 单源）：宽屏节行双列卡
-                // 网格、compact 单卡列表；手势节同口径。
-                if SubpageLayout.tier.cardColumns > 1 {
-                    LazyVGrid(
-                        columns: [
-                            GridItem(.flexible(), spacing: 20),
-                            GridItem(.flexible(), spacing: 20),
-                        ], spacing: 20) {
-                        ForEach(Array(sections.enumerated()),
-                                id: \.offset) { _, s in
-                            guideRow(icon: s.0, title: s.1,
-                                     body: s.2)
-                                .frame(maxWidth: .infinity,
-                                       maxHeight: .infinity,
-                                       alignment: .topLeading)
-                                .glassCard(radius: Radius.panel)
-                        }
-                    }
-                    .settingsContentFrame(.wide)
-                    SectionHeader(
-                        text: Lang.t("gestures.title"),
-                        topPad: 20)
-                        .settingsContentFrame(.wide)
-                    LazyVGrid(
-                        columns: [
-                            GridItem(.flexible(), spacing: 20),
-                            GridItem(.flexible(), spacing: 20),
-                        ], spacing: 20) {
-                        ForEach(Array(gestureRows.enumerated()),
-                                id: \.offset) { _, r in
-                            guideRow(icon: r.0, title: r.1,
-                                     body: r.2)
-                                .frame(maxWidth: .infinity,
-                                       maxHeight: .infinity,
-                                       alignment: .topLeading)
-                                .glassCard(radius: Radius.panel)
-                        }
-                    }
-                    .settingsContentFrame(.wide)
-                } else {
-                    VStack(alignment: .leading, spacing: 0) {
-                        ForEach(Array(sections.enumerated()),
-                                id: \.offset) { idx, s in
-                            guideRow(icon: s.0, title: s.1,
-                                     body: s.2)
-                            Rectangle()
-                                .fill(T.borderSoft)
-                                .frame(height: 0.5)
-                                .padding(.horizontal, 16)
-                        }
+                // 分组版式：宽屏组头+双列卡网格
+                // （cardColumns 单源，槽距 20 同卡
+                // 网格族），compact 组头+单卡行列
+                // （分隔线只在行间）；组距认
+                // SectionHeader 默认顶距 24。
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(Array(groups.enumerated()),
+                            id: \.offset) { gi, group in
                         SectionHeader(
-                            text: Lang.t("gestures.title"),
-                            topPad: 20)
-                        ForEach(Array(gestureRows.enumerated()),
-                                id: \.offset) { idx, r in
-                            guideRow(icon: r.0, title: r.1,
-                                     body: r.2)
-                            if idx < gestureRows.count - 1 {
-                                Rectangle()
-                                    .fill(T.borderSoft)
-                                    .frame(height: 0.5)
-                                    .padding(.horizontal, 16)
+                            text: group.0,
+                            topPad: gi == 0 ? 4 : 24)
+                        if SubpageLayout.tier.cardColumns > 1 {
+                            LazyVGrid(
+                                columns: [
+                                    GridItem(.flexible(),
+                                             spacing: 20),
+                                    GridItem(.flexible(),
+                                             spacing: 20),
+                                ], spacing: 20) {
+                                ForEach(Array(group.1.enumerated()),
+                                        id: \.offset) { _, r in
+                                    guideRow(icon: r.0,
+                                             title: r.1,
+                                             body: r.2)
+                                        .frame(maxWidth: .infinity,
+                                               maxHeight: .infinity,
+                                               alignment: .topLeading)
+                                        .glassCard(
+                                            radius: Radius.panel)
+                                }
                             }
+                        } else {
+                            VStack(spacing: 0) {
+                                ForEach(Array(group.1.enumerated()),
+                                        id: \.offset) { idx, r in
+                                    guideRow(icon: r.0,
+                                             title: r.1,
+                                             body: r.2)
+                                    if idx < group.1.count - 1 {
+                                        Rectangle()
+                                            .fill(T.borderSoft)
+                                            .frame(height: 0.5)
+                                            .padding(.horizontal, 16)
+                                    }
+                                }
+                            }
+                            .glassCard(radius: Radius.panel)
                         }
                     }
-                    .glassCard(radius: Radius.panel)
-                    .settingsContentFrame(.wide)
                 }
+                .settingsContentFrame(.wide)
             }
         }
         .onAppear {
@@ -179,7 +171,7 @@ struct UserGuideView: View {
                 kind: "page",
                 instance: "-",
                 state: [
-                    "sections": { "\(sections.count)" },
+                    "sections": { "\(groups.reduce(0) { $0 + $1.1.count })" },
                     "gestureRows": { "\(gestureRows.count)" },
                     "firstRowRendered": {
                         RenderedLangProbe.read(

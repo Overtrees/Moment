@@ -1515,7 +1515,7 @@ fi
 # （self==.large）、补差消费删去、或联系行改
 # 回横排，本锁红。
 if census @f MomentSubpageLayout.swift 'minColumnWidth: CGFloat = 202' PF 'func twoColumn(' PF 'twoColumn(.wide, gutter: 28)' PF 'twoColumn(.wide, gutter: 20)' PF 'twoColumn(.terminal, gutter: 28)' PF 'railTrailingExtra' PF 'twoCol=' PF 'stack=' PF 'usable=' PF ' col=' PF 'settingsContactStacked' PF \
-   'backupTwoColumn' PF 'diagTwoColumn' PF 'bridgeTwoColumn' PF 'advancedTwoColumn' PF \
+   'backupTwoColumn' PF 'diagTwoColumn' PF 'bridgeTwoColumn' PF \
    @f MomentSettings.swift 'SETTINGS contact form=' PF 'settingsContactStacked' P \
    @f ../../../../.github/workflows/ios-simulator.yml 'settings_twocol_scan.py' P 'contact_stack_scan.py' P; then
   ok "F30-38 双列内容宽谓词单点（202 下限+联系行上下叠令牌+三消费同源+尾距补差+双列/上下叠扫描入 CI）"
@@ -2323,8 +2323,9 @@ for spec in 'min(f20, 24):2' 'min(f22, 34):1' \
 done
 # 计数改指沿革：拆分 B11 后设置族四位点随段迁MomentSettings.swift（SetRow/BackupRow 图标、
 # 天气可见性图标、手势图示，段内各恰一），改自$SETVIEWS 计数；余四位点留 $SRC（计数不变）。
-for spec in 'min(f16, 24):1' 'min(f17, 28):1' \
-  'min(f15, 28):1' 'min(f25, 25):1'; do
+# 2026-12-26 指南图标对齐 SetRow 槽：min(f25,25) 退役、min(f16,24) 增指南位点。
+for spec in 'min(f16, 24):2' 'min(f17, 28):1' \
+  'min(f15, 28):1'; do
   tok=${spec%:*}; want=${spec#*:}
   [ "$(grep -cF "$tok" "$SETALL")" = "$want" ] \
     || CAP_OK=0

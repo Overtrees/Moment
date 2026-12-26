@@ -702,7 +702,7 @@ want = {
     "SectionHeader": 1, "BackupSectionTitle": 1,
     "SetRow": 3, "BackupRow": 4,
     "SettingsView": 5, "BackupView": 6,
-    "UserGuideView": 3, "WeatherView": 5,
+    "UserGuideView": 2, "WeatherView": 5,
     "LanguageView": 2, "BridgeSettingsView": 5,
     "PermissionsView": 2, "RescueView": 5,
     "WatchdogBar": 2,
