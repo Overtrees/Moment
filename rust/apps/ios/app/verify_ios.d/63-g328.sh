@@ -33,7 +33,7 @@ checks = {
   # 高级页只消费令牌、compact 单卡三行
   "two_column":
       "var advancedTwoColumn" in layout
-      and "twoColumn(.wide, gutter: 28)" in layout
+      and "twoColumn(.wide, gutter: Self.groupGutter)" in layout  # 272批A槽距令牌
       and adv.count("advancedTwoColumn") == 1
       and "leftColumn" in adv
       and "rightColumn" in adv,

@@ -698,7 +698,10 @@ chk("decode_census",
             "MomentEditorView.swift",
             # 桥探针夹具解码自有合成夹具字节判
             # 尺寸（非呈现面，线 AS img_opt 面）。
-            "MomentBridgeExportProbeFixture.swift"}
+            "MomentBridgeExportProbeFixture.swift",
+            # 分享内容卡首图解码自有导出文件表字节
+            # （导出动作面非呈现帧，272批E）。
+            "MomentEditorModelDragExport.swift"}
     and "MomentHome.swift" not in direct_files,
     "async=%s direct=%s" % (async_files,
                             direct_files))
@@ -3849,14 +3852,14 @@ def need(name, cond):
 need("AF225-1 chipcap-in-core",
      rows.count("let chipCap = w * 0.25 - 2") == 1)
 need("AF225-1 sig-nobranch",
-     re.search(r"titleRow\(_ memo: MemoItem,\s+size: CGFloat\)",
+     re.search(r"titleRow\(size: CGFloat\)",  # 272批G：titleRow 随 HomeMemoCard 抽出认 memo 属性
                grid) is not None
      and "isImage: Bool = false) -> some View" not in grid)
 need("AF225-1 consume-count",
-     grid.count("titleRow(memo, size:") == 2)
+     grid.count("titleRow(size:") - grid.count("func titleRow(size:") == 2)  # 272批G：定义行同含字面，消费计数扣定义
 need("AF225-1 fontsize-unified",
-     grid.count("titleRow(memo, size: 15)") == 2
-     and grid.count("titleRow(memo, size: 16)") == 0)
+     grid.count("titleRow(size: 15)") == 2
+     and grid.count("titleRow(size: 16)") == 0)
 residue = []
 for p in glob.glob("*.swift"):
     t = rd(p)
@@ -7335,7 +7338,7 @@ need("RD253-56 duo-rail-immersive",
          "MomentSettings.swift")
      and "72 * duo.chromeScale" in rd(
          "MomentHomeHeader.swift")
-     and "chromeScale" in rd("MomentRecycleBin.swift")
+     and 'ChromeView(title: Lang.t("recycle.title")' in rd("MomentRecycleBin.swift")  # 272批G：页头缩放收 ChromeView 单点，回收直读 chromeScale 退役
      and "MomentDuoRail.swift" in rd("build-app2.d/01-core.sh"))
 # RD253-57 行内原子 iOS（一期 quote/callout +
 # 二期短代码 codeBlock，2026-12-10 改判：旧

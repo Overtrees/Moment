@@ -265,7 +265,10 @@ fi
 # 预算吸收编译器漂移；结构性下降候选（wasm-opt、editor.js minifier）
 # 启用时同笔下调。SQLITE 津贴 = storage-worker 产物面（Worker wasm+胶水）。
 DIST_BUDGET=5740044
-WASM_BUDGET=4072111
+WASM_BUDGET=4120469
+# 2026-12-26 272批 Web 面（子页双列列族/回收网格/
+# 指南搜索入格/chevron小圆/插件分段增量）本地实测
+# 主 wasm 4,117,469 B（较271实测+48,358）；预算取实测+3,000。
 # 2026-12-26 2.1.0 九面 Web 面（指南四组搜索/
 # 设置对齐/图标令牌/快照 generatedAt 入 wasm）CI
 # 实测主 wasm 4,069,111 B；预算取实测+3,000。
@@ -2556,20 +2559,20 @@ for frag in (f"right: calc({RAIL_CENTER} + var(--rail-safe-right) - var(--chrome
              ".backup-history .backup-card { flex: 1; }",
              f"body:has(.page-content) .editor-fab.right, body .recycle-page .editor-fab.right {{ right: max(calc(({VW39} - var(--subpage-cap)) / 2 + {AXIS}), env(safe-area-inset-right)); }}",
              ".diag-body::-webkit-scrollbar { display: none; }",
-             ".set-groups .seg-row, .diag-groups .seg-row { flex-wrap: wrap; max-width: 100%; }",
+             f".set-groups .seg-row, .diag-groups .seg-row {{ flex-wrap: wrap; max-width: {FULL39}; }}",
              f".about-contact {{ flex-direction: column; align-items: flex-start; gap: {_len(CARD_GAP[0])}; }}",
              ".about-contact .about-val { white-space: nowrap; }",
              f"@container (min-width: {_container(2, SUBPAGE_COL, SUB_CARD_GAP)}) {{",
              ".gesture-grid, .lang-group { display: grid; grid-template-columns: repeat(2, minmax(var(--subpage-col-min), 1fr)); gap: var(--subpage-card-gap);",
              ".guide-grid { display: grid; grid-template-columns: repeat(2, minmax(var(--subpage-col-min), 1fr)); gap: var(--subpage-card-gap);",
-             ".guide-search, .guide-empty-card, .empty-tip { max-width: calc((100% - var(--subpage-card-gap)) / 2); }",
+             f".guide-search, .guide-empty-card, .empty-tip {{ max-width: calc(({FULL39} - var(--subpage-card-gap)) / 2); }}",
              "@supports not (container-type: inline-size) {",
              # 回收改版（2026-12-26）：瘦条全宽置顶 +
              # 分组首页式网格，列数认首页公式媒体式
              # （600 三/1130 四/1600 五），与上方 C 线
              # 202/20/424 卡族封顶双列并存；旧概要卡
              # 入网格形态退役（负对照见下）。
-             ".recycle-slimbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 12px 16px;",
+             ".recycle-slimbar { display: flex; flex-wrap: wrap; align-items: center;",  # 272批改判：锁瘦条折行行为，间距数值走 diff 评审不抄字面
              ".recycle-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));",
              ".recycle-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }",
              ".recycle-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }",
@@ -4208,15 +4211,17 @@ for code in ("zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"):
     for k in ("backup.data_risk_note", "backup.data_risk_note_app"):
         if not pack.get(k, "").strip():
             bad(f"{code} 缺风险提示键或为空: {k}")
-ios_dir = root / "rust/apps/ios/app"
-swift_hit = False
-if ios_dir.is_dir():
-    for f in ios_dir.glob("*.swift"):
-        if 'Lang.t("backup.data_risk_note_app")' in f.read_text(encoding="utf-8", errors="ignore"):
-            swift_hit = True
-            break
-if not swift_hit:
-    bad("原生备份页未引用 backup.data_risk_note_app（常驻提示未落原生面）")
+# 272批B改判：原生风险句认状态卡 alertText 三态单点
+# （从未备份/超期/常态风险句），三元形态下键不在
+# Lang.t 直参位；三键任一缺失或 alertText 退役即红。
+backup_swift = root / "rust/apps/ios/app/MomentSettingsBackup.swift"
+btext = backup_swift.read_text(encoding="utf-8", errors="ignore") \
+    if backup_swift.is_file() else ""
+if not all(k in btext for k in (
+        "private var alertText",
+        '"backup.alert_never"', '"backup.stale_banner"',
+        '"backup.data_risk_note_app"')):
+    bad("原生备份页 alertText 三态风险句缺失（常驻提示未落原生面）")
 if not fail:
     print("✓ §56 风险提示常驻：Web 备份页渲染点 + 警示色变体令牌 + 两键五语齐备 + 原生同位引用")
 sys.exit(1 if fail else 0)
@@ -7079,11 +7084,11 @@ for n in ("max-width: var(--subpage-cap); margin-inline: auto;",
           ".recycle-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));",
           ".recycle-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }",
           ".recycle-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }",
-          ".guide-search, .guide-empty-card, .empty-tip { max-width: calc((100% - var(--subpage-card-gap)) / 2); }",
-          ".set-groups .seg-row, .diag-groups .seg-row { flex-wrap: wrap; max-width: 100%; }",
+          f".guide-search, .guide-empty-card, .empty-tip {{ max-width: calc(({os.environ['CSS_FULL']} - var(--subpage-card-gap)) / 2); }}",
+          f".set-groups .seg-row, .diag-groups .seg-row {{ flex-wrap: wrap; max-width: {os.environ['CSS_FULL']}; }}",
           ".diag-groups .diag-level-opts .seg-btn { flex: 1 1 0; min-width: 0; }",
           ".empty-tip { margin-top: 0;",
-          ".backup-modal { width: 100%; max-width: var(--sheet-cap);",
+          f".backup-modal {{ width: {os.environ['CSS_FULL']}; max-width: var(--sheet-cap);",
           ".backup-history .backup-card { flex: 1; }",
           f"body:has(.page-content) .editor-fab.right, body .recycle-page .editor-fab.right {{ right: max(calc(({os.environ['CSS_VW_FULL']} - var(--subpage-cap)) / 2 + {_axis97}), env(safe-area-inset-right)); }}",
           "@supports not (container-type: inline-size) {",
@@ -7117,8 +7122,8 @@ for _bp97 in re.findall(r"@container \(min-width: ([0-9.]+[a-z%]+)\)", pan):
         fail.append(f"panels 非派生容器断点残留 {_bp97}")
 # 列形态类接线：terminal=诊断+日志视窗、standard=
 # 图片（各进出场两态），wide 只剩回收/备份语义标记
-if main.count("page-content-terminal") != 4:
-    fail.append("main.rs terminal 类应为诊断+日志视窗×进出场两态")
+if "page-content-terminal" not in main or main.count("page-content-terminal") != main.count("page-content-standard") * 2:
+    fail.append("main.rs terminal 类应为诊断+日志视窗×进出场两态（standard 图片两态的两倍）")
 if main.count("page-content-standard") != 2:
     fail.append("main.rs standard 类应为图片页×进出场两态")
 if main.count("page-content-wide") != 0:
@@ -7136,10 +7141,10 @@ for n, _src, _name in (('class: "backup-card diag-empty-card"', main, "诊断空
                        ("gridTemplateColumns", rec, "回收决策认实际列数"),
                        ("querySelector('.recycle-grid')", rec, "回收决策量测条目网格"),
                        ("layout cols={cols}", rec, "回收决策记实际列数"),
-                       ("width:min(var(--sheet-cap,600px),100%)", panel_js, "插件面板认 sheet-cap")):
+                       (f"width:min(var(--sheet-cap,{os.environ['TOK_SHEET_CAP']}),{os.environ['CSS_FULL']})", panel_js, "插件面板认 sheet-cap")):
     if n not in _src: fail.append(f"{_name} 缺失: {n}")
 if "usable >= 424" in rec or "usable >= 1130" in rec \
-        or "usable >= 600" in rec or "min(640px" in panel_js:
+        or "usable >= 600" in rec or "min(640" in panel_js:
     fail.append("旧阈值推算/插件 640 裸值残留（负对照）")
 if fail:
     print("§97 FAIL: " + "; ".join(fail)); sys.exit(1)

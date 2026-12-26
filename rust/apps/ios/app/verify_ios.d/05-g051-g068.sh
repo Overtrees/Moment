@@ -710,7 +710,7 @@ PFSEG_LAN=$(awk '/^struct LanguageView/,/^@main/' "$SETALL")
 # PFSEG_DIA 沿革：拆分 B4 后 DiagView 迁MomentDiagView.swift，取段改指 $DIAGVIEW。
 PFSEG_DIA=$(awk '/^struct DiagView/,/^struct DiagLogPage/' "$DIAGVIEW")
 # 硬编清理 A 路：认双栏/单列分支派生。
-ha_bsetframe=$(partA eq MomentBridgeSettings.swift 'settingsContentFrame(' 'if SubpageLayout.tier.bridgeTwoColumn' '} else {' 'private func subPage')
+ha_bsetframe=$(partA eq MomentBridgeSettings.swift 'settingsContentFrame(' 'if wide {' '} else {' 'private func subPage')  # 272批A/H改判同 W18-8
 if census @e PFSEG_SET "$PFSEG_SET" 'settingsContentFrame(' P @e PFSEG_BAK "$PFSEG_BAK" \
    'settingsContentFrame(' P @e PFSEG_GES "$PFSEG_GES" 'settingsContentFrame(' P @e PFSEG_WEA "$PFSEG_WEA" \
    'settingsContentFrame(' P @e PFSEG_LAN "$PFSEG_LAN" 'settingsContentFrame(' P @e PFSEG_DIA "$PFSEG_DIA" \
@@ -728,8 +728,8 @@ if [ "$(grep -h 'func settingsContentFrame' ./*.swift | wc -l)" = 1 ] \
    && [ "$(grep -h 'padding(.top, 126)' ./*.swift | wc -l)" = 1 ] \
    && [ "$(grep -h 'padding(.top, 81)' ./*.swift | wc -l)" = 0 ] \
    && [ "$(grep -hF '.frame(maxWidth: 720)' ./*.swift | wc -l)" = 0 ] \
-   && [ "$(grep -h 'padding(.horizontal, 20)' ./*.swift | wc -l)" = 5 ]; then
-  ok "PF61-2 单点唯一 + 标准外字面零新增（定义 1/1 · 顶126=1 · 顶81手抄=0 · 720框=0 · 横20=5）"
+   && [ "$(grep -h 'padding(.horizontal, 20)' ./*.swift | wc -l)" = 4 ]; then
+  ok "PF61-2 单点唯一 + 标准外字面零新增（定义 1/1 · 顶126=1 · 顶81手抄=0 · 720框=0 · 横20=4：272批救援退役写死内距-1）"
 else
   bad "PF61-2 内容框普查漂移（定义=$(grep -h 'func settingsContentFrame' ./*.swift | wc -l)/$(grep -h 'func wideNarrowClamp' ./*.swift | wc -l) 顶126=$(grep -h 'padding(.top, 126)' ./*.swift | wc -l) 顶81=$(grep -h 'padding(.top, 81)' ./*.swift | wc -l) 720框=$(grep -hF '.frame(maxWidth: 720)' ./*.swift | wc -l) 横20=$(grep -h 'padding(.horizontal, 20)' ./*.swift | wc -l)）"
 fi
@@ -741,7 +741,7 @@ PFSEG_EDIT=$(awk '/^struct EditorView/,/^struct EditorHeaderView/' "$EVIEWALL")
 PFSEG_IMG=$(awk '/^struct ImagePageView/,/^@main/' "$IPAGE")
 if census @e PFSEG_HOME "$PFSEG_HOME" 'settingsContentFrame(' =0 @e PFSEG_EDIT "$PFSEG_EDIT" \
    'settingsContentFrame(' =0 @e PFSEG_IMG "$PFSEG_IMG" 'padding(.top, 126)' P 'settingsContentFrame(' =0 \
-   @f "$RESCUE" 'padding(.horizontal, 20)' =1 'subpageClamp(.wide)' =1F 'settingsContentFrame(' =0; then
+   @f "$RESCUE" 'padding(.horizontal, 20)' =0 'subpageContentFrame(.wide,' =1F 'settingsContentFrame(' =0; then
   ok "PF61-3 豁免/登记面守卫（首页/编辑页豁免 · 图片页公式面 · 救援入令牌钳）"
 else
   bad "PF61-3 豁免/登记面形态漂移"
@@ -1312,7 +1312,7 @@ sw = seq_in(mlines,
             "onResignSearch()")
 cm = seq_in(lines,
             find_in(lines, "private func squareCard"),
-            find_in(lines, "private func squareTextCard"),
+            find_in(lines, "var newCardRow"),  # 272批G改判同 F30-2：squareCard 段尾认 newCardRow
             "resignSearch()")
 bad = []
 if sw != ["delete", "pin"]:

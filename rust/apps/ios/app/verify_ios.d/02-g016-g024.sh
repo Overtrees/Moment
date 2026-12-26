@@ -759,7 +759,8 @@ fi
 # R19-14 救援页/看门狗浮条宽屏收窄（E-2，用户裁定；编号顺延避与救援批 R19-13 同号）：救援页内容框
 # 720 居中、浮条 600，各恰一处（与设置族 SettingsContainer 同口径）。线 AI 改判：救援页
 # 双栏（状态/动作分栏）入面，列形态 standard→wide（standard cap 下双栏谓词恒假），钳认 wide。
-if census @f "$RESCUE" 'subpageClamp(.wide)' =1F 'twoColumn(.wide, gutter: 28)' =1F 'SubpageLayout.tier.sheetCap' =1F '.frame(maxWidth: 720)' =0F '.frame(maxWidth: 600)' =0F; then
+# 272批A改判：救援框认 subpageContentFrame(.wide, topPad:false) 令牌框（退役写死内距20与钳分叉），谓词认容器宽+groupGutter令牌。
+if census @f "$RESCUE" 'subpageContentFrame(.wide,' =1F 'gutter: SubpageTier.groupGutter' PF 'usableContentWidth(.wide)' PF 'padding(.horizontal, 20)' =0F 'SubpageLayout.tier.sheetCap' =1F '.frame(maxWidth: 720)' =0F '.frame(maxWidth: 600)' =0F; then
   ok "R19-14 救援页入子页令牌钳 + 看门狗浮条 sheetCap（手抄字面零残留）"
 else
   bad "R19-14 救援页宽屏收窄缺失或重复"
@@ -956,7 +957,8 @@ fi
 # 硬编清理 A 路：总数认变体分解派生（wide/terminal 调用 + 定义单点），
 # 桥设置页认双分支上下文集派生（双栏/单列逐支在位）。
 ha_w18=$(( $(cntAF 'settingsContentFrame(.wide)' "$SETALL" "$DIAGVIEW" "$TOKENS") + $(cntAF 'settingsContentFrame(.terminal)' "$SETALL" "$DIAGVIEW" "$TOKENS") + $(cntAF 'func settingsContentFrame(' "$TOKENS") ))
-ha_bset=$(partA eq "$BSET" 'settingsContentFrame(.wide)' 'if SubpageLayout.tier.bridgeTwoColumn' '} else {' 'private func subPage')
+# 272批A/H改判：双栏谓词认实际容器 wide、子页壳 BridgeSubPage 第三面入账（三段各一）。
+ha_bset=$(partA eq "$BSET" 'settingsContentFrame(.wide)' 'if wide {' '} else {' 'private func subPage')
 if census @+ "=$ha_w18" 'settingsContentFrame(' @f "$SETALL" @f "$DIAGVIEW" @f "$TOKENS" @. \
    && census @f "$TOKENS" 'func settingsContentFrame' =1 'SubpageContentFrame(column: column)' =1 @f "$BSET"  'settingsContentFrame(.wide)' "=$ha_bset" 'settingsContentFrame()' =0 'padding(.top, 126)' =0 @f "$IPAGE" 'padding(.top, 126)' =1 && [ "$ha_bset" -gt 1 ]; then
   ok "W18-8 设置族收敛子页令牌内容框（档位限宽单源，诊断/视窗页已入面）"
@@ -986,7 +988,7 @@ if census @f MomentSubpageLayout.swift 'winWidth >= 1000' P 'winWidth >= 600' P 
    'ChromeView(title: fileName' P 'diagTwoColumn' P \
    '.scrollIndicators(.hidden' "=$ha_spb1s" \
    @f MomentSettingsBackup.swift 'backupTwoColumn' P \
-   @f MomentBridgeSettings.swift 'bridgeTwoColumn' P \
+   @f MomentBridgeSettings.swift 'containerW: pageContainerW' P 'bridgeTwoColumn' =0 \
    && ! grep -F '.frame(maxWidth: 720)' MomentSettings.swift MomentRecycleBin.swift MomentDiagView.swift MomentRescue.swift >/dev/null \
    && ! grep -F '.frame(maxWidth: 600)' MomentRecycleBin.swift MomentSettingsBackup.swift MomentRescue.swift >/dev/null && [ "$ha_spb1t" -gt 1 ] && [ "$ha_spb1s" -gt 1 ]; then
   ok "SPB-1 子页大屏令牌单点（档位/缩放/列 cap/Diag + 手抄限宽零残留）"
@@ -1055,6 +1057,13 @@ if census @f MomentSubpageLayout.swift 'enum SubpageTransition' =1 \
   ok "SPB-4 子页转场单源（指南方向转场+右栏/分段/展开统一）"
 else
   bad "SPB-4 子页转场单源漂移"
+fi
+# SPB-5 子页容器谓词扫描接线（272批A线 subpage_container_scan 此前未入 verify 孤儿锁，合入批接线）：
+# 容器谓词/槽距令牌/扩展族容器形态/入口图标/chips，负对照自带内存变异（整窗谓词/槽距字面回潮即红）。
+if python3 ../../../../scripts/subpage_container_scan.py --self-test >/dev/null 2>&1; then
+  ok "SPB-5 子页容器谓词单源（实际容器宽/槽距令牌/决策行 src+cardCol）"
+else
+  bad "SPB-5 子页容器谓词漂移（见 subpage_container_scan）"
 fi
 # W18-9 天气 key 变更失效收敛（W-T1，设计impl_weather_tail §3.5 编号 W18-8..10，因
 # W18-8 已被宽屏批占用整体顺延一位）：编辑器commit/clear 两处均调 invalidateAfterKey-

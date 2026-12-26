@@ -506,6 +506,8 @@ struct HomeMemoCard: View {
     var expandHint: (Int, () -> Void)? = nil
     var collapseHint: (() -> Void)? = nil
     @ObservedObject private var fontHub = FontHub.shared
+    // Lang 消费面观察（IL197：卡面 Lang.t 随语言即时刷新，根注入）。
+    @EnvironmentObject private var langStore: LangStore
     private var f10: CGFloat {
         FontFactory.scaledSize(10, style: .caption2)
     }

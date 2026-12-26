@@ -85,7 +85,7 @@ checks = {
   # 管理面：列表/启停/权限/导入两段/运行，
   # 桥页占位退役改挂管理面
   "management_ui":
-      "BridgePluginSectionView()" in bset
+      "BridgePluginSectionView(" in bset  # 272批A：容器宽传参
       and "DocumentPicker(" in pset
       and "confirmationDialog" in strip(
           "MomentBridgeExtUX.swift")
