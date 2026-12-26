@@ -8,7 +8,7 @@
 |---|---|
 | iOS 现行包 | 2.1.0/272 |
 | Web 生产戳 | `cd82431521` |
-| L1 判定 | 271 头 `633101ad` ios-simulator 51950381197 success、rust-web success（见 `docs/reports/v2.1.md`） |
+| L1 判定 | 272 头 `63677c20` ios-simulator push 51975522824 success、matrix 三形态 51975563043 duo/iphone/ipad success、rust-web 51975522771 success（见 `docs/reports/v2.1.md`） |
 | 待办大项 | 3 条（见待办大项节） |
 
 **本文目录**
