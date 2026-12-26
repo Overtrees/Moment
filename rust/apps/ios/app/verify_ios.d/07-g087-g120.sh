@@ -695,10 +695,10 @@ echo "[96] 上帝文件拆分 B2（refactor_godfile_split：导出族 PdfMaker +
 if census @f "$SRC" 'final class PdfMaker' =0 'PDF make nav failed' =0 @f "$EXPORT" 'final class PdfMaker' \
    =1 @f "$EXCTX" 'enum ExportContextBuilder' =1 @f "$EXSTYLES" 'enum ExportTheme' =1 @f "$EXHTML" \
    'enum ExportHtml' =1 @f "$EXMD" 'enum ExportMarkdown' =1 @f "$EMODELALL" 'func exportFile(format:' =1 \
-   'func exportHTMLShare(' =1 'func exportPDF(completion:' =1 \
-   && [ "$(cntF 'ExportContextBuilder.build(editor: self)' "$EMODELALL")" -eq $(( $(cntF 'func exportFile(format:' "$EMODELALL") + $(cntF 'func exportHTMLShare(' "$EMODELALL") + $(cntF 'func exportPDF(completion:' "$EMODELALL") )) ] \
+   'func exportHTMLShare(' =1 'func exportPDF(completion:' =1 'func shareCardImage(' =1 \
+   && [ "$(cntF 'ExportContextBuilder.build(editor: self)' "$EMODELALL")" -eq $(( $(cntF 'func exportFile(format:' "$EMODELALL") + $(cntF 'func exportHTMLShare(' "$EMODELALL") + $(cntF 'func exportPDF(completion:' "$EMODELALL") + $(cntF 'func shareCardImage(' "$EMODELALL") )) ] \
    && [ "$(grep -h 'ExportGen' *.swift | wc -l | tr -d ' ')" = 0 ]; then
-  ok "GS96-1 导出整链落位（ExportGen 零残留 + PdfMaker/新链四点恰一 + 入口上下文三处（任务25 增 exportHTMLShare））"
+  ok "GS96-1 导出整链落位（ExportGen 零残留 + PdfMaker/新链四点恰一 + 入口上下文四处（任务25 增 exportHTMLShare、2026-12-26 内容卡图片双载增 shareCardImage））"
 else
   bad "GS96-1 导出整链落位漂移（PdfMaker EXPORT=$(grep -c 'final class PdfMaker' "$EXPORT") ExportGen=$(grep -h 'ExportGen' *.swift | wc -l | tr -d ' ')）"
 fi

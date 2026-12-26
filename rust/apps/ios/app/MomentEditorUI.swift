@@ -448,10 +448,12 @@ extension EditorView {
         var sharePreviewTitle: String?
         var sharePreviewImage: UIImage?
         /// 分享内容卡通道（2026-12-26）：标题+
-        /// 预填文案，与文件 shareURL 并列可选，
-        /// 分享面关闭清零。
+        /// 预填文案+排版卡图（图片卡+文本双载，
+        /// 卡图 nil 回落纯文本），与文件 shareURL
+        /// 并列可选，分享面关闭清零。
         @Published var shareCardTitle: String?
         var shareCardText: String?
+        var shareCardImage: UIImage?
         @Published var linkDraft = ""
         @Published var backlinks: [MemoItem] = []
         @Published var showAvatarChoice = false

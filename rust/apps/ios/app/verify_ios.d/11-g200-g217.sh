@@ -2457,6 +2457,7 @@ need("EX217-1 entry",
      == drag.count("func exportFile(format:")
      + drag.count("func exportHTMLShare(")
      + drag.count("func exportPDF(completion:")
+     + drag.count("func shareCardImage(")
      and "ExportMarkdown.document" in drag
      and "ExportHtml.document" in drag)
 # EX217-2 chrome 存在性 + 恐龙单源 + 语言 aria

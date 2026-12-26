@@ -244,7 +244,7 @@
   "export.pdf_failed": "PDF 내보내기에 실패했습니다. 다시 시도해 주세요.",
   "export.title": "메모 내보내기",
   "export.card": "콘텐츠 카드",
-  "export.card_detail": "제목·요약·출처까지 채워 바로 공유",
+  "export.card_detail": "제목·요약·레이아웃 이미지·출처까지 채워 바로 공유",
   "share.source": "Moment에서",
   "export.video": "동영상",
   "export.header_aria": "메모 헤더",

@@ -392,6 +392,38 @@ extension EditorModel {
         }
     }
 
+    /// 内容卡图片生成（图片卡+文本双载）：排版
+    /// 缩略认 HTML 导出文档同源渲染（卡块/原子
+    /// 排版与导出面一致、深浅认导出模式），合
+    /// 成卡面叠标题/摘要/来源；渲染或合成失败
+    /// 回 nil，调用方回落纯文本分享不阻断。
+    /// Diag info 记 image=1/0 与 dark 真值
+    /// （L2 决策：双载与回落分叉点）。
+    func shareCardImage(
+        title: String, excerpt: String,
+        source: String,
+        completion: @escaping (UIImage?) -> Void) {
+        let ctx = ExportContextBuilder.build(editor: self)
+        let html = ExportHtml.document(
+            ctx: ctx,
+            imageOptionsJSON: ExportImagePrefs.json)
+        ExportSharePreviewRenderer.render(html: html) {
+            thumbnail in
+            let image = ShareCardImageComposer.compose(
+                thumbnail: thumbnail,
+                title: title, excerpt: excerpt,
+                source: source, dark: ctx.dark)
+            DiagLog.shared.log(
+                image != nil ? .info : .warn,
+                "EXPORT share card image="
+                + (image != nil ? "1" : "0")
+                + " dark=\(ctx.dark ? 1 : 0)"
+                + " excerpt=\(excerpt.count)"
+                + " src=export")
+            completion(image)
+        }
+    }
+
     func exportPDF(completion: @escaping (URL?) -> Void) {
         // 阶段二换核：ctx 入口自绘优先、失败回落
         // html 打印链（路由记账在 PdfMaker 内）。

@@ -86,8 +86,9 @@ extension EditorView {
                     }
                 }
                 // 内容卡通道（2026-12-26）：与文件
-                // 三格式并列，标题+摘要+来源预填
-                // 社交拉起；文件通道不变。
+                // 三格式并列，图片卡+文本双载社交
+                // 拉起（排版图+标题/摘要/来源预填，
+                // 图片失败回落纯文本）；文件不变。
                 exportChoice(
                     badge: "CARD",
                     label: Lang.t("export.card"),
@@ -106,16 +107,28 @@ extension EditorView {
                         from: editor.blocks.map {
                             EditorModel.plainText(of: $0)
                         })
-                    ui.shareCardText =
-                        ShareCardCore.prefill(
-                            title: resolved,
-                            excerpt: excerpt,
-                            source: Lang.t(
-                                "share.source"))
-                    ui.shareCardTitle = resolved
-                    DiagLog.shared.log(.info,
-                        "EXPORT share card excerpt="
-                        + "\(excerpt.count) src=export")
+                    let source = Lang.t("share.source")
+                    let text = ShareCardCore.prefill(
+                        title: resolved,
+                        excerpt: excerpt,
+                        source: source)
+                    // 图片卡生成异步（HTML 同源渲染）：
+                    // 进行中条先行，完成/失败均呈分享
+                    // 面——失败 image=nil 回落纯文本，
+                    // 不阻断。卡图先置位、标题后置位
+                    // 触发 sheet，防双载竞态丢图。
+                    FailToast.shared.showProgress(
+                        Lang.t("export.exporting"))
+                    editor.shareCardImage(
+                        title: resolved,
+                        excerpt: excerpt,
+                        source: source) { image in
+                        FailToast.shared.showSuccess(
+                            Lang.t("export.done"))
+                        ui.shareCardImage = image
+                        ui.shareCardText = text
+                        ui.shareCardTitle = resolved
+                    }
                 }
             }
             .padding(.top, 6)
