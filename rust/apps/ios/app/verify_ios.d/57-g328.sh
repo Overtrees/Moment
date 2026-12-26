@@ -1,10 +1,10 @@
-# verify_ios 分段 51：组 [323]（天气/权限
+# verify_ios 分段 57：组 [328]（天气/权限
 # 入口移高级页+双列适配锁，用户 2026-12-26
 # 裁定）。负对照：主页两行回潮、高级页缺
 # 行/目的地、双列谓词非单源或 compact 非
 # 单列、五语键缺失即红。
-echo "[323] 天气权限入高级页/宽屏双列compact单列（负对照：主页回潮、高级缺行、谓词散落即红）"
-ord323=$(python3 - <<'PYEOF'
+echo "[328] 天气权限入高级页/宽屏双列compact单列（负对照：主页回潮、高级缺行、谓词散落即红）"
+ord328=$(python3 - <<'PYEOF'
 import json
 def strip(p):
     return "\n".join(
@@ -56,5 +56,5 @@ print(",".join(k for k, v in checks.items()
                if not v))
 PYEOF
 )
-[ -z "$ord323" ] && ok "CC323 天气权限高级页归属/双列单源在位" \
-  || bad "CC323 缺项：$ord323"
+[ -z "$ord328" ] && ok "CC328 天气权限高级页归属/双列单源在位" \
+  || bad "CC328 缺项：$ord328"
