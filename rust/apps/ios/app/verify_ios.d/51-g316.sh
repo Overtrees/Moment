@@ -1,9 +1,9 @@
 # verify_ios 分段 51：组 [316]（分享内容卡
 # 双通道锁）。负对照：摘要截取越界/恰界误加
 # 省略号、来源标识缺失、图标 emoji 化或符号
-# 字面散落、文件通道被内容卡顶替、行描述漏
-# 标题/摘要/来源任一或回内部话即红。
-echo "[316] 分享内容卡摘要边界/来源在位/文件通道回归（负对照：越界、缺来源、顶替文件、描述漏项即红）"
+# 字面散落、文件通道被内容卡顶替、行描述回
+# 旧文案/内部话或丢品牌调性即红。
+echo "[316] 分享内容卡摘要边界/来源在位/文件通道回归（负对照：越界、缺来源、顶替文件、描述回旧即红）"
 ord316=$(python3 - <<'PYEOF'
 import json, re
 def strip(p):
@@ -40,23 +40,25 @@ checks = {
       and "share.source" in d
       and "Moment" in d["share.source"]
       for d in langs.values()),
-  # 行描述用户向：五语均明说标题+摘要+来源
-  # 已备好可直接分享，无内部话（预填/拉起/
-  # 通道/LPLinkMetadata/CARD），一句短注
+  # 行描述品牌调性：「让这一刻被看见」五语
+  # 同调性，旧文案（标题摘要来源已填好类）与
+  # 内部话回潮即红，一句短注
   "card_detail_user_facing": all(
       all(w in langs[c]["export.card_detail"]
           for w in words)
       and len(langs[c]["export.card_detail"]) <= 48
       and not any(w in langs[c]["export.card_detail"]
-          for w in ("预填", "預填", "拉起", "通道",
-                    "LPLinkMetadata", "CARD",
-                    "prefill", "channel"))
+          for w in ("已填好", "直接分享",
+                    "ready to share", "そのまま共有",
+                    "바로 공유", "预填", "預填",
+                    "拉起", "通道", "LPLinkMetadata",
+                    "CARD", "prefill", "channel"))
       for c, words in {
-          "zh-CN": ("标题", "摘要", "来源"),
-          "zh-TW": ("標題", "摘要", "來源"),
-          "en-US": ("Title", "excerpt", "source"),
-          "ja-JP": ("タイトル", "要約", "出典"),
-          "ko-KR": ("제목", "요약", "출처"),
+          "zh-CN": ("这一刻", "被看见"),
+          "zh-TW": ("這一刻", "被看見"),
+          "en-US": ("moment", "be seen"),
+          "ja-JP": ("瞬間", "目に"),
+          "ko-KR": ("순간", "닿도록"),
       }.items()),
   # 图标令牌非 emoji：认 Icons.noteText 单源、
   # 无符号名字面散落、无 emoji 字面
