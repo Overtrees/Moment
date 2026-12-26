@@ -1,5 +1,5 @@
 /* moment-plugin
-{"id":"app.moment.official.backup-audit","name":"备份核对","version":"1.0.0","apiVersion":"1.0","tools":["notes_list","export_note","app_state"],"author":"Moment 官方","publicKey":"UR6HPrWLYccz4tchvVEwFsmWTbK7oj7Pojdt6kZWKnc=","signature":"GiJaTZiDH7cDo880IZ9ndqQb/LlD9sjwlvB3P+RJ9kWqgmItgAtLriKqxEC6vbKv12xeoyj1tBJOQHMSboXXAw=="}
+{"id":"app.moment.official.backup-audit","name":"备份核对","version":"1.1.0","apiVersion":"1.0","tools":["notes_list","export_note","app_state"],"author":"Moment 官方","publicKey":"AifXeeWT1h3pLxvxniojSbKWOI/pU+zQU5aVsCBJox0=","signature":"OP13sSarIZtDxiEoxqxNSD2H29uoBS3waGNhrU2cNxri1qv4e+sKhZf8xvAvwksOMeiBByJJ5579mr0k6Nb5Aw==","icon":{"symbol":"externaldrive.badge.checkmark","tint":"ops"}}
 */
 // 官方运维插件：只读核对导出完整性与恢复
 // 点。最近 30 篇逐篇导出 Markdown 核非空/

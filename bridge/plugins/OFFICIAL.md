@@ -76,3 +76,13 @@ write/ops 在已授时可运行，未授部分运行
 排版模板，索引共十一件；新钥签名、私钥丢弃。
 契约见 docs/AI-ORCHESTRATION.md，社交盘点见
 docs/SOCIAL-PLATFORMS.md。
+
+图标（2026-12-26）：十二件按特性声明
+manifest icon（SF Symbol + 分类色
+ops 靛/诊断 teal/创作 pink/连接器 orange），
+商店/已安装/实况三面同源，签名载荷绑定
+icon 行；升 1.1.0 新官方密钥重签、私钥
+丢弃。徽章正方形圆角框（38pt、圆角
+11≈29%）与 iOS 设置行图标/App 图标
+squircle 体系对齐，白字形分类色底；
+无框字形在列表中对齐与识别弱，不采用。

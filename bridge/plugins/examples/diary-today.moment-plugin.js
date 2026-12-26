@@ -1,5 +1,5 @@
 /* moment-plugin
-{"id":"app.moment.official.diary-today","name":"今日日记","version":"1.0.0","apiVersion":"1.0","tools":["notes_list","notes_create"],"author":"Moment 官方","publicKey":"GYve9Fv3rcZUdBSaA7SXXuJIHlCBFbVN1/271k7b+KI=","signature":"+Z0S0BuXGggNSEASXCUbaKK+M/RQvF6cFXltgLuEbzdTF4YiLrzegEI3ezHu5TPElElrsPOgY1q8GaHpI5unCA=="}
+{"id":"app.moment.official.diary-today","name":"今日日记","version":"1.1.0","apiVersion":"1.0","tools":["notes_list","notes_create"],"author":"Moment 官方","publicKey":"AifXeeWT1h3pLxvxniojSbKWOI/pU+zQU5aVsCBJox0=","signature":"TjjF3neNH8Ef8+9SyiMU1lgoi3ziRH2PHonecPF77QmB7w04He5rknXsFxLtzB0xNqbWI6uQIaXSBlNjufPtCw==","icon":{"symbol":"book.pages","tint":"create"}}
 */
 // 官方编排插件：确保今日日记存在。AI 侧一句话
 // 「写日记」先跑本插件拿今日篇 id，再经正文写

@@ -1,5 +1,5 @@
 /* moment-plugin
-{"id":"app.moment.official.health-check","name":"健康检查","version":"1.0.0","apiVersion":"1.0","tools":["bridge_status","app_state","rescue_status","notes_list"],"author":"Moment 官方","publicKey":"UR6HPrWLYccz4tchvVEwFsmWTbK7oj7Pojdt6kZWKnc=","signature":"ZEcfLnGiu64NUeuX9itUdC1bvRlkhaJtQ8AROhUYeNxwRpHJb5uOl5OppNBhEbtzNDce2mJ5XKBzzE0g8APPBg=="}
+{"id":"app.moment.official.health-check","name":"健康检查","version":"1.1.0","apiVersion":"1.0","tools":["bridge_status","app_state","rescue_status","notes_list"],"author":"Moment 官方","publicKey":"AifXeeWT1h3pLxvxniojSbKWOI/pU+zQU5aVsCBJox0=","signature":"Acta8zK87vcKs44dv+tu81f77t6gQO/1TAKA7F02XeJYHS5U4O9f+hjKfdhup4Trj397HCQMZ+op0dmi+MCuDA==","icon":{"symbol":"stethoscope","tint":"diag"}}
 */
 // 官方运维插件：汇总桥状态、启动模式、库
 // 开启/加载、笔记计数对账、待删集、哨兵

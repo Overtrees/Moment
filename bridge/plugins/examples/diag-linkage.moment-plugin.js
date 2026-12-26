@@ -1,5 +1,5 @@
 /* moment-plugin
-{"id":"app.moment.official.diag-linkage","name":"诊断联动","version":"1.0.0","apiVersion":"1.0","tools":["diag_stream_snapshot","bridge_status","app_state"],"author":"Moment 官方","publicKey":"HN/5N0RjK3tdvRYvQWO7+dJF5+83Mf+PmVjUFNgoCEU=","signature":"vpo1+Ldk9FVf9xIXlCcOTgmGECCj7vAiqmHkByzzbO3EUYKI7RglvVdEkr4usb4040Q1PpUVqW5s3xz1Xyg7Ag=="}
+{"id":"app.moment.official.diag-linkage","name":"诊断联动","version":"1.1.0","apiVersion":"1.0","tools":["diag_stream_snapshot","bridge_status","app_state"],"author":"Moment 官方","publicKey":"AifXeeWT1h3pLxvxniojSbKWOI/pU+zQU5aVsCBJox0=","signature":"/L+7nXMOsWstivD+EzDZJFYyBEbGAveeIAMzqs6lvMDCT86oVBNZuUItpXoheawtsdyrSJbPuqbxTXDTQOD7CA==","icon":{"symbol":"waveform.path.ecg","tint":"diag"}}
 */
 // 官方运维插件：诊断联动上报。取 diag.stream
 // 聚合环快照（维护层授权才可读，诊断可能含

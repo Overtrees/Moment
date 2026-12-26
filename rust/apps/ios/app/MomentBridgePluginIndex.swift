@@ -24,6 +24,10 @@ struct BridgePluginIndexEntry: Identifiable {
     let publicKey: String
     let url: String
     let sha256: String
+    /// 商店呈现图标（与 manifest icon 对账，
+    /// 下载后不一致拒绝，见 download）。
+    let iconSymbol: String
+    let iconTint: String
 }
 
 enum BridgePluginIndex {
@@ -93,7 +97,13 @@ enum BridgePluginIndex {
                     ?? [],
                 publicKey: str("publicKey"),
                 url: str("url"),
-                sha256: str("sha256"))
+                sha256: str("sha256"),
+                iconSymbol: ((d["icon"]
+                    as? [String: Any])?["symbol"]
+                    as? String) ?? "",
+                iconTint: ((d["icon"]
+                    as? [String: Any])?["tint"]
+                    as? String) ?? "")
             let shaOK = entry.sha256.count == 64
                 && entry.sha256.allSatisfy {
                     $0.isNumber
@@ -219,7 +229,10 @@ enum BridgePluginIndex {
                     let m = pkg.manifest
                     guard m.id == entry.id,
                           m.version == entry.version,
-                          m.publicKey == entry.publicKey
+                          m.publicKey == entry.publicKey,
+                          m.iconSymbol
+                              == entry.iconSymbol,
+                          m.iconTint == entry.iconTint
                     else {
                         completion(.failure(
                             BridgeToolError(

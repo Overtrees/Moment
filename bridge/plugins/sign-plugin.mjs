@@ -40,7 +40,11 @@ function payload(manifest, body) {
   ].join("\n")
     + ((manifest.uiDrive || []).length
       ? "\nui:" + [...manifest.uiDrive].sort()
-          .join(",") + "\n"
+          .join(",")
+      : "")
+    + (manifest.icon
+      ? "\nicon=" + manifest.icon.symbol + ":"
+          + manifest.icon.tint + "\n"
       : "\n");
   return Buffer.concat(
     [Buffer.from(head, "utf8"), Buffer.from(body, "utf8")]);

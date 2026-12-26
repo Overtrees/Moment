@@ -37,6 +37,12 @@ struct BridgePluginManifest: Identifiable {
     /// 界面操控逐项声明（uiDrive 第四层）：
     /// tap/scroll/input 子集，空 = 不驱动。
     let uiDrive: [String]
+    /// 特性图标声明（商店/已安装/实况三面同
+    /// 源）：SF Symbol 名 + 分类色名
+    /// （ops/diag/create/connector），空 =
+    /// 未声明回落统一拼图徽章。签名载荷绑定。
+    let iconSymbol: String
+    let iconTint: String
     let author: String
     /// Ed25519 公钥 base64（32 字节 raw）；未签名
     /// 包为空串。
@@ -67,6 +73,13 @@ struct BridgePluginInstalled: Identifiable {
     /// 未签名开发者模式安装标记（常驻呈现）。
     let unsigned: Bool
     var id: String { package.id }
+}
+
+/// 插件图标分类色（运维/诊断/创作/连接器
+/// 分色，商店/已安装/实况三面同源单点）。
+enum BridgePluginIconTint {
+    static let all: Set<String> = [
+        "ops", "diag", "create", "connector"]
 }
 
 enum BridgePluginPackageParser {
@@ -115,11 +128,18 @@ enum BridgePluginPackageParser {
             .compactMap { $0 as? String } ?? []
         let uiDrive = (dict["uiDrive"] as? [Any])?
             .compactMap { $0 as? String } ?? []
+        let icon = dict["icon"] as? [String: Any]
+        let iconSymbol =
+            (icon?["symbol"] as? String) ?? ""
+        let iconTint =
+            (icon?["tint"] as? String) ?? ""
         let manifest = BridgePluginManifest(
             id: str("id"), name: str("name"),
             version: str("version"),
             apiVersion: str("apiVersion"),
             tools: tools, uiDrive: uiDrive,
+            iconSymbol: iconSymbol,
+            iconTint: iconTint,
             author: str("author"),
             publicKey: str("publicKey"),
             signature: str("signature"))
@@ -167,6 +187,22 @@ enum BridgePluginPackageParser {
                 "plugin uiDrive capability "
                 + "unknown"))
         }
+        // icon 值域：symbol 字符集（小写字母/
+        // 数字/点）+ tint 分类集；半声明（只
+        // 给一字段）拒载，不静默回落。
+        guard manifest.iconSymbol.isEmpty
+                == manifest.iconTint.isEmpty,
+              manifest.iconSymbol.allSatisfy({
+                  $0.isLowercase || $0.isNumber
+                      || $0 == "."
+              }),
+              manifest.iconTint.isEmpty
+                || BridgePluginIconTint.all
+                    .contains(manifest.iconTint)
+        else {
+            return .failure(.invalidParams(
+                "plugin icon declaration invalid"))
+        }
         let body = String(source[close.upperBound...])
         guard !body.trimmingCharacters(
             in: .whitespacesAndNewlines).isEmpty
@@ -189,9 +225,12 @@ enum BridgePluginPackageParser {
             m.publicKey,
             m.tools.sorted().joined(separator: ","),
         ].joined(separator: "\n")
-            + (m.uiDrive.isEmpty ? "\n"
+            + (m.uiDrive.isEmpty ? ""
                : "\nui:" + m.uiDrive.sorted()
-                   .joined(separator: ",") + "\n")
+                   .joined(separator: ","))
+            + (m.iconSymbol.isEmpty ? "\n"
+               : "\nicon=" + m.iconSymbol + ":"
+                   + m.iconTint + "\n")
         return Data(head.utf8) + Data(package.body.utf8)
     }
 
