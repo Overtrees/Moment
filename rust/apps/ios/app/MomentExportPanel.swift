@@ -87,10 +87,15 @@ extension EditorView {
                 }
                 // 内容卡通道（2026-12-26）：与文件
                 // 三格式并列，图片卡+文本双载社交
-                // 拉起（排版图+标题/摘要/来源预填，
-                // 图片失败回落纯文本）；文件不变。
+                // 拉起（干净卡图+标题/摘要/来源预
+                // 填，图片失败回落纯文本）；文件不
+                // 变。徽章认图标（Web 同行 export
+                // 图标同口径）：CARD 四字入 f34 徽
+                // 章盒截断成 C…（真机红圈），图标
+                // 与 MD/HTML/PDF 同盒同宽、五语无
+                // 字长面。
                 exportChoice(
-                    badge: "CARD",
+                    badgeIcon: Icons.squareAndArrowUp,
                     label: Lang.t("export.card"),
                     detail: Lang.t(
                         "export.card_detail"),
@@ -103,16 +108,21 @@ extension EditorView {
                     let resolved = title.isEmpty
                         ? Lang.t("editor.untitled")
                         : title
+                    let blockTexts = editor.blocks.map {
+                        EditorModel.plainText(of: $0)
+                    }
                     let excerpt = ShareCardCore.excerpt(
-                        from: editor.blocks.map {
-                            EditorModel.plainText(of: $0)
-                        })
+                        from: blockTexts)
+                    let sections = ShareCardCore
+                        .cardSections(
+                            from: blockTexts,
+                            title: resolved)
                     let source = Lang.t("share.source")
                     let text = ShareCardCore.prefill(
                         title: resolved,
                         excerpt: excerpt,
                         source: source)
-                    // 图片卡生成异步（HTML 同源渲染）：
+                    // 图片卡生成（干净原生渲染）：
                     // 进行中条先行，完成/失败均呈分享
                     // 面——失败 image=nil 回落纯文本，
                     // 不阻断。卡图先置位、标题后置位
@@ -121,7 +131,8 @@ extension EditorView {
                         Lang.t("export.exporting"))
                     editor.shareCardImage(
                         title: resolved,
-                        excerpt: excerpt,
+                        summary: sections.summary,
+                        body: sections.body,
                         source: source) { image in
                         FailToast.shared.showSuccess(
                             Lang.t("export.done"))
@@ -275,7 +286,9 @@ extension EditorView {
         if let url { ui.shareURL = url }
     }
 
-    func exportChoice(badge: String, label: String,
+    func exportChoice(badge: String = "",
+                      badgeIcon: String? = nil,
+                      label: String,
                               detail: String,
                               chevron: Bool = true,
                               action: @escaping () -> Void)
@@ -292,10 +305,21 @@ extension EditorView {
             // 比，层级认字号与字重）；chevron 19 面
             // 板弱字形色 + 左距 4（J2-F11/F12/F13）。
             HStack(spacing: 11) {
-                Text(badge)
-                    .font(FontFactory.font(size: badge == "PDF"
-                        ? f9 : f11, weight: .bold))
-                    .tracking(-0.2)
+                Group {
+                    if let badgeIcon {
+                        Image(systemName: badgeIcon)
+                            .font(FontFactory.font(
+                                size: f15, weight: .bold))
+                    } else {
+                        Text(badge)
+                            .font(FontFactory.font(
+                                size: badge == "PDF"
+                                    ? f9 : f11,
+                                weight: .bold))
+                            .tracking(-0.2)
+                            .lineLimit(1)
+                    }
+                }
                     .foregroundStyle(T.textMain)
                     .padding(.horizontal, 7)
                     .padding(.vertical, 4)
