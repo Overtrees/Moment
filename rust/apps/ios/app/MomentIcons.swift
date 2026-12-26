@@ -119,8 +119,8 @@ enum Icons {
     /// 插件未声明 icon 时的回落徽章（声明面
     /// 符号名是 manifest 数据、非代码字面）。
     static let pluginDefault = "puzzlepiece.extension.fill"
-    // 高级页五组行图标（高级页批）。
-    static let queue = "tray.full"
+    // 高级页五组行图标（高级页批；队列行
+    // 272 批退役、queue 图标随行删）。
     static let shortcuts = "bolt"
     static let bolt = "bolt"
     static let bell = "bell"

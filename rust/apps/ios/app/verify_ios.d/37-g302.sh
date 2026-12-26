@@ -17,14 +17,19 @@ checks = {
       and "case .bridge:" in root
       and "BridgeSettingsView()" in adv,
   # 未配对引导卡条件呈现（配对后退场），非无条件常驻
+  # （272 批改判：guide 键改名 hero_connect 避指南
+  # 词、hero 只引导去安全页无配对动作）
   "guide_card_conditional": "if !bridge.isPaired" in bs
-      and 'Lang.t("bridge.guide_title")' in bs
-      and 'Lang.t("bridge.guide_note")' in bs,
+      and '"bridge.hero_connect_title"' in bs
+      and '"bridge.hero_connect_note"' in bs
+      and "beginPairing()" not in bs,
   # 内容升级：概览卡在位；插件占位卡阶段四
   # 退役改挂管理面（改判血统：占位→真面，
   # plugins_title 键迁管理面文件消费；五组重组改判：组头作标题迁回桥页、卡内去重）
+  # （272 批 A 线改判：插件面带容器宽参数，
+  # 无参字面退役、认构造点）
   "overview_plugins": "heroCard" in bs
-      and "BridgePluginSectionView()" in bs
+      and "BridgePluginSectionView(" in bs
       and '"bridge.plugins_title"' in bs
       and 'Lang.t("bridge.plugins_title")'
           not in strip("MomentBridgePluginSettings.swift"),

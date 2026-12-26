@@ -1,8 +1,11 @@
 // ── Moment 扩展高级页五组（2026-12-26 高级页
-// 审计并入方案 A）：运行状态/自动化/通知与
-// 灵动岛/记录/开发者。SectionHeader+SetRow 同
-// 设置页体例；机制只消费既有状态机（队列计数、
-// 持续处理快照、通知授权态），无接口不假接。
+// 审计并入方案 A；272 批重叠收口）：运行状态
+// 只承队列执行面、最近调用只在记录组、自动化
+// 只承快捷指令、未配对/未开启状态只认扩展页
+// hero（本页无 blocked 横幅）。SectionHeader+
+// SetRow 同设置页体例；机制只消费既有状态机
+// （队列计数、持续处理快照、通知授权态），
+// 无接口不假接。
 import SwiftUI
 import UIKit
 
@@ -28,16 +31,8 @@ struct BridgeAdvancedView: View {
     @ObservedObject var continued =
         MomentContinuedProcessing.shared
     @EnvironmentObject private var langStore: LangStore
+    @Environment(\.scenePhase) private var scenePhase
     @ObservedObject private var fontHub = FontHub.shared
-    /// 所在面实际容器内容宽（272 批：右栏
-    /// 分栏宽/push 整宽），状态卡并排认容器
-    /// 阈值、不认整窗双栏谓词。
-    var containerW: CGFloat
-    private var statusSideBySide: Bool {
-        SubpageLayout.tier.twoColumn(
-            containerW: containerW,
-            gutter: SubpageTier.innerGutter)
-    }
     private var f12: CGFloat {
         FontFactory.scaledSize(12, style: .caption1)
     }
@@ -46,9 +41,6 @@ struct BridgeAdvancedView: View {
     }
     private var f16: CGFloat {
         FontFactory.scaledSize(16, style: .callout)
-    }
-    private var blocked: Bool {
-        !bridge.isPaired || !bridge.enabled
     }
     private var failedCalls: [BridgeCallRecord] {
         bridge.recentCalls.filter { $0.code != "ok" }
@@ -60,7 +52,6 @@ struct BridgeAdvancedView: View {
     }
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if blocked { blockedBanner }
             statusGroup
             automationGroup
             notifyGroup
@@ -68,12 +59,13 @@ struct BridgeAdvancedView: View {
             developerGroup
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .onAppear {
-            MomentLiveOps.notificationAuthStatus {
-                ui.authStatus = $0
+        .onAppear { refreshNotifyState() }
+        // 授权行常显当前态：系统授权窗答完/去
+        // 系统设置改完回前台即复读，不留旧态。
+        .onChange(of: scenePhase) { phase in
+            if phase == .active {
+                refreshNotifyState()
             }
-            ui.notifyOn = MomentLiveOps.notifyEnabled
-            ui.liveOn = MomentLiveOps.liveActivityEnabled
         }
         .sheet(item: Binding(
             get: { ui.guideAnchor.map { GuideAnchor(id: $0) } },
@@ -96,31 +88,16 @@ struct BridgeAdvancedView: View {
             Text(Lang.t("bridge.adv_dev_confirm_note"))
         }
     }
-    private var blockedBanner: some View {
-        BridgeResultBanner(
-            text: Lang.t(bridge.isPaired
-                ? "bridge.adv_blocked_off"
-                : "bridge.adv_blocked_unpaired"),
-            ok: false, retry: nil)
-            .padding(.bottom, 4)
-    }
     // ── 运行状态 ──────────────────────────
+    // 队列执行面唯一：队列卡点开展开明细，
+    // 自动化组不再复述队列行；最近调用只在
+    // 记录组，状态组不另设调用汇总卡。
     private var statusGroup: some View {
         VStack(alignment: .leading, spacing: 0) {
             SectionHeader(
                 text: Lang.t("bridge.adv_status"),
                 topPad: 12)
-            if statusSideBySide {
-                HStack(alignment: .top,
-                       spacing: SubpageTier
-                        .innerGutter) {
-                    queueCard
-                    callsCard
-                }
-            } else {
-                queueCard
-                callsCard.padding(.top, 12)
-            }
+            queueCard
             ForEach(continued.runningSessions) { op in
                 runningRow(op).padding(.top, 12)
             }
@@ -174,36 +151,6 @@ struct BridgeAdvancedView: View {
             ["pending": "\(q.pending)",
              "failed": "\(q.failed)"])
     }
-    private var callsCard: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 8) {
-                Circle()
-                    .fill(failedCalls.isEmpty
-                          ? T.success : T.warning)
-                    .frame(width: 9, height: 9)
-                Text(bridge.recentCalls.isEmpty
-                    ? Lang.t("bridge.adv_calls_none")
-                    : Lang.tf("bridge.adv_calls_line",
-                        ["ok": "\(bridge.recentCalls.count - failedCalls.count)",
-                         "total": "\(bridge.recentCalls.count)"]))
-                    .font(FontFactory.font(
-                        size: f16, weight: .bold))
-                    .foregroundStyle(T.textMain)
-            }
-            if let last = failedCalls.first {
-                Text(Lang.tf("bridge.adv_last_failure",
-                    ["tool": Lang.t("tool." + last.tool),
-                     "time": timeText(last.atMs)]))
-                    .font(FontFactory.font(
-                        size: f12, weight: .regular))
-                    .foregroundStyle(T.textSecondary)
-            }
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 14)
-        .glassCard(radius: Radius.panel)
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
     private func runningRow(
         _ op: ContinuedSnapshot) -> some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -237,13 +184,6 @@ struct BridgeAdvancedView: View {
                 text: Lang.t("bridge.adv_automation"))
             VStack(spacing: 0) {
                 SetRow(
-                    title: Lang.t("bridge.queue_title"),
-                    meta: queueMeta,
-                    icon: Icons.queue) {
-                    ui.showQueueDetail.toggle()
-                }
-                divider
-                SetRow(
                     title: Lang.t(
                         "bridge.adv_shortcuts"),
                     meta: Lang.t(
@@ -263,23 +203,18 @@ struct BridgeAdvancedView: View {
                 }
             }
             .glassCard(radius: Radius.panel)
-            .opacity(blocked ? 0.55 : 1)
         }
-    }
-    private var queueMeta: String {
-        if !bridge.isPaired {
-            return Lang.t("bridge.adv_blocked_unpaired")
-        }
-        if !bridge.enabled {
-            return Lang.t("bridge.adv_blocked_off")
-        }
-        if (bridge.queueStatus?.pending ?? 0) > 0 {
-            return Lang.t(
-                "bridge.adv_queue_blocked_wait")
-        }
-        return Lang.t("bridge.adv_queue_normal")
     }
     // ── 通知与灵动岛 ──────────────────────
+    // 授权态只在授权行常显（三态 meta），
+    // 通知开关注不随授权态复述拒绝说明。
+    private func refreshNotifyState() {
+        MomentLiveOps.notificationAuthStatus {
+            ui.authStatus = $0
+        }
+        ui.notifyOn = MomentLiveOps.notifyEnabled
+        ui.liveOn = MomentLiveOps.liveActivityEnabled
+    }
     private var notifyGroup: some View {
         VStack(alignment: .leading, spacing: 0) {
             SectionHeader(
@@ -287,11 +222,9 @@ struct BridgeAdvancedView: View {
             VStack(spacing: 0) {
                 toggleRow(
                     title: Lang.t("bridge.notify"),
-                    note: ui.authStatus == "denied"
-                        ? Lang.t(
-                            "bridge.adv_notify_denied_note")
-                        : Lang.t("bridge.adv_notify_note"),
-                    warn: ui.authStatus == "denied",
+                    note: Lang.t(
+                        "bridge.adv_notify_note"),
+                    warn: false,
                     isOn: Binding(
                         get: { ui.notifyOn },
                         set: {
@@ -306,7 +239,9 @@ struct BridgeAdvancedView: View {
                 SetRow(
                     title: Lang.t("bridge.adv_auth"),
                     meta: authMeta,
-                    icon: Icons.bell) {
+                    icon: Icons.bell,
+                    chevron:
+                        ui.authStatus == "denied") {
                     if ui.authStatus == "denied",
                        let url = URL(string:
                         UIApplication

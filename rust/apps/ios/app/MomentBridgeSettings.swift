@@ -200,9 +200,12 @@ struct BridgeSettingsView: View {
         }
     }
 
-    /// 状态 hero 卡（方案 A）：合成状态一句话
-    /// + 启用开关；未配对整卡变引导+开始配对，
-    /// 解释文只在未配对/异常出现。
+    /// 状态 hero 卡（方案 A；272 批配对入口
+    /// 收一）：合成状态一句话 + 启用开关；未
+    /// 配对只显状态引导（去「配对与安全」），
+    /// 配对动作面唯一在安全子页，hero 不设
+    /// 开始/确认/吊销钮。解释文只在未配对/
+    /// 异常出现。
     private var heroCard: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .center, spacing: 10) {
@@ -224,11 +227,15 @@ struct BridgeSettingsView: View {
                         Lang.t("bridge.enable"))
             }
             if !bridge.isPaired {
-                Text(Lang.t("bridge.guide_title"))
+                Text(Lang.t(
+                    "bridge.hero_connect_title"))
                     .font(FontFactory.font(
                         size: f16, weight: .bold))
                     .foregroundStyle(T.textMain)
-                Text(Lang.t("bridge.guide_note"))
+                Text(Lang.t(
+                    bridge.pendingPairing != nil
+                    ? "bridge.hero_pair_pending_note"
+                    : "bridge.hero_connect_note"))
                     .font(FontFactory.font(
                         size: f12, weight: .regular))
                     .foregroundStyle(T.textSecondary)
@@ -248,10 +255,6 @@ struct BridgeSettingsView: View {
                         .font(FontFactory.font(
                             size: f12, weight: .regular))
                         .foregroundStyle(T.warning)
-                }
-                pairPrimary(Lang.t("bridge.pair_start"),
-                            disabled: bridge.opsDisabled) {
-                    bridge.beginPairing()
                 }
             } else {
                 Text(Lang.t("bridge.hero_enable_note"))
@@ -273,20 +276,15 @@ struct BridgeSettingsView: View {
     }
 
     /// 控制面组（方案 A 状态优先）：hero +
-    /// 入口卡，待配对时配对卡置顶承接确认流。
+    /// 入口卡恒定形态；待配对确认流只在安全
+    /// 子页（272 批），控制面不置顶复述。
     private var controlGroup: some View {
         VStack(alignment: .leading, spacing: 0) {
                     Text(Lang.t("bridge.subtitle"))
                         .font(FontFactory.font(size: f12, weight: .regular))
                         .foregroundStyle(T.textSecondary)
                         .padding(.horizontal, 16)
-                    if bridge.pendingPairing != nil {
-                        pairingSection(
-                            containerW: controlContainerW)
-                            .padding(.top, 12)
-                    } else {
-                        heroCard
-                    }
+                    heroCard
 
                     // 客户端密钥一次性显示（内存不落盘），
                     // 点「我已保存」即清。
@@ -497,7 +495,8 @@ struct BridgeSettingsView: View {
                 .result(call.code)])
     }
     /// 配对与安全子页：指纹全值 + 配对动作面
-    /// （已配对断开吊销/未配对开始/待配对确认）。
+    /// 唯一落点（已配对断开吊销/未配对开始/
+    /// 待配对确认，272 批收一）。
     private var securityGroup: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
@@ -523,11 +522,10 @@ struct BridgeSettingsView: View {
 
     /// 高级页五组（高级页批）：独立文件承
     /// 运行状态/自动化/通知与灵动岛/记录/开发者；
-    /// 容器宽随所在面（右栏/push）传入。
-    private func advancedGroup(
-        containerW: CGFloat
-    ) -> some View {
-        BridgeAdvancedView(containerW: containerW)
+    /// 状态组单队列卡满栏宽，不再认容器阈值
+    /// 并排（272 批调用卡退役）。
+    private var advancedGroup: some View {
+        BridgeAdvancedView()
     }
 
     var body: some View {
@@ -659,8 +657,7 @@ private func openSub(_ sub: Sub) {
                 .frame(maxWidth: .infinity,
                        alignment: .leading)
         case .advanced:
-            advancedGroup(
-                containerW: subContainerW)
+            advancedGroup
         case .security:
             securityGroup
         }
