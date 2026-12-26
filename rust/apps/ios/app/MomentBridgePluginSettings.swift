@@ -12,14 +12,14 @@ import UIKit
 import UniformTypeIdentifiers
 
 struct BridgePluginSectionView: View {
-    @ObservedObject private var bridge =
+    @ObservedObject var bridge =
         BridgeCoordinator.shared
-    @ObservedObject private var store =
+    @ObservedObject var store =
         BridgePluginStore.shared
-    @ObservedObject private var host =
+    @ObservedObject var host =
         BridgePluginHost.shared
     @EnvironmentObject private var langStore: LangStore
-    @StateObject private var ui = PluginUI()
+    @StateObject var ui = PluginUI()
     /// 子页分段（2026-12-26 子页拆分）：
     /// 已安装/索引两段，默认已安装。
 
@@ -28,19 +28,19 @@ struct BridgePluginSectionView: View {
         case index
     }
 
-    private var f12: CGFloat {
+    var f12: CGFloat {
         FontFactory.scaledSize(12, style: .caption1)
     }
-    private var f13: CGFloat {
+    var f13: CGFloat {
         FontFactory.scaledSize(13, style: .footnote)
     }
-    private var f14: CGFloat {
+    var f14: CGFloat {
         FontFactory.scaledSize(14, style: .body)
     }
-    private var f16: CGFloat {
+    var f16: CGFloat {
         FontFactory.scaledSize(16, style: .callout)
     }
-    private var f20: CGFloat {
+    var f20: CGFloat {
         FontFactory.scaledSize(20, style: .title3)
     }
 
@@ -240,7 +240,7 @@ struct BridgePluginSectionView: View {
     /// + 商店描述回填，商店认索引条目，待安
     /// 装认预览包。权限关系口径不变：有效集
     /// = 声明 ∩ 配对授权，未授层点名。
-    private struct DetailData {
+    struct DetailData {
         let name: String
         let version: String
         let author: String
@@ -291,20 +291,20 @@ struct BridgePluginSectionView: View {
         }
     }
 
-    private func scopeName(_ scope: String) -> String {
+    func scopeName(_ scope: String) -> String {
         Lang.t("bridge.cap_" + [
             "read": "view", "write": "edit",
             "ops": "maintain", "ui": "uidrive",
         ][scope, default: scope])
     }
 
-    private func scopeGranted(_ scope: String) -> Bool {
+    func scopeGranted(_ scope: String) -> Bool {
         scope == "read" || bridge.scopes.contains(scope)
     }
 
     /// 工具按权限层分组（与分发器 scope 集同
     /// 单源）：查看/修改/维护，界面操控单列。
-    private func groupedTools(
+    func groupedTools(
         _ data: DetailData
     ) -> [(scope: String, labels: [String])] {
         var groups: [(String, [String])] = []
@@ -429,84 +429,6 @@ struct BridgePluginSectionView: View {
             }
             Spacer()
         }
-    }
-
-    @ViewBuilder
-    private func detailPermissions(
-        _ data: DetailData) -> some View {
-        let needed = BridgeToolDeclaration
-            .requiredScopes(declared: data.tools)
-            + (data.uiDrive.isEmpty ? [] : ["ui"])
-        VStack(alignment: .leading, spacing: 12) {
-            Text(Lang.t("bridge.plugin_permissions"))
-                .font(FontFactory.font(
-                    size: f16, weight: .bold))
-                .foregroundStyle(T.textMain)
-            ForEach(groupedTools(data),
-                    id: \.scope) { group in
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack(spacing: 8) {
-                        Text(scopeName(group.scope))
-                            .font(FontFactory.font(
-                                size: f14, weight: .bold))
-                            .foregroundStyle(T.textMain)
-                        detailChip(
-                            Lang.t(scopeGranted(group.scope)
-                                ? "bridge.plugin_scope_granted"
-                                : "bridge.plugin_scope_not_granted"),
-                            scopeGranted(group.scope)
-                                ? T.success : T.warning)
-                        Spacer()
-                    }
-                    ForEach(group.labels, id: \.self) {
-                        label in
-                        HStack(spacing: 8) {
-                            Image(systemName: Icons.checkmark)
-                                .font(FontFactory.font(
-                                    size: f12,
-                                    weight: .bold))
-                                .foregroundStyle(
-                                    T.panelGlyphMuted)
-                            Text(label)
-                                .font(FontFactory.font(
-                                    size: f13,
-                                    weight: .regular))
-                                .foregroundStyle(
-                                    T.textSecondary)
-                        }
-                        .padding(.leading, 4)
-                    }
-                }
-            }
-            Text(Lang.tf(
-                "bridge.plugin_scope_relation",
-                ["needed": needed.map(scopeName)
-                    .joined(separator: " · "),
-                 "granted": bridge.scopes.isEmpty
-                     ? Lang.t("bridge.scopes_none")
-                     : bridge.scopes.map(scopeName)
-                         .joined(separator: " · ")]))
-                .font(FontFactory.font(
-                    size: f12, weight: .regular))
-                .foregroundStyle(T.textSecondary)
-            if data.tools.contains("diag_stream_snapshot") {
-                Text(Lang.t("bridge.plugin_diag_privacy"))
-                    .font(FontFactory.font(
-                        size: f12, weight: .regular))
-                    .foregroundStyle(T.warning)
-            }
-            if !data.network.isEmpty {
-                Text(Lang.tf(
-                    "bridge.plugin_network_declared",
-                    ["domains": data.network.sorted()
-                        .joined(separator: " · ")]))
-                    .font(FontFactory.font(
-                        size: f12, weight: .regular))
-                    .foregroundStyle(T.warning)
-            }
-        }
-        .padding(16)
-        .glassCard(radius: Radius.panel)
     }
 
     @ViewBuilder
