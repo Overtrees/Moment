@@ -281,8 +281,64 @@ extension ListView {
                                 ok2,
                                 "col0=\(Int(o0)) "
                                 + "col1=\(Int(o1))")
-                            finish()
+                            pop(); leg3()
                         }
+                    }
+                }
+            }
+        }
+
+        // 腿3 文末尾区（2026-12-26 真机纯块长
+        // 笔记文末偏差）：滚过末块底入尾区
+        // （focusHotZone/底距不在块高内）离开
+        // 重进，offset 应回到内容底（钳 maxY），
+        // 不短缺尾区量、更不回顶部。旧 pick
+        // 间隙回 nil 删锚/尾区钳 frac=1 时本
+        // 腿红（负对照）。
+        func leg3() {
+            svWait(15, {
+                EditorHostingController.active
+                    == nil
+            }) { [self] _ in leg3push() }
+        }
+        func leg3push() {
+            push("flow")
+            svWait(20, {
+                ui()?.scrollViewByKey["flow"]?.sv
+                    != nil
+            }) { [self] _ in
+                guard let sv = ui()?
+                    .scrollViewByKey["flow"]?.sv
+                else { finish(); return }
+                let maxY = max(
+                    -sv.adjustedContentInset.top,
+                    sv.contentSize.height
+                        + sv.adjustedContentInset
+                            .bottom
+                        - sv.bounds.height)
+                sv.contentOffset.y = maxY + 400
+                pop()
+                svWait(15, {
+                    EditorHostingController.active
+                        == nil
+                }) { [self] _ in
+                    push("flow")
+                    svWait(20, {
+                        (ui()?.scrollViewByKey["flow"]?
+                            .sv?.contentOffset.y ?? 0)
+                            > maxY - 40
+                    }) { [self] ok3 in
+                        let off = ui()?
+                            .scrollViewByKey["flow"]?
+                            .sv?.contentOffset.y ?? -1
+                        chk("wide-tail-restore", ok3,
+                            "offset=\(Int(off)) "
+                            + "maxY=\(Int(maxY))")
+                        pop()
+                        svWait(15, {
+                            EditorHostingController
+                                .active == nil
+                        }) { [self] _ in finish() }
                     }
                 }
             }

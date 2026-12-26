@@ -15,7 +15,10 @@ enum ScrollRestoreStore {
     struct Anchor {
         var surface: String = "single"
         var blockId: String
-        var frac: Double      // 块内偏移比例 0...1
+        var frac: Double      // 顶线相对块顶比例：
+                              // 块内 0...1，块间隙/文末
+                              // 尾区 >1（越界量同式编码，
+                              // 不钳 1 丢尾区偏移）
         var topY: Double      // 保存时块顶内容 Y
     }
     /// 当前形态滚动面集（266 双栏补齐）：
@@ -56,14 +59,14 @@ enum ScrollRestoreStore {
                let y = Double(p[2]) {
                 return Anchor(
                     blockId: String(p[0]),
-                    frac: min(max(f, 0), 1), topY: y)
+                    frac: max(f, 0), topY: y)
             }
             guard p.count == 4, let f = Double(p[2]),
                   let y = Double(p[3]) else { return nil }
             return Anchor(
                 surface: String(p[0]),
                 blockId: String(p[1]),
-                frac: min(max(f, 0), 1), topY: y)
+                frac: max(f, 0), topY: y)
         }
     }
     static func save(noteId: String,
@@ -92,13 +95,24 @@ enum ScrollRestoreStore {
     /// 纯判据（行为锁负对照面）：块表与顶线
     /// 恒内容坐标（263 单源，topY=块顶内容
     /// Y）；选锚块与比例，内容增删后同块仍
-    /// 命中、字号变高比例不变。顶线在首块
-    /// 之上（页眉区）回 nil=合法不存；顶线
-    /// 在末块之下锚末块 frac=1。
+    /// 命中、字号变高比例不变。块表不平铺
+    /// 内容线（块间 6pt 热区、文末 focusHot-
+    /// Zone/底距尾区均不在块高内）：顶线落
+    /// 间隙/尾区时锚其上方最近块、frac>1 同
+    /// 式编码越界量，恢复一式原样复现顶线；
+    /// 旧口径间隙回 nil 误判 header 且删旧锚、
+    /// 尾区钳 frac=1 丢尾区偏移（2026-12-26
+    /// 真机纯块长笔记文末 save why=header、
+    /// apply 偏低 261–317pt 实证）。顶线在
+    /// 首块之上（页眉区）才回 nil=合法不存。
     static func pick(
         blocks: [(id: String, top: Double, h: Double)],
         topLine: Double) -> Anchor? {
         let live = blocks.filter { $0.h > 0 }
+        guard let first = live.first,
+              topLine >= first.top else { return nil }
+        // 块内命中优先（flow 两栏表拼接、顶
+        // 非单调，含顶线块即锚块）。
         for b in live {
             if b.top <= topLine
                 && topLine < b.top + b.h {
@@ -108,12 +122,16 @@ enum ScrollRestoreStore {
                     topY: b.top)
             }
         }
-        if let last = live.last,
-           topLine >= last.top + last.h {
-            return Anchor(blockId: last.id,
-                          frac: 1, topY: last.top)
-        }
-        return nil
+        // 间隙/尾区：锚顶不高于顶线的最近块，
+        // frac>1 编码越界量（不钳 1）。
+        guard let prev = live
+            .filter({ $0.top <= topLine })
+            .max(by: { $0.top < $1.top })
+        else { return nil }
+        return Anchor(
+            blockId: prev.id,
+            frac: (topLine - prev.top) / prev.h,
+            topY: prev.top)
     }
     /// 恢复目标 offset 纯判据一式（263）：锚块
     /// 当前内容顶 + 比例内偏移 − 视口顶线内距
@@ -232,6 +250,7 @@ extension EditorView {
                 + "why=\(anchor == nil ? "header" : "ok") "
                 + "offset=\(Int(offsetY)) "
                 + "topLine=\(Int(topLine)) "
+                + "anchorTop=\(Int(anchor?.topY ?? -1)) "
                 + "firstTop=\(Int(table.first?.top ?? -1)) "
                 + "lastTop=\(Int(table.last?.top ?? -1)) "
                 + "src=editor-scroll")
@@ -340,6 +359,7 @@ extension EditorView {
                 "EDIT scroll-restore apply "
                 + "surface=\(item.surface) "
                 + "block=\(item.anchor.blockId) "
+                + "frac=\(Int(item.anchor.frac * 100)) "
                 + "target=\(Int(target)) "
                 + "offset=\(Int(sv.contentOffset.y)) "
                 + "curTop=\(Int(item.row.top)) "
