@@ -621,6 +621,17 @@ struct EditorView: View {
                     previewImage: ui.sharePreviewImage)
             }
         }
+        .sheet(isPresented: Binding(
+            get: { ui.shareCardTitle != nil },
+            set: { if !$0 {
+                ui.shareCardTitle = nil
+                ui.shareCardText = nil
+            } })) {
+            if let title = ui.shareCardTitle,
+               let text = ui.shareCardText {
+                ShareCardSheet(title: title, text: text)
+            }
+        }
         .confirmationDialog(Lang.t("menu.attach"),
             isPresented: Binding(
                 get: { ui.showAttachChoice },

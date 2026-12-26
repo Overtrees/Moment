@@ -164,3 +164,104 @@ final class ExportSharePreviewRenderer: NSObject,
         cb?(image)
     }
 }
+
+// ── 分享内容卡双通道（2026-12-26 用户裁定）：
+// 文件通道（MD/HTML/PDF 裸 URL）不变；内容卡
+// 通道供社交拉起——标题+摘要截取+App 来源
+// 标识，文案预填认纯文本项，分享面预览认
+// LPLinkMetadata（标题+图标令牌图，非 emoji）。
+// 纯核心 ShareCardCore 单点截取/拼文案，锁
+// [316] 负对照摘要越界/来源缺失/文件回归。
+import SwiftUI
+import LinkPresentation
+
+enum ShareCardCore {
+    /// 摘要上限（字素簇计）：社交预填不刷屏，
+    /// 截断加省略号、恰界不加。
+    static let excerptLimit = 140
+
+    static func excerpt(from texts: [String]) -> String {
+        let joined = texts
+            .map { $0.trimmingCharacters(
+                in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+            .joined(separator: " ")
+        let collapsed = joined
+            .split(whereSeparator: { $0.isWhitespace })
+            .joined(separator: " ")
+        guard collapsed.count > excerptLimit else {
+            return collapsed
+        }
+        return String(collapsed.prefix(excerptLimit))
+            + "…"
+    }
+
+    /// 预填文案：标题 / 摘要 / 来源三段，空段
+    /// 不占行；来源恒在位（App 标识不可省）。
+    static func prefill(title: String,
+                        excerpt: String,
+                        source: String) -> String {
+        [title, excerpt, "— " + source]
+            .filter { !$0.trimmingCharacters(
+                in: .whitespaces).isEmpty }
+            .joined(separator: "\n\n")
+    }
+}
+
+/// 内容卡分享项：纯文本预填 + 链接预览元数据
+/// （标题/来源图标）。图标认 Icons 单源符号
+/// 渲染图，不用 emoji、不散落符号字面。
+final class ShareCardItemSource: NSObject,
+    UIActivityItemSource {
+    let title: String
+    let text: String
+    init(title: String, text: String) {
+        self.title = title
+        self.text = text
+    }
+    func activityViewControllerPlaceholderItem(
+        _ vc: UIActivityViewController) -> Any { text }
+    func activityViewController(
+        _ vc: UIActivityViewController,
+        itemForActivityType type: UIActivity.ActivityType?
+    ) -> Any? { text }
+    func activityViewController(
+        _ vc: UIActivityViewController,
+        subjectForActivityType type: UIActivity.ActivityType?
+    ) -> String { title }
+    func activityViewControllerLinkMetadata(
+        _ vc: UIActivityViewController
+    ) -> LPLinkMetadata? {
+        let meta = LPLinkMetadata()
+        meta.title = title
+        if let icon = Self.iconImage() {
+            meta.iconProvider =
+                NSItemProvider(object: icon)
+        }
+        return meta
+    }
+    private static func iconImage() -> UIImage? {
+        let cfg = UIImage.SymbolConfiguration(
+            pointSize: 96, weight: .bold)
+        return UIImage(systemName: Icons.noteText,
+                       withConfiguration: cfg)?
+            .withTintColor(UIColor(T.accent),
+                           renderingMode: .alwaysOriginal)
+    }
+}
+
+/// 内容卡分享 sheet（与文件 ShareSheet 并列
+/// 通道，呈现口径同系统活动面）。
+struct ShareCardSheet: UIViewControllerRepresentable {
+    let title: String
+    let text: String
+    func makeUIViewController(
+        context: Context) -> UIActivityViewController {
+        UIActivityViewController(
+            activityItems: [ShareCardItemSource(
+                title: title, text: text)],
+            applicationActivities: nil)
+    }
+    func updateUIViewController(
+        _ vc: UIActivityViewController, context: Context) {}
+}

@@ -447,6 +447,11 @@ extension EditorView {
         /// 同批置位、分享面关闭清零。
         var sharePreviewTitle: String?
         var sharePreviewImage: UIImage?
+        /// 分享内容卡通道（2026-12-26）：标题+
+        /// 预填文案，与文件 shareURL 并列可选，
+        /// 分享面关闭清零。
+        @Published var shareCardTitle: String?
+        var shareCardText: String?
         @Published var linkDraft = ""
         @Published var backlinks: [MemoItem] = []
         @Published var showAvatarChoice = false

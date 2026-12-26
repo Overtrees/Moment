@@ -85,6 +85,38 @@ extension EditorView {
                         }
                     }
                 }
+                // 内容卡通道（2026-12-26）：与文件
+                // 三格式并列，标题+摘要+来源预填
+                // 社交拉起；文件通道不变。
+                exportChoice(
+                    badge: "CARD",
+                    label: Lang.t("export.card"),
+                    detail: Lang.t(
+                        "export.card_detail"),
+                    chevron: false) {
+                    ui.showMenu = false
+                    ui.showExport = false
+                    let title = editor.title
+                        .trimmingCharacters(
+                            in: .whitespacesAndNewlines)
+                    let resolved = title.isEmpty
+                        ? Lang.t("editor.untitled")
+                        : title
+                    let excerpt = ShareCardCore.excerpt(
+                        from: editor.blocks.map {
+                            EditorModel.plainText(of: $0)
+                        })
+                    ui.shareCardText =
+                        ShareCardCore.prefill(
+                            title: resolved,
+                            excerpt: excerpt,
+                            source: Lang.t(
+                                "share.source"))
+                    ui.shareCardTitle = resolved
+                    DiagLog.shared.log(.info,
+                        "EXPORT share card excerpt="
+                        + "\(excerpt.count) src=export")
+                }
             }
             .padding(.top, 6)
             // 尾注（Web .export-note 口径，J2-F14）：10px/行高 1.45、外层 margin 5/4/2、内层
