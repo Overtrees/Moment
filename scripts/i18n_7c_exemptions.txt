@@ -47,6 +47,8 @@ zh-TW:bg.remove
 zh-TW:bg.title
 zh-TW:bridge.key_saved
 zh-TW:bridge.notify
+zh-TW:bridge.pair_expires
+zh-TW:bridge.pair_grant_title
 zh-TW:callout.caution
 zh-TW:callout.important
 zh-TW:callout.note

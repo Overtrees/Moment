@@ -320,7 +320,9 @@ fi
 # 52→53（拆分 B13）、增 editormodel遍改判 53→54（拆分 B14）、增 icons release_0.9.123.md §二）。
 BQR=MomentBridgeQR.swift
 PAIRSEG=$(sed -n '/func pairingURL/,/^    }$/p' "$BRIDGEALL")
-PENSEG=$(sed -n '/if let pending = bridge.pendingPairing/,/} else if bridge.isPaired {/p' "$BSET")
+# 方案 A 单卡聚焦改判：待配对呈现抽 pairPending/
+# pairIdentity/pairGrant 三函数，取段随迁。
+PENSEG=$(sed -n '/private func pairPending/,/private var pairDivider/p' "$BSET")
 # 硬编清理 A 路：总数认具名查询项集派生（pid/fp 两项逐项在位、无第三项）。
 ha_qr=$(cntAV 'URLQueryItem(name:' "$PAIRSEG")
 if census @f "$BSET" 'pairingURL()' =1 'makePairingQRImage(url.absoluteString)' P @f "$SH" 'bridge_qr.o' P \

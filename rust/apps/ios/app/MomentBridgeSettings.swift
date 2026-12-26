@@ -1,13 +1,7 @@
-// ── MCP 桥设置二级页（M1）──
-// 设置家族体例：ChromeView + glassCard + 行式布
-// 局；开关默认关（UserDefaults bridgeEnabled 缺
-// 省 false）。本页承接配对全流程：开始配对后展
-// 示设备指纹与授权能力勾选，机主在本页点确认完
-// 成配对（配对 App 内确认批起去 Safari 跳转，确
-// 认经中继 JSON 通道直达 DO 校验单点）；授权动
-// 作始终是机主本人的显式点按，本页不自动完成任
-// 何授权（方案授权三道门）。二维码保留为「在另
-// 一台设备上确认」的替代通道（同一中继配对页）。
+// ── Moment 扩展设置页 ──
+// ChromeView + glassCard 行式布局；开关默认关。
+// 配对全流程在本页确认（中继校验单点），授权
+// 恒为机主显式点按；二维码为替代确认通道。
 
 import SwiftUI
 import UIKit
@@ -77,23 +71,72 @@ struct BridgeSettingsView: View {
         @Published var grantWrite = false
         @Published var grantOps = false
         @Published var grantUI = false
+        /// 单列二维码展开态（方案 A：QR 降次级
+        /// 入口，点开才显；宽屏恒显于左列）。
+        @Published var showQR = false
         /// 密钥卡「已复制」瞬时态（同批）。
         @Published var keyCopied = false
     }
 
-    /// 授权勾选行（配对 App 内确认批）：与设置
-    /// 族行式同体例——名 + 说明 + 系统 Toggle；
-    /// read 行恒开禁用（必选语义与中继校验单
-    /// 点一致：confirm 恒含 read）。
-    private func scopeRow(name: String, note: String,
+    /// 状态/必选胶囊（方案 A 单卡聚焦）：淡染
+    /// 底 + 同色字，状态与必选同组件单源。
+    private func pairCapsule(_ text: String,
+                             _ color: Color) -> some View {
+        Text(text)
+            .font(FontFactory.font(size: f12, weight: .bold))
+            .foregroundStyle(color)
+            .padding(.horizontal, 10).padding(.vertical, 4)
+            .background(color.opacity(0.12), in: Capsule())
+    }
+
+    /// 全宽主按钮（方案 A）：确认/重新开始/
+    /// 开始配对同组件，accent 实心白字。
+    private func pairPrimary(_ title: String,
+                             disabled: Bool,
+                             busy: Bool = false,
+                             action: @escaping () -> Void)
+        -> some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                if busy { ProgressView().tint(T.onAccent) }
+                Text(title)
+                    .font(FontFactory.font(size: f16, weight: .bold))
+            }
+            .frame(maxWidth: .infinity).frame(height: 50)
+            .background(T.accent,
+                        in: RoundedRectangle(
+                            cornerRadius: Radius.panelS))
+            .foregroundStyle(T.onAccent)
+            .opacity(disabled ? 0.4 : 1)
+        }
+        .disabled(disabled)
+    }
+
+    /// 授权能力行（方案 A）：无框特性图标 +
+    /// 名 f16 粗 + 一行短注 + 系统 Toggle；
+    /// read 恒开禁用带必选胶囊（confirm 恒含
+    /// read）；界面操控整行警示淡染底分层。
+    private func scopeRow(icon: String, name: String,
+                          note: String,
+                          badge: String? = nil,
+                          warning: Bool = false,
                           isOn: Binding<Bool>,
                           disabled: Bool) -> some View {
-        HStack(alignment: .top, spacing: 12) {
+        HStack(alignment: .center, spacing: 12) {
+            Image(systemName: icon)
+                .font(FontFactory.font(size: f20, weight: .regular))
+                .foregroundStyle(warning
+                    ? T.warning : T.panelIcon)
+                .frame(width: 28)
             VStack(alignment: .leading, spacing: 2) {
-                Text(name)
-                    .font(FontFactory.font(size: f14,
-                                  weight: .bold))
-                    .foregroundStyle(T.textMain)
+                HStack(spacing: 8) {
+                    Text(name)
+                        .font(FontFactory.font(size: f16, weight: .bold))
+                        .foregroundStyle(T.textMain)
+                    if let badge {
+                        pairCapsule(badge, T.accent)
+                    }
+                }
                 Text(note)
                     .font(FontFactory.font(size: f12, weight: .regular))
                     .foregroundStyle(T.textSecondary)
@@ -105,6 +148,12 @@ struct BridgeSettingsView: View {
                 .accessibilityLabel(name)
                 .disabled(disabled)
         }
+        .padding(.horizontal, warning ? 10 : 0)
+        .padding(.vertical, warning ? 8 : 0)
+        .background(warning ? T.warning.opacity(0.12)
+                    : Color.clear,
+                    in: RoundedRectangle(
+                        cornerRadius: Radius.controlS))
     }
 
     /// 候选能力用户话名（2026-12-26 裁定）：
@@ -163,26 +212,27 @@ struct BridgeSettingsView: View {
         }
     }
 
-    /// 控制面组（五组重组 2026-12-26）：连接
-    /// 状态/配对/权限/插件四组，组头认
-    /// SectionHeader 单源（顶距 24 同指南组
-    /// 距），组内卡距 12；守卫与数据面不动，
-    /// 只改呈现归属。高级组（通知+最近调用）
-    /// 在 advancedGroup，宽屏右栏监控面。
+    /// 有效期短时刻（方案 A 胶囊行：HH:mm）。
+    private var shortTimeText: (Int64) -> String {
+        { ms in
+            let f = DateFormatter()
+            f.dateFormat = "HH:mm"
+            return f.string(
+                from: Date(timeIntervalSince1970:
+                    Double(ms) / 1000))
+        }
+    }
+
+    /// 控制面组：连接/配对/权限 + 子页入口，
+    /// 组头 SectionHeader 单源、组内卡距 12。
     private var controlGroup: some View {
         VStack(alignment: .leading, spacing: 0) {
-                    // 副标题（2026-12-26 定名
-                    // Moment 扩展）：MCP 协议字样
-                    // 作副标题保留，补配对/自动化
-                    // 说明；文案键 bridge.subtitle。
+                    // 副标题保留 MCP 协议字样。
                     Text(Lang.t("bridge.subtitle"))
                         .font(FontFactory.font(size: f12, weight: .regular))
                         .foregroundStyle(T.textSecondary)
                         .padding(.horizontal, 16)
-                    // 未配对引导卡（桥升级阶段二）：
-                    // 未配对时置顶三步引导（开桥→
-                    // 开始配对→确认授权），配对后整
-                    // 卡退场；文案键 bridge.guide_*。
+                    // 未配对引导卡，配对后退场。
                     if !bridge.isPaired {
                         VStack(alignment: .leading,
                                spacing: 4) {
@@ -198,9 +248,7 @@ struct BridgeSettingsView: View {
                         .glassCard(radius: Radius.panel)
                         .padding(.top, 12)
                     }
-                    // 组一「连接状态」：开关与链路状态
-                    // 行合并同卡（原状态词在合并卡头
-                    // 右侧、断开原因在其下，归属散）。
+                    // 组一连接状态：开关+链路同卡。
                     SectionHeader(
                         text: Lang.t(
                             "bridge.group_connection"),
@@ -231,11 +279,8 @@ struct BridgeSettingsView: View {
                     Rectangle()
                         .fill(T.borderSoft)
                         .frame(height: 0.5)
-                    // 状态行：链路状态词与设置主页桥
-                    // 行 meta 同源（linkStateKey）；
-                    // 断开原因行随迁本卡（派生在协
-                    // 调器 stateReasonKey，本页只渲
-                    // 染、有值才显）。
+                    // 状态词 linkStateKey 同源，断开
+                    // 原因 stateReasonKey 有值才显。
                     HStack {
                         Text(Lang.t("bridge.link_status"))
                             .font(FontFactory.font(size: f14, weight: .bold))
@@ -282,12 +327,8 @@ struct BridgeSettingsView: View {
                     pairingSection
                         .padding(.top, 12)
 
-                    // 客户端密钥卡（配对 App 内确认
-                    // 批）：确认成功后一次性显示，密
-                    // 钥只在协调器进程内内存中（不落
-                    // 盘、不入 Diag）；复制走系统剪贴
-                    // 板，点「我已保存」即清
-                    // （dismissClientKey 单点）。
+                    // 客户端密钥一次性显示（内存不落盘），
+                    // 点「我已保存」即清。
                     if let clientKey =
                         bridge.oneTimeClientKey {
                         VStack(alignment: .leading,
@@ -335,10 +376,7 @@ struct BridgeSettingsView: View {
                             "bridge.group_permissions"))
                     permissionSection
 
-                    // 子页入口两行（2026-12-26 子页
-                    // 拆分）：插件/高级拆子页，主页面
-                    // 只留入口+状态摘要；宽屏点选换
-                    // 右栏、单列 push（openSub 单点）。
+                    // 子页入口两行（入口+状态摘要）。
                     VStack(spacing: 0) {
                         SetRow(
                             title: Lang.t(
@@ -368,19 +406,14 @@ struct BridgeSettingsView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// 组五「高级」（五组重组）：通知开关 +
-    /// 最近调用监控面；宽屏右栏、单列殿后，
-    /// 左控制右监控口径维持。组头顶距：宽屏
-    /// 栏顶对齐收 4，单列认组距 24。
+    /// 高级组：通知/队列/最近调用监控面。
     private var advancedGroup: some View {
         VStack(alignment: .leading, spacing: 0) {
                     SectionHeader(
                         text: Lang.t(
                             Sub.advanced.pageTitleKey),
                         topPad: 4)
-                    // 通知开关（权限批 §3.4）：开启时才
-                    // 请求通知授权（禁止启动时索取）；
-                    // 与实况共用此偏好面。
+                    // 通知开关：开启时才请求授权。
                     HStack(alignment: .top, spacing: 12) {
                         VStack(alignment: .leading,
                                spacing: 4) {
@@ -403,10 +436,7 @@ struct BridgeSettingsView: View {
                     .padding(.horizontal, 16)
                     .padding(.vertical, 14)
                     .glassCard(radius: Radius.panel)
-                    // 离线队列+快捷指令独立卡（扩展页
-                    // 刷新 2026-12-26）：原埋最近调用卡
-                    // 内、分组归属不当，拆出自成一卡；
-                    // 队列计数中继真源、未收到不呈现。
+                    // 离线队列+快捷指令独立卡。
                     VStack(alignment: .leading, spacing: 10) {
                         Text(Lang.t("bridge.queue_title"))
                             .font(FontFactory.font(size: f16, weight: .bold))
@@ -429,17 +459,9 @@ struct BridgeSettingsView: View {
                     .padding(.vertical, 14)
                     .glassCard(radius: Radius.panel)
                     .padding(.top, 12)
-                    // 最近调用（协调器环形留痕，只
-                    // 记工具名/结果码/耗时，不记参数
-                    // 与结果正文）。一卡式（用户
-                    // 2026-11-29 改判，refactor_
-                    // bridge_calls_one_card）：全部
-                    // 记录收进一张整卡、卡内裸行平
-                    // 铺，构造与诊断页当天日志卡同
-                    // 式——普通内滚 + 惰性行栈 + 高
-                    // 上限只引限高令牌；独立小卡列
-                    // 与量测派生构造整体退役（底部
-                    // 实心栏随旧构造一并去除）。
+                    // 最近调用一卡式（2026-11-29 改判）：
+                    // 环形留痕只记工具/结果码/耗时，整卡
+                    // 内滚 + 惰性行栈 + 限高令牌。
                     VStack(alignment: .leading, spacing: 10) {
                         Text(Lang.t("bridge.recent_calls"))
                             .font(FontFactory.font(size: f16, weight: .bold))
@@ -448,11 +470,7 @@ struct BridgeSettingsView: View {
                             LazyVStack(alignment: .leading,
                                        spacing: 8) {
                                 if bridge.recentCalls.isEmpty {
-                                    // 空态居中（fix_
-                                    // bridge_nocalls_
-                                    // center 口径不变、
-                                    // 随新结构入卡）：
-                                    // 满宽帧 + 文本居中。
+                                    // 空态满宽居中。
                                     Text(Lang.t("bridge.no_calls"))
                                         .font(FontFactory.font(size: f13, weight: .regular))
                                         .foregroundStyle(T.textSecondary)
@@ -488,23 +506,11 @@ struct BridgeSettingsView: View {
                             }
                             .frame(maxWidth: .infinity,
                                    alignment: .leading)
-                            // 横向留白内移（用户
-                            // 2026-11-29 补充裁定）：
-                            // ScrollView 横向贴满卡
-                            // 内宽、右缘贴卡右内缘，
-                            // 行内容左右留白改由内容
-                            // 栈自担——与原外层横向
-                            // padding 16 逐值恒等，
-                            // 行视觉位置与滚动范围
-                            // 不变；指示器（已隐藏）
-                            // 的结构落点随之回到卡
-                            // 右内缘、不再悬压内容。
+                            // 横向留白由内容栈自担 16，
+                            // ScrollView 贴满卡内宽。
                             .padding(.horizontal, 16)
                         }
-                        // 滚动指示器隐藏（用户
-                        // 2026-11-29 截图指认：内滚
-                        // 条贴卡右缘可见）；只隐指
-                        // 示器，滚动行为与限高不变。
+                        // 内滚指示器隐藏。
                         .scrollIndicators(.hidden,
                                           axes: .vertical)
                         .frame(maxHeight:
@@ -561,19 +567,8 @@ struct BridgeSettingsView: View {
         .onDisappear {
             ui.confirmRevoke = false
         }
-        // 自检驱动注册（U5）：桥设置页结构读
-        // （SET-06 抽样）——连接状态/scopes/配对
-        // 在位直读协调器；配对/吊销动作本体是
-        // 用户显式点按面（人工主），本面不代行。
-        // 返回动作（fix_bridge_return_step4_
-        // adjudicate）：dismiss 即本页 Chrome-
-        // View 返回钮 onBack 本人（同环境值、同
-        // 调用）——场景回根断言经此驱动（产品
-        // 返回路径、单一来源规则）；根面
-        // closeRoute 的 route=nil 直写非产品路
-        // 径（全仓产品码零直写、唯一处即自检锚
-        // 自身），不得作断言级回根驱动，定因
-        // 见该报告。
+        // 自检锚：结构直读协调器，配对/吊销不代行；
+        // dismiss 即返回钮 onBack 本人（产品路径）。
         .background(UITestAnchor(
             providesFrame: false) {
             UITestSurfaceEntry(
@@ -631,8 +626,7 @@ private func openSub(_ sub: Sub) {
         return Lang.t("bridge.advanced_summary")
     }
 
-    /// 子页内容单点：宽屏右栏与单列 push 共
-    /// 用同一内容构造，不双写。
+    /// 子页内容单点（宽屏右栏/单列 push 共用）。
     @ViewBuilder
     private func subContent(_ sub: Sub) -> some View {
         switch sub {
@@ -664,139 +658,20 @@ private func openSub(_ sub: Sub) {
     private var pairingSection: some View {
         VStack(alignment: .leading, spacing: 10) {
             if let pending = bridge.pendingPairing {
-                Text(pending.fingerprint)
-                    .font(FontFactory.font(size: f20,
-                        weight: .bold, mono: true))
-                    .foregroundStyle(T.textMain)
-                Text(Lang.t("bridge.pair_hint"))
-                    .font(FontFactory.font(size: f12, weight: .regular))
-                    .foregroundStyle(T.textSecondary)
-                // 授权勾选（配对 App 内确认批）：与
-                // 中继配对页旧表单同语义——read 必
-                // 选恒授、write/ops 由机主勾选；确
-                // 认时经协调器 confirmPairing 直达
-                // 中继同一校验单点，全程不离 App。
-                VStack(alignment: .leading, spacing: 8) {
-                    scopeRow(
-                        name: Lang.t("bridge.cap_view"),
-                        note: Lang.t(
-                            "bridge.pair_cap_view_note"),
-                        isOn: .constant(true),
-                        disabled: true)
-                    scopeRow(
-                        name: Lang.t("bridge.cap_edit"),
-                        note: Lang.t(
-                            "bridge.pair_cap_edit_note"),
-                        isOn: $ui.grantWrite,
-                        disabled: false)
-                    scopeRow(
-                        name: Lang.t("bridge.cap_maintain"),
-                        note: Lang.t(
-                            "bridge.pair_cap_maintain_note"),
-                        isOn: $ui.grantOps,
-                        disabled: false)
-                    // 第四层界面操控：独立勾选、
-                    // 默认不勾、风险明示（uiDrive
-                    // 设计四门之一）。
-                    scopeRow(
-                        name: Lang.t(
-                            "bridge.cap_uidrive"),
-                        note: Lang.t(
-                            "bridge.pair_cap_uidrive_note"),
-                        isOn: $ui.grantUI,
-                        disabled: false)
-                }
-                .accessibilityIdentifier(
-                    "moment.safety.pairing-scopes")
-                Text(Lang.t("bridge.pair_plugin_note"))
-                    .font(FontFactory.font(size: f12, weight: .regular))
-                    .foregroundStyle(T.textSecondary)
-                if bridge.pairConfirming {
-                    HStack(spacing: 8) {
-                        ProgressView()
-                        Text(Lang.t("bridge.pair_waiting"))
-                            .font(FontFactory.font(size: f13, weight: .regular))
-                            .foregroundStyle(T.textSecondary)
-                    }
-                }
-                if let err = bridge.pairConfirmError {
-                    Text(Lang.tf(
-                        "bridge.pair_confirm_failed",
-                        ["error": err]))
-                        .font(FontFactory.font(size: f12, weight: .regular))
-                        .foregroundStyle(T.warning)
-                }
-                // 过期呈现：超过 expiresAtMs 改显
-                // pair_expired（有效性判据与协调器同
-                // 口径：epochMs() > expiresAtMs 即过
-                // 期）；该键此前五语有定义、消费面零
-                // 引用，被 Web CI 判僵尸键，定补引用
-                // 而非删键。未过期形态逐值不变。
-                if Library.epochMs() > pending.expiresAtMs {
-                    Text(Lang.t("bridge.pair_expired"))
-                        .font(FontFactory.font(size: f12, weight: .regular))
-                        .foregroundStyle(T.warning)
-                    Button(Lang.t("bridge.pair_restart")) {
-                        bridge.cancelPairing()
-                        bridge.beginPairing()
-                    }
-                    .font(FontFactory.font(size: f14, weight: .bold))
-                    .foregroundStyle(T.accent)
-                } else {
-                    Text(Lang.tf("bridge.pair_expires",
-                                 ["time": timeText(
-                                     pending.expiresAtMs)]))
-                        .font(FontFactory.font(size: f12, weight: .regular))
-                        .foregroundStyle(T.textSecondary)
-                }
-                HStack(spacing: 16) {
-                    Button(Lang.t("bridge.pair_confirm")) {
-                        var sel = ["read"]
-                        if ui.grantWrite {
-                            sel.append("write")
-                        }
-                        if ui.grantOps {
-                            sel.append("ops")
-                        }
-                        if ui.grantUI {
-                            sel.append("ui")
-                        }
-                        bridge.confirmPairing(scopes: sel)
-                    }
-                    .font(FontFactory.font(size: f14, weight: .bold))
-                    .foregroundStyle(T.accent)
-                    .disabled(bridge.pairConfirming
-                        || Library.epochMs()
-                            > pending.expiresAtMs)
-                    Button(Lang.t("bridge.pair_cancel")) {
-                        bridge.cancelPairing()
-                    }
-                    .font(FontFactory.font(size: f14, weight: .regular))
-                    .foregroundStyle(T.warning)
-                    .disabled(bridge.pairConfirming)
-                }
-                .accessibilityIdentifier(
-                    "moment.safety.pairing-confirm")
-                // 配对二维码（impl_pairing_qr）：与中
-                // 继配对页同 URL、同单一构造点，二维
-                // 码只是把链接送达另一台设备的通道；
-                // 白底板是深色模式下可扫性的功能要
-                // 求，非装饰。
-                if let url = bridge.pairingURL(),
-                   let qr = makePairingQRImage(url.absoluteString) {
-                    Image(uiImage: qr)
-                        .resizable()
-                        .interpolation(.none)
-                        .frame(width: 148, height: 148)
-                        .padding(10)
-                        .background(Color.white)
-                        .clipShape(RoundedRectangle(
-                            cornerRadius: Radius.controlS))
-                    Text(Lang.t("bridge.pair_qr_hint"))
-                        .font(FontFactory.font(size: f12, weight: .regular))
-                        .foregroundStyle(T.textSecondary)
-                }
+                pairPending(pending)
             } else if bridge.isPaired {
+                pairCapsule(
+                    Lang.t("bridge.pair_status_paired"),
+                    T.success)
+                if !bridge.scopes.isEmpty {
+                    HStack(spacing: 8) {
+                        ForEach(bridge.scopes.sorted(),
+                                id: \.self) { scope in
+                            pairCapsule(scopeName(scope),
+                                        T.accent)
+                        }
+                    }
+                }
                 Text(Lang.t("bridge.disconnect_note"))
                     .font(FontFactory.font(size: f12, weight: .regular))
                     .foregroundStyle(T.textSecondary)
@@ -833,18 +708,18 @@ private func openSub(_ sub: Sub) {
                         .font(FontFactory.font(size: f12, weight: .regular))
                         .foregroundStyle(T.warning)
                 }
+                pairCapsule(
+                    Lang.t("bridge.pair_status_unpaired"),
+                    T.textSecondary)
                 Text(Lang.t("bridge.unpaired_note"))
                     .font(FontFactory.font(size: f12, weight: .regular))
                     .foregroundStyle(T.textSecondary)
                 // 开始配对自动开启扩展（beginPairing
-                // 内 setEnabled），不要求先拨开关的
-                // 冗余步；仅运维禁用时不可点。
-                Button(Lang.t("bridge.pair_start")) {
+                // 内 setEnabled）；仅运维禁用不可点。
+                pairPrimary(Lang.t("bridge.pair_start"),
+                            disabled: bridge.opsDisabled) {
                     bridge.beginPairing()
                 }
-                .font(FontFactory.font(size: f14, weight: .bold))
-                .foregroundStyle(T.accent)
-                .disabled(bridge.opsDisabled)
             }
         }
         .padding(.horizontal, 16)
@@ -857,15 +732,195 @@ private func openSub(_ sub: Sub) {
             ui.grantWrite = false
             ui.grantOps = false
             ui.grantUI = false
+            ui.showQR = false
         }
     }
 
-    /// 权限卡（五组重组）：合并卡标题与已授
-    /// 权能力行内状态整段迁入——描述随实际
-    /// 授权态动态生成（overviewNote 单源）；
-    /// scopes 呈现口径不变（空集显
-    /// scopes_none 不兜底断言只读、未授负向
-    /// 行派生在协调器 ungrantedScopes）。
+    /// 待配对单卡（方案 A 单卡聚焦）：身份列
+    /// （状态胶囊+有效期/指纹/二维码）与授予
+    /// 列（四层开关/主按钮/取消·QR 次级）单
+    /// 列上下叠、宽屏双列；过期胶囊转警示且
+    /// 主按钮换重新开始，确认中主按钮转进度
+    /// 且取消禁用。确认语义不变：read 必选、
+    /// confirmPairing 单点、全程不离 App。
+    @ViewBuilder
+    private func pairPending(
+        _ pending: BridgePairingSession) -> some View {
+        let expired = Library.epochMs()
+            > pending.expiresAtMs
+        let wide = SubpageLayout.tier.bridgeTwoColumn
+        if wide {
+            HStack(alignment: .top, spacing: 20) {
+                pairIdentity(pending, expired, wide)
+                    .frame(width: 176,
+                           alignment: .leading)
+                pairGrant(pending, expired, wide)
+            }
+        } else {
+            VStack(alignment: .leading, spacing: 12) {
+                pairIdentity(pending, expired, wide)
+                pairGrant(pending, expired, wide)
+            }
+        }
+    }
+
+    private func pairIdentity(
+        _ pending: BridgePairingSession,
+        _ expired: Bool, _ wide: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                pairCapsule(Lang.t(expired
+                    ? "bridge.pair_status_expired"
+                    : "bridge.pair_status_pending"),
+                    expired ? T.warning : T.accent)
+                Spacer()
+                if !expired {
+                    Text(Lang.tf("bridge.pair_expires",
+                        ["time": shortTimeText(
+                            pending.expiresAtMs)]))
+                        .font(FontFactory.font(size: f12, weight: .regular))
+                        .foregroundStyle(T.textSecondary)
+                }
+            }
+            Text(Lang.t("bridge.fingerprint"))
+                .font(FontFactory.font(size: f12, weight: .regular))
+                .foregroundStyle(T.textSecondary)
+            Text(pending.fingerprint)
+                .font(FontFactory.font(size: f20,
+                    weight: .bold, mono: true))
+                .foregroundStyle(T.textMain)
+            Text(Lang.t("bridge.pair_fingerprint_hint"))
+                .font(FontFactory.font(size: f12, weight: .regular))
+                .foregroundStyle(T.textSecondary)
+            // 二维码同 URL 单一构造点，白底板为
+            // 深色可扫性功能要求；宽屏恒显左列，
+            // 单列经次级入口展开。
+            if wide || ui.showQR,
+               let url = bridge.pairingURL(),
+               let qr = makePairingQRImage(url.absoluteString) {
+                Image(uiImage: qr)
+                    .resizable().interpolation(.none)
+                    .frame(width: 148, height: 148)
+                    .padding(10).background(Color.white)
+                    .clipShape(RoundedRectangle(
+                        cornerRadius: Radius.controlS))
+                Text(Lang.t(wide
+                    ? "bridge.pair_qr_or_scan"
+                    : "bridge.pair_qr_hint"))
+                    .font(FontFactory.font(size: f14, weight: .bold))
+                    .foregroundStyle(T.textMain)
+                if wide {
+                    Text(Lang.t(
+                        "bridge.pair_qr_same_session"))
+                        .font(FontFactory.font(size: f12, weight: .regular))
+                        .foregroundStyle(T.textSecondary)
+                }
+            }
+        }
+    }
+
+    private func pairGrant(
+        _ pending: BridgePairingSession,
+        _ expired: Bool, _ wide: Bool) -> some View {
+        let locked = expired || bridge.pairConfirming
+        return VStack(alignment: .leading, spacing: 10) {
+            Text(Lang.t("bridge.pair_grant_title"))
+                .font(FontFactory.font(size: f13, weight: .bold))
+                .foregroundStyle(T.textSecondary)
+            VStack(alignment: .leading, spacing: 6) {
+                scopeRow(icon: Icons.eye,
+                    name: Lang.t("bridge.cap_view"),
+                    note: Lang.t(
+                        "bridge.pair_cap_view_note"),
+                    badge: Lang.t("bridge.pair_required"),
+                    isOn: .constant(true), disabled: true)
+                pairDivider
+                scopeRow(icon: Icons.pencil,
+                    name: Lang.t("bridge.cap_edit"),
+                    note: Lang.t(
+                        "bridge.pair_cap_edit_note"),
+                    isOn: $ui.grantWrite,
+                    disabled: locked)
+                pairDivider
+                scopeRow(icon: Icons.wrenchAndScrewdriver,
+                    name: Lang.t("bridge.cap_maintain"),
+                    note: Lang.t(
+                        "bridge.pair_cap_maintain_note"),
+                    isOn: $ui.grantOps, disabled: locked)
+                pairDivider
+                // 第四层界面操控：独立开关、默认关、
+                // 警示底分层（uiDrive 四门之一）。
+                scopeRow(icon: Icons.cursorarrowClick2,
+                    name: Lang.t("bridge.cap_uidrive"),
+                    note: Lang.t(
+                        "bridge.pair_cap_uidrive_note"),
+                    warning: true, isOn: $ui.grantUI,
+                    disabled: locked)
+            }
+            .accessibilityIdentifier(
+                "moment.safety.pairing-scopes")
+            Text(Lang.t("bridge.pair_plugin_note"))
+                .font(FontFactory.font(size: f12, weight: .regular))
+                .foregroundStyle(T.textSecondary)
+            if let err = bridge.pairConfirmError {
+                Text(Lang.tf(
+                    "bridge.pair_confirm_failed",
+                    ["error": err]))
+                    .font(FontFactory.font(size: f12, weight: .regular))
+                    .foregroundStyle(T.warning)
+            }
+            if expired {
+                Text(Lang.t("bridge.pair_expired"))
+                    .font(FontFactory.font(size: f12, weight: .regular))
+                    .foregroundStyle(T.warning)
+                pairPrimary(
+                    Lang.t("bridge.pair_restart"),
+                    disabled: false) {
+                    bridge.cancelPairing()
+                    bridge.beginPairing()
+                }
+            } else {
+                pairPrimary(Lang.t(bridge.pairConfirming
+                        ? "bridge.pair_waiting"
+                        : "bridge.pair_confirm"),
+                    disabled: bridge.pairConfirming,
+                    busy: bridge.pairConfirming) {
+                    var sel = ["read"]
+                    if ui.grantWrite { sel.append("write") }
+                    if ui.grantOps { sel.append("ops") }
+                    if ui.grantUI { sel.append("ui") }
+                    bridge.confirmPairing(scopes: sel)
+                }
+            }
+            HStack {
+                Button(Lang.t("bridge.pair_cancel")) {
+                    bridge.cancelPairing()
+                }
+                .font(FontFactory.font(size: f14, weight: .regular))
+                .foregroundStyle(T.danger)
+                .disabled(bridge.pairConfirming)
+                Spacer()
+                if !wide {
+                    Button(Lang.t("bridge.pair_qr_show")
+                           + " ›") {
+                        ui.showQR.toggle()
+                    }
+                    .font(FontFactory.font(size: f14, weight: .regular))
+                    .foregroundStyle(T.accent)
+                }
+            }
+            .accessibilityIdentifier(
+                "moment.safety.pairing-confirm")
+        }
+    }
+
+    private var pairDivider: some View {
+        Rectangle().fill(T.borderSoft)
+            .frame(height: 0.5)
+    }
+
+    /// 权限卡：描述随授权态动态生成
+    /// （overviewNote 单源），空集显 scopes_none。
     @ViewBuilder
     private var permissionSection: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -923,9 +978,7 @@ private func openSub(_ sub: Sub) {
 
 }
 
-/// 扩展子页壳：ChromeView 返回钮 dismiss
-/// 回主页面（产品返回路径），内容认
-/// subContent 单点。
+/// 扩展子页壳：返回 dismiss，内容 subContent。
 private struct BridgeSubPage<Content: View>: View {
     let title: String
     @ViewBuilder let content: () -> Content
