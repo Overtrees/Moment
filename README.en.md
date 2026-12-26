@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Overtrees/Moment/releases/tag/v1.5.1"><img src="https://img.shields.io/badge/Download%20iOS-1.5.1%20%28266%29-brightgreen?logo=apple&logoColor=white" alt="Download iOS"></a>
+  <a href="https://github.com/Overtrees/Moment/releases/tag/v1.5.1"><img src="https://img.shields.io/badge/Download%20iOS-1.5.1%20%28268%29-brightgreen?logo=apple&logoColor=white" alt="Download iOS"></a>
   <a href="https://canopies-moment.pages.dev"><img src="https://img.shields.io/badge/Open-Web%20version-blue?logo=safari&logoColor=white" alt="Open the Web version"></a>
   <a href="./docs/user/guide.en.md"><img src="https://img.shields.io/badge/User-guide-blue?logo=readthedocs&logoColor=white" alt="User guide"></a>
   <a href="./README.md"><img src="https://img.shields.io/badge/Language-%E4%B8%AD%E6%96%87%E7%89%88-blue?logo=googletranslate&logoColor=white" alt="中文版"></a>
