@@ -114,6 +114,45 @@ moment.capabilities()     // -> {apiVersion, platform,
   端到端推送；Web 若有长连通道也只作传输优化，
   seq/dropped/重同步语义不变。
 
+### Web 本地形态（工具分发补齐批落码）
+
+Web 本地插件不经 relay，事件三件以本地形态
+实现，与上契约的差异逐项如实标注，不冒充
+relay 加密帧：
+
+- 订阅/seq/队列落 localStorage
+  （`moment_web_plugin_events_v1`），跨进程
+  seq 续增不回退；每订阅队列上限 200 件，
+  超限丢最旧并计数 `dropped`，`events_poll`
+  回 `{events:[{seq,ts,topic,kind,memoId}],
+  dropped,nextSeq,serverTs,transport:"web-local",
+  sealed:false}`，未知 subscriptionId 回空
+  事件不报错（与 relay poll 同口径）。
+- 主题限 `notes.changed`/`editor.state`；
+  未知主题（含 `diag.stream`，Web 未接、由
+  `diag_stream_snapshot` 替代）订阅拒绝并
+  点名 `invalid_params`。事件明文存本地，
+  无 `clientPubKeyB64` 封帧、无 E2E；
+  `moment.capabilities()` 与 `bridge_status`
+  以 `transport:"web-local"`/`sealed:false`
+  如实标注，插件据此探询。
+- 事件源：宿主分发写面直发（create/insert/
+  块写/软删/恢复/batch 按篇合并），插件外
+  变更经宿主入口快照差分（签名比对）在下次
+  宿主运行时补发给既有订阅，首见只建基线；
+  编辑器在席变化同差分发 `editor.state`。
+  无常驻监听，实时性止于宿主运行时刻，
+  `dropped>0`/seq 跳变仍以 `notes_list`
+  全量重同步。
+- 离线队列两件同为本地形态：`queue_list`/
+  `queue_result` 只读 localStorage
+  （`moment_web_plugin_queue_v1`）条目，
+  空队列如实回 `{items:[],pending:0}`，
+  未知 queueId 回 `queue_not_found`，过期
+  pending 读时转 `expired`；入队写面
+  （`_queue` 标记）Web 未建，capabilities
+  以 `queue.enqueue:false` 标注。
+
 ## 一致性测试清单
 
 双端同脚本对照跑 + 负对照；每项标验证层级，
@@ -134,18 +173,33 @@ scope/requiredTools/插件索引实读对账，exit code
 | 8 | 事件 seq/背压/断线恢复 | seq 单调续增不回退（含跨进程）；队列超 200 丢最旧且 `dropped` 计数准；seq 跳变触发全量重同步；断线重连 flush 不丢不重（或重复可由 seq 去重）；吊销清订阅且不再产事件 |
 | 9 | export_note 形态 | read 层单篇 MD/HTML 回传 `{id,title,format,content,bytes,docHash,missingFiles}`；上限 512KiB 超限回 `export_too_large` 不截断冒充完整；与生产导出同链同口径（区别于测试面 export_probe）；加密帧可选覆盖 |
 
-## Web 现状缺口登记（2026-12-26 首波落码后）
+## Web 现状缺口登记（2026-12-26 工具分发补齐批后）
 
 以下逐项未实现，不冒充已对齐；落码后逐项销账
-并附验证层级。
+并附验证层级。补齐批销账：`notes_batch`
+（白名单子 op 六件、1..50、全成全败回滚回
+`batch_rolled_back`）、`notes_search`（本地
+子串扫描，非 FTS）、`diag_tail`/`diag_search`
+（快照或 Diag localStorage 真源）、块写四件
+（update/set-type/delete/move）、
+`notes_restore_deleted`、`settings_get`
+（语言/开关读本地真源、天气 key 只报状态）、
+`editor_get_state`（快照在席面，无在席回
+`seated:false`）、events/queue 本地形态
+（见上节）；implemented 现行 26 件。验证层：
+探针 `tests/probe_web_plugin_host.mjs` 32/32
+（Playwright 本地 dist，含 batch 回滚负对照、
+events seq/dropped、queue 空态），conformance
+四方对账全绿。
 
 | 面 | 现状 | 缺口 |
 |---|---|---|
-| MCP 桥宿主 | 本地插件分发器在位（十件），无 relay 设备连接/配对面 | relay/配对/两段提交/其余工具未建，运行时回 tool_unavailable_on_web |
+| MCP 桥宿主 | 本地插件分发器在位（26 件），无 relay 设备连接/配对面 | relay/配对/两段提交令牌（含删块批 dryRun 仅预览）/其余工具未建，运行时回 tool_unavailable_on_web |
 | `bridge_wire` | `rust/apps/web/src/editor/hooks/bridge_wire.rs` 为编辑器内桥接线（持久化句柄、标题会话、桥消息循环等编辑器内部 hooks） | 非 MCP 面、非插件宿主，不得以其存在记 Web 桥已实现 |
 | 脚本宿主 | Worker 沙箱+SAB 同步桥、验签/声明/超时配额/confirm/log/capabilities 在位 | uiDrive 驱动面、插件数据隔离区未建 |
 | 插件分发 | 商店索引拉取→下载→sha256→验签→声明→确认链在位 | 链接直装/文件导入、更新检查未建 |
-| 加密帧 | 无 E2E 密钥对、无 `_e2e` 帧编解码 | 全缺：requiredTools 面 Web 不可调 |
-| 事件订阅 | 无 events 三件、无订阅落盘/seq/背压 | 全缺（契约见上，Web 未接入） |
-| export_note | MD 形态在位（core 导出同源快照，512KiB 上限） | HTML 形态未接，回 tool_unavailable_on_web |
-| 一致性测试 | conformance 四方对账（iOS/relay/Web/索引）+ Web 探针 | 双端同脚本对照跑未建 |
+| 加密帧 | 无 E2E 密钥对、无 `_e2e` 帧编解码 | 全缺：requiredTools 面 Web 不可调（本地插件调用豁免口径同 iOS localCall） |
+| 事件订阅 | 本地形态在位（localStorage 订阅/seq/200 背压 dropped/双主题，未知主题拒） | relay 加密帧封帧、`diag.stream` 主题、常驻实时监听未建（见上节如实口径） |
+| 离线队列 | 本地形态只读查询在位（queue_list/queue_result，空队列如实回） | `_queue` 入队写面未建 |
+| export_note | MD 形态在位（core 导出同源快照，512KiB 上限）；HTML 形态在 `snapshot.html`（id→html 映射）在位时回传 | Rust 快照面尚未供 html（panel/Rust 未改），生产面 HTML 仍回 tool_unavailable_on_web，待快照供数销账 |
+| 一致性测试 | conformance 四方对账（iOS/relay/Web/索引）+ Web 探针 32/32 | 双端同脚本对照跑未建 |

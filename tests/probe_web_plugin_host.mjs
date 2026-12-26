@@ -1,6 +1,9 @@
-// Web 插件宿主首波探针：Worker 沙箱同步 moment.call
+// Web 插件宿主探针：Worker 沙箱同步 moment.call
 // （SAB）、验签/声明/权限交集负对照、超时强杀、
-// 商店/已安装面板在位。证据层：Playwright 本地
+// 商店/已安装面板在位；工具分发补齐批断言：
+// batch 全成全败回滚负对照、events seq/dropped、
+// queue 空态、search/diag/块写/restore/settings/
+// editor 状态/export HTML。证据层：Playwright 本地
 // dist（COOP/COEP 头由 harness 服务），非真机。
 import fs from 'node:fs';
 import { launchBrowser, makeChecker, serveArg, readDiag }
@@ -107,6 +110,146 @@ const out = await page.evaluate(async ({ tagAudit, batchTag }) => {
   const netRun = await H.runPlugin(netPkg, snap,
     { read: true }, hooks);
   res.sandboxFetch = netRun.result;
+  // ── 工具分发补齐批（分发器直调，本地形态）──
+  localStorage.removeItem('moment_web_plugin_events_v1');
+  localStorage.removeItem('moment_web_plugin_queue_v1');
+  const man = { id: 'x.probe', tools: H.REGISTRY.implemented };
+  const grants = { read: true, write: true, ops: true };
+  const snap2 = { memos: [
+    { id: 'a', title: '甲', createdAt: '2026-01-01T00:00:00Z',
+      updatedAt: '2026-01-01T00:00:00Z',
+      doc: [{ id: 'a-b0', type: 'paragraph',
+          children: [{ text: '正文 #标签' }] },
+        { id: 'a-b1', type: 'paragraph',
+          children: [{ text: '第二块' }] }] },
+    { id: 'b', title: '乙', createdAt: '2026-01-01T00:00:00Z',
+      updatedAt: '2026-01-01T00:00:00Z',
+      doc: [{ id: 'b-b0', type: 'paragraph',
+        children: [{ text: '无标签' }] }] },
+    { id: 'c', title: '丙', deletedAt: 123,
+      createdAt: '2026-01-01T00:00:00Z',
+      updatedAt: '2026-01-01T00:00:00Z', doc: [] },
+  ], md: { a: '# 甲\n' }, html: { a: '<h1>甲</h1>' },
+    diag: ['[10:00:00] INFO boot ok',
+      '[10:00:01 W] WARN slow', '[10:00:02 E] ERR boom'],
+    editor: { memoId: 'a' } };
+  const d = H.makeDispatcher(snap2, grants, hooks);
+  const call = (t, a) => d.call(man, t, a);
+  const codeOf = async (p) => {
+    try { await p; return 'ok'; } catch (e) { return e.code; }
+  };
+  res.search = await call('notes_search', { query: '正文' });
+  res.diagTail = await call('diag_tail', { minLevel: 'warn' });
+  res.diagSearch = await call('diag_search',
+    { query: 'ERR|slow', regex: true });
+  res.exportHtml = await call('export_note',
+    { id: 'a', format: 'html' });
+  res.exportBadFormat = await codeOf(call('export_note',
+    { id: 'a', format: 'pdf' }));
+  res.exportHtmlMissing = await codeOf(call('export_note',
+    { id: 'b', format: 'html' }));
+  res.settings = await call('settings_get', {});
+  res.editorState = await call('editor_get_state', {});
+  res.editorBusy = await codeOf(call('editor_get_state',
+    { memoId: 'b' }));
+  res.update = await call('editor_update_block',
+    { memoId: 'a', blockId: 'a-b0', text: '改后正文' });
+  res.setType = await call('editor_set_block_type',
+    { memoId: 'a', blockId: 'a-b0', type: 'heading',
+      level: 2 });
+  res.move = await call('editor_move_block',
+    { memoId: 'a', blockId: 'a-b1', toIndex: 0 });
+  res.restore = await call('notes_restore_deleted',
+    { memoId: 'c', idempotencyKey: 'probe-restore' });
+  res.blockOrder = d.memos.find((m) => m.id === 'a')
+    .doc.map((b) => b.id + ':' + b.type);
+  // batch 成功：新建 + 删块
+  res.batchOk = await call('notes_batch', {
+    idempotencyKey: 'probe-batch-ok', ops: [
+      { tool: 'notes_create', arguments: { title: '新篇',
+        blocks: [{ type: 'paragraph', text: 'hi' }] } },
+      { tool: 'editor_delete_block',
+        arguments: { memoId: 'a', blockId: 'a-b1' } },
+    ] });
+  // batch 回滚负对照：首 op 插块成功、次 op 块不存在
+  const bDocBefore = JSON.stringify(
+    d.memos.find((m) => m.id === 'b').doc);
+  const opsBefore = d.ops.length;
+  res.batchFail = await codeOf(call('notes_batch', {
+    idempotencyKey: 'probe-batch-fail', ops: [
+      { tool: 'editor_insert_block', arguments:
+        { memoId: 'b', block: { type: 'paragraph',
+          text: '不该留下' } } },
+      { tool: 'editor_update_block', arguments:
+        { memoId: 'b', blockId: 'nope', text: 'x' } },
+    ] }));
+  res.batchRollbackDocSame = JSON.stringify(
+    d.memos.find((m) => m.id === 'b').doc) === bDocBefore;
+  res.batchRollbackOpsSame = d.ops.length === opsBefore;
+  res.batchWhitelist = await codeOf(call('notes_batch', {
+    idempotencyKey: 'probe-batch-wl', ops: [
+      { tool: 'notes_list', arguments: {} }] }));
+  res.batchTooMany = await codeOf(call('notes_batch', {
+    idempotencyKey: 'probe-batch-51',
+    ops: Array.from({ length: 51 }, () => ({
+      tool: 'notes_create', arguments: {} })) }));
+  res.batchEmpty = await codeOf(call('notes_batch', {
+    idempotencyKey: 'probe-batch-0', ops: [] }));
+  // events 本地形态：未知主题拒、差分产事件、seq 单调
+  res.eventUnknownTopic = await codeOf(
+    call('events_subscribe', { topics: ['diag.stream'] }));
+  const sub = await call('events_subscribe',
+    { topics: ['notes.changed', 'editor.state'] });
+  res.sub = sub;
+  const snap3 = { ...snap2, memos: d.memos.map((m) =>
+      m.id === 'b' ? { ...m, title: '乙改',
+        updatedAt: '2026-01-02T00:00:00Z' } : m),
+    editor: null };
+  const d3 = H.makeDispatcher(snap3, grants, hooks);
+  res.pollDiff = await d3.call(man, 'events_poll',
+    { subscriptionId: sub.subscriptionId, afterSeq: 0 });
+  // dropped：5 批 × 50 新建 = 250 件，队列上限 200
+  let cur = snap3;
+  for (let bIdx = 0; bIdx < 5; bIdx++) {
+    const dd = H.makeDispatcher(cur, grants, hooks);
+    await dd.call(man, 'notes_batch', {
+      idempotencyKey: 'probe-drop-' + bIdx,
+      ops: Array.from({ length: 50 }, (_, i) => ({
+        tool: 'notes_create',
+        arguments: { title: 'n' + bIdx + '-' + i,
+          blocks: [{ type: 'paragraph', text: 'x' }] },
+      })) });
+    cur = { ...cur, memos: dd.memos };
+  }
+  const d4 = H.makeDispatcher(cur, grants, hooks);
+  res.pollDropped = await d4.call(man, 'events_poll',
+    { subscriptionId: sub.subscriptionId, afterSeq: 0 });
+  res.pollNext = await d4.call(man, 'events_poll',
+    { subscriptionId: sub.subscriptionId,
+      afterSeq: res.pollDropped.nextSeq });
+  res.unsub = await d4.call(man, 'events_unsubscribe',
+    { subscriptionId: sub.subscriptionId });
+  res.pollAfterUnsub = await d4.call(man, 'events_poll',
+    { subscriptionId: sub.subscriptionId, afterSeq: 0 });
+  // queue 本地形态：空队列如实回、种子条目查询
+  res.queueEmpty = await call('queue_list', {});
+  res.queueMissing = await codeOf(
+    call('queue_result', { queueId: 'nope' }));
+  localStorage.setItem('moment_web_plugin_queue_v1',
+    JSON.stringify([{ queueId: 'q1', tool: 'notes_list',
+      status: 'done', enqueuedAt: 1, expiresAt: 9999999999999,
+      executedAt: 2, result: { total: 3 } }]));
+  res.queueSeeded = await call('queue_list', {});
+  res.queueResult = await call('queue_result',
+    { queueId: 'q1' });
+  localStorage.removeItem('moment_web_plugin_queue_v1');
+  // capabilities 如实标注本地形态（Worker 内实读）
+  const capPkg = { manifest: { id: 'x.cap', name: 'cap',
+      tools: [] },
+    body: '(function(){return moment.capabilities();})()' };
+  const capRun = await H.runPlugin(capPkg, snap,
+    { read: true }, hooks);
+  res.capabilities = capRun.result;
   // 面板在位（商店/已安装/授权）
   const p = await (await fetch('./plugin-panel.js')).text();
   (0, eval)(p);
@@ -138,6 +281,84 @@ ok('sandbox fetch undefined', out.sandboxFetch === 'undefined');
 ok('store/installed panel present', out.panel === true);
 ok('settings row opens panel with diag decision line',
   diagText.includes('panel open memos='));
+ok('notes_search hits body text',
+  out.search.totalMatched === 1
+    && out.search.items[0].id === 'a');
+ok('diag_tail minLevel warn filters',
+  out.diagTail.returned === 2
+    && out.diagTail.entries[0].level === 'warn');
+ok('diag_search regex matches',
+  out.diagSearch.totalMatched === 2);
+ok('export_note html from snapshot.html',
+  out.exportHtml.format === 'html'
+    && out.exportHtml.content === '<h1>甲</h1>');
+ok('export_note bad format invalid_params',
+  out.exportBadFormat === 'invalid_params');
+ok('export_note html absent unavailable (no fake)',
+  out.exportHtmlMissing === 'tool_unavailable_on_web');
+ok('settings_get shape, weather state only',
+  !!out.settings.language.resolved
+    && typeof out.settings.toggles.diagAutodel === 'boolean'
+    && ['empty', 'set'].includes(
+      out.settings.weather.qweather.state)
+    && !JSON.stringify(out.settings).includes('API_KEY'));
+ok('editor_get_state seated + memo_busy negative',
+  out.editorState.seated === true
+    && out.editorState.memoId === 'a'
+    && out.editorState.blocks.length === 2
+    && out.editorBusy === 'memo_busy');
+ok('block update/set-type/move applied',
+  out.update.blockId === 'a-b0'
+    && out.setType.toType === 'heading'
+    && out.move.index === 0
+    && out.blockOrder.join(',') === 'a-b1:paragraph,a-b0:heading');
+ok('notes_restore_deleted restores',
+  out.restore.targetId === 'c' && !out.restore.deletedAt);
+ok('notes_batch success all ops',
+  out.batchOk.opCount === 2
+    && out.batchOk.createdIds.length === 1);
+ok('notes_batch rollback negative control',
+  out.batchFail === 'batch_rolled_back'
+    && out.batchRollbackDocSame === true
+    && out.batchRollbackOpsSame === true);
+ok('notes_batch whitelist + 1..50 bounds',
+  out.batchWhitelist === 'invalid_params'
+    && out.batchTooMany === 'invalid_params'
+    && out.batchEmpty === 'invalid_params');
+ok('events unknown topic rejected',
+  out.eventUnknownTopic === 'invalid_params');
+ok('events subscribe local form honest',
+  out.sub.transport === 'web-local'
+    && out.sub.sealed === false && out.sub.queueCap === 200);
+ok('events diff emits notes.changed + editor.state seq',
+  out.pollDiff.events.length === 2
+    && out.pollDiff.events[0].seq === 1
+    && out.pollDiff.events[0].topic === 'notes.changed'
+    && out.pollDiff.events[1].seq === 2
+    && out.pollDiff.events[1].topic === 'editor.state'
+    && out.pollDiff.nextSeq === 2);
+ok('events queue cap 200 dropped counted',
+  out.pollDropped.dropped === 52
+    && out.pollDropped.events.length === 100
+    && out.pollDropped.events[0].seq === 53
+    && out.pollNext.events[0].seq === 153
+    && out.pollNext.nextSeq === 252);
+ok('events unsubscribe then poll empty',
+  out.unsub.removed === true
+    && out.pollAfterUnsub.events.length === 0);
+ok('queue empty state honest',
+  out.queueEmpty.items.length === 0
+    && out.queueEmpty.pending === 0
+    && out.queueMissing === 'queue_not_found');
+ok('queue seeded entry list/result',
+  out.queueSeeded.items.length === 1
+    && out.queueSeeded.items[0].queueId === 'q1'
+    && !('result' in out.queueSeeded.items[0])
+    && out.queueResult.result.total === 3);
+ok('capabilities events/queue web-local unsealed',
+  out.capabilities.events.transport === 'web-local'
+    && out.capabilities.events.sealed === false
+    && out.capabilities.queue.enqueue === false);
 ok('no page errors', errors.length === 0);
 console.log(JSON.stringify(out).slice(0, 600));
 await browser.close();
