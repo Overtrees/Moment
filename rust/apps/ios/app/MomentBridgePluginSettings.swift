@@ -40,6 +40,26 @@ struct BridgePluginSectionView: View {
     private var f16: CGFloat {
         FontFactory.scaledSize(16, style: .callout)
     }
+    private var f20: CGFloat {
+        FontFactory.scaledSize(20, style: .title3)
+    }
+
+    /// 详情面目标（2026-12-26 详情 UI 优化）：
+    /// 已装/商店/待安装三态同 sheet 单源，
+    /// 权限按层分组呈现，退役行内展开与安装
+    /// 确认弹窗文本串。
+    enum DetailTarget: Identifiable {
+        case installed(String)
+        case index(String)
+        case pending
+        var id: String {
+            switch self {
+            case .installed(let id): return "i:" + id
+            case .index(let id): return "x:" + id
+            case .pending: return "pending"
+            }
+        }
+    }
 
     final class PluginUI: ObservableObject {
         @Published var importing = false
@@ -49,7 +69,8 @@ struct BridgePluginSectionView: View {
         /// 摘要，呈现层只映射不造数）。
         @Published var notice: String?
         @Published var runningId: String?
-        @Published var expandedId: String?
+        @Published var detail: DetailTarget?
+        @Published var confirmUninstallId: String?
         /// Git 索引条目（阶段五，点按刷新才拉）。
         @Published var indexEntries:
             [BridgePluginIndexEntry] = []
@@ -147,27 +168,14 @@ struct BridgePluginSectionView: View {
                 },
                 onCancel: { ui.importing = false })
         }
-        .confirmationDialog(
-            Lang.t("bridge.plugin_install_title"),
-            isPresented: Binding(
-                get: { ui.pending != nil },
-                set: { if !$0 { ui.pending = nil } }),
-            titleVisibility: .visible
-        ) {
-            Button(Lang.t("bridge.plugin_install")) {
-                if let pkg = ui.pending {
-                    install(pkg)
-                }
-                ui.pending = nil
-            }
-            Button(Lang.t("bridge.plugin_cancel"),
-                   role: .cancel) {
-                ui.pending = nil
-            }
-        } message: {
-            if let pkg = ui.pending {
-                Text(pendingMessage(pkg))
-            }
+        .sheet(item: $ui.detail, onDismiss: {
+            // 待安装详情被下滑关闭即放弃安装，
+            // 不留悬空 pending。
+            ui.pending = nil
+        }) { target in
+            detailSheet(target)
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
         }
         .onAppear { store.reload() }
     }
@@ -182,71 +190,385 @@ struct BridgePluginSectionView: View {
             ? label + " (" + name + ")" : label
     }
 
-    private func toolLabels(
-        _ tools: [String]) -> String {
-        tools.sorted().map(toolLabel)
-            .joined(separator: " · ")
+
+    /// 详情面数据（三态同源）：已装认 manifest
+    /// + 商店描述回填，商店认索引条目，待安
+    /// 装认预览包。权限关系口径不变：有效集
+    /// = 声明 ∩ 配对授权，未授层点名。
+    private struct DetailData {
+        let name: String
+        let version: String
+        let author: String
+        let description: String
+        let tools: [String]
+        let uiDrive: [String]
+        let signed: Bool
     }
 
-    /// 确认页正文：名/版/作者/签名态 + 声明工
-    /// 具全集（权限查看同源，不另造清单）。
-    private func pendingMessage(
-        _ pkg: BridgePluginPackage) -> String {
-        let m = pkg.manifest
-        let signState = m.isSigned
-            ? Lang.t("bridge.plugin_signed")
-            : Lang.t("bridge.plugin_unsigned")
-        // 权限关系明示（2026-12-26 裁定）：插件
-        // 有效权限 = 声明 ∩ 配对授权，配对页候
-        // 选权限即上限；未授层点名，授后生效。
-        let needed = BridgeToolDeclaration
-            .requiredScopes(declared: m.tools)
-        func names(_ scopes: [String]) -> String {
-            scopes.map {
-                Lang.t("bridge.cap_" + [
-                    "read": "view",
-                    "write": "edit",
-                    "ops": "maintain",
-                    "ui": "uidrive",
-                ][$0, default: $0])
-            }
-                .joined(separator: " · ")
+    private func detailData(
+        _ target: DetailTarget) -> DetailData? {
+        switch target {
+        case .installed(let id):
+            guard let item = store.installed
+                .first(where: { $0.id == id })
+            else { return nil }
+            let m = item.package.manifest
+            return DetailData(
+                name: m.name, version: m.version,
+                author: m.author,
+                description: ui.indexEntries
+                    .first(where: { $0.id == id })?
+                    .description ?? "",
+                tools: m.tools, uiDrive: m.uiDrive,
+                signed: m.isSigned)
+        case .index(let id):
+            guard let e = ui.indexEntries
+                .first(where: { $0.id == id })
+            else { return nil }
+            return DetailData(
+                name: e.name, version: e.version,
+                author: e.author,
+                description: e.description,
+                tools: e.tools, uiDrive: [],
+                signed: !e.publicKey.isEmpty)
+        case .pending:
+            guard let m = ui.pending?.manifest
+            else { return nil }
+            return DetailData(
+                name: m.name, version: m.version,
+                author: m.author, description: "",
+                tools: m.tools, uiDrive: m.uiDrive,
+                signed: m.isSigned)
         }
-        var msg = "\(m.name) \(m.version) · \(m.author)"
-            + " · \(signState)\n"
-            + Lang.t("bridge.plugin_tools") + ": "
-            + toolLabels(m.tools)
-            + "\n" + Lang.tf(
+    }
+
+    private func scopeName(_ scope: String) -> String {
+        Lang.t("bridge.cap_" + [
+            "read": "view", "write": "edit",
+            "ops": "maintain", "ui": "uidrive",
+        ][scope, default: scope])
+    }
+
+    private func scopeGranted(_ scope: String) -> Bool {
+        scope == "read" || bridge.scopes.contains(scope)
+    }
+
+    /// 工具按权限层分组（与分发器 scope 集同
+    /// 单源）：查看/修改/维护，界面操控单列。
+    private func groupedTools(
+        _ data: DetailData
+    ) -> [(scope: String, labels: [String])] {
+        var groups: [(String, [String])] = []
+        for scope in ["read", "write", "ops"] {
+            let labels = data.tools.filter { name in
+                if BridgeDispatcher.writeScopeTools
+                    .contains(name) {
+                    return scope == "write"
+                }
+                if BridgeDispatcher.opsScopeTools
+                    .contains(name) {
+                    return scope == "ops"
+                }
+                return scope == "read"
+            }.sorted().map(toolLabel)
+            if !labels.isEmpty {
+                groups.append((scope, labels))
+            }
+        }
+        if !data.uiDrive.isEmpty {
+            groups.append(("ui", data.uiDrive.sorted()
+                .map { cap in
+                    switch cap {
+                    case "tap":
+                        return Lang.t(
+                            "bridge.plugin_uidrive_tap")
+                    case "scroll":
+                        return Lang.t(
+                            "bridge.plugin_uidrive_scroll")
+                    default:
+                        return Lang.t(
+                            "bridge.plugin_uidrive_input")
+                    }
+                }))
+        }
+        return groups
+    }
+
+    @ViewBuilder
+    private func detailChip(
+        _ text: String, _ color: Color
+    ) -> some View {
+        Text(text)
+            .font(FontFactory.font(
+                size: f12, weight: .bold))
+            .foregroundStyle(color)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 4)
+            .background(color.opacity(0.14))
+            .clipShape(Capsule())
+    }
+
+    @ViewBuilder
+    private func detailPrimary(
+        _ title: String, enabled: Bool = true,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(FontFactory.font(
+                    size: f16, weight: .bold))
+                .foregroundStyle(T.onAccent)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 13)
+                .background(T.accent)
+                .clipShape(RoundedRectangle(
+                    cornerRadius: Radius.panelS))
+        }
+        .buttonStyle(.plain)
+        .disabled(!enabled)
+        .opacity(enabled ? 1 : 0.45)
+    }
+
+    @ViewBuilder
+    private func detailSheet(
+        _ target: DetailTarget) -> some View {
+        if let data = detailData(target) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    detailHeader(data)
+                    if !data.description.isEmpty {
+                        Text(data.description)
+                            .font(FontFactory.font(
+                                size: f14, weight: .regular))
+                            .foregroundStyle(T.textMain)
+                    }
+                    detailPermissions(data)
+                    detailActions(target, data)
+                }
+                .padding(20)
+            }
+            .background(T.bg)
+        }
+    }
+
+    @ViewBuilder
+    private func detailHeader(
+        _ data: DetailData) -> some View {
+        HStack(alignment: .center, spacing: 14) {
+            Image(systemName: Icons.puzzlePiece)
+                .font(FontFactory.font(
+                    size: f20, weight: .bold))
+                .foregroundStyle(T.accent)
+                .frame(width: 56, height: 56)
+                .background(T.accent.opacity(0.14))
+                .clipShape(RoundedRectangle(
+                    cornerRadius: Radius.panelS))
+            VStack(alignment: .leading, spacing: 4) {
+                Text(data.name)
+                    .font(FontFactory.font(
+                        size: f20, weight: .bold))
+                    .foregroundStyle(T.textMain)
+                Text("\(data.version) · \(data.author)")
+                    .font(FontFactory.font(
+                        size: f13, weight: .regular))
+                    .foregroundStyle(T.textSecondary)
+                detailChip(
+                    Lang.t(data.signed
+                        ? "bridge.plugin_signed"
+                        : "bridge.plugin_unsigned"),
+                    data.signed ? T.success : T.warning)
+            }
+            Spacer()
+        }
+    }
+
+    @ViewBuilder
+    private func detailPermissions(
+        _ data: DetailData) -> some View {
+        let needed = BridgeToolDeclaration
+            .requiredScopes(declared: data.tools)
+            + (data.uiDrive.isEmpty ? [] : ["ui"])
+        VStack(alignment: .leading, spacing: 12) {
+            Text(Lang.t("bridge.plugin_permissions"))
+                .font(FontFactory.font(
+                    size: f16, weight: .bold))
+                .foregroundStyle(T.textMain)
+            ForEach(groupedTools(data),
+                    id: \.scope) { group in
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(spacing: 8) {
+                        Text(scopeName(group.scope))
+                            .font(FontFactory.font(
+                                size: f14, weight: .bold))
+                            .foregroundStyle(T.textMain)
+                        detailChip(
+                            Lang.t(scopeGranted(group.scope)
+                                ? "bridge.plugin_scope_granted"
+                                : "bridge.plugin_scope_not_granted"),
+                            scopeGranted(group.scope)
+                                ? T.success : T.warning)
+                        Spacer()
+                    }
+                    ForEach(group.labels, id: \.self) {
+                        label in
+                        HStack(spacing: 8) {
+                            Image(systemName: Icons.checkmark)
+                                .font(FontFactory.font(
+                                    size: f12,
+                                    weight: .bold))
+                                .foregroundStyle(
+                                    T.panelGlyphMuted)
+                            Text(label)
+                                .font(FontFactory.font(
+                                    size: f13,
+                                    weight: .regular))
+                                .foregroundStyle(
+                                    T.textSecondary)
+                        }
+                        .padding(.leading, 4)
+                    }
+                }
+            }
+            Text(Lang.tf(
                 "bridge.plugin_scope_relation",
-                ["needed": names(needed),
+                ["needed": needed.map(scopeName)
+                    .joined(separator: " · "),
                  "granted": bridge.scopes.isEmpty
                      ? Lang.t("bridge.scopes_none")
-                     : names(bridge.scopes)])
-        let missing = needed.filter {
-            $0 != "read" && !bridge.scopes.contains($0)
+                     : bridge.scopes.map(scopeName)
+                         .joined(separator: " · ")]))
+                .font(FontFactory.font(
+                    size: f12, weight: .regular))
+                .foregroundStyle(T.textSecondary)
+            if data.tools.contains("diag_stream_snapshot") {
+                Text(Lang.t("bridge.plugin_diag_privacy"))
+                    .font(FontFactory.font(
+                        size: f12, weight: .regular))
+                    .foregroundStyle(T.warning)
+            }
         }
-        if !missing.isEmpty {
-            msg += "\n" + Lang.tf(
-                "bridge.plugin_scope_missing",
-                ["names": names(missing)])
+        .padding(16)
+        .glassCard(radius: Radius.panel)
+    }
+
+    @ViewBuilder
+    private func detailActions(
+        _ target: DetailTarget,
+        _ data: DetailData) -> some View {
+        switch target {
+        case .installed(let id):
+            if let item = store.installed
+                .first(where: { $0.id == id }) {
+                VStack(alignment: .leading, spacing: 14) {
+                    detailPrimary(
+                        Lang.t(ui.runningId == id
+                            ? "bridge.plugin_running"
+                            : "bridge.plugin_run"),
+                        enabled: item.enabled
+                            && ui.runningId == nil
+                    ) { run(item) }
+                    HStack {
+                        Text(Lang.t(
+                            "bridge.plugin_enabled"))
+                            .font(FontFactory.font(
+                                size: f14, weight: .bold))
+                            .foregroundStyle(T.textMain)
+                        Spacer()
+                        Toggle("", isOn: Binding(
+                            get: { item.enabled },
+                            set: {
+                                store.setEnabled(id, $0)
+                            }))
+                            .labelsHidden()
+                            .accessibilityLabel(data.name)
+                    }
+                    .padding(16)
+                    .glassCard(radius: Radius.panel)
+                    Button(role: .destructive) {
+                        ui.confirmUninstallId = id
+                    } label: {
+                        Text(Lang.t(
+                            "bridge.plugin_uninstall"))
+                            .font(FontFactory.font(
+                                size: f14, weight: .bold))
+                            .foregroundStyle(T.danger)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 10)
+                    }
+                    .buttonStyle(.plain)
+                    .confirmationDialog(
+                        Lang.tf(
+                            "bridge.plugin_uninstall_confirm",
+                            ["name": data.name]),
+                        isPresented: Binding(
+                            get: {
+                                ui.confirmUninstallId == id
+                            },
+                            set: {
+                                if !$0 {
+                                    ui.confirmUninstallId = nil
+                                }
+                            }),
+                        titleVisibility: .visible
+                    ) {
+                        Button(Lang.t(
+                            "bridge.plugin_uninstall"),
+                            role: .destructive) {
+                            store.uninstall(id)
+                            ui.confirmUninstallId = nil
+                            ui.detail = nil
+                        }
+                        Button(Lang.t(
+                            "bridge.plugin_cancel"),
+                            role: .cancel) {
+                            ui.confirmUninstallId = nil
+                        }
+                    }
+                }
+            }
+        case .index(let id):
+            if let entry = ui.indexEntries
+                .first(where: { $0.id == id }) {
+                let installed = store.installed
+                    .first(where: { $0.id == id })
+                let updatable = installed.map {
+                    BridgePluginIndex.compareVersion(
+                        entry.version,
+                        $0.package.manifest.version) > 0
+                } ?? false
+                detailPrimary(
+                    Lang.t(installed == nil
+                        ? "bridge.plugin_index_install"
+                        : updatable
+                            ? "bridge.plugin_index_update"
+                            : "bridge.plugin_tab_installed"),
+                    enabled: (installed == nil || updatable)
+                        && ui.downloadingId == nil
+                ) {
+                    ui.detail = nil
+                    downloadFromIndex(entry)
+                }
+            }
+        case .pending:
+            VStack(spacing: 10) {
+                detailPrimary(
+                    Lang.t("bridge.plugin_install_title")
+                ) {
+                    if let pkg = ui.pending {
+                        install(pkg)
+                    }
+                    ui.pending = nil
+                    ui.detail = nil
+                }
+                Button(Lang.t("bridge.plugin_cancel")) {
+                    ui.pending = nil
+                    ui.detail = nil
+                }
+                .font(FontFactory.font(
+                    size: f14, weight: .bold))
+                .foregroundStyle(T.textSecondary)
+            }
         }
-        // 诊断隐私面明示（2026-12-26）：声明
-        // 诊断快照的插件安装时点名日志含笔记
-        // 标题/ID、归维护层授权才可读。
-        if m.tools.contains("diag_stream_snapshot") {
-            msg += "\n" + Lang.t(
-                "bridge.plugin_diag_privacy")
-        }
-        // uiDrive 声明安装明示（第四层）：声
-        // 明了界面操控必须在确认面点名，未勾
-        // 选配对 ui 层时运行时拒绝。
-        if !m.uiDrive.isEmpty {
-            msg += "\n" + Lang.tf(
-                "bridge.plugin_uidrive_declared",
-                ["caps": m.uiDrive.sorted()
-                    .joined(separator: " · ")])
-        }
-        return msg
     }
 
     @ViewBuilder
@@ -255,23 +577,43 @@ struct BridgePluginSectionView: View {
         let m = item.package.manifest
         VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .top, spacing: 12) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(m.name)
-                        .font(FontFactory.font(
-                            size: f16, weight: .bold))
-                        .foregroundStyle(T.textMain)
-                    Text("\(m.version) · \(m.author)"
-                        + (item.unsigned
-                            ? " · " + Lang.t(
-                                "bridge.plugin_unsigned")
-                            : ""))
-                        .font(FontFactory.font(
-                            size: f12, weight: .regular))
-                        .foregroundStyle(
-                            item.unsigned
-                                ? T.warning
-                                : T.textSecondary)
+                Button {
+                    ui.detail = .installed(item.id)
+                } label: {
+                    HStack(alignment: .top, spacing: 8) {
+                        VStack(alignment: .leading,
+                               spacing: 2) {
+                            Text(m.name)
+                                .font(FontFactory.font(
+                                    size: f16,
+                                    weight: .bold))
+                                .foregroundStyle(T.textMain)
+                                .multilineTextAlignment(
+                                    .leading)
+                            Text("\(m.version) · \(m.author)"
+                                + (item.unsigned
+                                    ? " · " + Lang.t(
+                                        "bridge.plugin_unsigned")
+                                    : ""))
+                                .font(FontFactory.font(
+                                    size: f12,
+                                    weight: .regular))
+                                .foregroundStyle(
+                                    item.unsigned
+                                        ? T.warning
+                                        : T.textSecondary)
+                                .multilineTextAlignment(
+                                    .leading)
+                        }
+                        Image(systemName: Icons.chevronRight)
+                            .font(FontFactory.font(
+                                size: f12, weight: .bold))
+                            .foregroundStyle(
+                                T.panelGlyphMuted)
+                            .padding(.top, 4)
+                    }
                 }
+                .buttonStyle(.plain)
                 Spacer()
                 Toggle("", isOn: Binding(
                     get: { item.enabled },
@@ -300,31 +642,6 @@ struct BridgePluginSectionView: View {
                             weight: .regular))
                         .foregroundStyle(T.textSecondary)
                 }
-                Menu {
-                    Button(Lang.t(
-                        "bridge.plugin_permissions")) {
-                        ui.expandedId =
-                            ui.expandedId == item.id
-                                ? nil : item.id
-                    }
-                    Button(Lang.t(
-                        "bridge.plugin_uninstall"),
-                        role: .destructive) {
-                        store.uninstall(item.id)
-                    }
-                } label: {
-                    Image(systemName: Icons.ellipsisCircle)
-                        .foregroundStyle(T.textSecondary)
-                }
-                .accessibilityLabel(m.name)
-            }
-            if ui.expandedId == item.id {
-                Text(Lang.t("bridge.plugin_tools")
-                    + ": " + toolLabels(m.tools))
-                    .font(FontFactory.font(
-                        size: f12, weight: .regular))
-                    .foregroundStyle(T.textSecondary)
-                    .textSelection(.enabled)
             }
         }
         .padding(.vertical, 6)
@@ -419,30 +736,48 @@ struct BridgePluginSectionView: View {
                 $0.package.manifest.version) > 0
         } ?? false
         HStack(alignment: .top, spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(entry.name)
-                    .font(FontFactory.font(
-                        size: f16, weight: .bold))
-                    .foregroundStyle(T.textMain)
-                Text("\(entry.version) · \(entry.author)"
-                    + (updatable
-                        ? " · " + Lang.tf(
-                            "bridge.plugin_index_update_available",
-                            ["version": entry.version])
-                        : ""))
-                    .font(FontFactory.font(
-                        size: f12, weight: .regular))
-                    .foregroundStyle(
-                        updatable
-                            ? T.accent
-                            : T.textSecondary)
-                if !entry.description.isEmpty {
-                    Text(entry.description)
+            Button {
+                ui.detail = .index(entry.id)
+            } label: {
+                HStack(alignment: .top, spacing: 8) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(entry.name)
+                            .font(FontFactory.font(
+                                size: f16, weight: .bold))
+                            .foregroundStyle(T.textMain)
+                            .multilineTextAlignment(.leading)
+                        Text("\(entry.version) · \(entry.author)"
+                            + (updatable
+                                ? " · " + Lang.tf(
+                                    "bridge.plugin_index_update_available",
+                                    ["version": entry.version])
+                                : ""))
+                            .font(FontFactory.font(
+                                size: f12, weight: .regular))
+                            .foregroundStyle(
+                                updatable
+                                    ? T.accent
+                                    : T.textSecondary)
+                            .multilineTextAlignment(.leading)
+                        if !entry.description.isEmpty {
+                            Text(entry.description)
+                                .font(FontFactory.font(
+                                    size: f12, weight: .regular))
+                                .foregroundStyle(
+                                    T.textSecondary)
+                                .multilineTextAlignment(
+                                    .leading)
+                                .lineLimit(2)
+                        }
+                    }
+                    Image(systemName: Icons.chevronRight)
                         .font(FontFactory.font(
-                            size: f12, weight: .regular))
-                        .foregroundStyle(T.textSecondary)
+                            size: f12, weight: .bold))
+                        .foregroundStyle(T.panelGlyphMuted)
+                        .padding(.top, 4)
                 }
             }
+            .buttonStyle(.plain)
             Spacer()
             if installed == nil || updatable {
                 Button(Lang.t(updatable
@@ -485,6 +820,7 @@ struct BridgePluginSectionView: View {
             switch result {
             case .success(let pkg):
                 ui.pending = pkg
+                ui.detail = .pending
             case .failure(let e):
                 ui.notice = Lang.tf(
                     "bridge.plugin_rejected",
@@ -506,6 +842,7 @@ struct BridgePluginSectionView: View {
             source: source, scopes: bridge.scopes) {
         case .success(let pkg):
             ui.pending = pkg
+            ui.detail = .pending
         case .failure(let e):
             ui.notice = Lang.tf(
                 "bridge.plugin_rejected",
