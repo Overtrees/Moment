@@ -231,8 +231,31 @@ enum BridgeToolDeclaration {
         }.reduce(into: Set<String>()) { $0.insert($1) }
     }
 
-    /// 声明校验：未知工具/测试专用/超 scope 三类
-    /// 逐项点名拒绝；全过回有效集。
+    /// 声明所需 scope 集（有序 read/write/ops）：
+    /// 安装确认页明示与配对授权关系用。
+    static func requiredScopes(
+        declared: [String]) -> [String] {
+        var out = ["read"]
+        if declared.contains(where: {
+            BridgeDispatcher.writeScopeTools
+                .contains($0) }) { out.append("write") }
+        if declared.contains(where: {
+            BridgeDispatcher.opsScopeTools
+                .contains($0)
+                || BridgeDispatcher.uiTestScopeTools
+                    .contains($0) }) {
+            out.append("ops")
+        }
+        return out
+    }
+
+    /// 声明校验（2026-12-26 裁定：插件权限统一
+    /// 跟随配对页，首次配对候选权限即上限）：
+    /// 未知工具/测试专用逐项点名拒绝；声明
+    /// write/ops 不因插件身份钳只读、不在安装
+    /// 时因当前未授拒绝——有效集 = 声明 ∩ 配对
+    /// 授权，未授部分运行时经 scope 门拒绝，
+    /// 配对授后即生效。
     static func validate(
         declared: [String], scopes: [String]
     ) -> Result<Set<String>, BridgeToolError> {
@@ -250,13 +273,8 @@ enum BridgeToolDeclaration {
                     message: "test-only tool cannot "
                         + "be declared: \(name)"))
             }
-            if !callable.contains(name) {
-                return .failure(BridgeToolError(
-                    code: "scope_denied",
-                    message: "declared tool exceeds "
-                        + "granted scopes: \(name)"))
-            }
         }
-        return .success(Set(declared))
+        return .success(
+            Set(declared).intersection(callable))
     }
 }

@@ -673,7 +673,7 @@ const TOOLS = [
   },
   {
     name: "events_subscribe",
-    description: "事件订阅（read 级 + 强制加密帧）：真参数 {topics:[notes.changed|editor.state],clientPubKeyB64} 加密于 _e2e 内，中继不见 topics 与公钥；App 回 subscriptionId，事件以 clientPubKeyB64 封帧后入中继环形缓冲、由 events_poll 拉取。明文调用 App 回 e2e_required。",
+    description: "事件订阅（read 级 + 强制加密帧）：真参数 {topics:[notes.changed|editor.state|diag.stream],clientPubKeyB64}；diag.stream 为诊断决策行+异常计数聚合（去抖 2s、环上限 500），归维护（ops）层，未授 App 回 scope_denied 加密于 _e2e 内，中继不见 topics 与公钥；App 回 subscriptionId，事件以 clientPubKeyB64 封帧后入中继环形缓冲、由 events_poll 拉取。明文调用 App 回 e2e_required。",
     inputSchema: { type: "object", properties: { _e2e: { type: "object", description: "端到端加密帧 {v:1,epk,nonce,ct}（base64）；真参数 JSON 加密于 ct 内，见 docs/MCP-BRIDGE-UPGRADE.md 阶段五", properties: { v: { type: "integer" }, epk: { type: "string" }, nonce: { type: "string" }, ct: { type: "string" } }, required: ["v", "epk", "nonce", "ct"], additionalProperties: false } }, required: ["_e2e"], additionalProperties: false },
   },
   {
@@ -695,9 +695,14 @@ const TOOLS = [
       additionalProperties: false,
     },
   },
+  {
+    name: "diag_stream_snapshot",
+    description: "诊断聚合快照（需 ops 维护层）：参数 {limit?（1..200，缺省 100）}；回 diag.stream 同一聚合环最近决策行 {entries,ringCount,ringCap,anomalyCounts:{warn,error},droppedDiag}。诊断可能含笔记标题/标识，未授 ops 回 scope_denied；可选 _e2e 加密帧。",
+    inputSchema: { type: "object", properties: { limit: { type: "integer", minimum: 1, maximum: 200 }, _e2e: { type: "object", description: "端到端加密帧 {v:1,epk,nonce,ct}（base64）", properties: { v: { type: "integer" }, epk: { type: "string" }, nonce: { type: "string" }, ct: { type: "string" } }, required: ["v", "epk", "nonce", "ct"], additionalProperties: false } }, additionalProperties: false },
+  },
 ];
 const TOOL_NAMES = new Set(TOOLS.map((t) => t.name));
-const OPS_SCOPE_TOOLS = new Set(["ops_refresh", "notes_delete_permanent", "rescue_try_normal_start", "rescue_arm_safe_mode", "backup_restore_snapshot", "ops_command_issue", "ops_command_revoke", "rescue_clear_caches", "rescue_open_readonly"]);
+const OPS_SCOPE_TOOLS = new Set(["ops_refresh", "notes_delete_permanent", "rescue_try_normal_start", "rescue_arm_safe_mode", "backup_restore_snapshot", "ops_command_issue", "ops_command_revoke", "rescue_clear_caches", "rescue_open_readonly", "diag_stream_snapshot"]);
 const WRITE_SCOPE_TOOLS = new Set([
   "settings_set_language", "settings_set_toggle", "settings_clear_weather_key",
   "notes_soft_delete", "notes_restore_deleted",

@@ -1,8 +1,8 @@
 # verify_ios 分段 39：组 [304]（MCP 升级阶段四
-# 脚本宿主锁）。负对照：越权声明可装、签名篡
+# 脚本宿主锁）。负对照：声明交集钳制失效、签名篡
 # 改可装/可跑、脚本死循环无超时、未声明工具
 # 可调、localCall 豁免扩散到远程路即红。
-echo "[304] 脚本宿主/JSC沙箱/验签/声明交集/超时配额/插件管理面（负对照：越权声明、签名篡改、死循环、未声明工具即红）"
+echo "[304] 脚本宿主/JSC沙箱/验签/声明交集/超时配额/插件管理面（负对照：声明越界调用、签名篡改、死循环、未声明工具即红）"
 ord304=$(python3 - <<'PYEOF'
 import json, re
 def strip(p):
@@ -44,7 +44,8 @@ checks = {
       and "localCall" not in coord
       and "if !localCall" in disp
       and '"e2e_required"' in disp,
-  # 越权声明拒绝：preview 走声明校验三拒地基
+  # 声明校验：preview 走声明校验（未知/测试专用拒，
+  # write/ops 声明按配对授权交集钳制，13:23 裁定）
   "declaration_gate":
       "BridgeToolDeclaration.validate(" in plugin
       and "scopes: scopes" in plugin,
@@ -70,7 +71,7 @@ checks = {
   "timeout_quota":
       "timeoutSeconds" in host
       and "plugin_timeout" in host
-      and "Date() < deadline" in host
+      and "Date() < currentDeadline" in host  # [308] confirm顺延改判
       and "maxCallsPerRun" in host
       and "plugin_quota_exceeded" in host
       and "DispatchSemaphore(value: 1)" in host

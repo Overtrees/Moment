@@ -57,6 +57,10 @@ final class BridgeDispatcher {
         "ops_command_revoke",
         "rescue_clear_caches",
         "rescue_open_readonly",
+        // 诊断联动快照（2026-12-26）：诊断含
+        // 隐私面，归维护层与 diag.stream 主题
+        // 同门；未授回 scope_denied。
+        "diag_stream_snapshot",
     ]
     /// UI 自检驱动工具（U 批，方案
     /// plan_ui_selftest_driver.md §2.2）：全件
@@ -901,6 +905,12 @@ final class BridgeDispatcher {
         case "events_unsubscribe":
             switch BridgeEventHub.shared
                 .unsubscribe(args: args) {
+            case .success(let p): ok(p)
+            case .failure(let e): fail(e)
+            }
+        case "diag_stream_snapshot":
+            switch BridgeEventHub.shared
+                .diagSnapshot(args: args) {
             case .success(let p): ok(p)
             case .failure(let e): fail(e)
             }

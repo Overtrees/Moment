@@ -141,7 +141,24 @@ final class BridgePluginHost: ObservableObject {
                 }
             }
         }
-        let watchdog = DispatchWorkItem {
+        let session = PluginRunSession(
+            package: pkg, effectiveTools: effective,
+            coordinator: coordinator,
+            deadline: deadline)
+        // watchdog 认 session 动态 deadline：
+        // moment.confirm 等待期顺延（用户思考
+        // 时间不计执行超时），到点复查未超则
+        // 按新 deadline 重排。
+        var watchdog: DispatchWorkItem!
+        watchdog = DispatchWorkItem { [weak self] in
+            let remain = session.currentDeadline
+                .timeIntervalSinceNow
+            if remain > 0.05 {
+                self?.queue.asyncAfter(
+                    deadline: .now() + remain,
+                    execute: watchdog)
+                return
+            }
             DiagLog.shared.log(.warn,
                 "PLUGIN run_timeout id=\(pkg.id) "
                 + "limit=\(Int(Self.timeoutSeconds))s "
@@ -166,10 +183,6 @@ final class BridgePluginHost: ObservableObject {
                     name: pkg.manifest.name)
         }
         queue.async { [gate] in
-            let session = PluginRunSession(
-                package: pkg, effectiveTools: effective,
-                coordinator: coordinator,
-                deadline: deadline)
             let result = session.execute()
             watchdog.cancel()
             if !pkg.manifest.uiDrive.isEmpty {
@@ -205,8 +218,23 @@ private final class PluginRunSession {
     private let package: BridgePluginPackage
     private let effectiveTools: Set<String>
     private let coordinator: BridgeCoordinator
-    private let deadline: Date
+    private var deadline: Date
+    private let deadlineLock = NSLock()
     private var callCount = 0
+
+    /// 当前 deadline（confirm 等待顺延后更新，
+    /// watchdog 与 callTool 同认此真值）。
+    var currentDeadline: Date {
+        deadlineLock.lock()
+        defer { deadlineLock.unlock() }
+        return deadline
+    }
+
+    private func extendDeadline(by seconds: TimeInterval) {
+        deadlineLock.lock()
+        deadline = deadline.addingTimeInterval(seconds)
+        deadlineLock.unlock()
+    }
     private var scriptError: String?
 
     init(package: BridgePluginPackage,
@@ -282,6 +310,17 @@ private final class PluginRunSession {
         context.setObject(
             logBlock,
             forKeyedSubscript: "__momentLog" as NSString)
+        let confirmBlock: @convention(block)
+            (String, String) -> Bool = {
+            [weak self] title, message in
+            guard let self else { return false }
+            return self.confirm(
+                title: title, message: message)
+        }
+        context.setObject(
+            confirmBlock,
+            forKeyedSubscript: "__momentConfirm"
+                as NSString)
         let capsBlock: @convention(block)
             () -> String = { [weak self] in
             guard let self else { return "{}" }
@@ -325,6 +364,7 @@ private final class PluginRunSession {
         (function () {
           var call = __momentCall;
           var log = __momentLog;
+          var confirm = __momentConfirm;
           var caps = __momentCapabilities;
           var ui = __momentUI;
           function drive(action, args) {
@@ -352,6 +392,10 @@ private final class PluginRunSession {
             },
             log: function (message) {
               log(String(message));
+            },
+            confirm: function (title, message) {
+              return !!confirm(String(title || ""),
+                String(message || ""));
             },
             capabilities: function () {
               return JSON.parse(caps());
@@ -480,12 +524,74 @@ private final class PluginRunSession {
             message: "result encode failed")
     }
 
+    /// moment.confirm：删除类插件两段确认单点
+    /// （预览清单→用户确认执行，不静默删）。
+    /// 主队列弹系统 alert 阻塞插件线程等用户
+    /// 裁定；等待时长顺延 deadline（思考时间
+    /// 不计执行超时）；无呈现面/超时未答一律
+    /// 回 false（默认拒绝）。标题带插件名防冒充
+    /// 系统提示，正文截断防刷屏。
+    private func confirm(
+        title: String, message: String) -> Bool {
+        let sem = DispatchSemaphore(value: 0)
+        var accepted = false
+        let started = Date()
+        DiagLog.shared.log(.info,
+            "PLUGIN confirm_shown id=\(package.id) "
+            + "src=plugin:\(package.id)")
+        DispatchQueue.main.async {
+            let alert = UIAlertController(
+                title: self.package.manifest.name
+                    + " · " + String(title.prefix(80)),
+                message: String(message.prefix(2000)),
+                preferredStyle: .alert)
+            alert.addAction(UIAlertAction(
+                title: Lang.t("action.cancel"),
+                style: .cancel) { _ in sem.signal() })
+            alert.addAction(UIAlertAction(
+                title: Lang.t(
+                    "bridge.plugin_confirm_execute"),
+                style: .destructive) { _ in
+                accepted = true
+                sem.signal()
+            })
+            guard let top = Self.topViewController()
+            else {
+                sem.signal()
+                return
+            }
+            top.present(alert, animated: true)
+        }
+        _ = sem.wait(timeout: .now() + 180)
+        extendDeadline(
+            by: Date().timeIntervalSince(started))
+        DiagLog.shared.log(.info,
+            "PLUGIN confirm_result id=\(package.id) "
+            + "accepted=\(accepted ? 1 : 0) "
+            + "src=plugin:\(package.id)")
+        return accepted
+    }
+
+    private static func topViewController()
+        -> UIViewController? {
+        let scene = UIApplication.shared
+            .connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .first { $0.activationState
+                == .foregroundActive }
+        var top = scene?.keyWindow?.rootViewController
+        while let presented = top?.presentedViewController {
+            top = presented
+        }
+        return top
+    }
+
     /// moment.call 原生侧：deadline/配额/声明
     /// 三门后同路分发（主队列执行分发器、信号
     /// 量等回执，等待窗认 deadline 余量）。
     private func callTool(
         _ tool: String, argsJSON: String) -> String {
-        guard Date() < deadline else {
+        guard Date() < currentDeadline else {
             return Self.envelopeError(
                 code: "plugin_timeout",
                 message: "plugin execution "
@@ -534,7 +640,7 @@ private final class PluginRunSession {
                 sem.signal()
             }
         }
-        let remain = deadline.timeIntervalSinceNow
+        let remain = currentDeadline.timeIntervalSinceNow
         guard remain > 0,
               sem.wait(timeout: .now() + remain)
                 == .success,
@@ -593,322 +699,4 @@ enum BridgeUIDriveCapability {
     /// accessibilityIdentifier 标记，驱动命中
     /// 即落空。
     static let safetyPrefix = "moment.safety."
-}
-
-final class BridgeUIDriveEngine: ObservableObject {
-    static let shared = BridgeUIDriveEngine()
-
-    /// 驱动会话呈现态（横幅真源）：插件运行
-    /// 且声明 uiDrive 时由宿主置位，运行结束
-    /// 清位。
-    @Published private(set) var active:
-        (id: String, name: String)?
-    /// 一键停止标志：用户点横幅停止即置位，
-    /// 后续驱动动作全拒（即时断，不等插件
-    /// 配合）；新运行开始复位。
-    private(set) var stopped = false
-
-    private init() {}
-
-    func beginSession(id: String, name: String) {
-        stopped = false
-        DispatchQueue.main.async {
-            self.active = (id: id, name: name)
-        }
-        DiagLog.shared.log(.info,
-            "UIDRIVE session_start id=\(id) "
-            + "src=plugin:\(id)")
-    }
-
-    func endSession(id: String) {
-        DispatchQueue.main.async {
-            if self.active?.id == id {
-                self.active = nil
-            }
-        }
-        DiagLog.shared.log(.info,
-            "UIDRIVE session_end id=\(id) "
-            + "stopped=\(stopped) src=plugin:\(id)")
-    }
-
-    /// 横幅停止键（真实用户点按）：即时断。
-    func stopByUser() {
-        guard let a = active else { return }
-        stopped = true
-        DiagLog.shared.log(.warn,
-            "UIDRIVE stopped_by_user id=\(a.id) "
-            + "src=plugin:\(a.id)")
-    }
-
-    // ── 驱动动作（主队列执行，宿主门已过）──
-
-    /// 安全面判定：命中链任一视图标记
-    /// moment.safety.*，或系统 alert 呈现中
-    /// （确认弹窗全拒），即免疫。
-    private func isSafetySurface(
-        _ view: UIView?) -> Bool {
-        var v = view
-        while let cur = v {
-            if let id = cur.accessibilityIdentifier,
-               id.hasPrefix(
-                   BridgeUIDriveCapability
-                       .safetyPrefix) {
-                return true
-            }
-            v = cur.superview
-        }
-        return false
-    }
-
-    private func alertPresented() -> Bool {
-        guard let root = keyWindow()?
-            .rootViewController else { return false }
-        var vc: UIViewController? = root
-        while let presented = vc?.presentedViewController {
-            if presented is UIAlertController {
-                return true
-            }
-            vc = presented
-        }
-        return false
-    }
-
-    private func keyWindow() -> UIWindow? {
-        UIApplication.shared.connectedScenes
-            .compactMap { $0 as? UIWindowScene }
-            .flatMap { $0.windows }
-            .first { $0.isKeyWindow }
-    }
-
-    /// 拒绝回码单点（Diag 必记，src=plugin）。
-    private func refuse(
-        _ code: String, action: String,
-        pluginId: String) -> String {
-        DiagLog.shared.log(.warn,
-            "UIDRIVE refused action=\(action) "
-            + "code=\(code) src=plugin:\(pluginId)")
-        return code
-    }
-
-    /// 点按：命中链 UIControl 动作优先，无障
-    /// 碍按钮元素激活次之，无目标落空。
-    func tap(x: Double, y: Double,
-             pluginId: String) -> String? {
-        if stopped {
-            return refuse("ui_drive_stopped",
-                          action: "tap",
-                          pluginId: pluginId)
-        }
-        if alertPresented() {
-            return refuse("ui_drive_safety_surface",
-                          action: "tap",
-                          pluginId: pluginId)
-        }
-        guard let window = keyWindow() else {
-            return refuse("ui_drive_no_target",
-                          action: "tap",
-                          pluginId: pluginId)
-        }
-        let point = CGPoint(x: x, y: y)
-        guard window.bounds.contains(point),
-              let hit = window.hitTest(
-                  point, with: nil)
-        else {
-            return refuse("ui_drive_no_target",
-                          action: "tap",
-                          pluginId: pluginId)
-        }
-        if isSafetySurface(hit) {
-            return refuse("ui_drive_safety_surface",
-                          action: "tap",
-                          pluginId: pluginId)
-        }
-        var v: UIView? = hit
-        while let cur = v {
-            if let control = cur as? UIControl,
-               control.isEnabled {
-                control.sendActions(
-                    for: .touchUpInside)
-                DiagLog.shared.log(.info,
-                    "UIDRIVE tap x=\(Int(x)) "
-                    + "y=\(Int(y)) via=control "
-                    + "src=plugin:\(pluginId)")
-                return nil
-            }
-            v = cur.superview
-        }
-        if hit.accessibilityTraits
-            .contains(.button),
-           hit.accessibilityActivate() {
-            DiagLog.shared.log(.info,
-                "UIDRIVE tap x=\(Int(x)) "
-                + "y=\(Int(y)) via=a11y "
-                + "src=plugin:\(pluginId)")
-            return nil
-        }
-        return refuse("ui_drive_no_target",
-                      action: "tap",
-                      pluginId: pluginId)
-    }
-
-    /// 滚动：窗口中心命中链最近 UIScrollView
-    /// 偏移钳制（安全面内滚动面同样免疫）。
-    func scroll(dx: Double, dy: Double,
-                pluginId: String) -> String? {
-        if stopped {
-            return refuse("ui_drive_stopped",
-                          action: "scroll",
-                          pluginId: pluginId)
-        }
-        if alertPresented() {
-            return refuse("ui_drive_safety_surface",
-                          action: "scroll",
-                          pluginId: pluginId)
-        }
-        guard let window = keyWindow() else {
-            return refuse("ui_drive_no_target",
-                          action: "scroll",
-                          pluginId: pluginId)
-        }
-        let center = CGPoint(
-            x: window.bounds.midX,
-            y: window.bounds.midY)
-        var v = window.hitTest(center, with: nil)
-        if isSafetySurface(v) {
-            return refuse("ui_drive_safety_surface",
-                          action: "scroll",
-                          pluginId: pluginId)
-        }
-        while let cur = v {
-            if let sv = cur as? UIScrollView {
-                let maxX = max(
-                    -sv.adjustedContentInset.left,
-                    sv.contentSize.width
-                        - sv.bounds.width
-                        + sv.adjustedContentInset
-                            .right)
-                let maxY = max(
-                    -sv.adjustedContentInset.top,
-                    sv.contentSize.height
-                        - sv.bounds.height
-                        + sv.adjustedContentInset
-                            .bottom)
-                sv.setContentOffset(CGPoint(
-                    x: min(maxX, max(
-                        -sv.adjustedContentInset
-                            .left,
-                        sv.contentOffset.x + dx)),
-                    y: min(maxY, max(
-                        -sv.adjustedContentInset
-                            .top,
-                        sv.contentOffset.y + dy))),
-                    animated: false)
-                DiagLog.shared.log(.info,
-                    "UIDRIVE scroll dx=\(Int(dx)) "
-                    + "dy=\(Int(dy)) "
-                    + "src=plugin:\(pluginId)")
-                return nil
-            }
-            v = cur.superview
-        }
-        return refuse("ui_drive_no_target",
-                      action: "scroll",
-                      pluginId: pluginId)
-    }
-
-    /// 输入：第一响应者 UITextInput 插入；
-    /// 安全面内输入框免疫。
-    func input(text: String,
-               pluginId: String) -> String? {
-        if stopped {
-            return refuse("ui_drive_stopped",
-                          action: "input",
-                          pluginId: pluginId)
-        }
-        if alertPresented() {
-            return refuse("ui_drive_safety_surface",
-                          action: "input",
-                          pluginId: pluginId)
-        }
-        guard let window = keyWindow(),
-              let responder = window
-                  .firstResponderView,
-              let textInput = responder
-                  as? UITextInput
-        else {
-            return refuse("ui_drive_no_target",
-                          action: "input",
-                          pluginId: pluginId)
-        }
-        if isSafetySurface(responder) {
-            return refuse("ui_drive_safety_surface",
-                          action: "input",
-                          pluginId: pluginId)
-        }
-        textInput.insertText(text)
-        DiagLog.shared.log(.info,
-            "UIDRIVE input len=\(text.count) "
-            + "src=plugin:\(pluginId)")
-        return nil
-    }
-}
-
-private extension UIView {
-    var firstResponderView: UIView? {
-        if isFirstResponder { return self }
-        for sub in subviews {
-            if let found = sub.firstResponderView {
-                return found
-            }
-        }
-        return nil
-    }
-}
-
-/// 运行时横幅（根层挂载）：驱动会话期间常
-/// 驻，停止键真实用户点按即时断；横幅自身
-/// 安全面标记，驱动不可点。
-struct BridgeUIDriveBanner: View {
-    @ObservedObject private var engine =
-        BridgeUIDriveEngine.shared
-    @EnvironmentObject private var langStore: LangStore
-
-    var body: some View {
-        if let a = engine.active {
-            VStack {
-                HStack(spacing: 10) {
-                    Text(Lang.tf(
-                        "bridge.uidrive_banner",
-                        ["name": a.name]))
-                        .font(FontFactory.font(
-                            size: FontFactory
-                                .scaledSize(
-                                    13,
-                                    style: .footnote),
-                            weight: .bold))
-                        .foregroundStyle(T.textMain)
-                    Spacer()
-                    Button(Lang.t(
-                        "bridge.uidrive_stop")) {
-                        engine.stopByUser()
-                    }
-                    .font(FontFactory.font(
-                        size: FontFactory.scaledSize(
-                            13, style: .footnote),
-                        weight: .bold))
-                    .foregroundStyle(T.warning)
-                }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 10)
-                .background(T.cardBg)
-                .clipShape(RoundedRectangle(
-                    cornerRadius: Radius.controlS))
-                .padding(.horizontal, 16)
-                .padding(.top, 8)
-                .accessibilityIdentifier(
-                    "moment.safety.uidrive-banner")
-                Spacer()
-            }
-        }
-    }
 }

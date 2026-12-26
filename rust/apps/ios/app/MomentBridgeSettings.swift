@@ -581,6 +581,9 @@ struct BridgeSettingsView: View {
                 }
                 .accessibilityIdentifier(
                     "moment.safety.pairing-scopes")
+                Text(Lang.t("bridge.pair_plugin_note"))
+                    .font(FontFactory.font(size: f12, weight: .regular))
+                    .foregroundStyle(T.textSecondary)
                 if bridge.pairConfirming {
                     HStack(spacing: 8) {
                         ProgressView()
