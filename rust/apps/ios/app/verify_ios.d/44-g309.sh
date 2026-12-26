@@ -13,7 +13,8 @@ order = [idx(b, f'"bridge.{k}"') for k in (
     "group_connection", "group_pairing",
     "group_permissions", "plugins_title",
     "group_advanced")]
-pairing = b[idx(b, "private var pairingSection"):]
+# 272 批 H 线：确认流锚点随合并页改 pairPending
+pairing = b[idx(b, "func pairPending("):]
 perm = b[idx(b, "private var permissionSection"):]
 adv = b[idx(b, "private var advancedGroup"):]
 checks = {
