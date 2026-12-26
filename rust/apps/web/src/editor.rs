@@ -395,6 +395,10 @@ pub fn Editor(
 
     hooks::use_scroll_watch(panel, title_editing, ed_scroll, show_export, export_closing, menu_open, export_gen, export_anim, export_to_menu, menu_closing, menu_gen, bg_open);
 
+    // 每笔记滚动位置恢复（2026-12-26 与 iOS 对齐）：挂载
+    // 安装捕获/恢复，卸载经 sync_editor_cleanup 补捕摘除。
+    hooks::use_scroll_restore(memo_id.clone(), is_new);
+
     hooks::use_esc_close(text_sheet, text_sheet_closing, text_sheet_gen, card_menu, card_edit, show_export, export_closing, menu_open, export_gen, export_anim, export_to_menu, menu_closing, menu_gen, bg_open, bg_closing, bg_gen, bg_staged, data, bg, link_for, panel, memo_id.clone());
 
     hooks::use_resume_watch(show_export, export_closing, menu_open, export_gen, export_anim, export_to_menu);

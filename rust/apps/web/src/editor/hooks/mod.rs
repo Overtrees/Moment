@@ -14,6 +14,7 @@ mod focus;
 mod history_watch;
 mod overlay;
 mod scroll;
+mod scroll_restore;
 mod sheets_state;
 mod slash;
 
@@ -30,6 +31,7 @@ pub(super) use focus::{
 };
 pub(super) use overlay::{use_esc_close, use_menu_signals, use_page_enter, MenuSignals};
 pub(super) use scroll::{use_scroll_watch, use_typed_mark};
+pub(super) use scroll_restore::use_scroll_restore;
 pub(super) use sheets_state::{
     use_export_signals, use_sheet_mirror, use_sheet_signals, ExportSignals, SheetSignals,
 };

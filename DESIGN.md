@@ -197,6 +197,14 @@ Web 落法（`icons.rs`）；iOS 图标单源为 `MomentIcons.swift`。
   不作缺陷修。
 - **字数口径**（2026-12-05 定，双端同改）：计入全部文本块纯文本
   （去换行），原子卡块不计；全待办篇显示待办总字数。
+- **每笔记滚动位置恢复**（iOS 2026-12-25、Web 2026-12-26
+  对齐，双端同构）：锚 = 面 + 块 ID + 块内偏移比例 + 块顶
+  内容 Y，不存裸 offset；单列 single、宽屏 flow 整页一锚、
+  independent 左右栏 col0/col1 各一锚，跨形态按锚块所在栏
+  映射；离开/滚动停稳写、进入首布局有界重试恢复，新建/
+  初始落焦不恢复，锚块已删确定性回落顶部。Web 存
+  localStorage 单键映射（与 iOS 同形锚串），决策行 info 级
+  带 src=editor-scroll。验证：verify §141 + probe_scroll_restore。
 
 ### 呈现定案
 

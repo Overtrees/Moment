@@ -50,11 +50,12 @@ pub(super) fn sync_editor_cleanup() {
             Err(_) => "err",
         }
     }
-    const NAMES: [&str; 8] = [
+    const NAMES: [&str; 9] = [
         "__mnBgCleanup",
         "__mnSchemeCleanup",
         "__mnBridgeCleanup",
         "__mnWideCleanup",
+        "__mnScrollRestoreCleanup",
         "__mnEdScroll",
         "__mnEsc",
         "__mnResume",
@@ -68,6 +69,15 @@ pub(super) fn sync_editor_cleanup() {
             .join(" ")
     };
     let pre = census(wv);
+    // ⓪ 滚动锚捕获+监听摘除（2026-12-26）：须在桥清理
+    // 前——捕获决策行经桥 __mnNote 回传，桥先摘则记行
+    // 丢失（锚落盘本身不依赖桥）。
+    if let Ok(f) = js_sys::Reflect::get(wv, &"__mnScrollRestoreCleanup".into()) {
+        if let Some(func) = f.dyn_ref::<js_sys::Function>() {
+            let _ = func.call0(wv);
+        }
+    }
+    let _ = js_sys::Reflect::set(wv, &"__mnScrollRestoreCleanup".into(), &null);
     // ① scheme mq 监听清理（瘦身 scheme effect 登记，幂等自清）
     if let Ok(f) = js_sys::Reflect::get(wv, &"__mnSchemeCleanup".into()) {
         if let Some(func) = f.dyn_ref::<js_sys::Function>() {

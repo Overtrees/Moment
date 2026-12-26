@@ -265,7 +265,11 @@ fi
 # 预算吸收编译器漂移；结构性下降候选（wasm-opt、editor.js minifier）
 # 启用时同笔下调。SQLITE 津贴 = storage-worker 产物面（Worker wasm+胶水）。
 DIST_BUDGET=5740044
-WASM_BUDGET=4010039
+WASM_BUDGET=4023247
+# 2026-12-26 笔记内滚动恢复（用户裁定与 iOS 同构，
+# scroll_restore 纯判据+JS 安装器入链）实测主 wasm
+# 4,020,247 B，超旧预算 4,010,039 B 共 10,208 B；
+# 预算取实测+3,000。
 # 2026-12-23 顶部渐隐页面色相对色+组字下游锚全摘+
 # z 阶梯令牌入 wasm 实测主 wasm 4,007,039 B，预算
 # 实测+3,000。
@@ -8515,6 +8519,52 @@ if fail:
     print("§140 FAIL: " + "; ".join(fail)); sys.exit(1)
 print("✓ §140 失焦停留位置保持、S8 回顶全链退役")
 PYEOF140
+[ $? -ne 0 ] && FAIL=1
+
+echo "§141 笔记内滚动位置恢复（2026-12-26 与 iOS 同构）"
+python3 - <<'PYEOF141'
+import sys
+from pathlib import Path
+sr = Path("rust/apps/web/src/editor/hooks/scroll_restore.rs").read_text(encoding="utf-8")
+ed = Path("rust/apps/web/src/editor.rs").read_text(encoding="utf-8")
+br = Path("rust/apps/web/src/editor/bridge.rs").read_text(encoding="utf-8")
+probe = Path("tests/probe_scroll_restore.mjs").read_text(encoding="utf-8")
+fail = []
+for needle in ("pub(in crate::editor) fn surfaces",
+               "pub(in crate::editor) fn restore_surface",
+               "pub(in crate::editor) fn pick",
+               "pub(in crate::editor) fn target_offset",
+               "moment_scroll_anchors_v1",
+               "scroll-restore save", "scroll-restore apply",
+               "scroll-restore giveup", "why=block-deleted",
+               "why=new-note", "src=editor-scroll",
+               "__mnScrollRestoreCleanup"):
+    if needle not in sr:
+        fail.append("scroll_restore.rs 缺失 " + needle)
+for needle in ("b.h > 0 && b.top <= topLine",
+               "row.top + p.anchor.frac * row.h - topPad(surf)",
+               "idx < boundary ? 'col0' : 'col1'"):
+    if needle not in sr:
+        fail.append("JS 判据式缺失 " + needle)
+if "hooks::use_scroll_restore(memo_id.clone(), is_new)" not in ed:
+    fail.append("editor.rs 未接 use_scroll_restore")
+if '"__mnScrollRestoreCleanup"' not in br:
+    fail.append("bridge.rs 清理普查缺 __mnScrollRestoreCleanup")
+for needle in ("no-anchor first open stays top",
+               "re-enter restores offset",
+               "deleted anchor block falls back top",
+               "both columns restore"):
+    if needle not in probe:
+        fail.append("probe_scroll_restore 缺断言 " + needle)
+if "scrollY:" in sr or "offsetY:" in sr:
+    fail.append("scroll_restore 裸 offset 存储形残留")
+# 平铺负对照：frac 上钳 1 / 间隙回 None 旧形回潮即红
+if "clamp(0.0, 1.0)" in sr or ", 1)" in sr.split("const anchors = String(raw)")[1].split("attempt")[0]:
+    fail.append("scroll_restore frac 上钳残留（间隙/尾区须 frac>1 编码）")
+if fail:
+    print("§141 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §141 滚动锚同构单源+JS 判据对应+接线清理+探针负对照")
+PYEOF141
 [ $? -ne 0 ] && FAIL=1
 
 echo "---"

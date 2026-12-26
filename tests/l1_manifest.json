@@ -162,7 +162,8 @@
    "probe_home_grid_cols",
    "probe_subpage_rail",
    "probe_web_landscape_rail",
-   "probe_splash_portrait_narrow"
+   "probe_splash_portrait_narrow",
+   "probe_scroll_restore"
   ]
  },
  "retired_20261207": [
@@ -1722,6 +1723,16 @@
    "level": "L2",
    "tier": "nightly",
    "live": false,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_scroll_restore",
+   "file": "tests/probe_scroll_restore.mjs",
+   "level": "L2",
+   "tier": "ondemand",
+   "live": true,
    "ios_slice": null,
    "contract": "probe",
    "lock_contract": "behavior"
