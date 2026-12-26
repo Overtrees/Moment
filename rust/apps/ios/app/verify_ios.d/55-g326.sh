@@ -1,10 +1,10 @@
-# verify_ios 分段 53：组 [321]（链接直装第三
+# verify_ios 分段 55：组 [326]（链接直装第三
 # 方插件锁）。负对照：http 链接放行、重定向
 # 降级放行、超限整包下载、sha 片段不对账、
 # 验签/声明绕过 preview、失败不逐项呈现、
 # 五语缺键即红。
-echo "[321] 链接直装插件（负对照：http/降级/超限/验签绕过即红）"
-ord321=$(python3 - <<'PYEOF'
+echo "[326] 链接直装插件（负对照：http/降级/超限/验签绕过即红）"
+ord326=$(python3 - <<'PYEOF'
 import json
 idx = open("MomentBridgePluginIndex.swift").read()
 pl = open("MomentBridgePluginSettings.swift").read()
@@ -75,5 +75,5 @@ checks = {
 print(",".join(k for k, v in checks.items() if not v))
 PYEOF
 )
-[ -z "$ord321" ] && ok "CC321 链接直装在位" \
-  || bad "CC321 缺项：$ord321"
+[ -z "$ord326" ] && ok "CC326 链接直装在位" \
+  || bad "CC326 缺项：$ord326"
