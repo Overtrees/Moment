@@ -20,7 +20,7 @@ idx = json.load(open(root + "/bridge/plugins/index.json"))
 by_id = {e["id"]: e for e in idx["plugins"]}
 entry = by_id.get("app.moment.official.diag-linkage", {})
 plugin = open(root + "/bridge/plugins/examples/"
-              "diag-linkage.moment-plugin.js").read()
+              "diag-linkage.mplugin").read()
 checks = {
   # 主题入册且归维护层，订阅未授拒
   "topic_ops_gate":
@@ -51,7 +51,7 @@ checks = {
       and len(idx["plugins"]) >= 8
       and hashlib.sha256(open(
           root + "/bridge/plugins/examples/"
-          "diag-linkage.moment-plugin.js",
+          "diag-linkage.mplugin",
           "rb").read()).hexdigest()
           == entry.get("sha256")
       and 'moment.call("diag_stream_snapshot"'

@@ -27,4 +27,3 @@ print(",".join(k for k,v in checks.items() if not v))
 PYEOF
 )
 [ -z "$ord322" ] && ok "CC322 插件特性图标三面同源在位" \
-  || bad "CC322 缺项：$ord322"

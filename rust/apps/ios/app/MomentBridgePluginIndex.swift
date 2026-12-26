@@ -109,11 +109,20 @@ enum BridgePluginIndex {
                     $0.isNumber
                         || ("a"..."f").contains($0)
                 }
+            // url 后缀门：.mplugin 现行、旧
+            // .moment-plugin.js 兼容一版，
+            // 其余整索引拒绝（与导入同单点）。
+            let urlPath = URL(string: entry.url)?
+                .path ?? ""
             guard !entry.id.isEmpty,
                   !entry.name.isEmpty,
                   !entry.version.isEmpty,
                   !entry.tools.isEmpty,
                   entry.url.hasPrefix("https://"),
+                  BridgePluginPackageParser
+                    .isPluginFileName(
+                        (urlPath as NSString)
+                            .lastPathComponent),
                   shaOK
             else {
                 return .failure(BridgeToolError(

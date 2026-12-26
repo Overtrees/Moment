@@ -44,7 +44,7 @@ moment.capabilities()     // -> {apiVersion, platform,
 
 ## 权限模型（声明 ∩ 配对）
 
-- 插件格式同 iOS：单文件 `.moment-plugin.js` +
+- 插件格式同 iOS：单文件 `.mplugin` +
   头部 manifest（id/name/version/apiVersion/
   tools 逐工具声明/author/publicKey/signature），
   Ed25519 验签载荷口径同 §七，作者工具

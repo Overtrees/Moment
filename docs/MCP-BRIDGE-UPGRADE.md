@@ -130,9 +130,15 @@ AI 模型 / 自动化客户端
 
 ### 2.2 脚本插件格式
 
-- 包格式：单文件 `.moment-plugin.js` + 头部
+- 包格式：单文件 `.mplugin` + 头部
   manifest 注释块（id、name、version、apiVersion、
-  scopes 声明、作者、签名）。
+  scopes 声明、作者、签名）。后缀 2026-12-26
+  裁定由 `.moment-plugin.js` 改 `.mplugin`；
+  旧后缀兼容一版（本地导入/链接直装可读、
+  已装存储自动迁新名、商店索引恒新后缀），
+  下一版退役。文件头标识与签名载荷
+  `moment-plugin-v1` 非后缀、不改，存量签名
+  与 sha256 不受改名影响。
 - 版本：apiVersion 语义版本，宿主按主版本兼容
   矩阵拒载不兼容插件并明示原因。
 - 签名：Ed25519 作者签名，宿主验签后才安装；
@@ -282,14 +288,14 @@ moment.call 同路分发/超时配额）、
 已装列表、启停、权限查看、本地导入两段
 确认、手动运行；Git 索引分发归阶段五）。
 
-包格式：单文件 `.moment-plugin.js`，头部
+包格式：单文件 `.mplugin`，头部
 manifest 注释块逐工具声明，签名载荷 =
 `moment-plugin-v1` + id/name/version/
 apiVersion/author/publicKey/排序工具集 +
 正文原文（字段 \n 分隔、禁控制字符）；
 作者工具 `bridge/plugins/sign-plugin.mjs`
 （keygen/sign/verify），示例插件
-`bridge/plugins/examples/batch-tag.moment-plugin.js`
+`bridge/plugins/examples/batch-tag.mplugin`
 （批量打标签，已签名，声明 notes_list +
 editor_insert_block）。未签名仅开发者模式
 可装、常驻标记、运行须标记与开发者模式

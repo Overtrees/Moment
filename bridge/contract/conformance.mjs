@@ -202,6 +202,15 @@ for (const entry of index.plugins || []) {
   check(`${tag} version 为 semver`,
     /^\d+\.\d+\.\d+$/.test(entry.version || ""),
     entry.version);
+  // 后缀口径（2026-12-26 裁定 .mplugin）：
+  // 商店索引条目恒新后缀，旧
+  // .moment-plugin.js 只在导入/已装存储
+  // 兼容一版、不进索引（负对照：索引回
+  // 旧后缀即 FAIL）。
+  check(`${tag} url 后缀 .mplugin`,
+    basename(entry.url || "")
+      .toLowerCase().endsWith(".mplugin"),
+    entry.url);
   const declared = new Set(entry.tools || []);
   checkSubset(`${tag} tools ⊆ 工具清单`, declared, iosSet,
     "声明", "清单");

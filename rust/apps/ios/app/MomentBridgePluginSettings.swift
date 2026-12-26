@@ -192,6 +192,16 @@ struct BridgePluginSectionView: View {
         .sheet(isPresented: $ui.importing) {
             DocumentPicker(
                 types: [
+                    // .mplugin 为现行后缀单源；
+                    // js 仅兼容期旧后缀
+                    // .moment-plugin.js 可选，
+                    // plainText 兜未知扩展名
+                    // 类型的可选性，文件名后缀
+                    // 门在 handleImport 单点拒。
+                    UTType(filenameExtension:
+                        BridgePluginPackageParser
+                            .fileExtension)
+                        ?? .plainText,
                     UTType(filenameExtension: "js")
                         ?? .plainText,
                     .plainText,
@@ -942,6 +952,17 @@ struct BridgePluginSectionView: View {
 
     private func handleImport(_ urls: [URL]) {
         guard let url = urls.first else { return }
+        // 后缀门单点：.mplugin（兼容期含旧
+        // .moment-plugin.js）才进预览校验，
+        // 裸 .js/.txt 等拒绝点名。
+        guard BridgePluginPackageParser
+            .isPluginFileName(url.lastPathComponent)
+        else {
+            ui.notice = Lang.tf(
+                "bridge.plugin_rejected",
+                ["code": "plugin_bad_suffix"])
+            return
+        }
         guard let source = try? String(
             contentsOf: url, encoding: .utf8)
         else {
