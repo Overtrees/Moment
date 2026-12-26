@@ -2,14 +2,16 @@
 """272 批 F 线静态锁：扩展高级页重叠收口。
 
 单一真源执行面唯一：队列只在状态组队列卡
-（点开展开明细）、最近调用只在记录组、配对
-动作只在安全子页、未配对/未开启状态只认
+（点开展开明细）、最近调用只在记录组、连接
+只认 hero（272 批 H 线合并页：安全卡承指纹
+与断开、授权只认权限行，细锁见 bridge_
+merge_scan [336]）、未配对/未开启状态只认
 hero（高级页无 blocked 横幅）、通知授权态
 只在授权行常显、hero 文案键避 guide 词。
 --self-test 为负对照：内存变异（自动化组回
-队列行/状态组回调用卡/hero 回开始配对钮/
-blocked 横幅回潮/授权行藏态/guide 键回潮）
-必须被判红。锁呈现归属与唯一性，不锁数值。
+队列行/状态组回调用卡/配对入口双面/blocked
+横幅回潮/授权行藏态/guide 键回潮）必须被
+判红。锁呈现归属与唯一性，不锁数值。
 """
 import json
 import pathlib
@@ -29,6 +31,16 @@ RETIRED_KEYS = (
     "bridge.adv_notify_denied_note",
     "bridge.guide_title",
     "bridge.guide_note",
+    # 272 批 H 线合并页退役键（子页/动态行）。
+    "bridge.security_title",
+    "bridge.security_summary",
+    "bridge.hero_pair_pending_note",
+    "bridge.unpaired_note",
+    "bridge.pair_status_paired",
+    "bridge.pair_status_unpaired",
+    "bridge.recent_activity",
+    "bridge.recent_activity_none",
+    "bridge.recent_activity_line",
 )
 
 
@@ -94,29 +106,30 @@ def check(overrides=None, lang_overrides=None):
          and "BridgeStatusSummary" in setv,
          "blocked banner still present")
 
-    # 配对动作面唯一：安全子页 pairingSection
-    # 一处调用；hero/控制面无配对动作调用，
-    # 只显状态引导键。
-    need(setv.count("pairingSection(") == 1,
-         "pairingSection call site not unique")
-    security = section(setv, "private var securityGroup",
-                       "private var advancedGroup")
-    need("pairingSection(" in security,
-         "pairing action surface not in security page")
-    for action in ("beginPairing()", "confirmPairing(",
-                   "cancelPairing()",
-                   "disconnectAndRevoke()"):
-        need(action not in setv,
-             f"pairing action {action} outside security")
-        need(action in ext,
-             f"pairing action {action} missing in ExtUX")
+    # 连接入口唯一（272 批 H 线合并页改判，
+    # 原安全子页动作面整替）：hero 承开始与
+    # 待配对确认、安全卡承断开、入口无配对/
+    # 动态行；细粒度唯一性见 [336]。
+    need("pairingSection" not in setv + ext
+         and "securityGroup" not in setv,
+         "retired pairing subpage remains")
     hero = section(setv, "private var heroCard",
-                   "private var controlGroup")
+                   "private var securityCard")
     need("hero_connect_title" in hero
          and "hero_connect_note" in hero
-         and "hero_pair_pending_note" in hero
-         and '"bridge.pair_start"' not in hero,
-         "hero not status-guidance only")
+         and '"bridge.pair_start"' in hero
+         and hero.count("bridge.beginPairing()") == 1
+         and hero.count("pairPending(pending") == 1
+         and setv.count("bridge.beginPairing()") == 1,
+         "hero not sole connection entry")
+    card = section(setv, "private var securityCard",
+                   "private var controlGroup")
+    need(card.count("bridge.disconnectAndRevoke()")
+         == 1 and "deviceFingerprint" in card,
+         "security card not revoke owner")
+    need("recent_activity" not in setv
+         and '"bridge.first_call_line"' in setv,
+         "recent row not merged into advanced")
 
     # 通知授权行常显状态：三态 meta 恒显、
     # 回前台复读、拒绝态才带箭头去系统设置；
@@ -134,8 +147,9 @@ def check(overrides=None, lang_overrides=None):
          and "refreshNotifyState()" in adv,
          "notification auth row not always-on status")
 
-    # 五语：退役键零残留、新键齐备、hero
-    # 引导文案指向安全页（认各语安全页名）。
+    # 五语：退役键零残留、现行键齐备（合并
+    # 页后 hero 文案不再指向已撤子页，[336]
+    # 逐语核旧页名零残留）。
     for code in LANGS:
         if lang_overrides and code in lang_overrides:
             data = lang_overrides[code]
@@ -148,12 +162,9 @@ def check(overrides=None, lang_overrides=None):
                  f"{code}: retired key {key} remains")
         for key in ("bridge.hero_connect_title",
                     "bridge.hero_connect_note",
-                    "bridge.hero_pair_pending_note"):
+                    "bridge.first_call_line"):
             need(bool(data.get(key)),
                  f"{code}: missing {key}")
-        need(data.get("bridge.security_title", "")
-             in data.get("bridge.hero_connect_note", ""),
-             f"{code}: hero note not pointing to security")
 
     for name, src in (("Advanced", adv),
                       ("Settings", setv),
@@ -179,13 +190,13 @@ def self_test():
                 "            queueCard\n",
                 "            queueCard\n            callsCard\n",
                 1)}, None),
-        "hero pairing action back": (
+        "pairing entry duplicated": (
             {"MomentBridgeSettings.swift": setv.replace(
-                "                    heroCard\n",
-                "                    heroCard\n"
-                "                    pairingSection(\n"
-                "                        containerW: "
-                "controlContainerW)\n", 1)}, None),
+                "                    securityCard\n",
+                "                    securityCard\n"
+                "                    Button(\"\") {"
+                " bridge.beginPairing() }\n", 1)},
+            None),
         "blocked banner back": (
             {"MomentBridgeAdvanced.swift": adv.replace(
                 "            statusGroup\n",

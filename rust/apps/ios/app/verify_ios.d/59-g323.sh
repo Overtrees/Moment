@@ -15,16 +15,18 @@ b = strip("MomentBridgeSettings.swift") + strip("MomentBridgeExtUX.swift") + str
 icons = open("MomentIcons.swift").read()
 langs = {p.split("/")[-1][:-5]: json.load(open(p))
          for p in glob.glob("../../web/lang/*.json")}
+# 272 批 H 线：已配对/未配对胶囊随合并页退役
+# （状态只认 hero 合成句），只留待配对两态。
 new_keys = ("pair_status_pending", "pair_status_expired",
-            "pair_status_paired", "pair_status_unpaired",
             "pair_fingerprint_hint", "pair_grant_title",
             "pair_required", "pair_qr_show",
             "pair_qr_or_scan", "pair_qr_same_session")
 checks = {
   "status_capsules": all(
       f'"bridge.pair_status_{s}"' in b
-      for s in ("pending", "expired", "paired",
-                "unpaired"))
+      for s in ("pending", "expired"))
+      and "pair_status_paired" not in b
+      and "pair_status_unpaired" not in b
       and "pairCapsule(" in b
       and "bridge.pair_expires" in b
       and "shortTimeText(" in b,
@@ -51,7 +53,10 @@ checks = {
       and "ui.showQR.toggle()" in b
       and "wide || ui.showQR" in b
       and '"bridge.pair_qr_or_scan"' in b,
-  "wide_two_column": "bridgeTwoColumn" in b
+  # 272 批改判：双列认实际容器宽阈值（令牌
+  # 派生），整窗谓词 bridgeTwoColumn 退役。
+  "wide_two_column": "containerW >= 32 + 176" in b
+      and "SubpageTier.minColumnWidth" in b
       and "pairIdentity(pending, expired, wide)" in b
       and "pairGrant(pending, expired, wide)" in b,
   "safety_and_semantics": all(

@@ -200,11 +200,11 @@ struct BridgeSettingsView: View {
         }
     }
 
-    /// 状态 hero 卡（方案 A；272 批配对入口
-    /// 收一）：合成状态一句话 + 启用开关；未
-    /// 配对只显状态引导（去「配对与安全」），
-    /// 配对动作面唯一在安全子页，hero 不设
-    /// 开始/确认/吊销钮。解释文只在未配对/
+    /// 状态 hero 卡（方案 A；272 批合并页）：
+    /// 合成状态一句话 + 启用开关 + 连接唯一
+    /// 入口（未配对开始/待配对确认流原样入
+    /// hero）；断开吊销归安全卡、授权归权限
+    /// 行，hero 不复述。解释文只在未配对/
     /// 异常出现。
     private var heroCard: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -226,35 +226,36 @@ struct BridgeSettingsView: View {
                     .accessibilityLabel(
                         Lang.t("bridge.enable"))
             }
-            if !bridge.isPaired {
+            if let pending = bridge.pendingPairing {
+                // 待配对确认流整段入 hero（身份/
+                // 授予/QR/确认逻辑零改动，容器宽
+                // 认左控制栏）；吊销回执不在此复述。
+                pairDivider
+                pairPending(pending,
+                            containerW: controlContainerW)
+            } else if !bridge.isPaired {
                 Text(Lang.t(
                     "bridge.hero_connect_title"))
                     .font(FontFactory.font(
                         size: f16, weight: .bold))
                     .foregroundStyle(T.textMain)
                 Text(Lang.t(
-                    bridge.pendingPairing != nil
-                    ? "bridge.hero_pair_pending_note"
-                    : "bridge.hero_connect_note"))
+                    "bridge.hero_connect_note"))
                     .font(FontFactory.font(
                         size: f12, weight: .regular))
                     .foregroundStyle(T.textSecondary)
-                if let outcome = bridge.revokeOutcome {
-                    Text(Lang.t(
-                        revokeOutcomeKey(outcome)))
-                        .font(FontFactory.font(
-                            size: f12, weight: .regular))
-                        .foregroundStyle(
-                            outcome == .unconfirmed
-                            ? T.warning
-                            : T.textSecondary)
-                }
                 if bridge.pairStartFailed {
                     Text(Lang.t(
                         "bridge.pair_start_failed_note"))
                         .font(FontFactory.font(
                             size: f12, weight: .regular))
                         .foregroundStyle(T.warning)
+                }
+                // 开始配对自动开启扩展（beginPairing
+                // 内 setEnabled）；仅运维禁用不可点。
+                pairPrimary(Lang.t("bridge.pair_start"),
+                            disabled: bridge.opsDisabled) {
+                    bridge.beginPairing()
                 }
             } else {
                 Text(Lang.t("bridge.hero_enable_note"))
@@ -273,11 +274,83 @@ struct BridgeSettingsView: View {
         .padding(.vertical, 14)
         .glassCard(radius: Radius.panel)
         .padding(.top, 12)
+        // 待配对会话更替（起新一轮/收敛清除）时勾
+        // 选复位：授权勾选只属于其所属会话，不
+        // 跨轮残留（挂点随合并页迁 hero，
+        // 语义不变）。
+        .onChange(of: bridge.pendingPairing?.id) { _ in
+            ui.grantWrite = false
+            ui.grantOps = false
+            ui.grantUI = false
+            ui.showQR = false
+        }
     }
 
-    /// 控制面组（方案 A 状态优先）：hero +
-    /// 入口卡恒定形态；待配对确认流只在安全
-    /// 子页（272 批），控制面不置顶复述。
+    /// 安全卡（272 批合并页，原安全子页整替
+    /// 为主页卡）：指纹全值 + 已配对断开吊销
+    /// （两段确认不变）/未配对吊销回执只显
+    /// 此一处；授权不在此复述（只认权限行）。
+    private var securityCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .center, spacing: 12) {
+                Image(systemName: Icons.lock)
+                    .iconToken(.row, color: T.catDiag)
+                Text(Lang.t("bridge.fingerprint"))
+                    .font(FontFactory.font(
+                        size: f16, weight: .bold))
+                    .foregroundStyle(T.textMain)
+                Spacer()
+                Text(bridge.deviceFingerprint ?? "-")
+                    .font(.system(size: f13,
+                                  design: .monospaced))
+                    .foregroundStyle(T.textSecondary)
+            }
+            if bridge.isPaired {
+                Text(Lang.t("bridge.disconnect_note"))
+                    .font(FontFactory.font(
+                        size: f12, weight: .regular))
+                    .foregroundStyle(T.textSecondary)
+                Button(ui.confirmRevoke
+                       ? Lang.t(
+                           "bridge.disconnect_confirm")
+                       : Lang.t("bridge.disconnect")) {
+                    if ui.confirmRevoke {
+                        bridge.disconnectAndRevoke()
+                        ui.confirmRevoke = false
+                    } else {
+                        ui.confirmRevoke = true
+                    }
+                }
+                .font(FontFactory.font(
+                    size: f14, weight: .bold))
+                .foregroundStyle(T.warning)
+                .bridgeHitTarget()
+                .accessibilityLabel(Lang.t(
+                    "bridge.disconnect"))
+                .accessibilityIdentifier(
+                    "moment.safety.revoke")
+            } else if let outcome =
+                bridge.revokeOutcome {
+                // 吊销回执唯一呈现点：未确认
+                // warning 色如实示警。
+                Text(Lang.t(revokeOutcomeKey(outcome)))
+                    .font(FontFactory.font(
+                        size: f12, weight: .regular))
+                    .foregroundStyle(
+                        outcome == .unconfirmed
+                        ? T.warning : T.textSecondary)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 14)
+        .glassCard(radius: Radius.panel)
+        .padding(.top, 12)
+    }
+
+    /// 控制面组（方案 A 状态优先；272 批合
+    /// 并页）：hero 连接唯一入口 + 安全卡
+    /// （指纹/断开吊销/回执）+ 入口卡（插件/
+    /// 高级/权限行，入口只此三行）。
     private var controlGroup: some View {
         VStack(alignment: .leading, spacing: 0) {
                     Text(Lang.t("bridge.subtitle"))
@@ -329,8 +402,15 @@ struct BridgeSettingsView: View {
                         .padding(.top, 12)
                     }
 
-                    // 入口卡（方案 A）：插件/高级/
-                    // 权限/配对与安全/最近动态，
+                    // 待配对时指纹只在 hero 确认流
+                    // 核对，安全卡暂退场不复述。
+                    if bridge.pendingPairing == nil {
+                        securityCard
+                    }
+
+                    // 入口卡（方案 A；272 批合并页
+                    // 入口只剩三行）：插件/
+                    // 高级（摘要含首条调用）/权限行，
                     // 每行带可决策摘要；宽屏选中态。
                     VStack(spacing: 0) {
                         SetRow(
@@ -359,29 +439,6 @@ struct BridgeSettingsView: View {
                         }
                         entryDivider
                         permissionRow
-                        entryDivider
-                        SetRow(
-                            title: Lang.t(
-                                "bridge.security_title"),
-                            meta: securitySummary,
-                            icon: Icons.lock,
-                            iconColor: T.catDiag,
-                            chevron: !wide,
-                            selected: wide
-                                && nav.wideSub == .security) {
-                            openSub(.security)
-                        }
-                        entryDivider
-                        SetRow(
-                            title: Lang.t(
-                                "bridge.recent_activity"),
-                            meta: recentActivitySummary,
-                            icon: Icons.timer,
-                            iconColor: T.catDiag,
-                            chevron: !wide,
-                            selected: false) {
-                            openSub(.advanced)
-                        }
                     }
                     .glassCard(radius: Radius.panel)
                     .padding(.top, 12)
@@ -470,56 +527,25 @@ struct BridgeSettingsView: View {
                 .presentationDragIndicator(.visible)
         }
     }
-    private var securitySummary: String {
-        Lang.tf("bridge.security_summary",
-                ["fp": bridge.deviceFingerprint ?? "-"])
-    }
     private var queueWarnSuffix: String? {
         guard let q = bridge.queueStatus,
               q.failed > 0 else { return nil }
         return Lang.tf("bridge.queue_failed_suffix",
                        ["count": "\(q.failed)"])
     }
-    private var recentActivitySummary: String {
+    /// 首条调用摘要（272 批并入高级行摘要，
+    /// 无调用不显、不另设动态行/空态）。
+    private var firstCallSummary: String? {
         guard let call = bridge.recentCalls.first
-        else {
-            return Lang.t(
-                "bridge.recent_activity_none")
-        }
+        else { return nil }
         return Lang.tf(
-            "bridge.recent_activity_line",
+            "bridge.first_call_line",
             ["source": BridgeCallLabel
                 .source(call.source),
              "tool": Lang.t("tool." + call.tool),
              "result": BridgeCallLabel
                 .result(call.code)])
     }
-    /// 配对与安全子页：指纹全值 + 配对动作面
-    /// 唯一落点（已配对断开吊销/未配对开始/
-    /// 待配对确认，272 批收一）。
-    private var securityGroup: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                Text(Lang.t("bridge.fingerprint"))
-                    .font(FontFactory.font(
-                        size: f16, weight: .bold))
-                    .foregroundStyle(T.textMain)
-                Spacer()
-                Text(bridge.deviceFingerprint ?? "-")
-                    .font(.system(size: f13,
-                                  design: .monospaced))
-                    .foregroundStyle(T.textSecondary)
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 14)
-            .glassCard(radius: Radius.panel)
-            pairingSection(
-                containerW: subContainerW)
-                .padding(.top, 12)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
     /// 高级页五组（高级页批）：独立文件承
     /// 运行状态/自动化/通知与灵动岛/记录/开发者；
     /// 状态组单队列卡满栏宽，不再认容器阈值
@@ -641,16 +667,23 @@ private func openSub(_ sub: Sub) {
                 "\(pluginStore.indexEntries.count)"])
     }
 
+    /// 高级行摘要：队列一句 + 首条调用一句
+    /// （272 批动态行退役后并入此行）。
     private var advancedSummary: String {
+        let queue: String
         if let q = bridge.queueStatus,
            q.pending + q.done + q.failed
                + q.expired > 0 {
-            return Lang.tf("bridge.queue_status", [
+            queue = Lang.tf("bridge.queue_status", [
                 "pending": "\(q.pending)",
                 "done": "\(q.done)",
                 "failed": "\(q.failed)"])
+        } else {
+            queue = Lang.t("bridge.queue_empty")
         }
-        return Lang.t("bridge.queue_empty")
+        guard let first = firstCallSummary
+        else { return queue }
+        return queue + "\n" + first
     }
 
     /// 子页内容单点（宽屏右栏/单列 push 共用）：
@@ -666,8 +699,6 @@ private func openSub(_ sub: Sub) {
                        alignment: .leading)
         case .advanced:
             advancedGroup
-        case .security:
-            securityGroup
         }
     }
 
@@ -677,15 +708,15 @@ private func openSub(_ sub: Sub) {
         }
     }
 
+    /// 子页只剩插件/高级（272 批合并页撤
+    /// 配对子页，路由零残留）。
     enum Sub: Identifiable, Hashable {
         case plugins
         case advanced
-        case security
         var id: String {
             switch self {
             case .plugins: return "plugins"
             case .advanced: return "advanced"
-            case .security: return "security"
             }
         }
         var pageTitleKey: String {
@@ -694,8 +725,6 @@ private func openSub(_ sub: Sub) {
                 return "bridge.plugins_title"
             case .advanced:
                 return "bridge.group_advanced"
-            case .security:
-                return "bridge.security_title"
             }
         }
     }

@@ -16,13 +16,14 @@ checks = {
       and "nav.open(.bridge)" in root
       and "case .bridge:" in root
       and "BridgeSettingsView()" in adv,
-  # 未配对引导卡条件呈现（配对后退场），非无条件常驻
-  # （272 批改判：guide 键改名 hero_connect 避指南
-  # 词、hero 只引导去安全页无配对动作）
-  "guide_card_conditional": "if !bridge.isPaired" in bs
+  # 未配对连接卡条件呈现（配对后退场），非无条件常驻
+  # （272 批 H 线合并页改判：hero 为连接唯一入口，
+  # 开始动作只在 hero 一处、确认流入 hero）
+  "guide_card_conditional": "else if !bridge.isPaired" in bs
       and '"bridge.hero_connect_title"' in bs
       and '"bridge.hero_connect_note"' in bs
-      and "beginPairing()" not in bs,
+      and bs.count("bridge.beginPairing()") == 1
+      and bs.count("pairPending(pending") == 1,
   # 内容升级：概览卡在位；插件占位卡阶段四
   # 退役改挂管理面（改判血统：占位→真面，
   # plugins_title 键迁管理面文件消费；五组重组改判：组头作标题迁回桥页、卡内去重）

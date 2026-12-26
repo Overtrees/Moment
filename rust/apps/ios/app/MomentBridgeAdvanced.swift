@@ -324,6 +324,9 @@ struct BridgeAdvancedView: View {
                     ui.expanded = true
                 }
                 if bridge.recentCalls.isEmpty {
+                    // 空态入卡：与上行同卡分隔行式
+                    // 呈现，不悬在卡外/无分隔。
+                    divider
                     Text(Lang.t("bridge.adv_calls_none"))
                         .font(FontFactory.font(
                             size: f13, weight: .regular))

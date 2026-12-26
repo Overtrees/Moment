@@ -245,97 +245,12 @@ struct BridgeQueueDetailView: View {
     }
 }
 
-/// 配对动作面（自 BridgeSettingsView 拆出
-/// 守单文件上限）：待配对确认/已配对吊销/
-/// 未配对开始，动作与守卫本体不变。
+/// 待配对确认流（自 BridgeSettingsView 拆出
+/// 守单文件上限；272 批合并页由 hero 唯一
+/// 调用，开始归 hero、安全卡承断开吊销）：
+/// 身份核对/授予勾选/QR/确认取消，逻辑与
+/// 守卫本体零改动。
 extension BridgeSettingsView {
-    /// 配对卡：只承配对动作面（待配对确认/
-    /// 已配对吊销/未配对开始），动作守卫不变。
-    @ViewBuilder
-    func pairingSection(
-        containerW: CGFloat
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            if let pending = bridge.pendingPairing {
-                pairPending(pending,
-                            containerW: containerW)
-            } else if bridge.isPaired {
-                pairCapsule(
-                    Lang.t("bridge.pair_status_paired"),
-                    T.success)
-                if !bridge.scopes.isEmpty {
-                    HStack(spacing: 8) {
-                        ForEach(bridge.scopes.sorted(),
-                                id: \.self) { scope in
-                            pairCapsule(scopeName(scope),
-                                        T.accent)
-                        }
-                    }
-                }
-                Text(Lang.t("bridge.disconnect_note"))
-                    .font(FontFactory.font(size: f12, weight: .regular))
-                    .foregroundStyle(T.textSecondary)
-                Button(ui.confirmRevoke
-                       ? Lang.t("bridge.disconnect_confirm")
-                       : Lang.t("bridge.disconnect")) {
-                    if ui.confirmRevoke {
-                        bridge.disconnectAndRevoke()
-                        ui.confirmRevoke = false
-                    } else {
-                        ui.confirmRevoke = true
-                    }
-                }
-                .font(FontFactory.font(size: f14, weight: .bold))
-                .foregroundStyle(T.warning)
-                .bridgeHitTarget()
-                .accessibilityLabel(Lang.t(
-                    "bridge.disconnect"))
-                .accessibilityIdentifier(
-                    "moment.safety.revoke")
-            } else {
-                // 吊销回执行：revokeOutcome 有值才
-                // 显，未确认 warning 色如实示警。
-                if let outcome = bridge.revokeOutcome {
-                    Text(Lang.t(revokeOutcomeKey(outcome)))
-                        .font(FontFactory.font(size: f12, weight: .regular))
-                        .foregroundStyle(
-                            outcome == .unconfirmed
-                            ? T.warning : T.textSecondary)
-                }
-                if bridge.pairStartFailed {
-                    Text(Lang.t(
-                        "bridge.pair_start_failed_note"))
-                        .font(FontFactory.font(size: f12, weight: .regular))
-                        .foregroundStyle(T.warning)
-                }
-                pairCapsule(
-                    Lang.t("bridge.pair_status_unpaired"),
-                    T.textSecondary)
-                Text(Lang.t("bridge.unpaired_note"))
-                    .font(FontFactory.font(size: f12, weight: .regular))
-                    .foregroundStyle(T.textSecondary)
-                // 开始配对自动开启扩展（beginPairing
-                // 内 setEnabled）；仅运维禁用不可点。
-                pairPrimary(Lang.t("bridge.pair_start"),
-                            disabled: bridge.opsDisabled) {
-                    bridge.beginPairing()
-                }
-            }
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 14)
-        .glassCard(radius: Radius.panel)
-        // 待配对会话更替（起新一轮/收敛清除）时勾
-        // 选复位（配对 App 内确认批）：授权勾选只
-        // 属于其所属会话，不跨轮残留。
-        .onChange(of: bridge.pendingPairing?.id) { _ in
-            ui.grantWrite = false
-            ui.grantOps = false
-            ui.grantUI = false
-            ui.showQR = false
-        }
-    }
-
     /// 待配对单卡：身份列与授予列认实际容器
     /// 宽并排/上下叠（272 批：旧认整窗谓词，
     /// 半栏内授权列仅余窄条）；阈值=卡垫 32+

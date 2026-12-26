@@ -242,9 +242,9 @@ enum SubpageTier: Equatable {
         twoColumn(.terminal, gutter: Self.groupGutter)
     }
 
-    /// 扩展主页双栏：左控制面（状态/入口/
-    /// 权限行，待配对时配对卡置顶），右当前
-    /// 子页（插件/高级/配对与安全）；右栏内
+    /// 扩展主页双栏：左控制面（hero 连接/
+    /// 安全卡/入口/权限行），右当前子页
+    /// （插件/高级）；右栏内
     /// 子面以分栏容器宽再判（272 批），不
     /// 直喂本整页谓词。整页谓词同源。
     var bridgeTwoColumn: Bool {
