@@ -265,7 +265,10 @@ fi
 # 预算吸收编译器漂移；结构性下降候选（wasm-opt、editor.js minifier）
 # 启用时同笔下调。SQLITE 津贴 = storage-worker 产物面（Worker wasm+胶水）。
 DIST_BUDGET=5740044
-WASM_BUDGET=4028019
+WASM_BUDGET=4040006
+# 2026-12-26 Web 插件宿主首波（设置行+快照/落盘
+# 接线入 wasm，宿主 JS 外置懒加载）实测主 wasm
+# 4,037,006 B，超旧预算 8,987 B；预算取实测+3,000。
 # 2026-12-26 Web 视觉一致性（滚动条主题令牌+全局
 # 着色规则入内嵌 CSS）实测主 wasm 4,025,019 B，
 # 超旧预算 1,772 B；预算取实测+3,000。
@@ -5334,6 +5337,47 @@ if fail:
     print("§116 FAIL: " + "; ".join(fail)); sys.exit(1)
 print("✓ §116 提示原子样式统一：chip 玻璃圆+行内面圆角令牌+内距同源+面色双端同值")
 PYEOF116
+[ $? -ne 0 ] && FAIL=1
+
+echo "§145 Web 插件宿主首波（Worker 沙箱+验签+权限交集，2026-12-26）"
+python3 - <<'PYEOF145'
+import sys
+from pathlib import Path
+host = Path("rust/apps/web/plugin-host/host.js").read_text(encoding="utf-8")
+panel = Path("rust/apps/web/plugin-host/panel.js").read_text(encoding="utf-8")
+build = Path("rust/apps/web/build.sh").read_text(encoding="utf-8")
+probe = Path("tests/probe_web_plugin_host.mjs").read_text(encoding="utf-8")
+fail = []
+for needle in ("SharedArrayBuffer", "Atomics.wait",
+               "plugin_signature_invalid",
+               "plugin_declaration_rejected",
+               "scope_denied", "plugin_timeout",
+               "tool_unavailable_on_web"):
+    if needle not in host:
+        fail.append("host 缺 " + needle)
+# 负对照：沙箱放行 fetch/异步分叉回潮即红
+for bad in ('"fetch": fetch', "moment.call = async"):
+    if bad in host:
+        fail.append("host 沙箱残留 " + bad)
+for needle in ("plugin-host.js", "plugin-panel.js",
+               "Cross-Origin-Opener-Policy: same-origin",
+               "Cross-Origin-Embedder-Policy: credentialless"):
+    if needle not in build:
+        fail.append("build 缺 " + needle)
+for needle in ("crossOriginIsolated for SAB sync bridge",
+               "ungranted write scope_denied",
+               "tampered signature rejected",
+               "infinite loop plugin_timeout bounded",
+               "sandbox fetch undefined",
+               "store/installed panel present"):
+    if needle not in probe:
+        fail.append("probe 缺断言 " + needle)
+if "MomentPluginPanel" not in panel:
+    fail.append("panel 缺入口")
+if fail:
+    print("§145 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §145 Web 插件宿主沙箱/验签/权限/探针")
+PYEOF145
 [ $? -ne 0 ] && FAIL=1
 
 echo "---"

@@ -24,6 +24,7 @@ mod list;
 mod new_note;
 mod occupied_snapshot;
 mod persist;
+mod plugin_host;
 mod recycle;
 mod settings;
 mod share;

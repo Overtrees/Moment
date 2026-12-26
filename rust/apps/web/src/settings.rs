@@ -426,6 +426,19 @@ pub(crate) fn SettingsView(
                         }
                         span { class: "row-chevron", "›" }
                     }
+                    div { class: "about-div" }
+                    // Moment 扩展行（Web 插件宿主首波）：
+                    // 商店/已安装面板懒加载打开。
+                    div { class: "set-row",
+                        onclick: move |_| crate::plugin_host::open(data),
+                        div { class: "item-left",
+                            div { class: "item-title",
+                                span { class: "item-title-text", "{i18n::t(\"settings.extensions\")}" }
+                            }
+                            div { class: "item-meta", "{i18n::t(\"settings.extensions_sub\")}" }
+                        }
+                        span { class: "row-chevron", "›" }
+                    }
                 }
                 div { class: "page-gap" }
                 }

@@ -179,6 +179,27 @@ check("requiredTools 在 relay 描述符带 _e2e 帧形",
     ? "缺 _e2e: [" + noE2eSchema.join(", ") + "]"
     : e2eRequired.size + " 件齐");
 
+// ---------- Web 宿主注册表（首波四方对账）----------
+const webSrc = read("rust/apps/web/plugin-host/host.js");
+function webSet(name) {
+  const m = webSrc.match(new RegExp(name + ": \\[([^\\]]*)\\]"));
+  if (!m) throw new Error("web set not found: " + name);
+  return new Set([...m[1].matchAll(/"([a-z0-9_]+)"/g)]
+    .map((x) => x[1]));
+}
+checkSetEq("工具名集 iOS == Web 宿主", iosSet,
+  webSet("tools"), "iOS", "Web");
+checkSetEq("write scope 集 iOS == Web", iosWrite,
+  webSet("write"), "iOS", "Web");
+checkSetEq("ops scope 集 iOS == Web", iosOps,
+  webSet("ops"), "iOS", "Web");
+checkSetEq("测试专用集 iOS == Web", iosTestOnly,
+  webSet("testOnly"), "iOS", "Web");
+checkSubset("Web implemented ⊆ 工具清单",
+  webSet("implemented"), iosSet, "implemented", "清单");
+check("Web implemented 与测试专用无交集",
+  overlap(webSet("implemented"), iosTestOnly).length === 0);
+
 // ---------- 插件索引条目 ----------
 const index = JSON.parse(read("bridge/plugins/index.json"));
 check("插件索引 version == 1", index.version === 1,

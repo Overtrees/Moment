@@ -134,18 +134,18 @@ scope/requiredTools/插件索引实读对账，exit code
 | 8 | 事件 seq/背压/断线恢复 | seq 单调续增不回退（含跨进程）；队列超 200 丢最旧且 `dropped` 计数准；seq 跳变触发全量重同步；断线重连 flush 不丢不重（或重复可由 seq 去重）；吊销清订阅且不再产事件 |
 | 9 | export_note 形态 | read 层单篇 MD/HTML 回传 `{id,title,format,content,bytes,docHash,missingFiles}`；上限 512KiB 超限回 `export_too_large` 不截断冒充完整；与生产导出同链同口径（区别于测试面 export_probe）；加密帧可选覆盖 |
 
-## Web 现状缺口登记（2026-12-26 实读）
+## Web 现状缺口登记（2026-12-26 首波落码后）
 
 以下逐项未实现，不冒充已对齐；落码后逐项销账
 并附验证层级。
 
 | 面 | 现状 | 缺口 |
 |---|---|---|
-| MCP 桥宿主 | Web 无 MCP 桥：无工具分发器、无配对/scope 面、无 relay 设备连接 | 全缺：工具清单/scope 门/两段提交/快照管线/Diag 记行均未建 |
+| MCP 桥宿主 | 本地插件分发器在位（十件），无 relay 设备连接/配对面 | relay/配对/两段提交/其余工具未建，运行时回 tool_unavailable_on_web |
 | `bridge_wire` | `rust/apps/web/src/editor/hooks/bridge_wire.rs` 为编辑器内桥接线（持久化句柄、标题会话、桥消息循环等编辑器内部 hooks） | 非 MCP 面、非插件宿主，不得以其存在记 Web 桥已实现 |
-| 脚本宿主 | 无 Worker 沙箱、无 `moment.call/log/capabilities` 注入 | 全缺：包解析/验签/安装确认页/启停管理/超时配额均未建 |
-| 插件分发 | 无索引拉取/下载/对账/确认链 | 全缺（规范见 `bridge/plugins/INDEX.md`，客户端未落） |
+| 脚本宿主 | Worker 沙箱+SAB 同步桥、验签/声明/超时配额/confirm/log/capabilities 在位 | uiDrive 驱动面、插件数据隔离区未建 |
+| 插件分发 | 商店索引拉取→下载→sha256→验签→声明→确认链在位 | 链接直装/文件导入、更新检查未建 |
 | 加密帧 | 无 E2E 密钥对、无 `_e2e` 帧编解码 | 全缺：requiredTools 面 Web 不可调 |
 | 事件订阅 | 无 events 三件、无订阅落盘/seq/背压 | 全缺（契约见上，Web 未接入） |
-| export_note | Web 有生产导出链（产品面），无桥工具形态回传 | 工具面未建：`{id,title,format,content,bytes,docHash,missingFiles}` 形态与 512KiB 上限口径待接 |
-| 一致性测试 | conformance 脚本只对账 iOS/relay/索引三面 | Web 面入册后脚本扩 Web 清单源，清单第 1 项扩为四方对账 |
+| export_note | MD 形态在位（core 导出同源快照，512KiB 上限） | HTML 形态未接，回 tool_unavailable_on_web |
+| 一致性测试 | conformance 四方对账（iOS/relay/Web/索引）+ Web 探针 | 双端同脚本对照跑未建 |

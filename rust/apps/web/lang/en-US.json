@@ -351,6 +351,8 @@
   "search.trigger": "Search",
   "settings.about": "About",
   "settings.advanced": "Advanced",
+  "settings.extensions": "Moment Extensions",
+  "settings.extensions_sub": "Plugin store and automation",
   "settings.appearance": "Appearance",
   "settings.backup": "Backup & restore",
   "settings.backup_fresh": "Last backup {when}",
