@@ -1,0 +1,35 @@
+# verify_ios 分段 37：组 [302]（MCP 桥升级阶段二可达性锁）。
+echo "[302] 桥入口提升根直达/未配对引导卡/裁定记入（负对照：根桥行缺失或重复、引导卡无条件常驻、方案裁定未记即红）"
+ord302=$(python3 - <<'PYEOF'
+def strip(p):
+    return "\n".join(
+        ln for ln in open(p).read().split("\n")
+        if not ln.lstrip().startswith("//"))
+root = strip("MomentSettings.swift")
+bs = strip("MomentBridgeSettings.swift")
+adv = strip("MomentSettingsAdvanced.swift")
+doc = open("../../../../docs/MCP-BRIDGE-UPGRADE.md").read()
+checks = {
+  # 根数据组桥行恰一、直达目的地与自检动作在位
+  "root_bridge_row": root.count(
+      'SetRow(title: Lang.t("settings.bridge")') == 1
+      and "nav.open(.bridge)" in root
+      and "case .bridge:" in root
+      and "BridgeSettingsView()" in adv,
+  # 未配对引导卡条件呈现（配对后退场），非无条件常驻
+  "guide_card_conditional": "if !bridge.isPaired" in bs
+      and 'Lang.t("bridge.guide_title")' in bs
+      and 'Lang.t("bridge.guide_note")' in bs,
+  # 内容升级：概览/插件占位卡在位
+  "overview_plugins": 'Lang.t("bridge.overview_title")' in bs
+      and 'Lang.t("bridge.plugins_title")' in bs,
+  # 四项裁定记入方案文档
+  "decisions_recorded": all(k in doc for k in (
+      "端到端加密帧", "自有 Git", "工具级声明",
+      "二→三→四→五")),
+}
+print(",".join(k for k, v in checks.items() if not v))
+PYEOF
+)
+[ -z "$ord302" ] && ok "CC302 桥可达性在位" \
+  || bad "CC302 缺项：$ord302"

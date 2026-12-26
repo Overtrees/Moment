@@ -112,6 +112,25 @@ struct BridgeSettingsView: View {
     /// 指纹/配对/密钥本体与原单列逐字同体。
     private var controlGroup: some View {
         VStack(alignment: .leading, spacing: 0) {
+                    // 未配对引导卡（桥升级阶段二）：
+                    // 未配对时置顶三步引导（开桥→
+                    // 开始配对→确认授权），配对后整
+                    // 卡退场；文案键 bridge.guide_*。
+                    if !bridge.isPaired {
+                        VStack(alignment: .leading,
+                               spacing: 4) {
+                            Text(Lang.t("bridge.guide_title"))
+                                .font(FontFactory.font(size: f16, weight: .bold))
+                                .foregroundStyle(T.textMain)
+                            Text(Lang.t("bridge.guide_note"))
+                                .font(FontFactory.font(size: f12, weight: .regular))
+                                .foregroundStyle(T.textSecondary)
+                        }
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 14)
+                        .glassCard(radius: Radius.panel)
+                        .padding(.bottom, 24)
+                    }
                     // 开关卡：系统 Toggle（行为等价、
                     // 系统更优口径），默认关。
                     HStack(alignment: .top, spacing: 12) {
@@ -183,6 +202,30 @@ struct BridgeSettingsView: View {
 
                     pairingSection
                         .padding(.top, 24)
+
+                    // 工具面概览+插件占位（阶段二内容
+                    // 升级）：定位自动化/AI 接口/插件
+                    // 生态；插件入口占位待阶段四宿主。
+                    VStack(alignment: .leading,
+                           spacing: 4) {
+                        Text(Lang.t("bridge.overview_title"))
+                            .font(FontFactory.font(size: f16, weight: .regular))
+                            .foregroundStyle(T.textMain)
+                        Text(Lang.t("bridge.overview_note"))
+                            .font(FontFactory.font(size: f12, weight: .regular))
+                            .foregroundStyle(T.textSecondary)
+                        Text(Lang.t("bridge.plugins_title"))
+                            .font(FontFactory.font(size: f16, weight: .regular))
+                            .foregroundStyle(T.textMain)
+                            .padding(.top, 8)
+                        Text(Lang.t("bridge.plugins_note"))
+                            .font(FontFactory.font(size: f12, weight: .regular))
+                            .foregroundStyle(T.textSecondary)
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 14)
+                    .glassCard(radius: Radius.panel)
+                    .padding(.top, 24)
 
                     // 客户端密钥卡（配对 App 内确认
                     // 批）：确认成功后一次性显示，密

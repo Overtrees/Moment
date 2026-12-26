@@ -624,13 +624,15 @@ vi = sv.find("struct SettingsView")
 si = sv.find("struct SettingsSubPage")
 body = ""
 subp = ""
-if vi < 0 or si < 0 or si < vi:
+if vi < 0:
     problems.append(
         "BR126-1 direct-form structure missing")
 else:
-    body = sv[vi:si]
-    sj = sv.find("\n// ──", si)
-    subp = sv[si:sj if sj > 0 else len(sv)]
+    body = sv[vi:si if si > vi else len(sv)]
+    # 阶段二 SettingsSubPage 迁 Advanced 文件，构造段读该文件
+    adv = open("MomentSettingsAdvanced.swift").read()
+    ai = adv.find("struct SettingsSubPage")
+    subp = adv[ai:] if ai >= 0 else ""
     if ".navigationDestination(item: Binding(" \
             not in body:
         problems.append(
@@ -1382,10 +1384,12 @@ for path in glob.glob(os.path.join(
                 + os.path.basename(path))
 vi = sv.find("struct SettingsView")
 si = sv.find("struct SettingsSubPage")
-if vi < 0 or si < 0 or si < vi:
+if vi < 0:
     problems.append("ST136-2 settings segment missing")
 else:
-    seg = sv[vi:si]
+    # 阶段二合读面含高级页目的地，段尾认 BackupView 起点
+    ei = sv.find("struct BackupView", vi)
+    seg = sv[vi:ei if ei > vi else len(sv)]
     if seg.count("navigationDestination(") != 1 \
             or "navigationDestination(item:" \
             not in seg:
@@ -1397,7 +1401,7 @@ else:
             "ST136-2 availability branch in "
             "settings body chain")
 if sv.count(
-        "navigationDestination(item: Binding(") != 1:
+        "navigationDestination(item: Binding(") != 2:  # 根+高级页各一（阶段二合读面）
     problems.append(
         "ST136-3 destination registration not "
         "singleton")

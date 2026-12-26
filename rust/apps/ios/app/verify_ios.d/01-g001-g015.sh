@@ -1337,8 +1337,8 @@ then
 else
   bad "SR-4 手势命名值漂移（行速览/页题预览五语值不符）"
 fi
-# SR-5 高级页收纳锁（P-07，2026-12-03）：诊断/桥两行自根数据组零残留、高级行恰一且数据组行序 =
-# 备份<回收<权限<天气<高级（用户功能层级与顺序不变）；高级页本体
+# SR-5 高级页收纳锁（P-07，2026-12-03；2026-12-26 桥升级阶段二改判：桥行提升根数据组直达恰一、
+# 诊断行仍零残留、高级行恰一，行序=备份<回收<权限<天气<高级<桥；高级页桥行保留同目的地）；高级页本体
 if python3 - "$LANGDIR" "$SH" <<'PYEOF'
 import json, pathlib, sys
 root = pathlib.Path("MomentSettings.swift").read_text(encoding="utf-8")
@@ -1346,10 +1346,10 @@ adv = pathlib.Path("MomentSettingsAdvanced.swift").read_text(encoding="utf-8")
 ok = True
 vi = root.find("struct SettingsView")
 si = root.find("struct SettingsSubPage")
-seg = root[vi:si] if 0 <= vi < si else ""
+seg = root[vi:si if si > vi else len(root)] if vi >= 0 else ""  # 阶段二 SettingsSubPage 迁出，si 缺席回落文件尾
 if seg.count('SetRow(title: Lang.t("settings.diag")') != 0:
     ok = False
-if seg.count('SetRow(title: Lang.t("settings.bridge")') != 0:
+if seg.count('SetRow(title: Lang.t("settings.bridge")') != 1:
     ok = False
 if seg.count('SetRow(title: Lang.t("settings.advanced")') != 1:
     ok = False
@@ -1358,6 +1358,7 @@ order = ['SetRow(title: Lang.t("settings.backup")',
          'SetRow(title: Lang.t("perm.title")',
          'SetRow(title: Lang.t("settings.weather")',
          'SetRow(title: Lang.t("settings.advanced")',
+         'SetRow(title: Lang.t("settings.bridge")',
          'Lang.t("settings.tips")']
 pos = [seg.find(s) for s in order]
 if any(p < 0 for p in pos) or pos != sorted(pos):
@@ -1413,7 +1414,7 @@ if not any('primary-file "$HERE/'
 sys.exit(0 if ok else 1)
 PYEOF
 then
-  ok "SR-5 高级页收纳：根数据组诊断/桥零残留 + 高级行末位（行序 备份<回收<权限<天气<高级）/ 高级页目的地直挂+两页构造+行序+自检面+Diag 产线 / 五语值锁 / 构建接线 217 遍"
+  ok "SR-5 高级页收纳+桥入口提升：根数据组诊断零残留/桥直达恰一（行序 备份<回收<权限<天气<高级<桥）/ 高级页目的地直挂+两页构造+行序+自检面+Diag 产线 / 五语值锁 / 构建接线 217 遍"
 else
   bad "SR-5 高级页收纳结构漂移"
 fi

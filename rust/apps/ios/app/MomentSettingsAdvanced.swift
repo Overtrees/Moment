@@ -186,3 +186,32 @@ struct AdvancedView: View {
             .padding(.horizontal, 16)
     }
 }
+
+// 设置二级页单一构造点（阶段二桥入口提升时自
+// MomentSettings.swift 迁入本文件守 1000 行限；
+// 构造单点与页序不变，桥页根直达同入此 switch）。
+struct SettingsSubPage: View {
+    let sub: SettingsView.Sub
+    let library: Library
+
+    var body: some View {
+        switch sub {
+        case .backup:
+            BackupView(library: library)
+        case .recycle:
+            RecycleBinView(library: library)
+        case .gestures:
+            GesturesView()
+        case .language:
+            LanguageView()
+        case .advanced:
+            AdvancedView(library: library)
+        case .weather:
+            WeatherView()
+        case .permissions:
+            PermissionsView()
+        case .bridge:
+            BridgeSettingsView()
+        }
+    }
+}

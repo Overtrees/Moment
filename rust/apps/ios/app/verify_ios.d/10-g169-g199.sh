@@ -1473,7 +1473,7 @@ if fi < 0 or "FontFactory.font(size: f20" not in fseg \
         or "mono: true" not in fseg:
     problems.append("fingerprint mono factory outlet missing")
 _outlet_want = {
-    "MomentAttachmentBlocks.swift": 1, "MomentBridgeSettings.swift": 12,
+    "MomentAttachmentBlocks.swift": 1, "MomentBridgeSettings.swift": 13,  # 阶段二未配对引导卡标题粗体出口 +1（2026-12-26 改判）
     "MomentCardBlockView.swift": 3, "MomentDiagView.swift": 11,
     "MomentEditorBlockRow.swift": 1, "MomentEditorHeader.swift": 2,
     "MomentEditorHeaderCapsule.swift": 1, "MomentEditorMenus.swift": 8,
