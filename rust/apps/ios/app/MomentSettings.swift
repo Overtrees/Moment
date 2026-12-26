@@ -321,7 +321,12 @@ struct SettingsView: View {
         // 不编入）：scene=recycle 时预置回收子页路由。
         init() {
             switch SimScene.current {
-            case "recycle", "recycle-select", "recycle-confirm": route = .recycle
+            case "recycle", "recycle-select", "recycle-confirm",
+                 "subpage-recycle-dark",
+                 "subpage-recycle-empty",
+                 "subpage-recycle-empty-dark": route = .recycle
+            case "subpage-language",
+                 "subpage-language-dark": route = .language
             case "settings-permissions": route = .permissions
             case "settings-backup", "settings-backup-export", "settings-backup-export-dark": route = .backup
             case "kb-corner2-weather",

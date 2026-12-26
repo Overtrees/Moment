@@ -121,6 +121,33 @@ extension ListView {
                     openAtomAllScene(partB: scene.hasSuffix("-b"))
                 case "recycle", "recycle-select", "recycle-confirm":
                     for m in library.memos.prefix(2) { library.softRemove(m) }; openSubpageSettingsScene()
+                case "subpage-recycle-dark":
+                    for m in library.memos.prefix(2) { library.softRemove(m) }
+                    UIApplication.shared.windows.first(
+                        where: { $0.isKeyWindow })?
+                        .overrideUserInterfaceStyle = .dark
+                    openSubpageSettingsScene()
+                case "subpage-recycle-empty",
+                     "subpage-recycle-empty-dark",
+                     "subpage-language",
+                     "subpage-language-dark":
+                    // 空态景先恢复全部待删（同装
+                    // 置数据跨景累积，空态须自清）；
+                    // 语言景不种数据。深色变体认
+                    // 窗 override（同 backup-dark 式）。
+                    if scene.hasPrefix("subpage-recycle") {
+                        for id in Array(
+                            library.pendingDeletions.keys) {
+                            library.restorePendingDeletion(
+                                id: id)
+                        }
+                    }
+                    if scene.hasSuffix("-dark") {
+                        UIApplication.shared.windows.first(
+                            where: { $0.isKeyWindow })?
+                            .overrideUserInterfaceStyle = .dark
+                    }
+                    openSubpageSettingsScene()
                 case "subpage-settings":
                     openSubpageSettingsScene()
                 case "subpage-diaglog-backtap":
