@@ -265,7 +265,10 @@ fi
 # 预算吸收编译器漂移；结构性下降候选（wasm-opt、editor.js minifier）
 # 启用时同笔下调。SQLITE 津贴 = storage-worker 产物面（Worker wasm+胶水）。
 DIST_BUDGET=5740044
-WASM_BUDGET=4023247
+WASM_BUDGET=4028019
+# 2026-12-26 Web 视觉一致性（滚动条主题令牌+全局
+# 着色规则入内嵌 CSS）实测主 wasm 4,025,019 B，
+# 超旧预算 1,772 B；预算取实测+3,000。
 # 2026-12-26 笔记内滚动恢复（用户裁定与 iOS 同构，
 # scroll_restore 纯判据+JS 安装器入链）实测主 wasm
 # 4,020,247 B，超旧预算 4,010,039 B 共 10,208 B；
@@ -8641,6 +8644,44 @@ if fail:
     print("§143 FAIL: " + "; ".join(fail)); sys.exit(1)
 print("✓ §143 外层指示隐藏+gutter占位+根色背景+几何对账探针")
 PYEOF143
+[ $? -ne 0 ] && FAIL=1
+echo "§144 Web 视觉一致性（滚动条主题着色+宽屏首页网格，2026-12-26 用户裁定）"
+python3 - <<'PYEOF144'
+import sys
+from pathlib import Path
+tokens = Path("rust/apps/web/styles/tokens.css").read_text(encoding="utf-8")
+base = Path("rust/apps/web/styles/base.css").read_text(encoding="utf-8")
+probe = Path("tests/probe_web_visual_consistency.mjs").read_text(encoding="utf-8")
+fail = []
+for needle in ("--scrollbar-track: var(--mn-root-bg, var(--primary-bg));",
+               "--scrollbar-thumb: color-mix(in srgb, var(--text-secondary)"):
+    if needle not in tokens:
+        fail.append("tokens 缺滚动条令牌 " + needle)
+for needle in ("scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);",
+               "::-webkit-scrollbar-track { background: var(--scrollbar-track); }",
+               "::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb);"):
+    if needle not in base:
+        fail.append("base 缺滚动条着色 " + needle)
+# 负对照：白轨道/裸色滚动条回潮即红
+for bad in ("::-webkit-scrollbar-track { background: #fff",
+            "::-webkit-scrollbar-track { background: white",
+            "scrollbar-color: auto"):
+    if bad in base:
+        fail.append("滚动条裸色残留 " + bad)
+for needle in ("columns follow formula",
+               "container centered",
+               "first row fills container content width",
+               "outer scrollbar hidden with gutter",
+               "scrollbar track equals root bg",
+               "scrollbar thumb themed not white",
+               "right edge pixels equal root bg",
+               "flow1280 page scrollbar retained"):
+    if needle not in probe:
+        fail.append("probe_web_visual_consistency 缺断言 " + needle)
+if fail:
+    print("§144 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §144 滚动条令牌着色+宽屏网格居中铺满探针")
+PYEOF144
 [ $? -ne 0 ] && FAIL=1
 
 echo "---"

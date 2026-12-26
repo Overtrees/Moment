@@ -226,6 +226,14 @@
   --fill-hover: rgba(127, 127, 127, 0.06);
   --fill-hover-strong: rgba(127, 127, 127, 0.10);
   --fill-subtle: rgba(0, 0, 0, 0.03);
+  /* 滚动条主题令牌（fix_web_visual_consistency
+     2026-12-26）：轨道恒认根色单源（深浅随
+     --primary-bg/--mn-root-bg 翻转），滑块由次级
+     文字色派生半透明；原生白轨道在浅蓝/深黑底上
+     异色穿透（横幅/浮层下尤甚）由此收敛。消费面
+     base.css 全局滚动条规则单点。 */
+  --scrollbar-track: var(--mn-root-bg, var(--primary-bg));
+  --scrollbar-thumb: color-mix(in srgb, var(--text-secondary) 45%, transparent);
   --fill-accent-08: rgba(0, 122, 255, 0.08);
   --fill-accent-10: rgba(0, 122, 255, 0.10);
   --fill-accent-16: rgba(0, 122, 255, 0.16);
