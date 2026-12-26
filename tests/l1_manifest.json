@@ -98,6 +98,7 @@
    "probe_attach_stream",
    "probe_shortcuts",
    "probe_sw_update",
+   "probe_sw_update_precache",
    "probe_swipe_mouse",
    "probe_title_geom",
    "smoke-rustweb-export",
@@ -1020,6 +1021,16 @@
   {
    "name": "probe_sw_update",
    "file": "tests/probe_sw_update.mjs",
+   "level": "L2",
+   "tier": "nightly",
+   "live": false,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_sw_update_precache",
+   "file": "tests/probe_sw_update_precache.mjs",
    "level": "L2",
    "tier": "nightly",
    "live": false,

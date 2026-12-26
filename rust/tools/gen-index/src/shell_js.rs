@@ -695,7 +695,14 @@ pub const RESCUE_JS: &str = r#"
       // 超加载 +8s 必出条，退场才撤条停表。
       var splashOn = !!(document.getElementById('mn-splash-static')
         || document.getElementById('mn-splash'));
-      if (splashOn && Date.now() >= loadAt + 8000) {
+      // pre-init 段（boot 段未到 = 主 wasm 下载/编译中）不按
+      // 8s 判无响应（2026-12-26 换代首屏定因）：慢链路下载
+      // 本身约 31s（wire 1.15MB@37KB/s），8s 出条把健康
+      // 下载误报成无响应，用户点修复删缓存反而全量重下。
+      // init 段已到而开屏不退 = 真卡死，仍 8s 出条；pre-init
+      // 上限 90s（约 13KB/s 仍能下完），越限才出条。
+      var splashLimit = st ? 8000 : 90000;
+      if (splashOn && Date.now() >= loadAt + splashLimit) {
         if (!bar && !dismissed && !panel) showBar();
         return;
       }
@@ -707,7 +714,7 @@ pub const RESCUE_JS: &str = r#"
         stopWatch();
         return;
       }
-      var deadline = (st ? st.t : loadAt) + 12000;
+      var deadline = st ? st.t + 12000 : loadAt + 90000;
       if (Date.now() < deadline) {
         if (bar) {
           pushEntry({ kind: 'watchdog', t: new Date().toISOString(), v: 'progress' });
