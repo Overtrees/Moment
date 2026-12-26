@@ -62,8 +62,8 @@ pub(crate) const UNDO_TOAST_MS: u32 = 8_000;
 // 模块执行面/UI 与 main/settings 消费，零第二实现。
 pub(crate) use moment_core::recycle::{
     autopurge_plan, collect_memo_refs, commit_verdict, orphan_attachment_ids,
-    prune_manifest, recycle_count, recycle_entries, recycle_footprint,
-    registration_order, CommitVerdict, RecycleEntry,
+    prune_manifest, recycle_count, recycle_entries, recycle_footprint, recycle_group,
+    registration_order, CommitVerdict, RecycleEntry, RecycleGroup,
 };
 
 // ── 执行面（软删 / 恢复 / 定删漏斗）────────────────
@@ -449,6 +449,24 @@ fn deleted_when(at_ms: i64) -> String {
     }
 }
 
+/// 本地日差（今天 0、昨天 1）：分组派生输入，
+/// 与 iOS Calendar 日差同口径；core recycle_group
+/// 认阈值（今天/本周 1–7/更早 ≥8）。
+fn deleted_day_diff(at_ms: i64) -> i64 {
+    let ymd = |ms: i64| {
+        let d = js_sys::Date::new(&wasm_bindgen::JsValue::from_f64(ms as f64));
+        (
+            d.get_full_year() as i64,
+            d.get_month() as i64 + 1,
+            d.get_date() as i64,
+        )
+    };
+    let (y, m, d) = ymd(at_ms);
+    let (ty, tm, td) = ymd(js_sys::Date::now() as i64);
+    crate::timeutil::days_from_civil(ty, tm, td)
+        - crate::timeutil::days_from_civil(y, m, d)
+}
+
 // ── 回收页（设置页数据区二级页）────────────────────
 
 /// 页头三态单点派生（对齐原生 headerState）：普通 /
@@ -513,6 +531,117 @@ fn purge_batch(
     }
 }
 
+/// 回收卡：卡面整认首页卡单源（list.rs MemoRow 同
+/// 结构同类：img-card/list-item、img-cover 定高、
+/// img-body/item-left、TagList、summarize 摘要封顶
+/// 图 60/文 80、cover_source/has_image 派生），仅
+/// meta 前缀换删除时间；多选勾选圈 + 已选描边加
+/// 恢复语义（执行经底部恢复钮、逻辑零改）。
+#[component]
+fn RecycleCard(
+    memo: moment_core::Memo,
+    at_ms: i64,
+    checked: bool,
+    selecting: bool,
+    manifest: Signal<String>,
+    gen: Signal<u32>,
+    on_toggle: EventHandler<String>,
+) -> Element {
+    let mid = memo.id.to_string();
+    let pinned = memo.pinned.unwrap_or(false);
+    let manifest_raw = manifest.read().clone();
+    let is_image_card = crate::list::has_image(&memo, &manifest_raw);
+    let cover = crate::list::cover_source(&memo, &manifest_raw);
+    let cover_el = match &cover {
+        Some(crate::list::CoverSource::File(fid)) => rsx! {
+            crate::list::CoverImg { file_id: fid.clone(), gen, manifest }
+        },
+        Some(crate::list::CoverSource::Url(u)) => rsx! {
+            img { class: "img-cover", src: "{u}", alt: "", draggable: "false" }
+        },
+        None => rsx! {
+            div { class: "img-cover" }
+        },
+    };
+    let summary = crate::list::summarize(
+        &memo,
+        if is_image_card { 60 } else { 80 },
+    );
+    let title_text = memo
+        .title
+        .clone()
+        .filter(|t| !t.trim().is_empty())
+        .unwrap_or_else(|| i18n::t("list.untitled"));
+    let meta_prefix = i18n::tf(
+        "recycle.deleted_at",
+        &[("when", &deleted_when(at_ms))],
+    );
+    let wrap_cls = if checked {
+        "recycle-card-wrap selected"
+    } else {
+        "recycle-card-wrap"
+    };
+    rsx! {
+        div {
+            class: "{wrap_cls}",
+            key: "{mid}",
+            role: if selecting { "button" } else { "group" },
+            aria_pressed: if selecting { "{checked}" } else { "" },
+            aria_label: "{title_text} {meta_prefix}",
+            onclick: {
+                let mid = mid.clone();
+                move |_| {
+                    if selecting {
+                        on_toggle.call(mid.clone());
+                    }
+                }
+            },
+            if selecting {
+                span {
+                    class: if checked { "recycle-check on" } else { "recycle-check" },
+                    dangerous_inner_html: if checked {
+                        "{icons::svg_markup(\"check-circle\", 20, \"2\", \"currentColor\")}"
+                    } else {
+                        "{icons::svg_markup(\"circle\", 20, \"2\", \"currentColor\")}"
+                    },
+                }
+            }
+            if is_image_card {
+                div { class: "img-card",
+                    {cover_el}
+                    div { class: "img-body",
+                        div { class: "img-text",
+                            div { class: "t",
+                                span { class: "img-card-title-text", "{title_text}" }
+                                crate::list::TagList { tags: summary.tags.clone() }
+                            }
+                            div { class: "m",
+                                span { "{meta_prefix}" }
+                                span { class: "glass-label recycle-meta-text", "· {summary.preview}" }
+                            }
+                        }
+                    }
+                }
+            } else {
+                div { class: "list-item",
+                    div { class: "item-left",
+                        div { class: "item-title recycle-card-title",
+                            div { class: "item-title-main",
+                                if pinned { span { class: "pin-dot" } }
+                                span { class: "item-title-text", "{title_text}" }
+                            }
+                            crate::list::TagList { tags: summary.tags.clone() }
+                        }
+                        div { class: "item-meta recycle-card-meta",
+                            span { class: "recycle-meta-text", "{meta_prefix}\u{00a0}\u{00a0}{summary.preview}" }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 /// 回收页：行集由回收集派生单点（recycle_entries）
 /// 驱动。普通模式卡片纯展示（标题 / 删除时间 / 块
 /// 数）；多选模式行首勾选圈、整行点按勾选，底部悬
@@ -524,6 +653,7 @@ fn purge_batch(
 pub(crate) fn RecycleBinView(
     data: Signal<BackupFile>,
     manifest: Signal<String>,
+    gen: Signal<u32>,
     undo_toast: Signal<Option<(String, i64)>>,
     /// 离页态（Nav::go_back 出场窗口），语义同 SettingsView。
     closing: bool,
@@ -540,11 +670,10 @@ pub(crate) fn RecycleBinView(
             diag::trace("RECYCLE", &format!("enter n={entry_count}"));
         }
     });
-    // 双列决策行（线 AQ）：入页量测容器内容宽与
-    // 条目网格实际 display，判据镜像 panels.css
-    // @container 424（2×202+20 与 iOS
-    // recycleColumns 同谓词）；真机日志可逐面读
-    // 双列是否落定。
+    // 布局决策行：入页量测容器内容宽与条目网格
+    // 实际 display，列数判据镜像首页公式（600
+    // 三列/1130 四列/1600 五列，panels.css 同媒
+    // 体式）；真机日志可逐面读列数是否落定。
     let mut layout_logged = use_signal(|| false);
     use_effect(move || {
         if closing || *layout_logged.read() {
@@ -555,7 +684,7 @@ pub(crate) fn RecycleBinView(
             "(()=>{const pc=document.querySelector('.recycle-page .page-content');\
              if(!pc)return '';const cs=getComputedStyle(pc);\
              const w=pc.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);\
-             const en=document.querySelector('.recycle-entries');\
+             const en=document.querySelector('.recycle-grid');\
              const d=en?getComputedStyle(en).display:'none';\
              return [Math.round(w),d].join(' ');})()",
         ) {
@@ -565,8 +694,8 @@ pub(crate) fn RecycleBinView(
             diag::log(
                 "RECYCLE",
                 &format!(
-                    "layout twoCol={} usable={usable} display={disp} empty={} src=recycle",
-                    if usable >= 424 { 1 } else { 0 },
+                    "layout cols={} usable={usable} display={disp} empty={} src=recycle",
+                    if usable >= 1130 { 4 } else if usable >= 600 { 3 } else { 1 },
                     if entry_count == 0 { 1 } else { 0 }
                 ),
             );
@@ -591,25 +720,43 @@ pub(crate) fn RecycleBinView(
     let sel_empty = live_selection.is_empty();
     let sel_count = live_selection.len();
 
-    // 行呈现数据预组装（标题回退 / meta 文案单点）。
-    let rows: Vec<(RecycleEntry, bool, String, String)> = entries
-        .iter()
-        .map(|e| {
-            let title = if e.title.is_empty() {
-                i18n::t("list.untitled")
+    // 分组呈现预组装：entries 呈现序内按删除时
+    // 间分组（今天/本周/更早，core recycle_group
+    // 认阈值），卡面数据认备忘本体（摘要/封面派
+    // 生在 RecycleCard 内走首页单源）。
+    let groups: Vec<(&str, String, Vec<(RecycleEntry, moment_core::Memo, bool)>)> = {
+        let memos = &data.read().memos;
+        [
+            (RecycleGroup::Today, "today", i18n::t("group.today")),
+            (RecycleGroup::Week, "week", i18n::t("recycle.group_week")),
+            (RecycleGroup::Earlier, "earlier", i18n::t("recycle.group_earlier")),
+        ]
+        .into_iter()
+        .filter_map(|(g, key, title)| {
+            let items: Vec<_> = entries
+                .iter()
+                .filter(|e| recycle_group(deleted_day_diff(e.at_ms)) == g)
+                .filter_map(|e| {
+                    memos
+                        .iter()
+                        .find(|m| m.id.to_string() == e.id)
+                        .map(|m| {
+                            (
+                                e.clone(),
+                                m.clone(),
+                                selection.read().contains(&e.id),
+                            )
+                        })
+                })
+                .collect();
+            if items.is_empty() {
+                None
             } else {
-                e.title.clone()
-            };
-            let meta = i18n::tf(
-                "recycle.meta",
-                &[
-                    ("when", &deleted_when(e.at_ms)),
-                    ("n", &e.blocks.to_string()),
-                ],
-            );
-            (e.clone(), selection.read().contains(&e.id), title, meta)
+                Some((key, title, items))
+            }
         })
-        .collect();
+        .collect()
+    };
     // 各动作 handler 的目标集快照（闭包各持一份）。
     let all_ids: Vec<String> = entries.iter().map(|e| e.id.clone()).collect();
     let targets_restore = live_selection.clone();
@@ -726,9 +873,10 @@ pub(crate) fn RecycleBinView(
             }
             div { class: "{content_class} cq",
                 div {
-                    // 空态类（线 AQ）：宽档概要卡与空
-                    // 态卡并排入双列网格（对齐 iOS
-                    // SPB-2），窄档堆叠逐值不变。
+                    // 改版形态（2026-12-26 用户裁定）：
+                    // 胶囊瘦条全宽置顶 + 分组首页式网
+                    // 格，空态同形态（瘦条 + 全宽空态
+                    // 卡）；多选底补让位。
                     class: if is_selecting {
                         "recycle-body selecting"
                     } else if entries.is_empty() {
@@ -736,29 +884,26 @@ pub(crate) fn RecycleBinView(
                     } else {
                         "recycle-body"
                     },
-                    // [218] 概要卡（用户 2026-12-07 裁定形态）：
-                    // 容量行、分隔线、自动清理行（右侧绿色
-                    // toggle，复用编辑器开关轨道/钮、开态走
-                    // --color-success 既有变量，作用域规则在
-                    // panels.css 回收节）、说明行。容量异步
-                    // 落定前占位「…」，行恒在不跳版。
-                    div { class: "backup-card recycle-summary-card",
+                    // [218] 管理胶囊瘦条：计数·占用 /
+                    // 描述 / 自动清理开关同条，间距认
+                    // panels.css 回收节令牌节奏（横距
+                    // 16/纵距 12/元素间距 16、窄宽描
+                    // 述折次行不挤不截）；计数认日志
+                    // count_label 单源。容量异步落定
+                    // 前占位「…」，条恒在不跳版。
+                    div { class: "backup-card recycle-slimbar",
                         div { class: "recycle-capacity",
                             {
                                 let size = match *footprint.read() {
                                     Some((_, fp_bytes)) => moment_core::format_bytes(fp_bytes as u64),
                                     None => "…".to_string(),
                                 };
-                                i18n::tf("recycle.capacity", &[("n", &entry_count.to_string()), ("size", &size)])
+                                i18n::tf("recycle.capacity", &[("n", &moment_core::count_label(entry_count as u64)), ("size", &size)])
                             }
                         }
-                        div { class: "about-div" }
-                        div { class: "set-row recycle-autopurge-row",
-                            div { class: "item-left",
-                                div { class: "item-title",
-                                    span { class: "item-title-text", "{i18n::t(\"recycle.autopurge\")}" }
-                                }
-                            }
+                        div { class: "recycle-autopurge-note", "{i18n::t(\"recycle.autopurge_note\")}" }
+                        div { class: "recycle-autopurge-cluster",
+                            span { class: "recycle-autopurge-label", "{i18n::t(\"recycle.autopurge\")}" }
                             button {
                                 class: "editor-column-toggle-track recycle-autopurge-toggle",
                                 role: "switch",
@@ -781,51 +926,33 @@ pub(crate) fn RecycleBinView(
                                 span { class: "editor-column-toggle-knob" }
                             }
                         }
-                        div { class: "recycle-autopurge-note", "{i18n::t(\"recycle.autopurge_note\")}" }
                     }
                     if entries.is_empty() {
                         div { class: "backup-card",
                             div { class: "recycle-empty", "{i18n::t(\"recycle.empty\")}" }
                         }
                     } else {
-                        div { class: "backup-card recycle-entries",
-                            for (idx, (e, checked, title, meta)) in rows.iter().enumerate() {
-                                if idx > 0 {
-                                    div { class: "about-div" }
-                                }
-                                {
-                                    let eid = e.id.clone();
-                                    let checked = *checked;
-                                    rsx! {
-                                        div {
+                        for (key, title, items) in groups.iter() {
+                            div { class: "recycle-group", key: "{key}",
+                                div { class: "recycle-group-head", "{title}" }
+                                div { class: "recycle-grid",
+                                    for (e, memo, checked) in items.iter() {
+                                        RecycleCard {
                                             key: "{e.id}",
-                                            class: "recycle-row",
-                                            onclick: move |_| {
-                                                if *selecting.read() {
-                                                    let mut sel = selection.write();
-                                                    if sel.contains(&eid) {
-                                                        sel.remove(&eid);
-                                                    } else {
-                                                        sel.insert(eid.clone());
-                                                    }
+                                            memo: memo.clone(),
+                                            at_ms: e.at_ms,
+                                            checked: *checked,
+                                            selecting: is_selecting,
+                                            manifest,
+                                            gen,
+                                            on_toggle: move |eid: String| {
+                                                let mut sel = selection.write();
+                                                if sel.contains(&eid) {
+                                                    sel.remove(&eid);
+                                                } else {
+                                                    sel.insert(eid);
                                                 }
                                             },
-                                            if is_selecting {
-                                                span {
-                                                    class: if checked { "recycle-check on" } else { "recycle-check" },
-                                                    dangerous_inner_html: if checked {
-                                                        "{icons::svg_markup(\"check-circle\", 20, \"2\", \"currentColor\")}"
-                                                    } else {
-                                                        "{icons::svg_markup(\"circle\", 20, \"2\", \"currentColor\")}"
-                                                    },
-                                                }
-                                            }
-                                            div { class: "item-left",
-                                                div { class: "item-title",
-                                                    span { class: "item-title-text", "{title}" }
-                                                }
-                                                div { class: "item-meta", "{meta}" }
-                                            }
                                         }
                                     }
                                 }

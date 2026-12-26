@@ -2331,12 +2331,13 @@ B, N = "var(--font-weight-bold)", "var(--font-weight-normal)"
 # export.rs bold 8→10：导出 parity 高亮字重对齐编辑面 +1、断言串同值 +1（2026-12-12 合流改判）
 # panels.css bold 13→15：线 AS 导出子面板标题/导出钮粗体两处入册（2026-12-19）
 # panels.css bold 15→16：2.1.0 图标令牌 chevron glyph 档 semibold 入册（2026-12-26）
+# panels.css bold 16→19：回收改版瘦条计数/开关标签/分组头三处粗体入册（2026-12-26）
 # editor.css bold 32→35：任务39 引用引号标三面各 +1；35→36：尾巴4 多行 heading 行放大 +1（2026-12-09）；36→38：行内原子引用/callout 图标标各 +1；export.rs bold 2→4：导出兜底原子面同两标（2026-12-09）
 # base.css bold 14→17、editor.css 42→39：共用面（空状态标题/钮、
 # 分区头三处粗体）随返回钮等整替回 base 内嵌首帧（2026-12-23，
 # 6e7b5df8），普查登记随迁、总量守恒。
 REG = {"styles/base.css": {B: 17, N: 2}, "styles/editor.css": {B: 39},
-       "styles/panels.css": {B: 16, N: 2}, "styles/splash.css": {}, "styles/tokens.css": {},
+       "styles/panels.css": {B: 19, N: 2}, "styles/splash.css": {}, "styles/tokens.css": {},
        "index.html": {"400": 2, "700": 5},
        "src/settings.rs": {B: 2}, "src/editor/export.rs": {B: 12}}  # 线AE2 callout 头行 chip/标题两处粗体变量入册 10→12
 for rel, want in REG.items():
@@ -2558,9 +2559,15 @@ for frag in (f"right: calc({RAIL_CENTER} + var(--rail-safe-right) - var(--chrome
              f".about-contact {{ flex-direction: column; align-items: flex-start; gap: {_len(CARD_GAP[0])}; }}",
              ".about-contact .about-val { white-space: nowrap; }",
              f"@container (min-width: {_container(2, CARD_MIN)}) {{",
-             f".recycle-entries, .gesture-grid, .lang-group {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--card-min), 1fr)); gap: {_len(FACE_H[0])};",
-             f".recycle-body {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--card-min), 1fr)); gap: {_len(FACE_H[0])}; align-items: start; }}",
-             ".recycle-body .recycle-entries { display: contents; }",
+             f".gesture-grid, .lang-group {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--card-min), 1fr)); gap: {_len(FACE_H[0])};",
+             # 回收改版（2026-12-26）：瘦条全宽置顶 +
+             # 分组首页式网格，列数认首页公式媒体式
+             # （600 三/1130 四/1600 五），旧概要卡
+             # 入网格形态退役（负对照见下）。
+             ".recycle-slimbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 12px 16px;",
+             ".recycle-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));",
+             ".recycle-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }",
+             ".recycle-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }",
              f".diag-export-btn {{ right: calc({RAIL_CENTER} + var(--rail-safe-right) - var(--chrome-fab) / 2);"):
     if frag not in _pan:
         bad("横屏子页入栏几何缺失: %s" % frag)
@@ -2607,12 +2614,22 @@ for frag in ('div { class: "backup-groups"', 'div { class: "backup-main"', 'div 
 for frag in ('div { class: "diag-groups"', 'div { class: "diag-main"', 'div { class: "diag-side"'):
     if frag not in _main:
         bad("诊断页双列分组缺失: %s" % frag)
-# 线 AQ 回收空态双列接线：空态类在场（CSS 网格
-# 上方 frag 锁、rsx 空类此处锁；空集退回全宽堆
-# 叠即红）。
+# 回收改版接线（2026-12-26）：瘦条/分组/首页卡
+# 单源在场，旧概要卡入网格与行卡形态零残留（负
+# 对照：任一回潮即红）；计数认 count_label 日志
+# 单源、分组认 core recycle_group。
 _rec = read("src/recycle.rs")
-if '"recycle-body empty"' not in _rec:
-    bad("回收空态双列类缺失")
+for frag in ('"recycle-body empty"', 'recycle-slimbar',
+             '"recycle-group-head"', '"recycle-grid"',
+             "count_label(entry_count", "recycle_group(",
+             "recycle.deleted_at", "crate::list::summarize",
+             "crate::list::cover_source"):
+    if frag not in _rec:
+        bad("回收改版接线缺失: %s" % frag)
+for frag in ("recycle-entries", "recycle-summary-card",
+             "recycle-row", "recycle.meta"):
+    if frag in _rec or frag in _pan:
+        bad("回收旧形态残留: %s" % frag)
 
 if not fail:
     print("✓ §39 图片页标题 12 字截断（Diag 记全名）+ 导出兜底 margin 对齐 + 死令牌 11 枚清零 + 内联样式 9 处迁全局表且普查棘轮在位")
@@ -3222,7 +3239,7 @@ if "pub async fn delete_attachments" not in srcs.get("persist.rs", "") \
 if '"circle" =>' not in srcs.get("icons.rs", ""):
     bad("icons 未选圈 circle 缺失")
 panels = read("styles/panels.css")
-for cls in (".recycle-page {", ".recycle-head-capsule {", ".recycle-row {", ".recycle-check {",
+for cls in (".recycle-page {", ".recycle-head-capsule {", ".recycle-slimbar {", ".recycle-grid {", ".recycle-check {",
             ".recycle-actions {", ".recycle-action-btn", ".backup-btn.danger-solid {"):
     if cls not in panels:
         bad("panels.css 回收页类缺失: %s" % cls)
@@ -4895,12 +4912,12 @@ if not m3:
     bad("base.css 未找到窄屏 .item-tag 规则（胶囊上限单点缺失）")
 elif f"max-width:calc({HALF67}-{TAG_INSET})" not in m3.group(1):
     bad("窄屏 .item-tag max-width 应为 calc(对半 - 媒体距半值)")
-m4 = re.search(r"\.container\.item-tag\{([^}]*)\}", nbase)
+m4 = re.search(r"\:is\(\.container,\.recycle-grid\)\.item-tag\{([^}]*)\}", nbase)
 if not m4:
     bad("base.css 未找到宽屏 .container .item-tag 规则")
 elif f"max-width:calc({HALF67}-{TAG_INSET})" not in m4.group(1):
     bad("宽屏 .container .item-tag max-width 应为 calc(对半 - 媒体距半值)（与图片卡同值单点）")
-m5 = re.search(r"\.container\.img-card\.item-tag\{([^}]*)\}", nbase)
+m5 = re.search(r"\:is\(\.container,\.recycle-grid\)\.img-card\.item-tag\{([^}]*)\}", nbase)
 if not m5:
     bad("base.css 未找到宽屏 .container .img-card .item-tag 规则")
 elif "max-width" in m5.group(1):
