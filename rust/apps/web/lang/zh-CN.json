@@ -825,6 +825,7 @@
   "bridge.uidrive_banner": "插件「{name}」正在操控界面",
   "bridge.uidrive_stop": "停止",
   "bridge.plugin_uidrive_declared": "声明界面操控：{caps}（需配对勾选「界面操控」才可运行）",
+  "bridge.plugin_network_declared": "声明网络去向：{domains}（宿主网络代理与凭据面落地后生效，现阶段仅准备待发载荷）",
   "tool.queue_list": "查看离线队列",
   "tool.queue_result": "查看队列结果",
   "tool.diag_stream_snapshot": "读取诊断联动"

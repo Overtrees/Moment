@@ -825,6 +825,7 @@
   "bridge.uidrive_banner": "Plugin “{name}” is controlling the interface",
   "bridge.uidrive_stop": "Stop",
   "bridge.plugin_uidrive_declared": "Declares interface control: {caps} (requires the Interface control pairing option)",
+  "bridge.plugin_network_declared": "Declares network destinations: {domains} (takes effect once the host network proxy and credentials land; for now it only prepares the payload)",
   "tool.queue_list": "View offline queue",
   "tool.queue_result": "View queue result",
   "tool.diag_stream_snapshot": "Read diagnostics stream"

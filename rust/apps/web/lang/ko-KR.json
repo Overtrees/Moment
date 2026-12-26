@@ -825,6 +825,7 @@
   "bridge.uidrive_banner": "플러그인 「{name}」이(가) 화면을 제어 중",
   "bridge.uidrive_stop": "중지",
   "bridge.plugin_uidrive_declared": "인터페이스 제어 선언: {caps}(페어링에서 활성화 필요)",
+  "bridge.plugin_network_declared": "네트워크 목적지 선언: {domains}(호스트 네트워크 프록시와 자격 증명이 구현된 후 적용되며, 현재는 페이로드 준비만 합니다)",
   "tool.queue_list": "오프라인 대기열 보기",
   "tool.queue_result": "대기열 결과 보기",
   "tool.diag_stream_snapshot": "진단 스트림 읽기"

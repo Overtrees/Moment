@@ -37,6 +37,11 @@ struct BridgePluginManifest: Identifiable {
     /// 界面操控逐项声明（uiDrive 第四层）：
     /// tap/scroll/input 子集，空 = 不驱动。
     let uiDrive: [String]
+    /// 网络去向声明（连接器形态）：目标域
+    /// 白名单，空 = 不出网。签名载荷绑定；
+    /// 宿主 moment.net 代理与凭据面落地前
+    /// 仅声明与安装明示，不冒充可直连。
+    let network: [String]
     /// 特性图标声明（商店/已安装/实况三面同
     /// 源）：SF Symbol 名 + 分类色名
     /// （ops/diag/create/connector），空 =
@@ -128,6 +133,8 @@ enum BridgePluginPackageParser {
             .compactMap { $0 as? String } ?? []
         let uiDrive = (dict["uiDrive"] as? [Any])?
             .compactMap { $0 as? String } ?? []
+        let network = (dict["network"] as? [Any])?
+            .compactMap { $0 as? String } ?? []
         let icon = dict["icon"] as? [String: Any]
         let iconSymbol =
             (icon?["symbol"] as? String) ?? ""
@@ -138,6 +145,7 @@ enum BridgePluginPackageParser {
             version: str("version"),
             apiVersion: str("apiVersion"),
             tools: tools, uiDrive: uiDrive,
+            network: network,
             iconSymbol: iconSymbol,
             iconTint: iconTint,
             author: str("author"),
@@ -187,6 +195,20 @@ enum BridgePluginPackageParser {
                 "plugin uiDrive capability "
                 + "unknown"))
         }
+        // network 域值域：小写域名形态（字母/
+        // 数字/连字符/点，含点、无首尾点），
+        // 未知形态拒载，与 conformance 同口径。
+        guard manifest.network.allSatisfy({ d in
+            d.contains(".")
+                && !d.hasPrefix(".") && !d.hasSuffix(".")
+                && d.allSatisfy({
+                    $0.isLowercase || $0.isNumber
+                        || $0 == "." || $0 == "-"
+                })
+        }) else {
+            return .failure(.invalidParams(
+                "plugin network domain invalid"))
+        }
         // icon 值域：symbol 字符集（小写字母/
         // 数字/点）+ tint 分类集；半声明（只
         // 给一字段）拒载，不静默回落。
@@ -227,6 +249,9 @@ enum BridgePluginPackageParser {
         ].joined(separator: "\n")
             + (m.uiDrive.isEmpty ? ""
                : "\nui:" + m.uiDrive.sorted()
+                   .joined(separator: ","))
+            + (m.network.isEmpty ? ""
+               : "\nnet:" + m.network.sorted()
                    .joined(separator: ","))
             + (m.iconSymbol.isEmpty ? "\n"
                : "\nicon=" + m.iconSymbol + ":"

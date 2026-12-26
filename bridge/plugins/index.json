@@ -228,8 +228,30 @@
         "symbol": "megaphone",
         "tint": "connector"
       }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "连接器打样：最近一篇导出截标题/摘要/正文经确认生成公众号草稿待发载荷，宿主网络代理与凭据落地后升级直推草稿。",
+      "id": "app.moment.official.wechat-oa-draft",
+      "name": "公众号草稿推送准备",
+      "publicKey": "ft4Qoein9he3BWBuOksGVlBcw6e/LHuWA6QyfUVo8aU=",
+      "sha256": "5d928b8d7a4f9f8645d48b863d45fb4265feaa11fee96912204ef9be9068dfca",
+      "tools": [
+        "notes_list",
+        "export_note"
+      ],
+      "network": [
+        "api.weixin.qq.com"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/wechat-oa-draft.moment-plugin.js",
+      "version": "1.0.0",
+      "icon": {
+        "symbol": "newspaper",
+        "tint": "connector"
+      }
     }
   ],
-  "updatedAt": "2026-12-26T08:02:25.842Z",
+  "updatedAt": "2026-12-26T08:19:40.000Z",
   "version": 1
 }

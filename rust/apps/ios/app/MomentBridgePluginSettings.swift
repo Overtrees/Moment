@@ -246,6 +246,15 @@ struct BridgePluginSectionView: View {
                 ["caps": m.uiDrive.sorted()
                     .joined(separator: " · ")])
         }
+        // network 声明安装明示（连接器形态）：
+        // 点名网络去向域；代理/凭据未落地前
+        // 不冒充可直连，文案如实标注。
+        if !m.network.isEmpty {
+            msg += "\n" + Lang.tf(
+                "bridge.plugin_network_declared",
+                ["domains": m.network.sorted()
+                    .joined(separator: " · ")])
+        }
         return msg
     }
 
