@@ -23,7 +23,7 @@ official = {
 }
 def plugin_src(name):
     return open(root + "/bridge/plugins/examples/"
-                + name + ".moment-plugin.js").read()
+                + name + ".mplugin").read()
 checks = {
   # 索引四件齐（示例 + 官方三件），声明最小集
   "index_four": len(idx["plugins"]) >= 4 and all(
@@ -34,7 +34,7 @@ checks = {
       hashlib.sha256(open(
           root + "/bridge/plugins/examples/"
           + k.rsplit(".", 1)[1]
-          + ".moment-plugin.js", "rb").read()
+          + ".mplugin", "rb").read()
       ).hexdigest() == by_id[k]["sha256"]
       for k in official),
   # 删除插件两段确认：confirm 在 soft_delete 前，

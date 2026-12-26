@@ -18,7 +18,7 @@ coord = strip("MomentBridge.swift")
 sign = open("../../../../bridge/plugins/"
             "sign-plugin.mjs").read()
 example = open("../../../../bridge/plugins/examples/"
-               "batch-tag.moment-plugin.js").read()
+               "batch-tag.mplugin").read()
 build = ""
 import glob
 for f in sorted(glob.glob("build-app2.d/*.sh")):

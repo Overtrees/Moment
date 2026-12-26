@@ -20,7 +20,7 @@ checks = {"index_eleven": len(idx["plugins"]) >= 12}
 for pid, (tools, fname) in want.items():
     e = by_id.get(pid, {})
     path = (root + "/bridge/plugins/examples/"
-            + fname + ".moment-plugin.js")
+            + fname + ".mplugin")
     checks[pid] = (
         e.get("tools") == tools
         and os.path.exists(path)

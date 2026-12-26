@@ -12,7 +12,7 @@
         "notes_list",
         "editor_insert_block"
       ],
-      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/batch-tag.moment-plugin.js",
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/batch-tag.mplugin",
       "version": "1.0.0"
     },
     {
@@ -27,7 +27,7 @@
         "notes_list",
         "export_note"
       ],
-      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/export-audit.moment-plugin.js",
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/export-audit.mplugin",
       "version": "1.0.0"
     },
     {
@@ -41,7 +41,7 @@
       "tools": [
         "notes_list"
       ],
-      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/tag-audit.moment-plugin.js",
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/tag-audit.mplugin",
       "version": "1.0.0"
     },
     {
@@ -56,7 +56,7 @@
         "notes_list",
         "notes_soft_delete"
       ],
-      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/empty-cleanup.moment-plugin.js",
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/empty-cleanup.mplugin",
       "version": "1.0.0"
     },
     {
@@ -73,7 +73,7 @@
         "rescue_status",
         "notes_list"
       ],
-      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/health-check.moment-plugin.js",
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/health-check.mplugin",
       "version": "1.0.0"
     },
     {
@@ -88,7 +88,7 @@
         "notes_list",
         "notes_get"
       ],
-      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/data-audit.moment-plugin.js",
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/data-audit.mplugin",
       "version": "1.0.0"
     },
     {
@@ -104,7 +104,7 @@
         "export_note",
         "app_state"
       ],
-      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/backup-audit.moment-plugin.js",
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/backup-audit.mplugin",
       "version": "1.0.0"
     },
     {
@@ -120,7 +120,7 @@
         "bridge_status",
         "app_state"
       ],
-      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/diag-linkage.moment-plugin.js",
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/diag-linkage.mplugin",
       "version": "1.0.0"
     },
     {
@@ -135,7 +135,7 @@
         "notes_list",
         "notes_create"
       ],
-      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/diary-today.moment-plugin.js",
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/diary-today.mplugin",
       "version": "1.0.0"
     },
     {
@@ -149,7 +149,7 @@
       "tools": [
         "notes_create"
       ],
-      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/copywriting-draft.moment-plugin.js",
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/copywriting-draft.mplugin",
       "version": "1.0.0"
     },
     {
@@ -163,7 +163,7 @@
       "tools": [
         "notes_create"
       ],
-      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/layout-template.moment-plugin.js",
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/layout-template.mplugin",
       "version": "1.0.0"
     },
     {
@@ -178,10 +178,10 @@
         "notes_list",
         "export_note"
       ],
-      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/weibo-publish.moment-plugin.js",
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/weibo-publish.mplugin",
       "version": "1.0.0"
     }
   ],
-  "updatedAt": "2026-12-26T05:20:31.980Z",
+  "updatedAt": "2026-12-26T15:57:00+08:00",
   "version": 1
 }

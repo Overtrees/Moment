@@ -1,6 +1,6 @@
 // ── Moment 扩展脚本插件包：manifest/验签/存储 ──
 // 阶段四（docs/MCP-BRIDGE-UPGRADE.md §2.2/§2.3）：
-// 单文件 .moment-plugin.js，头部 manifest 注释块
+// 单文件 .mplugin，头部 manifest 注释块
 // 逐工具声明（裁定 C），Ed25519 作者签名，宿主
 // 验签后才安装；未签名仅开发者模式可装且常驻
 // 标记。权限只收紧：声明校验认
@@ -75,6 +75,34 @@ enum BridgePluginPackageParser {
     static let hostApiVersion = "1.0"
     /// 脚本体积上限（内存面硬上限之一）。
     static let maxSourceBytes = 256 * 1024
+    /// 插件文件后缀单源（2026-12-26 用户
+    /// 裁定 .mplugin）：导入/链接直装/商店
+    /// 索引/落盘存储全认此。旧后缀
+    /// .moment-plugin.js 兼容一版：导入与
+    /// 已装存储可读、落盘自动迁新名，下一
+    /// 版退役。文件头标识 /* moment-plugin
+    /// 与签名载荷 moment-plugin-v1 是格式
+    /// 标识非后缀，不随后缀改（改则存量
+    /// 签名全失效）。
+    static let fileExtension = "mplugin"
+    static let legacyFileSuffix =
+        ".moment-plugin.js"
+
+    /// 文件名后缀判定单点（大小写不敏感）：
+    /// 新后缀或兼容期旧后缀才算插件文件，
+    /// 其余（含裸 .js）拒绝。
+    static func isPluginFileName(
+        _ name: String
+    ) -> Bool {
+        let lower = name.lowercased()
+        return lower.hasSuffix("." + fileExtension)
+            || lower.hasSuffix(legacyFileSuffix)
+    }
+
+    /// 落盘文件名（恒新后缀）。
+    static func storedFileName(id: String) -> String {
+        id + "." + fileExtension
+    }
 
     private static let headerMark = "/* moment-plugin"
 
@@ -274,7 +302,16 @@ final class BridgePluginStore: ObservableObject {
 
     private func fileURL(id: String) -> URL? {
         directory?.appendingPathComponent(
-            id + ".moment-plugin.js")
+            BridgePluginPackageParser
+                .storedFileName(id: id))
+    }
+
+    /// 兼容期旧后缀落盘位（迁移/卸载清理
+    /// 用，下一版随旧后缀退役整删）。
+    private func legacyFileURL(id: String) -> URL? {
+        directory?.appendingPathComponent(
+            id + BridgePluginPackageParser
+                .legacyFileSuffix)
     }
 
     private var enabledIds: Set<String> {
@@ -312,11 +349,48 @@ final class BridgePluginStore: ObservableObject {
             installed = []
             return
         }
+        // 兼容期迁移：旧后缀落盘文件改名新
+        // 后缀（内容不变、签名不受影响）；新
+        // 名已存在时旧文件不覆盖、不删除，
+        // 下方按 id 去重只呈现新名一份。
+        for name in names where name.hasSuffix(
+            BridgePluginPackageParser
+                .legacyFileSuffix) {
+            let stem = String(name.dropLast(
+                BridgePluginPackageParser
+                    .legacyFileSuffix.count))
+            let target = dir.appendingPathComponent(
+                BridgePluginPackageParser
+                    .storedFileName(id: stem))
+            if !FileManager.default.fileExists(
+                atPath: target.path) {
+                try? FileManager.default.moveItem(
+                    at: dir.appendingPathComponent(
+                        name),
+                    to: target)
+            }
+        }
+        let current = (try? FileManager.default
+            .contentsOfDirectory(atPath: dir.path))
+            ?? names
         let enabled = enabledIds
         let unsigned = unsignedIds
         var out: [BridgePluginInstalled] = []
-        for name in names.sorted()
-        where name.hasSuffix(".moment-plugin.js") {
+        var seenIds: Set<String> = []
+        // 新后缀优先于同 id 旧后缀残留。
+        let ordered = current.sorted {
+            let aLegacy = $0.hasSuffix(
+                BridgePluginPackageParser
+                    .legacyFileSuffix)
+            let bLegacy = $1.hasSuffix(
+                BridgePluginPackageParser
+                    .legacyFileSuffix)
+            if aLegacy != bLegacy { return !aLegacy }
+            return $0 < $1
+        }
+        for name in ordered
+        where BridgePluginPackageParser
+            .isPluginFileName(name) {
             let url = dir.appendingPathComponent(name)
             guard let source = try? String(
                     contentsOf: url, encoding: .utf8),
@@ -329,6 +403,8 @@ final class BridgePluginStore: ObservableObject {
                     + "src=plugin-store")
                 continue
             }
+            guard seenIds.insert(pkg.id).inserted
+            else { continue }
             out.append(BridgePluginInstalled(
                 package: pkg,
                 enabled: enabled.contains(pkg.id),
@@ -390,6 +466,13 @@ final class BridgePluginStore: ObservableObject {
             try package.source.write(
                 to: url, atomically: true,
                 encoding: .utf8)
+            // 升级落盘清兼容期旧后缀残留，
+            // 防同 id 双份。
+            if let legacy = legacyFileURL(
+                id: package.id) {
+                try? FileManager.default
+                    .removeItem(at: legacy)
+            }
         } catch {
             return .failure(BridgeToolError(
                 code: "plugin_install_failed",
@@ -429,6 +512,10 @@ final class BridgePluginStore: ObservableObject {
     func uninstall(_ id: String) {
         if let url = fileURL(id: id) {
             try? FileManager.default.removeItem(at: url)
+        }
+        if let legacy = legacyFileURL(id: id) {
+            try? FileManager.default
+                .removeItem(at: legacy)
         }
         var enabled = enabledIds
         enabled.remove(id)

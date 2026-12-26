@@ -34,7 +34,7 @@ psettings = strip("MomentBridgePluginSettings.swift")
 bsettings = strip("MomentBridgeSettings.swift")
 def src(name):
     return open(root + "/bridge/plugins/examples/"
-                + name + ".moment-plugin.js").read()
+                + name + ".mplugin").read()
 checks = {
   "index_seven": len(idx["plugins"]) >= 7 and all(
       by_id.get(k, {}).get("tools") == v
@@ -43,7 +43,7 @@ checks = {
       hashlib.sha256(open(
           root + "/bridge/plugins/examples/"
           + k.rsplit(".", 1)[1]
-          + ".moment-plugin.js", "rb").read()
+          + ".mplugin", "rb").read()
       ).hexdigest() == by_id[k]["sha256"]
       for k in ops),
   # 只读最小声明：源码不调用写/ops/测试工具

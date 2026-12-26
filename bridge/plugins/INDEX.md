@@ -39,7 +39,7 @@ PR 入册、签名 + 评审、轻运营；不自建分发服务器，
 | `description` | string | 一句话说明（索引侧字段，manifest 无此项；评审时核与实际行为相符） |
 | `tools` | string[] | 逐工具声明集（裁定 C），与 manifest `tools` 同集；不得含测试专用工具（uitest/scenarios/metrics/export_probe 族） |
 | `publicKey` | string | 作者 Ed25519 公钥 raw 32B 的 base64，与 manifest `publicKey` 一致；同一 id 后续版本换钥须走重新评审（见入册流程） |
-| `url` | string | 插件单文件 `.moment-plugin.js` 的 https 下载地址；首选本仓 raw 地址，外部地址评审时逐项核（可达、内容与 sha256 对账） |
+| `url` | string | 插件单文件 `.mplugin` 的 https 下载地址；首选本仓 raw 地址，外部地址评审时逐项核（可达、内容与 sha256 对账） |
 | `sha256` | string | 下载文件全文的 sha256 小写 hex；与 `url` 指向内容逐字节对账 |
 
 条目字段与 manifest 的一致性（id/name/version/

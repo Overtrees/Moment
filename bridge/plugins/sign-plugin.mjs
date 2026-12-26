@@ -3,11 +3,11 @@
 //   node sign-plugin.mjs keygen
 //     生成 Ed25519 密钥对（私钥只打印一次，
 //     自行保管，切勿提交仓库）。
-//   node sign-plugin.mjs sign <plugin.js> <私钥b64>
+//   node sign-plugin.mjs sign <plugin.mplugin> <私钥b64>
 //     读入带 manifest 头的插件源（publicKey/
 //     signature 可为空），填入公钥与签名后
 //     原地写回。
-//   node sign-plugin.mjs verify <plugin.js>
+//   node sign-plugin.mjs verify <plugin.mplugin>
 //     按宿主同口径验签（载荷定义见
 //     MomentBridgePlugin.swift 文件头）。
 import { generateKeyPairSync, createPrivateKey,
@@ -64,6 +64,19 @@ function rawPubB64(keyObject) {
 }
 
 const [cmd, file, privB64] = process.argv.slice(2);
+// 后缀口径（2026-12-26 裁定 .mplugin）：
+// sign/verify 认 .mplugin；旧
+// .moment-plugin.js 兼容一版可验可签，
+// 提示改名（内容与签名不受文件名影响）。
+if (file && !file.toLowerCase().endsWith(".mplugin")) {
+  if (file.toLowerCase().endsWith(".moment-plugin.js")) {
+    console.error("提示：旧后缀兼容一版，"
+      + "建议改名为 .mplugin 后再分发。");
+  } else if (cmd === "sign" || cmd === "verify") {
+    console.error("插件文件后缀须为 .mplugin");
+    process.exit(2);
+  }
+}
 if (cmd === "keygen") {
   const { publicKey, privateKey } =
     generateKeyPairSync("ed25519");
