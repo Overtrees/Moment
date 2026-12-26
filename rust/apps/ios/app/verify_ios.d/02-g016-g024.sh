@@ -32,16 +32,16 @@ prim = set(re.findall(
 objs = collections.Counter(re.findall(
     r'"\$OUT/([A-Za-z0-9_]+\.o)"', sh))
 exc = {"MomentLiveOpsWidget.swift": 2,
-       "MomentLiveOpsAttributes.swift": 285, # 阶段五两新文件入册增两遍 283→285；阶段四三新文件入册增三遍 280→283；阶段三三新文件入册增三遍 277→280； # 261 MomentEditorScrollRestore入册增一遍 276→277； SZ216拆MomentEditorUI入册增一遍 275→276；线CM SZ216拆MomentSpotlightScene入册增一遍 273→274；线CJ SZ216拆MomentSpotlight入册增一遍 272→273；  # 线BU2 移除 Perf 两文件减两遍 274→272；线BM SZ216拆MomentSimCaretAnchor入册增一遍 273→274；fix_release191 SZ216拆MomentBridgeExportProbeHeader入册增一遍 268→269；fix_release191 SZ216拆MomentExportSharePreview入册增一遍 267→268；fix_release191 SZ216拆MomentBridgeExportFailProbe入册增一遍 266→267；fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册增一遍 260→261
-       "MomentIOS27.swift": 284, # 阶段五增两遍 282→284；阶段四增三遍 279→282；
-       "MomentBridgePluginSettings.swift": 283} # 阶段五两新遍输入集含本文件、提及数与锚值同 283
+       "MomentLiveOpsAttributes.swift": 286, # 阶段五两新文件入册增两遍 283→285；阶段四三新文件入册增三遍 280→283；阶段三三新文件入册增三遍 277→280； # 261 MomentEditorScrollRestore入册增一遍 276→277； SZ216拆MomentEditorUI入册增一遍 275→276；线CM SZ216拆MomentSpotlightScene入册增一遍 273→274；线CJ SZ216拆MomentSpotlight入册增一遍 272→273；  # 线BU2 移除 Perf 两文件减两遍 274→272；线BM SZ216拆MomentSimCaretAnchor入册增一遍 273→274；fix_release191 SZ216拆MomentBridgeExportProbeHeader入册增一遍 268→269；fix_release191 SZ216拆MomentExportSharePreview入册增一遍 267→268；fix_release191 SZ216拆MomentBridgeExportFailProbe入册增一遍 266→267；fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册增一遍 260→261
+       "MomentIOS27.swift": 285, # 阶段五增两遍 282→284；阶段四增三遍 279→282；
+       "MomentBridgePluginSettings.swift": 284} # 阶段五两新遍输入集含本文件、提及数与锚值同 283
 bad = []
 if set(refs) != disk:
     bad.append(f"refs-disk={sorted(set(refs) ^ disk)}")
 if prim != disk:
     bad.append(f"primary-disk={sorted(prim ^ disk)}")
 for name in sorted(disk):
-    want = exc.get(name, 283)  # 阶段五 MomentBridgeEvents/PluginIndex 入册增两遍 281→283；阶段四 MomentBridgePlugin/PluginHost/PluginSettings 入册增三遍 278→281；阶段三 MomentBridgeCrypto/BodyTools/Batch 入册增三遍 275→278； 261 MomentEditorScrollRestore入册增一遍 274→275； SZ216拆MomentEditorUI入册增一遍 273→274；线CM SZ216拆MomentSpotlightScene入册增一遍 271→272；线CJ SZ216拆MomentSpotlight入册增一遍 270→271；  # 线BU2 移除 Perf 两文件减两遍 272→270；线BM SZ216拆MomentSimCaretAnchor入册增一遍 271→272；fix_release191 SZ216拆MomentBridgeExportProbeHeader入册增一遍 266→267；fix_release191 SZ216拆MomentExportSharePreview入册增一遍 265→266；fix_release191 SZ216拆MomentBridgeExportFailProbe入册增一遍 264→265；fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册 258→259；线AD SZ216拆MomentSimSettle 入册 257→258；线W入册 MomentSimKbEmptyTail+MomentSimWatchdog+MomentLibraryWatchdog+MomentEditorRunLayoutFill 251→255；SZ216拆MomentSimBgColorHold入册 250→251；SZ216拆MomentSimKbSlashInsert入册 249→250
+    want = exc.get(name, 284) # 2.0.0 UIDrive拆分入册增一遍 283→284；  # 阶段五 MomentBridgeEvents/PluginIndex 入册增两遍 281→283；阶段四 MomentBridgePlugin/PluginHost/PluginSettings 入册增三遍 278→281；阶段三 MomentBridgeCrypto/BodyTools/Batch 入册增三遍 275→278； 261 MomentEditorScrollRestore入册增一遍 274→275； SZ216拆MomentEditorUI入册增一遍 273→274；线CM SZ216拆MomentSpotlightScene入册增一遍 271→272；线CJ SZ216拆MomentSpotlight入册增一遍 270→271；  # 线BU2 移除 Perf 两文件减两遍 272→270；线BM SZ216拆MomentSimCaretAnchor入册增一遍 271→272；fix_release191 SZ216拆MomentBridgeExportProbeHeader入册增一遍 266→267；fix_release191 SZ216拆MomentExportSharePreview入册增一遍 265→266；fix_release191 SZ216拆MomentBridgeExportFailProbe入册增一遍 264→265；fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册 258→259；线AD SZ216拆MomentSimSettle 入册 257→258；线W入册 MomentSimKbEmptyTail+MomentSimWatchdog+MomentLibraryWatchdog+MomentEditorRunLayoutFill 251→255；SZ216拆MomentSimBgColorHold入册 250→251；SZ216拆MomentSimKbSlashInsert入册 249→250
     if refs[name] != want:
         bad.append(f"{name} refs={refs[name]} want {want}")
 for name, n in sorted(objs.items()):

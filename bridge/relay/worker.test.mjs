@@ -173,7 +173,7 @@ const WRITE_TOOLS = ["settings_set_language", "settings_set_toggle",
 const OPS_TOOLS = ["ops_refresh", "notes_delete_permanent",
   "rescue_try_normal_start", "rescue_arm_safe_mode",
   "backup_restore_snapshot", "ops_command_issue", "ops_command_revoke",
-  "rescue_clear_caches", "rescue_open_readonly"];
+  "rescue_clear_caches", "rescue_open_readonly", "diag_stream_snapshot"];
 const UITEST_TOOLS = ["uitest_list_surfaces", "uitest_run",
   "uitest_get_result", "uitest_measure"];
 

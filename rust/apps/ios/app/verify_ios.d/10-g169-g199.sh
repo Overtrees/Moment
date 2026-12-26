@@ -1489,7 +1489,7 @@ _outlet_want = {
     "MomentUserGuide.swift": 2, "MomentSettingsLanguage.swift": 2,
     "MomentSettingsWeather.swift": 2, "MomentSubpageLayout.swift": 1,
     "MomentTextSize.swift": 2,
-    "MomentBridgePluginHost.swift": 2}  # uiDrive 横幅粗体（2026-12-26）
+    "MomentBridgeUIDrive.swift": 2}  # uiDrive 横幅粗体随引擎拆分迁入（2026-12-26）
 _outlet_got = {}
 for name, t in texts.items():
     if name in ("MomentFontFactory.swift", WIDGET):

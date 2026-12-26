@@ -709,7 +709,7 @@ enum DiagCoverage {
                     "MomentBridgeBodyTools.swift",
                     "MomentBridgeBatch.swift",
                     "MomentBridgePlugin.swift",
-                    "MomentBridgePluginHost.swift",
+                    "MomentBridgePluginHost.swift", "MomentBridgeUIDrive.swift",
                     "MomentBridgePluginSettings.swift",
                     "MomentBridgeEvents.swift",
                     "MomentBridgePluginIndex.swift",
