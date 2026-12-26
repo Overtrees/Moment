@@ -244,7 +244,7 @@
   "export.pdf_failed": "PDF の書き出しに失敗しました。もう一度お試しください。",
   "export.title": "メモをエクスポート",
   "export.card": "コンテンツカード",
-  "export.card_detail": "タイトルと抜粋をSNSへ共有",
+  "export.card_detail": "タイトル・要約・出典入り、そのまま共有",
   "share.source": "Moment より",
   "export.video": "動画",
   "export.header_aria": "メモのヘッダー",

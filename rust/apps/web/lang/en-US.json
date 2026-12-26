@@ -244,7 +244,7 @@
   "export.pdf_failed": "PDF export failed. Please try again.",
   "export.title": "Export Note",
   "export.card": "Content card",
-  "export.card_detail": "Title and excerpt for social sharing",
+  "export.card_detail": "Title, excerpt and source ready to share",
   "share.source": "via Moment",
   "export.video": "Video",
   "export.header_aria": "Note header",

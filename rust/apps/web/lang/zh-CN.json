@@ -244,7 +244,7 @@
   "export.pdf_failed": "PDF 导出失败，请重试。",
   "export.title": "导出笔记",
   "export.card": "内容卡",
-  "export.card_detail": "标题与摘要，社交分享",
+  "export.card_detail": "标题、摘要和来源已填好，直接分享",
   "share.source": "来自 Moment",
   "export.video": "视频",
   "export.header_aria": "笔记页眉",
