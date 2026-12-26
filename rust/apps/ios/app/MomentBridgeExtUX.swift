@@ -953,26 +953,26 @@ struct BridgeScopeEditorView: View {
                     size: f13, weight: .regular))
                 .foregroundStyle(T.textSecondary)
             ToggleRow(
-                icon: Icons.eye,
-                iconColor: T.catOps,
                 title: Lang.t("bridge.cap_view"),
                 meta: Lang.t("bridge.scope_read_locked"),
+                icon: Icons.eye,
+                iconColor: T.catOps,
                 isOn: .constant(true))
                 .disabled(true)
             ToggleRow(
+                title: Lang.t("bridge.cap_edit"),
                 icon: Icons.pencil,
                 iconColor: T.catCreate,
-                title: Lang.t("bridge.cap_edit"),
                 isOn: $ui.write)
             ToggleRow(
+                title: Lang.t("bridge.cap_maintain"),
                 icon: Icons.wrenchAndScrewdriver,
                 iconColor: T.catDiag,
-                title: Lang.t("bridge.cap_maintain"),
                 isOn: $ui.ops)
             ToggleRow(
+                title: Lang.t("bridge.cap_uidrive"),
                 icon: Icons.cursorarrowClick2,
                 iconColor: T.catConnector,
-                title: Lang.t("bridge.cap_uidrive"),
                 isOn: $ui.ui)
             Button(Lang.t("bridge.scope_save")) {
                 var desired = ["read"]

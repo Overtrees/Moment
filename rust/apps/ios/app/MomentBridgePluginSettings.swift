@@ -251,7 +251,7 @@ struct BridgePluginSectionView: View {
     /// 权限面只显用户话，工具名仅开发者模式
     /// 副行保留。映射键 tool.<name> 五语，
     /// 锁 [308] 核 56 件全覆盖。
-    private func toolLabel(_ name: String) -> String {
+    func toolLabel(_ name: String) -> String {
         let label = Lang.t("tool." + name)
         return store.developerMode
             ? label + " (" + name + ")" : label
@@ -574,7 +574,7 @@ struct BridgePluginSectionView: View {
         }
         .padding(.vertical, 4)
     }
-    private func downloadFromIndex(
+    func downloadFromIndex(
         _ entry: BridgePluginIndexEntry
     ) {
         ui.downloadingId = entry.id
@@ -678,7 +678,7 @@ struct BridgePluginSectionView: View {
                 ok: false)
         }
     }
-    private func install(_ pkg: BridgePluginPackage) {
+    func install(_ pkg: BridgePluginPackage) {
         switch store.install(pkg) {
         case .success:
             showToast(Lang.tf(
@@ -692,7 +692,7 @@ struct BridgePluginSectionView: View {
                 ok: false)
         }
     }
-    private func run(_ item: BridgePluginInstalled) {
+    func run(_ item: BridgePluginInstalled) {
         ui.runningId = item.id
         BridgePluginHost.shared.run(
             item, coordinator: bridge) { result in
