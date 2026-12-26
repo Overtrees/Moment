@@ -28,6 +28,19 @@
            下拉刷新/橡皮筋回弹叠加抖动；页内惯性滚动本身
            不受影响（Safari 16+ 支持，旧版忽略降级）。 */
         overscroll-behavior-y: contain; }
+    /* 滚动条主题着色单源（fix_web_visual_consistency）：
+       全部可滚面（页面/双栏/面板）轨道认根色、滑块认
+       次级文字派生，深浅两模式同规则翻转；既有
+       display:none 面（代码块/诊断/独立双栏外层）特异
+       性更高不受影响。scrollbar-color 供 Firefox/标准
+       路径，::-webkit-scrollbar 供 Chromium/WebKit
+       经典滚动条；覆盖型指示条（iOS Safari）不绘轨道
+       本无异色。 */
+    * { scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track); }
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-track { background: var(--scrollbar-track); }
+    ::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); border-radius: var(--radius-999); border: 2px solid var(--scrollbar-track); }
+    ::-webkit-scrollbar-corner { background: var(--scrollbar-track); }
     body {
         font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", sans-serif;
         background-color: var(--mn-root-bg, var(--primary-bg));
