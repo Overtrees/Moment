@@ -655,7 +655,8 @@ watchPoll = setInterval(function () {
 var st = bootStage();
 var splashOn = !!(document.getElementById('mn-splash-static')
 || document.getElementById('mn-splash'));
-if (splashOn && Date.now() >= loadAt + 8000) {
+var splashLimit = st ? 8000 : 90000;
+if (splashOn && Date.now() >= loadAt + splashLimit) {
 if (!bar && !dismissed && !panel) showBar();
 return;
 }
@@ -667,7 +668,7 @@ removeBar();
 stopWatch();
 return;
 }
-var deadline = (st ? st.t : loadAt) + 12000;
+var deadline = st ? st.t + 12000 : loadAt + 90000;
 if (Date.now() < deadline) {
 if (bar) {
 pushEntry({ kind: 'watchdog', t: new Date().toISOString(), v: 'progress' });

@@ -8567,6 +8567,44 @@ print("✓ §141 滚动锚同构单源+JS 判据对应+接线清理+探针负对
 PYEOF141
 [ $? -ne 0 ] && FAIL=1
 
+# --- 142) SW 更新代预缓存门锁
+# （fix_web_coldstart_update_precache：2026-12-26 内置
+# 浏览器换代首屏 45s+——更新代只装 CORE 即激活，新
+# wasm 落启动关键路径慢链路约 31s、救援条 8s 误报、
+# 修复删缓存全量重下。根治：更新代 install 预缓存
+# BIG 后才激活、主 wasm 缺席 install 失败旧代续供；
+# 看门狗 pre-init 段 90s 判据、init 段到仍 8s）---
+echo "§142 SW 更新代预缓存门（fix_web_coldstart_update_precache）"
+gate python3 - "$WEB" <<'PYEOF142'
+import pathlib, sys
+web = pathlib.Path(sys.argv[1]); fail = []
+sw = (web / "sw.js").read_text(encoding="utf-8")
+for needle in ("precacheBig", "isUpdate", "update precache: main wasm missing"):
+    if needle not in sw:
+        fail.append("sw 缺更新代预缓存门 " + needle)
+install = sw.split("addEventListener('install'")[1].split("addEventListener('message'")[0]
+if "precacheBig()" not in install or install.index("precacheBig()") > install.index("await self.skipWaiting"):
+    fail.append("sw install 未在 skipWaiting 前预缓存 BIG（旧形态回潮）")
+shell = (web.parent.parent / "tools/gen-index/src/shell_js.rs").read_text(encoding="utf-8")
+for needle in ("splashLimit = st ? 8000 : 90000", "loadAt + 90000"):
+    if needle not in shell:
+        fail.append("外壳看门狗缺 pre-init 分段判据 " + needle)
+if "loadAt + 8000" in shell:
+    fail.append("外壳看门狗 8s 裸判据残留（下载段误报回潮）")
+probe = web.parent.parent.parent / "tests/probe_sw_update_precache.mjs"
+if not probe.exists():
+    fail.append("探针 probe_sw_update_precache 未入册")
+else:
+    pt = probe.read_text(encoding="utf-8")
+    for needle in ("更新提示出现时新 wasm 已预缓存", "点更新刷新缓存命中秒进", "全程救援条不出"):
+        if needle not in pt:
+            fail.append("probe_sw_update_precache 缺断言 " + needle)
+if fail:
+    print("§142 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §142 更新代 install 预缓存门+看门狗 pre-init 分段+探针入册")
+PYEOF142
+[ $? -ne 0 ] && FAIL=1
+
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"

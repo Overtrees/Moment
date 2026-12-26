@@ -35,10 +35,51 @@ const BIG = [
   './lang/ko-KR.json',
 ];
 
+// BIG 预缓存单点：逐件 fetch+put（单件失败不拖垮整批），
+// 主 wasm 缺席才算失败——更新代激活门只认它（见 install）。
+// 已缓存条目跳过（addAll 会回源校验、慢链路白付一轮）。
+function precacheBig() {
+  return caches.open(CACHE).then(async (c) => {
+    let wasmOk = false;
+    await Promise.all(BIG.map(async (u) => {
+      const hit = await c.match(u, { ignoreSearch: true });
+      if (hit) { if (u.endsWith('_bg.wasm') && u.indexOf('storage') < 0) wasmOk = true; return; }
+      try {
+        const r = await fetch(u);
+        if (r.ok) {
+          await c.put(u, r);
+          if (u.endsWith('_bg.wasm') && u.indexOf('storage') < 0) wasmOk = true;
+        }
+      } catch (err) { /* 单件失败留运行时回填 */ }
+    }));
+    return wasmOk;
+  });
+}
+
 self.addEventListener('install', (e) => {
-  e.waitUntil(
-    caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting())
-  );
+  e.waitUntil((async () => {
+    const c = await caches.open(CACHE);
+    await c.addAll(CORE);
+    // 更新代 install 先预缓存 BIG 再激活（2026-12-26 内置
+    // 浏览器换代首屏 45s+ 定因）：旧口径更新代只装 CORE
+    // 即 skipWaiting 激活，页面点更新/刷新后新指纹 wasm
+    // 不在任何缓存、落启动关键路径——真机到 pages.dev
+    // 约 37KB/s、主 wasm wire 1.15MB 即约 31s 启动屏，
+    // 救援条 8s 误报、点修复删缓存再全量重下。更新代
+    // install 期间旧 SW 继续供旧版（导航/资产全缓存命中），
+    // BIG 落盘后才激活出更新提示，刷新即缓存命中秒进。
+    // 首装无旧代：页面自身单路下载中，install 只装 CORE
+    // 不争抢（BIG 由 boot ready 后 PRECACHE_BIG 延后）。
+    // 主 wasm 预缓存失败则 install 失败、旧代继续供页，
+    // 下启重试更新，不把半成品代推上激活位。
+    const ks = await caches.keys();
+    const isUpdate = ks.some((k) => k.indexOf('moment-') === 0
+      && k !== CACHE && k !== 'moment-runtime');
+    if (isUpdate && !(await precacheBig())) {
+      throw new Error('update precache: main wasm missing');
+    }
+    await self.skipWaiting();
+  })());
 });
 
 // 更新提示「点击更新」先发此消息令 waiting 代激活、
@@ -55,15 +96,7 @@ self.addEventListener('message', (e) => {
   // waitUntil 保活至 addAll 完成；已缓存条目 addAll
   // 仍会回源校验，故先 match 过滤未缓存者。
   if (e.data && e.data.type === 'PRECACHE_BIG') {
-    e.waitUntil(
-      caches.open(CACHE).then(async (c) => {
-        const missing = [];
-        for (const u of BIG) {
-          if (!(await c.match(u, { ignoreSearch: true }))) missing.push(u);
-        }
-        if (missing.length) await c.addAll(missing);
-      }).catch(() => {})
-    );
+    e.waitUntil(precacheBig().catch(() => {}));
   }
 });
 
