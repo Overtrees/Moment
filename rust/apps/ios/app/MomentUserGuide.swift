@@ -1,305 +1,233 @@
-// ── 使用指南页（feat_user_guide，用户 2026-12-26
-// 裁定）：设置「使用技巧」组常驻入口，内容按模块
-// 分节纯文本+系统符号；原手势预览页合并为本页
-// 「手势」节（行本体与演示口径不降级，独立页与
-// 入口退役）。内容与现行功能逐项核对（DESIGN/
-// CONTEXT 为准），功能变更同批核销本页文案。
+// ── 使用指南页（四组+搜索+常用问题，2026-12-26
+// 指南审计并入方案 A）：条目锚点 id 单源，深链
+// 直达高亮；手势条目纯说明标记，不做真演示。
 import Foundation
 import SwiftUI
 import UIKit
 
+struct GuideEntry: Identifiable {
+    let id: String
+    let icon: String
+    let titleKey: String
+    let bodyKey: String
+    var action: String? = nil
+    var gesture: Bool = false
+    /// 分层标记：beginner/daily/advanced。
+    var level: String = "daily"
+}
+
+enum GuideCatalog {
+    static let groups: [(String, String, [GuideEntry])] = [
+        ("guide.g1_title", "guide.g1_sub", [
+            .init(id: "first", icon: Icons.pencil,
+                  titleKey: "guide.first_title",
+                  bodyKey: "guide.first_body",
+                  level: "beginner"),
+            .init(id: "edit", icon: Icons.pencil,
+                  titleKey: "guide.s1_title",
+                  bodyKey: "guide.s1_body"),
+            .init(id: "slash", icon: Icons.textCursor,
+                  titleKey: "guide.s2_title",
+                  bodyKey: "guide.s2_body"),
+            .init(id: "cards", icon: Icons.photo,
+                  titleKey: "guide.s3_title",
+                  bodyKey: "guide.s3_body"),
+            .init(id: "columns",
+                  icon: Icons.rectangleSplit2x1,
+                  titleKey: "guide.s4_title",
+                  bodyKey: "guide.s4_body"),
+        ]),
+        ("guide.g2_title", "guide.g2_sub", [
+            .init(id: "export-card",
+                  icon: Icons.squareAndArrowUp,
+                  titleKey: "guide.s5_title",
+                  bodyKey: "guide.s5_body"),
+            .init(id: "backup", icon: Icons.archivebox,
+                  titleKey: "guide.backup_title",
+                  bodyKey: "guide.backup_body",
+                  action: "backup"),
+            .init(id: "recycle", icon: Icons.trash,
+                  titleKey: "guide.recycle_title",
+                  bodyKey: "guide.recycle_body"),
+        ]),
+        ("guide.g3_title", "guide.g3_sub", [
+            .init(id: "extensions", icon: Icons.link,
+                  titleKey: "guide.s6_title",
+                  bodyKey: "guide.s6_body",
+                  action: "bridge"),
+            .init(id: "plugin-permissions",
+                  icon: Icons.lock,
+                  titleKey: "guide.s6b_title",
+                  bodyKey: "guide.s6b_body",
+                  action: "bridge"),
+            .init(id: "official-plugins",
+                  icon: Icons.function,
+                  titleKey: "guide.s6c_title",
+                  bodyKey: "guide.s6c_body",
+                  action: "bridge"),
+            .init(id: "queue", icon: Icons.timer,
+                  titleKey: "guide.queue_title",
+                  bodyKey: "guide.queue_body",
+                  action: "bridge", level: "advanced"),
+            .init(id: "shortcuts", icon: Icons.bolt,
+                  titleKey: "guide.shortcuts_title",
+                  bodyKey: "guide.shortcuts_body",
+                  action: "shortcuts"),
+            .init(id: "notify", icon: Icons.bell,
+                  titleKey: "guide.notify_title",
+                  bodyKey: "guide.notify_body",
+                  action: "bridge"),
+            .init(id: "continued", icon: Icons.timer,
+                  titleKey: "guide.continued_title",
+                  bodyKey: "guide.continued_body",
+                  action: "bridge", level: "advanced"),
+            .init(id: "offline-shortcuts",
+                  icon: Icons.timer,
+                  titleKey: "guide.s6d_title",
+                  bodyKey: "guide.s6d_body",
+                  action: "bridge", level: "advanced"),
+            .init(id: "ui-drive", icon: Icons.handTap,
+                  titleKey: "guide.s6e_title",
+                  bodyKey: "guide.s6e_body",
+                  action: "bridge", level: "advanced"),
+        ]),
+        ("guide.g4_title", "guide.g4_sub", [
+            .init(id: "quick", icon: Icons.lightbulb,
+                  titleKey: "guide.s7_title",
+                  bodyKey: "guide.s7_body"),
+            .init(id: "gesture-swipe",
+                  icon: Icons.handDraw,
+                  titleKey: "gestures.swipe_name",
+                  bodyKey: "gestures.swipe_desc",
+                  gesture: true),
+            .init(id: "gesture-multiselect",
+                  icon: Icons.checklist,
+                  titleKey: "gestures.multiselect_name",
+                  bodyKey: "gestures.multiselect_desc",
+                  gesture: true),
+            .init(id: "gesture-longpress",
+                  icon: Icons.handTap,
+                  titleKey: "gestures.longpress_name",
+                  bodyKey: "gestures.longpress_desc",
+                  gesture: true),
+            .init(id: "gesture-avatar",
+                  icon: Icons.personCropCircle,
+                  titleKey: "gestures.avatar_name",
+                  bodyKey: "gestures.avatar_desc",
+                  gesture: true),
+            .init(id: "gesture-slash",
+                  icon: Icons.textCursor,
+                  titleKey: "gestures.slash_name",
+                  bodyKey: "gestures.slash_desc",
+                  gesture: true),
+            .init(id: "gesture-columns",
+                  icon: Icons.rectangleSplit2x1,
+                  titleKey: "gestures.columns_name",
+                  bodyKey: "gestures.columns_desc",
+                  gesture: true),
+            .init(id: "gesture-search",
+                  icon: Icons.magnifyingglass,
+                  titleKey: "gestures.search_name",
+                  bodyKey: "gestures.search_desc",
+                  gesture: true),
+        ]),
+    ]
+    static let faq: [(String, String)] = [
+        ("guide.faq_card", "export-card"),
+        ("guide.faq_plugin_perm", "plugin-permissions"),
+        ("guide.faq_queue", "queue"),
+    ]
+    static func groupIndex(of id: String) -> Int? {
+        groups.firstIndex {
+            $0.2.contains { $0.id == id }
+        }
+    }
+}
+
 struct UserGuideView: View {
+    final class GuideUI: ObservableObject {
+        @Published var selectedGroup: Int?
+        @Published var highlightId: String?
+        @Published var query = ""
+    }
+    @StateObject var ui = GuideUI()
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var langStore: LangStore
     @ObservedObject private var fontHub = FontHub.shared
-    final class GuideNav: ObservableObject {
-        @Published var selectedGroup: Int?
-    }
-    @StateObject private var nav = GuideNav()
-    private var selectedGroup: Int? {
-        get { nav.selectedGroup }
-        set { nav.selectedGroup = newValue }
-    }
-    // 字阶对齐设置族单源：行题 f16 粗（SetRow）、
-    // 正文 f13（BackupRow 描述）、图标槽 24 accent。
+    var initialAnchor: String? = nil
+    var onOpenBridge: (() -> Void)? = nil
+    var onOpenBackup: (() -> Void)? = nil
     private var f16: CGFloat {
         FontFactory.scaledSize(16, style: .callout)
     }
     private var f13: CGFloat {
         FontFactory.scaledSize(13, style: .footnote)
     }
-    /// 粗体单出口（BS186 普查守恒）：本页粗体
-    /// 全经此点，不散落 weight:.bold。
     private func boldFont(_ size: CGFloat) -> Font {
         FontFactory.font(size: size, weight: .bold)
     }
-    /// 图标徽章单点（封顶位点守恒）：目录与
-    /// 节行共用。
-    private func iconBadge(_ icon: String) -> some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 10)
-                .fill(T.accent.opacity(0.10))
-            Image(systemName: icon)
-                .font(FontFactory.font(
-                    size: min(f16, 24),
-                    weight: .regular))
-                .foregroundStyle(T.accent)
-        }
-        .frame(width: 36
-               * SubpageLayout.tier.chromeScale,
-               height: 36
-               * SubpageLayout.tier.chromeScale)
-    }
-
-    /// 分组（2026-12-26 整理）：编辑与排版 /
-    /// 数据与扩展 / 快捷操作；手势行并入第三组。
-    private var groups: [(String, [(String, String, String)])] {
-        [
-            (Lang.t("guide.g1_title"), [
-                (Icons.pencil, Lang.t("guide.s1_title"),
-                 Lang.t("guide.s1_body")),
-                (Icons.textCursor, Lang.t("guide.s2_title"),
-                 Lang.t("guide.s2_body")),
-                (Icons.photo, Lang.t("guide.s3_title"),
-                 Lang.t("guide.s3_body")),
-                (Icons.rectangleSplit2x1,
-                 Lang.t("guide.s4_title"),
-                 Lang.t("guide.s4_body")),
-            ]),
-            (Lang.t("guide.g2_title"), [
-                (Icons.squareAndArrowUp,
-                 Lang.t("guide.s5_title"),
-                 Lang.t("guide.s5_body")),
-                (Icons.link, Lang.t("guide.s6_title"),
-                 Lang.t("guide.s6_body")),
-                (Icons.lockFill, Lang.t("guide.s6b_title"),
-                 Lang.t("guide.s6b_body")),
-                (Icons.function, Lang.t("guide.s6c_title"),
-                 Lang.t("guide.s6c_body")),
-                (Icons.timer, Lang.t("guide.s6d_title"),
-                 Lang.t("guide.s6d_body")),
-                (Icons.handTap, Lang.t("guide.s6e_title"),
-                 Lang.t("guide.s6e_body")),
-            ]),
-            (Lang.t("guide.g3_title"), [
-                (Icons.lightbulbFill,
-                 Lang.t("guide.s7_title"),
-                 Lang.t("guide.s7_body")),
-            ] + gestureRows),
-        ]
-    }
-
-    /// 手势节行（原手势预览页整段并入，键 gestures.*
-    /// 沿用、行本体同构）。
-    private var gestureRows: [(String, String, String)] {
-        [
-            (Icons.handDraw, Lang.t("gestures.swipe_name"),
-             Lang.t("gestures.swipe_desc")),
-            (Icons.checklist, Lang.t("gestures.multiselect_name"),
-             Lang.t("gestures.multiselect_desc")),
-            (Icons.handTap, Lang.t("gestures.longpress_name"),
-             Lang.t("gestures.longpress_desc")),
-            (Icons.personCropCircle, Lang.t("gestures.avatar_name"),
-             Lang.t("gestures.avatar_desc")),
-            (Icons.textCursor, Lang.t("gestures.slash_name"),
-             Lang.t("gestures.slash_desc")),
-            (Icons.rectangleSplit2x1, Lang.t("gestures.columns_name"),
-             Lang.t("gestures.columns_desc")),
-            (Icons.magnifyingglass, Lang.t("gestures.search_name"),
-             Lang.t("gestures.search_desc")),
-        ]
-    }
-
-    /// 重点句高亮：首句（至首个句号）加粗主色，
-    /// 余文次级色；无句号整段次级色不假高亮。
-    private func highlightedBody(_ body: String) -> Text {
-        let marks = ["。", ". "]
-        var cut: String.Index?
-        for m in marks {
-            if let r = body.range(of: m),
-               cut == nil || r.upperBound < cut! {
-                cut = r.upperBound
+    private var searchResults: [GuideEntry] {
+        let q = ui.query.trimmingCharacters(
+            in: .whitespaces).lowercased()
+        guard !q.isEmpty else { return [] }
+        return GuideCatalog.groups.flatMap { $0.2 }
+            .filter {
+                Lang.t($0.titleKey).lowercased()
+                    .contains(q)
+                || Lang.t($0.bodyKey).lowercased()
+                    .contains(q)
             }
-        }
-        guard let cut, cut < body.endIndex else {
-            return Text(body)
-                .font(FontFactory.font(size: f13,
-                                       weight: .regular))
-                .foregroundStyle(T.textSecondary)
-        }
-        return Text(String(body[..<cut]))
-            .font(boldFont(f13))
-            .foregroundStyle(T.textMain)
-            + Text(String(body[cut...]))
-            .font(FontFactory.font(size: f13,
-                                   weight: .regular))
-            .foregroundStyle(T.textSecondary)
     }
-
-    private func guideRow(icon: String, title: String,
-                          body: String,
-                          index: Int = 0) -> some View {
-        HStack(alignment: .top, spacing: 11) {
-            iconBadge(icon)
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 8) {
-                    Text(title)
-                        .font(boldFont(f16))
-                        .foregroundStyle(T.textMain)
-                    if index > 0 {
-                        Text(String(format: "%02d", index))
-                            .font(boldFont(f13))
-                            .foregroundStyle(T.accent)
-                            .padding(.horizontal, 7)
-                            .padding(.vertical, 2)
-                            .background(
-                                Capsule().fill(
-                                    T.accent.opacity(0.10)))
-                    }
-                }
-                highlightedBody(body)
-                    .lineSpacing(4)
-            }
-            Spacer()
-        }
-        .padding(.horizontal, 16 * SubpageLayout.tier.rowPadH)
-        .padding(.vertical, 14 * SubpageLayout.tier.rowPadV)
-    }
-
-    /// 目录元数据：组图标+摘要键（主页目录行）。
-    private var groupMeta: [(String, String)] {
-        [(Icons.pencil, Lang.t("guide.g1_sub")),
-         (Icons.link, Lang.t("guide.g2_sub")),
-         (Icons.handDraw, Lang.t("guide.g3_sub"))]
-    }
-
-    private func directoryRow(_ gi: Int) -> some View {
-        Button {
-            nav.selectedGroup = gi
-        } label: {
-            HStack(alignment: .top, spacing: 11) {
-                iconBadge(groupMeta[gi].0)
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack(spacing: 8) {
-                        Text(groups[gi].0)
-                            .font(boldFont(f16))
-                            .foregroundStyle(T.textMain)
-                        Text(String(format: "%02d",
-                                    groups[gi].1.count))
-                            .font(boldFont(f13))
-                            .foregroundStyle(T.accent)
-                            .padding(.horizontal, 7)
-                            .padding(.vertical, 2)
-                            .background(Capsule().fill(
-                                T.accent.opacity(0.10)))
-                    }
-                    Text(groupMeta[gi].1)
-                        .font(FontFactory.font(
-                            size: f13, weight: .regular))
-                        .foregroundStyle(T.textSecondary)
-                }
-                Spacer()
-                Image(systemName: Icons.chevronRight)
-                    .font(boldFont(f13))
-                    .foregroundStyle(T.textSecondary)
-            }
-            .padding(.horizontal,
-                     16 * SubpageLayout.tier.rowPadH)
-            .padding(.vertical,
-                     14 * SubpageLayout.tier.rowPadV)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-    }
-
-    @ViewBuilder
-    private func groupRows(_ gi: Int) -> some View {
-        let rows = groups[gi].1
-        if SubpageLayout.tier.cardColumns > 1 {
-            LazyVGrid(
-                columns: [
-                    GridItem(.flexible(), spacing: 20),
-                    GridItem(.flexible(), spacing: 20),
-                ], spacing: 20) {
-                ForEach(Array(rows.enumerated()),
-                        id: \.offset) { idx, r in
-                    guideRow(icon: r.0, title: r.1,
-                             body: r.2, index: idx + 1)
-                        .frame(maxWidth: .infinity,
-                               maxHeight: .infinity,
-                               alignment: .topLeading)
-                        .glassCard(radius: Radius.panel)
-                }
-            }
-        } else {
-            VStack(spacing: 0) {
-                ForEach(Array(rows.enumerated()),
-                        id: \.offset) { idx, r in
-                    guideRow(icon: r.0, title: r.1,
-                             body: r.2, index: idx + 1)
-                    if idx < rows.count - 1 {
-                        Rectangle()
-                            .fill(T.borderSoft)
-                            .frame(height: 0.5)
-                            .padding(.horizontal, 16)
-                    }
-                }
-            }
-            .glassCard(radius: Radius.panel)
-        }
-    }
-
     var body: some View {
         RenderedLangProbe.record(
             "guide.firstGestureRowName",
             Lang.t("gestures.swipe_name"))
-        // 子页拆分：主页目录（组+摘要+节数），
-        // 点组进子页（宽屏双列维持），返回先回
-        // 目录再退出，不全堆主页长滚动。
         return ChromeView(
-            title: selectedGroup.map { groups[$0].0 }
-                ?? Lang.t("guide.title"),
+            title: ui.selectedGroup.map {
+                Lang.t(GuideCatalog.groups[$0].0)
+            } ?? Lang.t("guide.title"),
             onBack: {
-                if selectedGroup != nil {
-                    nav.selectedGroup = nil
+                if ui.selectedGroup != nil {
+                    ui.selectedGroup = nil
+                    ui.highlightId = nil
                 } else {
                     dismiss()
                 }
             },
             column: .wide) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    if let gi = selectedGroup {
-                        SectionHeader(
-                            text: groupMeta[gi].1,
-                            topPad: 4)
-                        groupRows(gi)
-                    } else {
-                        SectionHeader(
-                            text: Lang.t("guide.title"),
-                            topPad: 4)
-                        VStack(spacing: 0) {
-                            ForEach(
-                                Array(groups.indices),
-                                id: \.self) { gi in
-                                directoryRow(gi)
-                                if gi < groups.count - 1 {
-                                    Rectangle()
-                                        .fill(T.borderSoft)
-                                        .frame(height: 0.5)
-                                        .padding(
-                                            .horizontal, 16)
-                                }
-                            }
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading,
+                           spacing: 0) {
+                        if let gi = ui.selectedGroup {
+                            SectionHeader(
+                                text: guideSubText(gi),
+                                topPad: 4)
+                            groupRows(gi)
+                        } else {
+                            directory
                         }
-                        .glassCard(radius: Radius.panel)
+                    }
+                    .settingsContentFrame(.wide)
+                }
+                .onChange(of: ui.highlightId) { id in
+                    if let id {
+                        withAnimation {
+                            proxy.scrollTo(id,
+                                           anchor: .top)
+                        }
                     }
                 }
-                .settingsContentFrame(.wide)
             }
         }
         .onAppear {
             DiagLog.shared.log(.trace, "SET guide enter")
+            if let anchor = initialAnchor,
+               let gi = GuideCatalog
+                   .groupIndex(of: anchor) {
+                ui.selectedGroup = gi
+                ui.highlightId = anchor
+            }
         }
         .background(UITestAnchor(
             providesFrame: false) {
@@ -308,10 +236,12 @@ struct UserGuideView: View {
                 kind: "page",
                 instance: "-",
                 state: [
-                    "sections": { "\(groups.reduce(0) { $0 + $1.1.count })" },
-                    "gestureRows": { "\(gestureRows.count)" },
+                    "sections": {
+                        "\(GuideCatalog.groups.reduce(0) { $0 + $1.2.count })"
+                    },
+                    "gestureRows": { "7" },
                     "selectedGroup": {
-                        selectedGroup.map(String.init)
+                        ui.selectedGroup.map(String.init)
                             ?? "directory"
                     },
                     "firstRowRendered": {
@@ -321,12 +251,285 @@ struct UserGuideView: View {
                 ])
         })
     }
+    private var directory: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            searchField
+            if !ui.query.isEmpty {
+                SectionHeader(
+                    text: Lang.t("guide.title"),
+                    topPad: 16)
+                if searchResults.isEmpty {
+                    SettingsEmptyCard(
+                        icon: Icons.magnifyingglass,
+                        text: Lang.t("guide.no_results"))
+                } else {
+                    VStack(spacing: 0) {
+                        ForEach(searchResults) { entry in
+                            faqRow(
+                                Lang.t(entry.titleKey),
+                                entry.id)
+                            divider
+                        }
+                    }
+                    .glassCard(radius: Radius.panel)
+                }
+            } else {
+                SectionHeader(
+                    text: Lang.t("guide.faq_title"),
+                    topPad: 16)
+                VStack(spacing: 0) {
+                    ForEach(
+                        Array(GuideCatalog.faq
+                            .enumerated()),
+                        id: \.offset) { idx, item in
+                        if idx > 0 { divider }
+                        faqRow(faqText(item.1), item.1)
+                    }
+                }
+                .glassCard(radius: Radius.panel)
+                SectionHeader(
+                    text: Lang.t("guide.title"),
+                    topPad: 24)
+                VStack(spacing: 0) {
+                    ForEach(
+                        Array(GuideCatalog.groups
+                            .indices),
+                        id: \.self) { gi in
+                        if gi > 0 { divider }
+                        directoryRow(gi)
+                    }
+                }
+                .glassCard(radius: Radius.panel)
+            }
+        }
+    }
+    private func guideSubText(_ gi: Int) -> String {
+        switch gi {
+        case 1: return Lang.t("guide.g2_sub")
+        case 2: return Lang.t("guide.g3_sub")
+        case 3: return Lang.t("guide.g4_sub")
+        default: return Lang.t("guide.g1_sub")
+        }
+    }
+    private func faqText(_ id: String) -> String {
+        switch id {
+        case "plugin-permissions":
+            return Lang.t("guide.faq_plugin_perm")
+        case "queue":
+            return Lang.t("guide.faq_queue")
+        default:
+            return Lang.t("guide.faq_card")
+        }
+    }
+    private var searchField: some View {
+        SettingsSearchField(
+            placeholder: Lang.t(
+                "guide.search_placeholder"),
+            text: $ui.query)
+            .padding(.top, 4)
+    }
+    private func openEntry(_ id: String) {
+        if let gi = GuideCatalog.groupIndex(of: id) {
+            ui.selectedGroup = gi
+            ui.highlightId = id
+            ui.query = ""
+        }
+    }
+    private func faqRow(
+        _ title: String, _ id: String) -> some View {
+        Button { openEntry(id) } label: {
+            HStack(spacing: 11) {
+                Text(title)
+                    .font(boldFont(f16))
+                    .foregroundStyle(T.textMain)
+                    .multilineTextAlignment(.leading)
+                Spacer()
+                Image(systemName: Icons.chevronRight)
+                    .chevronGlyph()
+            }
+            .padding(.horizontal, 16)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+    private func directoryRow(_ gi: Int) -> some View {
+        let group = GuideCatalog.groups[gi]
+        return Button {
+            ui.selectedGroup = gi
+            ui.highlightId = nil
+        } label: {
+            HStack(alignment: .top, spacing: 11) {
+                iconBadge(group.2.first?.icon
+                          ?? Icons.lightbulb,
+                          group: gi)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(Lang.t(group.0))
+                        .font(boldFont(f16))
+                        .foregroundStyle(T.textMain)
+                    Text(guideSubText(gi))
+                        .font(FontFactory.font(
+                            size: f13, weight: .regular))
+                        .foregroundStyle(T.textSecondary)
+                }
+                Spacer()
+                Text(String(format: "%02d",
+                            group.2.count))
+                    .font(boldFont(f13))
+                    .foregroundStyle(T.accent)
+                Image(systemName: Icons.chevronRight)
+                    .chevronGlyph()
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 14)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(
+            ui.selectedGroup == gi ? [.isSelected] : [])
+    }
+    /// 无框分类色图标（指南图标批）：与拓展页
+    /// 插件无框图标同体系，无正方形/椭圆包裹。
+    private func iconBadge(
+        _ icon: String, group: Int = 0) -> some View {
+        let color: Color = switch group {
+        case 1: T.catCreate
+        case 2: T.catOps
+        case 3: T.catDiag
+        default: T.accent
+        }
+        return Image(systemName: icon)
+            .iconToken(.row, color: color)
+            .accessibilityHidden(true)
+    }
+    @ViewBuilder
+    private func groupRows(_ gi: Int) -> some View {
+        let rows = GuideCatalog.groups[gi].2
+        if SubpageLayout.tier.cardColumns > 1 {
+            LazyVGrid(
+                columns: [
+                    GridItem(.flexible(), spacing: 20),
+                    GridItem(.flexible(), spacing: 20),
+                ], spacing: 20) {
+                ForEach(rows) { entry in
+                    guideRow(entry, group: gi)
+                        .frame(maxWidth: .infinity,
+                               alignment: .topLeading)
+                        .glassCard(radius: Radius.panel)
+                        .id(entry.id)
+                }
+            }
+        } else {
+            VStack(spacing: 0) {
+                ForEach(
+                    Array(rows.enumerated()),
+                    id: \.element.id) { idx, entry in
+                    if idx > 0 { divider }
+                    guideRow(entry, group: gi).id(entry.id)
+                }
+            }
+            .glassCard(radius: Radius.panel)
+        }
+    }
+    private func guideRow(
+        _ entry: GuideEntry, group: Int) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .top, spacing: 11) {
+                iconBadge(entry.icon, group: group)
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(spacing: 8) {
+                        Text(Lang.t(entry.titleKey))
+                            .font(boldFont(f16))
+                            .foregroundStyle(T.textMain)
+                        BridgeCapsule(
+                            text: Lang.t(
+                                entry.level == "beginner"
+                                ? "guide.level_beginner"
+                                : entry.level == "advanced"
+                                ? "guide.level_advanced"
+                                : "guide.level_daily"),
+                            color: T.accent)
+                        if entry.gesture {
+                            BridgeCapsule(
+                                text: Lang.t(
+                                    "guide.gesture_marker"),
+                                color: T.accent)
+                        }
+                    }
+                    Text(Lang.t(entry.bodyKey))
+                        .font(FontFactory.font(
+                            size: f13, weight: .regular))
+                        .foregroundStyle(T.glassSubtitle)
+                        .lineSpacing(4)
+                        .fixedSize(horizontal: false,
+                                   vertical: true)
+                }
+                Spacer()
+            }
+            if let action = entry.action {
+                actionRow(action)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 14)
+        .background(
+            ui.highlightId == entry.id
+            ? T.accent.opacity(T.capsuleTintOpacity)
+            : Color.clear)
+    }
+    private func actionRow(_ action: String)
+        -> some View {
+        Button {
+            switch action {
+            case "bridge":
+                if let onOpenBridge {
+                    onOpenBridge()
+                } else {
+                    dismiss()
+                }
+            case "backup":
+                if let onOpenBackup {
+                    onOpenBackup()
+                } else {
+                    dismiss()
+                }
+            default:
+                if let url = URL(
+                    string: "shortcuts://") {
+                    UIApplication.shared.open(url)
+                }
+            }
+        } label: {
+            HStack(spacing: 6) {
+                Text(Lang.t(action == "bridge"
+                    ? "guide.go_bridge"
+                    : action == "backup"
+                    ? "guide.go_backup"
+                    : "guide.open_shortcuts"))
+                    .font(boldFont(f13))
+                    .foregroundStyle(T.accent)
+                Image(systemName: Icons.chevronRight)
+                    .chevronGlyph()
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .bridgeHitTarget()
+    }
+    private var divider: some View {
+        Rectangle()
+            .fill(T.borderSoft)
+            .frame(height: 0.5)
+            .padding(.horizontal, 16)
+    }
 }
 
-/// 首页空态一次性轻提示（feat_user_guide）：空库
-/// 态下显一行指引提示，可关、关后不重复（User
-/// Defaults 单点）；非空库不显，不做强制流程。
+/// 首页提示行：整行可点直达指南目录，关闭钮保留。
 struct GuideHintRow: View {
+    final class HintUI: ObservableObject {
+        @Published var showGuide = false
+    }
+    @StateObject var ui = HintUI()
     @AppStorage("guide.hintDismissed")
     private var dismissed = false
     @EnvironmentObject private var langStore: LangStore
@@ -334,14 +537,27 @@ struct GuideHintRow: View {
     var body: some View {
         if !dismissed {
             HStack(alignment: .top, spacing: 8) {
-                Image(systemName: Icons.lightbulbFill)
-                    .foregroundStyle(T.textSecondary)
-                Text(Lang.t("guide.hint"))
-                    .font(FontFactory.font(
-                        size: FontFactory.scaledSize(
-                            13, style: .body),
-                        weight: .regular))
-                    .foregroundStyle(T.textSecondary)
+                Button { ui.showGuide = true } label: {
+                    HStack(alignment: .top, spacing: 8) {
+                        Image(systemName:
+                            Icons.lightbulb)
+                            .iconToken(.row,
+                                       color: T.catCreate)
+                            .accessibilityHidden(true)
+                        Text(Lang.t("guide.hint"))
+                            .font(FontFactory.font(
+                                size: FontFactory
+                                    .scaledSize(
+                                        13, style: .body),
+                                weight: .regular))
+                            .foregroundStyle(
+                                T.textSecondary)
+                            .multilineTextAlignment(
+                                .leading)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
                 Spacer()
                 Button(Lang.t("guide.hint_close")) {
                     dismissed = true
@@ -350,12 +566,16 @@ struct GuideHintRow: View {
                     size: FontFactory.scaledSize(
                         13, style: .body),
                     weight: .bold))
+                .bridgeHitTarget()
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 10)
             .glassCard(radius: Radius.panel)
             .padding(.horizontal, 16)
             .padding(.top, 12)
+            .sheet(isPresented: $ui.showGuide) {
+                UserGuideView(initialAnchor: "first")
+            }
         }
     }
 }

@@ -661,7 +661,7 @@ if subp:
             "missing")
     for page in ("BackupView(library:",
                  "RecycleBinView(library:",
-                 "UserGuideView()",
+                 "UserGuideView(",
                  "LanguageView()",
                  "AdvancedView(library:",
                  "WeatherView()",
@@ -760,9 +760,9 @@ echo "[135] 权限页两项根治（fix_permissions_page：动作标示去圆形
 # PP135-1 去包裹形态：actionMark 段内玻璃零残留、36 占位盒与字形/描边/无障碍标签恒定（只摘底形）；
 # 全文件 pill 玻璃零残留与
 # PU60-3 改判同向、此处锁段内机制。定论立标记、自动复检未能定论的保留判据
-PP135OUT=$(python3 - "$PERMF" <<'PYEOF'
+PP135OUT=$(python3 - "$PERMF" MomentPermissionsView.swift <<'PYEOF'
 import sys
-perm = open(sys.argv[1], encoding="utf-8").read()
+perm = open(sys.argv[1], encoding="utf-8").read() + open(sys.argv[2], encoding="utf-8").read()
 problems = []
 def seg(text, start, end):
     i = text.find(start)
@@ -777,8 +777,9 @@ if not am:
 else:
     if "glassControl" in am:
         problems.append("PP135-1 wrap residue in actionMark")
-    if ".frame(width: 36, height: 36)" not in am \
-            or "PermGuideGlyph()" not in am \
+    if ".frame(width: 36, height: 36)" in am \
+            or "PermGuideGlyph()" in am \
+            or "chevronGlyph()" not in am \
             or "accessibilityLabel(label)" not in am:
         problems.append("PP135-1 box/glyph/label drift")
 if "glassControl(radius: Radius.pill)" in perm:
@@ -1729,12 +1730,11 @@ lift = open(sys.argv[6], encoding="utf-8").read()
 if "pressDuration: TimeInterval = 0.48" not in lift \
         or "DragLift.pressDuration" not in drag:
     problems.append("AV139-3 drag duration source drift")
-gv = seg(settings, "struct UserGuideView",
-         "// ── 天气页")
-ia = gv.find('Lang.t("gestures.avatar_name")')
-il = gv.find('Lang.t("gestures.longpress_name")')
-is_ = gv.find('Lang.t("gestures.slash_name")')
-if ia < 0 or 'Lang.t("gestures.avatar_desc")' not in gv \
+gv = settings
+ia = gv.find('"gestures.avatar_name"')
+il = gv.find('"gestures.longpress_name"')
+is_ = gv.find('"gestures.slash_name"')
+if ia < 0 or '"gestures.avatar_desc"' not in gv \
         or "Icons.personCropCircle" not in gv:
     problems.append("AV139-5 gestures avatar row missing")
 elif not (il >= 0 and is_ >= 0 and il < ia < is_):

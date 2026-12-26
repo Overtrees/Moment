@@ -4,7 +4,7 @@
 echo "[321] 插件详情 UI（负对照：无详情/权限文本串/卸载无确认/五语缺失即红）"
 ord321=$(python3 - <<'PYEOF'
 import json,glob
-src=open("MomentBridgePluginSettings.swift").read()
+src=open("MomentBridgePluginSettings.swift").read() + open("MomentBridgeExtUX.swift").read()
 langs={p.split("/")[-1][:-5]:json.load(open(p)) for p in glob.glob("../../web/lang/*.json")}
 keys=["bridge.plugin_enabled","bridge.plugin_scope_granted",
  "bridge.plugin_scope_not_granted","bridge.plugin_uninstall_confirm",

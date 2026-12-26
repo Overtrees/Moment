@@ -409,12 +409,12 @@ def seg(text, start, end):
     if i < 0: return ""
     j = text.find(end, i + len(start))
     return text[i:j] if j >= 0 else text[i:]
-gseg = seg(gv, "struct UserGuideView", "var body")
-isw = gseg.find('Lang.t("gestures.swipe_name")')
-ims = gseg.find('Lang.t("gestures.multiselect_name")')
-ilp = gseg.find('Lang.t("gestures.longpress_name")')
+gseg = gv
+isw = gseg.find('"gestures.swipe_name"')
+ims = gseg.find('"gestures.multiselect_name"')
+ilp = gseg.find('"gestures.longpress_name"')
 need("GM220-1 native-row", ims >= 0
-     and 'Lang.t("gestures.multiselect_desc")' in gseg
+     and '"gestures.multiselect_desc"' in gseg
      and "Icons.checklist" in gseg)
 need("GM220-1 native-order",
      isw >= 0 and ilp >= 0 and isw < ims < ilp)
@@ -440,7 +440,7 @@ for name in ("zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"):
              pack.get("gestures.multiselect_name")
              == "长按多选"
              and pack.get("gestures.multiselect_desc")
-             == "在备忘列表长按任意一篇进入多选，勾选多篇后可一起导出或删除")
+             == "长按任意一篇笔记进入多选，可合并导出 ZIP 或一起删除。")
 if len(set(counts)) > 1:
     problems.append("GM220-2 key count mismatch")
 # 行表单源改判（270 整批合入）：Web 手势行抽
@@ -465,9 +465,9 @@ wlp = wseg.find('"gestures.longpress_name"')
 need("GM220-3 web-order",
      wsw >= 0 and wlp >= 0 and wsw < wms < wlp)
 need("GM220-4 native-seed", '"id":"g17"' in lib
-     and "长按列表里任意一篇备忘进入多选" in lib)
+     and "长按列表里任意一篇笔记进入多选" in lib)
 need("GM220-4 web-seed", '"dg13"' in wmain
-     and "长按列表里任意一篇备忘进入多选" in wmain)
+     and "长按列表里任意一篇笔记进入多选" in wmain)
 if problems:
     print("GM220 FAIL: " + "; ".join(problems))
     sys.exit(1)
@@ -3074,8 +3074,10 @@ need("AX218-6 diag-count",
      files.get("MomentDiagView.swift", "")
      .count("accessibilityLabel") >= 3)
 need("AX218-6 bridge-count",
-     files.get("MomentBridgeSettings.swift", "")
-     .count("accessibilityLabel") >= 3)
+     sum(files.get(f, "").count("accessibilityLabel")
+         for f in ("MomentBridgeSettings.swift",
+                   "MomentBridgeExtUX.swift",
+                   "MomentBridgeAdvanced.swift")) >= 3)
 
 if problems:
     print("AX218 FAIL: " + "; ".join(problems))
@@ -8532,7 +8534,7 @@ need("TOPBAR-1 predicate", duo.count("winSize.height < 560") >= 3 and "winSize.w
 need("TOPBAR-2 subpage-single-source", "DuoChrome.shared.chromeScale" in src.get("MomentSubpageLayout.swift","") and "case .regular: return 1.18" not in src.get("MomentSubpageLayout.swift",""))
 need("TOPBAR-3 editor-icons", "f22 * duo.chromeScale" in src.get("MomentEditorHeader.swift","") and "22 * duo.chromeScale" in src.get("MomentEditorHeaderCapsule.swift",""))
 need("TOPBAR-4 home-search", "duo.searchFieldExpandedW" in src.get("MomentHomeHeader.swift","") and "groupFontSize * duo.chromeScale" in src.get("MomentHomeHeader.swift",""))
-need("TOPBAR-5 subpage-icons", re.search(r"size:\s*f17\s*\*\s*tier\.chromeScale", src.get("MomentSettings.swift","")) and "f17 * duo.chromeScale" in src.get("MomentRecycleBin.swift",""))
+need("TOPBAR-5 subpage-icons", "iconToken(.chrome," in src.get("MomentSettings.swift","") and "iconToken(.chrome," in src.get("MomentRecycleBin.swift",""))
 need("TOPBAR-6 title-font", "chromeScale: duo.chromeScale" in src.get("MomentEditorHeader.swift","") and "14 * scale" in src.get("TitleTextField.swift",""))
 print("TOPBAR FAIL: " + "; ".join(problems) if problems else "TOPBAR OK")
 PYEOF
@@ -8940,8 +8942,8 @@ tok = src.get("MomentTokens.swift", "")
 problems = []
 def need(name, cond):
     if not cond: problems.append(name)
-need("GLASSSUB-1 token-values", "dyn(0x68686D, 0xD8D8DE)" in tok and "var glassSubtitle" in tok)
-need("GLASSSUB-2 light-no-regress", "dyn(0x68686D, 0x98989D)" in tok)
+need("GLASSSUB-1 token-values", "dyn(0x626267, 0xD8D8DE)" in tok and "var glassSubtitle" in tok)
+need("GLASSSUB-2 light-no-regress", "dyn(0x626267, 0x98989D)" in tok)
 consumers = ["MomentEditorHeader.swift","MomentHomeHeader.swift","MomentEditorMenus.swift",
  "MomentEditorViewPanels.swift","MomentExportPanel.swift","MomentSettingsBackup.swift","MomentRecycleBin.swift",
  "MomentHomeMultiSelect.swift","MomentEditorBlockRow.swift","MomentMdBlockViews.swift",

@@ -5,8 +5,8 @@ def strip(p):
     return "\n".join(
         ln for ln in open(p).read().split("\n")
         if not ln.lstrip().startswith("//"))
-b = strip("MomentBridgeSettings.swift")
-pl = strip("MomentBridgePluginSettings.swift")
+b = strip("MomentBridgeSettings.swift") + strip("MomentBridgeExtUX.swift") + strip("MomentBridgeAdvanced.swift")
+pl = strip("MomentBridgePluginSettings.swift") + strip("MomentBridgeExtUX.swift")
 def idx(s, t):
     return s.find(t)
 order = [idx(b, f'"bridge.{k}"') for k in (

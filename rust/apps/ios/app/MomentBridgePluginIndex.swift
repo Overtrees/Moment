@@ -32,6 +32,8 @@ struct BridgePluginIndexEntry: Identifiable {
     /// 键为语言码 zh-CN/zh-TW/en-US/ja-JP/
     /// ko-KR；缺失回落 name/description，
     /// manifest 本体不承载本地化）。
+    let uiDrive: [String]
+    let network: [String]
     let nameI18n: [String: String]
     let descriptionI18n: [String: String]
 
@@ -119,6 +121,12 @@ enum BridgePluginIndex {
                 iconTint: ((d["icon"]
                     as? [String: Any])?["tint"]
                     as? String) ?? "",
+                uiDrive: (d["uiDrive"] as? [Any])?
+                    .compactMap { $0 as? String }
+                    ?? [],
+                network: (d["network"] as? [Any])?
+                    .compactMap { $0 as? String }
+                    ?? [],
                 nameI18n: (d["nameI18n"]
                     as? [String: String]) ?? [:],
                 descriptionI18n: (d["descriptionI18n"]

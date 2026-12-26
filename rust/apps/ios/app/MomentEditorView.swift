@@ -145,6 +145,13 @@ struct EditorView: View {
             if ui.kbVisible {
                 mdBarLayer
             }
+            findBar
+            // 外接键盘 Cmd+F 开查找（轻量版）。
+            Button("") { ui.showFind = true }
+                .keyboardShortcut("f",
+                                  modifiers: .command)
+                .opacity(0)
+                .accessibilityHidden(true)
             // 拾起浮层菜单（形态 U 全块型单层，拾
             // 起骑乘呈现，锚块面）。
             if editor.cardMenuBlockId != nil {

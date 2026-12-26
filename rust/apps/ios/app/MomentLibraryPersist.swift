@@ -397,6 +397,13 @@ extension Library {
     func togglePin(_ item: MemoItem) {
         var it = item
         it.pinned.toggle()
+        // pinnedAt 独立记置顶时刻（2026-12-26
+        // 裁定），不借 updatedAt 冒充。
+        if it.pinned {
+            it.raw["pinnedAt"] = Clock.isoNow()
+        } else {
+            it.raw.removeValue(forKey: "pinnedAt")
+        }
         // 置顶同步刷新 updatedAt（H5，Web togglePin
         // 同口径）：刷新点在 persist 内——其无条件
         // it.updatedAt = Clock.isoNow() 并按 pinned/

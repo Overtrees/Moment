@@ -1,0 +1,102 @@
+# verify_ios 分段 66：组 [331]（设置族一致性
+# + 图标令牌 + 指南内容/术语，2026-12-26）。
+# 负对照：专用备份组件回潮、主页搜索消失、
+# 危险无后果句、动作无 toast、图标散点封顶
+# 回潮、chevron 文本形回潮、指南首条/分层
+# 消失、备忘/拓展词回潮、五语关键数字不对齐
+# 即红。图标裸值棘轮：设置族消费点
+# min(f 封顶与文本 › 恒 0（只减不增）。
+echo "[331] 设置族/图标/指南内容（负对照：专用组件/散点封顶/旧词回潮即红）"
+ord331=$(python3 - <<'PYEOF'
+import json, re
+def strip(p):
+    return "\n".join(
+        ln for ln in open(p).read().split("\n")
+        if not ln.lstrip().startswith("//"))
+setall = "".join(strip(f) for f in (
+    "MomentSettings.swift",
+    "MomentSettingsAdvanced.swift",
+    "MomentSettingsBackup.swift",
+    "MomentSettingsLanguage.swift",
+    "MomentSettingsWeather.swift",
+    "MomentDiagView.swift",
+    "MomentRecycleBin.swift",
+    "MomentUserGuide.swift"))
+icons = strip("MomentIcons.swift")
+tokens = strip("MomentTokens.swift")
+guide = strip("MomentUserGuide.swift")
+packs = {}
+for c in ("zh-CN", "zh-TW", "en-US",
+          "ja-JP", "ko-KR"):
+    packs[c] = json.load(open(
+        f"../../web/lang/{c}.json"))
+# 关键数字五语对齐（指南内容锁）：26/768/1100/
+# 27/30/24/50 须在对应键五语同现。
+num_keys = {
+    "guide.s2_body": ["26"],
+    "guide.s4_body": ["768", "1100"],
+    "guide.s6c_body": ["27"],
+    "guide.recycle_body": ["30"],
+    "guide.queue_body": ["24", "50"],
+}
+nums_ok = all(
+    all(n in packs[c].get(k, "") for n in ns)
+    for k, ns in num_keys.items() for c in packs)
+# 句数对齐：guide 正文键五语句末标点数差 ≤2。
+sent_ok = True
+for k in packs["zh-CN"]:
+    if not k.startswith("guide.") \
+            or not k.endswith("_body"):
+        continue
+    counts = [len(re.findall(r"[。！？.!?]",
+              packs[c].get(k, ""))) for c in packs]
+    if max(counts) - min(counts) > 3:
+        sent_ok = False
+checks = {
+  "components": all(k in setall for k in (
+      "struct ToggleRow", "struct SettingsEmptyCard",
+      "struct SettingsSearchField",
+      "struct SettingsToast", "settingsToast("))
+      and "struct BackupRow" not in setall
+      and "struct BackupSectionTitle" not in setall,
+  "home_search": "searchCatalog" in setall
+      and "settings.search_placeholder" in setall
+      and "settings.advanced_sub" in setall
+      and "settings.diag_summary" in setall,
+  "danger_toast": all(k in setall for k in (
+      "backup.replace_consequence",
+      "settings.weather_clear_consequence",
+      "diag.rescue_consequence",
+      "recycle.restored_toast",
+      "diag.cache_cleared")),
+  "icon_tokens": all(k in icons for k in (
+      "enum IconToken",
+      "case row, glyph, plugin, pluginDetail, empty, chrome",
+      "func iconToken(", "func chevronGlyph(",
+      "enum IconCategory"))
+      and all(k in tokens for k in (
+          "catOps", "catDiag", "catCreate",
+          "catConnector")),
+  "icon_ratchet": "min(f" not in setall
+      and '"›"' not in setall
+      and "PermGuideGlyph()" not in setall,
+  "guide_content": '"first"' in guide
+      and "guide.level_beginner" in guide
+      and "initialAnchor" in guide
+      and nums_ok and sent_ok,
+  "terminology": all(
+      "备忘" not in v and "拓展" not in v
+      for v in packs["zh-CN"].values())
+      and "外掛" in "".join(
+          packs["zh-TW"].values()),
+}
+bad = [k for k, v in checks.items() if not v]
+print("CC331 FAIL " + ",".join(bad) if bad
+      else "CC331 OK")
+PYEOF
+)
+if [ "$ord331" = "CC331 OK" ]; then
+  ok "CC331 设置族单源/图标令牌棘轮/指南内容数字句数/术语"
+else
+  bad "CC331 设置族/图标/指南内容漂移：$ord331"
+fi

@@ -171,6 +171,7 @@ async fn snapshot_json(data: &BackupFile) -> String {
             .and_then(|raw| serde_json::from_str(&raw).ok())
             .unwrap_or_default();
     serde_json::json!({
+        "generatedAt": js_sys::Date::now() as i64,
         "memos": data.memos,
         "md": md,
         "html": html,

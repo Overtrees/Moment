@@ -13,7 +13,7 @@ def strip(p):
 proto = strip("MomentBridgeProtocol.swift")
 disp = strip("MomentBridgeTools.swift")
 coord = strip("MomentBridge.swift")
-settings = strip("MomentBridgeSettings.swift")
+settings = strip("MomentBridgeSettings.swift") + strip("MomentBridgeExtUX.swift") + strip("MomentBridgeAdvanced.swift")
 ios27 = strip("MomentIOS27.swift")
 worker = open("../../../../bridge/relay/"
               "worker.js").read()
@@ -80,10 +80,10 @@ checks = {
   # 扩展页队列呈现 + 自动化指引 + 五语键齐
   "settings_lang":
       "bridge.queue_status" in settings
-      and "bridge.shortcuts_guide" in settings
+      and "bridge.adv_shortcuts" in settings
       and all(
           "bridge.queue_status" in d
-          and "bridge.shortcuts_guide" in d
+          and "bridge.adv_shortcuts" in d
           and "bridge.intent_ops_title" in d
           and "bridge.intent_queue_title" in d
           and "bridge.intent_plugin_title" in d

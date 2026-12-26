@@ -54,8 +54,8 @@ struct WeatherView: View {
             WeatherService.customKey("caiyun")
         @Published var qweatherRevealed = false
         @Published var caiyunRevealed = false
-        @Published var savedField: String?
-        private var savedGeneration = 0
+        @Published var toast: SettingsToast?
+        @Published var confirmClear: String?
 
         func value(for name: String) -> String {
             name == "qweather" ? qweather : caiyun
@@ -128,16 +128,11 @@ struct WeatherView: View {
         }
 
         private func flashSaved(_ name: String) {
-            savedGeneration += 1
-            let generation = savedGeneration
-            savedField = name
-            Task { @MainActor in
-                try? await Task.sleep(
-                    nanoseconds: 1_200_000_000)
-                if savedGeneration == generation {
-                    savedField = nil
-                }
-            }
+            // 状态词闪烁退役：保存反馈走 toast
+            // 单源（成功 3s）。
+            toast = SettingsToast(
+                text: Lang.t("settings.weather_saved"),
+                isError: false)
         }
 
         private func logSaved() {
@@ -176,6 +171,28 @@ struct WeatherView: View {
                 }
                 .settingsContentFrame(.wide)
             }
+        }
+        .settingsToast($ui.toast)
+        .confirmationDialog(
+            Lang.t("settings.weather_clear_title"),
+            isPresented: Binding(
+                get: { ui.confirmClear != nil },
+                set: { if !$0 { ui.confirmClear = nil } }),
+            titleVisibility: .visible) {
+            Button(Lang.t("settings.weather_clear"),
+                   role: .destructive) {
+                if let name = ui.confirmClear {
+                    ui.clear(name)
+                }
+                ui.confirmClear = nil
+            }
+            Button(Lang.t("action.cancel"),
+                   role: .cancel) {
+                ui.confirmClear = nil
+            }
+        } message: {
+            Text(Lang.t(
+                "settings.weather_clear_consequence"))
         }
         .onAppear {
             DiagLog.shared.log(.trace, "SET weather enter")
@@ -276,7 +293,7 @@ struct WeatherView: View {
                    alignment: .leading)
             .padding(16
                      * SubpageLayout.tier.rowPadH)
-            .glassCard(radius: Radius.cardL)
+            .glassCard(radius: Radius.panel)
     }
 
     private func field(for name: String) -> Field {
@@ -328,19 +345,16 @@ struct WeatherView: View {
         let cleanedCount = draft.filter {
             !$0.isWhitespace
         }.count
-        let showSaved = ui.savedField == name
         return VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 10) {
                 Text(Lang.t(titleKey))
                     .font(FontFactory.font(size: f16, weight: .bold))
                     .foregroundStyle(T.textMain)
                 Spacer()
-                Text(showSaved
-                     ? Lang.t("settings.weather_saved")
-                     : sourceWord(source))
-                    .font(FontFactory.font(size: f12, weight: (showSaved || source == .custom) ? .bold : .regular))
+                Text(sourceWord(source))
+                    .font(FontFactory.font(size: f12, weight: source == .custom ? .bold : .regular))
                     .foregroundStyle(
-                        (showSaved || source == .custom)
+                        source == .custom
                             ? T.accent : T.textSecondary)
             }
             Text(effectiveText(name, source))
@@ -379,11 +393,12 @@ struct WeatherView: View {
                         // line 字形在大字号档达 ≈49pt、
                         // 溢出 28 槽——封顶至槽宽 28，
                         // 默认档逐值不变。
-                        .font(FontFactory.font(size: min(f15, 28), weight: .regular))
-                        .foregroundStyle(T.textSecondary)
-                        .frame(width: 28, height: 28)
+                        .iconToken(.row,
+                                   color: T.textSecondary)
                 }
                 .buttonStyle(.plain)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
                 .accessibilityLabel(Lang.t(
                     ui.revealed(for: name)
                         ? "settings.weather_hide"
@@ -407,15 +422,17 @@ struct WeatherView: View {
                         .fill(T.borderSoft)
                         .frame(width: 0.5, height: 14)
                     Button(Lang.t("settings.weather_clear")) {
-                        ui.clear(name)
+                        ui.confirmClear = name
                     }
+                    .foregroundStyle(T.danger)
                 }
             }
             .font(FontFactory.font(size: f13, weight: .regular))
             .foregroundStyle(T.accent)
             .buttonStyle(.plain)
+            .frame(minHeight: 44)
         }
         .padding(16)
-        .glassCard(radius: Radius.cardL)
+        .glassCard(radius: Radius.panel)
     }
 }

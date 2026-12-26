@@ -12,7 +12,7 @@ def strip(p):
         if not ln.lstrip().startswith("//"))
 events = strip("MomentBridgeEvents.swift")
 index = strip("MomentBridgePluginIndex.swift")
-pset = strip("MomentBridgePluginSettings.swift")
+pset = strip("MomentBridgePluginSettings.swift") + strip("MomentBridgeExtUX.swift")
 proto = strip("MomentBridgeProtocol.swift")
 crypto = strip("MomentBridgeCrypto.swift")
 disp = strip("MomentBridgeTools.swift")

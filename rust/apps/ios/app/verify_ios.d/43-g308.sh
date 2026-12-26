@@ -8,7 +8,7 @@ def strip(p):
 adv = strip("MomentSettingsAdvanced.swift")
 st = strip("MomentSettings.swift")
 g = strip("MomentUserGuide.swift")
-b = strip("MomentBridgeSettings.swift")
+b = strip("MomentBridgeSettings.swift") + strip("MomentBridgeExtUX.swift") + strip("MomentBridgeAdvanced.swift")
 checks = {
   # 2026-12-26 改判：天气/权限迁入后高级页
   # 双列恢复（advancedTwoColumn 在位属

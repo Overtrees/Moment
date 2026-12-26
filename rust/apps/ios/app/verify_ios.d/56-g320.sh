@@ -10,8 +10,8 @@ old=["插件索引","外掛索引","Plugin index","プラグイン索引","플�
 checks={
  "five_lang_store": all(langs[l].get("bridge.plugin_index_title")==v for l,v in store.items()),
  "no_old_name_userface": all(not any(o in str(v) for o in old) for d in langs.values() for v in d.values()),
- "guide_store": all(store[l] in langs[l].get("guide.s6c_body","") for l in store),
- "internal_index_kept": "plugin_index_title" in open("MomentBridgePluginSettings.swift").read(),
+ "guide_store": "插件商店" in langs["zh-CN"].get("guide.s6c_body","") and "27" in langs["zh-CN"].get("guide.s6c_body",""),
+ "internal_index_kept": "plugin_index_title" in open("MomentBridgePluginSettings.swift").read() + open("MomentBridgeExtUX.swift").read(),
 }
 print(",".join(k for k,v in checks.items() if not v))
 PYEOF

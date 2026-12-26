@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Overtrees/Moment/releases/tag/v2.0.0"><img src="https://img.shields.io/badge/iOS%20%E4%B8%8B%E8%BD%BD-2.0.0%20%28270%29-brightgreen?logo=apple&logoColor=white" alt="下载 iOS"></a>
+  <a href="https://github.com/Overtrees/Moment/releases/tag/v2.1.0"><img src="https://img.shields.io/badge/iOS%20%E4%B8%8B%E8%BD%BD-2.1.0%20%28271%29-brightgreen?logo=apple&logoColor=white" alt="下载 iOS"></a>
   <a href="https://canopies-moment.pages.dev"><img src="https://img.shields.io/badge/%E6%89%93%E5%BC%80-Web%20%E7%89%88-blue?logo=safari&logoColor=white" alt="打开 Web 版"></a>
   <a href="./docs/user/guide.md"><img src="https://img.shields.io/badge/%E4%BD%BF%E7%94%A8-%E8%AF%B4%E6%98%8E-blue?logo=readthedocs&logoColor=white" alt="使用说明"></a>
   <a href="./README.en.md"><img src="https://img.shields.io/badge/%E8%AF%AD%E8%A8%80-English-blue?logo=googletranslate&logoColor=white" alt="English"></a>
@@ -23,6 +23,8 @@
 「此刻」就是为这种场景做的：iPhone / iPad 原生应用（iOS 17 及以上）与 Web 版双端，打开就写，数据归你。两端之间复制粘贴保留块结构——标题、待办、引用、列表与卡片混排粘过去还是原样，不会变成一坨纯文本。
 
 音乐链接贴进去自动变卡片——这种顺手的小惊喜，用着用着还会发现更多。
+
+**大版本首发**：此刻从单机笔记跃迁为可被 AI 与插件调用的笔记——配对后 AI 经加密通道读写、官方插件生态、声明式界面操控、离线指令队列与后台持续处理、分享内容卡；同时扩展、设置、权限与使用指南全面状态优先重构，首页按更新时间分组，编辑页新增页内查找。
 
 - 🚇 地铁上突然想到一个点子，想马上记下
 - 🎵 刷到一首歌，想留个卡片以后再听
@@ -99,7 +101,7 @@
 
 ## 快速开始
 
-- **装 iOS**：[GitHub Releases](https://github.com/Overtrees/Moment/releases/tag/v2.0.0) 下载最新版 IPA，自行签名后安装（iOS 17 及以上）。
+- **装 iOS**：[GitHub Releases](https://github.com/Overtrees/Moment/releases/tag/v2.1.0) 下载最新版 IPA，自行签名后安装（iOS 17 及以上）。
 - **开 Web**：[canopies-moment.pages.dev](https://canopies-moment.pages.dev) 浏览器打开即写，可添加到主屏幕；两端数据彼此独立，跨端搬运走 ZIP 备份。
 - **上手**：[使用说明](./docs/user/guide.md)（怎么记、怎么找、怎么导出）、[数据安全](./docs/user/data-safety.md)（备份与迁移）、[故障自救](./docs/user/troubleshooting.md)。
 

@@ -682,7 +682,9 @@ private final class PluginRunSession {
                 library: coordinator.library,
                 coordinator: coordinator,
                 declaredTools: effective,
-                localCall: true) { result in
+                localCall: true,
+                source: "plugin:"
+                    + package.manifest.name) { result in
                 outcome = result
                 sem.signal()
             }

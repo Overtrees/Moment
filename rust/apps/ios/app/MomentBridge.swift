@@ -7,20 +7,16 @@
 // （挑战/心跳/在场）、JSON-RPC 入口与调用留痕。
 // 桥只在前台在线：后台不假装可用，断开即离线
 // 语义（方案 §3 纪律）。
-
 import Foundation
 import Combine
 import Network
 import Security
 import UIKit
-
 // ── 设备身份（Keychain） ──
-
 final class BridgeIdentity {
     private let keyTag = Data(
         "com.canopies.moment.bridge.devicekey".utf8)
     private let service = "com.canopies.moment.bridge"
-
     // 设备私钥（P-256，永久驻 Keychain）。
     private func loadPrivateKey() -> SecKey? {
         let query: [String: Any] = [
@@ -34,7 +30,6 @@ final class BridgeIdentity {
             let item else { return nil }
         return (item as! SecKey)
     }
-
     private func createPrivateKey() -> SecKey? {
         let attrs: [String: Any] = [
             kSecAttrKeyType as String:
@@ -51,11 +46,9 @@ final class BridgeIdentity {
         return SecKeyCreateRandomKey(
             attrs as CFDictionary, &error)
     }
-
     func privateKey() -> SecKey? {
         loadPrivateKey() ?? createPrivateKey()
     }
-
     /// 公钥原始表示（65 字节 X9.63 未压缩点）。
     func publicKeyRaw() -> Data? {
         guard let priv = privateKey(),
@@ -65,7 +58,6 @@ final class BridgeIdentity {
         return SecKeyCopyExternalRepresentation(
             pub, &error) as Data?
     }
-
     /// 设备指纹 = sha256(公钥原始表示) 前 16 hex
     /// 大写、四位分组（与中继侧同算式，配对核对面）。
     func fingerprint() -> String? {
@@ -79,7 +71,6 @@ final class BridgeIdentity {
         }
         return out
     }
-
     /// ECDSA P-256/SHA-256 签名（X9.62 DER 编码，
     /// 中继侧转 raw 后以 WebCrypto 验签）。
     func sign(_ data: Data) -> Data? {
@@ -89,7 +80,6 @@ final class BridgeIdentity {
             priv, .ecdsaSignatureMessageX962SHA256,
             data as CFData, &error) as Data?
     }
-
     func deleteDeviceKey() {
         let query: [String: Any] = [
             kSecClass as String: kSecClassKey,
@@ -97,7 +87,6 @@ final class BridgeIdentity {
         ]
         SecItemDelete(query as CFDictionary)
     }
-
     // 配对元数据（Keychain 泛型密码项）。
     private func kcSet(_ account: String, _ value: String) {
         let base: [String: Any] = [
@@ -112,7 +101,6 @@ final class BridgeIdentity {
             kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
         SecItemAdd(add as CFDictionary, nil)
     }
-
     private func kcGet(_ account: String) -> String? {
         var query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
@@ -127,7 +115,6 @@ final class BridgeIdentity {
             let data = item as? Data else { return nil }
         return String(data: data, encoding: .utf8)
     }
-
     private func kcDelete(_ account: String) {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
@@ -136,7 +123,6 @@ final class BridgeIdentity {
         ]
         SecItemDelete(query as CFDictionary)
     }
-
     var pairingId: String? {
         get { kcGet("pairingId") }
         set {
@@ -144,7 +130,6 @@ final class BridgeIdentity {
             else { kcDelete("pairingId") }
         }
     }
-
     var scopes: [String] {
         get {
             (kcGet("scopes") ?? "")
@@ -154,7 +139,6 @@ final class BridgeIdentity {
         }
         set { kcSet("scopes", newValue.joined(separator: ",")) }
     }
-
     // 待配对会话落盘（配对状态根治，定案
     // fix_bridge_pairing_state.md）：pid 与过期时刻
     // 同存 Keychain——配对流程大部分时间用户在
@@ -169,17 +153,14 @@ final class BridgeIdentity {
             } else { kcDelete("pendingPairingId") }
         }
     }
-
     var pendingExpiresAtMs: Int64 {
         get { Int64(kcGet("pendingExpiresAtMs") ?? "") ?? 0 }
         set { kcSet("pendingExpiresAtMs", String(newValue)) }
     }
-
     func clearPendingPairing() {
         kcDelete("pendingPairingId")
         kcDelete("pendingExpiresAtMs")
     }
-
     // 会话恢复令牌（fix_bridge_reconnect_flow
     // R1）：welcome 下发、与设备私钥同级落
     // Keychain（AfterFirstUnlockThisDeviceOnly，
@@ -194,17 +175,14 @@ final class BridgeIdentity {
             else { kcDelete("resumeToken") }
         }
     }
-
     var resumeExpMs: Int64 {
         get { Int64(kcGet("resumeExpMs") ?? "") ?? 0 }
         set { kcSet("resumeExpMs", String(newValue)) }
     }
-
     func clearResumeToken() {
         kcDelete("resumeToken")
         kcDelete("resumeExpMs")
     }
-
     func clearPairing() {
         kcDelete("pairingId")
         kcDelete("scopes")
@@ -216,23 +194,22 @@ final class BridgeIdentity {
         clearResumeToken()
     }
 }
-
 // ── 协调器 ──
-
 struct BridgePairingSession: Equatable {
     var id: String
     var fingerprint: String
     var expiresAtMs: Int64
 }
-
 struct BridgeCallRecord: Identifiable {
     var id = UUID()
     var tool: String
     var code: String
     var ms: Int
     var atMs: Int64
+    /// 来源面（状态优先批）：ai / plugin:<名>，
+    /// 存量记录无此字段时默认 ai 兼容。
+    var source: String = "ai"
 }
-
 /// 吊销回执三态（桥呈现小批 ①，定案
 /// fix_bridge_presentation_trio.md）：pending =
 /// 吊销请求已发、待中继回执；confirmed = 中继
@@ -242,15 +219,29 @@ struct BridgeCallRecord: Identifiable {
 enum BridgeRevokeOutcome {
     case pending, confirmed, unconfirmed
 }
-
 final class BridgeCoordinator: ObservableObject {
     static let shared = BridgeCoordinator()
-
     @Published private(set) var linkState: String = "off"
     @Published var enabled: Bool = false
     @Published var pendingPairing:
         BridgePairingSession?
     @Published var scopes: [String] = []
+    /// 中继回带的配对授权上限（welcome scopes）：
+    /// 原地补授/收回只动本地期望集，有效集 =
+    /// 期望 ∩ 上限，不换密钥（2026-12-26 裁定）。
+    private(set) var relayScopes: [String] = []
+    func updateScopes(_ desired: [String]) {
+        identity.scopes = desired
+        scopes = relayScopes.isEmpty ? desired
+            : desired.filter {
+                relayScopes.contains($0) }
+        DiagLog.shared.log(.info,
+            "BRIDGE scopes_update desired="
+            + desired.joined(separator: ",")
+            + " effective="
+            + scopes.joined(separator: ",")
+            + " src=bridge-settings")
+    }
     /// 吊销回执（桥呈现小批 ①）：本次吊销动作的
     /// 中继确认结果，进程内状态、不落盘——重启
     /// 后不陈列旧回执。写点单点 =
@@ -295,16 +286,18 @@ final class BridgeCoordinator: ObservableObject {
     @Published var queueStatus:
         (pending: Int, done: Int, failed: Int,
          expired: Int)?
-
+    /// 队列计数截至时刻（新鲜度三件套）。
+    @Published var queueStatusAt: Date?
+    /// 状态迁移时刻 + 最近 pong（相对时间呈现）。
+    @Published var stateChangedAt = Date()
+    @Published var lastPongAtPub: Date?
     /// 本进程启动会话 id（每次冷启新生成）与中继
     /// 授予的连接会话 id（welcome 回带）。
     let bootSessionId = UUID().uuidString
     var appSessionId: String = ""
-
     private(set) var opsDisabled = false
     var started = false
     weak var library: Library?
-
     let identity = BridgeIdentity()
     let transport = BridgeWssTransport()
     private var backoffAttempt = 0
@@ -335,7 +328,6 @@ final class BridgeCoordinator: ObservableObject {
     // 只存最近一枚。
     private var resumeInFlight = false
     private var heldChallengeNonce: String?
-
     var isPaired: Bool { identity.pairingId != nil }
     /// 当前配对 id（M3c 运维命令签发面记账用：
     /// 命令信封记签发 pairing，状态回读同源）。
@@ -347,7 +339,6 @@ final class BridgeCoordinator: ObservableObject {
     var dispatcherForm: String {
         (library?.bootIsSafe ?? false) ? "limited" : "full"
     }
-
     var linkStateKey: String {
         switch linkState {
         case "connected": return "bridge.state_connected"
@@ -360,13 +351,11 @@ final class BridgeCoordinator: ObservableObject {
         default: return "bridge.state_off"
         }
     }
-
     /// 规范 scope 集单点（桥呈现小批 ②）：顺序
     /// 即呈现顺序；与分发器能力门的检查名集同
     /// 名同集（MomentBridgeTools 侧 contains 判
     /// 定），改集须两处同改。
     static let scopeUniverse = ["read", "write", "ops", "ui"]
-
     /// 未授 scope 派生单点（桥呈现小批 ②）：设
     /// 置页只渲染本派生，不在 View 内做集合运
     /// 算。scopes 空集是「未回带授权」的未知态，
@@ -377,7 +366,6 @@ final class BridgeCoordinator: ObservableObject {
             !scopes.contains($0)
         }
     }
-
     /// 断开原因呈现映射单点（桥呈现小批 ③）：
     /// 仅 linkState ∈ {backoff, connecting} 且
     /// reason 非空时映射——已连接等状态返 nil，
@@ -398,7 +386,6 @@ final class BridgeCoordinator: ObservableObject {
             return "bridge.reason_unknown"
         }
     }
-
     func setState(_ s: String, reason: String) {
         let from = linkState
         linkState = s
@@ -406,6 +393,14 @@ final class BridgeCoordinator: ObservableObject {
         // 迁移调用都更新，呈现恒取最近一次。
         lastStateReason = reason
         if from != s {
+            stateChangedAt = Date()
+            // 终局态计数清零：断开/未配对/关桥后
+            // 队列计数不再冒充当前值。
+            if ["off", "unpaired", "revoked"]
+                .contains(s) {
+                queueStatus = nil
+                queueStatusAt = nil
+            }
             DiagLog.shared.log(.info,
                 "BRIDGE state \(from)->\(s) reason=\(reason)")
             // 桥实况会话终局收口（fix_live_activity
@@ -423,7 +418,6 @@ final class BridgeCoordinator: ObservableObject {
             }
         }
     }
-
     /// 桥实况呈现短记（设备指纹首尾组，供锁屏面
     /// 区分配对轮次；只放公开寻址信息）：调度壳
     /// 层起条时由工作钩子调用方经此取用——呈现定
@@ -437,9 +431,7 @@ final class BridgeCoordinator: ObservableObject {
               let last = groups.last else { return "" }
         return "\(first)…\(last)"
     }
-
     // ── 启动与开关 ──
-
     func start(library: Library) {
         guard !started else { return }
         started = true
@@ -499,7 +491,6 @@ final class BridgeCoordinator: ObservableObject {
         BridgeScenarioEngine.shared.resumePendingRuns(
             library: library, via: "boot")
     }
-
     func setEnabled(_ on: Bool) {
         UserDefaults.standard.set(on, forKey: "bridgeEnabled")
         enabled = on
@@ -527,9 +518,7 @@ final class BridgeCoordinator: ObservableObject {
             setState("off", reason: "toggle")
         }
     }
-
     // ── 连接管理 ──
-
     private func wireTransport() {
         transport.onText = { [weak self] text in
             self?.handleFrame(text)
@@ -540,7 +529,6 @@ final class BridgeCoordinator: ObservableObject {
             }
         }
     }
-
     func connectNow(reason: String) {
         guard let pid = identity.pairingId else {
             setState("unpaired", reason: reason)
@@ -557,6 +545,18 @@ final class BridgeCoordinator: ObservableObject {
             "BRIDGE connect reason=\(reason) "
             + "attempt=\(backoffAttempt)")
         setState("connecting", reason: reason)
+        stateChangedAt = Date()
+        // connecting 15s 看门狗：超时未 welcome
+        // 转退避并可立即重连，不无限转圈。
+        let watchdog = DispatchWorkItem { [weak self] in
+            guard let self,
+                  linkState == "connecting" else { return }
+            DiagLog.shared.log(.warn,
+                "BRIDGE connecting_watchdog src=bridge")
+            handleSocketDown(reason: "connect_timeout")
+        }
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 15, execute: watchdog)
         resumeInFlight = false
         heldChallengeNonce = nil
         transport.connect(pairingId: pid)
@@ -576,7 +576,6 @@ final class BridgeCoordinator: ObservableObject {
             }
         }
     }
-
     private func handleSocketDown(reason: String) {
         stopHeartbeat()
         invalidateProbe()
@@ -605,7 +604,6 @@ final class BridgeCoordinator: ObservableObject {
         DispatchQueue.main.asyncAfter(
             deadline: .now() + delay, execute: work)
     }
-
     /// 硬重连单点（心跳超时/探活失败共用）：关当前
     /// 连接并立即走断开处置（其内排退避重连）。
     private func forceReconnect(reason: String) {
@@ -946,12 +944,16 @@ final class BridgeCoordinator: ObservableObject {
                     "BRIDGE resume ok")
             }
             if let granted = obj["scopes"] as? [String] {
-                scopes = granted
-                // scopes 变化才写 Keychain：旧实现
-                // 每连必走 Delete+Add，值不变纯属
-                // 无谓同步（A3）。
-                if granted != identity.scopes {
+                relayScopes = granted
+                // 有效集 = 本地期望 ∩ 配对上限；
+                // 本地未设期望（首连）认上限全集。
+                let desired = identity.scopes
+                if desired.isEmpty {
                     identity.scopes = granted
+                    scopes = granted
+                } else {
+                    scopes = desired.filter {
+                        granted.contains($0) }
                 }
             }
             backoffAttempt = 0
@@ -969,6 +971,7 @@ final class BridgeCoordinator: ObservableObject {
             }
             queueStatus = (n("pending"), n("done"),
                            n("failed"), n("expired"))
+            queueStatusAt = Date()
             DiagLog.shared.log(.info,
                 "BRIDGE queue status pending="
                 + "\(queueStatus?.pending ?? 0) done="
@@ -977,6 +980,7 @@ final class BridgeCoordinator: ObservableObject {
                 + "src=bridge-queue")
         case "pong":
             lastPongAt = Date()
+            lastPongAtPub = lastPongAt
             finishProbeIfSatisfied()
         case "revoke-notice":
             identity.clearPairing()

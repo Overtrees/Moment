@@ -117,6 +117,11 @@ final class MomentLiveOps {
                 "OPS live skip reason=unsupported-os src=liveops")
             return nil
         }
+        guard Self.liveActivityEnabled else {
+            DiagLog.shared.log(.info,
+                "OPS live skip reason=user-off src=liveops")
+            return nil
+        }
         guard activitiesEnabled else {
             DiagLog.shared.log(.info,
                 "OPS live skip reason=disabled src=liveops")
@@ -646,8 +651,22 @@ final class MomentLiveOps {
     /// 时索取）；关闭只记偏好（系统级授权由用户在
     /// 系统设置收回，本开关不再弹）。
     static let notifyPrefKey = "bridgeNotifyEnabled"
+    static let livePrefKey =
+        "bridgeLiveActivityEnabled"
+
+    /// 拆键迁移（高级页批）：旧单键值同时赋
+    /// 两新键，存量偏好不丢；新键已写不覆盖。
+    static func migrateNotifyPrefs() {
+        let d = UserDefaults.standard
+        if d.object(forKey: livePrefKey) == nil,
+           d.object(forKey: notifyPrefKey) != nil {
+            d.set(d.bool(forKey: notifyPrefKey),
+                  forKey: livePrefKey)
+        }
+    }
 
     static func setNotifyEnabled(_ on: Bool) {
+        migrateNotifyPrefs()
         UserDefaults.standard.set(on, forKey: notifyPrefKey)
         if on {
             #if canImport(UserNotifications)
@@ -660,6 +679,50 @@ final class MomentLiveOps {
     }
 
     static var notifyEnabled: Bool {
-        UserDefaults.standard.bool(forKey: notifyPrefKey)
+        migrateNotifyPrefs()
+        return UserDefaults.standard.bool(
+            forKey: notifyPrefKey)
+    }
+
+    static func setLiveActivityEnabled(_ on: Bool) {
+        migrateNotifyPrefs()
+        UserDefaults.standard.set(on, forKey: livePrefKey)
+    }
+
+    static var liveActivityEnabled: Bool {
+        migrateNotifyPrefs()
+        // 拆键前实况恒随系统开关（默认开），
+        // 无存量偏好时保持默认开不回退。
+        if UserDefaults.standard.object(
+            forKey: livePrefKey) == nil {
+            return true
+        }
+        return UserDefaults.standard.bool(
+            forKey: livePrefKey)
+    }
+
+    /// 系统通知授权态：granted/denied/
+    /// notDetermined/provisional，未知回
+    /// notDetermined 不假报已授权。
+    static func notificationAuthStatus(
+        _ completion: @escaping (String) -> Void) {
+        #if canImport(UserNotifications)
+        UNUserNotificationCenter.current()
+            .getNotificationSettings { settings in
+                let word: String
+                switch settings.authorizationStatus {
+                case .authorized: word = "granted"
+                case .denied: word = "denied"
+                case .provisional: word = "granted"
+                case .ephemeral: word = "granted"
+                default: word = "notDetermined"
+                }
+                DispatchQueue.main.async {
+                    completion(word)
+                }
+            }
+        #else
+        completion("notDetermined")
+        #endif
     }
 }

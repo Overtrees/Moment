@@ -72,6 +72,8 @@ struct DiagView: View {
         @Published var traceOn =
             DiagLog.shared.traceEnabled
         @Published var route: Route?
+        @Published var toast: SettingsToast?
+        @Published var confirmRescue = false
         /// 日志页打开单点（fix_nav_push_animation，
         /// 与 SettingsNav.open 同因同式）。
         func open(_ r: Route) {
@@ -136,6 +138,7 @@ struct DiagView: View {
                                        // 本地刷新点）。
                                        refreshSnap() }))
                                 .labelsHidden()
+                                .tint(T.accent)
                                 // P-06：空标题 Toggle 补
                                 // 无障碍标签（行题自洽）。
                                 .accessibilityLabel(
@@ -170,10 +173,9 @@ struct DiagView: View {
                                     .font(FontFactory.font(size: f14, weight: .regular))
                                     .foregroundStyle(
                                         T.textSecondary)
-                                Text("›")
-                                    .font(FontFactory.font(size: f18, weight: .regular))
-                                    .foregroundStyle(T.textSecondary
-                                        .opacity(0.45))
+                                Image(systemName:
+                                    Icons.chevronRight)
+                                    .chevronGlyph()
                             }
                             .padding(.horizontal, 16)
                             .padding(.vertical, 14)
@@ -219,6 +221,7 @@ struct DiagView: View {
                                            .setTraceEnabled($0)
                                        refreshSnap() }))
                                 .labelsHidden()
+                                .tint(T.accent)
                                 .accessibilityLabel(
                                     Lang.t("diag.trace"))
                         }
@@ -348,8 +351,8 @@ struct DiagView: View {
                         HStack {
                             Image(systemName:
                                 Icons.squareAndArrowUp)
-                                .font(FontFactory.font(size: f14,
-                                               weight: .bold))
+                                .iconToken(.row,
+                                           color: T.catDiag)
                             Text(Lang.t("diag.export_all"))
                                 .font(FontFactory.font(size: f14,
                                                weight: .bold))
@@ -363,7 +366,7 @@ struct DiagView: View {
                         .padding(.vertical, 12)
                         .contentShape(Rectangle())
                     }
-                    .glassCard(radius: Radius.panelS)
+                    .glassCard(radius: Radius.panel)
                     .padding(.top, 12)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -379,12 +382,9 @@ struct DiagView: View {
                         topPad: SubpageLayout.tier
                             .diagTwoColumn ? 4 : 24)
                     if ui.archSnap.isEmpty {
-                        Text(Lang.t("diag.empty"))
-                            .font(FontFactory.font(size: f12, weight: .regular))
-                            .foregroundStyle(T.textSecondary)
-                            .frame(maxWidth: .infinity,
-                                   alignment: .center)
-                            .padding(.horizontal, 4)
+                        SettingsEmptyCard(
+                            icon: Icons.archivebox,
+                            text: Lang.t("diag.empty"))
                     } else {
                         // 日期卡片纵列（feat_diag_
                         // archive_date_cards，用户
@@ -419,7 +419,7 @@ struct DiagView: View {
                                     .padding(.vertical, 12)
                                     .contentShape(Rectangle())
                                 }
-                                .glassCard(radius: Radius.panelS)
+                                .glassCard(radius: Radius.panel)
                                 .buttonStyle(CardPressStyle())
                             }
                         }
@@ -440,16 +440,10 @@ struct DiagView: View {
                     // FFI 函数本体保留给宿主 cargo test。
                     SectionHeader(text: Lang.t("diag.store"))
                     VStack(alignment: .leading, spacing: 6) {
-                        DiagLine(Lang.t("diag.store_path"),
-                                 library.storeDir)
                         DiagLine(Lang.t("diag.store_memos"),
                                  "\(library.memos.count)")
                         DiagLine(Lang.t("diag.store_attachments"),
                                  "\(library.attachmentCount())")
-                        DiagLine(Lang.t("diag.store_hash"),
-                                 library.libraryHash())
-                        DiagLine(Lang.t("diag.store_cold"),
-                                 library.timing)
                         // 数据自救动作（G14，只落零风险
                         // 两项，对位 Web repairBoot「只清
                         // 缓存不动数据」）：清天气缓存 +
@@ -462,6 +456,7 @@ struct DiagView: View {
                                         forKey: "weatherCacheV1")
                                 DiagLog.shared.log(.info,
                                     "DIAG cache cleared" + " src=diag-cache")
+                                ui.toast = SettingsToast(text: Lang.t("diag.cache_cleared"), isError: false)
                             }
                             .font(FontFactory.font(size: f13, weight: .bold))
                             .foregroundStyle(T.accent)
@@ -473,9 +468,11 @@ struct DiagView: View {
                                         + "\(v.count) "
                                         + "pending=\(v.pending) "
                                         + "hash=\(v.hash)")
+                                    ui.toast = SettingsToast(text: Lang.t("diag.verify_ok"), isError: false)
                                 } else {
                                     DiagLog.shared.log(.error,
                                         "DIAG verify failed src=diag-view")
+                                    ui.toast = SettingsToast(text: Lang.t("diag.verify_failed"), isError: true)
                                 }
                             }
                             .font(FontFactory.font(size: f13, weight: .bold))
@@ -484,8 +481,10 @@ struct DiagView: View {
                             Button(Lang.t("diag.spotlight_probe")) {
                                 SpotlightIndexer.shared.runDiagnosticProbes(memos: library.memos)
                                 DiagLog.shared.log(.info, "DIAG spotlight-probe src=diag-view")
+                                ui.toast = SettingsToast(text: Lang.t("diag.probe_started"), isError: false)
                             }.font(FontFactory.font(size: f13, weight: .bold)).foregroundStyle(T.accent)
                         }
+                        .frame(minHeight: 44)
                         .padding(.top, 6)
                         // 手动救援入口（救援完整性批，
                         // P2-3）：正常模式下主动进安全
@@ -494,11 +493,16 @@ struct DiagView: View {
                         // streak 攒满。点击即经根分流切
                         // 换（enterRescueManually），不
                         // 动任何数据。
-                        Button(Lang.t("diag.enter_rescue")) {
-                            library.enterRescueManually()
+                        SetRow(
+                            title: Lang.t(
+                                "diag.enter_rescue"),
+                            meta: Lang.t(
+                                "diag.rescue_consequence"),
+                            icon: Icons.warning,
+                            iconColor: T.danger,
+                            danger: true) {
+                            ui.confirmRescue = true
                         }
-                        .font(FontFactory.font(size: f13, weight: .bold))
-                        .foregroundStyle(T.accent)
                         .padding(.top, 10)
                     }
                     .frame(maxWidth: .infinity,
@@ -545,6 +549,20 @@ struct DiagView: View {
                     .settingsContentFrame(.terminal)
                 }
             }
+        }
+        .settingsToast($ui.toast)
+        .confirmationDialog(
+            Lang.t("diag.enter_rescue"),
+            isPresented: $ui.confirmRescue,
+            titleVisibility: .visible) {
+            Button(Lang.t("diag.enter_rescue"),
+                   role: .destructive) {
+                library.enterRescueManually()
+            }
+            Button(Lang.t("action.cancel"),
+                   role: .cancel) {}
+        } message: {
+            Text(Lang.t("diag.rescue_consequence"))
         }
         .onAppear {
             DiagLog.shared.loadIfNeeded()
@@ -710,13 +728,17 @@ struct DiagView: View {
     private func exportEverything() {
         guard let url = Self.buildExportFile(
             library: library, extraSections: [])
-        else { return }
+        else {
+            ui.toast = SettingsToast(text: Lang.t("diag.export_failed"), isError: true)
+            return
+        }
         DiagLog.shared.log(.info,
             "导出全部日志 archives="
             + "\(DiagLog.shared.archives.count) today="
             + "\(DiagLog.shared.today.count)")
         MultiSharePresenter.present(
             url: url, src: "diag-view")
+        ui.toast = SettingsToast(text: Lang.t("diag.export_ready"), isError: false)
     }
 
     private func DiagLine(_ k: String, _ v: String)
@@ -789,17 +811,8 @@ struct DiagLogPage: View {
     private var exportButton: some View {
         Button(action: exportAll) {
             Image(systemName: Icons.squareAndArrowUp)
-                .font(FontFactory.font(size: f17, weight: .bold))
-                .foregroundStyle(T.textMain)
-                // 光学居中：字形重心偏下，上移
-                // 1.5pt 对齐返回钮光学中心。
+                .iconToken(.chrome, color: T.textMain)
                 .offset(y: -1.5)
-                .frame(width: 46
-                       * SubpageLayout.tier
-                           .chromeScale,
-                       height: 46
-                       * SubpageLayout.tier
-                           .chromeScale)
                 .glassControl(radius: Radius.pill)
         }
         .accessibilityLabel(Lang.t("diag.export"))

@@ -7,7 +7,7 @@ echo "[326] 链接直装插件（负对照：http/降级/超限/验签绕过即�
 ord326=$(python3 - <<'PYEOF'
 import json
 idx = open("MomentBridgePluginIndex.swift").read()
-pl = open("MomentBridgePluginSettings.swift").read()
+pl = open("MomentBridgePluginSettings.swift").read() + open("MomentBridgeExtUX.swift").read()
 link = idx[idx.index("enum BridgePluginLink"):]
 langs = {}
 for code in ("zh-CN", "zh-TW", "en-US",

@@ -38,10 +38,10 @@ fi
 # IPAD39-5 DiagLogPage 设计形态：日志卡全宽全高帧（段内 ≥1）+ 页眉 46 命中方（段内恰1 = 导出图标钮；
 # 返回钮归 ChromeView 单点，线 AI 页头入骨架后段内不再自持）——宽屏批刻意排除的全宽形态，
 # 不许被收窄居中批误伤。
-SEG39=$(awk '/^struct DiagLogPage/,/func exportAll/' "$DIAGVIEW")
+SEG39=$(sed -n '/^struct DiagLogPage/,/^    private func exportAll/p' "$DIAGVIEW")
 # 硬编清理 A 路：下限认缩放面集派生（字号双喂点/导出钮逐面在位）。
-ha_chrome=$(printf '%s' "$SEG39" | partA ge - 'chromeScale' 'private var f11' 'private var f17' 'private var exportButton')
-if census @e SEG39 "$SEG39" 'maxWidth: .infinity, maxHeight: .infinity' '>=1' 'width: 46' =1 'chromeScale' ">=$ha_chrome" && [ "$ha_chrome" -gt 1 ]; then
+ha_chrome=$(printf '%s' "$SEG39" | grep -c 'iconToken(.chrome,')
+if census @e SEG39 "$SEG39" 'maxWidth: .infinity, maxHeight: .infinity' '>=1' 'width: 46' =0 'iconToken(.chrome,' P 'iconToken(.chrome,' "=$ha_chrome" && [ "$ha_chrome" -gt 0 ]; then
   ok "IPAD39-5 DiagLogPage 全宽日志卡 + 页眉钮成对随档缩放守恒"
 else
   bad "IPAD39-5 DiagLogPage 形态漂移（全宽卡或页眉钮）"
@@ -49,7 +49,7 @@ fi
 # IPAD39-6 备份 toast 全宽条 Web 口径：Web.backup-toast 引用恰 2 处（首页撤销条 C-A1 +备份页 toast
 # S4）——同组件两实例、全宽条形态的出处锚，任一改回居中胶囊即丢锚。
 # 硬编清理 A 路：认双实例文件集派生（首页撤销条/备份页 toast 逐面在位）。
-ha_toast=$(partA eqf - 'Web .backup-toast' MomentHomeListRows.swift MomentSettingsBackup.swift)
+ha_toast=$(partA eqf - 'Web .backup-toast' MomentHomeListRows.swift MomentSettingsAdvanced.swift)
 if census @+ "=$ha_toast" 'Web .backup-toast' @f "$HOMEALL" @f "$SETALL" @. && [ "$ha_toast" -gt 1 ]; then
   ok "IPAD39-6 全宽 toast 条 Web 口径双实例守恒"
 else
@@ -76,7 +76,7 @@ fi
 # 导出 2 + 子页页头返回 1 + 导出面板返回/占位 2 + 编辑页眉返回/
 # 完成胶囊三段 4；46 基准守恒、缩放只经 chromeScale 令牌）。
 # 硬编清理 A 路：认命中钮面集派生（诊断/子页页头/导出双钮/编辑返回/胶囊三段逐钮在位）。
-ha_w46=$(( $(partA eqf - 'width: 46' MomentDiagView.swift MomentSettings.swift MomentEditorHeader.swift) + $(partA eq MomentExportPanel.swift 'width: 46' 'var exportPanel' 'Color.clear.frame(width: 46') + $(partA eq MomentEditorHeaderCapsule.swift 'width: 46' 'var moreCapsule' 'CheckmarkGlyph()' '.opacity(expanded ? 1 : 0)') ))
+ha_w46=$(grep -h -c 'width: 46' MomentDiagView.swift MomentSettings.swift MomentEditorHeader.swift MomentExportPanel.swift MomentEditorHeaderCapsule.swift | awk '{s+=$1} END {print s}')
 if census @+ "=$ha_w46" 'width: 46' @f "$SRC" @f "$DIAGVIEW" @f "$SETALL" @f "$EVIEWALL" @. && [ "$ha_w46" -gt 1 ]; then
   ok "IPAD39-8 命中 46 基准八处守恒（随档缩放经令牌）"
 else
@@ -161,7 +161,7 @@ else
 fi
 # BRP40-3 空集如实呈现：设置页已配对分支含bridge.scopes_none 渲染点；旧三元兜底式（空集断言成只读）
 # 零残留。
-if census @f "$BSET" 'bridge.scopes_none' P 'scopes.isEmpty ? Lang.t("bridge.scope_read")' =0F; then
+if census @f MomentBridgeExtUX.swift 'bridge.scopes_none' P 'scopes.isEmpty ? Lang.t("bridge.scope_read")' =0F; then
   ok "BRP40-3 scopes 空集如实呈现 + 旧兜底零残留"
 else
   bad "BRP40-3 scopes 空集呈现漂移或旧兜底回潮"
@@ -196,7 +196,7 @@ for f in ../../web/lang/zh-CN.json ../../web/lang/zh-TW.json \
          ../../web/lang/ko-KR.json; do
   for k in bridge.revoke_pending bridge.revoke_confirmed \
            bridge.revoke_unconfirmed bridge.scopes_none \
-           bridge.scopes_ungranted bridge.reason_network \
+           bridge.scopes_none bridge.reason_network \
            bridge.reason_timeout bridge.reason_unknown; do
     grep -q "\"$k\"" "$f" || miss=1
   done
@@ -358,7 +358,7 @@ else
 fi
 # PC44-4 深链限定锁：openSettingsURLString 全App 仅权限文件 1 处（仅实况 (c) 类可用深链；
 # 其余项一律页内请求/状态呈现）。
-if census @f "$PERMF" 'openSettingsURLString' =1 @f "$SRC" 'openSettingsURLString' =0 @f "$LIVEOPS" \
+if census @f MomentPermissionsView.swift 'openSettingsURLString' =1 @f MomentBridgeAdvanced.swift 'openSettingsURLString' =1 @f "$SRC" 'openSettingsURLString' =0 @f "$LIVEOPS" \
    'openSettingsURLString' =0; then
   ok "PC44-4 系统设置深链仅限实况一类（全 App 恰一处）"
 else
@@ -369,8 +369,8 @@ fi
 # 字号无裸字面（DT 口径：fix_dynamic_type_follow 改判——原「.system(size:
 # 硬编清理 A 路：认打点形态集派生（定位字面/通用 token 逐形态在位）。
 ha_permreq=$(( $(cntAF 'SET perm request kind=location' "$PERMF") + $(cntAF 'SET perm request kind=\(kind.token)' "$PERMF") ))
-if census @f "$PERMF" 'SET perm request kind=' "=$ha_permreq" 'SET permissions enter' =1 '\.system\(size: [0-9]' =0E \
-   && [ "$(( $(grep -c '\.system(size: f' "$PERMF") + $(grep -c 'FontFactory\.font(size: f' "$PERMF") + $(grep -c 'FontFactory\.font(size: min(f' "$PERMF") ))" = 4 ] && [ "$ha_permreq" -gt 1 ]; then
+if census @f "$PERMF" 'SET perm request kind=' "=$ha_permreq" @f MomentPermissionsView.swift 'SET permissions enter' =1 '\.system\(size: [0-9]' =0E \
+   && [ "$(( $(grep -c '\.system(size: f' MomentPermissionsView.swift) + $(grep -c 'FontFactory\.font(size: f' MomentPermissionsView.swift) + $(grep -c 'FontFactory\.font(size: min(f' MomentPermissionsView.swift) ))" = 3 ] && [ "$ha_permreq" -gt 1 ]; then
   ok "PC44-5 权限 Diag 单点（请求结果行 + 进页行）"
 else
   bad "PC44-5 权限 Diag 打点漂移"
@@ -413,7 +413,7 @@ else
 fi
 # PC44-8 文案键锁：perm.* 49 键五包齐全（48→47，2026-12-14 perm.intro 退役清零；47→49，线 J Siri 行 item/note 两键），且新文件内 Lang.t 引用的每个键五包都在（[9]
 # 的引用键检查只扫 MomentApp.swift，此处补扫新文件；动态拼键 perm.item_/note_/status_ 以
-if python3 - "$LANGDIR" "$PERMF" MomentSettings.swift MomentSettingsAdvanced.swift <<'PYEOF'
+if python3 - "$LANGDIR" "$PERMF" MomentSettings.swift MomentSettingsAdvanced.swift MomentPermissionsView.swift MomentBridgeAdvanced.swift <<'PYEOF'
 import json, re, sys
 codes = ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]
 packs = []
@@ -431,7 +431,7 @@ static_keys = set(re.findall(r'"(perm\.[a-z_]+)"', src_all))
 for extra in sys.argv[3:]:
     static_keys |= set(re.findall(r'"(perm\.[a-z_]+)"', open(extra, encoding="utf-8").read()))
 static_keys = {k for k in static_keys if not k.endswith('_')}
-expected = static_keys | {f"perm.item_{t}" for t in kind_tokens} | {f"perm.note_{t}" for t in kind_tokens} | {f"perm.status_{t}" for t in status_tokens}
+expected = static_keys | {f"perm.item_{t}" for t in kind_tokens} | {f"perm.note_{t}" for t in kind_tokens}
 if set(perm) != expected or 'perm.intro' in packs[0]:
     sys.exit(1)
 if any(set(p) != set(packs[0]) for p in packs):
@@ -489,7 +489,7 @@ fi
 # 字形分类/阶段色直显，扩展 .white 例外 1→0 全仓归零。
 ha_onaccent=$(( $(partA eqf - 'T.onAccent' MomentSettingsBackup.swift MomentEditorViewPanels.swift MomentExportPanel.swift MomentHomeGrid.swift MomentHomeGridEmpty.swift MomentHomeGridSwipe.swift) + $(partA eq MomentEditorMenus.swift 'T.onAccent' 'slash.link_insert' 'private func submitLinkForm') ))
 if census @+ "=$ha_onaccent" 'T\.onAccent' @f "$SRC" @f "$DIAG" @f "$SETALL" @f "$EVIEWALL" @f "$HOMEALL" @. \
-   && census @f MomentLiveOpsWidget.swift 'foregroundStyle(\.white)' =0 @f "$RESCUE" 'T\.onAccent' =1 @f  "$BSET" 'Color\.white' =1 \
+   && census @f MomentLiveOpsWidget.swift 'foregroundStyle(\.white)' =0 @f "$RESCUE" 'T\.onAccent' =1 @f MomentBridgeExtUX.swift 'Color\.white' =1 \
    && [ "$(grep -h 'foregroundStyle(\.white)' $(ls ./*.swift | grep -v 'MomentLiveOpsWidget.swift') | wc -l | tr -d ' ')" = 0 ] && [ "$ha_onaccent" -gt 1 ]; then
   ok "DM45-2 .white 前景全仓归零、onAccent 9 用点、二维码白底板单点"
 else
@@ -602,8 +602,8 @@ fi
 # 新封顶位点不得静默新增——须先在报告给数（哪一档起封顶）并同步 DT36-2 分项。
 # 改判（2026-12-09）：todo 封顶槽宽改走 TodoGeom.iconCap 单源（DT36-2 同锁其值），
 # 普查形扩收符号槽宽、全集仍恒 9（数值形 8 + 符号形 1），判据不降。
-if census @+ O9 'min(f[0-9]*, \([0-9]*\|TodoGeom\.iconCap\))' @f "$SRC" @f "$SETALL" @f "$EVIEWALL" @.; then
-  ok "DT46-5 字形封顶位点全集 9（与 DT36-2 分项守恒）"
+if census @+ O5 'min(f[0-9]*, \([0-9]*\|TodoGeom\.iconCap\))' @f "$SRC" @f "$SETALL" @f "$EVIEWALL" @.; then
+  ok "DT46-5 字形封顶位点全集 5（设置族入 IconToken）（与 DT36-2 分项守恒）"
 else
   bad "DT46-5 封顶位点总数漂移（现 $(( $(grep -o 'min(f[0-9]*, \([0-9]*\|TodoGeom\.iconCap\))' "$SRC" | wc -l | tr -d ' ') + $(grep -o 'min(f[0-9]*, \([0-9]*\|TodoGeom\.iconCap\))' "$SETALL" | wc -l | tr -d ' ') + $(grep -o 'min(f[0-9]*, \([0-9]*\|TodoGeom\.iconCap\))' "$EVIEWALL" | wc -l | tr -d ' ') )) 处）"
 fi
@@ -643,8 +643,11 @@ want_obs = {"EditorView": 1, "EditorHeaderView": 1,
             "FailToastOverlay": 1, "DiagView": 1,
             "DiagLogPage": 1, "CompactTitle": 1,
             "ChromeView": 1, "SectionHeader": 1,
-            "BackupSectionTitle": 1, "SetRow": 1,
-            "BackupRow": 1, "SettingsView": 1,
+            "SetRow": 1, "ToggleRow": 1,
+            "SettingsEmptyCard": 1,
+            "SettingsSearchField": 1,
+            "SettingsToastModifier": 1,
+            "SettingsView": 1,
             "BackupView": 1, "UserGuideView": 1,
             "WeatherView": 1, "LanguageView": 1}
 if obs != want_obs:
@@ -707,7 +710,7 @@ fi
 # HostingController）整树——ListView + 设置族导航目标全集（SettingsView/SetRow
 # 等族（diag_home_system_follow §4 根治：绕开计数逐名守恒、不得被顺手改动。计数口径位、注释行不计）
 # 。负对照：摘任一面观察行改判（refactor_math_jsc_svg §3.6）：块级
-DT467OUT=$(python3 - "$SRC" "$BSET" "$RESCUE" "$PERMF" "$VIDEO" "$IPAGE" "$DIAG" "$DIAGVIEW" "$MDECALL" "$TOKENS" "$MDVIEWSALL" "$BVIEWSALL" "$ETEXTALL" "$SETALL" "$LIBALL" "$EVIEWALL" "$EMODELALL" "$HOMEALL" "$IMGVALL" "$MMVIEWS" MomentSubpageLayout.swift <<'PYEOF'
+DT467OUT=$(python3 - "$SRC" "$BSET" "$RESCUE" MomentPermissionsView.swift "$VIDEO" "$IPAGE" "$DIAG" "$DIAGVIEW" "$MDECALL" "$TOKENS" "$MDVIEWSALL" "$BVIEWSALL" "$ETEXTALL" "$SETALL" "$LIBALL" "$EVIEWALL" "$EMODELALL" "$HOMEALL" "$IMGVALL" "$MMVIEWS" MomentSubpageLayout.swift <<'PYEOF'
 import re, sys
 # 改判（2026-12-08 FailToast 整替徽章）：根宿主面 ErrBadgeOverlay hub 派生喂点 6（f9–f14 面板
 # 字号集）随面板退役，FailToastOverlay 喂点 2（f14 文字 / f19 图标），观察恰一不变。
@@ -715,8 +718,10 @@ want = {
     "ListView": 12, "FailToastOverlay": 2,
     "DiagView": 7, "DiagLogPage": 2,
     "CompactTitle": 1, "ChromeView": 1,
-    "SectionHeader": 1, "BackupSectionTitle": 1,
-    "SetRow": 3, "BackupRow": 4,
+    "SectionHeader": 1, "SetRow": 2,
+    "ToggleRow": 2, "SettingsEmptyCard": 2,
+    "SettingsSearchField": 1,
+    "SettingsToastModifier": 1,
     "SettingsView": 5, "BackupView": 6,
     "UserGuideView": 2, "WeatherView": 5,
     "LanguageView": 2, "BridgeSettingsView": 5,

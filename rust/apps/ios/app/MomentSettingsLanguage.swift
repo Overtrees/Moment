@@ -36,19 +36,18 @@ struct LanguageView: View {
             ScrollView {
                 // 语言卡彼此独立：大屏双列网格，
                 // compact 单列逐值不变。
-                LazyVGrid(
-                    columns: Array(
-                        repeating: GridItem(
-                            .flexible(), spacing: 16),
-                        count: SubpageLayout.tier
-                            .cardColumns),
-                    spacing: 16) {
+                VStack(spacing: 0) {
                     followCard
                     ForEach(LangStore.codes,
                             id: \.self) { code in
+                        Rectangle()
+                            .fill(T.borderSoft)
+                            .frame(height: 0.5)
+                            .padding(.horizontal, 16)
                         langCard(code)
                     }
                 }
+                .glassCard(radius: Radius.panel)
                 .settingsContentFrame(.wide)
             }
         }
@@ -86,8 +85,7 @@ struct LanguageView: View {
                 name: LangStore.nativeName(code),
                 sub: LangStore.englishName(code),
                 status: active
-                    ? Lang.t("lang.active")
-                    : Lang.t("lang.builtin"),
+                    ? Lang.t("lang.active") : "",
                 active: active)
         }
         .buttonStyle(CardPressStyle())
@@ -109,11 +107,11 @@ struct LanguageView: View {
                     .foregroundStyle(T.textSecondary)
             }
             Spacer()
-            if !status.isEmpty {
-                Text(status)
-                    .font(FontFactory.font(size: f12, weight: active ? .bold : .regular))
-                    .foregroundStyle(active
-                        ? T.accent : T.textSecondary)
+            if active {
+                Image(systemName:
+                    Icons.checkmarkCircleFill)
+                    .iconToken(.glyph, color: T.accent)
+                    .accessibilityLabel(status)
             }
         }
         .padding(.horizontal, 16
@@ -121,6 +119,8 @@ struct LanguageView: View {
         .padding(.vertical, 14
                  * SubpageLayout.tier.rowPadV)
         .contentShape(Rectangle())
-        .glassCard(radius: Radius.cardL)
+        .background(active
+            ? T.accent.opacity(T.capsuleTintOpacity)
+            : Color.clear)
     }
 }

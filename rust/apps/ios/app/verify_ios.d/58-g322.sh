@@ -9,7 +9,7 @@ import json
 idx=json.load(open("../../../../bridge/plugins/index.json"))["plugins"]
 syms=[p.get("icon",{}).get("symbol","") for p in idx]
 tints=[p.get("icon",{}).get("tint","") for p in idx]
-setv=open("MomentBridgePluginSettings.swift").read()
+setv=open("MomentBridgePluginSettings.swift").read() + open("MomentBridgeExtUX.swift").read()
 wid=open("MomentLiveOpsWidget.swift").read()
 plug=open("MomentBridgePlugin.swift").read()
 checks={

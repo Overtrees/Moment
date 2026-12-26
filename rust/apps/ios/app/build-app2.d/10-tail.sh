@@ -17,7 +17,7 @@ export PATH=$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin:$HOME/tools
   "$OUT/bridge_protocol.o" "$OUT/bridge_transport.o" \
   "$OUT/bridge.o" "$OUT/bridge_tools.o" \
   "$OUT/bridge_readtools.o" "$OUT/bridge_writesupport.o" "$OUT/bridge_editortools.o" "$OUT/bridge_writetools.o" "$OUT/bridge_crypto.o" "$OUT/bridge_bodytools.o" "$OUT/bridge_batch.o" "$OUT/bridge_plugin.o" "$OUT/bridge_pluginhost.o" "$OUT/bridge_uidrive.o" "$OUT/bridge_pluginsettings.o" "$OUT/bridge_events.o" "$OUT/bridge_pluginindex.o" "$OUT/bridge_settingstools.o" \
-  "$OUT/bridge_ops.o" "$OUT/bridge_settings.o" \
+  "$OUT/bridge_ops.o" "$OUT/bridge_settings.o" "$OUT/bridge_extux.o" "$OUT/bridge_advanced.o" "$OUT/permissions_view.o" \
   "$OUT/bridge_uitest.o" "$OUT/bridge_uitest_editor.o" "$OUT/bridge_uitest_hashtag.o" "$OUT/bridge_uitest_tapfocus.o" "$OUT/bridge_uitest_math.o" "$OUT/bridge_uitest_blocks.o" "$OUT/bridge_uitest_image.o" "$OUT/bridge_uitest_home.o" "$OUT/bridge_uitest_cover.o" "$OUT/bridge_uitest_settings.o" "$OUT/bridge_uitest_chrome.o" "$OUT/bridge_uitest_media.o" "$OUT/title_field.o" \
   "$OUT/bridge_uitest_fixture.o" "$OUT/bridge_uitest_driver.o" "$OUT/bridge_uitest_driverrun.o" "$OUT/bridge_uitest_gallery.o" "$OUT/bridge_uitest_probes.o" \
   "$OUT/title_caret.o" "$OUT/liveops.o" "$OUT/continued.o" \
@@ -127,8 +127,8 @@ cat > "$APP/Info.plist" <<'PLIST'
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
   <key>CFBundleName</key><string>Moment</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>2.0.0</string>
-  <key>CFBundleVersion</key><string>270</string>
+  <key>CFBundleShortVersionString</key><string>2.1.0</string>
+  <key>CFBundleVersion</key><string>271</string>
   <key>MinimumOSVersion</key><string>17.0</string>
   <key>UIDeviceFamily</key><array><integer>1</integer><integer>2</integer></array>
   <key>UISupportedInterfaceOrientations~ipad</key><array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>

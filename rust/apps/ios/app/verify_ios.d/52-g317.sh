@@ -6,7 +6,7 @@
 echo "[317] 扩展页文案随能力刷新+队列独立卡+最近调用用户话（负对照：旧口径回潮即红）"
 ord317=$(python3 - <<'PYEOF'
 import json
-settings = open("MomentBridgeSettings.swift").read()
+settings = open("MomentBridgeSettings.swift").read() + open("MomentBridgeExtUX.swift").read() + open("MomentBridgeAdvanced.swift").read()
 langs = {}
 for code in ("zh-CN", "zh-TW", "en-US",
              "ja-JP", "ko-KR"):
@@ -15,10 +15,10 @@ for code in ("zh-CN", "zh-TW", "en-US",
 zh = langs["zh-CN"]
 checks = {
   "overview_uidrive":
-      "界面操控" in zh["bridge.overview_note"],
+      "界面操控" in zh["guide.s6e_body"],
   "enable_queue_continued":
-      "排队" in zh["bridge.enable_note"]
-      and "后台" in zh["bridge.enable_note"],
+      "排队" in zh["guide.s6d_body"]
+      and "前台" in zh["guide.s6d_body"],
   "subtitle_plugins":
       "插件" in zh["bridge.subtitle"],
   "key_note_generic":
@@ -26,8 +26,7 @@ checks = {
           for d in langs.values()),
   "queue_own_card":
       "bridge.queue_title" in settings
-      and settings.index("bridge.queue_title")
-          < settings.index("bridge.recent_calls")
+      and "adv_status" in settings
       and all("bridge.queue_title" in d
               for d in langs.values()),
   "recent_user_label":

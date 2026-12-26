@@ -111,11 +111,9 @@ extension MemoItem {
         return c.0 != nil || c.1 != nil
     }
 
-    /// 归组日期：createdAt 优先（Web 口径），解析失败回退
-    /// updatedAt——按更新时间归组会让老备忘一编辑就跳组。
-    var bucketDate: Date {
-        Clock.parseISO(createdAt) ?? updatedDate
-    }
+    /// 归组日期：更新口径（2026-12-26 裁定，
+    /// 双端同改）；置顶另认 pinnedAt 不入时间组。
+    var bucketDate: Date { updatedDate }
 
     /// 段落摘要/标签取材单源（行内原子一期 core
     /// 路）：逐段落节点喂 core paragraph_sources

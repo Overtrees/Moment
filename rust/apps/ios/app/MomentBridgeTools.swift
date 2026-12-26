@@ -188,6 +188,7 @@ final class BridgeDispatcher {
         coordinator: BridgeCoordinator,
         declaredTools: Set<String>? = nil,
         localCall: Bool = false,
+        source: String = "ai",
         completion: @escaping ([String: Any]) -> Void) {
         var args = rawArgs
         // 档3 队列去重：中继下发带 _queueId，剥离
@@ -231,7 +232,7 @@ final class BridgeDispatcher {
             }
             let ms = Int(Date().timeIntervalSince(t0) * 1000)
             coordinator.recordCall(tool: name, code: code,
-                                   ms: ms)
+                                   ms: ms, source: source)
             MomentLiveOps.shared.bridgeWorkEnded()
             if let liveOpId {
                 MomentContinuedProcessing.shared.finish(
@@ -303,6 +304,19 @@ final class BridgeDispatcher {
             return
         }
         // 能力门（分层、明确回码，不静默放行）。
+        // 查看层 read 门（2026-12-26 裁定）：非
+        // write/ops/测试面工具须 read，未配对
+        // 不可跑只读插件。
+        if !Self.writeScopeTools.contains(name),
+           !Self.opsScopeTools.contains(name),
+           !Self.uiTestScopeTools.contains(name),
+           !Self.bridgeTestTools.contains(name),
+           !coordinator.scopes.contains("read") {
+            fail(BridgeToolError(
+                code: "scope_denied",
+                message: "\(name) requires read scope"))
+            return
+        }
         if Self.writeScopeTools.contains(name),
            !coordinator.scopes.contains("write") {
             fail(BridgeToolError(

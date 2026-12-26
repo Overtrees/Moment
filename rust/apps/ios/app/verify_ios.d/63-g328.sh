@@ -47,7 +47,7 @@ for code in ("zh-CN", "zh-TW", "en-US",
     pack = json.load(open(
         "../../web/lang/%s.json" % code))
     if any(k not in pack for k in (
-            "perm.title", "perm.settings_sub",
+            "perm.title", "perm.summary_ok",
             "settings.weather",
             "settings.weather_sub",
             "settings.advanced")):
