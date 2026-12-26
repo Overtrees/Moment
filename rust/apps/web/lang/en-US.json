@@ -763,7 +763,7 @@
   "guide.s6b_title": "Pairing and four permission layers",
   "guide.s6b_body": "At pairing, choose View (required), Modify, Maintain and Interface Control; only View is on by default. AI assistants and plugins share these choices, and plugin access never exceeds the pairing grant. Re-pairing after revocation counts as a first pairing.",
   "guide.s6c_title": "Official plugins",
-  "guide.s6c_body": "The Plugins subpage offers twenty-eight official plugins: batch tagging, export and tag audits, empty-note cleanup, health check, data audit, backup check, diagnostics, plus diary, copywriting, layout and Weibo publishing preparation. Required permissions are shown at install.",
+  "guide.s6c_body": "The Plugin store offers twenty-eight official plugins: batch tagging, export and tag audits, empty-note cleanup, health check, data audit, backup check, diagnostics, plus diary, copywriting, layout and Weibo publishing preparation. Required permissions are shown at install.",
   "guide.s6d_title": "Offline queue and Shortcuts",
   "guide.s6d_body": "Commands can queue while the app is not in the foreground and run in order when it returns. Shortcuts automations can run the ops suite, fetch queued commands or run a chosen plugin on schedule. Long tasks keep running in the background with Live Activity progress and can be cancelled anytime.",
   "guide.s6e_title": "Interface control and diagnostics",

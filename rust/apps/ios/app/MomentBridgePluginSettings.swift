@@ -6,11 +6,9 @@
 // 仅开发者模式可装且常驻标记。呈现体例与桥页
 // 同族（glassCard + 行式），文案键 bridge.plugin_*
 // 五语同步。
-
 import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
-
 struct BridgePluginSectionView: View {
     @ObservedObject var bridge =
         BridgeCoordinator.shared
@@ -22,28 +20,15 @@ struct BridgePluginSectionView: View {
     @StateObject var ui = PluginUI()
     /// 子页分段（2026-12-26 子页拆分）：
     /// 已安装/索引两段，默认已安装。
-
     enum Tab: Hashable {
         case installed
         case index
     }
-
-    var f12: CGFloat {
-        FontFactory.scaledSize(12, style: .caption1)
-    }
-    var f13: CGFloat {
-        FontFactory.scaledSize(13, style: .footnote)
-    }
-    var f14: CGFloat {
-        FontFactory.scaledSize(14, style: .body)
-    }
-    var f16: CGFloat {
-        FontFactory.scaledSize(16, style: .callout)
-    }
-    var f20: CGFloat {
-        FontFactory.scaledSize(20, style: .title3)
-    }
-
+    var f12: CGFloat { FontFactory.scaledSize(12, style: .caption1) }
+    var f13: CGFloat { FontFactory.scaledSize(13, style: .footnote) }
+    var f14: CGFloat { FontFactory.scaledSize(14, style: .body) }
+    var f16: CGFloat { FontFactory.scaledSize(16, style: .callout) }
+    var f20: CGFloat { FontFactory.scaledSize(20, style: .title3) }
     /// 详情面目标（2026-12-26 详情 UI 优化）：
     /// 已装/商店/待安装三态同 sheet 单源，
     /// 权限按层分组呈现，退役行内展开与安装
@@ -60,7 +45,6 @@ struct BridgePluginSectionView: View {
             }
         }
     }
-
     final class PluginUI: ObservableObject {
         @Published var importing = false
         /// 待确认安装包（预览校验通过才入位）。
@@ -81,7 +65,6 @@ struct BridgePluginSectionView: View {
         @Published var linkText = ""
         @Published var linkLoading = false
     }
-
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             // 组头「插件」在桥页五组重组面作标
@@ -224,7 +207,6 @@ struct BridgePluginSectionView: View {
         }
         .onAppear { store.reload() }
     }
-
     /// 工具名用户话映射单源（2026-12-26）：
     /// 权限面只显用户话，工具名仅开发者模式
     /// 副行保留。映射键 tool.<name> 五语，
@@ -234,8 +216,6 @@ struct BridgePluginSectionView: View {
         return store.developerMode
             ? label + " (" + name + ")" : label
     }
-
-
     /// 详情面数据（三态同源）：已装认 manifest
     /// + 商店描述回填，商店认索引条目，待安
     /// 装认预览包。权限关系口径不变：有效集
@@ -250,7 +230,6 @@ struct BridgePluginSectionView: View {
         let network: [String]
         let signed: Bool
     }
-
     private func detailData(
         _ target: DetailTarget) -> DetailData? {
         switch target {
@@ -290,18 +269,15 @@ struct BridgePluginSectionView: View {
                 signed: m.isSigned)
         }
     }
-
     func scopeName(_ scope: String) -> String {
         Lang.t("bridge.cap_" + [
             "read": "view", "write": "edit",
             "ops": "maintain", "ui": "uidrive",
         ][scope, default: scope])
     }
-
     func scopeGranted(_ scope: String) -> Bool {
         scope == "read" || bridge.scopes.contains(scope)
     }
-
     /// 工具按权限层分组（与分发器 scope 集同
     /// 单源）：查看/修改/维护，界面操控单列。
     func groupedTools(
@@ -342,7 +318,6 @@ struct BridgePluginSectionView: View {
         }
         return groups
     }
-
     @ViewBuilder
     private func detailChip(
         _ text: String, _ color: Color
@@ -356,7 +331,6 @@ struct BridgePluginSectionView: View {
             .background(color.opacity(0.14))
             .clipShape(Capsule())
     }
-
     @ViewBuilder
     private func detailPrimary(
         _ title: String, enabled: Bool = true,
@@ -377,7 +351,6 @@ struct BridgePluginSectionView: View {
         .disabled(!enabled)
         .opacity(enabled ? 1 : 0.45)
     }
-
     @ViewBuilder
     private func detailSheet(
         _ target: DetailTarget) -> some View {
@@ -399,7 +372,6 @@ struct BridgePluginSectionView: View {
             .background(T.bg)
         }
     }
-
     @ViewBuilder
     private func detailHeader(
         _ data: DetailData) -> some View {
@@ -430,7 +402,92 @@ struct BridgePluginSectionView: View {
             Spacer()
         }
     }
-
+    @ViewBuilder
+    private func detailPermissions(
+        _ data: DetailData) -> some View {
+        let needed = BridgeToolDeclaration
+            .requiredScopes(declared: data.tools)
+            + (data.uiDrive.isEmpty ? [] : ["ui"])
+        VStack(alignment: .leading, spacing: 12) {
+            Text(Lang.t("bridge.plugin_permissions"))
+                .font(FontFactory.font(
+                    size: f16, weight: .bold))
+                .foregroundStyle(T.textMain)
+            ForEach(groupedTools(data),
+                    id: \.scope) { group in
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(spacing: 8) {
+                        Text(scopeName(group.scope))
+                            .font(FontFactory.font(
+                                size: f14, weight: .bold))
+                            .foregroundStyle(T.textMain)
+                        detailChip(
+                            Lang.t(scopeGranted(group.scope)
+                                ? "bridge.plugin_scope_granted"
+                                : "bridge.plugin_scope_not_granted"),
+                            scopeGranted(group.scope)
+                                ? T.success : T.warning)
+                        Spacer()
+                    }
+                    ForEach(group.labels, id: \.self) {
+                        label in
+                        HStack(spacing: 8) {
+                            Image(systemName: Icons.checkmark)
+                                .font(FontFactory.font(
+                                    size: f12,
+                                    weight: .bold))
+                                .foregroundStyle(
+                                    T.panelGlyphMuted)
+                            Text(label)
+                                .font(FontFactory.font(
+                                    size: f13,
+                                    weight: .regular))
+                                .foregroundStyle(
+                                    T.textSecondary)
+                        }
+                        .padding(.leading, 4)
+                    }
+                }
+            }
+            Text(Lang.tf(
+                "bridge.plugin_scope_relation",
+                ["needed": needed.map(scopeName)
+                    .joined(separator: " · "),
+                 "granted": bridge.scopes.isEmpty
+                     ? Lang.t("bridge.scopes_none")
+                     : bridge.scopes.map(scopeName)
+                         .joined(separator: " · ")]))
+                .font(FontFactory.font(
+                    size: f12, weight: .regular))
+                .foregroundStyle(T.textSecondary)
+            if data.tools.contains("diag_stream_snapshot") {
+                Text(Lang.t("bridge.plugin_diag_privacy"))
+                    .font(FontFactory.font(
+                        size: f12, weight: .regular))
+                    .foregroundStyle(T.warning)
+            }
+            if !data.uiDrive.isEmpty {
+                Text(Lang.tf(
+                    "bridge.plugin_uidrive_declared",
+                    ["caps": data.uiDrive.sorted()
+                        .joined(separator: " · ")]))
+                    .font(FontFactory.font(
+                        size: f12, weight: .regular))
+                    .foregroundStyle(T.warning)
+            }
+            if !data.network.isEmpty {
+                Text(Lang.tf(
+                    "bridge.plugin_network_declared",
+                    ["domains": data.network.sorted()
+                        .joined(separator: " · ")]))
+                    .font(FontFactory.font(
+                        size: f12, weight: .regular))
+                    .foregroundStyle(T.warning)
+            }
+        }
+        .padding(16)
+        .glassCard(radius: Radius.panel)
+    }
     @ViewBuilder
     private func detailActions(
         _ target: DetailTarget,
@@ -550,7 +607,6 @@ struct BridgePluginSectionView: View {
             }
         }
     }
-
     /// 特性图标（商店/已安装同源；未声明回落
     /// 统一拼图，分类分色；2026-12-26 用户裁定
     /// 无框：字形分类色直显、无圆角框底，38pt
@@ -572,7 +628,6 @@ struct BridgePluginSectionView: View {
             .foregroundStyle(color)
             .frame(width: 38, height: 38)
     }
-
     @ViewBuilder
     private func pluginRow(
         _ item: BridgePluginInstalled) -> some View {
@@ -650,7 +705,6 @@ struct BridgePluginSectionView: View {
         }
         .padding(.vertical, 6)
     }
-
     /// 超时横幅：点名插件、明示调用已拒，给解
     /// 围指引与直达停用按钮（另一路重启 App 清
     /// 运行位写在指引文案内）。
@@ -690,7 +744,6 @@ struct BridgePluginSectionView: View {
         .padding(12)
         .glassCard(radius: Radius.panel)
     }
-
     /// Git 索引区（阶段五裁定 B）：刷新拉索引、
     /// 条目呈现版本与更新标记，安装/更新走下载
     /// 对账（sha256+验签+声明）后入既有确认页，
@@ -727,7 +780,6 @@ struct BridgePluginSectionView: View {
         }
         .padding(.top, 4)
     }
-
     @ViewBuilder
     private func indexRow(
         _ entry: BridgePluginIndexEntry
@@ -799,7 +851,6 @@ struct BridgePluginSectionView: View {
         }
         .padding(.vertical, 4)
     }
-
     private func refreshIndex() {
         ui.indexLoading = true
         BridgePluginIndex.fetch { result in
@@ -814,7 +865,6 @@ struct BridgePluginSectionView: View {
             }
         }
     }
-
     private func downloadFromIndex(
         _ entry: BridgePluginIndexEntry
     ) {
@@ -834,7 +884,6 @@ struct BridgePluginSectionView: View {
             }
         }
     }
-
     /// 链接直装失败逐项呈现：错误码映射用户
     /// 话，未知码回落带码拒绝行（不静默）。
     private func failureNotice(
@@ -868,7 +917,6 @@ struct BridgePluginSectionView: View {
         }
         return Lang.t(key)
     }
-
     private func installFromLink() {
         ui.linkLoading = true
         BridgePluginLink.download(
@@ -884,7 +932,6 @@ struct BridgePluginSectionView: View {
             }
         }
     }
-
     private func handleImport(_ urls: [URL]) {
         guard let url = urls.first else { return }
         // 后缀门单点：.mplugin（兼容期含旧
@@ -916,7 +963,6 @@ struct BridgePluginSectionView: View {
                 ["code": e.code])
         }
     }
-
     private func install(_ pkg: BridgePluginPackage) {
         switch store.install(pkg) {
         case .success:
@@ -929,7 +975,6 @@ struct BridgePluginSectionView: View {
                 ["code": e.code])
         }
     }
-
     private func run(_ item: BridgePluginInstalled) {
         ui.runningId = item.id
         BridgePluginHost.shared.run(
