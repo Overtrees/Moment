@@ -198,6 +198,13 @@ enum SubpageTier: Equatable {
         twoColumn(.wide, gutter: 28)
     }
 
+    /// 高级页双栏（2026-12-26 天气/权限入口
+    /// 迁入后补齐）：左诊断+权限、右天气，
+    /// 谓词与设置族同源同槽距；compact 单列。
+    var advancedTwoColumn: Bool {
+        twoColumn(.wide, gutter: 28)
+    }
+
 
     /// 设置联系行形态单点（线 AH，用户裁定
     /// B）：双列时联系行上下叠（标签在上、

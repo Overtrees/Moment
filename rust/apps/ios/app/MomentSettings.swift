@@ -501,7 +501,7 @@ struct SettingsView: View {
         }
     }
 
-    // 主页天气行副标题 = 固定说明键
+    // 高级页天气行副标题 = 固定说明键
     // settings.weather_sub（数据源令牌配置），
     // 不再合成双 key 来源状态；逐源状态只在
     // WeatherView 二级页呈现（sourceWord /
@@ -606,38 +606,14 @@ struct SettingsView: View {
                             nav.open(.recycle)
                         }
                         rowDivider
-                        // 权限中心（impl_permission_
-                        // center）：声明矩阵的运行时
-                        // 收口——逐项真读状态、可请求
-                        // 项在页内走各自框架正道 API。
-                        SetRow(title: Lang.t("perm.title"),
-                               meta: Lang.t(
-                                   "perm.settings_sub")) {
-                            nav.open(.permissions)
-                        }
-                        rowDivider
-                        // 天气行移入数据组末位
-                        // （fix_settings_reorg）：原独立
-                        // 天气组整栏退役（组头/独立卡零
-                        // 残留），行本体/副标题键/路由零
-                        // 改动。落点 = 末位：低频令牌配
-                        // 置、权重最末，且与其原位于数
-                        // 据组之后的相对序等价。
-                        // P-07 再改判（2026-12-03，用
-                        // 户令审计产品项并行处理）：诊
-                        // 断/桥两运维面收进「高级」二
-                        // 级页（AdvancedView），其入
-                        // 口行置于天气行之后为数据组
-                        // 新末位；天气行本体/副标题键
-                        // /路由仍零改动，用户功能（备
-                        // 份/回收/权限/天气）层级与顺
-                        // 序不变。
-                        SetRow(title: Lang.t("settings.weather"),
-                               meta: Lang.t(
-                                   "settings.weather_sub")) {
-                            nav.open(.weather)
-                        }
-                        rowDivider
+                        // 天气/权限入口移入高级页
+                        // （2026-12-26 用户裁定）：与
+                        // 诊断入口同列高级页，主页数
+                        // 据组只留备份/回收/高级/扩展
+                        // 直达；两页路由（Sub.weather/
+                        // permissions、景直达与自检动
+                        // 作）不变，行本体迁
+                        // AdvancedView。
                         SetRow(title: Lang.t("settings.advanced")) {
                             nav.open(.advanced)
                         }

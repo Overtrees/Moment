@@ -1231,22 +1231,20 @@ else
 fi
 
 echo "[10] 审计二轮 G+H 与追加项（0.9.43）"
-# G 分组序（fix_settings_reorg 改判，用户2026-11-28 定案）：外观→数据→手势→关于；天气不再是分区——
-# 天气行在数据组内（数据组头之后、手势组头之前）。旧账「外观→数据→天气→关于」
+# G 分组序（fix_settings_reorg 改判，用户2026-11-28 定案）：外观→数据→手势→关于；
+# 2026-12-26 改判：天气/权限入口移高级页，主页组序不再含天气行（归属锁见 [323]）。
 ln_app=$(grep -n '"settings.appearance"' "$SETALL" | head -1 | cut -d: -f1)
 ln_dat=$(grep -n '"settings.data"' "$SETALL" | head -1 | cut -d: -f1)
-ln_wea=$(grep -n '"settings.weather"' "$SETALL" | head -1 | cut -d: -f1)
 ln_ges=$(grep -n '"settings.tips"' "$SETALL" | head -1 | cut -d: -f1)
 ln_abo=$(grep -n '"settings.about"' "$SETALL" | head -1 | cut -d: -f1)
-if [ -n "$ln_app" ] && [ -n "$ln_dat" ] && [ -n "$ln_wea" ] \
+if [ -n "$ln_app" ] && [ -n "$ln_dat" ] \
    && [ -n "$ln_ges" ] && [ -n "$ln_abo" ] \
    && [ "$ln_app" -lt "$ln_dat" ] \
-   && [ "$ln_dat" -lt "$ln_wea" ] \
-   && [ "$ln_wea" -lt "$ln_ges" ] \
+   && [ "$ln_dat" -lt "$ln_ges" ] \
    && [ "$ln_ges" -lt "$ln_abo" ]; then
-  ok "G 设置组序 外观<数据<天气行（数据内）<手势<关于"
+  ok "G 设置组序 外观<数据<手势<关于"
 else
-  bad "G 设置组序不对：外观=$ln_app 数据=$ln_dat 天气=$ln_wea 手势=$ln_ges 关于=$ln_abo"
+  bad "G 设置组序不对：外观=$ln_app 数据=$ln_dat 手势=$ln_ges 关于=$ln_abo"
 fi
 SV=$(awk '/^struct SettingsView/,/^struct BackupView/' "$SETALL")
 # S1 组距分档：数据组头 40 / 手势组头 32 / 关于组头 32（推导同旧账：数据 = 外观卡 .list-group口径
@@ -1274,22 +1272,23 @@ sv_cnt() { echo "$SV" | grep -c "$1"; }
 p_app=$(sv_ln '"settings.appearance"')
 p_lang=$(sv_ln 'SetRow(title: Lang.t("settings.language")')
 p_dat=$(sv_ln '"settings.data"')
-p_wea=$(sv_ln 'SetRow(title: Lang.t("settings.weather")')
 p_ges=$(sv_ln '"settings.tips"')
 p_grow=$(sv_ln 'SetRow(title: Lang.t("guide.title")')
 p_abo=$(sv_ln '"settings.about"')
+# 2026-12-26 改判：天气/权限行主页零残留（移高级页，[323] 锁归属）。
 if [ -n "$p_app" ] && [ -n "$p_lang" ] && [ -n "$p_dat" ] \
-   && [ -n "$p_wea" ] && [ -n "$p_ges" ] && [ -n "$p_grow" ] \
+   && [ -n "$p_ges" ] && [ -n "$p_grow" ] \
    && [ -n "$p_abo" ] \
    && [ "$p_app" -lt "$p_lang" ] && [ "$p_lang" -lt "$p_dat" ] \
-   && [ "$p_dat" -lt "$p_wea" ] && [ "$p_wea" -lt "$p_ges" ] \
+   && [ "$p_dat" -lt "$p_ges" ] \
    && [ "$p_ges" -lt "$p_grow" ] && [ "$p_grow" -lt "$p_abo" ] \
    && [ "$(sv_cnt 'SetRow(title: Lang.t("settings.language")')" = 1 ] \
-   && [ "$(sv_cnt 'SetRow(title: Lang.t("settings.weather")')" = 1 ] \
+   && [ "$(sv_cnt 'SetRow(title: Lang.t("settings.weather")')" = 0 ] \
+   && [ "$(sv_cnt 'SetRow(title: Lang.t("perm.title")')" = 0 ] \
    && [ "$(sv_cnt 'SetRow(title: Lang.t("guide.title")')" = 1 ]; then
-  ok "SR-2 行归属：语言∈外观 / 天气∈数据 / 手势速览行∈使用技巧栏（各恰一）"
+  ok "SR-2 行归属：语言∈外观 / 天气权限主页零残留 / 手势速览行∈使用技巧栏"
 else
-  bad "SR-2 行归属漂移：外观=$p_app 语言=$p_lang 数据=$p_dat 天气=$p_wea 手势头=$p_ges 手势行=$p_grow 关于=$p_abo"
+  bad "SR-2 行归属漂移：外观=$p_app 语言=$p_lang 数据=$p_dat 手势头=$p_ges 手势行=$p_grow 关于=$p_abo"
 fi
 if python3 - "$SETALL" "$UITESTALL" <<'PYEOF'
 import sys
@@ -1339,7 +1338,8 @@ else
   bad "SR-4 手势命名值漂移（行速览/页题预览五语值不符）"
 fi
 # SR-5 高级页收纳锁（P-07，2026-12-03；2026-12-26 桥升级阶段二改判：桥行提升根数据组直达恰一、
-# 诊断行仍零残留、高级行恰一，行序=备份<回收<权限<天气<高级<桥；2026-12-26 入口去重改判：高级页桥行/路由退役、只留根直达）；高级页本体
+# 诊断行仍零残留、高级行恰一；2026-12-26 入口去重改判：高级页桥行/路由退役、只留根直达；
+# 2026-12-26 天气/权限移高级页改判：主页行序=备份<回收<高级<桥，两行主页零残留、高级页各恰一）；高级页本体
 if python3 - "$LANGDIR" "$SH" <<'PYEOF'
 import json, pathlib, sys
 root = pathlib.Path("MomentSettings.swift").read_text(encoding="utf-8")
@@ -1356,14 +1356,16 @@ if seg.count('SetRow(title: Lang.t("settings.advanced")') != 1:
     ok = False
 order = ['SetRow(title: Lang.t("settings.backup")',
          'SetRow(title: Lang.t("recycle.title")',
-         'SetRow(title: Lang.t("perm.title")',
-         'SetRow(title: Lang.t("settings.weather")',
          'SetRow(title: Lang.t("settings.advanced")',
          'SetRow(title: Lang.t("settings.bridge")',
          'Lang.t("settings.tips")']
 pos = [seg.find(s) for s in order]
 if any(p < 0 for p in pos) or pos != sorted(pos):
     ok = False
+for gone in ('SetRow(title: Lang.t("perm.title")',
+             'SetRow(title: Lang.t("settings.weather")'):
+    if gone in seg or adv.count(gone) != 1:
+        ok = False
 if "struct AdvancedView" not in adv:
     ok = False
 if adv.count("navigationDestination(item: Binding(") != 1:
@@ -1416,7 +1418,7 @@ if not any('primary-file "$HERE/'
 sys.exit(0 if ok else 1)
 PYEOF
 then
-  ok "SR-5 高级页收纳+桥入口提升：根数据组诊断零残留/桥直达恰一（行序 备份<回收<权限<天气<高级<桥）/ 高级页目的地直挂+诊断页构造+自检面+Diag 产线 / 五语值锁 / 构建接线 217 遍"
+  ok "SR-5 高级页收纳+桥入口提升：根数据组诊断零残留/桥直达恰一（行序 备份<回收<高级<桥，天气权限主页零残留高级页各恰一）/ 高级页目的地直挂+诊断页构造+自检面+Diag 产线 / 五语值锁 / 构建接线 217 遍"
 else
   bad "SR-5 高级页收纳结构漂移"
 fi

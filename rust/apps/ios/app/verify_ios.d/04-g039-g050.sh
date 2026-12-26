@@ -375,13 +375,25 @@ if census @f "$PERMF" 'SET perm request kind=' "=$ha_permreq" 'SET permissions e
 else
   bad "PC44-5 权限 Diag 打点漂移"
 fi
-# PC44-6 设置接线锁：权限子页在 Sub/导航/设置行三处接线齐备（设置族侧；case 字面 2 处= Sub.id 映射
-# + 导航目标分派）。route 赋值基数 1→2（U5 批增补：settings.view 注册面
-# 硬编清理 A 路：认接线上下文集派生（id 映射/导航分派、设置行/驱动入口逐处在位）。
-ha_permcase=$(partA eq "$SETALL" 'case .permissions:' 'var id: String' 'struct SettingsSubPage')
-ha_permnav=$(partA eq "$SETALL" 'nav.open(.permissions)' 'perm.settings_sub' 'nav.open(.weather)')
-if census @f "$SETALL" 'case .permissions:' "=$ha_permcase" 'PermissionsView()' =1 'nav.open(.permissions)' "=$ha_permnav" && [ "$ha_permcase" -gt 1 ] && [ "$ha_permnav" -gt 1 ]; then
-  ok "PC44-6 权限页设置族接线（枚举/导航/入口行）"
+# PC44-6 设置接线锁：权限子页接线齐备。2026-12-26 改判：入口行移高级页，
+# 接线认上下文集（根 Sub/景直达保留、高级 Sub/行/目的地在位、主页行零残留），
+# 不锁字面计数。
+if python3 - <<'PYEOF'
+import pathlib, sys
+root = pathlib.Path("MomentSettings.swift").read_text(encoding="utf-8")
+adv = pathlib.Path("MomentSettingsAdvanced.swift").read_text(encoding="utf-8")
+ok = ('case .permissions: return "permissions"' in root
+      and '"openPermissions"' in root
+      and 'SetRow(title: Lang.t("perm.title")' not in root
+      and 'case diag, weather, permissions' in adv
+      and 'SetRow(title: Lang.t("perm.title")' in adv
+      and 'nav.open(.permissions)' in adv
+      and 'case .permissions:' in adv
+      and 'PermissionsView()' in adv)
+sys.exit(0 if ok else 1)
+PYEOF
+then
+  ok "PC44-6 权限页设置族接线（根路由保留/高级页入口目的地）"
 else
   bad "PC44-6 权限页接线缺失"
 fi
@@ -401,7 +413,7 @@ else
 fi
 # PC44-8 文案键锁：perm.* 49 键五包齐全（48→47，2026-12-14 perm.intro 退役清零；47→49，线 J Siri 行 item/note 两键），且新文件内 Lang.t 引用的每个键五包都在（[9]
 # 的引用键检查只扫 MomentApp.swift，此处补扫新文件；动态拼键 perm.item_/note_/status_ 以
-if python3 - "$LANGDIR" "$PERMF" MomentSettings.swift <<'PYEOF'
+if python3 - "$LANGDIR" "$PERMF" MomentSettings.swift MomentSettingsAdvanced.swift <<'PYEOF'
 import json, re, sys
 codes = ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]
 packs = []
@@ -415,7 +427,9 @@ kind_src, status_src = src_all.split("enum PermStatus", 1)
 kind_tokens = re.findall(r'case \.\w+: return "([^"]+)"', kind_src)
 status_tokens = re.findall(r'case \.\w+: return "([^"]+)"', status_src)
 static_keys = set(re.findall(r'"(perm\.[a-z_]+)"', src_all))
-static_keys |= set(re.findall(r'"(perm\.[a-z_]+)"', open(sys.argv[3], encoding="utf-8").read()))
+# 2026-12-26 入口移高级页：perm.* 引用面含高级页文件。
+for extra in sys.argv[3:]:
+    static_keys |= set(re.findall(r'"(perm\.[a-z_]+)"', open(extra, encoding="utf-8").read()))
 static_keys = {k for k in static_keys if not k.endswith('_')}
 expected = static_keys | {f"perm.item_{t}" for t in kind_tokens} | {f"perm.note_{t}" for t in kind_tokens} | {f"perm.status_{t}" for t in status_tokens}
 if set(perm) != expected or 'perm.intro' in packs[0]:

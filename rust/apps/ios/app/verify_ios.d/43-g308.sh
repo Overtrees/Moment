@@ -10,10 +10,12 @@ st = strip("MomentSettings.swift")
 g = strip("MomentUserGuide.swift")
 b = strip("MomentBridgeSettings.swift")
 checks = {
+  # 2026-12-26 改判：天气/权限迁入后高级页
+  # 双列恢复（advancedTwoColumn 在位属
+  # [323]），本锁只守桥行不回潮。
   "single_entry": st.count('"settings.bridge"') == 1
       and "bridgeRow" not in adv
-      and "nav.open(.bridge)" not in adv
-      and "advancedTwoColumn" not in adv,
+      and "nav.open(.bridge)" not in adv,
   "guide_groups": all(
       f'"guide.g{i}_title"' in g for i in range(1, 4))
       and "SectionHeader(" in g,
