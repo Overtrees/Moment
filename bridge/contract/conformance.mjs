@@ -224,6 +224,12 @@ for (const entry of index.plugins || []) {
     uiDeclared, new Set(["tap", "scroll", "input"]),
     "uiDrive", "能力集");
 
+  // network 域白名单值域（小写域名形态，
+  // 与宿主解析同口径）。
+  check(`${tag} network 域值域`,
+    (entry.network || []).every((d) =>
+      /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(d)),
+    JSON.stringify(entry.network || []));
   // 本地文件对账：url 指向本仓 examples 时实算。
   const localRel = "bridge/plugins/examples/"
     + basename(entry.url || "");
@@ -256,6 +262,12 @@ for (const entry of index.plugins || []) {
         [...(manifest.uiDrive || [])].sort())
       !== JSON.stringify([...uiDeclared].sort())) {
     mismatched.push("uiDrive");
+  }
+  if (JSON.stringify(
+        [...(manifest.network || [])].sort())
+      !== JSON.stringify(
+        [...(entry.network || [])].sort())) {
+    mismatched.push("network");
   }
   if (JSON.stringify(manifest.icon || null)
       !== JSON.stringify(entry.icon || null)) {
@@ -293,6 +305,10 @@ for (const entry of index.plugins || []) {
     ].join("\n")
       + ((manifest.uiDrive || []).length
         ? "\nui:" + [...manifest.uiDrive].sort()
+            .join(",")
+        : "")
+      + ((manifest.network || []).length
+        ? "\nnet:" + [...manifest.network].sort()
             .join(",")
         : "")
       + (manifest.icon

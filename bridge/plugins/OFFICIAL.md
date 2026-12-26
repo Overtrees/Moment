@@ -110,3 +110,12 @@ nameI18n/descriptionI18n，宿主按当前语言
 | 标签自动归类 | `app.moment.official.tag-auto-classify` | notes_list、editor_insert_block | confirm 预览后逐篇追加，上限 20 |
 | 双链补全建议 | `app.moment.official.wikilink-suggest` | notes_list、notes_get | 只读建议配对 |
 | 过期待办扫描 | `app.moment.official.overdue-todos` | notes_list、notes_get | 过期/陈旧只读报告 |
+公众号草稿（2026-12-26）：连接器第二件，
+索引共十三件；manifest network 声明
+api.weixin.qq.com（签名载荷 net 行绑定、
+安装确认明示五语），导出截标题/摘要/正文
+经确认回 draft/add 待发载荷。新钥签名、
+私钥丢弃。诚实边界：宿主 moment.net 代理
+与凭据面未实现，不直推、不冒充已进草稿
+箱；代理落地后升级直推草稿，发布仍以
+公众号后台/freepublish 资质为准。

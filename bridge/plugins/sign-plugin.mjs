@@ -42,6 +42,10 @@ function payload(manifest, body) {
       ? "\nui:" + [...manifest.uiDrive].sort()
           .join(",")
       : "")
+    + ((manifest.network || []).length
+      ? "\nnet:" + [...manifest.network].sort()
+          .join(",")
+      : "")
     + (manifest.icon
       ? "\nicon=" + manifest.icon.symbol + ":"
           + manifest.icon.tint + "\n"

@@ -247,6 +247,7 @@ struct BridgePluginSectionView: View {
         let description: String
         let tools: [String]
         let uiDrive: [String]
+        let network: [String]
         let signed: Bool
     }
 
@@ -265,6 +266,7 @@ struct BridgePluginSectionView: View {
                     .first(where: { $0.id == id })?
                     .description ?? "",
                 tools: m.tools, uiDrive: m.uiDrive,
+                network: m.network,
                 signed: m.isSigned)
         case .index(let id):
             guard let e = ui.indexEntries
@@ -275,6 +277,7 @@ struct BridgePluginSectionView: View {
                 author: e.author,
                 description: e.description,
                 tools: e.tools, uiDrive: [],
+                network: [],
                 signed: !e.publicKey.isEmpty)
         case .pending:
             guard let m = ui.pending?.manifest
@@ -283,6 +286,7 @@ struct BridgePluginSectionView: View {
                 name: m.name, version: m.version,
                 author: m.author, description: "",
                 tools: m.tools, uiDrive: m.uiDrive,
+                network: m.network,
                 signed: m.isSigned)
         }
     }
@@ -487,6 +491,15 @@ struct BridgePluginSectionView: View {
                 .foregroundStyle(T.textSecondary)
             if data.tools.contains("diag_stream_snapshot") {
                 Text(Lang.t("bridge.plugin_diag_privacy"))
+                    .font(FontFactory.font(
+                        size: f12, weight: .regular))
+                    .foregroundStyle(T.warning)
+            }
+            if !data.network.isEmpty {
+                Text(Lang.tf(
+                    "bridge.plugin_network_declared",
+                    ["domains": data.network.sorted()
+                        .joined(separator: " · ")]))
                     .font(FontFactory.font(
                         size: f12, weight: .regular))
                     .foregroundStyle(T.warning)

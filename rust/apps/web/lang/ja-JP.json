@@ -866,6 +866,8 @@
   "bridge.pair_cap_uidrive_note": "タップ・スクロール・入力（高リスク）",
   "bridge.uidrive_banner": "プラグイン「{name}」が画面を操作中",
   "bridge.uidrive_stop": "停止",
+  "bridge.plugin_uidrive_declared": "インターフェース操作を宣言：{caps}（ペアリングで有効化が必要）",
+  "bridge.plugin_network_declared": "ネットワーク送信先を宣言：{domains}（ホストのネットワークプロキシと資格情報の実装後に有効。現段階はペイロード準備のみ）",
   "tool.queue_list": "オフラインキュー表示",
   "tool.queue_result": "キュー結果表示",
   "tool.diag_stream_snapshot": "診断ストリーム読取"

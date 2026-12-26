@@ -866,6 +866,8 @@
   "bridge.pair_cap_uidrive_note": "點按 · 捲動 · 輸入（高風險）",
   "bridge.uidrive_banner": "插件「{name}」正在操控介面",
   "bridge.uidrive_stop": "停止",
+  "bridge.plugin_uidrive_declared": "聲明介面操控：{caps}（需配對勾選「介面操控」才可執行）",
+  "bridge.plugin_network_declared": "聲明網路去向：{domains}（宿主網路代理與憑據面落地後生效，現階段僅準備待發載荷）",
   "tool.queue_list": "查看離線佇列",
   "tool.queue_result": "查看佇列結果",
   "tool.diag_stream_snapshot": "讀取診斷聯動"
