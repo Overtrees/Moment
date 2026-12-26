@@ -803,5 +803,10 @@
   "guide.s7_title": "快捷操作",
   "guide.s7_body": "首页左滑删除、长按多选；头像进设置，搜索框找笔记与标签；下拉系统搜索可直达笔记。手势细节见下方各行。",
   "settings.gesture_quick_view": "手势速览",
-  "gestures.settings_sub": "左滑 · 长按 · 斜杠 · 双栏"
+  "gestures.settings_sub": "左滑 · 长按 · 斜杠 · 双栏",
+  "bridge.cap_uidrive": "界面操控",
+  "bridge.pair_cap_uidrive_note": "插件可点按、滚动、输入界面内容（高风险，默认不勾；确认弹窗等安全面不可操控，驱动时有横幅可一键停止）",
+  "bridge.uidrive_banner": "插件「{name}」正在操控界面",
+  "bridge.uidrive_stop": "停止",
+  "bridge.plugin_uidrive_declared": "声明界面操控：{caps}（需配对勾选「界面操控」才可运行）"
 }

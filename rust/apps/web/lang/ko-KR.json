@@ -803,5 +803,10 @@
   "guide.s7_title": "단축 조작",
   "guide.s7_body": "왼쪽 스와이프 삭제, 길게 눌러 다중 선택. 아바타로 설정, 검색으로 노트와 태그, Spotlight에서 직접 접근. 제스처 자세한 내용은 아래 행 참조.",
   "settings.gesture_quick_view": "제스처 빠른 보기",
-  "gestures.settings_sub": "스와이프 · 길게 누르기 · 슬래시 · 두 단"
+  "gestures.settings_sub": "스와이프 · 길게 누르기 · 슬래시 · 두 단",
+  "bridge.cap_uidrive": "인터페이스 제어",
+  "bridge.pair_cap_uidrive_note": "플러그인이 화면을 탭·스크롤·입력할 수 있습니다(고위험, 기본 꺼짐; 확인 대화상자 등 안전 화면은 제어 불가, 배너로 언제든 중지 가능)",
+  "bridge.uidrive_banner": "플러그인 「{name}」이(가) 화면을 제어 중",
+  "bridge.uidrive_stop": "중지",
+  "bridge.plugin_uidrive_declared": "인터페이스 제어 선언: {caps}(페어링에서 활성화 필요)"
 }

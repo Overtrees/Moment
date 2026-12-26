@@ -803,5 +803,10 @@
   "guide.s7_title": "ショートカット",
   "guide.s7_body": "左スワイプで削除、長押しで複数選択。アバターで設定、検索でノートとタグ、Spotlightから直接アクセス。ジェスチャーの詳細は下の各行を参照。",
   "settings.gesture_quick_view": "ジェスチャー早見",
-  "gestures.settings_sub": "スワイプ · 長押し · スラッシュ · 2カラム"
+  "gestures.settings_sub": "スワイプ · 長押し · スラッシュ · 2カラム",
+  "bridge.cap_uidrive": "インターフェース操作",
+  "bridge.pair_cap_uidrive_note": "プラグインが画面をタップ・スクロール・入力できます（高リスク、既定オフ；確認ダイアログ等の安全面は操作不可、バナーでいつでも停止可能）",
+  "bridge.uidrive_banner": "プラグイン「{name}」が画面を操作中",
+  "bridge.uidrive_stop": "停止",
+  "bridge.plugin_uidrive_declared": "インターフェース操作を宣言：{caps}（ペアリングで有効化が必要）"
 }

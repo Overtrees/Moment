@@ -37,7 +37,11 @@ function payload(manifest, body) {
     manifest.version, manifest.apiVersion,
     manifest.author, manifest.publicKey,
     [...manifest.tools].sort().join(","),
-  ].join("\n") + "\n";
+  ].join("\n")
+    + ((manifest.uiDrive || []).length
+      ? "\nui:" + [...manifest.uiDrive].sort()
+          .join(",") + "\n"
+      : "\n");
   return Buffer.concat(
     [Buffer.from(head, "utf8"), Buffer.from(body, "utf8")]);
 }

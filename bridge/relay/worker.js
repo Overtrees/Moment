@@ -1088,6 +1088,7 @@ export class BridgeRoom {
     if (Array.isArray(scopes)) {
       if (scopes.includes("write")) granted.push("write");
       if (scopes.includes("ops")) granted.push("ops");
+      if (scopes.includes("ui")) granted.push("ui");
     }
     const secretBytes = new Uint8Array(32);
     crypto.getRandomValues(secretBytes);
@@ -1693,6 +1694,7 @@ ${error ? `<p class="err">${escapeHtml(error)}</p>` : ""}
 <label><input type="checkbox" checked disabled> 查看：能看状态、诊断与笔记 — 必选</label>
 <label><input type="checkbox" name="scope_write" value="1"> 修改：能新建与修改笔记等内容；未勾选时 AI 助手与插件都不能改</label>
 <label><input type="checkbox" name="scope_ops" value="1"> 维护：能执行维护指令（高危动作另有确认）；未勾选时 AI 助手与插件都不能执行</label>
+<label><input type="checkbox" name="scope_ui" value="1"> 界面操控：插件可点按、滚动、输入界面内容（高风险，默认不勾；确认弹窗等安全面不可操控）</label>
 <button type="submit">确认配对</button>
 </form>
 <p class="note">确认后本页将一次性显示客户端访问密钥，请将其粘贴到 Muse 的安全凭据页完成连接器注册；密钥不会再次显示。</p>
@@ -1772,6 +1774,7 @@ export default {
         const scopes = ["read"];
         if (form.get("scope_write")) scopes.push("write");
         if (form.get("scope_ops")) scopes.push("ops");
+        if (form.get("scope_ui")) scopes.push("ui");
         const stub = await roomStub(env, pid);
         const resp = await stub.fetch("https://room/pair-confirm", {
           method: "POST",

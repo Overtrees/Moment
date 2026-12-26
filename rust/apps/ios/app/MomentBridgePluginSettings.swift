@@ -174,10 +174,20 @@ struct BridgePluginSectionView: View {
         let signState = m.isSigned
             ? Lang.t("bridge.plugin_signed")
             : Lang.t("bridge.plugin_unsigned")
-        return "\(m.name) \(m.version) · \(m.author)"
+        var text = "\(m.name) \(m.version) · \(m.author)"
             + " · \(signState)\n"
             + Lang.t("bridge.plugin_tools") + ": "
             + toolLabels(m.tools)
+        // uiDrive 声明安装明示（第四层）：声
+        // 明了界面操控必须在确认面点名，未勾
+        // 选配对 ui 层时运行时拒绝。
+        if !m.uiDrive.isEmpty {
+            text += "\n" + Lang.tf(
+                "bridge.plugin_uidrive_declared",
+                ["caps": m.uiDrive.sorted()
+                    .joined(separator: " · ")])
+        }
+        return text
     }
 
     @ViewBuilder

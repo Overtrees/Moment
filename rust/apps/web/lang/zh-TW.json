@@ -803,5 +803,10 @@
   "guide.s7_title": "快捷操作",
   "guide.s7_body": "首頁左滑刪除、長按多選；頭像進設定，搜尋框找筆記與標籤；系統搜尋可直達筆記。手勢細節見下方各行。",
   "settings.gesture_quick_view": "手勢速覽",
-  "gestures.settings_sub": "左滑 · 長按 · 斜杠 · 雙欄"
+  "gestures.settings_sub": "左滑 · 長按 · 斜杠 · 雙欄",
+  "bridge.cap_uidrive": "介面操控",
+  "bridge.pair_cap_uidrive_note": "插件可點按、捲動、輸入介面內容（高風險，預設不勾；確認彈窗等安全面不可操控，驅動時有橫幅可一鍵停止）",
+  "bridge.uidrive_banner": "插件「{name}」正在操控介面",
+  "bridge.uidrive_stop": "停止",
+  "bridge.plugin_uidrive_declared": "聲明介面操控：{caps}（需配對勾選「介面操控」才可執行）"
 }

@@ -51,6 +51,7 @@ struct BridgeSettingsView: View {
         /// 授，会话更替时经 onChange 复位。
         @Published var grantWrite = false
         @Published var grantOps = false
+        @Published var grantUI = false
         /// 密钥卡「已复制」瞬时态（同批）。
         @Published var keyCopied = false
     }
@@ -91,6 +92,7 @@ struct BridgeSettingsView: View {
         case "read": return Lang.t("bridge.cap_view")
         case "write": return Lang.t("bridge.cap_edit")
         case "ops": return Lang.t("bridge.cap_maintain")
+        case "ui": return Lang.t("bridge.cap_uidrive")
         default: return scope
         }
     }
@@ -566,7 +568,19 @@ struct BridgeSettingsView: View {
                             "bridge.pair_cap_maintain_note"),
                         isOn: $ui.grantOps,
                         disabled: false)
+                    // 第四层界面操控：独立勾选、
+                    // 默认不勾、风险明示（uiDrive
+                    // 设计四门之一）。
+                    scopeRow(
+                        name: Lang.t(
+                            "bridge.cap_uidrive"),
+                        note: Lang.t(
+                            "bridge.pair_cap_uidrive_note"),
+                        isOn: $ui.grantUI,
+                        disabled: false)
                 }
+                .accessibilityIdentifier(
+                    "moment.safety.pairing-scopes")
                 if bridge.pairConfirming {
                     HStack(spacing: 8) {
                         ProgressView()
@@ -614,6 +628,9 @@ struct BridgeSettingsView: View {
                         if ui.grantOps {
                             sel.append("ops")
                         }
+                        if ui.grantUI {
+                            sel.append("ui")
+                        }
                         bridge.confirmPairing(scopes: sel)
                     }
                     .font(FontFactory.font(size: f14, weight: .bold))
@@ -628,6 +645,8 @@ struct BridgeSettingsView: View {
                     .foregroundStyle(T.warning)
                     .disabled(bridge.pairConfirming)
                 }
+                .accessibilityIdentifier(
+                    "moment.safety.pairing-confirm")
                 // 配对二维码（impl_pairing_qr）：与中
                 // 继配对页同 URL、同单一构造点，二维
                 // 码只是把链接送达另一台设备的通道；
@@ -663,6 +682,8 @@ struct BridgeSettingsView: View {
                 }
                 .font(FontFactory.font(size: f14, weight: .bold))
                 .foregroundStyle(T.warning)
+                .accessibilityIdentifier(
+                    "moment.safety.revoke")
             } else {
                 // 吊销回执行（桥呈现小批 ①）：协调
                 // 器 revokeOutcome 有值才显（本次
@@ -705,6 +726,7 @@ struct BridgeSettingsView: View {
         .onChange(of: bridge.pendingPairing?.id) { _ in
             ui.grantWrite = false
             ui.grantOps = false
+            ui.grantUI = false
         }
     }
 

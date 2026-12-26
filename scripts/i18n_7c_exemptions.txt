@@ -138,3 +138,5 @@ zh-TW:guide.s7_title
 zh-TW:guide.title
 zh-TW:bridge.cap_view
 zh-TW:bridge.cap_edit
+ja-JP:bridge.uidrive_stop
+zh-TW:bridge.uidrive_stop

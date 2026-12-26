@@ -360,7 +360,7 @@ final class BridgeCoordinator: ObservableObject {
     /// 即呈现顺序；与分发器能力门的检查名集同
     /// 名同集（MomentBridgeTools 侧 contains 判
     /// 定），改集须两处同改。
-    static let scopeUniverse = ["read", "write", "ops"]
+    static let scopeUniverse = ["read", "write", "ops", "ui"]
 
     /// 未授 scope 派生单点（桥呈现小批 ②）：设
     /// 置页只渲染本派生，不在 View 内做集合运

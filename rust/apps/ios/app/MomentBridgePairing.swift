@@ -258,6 +258,11 @@ extension BridgeCoordinator {
         if selected.contains("ops") {
             granted.append("ops")
         }
+        // 第四层界面操控（uiDrive）：独立勾
+        // 选才授，默认不勾、注销重配算首次。
+        if selected.contains("ui") {
+            granted.append("ui")
+        }
         let body: [String: Any] = [
             "pairingId": p.id,
             "fingerprint": p.fingerprint,

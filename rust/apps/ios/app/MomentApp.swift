@@ -242,6 +242,10 @@ struct MomentApp: App {
                 }
                 // 失败 toast 挂根（原徽章层 G8 位置）：全应用可见。
                 FailToastOverlay()
+                // 界面操控横幅（uiDrive 第四层）：
+                // 驱动会话常驻 + 一键停止，根层
+                // 全应用可见。
+                BridgeUIDriveBanner()
                 // 开屏层（fix_splash_flash_sequence）：
                 // 单承载——开屏是根层级内的一层、随
                 // 根首帧同帧在位（无呈现接缝）；挂载
