@@ -46,6 +46,7 @@ private enum LiveOpStyle {
         case .export: return "square.and.arrow.up.fill"
         case .restore: return "square.and.arrow.down.fill"
         case .bridge: return "antenna.radiowaves.left.and.right"
+        case .plugin: return "puzzlepiece.extension.fill"
         }
     }
 
@@ -56,6 +57,7 @@ private enum LiveOpStyle {
         case .export: return .orange
         case .restore: return .purple
         case .bridge: return .blue
+        case .plugin: return .pink
         }
     }
 

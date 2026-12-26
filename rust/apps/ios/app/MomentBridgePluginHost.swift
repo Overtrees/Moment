@@ -128,6 +128,7 @@ final class BridgePluginHost: ObservableObject {
             + "src=plugin:\(pkg.id)")
         // watchdog：超时先回结果，执行线程退出
         // 时才释闸（纯计算死循环占位口径见头）。
+        var continuedId = ""
         let doneLock = NSLock()
         var delivered = false
         func deliver(_ r: BridgePluginRunResult) {
@@ -136,6 +137,11 @@ final class BridgePluginHost: ObservableObject {
             delivered = true
             doneLock.unlock()
             if first {
+                MomentContinuedProcessing.shared.finish(
+                    id: continuedId, success: r.ok,
+                    step: Lang.t(r.ok
+                        ? "liveops.done"
+                        : "liveops.failed"))
                 DispatchQueue.main.async {
                     completion(r)
                 }
@@ -145,6 +151,23 @@ final class BridgePluginHost: ObservableObject {
             package: pkg, effectiveTools: effective,
             coordinator: coordinator,
             deadline: deadline)
+        // 持续处理+实况（iOS 26）：前台发起登记，
+        // 切后台续跑、系统 UI 可取消（取消断
+        // session 后续调用）；后台触发降级呈现。
+        continuedId = MomentContinuedProcessing
+            .shared.begin(
+                kind: .plugin,
+                title: pkg.manifest.name,
+                subtitle: Lang.t(
+                    "liveops.continued_plugin"),
+                total: Self.maxCallsPerRun,
+                onCancel: { session.cancel() })
+        session.onProgress = { calls in
+            MomentContinuedProcessing.shared.progress(
+                id: continuedId, done: calls,
+                step: Lang.t(
+                    "liveops.continued_plugin"))
+        }
         // watchdog 认 session 动态 deadline：
         // moment.confirm 等待期顺延（用户思考
         // 时间不计执行超时），到点复查未超则
@@ -221,6 +244,17 @@ private final class PluginRunSession {
     private var deadline: Date
     private let deadlineLock = NSLock()
     private var callCount = 0
+    /// 持续处理取消面：系统进度 UI 取消/过期
+    /// 单点置位，后续 call/ui 全拒
+    /// plugin_cancelled（锁 [316]）。
+    private(set) var cancelled = false
+    var onProgress: ((Int) -> Void)?
+    func cancel() {
+        deadlineLock.lock()
+        cancelled = true
+        deadline = Date()
+        deadlineLock.unlock()
+    }
 
     /// 当前 deadline（confirm 等待顺延后更新，
     /// watchdog 与 callTool 同认此真值）。
@@ -433,6 +467,12 @@ private final class PluginRunSession {
     private func driveUI(
         _ action: String,
         argsJSON: String) -> String {
+        if cancelled {
+            return Self.envelopeError(
+                code: "plugin_cancelled",
+                message: "plugin run cancelled "
+                    + "by user or system")
+        }
         guard Date() < deadline else {
             return Self.envelopeError(
                 code: "plugin_timeout",
@@ -440,6 +480,7 @@ private final class PluginRunSession {
                     + "deadline exceeded")
         }
         callCount += 1
+        onProgress?(callCount)
         guard callCount
             <= BridgePluginHost.maxCallsPerRun
         else {
@@ -591,6 +632,12 @@ private final class PluginRunSession {
     /// 量等回执，等待窗认 deadline 余量）。
     private func callTool(
         _ tool: String, argsJSON: String) -> String {
+        if cancelled {
+            return Self.envelopeError(
+                code: "plugin_cancelled",
+                message: "plugin run cancelled "
+                    + "by user or system")
+        }
         guard Date() < currentDeadline else {
             return Self.envelopeError(
                 code: "plugin_timeout",

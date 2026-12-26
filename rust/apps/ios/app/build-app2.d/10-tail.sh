@@ -20,7 +20,7 @@ export PATH=$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin:$HOME/tools
   "$OUT/bridge_ops.o" "$OUT/bridge_settings.o" \
   "$OUT/bridge_uitest.o" "$OUT/bridge_uitest_editor.o" "$OUT/bridge_uitest_hashtag.o" "$OUT/bridge_uitest_tapfocus.o" "$OUT/bridge_uitest_math.o" "$OUT/bridge_uitest_blocks.o" "$OUT/bridge_uitest_image.o" "$OUT/bridge_uitest_home.o" "$OUT/bridge_uitest_cover.o" "$OUT/bridge_uitest_settings.o" "$OUT/bridge_uitest_chrome.o" "$OUT/bridge_uitest_media.o" "$OUT/title_field.o" \
   "$OUT/bridge_uitest_fixture.o" "$OUT/bridge_uitest_driver.o" "$OUT/bridge_uitest_driverrun.o" "$OUT/bridge_uitest_gallery.o" "$OUT/bridge_uitest_probes.o" \
-  "$OUT/title_caret.o" "$OUT/liveops.o" \
+  "$OUT/title_caret.o" "$OUT/liveops.o" "$OUT/continued.o" \
   "$OUT/bridge_scenarios.o" "$OUT/bridge_scenarios_read.o" "$OUT/bridge_scenarios_ops.o" "$OUT/bridge_scenarios_write.o" "$OUT/bridge_scenarios_write_delete.o" "$OUT/bridge_scenarios_write_recycle.o" "$OUT/bridge_scenarios_write_drag.o" "$OUT/bridge_scenarios_write_select.o" "$OUT/bridge_scenarios_snapshot.o" "$OUT/bridge_scenarios_tools.o" \
   "$OUT/bridge_scenarios_engine.o" "$OUT/bridge_scenarios_cleanup.o" \
   "$OUT/liveops_attr.o" "$OUT/bridge_qr.o" \
@@ -151,7 +151,7 @@ cat > "$APP/Info.plist" <<'PLIST'
   <key>NSSupportsLiveActivitiesFrequentUpdates</key><true/>
   <key>CADisableMinimumFrameDurationOnPhone</key><true/>
   <key>UIBackgroundModes</key><array><string>remote-notification</string><string>processing</string><string>fetch</string></array>
-  <key>BGTaskSchedulerPermittedIdentifiers</key><array><string>com.canopies.moment.bg.processing</string><string>com.canopies.moment.bg.refresh</string></array>
+  <key>BGTaskSchedulerPermittedIdentifiers</key><array><string>com.canopies.moment.bg.processing</string><string>com.canopies.moment.bg.refresh</string><string>com.canopies.moment.continued.*</string></array>
   <key>UILaunchScreen</key><dict><key>UIColorName</key><string>LaunchBackground</string><key>UIImageRespectsSafeAreaInsets</key><false/></dict>
   <key>UIStatusBarStyle</key><string>UIStatusBarStyleLightContent</string>
   <key>UIViewControllerBasedStatusBarAppearance</key><true/>

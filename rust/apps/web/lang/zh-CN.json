@@ -156,6 +156,8 @@
   "liveops.done": "已完成",
   "liveops.failed": "已失败",
   "liveops.running": "进行中",
+  "liveops.continued_plugin": "插件运行",
+  "liveops.cancelled": "已取消",
   "bridge.unpaired_note": "尚未配对。开始配对后，在本页选择授权能力并确认即可完成配对。",
   "callout.caution": "警示",
   "callout.important": "重要",

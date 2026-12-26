@@ -234,10 +234,9 @@ final class BridgeDispatcher {
                                    ms: ms)
             MomentLiveOps.shared.bridgeWorkEnded()
             if let liveOpId {
-                MomentLiveOps.shared.end(
+                MomentContinuedProcessing.shared.finish(
                     id: liveOpId,
-                    result: code == "ok" ? .ok : .failed,
-                    step: name)
+                    success: code == "ok", step: name)
             }
             completion(result)
         }
@@ -549,10 +548,16 @@ final class BridgeDispatcher {
         // 放命中都在上方已返回、不会误起），done
         // 收口见上方。
         if Self.liveLongOpTools.contains(name) {
-            liveOpId = MomentLiveOps.shared.start(
-                kind: .bridgeOp,
-                title: Lang.t("liveops.bridge_op"),
-                step: name, total: nil)
+            // 持续处理+实况：前台发起登记续跑，
+            // 取消只断续跑面（同步在飞调用不可
+            // 强杀，诚实边界见 Continued 文件头）。
+            liveOpId = MomentContinuedProcessing
+                .shared.begin(
+                    kind: .bridgeOp,
+                    title: Lang.t(
+                        "liveops.bridge_op"),
+                    subtitle: name, total: 100,
+                    onCancel: {})
         }
         func ok(_ payload: [String: Any]) {
             var p = payload

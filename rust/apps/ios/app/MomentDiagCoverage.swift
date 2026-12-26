@@ -785,10 +785,9 @@ enum DiagCoverage {
                 + " tool:diag_search", srcExempt: ["UITEST restore failed item=|探针/测试驱动结果汇总行，非产品决策行"]),
         DiagCoverageEntry(
             module: "liveops",
-            files: ["MomentLiveOps.swift",
+            files: ["MomentLiveOps.swift", "MomentContinuedProcessing.swift",
                     "MomentLiveActivity.swift",
-                    "MomentLiveOpsAttributes.swift",
-                    "MomentLiveOpsWidget.swift"],
+                    "MomentLiveOpsAttributes.swift", "MomentLiveOpsWidget.swift"],
             surfaces: [], probes: [],
             anchors: ["OPS live start",
                       "OPS live end",
@@ -798,7 +797,8 @@ enum DiagCoverage {
             readout: [],
             failNote: "", exempt: "", cover: "",
             decision: ["OPS live skip",
-                       "BRIDGE live unavailable"],
+                       "BRIDGE live unavailable",
+                       "CONTINUED skip", "CONTINUED expired"],
             mcp: "diag:OPS live; tool:bridge_status"),
         DiagCoverageEntry(
             module: "weather",
