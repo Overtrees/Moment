@@ -276,6 +276,12 @@ final class BridgeCoordinator: ObservableObject {
     @Published var pairConfirming = false
     @Published var pairConfirmError:
         String?
+    /// 配对发起失败呈现态（2026-12-26 配对链
+    /// 排查）：pair/start 非 200 或身份不可用
+    /// 时置真，设置页未配对卡显失败行可重试；
+    /// 起新一轮/取消/配对成功清。旧形态失败
+    /// 静默回未配对，用户无从判读。
+    @Published var pairStartFailed = false
     /// 最近一次状态迁移的 reason（桥呈现小批
     /// ③）：setState 唯一迁移点内留存（每次调用
     /// 都更新，同态重复进入亦取最近一次），呈现

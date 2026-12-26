@@ -1674,24 +1674,25 @@ function pairPage(pid, fp, error) {
   const html = `<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Moment MCP 桥 · 配对</title>
+<title>Moment 扩展 · 配对</title>
 <style>body{font-family:-apple-system,system-ui,sans-serif;margin:24px;line-height:1.55;color:#1c1c1e}
 code{background:#f2f2f7;padding:2px 6px;border-radius:6px}
 .fp{font-size:20px;letter-spacing:1px;font-weight:600}
 .err{color:#b00020}label{display:block;margin:8px 0}
 button{font-size:16px;padding:10px 18px;border-radius:10px;border:0;background:#2379dc;color:#fff}
 .note{color:#666;font-size:13px}</style></head><body>
-<h2>Moment MCP 桥 · 配对确认</h2>
+<h2>Moment 扩展 · 配对确认</h2>
 ${error ? `<p class="err">${escapeHtml(error)}</p>` : ""}
 <p>请核对下面指纹与 Moment App 配对页显示的<b>完全一致</b>，不一致请立即关闭本页。</p>
 <p class="fp">${escapeHtml(fp || "-")}</p>
 <p class="note">配对 ID：<code>${escapeHtml((pid || "").slice(0, 8))}…</code></p>
+<p class="note">勾选要授予的能力。AI 助手与插件同受此勾选约束；注销后重新配对可再选。</p>
 <form method="POST" action="/pair/confirm">
 <input type="hidden" name="pid" value="${escapeHtml(pid || "")}">
 <input type="hidden" name="fp" value="${escapeHtml(fp || "")}">
-<label><input type="checkbox" checked disabled> read · 只读（状态 / 诊断 / 笔记读 / 运维回读）— 必选</label>
-<label><input type="checkbox" name="scope_write" value="1"> write · 功能写（M2 起生效）</label>
-<label><input type="checkbox" name="scope_ops" value="1"> ops · 运维（含 OPS 刷新；高危动作另有确认）</label>
+<label><input type="checkbox" checked disabled> 查看：能看状态、诊断与笔记 — 必选</label>
+<label><input type="checkbox" name="scope_write" value="1"> 修改：能新建与修改笔记等内容；未勾选时 AI 助手与插件都不能改</label>
+<label><input type="checkbox" name="scope_ops" value="1"> 维护：能执行维护指令（高危动作另有确认）；未勾选时 AI 助手与插件都不能执行</label>
 <button type="submit">确认配对</button>
 </form>
 <p class="note">确认后本页将一次性显示客户端访问密钥，请将其粘贴到 Muse 的安全凭据页完成连接器注册；密钥不会再次显示。</p>
@@ -1703,7 +1704,7 @@ function pairDonePage(clientKey, fp) {
   const html = `<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Moment MCP 桥 · 配对完成</title>
+<title>Moment 扩展 · 配对完成</title>
 <style>body{font-family:-apple-system,system-ui,sans-serif;margin:24px;line-height:1.55;color:#1c1c1e}
 code{background:#f2f2f7;padding:2px 6px;border-radius:6px;word-break:break-all}
 .key{font-size:14px}</style></head><body>

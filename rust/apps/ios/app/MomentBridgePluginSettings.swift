@@ -52,10 +52,9 @@ struct BridgePluginSectionView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(Lang.t("bridge.plugins_title"))
-                .font(FontFactory.font(
-                    size: f16, weight: .bold))
-                .foregroundStyle(T.textMain)
+            // 组头「插件」在桥页五组重组面作标
+            // 题（bridge.plugins_title），卡内
+            // 不再重复标题、只留说明行。
             Text(Lang.t("bridge.plugins_note"))
                 .font(FontFactory.font(
                     size: f12, weight: .regular))

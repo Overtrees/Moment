@@ -78,7 +78,6 @@ struct AdvancedView: View {
         }
     }
 
-    }
 
     var body: some View {
         ChromeView(title: Lang.t("settings.advanced"),

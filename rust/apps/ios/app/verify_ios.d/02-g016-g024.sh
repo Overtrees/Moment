@@ -366,9 +366,9 @@ if census @f "$RELAY" 'room/pair-confirm' "=$ha_pair" 'RELAY_VERSION = "1.1.0"' 
 else
   bad "B16-PAIRAPP-3 中继 JSON 通道缺失"
 fi
-if has 'bridge.pair_scope_read_note' "$BSET" \
-   && has 'bridge.pair_scope_write_note' "$BSET" \
-   && has 'bridge.pair_scope_ops_note' "$BSET" \
+if has 'bridge.pair_cap_view_note' "$BSET" \
+   && has 'bridge.pair_cap_edit_note' "$BSET" \
+   && has 'bridge.pair_cap_maintain_note' "$BSET" \
    && has 'bridge.key_title' "$BSET" \
    && has 'func dismissClientKey' "$BRIDGEALL"; then
   ok "B16-PAIRAPP-4 勾选面与密钥卡呈现齐（scopes 三行 + 密钥卡 + 关闭单点）"
