@@ -281,6 +281,7 @@ pub(crate) fn SettingsView(
     on_recycle: EventHandler<()>,
     on_language: EventHandler<()>,
     on_gestures: EventHandler<()>,
+    on_guide: EventHandler<()>,
     on_advanced: EventHandler<()>,
 ) -> Element {
     let cur_lang_native = i18n::LANGS
@@ -451,6 +452,19 @@ pub(crate) fn SettingsView(
                 // 同构，只改归属。
                 div { class: "section-header section-head-tight", "{i18n::t(\"settings.tips\")}" }
                 div { class: "backup-card",
+                    // 使用指南行（Web 指南页落地）：三组
+                    // 目录页 guide::GuideView，手势速览
+                    // 行保留在后（指南第三组含手势行）。
+                    div { class: "set-row", onclick: move |_| on_guide.call(()),
+                        div { class: "item-left",
+                            div { class: "item-title",
+                                span { class: "item-title-text", "{i18n::t(\"guide.title\")}" }
+                            }
+                            div { class: "item-meta", "{i18n::t(\"guide.settings_sub\")}" }
+                        }
+                        span { class: "row-chevron", "›" }
+                    }
+                    div { class: "about-div" }
                     div { class: "set-row", onclick: move |_| on_gestures.call(()),
                         div { class: "item-left",
                             div { class: "item-title",
@@ -499,6 +513,18 @@ pub(crate) fn SettingsView(
 /// 与原生同位，长按之后、斜杠之前；文案 gestures.
 /// avatar_* 为双处合并口径，值由文案合并线先行落定，
 /// 本行只消费不改值）。
+/// 手势行单源（图标名, 名称键, 说明键）：手势速览
+/// 页与使用指南第三组共用，不双写。
+pub(crate) const GESTURE_ROWS: [(&str, &str, &str); 7] = [
+    ("swipe", "gestures.swipe_name", "gestures.swipe_desc"),
+    ("todo", "gestures.multiselect_name", "gestures.multiselect_desc"),
+    ("press", "gestures.longpress_name", "gestures.longpress_desc"),
+    ("avatar", "gestures.avatar_name", "gestures.avatar_desc"),
+    ("keyboard", "gestures.slash_name", "gestures.slash_desc"),
+    ("columns", "gestures.columns_name", "gestures.columns_desc"),
+    ("search", "gestures.search_name", "gestures.search_desc"),
+];
+
 #[component]
 pub(crate) fn GesturesView(
     /// 离页态（Nav::go_back 出场窗口），语义同 SettingsView。
@@ -516,15 +542,7 @@ pub(crate) fn GesturesView(
         "page-content page-slide-in"
     };
     // 图标为图标集名（icons::paths），渲染为 SVG（弃 emoji）。
-    let rows: [(&str, &str, &str); 7] = [
-        ("swipe", "gestures.swipe_name", "gestures.swipe_desc"),
-        ("todo", "gestures.multiselect_name", "gestures.multiselect_desc"),
-        ("press", "gestures.longpress_name", "gestures.longpress_desc"),
-        ("avatar", "gestures.avatar_name", "gestures.avatar_desc"),
-        ("keyboard", "gestures.slash_name", "gestures.slash_desc"),
-        ("columns", "gestures.columns_name", "gestures.columns_desc"),
-        ("search", "gestures.search_name", "gestures.search_desc"),
-    ];
+    let rows = GESTURE_ROWS;
     rsx! {
         div { style: "background:var(--primary-bg);min-height:100vh;",
             button {

@@ -15,6 +15,7 @@ mod dualwatch;
 mod editor;
 mod editor_asset;
 mod failtoast;
+mod guide;
 mod icons;
 mod idb;
 mod i18n;
@@ -4633,6 +4634,11 @@ fn App() -> Element {
                     closing: closing_name == Some("gestures"),
                     on_back: move |_| nav.go_back("settings"),
                 }
+            } else if *page.read() == "guide" {
+                guide::GuideView {
+                    closing: closing_name == Some("guide"),
+                    on_back: move |_| nav.go_back("settings"),
+                }
             } else if *page.read() == "advanced" {
                 // 高级页（P-07 运维面收纳）：设置数据
                 // 组末位高级行进入，卡内诊断行进诊断
@@ -4652,6 +4658,7 @@ fn App() -> Element {
                     on_recycle: move |_| nav.go("recycle"),
                     on_language: move |_| nav.go("language"),
                     on_gestures: move |_| nav.go("gestures"),
+                    on_guide: move |_| nav.go("guide"),
                     on_advanced: move |_| nav.go("advanced"),
                 }
             } else if *page.read() == "image" {
