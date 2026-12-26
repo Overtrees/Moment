@@ -48,53 +48,8 @@ if grep -lE ': (AppIntent|AppEntity|AppEnum|AppShortcutsProvider|EntityQuery|Ent
   exit 1
 fi
 mkdir -p "$OUT/conststub" "$OUT/constvalues"
-cat > "$OUT/conststub/stubs.swift" <<'STUB'
-import Foundation
-enum DiagLevel { case info, warn, error, trace }
-final class DiagLog {
-    static let shared = DiagLog()
-    func log(_ level: DiagLevel, _ text: String) {}
-}
-final class BlockState {
-    var text: String = ""
-    var expandedText: String { text }
-    var isText: Bool { true }
-    var isList: Bool { false }
-}
-struct MemoItem {
-    var id: String = ""
-    var title: String = ""
-    var createdAt: String = ""
-    var updatedAt: String = ""
-    var updatedDate: Date { Date() }
-    var blocks: [BlockState] = []
-    var deletedAtMs: Int64? { nil }
-}
-enum Clock {
-    static func parseISO(_ s: String) -> Date? { nil }
-}
-final class Library {
-    var memos: [MemoItem] = []
-    var loadSettled: Bool = false
-    func persist(_ item: MemoItem) {}
-    func ensureLoadForSystemSurface() {}
-}
-// extension ListView（系统面请求消费）单编桩：
-// 真身在 MomentHome.swift，抽取面只补签名。
-struct ListView {
-    var library: Library
-    func openMemo(_ memo: MemoItem) {}
-    func createAndOpen() {}
-}
-// SpotlightIndexer 单编桩（线 CJ 拆分后真身在
-// MomentSpotlight.swift，抽取面只补签名）。
-final class SpotlightIndexer {
-    static let shared = SpotlightIndexer()
-    func scheduleIndex(memos: [MemoItem]) {}
-    func reconcileFull(memos: [MemoItem]) {}
-    func resupplyEntities(ids: [String]?) async {}
-}
-STUB
+cp "$ROOT/scripts/appintents_stubs.swift" \
+  "$OUT/conststub/stubs.swift"
 FRONTEND="$(xcrun --find swiftc | sed 's|/swiftc$|/swift-frontend|')"
 "$FRONTEND" -frontend -c "$OUT/conststub/stubs.swift" \
   -primary-file "$APP_DIR/MomentIOS27.swift" \

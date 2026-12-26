@@ -22,6 +22,7 @@ input_files() {
   git ls-files rust/apps/ios rust/crates rust/apps/web/lang \
     rust/Cargo.toml rust/Cargo.lock \
     scripts/revyl-sim-build.sh \
+    scripts/appintents_stubs.swift \
     scripts/gen_infoplist_strings.py \
     scripts/gen_appintents_strings.py | LC_ALL=C sort -u
 }
