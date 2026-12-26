@@ -191,12 +191,10 @@ struct BridgePluginSectionView: View {
                 .joined(separator: " · ")
         }
         var msg = "\(m.name) \(m.version) · \(m.author)"
-            + " · \(signState)
-"
+            + " · \(signState)\n"
             + Lang.t("bridge.plugin_tools") + ": "
             + toolLabels(m.tools)
-            + "
-" + Lang.tf(
+            + "\n" + Lang.tf(
                 "bridge.plugin_scope_relation",
                 ["needed": names(needed),
                  "granted": bridge.scopes.isEmpty
