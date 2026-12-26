@@ -267,6 +267,19 @@ for (const entry of index.plugins || []) {
     && ["ops", "diag", "create", "connector"]
         .includes(entry.icon.tint),
     JSON.stringify(entry.icon || null));
+  // 五语展示名/说明（可选字段，出现即须五语齐
+  // 非空，宿主按 LangStore.code 取文回落 zh-CN）。
+  for (const field of ["nameI18n", "descriptionI18n"]) {
+    if (entry[field] === undefined) continue;
+    const codes = ["zh-CN", "zh-TW", "en-US",
+      "ja-JP", "ko-KR"];
+    const missingCodes = codes.filter(
+      (c) => !(entry[field][c] || "").trim());
+    check(`${tag} ${field} 五语齐`,
+      missingCodes.length === 0,
+      missingCodes.length
+        ? "缺 " + missingCodes.join(", ") : "");
+  }
   check(`${tag} 条目与 manifest 一致`,
     mismatched.length === 0,
     mismatched.length ? "不一致: " + mismatched.join(", ") : "");

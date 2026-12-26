@@ -37,6 +37,8 @@ PR 入册、签名 + 评审、轻运营；不自建分发服务器，
 | `apiVersion` | string | 宿主 API 版本声明（如 `1.0`），与 manifest 一致；宿主按主版本兼容矩阵拒载不兼容插件 |
 | `author` | string | 作者展示名，与 manifest `author` 一致 |
 | `description` | string | 一句话说明（索引侧字段，manifest 无此项；评审时核与实际行为相符） |
+| `nameI18n` / `descriptionI18n` | object? | 五语展示名/说明（键 zh-CN/zh-TW/en-US/ja-JP/ko-KR，出现即须五语齐非空）；宿主按当前语言取文、回落 zh-CN 再回落 name/description，manifest 本体不承载本地化 |
+| `icon` | object | 特性图标 `{symbol,tint}`（SF Symbol + ops/diag/create/connector 分类色），与 manifest icon 对账、签名载荷绑定，无框呈现 |
 | `tools` | string[] | 逐工具声明集（裁定 C），与 manifest `tools` 同集；不得含测试专用工具（uitest/scenarios/metrics/export_probe 族） |
 | `publicKey` | string | 作者 Ed25519 公钥 raw 32B 的 base64，与 manifest `publicKey` 一致；同一 id 后续版本换钥须走重新评审（见入册流程） |
 | `url` | string | 插件单文件 `.mplugin` 的 https 下载地址；首选本仓 raw 地址，外部地址评审时逐项核（可达、内容与 sha256 对账） |
