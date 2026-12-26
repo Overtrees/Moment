@@ -359,6 +359,43 @@ final class SpotlightIndexer {
     func reconcileFull(memos: [MemoItem]) {}
     func resupplyEntities(ids: [String]?) async {}
 }
+// 桥 Intent 单编桩（2.0.0 三 Intent 入册，
+// 抽取面只补签名，真身在桥文件族）。
+enum Lang {
+    static func t(_ k: String) -> String { k }
+    static func tf(_ k: String,
+                   _ v: [String: String]) -> String { k }
+}
+enum MomentLiveOps {
+    static var notifyEnabled: Bool { false }
+}
+final class BridgeCoordinator {
+    static let shared = BridgeCoordinator()
+    func connectNow(reason: String) {}
+}
+struct BridgePluginPackageStub {
+    var id: String = ""
+}
+struct BridgePluginInstalled {
+    var enabled: Bool = false
+    var package: BridgePluginPackageStub =
+        BridgePluginPackageStub()
+}
+final class BridgePluginStore {
+    static let shared = BridgePluginStore()
+    var installed: [BridgePluginInstalled] = []
+}
+struct BridgePluginRunResult {
+    var ok: Bool = false
+    var detail: String = ""
+}
+final class BridgePluginHost {
+    static let shared = BridgePluginHost()
+    func run(_ item: BridgePluginInstalled,
+             coordinator: BridgeCoordinator,
+             completion: @escaping
+                 (BridgePluginRunResult) -> Void) {}
+}
 STUB
 $TC/usr/bin/swift-frontend -frontend -c \
   "$OUT/constvalues/stubs.swift" \
@@ -380,7 +417,10 @@ import json, sys
 d = json.load(open(sys.argv[1]))
 want_actions = {"CreateNoteIntent", "OpenNoteIntent",
                 "OpenNoteSpotlightIntent",
-                "SummarizeNoteIntent"}
+                "SummarizeNoteIntent",
+                "RunOpsSuiteIntent",
+                "FetchQueueIntent",
+                "RunPluginIntent"}
 assert want_actions <= set(d["actions"]), d["actions"].keys()
 assert "NoteEntity" in d["entities"], d["entities"].keys()
 assert "NoteEntityQuery" in d["queries"], d["queries"].keys()
