@@ -101,6 +101,8 @@ pub(crate) fn GuideView(
                         } else {
                             Vec::new()
                         };
+                        let group_count = rows.len()
+                            + if gi == 3 { GESTURE_ROWS.len() } else { 0 };
                         if visible.is_empty() && gesture_visible.is_empty() {
                             rsx! {}
                         } else {
@@ -108,7 +110,7 @@ pub(crate) fn GuideView(
                                 div { key: "{group_key}", class: "guide-group",
                                     h2 { class: "section-header section-head-tight",
                                         "{i18n::t(group_key)}"
-                                        span { class: "guide-count", "{rows.len() + if gi == 3 { GESTURE_ROWS.len() } else { 0 }}" }
+                                        span { class: "guide-count", "{group_count}" }
                                     }
                                     div { class: "backup-card guide-grid",
                                         for (i, (anchor, icon, title_key, body_key)) in visible.iter().enumerate() {
