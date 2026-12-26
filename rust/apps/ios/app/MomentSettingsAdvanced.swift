@@ -1,8 +1,11 @@
 // 设置「高级」二级页（P-07 运维面收纳）：
 // 诊断运维面收进本页（入口行置根数据组末
 // 位）。Moment 扩展入口 2026-12-26 去重：
-// 只留设置根数据组直达行，本页桥行/路由/
-// 双栏分支退役清零。
+// 只留设置根数据组直达行，本页桥行/路由
+// 退役清零。天气/权限入口 2026-12-26 用户
+// 裁定自设置主页移入本页与诊断同列；宽屏
+// 双列（advancedTwoColumn 单源）、compact
+// 单列，行本体/副标题键/目的地不变。
 // 目的地注册守红线（fix_settings_tap_
 // dead）：body 直挂、item 单份表示，不经
 // ViewModifier 间接层、不用可用性条件分
@@ -62,20 +65,66 @@ struct AdvancedView: View {
     // Hashable 显式声明（与根 Sub 同由：item
     // 型约束面直读）。
     enum Sub: Identifiable, Hashable {
-        case diag
+        case diag, weather, permissions
         var id: String {
             switch self {
             case .diag: return "diag"
+            case .weather: return "weather"
+            case .permissions: return "permissions"
             }
         }
     }
 
-    /// 诊断入口行（线 AI 双栏抽取）：行本体
-    /// 与路由零改动。
+    /// 诊断入口行：行本体与路由零改动。
     private var diagRow: some View {
         SetRow(title: Lang.t("settings.diag")) {
             nav.open(.diag)
         }
+    }
+
+    /// 权限入口行（2026-12-26 自主页迁入）：
+    /// 行本体/副标题键零改动。
+    private var permissionsRow: some View {
+        SetRow(title: Lang.t("perm.title"),
+               meta: Lang.t("perm.settings_sub")) {
+            nav.open(.permissions)
+        }
+    }
+
+    /// 天气入口行（2026-12-26 自主页迁入）：
+    /// 行本体/副标题键零改动。
+    private var weatherRow: some View {
+        SetRow(title: Lang.t("settings.weather"),
+               meta: Lang.t("settings.weather_sub")) {
+            nav.open(.weather)
+        }
+    }
+
+    private var rowDivider: some View {
+        Rectangle()
+            .fill(T.borderSoft)
+            .frame(height: 0.5)
+            .padding(.horizontal, 16)
+    }
+
+    /// 左列（宽屏）：诊断+权限同卡。
+    private var leftColumn: some View {
+        VStack(spacing: 0) {
+            diagRow
+            rowDivider
+            permissionsRow
+        }
+        .glassCard(radius: Radius.panel)
+        .frame(maxWidth: .infinity)
+    }
+
+    /// 右列（宽屏）：天气单行卡，与左列同顶
+    /// 对齐；空余不补占位（入口页非记录列，
+    /// 无空态语义）。
+    private var rightColumn: some View {
+        weatherRow
+            .glassCard(radius: Radius.panel)
+            .frame(maxWidth: .infinity)
     }
 
 
@@ -84,9 +133,30 @@ struct AdvancedView: View {
                    onBack: { dismiss() },
                    column: .wide) {
             ScrollView {
-                diagRow
+                // 双列适配（2026-12-26）：宽屏
+                // 左诊断+权限、右天气（槽距 28
+                // 同设置族）；compact 单卡三行
+                // 序诊断/权限/天气。谓词认
+                // advancedTwoColumn 单源。
+                if SubpageLayout.tier
+                    .advancedTwoColumn {
+                    HStack(alignment: .top,
+                           spacing: 28) {
+                        leftColumn
+                        rightColumn
+                    }
+                    .settingsContentFrame(.wide)
+                } else {
+                    VStack(spacing: 0) {
+                        diagRow
+                        rowDivider
+                        permissionsRow
+                        rowDivider
+                        weatherRow
+                    }
                     .glassCard(radius: Radius.panel)
                     .settingsContentFrame(.wide)
+                }
             }
         }
         // 目的地注册：body 直挂 item 单份表示
@@ -98,6 +168,10 @@ struct AdvancedView: View {
             switch sub {
             case .diag:
                 DiagView(library: library)
+            case .weather:
+                WeatherView()
+            case .permissions:
+                PermissionsView()
             }
         }
         .onAppear {
@@ -118,6 +192,12 @@ struct AdvancedView: View {
                 actions: [
                     "openDiag": { _ in
                         nav.open(.diag)
+                    },
+                    "openWeather": { _ in
+                        nav.open(.weather)
+                    },
+                    "openPermissions": { _ in
+                        nav.open(.permissions)
                     },
                     "dismiss": { _ in dismiss() },
                 ],
