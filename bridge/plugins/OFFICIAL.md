@@ -119,3 +119,18 @@ api.weixin.qq.com（签名载荷 net 行绑定、
 与凭据面未实现，不直推、不冒充已进草稿
 箱；代理落地后升级直推草稿，发布仍以
 公众号后台/freepublish 资质为准。
+音乐联动两件（2026-12-26 裁定）：音乐分享
+卡（notes_list、export_note）把最近一篇整
+理成分享卡载荷供社区动态平台分享拉起，宿
+主 moment.share 面未落地、只回待分享载荷
+不冒充已拉起；Spotify 引用（notes_list、
+notes_get、editor_insert_block）识别
+open.spotify.com 与 spotify: URI 两形链接，
+确认后追加 quote 引用卡块、幂等跳过已含
+卡篇，曲目元数据与歌单导入待宿主
+moment.net 代理与 Spotify 凭据面，不冒充
+已同步。网易云/QQ 音乐无开放个人发布
+API、社区动态无开放读取 API，只走分享拉
+起。新钥签名、私钥丢弃；索引条目带五语
+nameI18n/descriptionI18n（宿主未消费、仅
+登记，商店呈现仍认 name/description）。

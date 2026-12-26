@@ -677,6 +677,73 @@
         "symbol": "newspaper",
         "tint": "connector"
       }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "音乐联动：最近一篇整理成分享卡载荷（标题/摘要/来源，含音乐链接），宿主分享拉起面落地后升级直拉。",
+      "id": "app.moment.official.music-share-card",
+      "name": "音乐分享卡",
+      "publicKey": "+MaVWXjB6e0q1bTyUQTunshcEUeuao9XANbVzMqPV70=",
+      "sha256": "a5c2cc632a64c4e50e77d77c2a1f63b2d3acc9f758f9ce89fce130a3114d4348",
+      "tools": [
+        "notes_list",
+        "export_note"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/music-share-card.mplugin",
+      "version": "1.0.0",
+      "icon": {
+        "symbol": "music.note",
+        "tint": "connector"
+      },
+      "nameI18n": {
+        "zh-Hans": "音乐分享卡",
+        "zh-Hant": "音樂分享卡",
+        "en": "Music Share Card",
+        "ja": "音楽シェアカード",
+        "ko": "음악 공유 카드"
+      },
+      "descriptionI18n": {
+        "zh-Hans": "最近一篇整理成分享卡载荷，宿主分享面落地后升级直拉。",
+        "zh-Hant": "最近一篇整理成分享卡載荷，宿主分享面落地後升級直拉。",
+        "en": "Turn the latest note into a share-card payload; direct share-sheet launch arrives with the host share surface.",
+        "ja": "最新のノートをシェアカードに整理。ホスト共有面の実装後に直接起動へ。",
+        "ko": "최근 노트를 공유 카드로 정리합니다. 호스트 공유 화면이 오면 바로 실행됩니다."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "音乐联动：识别笔记中的 Spotify 歌曲/专辑/歌单链接，确认后追加引用卡块；元数据同步待宿主网络与凭据面。",
+      "id": "app.moment.official.spotify-reference",
+      "name": "Spotify 引用",
+      "publicKey": "+MaVWXjB6e0q1bTyUQTunshcEUeuao9XANbVzMqPV70=",
+      "sha256": "62268a5204ca3815618bef0f3cb4b12ad86010d1cf3c33a3651840bf79a35c07",
+      "tools": [
+        "notes_list",
+        "notes_get",
+        "editor_insert_block"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/spotify-reference.mplugin",
+      "version": "1.0.0",
+      "icon": {
+        "symbol": "music.note.list",
+        "tint": "connector"
+      },
+      "nameI18n": {
+        "zh-Hans": "Spotify 引用",
+        "zh-Hant": "Spotify 引用",
+        "en": "Spotify Reference",
+        "ja": "Spotify 参照",
+        "ko": "Spotify 참조"
+      },
+      "descriptionI18n": {
+        "zh-Hans": "识别 Spotify 链接并追加引用卡块，元数据同步待宿主网络与凭据面。",
+        "zh-Hant": "識別 Spotify 連結並追加引用卡塊，中繼資料同步待宿主網路與憑證面。",
+        "en": "Detect Spotify links in notes and append reference cards; metadata sync awaits the host network and credential surface.",
+        "ja": "ノート内の Spotify リンクを検出して参照カードを追加。メタデータ同期はホスト実装待ち。",
+        "ko": "노트 속 Spotify 링크를 찾아 참조 카드를 추가합니다. 메타데이터 동기화는 호스트 구현 대기 중입니다."
+      }
     }
   ],
   "updatedAt": "2026-12-26T08:20:53.536Z",
