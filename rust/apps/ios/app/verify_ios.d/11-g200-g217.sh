@@ -9821,8 +9821,8 @@ need("BA-7 fit-detent", ".height(detentH)" in panel
 need("BA-8 badge-glass", ".glassTag(radius: Radius.pill)" in panel.split("func exportChoice")[1].split("RowPressStyle")[0]
      and "foregroundStyle(T.bg)" not in panel
      and "T.accent" not in panel.split("func exportChoice")[1].split("RowPressStyle")[0])
-need("BA-9 detail-main-glyph-muted", "foregroundStyle(T.textMain)" in panel.split("func exportChoice")[1]
-     and "foregroundStyle(T.glassLabel)" in panel.split("func exportChoice")[1]
+need("BA-9 detail-main-rowchevron", "foregroundStyle(T.textMain)" in panel.split("func exportChoice")[1]
+     and "RowChevron()" in panel.split("func exportChoice")[1]
      and "T.placeholderStrong" not in panel.split("func exportChoice")[1])
 need("BA-10 multi-same-class", ".glassTag(radius: Radius.pill)" in msel
      and "foregroundStyle(T.bg)" not in msel

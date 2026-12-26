@@ -854,16 +854,16 @@ fi
 # PU60-3 动作标示统一图标化锁（fix_permis-sions_feedback63 改判旧胶囊口径）：文字胶囊pillLabel
 # 零残留、f13 喂点随胶囊退役删除；标示收口 actionMark 单点（定义 1 + 调用 2：
 # 改判（fix_permissions_page，用户 2026-11-在位」同行改判 = 0，棘轮同行改字净 0）；
-# 改判（2026-12-09 子页批）：PermGuideGlyph 本体迁 MomentIcons.swift
-# 图标单源文件，定义改指 $ICONS、消费留权限页，字形单点判据不变。
+# 改判（272 批 22:57）：自绘折线退役删除，动作标示认 RowChevron
+# 小圆包裹单源（直径24弱底/次级色/光学偏移），定义在 $ICONS。
 # 硬编清理 A 路：认双调用上下文集派生（请求标示/实况标示逐面在位）。
 ha_actionmark=$(partA eq MomentPermissionsView.swift 'actionMark(label: Lang.t(' 'if showsRequest(kind, status)')
 if census @f MomentPermissionsView.swift 'pillLabel' =0 'private var f13' =0 'func actionMark' =1 'actionMark(label: Lang.t(' \
-   "=$ha_actionmark" 'PermGuideGlyph()' =0 'chevronGlyph()' P 'accessibilityLabel(label)' =1 \
-   'glassControl(radius: Radius.pill)' =0 @f "$ICONS" 'struct PermGuideGlyph: Shape' =1 && [ "$ha_actionmark" -gt 0 ]; then
-  ok "PU60-3 动作标示统一图标（文字胶囊零残留、字形单点一枚、圆形包裹已退役）"
+   "=$ha_actionmark" 'PermGuideGlyph' =0 'RowChevron(accessibilityLabel: label)' =1 \
+   'glassControl(radius: Radius.pill)' =0 @f "$ICONS" 'struct RowChevron: View' =1 'PermGuideGlyph' =0 && [ "$ha_actionmark" -gt 0 ]; then
+  ok "PU60-3 动作标示统一图标（文字胶囊零残留、RowChevron 小圆单源）"
 else
-  bad "PU60-3 动作标示形态漂移（文字胶囊回潮、字形不统一或圆形包裹回潮）"
+  bad "PU60-3 动作标示形态漂移（文字胶囊/自绘折线回潮或小圆单源漂移）"
 fi
 # PU60-4 整行命中锁：行动作收口单点 + 整行钮（RowPressStyle radius 0）恰一，
 # 胶囊不再自成嵌套钮（Button { 恰一：暂无功能折叠行；摘要跳转认 Button(action:) 形）。

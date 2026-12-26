@@ -452,8 +452,7 @@ struct UserGuideView: View {
                     .foregroundStyle(T.textMain)
                     .multilineTextAlignment(.leading)
                 Spacer()
-                Image(systemName: Icons.chevronRight)
-                    .chevronGlyph()
+                RowChevron()
             }
             .padding(.horizontal, 16)
             .frame(minHeight: 44)
@@ -489,8 +488,7 @@ struct UserGuideView: View {
                             group.2.count))
                     .font(boldFont(f13))
                     .foregroundStyle(T.accent)
-                Image(systemName: Icons.chevronRight)
-                    .chevronGlyph()
+                RowChevron()
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 14)
@@ -632,8 +630,7 @@ struct UserGuideView: View {
                     : "guide.open_shortcuts"))
                     .font(boldFont(f13))
                     .foregroundStyle(T.accent)
-                Image(systemName: Icons.chevronRight)
-                    .chevronGlyph()
+                RowChevron()
             }
             .contentShape(Rectangle())
         }

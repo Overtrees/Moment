@@ -425,9 +425,7 @@ extension BridgeSettingsView {
                         HStack(spacing: 4) {
                             Text(Lang.t(
                                 "bridge.pair_qr_show"))
-                            Image(systemName:
-                                Icons.chevronRight)
-                                .chevronGlyph()
+                            RowChevron()
                         }
                     }
                     .font(FontFactory.font(size: f14, weight: .regular))

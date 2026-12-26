@@ -17,7 +17,7 @@ checks={
  "no_inline_expand": "expandedId" not in src and "pendingMessage" not in src,
  "uninstall_confirm": "plugin_uninstall_confirm" in src,
  "primary_actions": "detailPrimary" in src,
- "row_entry": src.count("Icons.chevronRight")>1,
+ "row_entry": src.count("RowChevron(") + src.count("RowChevron()") > 1,
  "five_lang_keys": all(all(k in d for k in keys) for d in langs.values()),
 }
 print(",".join(k for k,v in checks.items() if not v))

@@ -47,6 +47,9 @@ pub(crate) fn paths(name: &str) -> Option<&'static str> {
         // 同描边口径的铅笔形（feather edit-2 同形）。
         "edit" => "M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z",
         "back" => "M15 18l-6-6 6-6",
+        // 卡片行 chevron（272 批）：只经 RowChevron
+        // 小圆包裹组件消费，禁散用裸字形。
+        "chevron-right" => "M9 5l7 7-7 7",
         "check" => "M5.5 12.3 10 16.7 18.8 7.8",
         "palette" => "M12 3.5a8.5 8.5 0 1 0 8.5 8.5c0-1.1-.9-2-2-2h-1.6a1.8 1.8 0 0 1-1.8-1.8V6.5A3 3 0 0 0 12 3.5Z",
         "undo" => "M1 4v6h6|M3.51 15a9 9 0 1 0 2.13-9.36L1 10",
@@ -141,6 +144,28 @@ pub(crate) fn Icon(name: String, size: u32, stroke_width: String, stroke: String
         span {
             style: "display:inline-flex;align-items:center;justify-content:center;",
             dangerous_inner_html: "{markup}",
+        }
+    }
+}
+
+/// 卡片行 chevron 单源组件（272 批用户
+/// 22:57/22:58 裁定，与 iOS RowChevron 同形态）：
+/// 直径 24 弱底小圆 + 次级色箭头，字形按视觉
+/// 中心光学偏移居中于圆内，槽 28 与旧 glyph
+/// 档同宽同高（行高/标题左缘/整行热区不变）。
+/// 展开态旋转 90°。文本 › 与裸字形全退役。
+#[component]
+pub(crate) fn RowChevron(expanded: Option<bool>) -> Element {
+    let cls = if expanded.unwrap_or(false) {
+        "row-chevron expanded"
+    } else {
+        "row-chevron"
+    };
+    rsx! {
+        span { class: "{cls}", aria_hidden: "true",
+            span { class: "row-chevron-circle",
+                dangerous_inner_html: "{svg_markup(\"chevron-right\", 18, \"2.5\", \"currentColor\")}"
+            }
         }
     }
 }

@@ -405,10 +405,22 @@ Diag 页口径双端同规（原生 Diag 页同结构）。
   危险行，备份专用组件退役；主页搜索直达子页，
   入口行无框分类色图标 + 动态摘要；危险动作带
   后果句、全族动作必 toast、卡圆角 panel（hero
-  例外）。IconToken 五档（row/glyph/plugin/
-  empty/chrome，槽与封顶乘 chromeScale），
+  例外）。IconToken 六档（row/glyph/chevron/
+  plugin/empty/chrome，槽与封顶乘 chromeScale），
   分类色 catOps/catDiag/catCreate/catConnector
   明暗双值，Web tokens.css 镜像 --icon-*/--cat-*。
+  卡片行 chevron 小圆包裹（272 批 22:57/22:58
+  裁定）：全仓卡片行与面板行箭头单源
+  RowChevron（iOS）/icons::RowChevron（Web），
+  直径 24 弱底（chevronCircleBg/--icon-chevron-bg
+  明暗双值）、次级色箭头、槽 28 与旧 glyph 档
+  同宽同高（行高/标题左缘/整行热区不变），
+  字形按视觉中心光学偏移 -0.4 居中于圆内
+  （放大验收认墨迹框中心与圆心重合），展开态
+  同组件旋转 90°；文本 ›、自绘折线与裸
+  chevron 字形退役，锁 CC338/§146 负对照。
+  非卡片行 chevron（页头返回、查找上下、MD
+  callout 折叠、斜杠代码字形）不在此面。
 - **术语表单源**（2026-12-26）：笔记（备忘退役）/
   回收页/备份与恢复/Moment 扩展（拓展退役）/
   插件（繁中「外掛」）/快捷指令（系统 App）vs

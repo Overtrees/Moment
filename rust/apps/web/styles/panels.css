@@ -120,11 +120,6 @@
     font-weight: var(--font-weight-bold);
     color: var(--glass-label-color);
 }
-.backup-row-arrow {
-    font-size: 1.125rem;
-    opacity: 0.45;
-    line-height: 1;
-}
 .backup-btn {
     background: var(--glass-control-bg);
     color: var(--text-main);
@@ -226,7 +221,17 @@
 .seg-btn::after { content: ""; position: absolute; inset: -6px 0; }
 .seg-btn.sel { border-color: var(--fill-accent-35); background: var(--fill-accent-10); color: var(--color-accent); font-weight: var(--font-weight-bold); }
 .seg-row { display: flex; gap: 6px; flex-shrink: 0; }
-.row-chevron { color: var(--panel-glyph-muted); font-size: var(--icon-glyph-size); font-weight: var(--font-weight-bold); line-height: 1; width: var(--icon-glyph-slot); text-align: center; flex: none; }
+/* 卡片行 chevron 小圆包裹单源（272 批，与 iOS
+   RowChevron 同形态）：槽 28 与旧 glyph 档同宽
+   同高，圆径 24 弱底居中于槽，箭头次级色且
+   带光学偏移按字形视觉中心对齐圆心；展开态
+   圆旋转 90°（偏移随转）。消费面只经
+   icons::RowChevron 组件，旧 backup-row-arrow/
+   menu-chevron/export-chevron 文本形退役。 */
+.row-chevron { width: var(--icon-chevron-slot); height: var(--icon-chevron-slot); flex: none; display: inline-flex; align-items: center; justify-content: center; }
+.row-chevron-circle { width: var(--icon-chevron-circle); height: var(--icon-chevron-circle); border-radius: 50%; background: var(--icon-chevron-bg); color: var(--text-secondary); display: inline-flex; align-items: center; justify-content: center; transition: transform 0.15s ease-out; }
+.row-chevron.expanded .row-chevron-circle { transform: rotate(90deg); }
+.row-chevron svg { display: block; width: var(--icon-chevron-glyph); height: var(--icon-chevron-glyph); transform: translateX(var(--icon-chevron-optical-x)); }
 .about-row { padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; }
 /* 设置页数据组：原版是一个卡片容器内多行 + 分隔线（不是每行一张卡） */
 .set-row { padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; transition: background-color 0.15s ease; }
@@ -379,7 +384,7 @@
    editor-shell.css）。editor.css 把导出面板与菜单面板合并在一条共享
    规则里（block 布局、面板自身纵向滚动、无内衬 padding），且徽章做成
    40px 圆角底色盒、选项 56px/radius 17、label/detail 无字号规则、
-   缺 › 与 PDF 尾注——以下按原版导出面板的独立口径逐项覆盖（本文件
+   缺 chevron 与 PDF 尾注——以下按原版导出面板的独立口径逐项覆盖（本文件
    在拼接顺序最后，同特异性后写者胜）：面板 flex 纵列 + overflow
    hidden、内层 padding 7 纵列（头部固定/选项区独立滚动/尾注固定）、
    max-width 按原版内联值 100vw-32、关掉共享规则的进场关键帧
@@ -394,7 +399,6 @@
 .export-copy { min-width: 0; flex: 1; }
 .export-label { display: block; font-size: var(--font-14); font-weight: var(--font-weight-bold); }
 .export-detail { display: block; margin-top: 2px; color: var(--text-secondary); font-size: var(--font-11); }
-.export-chevron { padding-left: 4px; color: var(--color-placeholder-strong); font-size: var(--font-19); flex: none; }
 .export-note { flex: none; margin: 5px 4px 2px; padding: 9px 5px 2px; border-top: 0.5px solid var(--glass-overlay-border); color: var(--text-secondary); font-size: var(--font-10); line-height: 1.45; }
 /* 导出子面板（线 AS）：形态/压缩/格式选项组——
    分段控件复用设置页 .seg-row/.seg-btn 语言，

@@ -122,10 +122,7 @@ struct BridgeAdvancedView: View {
                         .foregroundStyle(T.textMain)
                         .multilineTextAlignment(.leading)
                     Spacer()
-                    Image(systemName: ui.showQueueDetail
-                        ? Icons.chevronDown
-                        : Icons.chevronRight)
-                        .chevronGlyph()
+                    RowChevron(expanded: ui.showQueueDetail)
                 }
                 Text(Lang.t("bridge.adv_queue_hint"))
                     .font(FontFactory.font(
