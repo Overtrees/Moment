@@ -58,8 +58,56 @@
       ],
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/empty-cleanup.moment-plugin.js",
       "version": "1.0.0"
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "汇总桥状态、启动模式、库状态与笔记计数对账，异常逐项点名，只读。",
+      "id": "app.moment.official.health-check",
+      "name": "健康检查",
+      "publicKey": "UR6HPrWLYccz4tchvVEwFsmWTbK7oj7Pojdt6kZWKnc=",
+      "sha256": "46a50ce7b084a81867e66faa6b4d738143ebccee7f69785354da4049046db14a",
+      "tools": [
+        "bridge_status",
+        "app_state",
+        "rescue_status",
+        "notes_list"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/health-check.moment-plugin.js",
+      "version": "1.0.0"
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "扫描笔记查重复、时间戳异常、空块与孤儿附件嫌疑，只读报告。",
+      "id": "app.moment.official.data-audit",
+      "name": "数据审计",
+      "publicKey": "UR6HPrWLYccz4tchvVEwFsmWTbK7oj7Pojdt6kZWKnc=",
+      "sha256": "e14c6eff6aa62c758eea7a33693f0b00ff6253174281d3e1d0c368dabd8ec806",
+      "tools": [
+        "notes_list",
+        "notes_get"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/data-audit.moment-plugin.js",
+      "version": "1.0.0"
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "逐篇导出核完整性并对账回收站恢复点，只读不写。",
+      "id": "app.moment.official.backup-audit",
+      "name": "备份核对",
+      "publicKey": "UR6HPrWLYccz4tchvVEwFsmWTbK7oj7Pojdt6kZWKnc=",
+      "sha256": "831c434ae525c1d9a5423a5b689de473106783f8061066790c683ad42957d7ce",
+      "tools": [
+        "notes_list",
+        "export_note",
+        "app_state"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/backup-audit.moment-plugin.js",
+      "version": "1.0.0"
     }
   ],
-  "updatedAt": "2026-12-26T12:52:54+08:00",
+  "updatedAt": "2026-12-26T05:20:31.980Z",
   "version": 1
 }

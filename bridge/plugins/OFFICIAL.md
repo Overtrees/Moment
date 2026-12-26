@@ -39,3 +39,20 @@ editor_selection_crossline、bg_apply_instant、
 attachment_gc_roundtrip、snapshot_* 三件、
 safe_mode_drill、ops_command_drill、
 cache_clear_drill、persist_snapshot_isolation。
+
+## 运维续批三件（2026-12-26 档1裁定）
+
+AI 链接跑运维走插件面，不开放测试工具
+scope。续批全只读、最小声明：
+
+| 插件 | id | 声明工具 |
+|---|---|---|
+| 健康检查 | `app.moment.official.health-check` | bridge_status、app_state、rescue_status、notes_list |
+| 数据审计 | `app.moment.official.data-audit` | notes_list、notes_get |
+| 备份核对 | `app.moment.official.backup-audit` | notes_list、export_note、app_state |
+
+索引合计七件。续批签名用新官方密钥
+（首批私钥已丢弃，换钥如实登记于此；
+公钥见索引条目），私钥不入仓。备份核对
+工具面无备份文件清单，核导出完整性与
+回收站恢复点，不冒充备份文件校验。
