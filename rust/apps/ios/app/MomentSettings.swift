@@ -201,7 +201,10 @@ struct SetRow: View {
     /// 警示后缀（B3/B4）：主 meta 保持 glass-label
     /// 色，仅后缀段着 warning 色、以空格续接。
     var warnSuffix: String? = nil
-    var icon: String? = nil
+    /// 图标必填（272 批防漏配）：全消费方
+    /// 核查仅扩展入口卡 4 行待 A 线补齐，
+    /// 合入顺序 A 先 B 后；静态锁 CC334 守。
+    var icon: String
     /// 图标分类色（图标令牌批）：默认 accent，
     /// 入口行按类别给 cat* 色，无框 row 档。
     var iconColor: Color = T.accent
@@ -230,11 +233,8 @@ struct SetRow: View {
             HStack(spacing: IconToken.rowSpacing(
                 scale: SubpageLayout.tier
                     .chromeScale)) {
-                if let icon {
-                    Image(systemName: icon)
-                        .iconToken(.row,
-                                   color: iconColor)
-                }
+                Image(systemName: icon)
+                    .iconToken(.row, color: iconColor)
                 // 标题→meta 盒距 6（M1）：Web
                 // .item-left gap 4 + .set-row
                 // .item-meta margin-top 2 合成。
@@ -518,6 +518,9 @@ struct SettingsView: View {
                         .contains(q) } ?? false)
         }
     }
+    // 搜索区（272 批）：搜索框全宽豁免登记
+    // （输入面横贯页顶）；结果/空态双列入独
+    // 立卡网格一格（槽距 20），单列逐值不变。
     @ViewBuilder private var searchSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             SettingsSearchField(
@@ -526,23 +529,26 @@ struct SettingsView: View {
                 text: $nav.query)
             if !nav.query.isEmpty {
                 if searchResults.isEmpty {
-                    SettingsEmptyCard(
-                        icon: Icons.magnifyingglass,
-                        text: Lang.t(
-                            "settings.search_empty"))
+                    searchEmpty
+                } else if SubpageLayout.tier
+                    .settingsTwoColumn {
+                    LazyVGrid(columns: [
+                        GridItem(.flexible(), spacing: 20),
+                        GridItem(.flexible(), spacing: 20),
+                    ], spacing: 20) {
+                        ForEach(searchResults) { e in
+                            searchRow(e)
+                                .frame(maxWidth: .infinity,
+                                       maxHeight: .infinity,
+                                       alignment: .topLeading)
+                                .glassCard(
+                                    radius: Radius.panel)
+                        }
+                    }
                 } else {
                     VStack(spacing: 0) {
                         ForEach(searchResults) { e in
-                            SetRow(
-                                title: Lang.t(e.titleKey),
-                                meta: e.metaKey.map {
-                                    Lang.t($0) },
-                                icon: e.icon,
-                                iconColor: e.color) {
-                                if let sub = e.sub {
-                                    nav.open(sub)
-                                }
-                            }
+                            searchRow(e)
                         }
                     }
                     .glassCard(radius: Radius.panel)
@@ -550,6 +556,31 @@ struct SettingsView: View {
             }
         }
         .padding(.bottom, 8)
+    }
+    private func searchRow(
+        _ e: SearchEntry) -> some View {
+        SetRow(title: Lang.t(e.titleKey),
+               meta: e.metaKey.map { Lang.t($0) },
+               icon: e.icon, iconColor: e.color) {
+            if let sub = e.sub { nav.open(sub) }
+        }
+    }
+    @ViewBuilder private var searchEmpty: some View {
+        if SubpageLayout.tier.settingsTwoColumn {
+            LazyVGrid(columns: [
+                GridItem(.flexible(), spacing: 20),
+                GridItem(.flexible(), spacing: 20),
+            ], spacing: 20) {
+                SettingsEmptyCard(
+                    icon: Icons.magnifyingglass,
+                    text: Lang.t("settings.search_empty"))
+                    .frame(maxHeight: .infinity)
+            }
+        } else {
+            SettingsEmptyCard(
+                icon: Icons.magnifyingglass,
+                text: Lang.t("settings.search_empty"))
+        }
     }
 
     // 设置分组四段（大屏双栏抽取）：段本体与原
@@ -592,12 +623,14 @@ struct SettingsView: View {
 
     private var dataSection: some View {
         VStack(alignment: .leading, spacing: 0) {
-                    // 组距账（S1）：外观卡 = Web
-                    // .list-group 口径 margin-bottom
-                    // 24 + page-gap 12 + 组头内联 4
-                    // = 40（卡底→数据组头文字）。
-                    SectionHeader(text: Lang.t("settings.data"),
-                                  topPad: 40)
+                    // 组距账（S1）：单列 40（24+12+4）；
+                    // 双列右栏栏顶收敛 4 与左栏外观
+                    // 组头齐平（272 批，照诊断页
+                    // topPad 谓词式，右栏下沉 36 治）。
+                    SectionHeader(
+                        text: Lang.t("settings.data"),
+                        topPad: SubpageLayout.tier
+                            .settingsTwoColumn ? 4 : 40)
                     VStack(spacing: 0) {
                         SetRow(title: Lang.t("settings.backup"),
                                meta: freshnessMain,
@@ -841,6 +874,8 @@ struct SettingsView: View {
 
 
 
+                    // 页脚全宽豁免（272 批登记）：
+                    // 页级脚注居中横贯双栏下。
                     Text(Lang.t("settings.footer"))
                         .font(FontFactory.font(size: f12, weight: .regular).italic())
                         .foregroundStyle(
@@ -851,54 +886,11 @@ struct SettingsView: View {
                 .settingsContentFrame(.wide)
             }
         }
-        // 呈现形态改判（fix_settings_bridge_
-        // return_step4）：旧形 isPresented 派生
-        // 绑定 + switch 现读 nav.route 构造目标
-        // 页——呈现态有两份表示（布尔绑定与路
-        // 由值），桥腿装机实证 closeRoute 写
-        // nil 后呈现不退（桥页双次 onAppear=
-        // 目标页构造身份抖动、根面 onAppear 不
-        // 再触发、5s 轮询全窗桥面在席；同跑天
-        // 气/诊断腿同形可回，缺陷专栖本层与桥
-        // 目标的组合，定因见报告）。改 item 形
-        // 态：呈现态即路由值本身（单份表示），
-        // 目标页由 item 值构造（身份随 item），
-        // route=nil 即退场、无派生绑定可失同步。
-        // 行为等价：七页本体/系统 push-pop 转
-        // 场/返回钮 dismiss（写 item=nil 同路）
-        // /行点按与自检动作的 route 写入点全
-        // 不变。
-        // 组版构建门改判（0.9.78 组版）：构建
-        // target 恒 iOS 16.0，navigationDest-
-        // ination(item:) 为 iOS 17+ API、直用
-        // 构建段类型面报错——改经 Settings-
-        // DestinationModifier 可用性双形：iOS
-        // 17+ 走 item 单份表示（本线根治形
-        // 态、现行设备全覆盖），iOS 16 回退旧
-        // 派生形；目标页构造收单点 Settings-
-        // SubPage（两形共用、七页只此一处），
-        // BR126-2 改判为旧形隔离单例锁（回退
-        // 支恰一处）。target 抬 17 与否属产品
-        // 裁定、不在本批。
-        // 急修再改判（fix_settings_tap_dead，
-        // 0.9.78 装机实报）：双形形态装机全
-        // 灭——设置页几乎所有行点按无呈现
-        // （Diag 实证 route 写入全落、1 秒内
-        // 连写四值而无一呈现留存；文字大小
-        // 行内展开同窗正常，命中面无恙）；
-        // 缺陷专栖「目的地注册经 ViewModi-
-        // fier 间接层 + 可用性条件分支」
-        // 这一全 App 唯一形态（其余目的地皆
-        // body 直挂）。用户 2026-11-30 已裁
-        // target 抬 17 + 回退支退役——本笔
-        // 先行：目的地回 body 直挂 item 单份
-        // 表示（桥线根治原形），双形 modif-
-        // ier 与 16 回退支整组删除（构建面
-        // target 抬升由 chore/ios-target-17
-        // 线同批承接，衔接账见报告）。行为
-        // 等价：七页本体/转场/写入点不变，
-        // 目标页构造仍收 SettingsSubPage
-        // 单点。
+        // 目的地 body 直挂 item 单份表示
+        // （fix_settings_bridge_return_step4 /
+        // fix_settings_tap_dead：派生绑定与
+        // modifier 双形皆实证失效，route=nil
+        // 即退场；构造收 SettingsSubPage 单点）。
         .navigationDestination(item: Binding(
             get: { nav.route },
             set: { nav.route = $0 })) { sub in

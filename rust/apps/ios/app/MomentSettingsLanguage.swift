@@ -6,10 +6,9 @@ import Foundation
 import SwiftUI
 import UIKit
 
-// ── 语言页（原生 i18n I2，审计 E1–E4 按立项改判
-// 关单）：每语言独立卡（E1：radius 32、卡间隔 6、
-// 无分隔线）；状态纯文字 12px（E2：当前 accent/700、
-// 余次级，无胶囊徽章无勾选）；五包全内置使状态坍
+// ── 语言页（原生 i18n I2）：双列独立卡网格、
+// 单列整卡分隔线；选中态勾选+淡染（状态词
+// 入无障碍标签）；五包全内置使状态坍
 // 缩为「使用中/内置」（E3：Web 的下载/已下载是平
 // 台妥协，原生不抄，此即终局）；点行即切换（E4：
 // 写偏好 + 即时换包，LANG 打点在 LangStore.apply）。
@@ -126,13 +125,16 @@ struct LanguageView: View {
         .buttonStyle(CardPressStyle())
     }
 
-    /// 行卡形态（Web .list-item 口径）：名 16
-    /// 粗体 + 英文名副文案 12 次级；状态纯文字
-    /// 12px，当前 accent/700、余次级常规。
+    /// 行卡形态：前置图标（272 批，与设置
+    /// 语言行同 globe/catCreate）+ 名 16 粗体
+    /// + 英文名副文案 12 次级；选中勾选在尾。
     private func rowCard(name: String, sub: String,
                          status: String,
                          active: Bool) -> some View {
-        HStack(spacing: 10) {
+        HStack(spacing: IconToken.rowSpacing(
+            scale: SubpageLayout.tier.chromeScale)) {
+            Image(systemName: Icons.globe)
+                .iconToken(.row, color: T.catCreate)
             VStack(alignment: .leading, spacing: 2) {
                 Text(name)
                     .font(FontFactory.font(size: f16, weight: .bold))

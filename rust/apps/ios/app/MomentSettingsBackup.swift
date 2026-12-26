@@ -110,66 +110,80 @@ struct BackupView: View {
         return right + seg3
     }
 
-    /// 主操作组（线 AI 双栏抽取）：hero/横幅/
-    /// 导出导入/风险注本体与原单列逐字同体，
-    /// 只改组装方式。
+    /// 状态结论单点（272 批审计定版）：标题
+    /// 认结论不认「总览」；告警副行 stale 与
+    /// 从未备份统一、常态认常驻风险句。
+    private var statusTitle: String {
+        if lastExportTs <= 0 {
+            return Lang.t("backup.status_never")
+        }
+        return Lang.t(stale
+            ? "backup.status_stale"
+            : "backup.status_ok")
+    }
+    private var alertText: String {
+        if lastExportTs <= 0 {
+            return Lang.t("backup.alert_never")
+        }
+        return Lang.t(stale
+            ? "backup.stale_banner"
+            : "backup.data_risk_note_app")
+    }
+
+    /// 主操作组：状态卡（结论标题+描述+弱警
+    /// 示副行）→操作卡；双栏左列同序、历史
+    /// 右栏。告警位置评估定版入状态卡副行：
+    /// 状态→告警→操作→历史层级不散、告警
+    /// 不另成卡与操作争夺，页底方案退役。
     private var mainGroup: some View {
         VStack(alignment: .leading, spacing: 0) {
-                        // 标题→描述间距 19（M2）：Web
-                        // .backup-hero-title margin-bottom
-                        // 5 + .backup-hero-top margin-bottom
-                        // 14 合成。
-                        VStack(alignment: .leading, spacing: 19) {
-                            // hero 度量（S5，Web .backup-hero）：
-                            // 标题 18/700、卡 radius 30、
-                            // padding 18。
-                            Text(Lang.t("backup.hero_title"))
+                        VStack(alignment: .leading,
+                               spacing: 12) {
+                            Text(statusTitle)
                                 .font(FontFactory.font(size: f18, weight: .bold))
                                 .foregroundStyle(T.textMain)
-                            // 描述（M2）：分隔点在 Web 为
-                            // 独立 span opacity 0.3，分段
-                            // 拼接承接（各段自带色，外层
-                            // 只给字号避免覆盖段色）。
                             heroDesc
                                 .font(FontFactory.font(size: f13, weight: .regular))
+                            warningRow(alertText)
                         }
                         .frame(maxWidth: .infinity,
                                alignment: .leading)
                         .padding(18)
                         .glassCard(radius: Radius.panelHero)
-
-                        // 超期横幅（C3）：独立横幅卡——
-                        // radius 30、0.5px warning 边、
-                        // 内距横 18 纵 12、13px/1.5
-                        // warning 色，hero 后下距 18。
-                        if stale {
-                            Text(Lang.t("backup.stale_banner"))
-                                .font(FontFactory.font(size: f13, weight: .regular))
-                                .lineSpacing(6.5)
-                                .foregroundStyle(T.warning)
-                                .frame(maxWidth: .infinity,
-                                       alignment: .leading)
-                                .padding(.horizontal, 18)
-                                .padding(.vertical, 12)
-                                .background(
-                                    T.contentBg,
-                                    in: RoundedRectangle(
-                                        cornerRadius: Radius.panelHero))
-                                .overlay(
-                                    RoundedRectangle(
-                                        cornerRadius: Radius.panelHero)
-                                        .stroke(T.warning,
-                                                lineWidth: 0.5))
-                                .padding(.top, 18)
-                        }
-
-                        // Web 备份页无「本地备份」节标题
-                        // （C4 已删）：hero/横幅后直入行卡，
-                        // 间隔沿 hero 下距口径 18。
                         VStack(spacing: 0) {
-                            // 导出/导入行（S6）：专用
-                            // BackupRow（Web .backup-row
-                            // 度量），不再借 SetRow。
+                            // busy 行内指示（272 批）：
+                            // 重活进行中操作卡首行转圈
+                            // +处理中，行禁用口径不变。
+                            if ui.backupBusy {
+                                HStack(spacing: IconToken
+                                    .rowSpacing(scale:
+                                        SubpageLayout.tier
+                                            .chromeScale)) {
+                                    ProgressView()
+                                        .frame(width: 28
+                                            * SubpageLayout
+                                                .tier
+                                                .chromeScale)
+                                    Text(Lang.t(
+                                        "backup.busy"))
+                                        .font(FontFactory.font(
+                                            size: f13,
+                                            weight: .regular))
+                                        .foregroundStyle(
+                                            T.textSecondary)
+                                    Spacer()
+                                }
+                                .padding(.horizontal, 16)
+                                .padding(.vertical, 12)
+                                Rectangle()
+                                    .fill(T.borderSoft)
+                                    .frame(height: 0.5)
+                                    .padding(
+                                        .horizontal, 16)
+                            }
+                            // 三行分色分图标（272 批）：
+                            // 导出 ops/导入 diag/MD
+                            // create，描述压一句。
                             SetRow(title: Lang.t("backup.export_title"), meta: Lang.t("backup.export_desc"), icon: Icons.squareAndArrowUp, iconColor: T.catOps) {
                                 ui.confirmExport = true
                             }
@@ -177,14 +191,14 @@ struct BackupView: View {
                                 .fill(T.borderSoft)
                                 .frame(height: 0.5)
                                 .padding(.horizontal, 16)
-                            SetRow(title: Lang.t("backup.import_title"), meta: Lang.t("backup.import_desc"), icon: Icons.squareAndArrowDown, iconColor: T.catOps) {
+                            SetRow(title: Lang.t("backup.import_title"), meta: Lang.t("backup.import_desc"), icon: Icons.squareAndArrowDown, iconColor: T.catDiag) {
                                 ui.showImporter = true
                             }
                             Rectangle()
                                 .fill(T.borderSoft)
                                 .frame(height: 0.5)
                                 .padding(.horizontal, 16)
-                            SetRow(title: Lang.t("backup.md_import_title"), meta: Lang.t("backup.md_import_desc"), icon: Icons.squareAndArrowDown, iconColor: T.catOps) {
+                            SetRow(title: Lang.t("backup.md_import_title"), meta: Lang.t("backup.md_import_desc"), icon: Icons.docRichtext, iconColor: T.catCreate) {
                                 ui.showMdImporter = true
                             }
                         }
@@ -194,18 +208,38 @@ struct BackupView: View {
                         // （audit_perf_data F5）。
                         .disabled(ui.backupBusy)
 
-                        // P-04 常驻数据风险提示（原生
-                        // 口径：数据只在本机、删 App 即
-                        // 失）：与 Web .backup-note.warn
-                        // 同位同版式、警示色。
-                        Text(Lang.t("backup.data_risk_note_app"))
-                            .font(FontFactory.font(size: f13, weight: .regular))
-                            .lineSpacing(7)
-                            .foregroundStyle(T.warning)
-                            .padding(.horizontal, 4)
-                            .padding(.top, 10)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// 弱警示副行单点（272 批）：warning
+    /// 淡染底 + 警告图标橙点缀 + 次级字左
+    /// 对齐，嵌状态卡内不另成卡。
+    private func warningRow(
+        _ text: String) -> some View {
+        HStack(alignment: .top, spacing: IconToken
+            .rowSpacing(scale: SubpageLayout.tier
+                .chromeScale)) {
+            Image(systemName: Icons.warning)
+                .iconToken(.row, color: T.warning)
+            Text(text)
+                .font(FontFactory.font(
+                    size: f13, weight: .regular))
+                .lineSpacing(6.5)
+                .foregroundStyle(T.textSecondary)
+                .frame(maxWidth: .infinity,
+                       alignment: .leading)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .background(
+            T.warning.opacity(T.capsuleTintOpacity),
+            in: RoundedRectangle(
+                cornerRadius: Radius.panel))
+        .overlay(
+            RoundedRectangle(cornerRadius: Radius.panel)
+                .stroke(T.warning.opacity(0.35),
+                        lineWidth: 0.5))
     }
 
     /// 历史记录卡（线 CT 抽取）：记录行列本体，
@@ -238,30 +272,17 @@ struct BackupView: View {
             text: Lang.t("backup.history_empty"))
     }
 
-    /// 操作历史组（线 AI 双栏右栏）：节标题+
-    /// 记录卡本体不变；双栏时节标题顶距收敛
-    /// 至栏顶口径（与权限页 permSection 同式）。
-    /// 单列组装：历史为空不立节（逐值不变）。
+    /// 操作历史组（单列组装）：节标题恒在
+    /// 位，空态入卡与双列右栏同形态（272
+    /// 批竖横同口径，裸文退役）。
     private var historyGroup: some View {
         VStack(alignment: .leading, spacing: 0) {
-                        if !ops.isEmpty {
-                            // 节标题（S3）：Web 专用
-                            // .backup-section-title 形态，
-                            // 不再借通用 SectionHeader。
-                            SectionHeader(
-                                text: Lang.t("backup.history"))
-                            historyRecordsCard
+                        SectionHeader(
+                            text: Lang.t("backup.history"))
+                        if ops.isEmpty {
+                            historyEmptyCard
                         } else {
-                            // 窄屏历史空态保留一行，
-                            // 不整节消失（设置族批）。
-                            Text(Lang.t(
-                                "backup.history_empty"))
-                                .font(FontFactory.font(
-                                    size: f13,
-                                    weight: .regular))
-                                .foregroundStyle(
-                                    T.textSecondary)
-                                .padding(.top, 8)
+                            historyRecordsCard
                         }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -272,8 +293,15 @@ struct BackupView: View {
     /// 卡，右栏不随历史有无塌陷。
     private var historyColumn: some View {
         VStack(alignment: .leading, spacing: 0) {
+                            // 栏顶收敛（272 批）：右栏
+                            // 组头 topPad 谓词式收至 4
+                            // 与左栏 hero 齐平（原默认
+                            // 24 下沉，照诊断页先例）。
                             SectionHeader(
-                                text: Lang.t("backup.history"))
+                                text: Lang.t("backup.history"),
+                                topPad: SubpageLayout.tier
+                                    .backupTwoColumn
+                                    ? 4 : 24)
                             if ops.isEmpty {
                                 historyEmptyCard
                             } else {
@@ -815,38 +843,67 @@ struct BackupView: View {
     }
 
     private func opRow(_ op: Library.BackupOp) -> some View {
-        HStack(spacing: 10) {
-            Circle()
-                .fill(op.ok ? T.success : T.danger)
-                .frame(width: 8, height: 8)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(opMessage(op))
-                    .font(FontFactory.font(size: f14, weight: .bold))
-                    .foregroundStyle(T.textMain)
-                Text(opSub(op))
-                    .font(FontFactory.font(size: f12, weight: .regular))
-                    .foregroundStyle(T.textSecondary)
-                    .lineLimit(1)
+        // 窄列纵排（272 批）：双列右栏徽章下
+        // 置、副行换行不截断；单列横排逐值不变。
+        Group {
+            if SubpageLayout.tier.backupTwoColumn {
+                HStack(alignment: .top, spacing: 10) {
+                    opDot(op).padding(.top, 5)
+                    VStack(alignment: .leading,
+                           spacing: 4) {
+                        opTexts(op, wrap: true)
+                        opBadge(op)
+                    }
+                    Spacer(minLength: 0)
+                }
+            } else {
+                HStack(spacing: 10) {
+                    opDot(op)
+                    opTexts(op, wrap: false)
+                    Spacer()
+                    opBadge(op)
+                }
             }
-            Spacer()
-            // 类型徽章（C10）：9px/700/大写、内距
-            // 1/6、radius 999、玻璃边。
-            Text(op.kind == "export"
-                ? Lang.t("backup.kind_export")
-                : (op.kind == "merge"
-                    ? Lang.t("backup.import_merge")
-                    : Lang.t("backup.kind_restore")))
-                .font(FontFactory.font(size: f9, weight: .bold))
-                .textCase(.uppercase)
-                .foregroundStyle(T.glassSubtitle)
-                .padding(.horizontal, 6)
-                .padding(.vertical, 1)
-                // 玻璃面单点（GL80）：同 slash 最近丸，
-                // 手写 tint 填充改走 glassControl 同栈。
-                .glassControl(radius: Radius.pill)
         }
         // 行内距（M4）：Web 历史行 padding 12/14。
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
+    }
+    private func opDot(
+        _ op: Library.BackupOp) -> some View {
+        Circle()
+            .fill(op.ok ? T.success : T.danger)
+            .frame(width: 8, height: 8)
+    }
+    private func opTexts(
+        _ op: Library.BackupOp,
+        wrap: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(opMessage(op))
+                .font(FontFactory.font(size: f14, weight: .bold))
+                .foregroundStyle(T.textMain)
+            Text(opSub(op))
+                .font(FontFactory.font(size: f12, weight: .regular))
+                .foregroundStyle(T.textSecondary)
+                .lineLimit(wrap ? nil : 1)
+                .fixedSize(horizontal: false,
+                           vertical: true)
+        }
+    }
+    private func opBadge(
+        _ op: Library.BackupOp) -> some View {
+        // 类型徽章（C10）：9px/700/大写、内距
+        // 1/6、radius 999、玻璃边（GL80 单点）。
+        Text(op.kind == "export"
+            ? Lang.t("backup.kind_export")
+            : (op.kind == "merge"
+                ? Lang.t("backup.import_merge")
+                : Lang.t("backup.kind_restore")))
+            .font(FontFactory.font(size: f9, weight: .bold))
+            .textCase(.uppercase)
+            .foregroundStyle(T.glassSubtitle)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 1)
+            .glassControl(radius: Radius.pill)
     }
 }

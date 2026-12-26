@@ -251,6 +251,14 @@ struct UserGuideView: View {
                 ])
         })
     }
+    /// 目录形态（272 批双列补齐）：双列认
+    /// cardColumns 同源谓词，FAQ/四组目录/
+    /// 搜索结果与详情 groupRows 同形态入独
+    /// 立卡网格（槽距 20），搜索空态入网格
+    /// 一格；单列逐值不变（整卡+分隔线）。
+    /// 搜索框全宽豁免（272 批登记）：输入
+    /// 面横贯目录顶、结果入格，理由同设置
+    /// 主页搜索框，见 DESIGN 子页双列条。
     private var directory: some View {
         VStack(alignment: .leading, spacing: 0) {
             searchField
@@ -259,9 +267,18 @@ struct UserGuideView: View {
                     text: Lang.t("guide.title"),
                     topPad: 16)
                 if searchResults.isEmpty {
-                    SettingsEmptyCard(
-                        icon: Icons.magnifyingglass,
+                    emptyInGrid(
                         text: Lang.t("guide.no_results"))
+                } else if dual {
+                    cardGrid {
+                        ForEach(searchResults) { entry in
+                            gridCard {
+                                faqRow(
+                                    Lang.t(entry.titleKey),
+                                    entry.id)
+                            }
+                        }
+                    }
                 } else {
                     VStack(spacing: 0) {
                         ForEach(searchResults) { entry in
@@ -277,30 +294,100 @@ struct UserGuideView: View {
                 SectionHeader(
                     text: Lang.t("guide.faq_title"),
                     topPad: 16)
-                VStack(spacing: 0) {
-                    ForEach(
-                        Array(GuideCatalog.faq
-                            .enumerated()),
-                        id: \.offset) { idx, item in
-                        if idx > 0 { divider }
-                        faqRow(faqText(item.1), item.1)
+                if dual {
+                    cardGrid {
+                        ForEach(
+                            Array(GuideCatalog.faq
+                                .enumerated()),
+                            id: \.offset) { _, item in
+                            gridCard {
+                                faqRow(faqText(item.1),
+                                       item.1)
+                            }
+                        }
                     }
+                } else {
+                    VStack(spacing: 0) {
+                        ForEach(
+                            Array(GuideCatalog.faq
+                                .enumerated()),
+                            id: \.offset) { idx, item in
+                            if idx > 0 { divider }
+                            faqRow(faqText(item.1), item.1)
+                        }
+                    }
+                    .glassCard(radius: Radius.panel)
                 }
-                .glassCard(radius: Radius.panel)
                 SectionHeader(
                     text: Lang.t("guide.title"),
                     topPad: 24)
-                VStack(spacing: 0) {
-                    ForEach(
-                        Array(GuideCatalog.groups
-                            .indices),
-                        id: \.self) { gi in
-                        if gi > 0 { divider }
-                        directoryRow(gi)
+                if dual {
+                    cardGrid {
+                        ForEach(
+                            Array(GuideCatalog.groups
+                                .indices),
+                            id: \.self) { gi in
+                            gridCard {
+                                directoryRow(gi)
+                            }
+                        }
                     }
+                } else {
+                    VStack(spacing: 0) {
+                        ForEach(
+                            Array(GuideCatalog.groups
+                                .indices),
+                            id: \.self) { gi in
+                            if gi > 0 { divider }
+                            directoryRow(gi)
+                        }
+                    }
+                    .glassCard(radius: Radius.panel)
                 }
-                .glassCard(radius: Radius.panel)
             }
+        }
+    }
+    private var dual: Bool {
+        SubpageLayout.tier.cardColumns > 1
+    }
+    /// 独立卡双列网格单点（目录/详情共用，
+    /// 槽距 20 同独立卡口径）。
+    private func cardGrid<Content: View>(
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        LazyVGrid(
+            columns: [
+                GridItem(.flexible(), spacing: 20),
+                GridItem(.flexible(), spacing: 20),
+            ], spacing: 20) {
+            content()
+        }
+    }
+    private func gridCard<Content: View>(
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        content()
+            .frame(maxWidth: .infinity,
+                   maxHeight: .infinity,
+                   alignment: .topLeading)
+            .glassCard(radius: Radius.panel)
+    }
+    /// 搜索空态入卡入栏：双列占网格一格、
+    /// 单列全宽卡（本体同 SettingsEmptyCard）。
+    @ViewBuilder
+    private func emptyInGrid(
+        text: String) -> some View {
+        if dual {
+            cardGrid {
+                SettingsEmptyCard(
+                    icon: Icons.magnifyingglass,
+                    text: text)
+                    .frame(maxHeight: .infinity)
+            }
+        } else {
+            SettingsEmptyCard(
+                icon: Icons.magnifyingglass,
+                text: text)
         }
     }
     private func guideSubText(_ gi: Int) -> String {
@@ -338,7 +425,8 @@ struct UserGuideView: View {
     private func faqRow(
         _ title: String, _ id: String) -> some View {
         Button { openEntry(id) } label: {
-            HStack(spacing: 11) {
+            HStack(spacing: IconToken.rowSpacing(
+                scale: SubpageLayout.tier.chromeScale)) {
                 Text(title)
                     .font(boldFont(f16))
                     .foregroundStyle(T.textMain)
@@ -359,7 +447,8 @@ struct UserGuideView: View {
             ui.selectedGroup = gi
             ui.highlightId = nil
         } label: {
-            HStack(alignment: .top, spacing: 11) {
+            HStack(alignment: .top, spacing: IconToken.rowSpacing(
+                scale: SubpageLayout.tier.chromeScale)) {
                 iconBadge(group.2.first?.icon
                           ?? Icons.lightbulb,
                           group: gi)
@@ -405,18 +494,13 @@ struct UserGuideView: View {
     @ViewBuilder
     private func groupRows(_ gi: Int) -> some View {
         let rows = GuideCatalog.groups[gi].2
-        if SubpageLayout.tier.cardColumns > 1 {
-            LazyVGrid(
-                columns: [
-                    GridItem(.flexible(), spacing: 20),
-                    GridItem(.flexible(), spacing: 20),
-                ], spacing: 20) {
+        if dual {
+            cardGrid {
                 ForEach(rows) { entry in
-                    guideRow(entry, group: gi)
-                        .frame(maxWidth: .infinity,
-                               alignment: .topLeading)
-                        .glassCard(radius: Radius.panel)
-                        .id(entry.id)
+                    gridCard {
+                        guideRow(entry, group: gi)
+                    }
+                    .id(entry.id)
                 }
             }
         } else {
@@ -434,26 +518,26 @@ struct UserGuideView: View {
     private func guideRow(
         _ entry: GuideEntry, group: Int) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .top, spacing: 11) {
+            HStack(alignment: .top, spacing: IconToken.rowSpacing(
+                scale: SubpageLayout.tier.chromeScale)) {
                 iconBadge(entry.icon, group: group)
                 VStack(alignment: .leading, spacing: 6) {
-                    HStack(spacing: 8) {
+                    // 窄列胶囊纵排（272 批）：双列
+                    // 标题独行、胶囊下置成行，不与
+                    // 标题横排挤压；单列横排逐值不变。
+                    if dual {
                         Text(Lang.t(entry.titleKey))
                             .font(boldFont(f16))
                             .foregroundStyle(T.textMain)
-                        BridgeCapsule(
-                            text: Lang.t(
-                                entry.level == "beginner"
-                                ? "guide.level_beginner"
-                                : entry.level == "advanced"
-                                ? "guide.level_advanced"
-                                : "guide.level_daily"),
-                            color: T.accent)
-                        if entry.gesture {
-                            BridgeCapsule(
-                                text: Lang.t(
-                                    "guide.gesture_marker"),
-                                color: T.accent)
+                        HStack(spacing: 8) {
+                            capsules(entry)
+                        }
+                    } else {
+                        HStack(spacing: 8) {
+                            Text(Lang.t(entry.titleKey))
+                                .font(boldFont(f16))
+                                .foregroundStyle(T.textMain)
+                            capsules(entry)
                         }
                     }
                     Text(Lang.t(entry.bodyKey))
@@ -476,6 +560,23 @@ struct UserGuideView: View {
             ui.highlightId == entry.id
             ? T.accent.opacity(T.capsuleTintOpacity)
             : Color.clear)
+    }
+    @ViewBuilder
+    private func capsules(
+        _ entry: GuideEntry) -> some View {
+        BridgeCapsule(
+            text: Lang.t(
+                entry.level == "beginner"
+                ? "guide.level_beginner"
+                : entry.level == "advanced"
+                ? "guide.level_advanced"
+                : "guide.level_daily"),
+            color: T.accent)
+        if entry.gesture {
+            BridgeCapsule(
+                text: Lang.t("guide.gesture_marker"),
+                color: T.accent)
+        }
     }
     private func actionRow(_ action: String)
         -> some View {
