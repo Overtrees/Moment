@@ -77,9 +77,9 @@ struct WeatherView: View {
         func toggleRevealed(for name: String) {
             SubpageTransition.perform {
                 if name == "qweather" {
-                    qweatherRevealed.toggle()
+                    self.qweatherRevealed.toggle()
                 } else {
-                    caiyunRevealed.toggle()
+                    self.caiyunRevealed.toggle()
                 }
             }
         }
