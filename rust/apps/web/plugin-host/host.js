@@ -5,13 +5,22 @@
 // 需跨源隔离）、manifest Ed25519 验签、声明∩授权
 // 权限交集、商店/已安装最小面。
 // 工具注册表与 iOS/relay 四方对账（conformance
-// 脚本实读本文件 REGISTRY 段）；现行实现 26 件
-// （首波十件 + 工具分发补齐批：batch/search/diag/
-// 块写四件/restore/settings/editor 状态/events 与
-// queue 本地形态），其余声明工具运行时回
-// tool_unavailable_on_web，不假成功。events/queue
-// 为 Web 本地形态（localStorage 落盘、明文事件、
-// 无 relay 加密帧），capabilities 如实标注。
+// 脚本实读本文件 REGISTRY 段）；现行实现 46 件
+// （全部生产工具：首波十件 + 工具分发补齐批 +
+// 本批剩余 20 件 ops/rescue/settings 写/editor
+// 导航/永删/快照恢复），13 件 testOnly 永不实现、
+// 声明即拒。Web 本地真形态：OPS 指令/命令/救援/
+// 设置状态账落 localStorage，两段提交令牌绑参数
+// 哈希 60s 一次性，须宿主执行的动作（清缓存/只
+// 读打开/布防/导航/恢复等）以 ops 记录回主线程、
+// 无宿主通道如实回 nav_unavailable 等错误码不假
+// 成功；snapshot.rescue/ops/settings/editor/
+// backupSnapshots 为宿主供数面。events/queue 为
+// Web 本地形态（localStorage 落盘、明文事件、无
+// relay 加密帧，diag.stream 须 ops 授权），queue
+// 入队写面、moment.ui（uiDrive 声明∩grants.ui∩
+// hooks.uiDrive）、moment.data 插件隔离区在位，
+// capabilities/bridge_status 如实标注。
 (function (global) {
   "use strict";
 
@@ -23,7 +32,7 @@
     write: ["settings_set_language","settings_set_toggle","settings_clear_weather_key","notes_soft_delete","notes_restore_deleted","editor_delete_block","editor_move_block","editor_open","editor_focus_block","editor_save_now","notes_create","editor_insert_block","editor_update_block","editor_set_block_type","notes_batch"],
     ops: ["ops_refresh","notes_delete_permanent","rescue_try_normal_start","rescue_arm_safe_mode","backup_restore_snapshot","ops_command_issue","ops_command_revoke","rescue_clear_caches","rescue_open_readonly","diag_stream_snapshot"],
     testOnly: ["uitest_list_surfaces","uitest_run","uitest_get_result","uitest_measure","scenarios_list","scenarios_run","scenarios_get_result","metrics_create_settle","metrics_drag_trace","metrics_open_settle","metrics_input_latency","export_probe","export_fail_probe"],
-    implemented: ["notes_list","notes_get","export_note","app_state","bridge_status","rescue_status","diag_stream_snapshot","notes_create","editor_insert_block","notes_soft_delete","notes_batch","notes_search","diag_tail","diag_search","editor_update_block","editor_set_block_type","editor_delete_block","editor_move_block","notes_restore_deleted","settings_get","editor_get_state","events_subscribe","events_unsubscribe","events_poll","queue_list","queue_result"],
+    implemented: ["notes_list","notes_get","export_note","app_state","bridge_status","rescue_status","diag_stream_snapshot","notes_create","editor_insert_block","notes_soft_delete","notes_batch","notes_search","diag_tail","diag_search","editor_update_block","editor_set_block_type","editor_delete_block","editor_move_block","notes_restore_deleted","settings_get","editor_get_state","events_subscribe","events_unsubscribe","events_poll","queue_list","queue_result","ops_get_effective","ops_get_sources","ops_refresh","ops_validate","ops_command_preview","ops_command_issue","ops_command_revoke","ops_command_status","rescue_try_normal_start","rescue_arm_safe_mode","rescue_clear_caches","rescue_open_readonly","settings_set_language","settings_set_toggle","settings_clear_weather_key","notes_delete_permanent","editor_open","editor_focus_block","editor_save_now","backup_restore_snapshot"],
   };
   const LIMITS = { timeoutMs: 5000, maxCalls: 200,
     scriptBytes: 262144, resultBytes: 262144,
@@ -173,19 +182,303 @@
           JSON.stringify(value));
     } catch (_) { /* 内存账已留 */ }
   }
+  const memRaw = {};
   function lsRaw(key) {
     try {
-      return global.localStorage
-        ? global.localStorage.getItem(key) : null;
-    } catch (_) { return null; }
+      if (global.localStorage)
+        return global.localStorage.getItem(key);
+    } catch (_) { /* 落内存账 */ }
+    return memRaw[key] ?? null;
+  }
+  // 原生字符串键写面（moment_lang 等宿主真键）；
+  // value=null 删键。无 localStorage 回落内存账。
+  function lsSetRaw(key, value) {
+    if (value === null) delete memRaw[key];
+    else memRaw[key] = String(value);
+    try {
+      if (global.localStorage) {
+        if (value === null)
+          global.localStorage.removeItem(key);
+        else
+          global.localStorage.setItem(key, String(value));
+      }
+    } catch (_) { /* 内存账已留 */ }
+  }
+  function lsBytes() {
+    let n = 0;
+    try {
+      const ls = global.localStorage;
+      if (ls) for (let i = 0; i < ls.length; i++) {
+        const k = ls.key(i);
+        n += enc.encode(k + (ls.getItem(k) || "")).length;
+      }
+    } catch (_) { /* 量测失败回 0 */ }
+    return n;
+  }
+
+  // ── OPS 指令本地账：步名集与 iOS LaunchStep/
+  // OpsStep 逐字同源（knownOpsSteps/guardable 拆
+  // 集同 MomentBridgeOps）；sanitize 同
+  // OpsDirectives.sanitize（白名单三字段、至少一
+  // 已知键才算指令包）；effectiveScope 同
+  // effectiveScopeDict 双轴口径。账落 localStorage
+  // （bootApplied/cache/lastFetch + 桥命令活动/
+  // 记账/终态审计），snapshot.ops 供数覆盖读面。
+  const OPS_KNOWN_STEPS = ["开库","开库·FFI","读数据·列表",
+    "读数据·解析","写种子","再水化·待删","附件名表","附件类型",
+    "首帧","会话中","场景·首页","场景·编辑页","Diag冻结写盘",
+    "天气自动刷新","公式预热","MCP桥","看门狗"];
+  const OPS_GUARDABLE_STEPS = ["附件类型","Diag冻结写盘",
+    "天气自动刷新","公式预热","MCP桥","看门狗"];
+  const OPS_UNGUARDED_STEPS = OPS_KNOWN_STEPS.filter(
+    (s) => !OPS_GUARDABLE_STEPS.includes(s));
+  const OPS_SOURCES = [
+    ["worker",
+      "https://moment-ops.overtrees.workers.dev/ops.json"],
+    ["github",
+      "https://overtrees.github.io/moment-ops/ops.json"],
+  ];
+  const LS_OPS = "moment_web_plugin_ops_v1";
+  const LS_RESCUE = "moment_web_plugin_rescue_v1";
+  const LS_SETTINGS = "moment_web_plugin_settings_v1";
+  function emptyOpsSet() {
+    return { version: 1, disableSteps: [],
+      forceSafeMode: false };
+  }
+  function sanitizeOps(obj) {
+    if (!obj || typeof obj !== "object"
+        || Array.isArray(obj)) return null;
+    if (!("version" in obj) && !("disableSteps" in obj)
+        && !("forceSafeMode" in obj)) return null;
+    const set = emptyOpsSet();
+    if (Number.isInteger(obj.version))
+      set.version = obj.version;
+    if (Array.isArray(obj.disableSteps))
+      set.disableSteps = obj.disableSteps.filter(
+        (x) => typeof x === "string");
+    if (typeof obj.forceSafeMode === "boolean")
+      set.forceSafeMode = obj.forceSafeMode;
+    return set;
+  }
+  // 指令集规范串与 relay opsCanonical 逐字同形
+  // （version/disableSteps/forceSafeMode 序），
+  // 哈希跨端可对账。
+  function opsCanonical(set) {
+    return JSON.stringify({ version: set.version,
+      disableSteps: set.disableSteps,
+      forceSafeMode: set.forceSafeMode });
+  }
+  function opsSetEqual(a, b) {
+    return opsCanonical(a) === opsCanonical(b);
+  }
+  function effectiveScope() {
+    return { launchDecision: "next_launch",
+      stepGuards: "immediate",
+      dispatcherTightening: "immediate",
+      bridgeStartGate: "next_bridge_start",
+      steps: { "附件类型": "immediate",
+        "Diag冻结写盘": "immediate",
+        "天气自动刷新": "immediate",
+        "公式预热": "immediate", "MCP桥": "mixed",
+        "看门狗": "next_launch" } };
+  }
+  function loadLedger(key) {
+    const raw = lsGet(key);
+    return (raw && typeof raw === "object"
+      && !Array.isArray(raw)) ? raw : {};
+  }
+  // 活动桥命令（未到期）；到期在此收口转审计，
+  // 与 iOS BridgeOpsCommandStore.active 同口径。
+  function activeOpsCommand(ledger) {
+    const cmd = ledger.command || null;
+    if (!cmd) return null;
+    if (Date.now() >= cmd.expiresAtMs) {
+      ledger.commandAudit = {
+        commandId: cmd.commandId,
+        terminalState: "expired", atMs: Date.now(),
+        appliedLaunches:
+          ledger.commandBook?.appliedLaunches || 0 };
+      ledger.command = null; ledger.commandBook = null;
+      lsSet(LS_OPS, ledger);
+      return null;
+    }
+    return cmd;
+  }
+  function opsCommandStatusDict(ledger) {
+    const dict = { active: false };
+    const cmd = activeOpsCommand(ledger);
+    if (cmd) {
+      const book = ledger.commandBook;
+      const launches = book?.commandId === cmd.commandId
+        ? (book.appliedLaunches || 0) : 0;
+      dict.active = true;
+      dict.command = { commandId: cmd.commandId,
+        pairingId: cmd.pairingId,
+        issuedAtMs: cmd.issuedAtMs,
+        expiresAtMs: cmd.expiresAtMs,
+        directive: cmd.directive,
+        deliveryState: launches > 0
+          ? "applied" : "delivered",
+        appliedLaunches: launches,
+        lastAppliedAtMs: book?.commandId === cmd.commandId
+          ? (book.lastAppliedAtMs || 0) : 0 };
+    }
+    if (ledger.commandAudit) {
+      const a = ledger.commandAudit;
+      dict.lastTerminal = { commandId: a.commandId,
+        state: a.terminalState, atMs: a.atMs,
+        appliedLaunches: a.appliedLaunches || 0 };
+    }
+    return dict;
+  }
+  // 合并单点：生效 = 源头 ∪ 命令（只能收紧）。
+  function mergedOpsSet(source, cmd) {
+    if (!cmd) return source;
+    const out = { version: source.version,
+      disableSteps: [...source.disableSteps],
+      forceSafeMode: source.forceSafeMode
+        || cmd.directive.forceSafeMode };
+    for (const s of cmd.directive.disableSteps)
+      if (!out.disableSteps.includes(s))
+        out.disableSteps.push(s);
+    return out;
+  }
+  function validateDirective(raw) {
+    const set = sanitizeOps(raw);
+    if (!set) return null;
+    return { set,
+      invalid: set.disableSteps.filter(
+        (s) => !OPS_KNOWN_STEPS.includes(s)),
+      unguarded: set.disableSteps.filter(
+        (s) => OPS_UNGUARDED_STEPS.includes(s)) };
+  }
+
+  // ── 离线队列本地形态写面：pending 上限 50、条
+  // 目总上限 100（超限丢最旧终态、pending 满回
+  // queue_full 不静默丢）、TTL 缺省 24h 钳
+  // 5min..7d、过期 pending 读/入队时转 expired。
+  // 与 relay enqueueCall 同口径，落 localStorage。
+  const QUEUE_PENDING_MAX = 50;
+  const QUEUE_ENTRIES_MAX = 100;
+  const QUEUE_TTL_DEFAULT_MS = 24 * 3600 * 1000;
+  const QUEUE_TTL_MIN_MS = 5 * 60 * 1000;
+  const QUEUE_TTL_MAX_MS = 7 * 24 * 3600 * 1000;
+  let queueSeq = 0;
+  function loadQueueEntries() {
+    const raw = lsGet(LS_QUEUE);
+    const entries = Array.isArray(raw) ? raw : [];
+    let changed = false;
+    const now = Date.now();
+    for (const e of entries)
+      if (e && e.status === "pending"
+          && e.expiresAt && e.expiresAt <= now) {
+        e.status = "expired"; changed = true;
+      }
+    if (changed) lsSet(LS_QUEUE, entries);
+    return entries.filter((e) => e && e.queueId);
+  }
+  function enqueueQueue(tool, args, ttlMs) {
+    if (!TOOLSET.has(tool))
+      throw err("invalid_params", "unknown tool: " + tool);
+    if (TESTONLY.has(tool))
+      throw err("invalid_params",
+        "test-only tool cannot be queued: " + tool);
+    const entries = loadQueueEntries();
+    const pending = entries.filter(
+      (e) => e.status === "pending").length;
+    if (pending >= QUEUE_PENDING_MAX)
+      throw err("queue_full",
+        "offline queue pending limit reached");
+    const ttl = typeof ttlMs === "number"
+        && Number.isFinite(ttlMs)
+      ? Math.min(QUEUE_TTL_MAX_MS,
+          Math.max(QUEUE_TTL_MIN_MS, Math.floor(ttlMs)))
+      : QUEUE_TTL_DEFAULT_MS;
+    const now = Date.now();
+    const queueId = "q" + now.toString(36) + "-"
+      + (++queueSeq).toString(36)
+      + Math.random().toString(36).slice(2, 6);
+    const clean = { ...(args || {}) };
+    delete clean._queue;
+    entries.push({ queueId, tool, args: clean,
+      status: "pending", enqueuedAt: now,
+      expiresAt: now + ttl, attempts: 0 });
+    while (entries.length > QUEUE_ENTRIES_MAX) {
+      const idx = entries.findIndex(
+        (e) => e.status !== "pending");
+      if (idx < 0) break;
+      entries.splice(idx, 1);
+    }
+    lsSet(LS_QUEUE, entries);
+    return { queued: true, queueId, tool,
+      enqueuedAt: now, expiresAt: now + ttl,
+      position: pending + 1, transport: "web-local" };
+  }
+  // 宿主执行收口：done/failed 落账供 queue_result
+  // 拉取；终态条目不可重复收口。
+  function completeQueue(queueId, outcome) {
+    const entries = loadQueueEntries();
+    const e = entries.find((x) => x.queueId === queueId);
+    if (!e)
+      throw err("queue_not_found",
+        "unknown queueId: " + queueId);
+    if (e.status !== "pending")
+      throw err("invalid_params",
+        "queue entry already terminal: " + e.status);
+    const o = outcome || {};
+    e.status = o.error ? "failed" : "done";
+    e.executedAt = Date.now();
+    if (o.error) e.error = o.error;
+    else e.result = o.result ?? null;
+    lsSet(LS_QUEUE, entries);
+    return { queueId, tool: e.tool, status: e.status,
+      executedAt: e.executedAt };
+  }
+
+  // ── 插件数据隔离区（moment.data）：按 plugin id
+  // 命名空间落 localStorage，单插件配额 256KiB/
+  // 256 键、单值 64KiB、键长 1..128；卸载清理
+  // clearPluginData 导出供面板调用。
+  const DATA_QUOTA_BYTES = 262144;
+  const DATA_MAX_KEYS = 256;
+  const DATA_VALUE_BYTES = 65536;
+  const LS_DATA_PREFIX = "moment_web_plugin_data_v1:";
+  function pluginDataKey(pluginId) {
+    return LS_DATA_PREFIX + pluginId;
+  }
+  function loadPluginData(pluginId) {
+    const raw = lsGet(pluginDataKey(pluginId));
+    return (raw && typeof raw === "object"
+      && !Array.isArray(raw)) ? raw : {};
+  }
+  function clearPluginData(pluginId) {
+    if (!pluginId || typeof pluginId !== "string")
+      throw err("invalid_params", "pluginId required");
+    const before = loadPluginData(pluginId);
+    const bytes = enc.encode(
+      JSON.stringify(before)).length;
+    const existed = Object.keys(before).length > 0
+      || lsRaw(pluginDataKey(pluginId)) !== null;
+    lsSet(pluginDataKey(pluginId), {});
+    lsSetRaw(pluginDataKey(pluginId), null);
+    delete memStore[pluginDataKey(pluginId)];
+    return { pluginId, removed: existed, bytes };
   }
 
   // ── 事件本地形态：订阅/seq/队列落 localStorage，
-  // 主题限 notes.changed/editor.state（diag.stream
-  // 未接、未知主题拒并点名）；事件明文存本地，不
-  // 冒充 relay 加密帧。每订阅队列上限 200，超限
-  // 丢最旧并计数 dropped；seq 单调、跨进程续增。
-  const EVENT_TOPICS = ["notes.changed", "editor.state"];
+  // 主题 notes.changed/editor.state/diag.stream
+  // （diag.stream 含隐私面、须 ops 授权，未授
+  // scope_denied 不静默剔主题；未知主题拒并点
+  // 名）；事件明文存本地，不冒充 relay 加密帧。
+  // 每订阅队列上限 200，超限丢最旧并计数
+  // dropped；seq 单调、跨进程续增。diag.stream
+  // 产出：宿主入口对 Diag 条目差分聚合一件 batch
+  // （info/warn/error、trace 不入、文本截 300 字、
+  // 异常计数、环上限 500 语义同 iOS），首见只建
+  // 基线不洪泛。
+  const EVENT_TOPICS = ["notes.changed", "editor.state",
+    "diag.stream"];
+  const DIAG_RING_CAP = 500;
   const EVENT_QUEUE_CAP = 200;
   const EVENT_MAX_SUBS = 8;
   const EVENT_TTL_MS = 7 * 24 * 3600 * 1000;
@@ -235,6 +528,113 @@
     const ops = []; const idem = new Set();
     let calls = 0;
     const byId = (id) => memos.find((m) => m.id === id);
+    // 本地状态账（ops/rescue/settings）：账为真源
+    // 落 localStorage，snapshot 同名面为宿主供数
+    // 覆盖读面；动作改账 + ops 记录回主线程执行。
+    const opsLedger = loadLedger(LS_OPS);
+    const rescueLedger = loadLedger(LS_RESCUE);
+    const settingsLedger = loadLedger(LS_SETTINGS);
+    const snapOps = snapshot.ops || {};
+    const snapRescue = snapshot.rescue || {};
+    const rescueState = {
+      safeMode: snapRescue.safeMode
+        ?? rescueLedger.safeMode ?? false,
+      readOnly: snapRescue.readOnly
+        ?? snapRescue.readOnlyOpen
+        ?? rescueLedger.readOnly ?? false,
+      arm: snapRescue.safeModeArm?.armed
+        ? snapRescue.safeModeArm
+        : (rescueLedger.arm || null),
+      armAudit: rescueLedger.armAudit || null,
+      lastAction: snapRescue.lastRescueAction
+        ?? rescueLedger.lastAction ?? "",
+      lastActionAtMs: snapRescue.lastRescueAtMs
+        ?? rescueLedger.lastActionAtMs ?? 0,
+    };
+    function persistRescue() {
+      rescueLedger.safeMode = rescueState.safeMode;
+      rescueLedger.readOnly = rescueState.readOnly;
+      rescueLedger.arm = rescueState.arm;
+      rescueLedger.armAudit = rescueState.armAudit;
+      rescueLedger.lastAction = rescueState.lastAction;
+      rescueLedger.lastActionAtMs =
+        rescueState.lastActionAtMs;
+      lsSet(LS_RESCUE, rescueLedger);
+    }
+    function persistSettings() {
+      lsSet(LS_SETTINGS, settingsLedger);
+    }
+    function persistOps() { lsSet(LS_OPS, opsLedger); }
+    // OPS 三层读面：snapshot.ops 供数优先，缺省读
+    // 本地账，再缺省空指令集（如实 exists=false）。
+    function opsLayers() {
+      const boot = sanitizeOps(snapOps.bootApplied)
+        || sanitizeOps(opsLedger.bootApplied)
+        || emptyOpsSet();
+      const cacheSet = sanitizeOps(
+          snapOps.currentCache?.set || snapOps.cache)
+        || sanitizeOps(opsLedger.cache?.set)
+        || emptyOpsSet();
+      const cacheExists = snapOps.currentCache?.exists
+        ?? !!opsLedger.cache;
+      const lastSet = sanitizeOps(snapOps.lastFetch?.set)
+        || sanitizeOps(opsLedger.lastFetch?.set)
+        || cacheSet;
+      return { boot, cacheSet, cacheExists,
+        cacheMtimeMs: snapOps.currentCache?.mtimeMs
+          ?? opsLedger.cache?.mtimeMs ?? null,
+        lastSet,
+        lastSource: snapOps.lastFetch?.source
+          ?? opsLedger.lastFetch?.source ?? "" };
+    }
+    // 两段提交令牌（同 iOS：绑工具名+参数哈希、
+    // 60s、一次性；缺/错参/过期/复用一律
+    // confirmation_required）。令牌只驻内存。
+    const TWO_STAGE = new Set([
+      "notes_delete_permanent",
+      "rescue_try_normal_start", "rescue_arm_safe_mode",
+      "backup_restore_snapshot", "ops_command_issue",
+      "ops_command_revoke", "rescue_clear_caches",
+      "rescue_open_readonly"]);
+    const actionTokens = new Map();
+    async function paramsHash(args) {
+      const a = { ...(args || {}) };
+      delete a.dryRun; delete a.actionToken;
+      delete a._queue;
+      return sha256Hex(enc.encode(canonical(a)));
+    }
+    async function twoStageGate(tool, args) {
+      if (!TWO_STAGE.has(tool)) return null;
+      const hash = await paramsHash(args);
+      if (args.dryRun === true) {
+        const token = "at-"
+          + Math.random().toString(36).slice(2, 12)
+          + "-" + Date.now().toString(36);
+        actionTokens.set(token, { tool, hash,
+          expiresAt: Date.now() + 60000 });
+        return { dryRun: true, tool,
+          actionToken: token, paramsHash: hash,
+          expiresInSec: 60 };
+      }
+      const rec = typeof args.actionToken === "string"
+        ? actionTokens.get(args.actionToken) : null;
+      if (rec && Date.now() >= rec.expiresAt)
+        actionTokens.delete(args.actionToken);
+      if (!rec || rec.tool !== tool || rec.hash !== hash
+          || Date.now() >= rec.expiresAt)
+        throw err("confirmation_required",
+          "two-stage confirmation required: dryRun "
+          + "first to obtain an actionToken bound "
+          + "to these params");
+      actionTokens.delete(args.actionToken);
+      return null;
+    }
+    function requireIdemKey(args) {
+      if (!args.idempotencyKey
+          || typeof args.idempotencyKey !== "string")
+        throw err("invalid_params",
+          "idempotencyKey required");
+    }
     async function summary(m) {
       const s = { id: m.id, title: m.title || "",
         pinned: !!m.pinned, createdAt: m.createdAt,
@@ -303,6 +703,55 @@
             memoId: seat });
       store.editorSeen = true;
       store.editorSeat = seat;
+      // diag.stream 差分：与上次基线尾键比对，新
+      // 条目（trace 不入、截 300 字）聚合一件
+      // batch；首见只建基线。异常计数为本批
+      // warn/error 数 + 基线累计。
+      try {
+        const entries = diagEntries({})
+          .filter((e) => e.level !== "trace");
+        const keyOf = (e) =>
+          (e.ts ?? "") + "|" + e.level + "|" + e.text;
+        const prev = store.diagBaseline;
+        if (prev && typeof prev === "object") {
+          let idx = -1;
+          for (let i = entries.length - 1; i >= 0; i--)
+            if (keyOf(entries[i]) === prev.lastKey) {
+              idx = i; break;
+            }
+          const fresh = idx >= 0
+            ? entries.slice(idx + 1)
+            : (entries.length
+                && keyOf(entries[entries.length - 1])
+                  !== prev.lastKey
+              ? entries.slice(-DIAG_RING_CAP) : []);
+          if (fresh.length) {
+            const batch = fresh.slice(-DIAG_RING_CAP)
+              .map((e) => ({ ts: e.ts, level: e.level,
+                text: e.text.slice(0, 300) }));
+            const warn = batch.filter(
+              (e) => e.level === "warn").length;
+            const error = batch.filter(
+              (e) => e.level === "error").length;
+            store.diagWarnTotal =
+              (store.diagWarnTotal || 0) + warn;
+            store.diagErrorTotal =
+              (store.diagErrorTotal || 0) + error;
+            store.diagDropped = (store.diagDropped || 0)
+              + Math.max(0, fresh.length - DIAG_RING_CAP);
+            emitEvent(store, "diag.stream", {
+              kind: "batch", entries: batch,
+              anomalyCounts: {
+                warn: store.diagWarnTotal,
+                error: store.diagErrorTotal },
+              droppedDiag: store.diagDropped,
+              ringCap: DIAG_RING_CAP });
+          }
+        }
+        store.diagBaseline = { count: entries.length,
+          lastKey: entries.length
+            ? keyOf(entries[entries.length - 1]) : "" };
+      } catch (_) { /* Diag 源异常不挡分发 */ }
       lsSet(LS_EVENTS, store);
     })();
     // 块写共用守卫：篇在册 + 未软删 + docHash +
@@ -399,19 +848,67 @@
           protocolVersion: REGISTRY.protocolVersion,
           tools: REGISTRY.tools.length,
           implementedTools: [...IMPLEMENTED].sort(),
+          implementedCount: IMPLEMENTED.size,
+          testOnlyTools: [...TESTONLY].sort(),
           eventsTransport: "web-local",
           eventSealing: false,
-          queueTransport: "web-local" };
+          eventTopics: [...EVENT_TOPICS],
+          queueTransport: "web-local",
+          queueEnqueue: true,
+          queuePendingMax: QUEUE_PENDING_MAX,
+          uiDriveAvailable: typeof hooks.uiDrive
+            === "function",
+          dataQuotaBytes: DATA_QUOTA_BYTES };
       },
       async rescue_status() {
-        return { platform: "web", safeMode: false,
-          readOnly: false };
+        const arm = rescueState.arm;
+        return { platform: "web",
+          safeMode: !!rescueState.safeMode,
+          readOnly: !!rescueState.readOnly,
+          readOnlyOpen: !!rescueState.readOnly,
+          bootMode: snapRescue.bootMode || {
+            mode: rescueState.safeMode
+              ? "safe" : "normal",
+            safe: !!rescueState.safeMode },
+          safeModeArm: arm
+            ? { armed: true,
+                commandId: arm.commandId || "",
+                armedAtMs: arm.armedAtMs || 0,
+                reason: arm.reason || "" }
+            : { armed: false,
+                ...(rescueState.armAudit
+                  ? { lastAudit: rescueState.armAudit }
+                  : {}) },
+          sentinel: snapRescue.sentinel || {
+            exists: false, busy: false, step: "",
+            streak: 0,
+            lastRescueAction: rescueState.lastAction,
+            lastRescueAtMs: rescueState.lastActionAtMs },
+          dbOpen: snapRescue.dbOpen ?? true,
+          diagTodayCount: snapRescue.diagTodayCount
+            ?? diagEntries({}).length,
+          diagArchiveCount: snapRescue.diagArchiveCount
+            ?? (lsGet("moment_diag_archives_v1")
+              || []).length,
+          dispatcherForm: "web-local" };
       },
-      async diag_stream_snapshot() {
-        const entries = (snapshot.diag || []).slice(-100);
+      async diag_stream_snapshot(args) {
+        const limit = Math.min(200, Math.max(1,
+          args.limit || 100));
+        const entries = (snapshot.diag || [])
+          .slice(-limit);
+        const norm = diagEntries({})
+          .filter((e) => e.level !== "trace");
         return { entries, droppedDiag: 0,
           anomalyCount: entries.filter((e) =>
-            /warn|error/i.test(String(e.level || ""))).length };
+            /warn|error/i.test(String(e.level || ""))).length,
+          ringCount: Math.min(norm.length, DIAG_RING_CAP),
+          ringCap: DIAG_RING_CAP,
+          anomalyCounts: {
+            warn: norm.filter(
+              (e) => e.level === "warn").length,
+            error: norm.filter(
+              (e) => e.level === "error").length } };
       },
       async notes_create(args) {
         if (idemOnce(args)) return { deduped: true };
@@ -718,24 +1215,44 @@
       async settings_get() {
         const snap = snapshot.settings || {};
         const stored = lsRaw("moment_lang");
-        const lang = snap.language || stored || "zh-CN";
+        const snapLang = typeof snap.language === "string"
+          ? { preference: snap.language,
+              resolved: snap.language }
+          : (snap.language || {});
+        const preference = settingsLedger.language
+          ?.preference ?? snapLang.preference
+          ?? stored ?? "zh-CN";
+        const resolved = settingsLedger.language
+          ?.resolved ?? snapLang.resolved
+          ?? stored ?? "zh-CN";
         const weather = {};
         for (const [name, field] of [
             ["qweather", "QWEATHER_API_KEY"],
             ["caiyun", "CAIYUN_API_KEY"]]) {
-          if (snap.weather?.[name]) {
+          const injected = !!global.__APP_CONFIG__?.[field];
+          const userKey = lsRaw(
+            "moment_weather_key_" + name)
+            || lsRaw("weatherKey_" + name);
+          if (settingsLedger.weatherCleared?.[name]) {
+            weather[name] = {
+              state: injected ? "set" : "empty",
+              source: injected ? "bundle" : "none" };
+          } else if (userKey) {
+            weather[name] = { state: "set",
+              source: "user" };
+          } else if (snap.weather?.[name]) {
             weather[name] = snap.weather[name];
           } else {
-            const injected = !!global.__APP_CONFIG__?.[field];
             weather[name] = {
               state: injected ? "set" : "empty",
               source: injected ? "bundle" : "none" };
           }
         }
         return {
-          language: { preference: lang, resolved: lang },
+          language: { preference, resolved },
           toggles: { diagAutodel:
-            snap.toggles?.diagAutodel
+            settingsLedger.toggles?.diagAutodel
+            ?? snap.toggles?.diagAutodel
             ?? lsRaw("moment_diag_autodel_v1") === "1" },
           weather,
           bridge: await handlers.bridge_status({}),
@@ -862,6 +1379,10 @@
             + EVENT_TOPICS.join("/")
             + (unknown.length
               ? "; unknown: " + unknown.join(",") : ""));
+        if (topics.includes("diag.stream")
+            && grants.ops !== true)
+          throw err("scope_denied",
+            "diag.stream requires ops scope");
         const store = loadEvents();
         const owner = manifest?.id || "";
         const sorted = [...topics].sort();
@@ -934,6 +1455,642 @@
         }
         return out;
       },
+      // ── OPS 八件（本地账形态）──
+      async ops_get_effective() {
+        const L = opsLayers();
+        const cacheInfo = { exists: L.cacheExists,
+          set: L.cacheSet };
+        if (L.cacheMtimeMs)
+          cacheInfo.mtimeMs = L.cacheMtimeMs;
+        if (L.cacheExists)
+          cacheInfo.sha256 = await sha256Hex(
+            enc.encode(opsCanonical(L.cacheSet)));
+        return { platform: "web", origin: "web-local",
+          bootApplied: L.boot,
+          currentCache: cacheInfo,
+          lastFetch: { set: L.lastSet,
+            source: L.lastSource },
+          converged: opsSetEqual(L.boot, L.cacheSet)
+            && opsSetEqual(L.cacheSet, L.lastSet),
+          effectiveScope: effectiveScope(),
+          bridgeCommand: opsCommandStatusDict(opsLedger),
+          effectiveMerged: mergedOpsSet(L.cacheSet,
+            activeOpsCommand(opsLedger)) };
+      },
+      async ops_get_sources() {
+        // 宿主供数优先；否则真拉双源（同 relay
+        // opsGetSources 形态，origin 如实 web）。
+        if (snapOps.sources
+            && typeof snapOps.sources === "object") {
+          const out = { origin: "web-local",
+            fetchedAt: Date.now() };
+          const peerSets = [];
+          for (const [name] of OPS_SOURCES) {
+            const s = snapOps.sources[name];
+            const set = s?.ok ? sanitizeOps(s.set) : null;
+            out[name] = set
+              ? { ok: true,
+                  httpStatus: s.httpStatus ?? 200, set,
+                  hash: await sha256Hex(enc.encode(
+                    opsCanonical(set))) }
+              : { ok: false,
+                  httpStatus: s?.httpStatus ?? 0,
+                  set: null, hash: null };
+            if (set) peerSets.push(set);
+          }
+          out.peersAgree = peerSets.length === 2
+            && opsSetEqual(peerSets[0], peerSets[1]);
+          return out;
+        }
+        const out = { origin: "web",
+          fetchedAt: Date.now() };
+        const peerSets = [];
+        for (const [name, base] of OPS_SOURCES) {
+          const r = await fetchOpsSource(base);
+          if (r.set) {
+            out[name] = { ok: true,
+              httpStatus: r.httpStatus, set: r.set,
+              hash: await sha256Hex(enc.encode(
+                opsCanonical(r.set))) };
+            peerSets.push(r.set);
+          } else {
+            out[name] = { ok: false,
+              httpStatus: r.httpStatus, set: null,
+              hash: null,
+              ...(r.error ? { error: r.error } : {}) };
+          }
+        }
+        out.peersAgree = peerSets.length === 2
+          && opsSetEqual(peerSets[0], peerSets[1]);
+        return out;
+      },
+      async ops_refresh() {
+        // 双源顺序拉取、首成落缓存账；全失败如实
+        // successSource="" + 逐源失败签名，缓存不动。
+        const failures = [];
+        let successSource = ""; let fetched = null;
+        if (snapOps.refreshSet) {
+          fetched = sanitizeOps(snapOps.refreshSet);
+          if (fetched)
+            successSource = snapOps.refreshSource
+              || "snapshot";
+        }
+        if (!fetched) {
+          for (const [name, base] of OPS_SOURCES) {
+            const r = await fetchOpsSource(base);
+            if (r.set) {
+              fetched = r.set; successSource = name;
+              break;
+            }
+            failures.push(name + ":" + r.failure);
+          }
+        }
+        const payload = { successSource, failures,
+          effectiveFrom: "next_launch",
+          effectiveScope: effectiveScope() };
+        if (fetched) {
+          const now = Date.now();
+          opsLedger.cache = { set: fetched,
+            mtimeMs: now };
+          opsLedger.lastFetch = { set: fetched,
+            source: successSource, atMs: now };
+          persistOps();
+          payload.cacheSha256 = await sha256Hex(
+            enc.encode(opsCanonical(fetched)));
+          ops.push({ op: "ops_refresh",
+            successSource });
+        }
+        return payload;
+      },
+      async ops_validate(args) {
+        const raw = args.directive;
+        if (!raw || typeof raw !== "object"
+            || Array.isArray(raw))
+          throw err("invalid_params",
+            "directive object required");
+        const v = validateDirective(raw);
+        if (!v) return { valid: false,
+          reason: "unparseable directive" };
+        const whitelist = ["version", "disableSteps",
+          "forceSafeMode"];
+        const keys = Object.keys(raw);
+        const payload = {
+          valid: !v.invalid.length && !v.unguarded.length,
+          acceptedFields: keys.filter(
+            (k) => whitelist.includes(k)).sort(),
+          ignoredFields: keys.filter(
+            (k) => !whitelist.includes(k)).sort(),
+          invalidSteps: v.invalid,
+          unguardedSteps: v.unguarded,
+          normalized: v.set,
+          sha256: await sha256Hex(enc.encode(
+            canonical(v.set))) };
+        if (v.unguarded.length)
+          payload.note = "core steps cannot be "
+            + "disabled by directives "
+            + "(unguardedSteps are never skipped)";
+        return payload;
+      },
+      async ops_command_preview(args) {
+        const raw = args.directive;
+        if (!raw || typeof raw !== "object"
+            || Array.isArray(raw))
+          throw err("invalid_params",
+            "directive object required");
+        const ttl = commandTtl(args);
+        const v = validateDirective(raw);
+        if (!v) return { valid: false,
+          reason: "unparseable directive" };
+        const current = mergedOpsSet(opsLayers().cacheSet,
+          activeOpsCommand(opsLedger));
+        return {
+          valid: !v.invalid.length && !v.unguarded.length,
+          normalized: v.set,
+          sha256: await sha256Hex(enc.encode(
+            canonical(v.set))),
+          expiresAtMs: Date.now() + ttl * 60000,
+          invalidSteps: v.invalid,
+          unguardedSteps: v.unguarded,
+          newlyDisabledSteps: v.set.disableSteps.filter(
+            (s) => !current.disableSteps.includes(s)),
+          forceSafeModeNew: v.set.forceSafeMode
+            && !current.forceSafeMode,
+          activeCommandId: activeOpsCommand(opsLedger)
+            ?.commandId ?? null };
+      },
+      async ops_command_issue(args, manifest) {
+        const raw = args.directive;
+        if (!raw || typeof raw !== "object"
+            || Array.isArray(raw))
+          throw err("invalid_params",
+            "directive object required");
+        requireIdemKey(args);
+        const ttl = commandTtl(args);
+        const v = validateDirective(raw);
+        if (!v)
+          throw err("invalid_params",
+            "unparseable directive");
+        if (v.invalid.length)
+          throw err("invalid_params",
+            "unknown steps: " + v.invalid.join(","));
+        if (v.unguarded.length)
+          throw err("invalid_params",
+            "core steps cannot be disabled: "
+            + v.unguarded.join(","));
+        if (rescueState.safeMode)
+          throw err("safe_mode_limited",
+            "ops_command_issue is not available "
+            + "in safe mode");
+        const existing = activeOpsCommand(opsLedger);
+        if (existing)
+          throw err("ops_command_active",
+            "an ops command is already active: "
+            + existing.commandId
+            + "; revoke it before issuing another");
+        if (idemOnce(args)) return { deduped: true };
+        const now = Date.now();
+        const cmd = { commandId: "bcmd-"
+            + Math.random().toString(36).slice(2, 14),
+          pairingId: manifest?.id || "web-local",
+          issuedAtMs: now,
+          expiresAtMs: now + ttl * 60000,
+          directive: v.set,
+          idempotencyKey: args.idempotencyKey };
+        opsLedger.command = cmd;
+        opsLedger.commandBook = {
+          commandId: cmd.commandId,
+          deliveredAtMs: now, appliedLaunches: 0,
+          lastAppliedAtMs: 0 };
+        persistOps();
+        ops.push({ op: "ops_command_issue",
+          commandId: cmd.commandId });
+        return { commandId: cmd.commandId,
+          issuedAtMs: cmd.issuedAtMs,
+          expiresAtMs: cmd.expiresAtMs,
+          deliveryState: "delivered",
+          normalized: v.set,
+          sha256: await sha256Hex(enc.encode(
+            canonical(v.set))) };
+      },
+      async ops_command_revoke(args) {
+        if (!args.commandId
+            || typeof args.commandId !== "string")
+          throw err("invalid_params",
+            "commandId required");
+        if (rescueState.safeMode)
+          throw err("safe_mode_limited",
+            "ops_command_revoke is not available "
+            + "in safe mode");
+        const cmd = activeOpsCommand(opsLedger);
+        if (!cmd || cmd.commandId !== args.commandId)
+          throw err("command_not_found",
+            "no active ops command with id "
+            + args.commandId);
+        const launches =
+          opsLedger.commandBook?.appliedLaunches || 0;
+        opsLedger.commandAudit = {
+          commandId: args.commandId,
+          terminalState: "revoked", atMs: Date.now(),
+          appliedLaunches: launches };
+        opsLedger.command = null;
+        opsLedger.commandBook = null;
+        persistOps();
+        ops.push({ op: "ops_command_revoke",
+          commandId: args.commandId });
+        return { revoked: true,
+          commandId: args.commandId,
+          appliedLaunches: launches };
+      },
+      async ops_command_status(args) {
+        const payload = opsCommandStatusDict(opsLedger);
+        if (args.commandId) {
+          const activeId = activeOpsCommand(opsLedger)
+            ?.commandId;
+          const auditId =
+            opsLedger.commandAudit?.commandId;
+          payload.queriedId = args.commandId;
+          payload.found = activeId === args.commandId
+            ? "active"
+            : auditId === args.commandId
+              ? "terminal" : "none";
+        }
+        return payload;
+      },
+      // ── rescue 四件（状态账 + ops 回主线程）──
+      async rescue_try_normal_start() {
+        if (!rescueState.safeMode)
+          throw err("not_in_safe_mode",
+            "rescue_try_normal_start is only "
+            + "callable in safe mode");
+        const L = opsLayers();
+        const forceArmed = L.boot.forceSafeMode
+          || L.cacheSet.forceSafeMode;
+        rescueState.safeMode = false;
+        rescueState.readOnly = false;
+        rescueState.lastAction = "normal-retry";
+        rescueState.lastActionAtMs = Date.now();
+        persistRescue();
+        ops.push({ op: "rescue_try_normal_start" });
+        const payload = { attempted: true,
+          normalLoadSemantics: true,
+          forceSafeStillArmed: forceArmed,
+          hostApply: "ops_queue",
+          appState: await handlers.app_state({}) };
+        if (forceArmed)
+          payload.note = "forceSafeMode still armed "
+            + "(bootApplied or cache); the next "
+            + "launch returns to safe mode";
+        return payload;
+      },
+      async rescue_arm_safe_mode(args) {
+        const reason = String(args.reason || "").trim();
+        if (!reason || reason.length > 120)
+          throw err("invalid_params",
+            "reason required (1-120 chars)");
+        requireIdemKey(args);
+        if (rescueState.safeMode)
+          throw err("safe_mode_limited",
+            "rescue_arm_safe_mode is not available "
+            + "in safe mode");
+        if (idemOnce(args)) return { deduped: true };
+        const previous = rescueState.arm;
+        const arm = { commandId: args.idempotencyKey,
+          armedAtMs: Date.now(), reason };
+        rescueState.arm = arm;
+        rescueState.lastAction = "arm-safe-mode";
+        rescueState.lastActionAtMs = arm.armedAtMs;
+        persistRescue();
+        ops.push({ op: "rescue_arm_safe_mode",
+          commandId: arm.commandId, reason });
+        const payload = { armed: true,
+          commandId: arm.commandId,
+          armedAtMs: arm.armedAtMs,
+          effectiveFrom: "next_launch",
+          note: "takes effect at the next app "
+            + "launch; the app cannot be "
+            + "restarted remotely",
+          sentinel: snapRescue.sentinel
+            ? { busy: !!snapRescue.sentinel.busy,
+                step: snapRescue.sentinel.step || "",
+                streak: snapRescue.sentinel.streak || 0 }
+            : { busy: false, step: "", streak: 0 } };
+        if (previous?.commandId)
+          payload.replacedCommandId = previous.commandId;
+        return payload;
+      },
+      async rescue_clear_caches() {
+        if (rescueState.safeMode)
+          throw err("safe_mode_limited",
+            "rescue_clear_caches is not available "
+            + "in safe mode");
+        const beforeBytes = snapRescue.cacheBytes
+          ?? lsBytes();
+        let cleared = false;
+        const scope = ["CacheStorage", "host-ops"];
+        if (typeof hooks.rescueClearCaches
+            === "function") {
+          const r = await hooks.rescueClearCaches();
+          cleared = r?.cleared !== false;
+          if (r && typeof r === "object")
+            return { cleared, beforeBytes,
+              afterBytes: r.afterBytes ?? lsBytes(),
+              freedBytes: beforeBytes
+                - (r.afterBytes ?? lsBytes()),
+              scope: r.scope || scope };
+        }
+        // Web 真形态：Cache Storage 为可再生缓存
+        // 真清；localStorage 用户数据不动，余项以
+        // ops 记录回宿主执行。
+        try {
+          if (global.caches?.keys) {
+            const names = await global.caches.keys();
+            for (const n of names)
+              await global.caches.delete(n);
+            cleared = names.length > 0;
+          }
+        } catch (_) { /* 宿主 ops 兜底 */ }
+        rescueState.lastAction = "cache-clear";
+        rescueState.lastActionAtMs = Date.now();
+        persistRescue();
+        ops.push({ op: "rescue_clear_caches" });
+        const afterBytes = snapRescue.cacheBytes != null
+          ? beforeBytes : lsBytes();
+        return { cleared, queued: true,
+          hostApply: "ops_queue",
+          beforeBytes, afterBytes,
+          freedBytes: Math.max(0,
+            beforeBytes - afterBytes), scope };
+      },
+      async rescue_open_readonly() {
+        if (!rescueState.safeMode)
+          throw err("not_in_safe_mode",
+            "rescue_open_readonly is only "
+            + "callable in safe mode");
+        let mode = "web-local";
+        if (typeof hooks.rescueOpenReadonly
+            === "function") {
+          const r = await hooks.rescueOpenReadonly();
+          if (r?.mode) mode = r.mode;
+        }
+        rescueState.readOnly = true;
+        rescueState.lastAction = "readonly";
+        rescueState.lastActionAtMs = Date.now();
+        persistRescue();
+        ops.push({ op: "rescue_open_readonly" });
+        return { opened: true, mode,
+          readOnlyOpen: true, hostApply: "ops_queue",
+          note: "library is now open read-only; "
+            + "write tools return read_only_mode "
+            + "until a normal start" };
+      },
+      // ── settings 写三件（落 localStorage + ops）──
+      async settings_set_language(args) {
+        const code = args.code;
+        if (!code || typeof code !== "string")
+          throw err("invalid_params", "code required");
+        requireIdemKey(args);
+        const codes = ["zh-CN", "zh-TW", "en-US",
+          "ja-JP", "ko-KR"];
+        let resolved;
+        if (code === "system") {
+          const nav = String(
+            global.navigator?.language || "zh-CN");
+          resolved = codes.includes(nav) ? nav
+            : codes.find((c) =>
+                c.startsWith(nav.slice(0, 2))) || "zh-CN";
+        } else if (codes.includes(code)) {
+          resolved = code;
+        } else {
+          throw err("invalid_params",
+            "unknown language code: " + code);
+        }
+        if (idemOnce(args)) return { deduped: true };
+        settingsLedger.language = {
+          preference: code, resolved };
+        persistSettings();
+        lsSetRaw("moment_lang", resolved);
+        ops.push({ op: "settings_set_language",
+          code, resolved });
+        return { preference: code, resolved };
+      },
+      async settings_set_toggle(args) {
+        if (!args.key || typeof args.value !== "boolean")
+          throw err("invalid_params",
+            "key and value(bool) required");
+        requireIdemKey(args);
+        if (args.key !== "diagAutodel")
+          throw err("invalid_params",
+            "toggle not in bridge registry: "
+            + args.key + " (registry: diagAutodel)");
+        if (idemOnce(args)) return { deduped: true };
+        settingsLedger.toggles = {
+          ...(settingsLedger.toggles || {}),
+          diagAutodel: args.value };
+        persistSettings();
+        lsSetRaw("moment_diag_autodel_v1",
+          args.value ? "1" : "0");
+        ops.push({ op: "settings_set_toggle",
+          key: args.key, value: args.value });
+        return { key: args.key, value: args.value };
+      },
+      async settings_clear_weather_key(args) {
+        if (!["qweather", "caiyun"]
+            .includes(args.provider))
+          throw err("invalid_params",
+            "provider must be qweather or caiyun");
+        requireIdemKey(args);
+        if (idemOnce(args)) return { deduped: true };
+        lsSetRaw("moment_weather_key_" + args.provider,
+          null);
+        lsSetRaw("weatherKey_" + args.provider, null);
+        settingsLedger.weatherCleared = {
+          ...(settingsLedger.weatherCleared || {}),
+          [args.provider]: true };
+        persistSettings();
+        ops.push({ op: "settings_clear_weather_key",
+          provider: args.provider });
+        const field = args.provider === "qweather"
+          ? "QWEATHER_API_KEY" : "CAIYUN_API_KEY";
+        const injected = !!global.__APP_CONFIG__?.[field];
+        return { provider: args.provider,
+          state: injected ? "set" : "empty",
+          source: injected ? "bundle" : "none" };
+      },
+      // ── 永删（两段 + confirmMemoId）──
+      async notes_delete_permanent(args) {
+        const id = args.memoId || args.id;
+        if (!id)
+          throw err("invalid_params", "memoId required");
+        requireIdemKey(args);
+        if (args.confirmMemoId !== id)
+          throw err("confirmation_required",
+            "confirmMemoId must repeat memoId verbatim");
+        const m = byId(id);
+        if (!m) throw err("note_not_found");
+        if (!m.deletedAt)
+          throw err("invalid_params",
+            "memo is active; permanent delete only "
+            + "accepts memos already soft-deleted "
+            + "(pending set)");
+        if (!args.expectedDocHash)
+          throw err("invalid_params",
+            "expectedDocHash required");
+        const pre = await docHashOf(m);
+        if (args.expectedDocHash !== pre)
+          throw err("revision_conflict",
+            "expectedDocHash mismatch; re-read the "
+            + "pending memo first");
+        if (idemOnce(args)) return { deduped: true };
+        memos.splice(memos.indexOf(m), 1);
+        ops.push({ op: "delete_permanent", id });
+        emitNotes("deleted", id);
+        return { id, targetId: id, deleted: true,
+          snapshotId: null, preDocHash: pre,
+          postDocHash: "" };
+      },
+      // ── editor 导航三件（snapshot.editor + ops
+      // 导航请求；无宿主通道 nav_unavailable）──
+      async editor_open(args) {
+        const memoId = args.memoId;
+        if (!memoId)
+          throw err("invalid_params", "memoId required");
+        const m = byId(memoId);
+        if (!m || m.deletedAt)
+          throw err("memo_not_found",
+            "no memo with id " + memoId
+            + " (or soft-deleted / pending)");
+        const seat = snapshot.editor || null;
+        if (seat?.memoId === memoId)
+          return handlers.editor_get_state({ memoId });
+        if (seat?.memoId)
+          throw err("memo_busy",
+            "memo " + seat.memoId
+            + " is open in the editor");
+        if (rescueState.readOnly)
+          throw err("read_only_mode",
+            "library is open read-only; editor "
+            + "cannot persist");
+        ops.push({ op: "editor_open", id: memoId });
+        if (typeof hooks.editorNav === "function") {
+          const r = await hooks.editorNav(
+            "open", { memoId });
+          if (r && typeof r === "object") return r;
+          return { seated: true, memoId,
+            title: m.title || "", focusBlockId: null,
+            editingBlockId: null, draggingId: null,
+            blocks: (m.doc || []).map(
+              (b) => ({ id: b.id, type: b.type })),
+            columnsActive: false };
+        }
+        throw err("nav_unavailable",
+          "navigation channel not wired "
+          + "(request recorded in ops)");
+      },
+      async editor_focus_block(args) {
+        const memoId = args.memoId;
+        if (!memoId)
+          throw err("invalid_params", "memoId required");
+        if (!args.blockId)
+          throw err("invalid_params", "blockId required");
+        const seat = requireEditorSeat(memoId);
+        const caretEnd = args.caret === undefined
+            || args.caret === "end" ? true
+          : args.caret === "start" ? false : null;
+        if (caretEnd === null)
+          throw err("invalid_params",
+            "caret must be end or start");
+        const known = (seat.blocks
+          || (byId(memoId)?.doc || [])).some(
+          (b) => b.id === args.blockId);
+        if (!known)
+          throw err("block_not_found",
+            "no block with id " + args.blockId
+            + " in the open memo");
+        if (seat.focusBlockId === args.blockId)
+          return { memoId, focusBlockId: args.blockId,
+            caretEnd };
+        ops.push({ op: "editor_focus_block",
+          id: memoId, blockId: args.blockId, caretEnd });
+        if (typeof hooks.editorNav === "function") {
+          await hooks.editorNav("focus",
+            { memoId, blockId: args.blockId, caretEnd });
+          return { memoId, focusBlockId: args.blockId,
+            caretEnd };
+        }
+        throw err("nav_unavailable",
+          "navigation channel not wired "
+          + "(request recorded in ops)");
+      },
+      async editor_save_now(args) {
+        const memoId = args.memoId;
+        if (!memoId)
+          throw err("invalid_params", "memoId required");
+        const seat = requireEditorSeat(memoId);
+        const m = byId(memoId);
+        if (!m) throw err("memo_not_found",
+          "no memo with id " + memoId);
+        if (seat.dirty !== false) {
+          ops.push({ op: "editor_save_now",
+            id: memoId });
+          if (typeof hooks.editorNav !== "function")
+            throw err("nav_unavailable",
+              "navigation channel not wired "
+              + "(request recorded in ops)");
+          await hooks.editorNav("save", { memoId });
+        }
+        return { memoId, targetId: memoId,
+          docHash: await docHashOf(m),
+          libraryHash: await sha256Hex(enc.encode(
+            memos.map((x) => x.id).sort().join(","))),
+          dirty: false };
+      },
+      // ── 快照恢复（两段 + backupSnapshots 校验
+      // + ops 恢复请求）──
+      async backup_restore_snapshot(args) {
+        const snapshotId = args.snapshotId;
+        if (!snapshotId)
+          throw err("invalid_params",
+            "snapshotId required");
+        requireIdemKey(args);
+        const list = Array.isArray(
+          snapshot.backupSnapshots)
+          ? snapshot.backupSnapshots : [];
+        const rec = list.find((s) => s
+          && (s.id === snapshotId
+            || s.snapshotId === snapshotId));
+        if (!rec)
+          throw err("snapshot_not_found",
+            "no snapshot with id " + snapshotId
+            + " (unknown or already pruned)");
+        const seat = snapshot.editor || null;
+        if (seat?.memoId)
+          throw err("memo_busy",
+            "memo " + seat.memoId
+            + " is open in the editor; close the "
+            + "editor before a full-library restore");
+        if (idemOnce(args)) return { deduped: true };
+        ops.push({ op: "backup_restore_snapshot",
+          snapshotId });
+        const preLibraryHash = await sha256Hex(
+          enc.encode(
+            memos.map((x) => x.id).sort().join(",")));
+        const base = { snapshotId,
+          targetId: snapshotId, fullReplace: true,
+          preLibraryHash,
+          expectedMemoCount: rec.memoCount ?? null,
+          expectedLibraryHash: rec.preHash
+            ?? rec.libraryHash ?? null };
+        if (typeof hooks.backupRestore === "function") {
+          const r = await hooks.backupRestore(
+            snapshotId, rec);
+          return { ...base, restored: true,
+            ...(r && typeof r === "object" ? r : {}) };
+        }
+        return { ...base, restored: false,
+          queued: true, hostApply: "ops_queue",
+          note: "restore request recorded in ops "
+            + "for host execution" };
+      },
       async queue_list() {
         const entries = loadQueue();
         const items = entries.map((e) => ({
@@ -969,6 +2126,56 @@
             ? { error: e.error } : {}) };
       },
     };
+    function commandTtl(args) {
+      if (args.ttlMinutes === undefined) return 1440;
+      const v = args.ttlMinutes;
+      if (!Number.isInteger(v) || v < 1 || v > 1440)
+        throw err("invalid_params",
+          "ttlMinutes must be 1...1440");
+      return v;
+    }
+    function requireEditorSeat(memoId) {
+      const seat = snapshot.editor || null;
+      if (!seat?.memoId)
+        throw err("nav_unavailable",
+          "no editor is open");
+      if (seat.memoId !== memoId)
+        throw err("memo_busy",
+          "memo " + seat.memoId
+          + " is open in the editor, not " + memoId);
+      return seat;
+    }
+    // OPS 单源拉取（有界 4s）：失败签名同 iOS
+    // <源>:net|http<码>|parse 口径的 failure 段。
+    async function fetchOpsSource(base) {
+      if (typeof global.fetch !== "function")
+        return { set: null, httpStatus: 0,
+          failure: "net", error: "fetch unavailable" };
+      try {
+        const ctrl = typeof AbortController
+            !== "undefined" ? new AbortController() : null;
+        const timer = ctrl
+          ? setTimeout(() => ctrl.abort(), 4000) : null;
+        const resp = await global.fetch(
+          base + "?t=" + Math.floor(Date.now() / 1000),
+          { headers: { "Cache-Control": "no-store" },
+            ...(ctrl ? { signal: ctrl.signal } : {}) });
+        if (timer) clearTimeout(timer);
+        const text = await resp.text();
+        let set = null;
+        try { set = sanitizeOps(JSON.parse(text)); }
+        catch (_) { set = null; }
+        if (resp.status === 200 && set)
+          return { set, httpStatus: resp.status };
+        return { set: null, httpStatus: resp.status,
+          failure: resp.status === 200
+            ? "parse" : "http" + resp.status };
+      } catch (e) {
+        return { set: null, httpStatus: 0,
+          failure: "net",
+          error: String(e).slice(0, 120) };
+      }
+    }
     function subPayload(store, sub) {
       return { subscriptionId: sub.id,
         topics: [...sub.topics].sort(),
@@ -1039,22 +2246,10 @@
         out.shift();
       return out;
     }
-    // 本地离线队列：只读查询面（入队写面未建，
-    // 条目由宿主侧写入 localStorage）；过期 pending
-    // 读时转 expired 并落盘，空队列如实回空。
-    function loadQueue() {
-      const raw = lsGet(LS_QUEUE);
-      const entries = Array.isArray(raw) ? raw : [];
-      let changed = false;
-      const now = Date.now();
-      for (const e of entries)
-        if (e && e.status === "pending"
-            && e.expiresAt && e.expiresAt < now) {
-          e.status = "expired"; changed = true;
-        }
-      if (changed) lsSet(LS_QUEUE, entries);
-      return entries.filter((e) => e && e.queueId);
-    }
+    // 本地离线队列读面：入队写面见模块级
+    // enqueueQueue（dispatcher.enqueue/_queue）；
+    // 过期 pending 读时转 expired 并落盘。
+    function loadQueue() { return loadQueueEntries(); }
     return {
       ops, memos,
       async call(manifest, tool, args) {
@@ -1067,12 +2262,130 @@
           throw err("scope_denied", layer + " not granted");
         if (!IMPLEMENTED.has(tool))
           throw err("tool_unavailable_on_web", tool);
-        const out = await handlers[tool](args || {}, manifest);
+        const a = args || {};
+        // _queue 标记：显式入队不即时执行，回排队
+        // 回执（TTL 取 _queue.ttlMs、钳制同 relay）。
+        if (a._queue) {
+          const ttlMs = a._queue
+              && typeof a._queue === "object"
+            ? a._queue.ttlMs : undefined;
+          const out = enqueueQueue(tool, a, ttlMs);
+          hooks.onCall && hooks.onCall(tool, layer);
+          return out;
+        }
+        const dry = await twoStageGate(tool, a);
+        if (dry) return dry;
+        const out = await handlers[tool](a, manifest);
         if (enc.encode(JSON.stringify(out)).length
             > LIMITS.resultBytes)
           throw err("plugin_result_too_large");
         hooks.onCall && hooks.onCall(tool, layer);
         return out;
+      },
+      // 宿主入队写面：ttl 可为毫秒数或 {ttlMs}。
+      enqueue(tool, args, ttl) {
+        const ttlMs = ttl && typeof ttl === "object"
+          ? ttl.ttlMs : ttl;
+        return enqueueQueue(tool, args || {}, ttlMs);
+      },
+      completeQueue(queueId, outcome) {
+        return completeQueue(queueId, outcome);
+      },
+      // moment.ui 四门：配额共用、manifest 逐项声
+      // 明、grants.ui 授权、hooks.uiDrive 宿主执行
+      // （无钩子 ui_unavailable 拒，不假成功）。
+      async uiDrive(manifest, action, args) {
+        if (++calls > LIMITS.maxCalls)
+          throw err("plugin_quota_exceeded");
+        if (!["tap", "scroll", "input"].includes(action))
+          throw err("invalid_params",
+            "unknown ui action: " + action);
+        if (!(manifest.uiDrive || []).includes(action))
+          throw err("scope_denied",
+            "uiDrive " + action + " not declared");
+        if (grants.ui !== true)
+          throw err("scope_denied",
+            "ui scope not granted");
+        if (typeof hooks.uiDrive !== "function")
+          throw err("ui_unavailable",
+            "no host uiDrive hook wired");
+        const a = args || {};
+        if (action === "tap"
+            && (typeof a.x !== "number"
+              || typeof a.y !== "number"))
+          throw err("invalid_params",
+            "tap requires numeric x/y");
+        if (action === "scroll"
+            && (typeof a.dx !== "number"
+              || typeof a.dy !== "number"))
+          throw err("invalid_params",
+            "scroll requires numeric dx/dy");
+        if (action === "input"
+            && typeof a.text !== "string")
+          throw err("invalid_params",
+            "input requires text string");
+        const r = await hooks.uiDrive(
+          action, a, manifest);
+        return (r && typeof r === "object")
+          ? r : { action };
+      },
+      // moment.data 隔离区：命名空间认 manifest.id，
+      // 配额/键数/单值上限如实拒。
+      data(manifest, op, key, value) {
+        if (++calls > LIMITS.maxCalls)
+          throw err("plugin_quota_exceeded");
+        const pluginId = manifest?.id;
+        if (!pluginId)
+          throw err("invalid_params",
+            "plugin id required");
+        const store = loadPluginData(pluginId);
+        if (op === "keys")
+          return Object.keys(store).sort();
+        if (!key || typeof key !== "string"
+            || key.length > 128)
+          throw err("invalid_params",
+            "key must be a string of 1...128 chars");
+        if (op === "get")
+          return key in store ? store[key] : null;
+        if (op === "delete") {
+          const existed = key in store;
+          delete store[key];
+          lsSet(pluginDataKey(pluginId), store);
+          return { key, deleted: existed };
+        }
+        if (op === "set") {
+          let serialized;
+          try { serialized = JSON.stringify(value); }
+          catch (_) {
+            throw err("invalid_params",
+              "value must be JSON-serializable");
+          }
+          if (serialized === undefined)
+            throw err("invalid_params",
+              "value must be JSON-serializable");
+          const valueBytes = enc.encode(serialized).length;
+          if (valueBytes > DATA_VALUE_BYTES)
+            throw err("plugin_data_quota_exceeded",
+              "value exceeds " + DATA_VALUE_BYTES
+              + " bytes");
+          if (!(key in store)
+              && Object.keys(store).length
+                >= DATA_MAX_KEYS)
+            throw err("plugin_data_quota_exceeded",
+              "too many keys (max " + DATA_MAX_KEYS
+              + ")");
+          const next = { ...store, [key]: value };
+          const totalBytes = enc.encode(
+            JSON.stringify(next)).length;
+          if (totalBytes > DATA_QUOTA_BYTES)
+            throw err("plugin_data_quota_exceeded",
+              "plugin data quota exceeded ("
+              + DATA_QUOTA_BYTES + " bytes)");
+          lsSet(pluginDataKey(pluginId), next);
+          return { key, bytes: valueBytes, totalBytes };
+        }
+        throw err("invalid_params",
+          "unknown data op: " + op);
       },
     };
   }
@@ -1129,13 +2442,45 @@
             apiVersion:${JSON.stringify(REGISTRY.apiVersion)},
             platform:"web",
             tools:d.effectiveTools,
+            implementedTools:${JSON.stringify(
+              [...IMPLEMENTED].sort())},
             timeoutSeconds:${LIMITS.timeoutMs / 1000},
             maxCalls:${LIMITS.maxCalls},
+            uiDrive:(d.grants&&d.grants.ui===true)
+              ?(d.manifest.uiDrive||[]):[],
             events:{transport:"web-local",sealed:false,
               topics:${JSON.stringify(EVENT_TOPICS)},
               queueCap:${EVENT_QUEUE_CAP}},
             queue:{transport:"web-local",
-              enqueue:false}};},
+              enqueue:true,
+              pendingMax:${QUEUE_PENDING_MAX},
+              ttlMinMs:${QUEUE_TTL_MIN_MS},
+              ttlMaxMs:${QUEUE_TTL_MAX_MS},
+              ttlDefaultMs:${QUEUE_TTL_DEFAULT_MS}},
+            data:{namespace:"plugin",
+              quotaBytes:${DATA_QUOTA_BYTES},
+              maxKeys:${DATA_MAX_KEYS},
+              valueBytes:${DATA_VALUE_BYTES}}};},
+          ui:Object.freeze({
+            tap(x,y){return unwrap(syncRequest(
+              {kind:"ui",action:"tap",args:{x,y}}));},
+            scroll(dx,dy){return unwrap(syncRequest(
+              {kind:"ui",action:"scroll",
+               args:{dx,dy}}));},
+            input(text){return unwrap(syncRequest(
+              {kind:"ui",action:"input",
+               args:{text:String(text)}}));},
+          }),
+          data:Object.freeze({
+            get(key){return unwrap(syncRequest(
+              {kind:"data",op:"get",key}));},
+            set(key,value){return unwrap(syncRequest(
+              {kind:"data",op:"set",key,value}));},
+            delete(key){return unwrap(syncRequest(
+              {kind:"data",op:"delete",key}));},
+            keys(){return unwrap(syncRequest(
+              {kind:"data",op:"keys"}));},
+          }),
         });
         try{
           const fn=new Function("moment","body",
@@ -1194,6 +2539,13 @@
             if (req.kind === "call")
               value = await dispatcher.call(
                 pkg.manifest, req.tool, req.args);
+            else if (req.kind === "ui")
+              value = await dispatcher.uiDrive(
+                pkg.manifest, req.action, req.args);
+            else if (req.kind === "data")
+              value = dispatcher.data(
+                pkg.manifest, req.op, req.key,
+                req.value);
             else if (req.kind === "confirm")
               value = await hooks.confirm(
                 pkg.manifest, req.title, req.message);
@@ -1235,5 +2587,13 @@
   global.MomentPluginHost = { REGISTRY, LIMITS, parsePackage,
     verifyPackage, declarationCheck, effectiveTools,
     makeDispatcher, runPlugin, sha256Hex, docHashOf,
-    toolLayer };
+    toolLayer, clearPluginData,
+    DATA_LIMITS: { quotaBytes: DATA_QUOTA_BYTES,
+      maxKeys: DATA_MAX_KEYS,
+      valueBytes: DATA_VALUE_BYTES },
+    QUEUE_LIMITS: { pendingMax: QUEUE_PENDING_MAX,
+      entriesMax: QUEUE_ENTRIES_MAX,
+      ttlMinMs: QUEUE_TTL_MIN_MS,
+      ttlMaxMs: QUEUE_TTL_MAX_MS,
+      ttlDefaultMs: QUEUE_TTL_DEFAULT_MS } };
 })(typeof window !== "undefined" ? window : globalThis);

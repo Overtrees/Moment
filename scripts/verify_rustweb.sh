@@ -5359,7 +5359,7 @@ for needle in ("SharedArrayBuffer", "Atomics.wait",
 for bad in ('"fetch": fetch', "moment.call = async"):
     if bad in host:
         fail.append("host 沙箱残留 " + bad)
-for needle in ("plugin-host.js", "plugin-panel.js",
+for needle in ("plugin-host.js", "plugin-panel.js", "plugin-relay-client.js",
                "Cross-Origin-Opener-Policy: same-origin",
                "Cross-Origin-Embedder-Policy: credentialless"):
     if needle not in build:

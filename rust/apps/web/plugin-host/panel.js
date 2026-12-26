@@ -6,8 +6,14 @@
 // 可更新、一键更新）四入口共用同一校验链：
 // sha256 对账→Ed25519 验签→声明校验→用户
 // 确认→落盘；任一失败逐项五语明示、不落盘、
-// 更新失败保留旧版。授权三层勾选（查看恒授，
-// 修改/维护默认不授，与配对勾选同义）。
+// 更新失败保留旧版。授权四层勾选（查看恒授，
+// 修改/维护/界面驱动默认不授，与配对勾选
+// 同义）。运行后新 ops（settings 写/rescue
+// 动作/editor 导航/backup 恢复/永久删除）
+// 经 opts 回调或 localStorage 真执行，能力
+// 不足逐项五语如实呈现不假成功；卸载清插件
+// 数据隔离区；relay 配对入口预留，opts.relay
+// 由主线注入时呈现状态与配对/解除动作。
 (function (global) {
   "use strict";
   const H = global.MomentPluginHost;
@@ -15,6 +21,11 @@
     + "Overtrees/Moment/main/bridge/plugins/index.json";
   const LS_PLUGINS = "moment_web_plugins_v1";
   const LS_GRANTS = "moment_web_plugin_grants_v1";
+  // 插件数据隔离区：{pluginId: {...}}，卸载
+  // 随插件删除（契约 WEB-HOST 沙箱隔离节）。
+  const LS_PLUGIN_DATA = "moment_web_plugin_data_v1";
+  const LANG_CODES = ["zh-CN", "zh-TW", "en-US",
+    "ja-JP", "ko-KR"];
   const STR = {
     "zh-CN": { title: "Moment 扩展", store: "插件商店",
       installed: "已安装", install: "安装", run: "运行",
@@ -43,7 +54,16 @@
       errFileType: "只支持 .mplugin 或 .moment-plugin.js 文件",
       errDowngrade: "版本低于已安装版，拒绝降级",
       errIndex: "商店索引拉取或解析失败",
-      errMismatch: "插件与商店条目不一致，已拒绝" },
+      errMismatch: "插件与商店条目不一致，已拒绝",
+      ui: "界面驱动", relay: "Relay 配对",
+      relayPaired: "已配对", relayUnpaired: "未配对",
+      relayUnavailable: "Web 端尚未接入", pair: "配对",
+      unpair: "解除配对",
+      confirmRemove: "卸载此插件并清除其隔离数据？",
+      opDone: "已执行", opUnavailable: "此能力在 Web 端不可用",
+      opFailed: "执行失败",
+      confirmDeletePermanent: "永久删除此笔记？此操作不可撤销。",
+      uiDrive: "界面驱动声明：" },
     "zh-TW": { title: "Moment 擴充", store: "外掛商店",
       installed: "已安裝", install: "安裝", run: "執行",
       remove: "移除", close: "關閉", empty: "暫無",
@@ -71,7 +91,16 @@
       errFileType: "只支援 .mplugin 或 .moment-plugin.js 檔案",
       errDowngrade: "版本低於已安裝版，拒絕降級",
       errIndex: "商店索引拉取或解析失敗",
-      errMismatch: "外掛與商店條目不一致，已拒絕" },
+      errMismatch: "外掛與商店條目不一致，已拒絕",
+      ui: "介面驅動", relay: "Relay 配對",
+      relayPaired: "已配對", relayUnpaired: "未配對",
+      relayUnavailable: "Web 端尚未接入", pair: "配對",
+      unpair: "解除配對",
+      confirmRemove: "移除此外掛並清除其隔離資料？",
+      opDone: "已執行", opUnavailable: "此能力在 Web 端不可用",
+      opFailed: "執行失敗",
+      confirmDeletePermanent: "永久刪除此筆記？此操作不可復原。",
+      uiDrive: "介面驅動宣告：" },
     "en-US": { title: "Moment Extensions",
       store: "Plugin store", installed: "Installed",
       install: "Install", run: "Run", remove: "Remove",
@@ -107,7 +136,19 @@
         "Older than the installed version; downgrade rejected",
       errIndex: "Failed to fetch or parse the store index",
       errMismatch:
-        "Plugin does not match the store entry, rejected" },
+        "Plugin does not match the store entry, rejected",
+      ui: "UI drive", relay: "Relay pairing",
+      relayPaired: "Paired", relayUnpaired: "Not paired",
+      relayUnavailable: "Not available on Web yet",
+      pair: "Pair", unpair: "Unpair",
+      confirmRemove:
+        "Remove this plugin and clear its isolated data?",
+      opDone: "Done",
+      opUnavailable: "Not available on Web",
+      opFailed: "Failed",
+      confirmDeletePermanent:
+        "Permanently delete this note? This cannot be undone.",
+      uiDrive: "UI-drive declaration: " },
     "ja-JP": { title: "Moment 拡張", store: "プラグインストア",
       installed: "インストール済み", install: "インストール",
       run: "実行", remove: "削除", close: "閉じる",
@@ -137,7 +178,19 @@
       errFileType: ".mplugin または .moment-plugin.js のみ対応",
       errDowngrade: "インストール済みより古い版です。ダウングレードを拒否しました",
       errIndex: "ストア索引の取得または解析に失敗",
-      errMismatch: "ストア項目と一致しません。拒否しました" },
+      errMismatch: "ストア項目と一致しません。拒否しました",
+      ui: "UI 駆動", relay: "Relay ペアリング",
+      relayPaired: "ペアリング済み",
+      relayUnpaired: "未ペアリング",
+      relayUnavailable: "Web では未対応",
+      pair: "ペアリング", unpair: "解除",
+      confirmRemove:
+        "このプラグインを削除し、隔離データを消去しますか？",
+      opDone: "実行済み", opUnavailable: "Web では利用不可",
+      opFailed: "実行失敗",
+      confirmDeletePermanent:
+        "このノートを完全に削除しますか？取り消せません。",
+      uiDrive: "UI 駆動宣言：" },
     "ko-KR": { title: "Moment 확장", store: "플러그인 스토어",
       installed: "설치됨", install: "설치", run: "실행",
       remove: "제거", close: "닫기", empty: "없음",
@@ -165,7 +218,18 @@
       errFileType: ".mplugin 또는 .moment-plugin.js 파일만 지원합니다",
       errDowngrade: "설치된 버전보다 오래되어 다운그레이드를 거부했습니다",
       errIndex: "스토어 색인을 가져오거나 해석하지 못했습니다",
-      errMismatch: "스토어 항목과 일치하지 않아 거부했습니다" },
+      errMismatch: "스토어 항목과 일치하지 않아 거부했습니다",
+      ui: "UI 구동", relay: "Relay 페어링",
+      relayPaired: "페어링됨", relayUnpaired: "페어링 안 됨",
+      relayUnavailable: "Web에서는 아직 지원 안 함",
+      pair: "페어링", unpair: "페어링 해제",
+      confirmRemove:
+        "이 플러그인을 제거하고 격리 데이터를 지울까요?",
+      opDone: "실행됨", opUnavailable: "Web에서 사용할 수 없음",
+      opFailed: "실행 실패",
+      confirmDeletePermanent:
+        "이 노트를 영구 삭제할까요? 되돌릴 수 없습니다.",
+      uiDrive: "UI 구동 선언: " },
   };
   const load = (k, d) => {
     try { return JSON.parse(localStorage.getItem(k)) || d; }
@@ -196,7 +260,7 @@
     const t = STR[opts.lang] || STR["zh-CN"];
     let plugins = load(LS_PLUGINS, {});
     let grants = Object.assign(
-      { read: true, write: false, ops: false },
+      { read: true, write: false, ops: false, ui: false },
       load(LS_GRANTS, {}));
     grants.read = true;
     let updates = {}; // id -> 索引条目（版本高于已装）
@@ -245,6 +309,7 @@
         <strong style="font-size:17px">${esc(t.title)}</strong>
         <button data-act="close">${esc(t.close)}</button></div>
       <div data-role="grants" style="margin:12px 0"></div>
+      <div data-role="relay" style="margin:12px 0"></div>
       <div style="display:flex;gap:8px">
         <button data-tab="store">${esc(t.store)}</button>
         <button data-tab="installed">${esc(t.installed)}</button>
@@ -268,6 +333,7 @@
     const listEl = root.querySelector("[data-role=list]");
     const resultEl = root.querySelector("[data-role=result]");
     const grantsEl = root.querySelector("[data-role=grants]");
+    const relayEl = root.querySelector("[data-role=relay]");
     const showResult = (v) => {
       resultEl.textContent = t.result + "\n"
         + (typeof v === "string" ? v
@@ -361,9 +427,11 @@
         && existing.manifest.publicKey !== m.publicKey;
       const head = o.isUpdate && !keyChanged
         ? t.confirmUpdate : t.confirmInstall;
+      const uiLine = (m.uiDrive || []).length
+        ? "\n" + t.uiDrive + m.uiDrive.join(", ") : "";
       if (!confirm(head + "\n" + m.name + " " + m.version
           + " · " + m.author + "\n"
-          + m.tools.join(", ") + "\n"
+          + m.tools.join(", ") + uiLine + "\n"
           + t.source + o.sourceLabel)) return null;
       plugins[m.id] = { manifest: m, source };
       save(LS_PLUGINS, plugins);
@@ -453,7 +521,7 @@
     }
     function renderGrants() {
       grantsEl.innerHTML = `<span>${esc(t.grants)}</span> `
-        + ["read", "write", "ops"].map((layer) =>
+        + ["read", "write", "ops", "ui"].map((layer) =>
           `<label style="margin-left:10px">
             <input type="checkbox" data-grant="${layer}"
               ${grants[layer] ? "checked" : ""}
@@ -464,6 +532,218 @@
           grants[el.dataset.grant] = el.checked;
           save(LS_GRANTS, grants);
         });
+    }
+    // relay 配对入口预留：opts.relay 由主线注入
+    // （{paired/connected, deviceName/deviceId,
+    // onPair, onUnpair}）时呈现状态与动作；未
+    // 注入如实呈现未接入、按钮禁用，不假入口。
+    function renderRelay() {
+      const relay = opts.relay || null;
+      if (!relay) {
+        relayEl.innerHTML = `<span>${esc(t.relay)}</span> `
+          + `<span style="opacity:.65;margin-left:10px">`
+          + `${esc(t.relayUnavailable)}</span> `
+          + `<button disabled style="margin-left:10px">`
+          + `${esc(t.pair)}</button>`;
+        return;
+      }
+      const paired = !!(relay.paired || relay.connected);
+      const device = relay.deviceName || relay.deviceId || "";
+      const act = paired ? relay.onUnpair : relay.onPair;
+      relayEl.innerHTML = `<span>${esc(t.relay)}</span> `
+        + `<span style="opacity:.65;margin-left:10px">`
+        + `${esc(paired ? t.relayPaired : t.relayUnpaired)}`
+        + `${device ? " · " + esc(device) : ""}</span> `
+        + `<button data-act="relay-toggle" `
+        + `${act ? "" : "disabled"} style="margin-left:10px">`
+        + `${esc(paired ? t.unpair : t.pair)}</button>`;
+      const btn = relayEl.querySelector(
+        "[data-act=relay-toggle]");
+      if (btn && act) btn.onclick = async () => {
+        btn.disabled = true;
+        try {
+          await act();
+          log("plugin relay " + (paired ? "unpair" : "pair")
+            + " ok src=plugin-panel");
+        } catch (ex) {
+          log("plugin relay toggle failed "
+            + (ex.code || ex.message || ex)
+            + " src=plugin-panel");
+          showResult(errText(ex));
+        }
+        renderRelay();
+      };
+    }
+    // 卸载清隔离区：插件数据仓条目 + 前缀键 +
+    // events 订阅（owner=id）+ queue 条目
+    // （owner/pluginId=id），回清除计数记 Diag。
+    function clearPluginData(id) {
+      let cleared = 0;
+      const data = load(LS_PLUGIN_DATA, {});
+      if (data && typeof data === "object" && id in data) {
+        delete data[id];
+        save(LS_PLUGIN_DATA, data);
+        cleared++;
+      }
+      const prefixes = ["moment_web_plugin_data_v1:" + id,
+        "moment_web_plugin_data_" + id,
+        "moment_plugin_" + id + "_"];
+      for (let i = localStorage.length - 1; i >= 0; i--) {
+        const k = localStorage.key(i);
+        if (k && prefixes.some((p) => k.startsWith(p))) {
+          localStorage.removeItem(k);
+          cleared++;
+        }
+      }
+      const events = load("moment_web_plugin_events_v1", null);
+      if (events && events.subs) {
+        let changed = false;
+        for (const [sid, sub] of Object.entries(events.subs))
+          if (sub && sub.owner === id) {
+            delete events.subs[sid];
+            cleared++;
+            changed = true;
+          }
+        if (changed)
+          save("moment_web_plugin_events_v1", events);
+      }
+      const queue = load("moment_web_plugin_queue_v1", null);
+      if (Array.isArray(queue)) {
+        const kept = queue.filter((e) => !(e
+          && (e.owner === id || e.pluginId === id)));
+        if (kept.length !== queue.length) {
+          cleared += queue.length - kept.length;
+          save("moment_web_plugin_queue_v1", kept);
+        }
+      }
+      return cleared;
+    }
+    // 新 ops 执行面：memos 类 op 原样转发
+    // opts.onApply（Rust 落盘）；settings 写有
+    // onApply 时转发 Rust 真源执行、无则写
+    // localStorage 真源键（下次启动生效，如实
+    // 标注）；delete_permanent 须用户确认且仅
+    // 限已软删篇，待删篇保留在 memos 内转发
+    // Rust 定删漏斗摘行（不经整表替换绕漏斗）；
+    // editor 导航经 opts.onNavigate、backup
+    // 恢复经 opts.onRestoreSnapshot（快照须在
+    // snapshot.backupSnapshots 在册），未注入
+    // 如实呈现不可用；rescue_clear_caches 真
+    // 清 Cache Storage，其余 rescue/ops 动作
+    // Web 无此机制如实呈现。转发 ops 同时供
+    // Rust 记 Diag 决策行。
+    async function processSideOps(out) {
+      let memos = out.memos || [];
+      const forward = [];
+      const notes = [];
+      const snapMemos = (opts.snapshot
+        && opts.snapshot.memos) || [];
+      const restoreMemo = (id) => {
+        if (memos.some((m) => m.id === id)) return;
+        const orig = snapMemos.find((m) => m.id === id);
+        if (orig) memos = [...memos,
+          JSON.parse(JSON.stringify(orig))];
+      };
+      for (const op of out.ops || []) {
+        const name = op.op || op.tool || "";
+        const id = op.id || op.memoId || "";
+        if (name === "settings_set_language"
+            || name === "set_language") {
+          const code = op.code || op.language || "";
+          if (!LANG_CODES.includes(code)) {
+            notes.push(name + ": " + t.opFailed
+              + " (" + code + ")");
+          } else if (opts.onApply) {
+            forward.push(op);
+            notes.push(name + ": " + t.opDone);
+          } else {
+            localStorage.setItem("moment_lang", code);
+            notes.push(name + ": " + t.opDone
+              + " (next launch)");
+          }
+        } else if (name === "settings_set_toggle"
+            || name === "set_toggle") {
+          if (op.key !== "diagAutodel"
+              || typeof op.value !== "boolean") {
+            notes.push(name + ": " + t.opFailed
+              + " (" + (op.key || "") + ")");
+          } else if (opts.onApply) {
+            forward.push(op);
+            notes.push(name + ": " + t.opDone);
+          } else {
+            localStorage.setItem("moment_diag_autodel_v1",
+              op.value ? "1" : "0");
+            notes.push(name + ": " + t.opDone);
+          }
+        } else if (name === "settings_clear_weather_key"
+            || name === "clear_weather_key") {
+          // host 已清自填覆盖键；部署注入仍在
+          // 时来源回 bundle，如实标注不假清。
+          if (opts.onApply) forward.push(op);
+          notes.push(name + ": " + t.opDone
+            + " (bundle key unchanged)");
+        } else if (name === "delete_permanent"
+            || name === "notes_delete_permanent") {
+          const orig = snapMemos.find((m) => m.id === id);
+          if (!orig || !orig.deletedAt) {
+            restoreMemo(id);
+            notes.push(name + ": " + t.opFailed
+              + " (" + id + ")");
+          } else if (!confirm(t.confirmDeletePermanent
+              + "\n" + (orig.title || id))) {
+            restoreMemo(id);
+            notes.push(name + ": " + t.opFailed
+              + " (cancelled)");
+          } else {
+            restoreMemo(id);
+            if (opts.onApply) {
+              forward.push(op);
+              notes.push(name + ": " + t.opDone);
+            } else {
+              notes.push(name + ": " + t.opUnavailable);
+            }
+          }
+        } else if (name === "editor_open"
+            || name === "editor_focus_block"
+            || name === "editor_save_now"
+            || name === "open_editor") {
+          if (opts.onNavigate) {
+            // 运行期已经 editorNav hook 真执行，
+            // 此处只呈现不重复导航。
+            notes.push(name + ": " + t.opDone);
+          } else {
+            if (opts.onApply) forward.push(op);
+            notes.push(name + ": " + t.opUnavailable);
+          }
+        } else if (name === "backup_restore_snapshot"
+            || name === "restore_snapshot") {
+          const snaps = (opts.snapshot
+            && opts.snapshot.backupSnapshots) || [];
+          const known = snaps.some((s) => s
+            && (s.id === op.snapshotId
+              || s.snapshotId === op.snapshotId));
+          if (known && opts.onRestoreSnapshot) {
+            // 运行期已经 backupRestore hook 执行。
+            notes.push(name + ": " + t.opDone);
+          } else {
+            if (opts.onApply) forward.push(op);
+            notes.push(name + ": " + t.opUnavailable);
+          }
+        } else if (name.startsWith("rescue_")
+            || name.startsWith("ops_")) {
+          // host 本地账形态运行期已执行（清
+          // Cache Storage/救援布防/OPS 账），
+          // panel 只呈现并记行，不重复执行；
+          // 无宿主通道的如实面在 host 回码与
+          // capabilities 标注，不在此假报。
+          log("plugin op " + name + " done (host local)"
+            + " src=plugin-panel");
+          notes.push(name + ": " + t.opDone);
+        } else {
+          forward.push(op);
+        }
+      }
+      return { memos, forward, notes };
     }
     function row(name, desc, meta, buttons) {
       return `<div style="padding:12px 0;border-bottom:
@@ -563,9 +843,17 @@
       wireUpdateButtons(listEl);
       listEl.querySelectorAll("[data-remove]")
         .forEach((el) => el.onclick = () => {
-          delete plugins[el.dataset.remove];
-          delete updates[el.dataset.remove];
+          const id = el.dataset.remove;
+          const name = plugins[id]
+            ? plugins[id].manifest.name : id;
+          if (!confirm(t.confirmRemove + "\n" + name))
+            return;
+          const cleared = clearPluginData(id);
+          delete plugins[id];
+          delete updates[id];
           save(LS_PLUGINS, plugins);
+          log("plugin remove id=" + id
+            + " cleared=" + cleared + " src=plugin-panel");
           renderInstalled();
         });
       listEl.querySelectorAll("[data-run]")
@@ -585,10 +873,41 @@
                 onCall: (tool) => opts.onLog && opts.onLog(
                   "plugin:" + rec.manifest.id
                   + " call " + tool),
+                // 主线注入回调接 host hook 面：
+                // editor 导航/backup 恢复/ui 驱动/
+                // rescue 动作，未注入 host 如实回
+                // nav_unavailable 等错误码。
+                editorNav: opts.onNavigate
+                  ? (action, args) => opts.onNavigate(
+                      args && args.memoId,
+                      { op: action, ...args })
+                  : undefined,
+                backupRestore: opts.onRestoreSnapshot
+                  || undefined,
+                uiDrive: opts.onUiDrive || undefined,
+                rescueClearCaches:
+                  opts.onRescueClearCaches || undefined,
+                rescueOpenReadonly:
+                  opts.onRescueOpenReadonly || undefined,
               });
-            if (out.ops.length)
-              await opts.onApply(out.memos, out.ops);
+            const side = await processSideOps(out);
+            if ((rec.manifest.uiDrive || []).length
+                && !grants.ui) {
+              log("plugin:" + rec.manifest.id
+                + " uiDrive declared but ui not granted");
+              side.notes.push("uiDrive: "
+                + t.opUnavailable);
+            }
+            if (side.forward.length && opts.onApply)
+              await opts.onApply(side.memos, side.forward);
+            else if (opts.onApply && JSON.stringify(
+                side.memos) !== JSON.stringify(
+                (opts.snapshot || {}).memos || []))
+              await opts.onApply(side.memos, []);
             showResult(out.result);
+            if (side.notes.length)
+              resultEl.textContent += "\n"
+                + side.notes.join("\n");
           } catch (ex) {
             showResult(errText(ex));
           }
@@ -628,6 +947,7 @@
       el.onclick = () => el.dataset.tab === "store"
         ? renderStore() : renderInstalled());
     renderGrants();
+    renderRelay();
     renderInstalled();
     return root;
   }

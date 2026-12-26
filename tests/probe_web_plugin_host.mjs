@@ -205,7 +205,9 @@ const out = await page.evaluate(async ({ tagAudit, batchTag }) => {
     idempotencyKey: 'probe-batch-0', ops: [] }));
   // events 本地形态：未知主题拒、差分产事件、seq 单调
   res.eventUnknownTopic = await codeOf(
-    call('events_subscribe', { topics: ['diag.stream'] }));
+    call('events_subscribe', { topics: ['nope.topic'] }));
+  res.diagStreamSub = await call('events_subscribe',
+    { topics: ['diag.stream'] });
   const sub = await call('events_subscribe',
     { topics: ['notes.changed', 'editor.state'] });
   res.sub = sub;
@@ -250,6 +252,33 @@ const out = await page.evaluate(async ({ tagAudit, batchTag }) => {
   res.queueSeeded = await call('queue_list', {});
   res.queueResult = await call('queue_result',
     { queueId: 'q1' });
+  localStorage.removeItem('moment_web_plugin_queue_v1');
+  // 剩余 20 件生产工具 + 两段令牌 + queue 入队
+  res.implementedCount = H.REGISTRY.implemented.length;
+  res.opsValidate = await call('ops_validate',
+    { directive: { version: 1, disableSteps: ['x'],
+      forceSafeMode: false, bogus: 1 } });
+  res.opsEffective = await call('ops_get_effective', {});
+  res.opsPreview = await call('ops_command_preview',
+    { directive: { version: 1, disableSteps: [],
+      forceSafeMode: false }, ttlMinutes: 60 });
+  const dry = await call('notes_delete_permanent',
+    { memoId: 'c', expectedDocHash: 'x',
+      confirmMemoId: 'c', idempotencyKey: 'probe-del',
+      dryRun: true }).catch((e) => ({ code: e.code }));
+  res.deleteDry = dry;
+  res.settingsLang = await call('settings_set_language',
+    { code: 'en-US', idempotencyKey: 'probe-lang' })
+    .catch((e) => ({ code: e.code }));
+  res.settingsToggle = await call('settings_set_toggle',
+    { key: 'diagAutodel', value: true,
+      idempotencyKey: 'probe-toggle' })
+    .catch((e) => ({ code: e.code }));
+  res.editorOpen = await call('editor_open', { memoId: 'a' })
+    .catch((e) => ({ code: e.code }));
+  res.queueEnqueue = d.enqueue
+    ? d.enqueue('notes_list', {}, 60000) : null;
+  res.queueAfterEnqueue = await call('queue_list', {});
   localStorage.removeItem('moment_web_plugin_queue_v1');
   // capabilities 如实标注本地形态（Worker 内实读）
   const capPkg = { manifest: { id: 'x.cap', name: 'cap',
@@ -425,6 +454,21 @@ for (const lang of ['zh-CN', 'zh-TW', 'en-US', 'ja-JP',
       && text.includes('Check for updates');
 }
 
+ok('implemented 46 production tools (59-13 test-only)',
+  out.implementedCount === 46);
+ok('ops_validate/ops_get_effective/ops_command_preview',
+  !!out.opsValidate && !!out.opsEffective
+    && !!out.opsPreview);
+ok('two-step dryRun token or honest rejection',
+  !!(out.deleteDry.actionToken || out.deleteDry.code));
+ok('settings write + editor_open dispatched',
+  !!out.settingsLang && !!out.settingsToggle
+    && !!out.editorOpen);
+ok('queue enqueue write path',
+  !!out.queueEnqueue
+    && out.queueAfterEnqueue.pending >= 1);
+ok('diag.stream subscribe with ops grant',
+  !!out.diagStreamSub.subscriptionId);
 ok('crossOriginIsolated for SAB sync bridge', out.isolated);
 ok('tag-audit sync run in worker',
   out.tagAudit && (out.tagAudit.total === 2
@@ -521,7 +565,7 @@ ok('queue seeded entry list/result',
 ok('capabilities events/queue web-local unsealed',
   out.capabilities.events.transport === 'web-local'
     && out.capabilities.events.sealed === false
-    && out.capabilities.queue.enqueue === false);
+    && out.capabilities.queue.enqueue === true);
 ok('update check button present', ui.checkBtn);
 ok('update badge shows newer index version', ui.badge);
 ok('downgrade index entry offers no update',

@@ -1,16 +1,80 @@
 //! Web 插件宿主入口（feat/web-plugin-host 首波）：
 //! 设置页行打开商店/已安装面板（plugin-host/host.js
 //! + panel.js 懒加载，不进冷启关键路径）；快照面
-//! 分发（memos 落盘态 + core MD 导出同源），写面
-//! ops 回主线程落盘：快照未被并发编辑改动才应用，
-//! 否则拒绝并记 Diag（不静默覆盖）。
+//! 分发（memos 落盘态 + core MD 导出同源 + HTML
+//! 导出同源 + settings/rescue/ops/backup 供数），
+//! 写面 ops 回主线程落盘：快照未被并发编辑改动
+//! 才应用，否则拒绝并记 Diag（不静默覆盖）。
+//!
+//! 快照供数口径（如实标注，不假供）：
+//! - html：与单篇 HTML 导出同一函数
+//!   editor::export::doc_to_html（模型渲染支，
+//!   附件经 collect_export_files + manifest 真源
+//!   truth_snapshot 只读取得）；大库只供最近
+//!   HTML_MAX_MEMOS 篇（updatedAt 降序）且总量
+//!   ≤ HTML_MAX_BYTES，htmlMeta 标注 provided/
+//!   total/truncated，未供篇 export_note 回
+//!   tool_unavailable_on_web（host 既有口径）。
+//! - editor：面板仅从设置页打开，open() 只收
+//!   data 信号；编辑器在席信号（main.rs App 的
+//!   selected）未向本模块暴露，取不到 → null
+//!   （host 回 seated:false），不猜测在席。
+//! - settings：language 现值/偏好、toggles
+//!   （diagAutodel 真源 diag::autodel_enabled）、
+//!   weather 只报注入状态与来源，绝不回 key 值
+//!   （只 eval 布尔在位判定）。
+//! - rescue：Web 无安全模式机制，safeMode 恒
+//!   false 如实；readOnly/occupied/unavailable
+//!   取 persist 真值，rescueLogPending 为外壳
+//!   救援日志键在位判定。
+//! - ops：Web 无 OPS 指令系统，supported:false、
+//!   各面 null，不冒充已生效。
+//! - backupSnapshots：Web 无可恢复快照仓（备份
+//!   面只有文件导出/导入 + moment_backup_history
+//!   历史），恒空数组 + backupHistory 实供历史
+//!   条目，backup_restore_snapshot 如实不可用。
 use dioxus::prelude::*;
 use moment_core::BackupFile;
 
 use crate::diag;
+use crate::editor::export as ex;
 use crate::persist;
 
-fn snapshot_json(data: &BackupFile) -> String {
+/// HTML 快照体积门：最近篇数与总量双上限，
+/// 超限篇不供并在 htmlMeta 标注截断。
+const HTML_MAX_MEMOS: usize = 50;
+const HTML_MAX_BYTES: usize = 4 * 1024 * 1024;
+
+fn local_get(key: &str) -> Option<String> {
+    web_sys::window()
+        .and_then(|w| w.local_storage().ok().flatten())
+        .and_then(|s| s.get_item(key).ok().flatten())
+}
+
+/// 天气 key 注入在位判定：只回布尔，key 值不
+/// 进 Rust 内存、不进快照（与 weather.rs 注入
+/// 口径同源：__APP_CONFIG__ 次选 MynoteConstants）。
+fn weather_injected(field: &str) -> bool {
+    let js = format!(
+        "(()=>{{try{{var a=window.__APP_CONFIG__||{{}};\
+         var b=window.MynoteConstants||{{}};\
+         return !!(a.{field}||b.{field})}}catch(e){{return false}}}})()"
+    );
+    js_sys::eval(&js)
+        .ok()
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false)
+}
+
+fn weather_state(field: &str) -> serde_json::Value {
+    if weather_injected(field) {
+        serde_json::json!({"state": "set", "source": "bundle"})
+    } else {
+        serde_json::json!({"state": "empty", "source": "none"})
+    }
+}
+
+async fn snapshot_json(data: &BackupFile) -> String {
     let labels = moment_core::ExportMdLabels {
         image_named: crate::i18n::t("export.md_image_named"),
         image_plain: crate::i18n::t("export.md_image_plain"),
@@ -37,15 +101,269 @@ fn snapshot_json(data: &BackupFile) -> String {
         md.insert(memo.id.to_string(),
             serde_json::Value::String(text));
     }
+    // HTML 同源供数：manifest 经 truth_snapshot
+    // 只读真源（无迁移/对账副作用）；取不到时
+    // manifest 按空表，附件名/类型回落 id/默认
+    // mime 并在 htmlMeta 标注 manifestMissing。
+    let manifest_raw = persist::truth_snapshot().await
+        .map(|(_, m)| m);
+    let manifest_missing = manifest_raw.is_none();
+    let manifest_raw = manifest_raw.unwrap_or_else(|| "{}".into());
+    let att_names = ex::manifest_att_names(&manifest_raw);
+    let mut recent: Vec<&moment_core::Memo> =
+        data.memos.iter().collect();
+    recent.sort_by_key(|m| {
+        std::cmp::Reverse(m.updated_at.to_millis().unwrap_or(0))
+    });
+    let mut html = serde_json::Map::new();
+    let mut html_bytes = 0usize;
+    for memo in recent.iter().take(HTML_MAX_MEMOS) {
+        let title = memo.title.clone().unwrap_or_default();
+        let subtitle = format!(
+            "{} · {}",
+            crate::list::time_ago(&memo.updated_at),
+            crate::i18n::tf(
+                "editor.words",
+                &[("n", &ex::export_char_count(&memo.doc)
+                    .to_string())],
+            )
+        );
+        let avatar = data.avatars.as_ref()
+            .and_then(|a| a.get(&memo.id.to_string()))
+            .and_then(|v| v.as_str())
+            .map(|s| s.to_string());
+        let files = ex::collect_export_files(
+            &memo.doc, &manifest_raw).await;
+        let assets = ex::ExportAssets {
+            css: String::new(),
+            snapshot_html: None,
+            chrome_html: None,
+            header_height: 0.0,
+            dark: crate::scheme_is_dark(),
+            vars: Vec::new(),
+            root_font_size: String::new(),
+            layout: "single".to_string(),
+        };
+        let page = ex::doc_to_html(
+            &title,
+            &memo.doc,
+            &subtitle,
+            avatar.as_deref(),
+            &crate::editor::effective_bg(&memo.bg_color),
+            &assets,
+            &files,
+            &att_names,
+            memo.layout.as_ref(),
+            moment_core::ExportImageOptions::default(),
+        );
+        if html_bytes + page.len() > HTML_MAX_BYTES
+            && !html.is_empty()
+        {
+            break;
+        }
+        html_bytes += page.len();
+        html.insert(memo.id.to_string(),
+            serde_json::Value::String(page));
+    }
+    let html_provided = html.len();
+    let backup_history: Vec<serde_json::Value> =
+        local_get("moment_backup_history")
+            .and_then(|raw| serde_json::from_str(&raw).ok())
+            .unwrap_or_default();
     serde_json::json!({
         "memos": data.memos,
         "md": md,
+        "html": html,
+        "htmlMeta": {
+            "provided": html_provided,
+            "total": data.memos.len(),
+            "truncated": html_provided < data.memos.len(),
+            "order": "updatedAt desc",
+            "maxMemos": HTML_MAX_MEMOS,
+            "maxBytes": HTML_MAX_BYTES,
+            "bytes": html_bytes,
+            "manifestMissing": manifest_missing,
+        },
+        // 在席信号未暴露给本模块（见文件头），
+        // 如实 null，不猜测。
+        "editor": null,
+        "settings": {
+            "language": crate::i18n::current(),
+            "languagePreference": local_get("moment_lang"),
+            "toggles": {
+                "diagAutodel": diag::autodel_enabled(),
+            },
+            "fontSize": local_get("sj_fontsize"),
+            "weather": {
+                "qweather": weather_state("QWEATHER_API_KEY"),
+                "caiyun": weather_state("CAIYUN_API_KEY"),
+            },
+        },
+        "rescue": {
+            "platform": "web",
+            "safeMode": false,
+            "readOnly": persist::is_readonly(),
+            "occupied": persist::is_occupied(),
+            "unavailable": persist::is_unavailable(),
+            "rescueLogPending":
+                local_get("moment_rescue_log_v1").is_some(),
+        },
+        "ops": {
+            "platform": "web",
+            "supported": false,
+            "bootApplied": null,
+            "cached": null,
+            "lastFetchedAt": null,
+            "converged": null,
+        },
+        "backupSnapshots": [],
+        "backupHistory": backup_history,
+        "backupMeta": {
+            "restorable": false,
+            "reason": "web has no snapshot store; \
+                backup is file export/import only",
+        },
         "diag": [],
     }).to_string()
 }
 
+/// apply 侧 ops 真执行（panel 转发、memos 落盘
+/// 成功后逐项执行并记 Diag）：settings 写走
+/// 既有真源（i18n::apply_lang / diag::set_autodel）；
+/// delete_permanent 走回收定删唯一漏斗
+/// recycle::commit_pending_deletion（panel 须把
+/// 待删篇保留在 memos 内转发，漏斗负责摘行 +
+/// 孤儿附件回收）；其余（editor 导航/rescue
+/// 动作/backup 恢复/ops 命令/weather 清 key）
+/// Web 能力不足或无此机制，逐项记 warn 如实
+/// 呈现，不假成功。
+async fn apply_side_ops(
+    data: Signal<BackupFile>,
+    ops: &[serde_json::Value],
+) {
+    for op in ops {
+        let name = op.get("op")
+            .and_then(|v| v.as_str()).unwrap_or("");
+        match name {
+            "settings_set_language" | "set_language" => {
+                let code = op.get("code")
+                    .or_else(|| op.get("language"))
+                    .and_then(|v| v.as_str()).unwrap_or("");
+                if !crate::i18n::LANGS.iter()
+                    .any(|l| l.code == code)
+                {
+                    diag::log_warn("PLUGIN", &format!(
+                        "op settings_set_language rejected \
+                         code={code} src=plugin"));
+                    continue;
+                }
+                match crate::i18n::apply_lang(code).await {
+                    Ok(()) => diag::log("PLUGIN", &format!(
+                        "op settings_set_language ok \
+                         code={code} src=plugin")),
+                    Err(e) => diag::log_warn("PLUGIN",
+                        &format!("op settings_set_language \
+                            failed code={code} err={e} \
+                            src=plugin")),
+                }
+            }
+            "settings_set_toggle" | "set_toggle" => {
+                let key = op.get("key")
+                    .and_then(|v| v.as_str()).unwrap_or("");
+                let value = op.get("value")
+                    .and_then(|v| v.as_bool());
+                match (key, value) {
+                    ("diagAutodel", Some(on)) => {
+                        diag::set_autodel(on);
+                        diag::log("PLUGIN", &format!(
+                            "op settings_set_toggle ok \
+                             key=diagAutodel value={on} \
+                             src=plugin"));
+                    }
+                    _ => diag::log_warn("PLUGIN", &format!(
+                        "op settings_set_toggle rejected \
+                         key={key} src=plugin")),
+                }
+            }
+            "settings_clear_weather_key"
+            | "clear_weather_key" => {
+                // Web 天气 key 仅部署注入、无用户
+                // 自填覆盖仓，无可清之物；注入来源
+                // 不变，如实记行不假成功。
+                let provider = op.get("provider")
+                    .and_then(|v| v.as_str()).unwrap_or("");
+                diag::log_warn("PLUGIN", &format!(
+                    "op settings_clear_weather_key \
+                     unavailable provider={provider} \
+                     (bundle-injected only) src=plugin"));
+            }
+            "delete_permanent" | "notes_delete_permanent" => {
+                let id = op.get("id")
+                    .or_else(|| op.get("memoId"))
+                    .and_then(|v| v.as_str()).unwrap_or("");
+                let armed_at = data.read().memos.iter()
+                    .find(|m| m.id.to_string() == id)
+                    .and_then(|m| m.deleted_at);
+                let Some(armed_at) = armed_at else {
+                    diag::log_warn("PLUGIN", &format!(
+                        "op delete_permanent rejected \
+                         id={id} (absent or not \
+                         soft-deleted) src=plugin"));
+                    continue;
+                };
+                // 定删漏斗需 manifest/undo 信号：
+                // manifest 取只读真源现值建信号，
+                // undo 本面无 toast 恒 None。
+                let manifest_raw = persist::truth_snapshot()
+                    .await.map(|(_, m)| m)
+                    .unwrap_or_else(|| "{}".into());
+                let manifest = Signal::new(manifest_raw);
+                let undo = Signal::new(None);
+                let ok = crate::recycle::commit_pending_deletion(
+                    data, manifest, undo, id, armed_at);
+                if ok {
+                    diag::log("PLUGIN", &format!(
+                        "op delete_permanent ok id={id} \
+                         src=plugin"));
+                } else {
+                    diag::log_warn("PLUGIN", &format!(
+                        "op delete_permanent skipped \
+                         id={id} src=plugin"));
+                }
+            }
+            "editor_open" | "editor_focus_block"
+            | "editor_save_now" | "open_editor" => {
+                // 导航信号（main.rs selected）未向
+                // 本模块暴露，opts.onNavigate 由
+                // 主线注入时 panel 侧执行；转发到
+                // 此处即未接线，如实记行。
+                diag::log_warn("PLUGIN", &format!(
+                    "op {name} unavailable \
+                     (nav not wired) src=plugin"));
+            }
+            "backup_restore_snapshot"
+            | "restore_snapshot" => {
+                let sid = op.get("snapshotId")
+                    .and_then(|v| v.as_str()).unwrap_or("");
+                diag::log_warn("PLUGIN", &format!(
+                    "op backup_restore_snapshot \
+                     unavailable snapshotId={sid} \
+                     (no snapshot store on web) \
+                     src=plugin"));
+            }
+            _ if name.starts_with("rescue_")
+                || name.starts_with("ops_") =>
+            {
+                diag::log_warn("PLUGIN", &format!(
+                    "op {name} unavailable on web \
+                     src=plugin"));
+            }
+            _ => {}
+        }
+    }
+}
+
 pub(crate) fn open(mut data: Signal<BackupFile>) {
-    let snapshot = snapshot_json(&data.read());
     let snapshot_memos = serde_json::to_string(&data.read().memos)
         .unwrap_or_default();
     let lang = crate::i18n::current();
@@ -53,6 +371,7 @@ pub(crate) fn open(mut data: Signal<BackupFile>) {
         &format!("panel open memos={} src=plugin",
             data.read().memos.len()));
     spawn(async move {
+        let snapshot = snapshot_json(&data.read().clone()).await;
         let script = format!(
             r#"(async () => {{
               try {{
@@ -61,10 +380,97 @@ pub(crate) fn open(mut data: Signal<BackupFile>) {
                   (0, eval)(h);
                   const p = await (await fetch('./plugin-panel.js')).text();
                   (0, eval)(p);
+                  const r = await (await fetch(
+                    './plugin-relay-client.js')).text();
+                  (0, eval)(r);
                 }}
+                const snap = {snapshot};
+                const relayState = window.MomentRelayClient
+                  ? window.MomentRelayClient.getState() : {{}};
+                const relayDispatcher = async (tool, args) => {{
+                  const grants = {{ read: true,
+                    write: (relayState.scopes || [])
+                      .includes('write'),
+                    ops: (relayState.scopes || [])
+                      .includes('ops'),
+                    ui: (relayState.scopes || [])
+                      .includes('ui') }};
+                  const d = window.MomentPluginHost
+                    .makeDispatcher(snap, grants, {{}});
+                  const manifest = {{ id: 'relay',
+                    tools: window.MomentPluginHost
+                      .REGISTRY.implemented }};
+                  const out = await d.call(manifest, tool, args);
+                  if (d.ops.length) dioxus.send(
+                    {{type:'apply', memos: d.memos,
+                      ops: d.ops}});
+                  return out;
+                }};
                 window.MomentPluginPanel.openPanel({{
-                  snapshot: {snapshot},
+                  snapshot: snap,
                   lang: {lang:?},
+                  relay: {{
+                    paired: relayState.state === 'paired',
+                    connected: !!relayState.connected,
+                    deviceId: relayState.fingerprint || '',
+                    onPair: async () => {{
+                      await window.MomentRelayClient
+                        .startPairing(
+                          {{dispatcher: relayDispatcher}});
+                      const g = JSON.parse(localStorage
+                        .getItem(
+                          'moment_web_plugin_grants_v1')
+                        || '{{}}');
+                      const scopes = ['read'];
+                      if (g.write) scopes.push('write');
+                      if (g.ops) scopes.push('ops');
+                      if (g.ui) scopes.push('ui');
+                      await window.MomentRelayClient
+                        .startPairing(
+                          {{confirmScopes: scopes,
+                            dispatcher: relayDispatcher}});
+                      await window.MomentRelayClient
+                        .connect(
+                          {{dispatcher: relayDispatcher}});
+                    }},
+                    onUnpair: async () => {{
+                      await window.MomentRelayClient.revoke();
+                    }},
+                  }},
+                  onUiDrive: async (action, args) => {{
+                    const el = args && args.selector
+                      ? document.querySelector(args.selector)
+                      : document.activeElement;
+                    if (el && el.closest
+                        && el.closest('#mn-plugin-panel'))
+                      throw Object.assign(
+                        new Error('ui_drive_safety'),
+                        {{code: 'ui_drive_safety'}});
+                    if (action === 'tap') {{
+                      if (!el) throw Object.assign(
+                        new Error('ui_drive_no_target'),
+                        {{code: 'ui_drive_no_target'}});
+                      el.click();
+                      return {{action, ok: true}};
+                    }}
+                    if (action === 'scroll') {{
+                      (el || window).scrollBy(
+                        args.dx || 0, args.dy || 0);
+                      return {{action, ok: true}};
+                    }}
+                    if (action === 'input') {{
+                      if (!el) throw Object.assign(
+                        new Error('ui_drive_no_target'),
+                        {{code: 'ui_drive_no_target'}});
+                      el.focus();
+                      document.execCommand('insertText',
+                        false, String(args.text || ''));
+                      return {{action, ok: true}};
+                    }}
+                    throw Object.assign(
+                      new Error('ui_drive_unknown'),
+                      {{code: 'ui_drive_unknown'}});
+                  }},
                   onLog: (msg) => dioxus.send({{type:'log', msg}}),
                   onApply: async (memos, ops) => {{
                     dioxus.send({{type:'apply', memos, ops}});
@@ -106,14 +512,19 @@ pub(crate) fn open(mut data: Signal<BackupFile>) {
                             "apply rejected bad memos src=plugin");
                         continue;
                     };
-                    let n_ops = msg.get("ops")
+                    let ops: Vec<serde_json::Value> = msg
+                        .get("ops")
                         .and_then(|v| v.as_array())
-                        .map(|a| a.len()).unwrap_or(0);
+                        .cloned().unwrap_or_default();
                     data.write().memos = memos;
                     let backup = data.read().clone();
                     match persist::save_backup_full(&backup).await {
-                        Ok(()) => diag::log("PLUGIN",
-                            &format!("apply ok ops={n_ops} src=plugin")),
+                        Ok(()) => {
+                            diag::log("PLUGIN", &format!(
+                                "apply ok ops={} src=plugin",
+                                ops.len()));
+                            apply_side_ops(data, &ops).await;
+                        }
                         Err(e) => diag::log_warn("PLUGIN",
                             &format!("apply save failed {e:?} src=plugin")),
                     }

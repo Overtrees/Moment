@@ -96,6 +96,7 @@ cp manifest.json dist/manifest.json
 # 插件宿主资产（首波）：懒加载，不进 SW CORE/冷启路径。
 cp plugin-host/host.js dist/plugin-host.js
 cp plugin-host/panel.js dist/plugin-panel.js
+cp plugin-host/relay-client.js dist/plugin-relay-client.js
 cp icon-192.png icon-512.png dist/
 cp -r lang dist/lang
 VER=$(md5sum dist/moment-web_bg.wasm | cut -c1-10)

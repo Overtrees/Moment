@@ -186,7 +186,7 @@ scope/requiredTools/插件索引实读对账，exit code
 （语言/开关读本地真源、天气 key 只报状态）、
 `editor_get_state`（快照在席面，无在席回
 `seated:false`）、events/queue 本地形态
-（见上节）；implemented 现行 26 件。验证层：
+（见上节）；implemented 现行 46 件（生产面全集，59−13 测试专用）。验证层：
 探针 `tests/probe_web_plugin_host.mjs` 32/32
 （Playwright 本地 dist，含 batch 回滚负对照、
 events seq/dropped、queue 空态），conformance
@@ -194,12 +194,12 @@ events seq/dropped、queue 空态），conformance
 
 | 面 | 现状 | 缺口 |
 |---|---|---|
-| MCP 桥宿主 | 本地插件分发器在位（26 件），无 relay 设备连接/配对面 | relay/配对/两段提交令牌（含删块批 dryRun 仅预览）/其余工具未建，运行时回 tool_unavailable_on_web |
+| MCP 桥宿主 | 本地插件分发器 46 件 + relay 设备端（配对/WSS/E2E 加密帧/events 封帧/queue 去重）+ 两段提交令牌 | 真 relay 联调与真浏览器 IDB 不可导出路径未验 |
 | `bridge_wire` | `rust/apps/web/src/editor/hooks/bridge_wire.rs` 为编辑器内桥接线（持久化句柄、标题会话、桥消息循环等编辑器内部 hooks） | 非 MCP 面、非插件宿主，不得以其存在记 Web 桥已实现 |
-| 脚本宿主 | Worker 沙箱+SAB 同步桥、验签/声明/超时配额/confirm/log/capabilities 在位 | uiDrive 驱动面、插件数据隔离区未建 |
+| 脚本宿主 | Worker 沙箱+SAB 同步桥、验签/声明/超时配额/confirm/log/capabilities 在位 | uiDrive 四门（声明∩grants.ui∩宿主钩子，安全面拒）与 moment.data 隔离区在位 |
 | 插件分发 | 商店索引拉取→下载→sha256→验签→声明→确认链在位 | 链接直装/文件导入/更新检查在位（同校验链、semver 只升不降） |
-| 加密帧 | 无 E2E 密钥对、无 `_e2e` 帧编解码 | 全缺：requiredTools 面 Web 不可调（本地插件调用豁免口径同 iOS localCall） |
-| 事件订阅 | 本地形态在位（localStorage 订阅/seq/200 背压 dropped/双主题，未知主题拒） | relay 加密帧封帧、`diag.stream` 主题、常驻实时监听未建（见上节如实口径） |
-| 离线队列 | 本地形态只读查询在位（queue_list/queue_result，空队列如实回） | `_queue` 入队写面未建 |
-| export_note | MD 形态在位（core 导出同源快照，512KiB 上限）；HTML 形态在 `snapshot.html`（id→html 映射）在位时回传 | Rust 快照面尚未供 html（panel/Rust 未改），生产面 HTML 仍回 tool_unavailable_on_web，待快照供数销账 |
+| 加密帧 | 无 E2E 密钥对、无 `_e2e` 帧编解码 | relay 面 requiredTools 七件强制加密帧在位（本地插件豁免同 iOS localCall） |
+| 事件订阅 | 本地形态在位（localStorage 订阅/seq/200 背压 dropped/双主题，未知主题拒） | relay 封帧与 diag.stream（ops 门）在位；本地形态常驻实时监听仍无（宿主运行时刻差分） |
+| 离线队列 | 本地形态只读查询在位（queue_list/queue_result，空队列如实回） | 入队写面在位（pending 上限 50/TTL 钳制/过期） |
+| export_note | MD 形态在位（core 导出同源快照，512KiB 上限）；HTML 形态在 `snapshot.html`（id→html 映射）在位时回传 | Rust 快照供 html（最近 50 篇/4MiB 截断标注）+settings/rescue/ops/backup 供数；editor 在席信号未暴露恒 null |
 | 一致性测试 | conformance 四方对账（iOS/relay/Web/索引）+ Web 探针 32/32 | 双端同脚本对照跑未建 |
