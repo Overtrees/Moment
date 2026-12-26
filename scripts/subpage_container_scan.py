@@ -81,9 +81,14 @@ def check(overrides=None):
          "permission row icon not row token")
 
     adv = read("MomentBridgeAdvanced.swift", overrides)
-    need("statusSideBySide" in adv
-         and "containerW: containerW" in adv,
-         "advanced status cards not container-gated")
+    # 272 批 F 线改判：调用卡退役后状态组单
+    # 队列卡满栏宽，不再认容器阈值并排；
+    # 容器谓词其余消费面（配对/插件/救援/
+    # 权限 sheet）口径不变。
+    need("queueCard" in adv
+         and "callsCard" not in adv
+         and "statusSideBySide" not in adv,
+         "advanced status not single queue card")
     need("var wide: Bool" not in adv,
          "advanced still takes whole-window wide flag")
 

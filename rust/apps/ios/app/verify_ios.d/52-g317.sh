@@ -24,10 +24,14 @@ checks = {
   "key_note_generic":
       all("Muse" not in d["bridge.key_note"]
           for d in langs.values()),
+  # 272 批改判：队列独立卡在状态组、自动化
+  # 组队列行退役（queue_title 键随行删）
   "queue_own_card":
-      "bridge.queue_title" in settings
+      "queueCard" in settings
+      and "adv_queue_line" in settings
+      and "bridge.queue_title" not in settings
       and "adv_status" in settings
-      and all("bridge.queue_title" in d
+      and all("bridge.adv_queue_line" in d
               for d in langs.values()),
   "recent_user_label":
       '"tool." + call.tool' in settings
