@@ -202,7 +202,7 @@ struct PermissionsView: View {
                 topPad: 24)
             VStack(spacing: 0) {
                 Button {
-                    ui.showUnused.toggle()
+                    SubpageTransition.perform { ui.showUnused.toggle() }
                 } label: {
                     HStack(spacing: IconToken.rowSpacing(scale: SubpageLayout.tier.chromeScale)) {
                         Image(systemName: Icons.camera)

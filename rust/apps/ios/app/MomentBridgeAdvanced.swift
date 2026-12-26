@@ -121,7 +121,7 @@ struct BridgeAdvancedView: View {
         }
     }
     private var queueCard: some View {
-        Button { ui.showQueueDetail.toggle() } label: {
+        Button { SubpageTransition.perform { ui.showQueueDetail.toggle() } } label: {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 8) {
                     Circle()
@@ -230,7 +230,7 @@ struct BridgeAdvancedView: View {
                     title: Lang.t("bridge.queue_title"),
                     meta: queueMeta,
                     icon: Icons.queue) {
-                    ui.showQueueDetail.toggle()
+                    SubpageTransition.perform { ui.showQueueDetail.toggle() }
                 }
                 divider
                 SetRow(
@@ -367,7 +367,7 @@ struct BridgeAdvancedView: View {
                     },
                     icon: Icons.list) {
                     ui.failedOnly = false
-                    ui.expanded.toggle()
+                    SubpageTransition.perform { ui.expanded.toggle() }
                 }
                 divider
                 SetRow(
@@ -401,7 +401,7 @@ struct BridgeAdvancedView: View {
                             .replacingOccurrences(
                                 of: "{count}",
                                 with: "\((ui.failedOnly ? failedCalls : bridge.recentCalls).count)")) {
-                            ui.expanded.toggle()
+                            SubpageTransition.perform { ui.expanded.toggle() }
                         }
                         .font(FontFactory.font(
                             size: f13, weight: .bold))

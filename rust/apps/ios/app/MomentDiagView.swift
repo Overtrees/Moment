@@ -161,7 +161,7 @@ struct DiagView: View {
                             .frame(height: 0.5)
                             .padding(.horizontal, 16)
                         Button {
-                            ui.levelOpen.toggle()
+                            SubpageTransition.perform { ui.levelOpen.toggle() }
                         } label: {
                             HStack {
                                 Text(Lang.t("diag.level"))

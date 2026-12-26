@@ -506,7 +506,7 @@ extension BridgeSettingsView {
                 Spacer()
                 if !wide {
                     Button {
-                        ui.showQR.toggle()
+                        SubpageTransition.perform { ui.showQR.toggle() }
                     } label: {
                         HStack(spacing: 4) {
                             Text(Lang.t(

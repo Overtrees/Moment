@@ -147,6 +147,9 @@ enum GuideCatalog {
 struct UserGuideView: View {
     final class GuideUI: ObservableObject {
         @Published var selectedGroup: Int?
+        /// 转场方向（子页转场单源）：返回置 true
+        /// 走 backward、打开置 false 走 forward。
+        @Published var goingBack = false
         @Published var highlightId: String?
         @Published var query = ""
     }
@@ -188,8 +191,11 @@ struct UserGuideView: View {
             } ?? Lang.t("guide.title"),
             onBack: {
                 if ui.selectedGroup != nil {
-                    ui.selectedGroup = nil
-                    ui.highlightId = nil
+                    SubpageTransition.perform {
+                        ui.goingBack = true
+                        ui.selectedGroup = nil
+                        ui.highlightId = nil
+                    }
                 } else {
                     dismiss()
                 }
@@ -199,15 +205,26 @@ struct UserGuideView: View {
                 ScrollView {
                     VStack(alignment: .leading,
                            spacing: 0) {
-                        if let gi = ui.selectedGroup {
-                            SectionHeader(
-                                text: guideSubText(gi),
-                                topPad: 4)
-                            groupRows(gi)
-                        } else {
-                            directory
+                        Group {
+                            if let gi = ui.selectedGroup {
+                                VStack(alignment: .leading,
+                                       spacing: 0) {
+                                    SectionHeader(
+                                        text: guideSubText(gi),
+                                        topPad: 4)
+                                    groupRows(gi)
+                                }
+                            } else {
+                                directory
+                            }
                         }
+                        .id(ui.selectedGroup)
+                        .transition(ui.goingBack
+                            ? SubpageTransition.backward
+                            : SubpageTransition.forward)
                     }
+                    .animation(SubpageTransition.animation,
+                               value: ui.selectedGroup)
                     .settingsContentFrame(.wide)
                 }
                 .onChange(of: ui.highlightId) { id in
@@ -330,9 +347,12 @@ struct UserGuideView: View {
     }
     private func openEntry(_ id: String) {
         if let gi = GuideCatalog.groupIndex(of: id) {
-            ui.selectedGroup = gi
-            ui.highlightId = id
-            ui.query = ""
+            SubpageTransition.perform {
+                ui.goingBack = false
+                ui.selectedGroup = gi
+                ui.highlightId = id
+                ui.query = ""
+            }
         }
     }
     private func faqRow(
@@ -356,8 +376,11 @@ struct UserGuideView: View {
     private func directoryRow(_ gi: Int) -> some View {
         let group = GuideCatalog.groups[gi]
         return Button {
-            ui.selectedGroup = gi
-            ui.highlightId = nil
+            SubpageTransition.perform {
+                ui.goingBack = false
+                ui.selectedGroup = gi
+                ui.highlightId = nil
+            }
         } label: {
             HStack(alignment: .top, spacing: 11) {
                 iconBadge(group.2.first?.icon

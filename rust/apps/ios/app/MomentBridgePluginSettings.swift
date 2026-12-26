@@ -90,7 +90,13 @@ struct BridgePluginSectionView: View {
                     retry: ui.toastRetry == nil
                         ? nil : { retryToast() })
             }
-            Picker("", selection: $ui.tab) {
+            Picker("", selection: Binding(
+                get: { ui.tab },
+                set: { tab in
+                    SubpageTransition.perform {
+                        ui.tab = tab
+                    }
+                })) {
                 Text(Lang.tf(
                     "bridge.plugin_tab_installed_count",
                     ["count":
@@ -111,6 +117,7 @@ struct BridgePluginSectionView: View {
                     store.refreshIndex()
                 }
             }
+            Group {
             if ui.tab == .installed {
                 if store.installed.isEmpty {
                     SettingsEmptyCard(
@@ -125,11 +132,18 @@ struct BridgePluginSectionView: View {
             } else {
                 indexSection
             }
+            }
+            .id(ui.tab)
+            .transition(SubpageTransition.fade)
+            .animation(SubpageTransition.animation,
+                       value: ui.tab)
             // 侧载次级区：导入/链接直装收起，
             // 不抢商店与已装主路径；开发者模式
             // 已移高级页。
             Button {
-                ui.showOtherInstall.toggle()
+                SubpageTransition.perform {
+                    ui.showOtherInstall.toggle()
+                }
             } label: {
                 HStack(spacing: 6) {
                     Text(Lang.t(

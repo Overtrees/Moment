@@ -395,3 +395,43 @@ struct SubpageClamp: ViewModifier {
             .frame(maxWidth: .infinity)
     }
 }
+
+// ── 子页转场单源（2026-12-26 用户裁定：指南子页
+// 缺过渡动画、全仓遗漏统一补齐）──
+// 层级：navigationDestination push/pop 与 sheet/
+// alert/confirmationDialog 认系统原生转场（打开
+// 单点 withAnimation 包路由写，见 SettingsNav.
+// open 同族）；同页内容切换（指南目录↔分组、宽
+// 屏右栏换子页、插件分段）与展开收起无系统转
+// 场，统一认本单源，不逐页自造曲线。时长曲线与
+// Web --motion-page-transition 280ms 同值。
+enum SubpageTransition {
+    static let animation: Animation = .timingCurve(
+        0.22, 0.61, 0.36, 1, duration: 0.28)
+    /// 状态写单点：同页切换/展开收起的写者全经
+    /// 本点包动画事务，消费方只声明 transition。
+    static func perform(_ change: @escaping () -> Void) {
+        withAnimation(animation, change)
+    }
+    /// 前进（目录→子页）：右入左出，与原生 push
+    /// 方向同向。
+    static var forward: AnyTransition {
+        .asymmetric(
+            insertion: .move(edge: .trailing)
+                .combined(with: .opacity),
+            removal: .move(edge: .leading)
+                .combined(with: .opacity))
+    }
+    /// 后退（子页→目录）：左入右出，与原生 pop
+    /// 方向同向。
+    static var backward: AnyTransition {
+        .asymmetric(
+            insertion: .move(edge: .leading)
+                .combined(with: .opacity),
+            removal: .move(edge: .trailing)
+                .combined(with: .opacity))
+    }
+    /// 无层级方向的同级切换（分段/右栏换页）：
+    /// 淡入淡出，不冒充 push 方向。
+    static var fade: AnyTransition { .opacity }
+}

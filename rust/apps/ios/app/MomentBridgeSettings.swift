@@ -503,6 +503,12 @@ struct BridgeSettingsView: View {
                     HStack(alignment: .top, spacing: 28) {
                         controlGroup
                         subContent(nav.wideSub)
+                            .id(nav.wideSub)
+                            .transition(
+                                SubpageTransition.fade)
+                            .animation(
+                                SubpageTransition.animation,
+                                value: nav.wideSub)
                     }
                     .settingsContentFrame(.wide)
                 } else {
@@ -570,7 +576,9 @@ struct BridgeSettingsView: View {
 
 private func openSub(_ sub: Sub) {
         if SubpageLayout.tier.bridgeTwoColumn {
-            nav.wideSub = sub
+            SubpageTransition.perform {
+                nav.wideSub = sub
+            }
         } else {
             nav.open(sub)
         }

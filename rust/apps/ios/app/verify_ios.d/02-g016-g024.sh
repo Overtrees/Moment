@@ -1026,6 +1026,24 @@ if census @f MomentSettingsBackup.swift 'historyEmptyCard' P 'historyColumn' P \
 else
   bad "SPB-3 备份双列常驻漂移"
 fi
+# SPB-4 子页转场单源（2026-12-26 用户裁定：指南
+# 子页缺过渡、全仓遗漏统一补齐）：同页切换与展
+# 开收起只认 SubpageTransition（指南目录↔分组
+# 方向转场、宽屏右栏、插件分段、展开类）；负对
+# 照=指南 selectedGroup 裸写回潮或任一消费面
+# 自造曲线，本锁红。push/sheet 认系统原生不在此。
+if census @f MomentSubpageLayout.swift 'enum SubpageTransition' =1 \
+   'static var forward' =1 'static var backward' =1 \
+   @f MomentUserGuide.swift 'SubpageTransition.forward' =1 \
+   'SubpageTransition.backward' =1 'goingBack' P \
+   @f MomentBridgeSettings.swift 'SubpageTransition.fade' =1 \
+   @f MomentBridgePluginSettings.swift 'SubpageTransition.fade' =1 \
+   @f MomentTextSize.swift 'SubpageTransition.perform' =1 \
+   && [ "$(grep -c 'SubpageTransition.perform' MomentUserGuide.swift)" -ge 3 ]; then
+  ok "SPB-4 子页转场单源（指南方向转场+右栏/分段/展开统一）"
+else
+  bad "SPB-4 子页转场单源漂移"
+fi
 # W18-9 天气 key 变更失效收敛（W-T1，设计impl_weather_tail §3.5 编号 W18-8..10，因
 # W18-8 已被宽屏批占用整体顺延一位）：编辑器commit/clear 两处均调 invalidateAfterKey-
 # 硬编清理 A 路：认 commit/clear 双上下文集派生（两写点逐点在位）。

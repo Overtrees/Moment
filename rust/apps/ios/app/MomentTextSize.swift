@@ -122,7 +122,7 @@ struct TextSizeRow: View {
     /// 展开/收起单点（行钮与自检面动作同体）。
     private func toggleExpand() {
         let target = !model.expanded
-        withAnimation(.easeInOut(duration: 0.28)) {
+        SubpageTransition.perform {
             model.expanded = target
         }
         DiagLog.shared.log(
