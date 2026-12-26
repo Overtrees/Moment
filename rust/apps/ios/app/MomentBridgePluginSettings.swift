@@ -56,6 +56,9 @@ struct BridgePluginSectionView: View {
         @Published var indexLoading = false
         @Published var downloadingId: String?
         @Published var tab: Tab = .installed
+        /// 链接直装输入与下载态（2026-12-26）。
+        @Published var linkText = ""
+        @Published var linkLoading = false
     }
 
     var body: some View {
@@ -116,6 +119,38 @@ struct BridgePluginSectionView: View {
                         size: f12, weight: .regular))
                     .foregroundStyle(T.warning)
             }
+            // 链接直装（2026-12-26）：粘贴链接
+            // 下载校验后入既有确认页，失败逐项
+            // 呈现（failureNotice 映射）。
+            HStack(spacing: 12) {
+                TextField(
+                    Lang.t(
+                        "bridge.plugin_link_placeholder"),
+                    text: $ui.linkText)
+                    .font(FontFactory.font(
+                        size: f13, weight: .regular))
+                    .foregroundStyle(T.textMain)
+                    .keyboardType(.URL)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .disabled(ui.linkLoading)
+                Button(Lang.t(ui.linkLoading
+                    ? "bridge.plugin_link_downloading"
+                    : "bridge.plugin_link_install")) {
+                    installFromLink()
+                }
+                .font(FontFactory.font(
+                    size: f14, weight: .bold))
+                .foregroundStyle(T.accent)
+                .disabled(ui.linkLoading
+                    || ui.linkText.trimmingCharacters(
+                        in: .whitespacesAndNewlines)
+                        .isEmpty)
+            }
+            Text(Lang.t("bridge.plugin_link_note"))
+                .font(FontFactory.font(
+                    size: f12, weight: .regular))
+                .foregroundStyle(T.textSecondary)
             } else {
             indexSection
             }
@@ -489,6 +524,56 @@ struct BridgePluginSectionView: View {
                 ui.notice = Lang.tf(
                     "bridge.plugin_rejected",
                     ["code": e.code])
+            }
+        }
+    }
+
+    /// 链接直装失败逐项呈现：错误码映射用户
+    /// 话，未知码回落带码拒绝行（不静默）。
+    private func failureNotice(
+        _ e: BridgeToolError) -> String {
+        let key: String
+        switch e.code {
+        case "plugin_link_invalid":
+            key = "bridge.plugin_link_err_invalid"
+        case "plugin_link_https_required":
+            key = "bridge.plugin_link_err_https"
+        case "plugin_download_failed":
+            key = "bridge.plugin_link_err_download"
+        case "plugin_download_too_large":
+            key = "bridge.plugin_link_err_too_large"
+        case "plugin_sha_mismatch":
+            key = "bridge.plugin_link_err_sha"
+        case "plugin_signature_invalid":
+            key = "bridge.plugin_link_err_signature"
+        case "plugin_signature_required":
+            key = "bridge.plugin_link_err_unsigned"
+        case "plugin_source_invalid",
+             "invalid_params":
+            key = "bridge.plugin_link_err_source"
+        case "scope_denied",
+             "plugin_api_incompatible":
+            key = "bridge.plugin_link_err_declaration"
+        default:
+            return Lang.tf(
+                "bridge.plugin_rejected",
+                ["code": e.code])
+        }
+        return Lang.t(key)
+    }
+
+    private func installFromLink() {
+        ui.linkLoading = true
+        BridgePluginLink.download(
+            raw: ui.linkText, scopes: bridge.scopes
+        ) { result in
+            ui.linkLoading = false
+            switch result {
+            case .success(let pkg):
+                ui.linkText = ""
+                ui.pending = pkg
+            case .failure(let e):
+                ui.notice = failureNotice(e)
             }
         }
     }

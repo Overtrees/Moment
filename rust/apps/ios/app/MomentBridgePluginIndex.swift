@@ -241,3 +241,292 @@ enum BridgePluginIndex {
         }.resume()
     }
 }
+
+// ── 链接直装第三方插件（2026-12-26 裁定补）──
+// 插件子页粘贴链接 → HTTPS 下载（重定向降级
+// 拒、体积上限流式截断）→ sha256 对账（链接
+// 可附 #sha256=<64hex> 片段，附则必对账；
+// 未附只记摘要账不冒充对账）→ 既有 preview
+// （Ed25519 验签 + 声明三拒）→ 既有安装确认
+// 页。任一步失败逐项点名错误码，不降级为
+// 未签名、不静默。Diag 只记 host 不记完整
+// 链接（查询串可能带凭据）。
+
+enum BridgePluginLink {
+    struct Target {
+        let url: URL
+        let expectedSHA256: String?
+    }
+
+    /// 链接解析（纯函数）：空/无 host 回
+    /// plugin_link_invalid；非 https（含 http）
+    /// 回 plugin_link_https_required；#sha256=
+    /// 片段形态坏回 plugin_link_invalid。片段
+    /// 不进请求（剥离后下载）。
+    static func parse(
+        _ raw: String
+    ) -> Result<Target, BridgeToolError> {
+        let trimmed = raw.trimmingCharacters(
+            in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty,
+              var comps = URLComponents(
+                  string: trimmed),
+              let host = comps.host, !host.isEmpty
+        else {
+            return .failure(BridgeToolError(
+                code: "plugin_link_invalid",
+                message: "plugin link invalid"))
+        }
+        guard comps.scheme?.lowercased() == "https"
+        else {
+            return .failure(BridgeToolError(
+                code: "plugin_link_https_required",
+                message: "plugin link must be https"))
+        }
+        var expected: String?
+        if let fragment = comps.fragment,
+           !fragment.isEmpty {
+            for pair in fragment.split(separator: "&") {
+                let kv = pair.split(
+                    separator: "=", maxSplits: 1)
+                guard kv.count == 2,
+                      kv[0] == "sha256"
+                else { continue }
+                let value = String(kv[1]).lowercased()
+                guard value.count == 64,
+                      value.allSatisfy({
+                          $0.isNumber
+                              || ("a"..."f").contains($0)
+                      })
+                else {
+                    return .failure(BridgeToolError(
+                        code: "plugin_link_invalid",
+                        message: "plugin link sha256 "
+                            + "fragment invalid"))
+                }
+                expected = value
+            }
+        }
+        comps.fragment = nil
+        guard let url = comps.url else {
+            return .failure(BridgeToolError(
+                code: "plugin_link_invalid",
+                message: "plugin link invalid"))
+        }
+        return .success(Target(
+            url: url, expectedSHA256: expected))
+    }
+
+    /// 下载 + 全链校验，回待确认包（安装仍须
+    /// 用户在确认页点按）。完成回主线。
+    static func download(
+        raw: String, scopes: [String],
+        completion: @escaping (
+            Result<BridgePluginPackage,
+                   BridgeToolError>) -> Void
+    ) {
+        let target: Target
+        switch parse(raw) {
+        case .success(let t): target = t
+        case .failure(let e):
+            completion(.failure(e))
+            return
+        }
+        var req = URLRequest(url: target.url)
+        req.timeoutInterval = 30
+        req.cachePolicy = .reloadIgnoringLocalCacheData
+        let host = target.url.host ?? ""
+        let loader = LinkLoader { result in
+            DispatchQueue.main.async {
+                switch result {
+                case .failure(let e):
+                    DiagLog.shared.log(.warn,
+                        "PLUGIN link rejected "
+                        + "code=\(e.code) host=\(host) "
+                        + "src=plugin-link")
+                    completion(.failure(e))
+                case .success(let data):
+                    finish(data: data, target: target,
+                           host: host, scopes: scopes,
+                           completion: completion)
+                }
+            }
+        }
+        loader.start(req)
+    }
+
+    private static func finish(
+        data: Data, target: Target, host: String,
+        scopes: [String],
+        completion: @escaping (
+            Result<BridgePluginPackage,
+                   BridgeToolError>) -> Void
+    ) {
+        let digest = SHA256.hash(data: data)
+            .map { String(format: "%02x", $0) }
+            .joined()
+        if let expected = target.expectedSHA256,
+           digest != expected {
+            DiagLog.shared.log(.warn,
+                "PLUGIN link sha_mismatch "
+                + "host=\(host) src=plugin-link")
+            completion(.failure(BridgeToolError(
+                code: "plugin_sha_mismatch",
+                message: "plugin sha256 does not "
+                    + "match link fragment")))
+            return
+        }
+        guard let source = String(
+            data: data, encoding: .utf8)
+        else {
+            completion(.failure(BridgeToolError(
+                code: "plugin_source_invalid",
+                message: "plugin source not utf8")))
+            return
+        }
+        switch BridgePluginStore.shared.preview(
+            source: source, scopes: scopes) {
+        case .failure(let e):
+            DiagLog.shared.log(.warn,
+                "PLUGIN link rejected code=\(e.code) "
+                + "host=\(host) src=plugin-link")
+            completion(.failure(e))
+        case .success(let pkg):
+            DiagLog.shared.log(.info,
+                "PLUGIN link verified "
+                + "id=\(pkg.id) "
+                + "version=\(pkg.manifest.version) "
+                + "sha256=\(String(digest.prefix(12))) "
+                + "host=\(host) src=plugin-link")
+            completion(.success(pkg))
+        }
+    }
+
+    /// 流式下载器：体积超限即取消并回
+    /// plugin_download_too_large（不等整包下
+    /// 完）；重定向到非 https 即拒并回
+    /// plugin_link_https_required；非 200 回
+    /// plugin_download_failed。完成恰一次。
+    private final class LinkLoader: NSObject,
+        URLSessionDataDelegate {
+        private let done: (
+            Result<Data, BridgeToolError>) -> Void
+        private var buffer = Data()
+        private var failure: BridgeToolError?
+        private var finished = false
+        private var session: URLSession?
+
+        init(done: @escaping (
+            Result<Data, BridgeToolError>) -> Void) {
+            self.done = done
+        }
+
+        func start(_ req: URLRequest) {
+            let session = URLSession(
+                configuration: .ephemeral,
+                delegate: self, delegateQueue: nil)
+            self.session = session
+            session.dataTask(with: req).resume()
+        }
+
+        private func finish(
+            _ result: Result<Data, BridgeToolError>
+        ) {
+            guard !finished else { return }
+            finished = true
+            session?.invalidateAndCancel()
+            done(result)
+        }
+
+        func urlSession(
+            _ session: URLSession,
+            task: URLSessionTask,
+            willPerformHTTPRedirection response:
+                HTTPURLResponse,
+            newRequest request: URLRequest,
+            completionHandler: @escaping (
+                URLRequest?) -> Void
+        ) {
+            if request.url?.scheme?.lowercased()
+                != "https" {
+                failure = BridgeToolError(
+                    code: "plugin_link_https_required",
+                    message: "plugin link redirect "
+                        + "must stay https")
+                completionHandler(nil)
+            } else {
+                completionHandler(request)
+            }
+        }
+
+        func urlSession(
+            _ session: URLSession,
+            dataTask: URLSessionDataTask,
+            didReceive response: URLResponse,
+            completionHandler: @escaping (
+                URLSession.ResponseDisposition) -> Void
+        ) {
+            // 重定向降级已记 failure：保留原码，
+            // 不被 3xx 状态覆盖。
+            if failure != nil {
+                completionHandler(.cancel)
+                return
+            }
+            let status = (response as? HTTPURLResponse)?
+                .statusCode ?? 0
+            guard status == 200 else {
+                failure = BridgeToolError(
+                    code: "plugin_download_failed",
+                    message: "plugin download http "
+                        + "\(status)", retryable: true)
+                completionHandler(.cancel)
+                return
+            }
+            if response.expectedContentLength
+                > Int64(BridgePluginPackageParser
+                    .maxSourceBytes) {
+                failure = BridgeToolError(
+                    code: "plugin_download_too_large",
+                    message: "plugin download exceeds "
+                        + "size limit")
+                completionHandler(.cancel)
+                return
+            }
+            completionHandler(.allow)
+        }
+
+        func urlSession(
+            _ session: URLSession,
+            dataTask: URLSessionDataTask,
+            didReceive data: Data
+        ) {
+            buffer.append(data)
+            if buffer.count
+                > BridgePluginPackageParser
+                    .maxSourceBytes {
+                failure = BridgeToolError(
+                    code: "plugin_download_too_large",
+                    message: "plugin download exceeds "
+                        + "size limit")
+                dataTask.cancel()
+            }
+        }
+
+        func urlSession(
+            _ session: URLSession,
+            task: URLSessionTask,
+            didCompleteWithError error: Error?
+        ) {
+            if let failure {
+                finish(.failure(failure))
+            } else if error != nil {
+                finish(.failure(BridgeToolError(
+                    code: "plugin_download_failed",
+                    message: "plugin download failed",
+                    retryable: true)))
+            } else {
+                finish(.success(buffer))
+            }
+        }
+    }
+}
