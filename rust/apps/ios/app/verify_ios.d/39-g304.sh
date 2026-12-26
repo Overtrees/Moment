@@ -70,7 +70,7 @@ checks = {
   "timeout_quota":
       "timeoutSeconds" in host
       and "plugin_timeout" in host
-      and "Date() < deadline" in host
+      and "Date() < currentDeadline" in host  # [308] confirm顺延改判
       and "maxCallsPerRun" in host
       and "plugin_quota_exceeded" in host
       and "DispatchSemaphore(value: 1)" in host

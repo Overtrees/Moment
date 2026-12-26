@@ -23,6 +23,7 @@
 import Foundation
 import JavaScriptCore
 import Combine
+import UIKit
 
 /// 一次插件运行的结果（管理面呈现）。
 struct BridgePluginRunResult {
@@ -139,7 +140,24 @@ final class BridgePluginHost: ObservableObject {
                 }
             }
         }
-        let watchdog = DispatchWorkItem {
+        let session = PluginRunSession(
+            package: pkg, effectiveTools: effective,
+            coordinator: coordinator,
+            deadline: deadline)
+        // watchdog 认 session 动态 deadline：
+        // moment.confirm 等待期顺延（用户思考
+        // 时间不计执行超时），到点复查未超则
+        // 按新 deadline 重排。
+        var watchdog: DispatchWorkItem!
+        watchdog = DispatchWorkItem { [weak self] in
+            let remain = session.currentDeadline
+                .timeIntervalSinceNow
+            if remain > 0.05 {
+                self?.queue.asyncAfter(
+                    deadline: .now() + remain,
+                    execute: watchdog)
+                return
+            }
             DiagLog.shared.log(.warn,
                 "PLUGIN run_timeout id=\(pkg.id) "
                 + "limit=\(Int(Self.timeoutSeconds))s "
@@ -158,10 +176,6 @@ final class BridgePluginHost: ObservableObject {
             deadline: .now() + Self.timeoutSeconds,
             execute: watchdog)
         queue.async { [gate] in
-            let session = PluginRunSession(
-                package: pkg, effectiveTools: effective,
-                coordinator: coordinator,
-                deadline: deadline)
             let result = session.execute()
             watchdog.cancel()
             gate.signal()
@@ -193,8 +207,23 @@ private final class PluginRunSession {
     private let package: BridgePluginPackage
     private let effectiveTools: Set<String>
     private let coordinator: BridgeCoordinator
-    private let deadline: Date
+    private var deadline: Date
+    private let deadlineLock = NSLock()
     private var callCount = 0
+
+    /// 当前 deadline（confirm 等待顺延后更新，
+    /// watchdog 与 callTool 同认此真值）。
+    var currentDeadline: Date {
+        deadlineLock.lock()
+        defer { deadlineLock.unlock() }
+        return deadline
+    }
+
+    private func extendDeadline(by seconds: TimeInterval) {
+        deadlineLock.lock()
+        deadline = deadline.addingTimeInterval(seconds)
+        deadlineLock.unlock()
+    }
     private var scriptError: String?
 
     init(package: BridgePluginPackage,
@@ -270,6 +299,17 @@ private final class PluginRunSession {
         context.setObject(
             logBlock,
             forKeyedSubscript: "__momentLog" as NSString)
+        let confirmBlock: @convention(block)
+            (String, String) -> Bool = {
+            [weak self] title, message in
+            guard let self else { return false }
+            return self.confirm(
+                title: title, message: message)
+        }
+        context.setObject(
+            confirmBlock,
+            forKeyedSubscript: "__momentConfirm"
+                as NSString)
         let capsBlock: @convention(block)
             () -> String = { [weak self] in
             guard let self else { return "{}" }
@@ -294,6 +334,7 @@ private final class PluginRunSession {
         (function () {
           var call = __momentCall;
           var log = __momentLog;
+          var confirm = __momentConfirm;
           var caps = __momentCapabilities;
           this.moment = Object.freeze({
             call: function (tool, args) {
@@ -309,6 +350,10 @@ private final class PluginRunSession {
             },
             log: function (message) {
               log(String(message));
+            },
+            confirm: function (title, message) {
+              return !!confirm(String(title || ""),
+                String(message || ""));
             },
             capabilities: function () {
               return JSON.parse(caps());
@@ -326,12 +371,74 @@ private final class PluginRunSession {
         ]) ?? "{\"ok\":false,\"code\":\"internal\"}"
     }
 
+    /// moment.confirm：删除类插件两段确认单点
+    /// （预览清单→用户确认执行，不静默删）。
+    /// 主队列弹系统 alert 阻塞插件线程等用户
+    /// 裁定；等待时长顺延 deadline（思考时间
+    /// 不计执行超时）；无呈现面/超时未答一律
+    /// 回 false（默认拒绝）。标题带插件名防冒充
+    /// 系统提示，正文截断防刷屏。
+    private func confirm(
+        title: String, message: String) -> Bool {
+        let sem = DispatchSemaphore(value: 0)
+        var accepted = false
+        let started = Date()
+        DiagLog.shared.log(.info,
+            "PLUGIN confirm_shown id=\(package.id) "
+            + "src=plugin:\(package.id)")
+        DispatchQueue.main.async {
+            let alert = UIAlertController(
+                title: self.package.manifest.name
+                    + " · " + String(title.prefix(80)),
+                message: String(message.prefix(2000)),
+                preferredStyle: .alert)
+            alert.addAction(UIAlertAction(
+                title: Lang.t("action.cancel"),
+                style: .cancel) { _ in sem.signal() })
+            alert.addAction(UIAlertAction(
+                title: Lang.t(
+                    "bridge.plugin_confirm_execute"),
+                style: .destructive) { _ in
+                accepted = true
+                sem.signal()
+            })
+            guard let top = Self.topViewController()
+            else {
+                sem.signal()
+                return
+            }
+            top.present(alert, animated: true)
+        }
+        _ = sem.wait(timeout: .now() + 180)
+        extendDeadline(
+            by: Date().timeIntervalSince(started))
+        DiagLog.shared.log(.info,
+            "PLUGIN confirm_result id=\(package.id) "
+            + "accepted=\(accepted ? 1 : 0) "
+            + "src=plugin:\(package.id)")
+        return accepted
+    }
+
+    private static func topViewController()
+        -> UIViewController? {
+        let scene = UIApplication.shared
+            .connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .first { $0.activationState
+                == .foregroundActive }
+        var top = scene?.keyWindow?.rootViewController
+        while let presented = top?.presentedViewController {
+            top = presented
+        }
+        return top
+    }
+
     /// moment.call 原生侧：deadline/配额/声明
     /// 三门后同路分发（主队列执行分发器、信号
     /// 量等回执，等待窗认 deadline 余量）。
     private func callTool(
         _ tool: String, argsJSON: String) -> String {
-        guard Date() < deadline else {
+        guard Date() < currentDeadline else {
             return Self.envelopeError(
                 code: "plugin_timeout",
                 message: "plugin execution "
@@ -380,7 +487,7 @@ private final class PluginRunSession {
                 sem.signal()
             }
         }
-        let remain = deadline.timeIntervalSinceNow
+        let remain = currentDeadline.timeIntervalSinceNow
         guard remain > 0,
               sem.wait(timeout: .now() + remain)
                 == .success,

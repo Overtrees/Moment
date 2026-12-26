@@ -735,5 +735,6 @@
   "guide.s7_title": "快捷操作",
   "guide.s7_body": "首页左滑删除、长按多选；头像进设置，搜索框找笔记与标签；下拉系统搜索可直达笔记。手势细节见设置「手势速览」。",
   "settings.gesture_quick_view": "手势速览",
-  "gestures.settings_sub": "左滑 · 长按 · 斜杠 · 双栏"
+  "gestures.settings_sub": "左滑 · 长按 · 斜杠 · 双栏",
+  "bridge.plugin_confirm_execute": "确认执行"
 }

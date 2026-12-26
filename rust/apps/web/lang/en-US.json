@@ -735,5 +735,6 @@
   "guide.s7_title": "Shortcuts",
   "guide.s7_body": "Swipe left to delete, long-press for multi-select; avatar opens Settings; search finds notes and tags; system Spotlight reaches notes directly. See Gesture Preview in Settings for details.",
   "settings.gesture_quick_view": "Gesture Quick View",
-  "gestures.settings_sub": "Swipe · Long-press · Slash · Columns"
+  "gestures.settings_sub": "Swipe · Long-press · Slash · Columns",
+  "bridge.plugin_confirm_execute": "Confirm"
 }

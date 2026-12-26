@@ -735,5 +735,6 @@
   "guide.s7_title": "ショートカット",
   "guide.s7_body": "左スワイプで削除、長押しで複数選択。アバターで設定、検索でノートとタグ、Spotlightから直接アクセス。詳細は設定「ジェスチャー」を参照。",
   "settings.gesture_quick_view": "ジェスチャー早見",
-  "gestures.settings_sub": "スワイプ · 長押し · スラッシュ · 2カラム"
+  "gestures.settings_sub": "スワイプ · 長押し · スラッシュ · 2カラム",
+  "bridge.plugin_confirm_execute": "実行する"
 }

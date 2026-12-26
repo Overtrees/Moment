@@ -735,5 +735,6 @@
   "guide.s7_title": "단축 조작",
   "guide.s7_body": "왼쪽 스와이프 삭제, 길게 눌러 다중 선택. 아바타로 설정, 검색으로 노트와 태그, Spotlight에서 직접 접근. 자세한 내용은 설정 「제스처」 참조.",
   "settings.gesture_quick_view": "제스처 빠른 보기",
-  "gestures.settings_sub": "스와이프 · 길게 누르기 · 슬래시 · 두 단"
+  "gestures.settings_sub": "스와이프 · 길게 누르기 · 슬래시 · 두 단",
+  "bridge.plugin_confirm_execute": "실행 확인"
 }
