@@ -67,6 +67,10 @@ extension ListView {
             }
             .buttonStyle(.plain)
             .padding(.top, 10)
+            if !library.loadFailed
+                && library.searchHits == nil {
+                GuideHintRow()
+            }
         }
         .padding(.vertical, 56)
     }

@@ -827,6 +827,10 @@ extension ListView {
                 .padding(.vertical, 9)
                 .background(T.accent, in: Capsule())
                 .padding(.top, 10)
+            if !library.loadFailed
+                && library.searchHits == nil {
+                GuideHintRow()
+            }
         }
         .frame(maxWidth: .infinity)
         // 纵内距 56（Web .empty-state padding

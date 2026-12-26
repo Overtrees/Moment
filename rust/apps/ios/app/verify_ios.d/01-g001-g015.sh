@@ -1259,7 +1259,7 @@ else
 fi
 # SR 设置分区重组归属锁（fix_settings_reorg）：
 # SR-1 组头键序恰为 外观/数据/使用技巧/关于 四个（手势栏组头键 = settings.tips，用户
-# 2026-11-28改判拆键；行键再拆为 settings.gesture_quick_view
+# 2026-11-28改判拆键；行键再拆为 guide.title
 sr_hdrs=$(echo "$SV" | grep -A1 'SectionHeader(' \
   | grep -o 'Lang\.t("[^"]*")' \
   | sed -e 's/Lang\.t("//' -e 's/")$//' | tr '\n' ' ')
@@ -1275,7 +1275,7 @@ p_lang=$(sv_ln 'SetRow(title: Lang.t("settings.language")')
 p_dat=$(sv_ln '"settings.data"')
 p_wea=$(sv_ln 'SetRow(title: Lang.t("settings.weather")')
 p_ges=$(sv_ln '"settings.tips"')
-p_grow=$(sv_ln 'SetRow(title: Lang.t("settings.gesture_quick_view")')
+p_grow=$(sv_ln 'SetRow(title: Lang.t("guide.title")')
 p_abo=$(sv_ln '"settings.about"')
 if [ -n "$p_app" ] && [ -n "$p_lang" ] && [ -n "$p_dat" ] \
    && [ -n "$p_wea" ] && [ -n "$p_ges" ] && [ -n "$p_grow" ] \
@@ -1285,7 +1285,7 @@ if [ -n "$p_app" ] && [ -n "$p_lang" ] && [ -n "$p_dat" ] \
    && [ "$p_ges" -lt "$p_grow" ] && [ "$p_grow" -lt "$p_abo" ] \
    && [ "$(sv_cnt 'SetRow(title: Lang.t("settings.language")')" = 1 ] \
    && [ "$(sv_cnt 'SetRow(title: Lang.t("settings.weather")')" = 1 ] \
-   && [ "$(sv_cnt 'SetRow(title: Lang.t("settings.gesture_quick_view")')" = 1 ]; then
+   && [ "$(sv_cnt 'SetRow(title: Lang.t("guide.title")')" = 1 ]; then
   ok "SR-2 行归属：语言∈外观 / 天气∈数据 / 手势速览行∈使用技巧栏（各恰一）"
 else
   bad "SR-2 行归属漂移：外观=$p_app 语言=$p_lang 数据=$p_dat 天气=$p_wea 手势头=$p_ges 手势行=$p_grow 关于=$p_abo"
@@ -1294,7 +1294,7 @@ if python3 - "$SETALL" "$UITESTALL" <<'PYEOF'
 import sys
 src = open(sys.argv[1], encoding="utf-8").read()
 uit = open(sys.argv[2], encoding="utf-8").read()
-new = "appearance,data,gestures,about"
+new = "appearance,data,tips,about"
 old = "appearance,data,weather,about"
 ok = (src.count(new) == 1 and uit.count(new) == 0
       and src.count(old) == 0 and uit.count(old) == 0
@@ -1306,17 +1306,17 @@ then
 else
   bad "SR-3 自检 sections 串未改判或旧串残留"
 fi
-# SR-4 手势三级命名值锁（用户 2026-11-28 续定）：行键 settings.gesture_quick_view 五语 =
+# SR-4 手势三级命名值锁（用户 2026-11-28 续定）：行键 guide.title 五语 =
 # 手势速览组、页标题键 gestures.title 五语 = 手势预览组，两组逐值锁（速览/预览不可混同；
 # 任一回旧值/旧名恰红）。
 if python3 - "$LANGDIR" <<'PYEOF'
 import json, pathlib, sys
 exp = {
-    "settings.gesture_quick_view": {
-        "zh-CN": "手势速览", "zh-TW": "手勢速覽",
-        "en-US": "Gesture Quick View",
-        "ja-JP": "ジェスチャー早見",
-        "ko-KR": "제스처 빠른 보기"},
+    "guide.title": {
+        "zh-CN": "使用指南", "zh-TW": "使用指南",
+        "en-US": "User Guide",
+        "ja-JP": "ユーザーガイド",
+        "ko-KR": "사용 가이드"},
     "gestures.title": {
         "zh-CN": "手势预览", "zh-TW": "手勢預覽",
         "en-US": "Gesture Preview",
@@ -1346,7 +1346,7 @@ adv = pathlib.Path("MomentSettingsAdvanced.swift").read_text(encoding="utf-8")
 ok = True
 vi = root.find("struct SettingsView")
 si = root.find("struct SettingsSubPage")
-seg = root[vi:si] if 0 <= vi < si else ""
+seg = root[vi:] if vi >= 0 else ""
 if seg.count('SetRow(title: Lang.t("settings.diag")') != 0:
     ok = False
 if seg.count('SetRow(title: Lang.t("settings.bridge")') != 0:
@@ -1432,7 +1432,7 @@ else
 fi
 # S4/S5：备份 toast 全宽条（overlayCard panel、旧
 # 999 胶囊零残留）、hero radius panelHero、成功色令牌。
-BV=$(awk '/^struct BackupView/,/^struct GesturesView/' "$SETALL")
+BV=$(awk '/^struct BackupView/,/^struct UserGuideView/' "$SETALL")
 if census @e BV "$BV" 'overlayCard(radius: Radius.panel)' P 'glassCard(radius: 999)' A \
    'glassCard(radius: Radius.panelHero)' P; then
   ok "S4/S5 备份 toast 全宽条 + hero radius 30"
@@ -1638,7 +1638,7 @@ else
   bad "J1-8 判图 MIME 实现不对"
 fi
 # J1-9 底表 padding 账：BackupView 段内卡底距14+safe（Web panels.css 静态账）。
-BV2=$(awk '/^struct BackupView/,/^struct GesturesView/' "$SETALL")
+BV2=$(awk '/^struct BackupView/,/^struct UserGuideView/' "$SETALL")
 if census @e BV2 "$BV2" '14 + geo.safeAreaInsets.bottom' P; then
   ok "J1-9 底表卡底距 14+safe 在位"
 else

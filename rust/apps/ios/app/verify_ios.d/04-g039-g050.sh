@@ -112,7 +112,7 @@ fi
 # BK40-3 导出 toast 锚点后移：BackupView 段内ShareSheet 的 onComplete 恰 1 处；
 # status.shared在段内恰 2 处（opMessage 记录口径 + onComplete toast），
 # 确认底表段内零命中（生成成功不再即时
-BV40=$(awk '/^struct BackupView/,/^struct GesturesView/' "$SETALL")
+BV40=$(awk '/^struct BackupView/,/^struct UserGuideView/' "$SETALL")
 SHT40=$(awk '/private var backupConfirmSheet/,/^    private func showToast/' "$SETALL")
 # 硬编清理 A 路：认双面上下文集派生（分享 toast/记录口径逐面在位）。
 ha_shared=$(printf '%s' "$BV40" | partA eq - '"status.shared"' 'ShareSheet(url: url, onComplete:' 'private func opMessage')
@@ -378,7 +378,7 @@ fi
 # PC44-6 设置接线锁：权限子页在 Sub/导航/设置行三处接线齐备（设置族侧；case 字面 2 处= Sub.id 映射
 # + 导航目标分派）。route 赋值基数 1→2（U5 批增补：settings.view 注册面
 # 硬编清理 A 路：认接线上下文集派生（id 映射/导航分派、设置行/驱动入口逐处在位）。
-ha_permcase=$(partA eq "$SETALL" 'case .permissions:' 'var id: String' 'private struct SettingsSubPage')
+ha_permcase=$(partA eq "$SETALL" 'case .permissions:' 'var id: String' 'struct SettingsSubPage')
 ha_permnav=$(partA eq "$SETALL" 'nav.open(.permissions)' 'perm.settings_sub' 'nav.open(.weather)')
 if census @f "$SETALL" 'case .permissions:' "=$ha_permcase" 'PermissionsView()' =1 'nav.open(.permissions)' "=$ha_permnav" && [ "$ha_permcase" -gt 1 ] && [ "$ha_permnav" -gt 1 ]; then
   ok "PC44-6 权限页设置族接线（枚举/导航/入口行）"
@@ -629,7 +629,7 @@ want_obs = {"EditorView": 1, "EditorHeaderView": 1,
             "ChromeView": 1, "SectionHeader": 1,
             "BackupSectionTitle": 1, "SetRow": 1,
             "BackupRow": 1, "SettingsView": 1,
-            "BackupView": 1, "GesturesView": 1,
+            "BackupView": 1, "UserGuideView": 1,
             "WeatherView": 1, "LanguageView": 1}
 if obs != want_obs:
     fail.append(f"observers {obs} != {want_obs}")
@@ -702,7 +702,7 @@ want = {
     "SectionHeader": 1, "BackupSectionTitle": 1,
     "SetRow": 3, "BackupRow": 4,
     "SettingsView": 5, "BackupView": 6,
-    "GesturesView": 3, "WeatherView": 5,
+    "UserGuideView": 3, "WeatherView": 5,
     "LanguageView": 2, "BridgeSettingsView": 5,
     "PermissionsView": 2, "RescueView": 5,
     "WatchdogBar": 2,

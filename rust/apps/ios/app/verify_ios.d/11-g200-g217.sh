@@ -395,7 +395,7 @@ def rd(p):
         return open(p, encoding="utf-8").read()
     except OSError:
         return ""
-gv = rd("MomentSettingsGestures.swift")
+gv = rd("MomentUserGuide.swift")
 lib = rd("MomentLibrary.swift")
 icons = rd("MomentIcons.swift")
 wset = rd("../../web/src/settings.rs")
@@ -409,7 +409,7 @@ def seg(text, start, end):
     if i < 0: return ""
     j = text.find(end, i + len(start))
     return text[i:j] if j >= 0 else text[i:]
-gseg = seg(gv, "struct GesturesView", "var body")
+gseg = seg(gv, "struct UserGuideView", "var body")
 isw = gseg.find('Lang.t("gestures.swipe_name")')
 ims = gseg.find('Lang.t("gestures.multiselect_name")')
 ilp = gseg.find('Lang.t("gestures.longpress_name")')

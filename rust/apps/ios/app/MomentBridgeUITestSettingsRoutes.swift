@@ -542,13 +542,13 @@ extension UITestScenarioSettings {
                             homeBase))
                     }
                     settings.actions[
-                        "openGestures"]?(nil)
+                        "openGuide"]?(nil)
                     ctx.poll(timeoutMs: 5000) {
                         ctx.state("settings.view",
                                   "route")
-                            == "gestures"
+                            == "guide"
                             && ctx.state(
-                                "settings.gestures",
+                                "settings.guide",
                                 "firstRowRendered")
                                 == Lang.t(
                                     "gestures.swipe_name")
@@ -559,7 +559,7 @@ extension UITestScenarioSettings {
                             Lang.t(
                                 "gestures.swipe_name"),
                             ctx.state(
-                                "settings.gestures",
+                                "settings.guide",
                                 "firstRowRendered")
                                 ?? "none"))
                         if origFollow {
@@ -572,7 +572,7 @@ extension UITestScenarioSettings {
                                       "lang")
                                 == origCode
                                 && ctx.state(
-                                    "settings.gestures",
+                                    "settings.guide",
                                     "firstRowRendered")
                                     == Lang.t(
                                         "gestures.swipe_name")
@@ -583,7 +583,7 @@ extension UITestScenarioSettings {
                                 Lang.t(
                                     "gestures.swipe_name"),
                                 ctx.state(
-                                    "settings.gestures",
+                                    "settings.guide",
                                     "firstRowRendered")
                                     ?? "none"))
                             settings.actions[
@@ -676,17 +676,17 @@ extension UITestScenarioSettings {
                 settings.actions[
                     "closeRoute"]?(nil)
                 settings.actions[
-                    "openGestures"]?(nil)
+                    "openGuide"]?(nil)
                 ctx.poll(timeoutMs: 5000) {
                     (Int(ctx.state(
-                        "settings.gestures",
+                        "settings.guide",
                         "rows") ?? "") ?? 0) > 0
                 } done: { ok2 in
                     out.assertions.append(a(
                         "gestures_rows", ok2,
                         "rows>0",
                         ctx.state(
-                            "settings.gestures",
+                            "settings.guide",
                             "rows") ?? "none"))
                     settings.actions[
                         "closeRoute"]?(nil)

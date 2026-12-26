@@ -701,9 +701,9 @@ echo "[61] 全页面内容框收敛（用户 2026-11-28 裁定：除编辑页/�
 # 本组顺延 [61] 并改断言名 PF61-*，全文引用（定案报告与两批连带改判注）同步。
 # page_frame_align_all.md §二）应接入页 8 页
 PFSEG_SET=$(awk '/^struct SettingsView/,/^struct BackupView/' "$SETALL")
-PFSEG_BAK=$(awk '/^struct BackupView/,/^struct GesturesView/' "$SETALL")
-PFSEG_GES=$(awk '/^struct GesturesView/,/^struct WeatherView/' "$SETALL")
-PFSEG_WEA=$(awk '/^struct WeatherView/,/^struct LanguageView/' "$SETALL")
+PFSEG_BAK=$(awk '/^struct BackupView/,/^struct WeatherView/' "$SETALL")
+PFSEG_GES=$(awk '/^struct UserGuideView/,/^struct LanguageView/' "$SETALL")
+PFSEG_WEA=$(awk '/^struct WeatherView/,/^struct UserGuideView/' "$SETALL")
 # PFSEG_LAN 段尾锚沿革：拆分 B3 后ImagePageView 迁出、语言页后即 @main，段尾锚改 @main（与 [13] LV
 # 同步、段容不变）。
 PFSEG_LAN=$(awk '/^struct LanguageView/,/^@main/' "$SETALL")
