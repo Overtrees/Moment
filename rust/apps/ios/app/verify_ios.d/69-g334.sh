@@ -9,4 +9,3 @@ if python3 ../../../../scripts/plugin_segment_scan.py \
   ok "CC334 商店管获得/已安装管生命周期（侧载入商店段、更新执行面唯一、已装徽章跳转）"
 else
   bad "CC334 插件分段职责漂移：$(cat /tmp/plugin_segment_scan.out)"
-fi

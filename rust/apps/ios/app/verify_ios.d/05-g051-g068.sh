@@ -866,7 +866,7 @@ else
   bad "PU60-3 动作标示形态漂移（文字胶囊回潮、字形不统一或圆形包裹回潮）"
 fi
 # PU60-4 整行命中锁：行动作收口单点 + 整行钮（RowPressStyle radius 0）恰一，
-# 胶囊不再自成嵌套钮（Button { 零处）。
+# 胶囊不再自成嵌套钮（Button { 恰一：暂无功能折叠行；摘要跳转认 Button(action:) 形）。
 if census @f MomentPermissionsView.swift 'func rowAction' =1 'RowPressStyle(radius: 0)' =1 'Button(action: act)' =1 'Button {' \
    =1; then
   ok "PU60-4 整行命中（动作行整行成钮、无嵌套钮）"
@@ -892,9 +892,9 @@ if census @f "$PERMF" 'var noteIsNoFeature: Bool' =1 @f MomentPermissionsView.sw
 else
   bad "PU60-6 行注显示条件漂移"
 fi
-# PU60-7 「未请求」文本去除锁（fix_permis-sions_feedback63 ②）：trailing 段内状态词渲染被「未定 +
-# 请求标示在位」门挡恰一处；状态词本体（Lang.t(status.langKey)）仍在
-PU60TRAIL=$(sed -n '/private func trailing/,/^    }/p' MomentPermissionsView.swift)
+# PU60-7 「未请求」文本去除锁（fix_permis-sions_feedback63 ②）：statusWord 段内状态词渲染被「未定 +
+# 请求标示在位」门挡恰一处（272 批状态词抽单点、双列纵排与单列尾随共用）；状态词本体仍在
+PU60TRAIL=$(sed -n '/private func statusWord/,/^    }/p' MomentPermissionsView.swift)
 if census @e PU60TRAIL "$PU60TRAIL" 'if !(status == .notDetermined' PF '&& showsRequest(kind, status)) {' PF \
    'Text(Lang.t(status.userWordKey))' PF; then
   ok "PU60-7 未请求文本去除（与请求标示并置时隐去、余状态不动）"

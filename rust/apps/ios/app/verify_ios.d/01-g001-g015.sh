@@ -1247,12 +1247,11 @@ else
   bad "G 设置组序不对：外观=$ln_app 数据=$ln_dat 手势=$ln_ges 关于=$ln_abo"
 fi
 SV=$(awk '/^struct SettingsView/,/^struct BackupView/' "$SETALL")
-# S1 组距分档：数据组头 40 / 手势组头 32 / 关于组头 32（推导同旧账：数据 = 外观卡 .list-group口径
-# 24+12+4 = 40；手势/关于 = 前置导航行卡.backup-card 口径 16+12+4 = 32。前置卡沿革：
-if echo "$SV" | grep -A1 '"settings.data"' | grep -q 'topPad: 40' \
+# S1 组距分档：数据组头单列 40、双列右栏栏顶 4（272 批谓词式）/ 手势 32 / 关于 32。
+if echo "$SV" | grep -A2 '"settings.data"' | grep -q '? 4 : 40' \
    && echo "$SV" | grep -A1 '"settings.tips"' | grep -q 'topPad: 32' \
    && echo "$SV" | grep -A1 '"settings.about"' | grep -q 'topPad: 32'; then
-  ok "S1 组头 topPad 分档 40/32/32（数据/手势/关于）"
+  ok "S1 组头 topPad 分档 数据双列4单列40/手势32/关于32"
 else
   bad "S1 组头 topPad 分档缺失"
 fi
@@ -1447,10 +1446,9 @@ if census @e BV "$BV" 'overlayCard(radius: Radius.panel)' P 'glassCard(radius: 9
 else
   bad "S4/S5 备份 toast/hero 形态不对"
 fi
-# P-04 常驻数据风险提示（原生面，2026-12-03）：此前数据丢失警示只在 Web 救援层/故障面出现；
-# 现备份页导出导入区下方常驻本机口径一行（删 App 即失），与 Web §56 同批。判据：BackupView
-# 段内引用在位 +
-if echo "$BV" | grep -q 'Lang.t("backup.data_risk_note_app")' \
+# P-04 常驻数据风险提示（272 批定版入状态卡弱警示副行，常态认本机口径句、
+# stale/从未备份认统一告警句）。判据：BackupView 段内键引用在位 +
+if echo "$BV" | grep -q '"backup.data_risk_note_app"' \
    && python3 - "$LANGDIR" <<'PYEOF'
 import json, sys
 codes = ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]

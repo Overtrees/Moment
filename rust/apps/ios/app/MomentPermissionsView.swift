@@ -159,6 +159,9 @@ struct PermissionsView: View {
         }
     }
 
+    /// 摘要 hero 全宽豁免（272 批登记）：
+    /// 总览横贯三组之上、双栏共同页首，
+    /// 入任一列都会使另一栏顶错位。
     private var summaryCard: some View {
         let active = PermKind.activeKinds.map {
             center.statuses[$0] ?? .unknown
@@ -179,14 +182,21 @@ struct PermissionsView: View {
                 .font(FontFactory.font(
                     size: f16, weight: .bold))
                 .foregroundStyle(T.textMain)
-            Button(Lang.t("perm.split_line")) {
-                ui.showBridge = true
+            // 描述次级（用户 2026-12-26 红线）：
+            // 纯文字一句、次级色左对齐，仅跳转
+            // 目的地词认 accent，无箭头符号；标
+            // 题 f16 粗主色、描述 f12 次级不抢级。
+            Button(action: { ui.showBridge = true }) {
+                Text(splitLineText)
+                    .font(FontFactory.font(
+                        size: f12, weight: .regular))
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity,
+                           alignment: .leading)
+                    .contentShape(Rectangle())
             }
-            .font(FontFactory.font(
-                size: f12, weight: .regular))
-            .foregroundStyle(T.accent)
+            .buttonStyle(.plain)
             .bridgeHitTarget()
-            .multilineTextAlignment(.leading)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
@@ -206,48 +216,73 @@ struct PermissionsView: View {
             }
         }
     }
+    /// 摘要描述分色单点：整句次级色，句中
+    /// 目的地名（bridge.title 五语同源）认
+    /// accent；找不到目的地词则整句次级。
+    private var splitLineText: AttributedString {
+        let line = Lang.t("perm.split_line")
+        var text = AttributedString(line)
+        text.foregroundColor = T.textSecondary
+        let dest = Lang.t("bridge.title")
+        if let range = text.range(of: dest) {
+            text[range].foregroundColor = T.accent
+        }
+        return text
+    }
     private var unusedSection: some View {
         VStack(alignment: .leading, spacing: 0) {
+            // 栏顶收敛（272 批）：双列右组组头
+            // topPad 谓词式收至 16 与左组齐平
+            // （原 24 对左 16 下沉 8）；单列 24。
             SectionHeader(
                 text: Lang.t("perm.section_unused"),
-                topPad: 24)
+                topPad: SubpageLayout.tier
+                    .settingsTwoColumn ? 16 : 24)
             VStack(spacing: 0) {
                 Button {
                     SubpageTransition.perform { ui.showUnused.toggle() }
                 } label: {
-                    HStack(spacing: IconToken.rowSpacing(scale: SubpageLayout.tier.chromeScale)) {
-                        Image(systemName: Icons.camera)
-                            .iconToken(.row,
-                                       color: T.accent)
-                        VStack(alignment: .leading,
-                               spacing: 6) {
-                            Text(Lang.t(
-                                "perm.unused_summary"))
-                                .font(FontFactory.font(
-                                    size: f16,
-                                    weight: .bold))
-                                .foregroundStyle(T.textMain)
-                            Text(Lang.t(
-                                "perm.unused_note"))
-                                .font(FontFactory.font(
-                                    size: f12,
-                                    weight: .regular))
+                    // 窄列状态词纵排（272 批）：双列
+                    // 状态词下置标题列，单列横排不变。
+                    VStack(alignment: .leading,
+                           spacing: 6) {
+                        HStack(spacing: IconToken
+                            .rowSpacing(scale:
+                                SubpageLayout.tier
+                                    .chromeScale)) {
+                            Image(systemName: Icons.camera)
+                                .iconToken(.row, color:
+                                    iconColor(.camera))
+                            VStack(alignment: .leading,
+                                   spacing: 6) {
+                                Text(Lang.t(
+                                    "perm.unused_summary"))
+                                    .font(FontFactory.font(
+                                        size: f16,
+                                        weight: .bold))
+                                    .foregroundStyle(
+                                        T.textMain)
+                                Text(Lang.t(
+                                    "perm.unused_note"))
+                                    .font(FontFactory.font(
+                                        size: f12,
+                                        weight: .regular))
+                                    .foregroundStyle(
+                                        T.glassLabel)
+                                if dual {
+                                    unusedStatus
+                                }
+                            }
+                            Spacer()
+                            if !dual {
+                                unusedStatus
+                            }
+                            Image(systemName: ui.showUnused
+                                ? Icons.chevronDown
+                                : Icons.chevronRight)
                                 .foregroundStyle(
-                                    T.glassLabel)
+                                    T.panelGlyphMuted)
                         }
-                        Spacer()
-                        Text(Lang.t(
-                            "perm.status_not_requested"))
-                            .font(FontFactory.font(
-                                size: f12,
-                                weight: .regular))
-                            .foregroundStyle(
-                                T.textSecondary)
-                        Image(systemName: ui.showUnused
-                            ? Icons.chevronDown
-                            : Icons.chevronRight)
-                            .foregroundStyle(
-                                T.panelGlyphMuted)
                     }
                     .padding(.horizontal, 16)
                     .padding(.vertical, 14)
@@ -266,6 +301,36 @@ struct PermissionsView: View {
         }
         .frame(maxWidth: .infinity)
     }
+    private var dual: Bool {
+        SubpageLayout.tier.settingsTwoColumn
+    }
+    private var unusedStatus: some View {
+        Text(Lang.t("perm.status_not_requested"))
+            .font(FontFactory.font(
+                size: f12, weight: .regular))
+            .foregroundStyle(T.textSecondary)
+    }
+    /// 分类色映射（272 批，恒 accent 退役）：
+    /// 创作面 catCreate、系统运维 catOps、
+    /// 安全/网络 catDiag、Siri catConnector，
+    /// 认 IconCategory 四类令牌。
+    private func iconColor(
+        _ kind: PermKind) -> Color {
+        switch kind {
+        case .camera, .photoRead, .photoAdd,
+             .microphone:
+            return IconCategory.color("create")
+        case .faceID, .localNetwork:
+            return IconCategory.color("diag")
+        case .siri:
+            return IconCategory.color("connector")
+        case .notifications, .location,
+             .calendar, .reminders,
+             .liveActivities, .background,
+             .pushEnv:
+            return IconCategory.color("ops")
+        }
+    }
     private func card(_ kinds: [PermKind]) -> some View {
         VStack(spacing: 0) {
             ForEach(kinds.indices, id: \.self) { idx in
@@ -277,8 +342,8 @@ struct PermissionsView: View {
     }
 
     /// 行形态（fix_permissions_uiux，对齐设置族）：
-    /// 图标列走 SetRow 形态（槽 24、字形封顶、
-    /// accent、spacing 11）；有动作的行整行成钮
+    /// 图标列走 SetRow 形态（row 档槽、分类色、
+    /// rowSpacing 令牌）；有动作的行整行成钮
     /// （SetRow 式 RowPressStyle + contentShape，
     /// 命中区 = 整行），胶囊只是行内的动作标示、
     /// 不再自成小钮；无动作行保持静态呈现。
@@ -318,9 +383,15 @@ struct PermissionsView: View {
     private func rowContent(_ kind: PermKind,
                             _ status: PermStatus)
         -> some View {
-        HStack(alignment: .center, spacing: 11) {
+        // 窄列状态词纵排（272 批）：双列状态
+        // 词入标题列下置、尾随只留动作标示，
+        // 不与标题/注横排挤压；单列逐值不变。
+        HStack(alignment: .center, spacing: IconToken
+            .rowSpacing(scale: SubpageLayout.tier
+                .chromeScale)) {
             Image(systemName: kind.icon)
-                .iconToken(.row, color: T.accent)
+                .iconToken(.row,
+                           color: iconColor(kind))
             VStack(alignment: .leading, spacing: 6) {
                 Text(Lang.t(kind.titleKey))
                     .font(FontFactory.font(size: f16, weight: .bold))
@@ -328,14 +399,18 @@ struct PermissionsView: View {
                 if showsNote(kind, status) {
                     Text(noteText(kind, status))
                         .font(FontFactory.font(size: f12, weight: .regular))
-                        // 长注行距（手势页说明口径，
-                        // 0.55 倍字号随 DT 缩放）。
+                        // 长注行距（0.55 倍字号随
+                        // DT 缩放）。
                         .lineSpacing(f12 * 0.55)
                         .foregroundStyle(T.glassLabel)
                 }
+                if dual {
+                    statusWord(kind, status)
+                }
             }
             Spacer()
-            trailing(kind, status)
+            trailing(kind, status,
+                     includeStatus: !dual)
         }
         .padding(.horizontal, 16
                  * SubpageLayout.tier.rowPadH)
@@ -382,25 +457,28 @@ struct PermissionsView: View {
         }
         return base
     }
+    /// 状态词单点：「未请求」与请求标示并置
+    /// 属重复信息（2026-11-28 反馈），标示
+    /// 在位时隐去；余状态词照常，值不动。
     @ViewBuilder
-    private func trailing(_ kind: PermKind,
+    private func statusWord(_ kind: PermKind,
                             _ status: PermStatus)
         -> some View {
+        if !(status == .notDetermined
+             && showsRequest(kind, status)) {
+            Text(Lang.t(status.userWordKey))
+                .font(FontFactory.font(size: f12, weight: .regular))
+                .foregroundStyle(statusTint(status))
+        }
+    }
+    @ViewBuilder
+    private func trailing(_ kind: PermKind,
+                            _ status: PermStatus,
+                            includeStatus: Bool)
+        -> some View {
         HStack(spacing: 10) {
-            // 「未请求」状态词与请求标示并置属重复
-            // 信息（用户 2026-11-28 装机反馈）：请
-            // 求标示在位时该词隐去（标示即表意）；
-            // 余状态词（已授权/已拒绝等）照常呈现，
-            // 状态值本身不动。
-            if !(status == .notDetermined
-                 && showsRequest(kind, status)) {
-                Text(Lang.t(status.userWordKey))
-                    // 状态词（语言页状态口径）：12pt
-                    // 常规字重的信息呈现，着色只表
-                    // 状态分组、不作操作强调（操作在
-                    // 标示）。
-                    .font(FontFactory.font(size: f12, weight: .regular))
-                    .foregroundStyle(statusTint(status))
+            if includeStatus {
+                statusWord(kind, status)
             }
             if showsRequest(kind, status) {
                 actionMark(label: Lang.t("perm.request"))

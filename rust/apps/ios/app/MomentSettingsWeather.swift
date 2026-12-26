@@ -287,6 +287,9 @@ struct WeatherView: View {
             .frame(maxWidth: .infinity)
     }
 
+    /// 说明卡全宽豁免（272 批登记）：说明
+    /// 跨两数据源、置双卡下横贯，不入任一
+    /// 列（入列归属任意且另一列空洞）。
     private var weatherNote: some View {
         Text(Lang.t("settings.weather_note"))
             .font(FontFactory.font(size: f12, weight: .regular))
@@ -348,7 +351,12 @@ struct WeatherView: View {
             !$0.isWhitespace
         }.count
         return VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 10) {
+            HStack(spacing: IconToken.rowSpacing(
+                scale: SubpageLayout.tier.chromeScale)) {
+                // 标题前置图标（272 批）：与天气
+                // 入口行同图标同分类色。
+                Image(systemName: Icons.cloudSun)
+                    .iconToken(.row, color: T.catCreate)
                 Text(Lang.t(titleKey))
                     .font(FontFactory.font(size: f16, weight: .bold))
                     .foregroundStyle(T.textMain)

@@ -345,8 +345,10 @@ struct RecycleBinView: View {
                                 }
                             }
                         } else {
+                        // 纵距收敛（272 批）：单列管理
+                        // 卡下距 12→20 同独立卡槽距。
                         summaryCard
-                            .padding(.bottom, 12)
+                            .padding(.bottom, 20)
                         if entries.isEmpty {
                             emptyCard
                         } else {

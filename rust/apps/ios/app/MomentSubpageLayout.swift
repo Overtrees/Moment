@@ -205,8 +205,8 @@ enum SubpageTier: Equatable {
             gutter: Self.cardGutter)
     }
 
-    /// 独立卡页（语言/手势/指南）网格列数，
-    /// 同谓词同槽距。
+    /// 独立卡页（语言/天气/指南）网格列数，
+    /// 同谓词（槽距 20 独立卡口径）。
     var cardColumns: Int {
         columnCount(
             containerW: usableContentWidth(.wide),
@@ -215,9 +215,10 @@ enum SubpageTier: Equatable {
 
     /// 设置首页双栏：分组彼此独立，左右两栏
     /// 分组（左外观/技巧/关于、右数据），槽
-    /// 距认 groupGutter；权限页两组同谓词。备份/诊断/
-    /// 桥/高级四页双列谓词见下（线 AI 补齐）；
-    /// 天气表单顺序单列（内容特性）。
+    /// 距认 groupGutter；权限页三组同谓词（左正在使用、
+    /// 右暂无功能+已声明）。备份/诊断/桥/
+    /// 高级四页双列谓词见下；天气双卡认
+    /// cardColumns、说明卡全宽豁免登记。
     var settingsTwoColumn: Bool {
         twoColumn(.wide, gutter: Self.groupGutter)
     }
