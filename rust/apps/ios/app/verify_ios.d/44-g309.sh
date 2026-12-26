@@ -25,6 +25,13 @@ write_ops = {
   "ops_refresh", "rescue_clear_caches",
   "uitest_run", "scenarios_run", "export_probe",
 }
+def strip(p):
+    return "\n".join(
+        ln for ln in open(p).read().split("\n")
+        if not ln.lstrip().startswith("//"))
+crypto = strip("MomentBridgeCrypto.swift")
+psettings = strip("MomentBridgePluginSettings.swift")
+bsettings = strip("MomentBridgeSettings.swift")
 def src(name):
     return open(root + "/bridge/plugins/examples/"
                 + name + ".moment-plugin.js").read()
@@ -59,6 +66,29 @@ checks = {
       and "recycleRestorePoints"
           in src("backup-audit")
       and "restoreReady" in src("backup-audit"),
+  # 权限跟随配对（13:23 裁定）：声明 write/ops
+  # 不在安装时因未授拒绝，有效集交集钳制；
+  # 测试专用仍拒
+  "scope_follow_pairing":
+      "exceeds" not in crypto
+      and "requiredScopes" in crypto
+      and "intersection(callable)" in crypto
+      and "test-only tool cannot" in crypto,
+  # 安装确认明示所需/已授/未授，配对页注上限
+  "scope_relation_ui":
+      "bridge.plugin_scope_relation" in psettings
+      and "bridge.plugin_scope_missing" in psettings
+      and "bridge.pair_plugin_note" in bsettings
+      and "grantWrite" in bsettings
+      and "grantOps" in bsettings,
+  "lang_scope_keys": all(
+      all(k in json.load(open(
+          "../../web/lang/%s.json" % c))
+          for k in ("bridge.plugin_scope_relation",
+                    "bridge.plugin_scope_missing",
+                    "bridge.pair_plugin_note"))
+      for c in ("zh-CN", "zh-TW", "en-US",
+                "ja-JP", "ko-KR")),
 }
 print(",".join(k for k, v in checks.items() if not v))
 PYEOF

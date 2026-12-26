@@ -736,5 +736,8 @@
   "guide.s7_body": "左スワイプで削除、長押しで複数選択。アバターで設定、検索でノートとタグ、Spotlightから直接アクセス。詳細は設定「ジェスチャー」を参照。",
   "settings.gesture_quick_view": "ジェスチャー早見",
   "gestures.settings_sub": "スワイプ · 長押し · スラッシュ · 2カラム",
-  "bridge.plugin_confirm_execute": "実行する"
+  "bridge.plugin_confirm_execute": "実行する",
+  "bridge.plugin_scope_relation": "プラグインに必要な権限：{needed}；現在のペアリング許可：{granted}。プラグインの上限はペアリング許可です。",
+  "bridge.plugin_scope_missing": "未許可：{names}。ペアリングで許可後に有効になります。解除後の再ペアリングで調整できます。",
+  "bridge.pair_plugin_note": "プラグイン権限はこの許可に従います：選択がプラグインの上限です。"
 }

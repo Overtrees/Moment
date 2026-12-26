@@ -1,7 +1,7 @@
 // ── Moment 扩展插件管理面（阶段四）──
 // 已装列表/启停/权限查看/本地导入/手动运行；
 // Git 索引分发归阶段五。导入两段：选文件 →
-// 预览校验（签名+声明，越权点名拒绝）→ 确认
+// 预览校验（签名+声明，未知/测试专用点名拒绝）→ 确认
 // 页呈现声明工具集 → 机主点按安装。未签名包
 // 仅开发者模式可装且常驻标记。呈现体例与桥页
 // 同族（glassCard + 行式），文案键 bridge.plugin_*
@@ -159,11 +159,35 @@ struct BridgePluginSectionView: View {
         let signState = m.isSigned
             ? Lang.t("bridge.plugin_signed")
             : Lang.t("bridge.plugin_unsigned")
-        return "\(m.name) \(m.version) · \(m.author)"
+        // 权限关系明示（2026-12-26 裁定）：插件
+        // 有效权限 = 声明 ∩ 配对授权，配对页候
+        // 选权限即上限；未授层点名，授后生效。
+        let needed = BridgeToolDeclaration
+            .requiredScopes(declared: m.tools)
+        func names(_ scopes: [String]) -> String {
+            scopes.map { Lang.t("bridge.scope_" + $0) }
+                .joined(separator: " · ")
+        }
+        var msg = "\(m.name) \(m.version) · \(m.author)"
             + " · \(signState)\n"
             + Lang.t("bridge.plugin_tools") + ": "
             + m.tools.sorted()
                 .joined(separator: ", ")
+            + "\n" + Lang.tf(
+                "bridge.plugin_scope_relation",
+                ["needed": names(needed),
+                 "granted": bridge.scopes.isEmpty
+                     ? Lang.t("bridge.scopes_none")
+                     : names(bridge.scopes)])
+        let missing = needed.filter {
+            $0 != "read" && !bridge.scopes.contains($0)
+        }
+        if !missing.isEmpty {
+            msg += "\n" + Lang.tf(
+                "bridge.plugin_scope_missing",
+                ["names": names(missing)])
+        }
+        return msg
     }
 
     @ViewBuilder

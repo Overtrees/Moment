@@ -736,5 +736,8 @@
   "guide.s7_body": "首頁左滑刪除、長按多選；頭像進設定，搜尋框找筆記與標籤；系統搜尋可直達筆記。手勢細節見本頁手勢節。",
   "settings.gesture_quick_view": "手勢速覽",
   "gestures.settings_sub": "左滑 · 長按 · 斜杠 · 雙欄",
-  "bridge.plugin_confirm_execute": "確認執行"
+  "bridge.plugin_confirm_execute": "確認執行",
+  "bridge.plugin_scope_relation": "外掛所需權限：{needed}；目前配對已授：{granted}。外掛可用權限以配對授權為上限。",
+  "bridge.plugin_scope_missing": "尚未授予：{names}。相關功能在配對授予後生效，註銷後重新配對可調整。",
+  "bridge.pair_plugin_note": "外掛權限跟隨此處授權：所選權限即外掛可用上限。"
 }

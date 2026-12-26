@@ -514,6 +514,9 @@ struct BridgeSettingsView: View {
                         isOn: $ui.grantOps,
                         disabled: false)
                 }
+                Text(Lang.t("bridge.pair_plugin_note"))
+                    .font(FontFactory.font(size: f12, weight: .regular))
+                    .foregroundStyle(T.textSecondary)
                 if bridge.pairConfirming {
                     Text(Lang.t("bridge.pair_waiting"))
                         .font(FontFactory.font(size: f13, weight: .regular))

@@ -736,5 +736,8 @@
   "guide.s7_body": "Swipe left to delete, long-press for multi-select; avatar opens Settings; search finds notes and tags; system Spotlight reaches notes directly. See Gesture Preview in Settings for details.",
   "settings.gesture_quick_view": "Gesture Quick View",
   "gestures.settings_sub": "Swipe · Long-press · Slash · Columns",
-  "bridge.plugin_confirm_execute": "Confirm"
+  "bridge.plugin_confirm_execute": "Confirm",
+  "bridge.plugin_scope_relation": "Plugin needs: {needed}; pairing grants: {granted}. Plugin access is capped by pairing grants.",
+  "bridge.plugin_scope_missing": "Not yet granted: {names}. Those features take effect once granted at pairing; re-pair after revoking to adjust.",
+  "bridge.pair_plugin_note": "Plugin permissions follow these grants: what you select here caps plugin access."
 }
