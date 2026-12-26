@@ -206,8 +206,7 @@ struct BridgePluginSectionView: View {
             $0 != "read" && !bridge.scopes.contains($0)
         }
         if !missing.isEmpty {
-            msg += "
-" + Lang.tf(
+            msg += "\n" + Lang.tf(
                 "bridge.plugin_scope_missing",
                 ["names": names(missing)])
         }
@@ -215,16 +214,14 @@ struct BridgePluginSectionView: View {
         // 诊断快照的插件安装时点名日志含笔记
         // 标题/ID、归维护层授权才可读。
         if m.tools.contains("diag_stream_snapshot") {
-            msg += "
-" + Lang.t(
+            msg += "\n" + Lang.t(
                 "bridge.plugin_diag_privacy")
         }
         // uiDrive 声明安装明示（第四层）：声
         // 明了界面操控必须在确认面点名，未勾
         // 选配对 ui 层时运行时拒绝。
         if !m.uiDrive.isEmpty {
-            msg += "
-" + Lang.tf(
+            msg += "\n" + Lang.tf(
                 "bridge.plugin_uidrive_declared",
                 ["caps": m.uiDrive.sorted()
                     .joined(separator: " · ")])
