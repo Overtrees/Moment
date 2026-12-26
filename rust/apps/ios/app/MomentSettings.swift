@@ -431,7 +431,7 @@ struct SettingsView: View {
                  "scheme-toggle-subpage", "subpage-advanced": route = .advanced
             case "subpage-backup": route = .backup
             case "subpage-bridge": route = .bridge
-            case "readme-gestures": route = .gestures
+            case "readme-gestures", "subpage-guide": route = .guide
             default: break
             }
         }
@@ -485,12 +485,12 @@ struct SettingsView: View {
     // (item:) 的 item 型约束；无关联值枚举本
     // 有自动一致性，显式写明供约束面直读。
     enum Sub: Identifiable, Hashable {
-        case backup, gestures, language, advanced,
+        case backup, guide, language, advanced,
              weather, permissions, recycle, bridge
         var id: String {
             switch self {
             case .backup: return "backup"
-            case .gestures: return "gestures"
+            case .guide: return "guide"
             case .language: return "language"
             case .advanced: return "advanced"
             case .weather: return "weather"
@@ -674,10 +674,10 @@ struct SettingsView: View {
                     SectionHeader(
                         text: Lang.t("settings.tips"),
                         topPad: 32)
-                    SetRow(title: Lang.t("settings.gesture_quick_view"),
+                    SetRow(title: Lang.t("guide.title"),
                            meta: Lang.t(
-                               "gestures.settings_sub")) {
-                        nav.open(.gestures)
+                               "guide.settings_sub")) {
+                        nav.open(.guide)
                     }
                     .glassCard(radius: Radius.panel)
         }
@@ -930,8 +930,8 @@ struct SettingsView: View {
                     "openLanguage": { _ in
                         nav.open(.language)
                     },
-                    "openGestures": { _ in
-                        nav.open(.gestures)
+                    "openGuide": { _ in
+                        nav.open(.guide)
                     },
                     "openAdvanced": { _ in
                         nav.open(.advanced)
@@ -954,7 +954,7 @@ struct SettingsView: View {
                     "lang": { langStore.code },
                     "bridgeLink": { bridge.linkState },
                     "sections": {
-                        "appearance,data,gestures,about"
+                        "appearance,data,tips,about"
                     },
                     "version": {
                         Bundle.main.object(

@@ -200,8 +200,8 @@ struct SettingsSubPage: View {
             BackupView(library: library)
         case .recycle:
             RecycleBinView(library: library)
-        case .gestures:
-            GesturesView()
+        case .guide:
+            UserGuideView()
         case .language:
             LanguageView()
         case .advanced:

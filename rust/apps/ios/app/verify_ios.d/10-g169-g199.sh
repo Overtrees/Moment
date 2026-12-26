@@ -1486,7 +1486,7 @@ _outlet_want = {
     "MomentMdFace.swift": 2, "MomentPermissions.swift": 1,
     "MomentRecycleBin.swift": 8, "MomentRescue.swift": 6,
     "MomentSettings.swift": 6, "MomentSettingsBackup.swift": 8,
-    "MomentSettingsGestures.swift": 1, "MomentSettingsLanguage.swift": 2,
+    "MomentUserGuide.swift": 2, "MomentSettingsLanguage.swift": 2,
     "MomentSettingsWeather.swift": 2, "MomentSubpageLayout.swift": 1,
     "MomentTextSize.swift": 2}
 _outlet_got = {}

@@ -661,7 +661,7 @@ if subp:
             "missing")
     for page in ("BackupView(library:",
                  "RecycleBinView(library:",
-                 "GesturesView()",
+                 "UserGuideView()",
                  "LanguageView()",
                  "AdvancedView(library:",
                  "WeatherView()",
@@ -1729,7 +1729,7 @@ lift = open(sys.argv[6], encoding="utf-8").read()
 if "pressDuration: TimeInterval = 0.48" not in lift \
         or "DragLift.pressDuration" not in drag:
     problems.append("AV139-3 drag duration source drift")
-gv = seg(settings, "struct GesturesView",
+gv = seg(settings, "struct UserGuideView",
          "// ── 天气页")
 ia = gv.find('Lang.t("gestures.avatar_name")')
 il = gv.find('Lang.t("gestures.longpress_name")')

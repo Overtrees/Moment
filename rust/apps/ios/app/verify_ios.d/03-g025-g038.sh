@@ -2337,7 +2337,7 @@ fi
 # DT36-3 文字定高容器零残留：装缩放文字的定高帧已全改最小高/胶囊生长——备份确认双钮（BackupView段
 # minHeight 44 ×2、全文件 frame(height: 44)零）、诊断日志页（DiagLogPage 段 minHeight
 # 46判据形态不变）。改图标钮退役——用户 2026-11-28 改判，图标钮定
-BV36=$(awk '/^struct BackupView/,/^struct GesturesView/' "$SETALL")
+BV36=$(awk '/^struct BackupView/,/^struct UserGuideView/' "$SETALL")
 # 取段沿革：拆分 B4 后 DiagLogPage 迁 MomentDiagView.swift 且居文件尾——DL36 改自 $DIAGVIEW
 # 抽至文件尾（尾锚 ListBlockView 留 $SRC、无对，语义不变）。改判（2026-12-08 FailToast 整替
 # 徽章）：徽章钮 minWidth/minHeight 36 生长式随浮点退役，改锁 toast 条内容驱动高——vertical

@@ -133,3 +133,6 @@ ja-JP:bridge.plugin_index_update
 zh-TW:bridge.plugin_index_update
 zh-TW:bridge.plugin_index_update_available
 zh-TW:bridge.plugin_timeout_dismiss
+zh-TW:guide.hint_close
+zh-TW:guide.s7_title
+zh-TW:guide.title

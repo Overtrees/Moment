@@ -112,7 +112,7 @@ fi
 # BK40-3 导出 toast 锚点后移：BackupView 段内ShareSheet 的 onComplete 恰 1 处；
 # status.shared在段内恰 2 处（opMessage 记录口径 + onComplete toast），
 # 确认底表段内零命中（生成成功不再即时
-BV40=$(awk '/^struct BackupView/,/^struct GesturesView/' "$SETALL")
+BV40=$(awk '/^struct BackupView/,/^struct UserGuideView/' "$SETALL")
 SHT40=$(awk '/private var backupConfirmSheet/,/^    private func showToast/' "$SETALL")
 # 硬编清理 A 路：认双面上下文集派生（分享 toast/记录口径逐面在位）。
 ha_shared=$(printf '%s' "$BV40" | partA eq - '"status.shared"' 'ShareSheet(url: url, onComplete:' 'private func opMessage')
@@ -629,7 +629,7 @@ want_obs = {"EditorView": 1, "EditorHeaderView": 1,
             "ChromeView": 1, "SectionHeader": 1,
             "BackupSectionTitle": 1, "SetRow": 1,
             "BackupRow": 1, "SettingsView": 1,
-            "BackupView": 1, "GesturesView": 1,
+            "BackupView": 1, "UserGuideView": 1,
             "WeatherView": 1, "LanguageView": 1}
 if obs != want_obs:
     fail.append(f"observers {obs} != {want_obs}")
@@ -702,7 +702,7 @@ want = {
     "SectionHeader": 1, "BackupSectionTitle": 1,
     "SetRow": 3, "BackupRow": 4,
     "SettingsView": 5, "BackupView": 6,
-    "GesturesView": 3, "WeatherView": 5,
+    "UserGuideView": 3, "WeatherView": 5,
     "LanguageView": 2, "BridgeSettingsView": 5,
     "PermissionsView": 2, "RescueView": 5,
     "WatchdogBar": 2,
