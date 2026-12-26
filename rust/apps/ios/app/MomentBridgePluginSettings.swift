@@ -249,8 +249,10 @@ struct BridgePluginSectionView: View {
         return msg
     }
 
-    /// 特性图标徽章（商店/已安装同源；未声明
-    /// 回落统一拼图，分类分色）。
+    /// 特性图标（商店/已安装同源；未声明回落
+    /// 统一拼图，分类分色；2026-12-26 用户裁定
+    /// 无框：字形分类色直显、无圆角框底，38pt
+    /// 槽位保列表对齐）。
     @ViewBuilder
     private func pluginBadge(
         symbol: String, tint: String
@@ -264,12 +266,9 @@ struct BridgePluginSectionView: View {
         }
         Image(systemName: symbol.isEmpty
             ? Icons.pluginDefault : symbol)
-            .font(FontFactory.font(size: 19, weight: .bold))
-            .foregroundStyle(T.onAccent)
+            .font(FontFactory.font(size: 24, weight: .bold))
+            .foregroundStyle(color)
             .frame(width: 38, height: 38)
-            .background(RoundedRectangle(
-                cornerRadius: 11, style: .continuous)
-                .fill(color))
     }
 
     @ViewBuilder

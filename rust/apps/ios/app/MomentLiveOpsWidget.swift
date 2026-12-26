@@ -101,8 +101,10 @@ private enum LiveOpStyle {
     }
 }
 
-/// 图标徽章：圆角方底 + 白色阶段图标，锁屏与
-/// 灵动岛展开态共用同一锚点形态。
+/// 图标锚点：无框字形分类/阶段色直显（2026-
+/// 12-26 用户裁定无框，与商店/已安装同源），
+/// 锁屏与灵动岛展开态共用同一锚点形态，槽位
+/// 尺寸保对齐。
 private struct LiveOpBadge: View {
     let kind: LiveOpKind
     let phase: LiveOpPhase
@@ -113,17 +115,12 @@ private struct LiveOpBadge: View {
     var body: some View {
         Image(systemName: LiveOpStyle.symbol(
             kind: kind, phase: phase, icon: icon))
-            .font(.system(size: size * 0.52,
+            .font(.system(size: size * 0.68,
                           weight: .bold))
-            .foregroundStyle(.white)
+            .foregroundStyle(LiveOpStyle.tint(
+                kind: kind, phase: phase,
+                tint: tintName))
             .frame(width: size, height: size)
-            .background(
-                RoundedRectangle(
-                    cornerRadius: size * 0.3,
-                    style: .continuous)
-                    .fill(LiveOpStyle.tint(
-                        kind: kind, phase: phase,
-                        tint: tintName)))
     }
 }
 
@@ -161,7 +158,8 @@ struct MomentLiveOpsWidget: Widget {
                 tint: a.opTint)
             HStack(alignment: .center, spacing: 12) {
                 LiveOpBadge(kind: a.opKind, phase: s.phase,
-                tint: a.opTint)
+                            icon: a.opIcon,
+                            tintName: a.opTint)
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(
                         alignment: .firstTextBaseline,
@@ -238,7 +236,7 @@ struct MomentLiveOpsWidget: Widget {
                     } else {
                         Image(systemName: LiveOpStyle.symbol(
                             kind: a.opKind, phase: s.phase,
-                tint: a.opTint))
+                            icon: a.opIcon))
                             .font(.headline)
                             .foregroundStyle(tint)
                     }
@@ -277,7 +275,7 @@ struct MomentLiveOpsWidget: Widget {
             } compactLeading: {
                 Image(systemName: LiveOpStyle.symbol(
                     kind: a.opKind, phase: s.phase,
-                tint: a.opTint))
+                    icon: a.opIcon))
                     .font(.caption.weight(.bold))
                     .foregroundStyle(tint)
             } compactTrailing: {
@@ -288,7 +286,7 @@ struct MomentLiveOpsWidget: Widget {
                 } else if s.phase != .running {
                     Image(systemName: LiveOpStyle.symbol(
                         kind: a.opKind, phase: s.phase,
-                tint: a.opTint))
+                    icon: a.opIcon))
                         .font(.caption2.weight(.bold))
                         .foregroundStyle(tint)
                 } else {
@@ -297,7 +295,7 @@ struct MomentLiveOpsWidget: Widget {
             } minimal: {
                 Image(systemName: LiveOpStyle.symbol(
                     kind: a.opKind, phase: s.phase,
-                tint: a.opTint))
+                    icon: a.opIcon))
                     .font(.caption2.weight(.bold))
                     .foregroundStyle(tint)
             }
