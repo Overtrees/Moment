@@ -265,7 +265,10 @@ fi
 # 预算吸收编译器漂移；结构性下降候选（wasm-opt、editor.js minifier）
 # 启用时同笔下调。SQLITE 津贴 = storage-worker 产物面（Worker wasm+胶水）。
 DIST_BUDGET=5740044
-WASM_BUDGET=4055611
+WASM_BUDGET=4072111
+# 2026-12-26 2.1.0 九面 Web 面（指南四组搜索/
+# 设置对齐/图标令牌/快照 generatedAt 入 wasm）CI
+# 实测主 wasm 4,069,111 B；预算取实测+3,000。
 # 2026-12-26 Web 四线整批合入 main（插件宿主+
 # 工具 46 件分发+链接导入+指南内容卡入 wasm，
 # plugin_host/guide/share/settings 增量）CI 实测
