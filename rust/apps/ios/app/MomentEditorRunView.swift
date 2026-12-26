@@ -622,12 +622,14 @@ struct RunTextView: UIViewRepresentable {
             coordinator.focusClaimFor = targetId
             coordinator.focusClaimAttempts = 0
         }
-        guard tv.window != nil else {
-            DiagLog.shared.log(.warn,
-                "EDIT focus claim skip \(targetId) "
-                + "why=no-window src=editor-focus")
-            return
-        }
+        // 未入窗静默留账（与块面 consumeFocus-
+        // Request 同口径）：新游程视图 update 先于
+        // 入窗是构造常态（斜杠插块拆游程），请求
+        // 不清、尝试不计、不记行，交付由入窗钩
+        // attemptPendingFocusClaim 因果驱动；旧形
+        // 态每插块刷 warn（2026-12-26 真机 8 次，
+        // 同秒入窗认领全 ok=1）属噪声非异常。
+        guard tv.window != nil else { return }
         DiagLog.shared.crumb(
             "EDIT focus claim-step \(targetId) pre")
         let ok = tv.becomeFirstResponder()
