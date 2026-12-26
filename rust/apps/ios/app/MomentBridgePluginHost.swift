@@ -676,6 +676,7 @@ private final class PluginRunSession {
         var outcome: [String: Any]?
         let coordinator = self.coordinator
         let effective = effectiveTools
+        let pluginName = package.manifest.name
         DispatchQueue.main.async {
             BridgeDispatcher.shared.dispatch(
                 name: tool, rawArgs: args,
@@ -683,8 +684,7 @@ private final class PluginRunSession {
                 coordinator: coordinator,
                 declaredTools: effective,
                 localCall: true,
-                source: "plugin:"
-                    + package.manifest.name) { result in
+                source: "plugin:" + pluginName) { result in
                 outcome = result
                 sem.signal()
             }
