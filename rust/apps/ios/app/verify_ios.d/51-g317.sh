@@ -1,0 +1,46 @@
+# verify_ios 分段 51：组 [317]（扩展页能力
+# 刷新锁）。负对照：文案回退旧口径（无界面
+# 操控/仅前台/Muse 专名）、队列指引埋回
+# 最近调用卡、最近调用显原始工具名、新工具
+# 无用户话映射即红。
+echo "[317] 扩展页文案随能力刷新+队列独立卡+最近调用用户话（负对照：旧口径回潮即红）"
+ord317=$(python3 - <<'PYEOF'
+import json
+settings = open("MomentBridgeSettings.swift").read()
+langs = {}
+for code in ("zh-CN", "zh-TW", "en-US",
+             "ja-JP", "ko-KR"):
+    langs[code] = json.load(open(
+        "../../web/lang/%s.json" % code))
+zh = langs["zh-CN"]
+checks = {
+  "overview_uidrive":
+      "界面操控" in zh["bridge.overview_note"],
+  "enable_queue_continued":
+      "排队" in zh["bridge.enable_note"]
+      and "后台" in zh["bridge.enable_note"],
+  "subtitle_plugins":
+      "插件" in zh["bridge.subtitle"],
+  "key_note_generic":
+      all("Muse" not in d["bridge.key_note"]
+          for d in langs.values()),
+  "queue_own_card":
+      "bridge.queue_title" in settings
+      and settings.index("bridge.queue_title")
+          < settings.index("bridge.recent_calls")
+      and all("bridge.queue_title" in d
+              for d in langs.values()),
+  "recent_user_label":
+      '"tool." + call.tool' in settings
+      and "Text(call.tool)" not in settings,
+  "new_tool_labels":
+      all(all(("tool." + n) in d for n in (
+          "queue_list", "queue_result",
+          "diag_stream_snapshot"))
+          for d in langs.values()),
+}
+print(",".join(k for k, v in checks.items() if not v))
+PYEOF
+)
+[ -z "$ord317" ] && ok "CC317 扩展页能力刷新在位" \
+  || bad "CC317 缺项：$ord317"

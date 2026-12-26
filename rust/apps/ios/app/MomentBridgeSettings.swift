@@ -359,6 +359,32 @@ struct BridgeSettingsView: View {
                     .padding(.horizontal, 16)
                     .padding(.vertical, 14)
                     .glassCard(radius: Radius.panel)
+                    // 离线队列+快捷指令独立卡（扩展页
+                    // 刷新 2026-12-26）：原埋最近调用卡
+                    // 内、分组归属不当，拆出自成一卡；
+                    // 队列计数中继真源、未收到不呈现。
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text(Lang.t("bridge.queue_title"))
+                            .font(FontFactory.font(size: f16, weight: .bold))
+                            .foregroundStyle(T.textMain)
+                        if let q = bridge.queueStatus {
+                            Text(Lang.tf(
+                                "bridge.queue_status",
+                                ["pending": "\(q.pending)",
+                                 "done": "\(q.done)",
+                                 "failed": "\(q.failed)"]))
+                                .font(FontFactory.font(size: f13, weight: .regular))
+                                .foregroundStyle(T.textSecondary)
+                        }
+                        Text(Lang.t(
+                            "bridge.shortcuts_guide"))
+                            .font(FontFactory.font(size: f12, weight: .regular))
+                            .foregroundStyle(T.textSecondary)
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 14)
+                    .glassCard(radius: Radius.panel)
+                    .padding(.top, 12)
                     // 最近调用（协调器环形留痕，只
                     // 记工具名/结果码/耗时，不记参数
                     // 与结果正文）。一卡式（用户
@@ -374,21 +400,6 @@ struct BridgeSettingsView: View {
                         Text(Lang.t("bridge.recent_calls"))
                             .font(FontFactory.font(size: f16, weight: .bold))
                             .foregroundStyle(T.textMain)
-                        // 档3 队列状态行：中继计数真源，
-                        // 未收到不呈现（不编造零值）。
-                        if let q = bridge.queueStatus {
-                            Text(Lang.tf(
-                                "bridge.queue_status",
-                                ["pending": "\(q.pending)",
-                                 "done": "\(q.done)",
-                                 "failed": "\(q.failed)"]))
-                                .font(FontFactory.font(size: f13, weight: .regular))
-                                .foregroundStyle(T.textSecondary)
-                        }
-                        Text(Lang.t(
-                            "bridge.shortcuts_guide"))
-                            .font(FontFactory.font(size: f12, weight: .regular))
-                            .foregroundStyle(T.textSecondary)
                         ScrollView {
                             LazyVStack(alignment: .leading,
                                        spacing: 8) {
@@ -407,9 +418,9 @@ struct BridgeSettingsView: View {
                                     ForEach(bridge.recentCalls) {
                                         call in
                                         HStack(spacing: 8) {
-                                            Text(call.tool)
-                                                .font(.system(size: f13,
-                                                              design: .monospaced))
+                                            Text(Lang.t(
+                                                "tool." + call.tool))
+                                                .font(FontFactory.font(size: f13, weight: .regular))
                                                 .foregroundStyle(
                                                     T.textMain)
                                             Spacer()
