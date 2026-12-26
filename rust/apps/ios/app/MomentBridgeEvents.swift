@@ -1,0 +1,457 @@
+// ── Moment 扩展事件订阅（阶段五）──
+// 笔记变更/编辑器状态事件：App 经 relay 推送、
+// 客户端以 events_poll 长轮询拉取（MCP 面为
+// HTTP 请求/响应、无客户端长连，推送止于中继
+// 环形缓冲——口径如实，不冒充端到端推送）。
+//
+// 契约：events_subscribe/events_unsubscribe 为
+// read 层 + 强制加密帧（BridgeE2E.requiredTools）；
+// 订阅真参数 {topics, clientPubKeyB64}，事件载
+// 荷以客户端公钥逐件封帧（临时 P-256 ECDH →
+// HKDF，info=moment-bridge-event-v1，AAD 绑
+// subscriptionId 与配对），relay 只见
+// subscriptionId/seq 与密文。events_poll 中继
+// 执行（明文游标参数，事件本体仍密文）。
+//
+// 背压：设备侧离线队列每订阅上限 200 件、
+// 中继环同上限，超限丢最旧并计数（dropped），
+// 客户端见 dropped>0 或 seq 跳变即以
+// notes_list 全量重同步。断线重连：订阅与 seq
+// 落盘，welcome 后 flush 队列；epoch=进程
+// bootSessionId，跨进程 seq 续增不回退。
+// scope 门：read 恒授层，安全模式受限集不收
+// （分发器 safe_mode_limited）；桥关/未配对/
+// 吊销时不产事件、吊销清全部订阅。
+
+import Foundation
+import CryptoKit
+import Combine
+
+enum BridgeEventTopic {
+    static let notesChanged = "notes.changed"
+    static let editorState = "editor.state"
+    static let all: Set<String> = [
+        notesChanged, editorState,
+    ]
+}
+
+struct BridgeEventSubscription {
+    let id: String
+    let topics: Set<String>
+    let clientPubKeyB64: String
+    var seq: Int
+    let createdAtMs: Int64
+}
+
+final class BridgeEventHub {
+    static let shared = BridgeEventHub()
+
+    static let maxSubscriptions = 8
+    static let queueCap = 200
+    static let ttlMs: Int64 =
+        7 * 24 * 3600 * 1000
+
+    private var subscriptions:
+        [String: BridgeEventSubscription] = [:]
+    /// 离线待发帧（已封帧文本），每订阅一队。
+    private var queue: [String: [String]] = [:]
+    private var droppedLocal: [String: Int] = [:]
+    private weak var coordinator: BridgeCoordinator?
+    private weak var library: Library?
+    private var memosCancellable: AnyCancellable?
+    private var snapshot: [String: String] = [:]
+    private var diffWork: DispatchWorkItem?
+    private var lastEditorMemoId: String?
+    private var attached = false
+
+    private init() { load() }
+
+    // ── 订阅落盘 ──
+
+    private func load() {
+        guard let data = UserDefaults.standard
+                .data(forKey: "bridgeEventSubs"),
+              let arr = try? JSONSerialization
+                .jsonObject(with: data)
+                as? [[String: Any]]
+        else { return }
+        let now = Self.nowMs()
+        for d in arr {
+            guard let id = d["id"] as? String,
+                  let topics = d["topics"] as? [String],
+                  let pub = d["clientPubKeyB64"]
+                      as? String,
+                  let created = (d["createdAtMs"]
+                      as? NSNumber)?.int64Value,
+                  now - created < Self.ttlMs
+            else { continue }
+            subscriptions[id] =
+                BridgeEventSubscription(
+                    id: id,
+                    topics: Set(topics).intersection(
+                        BridgeEventTopic.all),
+                    clientPubKeyB64: pub,
+                    seq: (d["seq"] as? NSNumber)?
+                        .intValue ?? 0,
+                    createdAtMs: created)
+        }
+    }
+
+    private func save() {
+        let arr: [[String: Any]] =
+            subscriptions.values.map {
+                [
+                    "id": $0.id,
+                    "topics": Array($0.topics),
+                    "clientPubKeyB64":
+                        $0.clientPubKeyB64,
+                    "seq": $0.seq,
+                    "createdAtMs": $0.createdAtMs,
+                ]
+            }
+        if let data = try? JSONSerialization
+            .data(withJSONObject: arr) {
+            UserDefaults.standard.set(
+                data, forKey: "bridgeEventSubs")
+        }
+    }
+
+    static func nowMs() -> Int64 {
+        Int64(Date().timeIntervalSince1970 * 1000)
+    }
+
+    // ── 工具面 ──
+
+    func subscribe(
+        args: [String: Any]
+    ) -> Result<[String: Any], BridgeToolError> {
+        let topics = Set(
+            (args["topics"] as? [Any])?
+                .compactMap { $0 as? String } ?? [])
+        guard !topics.isEmpty,
+              topics.isSubset(of: BridgeEventTopic.all)
+        else {
+            return .failure(.invalidParams(
+                "topics must be a non-empty subset "
+                + "of notes.changed/editor.state"))
+        }
+        guard let pubB64 = args["clientPubKeyB64"]
+                as? String,
+              let pubData = Data(
+                base64Encoded: pubB64),
+              (try? P256.KeyAgreement.PublicKey(
+                x963Representation: pubData)) != nil
+        else {
+            return .failure(.invalidParams(
+                "clientPubKeyB64 must be a P-256 "
+                + "X9.63 public key"))
+        }
+        // 同公钥同主题集重订阅 = 幂等回既有订阅
+        // （客户端重连恢复不堆积订阅）。
+        if let existing = subscriptions.values
+            .first(where: {
+                $0.clientPubKeyB64 == pubB64
+                    && $0.topics == topics
+            }) {
+            return .success(payload(existing))
+        }
+        guard subscriptions.count
+                < Self.maxSubscriptions
+        else {
+            return .failure(BridgeToolError(
+                code: "subscription_limit",
+                message: "too many event "
+                    + "subscriptions (max "
+                    + "\(Self.maxSubscriptions))"))
+        }
+        let sub = BridgeEventSubscription(
+            id: UUID().uuidString,
+            topics: topics,
+            clientPubKeyB64: pubB64,
+            seq: 0, createdAtMs: Self.nowMs())
+        subscriptions[sub.id] = sub
+        save()
+        DiagLog.shared.log(.info,
+            "BRIDGE event subscribe id=\(sub.id) "
+            + "topics=\(topics.sorted().joined(separator: ",")) "
+            + "src=bridge-events")
+        return .success(payload(sub))
+    }
+
+    func unsubscribe(
+        args: [String: Any]
+    ) -> Result<[String: Any], BridgeToolError> {
+        guard let id = args["subscriptionId"]
+                as? String, !id.isEmpty
+        else {
+            return .failure(.invalidParams(
+                "subscriptionId required"))
+        }
+        let existed =
+            subscriptions.removeValue(forKey: id)
+                != nil
+        queue.removeValue(forKey: id)
+        droppedLocal.removeValue(forKey: id)
+        save()
+        if existed {
+            sendControl([
+                "moment.control": "event_purge",
+                "subscriptionId": id,
+            ])
+            DiagLog.shared.log(.info,
+                "BRIDGE event unsubscribe id=\(id) "
+                + "src=bridge-events")
+        }
+        return .success([
+            "subscriptionId": id,
+            "removed": existed,
+        ])
+    }
+
+    private func payload(
+        _ sub: BridgeEventSubscription
+    ) -> [String: Any] {
+        [
+            "subscriptionId": sub.id,
+            "topics": Array(sub.topics).sorted(),
+            "nextSeq": sub.seq,
+            "epoch": coordinator?.bootSessionId
+                ?? "",
+            "pollTool": "events_poll",
+            "queueCap": Self.queueCap,
+        ]
+    }
+
+    /// 吊销收口：清全部订阅与队列（中继缓冲随
+    /// 配对吊销不可达，本地不留客户端公钥）。
+    func clearAll() {
+        subscriptions = [:]
+        queue = [:]
+        droppedLocal = [:]
+        save()
+    }
+
+    // ── 事件源接线 ──
+
+    func attach(library: Library,
+                coordinator: BridgeCoordinator) {
+        self.library = library
+        self.coordinator = coordinator
+        guard !attached else { return }
+        attached = true
+        snapshot = Self.signatures(library.memos)
+        // 笔记变更：memos 发布者去抖 500ms 后差
+        // 分（同篇连改合并为一件，背压第一道）。
+        memosCancellable = library.$memos
+            .dropFirst()
+            .sink { [weak self] _ in
+                self?.scheduleDiff()
+            }
+        // 编辑器状态：在席注册表变更发布单点经
+        // 等待者面订阅（恒回 false 不注销）。
+        _ = EditorSeatRegistry.shared
+            .addSeatWaiter { [weak self] in
+                self?.editorSeatChanged()
+                return false
+            }
+        lastEditorMemoId =
+            EditorSeatRegistry.shared.currentMemoId
+    }
+
+    private static func signatures(
+        _ memos: [MemoItem]
+    ) -> [String: String] {
+        var out: [String: String] = [:]
+        for m in memos {
+            out[m.id] = "\(m.updatedAt)|"
+                + "\(m.deletedAtMs ?? 0)|"
+                + "\(m.blocks.count)|\(m.title)"
+        }
+        return out
+    }
+
+    private func scheduleDiff() {
+        diffWork?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            self?.diffNotes()
+        }
+        diffWork = work
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 0.5, execute: work)
+    }
+
+    private func diffNotes() {
+        guard let library else { return }
+        let now = Self.signatures(library.memos)
+        let byId = Dictionary(
+            uniqueKeysWithValues: library.memos
+                .map { ($0.id, $0) })
+        var events: [[String: Any]] = []
+        for (id, sig) in now where snapshot[id] != sig {
+            let kind = snapshot[id] == nil
+                ? "created" : "updated"
+            var e: [String: Any] = [
+                "topic": BridgeEventTopic.notesChanged,
+                "kind": kind, "memoId": id,
+            ]
+            if let m = byId[id] {
+                e["updatedAt"] = m.updatedAt
+                if let d = m.deletedAtMs {
+                    e["deletedAt"] = d
+                    e["kind"] = "trashed"
+                }
+            }
+            events.append(e)
+        }
+        for id in snapshot.keys where now[id] == nil {
+            events.append([
+                "topic": BridgeEventTopic.notesChanged,
+                "kind": "removed", "memoId": id,
+            ])
+        }
+        snapshot = now
+        for e in events { emit(e) }
+    }
+
+    private func editorSeatChanged() {
+        let current =
+            EditorSeatRegistry.shared.currentMemoId
+        guard current != lastEditorMemoId else {
+            return
+        }
+        lastEditorMemoId = current
+        var e: [String: Any] = [
+            "topic": BridgeEventTopic.editorState,
+            "kind": current == nil
+                ? "closed" : "opened",
+        ]
+        if let current { e["memoId"] = current }
+        emit(e)
+    }
+
+    // ── 封帧与发送 ──
+
+    private func emit(_ event: [String: Any]) {
+        guard let coordinator,
+              coordinator.enabled,
+              coordinator.isPaired,
+              let topic = event["topic"] as? String
+        else { return }
+        for sub in subscriptions.values
+        where sub.topics.contains(topic) {
+            var s = sub
+            s.seq += 1
+            subscriptions[s.id] = s
+            var payload = event
+            payload["seq"] = s.seq
+            payload["ts"] = Self.nowMs()
+            payload["epoch"] =
+                coordinator.bootSessionId
+            if (droppedLocal[s.id] ?? 0) > 0 {
+                payload["droppedBefore"] =
+                    droppedLocal[s.id]
+                droppedLocal[s.id] = 0
+            }
+            guard let sealed = seal(
+                payload: payload, sub: s,
+                pairingId: coordinator.pairingId
+                    ?? ""),
+                  let text = BridgeJSON.stringify([
+                    "moment.control": "event",
+                    "subscriptionId": s.id,
+                    "seq": s.seq,
+                    "sealed": sealed,
+                  ])
+            else { continue }
+            enqueue(text, subId: s.id)
+        }
+        save()
+        flush()
+    }
+
+    private func enqueue(_ text: String,
+                         subId: String) {
+        var q = queue[subId] ?? []
+        q.append(text)
+        if q.count > Self.queueCap {
+            let drop = q.count - Self.queueCap
+            q.removeFirst(drop)
+            droppedLocal[subId, default: 0] += drop
+            DiagLog.shared.log(.warn,
+                "BRIDGE event queue drop n=\(drop) "
+                + "sub=\(subId) src=bridge-events")
+        }
+        queue[subId] = q
+    }
+
+    /// welcome 后与每次产事件时冲队列；未连接
+    /// 留队（断线重连口径），发送失败留队重试。
+    func flush() {
+        guard let coordinator,
+              coordinator.linkState == "connected"
+        else { return }
+        for (subId, frames) in queue {
+            var sent = 0
+            for text in frames {
+                if coordinator.transport.send(text) {
+                    sent += 1
+                } else { break }
+            }
+            queue[subId] =
+                Array(frames.dropFirst(sent))
+        }
+    }
+
+    private func sendControl(
+        _ obj: [String: Any]) {
+        guard let coordinator,
+              let text = BridgeJSON.stringify(obj)
+        else { return }
+        _ = coordinator.transport.send(text)
+    }
+
+    /// 事件封帧：临时密钥 ECDH 客户端公钥，
+    /// relay 只见密文（口径见文件头）。
+    private func seal(
+        payload: [String: Any],
+        sub: BridgeEventSubscription,
+        pairingId: String
+    ) -> [String: Any]? {
+        guard let pubData = Data(
+                base64Encoded: sub.clientPubKeyB64),
+              let pub = try? P256.KeyAgreement
+                .PublicKey(x963Representation: pubData)
+        else { return nil }
+        let ephemeral = P256.KeyAgreement.PrivateKey()
+        guard let shared = try? ephemeral
+                .sharedSecretFromKeyAgreement(with: pub)
+        else { return nil }
+        let salt = SHA256.hash(
+            data: Data(pairingId.utf8))
+        let key = shared.hkdfDerivedSymmetricKey(
+            using: SHA256.self,
+            salt: Data(salt),
+            sharedInfo: Data(
+                "moment-bridge-event-v1".utf8),
+            outputByteCount: 32)
+        let aad = Data(
+            ("moment-event-v1|\(sub.id)|"
+             + pairingId).utf8)
+        guard let plain = BridgeCanonical.data(payload),
+              let box = try? AES.GCM.seal(
+                plain, using: key,
+                authenticating: aad)
+        else { return nil }
+        var ct = Data(box.ciphertext)
+        ct.append(box.tag)
+        return [
+            "v": 1,
+            "epk": ephemeral.publicKey
+                .x963Representation
+                .base64EncodedString(),
+            "nonce": Data(box.nonce)
+                .base64EncodedString(),
+            "ct": ct.base64EncodedString(),
+        ]
+    }
+}

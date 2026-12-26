@@ -222,10 +222,12 @@ final class BridgeDispatcher {
         }
         // ops_get_sources 由中继侧执行（origin=relay）；
         // 若帧误达 App，诚实回 unknown_tool。
-        if name == "ops_get_sources" {
+        // events_poll 同为中继执行（事件环在中继）。
+        if name == "ops_get_sources"
+            || name == "events_poll" {
             fail(BridgeToolError(
                 code: "unknown_tool",
-                message: "ops_get_sources is relay-executed"))
+                message: "\(name) is relay-executed"))
             return
         }
         // Bridge 测试面隔离（波次 2）：uitest/scenarios/
@@ -878,6 +880,27 @@ final class BridgeDispatcher {
             }
             switch BridgeBatchTools.runBatch(
                 args, library: library) {
+            case .success(let p): ok(p)
+            case .failure(let e): fail(e)
+            }
+        case "export_note":
+            guard let library else {
+                fail(.libraryUnavailable); return
+            }
+            switch BridgeReadTools.exportNote(
+                args, library: library) {
+            case .success(let p): ok(p)
+            case .failure(let e): fail(e)
+            }
+        case "events_subscribe":
+            switch BridgeEventHub.shared.subscribe(
+                args: args) {
+            case .success(let p): ok(p)
+            case .failure(let e): fail(e)
+            }
+        case "events_unsubscribe":
+            switch BridgeEventHub.shared
+                .unsubscribe(args: args) {
             case .success(let p): ok(p)
             case .failure(let e): fail(e)
             }

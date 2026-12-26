@@ -34,6 +34,10 @@ enum BridgeE2E {
         "editor_update_block",
         "editor_set_block_type",
         "notes_batch",
+        // 阶段五事件订阅：订阅参数含客户端公钥、
+        // 事件载荷逐件封帧，明文订阅一律拒绝。
+        "events_subscribe",
+        "events_unsubscribe",
     ]
 
     private static let service =

@@ -224,6 +224,19 @@ AI 模型 / 自动化客户端
   scope 语义）、脚本宿主 API（`moment.call` 同名
   同义）、一致性测试（同脚本双端对照跑）。未来
   原生客户端按契约接入，不另立协议。
+- 插件死循环进程隔离列远期项（2026-12-26
+  用户裁定维持现状 + 页面解围提示）：现状
+  JSC 无公开中断 API，纯计算死循环线程无法
+  强杀，靠 watchdog 超时 + deadline 门拒后续
+  调用 + 单并发闸占位 + 扩展页超时横幅（点名
+  插件、调用已拒、停用直达/重启 App 清运行
+  位指引）。根治方案留痕：App Extension/XPC
+  独立进程承载脚本宿主，超时杀进程重启、运行
+  位随进程回收；中间态可用 WKWebView 内容进
+  程（系统可回收）；指令预算（步数计数）只限
+  速不根治、不作主路。生态成型后迁档一（独
+  立进程），宿主 API 面（`moment.call`）不变、
+  插件无感知。
 
 ## 六、阶段三落地账（2026-12-26）
 
@@ -309,12 +322,58 @@ timeout 全记，info/warn 导出可见）。
 景、包体积实测（源码增量见提交账，JSC
 系统框架零打包）。
 
-## 八、未验与说明
+## 八、阶段五落地账（2026-12-26）
+
+事件订阅三件入册（清单 56 件，read 层）：
+`events_subscribe`/`events_unsubscribe` 强制
+加密帧（真参数含主题集与客户端 P-256 公钥），
+`events_poll` 中继执行长轮询拉取。口径如实：
+MCP 面为 HTTP 请求/响应、无客户端长连，推送
+止于中继环形缓冲（App 经 WSS 推、中继落环、
+客户端 poll 拉），不冒充端到端推送。主题
+`notes.changed`（memos 差分去抖 500ms 合并）
+与 `editor.state`（在席注册表变更单点）；
+事件载荷逐件以客户端公钥封帧（临时 ECDH，
+info `moment-bridge-event-v1`，AAD 绑订阅与
+配对），relay 只见 subscriptionId/seq 与密文。
+背压双上限 200 件（设备离线队列 + 中继环），
+超限丢最旧计数，`droppedBefore`/`dropped`
+告知客户端以 notes_list 重同步；订阅与 seq
+落盘、welcome 后 flush、幂等重订阅、吊销双
+路清订阅、退订清中继环。参考客户端
+`bridge/relay/e2e-client.mjs` 增
+`makeEventClient`。
+
+`export_note` 生产化（read 层）：单篇
+MD/HTML 走生产导出同链（ExportContextBuilder
+自备忘构建 + ExportMarkdown/ExportHtml），读
+落盘态，回传上限 512KiB 超限
+`export_too_large` 不截断；加密帧可选覆盖。
+
+Git 索引分发（裁定 B）：`bridge/plugins/
+index.json` v1 + `INDEX.md` 规范（六步校验链
+拉索引→下载→sha256 对账→Ed25519 验签→声明
+三拒→用户确认，任一失败整单拒绝；semver 只
+升不降），首条示例插件。客户端
+`MomentBridgePluginIndex.swift` 拉取校验、
+管理面索引区呈现更新标记，安装仍入既有确认
+页不自动装；不自建服务器。
+
+Web 同构：`bridge/contract/conformance.mjs`
+跨端契约一致性检查（清单/scope/加密帧/索引
+验签逐项实读判定），`bridge/contract/
+WEB-HOST.md` 宿主 API 对齐规格 + 一致性清单
+9 项 + Web 缺口登记（Web 无 MCP 桥宿主，
+`bridge_wire` 为编辑器内桥非 MCP 面，逐项未
+实现不冒充）。锁 [305] 带负对照。
+
+## 九、未验与说明
 
 - 本方案基于源码通读与 268 包标记实证；阶段
-  二/三/四真机直连、AI 侧写与插件导入运行
-  均待用户一趟。
-- JSC 体积/性能为系统框架常识量级，阶段四
-  落码时以构建实测为准。
-- Web 同构宿主仅方案级，Web 桥现状不在本线
-  盘点范围，阶段五前补盘点。
+  二/三/四/五真机直连、AI 侧写、插件导入与
+  索引安装、事件订阅一趟均待用户真机。
+- JSC 体积/性能为系统框架常识量级，以构建
+  实测为准；阶段三/四/五包体积未实测。
+- Web 宿主仅契约与清单级，Web 实现未落码
+  （缺口见 WEB-HOST.md），同脚本双端对照跑
+  待 Web 宿主落地后执行。

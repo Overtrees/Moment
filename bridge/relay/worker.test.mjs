@@ -8,6 +8,10 @@
 // secret 恒时比对（行为面：近似 secret 全拒）、
 // 限速在 scope 门后、tools/list 按 scope 过滤、
 // pending 不可覆盖、ping 查 authed，逐项有测。
+// 阶段五：export_note/events_* 四件入册（read
+// 可见、subscribe/unsubscribe 强制 _e2e 形态）、
+// 事件入环/poll 拉取/环上限丢弃/未 authed 丢
+// 弃/purge/未知订阅空回/长轮询。
 // 不覆盖：device 不应答超时（READ 15s，登记）、
 // ops_get_sources 真外网（fetch 打桩测 sanitize）。
 import { test } from "node:test";
@@ -23,6 +27,7 @@ function makeRoom() {
     storage: {
       get: async (k) => store.get(k),
       put: async (k, v) => store.set(k, v),
+      delete: async (k) => store.delete(k),
       setAlarm: async () => {},
     },
     getWebSockets: () => sockets,
@@ -711,4 +716,216 @@ test("e2e：篡改密文在设备侧解密必败（AAD/标签校验）", async (
       additionalData: new TextEncoder().encode(
         "moment-e2e-v1|notes_create|pid-tamper") },
     aes, Buffer.from(frame.ct, "base64")));
+});
+
+// ---- 阶段五：export_note + 事件订阅 ----
+const payloadOf = (data) => JSON.parse(data.result.content[0].text);
+async function sendControl(room, ws, frame) {
+  await room.webSocketMessage(ws, JSON.stringify(frame));
+}
+async function sendEvent(room, ws, subscriptionId, seq, sealed) {
+  await sendControl(room, ws, {
+    "moment.control": "event", subscriptionId, seq,
+    sealed: sealed ?? { v: 1, nonce: "n" + seq, ct: "c" + seq },
+  });
+}
+async function pollEvents(room, secret, args) {
+  const { data } = await mcp(room, secret, call("events_poll", args));
+  assert.equal(data.result.isError, false, JSON.stringify(data));
+  return payloadOf(data);
+}
+
+test("阶段五清单：四新工具 read 配对可见、形态与受理口径", async () => {
+  const { room, sockets } = makeRoom();
+  const { secret } = await pair(room, ["read"]);
+  const ws = attachAuthed(room, sockets);
+  const { data } = await mcp(room, secret,
+    { jsonrpc: "2.0", id: 1, method: "tools/list" });
+  const tools = data.result.tools;
+  const byName = new Map(tools.map((t) => [t.name, t]));
+  for (const name of ["export_note", "events_subscribe",
+                      "events_unsubscribe", "events_poll"]) {
+    assert.ok(byName.has(name), name + " 须对 read 配对可见");
+  }
+  // 全量 56 件 − write15 − ops9 − uitest4 = read 可见 28
+  assert.equal(tools.length, 28);
+  const exp = byName.get("export_note").inputSchema;
+  assert.deepEqual(exp.properties.format.enum, ["md", "html"]);
+  assert.ok(exp.properties.id && exp.properties._e2e,
+    "export_note 须带 id 与可选 _e2e");
+  for (const name of ["events_subscribe", "events_unsubscribe"]) {
+    const schema = byName.get(name).inputSchema;
+    assert.deepEqual(Object.keys(schema.properties), ["_e2e"], name);
+    assert.deepEqual(schema.required, ["_e2e"], name);
+    assert.deepEqual(schema.properties._e2e.required,
+      ["v", "epk", "nonce", "ct"], name);
+  }
+  const pollSchema = byName.get("events_poll").inputSchema;
+  assert.deepEqual(Object.keys(pollSchema.properties).sort(),
+    ["afterSeq", "subscriptionId", "waitMs"]);
+  assert.deepEqual(pollSchema.required, ["subscriptionId"]);
+  // read 级受理：export/subscribe/unsubscribe 转发设备，
+  // events_poll 中继执行零转发（无事件亦空回不报错）
+  const frame = { _e2e: { v: 1, epk: "e", nonce: "n", ct: "c" } };
+  for (const [name, args] of [
+    ["export_note", { id: "m1", format: "md" }],
+    ["events_subscribe", frame],
+    ["events_unsubscribe", frame],
+  ]) {
+    const { data: d } = await mcp(room, secret, call(name, args));
+    assert.equal(d.result.isError, false, name);
+  }
+  assert.equal(ws.sent.length, 3);
+  const empty = await pollEvents(room, secret,
+    { subscriptionId: "sub-none", afterSeq: 0, waitMs: 0 });
+  assert.deepEqual(empty.events, []);
+  assert.equal(ws.sent.length, 3, "events_poll 不得转发到设备");
+});
+
+test("事件：入环后 poll 按 afterSeq 拉取，重复/倒退/非法帧丢弃", async () => {
+  const { room, sockets } = makeRoom();
+  const { secret } = await pair(room, ["read"]);
+  const ws = attachAuthed(room, sockets);
+  const before = Date.now();
+  for (const seq of [1, 2, 3]) await sendEvent(room, ws, "sub-a", seq);
+  // 负对照：重复 seq、倒退 seq、seq=0、sealed 空、空订阅 id
+  await sendEvent(room, ws, "sub-a", 3,
+    { v: 1, nonce: "dup", ct: "dup" });
+  await sendEvent(room, ws, "sub-a", 2);
+  await sendEvent(room, ws, "sub-a", 0);
+  await sendControl(room, ws, { "moment.control": "event",
+    subscriptionId: "sub-a", seq: 4, sealed: null });
+  await sendEvent(room, ws, "", 1);
+  const all = await pollEvents(room, secret,
+    { subscriptionId: "sub-a", afterSeq: 0, waitMs: 0 });
+  assert.equal(all.subscriptionId, "sub-a");
+  assert.deepEqual(all.events.map((e) => e.seq), [1, 2, 3]);
+  assert.deepEqual(all.events[2].sealed,
+    { v: 1, nonce: "n3", ct: "c3" }, "重复帧不得覆盖原事件");
+  assert.ok(all.events.every((e) =>
+    typeof e.ts === "number" && e.ts >= before
+    && e.ts <= Date.now()), "ts 由服务端打");
+  assert.equal(all.dropped, 0);
+  assert.equal(all.nextSeq, 3);
+  assert.ok(typeof all.serverTs === "number");
+  const tail = await pollEvents(room, secret,
+    { subscriptionId: "sub-a", afterSeq: 1 });
+  assert.deepEqual(tail.events.map((e) => e.seq), [2, 3]);
+  assert.equal(tail.nextSeq, 3);
+  const none = await pollEvents(room, secret,
+    { subscriptionId: "sub-a", afterSeq: 3 });
+  assert.deepEqual(none.events, []);
+  assert.equal(none.nextSeq, 3, "无新事件 nextSeq 停在 afterSeq");
+  assert.equal(ws.sent.length, 0, "poll 中继执行、零转发");
+});
+
+test("事件：环上限 200 丢最旧计数，poll 单批 100 续拉不丢件", async () => {
+  const { room, sockets } = makeRoom();
+  const { secret } = await pair(room, ["read"]);
+  const ws = attachAuthed(room, sockets);
+  for (let seq = 1; seq <= 205; seq++) {
+    await sendEvent(room, ws, "sub-ring", seq);
+  }
+  const first = await pollEvents(room, secret,
+    { subscriptionId: "sub-ring", afterSeq: 0 });
+  assert.equal(first.events.length, 100, "单批上限 100");
+  assert.equal(first.events[0].seq, 6, "最旧 5 件已被环丢弃");
+  assert.equal(first.events.at(-1).seq, 105);
+  assert.equal(first.dropped, 5);
+  assert.equal(first.nextSeq, 105);
+  const second = await pollEvents(room, secret,
+    { subscriptionId: "sub-ring", afterSeq: first.nextSeq });
+  assert.equal(second.events.length, 100);
+  assert.equal(second.events[0].seq, 106);
+  assert.equal(second.events.at(-1).seq, 205);
+  assert.equal(second.dropped, 5);
+  assert.equal(second.nextSeq, 205);
+});
+
+test("事件：未 authed 的 event/purge 静默丢弃", async () => {
+  const { room, sockets, store } = makeRoom();
+  const { secret } = await pair(room, ["read"]);
+  const authed = attachAuthed(room, sockets);
+  const anon = fakeWs(room, sockets, { authed: false });
+  await sendEvent(room, authed, "sub-b", 1);
+  await sendEvent(room, anon, "sub-b", 2);
+  await sendEvent(room, anon, "sub-anon", 1);
+  await sendControl(room, anon, { "moment.control": "event_purge",
+    subscriptionId: "sub-b" });
+  assert.equal(anon.sent.length, 0, "未 authed 帧不回任何信号");
+  assert.equal(anon.closed, null, "未 authed 事件帧不断连");
+  assert.ok(!store.has("events:sub-anon"));
+  const got = await pollEvents(room, secret,
+    { subscriptionId: "sub-b", afterSeq: 0 });
+  assert.deepEqual(got.events.map((e) => e.seq), [1],
+    "未 authed 入环/purge 均不得生效");
+});
+
+test("事件：purge 后 poll 空且 seq 可从头入环", async () => {
+  const { room, sockets, store } = makeRoom();
+  const { secret } = await pair(room, ["read"]);
+  const ws = attachAuthed(room, sockets);
+  for (const seq of [1, 2, 3]) await sendEvent(room, ws, "sub-c", seq);
+  await sendControl(room, ws, { "moment.control": "event_purge",
+    subscriptionId: "sub-c" });
+  assert.ok(!store.has("events:sub-c"));
+  const empty = await pollEvents(room, secret,
+    { subscriptionId: "sub-c", afterSeq: 3 });
+  assert.deepEqual(empty.events, []);
+  assert.equal(empty.dropped, 0);
+  assert.equal(empty.nextSeq, 3);
+  await sendEvent(room, ws, "sub-c", 1);
+  const again = await pollEvents(room, secret,
+    { subscriptionId: "sub-c", afterSeq: 0 });
+  assert.deepEqual(again.events.map((e) => e.seq), [1]);
+});
+
+test("事件：poll 未知订阅空回不报错；参数非法 invalid_params", async () => {
+  const { room } = makeRoom();
+  const { secret } = await pair(room, ["read"]);
+  const unknown = await pollEvents(room, secret,
+    { subscriptionId: "sub-unknown", afterSeq: 7, waitMs: 0 });
+  assert.deepEqual(unknown.events, []);
+  assert.equal(unknown.dropped, 0);
+  assert.equal(unknown.nextSeq, 7);
+  assert.ok(typeof unknown.serverTs === "number");
+  for (const args of [
+    { subscriptionId: "", afterSeq: 0 },
+    { afterSeq: 0 },
+    { subscriptionId: "sub-x", afterSeq: -1 },
+    { subscriptionId: "sub-x", afterSeq: 1.5 },
+    { subscriptionId: "sub-x", waitMs: "soon" },
+  ]) {
+    const { data } = await mcp(room, secret, call("events_poll", args));
+    assert.equal(data.result.isError, true, JSON.stringify(args));
+    assert.equal(toolCode(data), "invalid_params", JSON.stringify(args));
+  }
+  // waitMs 负值钳到 0：未知订阅立即空回不长等
+  const t0 = Date.now();
+  const clamped = await pollEvents(room, secret,
+    { subscriptionId: "sub-unknown", afterSeq: 0, waitMs: -5000 });
+  assert.deepEqual(clamped.events, []);
+  assert.ok(Date.now() - t0 < 1000, "waitMs 负值须钳 0");
+});
+
+test("事件：长轮询等到事件提前回，超时空回", async () => {
+  const { room, sockets } = makeRoom();
+  const { secret } = await pair(room, ["read"]);
+  const ws = attachAuthed(room, sockets);
+  const t0 = Date.now();
+  const pending = pollEvents(room, secret,
+    { subscriptionId: "sub-live", afterSeq: 0, waitMs: 3000 });
+  setTimeout(() => { void sendEvent(room, ws, "sub-live", 1); }, 150);
+  const got = await pending;
+  const elapsed = Date.now() - t0;
+  assert.deepEqual(got.events.map((e) => e.seq), [1]);
+  assert.equal(got.nextSeq, 1);
+  assert.ok(elapsed >= 100 && elapsed < 3000,
+    "长轮询须等到事件且提前回，实测 " + elapsed + "ms");
+  const t1 = Date.now();
+  const timedOut = await pollEvents(room, secret,
+    { subscriptionId: "sub-live", afterSeq: 1, waitMs: 250 });
+  assert.deepEqual(timedOut.events, []);
+  assert.equal(timedOut.nextSeq, 1);
+  assert.ok(Date.now() - t1 >= 200, "无事件须等满 waitMs 窗");
 });

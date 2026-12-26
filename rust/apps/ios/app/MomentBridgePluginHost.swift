@@ -22,6 +22,7 @@
 
 import Foundation
 import JavaScriptCore
+import Combine
 
 /// 一次插件运行的结果（管理面呈现）。
 struct BridgePluginRunResult {
@@ -33,8 +34,20 @@ struct BridgePluginRunResult {
     let ms: Int
 }
 
-final class BridgePluginHost {
+final class BridgePluginHost: ObservableObject {
     static let shared = BridgePluginHost()
+
+    /// 超时态（用户面横幅真源）：watchdog 判超
+    /// 时置位，执行线程真退出或用户处置（停用/
+    /// 知悉）清位。超时后 moment.call 已被
+    /// deadline 门全拒，横幅须明示并给解围路
+    /// （停用该插件 / 重启 App 清运行位）。
+    @Published private(set) var timeoutNotice:
+        (id: String, name: String)?
+
+    func clearTimeoutNotice() {
+        timeoutNotice = nil
+    }
 
     /// 执行超时（秒）与单次调用配额：硬上限
     /// 常量，锁 [304] 核在位。
@@ -131,6 +144,11 @@ final class BridgePluginHost {
                 "PLUGIN run_timeout id=\(pkg.id) "
                 + "limit=\(Int(Self.timeoutSeconds))s "
                 + "src=plugin:\(pkg.id)")
+            DispatchQueue.main.async { [weak self] in
+                self?.timeoutNotice = (
+                    id: pkg.id,
+                    name: pkg.manifest.name)
+            }
             deliver(BridgePluginRunResult(
                 ok: false, detail: "plugin_timeout",
                 calls: -1,
@@ -147,6 +165,13 @@ final class BridgePluginHost {
             let result = session.execute()
             watchdog.cancel()
             gate.signal()
+            // 线程真退出即清超时态（运行位已释，
+            // 横幅解围使命完成）。
+            DispatchQueue.main.async { [weak self] in
+                if self?.timeoutNotice?.id == pkg.id {
+                    self?.timeoutNotice = nil
+                }
+            }
             let ms = Int(
                 Date().timeIntervalSince(t0) * 1000)
             DiagLog.shared.log(

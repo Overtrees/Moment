@@ -367,6 +367,65 @@ enum BridgeReadTools {
         return .success(payload)
     }
 
+    /// 导出生产化（阶段五 export_note，read
+    /// 层）：单篇 MD/HTML 文本回传，走生产导出
+    /// 同链（ExportContextBuilder 自备忘构建 +
+    /// ExportMarkdown/ExportHtml 出口，与首页多
+    /// 选导出同口径，区别于测试面 export_probe
+    /// 夹具断言）。读落盘态视图（与 notes_get
+    /// 同口径）；回传上限 512KiB（帧上限 1MiB
+    /// 内），超限回 export_too_large 不截断冒充
+    /// 完整。加密帧可选覆盖（读面同口径），正
+    /// 文敏感场景客户端应带 _e2e。
+    static func exportNote(
+        _ args: [String: Any], library: Library
+    ) -> Result<[String: Any], BridgeToolError> {
+        guard let id = args["id"] as? String,
+              !id.isEmpty else {
+            return .failure(.invalidParams("id required"))
+        }
+        let format = (args["format"] as? String)
+            ?? "md"
+        guard format == "md" || format == "html"
+        else {
+            return .failure(.invalidParams(
+                "format must be md or html"))
+        }
+        guard let rawItem = allMemos(library)
+            .first(where: { $0.id == id }) else {
+            return .failure(BridgeToolError(
+                code: "note_not_found",
+                message: "no memo with id \(id)"))
+        }
+        let item = library.persistedView(rawItem)
+        let ctx = ExportContextBuilder.build(
+            memo: item, library: library)
+        let content = format == "md"
+            ? ExportMarkdown.document(ctx: ctx)
+            : ExportHtml.document(ctx: ctx)
+        let bytes = content.utf8.count
+        guard bytes <= 512 * 1024 else {
+            return .failure(BridgeToolError(
+                code: "export_too_large",
+                message: "export is \(bytes) bytes, "
+                    + "over the 512KiB bridge "
+                    + "return cap; use in-app export"))
+        }
+        DiagLog.shared.log(.info,
+            "BRIDGE export_note id=\(id) "
+            + "format=\(format) bytes=\(bytes) "
+            + "src=bridge-export")
+        return .success([
+            "id": item.id,
+            "title": item.title,
+            "format": format,
+            "content": content,
+            "bytes": bytes,
+            "docHash": BridgeDocHash.of(item) ?? "",
+            "missingFiles": ctx.missingFiles,
+        ])
+    }
+
     /// 块回读形态：文本块回正文/runs/勾选；列表块
     /// 回子项文本；原子块只回类型 + attrs 元信息
     /// （附件只到 fileId/url/name 一层，不回字节）。

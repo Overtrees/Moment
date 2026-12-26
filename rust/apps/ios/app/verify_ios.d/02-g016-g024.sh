@@ -32,15 +32,16 @@ prim = set(re.findall(
 objs = collections.Counter(re.findall(
     r'"\$OUT/([A-Za-z0-9_]+\.o)"', sh))
 exc = {"MomentLiveOpsWidget.swift": 2,
-       "MomentLiveOpsAttributes.swift": 283, # 阶段四三新文件入册增三遍 280→283；阶段三三新文件入册增三遍 277→280； # 261 MomentEditorScrollRestore入册增一遍 276→277； SZ216拆MomentEditorUI入册增一遍 275→276；线CM SZ216拆MomentSpotlightScene入册增一遍 273→274；线CJ SZ216拆MomentSpotlight入册增一遍 272→273；  # 线BU2 移除 Perf 两文件减两遍 274→272；线BM SZ216拆MomentSimCaretAnchor入册增一遍 273→274；fix_release191 SZ216拆MomentBridgeExportProbeHeader入册增一遍 268→269；fix_release191 SZ216拆MomentExportSharePreview入册增一遍 267→268；fix_release191 SZ216拆MomentBridgeExportFailProbe入册增一遍 266→267；fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册增一遍 260→261
-       "MomentIOS27.swift": 282} # 阶段四增三遍 279→282；阶段三增三遍 276→279；  # SZ216拆MomentEditorUI入册增一遍 274→275；线CM SZ216拆MomentSpotlightScene入册增一遍 272→273；线CJ SZ216拆MomentSpotlight入册增一遍 271→272；  # 线BU2 移除 Perf 两文件减两遍 273→271；线BM SZ216拆MomentSimCaretAnchor入册增一遍 272→273；fix_release191 SZ216拆MomentBridgeExportProbeHeader入册增一遍 267→268；fix_release191 SZ216拆MomentExportSharePreview入册增一遍 266→267；fix_release191 SZ216拆MomentBridgeExportFailProbe入册增一遍 265→266；fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册增一遍 259→260
+       "MomentLiveOpsAttributes.swift": 285, # 阶段五两新文件入册增两遍 283→285；阶段四三新文件入册增三遍 280→283；阶段三三新文件入册增三遍 277→280； # 261 MomentEditorScrollRestore入册增一遍 276→277； SZ216拆MomentEditorUI入册增一遍 275→276；线CM SZ216拆MomentSpotlightScene入册增一遍 273→274；线CJ SZ216拆MomentSpotlight入册增一遍 272→273；  # 线BU2 移除 Perf 两文件减两遍 274→272；线BM SZ216拆MomentSimCaretAnchor入册增一遍 273→274；fix_release191 SZ216拆MomentBridgeExportProbeHeader入册增一遍 268→269；fix_release191 SZ216拆MomentExportSharePreview入册增一遍 267→268；fix_release191 SZ216拆MomentBridgeExportFailProbe入册增一遍 266→267；fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册增一遍 260→261
+       "MomentIOS27.swift": 284, # 阶段五增两遍 282→284；阶段四增三遍 279→282；
+       "MomentBridgePluginSettings.swift": 283} # 阶段五两新遍输入集含本文件、提及数与锚值同 283
 bad = []
 if set(refs) != disk:
     bad.append(f"refs-disk={sorted(set(refs) ^ disk)}")
 if prim != disk:
     bad.append(f"primary-disk={sorted(prim ^ disk)}")
 for name in sorted(disk):
-    want = exc.get(name, 281)  # 阶段四 MomentBridgePlugin/PluginHost/PluginSettings 入册增三遍 278→281；阶段三 MomentBridgeCrypto/BodyTools/Batch 入册增三遍 275→278； 261 MomentEditorScrollRestore入册增一遍 274→275； SZ216拆MomentEditorUI入册增一遍 273→274；线CM SZ216拆MomentSpotlightScene入册增一遍 271→272；线CJ SZ216拆MomentSpotlight入册增一遍 270→271；  # 线BU2 移除 Perf 两文件减两遍 272→270；线BM SZ216拆MomentSimCaretAnchor入册增一遍 271→272；fix_release191 SZ216拆MomentBridgeExportProbeHeader入册增一遍 266→267；fix_release191 SZ216拆MomentExportSharePreview入册增一遍 265→266；fix_release191 SZ216拆MomentBridgeExportFailProbe入册增一遍 264→265；fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册 258→259；线AD SZ216拆MomentSimSettle 入册 257→258；线W入册 MomentSimKbEmptyTail+MomentSimWatchdog+MomentLibraryWatchdog+MomentEditorRunLayoutFill 251→255；SZ216拆MomentSimBgColorHold入册 250→251；SZ216拆MomentSimKbSlashInsert入册 249→250
+    want = exc.get(name, 283)  # 阶段五 MomentBridgeEvents/PluginIndex 入册增两遍 281→283；阶段四 MomentBridgePlugin/PluginHost/PluginSettings 入册增三遍 278→281；阶段三 MomentBridgeCrypto/BodyTools/Batch 入册增三遍 275→278； 261 MomentEditorScrollRestore入册增一遍 274→275； SZ216拆MomentEditorUI入册增一遍 273→274；线CM SZ216拆MomentSpotlightScene入册增一遍 271→272；线CJ SZ216拆MomentSpotlight入册增一遍 270→271；  # 线BU2 移除 Perf 两文件减两遍 272→270；线BM SZ216拆MomentSimCaretAnchor入册增一遍 271→272；fix_release191 SZ216拆MomentBridgeExportProbeHeader入册增一遍 266→267；fix_release191 SZ216拆MomentExportSharePreview入册增一遍 265→266；fix_release191 SZ216拆MomentBridgeExportFailProbe入册增一遍 264→265；fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册 258→259；线AD SZ216拆MomentSimSettle 入册 257→258；线W入册 MomentSimKbEmptyTail+MomentSimWatchdog+MomentLibraryWatchdog+MomentEditorRunLayoutFill 251→255；SZ216拆MomentSimBgColorHold入册 250→251；SZ216拆MomentSimKbSlashInsert入册 249→250
     if refs[name] != want:
         bad.append(f"{name} refs={refs[name]} want {want}")
 for name, n in sorted(objs.items()):
@@ -91,7 +92,8 @@ for t in bridge_status app_state diag_tail \
          metrics_input_latency backup_restore_snapshot \
          notes_create editor_insert_block \
          editor_update_block editor_set_block_type \
-         notes_batch; do
+         notes_batch export_note events_subscribe \
+         events_unsubscribe events_poll; do
   grep -q "\"$t\"" "$BPROTO" || toolsok=0
 done
 # 阶段三改判（2026-12-26 裁定 A）：正文四件+批量
@@ -470,10 +472,10 @@ if not app_set("twoStageTools") <= (
 digest = hashlib.sha256(
     (pv + "|" + ",".join(sorted(app))).encode()
 ).hexdigest()
-# 阶段三 52 件清单哈希（2026-12-26 同式复算，
+# 阶段五 56 件清单哈希（2026-12-26 同式复算，
 # 待装机桥自办实读复核，与历批改法一致）。
-want_hash = ("ca9e41238883e7ed1026d017527055a5d19fd8"
-             "093750b098a2ef613f8c5f2050")
+want_hash = ("77f5f48bc7c555d44a55f4a7feabdbdb"
+             "9ef77655b5018c8ec6d66fbea6d4c896")
 if digest != want_hash:
     bad.append("manifest hash != runtime-observed")
 conn_path = ("../../../../../custom-connectors/"

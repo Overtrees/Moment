@@ -168,6 +168,15 @@ enum BridgeProto {
         "editor_update_block",
         "editor_set_block_type",
         "notes_batch",
+        // 阶段五入册（2026-12-26）：export_note
+        // 导出生产化 + 事件订阅三件（subscribe/
+        // unsubscribe 强制加密帧、poll 中继执行），
+        // 清单合计 56 件，manifestHash 随之更新，
+        // 中继 TOOLS 同批对齐。
+        "export_note",
+        "events_subscribe",
+        "events_unsubscribe",
+        "events_poll",
     ]
 
     /// manifestHash = sha256(protocolVersion + "|"

@@ -16,6 +16,8 @@ struct BridgePluginSectionView: View {
         BridgeCoordinator.shared
     @ObservedObject private var store =
         BridgePluginStore.shared
+    @ObservedObject private var host =
+        BridgePluginHost.shared
     @EnvironmentObject private var langStore: LangStore
     @StateObject private var ui = PluginUI()
 
@@ -41,6 +43,11 @@ struct BridgePluginSectionView: View {
         @Published var notice: String?
         @Published var runningId: String?
         @Published var expandedId: String?
+        /// Git 索引条目（阶段五，点按刷新才拉）。
+        @Published var indexEntries:
+            [BridgePluginIndexEntry] = []
+        @Published var indexLoading = false
+        @Published var downloadingId: String?
     }
 
     var body: some View {
@@ -53,6 +60,9 @@ struct BridgePluginSectionView: View {
                 .font(FontFactory.font(
                     size: f12, weight: .regular))
                 .foregroundStyle(T.textSecondary)
+            if let notice = host.timeoutNotice {
+                timeoutBanner(notice)
+            }
             if store.installed.isEmpty {
                 Text(Lang.t("bridge.plugin_empty"))
                     .font(FontFactory.font(
@@ -87,6 +97,7 @@ struct BridgePluginSectionView: View {
                         size: f12, weight: .regular))
                     .foregroundStyle(T.warning)
             }
+            indexSection
             if let notice = ui.notice {
                 Text(notice)
                     .font(FontFactory.font(
@@ -232,6 +243,169 @@ struct BridgePluginSectionView: View {
             }
         }
         .padding(.vertical, 6)
+    }
+
+    /// 超时横幅：点名插件、明示调用已拒，给解
+    /// 围指引与直达停用按钮（另一路重启 App 清
+    /// 运行位写在指引文案内）。
+    @ViewBuilder
+    private func timeoutBanner(
+        _ notice: (id: String, name: String)
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(Lang.tf(
+                "bridge.plugin_timeout_title",
+                ["name": notice.name]))
+                .font(FontFactory.font(
+                    size: f14, weight: .bold))
+                .foregroundStyle(T.warning)
+            Text(Lang.t("bridge.plugin_timeout_guide"))
+                .font(FontFactory.font(
+                    size: f12, weight: .regular))
+                .foregroundStyle(T.textSecondary)
+            HStack(spacing: 16) {
+                Button(Lang.t(
+                    "bridge.plugin_timeout_disable")) {
+                    store.setEnabled(notice.id, false)
+                    host.clearTimeoutNotice()
+                }
+                .font(FontFactory.font(
+                    size: f13, weight: .bold))
+                .foregroundStyle(T.warning)
+                Button(Lang.t(
+                    "bridge.plugin_timeout_dismiss")) {
+                    host.clearTimeoutNotice()
+                }
+                .font(FontFactory.font(
+                    size: f13, weight: .regular))
+                .foregroundStyle(T.textMain)
+            }
+        }
+        .padding(12)
+        .glassCard(radius: Radius.panel)
+    }
+
+    /// Git 索引区（阶段五裁定 B）：刷新拉索引、
+    /// 条目呈现版本与更新标记，安装/更新走下载
+    /// 对账（sha256+验签+声明）后入既有确认页，
+    /// 不自动安装。
+    @ViewBuilder
+    private var indexSection: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 16) {
+                Text(Lang.t("bridge.plugin_index_title"))
+                    .font(FontFactory.font(
+                        size: f14, weight: .bold))
+                    .foregroundStyle(T.textMain)
+                Spacer()
+                Button(Lang.t(
+                    "bridge.plugin_index_refresh")) {
+                    refreshIndex()
+                }
+                .font(FontFactory.font(
+                    size: f13, weight: .bold))
+                .foregroundStyle(T.accent)
+                .disabled(ui.indexLoading)
+            }
+            if ui.indexEntries.isEmpty {
+                Text(Lang.t(
+                    "bridge.plugin_index_empty"))
+                    .font(FontFactory.font(
+                        size: f12, weight: .regular))
+                    .foregroundStyle(T.textSecondary)
+            } else {
+                ForEach(ui.indexEntries) { entry in
+                    indexRow(entry)
+                }
+            }
+        }
+        .padding(.top, 4)
+    }
+
+    @ViewBuilder
+    private func indexRow(
+        _ entry: BridgePluginIndexEntry
+    ) -> some View {
+        let installed = store.installed
+            .first(where: { $0.id == entry.id })
+        let updatable = installed.map {
+            BridgePluginIndex.compareVersion(
+                entry.version,
+                $0.package.manifest.version) > 0
+        } ?? false
+        HStack(alignment: .top, spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(entry.name)
+                    .font(FontFactory.font(
+                        size: f14, weight: .bold))
+                    .foregroundStyle(T.textMain)
+                Text("\(entry.version) · \(entry.author)"
+                    + (updatable
+                        ? " · " + Lang.tf(
+                            "bridge.plugin_index_update_available",
+                            ["version": entry.version])
+                        : ""))
+                    .font(FontFactory.font(
+                        size: f12, weight: .regular))
+                    .foregroundStyle(
+                        updatable
+                            ? T.accent
+                            : T.textSecondary)
+                if !entry.description.isEmpty {
+                    Text(entry.description)
+                        .font(FontFactory.font(
+                            size: f12, weight: .regular))
+                        .foregroundStyle(T.textSecondary)
+                }
+            }
+            Spacer()
+            if installed == nil || updatable {
+                Button(Lang.t(updatable
+                    ? "bridge.plugin_index_update"
+                    : "bridge.plugin_index_install")) {
+                    downloadFromIndex(entry)
+                }
+                .font(FontFactory.font(
+                    size: f13, weight: .bold))
+                .foregroundStyle(T.accent)
+                .disabled(ui.downloadingId != nil)
+            }
+        }
+        .padding(.vertical, 4)
+    }
+
+    private func refreshIndex() {
+        ui.indexLoading = true
+        BridgePluginIndex.fetch { result in
+            ui.indexLoading = false
+            switch result {
+            case .success(let entries):
+                ui.indexEntries = entries
+            case .failure(let e):
+                ui.notice = Lang.tf(
+                    "bridge.plugin_index_failed",
+                    ["code": e.code])
+            }
+        }
+    }
+
+    private func downloadFromIndex(
+        _ entry: BridgePluginIndexEntry
+    ) {
+        ui.downloadingId = entry.id
+        BridgePluginIndex.download(
+            entry: entry, scopes: bridge.scopes
+        ) { result in
+            ui.downloadingId = nil
+            switch result {
+            case .success(let pkg):
+                ui.pending = pkg
+            case .failure(let e):
+                ui.notice = Lang.tf(
+                    "bridge.plugin_rejected",
+                    ["code": e.code])
+            }
+        }
     }
 
     private func handleImport(_ urls: [URL]) {

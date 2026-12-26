@@ -321,6 +321,8 @@ extension BridgeCoordinator {
     /// 待无重试，安全姿态与旧实现一字不变。
     func disconnectAndRevoke() {
         dropPending()
+        // 事件订阅随吊销清（客户端公钥不留）。
+        BridgeEventHub.shared.clearAll()
         // 吊销即密钥卡作废（配对 App 内确认批：
         // oneTimeClientKey 清除点之二）。
         oneTimeClientKey = nil

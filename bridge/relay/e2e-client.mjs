@@ -78,3 +78,52 @@ export async function sealCall(
     },
   };
 }
+
+// ── 事件订阅参考客户端（阶段五）──
+// 订阅：生成持久 P-256 密钥对，公钥经
+// events_subscribe 加密帧真参数 clientPubKeyB64
+// 注册；事件逐件以临时密钥封帧（info =
+// "moment-bridge-event-v1"，AAD =
+// "moment-event-v1|<subscriptionId>|<pairingId>"），
+// events_poll 拉回 sealed 后以本私钥解帧。
+export async function makeEventClient(pairingId) {
+  const pair = await crypto.subtle.generateKey(
+    { name: "ECDH", namedCurve: "P-256" },
+    true, ["deriveBits"]);
+  const pubRaw = new Uint8Array(
+    await crypto.subtle.exportKey("raw", pair.publicKey));
+  return {
+    clientPubKeyB64: b64(pubRaw),
+    async openEvent(sealed, subscriptionId) {
+      const epk = await crypto.subtle.importKey(
+        "raw", unb64(sealed.epk),
+        { name: "ECDH", namedCurve: "P-256" },
+        false, []);
+      const shared = await crypto.subtle.deriveBits(
+        { name: "ECDH", public: epk },
+        pair.privateKey, 256);
+      const salt = await crypto.subtle.digest(
+        "SHA-256",
+        new TextEncoder().encode(pairingId));
+      const hkdfKey = await crypto.subtle.importKey(
+        "raw", shared, "HKDF", false, ["deriveKey"]);
+      const key = await crypto.subtle.deriveKey(
+        {
+          name: "HKDF", hash: "SHA-256", salt,
+          info: new TextEncoder().encode(
+            "moment-bridge-event-v1"),
+        },
+        hkdfKey, { name: "AES-GCM", length: 256 },
+        false, ["decrypt"]);
+      const plain = await crypto.subtle.decrypt(
+        {
+          name: "AES-GCM",
+          iv: unb64(sealed.nonce),
+          additionalData: new TextEncoder().encode(
+            `moment-event-v1|${subscriptionId}|${pairingId}`),
+        },
+        key, unb64(sealed.ct));
+      return JSON.parse(new TextDecoder().decode(plain));
+    },
+  };
+}

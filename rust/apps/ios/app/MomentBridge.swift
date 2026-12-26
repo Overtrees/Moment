@@ -457,6 +457,11 @@ final class BridgeCoordinator: ObservableObject {
             return
         }
         wireTransport()
+        // 事件订阅源接线（阶段五）：memos 差分 +
+        // 在席变更，产事件门在 hub 内（桥关/未配
+        // 对不产）。
+        BridgeEventHub.shared.attach(
+            library: library, coordinator: self)
         observeScene()
         observePath()
         if !enabled {
@@ -940,6 +945,8 @@ final class BridgeCoordinator: ObservableObject {
             }
             backoffAttempt = 0
             setState("connected", reason: "welcome")
+            // 断线重连：离线期事件队列冲发中继环。
+            BridgeEventHub.shared.flush()
             DiagLog.shared.log(.info,
                 "BRIDGE session up appSession="
                 + "\(appSessionId) scopes="
@@ -950,6 +957,7 @@ final class BridgeCoordinator: ObservableObject {
             finishProbeIfSatisfied()
         case "revoke-notice":
             identity.clearPairing()
+            BridgeEventHub.shared.clearAll()
             scopes = []
             stopHeartbeat()
             transport.close(suppressNotify: true)
