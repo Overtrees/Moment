@@ -27,6 +27,19 @@ checks = {
   "decisions_recorded": all(k in doc for k in (
       "端到端加密帧", "自有 Git", "工具级声明",
       "二→三→四→五")),
+  # 定名 Moment 扩展（2026-12-26 用户裁定）：
+  # 五语用户面旧名零残留、新名与副标题键在位
+  "rename_extensions": all(
+      old not in open(f"../../web/lang/{lang}.json").read()
+      and "Moment" in open(f"../../web/lang/{lang}.json").read()
+      and '"bridge.subtitle"' in open(
+          f"../../web/lang/{lang}.json").read()
+      for lang, old in (
+          ("zh-CN", "MCP 桥"), ("zh-TW", "MCP 橋"),
+          ("en-US", "MCP Bridge"),
+          ("ja-JP", "MCP ブリッジ"),
+          ("ko-KR", "MCP 브리지")))
+      and 'Lang.t("bridge.subtitle")' in bs,
 }
 print(",".join(k for k, v in checks.items() if not v))
 PYEOF

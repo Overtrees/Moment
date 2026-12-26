@@ -112,6 +112,15 @@ struct BridgeSettingsView: View {
     /// 指纹/配对/密钥本体与原单列逐字同体。
     private var controlGroup: some View {
         VStack(alignment: .leading, spacing: 0) {
+                    // 副标题（2026-12-26 定名
+                    // Moment 扩展）：MCP 协议字样
+                    // 作副标题保留，补配对/自动化
+                    // 说明；文案键 bridge.subtitle。
+                    Text(Lang.t("bridge.subtitle"))
+                        .font(FontFactory.font(size: f12, weight: .regular))
+                        .foregroundStyle(T.textSecondary)
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 16)
                     // 未配对引导卡（桥升级阶段二）：
                     // 未配对时置顶三步引导（开桥→
                     // 开始配对→确认授权），配对后整
