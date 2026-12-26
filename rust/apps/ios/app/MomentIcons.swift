@@ -57,7 +57,6 @@ enum Icons {
     static let chevronRight = "chevron.right"
     static let puzzlePiece = "puzzlepiece.extension.fill"
     static let chevronLeft = "chevron.left"
-    static let chevronRight = "chevron.right"
     static let chevronDown = "chevron.down"
     static let chevronLeftForwardslashChevronRight = "chevron.left.forwardslash.chevron.right"
     static let ellipsis = "ellipsis"
