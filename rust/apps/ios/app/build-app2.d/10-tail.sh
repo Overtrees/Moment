@@ -424,8 +424,8 @@ want_actions = {"CreateNoteIntent", "OpenNoteIntent",
 assert want_actions <= set(d["actions"]), d["actions"].keys()
 assert "NoteEntity" in d["entities"], d["entities"].keys()
 assert "NoteEntityQuery" in d["queries"], d["queries"].keys()
-assert len(d["autoShortcuts"]) == 2, d["autoShortcuts"]
-print("appintents metadata injected (4 actions/entity/query/2 shortcuts)")
+assert len(d["autoShortcuts"]) == 4, d["autoShortcuts"]
+print("appintents metadata injected (7 actions/entity/query/4 shortcuts)")
 # B34-14 零差异锁（线 CK/CL）：Linux 处理器产出
 # 的 entities/queries/actions 三节须与 Mac 链
 # Xcode 真处理器收割 fixture 逐字段恒等（语义
