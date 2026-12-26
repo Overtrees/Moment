@@ -8604,43 +8604,6 @@ if fail:
 print("✓ §142 更新代 install 预缓存门+看门狗 pre-init 分段+探针入册")
 PYEOF142
 [ $? -ne 0 ] && FAIL=1
-echo "§143 独立双栏外层滚动条隐藏（2026-12-26 用户定口径）"
-python3 - <<'PYEOF143'
-import sys
-from pathlib import Path
-css = Path("rust/apps/web/styles/editor.css").read_text(encoding="utf-8")
-probe = Path("tests/probe_editor_scrollbars.mjs").read_text(encoding="utf-8")
-fail = []
-for needle in ("html:has(.editor-body.is-independent-scroll)",
-               "scrollbar-width: none;",
-               "scrollbar-gutter: stable;",
-               "html:has(.editor-body.is-independent-scroll)::-webkit-scrollbar"):
-    if needle not in css:
-        fail.append("editor.css 缺外层指示隐藏 " + needle)
-# 负对照：锁滚类改动回潮即红（用户口径不动外层机制/
-# 安全区/栏几何）；187px 定高旧形保持原样
-for bad in (".detail:has(> .editor-pad > .editor-body.is-independent-scroll)",
-            "body:has(.editor-body.is-independent-scroll)",
-            ".editor-pad:has(> .editor-body.is-independent-scroll)"):
-    if bad in css:
-        fail.append("锁滚类改动残留 " + bad)
-if "100dvh - 187px" not in css:
-    fail.append("双栏定高旧形被改动（本线不动栏几何）")
-if css.count("background-color: var(--mn-root-bg, var(--primary-bg));") < 2:
-    fail.append("双栏正文/栏根色背景收敛缺失")
-for needle in ("outer scrollbar indicator hidden",
-               "flow page scrollbar retained",
-               "geometry unchanged flow vs independent",
-               "column bg equals root bg",
-               "root color chain consistent",
-               "single scroller is html only"):
-    if needle not in probe:
-        fail.append("probe_editor_scrollbars 缺断言 " + needle)
-if fail:
-    print("§143 FAIL: " + "; ".join(fail)); sys.exit(1)
-print("✓ §143 外层指示隐藏+gutter占位+根色背景+几何对账探针")
-PYEOF143
-[ $? -ne 0 ] && FAIL=1
 
 echo "---"
 if [ $FAIL -eq 0 ]; then

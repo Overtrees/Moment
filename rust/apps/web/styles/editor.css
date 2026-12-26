@@ -1232,20 +1232,6 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
 
 @media (min-width: 768px) and (min-height: 600px), (min-width: 1100px) {
   .editor-column-mode-toggle { display: flex !important; }
-  /* 独立双栏外层滚动条呈现隐藏（fix_editor_scrollbars，
-     2026-12-26 用户定口径）：独立模式外层页面滚动
-     天然承接页面/安全区，不动机制、不动内距、不动
-     栏几何；仅隐藏外层第 3 条滚动条呈现。scrollbar-
-     gutter:stable 保留占宽，桌面经典滚动条隐藏后
-     占位不释放，流式/独立切换内容宽逐值不变；
-     覆盖型指示条（WKWebView）本不占位。 */
-  html:has(.editor-body.is-independent-scroll) {
-    scrollbar-width: none;
-    scrollbar-gutter: stable;
-  }
-  html:has(.editor-body.is-independent-scroll)::-webkit-scrollbar {
-    display: none;
-  }
   .editor-spread > .editor-body.is-independent-scroll {
     box-sizing: border-box;
     display: grid;
@@ -1255,9 +1241,6 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
     min-height: 0;
     max-height: calc(100dvh - 187px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
     overflow: hidden;
-    /* 漏色收敛：正文/栏底恒认根色单源，scrollbar-
-       gutter 预留带与栏底 padding 区不露透明底。 */
-    background-color: var(--mn-root-bg, var(--primary-bg));
     padding: 0;
     column-count: 1;
     column-rule: none;
@@ -1273,7 +1256,7 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
     overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior-y: contain;
-    background-color: var(--mn-root-bg, var(--primary-bg));
+   
     scrollbar-gutter: stable;
     scroll-padding-block: 12px calc(24px + var(--mn-kb-h, 0px));
     padding-top: 4px;
