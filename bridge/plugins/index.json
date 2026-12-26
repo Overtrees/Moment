@@ -122,6 +122,64 @@
       ],
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/diag-linkage.moment-plugin.js",
       "version": "1.0.0"
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "确保今日日记存在（同日幂等），AI 一句话写日记的落点篇。",
+      "id": "app.moment.official.diary-today",
+      "name": "今日日记",
+      "publicKey": "GYve9Fv3rcZUdBSaA7SXXuJIHlCBFbVN1/271k7b+KI=",
+      "sha256": "22345906dd0fa6e362d78998967660d8ff4b71fd9f4147a1271b848b42935014",
+      "tools": [
+        "notes_list",
+        "notes_create"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/diary-today.moment-plugin.js",
+      "version": "1.0.0"
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "建文案草稿骨架（标题/钩子/正文/行动号召/标签），AI 填充。",
+      "id": "app.moment.official.copywriting-draft",
+      "name": "文案草稿",
+      "publicKey": "GYve9Fv3rcZUdBSaA7SXXuJIHlCBFbVN1/271k7b+KI=",
+      "sha256": "0a0aff77cde39a52e8adeecebf0dbc2d4abbc51fa77a09291d2d6612df85436f",
+      "tools": [
+        "notes_create"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/copywriting-draft.moment-plugin.js",
+      "version": "1.0.0"
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "建排版模板篇（标题层级/引用/提示/列表搭配骨架），AI 按骨架落块。",
+      "id": "app.moment.official.layout-template",
+      "name": "排版模板",
+      "publicKey": "GYve9Fv3rcZUdBSaA7SXXuJIHlCBFbVN1/271k7b+KI=",
+      "sha256": "303058997014d4a51c2f86aa1ea07abee8d8ff37acdc91eef7ebcdd6e9e434c0",
+      "tools": [
+        "notes_create"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/layout-template.moment-plugin.js",
+      "version": "1.0.0"
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "连接器打样：最近一篇导出截正文经确认生成微博待发载荷，宿主网络代理落地后升级直发。",
+      "id": "app.moment.official.weibo-publish",
+      "name": "微博发布准备",
+      "publicKey": "XqoNDNZzpEG5j8BVvnn26FrcDo9cUcL47e3OKd4cTUg=",
+      "sha256": "200324249cbfa0bc7771255e3100d587ef0c4f2292e3738edf3f3602088e21ee",
+      "tools": [
+        "notes_list",
+        "export_note"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/weibo-publish.moment-plugin.js",
+      "version": "1.0.0"
     }
   ],
   "updatedAt": "2026-12-26T05:20:31.980Z",
