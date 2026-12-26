@@ -839,7 +839,7 @@ final class BridgeCoordinator: ObservableObject {
             let args = params["arguments"]
                 as? [String: Any] ?? [:]
             BridgeDispatcher.shared.dispatch(
-                name: name, args: args,
+                name: name, rawArgs: args,
                 library: library, coordinator: self) {
                 [weak self] result in
                 let resp: [String: Any] = [

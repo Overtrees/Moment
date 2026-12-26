@@ -165,6 +165,7 @@ final class BridgeDispatcher {
         library: Library?,
         coordinator: BridgeCoordinator,
         declaredTools: Set<String>? = nil,
+        localCall: Bool = false,
         completion: @escaping ([String: Any]) -> Void) {
         var args = rawArgs
         // 加密会话（阶段三）：解帧后置位，回包
@@ -293,7 +294,12 @@ final class BridgeDispatcher {
         // （篡改/坏帧回 e2e_decrypt_failed，不回
         // 退明文）；正文写+批量无帧一律
         // e2e_required。解帧在 scope 门后、两段/
-        // 幂等哈希前——哈希认明文真参数。
+        // 幂等哈希前——哈希认明文真参数。本地
+        // 插件调用（阶段四）不经 relay、正文不
+        // 出设备，localCall 豁免帧面——仅宿主单
+        // 点传入（锁 [304] 核传入点唯一），远程
+        // 路径恒 false 不降级。
+        if !localCall {
         switch BridgeE2E.open(
             args: args, tool: name,
             pairingId: coordinator.pairingId ?? "") {
@@ -314,6 +320,7 @@ final class BridgeDispatcher {
                         + "\(BridgeE2E.version))"))
                 return
             }
+        }
         }
         // 场景受理门（M3a，plan_bridge_m3.md
         // §5.1）：scenarios_run 不入任何 scope 集

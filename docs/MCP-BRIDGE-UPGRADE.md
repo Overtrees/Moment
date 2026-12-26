@@ -259,10 +259,61 @@ write → 加密帧新建/插块/改块/转型/批量 →
 App 内回读）、模拟器景、包体积实测（源码增
 量见提交账）。
 
-## 七、未验与说明
+## 七、阶段四落地账（2026-12-26）
+
+脚本宿主三文件：`MomentBridgePlugin.swift`
+（包解析/Ed25519 验签/存储）、
+`MomentBridgePluginHost.swift`（JSC 沙箱/
+moment.call 同路分发/超时配额）、
+`MomentBridgePluginSettings.swift`（管理面：
+已装列表、启停、权限查看、本地导入两段
+确认、手动运行；Git 索引分发归阶段五）。
+
+包格式：单文件 `.moment-plugin.js`，头部
+manifest 注释块逐工具声明，签名载荷 =
+`moment-plugin-v1` + id/name/version/
+apiVersion/author/publicKey/排序工具集 +
+正文原文（字段 \n 分隔、禁控制字符）；
+作者工具 `bridge/plugins/sign-plugin.mjs`
+（keygen/sign/verify），示例插件
+`bridge/plugins/examples/batch-tag.moment-plugin.js`
+（批量打标签，已签名，声明 notes_list +
+editor_insert_block）。未签名仅开发者模式
+可装、常驻标记、运行须标记与开发者模式
+双条件。
+
+权限合流：安装预览走 `BridgeToolDeclaration`
+三拒（未知/测试专用/超配对 scope）；运行
+时有效集 = 声明 ∩ 配对可调集 ∩ 桥总开关，
+未声明工具宿主门与分发器声明门双拒；写/
+ops 仍走两段提交与快照管线。本地调用不
+经 relay，分发器 `localCall` 豁免加密帧面
+（仅宿主单点传入，远程恒 false）。
+
+资源上限：执行超时 5s watchdog 回
+`plugin_timeout`（JSC 无公开中断 API，纯
+计算死循环线程无法强杀——deadline 门使超
+时后一切 moment.call 必拒，单并发闸占位
+至线程退出或 App 重启，utility 档位限影
+响）、单次调用配额 200、脚本上限 256KB、
+回包上限 256KB；脚本异常隔离回
+`plugin_script_error`。Diag 记行
+`src=plugin:<id>`（install/run/call 拒绝/
+timeout 全记，info/warn 导出可见）。
+
+锁 [304] 带负对照（越权声明、签名篡改、
+死循环无超时、未声明工具、localCall 扩散
+即红）；[302] 占位卡改判注血统。同批修复
+阶段三分发调用标签不一致（args→rawArgs）。
+未验：真机导入示例插件运行一趟、模拟器
+景、包体积实测（源码增量见提交账，JSC
+系统框架零打包）。
+
+## 八、未验与说明
 
 - 本方案基于源码通读与 268 包标记实证；阶段
-  二/三真机直连与 AI 侧写均待用户一趟。
+  二/三/四真机直连、AI 侧写与插件导入运行
+  均待用户一趟。
 - JSC 体积/性能为系统框架常识量级，阶段四
   落码时以构建实测为准。
 - Web 同构宿主仅方案级，Web 桥现状不在本线

@@ -10,13 +10,13 @@ export PATH=$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin:$HOME/tools
 "$CLANG" -target arm64-apple-ios17.0 -isysroot "$SDK" \
   -fuse-ld=lld -Wl,-adhoc_codesign -Wl,-dead_strip -Wl,-u,___isPlatformVersionAtLeast \
   -L$SDK/usr/lib/swift -Wl,-rpath,/usr/lib/swift \
-  -framework SwiftUI -framework WebKit -framework UIKit -framework Foundation -framework CoreLocation -framework PDFKit -framework Vision -framework AppIntents -framework CoreSpotlight -framework Intents -Wl,-weak_framework,FoundationModels \
+  -framework SwiftUI -framework WebKit -framework JavaScriptCore -framework UIKit -framework Foundation -framework CoreLocation -framework PDFKit -framework Vision -framework AppIntents -framework CoreSpotlight -framework Intents -Wl,-weak_framework,FoundationModels \
   -o "$OUT/Moment" "$OUT/app.o" "$OUT/moment_ffi.o" \
   "$OUT/launch.o" "$OUT/ops.o" "$OUT/rescue.o" \
   "$OUT/drag.o" "$OUT/drag_lift.o" "$OUT/transition.o" \
   "$OUT/bridge_protocol.o" "$OUT/bridge_transport.o" \
   "$OUT/bridge.o" "$OUT/bridge_tools.o" \
-  "$OUT/bridge_readtools.o" "$OUT/bridge_writesupport.o" "$OUT/bridge_editortools.o" "$OUT/bridge_writetools.o" "$OUT/bridge_crypto.o" "$OUT/bridge_bodytools.o" "$OUT/bridge_batch.o" "$OUT/bridge_settingstools.o" \
+  "$OUT/bridge_readtools.o" "$OUT/bridge_writesupport.o" "$OUT/bridge_editortools.o" "$OUT/bridge_writetools.o" "$OUT/bridge_crypto.o" "$OUT/bridge_bodytools.o" "$OUT/bridge_batch.o" "$OUT/bridge_plugin.o" "$OUT/bridge_pluginhost.o" "$OUT/bridge_pluginsettings.o" "$OUT/bridge_settingstools.o" \
   "$OUT/bridge_ops.o" "$OUT/bridge_settings.o" \
   "$OUT/bridge_uitest.o" "$OUT/bridge_uitest_editor.o" "$OUT/bridge_uitest_hashtag.o" "$OUT/bridge_uitest_tapfocus.o" "$OUT/bridge_uitest_math.o" "$OUT/bridge_uitest_blocks.o" "$OUT/bridge_uitest_image.o" "$OUT/bridge_uitest_home.o" "$OUT/bridge_uitest_cover.o" "$OUT/bridge_uitest_settings.o" "$OUT/bridge_uitest_chrome.o" "$OUT/bridge_uitest_media.o" "$OUT/title_field.o" \
   "$OUT/bridge_uitest_fixture.o" "$OUT/bridge_uitest_driver.o" "$OUT/bridge_uitest_driverrun.o" "$OUT/bridge_uitest_gallery.o" "$OUT/bridge_uitest_probes.o" \

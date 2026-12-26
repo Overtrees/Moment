@@ -1,0 +1,400 @@
+// ── Moment 扩展脚本宿主（JavaScriptCore 沙箱）──
+// 阶段四（docs/MCP-BRIDGE-UPGRADE.md §1.4/§2.3）：
+// JSC 系统框架零打包；无 DOM/文件/网络，宿主只
+// 注入 moment 对象（call/log/capabilities）。
+// moment.call 与 MCP 工具同路分发：同一
+// BridgeDispatcher、同一 scope 门、同一两段提交
+// 与快照管线、同一 Diag 记行（src=plugin:<id>），
+// 不开第二条权限通道。本地调用不经 relay，加密
+// 帧面以 localCall 标记豁免（正文不出设备，豁免
+// 仅限本宿主单点传入，分发器锁 [304] 核）。
+//
+// 资源上限：执行超时 5s（watchdog 判超时回
+// plugin_timeout；JSC 无公开中断 API，纯计算
+// 死循环线程无法强杀——deadline 门使一切
+// moment.call 在超时后必拒、单并发闸使超时未
+// 退出的插件占住运行位直至线程退出或 App 重
+// 启，CPU 档位 utility 限影响面）、单次运行
+// moment.call 配额 200、脚本体积上限见包解析
+// （256KB）、回包载荷上限 256KB。脚本异常经
+// exceptionHandler 隔离回 plugin_script_error，
+// 不崩 App。
+
+import Foundation
+import JavaScriptCore
+
+/// 一次插件运行的结果（管理面呈现）。
+struct BridgePluginRunResult {
+    let ok: Bool
+    /// 成功时脚本返回值 JSON 文本（无返回值
+    /// 为空串）；失败时错误码。
+    let detail: String
+    let calls: Int
+    let ms: Int
+}
+
+final class BridgePluginHost {
+    static let shared = BridgePluginHost()
+
+    /// 执行超时（秒）与单次调用配额：硬上限
+    /// 常量，锁 [304] 核在位。
+    static let timeoutSeconds: TimeInterval = 5
+    static let maxCallsPerRun = 200
+    static let maxResultBytes = 256 * 1024
+
+    /// 单并发闸：同时只跑一个插件（超时未退
+    /// 出的线程同样占位，见文件头）。
+    private let gate = DispatchSemaphore(value: 1)
+    private let queue = DispatchQueue(
+        label: "moment.plugin-host", qos: .utility)
+
+    private init() {}
+
+    /// 运行已安装插件（手动触发面；事件/定时
+    /// 触发归阶段五）。前置门：桥总开关、插件
+    /// 启用态、签名复验（落盘后篡改必拒）、声
+    /// 明与当前配对 scope 交集（只收紧——配对
+    /// 降权后超集工具经分发器 scope 门拒绝）。
+    func run(
+        _ item: BridgePluginInstalled,
+        coordinator: BridgeCoordinator,
+        completion: @escaping (BridgePluginRunResult)
+            -> Void
+    ) {
+        let pkg = item.package
+        func reject(_ code: String) {
+            DiagLog.shared.log(.warn,
+                "PLUGIN run_rejected id=\(pkg.id) "
+                + "code=\(code) src=plugin:\(pkg.id)")
+            completion(BridgePluginRunResult(
+                ok: false, detail: code,
+                calls: 0, ms: 0))
+        }
+        guard coordinator.enabled else {
+            reject("plugin_bridge_disabled")
+            return
+        }
+        guard item.enabled else {
+            reject("plugin_disabled")
+            return
+        }
+        if pkg.manifest.isSigned {
+            if case .failure(let e) =
+                BridgePluginPackageParser
+                    .verifySignature(pkg) {
+                reject(e.code)
+                return
+            }
+        } else if !item.unsigned
+            || !BridgePluginStore.shared
+                .developerMode {
+            // 未签名包须安装时标记 + 开发者模式
+            // 仍开，双条件缺一拒跑。
+            reject("plugin_signature_required")
+            return
+        }
+        // 运行时有效集 = 声明 ∩ 当前配对可调集。
+        let callable = BridgeToolDeclaration
+            .callableTools(scopes: coordinator.scopes)
+        let effective = Set(pkg.manifest.tools)
+            .intersection(callable)
+        guard gate.wait(timeout: .now()) == .success
+        else {
+            reject("plugin_busy")
+            return
+        }
+        let t0 = Date()
+        let deadline = t0.addingTimeInterval(
+            Self.timeoutSeconds)
+        DiagLog.shared.log(.info,
+            "PLUGIN run_start id=\(pkg.id) "
+            + "tools=\(effective.count)/"
+            + "\(pkg.manifest.tools.count) "
+            + "src=plugin:\(pkg.id)")
+        // watchdog：超时先回结果，执行线程退出
+        // 时才释闸（纯计算死循环占位口径见头）。
+        let doneLock = NSLock()
+        var delivered = false
+        func deliver(_ r: BridgePluginRunResult) {
+            doneLock.lock()
+            let first = !delivered
+            delivered = true
+            doneLock.unlock()
+            if first {
+                DispatchQueue.main.async {
+                    completion(r)
+                }
+            }
+        }
+        let watchdog = DispatchWorkItem {
+            DiagLog.shared.log(.warn,
+                "PLUGIN run_timeout id=\(pkg.id) "
+                + "limit=\(Int(Self.timeoutSeconds))s "
+                + "src=plugin:\(pkg.id)")
+            deliver(BridgePluginRunResult(
+                ok: false, detail: "plugin_timeout",
+                calls: -1,
+                ms: Int(Self.timeoutSeconds * 1000)))
+        }
+        queue.asyncAfter(
+            deadline: .now() + Self.timeoutSeconds,
+            execute: watchdog)
+        queue.async { [gate] in
+            let session = PluginRunSession(
+                package: pkg, effectiveTools: effective,
+                coordinator: coordinator,
+                deadline: deadline)
+            let result = session.execute()
+            watchdog.cancel()
+            gate.signal()
+            let ms = Int(
+                Date().timeIntervalSince(t0) * 1000)
+            DiagLog.shared.log(
+                result.ok ? .info : .warn,
+                "PLUGIN run_end id=\(pkg.id) "
+                + "ok=\(result.ok) "
+                + "calls=\(result.calls) ms=\(ms) "
+                + "src=plugin:\(pkg.id)")
+            deliver(BridgePluginRunResult(
+                ok: result.ok, detail: result.detail,
+                calls: result.calls, ms: ms))
+        }
+    }
+}
+
+/// 单次运行会话（插件线程独占）：JSC 上下文、
+/// moment 注入、调用计数与 deadline 门。
+private final class PluginRunSession {
+    private let package: BridgePluginPackage
+    private let effectiveTools: Set<String>
+    private let coordinator: BridgeCoordinator
+    private let deadline: Date
+    private var callCount = 0
+    private var scriptError: String?
+
+    init(package: BridgePluginPackage,
+         effectiveTools: Set<String>,
+         coordinator: BridgeCoordinator,
+         deadline: Date) {
+        self.package = package
+        self.effectiveTools = effectiveTools
+        self.coordinator = coordinator
+        self.deadline = deadline
+    }
+
+    func execute() -> (ok: Bool, detail: String,
+                       calls: Int) {
+        guard let context = JSContext() else {
+            return (false, "plugin_host_unavailable", 0)
+        }
+        context.exceptionHandler = { [weak self] _, exc in
+            self?.scriptError =
+                exc?.toString() ?? "unknown"
+        }
+        injectMoment(into: context)
+        let value = context.evaluateScript(
+            package.body,
+            withSourceURL: URL(string:
+                "moment-plugin://\(package.id)"))
+        if let err = scriptError {
+            DiagLog.shared.log(.warn,
+                "PLUGIN script_error id=\(package.id) "
+                + "src=plugin:\(package.id)")
+            return (false,
+                    "plugin_script_error: " + err,
+                    callCount)
+        }
+        var detail = ""
+        if let value, !value.isUndefined, !value.isNull {
+            detail = value.toString() ?? ""
+            if detail.utf8.count
+                > BridgePluginHost.maxResultBytes {
+                detail = String(detail.prefix(1024))
+            }
+        }
+        return (true, detail, callCount)
+    }
+
+    /// moment 注入单点：原生三函数经 JS 包装面
+    /// 暴露（call 做 JSON 编解码与错误抛掷，
+    /// 权限/配额/deadline 全在原生侧判，脚本
+    /// 直调原生名亦同门）。
+    private func injectMoment(into context: JSContext) {
+        let callBlock: @convention(block)
+            (String, String) -> String = {
+            [weak self] tool, argsJSON in
+            guard let self else {
+                return Self.envelopeError(
+                    code: "plugin_host_unavailable",
+                    message: "host session ended")
+            }
+            return self.callTool(tool, argsJSON: argsJSON)
+        }
+        context.setObject(
+            callBlock,
+            forKeyedSubscript: "__momentCall"
+                as NSString)
+        let logBlock: @convention(block)
+            (String) -> Void = { [weak self] message in
+            guard let self else { return }
+            DiagLog.shared.log(.info,
+                "PLUGIN log id=\(self.package.id) "
+                + String(message.prefix(512))
+                + " src=plugin:\(self.package.id)")
+        }
+        context.setObject(
+            logBlock,
+            forKeyedSubscript: "__momentLog" as NSString)
+        let capsBlock: @convention(block)
+            () -> String = { [weak self] in
+            guard let self else { return "{}" }
+            let caps: [String: Any] = [
+                "apiVersion":
+                    BridgePluginPackageParser
+                        .hostApiVersion,
+                "platform": "ios",
+                "tools": self.effectiveTools.sorted(),
+                "timeoutSeconds":
+                    BridgePluginHost.timeoutSeconds,
+                "maxCalls":
+                    BridgePluginHost.maxCallsPerRun,
+            ]
+            return BridgeJSON.stringify(caps) ?? "{}"
+        }
+        context.setObject(
+            capsBlock,
+            forKeyedSubscript: "__momentCapabilities"
+                as NSString)
+        context.evaluateScript("""
+        (function () {
+          var call = __momentCall;
+          var log = __momentLog;
+          var caps = __momentCapabilities;
+          this.moment = Object.freeze({
+            call: function (tool, args) {
+              var raw = call(String(tool),
+                JSON.stringify(args || {}));
+              var env = JSON.parse(raw);
+              if (!env.ok) {
+                var e = new Error(env.message || env.code);
+                e.code = env.code;
+                throw e;
+              }
+              return env.result;
+            },
+            log: function (message) {
+              log(String(message));
+            },
+            capabilities: function () {
+              return JSON.parse(caps());
+            }
+          });
+        })();
+        """)
+    }
+
+    private static func envelopeError(
+        code: String, message: String) -> String {
+        BridgeJSON.stringify([
+            "ok": false, "code": code,
+            "message": message,
+        ]) ?? "{\"ok\":false,\"code\":\"internal\"}"
+    }
+
+    /// moment.call 原生侧：deadline/配额/声明
+    /// 三门后同路分发（主队列执行分发器、信号
+    /// 量等回执，等待窗认 deadline 余量）。
+    private func callTool(
+        _ tool: String, argsJSON: String) -> String {
+        guard Date() < deadline else {
+            return Self.envelopeError(
+                code: "plugin_timeout",
+                message: "plugin execution "
+                    + "deadline exceeded")
+        }
+        callCount += 1
+        guard callCount
+            <= BridgePluginHost.maxCallsPerRun
+        else {
+            return Self.envelopeError(
+                code: "plugin_quota_exceeded",
+                message: "moment.call quota "
+                    + "\(BridgePluginHost.maxCallsPerRun)"
+                    + " exceeded")
+        }
+        guard package.manifest.tools.contains(tool)
+        else {
+            DiagLog.shared.log(.warn,
+                "PLUGIN call_rejected "
+                + "id=\(package.id) tool=\(tool) "
+                + "code=scope_denied "
+                + "src=plugin:\(package.id)")
+            return Self.envelopeError(
+                code: "scope_denied",
+                message: "\(tool) not in declared "
+                    + "tool set")
+        }
+        guard let args = BridgeJSON
+            .parseObject(argsJSON) else {
+            return Self.envelopeError(
+                code: "invalid_params",
+                message: "args must be a JSON object")
+        }
+        let sem = DispatchSemaphore(value: 0)
+        var outcome: [String: Any]?
+        let coordinator = self.coordinator
+        let effective = effectiveTools
+        DispatchQueue.main.async {
+            BridgeDispatcher.shared.dispatch(
+                name: tool, rawArgs: args,
+                library: coordinator.library,
+                coordinator: coordinator,
+                declaredTools: effective,
+                localCall: true) { result in
+                outcome = result
+                sem.signal()
+            }
+        }
+        let remain = deadline.timeIntervalSinceNow
+        guard remain > 0,
+              sem.wait(timeout: .now() + remain)
+                == .success,
+              let outcome
+        else {
+            return Self.envelopeError(
+                code: "plugin_timeout",
+                message: "tool call exceeded "
+                    + "plugin deadline")
+        }
+        // 解包 MCP 结果形：content[0].text 为载
+        // 荷 JSON；isError 时载荷为错误码三件。
+        let isError = (outcome["isError"] as? Bool)
+            ?? false
+        let text = ((outcome["content"]
+            as? [[String: Any]])?.first?["text"]
+            as? String) ?? "{}"
+        guard text.utf8.count
+            <= BridgePluginHost.maxResultBytes
+        else {
+            return Self.envelopeError(
+                code: "plugin_result_too_large",
+                message: "tool result exceeds "
+                    + "\(BridgePluginHost.maxResultBytes)"
+                    + " bytes")
+        }
+        let payload = BridgeJSON.parseObject(text)
+            ?? [:]
+        if isError {
+            return Self.envelopeError(
+                code: payload["code"] as? String
+                    ?? "tool_error",
+                message: payload["message"] as? String
+                    ?? "tool call failed")
+        }
+        return BridgeJSON.stringify([
+            "ok": true, "result": payload,
+        ]) ?? Self.envelopeError(
+            code: "internal",
+            message: "result encode failed")
+    }
+}

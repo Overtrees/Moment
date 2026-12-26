@@ -20,9 +20,13 @@ checks = {
   "guide_card_conditional": "if !bridge.isPaired" in bs
       and 'Lang.t("bridge.guide_title")' in bs
       and 'Lang.t("bridge.guide_note")' in bs,
-  # 内容升级：概览/插件占位卡在位
+  # 内容升级：概览卡在位；插件占位卡阶段四
+  # 退役改挂管理面（改判血统：占位→真面，
+  # plugins_title 键迁管理面文件消费）
   "overview_plugins": 'Lang.t("bridge.overview_title")' in bs
-      and 'Lang.t("bridge.plugins_title")' in bs,
+      and "BridgePluginSectionView()" in bs
+      and 'Lang.t("bridge.plugins_title")'
+          in strip("MomentBridgePluginSettings.swift"),
   # 四项裁定记入方案文档
   "decisions_recorded": all(k in doc for k in (
       "端到端加密帧", "自有 Git", "工具级声明",
