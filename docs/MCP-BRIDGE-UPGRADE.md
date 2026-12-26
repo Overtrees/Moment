@@ -377,3 +377,37 @@ WEB-HOST.md` 宿主 API 对齐规格 + 一致性清单
 - Web 宿主仅契约与清单级，Web 实现未落码
   （缺口见 WEB-HOST.md），同脚本双端对照跑
   待 Web 宿主落地后执行。
+
+## 十、后台指令三档（2026-12-26 裁定）
+
+- 档1 APNs 静默推送唤醒：**定案与个人开发者
+  证书同批**。现行全能签签名无官方开发者账号
+  背书、App ID 与包名不一致，推送通道开不
+  了；注册开发者账号+正式签名后同批落地
+  （中继发静默推送、App 约 30s 后台窗执行、
+  配额限频管理），此前不冒充可达。
+- 档2 BGProcessingTask：半满足（entitlement
+  经现行签名保留未实测、系统调度不可控），
+  由快捷指令自动化配合替代：三 App Intent
+  （跑运维套件/拉离线指令/跑指定插件，
+  `openAppWhenRun=false`）供自动化定时/充电/
+  位置触发，结果 dialog+本地通知（尊重桥通
+  知偏好）；权限口径不变，不开第二通道。
+  自动化导入指引文案入扩展页五语
+  （`bridge.shortcuts_guide`）。
+- 档3 指令排队回前台执行（已落码）：任意工
+  具调用 `arguments._queue=true|{ttlMs}`，
+  App 离线时中继入队回 `{queued,queueId,
+  expiresAt,position}`（无标记维持
+  `app_offline`），在线照常即时执行且标记不
+  进设备帧。参数原样存（含 `_e2e` 密文帧，
+  中继不解密）；pending 上限 50（满回
+  `queue_full` 不静默丢）、条目上限 100、TTL
+  缺省 24h 钳 5min..7d、过期标 `expired` 不
+  下发。回前台 `completeAuth` 后顺序下发，
+  设备帧带 `_queueId`，App 已执行集去重（回
+  包丢失重下发回 `deduped` 不重复执行）；
+  结果留存经 `queue_list`/`queue_result` 两
+  件 read 级中继工具拉取（清单 56→58），
+  `queue_status` 控制帧供扩展页呈现计数；吊
+  销同步清队列。锁 [311] 带负对照。

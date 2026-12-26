@@ -51,6 +51,19 @@ const EVENT_WAIT_MAX_MS = 20000;
 const EVENT_POLL_INTERVAL_MS = 100;
 const EVENT_SUBSCRIPTION_ID_MAX = 256;
 const EVENT_SEALED_MAX_CHARS = 65536;
+// 档3 指令队列（2026-12-26 裁定）：App 离线时
+// 带 _queue 标记的 tools/call 入中继队列，回前
+// 台 completeAuth 后顺序下发、结果留存供
+// queue_result 拉取。参数原样存（含 _e2e 密文
+// 帧，中继不解密）；pending 上限 50、条目总
+// 上限 100（超限丢最旧终态条目，pending 满
+// 回 queue_full 不静默丢）；TTL 缺省 24h、钳
+// 5min..7d，过期条目标 expired 不下发。
+const QUEUE_PENDING_MAX = 50;
+const QUEUE_ENTRIES_MAX = 100;
+const QUEUE_TTL_DEFAULT_MS = 24 * 60 * 60 * 1000;
+const QUEUE_TTL_MIN_MS = 5 * 60 * 1000;
+const QUEUE_TTL_MAX_MS = 7 * 24 * 60 * 60 * 1000;
 
 // 工具清单（M1 只读集 + M2 落地集：设置写、删除
 // 系、块级结构写、ops_validate、rescue 动作；
@@ -87,6 +100,8 @@ const EVENT_SEALED_MAX_CHARS = 65536;
 // events_poll]，全 read 级——subscribe /
 // unsubscribe 强制加密帧、poll 中继执行拉密文
 // 环、export_note 可选加密帧。合计 56 件。
+// 档3 入册：queue_list / queue_result 两件
+// read 级中继执行（离线指令队列）。合计 58 件。
 // 与 App 侧 MomentBridgeProtocol.swift 的 manifest
 // 逐字对齐；manifestHash = sha256(
 //   protocol + "|" + 工具名排序后逗号连接)。
@@ -695,6 +710,23 @@ const TOOLS = [
       additionalProperties: false,
     },
   },
+  {
+    name: "queue_list",
+    description: "指令队列状态（read 级，中继执行）：回离线排队条目摘要 {queueId,tool,status:pending|done|failed|expired,enqueuedAt,expiresAt,executedAt?} 与计数；不含参数与结果明文。入队方式：任意工具调用 arguments 带 _queue:true（或 {ttlMs}），App 离线时入队回 {queued,queueId,expiresAt}，在线时照常即时执行。",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+  },
+  {
+    name: "queue_result",
+    description: "拉取排队指令结果（read 级，中继执行）：参数 {queueId}；回 {queueId,tool,status,result?/error?}，result 为 App 原回包（加密帧工具仍为密文帧）。未知 queueId 回 queue_not_found。",
+    inputSchema: {
+      type: "object",
+      properties: {
+        queueId: { type: "string", minLength: 1, maxLength: 128 },
+      },
+      required: ["queueId"],
+      additionalProperties: false,
+    },
+  },
 ];
 const TOOL_NAMES = new Set(TOOLS.map((t) => t.name));
 const OPS_SCOPE_TOOLS = new Set(["ops_refresh", "notes_delete_permanent", "rescue_try_normal_start", "rescue_arm_safe_mode", "backup_restore_snapshot", "ops_command_issue", "ops_command_revoke", "rescue_clear_caches", "rescue_open_readonly"]);
@@ -709,7 +741,7 @@ const WRITE_SCOPE_TOOLS = new Set([
 const UITEST_SCOPE_TOOLS = new Set([
   "uitest_list_surfaces", "uitest_run", "uitest_get_result", "uitest_measure",
 ]);
-const RELAY_TOOLS = new Set(["ops_get_sources", "events_poll"]);
+const RELAY_TOOLS = new Set(["ops_get_sources", "events_poll", "queue_list", "queue_result"]);
 // 工具所需 scope 单点判定（观察登记处置）：
 // tools/call 受理门与 tools/list 可见性共用此
 // 判定，清单与受理口径不分叉。null = read 级
@@ -1128,6 +1160,9 @@ export class BridgeRoom {
     rec.resumeTokenHash = "";
     rec.resumeExpMs = 0;
     await this.saveRecord(rec);
+    // 吊销同步清指令队列：排队指令不跨配对
+    // 存活（参数含加密帧亦不留）。
+    await this.state.storage.delete("queue");
     const ws = this.deviceSocket();
     if (ws) {
       try {
@@ -1205,6 +1240,9 @@ export class BridgeRoom {
     }));
     await this.saveRecord(rec);
     await this.ensureAlarm(att.lastSeenAt);
+    // 档3：回前台连接落定即下发离线队列（不
+    // 阻塞 welcome 关键路径，单飞闸内顺序执行）。
+    this.drainQueue(ws).catch(() => {});
   }
 
   async webSocketMessage(ws, message) {
@@ -1469,7 +1507,7 @@ export class BridgeRoom {
     }
     if (method === "tools/call") {
       const name = rpc.params && rpc.params.name;
-      const args = (rpc.params && rpc.params.arguments) || {};
+      let args = (rpc.params && rpc.params.arguments) || {};
       if (!TOOL_NAMES.has(name)) {
         return jsonResponse({
           jsonrpc: "2.0", id: rpc.id,
@@ -1512,7 +1550,11 @@ export class BridgeRoom {
       if (RELAY_TOOLS.has(name)) {
         const result = name === "events_poll"
           ? await this.eventsPoll(args)
-          : await this.opsGetSources();
+          : name === "queue_list"
+            ? await this.queueList()
+            : name === "queue_result"
+              ? await this.queueResult(args)
+              : await this.opsGetSources();
         return jsonResponse({ jsonrpc: "2.0", id: rpc.id, result }, 200, sessionHeaders);
       }
       let ws = this.deviceSocket();
@@ -1529,10 +1571,26 @@ export class BridgeRoom {
         }
       }
       if (!ws) {
+        // 档3 入队：带 _queue 标记离线入队（参
+        // 数含加密帧原样存），无标记维持
+        // app_offline 诚实回，不假装已执行。
+        if (args && args._queue) {
+          const result = await this.enqueueCall(
+            name, args, args._queue);
+          return jsonResponse(
+            { jsonrpc: "2.0", id: rpc.id, result },
+            200, sessionHeaders);
+        }
         return jsonResponse({
           jsonrpc: "2.0", id: rpc.id,
           result: toolErrorResult("app_offline", "no live device connection", true),
         }, 200, sessionHeaders);
+      }
+      // 在线即时执行：_queue 标记不进设备帧。
+      if (args && args._queue) {
+        const clean = { ...args };
+        delete clean._queue;
+        args = clean;
       }
       const relayId = "r" + (++this.seq) + "-" + Date.now().toString(36);
       const timeout = (WRITE_SCOPE_TOOLS.has(name) || name === "notes_delete_permanent" || name === "rescue_try_normal_start" || name === "backup_restore_snapshot")
@@ -1603,6 +1661,219 @@ export class BridgeRoom {
     out.peersAgree = peerSets.length === 2
       && opsCanonical(peerSets[0]) === opsCanonical(peerSets[1]);
     return toolOkResult(out);
+  }
+
+  // ----- 档3 指令队列 -----
+  // 存储键 queue 存条目数组；读改写与事件环共
+  // 用串行链（withEventLock）防交错覆盖。
+  async queueEntries() {
+    const stored = await this.state.storage.get("queue");
+    return Array.isArray(stored) ? stored : [];
+  }
+
+  // 过期收敛：pending 且已过 expiresAt 标
+  // expired（不下发、结果面如实回 expired）。
+  queueExpire(entries, now) {
+    let changed = false;
+    for (const e of entries) {
+      if (e.status === "pending" && e.expiresAt <= now) {
+        e.status = "expired";
+        changed = true;
+      }
+    }
+    return changed;
+  }
+
+  async enqueueCall(name, args, queueOpt) {
+    return this.withEventLock(async () => {
+      const now = Date.now();
+      const entries = await this.queueEntries();
+      this.queueExpire(entries, now);
+      const pending = entries.filter(
+        (e) => e.status === "pending").length;
+      if (pending >= QUEUE_PENDING_MAX) {
+        return toolErrorResult(
+          "queue_full",
+          "offline queue pending limit reached", true);
+      }
+      const ttlRaw = queueOpt && typeof queueOpt === "object"
+        ? queueOpt.ttlMs : undefined;
+      const ttl = typeof ttlRaw === "number"
+          && Number.isFinite(ttlRaw)
+        ? Math.min(QUEUE_TTL_MAX_MS,
+            Math.max(QUEUE_TTL_MIN_MS, Math.floor(ttlRaw)))
+        : QUEUE_TTL_DEFAULT_MS;
+      const queueId = "q" + now.toString(36) + "-"
+        + (++this.seq).toString(36);
+      const cleanArgs = { ...args };
+      delete cleanArgs._queue;
+      entries.push({
+        queueId, tool: name, args: cleanArgs,
+        status: "pending", enqueuedAt: now,
+        expiresAt: now + ttl, attempts: 0,
+      });
+      while (entries.length > QUEUE_ENTRIES_MAX) {
+        const idx = entries.findIndex(
+          (e) => e.status !== "pending");
+        if (idx < 0) break;
+        entries.splice(idx, 1);
+      }
+      await this.state.storage.put("queue", entries);
+      return toolOkResult({
+        queued: true, queueId, tool: name,
+        enqueuedAt: now, expiresAt: now + ttl,
+        position: pending + 1,
+      });
+    });
+  }
+
+  async queueList() {
+    return this.withEventLock(async () => {
+      const entries = await this.queueEntries();
+      if (this.queueExpire(entries, Date.now())) {
+        await this.state.storage.put("queue", entries);
+      }
+      const items = entries.map((e) => ({
+        queueId: e.queueId, tool: e.tool,
+        status: e.status, enqueuedAt: e.enqueuedAt,
+        expiresAt: e.expiresAt,
+        ...(e.executedAt
+          ? { executedAt: e.executedAt } : {}),
+      }));
+      return toolOkResult({
+        items,
+        pending: items.filter(
+          (e) => e.status === "pending").length,
+        serverTs: Date.now(),
+      });
+    });
+  }
+
+  async queueResult(args) {
+    const queueId = args && args.queueId;
+    if (typeof queueId !== "string" || !queueId
+        || queueId.length > 128) {
+      return toolErrorResult(
+        "invalid_params", "queueId must be a string");
+    }
+    return this.withEventLock(async () => {
+      const entries = await this.queueEntries();
+      if (this.queueExpire(entries, Date.now())) {
+        await this.state.storage.put("queue", entries);
+      }
+      const e = entries.find((x) => x.queueId === queueId);
+      if (!e) {
+        return toolErrorResult(
+          "queue_not_found", "unknown queueId: " + queueId);
+      }
+      return toolOkResult({
+        queueId: e.queueId, tool: e.tool,
+        status: e.status, enqueuedAt: e.enqueuedAt,
+        expiresAt: e.expiresAt,
+        ...(e.executedAt
+          ? { executedAt: e.executedAt } : {}),
+        ...(e.result !== undefined
+          ? { result: e.result } : {}),
+        ...(e.error !== undefined
+          ? { error: e.error } : {}),
+      });
+    });
+  }
+
+  queueSummary(entries) {
+    const count = (s) => entries.filter(
+      (e) => e.status === s).length;
+    return {
+      pending: count("pending"), done: count("done"),
+      failed: count("failed"), expired: count("expired"),
+    };
+  }
+
+  // 回前台下发：completeAuth 后顺序逐条执行
+  // pending（同连接、逐条等回包）；断线/超时条
+  // 目留 pending 待下次连接（App 侧 _queueId
+  // 去重防重复执行）；终态落盘并推 queue_status
+  // 控制帧供扩展页呈现。单飞闸防重连并发双下发。
+  async drainQueue(ws) {
+    if (this.queueDraining) return;
+    this.queueDraining = true;
+    try {
+      for (;;) {
+        const next = await this.withEventLock(async () => {
+          const entries = await this.queueEntries();
+          const changed = this.queueExpire(
+            entries, Date.now());
+          const e = entries.find(
+            (x) => x.status === "pending");
+          if (e) e.attempts = (e.attempts || 0) + 1;
+          if (changed || e) {
+            await this.state.storage.put("queue", entries);
+          }
+          return e || null;
+        });
+        if (!next) break;
+        if (this.deviceSocket() !== ws) break;
+        const relayId = "q-" + next.queueId;
+        const timeout = WRITE_SCOPE_TOOLS.has(next.tool)
+          ? WRITE_TIMEOUT_MS
+          : OPS_SCOPE_TOOLS.has(next.tool)
+            ? CONTROL_TIMEOUT_MS : READ_TIMEOUT_MS;
+        const response = await new Promise((resolve) => {
+          const timer = setTimeout(() => {
+            this.pending.delete(relayId);
+            resolve(null);
+          }, timeout);
+          this.pending.set(relayId, { resolve, timer, ws });
+          try {
+            ws.send(JSON.stringify({
+              jsonrpc: "2.0", id: relayId,
+              method: "tools/call",
+              params: {
+                name: next.tool,
+                arguments: {
+                  ...next.args, _queueId: next.queueId,
+                },
+              },
+            }));
+          } catch {
+            clearTimeout(timer);
+            this.pending.delete(relayId);
+            resolve(null);
+          }
+        });
+        if (!response) break; // 留 pending 下次再试
+        await this.withEventLock(async () => {
+          const entries = await this.queueEntries();
+          const e = entries.find(
+            (x) => x.queueId === next.queueId);
+          if (!e || e.status !== "pending") return;
+          e.executedAt = Date.now();
+          if (response.error) {
+            e.status = "failed";
+            e.error = {
+              code: (response.error.data
+                && response.error.data.code)
+                || "device_error",
+              message: response.error.message
+                || "device error",
+            };
+          } else {
+            e.status = "done";
+            e.result = response.result;
+          }
+          await this.state.storage.put("queue", entries);
+        });
+      }
+      const entries = await this.queueEntries();
+      try {
+        ws.send(JSON.stringify({
+          "moment.control": "queue_status",
+          ...this.queueSummary(entries),
+        }));
+      } catch { /* 已断开 */ }
+    } finally {
+      this.queueDraining = false;
+    }
   }
 
   // events_poll 中继执行（阶段五）：读密文环回

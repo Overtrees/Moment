@@ -303,6 +303,21 @@ struct BridgeSettingsView: View {
                         Text(Lang.t("bridge.recent_calls"))
                             .font(FontFactory.font(size: f16, weight: .bold))
                             .foregroundStyle(T.textMain)
+                        // 档3 队列状态行：中继计数真源，
+                        // 未收到不呈现（不编造零值）。
+                        if let q = bridge.queueStatus {
+                            Text(Lang.tf(
+                                "bridge.queue_status",
+                                ["pending": "\(q.pending)",
+                                 "done": "\(q.done)",
+                                 "failed": "\(q.failed)"]))
+                                .font(FontFactory.font(size: f13, weight: .regular))
+                                .foregroundStyle(T.textSecondary)
+                        }
+                        Text(Lang.t(
+                            "bridge.shortcuts_guide"))
+                            .font(FontFactory.font(size: f12, weight: .regular))
+                            .foregroundStyle(T.textSecondary)
                         ScrollView {
                             LazyVStack(alignment: .leading,
                                        spacing: 8) {

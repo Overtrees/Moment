@@ -735,5 +735,12 @@
   "guide.s7_title": "단축 조작",
   "guide.s7_body": "왼쪽 스와이프 삭제, 길게 눌러 다중 선택. 아바타로 설정, 검색으로 노트와 태그, Spotlight에서 직접 접근. 자세한 내용은 설정 「제스처」 참조.",
   "settings.gesture_quick_view": "제스처 빠른 보기",
-  "gestures.settings_sub": "스와이프 · 길게 누르기 · 슬래시 · 두 단"
+  "gestures.settings_sub": "스와이프 · 길게 누르기 · 슬래시 · 두 단",
+  "bridge.queue_status": "오프라인 큐: 대기 {pending} · 완료 {done} · 실패 {failed}",
+  "bridge.intent_ops_title": "운영 스위트 실행",
+  "bridge.intent_queue_title": "큐 명령 가져오기",
+  "bridge.intent_plugin_title": "플러그인 실행",
+  "bridge.intent_done": "완료: {detail}",
+  "bridge.intent_failed": "미완료: {detail}",
+  "bridge.shortcuts_guide": "단축어 자동화: 단축어 앱에서 자동화(시간/충전/도착)를 만들고 Moment 동작 '운영 스위트 실행' 또는 '큐 명령 가져오기'를 추가하면 백그라운드에서 실행되고 결과가 알림으로 옵니다."
 }

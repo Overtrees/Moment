@@ -735,5 +735,12 @@
   "guide.s7_title": "快捷操作",
   "guide.s7_body": "首頁左滑刪除、長按多選；頭像進設定，搜尋框找筆記與標籤；系統搜尋可直達筆記。手勢細節見本頁手勢節。",
   "settings.gesture_quick_view": "手勢速覽",
-  "gestures.settings_sub": "左滑 · 長按 · 斜杠 · 雙欄"
+  "gestures.settings_sub": "左滑 · 長按 · 斜杠 · 雙欄",
+  "bridge.queue_status": "離線佇列：待執行 {pending} · 已完成 {done} · 失敗 {failed}",
+  "bridge.intent_ops_title": "執行維運套件",
+  "bridge.intent_queue_title": "拉取離線指令",
+  "bridge.intent_plugin_title": "執行外掛",
+  "bridge.intent_done": "已完成：{detail}",
+  "bridge.intent_failed": "尚未完成：{detail}",
+  "bridge.shortcuts_guide": "捷徑自動化：在「捷徑」App 新增自動化（定時/充電/到達地點），加入 Moment 動作「執行維運套件」或「拉取離線指令」即可背景觸發，結果以通知回報。"
 }

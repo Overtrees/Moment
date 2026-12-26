@@ -177,6 +177,11 @@ enum BridgeProto {
         "events_subscribe",
         "events_unsubscribe",
         "events_poll",
+        // 档3 入册（2026-12-26）：离线指令队列
+        // 两件 read 级中继执行，清单合计 58 件，
+        // manifestHash 随之更新，中继 TOOLS 同批。
+        "queue_list",
+        "queue_result",
     ]
 
     /// manifestHash = sha256(protocolVersion + "|"

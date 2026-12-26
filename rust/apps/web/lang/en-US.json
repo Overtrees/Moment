@@ -735,5 +735,12 @@
   "guide.s7_title": "Shortcuts",
   "guide.s7_body": "Swipe left to delete, long-press for multi-select; avatar opens Settings; search finds notes and tags; system Spotlight reaches notes directly. See Gesture Preview in Settings for details.",
   "settings.gesture_quick_view": "Gesture Quick View",
-  "gestures.settings_sub": "Swipe · Long-press · Slash · Columns"
+  "gestures.settings_sub": "Swipe · Long-press · Slash · Columns",
+  "bridge.queue_status": "Offline queue: {pending} pending · {done} done · {failed} failed",
+  "bridge.intent_ops_title": "Run Ops Suite",
+  "bridge.intent_queue_title": "Fetch Queued Commands",
+  "bridge.intent_plugin_title": "Run Plugin",
+  "bridge.intent_done": "Done: {detail}",
+  "bridge.intent_failed": "Not done: {detail}",
+  "bridge.shortcuts_guide": "Shortcuts automation: create an automation in Shortcuts (time, charging, or arrival), add the Moment action Run Ops Suite or Fetch Queued Commands to trigger in the background; results arrive as a notification."
 }

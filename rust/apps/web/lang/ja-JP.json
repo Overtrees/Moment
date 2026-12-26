@@ -735,5 +735,12 @@
   "guide.s7_title": "ショートカット",
   "guide.s7_body": "左スワイプで削除、長押しで複数選択。アバターで設定、検索でノートとタグ、Spotlightから直接アクセス。詳細は設定「ジェスチャー」を参照。",
   "settings.gesture_quick_view": "ジェスチャー早見",
-  "gestures.settings_sub": "スワイプ · 長押し · スラッシュ · 2カラム"
+  "gestures.settings_sub": "スワイプ · 長押し · スラッシュ · 2カラム",
+  "bridge.queue_status": "オフラインキュー：待機 {pending} · 完了 {done} · 失敗 {failed}",
+  "bridge.intent_ops_title": "運用スイートを実行",
+  "bridge.intent_queue_title": "キュー指令を取得",
+  "bridge.intent_plugin_title": "プラグインを実行",
+  "bridge.intent_done": "完了：{detail}",
+  "bridge.intent_failed": "未完了：{detail}",
+  "bridge.shortcuts_guide": "ショートカット自動化：「ショートカット」で自動化（時刻/充電/到着）を作成し、Moment の「運用スイートを実行」または「キュー指令を取得」を追加すると背景で実行され、結果が通知されます。"
 }

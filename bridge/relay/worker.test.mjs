@@ -747,8 +747,9 @@ test("阶段五清单：四新工具 read 配对可见、形态与受理口径",
                       "events_unsubscribe", "events_poll"]) {
     assert.ok(byName.has(name), name + " 须对 read 配对可见");
   }
-  // 全量 56 件 − write15 − ops9 − uitest4 = read 可见 28
-  assert.equal(tools.length, 28);
+  // 全量 58 件（档3 queue_list/queue_result 入册）
+  // − write15 − ops9 − uitest4 = read 可见 30
+  assert.equal(tools.length, 30);
   const exp = byName.get("export_note").inputSchema;
   assert.deepEqual(exp.properties.format.enum, ["md", "html"]);
   assert.ok(exp.properties.id && exp.properties._e2e,
@@ -928,4 +929,81 @@ test("事件：长轮询等到事件提前回，超时空回", async () => {
   assert.deepEqual(timedOut.events, []);
   assert.equal(timedOut.nextSeq, 1);
   assert.ok(Date.now() - t1 >= 200, "无事件须等满 waitMs 窗");
+});
+
+// ---- 档3 指令队列 ----
+const parseTool = (data) =>
+  JSON.parse(data.result.content[0].text);
+
+test("队列：离线入队→回前台下发→结果拉取；无标记仍 app_offline", async () => {
+  const { room, sockets, store } = makeRoom();
+  const { secret } = await pair(room, ["read", "write"]);
+  // 无 _queue 标记离线诚实回 app_offline（等窗 4s）
+  const off = await mcp(room, secret, call("bridge_status"));
+  assert.equal(toolCode(off.data), "app_offline");
+  const enq = await mcp(room, secret, call("notes_create",
+    { _e2e: { v: 1, epk: "x", nonce: "y", ct: "z" },
+      _queue: true }));
+  const receipt = parseTool(enq.data);
+  assert.equal(receipt.queued, true);
+  assert.ok(receipt.queueId);
+  assert.ok(receipt.expiresAt > Date.now());
+  const list = parseTool((await mcp(
+    room, secret, call("queue_list"))).data);
+  assert.equal(list.pending, 1);
+  assert.equal(list.items[0].tool, "notes_create");
+  assert.equal(list.items[0].args, undefined,
+    "queue_list 不回参数");
+  // 回前台：completeAuth 触发下发，设备回包落终态
+  const ws = attachAuthed(room, sockets);
+  const rec = store.get("pairing");
+  await room.completeAuth(ws, ws.att, rec);
+  await new Promise((r) => setTimeout(r, 50));
+  const sent = ws.sent.filter((m) => m.method === "tools/call");
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].params.arguments._queueId,
+    receipt.queueId);
+  assert.equal(sent[0].params.arguments._queue, undefined);
+  assert.equal(sent[0].params.arguments._e2e.ct, "z",
+    "加密帧原样下发");
+  const got = parseTool((await mcp(room, secret,
+    call("queue_result", { queueId: receipt.queueId }))).data);
+  assert.equal(got.status, "done");
+  assert.ok(got.result);
+  const missing = await mcp(room, secret,
+    call("queue_result", { queueId: "q-nope" }));
+  assert.equal(toolCode(missing.data), "queue_not_found");
+});
+
+test("队列：过期不下发、pending 满回 queue_full、吊销清队列", async () => {
+  const { room, sockets, store } = makeRoom();
+  const { secret } = await pair(room, ["read"]);
+  const now = Date.now();
+  store.set("queue", [
+    { queueId: "q-exp", tool: "bridge_status", args: {},
+      status: "pending", enqueuedAt: now - 1000,
+      expiresAt: now - 1, attempts: 0 },
+    ...Array.from({ length: 49 }, (_, i) => ({
+      queueId: "q-p" + i, tool: "bridge_status", args: {},
+      status: "pending", enqueuedAt: now,
+      expiresAt: now + 60000, attempts: 0 })),
+  ]);
+  // 过期条目收敛后 pending=49，再入一条满 50
+  const enq = await room.enqueueCall(
+    "bridge_status", {}, true);
+  assert.equal(parseTool({ result: enq }).queued, true);
+  const full = await room.enqueueCall(
+    "bridge_status", {}, true);
+  assert.equal(parseTool({ result: full }).code, "queue_full");
+  const list = parseTool({ result: await room.queueList() });
+  assert.equal(list.items.find(
+    (e) => e.queueId === "q-exp").status, "expired");
+  // 吊销清队列
+  const rec = store.get("pairing");
+  const resp = await post(room, "/revoke",
+    { pairingId: rec.pairingId },
+    { Authorization: "Bearer mb1." + rec.pairingId + "." + secret });
+  assert.equal(resp.status, 200, JSON.stringify(resp.data));
+  assert.equal(store.get("queue"), undefined);
+  void sockets;
 });
