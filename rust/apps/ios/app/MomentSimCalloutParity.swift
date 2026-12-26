@@ -348,12 +348,12 @@ extension SelectAllDocRunner {
 
     /// 条件等待显式超时（menudel 四度复发根治）：旧 waitUntil 超时静默放行，
     /// 未落定也继续设选区/判读，红项无从分真假；本点超时回 false 由调用方记 FAIL。
-    func waitSettled(_ left: Int = 40, _ cond: @escaping () -> Bool,
+    func waitSettled(_ cond: @escaping () -> Bool, left: Int = 40,
                      done: @escaping (Bool) -> Void) {
         if cond() { done(true); return }
         if left == 0 { done(false); return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
-            self.waitSettled(left - 1, cond, done: done) }
+            self.waitSettled(cond, left: left - 1, done: done) }
     }
 
     /// 菜单删除选区锚（四度复发定因，268 轮 sig=粘换文字 实证）：旧式 base 认
