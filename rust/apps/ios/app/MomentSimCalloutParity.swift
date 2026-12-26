@@ -346,81 +346,153 @@ extension SelectAllDocRunner {
         }
     }
 
+    /// 条件等待显式超时（menudel 四度复发根治）：旧 waitUntil 超时静默放行，
+    /// 未落定也继续设选区/判读，红项无从分真假；本点超时回 false 由调用方记 FAIL。
+    func waitSettled(_ left: Int = 40, _ cond: @escaping () -> Bool,
+                     done: @escaping (Bool) -> Void) {
+        if cond() { done(true); return }
+        if left == 0 { done(false); return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+            self.waitSettled(left - 1, cond, done: done) }
+    }
+
+    /// 菜单删除选区锚（四度复发定因，268 轮 sig=粘换文字 实证）：旧式 base 认
+    /// 环境光标 selectedRange.location——focusTV 同步落 caret=段内偏移 1，
+    /// 视图重建/响应者重置竞速下 base 在 0/1 间漂移，word 腿删错二字（贴替）、
+    /// para 腿 base+6 越界选区被拒 on=false。锚恒认段表起点+子串身份核对，
+    /// 设选区后回读落账（selectedRange 与子串双认），pending 投递折叠则有界重锚；
+    /// 锚/落账失败回 false 记 FAIL（负对照：真删失败/锚漂移必红，不静默）。
+    func selectMenuDel(_ tv: EditorTextView, length: Int,
+                       left: Int = 40,
+                       done: @escaping (Bool, Int) -> Void) {
+        func attempt(_ left: Int) {
+            if self.ed.pendingCaretOffset != nil, left > 0 {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                    attempt(left - 1) }
+                return
+            }
+            let rc = tv.delegate as? RunCoordinator
+            let base = rc?.runMap.segment(
+                forBlockId: "sa-x-m1")?.range.location
+            let ns = tv.textStorage.string as NSString
+            let want = "粘贴替换文字"
+            guard let base, base + want.count <= ns.length,
+                  ns.substring(with: NSRange(
+                    location: base, length: want.count)) == want
+            else {
+                if left > 0 {
+                    DispatchQueue.main.asyncAfter(
+                        deadline: .now() + 0.2) { attempt(left - 1) }
+                } else { done(false, base ?? -1) }
+                return
+            }
+            tv.becomeFirstResponder()
+            let range = NSRange(location: base, length: length)
+            tv.selectedRange = range
+            let landed = tv.selectedRange == range
+                && ns.substring(with: range)
+                    == String(want.prefix(length))
+            if landed { done(true, base); return }
+            if left > 0 {
+                DispatchQueue.main.asyncAfter(
+                    deadline: .now() + 0.2) { attempt(left - 1) }
+            } else { done(false, base) }
+        }
+        attempt(left)
+    }
+
     /// 菜单删除折叠（253 闪退）：可用性折叠否/选区可（负对照），直调 delete 删前一字不崩。
     func stepMenuDeleteCollapsed() {
         guard let tv = focusTV("sa-x-m1") else { check("menudel-tv", false); finish(); return }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
-            tv.becomeFirstResponder(); let base = tv.selectedRange.location
+        self.selectMenuDel(tv, length: 2) { anchored, base in
+            guard anchored else {
+                self.check("menudel-anchor", false, "base=\(base)")
+                self.finish(); return
+            }
             let del = #selector(UIResponderStandardEditActions.delete(_:))
             tv.selectedRange = NSRange(location: base + 2, length: 0)
             let off = !tv.canPerformAction(del, withSender: nil)
             tv.selectedRange = NSRange(location: base, length: 2)
             let on = tv.canPerformAction(del, withSender: nil)
             tv.selectedRange = NSRange(location: base + 2, length: 0); tv.delete(nil)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
-                let sig = self.signature(self.ed.blocks)
-                self.check("menudel-collapsed-gate", off && on, "off=\(off) on=\(on)")
-                self.check("menudel-collapsed-backward", !sig.contains("粘贴替换文字"), "")
+            self.waitSettled({
+                !self.signature(self.ed.blocks).contains("粘贴替换文字")
+            }) { landed in
+                self.check("menudel-collapsed-gate", off && on, "off=\(off) on=\(on) base=\(base)")
+                self.check("menudel-collapsed-backward", landed, "base=\(base)")
                 self.ed.undo()
-                // 撤销落定条件等待（263 判定：固定
-                // 睡后选词删除读未恢复 sig 误红）。
-                self.waitUntil {
+                self.waitSettled({
                     self.signature(self.ed.blocks)
                         .contains("粘贴替换文字")
-                } done: { self.stepMenuDeleteWordPara(base: base) }
+                }) { restored in
+                    guard restored else {
+                        self.check("menudel-collapsed-undo", false, "")
+                        self.finish(); return
+                    }
+                    self.stepMenuDeleteWordPara()
+                }
             }
         }
     }
 
     /// 备忘录对齐：双击选词/三击选段（非零选区）菜单删除在位且走漏斗删选区，撤销恢复。
-    func stepMenuDeleteWordPara(base: Int) {
+    /// 选区恒经 selectMenuDel 锚定落账后才 delete，判据认行为落账不认时序。
+    func stepMenuDeleteWordPara() {
         guard let tv = focusTV("sa-x-m1") else { check("menudel-word-tv", false); finish(); return }
         let del = #selector(UIResponderStandardEditActions.delete(_:))
-        tv.becomeFirstResponder()
-        // pending caret 投递落定后再设选区（266 判定
-        // L1 红：投递折叠选区致 delete 认折叠光标、
-        // para 腿 on=false；card 腿同式已修、此两腿漏）。
-        self.waitUntil {
-            self.ed.pendingCaretOffset == nil
-        } done: {
-        tv.selectedRange = NSRange(location: base, length: 2)
-        let wordOn = tv.canPerformAction(del, withSender: nil)
-        tv.delete(nil)
-        self.waitUntil {
-            let s = self.signature(self.ed.blocks)
-            return !s.contains("粘贴")
-                && s.contains("替换文字")
-        } done: {
-            let sigW = self.signature(self.ed.blocks)
-            self.check("menudel-word-delete", wordOn && !sigW.contains("粘贴") && sigW.contains("替换文字"), "on=\(wordOn) sig=\(sigW)")
-            self.ed.undo()
-            self.waitUntil {
-                self.signature(self.ed.blocks)
-                    .contains("粘贴替换文字")
-            } done: {
-                guard let tv2 = self.focusTV("sa-x-m1") else { self.check("menudel-para-tv", false); self.finish(); return }
-                tv2.becomeFirstResponder()
-                self.waitUntil {
-                    self.ed.pendingCaretOffset == nil
-                } done: {
-                tv2.selectedRange = NSRange(location: base, length: 6)
-                let paraOn = tv2.canPerformAction(del, withSender: nil)
-                tv2.delete(nil)
-                self.waitUntil {
-                    !self.signature(self.ed.blocks)
-                        .contains("替换文字")
-                } done: {
-                    let sigP = self.signature(self.ed.blocks)
-                    self.check("menudel-para-delete", paraOn && !sigP.contains("替换文字"), "on=\(paraOn) sig=\(sigP)")
-                    self.ed.undo()
-                    self.waitUntil {
-                        self.signature(self.ed.blocks)
-                            .contains("粘贴替换文字")
-                    } done: { self.stepCardScope() }
-                }
+        self.selectMenuDel(tv, length: 2) { anchored, base in
+            guard anchored else {
+                self.check("menudel-word-delete", false, "anchor base=\(base)")
+                self.finish(); return
+            }
+            let wordOn = tv.canPerformAction(del, withSender: nil)
+            tv.delete(nil)
+            self.waitSettled({
+                let s = self.signature(self.ed.blocks)
+                return !s.contains("粘贴") && s.contains("替换文字")
+            }) { landed in
+                let sigW = self.signature(self.ed.blocks)
+                self.check("menudel-word-delete", wordOn && landed,
+                           "on=\(wordOn) base=\(base) sig=\(sigW)")
+                self.ed.undo()
+                self.waitSettled({
+                    self.signature(self.ed.blocks)
+                        .contains("粘贴替换文字")
+                }) { restored in
+                    guard restored else {
+                        self.check("menudel-word-undo", false, "")
+                        self.finish(); return
+                    }
+                    guard let tv2 = self.focusTV("sa-x-m1") else { self.check("menudel-para-tv", false); self.finish(); return }
+                    self.selectMenuDel(tv2, length: 6) { anchored2, base2 in
+                        guard anchored2 else {
+                            self.check("menudel-para-delete", false, "anchor base=\(base2)")
+                            self.finish(); return
+                        }
+                        let paraOn = tv2.canPerformAction(del, withSender: nil)
+                        tv2.delete(nil)
+                        self.waitSettled({
+                            !self.signature(self.ed.blocks)
+                                .contains("替换文字")
+                        }) { landed2 in
+                            let sigP = self.signature(self.ed.blocks)
+                            self.check("menudel-para-delete", paraOn && landed2,
+                                       "on=\(paraOn) base=\(base2) sig=\(sigP)")
+                            self.ed.undo()
+                            self.waitSettled({
+                                self.signature(self.ed.blocks)
+                                    .contains("粘贴替换文字")
+                            }) { restored2 in
+                                guard restored2 else {
+                                    self.check("menudel-para-undo", false, "")
+                                    self.finish(); return
+                                }
+                                self.stepCardScope()
+                            }
+                        }
+                    }
                 }
             }
-        }
         }
     }
 }

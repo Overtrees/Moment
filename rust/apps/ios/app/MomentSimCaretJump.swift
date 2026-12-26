@@ -353,6 +353,14 @@ extension AuditMdRunner {
         var wrapExpectTotal = 0
         var plainCaretRanges: [String: NSRange]
             = [:]
+        // 逐序目标表（坐标新鲜度根治）：景首
+        // 一次性坐标在逐 tap 后因键盘/翻分支/
+        // 滚动漂移失效（268 轮 plain tap 落
+        // bold 面 opened bold/bold 实证）；
+        // stepWait 逐 tick 只为下一序目标重算
+        // 并发布 fresh 坐标，workflow 认序 tap。
+        var wrapSeq: [(String, String)] = []
+        var freshPublished = ""
         step(0.9) {
             self.ed.wantsInitialFocus = false
             self.ed.blocks = [
@@ -538,6 +546,7 @@ extension AuditMdRunner {
                     else { continue }
                     let win = tv.convert(last, to: nil)
                     wrapExpectTotal += 1
+                    wrapSeq.append((bid, f.type))
                     self.log("wraptap target"
                         + " expect=\(f.type)"
                         + " frags=\(ff.count)"
@@ -570,6 +579,7 @@ extension AuditMdRunner {
                     let pWin = tv.convert(pFirst,
                                           to: nil)
                     wrapExpectTotal += 1
+                    wrapSeq.append((bid, "plain"))
                     self.log("wraptap target"
                         + " expect=plain"
                         + " frags=\(ff.count)"
@@ -664,33 +674,6 @@ extension AuditMdRunner {
                         }
                         plainCaretRanges[want] = NSRange(
                             location: pLoc, length: 3)
-                        if pLoc + 3 <= ns.length,
-                           let p0 = tv.position(
-                            from: tv
-                                .beginningOfDocument,
-                            offset: pLoc),
-                           let p1 = tv.position(
-                            from: tv
-                                .beginningOfDocument,
-                            offset: pLoc + 3),
-                           let tr = tv.textRange(
-                            from: p0, to: p1) {
-                            let rect = tv
-                                .selectionRects(for: tr)
-                                .map(\.rect)
-                                .filter { $0.width > 0 }
-                                .first
-                            if let rect {
-                                let win = tv.convert(
-                                    rect, to: nil)
-                                self.log("wraptap target2"
-                                    + " plain x="
-                                    + "\(Int(win.midX))"
-                                    + " y="
-                                    + "\(Int(win.midY))")
-                                self.mhbDump()
-                            }
-                        }
                     }
                     if let pr = plainCaretRanges[want],
                        tv.selectedRange.location
@@ -707,6 +690,105 @@ extension AuditMdRunner {
                             + "\(tv.selectedRange.location)")
                         self.log("wraptap opened plain")
                         self.mhbDump()
+                    }
+                }
+                // 下一序目标新鲜坐标（坐标新鲜度
+                // 根治）：逐 tick 按现行布局重算，
+                // 坐标中心回映命中偏移须落目标区
+                // 间才发布（plain 落面区间即不发，
+                // 负对照防旧 target2 逐 tick 刷行
+                // 366 次耗预算且坐标未验身份）；
+                // 同坐标去重，只在序/坐标变化时
+                // 发布并落盘。
+                let nextSeq = faceOpened + plainOpened + 1
+                if nextSeq <= wrapSeq.count {
+                    let (bid, type) = wrapSeq[nextSeq - 1]
+                    if let tv = self.ed.tvForBlock(bid),
+                       tv.window != nil,
+                       let b = self.ed.blocks.first(
+                        where: { $0.id == bid }) {
+                        let rc = tv.delegate
+                            as? RunCoordinator
+                        let base = rc?.runMap.segment(
+                            forBlockId: bid)?.range
+                            .location ?? 0
+                        if let f = InlineTapFaces.faces(
+                            blocks: [(b, base)]).first {
+                            var range = f.storageRange
+                            if type == "plain" {
+                                var pLoc = f.storageRange
+                                    .location
+                                    + f.storageRange.length
+                                let ns = (tv.attributedText?
+                                    .string ?? "") as NSString
+                                if pLoc < ns.length,
+                                   ns.substring(with: NSRange(
+                                    location: pLoc, length: 1))
+                                    == " " {
+                                    pLoc += 1
+                                }
+                                range = NSRange(
+                                    location: pLoc, length: 3)
+                                plainCaretRanges[bid] = range
+                            }
+                            if range.location + range.length
+                                <= (tv.attributedText?
+                                    .length ?? 0),
+                               let p0 = tv.position(
+                                from: tv.beginningOfDocument,
+                                offset: range.location),
+                               let p1 = tv.position(
+                                from: tv.beginningOfDocument,
+                                offset: range.location
+                                    + range.length),
+                               let tr = tv.textRange(
+                                from: p0, to: p1) {
+                                let rects = tv
+                                    .selectionRects(for: tr)
+                                    .map(\.rect)
+                                    .filter { $0.width > 0 }
+                                let rect = type == "plain"
+                                    ? rects.first : rects.last
+                                if let rect {
+                                    let win = tv.convert(
+                                        rect, to: nil)
+                                    let center = CGPoint(
+                                        x: rect.midX,
+                                        y: rect.midY)
+                                    let hit = tv
+                                        .closestPosition(
+                                            to: center)
+                                        .map {
+                                            tv.offset(
+                                                from: tv
+                                                    .beginningOfDocument,
+                                                to: $0)
+                                        } ?? -1
+                                    let identityOk =
+                                        hit >= range.location
+                                        && hit <= range.location
+                                            + range.length
+                                        && (type != "plain"
+                                            || hit
+                                                > f.storageRange
+                                                    .location
+                                                + f.storageRange
+                                                    .length - 1)
+                                    if identityOk {
+                                        let line = "wraptap fresh"
+                                            + " seq=\(nextSeq)"
+                                            + " expect=\(type)"
+                                            + " x=\(Int(win.midX))"
+                                            + " y=\(Int(win.midY))"
+                                        if line != freshPublished {
+                                            freshPublished = line
+                                            self.log(line)
+                                            self.mhbDump()
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
                 return wrapExpectTotal > 0

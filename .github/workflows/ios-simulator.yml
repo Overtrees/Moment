@@ -1222,28 +1222,29 @@ jobs:
                 cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
                 export PATH=/tmp/idbvenv/bin:$PATH
                 grep -a "wraptap target expect=" "$CONTAINER/Documents/audit-md-${scene}.txt" > /tmp/wraptap-targets.txt
-                # 逐目标等 opened 落账再 tap 下一目标（派发丢失/迟到时同点补 tap 一次，断言口径不变；线 AB 合流轮 50394208054 wt8 plain 首 tap 未落账实证）
+                # 逐序等景发布新鲜坐标（wraptap fresh seq=N，逐 tick 重算+命中身份验证+去重）再 tap，
+                # 等 opened 落账；未落账认最新 fresh 坐标补 tap 一次（旧式景首坐标逐 tap 后漂移失效，
+                # 268 轮 plain 落 bold 面、target2 逐 tick 刷行 366 次耗预算实证）
                 WANT=0
                 while read -r line; do
                   WANT=$((WANT+1))
-                  TX=$(echo "$line" | sed -E 's/.* x=([0-9]+).*/\1/')
-                  TY=$(echo "$line" | sed -E 's/.* y=([0-9]+).*/\1/')
-                  # plain 目标认面开后新鲜坐标 target2（宿主翻 editing 分支后源码期坐标失效，wt8 两轮落空实证）；缺席回落初始坐标
-                  case "$line" in *expect=plain*)
-                    for i in $(seq 1 "$SIM_POLL_TRIES_OP"); do grep -a -q "wraptap target2 plain " "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
-                    LINE2=$(grep -a "wraptap target2 plain " "$CONTAINER/Documents/audit-md-${scene}.txt" | tail -1 || true)
-                    if [ -n "$LINE2" ]; then TX=$(echo "$LINE2" | sed -E 's/.* x=([0-9]+).*/\1/'); TY=$(echo "$LINE2" | sed -E 's/.* y=([0-9]+).*/\1/'); echo "plain target2 $LINE2"; fi
-                    ;;
-                  esac
+                  for i in $(seq 1 "$SIM_POLL_TRIES_OP"); do grep -a -q "wraptap fresh seq=$WANT " "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
+                  LINEF=$(grep -a "wraptap fresh seq=$WANT " "$CONTAINER/Documents/audit-md-${scene}.txt" | tail -1 || true)
+                  if [ -n "$LINEF" ]; then
+                    TX=$(echo "$LINEF" | sed -E 's/.* x=([0-9]+).*/\1/')
+                    TY=$(echo "$LINEF" | sed -E 's/.* y=([0-9]+).*/\1/')
+                    echo "fresh seq=$WANT $LINEF"
+                  else
+                    TX=$(echo "$line" | sed -E 's/.* x=([0-9]+).*/\1/')
+                    TY=$(echo "$line" | sed -E 's/.* y=([0-9]+).*/\1/')
+                    echo "fresh seq=$WANT MISSING fallback initial"
+                  fi
                   echo "idb tap $TX $TY $line"
                   idb ui tap --udid "$UDID" "$TX" "$TY" || echo "idb tap FAILED"
                   for i in $(seq 1 "$SIM_POLL_TRIES_OP"); do [ "$(grep -a -c "wraptap opened" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null || echo 0)" -ge "$WANT" ] && break; sleep 2; done
                   if [ "$(grep -a -c "wraptap opened" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null || echo 0)" -lt "$WANT" ]; then
-                    case "$line" in *expect=plain*)
-                      LINE2=$(grep -a "wraptap target2 plain " "$CONTAINER/Documents/audit-md-${scene}.txt" | tail -1 || true)
-                      if [ -n "$LINE2" ]; then TX=$(echo "$LINE2" | sed -E 's/.* x=([0-9]+).*/\1/'); TY=$(echo "$LINE2" | sed -E 's/.* y=([0-9]+).*/\1/'); fi
-                      ;;
-                    esac
+                    LINEF=$(grep -a "wraptap fresh seq=$WANT " "$CONTAINER/Documents/audit-md-${scene}.txt" | tail -1 || true)
+                    if [ -n "$LINEF" ]; then TX=$(echo "$LINEF" | sed -E 's/.* x=([0-9]+).*/\1/'); TY=$(echo "$LINEF" | sed -E 's/.* y=([0-9]+).*/\1/'); echo "re-tap fresh $LINEF"; fi
                     echo "re-tap $TX $TY"
                     idb ui tap --udid "$UDID" "$TX" "$TY" || echo "idb re-tap FAILED"
                     for i in $(seq 1 "$SIM_POLL_TRIES_DISPATCH"); do [ "$(grep -a -c "wraptap opened" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null || echo 0)" -ge "$WANT" ] && break; sleep 2; done

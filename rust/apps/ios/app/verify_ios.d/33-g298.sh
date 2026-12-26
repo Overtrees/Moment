@@ -17,11 +17,14 @@ checks = {
       "wasComposing = false; fixComposeCommitCaret" not in runcoord
       and "let commitTransition = wasComposing" in span,
   # done 标签锁：双尾随闭包第二闭包无标签非法
-  # （266 构建步三轮红根因），调用点全认 done:
+  # （266 构建步三轮红根因），调用点全认 done:；
+  # parity 面 menudel 四度复发根治改判（[303]）：
+  # waitUntil 静默放行退役，认 waitSettled 显式超时
+  # + selectMenuDel 锚定，pending 判据收敛锚内一处
   "scene_wait_until": "done: @escaping" in undo
       and undo.count("} done: {") >= 2
-      and parity.count("} done: {") >= 9
-      and parity.count("pendingCaretOffset == nil") >= 3
+      and parity.count("waitSettled({") >= 6
+      and "func selectMenuDel" in parity
       and "} {" not in undo and "} {" not in parity,
   "atommix_joined": "let b = target(), flat = auditJoined()" in slash,
   "imgtext_any_fr": "let anyFR = inputs.contains" in caret,
