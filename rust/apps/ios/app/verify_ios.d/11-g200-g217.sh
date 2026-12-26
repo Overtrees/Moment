@@ -9082,7 +9082,8 @@ all_src="\n".join(src.values()); problems=[]
 def need(n,c):
     if not c: problems.append(n)
 need("FORMULACARET-1 retire", all_src.count("retireDeliveredFocus(ed, fid)") == len([ln for ln in all_src.splitlines() if ln.strip() == "retireDeliveredFocus(ed, fid)"]) and "EDIT focus retire delivered" in all_src)
-need("FORMULACARET-2 claim-skip-diag", "why=non-member" in all_src and "why=no-window" in all_src)
+# 2026-12-26 改判：no-window 为入窗前构造常态，游程面对齐块面静默留账（入窗钩驱动），warn 只留 non-member 真异常；锁 [300] 同账。
+need("FORMULACARET-2 claim-skip-diag", "why=non-member" in all_src and "why=no-window" not in all_src)
 need("FORMULACARET-3 scene", "func planFormulaCaret()" in all_src and '"formula-caret"' in all_src)
 print("FORMULACARET FAIL: "+"; ".join(problems) if problems else "FORMULACARET OK")
 PYEOF

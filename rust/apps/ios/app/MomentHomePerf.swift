@@ -76,6 +76,16 @@ final class ScrollFrameMeter: NSObject {
     private var sessionBuckets: [String: BucketStat] = [:]
     private var frameBuckets: [String: Double] = [:]
     private var longLines = 0
+    /// 长帧归因累计（>25ms 帧）：帧时总和与
+    /// 桶内主线程工作总和，差 = 未归因残差
+    /// （SwiftUI 差分/CA 提交/系统合成）。会话
+    /// 行导出三数，判读：残差占优 = 系统侧，
+    /// 工作占优看 buckets 哪桶。旧形态残差只
+    /// 在 trace 逐帧行、导出不可见，组字期
+    /// p95 45-59ms 无从归因（2026-12-26）。
+    private var longMsTotal = 0.0
+    private var longWorkTotal = 0.0
+    private var longCount = 0
     private var lastSnapshot = Snapshot()
     /// 会话上下文真值供给（编辑页滚动判别
     /// fix_editor_scrollperf）：起臂时存闭包、
@@ -138,6 +148,9 @@ final class ScrollFrameMeter: NSObject {
         sessionBuckets.removeAll()
         frameBuckets.removeAll()
         longLines = 0
+        longMsTotal = 0
+        longWorkTotal = 0
+        longCount = 0
         lastTick = 0
         let l = CADisplayLink(target: self,
                               selector: #selector(tick(_:)))
@@ -181,6 +194,12 @@ final class ScrollFrameMeter: NSObject {
                 + "sbSampleN=\(sbSample?.count ?? 0) "
                 + "sbSampleMs="
                 + "\(fmtMs(sbSample?.totalMs ?? 0)) "
+                + "longN=\(longCount) "
+                + "longMs=\(fmtMs(longMsTotal)) "
+                + "longWorkMs="
+                + "\(fmtMs(longWorkTotal)) "
+                + "longResidMs="
+                + "\(fmtMs(max(0, longMsTotal - longWorkTotal))) "
                 + (ctx.isEmpty ? "" : ctx + " ")
                 + "buckets \(bucketSummary(s.buckets))")
         } else {
@@ -204,6 +223,12 @@ final class ScrollFrameMeter: NSObject {
         frameDts.append(dtMs)
         if frameDts.count > 6000 {
             frameDts.removeFirst(1000)
+        }
+        if dtMs > 25 {
+            longCount += 1
+            longMsTotal += dtMs
+            longWorkTotal += frameBuckets.values
+                .reduce(0, +)
         }
         // 长帧构成行：本帧间隔内各桶累计 + 残差。
         if dtMs > 25, longLines < 20 {
@@ -283,6 +308,13 @@ final class HomeCardDerivations {
     }
 
     private var entries: [String: Entry] = [:]
+    /// tagscan 跃迁账：同篇同结论（hash=1
+    /// tags=0）只记首入一行。编辑期每次保存
+    /// updatedAt 变键、派生重算，旧形态逐版本
+    /// 刷 warn（2026-12-26 真机同篇 22 行）；
+    /// 结论跃迁（标签出现/井号消失）清账，
+    /// 再入异常态重新记行，判别力不变。
+    private var tagscanLogged: Set<String> = []
     private var order: [String] = []
     private let cap = 600
 
@@ -340,9 +372,14 @@ final class HomeCardDerivations {
             if entry.tags.isEmpty,
                view.paraPlainTexts.contains(
                    where: { $0.contains("#") }) {
-                DiagLog.shared.log(.warn,
-                    "HOME tagscan memo=\(memo.id) "
-                    + "hash=1 tags=0 src=home")
+                if !self.tagscanLogged.contains(memo.id) {
+                    self.tagscanLogged.insert(memo.id)
+                    DiagLog.shared.log(.warn,
+                        "HOME tagscan memo=\(memo.id) "
+                        + "hash=1 tags=0 src=home")
+                }
+            } else {
+                self.tagscanLogged.remove(memo.id)
             }
             return entry
         }
