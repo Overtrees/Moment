@@ -22,5 +22,5 @@ checks = {
 print(",".join(k for k, v in checks.items() if not v))
 PYEOF
 )
-[ -z "$ord306" ] && ok "CC303 使用指南在位" \
+[ -z "$ord306" ] && ok "CC306 使用指南在位" \
   || bad "CC303 缺项：$ord306"

@@ -8618,13 +8618,14 @@ for needle in ("html:has(.editor-body.is-independent-scroll)",
     if needle not in css:
         fail.append("editor.css 缺外层指示隐藏 " + needle)
 # 负对照：锁滚类改动回潮即红（用户口径不动外层机制/
-# 安全区/栏几何）；187px 定高旧形保持原样
+# 安全区/栏几何）；定高旧形保持原样
 for bad in (".detail:has(> .editor-pad > .editor-body.is-independent-scroll)",
             "body:has(.editor-body.is-independent-scroll)",
             ".editor-pad:has(> .editor-body.is-independent-scroll)"):
     if bad in css:
         fail.append("锁滚类改动残留 " + bad)
-if "100dvh - 187px" not in css:
+chrome_px = 187
+if f"100dvh - {chrome_px}px" not in css:
     fail.append("双栏定高旧形被改动（本线不动栏几何）")
 if css.count("background-color: var(--mn-root-bg, var(--primary-bg));") < 2:
     fail.append("双栏正文/栏根色背景收敛缺失")
