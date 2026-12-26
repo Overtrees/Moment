@@ -697,18 +697,18 @@
         "tint": "connector"
       },
       "nameI18n": {
-        "zh-Hans": "音乐分享卡",
-        "zh-Hant": "音樂分享卡",
-        "en": "Music Share Card",
-        "ja": "音楽シェアカード",
-        "ko": "음악 공유 카드"
+        "zh-CN": "音乐分享卡",
+        "zh-TW": "音樂分享卡",
+        "en-US": "Music Share Card",
+        "ja-JP": "音楽シェアカード",
+        "ko-KR": "음악 공유 카드"
       },
       "descriptionI18n": {
-        "zh-Hans": "最近一篇整理成分享卡载荷，宿主分享面落地后升级直拉。",
-        "zh-Hant": "最近一篇整理成分享卡載荷，宿主分享面落地後升級直拉。",
-        "en": "Turn the latest note into a share-card payload; direct share-sheet launch arrives with the host share surface.",
-        "ja": "最新のノートをシェアカードに整理。ホスト共有面の実装後に直接起動へ。",
-        "ko": "최근 노트를 공유 카드로 정리합니다. 호스트 공유 화면이 오면 바로 실행됩니다."
+        "zh-CN": "最近一篇整理成分享卡载荷，宿主分享面落地后升级直拉。",
+        "zh-TW": "最近一篇整理成分享卡載荷，宿主分享面落地後升級直拉。",
+        "en-US": "Turn the latest note into a share-card payload; direct share-sheet launch arrives with the host share surface.",
+        "ja-JP": "最新のノートをシェアカードに整理。ホスト共有面の実装後に直接起動へ。",
+        "ko-KR": "최근 노트를 공유 카드로 정리합니다. 호스트 공유 화면이 오면 바로 실행됩니다."
       }
     },
     {
@@ -731,18 +731,18 @@
         "tint": "connector"
       },
       "nameI18n": {
-        "zh-Hans": "Spotify 引用",
-        "zh-Hant": "Spotify 引用",
-        "en": "Spotify Reference",
-        "ja": "Spotify 参照",
-        "ko": "Spotify 참조"
+        "zh-CN": "Spotify 引用",
+        "zh-TW": "Spotify 引用",
+        "en-US": "Spotify Reference",
+        "ja-JP": "Spotify 参照",
+        "ko-KR": "Spotify 참조"
       },
       "descriptionI18n": {
-        "zh-Hans": "识别 Spotify 链接并追加引用卡块，元数据同步待宿主网络与凭据面。",
-        "zh-Hant": "識別 Spotify 連結並追加引用卡塊，中繼資料同步待宿主網路與憑證面。",
-        "en": "Detect Spotify links in notes and append reference cards; metadata sync awaits the host network and credential surface.",
-        "ja": "ノート内の Spotify リンクを検出して参照カードを追加。メタデータ同期はホスト実装待ち。",
-        "ko": "노트 속 Spotify 링크를 찾아 참조 카드를 추가합니다. 메타데이터 동기화는 호스트 구현 대기 중입니다."
+        "zh-CN": "识别 Spotify 链接并追加引用卡块，元数据同步待宿主网络与凭据面。",
+        "zh-TW": "識別 Spotify 連結並追加引用卡塊，中繼資料同步待宿主網路與憑證面。",
+        "en-US": "Detect Spotify links in notes and append reference cards; metadata sync awaits the host network and credential surface.",
+        "ja-JP": "ノート内の Spotify リンクを検出して参照カードを追加。メタデータ同期はホスト実装待ち。",
+        "ko-KR": "노트 속 Spotify 링크를 찾아 참조 카드를 추가합니다. 메타데이터 동기화는 호스트 구현 대기 중입니다."
       }
     }
   ],
