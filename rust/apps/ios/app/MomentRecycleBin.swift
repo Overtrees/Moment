@@ -311,48 +311,44 @@ struct RecycleBinView: View {
                        column: .wide) {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
-                        if entries.isEmpty
-                            && SubpageLayout.tier
-                                .recycleColumns > 1 {
-                            // 大屏空态同入双列网格：管理
-                            // 卡与空态卡并排（此前空分支
-                            // 在网格判定前走全宽，iPad
-                            // 空集看不到双列适配）。
+                        if SubpageLayout.tier
+                            .recycleColumns > 1 {
+                            // 双列网格单形态（用户
+                            // 2026-12-26 裁定）：管理卡
+                            // 与条目/空态卡同网格同列
+                            // 宽，空态非空态不跳形态
+                            // （此前非空态管理卡全宽
+                            // 在网格外，横屏开关离标题
+                            // 极远、条目孤卡半宽）。
                             LazyVGrid(
                                 columns: recycleGridColumns,
                                 alignment: .leading,
                                 spacing: 20) {
                                 summaryCard
-                                emptyCard
+                                if entries.isEmpty {
+                                    emptyCard
+                                } else {
+                                    ForEach(entries,
+                                            id: \.item.id) {
+                                        entry in
+                                        recycleRow(
+                                            entry.item,
+                                            atMs: entry.atMs)
+                                            .frame(
+                                                maxWidth: .infinity,
+                                                maxHeight: .infinity,
+                                                alignment: .topLeading)
+                                            .glassCard(
+                                                radius:
+                                                    Radius.panel)
+                                    }
+                                }
                             }
                         } else {
                         summaryCard
                             .padding(.bottom, 12)
                         if entries.isEmpty {
                             emptyCard
-                        } else if SubpageLayout.tier
-                            .recycleColumns > 1 {
-                            // 大屏双列卡网格：条目独立
-                            // 卡语义，玻璃面/圆角同族，
-                            // 行本体零改动。
-                            LazyVGrid(
-                                columns: recycleGridColumns,
-                                spacing: 20) {
-                                ForEach(entries,
-                                        id: \.item.id) {
-                                    entry in
-                                    recycleRow(
-                                        entry.item,
-                                        atMs: entry.atMs)
-                                        .frame(
-                                            maxWidth: .infinity,
-                                            maxHeight: .infinity,
-                                            alignment: .topLeading)
-                                        .glassCard(
-                                            radius:
-                                                Radius.panel)
-                                }
-                            }
                         } else {
                             VStack(spacing: 0) {
                                 ForEach(Array(entries
@@ -483,8 +479,8 @@ struct RecycleBinView: View {
             library.recycleFootprint().bytes
     }
 
-    /// 大屏双列列定义单点：空态（管理卡+空卡）
-    /// 与条目网格共用，列距同值。
+    /// 双列列定义单点：管理卡与条目/空态卡同
+    /// 网格共用，列距同值。
     private var recycleGridColumns: [GridItem] {
         [GridItem(.flexible(), spacing: 20),
          GridItem(.flexible(), spacing: 20)]

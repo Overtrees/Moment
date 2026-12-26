@@ -2559,7 +2559,8 @@ for frag in (f"right: calc({RAIL_CENTER} + var(--rail-safe-right) - var(--chrome
              ".about-contact .about-val { white-space: nowrap; }",
              f"@container (min-width: {_container(2, CARD_MIN)}) {{",
              f".recycle-entries, .gesture-grid, .lang-group {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--card-min), 1fr)); gap: {_len(FACE_H[0])};",
-             f".recycle-body.empty {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--card-min), 1fr)); gap: {_len(FACE_H[0])}; align-items: start; }}",
+             f".recycle-body {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--card-min), 1fr)); gap: {_len(FACE_H[0])}; align-items: start; }}",
+             ".recycle-body .recycle-entries { display: contents; }",
              f".diag-export-btn {{ right: calc({RAIL_CENTER} + var(--rail-safe-right) - var(--chrome-fab) / 2);"):
     if frag not in _pan:
         bad("横屏子页入栏几何缺失: %s" % frag)

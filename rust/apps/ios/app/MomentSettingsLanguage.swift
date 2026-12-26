@@ -34,20 +34,55 @@ struct LanguageView: View {
                    onBack: { dismiss() },
                    column: .wide) {
             ScrollView {
-                // 语言卡彼此独立：大屏双列网格，
-                // compact 单列逐值不变。
-                VStack(spacing: 0) {
-                    followCard
-                    ForEach(LangStore.codes,
-                            id: \.self) { code in
-                        Rectangle()
-                            .fill(T.borderSoft)
-                            .frame(height: 0.5)
-                            .padding(.horizontal, 16)
-                        langCard(code)
+                // 语言卡彼此独立：双列谓词认
+                // cardColumns（与 recycleColumns
+                // 同源同阈值）入双列网格，选中态/
+                // 勾选本体不变；单列逐值不变
+                // （2026-12-26 补齐：此前注释写
+                // 双列、实现单列限宽）。
+                Group {
+                    if SubpageLayout.tier
+                        .cardColumns > 1 {
+                        LazyVGrid(
+                            columns: [
+                                GridItem(.flexible(),
+                                         spacing: 20),
+                                GridItem(.flexible(),
+                                         spacing: 20),
+                            ], spacing: 20) {
+                            followCard
+                                .frame(
+                                    maxWidth: .infinity,
+                                    maxHeight: .infinity,
+                                    alignment: .topLeading)
+                                .glassCard(
+                                    radius: Radius.panel)
+                            ForEach(LangStore.codes,
+                                    id: \.self) { code in
+                                langCard(code)
+                                    .frame(
+                                        maxWidth: .infinity,
+                                        maxHeight: .infinity,
+                                        alignment: .topLeading)
+                                    .glassCard(
+                                        radius: Radius.panel)
+                            }
+                        }
+                    } else {
+                        VStack(spacing: 0) {
+                            followCard
+                            ForEach(LangStore.codes,
+                                    id: \.self) { code in
+                                Rectangle()
+                                    .fill(T.borderSoft)
+                                    .frame(height: 0.5)
+                                    .padding(.horizontal, 16)
+                                langCard(code)
+                            }
+                        }
+                        .glassCard(radius: Radius.panel)
                     }
                 }
-                .glassCard(radius: Radius.panel)
                 .settingsContentFrame(.wide)
             }
         }

@@ -551,12 +551,14 @@
     .recycle-entries, .gesture-grid, .lang-group { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--card-min), 1fr)); gap: 14px; background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; border: none; border-radius: 0; overflow: visible; }
     .recycle-entries .about-div, .gesture-grid .about-div { display: none; }
     .recycle-entries .recycle-row, .gesture-grid .gesture-row { background: var(--glass-content-bg); backdrop-filter: var(--glass-content-filter); -webkit-backdrop-filter: var(--glass-content-filter); border: 0.5px solid var(--glass-content-border); border-radius: var(--radius-28); corner-shape: round; }
-    /* 回收空态同入卡网格（线 AQ，对齐 iOS
-       SPB-2）：概要卡与空态卡并排，空集大屏
-       同样见多列适配；窄档两卡全宽堆叠逐值
+    /* 回收概要卡入卡网格（2026-12-26 用户裁定，
+       对齐 iOS 管理卡入双列）：空态非空态同形
+       态，概要卡与条目/空态卡同网格同列宽，
+       条目容器透传为网格项；窄档全宽堆叠逐值
        不变。 */
-    .recycle-body.empty { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--card-min), 1fr)); gap: 14px; align-items: start; }
-    .recycle-body.empty .backup-card { margin-bottom: 0; }
+    .recycle-body { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--card-min), 1fr)); gap: 14px; align-items: start; }
+    .recycle-body .backup-card { margin-bottom: 0; }
+    .recycle-body .recycle-entries { display: contents; }
     /* 使用指南三组（Web 指南页）：宽屏封顶双列卡
        网格（对齐 iOS cardColumns 双列，不随宽增
        列），触发阈值与手势网格同 548；compact 回

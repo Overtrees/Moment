@@ -993,18 +993,24 @@ if census @f MomentSubpageLayout.swift 'winWidth >= 1000' P 'winWidth >= 600' P 
 else
   bad "SPB-1 子页大屏令牌漂移"
 fi
-# SPB-2 回收页空态入双列网格（fix_recycle_empty_grid）：空分支须先判 recycleColumns
-# 再走网格（管理卡+空卡并排），列定义/空卡单点共用；负对照=空态全宽旧形态
-# （entries.isEmpty 直出 Text) 零残留。
-# 硬编清理 A 路：列/空卡总数认双网格上下文集派生（空态网格/条目网格
-# 逐面在位）+ 定义单点，不锁绝对数。
-ha_spb2=$(partA eq MomentRecycleBin.swift 'columns: recycleGridColumns' '大屏空态同入双列网格' '大屏双列卡网格' '@end:private var recycleGridColumns')
-if census @f MomentRecycleBin.swift 'private var recycleGridColumns' =1 'private var emptyCard' =1 'recycleGridColumns' "=$((ha_spb2 + 1))" 'emptyCard' "=$((ha_spb2 + 1))" \
-   'columns: recycleGridColumns' "=$ha_spb2" \
-   'text: Lang.t("recycle.empty")' =1 && [ "$ha_spb2" -gt 1 ]; then
-  ok "SPB-2 回收空态双列网格（列/空卡单点，空分支先判列数）"
+# SPB-2 子页双列单形态（2026-12-26 用户裁定）：
+# 回收页管理卡与条目/空态卡同网格（网格恰一处、
+# 谓词只认 recycleColumns，空态附加条件零残留）；
+# 语言页认 cardColumns 同源谓词入网格（注释与
+# 实现对齐）。负对照=管理卡回网格外全宽、语言页
+# 回单列限宽或谓词自写阈值，本锁红。
+if census @f MomentRecycleBin.swift 'private var recycleGridColumns' =1 \
+   'columns: recycleGridColumns' =1 'LazyVGrid(' =1 \
+   '.recycleColumns > 1' =1 \
+   'entries.isEmpty' P 'isEmpty &&' =0 \
+   'text: Lang.t("recycle.empty")' =1 \
+   @f MomentSettingsLanguage.swift '.cardColumns > 1' =1 \
+   'LazyVGrid(' =1 'followCard' P 'langCard(code)' P \
+   @f MomentTextSize.swift 'Icons.textformatSize' =1 \
+   '.iconToken(.row' =1; then
+  ok "SPB-2 回收管理卡+语言卡双列单形态（谓词单源，空态非空态同网格）"
 else
-  bad "SPB-2 回收空态未入双列网格"
+  bad "SPB-2 子页双列单形态漂移"
 fi
 # SPB-3 备份页双列常驻（线 CT，用户 2026-12-21 裁定历史为空也双列）：
 # 双列谓词只认 backupTwoColumn 单源（历史非空附加条件零残留）、右栏
