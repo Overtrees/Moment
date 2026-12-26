@@ -50,7 +50,9 @@ struct PermissionsView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     summaryCard
                     if SubpageLayout.tier.settingsTwoColumn {
-                        HStack(alignment: .top, spacing: 28) {
+                        HStack(alignment: .top,
+                               spacing: SubpageTier
+                                .groupGutter) {
                             permSection(
                                 "perm.section_active",
                                 PermKind.activeKinds, 16)
@@ -192,7 +194,16 @@ struct PermissionsView: View {
         .glassCard(radius: Radius.panel)
         .padding(.top, 4)
         .sheet(isPresented: $ui.showBridge) {
-            BridgeSettingsView()
+            // sheet 实际容器宽喂扩展主页谓词
+            // （272 批：不认整窗，窄 sheet 单列）。
+            GeometryReader { geo in
+                BridgeSettingsView(
+                    containerW: max(0, geo.size.width
+                        - 2 * SubpageLayout.tier
+                            .contentPadH
+                        - SubpageLayout
+                            .railTrailingExtra))
+            }
         }
     }
     private var unusedSection: some View {

@@ -1,0 +1,179 @@
+#!/usr/bin/env python3
+"""272 批 A 线静态锁：子页容器谓词/槽距单源/
+扩展族容器形态/入口图标/chips 口径。
+
+锁行为不锁数值：槽距与最小列宽只认令牌名与
+消费引用，数值字面只在令牌定义点出现。
+--self-test 为负对照：内存变异（回退整窗谓词/
+槽距字面/删图标/chips 实心）必须被判红。
+"""
+import pathlib
+import re
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+APP = ROOT / "rust/apps/ios/app"
+
+A_FILES = [
+    "MomentSubpageLayout.swift",
+    "MomentBridgeSettings.swift",
+    "MomentBridgeAdvanced.swift",
+    "MomentBridgeExtUX.swift",
+    "MomentBridgePluginSettings.swift",
+    "MomentPermissionsView.swift",
+    "MomentRescue.swift",
+]
+
+
+def read(name, overrides=None):
+    if overrides and name in overrides:
+        return overrides[name]
+    return (APP / name).read_text()
+
+
+def check(overrides=None):
+    fails = []
+
+    def need(cond, msg):
+        if not cond:
+            fails.append(msg)
+
+    layout = read("MomentSubpageLayout.swift", overrides)
+    # 槽距令牌单源定义点
+    for tok in ("groupGutter", "cardGutter", "innerGutter"):
+        need(f"static let {tok}" in layout,
+             f"missing gutter token {tok}")
+    # 容器谓词核心 + 分栏宽
+    need("func twoColumn(\n        containerW:" in layout
+         or "containerW: CGFloat" in layout,
+         "container predicate core missing")
+    need("func splitColumnWidth(" in layout,
+         "splitColumnWidth missing")
+    # 决策行认容器/实际槽距/src + card 族并记
+    for field in ("containerW=", "gutter=", "cardCol=",
+                  "src=\\(src)"):
+        need(field in layout, f"logDecision missing {field}")
+
+    for name in A_FILES:
+        src = read(name, overrides)
+        # 槽距字面退役（定义点在 layout 令牌行除外）
+        body = re.sub(r"static let \w+Gutter: CGFloat = \d+",
+                      "", src)
+        need(not re.search(r"gutter: \d", body),
+             f"{name}: gutter literal remains")
+        need(not re.search(r"spacing: 28\b", body),
+             f"{name}: spacing 28 literal remains")
+        need(len(src.splitlines()) <= 1000,
+             f"{name}: over 1000 lines")
+
+    bridge = read("MomentBridgeSettings.swift", overrides)
+    need("bridgeTwoColumn" not in bridge,
+         "bridge page still reads whole-window predicate")
+    need("containerW: pageContainerW" in bridge
+         or "containerW: subContainerW" in bridge,
+         "bridge subfaces missing container width")
+    for icon in ("Icons.puzzlePiece",
+                 "Icons.wrenchAndScrewdriver",
+                 "Icons.shield", "Icons.lock",
+                 "Icons.timer"):
+        need(icon in bridge, f"entry icon missing {icon}")
+    need("iconToken(.row, color: T.catOps)" in bridge,
+         "permission row icon not row token")
+
+    adv = read("MomentBridgeAdvanced.swift", overrides)
+    need("statusSideBySide" in adv
+         and "containerW: containerW" in adv,
+         "advanced status cards not container-gated")
+    need("var wide: Bool" not in adv,
+         "advanced still takes whole-window wide flag")
+
+    ext = read("MomentBridgeExtUX.swift", overrides)
+    need("bridgeTwoColumn" not in ext,
+         "pairing still reads whole-window predicate")
+    need("SubpageTier.minColumnWidth" in ext
+         and "SubpageTier.cardGutter" in ext,
+         "pairing threshold not token-derived")
+    need(ext.count("ScrollView {") >= 2,
+         "detail/scope sheets missing scroll")
+
+    plug = read("MomentBridgePluginSettings.swift", overrides)
+    need("dualColumn" in plug and "innerW" in plug,
+         "plugin grid not container-gated")
+    chips = plug.rsplit("categoryChips", 1)[-1][:1600]
+    need("frame(height: 34)" in chips,
+         "chips height not 34")
+    need("T.onAccent" not in chips
+         and "? T.accent\n" not in chips,
+         "chips selected still solid accent")
+    need("T.fillHoverStrong" in chips
+         and "capsuleTintOpacity" in chips,
+         "chips tint/surface tokens missing")
+
+    perm = read("MomentPermissionsView.swift", overrides)
+    need("BridgeSettingsView(\n                    containerW:"
+         in perm or "containerW: max(0, geo.size.width"
+         in perm,
+         "permissions sheet not passing container width")
+
+    rescue = read("MomentRescue.swift", overrides)
+    need(".padding(.horizontal, 20)" not in rescue,
+         "rescue frame still hardcodes padding 20")
+    need("subpageContentFrame(.wide" in rescue,
+         "rescue frame not token-aligned")
+    need('src: "rescue"' in rescue,
+         "rescue decision line missing src")
+
+    return fails
+
+
+def self_test():
+    base = {n: read(n) for n in A_FILES}
+    cases = {
+        "whole-window predicate": (
+            "MomentBridgeExtUX.swift",
+            base["MomentBridgeExtUX.swift"].replace(
+                "SubpageTier.minColumnWidth",
+                "SubpageLayout.tier.bridgeTwoColumn"
+                " ? 0 : SubpageTier.minColumnWidth")),
+        "gutter literal": (
+            "MomentRescue.swift",
+            base["MomentRescue.swift"].replace(
+                "gutter: SubpageTier.groupGutter",
+                "gutter: 28")),
+        "entry icon removed": (
+            "MomentBridgeSettings.swift",
+            base["MomentBridgeSettings.swift"].replace(
+                "icon: Icons.timer,", "")),
+        "chips solid accent": (
+            "MomentBridgePluginSettings.swift",
+            base["MomentBridgePluginSettings.swift"].replace(
+                "? T.accent : T.textSecondary",
+                "? T.onAccent : T.textSecondary")),
+        "rescue padding literal": (
+            "MomentRescue.swift",
+            base["MomentRescue.swift"].replace(
+                ".subpageContentFrame(.wide,",
+                ".padding(.horizontal, 20)"
+                ".subpageContentFrame(.wide,")),
+    }
+    bad = []
+    for label, (name, mutated) in cases.items():
+        if mutated == base[name]:
+            bad.append(f"{label}: mutation no-op")
+        elif not check({name: mutated}):
+            bad.append(f"{label}: negative control not red")
+    return bad
+
+
+if __name__ == "__main__":
+    fails = check()
+    if "--self-test" in sys.argv:
+        fails += self_test()
+    if fails:
+        print("SUBPAGE-CONTAINER FAIL")
+        for f in fails:
+            print(" -", f)
+        sys.exit(1)
+    print("SUBPAGE-CONTAINER PASS"
+          + (" (incl. negative controls)"
+             if "--self-test" in sys.argv else ""))

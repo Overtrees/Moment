@@ -272,13 +272,18 @@ struct RescueView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 headGroup
-                // 双栏（线 AI）：左状态组、右动作
-                // 组；页头组全宽在上。谓词认
-                // twoColumn(.wide) 单源；单列分组
-                // 顺序逐值不变。
-                if SubpageLayout.tier
-                    .twoColumn(.wide, gutter: 28) {
-                    HStack(alignment: .top, spacing: 28) {
+                // 双栏：左状态组、右动作组；页头
+                // 组全宽在上。谓词与内容框同账
+                // （272 批：框认 contentPadH/竖栏
+                // 补差/cap 令牌，退役写死内距 20
+                // 与谓词分叉）；单列顺序不变。
+                if SubpageLayout.tier.twoColumn(
+                    containerW: SubpageLayout.tier
+                        .usableContentWidth(.wide),
+                    gutter: SubpageTier.groupGutter) {
+                    HStack(alignment: .top,
+                           spacing: SubpageTier
+                            .groupGutter) {
                         statusGroup
                         actionsGroup
                     }
@@ -287,15 +292,8 @@ struct RescueView: View {
                     actionsGroup
                 }
             }
-            .padding(.horizontal, 20)
-            .padding(.bottom, 40)
-            // 宽屏收窄（E-2，与设置族同容器口径
-            // 720 居中，用户 2026-11-27 裁定；线
-            // AI 列形态升 .wide 与双栏谓词同账：
-            // standard cap 720 下双栏可用宽恒
-            // <2×202+28+40，双栏永不成立）；窄
-            // 屏框不生效、零变化。
-            .subpageClamp(.wide)
+            .subpageContentFrame(.wide,
+                                 topPad: false)
         }
         .background(T.bg)
         .sheet(isPresented: Binding(
@@ -312,6 +310,12 @@ struct RescueView: View {
             // 不再虚增（判定/进出不受影响，仅收口展
             // 示值与 RESCUE enter 行的失真）。
             Library.markScene(LaunchStep.sceneRescue)
+            SubpageLayout.logDecision(
+                column: .wide,
+                page: Lang.t("rescue.title"),
+                containerW: SubpageLayout.tier
+                    .usableContentWidth(.wide),
+                src: "rescue")
             refreshStatus()
         }
     }
