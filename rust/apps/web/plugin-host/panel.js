@@ -1,8 +1,13 @@
-// Moment Web 插件商店/已安装最小面（首波）：
-// 索引拉取→下载→sha256 对账→Ed25519 验签→
-// 声明校验→用户确认安装；已安装运行/卸载；
-// 授权三层勾选（查看恒授，修改/维护默认不授，
-// 与配对勾选同义，插件权限跟随授权）。
+// Moment Web 插件商店/已安装面：
+// 商店索引安装、链接直装（HTTPS-only、256KB
+// 流式截断、#sha256= 片段对账）、文件导入
+// （.mplugin 与旧 .moment-plugin.js 兼容）、
+// 更新检查（索引 semver 只升不降、已安装显
+// 可更新、一键更新）四入口共用同一校验链：
+// sha256 对账→Ed25519 验签→声明校验→用户
+// 确认→落盘；任一失败逐项五语明示、不落盘、
+// 更新失败保留旧版。授权三层勾选（查看恒授，
+// 修改/维护默认不授，与配对勾选同义）。
 (function (global) {
   "use strict";
   const H = global.MomentPluginHost;
@@ -17,14 +22,56 @@
       grants: "授权", read: "查看", write: "修改",
       ops: "维护", loading: "加载中…", failed: "失败",
       confirmInstall: "安装此插件？声明工具：",
-      result: "运行结果" },
+      confirmUpdate: "更新此插件？声明工具：",
+      result: "运行结果",
+      linkInstall: "从链接安装",
+      linkPlaceholder: "粘贴插件链接（https://…，可带 #sha256=…）",
+      fileImport: "从文件导入",
+      checkUpdates: "检查更新", update: "更新",
+      updateAvailable: "可更新至", upToDate: "已是最新",
+      installedOk: "已安装", updatedOk: "已更新",
+      source: "来源：",
+      errHttps: "链接必须使用 HTTPS",
+      errLink: "链接无效",
+      errShaFormat: "链接中的 sha256 格式无效（须 64 位十六进制）",
+      errShaMismatch: "sha256 对账不一致，已拒绝",
+      errTooLarge: "插件超过 256KB 上限，已拒绝",
+      errBadPackage: "插件包格式无效",
+      errSignature: "签名验证失败，已拒绝",
+      errDeclaration: "声明校验未通过",
+      errDownload: "下载失败（网络或跨域限制）",
+      errFileType: "只支持 .mplugin 或 .moment-plugin.js 文件",
+      errDowngrade: "版本低于已安装版，拒绝降级",
+      errIndex: "商店索引拉取或解析失败",
+      errMismatch: "插件与商店条目不一致，已拒绝" },
     "zh-TW": { title: "Moment 擴充", store: "外掛商店",
       installed: "已安裝", install: "安裝", run: "執行",
       remove: "移除", close: "關閉", empty: "暫無",
       grants: "授權", read: "查看", write: "修改",
       ops: "維護", loading: "載入中…", failed: "失敗",
       confirmInstall: "安裝此外掛？宣告工具：",
-      result: "執行結果" },
+      confirmUpdate: "更新此外掛？宣告工具：",
+      result: "執行結果",
+      linkInstall: "從連結安裝",
+      linkPlaceholder: "貼上外掛連結（https://…，可帶 #sha256=…）",
+      fileImport: "從檔案匯入",
+      checkUpdates: "檢查更新", update: "更新",
+      updateAvailable: "可更新至", upToDate: "已是最新",
+      installedOk: "已安裝", updatedOk: "已更新",
+      source: "來源：",
+      errHttps: "連結必須使用 HTTPS",
+      errLink: "連結無效",
+      errShaFormat: "連結中的 sha256 格式無效（須 64 位十六進位）",
+      errShaMismatch: "sha256 對帳不一致，已拒絕",
+      errTooLarge: "外掛超過 256KB 上限，已拒絕",
+      errBadPackage: "外掛包格式無效",
+      errSignature: "簽名驗證失敗，已拒絕",
+      errDeclaration: "宣告校驗未通過",
+      errDownload: "下載失敗（網路或跨域限制）",
+      errFileType: "只支援 .mplugin 或 .moment-plugin.js 檔案",
+      errDowngrade: "版本低於已安裝版，拒絕降級",
+      errIndex: "商店索引拉取或解析失敗",
+      errMismatch: "外掛與商店條目不一致，已拒絕" },
     "en-US": { title: "Moment Extensions",
       store: "Plugin store", installed: "Installed",
       install: "Install", run: "Run", remove: "Remove",
@@ -32,7 +79,35 @@
       read: "View", write: "Modify", ops: "Maintain",
       loading: "Loading…", failed: "Failed",
       confirmInstall: "Install this plugin? Declared tools:",
-      result: "Result" },
+      confirmUpdate: "Update this plugin? Declared tools:",
+      result: "Result",
+      linkInstall: "Install from link",
+      linkPlaceholder:
+        "Paste plugin link (https://…, optional #sha256=…)",
+      fileImport: "Import from file",
+      checkUpdates: "Check for updates", update: "Update",
+      updateAvailable: "Update available:",
+      upToDate: "Up to date",
+      installedOk: "Installed", updatedOk: "Updated",
+      source: "Source: ",
+      errHttps: "Link must use HTTPS",
+      errLink: "Invalid link",
+      errShaFormat:
+        "Invalid sha256 in link (64 hex chars required)",
+      errShaMismatch: "sha256 mismatch, rejected",
+      errTooLarge:
+        "Plugin exceeds the 256KB limit, rejected",
+      errBadPackage: "Invalid plugin package",
+      errSignature: "Signature verification failed, rejected",
+      errDeclaration: "Declaration check failed",
+      errDownload: "Download failed (network or CORS)",
+      errFileType:
+        "Only .mplugin or .moment-plugin.js files are supported",
+      errDowngrade:
+        "Older than the installed version; downgrade rejected",
+      errIndex: "Failed to fetch or parse the store index",
+      errMismatch:
+        "Plugin does not match the store entry, rejected" },
     "ja-JP": { title: "Moment 拡張", store: "プラグインストア",
       installed: "インストール済み", install: "インストール",
       run: "実行", remove: "削除", close: "閉じる",
@@ -40,14 +115,57 @@
       write: "変更", ops: "保守", loading: "読み込み中…",
       failed: "失敗",
       confirmInstall: "このプラグインをインストールしますか？宣言ツール：",
-      result: "実行結果" },
+      confirmUpdate: "このプラグインを更新しますか？宣言ツール：",
+      result: "実行結果",
+      linkInstall: "リンクからインストール",
+      linkPlaceholder:
+        "プラグインリンクを貼り付け（https://…、#sha256=… 可）",
+      fileImport: "ファイルから読み込む",
+      checkUpdates: "更新を確認", update: "更新",
+      updateAvailable: "更新あり：", upToDate: "最新です",
+      installedOk: "インストール済み", updatedOk: "更新済み",
+      source: "ソース：",
+      errHttps: "リンクは HTTPS 必須です",
+      errLink: "リンクが無効です",
+      errShaFormat: "リンク内の sha256 形式が無効です（64 桁の16進数）",
+      errShaMismatch: "sha256 が一致しません。拒否しました",
+      errTooLarge: "プラグインが 256KB 上限を超えています。拒否しました",
+      errBadPackage: "プラグインパッケージ形式が無効です",
+      errSignature: "署名検証に失敗しました。拒否しました",
+      errDeclaration: "宣言チェックに失敗しました",
+      errDownload: "ダウンロード失敗（ネットワークまたは CORS）",
+      errFileType: ".mplugin または .moment-plugin.js のみ対応",
+      errDowngrade: "インストール済みより古い版です。ダウングレードを拒否しました",
+      errIndex: "ストア索引の取得または解析に失敗",
+      errMismatch: "ストア項目と一致しません。拒否しました" },
     "ko-KR": { title: "Moment 확장", store: "플러그인 스토어",
       installed: "설치됨", install: "설치", run: "실행",
       remove: "제거", close: "닫기", empty: "없음",
       grants: "권한", read: "보기", write: "수정",
       ops: "유지", loading: "로딩 중…", failed: "실패",
       confirmInstall: "이 플러그인을 설치할까요? 선언 도구:",
-      result: "실행 결과" },
+      confirmUpdate: "이 플러그인을 업데이트할까요? 선언 도구:",
+      result: "실행 결과",
+      linkInstall: "링크에서 설치",
+      linkPlaceholder: "플러그인 링크 붙여넣기(https://…, #sha256=… 가능)",
+      fileImport: "파일에서 가져오기",
+      checkUpdates: "업데이트 확인", update: "업데이트",
+      updateAvailable: "업데이트 가능:", upToDate: "최신 버전입니다",
+      installedOk: "설치됨", updatedOk: "업데이트됨",
+      source: "출처: ",
+      errHttps: "링크는 HTTPS여야 합니다",
+      errLink: "링크가 유효하지 않습니다",
+      errShaFormat: "링크의 sha256 형식이 잘못되었습니다(16진수 64자 필요)",
+      errShaMismatch: "sha256이 일치하지 않아 거부했습니다",
+      errTooLarge: "플러그인이 256KB 제한을 초과해 거부했습니다",
+      errBadPackage: "플러그인 패키지 형식이 잘못되었습니다",
+      errSignature: "서명 검증에 실패해 거부했습니다",
+      errDeclaration: "선언 검사에 실패했습니다",
+      errDownload: "다운로드 실패(네트워크 또는 CORS)",
+      errFileType: ".mplugin 또는 .moment-plugin.js 파일만 지원합니다",
+      errDowngrade: "설치된 버전보다 오래되어 다운그레이드를 거부했습니다",
+      errIndex: "스토어 색인을 가져오거나 해석하지 못했습니다",
+      errMismatch: "스토어 항목과 일치하지 않아 거부했습니다" },
   };
   const load = (k, d) => {
     try { return JSON.parse(localStorage.getItem(k)) || d; }
@@ -58,6 +176,21 @@
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g,
     (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;",
       '"': "&quot;" }[c]));
+  const err = (code, message) =>
+    Object.assign(new Error(message || code), { code });
+  // semver 只认 MAJOR.MINOR.PATCH 数字三段；
+  // 非法回 null（条目整条忽略、不猜测比较）。
+  const parseSemver = (s) => {
+    const m = /^(\d+)\.(\d+)\.(\d+)$/.exec(String(s || ""));
+    return m ? [+m[1], +m[2], +m[3]] : null;
+  };
+  const cmpSemver = (a, b) => {
+    const pa = parseSemver(a), pb = parseSemver(b);
+    if (!pa || !pb) return null;
+    for (let i = 0; i < 3; i++)
+      if (pa[i] !== pb[i]) return pa[i] < pb[i] ? -1 : 1;
+    return 0;
+  };
 
   function openPanel(opts) {
     const t = STR[opts.lang] || STR["zh-CN"];
@@ -66,6 +199,36 @@
       { read: true, write: false, ops: false },
       load(LS_GRANTS, {}));
     grants.read = true;
+    let updates = {}; // id -> 索引条目（版本高于已装）
+    let busy = false;
+    const log = (msg) => opts.onLog && opts.onLog(msg);
+    const ERR_TEXT = {
+      plugin_link_https_only: t.errHttps,
+      plugin_link_invalid: t.errLink,
+      plugin_sha_format_invalid: t.errShaFormat,
+      plugin_sha_mismatch: t.errShaMismatch,
+      plugin_script_too_large: t.errTooLarge,
+      plugin_bad_package: t.errBadPackage,
+      plugin_signature_invalid: t.errSignature,
+      plugin_declaration_rejected: t.errDeclaration,
+      plugin_download_failed: t.errDownload,
+      plugin_file_type_rejected: t.errFileType,
+      plugin_downgrade_rejected: t.errDowngrade,
+      plugin_index_invalid: t.errIndex,
+      plugin_index_fetch_failed: t.errIndex,
+      plugin_index_mismatch: t.errMismatch,
+    };
+    const errText = (ex) => {
+      const code = ex && ex.code;
+      let msg = ERR_TEXT[code]
+        || (ex && ex.message) || String(ex);
+      // 声明拒绝逐项点名（未知/测试专用工具清单）
+      if (code === "plugin_declaration_rejected"
+          && ex.message && ex.message !== code)
+        msg += "：" + ex.message;
+      return t.failed + ": " + msg
+        + (code ? " (" + code + ")" : "");
+    };
     document.getElementById("mn-plugin-panel")?.remove();
     const root = document.createElement("div");
     root.id = "mn-plugin-panel";
@@ -86,6 +249,17 @@
         <button data-tab="store">${esc(t.store)}</button>
         <button data-tab="installed">${esc(t.installed)}</button>
       </div>
+      <div style="display:flex;gap:8px;margin-top:12px">
+        <input data-role="link-url" type="url" inputmode="url"
+          placeholder="${esc(t.linkPlaceholder)}"
+          style="flex:1;min-width:0">
+        <button data-act="link-install">
+          ${esc(t.linkInstall)}</button>
+        <button data-act="file-import">
+          ${esc(t.fileImport)}</button>
+        <input data-role="file-input" type="file"
+          accept=".mplugin,.js" style="display:none">
+      </div>
       <div data-role="list" style="margin-top:12px">
         ${esc(t.loading)}</div>
       <pre data-role="result" style="white-space:pre-wrap;
@@ -99,6 +273,184 @@
         + (typeof v === "string" ? v
           : JSON.stringify(v, null, 2));
     };
+    // 同一时刻只跑一条安装/更新/检查链，防双击竞态。
+    async function guarded(src, fn) {
+      if (busy) return;
+      busy = true;
+      try { await fn(); }
+      catch (ex) {
+        log("plugin install failed src=" + src
+          + " code=" + (ex.code || ex.message || ex));
+        showResult(errText(ex));
+      } finally { busy = false; }
+    }
+    // HTTPS 下载 + 256KB 流式截断：超限即取消
+    // 读取整单拒绝，不下完整包再判。
+    async function downloadSource(url) {
+      if (url.protocol !== "https:")
+        throw err("plugin_link_https_only");
+      let resp;
+      try { resp = await fetch(url.href); }
+      catch (_) { throw err("plugin_download_failed"); }
+      if (!resp.ok) throw err("plugin_download_failed",
+        "http " + resp.status);
+      const limit = H.LIMITS.scriptBytes;
+      const declared = +(resp.headers.get("content-length") || 0);
+      if (declared > limit)
+        throw err("plugin_script_too_large");
+      let bytes;
+      if (resp.body && resp.body.getReader) {
+        const reader = resp.body.getReader();
+        const chunks = []; let total = 0;
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          total += value.length;
+          if (total > limit) {
+            await reader.cancel().catch(() => {});
+            throw err("plugin_script_too_large");
+          }
+          chunks.push(value);
+        }
+        bytes = new Uint8Array(total);
+        let off = 0;
+        for (const c of chunks) { bytes.set(c, off); off += c.length; }
+      } else {
+        bytes = new Uint8Array(await resp.arrayBuffer());
+        if (bytes.length > limit)
+          throw err("plugin_script_too_large");
+      }
+      try {
+        return new TextDecoder("utf-8", { fatal: true })
+          .decode(bytes);
+      } catch (_) { throw err("plugin_bad_package", "not utf8"); }
+    }
+    // 共用校验链：sha 对账→解析→验签→声明→
+    // 条目一致→只升不降→用户确认→落盘。
+    // 回 manifest；用户取消回 null；失败抛带码错。
+    async function installChain(source, o) {
+      const bytes = new TextEncoder().encode(source);
+      if (bytes.length > H.LIMITS.scriptBytes)
+        throw err("plugin_script_too_large");
+      if (o.expectedSha) {
+        const sha = await H.sha256Hex(bytes);
+        if (sha !== o.expectedSha)
+          throw err("plugin_sha_mismatch");
+      }
+      const pkg = H.parsePackage(source);
+      const m = pkg.manifest;
+      if (!parseSemver(m.version)
+          || !Array.isArray(m.tools)
+          || String(m.apiVersion).split(".")[0]
+            !== H.REGISTRY.apiVersion.split(".")[0])
+        throw err("plugin_bad_package",
+          "version/tools/apiVersion invalid");
+      await H.verifyPackage(pkg);
+      H.declarationCheck(m);
+      if (o.entry && (m.id !== o.entry.id
+          || m.version !== o.entry.version
+          || m.publicKey !== o.entry.publicKey))
+        throw err("plugin_index_mismatch");
+      const existing = plugins[m.id];
+      if (existing
+          && cmpSemver(m.version,
+               existing.manifest.version) < 0)
+        throw err("plugin_downgrade_rejected");
+      // 同 id 换公钥按新插件全量确认，不沿用旧授权口径
+      const keyChanged = existing
+        && existing.manifest.publicKey !== m.publicKey;
+      const head = o.isUpdate && !keyChanged
+        ? t.confirmUpdate : t.confirmInstall;
+      if (!confirm(head + "\n" + m.name + " " + m.version
+          + " · " + m.author + "\n"
+          + m.tools.join(", ") + "\n"
+          + t.source + o.sourceLabel)) return null;
+      plugins[m.id] = { manifest: m, source };
+      save(LS_PLUGINS, plugins);
+      delete updates[m.id];
+      log("plugin install id=" + m.id + " version="
+        + m.version + " src=" + o.src);
+      return m;
+    }
+    async function installFromLink(raw) {
+      let url;
+      try { url = new URL(String(raw || "").trim()); }
+      catch (_) { throw err("plugin_link_invalid"); }
+      if (url.protocol !== "https:")
+        throw err("plugin_link_https_only");
+      // #sha256=<64 hex> 片段对账（可选，带了必验）
+      let expectedSha = null;
+      const frag = new URLSearchParams(url.hash.slice(1));
+      if (frag.has("sha256")) {
+        expectedSha = frag.get("sha256").toLowerCase();
+        if (!/^[0-9a-f]{64}$/.test(expectedSha))
+          throw err("plugin_sha_format_invalid");
+      }
+      url.hash = "";
+      const source = await downloadSource(url);
+      return installChain(source, { expectedSha, src: "link",
+        sourceLabel: url.origin + url.pathname });
+    }
+    async function installFromFile(file) {
+      const name = file.name || "";
+      const lower = name.toLowerCase();
+      if (!lower.endsWith(".mplugin")
+          && !lower.endsWith(".moment-plugin.js"))
+        throw err("plugin_file_type_rejected");
+      if (file.size > H.LIMITS.scriptBytes)
+        throw err("plugin_script_too_large");
+      let source;
+      try {
+        source = new TextDecoder("utf-8", { fatal: true })
+          .decode(await file.arrayBuffer());
+      } catch (_) { throw err("plugin_bad_package", "not utf8"); }
+      return installChain(source, { src: "file",
+        sourceLabel: name });
+    }
+    // 拉商店索引：格式版本须 1；坏条目（非 semver/
+    // 非 https/sha 形制不对）整条忽略并记行。
+    async function fetchIndex() {
+      let index;
+      try {
+        const resp = await fetch(INDEX_URL);
+        if (!resp.ok) throw err("plugin_index_fetch_failed");
+        index = await resp.json();
+      } catch (ex) {
+        throw ex.code ? ex : err("plugin_index_fetch_failed");
+      }
+      if (!index || index.version !== 1
+          || !Array.isArray(index.plugins))
+        throw err("plugin_index_invalid");
+      return index.plugins.filter((p) => {
+        const okEntry = p && p.id && p.name
+          && parseSemver(p.version)
+          && typeof p.url === "string"
+          && p.url.startsWith("https://")
+          && /^[0-9a-f]{64}$/.test(p.sha256 || "");
+        if (!okEntry)
+          log("plugin index entry skipped id="
+            + (p && p.id) + " src=plugin-index");
+        return okEntry;
+      });
+    }
+    // 更新判定：索引版 semver 高于已装才可更新；
+    // 等于/低于不提示（索引回滚不触发降级）。
+    function refreshUpdates(entries) {
+      updates = {};
+      for (const p of entries) {
+        const cur = plugins[p.id];
+        if (cur && cmpSemver(p.version,
+            cur.manifest.version) > 0)
+          updates[p.id] = p;
+      }
+      return updates;
+    }
+    async function updateFromEntry(entry) {
+      const source = await downloadSource(new URL(entry.url));
+      return installChain(source, {
+        expectedSha: entry.sha256, entry, isUpdate: true,
+        src: "update", sourceLabel: entry.url });
+    }
     function renderGrants() {
       grantsEl.innerHTML = `<span>${esc(t.grants)}</span> `
         + ["read", "write", "ops"].map((layer) =>
@@ -123,59 +475,96 @@
         <div style="margin-top:8px;display:flex;gap:8px">
           ${buttons}</div></div>`;
     }
+    function wireUpdateButtons(scope) {
+      scope.querySelectorAll("[data-update]")
+        .forEach((el) => el.onclick = () =>
+          guarded("update", async () => {
+            const entry = updates[el.dataset.update];
+            if (!entry) return;
+            const m = await updateFromEntry(entry);
+            if (m) {
+              renderInstalled();
+              showResult(t.updatedOk + " " + m.name
+                + " " + m.version);
+            }
+          }));
+    }
     async function renderStore() {
       listEl.textContent = t.loading;
       try {
-        const index = await (await fetch(INDEX_URL)).json();
-        listEl.innerHTML = (index.plugins || []).map((p) =>
-          row(p.name, p.description,
-            `${p.version} · ${p.author}`,
-            `<button data-install="${esc(p.id)}">
-              ${esc(t.install)}</button>`)).join("")
-          || esc(t.empty);
+        const entries = await fetchIndex();
+        refreshUpdates(entries);
+        listEl.innerHTML = entries.map((p) => {
+          const btn = updates[p.id]
+            ? `<button data-update="${esc(p.id)}">
+                ${esc(t.update)} ${esc(p.version)}</button>`
+            : plugins[p.id]
+              ? `<button disabled>${esc(t.installed)}
+                  ${esc(plugins[p.id].manifest.version)}</button>`
+              : `<button data-install="${esc(p.id)}">
+                  ${esc(t.install)}</button>`;
+          return row(p.name, p.description,
+            `${p.version} · ${p.author}`, btn);
+        }).join("") || esc(t.empty);
         listEl.querySelectorAll("[data-install]")
-          .forEach((el) => el.onclick = async () => {
-            const entry = index.plugins.find(
-              (p) => p.id === el.dataset.install);
-            try {
-              const source = await (await fetch(entry.url)).text();
-              const sha = await H.sha256Hex(
-                new TextEncoder().encode(source));
-              if (sha !== entry.sha256)
-                throw Object.assign(new Error("sha256"),
-                  { code: "plugin_sha_mismatch" });
-              const pkg = H.parsePackage(source);
-              await H.verifyPackage(pkg);
-              H.declarationCheck(pkg.manifest);
-              if (!confirm(t.confirmInstall + "\n"
-                  + pkg.manifest.tools.join(", "))) return;
-              plugins[pkg.manifest.id] =
-                { manifest: pkg.manifest, source };
-              save(LS_PLUGINS, plugins);
-              renderInstalled();
-            } catch (ex) {
-              showResult(t.failed + ": "
-                + (ex.code || ex.message || ex));
-            }
-          });
+          .forEach((el) => el.onclick = () =>
+            guarded("store", async () => {
+              const entry = entries.find(
+                (p) => p.id === el.dataset.install);
+              const source = await downloadSource(
+                new URL(entry.url));
+              const m = await installChain(source, {
+                expectedSha: entry.sha256, entry,
+                src: "store", sourceLabel: entry.url });
+              if (m) {
+                renderInstalled();
+                showResult(t.installedOk + " " + m.name
+                  + " " + m.version);
+              }
+            }));
+        wireUpdateButtons(listEl);
       } catch (ex) {
-        listEl.textContent = t.failed + ": "
-          + (ex.message || ex);
+        listEl.textContent = errText(ex);
       }
     }
     function renderInstalled() {
       const ids = Object.keys(plugins);
-      listEl.innerHTML = ids.length ? ids.map((id) => {
+      const head = `<div style="display:flex;
+        justify-content:flex-end">
+        <button data-act="check-updates">
+          ${esc(t.checkUpdates)}</button></div>`;
+      listEl.innerHTML = head + (ids.length ? ids.map((id) => {
         const m = plugins[id].manifest;
+        const up = updates[id];
+        const badge = up
+          ? `<span data-role="update-badge"
+              style="font-size:12px;align-self:center">
+              ${esc(t.updateAvailable)} ${esc(up.version)}</span>`
+          : "";
         return row(m.name, m.tools.join(", "),
           `${m.version} · ${m.author}`,
           `<button data-run="${esc(id)}">${esc(t.run)}</button>
+           ${up ? `<button data-update="${esc(id)}">
+             ${esc(t.update)}</button>` : ""}${badge}
            <button data-remove="${esc(id)}">
              ${esc(t.remove)}</button>`);
-      }).join("") : esc(t.empty);
+      }).join("") : esc(t.empty));
+      listEl.querySelector("[data-act=check-updates]")
+        .onclick = () => guarded("check-updates", async () => {
+          refreshUpdates(await fetchIndex());
+          renderInstalled();
+          const n = Object.keys(updates).length;
+          showResult(n
+            ? Object.values(updates).map((p) =>
+                t.updateAvailable + " " + p.name
+                + " " + p.version).join("\n")
+            : t.upToDate);
+        });
+      wireUpdateButtons(listEl);
       listEl.querySelectorAll("[data-remove]")
         .forEach((el) => el.onclick = () => {
           delete plugins[el.dataset.remove];
+          delete updates[el.dataset.remove];
           save(LS_PLUGINS, plugins);
           renderInstalled();
         });
@@ -201,11 +590,38 @@
               await opts.onApply(out.memos, out.ops);
             showResult(out.result);
           } catch (ex) {
-            showResult(t.failed + ": "
-              + (ex.code || ex.message || ex));
+            showResult(errText(ex));
           }
         });
     }
+    root.querySelector("[data-act=link-install]").onclick =
+      () => guarded("link", async () => {
+        const input = root.querySelector("[data-role=link-url]");
+        const m = await installFromLink(input.value);
+        if (m) {
+          input.value = "";
+          renderInstalled();
+          showResult(t.installedOk + " " + m.name
+            + " " + m.version);
+        }
+      });
+    const fileInput =
+      root.querySelector("[data-role=file-input]");
+    root.querySelector("[data-act=file-import]").onclick =
+      () => fileInput.click();
+    fileInput.onchange = () => {
+      const file = fileInput.files && fileInput.files[0];
+      fileInput.value = "";
+      if (!file) return;
+      guarded("file", async () => {
+        const m = await installFromFile(file);
+        if (m) {
+          renderInstalled();
+          showResult(t.installedOk + " " + m.name
+            + " " + m.version);
+        }
+      });
+    };
     root.querySelector("[data-act=close]").onclick =
       () => { root.remove(); opts.onClose && opts.onClose(); };
     root.querySelectorAll("[data-tab]").forEach((el) =>
