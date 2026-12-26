@@ -225,10 +225,44 @@ AI 模型 / 自动化客户端
   同义）、一致性测试（同脚本双端对照跑）。未来
   原生客户端按契约接入，不另立协议。
 
-## 六、未验与说明
+## 六、阶段三落地账（2026-12-26）
 
-- 本方案基于源码通读与 268 包标记实证，未做
-  真机桥直连实测（待阶段二）。
+正文写四件 + `notes_batch` 入册（清单 52 件，
+write 层配对勾选默认不授），实现
+`MomentBridgeBodyTools.swift`（守卫链与块级
+结构写同体：docHash 乐观并发、在席 memo_busy、
+快照先行、回读校验；块型限文本族/列表/
+divider，媒体卡构造不在面）与
+`MomentBridgeBatch.swift`（六件白名单、全成
+全败、强制快照、失败整批回滚
+`batch_rolled_back`、含删块批两段提交合流）。
+
+端到端加密帧 v1（`MomentBridgeCrypto.swift`）：
+设备 E2E 密钥对与签名密钥分离（P256.KeyAgreement，
+私钥 Keychain、公钥 pair/start 注册、confirm
+回带 + `bridge_status.e2ePubKeyB64/e2eVersion`
+公布）；客户端每调用临时密钥 ECDH → HKDF →
+AES-256-GCM，AAD 绑工具与配对。正文写+批量
+强制帧（明文 `e2e_required`、篡改
+`e2e_decrypt_failed` 不回退），读面同帧可选
+覆盖、旧客户端明文读路不变；旧 App 对新工具
+回 unknown_tool。relay 只见工具名与密文，
+TOOLS/scope 集同批同步（清单三方对账脚本
+绿）；参考客户端 `bridge/relay/e2e-client.mjs`。
+
+工具级声明地基（裁定 C）：`BridgeToolDeclaration`
+校验（未知/测试专用/超 scope 三拒）+ 分发器
+`declaredTools` 门，阶段四插件宿主消费。
+锁 [303] 带负对照；relay 单测含密文帧往返与
+篡改拒绝。未验：真机 AI 侧写一趟（配对勾
+write → 加密帧新建/插块/改块/转型/批量 →
+App 内回读）、模拟器景、包体积实测（源码增
+量见提交账）。
+
+## 七、未验与说明
+
+- 本方案基于源码通读与 268 包标记实证；阶段
+  二/三真机直连与 AI 侧写均待用户一趟。
 - JSC 体积/性能为系统框架常识量级，阶段四
   落码时以构建实测为准。
 - Web 同构宿主仅方案级，Web 桥现状不在本线

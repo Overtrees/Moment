@@ -13,6 +13,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import worker, { BridgeRoom } from "./worker.js";
+import { sealCall } from "./e2e-client.mjs";
 
 // ---- 夹具 ----
 function makeRoom() {
@@ -161,7 +162,9 @@ test("配对：授予集只认 write/ops 字面，read 恒授、杂项不授", a
 const WRITE_TOOLS = ["settings_set_language", "settings_set_toggle",
   "settings_clear_weather_key", "notes_soft_delete",
   "notes_restore_deleted", "editor_delete_block", "editor_move_block",
-  "editor_open", "editor_focus_block", "editor_save_now"];
+  "editor_open", "editor_focus_block", "editor_save_now",
+  "notes_create", "editor_insert_block", "editor_update_block",
+  "editor_set_block_type", "notes_batch"];
 const OPS_TOOLS = ["ops_refresh", "notes_delete_permanent",
   "rescue_try_normal_start", "rescue_arm_safe_mode",
   "backup_restore_snapshot", "ops_command_issue", "ops_command_revoke",
@@ -228,7 +231,7 @@ test("转发：设备 error 码透传；unknown_tool；错 secret 401", async ()
   }));
   const { data } = await mcp(room, secret, call("notes_get", { id: "x" }));
   assert.equal(toolCode(data), "memo_not_found");
-  const unknown = await mcp(room, secret, call("notes_create"));
+  const unknown = await mcp(room, secret, call("notes_bogus_tool"));
   assert.equal(toolCode(unknown.data), "unknown_tool");
   const unauth = await mcp(room, "wrong-secret", call("app_state"));
   assert.equal(unauth.status, 401);
@@ -584,4 +587,128 @@ test("观察⑤ ping 查 authed：未认证不回 pong 且不断连，认证后�
   await room.webSocketMessage(ws, JSON.stringify(
     { "moment.control": "ping" }));
   assert.equal(ws.sent.at(-1)["moment.control"], "pong");
+});
+
+// ---- 阶段三：端到端加密帧 ----
+test("e2e：confirm 回带设备公钥；密文帧转发不透明、回包可解", async () => {
+  const { room, sockets } = makeRoom();
+  // 设备 E2E 密钥对（模拟 App 侧）
+  const dev = await crypto.subtle.generateKey(
+    { name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);
+  const devPubRaw = new Uint8Array(
+    await crypto.subtle.exportKey("raw", dev.publicKey));
+  const key = await makeDeviceKey();
+  const pairingId = "pid-e2e-abcdefgh";
+  const start = await post(room, "/pair-start", {
+    pairingId, pubKeyB64: key.pubKeyB64,
+    fingerprint: key.fingerprint, label: "test",
+    scopes: ["read", "write"], e2ePubKeyB64: b64(devPubRaw),
+  });
+  assert.equal(start.status, 200);
+  const confirm = await post(room, "/pair-confirm",
+    { fingerprint: key.fingerprint, scopes: ["read", "write"] });
+  assert.equal(confirm.data.e2ePubKeyB64, b64(devPubRaw));
+  assert.equal(confirm.data.e2eVersion, 1);
+  const secret = confirm.data.clientKey.split(".").slice(2).join(".");
+  // 设备侧模拟：解帧→回加密结果（与 App 同协议）
+  let seenPlain = null;
+  attachAuthed(room, sockets, (msg) => {
+    const frame = msg.params.arguments._e2e;
+    assert.ok(frame && frame.v === 1, "转发帧须为密文帧");
+    assert.ok(!JSON.stringify(msg).includes("机密正文"),
+      "relay 转发面不得见正文");
+    return (async () => {
+      const epk = await crypto.subtle.importKey(
+        "raw", Buffer.from(frame.epk, "base64"),
+        { name: "ECDH", namedCurve: "P-256" }, false, []);
+      const shared = await crypto.subtle.deriveBits(
+        { name: "ECDH", public: epk }, dev.privateKey, 256);
+      const salt = await crypto.subtle.digest(
+        "SHA-256", new TextEncoder().encode(pairingId));
+      const hk = await crypto.subtle.importKey(
+        "raw", shared, "HKDF", false, ["deriveKey"]);
+      const aes = await crypto.subtle.deriveKey(
+        { name: "HKDF", hash: "SHA-256", salt,
+          info: new TextEncoder().encode("moment-bridge-e2e-v1") },
+        hk, { name: "AES-GCM", length: 256 }, false,
+        ["encrypt", "decrypt"]);
+      const aad = new TextEncoder().encode(
+        "moment-e2e-v1|notes_create|" + pairingId);
+      const plain = await crypto.subtle.decrypt(
+        { name: "AES-GCM",
+          iv: Buffer.from(frame.nonce, "base64"),
+          additionalData: aad },
+        aes, Buffer.from(frame.ct, "base64"));
+      seenPlain = JSON.parse(new TextDecoder().decode(plain));
+      const nonce = crypto.getRandomValues(new Uint8Array(12));
+      const ct = await crypto.subtle.encrypt(
+        { name: "AES-GCM", iv: nonce, additionalData: aad },
+        aes, new TextEncoder().encode(
+          JSON.stringify({ id: "m-test", ok: true })));
+      return {
+        jsonrpc: "2.0", id: msg.id,
+        result: { content: [{ type: "text", text: JSON.stringify({
+          _e2e: { v: 1, nonce: b64(nonce),
+                  ct: b64(new Uint8Array(ct)) } }) }],
+          isError: false },
+      };
+    })();
+  });
+  // responder 异步回帧：fakeWs 同步 responder 形态
+  // 不支持 Promise，改手动驱动——上行帧捕获后
+  // 由测试直接回注设备响应。
+  const sealed = await sealCall("notes_create",
+    { title: "机密正文", idempotencyKey: "k1" },
+    confirm.data.e2ePubKeyB64, pairingId);
+  const pending = mcp(room, secret,
+    call("notes_create", sealed.arguments));
+  // 等转发帧落到 socket 后回注响应
+  const ws = sockets[sockets.length - 1];
+  for (let i = 0; i < 50 && ws.sent.length === 0; i++) {
+    await new Promise((r) => setTimeout(r, 10));
+  }
+  assert.equal(ws.sent.length, 1);
+  const fwd = ws.sent[0];
+  assert.ok(!JSON.stringify(fwd).includes("机密正文"));
+  // 用 responder 逻辑产出响应帧回注
+  const reply = await ws.responder(fwd);
+  await room.webSocketMessage(ws, JSON.stringify(reply));
+  const { data } = await pending;
+  assert.equal(data.result.isError, false);
+  const payload = await sealed.open(
+    data.result.content[0].text);
+  assert.deepEqual(payload, { id: "m-test", ok: true });
+  assert.equal(seenPlain.title, "机密正文");
+});
+
+test("e2e：篡改密文在设备侧解密必败（AAD/标签校验）", async () => {
+  const dev = await crypto.subtle.generateKey(
+    { name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);
+  const devPubRaw = new Uint8Array(
+    await crypto.subtle.exportKey("raw", dev.publicKey));
+  const sealed = await sealCall("notes_create",
+    { title: "x", idempotencyKey: "k" },
+    b64(devPubRaw), "pid-tamper");
+  const frame = { ...sealed.arguments._e2e };
+  const ct = Buffer.from(frame.ct, "base64");
+  ct[0] ^= 0xff;
+  frame.ct = ct.toString("base64");
+  const epk = await crypto.subtle.importKey(
+    "raw", Buffer.from(frame.epk, "base64"),
+    { name: "ECDH", namedCurve: "P-256" }, false, []);
+  const shared = await crypto.subtle.deriveBits(
+    { name: "ECDH", public: epk }, dev.privateKey, 256);
+  const salt = await crypto.subtle.digest(
+    "SHA-256", new TextEncoder().encode("pid-tamper"));
+  const hk = await crypto.subtle.importKey(
+    "raw", shared, "HKDF", false, ["deriveKey"]);
+  const aes = await crypto.subtle.deriveKey(
+    { name: "HKDF", hash: "SHA-256", salt,
+      info: new TextEncoder().encode("moment-bridge-e2e-v1") },
+    hk, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+  await assert.rejects(crypto.subtle.decrypt(
+    { name: "AES-GCM", iv: Buffer.from(frame.nonce, "base64"),
+      additionalData: new TextEncoder().encode(
+        "moment-e2e-v1|notes_create|pid-tamper") },
+    aes, Buffer.from(frame.ct, "base64")));
 });

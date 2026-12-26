@@ -34,6 +34,14 @@ final class BridgeDispatcher {
         "editor_open",
         "editor_focus_block",
         "editor_save_now",
+        // 阶段三正文写四件 + 批量事务（write 层，
+        // 配对勾选默认不授；另强制加密帧，见
+        // BridgeE2E.requiredTools）。
+        "notes_create",
+        "editor_insert_block",
+        "editor_update_block",
+        "editor_set_block_type",
+        "notes_batch",
     ]
     /// ops 层工具：须 ops 能力位。M3c 增补：
     /// 运维命令签发/撤销与救援两件（清缓存/
@@ -153,10 +161,15 @@ final class BridgeDispatcher {
     }
 
     func dispatch(
-        name: String, args: [String: Any],
+        name: String, rawArgs: [String: Any],
         library: Library?,
         coordinator: BridgeCoordinator,
+        declaredTools: Set<String>? = nil,
         completion: @escaping ([String: Any]) -> Void) {
+        var args = rawArgs
+        // 加密会话（阶段三）：解帧后置位，回包
+        // 同会话封帧；解帧前错误恒明文码。
+        var e2eSession: BridgeE2E.Session?
         let t0 = Date()
         var liveOpId: String? = nil
         // 桥实况调度钩子（fix_live_activity_
@@ -186,6 +199,18 @@ final class BridgeDispatcher {
             completion(result)
         }
         func fail(_ e: BridgeToolError) {
+            if let e2eSession,
+               let sealed = BridgeE2E.seal(
+                payload: [
+                    "code": e.code,
+                    "message": e.message,
+                    "retryable": e.retryable,
+                ], session: e2eSession) {
+                var r = BridgeResult.ok(sealed)
+                r["isError"] = true
+                done(r, code: e.code)
+                return
+            }
             done(BridgeResult.error(e), code: e.code)
         }
         guard BridgeProto.toolNames.contains(name) else {
@@ -252,6 +277,43 @@ final class BridgeDispatcher {
                 code: "scope_denied",
                 message: "\(name) requires ops scope"))
             return
+        }
+        // 工具级声明门（裁定 C 地基）：插件宿主
+        // 传入声明集时，集外工具一律拒绝（声明
+        // 校验在安装面，运行时只认交集结果）。
+        if let declaredTools,
+           !declaredTools.contains(name) {
+            fail(BridgeToolError(
+                code: "scope_denied",
+                message: "\(name) not in declared "
+                    + "tool set"))
+            return
+        }
+        // 端到端加密帧（裁定 A）：带 _e2e 先解帧
+        // （篡改/坏帧回 e2e_decrypt_failed，不回
+        // 退明文）；正文写+批量无帧一律
+        // e2e_required。解帧在 scope 门后、两段/
+        // 幂等哈希前——哈希认明文真参数。
+        switch BridgeE2E.open(
+            args: args, tool: name,
+            pairingId: coordinator.pairingId ?? "") {
+        case .failure(let e):
+            fail(e)
+            return
+        case .success(let opened):
+            if let opened {
+                args = opened.args
+                e2eSession = opened.session
+            } else if BridgeE2E.requiredTools
+                .contains(name) {
+                fail(BridgeToolError(
+                    code: "e2e_required",
+                    message: "\(name) requires an "
+                        + "end-to-end encrypted "
+                        + "frame (_e2e v"
+                        + "\(BridgeE2E.version))"))
+                return
+            }
         }
         // 场景受理门（M3a，plan_bridge_m3.md
         // §5.1）：scenarios_run 不入任何 scope 集
@@ -360,7 +422,13 @@ final class BridgeDispatcher {
         #else
         let scenarioHighRisk = false
         #endif
+        // 批量含删块同入两段（阶段三合流）：令
+        // 牌绑工具名 + 全参数（含 ops）哈希。
+        let batchDestructive = name == "notes_batch"
+            && BridgeBatchTools
+                .containsDestructive(args)
         if Self.twoStageTools.contains(name)
+            || batchDestructive
             || (name == "scenarios_run"
                 && scenarioHighRisk) {
             let hash = Self.paramsHash(args)
@@ -441,6 +509,13 @@ final class BridgeDispatcher {
                     .recordCompletion(
                         tool: name, idemKey: idemKey,
                         idemHash: idemHash, payload: payload)
+            }
+            if let e2eSession,
+               let sealed = BridgeE2E.seal(
+                payload: p, session: e2eSession) {
+                done(BridgeResult.ok(sealed),
+                     code: "ok")
+                return
             }
             done(BridgeResult.ok(p), code: "ok")
         }
@@ -750,6 +825,51 @@ final class BridgeDispatcher {
                 fail(.libraryUnavailable); return
             }
             switch BridgeBackupTools.restoreSnapshot(
+                args, library: library) {
+            case .success(let p): ok(p)
+            case .failure(let e): fail(e)
+            }
+        case "notes_create":
+            guard let library else {
+                fail(.libraryUnavailable); return
+            }
+            switch BridgeBodyTools.createNote(
+                args, library: library) {
+            case .success(let p): ok(p)
+            case .failure(let e): fail(e)
+            }
+        case "editor_insert_block":
+            guard let library else {
+                fail(.libraryUnavailable); return
+            }
+            switch BridgeBodyTools.insertBlock(
+                args, library: library) {
+            case .success(let p): ok(p)
+            case .failure(let e): fail(e)
+            }
+        case "editor_update_block":
+            guard let library else {
+                fail(.libraryUnavailable); return
+            }
+            switch BridgeBodyTools.updateBlock(
+                args, library: library) {
+            case .success(let p): ok(p)
+            case .failure(let e): fail(e)
+            }
+        case "editor_set_block_type":
+            guard let library else {
+                fail(.libraryUnavailable); return
+            }
+            switch BridgeBodyTools.setBlockType(
+                args, library: library) {
+            case .success(let p): ok(p)
+            case .failure(let e): fail(e)
+            }
+        case "notes_batch":
+            guard let library else {
+                fail(.libraryUnavailable); return
+            }
+            switch BridgeBatchTools.runBatch(
                 args, library: library) {
             case .success(let p): ok(p)
             case .failure(let e): fail(e)

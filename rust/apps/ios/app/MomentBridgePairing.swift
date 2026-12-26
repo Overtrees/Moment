@@ -99,6 +99,11 @@ extension BridgeCoordinator {
             "fingerprint": fp,
             "label": "Moment iOS",
             "scopes": ["read"],
+            // 设备 E2E 公钥随配对注册（阶段三）：
+            // 中继存公钥、confirm 回带客户端，
+            // 私钥不出 Keychain。
+            "e2ePubKeyB64":
+                BridgeE2E.publicKeyB64() ?? "",
         ]
         httpJSON(method: "POST", path: "/pair/start",
                  body: body) { [weak self] status, _ in
@@ -373,6 +378,7 @@ extension BridgeCoordinator {
         }
         identity.clearPairing()
         identity.deleteDeviceKey()
+        BridgeE2E.deleteKey()
         scopes = []
         appSessionId = ""
         DiagLog.shared.log(.warn, "BRIDGE revoked via=app")

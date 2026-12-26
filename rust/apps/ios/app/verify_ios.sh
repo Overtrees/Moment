@@ -170,7 +170,7 @@ cat MomentMediaDecode.swift MomentMediaPin.swift MomentMediaBg.swift MomentMedia
 # 只读/写底座/在席编辑/写工具/设置工具；原以 BTOOLS 直读单文件
 # 的断言面统一改读本面）。
 BTOOLSALL=$(mktemp /tmp/moment_bridgetools_family.XXXXXX)
-cat MomentBridgeTools.swift MomentBridgeReadTools.swift MomentBridgeWriteSupport.swift MomentBridgeEditorTools.swift MomentBridgeWriteTools.swift MomentBridgeSettingsTools.swift > "$BTOOLSALL"
+cat MomentBridgeTools.swift MomentBridgeReadTools.swift MomentBridgeWriteSupport.swift MomentBridgeEditorTools.swift MomentBridgeWriteTools.swift MomentBridgeSettingsTools.swift MomentBridgeCrypto.swift MomentBridgeBodyTools.swift MomentBridgeBatch.swift > "$BTOOLSALL"
 # 尾批 F 道族合读面（六族，各核心 + 分册、旧单文件声明序；原以
 # 单文件变量直读的断言面统一改读各合读面，段锚跨册按旧序成立、
 # 计数守恒）：桥本体/桥运维/编辑器文本/MD 视图/图片视图。

@@ -32,15 +32,15 @@ prim = set(re.findall(
 objs = collections.Counter(re.findall(
     r'"\$OUT/([A-Za-z0-9_]+\.o)"', sh))
 exc = {"MomentLiveOpsWidget.swift": 2,
-       "MomentLiveOpsAttributes.swift": 277, # 261 MomentEditorScrollRestore入册增一遍 276→277； SZ216拆MomentEditorUI入册增一遍 275→276；线CM SZ216拆MomentSpotlightScene入册增一遍 273→274；线CJ SZ216拆MomentSpotlight入册增一遍 272→273；  # 线BU2 移除 Perf 两文件减两遍 274→272；线BM SZ216拆MomentSimCaretAnchor入册增一遍 273→274；fix_release191 SZ216拆MomentBridgeExportProbeHeader入册增一遍 268→269；fix_release191 SZ216拆MomentExportSharePreview入册增一遍 267→268；fix_release191 SZ216拆MomentBridgeExportFailProbe入册增一遍 266→267；fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册增一遍 260→261
-       "MomentIOS27.swift": 276}  # SZ216拆MomentEditorUI入册增一遍 274→275；线CM SZ216拆MomentSpotlightScene入册增一遍 272→273；线CJ SZ216拆MomentSpotlight入册增一遍 271→272；  # 线BU2 移除 Perf 两文件减两遍 273→271；线BM SZ216拆MomentSimCaretAnchor入册增一遍 272→273；fix_release191 SZ216拆MomentBridgeExportProbeHeader入册增一遍 267→268；fix_release191 SZ216拆MomentExportSharePreview入册增一遍 266→267；fix_release191 SZ216拆MomentBridgeExportFailProbe入册增一遍 265→266；fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册增一遍 259→260
+       "MomentLiveOpsAttributes.swift": 280, # 阶段三三新文件入册增三遍 277→280； # 261 MomentEditorScrollRestore入册增一遍 276→277； SZ216拆MomentEditorUI入册增一遍 275→276；线CM SZ216拆MomentSpotlightScene入册增一遍 273→274；线CJ SZ216拆MomentSpotlight入册增一遍 272→273；  # 线BU2 移除 Perf 两文件减两遍 274→272；线BM SZ216拆MomentSimCaretAnchor入册增一遍 273→274；fix_release191 SZ216拆MomentBridgeExportProbeHeader入册增一遍 268→269；fix_release191 SZ216拆MomentExportSharePreview入册增一遍 267→268；fix_release191 SZ216拆MomentBridgeExportFailProbe入册增一遍 266→267；fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册增一遍 260→261
+       "MomentIOS27.swift": 279} # 阶段三增三遍 276→279；  # SZ216拆MomentEditorUI入册增一遍 274→275；线CM SZ216拆MomentSpotlightScene入册增一遍 272→273；线CJ SZ216拆MomentSpotlight入册增一遍 271→272；  # 线BU2 移除 Perf 两文件减两遍 273→271；线BM SZ216拆MomentSimCaretAnchor入册增一遍 272→273；fix_release191 SZ216拆MomentBridgeExportProbeHeader入册增一遍 267→268；fix_release191 SZ216拆MomentExportSharePreview入册增一遍 266→267；fix_release191 SZ216拆MomentBridgeExportFailProbe入册增一遍 265→266；fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册增一遍 259→260
 bad = []
 if set(refs) != disk:
     bad.append(f"refs-disk={sorted(set(refs) ^ disk)}")
 if prim != disk:
     bad.append(f"primary-disk={sorted(prim ^ disk)}")
 for name in sorted(disk):
-    want = exc.get(name, 275)  # 261 MomentEditorScrollRestore入册增一遍 274→275； SZ216拆MomentEditorUI入册增一遍 273→274；线CM SZ216拆MomentSpotlightScene入册增一遍 271→272；线CJ SZ216拆MomentSpotlight入册增一遍 270→271；  # 线BU2 移除 Perf 两文件减两遍 272→270；线BM SZ216拆MomentSimCaretAnchor入册增一遍 271→272；fix_release191 SZ216拆MomentBridgeExportProbeHeader入册增一遍 266→267；fix_release191 SZ216拆MomentExportSharePreview入册增一遍 265→266；fix_release191 SZ216拆MomentBridgeExportFailProbe入册增一遍 264→265；fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册 258→259；线AD SZ216拆MomentSimSettle 入册 257→258；线W入册 MomentSimKbEmptyTail+MomentSimWatchdog+MomentLibraryWatchdog+MomentEditorRunLayoutFill 251→255；SZ216拆MomentSimBgColorHold入册 250→251；SZ216拆MomentSimKbSlashInsert入册 249→250
+    want = exc.get(name, 278)  # 阶段三 MomentBridgeCrypto/BodyTools/Batch 入册增三遍 275→278； 261 MomentEditorScrollRestore入册增一遍 274→275； SZ216拆MomentEditorUI入册增一遍 273→274；线CM SZ216拆MomentSpotlightScene入册增一遍 271→272；线CJ SZ216拆MomentSpotlight入册增一遍 270→271；  # 线BU2 移除 Perf 两文件减两遍 272→270；线BM SZ216拆MomentSimCaretAnchor入册增一遍 271→272；fix_release191 SZ216拆MomentBridgeExportProbeHeader入册增一遍 266→267；fix_release191 SZ216拆MomentExportSharePreview入册增一遍 265→266；fix_release191 SZ216拆MomentBridgeExportFailProbe入册增一遍 264→265；fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册 258→259；线AD SZ216拆MomentSimSettle 入册 257→258；线W入册 MomentSimKbEmptyTail+MomentSimWatchdog+MomentLibraryWatchdog+MomentEditorRunLayoutFill 251→255；SZ216拆MomentSimBgColorHold入册 250→251；SZ216拆MomentSimKbSlashInsert入册 249→250
     if refs[name] != want:
         bad.append(f"{name} refs={refs[name]} want {want}")
 for name, n in sorted(objs.items()):
@@ -88,20 +88,24 @@ for t in bridge_status app_state diag_tail \
          scenarios_list scenarios_run \
          scenarios_get_result metrics_create_settle \
          metrics_drag_trace metrics_open_settle \
-         metrics_input_latency backup_restore_snapshot; do
+         metrics_input_latency backup_restore_snapshot \
+         notes_create editor_insert_block \
+         editor_update_block editor_set_block_type \
+         notes_batch; do
   grep -q "\"$t\"" "$BPROTO" || toolsok=0
 done
+# 阶段三改判（2026-12-26 裁定 A）：正文四件+批量
+# 已入册，旧「零注册」判据退役，改判强制加密帧
+# 在位（e2e_required/e2e_decrypt_failed 双码）。
 bcode=$(grep -v '^[[:space:]]*//' "$BPROTO" "$BTRANS" \
         "$BRIDGEALL" "$BTOOLSALL" "$BOPSALL" "$BSET" "$RELAY")
 forbidok=1
-for t in notes_create editor_insert_block \
-         editor_update_block editor_set_block_type; do
-  echo "$bcode" | grep -q "\"$t\"" && forbidok=0
-done
+case "$bcode" in *e2e_required*) ;; *) forbidok=0 ;; esac
+case "$bcode" in *e2e_decrypt_failed*) ;; *) forbidok=0 ;; esac
 if [ "$toolsok" = 1 ] && [ "$forbidok" = 1 ]; then
-  ok "B16-3 工具清单逐名齐全、正文级未评审工具零注册"
+  ok "B16-3 工具清单逐名齐全、正文写强制加密帧在位（阶段三改判）"
 else
-  bad "B16-3 工具清单漂移或未开放工具混入注册"
+  bad "B16-3 工具清单漂移或加密帧门缺失"
 fi
 # B16-4 BRIDGE 打点清单（方案 §9.5）：start/state/pairing_started/paired/tool/tools_rejected/ops_ref
 # resh/revoked/error 齐全。
@@ -466,8 +470,10 @@ if not app_set("twoStageTools") <= (
 digest = hashlib.sha256(
     (pv + "|" + ",".join(sorted(app))).encode()
 ).hexdigest()
-want_hash = ("da581170a7781025657558379aa5d66347976e0"
-             "69ea8ec5d1311b13c979f4b8b")
+# 阶段三 52 件清单哈希（2026-12-26 同式复算，
+# 待装机桥自办实读复核，与历批改法一致）。
+want_hash = ("ca9e41238883e7ed1026d017527055a5d19fd8"
+             "093750b098a2ef613f8c5f2050")
 if digest != want_hash:
     bad.append("manifest hash != runtime-observed")
 conn_path = ("../../../../../custom-connectors/"

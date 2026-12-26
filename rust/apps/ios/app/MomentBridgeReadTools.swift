@@ -35,6 +35,12 @@ enum BridgeReadTools {
             "opsDisabled": coordinator.opsDisabled,
             "relayHost": BridgeProto.relayHost,
             "fingerprint": coordinator.deviceFingerprint ?? "",
+            // 加密帧协商面（阶段三）：版本 + 设备
+            // E2E 公钥，客户端据此封帧；旧客户端
+            // 忽略未知键。
+            "e2eVersion": BridgeE2E.version,
+            "e2ePubKeyB64":
+                BridgeE2E.publicKeyB64() ?? "",
         ]
     }
 

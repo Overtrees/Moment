@@ -64,9 +64,11 @@ const RESUME_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 // scenarios_run 不入下方任何 scope 集合——逐
 // 景 scope 由 App 场景注册表声明、分发器受理
 // 时验足点名（声明制，中继只转发）。
-// 正文级工具（notes_create、editor_insert_
-// block、editor_update_block、editor_set_block_
-// type）待端到端加密专项评审裁定，不入册。
+// 阶段三入册（2026-12-26，裁定 A 端到端加密
+// 帧）：正文写四件 + notes_batch，write 层 +
+// 强制加密帧（arguments 只带 _e2e 密文帧，中
+// 继只见工具名与密文；明文调用 App 回
+// e2e_required）。合计 52 件。
 // 与 App 侧 MomentBridgeProtocol.swift 的 manifest
 // 逐字对齐；manifestHash = sha256(
 //   protocol + "|" + 工具名排序后逗号连接)。
@@ -621,6 +623,31 @@ const TOOLS = [
       additionalProperties: false,
     },
   },
+  {
+    name: "notes_create",
+    description: "新建笔记（需 write 能力位 + 端到端加密帧）：真参数 {title?,pinned?,blocks?:[{type,text?,level?,checked?,variant?,lang?,items?}],idempotencyKey} 加密于 _e2e 内，中继不见正文。块型限文本族/列表/divider。写前自动快照。",
+    inputSchema: { type: "object", properties: { _e2e: { type: "object", description: "端到端加密帧 {v:1,epk,nonce,ct}（base64）；真参数 JSON 加密于 ct 内，见 docs/MCP-BRIDGE-UPGRADE.md 阶段三", properties: { v: { type: "integer" }, epk: { type: "string" }, nonce: { type: "string" }, ct: { type: "string" } }, required: ["v", "epk", "nonce", "ct"], additionalProperties: false } }, required: ["_e2e"], additionalProperties: false },
+  },
+  {
+    name: "editor_insert_block",
+    description: "向一篇笔记插入一个块（需 write + 加密帧）：真参数 {memoId,block:{type,text?...},toIndex?/beforeBlockId?/afterBlockId?（缺省文末）,expectedDocHash,idempotencyKey}。在席篇回 memo_busy。",
+    inputSchema: { type: "object", properties: { _e2e: { type: "object", description: "端到端加密帧 {v:1,epk,nonce,ct}（base64）；真参数 JSON 加密于 ct 内，见 docs/MCP-BRIDGE-UPGRADE.md 阶段三", properties: { v: { type: "integer" }, epk: { type: "string" }, nonce: { type: "string" }, ct: { type: "string" } }, required: ["v", "epk", "nonce", "ct"], additionalProperties: false } }, required: ["_e2e"], additionalProperties: false },
+  },
+  {
+    name: "editor_update_block",
+    description: "改一个块的正文/勾选/级别/变体/语言/列表项（需 write + 加密帧）：真参数 {memoId,blockId,text?/checked?/level?/variant?/lang?/items?,expectedDocHash,idempotencyKey}，至少一项。",
+    inputSchema: { type: "object", properties: { _e2e: { type: "object", description: "端到端加密帧 {v:1,epk,nonce,ct}（base64）；真参数 JSON 加密于 ct 内，见 docs/MCP-BRIDGE-UPGRADE.md 阶段三", properties: { v: { type: "integer" }, epk: { type: "string" }, nonce: { type: "string" }, ct: { type: "string" } }, required: ["v", "epk", "nonce", "ct"], additionalProperties: false } }, required: ["_e2e"], additionalProperties: false },
+  },
+  {
+    name: "editor_set_block_type",
+    description: "块转型（需 write + 加密帧）：真参数 {memoId,blockId,type,level?/checked?/variant?/lang?,expectedDocHash,idempotencyKey}；正文保真取材，id 不变。",
+    inputSchema: { type: "object", properties: { _e2e: { type: "object", description: "端到端加密帧 {v:1,epk,nonce,ct}（base64）；真参数 JSON 加密于 ct 内，见 docs/MCP-BRIDGE-UPGRADE.md 阶段三", properties: { v: { type: "integer" }, epk: { type: "string" }, nonce: { type: "string" }, ct: { type: "string" } }, required: ["v", "epk", "nonce", "ct"], additionalProperties: false } }, required: ["_e2e"], additionalProperties: false },
+  },
+  {
+    name: "notes_batch",
+    description: "批量事务（需 write + 加密帧）：真参数 {ops:[{tool,arguments}]（1..50，限 notes_create 与块写五件）,idempotencyKey,dryRun?,actionToken?}，全成全败、失败整批回滚回 batch_rolled_back；含 editor_delete_block 的批须两段提交（先 dryRun 取 actionToken）。",
+    inputSchema: { type: "object", properties: { _e2e: { type: "object", description: "端到端加密帧 {v:1,epk,nonce,ct}（base64）；真参数 JSON 加密于 ct 内，见 docs/MCP-BRIDGE-UPGRADE.md 阶段三", properties: { v: { type: "integer" }, epk: { type: "string" }, nonce: { type: "string" }, ct: { type: "string" } }, required: ["v", "epk", "nonce", "ct"], additionalProperties: false } }, required: ["_e2e"], additionalProperties: false },
+  },
 ];
 const TOOL_NAMES = new Set(TOOLS.map((t) => t.name));
 const OPS_SCOPE_TOOLS = new Set(["ops_refresh", "notes_delete_permanent", "rescue_try_normal_start", "rescue_arm_safe_mode", "backup_restore_snapshot", "ops_command_issue", "ops_command_revoke", "rescue_clear_caches", "rescue_open_readonly"]);
@@ -629,6 +656,8 @@ const WRITE_SCOPE_TOOLS = new Set([
   "notes_soft_delete", "notes_restore_deleted",
   "editor_delete_block", "editor_move_block",
   "editor_open", "editor_focus_block", "editor_save_now",
+  "notes_create", "editor_insert_block", "editor_update_block",
+  "editor_set_block_type", "notes_batch",
 ]);
 const UITEST_SCOPE_TOOLS = new Set([
   "uitest_list_surfaces", "uitest_run", "uitest_get_result", "uitest_measure",
@@ -890,7 +919,7 @@ export class BridgeRoom {
   // ----- 配对 -----
 
   async pairStart(body) {
-    const { pairingId, pubKeyB64, fingerprint, label, scopes } = body || {};
+    const { pairingId, pubKeyB64, fingerprint, label, scopes, e2ePubKeyB64 } = body || {};
     if (!pairingId || !pubKeyB64 || !fingerprint) {
       return jsonResponse({ error: "bad_request" }, 400);
     }
@@ -938,6 +967,9 @@ export class BridgeRoom {
       fingerprint,
       label: typeof label === "string" ? label.slice(0, 64) : "",
       requestedScopes: Array.isArray(scopes) ? scopes : ["read"],
+      // 设备 E2E 公钥（阶段三）：只存公钥，confirm
+      // 回带客户端封帧；旧 App 不带此键存空串。
+      e2ePubKeyB64: typeof e2ePubKeyB64 === "string" ? e2ePubKeyB64.slice(0, 256) : "",
       scopes: [],
       clientKeyHash: "",
       state: "pending",
@@ -964,6 +996,7 @@ export class BridgeRoom {
     if (rec.state === "paired") {
       out.scopes = rec.scopes;
       out.pairedAt = rec.pairedAt;
+      out.e2ePubKeyB64 = rec.e2ePubKeyB64 || "";
     }
     return jsonResponse(out);
   }
@@ -997,7 +1030,7 @@ export class BridgeRoom {
     rec.pairedAt = Date.now();
     await this.saveRecord(rec);
     const clientKey = "mb1." + rec.pairingId + "." + secret;
-    return jsonResponse({ clientKey, scopes: granted, fingerprint: rec.fingerprint });
+    return jsonResponse({ clientKey, scopes: granted, fingerprint: rec.fingerprint, e2ePubKeyB64: rec.e2ePubKeyB64 || "", e2eVersion: 1 });
   }
 
   async revoke(body, request) {
