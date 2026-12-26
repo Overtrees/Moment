@@ -20,6 +20,7 @@ enum LiveOpKind: String, Codable, Hashable {
     case export = "export"
     case restore = "restore"
     case bridge = "bridge"
+    case plugin = "plugin"
 }
 
 /// 操作阶段（ContentState.phase 的字符串口径）。

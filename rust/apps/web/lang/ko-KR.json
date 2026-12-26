@@ -156,6 +156,8 @@
   "liveops.done": "완료",
   "liveops.failed": "실패",
   "liveops.running": "진행 중",
+  "liveops.continued_plugin": "플러그인 실행 중",
+  "liveops.cancelled": "취소됨",
   "bridge.unpaired_note": "아직 페어링되지 않았습니다. 페어링을 시작한 뒤 이 페이지에서 권한을 선택하고 확정하면 완료됩니다.",
   "callout.caution": "주의",
   "callout.important": "중요",

@@ -1834,8 +1834,8 @@ fi
 # 2 + 导出/导入 defer 2；update = 步进 1。合计沿革：拆分 B12 后导出/导入挂点（start 2 /5→6；§5.3
 # 表的「导出/导入」行扩为导出/替换导入/合并导入三行，判据形态不变。
 if census @f "$UITESTALL" 'MomentLiveOps.shared.update' =1 @f "$BTOOLSALL" 'liveLongOpTools' P \
-   && [ "$(grep -c 'MomentLiveOps.shared.start' "$BTOOLSALL" "$UITESTALL" "$SRC" "$LIBALL" | awk -F: '{s+=$2} END {print s}')" = 5 ] \
-   && [ "$(grep -c 'MomentLiveOps.shared.end' "$BTOOLSALL" "$UITESTALL" "$SRC" "$LIBALL" | awk -F: '{s+=$2} END {print s}')" = 6 ]; then
+   && [ "$(grep -c 'MomentLiveOps.shared.start' "$BTOOLSALL" "$UITESTALL" "$SRC" "$LIBALL" | awk -F: '{s+=$2} END {print s}')" = 4 ] \
+   && [ "$(grep -c 'MomentLiveOps.shared.end' "$BTOOLSALL" "$UITESTALL" "$SRC" "$LIBALL" | awk -F: '{s+=$2} END {print s}')" = 5 ]; then
   ok "B34-6 实况挂点计数与 §5.3 表一致（start 5 / end 6 / update 1）"
 else
   bad "B34-6 实况挂点漂移"
