@@ -993,24 +993,36 @@ if census @f MomentSubpageLayout.swift 'winWidth >= 1000' P 'winWidth >= 600' P 
 else
   bad "SPB-1 子页大屏令牌漂移"
 fi
-# SPB-2 子页双列单形态（2026-12-26 用户裁定）：
-# 回收页管理卡与条目/空态卡同网格（网格恰一处、
-# 谓词只认 recycleColumns，空态附加条件零残留）；
-# 语言页认 cardColumns 同源谓词入网格（注释与
-# 实现对齐）。负对照=管理卡回网格外全宽、语言页
-# 回单列限宽或谓词自写阈值，本锁红。
+# SPB-2 回收首页式网格 + 语言双列（2026-12-26
+# 用户 22:32 改版整替管理卡入双列）：回收瘦条全宽
+# 置顶（slimBar 在分组前、计数认 Fmt.count 日志
+# 单源）、分组今天/本周/更早（日差阈值 0/7 与
+# core recycle_group 对账）、卡面认 HomeMemoCard
+# 单源、列数认 recycleColumns→gridCols 首页公式
+# （600/1130/1600 在 DuoRail 单点、本页零手抄阈
+# 值）、空态同形态；旧 summaryCard/recycleRow 零
+# 残留。语言页认 cardColumns 同源谓词入网格。负
+# 对照=管理卡回网格、计数自造格式、列数手抄阈值
+# 或卡面另造一套，本锁红。
 if census @f MomentRecycleBin.swift 'private var recycleGridColumns' =1 \
    'columns: recycleGridColumns' =1 'LazyVGrid(' =1 \
    '.recycleColumns > 1' =1 \
+   'private var slimBar' =1 'Fmt.count(entries.count)' =1 \
+   'HomeMemoCard(' =1 'recycle.deleted_at' =1 \
+   'recycle.group_week' =1 'recycle.group_earlier' =1 \
+   'if diff <= 0' =1 'if diff <= 7' =1 \
+   'summaryCard' =0 'recycleRow' =0 'recycle.meta' =0 \
    'entries.isEmpty' P 'isEmpty &&' =0 \
    'text: Lang.t("recycle.empty")' =1 \
+   @f MomentSubpageLayout.swift 'duo.gridCols' =1 \
+   'gridContainerCap' P \
    @f MomentSettingsLanguage.swift '.cardColumns > 1' =1 \
    'LazyVGrid(' =1 'followCard' P 'langCard(code)' P \
    @f MomentTextSize.swift 'Icons.textformatSize' =1 \
    '.iconToken(.row' =1; then
-  ok "SPB-2 回收管理卡+语言卡双列单形态（谓词单源，空态非空态同网格）"
+  ok "SPB-2 回收首页式网格+瘦条置顶+分组（谓词/卡面/计数单源）+语言双列"
 else
-  bad "SPB-2 子页双列单形态漂移"
+  bad "SPB-2 回收改版/语言双列漂移"
 fi
 # SPB-3 备份页双列常驻（线 CT，用户 2026-12-21 裁定历史为空也双列）：
 # 双列谓词只认 backupTwoColumn 单源（历史非空附加条件零残留）、右栏

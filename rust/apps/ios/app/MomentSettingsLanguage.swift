@@ -34,8 +34,8 @@ struct LanguageView: View {
                    column: .wide) {
             ScrollView {
                 // 语言卡彼此独立：双列谓词认
-                // cardColumns（与 recycleColumns
-                // 同源同阈值）入双列网格，选中态/
+                // cardColumns（独立卡族 202/20
+                // 封顶双列）入双列网格，选中态/
                 // 勾选本体不变；单列逐值不变
                 // （2026-12-26 补齐：此前注释写
                 // 双列、实现单列限宽）。

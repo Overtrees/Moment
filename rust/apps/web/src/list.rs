@@ -731,7 +731,7 @@ pub(crate) fn CoverImg(file_id: String, gen: Signal<u32>, manifest: Signal<Strin
 /// 标签 chips（原版 .glass-tag.item-tag：10px/18px 行高，
 /// 全部渲染，>2 时多一个 +N，与原版一致）。
 #[component]
-fn TagList(tags: Vec<String>) -> Element {
+pub(crate) fn TagList(tags: Vec<String>) -> Element {
     if tags.is_empty() {
         return rsx! {};
     }

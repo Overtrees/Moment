@@ -197,12 +197,21 @@ enum SubpageTier: Equatable {
             : containerW
     }
 
-    /// 回收页条目列数：条目独立卡语义，内容宽
-    /// 达双列阈值（card 槽距）双列网格。
+    /// 回收页网格列数（2026-12-26 用户裁定首页式
+    /// 网格）：认首页公式同源谓词——网格形态（窗宽
+    /// ≥600 或手机横屏高 ≤560，与首页 grid 触发同
+    /// 式）列数直读 DuoChrome.gridCols（600 三列/
+    /// 1130 四列/1600 五列，Duo/iPad 横屏强制四列
+    /// 同源）；非网格形态（手机竖屏）单列行卡。
+    /// 与独立卡族 cardColumns（202/20 封顶双列）
+    /// 并存、互不回退。
     var recycleColumns: Int {
-        columnCount(
-            containerW: usableContentWidth(.wide),
-            gutter: Self.cardGutter)
+        let duo = DuoChrome.shared
+        let grid = duo.winSize.width >= 600
+            || (duo.winSize.width > duo.winSize.height
+                && duo.winSize.height <= 560
+                && duo.winSize.height > 0)
+        return grid ? duo.gridCols : 1
     }
 
     /// 独立卡页（语言/天气/指南）网格列数，
@@ -297,8 +306,18 @@ enum SubpageColumn {
     case standard
     case wide
     case terminal
+    /// 回收页列（2026-12-26 首页式网格）：网格形
+    /// 态容器上限认首页 gridContainerCap（856/
+    /// 1240），卡宽与首页同账；单列形态 720 同
+    /// standard compact。
+    case recycle
 
     func cap(_ tier: SubpageTier) -> CGFloat {
+        if self == .recycle {
+            return tier.recycleColumns > 1
+                ? DuoChrome.shared.gridContainerCap
+                : 720
+        }
         switch (self, tier) {
         case (.standard, .compact): return 720
         case (.standard, .regular): return 760
@@ -309,6 +328,7 @@ enum SubpageColumn {
         case (.terminal, .compact): return 720
         case (.terminal, .regular): return 880
         case (.terminal, .large): return 1020
+        case (.recycle, _): return 720
         }
     }
 }
@@ -398,6 +418,7 @@ enum SubpageLayout {
         case .standard: colName = "standard"
         case .wide: colName = "wide"
         case .terminal: colName = "terminal"
+        case .recycle: colName = "recycle"
         }
         let pageTag = page.replacingOccurrences(
             of: " ", with: "_")
@@ -434,8 +455,13 @@ struct SubpageContentFrame: ViewModifier {
     func body(content: Content) -> some View {
         let tier = SubpageTier(
             winWidth: duo.winSize.width)
+        // 回收列横内距认首页网格 24（单列 20 同
+        // compact 既有），余列认档位令牌。
+        let padH: CGFloat = column == .recycle
+            ? (tier.recycleColumns > 1 ? 24 : 20)
+            : tier.contentPadH
         return content
-            .padding(.horizontal, tier.contentPadH)
+            .padding(.horizontal, padH)
             .padding(.top, topPad ? tier.contentTop : 0)
             .padding(.bottom, 40)
             .frame(maxWidth: column.cap(tier))

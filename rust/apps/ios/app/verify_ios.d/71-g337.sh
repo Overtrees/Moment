@@ -77,8 +77,13 @@ checks = {
       and "HStackLayout(spacing: 10)" in diag,
   "lang_icon_recycle_gap":
       "Icons.globe" in lang
-      and "summaryCard\n                            .padding(.bottom, 20)"
-          in recycle,
+      # 回收改版整替管理卡：瘦条置顶、纵距认
+      # VStack spacing 14（旧 summaryCard 下距
+      # 20 随管理卡退役，负对照零残留）。
+      and "private var slimBar" in recycle
+      and "spacing: 14) {\n                        slimBar"
+          in recycle
+      and "summaryCard" not in recycle,
   "comments_aligned":
       "语言/天气/指南" in layout
       and "语言/手势" not in layout
@@ -161,3 +166,4 @@ if [ "$ord337" = "CC337 OK" ]; then
   ok "CC337 子页双列S+M B线（指南/搜索入格、栏顶收敛、窄列纵排、图标必填与分类色、豁免登记）"
 else
   bad "CC337 子页双列S+M B线漂移：$ord337"
+fi

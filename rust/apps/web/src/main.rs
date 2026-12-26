@@ -4623,6 +4623,7 @@ fn App() -> Element {
                 recycle::RecycleBinView {
                     data,
                     manifest,
+                    gen,
                     undo_toast,
                     closing: closing_name == Some("recycle"),
                     on_back: move |_| nav.go_back("settings"),

@@ -552,11 +552,16 @@ for needle in ("RECYCLE enter n=",
                "RECYCLE restore_batch n=",
                "RECYCLE purge_batch n=",
                "ChromeView(title:",
-               ".settingsContentFrame(.wide)"):
+               # 回收改版列形态认 .recycle（首页式
+               # 网格 cap），旧 .wide 随管理卡退役。
+               "column: .recycle)",
+               ".settingsContentFrame(.recycle)"):
     if needle not in rbv:
         problems.append("RB151-5 recycle: " + needle)
 keys = ["recycle.title", "recycle.empty",
-        "recycle.meta", "recycle.restore",
+        "recycle.group_week",
+        "recycle.group_earlier",
+        "recycle.deleted_at", "recycle.restore",
         "recycle.purge", "recycle.edit",
         "recycle.confirm", "recycle.select_all",
         "recycle.deselect_all",
@@ -1270,9 +1275,9 @@ for token in ("CardPressStyle", "confirmPurgeId",
     if token in rbv:
         problems.append(
             "RM160-2 row-button residue: " + token)
-row = seg(rbv, "private func recycleRow")
+row = seg(rbv, "private func recycleCard")
 if not row:
-    problems.append("RM160-2 recycleRow missing")
+    problems.append("RM160-2 recycleCard missing")
 else:
     # P-06 改判注（2026-12-03）：判据原为段内
     # 子串 "Button" 零出现——无障碍特征
@@ -1282,8 +1287,8 @@ else:
         problems.append(
             "RM160-2 row still carries buttons")
     if "onTapGesture" not in row \
-            or "Icons.checkmarkCircleFill" \
-            not in row:
+            or "MultiCheckCircle" not in row \
+            or "HomeMemoCard(" not in row:
         problems.append(
             "RM160-2 row select form missing")
 
