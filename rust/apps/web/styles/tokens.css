@@ -343,31 +343,35 @@
      生，标题截断位数 10/14/18 由 title.rs 同谓词
      派生。键盘上方文本胶囊/选中工具栏 Web 无此面。 */
   --chrome-scale: 1;
-  /* 子页内容轴单源（线 CV，2026-12-21 用户实报
-     宽屏不协调根治）：子页容器与首页网格同认
-     --grid-cap 封顶轴（856/1240/1560，断点
-     1130/1600 与首页平滑公式同源、600 起网格
-     档），旧 --subpage-col/--subpage-col-wide
-     双令牌（720/800、880/1040，断点 700/1000）
-     退役——三套宽度体系（首页 1240/子页 800/
-     宽列 1040）令页间内容轴跳变、1440 宽屏下
-     设置页仅占 55% 宽。页内列结构认卡宽下限
-     --card-min（260，与首页三列卡宽上限同源连
-     续）派生：独立卡网格 auto-fill 同卡宽（双列
-     触发 2×260+28=548）；表单分组平衡多列双列
-     触发与 iOS app 对齐（2026-12-25 用户裁定）：
-     列宽下限 --subpage-col-min 202 与 iOS 谓词
-     同值，触发 = 内容可用宽 ≥2×202+28=432，
-     手机横屏安全区内距（24/90+inset）后内容宽
-     约 596–671 仍双列、列宽约 284–321；三/四
-     列宽档仍认 --form-col-min 340 派生不变。
-     消费面单点：panels.css .page-content 限宽
-     居中 + 页头钮/回收动作/诊断导出钮/toast
-     与容器同轴派生，不逐页补丁。 */
-  --card-min: 260px;
+  /* 子页列族单源（2026-12-26 双列 S+M C 线整
+     替）：子页封顶与 iOS SubpageColumn 同值同
+     档（窗宽 <600 compact / ≥600 regular /
+     ≥1000 large，档位媒体在本文件尾）——wide
+     720/760/1020、terminal 720/880/1020、
+     standard 720/760/800；首页网格封顶
+     --grid-cap（856/1240/1560）只管首页，
+     子页不再借用（旧借用令桌面双列列宽约
+     742、指南卡约 749）。双列谓词双族同源：
+     列宽下限 --subpage-col-min 202 同 iOS
+     minColumnWidth，表单族槽距 28 触发内容
+     可用宽 ≥2×202+28=432，独立卡族槽距 20
+     触发 ≥2×202+20=424（旧卡族 260/14、
+     触发 548 与 iOS 分叉、横屏表单已双列而
+     卡族仍单列，整替退役；--card-min 与
+     --form-col-min 只定义/分叉派生随之退
+     役）。列数封顶双列同 iOS，不随宽增列。
+     底 sheet 限宽 --sheet-cap 同 iOS
+     sheetCap 600/660/720，插件面板与备份
+     确认表共消费。消费面：panels.css
+     .page-content 限宽居中 + 页头钮/回收动
+     作/诊断导出钮/toast 与容器同轴派生。 */
+  --subpage-cap: 720px;
+  --subpage-cap-terminal: 720px;
+  --subpage-cap-standard: 720px;
   --subpage-col-min: 202px;
-  --form-col-min: 340px;
   --subpage-gap: 28px;
+  --subpage-card-gap: 20px;
+  --sheet-cap: 600px;
   --chrome-fab: calc(46px * var(--chrome-scale));
   /* 全局层级阶梯单源（2026-12-23 系统对齐收敛）：
      固定面 z 只准引此阶梯、禁散写字面；局部层叠
@@ -647,6 +651,12 @@
 :root { --grid-cap: 856px; }
 @media (min-width: 1130px) { :root { --grid-cap: 1240px; } }
 @media (min-width: 1600px) { :root { --grid-cap: 1560px; } }
+/* 子页封顶档位（同 iOS SubpageTier 窗宽谓词，
+   不带高条件：手机横屏宽 ≥600 入 regular
+   760、内容仍双列；竖屏 <600 封顶 720 大
+   于窗宽恒不生效，形态逐值不变）。 */
+@media (min-width: 600px) { :root { --subpage-cap: 760px; --subpage-cap-terminal: 880px; --subpage-cap-standard: 760px; --sheet-cap: 660px; } }
+@media (min-width: 1000px) { :root { --subpage-cap: 1020px; --subpage-cap-terminal: 1020px; --subpage-cap-standard: 800px; --sheet-cap: 720px; } }
 /* 子页横内距宽档（线 CV）：平板/桌面档（宽
    ≥600 且高 ≥560，与 chrome-scale 同谓词）与
    首页网格容器 padding 24 同值；手机横屏

@@ -1187,7 +1187,7 @@ grep -q '"merge" | "mergeForward"' "$DISP" || bad "dispatch.rs 智能前缀尾�
 # 本规则单点定义、判据锁形态与关系不抄数值）、横
 # var(--page-padding-x)、底距 = 横距令牌两倍 + env 底；
 # 顶距式全 styles 恰一处、图片页不得自持左右归零。
-# 2026-12-21 线 CV 改判：限宽改认 --grid-cap 单轴（与首页同源）。
+# 2026-12-26 双列 S+M 改判：限宽改认 --subpage-cap（与 iOS 同源，首页 --grid-cap 只管首页）。
 gate python3 - "$WEB" <<'PYEOF'
 import os, pathlib, re, sys
 web = pathlib.Path(sys.argv[1])
@@ -1211,8 +1211,8 @@ else:
         fail.append(f".page-content 底距 {pad.group(2)} 应为 --page-padding-x（{os.environ['TOK_PAGE_PADDING_X']}）两倍同单位")
     if not (fab and top_u == fab.group(2) and 0 < top_v < float(fab.group(1))):
         fail.append(f".page-content 顶净空 {pad.group(1)} 应为正且小于 --chrome-fab 基径（钮下净空关系）")
-if "max-width: var(--grid-cap);" not in rule or "margin-inline: auto;" not in rule:
-    fail.append(".page-content 限宽/居中未认 --grid-cap + margin-inline auto")
+if "max-width: var(--subpage-cap);" not in rule or "margin-inline: auto;" not in rule:
+    fail.append(".page-content 限宽/居中未认 --subpage-cap + margin-inline auto")
 styles = "\n".join((web / "styles" / f"{n}.css").read_text(encoding="utf-8")
                    for n in ("tokens", "base", "editor", "panels", "splash"))
 n_top = len(re.findall(r"env\(safe-area-inset-top\) \+ [0-9.]+[a-z%]+ \+ var\(--chrome-fab\)\)", styles))
@@ -2393,7 +2393,7 @@ WIDE_X = _re39.fullmatch(r"([0-9.]+)([a-z%]+)",
 WIDE_X = (float(WIDE_X.group(1)), WIDE_X.group(2))
 FACE_V, FACE_H = _px("TOK_MD_FACE_PAD_V"), _px("TOK_MD_FACE_PAD_H")
 CARD_GAP = _px("TOK_CARD_GAP")
-CARD_MIN, FORM_COL, SUB_GAP = _px("TOK_CARD_MIN"), _px("TOK_FORM_COL_MIN"), _px("TOK_SUBPAGE_GAP")
+SUB_GAP, SUB_CARD_GAP = _px("TOK_SUBPAGE_GAP"), _px("TOK_SUBPAGE_CARD_GAP")
 SUBPAGE_COL = _px("TOK_SUBPAGE_COL_MIN")
 AVATAR = os.environ["BASETOK_HOME_AVATAR"]
 _av = _re39.fullmatch(r"([0-9.]+)([a-z%]+)", AVATAR)
@@ -2406,8 +2406,8 @@ GRID_MINW = os.environ["BP_BASE_MINW"].split()[0]
 _cap_mid = _re39.fullmatch(r"([0-9.]+)([a-z%]+)",
                            os.environ["TOKALL_GRID_CAP"].split("|")[1])
 WIDE_MINW = _len(float(_cap_mid.group(1)) + PAGE_X[0] * 2)
-def _container(cols, col):
-    return _len(col[0] * cols + SUB_GAP[0] * (cols - 1))
+def _container(cols, col, gap=None):
+    return _len(col[0] * cols + (gap or SUB_GAP)[0] * (cols - 1))
 _ed39 = read("styles/editor.css")
 _top = _re39.search(r"\.editor-title-dock \{[^}]*top: calc\(env\(safe-area-inset-top\) \+ ([0-9.]+[a-z%]+)\)", _ed39)
 TOP_INSET = _top.group(1) if _top else None
@@ -2548,18 +2548,20 @@ for frag in (f"right: calc({RAIL_CENTER} + var(--rail-safe-right) - var(--chrome
              f"@container (min-width: {_container(2, SUBPAGE_COL)}) {{",
              ".set-groups, .diag-groups { columns: 2; column-gap: var(--subpage-gap); }",
              ".set-groups > *, .diag-groups > * { break-inside: avoid; }",
-             # 线 CW：备份双列网格拉伸整替多列流（右栏空洞根治）
-             ".backup-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--subpage-gap); align-items: stretch; }",
+             # 备份双列网格拉伸（右栏空洞根治）+ 高级单卡入格
+             ".backup-groups { display: grid; grid-template-columns: repeat(2, minmax(var(--subpage-col-min), 1fr)); gap: var(--subpage-gap); align-items: stretch; }",
+             ".advanced-groups { display: grid; grid-template-columns: repeat(2, minmax(var(--subpage-col-min), 1fr)); gap: var(--subpage-gap); align-items: start; }",
              ".backup-history .backup-card { flex: 1; }",
-             f"body:has(.page-content) .editor-fab.right, body .recycle-page .editor-fab.right {{ right: max(calc(({VW39} - var(--grid-cap)) / 2 + {AXIS}), env(safe-area-inset-right)); }}",
+             f"body:has(.page-content) .editor-fab.right, body .recycle-page .editor-fab.right {{ right: max(calc(({VW39} - var(--subpage-cap)) / 2 + {AXIS}), env(safe-area-inset-right)); }}",
              ".diag-body::-webkit-scrollbar { display: none; }",
-             f"@container (min-width: {_container(3, FORM_COL)}) {{",
-             f"@container (min-width: {_container(4, FORM_COL)}) {{",
+             ".set-groups .seg-row, .diag-groups .seg-row { flex-wrap: wrap; max-width: 100%; }",
              f".about-contact {{ flex-direction: column; align-items: flex-start; gap: {_len(CARD_GAP[0])}; }}",
              ".about-contact .about-val { white-space: nowrap; }",
-             f"@container (min-width: {_container(2, CARD_MIN)}) {{",
-             f".recycle-entries, .gesture-grid, .lang-group {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--card-min), 1fr)); gap: {_len(FACE_H[0])};",
-             f".recycle-body {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--card-min), 1fr)); gap: {_len(FACE_H[0])}; align-items: start; }}",
+             f"@container (min-width: {_container(2, SUBPAGE_COL, SUB_CARD_GAP)}) {{",
+             ".recycle-entries, .gesture-grid, .lang-group { display: grid; grid-template-columns: repeat(2, minmax(var(--subpage-col-min), 1fr)); gap: var(--subpage-card-gap);",
+             ".recycle-body { display: grid; grid-template-columns: repeat(2, minmax(var(--subpage-col-min), 1fr)); gap: var(--subpage-card-gap); align-items: start; }",
+             ".guide-search, .guide-empty-card, .empty-tip { max-width: calc((100% - var(--subpage-card-gap)) / 2); }",
+             "@supports not (container-type: inline-size) {",
              ".recycle-body .recycle-entries { display: contents; }",
              f".diag-export-btn {{ right: calc({RAIL_CENTER} + var(--rail-safe-right) - var(--chrome-fab) / 2);"):
     if frag not in _pan:
@@ -2601,9 +2603,11 @@ for frag in ('safe_var("--mn-safe-left")', 'safe_var("--mn-safe-right")',
 # （CSS 几何上方 frag 锁、rsx 分组此处锁；任一退回
 # 单列平铺即红）。
 _set = read("src/settings.rs")
-for frag in ('div { class: "backup-groups"', 'div { class: "backup-main"', 'div { class: "backup-history"'):
+for frag in ('div { class: "backup-groups"', 'div { class: "backup-main"', 'div { class: "backup-history"', 'div { class: "advanced-groups"'):
     if frag not in _set:
-        bad("备份页双列分组缺失: %s" % frag)
+        bad("备份/高级页双列分组缺失: %s" % frag)
+if "平衡多列（panels.css .backup-groups" in _set:
+    bad("备份注释过期残留（backup-groups 为双列网格非平衡多列）")
 for frag in ('div { class: "diag-groups"', 'div { class: "diag-main"', 'div { class: "diag-side"'):
     if frag not in _main:
         bad("诊断页双列分组缺失: %s" % frag)
@@ -6973,7 +6977,7 @@ print("✓ §97 种子 Web 同构：Rich 标签涂装 tag_spans 单点 + callout
 PYEOF97
 [ $? -ne 0 ] && FAIL=1
 
-echo "§97 Web 子页宽屏同轴适配（线 CV 整替 fix_subpages_bigscreen_web）"
+echo "§97 Web 子页双列同源（2026-12-26 S+M C 线）"
 python3 - <<'PYEOF97'
 import os, pathlib, re, sys
 root = pathlib.Path('.')
@@ -6981,59 +6985,127 @@ tok = (root/'rust/apps/web/styles/tokens.css').read_text()
 pan = (root/'rust/apps/web/styles/panels.css').read_text()
 main = (root/'rust/apps/web/src/main.rs').read_text()
 rec = (root/'rust/apps/web/src/recycle.rs').read_text()
+guide = (root/'rust/apps/web/src/guide.rs').read_text()
+panel_js = (root/'rust/apps/web/plugin-host/panel.js').read_text()
+swift = (root/'rust/apps/ios/app/MomentSubpageLayout.swift').read_text()
 fail=[]
-# 机制行为锁：容器单轴认 --grid-cap、卡宽下限单源、平衡
-# 多列流、卡网格 auto-fill。令牌值启动解析；容器断点认
-# 列宽公式派生（n 列 = n×表单列宽 + (n-1)×子页距），
-# FAB 同轴偏移认宽档横距+面纵距。
+# 机制行为锁：子页封顶/列宽下限/双族槽距与 iOS
+# SubpageLayout 同值（跨端实读对账、不抄数值）、
+# 双列触发公式派生、封顶双列、旧 WebKit 降级
+# 双段同体、空态入卡/高级入格/segmented 防裁。
 def _num97(v): return float(re.match(r"[0-9.]+", v).group())
-_form97, _gap97 = _num97(os.environ["TOK_FORM_COL_MIN"]), _num97(os.environ["TOK_SUBPAGE_GAP"])
+_gap97 = _num97(os.environ["TOK_SUBPAGE_GAP"])
+_cardgap97 = _num97(os.environ["TOK_SUBPAGE_CARD_GAP"])
 _sub97 = _num97(os.environ["TOK_SUBPAGE_COL_MIN"])
-_cont97 = lambda cols: f"{_form97 * cols + _gap97 * (cols - 1):g}px"
-# 双列触发与 iOS 对齐：列宽下限 --subpage-col-min 派生
 _cont2_97 = f"{_sub97 * 2 + _gap97:g}px"
+_contcard97 = f"{_sub97 * 2 + _cardgap97:g}px"
 _axis97 = f"{_num97(os.environ['TOKALL_PAGE_PADDING_X'].split('|')[-1]) + _num97(os.environ['TOK_MD_FACE_PAD_V']):g}px"
-for n in (f"--card-min: {os.environ['TOK_CARD_MIN']};",
+# iOS 同源对账：minColumnWidth/槽距/三列形态 cap
+_m = re.search(r"minColumnWidth: CGFloat = ([0-9.]+)", swift)
+if not _m or float(_m.group(1)) != _sub97:
+    fail.append("列宽下限与 iOS minColumnWidth 不同源")
+for _var, _env in (("recycleColumns", _cardgap97), ("cardColumns", _cardgap97),
+                   ("settingsTwoColumn", _gap97), ("backupTwoColumn", _gap97),
+                   ("diagTwoColumn", _gap97), ("advancedTwoColumn", _gap97)):
+    _m = re.search(_var + r"[^}]*?gutter: ([0-9.]+)", swift, re.S)
+    if not _m or float(_m.group(1)) != _env:
+        fail.append(f"{_var} 槽距与 Web 令牌不同源")
+_caps97 = {}
+for _col, _tier, _val in re.findall(
+        r"case \(\.(\w+), \.(\w+)\): return ([0-9.]+)", swift):
+    _caps97.setdefault(_col, []).append(f"{float(_val):g}px")
+for _col, _env in (("wide", "TOKALL_SUBPAGE_CAP"),
+                   ("terminal", "TOKALL_SUBPAGE_CAP_TERMINAL"),
+                   ("standard", "TOKALL_SUBPAGE_CAP_STANDARD")):
+    if _caps97.get(_col) != os.environ[_env].split("|"):
+        fail.append(f"{_col} cap 与 iOS SubpageColumn 不同源: {_caps97.get(_col)} vs {os.environ[_env]}")
+_sheet97 = re.findall(r"case \.(?:compact|regular|large): return ([0-9.]+)",
+                      swift.split("var sheetCap")[1].split("}")[0]) \
+    if "var sheetCap" in swift else []
+if [f"{float(v):g}px" for v in _sheet97] != os.environ["TOKALL_SHEET_CAP"].split("|"):
+    fail.append("sheetCap 与 iOS 不同源")
+for n in (f"--subpage-cap: {os.environ['TOK_SUBPAGE_CAP']};",
+          f"--subpage-cap-terminal: {os.environ['TOK_SUBPAGE_CAP_TERMINAL']};",
+          f"--subpage-cap-standard: {os.environ['TOK_SUBPAGE_CAP_STANDARD']};",
           f"--subpage-col-min: {os.environ['TOK_SUBPAGE_COL_MIN']};",
-          f"--form-col-min: {os.environ['TOK_FORM_COL_MIN']};",
           f"--subpage-gap: {os.environ['TOK_SUBPAGE_GAP']};",
-          f"@media (min-width: {os.environ['BP_TOKENS_MINW'].split()[0]}) and "
-          f"(min-height: {os.environ['BP_TOKENS_MINH'].split()[0]}) "
-          f"{{ :root {{ --page-padding-x: {os.environ['TOKALL_PAGE_PADDING_X'].split('|')[-1]}; }} }}"):
+          f"--subpage-card-gap: {os.environ['TOK_SUBPAGE_CARD_GAP']};",
+          f"--sheet-cap: {os.environ['TOK_SHEET_CAP']};"):
     if n not in tok: fail.append(f"tokens 缺 {n}")
-for n in ("max-width: var(--grid-cap); margin-inline: auto;",
-          ".page-content-wide { max-width: var(--grid-cap); }",
-          f"body:has(.page-content) .editor-fab.left {{ left: max(calc(({os.environ['CSS_VW_FULL']} - var(--grid-cap)) / 2 + {_axis97}), env(safe-area-inset-left)); }}",
+for n in ("max-width: var(--subpage-cap); margin-inline: auto;",
+          ".page-content-wide { max-width: var(--subpage-cap); }",
+          ".page-content-terminal { max-width: var(--subpage-cap-terminal); }",
+          ".page-content-standard { max-width: var(--subpage-cap-standard); }",
+          f"body:has(.page-content) .editor-fab.left {{ left: max(calc(({os.environ['CSS_VW_FULL']} - var(--subpage-cap)) / 2 + {_axis97}), env(safe-area-inset-left)); }}",
           f"@container (min-width: {_cont2_97})",
+          f"@container (min-width: {_contcard97})",
           "columns: 2; column-gap: var(--subpage-gap);",
-          f"@container (min-width: {_cont97(3)})",
-          f"@container (min-width: {_cont97(4)})",
-          "grid-template-columns: repeat(auto-fill, minmax(var(--card-min), 1fr));",
-          # 线 CW：备份双列网格拉伸（右栏卡填满高）+ 右槽钮同轴派生
-          ".backup-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--subpage-gap); align-items: stretch; }",
+          ".backup-groups { display: grid; grid-template-columns: repeat(2, minmax(var(--subpage-col-min), 1fr)); gap: var(--subpage-gap); align-items: stretch; }",
+          ".advanced-groups { display: grid; grid-template-columns: repeat(2, minmax(var(--subpage-col-min), 1fr)); gap: var(--subpage-gap); align-items: start; }",
+          ".recycle-body { display: grid; grid-template-columns: repeat(2, minmax(var(--subpage-col-min), 1fr)); gap: var(--subpage-card-gap); align-items: start; }",
+          ".guide-grid { display: grid; grid-template-columns: repeat(2, minmax(var(--subpage-col-min), 1fr)); gap: var(--subpage-card-gap);",
+          ".guide-search, .guide-empty-card, .empty-tip { max-width: calc((100% - var(--subpage-card-gap)) / 2); }",
+          ".set-groups .seg-row, .diag-groups .seg-row { flex-wrap: wrap; max-width: 100%; }",
+          ".diag-groups .diag-level-opts .seg-btn { flex: 1 1 0; min-width: 0; }",
+          ".empty-tip { margin-top: 0;",
+          ".backup-modal { width: 100%; max-width: var(--sheet-cap);",
           ".backup-history .backup-card { flex: 1; }",
-          f"body:has(.page-content) .editor-fab.right, body .recycle-page .editor-fab.right {{ right: max(calc(({os.environ['CSS_VW_FULL']} - var(--grid-cap)) / 2 + {_axis97}), env(safe-area-inset-right)); }}",
+          f"body:has(.page-content) .editor-fab.right, body .recycle-page .editor-fab.right {{ right: max(calc(({os.environ['CSS_VW_FULL']} - var(--subpage-cap)) / 2 + {_axis97}), env(safe-area-inset-right)); }}",
+          "@supports not (container-type: inline-size) {",
           "width: var(--chrome-fab); height: var(--chrome-fab);"):
     if n not in pan: fail.append(f"panels 缺 {n}")
-# 负对照：旧三套宽度体系零残留（双令牌/固定分组网格/
-# 非派生容器阈值分叉——面板容器断点须全在派生集内）
-for n in ("--subpage-col:","var(--subpage-col","grid-template-columns: 1fr 1fr",".set-g-data { grid-column"):
+# 降级双段同体：关键网格规则须容器段+降级段各一
+for n in (".backup-groups { display: grid;",
+          ".advanced-groups { display: grid;",
+          ".recycle-body { display: grid;",
+          ".guide-grid { display: grid;",
+          ".set-groups .seg-row, .diag-groups .seg-row { flex-wrap: wrap;"):
+    if pan.count(n) != 2:
+        fail.append(f"降级双段不同体 {n}: {pan.count(n)} 处（须 2）")
+# 降级视口阈值公式派生（触发 + 双侧页横距）
+_pad97 = _num97(os.environ["TOK_PAGE_PADDING_X"])
+for _trig in (_sub97 * 2 + _gap97 + _pad97 * 2,
+              _sub97 * 2 + _cardgap97 + _pad97 * 2):
+    if f"@media (min-width: {_trig:g}px)" not in pan:
+        fail.append(f"降级阈值缺 {_trig:g}px（触发+双侧横距派生）")
+# 负对照：旧分叉列族零残留（卡族 260/14 触发、
+# auto-fill 空轨、三/四列增列、子页借首页封顶）
+for n in ("--card-min:", "var(--card-min", "--form-col-min:",
+          "var(--form-col-min", "repeat(auto-fill",
+          "columns: 3", "columns: 4",
+          "max-width: var(--grid-cap); margin-inline: auto;"):
     if n in tok or n in pan: fail.append(f"旧形态残留 {n}")
-_derived97 = {_cont97(c) for c in (3, 4)} | {_cont2_97} | {
-    f"{_num97(os.environ['TOK_CARD_MIN']) * 2 + _gap97:g}px"}
+_derived97 = {_cont2_97, _contcard97}
 for _bp97 in re.findall(r"@container \(min-width: ([0-9.]+[a-z%]+)\)", pan):
     if _bp97 not in _derived97:
         fail.append(f"panels 非派生容器断点残留 {_bp97}")
-_wide_surfaces = ("img-page-content", "diag-log-content", "cq")
-if main.count("page-content-wide") != len(_wide_surfaces) * 2:
-    fail.append("main.rs 宽列类应为登记宽面×进出场两态（语义标记保留）")
-if rec.count("page-content-wide") != len(("recycle",)) * 2:
+# 列形态类接线：terminal=诊断+日志视窗、standard=
+# 图片（各进出场两态），wide 只剩回收/备份语义标记
+if main.count("page-content-terminal") != 4:
+    fail.append("main.rs terminal 类应为诊断+日志视窗×进出场两态")
+if main.count("page-content-standard") != 2:
+    fail.append("main.rs standard 类应为图片页×进出场两态")
+if main.count("page-content-wide") != 0:
+    fail.append("main.rs 不应再挂 wide 类（列形态已分面）")
+if rec.count("page-content-wide") != 2:
     fail.append("recycle.rs 宽列类应为回收面×进出场两态")
-for n in ("fn log_subpage_layout","subpage layout tier=","Self::log_subpage_layout(target)","Self::log_subpage_layout(dest)","--grid-cap","cap={col} cardmin={wide}"):
+for n in ("fn log_subpage_layout","subpage layout tier=","Self::log_subpage_layout(target)","Self::log_subpage_layout(dest)","--subpage-cap","--subpage-col-min","cap={col} colmin={wide}"):
     if n not in main: fail.append(f"main.rs 缺 {n}")
+if "--grid-cap" in main.split("fn log_subpage_layout")[1].split("fn next_gen")[0]:
+    fail.append("决策行仍回读首页 --grid-cap（子页封顶分叉残留）")
+# 逐页入卡/入格接线与决策行认实际触发
+for n, _src, _name in (('class: "backup-card diag-empty-card"', main, "诊断空态入卡"),
+                       ('class: "backup-card guide-empty-card"', guide, "指南空态入卡"),
+                       ('class: "empty-tip"', main, "语言失败提示"),
+                       ("gridTemplateColumns", rec, "回收决策认实际列数"),
+                       ('disp == "grid" && cols >= 2', rec, "回收 twoCol 认实际触发"),
+                       ("width:min(var(--sheet-cap,600px),100%)", panel_js, "插件面板认 sheet-cap")):
+    if n not in _src: fail.append(f"{_name} 缺失: {n}")
+if "usable >= 424" in rec or "min(640px" in panel_js:
+    fail.append("旧阈值推算/插件 640 裸值残留（负对照）")
 if fail:
     print("§97 FAIL: " + "; ".join(fail)); sys.exit(1)
-print("✓ §97 Web 子页宽屏同轴：--grid-cap 单轴 + 卡宽下限派生列数 + 表单平衡多列流 + 页头同轴 + Diag 档位决策行（旧双令牌负对照零残留）")
+print("✓ §97 Web 子页双列同源：封顶/列宽/槽距与 iOS 对账 + 双族触发派生 + 封顶双列 + 降级双段同体 + 空态入卡/高级入格（旧分叉负对照零残留）")
 PYEOF97
 [ $? -ne 0 ] && FAIL=1
 # --- 97) 表格样式双端逐值对账（fix/table-style-parity：--md-table-*

@@ -152,7 +152,11 @@ pub(crate) fn GuideView(
                     })
                     && GESTURE_ROWS.iter().all(|(_, t, b)| !matches(t, b))
                 {
-                    div { class: "guide-empty", "{i18n::t(\"guide.no_results\")}" }
+                    // 搜索空态入卡（双列 S+M）：裸文案
+                    // 收进 backup-card，宽档收一列宽。
+                    div { class: "backup-card guide-empty-card",
+                        div { class: "guide-empty", "{i18n::t(\"guide.no_results\")}" }
+                    }
                 }
             }
         }

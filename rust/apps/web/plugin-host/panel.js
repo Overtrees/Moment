@@ -301,7 +301,7 @@
       + "background:rgba(0,0,0,.35);display:flex;"
       + "align-items:flex-end;justify-content:center";
     root.innerHTML = `<div style="background:var(--primary-bg,#fff);
-      color:var(--text-main,#111);width:min(640px,100%);
+      color:var(--text-main,#111);width:min(var(--sheet-cap,600px),100%);
       max-height:88vh;overflow:auto;border-radius:24px 24px 0 0;
       padding:20px;box-sizing:border-box">
       <div style="display:flex;justify-content:space-between;
