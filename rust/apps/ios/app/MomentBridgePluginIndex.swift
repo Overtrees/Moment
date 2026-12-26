@@ -28,6 +28,21 @@ struct BridgePluginIndexEntry: Identifiable {
     /// 下载后不一致拒绝，见 download）。
     let iconSymbol: String
     let iconTint: String
+    /// 五语展示名/说明（索引侧可选字段，
+    /// 键为语言码 zh-CN/zh-TW/en-US/ja-JP/
+    /// ko-KR；缺失回落 name/description，
+    /// manifest 本体不承载本地化）。
+    let nameI18n: [String: String]
+    let descriptionI18n: [String: String]
+
+    var displayName: String {
+        nameI18n[LangStore.shared.code]
+            ?? nameI18n["zh-CN"] ?? name
+    }
+    var displayDescription: String {
+        descriptionI18n[LangStore.shared.code]
+            ?? descriptionI18n["zh-CN"] ?? description
+    }
 }
 
 enum BridgePluginIndex {
@@ -103,7 +118,11 @@ enum BridgePluginIndex {
                     as? String) ?? "",
                 iconTint: ((d["icon"]
                     as? [String: Any])?["tint"]
-                    as? String) ?? "")
+                    as? String) ?? "",
+                nameI18n: (d["nameI18n"]
+                    as? [String: String]) ?? [:],
+                descriptionI18n: (d["descriptionI18n"]
+                    as? [String: String]) ?? [:])
             let shaOK = entry.sha256.count == 64
                 && entry.sha256.allSatisfy {
                     $0.isNumber

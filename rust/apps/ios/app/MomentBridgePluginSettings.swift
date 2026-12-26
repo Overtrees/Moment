@@ -446,7 +446,7 @@ struct BridgePluginSectionView: View {
             pluginBadge(symbol: entry.iconSymbol,
                         tint: entry.iconTint)
             VStack(alignment: .leading, spacing: 2) {
-                Text(entry.name)
+                Text(entry.displayName)
                     .font(FontFactory.font(
                         size: f16, weight: .bold))
                     .foregroundStyle(T.textMain)
@@ -462,8 +462,8 @@ struct BridgePluginSectionView: View {
                         updatable
                             ? T.accent
                             : T.textSecondary)
-                if !entry.description.isEmpty {
-                    Text(entry.description)
+                if !entry.displayDescription.isEmpty {
+                    Text(entry.displayDescription)
                         .font(FontFactory.font(
                             size: f12, weight: .regular))
                         .foregroundStyle(T.textSecondary)

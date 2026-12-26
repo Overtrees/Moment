@@ -228,8 +228,435 @@
         "symbol": "megaphone",
         "tint": "connector"
       }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "扫描全部笔记按内容哈希与标题摘要分组列重复组并建议保留最新，只读不删。",
+      "id": "app.moment.official.duplicate-detect",
+      "name": "重复笔记检测",
+      "publicKey": "wTVqW77CKV4iov89VmYXZm1md8sJqloUycQP4/3lfn0=",
+      "sha256": "7ea476675369dfeb2c939f7897ff70359ad64896f08aedc32a2149f1384151d5",
+      "tools": [
+        "notes_list"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/duplicate-detect.moment-plugin.js",
+      "version": "1.0.0",
+      "icon": {
+        "symbol": "doc.on.doc",
+        "tint": "ops"
+      },
+      "nameI18n": {
+        "zh-CN": "重复笔记检测",
+        "zh-TW": "重複筆記檢測",
+        "en-US": "Duplicate Notes",
+        "ja-JP": "重複ノート検出",
+        "ko-KR": "중복 노트 감지"
+      },
+      "descriptionI18n": {
+        "zh-CN": "扫描全部笔记按内容哈希与标题摘要分组列重复组并建议保留最新，只读不删。",
+        "zh-TW": "掃描全部筆記按內容雜湊與標題摘要分組列重複組並建議保留最新，只讀不刪。",
+        "en-US": "Scans all notes, groups duplicates by content hash and title/snippet, suggests keeping the newest. Read-only.",
+        "ja-JP": "全ノートを走査し、内容ハッシュとタイトル・概要で重複をグループ化して最新保持を提案。読み取り専用。",
+        "ko-KR": "모든 노트를 스캔해 내용 해시와 제목/요약으로 중복을 그룹화하고 최신본 유지를 제안합니다. 읽기 전용."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "抽查最近 50 篇列附件引用缺失的孤儿嫌疑清单，只读不自动删附件。",
+      "id": "app.moment.official.attachment-orphan-cleanup",
+      "name": "附件孤儿清理",
+      "publicKey": "wTVqW77CKV4iov89VmYXZm1md8sJqloUycQP4/3lfn0=",
+      "sha256": "fb83d1d45399d76c413d2c89a349b40f0c1db68b59e1a0e7e666d7bd4e709a64",
+      "tools": [
+        "notes_list",
+        "notes_get"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/attachment-orphan-cleanup.moment-plugin.js",
+      "version": "1.0.0",
+      "icon": {
+        "symbol": "photo.on.rectangle.angled",
+        "tint": "ops"
+      },
+      "nameI18n": {
+        "zh-CN": "附件孤儿清理",
+        "zh-TW": "附件孤兒清理",
+        "en-US": "Orphan Attachments",
+        "ja-JP": "孤立添付の整理",
+        "ko-KR": "고아 첨부 정리"
+      },
+      "descriptionI18n": {
+        "zh-CN": "抽查最近 50 篇列附件引用缺失的孤儿嫌疑清单，只读不自动删附件。",
+        "zh-TW": "抽查最近 50 篇列附件引用缺失的孤兒嫌疑清單，只讀不自動刪附件。",
+        "en-US": "Samples the latest 50 notes and lists orphan-attachment suspects with missing references. Read-only, never auto-deletes.",
+        "ja-JP": "直近50件を抽出検査し、参照欠落の孤立添付候補を一覧化。読み取り専用で自動削除なし。",
+        "ko-KR": "최근 50개 노트를 검사해 참조가 없는 고아 첨부 후보를 나열합니다. 읽기 전용, 자동 삭제 없음."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "列回收站中距 30 天自动清理到期不足 7 天与已逾期的笔记，只读提醒。",
+      "id": "app.moment.official.recycle-expiry-reminder",
+      "name": "回收站到期提醒",
+      "publicKey": "wTVqW77CKV4iov89VmYXZm1md8sJqloUycQP4/3lfn0=",
+      "sha256": "154e567737f82f3b5e3645fc69381bdbea5703563bfc9be0eddd47e3b2b6d1dd",
+      "tools": [
+        "notes_list"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/recycle-expiry-reminder.moment-plugin.js",
+      "version": "1.0.0",
+      "icon": {
+        "symbol": "clock.arrow.circlepath",
+        "tint": "ops"
+      },
+      "nameI18n": {
+        "zh-CN": "回收站到期提醒",
+        "zh-TW": "回收筒到期提醒",
+        "en-US": "Trash Expiry Reminder",
+        "ja-JP": "ゴミ箱期限リマインダー",
+        "ko-KR": "휴지통 만료 알림"
+      },
+      "descriptionI18n": {
+        "zh-CN": "列回收站中距 30 天自动清理到期不足 7 天与已逾期的笔记，只读提醒。",
+        "zh-TW": "列回收筒中距 30 天自動清理到期不足 7 天與已逾期的筆記，只讀提醒。",
+        "en-US": "Lists trashed notes within 7 days of the 30-day auto-purge deadline or already overdue. Read-only.",
+        "ja-JP": "30日自動削除の期限まで7日以内、または期限超過のゴミ箱ノートを一覧化。読み取り専用。",
+        "ko-KR": "30일 자동 삭제 기한이 7일 이내이거나 이미 지난 휴지통 노트를 나열합니다. 읽기 전용."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "找块数最多的大笔记按标题层级给出拆分点建议，只读不改原文。",
+      "id": "app.moment.official.large-note-split",
+      "name": "大笔记拆分建议",
+      "publicKey": "wTVqW77CKV4iov89VmYXZm1md8sJqloUycQP4/3lfn0=",
+      "sha256": "2dc46f8106c8fa0d007daa26d788bb66440cd23c5459412ac38f22ccf0b74c25",
+      "tools": [
+        "notes_list",
+        "notes_get"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/large-note-split.moment-plugin.js",
+      "version": "1.0.0",
+      "icon": {
+        "symbol": "rectangle.split.2x1",
+        "tint": "ops"
+      },
+      "nameI18n": {
+        "zh-CN": "大笔记拆分建议",
+        "zh-TW": "大筆記拆分建議",
+        "en-US": "Large Note Split Tips",
+        "ja-JP": "大きなノート分割提案",
+        "ko-KR": "큰 노트 분할 제안"
+      },
+      "descriptionI18n": {
+        "zh-CN": "找块数最多的大笔记按标题层级给出拆分点建议，只读不改原文。",
+        "zh-TW": "找塊數最多的大筆記按標題層級給出拆分點建議，只讀不改原文。",
+        "en-US": "Finds the largest notes and suggests split points at heading boundaries. Read-only.",
+        "ja-JP": "最大のノートを見つけ、見出し境界での分割点を提案。読み取り専用。",
+        "ko-KR": "가장 큰 노트를 찾아 제목 경계 기준 분할 지점을 제안합니다. 읽기 전용."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "汇总近 7 天更新笔记按标签分组建本周周报篇，同周幂等不重建。",
+      "id": "app.moment.official.weekly-report",
+      "name": "周报汇总",
+      "publicKey": "wTVqW77CKV4iov89VmYXZm1md8sJqloUycQP4/3lfn0=",
+      "sha256": "7438f8cb2f68efa953333eb95a259519ff2265213f1efcf307922f3de47c9d32",
+      "tools": [
+        "notes_list",
+        "notes_create"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/weekly-report.moment-plugin.js",
+      "version": "1.0.0",
+      "icon": {
+        "symbol": "calendar.badge.clock",
+        "tint": "create"
+      },
+      "nameI18n": {
+        "zh-CN": "周报汇总",
+        "zh-TW": "週報彙總",
+        "en-US": "Weekly Report",
+        "ja-JP": "週間レポート",
+        "ko-KR": "주간 보고서"
+      },
+      "descriptionI18n": {
+        "zh-CN": "汇总近 7 天更新笔记按标签分组建本周周报篇，同周幂等不重建。",
+        "zh-TW": "彙總近 7 天更新筆記按標籤分組建本週週報篇，同週冪等不重建。",
+        "en-US": "Collects notes updated in the last 7 days, groups by tag, and creates this week's report note (idempotent).",
+        "ja-JP": "直近7日に更新されたノートをタグ別にまとめ、今週のレポートを作成（冪等）。",
+        "ko-KR": "최근 7일간 수정된 노트를 태그별로 모아 이번 주 보고서 노트를 만듭니다(멱등)."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "收集带读书/摘录标签笔记的引用块汇成摘录整理篇，同日幂等。",
+      "id": "app.moment.official.reading-excerpts",
+      "name": "读书摘录整理",
+      "publicKey": "wTVqW77CKV4iov89VmYXZm1md8sJqloUycQP4/3lfn0=",
+      "sha256": "e10331f9ad839b90762d53b1546f7b81693cdac100a5ff9ab0aed1d61c45f822",
+      "tools": [
+        "notes_list",
+        "notes_get",
+        "notes_create"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/reading-excerpts.moment-plugin.js",
+      "version": "1.0.0",
+      "icon": {
+        "symbol": "text.book.closed",
+        "tint": "create"
+      },
+      "nameI18n": {
+        "zh-CN": "读书摘录整理",
+        "zh-TW": "讀書摘錄整理",
+        "en-US": "Reading Excerpts",
+        "ja-JP": "読書抜粋整理",
+        "ko-KR": "독서 발췌 정리"
+      },
+      "descriptionI18n": {
+        "zh-CN": "收集带读书/摘录标签笔记的引用块汇成摘录整理篇，同日幂等。",
+        "zh-TW": "收集帶讀書/摘錄標籤筆記的引用塊彙成摘錄整理篇，同日冪等。",
+        "en-US": "Collects quote blocks from notes tagged reading/excerpts into one digest note (idempotent per day).",
+        "ja-JP": "読書・抜粋タグのノートから引用ブロックを集めて整理ノートを作成（同日冪等）。",
+        "ko-KR": "독서/발췌 태그 노트의 인용 블록을 모아 정리 노트를 만듭니다(당일 멱등)."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "建会议纪要骨架（议程/讨论/决议/待办/参会），AI 按骨架填充。",
+      "id": "app.moment.official.meeting-notes",
+      "name": "会议纪要模板",
+      "publicKey": "wTVqW77CKV4iov89VmYXZm1md8sJqloUycQP4/3lfn0=",
+      "sha256": "c23219f0aa5cc522d7e0cf29002c39747042a8509009e4536917b7201884d1a8",
+      "tools": [
+        "notes_create"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/meeting-notes.moment-plugin.js",
+      "version": "1.0.0",
+      "icon": {
+        "symbol": "person.3",
+        "tint": "create"
+      },
+      "nameI18n": {
+        "zh-CN": "会议纪要模板",
+        "zh-TW": "會議紀要模板",
+        "en-US": "Meeting Notes Template",
+        "ja-JP": "会議メモテンプレート",
+        "ko-KR": "회의록 템플릿"
+      },
+      "descriptionI18n": {
+        "zh-CN": "建会议纪要骨架（议程/讨论/决议/待办/参会），AI 按骨架填充。",
+        "zh-TW": "建會議紀要骨架（議程/討論/決議/待辦/參會），AI 按骨架填充。",
+        "en-US": "Creates a meeting-notes skeleton (agenda, discussion, decisions, actions, attendees) for AI to fill.",
+        "ja-JP": "会議メモの骨格（議題・議論・決定・アクション・参加者）を作成し、AIが埋めます。",
+        "ko-KR": "회의록 골격(안건/논의/결정/할 일/참석자)을 만들어 AI가 채웁니다."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "从 30 天未更新的旧笔记中按日种子抽一篇，经确认追加复活标记段。",
+      "id": "app.moment.official.inspiration-revival",
+      "name": "灵感随机复活",
+      "publicKey": "wTVqW77CKV4iov89VmYXZm1md8sJqloUycQP4/3lfn0=",
+      "sha256": "ce2384ea6962c9e85bb1c496275c115759c11eeeca3e54477ec5d039092aa9c8",
+      "tools": [
+        "notes_list",
+        "editor_insert_block"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/inspiration-revival.moment-plugin.js",
+      "version": "1.0.0",
+      "icon": {
+        "symbol": "lightbulb",
+        "tint": "create"
+      },
+      "nameI18n": {
+        "zh-CN": "灵感随机复活",
+        "zh-TW": "靈感隨機復活",
+        "en-US": "Inspiration Revival",
+        "ja-JP": "ひらめき復活",
+        "ko-KR": "영감 되살리기"
+      },
+      "descriptionI18n": {
+        "zh-CN": "从 30 天未更新的旧笔记中按日种子抽一篇，经确认追加复活标记段。",
+        "zh-TW": "從 30 天未更新的舊筆記中按日種子抽一篇，經確認追加復活標記段。",
+        "en-US": "Picks one note untouched for 30+ days by daily seed and, after confirmation, appends a revival marker.",
+        "ja-JP": "30日以上更新のないノートから日付シードで1件選び、確認後に復活マーカーを追記。",
+        "ko-KR": "30일 이상 수정되지 않은 노트 중 날짜 시드로 하나를 골라 확인 후 되살리기 표시를 추가합니다."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "连接器打样：最近一篇导出截正文经确认生成 Telegram 频道待发载荷，网络代理落地后升级直发。",
+      "id": "app.moment.official.telegram-channel",
+      "name": "Telegram 频道连接器",
+      "publicKey": "wTVqW77CKV4iov89VmYXZm1md8sJqloUycQP4/3lfn0=",
+      "sha256": "3c07554f8f8f54e5520c6abf598f0791ec0e193f2230f4bd2315c81975f0b060",
+      "tools": [
+        "notes_list",
+        "export_note"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/telegram-channel.moment-plugin.js",
+      "version": "1.0.0",
+      "icon": {
+        "symbol": "paperplane",
+        "tint": "connector"
+      },
+      "nameI18n": {
+        "zh-CN": "Telegram 频道连接器",
+        "zh-TW": "Telegram 頻道連接器",
+        "en-US": "Telegram Channel Connector",
+        "ja-JP": "Telegramチャンネル連携",
+        "ko-KR": "Telegram 채널 커넥터"
+      },
+      "descriptionI18n": {
+        "zh-CN": "连接器打样：最近一篇导出截正文经确认生成 Telegram 频道待发载荷，网络代理落地后升级直发。",
+        "zh-TW": "連接器打樣：最近一篇匯出截正文經確認生成 Telegram 頻道待發載荷，網路代理落地後升級直發。",
+        "en-US": "Connector prototype: exports the latest note, truncates, confirms, and returns a Telegram channel payload; direct sending after host network proxy lands.",
+        "ja-JP": "連携プロトタイプ：直近ノートを書き出し切り詰め確認後、Telegramチャンネル投稿ペイロードを返す。直接送信はネットワーク代理実装後。",
+        "ko-KR": "커넥터 프로토타입: 최근 노트를 내보내 자르고 확인 후 Telegram 채널 게시 페이로드를 반환합니다. 직접 전송은 네트워크 프록시 구현 후."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "连接器打样：最近一篇导出截 500 字经确认生成 Threads 待发载荷，网络代理落地后升级直发。",
+      "id": "app.moment.official.threads-publish",
+      "name": "Threads 发布连接器",
+      "publicKey": "wTVqW77CKV4iov89VmYXZm1md8sJqloUycQP4/3lfn0=",
+      "sha256": "d285e366aba9b8c2950a9d4666a28f8ef78f78aae32dc54ea47bfbda609ab387",
+      "tools": [
+        "notes_list",
+        "export_note"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/threads-publish.moment-plugin.js",
+      "version": "1.0.0",
+      "icon": {
+        "symbol": "bubble.left.and.bubble.right",
+        "tint": "connector"
+      },
+      "nameI18n": {
+        "zh-CN": "Threads 发布连接器",
+        "zh-TW": "Threads 發布連接器",
+        "en-US": "Threads Publisher Connector",
+        "ja-JP": "Threads投稿連携",
+        "ko-KR": "Threads 게시 커넥터"
+      },
+      "descriptionI18n": {
+        "zh-CN": "连接器打样：最近一篇导出截 500 字经确认生成 Threads 待发载荷，网络代理落地后升级直发。",
+        "zh-TW": "連接器打樣：最近一篇匯出截 500 字經確認生成 Threads 待發載荷，網路代理落地後升級直發。",
+        "en-US": "Connector prototype: exports the latest note, truncates to 500 chars, confirms, and returns a Threads payload; direct posting after host network proxy lands.",
+        "ja-JP": "連携プロトタイプ：直近ノートを書き出し500字に切り詰め確認後、Threads投稿ペイロードを返す。直接投稿はネットワーク代理実装後。",
+        "ko-KR": "커넥터 프로토타입: 최근 노트를 내보내 500자로 자르고 확인 후 Threads 게시 페이로드를 반환합니다. 직접 게시는 네트워크 프록시 구현 후."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "按关键词规则给无标签笔记建议标签，经确认预览后逐篇追加标签段，上限 20 篇。",
+      "id": "app.moment.official.tag-auto-classify",
+      "name": "标签自动归类",
+      "publicKey": "wTVqW77CKV4iov89VmYXZm1md8sJqloUycQP4/3lfn0=",
+      "sha256": "d6300ed7350a3f70f4ad8de03fd5a1bbc59aa9dda514d2a71bdf8b6b3df86c58",
+      "tools": [
+        "notes_list",
+        "editor_insert_block"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/tag-auto-classify.moment-plugin.js",
+      "version": "1.0.0",
+      "icon": {
+        "symbol": "square.grid.2x2",
+        "tint": "create"
+      },
+      "nameI18n": {
+        "zh-CN": "标签自动归类",
+        "zh-TW": "標籤自動歸類",
+        "en-US": "Auto Tag Classify",
+        "ja-JP": "タグ自動分類",
+        "ko-KR": "태그 자동 분류"
+      },
+      "descriptionI18n": {
+        "zh-CN": "按关键词规则给无标签笔记建议标签，经确认预览后逐篇追加标签段，上限 20 篇。",
+        "zh-TW": "按關鍵詞規則給無標籤筆記建議標籤，經確認預覽後逐篇追加標籤段，上限 20 篇。",
+        "en-US": "Suggests tags for untagged notes by keyword rules; after preview confirmation appends tag paragraphs, up to 20 notes.",
+        "ja-JP": "キーワード規則で無タグノートにタグを提案し、プレビュー確認後に追記（上限20件）。",
+        "ko-KR": "키워드 규칙으로 태그 없는 노트에 태그를 제안하고 미리보기 확인 후 추가합니다(최대 20개)."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "抽查笔记正文提及他篇标题却未加双链的配对，给出补链建议，只读。",
+      "id": "app.moment.official.wikilink-suggest",
+      "name": "双链补全建议",
+      "publicKey": "wTVqW77CKV4iov89VmYXZm1md8sJqloUycQP4/3lfn0=",
+      "sha256": "473f671180685042db8ebbcd1f5e04dca9e50f1a32a508133ecd68d60a95e9fd",
+      "tools": [
+        "notes_list",
+        "notes_get"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/wikilink-suggest.moment-plugin.js",
+      "version": "1.0.0",
+      "icon": {
+        "symbol": "link",
+        "tint": "create"
+      },
+      "nameI18n": {
+        "zh-CN": "双链补全建议",
+        "zh-TW": "雙鏈補全建議",
+        "en-US": "Wiki-link Suggestions",
+        "ja-JP": "双方向リンク提案",
+        "ko-KR": "위키링크 제안"
+      },
+      "descriptionI18n": {
+        "zh-CN": "抽查笔记正文提及他篇标题却未加双链的配对，给出补链建议，只读。",
+        "zh-TW": "抽查筆記正文提及他篇標題卻未加雙鏈的配對，給出補鏈建議，只讀。",
+        "en-US": "Samples notes whose text mentions another note's title without a wiki-link and suggests linking. Read-only.",
+        "ja-JP": "他ノートのタイトルに言及しながらリンクのない箇所を抽出検査し、リンク追加を提案。読み取り専用。",
+        "ko-KR": "다른 노트 제목을 언급했지만 위키링크가 없는 경우를 검사해 링크 추가를 제안합니다. 읽기 전용."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "抽查最近 50 篇未勾待办，列正文日期已过期与长期未更新的陈旧待办，只读。",
+      "id": "app.moment.official.overdue-todos",
+      "name": "过期待办扫描",
+      "publicKey": "wTVqW77CKV4iov89VmYXZm1md8sJqloUycQP4/3lfn0=",
+      "sha256": "a2fe299bdfcb9562aa27fc8ce72c9d931d5a8fa25e0129cea006d6175a7c92b0",
+      "tools": [
+        "notes_list",
+        "notes_get"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/overdue-todos.moment-plugin.js",
+      "version": "1.0.0",
+      "icon": {
+        "symbol": "calendar.badge.exclamationmark",
+        "tint": "ops"
+      },
+      "nameI18n": {
+        "zh-CN": "过期待办扫描",
+        "zh-TW": "逾期待辦掃描",
+        "en-US": "Overdue Todos Scan",
+        "ja-JP": "期限切れタスク走査",
+        "ko-KR": "기한 지난 할 일 스캔"
+      },
+      "descriptionI18n": {
+        "zh-CN": "抽查最近 50 篇未勾待办，列正文日期已过期与长期未更新的陈旧待办，只读。",
+        "zh-TW": "抽查最近 50 篇未勾待辦，列正文日期已逾期與長期未更新的陳舊待辦，只讀。",
+        "en-US": "Samples the latest 50 notes for unchecked todos, listing past-due dated items and long-stale ones. Read-only.",
+        "ja-JP": "直近50件の未完了タスクを検査し、期限切れと長期放置を一覧化。読み取り専用。",
+        "ko-KR": "최근 50개 노트의 미완료 할 일을 검사해 기한 지난 항목과 오래된 항목을 나열합니다. 읽기 전용."
+      }
     }
   ],
-  "updatedAt": "2026-12-26T08:02:25.842Z",
+  "updatedAt": "2026-12-26T08:20:53.536Z",
   "version": 1
 }

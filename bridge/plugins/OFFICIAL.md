@@ -85,3 +85,28 @@ icon 行；升 1.1.0 新官方密钥重签、私钥
 丢弃。呈现无框（2026-12-26 用户裁定）：
 字形分类色直显、无圆角框底，38pt 槽位
 保列表对齐，商店/已安装/实况三面同源。
+
+## 扩批十三件（2026-12-26 裁定都做）
+
+索引共二十五件。扩批同新官方密钥签名、
+私钥不入仓已丢弃，后续改版换钥评审。
+特性图标无框分色（运维 indigo/创作 pink/
+连接器 orange），五语展示名/说明入索引
+nameI18n/descriptionI18n，宿主按当前语言
+取文回落 zh-CN；manifest 本体不承载本地化。
+
+| 插件 | id | 声明工具 | 口径 |
+|---|---|---|---|
+| 重复笔记检测 | `app.moment.official.duplicate-detect` | notes_list | 只读分组建议保留最新 |
+| 附件孤儿清理 | `app.moment.official.attachment-orphan-cleanup` | notes_list、notes_get | 只读嫌疑清单，工具面无附件删除不冒充清理 |
+| 回收站到期提醒 | `app.moment.official.recycle-expiry-reminder` | notes_list | 30 天阈值，7 天内/逾期只读提醒 |
+| 大笔记拆分建议 | `app.moment.official.large-note-split` | notes_list、notes_get | 标题界拆分点只读 |
+| 周报汇总 | `app.moment.official.weekly-report` | notes_list、notes_create | 同周幂等建篇 |
+| 读书摘录整理 | `app.moment.official.reading-excerpts` | notes_list、notes_get、notes_create | 同日幂等汇引用块 |
+| 会议纪要模板 | `app.moment.official.meeting-notes` | notes_create | 骨架建篇 |
+| 灵感随机复活 | `app.moment.official.inspiration-revival` | notes_list、editor_insert_block | confirm 预览后追加标记 |
+| Telegram 频道连接器 | `app.moment.official.telegram-channel` | notes_list、export_note | confirm 后待发载荷，网络代理未落地不冒充直发 |
+| Threads 发布连接器 | `app.moment.official.threads-publish` | notes_list、export_note | 同上，500 字截断 |
+| 标签自动归类 | `app.moment.official.tag-auto-classify` | notes_list、editor_insert_block | confirm 预览后逐篇追加，上限 20 |
+| 双链补全建议 | `app.moment.official.wikilink-suggest` | notes_list、notes_get | 只读建议配对 |
+| 过期待办扫描 | `app.moment.official.overdue-todos` | notes_list、notes_get | 过期/陈旧只读报告 |
