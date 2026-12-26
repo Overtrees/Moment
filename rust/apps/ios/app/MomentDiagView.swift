@@ -184,9 +184,7 @@ struct DiagView: View {
                                     .font(FontFactory.font(size: f14, weight: .regular))
                                     .foregroundStyle(
                                         T.textSecondary)
-                                Image(systemName:
-                                    Icons.chevronRight)
-                                    .chevronGlyph()
+                                RowChevron(expanded: ui.levelOpen)
                             }
                             .padding(.horizontal, 16)
                             .padding(.vertical, 14)

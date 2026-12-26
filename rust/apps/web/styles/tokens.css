@@ -424,12 +424,22 @@
   --panel-icon-purple: var(--color-purple);
   --panel-icon-danger: var(--color-danger);
   --panel-glyph-muted: rgba(98, 98, 103, 0.72);
-  /* 图标令牌五档（与 iOS IconToken 同值）：
+  /* 图标令牌六档（与 iOS IconToken 同值）：
      row 17/槽28、glyph 15/槽28、plugin 24/槽38、
      empty 28/槽56、chrome 17/槽46（乘 chrome-scale）。
+     chevron 档（272 批 22:57/22:58 裁定）：卡片行
+     箭头直径 24 弱底小圆、槽 28 与 glyph 同宽同高
+     （行高/左缘/热区不变），箭头次级色
+     --text-secondary，svg 盒 18（墨迹高约 10.5 与
+     iOS 11pt 字形等值）；字形视觉中心偏右，恒带
+     光学偏移 -0.4px（墨迹框中心偏右 0.375 实测取整） 左移对齐圆心（只移箭头）。
      分类色 cat* 与 iOS T.cat* 明暗双值同账。 */
   --icon-row-size: 17px; --icon-row-slot: 28px;
   --icon-glyph-size: 15px; --icon-glyph-slot: 28px;
+  --icon-chevron-glyph: 18px; --icon-chevron-slot: 28px;
+  --icon-chevron-circle: 24px;
+  --icon-chevron-bg: rgba(0, 0, 0, 0.05);
+  --icon-chevron-optical-x: -0.4px;
   --icon-plugin-size: 24px; --icon-plugin-slot: 38px;
   --icon-empty-size: 28px; --icon-empty-slot: 56px;
   --icon-chrome-size: calc(17px * var(--chrome-scale));
@@ -532,6 +542,7 @@
     --panel-icon-purple: #c77dff;
     --panel-icon-danger: #ff453a;
     --panel-glyph-muted: rgba(216, 216, 222, 0.72);
+    --icon-chevron-bg: rgba(255, 255, 255, 0.09);
     --cat-ops: #7d7aff; --cat-diag: #64d2ff;
     --cat-create: #ff6482; --cat-connector: #ff9f0a;
     --editor-column-switch-off-bg: #48484a;

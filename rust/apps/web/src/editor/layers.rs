@@ -927,7 +927,7 @@ pub(super) fn MenuLayer(
                 if export_open {
                     // 导出面板（原版 editor.js 内联样式口径）：dialog
                     // 语义、内层 padding 7 纵列（头部固定/选项滚动/
-                    // 尾注固定）、每项带 ›、PDF 尾注、进出场走
+                    // 尾注固定）、每项带 RowChevron 小圆、PDF 尾注、进出场走
                     // closing 态 + CSS transition（度量覆盖在
                     // panels.css 的导出面板修正段）
                     div { class: "editor-export-panel",
@@ -970,7 +970,7 @@ pub(super) fn MenuLayer(
                                         span { class: "export-label", "{crate::i18n::t(\"export.md\")}" }
                                         span { class: "export-detail", "{md_detail_text}" }
                                     }
-                                    span { class: "export-chevron", "›" }
+                                    crate::icons::RowChevron {}
                                 }
                                 button { class: "editor-export-choice",
                                     onclick: move |_| export_sub.set(2),
@@ -981,7 +981,7 @@ pub(super) fn MenuLayer(
                                         span { class: "export-label", "{crate::i18n::t(\"export.html\")}" }
                                         span { class: "export-detail", "{crate::i18n::t(\"export.html_detail\")}" }
                                     }
-                                    span { class: "export-chevron", "›" }
+                                    crate::icons::RowChevron {}
                                 }
                                 button { class: "editor-export-choice", onclick: export_pdf,
                                     "data-export-format": "pdf",
@@ -1176,7 +1176,7 @@ pub(super) fn MenuLayer(
                                 span { class: "menu-title", "{crate::i18n::t(\"menu.attach\")}" }
                                 span { class: "menu-sub", "{crate::i18n::t(\"menu.attach_sub\")}" }
                             }
-                            span { class: "menu-chevron", "›" }
+                            crate::icons::RowChevron {}
                         }
                         div { class: "menu-section",
                             button {
@@ -1187,7 +1187,7 @@ pub(super) fn MenuLayer(
                                     span { class: "menu-title", "{crate::i18n::t(\"menu.export\")}" }
                                     span { class: "menu-sub", "{crate::i18n::t(\"menu.export_sub\")}" }
                                 }
-                                span { class: "menu-chevron", "›" }
+                                crate::icons::RowChevron {}
                             }
                         }
                         button {
@@ -1202,7 +1202,7 @@ pub(super) fn MenuLayer(
                                 span { class: "menu-title", "{crate::i18n::t(\"menu.bg\")}" }
                                 span { class: "menu-sub", "{crate::i18n::t(\"menu.bg_sub\")}" }
                             }
-                            span { class: "menu-chevron", "›" }
+                            crate::icons::RowChevron {}
                         }
                     }
                 }

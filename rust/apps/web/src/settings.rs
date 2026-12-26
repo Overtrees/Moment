@@ -373,7 +373,7 @@ pub(crate) fn SettingsView(
                                 }
                                 div { class: "item-meta", "{cur_lang_native}" }
                             }
-                            span { class: "row-chevron", "›" }
+                            crate::icons::RowChevron {}
                         }
                     }
                 }
@@ -397,7 +397,7 @@ pub(crate) fn SettingsView(
                                 }
                             }
                         }
-                        span { class: "row-chevron", "›" }
+                        crate::icons::RowChevron {}
                     }
                     div { class: "about-div" }
                     // 回收页入口（feat_web_recycle_bin）：
@@ -412,7 +412,7 @@ pub(crate) fn SettingsView(
                                 div { class: "item-meta", "{recycle_n}" }
                             }
                         }
-                        span { class: "row-chevron", "›" }
+                        crate::icons::RowChevron {}
                     }
                     div { class: "about-div" }
                     // 高级行（P-07 运维面收纳）：诊断自
@@ -426,7 +426,7 @@ pub(crate) fn SettingsView(
                             }
                             div { class: "item-meta", "{i18n::t(\"settings.advanced_sub\")}" }
                         }
-                        span { class: "row-chevron", "›" }
+                        crate::icons::RowChevron {}
                     }
                     div { class: "about-div" }
                     // Moment 扩展行（Web 插件宿主首波）：
@@ -439,7 +439,7 @@ pub(crate) fn SettingsView(
                             }
                             div { class: "item-meta", "{i18n::t(\"bridge.subtitle\")}" }
                         }
-                        span { class: "row-chevron", "›" }
+                        crate::icons::RowChevron {}
                     }
                 }
                 div { class: "page-gap" }
@@ -463,7 +463,7 @@ pub(crate) fn SettingsView(
                             }
                             div { class: "item-meta", "{i18n::t(\"guide.settings_sub\")}" }
                         }
-                        span { class: "row-chevron", "›" }
+                        crate::icons::RowChevron {}
                     }
                 }
                 div { class: "page-gap" }
@@ -612,7 +612,7 @@ pub(crate) fn AdvancedView(
                                 span { class: "item-title-text", "{i18n::t(\"settings.diag\")}" }
                             }
                         }
-                        span { class: "row-chevron", "›" }
+                        crate::icons::RowChevron {}
                     }
                 }
             }
@@ -822,7 +822,7 @@ pub(crate) fn BackupView(
                             div { class: "backup-row-desc", "{i18n::t(\"backup.export_desc\")}" }
                         }
                         div { class: "backup-row-right",
-                            span { class: "backup-row-arrow", "›" }
+                            crate::icons::RowChevron {}
                         }
                     }
                     label { class: "set-row backup-set-row no-border",
@@ -832,7 +832,7 @@ pub(crate) fn BackupView(
                             div { class: "backup-row-desc", "{i18n::t(\"backup.import_desc\")}" }
                         }
                         div { class: "backup-row-right",
-                            span { class: "backup-row-arrow", "›" }
+                            crate::icons::RowChevron {}
                         }
                         input {
                             id: "file-import",
@@ -954,7 +954,7 @@ pub(crate) fn BackupView(
                             div { class: "backup-row-desc", "{i18n::t(\"backup.md_import_desc\")}" }
                         }
                         div { class: "backup-row-right",
-                            span { class: "backup-row-arrow", "›" }
+                            crate::icons::RowChevron {}
                         }
                         input {
                             id: "md-file-import",

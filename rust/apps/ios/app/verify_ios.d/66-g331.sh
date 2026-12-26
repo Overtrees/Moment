@@ -71,15 +71,16 @@ checks = {
       "diag.cache_cleared")),
   "icon_tokens": all(k in icons for k in (
       "enum IconToken",
-      "case row, glyph, plugin, pluginDetail, empty, chrome",
-      "func iconToken(", "func chevronGlyph(",
+      "case row, glyph, chevron, plugin, pluginDetail, empty, chrome",
+      "func iconToken(", "struct RowChevron: View",
       "enum IconCategory"))
       and all(k in tokens for k in (
           "catOps", "catDiag", "catCreate",
           "catConnector")),
   "icon_ratchet": "min(f" not in setall
       and '"›"' not in setall
-      and "PermGuideGlyph()" not in setall,
+      and "PermGuideGlyph" not in setall
+      and "chevronGlyph" not in setall,
   "guide_content": '"first"' in guide
       and "guide.level_beginner" in guide
       and "initialAnchor" in guide

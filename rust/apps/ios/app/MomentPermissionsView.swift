@@ -266,11 +266,7 @@ struct PermissionsView: View {
                             if !dual {
                                 unusedStatus
                             }
-                            Image(systemName: ui.showUnused
-                                ? Icons.chevronDown
-                                : Icons.chevronRight)
-                                .foregroundStyle(
-                                    T.panelGlyphMuted)
+                            RowChevron(expanded: ui.showUnused)
                         }
                     }
                     .padding(.horizontal, 16)
@@ -476,12 +472,8 @@ struct PermissionsView: View {
                 || status == .denied
                 || status == .restricted
                 || status == .disabled {
-                Image(systemName: Icons.chevronRight)
-                    .font(FontFactory.font(
-                        size: f12, weight: .bold))
-                    .foregroundStyle(T.panelGlyphMuted)
-                    .accessibilityLabel(Lang.t(
-                        "perm.open_settings"))
+                RowChevron(accessibilityLabel: Lang.t(
+                    "perm.open_settings"))
             }
         }
     }
@@ -562,27 +554,16 @@ struct PermissionsView: View {
         }
     }
 
-    /// 动作标示（用户 2026-11-28 装机反馈改判，
-    /// 取代 fix_permissions_uiux 的文字胶囊）：
-    /// 「请求」与「去系统设置」文字一律退役，全
-    /// 页动作行统一为 SVG 引导字形
-    /// （PermGuideGlyph）一枚——尺寸/视觉重量与
-    /// 设置族图标列对齐（字形 f16 喂点、描边主
-    /// 文字色）。本体不是按钮——点按由整行钮承
-    /// 接（行形态注见 row），此处只作动作可达性
-    /// 的视觉标示；无障碍标签保留原动作语义
-    /// （请求 / 去系统设置，与日志页导出图钮先
-    /// 例同口径：图钮呈现、accessibilityLabel
-    /// 留原文），实况行深链动作本身不变。
-    /// 圆形包裹退役（用户 2026-11-29 改判）：
-    /// 原玻璃圆底（36 盒 + pill 玻璃）去除、字
-    /// 形裸呈；占位盒 36×36 恒定不摘——去包裹
-    /// 只摘底形，行高/尾随间距/字形视觉重心
-    /// （盒心）逐值不变。
+    /// 动作标示：「请求」与「去系统设置」文字
+    /// 退役，全页动作行统一 RowChevron 小圆
+    /// 包裹单源（272 批 22:57 裁定，覆盖
+    /// 2026-11-29 裸呈改判；槽 28 行高不变）。
+    /// 本体不是按钮——点按由整行钮承接（行
+    /// 形态注见 row），只作动作可达性视觉
+    /// 标示；无障碍标签保留原动作语义，实况
+    /// 行深链动作本身不变。
     private func actionMark(label: String) -> some View {
-        Image(systemName: Icons.chevronRight)
-            .chevronGlyph()
-            .accessibilityLabel(label)
+        RowChevron(accessibilityLabel: label)
     }
 
     /// 系统设置深链（仅实况一类：其开关只在系统

@@ -289,8 +289,8 @@ extension EditorView {
             // 对比 17.4/13.7）、字体族 inherit、11
             // （PDF 小徽章 9）、tracking -0.2；label
             // 14/650、detail 11 主色（玻璃面小字提对
-            // 比，层级认字号与字重）；chevron 19 面
-            // 板弱字形色 + 左距 4（J2-F11/F12/F13）。
+            // 比，层级认字号与字重）；chevron 认
+            // RowChevron 小圆包裹单源（272 批）。
             HStack(spacing: 11) {
                 Text(badge)
                     .font(FontFactory.font(size: badge == "PDF"
@@ -317,10 +317,7 @@ extension EditorView {
                 }
                 Spacer()
                 if chevron {
-                    Text("›")
-                        .font(FontFactory.font(size: f19, weight: .regular))
-                        .foregroundStyle(T.glassLabel)
-                        .padding(.leading, 4)
+                    RowChevron()
                 }
             }
             .padding(.horizontal, 9)

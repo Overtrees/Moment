@@ -137,11 +137,7 @@ struct BridgePluginSectionView: View {
                         .font(FontFactory.font(
                             size: f14, weight: .bold))
                         .foregroundStyle(T.accent)
-                    Image(systemName:
-                        ui.showOtherInstall
-                        ? Icons.chevronDown
-                        : Icons.chevronRight)
-                        .iconToken(.glyph, color: T.accent)
+                    RowChevron(expanded: ui.showOtherInstall)
                     Spacer()
                 }
                 .contentShape(Rectangle())
@@ -308,8 +304,7 @@ struct BridgePluginSectionView: View {
                                 .multilineTextAlignment(
                                     .leading)
                         }
-                        Image(systemName: Icons.chevronRight)
-                            .chevronGlyph()
+                        RowChevron()
                             .padding(.top, 4)
                     }
                 }
@@ -552,8 +547,7 @@ struct BridgePluginSectionView: View {
                                 .lineLimit(2)
                         }
                     }
-                    Image(systemName: Icons.chevronRight)
-                            .chevronGlyph()
+                    RowChevron()
                         .padding(.top, 4)
                 }
             }

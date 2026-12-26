@@ -143,8 +143,7 @@ enum Icons {
 /// .size（Aa 大小）只传字号。字形 = 左斜杠 +
 /// 右三条菜单项横条（长短错落如块菜单行），传
 /// 达「/ 插入块菜单」；描边圆头与 SF 线性图标
-/// 同风格，frame 等比缩放（PermGuideGlyph 同
-/// 规范）。初版斜杠+双块形似百分号，已弃。
+/// 同风格，frame 等比缩放。初版斜杠+双块形似百分号，已弃。
 struct SlashMenuGlyph: Shape {
     func path(in rect: CGRect) -> Path {
         let w = rect.width, h = rect.height
@@ -199,37 +198,29 @@ enum TodoGeom {
     }
 }
 
-/// 引导字形（SVG path 等值：viewBox 24 的
-/// 「M 9.5 5.5 L 16 12 L 9.5 18.5」相对坐标
-/// 化）：权限页动作行统一标示（请求 / 去系统
-/// 设置共用一枚）。纯 Path 折线、不用文字与
-/// SF 字形（编辑页完成胶囊 CheckmarkGlyph 同
-/// 规范）；描边由使用点以 StrokeStyle 给（圆
-/// 头圆角），坐标按设计框取相对值、frame 缩
-/// 放即等比。
-struct PermGuideGlyph: Shape {
-    func path(in rect: CGRect) -> Path {
-        let w = rect.width, h = rect.height
-        var p = Path()
-        p.move(to: CGPoint(x: rect.minX + w * 0.40,
-                           y: rect.minY + h * 0.23))
-        p.addLine(to: CGPoint(x: rect.minX + w * 0.67,
-                              y: rect.minY + h * 0.50))
-        p.addLine(to: CGPoint(x: rect.minX + w * 0.40,
-                              y: rect.minY + h * 0.77))
-        return p
-    }
-}
-
-/// 图标令牌五档（图标令牌批，用户 2026-12-26
+/// 图标令牌六档（图标令牌批，用户 2026-12-26
 /// 裁定）：字号随动态字体缩放并封顶、槽宽与
 /// 间距乘 chromeScale（s），封顶同乘 s——大屏
 /// 铬面放大时字形与槽同比例，不溢槽不压题。
 /// 组头无图标（SectionHeader 纯文字）。
 /// - row：行首图标 17 封顶 28、槽 28、regular、
 ///   分类色（调用方给色，映射认 IconCategory）。
-/// - glyph：chevron 等弱字形 15 封顶 20、槽宽
-///   28、semibold、panelGlyphMuted。
+/// - glyph：弱字形 15 封顶 20、槽宽 28、
+///   semibold、panelGlyphMuted（搜索图标等
+///   非 chevron 弱字形；卡片行 chevron 认
+///   下 chevron 档小圆包裹）。
+/// - chevron：卡片行箭头小圆包裹（272 批
+///   用户 22:57 裁定）——圆径 24 弱底
+///   （T.chevronCircleBg）、箭头 11 封顶 15
+///   semibold 次级色（T.textSecondary）、槽
+///   28 与 glyph 档同宽同高，行高与标题左缘
+///   逐值不变、整行热区不动。字形视觉中心
+///   对齐（22:58 补令）：SF chevron 墨迹框
+///   中心偏右于符号框中心，箭头恒带光学
+///   偏移 opticalOffsetX 向左微调，圆框居
+///   中不等于字形居中、放大验收认墨迹框
+///   中心与圆心重合。展开态同组件旋转 90°，
+///   不再换 chevron.down 字形。
 /// - plugin：插件徽章 24 封顶 32、槽 38、bold、
 ///   分类色。
 /// - empty：空态大图标 28 封顶 36、槽 56、
@@ -237,12 +228,13 @@ struct PermGuideGlyph: Shape {
 /// - chrome：页头钮 17×s、槽 46×s、bold（铬面
 ///   不随动态字体，s 单源 DuoChrome）。
 enum IconToken {
-    case row, glyph, plugin, pluginDetail, empty, chrome
+    case row, glyph, chevron, plugin, pluginDetail, empty, chrome
 
     var baseSize: CGFloat {
         switch self {
         case .row, .chrome: return 17
         case .glyph: return 15
+        case .chevron: return 11
         case .plugin: return 24
         case .empty, .pluginDetail: return 28
         }
@@ -251,6 +243,7 @@ enum IconToken {
         switch self {
         case .row: return 28
         case .glyph: return 20
+        case .chevron: return 15
         case .plugin: return 32
         case .empty, .pluginDetail: return 36
         case .chrome: return 46
@@ -258,7 +251,7 @@ enum IconToken {
     }
     var slot: CGFloat {
         switch self {
-        case .row, .glyph: return 28
+        case .row, .glyph, .chevron: return 28
         case .plugin: return 38
         case .empty, .pluginDetail: return 56
         case .chrome: return 46
@@ -267,7 +260,7 @@ enum IconToken {
     var weight: UIFont.Weight {
         switch self {
         case .row, .empty: return .regular
-        case .glyph: return .semibold
+        case .glyph, .chevron: return .semibold
         case .plugin, .pluginDetail, .chrome: return .bold
         }
     }
@@ -275,6 +268,7 @@ enum IconToken {
         switch self {
         case .row, .chrome: return .body
         case .glyph: return .subheadline
+        case .chevron: return .footnote
         case .plugin: return .title2
         case .empty, .pluginDetail: return .title1
         }
@@ -290,6 +284,20 @@ enum IconToken {
     }
     func slotSize(scale s: CGFloat) -> CGFloat {
         slot * s
+    }
+    /// chevron 小圆直径（272 批裁定 24，乘 s
+    /// 与槽同比例；槽 28 内居中，行几何不变）。
+    static let chevronCircleDiameter: CGFloat = 24
+    func circleSize(scale s: CGFloat) -> CGFloat {
+        Self.chevronCircleDiameter * s
+    }
+    /// chevron 字形光学偏移（22:58 补令）：墨迹
+    /// 视觉中心偏右约 0.4，箭头左移对齐圆心；
+    /// 乘 s 同比例，Web --icon-chevron-optical-x
+    /// 同值。只移箭头、不移圆底与槽。
+    static let chevronOpticalOffsetX: CGFloat = -0.4
+    func opticalOffsetX(scale s: CGFloat) -> CGFloat {
+        Self.chevronOpticalOffsetX * s
     }
     /// 行内图标与标题间距（标题左缘 = 行横垫 16
     /// + 槽 28 + 间距 12 = 56，乘 s 同步）。
@@ -328,9 +336,47 @@ extension View {
             .frame(width: token.slotSize(scale: s),
                    height: token.slotSize(scale: s))
     }
-    /// chevron 单源（glyph 档）：全族 SF
-    /// chevron.right，文本 › 与自绘折线退役。
-    func chevronGlyph() -> some View {
-        iconToken(.glyph, color: T.panelGlyphMuted)
+}
+
+/// 卡片行 chevron 单源组件（272 批用户
+/// 22:57/22:58 裁定）：全仓卡片行与面板行
+/// 箭头只经本组件——直径 24 弱底小圆 +
+/// 次级色 SF chevron.right，字形按视觉中心
+/// 光学偏移居中于圆内，槽 28 与旧 glyph 档
+/// 同宽同高（行高/标题左缘/整行 44 热区
+/// 不变）。展开态旋转 90° 同组件呈现。文本
+/// ›、自绘折线与裸 chevron 字形全退役，
+/// 静态锁 CC335 负对照守。非卡片行 chevron
+/// （页头返回、查找上下、MD callout 折叠、
+/// 斜杠代码字形）不在本组件面内。
+struct RowChevron: View {
+    var expanded: Bool = false
+    /// 无障碍标签（权限动作行请求/去系统设置
+    /// 语义）；nil 时纯装饰隐藏，行钮标签承接。
+    var accessibilityLabel: String? = nil
+    var body: some View {
+        let s = SubpageLayout.tier.chromeScale
+        let token = IconToken.chevron
+        Image(systemName: Icons.chevronRight)
+            .font(FontFactory.font(
+                size: token.size(scale: s),
+                weight: token.weight))
+            .foregroundStyle(T.textSecondary)
+            .offset(x: token.opticalOffsetX(scale: s))
+            .frame(width: token.circleSize(scale: s),
+                   height: token.circleSize(scale: s))
+            .background {
+                Circle().fill(T.chevronCircleBg)
+            }
+            .frame(width: token.slotSize(scale: s),
+                   height: token.slotSize(scale: s))
+            .rotationEffect(
+                .degrees(expanded ? 90 : 0))
+            .animation(.easeOut(duration: 0.15),
+                       value: expanded)
+            .accessibilityLabel(
+                accessibilityLabel ?? "")
+            .accessibilityHidden(
+                accessibilityLabel == nil)
     }
 }

@@ -1483,7 +1483,7 @@ _outlet_want = {
     "MomentHomeGridEmpty.swift": 2, "MomentHomeGridSwipe.swift": 1,
     "MomentHomeHeader.swift": 3, "MomentHomeListRows.swift": 3,
     "MomentHomeMultiSelect.swift": 5, "MomentMdBlockViews.swift": 2,
-    "MomentMdFace.swift": 2, "MomentPermissionsView.swift": 4,
+    "MomentMdFace.swift": 2, "MomentPermissionsView.swift": 3,  # 272批chevron小圆单源删 f12 bold 裸字形出口 −1
     "MomentRecycleBin.swift": 7, "MomentRescue.swift": 6,
     "MomentSettings.swift": 4, "MomentSettingsBackup.swift": 8,
     "MomentUserGuide.swift": 2, "MomentSettingsLanguage.swift": 1, "MomentSettingsAdvanced.swift": 2,

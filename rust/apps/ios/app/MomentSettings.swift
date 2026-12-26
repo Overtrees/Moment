@@ -265,9 +265,7 @@ struct SetRow: View {
                         .iconToken(.glyph,
                                    color: T.accent)
                 } else if chevron {
-                    Image(systemName:
-                        Icons.chevronRight)
-                        .chevronGlyph()
+                    RowChevron()
                 }
             }
             .padding(.horizontal, 16

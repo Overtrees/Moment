@@ -8741,6 +8741,58 @@ print("✓ §144 滚动条令牌着色+宽屏网格居中铺满探针")
 PYEOF144
 [ $? -ne 0 ] && FAIL=1
 
+echo "§146 卡片行chevron小圆包裹（272批22:57/22:58裁定，与iOS RowChevron同形态）"
+python3 - <<'PYEOF146'
+import sys
+from pathlib import Path
+tokens = Path("rust/apps/web/styles/tokens.css").read_text(encoding="utf-8")
+panels = Path("rust/apps/web/styles/panels.css").read_text(encoding="utf-8")
+editor_css = Path("rust/apps/web/styles/editor.css").read_text(encoding="utf-8")
+icons = Path("rust/apps/web/src/icons.rs").read_text(encoding="utf-8")
+srcs = {str(p): p.read_text(encoding="utf-8")
+        for p in Path("rust/apps/web/src").rglob("*.rs")}
+joined = "\n".join(
+    ln for src in srcs.values() for ln in src.split("\n")
+    if not ln.lstrip().startswith("//"))
+fail = []
+import re
+for name, want in (("--icon-chevron-circle", 24.0),
+                   ("--icon-chevron-slot", 28.0),
+                   ("--icon-chevron-optical-x", -0.4)):
+    m = re.search(re.escape(name) + r":\s*(-?[0-9.]+)", tokens)
+    if not m or abs(float(m.group(1)) - want) > 0.001:
+        fail.append("tokens chevron 令牌漂移 " + name)
+for needle in ("--icon-chevron-bg: rgba(0, 0, 0, 0.05);",
+               "--icon-chevron-bg: rgba(255, 255, 255, 0.09);"):
+    if needle not in tokens:
+        fail.append("tokens 缺 chevron 令牌 " + needle)
+for needle in (".row-chevron-circle {",
+               "background: var(--icon-chevron-bg)",
+               "color: var(--text-secondary)",
+               "translateX(var(--icon-chevron-optical-x))",
+               ".row-chevron.expanded .row-chevron-circle"):
+    if needle not in panels:
+        fail.append("panels 缺小圆规则 " + needle)
+if "pub(crate) fn RowChevron" not in icons:
+    fail.append("icons 缺 RowChevron 组件")
+# 消费方普查下限：设置7+备份3+诊断1+菜单3+导出2
+n = joined.count("icons::RowChevron")
+if n < 16:
+    fail.append(f"RowChevron 消费方 {n} < 16")
+# 负对照：文本形与旧类名回潮即红
+if '"›"' in joined:
+    fail.append("文本 › 残留")
+for bad in ("backup-row-arrow", "menu-chevron", "export-chevron"):
+    if bad in joined or bad in panels or bad in editor_css:
+        # panels 注释登记退役名不算残留，只认规则/类引用
+        if f".{bad}" in panels or f".{bad}" in editor_css or bad in joined:
+            fail.append("旧 chevron 类残留 " + bad)
+if fail:
+    print("§146 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §146 chevron小圆令牌/组件/消费方普查/文本形零残留")
+PYEOF146
+[ $? -ne 0 ] && FAIL=1
+
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"

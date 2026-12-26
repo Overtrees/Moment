@@ -5982,7 +5982,7 @@ fn DiagView(
                             }
                         }
                         span { class: "diag-level-value", "{level_name}" }
-                        span { class: "row-chevron", "›" }
+                        crate::icons::RowChevron { expanded: *level_open.read() }
                     }
                     if *level_open.read() {
                         div { class: "diag-level-opts",

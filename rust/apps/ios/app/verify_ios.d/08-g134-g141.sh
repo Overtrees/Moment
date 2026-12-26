@@ -778,9 +778,8 @@ else:
     if "glassControl" in am:
         problems.append("PP135-1 wrap residue in actionMark")
     if ".frame(width: 36, height: 36)" in am \
-            or "PermGuideGlyph()" in am \
-            or "chevronGlyph()" not in am \
-            or "accessibilityLabel(label)" not in am:
+            or "PermGuideGlyph" in am \
+            or "RowChevron(accessibilityLabel: label)" not in am:
         problems.append("PP135-1 box/glyph/label drift")
 if "glassControl(radius: Radius.pill)" in perm:
     problems.append("PP135-1 pill wrap residue in PERMF")
