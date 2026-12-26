@@ -786,12 +786,12 @@ else
 fi
 # SA78-4 设备字面禁令：布局中不许出现设备 inset 形状的字面（底 34 / 顶 47 / 底59 恒 0）——
 # 安全区一律运行时取值（既有红线）；顶 59 恰 2 为登记例外（编辑 •••查报告 §5）。（B11 普查：
-# 设置段内四式
+# 设置段内四式。改判（方案A 2026-12-26）：顶59登记例外退役，面板锚认 menuPanelTopPad 实测帧、写死恒0
 if census @+ =0 'padding(.bottom, 34)' @f "$SRC" @f "$EVIEWALL" @. @+ =0 'padding(.top, 47)' @f "$SRC" @f \
    "$EVIEWALL" @. @+ =0 'padding(.bottom, 59)' @f "$SRC" @f "$EVIEWALL" @. \
-   && census @f MomentEditorViewPanels.swift 'padding(.top, 59)' =1 @f MomentExportPanel.swift 'padding(.top, 59)' =1 \
-   && [ "$(cntF 'padding(.top, 59)' "$EVIEWALL")" -eq $(( $(cntF 'padding(.top, 59)' MomentEditorViewPanels.swift) + $(cntF 'padding(.top, 59)' MomentExportPanel.swift) )) ]; then
-  ok "SA78-4 设备字面禁令（底34/顶47/底59 恒 0、顶59 登记例外 2）"
+   && census @+ =0 'padding(.top, 59)' @f "$SRC" @f "$EVIEWALL" @. \
+   && census @f MomentEditorViewPanels.swift 'padding(.top, menuPanelTopPad)' =1 @f MomentExportPanel.swift 'padding(.top, menuPanelTopPad)' =1; then
+  ok "SA78-4 设备字面禁令（底34/顶47/底59/顶59 恒 0、面板锚实测帧）"
 else
   bad "SA78-4 设备字面漂移（b34=$(( $(grep -c 'padding(.bottom, 34)' "$SRC") + $(grep -c 'padding(.bottom, 34)' "$EVIEWALL") )) t47=$(( $(grep -c 'padding(.top, 47)' "$SRC") + $(grep -c 'padding(.top, 47)' "$EVIEWALL") )) b59=$(( $(grep -c 'padding(.bottom, 59)' "$SRC") + $(grep -c 'padding(.bottom, 59)' "$EVIEWALL") )) t59=$(grep -c 'padding(.top, 59)' "$EVIEWALL"))"
 fi

@@ -121,10 +121,11 @@ extension EditorView {
         .onAppear { ui.exportMdRecommendBundle = ExportMarkdown.recommendBundle(editor: editor) }
         .frame(width: 246, height: min(
             ui.exportPanelH > 0 ? ui.exportPanelH : 300,
-            max(160, ui.fullViewH - 67)))
+            max(160, ui.fullViewH
+            - menuPanelTopPad - 8)))
         .overlayCard()
-        .padding(.top, 59)
-        .padding(.trailing, 16)
+        .padding(.top, menuPanelTopPad)
+        .padding(.trailing, menuPanelTrailingPad)
         .sheet(isPresented: Binding(
             get: { ui.exportSheetKind > 0 },
             set: { if !$0 { ui.exportSheetKind = 0 } })

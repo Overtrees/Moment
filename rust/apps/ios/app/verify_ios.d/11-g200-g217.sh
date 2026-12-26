@@ -9331,7 +9331,8 @@ need("SELFVERIFY-1 scenes", all(k in scenes for k in ['"selfverify-dark"', '"sel
 need("BRIDGESIM-1 scenes", all(k in scenes for k in ['"bridge-export-probe"', '"bridge-uitest-md-dual-state"', '"bridge-uitest-md-dual-state-cycles"', '"bridge-uitest-hashtag-pill"', '"bridge-uitest-enter-split"', '"bridge-scenario-selection-crossline"']) and all(k in sv for k in ["openBridgeExportProbeScene", "openBridgeUITestScene", "openBridgeScenarioScene", "UITestDriver.shared.begin", "BridgeExportProbe.run", "BridgeScenarioTools.run"]))
 need("BRIDGESIM-2 sim-build-flag", "-D MOMENT_BRIDGE_TESTS" in open("../../../../scripts/revyl-sim-build.sh", encoding="utf-8").read())
 need("SELFVERIFY-2 build-register", build.count("MomentSimSelfVerify.swift") == build.count("MomentApp.swift") > 0 and '-primary-file "$HERE/MomentSimSelfVerify.swift"' in build and '"$OUT/simselfverify.o"' in build and build.count("MomentSimBridgeScenes.swift") == build.count("MomentApp.swift") and '-primary-file "$HERE/MomentSimBridgeScenes.swift"' in build and '"$OUT/simbridgescenes.o"' in build)
-need("SELFVERIFY-3 editor-form-singlepoint", "duo.homeForm == .duoRail" in src.get("MomentEditorHeader.swift", "") and "if duo.hasRail" not in src.get("MomentEditorHeader.swift", ""))
+# SELFVERIFY-3 改判（方案A 2026-12-26）：编辑页判定与首页同单点 homeForm != .inline，duoRail 独判退役
+need("SELFVERIFY-3 editor-form-singlepoint", "duo.homeForm != .inline" in src.get("MomentEditorHeader.swift", "") and "duo.homeForm == .duoRail" not in src.get("MomentEditorHeader.swift", "") and "if duo.hasRail" not in src.get("MomentEditorHeader.swift", ""))
 need("SELFVERIFY-4 search-gap-token", "duo.kbCapsuleGap" in src.get("MomentHomeHeader.swift", ""))
 need("SELFVERIFY-5 export-rollback-asserts", all(k in sv for k in ["fallback-valid", "file-rollback", "lib-rollback", "inject-cleared", "success-control"]))
 need("SELFVERIFY-6 avatar-realpress", "anchor-target" in sv and "picker-presented" in sv and "avatar press attach" in sv)
@@ -9455,7 +9456,7 @@ need("BGPOP-2 surface-matrix", all(f'reason: "{r}"' in cap for r in ["menu","bgS
 need("BGPOP-3 text-adjunct-keep", "dismissKeyboardForSurface" not in src.get("MomentEditorMenus.swift","") and "dismissKeyboardForSurface" not in pan)
 need("BGPOP-4 columns-width-gate", "bgColumns(fullViewH:" in pan and ">= 436" in pan and "ui.viewH < 500 ? 8 : 4" not in pan)
 need("BGPOP-5 device-safe-bottom", "20 + ui.deviceSafeBottom" in pan and "20 + ui.safeBottom" not in pan and view.count("ui.deviceSafeBottom =") == 2)
-need("BGPOP-6 full-height-caps", "var fullViewH" in view and pan.count("ui.fullViewH - 67") == 2 and "ui.fullViewH - 28" in pan)
+need("BGPOP-6 full-height-caps", "var fullViewH" in view and pan.count("menuPanelTopPad - 8") == 2 and "ui.fullViewH - 28" in pan)
 need("BGPOP-7 sim-scene", '"bg-popup-kb"' in all_src and "func planBgPopupKb()" in all_src and all_src.count("bgpop ") >= 6)
 need("BGPOP-8 negative-no-exit-card", "exitCardEdit" not in hdr.split("func dismissKeyboardForSurface")[1].split("func finishEditingSession")[0])
 print("BGPOP FAIL: " + "; ".join(problems) if problems else "BGPOP OK")

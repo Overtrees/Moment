@@ -299,13 +299,14 @@ hend=$(awk -v s="$hstart" 'NR > s && /^struct [A-Z]/ { print NR; exit }' "$EVIEW
 HDR=$(sed -n "${hstart},${hend}p" "$EVIEWALL" | grep -v '^[[:space:]]*//')
 # 计数域收窄到标题行段（struct 起 → 胶囊上限公式行）：J1 反链行（同 struct 段内）自带一枚尾随
 # Spacer，与页眉前提无关；整段计数会误红（探针随结构复审，2026-11-27 tree 冒烟实证）。
-hend2=$(awk -v s="$hstart" 'NR > s && /headerW - 124/ { print NR; exit }' "$EVIEWALL")
+# 改判（方案A 2026-12-26）：胶囊上限按形态扣减，公式锚改 sideDeduct
+hend2=$(awk -v s="$hstart" 'NR > s && /headerW - sideDeduct/ { print NR; exit }' "$EVIEWALL")
 HDR2=$(sed -n "${hstart},${hend2}p" "$EVIEWALL" | grep -v '^[[:space:]]*//')
 n_sp0=$(echo "$HDR2" | grep -c 'Spacer(minLength: 0)')
 # 改判（2026-12-09 Duo 竖栏批）：页眉双形态——竖栏 railHeaderOverlay
 # 标题坞两侧紧贴 Spacer ×2 + 普通横排 ×2，计数域（struct 起→胶囊
 # 上限公式行）实测 4，两形态前提同为紧贴、公式不变。
-if census @e HDR "$HDR" 'headerW - 124' P && [ "$n_sp0" = 4 ]; then
+if census @e HDR "$HDR" 'headerW - sideDeduct' P && [ "$n_sp0" = 4 ]; then
   ok "页眉 Spacer 紧贴 ×4（竖栏/普通双形态各 2）+ 胶囊上限坞口径（横排不溢出前提组）"
 else
   bad "页眉紧贴 Spacer=$n_sp0（应 4）或胶囊上限公式不在——横排溢出前提已坏"
