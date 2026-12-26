@@ -164,3 +164,261 @@ final class ExportSharePreviewRenderer: NSObject,
         cb?(image)
     }
 }
+
+// ── 分享内容卡双通道（2026-12-26 用户裁定）：
+// 文件通道（MD/HTML/PDF 裸 URL）不变；内容卡
+// 通道供社交拉起——标题+摘要截取+App 来源
+// 标识，文案预填认纯文本项，分享面预览认
+// LPLinkMetadata（标题+图标令牌图，非 emoji）。
+// 图片卡+文本双载（同日续裁）：排版缩略图认
+// HTML 导出文档同源渲染（卡块/原子排版 1:1，
+// 不自研第二套排版），合成卡面叠标题/摘要/
+// 来源，图片与纯文本并列入分享面；图片生成
+// 失败回落纯文本、不阻断分享。纯核心
+// ShareCardCore 单点截取/拼文案，锁 [316]
+// 负对照摘要越界/来源缺失/文件回归/图片
+// 双载缺失/失败阻断。
+import SwiftUI
+import LinkPresentation
+
+enum ShareCardCore {
+    /// 摘要上限（字素簇计）：社交预填不刷屏，
+    /// 截断加省略号、恰界不加。
+    static let excerptLimit = 140
+
+    static func excerpt(from texts: [String]) -> String {
+        let joined = texts
+            .map { $0.trimmingCharacters(
+                in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+            .joined(separator: " ")
+        let collapsed = joined
+            .split(whereSeparator: { $0.isWhitespace })
+            .joined(separator: " ")
+        guard collapsed.count > excerptLimit else {
+            return collapsed
+        }
+        return String(collapsed.prefix(excerptLimit))
+            + "…"
+    }
+
+    /// 预填文案：标题 / 摘要 / 来源三段，空段
+    /// 不占行；来源恒在位（App 标识不可省）。
+    static func prefill(title: String,
+                        excerpt: String,
+                        source: String) -> String {
+        [title, excerpt, "— " + source]
+            .filter { !$0.trimmingCharacters(
+                in: .whitespaces).isEmpty }
+            .joined(separator: "\n\n")
+    }
+}
+
+/// 图片卡合成单点：HTML 排版缩略图为卡图本
+/// 体（卡块/原子独特排版随图保留），卡面叠
+/// 标题/摘要/来源三段；深浅认导出模式 trait
+/// 解析主题令牌（T 单源，不散写色值）。缩略
+/// 图缺失回 nil，调用方回落纯文本不阻断。
+enum ShareCardImageComposer {
+    static func compose(
+        thumbnail: UIImage?,
+        title: String, excerpt: String,
+        source: String, dark: Bool) -> UIImage? {
+        guard let thumbnail else { return nil }
+        let traits = UITraitCollection(
+            userInterfaceStyle: dark ? .dark : .light)
+        func ui(_ c: UIColor) -> UIColor {
+            c.resolvedColor(with: traits)
+        }
+        let size = CGSize(width: 393, height: 560)
+        let fmt = UIGraphicsImageRendererFormat()
+        fmt.scale = 2
+        fmt.opaque = true
+        let renderer = UIGraphicsImageRenderer(
+            size: size, format: fmt)
+        return renderer.image { ctx in
+            ui(T.bgUI).setFill()
+            ctx.fill(CGRect(origin: .zero, size: size))
+            let card = CGRect(
+                x: 16, y: 16,
+                width: size.width - 32,
+                height: size.height - 32)
+            let cardPath = UIBezierPath(
+                roundedRect: card,
+                cornerRadius: Radius.cardL)
+            ui(T.contentBgUI).setFill()
+            cardPath.fill()
+            ui(T.glassBorderUI).setStroke()
+            cardPath.lineWidth = 1
+            cardPath.stroke()
+            let pad: CGFloat = 20
+            let textW = card.width - pad * 2
+            var y = card.minY + pad
+            y += drawText(
+                title,
+                font: FontFactory.uiFont(
+                    size: 22, weight: .bold),
+                color: ui(T.textMainUI),
+                x: card.minX + pad, y: y,
+                width: textW, maxLines: 2)
+            if !excerpt.isEmpty {
+                y += 8
+                y += drawText(
+                    excerpt,
+                    font: FontFactory.uiFont(size: 14),
+                    color: ui(T.textSecondaryUI),
+                    x: card.minX + pad, y: y,
+                    width: textW, maxLines: 3)
+            }
+            // 排版缩略：顶对齐裁切入圆角框，
+            // 卡块/原子排版随 HTML 同源图保留。
+            let thumbTop = y + 14
+            let footerH: CGFloat = 44
+            let thumbRect = CGRect(
+                x: card.minX + pad, y: thumbTop,
+                width: textW,
+                height: max(120,
+                    card.maxY - footerH - thumbTop))
+            ctx.cgContext.saveGState()
+            UIBezierPath(
+                roundedRect: thumbRect,
+                cornerRadius: Radius.cardS).addClip()
+            let scale = max(
+                thumbRect.width / thumbnail.size.width,
+                thumbRect.height / thumbnail.size.height)
+            let drawSize = CGSize(
+                width: thumbnail.size.width * scale,
+                height: thumbnail.size.height * scale)
+            thumbnail.draw(in: CGRect(
+                x: thumbRect.minX
+                    + (thumbRect.width - drawSize.width) / 2,
+                y: thumbRect.minY,
+                width: drawSize.width,
+                height: drawSize.height))
+            ctx.cgContext.restoreGState()
+            // 来源条：Icons 单源符号 + 来源文案，
+            // 与文本预填来源段同值。
+            let footerY = card.maxY - footerH + 10
+            if let icon = UIImage(
+                systemName: Icons.noteText,
+                withConfiguration:
+                    UIImage.SymbolConfiguration(
+                        pointSize: 16, weight: .bold))?
+                .withTintColor(
+                    ui(UIColor(T.accent)),
+                    renderingMode: .alwaysOriginal) {
+                icon.draw(in: CGRect(
+                    x: card.minX + pad, y: footerY,
+                    width: 20, height: 20))
+            }
+            _ = drawText(
+                source,
+                font: FontFactory.uiFont(
+                    size: 13, weight: .bold),
+                color: ui(T.textSecondaryUI),
+                x: card.minX + pad + 28, y: footerY + 2,
+                width: textW - 28, maxLines: 1)
+        }
+    }
+
+    private static func drawText(
+        _ text: String, font: UIFont,
+        color: UIColor, x: CGFloat, y: CGFloat,
+        width: CGFloat, maxLines: Int) -> CGFloat {
+        let para = NSMutableParagraphStyle()
+        para.lineBreakMode = .byTruncatingTail
+        para.lineSpacing = 3
+        let attr = NSAttributedString(
+            string: text,
+            attributes: [
+                .font: font,
+                .foregroundColor: color,
+                .paragraphStyle: para,
+            ])
+        let maxH = font.lineHeight * CGFloat(maxLines)
+            + 3 * CGFloat(max(0, maxLines - 1))
+        let bound = attr.boundingRect(
+            with: CGSize(width: width, height: maxH),
+            options: [.usesLineFragmentOrigin,
+                      .truncatesLastVisibleLine],
+            context: nil)
+        let h = min(ceil(bound.height), maxH)
+        attr.draw(
+            with: CGRect(x: x, y: y,
+                         width: width, height: h),
+            options: [.usesLineFragmentOrigin,
+                      .truncatesLastVisibleLine],
+            context: nil)
+        return h
+    }
+}
+
+/// 内容卡分享项：纯文本预填 + 链接预览元数据
+/// （标题/卡图，卡图缺失回来源图标）。图标认
+/// Icons 单源符号渲染图，不用 emoji、不散落
+/// 符号字面。
+final class ShareCardItemSource: NSObject,
+    UIActivityItemSource {
+    let title: String
+    let text: String
+    let image: UIImage?
+    init(title: String, text: String,
+         image: UIImage? = nil) {
+        self.title = title
+        self.text = text
+        self.image = image
+    }
+    func activityViewControllerPlaceholderItem(
+        _ vc: UIActivityViewController) -> Any { text }
+    func activityViewController(
+        _ vc: UIActivityViewController,
+        itemForActivityType type: UIActivity.ActivityType?
+    ) -> Any? { text }
+    func activityViewController(
+        _ vc: UIActivityViewController,
+        subjectForActivityType type: UIActivity.ActivityType?
+    ) -> String { title }
+    func activityViewControllerLinkMetadata(
+        _ vc: UIActivityViewController
+    ) -> LPLinkMetadata? {
+        let meta = LPLinkMetadata()
+        meta.title = title
+        if let image {
+            meta.imageProvider =
+                NSItemProvider(object: image)
+        }
+        if let icon = Self.iconImage() {
+            meta.iconProvider =
+                NSItemProvider(object: icon)
+        }
+        return meta
+    }
+    private static func iconImage() -> UIImage? {
+        let cfg = UIImage.SymbolConfiguration(
+            pointSize: 96, weight: .bold)
+        return UIImage(systemName: Icons.noteText,
+                       withConfiguration: cfg)?
+            .withTintColor(UIColor(T.accent),
+                           renderingMode: .alwaysOriginal)
+    }
+}
+
+/// 内容卡分享 sheet（与文件 ShareSheet 并列
+/// 通道，呈现口径同系统活动面）：图片卡与
+/// 纯文本双载，卡图缺失只载文本不阻断。
+struct ShareCardSheet: UIViewControllerRepresentable {
+    let title: String
+    let text: String
+    var image: UIImage? = nil
+    func makeUIViewController(
+        context: Context) -> UIActivityViewController {
+        var items: [Any] = [ShareCardItemSource(
+            title: title, text: text, image: image)]
+        if let image { items.append(image) }
+        return UIActivityViewController(
+            activityItems: items,
+            applicationActivities: nil)
+    }
+    func updateUIViewController(
+        _ vc: UIActivityViewController, context: Context) {}
+}
