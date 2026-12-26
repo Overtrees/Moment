@@ -29,7 +29,15 @@ struct BridgeAdvancedView: View {
         MomentContinuedProcessing.shared
     @EnvironmentObject private var langStore: LangStore
     @ObservedObject private var fontHub = FontHub.shared
-    var wide: Bool
+    /// 所在面实际容器内容宽（272 批：右栏
+    /// 分栏宽/push 整宽），状态卡并排认容器
+    /// 阈值、不认整窗双栏谓词。
+    var containerW: CGFloat
+    private var statusSideBySide: Bool {
+        SubpageLayout.tier.twoColumn(
+            containerW: containerW,
+            gutter: SubpageTier.innerGutter)
+    }
     private var f12: CGFloat {
         FontFactory.scaledSize(12, style: .caption1)
     }
@@ -102,8 +110,10 @@ struct BridgeAdvancedView: View {
             SectionHeader(
                 text: Lang.t("bridge.adv_status"),
                 topPad: 12)
-            if wide {
-                HStack(alignment: .top, spacing: 12) {
+            if statusSideBySide {
+                HStack(alignment: .top,
+                       spacing: SubpageTier
+                        .innerGutter) {
                     queueCard
                     callsCard
                 }
@@ -453,6 +463,9 @@ struct BridgeAdvancedView: View {
     }
     private func callDetail(
         _ call: BridgeCallRecord) -> some View {
+        // sheet 加滚动：横屏 medium detent 下
+        // 内容不裁切（272 批同族修复）。
+        ScrollView {
         VStack(alignment: .leading, spacing: 12) {
             Text(Lang.t("bridge.adv_call_detail"))
                 .font(FontFactory.font(
@@ -465,11 +478,12 @@ struct BridgeAdvancedView: View {
             detailLine(timeText(call.atMs),
                        store.developerMode
                            ? call.code : "")
-            Spacer()
         }
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .presentationDetents([.medium])
+        }
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
     }
     private func detailLine(
         _ a: String, _ b: String) -> some View {

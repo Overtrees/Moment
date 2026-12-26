@@ -10,6 +10,18 @@ import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 struct BridgePluginSectionView: View {
+    /// 所在面实际容器内容宽（272 批：右栏
+    /// 分栏宽单列、全宽 push 达阈值双列）。
+    var containerW: CGFloat
+    /// 卡内可用宽（外层卡横垫 2×16）。
+    private var innerW: CGFloat {
+        max(0, containerW - 32)
+    }
+    private var dualColumn: Bool {
+        SubpageLayout.tier.twoColumn(
+            containerW: innerW,
+            gutter: SubpageTier.cardGutter)
+    }
     @ObservedObject var bridge =
         BridgeCoordinator.shared
     @ObservedObject var store =
@@ -124,6 +136,30 @@ struct BridgePluginSectionView: View {
                         icon: Icons.puzzlePiece,
                         text: Lang.t(
                             "bridge.plugin_empty"))
+                } else if dualColumn {
+                    LazyVGrid(
+                        columns: [
+                            GridItem(.flexible(),
+                                spacing: SubpageTier
+                                    .cardGutter),
+                            GridItem(.flexible(),
+                                spacing: SubpageTier
+                                    .cardGutter),
+                        ],
+                        alignment: .leading,
+                        spacing: SubpageTier
+                            .cardGutter) {
+                        ForEach(store.installed) {
+                            item in
+                            pluginRow(item)
+                                .padding(12)
+                                .frame(
+                                    maxWidth: .infinity,
+                                    alignment: .leading)
+                                .glassCard(
+                                    radius: Radius.panel)
+                        }
+                    }
                 } else {
                     ForEach(store.installed) { item in
                         pluginRow(item)
@@ -451,6 +487,29 @@ struct BridgePluginSectionView: View {
                     icon: Icons.magnifyingglass,
                     text: Lang.t(
                         "bridge.plugin_index_empty"))
+            } else if dualColumn {
+                LazyVGrid(
+                    columns: [
+                        GridItem(.flexible(),
+                            spacing: SubpageTier
+                                .cardGutter),
+                        GridItem(.flexible(),
+                            spacing: SubpageTier
+                                .cardGutter),
+                    ],
+                    alignment: .leading,
+                    spacing: SubpageTier
+                        .cardGutter) {
+                    ForEach(filteredEntries) { entry in
+                        indexRow(entry)
+                            .padding(12)
+                            .frame(
+                                maxWidth: .infinity,
+                                alignment: .leading)
+                            .glassCard(
+                                radius: Radius.panel)
+                    }
+                }
             } else {
                 ForEach(filteredEntries) { entry in
                     indexRow(entry)
@@ -467,6 +526,10 @@ struct BridgePluginSectionView: View {
                 $0.iconTint == ui.category
             }
     }
+    /// 分类筛选小胶囊（272 批用户真机图）：
+    /// 高 34 横向滚动，未选弱面底+次级字、
+    /// 选中 accent 浅染+accent 字（退役纯蓝
+    /// 实心大圆钮，与玻璃卡/分段控件同调）。
     private var categoryChips: some View {
         ScrollView(.horizontal,
                    showsIndicators: false) {
@@ -475,28 +538,30 @@ struct BridgePluginSectionView: View {
                     ["all", "ops", "diag",
                      "create", "connector"],
                     id: \.self) { cat in
+                    let selected = ui.category == cat
                     Button(Lang.t(
                         "bridge.plugin_cat_" + cat)) {
                         ui.category = cat
                     }
                     .font(FontFactory.font(
-                        size: f13, weight: .bold))
-                    .foregroundStyle(
-                        ui.category == cat
-                        ? T.onAccent : T.textMain)
+                        size: f13,
+                        weight: selected
+                            ? .bold : .regular))
+                    .foregroundStyle(selected
+                        ? T.accent : T.textSecondary)
                     .padding(.horizontal, 12)
-                    .frame(minHeight: 44)
-                    .background(
-                        ui.category == cat
-                        ? T.accent
-                        : T.accent.opacity(
-                            T.capsuleTintOpacity),
+                    .frame(height: 34)
+                    .background(selected
+                        ? T.accent.opacity(
+                            T.capsuleTintOpacity)
+                        : T.fillHoverStrong,
                         in: Capsule())
+                    .contentShape(Capsule())
                     .accessibilityAddTraits(
-                        ui.category == cat
-                        ? [.isSelected] : [])
+                        selected ? [.isSelected] : [])
                 }
             }
+            .padding(.vertical, 2)
         }
     }
     /// 结果横幅单点：用户结果走横幅，原始

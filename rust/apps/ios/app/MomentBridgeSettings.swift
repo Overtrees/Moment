@@ -7,6 +7,10 @@ import SwiftUI
 import UIKit
 
 struct BridgeSettingsView: View {
+    /// 实际容器内容宽（272 批）：整页 push
+    /// 传 nil 认整页可用宽；权限页 sheet 打开
+    /// 时传 sheet 实际容器宽，谓词不认整窗。
+    var containerW: CGFloat? = nil
     @Environment(\.dismiss) private var dismiss
     @ObservedObject var bridge =
         BridgeCoordinator.shared
@@ -277,7 +281,8 @@ struct BridgeSettingsView: View {
                         .foregroundStyle(T.textSecondary)
                         .padding(.horizontal, 16)
                     if bridge.pendingPairing != nil {
-                        pairingSection
+                        pairingSection(
+                            containerW: controlContainerW)
                             .padding(.top, 12)
                     } else {
                         heroCard
@@ -334,6 +339,8 @@ struct BridgeSettingsView: View {
                             title: Lang.t(
                                 Sub.plugins.pageTitleKey),
                             meta: pluginsSummary,
+                            icon: Icons.puzzlePiece,
+                            iconColor: T.catConnector,
                             chevron: !wide,
                             selected: wide
                                 && nav.wideSub == .plugins) {
@@ -345,6 +352,8 @@ struct BridgeSettingsView: View {
                                 Sub.advanced.pageTitleKey),
                             meta: advancedSummary,
                             warnSuffix: queueWarnSuffix,
+                            icon: Icons.wrenchAndScrewdriver,
+                            iconColor: T.catOps,
                             chevron: !wide,
                             selected: wide
                                 && nav.wideSub == .advanced) {
@@ -357,6 +366,8 @@ struct BridgeSettingsView: View {
                             title: Lang.t(
                                 "bridge.security_title"),
                             meta: securitySummary,
+                            icon: Icons.lock,
+                            iconColor: T.catDiag,
                             chevron: !wide,
                             selected: wide
                                 && nav.wideSub == .security) {
@@ -367,6 +378,8 @@ struct BridgeSettingsView: View {
                             title: Lang.t(
                                 "bridge.recent_activity"),
                             meta: recentActivitySummary,
+                            icon: Icons.timer,
+                            iconColor: T.catDiag,
                             chevron: !wide,
                             selected: false) {
                             openSub(.advanced)
@@ -379,8 +392,28 @@ struct BridgeSettingsView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    /// 本面实际容器内容宽：sheet 传参优先，
+    /// 整页认可用宽单源。
+    private var pageContainerW: CGFloat {
+        containerW ?? SubpageLayout.tier
+            .usableContentWidth(.wide)
+    }
+    /// 双栏谓词认实际容器（272 批），槽距
+    /// 与 HStack spacing 同读 groupGutter。
     private var wide: Bool {
-        SubpageLayout.tier.bridgeTwoColumn
+        SubpageLayout.tier.twoColumn(
+            containerW: pageContainerW,
+            gutter: SubpageTier.groupGutter)
+    }
+    /// 左控制栏容器宽（双栏分栏后/单列整宽）。
+    private var controlContainerW: CGFloat {
+        SubpageLayout.tier.splitColumnWidth(
+            containerW: pageContainerW,
+            gutter: SubpageTier.groupGutter)
+    }
+    /// 右栏子页容器宽（与左栏同分栏账）。
+    private var subContainerW: CGFloat {
+        controlContainerW
     }
     private var entryDivider: some View {
         Rectangle().fill(T.borderSoft)
@@ -390,7 +423,12 @@ struct BridgeSettingsView: View {
     /// 权限行：四层 ✓/— 一行扫完 + 调整钮
     /// （原地补授/收回，不换密钥）。
     private var permissionRow: some View {
-        HStack(alignment: .center, spacing: 12) {
+        HStack(alignment: .center,
+               spacing: IconToken.rowSpacing(
+                scale: SubpageLayout.tier
+                    .chromeScale)) {
+            Image(systemName: Icons.shield)
+                .iconToken(.row, color: T.catOps)
             VStack(alignment: .leading, spacing: 6) {
                 Text(Lang.t("bridge.group_permissions"))
                     .font(FontFactory.font(
@@ -429,7 +467,9 @@ struct BridgeSettingsView: View {
         .padding(.vertical, 8)
         .sheet(isPresented: $ui.confirmAdjust) {
             BridgeScopeEditorView(bridge: bridge)
-                .presentationDetents([.medium])
+                .presentationDetents(
+                    [.medium, .large])
+                .presentationDragIndicator(.visible)
         }
     }
     private var securitySummary: String {
@@ -474,17 +514,20 @@ struct BridgeSettingsView: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 14)
             .glassCard(radius: Radius.panel)
-            pairingSection
+            pairingSection(
+                containerW: subContainerW)
                 .padding(.top, 12)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     /// 高级页五组（高级页批）：独立文件承
-    /// 运行状态/自动化/通知与灵动岛/记录/开发者。
-    private var advancedGroup: some View {
-        BridgeAdvancedView(
-            wide: SubpageLayout.tier.bridgeTwoColumn)
+    /// 运行状态/自动化/通知与灵动岛/记录/开发者；
+    /// 容器宽随所在面（右栏/push）传入。
+    private func advancedGroup(
+        containerW: CGFloat
+    ) -> some View {
+        BridgeAdvancedView(containerW: containerW)
     }
 
     var body: some View {
@@ -492,15 +535,14 @@ struct BridgeSettingsView: View {
                    onBack: { dismiss() },
                    column: .wide) {
             ScrollView {
-                // 双栏（线 AI，用户 2026-12-19 实报
-                // 遗漏）：左控制面（一至四组）、
-                // 右高级组监控面；单列五组顺序。
-                // 谓词认
-                // bridgeTwoColumn 单源。
-                if SubpageLayout.tier.bridgeTwoColumn {
-                    // 宽屏左主右子：左连接/配对/权限
-                    // +入口行，右当前子页内容。
-                    HStack(alignment: .top, spacing: 28) {
+                // 双栏左主右子：左控制面（状态/
+                // 入口/权限行），右当前子页；单列
+                // 只呈控制面、子页 push。谓词认实
+                // 际容器宽（272 批），槽距单源。
+                if wide {
+                    HStack(alignment: .top,
+                           spacing: SubpageTier
+                            .groupGutter) {
                         controlGroup
                         subContent(nav.wideSub)
                             .id(nav.wideSub)
@@ -529,6 +571,13 @@ struct BridgeSettingsView: View {
         }
         .onAppear {
             DiagLog.shared.log(.trace, "SET bridge enter")
+            if containerW != nil {
+                SubpageLayout.logDecision(
+                    column: .wide,
+                    page: Lang.t("bridge.title"),
+                    containerW: pageContainerW,
+                    src: "bridge-sheet")
+            }
             // 进页校准：配对状态以中继事实为准，
             // 不等前台轮询窗口（定案
             // fix_bridge_pairing_state.md）。
@@ -575,7 +624,7 @@ struct BridgeSettingsView: View {
     }
 
 private func openSub(_ sub: Sub) {
-        if SubpageLayout.tier.bridgeTwoColumn {
+        if wide {
             SubpageTransition.perform {
                 nav.wideSub = sub
             }
@@ -606,16 +655,20 @@ private func openSub(_ sub: Sub) {
         return Lang.t("bridge.queue_empty")
     }
 
-    /// 子页内容单点（宽屏右栏/单列 push 共用）。
+    /// 子页内容单点（宽屏右栏/单列 push 共用）：
+    /// 子面容器宽认所在栏（右栏分栏宽/push 整
+    /// 宽，单列时二者同值），不直喂整窗谓词。
     @ViewBuilder
     private func subContent(_ sub: Sub) -> some View {
         switch sub {
         case .plugins:
-            BridgePluginSectionView()
+            BridgePluginSectionView(
+                containerW: subContainerW)
                 .frame(maxWidth: .infinity,
                        alignment: .leading)
         case .advanced:
-            advancedGroup
+            advancedGroup(
+                containerW: subContainerW)
         case .security:
             securityGroup
         }
