@@ -337,6 +337,44 @@ final class BridgePluginStore: ObservableObject {
 
     @Published private(set) var installed:
         [BridgePluginInstalled] = []
+    /// 商店索引共享态（状态优先批）：主页面
+    /// 摘要与插件子页同源，进页自动拉取一次，
+    /// 失败留标记供重试行呈现。
+    @Published var indexEntries:
+        [BridgePluginIndexEntry] = []
+    @Published var indexLoading = false
+    @Published var indexFailed = false
+    /// 索引更新时刻（新鲜度呈现）：失败不更新，
+    /// 旧索引保留时以此标陈旧，不冒充新数据。
+    @Published var indexUpdatedAt: Date?
+    var updateCount: Int {
+        indexEntries.filter { entry in
+            guard let item = installed.first(
+                where: { $0.id == entry.id })
+            else { return false }
+            return BridgePluginIndex.compareVersion(
+                entry.version,
+                item.package.manifest.version) > 0
+        }.count
+    }
+    func refreshIndex(force: Bool = false) {
+        guard !indexLoading,
+              force || indexEntries.isEmpty
+        else { return }
+        indexLoading = true
+        indexFailed = false
+        BridgePluginIndex.fetch { [weak self] result in
+            guard let self else { return }
+            indexLoading = false
+            switch result {
+            case .success(let entries):
+                indexEntries = entries
+                indexUpdatedAt = Date()
+            case .failure:
+                indexFailed = true
+            }
+        }
+    }
     /// 开发者模式（未签名可装）：默认关。
     @Published var developerMode: Bool {
         didSet {

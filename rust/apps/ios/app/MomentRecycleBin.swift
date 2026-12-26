@@ -88,6 +88,7 @@ struct RecycleBinView: View {
         @Published var selecting = false
         @Published var selection: Set<String> = []
         @Published var confirmPurgeBatch = false
+        @Published var toast: SettingsToast?
         /// 容量快照（P-11）：进页与行集变化时经
         /// Library.recycleFootprint 刷新——FFI 体
         /// 积扫描不进 body 重演路径（与 DiagView
@@ -227,12 +228,7 @@ struct RecycleBinView: View {
     /// glassControl pill），编辑/确认两钮共用。
     private func headerIcon(_ name: String) -> some View {
         Image(systemName: name)
-            .font(FontFactory.font(
-                size: f17 * duo.chromeScale,
-                weight: .bold))
-            .foregroundStyle(T.textMain)
-            .frame(width: 46 * duo.chromeScale,
-                   height: 46 * duo.chromeScale)
+            .iconToken(.chrome, color: T.textMain)
             .glassControl(radius: Radius.pill)
     }
 
@@ -265,6 +261,11 @@ struct RecycleBinView: View {
                     for item in targets {
                         library.restorePendingDeletion(id: item.id)
                     }
+                    ui.toast = SettingsToast(
+                        text: Lang.tf(
+                            "recycle.restored_toast",
+                            ["n": "\(targets.count)"]),
+                        isError: false)
                     exitSelecting()
                 }
             Spacer()
@@ -294,7 +295,7 @@ struct RecycleBinView: View {
                 .foregroundStyle(
                     enabled ? tint : T.textSecondary)
                 .padding(.horizontal, 18)
-                .padding(.vertical, 12)
+                .frame(minHeight: 44)
                 .glassControl(radius: Radius.pill)
         }
         .buttonStyle(.plain)
@@ -405,6 +406,10 @@ struct RecycleBinView: View {
                                value: ui.confirmPurgeBatch)
             }
         }
+        .settingsToast(Binding(
+            get: { ui.confirmPurgeBatch
+                ? nil : ui.toast },
+            set: { ui.toast = $0 }))
         // 自检驱动注册（feat_diag_coverage_
         // census）：回收页判读面——此前本页只有
         // RECYCLE 记行、无面可读，页态（集量/
@@ -488,15 +493,9 @@ struct RecycleBinView: View {
     /// 空态卡单点：compact 全宽、大屏入网格一格，
     /// 本体逐值不变。
     private var emptyCard: some View {
-        Text(Lang.t("recycle.empty"))
-            .font(FontFactory.font(
-                size: f14, weight: .regular))
-            .foregroundStyle(T.glassLabel)
-            .frame(maxWidth: .infinity,
-                   maxHeight: .infinity,
-                   alignment: .center)
-            .padding(.vertical, 28)
-            .glassCard(radius: Radius.panel)
+        SettingsEmptyCard(icon: Icons.trash,
+                          text: Lang.t("recycle.empty"))
+            .frame(maxHeight: .infinity)
     }
 
     /// 管理卡（P-11）：容量行 + 自动清理开关 +
@@ -540,6 +539,7 @@ struct RecycleBinView: View {
                                + "\($0 ? "on" : "off")")
                     }))
                     .labelsHidden()
+                    .tint(T.accent)
                     .accessibilityLabel(
                         Lang.t("recycle.autopurge"))
             }
@@ -571,16 +571,16 @@ struct RecycleBinView: View {
     private func recycleRow(_ item: MemoItem,
                             atMs: Int64) -> some View {
         let checked = ui.selection.contains(item.id)
-        return HStack(spacing: 12) {
-            if ui.selecting {
-                Image(systemName: checked
-                    ? Icons.checkmarkCircleFill
-                    : Icons.circle)
-                    .font(FontFactory.font(
-                        size: f20, weight: .regular))
-                    .foregroundStyle(checked
-                        ? T.accent : T.textSecondary)
-            }
+        return HStack(spacing: IconToken.rowSpacing(
+            scale: SubpageLayout.tier.chromeScale)) {
+            // 勾选槽恒预留（图标令牌批）：进出多选
+            // 标题不跳移，非多选态字形隐去。
+            Image(systemName: checked
+                ? Icons.checkmarkCircleFill
+                : Icons.circle)
+                .iconToken(.row, color: checked
+                    ? T.accent : T.textSecondary)
+                .opacity(ui.selecting ? 1 : 0)
             VStack(alignment: .leading, spacing: 6) {
                 Text(item.title.isEmpty
                     ? Lang.t("list.untitled") : item.title)
@@ -673,6 +673,11 @@ struct RecycleBinView: View {
                                 library.commitPendingDeletion(
                                     id: item.id)
                             }
+                            ui.toast = SettingsToast(
+                                text: Lang.tf(
+                                    "recycle.purged_toast",
+                                    ["n": "\(targets.count)"]),
+                                isError: false)
                             exitSelecting()
                         } label: {
                             Text(Lang.t("recycle.purge"))

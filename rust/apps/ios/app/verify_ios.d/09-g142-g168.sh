@@ -1370,7 +1370,7 @@ if not ac:
     problems.append("RM160-7 actionCapsule missing")
 else:
     for needle in (".padding(.horizontal, 18)",
-                   ".padding(.vertical, 12)",
+                   ".frame(minHeight: 44)",
                    "glassControl(radius: "
                    "Radius.pill)",
                    ".disabled(!enabled)"):

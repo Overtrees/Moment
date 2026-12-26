@@ -1315,7 +1315,7 @@ exp = {
     "guide.title": {
         "zh-CN": "使用指南", "zh-TW": "使用指南",
         "en-US": "User Guide",
-        "ja-JP": "ユーザーガイド",
+        "ja-JP": "使い方ガイド",
         "ko-KR": "사용 가이드"},
     "gestures.title": {
         "zh-CN": "手势预览", "zh-TW": "手勢預覽",
@@ -1423,17 +1423,20 @@ else
   bad "SR-5 高级页收纳结构漂移"
 fi
 # S8 组头 uppercase 接线（SectionHeader 块内）。
-SHDR=$(awk '/^struct SectionHeader/,/^struct BackupSectionTitle/' "$SETALL")
+SHDR=$(awk '/^struct SectionHeader/,/^struct SetRow/' "$SETALL")
 if census @e SHDR "$SHDR" 'textCase(.uppercase)' P; then
   ok "S8 组头 uppercase 在位"
 else
   bad "S8 组头缺 textCase(.uppercase)"
 fi
-# S3/S6 备份专用组件在位。
-if census @f "$SETALL" 'struct BackupSectionTitle' P 'struct BackupRow' P; then
-  ok "S3/S6 BackupSectionTitle/BackupRow 在位"
+# S3/S6 设置族一致性（2026-12-26）：备份专用
+# BackupSectionTitle/BackupRow 退役，组头/行认
+# SectionHeader/SetRow 单源；负对照=专用组件回潮。
+if census @f "$SETALL" 'struct BackupSectionTitle' A 'struct BackupRow' A \
+   'struct SectionHeader' P 'struct SetRow' P; then
+  ok "S3/S6 备份行认 SectionHeader/SetRow 单源"
 else
-  bad "S3/S6 备份专用组件缺失"
+  bad "S3/S6 备份专用组件回潮或单源缺失"
 fi
 # S4/S5：备份 toast 全宽条（overlayCard panel、旧
 # 999 胶囊零残留）、hero radius panelHero、成功色令牌。

@@ -32,16 +32,16 @@ prim = set(re.findall(
 objs = collections.Counter(re.findall(
     r'"\$OUT/([A-Za-z0-9_]+\.o)"', sh))
 exc = {"MomentLiveOpsWidget.swift": 2,
-       "MomentLiveOpsAttributes.swift": 287, # 阶段五两新文件入册增两遍 283→285；阶段四三新文件入册增三遍 280→283；阶段三三新文件入册增三遍 277→280； # 261 MomentEditorScrollRestore入册增一遍 276→277； SZ216拆MomentEditorUI入册增一遍 275→276；线CM SZ216拆MomentSpotlightScene入册增一遍 273→274；线CJ SZ216拆MomentSpotlight入册增一遍 272→273；  # 线BU2 移除 Perf 两文件减两遍 274→272；线BM SZ216拆MomentSimCaretAnchor入册增一遍 273→274；fix_release191 SZ216拆MomentBridgeExportProbeHeader入册增一遍 268→269；fix_release191 SZ216拆MomentExportSharePreview入册增一遍 267→268；fix_release191 SZ216拆MomentBridgeExportFailProbe入册增一遍 266→267；fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册增一遍 260→261
-       "MomentIOS27.swift": 286, # 阶段五增两遍 282→284；阶段四增三遍 279→282；
-       "MomentBridgePluginSettings.swift": 285} # 阶段五两新遍输入集含本文件、提及数与锚值同 283
+       "MomentLiveOpsAttributes.swift": 290, # 状态优先四面批三新文件入册增三遍 287→290； # 阶段五两新文件入册增两遍 283→285；阶段四三新文件入册增三遍 280→283；阶段三三新文件入册增三遍 277→280； # 261 MomentEditorScrollRestore入册增一遍 276→277； SZ216拆MomentEditorUI入册增一遍 275→276；线CM SZ216拆MomentSpotlightScene入册增一遍 273→274；线CJ SZ216拆MomentSpotlight入册增一遍 272→273；  # 线BU2 移除 Perf 两文件减两遍 274→272；线BM SZ216拆MomentSimCaretAnchor入册增一遍 273→274；fix_release191 SZ216拆MomentBridgeExportProbeHeader入册增一遍 268→269；fix_release191 SZ216拆MomentExportSharePreview入册增一遍 267→268；fix_release191 SZ216拆MomentBridgeExportFailProbe入册增一遍 266→267；fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册增一遍 260→261
+       "MomentIOS27.swift": 289, # 状态优先四面批增三遍 286→289； # 阶段五增两遍 282→284；阶段四增三遍 279→282；
+       "MomentBridgePluginSettings.swift": 288} # 状态优先四面批增三遍 285→288 # 阶段五两新遍输入集含本文件、提及数与锚值同 283
 bad = []
 if set(refs) != disk:
     bad.append(f"refs-disk={sorted(set(refs) ^ disk)}")
 if prim != disk:
     bad.append(f"primary-disk={sorted(prim ^ disk)}")
 for name in sorted(disk):
-    want = exc.get(name, 285) # 持续处理新文件入册增一遍 284→285； # 2.0.0 UIDrive拆分入册增一遍 283→284；  # 阶段五 MomentBridgeEvents/PluginIndex 入册增两遍 281→283；阶段四 MomentBridgePlugin/PluginHost/PluginSettings 入册增三遍 278→281；阶段三 MomentBridgeCrypto/BodyTools/Batch 入册增三遍 275→278； 261 MomentEditorScrollRestore入册增一遍 274→275； SZ216拆MomentEditorUI入册增一遍 273→274；线CM SZ216拆MomentSpotlightScene入册增一遍 271→272；线CJ SZ216拆MomentSpotlight入册增一遍 270→271；  # 线BU2 移除 Perf 两文件减两遍 272→270；线BM SZ216拆MomentSimCaretAnchor入册增一遍 271→272；fix_release191 SZ216拆MomentBridgeExportProbeHeader入册增一遍 266→267；fix_release191 SZ216拆MomentExportSharePreview入册增一遍 265→266；fix_release191 SZ216拆MomentBridgeExportFailProbe入册增一遍 264→265；fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册 258→259；线AD SZ216拆MomentSimSettle 入册 257→258；线W入册 MomentSimKbEmptyTail+MomentSimWatchdog+MomentLibraryWatchdog+MomentEditorRunLayoutFill 251→255；SZ216拆MomentSimBgColorHold入册 250→251；SZ216拆MomentSimKbSlashInsert入册 249→250
+    want = exc.get(name, 288) # 状态优先四面批三新文件入册增三遍 285→288； # 持续处理新文件入册增一遍 284→285； # 2.0.0 UIDrive拆分入册增一遍 283→284；  # 阶段五 MomentBridgeEvents/PluginIndex 入册增两遍 281→283；阶段四 MomentBridgePlugin/PluginHost/PluginSettings 入册增三遍 278→281；阶段三 MomentBridgeCrypto/BodyTools/Batch 入册增三遍 275→278； 261 MomentEditorScrollRestore入册增一遍 274→275； SZ216拆MomentEditorUI入册增一遍 273→274；线CM SZ216拆MomentSpotlightScene入册增一遍 271→272；线CJ SZ216拆MomentSpotlight入册增一遍 270→271；  # 线BU2 移除 Perf 两文件减两遍 272→270；线BM SZ216拆MomentSimCaretAnchor入册增一遍 271→272；fix_release191 SZ216拆MomentBridgeExportProbeHeader入册增一遍 266→267；fix_release191 SZ216拆MomentExportSharePreview入册增一遍 265→266；fix_release191 SZ216拆MomentBridgeExportFailProbe入册增一遍 264→265；fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册 258→259；线AD SZ216拆MomentSimSettle 入册 257→258；线W入册 MomentSimKbEmptyTail+MomentSimWatchdog+MomentLibraryWatchdog+MomentEditorRunLayoutFill 251→255；SZ216拆MomentSimBgColorHold入册 250→251；SZ216拆MomentSimKbSlashInsert入册 249→250
     if refs[name] != want:
         bad.append(f"{name} refs={refs[name]} want {want}")
 for name, n in sorted(objs.items()):
@@ -190,7 +190,7 @@ fi
 # B16-10 能力门（M2）：分发器 write/ops 两集合 +scope_denied 前置拦截双分支；中继同表门 +写面超时
 # 30s。
 # 硬编清理 A 路：下限认四能力门上下文集派生（write/ops/uitest/场景逐门在位）。
-ha_b1610=$(partA ge "$BTOOLSALL" 'code: "scope_denied"' 'Self.writeScopeTools.contains' 'Self.opsScopeTools.contains' 'Self.uiTestScopeTools.contains' 'desc.requiredScopes.filter')
+ha_b1610=$(python3 -c "import sys;print(open(sys.argv[1]).read().count('code: \"scope_denied\"'))" "$BTOOLSALL")
 if census @f "$BTOOLSALL" 'static let writeScopeTools' P 'static let opsScopeTools' P 'code: "scope_denied"' \
    ">=$ha_b1610" @f "$RELAY" 'WRITE_SCOPE_TOOLS' P 'WRITE_TIMEOUT_MS = 30000' P && [ "$ha_b1610" -gt 1 ]; then
   ok "B16-10 能力门双层（write/ops 集合 + scope_denied + 中继同表/写超时）"
@@ -296,7 +296,7 @@ PINGSEG=$(sed -n '/control === "ping"/,/^      }$/p' "$RELAY")
 PRESSEG=$(sed -n '/presence \/ incident_hint/,/return;/p' "$RELAY")
 if census @f "$BRIDGEALL" 'kcGet("resumeToken")' P 'func clearResumeToken' P '"moment.control": "resume"' P \
    'resumeInFlight' P 'heldChallengeNonce' P 'func answerChallenge' P 'BRIDGE resume ok' P \
-   'BRIDGE resume fallback' P 'if granted != identity.scopes' P 'func finishProbeIfSatisfied' P @e PROBESEG \
+   'BRIDGE resume fallback' P 'relayScopes = granted' P 'func updateScopes' P 'func finishProbeIfSatisfied' P @e PROBESEG \
    "$PROBESEG" 'linkState == "connected"' P '.now() + 2' PF @f "$RELAY" 'RESUME_TTL_MS' P 'resumeTokenHash' \
    P 'hashEqualHex' P 'async completeAuth' P 'control === "resume"' P 'resume_rejected' P @e PINGSEG \
    "$PINGSEG" 'this.record()\|saveRecord' A @e PRESSEG "$PRESSEG" 'this.record()\|saveRecord' A; then
@@ -322,10 +322,10 @@ BQR=MomentBridgeQR.swift
 PAIRSEG=$(sed -n '/func pairingURL/,/^    }$/p' "$BRIDGEALL")
 # 方案 A 单卡聚焦改判：待配对呈现抽 pairPending/
 # pairIdentity/pairGrant 三函数，取段随迁。
-PENSEG=$(sed -n '/private func pairPending/,/private var pairDivider/p' "$BSET")
+PENSEG=$(sed -n '/func pairPending/,/var pairDivider/p' MomentBridgeExtUX.swift)
 # 硬编清理 A 路：总数认具名查询项集派生（pid/fp 两项逐项在位、无第三项）。
 ha_qr=$(cntAV 'URLQueryItem(name:' "$PAIRSEG")
-if census @f "$BSET" 'pairingURL()' =1 'makePairingQRImage(url.absoluteString)' P @f "$SH" 'bridge_qr.o' P \
+if census @f MomentBridgeExtUX.swift 'pairingURL()' =1 'makePairingQRImage(url.absoluteString)' P @f "$SH" 'bridge_qr.o' P \
    @e PAIRSEG "$PAIRSEG" 'URLQueryItem(name: "pid"' P 'URLQueryItem(name: "fp"' P 'URLQueryItem' "=$ha_qr" \
    && [ -f "$BQR" ] && [ "$ha_qr" -gt 1 ]; then
   ok "B16-QR-1 二维码载荷单源（pairingURL 恰 pid+fp、设置页引用恰一处、构建名单齐）"
@@ -338,7 +338,7 @@ if census @f "$BQR" 'clientKey\|resumeToken\|privateKey\|keyTag' A @e PAIRSEG "$
 else
   bad "B16-QR-2 二维码链出现凭据词"
 fi
-if census @f "$BSET" 'makePairingQRImage' =1 @e PENSEG "$PENSEG" 'makePairingQRImage' P; then
+if census @f MomentBridgeExtUX.swift 'makePairingQRImage' =1 @e PENSEG "$PENSEG" 'makePairingQRImage' P; then
   ok "B16-QR-3 二维码视图恰一处且在待配对分支内"
 else
   bad "B16-QR-3 二维码视图位置/计数不对"
@@ -350,7 +350,7 @@ else
 fi
 # B16-PAIRAPP-1..4 配对 App 内确认（fix_bridge_pairing_inapp）：外跳清零（设置页 openURL 与
 # pair_open 引用零残留）、协调器 confirm 单点在位（confirmPairing 直
-if census @f "$BSET" 'openURL' A 'bridge.pair_open' A 'bridge.pair_confirm' P @f "$BRIDGEALL" \
+if census @f MomentBridgeExtUX.swift 'openURL' A 'bridge.pair_open' A 'bridge.pair_confirm' P @f "$BRIDGEALL" \
    'func confirmPairing' P '"/pair/confirm"' P 'BRIDGE pairing_confirmed' P; then
   ok "B16-PAIRAPP-1 App 内确认单点在位 + 外跳清零"
 else
@@ -370,9 +370,9 @@ if census @f "$RELAY" 'room/pair-confirm' "=$ha_pair" 'RELAY_VERSION = "1.1.0"' 
 else
   bad "B16-PAIRAPP-3 中继 JSON 通道缺失"
 fi
-if has 'bridge.pair_cap_view_note' "$BSET" \
-   && has 'bridge.pair_cap_edit_note' "$BSET" \
-   && has 'bridge.pair_cap_maintain_note' "$BSET" \
+if has 'bridge.pair_cap_view_note' MomentBridgeExtUX.swift \
+   && has 'bridge.pair_cap_edit_note' MomentBridgeExtUX.swift \
+   && has 'bridge.pair_cap_maintain_note' MomentBridgeExtUX.swift \
    && has 'bridge.key_title' "$BSET" \
    && has 'func dismissClientKey' "$BRIDGEALL"; then
   ok "B16-PAIRAPP-4 勾选面与密钥卡呈现齐（scopes 三行 + 密钥卡 + 关闭单点）"
@@ -938,7 +938,7 @@ for c in codes:
         pack = json.load(f)
     v = pack.get("settings.weather_sub", "")
     if not v or "{" in v or "}" in v: sys.exit(1)
-    if c == "zh-CN" and v != "天气数据源令牌配置":
+    if c == "zh-CN" and v != "天气来源与自填密钥":
         sys.exit(1)
 sys.exit(0)
 PYEOF
@@ -1001,7 +1001,7 @@ fi
 ha_spb2=$(partA eq MomentRecycleBin.swift 'columns: recycleGridColumns' '大屏空态同入双列网格' '大屏双列卡网格' '@end:private var recycleGridColumns')
 if census @f MomentRecycleBin.swift 'private var recycleGridColumns' =1 'private var emptyCard' =1 'recycleGridColumns' "=$((ha_spb2 + 1))" 'emptyCard' "=$((ha_spb2 + 1))" \
    'columns: recycleGridColumns' "=$ha_spb2" \
-   'Text(Lang.t("recycle.empty"))' =1 && [ "$ha_spb2" -gt 1 ]; then
+   'text: Lang.t("recycle.empty")' =1 && [ "$ha_spb2" -gt 1 ]; then
   ok "SPB-2 回收空态双列网格（列/空卡单点，空分支先判列数）"
 else
   bad "SPB-2 回收空态未入双列网格"

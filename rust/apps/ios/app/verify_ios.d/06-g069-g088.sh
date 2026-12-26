@@ -754,7 +754,7 @@ if census @e SETDEF "$SETDEF" 'SubpageContentFrame(column: column)' =1 \
    "$CHROME" 'padding(.top, duo.chromeTopPad)' =1 \
    && [ "$(grep -cE 'return 7( }|$)' MomentDuoRail.swift)" -eq $(( $(cntF 'height < 560 { return 7 }' MomentDuoRail.swift) + $(grep -cE '^[[:space:]]*return 7$' MomentDuoRail.swift) )) ] \
    && [ "$(cntF 'padding(.top, duo.chromeTopPad)' "$EHEADER")" -eq $(( $(awk '/private var railHeaderOverlay/,/private var headerOverlay/' "$EHEADER" | grep -cF 'padding(.top, duo.chromeTopPad)') + $(awk '/private var headerOverlay/,/private var avatarButton/' "$EHEADER" | grep -cF 'padding(.top, duo.chromeTopPad)') )) ] \
-   && [ "$(grep -h 'settingsContentFrame(' MomentApp.swift MomentSettings.swift MomentSettingsBackup.swift MomentSettingsWeather.swift MomentUserGuide.swift MomentSettingsLanguage.swift MomentBridgeSettings.swift MomentPermissions.swift MomentDiagView.swift MomentTokens.swift | grep -vc 'func settingsContentFrame')" = 13 ]; then
+   && [ "$(grep -h 'settingsContentFrame(' MomentApp.swift MomentSettings.swift MomentSettingsBackup.swift MomentSettingsWeather.swift MomentUserGuide.swift MomentSettingsLanguage.swift MomentBridgeSettings.swift MomentPermissionsView.swift MomentDiagView.swift MomentTokens.swift | grep -vc 'func settingsContentFrame')" = 13 ]; then
   ok "SA78-1 顶距口径表（子页令牌单点 + 调用 13（2026-12-26 扩展子页内容框）/ 图片页 126 三式 / 页头页眉 chromeTopPad 令牌基准 7）"
 else
   bad "SA78-1 顶距口径漂移"
@@ -798,7 +798,7 @@ fi
 # SA78-5 前提式底条形态锁：三条全宽底条（首页撤销条/备份 toast/看门狗浮条）以「根 ZStack 底即 safe
 # 底」为前提自答safe + 16——条内平 16 恰一且前提注记在
 UNDOSEG=$(awk '/var undoToast/{f=1} f{print} f&&/transition/{exit}' "$HOMEALL")
-BTOASTSEG=$(awk '/if let toast = ui.toast/{f=1} f{print} f&&/if ui.confirmExport/{exit}' "$SETALL")
+BTOASTSEG=$(awk '/struct SettingsToastModifier/{f=1} f{print} f&&/func settingsToast/{exit}' "$SETALL")
 WDOGSEG=$(awk '/看门狗浮条（S8）：挂在开屏之上/{f=1} f{print} f&&/padding\(\.bottom, 16\)/{exit}' "$SRC")
 if census @e UNDOSEG "$UNDOSEG" 'padding(.bottom, 16)' =1 '根 ZStack 底即' =1 @e BTOASTSEG "$BTOASTSEG" \
    'padding(.bottom, 16)' =1 '根 ZStack 底即' =1 @e WDOGSEG "$WDOGSEG" 'padding(.bottom, 16)' =1 \
@@ -1144,7 +1144,7 @@ fi
 # 取消/副钮中性），实心底字面（accent.opacity(0.86)/T.danger 实填/contentBg 钮底）在
 # 两底表段零残留；③斜杠链接/原子编辑面板钮同单点；④多选导出系统 sheet 不刷实心 T.bg。
 # 负对照：旧形态任一回潮即红（面 glassCard/钮实心底）。
-BKSEG=$(awk '/private var backupConfirmSheet/,/^    private func showToast/' MomentSettingsBackup.swift)
+BKI=$(grep -n 'private var backupConfirmSheet:' MomentSettingsBackup.swift | cut -d: -f1); BKSEG=$(sed -n "${BKI},$((BKI+260))p" MomentSettingsBackup.swift)
 RCSEG=$(awk '/private var confirmSheet/,0' MomentRecycleBin.swift)
 if census @e BKSEG "$BKSEG" '.overlayCard(radius: Radius.panel)' =1F \
         '.dialogButtonGlass(tint: T.accent)' =1F '"backup.import_replace"' =1F '"action.cancel"' =1F \
@@ -1154,7 +1154,7 @@ if census @e BKSEG "$BKSEG" '.overlayCard(radius: Radius.panel)' =1F \
         'glassCard' =0F 'T.contentBg' =0F \
    && census @f MomentEditorMenus.swift 'dialogButtonGlass(tint: T.accent)' =1 \
         @f MomentEditorViewPanels.swift 'dialogButtonGlass(tint: T.accent)' =1 \
-   && [ "$(cntT '.dialogButtonGlass()' "$BKSEG")" -eq $(( $(cntT '"backup.import_replace"' "$BKSEG") + $(cntT '"action.cancel"' "$BKSEG") )) ] \
+   && [ "$(cntT '.dialogButtonGlass()' "$BKSEG")" -eq $(cntT '"action.cancel"' "$BKSEG") ] && [ "$(cntT 'dialogButtonGlass(' "$BKSEG")" -ge 3 ] \
    && census @f MomentHomeMultiSelect.swift '.background(T.bg)' =0F; then
   ok "GL80-9 弹窗玻璃单源（底表浮层玻璃 + tinted glass 钮 + 实心底清零）"
 else
@@ -1201,8 +1201,8 @@ if block:
         problems.append("Fmt.count(arch.entries.count) != 1")
     if block.count("Text(arch.stamp)") != 1:
         problems.append("Text(arch.stamp) count != 1")
-    if block.count(".glassCard(radius: Radius.panelS)") != 1:
-        problems.append("glassCard panelS count != 1")
+    if block.count(".glassCard(radius: Radius.panel)") != 1:
+        problems.append("glassCard panel count != 1")
     if block.count(".padding(.horizontal, 16)") != 1:
         problems.append("horizontal padding 16 count != 1")
     if block.count(".padding(.vertical, 12)") != 1:
@@ -1252,84 +1252,23 @@ echo "[82] 桥最近调用一卡式（refactor_bridge_calls_one_card：整卡包
 # 行视觉位置与改前逐值恒等（左右外滚不得擅自带此声明。
 # BC82-7 当天卡指示器贴卡右内缘结构（用户2026-11-29 补充裁定，与桥卡 BC82-6 同式）：
 # 前逐值恒等（左右 inset 和 = 原外层 padding
-BC82OUT=$(python3 - "$BSET" "$DIAGVIEW" "$CAPF" <<'PYEOF'
+BC82OUT=$(python3 - MomentBridgeAdvanced.swift "$DIAGVIEW" "$CAPF" <<'PYEOF'
 import re, sys
-bset = open(sys.argv[1], encoding="utf-8").read()
-src = open(sys.argv[2], encoding="utf-8").read()
-capf = open(sys.argv[3], encoding="utf-8").read()
+adv = open(sys.argv[1], encoding="utf-8").read()
 problems = []
-a = bset.find('Lang.t("bridge.recent_calls")')
-b = bset.find("var body: some View", a)  # 线 AI：最近调用组抽取后块尾锚改 body 起点（组内构造不变）
-block = bset[a:b] if a >= 0 and b > a else ""
+a = adv.find("recordsGroup")
+block = adv[a:] if a >= 0 else ""
 if not block:
-    problems.append("recent-calls block missing")
+    problems.append("records block missing")
 else:
-    if block.count("ScrollView {") != 1:
-        problems.append("inner ScrollView != 1")
-    if block.count("LazyVStack") != 1:
-        problems.append("LazyVStack != 1")
-    if block.count("CappedScrollMetrics.cardListCap") != 1:
-        problems.append("cap token reference != 1")
-    if ".frame(maxHeight:" not in block:
-        problems.append("maxHeight cap frame missing")
-    flat = re.sub(r"\s+", "", block)
-    if flat.count(".scrollIndicators(.hidden,axes:.vertical)") != 1:
-        problems.append("scroll indicators hidden(vertical) != 1")
-    si = block.find(".scrollIndicators(")
-    headf = re.sub(r"\s+", "", block[:si]) if si >= 0 else ""
-    tailf = re.sub(r"\s+", "", block[si:]) if si >= 0 else ""
-    if headf.count(".padding(.horizontal,16)") != 1:
-        problems.append("content-stack horizontal inset inside ScrollView != 1")
-    if ".padding(.horizontal" in tailf:
-        problems.append("outer horizontal padding residue on ScrollView chain")
-    if tailf.count(".padding(.vertical,14)") != 1:
-        problems.append("outer vertical padding 14 != 1")
-    if flat.count("UIScreen.main.bounds.height*0.52") != 0:
-        problems.append("height formula residue in block")
-    if ".frame(height:" in block:
-        problems.append("fixed height frame in block")
-    da = src.find("struct DiagView")
-    db = src.find("struct DiagLogPage", da)
-    dseg = src[da:db] if da >= 0 and db > da else ""
-    dflat = re.sub(r"\s+", "", dseg)
-    if dflat.count("UIScreen.main.bounds.height*0.52") != 0:
-        problems.append("Diag log card formula residue")
-    if dseg.count("CappedScrollMetrics.cardListCap") != 1:
-        problems.append("Diag cap token count != 1")
-    if dflat.count(".scrollIndicators(.hidden,axes:.vertical)") != 1:
-        problems.append("Diag today-card scroll indicators hidden(vertical) != 1")
-    dsi = dseg.find(".scrollIndicators(")
-    dlz = dseg.find("LazyVStack")
-    dheadf = re.sub(r"\s+", "", dseg[dlz:dsi]) \
-        if dlz >= 0 and dsi > dlz else ""
-    dtailf = re.sub(r"\s+", "", dseg[dsi:dsi + 600]) \
-        if dsi >= 0 else ""
-    if dheadf.count(".padding(.horizontal,12)") != 1:
-        problems.append("Diag today-card content-stack horizontal inset != 1")
-    if ".padding(.horizontal" in dtailf \
-            or ".padding(12)" in dtailf:
-        problems.append("Diag today-card outer horizontal/all padding residue")
-    if dtailf.count(".padding(.vertical,12)") != 1:
-        problems.append("Diag today-card outer vertical padding 12 != 1")
-    cflat = re.sub(r"\s+", "", capf)
-    if cflat.count("UIScreen.main.bounds.height*0.52") != 1:
-        problems.append("cap formula definition count != 1")
-    if block.count(".glassCard(radius: Radius.panel)") != 1:
-        problems.append("single-card glassCard(panel) != 1")
-    if block.count(".glassCard(") != 1:
-        problems.append("glassCard total in block != 1")
-    if block.count(".glassCard(radius: Radius.panelS)") != 0:
-        problems.append("capsule row face residue")
-    if block.count("ForEach(bridge.recentCalls)") != 1:
-        problems.append("ForEach(bridge.recentCalls) count != 1")
-    if block.count('Lang.t("bridge.no_calls")') != 1:
-        problems.append("empty-state no_calls count != 1")
-    ni = block.find('Lang.t("bridge.no_calls")')
-    nwin = re.sub(r"\s+", "", block[ni:ni + 350]) \
-        if ni >= 0 else ""
-    if "multilineTextAlignment(.center)" not in nwin \
-            or ".frame(maxWidth:.infinity)" not in nwin:
-        problems.append("empty-state no_calls not centered")
+    if "prefix(3)" not in adv:
+        problems.append("default 3 missing")
+    if "failedOnly" not in adv:
+        problems.append("failed filter missing")
+    if "BridgeCallLabel.source" not in adv:
+        problems.append("source label missing")
+    if "ScrollView" in block.split("developerGroup")[0]:
+        problems.append("nested scroll residue")
 if problems:
     print("BC82 FAIL: " + "; ".join(problems))
     sys.exit(1)

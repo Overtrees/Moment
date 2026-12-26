@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import UIKit
 
 // ── 图标集全局单源（图标批 refactor/icons-single-
 // source，用户 2026-11-29 裁定：样式变量与图标集
@@ -58,6 +59,7 @@ enum Icons {
     static let puzzlePiece = "puzzlepiece.extension.fill"
     static let chevronLeft = "chevron.left"
     static let chevronDown = "chevron.down"
+    static let chevronUp = "chevron.up"
     static let chevronLeftForwardslashChevronRight = "chevron.left.forwardslash.chevron.right"
     static let ellipsis = "ellipsis"
     static let ellipsisCircle = "ellipsis.circle"
@@ -117,6 +119,23 @@ enum Icons {
     /// 插件未声明 icon 时的回落徽章（声明面
     /// 符号名是 manifest 数据、非代码字面）。
     static let pluginDefault = "puzzlepiece.extension.fill"
+    // 高级页五组行图标（高级页批）。
+    static let queue = "tray.full"
+    static let shortcuts = "bolt"
+    static let bolt = "bolt"
+    static let bell = "bell"
+    static let warning = "exclamationmark.triangle"
+    static let list = "list.bullet"
+    // 设置入口行图标（设置族批，outline 规律）。
+    static let globe = "globe"
+    static let lightbulb = "lightbulb"
+    static let envelope = "envelope"
+    static let infoCircle = "info.circle"
+    static let cloudSun = "cloud.sun"
+    static let shield = "shield"
+    static let stethoscope = "stethoscope"
+    static let lock = "lock"
+    static let lockOpen = "lock.open"
 }
 
 /// 斜杠菜单入口字形（2026-12-12 用户裁定）：
@@ -199,5 +218,119 @@ struct PermGuideGlyph: Shape {
         p.addLine(to: CGPoint(x: rect.minX + w * 0.40,
                               y: rect.minY + h * 0.77))
         return p
+    }
+}
+
+/// 图标令牌五档（图标令牌批，用户 2026-12-26
+/// 裁定）：字号随动态字体缩放并封顶、槽宽与
+/// 间距乘 chromeScale（s），封顶同乘 s——大屏
+/// 铬面放大时字形与槽同比例，不溢槽不压题。
+/// 组头无图标（SectionHeader 纯文字）。
+/// - row：行首图标 17 封顶 28、槽 28、regular、
+///   分类色（调用方给色，映射认 IconCategory）。
+/// - glyph：chevron 等弱字形 15 封顶 20、槽宽
+///   28、semibold、panelGlyphMuted。
+/// - plugin：插件徽章 24 封顶 32、槽 38、bold、
+///   分类色。
+/// - empty：空态大图标 28 封顶 36、槽 56、
+///   textSecondary。
+/// - chrome：页头钮 17×s、槽 46×s、bold（铬面
+///   不随动态字体，s 单源 DuoChrome）。
+enum IconToken {
+    case row, glyph, plugin, pluginDetail, empty, chrome
+
+    var baseSize: CGFloat {
+        switch self {
+        case .row, .chrome: return 17
+        case .glyph: return 15
+        case .plugin: return 24
+        case .empty, .pluginDetail: return 28
+        }
+    }
+    var cap: CGFloat {
+        switch self {
+        case .row: return 28
+        case .glyph: return 20
+        case .plugin: return 32
+        case .empty, .pluginDetail: return 36
+        case .chrome: return 46
+        }
+    }
+    var slot: CGFloat {
+        switch self {
+        case .row, .glyph: return 28
+        case .plugin: return 38
+        case .empty, .pluginDetail: return 56
+        case .chrome: return 46
+        }
+    }
+    var weight: UIFont.Weight {
+        switch self {
+        case .row, .empty: return .regular
+        case .glyph: return .semibold
+        case .plugin, .pluginDetail, .chrome: return .bold
+        }
+    }
+    private var style: UIFont.TextStyle {
+        switch self {
+        case .row, .chrome: return .body
+        case .glyph: return .subheadline
+        case .plugin: return .title2
+        case .empty, .pluginDetail: return .title1
+        }
+    }
+    /// 字形点数：动态字体缩放后封顶，封顶乘 s；
+    /// chrome 档恒 17×s（铬面口径）。
+    func size(scale s: CGFloat) -> CGFloat {
+        if self == .chrome { return baseSize * s }
+        return min(
+            FontFactory.scaledSize(baseSize,
+                                   style: style),
+            cap * s)
+    }
+    func slotSize(scale s: CGFloat) -> CGFloat {
+        slot * s
+    }
+    /// 行内图标与标题间距（标题左缘 = 行横垫 16
+    /// + 槽 28 + 间距 12 = 56，乘 s 同步）。
+    static func rowSpacing(scale s: CGFloat)
+        -> CGFloat { 12 * s }
+}
+
+/// 分类色映射单源（设置入口与插件共用）：四类
+/// 认 MomentTokens cat* 明暗双值，未知类回落
+/// accent。插件声明 tint 字符串与设置入口类别
+/// 同走本映射，禁各面自写色表。
+enum IconCategory {
+    static func color(_ key: String) -> Color {
+        switch key {
+        case "ops": return T.catOps
+        case "diag": return T.catDiag
+        case "create": return T.catCreate
+        case "connector": return T.catConnector
+        default: return T.accent
+        }
+    }
+}
+
+extension View {
+    /// 图标令牌呈现单点：字号/字重/槽宽同档
+    /// 施加，颜色由调用方给（分类色/弱字形色/
+    /// 空态色分工见 IconToken 注）。
+    func iconToken(_ token: IconToken,
+                   color: Color) -> some View {
+        let s = SubpageLayout.tier.chromeScale
+        return self
+            .font(FontFactory.font(
+                size: token.size(scale: s),
+                weight: token.weight))
+            .foregroundStyle(color)
+            .frame(width: token.slotSize(scale: s),
+                   height: token.slotSize(scale: s))
+    }
+    /// chevron 单源（glyph 档）：全族 SF
+    /// chevron.right，文本 › 与自绘折线退役。
+    func chevronGlyph() -> some View {
+        iconToken(.glyph, color: T.panelGlyphMuted)
     }
 }

@@ -7,7 +7,7 @@ def strip(p):
         if not ln.lstrip().startswith("//"))
 coord = strip("MomentBridge.swift")
 pair = strip("MomentBridgePairing.swift")
-setg = strip("MomentBridgeSettings.swift")
+setg = strip("MomentBridgeSettings.swift") + strip("MomentBridgeExtUX.swift") + strip("MomentBridgeAdvanced.swift")
 plug = strip("MomentBridgePlugin.swift")
 host = strip("MomentBridgePluginHost.swift")
 eng = strip("MomentBridgeUIDrive.swift")
@@ -63,7 +63,7 @@ checks = {
       and '"bridge.uidrive_banner"' in eng
       and '"bridge.uidrive_stop"' in eng,
 }
-psetg = strip("MomentBridgePluginSettings.swift")
+psetg = strip("MomentBridgePluginSettings.swift") + strip("MomentBridgeExtUX.swift")
 # 改判（2026-12-26 插件详情 UI）：安装确认弹窗
 # 文本串退役，uiDrive 声明改详情权限分组明示。
 checks["install_declared"] = \

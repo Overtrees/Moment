@@ -22,6 +22,7 @@ struct AdvancedView: View {
     @EnvironmentObject private var langStore: LangStore
     @Environment(\.dismiss) private var dismiss
     @StateObject private var nav = AdvancedNav()
+    @StateObject private var permCenter = PermCenter()
 
     final class AdvancedNav: ObservableObject {
         #if MOMENT_SIM_SCREENSHOTS
@@ -77,25 +78,69 @@ struct AdvancedView: View {
 
     /// 诊断入口行：行本体与路由零改动。
     private var diagRow: some View {
-        SetRow(title: Lang.t("settings.diag")) {
+        SetRow(title: Lang.t("settings.diag"),
+               meta: diagSummary,
+               icon: Icons.stethoscope,
+               iconColor: T.catDiag) {
             nav.open(.diag)
         }
+    }
+    /// 诊断动态摘要：最近日志时刻+级别词，
+    /// onAppear 快照读（不挂 DiagLog 观察）。
+    @StateObject private var diagSnap = DiagSnap()
+    final class DiagSnap: ObservableObject {
+        @Published var text: String?
+    }
+    private var diagSummary: String? {
+        diagSnap.text
+    }
+    private func refreshDiagSummary() {
+        DiagLog.shared.loadIfNeeded()
+        guard let last = DiagLog.shared.today.last
+        else {
+            diagSnap.text = Lang.t("diag.empty")
+            return
+        }
+        diagSnap.text = Lang.tf(
+            "settings.diag_summary",
+            ["when": Fmt.backupWhen(last.ts),
+             "level": last.level])
     }
 
     /// 权限入口行（2026-12-26 自主页迁入）：
     /// 行本体/副标题键零改动。
     private var permissionsRow: some View {
         SetRow(title: Lang.t("perm.title"),
-               meta: Lang.t("perm.settings_sub")) {
+               meta: permSummary,
+               icon: Icons.shield,
+               iconColor: T.catOps) {
             nav.open(.permissions)
         }
     }
 
+    private var permSummary: String {
+        let active = PermKind.activeKinds.map {
+            permCenter.statuses[$0] ?? .unknown
+        }
+        let ok = active.filter {
+            $0.userWordKey == "perm.status_on"
+        }.count
+        let denied = active.filter {
+            $0.userWordKey == "perm.status_off_word"
+        }.count
+        return denied > 0
+            ? Lang.tf("perm.summary_denied",
+                ["ok": "\(ok)", "denied": "\(denied)"])
+            : Lang.tf("perm.summary_ok",
+                ["ok": "\(ok)"])
+    }
     /// 天气入口行（2026-12-26 自主页迁入）：
     /// 行本体/副标题键零改动。
     private var weatherRow: some View {
         SetRow(title: Lang.t("settings.weather"),
-               meta: Lang.t("settings.weather_sub")) {
+               meta: Lang.t("settings.weather_sub"),
+               icon: Icons.cloudSun,
+               iconColor: T.catCreate) {
             nav.open(.weather)
         }
     }
@@ -179,6 +224,8 @@ struct AdvancedView: View {
             // 同式；诊断覆盖登记见 MomentDiag-
             // Coverage settings 模块）。
             DiagLog.shared.log(.trace, "SET advanced enter")
+            permCenter.refreshAll()
+            refreshDiagSummary()
         }
         // 自检驱动注册：高级页——诊断行路由动作
         // （与各 SetRow 点按同体：直写 nav.
@@ -215,6 +262,7 @@ struct AdvancedView: View {
 struct SettingsSubPage: View {
     let sub: SettingsView.Sub
     let library: Library
+    var onRoute: ((SettingsView.Sub) -> Void)? = nil
 
     var body: some View {
         switch sub {
@@ -223,7 +271,9 @@ struct SettingsSubPage: View {
         case .recycle:
             RecycleBinView(library: library)
         case .guide:
-            UserGuideView()
+            UserGuideView(
+                onOpenBridge: { onRoute?(.bridge) },
+                onOpenBackup: { onRoute?(.backup) })
         case .language:
             LanguageView()
         case .advanced:
@@ -234,6 +284,202 @@ struct SettingsSubPage: View {
             PermissionsView()
         case .bridge:
             BridgeSettingsView()
+        case .diag:
+            DiagView(library: library)
         }
+    }
+}
+
+// ── 设置族共享组件（设置族一致性批）：开关行/
+// 空态卡/搜索框/toast/危险确认单源，各子页
+// 禁自写同形。toast 成功 3s、错误 6s。
+struct ToggleRow: View {
+    var title: String
+    var meta: String? = nil
+    var icon: String? = nil
+    var iconColor: Color = T.accent
+    @Binding var isOn: Bool
+    @ObservedObject private var fontHub = FontHub.shared
+    private var f16: CGFloat {
+        FontFactory.scaledSize(16, style: .callout)
+    }
+    private var f12: CGFloat {
+        FontFactory.scaledSize(12, style: .caption1)
+    }
+    var body: some View {
+        HStack(spacing: IconToken.rowSpacing(
+            scale: SubpageLayout.tier.chromeScale)) {
+            if let icon {
+                Image(systemName: icon)
+                    .iconToken(.row, color: iconColor)
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                Text(title)
+                    .font(FontFactory.font(
+                        size: f16, weight: .bold))
+                    .foregroundStyle(T.textMain)
+                if let meta {
+                    Text(meta)
+                        .font(FontFactory.font(
+                            size: f12, weight: .regular))
+                        .foregroundStyle(T.glassLabel)
+                }
+            }
+            Spacer()
+            Toggle("", isOn: $isOn)
+                .labelsHidden()
+                .tint(T.accent)
+                .accessibilityLabel(title)
+        }
+        .padding(.horizontal, 16
+                 * SubpageLayout.tier.rowPadH)
+        .padding(.vertical, 14
+                 * SubpageLayout.tier.rowPadV)
+    }
+}
+
+/// 空态卡单源：empty 档大图标 + 一句说明 +
+/// 可选动作钮（文字钮热区 44）。
+struct SettingsEmptyCard: View {
+    var icon: String
+    var text: String
+    var actionTitle: String? = nil
+    var action: (() -> Void)? = nil
+    @ObservedObject private var fontHub = FontHub.shared
+    private var f14: CGFloat {
+        FontFactory.scaledSize(14, style: .body)
+    }
+    private var f15: CGFloat {
+        FontFactory.scaledSize(15, style: .subheadline)
+    }
+    var body: some View {
+        VStack(spacing: 10) {
+            Image(systemName: icon)
+                .iconToken(.empty,
+                           color: T.textSecondary)
+            Text(text)
+                .font(FontFactory.font(
+                    size: f14, weight: .regular))
+                .foregroundStyle(T.glassLabel)
+                .multilineTextAlignment(.center)
+            if let actionTitle, let action {
+                Button(actionTitle, action: action)
+                    .font(FontFactory.font(
+                        size: f15, weight: .bold))
+                    .foregroundStyle(T.accent)
+                    .frame(minHeight: 44)
+                    .bridgeHitTarget()
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 24)
+        .padding(.horizontal, 16)
+        .glassCard(radius: Radius.panel)
+    }
+}
+
+/// 搜索框单源（设置主页与指南目录共用）：
+/// 放大镜 glyph 档 + 输入 + 清除钮 44 热区。
+struct SettingsSearchField: View {
+    var placeholder: String
+    @Binding var text: String
+    @EnvironmentObject private var langStore: LangStore
+    @ObservedObject private var fontHub = FontHub.shared
+    private var f15: CGFloat {
+        FontFactory.scaledSize(15, style: .subheadline)
+    }
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: Icons.magnifyingglass)
+                .chevronGlyph()
+            TextField(placeholder, text: $text)
+                .font(FontFactory.font(
+                    size: f15, weight: .regular))
+                .foregroundStyle(T.textMain)
+                .autocorrectionDisabled()
+            if !text.isEmpty {
+                Button {
+                    text = ""
+                } label: {
+                    Image(systemName:
+                        Icons.xmarkCircleFill)
+                        .iconToken(.glyph,
+                                   color: T.panelGlyphMuted)
+                }
+                .buttonStyle(.plain)
+                .frame(minWidth: 44, minHeight: 44)
+                .accessibilityLabel(
+                    Lang.t("settings.search_clear"))
+            }
+        }
+        .padding(.horizontal, 14)
+        .frame(minHeight: 48)
+        .glassCard(radius: Radius.panel)
+    }
+}
+
+/// 设置族 toast 单源：成功勾/错误叹号分色，
+/// 成功 3 秒、错误 6 秒自动收（计时在修饰器）。
+// 全宽 toast 条（Web .backup-toast 同口径单源）。
+struct SettingsToast: Identifiable, Equatable {
+    let id = UUID()
+    var text: String
+    var isError: Bool
+}
+
+extension View {
+    func settingsToast(
+        _ toast: Binding<SettingsToast?>
+    ) -> some View {
+        modifier(SettingsToastModifier(toast: toast))
+    }
+}
+
+private struct SettingsToastModifier: ViewModifier {
+    @Binding var toast: SettingsToast?
+    @ObservedObject private var fontHub = FontHub.shared
+    private var f14: CGFloat {
+        FontFactory.scaledSize(14, style: .body)
+    }
+    func body(content: Content) -> some View {
+        content
+            .overlay(alignment: .bottom) {
+                if let toast {
+                    HStack(spacing: 10) {
+                        Image(systemName: toast.isError
+                            ? Icons
+                                .exclamationmarkCircleFill
+                            : Icons.checkmarkCircleFill)
+                            .iconToken(.glyph, color:
+                                toast.isError
+                                ? T.danger : T.success)
+                        Text(toast.text)
+                            .font(FontFactory.font(
+                                size: f14,
+                                weight: .regular))
+                            .foregroundStyle(T.textMain)
+                        Spacer()
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 14)
+                    .glassCard(radius: Radius.panel)
+                    .padding(.horizontal, 16)
+                    // 根 ZStack 底即 safe 底，前提式平 16。
+                    .padding(.bottom, 16)
+                    .transition(.move(edge: .bottom)
+                        .combined(with: .opacity))
+                }
+            }
+            .animation(.easeOut(duration: 0.2),
+                       value: toast?.id)
+            .task(id: toast?.id) {
+                guard let toast else { return }
+                let secs = toast.isError ? 6.0 : 3.0
+                try? await Task.sleep(
+                    nanoseconds: UInt64(secs * 1e9))
+                if self.toast?.id == toast.id {
+                    self.toast = nil
+                }
+            }
     }
 }

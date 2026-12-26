@@ -424,6 +424,18 @@
   --panel-icon-purple: var(--color-purple);
   --panel-icon-danger: var(--color-danger);
   --panel-glyph-muted: rgba(98, 98, 103, 0.72);
+  /* 图标令牌五档（与 iOS IconToken 同值）：
+     row 17/槽28、glyph 15/槽28、plugin 24/槽38、
+     empty 28/槽56、chrome 17/槽46（乘 chrome-scale）。
+     分类色 cat* 与 iOS T.cat* 明暗双值同账。 */
+  --icon-row-size: 17px; --icon-row-slot: 28px;
+  --icon-glyph-size: 15px; --icon-glyph-slot: 28px;
+  --icon-plugin-size: 24px; --icon-plugin-slot: 38px;
+  --icon-empty-size: 28px; --icon-empty-slot: 56px;
+  --icon-chrome-size: calc(17px * var(--chrome-scale));
+  --icon-chrome-slot: calc(46px * var(--chrome-scale));
+  --cat-ops: #5856d6; --cat-diag: #008080;
+  --cat-create: #d6336c; --cat-connector: #c93400;
   --editor-column-switch-width: 42px;
   --editor-column-switch-height: 26px;
   --editor-column-switch-inset: 3px;
@@ -520,6 +532,8 @@
     --panel-icon-purple: #c77dff;
     --panel-icon-danger: #ff453a;
     --panel-glyph-muted: rgba(216, 216, 222, 0.72);
+    --cat-ops: #7d7aff; --cat-diag: #64d2ff;
+    --cat-create: #ff6482; --cat-connector: #ff9f0a;
     --editor-column-switch-off-bg: #48484a;
     --glass-border: var(--glass-content-border);
     --glass-saturate: 1.35;

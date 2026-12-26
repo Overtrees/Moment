@@ -8,7 +8,7 @@ import json, glob
 idx=json.load(open("../../../../bridge/plugins/index.json"))["plugins"]
 oa=[p for p in idx if p["id"]=="app.moment.official.wechat-oa-draft"]
 plug=open("MomentBridgePlugin.swift").read()
-setv=open("MomentBridgePluginSettings.swift").read()
+setv=open("MomentBridgePluginSettings.swift").read() + open("MomentBridgeExtUX.swift").read()
 src=open("../../../../bridge/plugins/examples/wechat-oa-draft.mplugin").read()
 langs=glob.glob("../../web/lang/*.json")
 checks={

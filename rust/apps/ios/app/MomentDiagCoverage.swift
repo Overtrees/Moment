@@ -634,7 +634,7 @@ enum DiagCoverage {
                 + " surface:settings.advanced", srcExempt: ["FONT system ->|结果行非决策（动作/计数结果，无裁决）"]),
         DiagCoverageEntry(
             module: "permissions",
-            files: ["MomentPermissions.swift"],
+            files: ["MomentPermissions.swift", "MomentPermissionsView.swift"],
             surfaces: ["settings.permissions"],
             probes: [],
             anchors: ["SET permissions enter",
@@ -759,6 +759,7 @@ enum DiagCoverage {
                     "MomentBridgeUITestBgSheet.swift",
                     "MomentBridgeUITestMedia.swift",
                     "MomentBridgeSettings.swift",
+                    "MomentBridgeExtUX.swift", "MomentBridgeAdvanced.swift",
                     "MomentBridgeQR.swift"],
             surfaces: ["settings.bridge"],
             probes: [],
@@ -977,9 +978,7 @@ enum DiagCoverage {
             mcp: "diag:HINT; surface:editor.gestureHint"),
             DiagCoverageEntry(
             module: "ios27",
-            files: ["MomentIOS27.swift",
-                    "MomentSpotlight.swift",
-                    "MomentSpotlightScene.swift"],
+            files: ["MomentIOS27.swift", "MomentSpotlight.swift", "MomentSpotlightScene.swift"],
             surfaces: [], probes: [],
             anchors: ["SYS27 bridge registered",
                       "SYS27 request queued",

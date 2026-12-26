@@ -34,7 +34,7 @@ enum T {
         }
     }
     static var textMain: Color { dyn(0x1A1A1A, 0xFFFFFF) }
-    static var textSecondary: Color { dyn(0x68686D, 0x98989D) }
+    static var textSecondary: Color { dyn(0x626267, 0x98989D) }
     /// 玻璃控件标签色（Web --glass-label-color
     /// #48494F/#D1D1D6）：展开钮等玻璃药丸文字专用，
     /// 与 textSecondary 色值不同、不可代用（C-A6 前
@@ -44,7 +44,7 @@ enum T {
     /// 深色 #D8D8DE（textSecondary 压玻璃面对比
     /// 仅约 1.25:1），浅色同 textSecondary 零回归。
     static var glassSubtitle: Color {
-        dyn(0x68686D, 0xD8D8DE)
+        dyn(0x626267, 0xD8D8DE)
     }
     /// 玻璃标签强调色（Web --glass-label-accent
     /// #005BBB/#72B7FF，tokens.css:54/251）：标签
@@ -65,7 +65,17 @@ enum T {
     static var panelIconDanger: Color { dyn(0xE0433A, 0xFF453A) }
     /// 弱字形（chevron/空态图标）：alpha 双态 0.72
     /// （旧 0.45 深约 2.8:1、浅约 2.0:1），仍弱于正文。
-    static var panelGlyphMuted: Color { dynA(0x68686D, 0.72, 0xD8D8DE, 0.72) }
+    static var panelGlyphMuted: Color { dynA(0x626267, 0.72, 0xD8D8DE, 0.72) }
+    /// 分类色（图标令牌批：设置入口与插件共用映射）：运维/诊断/
+    /// 创作/连接器四类单源，浅色取系统同族深一档
+    /// 保图形对比、深色提亮；消费面禁裸系统色。
+    static var catOps: Color { dyn(0x5856D6, 0x7D7AFF) }
+    static var catDiag: Color { dyn(0x008080, 0x64D2FF) }
+    static var catCreate: Color { dyn(0xD6336C, 0xFF6482) }
+    static var catConnector: Color { dyn(0xC93400, 0xFF9F0A) }
+    /// 胶囊淡染底透明度单源（状态/必选/签名同
+    /// 组件，退役 .12/.14 双档）。
+    static let capsuleTintOpacity: Double = 0.12
     static var warning: Color { dyn(0xFF9500, 0xFF9500) }
     static var danger: Color { dyn(0xE0433A, 0xE0433A) }
     /// 成功色（Web --color-success #34C759，tokens.css:81
@@ -339,7 +349,7 @@ enum T {
     static var textSecondaryUI: UIColor {
         UIColor { tc in
             UIColor(rgb: tc.userInterfaceStyle == .dark
-                ? 0x98989D : 0x68686D)
+                ? 0x98989D : 0x626267)
         }
     }
     static var glassControlTintUI: UIColor {

@@ -5,8 +5,8 @@
 echo "[318] 扩展页子页拆分（负对照：整组回主页面/无摘要/宽屏非左主右子即红）"
 ord318=$(python3 - <<'PYEOF'
 import json
-b = open("MomentBridgeSettings.swift").read()
-pl = open("MomentBridgePluginSettings.swift").read()
+b = open("MomentBridgeSettings.swift").read() + open("MomentBridgeExtUX.swift").read() + open("MomentBridgeAdvanced.swift").read()
+pl = open("MomentBridgePluginSettings.swift").read() + open("MomentBridgeExtUX.swift").read()
 ctrl = b[b.index("private var controlGroup"):
          b.index("private var advancedGroup")]
 body = b[b.index("    var body: some View"):]
@@ -32,17 +32,17 @@ checks = {
       and "Tab.installed" in pl
       and "Tab.index" in pl,
   "notify_note_current":
-      "离线队列" in json.load(open(
+      "队列" in json.load(open(
           "../../web/lang/zh-CN.json"))[
-              "bridge.notify_note"]
+              "perm.note_notifications"]
       and "快捷指令" in json.load(open(
           "../../web/lang/zh-CN.json"))[
-              "bridge.notify_note"],
+              "perm.note_notifications"],
   "keys_five_lang": all(
       all(k in json.load(open(
           "../../web/lang/%s.json" % c))
-          for k in ("bridge.plugins_summary",
-                    "bridge.advanced_summary",
+          for k in ("bridge.plugins_summary_full",
+                    "bridge.queue_empty",
                     "bridge.plugin_tab_installed"))
       for c in ("zh-CN", "zh-TW", "en-US",
                 "ja-JP", "ko-KR")),

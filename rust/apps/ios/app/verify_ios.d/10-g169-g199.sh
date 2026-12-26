@@ -1466,16 +1466,16 @@ if mk.count(".boldVariant(of:") != 0:
     problems.append("Marks boldVariant consumption != 0")
 if "mono: Bool = false" not in ff or "mono: mono" not in ff:
     problems.append("factory font mono exit missing")
-bs = texts.get("MomentBridgeSettings.swift", "")
+bs = texts.get("MomentBridgeExtUX.swift", "")
 fi = bs.find("Text(pending.fingerprint)")
 fseg = bs[fi:fi + 220] if fi >= 0 else ""
 if fi < 0 or "FontFactory.font(size: f20" not in fseg \
         or "mono: true" not in fseg:
     problems.append("fingerprint mono factory outlet missing")
 _outlet_want = {
-    "MomentAttachmentBlocks.swift": 1, "MomentBridgeSettings.swift": 17,  # 阶段二引导卡标题 +1、五组重组链路状态行标题 +1、配对链过期重开钮 +1、扩展页刷新队列独立卡标题 +1、方案 A 配对卡胶囊/主按钮/授予标题/扫码标题 +4 −旧确认/重开/开始钮 −3（2026-12-26 改判）
-    "MomentBridgePluginSettings.swift": 23,  # 阶段四管理面 4 + 阶段五索引区 4 + 超时横幅 2 − 五组重组插件标题迁组头 1（2026-12-26 改判）
-    "MomentCardBlockView.swift": 3, "MomentDiagView.swift": 11,
+    "MomentAttachmentBlocks.swift": 1, "MomentBridgeSettings.swift": 9, "MomentBridgeExtUX.swift": 18, "MomentBridgeAdvanced.swift": 10,  # 阶段二引导卡标题 +1、五组重组链路状态行标题 +1、配对链过期重开钮 +1、扩展页刷新队列独立卡标题 +1、方案 A 配对卡胶囊/主按钮/授予标题/扫码标题 +4 −旧确认/重开/开始钮 −3（2026-12-26 改判）
+    "MomentBridgePluginSettings.swift": 12,  # 阶段四管理面 4 + 阶段五索引区 4 + 超时横幅 2 − 五组重组插件标题迁组头 1（2026-12-26 改判）
+    "MomentCardBlockView.swift": 3, "MomentDiagView.swift": 8,
     "MomentEditorBlockRow.swift": 1, "MomentEditorHeader.swift": 2,
     "MomentEditorHeaderCapsule.swift": 1, "MomentEditorMenus.swift": 8,
     "MomentEditorViewContent.swift": 2, "MomentEditorViewPanels.swift": 11,
@@ -1483,10 +1483,10 @@ _outlet_want = {
     "MomentHomeGridEmpty.swift": 2, "MomentHomeGridSwipe.swift": 1,
     "MomentHomeHeader.swift": 3, "MomentHomeListRows.swift": 3,
     "MomentHomeMultiSelect.swift": 5, "MomentMdBlockViews.swift": 2,
-    "MomentMdFace.swift": 2, "MomentPermissions.swift": 1,
-    "MomentRecycleBin.swift": 8, "MomentRescue.swift": 6,
-    "MomentSettings.swift": 6, "MomentSettingsBackup.swift": 8,
-    "MomentUserGuide.swift": 2, "MomentSettingsLanguage.swift": 2,
+    "MomentMdFace.swift": 2, "MomentPermissionsView.swift": 4,
+    "MomentRecycleBin.swift": 7, "MomentRescue.swift": 6,
+    "MomentSettings.swift": 4, "MomentSettingsBackup.swift": 8,
+    "MomentUserGuide.swift": 2, "MomentSettingsLanguage.swift": 1, "MomentSettingsAdvanced.swift": 2,
     "MomentSettingsWeather.swift": 2, "MomentSubpageLayout.swift": 1,
     "MomentTextSize.swift": 2,
     "MomentBridgeUIDrive.swift": 2}  # uiDrive 横幅粗体随引擎拆分迁入（2026-12-26）

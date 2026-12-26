@@ -15,6 +15,9 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeRestore.swift" \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
+  "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgeAdvanced.swift" \
+  "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \
   "$HERE/MomentBridgeScenarios.swift" \
   "$HERE/MomentInputLatency.swift" \
@@ -89,6 +92,9 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeRestore.swift" \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
+  "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgeAdvanced.swift" \
+  "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \
   "$HERE/MomentBridgeScenarios.swift" \
   "$HERE/MomentBridgeUITest.swift" "$HERE/TitleTextField.swift" \
@@ -163,6 +169,9 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeRestore.swift" \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
+  "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgeAdvanced.swift" \
+  "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \
   "$HERE/MomentBridgeScenarios.swift" \
   "$HERE/MomentBridgeUITest.swift" "$HERE/TitleTextField.swift" \
@@ -237,6 +246,9 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeRestore.swift" \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
+  "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgeAdvanced.swift" \
+  "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \
   "$HERE/MomentBridgeScenarios.swift" \
   "$HERE/MomentBridgeUITest.swift" "$HERE/TitleTextField.swift" \
@@ -310,6 +322,9 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeRestore.swift" \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
+  "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgeAdvanced.swift" \
+  "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \
   "$HERE/MomentBridgeScenarios.swift" \
   "$HERE/MomentInputLatency.swift" \
@@ -384,6 +399,9 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeRestore.swift" \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
+  "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgeAdvanced.swift" \
+  "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \
   "$HERE/MomentBridgeScenarios.swift" \
   "$HERE/MomentInputLatency.swift" \
@@ -457,6 +475,9 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeRestore.swift" \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
+  "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgeAdvanced.swift" \
+  "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \
   "$HERE/MomentBridgeScenarios.swift" \
   "$HERE/MomentInputLatency.swift" \
@@ -532,6 +553,9 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeRestore.swift" \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
+  "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgeAdvanced.swift" \
+  "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \
   "$HERE/MomentBridgeScenarios.swift" \
   "$HERE/MomentBridgeUITest.swift" "$HERE/TitleTextField.swift" \
@@ -605,6 +629,9 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeRestore.swift" \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
+  "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgeAdvanced.swift" \
+  "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \
   "$HERE/MomentBridgeScenarios.swift" \
   "$HERE/MomentInputLatency.swift" \
@@ -679,6 +706,9 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeRestore.swift" \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
+  "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgeAdvanced.swift" \
+  "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \
   "$HERE/MomentBridgeScenarios.swift" \
   "$HERE/MomentBridgeUITest.swift" "$HERE/TitleTextField.swift" \
@@ -754,6 +784,9 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeRestore.swift" \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
+  "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgeAdvanced.swift" \
+  "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \
   "$HERE/MomentBridgeScenarios.swift" \
   "$HERE/MomentBridgeUITest.swift" "$HERE/TitleTextField.swift" \
@@ -830,6 +863,9 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeRestore.swift" \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
+  "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgeAdvanced.swift" \
+  "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \
   "$HERE/MomentBridgeScenarios.swift" \
   "$HERE/MomentBridgeUITest.swift" "$HERE/TitleTextField.swift" \
@@ -904,6 +940,9 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeRestore.swift" \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
+  "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgeAdvanced.swift" \
+  "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \
   "$HERE/MomentBridgeScenarios.swift" \
   "$HERE/MomentBridgeUITest.swift" "$HERE/TitleTextField.swift" \
@@ -979,6 +1018,9 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeRestore.swift" \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
+  "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgeAdvanced.swift" \
+  "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \
   "$HERE/MomentBridgeScenarios.swift" \
   "$HERE/MomentBridgeUITest.swift" "$HERE/TitleTextField.swift" \
@@ -1052,6 +1094,9 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeRestore.swift" \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
+  "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgeAdvanced.swift" \
+  "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \
   "$HERE/MomentBridgeScenarios.swift" \
   "$HERE/MomentInputLatency.swift" \
@@ -1126,6 +1171,9 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeRestore.swift" \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
+  "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgeAdvanced.swift" \
+  "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \
   "$HERE/MomentBridgeScenarios.swift" \
   "$HERE/MomentBridgeUITest.swift" "$HERE/TitleTextField.swift" \
@@ -1199,6 +1247,9 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeRestore.swift" \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
+  "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgeAdvanced.swift" \
+  "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \
   "$HERE/MomentBridgeScenarios.swift" \
   "$HERE/MomentInputLatency.swift" \
@@ -1273,6 +1324,9 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeRestore.swift" \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
+  "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgeAdvanced.swift" \
+  "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \
   "$HERE/MomentBridgeScenarios.swift" \
   "$HERE/MomentBridgeUITest.swift" "$HERE/TitleTextField.swift" \
@@ -1347,6 +1401,9 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeRestore.swift" \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
+  "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgeAdvanced.swift" \
+  "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \
   "$HERE/MomentBridgeScenarios.swift" \
   "$HERE/MomentBridgeUITest.swift" "$HERE/TitleTextField.swift" \
@@ -1420,6 +1477,9 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeRestore.swift" \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
+  "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgeAdvanced.swift" \
+  "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \
   "$HERE/MomentBridgeScenarios.swift" \
   "$HERE/MomentInputLatency.swift" \
@@ -1494,6 +1554,9 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeRestore.swift" \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
+  "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgeAdvanced.swift" \
+  "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \
   "$HERE/MomentBridgeScenarios.swift" \
   "$HERE/MomentBridgeUITest.swift" "$HERE/TitleTextField.swift" \
@@ -1567,6 +1630,9 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeRestore.swift" \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
+  "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgeAdvanced.swift" \
+  "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \
   "$HERE/MomentBridgeScenarios.swift" \
   "$HERE/MomentInputLatency.swift" \
@@ -1641,6 +1707,9 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeRestore.swift" \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
+  "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgeAdvanced.swift" \
+  "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \
   "$HERE/MomentBridgeScenarios.swift" \
   "$HERE/MomentBridgeUITest.swift" "$HERE/TitleTextField.swift" \
@@ -1714,6 +1783,9 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeRestore.swift" \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
+  "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgeAdvanced.swift" \
+  "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \
   "$HERE/MomentBridgeScenarios.swift" \
   "$HERE/MomentInputLatency.swift" \
@@ -1788,6 +1860,9 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeRestore.swift" \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
+  "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgeAdvanced.swift" \
+  "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \
   "$HERE/MomentBridgeScenarios.swift" \
   "$HERE/MomentBridgeUITest.swift" "$HERE/TitleTextField.swift" \
@@ -1862,6 +1937,9 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeRestore.swift" \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
+  "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgeAdvanced.swift" \
+  "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \
   "$HERE/MomentBridgeScenarios.swift" \
   "$HERE/MomentBridgeUITest.swift" "$HERE/TitleTextField.swift" \
@@ -1935,6 +2013,9 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeRestore.swift" \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
+  "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgeAdvanced.swift" \
+  "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \
   "$HERE/MomentBridgeScenarios.swift" \
   "$HERE/MomentInputLatency.swift" \
@@ -2009,6 +2090,9 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeRestore.swift" \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
+  "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgeAdvanced.swift" \
+  "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \
   "$HERE/MomentBridgeScenarios.swift" \
   "$HERE/MomentBridgeUITest.swift" "$HERE/TitleTextField.swift" \
@@ -2082,6 +2166,9 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeRestore.swift" \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
+  "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgeAdvanced.swift" \
+  "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \
   "$HERE/MomentBridgeScenarios.swift" \
   "$HERE/MomentBridgeUITest.swift" "$HERE/TitleTextField.swift" \
@@ -2156,6 +2243,9 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeRestore.swift" \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
+  "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgeAdvanced.swift" \
+  "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \
   "$HERE/MomentBridgeScenarios.swift" \
   "$HERE/MomentInputLatency.swift" \

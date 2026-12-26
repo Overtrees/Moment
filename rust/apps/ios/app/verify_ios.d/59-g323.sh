@@ -11,7 +11,7 @@ def strip(p):
     return "\n".join(
         ln for ln in open(p).read().split("\n")
         if not ln.lstrip().startswith("//"))
-b = strip("MomentBridgeSettings.swift")
+b = strip("MomentBridgeSettings.swift") + strip("MomentBridgeExtUX.swift") + strip("MomentBridgeAdvanced.swift")
 icons = open("MomentIcons.swift").read()
 langs = {p.split("/")[-1][:-5]: json.load(open(p))
          for p in glob.glob("../../web/lang/*.json")}

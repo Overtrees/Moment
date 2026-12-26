@@ -1,5 +1,6 @@
 import Foundation
 import UIKit
+import Combine
 #if canImport(BackgroundTasks)
 import BackgroundTasks
 #endif
@@ -88,7 +89,21 @@ struct ContinuedCore {
     }
 }
 
-final class MomentContinuedProcessing {
+struct ContinuedSnapshot: Identifiable {
+    let id: String
+    let title: String
+    let done: Int
+    let total: Int
+}
+
+final class MomentContinuedProcessing:
+    ObservableObject {
+    @Published private(set) var revision = 0
+    private func bump() {
+        DispatchQueue.main.async { [weak self] in
+            self?.revision += 1
+        }
+    }
     static let shared = MomentContinuedProcessing()
     /// Info.plist 通配登记同式（锁 [316] 核）。
     static let identifierPrefix =
@@ -130,6 +145,7 @@ final class MomentContinuedProcessing {
                         kind: kind, title: title)
         s.onCancel = onCancel
         lock.lock(); sessions[id] = s; lock.unlock()
+        bump()
         // 实况呈现先行（与执行态同源：start 即
         // running、finish 即终态，不另造文案）。
         s.liveId = MomentLiveOps.shared.start(
@@ -254,6 +270,27 @@ final class MomentContinuedProcessing {
         prog?.completedUnitCount = Int64(d)
         MomentLiveOps.shared.update(
             id: liveId, step: step, done: d, total: t)
+        bump()
+    }
+
+    /// 带 id 快照：取消动作认会话 id。
+    var runningSessions: [ContinuedSnapshot] {
+        lock.lock(); defer { lock.unlock() }
+        return sessions
+            .filter { $0.value.core.state == .running }
+            .map {
+                ContinuedSnapshot(
+                    id: $0.key, title: $0.value.title,
+                    done: $0.value.core.done,
+                    total: $0.value.core.total)
+            }
+            .sorted { $0.title < $1.title }
+    }
+    /// 用户在高级页取消：走 expire 单点，
+    /// 与系统取消同路恰一次。
+    func cancelSession(id: String) {
+        expire(id: id)
+        bump()
     }
 
     private func startHeartbeat(id: String) {
@@ -309,6 +346,7 @@ final class MomentContinuedProcessing {
             + "\(String(id.suffix(8))) ok=\(ok) "
             + "src=continued")
         notifyIfBackground(title: title, ok: ok)
+        bump()
     }
 
     private func notifyIfBackground(title: String,

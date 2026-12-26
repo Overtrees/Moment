@@ -424,6 +424,7 @@ pub(crate) fn SettingsView(
                             div { class: "item-title",
                                 span { class: "item-title-text", "{i18n::t(\"settings.advanced\")}" }
                             }
+                            div { class: "item-meta", "{i18n::t(\"settings.advanced_sub\")}" }
                         }
                         span { class: "row-chevron", "›" }
                     }
@@ -436,7 +437,7 @@ pub(crate) fn SettingsView(
                             div { class: "item-title",
                                 span { class: "item-title-text", "{i18n::t(\"settings.extensions\")}" }
                             }
-                            div { class: "item-meta", "{i18n::t(\"settings.extensions_sub\")}" }
+                            div { class: "item-meta", "{i18n::t(\"bridge.subtitle\")}" }
                         }
                         span { class: "row-chevron", "›" }
                     }
@@ -464,16 +465,6 @@ pub(crate) fn SettingsView(
                         }
                         span { class: "row-chevron", "›" }
                     }
-                    div { class: "about-div" }
-                    div { class: "set-row", onclick: move |_| on_gestures.call(()),
-                        div { class: "item-left",
-                            div { class: "item-title",
-                                span { class: "item-title-text", "{i18n::t(\"settings.gesture_quick_view\")}" }
-                            }
-                            div { class: "item-meta", "{i18n::t(\"gestures.settings_sub\")}" }
-                        }
-                        span { class: "row-chevron", "›" }
-                    }
                 }
                 div { class: "page-gap" }
                 }
@@ -482,7 +473,7 @@ pub(crate) fn SettingsView(
                 div { class: "backup-card",
                     div { class: "about-row",
                         div { class: "item-title", "{i18n::t(\"settings.version\")}" }
-                        span { class: "about-val", "2.2.8" }
+                        span { class: "about-val", "{env!(\"MOMENT_VERSION\")}" }
                     }
                     div { class: "about-div" }
                     div { class: "about-row about-contact",
@@ -759,7 +750,7 @@ pub(crate) fn BackupView(
                 .map(|c| {
                     c.title
                         .clone()
-                        .unwrap_or_else(|| c.id.clone())
+                        .unwrap_or_else(|| i18n::t("list.untitled"))
                 })
                 .collect()
         })
@@ -823,7 +814,7 @@ pub(crate) fn BackupView(
                 }
                 div { class: "backup-card",
                     div {
-                        class: "backup-row",
+                        class: "set-row backup-set-row",
                         onclick: move |_| modal.set(Some("export".to_string())),
                         span { class: "backup-row-icon", dangerous_inner_html: "{crate::icons::export_icon_markup()}" }
                         div { class: "backup-row-left",
@@ -834,7 +825,7 @@ pub(crate) fn BackupView(
                             span { class: "backup-row-arrow", "›" }
                         }
                     }
-                    label { class: "backup-row no-border",
+                    label { class: "set-row backup-set-row no-border",
                         span { class: "backup-row-icon", dangerous_inner_html: "{crate::icons::import_icon_markup()}" }
                         div { class: "backup-row-left",
                             div { class: "backup-row-title", "{i18n::t(\"backup.import_title\")}" }
@@ -956,7 +947,7 @@ pub(crate) fn BackupView(
                             },
                         }
                     }
-                    label { class: "backup-row no-border",
+                    label { class: "set-row backup-set-row no-border",
                         span { class: "backup-row-icon", dangerous_inner_html: "{crate::icons::import_icon_markup()}" }
                         div { class: "backup-row-left",
                             div { class: "backup-row-title", "{i18n::t(\"backup.md_import_title\")}" }
@@ -1012,13 +1003,13 @@ pub(crate) fn BackupView(
                     // 205 双列常驻）：宽屏双列版式不随历史有
                     // 无跳变；窄档单列下同呈节标题+空态卡。
                     div { class: "backup-history",
-                    div { class: "backup-section-title", "{i18n::t(\"backup.history\")}" }
+                    div { class: "section-header", "{i18n::t(\"backup.history\")}" }
                     div { class: "backup-card backup-history-empty", "{i18n::t(\"backup.history_empty\")}" }
                     }
                 }
                 if !history.is_empty() {
                     div { class: "backup-history",
-                    div { class: "backup-section-title", "{i18n::t(\"backup.history\")}" }
+                    div { class: "section-header", "{i18n::t(\"backup.history\")}" }
                     div { class: "backup-card", style: "padding:2px 0;",
                         // 条目形态对齐原版 BackupView 渲染段（审计
                         // S5）：状态色点（成功 success / 失败
@@ -1176,8 +1167,9 @@ pub(crate) fn BackupView(
                                 // 替换副钮（P-05 两模式并列）：
                                 // 整库覆盖、走现行替换链，计
                                 // 划与收集包一并清。
+                                div { class: "backup-danger-note", "{i18n::t(\"backup.replace_consequence\")}" }
                                 button {
-                                    class: "backup-btn secondary",
+                                    class: "backup-btn danger",
                                     onclick: move |_| {
                                         diag::log_modal("backup", "close");
                                         modal.set(None);
@@ -1771,7 +1763,7 @@ async fn handle_export(
             diag::log("EXPORT", &format!("err: {e}"));
             // 失败也记历史（审计 S5）；detail 不放内部错误原文
             push_history("export", false, &i18n::t("backup.hist_export_failed"), "");
-            toast.show("error", i18n::tf("status.export_failed", &[("e", &e.to_string())]));
+            diag::log("BACKUP", &format!("export failed src=backup {e}")); toast.show("error", i18n::t("failtoast.export_failed"));
         }
     }
 }

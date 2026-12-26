@@ -400,12 +400,15 @@ extension BridgeCoordinator {
 
     // ── 调用留痕（分发器回写） ──
 
-    func recordCall(tool: String, code: String, ms: Int) {
+    func recordCall(tool: String, code: String, ms: Int,
+                    source: String = "ai") {
         DiagLog.shared.log(.info,
-            "BRIDGE tool \(tool) ms=\(ms) code=\(code)")
+            "BRIDGE tool \(tool) ms=\(ms) code=\(code)"
+            + " src=\(source)")
         recentCalls.insert(
             BridgeCallRecord(tool: tool, code: code,
-                             ms: ms, atMs: Library.epochMs()),
+                             ms: ms, atMs: Library.epochMs(),
+                             source: source),
             at: 0)
         if recentCalls.count > 20 {
             recentCalls.removeLast(

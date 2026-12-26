@@ -927,6 +927,9 @@ private var metaLine: String {
     Lang.tf("editor.meta_line",
             ["ago": editor.liveAgo,
              "n": String(editor.wordCount)])
+        + " · " + Lang.t(
+            editor.editingBlockId != nil
+            ? "editor.saving" : "editor.saved")
 }
 
 }

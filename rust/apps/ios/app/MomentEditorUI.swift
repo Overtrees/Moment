@@ -19,6 +19,12 @@ extension EditorView {
         @Published var showPhotoPicker = false
         @Published var showFilePicker = false
         @Published var showMenu = false
+        /// 页内查找（轻量版，2026-12-26）：临时
+        /// 呈现层，不写正文不碰选区。
+        @Published var showFind = false
+        @Published var findQuery = ""
+        @Published var findIndex = 0
+        @Published var findTargetKey: String?
         @Published var showExport = false
         @Published var showBgSheet = false
         /// 背景图选图器呈现（feat_bg_image_option）：

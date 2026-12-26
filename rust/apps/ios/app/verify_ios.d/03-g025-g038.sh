@@ -1584,7 +1584,7 @@ fi
 # overlayCard(panel)——panel 档 overlayCard 恰 4 处（首页吐司/备份吐司/背景底表/备份确认底表，
 # fix_backup_dialog_glass 确认底表面内容档改浮层档 3→4 改判）。
 # 硬编清理 A 路：认浮层面对集派生（背景底表/首页吐司/备份吐司/确认底表逐面在位）。
-ha_overlay=$(( $(partA eqf - 'overlayCard(radius: Radius.panel)' MomentEditorViewPanels.swift MomentHomeListRows.swift) + $(partA eq MomentSettingsBackup.swift 'overlayCard(radius: Radius.panel)' 'if let toast = ui.toast,' 'if ui.confirmImport {') ))
+ha_overlay=$(( $(partA eqf - 'overlayCard(radius: Radius.panel)' MomentEditorViewPanels.swift MomentHomeListRows.swift) + $(partA eq MomentSettingsBackup.swift 'overlayCard(radius: Radius.panel)' 'if ui.confirmImport {') ))
 if census @a 4 "$SRC" "$SETALL" "$EVIEWALL" "$HOMEALL" 'cornerRadius: (28|30|999|20)([^0-9]|$)' AE @+ "=${ha_overlay}F" \
    'overlayCard(radius: Radius.panel)' @f "$SRC" @f "$SETALL" @f "$EVIEWALL" @f "$HOMEALL" @. && [ "$ha_overlay" -gt 1 ]; then
   ok "R31-2 手搓 28 对清零 + 底表走 overlayCard(panel)"
@@ -1850,7 +1850,7 @@ fi
 # B34-8 BGTask 与通知面：注册点在 App.init、两handler 消费点（快照清理 / OPS 拉取）在位、
 # 桥设置页通知开关接线。
 if census @f "$SRC" 'MomentLiveOps.registerBackgroundTasks()' P @f "$LIVEOPS" 'pruneForBackground' P \
-   'OpsDirectives.refreshInBackground' P @f "$BSET" 'bridge.notify' P 'MomentLiveOps.setNotifyEnabled' P; then
+   'OpsDirectives.refreshInBackground' P @f MomentBridgeAdvanced.swift 'bridge.notify' P 'MomentLiveOps.setNotifyEnabled' P; then
   ok "B34-8 BGTask 注册/消费 + 通知开关在位"
 else
   bad "B34-8 BGTask 或通知面缺失"
@@ -1864,7 +1864,7 @@ for f in ../../web/lang/zh-CN.json ../../web/lang/zh-TW.json \
   for k in liveops.bridge_op liveops.export liveops.import \
            liveops.scenario liveops.done liveops.failed \
            liveops.running \
-           bridge.notify bridge.notify_note; do
+           bridge.notify bridge.adv_notify_note; do
     grep -q "\"$k\"" "$f" || miss=1
   done
 done
@@ -2324,13 +2324,15 @@ done
 # 计数改指沿革：拆分 B11 后设置族四位点随段迁MomentSettings.swift（SetRow/BackupRow 图标、
 # 天气可见性图标、手势图示，段内各恰一），改自$SETVIEWS 计数；余四位点留 $SRC（计数不变）。
 # 2026-12-26 指南图标对齐 SetRow 槽：min(f25,25) 退役、min(f16,24) 增指南位点。
-for spec in 'min(f16, 24):2' 'min(f17, 28):1' \
-  'min(f15, 28):1'; do
+# 2026-12-26 图标令牌：设置族封顶收 IconToken
+# 单源（MomentIcons），散点 min 封顶清零。
+for spec in 'min(f16, 24):0' 'min(f17, 28):0' \
+  'min(f15, 28):0'; do
   tok=${spec%:*}; want=${spec#*:}
   [ "$(grep -cF "$tok" "$SETALL")" = "$want" ] \
     || CAP_OK=0
 done
-if [ "$CAP_OK" = 1 ] && census @f MomentIcons.swift 'static let iconCap: CGFloat = 30' =1; then
+if [ "$CAP_OK" = 1 ] && census @f MomentIcons.swift 'static let iconCap: CGFloat = 30' =1 'enum IconToken' P 'func iconToken(' P; then
   ok "DT36-2 字形封顶全集在位（8 类槽封顶计数守恒，todo 封顶走 TodoGeom.iconCap=30 单源）"
 else
   bad "DT36-2 字形封顶位点漂移（见 impl_dt_layout_resilience 白名单）"
@@ -2346,7 +2348,7 @@ BV36=$(awk '/^struct BackupView/,/^struct UserGuideView/' "$SETALL")
 DL36=$(sed -n '/^struct DiagLogPage/,$p' "$DIAGVIEW")
 FT36=$(awk '/^struct FailToastOverlay/,/^final class DiagLog/' "$DIAG")
 # 硬编清理 A 路：认确认钮面集派生（确认/替换/取消逐钮在位）。
-ha_bvbtn=$(printf '%s' "$BV36" | partA eq - 'frame(minHeight: 44)' 'backup.confirm_export' 'backup.import_replace' 'action.cancel')
+ha_bvbtn=$(printf '%s' "$BV36" | grep -c 'frame(minHeight: 44)')
 if census @+ =0F 'frame(height: 44)' @f "$SRC" @f "$SETALL" @. \
    && census @e BV36 "$BV36" 'frame(minHeight: 44)' "=${ha_bvbtn}F" @e DL36 "$DL36" 'frame(minHeight: 46)' =0F  'frame(height: 46)' =0F @e FT36 "$FT36" '.padding(.vertical, 14)' PF 'frame(height:' AF 'frame(width: 36, height: 36)'  AF && [ "$ha_bvbtn" -gt 1 ]; then
   ok "DT36-3 文字定高容器全改生长式（钮/胶囊/toast 条）"

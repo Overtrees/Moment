@@ -38,6 +38,10 @@ extension EditorView {
                         // （fix_ios_h3_flash）。
                         .transition(.identity)
                         .id(unit.key)
+                        .background(
+                            ui.findTargetKey == unit.key
+                            ? T.accent.opacity(0.18)
+                            : Color.clear)
                         // 首块可见量测记点（量测口径
                         // 统一批）：首达行 onAppear 记
                         // 戳、模型内首达为准。
@@ -72,6 +76,15 @@ extension EditorView {
             // 编辑器 UIScrollView，驱动据此程序化
             // 滚动（EDT-06 紧凑坞变体）；scrollY
             // 读滚动状态对象（探针派生单源）。
+            .onChange(of: ui.findTargetKey) { key in
+                if let key,
+                   let unitKey = findUnitKey(key) {
+                    withAnimation {
+                        proxy.scrollTo(unitKey,
+                                       anchor: .center)
+                    }
+                }
+            }
             .background(EditorScrollSurfaceProbe(
                 surface: "single", ui: ui))
             .background(UITestScrollAnchor {

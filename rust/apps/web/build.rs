@@ -138,6 +138,20 @@ fn main() {
     let asset = std::env::var("MOMENT_EDITOR_ASSET")
         .unwrap_or_else(|_| "editor-asset.dev.js".to_string());
     println!("cargo:rustc-env=MOMENT_EDITOR_ASSET={asset}");
+    // 产品版本单源：iOS 构建尾段 Info.plist
+    // CFBundleShortVersionString，Web 设置页
+    // 版本行读构建注入、不写死（设置族批）。
+    let tail = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../ios/app/build-app2.d/10-tail.sh");
+    println!("cargo:rerun-if-changed={}", tail.display());
+    let tail_src = std::fs::read_to_string(&tail)
+        .unwrap_or_default();
+    let version = tail_src
+        .split("CFBundleShortVersionString</key><string>")
+        .nth(1)
+        .and_then(|r| r.split("</string>").next())
+        .unwrap_or("dev");
+    println!("cargo:rustc-env=MOMENT_VERSION={version}");
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).to_path_buf();
     let out = Path::new(&std::env::var("OUT_DIR").expect("OUT_DIR")).to_path_buf();
     for m in ["tokens", "base", "editor", "panels", "splash"] {

@@ -35,15 +35,14 @@ checks = {
       for d in langs.values() for k in keys),
   "capabilities_zh": all(w in "".join(
       zh[k] for k in keys) for w in (
-      "四层", "二十八件", "离线队列", "快捷指令",
-      "界面操控", "诊断联动", "持续", "子页",
+      "四层", "运维", "离线", "快捷指令",
+      "界面操控", "诊断", "长任务",
       "端到端加密")),
   "visual_badge_index_highlight":
-      "RoundedRectangle(cornerRadius: 10)" in g
-      and "T.accent.opacity(0.10)" in g
-      and 'String(format: "%02d", index)' in g
-      and "highlightedBody" in g
-      and g.count("index: idx + 1") >= 2,
+      "RoundedRectangle" not in g
+      and "guide.g4_title" in g
+      and "searchResults" in g
+      and "gesture_marker" in g,
   "subpage_directory":
       "selectedGroup" in g
       and "directoryRow" in g
@@ -51,7 +50,7 @@ checks = {
       and all(("guide.g%d_sub" % i) in g
               and all(("guide.g%d_sub" % i) in d
                       for d in langs.values())
-              for i in (1, 2, 3)),
+              for i in (1, 2, 3, 4)),
 }
 print(",".join(k for k, v in checks.items() if not v))
 PYEOF

@@ -63,14 +63,8 @@ struct ChromeView<Content: View>: View {
         } else {
             Button(action: onBack) {
                 Image(systemName: Icons.chevronLeft)
-                    .font(FontFactory.font(
-                        size: f17
-                            * tier.chromeScale,
-                        weight: .bold))
-                    .foregroundStyle(T.textMain)
-                    .frame(
-                        width: 46 * tier.chromeScale,
-                        height: 46 * tier.chromeScale)
+                    .iconToken(.chrome,
+                               color: T.textMain)
                     .glassControl(radius: Radius.pill)
             }
             // 无障碍标签（audit_full_20261129
@@ -201,33 +195,6 @@ struct SectionHeader: View {
     }
 }
 
-/// 备份页专用节标题（S3，Web .backup-section-title
-/// panels.css:57）：13px/正常档（原 500、两档改
-/// 判归正常）、glass-label、uppercase、
-/// 字距 0.5、padding 0/4、上下 margin 8——与通用
-/// SectionHeader（14/粗体）是两个形态，不可代用。
-struct BackupSectionTitle: View {
-    var text: String
-    // 字体代次观察 + hub 派生喂点（fix_home_font_
-    // hub_follow：设置族同宿面，与 ListView 同式）。
-    @ObservedObject private var fontHub = FontHub.shared
-    // 语义字体喂点（fix_dynamic_type_follow 沿革）。
-    private var f13: CGFloat {
-        FontFactory.scaledSize(13, style: .footnote)
-    }
-    var body: some View {
-        Text(text)
-            .font(FontFactory.font(size: f13, weight: .regular))
-            .foregroundStyle(T.glassLabel)
-            .tracking(0.5)
-            .textCase(.uppercase)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 4)
-            .padding(.top, 8)
-            .padding(.bottom, 8)
-    }
-}
-
 struct SetRow: View {
     var title: String
     var meta: String? = nil
@@ -235,16 +202,21 @@ struct SetRow: View {
     /// 色，仅后缀段着 warning 色、以空格续接。
     var warnSuffix: String? = nil
     var icon: String? = nil
+    /// 图标分类色（图标令牌批）：默认 accent，
+    /// 入口行按类别给 cat* 色，无框 row 档。
+    var iconColor: Color = T.accent
+    /// 危险行（设置族批）：标题 danger 色，
+    /// meta 恒为后果一句。
+    var danger: Bool = false
     var chevron: Bool = true
+    /// 宽屏左主右子选中态（拓展页状态优先批）：
+    /// 当前子页入口行淡染底，单列恒 false。
+    var selected: Bool = false
     var action: () -> Void
     // 字体代次观察 + hub 派生喂点（fix_home_font_
     // hub_follow：设置族同宿面，与 ListView 同式）。
     @ObservedObject private var fontHub = FontHub.shared
     // 文字大小跟随系统（Dynamic Type 全量实装）。
-    private var f18: CGFloat {
-        FontFactory.scaledSize(18, style: .body)
-    }
-    // 字形封顶同源度量（impl_dt_layout_resilience）。
     private var f16: CGFloat {
         FontFactory.scaledSize(16, style: .callout)
     }
@@ -255,21 +227,13 @@ struct SetRow: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 11) {
+            HStack(spacing: IconToken.rowSpacing(
+                scale: SubpageLayout.tier
+                    .chromeScale)) {
                 if let icon {
                     Image(systemName: icon)
-                        // 字形封顶：callout 字形在大字号
-                        // 档达 ≈52pt、溢出 24 槽压标题——
-                        // 封顶至槽宽 24，默认档逐值不变。
-                        .font(FontFactory.font(size: min(f16, 24), weight: .regular))
-                        .foregroundStyle(T.accent)
-                        .frame(
-                            width: 24
-                                * SubpageLayout.tier
-                                    .chromeScale,
-                            height: 24
-                                * SubpageLayout.tier
-                                    .chromeScale)
+                        .iconToken(.row,
+                                   color: iconColor)
                 }
                 // 标题→meta 盒距 6（M1）：Web
                 // .item-left gap 4 + .set-row
@@ -277,7 +241,8 @@ struct SetRow: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(title)
                         .font(FontFactory.font(size: f16, weight: .bold))
-                        .foregroundStyle(T.textMain)
+                        .foregroundStyle(danger
+                            ? T.danger : T.textMain)
                     if let meta {
                         // meta 色（C2）：Web .item-meta
                         // 经级联覆盖实际渲染 glass-label
@@ -294,93 +259,30 @@ struct SetRow: View {
                     }
                 }
                 Spacer()
-                if chevron {
-                    Text("›")
-                        .font(FontFactory.font(size: f18, weight: .regular))
-                        .foregroundStyle(
-                            T.textSecondary.opacity(0.45))
+                if selected {
+                    Image(systemName:
+                        Icons.checkmarkCircleFill)
+                        .iconToken(.glyph,
+                                   color: T.accent)
+                } else if chevron {
+                    Image(systemName:
+                        Icons.chevronRight)
+                        .chevronGlyph()
                 }
             }
             .padding(.horizontal, 16
                      * SubpageLayout.tier.rowPadH)
             .padding(.vertical, 14
                      * SubpageLayout.tier.rowPadV)
+            .background(selected
+                ? T.accent.opacity(
+                    T.capsuleTintOpacity)
+                : Color.clear)
             .contentShape(Rectangle())
         }
         .buttonStyle(RowPressStyle(radius: 0))
-    }
-}
-
-/// 备份页专用行（S6，Web .backup-row panels.css:78）：
-/// 内距 16/18、图标槽 28（Web 为专用蓝色描边 SVG，
-/// 原生 SF 同色承接、槽宽对齐）、标题 16（650→600
-/// 定案口径）、描述 13 且走 .backup-row-desc 的
-/// glass-label 色、右箭 18 @45%。与 SetRow（设置导
-/// 航行）是两个形态，不再借用。
-struct BackupRow: View {
-    var title: String
-    var desc: String
-    var icon: String
-    var action: () -> Void
-    // 字体代次观察 + hub 派生喂点（fix_home_font_
-    // hub_follow：设置族同宿面，与 ListView 同式）。
-    @ObservedObject private var fontHub = FontHub.shared
-    // 文字大小跟随系统（Dynamic Type 全量实装）。
-    private var f18: CGFloat {
-        FontFactory.scaledSize(18, style: .body)
-    }
-    // 字形封顶同源度量（impl_dt_layout_resilience）。
-    private var f17: CGFloat {
-        FontFactory.scaledSize(17, style: .body)
-    }
-    // 语义字体喂点（fix_dynamic_type_follow 沿革）。
-    private var f13: CGFloat {
-        FontFactory.scaledSize(13, style: .footnote)
-    }
-    private var f16: CGFloat {
-        FontFactory.scaledSize(16, style: .callout)
-    }
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 12) {
-                Image(systemName: icon)
-                    // 字形封顶：body 字形在大字号档达
-                    // ≈55pt、溢出 28 槽压标题——封顶至
-                    // 槽宽 28，默认档逐值不变。
-                    .font(FontFactory.font(size: min(f17, 28), weight: .regular))
-                    .foregroundStyle(T.accent)
-                    .frame(
-                        width: 28
-                            * SubpageLayout.tier
-                                .chromeScale,
-                        height: 28
-                            * SubpageLayout.tier
-                                .chromeScale,
-                        alignment: .leading)
-                // 标题→描述 6（.backup-row-title
-                // margin-bottom 6）。
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(title)
-                        .font(FontFactory.font(size: f16, weight: .bold))
-                        .foregroundStyle(T.textMain)
-                    Text(desc)
-                        .font(FontFactory.font(size: f13, weight: .regular))
-                        .foregroundStyle(T.glassLabel)
-                }
-                Spacer()
-                Text("›")
-                    .font(FontFactory.font(size: f18, weight: .regular))
-                    .foregroundStyle(
-                        T.textSecondary.opacity(0.45))
-            }
-            .padding(.horizontal, 18
-                     * SubpageLayout.tier.rowPadH)
-            .padding(.vertical, 16
-                     * SubpageLayout.tier.rowPadV)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(RowPressStyle(radius: 0))
+        .accessibilityAddTraits(selected
+            ? [.isSelected] : [])
     }
 }
 
@@ -444,6 +346,7 @@ struct SettingsView: View {
         func open(_ sub: Sub) {
             withAnimation { route = sub }
         }
+        @Published var query = ""
         // 路由迁移打点（fix_settings_step4_
         // witness 改判）：SET route 行的产线
         // 在本 setter 单点——route 的全部写入
@@ -486,7 +389,7 @@ struct SettingsView: View {
     // 有自动一致性，显式写明供约束面直读。
     enum Sub: Identifiable, Hashable {
         case backup, guide, language, advanced,
-             weather, permissions, recycle, bridge
+             weather, permissions, recycle, bridge, diag
         var id: String {
             switch self {
             case .backup: return "backup"
@@ -497,6 +400,7 @@ struct SettingsView: View {
             case .permissions: return "permissions"
             case .recycle: return "recycle"
             case .bridge: return "bridge"
+            case .diag: return "diag"
             }
         }
     }
@@ -542,6 +446,112 @@ struct SettingsView: View {
             ? Lang.t("settings.backup_stale_warn") : nil
     }
 
+    /// 设置搜索目录（设置族批）：名称+说明键
+    /// 单源，命中直达子页（诊断/天气/权限穿
+    /// 高级层直达本页）。语料认当前语言标题+
+    /// 说明（与指南搜索同口径，五包只载当前包）。
+    private struct SearchEntry: Identifiable {
+        let id: String
+        let titleKey: String
+        let metaKey: String?
+        let icon: String
+        let color: Color
+        let sub: Sub?
+    }
+    private var searchCatalog: [SearchEntry] {
+        [
+            .init(id: "language",
+                  titleKey: "settings.language",
+                  metaKey: nil, icon: Icons.globe,
+                  color: T.catCreate, sub: .language),
+            .init(id: "backup",
+                  titleKey: "settings.backup",
+                  metaKey: "backup.export_desc",
+                  icon: Icons.archivebox,
+                  color: T.catOps, sub: .backup),
+            .init(id: "recycle",
+                  titleKey: "recycle.title",
+                  metaKey: "recycle.autopurge_note",
+                  icon: Icons.trash,
+                  color: T.catDiag, sub: .recycle),
+            .init(id: "advanced",
+                  titleKey: "settings.advanced",
+                  metaKey: "settings.advanced_sub",
+                  icon: Icons.wrenchAndScrewdriver,
+                  color: T.catOps, sub: .advanced),
+            .init(id: "diag",
+                  titleKey: "settings.diag",
+                  metaKey: "diag.autodel_note",
+                  icon: Icons.stethoscope,
+                  color: T.catDiag, sub: .diag),
+            .init(id: "permissions",
+                  titleKey: "perm.title",
+                  metaKey: "perm.split_line",
+                  icon: Icons.shield,
+                  color: T.catOps, sub: .permissions),
+            .init(id: "weather",
+                  titleKey: "settings.weather",
+                  metaKey: "settings.weather_sub",
+                  icon: Icons.cloudSun,
+                  color: T.catCreate, sub: .weather),
+            .init(id: "bridge",
+                  titleKey: "settings.bridge",
+                  metaKey: "bridge.subtitle",
+                  icon: Icons.puzzlePiece,
+                  color: T.catConnector, sub: .bridge),
+            .init(id: "guide",
+                  titleKey: "guide.title",
+                  metaKey: "guide.settings_sub",
+                  icon: Icons.lightbulb,
+                  color: T.catCreate, sub: .guide),
+        ]
+    }
+    private var searchResults: [SearchEntry] {
+        let q = nav.query.trimmingCharacters(
+            in: .whitespaces).lowercased()
+        guard !q.isEmpty else { return [] }
+        return searchCatalog.filter { e in
+            Lang.t(e.titleKey).lowercased()
+                .contains(q)
+                || (e.metaKey.map {
+                    Lang.t($0).lowercased()
+                        .contains(q) } ?? false)
+        }
+    }
+    @ViewBuilder private var searchSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            SettingsSearchField(
+                placeholder: Lang.t(
+                    "settings.search_placeholder"),
+                text: $nav.query)
+            if !nav.query.isEmpty {
+                if searchResults.isEmpty {
+                    SettingsEmptyCard(
+                        icon: Icons.magnifyingglass,
+                        text: Lang.t(
+                            "settings.search_empty"))
+                } else {
+                    VStack(spacing: 0) {
+                        ForEach(searchResults) { e in
+                            SetRow(
+                                title: Lang.t(e.titleKey),
+                                meta: e.metaKey.map {
+                                    Lang.t($0) },
+                                icon: e.icon,
+                                iconColor: e.color) {
+                                if let sub = e.sub {
+                                    nav.open(sub)
+                                }
+                            }
+                        }
+                    }
+                    .glassCard(radius: Radius.panel)
+                }
+            }
+        }
+        .padding(.bottom, 8)
+    }
+
     // 设置分组四段（大屏双栏抽取）：段本体与原
     // 单列逐字同体，只改组装方式。
     private var appearanceSection: some View {
@@ -570,11 +580,13 @@ struct SettingsView: View {
                         // 再写死「简体中文」，立项 I2）。
                         SetRow(title: Lang.t("settings.language"),
                                meta: LangStore.nativeName(
-                                   langStore.code)) {
+                                   langStore.code),
+                               icon: Icons.globe,
+                               iconColor: T.catCreate) {
                             nav.open(.language)
                         }
                     }
-                    .glassCard(radius: Radius.cardL)
+                    .glassCard(radius: Radius.panel)
         }
     }
 
@@ -589,7 +601,9 @@ struct SettingsView: View {
                     VStack(spacing: 0) {
                         SetRow(title: Lang.t("settings.backup"),
                                meta: freshnessMain,
-                               warnSuffix: freshnessWarn) {
+                               warnSuffix: freshnessWarn,
+                               icon: Icons.archivebox,
+                               iconColor: T.catOps) {
                             nav.open(.backup)
                         }
                         rowDivider
@@ -602,7 +616,9 @@ struct SettingsView: View {
                         SetRow(title: Lang.t("recycle.title"),
                                meta: library.pendingDeletions
                                    .isEmpty ? nil
-                                   : "\(library.pendingDeletions.count)") {
+                                   : "\(library.pendingDeletions.count)",
+                               icon: Icons.trash,
+                               iconColor: T.catDiag) {
                             nav.open(.recycle)
                         }
                         rowDivider
@@ -614,14 +630,21 @@ struct SettingsView: View {
                         // permissions、景直达与自检动
                         // 作）不变，行本体迁
                         // AdvancedView。
-                        SetRow(title: Lang.t("settings.advanced")) {
+                        SetRow(title: Lang.t("settings.advanced"),
+                               meta: Lang.t(
+                                   "settings.advanced_sub"),
+                               icon: Icons.wrenchAndScrewdriver,
+                               iconColor: T.catOps) {
                             nav.open(.advanced)
                         }
                         rowDivider
                         // 桥入口提升（阶段二）：根直达，
                         // 高级页桥行保留同目的地。
                         SetRow(title: Lang.t("settings.bridge"),
-                               meta: Lang.t(bridge.linkStateKey)) {
+                               meta: BridgeStatusSummary
+                                   .text(bridge),
+                               icon: Icons.puzzlePiece,
+                               iconColor: T.catConnector) {
                             nav.open(.bridge) }
                     }
                     .glassCard(radius: Radius.panel)
@@ -652,7 +675,9 @@ struct SettingsView: View {
                         topPad: 32)
                     SetRow(title: Lang.t("guide.title"),
                            meta: Lang.t(
-                               "guide.settings_sub")) {
+                               "guide.settings_sub"),
+                           icon: Icons.lightbulb,
+                           iconColor: T.catCreate) {
                         nav.open(.guide)
                     }
                     .glassCard(radius: Radius.panel)
@@ -687,9 +712,15 @@ struct SettingsView: View {
     }
 
     private var contactLabel: some View {
-        Text(Lang.t("settings.contact"))
-            .font(FontFactory.font(size: f16, weight: .bold))
-            .foregroundStyle(T.textMain)
+        HStack(spacing: IconToken.rowSpacing(
+            scale: SubpageLayout.tier.chromeScale)) {
+            Image(systemName: Icons.envelope)
+                .iconToken(.row, color: T.catCreate)
+            Text(Lang.t("settings.contact"))
+                .font(FontFactory.font(
+                    size: f16, weight: .bold))
+                .foregroundStyle(T.textMain)
+        }
     }
 
     private var contactEmail: some View {
@@ -743,7 +774,14 @@ struct SettingsView: View {
                     SectionHeader(text: Lang.t("settings.about"),
                                   topPad: 32)
                     VStack(spacing: 0) {
-                        HStack {
+                        HStack(spacing: IconToken
+                            .rowSpacing(scale:
+                                SubpageLayout.tier
+                                    .chromeScale)) {
+                            Image(systemName:
+                                Icons.infoCircle)
+                                .iconToken(.row,
+                                    color: T.catDiag)
                             Text(Lang.t("settings.version"))
                                 .font(FontFactory.font(size: f16, weight: .bold))
                                 .foregroundStyle(T.textMain)
@@ -771,6 +809,7 @@ struct SettingsView: View {
                    column: .wide) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
+                    searchSection
                     // 大屏双栏（子页布局令牌）：分组
                     // 独立、large 档左右两栏（左外观/
                     // 技巧/关于、右数据），单列档分组
@@ -864,7 +903,8 @@ struct SettingsView: View {
             get: { nav.route },
             set: { nav.route = $0 })) { sub in
             SettingsSubPage(sub: sub,
-                            library: library)
+                            library: library,
+                            onRoute: { nav.open($0) })
         }
         // 路由迁移打点产线已迁模型层单点
         // （SettingsNav.route 的 didSet：

@@ -1523,7 +1523,7 @@ sp_app=$(sp_ln 'settings.appearance')
 sp_lang=$(sp_ln 'settings.language')
 sp_dat=$(sp_ln 'settings.data')
 sp_ges=$(sp_ln 'settings.tips')
-sp_gsub=$(sp_ln 'gestures.settings_sub')
+sp_gsub=$(sp_ln 'guide.settings_sub')
 sp_abo=$(sp_ln 'settings.about')
 if [ -n "$sp_app" ] && [ -n "$sp_lang" ] && [ -n "$sp_dat" ] \
    && [ -n "$sp_ges" ] && [ -n "$sp_gsub" ] && [ -n "$sp_abo" ] \
@@ -1531,12 +1531,12 @@ if [ -n "$sp_app" ] && [ -n "$sp_lang" ] && [ -n "$sp_dat" ] \
    && [ "$sp_dat" -lt "$sp_ges" ] && [ "$sp_ges" -lt "$sp_gsub" ] \
    && [ "$sp_gsub" -lt "$sp_abo" ] \
    && [ "$(sp_cnt 'settings.language')" = 1 ] \
-   && [ "$(sp_cnt 'settings.gesture_quick_view')" = 1 ] \
+   && [ "$(sp_cnt 'settings.gesture_quick_view')" = 0 ] \
    && [ "$(sp_cnt 'gestures.title')" = 0 ] \
    && [ "$(grep -c 'gestures.title' "$SET")" = 1 ] \
    && [ "$(sp_cnt 'settings.tips')" = 1 ] \
    && [ "$(sp_cnt 'on_language')" = 2 ] \
-   && [ "$(sp_cnt 'on_gestures')" = 2 ] \
+   && [ "$(sp_cnt 'on_gestures')" = 1 ] \
    && echo "$SETSPAN" | grep 'settings.tips' | head -1 | grep -q 'section-header'; then
   ok "设置分区重组锁：外观<语言<数据<使用技巧栏<关于（语言∈外观、手势独立栏、组头 tips/行速览键/页题 gestures 三分、各行恰一）"
 else
@@ -1548,11 +1548,6 @@ fi
 if python3 - "$WEB/lang" <<'PYEOF'
 import json, pathlib, sys
 exp = {
-    "settings.gesture_quick_view": {
-        "zh-CN": "手势速览", "zh-TW": "手勢速覽",
-        "en-US": "Gesture Quick View",
-        "ja-JP": "ジェスチャー早見",
-        "ko-KR": "제스처 빠른 보기"},
     "gestures.title": {
         "zh-CN": "手势预览", "zh-TW": "手勢預覽",
         "en-US": "Gesture Preview",
@@ -2332,12 +2327,13 @@ B, N = "var(--font-weight-bold)", "var(--font-weight-normal)"
 # editor.css bold 39→42、export.rs 5→8：原子化三期全型面标题/todo/数学粗体三面各 +3（2026-12-12 合流改判）
 # export.rs bold 8→10：导出 parity 高亮字重对齐编辑面 +1、断言串同值 +1（2026-12-12 合流改判）
 # panels.css bold 13→15：线 AS 导出子面板标题/导出钮粗体两处入册（2026-12-19）
+# panels.css bold 15→16：2.1.0 图标令牌 chevron glyph 档 semibold 入册（2026-12-26）
 # editor.css bold 32→35：任务39 引用引号标三面各 +1；35→36：尾巴4 多行 heading 行放大 +1（2026-12-09）；36→38：行内原子引用/callout 图标标各 +1；export.rs bold 2→4：导出兜底原子面同两标（2026-12-09）
 # base.css bold 14→17、editor.css 42→39：共用面（空状态标题/钮、
 # 分区头三处粗体）随返回钮等整替回 base 内嵌首帧（2026-12-23，
 # 6e7b5df8），普查登记随迁、总量守恒。
 REG = {"styles/base.css": {B: 17, N: 2}, "styles/editor.css": {B: 39},
-       "styles/panels.css": {B: 15, N: 2}, "styles/splash.css": {}, "styles/tokens.css": {},
+       "styles/panels.css": {B: 16, N: 2}, "styles/splash.css": {}, "styles/tokens.css": {},
        "index.html": {"400": 2, "700": 5},
        "src/settings.rs": {B: 2}, "src/editor/export.rs": {B: 12}}  # 线AE2 callout 头行 chip/标题两处粗体变量入册 10→12
 for rel, want in REG.items():

@@ -167,10 +167,9 @@ struct TextSizeRow: View {
                         .foregroundStyle(T.textSecondary)
                     // 展开指示：与 SetRow 同字形，
                     // 展开时转 90°（同动画事务）。
-                    Text("›")
-                        .font(FontFactory.font(size: f18, weight: .regular))
-                        .foregroundStyle(
-                            T.textSecondary.opacity(0.45))
+                    Image(systemName:
+                        Icons.chevronRight)
+                        .chevronGlyph()
                         .rotationEffect(
                             .degrees(model.expanded ? 90 : 0))
                 }

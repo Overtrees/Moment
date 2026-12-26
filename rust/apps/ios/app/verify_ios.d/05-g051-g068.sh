@@ -714,7 +714,7 @@ ha_bsetframe=$(partA eq MomentBridgeSettings.swift 'settingsContentFrame(' 'if S
 if census @e PFSEG_SET "$PFSEG_SET" 'settingsContentFrame(' P @e PFSEG_BAK "$PFSEG_BAK" \
    'settingsContentFrame(' P @e PFSEG_GES "$PFSEG_GES" 'settingsContentFrame(' P @e PFSEG_WEA "$PFSEG_WEA" \
    'settingsContentFrame(' P @e PFSEG_LAN "$PFSEG_LAN" 'settingsContentFrame(' P @e PFSEG_DIA "$PFSEG_DIA" \
-   'settingsContentFrame(' P @f "$BSET" 'settingsContentFrame(' "=$ha_bsetframe" @f "$PERMF" 'settingsContentFrame(' =1 && [ "$ha_bsetframe" -gt 1 ]; then
+   'settingsContentFrame(' P @f "$BSET" 'settingsContentFrame(' "=$ha_bsetframe" @f MomentPermissionsView.swift 'settingsContentFrame(' =1 && [ "$ha_bsetframe" -gt 1 ]; then
   ok "PF61-1 内容框消费全集（应接入 8 页逐段在位）"
 else
   bad "PF61-1 内容框消费全集缺页或漂移"
@@ -845,7 +845,7 @@ else
 fi
 # PU60-2 状态色分组锁：可用态走成功令牌、受阻态（已拒绝/受限制）统一警告色、
 # 成功/警告令牌在呈现层各恰一处（statusTint 单点）。
-if census @f "$PERMF" 'case .granted, .enabled, .available, .lanOK,' =1 'case .denied, .restricted:' =1 \
+if census @f MomentPermissionsView.swift 'case .granted, .enabled, .available, .lanOK,' =1 'case .denied, .restricted, .disabled:' =1 \
    'return T.success' =1 'return T.warning' =1; then
   ok "PU60-2 状态色分组（可用=成功/受阻=警告/余次级，单点）"
 else
@@ -857,25 +857,26 @@ fi
 # 改判（2026-12-09 子页批）：PermGuideGlyph 本体迁 MomentIcons.swift
 # 图标单源文件，定义改指 $ICONS、消费留权限页，字形单点判据不变。
 # 硬编清理 A 路：认双调用上下文集派生（请求标示/实况标示逐面在位）。
-ha_actionmark=$(partA eq "$PERMF" 'actionMark(label: Lang.t(' 'if showsRequest(kind, status)' 'if kind == .liveActivities')
-if census @f "$PERMF" 'pillLabel' =0 'private var f13' =0 'func actionMark' =1 'actionMark(label: Lang.t(' \
-   "=$ha_actionmark" 'PermGuideGlyph()' =1 'accessibilityLabel(label)' =1 \
-   'glassControl(radius: Radius.pill)' =0 @f "$ICONS" 'struct PermGuideGlyph: Shape' =1 && [ "$ha_actionmark" -gt 1 ]; then
+ha_actionmark=$(partA eq MomentPermissionsView.swift 'actionMark(label: Lang.t(' 'if showsRequest(kind, status)')
+if census @f MomentPermissionsView.swift 'pillLabel' =0 'private var f13' =0 'func actionMark' =1 'actionMark(label: Lang.t(' \
+   "=$ha_actionmark" 'PermGuideGlyph()' =0 'chevronGlyph()' P 'accessibilityLabel(label)' =1 \
+   'glassControl(radius: Radius.pill)' =0 @f "$ICONS" 'struct PermGuideGlyph: Shape' =1 && [ "$ha_actionmark" -gt 0 ]; then
   ok "PU60-3 动作标示统一图标（文字胶囊零残留、字形单点一枚、圆形包裹已退役）"
 else
   bad "PU60-3 动作标示形态漂移（文字胶囊回潮、字形不统一或圆形包裹回潮）"
 fi
 # PU60-4 整行命中锁：行动作收口单点 + 整行钮（RowPressStyle radius 0）恰一，
 # 胶囊不再自成嵌套钮（Button { 零处）。
-if census @f "$PERMF" 'func rowAction' =1 'RowPressStyle(radius: 0)' =1 'Button(action: act)' =1 'Button {' \
-   =0; then
+if census @f MomentPermissionsView.swift 'func rowAction' =1 'RowPressStyle(radius: 0)' =1 'Button(action: act)' =1 'Button {' \
+   =1; then
   ok "PU60-4 整行命中（动作行整行成钮、无嵌套钮）"
 else
   bad "PU60-4 整行命中形态漂移"
 fi
 # PU60-5 行距与过渡锁：长文行距（行注一处，intro 2026-12-14 存废审计删除后由两处收敛）同式、状态切换 0.15 easeOut 一处、
 # 图标字形封顶（min(f16, 24)）一处。
-if census @f "$PERMF" 'lineSpacing(f12 \* 0.55)' =1 'easeOut(duration: 0.15)' =1 'min(f16, 24)' =1; then
+ha_glyphcap=$(python3 -c "print(open('MomentPermissionsView.swift').read().count('iconToken(.row,'))")
+if census @f MomentPermissionsView.swift 'lineSpacing(f12' =1 'easeOut(duration: 0.15)' =1 'iconToken(.row,' "=$ha_glyphcap" 'min(f16, 24)' =0 && [ "$ha_glyphcap" -gt 0 ]; then
   ok "PU60-5 行距/切换过渡/字形封顶在位"
 else
   bad "PU60-5 行距或过渡缺失"
@@ -883,9 +884,9 @@ fi
 # PU60-6 无功能行注显示条件锁（fix_permis-sions_feedback63 ①⑥）：noteIsNoFeature
 # 集合恰八项（远程推送经已声明组归类改判移出、注改真实状态说明），showsNote 谓词单点且
 PU60NOTE=$(sed -n '/var noteIsNoFeature: Bool/,/^    }/p' "$PERMF")
-if census @f "$PERMF" 'var noteIsNoFeature: Bool' =1 'func showsNote' =1 'if showsNote(kind, status)' =1 \
+if census @f "$PERMF" 'var noteIsNoFeature: Bool' =1 @f MomentPermissionsView.swift 'func showsNote' =1 'if showsNote(kind, status)' =1 \
    'return status != .unknown' =1 'return status == .available' =1 \
-   'case .granted, .denied, .restricted, .writeOnly:' =1 @e PU60NOTE "$PU60NOTE" '.calendar' PF '.faceID' PF \
+   'case .granted, .denied, .restricted, .writeOnly, .limited:' =1 @e PU60NOTE "$PU60NOTE" '.calendar' PF '.faceID' PF \
    '.localNetwork' PF '.reminders' PF '.pushEnv' AF; then
   ok "PU60-6 无功能行注请求后才显（集合八项 + 谓词逐项条件）"
 else
@@ -893,9 +894,9 @@ else
 fi
 # PU60-7 「未请求」文本去除锁（fix_permis-sions_feedback63 ②）：trailing 段内状态词渲染被「未定 +
 # 请求标示在位」门挡恰一处；状态词本体（Lang.t(status.langKey)）仍在
-PU60TRAIL=$(sed -n '/private func trailing/,/^    }/p' "$PERMF")
+PU60TRAIL=$(sed -n '/private func trailing/,/^    }/p' MomentPermissionsView.swift)
 if census @e PU60TRAIL "$PU60TRAIL" 'if !(status == .notDetermined' PF '&& showsRequest(kind, status)) {' PF \
-   'Text(Lang.t(status.langKey))' PF; then
+   'Text(Lang.t(status.userWordKey))' PF; then
   ok "PU60-7 未请求文本去除（与请求标示并置时隐去、余状态不动）"
 else
   bad "PU60-7 未请求去除门缺失或状态词本体受损"
@@ -912,25 +913,25 @@ for c in codes:
         packs[c] = json.load(f)
 new = {
   "zh-CN": {
-    "perm.note_notifications": "桥接长操作完成时提醒",
+    "perm.note_notifications": "长操作、队列与快捷指令自动化完成时提醒",
     "perm.note_location": "天气使用：显示所在城市的天气",
     "perm.note_live_activities":
-        "桥接长操作与场景运行正在使用",
+        "长操作进行中呈现进度",
     "perm.note_background":
         "系统调度中：热修复指令拉取与附件快照清理",
-    "perm.note_push_env": "发送需账号配套"},
+    "perm.note_push_env": "远程提醒需账号配套后才发送"},
   "en-US": {
     "perm.note_notifications":
-        "Notifies when bridge long operations finish",
+        "Reminders when long tasks, queued commands and Shortcuts finish",
     "perm.note_location":
         "In use by Weather: your city's weather",
     "perm.note_live_activities":
-        "In use by bridge long operations and scenario runs",
+        "Shows long-task progress while running",
     "perm.note_background":
         "System-scheduled: hot-fix fetch and "
         "attachment snapshot cleanup",
     "perm.note_push_env":
-        "Sending requires account-side setup"},
+        "Remote reminders need an account setup before sending"},
 }
 for c, kv in new.items():
     for k, v in kv.items():

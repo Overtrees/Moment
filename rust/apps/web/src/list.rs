@@ -335,8 +335,8 @@ pub(crate) fn build_groups(memos: &[&Memo], manifest_raw: &str) -> Vec<MemoGroup
             if is_img { pinned.images.push(m.clone()) } else { pinned.texts.push(m.clone()) }
             continue;
         }
-        let created = m.created_at.to_millis().unwrap_or(0);
-        let stamp = if created > 0 { created } else { m.updated_at.to_millis().unwrap_or(0) };
+        // 归组更新口径（2026-12-26 裁定，双端同改）。
+        let stamp = m.updated_at.to_millis().unwrap_or(0);
         let label = section_label(stamp);
         // 按标签归并而非连续成组：入参按 updatedAt 排序、标签按
         // createdAt 派生，任一备忘被编辑过，两序分叉即可让同一

@@ -30,8 +30,8 @@ def strip(p):
         ln for ln in open(p).read().split("\n")
         if not ln.lstrip().startswith("//"))
 crypto = strip("MomentBridgeCrypto.swift")
-psettings = strip("MomentBridgePluginSettings.swift")
-bsettings = strip("MomentBridgeSettings.swift")
+psettings = strip("MomentBridgePluginSettings.swift") + strip("MomentBridgeExtUX.swift")
+bsettings = strip("MomentBridgeSettings.swift") + strip("MomentBridgeExtUX.swift") + strip("MomentBridgeAdvanced.swift")
 def src(name):
     return open(root + "/bridge/plugins/examples/"
                 + name + ".mplugin").read()

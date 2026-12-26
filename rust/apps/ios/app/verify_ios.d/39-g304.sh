@@ -11,8 +11,8 @@ def strip(p):
         if not ln.lstrip().startswith("//"))
 plugin = strip("MomentBridgePlugin.swift")
 host = strip("MomentBridgePluginHost.swift")
-pset = strip("MomentBridgePluginSettings.swift")
-bset = strip("MomentBridgeSettings.swift")
+pset = strip("MomentBridgePluginSettings.swift") + strip("MomentBridgeExtUX.swift")
+bset = strip("MomentBridgeSettings.swift") + strip("MomentBridgeExtUX.swift")
 disp = strip("MomentBridgeTools.swift")
 coord = strip("MomentBridge.swift")
 sign = open("../../../../bridge/plugins/"
@@ -87,8 +87,10 @@ checks = {
   "management_ui":
       "BridgePluginSectionView()" in bset
       and "DocumentPicker(" in pset
-      and "confirmationDialog" in pset
-      and "plugin_permissions" in pset
+      and "confirmationDialog" in strip(
+          "MomentBridgeExtUX.swift")
+      and "plugin_permissions" in strip(
+          "MomentBridgeExtUX.swift")
       and "setEnabled" in pset
       and "uninstall" in pset,
   # 构建名单：三新文件 primary 遍 + 链接 .o

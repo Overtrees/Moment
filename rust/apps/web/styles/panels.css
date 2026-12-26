@@ -2,7 +2,7 @@
 /* 手势速览页（批 12 P-U1）：每行图标 + 名称 + 说明 */
 .gesture-row { display: flex; gap: 12px; align-items: flex-start; padding: 13px 16px; }
 /* 图标集统一批：内含 SVG（25px），盒高以 1lh 锁回 emoji 时代行盒高。 */
-.gesture-icon { font-size: 20px; line-height: 1.35; flex-shrink: 0; display: inline-flex; align-items: center; height: 1lh; }
+.gesture-icon { width: var(--icon-row-slot); justify-content: center; font-size: var(--icon-row-size); line-height: 1.35; flex-shrink: 0; display: inline-flex; align-items: center; height: 1lh; }
 .gesture-name { font-size: var(--font-14); font-weight: var(--font-weight-bold); line-height: 1.4; }
 .gesture-desc { font-size: var(--font-12); color: var(--text-secondary); line-height: 1.55; margin-top: 2px; }
 
@@ -221,14 +221,14 @@
 .seg-btn::after { content: ""; position: absolute; inset: -6px 0; }
 .seg-btn.sel { border-color: var(--fill-accent-35); background: var(--fill-accent-10); color: var(--color-accent); font-weight: var(--font-weight-bold); }
 .seg-row { display: flex; gap: 6px; flex-shrink: 0; }
-.row-chevron { color: var(--panel-glyph-muted); font-size: 1.125rem; line-height: 1; }
+.row-chevron { color: var(--panel-glyph-muted); font-size: var(--icon-glyph-size); font-weight: var(--font-weight-bold); line-height: 1; width: var(--icon-glyph-slot); text-align: center; flex: none; }
 .about-row { padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; }
 /* 设置页数据组：原版是一个卡片容器内多行 + 分隔线（不是每行一张卡） */
 .set-row { padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; transition: background-color 0.15s ease; }
 .set-row:active { background: var(--fill-hover); }
 .set-row .item-meta { margin-top: 2px; }
 /* 备份页导出/导入行首的蓝色描边图标（原版 BackupView） */
-.backup-row-icon { flex-shrink: 0; width: 28px; display: flex; align-items: center; justify-content: flex-start; }
+.backup-row-icon { flex-shrink: 0; width: var(--icon-row-slot); color: var(--cat-ops); display: flex; align-items: center; justify-content: flex-start; }
 .about-div { height: 0.5px; background: var(--border-color); margin-left: 16px; margin-right: 16px; }
 .about-val { color: var(--text-secondary); font-size: 0.875rem; font-weight: var(--font-weight-normal); }
 /* opacity 稀释退役（fix_web_secondary_text_aa）：0.8 稀
@@ -297,11 +297,16 @@
    none，后两值 .page-title.compact 本已同值）。 */
 .advanced-page { background: var(--primary-bg); min-height: 100vh; }
 .advanced-page .page-title.compact { visibility: visible; opacity: 1; pointer-events: none; }
-/* 指南页（Web 三组目录）：根层与标题胶囊恒显同
-   .advanced-page 口径，§39 F-2 内联样式棘轮下新页
-   不带内联。 */
+/* 指南页（Web 四组+搜索）：图标无框分类色，
+   与 iOS 同体系；无内联样式。 */
 .guide-page { background: var(--primary-bg); min-height: 100vh; }
 .guide-page .page-title.compact { visibility: visible; opacity: 1; pointer-events: none; }
+.guide-search { padding: 4px 0 8px; }
+.guide-search input { width: 100%; min-height: 44px; box-sizing: border-box; padding: 0 16px; border-radius: var(--radius-999); border: 0.5px solid var(--glass-content-border); background: var(--glass-content-bg); color: var(--text-main); font: inherit; }
+.guide-count { margin-left: 8px; color: var(--color-accent); }
+.guide-icon-frameless { color: var(--cat-ops); background: transparent; border: none; border-radius: 0; width: var(--icon-row-slot); height: var(--icon-row-slot); display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.guide-gesture-marker { margin-left: 8px; font-size: var(--font-11); color: var(--color-accent); }
+.guide-empty { padding: 14px 16px; color: var(--glass-label-color); }
 .recycle-head-capsule { position: fixed; z-index: var(--z-scrim); left: var(--editor-top-inset-left); top: calc(env(safe-area-inset-top) + 7px); display: flex; align-items: center; height: var(--chrome-fab); padding: 0 calc(16px * var(--chrome-scale)); border-radius: var(--radius-999); background: var(--glass-control-bg); backdrop-filter: var(--glass-control-filter); -webkit-backdrop-filter: var(--glass-control-filter); border: 0.5px solid var(--glass-control-border); font-size: calc(var(--font-14) * var(--chrome-scale)); font-weight: var(--font-weight-bold); color: var(--text-main); cursor: pointer; font-family: inherit; touch-action: manipulation; }
 .recycle-head-icon { display: none; align-items: center; justify-content: center; }
 .recycle-body.selecting { padding-bottom: 64px; }
@@ -560,3 +565,5 @@
     .guide-grid .about-div { display: none; }
     .guide-grid .guide-row { background: var(--glass-content-bg); backdrop-filter: var(--glass-content-filter); -webkit-backdrop-filter: var(--glass-content-filter); border: 0.5px solid var(--glass-content-border); border-radius: var(--radius-28); corner-shape: round; }
 }
+
+.backup-danger-note { color: var(--color-danger); font-size: var(--font-12); text-align: center; padding-top: 10px; }

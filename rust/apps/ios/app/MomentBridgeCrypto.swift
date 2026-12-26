@@ -227,7 +227,10 @@ enum BridgeToolDeclaration {
                     .contains(name) {
                 return scopes.contains("ops")
             }
-            return true
+            // 查看层 read 门（2026-12-26 裁定）：
+            // 未配对/未授 read 不可跑只读工具，
+            // 与配对授权上限一致。
+            return scopes.contains("read")
         }.reduce(into: Set<String>()) { $0.insert($1) }
     }
 

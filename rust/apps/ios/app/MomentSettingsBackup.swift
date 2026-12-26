@@ -66,12 +66,7 @@ struct BackupView: View {
         /// 败回落）呈替换单钮。底表关闭恒清零。
         @Published var mergePreview: Library.MergePreviewInfo?
         @Published var shareURL: URL?
-        @Published var toast: Toast?
-        struct Toast: Identifiable {
-            let id = UUID()
-            var text: String
-            var isError: Bool
-        }
+        @Published var toast: SettingsToast?
     }
 
     private var stale: Bool {
@@ -175,36 +170,21 @@ struct BackupView: View {
                             // 导出/导入行（S6）：专用
                             // BackupRow（Web .backup-row
                             // 度量），不再借 SetRow。
-                            BackupRow(
-                                title: Lang.t(
-                                    "backup.export_title"),
-                                desc: Lang.t(
-                                    "backup.export_desc"),
-                                icon: Icons.squareAndArrowUp) {
+                            SetRow(title: Lang.t("backup.export_title"), meta: Lang.t("backup.export_desc"), icon: Icons.squareAndArrowUp, iconColor: T.catOps) {
                                 ui.confirmExport = true
                             }
                             Rectangle()
                                 .fill(T.borderSoft)
                                 .frame(height: 0.5)
-                                .padding(.horizontal, 18)
-                            BackupRow(
-                                title: Lang.t(
-                                    "backup.import_title"),
-                                desc: Lang.t(
-                                    "backup.import_desc"),
-                                icon: Icons.squareAndArrowDown) {
+                                .padding(.horizontal, 16)
+                            SetRow(title: Lang.t("backup.import_title"), meta: Lang.t("backup.import_desc"), icon: Icons.squareAndArrowDown, iconColor: T.catOps) {
                                 ui.showImporter = true
                             }
                             Rectangle()
                                 .fill(T.borderSoft)
                                 .frame(height: 0.5)
-                                .padding(.horizontal, 18)
-                            BackupRow(
-                                title: Lang.t(
-                                    "backup.md_import_title"),
-                                desc: Lang.t(
-                                    "backup.md_import_desc"),
-                                icon: Icons.squareAndArrowDown) {
+                                .padding(.horizontal, 16)
+                            SetRow(title: Lang.t("backup.md_import_title"), meta: Lang.t("backup.md_import_desc"), icon: Icons.squareAndArrowDown, iconColor: T.catOps) {
                                 ui.showMdImporter = true
                             }
                         }
@@ -253,14 +233,9 @@ struct BackupView: View {
     /// （f14 玻璃标签色、纵距 28、panel 玻璃
     /// 卡），版式不随历史有无跳变。
     private var historyEmptyCard: some View {
-        Text(Lang.t("backup.history_empty"))
-            .font(FontFactory.font(
-                size: f14, weight: .regular))
-            .foregroundStyle(T.glassLabel)
-            .frame(maxWidth: .infinity,
-                   alignment: .center)
-            .padding(.vertical, 28)
-            .glassCard(radius: Radius.panel)
+        SettingsEmptyCard(
+            icon: Icons.archivebox,
+            text: Lang.t("backup.history_empty"))
     }
 
     /// 操作历史组（线 AI 双栏右栏）：节标题+
@@ -273,9 +248,20 @@ struct BackupView: View {
                             // 节标题（S3）：Web 专用
                             // .backup-section-title 形态，
                             // 不再借通用 SectionHeader。
-                            BackupSectionTitle(
+                            SectionHeader(
                                 text: Lang.t("backup.history"))
                             historyRecordsCard
+                        } else {
+                            // 窄屏历史空态保留一行，
+                            // 不整节消失（设置族批）。
+                            Text(Lang.t(
+                                "backup.history_empty"))
+                                .font(FontFactory.font(
+                                    size: f13,
+                                    weight: .regular))
+                                .foregroundStyle(
+                                    T.textSecondary)
+                                .padding(.top, 8)
                         }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -286,7 +272,7 @@ struct BackupView: View {
     /// 卡，右栏不随历史有无塌陷。
     private var historyColumn: some View {
         VStack(alignment: .leading, spacing: 0) {
-                            BackupSectionTitle(
+                            SectionHeader(
                                 text: Lang.t("backup.history"))
                             if ops.isEmpty {
                                 historyEmptyCard
@@ -328,44 +314,6 @@ struct BackupView: View {
                     }
                 }
             }
-            // 确认弹窗呈现期间底栏 toast 隐藏（线
-            // BS 同谓词：底悬浮层与确认面互斥，
-            // 弹窗关闭后 toast 随其计时恢复呈现）。
-            if let toast = ui.toast,
-               !(ui.confirmExport || ui.confirmImport
-                 || ui.confirmMdImport) {
-                // 全宽条（S4，Web .backup-toast）：左右
-                // 16、底 = safe + 16（根 ZStack 底即
-                // safe 底，与首页撤销条 C-A1 同前提）、
-                // radius 28 overlay 档、padding 14/16、
-                // gap 10、图标 19 描边形、文案 14/500
-                // 行高 1.35；成功图标走 --color-success
-                // 绿（此前误用 accent 蓝）。这是备份页
-                // 的 toast，与首页撤销条同 Web 组件、
-                // 各自实例，口径分开。此前居中胶囊为
-                // 自创形态（前轮 C8 残余）。
-                HStack(spacing: 10) {
-                    Image(systemName: toast.isError
-                        ? Icons.exclamationmarkCircle
-                        : Icons.checkmarkCircle)
-                        .font(FontFactory.font(size: f19, weight: .regular))
-                        .foregroundStyle(toast.isError
-                            ? T.danger : T.success)
-                    Text(toast.text)
-                        .font(FontFactory.font(size: f14, weight: .regular))
-                        .lineSpacing(5)
-                        .foregroundStyle(T.textMain)
-                        .frame(maxWidth: .infinity,
-                               alignment: .leading)
-                }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 14)
-                .overlayCard(radius: Radius.panel)
-                .padding(.horizontal, 16)
-                .padding(.bottom, 16)
-                .transition(.move(edge: .bottom)
-                    .combined(with: .opacity))
-            }
             if ui.confirmExport || ui.confirmImport
                 || ui.confirmMdImport {
                 backupConfirmSheet
@@ -377,17 +325,13 @@ struct BackupView: View {
                                    || ui.confirmMdImport)
             }
         }
-        .animation(.spring(response: 0.28,
-                           dampingFraction: 0.86),
-                   value: ui.toast?.id.uuidString ?? "")
-        .task(id: ui.toast?.id) {
-            guard ui.toast != nil else { return }
-            let secs = (ui.toast?.isError ?? false) ? 6.0 : 3.0
-            try? await Task.sleep(
-                for: .seconds(secs))
-            ui.toast = nil
-        }
-
+        .settingsToast(Binding(
+            get: {
+                (ui.confirmExport || ui.confirmImport
+                 || ui.confirmMdImport)
+                    ? nil : ui.toast
+            },
+            set: { ui.toast = $0 }))
         .sheet(isPresented: Binding(
             get: { ui.showImporter },
             set: { ui.showImporter = $0 })) {
@@ -574,7 +518,7 @@ struct BackupView: View {
                             ForEach(
                                 Array(mp.conflicts.prefix(6)),
                                 id: \.id) { c in
-                                Text("· " + (c.title ?? c.id))
+                                Text("· " + (c.title ?? Lang.t("list.untitled")))
                                     .font(FontFactory.font(
                                         size: f12,
                                         weight: .regular))
@@ -594,6 +538,17 @@ struct BackupView: View {
                         .frame(maxWidth: .infinity,
                                alignment: .leading)
                         .padding(.top, 10)
+                    }
+                    if !isExport, !isMd, mp != nil {
+                        Text(Lang.t(
+                            "backup.replace_consequence"))
+                            .font(FontFactory.font(
+                                size: f12,
+                                weight: .regular))
+                            .foregroundStyle(T.danger)
+                            .multilineTextAlignment(
+                                .center)
+                            .padding(.top, 10)
                     }
                     VStack(spacing: 10) {
                         Button {
@@ -619,14 +574,18 @@ struct BackupView: View {
                                         // onComplete，BK-3）。
                                         ui.shareURL = url
                                     } else {
-                                        let reason = library
-                                            .lastExportError
-                                            ?? Lang.t(
-                                                "status.unknown_error")
+                                        // 原始错误只入
+                                        // Diag，用户面恒
+                                        // 通用人话。
+                                        DiagLog.shared.log(
+                                            .error,
+                                            "BACKUP export failed src=backup "
+                                            + (library
+                                                .lastExportError
+                                                ?? "unknown"))
                                         showToast(
-                                            Lang.tf(
-                                                "status.export_failed",
-                                                ["e": reason]),
+                                            Lang.t(
+                                                "failtoast.export_failed"),
                                             isError: true)
                                     }
                                 }
@@ -674,10 +633,11 @@ struct BackupView: View {
                                     .font(FontFactory.font(
                                         size: f14,
                                         weight: .bold))
-                                    .foregroundStyle(T.textMain)
+                                    .foregroundStyle(T.danger)
                                     .frame(maxWidth: .infinity)
                                     .frame(minHeight: 44)
-                                    .dialogButtonGlass()
+                                    .dialogButtonGlass(
+                                        tint: T.danger)
                             }
                             .buttonStyle(.plain)
                         }
@@ -731,7 +691,7 @@ struct BackupView: View {
     }
 
     private func showToast(_ text: String, isError: Bool) {
-        ui.toast = BackupUI.Toast(text: text, isError: isError)
+        ui.toast = SettingsToast(text: text, isError: isError)
     }
 
     /// 替换导入执行（确认底表单钮/合并态副钮共用）：
@@ -857,7 +817,7 @@ struct BackupView: View {
     private func opRow(_ op: Library.BackupOp) -> some View {
         HStack(spacing: 10) {
             Circle()
-                .fill(op.ok ? Color.green : T.danger)
+                .fill(op.ok ? T.success : T.danger)
                 .frame(width: 8, height: 8)
             VStack(alignment: .leading, spacing: 1) {
                 Text(opMessage(op))
