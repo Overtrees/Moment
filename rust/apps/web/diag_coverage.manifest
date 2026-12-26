@@ -66,3 +66,4 @@ new-note-discard | new_note.rs, main.rs, editor.rs, persist.rs, editor/hooks/foc
 editor-asset | editor_asset.rs | EDITOR-ASSET verdict={verdict} gen={} src={src} | probe:probe_editor_asset_split.mjs, diag:APP | 编辑器资产分片装载裁决（ready cached/fetched、错代有界刷新、离线失败提示，B 件）
 editor-scroll-restore | editor/hooks/scroll_restore.rs | scroll-restore save; scroll-restore apply; scroll-restore giveup; scroll-restore skip | probe:probe_scroll_restore.mjs, diag:EDIT | 笔记内滚动位置恢复（2026-12-26 用户裁定与 iOS 同构）：逐面锚捕获/恢复/放弃/跳过决策行 info 级 src=editor-scroll，探针三形态真路径断言 offset 恢复与负对照
 plugin-host | plugin_host.rs | panel open memos={}; apply rejected concurrent edit; apply rejected bad memos; apply ok ops={}; apply save failed {} | probe:probe_web_plugin_host.mjs, diag:PLUGIN | 插件面板打开/写面应用与并发拒绝决策（首波）
+guide | guide.rs | guide enter src=settings | diag:SET | 使用指南页进入决策行（src=settings 来源面，270整批合入认领）

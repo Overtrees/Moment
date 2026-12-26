@@ -297,6 +297,11 @@
    none，后两值 .page-title.compact 本已同值）。 */
 .advanced-page { background: var(--primary-bg); min-height: 100vh; }
 .advanced-page .page-title.compact { visibility: visible; opacity: 1; pointer-events: none; }
+/* 指南页（Web 三组目录）：根层与标题胶囊恒显同
+   .advanced-page 口径，§39 F-2 内联样式棘轮下新页
+   不带内联。 */
+.guide-page { background: var(--primary-bg); min-height: 100vh; }
+.guide-page .page-title.compact { visibility: visible; opacity: 1; pointer-events: none; }
 .recycle-head-capsule { position: fixed; z-index: var(--z-scrim); left: var(--editor-top-inset-left); top: calc(env(safe-area-inset-top) + 7px); display: flex; align-items: center; height: var(--chrome-fab); padding: 0 calc(16px * var(--chrome-scale)); border-radius: var(--radius-999); background: var(--glass-control-bg); backdrop-filter: var(--glass-control-filter); -webkit-backdrop-filter: var(--glass-control-filter); border: 0.5px solid var(--glass-control-border); font-size: calc(var(--font-14) * var(--chrome-scale)); font-weight: var(--font-weight-bold); color: var(--text-main); cursor: pointer; font-family: inherit; touch-action: manipulation; }
 .recycle-head-icon { display: none; align-items: center; justify-content: center; }
 .recycle-body.selecting { padding-bottom: 64px; }

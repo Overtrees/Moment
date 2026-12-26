@@ -55,7 +55,7 @@ pub(crate) fn GuideView(
         ),
     ];
     rsx! {
-        div { style: "background:var(--primary-bg);min-height:100vh;",
+        div { class: "guide-page",
             button {
                 class: "editor-fab left",
                 aria_label: "{i18n::t(\"editor.back_aria\")}",
@@ -64,7 +64,6 @@ pub(crate) fn GuideView(
             }
             div {
                 class: "page-title compact",
-                style: "visibility:visible;opacity:1;pointer-events:none;",
                 "{i18n::t(\"guide.title\")}"
             }
             div { class: "{content_class} cq",

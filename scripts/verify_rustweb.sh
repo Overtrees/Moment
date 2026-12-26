@@ -5399,7 +5399,15 @@ def read(p):
 settings = read("src/settings.rs")
 icons = read("src/icons.rs")
 
-seg = settings.split("fn GesturesView", 1)[1].split("fn AdvancedView", 1)[0]
+# 行表单源 GESTURE_ROWS（手势速览页与指南第三组共用，
+# 270 整批合入改判：锁认单源行表本体 + 双消费方在位，
+# 不再认 GesturesView 函数体内联行表旧形态）。
+seg = settings.split("const GESTURE_ROWS", 1)[1].split("];", 1)[0]
+_guide72 = read("src/guide.rs")
+if "GESTURE_ROWS" not in settings.split("fn GesturesView", 1)[1].split("fn AdvancedView", 1)[0]:
+    bad("GesturesView 未消费 GESTURE_ROWS 单源")
+if "GESTURE_ROWS" not in _guide72:
+    bad("GuideView 未消费 GESTURE_ROWS 单源")
 rows = [ln for ln in seg.splitlines() if '"gestures.' in ln and '_name"' in ln]
 _zh72 = json.load(open(os.path.join(web, "lang", "zh-CN.json"), encoding="utf-8"))
 _name_keys72 = [k for k in _zh72 if k.startswith("gestures.") and k.endswith("_name")]
