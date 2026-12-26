@@ -104,6 +104,50 @@
     "isDiscoverable": true
    }
   },
+  "FetchQueueIntent": {
+   "assistantDefinedSchemaTraits": [],
+   "assistantDefinedSchemas": [],
+   "authenticationPolicy": 0,
+   "availabilityAnnotations": {
+    "LNPlatformNameWildcard": {
+     "introducedVersion": "*"
+    }
+   },
+   "descriptionMetadata": {
+    "descriptionText": {
+     "alternatives": [],
+     "key": "Connect and run queued offline commands."
+    },
+    "searchKeywords": []
+   },
+   "effectiveBundleIdentifiers": [],
+   "fullyQualifiedTypeName": "MomentMain.FetchQueueIntent",
+   "identifier": "FetchQueueIntent",
+   "isAuthPolExplicit": false,
+   "isDiscoverable": true,
+   "mangledTypeName": "10MomentMain16FetchQueueIntentV",
+   "mangledTypeNameByBundleIdentifier": {},
+   "mangledTypeNameByBundleIdentifierV2": {},
+   "mangledTypeNameV2": "10MomentMain16FetchQueueIntentV",
+   "openAppWhenRun": false,
+   "outputFlags": 4,
+   "parameters": [],
+   "presentationStyle": 0,
+   "requiredCapabilities": [],
+   "supportedModes": 1,
+   "systemProtocolMetadata": [],
+   "systemProtocolMetadataV2": [],
+   "systemProtocols": [],
+   "title": {
+    "alternatives": [],
+    "key": "Fetch Queued Commands"
+   },
+   "typeSpecificMetadata": [],
+   "visibilityMetadata": {
+    "assistantOnly": false,
+    "isDiscoverable": true
+   }
+  },
   "OpenNoteIntent": {
    "assistantDefinedSchemaTraits": [],
    "assistantDefinedSchemas": [],
@@ -414,6 +458,154 @@
      }
     }
    ],
+   "visibilityMetadata": {
+    "assistantOnly": false,
+    "isDiscoverable": true
+   }
+  },
+  "RunOpsSuiteIntent": {
+   "assistantDefinedSchemaTraits": [],
+   "assistantDefinedSchemas": [],
+   "authenticationPolicy": 0,
+   "availabilityAnnotations": {
+    "LNPlatformNameWildcard": {
+     "introducedVersion": "*"
+    }
+   },
+   "descriptionMetadata": {
+    "descriptionText": {
+     "alternatives": [],
+     "key": "Run installed official ops plugins."
+    },
+    "searchKeywords": []
+   },
+   "effectiveBundleIdentifiers": [],
+   "fullyQualifiedTypeName": "MomentMain.RunOpsSuiteIntent",
+   "identifier": "RunOpsSuiteIntent",
+   "isAuthPolExplicit": false,
+   "isDiscoverable": true,
+   "mangledTypeName": "10MomentMain17RunOpsSuiteIntentV",
+   "mangledTypeNameByBundleIdentifier": {},
+   "mangledTypeNameByBundleIdentifierV2": {},
+   "mangledTypeNameV2": "10MomentMain17RunOpsSuiteIntentV",
+   "openAppWhenRun": false,
+   "outputFlags": 4,
+   "parameters": [],
+   "presentationStyle": 0,
+   "requiredCapabilities": [],
+   "supportedModes": 1,
+   "systemProtocolMetadata": [],
+   "systemProtocolMetadataV2": [],
+   "systemProtocols": [],
+   "title": {
+    "alternatives": [],
+    "key": "Run Ops Suite"
+   },
+   "typeSpecificMetadata": [],
+   "visibilityMetadata": {
+    "assistantOnly": false,
+    "isDiscoverable": true
+   }
+  },
+  "RunPluginIntent": {
+   "assistantDefinedSchemaTraits": [],
+   "assistantDefinedSchemas": [],
+   "authenticationPolicy": 0,
+   "availabilityAnnotations": {
+    "LNPlatformNameWildcard": {
+     "introducedVersion": "*"
+    }
+   },
+   "descriptionMetadata": {
+    "descriptionText": {
+     "alternatives": [],
+     "key": "Run an installed plugin by id."
+    },
+    "searchKeywords": []
+   },
+   "effectiveBundleIdentifiers": [],
+   "fullyQualifiedTypeName": "MomentMain.RunPluginIntent",
+   "identifier": "RunPluginIntent",
+   "isAuthPolExplicit": false,
+   "isDiscoverable": true,
+   "mangledTypeName": "10MomentMain15RunPluginIntentV",
+   "mangledTypeNameByBundleIdentifier": {},
+   "mangledTypeNameByBundleIdentifierV2": {},
+   "mangledTypeNameV2": "10MomentMain15RunPluginIntentV",
+   "openAppWhenRun": false,
+   "outputFlags": 4,
+   "parameters": [
+    {
+     "capabilities": 0,
+     "dynamicOptionsSupport": 0,
+     "inputConnectionBehavior": 0,
+     "isInput": false,
+     "isOptional": false,
+     "name": "pluginId",
+     "resolvableInputTypes": [
+      {
+       "kindValue": 0,
+       "valueType": {
+        "primitive": {
+         "wrapper": {
+          "typeIdentifier": 2
+         }
+        }
+       }
+      },
+      {
+       "kindValue": 0,
+       "valueType": {
+        "array": {
+         "wrapper": {
+          "capabilities": 3,
+          "memberValueType": {
+           "primitive": {
+            "wrapper": {
+             "typeIdentifier": 2
+            }
+           }
+          }
+         }
+        }
+       }
+      },
+      {
+       "kindValue": 0,
+       "valueType": {
+        "primitive": {
+         "wrapper": {
+          "typeIdentifier": 0
+         }
+        }
+       }
+      }
+     ],
+     "title": {
+      "alternatives": [],
+      "key": "Plugin ID"
+     },
+     "typeSpecificMetadata": [],
+     "valueType": {
+      "primitive": {
+       "wrapper": {
+        "typeIdentifier": 0
+       }
+      }
+     }
+    }
+   ],
+   "presentationStyle": 0,
+   "requiredCapabilities": [],
+   "supportedModes": 1,
+   "systemProtocolMetadata": [],
+   "systemProtocolMetadataV2": [],
+   "systemProtocols": [],
+   "title": {
+    "alternatives": [],
+    "key": "Run Plugin"
+   },
+   "typeSpecificMetadata": [],
    "visibilityMetadata": {
     "assistantOnly": false,
     "isDiscoverable": true
