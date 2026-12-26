@@ -2,7 +2,7 @@
 # 能力刷新+视觉升级锁）。负对照：扩展节缺
 # 四层/插件/队列/界面操控、旧「默认只读」
 # 口径回潮、徽章/编号/重点句退役即红。
-echo "[319] 指南扩展节四层/十二件/队列/操控/子页+徽章编号高亮（负对照：旧只读口径回潮即红）"
+echo "[319] 指南扩展节四层/二十八件/队列/操控/子页+徽章编号高亮（负对照：旧只读口径回潮即红）"
 ord319=$(python3 - <<'PYEOF'
 import json
 def strip(p):
@@ -35,7 +35,7 @@ checks = {
       for d in langs.values() for k in keys),
   "capabilities_zh": all(w in "".join(
       zh[k] for k in keys) for w in (
-      "四层", "十二件", "离线队列", "快捷指令",
+      "四层", "二十八件", "离线队列", "快捷指令",
       "界面操控", "诊断联动", "持续", "子页",
       "端到端加密")),
   "visual_badge_index_highlight":

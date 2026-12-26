@@ -99,11 +99,11 @@ SQLite 接入演进与版本配对见 [`ARCHITECTURE.md`](../ARCHITECTURE.md) �
 
 原版参照见 `v0.9.md`（证据层）；现行口径见 `DESIGN.md`。
 
-## 三、历史归档：docs/reports/（9 份）与 docs/archive/（26 份）
+## 三、历史归档：docs/reports/（10 份）与 docs/archive/（26 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `docs/DOC-STANDARD.md` 第七章 7.7）；`scripts/verify_docs.sh` 的 D3 对本节计数与链接形态逐字对账。
 
-- 证据层 reports 9 份（版本合并文档）：逐件名录见 [`docs/reports/INDEX.md`](./reports/INDEX.md)。
+- 证据层 reports 10 份（版本合并文档）：逐件名录见 [`docs/reports/INDEX.md`](./reports/INDEX.md)。
 - 归档层 archive 26 份（主题合并文档）：逐件名录见 [`docs/archive/INDEX.md`](./archive/INDEX.md)。现行口径以根规范为准，本层只作证据回溯。
 
 ## 处置账
