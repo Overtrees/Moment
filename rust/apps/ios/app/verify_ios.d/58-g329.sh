@@ -1,10 +1,10 @@
-# verify_ios 分段 51：组 [319]（编辑页横屏
+# verify_ios 分段 58：组 [329]（编辑页横屏
 # 控件入右竖栏方案 A 锁）。负对照：判定回
 # duoRail 独判、竖屏几何漂移、横屏竖栏缺
 # 位、正文右预留缺失、胶囊恒扣 124、面板
 # 锚写死 59/16、无障碍顺序分叉即红。
-echo "[319] 编辑页横屏竖栏/正文预留/胶囊扣减/面板锚随钮（负对照：duoRail独判、写死锚、竖屏漂移即红）"
-ord319=$(python3 - <<'PYEOF'
+echo "[329] 编辑页横屏竖栏/正文预留/胶囊扣减/面板锚随钮（负对照：duoRail独判、写死锚、竖屏漂移即红）"
+ord329=$(python3 - <<'PYEOF'
 def strip(p):
     return "\n".join(
         ln for ln in open(p).read().split("\n")
@@ -71,5 +71,5 @@ checks = {
 print(",".join(k for k, v in checks.items() if not v))
 PYEOF
 )
-[ -z "$ord319" ] && ok "CC319 编辑页横屏竖栏在位" \
-  || bad "CC319 缺项：$ord319"
+[ -z "$ord329" ] && ok "CC329 编辑页横屏竖栏在位" \
+  || bad "CC329 缺项：$ord329"
