@@ -540,11 +540,11 @@ pub(crate) fn RecycleBinView(
             diag::trace("RECYCLE", &format!("enter n={entry_count}"));
         }
     });
-    // 双列决策行（线 AQ）：入页量测容器内容宽与
-    // 条目网格实际 display，判据镜像 panels.css
-    // @container 424（2×202+20 与 iOS
-    // recycleColumns 同谓词）；真机日志可逐面读
-    // 双列是否落定。
+    // 双列决策行：入页量测容器内容宽与回收网
+    // 格实际列数（.recycle-body 计算样式轨数），
+    // twoCol 认实际触发不认阈值推算（旧阈值
+    // 镜像在卡族触发分叉期假阳性）；真机日志
+    // 可逐面读双列是否落定。
     let mut layout_logged = use_signal(|| false);
     use_effect(move || {
         if closing || *layout_logged.read() {
@@ -555,18 +555,21 @@ pub(crate) fn RecycleBinView(
             "(()=>{const pc=document.querySelector('.recycle-page .page-content');\
              if(!pc)return '';const cs=getComputedStyle(pc);\
              const w=pc.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);\
-             const en=document.querySelector('.recycle-entries');\
-             const d=en?getComputedStyle(en).display:'none';\
-             return [Math.round(w),d].join(' ');})()",
+             const en=document.querySelector('.recycle-body');\
+             const es=en?getComputedStyle(en):null;\
+             const d=es?es.display:'none';\
+             const cols=es&&d==='grid'?es.gridTemplateColumns.split(' ').filter(Boolean).length:1;\
+             return [Math.round(w),d,cols].join(' ');})()",
         ) {
             let mut it = raw.split_whitespace();
             let usable: i64 = it.next().and_then(|v| v.parse().ok()).unwrap_or(0);
             let disp = it.next().unwrap_or("?");
+            let cols: i64 = it.next().and_then(|v| v.parse().ok()).unwrap_or(1);
             diag::log(
                 "RECYCLE",
                 &format!(
-                    "layout twoCol={} usable={usable} display={disp} empty={} src=recycle",
-                    if usable >= 424 { 1 } else { 0 },
+                    "layout twoCol={} usable={usable} display={disp} cols={cols} empty={} src=recycle",
+                    if disp == "grid" && cols >= 2 { 1 } else { 0 },
                     if entry_count == 0 { 1 } else { 0 }
                 ),
             );

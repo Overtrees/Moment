@@ -733,13 +733,13 @@ struct Nav {
 impl Nav {
     /// 子页布局档位决策记行（线 CV 整替）：进子页
     /// （go 前进 / go_back 返回目标为子页）时记
-    /// tier 与令牌实值——容器封顶/卡宽下限/
+    /// tier 与令牌实值——子页封顶/列宽下限/
     /// chrome 倍率回读 CSS 令牌单源（tokens.css
-    /// --grid-cap/--card-min），Rust 侧不复刻档位
-    /// 常数防双源漂移；tier 名按尺寸档位断点
-    /// （600/1130/1600，与 --grid-cap 媒体同谓
-    /// 词）派生供读账。决策行走 log 常开（非
-    /// trace 流水）。
+    /// --subpage-cap/--subpage-col-min），Rust
+    /// 侧不复刻档位常数防双源漂移；tier 名同
+    /// iOS SubpageTier 窗宽谓词（600/1000，
+    /// compact/regular/large）派生供读账。决
+    /// 策行走 log 常开（非 trace 流水）。
     fn log_subpage_layout(page: &str) {
         if page.is_empty() {
             return;
@@ -747,8 +747,8 @@ impl Nav {
         let Some(raw) = diag::batch(
             "(()=>{const cs=getComputedStyle(document.documentElement);\
              return [innerWidth,innerHeight,\
-             cs.getPropertyValue('--grid-cap').trim(),\
-             cs.getPropertyValue('--card-min').trim(),\
+             cs.getPropertyValue('--subpage-cap').trim(),\
+             cs.getPropertyValue('--subpage-col-min').trim(),\
              cs.getPropertyValue('--chrome-scale').trim()].join(' ');})()",
         ) else {
             return;
@@ -759,19 +759,17 @@ impl Nav {
         let col = it.next().unwrap_or("?");
         let wide = it.next().unwrap_or("?");
         let scale = it.next().unwrap_or("?");
-        let tier = if vw >= 1600 {
-            "wide"
-        } else if vw >= 1130 {
-            "desktop"
+        let tier = if vw >= 1000 {
+            "large"
         } else if vw >= 600 {
-            "tablet"
+            "regular"
         } else {
-            "phone"
+            "compact"
         };
         diag::log(
             "APP",
             &format!(
-                "subpage layout tier={tier} page={page} vw={vw} vh={vh} cap={col} cardmin={wide} scale={scale} src=boot"
+                "subpage layout tier={tier} page={page} vw={vw} vh={vh} cap={col} colmin={wide} scale={scale} src=boot"
             ),
         );
     }
@@ -5790,9 +5788,9 @@ fn ImagePage(
         });
     }
     let content_class = if closing {
-        "page-content page-slide-out page-content-wide img-page-content"
+        "page-content page-slide-out page-content-standard img-page-content"
     } else {
-        "page-content page-slide-in page-content-wide img-page-content"
+        "page-content page-slide-in page-content-standard img-page-content"
     };
     let content_class = if *zoom_anim.read() {
         format!("{content_class} zoom-anim")
@@ -5931,9 +5929,9 @@ fn DiagView(
         today_lines.join("\n")
     };
     let content_class = if closing {
-        "page-content cq page-content-wide page-slide-out"
+        "page-content cq page-content-terminal page-slide-out"
     } else {
-        "page-content cq page-content-wide page-slide-in"
+        "page-content cq page-content-terminal page-slide-in"
     };
     rsx! {
         div { class: "diag-page",
@@ -6051,7 +6049,12 @@ fn DiagView(
                 div { class: "page-gap" }
                 div { class: "section-header diag-history-head", "{i18n::t(\"diag.history\")}" }
                 if archives.is_empty() {
-                    div { class: "diag-empty", "{i18n::t(\"diag.empty\")}" }
+                    // 历史空态入卡（双列 S+M）：裸文案
+                    // 收进 backup-card，与归档日期卡
+                    // 同面同列宽。
+                    div { class: "backup-card diag-empty-card",
+                        div { class: "diag-empty", "{i18n::t(\"diag.empty\")}" }
+                    }
                 } else {
                     // 日期卡片纵列（feat_diag_archive_
                     // date_cards，用户 2026-11-29 改判，
@@ -6112,9 +6115,9 @@ fn DiagLogPage(
     let export_stamp = req.stamp.clone();
     let export_lines = req.lines.clone();
     let content_class = if closing {
-        "page-content page-slide-out page-content-wide diag-log-content"
+        "page-content page-slide-out page-content-terminal diag-log-content"
     } else {
-        "page-content page-slide-in page-content-wide diag-log-content"
+        "page-content page-slide-in page-content-terminal diag-log-content"
     };
     rsx! {
         div { class: "diag-log-page",
