@@ -19,6 +19,31 @@ struct BridgeSettingsView: View {
     // 语言观察（fix_i18n_live_refresh，[197]）。
     @EnvironmentObject private var langStore: LangStore
     @StateObject private var ui = BridgeSettingsUI()
+    @ObservedObject private var pluginStore =
+        BridgePluginStore.shared
+    @StateObject private var nav = BridgeNav()
+    /// 宽屏右栏当前子页（左主右子）：单列走
+    /// nav.route push，宽屏点入口只换右栏。
+
+    final class BridgeNav: ObservableObject {
+        @Published var wideSub: Sub = .plugins
+        func open(_ sub: Sub) {
+            withAnimation { route = sub }
+        }
+        @Published var route: Sub? {
+            didSet {
+                let oldId = oldValue?.id ?? ""
+                let newId = route?.id ?? ""
+                guard oldId != newId else { return }
+                DiagLog.shared.log(.trace,
+                    "SET bridge route ->"
+                    + (newId.isEmpty
+                        ? "(root)" : newId))
+            }
+        }
+    }
+
+
     // 字体代次观察 + hub 派生喂点（fix_home_font_
     // hub_follow：本页为设置页导航目标、同宿同
     // 链，与 ListView 同式）。
@@ -310,12 +335,34 @@ struct BridgeSettingsView: View {
                             "bridge.group_permissions"))
                     permissionSection
 
-                    // 组四「插件」：管理面本体在
-                    // MomentBridgePluginSettings，组
-                    // 头作标题、卡内不再重复标题。
-                    SectionHeader(
-                        text: Lang.t("bridge.plugins_title"))
-                    BridgePluginSectionView()
+                    // 子页入口两行（2026-12-26 子页
+                    // 拆分）：插件/高级拆子页，主页面
+                    // 只留入口+状态摘要；宽屏点选换
+                    // 右栏、单列 push（openSub 单点）。
+                    VStack(spacing: 0) {
+                        SetRow(
+                            title: Lang.t(
+                                Sub.plugins.pageTitleKey),
+                            meta: pluginsSummary,
+                            chevron: !SubpageLayout.tier
+                                .bridgeTwoColumn) {
+                            openSub(.plugins)
+                        }
+                        Rectangle()
+                            .fill(T.borderSoft)
+                            .frame(height: 0.5)
+                            .padding(.horizontal, 16)
+                        SetRow(
+                            title: Lang.t(
+                                Sub.advanced.pageTitleKey),
+                            meta: advancedSummary,
+                            chevron: !SubpageLayout.tier
+                                .bridgeTwoColumn) {
+                            openSub(.advanced)
+                        }
+                    }
+                    .glassCard(radius: Radius.panel)
+                    .padding(.top, 24)
 
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -329,11 +376,8 @@ struct BridgeSettingsView: View {
         VStack(alignment: .leading, spacing: 0) {
                     SectionHeader(
                         text: Lang.t(
-                            "bridge.group_advanced"),
-                        topPad:
-                            SubpageLayout.tier
-                                .bridgeTwoColumn
-                            ? 4 : 24)
+                            Sub.advanced.pageTitleKey),
+                        topPad: 4)
                     // 通知开关（权限批 §3.4）：开启时才
                     // 请求通知授权（禁止启动时索取）；
                     // 与实况共用此偏好面。
@@ -484,20 +528,28 @@ struct BridgeSettingsView: View {
                 // 谓词认
                 // bridgeTwoColumn 单源。
                 if SubpageLayout.tier.bridgeTwoColumn {
+                    // 宽屏左主右子：左连接/配对/权限
+                    // +入口行，右当前子页内容。
                     HStack(alignment: .top, spacing: 28) {
                         controlGroup
-                        advancedGroup
+                        subContent(nav.wideSub)
                     }
                     .settingsContentFrame(.wide)
                 } else {
-                    VStack(alignment: .leading,
-                           spacing: 0) {
-                        controlGroup
-                        advancedGroup
-                    }
-                    .settingsContentFrame(.wide)
+                    controlGroup
+                        .settingsContentFrame(.wide)
                 }
             }
+        }
+        // 子页目的地：body 直挂 item 单份表示
+        // （守 fix_settings_tap_dead 红线，与
+        // AdvancedView 同形）；返回认子页
+        // ChromeView 返回钮 dismiss，route 经
+        // 绑定回写清零。
+        .navigationDestination(item: Binding(
+            get: { nav.route },
+            set: { nav.route = $0 })) { sub in
+            subPage(sub)
         }
         .onAppear {
             DiagLog.shared.log(.trace, "SET bridge enter")
@@ -553,6 +605,55 @@ struct BridgeSettingsView: View {
                     },
                 ])
         })
+    }
+
+private func openSub(_ sub: Sub) {
+        if SubpageLayout.tier.bridgeTwoColumn {
+            nav.wideSub = sub
+        } else {
+            nav.open(sub)
+        }
+    }
+
+    private var pluginsSummary: String {
+        Lang.tf("bridge.plugins_summary", [
+            "installed": "\(pluginStore.installed.count)",
+            "enabled": "\(pluginStore.installed.filter(\.enabled).count)"])
+    }
+
+    private var advancedSummary: String {
+        if let q = bridge.queueStatus {
+            return Lang.tf("bridge.queue_status", [
+                "pending": "\(q.pending)",
+                "done": "\(q.done)",
+                "failed": "\(q.failed)"])
+        }
+        return Lang.t("bridge.advanced_summary")
+    }
+
+    /// 子页内容单点：宽屏右栏与单列 push 共
+    /// 用同一内容构造，不双写。
+    @ViewBuilder
+    private func subContent(_ sub: Sub) -> some View {
+        switch sub {
+        case .plugins:
+            VStack(alignment: .leading, spacing: 0) {
+                SectionHeader(
+                    text: Lang.t(Sub.plugins.pageTitleKey),
+                    topPad: 4)
+                BridgePluginSectionView()
+            }
+            .frame(maxWidth: .infinity,
+                   alignment: .leading)
+        case .advanced:
+            advancedGroup
+        }
+    }
+
+    private func subPage(_ sub: Sub) -> some View {
+        BridgeSubPage(title: Lang.t(sub.pageTitleKey)) {
+            subContent(sub)
+        }
     }
 
     /// 配对卡（五组重组）：只承配对动作面
@@ -800,5 +901,45 @@ struct BridgeSettingsView: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
         .glassCard(radius: Radius.panel)
+    }
+    enum Sub: Identifiable, Hashable {
+        case plugins
+        case advanced
+        var id: String {
+            switch self {
+            case .plugins: return "plugins"
+            case .advanced: return "advanced"
+            }
+        }
+        var pageTitleKey: String {
+            switch self {
+            case .plugins:
+                return "bridge.plugins_title"
+            case .advanced:
+                return "bridge.group_advanced"
+            }
+        }
+    }
+
+}
+
+/// 扩展子页壳：ChromeView 返回钮 dismiss
+/// 回主页面（产品返回路径），内容认
+/// subContent 单点。
+private struct BridgeSubPage<Content: View>: View {
+    let title: String
+    @ViewBuilder let content: () -> Content
+    @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject private var langStore: LangStore
+
+    var body: some View {
+        ChromeView(title: title,
+                   onBack: { dismiss() },
+                   column: .wide) {
+            ScrollView {
+                content()
+                    .settingsContentFrame(.wide)
+            }
+        }
     }
 }

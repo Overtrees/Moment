@@ -20,6 +20,13 @@ struct BridgePluginSectionView: View {
         BridgePluginHost.shared
     @EnvironmentObject private var langStore: LangStore
     @StateObject private var ui = PluginUI()
+    /// 子页分段（2026-12-26 子页拆分）：
+    /// 已安装/索引两段，默认已安装。
+
+    enum Tab: Hashable {
+        case installed
+        case index
+    }
 
     private var f12: CGFloat {
         FontFactory.scaledSize(12, style: .caption1)
@@ -48,6 +55,7 @@ struct BridgePluginSectionView: View {
             [BridgePluginIndexEntry] = []
         @Published var indexLoading = false
         @Published var downloadingId: String?
+        @Published var tab: Tab = .installed
     }
 
     var body: some View {
@@ -62,6 +70,18 @@ struct BridgePluginSectionView: View {
             if let notice = host.timeoutNotice {
                 timeoutBanner(notice)
             }
+            Picker("", selection: $ui.tab) {
+                Text(Lang.t(
+                    "bridge.plugin_tab_installed"))
+                    .tag(Tab.installed)
+                Text(Lang.t(
+                    "bridge.plugin_index_title"))
+                    .tag(Tab.index)
+            }
+            .pickerStyle(.segmented)
+            .accessibilityLabel(Lang.t(
+                "bridge.plugin_tab_installed"))
+            if ui.tab == .installed {
             if store.installed.isEmpty {
                 Text(Lang.t("bridge.plugin_empty"))
                     .font(FontFactory.font(
@@ -96,7 +116,9 @@ struct BridgePluginSectionView: View {
                         size: f12, weight: .regular))
                     .foregroundStyle(T.warning)
             }
+            } else {
             indexSection
+            }
             if let notice = ui.notice {
                 Text(notice)
                     .font(FontFactory.font(

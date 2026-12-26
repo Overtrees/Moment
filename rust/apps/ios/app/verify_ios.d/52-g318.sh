@@ -1,0 +1,54 @@
+# verify_ios 分段 52：组 [318]（扩展页子页
+# 拆分锁）。负对照：插件/高级整组回主页面、
+# 入口无摘要、宽屏非左主右子、子页非
+# body 直挂目的地、插件无分段即红。
+echo "[318] 扩展页子页拆分（负对照：整组回主页面/无摘要/宽屏非左主右子即红）"
+ord318=$(python3 - <<'PYEOF'
+import json
+b = open("MomentBridgeSettings.swift").read()
+pl = open("MomentBridgePluginSettings.swift").read()
+ctrl = b[b.index("private var controlGroup"):
+         b.index("private var advancedGroup")]
+body = b[b.index("    var body: some View"):]
+checks = {
+  "main_no_plugin_group":
+      "BridgePluginSectionView()" not in ctrl
+      and "advancedGroup" not in ctrl,
+  "entry_rows_summary":
+      "pluginsSummary" in ctrl
+      and "advancedSummary" in ctrl
+      and ctrl.count("SetRow(") >= 2,
+  "wide_left_main_right_sub":
+      "subContent(nav.wideSub)" in body
+      and "controlGroup" in body,
+  "compact_push_direct":
+      ".navigationDestination(item: Binding(" in b
+      and "subPage(sub)" in b,
+  "sub_content_single":
+      b.count("BridgePluginSectionView()") == 1
+      and "case .advanced:" in b,
+  "plugin_segmented":
+      ".pickerStyle(.segmented)" in pl
+      and "Tab.installed" in pl
+      and "Tab.index" in pl,
+  "notify_note_current":
+      "离线队列" in json.load(open(
+          "../../web/lang/zh-CN.json"))[
+              "bridge.notify_note"]
+      and "快捷指令" in json.load(open(
+          "../../web/lang/zh-CN.json"))[
+              "bridge.notify_note"],
+  "keys_five_lang": all(
+      all(k in json.load(open(
+          "../../web/lang/%s.json" % c))
+          for k in ("bridge.plugins_summary",
+                    "bridge.advanced_summary",
+                    "bridge.plugin_tab_installed"))
+      for c in ("zh-CN", "zh-TW", "en-US",
+                "ja-JP", "ko-KR")),
+}
+print(",".join(k for k, v in checks.items() if not v))
+PYEOF
+)
+[ -z "$ord318" ] && ok "CC318 扩展页子页拆分在位" \
+  || bad "CC318 缺项：$ord318"
