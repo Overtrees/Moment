@@ -443,15 +443,22 @@ for name in ("zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"):
              == "在备忘列表长按任意一篇进入多选，勾选多篇后可一起导出或删除")
 if len(set(counts)) > 1:
     problems.append("GM220-2 key count mismatch")
-wseg = seg(wset, "pub(crate) fn GesturesView",
-           "pub(crate) fn BackupView")
+# 行表单源改判（270 整批合入）：Web 手势行抽
+# GESTURE_ROWS 常量单源（手势速览页与指南第三组
+# 共用），锁认单源行表本体 + GesturesView 消费在位，
+# 序位判据不变。
+wseg = seg(wset, "pub(crate) const GESTURE_ROWS",
+           "pub(crate) fn GesturesView")
 # 行数 6->7 改判（2026-12-06 主干合并批）：Web 手势页
 # 随 2026-12-04 头像条定案增至 7 行（长按换头像），
 # 锁随机制更新、序位判据不变。
 need("GM220-3 web-row",
      '("todo", "gestures.multiselect_name", '
      '"gestures.multiselect_desc")' in wseg
-     and "[(&str, &str, &str); 7]" in wseg)
+     and "[(&str, &str, &str); 7]" in wseg
+     and "GESTURE_ROWS" in seg(
+         wset, "pub(crate) fn GesturesView",
+         "pub(crate) fn BackupView"))
 wsw = wseg.find('"gestures.swipe_name"')
 wms = wseg.find('"gestures.multiselect_name"')
 wlp = wseg.find('"gestures.longpress_name"')
