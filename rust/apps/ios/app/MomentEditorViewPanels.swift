@@ -412,6 +412,30 @@ struct BgSheetView: View {
 
 extension EditorView {
 
+    /// 菜单/导出面板锚位单点（方案 A）：认
+    /// moreBtnFrame 实测帧——面板顶 = 钮底
+    /// +6、右缘与钮右缘齐；旧写死顶 59/右
+    /// 16 在竖栏态与钮脱锚约 197。帧为
+    /// window 坐标，面板在安全区内 ZStack，
+    /// 顶距扣安全区顶；右距以 viewW 换算、
+    /// 下限 16（系统竖栏钮探入安全区外，
+    /// 面板右缘止于内容区内距）。帧未量得
+    /// 回落旧值 59/16，inline 态逐值不变
+    /// （钮底 = 安全区顶+7+46，顶距 59）。
+    var menuPanelTopPad: CGFloat {
+        guard let f = ui.moreBtnFrame else {
+            return 59
+        }
+        return max(0, f.maxY
+            - duoChrome.insets.top + 6)
+    }
+    var menuPanelTrailingPad: CGFloat {
+        guard let f = ui.moreBtnFrame,
+              ui.viewW > 0 else { return 16 }
+        return max(16, ui.viewW
+            - (f.maxX - duoChrome.insets.leading))
+    }
+
     // ••• 面板（Web .editor-menu-panel 度量：宽 246、radius
     // 22、浮层 overlay 档、行高 50、图标 accent）。条目 =
     // Web 六项口径、无分隔线（双栏开关仅宽屏显示，
@@ -520,7 +544,8 @@ extension EditorView {
                     ui.menuPanelH > 0
                         ? ui.menuPanelH
                         : (ui.wide ? 322 : 272),
-                    max(200, ui.fullViewH - 67)))
+                    max(200, ui.fullViewH
+                        - menuPanelTopPad - 8)))
                 .overlayCard()
                 // 面板帧量测（U1 驱动 menuPanel
                 // 面的 frame/renderedH 通道）：非
@@ -541,8 +566,9 @@ extension EditorView {
                             }
                     }
                 }
-                .padding(.top, 59)
-                .padding(.trailing, 16)
+                .padding(.top, menuPanelTopPad)
+                .padding(.trailing,
+                         menuPanelTrailingPad)
                 .transition(.opacity)
             }
         }

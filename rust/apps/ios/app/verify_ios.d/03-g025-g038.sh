@@ -2381,9 +2381,10 @@ HDR36=$(cat "$EHEADER" "$EVIEW" MomentEditorViewPanels.swift MomentEditorViewCon
 # 限高面集逐面在位）。
 ha_bgsheet=$(( $(cntAVF 'abs(newH - ui.bgSheetH)' "$HDR36") + $(cntAVF 'ui.bgSheetH = newH' "$HDR36") + $(cntAVF 'ui.bgSheetH > 0' "$HDR36") + $(cntAVF 'sheetH=' "$HDR36") ))
 ha_exporth=$(( $(cntAF 'abs(newH - ui.exportPanelH)' "$EVIEWALL") + $(cntAF 'ui.exportPanelH = newH' "$EVIEWALL") + $(cntAF 'ui.exportPanelH > 0' "$EVIEWALL") ))
-ha_full67=$(partA gef - 'ui.fullViewH - 67' MomentEditorView.swift MomentEditorViewPanels.swift MomentExportPanel.swift)
+# 改判（方案A）：限高上限随面板锚 menuPanelTopPad 派生
+ha_full67=$(partA gef - 'ui.fullViewH' MomentEditorView.swift MomentEditorViewPanels.swift MomentExportPanel.swift)
 if census @e HDR36 "$HDR36" 'ui.bgSheetH' ">=${ha_bgsheet}F" @f "$EVIEWALL" 'ui.fullViewH - 28' =1F 'ui.exportPanelH' ">=${ha_exporth}F" \
-   'ui.fullViewH - 67' ">=${ha_full67}F" 'linkFormPanel(maxH: maxH)' =1F && [ "$ha_bgsheet" -gt 1 ] && [ "$ha_exporth" -gt 1 ] && [ "$ha_full67" -gt 1 ]; then
+   'menuPanelTopPad' ">=${ha_full67}F" 'linkFormPanel(maxH: maxH)' =1F && [ "$ha_bgsheet" -gt 1 ] && [ "$ha_exporth" -gt 1 ] && [ "$ha_full67" -gt 1 ]; then
   ok "DT36-6 限高内滚三点（底表/导出面板/链接表单）"
 else
   bad "DT36-6 限高内滚接线缺失（底表/导出/链接表单）"

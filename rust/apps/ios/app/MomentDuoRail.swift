@@ -179,6 +179,17 @@ final class DuoChrome: ObservableObject {
             : railColumnWidth + railTrailingPad + 14
     }
 
+    /// 编辑正文右内距单点（方案 A）：手机横
+    /// 屏控件入右竖栏，正文右预留认
+    /// railContentReserve（90）防右栏正文钻
+    /// 钮下（同首页网格口径）；其余形态恒
+    /// 16 逐值不变（系统竖栏内容已在安全区
+    /// 内、Duo 展开竖正文不钻栏）。
+    var editorContentTrailingPad: CGFloat {
+        homeForm == .phoneLandscapeRail
+            ? railContentReserve : 16
+    }
+
     /// 大屏铬面缩放令牌（用户 2026-12-09 裁定，
     /// 2026-12-13 全页顶栏审计统一）：全页面顶
     /// 栏控件唯一缩放源——首页头像/搜索、编辑

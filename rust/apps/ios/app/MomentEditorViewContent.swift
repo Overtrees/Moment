@@ -91,7 +91,9 @@ extension EditorView {
             // 后的等价补偿；无键盘时恒 0、账面不变）。
             .frame(minHeight: max(0, ui.viewH - 195),
                    alignment: .top)
-            .padding(.horizontal, 16)
+            .padding(.leading, 16)
+            .padding(.trailing,
+                     duoChrome.editorContentTrailingPad)
             .padding(.top, duoChrome.editorTopPad)
             .padding(.bottom, 40 + ui.kbPad)
             .onGeometryChange(for: CGFloat.self) {
@@ -670,7 +672,9 @@ extension EditorView {
                 .frame(maxHeight: .infinity)
             }
             .frame(maxHeight: .infinity)
-            .padding(.horizontal, 16)
+            .padding(.leading, 16)
+            .padding(.trailing,
+                     duoChrome.editorContentTrailingPad)
             .padding(.top, duoChrome.editorTopPad)
             .padding(.bottom, 8)
             .frame(maxWidth: 1440)
@@ -715,7 +719,9 @@ extension EditorView {
                 // 下距同单列加 ui.kbPad（0.9.48）。
                 .frame(minHeight: max(0, ui.viewH - 179),
                        alignment: .top)
-                .padding(.horizontal, 16)
+                .padding(.leading, 16)
+                .padding(.trailing,
+                         duoChrome.editorContentTrailingPad)
                 .padding(.top, duoChrome.editorTopPad)
                 .padding(.bottom, 24 + ui.kbPad)
                 .onGeometryChange(for: CGFloat.self) {

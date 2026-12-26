@@ -272,9 +272,16 @@ private var railHeaderOverlay: some View {
             Spacer(minLength: 0)
         }
         .padding(.top, duo.chromeTopPad)
+        // 无障碍顺序显式排序（方案 A）：竖栏
+        // ZStack 子序为坞→钮列，与 inline 的
+        // 返回→坞→更多分叉；sortPriority 高者
+        // 先读，恒返回(3)→坞(2)→更多(1)。
+        .accessibilitySortPriority(2)
         VStack(spacing: DuoChrome.railSpacing) {
             backButton
+                .accessibilitySortPriority(3)
             moreCapsule
+                .accessibilitySortPriority(1)
         }
         .frame(width: duo.railColumnWidth)
         .padding(.top, duo.railTopPad)
@@ -295,11 +302,14 @@ private var railHeaderOverlay: some View {
 
 @ViewBuilder
 private var headerOverlay: some View {
-  // 形态单点：hasRail 单判会把手机横屏灵动岛
-  // 侧安全区（可达 ≥60）误认 Duo 竖栏，须经
-  // homeForm 先判横屏（DuoChrome.homeForm 注
-  // 同账；自验批 Duo 交叉审计定因）。
-  if duo.homeForm == .duoRail {
+  // 形态单点（方案 A，2026-12-26 裁定）：与
+  // 首页/子页同判 homeForm != .inline——手机
+  // 横屏返回/更多入右竖栏（顶距/钮距/钮心认
+  // DuoChrome 竖栏令牌单点），坞居中不变；
+  // 竖屏 inline 逐值不变。hasRail 单判会把
+  // 手机横屏灵动岛侧安全区误认 Duo 竖栏，故
+  // 恒经 homeForm 派生（DuoChrome 注同账）。
+  if duo.homeForm != .inline {
     railHeaderOverlay
   } else {
     HStack(alignment: .top, spacing: 0) {
@@ -884,10 +894,18 @@ private var capsuleWidth: CGFloat {
     // 算比 Web 宽 16，长标题胶囊会压到两侧钮。
     let chrome: CGFloat = compact
         ? 80 * duo.chromeScale : 0
-    // Duo 折叠/展开态标题坞恢复原布局，胶囊可用
-    // 宽同原公式（用户 2026-12-09 裁定）。
+    // 胶囊可用宽按形态扣减（方案 A）：inline
+    // 两侧钮各扣 62×缩放（上账）；竖栏态左侧
+    // 无钮、只扣左内距 16 与右竖栏预留
+    // railContentReserve（手机横屏 90、系统
+    // 竖栏 24），旧恒扣 124×缩放令竖栏胶囊
+    // 上限被无谓压窄。
+    let sideDeduct: CGFloat =
+        duo.homeForm != .inline
+        ? 16 + duo.railContentReserve
+        : 124 * duo.chromeScale
     let avail = measure.headerW > 0
-        ? measure.headerW - 124 * duo.chromeScale
+        ? measure.headerW - sideDeduct
             - chrome : 240
     // 定宽公式 = Web sync_width（title_contro-
     // ller.rs）：max(标题宽, meta 宽) + 内距 40

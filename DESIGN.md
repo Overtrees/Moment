@@ -270,7 +270,12 @@ Web 落法（`icons.rs`）；iOS 图标单源为 `MomentIcons.swift`。
   手机横屏 phoneLandscapeRail、余 inline。竖栏几何
   令牌单点（railColumnWidth/railTopPad/railOffsetX/
   railContentReserve），网格竖栏形态顶占位 20、右预
-  留认令牌。账见
+  留认令牌。编辑页横屏对齐（2026-12-26 方案 A）：
+  编辑页判定与首页同单点 `homeForm != .inline`，
+  手机横屏返回/更多入右竖栏（顶 20/钮距 14/钮心
+  48）、坞居中不变、竖屏逐值不变；正文右预留认
+  railContentReserve（90）、胶囊宽按形态扣减、
+  菜单/导出面板锚认 moreBtnFrame 实测帧。账见
   `docs/reports/v1.3.md`。
 - **首页封面统一派生**（2026-11-24 定）：封面 = 备忘内按文档数据序
   （深度优先；双栏按数据序而非视觉栏序）的第一张自有图，渲染时动态
