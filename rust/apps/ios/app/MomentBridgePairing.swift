@@ -55,6 +55,7 @@ extension BridgeCoordinator {
         // 现小批 ① 清除点之一），不陈列旧回执。
         revokeOutcome = nil
         pairConfirmError = nil
+        pairStartFailed = false
         if !enabled { setEnabled(true) }
         guard !opsDisabled else { return }
         // 已配对不得被开始动作冲掉：旧实现无条件
@@ -82,6 +83,7 @@ extension BridgeCoordinator {
             DiagLog.shared.log(.error,
                 "BRIDGE error code=identity_unavailable "
                 + "where=pairing")
+            pairStartFailed = true
             return
         }
         let pid = UUID().uuidString
@@ -113,6 +115,7 @@ extension BridgeCoordinator {
                     "BRIDGE error code=pair_start_failed "
                     + "where=relay http=\(status)")
                 self.dropPending()
+                self.pairStartFailed = true
                 self.setState("unpaired",
                               reason: "pair_start_failed")
                 return
@@ -212,6 +215,7 @@ extension BridgeCoordinator {
         // 配对成功：吊销回执清除（桥呈现小批 ①
         // 清除点之二）。
         revokeOutcome = nil
+        pairStartFailed = false
         identity.pairingId = p.id
         identity.scopes = granted
         scopes = granted
@@ -224,6 +228,7 @@ extension BridgeCoordinator {
     func cancelPairing() {
         dropPending()
         pairConfirmError = nil
+        pairStartFailed = false
         DiagLog.shared.log(.info, "BRIDGE pairing_cancelled")
         setState(enabled ? "unpaired" : "off",
                  reason: "pair_cancel")
@@ -252,6 +257,11 @@ extension BridgeCoordinator {
         }
         if selected.contains("ops") {
             granted.append("ops")
+        }
+        // 第四层界面操控（uiDrive）：独立勾
+        // 选才授，默认不勾、注销重配算首次。
+        if selected.contains("ui") {
+            granted.append("ui")
         }
         let body: [String: Any] = [
             "pairingId": p.id,

@@ -3,7 +3,7 @@
     {
       "apiVersion": "1.0",
       "author": "Moment 示例",
-      "description": "给最近 100 篇尚无标签的笔记文末追加「#待整理」段落，重复运行幂等。",
+      "description": "给无标签笔记打上 #待整理。",
       "id": "app.moment.example.batch-tag",
       "name": "批量打标签",
       "publicKey": "cXoguI96pWvCSf8p5ZcawbSUIe++k02k/w25pRnmbyA=",

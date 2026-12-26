@@ -208,6 +208,12 @@ for (const entry of index.plugins || []) {
   const testDeclared = overlap(declared, iosTestOnly);
   check(`${tag} tools 非测试专用`,
     testDeclared.length === 0, testDeclared.join(", "));
+  // uiDrive 第四层声明值域（tap/scroll/input
+  // 子集，未知能力拒绝；与宿主解析同口径）。
+  const uiDeclared = new Set(entry.uiDrive || []);
+  checkSubset(`${tag} uiDrive ⊆ tap/scroll/input`,
+    uiDeclared, new Set(["tap", "scroll", "input"]),
+    "uiDrive", "能力集");
 
   // 本地文件对账：url 指向本仓 examples 时实算。
   const localRel = "bridge/plugins/examples/"
@@ -237,6 +243,11 @@ for (const entry of index.plugins || []) {
       !== JSON.stringify([...declared].sort())) {
     mismatched.push("tools");
   }
+  if (JSON.stringify(
+        [...(manifest.uiDrive || [])].sort())
+      !== JSON.stringify([...uiDeclared].sort())) {
+    mismatched.push("uiDrive");
+  }
   check(`${tag} 条目与 manifest 一致`,
     mismatched.length === 0,
     mismatched.length ? "不一致: " + mismatched.join(", ") : "");
@@ -247,7 +258,11 @@ for (const entry of index.plugins || []) {
       manifest.version, manifest.apiVersion,
       manifest.author, manifest.publicKey,
       [...manifest.tools].sort().join(","),
-    ].join("\n") + "\n", "utf8"),
+    ].join("\n")
+      + ((manifest.uiDrive || []).length
+        ? "\nui:" + [...manifest.uiDrive].sort()
+            .join(",") + "\n"
+        : "\n"), "utf8"),
     Buffer.from(body, "utf8"),
   ]);
   const pub = createPublicKey({

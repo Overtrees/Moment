@@ -147,8 +147,7 @@ for lit, src, where in (
         ("case .advanced", sv, "SETALL"),
         ('"settings.advanced"', sv, "SETALL"),
         ("AdvancedView(library:", sv, "SETALL"),
-        ('"settings.bridge"', adv, "ADV"),
-        ("BridgeSettingsView()", adv, "ADV"),
+        ('"settings.bridge"', sv, "SETALL"),
         ("struct BridgeSettingsView", bset, "BSET")):
     if lit not in src:
         problems.append(f"{where} missing {lit}")
@@ -159,7 +158,7 @@ print("B16-7 OK")
 PYEOF
 )
 if [ "$B167OUT" = "B16-7 OK" ]; then
-  ok "B16-7 高级页桥行 + 桥页接线在位（P-07 收纳改判）"
+  ok "B16-7 根桥行 + 桥页接线在位（2026-12-26 入口去重改判）"
 else
   bad "B16-7 设置接线缺失：$B167OUT"
 fi
@@ -367,9 +366,9 @@ if census @f "$RELAY" 'room/pair-confirm' "=$ha_pair" 'RELAY_VERSION = "1.1.0"' 
 else
   bad "B16-PAIRAPP-3 中继 JSON 通道缺失"
 fi
-if has 'bridge.pair_scope_read_note' "$BSET" \
-   && has 'bridge.pair_scope_write_note' "$BSET" \
-   && has 'bridge.pair_scope_ops_note' "$BSET" \
+if has 'bridge.pair_cap_view_note' "$BSET" \
+   && has 'bridge.pair_cap_edit_note' "$BSET" \
+   && has 'bridge.pair_cap_maintain_note' "$BSET" \
    && has 'bridge.key_title' "$BSET" \
    && has 'func dismissClientKey' "$BRIDGEALL"; then
   ok "B16-PAIRAPP-4 勾选面与密钥卡呈现齐（scopes 三行 + 密钥卡 + 关闭单点）"
@@ -963,7 +962,7 @@ fi
 # SPB-1 子页大屏令牌单点（fix_subpages_bigscreen_ios；2026-12-13 全页顶栏审计改判：
 # chromeScale 本地派生整删、直读 DuoChrome 单源，旧 case 返回值锁随机制退役）：
 # 档位阈值/列形态 cap 单点、Diag 决策行在位；消费面零手抄限宽字面（负对照）。
-# 线 AI 改判（用户 2026-12-19 实报）：四页双列谓词入锁（backup/diag/bridge/advanced
+# 线 AI 改判（用户 2026-12-19 实报）：三页双列谓词入锁（backup/diag/bridge；advanced 2026-12-26 桥入口去重后单行退役）
 # 各页消费）、DiagView terminal 内容框 2→3（双分支 2+视窗页 1）、日志视窗页走
 # ChromeView 单点+卡内滚动指示器隐藏×2（当天卡/视窗卡）、决策行 col= 分面在位；
 # 负对照=任一页退回单列自持或视窗页自持页头回潮，本锁红。
@@ -976,7 +975,7 @@ if census @f MomentSubpageLayout.swift 'winWidth >= 1000' P 'winWidth >= 600' P 
    'SUBPAGE tier=' P 'settingsTwoColumn' P 'recycleColumns' P \
    'minColumnWidth: CGFloat = 202' P 'settingsContactStacked' P \
    'backupTwoColumn' P 'diagTwoColumn' P 'bridgeTwoColumn' P \
-   'advancedTwoColumn' P ' col=' P \
+   ' col=' P \
    && census @f MomentSettings.swift 'column?.cap(tier)' P 'settingsTwoColumn' P \
    @f MomentRecycleBin.swift 'recycleColumns > 1' P \
    @f MomentDiagView.swift 'settingsContentFrame(.terminal)' "=$ha_spb1t" \
@@ -984,7 +983,6 @@ if census @f MomentSubpageLayout.swift 'winWidth >= 1000' P 'winWidth >= 600' P 
    '.scrollIndicators(.hidden' "=$ha_spb1s" \
    @f MomentSettingsBackup.swift 'backupTwoColumn' P \
    @f MomentBridgeSettings.swift 'bridgeTwoColumn' P \
-   @f MomentSettingsAdvanced.swift 'advancedTwoColumn' P \
    && ! grep -F '.frame(maxWidth: 720)' MomentSettings.swift MomentRecycleBin.swift MomentDiagView.swift MomentRescue.swift >/dev/null \
    && ! grep -F '.frame(maxWidth: 600)' MomentRecycleBin.swift MomentSettingsBackup.swift MomentRescue.swift >/dev/null && [ "$ha_spb1t" -gt 1 ] && [ "$ha_spb1s" -gt 1 ]; then
   ok "SPB-1 子页大屏令牌单点（档位/缩放/列 cap/Diag + 手抄限宽零残留）"

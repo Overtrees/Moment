@@ -1473,8 +1473,8 @@ if fi < 0 or "FontFactory.font(size: f20" not in fseg \
         or "mono: true" not in fseg:
     problems.append("fingerprint mono factory outlet missing")
 _outlet_want = {
-    "MomentAttachmentBlocks.swift": 1, "MomentBridgeSettings.swift": 13,  # 阶段二未配对引导卡标题粗体出口 +1（2026-12-26 改判）
-    "MomentBridgePluginSettings.swift": 10,  # 阶段四管理面 4 + 阶段五索引区 4 + 超时横幅 2（2026-12-26 改判）
+    "MomentAttachmentBlocks.swift": 1, "MomentBridgeSettings.swift": 15,  # 阶段二引导卡标题 +1、五组重组链路状态行标题 +1、配对链过期重开钮 +1（2026-12-26 改判）
+    "MomentBridgePluginSettings.swift": 9,  # 阶段四管理面 4 + 阶段五索引区 4 + 超时横幅 2 − 五组重组插件标题迁组头 1（2026-12-26 改判）
     "MomentCardBlockView.swift": 3, "MomentDiagView.swift": 11,
     "MomentEditorBlockRow.swift": 1, "MomentEditorHeader.swift": 2,
     "MomentEditorHeaderCapsule.swift": 1, "MomentEditorMenus.swift": 8,
@@ -1488,7 +1488,8 @@ _outlet_want = {
     "MomentSettings.swift": 6, "MomentSettingsBackup.swift": 8,
     "MomentUserGuide.swift": 2, "MomentSettingsLanguage.swift": 2,
     "MomentSettingsWeather.swift": 2, "MomentSubpageLayout.swift": 1,
-    "MomentTextSize.swift": 2}
+    "MomentTextSize.swift": 2,
+    "MomentBridgePluginHost.swift": 2}  # uiDrive 横幅粗体（2026-12-26）
 _outlet_got = {}
 for name, t in texts.items():
     if name in ("MomentFontFactory.swift", WIDGET):

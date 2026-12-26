@@ -34,6 +34,9 @@ struct BridgePluginManifest: Identifiable {
     let version: String
     let apiVersion: String
     let tools: [String]
+    /// 界面操控逐项声明（uiDrive 第四层）：
+    /// tap/scroll/input 子集，空 = 不驱动。
+    let uiDrive: [String]
     let author: String
     /// Ed25519 公钥 base64（32 字节 raw）；未签名
     /// 包为空串。
@@ -110,11 +113,14 @@ enum BridgePluginPackageParser {
         }
         let tools = (dict["tools"] as? [Any])?
             .compactMap { $0 as? String } ?? []
+        let uiDrive = (dict["uiDrive"] as? [Any])?
+            .compactMap { $0 as? String } ?? []
         let manifest = BridgePluginManifest(
             id: str("id"), name: str("name"),
             version: str("version"),
             apiVersion: str("apiVersion"),
-            tools: tools, author: str("author"),
+            tools: tools, uiDrive: uiDrive,
+            author: str("author"),
             publicKey: str("publicKey"),
             signature: str("signature"))
         // 字段完整性 + 控制字符禁入（签名载荷
@@ -151,6 +157,16 @@ enum BridgePluginPackageParser {
                     + "supported by host "
                     + hostApiVersion))
         }
+        // uiDrive 能力值域（未知能力拒载，
+        // 与 conformance 同口径）。
+        guard manifest.uiDrive.allSatisfy({
+            BridgeUIDriveCapability.all
+                .contains($0)
+        }) else {
+            return .failure(.invalidParams(
+                "plugin uiDrive capability "
+                + "unknown"))
+        }
         let body = String(source[close.upperBound...])
         guard !body.trimmingCharacters(
             in: .whitespacesAndNewlines).isEmpty
@@ -172,7 +188,10 @@ enum BridgePluginPackageParser {
             m.version, m.apiVersion, m.author,
             m.publicKey,
             m.tools.sorted().joined(separator: ","),
-        ].joined(separator: "\n") + "\n"
+        ].joined(separator: "\n")
+            + (m.uiDrive.isEmpty ? "\n"
+               : "\nui:" + m.uiDrive.sorted()
+                   .joined(separator: ",") + "\n")
         return Data(head.utf8) + Data(package.body.utf8)
     }
 

@@ -49,6 +49,7 @@
 - [`docs/DOC-STANDARD.md`](./DOC-STANDARD.md)【双端 · 文档结构规范】
 - [`docs/GLOSSARY.md`](./GLOSSARY.md)【双端 · 术语表】
 - [`docs/MCP-BRIDGE-UPGRADE.md`](./MCP-BRIDGE-UPGRADE.md)【双端 · MCP 桥升级方案（阶段一，待裁定）】
+- [`docs/UI-DRIVE-DESIGN.md`](./UI-DRIVE-DESIGN.md)【iOS · 界面操控第四层权限设计】
 - [`CONTRIBUTING.md`](../CONTRIBUTING.md)、[`SECURITY.md`](../SECURITY.md)【双端 · 社区健康】
 - [`docs/DOCS.md`](./DOCS.md)【双端】
 
