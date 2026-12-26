@@ -13,6 +13,9 @@ import Foundation
 import SwiftUI
 import AppIntents
 import CoreSpotlight
+#if canImport(UserNotifications)
+import UserNotifications
+#endif
 import UniformTypeIdentifiers
 #if canImport(FoundationModels)
 import FoundationModels
@@ -588,6 +591,150 @@ struct SummarizeNoteIntent: AppIntent {
     }
 }
 
+// ── 档3 快捷指令自动化面（2026-12-26 裁定）──
+// 三 Intent 供快捷指令自动化触发（定时/充电/
+// 位置）：跑运维套件、拉离线指令队列、跑指定
+// 插件。openAppWhenRun=false 后台执行；权限口
+// 径不变（桥开关/插件启用/scope 交集/签名复验
+// 全走既有宿主门，Intent 不开第二通道）。结果
+// dialog + 本地通知（尊重桥通知偏好开关）。
+enum BridgeIntentRunner {
+    static func notify(title: String, body: String) {
+        #if canImport(UserNotifications)
+        guard MomentLiveOps.notifyEnabled else { return }
+        let content = UNMutableNotificationContent()
+        content.title = title
+        content.body = body
+        let req = UNNotificationRequest(
+            identifier: "moment.intent."
+                + UUID().uuidString,
+            content: content, trigger: nil)
+        UNUserNotificationCenter.current().add(req)
+        #endif
+    }
+
+    /// 顺序跑已装已启用官方插件（运维套件）：
+    /// 单并发宿主逐件 completion 串行，汇总
+    /// ok/fail 计数；无官方插件诚实回 0 件。
+    static func runOpsSuite() async -> String {
+        let items = BridgePluginStore.shared.installed
+            .filter {
+                $0.enabled
+                    && $0.package.id.hasPrefix(
+                        "app.moment.official.")
+            }
+        var ok = 0
+        var failed = 0
+        for item in items {
+            let r = await withCheckedContinuation {
+                (c: CheckedContinuation<
+                    BridgePluginRunResult, Never>) in
+                BridgePluginHost.shared.run(
+                    item,
+                    coordinator: BridgeCoordinator.shared
+                ) { c.resume(returning: $0) }
+            }
+            if r.ok { ok += 1 } else { failed += 1 }
+        }
+        DiagLog.shared.log(.info,
+            "BRIDGE intent ops_suite n=\(items.count) "
+            + "ok=\(ok) failed=\(failed) "
+            + "src=bridge-intent")
+        return "\(ok)/\(items.count)"
+    }
+
+    static func runPlugin(id: String) async -> String {
+        guard let item = BridgePluginStore.shared
+            .installed.first(where: {
+                $0.package.id == id
+            }) else {
+            return "plugin_not_installed"
+        }
+        let r = await withCheckedContinuation {
+            (c: CheckedContinuation<
+                BridgePluginRunResult, Never>) in
+            BridgePluginHost.shared.run(
+                item,
+                coordinator: BridgeCoordinator.shared
+            ) { c.resume(returning: $0) }
+        }
+        DiagLog.shared.log(.info,
+            "BRIDGE intent plugin id=\(id) "
+            + "ok=\(r.ok ? 1 : 0) src=bridge-intent")
+        return r.ok ? "ok" : r.detail
+    }
+}
+
+struct RunOpsSuiteIntent: AppIntent {
+    static var title: LocalizedStringResource =
+        "Run Ops Suite"
+    static var description = IntentDescription(
+        "Run installed official ops plugins.")
+    static var openAppWhenRun: Bool = false
+
+    func perform() async throws
+        -> some IntentResult & ProvidesDialog {
+        let detail = await BridgeIntentRunner
+            .runOpsSuite()
+        let text = Lang.tf("bridge.intent_done",
+                           ["detail": detail])
+        BridgeIntentRunner.notify(
+            title: Lang.t("bridge.intent_ops_title"),
+            body: text)
+        return .result(dialog: "\(text)")
+    }
+}
+
+struct FetchQueueIntent: AppIntent {
+    static var title: LocalizedStringResource =
+        "Fetch Queued Commands"
+    static var description = IntentDescription(
+        "Connect and run queued offline commands.")
+    static var openAppWhenRun: Bool = false
+
+    func perform() async throws
+        -> some IntentResult & ProvidesDialog {
+        // 拉队列 = 触发连接，中继 completeAuth
+        // 后顺序下发 pending 并推 queue_status。
+        BridgeCoordinator.shared
+            .connectNow(reason: "intent_queue")
+        DiagLog.shared.log(.info,
+            "BRIDGE intent fetch_queue "
+            + "src=bridge-intent")
+        let text = Lang.t(
+            "bridge.intent_queue_title") + ": "
+            + Lang.tf("bridge.intent_done",
+                      ["detail": "connecting"])
+        return .result(dialog: "\(text)")
+    }
+}
+
+struct RunPluginIntent: AppIntent {
+    static var title: LocalizedStringResource =
+        "Run Plugin"
+    static var description = IntentDescription(
+        "Run an installed plugin by id.")
+    static var openAppWhenRun: Bool = false
+
+    @Parameter(title: "Plugin ID")
+    var pluginId: String
+
+    func perform() async throws
+        -> some IntentResult & ProvidesDialog {
+        let detail = await BridgeIntentRunner
+            .runPlugin(id: pluginId)
+        let ok = detail == "ok"
+        let text = Lang.tf(
+            ok ? "bridge.intent_done"
+               : "bridge.intent_failed",
+            ["detail": detail])
+        BridgeIntentRunner.notify(
+            title: Lang.t("bridge.intent_plugin_title"),
+            body: text)
+        return .result(dialog: "\(text)")
+    }
+}
+
 struct MomentShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         // 短语集覆盖自然话术（线 BR）：Linux 链无
@@ -607,6 +754,21 @@ struct MomentShortcuts: AppShortcutsProvider {
             ],
             shortTitle: "Create Note",
             systemImageName: "square.and.pencil")
+        AppShortcut(
+            intent: RunOpsSuiteIntent(),
+            phrases: [
+                "Run ops suite in \(.applicationName)",
+                "Run Moment ops in \(.applicationName)",
+            ],
+            shortTitle: "Run Ops Suite",
+            systemImageName: "wrench.and.screwdriver")
+        AppShortcut(
+            intent: FetchQueueIntent(),
+            phrases: [
+                "Fetch queued commands in \(.applicationName)",
+            ],
+            shortTitle: "Fetch Queued Commands",
+            systemImageName: "tray.and.arrow.down")
         AppShortcut(
             intent: OpenNoteIntent(),
             phrases: [

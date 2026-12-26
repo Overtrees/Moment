@@ -290,6 +290,11 @@ final class BridgeCoordinator: ObservableObject {
     @Published private(set) var lastStateReason: String = ""
     @Published var recentCalls:
         [BridgeCallRecord] = []
+    /// 档3 指令队列计数（中继 queue_status 控制
+    /// 帧真源，扩展页呈现；nil=本会话未收到）。
+    @Published var queueStatus:
+        (pending: Int, done: Int, failed: Int,
+         expired: Int)?
 
     /// 本进程启动会话 id（每次冷启新生成）与中继
     /// 授予的连接会话 id（welcome 回带）。
@@ -958,6 +963,18 @@ final class BridgeCoordinator: ObservableObject {
                 + "\(appSessionId) scopes="
                 + "\(scopes.joined(separator: ","))")
             startHeartbeat()
+        case "queue_status":
+            func n(_ k: String) -> Int {
+                (obj[k] as? NSNumber)?.intValue ?? 0
+            }
+            queueStatus = (n("pending"), n("done"),
+                           n("failed"), n("expired"))
+            DiagLog.shared.log(.info,
+                "BRIDGE queue status pending="
+                + "\(queueStatus?.pending ?? 0) done="
+                + "\(queueStatus?.done ?? 0) failed="
+                + "\(queueStatus?.failed ?? 0) "
+                + "src=bridge-queue")
         case "pong":
             lastPongAt = Date()
             finishProbeIfSatisfied()

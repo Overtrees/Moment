@@ -164,6 +164,24 @@ final class BridgeDispatcher {
         return BridgeCanonical.sha256Hex(a) ?? ""
     }
 
+    /// 已执行队列 id 集（档3 去重真源，落盘
+    /// UserDefaults，上限 100 滚动丢最旧）。
+    static var queueExecutedIds: [String] {
+        UserDefaults.standard.stringArray(
+            forKey: "bridgeQueueExecutedIds") ?? []
+    }
+
+    static func markQueueExecuted(_ id: String) {
+        var ids = queueExecutedIds
+        guard !ids.contains(id) else { return }
+        ids.append(id)
+        if ids.count > 100 {
+            ids.removeFirst(ids.count - 100)
+        }
+        UserDefaults.standard.set(
+            ids, forKey: "bridgeQueueExecutedIds")
+    }
+
     func dispatch(
         name: String, rawArgs: [String: Any],
         library: Library?,
@@ -172,6 +190,23 @@ final class BridgeDispatcher {
         localCall: Bool = false,
         completion: @escaping ([String: Any]) -> Void) {
         var args = rawArgs
+        // 档3 队列去重：中继下发带 _queueId，剥离
+        // 后查已执行集——回包丢失重下发不重复执行
+        // （回 deduped 诚实标记）；执行收口（done）
+        // 时落账，上限 100 枚滚动。
+        let queueId = args.removeValue(
+            forKey: "_queueId") as? String
+        if let queueId,
+           Self.queueExecutedIds.contains(queueId) {
+            DiagLog.shared.log(.info,
+                "BRIDGE queue deduped id=\(queueId) "
+                + "tool=\(name) src=bridge-queue")
+            completion(BridgeResult.ok([
+                "queued": true, "deduped": true,
+                "queueId": queueId,
+            ]))
+            return
+        }
         // 加密会话（阶段三）：解帧后置位，回包
         // 同会话封帧；解帧前错误恒明文码。
         var e2eSession: BridgeE2E.Session?
@@ -191,6 +226,9 @@ final class BridgeDispatcher {
             title: Lang.t("liveops.bridge_session"),
             detail: coordinator.bridgeLiveDetail)
         func done(_ result: [String: Any], code: String) {
+            if let queueId {
+                Self.markQueueExecuted(queueId)
+            }
             let ms = Int(Date().timeIntervalSince(t0) * 1000)
             coordinator.recordCall(tool: name, code: code,
                                    ms: ms)
@@ -228,7 +266,9 @@ final class BridgeDispatcher {
         // 若帧误达 App，诚实回 unknown_tool。
         // events_poll 同为中继执行（事件环在中继）。
         if name == "ops_get_sources"
-            || name == "events_poll" {
+            || name == "events_poll"
+            || name == "queue_list"
+            || name == "queue_result" {
             fail(BridgeToolError(
                 code: "unknown_tool",
                 message: "\(name) is relay-executed"))

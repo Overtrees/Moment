@@ -94,7 +94,8 @@ for t in bridge_status app_state diag_tail \
          editor_update_block editor_set_block_type \
          notes_batch export_note events_subscribe \
          events_unsubscribe events_poll \
-         diag_stream_snapshot; do
+         diag_stream_snapshot queue_list \
+         queue_result; do
   grep -q "\"$t\"" "$BPROTO" || toolsok=0
 done
 # 阶段三改判（2026-12-26 裁定 A）：正文四件+批量
@@ -472,10 +473,10 @@ if not app_set("twoStageTools") <= (
 digest = hashlib.sha256(
     (pv + "|" + ",".join(sorted(app))).encode()
 ).hexdigest()
-# 诊断联动 57 件清单哈希（2026-12-26 同式
+# 2.0.0 整批 59 件清单哈希（2026-12-26 同式
 # 复算，待装机桥自办实读复核，同历批改法）。
-want_hash = ("d2306996047a3495978996230a0971651"
-             "1893252c2f87334d844160ce4e9f62c")
+want_hash = ("7a2b9785e5a112d17ab37cea48a0d754a"
+             "e1c7beee0faa5d1a3239703ef2dcd5a")
 if digest != want_hash:
     bad.append("manifest hash != runtime-observed")
 conn_path = ("../../../../../custom-connectors/"
