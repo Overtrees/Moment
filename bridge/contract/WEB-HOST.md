@@ -197,7 +197,7 @@ events seq/dropped、queue 空态），conformance
 | MCP 桥宿主 | 本地插件分发器在位（26 件），无 relay 设备连接/配对面 | relay/配对/两段提交令牌（含删块批 dryRun 仅预览）/其余工具未建，运行时回 tool_unavailable_on_web |
 | `bridge_wire` | `rust/apps/web/src/editor/hooks/bridge_wire.rs` 为编辑器内桥接线（持久化句柄、标题会话、桥消息循环等编辑器内部 hooks） | 非 MCP 面、非插件宿主，不得以其存在记 Web 桥已实现 |
 | 脚本宿主 | Worker 沙箱+SAB 同步桥、验签/声明/超时配额/confirm/log/capabilities 在位 | uiDrive 驱动面、插件数据隔离区未建 |
-| 插件分发 | 商店索引拉取→下载→sha256→验签→声明→确认链在位 | 链接直装/文件导入、更新检查未建 |
+| 插件分发 | 商店索引拉取→下载→sha256→验签→声明→确认链在位 | 链接直装/文件导入/更新检查在位（同校验链、semver 只升不降） |
 | 加密帧 | 无 E2E 密钥对、无 `_e2e` 帧编解码 | 全缺：requiredTools 面 Web 不可调（本地插件调用豁免口径同 iOS localCall） |
 | 事件订阅 | 本地形态在位（localStorage 订阅/seq/200 背压 dropped/双主题，未知主题拒） | relay 加密帧封帧、`diag.stream` 主题、常驻实时监听未建（见上节如实口径） |
 | 离线队列 | 本地形态只读查询在位（queue_list/queue_result，空队列如实回） | `_queue` 入队写面未建 |
