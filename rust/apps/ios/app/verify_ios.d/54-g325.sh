@@ -3,9 +3,10 @@
 # 省略号、来源标识缺失、图标 emoji 化或符号
 # 字面散落、文件通道被内容卡顶替、行描述漏
 # 标题/摘要/排版图/来源任一或回内部话、图
-# 片双载缺失、图片失败阻断文本、排版图非
-# HTML 同源、卡面色值散写即红。
-echo "[325] 分享内容卡摘要边界/来源在位/图片双载回落/文件通道回归（负对照：越界、缺来源、顶替文件、描述漏项、双载缺失即红）"
+# 片双载缺失、图片失败阻断文本、卡图回 HTML
+# 缩略带编辑铬面/居中裁切/标题重复、徽章回
+# CARD 长字截断、卡面色值散写即红。
+echo "[325] 分享内容卡摘要边界/来源在位/干净渲染无铬面/标题一次/徽章图标/图片双载回落/文件通道回归（负对照：越界、缺来源、铬面、裁切、标题重复、徽章截断、顶替文件、双载缺失即红）"
 ord325=$(python3 - <<'PYEOF'
 import json, re
 def strip(p):
@@ -18,6 +19,8 @@ view = strip("MomentEditorView.swift")
 app = strip("MomentApp.swift")
 model = strip("MomentEditorModelDragExport.swift")
 ui = strip("MomentEditorUI.swift")
+_share = model[model.index("func shareCardImage("):]
+share_fn = _share[:_share.index("func exportPDF")]
 langs = {}
 for code in ("zh-CN", "zh-TW", "en-US",
              "ja-JP", "ko-KR"):
@@ -100,20 +103,59 @@ checks = {
   # 失败回落：缩略缺失合成回 nil、面板完成
   # 回调不以 image 非空为呈面条件（文本恒呈）
   "image_fallback":
-      "guard let thumbnail else { return nil }"
-          in card
-      and "editor.shareCardImage(" in panel
+      "editor.shareCardImage(" in panel
       and "ui.shareCardText = text" in panel
-      and "if let image" not in panel,
-  # 排版同源：HTML 导出文档+既有预览渲染器、
-  # 深浅认导出模式、Diag 记 image/dark 真值
-  "layout_source":
-      "ExportHtml.document(" in model
+      and "if let image" not in panel
+      and "completion(image)" in share_fn,
+  # 干净渲染：内容卡路绝不引导出 HTML 文档/
+  # 预览缩略（编辑页眉 chrome 零入卡）、无
+  # aspect-fill 居中裁切（scale 认 min 全图
+  # 入框）、深浅认导出模式、Diag 记真值；
+  # HTML 文件通道预览渲染器仍在位不误伤
+  "clean_render_no_chrome":
+      "ExportHtml" not in share_fn
+      and "ExportSharePreviewRenderer" not in share_fn
+      and "thumbnail" not in share_fn
+      and "thumbnail" not in card
+      and "ExportChrome" not in card
+      and "let scale = min(" in card
+      and "let scale = max(" not in card
+      and "dark: ctx.dark" in share_fn
+      and '"EXPORT share card image="' in share_fn
+      and "src=export" in share_fn
       and "ExportSharePreviewRenderer.render("
-          in model
-      and "dark: ctx.dark" in model
-      and '"EXPORT share card image="' in model
-      and "src=export" in model,
+          in model,
+  # 标题一次：卡面标题单绘点、正文复述标题
+  # 段在 cardSections 摘除、摘要/正文两段不
+  # 重复（正文认首段之后段落）
+  "title_once":
+      card.count("drawText(\n                title,")
+          == 1
+      and "collapsed(first) == normTitle" in card
+      and "paras.removeFirst()" in card
+      and "paras.dropFirst()" in card
+      and "summary: sections.summary" in panel
+      and "body: sections.body" in panel,
+  # 截断优雅：字素簇上限+界回退+省略号、
+  # 绘制框高认行高整倍+尾截断（不切行中间）
+  "graceful_truncation":
+      "cardBodyLimit = 900" in card
+      and "cardSummaryLimit = 110" in card
+      and "prefix(cardBodyLimit)" in card
+      and ".byTruncatingTail" in card
+      and ".truncatesLastVisibleLine" in card
+      and "font.lineHeight" in card,
+  # 徽章不截断：内容卡行认图标徽章（Web 同
+  # 行 export 图标同口径）、无 CARD 长字徽章、
+  # 徽章盒 f34 同宽、五语标签键齐（图标无
+  # 字长面，五语同形）
+  "badge_icon_no_truncate":
+      "badgeIcon: Icons.squareAndArrowUp" in panel
+      and 'badge: "CARD"' not in panel
+      and "Image(systemName: badgeIcon)" in panel
+      and "frame(width: f34, height: f34)" in panel
+      and all("export.card" in d
+              for d in langs.values()),
   # 卡面令牌：深浅解析认 T 单源、无色值字面
   "card_tokens":
       all(t in card for t in (
