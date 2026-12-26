@@ -109,7 +109,9 @@ final class MomentLiveOps {
     @discardableResult
     func start(kind: LiveOpKind, title: String,
                step: String, total: Int?,
-               detail: String = "") -> String? {
+               detail: String = "",
+               icon: String = "",
+               tint: String = "") -> String? {
         guard osSupportsLive else {
             DiagLog.shared.log(.info,
                 "OPS live skip reason=unsupported-os src=liveops")
@@ -123,7 +125,8 @@ final class MomentLiveOps {
         #if canImport(ActivityKit)
         let attrs = OpsActivityAttributes(
             opKind: kind, opTitle: title,
-            opDetail: detail)
+            opDetail: detail, opIcon: icon,
+            opTint: tint)
         let state = OpsActivityAttributes.ContentState(
             phase: .running, stepLabel: step, done: 0,
             total: total, updatedAt: Date())

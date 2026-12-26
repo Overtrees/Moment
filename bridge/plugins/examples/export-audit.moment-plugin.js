@@ -1,5 +1,5 @@
 /* moment-plugin
-{"id":"app.moment.official.export-audit","name":"导出核对","version":"1.0.0","apiVersion":"1.0","tools":["notes_list","export_note"],"author":"Moment 官方","publicKey":"73uSDXLb58MpjH2SUPMhsN+pya3Dvm6YOSv7XPSOdlM=","signature":"KQvp5/1Ob1PxH0bOXss9BgjkuOVpavo1B5BXYW2juMPHdwIarj60EejNmBDmlgmomV1lbsNKQOr0nMlllPpYBA=="}
+{"id":"app.moment.official.export-audit","name":"导出核对","version":"1.1.0","apiVersion":"1.0","tools":["notes_list","export_note"],"author":"Moment 官方","publicKey":"AifXeeWT1h3pLxvxniojSbKWOI/pU+zQU5aVsCBJox0=","signature":"u85JHagdHlvJgp4CgH2V51BW2c99vJpZthjDXQNF93Bolx2rrpwB04P2BpqF27xC3nhg20DpjQRvvGxjKjRGBA==","icon":{"symbol":"doc.text.magnifyingglass","tint":"ops"}}
 */
 // 官方插件（场景 multiselect_export 纯工具面
 // 改写）：逐篇导出最近 50 篇为 Markdown 并核对

@@ -65,48 +65,64 @@ private enum LiveOpStyle {
     /// done / failed 以阶段图标覆盖（终态一眼可
     /// 辨，不依赖步名文案）。
     static func symbol(kind: LiveOpKind,
-                       phase: LiveOpPhase) -> String {
+                       phase: LiveOpPhase,
+                       icon: String = "") -> String {
         switch phase {
         case .done: return "checkmark.circle.fill"
         case .failed: return "exclamationmark.circle.fill"
         case .waiting: return "pause.circle.fill"
-        case .running: return kindSymbol(kind)
+        case .running:
+            return icon.isEmpty
+                ? kindSymbol(kind) : icon
+        }
+    }
+
+    /// 插件分类色（manifest icon.tint 同源）。
+    static func pluginTint(_ tint: String) -> Color? {
+        switch tint {
+        case "ops": return .indigo
+        case "diag": return .teal
+        case "create": return .pink
+        case "connector": return .orange
+        default: return nil
         }
     }
 
     /// 呈现色：running 用 kind 主题色；终态/等待
     /// 态以阶段色覆盖。
     static func tint(kind: LiveOpKind,
-                     phase: LiveOpPhase) -> Color {
+                     phase: LiveOpPhase,
+                     tint: String = "") -> Color {
         switch phase {
         case .done: return .green
         case .failed: return .red
         case .waiting: return .gray
-        case .running: return kindTint(kind)
+        case .running:
+            return pluginTint(tint) ?? kindTint(kind)
         }
     }
 }
 
-/// 图标徽章：圆角方底 + 白色阶段图标，锁屏与
-/// 灵动岛展开态共用同一锚点形态。
+/// 图标锚点：无框字形分类/阶段色直显（2026-
+/// 12-26 用户裁定无框，与商店/已安装同源），
+/// 锁屏与灵动岛展开态共用同一锚点形态，槽位
+/// 尺寸保对齐。
 private struct LiveOpBadge: View {
     let kind: LiveOpKind
     let phase: LiveOpPhase
+    var icon: String = ""
+    var tintName: String = ""
     var size: CGFloat = 38
 
     var body: some View {
         Image(systemName: LiveOpStyle.symbol(
-            kind: kind, phase: phase))
-            .font(.system(size: size * 0.52,
+            kind: kind, phase: phase, icon: icon))
+            .font(.system(size: size * 0.68,
                           weight: .bold))
-            .foregroundStyle(.white)
+            .foregroundStyle(LiveOpStyle.tint(
+                kind: kind, phase: phase,
+                tint: tintName))
             .frame(width: size, height: size)
-            .background(
-                RoundedRectangle(
-                    cornerRadius: size * 0.3,
-                    style: .continuous)
-                    .fill(LiveOpStyle.tint(
-                        kind: kind, phase: phase)))
     }
 }
 
@@ -140,9 +156,12 @@ struct MomentLiveOpsWidget: Widget {
             let a = context.attributes
             let s = context.state
             let tint = LiveOpStyle.tint(
-                kind: a.opKind, phase: s.phase)
+                kind: a.opKind, phase: s.phase,
+                tint: a.opTint)
             HStack(alignment: .center, spacing: 12) {
-                LiveOpBadge(kind: a.opKind, phase: s.phase)
+                LiveOpBadge(kind: a.opKind, phase: s.phase,
+                            icon: a.opIcon,
+                            tintName: a.opTint)
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(
                         alignment: .firstTextBaseline,
@@ -195,13 +214,15 @@ struct MomentLiveOpsWidget: Widget {
             let a = context.attributes
             let s = context.state
             let tint = LiveOpStyle.tint(
-                kind: a.opKind, phase: s.phase)
+                kind: a.opKind, phase: s.phase,
+                tint: a.opTint)
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
                     HStack(spacing: 8) {
                         LiveOpBadge(
                             kind: a.opKind, phase: s.phase,
-                            size: 30)
+                            icon: a.opIcon,
+                            tintName: a.opTint, size: 30)
                         Text(a.opTitle)
                             .font(.subheadline
                                 .weight(.bold))
@@ -216,7 +237,8 @@ struct MomentLiveOpsWidget: Widget {
                             .foregroundStyle(tint)
                     } else {
                         Image(systemName: LiveOpStyle.symbol(
-                            kind: a.opKind, phase: s.phase))
+                            kind: a.opKind, phase: s.phase,
+                            icon: a.opIcon))
                             .font(.headline)
                             .foregroundStyle(tint)
                     }
@@ -254,7 +276,8 @@ struct MomentLiveOpsWidget: Widget {
                 }
             } compactLeading: {
                 Image(systemName: LiveOpStyle.symbol(
-                    kind: a.opKind, phase: s.phase))
+                    kind: a.opKind, phase: s.phase,
+                    icon: a.opIcon))
                     .font(.caption.weight(.bold))
                     .foregroundStyle(tint)
             } compactTrailing: {
@@ -264,7 +287,8 @@ struct MomentLiveOpsWidget: Widget {
                         .foregroundStyle(tint)
                 } else if s.phase != .running {
                     Image(systemName: LiveOpStyle.symbol(
-                        kind: a.opKind, phase: s.phase))
+                        kind: a.opKind, phase: s.phase,
+                    icon: a.opIcon))
                         .font(.caption2.weight(.bold))
                         .foregroundStyle(tint)
                 } else {
@@ -272,7 +296,8 @@ struct MomentLiveOpsWidget: Widget {
                 }
             } minimal: {
                 Image(systemName: LiveOpStyle.symbol(
-                    kind: a.opKind, phase: s.phase))
+                    kind: a.opKind, phase: s.phase,
+                    icon: a.opIcon))
                     .font(.caption2.weight(.bold))
                     .foregroundStyle(tint)
             }

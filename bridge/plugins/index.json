@@ -6,14 +6,18 @@
       "description": "给无标签笔记打上 #待整理。",
       "id": "app.moment.example.batch-tag",
       "name": "批量打标签",
-      "publicKey": "cXoguI96pWvCSf8p5ZcawbSUIe++k02k/w25pRnmbyA=",
-      "sha256": "1760483e68227e6eab7f082cd86dffa20dda22f4511e1427f4f4559bec0cf530",
+      "publicKey": "AifXeeWT1h3pLxvxniojSbKWOI/pU+zQU5aVsCBJox0=",
+      "sha256": "88a9b353236eed5e2820c750d99c868f1383d32a53bb3d54e08d29425a69c399",
       "tools": [
         "notes_list",
         "editor_insert_block"
       ],
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/batch-tag.moment-plugin.js",
-      "version": "1.0.0"
+      "version": "1.1.0",
+      "icon": {
+        "symbol": "tag.fill",
+        "tint": "create"
+      }
     },
     {
       "apiVersion": "1.0",
@@ -21,14 +25,18 @@
       "description": "逐篇导出最近 50 篇为 Markdown 核对非空、字节与缺失附件，只读不写。",
       "id": "app.moment.official.export-audit",
       "name": "导出核对",
-      "publicKey": "73uSDXLb58MpjH2SUPMhsN+pya3Dvm6YOSv7XPSOdlM=",
-      "sha256": "5941f7eab7d5501a372179aff8134c650d5941b72547bf4f5dfec433f10f2d0e",
+      "publicKey": "AifXeeWT1h3pLxvxniojSbKWOI/pU+zQU5aVsCBJox0=",
+      "sha256": "89e1de6f4a2f30c08377a3aabc6f555ce17987e0e665c488f0d94cdc23335df8",
       "tools": [
         "notes_list",
         "export_note"
       ],
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/export-audit.moment-plugin.js",
-      "version": "1.0.0"
+      "version": "1.1.0",
+      "icon": {
+        "symbol": "doc.text.magnifyingglass",
+        "tint": "ops"
+      }
     },
     {
       "apiVersion": "1.0",
@@ -36,13 +44,17 @@
       "description": "扫描全部笔记汇总标签分布、无标签篇数与孤标签，只读。",
       "id": "app.moment.official.tag-audit",
       "name": "标签审计",
-      "publicKey": "73uSDXLb58MpjH2SUPMhsN+pya3Dvm6YOSv7XPSOdlM=",
-      "sha256": "0a4bbbd73b566cdd826c5b2942d9683dfe4c621e34e3c1b4fe34ff19d6a41be9",
+      "publicKey": "AifXeeWT1h3pLxvxniojSbKWOI/pU+zQU5aVsCBJox0=",
+      "sha256": "98cf142340014e9b4421effea648395940f849db09120cf0dfebc039bc91dadb",
       "tools": [
         "notes_list"
       ],
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/tag-audit.moment-plugin.js",
-      "version": "1.0.0"
+      "version": "1.1.0",
+      "icon": {
+        "symbol": "chart.bar.doc.horizontal",
+        "tint": "ops"
+      }
     },
     {
       "apiVersion": "1.0",
@@ -50,14 +62,18 @@
       "description": "扫描空笔记先预览清单经用户确认后移入回收站（可恢复），取消零删除。",
       "id": "app.moment.official.empty-cleanup",
       "name": "空笔记清理",
-      "publicKey": "73uSDXLb58MpjH2SUPMhsN+pya3Dvm6YOSv7XPSOdlM=",
-      "sha256": "b562292316025af6bcd9046400e92e8da85d6a5cf4d5b72d3cb3f5b58f638d69",
+      "publicKey": "AifXeeWT1h3pLxvxniojSbKWOI/pU+zQU5aVsCBJox0=",
+      "sha256": "f919d79a6742cac60f4696ac86a3163f4a3e6ca4dd81bd9a68bd81174b1f8fad",
       "tools": [
         "notes_list",
         "notes_soft_delete"
       ],
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/empty-cleanup.moment-plugin.js",
-      "version": "1.0.0"
+      "version": "1.1.0",
+      "icon": {
+        "symbol": "trash",
+        "tint": "ops"
+      }
     },
     {
       "apiVersion": "1.0",
@@ -65,8 +81,8 @@
       "description": "汇总桥状态、启动模式、库状态与笔记计数对账，异常逐项点名，只读。",
       "id": "app.moment.official.health-check",
       "name": "健康检查",
-      "publicKey": "UR6HPrWLYccz4tchvVEwFsmWTbK7oj7Pojdt6kZWKnc=",
-      "sha256": "46a50ce7b084a81867e66faa6b4d738143ebccee7f69785354da4049046db14a",
+      "publicKey": "AifXeeWT1h3pLxvxniojSbKWOI/pU+zQU5aVsCBJox0=",
+      "sha256": "8dff15401d59917260c7abdfc39161963760095d0f0deefb7c55cc4dc6b2de03",
       "tools": [
         "bridge_status",
         "app_state",
@@ -74,7 +90,11 @@
         "notes_list"
       ],
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/health-check.moment-plugin.js",
-      "version": "1.0.0"
+      "version": "1.1.0",
+      "icon": {
+        "symbol": "stethoscope",
+        "tint": "diag"
+      }
     },
     {
       "apiVersion": "1.0",
@@ -82,14 +102,18 @@
       "description": "扫描笔记查重复、时间戳异常、空块与孤儿附件嫌疑，只读报告。",
       "id": "app.moment.official.data-audit",
       "name": "数据审计",
-      "publicKey": "UR6HPrWLYccz4tchvVEwFsmWTbK7oj7Pojdt6kZWKnc=",
-      "sha256": "e14c6eff6aa62c758eea7a33693f0b00ff6253174281d3e1d0c368dabd8ec806",
+      "publicKey": "AifXeeWT1h3pLxvxniojSbKWOI/pU+zQU5aVsCBJox0=",
+      "sha256": "e050d5ae183b5aff483511a5c790ea7df5523d1d42e9186821fd0baf911ce10a",
       "tools": [
         "notes_list",
         "notes_get"
       ],
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/data-audit.moment-plugin.js",
-      "version": "1.0.0"
+      "version": "1.1.0",
+      "icon": {
+        "symbol": "tablecells.badge.ellipsis",
+        "tint": "diag"
+      }
     },
     {
       "apiVersion": "1.0",
@@ -97,15 +121,19 @@
       "description": "逐篇导出核完整性并对账回收站恢复点，只读不写。",
       "id": "app.moment.official.backup-audit",
       "name": "备份核对",
-      "publicKey": "UR6HPrWLYccz4tchvVEwFsmWTbK7oj7Pojdt6kZWKnc=",
-      "sha256": "831c434ae525c1d9a5423a5b689de473106783f8061066790c683ad42957d7ce",
+      "publicKey": "AifXeeWT1h3pLxvxniojSbKWOI/pU+zQU5aVsCBJox0=",
+      "sha256": "fb3f78c2932bb04d9b68f00ce717050150e48af2a48f9a625c6c7b76984702d1",
       "tools": [
         "notes_list",
         "export_note",
         "app_state"
       ],
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/backup-audit.moment-plugin.js",
-      "version": "1.0.0"
+      "version": "1.1.0",
+      "icon": {
+        "symbol": "externaldrive.badge.checkmark",
+        "tint": "ops"
+      }
     },
     {
       "apiVersion": "1.0",
@@ -113,15 +141,19 @@
       "description": "订阅诊断聚合出报告：异常计数、最近决策行附版本与授权态，只读不写；需维护权限。",
       "id": "app.moment.official.diag-linkage",
       "name": "诊断联动",
-      "publicKey": "HN/5N0RjK3tdvRYvQWO7+dJF5+83Mf+PmVjUFNgoCEU=",
-      "sha256": "23cad6973793f38192911e59105093327e0ae68d201dc8c3edc2e06be5fe7fa0",
+      "publicKey": "AifXeeWT1h3pLxvxniojSbKWOI/pU+zQU5aVsCBJox0=",
+      "sha256": "fbcd3ffbfcaa8c94325aa3a4fb63144c965d6ed039de1b61fc73fbfa9902298e",
       "tools": [
         "diag_stream_snapshot",
         "bridge_status",
         "app_state"
       ],
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/diag-linkage.moment-plugin.js",
-      "version": "1.0.0"
+      "version": "1.1.0",
+      "icon": {
+        "symbol": "waveform.path.ecg",
+        "tint": "diag"
+      }
     },
     {
       "apiVersion": "1.0",
@@ -129,14 +161,18 @@
       "description": "确保今日日记存在（同日幂等），AI 一句话写日记的落点篇。",
       "id": "app.moment.official.diary-today",
       "name": "今日日记",
-      "publicKey": "GYve9Fv3rcZUdBSaA7SXXuJIHlCBFbVN1/271k7b+KI=",
-      "sha256": "22345906dd0fa6e362d78998967660d8ff4b71fd9f4147a1271b848b42935014",
+      "publicKey": "AifXeeWT1h3pLxvxniojSbKWOI/pU+zQU5aVsCBJox0=",
+      "sha256": "c7dfee50b7f601b16eb6b486a05f48ad2e786f21872d2b8a011dc0320a73e4f7",
       "tools": [
         "notes_list",
         "notes_create"
       ],
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/diary-today.moment-plugin.js",
-      "version": "1.0.0"
+      "version": "1.1.0",
+      "icon": {
+        "symbol": "book.pages",
+        "tint": "create"
+      }
     },
     {
       "apiVersion": "1.0",
@@ -144,13 +180,17 @@
       "description": "建文案草稿骨架（标题/钩子/正文/行动号召/标签），AI 填充。",
       "id": "app.moment.official.copywriting-draft",
       "name": "文案草稿",
-      "publicKey": "GYve9Fv3rcZUdBSaA7SXXuJIHlCBFbVN1/271k7b+KI=",
-      "sha256": "0a0aff77cde39a52e8adeecebf0dbc2d4abbc51fa77a09291d2d6612df85436f",
+      "publicKey": "AifXeeWT1h3pLxvxniojSbKWOI/pU+zQU5aVsCBJox0=",
+      "sha256": "f1a4e6944bd5676a99707f0c3be1a0747fa13e2094e9ff33a6e8d7533dd788da",
       "tools": [
         "notes_create"
       ],
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/copywriting-draft.moment-plugin.js",
-      "version": "1.0.0"
+      "version": "1.1.0",
+      "icon": {
+        "symbol": "text.quote",
+        "tint": "create"
+      }
     },
     {
       "apiVersion": "1.0",
@@ -158,13 +198,17 @@
       "description": "建排版模板篇（标题层级/引用/提示/列表搭配骨架），AI 按骨架落块。",
       "id": "app.moment.official.layout-template",
       "name": "排版模板",
-      "publicKey": "GYve9Fv3rcZUdBSaA7SXXuJIHlCBFbVN1/271k7b+KI=",
-      "sha256": "303058997014d4a51c2f86aa1ea07abee8d8ff37acdc91eef7ebcdd6e9e434c0",
+      "publicKey": "AifXeeWT1h3pLxvxniojSbKWOI/pU+zQU5aVsCBJox0=",
+      "sha256": "9f3858225dd782e088d421dc211b1e3747477e1cc34f816a35e85754beaed320",
       "tools": [
         "notes_create"
       ],
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/layout-template.moment-plugin.js",
-      "version": "1.0.0"
+      "version": "1.1.0",
+      "icon": {
+        "symbol": "rectangle.3.group",
+        "tint": "create"
+      }
     },
     {
       "apiVersion": "1.0",
@@ -172,16 +216,20 @@
       "description": "连接器打样：最近一篇导出截正文经确认生成微博待发载荷，宿主网络代理落地后升级直发。",
       "id": "app.moment.official.weibo-publish",
       "name": "微博发布准备",
-      "publicKey": "XqoNDNZzpEG5j8BVvnn26FrcDo9cUcL47e3OKd4cTUg=",
-      "sha256": "200324249cbfa0bc7771255e3100d587ef0c4f2292e3738edf3f3602088e21ee",
+      "publicKey": "AifXeeWT1h3pLxvxniojSbKWOI/pU+zQU5aVsCBJox0=",
+      "sha256": "686a9d435db50c56dfb66c7d3063cec73aee3ed05b23eea24141d59f89da0645",
       "tools": [
         "notes_list",
         "export_note"
       ],
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/weibo-publish.moment-plugin.js",
-      "version": "1.0.0"
+      "version": "1.1.0",
+      "icon": {
+        "symbol": "megaphone",
+        "tint": "connector"
+      }
     }
   ],
-  "updatedAt": "2026-12-26T05:20:31.980Z",
+  "updatedAt": "2026-12-26T08:02:25.842Z",
   "version": 1
 }

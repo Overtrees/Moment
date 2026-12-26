@@ -52,5 +52,9 @@ struct OpsActivityAttributes: ActivityAttributes {
     /// （首尾组），供锁屏面区分配对轮次；只放公开
     /// 寻址信息，绝不放密钥/令牌类凭据。操作类恒空。
     var opDetail: String = ""
+    /// 插件特性图标（manifest icon 同源定格）：
+    /// symbol 名 + 分类色名，空 = kind 本体。
+    var opIcon: String = ""
+    var opTint: String = ""
 }
 #endif

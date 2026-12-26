@@ -1,5 +1,5 @@
 /* moment-plugin
-{"id":"app.moment.official.empty-cleanup","name":"空笔记清理","version":"1.0.0","apiVersion":"1.0","tools":["notes_list","notes_soft_delete"],"author":"Moment 官方","publicKey":"73uSDXLb58MpjH2SUPMhsN+pya3Dvm6YOSv7XPSOdlM=","signature":"dzFB2Vp9FocWZTCccUVWwqz0GbLCdGpUoJykPRKPDxq6dGL8xSqBOMIvLYkID5oTv5OAPvcTokSBUSH7dsKIBQ=="}
+{"id":"app.moment.official.empty-cleanup","name":"空笔记清理","version":"1.1.0","apiVersion":"1.0","tools":["notes_list","notes_soft_delete"],"author":"Moment 官方","publicKey":"AifXeeWT1h3pLxvxniojSbKWOI/pU+zQU5aVsCBJox0=","signature":"sMhFCpcxYFSRvsHOrJTb/esO4iIlO+OxVO4h89162S46+lM7vr74uCH7aNC2/LrNT/oMRZYEannfgmHIwk5tCw==","icon":{"symbol":"trash","tint":"ops"}}
 */
 // 官方插件（场景 delete_restore_roundtrip 纯
 // 工具面改写）：扫描空笔记（无标题且块数≤1

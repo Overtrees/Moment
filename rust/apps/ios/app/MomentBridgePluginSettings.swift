@@ -249,12 +249,36 @@ struct BridgePluginSectionView: View {
         return msg
     }
 
+    /// 特性图标（商店/已安装同源；未声明回落
+    /// 统一拼图，分类分色；2026-12-26 用户裁定
+    /// 无框：字形分类色直显、无圆角框底，38pt
+    /// 槽位保列表对齐）。
+    @ViewBuilder
+    private func pluginBadge(
+        symbol: String, tint: String
+    ) -> some View {
+        let color: Color = switch tint {
+        case "ops": .indigo
+        case "diag": .teal
+        case "create": .pink
+        case "connector": .orange
+        default: T.accent
+        }
+        Image(systemName: symbol.isEmpty
+            ? Icons.pluginDefault : symbol)
+            .font(FontFactory.font(size: 24, weight: .bold))
+            .foregroundStyle(color)
+            .frame(width: 38, height: 38)
+    }
+
     @ViewBuilder
     private func pluginRow(
         _ item: BridgePluginInstalled) -> some View {
         let m = item.package.manifest
         VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .top, spacing: 12) {
+                pluginBadge(symbol: m.iconSymbol,
+                            tint: m.iconTint)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(m.name)
                         .font(FontFactory.font(
@@ -419,6 +443,8 @@ struct BridgePluginSectionView: View {
                 $0.package.manifest.version) > 0
         } ?? false
         HStack(alignment: .top, spacing: 12) {
+            pluginBadge(symbol: entry.iconSymbol,
+                        tint: entry.iconTint)
             VStack(alignment: .leading, spacing: 2) {
                 Text(entry.name)
                     .font(FontFactory.font(

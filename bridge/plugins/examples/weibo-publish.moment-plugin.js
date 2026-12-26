@@ -1,5 +1,5 @@
 /* moment-plugin
-{"id":"app.moment.official.weibo-publish","name":"微博发布准备","version":"1.0.0","apiVersion":"1.0","tools":["notes_list","export_note"],"author":"Moment 官方","publicKey":"XqoNDNZzpEG5j8BVvnn26FrcDo9cUcL47e3OKd4cTUg=","signature":"1JVTXJfDx+MvmIJV1vEro6DE6LOz2VqjOvRInlmw7bmPmab2xuvnW117XJfRuKgotrDIXJ7+g88o/s4VqT9LCQ=="}
+{"id":"app.moment.official.weibo-publish","name":"微博发布准备","version":"1.1.0","apiVersion":"1.0","tools":["notes_list","export_note"],"author":"Moment 官方","publicKey":"AifXeeWT1h3pLxvxniojSbKWOI/pU+zQU5aVsCBJox0=","signature":"+0rAFCsF3TyJ6nWJB21AA2YMXio0P9XYsOv5ZydBLFWrzhOI0tgNAxOlBbBUg/uiIH+tBe78cNPMTW2D79ZVCg==","icon":{"symbol":"megaphone","tint":"connector"}}
 */
 // 官方连接器打样：微博发布准备。取最近一篇
 // 导出 Markdown，截微博正文上限，经用户确认

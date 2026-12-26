@@ -1,5 +1,5 @@
 /* moment-plugin
-{"id":"app.moment.official.copywriting-draft","name":"文案草稿","version":"1.0.0","apiVersion":"1.0","tools":["notes_create"],"author":"Moment 官方","publicKey":"GYve9Fv3rcZUdBSaA7SXXuJIHlCBFbVN1/271k7b+KI=","signature":"AJA4ElpaP517U67uKRR8if9OdRSnNIquxHIlrUT8wkktn+JpPVq4bv1HMbYeECpri6veqvGSlPWyuwEYEFo1Bw=="}
+{"id":"app.moment.official.copywriting-draft","name":"文案草稿","version":"1.1.0","apiVersion":"1.0","tools":["notes_create"],"author":"Moment 官方","publicKey":"AifXeeWT1h3pLxvxniojSbKWOI/pU+zQU5aVsCBJox0=","signature":"WlneR5rflU739qlu9zFEMUqO3NCUkc1NdjCDta3VM4tHploCSaiiD5IapDuMJaT334yt0boJkkpTPyhWtSteCQ==","icon":{"symbol":"text.quote","tint":"create"}}
 */
 // 官方编排插件：建文案草稿骨架（标题/钩子/正文/
 // 行动号召/标签位）。AI 侧生成文案后经正文写

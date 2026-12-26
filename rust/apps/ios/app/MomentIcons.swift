@@ -113,6 +113,9 @@ enum Icons {
     static let handDraw = "hand.draw"
     static let handTap = "hand.tap"
     static let personCropCircle = "person.crop.circle"
+    /// 插件未声明 icon 时的回落徽章（声明面
+    /// 符号名是 manifest 数据、非代码字面）。
+    static let pluginDefault = "puzzlepiece.extension.fill"
 }
 
 /// 斜杠菜单入口字形（2026-12-12 用户裁定）：

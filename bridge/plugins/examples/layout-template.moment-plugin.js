@@ -1,5 +1,5 @@
 /* moment-plugin
-{"id":"app.moment.official.layout-template","name":"排版模板","version":"1.0.0","apiVersion":"1.0","tools":["notes_create"],"author":"Moment 官方","publicKey":"GYve9Fv3rcZUdBSaA7SXXuJIHlCBFbVN1/271k7b+KI=","signature":"o/o33hj4fiUbvZe4YFn+ttvqfkN0ccznH5N+yRAyYQPqdvzIUCZjNejs9tljR/4G8t2gbfQaulPFZSVrJBaSDA=="}
+{"id":"app.moment.official.layout-template","name":"排版模板","version":"1.1.0","apiVersion":"1.0","tools":["notes_create"],"author":"Moment 官方","publicKey":"AifXeeWT1h3pLxvxniojSbKWOI/pU+zQU5aVsCBJox0=","signature":"kvYkARNdYS/wbgY6XgNJEBWoovhJwkbQHPCVj5skrLH6MyGv/yxI4/KD0PRfN28hC1/fxFPP/wjL/7iaFAZGDQ==","icon":{"symbol":"rectangle.3.group","tint":"create"}}
 */
 // 官方编排插件：建排版模板篇（标题层级/引用/
 // 提示/列表/分隔的搭配骨架）。AI 侧把内容按

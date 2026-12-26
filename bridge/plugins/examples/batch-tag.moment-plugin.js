@@ -1,5 +1,5 @@
 /* moment-plugin
-{"id":"app.moment.example.batch-tag","name":"批量打标签","version":"1.0.0","apiVersion":"1.0","tools":["notes_list","editor_insert_block"],"author":"Moment 示例","publicKey":"cXoguI96pWvCSf8p5ZcawbSUIe++k02k/w25pRnmbyA=","signature":"+Msxnu8oH4ISTHo0N8BpswTQTCCy+cYOQWoIwm5PmakMjzv40cAzD+MSytcG52wX7Q7itD/HF2KLwO0Vxt49Dw=="}
+{"id":"app.moment.example.batch-tag","name":"批量打标签","version":"1.1.0","apiVersion":"1.0","tools":["notes_list","editor_insert_block"],"author":"Moment 示例","publicKey":"AifXeeWT1h3pLxvxniojSbKWOI/pU+zQU5aVsCBJox0=","signature":"yLdMJUVQfisgDXQ3Kj0QceVXqbP7ZggHsd28b4zOdkbbl+3rMl1SPpZisBeSbgSPGnvlLtlOEqup2iOaGo/GDA==","icon":{"symbol":"tag.fill","tint":"create"}}
 */
 // 示例插件：给最近 100 篇尚无标签的笔记文末
 // 追加「#待整理」段落。声明工具两件（读列表

@@ -248,6 +248,16 @@ for (const entry of index.plugins || []) {
       !== JSON.stringify([...uiDeclared].sort())) {
     mismatched.push("uiDrive");
   }
+  if (JSON.stringify(manifest.icon || null)
+      !== JSON.stringify(entry.icon || null)) {
+    mismatched.push("icon");
+  }
+  check(`${tag} icon 声明值域`,
+    !!entry.icon
+    && /^[a-z0-9.]+$/.test(entry.icon.symbol || "")
+    && ["ops", "diag", "create", "connector"]
+        .includes(entry.icon.tint),
+    JSON.stringify(entry.icon || null));
   check(`${tag} 条目与 manifest 一致`,
     mismatched.length === 0,
     mismatched.length ? "不一致: " + mismatched.join(", ") : "");
@@ -261,7 +271,11 @@ for (const entry of index.plugins || []) {
     ].join("\n")
       + ((manifest.uiDrive || []).length
         ? "\nui:" + [...manifest.uiDrive].sort()
-            .join(",") + "\n"
+            .join(",")
+        : "")
+      + (manifest.icon
+        ? "\nicon=" + manifest.icon.symbol + ":"
+            + manifest.icon.tint + "\n"
         : "\n"), "utf8"),
     Buffer.from(body, "utf8"),
   ]);
