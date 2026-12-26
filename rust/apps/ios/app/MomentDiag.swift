@@ -425,6 +425,13 @@ final class DiagLog: ObservableObject {
     @Published var archives: [DiagArchive] = []
     private var loaded = false
 
+    /// 入环观察钩子（诊断联动上报）：桥事件中枢
+    /// attach 时挂入，appendEntry 落环后同步回
+    /// 调。叶子纪律不变——只持闭包、不引用桥
+    /// 类型；回调内不得再记 Diag（中枢侧过滤
+    /// 自身行防反馈环）。
+    var onEntry: ((DiagEntry) -> Void)?
+
     /// 存储格式版本（audit_diag_web_remnants_
     /// 20261204）：v1 = 无标记的旧格式（≤0.9.112
     /// 全部存量）——条目只有 ts/level/text、无写方
@@ -875,6 +882,7 @@ final class DiagLog: ObservableObject {
         }
         schedulePersist(
             immediate: entry.level == DiagLevel.error.rawValue)
+        onEntry?(entry)
     }
 
     /// 去重打点原语（Web diag.rs log_once/log_err 口

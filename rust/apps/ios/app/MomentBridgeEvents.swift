@@ -22,6 +22,15 @@
 // scope 门：read 恒授层，安全模式受限集不收
 // （分发器 safe_mode_limited）；桥关/未配对/
 // 吊销时不产事件、吊销清全部订阅。
+//
+// 诊断联动（2026-12-26 裁定）：主题 diag.stream
+// 决策行（info/warn/error，trace 流水不入）+
+// 异常计数，去抖 2s 聚合一件、环形缓冲上限
+// 500 条背压丢最旧计数；归维护（ops）层——
+// 订阅含本主题须 ops 已授（诊断含笔记标题/ID
+// 隐私面），未授回 scope_denied；上报走既有
+// 逐件封帧。插件本地面经 diag_stream_snapshot
+// （ops 层工具）取同一聚合环出报告。
 
 import Foundation
 import CryptoKit
@@ -30,9 +39,12 @@ import Combine
 enum BridgeEventTopic {
     static let notesChanged = "notes.changed"
     static let editorState = "editor.state"
+    static let diagStream = "diag.stream"
     static let all: Set<String> = [
-        notesChanged, editorState,
+        notesChanged, editorState, diagStream,
     ]
+    /// 须维护（ops）层授权的主题（隐私面）。
+    static let opsTopics: Set<String> = [diagStream]
 }
 
 struct BridgeEventSubscription {
@@ -63,6 +75,16 @@ final class BridgeEventHub {
     private var diffWork: DispatchWorkItem?
     private var lastEditorMemoId: String?
     private var attached = false
+    // 诊断聚合环：待发批次与快照共用同一环
+    // （上限 500 条，超限丢最旧并计数）；异常
+    // 计数为 attach 后累计 warn/error。
+    static let diagRingCap = 500
+    private var diagRing: [[String: Any]] = []
+    private var diagPending = 0
+    private var diagDropped = 0
+    private var diagWarnTotal = 0
+    private var diagErrorTotal = 0
+    private var diagWork: DispatchWorkItem?
 
     private init() { load() }
 
@@ -133,7 +155,19 @@ final class BridgeEventHub {
         else {
             return .failure(.invalidParams(
                 "topics must be a non-empty subset "
-                + "of notes.changed/editor.state"))
+                + "of notes.changed/editor.state"
+                + "/diag.stream"))
+        }
+        // 维护层主题门：diag.stream 含隐私面，
+        // 未授 ops 一律拒（不静默降级剔主题）。
+        if !topics.intersection(
+                BridgeEventTopic.opsTopics).isEmpty,
+           !(coordinator?.scopes.contains("ops")
+                ?? false) {
+            return .failure(BridgeToolError(
+                code: "scope_denied",
+                message: "diag.stream requires "
+                    + "ops scope"))
         }
         guard let pubB64 = args["clientPubKeyB64"]
                 as? String,
@@ -256,6 +290,90 @@ final class BridgeEventHub {
             }
         lastEditorMemoId =
             EditorSeatRegistry.shared.currentMemoId
+        // 诊断联动：DiagLog 入环钩子（叶子闭包，
+        // 见 MomentDiag onEntry 注）。
+        DiagLog.shared.onEntry = { [weak self] e in
+            self?.ingestDiag(e)
+        }
+    }
+
+    /// 诊断入环：trace 流水不入；中枢自身行
+    /// （src=bridge-events）过滤防反馈环；文本
+    /// 截 300 字防巨行。去抖 2s 聚合发一件。
+    private func ingestDiag(_ e: DiagEntry) {
+        guard e.level != DiagLevel.trace.rawValue,
+              !e.text.contains("src=bridge-events")
+        else { return }
+        if e.level == DiagLevel.warn.rawValue {
+            diagWarnTotal += 1
+        } else if e.level
+                == DiagLevel.error.rawValue {
+            diagErrorTotal += 1
+        }
+        diagRing.append([
+            "ts": e.ts, "level": e.level,
+            "text": String(e.text.prefix(300)),
+        ])
+        if diagRing.count > Self.diagRingCap {
+            let drop = diagRing.count
+                - Self.diagRingCap
+            diagRing.removeFirst(drop)
+            diagDropped += drop
+            diagPending = max(0, diagPending - drop)
+        }
+        diagPending += 1
+        guard subscriptions.values.contains(
+            where: {
+                $0.topics.contains(
+                    BridgeEventTopic.diagStream)
+            }) else { return }
+        diagWork?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            self?.flushDiag()
+        }
+        diagWork = work
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 2, execute: work)
+    }
+
+    private func flushDiag() {
+        guard diagPending > 0 else { return }
+        let batch = Array(
+            diagRing.suffix(diagPending))
+        diagPending = 0
+        emit([
+            "topic": BridgeEventTopic.diagStream,
+            "kind": "batch",
+            "entries": batch,
+            "anomalyCounts": [
+                "warn": diagWarnTotal,
+                "error": diagErrorTotal,
+            ],
+            "droppedDiag": diagDropped,
+            "ringCap": Self.diagRingCap,
+        ])
+    }
+
+    /// 插件本地面快照（diag_stream_snapshot，
+    /// ops 层分发器门控）：同一聚合环最近条目
+    /// + 异常计数 + 丢弃账，报告上下文由插件
+    /// 另取 bridge_status/app_state 拼装。
+    func diagSnapshot(
+        args: [String: Any]
+    ) -> Result<[String: Any], BridgeToolError> {
+        let limit = min(200, max(1,
+            (args["limit"] as? NSNumber)?
+                .intValue ?? 100))
+        return .success([
+            "entries": Array(diagRing.suffix(limit)),
+            "ringCount": diagRing.count,
+            "ringCap": Self.diagRingCap,
+            "anomalyCounts": [
+                "warn": diagWarnTotal,
+                "error": diagErrorTotal,
+            ],
+            "droppedDiag": diagDropped,
+        ])
     }
 
     private static func signatures(

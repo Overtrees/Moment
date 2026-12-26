@@ -739,5 +739,6 @@
   "bridge.plugin_confirm_execute": "确认执行",
   "bridge.plugin_scope_relation": "插件所需权限：{needed}；当前配对已授：{granted}。插件可用权限以配对授权为上限。",
   "bridge.plugin_scope_missing": "尚未授予：{names}。相关功能在配对授予后生效，注销后重新配对可调整。",
+  "bridge.plugin_diag_privacy": "此插件可读取诊断日志（可能含笔记标题与标识），仅在配对授予维护权限后生效。",
   "bridge.pair_plugin_note": "插件权限跟随此处授权：所选权限即插件可用上限。"
 }

@@ -739,5 +739,6 @@
   "bridge.plugin_confirm_execute": "Confirm",
   "bridge.plugin_scope_relation": "Plugin needs: {needed}; pairing grants: {granted}. Plugin access is capped by pairing grants.",
   "bridge.plugin_scope_missing": "Not yet granted: {names}. Those features take effect once granted at pairing; re-pair after revoking to adjust.",
+  "bridge.plugin_diag_privacy": "This plugin can read diagnostic logs (which may include note titles and identifiers), only after maintenance access is granted at pairing.",
   "bridge.pair_plugin_note": "Plugin permissions follow these grants: what you select here caps plugin access."
 }

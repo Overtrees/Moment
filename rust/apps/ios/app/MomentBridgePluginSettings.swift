@@ -187,6 +187,13 @@ struct BridgePluginSectionView: View {
                 "bridge.plugin_scope_missing",
                 ["names": names(missing)])
         }
+        // 诊断隐私面明示（2026-12-26）：声明
+        // 诊断快照的插件安装时点名日志含笔记
+        // 标题/ID、归维护层授权才可读。
+        if m.tools.contains("diag_stream_snapshot") {
+            msg += "\n" + Lang.t(
+                "bridge.plugin_diag_privacy")
+        }
         return msg
     }
 

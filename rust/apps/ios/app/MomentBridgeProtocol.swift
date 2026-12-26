@@ -177,6 +177,11 @@ enum BridgeProto {
         "events_subscribe",
         "events_unsubscribe",
         "events_poll",
+        // 诊断联动入册（2026-12-26）：diag_
+        // stream_snapshot 维护（ops）层，插件
+        // 本地面取 diag.stream 聚合环；清单
+        // 合计 57 件，中继 TOOLS 同批对齐。
+        "diag_stream_snapshot",
     ]
 
     /// manifestHash = sha256(protocolVersion + "|"

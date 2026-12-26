@@ -50,10 +50,15 @@ scope。续批全只读、最小声明：
 | 健康检查 | `app.moment.official.health-check` | bridge_status、app_state、rescue_status、notes_list |
 | 数据审计 | `app.moment.official.data-audit` | notes_list、notes_get |
 | 备份核对 | `app.moment.official.backup-audit` | notes_list、export_note、app_state |
+| 诊断联动 | `app.moment.official.diag-linkage` | diag_stream_snapshot、bridge_status、app_state |
 
-索引合计七件。续批签名用新官方密钥
+索引合计八件。续批签名用新官方密钥
 （首批私钥已丢弃，换钥如实登记于此；
-公钥见索引条目），私钥不入仓。备份核对
+公钥见索引条目），私钥不入仓。诊断联动
+（2026-12-26 裁定）归维护层：diag.stream
+主题与 diag_stream_snapshot 同门，未授
+维护回 scope_denied，安装明示诊断含笔记
+标题/标识隐私面；签名再换新钥、私钥丢弃。备份核对
 工具面无备份文件清单，核导出完整性与
 回收站恢复点，不冒充备份文件校验。
 

@@ -739,5 +739,6 @@
   "bridge.plugin_confirm_execute": "確認執行",
   "bridge.plugin_scope_relation": "外掛所需權限：{needed}；目前配對已授：{granted}。外掛可用權限以配對授權為上限。",
   "bridge.plugin_scope_missing": "尚未授予：{names}。相關功能在配對授予後生效，註銷後重新配對可調整。",
+  "bridge.plugin_diag_privacy": "此插件可讀取診斷日誌（可能含筆記標題與標識），僅在配對授予維護權限後生效。",
   "bridge.pair_plugin_note": "外掛權限跟隨此處授權：所選權限即外掛可用上限。"
 }

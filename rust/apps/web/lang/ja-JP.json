@@ -739,5 +739,6 @@
   "bridge.plugin_confirm_execute": "実行する",
   "bridge.plugin_scope_relation": "プラグインに必要な権限：{needed}；現在のペアリング許可：{granted}。プラグインの上限はペアリング許可です。",
   "bridge.plugin_scope_missing": "未許可：{names}。ペアリングで許可後に有効になります。解除後の再ペアリングで調整できます。",
+  "bridge.plugin_diag_privacy": "このプラグインは診断ログ（ノートのタイトルや識別子を含む場合があります）を読み取れます。ペアリングでメンテナンス許可後にのみ有効です。",
   "bridge.pair_plugin_note": "プラグイン権限はこの許可に従います：選択がプラグインの上限です。"
 }
