@@ -77,7 +77,7 @@ checks = {
   # 安装确认明示所需/已授/未授，配对页注上限
   "scope_relation_ui":
       "bridge.plugin_scope_relation" in psettings
-      and "bridge.plugin_scope_missing" in psettings
+      and "bridge.plugin_scope_not_granted" in psettings
       and "bridge.pair_plugin_note" in bsettings
       and "grantWrite" in bsettings
       and "grantOps" in bsettings,
@@ -85,7 +85,7 @@ checks = {
       all(k in json.load(open(
           "../../web/lang/%s.json" % c))
           for k in ("bridge.plugin_scope_relation",
-                    "bridge.plugin_scope_missing",
+                    "bridge.plugin_scope_not_granted",
                     "bridge.pair_plugin_note"))
       for c in ("zh-CN", "zh-TW", "en-US",
                 "ja-JP", "ko-KR")),

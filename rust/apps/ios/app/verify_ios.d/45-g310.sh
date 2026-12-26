@@ -64,9 +64,12 @@ checks = {
       and '"bridge.uidrive_stop"' in eng,
 }
 psetg = strip("MomentBridgePluginSettings.swift")
+# 改判（2026-12-26 插件详情 UI）：安装确认弹窗
+# 文本串退役，uiDrive 声明改详情权限分组明示。
 checks["install_declared"] = \
-    '"bridge.plugin_uidrive_declared"' in psetg \
-    and "m.uiDrive.isEmpty" in psetg
+    '"bridge.plugin_uidrive_tap"' in psetg \
+    and "data.uiDrive.isEmpty" in psetg \
+    and "groupedTools" in psetg
 import json
 for code in ("zh-CN", "zh-TW", "en-US",
              "ja-JP", "ko-KR"):
@@ -75,7 +78,7 @@ for code in ("zh-CN", "zh-TW", "en-US",
     if any(f"bridge.{k}" not in pack for k in (
             "cap_uidrive", "pair_cap_uidrive_note",
             "uidrive_banner", "uidrive_stop",
-            "plugin_uidrive_declared")):
+            "plugin_uidrive_tap")):
         checks[f"uidrive_keys_{code}"] = False
 print(",".join(k for k, v in checks.items() if not v))
 PYEOF
