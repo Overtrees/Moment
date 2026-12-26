@@ -373,7 +373,7 @@ pub(crate) fn SettingsView(
                                 }
                                 div { class: "item-meta", "{cur_lang_native}" }
                             }
-                            span { class: "row-chevron", "›" }
+                            crate::icons::RowChevron {}
                         }
                     }
                 }
@@ -397,7 +397,7 @@ pub(crate) fn SettingsView(
                                 }
                             }
                         }
-                        span { class: "row-chevron", "›" }
+                        crate::icons::RowChevron {}
                     }
                     div { class: "about-div" }
                     // 回收页入口（feat_web_recycle_bin）：
@@ -412,7 +412,7 @@ pub(crate) fn SettingsView(
                                 div { class: "item-meta", "{recycle_n}" }
                             }
                         }
-                        span { class: "row-chevron", "›" }
+                        crate::icons::RowChevron {}
                     }
                     div { class: "about-div" }
                     // 高级行（P-07 运维面收纳）：诊断自
@@ -426,7 +426,7 @@ pub(crate) fn SettingsView(
                             }
                             div { class: "item-meta", "{i18n::t(\"settings.advanced_sub\")}" }
                         }
-                        span { class: "row-chevron", "›" }
+                        crate::icons::RowChevron {}
                     }
                     div { class: "about-div" }
                     // Moment 扩展行（Web 插件宿主首波）：
@@ -439,7 +439,7 @@ pub(crate) fn SettingsView(
                             }
                             div { class: "item-meta", "{i18n::t(\"bridge.subtitle\")}" }
                         }
-                        span { class: "row-chevron", "›" }
+                        crate::icons::RowChevron {}
                     }
                 }
                 div { class: "page-gap" }
@@ -463,7 +463,7 @@ pub(crate) fn SettingsView(
                             }
                             div { class: "item-meta", "{i18n::t(\"guide.settings_sub\")}" }
                         }
-                        span { class: "row-chevron", "›" }
+                        crate::icons::RowChevron {}
                     }
                 }
                 div { class: "page-gap" }
@@ -604,7 +604,10 @@ pub(crate) fn AdvancedView(
                 class: "page-title compact",
                 "{i18n::t(\"settings.advanced\")}"
             }
-            div { class: "{content_class}",
+            div { class: "{content_class} cq",
+                // 高级单卡入双列格（双列 S+M）：宽档
+                // 占左列同列宽，窄档单列逐值不变。
+                div { class: "advanced-groups",
                 div { class: "backup-card",
                     div { class: "set-row", onclick: move |_| on_diag.call(()),
                         div { class: "item-left",
@@ -612,8 +615,9 @@ pub(crate) fn AdvancedView(
                                 span { class: "item-title-text", "{i18n::t(\"settings.diag\")}" }
                             }
                         }
-                        span { class: "row-chevron", "›" }
+                        crate::icons::RowChevron {}
                     }
+                }
                 }
             }
         }
@@ -793,10 +797,10 @@ pub(crate) fn BackupView(
                 "{i18n::t(\"settings.backup\")}"
             }
             div { class: "{content_class}",
-                // 双栏分组（线 AI，用户 2026-12-19 实报遗漏）：左主操作
-                // （hero/横幅/导出导入/风险注）、右操作历史；容器查询
-                // 平衡多列（panels.css .backup-groups，线 CV），窄档单列顺序
-                // 不变。历史为空右栏空态卡常驻（线 CV 对齐 iOS 205）。
+                // 双栏分组：左主操作（hero/横幅/导出导入/
+                // 风险注）、右操作历史；容器查询双列网格
+                // 拉伸（panels.css .backup-groups），窄档
+                // 单列顺序不变。历史为空右栏空态卡常驻。
                 div { class: "backup-groups",
                 div { class: "backup-main",
                 div { class: "backup-hero",
@@ -822,7 +826,7 @@ pub(crate) fn BackupView(
                             div { class: "backup-row-desc", "{i18n::t(\"backup.export_desc\")}" }
                         }
                         div { class: "backup-row-right",
-                            span { class: "backup-row-arrow", "›" }
+                            crate::icons::RowChevron {}
                         }
                     }
                     label { class: "set-row backup-set-row no-border",
@@ -832,7 +836,7 @@ pub(crate) fn BackupView(
                             div { class: "backup-row-desc", "{i18n::t(\"backup.import_desc\")}" }
                         }
                         div { class: "backup-row-right",
-                            span { class: "backup-row-arrow", "›" }
+                            crate::icons::RowChevron {}
                         }
                         input {
                             id: "file-import",
@@ -954,7 +958,7 @@ pub(crate) fn BackupView(
                             div { class: "backup-row-desc", "{i18n::t(\"backup.md_import_desc\")}" }
                         }
                         div { class: "backup-row-right",
-                            span { class: "backup-row-arrow", "›" }
+                            crate::icons::RowChevron {}
                         }
                         input {
                             id: "md-file-import",

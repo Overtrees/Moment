@@ -1,0 +1,82 @@
+# verify_ios 分段 72：组 [338]（合入顺延，原 I 线 70/335 与 F 线冲突）（卡片行
+# chevron 小圆包裹，272 批用户 22:57/22:58
+# 裁定）。负对照：裸 chevron 字形/文本 ›/
+# 自绘折线回潮、圆径或光学偏移令牌漂移、
+# 消费方漏迁回散写、槽宽改动伤行高左缘，
+# 任一即红。非卡片行 chevron 白名单：
+# 查找上下钮（EditorViewPanels chevronDown）、
+# MD callout 折叠（MdBlockViews chevronDown）、
+# 页头返回 chevronLeft 与斜杠代码字形不在面内。
+echo "[338] 卡片行chevron小圆包裹（负对照：裸字形/文本形/折线回潮、令牌漂移、消费方漏迁即红）"
+ord338=$(python3 - <<'PYEOF'
+import glob
+def code(p):
+    return "\n".join(
+        ln for ln in open(p).read().split("\n")
+        if not ln.lstrip().startswith("//"))
+icons = code("MomentIcons.swift")
+tokens = code("MomentTokens.swift")
+allswift = {p: code(p) for p in glob.glob("Moment*.swift")}
+joined = "\n".join(allswift.values())
+# 消费方普查：文件 -> RowChevron 调用下限
+# （SetRow 本体 1 覆盖全部 SetRow 行）。
+consumers = {
+  "MomentSettings.swift": 1,
+  "MomentUserGuide.swift": 3,
+  "MomentPermissionsView.swift": 3,
+  "MomentBridgePluginSettings.swift": 3,
+  "MomentBridgeAdvanced.swift": 1,
+  "MomentBridgeExtUX.swift": 1,
+  "MomentDiagView.swift": 1,
+  "MomentTextSize.swift": 1,
+  "MomentEditorViewPanels.swift": 1,
+  "MomentExportPanel.swift": 1,
+}
+checks = {
+  "token": all(k in icons for k in (
+      "case row, glyph, chevron, plugin",
+      "chevronCircleDiameter: CGFloat = 24",
+      "chevronOpticalOffsetX: CGFloat = -0.4",
+      "case .row, .glyph, .chevron: return 28",
+      "struct RowChevron: View",
+      "Circle().fill(T.chevronCircleBg)",
+      "T.textSecondary",
+      "opticalOffsetX(scale: s)",
+      ".degrees(expanded ? 90 : 0)"))
+      and "chevronCircleBg" in tokens,
+  "consumers": all(
+      allswift.get(f, "").count("RowChevron(") >= n
+      or allswift.get(f, "").count("RowChevron()") >= n
+      for f, n in consumers.items()),
+  "no_bare": "chevronGlyph" not in joined
+      and "PermGuideGlyph" not in joined
+      and '"›"' not in joined
+      and all(
+          "Icons.chevronRight" not in src
+          for f, src in allswift.items()
+          if f != "MomentIcons.swift")
+      and all(
+          "Icons.chevronDown" not in src
+          for f, src in allswift.items()
+          if f not in ("MomentEditorViewPanels.swift",
+                       "MomentMdBlockViews.swift")),
+  "expanded_single": all(k in joined for k in (
+      "RowChevron(expanded: ui.showQueueDetail)",
+      "RowChevron(expanded: ui.showOtherInstall)",
+      "RowChevron(expanded: ui.showUnused)",
+      "RowChevron(expanded: ui.levelOpen)",
+      "RowChevron(expanded: model.expanded)")),
+  "line_cap": all(
+      len(open(f).read().split("\n")) - 1 <= 1000
+      for f in consumers),
+}
+bad = [k for k, v in checks.items() if not v]
+print("CC338 FAIL " + ",".join(bad) if bad
+      else "CC338 OK")
+PYEOF
+)
+if [ "$ord338" = "CC338 OK" ]; then
+  ok "CC338 卡片行chevron小圆包裹单源（圆径24弱底/次级色/光学偏移/槽28不变/裸形零残留）"
+else
+  bad "CC338 卡片行chevron小圆包裹漂移：$ord338"
+fi

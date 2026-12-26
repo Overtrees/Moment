@@ -649,7 +649,8 @@ want_obs = {"EditorView": 1, "EditorHeaderView": 1,
             "SettingsToastModifier": 1,
             "SettingsView": 1,
             "BackupView": 1, "UserGuideView": 1,
-            "WeatherView": 1, "LanguageView": 1}
+            "WeatherView": 1, "LanguageView": 1,
+            "HomeMemoCard": 1}  # 272批G：卡面抽 HomeMemoCard 单源（回收复用）自持 FontHub 观察
 if obs != want_obs:
     fail.append(f"observers {obs} != {want_obs}")
 WIDGET_ONLY = {"MomentLiveOpsWidget.swift"}

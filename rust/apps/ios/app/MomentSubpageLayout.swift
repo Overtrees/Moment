@@ -128,8 +128,20 @@ enum SubpageTier: Equatable {
     /// 334/手机竖屏单列。
     static let minColumnWidth: CGFloat = 202
 
+    /// 双列槽距单源（272 批容器谓词根治）：
+    /// 谓词阈值与消费方 HStack/Grid spacing
+    /// 同读本令牌，退役谓词/间距双写字面。
+    /// group=分组双栏、card=独立卡网格、
+    /// inner=卡内并排小卡。
+    static let groupGutter: CGFloat = 28
+    static let cardGutter: CGFloat = 20
+    static let innerGutter: CGFloat = 12
+
     /// 内容可用宽单点：安全区宽 − 竖栏尾距
     /// 补差，钳列 cap，再扣双侧内容内距。
+    /// 这是整页容器宽；右栏/sheet 等子容器
+    /// 由调用方传实际容器宽（见下），不再
+    /// 直喂整窗谓词致半栏内再双列。
     func usableContentWidth(
         _ column: SubpageColumn
     ) -> CGFloat {
@@ -142,33 +154,82 @@ enum SubpageTier: Equatable {
             column.cap(self)) - 2 * contentPadH
     }
 
+    /// 容器谓词核心（272 批）：认实际容器
+    /// 内容宽（已扣容器内距），不认整窗。
+    /// 整页是容器=可用宽的特例；扩展右栏/
+    /// sheet/救援传各自容器宽同走本核心。
+    func twoColumn(
+        containerW: CGFloat,
+        gutter: CGFloat
+    ) -> Bool {
+        containerW
+            >= 2 * Self.minColumnWidth + gutter
+    }
+
     func twoColumn(
         _ column: SubpageColumn,
         gutter: CGFloat
     ) -> Bool {
-        usableContentWidth(column)
-            >= 2 * Self.minColumnWidth + gutter
+        twoColumn(
+            containerW: usableContentWidth(column),
+            gutter: gutter)
     }
 
-    /// 回收页条目列数：条目独立卡语义，内容宽
-    /// 达双列阈值（槽距 20）双列网格。
+    /// 容器内列数（独立卡网格消费）。
+    func columnCount(
+        containerW: CGFloat,
+        gutter: CGFloat
+    ) -> Int {
+        twoColumn(containerW: containerW,
+                  gutter: gutter) ? 2 : 1
+    }
+
+    /// 双栏分栏后单栏容器宽：右栏/sheet 内
+    /// 子面以此为容器宽再判自身形态；未双
+    /// 栏时即整容器宽。
+    func splitColumnWidth(
+        containerW: CGFloat,
+        gutter: CGFloat
+    ) -> CGFloat {
+        twoColumn(containerW: containerW,
+                  gutter: gutter)
+            ? (containerW - gutter) / 2
+            : containerW
+    }
+
+    /// 回收页网格列数（2026-12-26 用户裁定首页式
+    /// 网格）：认首页公式同源谓词——网格形态（窗宽
+    /// ≥600 或手机横屏高 ≤560，与首页 grid 触发同
+    /// 式）列数直读 DuoChrome.gridCols（600 三列/
+    /// 1130 四列/1600 五列，Duo/iPad 横屏强制四列
+    /// 同源）；非网格形态（手机竖屏）单列行卡。
+    /// 与独立卡族 cardColumns（202/20 封顶双列）
+    /// 并存、互不回退。
     var recycleColumns: Int {
-        twoColumn(.wide, gutter: 20) ? 2 : 1
+        let duo = DuoChrome.shared
+        let grid = duo.winSize.width >= 600
+            || (duo.winSize.width > duo.winSize.height
+                && duo.winSize.height <= 560
+                && duo.winSize.height > 0)
+        return grid ? duo.gridCols : 1
     }
 
-    /// 独立卡页（语言/手势）网格列数，同谓词
-    /// （槽距取两页较大者 20 保守同源）。
+    /// 独立卡页（语言/天气/指南）网格列数，
+    /// 同谓词（槽距 20 独立卡口径）。
     var cardColumns: Int {
-        twoColumn(.wide, gutter: 20) ? 2 : 1
+        columnCount(
+            containerW: usableContentWidth(.wide),
+            gutter: Self.cardGutter)
     }
 
     /// 设置首页双栏：分组彼此独立，左右两栏
     /// 分组（左外观/技巧/关于、右数据），槽
-    /// 距 28；权限页两组同谓词。备份/诊断/
-    /// 桥/高级四页双列谓词见下（线 AI 补齐）；
-    /// 天气表单顺序单列（内容特性）。
+    /// 距认 groupGutter；权限页三组同谓词（左正在使用、
+    /// 右暂无功能+已声明）。备份/诊断/桥/
+    /// 高级四页双列谓词见下；天气双卡认
+    /// cardColumns、说明卡全宽豁免登记。
     var settingsTwoColumn: Bool {
-        twoColumn(.wide, gutter: 28)
+        twoColumn(.wide, gutter: Self.groupGutter)
     }
 
     /// 备份页双栏（线 AI，用户 2026-12-19
@@ -179,7 +240,7 @@ enum SubpageTier: Equatable {
     /// 2026-12-21 裁定）：历史为空右栏呈空态
     /// 卡、版式不随历史有无跳变。
     var backupTwoColumn: Bool {
-        twoColumn(.wide, gutter: 28)
+        twoColumn(.wide, gutter: Self.groupGutter)
     }
 
     /// 诊断页双栏（线 AI）：左设置卡+当天
@@ -188,21 +249,24 @@ enum SubpageTier: Equatable {
     /// 形态认 terminal（日志行长受益于宽，
     /// 双列后右栏记录行仍完整），谓词同源。
     var diagTwoColumn: Bool {
-        twoColumn(.terminal, gutter: 28)
+        twoColumn(.terminal, gutter: Self.groupGutter)
     }
 
-    /// MCP 桥页双栏（线 AI）：左控制面（开
-    /// 关/通知/指纹/配对/密钥流），右最近调
-    /// 用监控面；谓词同源。
+    /// 扩展主页双栏：左控制面（hero 连接/
+    /// 安全卡/入口/权限行），右当前子页
+    /// （插件/高级）；右栏内
+    /// 子面以分栏容器宽再判（272 批），不
+    /// 直喂本整页谓词。整页谓词同源。
     var bridgeTwoColumn: Bool {
-        twoColumn(.wide, gutter: 28)
+        twoColumn(.wide, gutter: Self.groupGutter)
     }
 
     /// 高级页双栏（2026-12-26 天气/权限入口
     /// 迁入后补齐）：左诊断+权限、右天气，
-    /// 谓词与设置族同源同槽距；compact 单列。
+    /// 谓词与设置族同源同槽距；容器宽未达
+    /// 双列阈值即单列（不认档位名）。
     var advancedTwoColumn: Bool {
-        twoColumn(.wide, gutter: 28)
+        twoColumn(.wide, gutter: Self.groupGutter)
     }
 
 
@@ -242,8 +306,18 @@ enum SubpageColumn {
     case standard
     case wide
     case terminal
+    /// 回收页列（2026-12-26 首页式网格）：网格形
+    /// 态容器上限认首页 gridContainerCap（856/
+    /// 1240），卡宽与首页同账；单列形态 720 同
+    /// standard compact。
+    case recycle
 
     func cap(_ tier: SubpageTier) -> CGFloat {
+        if self == .recycle {
+            return tier.recycleColumns > 1
+                ? DuoChrome.shared.gridContainerCap
+                : 720
+        }
         switch (self, tier) {
         case (.standard, .compact): return 720
         case (.standard, .regular): return 760
@@ -254,6 +328,7 @@ enum SubpageColumn {
         case (.terminal, .compact): return 720
         case (.terminal, .regular): return 880
         case (.terminal, .large): return 1020
+        case (.recycle, _): return 720
         }
     }
 }
@@ -308,34 +383,49 @@ enum SubpageLayout {
     private static var lastLogged: String = ""
 
     /// 布局决策记行（ChromeView 出现/窗宽变化单
-    /// 点调用）：同决策不重复记，折叠↔展开/iPad
-    /// 旋转时档位与栏宽变化可读。page= 页标题
-    /// 分面（线 AI：去重键含页，逐页决策可读、
-    /// 同档同列两页不互相吞行）。
-    static func logDecision(column: SubpageColumn,
-                            page: String) {
+    /// 点调用；右栏/sheet/救援等子容器面传实际
+    /// containerW+gutter+src 同走本行）：同决策
+    /// 不重复记，折叠↔展开/iPad 旋转时档位与
+    /// 栏宽变化可读。page= 页标题分面（去重键
+    /// 含页与容器面，逐页逐面决策可读、同档同
+    /// 列两页不互相吞行）。twoCol 认本面实际
+    /// 槽距与容器宽（272 批：旧口径恒 group
+    /// 槽距记整窗，card 槽页在两阈值之间实际
+    /// 双列却记单列）；cardCol 并记 card 槽
+    /// 谓词，整页两族形态一行可判。
+    static func logDecision(
+        column: SubpageColumn,
+        page: String,
+        gutter: CGFloat = SubpageTier.groupGutter,
+        containerW: CGFloat? = nil,
+        src: String = "subpage"
+    ) {
         let t = tier
         let win = DuoChrome.shared.winSize
         let align = headerAlign == .rail
             ? "rail" : "column"
-        // twoCol 认本页列形态谓词（线 AI：旧
-        // 口径恒记 settingsTwoColumn，诊断页
-        // terminal 列与设置 wide 列可用宽不同
-        // 账，决策行须分面可读）；col= 列形态
-        // 名随行（B3 分面）。
-        let twoCol = t.twoColumn(column, gutter: 28)
+        let container = containerW
+            ?? t.usableContentWidth(column)
+        let twoCol = t.twoColumn(
+            containerW: container, gutter: gutter)
             ? 1 : 0
+        let cardCol = t.twoColumn(
+            containerW: container,
+            gutter: SubpageTier.cardGutter) ? 1 : 0
         let stack = t.settingsContactStacked ? 1 : 0
         let colName: String
         switch column {
         case .standard: colName = "standard"
         case .wide: colName = "wide"
         case .terminal: colName = "terminal"
+        case .recycle: colName = "recycle"
         }
         let pageTag = page.replacingOccurrences(
             of: " ", with: "_")
         let key = "\(t.name)-\(Int(win.width))"
-            + "-\(Int(column.cap(t)))-\(align)-\(twoCol)-\(stack)-\(pageTag)"
+            + "-\(Int(column.cap(t)))-\(align)-\(twoCol)"
+            + "-\(cardCol)-\(stack)-\(Int(container))"
+            + "-\(Int(gutter))-\(pageTag)-\(src)"
         guard key != lastLogged else { return }
         lastLogged = key
         DiagLog.shared.log(.info,
@@ -344,9 +434,12 @@ enum SubpageLayout {
             + " cap=\(Int(column.cap(t))) scale="
             + "\(t.chromeScale) align=\(align) railC="
             + "\(Int(DuoChrome.railCenterFromTrailing))"
-            + " twoCol=\(twoCol) stack=\(stack) usable="
+            + " twoCol=\(twoCol) cardCol=\(cardCol)"
+            + " stack=\(stack) usable="
             + "\(Int(t.usableContentWidth(column)))"
-            + " col=\(colName) page=\(pageTag) src=subpage")
+            + " containerW=\(Int(container))"
+            + " gutter=\(Int(gutter))"
+            + " col=\(colName) page=\(pageTag) src=\(src)")
     }
 }
 
@@ -362,8 +455,13 @@ struct SubpageContentFrame: ViewModifier {
     func body(content: Content) -> some View {
         let tier = SubpageTier(
             winWidth: duo.winSize.width)
+        // 回收列横内距认首页网格 24（单列 20 同
+        // compact 既有），余列认档位令牌。
+        let padH: CGFloat = column == .recycle
+            ? (tier.recycleColumns > 1 ? 24 : 20)
+            : tier.contentPadH
         return content
-            .padding(.horizontal, tier.contentPadH)
+            .padding(.horizontal, padH)
             .padding(.top, topPad ? tier.contentTop : 0)
             .padding(.bottom, 40)
             .frame(maxWidth: column.cap(tier))
@@ -374,8 +472,19 @@ struct SubpageContentFrame: ViewModifier {
 }
 
 extension View {
-    /// 限宽居中钳（令牌版）：救援页等自持顶距的
-    /// 页面只入钳、顶距自持。
+    /// 内容框（令牌版）：自持顶距的页面（救援）
+    /// 传 topPad=false，横内距/限宽/竖栏补差
+    /// 仍与谓词同账，不自写内距字面。
+    func subpageContentFrame(
+        _ column: SubpageColumn = .standard,
+        topPad: Bool = true
+    ) -> some View {
+        modifier(SubpageContentFrame(
+            column: column, topPad: topPad))
+    }
+
+    /// 限宽居中钳（令牌版）：只入钳、内距自持
+    /// 的既有消费面保留。
     func subpageClamp(
         _ column: SubpageColumn = .standard
     ) -> some View {
@@ -394,4 +503,44 @@ struct SubpageClamp: ViewModifier {
             .frame(maxWidth: column.cap(tier))
             .frame(maxWidth: .infinity)
     }
+}
+
+// ── 子页转场单源（2026-12-26 用户裁定：指南子页
+// 缺过渡动画、全仓遗漏统一补齐）──
+// 层级：navigationDestination push/pop 与 sheet/
+// alert/confirmationDialog 认系统原生转场（打开
+// 单点 withAnimation 包路由写，见 SettingsNav.
+// open 同族）；同页内容切换（指南目录↔分组、宽
+// 屏右栏换子页、插件分段）与展开收起无系统转
+// 场，统一认本单源，不逐页自造曲线。时长曲线与
+// Web --motion-page-transition 280ms 同值。
+enum SubpageTransition {
+    static let animation: Animation = .timingCurve(
+        0.22, 0.61, 0.36, 1, duration: 0.28)
+    /// 状态写单点：同页切换/展开收起的写者全经
+    /// 本点包动画事务，消费方只声明 transition。
+    static func perform(_ change: @escaping () -> Void) {
+        withAnimation(animation, change)
+    }
+    /// 前进（目录→子页）：右入左出，与原生 push
+    /// 方向同向。
+    static var forward: AnyTransition {
+        .asymmetric(
+            insertion: .move(edge: .trailing)
+                .combined(with: .opacity),
+            removal: .move(edge: .leading)
+                .combined(with: .opacity))
+    }
+    /// 后退（子页→目录）：左入右出，与原生 pop
+    /// 方向同向。
+    static var backward: AnyTransition {
+        .asymmetric(
+            insertion: .move(edge: .leading)
+                .combined(with: .opacity),
+            removal: .move(edge: .trailing)
+                .combined(with: .opacity))
+    }
+    /// 无层级方向的同级切换（分段/右栏换页）：
+    /// 淡入淡出，不冒充 push 方向。
+    static var fade: AnyTransition { .opacity }
 }

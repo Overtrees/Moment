@@ -122,7 +122,7 @@ struct TextSizeRow: View {
     /// 展开/收起单点（行钮与自检面动作同体）。
     private func toggleExpand() {
         let target = !model.expanded
-        withAnimation(.easeInOut(duration: 0.28)) {
+        SubpageTransition.perform {
             model.expanded = target
         }
         DiagLog.shared.log(
@@ -147,7 +147,17 @@ struct TextSizeRow: View {
             Button {
                 toggleExpand()
             } label: {
-                HStack {
+                HStack(spacing: IconToken.rowSpacing(
+                    scale: SubpageLayout.tier
+                        .chromeScale)) {
+                    // 无框分类色图标（2026-12-26
+                    // 补齐）：认 IconToken row 档，
+                    // 与同卡语言行 globe 同槽，
+                    // 标题左缘对齐；展开逻辑不变。
+                    Image(systemName:
+                        Icons.textformatSize)
+                        .iconToken(.row,
+                                   color: T.catCreate)
                     // 标题→副文案盒距 4（与原静态
                     // 行同账，Web 外观行口径）。
                     VStack(alignment: .leading,
@@ -165,13 +175,9 @@ struct TextSizeRow: View {
                     Text(valueText)
                         .font(FontFactory.font(size: f13, weight: .regular))
                         .foregroundStyle(T.textSecondary)
-                    // 展开指示：与 SetRow 同字形，
-                    // 展开时转 90°（同动画事务）。
-                    Image(systemName:
-                        Icons.chevronRight)
-                        .chevronGlyph()
-                        .rotationEffect(
-                            .degrees(model.expanded ? 90 : 0))
+                    // 展开指示：RowChevron 单源
+                    // 小圆包裹，展开旋转 90°。
+                    RowChevron(expanded: model.expanded)
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 14)

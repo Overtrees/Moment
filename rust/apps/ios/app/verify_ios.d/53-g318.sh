@@ -12,7 +12,7 @@ ctrl = b[b.index("private var controlGroup"):
 body = b[b.index("    var body: some View"):]
 checks = {
   "main_no_plugin_group":
-      "BridgePluginSectionView()" not in ctrl
+      "BridgePluginSectionView(" not in ctrl
       and "advancedGroup" not in ctrl,
   "entry_rows_summary":
       "pluginsSummary" in ctrl
@@ -25,7 +25,7 @@ checks = {
       ".navigationDestination(item: Binding(" in b
       and "subPage(sub)" in b,
   "sub_content_single":
-      b.count("BridgePluginSectionView()") == 1
+      b.count("BridgePluginSectionView(") == 1
       and "case .advanced:" in b,
   "plugin_segmented":
       ".pickerStyle(.segmented)" in pl

@@ -1590,7 +1590,6 @@ body.mn-banner-present .editor-pad { padding-bottom: calc(env(safe-area-inset-bo
 .menu-copy { min-width: 0; flex: 1; }
 .menu-title { display: block; font-size: calc(var(--font-15) * var(--chrome-scale)); font-weight: var(--font-weight-bold); letter-spacing: -0.1px; }
 .menu-sub { display: block; font-size: calc(var(--font-11) * var(--chrome-scale)); color: var(--text-secondary); margin-top: 2px; }
-.menu-chevron { color: var(--panel-glyph-muted); font-size: calc(var(--font-18) * var(--chrome-scale)); flex: none; }
 /* 双栏开关行已按原版实例化为 .editor-column-mode-toggle +
    .editor-column-toggle-track/-knob（见上方专属规则，含
    display:none !important 基础态与宽屏媒体 display:flex，

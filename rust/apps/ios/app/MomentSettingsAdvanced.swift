@@ -391,7 +391,8 @@ struct SettingsSearchField: View {
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: Icons.magnifyingglass)
-                .chevronGlyph()
+                .iconToken(.glyph,
+                           color: T.panelGlyphMuted)
             TextField(placeholder, text: $text)
                 .font(FontFactory.font(
                     size: f15, weight: .regular))

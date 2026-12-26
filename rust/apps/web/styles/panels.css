@@ -120,11 +120,6 @@
     font-weight: var(--font-weight-bold);
     color: var(--glass-label-color);
 }
-.backup-row-arrow {
-    font-size: 1.125rem;
-    opacity: 0.45;
-    line-height: 1;
-}
 .backup-btn {
     background: var(--glass-control-bg);
     color: var(--text-main);
@@ -177,11 +172,16 @@
    同口径，用户机（安全区 59）内容顶 140。原裸值
    126px 的间隙随安全区漂移（用户机仅 14）就此退役。
    量测全表见 docs/reports/fix_web_frame_top_inset.md。 */
-.page-content { padding: calc(env(safe-area-inset-top) + 35px + var(--chrome-fab)) var(--page-padding-x) calc(40px + env(safe-area-inset-bottom)); max-width: var(--grid-cap); margin-inline: auto; }
-/* 宽列子页（回收/日志视窗/图片）：线 CV 容器轴
-   与全子页同认 --grid-cap，旧宽列分档退役，本
-   类保留为语义标记、限宽与 .page-content 同值。 */
-.page-content-wide { max-width: var(--grid-cap); }
+.page-content { padding: calc(env(safe-area-inset-top) + 35px + var(--chrome-fab)) var(--page-padding-x) calc(40px + env(safe-area-inset-bottom)); max-width: var(--subpage-cap); margin-inline: auto; }
+/* 子页列形态限宽（同 iOS SubpageColumn）：
+   wide 为默认（设置族/回收/指南/语言/手势/
+   高级/备份），terminal 诊断与日志视窗（行
+   长受益于宽、整宽终端为明示豁免不入双列
+   格），standard 图片页。page-content-wide
+   保留为 wide 语义标记。 */
+.page-content-wide { max-width: var(--subpage-cap); }
+.page-content-terminal { max-width: var(--subpage-cap-terminal); }
+.page-content-standard { max-width: var(--subpage-cap-standard); }
 }
 /* 图片页（2026-11-24 由浮层改独立页面）：根层 flex 列
    定高（页头 PageHead 为 fixed 浮动件、不占流内高
@@ -221,7 +221,17 @@
 .seg-btn::after { content: ""; position: absolute; inset: -6px 0; }
 .seg-btn.sel { border-color: var(--fill-accent-35); background: var(--fill-accent-10); color: var(--color-accent); font-weight: var(--font-weight-bold); }
 .seg-row { display: flex; gap: 6px; flex-shrink: 0; }
-.row-chevron { color: var(--panel-glyph-muted); font-size: var(--icon-glyph-size); font-weight: var(--font-weight-bold); line-height: 1; width: var(--icon-glyph-slot); text-align: center; flex: none; }
+/* 卡片行 chevron 小圆包裹单源（272 批，与 iOS
+   RowChevron 同形态）：槽 28 与旧 glyph 档同宽
+   同高，圆径 24 弱底居中于槽，箭头次级色且
+   带光学偏移按字形视觉中心对齐圆心；展开态
+   圆旋转 90°（偏移随转）。消费面只经
+   icons::RowChevron 组件，旧 backup-row-arrow/
+   menu-chevron/export-chevron 文本形退役。 */
+.row-chevron { width: var(--icon-chevron-slot); height: var(--icon-chevron-slot); flex: none; display: inline-flex; align-items: center; justify-content: center; }
+.row-chevron-circle { width: var(--icon-chevron-circle); height: var(--icon-chevron-circle); border-radius: 50%; background: var(--icon-chevron-bg); color: var(--text-secondary); display: inline-flex; align-items: center; justify-content: center; transition: transform 0.15s ease-out; }
+.row-chevron.expanded .row-chevron-circle { transform: rotate(90deg); }
+.row-chevron svg { display: block; width: var(--icon-chevron-glyph); height: var(--icon-chevron-glyph); transform: translateX(var(--icon-chevron-optical-x)); }
 .about-row { padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; }
 /* 设置页数据组：原版是一个卡片容器内多行 + 分隔线（不是每行一张卡） */
 .set-row { padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; transition: background-color 0.15s ease; }
@@ -264,7 +274,7 @@
    1:1 为由删除）；时长/曲线走浮层动效令牌。2026-11-23 按用户
    指示去掉进场位移（原 translateY(20px)），仅保留淡入，250ms
    时长不变。 */
-.backup-modal { width: 100%; max-width: 600px; background: var(--glass-overlay-bg); backdrop-filter: var(--glass-overlay-filter); -webkit-backdrop-filter: var(--glass-overlay-filter); border: 0.5px solid var(--glass-overlay-border); border-radius: var(--radius-28); padding: 14px 14px calc(14px + env(safe-area-inset-bottom)); box-sizing: border-box; animation: sheetIn var(--motion-sheet) var(--motion-spring) both; }
+.backup-modal { width: 100%; max-width: var(--sheet-cap); background: var(--glass-overlay-bg); backdrop-filter: var(--glass-overlay-filter); -webkit-backdrop-filter: var(--glass-overlay-filter); border: 0.5px solid var(--glass-overlay-border); border-radius: var(--radius-28); padding: 14px 14px calc(14px + env(safe-area-inset-bottom)); box-sizing: border-box; animation: sheetIn var(--motion-sheet) var(--motion-spring) both; }
 @keyframes sheetIn { from { opacity: 0; } to { opacity: 1; } }
 .backup-modal-title { font-size: var(--font-18); font-weight: var(--font-weight-bold); text-align: center; margin-bottom: 12px; }
 .backup-modal-msg { font-size: var(--font-13); line-height: 1.45; color: var(--text-secondary); text-align: center; margin-bottom: 12px; }
@@ -306,33 +316,62 @@
 .guide-count { margin-left: 8px; color: var(--color-accent); }
 .guide-icon-frameless { color: var(--cat-ops); background: transparent; border: none; border-radius: 0; width: var(--icon-row-slot); height: var(--icon-row-slot); display: inline-flex; align-items: center; justify-content: center; flex: none; }
 .guide-gesture-marker { margin-left: 8px; font-size: var(--font-11); color: var(--color-accent); }
-.guide-empty { padding: 14px 16px; color: var(--glass-label-color); }
+.guide-empty { padding: 14px 16px; color: var(--glass-label-color); text-align: center; }
+/* 语言下载失败提示（旧 .empty-tip 无样式裸文
+   案）：入卡面居中、警示色，与空态卡同族。 */
+.empty-tip { margin-top: 0; padding: 14px 16px; border-radius: var(--radius-28); corner-shape: round; background: var(--glass-content-bg); backdrop-filter: var(--glass-content-filter); -webkit-backdrop-filter: var(--glass-content-filter); border: 0.5px solid var(--glass-content-border); color: var(--color-danger); font-size: var(--font-13); line-height: 1.45; text-align: center; }
 .recycle-head-capsule { position: fixed; z-index: var(--z-scrim); left: var(--editor-top-inset-left); top: calc(env(safe-area-inset-top) + 7px); display: flex; align-items: center; height: var(--chrome-fab); padding: 0 calc(16px * var(--chrome-scale)); border-radius: var(--radius-999); background: var(--glass-control-bg); backdrop-filter: var(--glass-control-filter); -webkit-backdrop-filter: var(--glass-control-filter); border: 0.5px solid var(--glass-control-border); font-size: calc(var(--font-14) * var(--chrome-scale)); font-weight: var(--font-weight-bold); color: var(--text-main); cursor: pointer; font-family: inherit; touch-action: manipulation; }
 .recycle-head-icon { display: none; align-items: center; justify-content: center; }
+/* 回收改版（2026-12-26 用户裁定）：胶囊瘦条全宽
+   置顶（计数·占用/描述/自动清理开关同条）+ 分组
+   首页式网格。瘦条间距认令牌节奏：横距 16、纵距
+   12、元素间距 16（行距折行 10），开关与文字中
+   心对齐；宽足一行，窄宽描述折次行全宽换行，任
+   一元素不挤不截断。开关复用编辑器轨道/钮，开态
+   绿色走 --color-success，命中区 ::after 外扩。 */
+.recycle-body { display: flex; flex-direction: column; gap: 14px; }
+.recycle-body .backup-card { margin-bottom: 0; }
 .recycle-body.selecting { padding-bottom: 64px; }
-.recycle-row { display: flex; align-items: center; gap: 12px; padding: 14px 16px; }
-/* 概要卡（2026-12-07 用户裁定形态）：容量行/分隔线/
-   自动清理行/说明行。此前容量与说明为裸 .item-meta
-   （无内边距、无行高）直贴 .backup-card 左缘，被
-   28px 圆角 + overflow:hidden 裁切且行距不足——现
-   三行统一 16px 横内距（与 .set-row/.about-div 同
-   口径）+ 1.45 行高，文本 rect 恒在卡内。自动清理
-   开关复用编辑器开关轨道/钮（42x26），开态绿色走
-   既有 --color-success 变量（作用域覆盖轨道默认的
-   --editor-column-switch-on-bg 蓝），关态为轨道既有
-   灰 --editor-column-switch-off-bg；命中区同 Diag 页
-   ::after 上下外扩至 40px。无内联样式。 */
-.recycle-capacity { padding: 14px 16px 12px; font-size: var(--font-13); line-height: 1.45; color: var(--glass-label-color); }
-.recycle-autopurge-row { cursor: default; }
-.recycle-autopurge-row:active { background: transparent; }
-.recycle-autopurge-note { padding: 0 16px 14px; font-size: var(--font-12); line-height: 1.45; color: var(--text-secondary); }
-.recycle-summary-card .editor-column-toggle-track { position: relative; }
-.recycle-summary-card .editor-column-toggle-track::after { content: ""; position: absolute; inset: -7px 0; }
-.recycle-summary-card .editor-column-toggle-track[aria-checked="true"] { background: var(--color-success); }
-.recycle-row .item-title-text { max-width: 100%; }
-.recycle-check { display: flex; align-items: center; justify-content: center; flex: none; color: var(--text-secondary); }
+.recycle-slimbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 12px 16px; box-sizing: border-box; }
+.recycle-capacity { flex: none; font-size: var(--font-14); font-weight: var(--font-weight-bold); line-height: 1.45; color: var(--text-main); white-space: nowrap; }
+.recycle-autopurge-note { flex: 1 1 220px; min-width: min(220px, 100%); font-size: var(--font-13); line-height: 1.45; color: var(--text-secondary); }
+.recycle-autopurge-cluster { flex: none; margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.recycle-autopurge-label { font-size: var(--font-14); font-weight: var(--font-weight-bold); color: var(--text-main); white-space: nowrap; }
+.recycle-slimbar .editor-column-toggle-track { position: relative; flex: none; }
+.recycle-slimbar .editor-column-toggle-track::after { content: ""; position: absolute; inset: -7px 0; }
+.recycle-slimbar .editor-column-toggle-track[aria-checked="true"] { background: var(--color-success); }
+@media (max-width: 599px) {
+    .recycle-autopurge-note { order: 3; flex-basis: 100%; }
+}
+/* 分组头认首页网格组头口径（13 粗体/glass-label/
+   字距/大写，顶距 8、底负距合成距首卡 8）。 */
+.recycle-group { display: flex; flex-direction: column; gap: 14px; }
+.recycle-group-head { padding: 8px 2px 0; margin-bottom: -6px; font-size: var(--font-13); line-height: 1.25; font-weight: var(--font-weight-bold); color: var(--glass-label-color); letter-spacing: 0.02em; text-transform: uppercase; }
+/* 卡网格列数认首页公式同源媒体式：600 三列/1130
+   四列/1600 五列（手机横屏高 ≤560 同入三列），槽
+   距 14 与首页同值；窄屏单列行卡。卡内布局认
+   base.css 首页卡规则（:is(.container,
+   .recycle-grid) 共享选择器单源）。 */
+.recycle-grid { display: flex; flex-direction: column; gap: 14px; }
+.recycle-card-wrap { position: relative; min-width: 0; }
+.recycle-card-title { display: flex; align-items: center; gap: 6px; width: 100%; }
+.recycle-card-meta { display: flex; align-items: center; gap: 6px; }
+.recycle-meta-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.recycle-card-wrap.selected .img-card, .recycle-card-wrap.selected .list-item { box-shadow: inset 0 0 0 2px var(--color-accent); }
+.recycle-check { position: absolute; top: 10px; left: 10px; z-index: 5; display: flex; align-items: center; justify-content: center; padding: 6px; border-radius: var(--radius-999); background: var(--glass-control-bg); backdrop-filter: var(--glass-control-filter); -webkit-backdrop-filter: var(--glass-control-filter); border: 0.5px solid var(--glass-control-border); color: var(--text-secondary); pointer-events: none; }
 .recycle-check.on { color: var(--color-accent); }
 .recycle-empty { padding: 28px 16px; text-align: center; color: var(--glass-label-color); font-size: var(--font-14); }
+@media (min-width: 600px), (orientation: landscape) and (max-height: 560px) {
+    .recycle-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
+    .recycle-card-wrap { aspect-ratio: 1 / 1; }
+    .recycle-card-wrap .img-card, .recycle-card-wrap .list-item { height: 100%; box-sizing: border-box; }
+}
+@media (min-width: 1130px) {
+    .recycle-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (min-width: 1600px) {
+    .recycle-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
 /* 底部悬浮动作钮对（仅多选态）：容器不拦截点按、钮
    本体承接；左右与页头钮镜像（横距 16、底距 7），胶
    囊横内距 18/纵内距 12、字 14 粗体，不写死宽高。 */
@@ -345,7 +384,7 @@
    editor-shell.css）。editor.css 把导出面板与菜单面板合并在一条共享
    规则里（block 布局、面板自身纵向滚动、无内衬 padding），且徽章做成
    40px 圆角底色盒、选项 56px/radius 17、label/detail 无字号规则、
-   缺 › 与 PDF 尾注——以下按原版导出面板的独立口径逐项覆盖（本文件
+   缺 chevron 与 PDF 尾注——以下按原版导出面板的独立口径逐项覆盖（本文件
    在拼接顺序最后，同特异性后写者胜）：面板 flex 纵列 + overflow
    hidden、内层 padding 7 纵列（头部固定/选项区独立滚动/尾注固定）、
    max-width 按原版内联值 100vw-32、关掉共享规则的进场关键帧
@@ -360,7 +399,6 @@
 .export-copy { min-width: 0; flex: 1; }
 .export-label { display: block; font-size: var(--font-14); font-weight: var(--font-weight-bold); }
 .export-detail { display: block; margin-top: 2px; color: var(--text-secondary); font-size: var(--font-11); }
-.export-chevron { padding-left: 4px; color: var(--color-placeholder-strong); font-size: var(--font-19); flex: none; }
 .export-note { flex: none; margin: 5px 4px 2px; padding: 9px 5px 2px; border-top: 0.5px solid var(--glass-overlay-border); color: var(--text-secondary); font-size: var(--font-10); line-height: 1.45; }
 /* 导出子面板（线 AS）：形态/压缩/格式选项组——
    分段控件复用设置页 .seg-row/.seg-btn 语言，
@@ -431,7 +469,7 @@
    12 三态空状态 .empty-state 的 text-align: center
    同口径。三处渲染点共用 diag.empty 文案：历史空态
    本类、当天卡与视窗页卡内空文走 .diag-body.is-empty。 */
-.diag-empty { color: var(--text-secondary); font-size: var(--font-12); padding: 4px 0; text-align: center; }
+.diag-empty { color: var(--text-secondary); font-size: var(--font-12); padding: 28px 16px; text-align: center; }
 .diag-body.is-empty { text-align: center; }
 /* 日志视窗页：根层与 .img-page 同形（flex 列 + 100dvh
    定高），终端卡撑满页头以下可用区滚动。 */
@@ -454,26 +492,24 @@
    载，与救援层关闭即 removeChild 的外壳口径一致，不设
    淡出。 */
 .diag-export-btn svg { width: calc(20px * var(--chrome-scale)); height: calc(20px * var(--chrome-scale)); }
-/* 子页固定铬面与内容列同轴（线 CV）：≥600 档
-   返回钮左缘 = 容器左缘 + 36（列内距 24 + 12，
-   与首页页眉收轴同式），容器认 --grid-cap 单
-   轴（宽列页同轴，不再分档）；回收多选胶囊/
-   底部动作对、日志导出钮、子页 toast 同轴派
-   生。窄档无此段、逐值回落手机框（负对照）。
-   本段置文件尾：覆盖式不遮蔽各面基规则的安全
-   区首匹配锁。 */
+/* 子页固定铬面与内容列同轴：≥600 档返回钮
+   左缘 = 容器左缘 + 36（列内距 24 + 12），
+   容器认 --subpage-cap 单轴；terminal/
+   standard 页以 :where 低特异性覆写同式
+   （横屏竖栏段后写同特异性仍胜出入栏）。
+   回收多选胶囊/底部动作对、日志导出钮、子
+   页 toast 同轴派生。窄档无此段、逐值回落
+   手机框（负对照）。 */
 @media (min-width: 600px) {
-    body:has(.page-content) .editor-fab.left { left: max(calc((100vw - var(--grid-cap)) / 2 + 36px), env(safe-area-inset-left)); }
-    body .recycle-page .editor-fab.left, body .img-page .editor-fab.left, body .diag-log-page .editor-fab.left { left: max(calc((100vw - var(--grid-cap)) / 2 + 36px), env(safe-area-inset-left)); }
-    /* 线 CW：右槽钮（回收编辑/确认）同轴派生——此前
-       漏配本段，右钮回落视口缘 16 内距贴边，与左
-       返回钮 +36 轴不对称。编辑页右钮认编辑列轴
-       不在此列（.page-content 子页与回收页限定）。 */
-    body:has(.page-content) .editor-fab.right, body .recycle-page .editor-fab.right { right: max(calc((100vw - var(--grid-cap)) / 2 + 36px), env(safe-area-inset-right)); }
-    .recycle-head-capsule { left: max(calc((100vw - var(--grid-cap)) / 2 + 36px), env(safe-area-inset-left)); }
-    .recycle-actions { padding-inline: calc((100vw - var(--grid-cap)) / 2 + 36px); }
-    .diag-export-btn { right: max(calc((100vw - var(--grid-cap)) / 2 + 36px), env(safe-area-inset-right)); }
-    body:has(.page-content) .backup-toast { left: max(calc((100vw - var(--grid-cap)) / 2 + 20px), env(safe-area-inset-left)); right: max(calc((100vw - var(--grid-cap)) / 2 + 20px), env(safe-area-inset-right)); }
+    body:has(.page-content) .editor-fab.left { left: max(calc((100vw - var(--subpage-cap)) / 2 + 36px), env(safe-area-inset-left)); }
+    body .recycle-page .editor-fab.left, body .img-page .editor-fab.left, body .diag-log-page .editor-fab.left { left: max(calc((100vw - var(--subpage-cap)) / 2 + 36px), env(safe-area-inset-left)); }
+    body:has(.page-content) .editor-fab.right, body .recycle-page .editor-fab.right { right: max(calc((100vw - var(--subpage-cap)) / 2 + 36px), env(safe-area-inset-right)); }
+    .recycle-head-capsule { left: max(calc((100vw - var(--subpage-cap)) / 2 + 36px), env(safe-area-inset-left)); }
+    .recycle-actions { padding-inline: calc((100vw - var(--subpage-cap)) / 2 + 36px); }
+    .diag-export-btn { right: max(calc((100vw - var(--subpage-cap-terminal)) / 2 + 36px), env(safe-area-inset-right)); }
+    body:has(.page-content) .backup-toast { left: max(calc((100vw - var(--subpage-cap)) / 2 + 20px), env(safe-area-inset-left)); right: max(calc((100vw - var(--subpage-cap)) / 2 + 20px), env(safe-area-inset-right)); }
+    body:where(:has(.diag-page .page-content-terminal, .diag-log-page .page-content-terminal)) .editor-fab.left { left: max(calc((100vw - var(--subpage-cap-terminal)) / 2 + 36px), env(safe-area-inset-left)); }
+    body:where(:has(.img-page .page-content-standard)) .editor-fab.left { left: max(calc((100vw - var(--subpage-cap-standard)) / 2 + 36px), env(safe-area-inset-left)); }
 }
 /* 横屏竖栏子页/编辑页头入栏（线 AD，2026-12-18 横屏
    全页面统一）：与首页竖栏同一媒体谓词（横屏+高≤560+
@@ -499,24 +535,24 @@
        全子页受益；非横屏恒 --page-padding-x。 */
     .page-content { padding-left: calc(24px + var(--rail-safe-left)); padding-right: calc(90px + var(--rail-safe-right)); }
 }
-/* 子页内容多列（线 CV 整替，2026-12-21 用户实
-   报宽屏不协调）：列结构认卡宽下限单源派生，
-   容器查询认 .page-content 内容盒宽。表单分组
-   页（设置/备份/诊断）走平衡多列流（columns
-   按内容高自动平衡，分组 break-inside 不拆），
-   双列触发与 iOS app 对齐（2026-12-25 用户裁
-   定）：列宽下限 --subpage-col-min 202 同 iOS
-   谓词，内容可用宽 ≥432 两列（手机横屏安全区
-   内距后约 596–671 仍双列）；三/四列宽档认
-   --form-col-min 340 派生：≥1076 三列、
-   ≥1444 四列
-   （旧固定分组网格右列短、右下空洞退役）；
-   独立卡页（回收条目/手势/语言）网格认首页
-   卡宽下限 --card-min 260 auto-fill、槽距 14
-   与首页同值，列数随宽 2→5 连续（旧固定双列
-   卡宽 366/490 与首页 260–291 分叉退役）；双
-   列触发单阈值 548=2×260+28。窄于阈值逐值
-   单列（手机两档回归不变）。 */
+/* 子页双列（2026-12-26 S+M C 线整替）：容器
+   查询认 .page-content 内容盒宽，双族同认
+   --subpage-col-min 202（iOS 同源）封顶双
+   列——表单族（设置/诊断平衡多列、备份/
+   高级双列网格）槽距 --subpage-gap 28、
+   触发 ≥2×202+28=432；独立卡族（手势/
+   语言/指南）槽距 --subpage-card-gap
+   20、触发 ≥2×202+20=424，固定双轨
+   repeat(2, minmax(202,1fr))（旧 auto-fill
+   空态留空轨、宽屏增列至五列退役）；回收
+   页不在本族，瘦条全宽 + 分组网格认首页
+   公式媒体式（回收节）与本族并存。封顶
+   认 --subpage-cap 族，桌面列宽约 472 不
+   再拉宽。窄于阈值逐值单列（手机竖屏不
+   变）。全宽异类登记：组标题/设置与手势页
+   脚注居中整行、日志终端整宽为明示豁免；
+   指南搜索/空态卡、语言失败卡宽档收一列
+   宽入格（下方规则）。 */
 .page-content.cq { container-type: inline-size; }
 @container (min-width: 432px) {
     .set-groups, .diag-groups { columns: 2; column-gap: var(--subpage-gap); }
@@ -527,43 +563,79 @@
        史卡 flex 填满右栏高，空态文案居中，空洞
        收进卡内成空态面。设置/诊断多组页平衡多列
        已最优（多组按高平衡），不随本整替。 */
-    .backup-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--subpage-gap); align-items: stretch; }
+    .backup-groups { display: grid; grid-template-columns: repeat(2, minmax(var(--subpage-col-min), 1fr)); gap: var(--subpage-gap); align-items: stretch; }
     .backup-history { display: flex; flex-direction: column; }
     .backup-history .backup-card { flex: 1; }
     .backup-history-empty { display: flex; align-items: center; justify-content: center; }
+    /* 高级页单卡入格：Web 仅诊断一项，宽档占
+       左列同列宽，不再整宽冒充适配（右轨为
+       iOS 权限/天气同位预留、不填假内容）。 */
+    .advanced-groups { display: grid; grid-template-columns: repeat(2, minmax(var(--subpage-col-min), 1fr)); gap: var(--subpage-gap); align-items: start; }
+    .advanced-groups .backup-card { margin-bottom: 0; }
     .set-groups .page-gap, .diag-side .page-gap { display: none; }
     .diag-history-head { padding-top: 4px; }
     .backup-history .backup-section-title { margin-top: 0; }
     .about-contact { flex-direction: column; align-items: flex-start; gap: 6px; }
     .about-contact .about-val { white-space: nowrap; }
+    /* 双列窄列 segmented 防溢出裁切：触发区
+       列宽 202 起，设置文字大小三段/诊断等级
+       四段总宽超列宽且卡 overflow:hidden 裁
+       切——段行可换行、段钮均分收缩，窄档
+       单列逐值不变。 */
+    .set-groups .seg-row, .diag-groups .seg-row { flex-wrap: wrap; max-width: 100%; }
+    .diag-groups .diag-level-opts .seg-btn { flex: 1 1 0; min-width: 0; }
 }
-@container (min-width: 1076px) {
-    .set-groups { columns: 3; }
-}
-@container (min-width: 1444px) {
-    .set-groups { columns: 4; }
-}
-/* 备份/诊断两语义组封顶双列（线 CV）：主操作与
-   历史/侧栏两组，列数封顶 2 保列宽下限派生不
-   漂移，宽屏下两列填满容器轴。 */
 .backup-history-empty { padding: 28px 16px; text-align: center; color: var(--glass-label-color); font-size: var(--font-14); }
-@container (min-width: 548px) {
-    .recycle-entries, .gesture-grid, .lang-group { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--card-min), 1fr)); gap: 14px; background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; border: none; border-radius: 0; overflow: visible; }
-    .recycle-entries .about-div, .gesture-grid .about-div { display: none; }
-    .recycle-entries .recycle-row, .gesture-grid .gesture-row { background: var(--glass-content-bg); backdrop-filter: var(--glass-content-filter); -webkit-backdrop-filter: var(--glass-content-filter); border: 0.5px solid var(--glass-content-border); border-radius: var(--radius-28); corner-shape: round; }
-    /* 回收空态同入卡网格（线 AQ，对齐 iOS
-       SPB-2）：概要卡与空态卡并排，空集大屏
-       同样见多列适配；窄档两卡全宽堆叠逐值
-       不变。 */
-    .recycle-body.empty { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--card-min), 1fr)); gap: 14px; align-items: start; }
-    .recycle-body.empty .backup-card { margin-bottom: 0; }
-    /* 使用指南三组（Web 指南页）：宽屏封顶双列卡
-       网格（对齐 iOS cardColumns 双列，不随宽增
-       列），触发阈值与手势网格同 548；compact 回
-       落单列卡行列（.backup-card 基规则）。 */
-    .guide-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; border: none; border-radius: 0; overflow: visible; }
+@container (min-width: 424px) {
+    /* 回收页不在本卡族：瘦条全宽置顶 + 分组首页
+       式网格认首页公式媒体式（上方回收节），与
+       本族 202/20/424 封顶双列并存。 */
+    .gesture-grid, .lang-group { display: grid; grid-template-columns: repeat(2, minmax(var(--subpage-col-min), 1fr)); gap: var(--subpage-card-gap); background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; border: none; border-radius: 0; overflow: visible; }
+    .gesture-grid .about-div { display: none; }
+    .gesture-grid .gesture-row { background: var(--glass-content-bg); backdrop-filter: var(--glass-content-filter); -webkit-backdrop-filter: var(--glass-content-filter); border: 0.5px solid var(--glass-content-border); border-radius: var(--radius-28); corner-shape: round; }
+    /* 使用指南四组：同卡族谓词封顶双列；搜索
+       框与搜索空态卡收一列宽入格，不整宽拉
+       伸；compact 回落单列卡行列。 */
+    .guide-grid { display: grid; grid-template-columns: repeat(2, minmax(var(--subpage-col-min), 1fr)); gap: var(--subpage-card-gap); background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; border: none; border-radius: 0; overflow: visible; }
     .guide-grid .about-div { display: none; }
     .guide-grid .guide-row { background: var(--glass-content-bg); backdrop-filter: var(--glass-content-filter); -webkit-backdrop-filter: var(--glass-content-filter); border: 0.5px solid var(--glass-content-border); border-radius: var(--radius-28); corner-shape: round; }
+    .guide-search, .guide-empty-card, .empty-tip { max-width: calc((100% - var(--subpage-card-gap)) / 2); }
+}
+/* 容器查询旧 WebKit 降级（Safari <16 无
+   container-type）：以视口宽等价派生——内
+   容可用宽 = 窗宽 − 双侧页横距 20×2，卡族
+   424+40=464、表单族 432+40=472 起双列；
+   手机竖屏 <464 恒单列不变，横屏/平板/
+   桌面落双列。规则与上方容器段同体镜像，
+   改一处须同步另一处（verify §97 双段同
+   体锁）。 */
+@supports not (container-type: inline-size) {
+    @media (min-width: 472px) {
+        .set-groups, .diag-groups { columns: 2; column-gap: var(--subpage-gap); }
+        .set-groups > *, .diag-groups > * { break-inside: avoid; }
+        .backup-groups { display: grid; grid-template-columns: repeat(2, minmax(var(--subpage-col-min), 1fr)); gap: var(--subpage-gap); align-items: stretch; }
+        .backup-history { display: flex; flex-direction: column; }
+        .backup-history .backup-card { flex: 1; }
+        .backup-history-empty { display: flex; align-items: center; justify-content: center; }
+        .advanced-groups { display: grid; grid-template-columns: repeat(2, minmax(var(--subpage-col-min), 1fr)); gap: var(--subpage-gap); align-items: start; }
+        .advanced-groups .backup-card { margin-bottom: 0; }
+        .set-groups .page-gap, .diag-side .page-gap { display: none; }
+        .diag-history-head { padding-top: 4px; }
+        .backup-history .backup-section-title { margin-top: 0; }
+        .about-contact { flex-direction: column; align-items: flex-start; gap: 6px; }
+        .about-contact .about-val { white-space: nowrap; }
+        .set-groups .seg-row, .diag-groups .seg-row { flex-wrap: wrap; max-width: 100%; }
+        .diag-groups .diag-level-opts .seg-btn { flex: 1 1 0; min-width: 0; }
+    }
+    @media (min-width: 464px) {
+        .gesture-grid, .lang-group { display: grid; grid-template-columns: repeat(2, minmax(var(--subpage-col-min), 1fr)); gap: var(--subpage-card-gap); background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; border: none; border-radius: 0; overflow: visible; }
+        .gesture-grid .about-div { display: none; }
+        .gesture-grid .gesture-row { background: var(--glass-content-bg); backdrop-filter: var(--glass-content-filter); -webkit-backdrop-filter: var(--glass-content-filter); border: 0.5px solid var(--glass-content-border); border-radius: var(--radius-28); corner-shape: round; }
+        .guide-grid { display: grid; grid-template-columns: repeat(2, minmax(var(--subpage-col-min), 1fr)); gap: var(--subpage-card-gap); background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; border: none; border-radius: 0; overflow: visible; }
+        .guide-grid .about-div { display: none; }
+        .guide-grid .guide-row { background: var(--glass-content-bg); backdrop-filter: var(--glass-content-filter); -webkit-backdrop-filter: var(--glass-content-filter); border: 0.5px solid var(--glass-content-border); border-radius: var(--radius-28); corner-shape: round; }
+        .guide-search, .guide-empty-card, .empty-tip { max-width: calc((100% - var(--subpage-card-gap)) / 2); }
+    }
 }
 
 .backup-danger-note { color: var(--color-danger); font-size: var(--font-12); text-align: center; padding-top: 10px; }

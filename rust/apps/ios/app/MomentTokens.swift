@@ -66,6 +66,15 @@ enum T {
     /// 弱字形（chevron/空态图标）：alpha 双态 0.72
     /// （旧 0.45 深约 2.8:1、浅约 2.0:1），仍弱于正文。
     static var panelGlyphMuted: Color { dynA(0x626267, 0.72, 0xD8D8DE, 0.72) }
+    /// 卡片行 chevron 小圆弱底（272 批用户
+    /// 22:57 裁定）：直径认 IconToken.chevron
+    /// 圆径令牌，箭头认 textSecondary 次级
+    /// 色；弱底明暗双值与 Web
+    /// --icon-chevron-bg 同账，消费面只经
+    /// RowChevron 单源组件、禁散写圆底。
+    static var chevronCircleBg: Color {
+        dynA(0x000000, 0.05, 0xFFFFFF, 0.09)
+    }
     /// 分类色（图标令牌批：设置入口与插件共用映射）：运维/诊断/
     /// 创作/连接器四类单源，浅色取系统同族深一档
     /// 保图形对比、深色提亮；消费面禁裸系统色。

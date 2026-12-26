@@ -759,7 +759,8 @@ fi
 # R19-14 救援页/看门狗浮条宽屏收窄（E-2，用户裁定；编号顺延避与救援批 R19-13 同号）：救援页内容框
 # 720 居中、浮条 600，各恰一处（与设置族 SettingsContainer 同口径）。线 AI 改判：救援页
 # 双栏（状态/动作分栏）入面，列形态 standard→wide（standard cap 下双栏谓词恒假），钳认 wide。
-if census @f "$RESCUE" 'subpageClamp(.wide)' =1F 'twoColumn(.wide, gutter: 28)' =1F 'SubpageLayout.tier.sheetCap' =1F '.frame(maxWidth: 720)' =0F '.frame(maxWidth: 600)' =0F; then
+# 272批A改判：救援框认 subpageContentFrame(.wide, topPad:false) 令牌框（退役写死内距20与钳分叉），谓词认容器宽+groupGutter令牌。
+if census @f "$RESCUE" 'subpageContentFrame(.wide,' =1F 'gutter: SubpageTier.groupGutter' PF 'usableContentWidth(.wide)' PF 'padding(.horizontal, 20)' =0F 'SubpageLayout.tier.sheetCap' =1F '.frame(maxWidth: 720)' =0F '.frame(maxWidth: 600)' =0F; then
   ok "R19-14 救援页入子页令牌钳 + 看门狗浮条 sheetCap（手抄字面零残留）"
 else
   bad "R19-14 救援页宽屏收窄缺失或重复"
@@ -956,7 +957,8 @@ fi
 # 硬编清理 A 路：总数认变体分解派生（wide/terminal 调用 + 定义单点），
 # 桥设置页认双分支上下文集派生（双栏/单列逐支在位）。
 ha_w18=$(( $(cntAF 'settingsContentFrame(.wide)' "$SETALL" "$DIAGVIEW" "$TOKENS") + $(cntAF 'settingsContentFrame(.terminal)' "$SETALL" "$DIAGVIEW" "$TOKENS") + $(cntAF 'func settingsContentFrame(' "$TOKENS") ))
-ha_bset=$(partA eq "$BSET" 'settingsContentFrame(.wide)' 'if SubpageLayout.tier.bridgeTwoColumn' '} else {' 'private func subPage')
+# 272批A/H改判：双栏谓词认实际容器 wide、子页壳 BridgeSubPage 第三面入账（三段各一）。
+ha_bset=$(partA eq "$BSET" 'settingsContentFrame(.wide)' 'if wide {' '} else {' 'private func subPage')
 if census @+ "=$ha_w18" 'settingsContentFrame(' @f "$SETALL" @f "$DIAGVIEW" @f "$TOKENS" @. \
    && census @f "$TOKENS" 'func settingsContentFrame' =1 'SubpageContentFrame(column: column)' =1 @f "$BSET"  'settingsContentFrame(.wide)' "=$ha_bset" 'settingsContentFrame()' =0 'padding(.top, 126)' =0 @f "$IPAGE" 'padding(.top, 126)' =1 && [ "$ha_bset" -gt 1 ]; then
   ok "W18-8 设置族收敛子页令牌内容框（档位限宽单源，诊断/视窗页已入面）"
@@ -986,25 +988,43 @@ if census @f MomentSubpageLayout.swift 'winWidth >= 1000' P 'winWidth >= 600' P 
    'ChromeView(title: fileName' P 'diagTwoColumn' P \
    '.scrollIndicators(.hidden' "=$ha_spb1s" \
    @f MomentSettingsBackup.swift 'backupTwoColumn' P \
-   @f MomentBridgeSettings.swift 'bridgeTwoColumn' P \
+   @f MomentBridgeSettings.swift 'containerW: pageContainerW' P 'bridgeTwoColumn' =0 \
    && ! grep -F '.frame(maxWidth: 720)' MomentSettings.swift MomentRecycleBin.swift MomentDiagView.swift MomentRescue.swift >/dev/null \
    && ! grep -F '.frame(maxWidth: 600)' MomentRecycleBin.swift MomentSettingsBackup.swift MomentRescue.swift >/dev/null && [ "$ha_spb1t" -gt 1 ] && [ "$ha_spb1s" -gt 1 ]; then
   ok "SPB-1 子页大屏令牌单点（档位/缩放/列 cap/Diag + 手抄限宽零残留）"
 else
   bad "SPB-1 子页大屏令牌漂移"
 fi
-# SPB-2 回收页空态入双列网格（fix_recycle_empty_grid）：空分支须先判 recycleColumns
-# 再走网格（管理卡+空卡并排），列定义/空卡单点共用；负对照=空态全宽旧形态
-# （entries.isEmpty 直出 Text) 零残留。
-# 硬编清理 A 路：列/空卡总数认双网格上下文集派生（空态网格/条目网格
-# 逐面在位）+ 定义单点，不锁绝对数。
-ha_spb2=$(partA eq MomentRecycleBin.swift 'columns: recycleGridColumns' '大屏空态同入双列网格' '大屏双列卡网格' '@end:private var recycleGridColumns')
-if census @f MomentRecycleBin.swift 'private var recycleGridColumns' =1 'private var emptyCard' =1 'recycleGridColumns' "=$((ha_spb2 + 1))" 'emptyCard' "=$((ha_spb2 + 1))" \
-   'columns: recycleGridColumns' "=$ha_spb2" \
-   'text: Lang.t("recycle.empty")' =1 && [ "$ha_spb2" -gt 1 ]; then
-  ok "SPB-2 回收空态双列网格（列/空卡单点，空分支先判列数）"
+# SPB-2 回收首页式网格 + 语言双列（2026-12-26
+# 用户 22:32 改版整替管理卡入双列）：回收瘦条全宽
+# 置顶（slimBar 在分组前、计数认 Fmt.count 日志
+# 单源）、分组今天/本周/更早（日差阈值 0/7 与
+# core recycle_group 对账）、卡面认 HomeMemoCard
+# 单源、列数认 recycleColumns→gridCols 首页公式
+# （600/1130/1600 在 DuoRail 单点、本页零手抄阈
+# 值）、空态同形态；旧 summaryCard/recycleRow 零
+# 残留。语言页认 cardColumns 同源谓词入网格。负
+# 对照=管理卡回网格、计数自造格式、列数手抄阈值
+# 或卡面另造一套，本锁红。
+if census @f MomentRecycleBin.swift 'private var recycleGridColumns' =1 \
+   'columns: recycleGridColumns' =1 'LazyVGrid(' =1 \
+   '.recycleColumns > 1' =1 \
+   'private var slimBar' =1 'Fmt.count(entries.count)' =1 \
+   'HomeMemoCard(' =1 'recycle.deleted_at' =1 \
+   'recycle.group_week' =1 'recycle.group_earlier' =1 \
+   'if diff <= 0' =1 'if diff <= 7' =1 \
+   'summaryCard' =0 'recycleRow' =0 'recycle.meta' =0 \
+   'entries.isEmpty' P 'isEmpty &&' =0 \
+   'text: Lang.t("recycle.empty")' =1 \
+   @f MomentSubpageLayout.swift 'duo.gridCols' =1 \
+   'gridContainerCap' P \
+   @f MomentSettingsLanguage.swift '.cardColumns > 1' =1 \
+   'LazyVGrid(' =1 'followCard' P 'langCard(code)' P \
+   @f MomentTextSize.swift 'Icons.textformatSize' =1 \
+   '.iconToken(.row' =1; then
+  ok "SPB-2 回收首页式网格+瘦条置顶+分组（谓词/卡面/计数单源）+语言双列"
 else
-  bad "SPB-2 回收空态未入双列网格"
+  bad "SPB-2 回收改版/语言双列漂移"
 fi
 # SPB-3 备份页双列常驻（线 CT，用户 2026-12-21 裁定历史为空也双列）：
 # 双列谓词只认 backupTwoColumn 单源（历史非空附加条件零残留）、右栏
@@ -1019,6 +1039,31 @@ if census @f MomentSettingsBackup.swift 'historyEmptyCard' P 'historyColumn' P \
   ok "SPB-3 备份双列常驻（谓词单源+右栏空态卡+五语键+空历史景入 matrix）"
 else
   bad "SPB-3 备份双列常驻漂移"
+fi
+# SPB-4 子页转场单源（2026-12-26 用户裁定：指南
+# 子页缺过渡、全仓遗漏统一补齐）：同页切换与展
+# 开收起只认 SubpageTransition（指南目录↔分组
+# 方向转场、宽屏右栏、插件分段、展开类）；负对
+# 照=指南 selectedGroup 裸写回潮或任一消费面
+# 自造曲线，本锁红。push/sheet 认系统原生不在此。
+if census @f MomentSubpageLayout.swift 'enum SubpageTransition' =1 \
+   'static var forward' =1 'static var backward' =1 \
+   @f MomentUserGuide.swift 'SubpageTransition.forward' =1 \
+   'SubpageTransition.backward' =1 'goingBack' P \
+   @f MomentBridgeSettings.swift 'SubpageTransition.fade' =1 \
+   @f MomentBridgePluginSettings.swift 'SubpageTransition.fade' =1 \
+   @f MomentTextSize.swift 'SubpageTransition.perform' =1 \
+   && [ "$(grep -c 'SubpageTransition.perform' MomentUserGuide.swift)" -ge 3 ]; then
+  ok "SPB-4 子页转场单源（指南方向转场+右栏/分段/展开统一）"
+else
+  bad "SPB-4 子页转场单源漂移"
+fi
+# SPB-5 子页容器谓词扫描接线（272批A线 subpage_container_scan 此前未入 verify 孤儿锁，合入批接线）：
+# 容器谓词/槽距令牌/扩展族容器形态/入口图标/chips，负对照自带内存变异（整窗谓词/槽距字面回潮即红）。
+if python3 ../../../../scripts/subpage_container_scan.py --self-test >/dev/null 2>&1; then
+  ok "SPB-5 子页容器谓词单源（实际容器宽/槽距令牌/决策行 src+cardCol）"
+else
+  bad "SPB-5 子页容器谓词漂移（见 subpage_container_scan）"
 fi
 # W18-9 天气 key 变更失效收敛（W-T1，设计impl_weather_tail §3.5 编号 W18-8..10，因
 # W18-8 已被宽屏批占用整体顺延一位）：编辑器commit/clear 两处均调 invalidateAfterKey-

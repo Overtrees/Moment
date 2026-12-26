@@ -83,6 +83,30 @@ pub fn recycle_entries(memos: &[Memo]) -> Vec<RecycleEntry> {
     out
 }
 
+/// 回收页删除时间分组（2026-12-26 用户裁定：今天 /
+/// 本周 / 更早）：输入 = 本地日差（今天 0、昨天 1，
+/// 由各端本地日历派生——时区在平台面、core 不持时
+/// 区）；未来时刻（时钟回拨）归今天，本周 = 此前
+/// 7 天内（含恰 7 天、与首页 group.week 含端点同
+/// 口径），更早 = 8 天起。Web 直调本函数、iOS 同
+/// 阈值镜像并以静态锁对账（FFI 面不为呈现分组扩）。
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum RecycleGroup {
+    Today,
+    Week,
+    Earlier,
+}
+
+pub fn recycle_group(day_diff: i64) -> RecycleGroup {
+    if day_diff <= 0 {
+        RecycleGroup::Today
+    } else if day_diff <= 7 {
+        RecycleGroup::Week
+    } else {
+        RecycleGroup::Earlier
+    }
+}
+
 /// 登记序（marks 面，FFI 消费形）：标记集全量登记的
 /// 确定顺序——atMs 升序、同值 id 升序。
 pub fn registration_order_marks(marks: &[(String, i64)]) -> Vec<(String, i64)> {
@@ -280,6 +304,18 @@ mod tests {
             deleted_at,
             ..Default::default()
         }
+    }
+
+    // 分组边界：今天/未来归今天、恰 7 天入本周、
+    // 8 天入更早（负对照：7/8 两侧各一格）。
+    #[test]
+    fn recycle_group_boundaries() {
+        assert_eq!(recycle_group(0), RecycleGroup::Today);
+        assert_eq!(recycle_group(-3), RecycleGroup::Today);
+        assert_eq!(recycle_group(1), RecycleGroup::Week);
+        assert_eq!(recycle_group(7), RecycleGroup::Week);
+        assert_eq!(recycle_group(8), RecycleGroup::Earlier);
+        assert_ne!(recycle_group(8), RecycleGroup::Week);
     }
 
     #[test]

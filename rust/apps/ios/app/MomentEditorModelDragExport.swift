@@ -392,36 +392,56 @@ extension EditorModel {
         }
     }
 
-    /// 内容卡图片生成（图片卡+文本双载）：排版
-    /// 缩略认 HTML 导出文档同源渲染（卡块/原子
-    /// 排版与导出面一致、深浅认导出模式），合
-    /// 成卡面叠标题/摘要/来源；渲染或合成失败
-    /// 回 nil，调用方回落纯文本分享不阻断。
-    /// Diag info 记 image=1/0 与 dark 真值
-    /// （L2 决策：双载与回落分叉点）。
+    /// 内容卡图片生成（图片卡+文本双载）：干净
+    /// 原生渲染（标题一次+摘要+正文摘录+来源，
+    /// 首图 aspect-fit），绝不引导出 HTML 文档
+    /// ——旧路缩略含编辑页眉 chrome 且居中裁切
+    /// （2026-12-26 真机定因，见 ShareCard 合成
+    /// 面注）。深浅/首图认导出上下文（ctx.dark/
+    /// 文件表同源），合成失败回 nil，调用方回
+    /// 落纯文本分享不阻断。Diag info 记
+    /// image=1/0、dark 与两段字数真值（L2 决策：
+    /// 双载与回落分叉点，src=export）。
     func shareCardImage(
-        title: String, excerpt: String,
-        source: String,
+        title: String, summary: String,
+        body: String, source: String,
         completion: @escaping (UIImage?) -> Void) {
         let ctx = ExportContextBuilder.build(editor: self)
-        let html = ExportHtml.document(
-            ctx: ctx,
-            imageOptionsJSON: ExportImagePrefs.json)
-        ExportSharePreviewRenderer.render(html: html) {
-            thumbnail in
-            let image = ShareCardImageComposer.compose(
-                thumbnail: thumbnail,
-                title: title, excerpt: excerpt,
-                source: source, dark: ctx.dark)
-            DiagLog.shared.log(
-                image != nil ? .info : .warn,
-                "EXPORT share card image="
-                + (image != nil ? "1" : "0")
-                + " dark=\(ctx.dark ? 1 : 0)"
-                + " excerpt=\(excerpt.count)"
-                + " src=export")
-            completion(image)
+        // 首图：数据序首个带图块认文件表解码，
+        // 缺失/解码失败为 nil 走纯文卡不阻断。
+        var firstImage: UIImage?
+        for block in ctx.blocks {
+            guard ["image", "gallery", "imgTextCard",
+                   "imageTextRow"].contains(block.type),
+                  let fid = block.fileId
+                    ?? (ExportFiles.galleryItems(block)
+                        .first?["fileId"] as? String),
+                  let entry = ctx.files[fid],
+                  entry.isImage,
+                  let comma = entry.dataURL
+                    .firstIndex(of: ","),
+                  let data = Data(base64Encoded: String(
+                    entry.dataURL[
+                        entry.dataURL.index(after: comma)...])),
+                  let decoded = UIImage(data: data)
+            else { continue }
+            firstImage = decoded
+            break
         }
+        let image = ShareCardImageComposer.compose(
+            title: title, summary: summary,
+            body: body, source: source,
+            dark: ctx.dark, image: firstImage)
+        DiagLog.shared.log(
+            image != nil ? .info : .warn,
+            "EXPORT share card image="
+            + (image != nil ? "1" : "0")
+            + " dark=\(ctx.dark ? 1 : 0)"
+            + " summary=\(summary.count)"
+            + " body=\(body.count)"
+            + " photo=\(firstImage != nil ? 1 : 0)"
+            + " src=export")
+        completion(image)
     }
 
     func exportPDF(completion: @escaping (URL?) -> Void) {

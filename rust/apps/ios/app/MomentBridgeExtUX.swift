@@ -134,8 +134,8 @@ struct BridgeResultBanner: View {
     }
 }
 
-/// 调用结果码用户话映射：ok/权限/无效/其余
-/// 未完成，原始 code 只在开发者模式副显。
+/// 调用结果码用户话映射，原始 code 只在
+/// 开发者模式副显。
 enum BridgeCallLabel {
     static func result(_ code: String) -> String {
         switch code {
@@ -181,9 +181,8 @@ enum BridgeCallLabel {
     }
 }
 
-/// 队列明细：四状态计数逐行 + 空态明示。
-/// 中继只回计数、无逐条/重试/清除接口，
-/// 明细到计数为止，不假接动作。
+/// 队列明细：四状态计数逐行 + 空态明示；
+/// 中继只回计数，明细到计数为止。
 struct BridgeQueueDetailView: View {
     @ObservedObject var bridge: BridgeCoordinator
     @EnvironmentObject private var langStore: LangStore
@@ -246,114 +245,29 @@ struct BridgeQueueDetailView: View {
     }
 }
 
-/// 配对动作面（自 BridgeSettingsView 拆出
-/// 守单文件上限）：待配对确认/已配对吊销/
-/// 未配对开始，动作与守卫本体不变。
+/// 待配对确认流（自 BridgeSettingsView 拆出
+/// 守单文件上限；272 批合并页由 hero 唯一
+/// 调用，开始归 hero、安全卡承断开吊销）：
+/// 身份核对/授予勾选/QR/确认取消，逻辑与
+/// 守卫本体零改动。
 extension BridgeSettingsView {
-    /// 配对卡（五组重组）：只承配对动作面
-    /// （待配对确认/已配对吊销/未配对开始），
-    /// 授权状态行迁权限组、链路状态迁连接
-    /// 状态组；动作与守卫本体逐字不变。
-    @ViewBuilder
-    var pairingSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            if let pending = bridge.pendingPairing {
-                pairPending(pending)
-            } else if bridge.isPaired {
-                pairCapsule(
-                    Lang.t("bridge.pair_status_paired"),
-                    T.success)
-                if !bridge.scopes.isEmpty {
-                    HStack(spacing: 8) {
-                        ForEach(bridge.scopes.sorted(),
-                                id: \.self) { scope in
-                            pairCapsule(scopeName(scope),
-                                        T.accent)
-                        }
-                    }
-                }
-                Text(Lang.t("bridge.disconnect_note"))
-                    .font(FontFactory.font(size: f12, weight: .regular))
-                    .foregroundStyle(T.textSecondary)
-                Button(ui.confirmRevoke
-                       ? Lang.t("bridge.disconnect_confirm")
-                       : Lang.t("bridge.disconnect")) {
-                    if ui.confirmRevoke {
-                        bridge.disconnectAndRevoke()
-                        ui.confirmRevoke = false
-                    } else {
-                        ui.confirmRevoke = true
-                    }
-                }
-                .font(FontFactory.font(size: f14, weight: .bold))
-                .foregroundStyle(T.warning)
-                .bridgeHitTarget()
-                .accessibilityLabel(Lang.t(
-                    "bridge.disconnect"))
-                .accessibilityIdentifier(
-                    "moment.safety.revoke")
-            } else {
-                // 吊销回执行（桥呈现小批 ①）：协调
-                // 器 revokeOutcome 有值才显（本次
-                // 吊销动作的回执，起新配对/配对成
-                // 功时已清）；未确认以 warning 色如
-                // 实示警，不粉饰为断开干净。
-                if let outcome = bridge.revokeOutcome {
-                    Text(Lang.t(revokeOutcomeKey(outcome)))
-                        .font(FontFactory.font(size: f12, weight: .regular))
-                        .foregroundStyle(
-                            outcome == .unconfirmed
-                            ? T.warning : T.textSecondary)
-                }
-                if bridge.pairStartFailed {
-                    Text(Lang.t(
-                        "bridge.pair_start_failed_note"))
-                        .font(FontFactory.font(size: f12, weight: .regular))
-                        .foregroundStyle(T.warning)
-                }
-                pairCapsule(
-                    Lang.t("bridge.pair_status_unpaired"),
-                    T.textSecondary)
-                Text(Lang.t("bridge.unpaired_note"))
-                    .font(FontFactory.font(size: f12, weight: .regular))
-                    .foregroundStyle(T.textSecondary)
-                // 开始配对自动开启扩展（beginPairing
-                // 内 setEnabled）；仅运维禁用不可点。
-                pairPrimary(Lang.t("bridge.pair_start"),
-                            disabled: bridge.opsDisabled) {
-                    bridge.beginPairing()
-                }
-            }
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 14)
-        .glassCard(radius: Radius.panel)
-        // 待配对会话更替（起新一轮/收敛清除）时勾
-        // 选复位（配对 App 内确认批）：授权勾选只
-        // 属于其所属会话，不跨轮残留。
-        .onChange(of: bridge.pendingPairing?.id) { _ in
-            ui.grantWrite = false
-            ui.grantOps = false
-            ui.grantUI = false
-            ui.showQR = false
-        }
-    }
-
-    /// 待配对单卡（方案 A 单卡聚焦）：身份列
-    /// （状态胶囊+有效期/指纹/二维码）与授予
-    /// 列（四层开关/主按钮/取消·QR 次级）单
-    /// 列上下叠、宽屏双列；过期胶囊转警示且
-    /// 主按钮换重新开始，确认中主按钮转进度
-    /// 且取消禁用。确认语义不变：read 必选、
-    /// confirmPairing 单点、全程不离 App。
+    /// 待配对单卡：身份列与授予列认实际容器
+    /// 宽并排/上下叠（272 批：旧认整窗谓词，
+    /// 半栏内授权列仅余窄条）；阈值=卡垫 32+
+    /// 身份列 176+card 槽距+最小列宽。确认语
+    /// 义不变：read 必选、confirmPairing 单点。
     @ViewBuilder
     func pairPending(
-        _ pending: BridgePairingSession) -> some View {
+        _ pending: BridgePairingSession,
+        containerW: CGFloat) -> some View {
         let expired = Library.epochMs()
             > pending.expiresAtMs
-        let wide = SubpageLayout.tier.bridgeTwoColumn
+        let wide = containerW >= 32 + 176
+            + SubpageTier.cardGutter
+            + SubpageTier.minColumnWidth
         if wide {
-            HStack(alignment: .top, spacing: 20) {
+            HStack(alignment: .top,
+                   spacing: SubpageTier.cardGutter) {
                 pairIdentity(pending, expired, wide)
                     .frame(width: 176,
                            alignment: .leading)
@@ -506,14 +420,12 @@ extension BridgeSettingsView {
                 Spacer()
                 if !wide {
                     Button {
-                        ui.showQR.toggle()
+                        SubpageTransition.perform { ui.showQR.toggle() }
                     } label: {
                         HStack(spacing: 4) {
                             Text(Lang.t(
                                 "bridge.pair_qr_show"))
-                            Image(systemName:
-                                Icons.chevronRight)
-                                .chevronGlyph()
+                            RowChevron()
                         }
                     }
                     .font(FontFactory.font(size: f14, weight: .regular))
@@ -589,8 +501,7 @@ extension BridgePluginSectionView {
     func scopeGranted(_ scope: String) -> Bool {
         scope == "read" || bridge.scopes.contains(scope)
     }
-    /// 工具按权限层分组（与分发器 scope 集同
-    /// 单源）：查看/修改/维护，界面操控单列。
+    /// 工具按权限层分组（与分发器同单源）。
     func groupedTools(
         _ data: DetailData
     ) -> [(scope: String, labels: [String])] {
@@ -867,22 +778,22 @@ extension BridgePluginSectionView {
                 .first(where: { $0.id == id }) {
                 let installed = store.installed
                     .first(where: { $0.id == id })
-                let updatable = installed.map {
-                    BridgePluginIndex.compareVersion(
-                        entry.version,
-                        $0.package.manifest.version) > 0
-                } ?? false
+                // 商店详情同口径（272 批）：未装
+                // 安装、已装跳已安装段（更新只
+                // 在已安装段执行，无第二入口）。
                 detailPrimary(
                     Lang.t(installed == nil
                         ? "bridge.plugin_index_install"
-                        : updatable
-                            ? "bridge.plugin_index_update"
-                            : "bridge.plugin_tab_installed"),
-                    enabled: (installed == nil || updatable)
-                        && ui.downloadingId == nil
+                        : "bridge.plugin_view_installed"),
+                    enabled: installed != nil
+                        || ui.downloadingId == nil
                 ) {
                     ui.detail = nil
-                    downloadFromIndex(entry)
+                    if installed == nil {
+                        downloadFromIndex(entry)
+                    } else {
+                        ui.tab = .installed
+                    }
                 }
             }
         case .pending:
@@ -943,6 +854,8 @@ struct BridgeScopeEditorView: View {
         FontFactory.scaledSize(13, style: .footnote)
     }
     var body: some View {
+        // sheet 滚动：横屏 medium 不裁切（272）。
+        ScrollView {
         VStack(alignment: .leading, spacing: 14) {
             Text(Lang.t("bridge.permission_adjust_title"))
                 .font(FontFactory.font(
@@ -988,6 +901,7 @@ struct BridgeScopeEditorView: View {
             .bridgeHitTarget()
         }
         .padding(20)
+        }
         .onAppear {
             guard !ui.loaded else { return }
             ui.loaded = true

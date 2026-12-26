@@ -119,8 +119,60 @@ extension ListView {
                     openSearchRotateScene()
                 case "atom-all", "atom-all-b":
                     openAtomAllScene(partB: scene.hasSuffix("-b"))
-                case "recycle", "recycle-select", "recycle-confirm":
-                    for m in library.memos.prefix(2) { library.softRemove(m) }; openSubpageSettingsScene()
+                case "recycle", "recycle-select",
+                     "recycle-confirm",
+                     "subpage-recycle-dark":
+                    // 分组种子（2026-12-26 改版景）：
+                    // 软删前 6 篇后改登记时刻跨今天/
+                    // 本周/更早三组，真渲染图可判读
+                    // 分组与网格；选择/确认/深色景
+                    // 同种子，深色认窗 override
+                    // （同 backup-dark 式）。
+                    for m in library.memos.prefix(6) {
+                        library.softRemove(m)
+                    }
+                    let dayMs: Int64 = 86_400_000
+                    let offsets: [Int64] = [
+                        0, -3_600_000, -2 * dayMs,
+                        -5 * dayMs, -12 * dayMs,
+                        -20 * dayMs]
+                    for (i, id) in library
+                        .pendingDeletions.keys
+                        .sorted().enumerated()
+                        where i < offsets.count {
+                        if let e = library
+                            .pendingDeletions[id] {
+                            library.pendingDeletions[id] =
+                                (e.item, e.atMs + offsets[i])
+                        }
+                    }
+                    if scene == "subpage-recycle-dark" {
+                        UIApplication.shared.windows.first(
+                            where: { $0.isKeyWindow })?
+                            .overrideUserInterfaceStyle = .dark
+                    }
+                    openSubpageSettingsScene()
+                case "subpage-recycle-empty",
+                     "subpage-recycle-empty-dark",
+                     "subpage-language",
+                     "subpage-language-dark":
+                    // 空态景先恢复全部待删（同装
+                    // 置数据跨景累积，空态须自清）；
+                    // 语言景不种数据。深色变体认
+                    // 窗 override（同 backup-dark 式）。
+                    if scene.hasPrefix("subpage-recycle") {
+                        for id in Array(
+                            library.pendingDeletions.keys) {
+                            library.restorePendingDeletion(
+                                id: id)
+                        }
+                    }
+                    if scene.hasSuffix("-dark") {
+                        UIApplication.shared.windows.first(
+                            where: { $0.isKeyWindow })?
+                            .overrideUserInterfaceStyle = .dark
+                    }
+                    openSubpageSettingsScene()
                 case "subpage-settings":
                     openSubpageSettingsScene()
                 case "subpage-diaglog-backtap":

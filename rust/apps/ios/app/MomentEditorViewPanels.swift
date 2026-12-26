@@ -616,9 +616,7 @@ extension EditorView {
                 }
                 Spacer()
                 if chevron {
-                    Text("›")
-                        .font(FontFactory.font(size: f18, weight: .regular))
-                        .foregroundStyle(T.panelGlyphMuted)
+                    RowChevron()
                 }
             }
             .padding(.horizontal, 10)

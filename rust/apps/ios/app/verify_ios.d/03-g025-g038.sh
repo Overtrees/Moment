@@ -921,7 +921,7 @@ for i in seg_calls(a, b):
         found["makeRowEntry delete"] = i
     else:
         found[f"UNNAMED@{i + 1}"] = i
-a, b = find("private func squareCard"), find("private func squareTextCard")
+a, b = find("private func squareCard"), find("var newCardRow")  # 272批G改判：squareTextCard 随 HomeMemoCard 抽出至 memoRow 之后，squareCard 段尾认 newCardRow
 for i in seg_calls(a, b):
     k = key_by_next(i, [("library.togglePin(memo)", "squareCard pin"),
                         ("library.softRemove(memo)", "squareCard delete")])
@@ -1494,7 +1494,7 @@ fi
 # inline 形态钮贴内容列缘逐值不变；消费方零中心线/形态散布；
 # SUBPAGE 决策行带 align/railC 分面；CI 子页像素扫描在位。负
 # 对照：子页自定横距、钮列回贴列缘、派生散布任一即红。
-if census @f MomentSubpageLayout.swift 'headerAlign' PF 'homeForm == .inline' PF 'align=' PF 'railC=' PF 'src=subpage' PF \
+if census @f MomentSubpageLayout.swift 'headerAlign' PF 'homeForm == .inline' PF 'align=' PF 'railC=' PF 'src=\(src)' PF 'src: String = "subpage"' PF \
    @f MomentSettings.swift 'headerAlign == .rail' PF 'railColumnWidth' PF 'railTopPad' PF 'railTrailingPad' PF 'railOffsetX' PF 'railSpacing' PF 'railCenterFromTrailing' =0F 'homeForm' =0F \
    @f MomentRecycleBin.swift 'railCenterFromTrailing' =0F 'headerAlign' =0F \
    @f ../../../../.github/workflows/ios-simulator.yml 'subpage --expect' P 'SUBPAGE-CENTER NEG' P; then
@@ -1514,7 +1514,7 @@ fi
 # 照）。负对照口径：谓词改回档位判定
 # （self==.large）、补差消费删去、或联系行改
 # 回横排，本锁红。
-if census @f MomentSubpageLayout.swift 'minColumnWidth: CGFloat = 202' PF 'func twoColumn(' PF 'twoColumn(.wide, gutter: 28)' PF 'twoColumn(.wide, gutter: 20)' PF 'twoColumn(.terminal, gutter: 28)' PF 'railTrailingExtra' PF 'twoCol=' PF 'stack=' PF 'usable=' PF ' col=' PF 'settingsContactStacked' PF \
+if census @f MomentSubpageLayout.swift 'minColumnWidth: CGFloat = 202' PF 'func twoColumn(' PF 'twoColumn(.wide, gutter: Self.groupGutter)' PF 'twoColumn(.terminal, gutter: Self.groupGutter)' PF 'static let groupGutter' PF 'static let cardGutter' PF 'gutter: 28' =0F 'gutter: 20' =0F 'railTrailingExtra' PF 'twoCol=' PF 'stack=' PF 'usable=' PF ' col=' PF 'settingsContactStacked' PF \
    'backupTwoColumn' PF 'diagTwoColumn' PF 'bridgeTwoColumn' PF \
    @f MomentSettings.swift 'SETTINGS contact form=' PF 'settingsContactStacked' P \
    @f ../../../../.github/workflows/ios-simulator.yml 'settings_twocol_scan.py' P 'contact_stack_scan.py' P; then
@@ -1598,8 +1598,8 @@ fi
 # 退役，只余列表提示展开/提示收起逐钮在位）。
 ha_ctrls=$(partA eq MomentHomeGrid.swift 'glassControl(radius: Radius.controlS)' 'if let hint = expandHint {' 'if let collapse = collapseHint {')
 if census @f "$HOMEALL" 'glassControl(radius: Radius.controlS)' "=${ha_ctrls}F" && [ "$ha_ctrls" -gt 1 ] \
-   && [ "$(( $(grep -cF 'glassControl(radius: Radius.pill)' "$SRC") + $(grep -cF 'glassControl(radius: Radius.pill)' "$BVIEWSALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$DIAGVIEW") + $(grep -cF 'glassControl(radius: Radius.pill)' "$SETALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$EVIEWALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$HOMEALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$HHDR") + $(grep -cF 'glassControl(radius: Radius.pill)' "$RBV") ))" = 17 ]; then
-  ok "R31-3 glassControl 令牌计数锚（pill 17 / controlS 列表钮面集）"
+   && [ "$(( $(grep -cF 'glassControl(radius: Radius.pill)' "$SRC") + $(grep -cF 'glassControl(radius: Radius.pill)' "$BVIEWSALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$DIAGVIEW") + $(grep -cF 'glassControl(radius: Radius.pill)' "$SETALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$EVIEWALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$HOMEALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$HHDR") + $(grep -cF 'glassControl(radius: Radius.pill)' "$RBV") ))" = 18 ]; then
+  ok "R31-3 glassControl 令牌计数锚（pill 18：272批回收瘦条开关 pill +1 / controlS 列表钮面集）"
 else
   bad "R31-3 glassControl 令牌计数漂移"
 fi
@@ -1644,7 +1644,7 @@ fi
 # ×2，Circle 10→12。
 # 硬编清理 A 路：认形状面集派生（Capsule 五文件逐面、Circle 各面逐面在位）。
 ha_capsule=$(partA eqf - 'Capsule()' MomentCardBlockView.swift MomentAttachmentBlocks.swift MomentEditorMenus.swift MomentHomeGrid.swift MomentHomeGridEmpty.swift)
-ha_circle=$(( $(partA eq MomentCardBlockView.swift 'Circle()' 'private var sourceRow' 'private var errCard') + $(partA eqf - 'Circle()' MomentSettingsBackup.swift) + $(cntAE '^[[:space:]]*Circle\(\)$' MomentEditorViewPanels.swift) + $(cntAF 'Circle().strokeBorder' MomentEditorViewPanels.swift) + $(partA eq MomentHomeAvatar.swift 'Circle()' 'Image(uiImage: custom)' '} else {' 'struct ProfileAvatarFace') + $(partA eq MomentHomeGrid.swift 'Circle()' 'private func squareTextCard(' 'private func titleRow(') + $(cntAF 'Circle().fill(color)' MomentHomeGridSwipe.swift) + $(cntAF 'contentShape(Circle())' MomentHomeGridSwipe.swift) ))
+ha_circle=$(( $(partA eq MomentCardBlockView.swift 'Circle()' 'private var sourceRow' 'private var errCard') + $(partA eqf - 'Circle()' MomentSettingsBackup.swift) + $(cntAE '^[[:space:]]*Circle\(\)$' MomentEditorViewPanels.swift) + $(cntAF 'Circle().strokeBorder' MomentEditorViewPanels.swift) + $(partA eq MomentHomeAvatar.swift 'Circle()' 'Image(uiImage: custom)' '} else {' 'struct ProfileAvatarFace') + $(partA eq MomentHomeGrid.swift 'Circle()' 'private var squareTextCard' 'private func titleRow(') + $(cntAF 'Circle().fill(color)' MomentHomeGridSwipe.swift) + $(cntAF 'contentShape(Circle())' MomentHomeGridSwipe.swift) ))
 if census @+ "=$ha_capsule" 'Capsule()' @f "$SRC" @f "$BVIEWSALL" @f "$DIAG" @f "$EVIEWALL" @f "$HOMEALL" @. @+ "=$ha_circle" \
    'Circle()' @f "$SRC" @f "$BVIEWSALL" @f "$SETALL" @f "$EVIEWALL" @f "$HOMEALL" @. && [ "$ha_capsule" -gt 1 ] && [ "$ha_circle" -gt 1 ]; then
   ok "R31-8 Capsule 5 / Circle 12 计数锚（弹窗钮玻璃单点退役字面+网格左滑圆钮）"

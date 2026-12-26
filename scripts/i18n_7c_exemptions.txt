@@ -146,6 +146,7 @@ zh-TW:bridge.call_source_ai
 zh-TW:bridge.calls_show_less
 zh-TW:bridge.plugin_cat_all
 zh-TW:bridge.plugin_tab_store_count
+zh-TW:bridge.plugin_badge_updatable
 zh-TW:bridge.queue_done
 zh-TW:perm.section_active
 zh-TW:perm.status_unavailable_word
@@ -154,3 +155,4 @@ zh-TW:guide.level_daily
 zh-TW:settings.diag_summary
 ja-JP:bridge.scope_save
 ja-JP:editor.saving
+zh-TW:recycle.group_earlier

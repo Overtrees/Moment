@@ -662,8 +662,8 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
     }
     .container .gap-16 { display: none; }
     .container .empty-state { grid-column: 1 / -1; }
-    .container .swipe-wrapper,
-    .container .img-card {
+    :is(.container, .recycle-grid) .swipe-wrapper,
+    :is(.container, .recycle-grid) .img-card {
         width: 100%;
         min-width: 0;
         min-height: 0;
@@ -673,7 +673,7 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
         border-radius: var(--radius-26);
         corner-shape: round;
     }
-    .container .list-item {
+    :is(.container, .recycle-grid) .list-item {
         box-sizing: border-box;
         width: 100%;
         height: 100%;
@@ -686,7 +686,7 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
         border-radius: var(--radius-26);
         corner-shape: round;
     }
-    .container .item-left {
+    :is(.container, .recycle-grid) .item-left {
         width: 100%;
         height: auto;
         min-height: 0;
@@ -695,20 +695,20 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
         gap: 8px;
         overflow: hidden;
     }
-    .container .item-title {
+    :is(.container, .recycle-grid) .item-title {
         width: 100%;
         flex-direction: column;
         align-items: stretch !important;
         gap: 8px;
     }
-    .container .item-title-main {
+    :is(.container, .recycle-grid) .item-title-main {
         display: flex;
         align-items: flex-start;
         gap: 6px;
         width: 100%;
         min-width: 0;
     }
-    .container .item-title-text {
+    :is(.container, .recycle-grid) .item-title-text {
         flex: 1 1 auto;
         width: auto;
         max-width: 100%;
@@ -720,12 +720,12 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
         overflow: hidden;
         overflow-wrap: anywhere;
     }
-    .container .pin-dot {
+    :is(.container, .recycle-grid) .pin-dot {
         width: 7px;
         height: 7px;
         margin-top: 7px;
     }
-    .container .item-tag-list {
+    :is(.container, .recycle-grid) .item-tag-list {
         display: flex;
         align-items: flex-start;
         justify-content: flex-start;
@@ -737,7 +737,7 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
         max-height: 44px;
         overflow: hidden;
     }
-    .container .item-tag {
+    :is(.container, .recycle-grid) .item-tag {
         box-sizing: border-box;
         flex: 0 1 auto;
         /* 单枚上限与图片卡同值（align_card_face，2026-12-04）：
@@ -752,21 +752,21 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
         border-radius: var(--radius-999) !important;
         white-space: nowrap;
     }
-    .container .item-tag[data-tag-index]:not([data-tag-index="0"]):not([data-tag-index="1"]) {
+    :is(.container, .recycle-grid) .item-tag[data-tag-index]:not([data-tag-index="0"]):not([data-tag-index="1"]) {
         display: none;
     }
-    .container .item-tag-more {
+    :is(.container, .recycle-grid) .item-tag-more {
         display: inline-flex;
         flex: 0 0 auto;
         align-items: center;
         justify-content: center;
         max-width: none;
     }
-    .container .item-meta {
+    :is(.container, .recycle-grid) .item-meta {
         font-size: var(--font-12);
         line-height: 1.4;
     }
-    .container .item-meta > span:first-child {
+    :is(.container, .recycle-grid) .item-meta > span:first-child {
         display: -webkit-box;
         -webkit-box-orient: vertical;
         -webkit-line-clamp: 3;
@@ -775,14 +775,14 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
         line-height: 1.45;
         overflow-wrap: anywhere;
     }
-    .container .list-item > div:last-child:not(.item-left) {
+    :is(.container, .recycle-grid) .list-item > div:last-child:not(.item-left) {
         width: 100%;
         flex-direction: row !important;
         align-items: center !important;
         justify-content: space-between !important;
         padding-left: 0 !important;
     }
-    .container .img-cover {
+    :is(.container, .recycle-grid) .img-cover {
         box-sizing: border-box;
         width: 100%;
         height: 0;
@@ -792,16 +792,16 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
         border-radius: var(--radius-26) var(--radius-26) 0 0;
         corner-shape: round;
     }
-    .container .img-body {
+    :is(.container, .recycle-grid) .img-body {
         box-sizing: border-box;
         min-height: 0;
         flex: 0 0 78px;
         padding: 10px 12px;
         overflow: hidden;
     }
-    .container .img-card { display: flex; flex-direction: column; }
-    .container .img-text { min-width: 0; width: 100%; }
-    .container .img-text .t {
+    :is(.container, .recycle-grid) .img-card { display: flex; flex-direction: column; }
+    :is(.container, .recycle-grid) .img-text { min-width: 0; width: 100%; }
+    :is(.container, .recycle-grid) .img-text .t {
         min-width: 0;
         flex-wrap: wrap;
         align-items: flex-start !important;
@@ -809,7 +809,7 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
         font-size: var(--font-13);
         line-height: 1.25;
     }
-    .container .img-card-title-text {
+    :is(.container, .recycle-grid) .img-card-title-text {
         display: block;
         flex: 0 1 auto;
         width: 100%;
@@ -818,23 +818,23 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
         text-overflow: ellipsis;
         white-space: nowrap;
     }
-    .container .img-card .item-tag-list {
+    :is(.container, .recycle-grid) .img-card .item-tag-list {
         flex: 0 1 auto;
         flex-wrap: nowrap;
         gap: 4px;
         width: 100%;
         max-height: 20px;
     }
-    .container .img-card .item-tag {
+    :is(.container, .recycle-grid) .img-card .item-tag {
         flex: 0 1 auto;
-        /* max-width 已收敛至 .container .item-tag 单点
+        /* max-width 已收敛至 :is(.container, .recycle-grid) .item-tag 单点
            （align_card_face，2026-12-04），此处只留字号面差异。 */
         font-size: var(--font-10) !important;
         line-height: 18px !important;
         padding: 0 6px !important;
     }
-    .container .img-card .item-tag-more { flex: 0 0 auto; max-width: none; }
-    .container .img-text .m { min-width: 0; line-height: 1.35; }
+    :is(.container, .recycle-grid) .img-card .item-tag-more { flex: 0 0 auto; max-width: none; }
+    :is(.container, .recycle-grid) .img-text .m { min-width: 0; line-height: 1.35; }
     .container .card-expand-wrapper {
         position: relative;
         display: block;

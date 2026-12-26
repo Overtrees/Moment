@@ -710,7 +710,7 @@ PFSEG_LAN=$(awk '/^struct LanguageView/,/^@main/' "$SETALL")
 # PFSEG_DIA 沿革：拆分 B4 后 DiagView 迁MomentDiagView.swift，取段改指 $DIAGVIEW。
 PFSEG_DIA=$(awk '/^struct DiagView/,/^struct DiagLogPage/' "$DIAGVIEW")
 # 硬编清理 A 路：认双栏/单列分支派生。
-ha_bsetframe=$(partA eq MomentBridgeSettings.swift 'settingsContentFrame(' 'if SubpageLayout.tier.bridgeTwoColumn' '} else {' 'private func subPage')
+ha_bsetframe=$(partA eq MomentBridgeSettings.swift 'settingsContentFrame(' 'if wide {' '} else {' 'private func subPage')  # 272批A/H改判同 W18-8
 if census @e PFSEG_SET "$PFSEG_SET" 'settingsContentFrame(' P @e PFSEG_BAK "$PFSEG_BAK" \
    'settingsContentFrame(' P @e PFSEG_GES "$PFSEG_GES" 'settingsContentFrame(' P @e PFSEG_WEA "$PFSEG_WEA" \
    'settingsContentFrame(' P @e PFSEG_LAN "$PFSEG_LAN" 'settingsContentFrame(' P @e PFSEG_DIA "$PFSEG_DIA" \
@@ -728,8 +728,8 @@ if [ "$(grep -h 'func settingsContentFrame' ./*.swift | wc -l)" = 1 ] \
    && [ "$(grep -h 'padding(.top, 126)' ./*.swift | wc -l)" = 1 ] \
    && [ "$(grep -h 'padding(.top, 81)' ./*.swift | wc -l)" = 0 ] \
    && [ "$(grep -hF '.frame(maxWidth: 720)' ./*.swift | wc -l)" = 0 ] \
-   && [ "$(grep -h 'padding(.horizontal, 20)' ./*.swift | wc -l)" = 5 ]; then
-  ok "PF61-2 单点唯一 + 标准外字面零新增（定义 1/1 · 顶126=1 · 顶81手抄=0 · 720框=0 · 横20=5）"
+   && [ "$(grep -h 'padding(.horizontal, 20)' ./*.swift | wc -l)" = 4 ]; then
+  ok "PF61-2 单点唯一 + 标准外字面零新增（定义 1/1 · 顶126=1 · 顶81手抄=0 · 720框=0 · 横20=4：272批救援退役写死内距-1）"
 else
   bad "PF61-2 内容框普查漂移（定义=$(grep -h 'func settingsContentFrame' ./*.swift | wc -l)/$(grep -h 'func wideNarrowClamp' ./*.swift | wc -l) 顶126=$(grep -h 'padding(.top, 126)' ./*.swift | wc -l) 顶81=$(grep -h 'padding(.top, 81)' ./*.swift | wc -l) 720框=$(grep -hF '.frame(maxWidth: 720)' ./*.swift | wc -l) 横20=$(grep -h 'padding(.horizontal, 20)' ./*.swift | wc -l)）"
 fi
@@ -741,7 +741,7 @@ PFSEG_EDIT=$(awk '/^struct EditorView/,/^struct EditorHeaderView/' "$EVIEWALL")
 PFSEG_IMG=$(awk '/^struct ImagePageView/,/^@main/' "$IPAGE")
 if census @e PFSEG_HOME "$PFSEG_HOME" 'settingsContentFrame(' =0 @e PFSEG_EDIT "$PFSEG_EDIT" \
    'settingsContentFrame(' =0 @e PFSEG_IMG "$PFSEG_IMG" 'padding(.top, 126)' P 'settingsContentFrame(' =0 \
-   @f "$RESCUE" 'padding(.horizontal, 20)' =1 'subpageClamp(.wide)' =1F 'settingsContentFrame(' =0; then
+   @f "$RESCUE" 'padding(.horizontal, 20)' =0 'subpageContentFrame(.wide,' =1F 'settingsContentFrame(' =0; then
   ok "PF61-3 豁免/登记面守卫（首页/编辑页豁免 · 图片页公式面 · 救援入令牌钳）"
 else
   bad "PF61-3 豁免/登记面形态漂移"
@@ -854,19 +854,19 @@ fi
 # PU60-3 动作标示统一图标化锁（fix_permis-sions_feedback63 改判旧胶囊口径）：文字胶囊pillLabel
 # 零残留、f13 喂点随胶囊退役删除；标示收口 actionMark 单点（定义 1 + 调用 2：
 # 改判（fix_permissions_page，用户 2026-11-在位」同行改判 = 0，棘轮同行改字净 0）；
-# 改判（2026-12-09 子页批）：PermGuideGlyph 本体迁 MomentIcons.swift
-# 图标单源文件，定义改指 $ICONS、消费留权限页，字形单点判据不变。
+# 改判（272 批 22:57）：自绘折线退役删除，动作标示认 RowChevron
+# 小圆包裹单源（直径24弱底/次级色/光学偏移），定义在 $ICONS。
 # 硬编清理 A 路：认双调用上下文集派生（请求标示/实况标示逐面在位）。
 ha_actionmark=$(partA eq MomentPermissionsView.swift 'actionMark(label: Lang.t(' 'if showsRequest(kind, status)')
 if census @f MomentPermissionsView.swift 'pillLabel' =0 'private var f13' =0 'func actionMark' =1 'actionMark(label: Lang.t(' \
-   "=$ha_actionmark" 'PermGuideGlyph()' =0 'chevronGlyph()' P 'accessibilityLabel(label)' =1 \
-   'glassControl(radius: Radius.pill)' =0 @f "$ICONS" 'struct PermGuideGlyph: Shape' =1 && [ "$ha_actionmark" -gt 0 ]; then
-  ok "PU60-3 动作标示统一图标（文字胶囊零残留、字形单点一枚、圆形包裹已退役）"
+   "=$ha_actionmark" 'PermGuideGlyph' =0 'RowChevron(accessibilityLabel: label)' =1 \
+   'glassControl(radius: Radius.pill)' =0 @f "$ICONS" 'struct RowChevron: View' =1 'PermGuideGlyph' =0 && [ "$ha_actionmark" -gt 0 ]; then
+  ok "PU60-3 动作标示统一图标（文字胶囊零残留、RowChevron 小圆单源）"
 else
-  bad "PU60-3 动作标示形态漂移（文字胶囊回潮、字形不统一或圆形包裹回潮）"
+  bad "PU60-3 动作标示形态漂移（文字胶囊/自绘折线回潮或小圆单源漂移）"
 fi
 # PU60-4 整行命中锁：行动作收口单点 + 整行钮（RowPressStyle radius 0）恰一，
-# 胶囊不再自成嵌套钮（Button { 零处）。
+# 胶囊不再自成嵌套钮（Button { 恰一：暂无功能折叠行；摘要跳转认 Button(action:) 形）。
 if census @f MomentPermissionsView.swift 'func rowAction' =1 'RowPressStyle(radius: 0)' =1 'Button(action: act)' =1 'Button {' \
    =1; then
   ok "PU60-4 整行命中（动作行整行成钮、无嵌套钮）"
@@ -892,9 +892,9 @@ if census @f "$PERMF" 'var noteIsNoFeature: Bool' =1 @f MomentPermissionsView.sw
 else
   bad "PU60-6 行注显示条件漂移"
 fi
-# PU60-7 「未请求」文本去除锁（fix_permis-sions_feedback63 ②）：trailing 段内状态词渲染被「未定 +
-# 请求标示在位」门挡恰一处；状态词本体（Lang.t(status.langKey)）仍在
-PU60TRAIL=$(sed -n '/private func trailing/,/^    }/p' MomentPermissionsView.swift)
+# PU60-7 「未请求」文本去除锁（fix_permis-sions_feedback63 ②）：statusWord 段内状态词渲染被「未定 +
+# 请求标示在位」门挡恰一处（272 批状态词抽单点、双列纵排与单列尾随共用）；状态词本体仍在
+PU60TRAIL=$(sed -n '/private func statusWord/,/^    }/p' MomentPermissionsView.swift)
 if census @e PU60TRAIL "$PU60TRAIL" 'if !(status == .notDetermined' PF '&& showsRequest(kind, status)) {' PF \
    'Text(Lang.t(status.userWordKey))' PF; then
   ok "PU60-7 未请求文本去除（与请求标示并置时隐去、余状态不动）"
@@ -1312,7 +1312,7 @@ sw = seq_in(mlines,
             "onResignSearch()")
 cm = seq_in(lines,
             find_in(lines, "private func squareCard"),
-            find_in(lines, "private func squareTextCard"),
+            find_in(lines, "var newCardRow"),  # 272批G改判同 F30-2：squareCard 段尾认 newCardRow
             "resignSearch()")
 bad = []
 if sw != ["delete", "pin"]:

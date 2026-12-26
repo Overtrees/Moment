@@ -2458,7 +2458,8 @@ jobs:
             subpage-bridge) echo "MCP_Bridge";;
             subpage-advanced) echo "Advanced";;
             subpage-diaglog) echo "[^ ]*\\.log";;
-            recycle) echo "Recycle_Bin";;
+            recycle|subpage-recycle-dark|subpage-recycle-empty|subpage-recycle-empty-dark) echo "Recycle_Bin";;
+            subpage-language|subpage-language-dark) echo "Language";;
             *) echo "";;
           esac; }
           relaunch_subpage() { local prev; prev=$(subpage_diag_last "$1"); relaunch "$1" "$2"; wait_subpage_align "$1" "$3" "$prev" "$(subpage_pagepat "$2")"; }
@@ -2668,6 +2669,9 @@ jobs:
               else
               scene_inconclusive "matrix-iphone-landscape-recycle" "subpage-align-unsettled"
               fi
+              for pg in subpage-recycle-dark subpage-recycle-empty subpage-recycle-empty-dark subpage-language subpage-language-dark; do
+                if relaunch_subpage "$udid" "$pg" rail; then shot "$udid" "sim-iphone-landscape-$pg.png"; else scene_inconclusive "matrix-iphone-landscape-$pg" "subpage-align-unsettled"; fi
+              done
               else
               scene_inconclusive "matrix-iphone-landscape" "orient-failed"
               fi
@@ -2735,6 +2739,9 @@ jobs:
               else
               scene_inconclusive "matrix-ipad-landscape-recycle" "subpage-align-unsettled"
               fi
+              for pg in subpage-recycle-dark subpage-recycle-empty subpage-recycle-empty-dark subpage-language subpage-language-dark; do
+                if relaunch_subpage "$udid" "$pg" column; then shot "$udid" "sim-ipad-landscape-$pg.png"; else scene_inconclusive "matrix-ipad-landscape-$pg" "subpage-align-unsettled"; fi
+              done
               else
               scene_inconclusive "matrix-ipad-landscape" "orient-failed"
               fi

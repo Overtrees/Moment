@@ -35,6 +35,17 @@
 // .runRecycleAutopurge、经定删漏斗）。开关变
 // 更记 RECYCLE autopurge_toggle 行。
 //
+// 改版（用户 2026-12-26 22:32/22:33/22:36/22:37
+// 裁定，整替管理卡入双列网格形态）：首页式网格 +
+// 按删除时间分组（今天/本周/更早），管理改全宽胶
+// 囊瘦条置顶（计数·占用/描述/自动清理开关同条，
+// 计数认日志 Fmt.count 单源、窄宽折行不挤不截），
+// 卡面整认首页 HomeMemoCard 单源（标题/摘要封顶/
+// 图片定高/内距圆角），仅 meta 前缀换删除时间、
+// 多选勾选加恢复语义；列数认首页公式同源谓词
+// （SubpageTier.recycleColumns），空态同形态（瘦
+// 条 + 全宽空态卡）。恢复/删除/自动清理逻辑零改。
+//
 // 形态语言沿设置族：ChromeView 页头（左右
 // 槽单点）+ settingsContentFrame 内容框 +
 // glassCard 行卡；定删二次确认沿备份确认底
@@ -110,6 +121,41 @@ struct RecycleBinView: View {
             a.atMs != b.atMs
                 ? a.atMs > b.atMs
                 : a.item.id < b.item.id
+        }
+    }
+
+    /// 删除时间分组单点派生（今天/本周/更早）：
+    /// 本地日差 0/未来 = 今天、1–7 = 本周、≥8 =
+    /// 更早（core recycle_group 同阈值、静态锁对
+    /// 账）；组内保 entries 呈现序，空组不呈现。
+    private var groups: [(key: String, title: String,
+                          items: [(item: MemoItem,
+                                   atMs: Int64)])] {
+        let cal = Calendar.current
+        let today = cal.startOfDay(for: Date())
+        func bucket(_ atMs: Int64) -> String {
+            let d = Date(timeIntervalSince1970:
+                         Double(atMs) / 1000)
+            let diff = cal.dateComponents(
+                [.day], from: cal.startOfDay(for: d),
+                to: today).day ?? 999
+            if diff <= 0 { return "today" }
+            if diff <= 7 { return "week" }
+            return "earlier"
+        }
+        let titles = [
+            "today": Lang.t("group.today"),
+            "week": Lang.t("recycle.group_week"),
+            "earlier": Lang.t("recycle.group_earlier"),
+        ]
+        return ["today", "week", "earlier"].compactMap {
+            key in
+            let items = entries.filter {
+                bucket($0.atMs) == key
+            }
+            return items.isEmpty ? nil
+                : (key: key, title: titles[key] ?? key,
+                   items: items)
         }
     }
 
@@ -308,73 +354,64 @@ struct RecycleBinView: View {
                        onBack: { dismiss() },
                        leadingOverride: headerLeading,
                        trailing: headerTrailing,
-                       column: .wide) {
+                       column: .recycle) {
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 0) {
-                        if entries.isEmpty
-                            && SubpageLayout.tier
-                                .recycleColumns > 1 {
-                            // 大屏空态同入双列网格：管理
-                            // 卡与空态卡并排（此前空分支
-                            // 在网格判定前走全宽，iPad
-                            // 空集看不到双列适配）。
-                            LazyVGrid(
-                                columns: recycleGridColumns,
-                                alignment: .leading,
-                                spacing: 20) {
-                                summaryCard
-                                emptyCard
-                            }
-                        } else {
-                        summaryCard
-                            .padding(.bottom, 12)
+                    VStack(alignment: .leading,
+                           spacing: 14) {
+                        slimBar
                         if entries.isEmpty {
                             emptyCard
-                        } else if SubpageLayout.tier
-                            .recycleColumns > 1 {
-                            // 大屏双列卡网格：条目独立
-                            // 卡语义，玻璃面/圆角同族，
-                            // 行本体零改动。
-                            LazyVGrid(
-                                columns: recycleGridColumns,
-                                spacing: 20) {
-                                ForEach(entries,
-                                        id: \.item.id) {
-                                    entry in
-                                    recycleRow(
-                                        entry.item,
-                                        atMs: entry.atMs)
+                        } else {
+                            ForEach(groups, id: \.key) {
+                                group in
+                                VStack(alignment: .leading,
+                                       spacing: 14) {
+                                    Text(group.title)
+                                        .font(FontFactory.font(
+                                            size: f13,
+                                            weight: .bold))
+                                        .foregroundStyle(
+                                            T.glassLabel)
+                                        .tracking(0.3)
+                                        .textCase(.uppercase)
                                         .frame(
                                             maxWidth: .infinity,
-                                            maxHeight: .infinity,
-                                            alignment: .topLeading)
-                                        .glassCard(
-                                            radius:
-                                                Radius.panel)
-                                }
-                            }
-                        } else {
-                            VStack(spacing: 0) {
-                                ForEach(Array(entries
-                                    .enumerated()),
-                                        id: \.element.item.id) {
-                                    idx, entry in
-                                    recycleRow(entry.item,
-                                               atMs: entry.atMs)
-                                    if idx < entries.count - 1 {
-                                        Rectangle()
-                                            .fill(T.borderSoft)
-                                            .frame(height: 0.5)
-                                            .padding(
-                                                .horizontal, 16)
+                                            alignment: .leading)
+                                        .padding(.top, 8)
+                                        .padding(.leading, 2)
+                                        .padding(.bottom, -6)
+                                    if SubpageLayout.tier
+                                        .recycleColumns > 1 {
+                                        LazyVGrid(
+                                            columns: recycleGridColumns,
+                                            alignment: .leading,
+                                            spacing: 14) {
+                                            ForEach(group.items,
+                                                    id: \.item.id) {
+                                                entry in
+                                                recycleCard(
+                                                    entry.item,
+                                                    atMs: entry.atMs,
+                                                    square: true)
+                                            }
+                                        }
+                                    } else {
+                                        VStack(spacing: 14) {
+                                            ForEach(group.items,
+                                                    id: \.item.id) {
+                                                entry in
+                                                recycleCard(
+                                                    entry.item,
+                                                    atMs: entry.atMs,
+                                                    square: false)
+                                            }
+                                        }
                                     }
                                 }
                             }
-                            .glassCard(radius: Radius.panel)
-                        }
                         }
                     }
-                    .settingsContentFrame(.wide)
+                    .settingsContentFrame(.recycle)
                     // 多选时内容底补悬浮动作钮的让
                     // 位：钮浮于内容之上、不占布局
                     // 流，末行滚至底时不被钮体遮
@@ -453,6 +490,13 @@ struct RecycleBinView: View {
             DiagLog.shared.log(.trace,
                 "RECYCLE enter n="
                 + "\(library.pendingDeletions.count)")
+            DiagLog.shared.log(.info,
+                "RECYCLE layout cols="
+                + "\(SubpageLayout.tier.recycleColumns)"
+                + " groups="
+                + groups.map { $0.key }
+                    .joined(separator: ",")
+                + " src=recycle")
             refreshFootprint()
             #if MOMENT_SIM_SCREENSHOTS
             // 线 BS 两态景：select 态底栏在位、
@@ -483,146 +527,159 @@ struct RecycleBinView: View {
             library.recycleFootprint().bytes
     }
 
-    /// 大屏双列列定义单点：空态（管理卡+空卡）
-    /// 与条目网格共用，列距同值。
+    /// 网格列定义单点：列数认首页公式同源谓词
+    /// （recycleColumns），槽距 14 与首页网格同值。
     private var recycleGridColumns: [GridItem] {
-        [GridItem(.flexible(), spacing: 20),
-         GridItem(.flexible(), spacing: 20)]
+        Array(repeating: GridItem(.flexible(),
+                                  spacing: 14),
+              count: SubpageLayout.tier.recycleColumns)
     }
 
-    /// 空态卡单点：compact 全宽、大屏入网格一格，
-    /// 本体逐值不变。
+    /// 空态卡单点：瘦条下全宽（空态非空态同形
+    /// 态、不入网格一格），本体逐值不变。
     private var emptyCard: some View {
         SettingsEmptyCard(icon: Icons.trash,
                           text: Lang.t("recycle.empty"))
-            .frame(maxHeight: .infinity)
     }
 
-    /// 管理卡（P-11）：容量行 + 自动清理开关 +
-    /// 说明行，恒设于列表上方（集空亦在——开关
-    /// 须在有到期篇出现前可关）。形态沿诊断页
-    /// 设置卡：开关行（标题 + 系统 Toggle）、说
-    /// 明行独立成行（次级色）。
-    private var summaryCard: some View {
-        VStack(spacing: 0) {
-            HStack {
-                Text(Lang.tf("recycle.capacity", [
-                    "n": "\(entries.count)",
-                    "size": ExportFormat.bytes(
-                        Int(ui.footprintBytes)),
-                ]))
-                    .font(FontFactory.font(
-                        size: f14, weight: .regular))
-                    .foregroundStyle(T.textMain)
-                Spacer()
+    /// 管理胶囊瘦条（P-11 改版）：全宽置顶，计数·
+    /// 占用 / 描述 / 自动清理开关同条。间距认令牌
+    /// 节奏：条内横距 16、纵距 12、元素间距 16、
+    /// 折行行距 10（与设置行 16/14 同族、瘦条纵距
+    /// 收一档）；开关与文字中心对齐。宽足一行排
+    /// 开，窄宽（手机竖屏/长描述语言）自动折为两
+    /// 行——首行计数+开关、次行描述全宽换行，任一
+    /// 元素不挤不截断（ViewThatFits 认理想宽裁
+    /// 定）。计数认日志 Fmt.count 单源（core
+    /// count_label），与日志计数同值同形。
+    private var slimBar: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .center, spacing: 16) {
+                capacityText
+                descriptionText
+                    .fixedSize(horizontal: true,
+                               vertical: false)
+                Spacer(minLength: 0)
+                autopurgeCluster
             }
-            .padding(.horizontal, 16
-                     * SubpageLayout.tier.rowPadH)
-            .padding(.vertical, 14
-                     * SubpageLayout.tier.rowPadV)
-            Rectangle()
-                .fill(T.borderSoft)
-                .frame(height: 0.5)
-                .padding(.horizontal, 16)
-            HStack {
-                Text(Lang.t("recycle.autopurge"))
-                    .font(FontFactory.font(
-                        size: f16, weight: .bold))
-                    .foregroundStyle(T.textMain)
-                Spacer()
-                Toggle("", isOn: Binding(
-                    get: { autopurge },
-                    set: { autopurge = $0
-                           DiagLog.shared.log(.info,
-                               "RECYCLE autopurge_toggle"
-                               + " -> "
-                               + "\($0 ? "on" : "off")")
-                    }))
-                    .labelsHidden()
-                    .tint(T.accent)
-                    .accessibilityLabel(
-                        Lang.t("recycle.autopurge"))
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(alignment: .center, spacing: 16) {
+                    capacityText
+                    Spacer(minLength: 0)
+                    autopurgeCluster
+                }
+                descriptionText
+                    .frame(maxWidth: .infinity,
+                           alignment: .leading)
             }
-            .padding(.horizontal, 16
-                     * SubpageLayout.tier.rowPadH)
-            .padding(.vertical, 14
-                     * SubpageLayout.tier.rowPadV)
-            Text(Lang.t("recycle.autopurge_note"))
-                .font(FontFactory.font(
-                    size: f13, weight: .regular))
-                .lineSpacing(f13 * 0.45)
-                .foregroundStyle(T.textSecondary)
-                .frame(maxWidth: .infinity,
-                       alignment: .leading)
-                .padding(.horizontal, 16)
-                .padding(.bottom, 12)
         }
-        .frame(maxHeight: .infinity,
-               alignment: .top)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .glassCard(radius: Radius.panel)
     }
 
-    /// 单行：标题（空回退无标题）+ 删除时间/块数
-    /// meta。普通模式纯展示（行内恢复/定删钮已
-    /// 退役）；多选模式行首出勾选圈（已选
-    /// checkmark.circle.fill 走 accent、未选
-    /// circle 走次级色，图标单源），整行点按勾
-    /// 选/取消勾选。
-    private func recycleRow(_ item: MemoItem,
-                            atMs: Int64) -> some View {
+    private var capacityText: some View {
+        Text(Lang.tf("recycle.capacity", [
+            "n": Fmt.count(entries.count),
+            "size": ExportFormat.bytes(
+                Int(ui.footprintBytes)),
+        ]))
+            .font(FontFactory.font(
+                size: f14, weight: .bold))
+            .foregroundStyle(T.textMain)
+            .lineLimit(1)
+            .fixedSize(horizontal: true, vertical: false)
+    }
+
+    private var descriptionText: some View {
+        Text(Lang.t("recycle.autopurge_note"))
+            .font(FontFactory.font(
+                size: f13, weight: .regular))
+            .lineSpacing(f13 * 0.45)
+            .foregroundStyle(T.textSecondary)
+    }
+
+    private var autopurgeCluster: some View {
+        HStack(alignment: .center, spacing: 10) {
+            Text(Lang.t("recycle.autopurge"))
+                .font(FontFactory.font(
+                    size: f14, weight: .bold))
+                .foregroundStyle(T.textMain)
+                .lineLimit(1)
+                .fixedSize(horizontal: true,
+                           vertical: false)
+            Toggle("", isOn: Binding(
+                get: { autopurge },
+                set: { autopurge = $0
+                       DiagLog.shared.log(.info,
+                           "RECYCLE autopurge_toggle"
+                           + " -> "
+                           + "\($0 ? "on" : "off")")
+                }))
+                .labelsHidden()
+                .tint(T.accent)
+                .accessibilityLabel(
+                    Lang.t("recycle.autopurge"))
+                .accessibilityHint(
+                    Lang.t("recycle.autopurge_note"))
+        }
+        .fixedSize(horizontal: true, vertical: false)
+    }
+
+    /// 回收卡：卡面整认首页 HomeMemoCard 单源
+    /// （方卡/行卡随形态），meta 前缀换删除时间；
+    /// 多选态左上勾选圈（MultiCheckCircle 首页多
+    /// 选同件）+ 已选 accent 描边，整卡点按勾选
+    /// （恢复语义经底部恢复钮执行、逻辑零改）。
+    private func recycleCard(_ item: MemoItem,
+                             atMs: Int64,
+                             square: Bool) -> some View {
         let checked = ui.selection.contains(item.id)
-        return HStack(spacing: IconToken.rowSpacing(
-            scale: SubpageLayout.tier.chromeScale)) {
-            // 勾选槽恒预留（图标令牌批）：进出多选
-            // 标题不跳移，非多选态字形隐去。
-            Image(systemName: checked
-                ? Icons.checkmarkCircleFill
-                : Icons.circle)
-                .iconToken(.row, color: checked
-                    ? T.accent : T.textSecondary)
-                .opacity(ui.selecting ? 1 : 0)
-            VStack(alignment: .leading, spacing: 6) {
-                Text(item.title.isEmpty
-                    ? Lang.t("list.untitled") : item.title)
-                    .font(FontFactory.font(
-                        size: f16, weight: .bold))
-                    .foregroundStyle(T.textMain)
-                    .lineLimit(1)
-                Text(Lang.tf("recycle.meta", [
-                    "when": Fmt.backupWhen(
-                        Double(atMs) / 1000),
-                    "n": "\(item.blocks.count)",
-                ]))
-                    .font(FontFactory.font(
-                        size: f13, weight: .regular))
-                    .foregroundStyle(T.textSecondary)
-                    .lineLimit(1)
+        let isImage = item.hasImageShape(
+            names: library.attachmentNames,
+            types: library.attachmentTypes)
+        return HomeMemoCard(
+            memo: item, library: library,
+            metaPrefix: Lang.tf("recycle.deleted_at", [
+                "when": Fmt.backupWhen(
+                    Double(atMs) / 1000),
+            ]),
+            square: square, isImage: isImage)
+            .overlay(alignment: .topLeading) {
+                if ui.selecting {
+                    MultiCheckCircle(selected: checked)
+                        .padding(6)
+                        .glassControl(radius: Radius.pill)
+                        .padding(10)
+                }
             }
-            .frame(maxWidth: .infinity,
-                   alignment: .leading)
-        }
-        .padding(.horizontal, 16
-                 * SubpageLayout.tier.rowPadH)
-        .padding(.vertical, 14
-                 * SubpageLayout.tier.rowPadV)
-        // P-06：行收为单一元素；多选态补按钮特征
-        // 与选中状态值（非多选态点按无动作、仅朗读）。
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(
-            ui.selecting ? .isButton : [])
-        .accessibilityValue(ui.selecting
-            ? Lang.t(checked ? "a11y.selected"
-                     : "a11y.not_selected")
-            : "")
-        .contentShape(Rectangle())
-        .onTapGesture {
-            guard ui.selecting else { return }
-            if checked {
-                ui.selection.remove(item.id)
-            } else {
-                ui.selection.insert(item.id)
+            .overlay {
+                if ui.selecting && checked {
+                    RoundedRectangle(
+                        cornerRadius: square
+                            ? Radius.grid : Radius.cardL,
+                        style: .continuous)
+                        .strokeBorder(T.accent,
+                                      lineWidth: 2)
+                }
             }
-        }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(
+                ui.selecting ? .isButton : [])
+            .accessibilityValue(ui.selecting
+                ? Lang.t(checked ? "a11y.selected"
+                         : "a11y.not_selected")
+                : "")
+            .contentShape(Rectangle())
+            .onTapGesture {
+                guard ui.selecting else { return }
+                if checked {
+                    ui.selection.remove(item.id)
+                } else {
+                    ui.selection.insert(item.id)
+                }
+            }
     }
 
     /// 二次确认底表（C6 定案形态，沿 BackupView

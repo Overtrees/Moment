@@ -10,18 +10,9 @@ import SwiftUI
 struct DiagView: View {
     @ObservedObject var library: Library
     @EnvironmentObject private var langStore: LangStore
-    // 呈现快照（fix_diag_page_perf 根治）：原
-    // @ObservedObject 直挂 DiagLog——其 today/
-    // archives 为 @Published，全应用每记一行日志
-    // 本页 body 整遍重演（全量行重建 + 库状态
-    // FFI 重读），页内操作（开关/选级）自记的行
-    // 亦然。改快照模型（与日志视窗页 entries 值
-    // 传递同口径）：快照存 DiagUI（本工具链禁
-    // @State、状态走 ObservableObject 的既有口
-    // 径），init/onAppear 捕一次，页内变更日志
-    // 结构的动作（自动删除开关）后本地刷新；导
-    // 出与视窗页入参仍在动作时刻直读单例（新鲜
-    // 度不降）。自检面状态闭包同理直读。
+    // 呈现快照（fix_diag_page_perf）：快照存
+    // DiagUI，init/onAppear 捕一次、页内结构
+    // 变更后 refreshSnap；导出/视窗直读单例。
     @StateObject private var ui = DiagUI()
     @Environment(\.dismiss) private var dismiss
     @AppStorage("diagAutodel") private var autodel = false
@@ -106,6 +97,27 @@ struct DiagView: View {
         }
     }
 
+    private var storeActionsLayout: AnyLayout {
+        SubpageLayout.tier.diagTwoColumn
+            ? AnyLayout(VStackLayout(
+                alignment: .leading, spacing: 10))
+            : AnyLayout(HStackLayout(spacing: 10))
+    }
+    private var levelPicker: some View {
+        Picker(Lang.t("diag.level"),
+               selection: Binding(
+                get: { level },
+                set: { level = $0
+                       DiagLog.shared.log(.info,
+                           "DIAG level -> \($0)") })) {
+            Text(Lang.t("diag.level_all")).tag("all")
+            Text(Lang.t("diag.level_info")).tag("info")
+            Text(Lang.t("diag.level_warn")).tag("warn")
+            Text(Lang.t("diag.level_error"))
+                .tag("error")
+        }
+    }
+
     /// 设置卡组（线 AI 双栏抽取）：本体与原
     /// 单列逐字同体，只改组装方式。
     private var settingsGroup: some View {
@@ -161,7 +173,7 @@ struct DiagView: View {
                             .frame(height: 0.5)
                             .padding(.horizontal, 16)
                         Button {
-                            ui.levelOpen.toggle()
+                            SubpageTransition.perform { ui.levelOpen.toggle() }
                         } label: {
                             HStack {
                                 Text(Lang.t("diag.level"))
@@ -172,35 +184,28 @@ struct DiagView: View {
                                     .font(FontFactory.font(size: f14, weight: .regular))
                                     .foregroundStyle(
                                         T.textSecondary)
-                                Image(systemName:
-                                    Icons.chevronRight)
-                                    .chevronGlyph()
+                                RowChevron(expanded: ui.levelOpen)
                             }
                             .padding(.horizontal, 16)
                             .padding(.vertical, 14)
                             .contentShape(Rectangle())
                         }
                         if ui.levelOpen {
-                            Picker(Lang.t("diag.level"),
-                                   selection: Binding(
-                                get: { level },
-                                set: { level = $0
-                                       // 页内动作留痕
-                                       // （G6，Web set_
-                                       // level_filter）。
-                                       DiagLog.shared.log(
-                                           .info,
-                                           "DIAG level -> \($0)") })) {
-                                Text(Lang.t("diag.level_all"))
-                                    .tag("all")
-                                Text(Lang.t("diag.level_info"))
-                                    .tag("info")
-                                Text(Lang.t("diag.level_warn"))
-                                    .tag("warn")
-                                Text(Lang.t("diag.level_error"))
-                                    .tag("error")
+                            // 窄列纵排（272 批）：双列
+                            // 级别改 inline 纵列，单列
+                            // segmented 逐值不变；绑
+                            // 定/留痕同单点。
+                            Group {
+                                if SubpageLayout.tier
+                                    .diagTwoColumn {
+                                    levelPicker
+                                        .pickerStyle(.inline)
+                                } else {
+                                    levelPicker
+                                        .pickerStyle(
+                                            .segmented)
+                                }
                             }
-                            .pickerStyle(.segmented)
                             .padding(.horizontal, 16)
                             .padding(.bottom, 14)
                         }
@@ -385,16 +390,8 @@ struct DiagView: View {
                             icon: Icons.archivebox,
                             text: Lang.t("diag.empty"))
                     } else {
-                        // 日期卡片纵列（feat_diag_
-                        // archive_date_cards，用户
-                        // 2026-11-29 改判，取代 F8 胶囊
-                        // 流）：一行一卡——左日期戳、右
-                        // 当日总计条数（Fmt.count 紧缩
-                        // 单点，与计数同源 arch.entries.
-                        // count）；卡面 glassCard panelS
-                        // 与同页导出行同式，内距 16/12
-                        // 同页行口径；点入当日明细语义
-                        // 不变（route 同 idx 同 arch）。
+                        // 日期卡片纵列：一行一卡，
+                        // 左日期戳、右条数，点入明细。
                         VStack(spacing: 8) {
                             ForEach(Array(ui.archSnap
                                 .enumerated()), id: \.offset) {
@@ -431,24 +428,18 @@ struct DiagView: View {
     /// 库状态组（线 AI 双栏右栏下段）。
     private var storeGroup: some View {
         VStack(alignment: .leading, spacing: 0) {
-                    // 库状态读数（真实库的实时事实，非自
-                    // 检）：阶段 0 自检链的历史使命（在真
-                    // 机证明 FFI 链可用）已于阶段 0 关单时
-                    // 结束，且它跑临时目录、与真实库无关、
-                    // 报告不入日志——按钮与报告已去除；
-                    // FFI 函数本体保留给宿主 cargo test。
+                    // 库状态读数：真实库实时事实。
                     SectionHeader(text: Lang.t("diag.store"))
                     VStack(alignment: .leading, spacing: 6) {
                         DiagLine(Lang.t("diag.store_memos"),
                                  "\(library.memos.count)")
                         DiagLine(Lang.t("diag.store_attachments"),
                                  "\(library.attachmentCount())")
-                        // 数据自救动作（G14，只落零风险
-                        // 两项，对位 Web repairBoot「只清
-                        // 缓存不动数据」）：清天气缓存 +
-                        // 只读校验库；真修复需 FFI 新接口
-                        // 另行立项。
-                        HStack(spacing: 10) {
+                        // 数据自救三钮（G14+Spotlight
+                        // 探针）：窄列纵排（272 批双列
+                        // 右栏 VStack），单列横排不变；
+                        // 动作本体零改动。
+                        storeActionsLayout {
                             Button(Lang.t("diag.clear_cache")) {
                                 UserDefaults.standard
                                     .removeObject(
