@@ -166,7 +166,8 @@
    "probe_splash_portrait_narrow",
    "probe_scroll_restore",
    "probe_editor_scrollbars",
-   "probe_web_visual_consistency"
+   "probe_web_visual_consistency",
+   "probe_web_plugin_host"
   ]
  },
  "retired_20261207": [
@@ -1763,6 +1764,16 @@
   {
    "name": "probe_web_visual_consistency",
    "file": "tests/probe_web_visual_consistency.mjs",
+   "level": "L2",
+   "tier": "ondemand",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_web_plugin_host",
+   "file": "tests/probe_web_plugin_host.mjs",
    "level": "L2",
    "tier": "ondemand",
    "live": true,

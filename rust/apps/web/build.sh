@@ -93,6 +93,10 @@ optimize_wasm dist/moment-web_bg.wasm
 cp index.html dist/index.html
 mv .editor-asset.js "dist/$EDITOR_ASSET"
 cp manifest.json dist/manifest.json
+# 插件宿主资产（首波）：懒加载，不进 SW CORE/冷启路径。
+cp plugin-host/host.js dist/plugin-host.js
+cp plugin-host/panel.js dist/plugin-panel.js
+cp plugin-host/relay-client.js dist/plugin-relay-client.js
 cp icon-192.png icon-512.png dist/
 cp -r lang dist/lang
 VER=$(md5sum dist/moment-web_bg.wasm | cut -c1-10)
@@ -195,6 +199,9 @@ sed -e "s/__VERSION__/$VER/" \
 # 指纹资产 immutable 长缓存（内容寻址、永不变旧）；枢轴
 # index.html/sw.js 不在此列，保持平台默认 must-revalidate。
 cat > dist/_headers <<EOF
+/*
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: credentialless
 /moment-web.$AF.js
   Cache-Control: public, max-age=31536000, immutable
 /moment-web-${AF}_bg.wasm

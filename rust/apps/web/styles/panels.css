@@ -547,4 +547,11 @@
        不变。 */
     .recycle-body.empty { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--card-min), 1fr)); gap: 14px; align-items: start; }
     .recycle-body.empty .backup-card { margin-bottom: 0; }
+    /* 使用指南三组（Web 指南页）：宽屏封顶双列卡
+       网格（对齐 iOS cardColumns 双列，不随宽增
+       列），触发阈值与手势网格同 548；compact 回
+       落单列卡行列（.backup-card 基规则）。 */
+    .guide-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; border: none; border-radius: 0; overflow: visible; }
+    .guide-grid .about-div { display: none; }
+    .guide-grid .guide-row { background: var(--glass-content-bg); backdrop-filter: var(--glass-content-filter); -webkit-backdrop-filter: var(--glass-content-filter); border: 0.5px solid var(--glass-content-border); border-radius: var(--radius-28); corner-shape: round; }
 }

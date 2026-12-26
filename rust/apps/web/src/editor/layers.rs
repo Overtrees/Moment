@@ -313,6 +313,39 @@ pub(super) fn CardMenuLayer(
     }
 }
 
+/// 内容卡分享失败后的剪贴板回落（激活可能已失效，
+/// 失败如实提示不假成功）。
+async fn copy_card_fallback(text: &str, ed_status: crate::settings::Toast) {
+    let promise = web_sys::window()
+        .map(|w| w.navigator())
+        .and_then(|n| crate::share::begin_copy_text(&n, text));
+    match promise {
+        Some(p) => match crate::share::copy_outcome(p).await {
+            Ok(()) => {
+                diag::log("EDIT", "export card copied src=export");
+                ed_status.show("success", crate::i18n::t("export.card_copied"));
+            }
+            Err(name) => {
+                diag::log(
+                    "EDIT",
+                    &format!("export card copy failed {name} src=export"),
+                );
+                crate::failtoast::notice_warn(
+                    &crate::i18n::t("export.card_copy_failed"),
+                    None,
+                );
+            }
+        },
+        None => {
+            diag::log("EDIT", "export card no copy api src=export");
+            crate::failtoast::notice_warn(
+                &crate::i18n::t("export.card_copy_failed"),
+                None,
+            );
+        }
+    }
+}
+
 /// 编辑菜单层：遮罩 + 导出面板 / 菜单面板（二选一）。
 #[component]
 #[allow(clippy::too_many_arguments)]
@@ -773,6 +806,95 @@ pub(super) fn MenuLayer(
         }
     };
 
+    // 内容卡分享（导出面内容卡行）：标题 + 140 字摘要
+    // + 来源纯文本经 navigator.share；canShare 不过
+    // （或 API 缺失）回落复制剪贴板 + 提示。发起必须
+    // 在点击调用栈内同步完成保用户激活，故先 begin
+    // 再关面板、结局 spawn 收口。Diag 只记字数与结局，
+    // 不记标题/正文。
+    let export_card = move |_| {
+        let t = title.read().clone();
+        let eff_title = if t.trim().is_empty() {
+            crate::i18n::t("editor.untitled")
+        } else {
+            t.trim().to_string()
+        };
+        let summary = crate::share::content_card_summary(&doc.read());
+        let text = crate::share::content_card_text(
+            &eff_title,
+            &summary,
+            &crate::i18n::t("export.card_source"),
+        );
+        let nav = web_sys::window().map(|w| w.navigator());
+        let share_promise = nav
+            .as_ref()
+            .and_then(|n| crate::share::begin_share_text(n, &eff_title, &text));
+        let copy_promise = if share_promise.is_none() {
+            nav.as_ref()
+                .and_then(|n| crate::share::begin_copy_text(n, &text))
+        } else {
+            None
+        };
+        diag::log(
+            "EDIT",
+            &format!(
+                "export card begin route={} summary_chars={} src=export",
+                if share_promise.is_some() {
+                    "share"
+                } else if copy_promise.is_some() {
+                    "copy"
+                } else {
+                    "none"
+                },
+                summary.chars().count()
+            ),
+        );
+        animate_export_close(show_export, export_closing, menu_open, export_gen, export_anim, export_to_menu, false);
+        let ed_status2 = ed_status;
+        spawn(async move {
+            if let Some(promise) = share_promise {
+                match crate::share::share_outcome(promise).await {
+                    crate::share::ShareOutcome::Shared => {
+                        diag::log("EDIT", "export card shared src=export");
+                    }
+                    crate::share::ShareOutcome::Cancelled => {
+                        diag::log("EDIT", "export card share cancelled src=export");
+                    }
+                    crate::share::ShareOutcome::Failed(name) => {
+                        diag::log(
+                            "EDIT",
+                            &format!("export card share failed {name} fallback=copy src=export"),
+                        );
+                        copy_card_fallback(&text, ed_status2).await;
+                    }
+                }
+            } else if let Some(promise) = copy_promise {
+                match crate::share::copy_outcome(promise).await {
+                    Ok(()) => {
+                        diag::log("EDIT", "export card copied src=export");
+                        ed_status2.show("success", crate::i18n::t("export.card_copied"));
+                    }
+                    Err(name) => {
+                        diag::log(
+                            "EDIT",
+                            &format!("export card copy failed {name} src=export"),
+                        );
+                        crate::failtoast::notice_warn(
+                            &crate::i18n::t("export.card_copy_failed"),
+                            None,
+                        );
+                    }
+                }
+            } else {
+                diag::log("EDIT", "export card no share/copy api src=export");
+                crate::failtoast::notice_warn(
+                    &crate::i18n::t("export.card_copy_failed"),
+                    None,
+                );
+            }
+        });
+    };
+
     // 打开导出面板（原版 openExportPanel 时序）：先让菜
     // 单播满 220ms 出场，完成后才由 begin_export_open 挂
     // 面板并弹簧入场（面板侧开场见 export.rs）。
@@ -868,6 +990,15 @@ pub(super) fn MenuLayer(
                                     span { class: "export-copy",
                                         span { class: "export-label", "{crate::i18n::t(\"export.pdf\")}" }
                                         span { class: "export-detail", "{crate::i18n::t(\"export.pdf_detail\")}" }
+                                    }
+                                }
+                                button { class: "editor-export-choice", onclick: export_card,
+                                    "data-export-format": "card",
+                                    aria_label: "{crate::i18n::tf(\"export.as\", &[(\"label\", &crate::i18n::t(\"export.card\"))])}",
+                                    span { class: "export-badge", dangerous_inner_html: "{crate::icons::svg_markup(\"export\", 20, \"2.5\", \"currentColor\")}" }
+                                    span { class: "export-copy",
+                                        span { class: "export-label", "{crate::i18n::t(\"export.card\")}" }
+                                        span { class: "export-detail", "{crate::i18n::t(\"export.card_detail\")}" }
                                     }
                                 }
                             }
