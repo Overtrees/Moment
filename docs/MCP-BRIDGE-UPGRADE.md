@@ -1,0 +1,210 @@
+# MCP 桥全面升级方案（阶段一：评估与方案）
+
+立项：2026-12-26 用户裁定——MCP 桥不再只是测试/运维，
+定位自动化 + AI 接口 + 可拓展性，脚本式插件生态
+（档二），桥本体作宿主 API 面。本文件为阶段一交付：
+现状盘点、目标架构、阶段划分、待裁定项。阶段二起
+落码，待用户看方案裁定后开线。
+
+## 一、现状盘点
+
+### 1.1 桥本体已在生产包（前提纠正）
+
+桥本体 15 文件 6,177 行无门控恒编入生产包
+（`MomentBridge.swift` 964 协调器、`MomentBridgeTools.swift`
+762 分发器、Protocol 259、Transport 119、Pairing 432、
+Settings 615、ReadTools 420、WriteTools 431、
+WriteSupport 453、EditorTools 326、SettingsTools 134、
+Ops 604、OpsCommand 487、Restore 143、QR 28）。
+被 `MOMENT_BRIDGE_TESTS` 隔离的只有 UITest/Scenarios/
+ExportProbe 测试面 55 文件 35,434 行（二进制 +1.37MB，
+生产包不含）。268 包实测命中 `bridge_status`、
+`notes_get`、`diag_tail` 标记。
+
+### 1.2 47 工具能力矩阵
+
+协议版本钉 MCP 2025-06-18，设备面承载原始 JSON-RPC
+帧（自定义设备传输，非标准 MCP 传输），清单哈希
+manifestHash 与中继 worker、连接器 manifest 三方对账。
+
+| 层 | 件数 | 工具 | 生产可用性 |
+|---|---:|---|---|
+| read | 17 | bridge_status、app_state、diag_tail、diag_search、notes_list、notes_search、notes_get、settings_get、editor_get_state、ops_get_effective、ops_get_sources、ops_validate、ops_command_preview、ops_command_status、rescue_status、ops_refresh 等 | 配对即授 |
+| write | 10 | settings_set_language、settings_set_toggle、settings_clear_weather_key、notes_soft_delete、notes_restore_deleted、editor_delete_block、editor_move_block、editor_open、editor_focus_block、editor_save_now | 配对勾选、默认不授 |
+| ops | 9 | notes_delete_permanent、rescue_try_normal_start、rescue_arm_safe_mode、rescue_clear_caches、rescue_open_readonly、backup_restore_snapshot、ops_command_issue、ops_command_revoke 等 | ops scope + 多数两段提交 |
+| 测试专用 | 13 | uitest_* 4、scenarios_* 3、metrics_* 4、export_probe、export_fail_probe | 生产包回 `bridge_tests_disabled` |
+
+未入册（有意缺席，调用回 unknown_tool）：正文级写
+`notes_create`、`editor_insert_block`、
+`editor_update_block`、`editor_set_block_type`，
+待端到端加密专项评审（`MomentBridgeProtocol.swift:28`）。
+这是 AI 拓展面当前最大缺口：能读、能删、能移块，
+不能新建/写正文。
+
+### 1.3 scope 守卫与 relay 链路
+
+- 默认关：`bridgeEnabled` 缺省 false，关时不连接。
+- 配对授权：设置页显式点按确认，read 恒授、
+  write/ops 默认不勾；客户端密钥一次性展示不落盘。
+- relay：`moment-bridge.overtrees.workers.dev`
+  （Cloudflare Worker + DO 会话室，与 moment-ops
+  不同域）；WSS 出站 + challenge 签名应答 +
+  resume 令牌；scopes 由 relay welcome 回带存 Keychain。
+- 前台：进后台发 presence=background、socket 挂起
+  不假装在线；回前台探活 2 秒判死重连；心跳
+  20s/超时 50s。单帧上限 1MiB，Diag 回读上限 256KiB。
+- 纵深：安全模式受限集 9 件、OPS 指令可禁桥、
+  只读打开态拒写、写操作快照先行+幂等+docHash
+  乐观并发、不可逆操作两段提交（dryRun 令牌绑
+  参数哈希 60 秒）。
+
+缺口：①桥入口在设置高级页深处，默认关+未配对时
+AI 侧只见离线无引导；②正文写工具缺席；③metrics
+隔离使真机性能量测不可达（可接受）。
+
+### 1.4 脚本宿主可行性
+
+- JavaScriptCore 是 iOS 系统框架（iOS 7 起），
+  `JSContext` 可直接链接，无需打包引擎，体积增量
+  仅宿主胶水代码。App 内现无 JSC 使用（WKWebView
+  仅测试面 ExportProbe 用），属新增面。
+- JSC 无 DOM、无文件系统、无网络（除非宿主注入），
+  天然沙箱：脚本只能调用宿主注入的 API 对象。
+  可设执行超时（watchdog 终止）、内存与调用次数
+  上限、禁止 eval 嵌套下载代码。
+- 宿主 API 面设计：以桥本体工具分发为单源——脚本
+  内 `moment.call(tool, args)` 与 MCP 工具同路
+  分发、同 scope 校验、同 Diag 记行，不开第二条
+  权限通道。脚本权限 = 安装时声明的 scope 子集 ∩
+  配对授权，运行时逐调用校验。
+- Web 端同构：Web 本身 JS 环境，脚本插件可同格式
+  运行于 Worker/隔离上下文，宿主 API 同名同义；
+  双端插件一份脚本两端跑（能力差异以
+  `moment.capabilities()` 探询）。
+
+## 二、目标架构
+
+```
+AI 模型 / 自动化客户端
+        │ MCP (JSON-RPC)
+   relay (Worker+DO) ── 签名鉴权、scope 回带
+        │ WSS
+┌─ Moment App ─────────────────────────────┐
+│ 桥本体 = 宿主 API 面                      │
+│  ├─ 工具分发器（scope 校验、两段提交、    │
+│  │   快照/幂等、Diag 记行）               │
+│  ├─ MCP 工具面（47 件 + 正文写补齐）       │
+│  └─ 脚本宿主（JSC 沙箱）                  │
+│       └─ 插件脚本 ── moment.call() ──┐   │
+│  产品模块 Library/Diag/Ops/Editor ◀───┘   │
+└──────────────────────────────────────────┘
+```
+
+原则：单一分发单源（MCP 调用与脚本调用同路）、
+权限只收紧不放宽（插件 scope ⊆ 配对 scope）、
+测试面继续隔离（UITest/Scenarios/ExportProbe
+不进生产、不进插件 API）。
+
+### 2.1 MCP 工具面补齐
+
+- 正文写四件入册（加密口径见 §四裁定项 A）。
+- 批量/事务面：`notes_batch`（多操作一事务、
+  全成全败或逐项回报）供 AI 整理场景。
+- 事件订阅面：笔记变更/编辑状态事件推送
+  （MCP notification），自动化免轮询。
+- 导出面生产化：`export_note`（MD/HTML 文本
+  回传，区别于测试用 export_probe）。
+
+### 2.2 脚本插件格式
+
+- 包格式：单文件 `.moment-plugin.js` + 头部
+  manifest 注释块（id、name、version、apiVersion、
+  scopes 声明、作者、签名）。
+- 版本：apiVersion 语义版本，宿主按主版本兼容
+  矩阵拒载不兼容插件并明示原因。
+- 签名：Ed25519 作者签名，宿主验签后才安装；
+  未签名插件仅开发者模式可装且常驻标记。
+- 分发：见 §四裁定项 B（本地导入 / 自有仓库 /
+  relay 分发三选）。
+- 生命周期：安装（验签+scope 确认页）→ 启用 →
+  触发（手动/事件/定时，定时受 iOS 后台限制
+  仅前台与 BGTask 窗口）→ 停用/卸载（数据
+  隔离区随删）。
+
+### 2.3 权限模型与 scope 合流
+
+现有 read/write/ops 三层 scope 不动，插件权限
+在其上收紧：插件 manifest 声明 scopes，安装时
+用户逐项确认，运行时有效权限 = 插件声明 ∩
+配对授权 ∩ 桥总开关。写/ops 工具经插件调用
+仍走两段提交与快照管线；插件无权自授、无权
+调用测试专用工具、无权访问其他插件隔离区。
+每次插件调用 Diag 记行带 plugin id（src 面
+新增 `plugin:<id>`），可审计可吊销（单插件
+停用不影响桥本体）。
+
+### 2.4 安全边界
+
+- 脚本沙箱：JSC 无 DOM/FS/网络，宿主只注入
+  `moment` 对象；执行超时与调用配额硬上限；
+  脚本异常不崩 App（JSContext 隔离 + 结果
+  校验）。
+- 数据面：notes_get/diag 经 relay 转发，relay
+  为信任点；正文写入册后写面同理，加密口径
+  决定 relay 可见性（§四 A）。
+- 密钥面：配对密钥泄漏后 write/ops 滥用风险
+  由吊销通道（disconnectAndRevoke）兜底；
+  插件签名密钥与配对密钥分离。
+- 耗电：桥开启且 App 前台才有 WSS+心跳；
+  脚本定时触发受系统后台窗约束，不常驻。
+
+## 三、阶段划分
+
+| 阶段 | 内容 | 体积账 | 风险 | 验证账 |
+|---|---|---|---|---|
+| 一（本线） | 盘点+方案文档 | 0 | 无 | 文档核销 |
+| 二 | 桥可达性：设置页桥入口提升、配对引导、真机直连复证；metrics 四件评估生产化 | 约 0（UI 文案级） | 低 | 真机配对一趟、L2 锁 |
+| 三 | 正文写四件入册（按裁定 A 口径）+ export_note + 批量面 | 工具实现约 600–1,000 行，压缩增量约 30–50KB | 中（写面扩大） | L1 行为锁：快照/幂等/docHash/两段，景定向 |
+| 四 | 脚本宿主：JSC 沙箱、moment.call 单源分发、插件格式/验签/安装页、权限合流 | 宿主胶水约 800–1,200 行，约 40–60KB；JSC 系统框架零打包 | 中高（新执行面） | 沙箱逃逸负对照、scope 越权负对照、超时终止锁、L1/L2 分级 |
+| 五 | 事件订阅 + Web 同构宿主 + 插件分发渠道（按裁定 B） | 双端各约 500 行 | 中 | 双端同脚本对照跑、事件时序锁 |
+
+每阶段独立合入出包，不攒批；阶段三/四触 L1
+数据面，判定按 diff 定向选景，断言锁行为带
+负对照（越权调用必拒、未签名必拒、超时必终止）。
+
+## 四、待用户裁定项
+
+**A. 正文写工具加密口径**（阶段三前置）
+1. 明文经 relay（现状读面同口径）：实现最简，
+   relay 可见正文写内容。
+2. 端到端加密帧（客户端公钥加密、relay 只转发
+   密文）：relay 不可见，需密钥管理与多客户端
+   分发设计，工期最长。
+3. 仅本地/局域网直连写（relay 只读、写走
+   本地通道）：折中，AI 云端场景受限。
+
+**B. 脚本分发渠道**（阶段五前置，阶段四可先
+本地导入）
+1. 本地文件导入（分享表单/文件 App）：零运营，
+   无生态发现面。
+2. 自有 Git 仓库索引：作者 PR 入册，签名+评审，
+   轻运营。
+3. relay 分发服务：发现/更新/吊销齐全，运营与
+   合规成本最高。
+
+**C. 权限模型粒度**
+1. 沿用 read/write/ops 三层（插件声明到层）。
+2. 细到工具级声明（插件逐工具申请，确认页
+   更长、审计更细）。
+
+**D. 阶段顺序**：二→三→四→五 是否照此推进，
+或脚本宿主（四）先于正文写（三）。
+
+## 五、未验与说明
+
+- 本方案基于源码通读与 268 包标记实证，未做
+  真机桥直连实测（待阶段二）。
+- JSC 体积/性能为系统框架常识量级，阶段四
+  落码时以构建实测为准。
+- Web 同构宿主仅方案级，Web 桥现状不在本线
+  盘点范围，阶段五前补盘点。
