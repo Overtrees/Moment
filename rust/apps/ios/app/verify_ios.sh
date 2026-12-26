@@ -158,7 +158,7 @@ cat MomentHomeDerive.swift MomentHomeAvatar.swift MomentHomeScroll.swift MomentH
 # 断言面统一改读本面——段锚跨册按旧序成立、计数守恒；
 # SETVIEWS 变量保留指核心文件，仅存定义与沿革注释）。
 SETALL=$(mktemp /tmp/moment_settings_family.XXXXXX)
-cat MomentSettings.swift MomentSettingsBackup.swift MomentSettingsWeather.swift MomentSettingsGestures.swift MomentSettingsLanguage.swift > "$SETALL"
+cat MomentSettings.swift MomentSettingsBackup.swift MomentSettingsWeather.swift MomentSettingsGestures.swift MomentSettingsLanguage.swift MomentSettingsAdvanced.swift > "$SETALL"  # 阶段二 SettingsSubPage 迁高级页文件，合读面末尾纳入保段锚序
 # 媒体解码族合读面（第二轮拆分·媒体+桥工具道：八件；原以 MDEC
 # 直读单文件的断言面统一改读本面）。拼接序 = 各册旧单文件起始
 # 跨度序（核心/驻留/背景派生/失效世代/预热/头像/加载承载/派生
@@ -170,7 +170,7 @@ cat MomentMediaDecode.swift MomentMediaPin.swift MomentMediaBg.swift MomentMedia
 # 只读/写底座/在席编辑/写工具/设置工具；原以 BTOOLS 直读单文件
 # 的断言面统一改读本面）。
 BTOOLSALL=$(mktemp /tmp/moment_bridgetools_family.XXXXXX)
-cat MomentBridgeTools.swift MomentBridgeReadTools.swift MomentBridgeWriteSupport.swift MomentBridgeEditorTools.swift MomentBridgeWriteTools.swift MomentBridgeSettingsTools.swift > "$BTOOLSALL"
+cat MomentBridgeTools.swift MomentBridgeReadTools.swift MomentBridgeWriteSupport.swift MomentBridgeEditorTools.swift MomentBridgeWriteTools.swift MomentBridgeSettingsTools.swift MomentBridgeCrypto.swift MomentBridgeBodyTools.swift MomentBridgeBatch.swift > "$BTOOLSALL"
 # 尾批 F 道族合读面（六族，各核心 + 分册、旧单文件声明序；原以
 # 单文件变量直读的断言面统一改读各合读面，段锚跨册按旧序成立、
 # 计数守恒）：桥本体/桥运维/编辑器文本/MD 视图/图片视图。

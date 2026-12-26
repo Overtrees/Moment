@@ -5,9 +5,11 @@
 // Streamable HTTP（POST /mcp）；设备面 = App 出站
 // WSS（GET /app/connect），承载原始 MCP JSON-RPC
 // 帧（自定义设备传输，非标准 MCP 传输）。
-// 中继零业务存储：只存配对元数据（公钥、凭据哈
-// 希、能力位、状态）与调用元计数；不落笔记正文、
-// Diag 正文、工具参数与结果。
+// 中继零业务明文存储：只存配对元数据（公钥、凭
+// 据哈希、能力位、状态）、调用元计数与阶段五事
+// 件订阅的密文环形缓冲（sealed 对中继不透明、只
+// 按 subscriptionId/seq 入环）；不落笔记正文、
+// Diag 正文、工具参数与结果明文。
 // 与 moment-ops 完全独立（不同 Worker/凭据域）。
 
 const PROTOCOL_PREFERRED = "2025-06-18";
@@ -38,6 +40,17 @@ const WAIT_POLL_MS = 200;
 // 重置同步清哈希。未命中/过期一律回
 // resume_rejected，App 无感回退现行挑战路径。
 const RESUME_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+// 阶段五事件环：每订阅 storage 键
+// `events:<subscriptionId>` 存 {events,dropped,
+// nextSeq}，环上限 200 件（超限丢最旧、dropped
+// 计数）；events_poll 单次回至多 100 件，waitMs
+// 钳 0..20000 长轮询、100ms 间隔查 storage。
+const EVENT_RING_MAX = 200;
+const EVENT_POLL_MAX = 100;
+const EVENT_WAIT_MAX_MS = 20000;
+const EVENT_POLL_INTERVAL_MS = 100;
+const EVENT_SUBSCRIPTION_ID_MAX = 256;
+const EVENT_SEALED_MAX_CHARS = 65536;
 
 // 工具清单（M1 只读集 + M2 落地集：设置写、删除
 // 系、块级结构写、ops_validate、rescue 动作；
@@ -64,9 +77,16 @@ const RESUME_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 // scenarios_run 不入下方任何 scope 集合——逐
 // 景 scope 由 App 场景注册表声明、分发器受理
 // 时验足点名（声明制，中继只转发）。
-// 正文级工具（notes_create、editor_insert_
-// block、editor_update_block、editor_set_block_
-// type）待端到端加密专项评审裁定，不入册。
+// 阶段三入册（2026-12-26，裁定 A 端到端加密
+// 帧）：正文写四件 + notes_batch，write 层 +
+// 强制加密帧（arguments 只带 _e2e 密文帧，中
+// 继只见工具名与密文；明文调用 App 回
+// e2e_required）。合计 52 件。
+// 阶段五入册：export_note + 事件订阅三件
+// [events_subscribe / events_unsubscribe /
+// events_poll]，全 read 级——subscribe /
+// unsubscribe 强制加密帧、poll 中继执行拉密文
+// 环、export_note 可选加密帧。合计 56 件。
 // 与 App 侧 MomentBridgeProtocol.swift 的 manifest
 // 逐字对齐；manifestHash = sha256(
 //   protocol + "|" + 工具名排序后逗号连接)。
@@ -621,6 +641,60 @@ const TOOLS = [
       additionalProperties: false,
     },
   },
+  {
+    name: "notes_create",
+    description: "新建笔记（需 write 能力位 + 端到端加密帧）：真参数 {title?,pinned?,blocks?:[{type,text?,level?,checked?,variant?,lang?,items?}],idempotencyKey} 加密于 _e2e 内，中继不见正文。块型限文本族/列表/divider。写前自动快照。",
+    inputSchema: { type: "object", properties: { _e2e: { type: "object", description: "端到端加密帧 {v:1,epk,nonce,ct}（base64）；真参数 JSON 加密于 ct 内，见 docs/MCP-BRIDGE-UPGRADE.md 阶段三", properties: { v: { type: "integer" }, epk: { type: "string" }, nonce: { type: "string" }, ct: { type: "string" } }, required: ["v", "epk", "nonce", "ct"], additionalProperties: false } }, required: ["_e2e"], additionalProperties: false },
+  },
+  {
+    name: "editor_insert_block",
+    description: "向一篇笔记插入一个块（需 write + 加密帧）：真参数 {memoId,block:{type,text?...},toIndex?/beforeBlockId?/afterBlockId?（缺省文末）,expectedDocHash,idempotencyKey}。在席篇回 memo_busy。",
+    inputSchema: { type: "object", properties: { _e2e: { type: "object", description: "端到端加密帧 {v:1,epk,nonce,ct}（base64）；真参数 JSON 加密于 ct 内，见 docs/MCP-BRIDGE-UPGRADE.md 阶段三", properties: { v: { type: "integer" }, epk: { type: "string" }, nonce: { type: "string" }, ct: { type: "string" } }, required: ["v", "epk", "nonce", "ct"], additionalProperties: false } }, required: ["_e2e"], additionalProperties: false },
+  },
+  {
+    name: "editor_update_block",
+    description: "改一个块的正文/勾选/级别/变体/语言/列表项（需 write + 加密帧）：真参数 {memoId,blockId,text?/checked?/level?/variant?/lang?/items?,expectedDocHash,idempotencyKey}，至少一项。",
+    inputSchema: { type: "object", properties: { _e2e: { type: "object", description: "端到端加密帧 {v:1,epk,nonce,ct}（base64）；真参数 JSON 加密于 ct 内，见 docs/MCP-BRIDGE-UPGRADE.md 阶段三", properties: { v: { type: "integer" }, epk: { type: "string" }, nonce: { type: "string" }, ct: { type: "string" } }, required: ["v", "epk", "nonce", "ct"], additionalProperties: false } }, required: ["_e2e"], additionalProperties: false },
+  },
+  {
+    name: "editor_set_block_type",
+    description: "块转型（需 write + 加密帧）：真参数 {memoId,blockId,type,level?/checked?/variant?/lang?,expectedDocHash,idempotencyKey}；正文保真取材，id 不变。",
+    inputSchema: { type: "object", properties: { _e2e: { type: "object", description: "端到端加密帧 {v:1,epk,nonce,ct}（base64）；真参数 JSON 加密于 ct 内，见 docs/MCP-BRIDGE-UPGRADE.md 阶段三", properties: { v: { type: "integer" }, epk: { type: "string" }, nonce: { type: "string" }, ct: { type: "string" } }, required: ["v", "epk", "nonce", "ct"], additionalProperties: false } }, required: ["_e2e"], additionalProperties: false },
+  },
+  {
+    name: "notes_batch",
+    description: "批量事务（需 write + 加密帧）：真参数 {ops:[{tool,arguments}]（1..50，限 notes_create 与块写五件）,idempotencyKey,dryRun?,actionToken?}，全成全败、失败整批回滚回 batch_rolled_back；含 editor_delete_block 的批须两段提交（先 dryRun 取 actionToken）。",
+    inputSchema: { type: "object", properties: { _e2e: { type: "object", description: "端到端加密帧 {v:1,epk,nonce,ct}（base64）；真参数 JSON 加密于 ct 内，见 docs/MCP-BRIDGE-UPGRADE.md 阶段三", properties: { v: { type: "integer" }, epk: { type: "string" }, nonce: { type: "string" }, ct: { type: "string" } }, required: ["v", "epk", "nonce", "ct"], additionalProperties: false } }, required: ["_e2e"], additionalProperties: false },
+  },
+  {
+    name: "export_note",
+    description: "导出一篇笔记为 MD/HTML 文本（read 级）：参数 {id,format?:md|html（缺省 md）}；可选 _e2e 加密帧（真参数 {id,format} 加密于内、回包同帧加密），不带 _e2e 时明文调用口径不变。",
+    inputSchema: { type: "object", properties: { id: { type: "string" }, format: { type: "string", enum: ["md", "html"] }, _e2e: { type: "object", description: "端到端加密帧 {v:1,epk,nonce,ct}（base64）；真参数 JSON 加密于 ct 内，见 docs/MCP-BRIDGE-UPGRADE.md 阶段五", properties: { v: { type: "integer" }, epk: { type: "string" }, nonce: { type: "string" }, ct: { type: "string" } }, required: ["v", "epk", "nonce", "ct"], additionalProperties: false } }, anyOf: [{ required: ["id"] }, { required: ["_e2e"] }], additionalProperties: false },
+  },
+  {
+    name: "events_subscribe",
+    description: "事件订阅（read 级 + 强制加密帧）：真参数 {topics:[notes.changed|editor.state],clientPubKeyB64} 加密于 _e2e 内，中继不见 topics 与公钥；App 回 subscriptionId，事件以 clientPubKeyB64 封帧后入中继环形缓冲、由 events_poll 拉取。明文调用 App 回 e2e_required。",
+    inputSchema: { type: "object", properties: { _e2e: { type: "object", description: "端到端加密帧 {v:1,epk,nonce,ct}（base64）；真参数 JSON 加密于 ct 内，见 docs/MCP-BRIDGE-UPGRADE.md 阶段五", properties: { v: { type: "integer" }, epk: { type: "string" }, nonce: { type: "string" }, ct: { type: "string" } }, required: ["v", "epk", "nonce", "ct"], additionalProperties: false } }, required: ["_e2e"], additionalProperties: false },
+  },
+  {
+    name: "events_unsubscribe",
+    description: "取消事件订阅（read 级 + 强制加密帧）：真参数 {subscriptionId} 加密于 _e2e 内；App 停推并令中继 purge 该订阅环形缓冲。明文调用 App 回 e2e_required。",
+    inputSchema: { type: "object", properties: { _e2e: { type: "object", description: "端到端加密帧 {v:1,epk,nonce,ct}（base64）；真参数 JSON 加密于 ct 内，见 docs/MCP-BRIDGE-UPGRADE.md 阶段五", properties: { v: { type: "integer" }, epk: { type: "string" }, nonce: { type: "string" }, ct: { type: "string" } }, required: ["v", "epk", "nonce", "ct"], additionalProperties: false } }, required: ["_e2e"], additionalProperties: false },
+  },
+  {
+    name: "events_poll",
+    description: "事件拉取（read 级，中继执行）：明文参数 {subscriptionId,afterSeq?（缺省 0）,waitMs?（缺省 0，钳 0..20000 长轮询）}；回 afterSeq 之后至多 100 件密文事件 {seq,ts,sealed} 与 {dropped,nextSeq,serverTs}，nextSeq 为下一轮 afterSeq 游标（末件 seq、无新事件时为 afterSeq）；未知 subscriptionId 回空事件不报错。App 离线时亦可拉已缓冲事件。",
+    inputSchema: {
+      type: "object",
+      properties: {
+        subscriptionId: { type: "string", minLength: 1, maxLength: 256 },
+        afterSeq: { type: "integer", minimum: 0 },
+        waitMs: { type: "integer", minimum: 0, maximum: 20000 },
+      },
+      required: ["subscriptionId"],
+      additionalProperties: false,
+    },
+  },
 ];
 const TOOL_NAMES = new Set(TOOLS.map((t) => t.name));
 const OPS_SCOPE_TOOLS = new Set(["ops_refresh", "notes_delete_permanent", "rescue_try_normal_start", "rescue_arm_safe_mode", "backup_restore_snapshot", "ops_command_issue", "ops_command_revoke", "rescue_clear_caches", "rescue_open_readonly"]);
@@ -629,11 +703,13 @@ const WRITE_SCOPE_TOOLS = new Set([
   "notes_soft_delete", "notes_restore_deleted",
   "editor_delete_block", "editor_move_block",
   "editor_open", "editor_focus_block", "editor_save_now",
+  "notes_create", "editor_insert_block", "editor_update_block",
+  "editor_set_block_type", "notes_batch",
 ]);
 const UITEST_SCOPE_TOOLS = new Set([
   "uitest_list_surfaces", "uitest_run", "uitest_get_result", "uitest_measure",
 ]);
-const RELAY_TOOLS = new Set(["ops_get_sources"]);
+const RELAY_TOOLS = new Set(["ops_get_sources", "events_poll"]);
 // 工具所需 scope 单点判定（观察登记处置）：
 // tools/call 受理门与 tools/list 可见性共用此
 // 判定，清单与受理口径不分叉。null = read 级
@@ -646,6 +722,26 @@ function requiredScope(name) {
   }
   if (WRITE_SCOPE_TOOLS.has(name)) return "write";
   return null;
+}
+// 阶段五事件形态校验：subscriptionId 非空有界
+// 串；sealed 对中继不透明——非空串或非空普通对
+// 象（封帧形态由 App/客户端契约定，中继只验有
+// 界不解析），序列化超限拒入环防存储膨胀。
+function isValidSubscriptionId(v) {
+  return typeof v === "string" && v.length >= 1
+    && v.length <= EVENT_SUBSCRIPTION_ID_MAX;
+}
+function isValidSealed(v) {
+  if (typeof v === "string") {
+    return v.length >= 1 && v.length <= EVENT_SEALED_MAX_CHARS;
+  }
+  if (!v || typeof v !== "object" || Array.isArray(v)) return false;
+  try {
+    const s = JSON.stringify(v);
+    return s.length > 2 && s.length <= EVENT_SEALED_MAX_CHARS;
+  } catch {
+    return false;
+  }
 }
 
 const OPS_SOURCES = [
@@ -785,6 +881,7 @@ export class BridgeRoom {
     this.pending = new Map(); // relayId -> {resolve, timer}
     this.seq = 0;
     this.rate = { windowStart: 0, count: 0 };
+    this.eventLock = Promise.resolve(); // 事件环读改写串行链
   }
 
   async record() {
@@ -890,7 +987,7 @@ export class BridgeRoom {
   // ----- 配对 -----
 
   async pairStart(body) {
-    const { pairingId, pubKeyB64, fingerprint, label, scopes } = body || {};
+    const { pairingId, pubKeyB64, fingerprint, label, scopes, e2ePubKeyB64 } = body || {};
     if (!pairingId || !pubKeyB64 || !fingerprint) {
       return jsonResponse({ error: "bad_request" }, 400);
     }
@@ -938,6 +1035,9 @@ export class BridgeRoom {
       fingerprint,
       label: typeof label === "string" ? label.slice(0, 64) : "",
       requestedScopes: Array.isArray(scopes) ? scopes : ["read"],
+      // 设备 E2E 公钥（阶段三）：只存公钥，confirm
+      // 回带客户端封帧；旧 App 不带此键存空串。
+      e2ePubKeyB64: typeof e2ePubKeyB64 === "string" ? e2ePubKeyB64.slice(0, 256) : "",
       scopes: [],
       clientKeyHash: "",
       state: "pending",
@@ -964,6 +1064,7 @@ export class BridgeRoom {
     if (rec.state === "paired") {
       out.scopes = rec.scopes;
       out.pairedAt = rec.pairedAt;
+      out.e2ePubKeyB64 = rec.e2ePubKeyB64 || "";
     }
     return jsonResponse(out);
   }
@@ -997,7 +1098,7 @@ export class BridgeRoom {
     rec.pairedAt = Date.now();
     await this.saveRecord(rec);
     const clientKey = "mb1." + rec.pairingId + "." + secret;
-    return jsonResponse({ clientKey, scopes: granted, fingerprint: rec.fingerprint });
+    return jsonResponse({ clientKey, scopes: granted, fingerprint: rec.fingerprint, e2ePubKeyB64: rec.e2ePubKeyB64 || "", e2eVersion: 1 });
   }
 
   async revoke(body, request) {
@@ -1199,6 +1300,18 @@ export class BridgeRoom {
         try { ws.send(JSON.stringify({ "moment.control": "pong" })); } catch { /* noop */ }
         return;
       }
+      if (control === "event" || control === "event_purge") {
+        // 阶段五事件入环/purge：须 authed，未认证
+        // 静默丢弃（不回帧、不落存储、不给存在性
+        // 信号）；形态非法同样静默丢弃。sealed 不
+        // 解析、ts 由服务端打。
+        if (!att.authed) return;
+        try {
+          if (control === "event") await this.appendEvent(msg);
+          else await this.purgeEvents(msg);
+        } catch { /* 存储失败静默丢帧，不断连 */ }
+        return;
+      }
       // presence / incident_hint 等：只作在线信
       // 号，不落存储、不转发（R2 同口径删存储
       // 往返；在线时刻由入口的 att 刷新段承担）。
@@ -1228,6 +1341,67 @@ export class BridgeRoom {
     // 干等各自超时。
     this.failPendingFor(ws);
     try { ws.close(4000, "socket_error"); } catch { /* noop */ }
+  }
+
+  // 事件环读改写串行化：event 帧连发时逐帧
+  // get→改→put 若交错会互相覆盖（丢事件/
+  // dropped 计数错），以 promise 链串行 append
+  // 与 purge；poll 只读不入链（长轮询不得堵入环）。
+  async withEventLock(fn) {
+    const prev = this.eventLock;
+    let release;
+    this.eventLock = new Promise((r) => { release = r; });
+    await prev;
+    try {
+      return await fn();
+    } finally {
+      release();
+    }
+  }
+
+  // event 控制帧入环：seq 须为 ≥1 整数且严格大
+  // 于已收最大 seq（重复/倒退丢弃）；环上限
+  // EVENT_RING_MAX，超限丢最旧并 dropped++；
+  // ring.nextSeq 记已收最大 seq（= 下一轮 poll
+  // 的 afterSeq 游标口径，见 eventsPoll）。
+  async appendEvent(msg) {
+    const { subscriptionId, seq, sealed } = msg || {};
+    if (!isValidSubscriptionId(subscriptionId)
+        || !Number.isInteger(seq) || seq < 1
+        || !isValidSealed(sealed)) {
+      return;
+    }
+    await this.withEventLock(async () => {
+      const key = "events:" + subscriptionId;
+      const stored = await this.state.storage.get(key);
+      const ring = (stored && typeof stored === "object"
+          && Array.isArray(stored.events))
+        ? stored
+        : { events: [], dropped: 0, nextSeq: 0 };
+      if (!Number.isInteger(ring.dropped) || ring.dropped < 0) {
+        ring.dropped = 0;
+      }
+      const lastSeq = ring.events.length
+        ? (ring.events[ring.events.length - 1].seq || 0) : 0;
+      const seenMax = Math.max(
+        Number.isInteger(ring.nextSeq) ? ring.nextSeq : 0, lastSeq);
+      if (seq <= seenMax) return; // 重复/倒退
+      ring.events.push({ seq, ts: Date.now(), sealed });
+      while (ring.events.length > EVENT_RING_MAX) {
+        ring.events.shift();
+        ring.dropped += 1;
+      }
+      ring.nextSeq = seq;
+      await this.state.storage.put(key, ring);
+    });
+  }
+
+  async purgeEvents(msg) {
+    const { subscriptionId } = msg || {};
+    if (!isValidSubscriptionId(subscriptionId)) return;
+    await this.withEventLock(async () => {
+      await this.state.storage.delete("events:" + subscriptionId);
+    });
   }
 
   // ----- 助手面 MCP -----
@@ -1336,7 +1510,9 @@ export class BridgeRoom {
       rec.lastSeenAt = rec.lastSeenAt || 0;
       await this.saveRecord(rec);
       if (RELAY_TOOLS.has(name)) {
-        const result = await this.opsGetSources();
+        const result = name === "events_poll"
+          ? await this.eventsPoll(args)
+          : await this.opsGetSources();
         return jsonResponse({ jsonrpc: "2.0", id: rpc.id, result }, 200, sessionHeaders);
       }
       let ws = this.deviceSocket();
@@ -1427,6 +1603,63 @@ export class BridgeRoom {
     out.peersAgree = peerSets.length === 2
       && opsCanonical(peerSets[0]) === opsCanonical(peerSets[1]);
     return toolOkResult(out);
+  }
+
+  // events_poll 中继执行（阶段五）：读密文环回
+  // afterSeq 之后至多 EVENT_POLL_MAX 件；无新事
+  // 件且 waitMs>0 时长轮询（100ms 查 storage）至
+  // 有事件或超时——未知 subscriptionId 同样等满
+  // 窗后回空（dropped=0、nextSeq=afterSeq，不泄
+  // 漏存在性、不报错）。nextSeq = 本批末件 seq
+  // （无新事件为 afterSeq），客户端原样作下一轮
+  // afterSeq 不丢件（单批截断时亦然）；dropped
+  // 为环累计丢弃数。参数非法回 invalid_params。
+  async eventsPoll(args) {
+    if (!args || typeof args !== "object" || Array.isArray(args)
+        || !isValidSubscriptionId(args.subscriptionId)) {
+      return toolErrorResult(
+        "invalid_params", "subscriptionId must be a non-empty string");
+    }
+    const afterSeq = args.afterSeq === undefined ? 0 : args.afterSeq;
+    if (!Number.isInteger(afterSeq) || afterSeq < 0) {
+      return toolErrorResult(
+        "invalid_params", "afterSeq must be an integer >= 0");
+    }
+    const waitRaw = args.waitMs === undefined ? 0 : args.waitMs;
+    if (typeof waitRaw !== "number" || !Number.isFinite(waitRaw)) {
+      return toolErrorResult(
+        "invalid_params", "waitMs must be a finite number");
+    }
+    const waitMs = Math.min(
+      EVENT_WAIT_MAX_MS, Math.max(0, Math.floor(waitRaw)));
+    const { subscriptionId } = args;
+    const key = "events:" + subscriptionId;
+    const deadline = Date.now() + waitMs;
+    for (;;) {
+      const ring = await this.state.storage.get(key);
+      const stored = (ring && typeof ring === "object"
+          && Array.isArray(ring.events)) ? ring : null;
+      const events = stored
+        ? stored.events
+            .filter((e) => e && Number.isInteger(e.seq)
+              && e.seq > afterSeq)
+            .slice(0, EVENT_POLL_MAX)
+        : [];
+      const remaining = deadline - Date.now();
+      if (events.length > 0 || remaining <= 0) {
+        return toolOkResult({
+          subscriptionId,
+          events,
+          dropped: stored && Number.isInteger(stored.dropped)
+            && stored.dropped > 0 ? stored.dropped : 0,
+          nextSeq: events.length
+            ? events[events.length - 1].seq : afterSeq,
+          serverTs: Date.now(),
+        });
+      }
+      await new Promise((r) => setTimeout(
+        r, Math.min(EVENT_POLL_INTERVAL_MS, remaining)));
+    }
   }
 }
 

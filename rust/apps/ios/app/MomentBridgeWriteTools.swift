@@ -15,7 +15,9 @@ import Foundation
 // .seatedConflict：在席即拒），docHash 守卫 +
 // 写后回读仍作第二道保底；U0 定案 impl_uitest
 // _u0.md。正文级写（新建/插块/改块/类型转换）
-// 不在本批：待端到端加密专项评审裁定。
+// 阶段三已入册（MomentBridgeBodyTools，强制
+// 端到端加密帧）；guardedMemo/persistBlocks
+// 放宽 internal 供正文写与批量共用同一守卫链。
 
 
 enum BridgeWriteTools {
@@ -29,7 +31,7 @@ enum BridgeWriteTools {
     /// doc 守卫三件套：memoId/idempotencyKey/
     /// expectedDocHash 必填校验 + 目标查找 +
     /// 哈希比对（不匹配回 revision_conflict）。
-    private static func guardedMemo(
+    static func guardedMemo(
         _ args: [String: Any], library: Library
     ) -> Result<(MemoItem, String), BridgeToolError> {
         guard let id = args["memoId"] as? String,
@@ -238,7 +240,7 @@ enum BridgeWriteTools {
     /// 块级结构写的重组落盘共用路：规范节点数组
     /// 经变换后以 BlockState 重建、Library
     /// .persist 落盘、回读块序校验。
-    private static func persistBlocks(
+    static func persistBlocks(
         item: MemoItem, nodes: [[String: Any]],
         library: Library
     ) -> Result<(MemoItem, String), BridgeToolError> {

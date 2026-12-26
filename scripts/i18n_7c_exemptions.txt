@@ -128,3 +128,8 @@ zh-TW:weather.cond.moderate_snow
 zh-TW:weather.cond.storm_rain
 zh-TW:weather.cond.storm_snow
 zh-TW:export.compress_high
+zh-TW:bridge.plugin_cancel
+ja-JP:bridge.plugin_index_update
+zh-TW:bridge.plugin_index_update
+zh-TW:bridge.plugin_index_update_available
+zh-TW:bridge.plugin_timeout_dismiss

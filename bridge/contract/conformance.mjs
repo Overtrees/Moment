@@ -1,0 +1,268 @@
+// 跨端契约一致性检查（阶段五，docs/MCP-BRIDGE-
+// UPGRADE.md §五跨端共享三层之协议契约面）。
+// node bridge/contract/conformance.mjs 直接跑，
+// exit code 判绿（0 全过 / 1 有 FAIL）。
+//
+// 实读判定、不硬编工具数：iOS 清单与 relay 清单
+// 逐项对账，阶段五新工具（export_note/events_*
+// 等）任一端先落码而另一端未跟，本脚本即 FAIL
+// 并点名差异——这是预期行为，不是脚本过时。
+// 清单件数只判下限 ≥52（阶段三后基线），件数
+// 本身只报不判。
+//
+// 检查面：
+//   iOS MomentBridgeProtocol.swift toolNames
+//   relay worker.js TOOLS 名集 + WRITE/OPS/
+//     UITEST scope 集
+//   iOS MomentBridgeTools.swift scope 集 +
+//     bridgeTestTools 测试专用集
+//   iOS MomentBridgeCrypto.swift
+//     BridgeE2E.requiredTools（强制加密帧集）
+//   bridge/plugins/index.json 条目（字段、
+//     sha256 与本地示例文件对账、tools ⊆ 清单
+//     且非测试专用、条目与 manifest 一致、
+//     Ed25519 验签）
+import { createHash, createPublicKey, verify }
+  from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = join(
+  dirname(fileURLToPath(import.meta.url)), "..", "..");
+const read = (rel) => readFileSync(join(ROOT, rel), "utf8");
+
+let failures = 0;
+function check(label, ok, detail = "") {
+  console.log((ok ? "PASS " : "FAIL ") + label
+    + (detail ? " — " + detail : ""));
+  if (!ok) failures++;
+}
+function diff(a, b) {
+  return [...a].filter((x) => !b.has(x)).sort();
+}
+function checkSetEq(label, a, b, aName, bName) {
+  const onlyA = diff(a, b);
+  const onlyB = diff(b, a);
+  check(label, onlyA.length === 0 && onlyB.length === 0,
+    onlyA.length || onlyB.length
+      ? `${aName} 独有 [${onlyA.join(", ")}]；`
+        + `${bName} 独有 [${onlyB.join(", ")}]`
+      : `${a.size} 件一致`);
+}
+function checkSubset(label, sub, sup, subName, supName) {
+  const extra = diff(sub, sup);
+  check(label, extra.length === 0,
+    extra.length
+      ? `${subName} 超出 ${supName}: [${extra.join(", ")}]`
+      : `${sub.size} 件 ⊆ ${supName}`);
+}
+
+// ---------- 解析：iOS Swift ----------
+function swiftSet(src, name) {
+  const at = src.indexOf("static let " + name);
+  if (at < 0) throw new Error("swift set not found: " + name);
+  const open = src.indexOf("[", src.indexOf("=", at));
+  const close = src.indexOf("]", open);
+  const body = src.slice(open, close)
+    .split("\n")
+    .map((line) => line.replace(/\/\/.*$/, ""))
+    .join("\n");
+  return [...body.matchAll(/"([a-z0-9_]+)"/g)]
+    .map((m) => m[1]);
+}
+
+const protoSrc = read("rust/apps/ios/app/MomentBridgeProtocol.swift");
+const toolsSrc = read("rust/apps/ios/app/MomentBridgeTools.swift");
+const cryptoSrc = read("rust/apps/ios/app/MomentBridgeCrypto.swift");
+
+const iosTools = swiftSet(protoSrc, "toolNames");
+const iosWrite = new Set(swiftSet(toolsSrc, "writeScopeTools"));
+const iosOps = new Set(swiftSet(toolsSrc, "opsScopeTools"));
+const iosUiTest = new Set(swiftSet(toolsSrc, "uiTestScopeTools"));
+const iosTestOnly = new Set(swiftSet(toolsSrc, "bridgeTestTools"));
+const e2eRequired = new Set(swiftSet(cryptoSrc, "requiredTools"));
+const iosProtoVer = protoSrc.match(
+  /protocolVersion = "([^"]+)"/)?.[1];
+
+// ---------- 解析：relay worker.js ----------
+const workerSrc = read("bridge/relay/worker.js");
+const toolsSeg = workerSrc
+  .split("const TOOLS = [")[1].split("\n];")[0];
+const relayTools = [...toolsSeg
+  .matchAll(/name: "([a-z0-9_]+)"/g)].map((m) => m[1]);
+function workerSet(name) {
+  const m = workerSrc.match(new RegExp(
+    "const " + name + " = new Set\\(\\[([\\s\\S]*?)\\]\\)"));
+  if (!m) throw new Error("worker set not found: " + name);
+  return new Set([...m[1].matchAll(/"([a-z0-9_]+)"/g)]
+    .map((x) => x[1]));
+}
+const relayWrite = workerSet("WRITE_SCOPE_TOOLS");
+const relayOps = workerSet("OPS_SCOPE_TOOLS");
+const relayUiTest = workerSet("UITEST_SCOPE_TOOLS");
+const relayProtoVer = workerSrc.match(
+  /PROTOCOL_PREFERRED = "([^"]+)"/)?.[1];
+
+// ---------- 工具清单对账 ----------
+const iosSet = new Set(iosTools);
+const relaySet = new Set(relayTools);
+console.log(`清单件数: iOS ${iosTools.length}`
+  + ` / relay ${relayTools.length}（只报不判，下限 52）`);
+check("清单件数 ≥52（阶段三基线）", iosSet.size >= 52,
+  `iOS ${iosSet.size} 件`);
+check("iOS toolNames 无重复", iosTools.length === iosSet.size);
+check("relay TOOLS 无重复",
+  relayTools.length === relaySet.size);
+checkSetEq("工具名集 iOS == relay", iosSet, relaySet,
+  "iOS", "relay");
+check("protocolVersion iOS == relay",
+  iosProtoVer === relayProtoVer,
+  `iOS ${iosProtoVer} / relay ${relayProtoVer}`);
+
+const manifestHash = (names, ver) => createHash("sha256")
+  .update(ver + "|" + [...names].sort().join(","))
+  .digest("hex");
+const iosHash = manifestHash(iosSet, iosProtoVer);
+const relayHash = manifestHash(relaySet, relayProtoVer);
+check("manifestHash 两端复算一致", iosHash === relayHash,
+  iosHash.slice(0, 8) + "… / " + relayHash.slice(0, 8) + "…");
+
+// ---------- scope 集对账 ----------
+checkSetEq("write scope 集 iOS == relay",
+  iosWrite, relayWrite, "iOS", "relay");
+checkSetEq("ops scope 集 iOS == relay",
+  iosOps, relayOps, "iOS", "relay");
+checkSetEq("uitest scope 集 iOS == relay",
+  iosUiTest, relayUiTest, "iOS", "relay");
+for (const [label, set] of [
+  ["write", iosWrite], ["ops", iosOps],
+  ["uitest", iosUiTest], ["测试专用", iosTestOnly],
+]) {
+  checkSubset(`${label} 集 ⊆ 工具清单`, set, iosSet,
+    label, "清单");
+}
+const overlap = (a, b) => [...a].filter((x) => b.has(x));
+check("write ∩ ops = ∅",
+  overlap(iosWrite, iosOps).length === 0,
+  overlap(iosWrite, iosOps).join(", "));
+check("write ∩ uitest = ∅",
+  overlap(iosWrite, iosUiTest).length === 0,
+  overlap(iosWrite, iosUiTest).join(", "));
+check("ops ∩ uitest = ∅（uitest 单列、层归 ops）",
+  overlap(iosOps, iosUiTest).length === 0,
+  overlap(iosOps, iosUiTest).join(", "));
+checkSubset("uitest ⊆ 测试专用集", iosUiTest, iosTestOnly,
+  "uitest", "bridgeTestTools");
+
+// ---------- 强制加密帧集 ----------
+checkSubset("BridgeE2E.requiredTools ⊆ 工具清单",
+  e2eRequired, iosSet, "requiredTools", "清单");
+// requiredTools 不判 scope 层归属：正文写在
+// write 层、事件订阅在 read 层（订阅参数含
+// 客户端公钥故强制帧），层归属由 scope 集对账
+// 单独钉，此处只报构成。
+console.log("requiredTools 构成: ["
+  + [...e2eRequired].sort().join(", ") + "]");
+// relay 侧对应工具的 inputSchema 须带 _e2e 帧形，
+// 否则客户端按描述符组不出加密帧。
+const chunks = toolsSeg.split(/name: "([a-z0-9_]+)"/);
+const schemaByName = {};
+for (let i = 1; i < chunks.length; i += 2) {
+  schemaByName[chunks[i]] = chunks[i + 1] || "";
+}
+const noE2eSchema = [...e2eRequired]
+  .filter((n) => !(schemaByName[n] || "").includes("_e2e"));
+check("requiredTools 在 relay 描述符带 _e2e 帧形",
+  noE2eSchema.length === 0,
+  noE2eSchema.length
+    ? "缺 _e2e: [" + noE2eSchema.join(", ") + "]"
+    : e2eRequired.size + " 件齐");
+
+// ---------- 插件索引条目 ----------
+const index = JSON.parse(read("bridge/plugins/index.json"));
+check("插件索引 version == 1", index.version === 1,
+  "version=" + index.version);
+check("插件索引 updatedAt 在位",
+  typeof index.updatedAt === "string"
+  && !Number.isNaN(Date.parse(index.updatedAt)),
+  String(index.updatedAt));
+const seenIds = new Set();
+for (const entry of index.plugins || []) {
+  const tag = `插件 ${entry.id || "(无 id)"}`;
+  const fields = ["id", "name", "version", "apiVersion",
+    "author", "description", "tools", "publicKey",
+    "url", "sha256"];
+  const missing = fields.filter((f) => entry[f] === undefined
+    || entry[f] === "");
+  check(`${tag} 字段齐`, missing.length === 0,
+    missing.length ? "缺 " + missing.join(", ") : "");
+  check(`${tag} id 不重复`, !seenIds.has(entry.id));
+  seenIds.add(entry.id);
+  check(`${tag} version 为 semver`,
+    /^\d+\.\d+\.\d+$/.test(entry.version || ""),
+    entry.version);
+  const declared = new Set(entry.tools || []);
+  checkSubset(`${tag} tools ⊆ 工具清单`, declared, iosSet,
+    "声明", "清单");
+  const testDeclared = overlap(declared, iosTestOnly);
+  check(`${tag} tools 非测试专用`,
+    testDeclared.length === 0, testDeclared.join(", "));
+
+  // 本地文件对账：url 指向本仓 examples 时实算。
+  const localRel = "bridge/plugins/examples/"
+    + basename(entry.url || "");
+  if (!existsSync(join(ROOT, localRel))) {
+    console.log(`INFO ${tag} url 非本地示例文件，`
+      + "sha256/验签跳过本地对账");
+    continue;
+  }
+  const bytes = readFileSync(join(ROOT, localRel));
+  const sha = createHash("sha256").update(bytes).digest("hex");
+  check(`${tag} sha256 与本地文件对账`,
+    sha === entry.sha256,
+    sha === entry.sha256 ? sha.slice(0, 8) + "…"
+      : `索引 ${entry.sha256} / 实算 ${sha}`);
+
+  const source = bytes.toString("utf8");
+  const close = source.indexOf("*/");
+  const header = source.slice(0, close);
+  const manifest = JSON.parse(header.slice(
+    header.indexOf("{"), header.lastIndexOf("}") + 1));
+  const body = source.slice(close + 2);
+  const mismatched = ["id", "name", "version", "apiVersion",
+    "author", "publicKey"]
+    .filter((f) => manifest[f] !== entry[f]);
+  if (JSON.stringify([...manifest.tools].sort())
+      !== JSON.stringify([...declared].sort())) {
+    mismatched.push("tools");
+  }
+  check(`${tag} 条目与 manifest 一致`,
+    mismatched.length === 0,
+    mismatched.length ? "不一致: " + mismatched.join(", ") : "");
+
+  const payload = Buffer.concat([
+    Buffer.from([
+      "moment-plugin-v1", manifest.id, manifest.name,
+      manifest.version, manifest.apiVersion,
+      manifest.author, manifest.publicKey,
+      [...manifest.tools].sort().join(","),
+    ].join("\n") + "\n", "utf8"),
+    Buffer.from(body, "utf8"),
+  ]);
+  const pub = createPublicKey({
+    key: Buffer.concat([
+      Buffer.from("302a300506032b6570032100", "hex"),
+      Buffer.from(manifest.publicKey, "base64"),
+    ]),
+    format: "der", type: "spki",
+  });
+  check(`${tag} Ed25519 验签`,
+    verify(null, payload, pub,
+      Buffer.from(manifest.signature, "base64")));
+}
+
+console.log(failures === 0
+  ? "conformance: ALL PASS"
+  : `conformance: ${failures} FAIL`);
+process.exit(failures === 0 ? 0 : 1);

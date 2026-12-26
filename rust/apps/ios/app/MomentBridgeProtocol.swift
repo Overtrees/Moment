@@ -24,11 +24,14 @@ enum BridgeProto {
     /// 齐）。与中继 worker.js 的 TOOLS、连接器
     /// manifest 逐字一致——manifestHash 三方对
     /// 账，任一处改名/增删都会在桥状态里现形。
-    /// 未入册（有意不在清单、调用回 unknown_
-    /// tool）：正文级工具（notes_create、editor_
-    /// insert_block、editor_update_block、editor_
-    /// set_block_type）待端到端加密专项评审裁定
-    /// （方案 §12.1/附录 B.3）。
+    /// 阶段三入册（2026-12-26，裁定 A 端到端
+    /// 加密帧）：正文写四件（notes_create、
+    /// editor_insert_block、editor_update_block、
+    /// editor_set_block_type）+ notes_batch
+    /// 批量事务，write 层 + 强制加密帧（明文
+    /// 调用回 e2e_required）；清单合计 52 件，
+    /// manifestHash 随之更新，中继 TOOLS 与
+    /// 连接器 manifest 同批对齐。
     /// U1 批入册：编辑器在席四件（editor_open、
     /// editor_get_state、editor_focus_block、
     /// editor_save_now，接 U0 在席注册表 + 导航
@@ -160,6 +163,20 @@ enum BridgeProto {
         "metrics_open_settle",
         "metrics_input_latency",
         "backup_restore_snapshot",
+        "notes_create",
+        "editor_insert_block",
+        "editor_update_block",
+        "editor_set_block_type",
+        "notes_batch",
+        // 阶段五入册（2026-12-26）：export_note
+        // 导出生产化 + 事件订阅三件（subscribe/
+        // unsubscribe 强制加密帧、poll 中继执行），
+        // 清单合计 56 件，manifestHash 随之更新，
+        // 中继 TOOLS 同批对齐。
+        "export_note",
+        "events_subscribe",
+        "events_unsubscribe",
+        "events_poll",
     ]
 
     /// manifestHash = sha256(protocolVersion + "|"

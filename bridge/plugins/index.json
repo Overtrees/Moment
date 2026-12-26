@@ -1,0 +1,21 @@
+{
+  "plugins": [
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 示例",
+      "description": "给最近 100 篇尚无标签的笔记文末追加「#待整理」段落，重复运行幂等。",
+      "id": "app.moment.example.batch-tag",
+      "name": "批量打标签",
+      "publicKey": "cXoguI96pWvCSf8p5ZcawbSUIe++k02k/w25pRnmbyA=",
+      "sha256": "1760483e68227e6eab7f082cd86dffa20dda22f4511e1427f4f4559bec0cf530",
+      "tools": [
+        "notes_list",
+        "editor_insert_block"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/batch-tag.moment-plugin.js",
+      "version": "1.0.0"
+    }
+  ],
+  "updatedAt": "2026-12-26T11:29:41+08:00",
+  "version": 1
+}

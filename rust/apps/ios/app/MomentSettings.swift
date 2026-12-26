@@ -430,7 +430,7 @@ struct SettingsView: View {
                  "subpage-diag",
                  "scheme-toggle-subpage", "subpage-advanced": route = .advanced
             case "subpage-backup": route = .backup
-            case "subpage-bridge": route = .advanced
+            case "subpage-bridge": route = .bridge
             case "readme-gestures": route = .gestures
             default: break
             }
@@ -486,7 +486,7 @@ struct SettingsView: View {
     // 有自动一致性，显式写明供约束面直读。
     enum Sub: Identifiable, Hashable {
         case backup, gestures, language, advanced,
-             weather, permissions, recycle
+             weather, permissions, recycle, bridge
         var id: String {
             switch self {
             case .backup: return "backup"
@@ -496,6 +496,7 @@ struct SettingsView: View {
             case .weather: return "weather"
             case .permissions: return "permissions"
             case .recycle: return "recycle"
+            case .bridge: return "bridge"
             }
         }
     }
@@ -640,6 +641,12 @@ struct SettingsView: View {
                         SetRow(title: Lang.t("settings.advanced")) {
                             nav.open(.advanced)
                         }
+                        rowDivider
+                        // 桥入口提升（阶段二）：根直达，
+                        // 高级页桥行保留同目的地。
+                        SetRow(title: Lang.t("settings.bridge"),
+                               meta: Lang.t(bridge.linkStateKey)) {
+                            nav.open(.bridge) }
                     }
                     .glassCard(radius: Radius.panel)
         }
@@ -929,6 +936,9 @@ struct SettingsView: View {
                     "openAdvanced": { _ in
                         nav.open(.advanced)
                     },
+                    "openBridge": { _ in
+                        nav.open(.bridge)
+                    },
                     "openWeather": { _ in
                         nav.open(.weather)
                     },
@@ -967,34 +977,3 @@ struct SettingsView: View {
     }
 }
 
-// 设置二级页单一构造点（0.9.78 组版构建门
-// 改判立、fix_settings_tap_dead 沿用）：目
-// 的地直挂形态的目标页构造收此一处，七页
-// 本体与原 switch 逐项同序同体（回收页
-// feat_recycle_bin 加入为第八页；P-07 诊
-// 断/桥两页随高级页收纳迁出、改由
-// AdvancedView 页内构造，本点以
-// AdvancedView 替之，页数八→七）。
-private struct SettingsSubPage: View {
-    let sub: SettingsView.Sub
-    let library: Library
-
-    var body: some View {
-        switch sub {
-        case .backup:
-            BackupView(library: library)
-        case .recycle:
-            RecycleBinView(library: library)
-        case .gestures:
-            GesturesView()
-        case .language:
-            LanguageView()
-        case .advanced:
-            AdvancedView(library: library)
-        case .weather:
-            WeatherView()
-        case .permissions:
-            PermissionsView()
-        }
-    }
-}

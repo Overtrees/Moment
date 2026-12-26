@@ -37,10 +37,10 @@ fi
 # B25-U0-5 memo_busy 接线（U1 扩）：在席判定消费点三处——块级两工具（删块/移块）+
 # 软删（在席篇软删后编辑器落盘即复活，与块写同型，主线裁定在席即拒不分脏净）；判定枚举在位且分
 # 硬编清理 A 路：认三消费工具上下文集派生（软删/删块/移块逐件在位）。
-ha_seated=$(partA eq "$BTOOLSALL" 'BridgeEditorSeat.seatedConflict(' 'static func softDelete' 'static func deleteBlock' 'static func moveBlock')
+ha_seated=$(partA eq "$BTOOLSALL" 'BridgeEditorSeat.seatedConflict(' 'static func softDelete' 'static func deleteBlock' 'static func moveBlock' 'static func guardedNodes')
 if census @f "$BTOOLSALL" 'BridgeEditorSeat.seatedConflict(' "=$ha_seated" 'enum BridgeEditorSeat' P \
    'static func isDiverged' P '"memo_busy"' P && [ "$ha_seated" -gt 1 ]; then
-  ok "B25-U0-5 memo_busy 在席判定接线（删块/移块/软删三处）"
+  ok "B25-U0-5 memo_busy 在席判定接线（删块/移块/软删/正文写四处，阶段三扩）"
 else
   bad "B25-U0-5 在席判定缺失或消费点不齐"
 fi
@@ -521,14 +521,16 @@ else
 fi
 # B27-4 正文红线（本组核心，方案 §5.3）：正文级四件名在 BSCEN 与 BPROTO
 # 的代码行零出现（注释提及不算，同 B16-3 口径——评审落地前此断言不得删改，改判须连同桥方案 §12.1 结
-scencode=$(grep -v '^[[:space:]]*//' "$BSCENALL" "$BPROTO")
+# 阶段三改判（2026-12-26）：正文四件已入册
+# BPROTO 合法在位，红线收窄为场景面零引用。
+scencode=$(grep -v '^[[:space:]]*//' "$BSCENALL")
 redok=1
 for t in notes_create editor_insert_block \
          editor_update_block editor_set_block_type; do
   echo "$scencode" | grep -q "\"$t\"" && redok=0
 done
 if census @f "$BSCENALL" 'key: "(text|blocks|runs)"' AE 'notesGet' A && [ "$redok" = 1 ]; then
-  ok "B27-4 正文红线（四件零注册/零引用 + 参数表零正文键 + 证据零正文回读）"
+  ok "B27-4 正文红线（场景面四件零引用 + 参数表零正文键 + 证据零正文回读，阶段三改判）"
 else
   bad "B27-4 正文红线被破（四件混入/参数表含正文键/证据回读正文）"
 fi
