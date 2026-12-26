@@ -710,7 +710,7 @@ PFSEG_LAN=$(awk '/^struct LanguageView/,/^@main/' "$SETALL")
 # PFSEG_DIA 沿革：拆分 B4 后 DiagView 迁MomentDiagView.swift，取段改指 $DIAGVIEW。
 PFSEG_DIA=$(awk '/^struct DiagView/,/^struct DiagLogPage/' "$DIAGVIEW")
 # 硬编清理 A 路：认双栏/单列分支派生。
-ha_bsetframe=$(partA eq MomentBridgeSettings.swift 'settingsContentFrame(' 'if SubpageLayout.tier.bridgeTwoColumn' '} else {')
+ha_bsetframe=$(partA eq MomentBridgeSettings.swift 'settingsContentFrame(' 'if SubpageLayout.tier.bridgeTwoColumn' '} else {' 'private func subPage')
 if census @e PFSEG_SET "$PFSEG_SET" 'settingsContentFrame(' P @e PFSEG_BAK "$PFSEG_BAK" \
    'settingsContentFrame(' P @e PFSEG_GES "$PFSEG_GES" 'settingsContentFrame(' P @e PFSEG_WEA "$PFSEG_WEA" \
    'settingsContentFrame(' P @e PFSEG_LAN "$PFSEG_LAN" 'settingsContentFrame(' P @e PFSEG_DIA "$PFSEG_DIA" \

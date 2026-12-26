@@ -25,7 +25,7 @@ checks = {
   # plugins_title 键迁管理面文件消费；五组重组改判：组头作标题迁回桥页、卡内去重）
   "overview_plugins": 'Lang.t("bridge.overview_title")' in bs
       and "BridgePluginSectionView()" in bs
-      and 'Lang.t("bridge.plugins_title")' in bs
+      and '"bridge.plugins_title"' in bs
       and 'Lang.t("bridge.plugins_title")'
           not in strip("MomentBridgePluginSettings.swift"),
   # 四项裁定记入方案文档

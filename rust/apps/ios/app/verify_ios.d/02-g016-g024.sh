@@ -954,7 +954,7 @@ fi
 # 硬编清理 A 路：总数认变体分解派生（wide/terminal 调用 + 定义单点），
 # 桥设置页认双分支上下文集派生（双栏/单列逐支在位）。
 ha_w18=$(( $(cntAF 'settingsContentFrame(.wide)' "$SETALL" "$DIAGVIEW" "$TOKENS") + $(cntAF 'settingsContentFrame(.terminal)' "$SETALL" "$DIAGVIEW" "$TOKENS") + $(cntAF 'func settingsContentFrame(' "$TOKENS") ))
-ha_bset=$(partA eq "$BSET" 'settingsContentFrame(.wide)' 'if SubpageLayout.tier.bridgeTwoColumn' '} else {')
+ha_bset=$(partA eq "$BSET" 'settingsContentFrame(.wide)' 'if SubpageLayout.tier.bridgeTwoColumn' '} else {' 'private func subPage')
 if census @+ "=$ha_w18" 'settingsContentFrame(' @f "$SETALL" @f "$DIAGVIEW" @f "$TOKENS" @. \
    && census @f "$TOKENS" 'func settingsContentFrame' =1 'SubpageContentFrame(column: column)' =1 @f "$BSET"  'settingsContentFrame(.wide)' "=$ha_bset" 'settingsContentFrame()' =0 'padding(.top, 126)' =0 @f "$IPAGE" 'padding(.top, 126)' =1 && [ "$ha_bset" -gt 1 ]; then
   ok "W18-8 设置族收敛子页令牌内容框（档位限宽单源，诊断/视窗页已入面）"
