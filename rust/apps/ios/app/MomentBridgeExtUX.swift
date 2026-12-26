@@ -865,22 +865,22 @@ extension BridgePluginSectionView {
                 .first(where: { $0.id == id }) {
                 let installed = store.installed
                     .first(where: { $0.id == id })
-                let updatable = installed.map {
-                    BridgePluginIndex.compareVersion(
-                        entry.version,
-                        $0.package.manifest.version) > 0
-                } ?? false
+                // 商店详情同口径（272 批）：未装
+                // 安装、已装跳已安装段（更新只
+                // 在已安装段执行，无第二入口）。
                 detailPrimary(
                     Lang.t(installed == nil
                         ? "bridge.plugin_index_install"
-                        : updatable
-                            ? "bridge.plugin_index_update"
-                            : "bridge.plugin_tab_installed"),
-                    enabled: (installed == nil || updatable)
-                        && ui.downloadingId == nil
+                        : "bridge.plugin_view_installed"),
+                    enabled: installed != nil
+                        || ui.downloadingId == nil
                 ) {
                     ui.detail = nil
-                    downloadFromIndex(entry)
+                    if installed == nil {
+                        downloadFromIndex(entry)
+                    } else {
+                        ui.tab = .installed
+                    }
                 }
             }
         case .pending:

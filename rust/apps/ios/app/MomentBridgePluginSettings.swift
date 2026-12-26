@@ -102,11 +102,22 @@ struct BridgePluginSectionView: View {
                     retry: ui.toastRetry == nil
                         ? nil : { retryToast() })
             }
+            // 分段职责（272 批用户裁定）：商店
+            // 管获得、已安装管生命周期；可更新
+            // 计数徽章挂已安装段（更新执行面
+            // 只在已安装段，商店不留第二入口）。
             Picker("", selection: $ui.tab) {
-                Text(Lang.tf(
-                    "bridge.plugin_tab_installed_count",
-                    ["count":
-                        "\(store.installed.count)"]))
+                Text(store.updateCount > 0
+                    ? Lang.tf(
+                        "bridge.plugin_tab_installed_updates",
+                        ["count":
+                            "\(store.installed.count)",
+                         "updates":
+                            "\(store.updateCount)"])
+                    : Lang.tf(
+                        "bridge.plugin_tab_installed_count",
+                        ["count":
+                            "\(store.installed.count)"]))
                     .tag(Tab.installed)
                 Text(Lang.tf(
                     "bridge.plugin_tab_store_count",
@@ -160,70 +171,6 @@ struct BridgePluginSectionView: View {
                 }
             } else {
                 indexSection
-            }
-            // 侧载次级区：导入/链接直装收起，
-            // 不抢商店与已装主路径；开发者模式
-            // 已移高级页。
-            Button {
-                ui.showOtherInstall.toggle()
-            } label: {
-                HStack(spacing: 6) {
-                    Text(Lang.t(
-                        "bridge.plugin_other_install"))
-                        .font(FontFactory.font(
-                            size: f14, weight: .bold))
-                        .foregroundStyle(T.accent)
-                    Image(systemName:
-                        ui.showOtherInstall
-                        ? Icons.chevronDown
-                        : Icons.chevronRight)
-                        .iconToken(.glyph, color: T.accent)
-                    Spacer()
-                }
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .bridgeHitTarget()
-            if ui.showOtherInstall {
-                Button(Lang.t("bridge.plugin_import")) {
-                    ui.importing = true
-                }
-                .font(FontFactory.font(
-                    size: f14, weight: .bold))
-                .foregroundStyle(T.accent)
-                .bridgeHitTarget()
-                HStack(spacing: 12) {
-                    TextField(
-                        Lang.t(
-                            "bridge.plugin_link_placeholder"),
-                        text: $ui.linkText)
-                        .font(FontFactory.font(
-                            size: f13, weight: .regular))
-                        .foregroundStyle(T.textMain)
-                        .keyboardType(.URL)
-                        .textInputAutocapitalization(
-                            .never)
-                        .autocorrectionDisabled()
-                        .disabled(ui.linkLoading)
-                    Button(Lang.t(ui.linkLoading
-                        ? "bridge.plugin_link_downloading"
-                        : "bridge.plugin_link_install")) {
-                        installFromLink()
-                    }
-                    .font(FontFactory.font(
-                        size: f14, weight: .bold))
-                    .foregroundStyle(T.accent)
-                    .bridgeHitTarget()
-                    .disabled(ui.linkLoading
-                        || ui.linkText
-                            .trimmingCharacters(
-                                in: .whitespacesAndNewlines)
-                            .isEmpty)
-                }
-                Text(Lang.t("bridge.plugin_link_note"))
-                    .font(FontFactory.font(
-                        size: f12, weight: .regular))
-                    .foregroundStyle(T.textSecondary)
             }
             if store.developerMode,
                let notice = ui.notice {
@@ -308,6 +255,20 @@ struct BridgePluginSectionView: View {
         let iconSymbol: String
         let iconTint: String
     }
+    /// 可更新判定单点（已安装段生命周期面）：
+    /// 商店索引同 id 且版本更高才算可更新，
+    /// 与 store.updateCount 同口径。
+    func updateEntry(
+        _ item: BridgePluginInstalled
+    ) -> BridgePluginIndexEntry? {
+        guard let entry = store.indexEntries
+            .first(where: { $0.id == item.id }),
+            BridgePluginIndex.compareVersion(
+                entry.version,
+                item.package.manifest.version) > 0
+        else { return nil }
+        return entry
+    }
     @ViewBuilder
     private func pluginRow(
         _ item: BridgePluginInstalled) -> some View {
@@ -360,6 +321,30 @@ struct BridgePluginSectionView: View {
                     .tint(T.accent)
                     .controlSize(.small)
                     .accessibilityLabel(m.name)
+            }
+            // 可更新行（272 批）：更新执行面
+            // 只在已安装段——下载对账后入既有
+            // 待安装确认，机制不变。
+            if let entry = updateEntry(item) {
+                HStack(spacing: 12) {
+                    BridgeCapsule(
+                        text: Lang.tf(
+                            "bridge.plugin_index_update_available",
+                            ["version": entry.version]),
+                        color: T.accent)
+                    Spacer()
+                    Button(Lang.t(
+                        ui.downloadingId == item.id
+                        ? "bridge.plugin_link_downloading"
+                        : "bridge.plugin_index_update")) {
+                        downloadFromIndex(entry)
+                    }
+                    .font(FontFactory.font(
+                        size: f14, weight: .bold))
+                    .foregroundStyle(T.accent)
+                    .bridgeHitTarget()
+                    .disabled(ui.downloadingId != nil)
+                }
             }
             HStack(spacing: 16) {
                 Button(Lang.t("bridge.plugin_run")) {
@@ -501,8 +486,78 @@ struct BridgePluginSectionView: View {
                     indexRow(entry)
                 }
             }
+            // 侧载收进商店段（272 批）：获得面
+            // 归商店，已安装段不出现导入/链接。
+            otherInstallSection
         }
         .padding(.top, 4)
+    }
+    /// 侧载次级区（商店段内）：导入/链接
+    /// 直装收起，不抢商店主路径；开发者
+    /// 模式已移高级页。机制不变，只迁归属。
+    @ViewBuilder
+    private var otherInstallSection: some View {
+        Button {
+            ui.showOtherInstall.toggle()
+        } label: {
+            HStack(spacing: 6) {
+                Text(Lang.t(
+                    "bridge.plugin_other_install"))
+                    .font(FontFactory.font(
+                        size: f14, weight: .bold))
+                    .foregroundStyle(T.accent)
+                Image(systemName:
+                    ui.showOtherInstall
+                    ? Icons.chevronDown
+                    : Icons.chevronRight)
+                    .iconToken(.glyph, color: T.accent)
+                Spacer()
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .bridgeHitTarget()
+        if ui.showOtherInstall {
+            Button(Lang.t("bridge.plugin_import")) {
+                ui.importing = true
+            }
+            .font(FontFactory.font(
+                size: f14, weight: .bold))
+            .foregroundStyle(T.accent)
+            .bridgeHitTarget()
+            HStack(spacing: 12) {
+                TextField(
+                    Lang.t(
+                        "bridge.plugin_link_placeholder"),
+                    text: $ui.linkText)
+                    .font(FontFactory.font(
+                        size: f13, weight: .regular))
+                    .foregroundStyle(T.textMain)
+                    .keyboardType(.URL)
+                    .textInputAutocapitalization(
+                        .never)
+                    .autocorrectionDisabled()
+                    .disabled(ui.linkLoading)
+                Button(Lang.t(ui.linkLoading
+                    ? "bridge.plugin_link_downloading"
+                    : "bridge.plugin_link_install")) {
+                    installFromLink()
+                }
+                .font(FontFactory.font(
+                    size: f14, weight: .bold))
+                .foregroundStyle(T.accent)
+                .bridgeHitTarget()
+                .disabled(ui.linkLoading
+                    || ui.linkText
+                        .trimmingCharacters(
+                            in: .whitespacesAndNewlines)
+                        .isEmpty)
+            }
+            Text(Lang.t("bridge.plugin_link_note"))
+                .font(FontFactory.font(
+                    size: f12, weight: .regular))
+                .foregroundStyle(T.textSecondary)
+        }
     }
     private var filteredEntries:
         [BridgePluginIndexEntry] {
@@ -593,18 +648,11 @@ struct BridgePluginSectionView: View {
                                 size: f16, weight: .bold))
                             .foregroundStyle(T.textMain)
                             .multilineTextAlignment(.leading)
-                        Text("\(entry.version) · \(entry.author)"
-                            + (updatable
-                                ? " · " + Lang.tf(
-                                    "bridge.plugin_index_update_available",
-                                    ["version": entry.version])
-                                : ""))
+                        Text("\(entry.version) · \(entry.author)")
                             .font(FontFactory.font(
                                 size: f12, weight: .regular))
                             .foregroundStyle(
-                                updatable
-                                    ? T.accent
-                                    : T.textSecondary)
+                                T.textSecondary)
                             .multilineTextAlignment(.leading)
                         if !entry.displayDescription.isEmpty {
                             Text(entry.displayDescription)
@@ -624,10 +672,10 @@ struct BridgePluginSectionView: View {
             }
             .buttonStyle(.plain)
             Spacer()
-            if installed == nil || updatable {
-                Button(Lang.t(updatable
-                    ? "bridge.plugin_index_update"
-                    : "bridge.plugin_index_install")) {
+            if installed == nil {
+                // 商店管获得：未装才有安装执行。
+                Button(Lang.t(
+                    "bridge.plugin_index_install")) {
                     downloadFromIndex(entry)
                 }
                 .font(FontFactory.font(
@@ -635,6 +683,25 @@ struct BridgePluginSectionView: View {
                 .foregroundStyle(T.accent)
                 .bridgeHitTarget()
                 .disabled(ui.downloadingId != nil)
+            } else {
+                // 已装只显状态徽章，点按跳已安
+                // 装段（更新在已安装段执行，
+                // 商店不留第二执行入口）。
+                Button {
+                    ui.tab = .installed
+                } label: {
+                    BridgeCapsule(
+                        text: Lang.t(updatable
+                            ? "bridge.plugin_badge_updatable"
+                            : "bridge.plugin_tab_installed"),
+                        color: updatable
+                            ? T.accent : T.success)
+                }
+                .buttonStyle(.plain)
+                .bridgeHitTarget()
+                .accessibilityLabel(Lang.tf(
+                    "bridge.plugin_view_installed_name",
+                    ["name": entry.displayName]))
             }
         }
         .padding(.vertical, 4)
