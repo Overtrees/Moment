@@ -48,12 +48,13 @@ checks = {
       and "bridge.scope_" not in b
       and "pair_scope" not in b,
   # 配对链呈现（发起失败反馈/开始自动开启/
-  # 确认中禁取消/过期重开/吊销确认文案）
+  # 确认中禁取消/过期重开/吊销确认文案；
+  # 方案 A 主按钮组件化，opsDisabled 改判入参）
   "pairing_chain": "pairStartFailed" in b
       and '"bridge.pair_start_failed_note"' in b
       and '"bridge.pair_restart"' in b
       and '"bridge.disconnect_confirm"' in b
-      and ".disabled(bridge.opsDisabled)" in b
+      and "disabled: bridge.opsDisabled" in b
       and ".disabled(!bridge.enabled" not in b,
 }
 import json

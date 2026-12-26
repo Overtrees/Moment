@@ -103,6 +103,11 @@ enum Icons {
     static let paperplane = "paperplane"
     static let eye = "eye"
     static let eyeSlash = "eye.slash"
+    // 配对能力行无框特性图标（方案 A）。
+    static let wrenchAndScrewdriver =
+        "wrench.and.screwdriver"
+    static let cursorarrowClick2 =
+        "cursorarrow.click.2"
     static let archivebox = "archivebox"
     static let handDraw = "hand.draw"
     static let handTap = "hand.tap"
