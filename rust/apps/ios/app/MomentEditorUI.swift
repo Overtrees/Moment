@@ -29,8 +29,19 @@ extension EditorView {
         /// 锁定门自动验证已试标记（本编辑会话一
         /// 次）：失败后只认门上解锁钮手动重试，
         /// 不循环弹系统提示。切后台重锁后回前台
-        /// 由 EditorView 认会话态变化复位再试。
+        /// 由 EditorView 消费后台标记复位再试；
+        /// 菜单立即锁定先置位抑制自动验证。
         var lockAutoTried = false
+        /// 锁定门失败红字在位（批二分型：取消静
+        /// 默不清此位、失败置位、成功/立即锁定
+        /// 清位）。
+        @Published var lockGateFailed = false
+        /// 无设备密码常驻说明在位（批二）：门出
+        /// 现/回前台查 canAuthenticate 刷新。
+        @Published var lockGateUnavailable = false
+        /// 菜单锁定/移除/导出验证在飞（批二）：
+        /// 行禁用+副文转验证中，防重入。
+        @Published var lockVerifying = false
         @Published var showBgSheet = false
         /// 背景图选图器呈现（feat_bg_image_option）：
         /// 底表内选/换图直达（门禁豁免面），回程经

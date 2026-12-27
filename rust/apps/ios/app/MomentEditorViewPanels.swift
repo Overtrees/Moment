@@ -496,20 +496,33 @@ extension EditorView {
                     .padding(.top, 4)
                     menuItem(icon: Icons.squareAndArrowUp,
                              title: Lang.t("menu.export"),
-                             sub: Lang.t("menu.export_sub"),
-                             chevron: true) {
-                        // 导出/分享先验证（锁定篇）：
-                        // 会话解锁不替代导出验证，验
-                        // 证过才进导出面板（分享卡同
-                        // 在面板内、同一守卫覆盖）。
+                             sub: ui.lockVerifying
+                                 ? Lang.t(
+                                     "lock.verifying")
+                                 : Lang.t(
+                                     "menu.export_sub"),
+                             chevron: true,
+                             dimmed: ui.lockVerifying) {
+                        // 导出/分享先验证（锁定篇，
+                        // 批二）：30s 内会话解锁/60s
+                        // 票据免二次，否则验证过才进
+                        // 导出面板（分享卡同在面板
+                        // 内、同一守卫覆盖）；验证中
+                        // 行禁用、失败菜单保留重试。
+                        guard !ui.lockVerifying
+                        else { return }
                         if editor.locked {
+                            ui.lockVerifying = true
                             Task { @MainActor in
-                                if await NoteLockSession
+                                let ok =
+                                    await NoteLockSession
                                     .shared
                                     .verifyForExport(
                                         memos: [editor
                                             .liveItem],
-                                        src: "editor-export") {
+                                        src: "editor-export")
+                                ui.lockVerifying = false
+                                if ok {
                                     ui.showExport = true
                                 }
                             }
@@ -563,7 +576,8 @@ extension EditorView {
                 .frame(height: min(
                     ui.menuPanelH > 0
                         ? ui.menuPanelH
-                        : (ui.wide ? 372 : 322),
+                        : (ui.wide ? 372 : 322)
+                        + (editor.locked ? 50 : 0),
                     max(200, ui.fullViewH
                         - menuPanelTopPad - 8)))
                 .overlayCard()

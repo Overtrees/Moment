@@ -33,6 +33,23 @@ extension ListView {
             onCancel: {
                 multiSelect.sheetStage = .format
             })
+        // 锁定验证中（批二）：选项段禁用+转圈，
+        // 失败保留本段（阶段关点在守卫成功后）。
+        .disabled(multiSelect.lockVerifying)
+        .overlay {
+            if multiSelect.lockVerifying {
+                HStack(spacing: 8) {
+                    ProgressView()
+                    Text(Lang.t("lock.verifying"))
+                        .font(FontFactory.font(
+                            size: f13, weight: .bold))
+                        .foregroundStyle(T.textMain)
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+                .glassControl(radius: Radius.pill)
+            }
+        }
     }
 
     func multiExportOptionsGo() {

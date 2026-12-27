@@ -98,6 +98,10 @@ final class MultiSelectStore: ObservableObject {
     @Published var optsStamp = 0
     /// 导出选项段内容高（线 BA 贴合 detent）。
     @Published var optionsSheetH: CGFloat = 0
+    /// 锁定导出验证在飞（批二）：面板行禁用+
+    /// 转圈，失败阶段保留（守卫在
+    /// MomentNoteLock.runMultiExport）。
+    @Published var lockVerifying = false
     /// 已选格式（面板两段间传递）。
     var format = "md"
     /// PDF 生成器持有（PdfMaker 自持离屏 WebView，
@@ -165,6 +169,12 @@ extension ListView {
         }
     }
 
+    /// 选集锁定篇数（批二预告/验证含 N 单
+    /// 源）：认实存派生同 multiSelectedMemos。
+    var multiLockedCount: Int {
+        multiSelectedMemos.filter { $0.locked }.count
+    }
+
     // MARK: - 删除（批量软删单点）
 
     /// 多选删除：目标集先取实存派生 → 退出多选
@@ -190,8 +200,12 @@ extension ListView {
             })
     }
 
-    /// 选格式：单篇直出（无打包段）；多篇进打包段。
+    /// 选格式：单篇直出（无打包段）；多篇进打
+    /// 包段。批二：单篇含锁定先验证、阶段保
+    /// 留至验证过（runMultiExport 关阶段），失
+    /// 败不丢格式/选项段。
     func chooseMultiFormat(_ format: String) {
+        guard !multiSelect.lockVerifying else { return }
         multiSelect.format = format
         if multiSelectedMemos.count > 1 {
             multiSelect.sheetStage = .package
@@ -199,14 +213,14 @@ extension ListView {
                 "APP multi export format=\(format) "
                 + "→ package stage")
         } else {
-            multiSelect.sheetStage = .none
             runMultiExport(package: .single)
         }
     }
 
-    /// 选打包（打包段两钮）。
+    /// 选打包（打包段两钮）：阶段保留至锁定验
+    /// 证过，失败留打包段重试（批二）。
     func chooseMultiPackage(_ package: MultiPackage) {
-        multiSelect.sheetStage = .none
+        guard !multiSelect.lockVerifying else { return }
         runMultiExport(package: package)
     }
 
@@ -674,6 +688,31 @@ extension ListView {
                 .padding(.horizontal, 20)
                 .padding(.top, 20)
                 .padding(.bottom, 8)
+            // 锁定预告（批二）：选集含锁定篇先明
+            // 示含 N 篇、导出前需验证，不点到最后
+            // 才突袭系统提示；验证中转圈+行禁用。
+            if multiLockedCount > 0 {
+                HStack(spacing: 6) {
+                    if multiSelect.lockVerifying {
+                        ProgressView()
+                    } else {
+                        Image(systemName:
+                            Icons.lockFill)
+                    }
+                    Text(multiSelect.lockVerifying
+                         ? Lang.t("lock.verifying")
+                         : Lang.tf(
+                            "lock.export_notice",
+                            ["n":
+                                "\(multiLockedCount)"]))
+                }
+                .font(FontFactory.font(
+                    size: groupFontSize - 2,
+                    weight: .regular))
+                .foregroundStyle(T.glassSubtitle)
+                .padding(.horizontal, 20)
+                .padding(.bottom, 8)
+            }
             if multiSelect.sheetStage == .format {
                 multiExportRow(
                     glyph: .markdown,
@@ -718,6 +757,7 @@ extension ListView {
         }
         .frame(maxWidth: .infinity,
                alignment: .leading)
+        .disabled(multiSelect.lockVerifying)
     }
 
     private func multiExportRow(

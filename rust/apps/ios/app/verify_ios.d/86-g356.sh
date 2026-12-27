@@ -1,0 +1,129 @@
+# verify_ios 分段 86：组 [356] 笔记锁定批二
+# iOS 动线+动画（2026-12-27）：文案分义（门
+# 验证解锁/离开切后台重锁、菜单移除锁定/移
+# 除后正文直接显示、立即锁定免验证回门）、切
+# 后台重锁复位自动验证回前台自动一次、成功
+# toast+触感、页眉 13pt 开锁标、失败分型
+# （取消静默/失败红字/场景提示含 N/验证中禁
+# 用转圈/无密码常驻+去设置）、多选导出预告
+# 含 N+失败保留阶段+票据 60s 后台失效+30s
+# 会话解锁免二次、动画门 180/正文 240 上移
+# 8/立即锁定 160/减动效淡入淡出/easeOut。
+# 负对照：旧泛化文案回潮/自动标记不复位/阶
+# 段先关后验/票据不失效/动画值漂移即红。
+echo "[356] 锁定批二动线动画（负对照：分义回潮/阶段先关/票据不失效即红）"
+ord356=$(python3 - <<'PYEOF'
+import json
+def code(p):
+    return "\n".join(
+        ln for ln in open(p).read().split("\n")
+        if not ln.lstrip().startswith("//"))
+lock = code("MomentNoteLock.swift")
+eview = code("MomentEditorView.swift")
+header = code("MomentEditorHeader.swift")
+panels = code("MomentEditorViewPanels.swift")
+multi = code("MomentHomeMultiSelect.swift")
+opts = code("MomentHomeMultiExportOptions.swift")
+packs = {c: json.load(open(
+    "../../web/lang/" + c + ".json"))
+    for c in ["zh-CN", "zh-TW", "en-US",
+              "ja-JP", "ko-KR"]}
+keys = ("lock.gate_unlock", "lock.gate_sub",
+        "lock.menu_lock_now",
+        "lock.menu_lock_now_sub",
+        "lock.reason_lock", "lock.reason_unlock",
+        "lock.reason_remove", "lock.reason_export",
+        "lock.failed", "lock.verifying",
+        "lock.done_unlocked",
+        "lock.open_settings",
+        "lock.export_notice")
+choose_pkg = multi[multi.index(
+    "func chooseMultiPackage"):]
+choose_pkg = choose_pkg[:choose_pkg.index("\n    }")]
+checks = {
+  # 文案分义：门/菜单认新键，旧泛化键零消费。
+  "copy_split": all(x in lock for x in (
+      '"lock.gate_unlock"', '"lock.gate_sub"',
+      '"lock.menu_remove"',
+      '"lock.menu_remove_sub"',
+      '"lock.menu_lock_now"'))
+      and '"lock.action_unlock"' not in lock
+      and '"lock.sub_unlock"' not in lock
+      and packs["zh-CN"]["lock.gate_unlock"]
+          == "验证解锁"
+      and "切到后台" in
+          packs["zh-CN"]["lock.gate_sub"]
+      and packs["zh-CN"]["lock.menu_remove_sub"]
+          == "移除后正文直接显示",
+  # 场景提示：锁定/解锁/移除/导出含 N 分文。
+  "reason_scenes": all(x in lock for x in (
+      '"lock.reason_lock"',
+      '"lock.reason_unlock"',
+      '"lock.reason_remove"',
+      'Lang.tf("lock.reason_export"'))
+      and "{n}" in
+          packs["zh-CN"]["lock.reason_export"],
+  # 失败分型：取消码静默、失败红字、无密码
+  # 常驻+去设置、验证中禁用转圈。
+  "failure_types": all(x in lock for x in (
+      "LAError.userCancel",
+      "LAError.systemCancel",
+      "case .cancelled, .busy",
+      "T.panelIconDanger",
+      '"lock.open_settings"',
+      "openSettingsURLString",
+      "ProgressView()",
+      ".disabled(lockSession.authInFlight"))
+      and "lockGateFailed = true" in eview,
+  # 切后台复位自动验证：后台置标记、回前台
+  # 消费复位；立即锁定置标记抑制自动。
+  "auto_reverify": all(x in lock for x in (
+      "pendingBackgroundAutoVerify = true",
+      "func consumeBackgroundAutoVerify"))
+      and "consumeBackgroundAutoVerify()" in eview
+      and "ui.lockAutoTried = false" in eview
+      and "ui.lockAutoTried = true" in lock,
+  # 成功 toast+触感、页眉开锁标 overlay。
+  "success_feedback": all(x in lock for x in (
+      '"lock.done_unlocked"',
+      '"lock.done_locked"',
+      '"lock.done_removed"',
+      "UINotificationFeedbackGenerator"))
+      and "NoteLockBadge(masked: false)" in header
+      and "size: 13" in lock,
+  # 多选导出：预告含 N、失败保留阶段（选打
+  # 包不先关阶段）、验证中禁用转圈。
+  "multi_export": all(x in multi for x in (
+      '"lock.export_notice"',
+      "multiLockedCount",
+      ".disabled(multiSelect.lockVerifying)"))
+      and "sheetStage = .none" not in choose_pkg
+      and "retained stage=" in lock
+      and "ProgressView()" in opts,
+  # 票据 60s/会话 30s 免二次、后台失效。
+  "ticket": all(x in lock for x in (
+      "addingTimeInterval(60)",
+      "timeIntervalSince($0) <= 30",
+      "ticket invalidate",
+      "exportTicketExpiry = nil",
+      "exportTicketIds.remove(id)")),
+  # 动画：180/240+8/160、easeOut、减动效降级。
+  "animation": all(x in eview for x in (
+      "duration: 0.18", "duration: 0.24",
+      "duration: 0.16", ".offset(y: 8)",
+      "reduceMotion"))
+      and eview.count(".easeOut") >= 3,
+  # 五语新键齐 + 菜单项数含立即锁定行。
+  "five_lang": all(
+      all(packs[c].get(k) for k in keys)
+      for c in packs),
+  "menu_count": "editor.locked ? 1 : 0" in panels,
+  "size": len(open("MomentNoteLock.swift")
+              .read().split("\n")) <= 1001,
+}
+bad = [k for k, v in checks.items() if not v]
+print(",".join(bad))
+PYEOF
+)
+[ -z "$ord356" ] && ok "CC356 锁定批二动线动画在位" \
+  || bad "CC356 缺项：$ord356"

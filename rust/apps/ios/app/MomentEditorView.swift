@@ -111,16 +111,39 @@ struct EditorView: View {
     // EditorUI 状态类已按功能迁 MomentEditorUI.swift
     // （SZ216 拆分，extension EditorView 嵌套类不变）。
 
-    /// 锁定门自动验证单点：门在位、前台、本会
-    /// 话未自动试过才触发一次系统验证。
+    /// 锁定门验证单点（自动/手动同路）：结果
+    /// 分型落门面——取消静默、失败红字、无密
+    /// 码常驻说明、成功清两态（toast+触感在
+    /// 会话单点）。
+    func performGateUnlock(src: String) {
+        Task { @MainActor in
+            let result = await lockSession.unlock(
+                editor.item.id, src: src)
+            switch result {
+            case .success:
+                ui.lockGateFailed = false
+                ui.lockGateUnavailable = false
+            case .failed:
+                ui.lockGateFailed = true
+            case .unavailable:
+                ui.lockGateUnavailable = true
+                ui.lockGateFailed = false
+            case .cancelled, .busy:
+                break
+            }
+        }
+    }
+    /// 锁定门自动验证：门在位、前台、本会话未
+    /// 自动试过才触发一次系统验证。无密码时不
+    /// 弹提示、只呈常驻说明+去设置。
     func autoUnlockIfGated() {
         guard lockGated, !lockSession.privacyShield,
               !ui.lockAutoTried else { return }
         ui.lockAutoTried = true
-        Task { @MainActor in
-            _ = await lockSession.unlock(
-                editor.item.id, src: "editor-gate-auto")
-        }
+        ui.lockGateUnavailable =
+            !lockSession.canAuthenticate()
+        guard !ui.lockGateUnavailable else { return }
+        performGateUnlock(src: "editor-gate-auto")
     }
 
     // 编辑页口径（Web .detail/.editor-fab/.editor-title-dock）：
@@ -131,32 +154,61 @@ struct EditorView: View {
     /// 属性承载：门条件不与正文长修饰链同表达式
     /// 推断，防类型推断量级膨胀）。
     var body: some View {
-        Group {
+        // 锁定动线动画（批二，easeOut 统一）：解
+        // 锁门 180ms 淡出、正文 240ms 淡入上移
+        // 8；立即锁定反向 160ms（正文淡出/门淡
+        // 入）；减动效只淡入淡出不位移。过渡自
+        // 带动画值，方向由 insertion/removal 分
+        // 义，不靠外层 animation 猜向。
+        ZStack {
             if lockGated {
                 NoteLockGateView(
                     title: editor.title,
+                    failed: ui.lockGateFailed,
+                    unavailable:
+                        ui.lockGateUnavailable,
                     onUnlock: {
-                        Task { @MainActor in
-                            _ = await lockSession.unlock(
-                                editor.item.id,
-                                src: "editor-gate")
-                        }
+                        performGateUnlock(
+                            src: "editor-gate")
                     },
                     onBack: { onClose?() ?? dismiss() })
+                .transition(.asymmetric(
+                    insertion: .opacity.animation(
+                        .easeOut(duration: 0.16)),
+                    removal: .opacity.animation(
+                        .easeOut(duration: 0.18))))
             } else {
                 editorBody
+                .transition(.asymmetric(
+                    insertion: (reduceMotion
+                        ? AnyTransition.opacity
+                        : AnyTransition.opacity
+                            .combined(with:
+                                .offset(y: 8)))
+                        .animation(.easeOut(
+                            duration: 0.24)),
+                    removal: .opacity.animation(
+                        .easeOut(duration: 0.16))))
             }
         }
         .onAppear { autoUnlockIfGated() }
-        .onChange(of: lockGated) { gated in
-            if gated && !lockSession.privacyShield {
-                ui.lockAutoTried = false
-                autoUnlockIfGated()
-            }
-        }
         .onChange(of: lockSession.privacyShield) {
             shield in
-            if !shield { autoUnlockIfGated() }
+            guard !shield else { return }
+            // 回前台：仅切后台重锁过才复位自动
+            // 标记并自动验证一次（Face ID 提示
+            // 的 inactive 回 active 不复位，取消
+            // 后不循环弹）；无密码态同拍刷新，
+            // 自设置返回设好密码即可手动/自动验。
+            if lockSession
+                .consumeBackgroundAutoVerify() {
+                ui.lockAutoTried = false
+            }
+            if lockGated {
+                ui.lockGateUnavailable =
+                    !lockSession.canAuthenticate()
+            }
+            autoUnlockIfGated()
         }
         .onDisappear {
             lockSession.relock(editor.item.id,
