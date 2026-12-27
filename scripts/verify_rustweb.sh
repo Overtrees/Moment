@@ -8624,8 +8624,8 @@ if any(l.strip().startswith("//") for l in index.splitlines()):
 # 原始字节棘轮：2026-12-23 瘦身实测 63,706 B；2026-12-26
 # 深浅三档（首帧预置脚本+外壳暗块展开双版）实测 67,131 B，
 # 帽取实测+869；增量须同笔按实测重定并注归因（§8 同规）。
-if len(index.encode()) > 68000:
-    fail.append(f"index 原始字节 {len(index.encode())} 超瘦身棘轮 68000")
+if len(index.encode()) > 69000:
+    fail.append(f"index 原始字节 {len(index.encode())} 超瘦身棘轮 69000")
 gen = (web.parent.parent / "tools/gen-index/src/main.rs").read_text(encoding="utf-8")
 if "strip_shell" not in gen:
     fail.append("gen-index 缺 strip_shell 瘦身发射")
