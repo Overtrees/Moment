@@ -20,6 +20,7 @@ final class BlockState {
 struct MemoItem {
     var id: String = ""
     var title: String = ""
+    var locked: Bool = false
     var createdAt: String = ""
     var updatedAt: String = ""
     var updatedDate: Date { Date() }
@@ -59,6 +60,10 @@ enum Lang {
 }
 enum MomentLiveOps {
     static var notifyEnabled: Bool { false }
+    enum NotifySource { case ext, app }
+    static func sourcedTitle(
+        _ source: NotifySource,
+        _ title: String) -> String { title }
 }
 final class BridgeCoordinator {
     static let shared = BridgeCoordinator()
