@@ -129,7 +129,11 @@ pub const SWUPD_JS: &str = r#"
     }
     var shown = false;
     function showPrompt(ver) {
-      if (shown) return;
+      // 横幅被应用重演移除后 shown 不得永久吞掉下一代提
+      // 示（连升同页手动刷新后下一代横幅不现，2026-12-27
+      // 探针实测）：在 DOM 才算已示。
+      if (shown && document.getElementById('mn-swupd')) return;
+      shown = false;
       try {
         if (ver && sessionStorage.getItem('mn_swupd_reloaded') === ver) return;
       } catch (e) {}
@@ -156,32 +160,71 @@ pub const SWUPD_JS: &str = r#"
           var ctl = navigator.serviceWorker.controller;
           if (ctl) ctl.postMessage({ type: 'PRECACHE_ABORT' });
         } catch (e) {}
-        // 接管链（fix_web_e2e_sw_update_layout）：waiting
-        // 代先消息激活、等 controllerchange 再 reload；
-        // 直接 reload 在 waiting 未激活时导航与激活交接
-        // 互等（实测约 2 分钟无响应）。5s 有界兜底：
-        // 无 waiting/已激活/事件不达也照常 reload，
-        // 不把用户困在提示条上。只触发一次。
+        // 接管链（2026-12-27 连升定因整替）：导航与激活
+        // 重叠时旧代 respondWith 供体管道随退役终止而挂
+        // 死（见 sw.js __mnupd 注），故在线点击走 __mnupd
+        // 直通导航（旧代不拦截、浏览器直走网络取新壳，
+        // 激活随后自走）；离线直通必落错误页，改先激活
+        // 后普通重载认新代缓存壳——激活完成认 registra-
+        // tion 真值轮询（active 换代且 activated、无
+        // waiting），不认 controllerchange（claim 对已受
+        // 控页到达时刻不稳、实测可超 8s 不达）。离线 6s
+        // 激活未落定（本机 Chromium 实测激活可被存量客
+        // 户端扣住至导航卸载）不导航、停留本页保应用存
+        // 活（离线任何旧代 respondWith 导航与激活重叠同
+        // 型挂死、直通落错误页），横幅保留、联网后可重
+        // 点。各路落 stage 决策行带 ver 代际真值（Diag
+        // SWUPD 行）。
         var done = false;
-        function go() {
+        var oldCtl = navigator.serviceWorker.controller;
+        function mark() {
+          try { sessionStorage.setItem('mn_swupd_reloaded', ver || '1'); } catch (e) {}
+        }
+        function goPlain() {
           if (done) return;
           done = true;
-          try { sessionStorage.setItem('mn_swupd_reloaded', ver || '1'); } catch (e) {}
+          stage('activated', ver);
+          mark();
+          location.replace('./' + location.hash);
+        }
+        function goDirect(kind) {
+          if (done) return;
+          done = true;
+          stage(kind, ver);
+          mark();
           location.replace('./?__mnupd=' + encodeURIComponent(ver || Date.now()));
         }
-        var timer = setTimeout(go, 30000);
-        navigator.serviceWorker.addEventListener('controllerchange', function () {
-          clearTimeout(timer);
-          go();
-        });
-        navigator.serviceWorker.getRegistration().then(function (reg) {
-          var w = reg && (reg.waiting || reg.installing);
-          if (w) w.postMessage({ type: 'SKIP_WAITING' });
-          // 直达导航不等激活落定（激活可被旧代 pending
-          // 事件扣住）；新壳由 __mnupd 旁路取，激活自走。
-          clearTimeout(timer);
-          go();
-        }).catch(function () { clearTimeout(timer); go(); });
+        function stayAlive() {
+          if (done) return;
+          done = true;
+          stage('fallback', ver);
+          btn.disabled = false;
+        }
+        if (navigator.onLine) {
+          navigator.serviceWorker.getRegistration().then(function (reg) {
+            var w = reg && (reg.waiting || reg.installing);
+            if (w) { try { w.postMessage({ type: 'SKIP_WAITING' }); } catch (e) {} }
+          }).catch(function () {});
+          goDirect('direct');
+          return;
+        }
+        btn.disabled = true;
+        var deadline = Date.now() + 6000;
+        var skipSent = null;
+        (function awaitActivation() {
+          if (done) return;
+          navigator.serviceWorker.getRegistration().then(function (reg) {
+            if (done) return;
+            var w = reg && (reg.waiting || reg.installing);
+            if (w && w !== skipSent) { skipSent = w; try { w.postMessage({ type: 'SKIP_WAITING' }); } catch (e) {} }
+            var act = reg && reg.active;
+            if (act && act !== oldCtl && act.state === 'activated'
+              && !(reg && reg.waiting)) { goPlain(); return; }
+            if (!w && !oldCtl) { goPlain(); return; }
+            if (Date.now() >= deadline) { stayAlive(); return; }
+            setTimeout(awaitActivation, 200);
+          }).catch(function () { stayAlive(); });
+        })();
       });
       var close = document.createElement('button');
       close.className = 'mn-swupd-close';

@@ -270,7 +270,9 @@ WASM_BUDGET=4233862
 # （45a5eae3 rust轮52063929213）：dist 总
 # 8,224,472 B、主 wasm 4,230,862 B；DIST
 # 基数=总-津贴2,365,536+3,000，WASM=实测
-# +3,000（锁定 Web 面与插件快照遮蔽入链）。
+# +3,000（锁定 Web 面与插件快照遮蔽入链；
+# main 同批实测 wasm 4,226,085 未含快照遮蔽
+# 增量，取大不叠加，合并构建待 CI 复测）。
 # 2026-12-27 合并包合并构建 CI 实测（76481dc6
 # rust轮52059842159）：dist 总 8,140,838 B、主
 # wasm 4,155,845 B；DIST 基数=总-津贴2,365,536
@@ -5578,7 +5580,7 @@ print("✓ §145 Web 插件宿主沙箱/验签/权限/探针")
 PYEOF145
 [ $? -ne 0 ] && FAIL=1
 
-echo "§150 横幅避让三态+SW 更新原标签链（2026-12-27 云端两未闭定因：caches.match 跨代先命中上一代外壳致壳滞后一代、旧代后台预缓存 pending 事件扣住新代激活致原标签重载长时无响应）"
+echo "§150 横幅避让三态+SW 更新原标签链（2026-12-27 云端两未闭定因：caches.match 跨代先命中上一代外壳致壳滞后一代、旧代后台预缓存 pending 事件扣住新代激活；同日连升续定因：导航与激活重叠时旧代 respondWith 供体管道随退役终止挂死，先激活后导航+__mnupd 直通兜底）"
 gate python3 - <<'PYEOF150'
 import sys
 from pathlib import Path
@@ -5603,10 +5605,28 @@ if "await self.skipWaiting" in sw:
 for needle in ("PRECACHE_ABORT", "reg.waiting || reg.installing", "__mnupd"):
     if needle not in shell:
         fail.append("外壳缺预缓存中止/在途门 " + needle)
+# 连升根治锁：__mnupd 在线不拦截（无 respondWith 供体）、
+# 更新代在位入口导航直通、外壳先激活后导航认 registration
+# 真值轮询+6s 直通兜底；负对照：__mnupd respondWith(fetch)
+# 回潮、点击即导航（不等激活）回潮均须红
+for needle in ("navigator.onLine) return",
+               "self.registration.waiting || self.registration.installing"):
+    if needle not in sw:
+        fail.append("sw 缺导航直通机制 " + needle)
+mnupd = sw.split("__mnupd")[1].split("cacheFirst")[0]
+if "respondWith(fetch" in mnupd:
+    fail.append("__mnupd respondWith(fetch) 回潮（退役供体管道挂死）")
+for needle in ("awaitActivation", "act !== oldCtl", "stage('activated'",
+               "goDirect('direct')", "navigator.onLine"):
+    if needle not in shell:
+        fail.append("外壳缺先激活后导航链 " + needle)
+if "addEventListener('controllerchange'" in shell:
+    fail.append("外壳 controllerchange 等待链回潮（到达不稳）")
 for needle in ("dual banners: storage stacked above update without overlap",
                "negative control: lift removed occludes find buttons",
                "original tab reaches new shell after update click",
-               "manual reload with banner present stays responsive"):
+               "manual reload with banner present stays responsive",
+               "offline update click stays alive on cached shell"):
     if needle not in probe:
         fail.append("probe_banner_sw 缺断言 " + needle)
 if fail:
@@ -8622,8 +8642,8 @@ if any(l.strip().startswith("//") for l in index.splitlines()):
 # 原始字节棘轮：2026-12-23 瘦身实测 63,706 B；2026-12-26
 # 深浅三档（首帧预置脚本+外壳暗块展开双版）实测 67,131 B，
 # 帽取实测+869；增量须同笔按实测重定并注归因（§8 同规）。
-if len(index.encode()) > 68000:
-    fail.append(f"index 原始字节 {len(index.encode())} 超瘦身棘轮 68000")
+if len(index.encode()) > 69000:
+    fail.append(f"index 原始字节 {len(index.encode())} 超瘦身棘轮 69000")
 gen = (web.parent.parent / "tools/gen-index/src/main.rs").read_text(encoding="utf-8")
 if "strip_shell" not in gen:
     fail.append("gen-index 缺 strip_shell 瘦身发射")

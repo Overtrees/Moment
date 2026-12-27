@@ -532,7 +532,11 @@ fn install_error_hooks() {
 }
 
 /// 外壳 SW 更新提示的暂存事件读入（init 调一次）：条目
-/// {e: shown|clicked, v: 新代 VERSION 戳, t: HH:MM:SS}，
+/// {e: shown|clicked|direct|activated|fallback, v: 新代 VERSION
+/// 戳, t: HH:MM:SS}（direct=在线 __mnupd 直通导航、
+/// activated=离线激活落定后普通重载、fallback=离线激
+/// 活 6s 未落定停留本页，2026-12-27 连升定因决策
+/// 行），
 /// 逐条转 SWUPD 行（行文走 log() 与现行格式一致）。键无
 /// 论解析成败都先清除，防坏值每次启动反复重试；应用异
 /// 常未启动时事件留在键里不丢、下次启动补记。
@@ -554,6 +558,9 @@ fn drain_swupd_events() {
         let what = match ev.get("e").and_then(|v| v.as_str()) {
             Some("shown") => "prompt shown",
             Some("clicked") => "update clicked",
+            Some("direct") => "src=shell online direct-nav",
+            Some("activated") => "src=shell offline activated-then-reload",
+            Some("fallback") => "src=shell offline activation-timeout stay-alive",
             _ => continue,
         };
         let ver = ev.get("v").and_then(|v| v.as_str()).unwrap_or("");

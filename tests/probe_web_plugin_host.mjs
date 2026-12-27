@@ -152,8 +152,10 @@ const out = await page.evaluate(async ({ tagAudit, batchTag }) => {
     { query: 'ERR|slow', regex: true });
   res.exportHtml = await call('export_note',
     { id: 'a', format: 'html' });
+  // pdf 已入一期格式集（Web 无生产链回平台不可用），
+  // 坏格式认集外 docx。
   res.exportBadFormat = await codeOf(call('export_note',
-    { id: 'a', format: 'pdf' }));
+    { id: 'a', format: 'docx' }));
   res.exportHtmlMissing = await codeOf(call('export_note',
     { id: 'b', format: 'html' }));
   res.settings = await call('settings_get', {});
@@ -509,6 +511,8 @@ await page.evaluate(({ tagAudit, batchTag }) => {
     onClose: () => {} });
 }, { tagAudit, batchTag });
 const ui = {};
+// 主页首面认连接状态卡（融合版 hero status）+ 插件/
+// 高级入口。
 ui.homeStatusFirst = await page.$('#mn-plugin-panel [data-role=status]') !== null
   && await page.$('#mn-plugin-panel [data-nav=plugins]')
     !== null
