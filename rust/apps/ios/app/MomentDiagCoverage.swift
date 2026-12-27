@@ -588,7 +588,6 @@ enum DiagCoverage {
             surfaces: ["settings.view",
                        "chrome.back",
                        "chrome.trailing",
-                       "settings.advanced",
                        "settings.backup",
                        "settings.guide",
                        "settings.textsize",
@@ -596,8 +595,6 @@ enum DiagCoverage {
             probes: [],
             anchors: ["SET settings enter",
                       "SET route",
-                      "SET advanced enter",
-                      "SET adv route",
                       "BACKUP backup enter",
                       "SET textsize",
                       "LANG applied",
@@ -606,7 +603,6 @@ enum DiagCoverage {
                       "SUBPAGE tier=",
                       "DUO chrome win="],
             readout: ["settings.view#route",
-                      "settings.advanced#route",
                       "settings.view#lang",
                       "settings.backup#memoCount",
                       "settings.backup#lastExportTs",
@@ -626,12 +622,10 @@ enum DiagCoverage {
                       "settings.weather#hasCustom"],
             failNote: "", exempt: "", cover: "",
             decision: ["LANG applied",
-                       "FONT override",
-                       "SET adv route"],
+                       "FONT override"],
             mcp: "diag:LANG; diag:FONT;"
                 + " tool:settings_get;"
-                + " surface:settings.view;"
-                + " surface:settings.advanced", srcExempt: ["FONT system ->|结果行非决策（动作/计数结果，无裁决）"]),
+                + " surface:settings.view", srcExempt: ["FONT system ->|结果行非决策（动作/计数结果，无裁决）"]),
         DiagCoverageEntry(
             module: "permissions",
             files: ["MomentPermissions.swift", "MomentPermissionsView.swift"],

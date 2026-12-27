@@ -696,10 +696,10 @@ fi
 # （计数面沿革：拆分 B4 后两页同迁 MomentDiagView.swift，总数改自该文件
 DV73=$(awk '/^struct DiagView/,/^struct DiagLogPage/' "$DIAGVIEW")
 DL73=$(sed -n '/^struct DiagLogPage/,$p' "$DIAGVIEW")
-if census @e DV73 "$DV73" 'LazyVStack(alignment:' =1 @e DL73 \
+if census @e DV73 "$DV73" 'LazyVStack(alignment:' =0 @e DL73 \
    "$DL73" 'LazyVStack(alignment:' =1 \
    && [ "$(cntF 'LazyVStack(alignment:' "$DIAGVIEW")" -eq $(( $(cntT 'LazyVStack(alignment:' "$DV73") + $(cntT 'LazyVStack(alignment:' "$DL73") )) ]; then
-  ok "DP76-2 两页行容器惰性化（LazyVStack 各 1、诊断视图文件恰 2）"
+  ok "DP76-2 日志页惰性行栈（摘要卡不拼全量、视窗页 LazyVStack 恰 1）"
 else
   bad "DP76-2 惰性行栈漂移（诊断视图文件=$(grep -c 'LazyVStack(alignment:' "$DIAGVIEW") 诊断页=$(echo "$DV73" | grep -c 'LazyVStack(alignment:') 视窗页=$(echo "$DL73" | grep -c 'LazyVStack(alignment:')）"
 fi
@@ -711,7 +711,7 @@ if census @e DV73 "$DV73" '@ObservedObject private var diag' A '@Published var t
    '@Published var archSnap' =1 'func refreshSnap()' =1 '.setTraceEnabled($0)' =1 \
    'entries: DiagLog.shared.today' =1 \
    && [ "$(cntT 'refreshSnap()' "$DV73")" -eq $(( $(cntT 'private func refreshSnap()' "$DV73") + $(cntT 'refreshSnap() }))' "$DV73") + $(printf '%s\n' "$DV73" | grep -cE '^[[:space:]]*refreshSnap\(\)$' || true) )) ] \
-   && [ "$(cntT 'ui.todaySnap' "$DV73")" -eq $(( $(cntT 'ui.todaySnap = DiagLog.shared.today' "$DV73") + $(cntT 'ui.todaySnap.count' "$DV73") + $(cntT 'ui.todaySnap, level:' "$DV73") )) ]; then
+   && [ "$(cntT 'ui.todaySnap' "$DV73")" -eq $(( $(cntT 'ui.todaySnap = DiagLog.shared.today' "$DV73") + $(cntT 'ui.todaySnap.count' "$DV73") + $(cntT 'ui.todaySnap)' "$DV73") + $(cntT 'ui.todaySnap.last' "$DV73") )) ]; then
   ok "DP76-3 诊断页快照模型（脱观察 + DiagUI 持快照 + 刷新单点含 trace 开关点 + 入参直读）"
 else
   bad "DP76-3 快照模型漂移（refresh 面=$(echo "$DV73" | grep -c 'refreshSnap()') todaySnap 消费=$(echo "$DV73" | grep -c 'ui.todaySnap')）"

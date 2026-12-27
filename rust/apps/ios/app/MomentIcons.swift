@@ -108,10 +108,6 @@ enum Icons {
     static let eye = "eye"
     static let eyeSlash = "eye.slash"
     // 配对能力行无框特性图标（方案 A）。
-    static let wrenchAndScrewdriver =
-        "wrench.and.screwdriver"
-    static let cursorarrowClick2 =
-        "cursorarrow.click.2"
     static let archivebox = "archivebox"
     static let handDraw = "hand.draw"
     static let handTap = "hand.tap"
@@ -132,7 +128,6 @@ enum Icons {
     static let envelope = "envelope"
     static let infoCircle = "info.circle"
     static let cloudSun = "cloud.sun"
-    static let shield = "shield"
     static let stethoscope = "stethoscope"
     static let lock = "lock"
     static let lockOpen = "lock.open"
@@ -474,6 +469,114 @@ struct ExportFormatIcon: View {
                     cornerSize: CGSize(
                         width: 1.5 * k,
                         height: 1.5 * k))
+            }
+            for seg in glyph.segments {
+                guard let first = seg.first
+                else { continue }
+                path.move(to: CGPoint(
+                    x: first.x * k, y: first.y * k))
+                for pt in seg.dropFirst() {
+                    path.addLine(to: CGPoint(
+                        x: pt.x * k, y: pt.y * k))
+                }
+            }
+            ctx.stroke(
+                path,
+                with: .color(glyph.color),
+                style: StrokeStyle(
+                    lineWidth: 2 * k,
+                    lineCap: .round,
+                    lineJoin: .round))
+        }
+        .frame(width: 22, height: 22)
+        .accessibilityHidden(true)
+    }
+}
+
+/// 权限正式符号整组（扩展融合批，用户
+/// 2026-12-27 裁定）：盾/眼/铅笔/扳手/点按
+/// 光标同一设计语言——24 坐标系、描边 2、
+/// 圆头圆角、无框、分类色。与导出字形同
+/// 槽（字形盒 22 居中于行档槽 28）。盾形
+/// 全部消费面（设置权限行/搜索/扩展权限
+/// 组头）只经本单源，SF shield 退役；四层
+/// 能力面（配对勾选/2×2 格/调整编辑）同
+/// 经本单源，不再散用 eye/pencil/wrench/
+/// cursorarrow 系统符号。
+enum PermGlyph {
+    case shield, eye, pencil, wrench, cursor
+
+    var color: Color {
+        switch self {
+        case .shield: return T.catOps
+        case .eye: return T.accent
+        case .pencil: return T.catCreate
+        case .wrench: return T.catDiag
+        case .cursor: return T.catConnector
+        }
+    }
+
+    var segments: [[CGPoint]] {
+        switch self {
+        case .shield:
+            return [
+                [(12, 3), (19, 5.5), (19, 11),
+                 (17.5, 16), (12, 20.5), (6.5, 16),
+                 (5, 11), (5, 5.5), (12, 3)],
+                [(9, 11.5), (11.2, 13.7),
+                 (15.5, 9.3)],
+            ].map { $0.map {
+                CGPoint(x: $0.0, y: $0.1) } }
+        case .eye:
+            return [
+                [(3, 12), (6, 7.5), (12, 5.5),
+                 (18, 7.5), (21, 12)],
+                [(21, 12), (18, 16.5), (12, 18.5),
+                 (6, 16.5), (3, 12)],
+            ].map { $0.map {
+                CGPoint(x: $0.0, y: $0.1) } }
+        case .pencil:
+            return [
+                [(5, 19), (6.2, 14.8), (16.5, 4.5),
+                 (19.5, 7.5), (9.2, 17.8), (5, 19)],
+                [(14.8, 6.2), (17.8, 9.2)],
+            ].map { $0.map {
+                CGPoint(x: $0.0, y: $0.1) } }
+        case .wrench:
+            return [
+                [(18.5, 4.8), (19.7, 6.2),
+                 (20.4, 7.9), (20.5, 9.7),
+                 (19.9, 11.4), (18.9, 12.9),
+                 (17.4, 13.9), (15.7, 14.5),
+                 (13.9, 14.4), (12.2, 13.7),
+                 (10.8, 12.5), (6, 19)],
+                [(17.5, 4.8), (14.8, 8.2),
+                 (18, 10.5)],
+            ].map { $0.map {
+                CGPoint(x: $0.0, y: $0.1) } }
+        case .cursor:
+            return [
+                [(6, 3.5), (18, 11), (12.8, 12.3),
+                 (15.5, 19), (12.5, 20.3),
+                 (9.8, 13.8), (6, 17), (6, 3.5)],
+            ].map { $0.map {
+                CGPoint(x: $0.0, y: $0.1) } }
+        }
+    }
+}
+
+/// 权限符号单点：字形盒 22、无框无底，
+/// 调用方给行档槽 28 帧居中。
+struct PermGlyphIcon: View {
+    let glyph: PermGlyph
+    var body: some View {
+        Canvas { ctx, size in
+            let k = size.width / 24
+            var path = Path()
+            if glyph == .eye {
+                path.addEllipse(in: CGRect(
+                    x: 9 * k, y: 9 * k,
+                    width: 6 * k, height: 6 * k))
             }
             for seg in glyph.segments {
                 guard let first = seg.first

@@ -24,6 +24,15 @@ struct BridgeSettingsView: View {
     /// nav.route push，宽屏点入口只换右栏。
 
     final class BridgeNav: ObservableObject {
+        #if MOMENT_SIM_SCREENSHOTS
+        init() {
+            if SimScene.current
+                == "subpage-bridge-status" {
+                route = .status
+                wideSub = .status
+            }
+        }
+        #endif
         @Published var wideSub: Sub = .plugins
         func open(_ sub: Sub) {
             withAnimation { route = sub }
@@ -82,7 +91,7 @@ struct BridgeSettingsView: View {
         @Published var keyCopied = false
         /// 权限调整确认（断开重配流入口）。
         @Published var confirmAdjust = false
-        /// 高级页队列明细展开态。
+        /// 运行状态队列明细展开态。
         @Published var showQueueDetail = false
     }
 
@@ -120,18 +129,15 @@ struct BridgeSettingsView: View {
     /// 名 f16 粗 + 一行短注 + 系统 Toggle；
     /// read 恒开禁用带必选胶囊（confirm 恒含
     /// read）；界面操控整行警示淡染底分层。
-    func scopeRow(icon: String, name: String,
+    func scopeRow(glyph: PermGlyph, name: String,
                           note: String,
                           badge: String? = nil,
                           warning: Bool = false,
                           isOn: Binding<Bool>,
                           disabled: Bool) -> some View {
         HStack(alignment: .center, spacing: 12) {
-            Image(systemName: icon)
-                .font(FontFactory.font(size: f20, weight: .regular))
-                .foregroundStyle(warning
-                    ? T.warning : T.panelIcon)
-                .frame(width: 28)
+            PermGlyphIcon(glyph: glyph)
+                .frame(width: 28, height: 28)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 8) {
                     Text(name)
@@ -430,21 +436,21 @@ struct BridgeSettingsView: View {
                         entryDivider
                         SetRow(
                             title: Lang.t(
-                                Sub.advanced.pageTitleKey),
-                            meta: advancedSummary,
+                                Sub.status.pageTitleKey),
+                            meta: statusSummary,
                             warnSuffix: queueWarnSuffix,
-                            icon: Icons.wrenchAndScrewdriver,
-                            iconColor: T.catOps,
+                            icon: "", glyph: .wrench,
+                            iconColor: T.catDiag,
                             chevron: !wide,
                             selected: wide
-                                && nav.wideSub == .advanced) {
-                            openSub(.advanced)
+                                && nav.wideSub == .status) {
+                            openSub(.status)
                         }
-                        entryDivider
-                        permissionRow
                     }
                     .glassCard(radius: Radius.panel)
                     .padding(.top, 12)
+
+                    permissionGrid
 
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -478,57 +484,95 @@ struct BridgeSettingsView: View {
             .frame(height: 0.5)
             .padding(.horizontal, 16)
     }
-    /// 权限行：四层 ✓/— 一行扫完 + 调整钮
-    /// （原地补授/收回，不换密钥）。
-    private var permissionRow: some View {
-        HStack(alignment: .center,
-               spacing: IconToken.rowSpacing(
-                scale: SubpageLayout.tier
-                    .chromeScale)) {
-            Image(systemName: Icons.shield)
-                .iconToken(.row, color: T.catOps)
-            VStack(alignment: .leading, spacing: 6) {
-                Text(Lang.t("bridge.group_permissions"))
+    /// AI 插件四层 2×2 格（扩展融合批）：
+    /// 盾形组头 + 眼/铅笔/扳手/点按光标正式
+    /// 符号整组，授予态与一句说明逐格呈现；
+    /// 调整钮原地补授/收回，不换密钥。应用
+    /// 权限不在此面（设置权限组）。
+    private var permissionGrid: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 8) {
+                PermGlyphIcon(glyph: .shield)
+                    .frame(width: 28, height: 28)
+                Text(Lang.t(
+                    "bridge.group_permissions"))
                     .font(FontFactory.font(
                         size: f16, weight: .bold))
                     .foregroundStyle(T.textMain)
-                Text(BridgeCoordinator.scopeUniverse
-                    .map { scope in
-                        scopeName(scope)
-                            + (bridge.scopes
-                                .contains(scope)
-                               || scope == "read"
-                               && bridge.isPaired
-                               ? " ✓" : " —")
-                    }.joined(separator: " · "))
+                Spacer()
+                if bridge.isPaired {
+                    Button(Lang.t(
+                        "bridge.permission_adjust")) {
+                        ui.confirmAdjust = true
+                    }
                     .font(FontFactory.font(
-                        size: f12, weight: .regular))
-                    .foregroundStyle(T.glassLabel)
-                Text(Lang.t("bridge.perm_split_note"))
-                    .font(FontFactory.font(
-                        size: f12, weight: .regular))
-                    .foregroundStyle(T.textSecondary)
-            }
-            Spacer()
-            if bridge.isPaired {
-                Button(Lang.t(
-                    "bridge.permission_adjust")) {
-                    ui.confirmAdjust = true
+                        size: f14, weight: .bold))
+                    .foregroundStyle(T.accent)
+                    .bridgeHitTarget()
                 }
-                .font(FontFactory.font(
-                    size: f14, weight: .bold))
-                .foregroundStyle(T.accent)
-                .bridgeHitTarget()
             }
+            LazyVGrid(columns: [
+                GridItem(.flexible(), spacing: 12),
+                GridItem(.flexible(), spacing: 12),
+            ], spacing: 12) {
+                permCell(.eye, "read",
+                         "bridge.pair_cap_view_note")
+                permCell(.pencil, "write",
+                         "bridge.pair_cap_edit_note")
+                permCell(.wrench, "ops",
+                         "bridge.pair_cap_maintain_note")
+                permCell(.cursor, "ui",
+                         "bridge.pair_cap_uidrive_note")
+            }
+            Text(Lang.t("bridge.perm_split_note"))
+                .font(FontFactory.font(
+                    size: f12, weight: .regular))
+                .foregroundStyle(T.textSecondary)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
+        .padding(.top, 24)
         .sheet(isPresented: $ui.confirmAdjust) {
             BridgeScopeEditorView(bridge: bridge)
                 .presentationDetents(
                     [.medium, .large])
                 .presentationDragIndicator(.visible)
         }
+    }
+
+    private func permCell(
+        _ glyph: PermGlyph, _ scope: String,
+        _ noteKey: String) -> some View {
+        let granted = bridge.isPaired
+            && (scope == "read"
+                || bridge.scopes.contains(scope))
+        return VStack(alignment: .leading,
+                      spacing: 6) {
+            HStack(spacing: 8) {
+                PermGlyphIcon(glyph: glyph)
+                    .frame(width: 28, height: 28)
+                Text(scopeName(scope))
+                    .font(FontFactory.font(
+                        size: f16, weight: .bold))
+                    .foregroundStyle(T.textMain)
+                Spacer()
+                Text(Lang.t(granted
+                    ? "bridge.plugin_scope_granted"
+                    : "bridge.plugin_scope_not_granted"))
+                    .font(FontFactory.font(
+                        size: f12, weight: .bold))
+                    .foregroundStyle(granted
+                        ? T.success : T.textSecondary)
+            }
+            Text(Lang.t(noteKey))
+                .font(FontFactory.font(
+                    size: f12, weight: .regular))
+                .foregroundStyle(T.glassLabel)
+        }
+        .frame(maxWidth: .infinity,
+               maxHeight: .infinity,
+               alignment: .topLeading)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 14)
+        .glassCard(radius: Radius.panel)
     }
     private var queueWarnSuffix: String? {
         guard let q = bridge.queueStatus,
@@ -549,12 +593,12 @@ struct BridgeSettingsView: View {
              "result": BridgeCallLabel
                 .result(call.code)])
     }
-    /// 高级页五组（高级页批）：独立文件承
+    /// 运行状态五组：独立文件承
     /// 运行状态/自动化/通知与灵动岛/记录/开发者；
     /// 状态组单队列卡满栏宽，不再认容器阈值
     /// 并排（272 批调用卡退役）。
-    private var advancedGroup: some View {
-        BridgeAdvancedView()
+    private var statusGroup: some View {
+        BridgeStatusView()
     }
 
     var body: some View {
@@ -588,7 +632,7 @@ struct BridgeSettingsView: View {
         }
         // 子页目的地：body 直挂 item 单份表示
         // （守 fix_settings_tap_dead 红线，与
-        // AdvancedView 同形）；返回认子页
+        // BridgeStatusView 同形）；返回认子页
         // ChromeView 返回钮 dismiss，route 经
         // 绑定回写清零。
         .navigationDestination(item: Binding(
@@ -672,7 +716,7 @@ private func openSub(_ sub: Sub) {
 
     /// 高级行摘要：队列一句 + 首条调用一句
     /// （272 批动态行退役后并入此行）。
-    private var advancedSummary: String {
+    private var statusSummary: String {
         let queue: String
         if let q = bridge.queueStatus,
            q.pending + q.done + q.failed
@@ -700,8 +744,8 @@ private func openSub(_ sub: Sub) {
                 containerW: subContainerW)
                 .frame(maxWidth: .infinity,
                        alignment: .leading)
-        case .advanced:
-            advancedGroup
+        case .status:
+            statusGroup
         }
     }
 
@@ -715,19 +759,19 @@ private func openSub(_ sub: Sub) {
     /// 配对子页，路由零残留）。
     enum Sub: Identifiable, Hashable {
         case plugins
-        case advanced
+        case status
         var id: String {
             switch self {
             case .plugins: return "plugins"
-            case .advanced: return "advanced"
+            case .status: return "status"
             }
         }
         var pageTitleKey: String {
             switch self {
             case .plugins:
                 return "bridge.plugins_title"
-            case .advanced:
-                return "bridge.group_advanced"
+            case .status:
+                return "bridge.adv_status"
             }
         }
     }

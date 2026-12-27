@@ -650,6 +650,27 @@ final class MomentLiveOps {
     /// 桥设置页开关：开启时才请求通知授权（禁止启动
     /// 时索取）；关闭只记偏好（系统级授权由用户在
     /// 系统设置收回，本开关不再弹）。
+    /// 推送来源分面（扩展融合批）：扩展类与
+    /// 应用笔记类标题前缀标来源，单源拼装，
+    /// 消费面不自写前缀。现行推送均为扩展类
+    /// （长操作/自动化），应用类供笔记提醒面
+    /// 同口径接入，不另造通道。
+    enum NotifySource {
+        case ext, app
+        var titleKey: String {
+            switch self {
+            case .ext: return "notify.source_ext"
+            case .app: return "notify.source_app"
+            }
+        }
+    }
+
+    static func sourcedTitle(
+        _ source: NotifySource,
+        _ title: String) -> String {
+        Lang.t(source.titleKey) + " · " + title
+    }
+
     static let notifyPrefKey = "bridgeNotifyEnabled"
     static let livePrefKey =
         "bridgeLiveActivityEnabled"

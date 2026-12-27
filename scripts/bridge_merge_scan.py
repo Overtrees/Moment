@@ -83,8 +83,9 @@ def check(overrides=None, lang_overrides=None):
              f"retired route token remains: {token}")
     sub = section(setv, "enum Sub:", "}\n\n}")
     need("case plugins" in sub
-         and "case advanced" in sub,
-         "subpage enum not plugins/advanced only")
+         and "case status" in sub
+         and "case advanced" not in sub,
+         "subpage enum not plugins/status only")
 
     # hero 连接唯一入口：开始钮与待配对确认
     # 流只在 hero；确认/取消只在确认流内，
@@ -139,24 +140,24 @@ def check(overrides=None, lang_overrides=None):
 
     # 授权只认权限行：四层摘要与调整 sheet
     # 只在权限行；已配对授权胶囊面退役。
-    perm = section(setv, "private var permissionRow",
+    perm = section(setv, "private var permissionGrid",
                    "private var queueWarnSuffix")
     need('"bridge.group_permissions"' in perm
-         and "scopeUniverse" in perm
+         and "permissionGrid" in setv
          and setv.count("BridgeScopeEditorView(") == 1
          and "BridgeScopeEditorView(" in perm
          and "ForEach(bridge.scopes" not in home,
-         "authorization surface not permission row only")
+         "authorization surface not permission grid only")
 
     # 入口卡三行：首条调用摘要并入高级行，
     # 记录组空态在卡内（分隔行式）。
     summary = section(setv,
-                      "private var advancedSummary",
+                      "private var statusSummary",
                       "/// 子页内容单点")
     need("firstCallSummary" in summary
          and '"bridge.first_call_line"' in setv
          and setv.count("bridge.recentCalls.first") == 1,
-         "first-call summary not merged into advanced")
+         "first-call summary not merged into status")
     records = section(adv, "private var recordsGroup",
                       "private func callRow")
     empty_at = records.find('"bridge.adv_calls_none"')
@@ -234,14 +235,14 @@ def self_test():
             None),
         "security route back": (
             {"MomentBridgeSettings.swift": setv.replace(
-                "        case advanced\n",
-                "        case advanced\n"
+                "        case status\n",
+                "        case status\n"
                 "        case security\n", 1)},
             None),
         "recent row back": (
             {"MomentBridgeSettings.swift": setv.replace(
-                "                        permissionRow\n",
-                "                        permissionRow\n"
+                "                    permissionGrid\n",
+                "                    permissionGrid\n"
                 "                        Text(Lang.t("
                 "\"bridge.recent_activity\"))\n", 1)},
             None),

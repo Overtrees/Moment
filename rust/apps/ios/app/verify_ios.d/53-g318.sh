@@ -8,15 +8,15 @@ import json
 b = open("MomentBridgeSettings.swift").read() + open("MomentBridgeExtUX.swift").read() + open("MomentBridgeAdvanced.swift").read()
 pl = open("MomentBridgePluginSettings.swift").read() + open("MomentBridgeExtUX.swift").read()
 ctrl = b[b.index("private var controlGroup"):
-         b.index("private var advancedGroup")]
+         b.index("private var statusGroup")]
 body = b[b.index("    var body: some View"):]
 checks = {
   "main_no_plugin_group":
       "BridgePluginSectionView(" not in ctrl
-      and "advancedGroup" not in ctrl,
+      and "statusGroup" not in ctrl,
   "entry_rows_summary":
       "pluginsSummary" in ctrl
-      and "advancedSummary" in ctrl
+      and "statusSummary" in ctrl
       and ctrl.count("SetRow(") >= 2,
   "wide_left_main_right_sub":
       "subContent(nav.wideSub)" in body
@@ -26,7 +26,7 @@ checks = {
       and "subPage(sub)" in b,
   "sub_content_single":
       b.count("BridgePluginSectionView(") == 1
-      and "case .advanced:" in b,
+      and "case .status:" in b,
   "plugin_segmented":
       ".pickerStyle(.segmented)" in pl
       and "Tab.installed" in pl

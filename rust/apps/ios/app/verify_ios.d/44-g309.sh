@@ -12,11 +12,11 @@ def idx(s, t):
 order = [idx(b, f'"bridge.{k}"') for k in (
     "group_connection", "group_pairing",
     "group_permissions", "plugins_title",
-    "group_advanced")]
+    "adv_status")]
 # 272 批 H 线：确认流锚点随合并页改 pairPending
 pairing = b[idx(b, "func pairPending("):]
 perm = b[idx(b, "private var permissionSection"):]
-adv = b[idx(b, "private var advancedGroup"):]
+adv = b[idx(b, "private var statusGroup"):]
 checks = {
   "five_groups_ordered": all(i >= 0 for i in order)
       and order == sorted(order)
@@ -30,7 +30,7 @@ checks = {
       and idx(adv, '"bridge.notify"')
           < idx(adv, '"bridge.recent_calls"')
       and '"bridge.notify"' not in b[
-          :idx(b, "private var advancedGroup")],
+          :idx(b, "private var statusGroup")],
   "permission_split": "overviewNote" in perm
       and "scopes_none" in perm
       and "overview_title" not in pairing
@@ -65,7 +65,7 @@ for code in ("zh-CN", "zh-TW", "en-US",
         f"../../../web/lang/{code}.json"))
     if any(f"bridge.{k}" not in pack for k in (
             "group_connection", "group_pairing",
-            "group_permissions", "group_advanced",
+            "group_permissions", "adv_status",
             "link_status", "cap_view", "cap_edit",
             "cap_maintain", "pair_cap_view_note",
             "pair_cap_edit_note",

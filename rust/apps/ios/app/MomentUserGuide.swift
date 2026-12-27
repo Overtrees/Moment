@@ -49,6 +49,11 @@ enum GuideCatalog {
             .init(id: "recycle", icon: Icons.trash,
                   titleKey: "guide.recycle_title",
                   bodyKey: "guide.recycle_body"),
+            .init(id: "weather",
+                  icon: Icons.cloudSun,
+                  titleKey: "guide.weather_title",
+                  bodyKey: "guide.weather_body",
+                  action: "weather"),
         ]),
         ("guide.g3_title", "guide.g3_sub", [
             .init(id: "extensions", icon: Icons.link,
@@ -160,6 +165,7 @@ struct UserGuideView: View {
     var initialAnchor: String? = nil
     var onOpenBridge: (() -> Void)? = nil
     var onOpenBackup: (() -> Void)? = nil
+    var onOpenWeather: (() -> Void)? = nil
     private var f16: CGFloat {
         FontFactory.scaledSize(16, style: .callout)
     }
@@ -615,6 +621,12 @@ struct UserGuideView: View {
                 } else {
                     dismiss()
                 }
+            case "weather":
+                if let onOpenWeather {
+                    onOpenWeather()
+                } else {
+                    dismiss()
+                }
             default:
                 if let url = URL(
                     string: "shortcuts://") {
@@ -627,6 +639,8 @@ struct UserGuideView: View {
                     ? "guide.go_bridge"
                     : action == "backup"
                     ? "guide.go_backup"
+                    : action == "weather"
+                    ? "guide.go_weather"
                     : "guide.open_shortcuts"))
                     .font(boldFont(f13))
                     .foregroundStyle(T.accent)

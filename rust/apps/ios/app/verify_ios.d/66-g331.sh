@@ -61,7 +61,7 @@ checks = {
       and "struct BackupSectionTitle" not in setall,
   "home_search": "searchCatalog" in setall
       and "settings.search_placeholder" in setall
-      and "settings.advanced_sub" in setall
+      and "diag.entry_sub" in setall
       and "settings.diag_summary" in setall,
   "danger_toast": all(k in setall for k in (
       "backup.replace_consequence",

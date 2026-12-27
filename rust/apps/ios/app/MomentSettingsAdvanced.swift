@@ -1,259 +1,116 @@
-// 设置「高级」二级页（P-07 运维面收纳）：
-// 诊断运维面收进本页（入口行置根数据组末
-// 位）。Moment 扩展入口 2026-12-26 去重：
-// 只留设置根数据组直达行，本页桥行/路由
-// 退役清零。天气/权限入口 2026-12-26 用户
-// 裁定自设置主页移入本页与诊断同列；宽屏
-// 双列（advancedTwoColumn 单源）、compact
-// 单列，行本体/副标题键/目的地不变。
-// 目的地注册守红线（fix_settings_tap_
-// dead）：body 直挂、item 单份表示，不经
-// ViewModifier 间接层、不用可用性条件分
-// 支——与根 SettingsView 同形。
-// 本文件不入 SETALL（先例：DiagView 在
-// MomentDiagView.swift、BridgeSettings-
-// View 在 MomentBridgeSettings.swift 均在
-// SETALL 外，各自成面由其组锁直读）。
+// 设置族共享面（扩展融合批）：原设置高级页
+// 已删（诊断归其他组直达、权限归权限组、
+// 天气归通用组，旧路由零残留）；本文件承
+// SetRow 行原子、设置二级页单一构造点与
+// 设置族共享组件。目的地注册守红线
+// （fix_settings_tap_dead）：body 直挂、
+// item 单份表示，不经 ViewModifier 间接层。
 import Foundation
 import SwiftUI
 
-struct AdvancedView: View {
-    @ObservedObject var library: Library
-    @EnvironmentObject private var langStore: LangStore
-    @Environment(\.dismiss) private var dismiss
-    @StateObject private var nav = AdvancedNav()
-    @StateObject private var permCenter = PermCenter()
-
-    final class AdvancedNav: ObservableObject {
-        #if MOMENT_SIM_SCREENSHOTS
-        // 模拟器景预置（线 AI）：诊断/桥景直达
-        // 目标页（与行点按 open 同体）。
-        init() {
-            switch SimScene.current {
-            case "subpage-diaglog",
-                 "subpage-diaglog-backtap",
-                 "subpage-diag": route = .diag
-            default: break
-            }
-        }
-        #endif
-        /// 子页打开单点（fix_nav_push_animation，
-        /// 与根 SettingsNav.open 同因同式）。
-        func open(_ sub: Sub) {
-            withAnimation { route = sub }
-        }
-        // 路由迁移打点（与根 SettingsNav 同式）：
-        // didSet 写时落行、id 真变才记（行点按/
-        // 自检锚动作/系统 dismiss 经目的地绑定
-        // 回写恒过此点）。字面前缀 SET adv
-        // route 与根 SET route 分账——两级同名
-        // 迁移若共用一行文本，场景见证窗（如
-        // 根 return_diag_witness 的精确匹配）
-        // 会被本级迁移串扰。
-        @Published var route: Sub? {
-            didSet {
-                let oldId = oldValue?.id ?? ""
-                let newId = route?.id ?? ""
-                guard oldId != newId else { return }
-                DiagLog.shared.log(.trace,
-                    "SET adv route ->"
-                    + (newId.isEmpty
-                        ? "(root)" : newId))
-            }
-        }
+struct SetRow: View {
+    var title: String
+    var meta: String? = nil
+    /// 警示后缀（B3/B4）：主 meta 保持 glass-label
+    /// 色，仅后缀段着 warning 色、以空格续接。
+    var warnSuffix: String? = nil
+    /// 图标必填（272 批防漏配）：全消费方
+    /// 核查仅扩展入口卡 4 行待 A 线补齐，
+    /// 合入顺序 A 先 B 后；静态锁 CC334 守。
+    /// 权限正式符号行传 glyph 并以 icon 占位
+    /// 空串，呈现只认 glyph 单源。
+    var icon: String
+    var glyph: PermGlyph? = nil
+    /// 图标分类色（图标令牌批）：默认 accent，
+    /// 入口行按类别给 cat* 色，无框 row 档。
+    var iconColor: Color = T.accent
+    /// 危险行（设置族批）：标题 danger 色，
+    /// meta 恒为后果一句。
+    var danger: Bool = false
+    var chevron: Bool = true
+    /// 宽屏左主右子选中态（拓展页状态优先批）：
+    /// 当前子页入口行淡染底，单列恒 false。
+    var selected: Bool = false
+    var action: () -> Void
+    // 字体代次观察 + hub 派生喂点（fix_home_font_
+    // hub_follow：设置族同宿面，与 ListView 同式）。
+    @ObservedObject private var fontHub = FontHub.shared
+    // 文字大小跟随系统（Dynamic Type 全量实装）。
+    private var f16: CGFloat {
+        FontFactory.scaledSize(16, style: .callout)
     }
-
-    // Hashable 显式声明（与根 Sub 同由：item
-    // 型约束面直读）。
-    enum Sub: Identifiable, Hashable {
-        case diag, weather, permissions
-        var id: String {
-            switch self {
-            case .diag: return "diag"
-            case .weather: return "weather"
-            case .permissions: return "permissions"
-            }
-        }
+    // 语义字体喂点（fix_dynamic_type_follow 沿革）。
+    private var f12: CGFloat {
+        FontFactory.scaledSize(12, style: .caption1)
     }
-
-    /// 诊断入口行：行本体与路由零改动。
-    private var diagRow: some View {
-        SetRow(title: Lang.t("settings.diag"),
-               meta: diagSummary,
-               icon: Icons.stethoscope,
-               iconColor: T.catDiag) {
-            nav.open(.diag)
-        }
-    }
-    /// 诊断动态摘要：最近日志时刻+级别词，
-    /// onAppear 快照读（不挂 DiagLog 观察）。
-    @StateObject private var diagSnap = DiagSnap()
-    final class DiagSnap: ObservableObject {
-        @Published var text: String?
-    }
-    private var diagSummary: String? {
-        diagSnap.text
-    }
-    private func refreshDiagSummary() {
-        DiagLog.shared.loadIfNeeded()
-        guard let last = DiagLog.shared.today.last
-        else {
-            diagSnap.text = Lang.t("diag.empty")
-            return
-        }
-        diagSnap.text = Lang.tf(
-            "settings.diag_summary",
-            ["when": Fmt.backupWhen(last.ts),
-             "level": last.level])
-    }
-
-    /// 权限入口行（2026-12-26 自主页迁入）：
-    /// 行本体/副标题键零改动。
-    private var permissionsRow: some View {
-        SetRow(title: Lang.t("perm.title"),
-               meta: permSummary,
-               icon: Icons.shield,
-               iconColor: T.catOps) {
-            nav.open(.permissions)
-        }
-    }
-
-    private var permSummary: String {
-        let active = PermKind.activeKinds.map {
-            permCenter.statuses[$0] ?? .unknown
-        }
-        let ok = active.filter {
-            $0.userWordKey == "perm.status_on"
-        }.count
-        let denied = active.filter {
-            $0.userWordKey == "perm.status_off_word"
-        }.count
-        return denied > 0
-            ? Lang.tf("perm.summary_denied",
-                ["ok": "\(ok)", "denied": "\(denied)"])
-            : Lang.tf("perm.summary_ok",
-                ["ok": "\(ok)"])
-    }
-    /// 天气入口行（2026-12-26 自主页迁入）：
-    /// 行本体/副标题键零改动。
-    private var weatherRow: some View {
-        SetRow(title: Lang.t("settings.weather"),
-               meta: Lang.t("settings.weather_sub"),
-               icon: Icons.cloudSun,
-               iconColor: T.catCreate) {
-            nav.open(.weather)
-        }
-    }
-
-    private var rowDivider: some View {
-        Rectangle()
-            .fill(T.borderSoft)
-            .frame(height: 0.5)
-            .padding(.horizontal, 16)
-    }
-
-    /// 左列（宽屏）：诊断+权限同卡。
-    private var leftColumn: some View {
-        VStack(spacing: 0) {
-            diagRow
-            rowDivider
-            permissionsRow
-        }
-        .glassCard(radius: Radius.panel)
-        .frame(maxWidth: .infinity)
-    }
-
-    /// 右列（宽屏）：天气单行卡，与左列同顶
-    /// 对齐；空余不补占位（入口页非记录列，
-    /// 无空态语义）。
-    private var rightColumn: some View {
-        weatherRow
-            .glassCard(radius: Radius.panel)
-            .frame(maxWidth: .infinity)
-    }
-
 
     var body: some View {
-        ChromeView(title: Lang.t("settings.advanced"),
-                   onBack: { dismiss() },
-                   column: .wide) {
-            ScrollView {
-                // 双列适配（2026-12-26）：宽屏
-                // 左诊断+权限、右天气（槽距 28
-                // 同设置族）；compact 单卡三行
-                // 序诊断/权限/天气。谓词认
-                // advancedTwoColumn 单源。
-                if SubpageLayout.tier
-                    .advancedTwoColumn {
-                    HStack(alignment: .top,
-                           spacing: 28) {
-                        leftColumn
-                        rightColumn
-                    }
-                    .settingsContentFrame(.wide)
+        Button(action: action) {
+            HStack(spacing: IconToken.rowSpacing(
+                scale: SubpageLayout.tier
+                    .chromeScale)) {
+                if let glyph {
+                    PermGlyphIcon(glyph: glyph)
+                        .frame(width: IconToken.row
+                            .slotSize(scale:
+                                SubpageLayout.tier
+                                    .chromeScale),
+                               height: IconToken.row
+                            .slotSize(scale:
+                                SubpageLayout.tier
+                                    .chromeScale))
                 } else {
-                    VStack(spacing: 0) {
-                        diagRow
-                        rowDivider
-                        permissionsRow
-                        rowDivider
-                        weatherRow
+                    Image(systemName: icon)
+                        .iconToken(.row,
+                                   color: iconColor)
+                }
+                // 标题→meta 盒距 6（M1）：Web
+                // .item-left gap 4 + .set-row
+                // .item-meta margin-top 2 合成。
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(title)
+                        .font(FontFactory.font(size: f16, weight: .bold))
+                        .foregroundStyle(danger
+                            ? T.danger : T.textMain)
+                    if let meta {
+                        // meta 色（C2）：Web .item-meta
+                        // 经级联覆盖实际渲染 glass-label
+                        // 色，两端统一走 T.glassLabel。
+                        HStack(spacing: 0) {
+                            Text(meta)
+                                .foregroundStyle(T.glassLabel)
+                            if let warnSuffix {
+                                Text(" " + warnSuffix)
+                                    .foregroundStyle(T.warning)
+                            }
+                        }
+                        .font(FontFactory.font(size: f12, weight: .regular))
                     }
-                    .glassCard(radius: Radius.panel)
-                    .settingsContentFrame(.wide)
+                }
+                Spacer()
+                if selected {
+                    Image(systemName:
+                        Icons.checkmarkCircleFill)
+                        .iconToken(.glyph,
+                                   color: T.accent)
+                } else if chevron {
+                    RowChevron()
                 }
             }
+            .padding(.horizontal, 16
+                     * SubpageLayout.tier.rowPadH)
+            .padding(.vertical, 14
+                     * SubpageLayout.tier.rowPadV)
+            .background(selected
+                ? T.accent.opacity(
+                    T.capsuleTintOpacity)
+                : Color.clear)
+            .contentShape(Rectangle())
         }
-        // 目的地注册：body 直挂 item 单份表示
-        // （呈现态即路由值本身），目标页构造
-        // 在本闭包内收单点（诊断页）。
-        .navigationDestination(item: Binding(
-            get: { nav.route },
-            set: { nav.route = $0 })) { sub in
-            switch sub {
-            case .diag:
-                DiagView(library: library)
-            case .weather:
-                WeatherView()
-            case .permissions:
-                PermissionsView()
-            }
-        }
-        .onAppear {
-            // 页进入行（与根 SET settings enter
-            // 同式；诊断覆盖登记见 MomentDiag-
-            // Coverage settings 模块）。
-            DiagLog.shared.log(.trace, "SET advanced enter")
-            permCenter.refreshAll()
-            refreshDiagSummary()
-        }
-        // 自检驱动注册：高级页——诊断行路由动作
-        // （与各 SetRow 点按同体：直写 nav.
-        // route）+ dismiss 回根（与返回钮同
-        // dismiss() 本人，产品返回路径）。
-        .background(UITestAnchor(
-            providesFrame: false) {
-            UITestSurfaceEntry(
-                id: "settings.advanced", kind: "page",
-                instance: "-",
-                actions: [
-                    "openDiag": { _ in
-                        nav.open(.diag)
-                    },
-                    "openWeather": { _ in
-                        nav.open(.weather)
-                    },
-                    "openPermissions": { _ in
-                        nav.open(.permissions)
-                    },
-                    "dismiss": { _ in dismiss() },
-                ],
-                state: [
-                    "route": { nav.route?.id ?? "" },
-                ])
-        })
+        .buttonStyle(RowPressStyle(radius: 0))
+        .accessibilityAddTraits(selected
+            ? [.isSelected] : [])
     }
-
 }
 
 // 设置二级页单一构造点（阶段二桥入口提升时自
@@ -273,11 +130,10 @@ struct SettingsSubPage: View {
         case .guide:
             UserGuideView(
                 onOpenBridge: { onRoute?(.bridge) },
-                onOpenBackup: { onRoute?(.backup) })
+                onOpenBackup: { onRoute?(.backup) },
+                onOpenWeather: { onRoute?(.weather) })
         case .language:
             LanguageView()
-        case .advanced:
-            AdvancedView(library: library)
         case .weather:
             WeatherView()
         case .permissions:
@@ -297,6 +153,7 @@ struct ToggleRow: View {
     var title: String
     var meta: String? = nil
     var icon: String? = nil
+    var glyph: PermGlyph? = nil
     var iconColor: Color = T.accent
     @Binding var isOn: Bool
     @ObservedObject private var fontHub = FontHub.shared
@@ -309,7 +166,10 @@ struct ToggleRow: View {
     var body: some View {
         HStack(spacing: IconToken.rowSpacing(
             scale: SubpageLayout.tier.chromeScale)) {
-            if let icon {
+            if let glyph {
+                PermGlyphIcon(glyph: glyph)
+                    .frame(width: 28, height: 28)
+            } else if let icon {
                 Image(systemName: icon)
                     .iconToken(.row, color: iconColor)
             }
@@ -483,4 +343,102 @@ private struct SettingsToastModifier: ViewModifier {
                 }
             }
     }
+}
+
+// ── 诊断分视图过滤（扩展融合批）：同一日志
+// 引擎，应用/扩展按 src 来源面分视图，警告/
+// 错误按级别；只滤呈现，导出恒全量。分类单
+// 源在此，摘要卡与日志页 chips 共消费。
+enum DiagViewFilter: String, CaseIterable {
+    case all, app, ext, warn, error
+    var title: String {
+        switch self {
+        case .all: return Lang.t("diag.level_all")
+        case .app: return Lang.t("diag.filter_app")
+        case .ext: return Lang.t("diag.filter_ext")
+        case .warn: return Lang.t("diag.level_warn")
+        case .error: return Lang.t("diag.level_error")
+        }
+    }
+}
+
+/// 来源面 src= 令牌提取（无则 nil）。
+func diagSrc(_ e: DiagEntry) -> String? {
+    guard let r = e.text.range(of: "src=")
+    else { return nil }
+    let tail = e.text[r.upperBound...]
+    let token = tail.prefix {
+        $0.isLetter || $0.isNumber
+            || $0 == "-" || $0 == "_"
+    }
+    return token.isEmpty ? nil : String(token)
+}
+
+/// 扩展面判据：src 认 bridge/plugin/queue/
+/// intent 前缀或 ops/continued/liveops，
+/// 无 src 认 BRIDGE/PLUGIN/OPS 行首族；
+/// 其余归应用面。
+func diagIsExt(_ e: DiagEntry) -> Bool {
+    if let src = diagSrc(e) {
+        return ["bridge", "plugin", "queue",
+                "intent"].contains {
+            src.hasPrefix($0)
+        } || ["ops", "continued", "liveops"]
+            .contains(src)
+    }
+    return ["BRIDGE", "PLUGIN", "OPS"]
+        .contains { e.text.hasPrefix($0) }
+}
+
+func diagViewFiltered(
+    _ entries: [DiagEntry],
+    filter: DiagViewFilter) -> [DiagEntry] {
+    switch filter {
+    case .all: return entries
+    case .app: return entries.filter {
+        !diagIsExt($0) }
+    case .ext: return entries.filter(diagIsExt)
+    case .warn: return entries.filter {
+        $0.level == "warn" || $0.level == "error" }
+    case .error: return entries.filter {
+        $0.level == "error" }
+    }
+}
+
+/// 今日摘要分账一句：应用/扩展/警告/错误计数。
+func diagTodayBreakdown(
+    _ entries: [DiagEntry]) -> String {
+    let ext = entries.filter(diagIsExt).count
+    let warn = entries.filter {
+        $0.level == "warn" }.count
+    let error = entries.filter {
+        $0.level == "error" }.count
+    return Lang.tf("diag.today_breakdown", [
+        "app": "\(entries.count - ext)",
+        "ext": "\(ext)",
+        "warn": "\(warn)",
+        "error": "\(error)"])
+}
+
+/// 日志呈现过滤（只影响呈现，导出全量）。
+/// G1 门槛制：All/Info 全显、Warn 显
+/// warn+error、Error 只显 error。
+func diagFiltered(_ entries: [DiagEntry],
+                  level: String) -> [DiagEntry] {
+    func rank(_ l: String) -> Int {
+        switch l {
+        case "error": return 2
+        case "warn": return 1
+        case "trace": return -1
+        default: return 0
+        }
+    }
+    let minRank: Int
+    switch level {
+    case "warn": minRank = 1
+    case "error": minRank = 2
+    case "info": minRank = 0
+    default: minRank = -1
+    }
+    return entries.filter { rank($0.level) >= minRank }
 }

@@ -1231,77 +1231,66 @@ else
 fi
 
 echo "[10] 审计二轮 G+H 与追加项（0.9.43）"
-# G 分组序（fix_settings_reorg 改判，用户2026-11-28 定案）：外观→数据→手势→关于；
-# 2026-12-26 改判：天气/权限入口移高级页，主页组序不再含天气行（归属锁见 [323]）。
-ln_app=$(grep -n '"settings.appearance"' "$SETALL" | head -1 | cut -d: -f1)
-ln_dat=$(grep -n '"settings.data"' "$SETALL" | head -1 | cut -d: -f1)
-ln_ges=$(grep -n '"settings.tips"' "$SETALL" | head -1 | cut -d: -f1)
-ln_abo=$(grep -n '"settings.about"' "$SETALL" | head -1 | cut -d: -f1)
-if [ -n "$ln_app" ] && [ -n "$ln_dat" ] \
-   && [ -n "$ln_ges" ] && [ -n "$ln_abo" ] \
-   && [ "$ln_app" -lt "$ln_dat" ] \
-   && [ "$ln_dat" -lt "$ln_ges" ] \
-   && [ "$ln_ges" -lt "$ln_abo" ]; then
-  ok "G 设置组序 外观<数据<手势<关于"
+# G 分组序（扩展融合改判 2026-12-27）：通用→扩展→数据→权限→其他，
+# 定义序认组函数、展示序由 [344] 锁 body 组装。
+ln_app=$(grep -n 'generalSection' "$SETALL" | head -1 | cut -d: -f1)
+ln_ext=$(grep -n 'extensionsSection' "$SETALL" | head -1 | cut -d: -f1)
+ln_dat=$(grep -n 'dataSection' "$SETALL" | head -1 | cut -d: -f1)
+ln_oth=$(grep -n 'otherSection' "$SETALL" | head -1 | cut -d: -f1)
+if [ -n "$ln_app" ] && [ -n "$ln_ext" ] \
+   && [ -n "$ln_dat" ] && [ -n "$ln_oth" ] \
+   && [ "$ln_app" -lt "$ln_ext" ] \
+   && [ "$ln_ext" -lt "$ln_dat" ] \
+   && [ "$ln_dat" -lt "$ln_oth" ]; then
+  ok "G 设置组序 通用<扩展<数据<其他（权限展示序见344）"
 else
-  bad "G 设置组序不对：外观=$ln_app 数据=$ln_dat 手势=$ln_ges 关于=$ln_abo"
+  bad "G 设置组序不对：通用=$ln_app 扩展=$ln_ext 数据=$ln_dat 其他=$ln_oth"
 fi
 SV=$(awk '/^struct SettingsView/,/^struct BackupView/' "$SETALL")
-# S1 组距分档：数据组头单列 40、双列右栏栏顶 4（272 批谓词式）/ 手势 32 / 关于 32。
-if echo "$SV" | grep -A2 '"settings.data"' | grep -q '? 4 : 40' \
-   && echo "$SV" | grep -A1 '"settings.tips"' | grep -q 'topPad: 32' \
-   && echo "$SV" | grep -A1 '"settings.about"' | grep -q 'topPad: 32'; then
-  ok "S1 组头 topPad 分档 数据双列4单列40/手势32/关于32"
+# S1 组距：数据双列4单列32 / 其他32。
+if echo "$SV" | grep -A2 '"settings.data"' | grep -q '? 4 : 32' \
+   && echo "$SV" | grep -A1 '"settings.other"' | grep -q 'topPad: 32'; then
+  ok "S1 组头 topPad 数据双列4单列32/其他32"
 else
   bad "S1 组头 topPad 分档缺失"
 fi
-# SR 设置分区重组归属锁（fix_settings_reorg）：
-# SR-1 组头键序恰为 外观/数据/使用技巧/关于 四个（手势栏组头键 = settings.tips，用户
-# 2026-11-28改判拆键；行键再拆为 guide.title
+# SR-1 组头键集恰五组（定义序：通用/扩展/权限/数据/其他）
 sr_hdrs=$(echo "$SV" | grep -A1 'SectionHeader(' \
   | grep -o 'Lang\.t("[^"]*")' \
   | sed -e 's/Lang\.t("//' -e 's/")$//' | tr '\n' ' ')
-if [ "$sr_hdrs" = "settings.appearance settings.data settings.tips settings.about " ]; then
-  ok "SR-1 设置组头键序恰 外观/数据/使用技巧/关于（天气组头零残留）"
+if [ "$sr_hdrs" = "settings.general settings.extensions perm.title settings.data settings.other " ]; then
+  ok "SR-1 设置组头键集恰五组"
 else
   bad "SR-1 设置组头键序漂移：[$sr_hdrs]"
 fi
-sv_ln() { echo "$SV" | grep -n "$1" | head -1 | cut -d: -f1; }
+sv_ln() { echo "$SV" | grep -n "$1" | tail -1 | cut -d: -f1; }
 sv_cnt() { echo "$SV" | grep -c "$1"; }
-p_app=$(sv_ln '"settings.appearance"')
+p_app=$(sv_ln '"settings.general"')
 p_lang=$(sv_ln 'SetRow(title: Lang.t("settings.language")')
-p_dat=$(sv_ln '"settings.data"')
-p_ges=$(sv_ln '"settings.tips"')
-p_grow=$(sv_ln 'SetRow(title: Lang.t("guide.title")')
-p_abo=$(sv_ln '"settings.about"')
-# 2026-12-26 改判：天气/权限行主页零残留（移高级页，[323] 锁归属）。
-if [ -n "$p_app" ] && [ -n "$p_lang" ] && [ -n "$p_dat" ] \
-   && [ -n "$p_ges" ] && [ -n "$p_grow" ] \
-   && [ -n "$p_abo" ] \
-   && [ "$p_app" -lt "$p_lang" ] && [ "$p_lang" -lt "$p_dat" ] \
-   && [ "$p_dat" -lt "$p_ges" ] \
-   && [ "$p_ges" -lt "$p_grow" ] && [ "$p_grow" -lt "$p_abo" ] \
+p_wea=$(sv_ln '"settings.weather"')
+p_grow=$(sv_ln '"guide.title"')
+if [ -n "$p_app" ] && [ -n "$p_lang" ] \
+   && [ -n "$p_wea" ] && [ -n "$p_grow" ] \
+   && [ "$p_app" -lt "$p_lang" ] \
+   && [ "$p_lang" -lt "$p_wea" ] \
    && [ "$(sv_cnt 'SetRow(title: Lang.t("settings.language")')" = 1 ] \
-   && [ "$(sv_cnt 'SetRow(title: Lang.t("settings.weather")')" = 0 ] \
-   && [ "$(sv_cnt 'SetRow(title: Lang.t("perm.title")')" = 0 ] \
-   && [ "$(sv_cnt 'SetRow(title: Lang.t("guide.title")')" = 1 ]; then
-  ok "SR-2 行归属：语言∈外观 / 天气权限主页零残留 / 手势速览行∈使用技巧栏"
+   && [ "$p_wea" -lt "$p_grow" ]; then
+  ok "SR-2 行归属：语言/天气∈通用 / 指南∈其他"
 else
-  bad "SR-2 行归属漂移：外观=$p_app 语言=$p_lang 数据=$p_dat 手势头=$p_ges 手势行=$p_grow 关于=$p_abo"
+  bad "SR-2 行归属漂移：通用=$p_app 语言=$p_lang 天气=$p_wea 指南=$p_grow"
 fi
 if python3 - "$SETALL" "$UITESTALL" <<'PYEOF'
 import sys
 src = open(sys.argv[1], encoding="utf-8").read()
 uit = open(sys.argv[2], encoding="utf-8").read()
-new = "appearance,data,tips,about"
-old = "appearance,data,weather,about"
-ok = (src.count(new) == 1 and uit.count(new) == 0
-      and src.count(old) == 0 and uit.count(old) == 0
-      and uit.count('"gestures,about"') == 1)
+ok = ('"general,extensions,data,"' in src
+      and '"data,permissions,other"' in uit
+      and "appearance,data,tips,about" not in src
+      and "appearance,data,tips,about" not in uit)
 sys.exit(0 if ok else 1)
 PYEOF
 then
-  ok "SR-3 自检 sections 串改判 gestures（旧串双文件零残留）"
+  ok "SR-3 自检 sections 五组串在位"
 else
   bad "SR-3 自检 sections 串未改判或旧串残留"
 fi
@@ -1336,59 +1325,45 @@ then
 else
   bad "SR-4 手势命名值漂移（行速览/页题预览五语值不符）"
 fi
-# SR-5 高级页收纳锁（P-07，2026-12-03；2026-12-26 桥升级阶段二改判：桥行提升根数据组直达恰一、
-# 诊断行仍零残留、高级行恰一；2026-12-26 入口去重改判：高级页桥行/路由退役、只留根直达；
-# 2026-12-26 天气/权限移高级页改判：主页行序=备份<回收<高级<桥，两行主页零残留、高级页各恰一）；高级页本体
+# SR-5 设置五组锁（扩展融合改判 2026-12-27，血统：P-07 高级页收纳→融合删高级页；
+# 通用[文字大小→语言→天气]→扩展→数据→权限→其他[指南/诊断/关于]，旧路由零残留）
 if python3 - "$LANGDIR" "$SH" <<'PYEOF'
 import json, pathlib, sys
 root = pathlib.Path("MomentSettings.swift").read_text(encoding="utf-8")
 adv = pathlib.Path("MomentSettingsAdvanced.swift").read_text(encoding="utf-8")
 ok = True
 vi = root.find("struct SettingsView")
-si = root.find("struct SettingsSubPage")
-seg = root[vi:si if si > vi else len(root)] if vi >= 0 else ""  # 阶段二 SettingsSubPage 迁出，si 缺席回落文件尾
-if seg.count('SetRow(title: Lang.t("settings.diag")') != 0:
-    ok = False
-if seg.count('SetRow(title: Lang.t("settings.bridge")') != 1:
-    ok = False
-if seg.count('SetRow(title: Lang.t("settings.advanced")') != 1:
-    ok = False
-order = ['SetRow(title: Lang.t("settings.backup")',
-         'SetRow(title: Lang.t("recycle.title")',
-         'SetRow(title: Lang.t("settings.advanced")',
-         'SetRow(title: Lang.t("settings.bridge")',
-         'Lang.t("settings.tips")']
-pos = [seg.find(s) for s in order]
-if any(p < 0 for p in pos) or pos != sorted(pos):
-    ok = False
-for gone in ('SetRow(title: Lang.t("perm.title")',
-             'SetRow(title: Lang.t("settings.weather")'):
-    if gone in seg or adv.count(gone) != 1:
+seg = root[vi:] if vi >= 0 else ""
+for lit, want in (
+    ('"settings.diag")', 1),
+    ('SetRow(title: Lang.t("settings.advanced")', 0),
+    ('"openAdvanced"', 0),
+    ('"settings.advanced"', 0),
+):
+    if seg.count(lit) != want:
         ok = False
-if "struct AdvancedView" not in adv:
+order = ["generalSection", "extensionsSection",
+         "dataSection", "permissionsSection",
+         "otherSection"]
+pos = [seg.rfind(x) for x in order]
+if any(x < 0 for x in pos) or pos != sorted(pos):
     ok = False
-if adv.count("navigationDestination(item: Binding(") != 1:
+if not (seg.rfind('"settings.language"')
+        < seg.rfind('"settings.weather"')):
+    ok = False
+if "struct AdvancedView" in adv:
     ok = False
 if "DiagView(library:" not in adv:
     ok = False
-if 'SetRow(title: Lang.t("settings.bridge")' in adv:
+if '"openDiag"' not in seg:
     ok = False
-dpos = adv.find('SetRow(title: Lang.t("settings.diag")')
-if dpos < 0:
-    ok = False
-for lit in ('id: "settings.advanced",', '"openDiag"',
-'"dismiss"',
-            '"SET adv route ->"', '"SET advanced enter"',
-):
-    if lit not in adv:
-        ok = False
-exp = {"zh-CN": "高级", "zh-TW": "進階",
-       "en-US": "Advanced", "ja-JP": "詳細設定",
-       "ko-KR": "고급"}
+exp = {"zh-CN": "通用", "zh-TW": "一般",
+       "en-US": "General", "ja-JP": "一般",
+       "ko-KR": "일반"}
 d = pathlib.Path(sys.argv[1])
 for code, want in exp.items():
     pack = json.loads((d / f"{code}.json").read_text(encoding="utf-8"))
-    if pack.get("settings.advanced") != want:
+    if pack.get("settings.general") != want:
         ok = False
 # 构建接线（PD73 纪律：计数判定在本普查内
 # 行计点、不以 shell 精确计数形态落锁）：
@@ -1417,9 +1392,9 @@ if not any('primary-file "$HERE/'
 sys.exit(0 if ok else 1)
 PYEOF
 then
-  ok "SR-5 高级页收纳+桥入口提升：根数据组诊断零残留/桥直达恰一（行序 备份<回收<高级<桥，天气权限主页零残留高级页各恰一）/ 高级页目的地直挂+诊断页构造+自检面+Diag 产线 / 五语值锁 / 构建接线 217 遍"
+  ok "SR-5 设置五组：通用序+扩展/数据/权限/其他、诊断其他组直达、旧高级路由零残留/五语通用值锁/构建接线"
 else
-  bad "SR-5 高级页收纳结构漂移"
+  bad "SR-5 设置五组结构漂移"
 fi
 # S8 组头 uppercase 接线（SectionHeader 块内）。
 SHDR=$(awk '/^struct SectionHeader/,/^struct SetRow/' "$SETALL")

@@ -21,7 +21,7 @@ joined = "\n".join(allswift.values())
 # 消费方普查：文件 -> RowChevron 调用下限
 # （SetRow 本体 1 覆盖全部 SetRow 行）。
 consumers = {
-  "MomentSettings.swift": 1,
+  "MomentSettingsAdvanced.swift": 1,
   "MomentUserGuide.swift": 3,
   "MomentPermissionsView.swift": 3,
   "MomentBridgePluginSettings.swift": 3,

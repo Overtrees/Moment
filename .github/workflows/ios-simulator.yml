@@ -2481,7 +2481,7 @@ jobs:
             subpage-backup) echo "Backup_&_restore";;
             subpage-diag) echo "Diagnostics";;
             subpage-bridge) echo "MCP_Bridge";;
-            subpage-advanced) echo "Advanced";;
+            subpage-bridge-status) echo "BridgeStatus";;
             subpage-diaglog) echo "[^ ]*\\.log";;
             recycle|subpage-recycle-dark|subpage-recycle-empty|subpage-recycle-empty-dark) echo "Recycle_Bin";;
             subpage-language|subpage-language-dark) echo "Language";;

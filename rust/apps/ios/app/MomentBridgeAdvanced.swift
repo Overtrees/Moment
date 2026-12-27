@@ -1,5 +1,5 @@
-// ── Moment 扩展高级页五组（2026-12-26 高级页
-// 审计并入方案 A；272 批重叠收口）：运行状态
+// ── Moment 扩展「运行状态」页五组（2026-12-27
+// 定名，沿用 bridge.adv_status）：运行状态
 // 只承队列执行面、最近调用只在记录组、自动化
 // 只承快捷指令、未配对/未开启状态只认扩展页
 // hero（本页无 blocked 横幅）。SectionHeader+
@@ -11,13 +11,12 @@ import UIKit
 
 struct GuideAnchor: Identifiable { let id: String }
 
-struct BridgeAdvancedView: View {
+struct BridgeStatusView: View {
     final class AdvUI: ObservableObject {
         @Published var showQueueDetail = false
         @Published var failedOnly = false
         @Published var expanded = false
         @Published var selectedCall: BridgeCallRecord?
-        @Published var authStatus = "notDetermined"
         @Published var confirmDevMode = false
         @Published var guideAnchor: String?
         @Published var notifyOn =
@@ -94,10 +93,8 @@ struct BridgeAdvancedView: View {
     // 记录组，状态组不另设调用汇总卡。
     private var statusGroup: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SectionHeader(
-                text: Lang.t("bridge.adv_status"),
-                topPad: 12)
             queueCard
+                .padding(.top, 12)
             ForEach(continued.runningSessions) { op in
                 runningRow(op).padding(.top, 12)
             }
@@ -203,12 +200,9 @@ struct BridgeAdvancedView: View {
         }
     }
     // ── 通知与灵动岛 ──────────────────────
-    // 授权态只在授权行常显（三态 meta），
-    // 通知开关注不随授权态复述拒绝说明。
+    // 桥通知偏好归扩展；系统授权归设置权限
+    // 组应用面，本页不复述授权行。
     private func refreshNotifyState() {
-        MomentLiveOps.notificationAuthStatus {
-            ui.authStatus = $0
-        }
         ui.notifyOn = MomentLiveOps.notifyEnabled
         ui.liveOn = MomentLiveOps.liveActivityEnabled
     }
@@ -227,25 +221,7 @@ struct BridgeAdvancedView: View {
                         set: {
                             ui.notifyOn = $0
                             MomentLiveOps.setNotifyEnabled($0)
-                            MomentLiveOps
-                                .notificationAuthStatus {
-                                    ui.authStatus = $0
-                                }
                         }))
-                divider
-                SetRow(
-                    title: Lang.t("bridge.adv_auth"),
-                    meta: authMeta,
-                    icon: Icons.bell,
-                    chevron:
-                        ui.authStatus == "denied") {
-                    if ui.authStatus == "denied",
-                       let url = URL(string:
-                        UIApplication
-                            .openSettingsURLString) {
-                        UIApplication.shared.open(url)
-                    }
-                }
                 divider
                 toggleRow(
                     title: Lang.t("bridge.adv_live"),
@@ -260,16 +236,6 @@ struct BridgeAdvancedView: View {
                         }))
             }
             .glassCard(radius: Radius.panel)
-        }
-    }
-    private var authMeta: String {
-        switch ui.authStatus {
-        case "granted":
-            return Lang.t("bridge.adv_auth_granted")
-        case "denied":
-            return Lang.t("bridge.adv_auth_denied")
-        default:
-            return Lang.t("bridge.adv_auth_notasked")
         }
     }
     private func toggleRow(

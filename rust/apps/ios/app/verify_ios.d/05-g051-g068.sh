@@ -916,7 +916,7 @@ new = {
     "perm.note_notifications": "长操作、队列与快捷指令自动化完成时提醒",
     "perm.note_location": "天气使用：显示所在城市的天气",
     "perm.note_live_activities":
-        "长操作进行中呈现进度",
+        "系统授权在此，偏好开关在扩展「运行状态」",
     "perm.note_background":
         "系统调度中：热修复指令拉取与附件快照清理",
     "perm.note_push_env": "远程提醒需账号配套后才发送"},
@@ -926,7 +926,7 @@ new = {
     "perm.note_location":
         "In use by Weather: your city's weather",
     "perm.note_live_activities":
-        "Shows long-task progress while running",
+        "System access here; the preference is in Extensions, Running status",
     "perm.note_background":
         "System-scheduled: hot-fix fetch and "
         "attachment snapshot cleanup",

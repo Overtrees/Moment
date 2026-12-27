@@ -1222,7 +1222,7 @@ fi
 # ③ scroll-disc grid 相位落定门（帧+内容高稳定才发布）；
 # ④ wrap-tap 完成驱动收口（固定 90 拍式清零）；
 # ⑤ SUBPAGE 落定双截图像素门+TWOCOL 合成对照脚本在位。
-if census @f MomentSimSubpageAudit.swift 'openAdvanced' P 'navAdvanced' P \
+if census @f MomentSimSubpageAudit.swift 'openDiag' P 'navSettings' P \
    && census @f MomentSimHomeGridSwipe.swift 'publishedFrame' P 'frameDrift' P \
    && census @f MomentSimHomeListSwipe.swift 'abs(f.midX - lf.midX) <= 1' P \
    && census @f MomentSimHomeGrid.swift 'aStable' P 'settleTick' P \

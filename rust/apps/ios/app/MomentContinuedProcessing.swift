@@ -356,7 +356,8 @@ final class MomentContinuedProcessing:
               MomentLiveOps.notifyEnabled else { return }
         #if canImport(UserNotifications)
         let content = UNMutableNotificationContent()
-        content.title = title
+        content.title =
+            MomentLiveOps.sourcedTitle(.ext, title)
         content.body = Lang.t(ok
             ? "liveops.done" : "liveops.failed")
         let req = UNNotificationRequest(

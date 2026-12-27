@@ -33,12 +33,12 @@ checks = {
   "fingerprint_label": '"bridge.fingerprint"' in b
       and '"bridge.pair_fingerprint_hint"' in b
       and "Text(pending.fingerprint)" in b,
+  # 融合改判：四层正式符号整组 PermGlyph
   "scope_icons_unframed": all(
-      f"Icons.{i}" in b for i in (
-          "eye", "pencil", "wrenchAndScrewdriver",
-          "cursorarrowClick2"))
-      and '"wrench.and.screwdriver"' in icons
-      and '"cursorarrow.click.2"' in icons
+      f"glyph: .{i}" in b for i in (
+          "eye", "pencil", "wrench", "cursor"))
+      and "enum PermGlyph" in icons
+      and "case shield, eye, pencil, wrench, cursor" in icons
       and '"bridge.pair_required"' in b
       and '"bridge.pair_grant_title"' in b,
   "uidrive_warning_row": "warning: true" in b

@@ -594,8 +594,10 @@ if _gen_path.is_file():
 # `MomentExportBlocks.swift` 的 `hasPrefix` 各持一处，锚点
 # 在位即证明该族被消费；整族一次性认领、打一条 log 供复
 # 核（与 D2/D7 同守卫：仅认领包内实有键）。
-for _prefix, _anchor in [("md.callout.", '"md.callout."')]:
-    if _anchor in corpus:
+_swift_corpus = "\n".join(t for _, t in swift_sources)
+for _prefix, _anchor in [("md.callout.", '"md.callout."'),
+                         ("perm.item_", '"perm.item_"')]:
+    if _anchor in corpus or _anchor in _swift_corpus:
         _fam = [k for k in base if k.startswith(_prefix)]
         _new = [k for k in _fam if k not in dynamic_keys]
         for _k in _new:
