@@ -22,8 +22,11 @@
 //     sha256 与本地示例文件对账、tools ⊆ 清单
 //     且非测试专用、条目与 manifest 一致、
 //     Ed25519 验签）
-import { createHash, createPublicKey, verify }
-  from "node:crypto";
+import { createHash, createPublicKey, verify,
+  generateKeyPairSync, sign } from "node:crypto";
+import { spawnSync } from "node:child_process";
+import { payload as signPayload }
+  from "../plugins/sign-plugin.mjs";
 import { existsSync, readFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -200,6 +203,27 @@ checkSubset("Web implemented ⊆ 工具清单",
 check("Web implemented 与测试专用无交集",
   overlap(webSet("implemented"), iosTestOnly).length === 0);
 
+// 条目↔manifest 不一致判定单点（合成负对照
+// 向量共用）：任一字段漂移点名。
+function entryMismatches(entry, manifest) {
+  const out = ["id", "name", "version", "apiVersion",
+    "author", "publicKey"]
+    .filter((f) => manifest[f] !== entry[f]);
+  const setEq = (a, b) => JSON.stringify(
+    [...(a || [])].sort())
+    === JSON.stringify([...(b || [])].sort());
+  if (!setEq(manifest.tools, entry.tools))
+    out.push("tools");
+  if (!setEq(manifest.uiDrive, entry.uiDrive))
+    out.push("uiDrive");
+  if (!setEq(manifest.network, entry.network))
+    out.push("network");
+  if (JSON.stringify(manifest.icon || null)
+      !== JSON.stringify(entry.icon || null))
+    out.push("icon");
+  return out;
+}
+
 // ---------- 插件索引条目 ----------
 const index = JSON.parse(read("bridge/plugins/index.json"));
 check("插件索引 version == 1", index.version === 1,
@@ -307,28 +331,7 @@ for (const entry of index.plugins || []) {
   const manifest = JSON.parse(header.slice(
     header.indexOf("{"), header.lastIndexOf("}") + 1));
   const body = source.slice(close + 2);
-  const mismatched = ["id", "name", "version", "apiVersion",
-    "author", "publicKey"]
-    .filter((f) => manifest[f] !== entry[f]);
-  if (JSON.stringify([...manifest.tools].sort())
-      !== JSON.stringify([...declared].sort())) {
-    mismatched.push("tools");
-  }
-  if (JSON.stringify(
-        [...(manifest.uiDrive || [])].sort())
-      !== JSON.stringify([...uiDeclared].sort())) {
-    mismatched.push("uiDrive");
-  }
-  if (JSON.stringify(
-        [...(manifest.network || [])].sort())
-      !== JSON.stringify(
-        [...(entry.network || [])].sort())) {
-    mismatched.push("network");
-  }
-  if (JSON.stringify(manifest.icon || null)
-      !== JSON.stringify(entry.icon || null)) {
-    mismatched.push("icon");
-  }
+  const mismatched = entryMismatches(entry, manifest);
   check(`${tag} icon 声明值域`,
     !!entry.icon
     && /^[a-z0-9.]+$/.test(entry.icon.symbol || "")
@@ -413,6 +416,247 @@ for (const entry of index.plugins || []) {
     && accepted.out.tagged === 2
     && accepted.out.skipped === 1,
     JSON.stringify(accepted.out));
+}
+
+
+// ---------- 一期向量（2026-12-27 契约）----------
+// Web 宿主实跑：host.js 直载（Node 全局
+// crypto/atob/TextEncoder 在位），行为断言
+// 带负对照，不锁文本。
+eval(webSrc);
+const H = globalThis.MomentPluginHost;
+check("Web 宿主可直载且导出一期面",
+  !!(H && H.capabilitiesFor && H.signaturePayload
+    && H.utf8Slice));
+
+// 签名组合：ui/net/icon 任一组合签名后 Web
+// 验签必过，篡改任一段必拒（负对照）。
+{
+  const { publicKey, privateKey } =
+    generateKeyPairSync("ed25519");
+  const der = publicKey.export(
+    { format: "der", type: "spki" });
+  const pubB64 = der.subarray(der.length - 32)
+    .toString("base64");
+  const body = "\n(function(){return 1;})()";
+  const combos = [
+    ["plain", {}],
+    ["ui", { uiDrive: ["tap"] }],
+    ["net", { network: ["api.example.com"] }],
+    ["icon", { icon: { symbol: "doc.text",
+      tint: "ops" } }],
+    ["all", { uiDrive: ["tap", "scroll"],
+      network: ["api.example.com"],
+      icon: { symbol: "doc.text", tint: "ops" } }],
+  ];
+  for (const [name, extra] of combos) {
+    const manifest = { id: "x.combo", name: "combo",
+      version: "1.0.0", apiVersion: "1.0",
+      author: "t", tools: ["notes_list"],
+      publicKey: pubB64, ...extra };
+    manifest.signature = sign(null,
+      signPayload(manifest, body), privateKey)
+      .toString("base64");
+    let okRun = true;
+    try {
+      await H.verifyPackage({ manifest, body });
+    } catch (_) { okRun = false; }
+    check(`签名组合 ${name} Web 验签过`, okRun);
+    // 负对照：改 body 一字节 / 改声明段必拒
+    let tamperBody = false;
+    try {
+      await H.verifyPackage(
+        { manifest, body: body + " " });
+    } catch (_) { tamperBody = true; }
+    const forged = { ...manifest,
+      network: ["evil.example.com"] };
+    let tamperSeg = false;
+    try {
+      await H.verifyPackage({ manifest: forged, body });
+    } catch (_) { tamperSeg = true; }
+    check(`签名组合 ${name} 篡改负对照拒`,
+      tamperBody && tamperSeg);
+  }
+  // iOS 载荷段静态对账（行为面在 Web/sign
+  // 实跑，iOS 段缺失即红）
+  const pluginSwift = read(
+    "rust/apps/ios/app/MomentBridgePlugin.swift");
+  check("iOS 签名载荷含 ui/net/icon 三段",
+    pluginSwift.includes('"\\nui:"')
+    && pluginSwift.includes('"\\nnet:"')
+    && pluginSwift.includes('"\\nicon="'));
+}
+
+// capabilities 形状：Web 实跑 + iOS 键集对账
+{
+  const caps = H.capabilitiesFor(
+    { id: "x.cap", tools: ["notes_list", "notes_create"],
+      uiDrive: ["tap"] },
+    { read: true, write: false, ops: false, ui: true });
+  const required = ["apiVersion", "platform", "tools",
+    "implementedTools", "timeoutSeconds", "maxCalls",
+    "uiDrive", "limits", "features", "events",
+    "queue", "data"];
+  check("capabilities Web 键集齐",
+    required.every((k) => k in caps),
+    Object.keys(caps).join(","));
+  check("capabilities Web 有效集认授权交集",
+    JSON.stringify(caps.tools) === '["notes_list"]'
+    && caps.uiDrive.length === 1
+    && caps.limits.resultBytes === 262144
+    && caps.features.data === true
+    && caps.queue.enqueue === true);
+  const hostSwift = read(
+    "rust/apps/ios/app/MomentBridgePluginHost.swift");
+  const missingIos = required.filter(
+    (k) => !hostSwift.includes('"' + k + '":'));
+  check("capabilities iOS 键集齐（缺面回 false/null）",
+    missingIos.length === 0, missingIos.join(","));
+  check("capabilities 上限双端同值",
+    hostSwift.includes("maxResultBytes = 256 * 1024")
+    && hostSwift.includes("timeoutSeconds: TimeInterval = 5")
+    && hostSwift.includes("maxCallsPerRun = 200")
+    && caps.timeoutSeconds === 5
+    && caps.maxCalls === 200);
+}
+
+// entry mismatch 合成负对照：逐字段漂移点名
+{
+  const entry = { id: "x.e", name: "E", version: "1.0.0",
+    apiVersion: "1.0", author: "t",
+    tools: ["notes_list"], uiDrive: ["tap"],
+    network: ["api.example.com"],
+    icon: { symbol: "doc.text", tint: "ops" },
+    publicKey: "pk" };
+  const manifest = { ...entry };
+  check("entry mismatch 同值零漂移",
+    entryMismatches(entry, manifest).length === 0);
+  for (const field of ["version", "tools", "uiDrive",
+      "network", "icon", "publicKey"]) {
+    const forged = { ...manifest,
+      [field]: field === "icon"
+        ? { symbol: "star", tint: "ops" }
+        : Array.isArray(manifest[field])
+          ? [...manifest[field], "notes_search"]
+          : manifest[field] + "X" };
+    check(`entry mismatch ${field} 漂移点名`,
+      entryMismatches(entry, forged).includes(field));
+  }
+}
+
+// batch 子声明 + queue/events owner + 分块 +
+// 幂等：分发器行为向量（负对照内含）
+{
+  const snap = { memos: [{ id: "a", title: "甲",
+      createdAt: "2026-01-01T00:00:00Z",
+      updatedAt: "2026-01-01T00:00:00Z",
+      doc: [{ id: "a-b0", type: "paragraph",
+        children: [{ text: "正文" }] }] }],
+    md: { a: "甲".repeat(200000) }, diag: [] };
+  const grants = { read: true, write: true, ops: true };
+  const man = { id: "x.vec",
+    tools: H.REGISTRY.implemented };
+  const other = { id: "x.other",
+    tools: H.REGISTRY.implemented };
+  const d = H.makeDispatcher(snap, grants, {});
+  const codeOf = async (p) => {
+    try { await p; return "ok"; }
+    catch (e) { return e.code; }
+  };
+  // batch 子声明：只声明 notes_batch 不扩权
+  check("batch 子声明负对照 scope_denied",
+    await codeOf(d.call(
+      { id: "x.b", tools: ["notes_batch"] },
+      "notes_batch", { idempotencyKey: "vec-b1",
+        ops: [{ tool: "notes_create",
+          arguments: { title: "越权" } }] }))
+      === "scope_denied");
+  check("batch 子声明齐备可跑",
+    await codeOf(d.call(man, "notes_batch",
+      { idempotencyKey: "vec-b2", ops: [
+        { tool: "notes_create",
+          arguments: { title: "合规" } }] })) === "ok");
+  // events owner
+  const sub = await d.call(man, "events_subscribe",
+    { topics: ["notes.changed"] });
+  const pollOther = await d.call(other, "events_poll",
+    { subscriptionId: sub.subscriptionId, afterSeq: 0 });
+  const unsubOther = await d.call(other,
+    "events_unsubscribe",
+    { subscriptionId: sub.subscriptionId });
+  check("events owner 负对照（poll 空/unsub 不删）",
+    pollOther.events.length === 0
+    && unsubOther.removed === false);
+  // queue owner
+  const enq = await d.call(man, "notes_list",
+    { _queue: true });
+  check("queue owner 负对照（他人不可见）",
+    enq.queued === true
+    && await codeOf(d.call(other, "queue_result",
+        { queueId: enq.queueId })) === "queue_not_found"
+    && await codeOf(d.call(man, "queue_result",
+        { queueId: enq.queueId })) === "ok");
+  // export 分块重组 + 码点内偏移拒
+  let joined = ""; let off = 0; let guard = 0;
+  for (;;) {
+    const c = await d.call(man, "export_note",
+      { id: "a", offset: off, maxBytes: 32768 });
+    joined += c.content;
+    if (c.nextOffset === undefined) break;
+    off = c.nextOffset;
+    if (++guard > 40) break;
+  }
+  check("export 分块重组全集",
+    joined === snap.md.a && guard > 1);
+  check("export 码点内偏移负对照拒",
+    await codeOf(d.call(man, "export_note",
+      { id: "a", offset: 1, maxBytes: 32768 }))
+      === "invalid_params");
+  // 幂等回放/冲突/异工具
+  const c1 = await d.call(man, "notes_create",
+    { title: "幂等", idempotencyKey: "vec-idem",
+      blocks: [] });
+  const c2 = await d.call(man, "notes_create",
+    { title: "幂等", idempotencyKey: "vec-idem",
+      blocks: [] });
+  check("幂等同参回放首次结果",
+    c2.idempotentReplay === true
+    && c2.targetId === c1.targetId);
+  check("幂等异参冲突负对照",
+    await codeOf(d.call(man, "notes_create",
+      { title: "异参", idempotencyKey: "vec-idem",
+        blocks: [] })) === "idempotency_conflict");
+  check("幂等异工具同键不干扰",
+    await codeOf(d.call(man, "settings_set_toggle",
+      { key: "diagAutodel", value: true,
+        idempotencyKey: "vec-idem" })) === "ok");
+}
+
+// sign-plugin 私钥不经 argv（负对照：argv 带
+// 密钥拒绝且不回显）
+{
+  const secret = "SECRETKEYMUSTNOTECHO";
+  const r = spawnSync(process.execPath,
+    [join(ROOT, "bridge/plugins/sign-plugin.mjs"),
+     "sign", "x.mplugin", secret],
+    { encoding: "utf8" });
+  check("sign-plugin argv 私钥拒绝不回显",
+    r.status === 2
+    && !(r.stderr || "").includes(secret)
+    && (r.stderr || "").includes("argv"));
+}
+
+// 探针/登记漂移销账：探针不读旧后缀示例、
+// WEB-HOST 不写死过期断言数
+{
+  const probe = read("tests/probe_web_plugin_host.mjs");
+  check("探针示例读 .mplugin（旧后缀只作兼容负测）",
+    !/readFileSync\(\s*'bridge\/plugins\/examples\/[^']*\.moment-plugin\.js'/
+      .test(probe)
+    && probe.includes("tag-audit.mplugin"));
+  const webHost = read("bridge/contract/WEB-HOST.md");
+  check("WEB-HOST 无过期 32/32 登记",
+    !webHost.includes("32/32"));
 }
 
 console.log(failures === 0
