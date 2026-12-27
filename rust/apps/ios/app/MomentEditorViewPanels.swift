@@ -524,8 +524,8 @@ extension EditorView {
                                      "lock.verifying")
                                  : Lang.t(
                                      "menu.export_sub"),
-                             iconColor: T.iconData,
                              chevron: true,
+                             iconColor: T.iconData,
                              dimmed: ui.lockVerifying) {
                         // 导出/分享先验证（锁定篇，
                         // 批二）：30s 内会话解锁/60s
