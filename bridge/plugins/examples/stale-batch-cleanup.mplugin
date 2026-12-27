@@ -1,0 +1,96 @@
+/* moment-plugin
+{"id":"app.moment.official.stale-batch-cleanup","name":"陈旧笔记批量清理","version":"1.0.0","apiVersion":"1.0","tools":["notes_list","notes_soft_delete"],"author":"Moment 官方","publicKey":"aVQvRuSMynXrn+ri/gIjrtjia5EpekMHfG0XShJGIu8=","signature":"bgFtalZ89695nFS2ChZRDwI8tAhuTWGfUZmTnCUxIJIWpcjCVVXX7ixJjSKDsb3XmbYKrpvkRwMxnASAZ2RvCA==","icon":{"symbol":"clock.arrow.circlepath","tint":"ops"}}
+*/
+// 官方插件：分页扫描至多 1000 篇，候选为
+// 未置顶、标题非空、updatedAt 距今超 180 天
+// 者（空标题归空笔记清理，不在此误伤）；按
+// 最久未更新优先，先经 moment.confirm 预览
+// 清单由用户确认，确认后才逐篇软删（进回
+// 收站可恢复，非永久删除）；取消即零删除。
+// 单次上限 50 篇，幂等键防重放，超出者如实
+// 回 remaining，下次运行再处理。
+(function () {
+  var DAY = 86400000, STALE_DAYS = 180;
+  var now = Date.now();
+  var cutoff = now - STALE_DAYS * DAY;
+  var cursor = null, scanned = 0, candidates = [];
+  for (var pageNo = 0; pageNo < 10; pageNo++) {
+    var args = { limit: 100 };
+    if (cursor) args.cursor = cursor;
+    var page = moment.call("notes_list", args);
+    (page.items || []).forEach(function (item) {
+      scanned++;
+      var stale = !item.pinned && !item.deletedAt
+        && (item.title || "").trim().length > 0
+        && (item.updatedAt || 0) > 0
+        && item.updatedAt < cutoff;
+      if (stale) candidates.push(item);
+    });
+    cursor = page.nextCursor || null;
+    if (!cursor) break;
+  }
+  candidates.sort(function (a, b) {
+    return (a.updatedAt || 0) - (b.updatedAt || 0);
+  });
+  var batch = candidates.slice(0, 50);
+  if (batch.length === 0) {
+    moment.log("stale-batch-cleanup scanned=" + scanned
+      + " candidates=0");
+    return JSON.stringify({
+      scanned: scanned, truncated: !!cursor,
+      staleDays: STALE_DAYS,
+      candidates: 0, deleted: 0, remaining: 0
+    });
+  }
+  var lines = batch.map(function (item) {
+    var days = Math.floor((now - item.updatedAt) / DAY);
+    var title = (item.title || "").trim();
+    if (title.length > 40) title = title.slice(0, 40) + "…";
+    return "· " + title + "（" + days + " 天未更新，块 "
+      + (item.blockCount || 0) + "，" + item.id + "）";
+  });
+  var ok = moment.confirm(
+    "陈旧笔记批量清理",
+    "以下 " + batch.length + " 篇未置顶笔记已超 "
+      + STALE_DAYS + " 天未更新，将移入回收站"
+      + "（可恢复）：\n" + lines.join("\n")
+      + (candidates.length > batch.length
+        ? "\n另有 " + (candidates.length - batch.length)
+          + " 篇候选超出单次上限，本次不动。"
+        : ""));
+  if (!ok) {
+    moment.log("stale-batch-cleanup declined n="
+      + batch.length);
+    return JSON.stringify({
+      scanned: scanned, truncated: !!cursor,
+      staleDays: STALE_DAYS,
+      candidates: candidates.length,
+      deleted: 0, declined: true,
+      remaining: candidates.length
+    });
+  }
+  var deleted = 0, failed = [];
+  batch.forEach(function (item) {
+    try {
+      moment.call("notes_soft_delete", {
+        memoId: item.id,
+        expectedDocHash: item.docHash,
+        idempotencyKey: "stale-batch-cleanup:"
+          + item.id + ":" + item.docHash
+      });
+      deleted++;
+    } catch (e) {
+      failed.push(item.id + ":" + (e.code || e));
+    }
+  });
+  var report = {
+    scanned: scanned, truncated: !!cursor,
+    staleDays: STALE_DAYS,
+    candidates: candidates.length,
+    deleted: deleted, failed: failed,
+    remaining: candidates.length - deleted
+  };
+  moment.log("stale-batch-cleanup "
+    + JSON.stringify(report));
+  return JSON.stringify(report);
+})();

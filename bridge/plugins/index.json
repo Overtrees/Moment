@@ -2,39 +2,6 @@
   "plugins": [
     {
       "apiVersion": "1.0",
-      "author": "Moment 示例",
-      "description": "给最近 100 篇无标签笔记打上 #待整理，先预览篇数经确认后写入，取消不写入。",
-      "id": "app.moment.example.batch-tag",
-      "name": "批量打标签",
-      "publicKey": "+aYxNP+qHj5TQKS1eNKk+WtHg54EHMgHUvvhmkVKwIE=",
-      "sha256": "49219f7cfce30dfc9e8194510aa961ba892286c71e2d2e278e4e33efea605e2b",
-      "tools": [
-        "notes_list",
-        "editor_insert_block"
-      ],
-      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/batch-tag.mplugin",
-      "version": "1.2.0",
-      "icon": {
-        "symbol": "tag.fill",
-        "tint": "create"
-      },
-      "nameI18n": {
-        "zh-CN": "批量打标签",
-        "zh-TW": "批次打標籤",
-        "en-US": "Batch Tag",
-        "ja-JP": "一括タグ付け",
-        "ko-KR": "일괄 태그"
-      },
-      "descriptionI18n": {
-        "zh-CN": "给最近 100 篇无标签笔记打上 #待整理，先预览篇数经确认后写入，取消不写入。",
-        "zh-TW": "給最近 100 篇無標籤筆記打上 #待整理，先預覽篇數經確認後寫入，取消不寫入。",
-        "en-US": "Adds #待整理 to untagged notes among the 100 most recent, after previewing the count and your confirmation. Cancelling writes nothing.",
-        "ja-JP": "最近100件のタグなしノートに #待整理 を追加。件数をプレビューし確認後に書き込み、取消時は書き込みなし。",
-        "ko-KR": "최근 노트 100개 중 태그 없는 노트에 #待整理를 추가합니다. 개수를 미리 보고 확인한 뒤 기록하며, 취소하면 기록하지 않습니다."
-      }
-    },
-    {
-      "apiVersion": "1.0",
       "author": "Moment 官方",
       "description": "抽查最近笔记的 Markdown、HTML、PDF 与内容卡导出是否完整，含缺失附件与失败回码核对，只读不写。",
       "id": "app.moment.official.export-audit",
@@ -926,8 +893,296 @@
         "ja-JP": "最近50件からSpotifyの曲/アルバム/プレイリストのリンクを探し、確認後に参照カードを追加。曲情報はまだ同期しません。",
         "ko-KR": "최근 노트 50개에서 Spotify 곡/앨범/플레이리스트 링크를 찾아 확인 후 참조 카드를 추가합니다. 곡 정보는 아직 동기화하지 않습니다."
       }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "掃描未置頂且超過 180 天未更新的筆記，預覽確認後移入回收站，單次至多 50 篇。",
+      "id": "app.moment.official.stale-batch-cleanup",
+      "name": "陈旧笔记批量清理",
+      "publicKey": "aVQvRuSMynXrn+ri/gIjrtjia5EpekMHfG0XShJGIu8=",
+      "sha256": "781ff90475419386f7e47b4f0800f985489ec294a111e56fee77e1deee63d01b",
+      "tools": [
+        "notes_list",
+        "notes_soft_delete"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/stale-batch-cleanup.mplugin",
+      "version": "1.0.0",
+      "icon": {
+        "symbol": "clock.arrow.circlepath",
+        "tint": "ops"
+      },
+      "nameI18n": {
+        "zh-CN": "陈旧笔记批量清理",
+        "zh-TW": "陳舊筆記批量清理",
+        "en-US": "Stale Note Cleanup",
+        "ja-JP": "古いノート一括整理",
+        "ko-KR": "오래된 노트 일괄 정리"
+      },
+      "descriptionI18n": {
+        "zh-CN": "掃描未置頂且超過 180 天未更新的筆記，預覽確認後移入回收站，單次至多 50 篇。",
+        "zh-TW": "掃描未置頂且超過 180 天未更新的筆記，預覽確認後移入回收站，單次至多 50 篇。",
+        "en-US": "Finds unpinned notes untouched for over 180 days and moves them to trash after preview and confirmation, up to 50 at a time.",
+        "ja-JP": "ピン留めなしで180日以上未更新のノートをプレビュー確認後にゴミ箱へ、最大50件。",
+        "ko-KR": "고정되지 않고 180일 넘게 수정되지 않은 노트를 미리보기 확인 후 휴지통으로, 최대 50개."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "抽样最近 100 篇按正文字符集统计中日韩英分布，只读。",
+      "id": "app.moment.official.language-inventory",
+      "name": "语言分布盘点",
+      "publicKey": "aVQvRuSMynXrn+ri/gIjrtjia5EpekMHfG0XShJGIu8=",
+      "sha256": "e157fba4a089b25afc5797ad8d86061c454365a4d0454c287d55c66703450c23",
+      "tools": [
+        "notes_list",
+        "notes_get"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/language-inventory.mplugin",
+      "version": "1.0.0",
+      "icon": {
+        "symbol": "globe",
+        "tint": "create"
+      },
+      "nameI18n": {
+        "zh-CN": "语言分布盘点",
+        "zh-TW": "語言分布盤點",
+        "en-US": "Language Inventory",
+        "ja-JP": "言語分布",
+        "ko-KR": "언어 분포"
+      },
+      "descriptionI18n": {
+        "zh-CN": "抽样最近 100 篇按正文字符集统计中日韩英分布，只读。",
+        "zh-TW": "抽樣最近 100 篇按正文字符集統計中日韓英分布，只讀。",
+        "en-US": "Samples the 100 most recent notes and reports Chinese, Japanese, Korean and English distribution by character set. Read-only.",
+        "ja-JP": "最近100件を抽出し文字種で中日韓英の分布を集計。読み取り専用。",
+        "ko-KR": "최근 100개를 표본으로 문자 집합 기준 중일한영 분포를 집계합니다. 읽기 전용."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "统计回收站篇数、块数合计与最旧最新删除时间，只读。",
+      "id": "app.moment.official.recycle-inventory",
+      "name": "回收站容量盘点",
+      "publicKey": "aVQvRuSMynXrn+ri/gIjrtjia5EpekMHfG0XShJGIu8=",
+      "sha256": "2ebd3c874b6bea50327b9064c484369870474ab24ba13cea9758f142b0ece735",
+      "tools": [
+        "notes_list"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/recycle-inventory.mplugin",
+      "version": "1.0.0",
+      "icon": {
+        "symbol": "trash",
+        "tint": "ops"
+      },
+      "nameI18n": {
+        "zh-CN": "回收站容量盘点",
+        "zh-TW": "回收站容量盤點",
+        "en-US": "Trash Inventory",
+        "ja-JP": "ゴミ箱容量",
+        "ko-KR": "휴지통 용량"
+      },
+      "descriptionI18n": {
+        "zh-CN": "统计回收站篇数、块数合计与最旧最新删除时间，只读。",
+        "zh-TW": "統計回收站篇數、塊數合計與最舊最新刪除時間，只讀。",
+        "en-US": "Reports trash count, total blocks, and oldest and newest deletion times. Read-only.",
+        "ja-JP": "ゴミ箱の件数、ブロック合計、最古と最新の削除時刻を集計。読み取り専用。",
+        "ko-KR": "휴지통 개수, 블록 합계, 가장 오래된/최근 삭제 시각을 집계합니다. 읽기 전용."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "按配置经纬度取当日天气写入日记篇；网络未就绪时诚实回报不建空篇。",
+      "id": "app.moment.official.weather",
+      "name": "天气",
+      "publicKey": "ORhHqjT59F3ChdYhoADynbJ751EYLM6Mvz/VFo5sE2I=",
+      "sha256": "19b5d2ad47cd943df81749a0c3e993c583f8fc2688fc86642ef696e357295e3f",
+      "tools": [
+        "notes_create"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/weather-official.mplugin",
+      "version": "1.0.0",
+      "icon": {
+        "symbol": "cloud.sun",
+        "tint": "connector"
+      },
+      "nameI18n": {
+        "zh-CN": "天气",
+        "zh-TW": "天氣",
+        "en-US": "Weather",
+        "ja-JP": "天気",
+        "ko-KR": "날씨"
+      },
+      "descriptionI18n": {
+        "zh-CN": "按配置经纬度取当日天气写入日记篇；网络未就绪时诚实回报不建空篇。",
+        "zh-TW": "按配置經緯度取當日天氣寫入日記篇；網路未就緒時誠實回報不建空篇。",
+        "en-US": "Fetches today's weather for the configured coordinates into a journal note; reports honestly without creating an empty note when networking is unavailable.",
+        "ja-JP": "設定した緯度経度の当日天気を日記ノートへ。ネットワーク未対応時は正直に報告し空ノートを作りません。",
+        "ko-KR": "설정한 위경도의 오늘 날씨를 일기 노트에 기록합니다. 네트워크가 없으면 빈 노트를 만들지 않고 정직하게 보고합니다."
+      },
+      "network": [
+        "api.open-meteo.com"
+      ],
+      "config": [
+        {
+          "key": "lat",
+          "type": "text",
+          "label": "纬度（-90 到 90）",
+          "required": true
+        },
+        {
+          "key": "lon",
+          "type": "text",
+          "label": "经度（-180 到 180）",
+          "required": true
+        },
+        {
+          "key": "units",
+          "type": "select",
+          "label": "温度单位",
+          "required": false,
+          "options": [
+            "摄氏",
+            "华氏"
+          ],
+          "default": "摄氏"
+        }
+      ]
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "列出无标题、标题过长与纯符号标题清单，只读不改。",
+      "id": "app.moment.official.title-normalize",
+      "name": "无标题笔记盘点",
+      "publicKey": "aVQvRuSMynXrn+ri/gIjrtjia5EpekMHfG0XShJGIu8=",
+      "sha256": "27af7f5cd6a07e12e578e2107b8b2e56e02c504e50e4a79a1d5154fe0657ab08",
+      "tools": [
+        "notes_list"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/title-normalize.mplugin",
+      "version": "1.0.0",
+      "icon": {
+        "symbol": "textformat",
+        "tint": "ops"
+      },
+      "nameI18n": {
+        "zh-CN": "无标题笔记盘点",
+        "zh-TW": "無標題筆記盤點",
+        "en-US": "Untitled Note Inventory",
+        "ja-JP": "無題ノート一覧",
+        "ko-KR": "제목 없는 노트"
+      },
+      "descriptionI18n": {
+        "zh-CN": "列出无标题、标题过长与纯符号标题清单，只读不改。",
+        "zh-TW": "列出無標題、標題過長與純符號標題清單，只讀不改。",
+        "en-US": "Lists untitled, overlong-title and symbol-only-title notes. Read-only.",
+        "ja-JP": "無題、長すぎる題、記号のみの題を一覧。読み取り専用。",
+        "ko-KR": "제목 없음, 너무 긴 제목, 기호만 있는 제목을 나열합니다. 읽기 전용."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "报置顶篇数与置顶超 90 天未更新清单，只读。",
+      "id": "app.moment.official.pinned-review",
+      "name": "置顶笔记复核",
+      "publicKey": "aVQvRuSMynXrn+ri/gIjrtjia5EpekMHfG0XShJGIu8=",
+      "sha256": "e134319d96900ff09b1693e49057db43bb74129b033a898a5ae6c25a7d589bbf",
+      "tools": [
+        "notes_list"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/pinned-review.mplugin",
+      "version": "1.0.0",
+      "icon": {
+        "symbol": "pin",
+        "tint": "create"
+      },
+      "nameI18n": {
+        "zh-CN": "置顶笔记复核",
+        "zh-TW": "置頂筆記複核",
+        "en-US": "Pinned Note Review",
+        "ja-JP": "ピン留め確認",
+        "ko-KR": "고정 노트 점검"
+      },
+      "descriptionI18n": {
+        "zh-CN": "报置顶篇数与置顶超 90 天未更新清单，只读。",
+        "zh-TW": "報置頂篇數與置頂超 90 天未更新清單，只讀。",
+        "en-US": "Reports pinned count and pinned notes untouched for over 90 days. Read-only.",
+        "ja-JP": "ピン留め件数と90日以上未更新のピン留め一覧。読み取り専用。",
+        "ko-KR": "고정 개수와 90일 넘게 수정되지 않은 고정 노트를 보고합니다. 읽기 전용."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "汇总本月新建与更新及标签分布，同月幂等建回顾篇。",
+      "id": "app.moment.official.monthly-review",
+      "name": "月度回顾汇总",
+      "publicKey": "aVQvRuSMynXrn+ri/gIjrtjia5EpekMHfG0XShJGIu8=",
+      "sha256": "0b074ed970f34ca9741e54f8b5cd59ace6337bd71920cee0a17bcb5fead13598",
+      "tools": [
+        "notes_list",
+        "notes_create"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/monthly-review.mplugin",
+      "version": "1.0.0",
+      "icon": {
+        "symbol": "calendar",
+        "tint": "create"
+      },
+      "nameI18n": {
+        "zh-CN": "月度回顾汇总",
+        "zh-TW": "月度回顧彙總",
+        "en-US": "Monthly Review",
+        "ja-JP": "月次レビュー",
+        "ko-KR": "월간 회고"
+      },
+      "descriptionI18n": {
+        "zh-CN": "汇总本月新建与更新及标签分布，同月幂等建回顾篇。",
+        "zh-TW": "彙總本月新建與更新及標籤分布，同月冪等建回顧篇。",
+        "en-US": "Summarizes this month's new and updated notes and top tags into an idempotent monthly review note.",
+        "ja-JP": "今月の新規・更新とタグ分布をまとめ、同月冪等にレビューノートを作成。",
+        "ko-KR": "이번 달 새 노트와 수정, 태그 분포를 모아 같은 달 멱등하게 회고 노트를 만듭니다."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "抽样最近 100 篇提取外链域名分布，只读不访问外链。",
+      "id": "app.moment.official.link-inventory",
+      "name": "外链盘点",
+      "publicKey": "aVQvRuSMynXrn+ri/gIjrtjia5EpekMHfG0XShJGIu8=",
+      "sha256": "d8503974d0e4ca2370077af7522f7bab8027f32d623613fce2a72b950e1118af",
+      "tools": [
+        "notes_list",
+        "notes_get"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/link-inventory.mplugin",
+      "version": "1.0.0",
+      "icon": {
+        "symbol": "link",
+        "tint": "connector"
+      },
+      "nameI18n": {
+        "zh-CN": "外链盘点",
+        "zh-TW": "外鏈盤點",
+        "en-US": "External Link Inventory",
+        "ja-JP": "外部リンク一覧",
+        "ko-KR": "외부 링크 목록"
+      },
+      "descriptionI18n": {
+        "zh-CN": "抽样最近 100 篇提取外链域名分布，只读不访问外链。",
+        "zh-TW": "抽樣最近 100 篇提取外鏈域名分布，只讀不訪問外鏈。",
+        "en-US": "Samples the 100 most recent notes and reports external link domain distribution without visiting links. Read-only.",
+        "ja-JP": "最近100件から外部リンクのドメイン分布を抽出。リンク先にはアクセスしません。",
+        "ko-KR": "최근 100개에서 외부 링크 도메인 분포를 추출합니다. 링크에 접속하지 않습니다."
+      }
     }
   ],
-  "updatedAt": "2026-12-27T00:55:08.000Z",
+  "updatedAt": "2026-12-27T20:10:36+08:00",
   "version": 1
 }

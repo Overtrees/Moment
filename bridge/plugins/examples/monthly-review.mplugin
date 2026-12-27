@@ -1,0 +1,99 @@
+/* moment-plugin
+{"id":"app.moment.official.monthly-review","name":"月度回顾汇总","version":"1.0.0","apiVersion":"1.0","tools":["notes_list","notes_create"],"author":"Moment 官方","publicKey":"aVQvRuSMynXrn+ri/gIjrtjia5EpekMHfG0XShJGIu8=","signature":"OO/3+QWFnmlTi2L6SoPjEQI43+Kior/35A869KoVD41aOOXmd7lsJvg6zz8GaU7zD8tbXtzaWx7LalrbIa28Cw==","icon":{"symbol":"calendar","tint":"create"}}
+*/
+// 官方创作插件：月度回顾汇总。分页扫描全部
+// 笔记（上限 1000 篇），统计本月新建、本月
+// 更新（非本月新建，避免重复计数）篇数与本月
+// 活跃笔记的标签 Top 10，建回顾骨架篇；标题
+// 含年月、同月幂等（仿 weekly-report：先按
+// 标题查重，再带 idempotencyKey 创建），重复
+// 运行只回报统计不重复建篇。
+(function () {
+  function scanAll() {
+    var cursor = null, items = [];
+    for (var p = 0; p < 10; p++) {
+      var args = { limit: 100 };
+      if (cursor) args.cursor = cursor;
+      var page = moment.call("notes_list", args);
+      (page.items || []).forEach(function (it) { items.push(it); });
+      cursor = page.nextCursor || null;
+      if (!cursor) break;
+    }
+    return { items: items, truncated: !!cursor };
+  }
+  var now = new Date();
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  var month = now.getFullYear() + "-" + pad(now.getMonth() + 1);
+  var title = "月度回顾 " + month;
+  var monthStart = new Date(now.getFullYear(),
+    now.getMonth(), 1).getTime();
+  var nextMonth = new Date(now.getFullYear(),
+    now.getMonth() + 1, 1).getTime();
+  function inMonth(ts) {
+    return (ts || 0) >= monthStart && (ts || 0) < nextMonth;
+  }
+  var r = scanAll();
+  var found = null;
+  r.items.forEach(function (it) {
+    if (it.title === title) found = it;
+  });
+  var created = [], updated = [];
+  r.items.forEach(function (it) {
+    if (it.title === title) return;
+    if (inMonth(it.createdAt)) created.push(it);
+    else if (inMonth(it.updatedAt)) updated.push(it);
+  });
+  var counts = {};
+  created.concat(updated).forEach(function (it) {
+    (it.tags || []).forEach(function (t) {
+      counts[t] = (counts[t] || 0) + 1;
+    });
+  });
+  var topTags = Object.keys(counts).map(function (t) {
+    return { tag: t, count: counts[t] };
+  }).sort(function (a, b) { return b.count - a.count; })
+    .slice(0, 10);
+  var stats = { month: month, title: title,
+    scanned: r.items.length, truncated: r.truncated,
+    createdCount: created.length,
+    updatedCount: updated.length, topTags: topTags };
+  if (found) {
+    stats.created = false;
+    stats.memoId = found.id;
+    moment.log("monthly-review exists month=" + month);
+    return stats;
+  }
+  var blocks = [{ type: "heading", text: title },
+    { type: "paragraph",
+      text: month + " 新建 " + created.length
+        + " 篇，更新（非本月新建）" + updated.length + " 篇" }];
+  if (topTags.length) {
+    blocks.push({ type: "heading", text: "标签 Top" });
+    topTags.forEach(function (x) {
+      blocks.push({ type: "paragraph",
+        text: "· #" + x.tag + " × " + x.count });
+    });
+  }
+  function listSection(heading, list) {
+    if (!list.length) return;
+    blocks.push({ type: "heading", text: heading });
+    list.slice(0, 20).forEach(function (it) {
+      blocks.push({ type: "paragraph",
+        text: "· " + ((it.title || "").trim() || "无题") });
+    });
+  }
+  listSection("本月新建", created);
+  listSection("本月更新", updated);
+  blocks.push({ type: "divider" });
+  blocks.push({ type: "heading", text: "下月计划" });
+  blocks.push({ type: "todo", text: "" });
+  var made = moment.call("notes_create", {
+    title: title, idempotencyKey: "monthly-review:" + month,
+    blocks: blocks });
+  moment.log("monthly-review month=" + month
+    + " created=" + created.length
+    + " updated=" + updated.length);
+  stats.created = true;
+  stats.memoId = made.targetId;
+  return stats;
+})()

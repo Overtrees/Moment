@@ -1,0 +1,46 @@
+/* moment-plugin
+{"id":"app.moment.official.pinned-review","name":"置顶笔记复核","version":"1.0.0","apiVersion":"1.0","tools":["notes_list"],"author":"Moment 官方","publicKey":"aVQvRuSMynXrn+ri/gIjrtjia5EpekMHfG0XShJGIu8=","signature":"Jj8Ivhy9EDeZp8tzvqBs1tJ7kBfI448KMzcHgDpnsU1dMkMZSSt4xb/8mq8kATenjdWTVJkBp+CDVTyTM2GkAA==","icon":{"symbol":"pin","tint":"create"}}
+*/
+// 官方插件：置顶笔记复核。分页扫描全部笔记
+// （上限 1000 篇），报置顶篇数，并列出置顶
+// 超 90 天未更新的清单（按最久未更新排序，
+// 截取前 50 条），供人工决定是否取消置顶。
+// 只读单工具最小权限，不改置顶状态。
+(function () {
+  function scanAll() {
+    var cursor = null, items = [];
+    for (var p = 0; p < 10; p++) {
+      var args = { limit: 100 };
+      if (cursor) args.cursor = cursor;
+      var page = moment.call("notes_list", args);
+      (page.items || []).forEach(function (it) { items.push(it); });
+      cursor = page.nextCursor || null;
+      if (!cursor) break;
+    }
+    return { items: items, truncated: !!cursor };
+  }
+  var now = Date.now();
+  var staleCutoff = now - 90 * 86400000;
+  var r = scanAll();
+  var pinned = r.items.filter(function (it) { return !!it.pinned; });
+  var stale = pinned.filter(function (it) {
+    return (it.updatedAt || 0) < staleCutoff;
+  }).sort(function (a, b) {
+    return (a.updatedAt || 0) - (b.updatedAt || 0);
+  }).map(function (it) {
+    return { memoId: it.id, title: it.title || "",
+      updatedAt: it.updatedAt || 0,
+      daysSinceUpdate: Math.floor(
+        (now - (it.updatedAt || 0)) / 86400000) };
+  });
+  var report = {
+    scanned: r.items.length, truncated: r.truncated,
+    pinnedCount: pinned.length,
+    freshPinnedCount: pinned.length - stale.length,
+    staleCount: stale.length,
+    stale: stale.slice(0, 50)
+  };
+  moment.log("pinned-review pinned=" + pinned.length
+    + " stale90d=" + stale.length);
+  return JSON.stringify(report);
+})();

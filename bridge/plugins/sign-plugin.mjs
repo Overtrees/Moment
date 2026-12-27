@@ -21,6 +21,12 @@ import { generateKeyPairSync, createPrivateKey,
   from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
+// net 声明校验/规范段认契约单源（NET.md
+// §2），作者工具不另抄判定防三端漂移；
+// 签名段序 ui/net/share/cfg/icon/net2。
+import { validateNetDeclaration,
+  canonicalNetSegment }
+  from "../contract/net-contract.mjs";
 
 const HEADER = "/* moment-plugin";
 
@@ -139,8 +145,16 @@ function configCanonical(config) {
     ].join("|")).join("\n");
 }
 
+function validateNet(manifest) {
+  const decl = validateNetDeclaration(manifest);
+  if (!decl.ok)
+    throw new Error(
+      "plugin net declaration invalid");
+  return decl.entries;
+}
 function payload(manifest, body) {
   const config = validateConfig(manifest.config);
+  const netEntries = validateNet(manifest);
   const head = [
     "moment-plugin-v1", manifest.id, manifest.name,
     manifest.version, manifest.apiVersion,
@@ -166,8 +180,9 @@ function payload(manifest, body) {
       : "")
     + (manifest.icon
       ? "\nicon=" + manifest.icon.symbol + ":"
-          + manifest.icon.tint + "\n"
-      : "\n");
+          + manifest.icon.tint
+      : "")
+    + canonicalNetSegment(netEntries) + "\n";
   return Buffer.concat(
     [Buffer.from(head, "utf8"), Buffer.from(body, "utf8")]);
 }
@@ -190,7 +205,7 @@ function rawPubB64(keyObject) {
 }
 
 export { parse, payload, validateConfig,
-  configCanonical };
+  configCanonical, validateNet };
 const isMain = process.argv[1]
   && import.meta.url
     === pathToFileURL(process.argv[1]).href;

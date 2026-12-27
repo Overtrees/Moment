@@ -1,0 +1,69 @@
+/* moment-plugin
+{"id":"app.moment.official.recycle-inventory","name":"回收站容量盘点","version":"1.0.0","apiVersion":"1.0","tools":["notes_list"],"author":"Moment 官方","publicKey":"aVQvRuSMynXrn+ri/gIjrtjia5EpekMHfG0XShJGIu8=","signature":"c5Q6txuK48gvPJApNSOKZ4dpCYtig7yd+7pIytwMVbdF2wWU2+jR5f6vYXtuk/SmpSXo+4VM0qzK/O97u40tBA==","icon":{"symbol":"trash","tint":"ops"}}
+*/
+// 官方插件：只读盘点。includeDeleted 分页扫
+// 至多 1000 篇，以 deletedAt 分回收站与在库，
+// 汇总回收站篇数、块数合计、最旧/最新删除
+// 时间，及回收站占全库的篇数比与块数比。
+// 扫描触顶时 truncated 如实回，比例为已扫
+// 范围内口径，不冒充全量；不恢复不删除。
+(function () {
+  var DAY = 86400000, now = Date.now();
+  var cursor = null, scanned = 0;
+  var trash = 0, active = 0;
+  var trashBlocks = 0, activeBlocks = 0;
+  var oldest = null, newest = null;
+  for (var p = 0; p < 10; p++) {
+    var args = { limit: 100, includeDeleted: true };
+    if (cursor) args.cursor = cursor;
+    var page = moment.call("notes_list", args);
+    (page.items || []).forEach(function (it) {
+      scanned++;
+      var blocks = it.blockCount || 0;
+      if (!it.deletedAt) {
+        active++;
+        activeBlocks += blocks;
+        return;
+      }
+      trash++;
+      trashBlocks += blocks;
+      var row = {
+        id: it.id, title: it.title || "",
+        deletedAt: it.deletedAt,
+        deletedISO: new Date(it.deletedAt).toISOString(),
+        blockCount: blocks
+      };
+      if (!oldest || it.deletedAt < oldest.deletedAt) {
+        oldest = row;
+      }
+      if (!newest || it.deletedAt > newest.deletedAt) {
+        newest = row;
+      }
+    });
+    cursor = page.nextCursor || null;
+    if (!cursor) break;
+  }
+  var totalBlocks = trashBlocks + activeBlocks;
+  function pct(n, d) {
+    return d ? Math.round(n / d * 1000) / 10 : 0;
+  }
+  var report = {
+    scanned: scanned, truncated: !!cursor,
+    activeNotes: active, trashNotes: trash,
+    trashBlocks: trashBlocks, activeBlocks: activeBlocks,
+    totalBlocks: totalBlocks,
+    trashNotePercent: pct(trash, scanned),
+    trashBlockPercent: pct(trashBlocks, totalBlocks),
+    avgTrashBlocks: trash
+      ? Math.round(trashBlocks / trash * 10) / 10 : 0,
+    oldestDeleted: oldest,
+    newestDeleted: newest,
+    oldestAgeDays: oldest
+      ? Math.floor((now - oldest.deletedAt) / DAY) : null
+  };
+  moment.log("recycle-inventory scanned=" + scanned
+    + " trash=" + trash + " trashBlocks=" + trashBlocks
+    + " notePct=" + report.trashNotePercent
+    + " blockPct=" + report.trashBlockPercent);
+  return JSON.stringify(report);
+})();

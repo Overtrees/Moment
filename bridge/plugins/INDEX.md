@@ -31,7 +31,7 @@ PR 入册、签名 + 评审、轻运营；不自建分发服务器，
 
 | 字段 | 类型 | 口径 |
 |---|---|---|
-| `id` | string | 插件唯一 id，反向域名式（如 `app.moment.example.batch-tag`）；与包内 manifest `id` 逐字一致，入册后不可变更、不可被他人复用 |
+| `id` | string | 插件唯一 id，反向域名式（如 `app.moment.official.tag-audit`）；与包内 manifest `id` 逐字一致，入册后不可变更、不可被他人复用 |
 | `name` | string | 展示名，与 manifest `name` 一致 |
 | `version` | string | 插件 semver（`MAJOR.MINOR.PATCH`），与 manifest `version` 一致 |
 | `apiVersion` | string | 宿主 API 版本声明（如 `1.0`），与 manifest 一致；宿主按主版本兼容矩阵拒载不兼容插件 |

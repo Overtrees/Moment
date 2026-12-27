@@ -1,0 +1,78 @@
+/* moment-plugin
+{"id":"app.moment.official.link-inventory","name":"外链盘点","version":"1.0.0","apiVersion":"1.0","tools":["notes_list","notes_get"],"author":"Moment 官方","publicKey":"aVQvRuSMynXrn+ri/gIjrtjia5EpekMHfG0XShJGIu8=","signature":"Ai7vDspjwJoMpgMz9FeGs9gNk05OJmKROq5fPUNvWp3R9mebYbtma08Dg+WAehWqbkr4PLnHOwa0Vj4dnt36Cg==","icon":{"symbol":"link","tint":"connector"}}
+*/
+// 官方连接器类插件：外链盘点。分页扫描笔记
+// 清单（上限 1000 篇），抽样前 100 篇读正文
+// （每篇至多 100 块），提取 http(s) 链接的
+// 域名分布（去 www. 前缀与端口，链接数与涉
+// 及篇数双计，Top 30）。只读，不访问外链、
+// 不改原文。
+(function () {
+  function scanAll() {
+    var cursor = null, items = [];
+    for (var p = 0; p < 10; p++) {
+      var args = { limit: 100 };
+      if (cursor) args.cursor = cursor;
+      var page = moment.call("notes_list", args);
+      (page.items || []).forEach(function (it) { items.push(it); });
+      cursor = page.nextCursor || null;
+      if (!cursor) break;
+    }
+    return { items: items, truncated: !!cursor };
+  }
+  var r = scanAll();
+  var domains = {}, sampled = 0, totalLinks = 0;
+  var notesWithLinks = 0;
+  var urlRe = /https?:\/\/[^\s<>"'\)\]]+/g;
+  function collect(text, seenInNote) {
+    if (typeof text !== "string" || !text) return;
+    var matches = text.match(urlRe) || [];
+    matches.forEach(function (raw) {
+      var url = raw.replace(/[.,;:!?，。；：、]+$/, "");
+      var host = url.replace(/^https?:\/\//, "")
+        .split(/[/?#]/)[0].split(":")[0].toLowerCase()
+        .replace(/^www\./, "");
+      if (!host) return;
+      totalLinks++;
+      var entry = domains[host]
+        || (domains[host] = { domain: host, count: 0, notes: 0 });
+      entry.count++;
+      if (!seenInNote[host]) {
+        seenInNote[host] = true;
+        entry.notes++;
+      }
+    });
+  }
+  r.items.slice(0, 100).forEach(function (it) {
+    var doc;
+    try {
+      doc = moment.call("notes_get", { id: it.id, maxBlocks: 100 });
+    } catch (e) { return; }
+    sampled++;
+    var seenInNote = {}, before = totalLinks;
+    (doc.blocks || []).forEach(function (b) {
+      collect(b.text, seenInNote);
+      if (b.attrs) collect(b.attrs.url, seenInNote);
+      (b.items || []).forEach(function (sub) {
+        if (sub) collect(sub.text, seenInNote);
+      });
+    });
+    if (totalLinks > before) notesWithLinks++;
+  });
+  var topDomains = Object.keys(domains).map(function (d) {
+    return domains[d];
+  }).sort(function (a, b) { return b.count - a.count; })
+    .slice(0, 30);
+  var report = {
+    scanned: r.items.length, sampled: sampled,
+    truncated: r.truncated || r.items.length > 100,
+    totalLinks: totalLinks,
+    notesWithLinks: notesWithLinks,
+    domainKinds: Object.keys(domains).length,
+    topDomains: topDomains
+  };
+  moment.log("link-inventory sampled=" + sampled
+    + " links=" + totalLinks
+    + " domains=" + report.domainKinds);
+  return JSON.stringify(report);
+})();

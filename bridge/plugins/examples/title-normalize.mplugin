@@ -1,0 +1,54 @@
+/* moment-plugin
+{"id":"app.moment.official.title-normalize","name":"无标题笔记盘点","version":"1.0.0","apiVersion":"1.0","tools":["notes_list"],"author":"Moment 官方","publicKey":"aVQvRuSMynXrn+ri/gIjrtjia5EpekMHfG0XShJGIu8=","signature":"Skcs4TPfkn7URbsSNylgl9a6V6LqrgJwK+wsRI1HzLLrUHl1uZ0Xu3vs+4HupJtoxfEGKSPd4fpx+eJTgSFAAg==","icon":{"symbol":"textformat","tint":"ops"}}
+*/
+// 官方运维插件：无标题笔记盘点。分页扫描全部
+// 笔记（上限 1000 篇），列出无标题、标题过长
+// （>60 字）与纯符号标题（无字母/数字/汉字）
+// 三类清单，各截取前 50 条并报总数。只读单
+// 工具最小权限，不改任何标题。
+(function () {
+  function scanAll() {
+    var cursor = null, items = [];
+    for (var p = 0; p < 10; p++) {
+      var args = { limit: 100 };
+      if (cursor) args.cursor = cursor;
+      var page = moment.call("notes_list", args);
+      (page.items || []).forEach(function (it) { items.push(it); });
+      cursor = page.nextCursor || null;
+      if (!cursor) break;
+    }
+    return { items: items, truncated: !!cursor };
+  }
+  var r = scanAll();
+  var untitled = [], tooLong = [], symbolOnly = [];
+  r.items.forEach(function (it) {
+    var title = (it.title || "").trim();
+    if (!title) {
+      untitled.push({ memoId: it.id,
+        snippet: (it.snippet || "").slice(0, 60),
+        updatedAt: it.updatedAt || 0 });
+      return;
+    }
+    if (title.length > 60) {
+      tooLong.push({ memoId: it.id, title: title,
+        length: title.length });
+    }
+    if (!/[0-9A-Za-z\u3400-\u9fff]/.test(title)) {
+      symbolOnly.push({ memoId: it.id, title: title });
+    }
+  });
+  var report = {
+    scanned: r.items.length, truncated: r.truncated,
+    untitledCount: untitled.length,
+    untitled: untitled.slice(0, 50),
+    tooLongCount: tooLong.length,
+    tooLong: tooLong.slice(0, 50),
+    symbolOnlyCount: symbolOnly.length,
+    symbolOnly: symbolOnly.slice(0, 50)
+  };
+  moment.log("title-normalize scanned=" + r.items.length
+    + " untitled=" + untitled.length
+    + " tooLong=" + tooLong.length
+    + " symbolOnly=" + symbolOnly.length);
+  return JSON.stringify(report);
+})();

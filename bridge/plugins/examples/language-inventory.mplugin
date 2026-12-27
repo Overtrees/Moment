@@ -1,0 +1,113 @@
+/* moment-plugin
+{"id":"app.moment.official.language-inventory","name":"语言分布盘点","version":"1.0.0","apiVersion":"1.0","tools":["notes_list","notes_get"],"author":"Moment 官方","publicKey":"aVQvRuSMynXrn+ri/gIjrtjia5EpekMHfG0XShJGIu8=","signature":"KWtAsK7KT92wjhUBSRkb3yMiYkCcV3YcmtvRT2JdrHe0p71cd81IaQiU5MJObC0whXBpIGQFGF4NOMNUkEGSBw==","icon":{"symbol":"globe","tint":"create"}}
+*/
+// 官方插件：只读盘点。摘要面分页扫至多
+// 1000 篇，按 updatedAt 取最近 100 篇，逐篇
+// notes_get（每篇至多 100 块）拼标题与正文
+// 文本，按字符集计数判语言：汉字 zh、假名
+// ja、谚文 ko、拉丁字母 en；假名占汉字+假
+// 名一成以上时汉字按日文汉字计入 ja，谚文
+// 多于汉字时汉字计入 ko，避免日/韩文被误
+// 判 zh。主导语种占已分类字符六成以上记
+// 该语种，否则 mixed；无可分类字符单列
+// empty，不进分布分母。抽样上限如实回
+// truncated，不冒充全量；不改任何笔记。
+(function () {
+  var cursor = null, items = [];
+  for (var p = 0; p < 10; p++) {
+    var args = { limit: 100 };
+    if (cursor) args.cursor = cursor;
+    var page = moment.call("notes_list", args);
+    (page.items || []).forEach(function (it) {
+      if (!it.deletedAt) items.push(it);
+    });
+    cursor = page.nextCursor || null;
+    if (!cursor) break;
+  }
+  items.sort(function (a, b) {
+    return (b.updatedAt || 0) - (a.updatedAt || 0);
+  });
+  var sample = items.slice(0, 100);
+
+  function classify(text) {
+    var han = 0, kana = 0, hangul = 0, latin = 0;
+    for (var i = 0; i < text.length; i++) {
+      var c = text.charCodeAt(i);
+      if ((c >= 0x4e00 && c <= 0x9fff)
+          || (c >= 0x3400 && c <= 0x4dbf)) han++;
+      else if ((c >= 0x3040 && c <= 0x30ff)
+          || (c >= 0x31f0 && c <= 0x31ff)) kana++;
+      else if ((c >= 0xac00 && c <= 0xd7a3)
+          || (c >= 0x1100 && c <= 0x11ff)) hangul++;
+      else if ((c >= 0x41 && c <= 0x5a)
+          || (c >= 0x61 && c <= 0x7a)) latin++;
+    }
+    var score = { zh: han, ja: kana, ko: hangul, en: latin };
+    if (kana > 0 && kana / (kana + han) >= 0.1) {
+      score.ja += han; score.zh = 0;
+    } else if (hangul > han) {
+      score.ko += han; score.zh = 0;
+    }
+    var total = score.zh + score.ja + score.ko + score.en;
+    if (total === 0) return "empty";
+    var best = "mixed", bestN = 0;
+    ["zh", "ja", "ko", "en"].forEach(function (k) {
+      if (score[k] > bestN) { best = k; bestN = score[k]; }
+    });
+    return bestN / total >= 0.6 ? best : "mixed";
+  }
+
+  var counts = { zh: 0, ja: 0, ko: 0, en: 0, mixed: 0 };
+  var empty = 0, sampled = 0, fetchFailed = [];
+  var examples = { zh: [], ja: [], ko: [], en: [], mixed: [] };
+  sample.forEach(function (it) {
+    var doc;
+    try {
+      doc = moment.call("notes_get",
+        { id: it.id, maxBlocks: 100 });
+    } catch (e) {
+      fetchFailed.push(it.id + ":" + (e.code || e));
+      return;
+    }
+    sampled++;
+    var parts = [it.title || ""];
+    (doc.blocks || []).forEach(function (b) {
+      if (typeof b.text === "string") parts.push(b.text);
+      (b.items || []).forEach(function (sub) {
+        if (sub && typeof sub.text === "string") {
+          parts.push(sub.text);
+        }
+      });
+    });
+    var lang = classify(parts.join("\n"));
+    if (lang === "empty") { empty++; return; }
+    counts[lang]++;
+    if (examples[lang].length < 3) {
+      examples[lang].push(
+        { id: it.id, title: it.title || "" });
+    }
+  });
+
+  var classified = counts.zh + counts.ja + counts.ko
+    + counts.en + counts.mixed;
+  var distribution = {};
+  ["zh", "ja", "ko", "en", "mixed"].forEach(function (k) {
+    distribution[k] = {
+      count: counts[k],
+      percent: classified
+        ? Math.round(counts[k] / classified * 1000) / 10
+        : 0
+    };
+  });
+  var report = {
+    scanned: items.length, truncated: !!cursor,
+    sampled: sampled, classified: classified,
+    empty: empty, distribution: distribution,
+    examples: examples, fetchFailed: fetchFailed
+  };
+  moment.log("language-inventory sampled=" + sampled
+    + " zh=" + counts.zh + " ja=" + counts.ja
+    + " ko=" + counts.ko + " en=" + counts.en
+    + " mixed=" + counts.mixed + " empty=" + empty);
+  return JSON.stringify(report);
+})();

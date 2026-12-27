@@ -173,3 +173,18 @@ HTML、3 篇 PDF、3 篇内容卡抽样核对，另自
 unavailable、超限记 oversize、异常逐项点
 名。新钥签名、私钥丢弃；索引五语描述同步。
 真机生产包实跑待下一包终判。
+
+## 续批八件与示例退役（2026-12-27 用户裁定）
+
+示例插件批量打标签退役，index 与 examples
+同步删。续批八件新钥签名、私钥丢弃，五语
+名/说明入索引，索引合计三十五件全官方：
+陈旧笔记批量清理（multiselect_delete 改写，
+confirm 预览软删上限 50）、语言分布盘点
+（language_roundtrip 改写，只读抽样）、
+回收站容量盘点（recycle_bin_roundtrip 改写，
+只读）、天气（weather_settings_flow 改写，
+config 经纬度/单位 + network
+api.open-meteo.com，宿主网络面未就绪诚实
+回报不建空篇）、无标题笔记盘点、置顶笔记
+复核、月度回顾汇总、外链盘点。
