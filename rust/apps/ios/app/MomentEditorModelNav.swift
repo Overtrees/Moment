@@ -907,7 +907,9 @@ extension EditorModel {
         twoPaneIndependent.toggle()
         UserDefaults.standard.set(
             twoPaneIndependent,
-            forKey: "editorIndependentScroll")
+            forKey: "editorIndependentScroll."
+                + DuoChrome.shared.twoPaneForm
+                    .rawValue)
         let ids = blocks.map { $0.id }
         let bb = min(b, ids.count)
         layout = ["version": 1,

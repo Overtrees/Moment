@@ -25,7 +25,7 @@ cont = strip("MomentContinuedProcessing.swift")
 checks = {
   "status_synth": "BridgeStatusSummary" in ext
       and "heroCard" in setv
-      and "permissionRow" in setv
+      and "permissionGrid" in setv
       and "confirmAdjust" in setv
       and "disconnectAndRevoke()" in setv,
   "store_auto": "refreshIndex" in store
@@ -43,7 +43,7 @@ checks = {
       and "opacity(0.14)" not in ext
       and "opacity(0.14)" not in plug,
   "advanced_five": all(k in adv for k in (
-          "adv_status", "adv_automation",
+          "statusGroup", "adv_automation",
           "adv_notify_group", "adv_records",
           "adv_developer", "runningSessions",
           "cancelSession", "failedOnly",

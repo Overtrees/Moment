@@ -81,6 +81,63 @@ final class DuoChrome: ObservableObject {
     var searchUsesKeyboardCapsule: Bool {
         homeForm != .inline
     }
+    /// 双栏形态分档单点（用户 2026-12-27
+    /// 裁定）：手机默认关、横屏手动开；Duo/
+    /// iPad 默认可开。存量 layout.mode 优先、
+    /// 不回改（决议在 EditorModel 单点）。
+    enum TwoPaneForm: String {
+        case phone, duoFolded, duoPad
+    }
+    /// Duo 展开判别：展开竖几何签名，或竖栏
+    /// 在位且短边 ≥600（展开横 951×669）；
+    /// 折叠态短边为手机档（约 430）不入。
+    var duoUnfolded: Bool {
+        duoUnfoldedPortrait
+            || (hasRail
+                && min(winSize.width,
+                       winSize.height) >= 600)
+    }
+    var twoPaneForm: TwoPaneForm {
+        if UIDevice.current.userInterfaceIdiom
+            == .pad { return .duoPad }
+        if homeForm == .duoRail {
+            return duoUnfolded
+                ? .duoPad : .duoFolded
+        }
+        return .phone
+    }
+    static func twoPaneDefaultOn(
+        _ form: TwoPaneForm) -> Bool {
+        form == .duoPad
+    }
+    /// 开关显隐单点（2026-12-27 11:46 修订）：
+    /// 手机横屏长边 ≥844（6.1 档起，含
+    /// 852/874/932）显示默认关手动开，6.1
+    /// 以下横屏（667/812）不显示且不呈现
+    /// 双栏（存量 mode 不回改数据）；竖屏
+    /// 窄屏隐藏；Duo 折叠不显示、展开与
+    /// iPad 宽 ≥600 显示默认可开；通用宽屏
+    /// 式（768×600 或宽 ≥1100）恒显示，
+    /// Duo 折叠恒不显示优先于宽屏式。
+    static func twoPaneVisible(
+        width: CGFloat, height: CGFloat,
+        form: TwoPaneForm) -> Bool {
+        if form == .duoFolded { return false }
+        if (width >= 768 && height >= 600)
+            || width >= 1100 { return true }
+        if form == .duoPad {
+            return width >= 600
+        }
+        return width >= 844 && width > height
+            && height <= 560 && height > 0
+    }
+    func twoPaneVisibleNow(
+        _ size: CGSize) -> Bool {
+        Self.twoPaneVisible(
+            width: size.width,
+            height: size.height,
+            form: twoPaneForm)
+    }
     /// 网格列数单点（2026-12-18 平滑公式，
     /// 取代 950 四列阈值的 −26% 卡宽台阶）：
     /// 通用窗宽路径三列容器封顶 856（卡宽上限

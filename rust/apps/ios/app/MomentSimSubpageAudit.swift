@@ -51,7 +51,7 @@ extension ListView {
 
     /// 日志视窗页返回钮真点景（用户 2026-12-19
     /// 190 真机实报：手机横屏点返回偶发无响应、
-    /// 竖屏正常）：导航预置 settings→advanced→
+    /// 竖屏正常）：导航预置 settings→
     /// diag→today（各 nav init 景预置），景发布
     /// 返回钮实测帧中心 + 窗 hitTest 命中链（定
     /// 因：命中落点认序位事实），workflow idb
@@ -250,7 +250,7 @@ extension ListView {
                 return
             }
             if tries % 8 == 0 {
-                entry("settings.advanced")?
+                entry("settings.view")?
                     .actions["openDiag"]?(nil)
             }
             DispatchQueue.main.asyncAfter(
@@ -293,7 +293,7 @@ extension ListView {
             // （50451883016：openDiag 首发落空）：
             // 每 4s 重发开页动作直至诊断面在位。
             if tries % 8 == 0 {
-                entry("settings.advanced")?
+                entry("settings.view")?
                     .actions["openDiag"]?(nil)
             }
             DispatchQueue.main.asyncAfter(
@@ -301,22 +301,19 @@ extension ListView {
                 navDiag(tries - 1)
             }
         }
-        func navAdvanced(_ tries: Int) {
+        func navSettings(_ tries: Int) {
             guard tries > 0 else {
                 lines.append(
-                    "backtap nav advanced=0"
-                    + " settings="
-                    + (entry("settings.view")
-                        != nil ? "1" : "0"))
+                    "backtap nav settings=0")
                 flush()
                 finish(0)
                 return
             }
-            if entry("settings.advanced") != nil {
+            if entry("settings.view") != nil {
                 lines.append(
-                    "backtap nav advanced=1")
+                    "backtap nav settings=1")
                 flush()
-                entry("settings.advanced")?
+                entry("settings.view")?
                     .actions["openDiag"]?(nil)
                 DispatchQueue.main.asyncAfter(
                     deadline: .now() + 2) {
@@ -324,37 +321,18 @@ extension ListView {
                 }
                 return
             }
-            // 设置呈现落空自愈（50467831808：
-            // 旋转期呈现未达高级面）：设置面
-            // 不在位时每 10s 重发呈现动作。
-            if tries % 20 == 0,
-               entry("settings.view") == nil {
+            if tries % 20 == 0 {
                 openSubpageSettingsScene()
-            }
-            // 高级页导航重发（线 CS-①，#1359
-            // 两轮同签名 advanced=0）：旧式只
-            // 靠 SettingsNav init 预置
-            // route=.advanced，sheet 呈现期预
-            // 置未形成 push 时高级面恒不在位、
-            // 本环空等至超时。改经产品动作
-            // settings.view openAdvanced 重发
-            // （同 navDiag openDiag 重发式，
-            // 与行点按同体）：设置面在位而高
-            // 级面缺席时每 4s 重发直至在位。
-            if tries % 8 == 0,
-               entry("settings.view") != nil {
-                entry("settings.view")?
-                    .actions["openAdvanced"]?(nil)
             }
             DispatchQueue.main.asyncAfter(
                 deadline: .now() + 0.5) {
-                navAdvanced(tries - 1)
+                navSettings(tries - 1)
             }
         }
         openSubpageSettingsScene()
         DispatchQueue.main.asyncAfter(
             deadline: .now() + 4) {
-            navAdvanced(180)
+            navSettings(180)
         }
         flush()
     }

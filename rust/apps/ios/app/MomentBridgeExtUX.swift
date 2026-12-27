@@ -342,21 +342,21 @@ extension BridgeSettingsView {
                 .font(FontFactory.font(size: f13, weight: .bold))
                 .foregroundStyle(T.textSecondary)
             VStack(alignment: .leading, spacing: 6) {
-                scopeRow(icon: Icons.eye,
+                scopeRow(glyph: .eye,
                     name: Lang.t("bridge.cap_view"),
                     note: Lang.t(
                         "bridge.pair_cap_view_note"),
                     badge: Lang.t("bridge.pair_required"),
                     isOn: .constant(true), disabled: true)
                 pairDivider
-                scopeRow(icon: Icons.pencil,
+                scopeRow(glyph: .pencil,
                     name: Lang.t("bridge.cap_edit"),
                     note: Lang.t(
                         "bridge.pair_cap_edit_note"),
                     isOn: $ui.grantWrite,
                     disabled: locked)
                 pairDivider
-                scopeRow(icon: Icons.wrenchAndScrewdriver,
+                scopeRow(glyph: .wrench,
                     name: Lang.t("bridge.cap_maintain"),
                     note: Lang.t(
                         "bridge.pair_cap_maintain_note"),
@@ -364,7 +364,7 @@ extension BridgeSettingsView {
                 pairDivider
                 // 第四层界面操控：独立开关、默认关、
                 // 警示底分层（uiDrive 四门之一）。
-                scopeRow(icon: Icons.cursorarrowClick2,
+                scopeRow(glyph: .cursor,
                     name: Lang.t("bridge.cap_uidrive"),
                     note: Lang.t(
                         "bridge.pair_cap_uidrive_note"),
@@ -938,24 +938,20 @@ struct BridgeScopeEditorView: View {
             ToggleRow(
                 title: Lang.t("bridge.cap_view"),
                 meta: Lang.t("bridge.scope_read_locked"),
-                icon: Icons.eye,
-                iconColor: T.catOps,
+                glyph: .eye,
                 isOn: .constant(true))
                 .disabled(true)
             ToggleRow(
                 title: Lang.t("bridge.cap_edit"),
-                icon: Icons.pencil,
-                iconColor: T.catCreate,
+                glyph: .pencil,
                 isOn: $ui.write)
             ToggleRow(
                 title: Lang.t("bridge.cap_maintain"),
-                icon: Icons.wrenchAndScrewdriver,
-                iconColor: T.catDiag,
+                glyph: .wrench,
                 isOn: $ui.ops)
             ToggleRow(
                 title: Lang.t("bridge.cap_uidrive"),
-                icon: Icons.cursorarrowClick2,
-                iconColor: T.catConnector,
+                glyph: .cursor,
                 isOn: $ui.ui)
             Button(Lang.t("bridge.scope_save")) {
                 var desired = ["read"]

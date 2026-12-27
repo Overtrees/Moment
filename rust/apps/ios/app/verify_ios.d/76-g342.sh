@@ -16,7 +16,10 @@ def code(p):
 live = code("MomentLiveOps.swift")
 adv = code("MomentBridgeAdvanced.swift")
 ext = code("MomentBridgeExtUX.swift")
-setadv = code("MomentSettingsAdvanced.swift")
+# 融合批删高级页：权限摘要迁设置根页，
+# summary_scenephase 指向随迁（2026-12-27
+# 合并包合入改判，判据强度不变）。
+setadv = code("MomentSettings.swift")
 panel = open("../../web/plugin-host/panel.js").read()
 host = open("../../web/src/plugin_host.rs").read()
 setter = live.split("static func setNotifyEnabled")[1] \

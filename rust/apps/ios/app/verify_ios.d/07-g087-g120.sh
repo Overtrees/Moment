@@ -927,7 +927,7 @@ echo "[100] 上帝文件拆分 B4（refactor_godfile_split：诊断管线 Fmt + 
 # ErrBadge 字面在 $DIAG 零残留锁退役。
 if census @f "$SRC" 'enum Fmt' =0 'final class DiagLog' =0 'struct FlowLayout' =0 'final class FailToast' =0 \
    'func diagFiltered' =0 @f "$DIAG" 'enum Fmt' =1 'final class DiagLog' =1 'struct FlowLayout' =1 \
-   'final class FailToast' =1 'ErrBadge' A @f "$DIAGVIEW" 'func diagFiltered' =1; then
+   'final class FailToast' =1 'ErrBadge' A @f MomentSettingsAdvanced.swift 'func diagFiltered' =1 @f "$DIAGVIEW" 'func diagFiltered' =0; then
   ok "GS100-1 诊断管线单点落位（原文件段锚零残留 + 新文件定义恰一）"
 else
   bad "GS100-1 拆分落位漂移（SRC DiagLog 定义=$(grep -c 'final class DiagLog' "$SRC") DIAG=$(grep -c 'final class DiagLog' "$DIAG")）"

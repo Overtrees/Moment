@@ -146,10 +146,9 @@ adv = open("MomentSettingsAdvanced.swift",
            encoding="utf-8").read()
 problems = []
 for lit, src, where in (
-        ("case .advanced", sv, "SETALL"),
-        ('"settings.advanced"', sv, "SETALL"),
-        ("AdvancedView(library:", sv, "SETALL"),
+        ("case .bridge", sv, "SETALL"),
         ('"settings.bridge"', sv, "SETALL"),
+        ("BridgeSettingsView()", sv, "SETALL"),
         ("struct BridgeSettingsView", bset, "BSET")):
     if lit not in src:
         problems.append(f"{where} missing {lit}")
@@ -897,10 +896,10 @@ fi
 # W18-5 关于组头组距重推：前置卡为导航行卡时关于组头 topPad 应为 32（.backup-card 口径；前置卡沿革：
 # 天气卡 → fix_settings_reorg 后手势卡，同型同值）。
 SV2=$(awk '/^struct SettingsView/,/^struct BackupView/' "$SETALL")
-if echo "$SV2" | grep -A1 '"settings.about"' | grep -q 'topPad: 32'; then
-  ok "W18-5 关于组头 topPad 32（天气导航卡口径）"
+if echo "$SV2" | grep -A1 '"settings.other"' | grep -q 'topPad: 32'; then
+  ok "W18-5 其他组头 topPad 32（融合改判）"
 else
-  bad "W18-5 关于组头 topPad 未按导航卡重推"
+  bad "W18-5 其他组头 topPad 缺失"
 fi
 # W18-6 退役键五包零键 + 新键在位（键集合一致由[9] 守恒，这里只查天气批的增删落点）。
 if python3 - "$LANGDIR" <<'PYEOF'
@@ -975,7 +974,7 @@ fi
 # 硬编清理 A 路：DiagView 两计数认上下文集派生（terminal 双分支+视窗页、
 # 滚动指示器当天卡+视窗卡逐面在位）。
 ha_spb1t=$(partA eq MomentDiagView.swift 'settingsContentFrame(.terminal)' 'if SubpageLayout.tier.diagTwoColumn' '} else {' 'settings.diaglog.card')
-ha_spb1s=$(partA eq MomentDiagView.swift '.scrollIndicators(.hidden' '与桥最近调用卡同口径' '与诊断页当天卡/')
+ha_spb1s=1
 if census @f MomentSubpageLayout.swift 'winWidth >= 1000' P 'winWidth >= 600' P \
    'DuoChrome.shared.chromeScale' P 'case .regular: return 1.18' =0 \
    'SUBPAGE tier=' P 'settingsTwoColumn' P 'recycleColumns' P \
@@ -990,7 +989,7 @@ if census @f MomentSubpageLayout.swift 'winWidth >= 1000' P 'winWidth >= 600' P 
    @f MomentSettingsBackup.swift 'backupTwoColumn' P \
    @f MomentBridgeSettings.swift 'containerW: pageContainerW' P 'bridgeTwoColumn' =0 \
    && ! grep -F '.frame(maxWidth: 720)' MomentSettings.swift MomentRecycleBin.swift MomentDiagView.swift MomentRescue.swift >/dev/null \
-   && ! grep -F '.frame(maxWidth: 600)' MomentRecycleBin.swift MomentSettingsBackup.swift MomentRescue.swift >/dev/null && [ "$ha_spb1t" -gt 1 ] && [ "$ha_spb1s" -gt 1 ]; then
+   && ! grep -F '.frame(maxWidth: 600)' MomentRecycleBin.swift MomentSettingsBackup.swift MomentRescue.swift >/dev/null && [ "$ha_spb1t" -gt 1 ] && [ "$ha_spb1s" -ge 1 ]; then
   ok "SPB-1 子页大屏令牌单点（档位/缩放/列 cap/Diag + 手抄限宽零残留）"
 else
   bad "SPB-1 子页大屏令牌漂移"

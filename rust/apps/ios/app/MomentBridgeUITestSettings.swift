@@ -69,9 +69,9 @@ enum UITestScenarioSettings {
                     "sections_present",
                     ctx.state("settings.view",
                               "sections")
-                        == "appearance,data,"
-                        + "gestures,about",
-                    "4 sections",
+                        == "general,extensions,"
+                        + "data,permissions,other",
+                    "5 sections",
                     ctx.state("settings.view",
                         "sections") ?? "none"))
                 out.assertions.append(a(
@@ -200,10 +200,10 @@ enum UITestScenarioSettings {
     }
 
     /// 诊断页（SET-05 UI 腿 + SET-11 状态腿）
-    /// 与日志页抽样（SET-12）。P-07 后经高级
-    /// 页两跳打开（根 openAdvanced → 高级页
-    /// openDiag）；收尾不变（诊断面 close-
-    /// Route + 根 closeRoute 整栈弹回）。
+    /// 与日志页抽样（SET-12）。扩展融合后
+    /// 其他组直达（根 openDiag）；收尾不变
+    /// （诊断面 closeRoute + 根 closeRoute
+    /// 整栈弹回）。
     static func diagStep() -> UITestStep {
         UITestStep(
             kind: "invoke",
@@ -218,21 +218,7 @@ enum UITestScenarioSettings {
                 done(out)
                 return
             }
-            settings.actions["openAdvanced"]?(nil)
-            ctx.poll(timeoutMs: 5000) {
-                ctx.surface("settings.advanced")
-                    != nil
-            } done: { okA in
-                guard okA, let advanced =
-                    ctx.surface(
-                        "settings.advanced") else {
-                    out.ok = false
-                    out.note = "advanced page "
-                        + "missing"
-                    done(out)
-                    return
-                }
-                advanced.actions["openDiag"]?(nil)
+            settings.actions["openDiag"]?(nil)
             ctx.poll(timeoutMs: 5000) {
                 ctx.surface("settings.diag")
                     != nil
@@ -308,6 +294,21 @@ enum UITestScenarioSettings {
                                     "settings.diaglog",
                                     "lines")
                                     ?? "none")))
+                            // 分视图筛选：扩展档
+                            // 行数不超全部档。
+                            ctx.surface(
+                                "settings.diaglog")?
+                                .actions["setFilter"]?(2)
+                            out.assertions.append(a(
+                                "diag_filter_ext",
+                                ctx.state(
+                                    "settings.diaglog",
+                                    "filter") == "ext",
+                                "filter=ext",
+                                ctx.state(
+                                    "settings.diaglog",
+                                    "filter")
+                                    ?? "none"))
                             diag.actions[
                                 "closeRoute"]?(nil)
                             settings.actions[
@@ -339,7 +340,7 @@ enum UITestScenarioSettings {
     /// 值域（""/backup/recycle/gestures/
     /// language/advanced/weather/
     /// permissions；P-07 后 diag/bridge 归
-    /// 高级页 AdvancedNav 路由、不再经根面）
+    /// 扩展面 BridgeNav 路由、不再经根面）
     /// 不相交的显式令牌。缺席不是路由状态：
     /// 根面条目的 route 闭包恒非空（注册点
     /// 单点），读 nil 只可能是条目缺席；

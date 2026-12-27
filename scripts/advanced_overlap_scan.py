@@ -131,21 +131,15 @@ def check(overrides=None, lang_overrides=None):
          and '"bridge.first_call_line"' in setv,
          "recent row not merged into advanced")
 
-    # 通知授权行常显状态：三态 meta 恒显、
-    # 回前台复读、拒绝态才带箭头去系统设置；
-    # 开关注不复述拒绝说明。
+    # 通知分面（融合批）：偏好开关在运行状态、
+    # 系统授权行退役（归设置权限面），文案互链。
     notify = section(adv, "private var notifyGroup",
                      "private var recordsGroup")
-    need("meta: authMeta" in notify
-         and "adv_auth_granted" in adv
-         and "adv_auth_denied" in adv
-         and "adv_auth_notasked" in adv
-         and 'chevron:\n                        ui.authStatus == "denied"'
-             in adv
-         and "adv_notify_denied_note" not in adv
-         and "scenePhase" in adv
-         and "refreshNotifyState()" in adv,
-         "notification auth row not always-on status")
+    need("adv_notify_note" in notify
+         and "adv_auth" not in adv
+         and "authMeta" not in adv
+         and "openSettingsURLString" not in adv,
+         "notification auth row not retired to settings")
 
     # 五语：退役键零残留、现行键齐备（合并
     # 页后 hero 文案不再指向已撤子页，[336]
@@ -202,10 +196,12 @@ def self_test():
                 "            statusGroup\n",
                 "            blockedBanner\n"
                 "            statusGroup\n", 1)}, None),
-        "auth row status hidden": (
+        "auth row back": (
             {"MomentBridgeAdvanced.swift": adv.replace(
-                "                    meta: authMeta,\n",
-                "", 1)}, None),
+                "    private var notifyGroup",
+                "    private var notifyGroup"
+                " // meta: authMeta\n",
+                1)}, None),
         "guide key back": (
             None,
             {"zh-CN": {**zh,

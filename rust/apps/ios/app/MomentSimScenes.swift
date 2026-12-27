@@ -179,7 +179,7 @@ extension ListView {
                     openSubpageDiaglogBacktapScene()
                 case "subpage-backup", "subpage-backup-empty",
                      "subpage-diag", "subpage-bridge",
-                     "subpage-advanced", "subpage-diaglog":
+                     "subpage-bridge-status", "subpage-diaglog":
                     seedSubpageAuditFixtures(scene: scene)
                     openSubpageSettingsScene()
                 case "empty-note": openEmptyNoteScene()

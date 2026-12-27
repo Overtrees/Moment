@@ -195,100 +195,12 @@ struct SectionHeader: View {
     }
 }
 
-struct SetRow: View {
-    var title: String
-    var meta: String? = nil
-    /// 警示后缀（B3/B4）：主 meta 保持 glass-label
-    /// 色，仅后缀段着 warning 色、以空格续接。
-    var warnSuffix: String? = nil
-    /// 图标必填（272 批防漏配）：全消费方
-    /// 核查仅扩展入口卡 4 行待 A 线补齐，
-    /// 合入顺序 A 先 B 后；静态锁 CC334 守。
-    var icon: String
-    /// 图标分类色（图标令牌批）：默认 accent，
-    /// 入口行按类别给 cat* 色，无框 row 档。
-    var iconColor: Color = T.accent
-    /// 危险行（设置族批）：标题 danger 色，
-    /// meta 恒为后果一句。
-    var danger: Bool = false
-    var chevron: Bool = true
-    /// 宽屏左主右子选中态（拓展页状态优先批）：
-    /// 当前子页入口行淡染底，单列恒 false。
-    var selected: Bool = false
-    var action: () -> Void
-    // 字体代次观察 + hub 派生喂点（fix_home_font_
-    // hub_follow：设置族同宿面，与 ListView 同式）。
-    @ObservedObject private var fontHub = FontHub.shared
-    // 文字大小跟随系统（Dynamic Type 全量实装）。
-    private var f16: CGFloat {
-        FontFactory.scaledSize(16, style: .callout)
-    }
-    // 语义字体喂点（fix_dynamic_type_follow 沿革）。
-    private var f12: CGFloat {
-        FontFactory.scaledSize(12, style: .caption1)
-    }
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: IconToken.rowSpacing(
-                scale: SubpageLayout.tier
-                    .chromeScale)) {
-                Image(systemName: icon)
-                    .iconToken(.row, color: iconColor)
-                // 标题→meta 盒距 6（M1）：Web
-                // .item-left gap 4 + .set-row
-                // .item-meta margin-top 2 合成。
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(title)
-                        .font(FontFactory.font(size: f16, weight: .bold))
-                        .foregroundStyle(danger
-                            ? T.danger : T.textMain)
-                    if let meta {
-                        // meta 色（C2）：Web .item-meta
-                        // 经级联覆盖实际渲染 glass-label
-                        // 色，两端统一走 T.glassLabel。
-                        HStack(spacing: 0) {
-                            Text(meta)
-                                .foregroundStyle(T.glassLabel)
-                            if let warnSuffix {
-                                Text(" " + warnSuffix)
-                                    .foregroundStyle(T.warning)
-                            }
-                        }
-                        .font(FontFactory.font(size: f12, weight: .regular))
-                    }
-                }
-                Spacer()
-                if selected {
-                    Image(systemName:
-                        Icons.checkmarkCircleFill)
-                        .iconToken(.glyph,
-                                   color: T.accent)
-                } else if chevron {
-                    RowChevron()
-                }
-            }
-            .padding(.horizontal, 16
-                     * SubpageLayout.tier.rowPadH)
-            .padding(.vertical, 14
-                     * SubpageLayout.tier.rowPadV)
-            .background(selected
-                ? T.accent.opacity(
-                    T.capsuleTintOpacity)
-                : Color.clear)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(RowPressStyle(radius: 0))
-        .accessibilityAddTraits(selected
-            ? [.isSelected] : [])
-    }
-}
-
 // ── 设置页（对齐 Web SettingsView） ─────────────────
 struct SettingsView: View {
     @ObservedObject var library: Library
     @EnvironmentObject private var langStore: LangStore
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
     @StateObject private var nav = SettingsNav()
     @AppStorage("lastExportTs") private var lastExportTs: Double = 0
     @AppStorage("lastEditTs") private var lastEditTs: Double = 0
@@ -333,9 +245,10 @@ struct SettingsView: View {
             case "subpage-diaglog",
                  "subpage-diaglog-backtap",
                  "subpage-diag",
-                 "scheme-toggle-subpage", "subpage-advanced": route = .advanced
+                 "scheme-toggle-subpage": route = .diag
             case "subpage-backup": route = .backup
-            case "subpage-bridge": route = .bridge
+            case "subpage-bridge",
+                 "subpage-bridge-status": route = .bridge
             case "readme-gestures", "subpage-guide": route = .guide
             default: break
             }
@@ -381,24 +294,27 @@ struct SettingsView: View {
     }
 
     /// MCP 桥协调器（M1）：自检锚 bridgeLink 状态
-    /// 随链路状态走（桥行本体随 P-07 迁高级页、
+    /// 随链路状态走（桥行本体随 P-07 迁扩展面、
     /// meta 派生在该页同式承接）。
     @ObservedObject private var bridge =
         BridgeCoordinator.shared
+    /// 应用权限摘要真读（权限组行 meta）。
+    @StateObject private var permCenter =
+        PermCenter()
 
     // Hashable 显式声明（fix_settings_bridge_
     // return_step4）：navigationDestination
     // (item:) 的 item 型约束；无关联值枚举本
     // 有自动一致性，显式写明供约束面直读。
     enum Sub: Identifiable, Hashable {
-        case backup, guide, language, advanced,
-             weather, permissions, recycle, bridge, diag
+        case backup, guide, language,
+             weather, permissions, recycle, bridge,
+             diag
         var id: String {
             switch self {
             case .backup: return "backup"
             case .guide: return "guide"
             case .language: return "language"
-            case .advanced: return "advanced"
             case .weather: return "weather"
             case .permissions: return "permissions"
             case .recycle: return "recycle"
@@ -408,7 +324,7 @@ struct SettingsView: View {
         }
     }
 
-    // 高级页天气行副标题 = 固定说明键
+    // 通用组天气行副标题 = 固定说明键
     // settings.weather_sub（数据源令牌配置），
     // 不再合成双 key 来源状态；逐源状态只在
     // WeatherView 二级页呈现（sourceWord /
@@ -460,6 +376,7 @@ struct SettingsView: View {
         let icon: String
         let color: Color
         let sub: Sub?
+        var glyph: PermGlyph? = nil
     }
     private var searchCatalog: [SearchEntry] {
         [
@@ -477,21 +394,17 @@ struct SettingsView: View {
                   metaKey: "recycle.autopurge_note",
                   icon: Icons.trash,
                   color: T.catDiag, sub: .recycle),
-            .init(id: "advanced",
-                  titleKey: "settings.advanced",
-                  metaKey: "settings.advanced_sub",
-                  icon: Icons.wrenchAndScrewdriver,
-                  color: T.catOps, sub: .advanced),
             .init(id: "diag",
                   titleKey: "settings.diag",
-                  metaKey: "diag.autodel_note",
+                  metaKey: "diag.entry_sub",
                   icon: Icons.stethoscope,
                   color: T.catDiag, sub: .diag),
             .init(id: "permissions",
-                  titleKey: "perm.title",
-                  metaKey: "perm.split_line",
-                  icon: Icons.shield,
-                  color: T.catOps, sub: .permissions),
+                  titleKey: "perm.app_title",
+                  metaKey: "perm.app_sub",
+                  icon: "",
+                  color: T.catOps, sub: .permissions,
+                  glyph: .shield),
             .init(id: "weather",
                   titleKey: "settings.weather",
                   metaKey: "settings.weather_sub",
@@ -564,7 +477,8 @@ struct SettingsView: View {
         _ e: SearchEntry) -> some View {
         SetRow(title: Lang.t(e.titleKey),
                meta: e.metaKey.map { Lang.t($0) },
-               icon: e.icon, iconColor: e.color) {
+               icon: e.icon, glyph: e.glyph,
+               iconColor: e.color) {
             if let sub = e.sub { nav.open(sub) }
         }
     }
@@ -586,12 +500,14 @@ struct SettingsView: View {
         }
     }
 
-    // 设置分组四段（大屏双栏抽取）：段本体与原
-    // 单列逐字同体，只改组装方式。
-    private var appearanceSection: some View {
+    // 设置五组（扩展融合批，2026-12-27 定名）：
+    // 通用[文字大小→语言→天气]→扩展→数据→
+    // 权限→其他[指南/诊断/关于]。双栏开关在
+    // 编辑页更多菜单首行，设置不重复放。
+    private var generalSection: some View {
         VStack(alignment: .leading, spacing: 0) {
                     SectionHeader(
-                        text: Lang.t("settings.appearance"),
+                        text: Lang.t("settings.general"),
                         topPad: 4)
                     // 外观卡（fix_settings_reorg）：文字
                     // 大小 + 语言两行同卡——语言行自数据
@@ -619,9 +535,67 @@ struct SettingsView: View {
                                iconColor: T.catCreate) {
                             nav.open(.language)
                         }
+                        rowDivider
+                        // 天气本批留通用组内容段，
+                        // 二期插件化；指南指路同落点。
+                        SetRow(title: Lang.t(
+                                   "settings.weather"),
+                               meta: Lang.t(
+                                   "settings.weather_sub"),
+                               icon: Icons.cloudSun,
+                               iconColor: T.catCreate) {
+                            nav.open(.weather)
+                        }
                     }
                     .glassCard(radius: Radius.panel)
         }
+    }
+
+    private var extensionsSection: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            SectionHeader(
+                text: Lang.t("settings.extensions"),
+                topPad: 32)
+            SetRow(title: Lang.t("settings.bridge"),
+                   meta: BridgeStatusSummary
+                       .text(bridge),
+                   icon: Icons.puzzlePiece,
+                   iconColor: T.catConnector) {
+                nav.open(.bridge) }
+                .glassCard(radius: Radius.panel)
+        }
+    }
+
+    private var permissionsSection: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            SectionHeader(
+                text: Lang.t("perm.title"),
+                topPad: 32)
+            SetRow(title: Lang.t("perm.app_title"),
+                   meta: permSummary,
+                   icon: "", glyph: .shield,
+                   iconColor: T.catOps) {
+                nav.open(.permissions)
+            }
+            .glassCard(radius: Radius.panel)
+        }
+    }
+
+    private var permSummary: String {
+        let active = PermKind.activeKinds.map {
+            permCenter.statuses[$0] ?? .unknown
+        }
+        let ok = active.filter {
+            $0.userWordKey == "perm.status_on"
+        }.count
+        let denied = active.filter {
+            $0.userWordKey == "perm.status_off_word"
+        }.count
+        return denied > 0
+            ? Lang.tf("perm.summary_denied",
+                ["ok": "\(ok)", "denied": "\(denied)"])
+            : Lang.tf("perm.summary_ok",
+                ["ok": "\(ok)"])
     }
 
     private var dataSection: some View {
@@ -633,7 +607,7 @@ struct SettingsView: View {
                     SectionHeader(
                         text: Lang.t("settings.data"),
                         topPad: SubpageLayout.tier
-                            .settingsTwoColumn ? 4 : 40)
+                            .settingsTwoColumn ? 4 : 32)
                     VStack(spacing: 0) {
                         SetRow(title: Lang.t("settings.backup"),
                                meta: freshnessMain,
@@ -657,37 +631,12 @@ struct SettingsView: View {
                                iconColor: T.catDiag) {
                             nav.open(.recycle)
                         }
-                        rowDivider
-                        // 天气/权限入口移入高级页
-                        // （2026-12-26 用户裁定）：与
-                        // 诊断入口同列高级页，主页数
-                        // 据组只留备份/回收/高级/扩展
-                        // 直达；两页路由（Sub.weather/
-                        // permissions、景直达与自检动
-                        // 作）不变，行本体迁
-                        // AdvancedView。
-                        SetRow(title: Lang.t("settings.advanced"),
-                               meta: Lang.t(
-                                   "settings.advanced_sub"),
-                               icon: Icons.wrenchAndScrewdriver,
-                               iconColor: T.catOps) {
-                            nav.open(.advanced)
-                        }
-                        rowDivider
-                        // 桥入口提升（阶段二）：根直达，
-                        // 高级页桥行保留同目的地。
-                        SetRow(title: Lang.t("settings.bridge"),
-                               meta: BridgeStatusSummary
-                                   .text(bridge),
-                               icon: Icons.puzzlePiece,
-                               iconColor: T.catConnector) {
-                            nav.open(.bridge) }
                     }
                     .glassCard(radius: Radius.panel)
         }
     }
 
-    private var tipsSection: some View {
+    private var otherSection: some View {
         VStack(alignment: .leading, spacing: 0) {
                     // 手势评估独立栏
                     // （fix_settings_reorg，用户
@@ -707,14 +656,28 @@ struct SettingsView: View {
                     // 2026-11-28 定）、页标题保留
                     // gestures.title，三键分工。
                     SectionHeader(
-                        text: Lang.t("settings.tips"),
+                        text: Lang.t("settings.other"),
                         topPad: 32)
-                    SetRow(title: Lang.t("guide.title"),
-                           meta: Lang.t(
-                               "guide.settings_sub"),
-                           icon: Icons.lightbulb,
-                           iconColor: T.catCreate) {
-                        nav.open(.guide)
+                    VStack(spacing: 0) {
+                        SetRow(title: Lang.t(
+                                   "guide.title"),
+                               meta: Lang.t(
+                                   "guide.settings_sub"),
+                               icon: Icons.lightbulb,
+                               iconColor: T.catCreate) {
+                            nav.open(.guide)
+                        }
+                        rowDivider
+                        // 诊断直达分视图（其他组
+                        // 唯一入口，同一日志引擎）。
+                        SetRow(title: Lang.t(
+                                   "settings.diag"),
+                               meta: Lang.t(
+                                   "diag.entry_sub"),
+                               icon: Icons.stethoscope,
+                               iconColor: T.catDiag) {
+                            nav.open(.diag)
+                        }
                     }
                     .glassCard(radius: Radius.panel)
         }
@@ -799,16 +762,9 @@ struct SettingsView: View {
             + " src=settings")
     }
 
+    /// 关于卡（其他组下段：版本+联系）。
     private var aboutSection: some View {
         VStack(alignment: .leading, spacing: 0) {
-                    // 组距账（S1）：手势卡与数据组
-                    // 同型导航行卡（.backup-card 口径
-                    // margin-bottom 16）+ page-gap
-                    // 12 + 组头内联 4 = 32（前置卡
-                    // 由天气卡改手势卡、同口径值不
-                    // 变）。
-                    SectionHeader(text: Lang.t("settings.about"),
-                                  topPad: 32)
                     VStack(spacing: 0) {
                         HStack(spacing: IconToken
                             .rowSpacing(scale:
@@ -836,6 +792,7 @@ struct SettingsView: View {
                         contactRow
                     }
                     .glassCard(radius: Radius.panel)
+                    .padding(.top, 12)
         }
     }
 
@@ -846,31 +803,33 @@ struct SettingsView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     searchSection
-                    // 大屏双栏（子页布局令牌）：分组
-                    // 独立、large 档左右两栏（左外观/
-                    // 技巧/关于、右数据），单列档分组
-                    // 顺序与间距逐值不变。
+                    // 大屏双栏：左通用/扩展/其他、
+                    // 右数据/权限；单列五组序不变。
                     if SubpageLayout.tier
                         .settingsTwoColumn {
                         HStack(alignment: .top,
                                spacing: 28) {
                             VStack(alignment: .leading,
                                    spacing: 0) {
-                                appearanceSection
-                                tipsSection
+                                generalSection
+                                extensionsSection
+                                otherSection
                                 aboutSection
                             }
                             .frame(maxWidth: .infinity)
                             VStack(alignment: .leading,
                                    spacing: 0) {
                                 dataSection
+                                permissionsSection
                             }
                             .frame(maxWidth: .infinity)
                         }
                     } else {
-                        appearanceSection
+                        generalSection
+                        extensionsSection
                         dataSection
-                        tipsSection
+                        permissionsSection
+                        otherSection
                         aboutSection
                     }
 
@@ -913,6 +872,15 @@ struct SettingsView: View {
             // 页进入行（G5，Web SET settings enter 口
             // 径；转场后缀原生系统转场改判不带）。
             DiagLog.shared.log(.trace, "SET settings enter")
+            permCenter.refreshAll()
+        }
+        // 停本页去系统设置改权限回前台，权限组
+        // 摘要即复读（CC342 高级页摘要同式随
+        // 融合迁根页，不留旧态）。
+        .onChange(of: scenePhase) { phase in
+            if phase == .active {
+                permCenter.refreshAll()
+            }
         }
         // 自检驱动注册（U5）：设置根面——分组结
         // 构读 + 二级页路由动作（与各 SetRow 点按
@@ -944,8 +912,8 @@ struct SettingsView: View {
                     "openGuide": { _ in
                         nav.open(.guide)
                     },
-                    "openAdvanced": { _ in
-                        nav.open(.advanced)
+                    "openDiag": { _ in
+                        nav.open(.diag)
                     },
                     "openBridge": { _ in
                         nav.open(.bridge)
@@ -965,7 +933,8 @@ struct SettingsView: View {
                     "lang": { langStore.code },
                     "bridgeLink": { bridge.linkState },
                     "sections": {
-                        "appearance,data,tips,about"
+                        "general,extensions,data,"
+                        + "permissions,other"
                     },
                     "version": {
                         Bundle.main.object(

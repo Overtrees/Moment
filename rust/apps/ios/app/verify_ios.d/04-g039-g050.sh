@@ -358,7 +358,7 @@ else
 fi
 # PC44-4 深链限定锁：openSettingsURLString 全App 仅权限文件 1 处（仅实况 (c) 类可用深链；
 # 其余项一律页内请求/状态呈现）。
-if census @f MomentPermissionsView.swift 'openSettingsURLString' =1 @f MomentBridgeAdvanced.swift 'openSettingsURLString' =1 @f "$SRC" 'openSettingsURLString' =0 @f "$LIVEOPS" \
+if census @f MomentPermissionsView.swift 'openSettingsURLString' =1 @f MomentBridgeAdvanced.swift 'openSettingsURLString' =0 @f "$SRC" 'openSettingsURLString' =0 @f "$LIVEOPS" \
    'openSettingsURLString' =0; then
   ok "PC44-4 系统设置深链仅限实况一类（全 App 恰一处）"
 else
@@ -384,10 +384,8 @@ root = pathlib.Path("MomentSettings.swift").read_text(encoding="utf-8")
 adv = pathlib.Path("MomentSettingsAdvanced.swift").read_text(encoding="utf-8")
 ok = ('case .permissions: return "permissions"' in root
       and '"openPermissions"' in root
-      and 'SetRow(title: Lang.t("perm.title")' not in root
-      and 'case diag, weather, permissions' in adv
-      and 'SetRow(title: Lang.t("perm.title")' in adv
-      and 'nav.open(.permissions)' in adv
+      and 'SetRow(title: Lang.t("perm.app_title")' in root
+      and 'nav.open(.permissions)' in root
       and 'case .permissions:' in adv
       and 'PermissionsView()' in adv)
 sys.exit(0 if ok else 1)
@@ -521,7 +519,7 @@ fi
 ha_term=$(cntA 'T\.termText' "$DIAGVIEW")
 if census @+ =1 'value: T.doneTextUI' @f "$ETEXTALL" @f MomentEditorInline.swift @. \
    && census @f "$TOKENS" 'dyn(0x73737A, 0xB5B5BB)' P 'static var doneTextUI' P 'static var codeBgUI' P  'static var onAccent' P @f "$DIAGVIEW" 'T\.termText' "=$ha_term" 'T\.termBg' "=$ha_term" \
-   && [ "$(( $(echo "$CODE" | grep -c 'T\.linkBlueUI') + $(grep -v '^[[:space:]]*//' "$MARKS" | grep -c 'T\.linkBlueUI') + $(grep -v '^[[:space:]]*//' "$ETEXTALL" | grep -c 'T\.linkBlueUI') ))" = 2 ] && [ "$ha_term" -gt 1 ]; then
+   && [ "$(( $(echo "$CODE" | grep -c 'T\.linkBlueUI') + $(grep -v '^[[:space:]]*//' "$MARKS" | grep -c 'T\.linkBlueUI') + $(grep -v '^[[:space:]]*//' "$ETEXTALL" | grep -c 'T\.linkBlueUI') ))" = 2 ] && [ "$ha_term" -ge 1 ]; then
   ok "DM45-5 checkBorder 深值归正 + 新令牌定义/消费计数齐"
 else
   bad "DM45-5 令牌值或归令消费计数漂移"

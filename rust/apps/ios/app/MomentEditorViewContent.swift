@@ -549,8 +549,15 @@ extension EditorView {
     func syncWide(_ size: CGSize) {
         ui.viewW = size.width
         ui.viewH = size.height
-        let w = (size.width >= 768 && size.height >= 600)
+        let baseWide = (size.width >= 768
+                && size.height >= 600)
             || size.width >= 1100
+        // 手机横屏/Duo 展开竖：开关默认关时
+        // 单列，手动开才入双栏（2026-12-27
+        // 裁定）；通用宽屏 flow 双栏不变。
+        let w = baseWide
+            || (duoChrome.twoPaneVisibleNow(size)
+                && editor.twoPaneIndependent)
         editor.columnsActive = w
         Marks.spreadWidth = w ? size.width : 0
         if w != ui.wide {

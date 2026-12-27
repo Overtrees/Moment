@@ -7793,7 +7793,6 @@ import re as _re
 need("NAV264-4 push-animation",
      "withAnimation { dest = .settings }" in home
      and "withAnimation { route = sub }" in settings
-     and "withAnimation { route = sub }" in adv
      and "withAnimation { route = r }" in diag
      and not _re.search(r"nav\.dest = \.", home)
      and not _re.search(r"nav\.route = \.", settings + adv)

@@ -620,7 +620,8 @@ enum BridgeIntentRunner {
         #if canImport(UserNotifications)
         guard MomentLiveOps.notifyEnabled else { return }
         let content = UNMutableNotificationContent()
-        content.title = title
+        content.title =
+            MomentLiveOps.sourcedTitle(.ext, title)
         content.body = body
         let req = UNNotificationRequest(
             identifier: "moment.intent."

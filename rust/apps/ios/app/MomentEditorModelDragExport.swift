@@ -488,8 +488,24 @@ extension EditorModel {
             return mode == "independent"
         }
         if rawLayout != nil { return true }
-        return UserDefaults.standard.bool(
-            forKey: "editorIndependentScroll")
+        // 无 layout：形态分档默认（手机关、
+        // Duo/iPad 开）；用户手动开关按形态
+        // 分键记忆，旧单键只作 Duo/iPad 存量
+        // 承接，手机不被平板偏好带开。
+        let form = DuoChrome.shared.twoPaneForm
+        let key = "editorIndependentScroll."
+            + form.rawValue
+        if let v = UserDefaults.standard
+            .object(forKey: key) as? Bool {
+            return v
+        }
+        if form == .duoPad,
+           let v = UserDefaults.standard.object(
+               forKey: "editorIndependentScroll")
+               as? Bool {
+            return v
+        }
+        return DuoChrome.twoPaneDefaultOn(form)
     }
 
     /// 当前有效分界：independent 走锚优先、flow 恒走

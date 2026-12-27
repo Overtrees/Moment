@@ -258,92 +258,63 @@ struct DiagView: View {
                     SectionHeader(text: Lang.t("diag.today"),
                                   topPad: 32)
 
-                    // 当天日志卡（F6 终端形态）：底 #111、
-                    // 字 #7CFC9A、radius 28、padding 12、
-                    // 11px 等宽行高 1.55；全量行卡内可滚
-                    // （高上限约 52vh），整卡进视窗页。
+                    // 今日预览摘要卡（扩展融合批）：
+                    // 同一日志引擎分视图——摘要只读
+                    // todaySnap 计数（全部/应用/扩展/
+                    // 警告/错误），整卡进日志页筛选，
+                    // 不双写不双存、不再全量预览拼装。
                     Button {
                         ui.open(.today)
                     } label: {
-                        ScrollView {
-                            // 行距合成（M6）：Web .diag-body
-                            // 11px mono 行高 1.55 → 行间增
-                            // 量 ≈6；统一 lineSpacing 6 +
-                            // spacing 0（此前当天卡 6+2=8、
-                            // 视窗页 6+3=9 且彼此不一致）。
-                            // 惰性行栈（fix_diag_page_
-                            // perf）：原 VStack 急切构
-                            // 建全部行（当天环 2000 行
-                            // = 2000 个 Text 全量布局），
-                            // 改 LazyVStack 后只构建可
-                            // 见行；行距/字面口径不变。
-                            LazyVStack(alignment: .leading,
-                                       spacing: 0) {
-                                let lines = diagFiltered(
-                                    ui.todaySnap, level: level)
-                                if lines.isEmpty {
-                                    Text(Lang.t("diag.empty"))
-                                        // 此前无字体（继承
-                                        // 环境默认 body）：
-                                        // 按默认档等值收口
-                                        // 喂点（fix_dynamic_
-                                        // type_follow）。
-                                        .font(FontFactory.font(size: f17, weight: .regular))
-                                        .frame(
-                                            maxWidth: .infinity,
-                                            alignment: .center)
-                                } else {
-                                    ForEach(
-                                        Array(lines
-                                            .enumerated()),
-                                        id: \.offset) { _, e in
-                                        Text(e.line)
-                                            .frame(
-                                                maxWidth: .infinity,
-                                                alignment: .leading)
-                                    }
-                                }
+                        VStack(alignment: .leading,
+                               spacing: 10) {
+                            HStack(spacing: 8) {
+                                Image(systemName:
+                                    Icons.stethoscope)
+                                    .iconToken(.row,
+                                        color: T.catDiag)
+                                Text(Lang.tf(
+                                    "diag.today_summary",
+                                    ["count":
+                                        "\(ui.todaySnap.count)"]))
+                                    .font(FontFactory.font(
+                                        size: f16,
+                                        weight: .bold))
+                                    .foregroundStyle(
+                                        T.textMain)
+                                Spacer()
+                                RowChevron()
                             }
-                            .frame(maxWidth: .infinity,
-                                   alignment: .leading)
-                            // 横向留白内移（用户
-                            // 2026-11-29 补充裁定，
-                            // 与桥最近调用卡同式）：
-                            // ScrollView 横向贴满卡
-                            // 内宽、右缘贴卡右内缘，
-                            // 行内容左右留白改由内容
-                            // 栈自担——与原外层
-                            // padding 横向分量 12 逐
-                            // 值恒等，行视觉位置与滚
-                            // 动范围不变；指示器（已
-                            // 隐藏）的结构落点随之回
-                            // 到卡右内缘、不悬压内容。
-                            .padding(.horizontal, 12)
+                            Text(diagTodayBreakdown(
+                                ui.todaySnap))
+                                .font(FontFactory.font(
+                                    size: f13,
+                                    weight: .regular))
+                                .foregroundStyle(
+                                    T.textSecondary)
+                            if let last =
+                                ui.todaySnap.last {
+                                Text(Lang.tf(
+                                    "settings.diag_summary",
+                                    ["when": Fmt
+                                        .backupWhen(last.ts),
+                                     "level": last.level])
+                                    + (diagSrc(last).map {
+                                        " · src=" + $0
+                                      } ?? ""))
+                                    .font(FontFactory.font(
+                                        size: f12,
+                                        weight: .regular))
+                                    .foregroundStyle(
+                                        T.glassLabel)
+                            }
                         }
-                        // 上限走限高令牌单点（fix_
-                        // bridge_calls_safearea：与桥
-                        // 最近调用同值同源，字面式收
-                        // 口 MomentCappedScroll）。
-                        // 滚动指示器隐藏（同症同修：
-                        // 与桥最近调用卡同口径——
-                        // fix_bridge_calls_hide_
-                        // scrollbar 全局一致）；只隐
-                        // 指示器，滚动行为与限高不变。
-                        .scrollIndicators(.hidden,
-                                          axes: .vertical)
-                        .frame(maxHeight:
-                            CappedScrollMetrics.cardListCap)
-                        .font(.system(size: f11,
-                                      design: .monospaced))
-                        .lineSpacing(6)
-                        .foregroundStyle(T.termText)
-                        .padding(.vertical, 12)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 14)
                         .frame(maxWidth: .infinity,
                                alignment: .leading)
-                        .background(
-                            T.termBg,
-                            in: RoundedRectangle(
-                                cornerRadius: Radius.panel))
+                        .glassCard(radius: Radius.panel)
+                        .contentShape(Rectangle())
                     }
                     .buttonStyle(CardPressStyle())
 
@@ -799,6 +770,51 @@ struct DiagLogPage: View {
     final class PageUI: ObservableObject {
         @Published var cardFrame: CGRect = .zero
         @Published var exportFrame: CGRect = .zero
+        /// 分视图筛选（全部/应用/扩展/警告/
+        /// 错误）：只滤呈现，导出恒全量。
+        @Published var filter: DiagViewFilter = .all
+    }
+
+    private var shownEntries: [DiagEntry] {
+        diagViewFiltered(
+            diagFiltered(entries, level: level),
+            filter: ui.filter)
+    }
+
+    private var filterChips: some View {
+        ScrollView(.horizontal,
+                   showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(DiagViewFilter.allCases,
+                        id: \.self) { f in
+                    Button {
+                        ui.filter = f
+                    } label: {
+                        Text(f.title)
+                            .font(FontFactory.font(
+                                size: FontFactory
+                                    .scaledSize(
+                                        13,
+                                        style: .footnote),
+                                weight: .bold))
+                            .foregroundStyle(
+                                ui.filter == f
+                                ? T.onAccent : T.textMain)
+                            .padding(.horizontal, 14)
+                            .frame(minHeight: 36)
+                            .background(
+                                ui.filter == f
+                                ? T.accent : T.chevronCircleBg,
+                                in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .bridgeHitTarget()
+                    .accessibilityAddTraits(
+                        ui.filter == f
+                        ? [.isSelected] : [])
+                }
+            }
+        }
     }
 
     private var fileName: String { "\(stamp).log" }
@@ -847,14 +863,16 @@ struct DiagLogPage: View {
             // radius 28、padding 12、11px 等宽/1.55，
             // 全行统一绿色（不再给 error 行红字）；
             // 卡撑满页头下可用区、卡内滚动。
+            VStack(alignment: .leading,
+                   spacing: 12) {
+            filterChips
             ScrollView {
                 // 行距同当天卡（lineSpacing 6 +
                 // spacing 0）；惰性行栈只构建
                 // 可见行（整日约 2000 行）。
                 LazyVStack(alignment: .leading,
                            spacing: 0) {
-                    let lines = diagFiltered(entries,
-                                              level: level)
+                    let lines = shownEntries
                     if lines.isEmpty {
                         Text(Lang.t("diag.empty"))
                             .font(.system(size: f11,
@@ -905,6 +923,7 @@ struct DiagLogPage: View {
             })
             // 间距经设置族内容框单点（横 20 /
             // 顶 81 / 底 40 / 终端钳同源）。
+            }
             .settingsContentFrame(.terminal)
             // 卡底距安全区项（S7）：内容框 40
             // 之上再叠安全区，单独保留。
@@ -928,12 +947,24 @@ struct DiagLogPage: View {
                 id: "settings.diaglog",
                 kind: "page",
                 instance: "-",
+                actions: [
+                    "setFilter": { d in
+                        let idx = Int(d ?? 0)
+                        if DiagViewFilter.allCases
+                            .indices.contains(idx) {
+                            ui.filter =
+                                DiagViewFilter
+                                    .allCases[idx]
+                        }
+                    },
+                ],
                 state: [
                     "stamp": { stamp },
                     "total": { "\(entries.count)" },
                     "lines": {
-                        "\(diagFiltered(entries, level: level).count)"
+                        "\(shownEntries.count)"
                     },
+                    "filter": { ui.filter.rawValue },
                     // 拼装计数读数（fix_diag_page_
                     // perf）：桥侧开页前后对账增量。
                     "fmtCount": {
@@ -965,31 +996,4 @@ struct DiagLogPage: View {
                 "DIAG export err \(safe): \(error)")
         }
     }
-}
-
-// 日志呈现过滤 diagFiltered 自 MomentDiag.swift 迁入
-// （SZ216 体量锁零豁免：Diag 册 trace 档增行后破
-// 1000，呈现过滤消费方全在本册两页，归呈现面）。
-/// 日志呈现过滤（只影响本页与视窗页，导出全量）。
-/// G1 门槛制（Web 口径）：All/Info 全显、Warn 显
-/// warn+error、Error 只显 error——原先精确匹配在
-/// 选「警告」时藏掉全部 error 行，与排障直觉相反。
-func diagFiltered(_ entries: [DiagEntry],
-                  level: String) -> [DiagEntry] {
-    func rank(_ l: String) -> Int {
-        switch l {
-        case "error": return 2
-        case "warn": return 1
-        case "trace": return -1
-        default: return 0
-        }
-    }
-    let minRank: Int
-    switch level {
-    case "warn": minRank = 1
-    case "error": minRank = 2
-    case "info": minRank = 0
-    default: minRank = -1
-    }
-    return entries.filter { rank($0.level) >= minRank }
 }

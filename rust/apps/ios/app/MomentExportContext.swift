@@ -124,7 +124,8 @@ enum ExportContextBuilder {
             blocks: memo.blocks,
             bgColor: memo.bgColor,
             bgImageFileId: memo.bgImageFileId,
-            columnsActive: windowColumnsActive,
+            columnsActive: windowColumnsActive(
+                independent: independent),
             boundary: EditorModel.columnBoundary(
                 blocks: memo.blocks, layout: layout,
                 independent: independent),
@@ -135,13 +136,19 @@ enum ExportContextBuilder {
 
     /// 编辑页宽屏判定（syncWide 同式）以当前窗口
     /// 尺寸代入：全屏应用的编辑页尺寸即窗口尺寸。
-    static var windowColumnsActive: Bool {
+    static func windowColumnsActive(
+        independent: Bool) -> Bool {
         let size = UIApplication.shared
             .connectedScenes
             .compactMap { $0 as? UIWindowScene }
             .first?.screen.bounds.size ?? .zero
-        return (size.width >= 768 && size.height >= 600)
+        let baseWide = (size.width >= 768
+                && size.height >= 600)
             || size.width >= 1100
+        return baseWide
+            || (DuoChrome.shared
+                    .twoPaneVisibleNow(size)
+                && independent)
     }
 
     /// 派生本体（双入口单点）：背景三级（图 >

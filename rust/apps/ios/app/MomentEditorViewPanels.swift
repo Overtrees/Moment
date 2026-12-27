@@ -465,7 +465,9 @@ extension EditorView {
                 ScrollView(.vertical,
                            showsIndicators: false) {
                 VStack(spacing: 0) {
-                    if ui.wide {
+                    if duoChrome.twoPaneVisibleNow(
+                        CGSize(width: ui.viewW,
+                               height: ui.viewH)) {
                         twoPaneRow
                     }
                     menuItem(icon: Icons.arrowUturnBackward,

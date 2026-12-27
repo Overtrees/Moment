@@ -75,11 +75,11 @@ def check(overrides=None):
     # 272 批 H 线：入口三行图标+安全卡锁图标
     # （动态行 timer 随行退役）。
     for icon in ("Icons.puzzlePiece",
-                 "Icons.wrenchAndScrewdriver",
-                 "Icons.shield", "Icons.lock"):
+                 "glyph: .wrench",
+                 "glyph: .shield", "Icons.lock"):
         need(icon in bridge, f"entry icon missing {icon}")
-    need("iconToken(.row, color: T.catOps)" in bridge,
-         "permission row icon not row token")
+    need("PermGlyphIcon(glyph: .shield" in bridge,
+         "permission grid shield glyph missing")
 
     adv = read("MomentBridgeAdvanced.swift", overrides)
     # 272 批 F 线改判：调用卡退役后状态组单

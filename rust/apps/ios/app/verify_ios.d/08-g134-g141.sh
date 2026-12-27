@@ -663,7 +663,8 @@ if subp:
                  "RecycleBinView(library:",
                  "UserGuideView(",
                  "LanguageView()",
-                 "AdvancedView(library:",
+                 "BridgeSettingsView()",
+                 "DiagView(library:",
                  "WeatherView()",
                  "PermissionsView()"):
         if page not in subp:
@@ -716,18 +717,16 @@ else:
     if not bs:
         problems.append("BR126-6 bridgeStep missing")
     else:
-        if 'actions["openAdvanced"]' not in bs \
-                or 'actions["openBridge"]' not in bs \
+        if 'actions["openBridge"]' not in bs \
                 or 'actions["dismiss"]' not in bs:
             problems.append(
                 "BR126-6 drive points missing "
-                "(openAdvanced + openBridge "
-                "+ two-level dismiss)")
+                "(openBridge + dismiss)")
         if '"closeRoute"]' in bs:
             problems.append(
                 "BR126-6 model-write return "
                 "drive residue in bridgeStep")
-        _drive = ['actions["openAdvanced"]', 'actions["openBridge"]',
+        _drive = ['actions["openBridge"]',
                   'actions["dismiss"]']
         if bs.count("actions[") != sum(bs.count(x) for x in _drive) \
                 or any(x not in bs for x in _drive):
@@ -737,8 +736,8 @@ else:
     if 'actions["close"]' in seg:
         problems.append(
             "BR126-6 fabricated close drive residue")
-    if seg.count('actions["dismiss"]') != 2 \
-            or bs.count('actions["dismiss"]') != 2:
+    if seg.count('actions["dismiss"]') != 1 \
+            or bs.count('actions["dismiss"]') != 1:
         problems.append(
             "BR126-6 dismiss drive not confined "
             "to bridgeStep (seg %d, step %d)"
@@ -1401,7 +1400,7 @@ else:
             "ST136-2 availability branch in "
             "settings body chain")
 if sv.count(
-        "navigationDestination(item: Binding(") != 2:  # 根+高级页各一（阶段二合读面）
+        "navigationDestination(item: Binding(") != 1:  # 融合删高级页后根面恰一
     problems.append(
         "ST136-3 destination registration not "
         "singleton")

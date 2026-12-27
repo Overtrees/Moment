@@ -637,6 +637,12 @@ struct EditorView: View {
         }
         .modifier(SurfaceKbDismiss(
             editor: editor, ui: ui))
+        .onChange(of: editor.twoPaneIndependent) {
+            _ in
+            // 手机横屏手动开/关即时入/出双栏。
+            syncWide(CGSize(width: ui.viewW,
+                            height: ui.viewH))
+        }
         .onChange(of: editor.settleTick) { _ in
             // 菜单预建的落定触发面（A-7）：转场落定
             // 拍建整树，此后稳态打开带进出场动画；

@@ -20,6 +20,7 @@ def code(p):
         if not ln.lstrip().startswith("//"))
 guide = code("MomentUserGuide.swift")
 settings = code("MomentSettings.swift")
+shared = code("MomentSettingsAdvanced.swift")
 backup = code("MomentSettingsBackup.swift")
 weather = code("MomentSettingsWeather.swift")
 perm = code("MomentPermissionsView.swift")
@@ -37,10 +38,12 @@ checks = {
   "settings_search_grid":
       "private var searchEmpty" in settings
       and settings.count("LazyVGrid(columns: [") == 2
-      and ".settingsTwoColumn ? 4 : 40" in settings,
+      and ".settingsTwoColumn ? 4 : 32" in settings,
   "setrow_icon_required":
-      "var icon: String\n" in settings
-      and "var icon: String? = nil" not in settings,
+      "struct SetRow: View" in shared
+      and "var icon: String\n" in shared.split(
+          "struct SetRow: View")[1].split(
+          "struct ToggleRow")[0],
   "backup_top_stack":
       ".backupTwoColumn\n                                    ? 4 : 24"
           in backup
