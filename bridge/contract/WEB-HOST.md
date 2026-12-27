@@ -1,24 +1,31 @@
-# Web 同构宿主 API 对齐规格（阶段五）
+# Web 同构宿主 API 对齐规格
 
 跨端共享三层定死（`docs/MCP-BRIDGE-UPGRADE.md`
 §五）：协议契约、脚本宿主 API、一致性测试。
 本文是 Web 端接入同一契约的对齐规格 + 一致性
-测试清单 + 现状缺口登记。iOS 侧为现行参照实现
-（阶段三/四/五落码），Web 按本文逐项对齐，不另
-立协议、不另立插件格式。一份插件脚本双端跑，
-能力差异只经 `moment.capabilities()` 探询。
+测试清单 + 现状缺口登记。Web 按本文逐项对齐，
+不另立协议、不另立插件格式。一份插件脚本双端
+跑，能力差异只经 `moment.capabilities()` 探询。
+宿主 API 裁定口径与分期以
+`docs/HOST-API-UPGRADE.md` 为真源；本文区分
+已落地与分期计划，计划面不写成已实现。
 
 ## 宿主 API（同名同义）
 
-插件运行环境只注入冻结的 `moment` 对象，三件
-与 iOS `MomentBridgePluginHost` 逐字同义：
+插件运行环境只注入冻结的 `moment` 对象。现行
+已落地：iOS 注入 `call/log/confirm/capabilities/ui`，
+Web 另有 `data` 隔离区（iOS 补齐属一期正确性
+项）；同名面双端同义：
 
 ```js
 moment.call(tool, args)   // 同步语义，见下
 moment.log(message)
+moment.confirm(title, message)
 moment.capabilities()     // -> {apiVersion, platform,
                           //     tools, timeoutSeconds,
-                          //     maxCalls}
+                          //     maxCalls, ...}
+moment.ui                 // 界面操控，独立第四层授权
+moment.data               // Web 已落地；iOS 一期补齐
 ```
 
 - `moment.call(tool, args)`：与 MCP 工具同路
@@ -42,6 +49,30 @@ moment.capabilities()     // -> {apiVersion, platform,
   `timeoutSeconds`/`maxCalls` 回实际生效上限，
   不回名义值。
 
+## 分期计划面（未落地）
+
+以下为分期计划，现行宿主不注入、不回假成功，
+`capabilities` 不得虚报：
+
+- `moment.net`（二期）：精确域名与方法声明、
+  宿主拼 URL 并注入凭据、HTTPS-only、防 SSRF
+  与重定向换域；独立第五维授权默认关，外发
+  默认确认。Web 不经中继代理转发，保本地优
+  先；受 CORS 限制不可达的目标如实标注。
+- 配置与密钥面（二期）：宿主原生渲染配置，密
+  钥只回句柄、永不同步；Web 明示同源风险。
+- `moment.share`（二期）：系统分享面，用户手
+  势触发、目标用户选、后台拒绝。
+- 声明式命令扩展位（三期）：斜杠、工具栏、
+  菜单、首页，宿主渲染禁自绘 HTML；自定义
+  块型远期。
+- 触发声明（三期）：后台预授权只许非破坏动
+  作类，外发与删除定时运行不预授权；Web 只
+  报打开时补跑，不冒充后台。
+- `moment.ai.generate`（三期）：端侧优先，用
+  户自带密钥 OpenAI-compatible 先行，独立授
+  权明示提供商。
+
 ## 权限模型（声明 ∩ 配对）
 
 - 插件格式同 iOS：单文件 `.mplugin` +
@@ -60,7 +91,10 @@ moment.capabilities()     // -> {apiVersion, platform,
   只收紧不放宽；未声明工具宿主门与分发器声明门
   双拒（`scope_denied`）；测试专用工具（uitest/
   scenarios/metrics/export_probe 族）永不入声明
-  集、永不进插件 API。
+  集、永不进插件 API。现行授权四层为查看、修
+  改、维护、界面操控；网络为独立第五维（二期
+  落地，默认关），落地前 manifest 网络声明只作
+  安装明示，不构成可外发授权。
 - Web 配对面：Web 若作 MCP 设备端接入 relay，
   scope 语义与 iOS 同（read 恒授、write/ops
   配对勾选默认不授、吊销通道）；Web 本地插件
@@ -71,10 +105,12 @@ moment.capabilities()     // -> {apiVersion, platform,
 
 - 插件跑在专用 Web Worker：无 DOM、无页面
   全局、无 localStorage/IndexedDB 直达；宿主只
-  经消息通道注入 `moment` 三件。Worker 内
+  经消息通道注入 `moment` 对象。Worker 内
   `fetch`/`importScripts`/动态 `import()` 须
   禁用或拦截（CSP + 宿主垫片双保险），脚本
-  不得联网、不得下载第二段代码。
+  不得直连联网、不得下载第二段代码；二期网
+  络面只经宿主 `moment.net` 代理，Web 不经
+  中继转发，CORS 限制如实标注。
 - 资源上限与 iOS 同值：执行超时 5s（Worker 可
   `terminate()` 强杀，强于 iOS deadline 门——
   语义同为回 `plugin_timeout` 且不崩宿主）、
@@ -171,9 +207,11 @@ scope/requiredTools/插件索引实读对账，exit code
 | 6 | 签名篡改 | 改 manifest 任一字段/正文一字节验签必拒；索引条目与 manifest 不一致必拒；sha256 对账不等必拒；未签名非开发者模式必拒、开发者模式常驻标记 |
 | 7 | 超时配额 | 死循环插件 5s 回 `plugin_timeout` 且宿主不崩、后续插件可跑；call 超 200 回 `plugin_quota_exceeded`；脚本/回包超 256KB 拒绝；单并发闸占位语义双端一致 |
 | 8 | 事件 seq/背压/断线恢复 | seq 单调续增不回退（含跨进程）；队列超 200 丢最旧且 `dropped` 计数准；seq 跳变触发全量重同步；断线重连 flush 不丢不重（或重复可由 seq 去重）；吊销清订阅且不再产事件 |
-| 9 | export_note 形态 | read 层单篇 MD/HTML 回传 `{id,title,format,content,bytes,docHash,missingFiles}`；上限 512KiB 超限回 `export_too_large` 不截断冒充完整；与生产导出同链同口径（区别于测试面 export_probe）；加密帧可选覆盖 |
+| 9 | export_note 形态 | read 层单篇 MD/HTML 回传 `{id,title,format,content,bytes,docHash,missingFiles}`；上限与插件回包上限口径统一（一期），超限回错误码不截断冒充完整；与生产导出同链同口径（区别于测试面 export_probe）；加密帧可选覆盖 |
+| 10 | 同脚本对照 | 同一插件包双端可装可跑，核心子集同脚本同判绿（一期出口）；签名组合、`capabilities` 形状、队列与事件属主负对照双端同拒 |
+| 11 | 计划面不冒充 | `net/share/ai`、命令位、触发未落地前双端不注入、不虚报 `capabilities`；连接器只回待发载荷不冒充直发 |
 
-## Web 现状缺口登记（2026-12-26 工具分发补齐批后）
+## Web 现状缺口登记
 
 以下逐项未实现，不冒充已对齐；落码后逐项销账
 并附验证层级。补齐批销账：`notes_batch`
@@ -186,15 +224,14 @@ scope/requiredTools/插件索引实读对账，exit code
 （语言/开关读本地真源、天气 key 只报状态）、
 `editor_get_state`（快照在席面，无在席回
 `seated:false`）、events/queue 本地形态
-（见上节）；implemented 现行 46 件（生产面全集，59−13 测试专用）。验证层：
-探针 `tests/probe_web_plugin_host.mjs` 32/32
-（Playwright 本地 dist，含 batch 回滚负对照、
-events seq/dropped、queue 空态），conformance
-四方对账全绿。
+（见上节）；implemented 为生产面全集，件数以
+契约清单实读为准。验证层：探针
+`tests/probe_web_plugin_host.mjs` 与 conformance
+四方对账以实跑结果为准，不在本文写死通过数。
 
 | 面 | 现状 | 缺口 |
 |---|---|---|
-| MCP 桥宿主 | 本地插件分发器 46 件 + relay 设备端（配对/WSS/E2E 加密帧/events 封帧/queue 去重）+ 两段提交令牌 | 真 relay 联调与真浏览器 IDB 不可导出路径未验 |
+| MCP 桥宿主 | 本地插件分发器（生产面全集）+ relay 设备端（配对/WSS/E2E 加密帧/events 封帧/queue 去重）+ 两段提交令牌 | 真 relay 联调与真浏览器 IDB 不可导出路径未验 |
 | `bridge_wire` | `rust/apps/web/src/editor/hooks/bridge_wire.rs` 为编辑器内桥接线（持久化句柄、标题会话、桥消息循环等编辑器内部 hooks） | 非 MCP 面、非插件宿主，不得以其存在记 Web 桥已实现 |
 | 脚本宿主 | Worker 沙箱+SAB 同步桥、验签/声明/超时配额/confirm/log/capabilities 在位 | uiDrive 四门（声明∩grants.ui∩宿主钩子，安全面拒）与 moment.data 隔离区在位 |
 | 插件分发 | 商店索引拉取→下载→sha256→验签→声明→确认链在位 | 链接直装/文件导入/更新检查在位（同校验链、semver 只升不降） |
@@ -202,4 +239,4 @@ events seq/dropped、queue 空态），conformance
 | 事件订阅 | 本地形态在位（localStorage 订阅/seq/200 背压 dropped/双主题，未知主题拒） | relay 封帧与 diag.stream（ops 门）在位；本地形态常驻实时监听仍无（宿主运行时刻差分） |
 | 离线队列 | 本地形态只读查询在位（queue_list/queue_result，空队列如实回） | 入队写面在位（pending 上限 50/TTL 钳制/过期） |
 | export_note | MD 形态在位（core 导出同源快照，512KiB 上限）；HTML 形态在 `snapshot.html`（id→html 映射）在位时回传 | Rust 快照供 html（最近 50 篇/4MiB 截断标注）+settings/rescue/ops/backup 供数；editor 在席信号未暴露恒 null |
-| 一致性测试 | conformance 四方对账（iOS/relay/Web/索引）+ Web 探针 32/32 | 双端同脚本对照跑未建 |
+| 一致性测试 | conformance 四方对账（iOS/relay/Web/索引）+ Web 探针 | 双端同脚本对照跑未建（一期出口） |
