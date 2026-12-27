@@ -133,8 +133,65 @@ pub(crate) fn effective_bg(bg: &Option<String>) -> String {
     }
 }
 
+/// 编辑器锁定门（feat_note_lock）：锁定且本会话未解锁
+/// 时只挂锁定屏——正文信号/桥/渲染一律不进场（内层
+/// EditorInner 不挂载），任何入口（列表/搜索/wiki/
+/// 深链）同门。验证通过会话解锁该篇后内层挂载；切
+/// 后台重锁（note_lock 守望清会话）内层当场卸载退回
+/// 锁定屏；离开编辑页（本组件卸载，含离页动画播满
+/// 后）重锁该篇，下次打开重新验证。
 #[component]
 pub fn Editor(
+    memo_id: String,
+    data: Signal<BackupFile>,
+    manifest: Signal<String>,
+    gen: Signal<u32>,
+    on_close: EventHandler<()>,
+    on_open_wiki: EventHandler<String>,
+    new_note_fp: Option<crate::new_note::Fingerprint>,
+    closing: bool,
+) -> Element {
+    let memo_id_drop = memo_id.clone();
+    use_drop(move || {
+        crate::note_lock::session_relock(&memo_id_drop, "leave-editor");
+    });
+    // peek 不订阅总数据（逐键 persist 写 data 不惊动门
+    // 派生）；门状态变化恒伴随会话集变化（解锁/重锁/
+    // 锁定/移除锁定都写 SESSION），订阅面在
+    // session_unlocked 的 GlobalSignal 读上。
+    let locked_title = {
+        let d = data.peek();
+        d.memos
+            .iter()
+            .find(|m| m.id.to_string() == memo_id)
+            .filter(|m| crate::note_lock::is_masked(m, crate::note_lock::session_unlocked(&memo_id)))
+            .map(|m| m.title.clone().unwrap_or_default())
+    };
+    if let Some(title) = locked_title {
+        return rsx! {
+            crate::note_lock::LockScreen {
+                memo_id: memo_id.clone(),
+                title,
+                on_close,
+            }
+        };
+    }
+    rsx! {
+        EditorInner {
+            memo_id,
+            data,
+            manifest,
+            gen,
+            on_close,
+            on_open_wiki,
+            new_note_fp,
+            closing,
+        }
+    }
+}
+
+#[component]
+fn EditorInner(
     memo_id: String,
     data: Signal<BackupFile>,
     manifest: Signal<String>,
@@ -302,6 +359,10 @@ pub fn Editor(
     // 镜像本信号，渲染与编辑路径只读本信号、不回查总表。
     let mut layout_sig = use_signal(|| layout_init.clone());
     let mut updated_sig = use_signal(|| memo.updated_at.clone());
+    // 实例自有锁定态（feat_note_lock，同 layout 口径）：
+    // 初值取交接备忘，菜单锁定/移除写点同笔镜像总数据
+    // 与本信号；导出门与菜单行读本信号不回查总表。
+    let locked_sig = use_signal(|| memo.is_locked());
     let Columns { avatar_url, dom_set, bg, twopane, wide } = hooks::use_columns(data, memo_id.clone(), doc, bg_init, layout_init, avatar_held, layout_sig);
 
     let MenuSignals { mut menu_open, bg_open, mut menu_closing, mut menu_gen, bg_closing, bg_gen, bg_staged } = hooks::use_menu_signals();
@@ -413,7 +474,7 @@ pub fn Editor(
     // 新建指纹守望（等值↔偏离跃迁补笔，见 hooks/focus.rs
     // use_new_note_watch）：只改头像的首落盘与删空回等值
     // 的定删不依赖各编辑路自带 upsert。
-    hooks::use_new_note_watch(new_note_fp.clone(), memo_id.clone(), doc, title, bg, avatar_url, data, persist.clone());
+    hooks::use_new_note_watch(new_note_fp.clone(), memo_id.clone(), doc, title, bg, avatar_url, locked_sig, data, persist.clone());
 
     hooks::use_scheme_watch(scheme_tick, bg);
 
@@ -514,6 +575,7 @@ pub fn Editor(
                             &title.read(),
                             &eff_bg,
                             &avatar_url.read(),
+                            *locked_sig.read(),
                         );
                         if now == *initial {
                             diag::log(
@@ -940,7 +1002,7 @@ pub fn Editor(
                 }
             }
             CardMenuLayer { card_menu, card_edit, sel_block, doc, title, data, persist: persist.clone() }
-            MenuLayer { memo_id: memo_id.clone(), memo_updated: updated_sig.read().clone(), doc, title, data, manifest, persist: persist.clone(), menu_open, menu_closing, menu_gen, show_export, export_closing, export_gen, export_anim, export_to_menu, bg_open, twopane, hist, hist_idx, hist_clock, epoch, avatar_url, bg, focus_req, focus_hint, ed_msg: ed_status.msg, ed_seq: ed_status.seq, ed_kind: ed_status.kind, layout_sig, find_open }
+            MenuLayer { memo_id: memo_id.clone(), memo_updated: updated_sig.read().clone(), doc, title, data, manifest, persist: persist.clone(), menu_open, menu_closing, menu_gen, show_export, export_closing, export_gen, export_anim, export_to_menu, bg_open, twopane, hist, hist_idx, hist_clock, epoch, avatar_url, bg, focus_req, focus_hint, ed_msg: ed_status.msg, ed_seq: ed_status.seq, ed_kind: ed_status.kind, layout_sig, find_open, locked: locked_sig }
             BgSheetLayer { bg_open, bg_closing, bg_gen, bg_staged, bg, bg_state: bg_state.clone(), data, memo_id: memo_id.clone() }
             FindBar { open: find_open }
             // A-3 登记（批 14，2026-11-25 判定不做）：编辑页根

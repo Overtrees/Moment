@@ -225,7 +225,70 @@ pub(crate) fn matches_search(memo: &Memo, q: &str) -> bool {
     }
     // 搜索动作留痕（同一查询词只记一次，避免逐键刷屏）
     diag::log_once(&format!("search:{q}"), "APP", &format!("search '{q}'"));
+    search_hit(memo, q, crate::note_lock::session_unlocked(memo.id.as_str()))
+}
+
+/// 搜索命中纯谓词（feat_note_lock）：锁定未解锁篇只认
+/// 标题命中——正文/标签命中会经「搜得到」泄漏正文
+/// 存在性，与卡面遮蔽同口径；标题本就明示、照常可搜。
+/// 负对照：会话解锁后正文命中恢复（断言锁）。
+pub(crate) fn search_hit(memo: &Memo, q: &str, unlocked: bool) -> bool {
+    if crate::note_lock::is_masked(memo, unlocked) {
+        return memo
+            .title
+            .as_deref()
+            .unwrap_or("")
+            .to_lowercase()
+            .contains(&q.to_lowercase());
+    }
     search_haystack_cached(memo).matches(q)
+}
+
+/// 卡面派生单点（feat_note_lock）：首页/搜索 MemoRow
+/// 与回收页 RecycleCard 共用——同现行卡片布局系统、
+/// 同格同列数公式，遮蔽态只换内容面不另套布局：
+/// 锁定未解锁时 preview 换锁定占位、tags 清空（标签
+/// 源自正文）、cover 不派生（缩略图遮蔽，呈现面以
+/// 同几何 .img-cover 占位），标题与卡型（图文/文本，
+/// 决定格子形态）保留。遮蔽时不调 summarize/cover_
+/// source，正文不进卡面任何字段（零泄漏断言锁本函数
+/// 输出，带解锁负对照）。
+pub(crate) struct CardFace {
+    pub masked: bool,
+    pub is_image_card: bool,
+    pub title: String,
+    pub preview: String,
+    pub tags: Vec<String>,
+    pub cover: Option<CoverSource>,
+}
+
+pub(crate) fn card_face(memo: &Memo, manifest_raw: &str, unlocked: bool) -> CardFace {
+    let masked = crate::note_lock::is_masked(memo, unlocked);
+    let is_image_card = has_image(memo, manifest_raw);
+    let title = memo
+        .title
+        .clone()
+        .filter(|s| !s.trim().is_empty())
+        .unwrap_or_else(|| i18n::t("list.untitled"));
+    if masked {
+        return CardFace {
+            masked,
+            is_image_card,
+            title,
+            preview: i18n::t("lock.masked_preview"),
+            tags: Vec::new(),
+            cover: None,
+        };
+    }
+    let summary = summarize(memo, if is_image_card { 60 } else { 80 });
+    CardFace {
+        masked,
+        is_image_card,
+        title,
+        preview: summary.preview,
+        tags: summary.tags,
+        cover: cover_source(memo, manifest_raw),
+    }
 }
 
 /// 搜索 haystack 缓存容量（条）。单条 = 一篇备忘的
@@ -906,27 +969,42 @@ pub(crate) fn MemoRow(
 ) -> Element {
     let mid = memo.id.to_string();
     let pinned = memo.pinned.unwrap_or(false);
+    let locked = memo.is_locked();
     let manifest_raw = manifest.read().clone();
-    let is_image_card = has_image(&memo, &manifest_raw);
-    let cover = cover_source(&memo, &manifest_raw);
-    let cover_el = match &cover {
-        Some(CoverSource::File(fid)) => rsx! {
-            CoverImg { file_id: fid.clone(), gen, manifest }
-        },
-        Some(CoverSource::Url(u)) => rsx! {
-            img { class: "img-cover", src: "{u}", alt: "", draggable: "false" }
-        },
-        None => rsx! {
-            div { class: "img-cover" }
-        },
+    // 卡面单源派生（含锁定遮蔽，见 card_face）：布局
+    // 形态（卡型/格子/列数）与未锁定逐格一致，只换
+    // 正文/标签/缩略图为遮蔽态。
+    let face = card_face(
+        &memo,
+        &manifest_raw,
+        crate::note_lock::session_unlocked(&mid),
+    );
+    let is_image_card = face.is_image_card;
+    let cover_el = if face.masked {
+        rsx! {
+            div { class: "img-cover img-cover-locked",
+                { icons::Icon(icons::IconProps { name: "lock".to_string(), size: 26, stroke_width: "1.8".to_string(), stroke: "var(--text-secondary)".to_string() }) }
+            }
+        }
+    } else {
+        match &face.cover {
+            Some(CoverSource::File(fid)) => rsx! {
+                CoverImg { file_id: fid.clone(), gen, manifest }
+            },
+            Some(CoverSource::Url(u)) => rsx! {
+                img { class: "img-cover", src: "{u}", alt: "", draggable: "false" }
+            },
+            None => rsx! {
+                div { class: "img-cover" }
+            },
+        }
     };
-    let summary = summarize(&memo, if is_image_card { 60 } else { 80 });
+    let summary = Summary {
+        preview: face.preview.clone(),
+        tags: face.tags.clone(),
+    };
     let ago = time_ago(&memo.updated_at);
-    let title_text = memo
-        .title
-        .clone()
-        .filter(|s| !s.trim().is_empty())
-        .unwrap_or_else(|| i18n::t("list.untitled"));
+    let title_text = face.title.clone();
 
     let mut off = use_signal(|| 0i32);
     let mut drag = use_signal(|| Option::<(f64, f64, i32, bool)>::None);
@@ -1122,6 +1200,11 @@ pub(crate) fn MemoRow(
                     div { class: "img-body",
                         div { class: "img-text",
                             div { class: "t",
+                                if locked {
+                                    span { class: "lock-badge", aria_hidden: "true",
+                                        { icons::Icon(icons::IconProps { name: "lock".to_string(), size: 13, stroke_width: "2.2".to_string(), stroke: "var(--text-secondary)".to_string() }) }
+                                    }
+                                }
                                 span { class: "img-card-title-text", "{title_text}" }
                                 TagList { tags: summary.tags.clone() }
                             }
@@ -1264,6 +1347,11 @@ pub(crate) fn MemoRow(
                         div { class: "item-title", style: "display:flex;align-items:center;gap:6px;width:100%;",
                             div { class: "item-title-main",
                                 if pinned { span { class: "pin-dot" } }
+                                if locked {
+                                    span { class: "lock-badge", aria_hidden: "true",
+                                        { icons::Icon(icons::IconProps { name: "lock".to_string(), size: 13, stroke_width: "2.2".to_string(), stroke: "var(--text-secondary)".to_string() }) }
+                                    }
+                                }
                                 span { class: "item-title-text", "{title_text}" }
                             }
                             TagList { tags: summary.tags.clone() }
@@ -2121,6 +2209,76 @@ pub(crate) fn multi_export_go(
             }
         }
     });
+}
+
+#[cfg(test)]
+mod note_lock_face_tests {
+    use super::{card_face, search_hit};
+
+    /// 锁定篇夹具：标题明示、正文含机密串 + 标签 +
+    /// URL 图（封面派生面），三面皆须遮蔽。
+    fn locked_memo() -> moment_core::Memo {
+        serde_json::from_value(serde_json::json!({
+            "id": "lock1", "title": "公开标题", "locked": true,
+            "createdAt": "2026-11-24T00:00:00+08:00",
+            "updatedAt": "2026-11-24T00:00:00+08:00",
+            "doc": [
+                { "id": "p", "type": "paragraph",
+                  "children": [{ "text": "机密正文串 #机密标签" }] },
+                { "id": "i", "type": "image",
+                  "url": "https://example.com/secret-cover.png" }
+            ],
+        }))
+        .expect("memo json")
+    }
+
+    /// 遮蔽零泄漏：锁定未解锁卡面只保标题与卡型，
+    /// preview/tags/cover 不含正文、标签、图 URL 任一；
+    /// 负对照：会话解锁后三面恢复派生（同一函数、
+    /// 同一夹具，证明遮蔽非派生失效）。
+    #[test]
+    fn masked_face_leaks_nothing_unlocked_face_derives() {
+        let memo = locked_memo();
+        let masked = card_face(&memo, "{}", false);
+        assert!(masked.masked);
+        assert!(masked.is_image_card, "卡型保留：同格同布局只换遮蔽态");
+        assert_eq!(masked.title, "公开标题");
+        assert!(!masked.preview.contains("机密"), "preview 泄漏: {}", masked.preview);
+        assert!(masked.tags.is_empty(), "tags 泄漏: {:?}", masked.tags);
+        assert!(masked.cover.is_none(), "cover 泄漏: {:?}", masked.cover);
+
+        let open = card_face(&memo, "{}", true);
+        assert!(!open.masked);
+        assert!(open.preview.contains("机密正文串"), "负对照 preview 应派生");
+        assert_eq!(open.tags, vec!["#机密标签".to_string()]);
+        assert!(open.cover.is_some(), "负对照 cover 应派生");
+    }
+
+    /// 文本卡遮蔽同口径（无图篇）：卡型仍文本、preview
+    /// 占位不含正文；未锁定篇负对照照常派生。
+    #[test]
+    fn masked_text_card_and_unlocked_negative_control() {
+        let mut memo = locked_memo();
+        memo.doc.retain(|n| n.node_type.as_deref() == Some("paragraph"));
+        let masked = card_face(&memo, "{}", false);
+        assert!(masked.masked && !masked.is_image_card);
+        assert!(!masked.preview.contains("机密"));
+        memo.locked = None;
+        let open = card_face(&memo, "{}", false);
+        assert!(!open.masked);
+        assert!(open.preview.contains("机密正文串"));
+    }
+
+    /// 搜索遮蔽：锁定未解锁只认标题——正文/标签词
+    /// 不命中（负对照：解锁后命中、标题恒命中）。
+    #[test]
+    fn masked_search_title_only() {
+        let memo = locked_memo();
+        assert!(search_hit(&memo, "公开", false), "标题恒可搜");
+        assert!(!search_hit(&memo, "机密正文串", false), "正文不得命中");
+        assert!(!search_hit(&memo, "机密标签", false), "标签不得命中");
+        assert!(search_hit(&memo, "机密正文串", true), "解锁后正文命中恢复");
+    }
 }
 
 #[cfg(test)]

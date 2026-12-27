@@ -14,7 +14,10 @@
 //!   build_memo_update 本就把空串写成 None）；
 //! - bg_color：背景色；
 //! - avatar：本篇头像（backup.avatars[memoId]，备忘外
-//!   字段，须单独入指纹）。
+//!   字段，须单独入指纹）；
+//! - locked：锁定标记（feat_note_lock，编辑页更多菜单
+//!   有写路——只锁定的新建空篇是用户显式动作，退出
+//!   不得按未编辑丢弃）。
 //! 不入指纹（登记理由）：layout/twopane 是视图偏好且含
 //! 自动落锚的派生写入（columns 落锚非用户编辑），只切双
 //! 栏的新建空篇退出仍丢弃、全局双栏偏好（localStorage）
@@ -46,21 +49,24 @@ pub(crate) struct Fingerprint {
     title: Option<String>,
     bg_color: Option<String>,
     avatar: Option<String>,
+    locked: bool,
 }
 
 impl Fingerprint {
-    /// 由编辑会话信号现值构造（doc/title/bg/avatar 四面）。
+    /// 由编辑会话信号现值构造（doc/title/bg/avatar/locked 五面）。
     pub(crate) fn of(
         doc: &[Node],
         title: &str,
         bg_color: &Option<String>,
         avatar: &Option<String>,
+        locked: bool,
     ) -> Self {
         Fingerprint {
             doc: canonical_doc(doc),
             title: norm_title(Some(title)),
             bg_color: bg_color.clone(),
             avatar: avatar.clone(),
+            locked,
         }
     }
 
@@ -72,6 +78,7 @@ impl Fingerprint {
             title: norm_title(memo.title.as_deref()),
             bg_color: memo.bg_color.clone(),
             avatar: avatar.map(|s| s.to_string()),
+            locked: memo.is_locked(),
         }
     }
 
@@ -90,6 +97,9 @@ impl Fingerprint {
         }
         if self.avatar != initial.avatar {
             out.push("avatar");
+        }
+        if self.locked != initial.locked {
+            out.push("locked");
         }
         out
     }
@@ -191,7 +201,7 @@ mod tests {
     }
 
     fn fp(doc: &[Node]) -> Fingerprint {
-        Fingerprint::of(doc, "", &None, &None)
+        Fingerprint::of(doc, "", &None, &None, false)
     }
 
     #[test]
@@ -244,12 +254,12 @@ mod tests {
     #[test]
     fn each_field_deviation_is_named() {
         let doc = vec![para(Some("b1"), "")];
-        let initial = Fingerprint::of(&doc, "题", &None, &None);
+        let initial = Fingerprint::of(&doc, "题", &None, &None, false);
         // 标题清空（wiki 新建改标题）是编辑，偏离 title。
-        let cleared = Fingerprint::of(&doc, "", &None, &None);
+        let cleared = Fingerprint::of(&doc, "", &None, &None, false);
         assert_eq!(cleared.diff_fields(&initial), vec!["title"]);
         // 空串与 None 同值：无题新建标题未动等值。
-        let untitled = Fingerprint::of(&doc, "", &None, &None);
+        let untitled = Fingerprint::of(&doc, "", &None, &None, false);
         let untitled2 = Fingerprint::of_memo(
             &Memo {
                 doc: doc.clone(),
@@ -258,11 +268,15 @@ mod tests {
             None,
         );
         assert_eq!(untitled, untitled2);
-        let bg = Fingerprint::of(&doc, "题", &Some("#fff".into()), &None);
+        let bg = Fingerprint::of(&doc, "题", &Some("#fff".into()), &None, false);
         assert_eq!(bg.diff_fields(&initial), vec!["bg"]);
-        let av = Fingerprint::of(&doc, "题", &None, &Some("data:x".into()));
+        let av = Fingerprint::of(&doc, "题", &None, &Some("data:x".into()), false);
         assert_eq!(av.diff_fields(&initial), vec!["avatar"]);
-        let body = Fingerprint::of(&[para(None, "正")], "题", &None, &None);
+        let body = Fingerprint::of(&[para(None, "正")], "题", &None, &None, false);
         assert_eq!(body.diff_fields(&initial), vec!["doc"]);
+        // 只锁定新建空篇（feat_note_lock）是显式编辑，
+        // 偏离 locked、退出不丢弃。
+        let locked = Fingerprint::of(&doc, "题", &None, &None, true);
+        assert_eq!(locked.diff_fields(&initial), vec!["locked"]);
     }
 }

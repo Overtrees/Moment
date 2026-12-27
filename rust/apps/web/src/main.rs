@@ -23,6 +23,7 @@ mod imgsize;
 mod imgzoom;
 mod list;
 mod new_note;
+mod note_lock;
 mod occupied_snapshot;
 mod persist;
 mod plugin_host;
@@ -3140,6 +3141,10 @@ fn App() -> Element {
     let mut multi_active = use_signal(|| false);
     let mut multi_sel = use_signal(std::collections::HashSet::<String>::new);
     let mut multi_stage = use_signal(|| 0u8);
+    // 笔记锁定（feat_note_lock）：切后台重锁守望装一次；
+    // 多选导出含锁定篇时先过验证门（门开合信号）。
+    use_hook(note_lock::spawn_relock_watch);
+    let mut multi_auth_open = use_signal(|| false);
     let mut multi_format = use_signal(|| "md".to_string());
     // 多选导出 toast（线 BP）：与编辑页同 Toast
     // 三态（进行中 spinner/完成勾选/失败走
@@ -5456,7 +5461,22 @@ fn App() -> Element {
                 button {
                     class: "multi-bar-btn accent",
                     disabled: multi_live_count == 0,
-                    onclick: move |_| multi_stage.set(1),
+                    onclick: move |_| {
+                        // 多选导出先验证（feat_note_lock）：
+                        // 勾选含锁定篇先过验证门，通过才进
+                        // 格式面板（PDF 打印窗在面板内点击
+                        // 同步段开，激活不受门影响）。
+                        let needs_auth = note_lock::selection_needs_auth(
+                            data.read().memos.iter(),
+                            &multi_sel.read(),
+                        );
+                        if needs_auth {
+                            diag::log("APP", "multi export auth gate src=note-lock");
+                            multi_auth_open.set(true);
+                        } else {
+                            multi_stage.set(1);
+                        }
+                    },
                     "{i18n::t(\"action.export\")}"
                 }
                 button {
@@ -5650,6 +5670,16 @@ fn App() -> Element {
                         }
                     }
                 }
+            }
+        }
+        if *multi_auth_open.read() {
+            note_lock::AuthGate {
+                title: i18n::t("lock.export_verify_title"),
+                on_success: move |_| {
+                    multi_auth_open.set(false);
+                    multi_stage.set(1);
+                },
+                on_cancel: move |_| multi_auth_open.set(false),
             }
         }
         // 编辑器首次手势提示（P-U1）：编辑器在场且一次性
