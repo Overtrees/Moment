@@ -14,6 +14,10 @@
 
 只留现行生产戳与近两戳终局；更早逐戳迭代账见 `docs/reports/v1.4.md`「CHANGELOG 迭代账迁入」节。
 
+### 2026-12-27 · Web 生产戳 ec6b1cf6d9
+
+- Web 磨砂玻璃根治单支上线：WebKit 前缀版 backdrop-filter 对 var() 静默失效且别名后置覆盖标准版，构建期展开 -webkit- 字面量前置+标准 var() 后置（build.rs/build.sh 双展开令牌单源），内联三面同治、减少透明前缀全局关断。verify_rustweb ALL PASS（435 ✓）、probe_glass_frost 20/20（浅/深计算样式 blur+样式表无 -webkit var() 残留+像素列方差 frost 8.69/7.04 vs 透字负对照 25.06/20.41）；verify_live 字节核对 files ok=30 bad=0、天气双 key 核值 True。main 源码领先生产戳（宿主 API 一期+磨砂合入 `2ad76559`），整批部署待后续支合入后同步。未验：内置浏览器 WebKit 磨砂终判。
+
 ### 2026-12-27 · Web 生产戳 93b87b68aa
 
 - 272 Web 面（子页列族/回收首页式网格/chevron 小圆/插件分段）与页内查找、外观三档同批上线；备用存储常驻横幅不再遮挡查找栏按钮（认横幅量测抬升避让），Ctrl+F 重开恢复高亮与计数序位；导出格式字形去框统一。静态门 §1–§148 全绿、查找/外观探针 23/23、verify_live 字节核对 LIVE == ARCHIVE（files ok=30 bad=0、天气双 key 核值 True）；部署必跑档整组对旧戳核对 37 PASS、9 支 WebKit 探针因本机 WebKit 库环境未注入启动失败（exit 127，非断言红）登记待补跑。
