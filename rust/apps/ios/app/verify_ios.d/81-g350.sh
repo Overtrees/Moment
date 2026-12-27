@@ -28,7 +28,9 @@ checks = {
   # 承载帧原点自愈 + 决策行。
   "host_heal": "hostframe heal" in trans
       and "src=editor-host" in trans
-      and "view.frame = nav.view.bounds" in trans,
+      and "view.frame = nav.view.bounds" in trans
+      and "origin: .zero" in trans
+      and "viewWillTransition" in trans,
   # 设置通用-编辑组默认开关同键。
   "settings_twopane": "twoPaneCapable" in settings
       and "src=settings-general" in settings

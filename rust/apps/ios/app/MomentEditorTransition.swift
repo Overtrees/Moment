@@ -322,13 +322,16 @@ final class EditorHostingController: UIViewController {
         // frame 预置帧、布局遍在此把两托管帧对齐落定
         // bounds）；尺寸落定记一行 BGHOST（装机判读
         // 面：恒 393x852 即专层满幅在位）。
-        if let bgView,
-           bgView.frame != view.bounds {
-            bgView.frame = view.bounds
+        // 子帧原点归一：bounds 原点非零（栏残
+        // 留）时不原样继承，恒钉零原点同尺寸。
+        let pinned = CGRect(
+            origin: .zero, size: view.bounds.size)
+        if let bgView, bgView.frame != pinned {
+            bgView.frame = pinned
         }
         if let editorHost,
-           editorHost.view.frame != view.bounds {
-            editorHost.view.frame = view.bounds
+           editorHost.view.frame != pinned {
+            editorHost.view.frame = pinned
         }
         let s = view.bounds.size
         if bgView != nil, s != bgFrameSize,
@@ -337,6 +340,29 @@ final class EditorHostingController: UIViewController {
             DiagLog.shared.log(.trace,
                 "BGHOST frame=\(Int(s.width))x"
                 + "\(Int(s.height))")
+        }
+    }
+
+    override func viewWillTransition(
+        to size: CGSize,
+        with coordinator:
+            UIViewControllerTransitionCoordinator) {
+        super.viewWillTransition(
+            to: size, with: coordinator)
+        // 旋转落定纠帧：落定拍重申栏隐并触
+        // 发布局，承载原点自愈在布局遍收口。
+        coordinator.animate(
+            alongsideTransition: nil) {
+            [weak self] _ in
+            guard let self,
+                  let nav = self.navigationController
+            else { return }
+            if !nav.isNavigationBarHidden {
+                nav.setNavigationBarHidden(
+                    true, animated: false)
+            }
+            self.view.setNeedsLayout()
+            self.view.layoutIfNeeded()
         }
     }
 
