@@ -264,8 +264,12 @@ fi
 # 规则：升级工具链/功能增量须同笔按实测重定预算并注归因，不许以放宽
 # 预算吸收编译器漂移；结构性下降候选（wasm-opt、editor.js minifier）
 # 启用时同笔下调。SQLITE 津贴 = storage-worker 产物面（Worker wasm+胶水）。
-DIST_BUDGET=5778302
-WASM_BUDGET=4158845
+# 2026-12-27 笔记锁定Web+SW连升合批 dist 实测
+# 8,221,964 B（含 sqlite 津贴面），预算实测+3,000。
+DIST_BUDGET=5859428
+WASM_BUDGET=4229085
+# 2026-12-27 同批主 wasm 实测 4,226,085 B（笔记
+# 锁定 note_lock/遮蔽/验证门入 wasm），预算实测+3,000。
 # 2026-12-27 合并包合并构建 CI 实测（76481dc6
 # rust轮52059842159）：dist 总 8,140,838 B、主
 # wasm 4,155,845 B；DIST 基数=总-津贴2,365,536
