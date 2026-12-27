@@ -541,10 +541,16 @@ struct OpenNoteIntent: AppIntent {
 // CSSearchableItem 活动回路（MomentApp
 // onContinueUserActivity）双路同归 open 漏斗。
 struct OpenNoteSpotlightIntent: OpenIntent {
+    // 标题与 OpenNoteIntent 区分（2026-12-27 真机
+    // 图）：两 Intent 同名「打开笔记」在快捷指令
+    // 列表无法区分；本件是系统搜索点开直达面，
+    // 标题明示来源。不设 isDiscoverable=false——
+    // 官方口径该值令系统面不可达，会断 Spotlight
+    // 点开回路。
     static var title: LocalizedStringResource =
-        "Open Note"
+        "Open Note from Search"
     static var description = IntentDescription(
-        "Open a note in Moment.")
+        "Open a note from system search.")
 
     @Parameter(title: "Note")
     var target: NoteEntity
@@ -741,6 +747,11 @@ struct MomentShortcuts: AppShortcutsProvider {
         // SSU 灵活匹配资产时 Siri 只做精确匹配，
         // 短语须穷举自然说法（介词/动词变体），
         // SSU 资产入包后灵活匹配在此集上再泛化。
+        // 打开/应用名首变体（2026-12-27 真机）：
+        // 「打开 Moment 新建笔记」类自然说法未登
+        // 记不命中、登记原句正常，补打开式与应
+        // 用名首式；新短语须同步五语表+SSU 重收
+        // 割（指纹含 Swift 短语集，漂移硬停）。
         // 应用名位恒走 .applicationName 令牌，系统
         // 按显示名+INAlternativeAppNames 双名展开。
         AppShortcut(
@@ -751,6 +762,9 @@ struct MomentShortcuts: AppShortcutsProvider {
                 "Make a note in \(.applicationName)",
                 "Take a note in \(.applicationName)",
                 "Add a note in \(.applicationName)",
+                "Open \(.applicationName) and create a note",
+                "\(.applicationName) new note",
+                "Open \(.applicationName) and take a note",
             ],
             shortTitle: "Create Note",
             systemImageName: "square.and.pencil")
@@ -774,6 +788,8 @@ struct MomentShortcuts: AppShortcutsProvider {
             phrases: [
                 "Open a note in \(.applicationName)",
                 "Show notes in \(.applicationName)",
+                "Open \(.applicationName) and show notes",
+                "\(.applicationName) open note",
             ],
             shortTitle: "Open Note",
             systemImageName: "note.text")

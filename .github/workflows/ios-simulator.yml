@@ -2341,6 +2341,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/ci_divergence.sh ${{ github.run_id }} || true
+      # SSU 收割通道（2026-12-27）：判定产物同带 Mac 链
+      # appintentsnltrainingprocessor 生成的 SSU 资产
+      # （root.ssu.yaml+nlu 五语）与元数据 extract，供短语
+      # 变更后收割入仓 ssu-assets 并更新 manifest 指纹；
+      # 真机链指纹漂移硬停、无资产不许静默出包。
       - name: 上传判定产物（截图+日志+逐景进度）
         if: always() && env.SEGMENT_ACTIVE == '1'
         timeout-minutes: 10
@@ -2363,6 +2368,10 @@ jobs:
             audit-md-*.txt
             icon-*.txt
             slash-*.png
+            build-sim/Moment.app/Metadata.appintents/root.ssu.yaml
+            build-sim/Moment.app/Metadata.appintents/nlu/**
+            build-sim/Moment.app/Metadata.appintents/extract.actionsdata
+            build-sim/Moment.app/*.lproj/nlu.appintents/**
           if-no-files-found: warn
           retention-days: 14
 

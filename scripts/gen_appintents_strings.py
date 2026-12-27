@@ -60,6 +60,24 @@ LOCALIZABLE = [
     ("On-device AI isn't available for "
      "this language yet.",
      "intent.dialog.ai_language_unsupported"),
+    # 档3 三 Intent（2026-12-26 扩张时漏入表，
+    # 2026-12-27 Siri 变体排查补齐）：标题/描述/
+    # 参数名不入表即系统面回落英文。
+    ("Run Ops Suite", "intent.ops.title"),
+    ("Run installed official ops plugins.",
+     "intent.ops.desc"),
+    ("Fetch Queued Commands",
+     "intent.fetch.title"),
+    ("Connect and run queued offline commands.",
+     "intent.fetch.desc"),
+    ("Run Plugin", "intent.plugin.title"),
+    ("Run an installed plugin by id.",
+     "intent.plugin.desc"),
+    ("Plugin ID", "intent.plugin.param_id"),
+    ("Open Note from Search",
+     "intent.open_search.title"),
+    ("Open a note from system search.",
+     "intent.open_search.desc"),
 ]
 
 # AppShortcuts.strings：短语键（含占位）+ 两条
@@ -75,12 +93,32 @@ APPSHORTCUTS = [
      "intent.phrase.create.4"),
     ("Add a note in ${applicationName}",
      "intent.phrase.create.5"),
+    ("Open ${applicationName} and create a note",
+     "intent.phrase.create.6"),
+    ("${applicationName} new note",
+     "intent.phrase.create.7"),
+    ("Open ${applicationName} and take a note",
+     "intent.phrase.create.8"),
     ("Open a note in ${applicationName}",
      "intent.phrase.open.1"),
     ("Show notes in ${applicationName}",
      "intent.phrase.open.2"),
+    ("Open ${applicationName} and show notes",
+     "intent.phrase.open.3"),
+    ("${applicationName} open note",
+     "intent.phrase.open.4"),
+    # 档3 两 Shortcut 短语（扩张时漏入表同批补齐）
+    ("Run ops suite in ${applicationName}",
+     "intent.phrase.ops.1"),
+    ("Run Moment ops in ${applicationName}",
+     "intent.phrase.ops.2"),
+    ("Fetch queued commands in ${applicationName}",
+     "intent.phrase.fetch.1"),
     ("Create Note", "intent.create.title"),
     ("Open Note", "intent.open.title"),
+    ("Run Ops Suite", "intent.ops.title"),
+    ("Fetch Queued Commands",
+     "intent.fetch.title"),
 ]
 
 PHRASE_KEYS = [k for k, _ in APPSHORTCUTS
@@ -120,12 +158,18 @@ def check(packs):
         if jk.startswith("intent.phrase.create"))
     assert "里" in zh_create, "zh 新建短语缺里变体"
     assert "创建" in zh_create, "zh 新建短语缺创建变体"
+    # 打开式+应用名首式（2026-12-27 真机：「打开
+    # Moment 新建笔记」未登记不命中、原句正常）。
+    assert "打开 ${applicationName} 新建笔记" \
+        in zh_create, "zh 新建短语缺打开变体"
+    assert "${applicationName} 新建笔记" \
+        in zh_create, "zh 新建短语缺应用名首变体"
     en_create = " ".join(
         packs["en"][jk] for _, jk in APPSHORTCUTS
         if jk.startswith("intent.phrase.create"))
     for verb in ("Make", "Take", "Add"):
         assert verb in en_create, f"en 新建短语缺 {verb}"
-    assert len(PHRASE_KEYS) == 7, PHRASE_KEYS
+    assert len(PHRASE_KEYS) == 15, PHRASE_KEYS
 
 
 def esc(s):
