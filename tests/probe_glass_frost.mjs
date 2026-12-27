@@ -53,7 +53,8 @@ for (const scheme of ['light', 'dark']) {
   await page.goto(base, { waitUntil: 'load' });
   await page.waitForSelector('.list-item, .img-card, h1.page-title', { timeout: 30000 });
   await sleep(800);
-  if (scheme === 'light') {
+  {
+    // 每 scheme 独立 context 独立存储，夹具逐个导入
     await page.$eval('h1.page-title', (e) => e.click());
     await page.waitForSelector('.page-content', { timeout: 15000 });
     await page.click('.set-row:has-text("备份与恢复")');
@@ -131,19 +132,27 @@ for (const scheme of ['light', 'dark']) {
       const g = c.getContext('2d');
       g.drawImage(img, 0, 0);
       const d = g.getImageData(0, 0, c.width, c.height).data;
-      let sum = 0, n = 0;
-      const vals = [];
-      for (let i = 0; i < d.length; i += 16) { const v = d[i]; vals.push(v); sum += v; n++; }
-      const mean = sum / n;
-      return Math.sqrt(vals.reduce((a, v) => a + (v - mean) ** 2, 0) / n);
+      // 列均值方差：竖条纹背板在列向成周期、面板文本行
+      // 列均值后摊平，磨砂 blur 把列周期抹平、透字保留。
+      const cols = new Array(c.width).fill(0);
+      for (let y = 0; y < c.height; y++) {
+        for (let x = 0; x < c.width; x++) cols[x] += d[(y * c.width + x) * 4];
+      }
+      const means = cols.map((v) => v / c.height);
+      const mean = means.reduce((a, v) => a + v, 0) / means.length;
+      return Math.sqrt(means.reduce((a, v) => a + (v - mean) ** 2, 0) / means.length);
     }, shot.toString('base64'));
   };
   await page.evaluate(() => {
+    // 条纹须入面板同父且 z 序紧贴面板下方（--z-panel
+    // 3002）：挂 body 顶层在面板 backdrop root 之外、
+    // 采样不到，像素判据恒假红。
+    const panel = document.querySelector('.editor-export-panel');
     const d = document.createElement('div');
     d.id = 'mn-glass-stripes';
-    d.style.cssText = 'position:fixed;inset:0;z-index:1;pointer-events:none;'
+    d.style.cssText = 'position:fixed;inset:0;z-index:3001;pointer-events:none;'
       + 'background:repeating-linear-gradient(90deg,#000 0 4px,#fff 4px 8px)';
-    document.body.appendChild(d);
+    panel.parentElement.insertBefore(d, panel);
   });
   await sleep(400);
   const frostStd = await stdevInPanel();
@@ -160,7 +169,10 @@ for (const scheme of ['light', 'dark']) {
     document.getElementById('mn-glass-stripes')?.remove();
   });
   await sleep(300);
-  ok(`${scheme} export-panel pixel frost`, frostStd < 6, `stdev=${frostStd.toFixed(2)}`);
+  console.log(`${scheme} pixel col-stdev frost=${frostStd.toFixed(2)} neg=${negStd.toFixed(2)}`);
+  // 相对判据：磨砂列方差须压到透字负对照一半以下
+  // （面板内容本身贡献残余列方差，绝对阈值硬编无据）。
+  ok(`${scheme} export-panel pixel frost`, frostStd < negStd / 2, `stdev=${frostStd.toFixed(2)}`);
   ok(`${scheme} negative control see-through`, negStd > frostStd + 8,
     `frost=${frostStd.toFixed(2)} neg=${negStd.toFixed(2)}`);
 
