@@ -100,6 +100,7 @@ struct LanguageView: View {
             langStore.applyFollowSystem()
         } label: {
             rowCard(
+                badge: nil,
                 name: Lang.t("lang.follow_system"),
                 sub: LangStore.nativeName(langStore.code),
                 status: langStore.followSystem
@@ -116,6 +117,7 @@ struct LanguageView: View {
             langStore.apply(code)
         } label: {
             rowCard(
+                badge: code,
                 name: LangStore.nativeName(code),
                 sub: LangStore.englishName(code),
                 status: active
@@ -125,16 +127,23 @@ struct LanguageView: View {
         .buttonStyle(CardPressStyle())
     }
 
-    /// 行卡形态：前置图标（272 批，与设置
-    /// 语言行同 globe/catCreate）+ 名 16 粗体
-    /// + 英文名副文案 12 次级；选中勾选在尾。
-    private func rowCard(name: String, sub: String,
+    /// 行卡形态：前置语言代码徽章（2026-12-27
+    /// 重设计：zh/tw/us/jp/kr 小写代码圆形徽章、
+    /// 底/字认国旗色、无正方形框；跟随系统非
+    /// 语言保留 globe）+ 名 16 粗体 + 英文名
+    /// 副文案 12 次级；选中勾选在尾。
+    private func rowCard(badge: String?,
+                         name: String, sub: String,
                          status: String,
                          active: Bool) -> some View {
         HStack(spacing: IconToken.rowSpacing(
             scale: SubpageLayout.tier.chromeScale)) {
-            Image(systemName: Icons.globe)
-                .iconToken(.row, color: T.catCreate)
+            if let badge {
+                LangCodeBadge(code: badge)
+            } else {
+                Image(systemName: Icons.globe)
+                    .iconToken(.row, color: T.catCreate)
+            }
             VStack(alignment: .leading, spacing: 2) {
                 Text(name)
                     .font(FontFactory.font(size: f16, weight: .bold))
@@ -159,5 +168,56 @@ struct LanguageView: View {
         .background(active
             ? T.accent.opacity(T.capsuleTintOpacity)
             : Color.clear)
+    }
+}
+
+/// 语言代码徽章单源（双端同值，Web .lang-badge
+/// 同表）：代码取地区俗称小写两字母，底/字认
+/// 国旗主色；圆形无框、槽 28 与行图标同几何。
+struct LangCodeBadge: View {
+    let code: String
+    private var spec: (label: String, bg: Color,
+                       fg: Color, ring: Color) {
+        switch code {
+        case "zh-CN": // 红底黄字
+            return ("zh", Color(red: 0.871, green: 0.161,
+                                blue: 0.063),
+                    Color(red: 1, green: 0.871, blue: 0),
+                    .clear)
+        case "zh-TW": // 青天白日满地红：蓝底白字红环
+            return ("tw", Color(red: 0, green: 0,
+                                blue: 0.584),
+                    .white,
+                    Color(red: 0.996, green: 0, blue: 0))
+        case "en-US": // 星条旗：海军蓝底白字红环
+            return ("us", Color(red: 0.235, green: 0.231,
+                                blue: 0.431),
+                    .white,
+                    Color(red: 0.698, green: 0.133,
+                          blue: 0.203))
+        case "ja-JP": // 日之丸：白底红字
+            return ("jp", .white,
+                    Color(red: 0.737, green: 0, blue: 0.176),
+                    Color(red: 0.737, green: 0, blue: 0.176)
+                        .opacity(0.35))
+        case "ko-KR": // 太极旗：白底蓝字红环
+            return ("kr", .white,
+                    Color(red: 0, green: 0.278, blue: 0.627),
+                    Color(red: 0.8, green: 0.184, blue: 0.227)
+                        .opacity(0.45))
+        default:
+            return (String(code.prefix(2)).lowercased(),
+                    T.accent, .white, .clear)
+        }
+    }
+    var body: some View {
+        let s = spec
+        Text(s.label)
+            .font(FontFactory.font(size: 11, weight: .bold))
+            .foregroundStyle(s.fg)
+            .frame(width: 28, height: 28)
+            .background(Circle().fill(s.bg))
+            .overlay(Circle().stroke(s.ring, lineWidth: 1.5))
+            .accessibilityHidden(true)
     }
 }

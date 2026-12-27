@@ -17,31 +17,40 @@ pub struct LangMeta {
     pub code: &'static str,
     pub native: &'static str,
     pub english: &'static str,
+    /// 语言页代码徽章（2026-12-27 重设计，双端
+    /// 同值 iOS LangCodeBadge）：小写两字母 +
+    /// 国旗色类后缀，圆形无正方形框。
+    pub badge: &'static str,
 }
 
 pub const LANGS: &[LangMeta] = &[
     LangMeta {
         code: "zh-CN",
+        badge: "zh",
         native: "简体中文",
         english: "Chinese (Simplified)",
     },
     LangMeta {
         code: "zh-TW",
+        badge: "tw",
         native: "繁體中文",
         english: "Chinese (Traditional)",
     },
     LangMeta {
         code: "en-US",
+        badge: "us",
         native: "English",
         english: "English",
     },
     LangMeta {
         code: "ja-JP",
+        badge: "jp",
         native: "日本語",
         english: "Japanese",
     },
     LangMeta {
         code: "ko-KR",
+        badge: "kr",
         native: "한국어",
         english: "Korean",
     },

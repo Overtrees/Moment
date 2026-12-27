@@ -9979,6 +9979,31 @@ print("✓ §160 立即锁定入口免验证回门+菜单图标分态+导出免�
 PYEOF160
 [ $? -ne 0 ] && FAIL=1
 
+
+echo "§161 语言页代码徽章（2026-12-27：zh/tw/us/jp/kr 小写圆形徽章国旗色双端同值，跟随系统保留 globe）"
+python3 - <<'PYEOF161'
+import pathlib, sys
+fail=[]
+ios=pathlib.Path("rust/apps/ios/app/MomentSettingsLanguage.swift").read_text()
+i18n=pathlib.Path("rust/apps/web/src/i18n.rs").read_text()
+main=pathlib.Path("rust/apps/web/src/main.rs").read_text()
+css=pathlib.Path("rust/apps/web/styles/panels.css").read_text()
+pairs=[("zh-CN","zh","#de2910"),("zh-TW","tw","#000095"),("en-US","us","#3c3b6e"),("ja-JP","jp","#bc002d"),("ko-KR","kr","#0047a0")]
+for code,badge,hexcol in pairs:
+    if f'badge: "{badge}"' not in i18n: fail.append(f"Web徽章缺 {code}->{badge}")
+    if f'("{badge}"' not in ios: fail.append(f"iOS徽章缺 {code}->{badge}")
+    if f".lang-badge-{badge}" not in css or hexcol not in css: fail.append(f"Web旗色缺 {badge} {hexcol}")
+if "LangCodeBadge(code: badge)" not in ios: fail.append("iOS行未接徽章")
+if "lang-badge-{lang.badge}" not in main: fail.append("Web行未接徽章")
+if "border-radius: 50%" not in css: fail.append("徽章非圆形")
+# 负对照：语言行全 globe 旧形态回潮即红（globe 只许跟随系统一处）
+if ios.count("Icons.globe") != 1: fail.append("globe 残留非跟随系统单处")
+if fail:
+    print("§161 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §161 五语代码徽章双端同值+国旗色+圆形无框+globe仅跟随系统")
+PYEOF161
+[ $? -ne 0 ] && FAIL=1
+
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"

@@ -6495,6 +6495,7 @@ fn LanguageView(
                                             });
                                         }
                                     },
+                                    span { class: "lang-badge lang-badge-{lang.badge}", aria_hidden: "true", "{lang.badge}" }
                                     div { class: "item-left",
                                         div { class: "item-title",
                                             span { class: "item-title-text", style: "max-width:100%;", "{lang.native}" }
