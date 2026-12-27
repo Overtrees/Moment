@@ -496,16 +496,27 @@ struct BridgeSettingsView: View {
                         size: f16, weight: .bold))
                     .foregroundStyle(T.textMain)
                 Spacer()
-                if bridge.isPaired {
-                    Button(Lang.t(
-                        "bridge.permission_adjust")) {
-                        ui.confirmAdjust = true
-                    }
-                    .font(FontFactory.font(
-                        size: f14, weight: .bold))
-                    .foregroundStyle(T.accent)
-                    .bridgeHitTarget()
+                // 调整钮恒在（融合差项批）：未配
+                // 对时禁用呈现，配对后原地补授/
+                // 收回不换密钥；与设置应用权限
+                // 面不共用开关。
+                Button(Lang.t(
+                    "bridge.permission_adjust")) {
+                    ui.confirmAdjust = true
                 }
+                .font(FontFactory.font(
+                    size: f14, weight: .bold))
+                .foregroundStyle(bridge.isPaired
+                    ? T.accent : T.textSecondary)
+                .padding(.horizontal, 14)
+                .frame(minHeight: 36)
+                .background(
+                    (bridge.isPaired
+                        ? T.accent : T.textSecondary)
+                        .opacity(T.capsuleTintOpacity),
+                    in: Capsule())
+                .bridgeHitTarget()
+                .disabled(!bridge.isPaired)
             }
             LazyVGrid(columns: [
                 GridItem(.flexible(), spacing: 12),
@@ -569,6 +580,9 @@ struct BridgeSettingsView: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
         .glassCard(radius: Radius.panel)
+        // 未授格弱化（半屏审计补差）：整格降
+        // 透明，已授格保持全强度对照。
+        .opacity(granted ? 1 : 0.55)
     }
     private var queueWarnSuffix: String? {
         guard let q = bridge.queueStatus,

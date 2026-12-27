@@ -1,5 +1,7 @@
-// ── 权限页呈现（三组+摘要，权限页批）：状态
-// 真读与请求分发在 MomentPermissions.swift。
+// ── 权限页呈现（融合差项批：应用权限三行
+// +摘要+互链句，与扩展 AI 四层分面不合并、
+// 不共用开关）：状态真读与请求分发在
+// MomentPermissions.swift。
 import SwiftUI
 import UIKit
 
@@ -10,7 +12,6 @@ import UIKit
 // 过渡——功能与状态口径零改动） ────────────────
 struct PermissionsView: View {
     final class PermUI: ObservableObject {
-        @Published var showUnused = false
         @Published var showBridge = false
     }
     @StateObject var ui = PermUI()
@@ -49,31 +50,25 @@ struct PermissionsView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     summaryCard
+                    // 应用权限三行单卡：通知/定位/
+                    // 灵动岛（activeKinds 单源），
+                    // 不再设暂无功能/已声明组；宽
+                    // 屏卡认左列宽不横贯（右列留
+                    // 白与摘要 hero 分工）。
                     if SubpageLayout.tier.settingsTwoColumn {
                         HStack(alignment: .top,
                                spacing: SubpageTier
                                 .groupGutter) {
                             permSection(
-                                "perm.section_active",
+                                "perm.app_title",
                                 PermKind.activeKinds, 16)
-                            VStack(alignment: .leading,
-                                   spacing: 0) {
-                                unusedSection
-                                permSection(
-                                    "perm.section_declared",
-                                    PermKind.declaredKinds,
-                                    24)
-                            }
-                            .frame(maxWidth: .infinity)
+                            Spacer()
+                                .frame(maxWidth: .infinity)
                         }
                     } else {
-                        permSection("perm.section_active",
+                        permSection("perm.app_title",
                                     PermKind.activeKinds,
                                     16)
-                        unusedSection
-                        permSection("perm.section_declared",
-                                    PermKind.declaredKinds,
-                                    24)
                     }
                 }
                 .settingsContentFrame(.wide)
@@ -229,82 +224,9 @@ struct PermissionsView: View {
         }
         return text
     }
-    private var unusedSection: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            // 栏顶收敛（272 批）：双列右组组头
-            // topPad 谓词式收至 16 与左组齐平
-            // （原 24 对左 16 下沉 8）；单列 24。
-            SectionHeader(
-                text: Lang.t("perm.section_unused"),
-                topPad: SubpageLayout.tier
-                    .settingsTwoColumn ? 16 : 24)
-            VStack(spacing: 0) {
-                Button {
-                    SubpageTransition.perform { ui.showUnused.toggle() }
-                } label: {
-                    // 窄列状态词纵排（272 批）：双列
-                    // 状态词下置标题列，单列横排不变。
-                    VStack(alignment: .leading,
-                           spacing: 6) {
-                        HStack(spacing: IconToken
-                            .rowSpacing(scale:
-                                SubpageLayout.tier
-                                    .chromeScale)) {
-                            Image(systemName: Icons.camera)
-                                .iconToken(.row, color:
-                                    iconColor(.camera))
-                            VStack(alignment: .leading,
-                                   spacing: 6) {
-                                Text(Lang.t(
-                                    "perm.unused_summary"))
-                                    .font(FontFactory.font(
-                                        size: f16,
-                                        weight: .bold))
-                                    .foregroundStyle(
-                                        T.textMain)
-                                Text(Lang.t(
-                                    "perm.unused_note"))
-                                    .font(FontFactory.font(
-                                        size: f12,
-                                        weight: .regular))
-                                    .foregroundStyle(
-                                        T.glassLabel)
-                                if dual {
-                                    unusedStatus
-                                }
-                            }
-                            Spacer()
-                            if !dual {
-                                unusedStatus
-                            }
-                            RowChevron(expanded: ui.showUnused)
-                        }
-                    }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 14)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                if ui.showUnused {
-                    ForEach(PermKind.unusedKinds,
-                            id: \.self) { kind in
-                        rowDivider
-                        row(kind)
-                    }
-                }
-            }
-            .glassCard(radius: Radius.panel)
-        }
-        .frame(maxWidth: .infinity)
-    }
+    /// 双列窄列判据（行内状态词纵排消费）。
     private var dual: Bool {
         SubpageLayout.tier.settingsTwoColumn
-    }
-    private var unusedStatus: some View {
-        Text(Lang.t("perm.status_not_requested"))
-            .font(FontFactory.font(
-                size: f12, weight: .regular))
-            .foregroundStyle(T.textSecondary)
     }
     /// 分类色映射（272 批，恒 accent 退役）：
     /// 创作面 catCreate、系统运维 catOps、

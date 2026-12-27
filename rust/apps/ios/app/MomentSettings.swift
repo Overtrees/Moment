@@ -655,7 +655,9 @@ struct SettingsView: View {
                 text: Lang.t("perm.title"),
                 topPad: 32)
             SetRow(title: Lang.t("perm.app_title"),
-                   meta: permSummary,
+                   meta: permSummary + " · "
+                       + Lang.t(
+                           "perm.ai_in_extensions"),
                    icon: "", glyph: .shield,
                    iconColor: T.catOps) {
                 nav.open(.permissions)

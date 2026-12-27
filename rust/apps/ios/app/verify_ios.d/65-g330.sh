@@ -58,9 +58,11 @@ checks = {
       and "initialAnchor" in guide
       and "RoundedRectangle" not in guide
       and "%02d\", index" not in guide,
+  # 血统改判（2026-12-27 融合差项批，锁351）：
+  # 三组呈现退役，设置面只留应用权限三行。
   "perm_three": "activeKinds" in perm
       and "unusedKinds" in perm
-      and "showUnused = false" in permv
+      and "unusedSection" not in permv
       and "userWordKey" in perm
       and "summaryCard" in permv
       and "split_line" in permv,
