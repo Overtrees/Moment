@@ -843,7 +843,6 @@
   "tool.queue_list": "오프라인 대기열 보기",
   "tool.queue_result": "대기열 결과 보기",
   "tool.diag_stream_snapshot": "진단 스트림 읽기",
-  "bridge.status_connected_caps": "연결됨 · {names} 가능",
   "bridge.status_paired_off": "페어링됨 · 꺼짐",
   "bridge.status_paired_link": "페어링됨 · {link}",
   "bridge.status_unpaired": "페어링 안 됨",

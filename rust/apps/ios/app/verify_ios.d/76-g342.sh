@@ -15,6 +15,10 @@ def code(p):
         if not ln.lstrip().startswith("//"))
 live = code("MomentLiveOps.swift")
 adv = code("MomentBridgeAdvanced.swift")
+ext = code("MomentBridgeExtUX.swift")
+setadv = code("MomentSettingsAdvanced.swift")
+panel = open("../../web/plugin-host/panel.js").read()
+host = open("../../web/src/plugin_host.rs").read()
 setter = live.split("static func setNotifyEnabled")[1] \
     .split("static var notifyEnabled")[0]
 toggle = adv.split("bridge.notify\"")[1] \
@@ -31,6 +35,17 @@ checks = {
       "setNotifyEnabled(" in toggle
       and "ui.authStatus = $0" in toggle
       and ".notificationAuthStatus" not in toggle,
+  "hero_no_caps_dup":
+      "status_connected_caps" not in ext
+      and 'Lang.t("bridge.state_connected")' in ext,
+  "summary_scenephase":
+      "onChange(of: scenePhase)" in setadv
+      and "permCenter.refreshAll()" in setadv,
+  "web_relay_live":
+      "relay.state ? relay.state()" in panel
+      and "relay.paired" not in panel
+      and "getState()" in host
+      and "state === 'paired'" not in host,
 }
 bad = [k for k, v in checks.items() if not v]
 print("CC342 FAIL " + ",".join(bad) if bad

@@ -843,7 +843,6 @@
   "tool.queue_list": "View offline queue",
   "tool.queue_result": "View queue result",
   "tool.diag_stream_snapshot": "Read diagnostics stream",
-  "bridge.status_connected_caps": "Connected · Can {names}",
   "bridge.status_paired_off": "Paired · Off",
   "bridge.status_paired_link": "Paired · {link}",
   "bridge.status_unpaired": "Not paired",

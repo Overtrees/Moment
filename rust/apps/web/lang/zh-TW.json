@@ -843,7 +843,6 @@
   "tool.queue_list": "查看離線佇列",
   "tool.queue_result": "查看佇列結果",
   "tool.diag_stream_snapshot": "讀取診斷聯動",
-  "bridge.status_connected_caps": "已連接 · 可{names}",
   "bridge.status_paired_off": "已配對 · 未開啟",
   "bridge.status_paired_link": "已配對 · {link}",
   "bridge.status_unpaired": "未配對",

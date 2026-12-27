@@ -21,6 +21,7 @@ struct AdvancedView: View {
     @ObservedObject var library: Library
     @EnvironmentObject private var langStore: LangStore
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
     @StateObject private var nav = AdvancedNav()
     @StateObject private var permCenter = PermCenter()
 
@@ -226,6 +227,14 @@ struct AdvancedView: View {
             DiagLog.shared.log(.trace, "SET advanced enter")
             permCenter.refreshAll()
             refreshDiagSummary()
+        }
+        // 停本页去系统设置改权限回前台，摘要
+        // 即复读（与权限页/通知行同式，不留旧态）。
+        .onChange(of: scenePhase) { phase in
+            if phase == .active {
+                permCenter.refreshAll()
+                refreshDiagSummary()
+            }
         }
         // 自检驱动注册：高级页——诊断行路由动作
         // （与各 SetRow 点按同体：直写 nav.

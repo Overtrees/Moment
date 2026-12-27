@@ -550,9 +550,10 @@
           save(LS_GRANTS, grants);
         });
     }
-    // relay 配对入口预留：opts.relay 由主线注入
-    // （{paired/connected, deviceName/deviceId,
-    // onPair, onUnpair}）时呈现状态与动作；未
+    // relay 配对入口：opts.relay 由主线注入
+    // （{state(), onPair, onUnpair}），状态每次
+    // 渲染现读 state() 单一真源，不认打开时快照
+    // （快照恒旧态，2026-12-27 同族审计）；未
     // 注入如实呈现未接入、按钮禁用，不假入口。
     function renderRelay() {
       const relay = opts.relay || null;
@@ -564,8 +565,9 @@
           + `${esc(t.pair)}</button>`;
         return;
       }
-      const paired = !!(relay.paired || relay.connected);
-      const device = relay.deviceName || relay.deviceId || "";
+      const live = relay.state ? relay.state() : {};
+      const paired = !!live.paired;
+      const device = live.fingerprint || "";
       const act = paired ? relay.onUnpair : relay.onPair;
       relayEl.innerHTML = `<span>${esc(t.relay)}</span> `
         + `<span style="opacity:.65;margin-left:10px">`
