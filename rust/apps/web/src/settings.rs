@@ -528,7 +528,7 @@ pub(crate) fn SettingsView(
                 div { class: "backup-card",
                     div { class: "set-row",
                         onclick: move |_| crate::plugin_host::open(data),
-                        SetRowIcon { name: "puzzle", color: "var(--color-purple)" }
+                        SetRowIcon { name: "hub", color: "var(--color-purple)" }
                         div { class: "item-left",
                             div { class: "item-title",
                                 span { class: "item-title-text", "{i18n::t(\"settings.extensions\")}" }

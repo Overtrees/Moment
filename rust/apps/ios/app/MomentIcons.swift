@@ -56,6 +56,8 @@ enum Icons {
     static let squareAndArrowUp = "square.and.arrow.up"
     static let squareAndArrowDown = "square.and.arrow.down"
     static let chevronRight = "chevron.right"
+    /// 拼图只归插件面（插件行/空态）；扩展
+    /// 入口认 PermGlyph.hub，勿再同形（§162）。
     static let puzzlePiece = "puzzlepiece.extension.fill"
     static let chevronLeft = "chevron.left"
     static let chevronDown = "chevron.down"
@@ -494,21 +496,28 @@ struct ExportFormatIcon: View {
     }
 }
 
-/// 权限正式符号整组（扩展融合批，用户
-/// 2026-12-27 裁定）：盾/眼/铅笔/扳手/点按
-/// 光标同一设计语言——24 坐标系、描边 2、
-/// 圆头圆角、无框、分类色。与导出字形同
-/// 槽（字形盒 22 居中于行档槽 28）。盾形
-/// 全部消费面（设置权限行/搜索/扩展权限
-/// 组头）只经本单源，SF shield 退役；四层
-/// 能力面（配对勾选/2×2 格/调整编辑）同
-/// 经本单源，不再散用 eye/pencil/wrench/
-/// cursorarrow 系统符号。
+/// 权限与扩展正式符号整组（扩展融合批，
+/// 用户 2026-12-27 裁定）：盾/眼/铅笔/扳手/
+/// 点按光标/扩展枢纽同一设计语言——24 坐
+/// 标系、描边 2、圆头圆角、无框、分类色。
+/// 与导出字形同槽（字形盒 22 居中于行档
+/// 槽 28）。盾形全部消费面（设置权限行/
+/// 搜索/扩展权限组头）只经本单源，SF
+/// shield 退役；四层能力面（配对勾选/2×2
+/// 格/调整编辑）同经本单源，不再散用
+/// eye/pencil/wrench/cursorarrow 系统符号。
+/// 枢纽（同日重设计）：扩展入口旧拼图与
+/// 插件行/插件默认徽章同形撞车，改中心核
+/// 向外三臂连节点——宿主为核、能力向外
+/// 扩展；拼图只归插件面，与天气云/后台
+/// 扳手/应用权限盾全区分。Web icons.rs
+/// hub 同几何（锁 §162）。
 enum PermGlyph {
-    case shield, eye, pencil, wrench, cursor
+    case shield, eye, pencil, wrench, cursor, hub
 
     var color: Color {
         switch self {
+        case .hub: return T.catConnector
         case .shield: return T.catOps
         case .eye: return T.accent
         case .pencil: return T.catCreate
@@ -562,6 +571,16 @@ enum PermGlyph {
                  (9.8, 13.8), (6, 17), (6, 3.5)],
             ].map { $0.map {
                 CGPoint(x: $0.0, y: $0.1) } }
+        case .hub:
+            // 三臂：核缘 (12,12) r3.9 至节点
+            // (5,5.6)/(19,5.6)/(12,19.8) r2.7
+            // 缘，圆由呈现面同账绘制。
+            return [
+                [(9.1, 9.4), (7.0, 7.4)],
+                [(14.9, 9.4), (17.0, 7.4)],
+                [(12, 15.9), (12, 17.1)],
+            ].map { $0.map {
+                CGPoint(x: $0.0, y: $0.1) } }
         }
     }
 }
@@ -578,6 +597,26 @@ struct PermGlyphIcon: View {
                 path.addEllipse(in: CGRect(
                     x: 9 * k, y: 9 * k,
                     width: 6 * k, height: 6 * k))
+            }
+            if glyph == .hub {
+                // 核环描边、节点与核点实心：
+                // 小尺寸下节点不糊成细环。
+                path.addEllipse(in: CGRect(
+                    x: 8.1 * k, y: 8.1 * k,
+                    width: 7.8 * k, height: 7.8 * k))
+                var dots = Path()
+                let dotSpec: [(CGFloat, CGFloat, CGFloat)] = [
+                    (5.0, 5.6, 2.7), (19.0, 5.6, 2.7),
+                    (12.0, 19.8, 2.7), (12.0, 12.0, 1.3),
+                ]
+                for (cx, cy, r) in dotSpec {
+                    dots.addEllipse(in: CGRect(
+                        x: (cx - r) * k,
+                        y: (cy - r) * k,
+                        width: 2 * r * k,
+                        height: 2 * r * k))
+                }
+                ctx.fill(dots, with: .color(glyph.color))
             }
             for seg in glyph.segments {
                 guard let first = seg.first

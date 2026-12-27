@@ -10008,6 +10008,45 @@ print("✓ §161 五语代码字标双端同值+国旗主色单色无包裹+glob
 PYEOF161
 [ $? -ne 0 ] && FAIL=1
 
+echo "§162 扩展图标枢纽重设计（2026-12-27：扩展入口与插件拼图同形撞车，改中心核三臂节点双端同几何，拼图只归插件面）"
+python3 - <<'PYEOF162'
+import sys
+from pathlib import Path
+icons = Path("rust/apps/ios/app/MomentIcons.swift").read_text(encoding="utf-8")
+settings = Path("rust/apps/ios/app/MomentSettings.swift").read_text(encoding="utf-8")
+web_icons = Path("rust/apps/web/src/icons.rs").read_text(encoding="utf-8")
+web_settings = Path("rust/apps/web/src/settings.rs").read_text(encoding="utf-8")
+fail = []
+# 双端枢纽同几何锚：核 (12,12) r3.9、节点
+# (5,5.6)/(19,5.6)/(12,19.8) r2.7
+for needle in ("case shield, eye, pencil, wrench, cursor, hub",
+               "(5.0, 5.6, 2.7), (19.0, 5.6, 2.7)",
+               "(12.0, 19.8, 2.7), (12.0, 12.0, 1.3)"):
+    if needle not in icons:
+        fail.append("iOS 枢纽字形缺 " + needle)
+for needle in ('"hub" => "M9.1 9.4 7 7.4|M14.9 9.4 17 7.4|M12 15.9v1.2|',
+               "M8.1 12a3.9 3.9", "M2.3 5.6a2.7 2.7",
+               "M16.3 5.6a2.7 2.7", "M9.3 19.8a2.7 2.7"):
+    if needle not in web_icons:
+        fail.append("Web 枢纽字形缺 " + needle)
+# 扩展消费面认枢纽：iOS 设置行+搜索目录两处、
+# Web 设置扩展行一处
+if settings.count("glyph: .hub") != 2:
+    fail.append("iOS 扩展面枢纽消费非两处")
+if 'SetRowIcon { name: "hub"' not in web_settings:
+    fail.append("Web 扩展行未认枢纽")
+# 负对照：扩展面拼图回潮即红（拼图只归插件
+# 行/空态/默认徽章，设置面与 Web 图标集零残留）
+if "puzzlePiece" in settings:
+    fail.append("iOS 设置面拼图回潮")
+if '"puzzle"' in web_icons or '"puzzle"' in web_settings:
+    fail.append("Web 拼图残留")
+if fail:
+    print("§162 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §162 扩展枢纽双端同几何+扩展面认枢纽+拼图只归插件零回潮")
+PYEOF162
+[ $? -ne 0 ] && FAIL=1
+
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"

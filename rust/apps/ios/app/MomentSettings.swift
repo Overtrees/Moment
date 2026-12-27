@@ -415,8 +415,9 @@ struct SettingsView: View {
             .init(id: "bridge",
                   titleKey: "settings.bridge",
                   metaKey: nil,
-                  icon: Icons.puzzlePiece,
-                  color: T.catConnector, sub: .bridge),
+                  icon: "",
+                  color: T.catConnector, sub: .bridge,
+                  glyph: .hub),
             .init(id: "guide",
                   titleKey: "guide.title",
                   metaKey: "guide.settings_sub",
@@ -670,7 +671,7 @@ struct SettingsView: View {
                            "settings.extensions_sub_connected")
                        : BridgeStatusSummary
                            .text(bridge),
-                   icon: Icons.puzzlePiece,
+                   icon: "", glyph: .hub,
                    iconColor: T.catConnector) {
                 nav.open(.bridge) }
                 .glassCard(radius: Radius.panel)
