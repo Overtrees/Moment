@@ -1261,9 +1261,11 @@ pub(crate) fn MemoRow(
                     div { class: "img-body",
                         div { class: "img-text",
                             div { class: "t",
-                                if locked {
-                                    span { class: if face.masked { "lock-badge" } else { "lock-badge lock-badge-open" }, aria_hidden: "true",
-                                        { icons::Icon(icons::IconProps { name: if face.masked { "lock".to_string() } else { "lock-open".to_string() }, size: 13, stroke_width: "2.2".to_string(), stroke: "var(--text-secondary)".to_string() }) }
+                                // 图文卡遮蔽态只留封面中央锁，
+                                // 内联锁仅会话已解锁显（单锁）。
+                                if locked && !face.masked {
+                                    span { class: "lock-badge lock-badge-open", aria_hidden: "true",
+                                        { icons::Icon(icons::IconProps { name: "lock-open".to_string(), size: 13, stroke_width: "2.2".to_string(), stroke: "var(--text-secondary)".to_string() }) }
                                     }
                                 }
                                 span { class: "img-card-title-text", "{title_text}" }

@@ -23,6 +23,13 @@ checks = {
       and grid.count("NoteLockBadge(masked: masked)")
           >= 3
       and "struct NoteLockBadge" in lock,
+  # 图文卡遮蔽态不双锁：封面中央锁为唯一锁，
+  # 内联锁仅会话已解锁显（2026-12-27 真机图
+  # 裁定，负对照双显回潮即红）。
+  "cover_no_double": "memo.locked && !masked" in grid
+      and "showLockBadge: !masked" in grid
+      and "locked && !face.masked" in web
+      and "locked && !face.masked" in recycle,
   # 标题让位：布局核心锁标区参与定额。
   "title_yield": "lockZone" in rows
       and "locked: memo.locked" in grid,

@@ -616,7 +616,10 @@ struct HomeMemoCard: View {
                     .aspectRatio(16 / 9, contentMode: .fit)
                     .clipped()
                     VStack(alignment: .leading, spacing: 3) {
-                        titleRow(size: 15)
+                        // 图文行卡遮蔽态只留封面中央锁，
+                        // 标题前内联锁不双显（单锁语言）。
+                        titleRow(size: 15,
+                                 showLockBadge: !masked)
                         metaRow
                     }
                     .frame(maxWidth: .infinity,
@@ -736,7 +739,9 @@ struct HomeMemoCard: View {
                                   tr: Radius.grid))
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
-                    if memo.locked {
+                    // 图文方卡遮蔽态只留封面中央锁，
+                    // 内联锁仅会话已解锁（开锁形）显。
+                    if memo.locked && !masked {
                         NoteLockBadge(masked: masked)
                     }
                     Text(memo.title.isEmpty
@@ -832,7 +837,9 @@ struct HomeMemoCard: View {
         }
     }
 
-    private func titleRow(size: CGFloat) -> some View {
+    private func titleRow(size: CGFloat,
+                          showLockBadge: Bool = true)
+        -> some View {
         // 标题行布局沿革：C-A7 曾按 Web 60% 推
         // 导（文本卡上限 mainW×0.6、图文卡全
         // 宽）；2026-12-04 AF225 改判两卡上限
@@ -877,7 +884,7 @@ struct HomeMemoCard: View {
                     .regular, style: .body))
             let layout = HomeTitleRowMath.layout(
                 rowWidth: w, pinned: memo.pinned,
-                locked: memo.locked,
+                locked: memo.locked && showLockBadge,
                 tags: cardTags,
                 measure: { text in
                     (text as NSString).size(
@@ -890,7 +897,7 @@ struct HomeMemoCard: View {
                         .fill(T.warning)
                         .frame(width: 6, height: 6)
                 }
-                if memo.locked {
+                if memo.locked && showLockBadge {
                     NoteLockBadge(masked: masked)
                 }
                 Text(memo.title.isEmpty
