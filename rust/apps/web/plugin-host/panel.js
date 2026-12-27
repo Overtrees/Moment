@@ -515,7 +515,17 @@
     root.style.cssText = "position:fixed;inset:0;z-index:7000;"
       + "background:rgba(0,0,0,.35);display:flex;"
       + "align-items:flex-end;justify-content:center";
-    root.innerHTML = `<div style="background:var(--primary-bg,#fff);
+    root.innerHTML = `<style>
+      #mn-plugin-panel button{font:inherit;color:inherit;
+        background:rgba(128,128,128,.14);
+        border:.5px solid rgba(128,128,128,.35);
+        border-radius:999px;padding:6px 14px;cursor:pointer}
+      #mn-plugin-panel button:disabled{opacity:.45;cursor:default}
+      #mn-plugin-panel input[type=url]{font:inherit;color:inherit;
+        background:rgba(128,128,128,.1);
+        border:.5px solid rgba(128,128,128,.35);
+        border-radius:10px;padding:6px 10px}
+      </style><div style="background:var(--primary-bg,#fff);
       color:var(--text-main,#111);width:min(var(--sheet-cap,600px),100%);
       max-height:88vh;overflow:auto;border-radius:24px 24px 0 0;
       padding:20px;box-sizing:border-box">

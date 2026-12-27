@@ -265,7 +265,11 @@ fi
 # 预算吸收编译器漂移；结构性下降候选（wasm-opt、editor.js minifier）
 # 启用时同笔下调。SQLITE 津贴 = storage-worker 产物面（Worker wasm+胶水）。
 DIST_BUDGET=5740044
-WASM_BUDGET=4127206
+WASM_BUDGET=4131152
+# 2026-12-27 Web 扩展面消费方对齐（指南九条行表/
+# plugin_host 调用账接线入 wasm，panel/host JS
+# 外置不入）本地实测（rustc 1.99.0）主 wasm
+# 4,128,152 B，预算实测+3,000。
 # 2026-12-27 导出字形合入后合并构建本地实测
 # （rustc 1.99.0 钉版）主 wasm 4,124,206 B，预算实测+3,000。
 # 2026-12-27 页内查找+外观三档合入272基线合并构建
