@@ -3,7 +3,7 @@
 # 验证解锁/离开切后台重锁、菜单移除锁定/移
 # 除后正文直接显示、立即锁定免验证回门）、切
 # 后台重锁复位自动验证回前台自动一次、成功
-# toast+触感、页眉 13pt 开锁标、失败分型
+# toast+触感、失败分型（页眉开锁标 2026-12-27 用户裁定去除）
 # （取消静默/失败红字/场景提示含 N/验证中禁
 # 用转圈/无密码常驻+去设置）、多选导出预告
 # 含 N+失败保留阶段+票据 60s 后台失效+30s
@@ -83,13 +83,15 @@ checks = {
       and "consumeBackgroundAutoVerify()" in eview
       and "ui.lockAutoTried = false" in eview
       and "ui.lockAutoTried = true" in lock,
-  # 成功 toast+触感、页眉开锁标 overlay。
+  # 成功 toast+触感；页眉开锁标已删（用户
+  # 2026-12-27 真机图裁定去除，卡面锁标不
+  # 动），回潮即红（负对照）。
   "success_feedback": all(x in lock for x in (
       '"lock.done_unlocked"',
       '"lock.done_locked"',
       '"lock.done_removed"',
       "UINotificationFeedbackGenerator"))
-      and "NoteLockBadge(masked: false)" in header
+      and "NoteLockBadge" not in header
       and "size: 13" in lock,
   # 多选导出：预告含 N、失败保留阶段（选打
   # 包不先关阶段）、验证中禁用转圈。

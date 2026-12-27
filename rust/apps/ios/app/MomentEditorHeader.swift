@@ -769,18 +769,6 @@ private func titleCapsule(compact: Bool) -> some View {
     .padding(.horizontal, 20)
     .frame(width: capsuleWidth, height: capsuleHeight)
     .glassControl(radius: Radius.titleCapsule)
-    // 会话解锁开锁标（批二）：锁定篇验证进正
-    // 文后页眉标题旁常显 13pt 开锁形（与卡面
-    // NoteLockBadge 同源同值）；overlay 不占布
-    // 局格，胶囊定宽/标题居中几何零变更，点
-    // 按穿透不抢标题落焦。
-    .overlay(alignment: .leading) {
-        if editor.locked {
-            NoteLockBadge(masked: false)
-                .padding(.leading, 10)
-                .allowsHitTesting(false)
-        }
-    }
     .animation(.easeInOut(duration: 0.2),
                value: capsuleWidth)
     // 自检驱动注册（U1）：胶囊面锚点——frame
