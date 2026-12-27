@@ -17,9 +17,9 @@ use crate::settings::GESTURE_ROWS;
 fn guide_icon_color(anchor: &str) -> &'static str {
     match anchor {
         "backup" | "queue" | "continued" => "icon-tone-data",
-        "recycle" | "slash" | "quick" => "icon-tone-diag"
-        "note-lock" | "first" => "icon-tone-safe"
-        "cards" => "icon-tone-plugin"
+        "recycle" | "slash" | "quick" => "icon-tone-diag",
+        "note-lock" | "first" => "icon-tone-safe",
+        "cards" => "icon-tone-plugin",
         "columns" => "icon-tone-data",
         "extensions" | "shortcuts" | "notify"
         | "offline-shortcuts" => "icon-tone-connect",
