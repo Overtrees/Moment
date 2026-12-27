@@ -92,11 +92,14 @@ python3 - "$OUT/Moment" <<'PYEOF'
 import sys
 data = open(sys.argv[1], "rb").read()
 want = [b"CreateNoteIntent", b"OpenNoteIntent",
-        b"SummarizeNoteIntent", b"MomentShortcuts",
+        b"OpenNoteSpotlightIntent",
+        b"SummarizeNoteIntent", b"RunOpsSuiteIntent",
+        b"FetchQueueIntent", b"RunPluginIntent",
+        b"MomentShortcuts",
         b"NoteEntity", b"NoteEntityQuery"]
 missing = [w.decode() for w in want if w not in data]
 assert not missing, f"dead_strip ate AppIntents types: {missing}"
-print("appintents types survive dead_strip (6/6)")
+print(f"appintents types survive dead_strip ({len(want)}/{len(want)})")
 PYEOF
 
 APP=$OUT/Moment.app
@@ -342,8 +345,8 @@ want_actions = {"CreateNoteIntent", "OpenNoteIntent",
 assert want_actions <= set(d["actions"]), d["actions"].keys()
 assert "NoteEntity" in d["entities"], d["entities"].keys()
 assert "NoteEntityQuery" in d["queries"], d["queries"].keys()
-assert len(d["autoShortcuts"]) == 4, d["autoShortcuts"]
-print("appintents metadata injected (7 actions/entity/query/4 shortcuts)")
+assert len(d["autoShortcuts"]) == 6, d["autoShortcuts"]
+print("appintents metadata injected (7 actions/entity/query/6 shortcuts)")
 # B34-14 零差异锁（线 CK/CL）：Linux 处理器产出
 # 的 entities/queries/actions 三节须与 Mac 链
 # Xcode 真处理器收割 fixture 逐字段恒等（语义

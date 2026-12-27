@@ -501,10 +501,8 @@ extension NoteEntityQuery: IndexedEntityQuery {
 }
 
 struct CreateNoteIntent: AppIntent {
-    static var title: LocalizedStringResource =
-        "Create Note"
-    static var description = IntentDescription(
-        "Create a new note in Moment.")
+    static var title: LocalizedStringResource = "Create Note"
+    static var description = IntentDescription("Create a new note in Moment.")
     static var openAppWhenRun: Bool = true
 
     @Parameter(title: "Text")
@@ -519,10 +517,8 @@ struct CreateNoteIntent: AppIntent {
 }
 
 struct OpenNoteIntent: AppIntent {
-    static var title: LocalizedStringResource =
-        "Open Note"
-    static var description = IntentDescription(
-        "Open a note in Moment.")
+    static var title: LocalizedStringResource = "Open Note"
+    static var description = IntentDescription("Open a note in Moment.")
     static var openAppWhenRun: Bool = true
 
     @Parameter(title: "Note")
@@ -541,10 +537,14 @@ struct OpenNoteIntent: AppIntent {
 // CSSearchableItem 活动回路（MomentApp
 // onContinueUserActivity）双路同归 open 漏斗。
 struct OpenNoteSpotlightIntent: OpenIntent {
-    static var title: LocalizedStringResource =
-        "Open Note"
-    static var description = IntentDescription(
-        "Open a note in Moment.")
+    // 标题与 OpenNoteIntent 区分（2026-12-27 真机
+    // 图）：两 Intent 同名「打开笔记」在快捷指令
+    // 列表无法区分；本件是系统搜索点开直达面，
+    // 标题明示来源。不设 isDiscoverable=false——
+    // 官方口径该值令系统面不可达，会断 Spotlight
+    // 点开回路。
+    static var title: LocalizedStringResource = "Open Note from Search"
+    static var description = IntentDescription("Open a note from system search.")
 
     @Parameter(title: "Note")
     var target: NoteEntity
@@ -558,10 +558,8 @@ struct OpenNoteSpotlightIntent: OpenIntent {
 }
 
 struct SummarizeNoteIntent: AppIntent {
-    static var title: LocalizedStringResource =
-        "Summarize Note"
-    static var description = IntentDescription(
-        "Summarize a note on device.")
+    static var title: LocalizedStringResource = "Summarize Note"
+    static var description = IntentDescription("Summarize a note on device.")
 
     @Parameter(title: "Note")
     var note: NoteEntity
@@ -666,10 +664,8 @@ enum BridgeIntentRunner {
 }
 
 struct RunOpsSuiteIntent: AppIntent {
-    static var title: LocalizedStringResource =
-        "Run Ops Suite"
-    static var description = IntentDescription(
-        "Run installed official ops plugins.")
+    static var title: LocalizedStringResource = "Run Ops Suite"
+    static var description = IntentDescription("Run installed official ops plugins.")
     static var openAppWhenRun: Bool = false
 
     func perform() async throws
@@ -686,10 +682,8 @@ struct RunOpsSuiteIntent: AppIntent {
 }
 
 struct FetchQueueIntent: AppIntent {
-    static var title: LocalizedStringResource =
-        "Fetch Queued Commands"
-    static var description = IntentDescription(
-        "Connect and run queued offline commands.")
+    static var title: LocalizedStringResource = "Fetch Queued Commands"
+    static var description = IntentDescription("Connect and run queued offline commands.")
     static var openAppWhenRun: Bool = false
 
     func perform() async throws
@@ -710,10 +704,8 @@ struct FetchQueueIntent: AppIntent {
 }
 
 struct RunPluginIntent: AppIntent {
-    static var title: LocalizedStringResource =
-        "Run Plugin"
-    static var description = IntentDescription(
-        "Run an installed plugin by id.")
+    static var title: LocalizedStringResource = "Run Plugin"
+    static var description = IntentDescription("Run an installed plugin by id.")
     static var openAppWhenRun: Bool = false
 
     @Parameter(title: "Plugin ID")
@@ -741,42 +733,68 @@ struct MomentShortcuts: AppShortcutsProvider {
         // SSU 灵活匹配资产时 Siri 只做精确匹配，
         // 短语须穷举自然说法（介词/动词变体），
         // SSU 资产入包后灵活匹配在此集上再泛化。
+        // 打开/应用名首变体（2026-12-27 真机）：
+        // 「打开 Moment 新建笔记」未登记不命中、
+        // 原句正常；新短语同步五语表+SSU 重收割。
         // 应用名位恒走 .applicationName 令牌，系统
         // 按显示名+INAlternativeAppNames 双名展开。
         AppShortcut(
             intent: CreateNoteIntent(),
             phrases: [
-                "Create a note in \(.applicationName)",
-                "New note in \(.applicationName)",
-                "Make a note in \(.applicationName)",
-                "Take a note in \(.applicationName)",
-                "Add a note in \(.applicationName)",
-            ],
-            shortTitle: "Create Note",
+                "Create a note in \(.applicationName)", "New note in \(.applicationName)",
+                "Make a note in \(.applicationName)", "Take a note in \(.applicationName)",
+                "Add a note in \(.applicationName)", "Open \(.applicationName) and create a note",
+                "\(.applicationName) new note", "Open \(.applicationName) and take a note",
+                "Write a note in \(.applicationName)", "Start a note in \(.applicationName)",
+                "Open \(.applicationName) and write a note", "\(.applicationName) create note",
+                "Take notes with \(.applicationName)", "Jot a note in \(.applicationName)",
+            ], shortTitle: "Create Note",
             systemImageName: "square.and.pencil")
         AppShortcut(
             intent: RunOpsSuiteIntent(),
             phrases: [
-                "Run ops suite in \(.applicationName)",
-                "Run Moment ops in \(.applicationName)",
-            ],
-            shortTitle: "Run Ops Suite",
+                "Run ops suite in \(.applicationName)", "Run Moment ops in \(.applicationName)",
+                "Run operations in \(.applicationName)", "Start ops suite in \(.applicationName)",
+                "\(.applicationName) ops suite", "Run maintenance in \(.applicationName)",
+            ], shortTitle: "Run Ops Suite",
             systemImageName: "wrench.and.screwdriver")
         AppShortcut(
             intent: FetchQueueIntent(),
             phrases: [
-                "Fetch queued commands in \(.applicationName)",
-            ],
-            shortTitle: "Fetch Queued Commands",
+                "Fetch queued commands in \(.applicationName)", "Fetch commands in \(.applicationName)",
+                "Get queued commands in \(.applicationName)", "Run queued commands in \(.applicationName)",
+                "\(.applicationName) fetch queue", "Open \(.applicationName) and fetch commands",
+            ], shortTitle: "Fetch Queued Commands",
             systemImageName: "tray.and.arrow.down")
         AppShortcut(
             intent: OpenNoteIntent(),
             phrases: [
-                "Open a note in \(.applicationName)",
-                "Show notes in \(.applicationName)",
-            ],
-            shortTitle: "Open Note",
+                "Open a note in \(.applicationName)", "Show notes in \(.applicationName)",
+                "Open \(.applicationName) and show notes", "\(.applicationName) open note",
+                "View notes in \(.applicationName)", "Look at notes in \(.applicationName)",
+                "\(.applicationName) show notes", "Browse notes in \(.applicationName)",
+                "Open notes with \(.applicationName)", "Read notes in \(.applicationName)",
+            ], shortTitle: "Open Note",
             systemImageName: "note.text")
+        // 摘要/运行插件登记短语（2026-12-27 扩围）：
+        // 参数（笔记实体/插件标识）不入短语——短语
+        // 参数只认已知值集，开放标识不可嵌；Siri 命
+        // 中后追问参数。AppShortcuts 共六件，上限十。
+        AppShortcut(
+            intent: SummarizeNoteIntent(),
+            phrases: [
+                "Summarize a note in \(.applicationName)", "Summarize notes with \(.applicationName)",
+                "\(.applicationName) summarize note", "Open \(.applicationName) and summarize a note",
+                "Give me a note summary in \(.applicationName)", "Summarize in \(.applicationName)",
+            ], shortTitle: "Summarize Note",
+            systemImageName: "doc.text.magnifyingglass")
+        AppShortcut(
+            intent: RunPluginIntent(),
+            phrases: [
+                "Run a plugin in \(.applicationName)", "Run plugin with \(.applicationName)",
+                "\(.applicationName) run plugin", "Open \(.applicationName) and run a plugin",
+            ], shortTitle: "Run Plugin",
+            systemImageName: "puzzlepiece.extension.fill")
     }
 }
 

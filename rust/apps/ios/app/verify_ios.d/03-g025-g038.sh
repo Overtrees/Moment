@@ -1899,6 +1899,79 @@ for key, _ in g.LOCALIZABLE + g.APPSHORTCUTS:
     probe = key.replace("${applicationName}",
                         "\\(.applicationName)")
     assert probe in swift, f"Swift 面缺键 {key!r}"
+# 反向普查（2026-12-27 Siri 变体排查）：Swift 面
+# 短语/shortTitle/意图标题描述参数键集 ⊆ 生成映
+# 射键集——旧锁只查映射⊆Swift，档3 扩张新增短
+# 语与标题漏入五语表静默回落英文未被检出。
+import re
+swift_phrases = {
+    s.replace("\\(.applicationName)",
+              "${applicationName}")
+    for s in re.findall(
+        r'"([^"]*\\\(\.applicationName\)[^"]*)"',
+        swift)}
+assert swift_phrases == set(g.PHRASE_KEYS), (
+    f"Swift 短语集与映射漂移 "
+    f"swift-only={sorted(swift_phrases - set(g.PHRASE_KEYS))} "
+    f"map-only={sorted(set(g.PHRASE_KEYS) - swift_phrases)}")
+mapped = {k for k, _ in g.LOCALIZABLE + g.APPSHORTCUTS}
+swift_keys = set(re.findall(
+    r'shortTitle: "([^"]+)"', swift))
+swift_keys |= set(re.findall(
+    r'static var title: LocalizedStringResource =\s*'
+    r'"([^"]+)"', swift))
+swift_keys |= set(re.findall(
+    r'IntentDescription\(\s*"([^"]+)"', swift))
+swift_keys |= set(re.findall(
+    r'@(?:Parameter|Property)\(title: "([^"]+)"\)',
+    swift))
+swift_keys |= set(re.findall(
+    r'typeDisplayRepresentation:\s*'
+    r'TypeDisplayRepresentation = "([^"]+)"', swift))
+swift_keys |= set(re.findall(
+    r'LocalizedStringResource\("([^"]+)"\)', swift))
+assert swift_keys <= mapped, (
+    f"Swift 系统面键未入五语表 {sorted(swift_keys - mapped)}")
+# 负对照：映射删一短语键必与 Swift 集不等（反向
+# 普查可检出扩张漏同步形态）。
+assert swift_phrases - {next(iter(swift_phrases))} \
+    != set(g.PHRASE_KEYS)
+# 同语同名锁（2026-12-27 真机图）：七 Intent 标
+# 题五语逐语互异——OpenNote 与 Spotlight 打开
+# 同名「打开笔记」在快捷指令列表无法区分。系统
+# 生成的「查找笔记」（实体查询面）不在本集，标
+# 题亦不得与之同名（zh 面点名）。
+title_keys = re.findall(
+    r'static var title: LocalizedStringResource =\s*'
+    r'"([^"]+)"', swift)
+intent_count = len(re.findall(
+    r'struct \w+Intent: (?:AppIntent|OpenIntent)',
+    swift))
+assert len(title_keys) == intent_count, title_keys
+key2jk = dict(g.LOCALIZABLE + g.APPSHORTCUTS)
+for loc, pack in packs.items():
+    vals = [pack[key2jk[k]] for k in title_keys]
+    assert len(set(vals)) == len(vals), \
+        f"{loc} Intent 标题同名 {vals}"
+zh_titles = [packs["zh-Hans"][key2jk[k]]
+             for k in title_keys]
+assert "查找笔记" not in zh_titles, zh_titles
+# 负对照：任两标题改同名必被互异断言检出。
+dup = zh_titles.copy(); dup[1] = dup[0]
+assert len(set(dup)) != len(dup)
+# 短语下限负对照：任一 Intent 短语删至下限下，
+# check_floors 必抛（扩围覆盖量可检出回退）。
+g.check_floors(g.APPSHORTCUTS)
+for prefix in g.PHRASE_FLOORS:
+    rows = [r for r in g.APPSHORTCUTS
+            if not r[1].startswith(prefix)]
+    try:
+        g.check_floors(rows)
+    except AssertionError:
+        pass
+    else:
+        raise AssertionError(
+            f"下限负对照失效 {prefix}")
 # 负对照自检：五语值不得全同 en（本地化真发生）。
 for key, jk in g.LOCALIZABLE:
     vals = {packs[l][jk] for l in packs}
@@ -1989,6 +2062,15 @@ parts += [f"alt={n}" for n in _alt]
 parts.append(f"bundle={_bundle}")
 neg = hashlib.sha256("\n".join(parts).encode()).hexdigest()
 assert neg != fp, "指纹负对照失效：改短语指纹未变"
+# Swift 短语面入指纹（2026-12-27）：档3 扩张形态
+# ——Swift 新增短语未入语言包时指纹亦必变。负对
+# 照：短语集删一 Swift 模板重算必不等；且 Swift
+# 短语集与生成映射短语键集恒等（跨源对账）。
+phrases, titles = sf.swift_phrases()
+assert phrases and titles, (phrases, titles)
+assert len(set(phrases)) == len(phrases), phrases
+assert "Open \\(.applicationName) and create a note" \
+    in phrases, "打开变体短语未入 Swift 集"
 print("ssu assets contract OK")
 PYEOF
 then

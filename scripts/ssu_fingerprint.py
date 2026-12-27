@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
 # SSU 资产指纹单源（线 BR）：Siri 灵活匹配资产由
 # 短语集+应用名集+bundle id 决定，任一变化资产即
-# 过期。指纹 = sha256(五语短语值全集 + 备用名 +
-# bundle id)，收割入仓时写入 manifest，真机链拷
+# 过期。指纹 = sha256(五语短语值全集 + Swift 短语
+# 模板/shortTitle 全集 + 备用名 + bundle id)——
+# Swift 面入账（2026-12-27）：档3 扩张新增两
+# Shortcut 短语未入五语表，指纹只认语言包时资产
+# 静默过期（训练集仍两 Shortcut、元数据已四）。
+# 收割入仓时写入 manifest，真机链拷
 # 贝前与 verify 均重算比对，不等即硬停提示重收割
 # （scripts/revyl-sim-build.sh SSU 段）。
 # bundle id 与备用名启动时解析 build-app2.d/
@@ -17,6 +21,8 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 LANG_DIR = ROOT / "rust" / "apps" / "web" / "lang"
 TAIL = (ROOT / "rust" / "apps" / "ios" / "app"
         / "build-app2.d" / "10-tail.sh")
+SWIFT = (ROOT / "rust" / "apps" / "ios" / "app"
+         / "MomentIOS27.swift")
 
 
 def parse_identity():
@@ -40,6 +46,23 @@ def parse_identity():
     return bundle, alt
 
 
+def swift_phrases():
+    """Swift 短语模板+shortTitle 全集（解析失败显
+    式失败不回落）：短语认 \\(.applicationName)
+    插值字面量、shortTitle 认同名字面量。"""
+    try:
+        text = SWIFT.read_text(encoding="utf-8")
+    except OSError as e:
+        raise ValueError(f"MomentIOS27.swift unreadable: {e}")
+    phrases = re.findall(
+        r'"([^"]*\\\(\.applicationName\)[^"]*)"', text)
+    titles = re.findall(r'shortTitle: "([^"]+)"', text)
+    if not phrases or not titles:
+        raise ValueError(
+            "Swift phrases/shortTitles not found")
+    return phrases, titles
+
+
 def fingerprint() -> str:
     bundle, alt_names = parse_identity()
     print(f"ssu identity bundle={bundle} alt={alt_names}",
@@ -50,6 +73,9 @@ def fingerprint() -> str:
         for k in sorted(pack):
             if k.startswith("intent.phrase."):
                 parts.append(f"{p.name}:{k}={pack[k]}")
+    phrases, titles = swift_phrases()
+    parts += [f"swift-phrase={s}" for s in phrases]
+    parts += [f"swift-title={s}" for s in titles]
     parts += [f"alt={n}" for n in alt_names]
     parts.append(f"bundle={bundle}")
     return hashlib.sha256(

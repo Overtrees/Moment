@@ -226,7 +226,7 @@
    "descriptionMetadata": {
     "descriptionText": {
      "alternatives": [],
-     "key": "Open a note in Moment."
+     "key": "Open a note from system search."
     },
     "searchKeywords": []
    },
@@ -284,7 +284,7 @@
    ],
    "title": {
     "alternatives": [],
-    "key": "Open Note"
+    "key": "Open Note from Search"
    },
    "typeSpecificMetadata": [
     "LNActionTypeMetadataKeyEntityMetadata",
