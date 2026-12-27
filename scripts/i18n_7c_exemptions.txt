@@ -70,6 +70,7 @@ zh-TW:bridge.plugin_index_update_available
 zh-TW:bridge.plugin_tab_store_count
 zh-TW:bridge.plugin_timeout_dismiss
 zh-TW:bridge.queue_done
+zh-TW:bridge.store_count_row
 zh-TW:bridge.uidrive_stop
 zh-TW:callout.caution
 zh-TW:callout.important
@@ -103,6 +104,8 @@ zh-TW:list.collapse
 zh-TW:list.multi_package
 zh-TW:list.multi_zip
 zh-TW:liveops.done
+zh-TW:lock.manage_change_pin
+zh-TW:lock.manage_done_pin
 zh-TW:md.callout.abstract
 zh-TW:md.callout.caution
 zh-TW:md.callout.important
@@ -114,7 +117,6 @@ zh-TW:media.attachment
 zh-TW:menu.redo
 zh-TW:perm.item_location
 zh-TW:perm.item_notifications
-zh-TW:perm.section_active
 zh-TW:perm.status_unavailable_word
 zh-TW:recycle.group_earlier
 zh-TW:recycle.title
@@ -135,7 +137,6 @@ zh-TW:settings.general
 zh-TW:settings.notify_group
 zh-TW:settings.other
 zh-TW:settings.theme_dark
-zh-TW:settings.version
 zh-TW:slash.bold
 zh-TW:slash.callout_sub
 zh-TW:slash.formula

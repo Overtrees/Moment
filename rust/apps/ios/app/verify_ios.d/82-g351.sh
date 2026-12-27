@@ -16,7 +16,7 @@ def code(p):
 perm = code("MomentPermissions.swift")
 permv = code("MomentPermissionsView.swift")
 bridge = code("MomentBridgeSettings.swift")
-extux = code("MomentBridgeExtUX.swift")
+extux = code("MomentBridgeExtUX.swift") + code("MomentBridgeScopeEditor.swift")  # SZ216 拆分合读
 root = code("MomentSettings.swift")
 packs = {c: json.load(open(
     "../../web/lang/" + c + ".json"))

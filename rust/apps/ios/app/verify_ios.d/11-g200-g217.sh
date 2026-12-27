@@ -2014,8 +2014,12 @@ flat = re.sub(r"\s+", " ", homef)
 chk("face_derivation_hoisted",
     flat.count(".cover(for: memo, library: library)")
     >= 2)
+# 改判（2026-12-27 锁定批二）：身份键增 masked
+# 分支（遮蔽面/图面 crossfade 重挂载），两封面
+# 调用点同形恰二，源键作身份口径不变。
 chk("face_identity_keying",
-    flat.count('.id(pair.0 ?? pair.1 ?? "-")') == 2)
+    flat.count('.id(masked ? "locked" '
+               ': (pair.0 ?? pair.1 ?? "-"))') == 2)
 print("FR212 BAD " + ",".join(bad) if bad
       else "FR212 ALL OK")
 sys.exit(1 if bad else 0)
@@ -2996,12 +3000,21 @@ for fn, src in files.items():
                         % (fn, line, kind, label[:40]))
 
 # AX218-3 空标题 Toggle 必带标签
+# 改判（2026-12-27）：标签认 Toggle 本体括号
+# 配平后的修饰链，不认固定字符窗——长 Binding
+# （双栏默认开关）把标签推出旧 1500 窗误红；
+# 链外标签不算数，判据不降。
 for fn, src in files.items():
     for m in re.finditer(r'Toggle\(\s*""', src):
-        win = src[m.start():m.start() + 1500]
+        _args, _end = balanced(src, m.start() + 6,
+                               "(", ")")
+        _tail = src[_end:_end + 600]
+        _chain = "\n".join(
+            ln for ln in _tail.split("\n")
+            if ln.strip().startswith("."))
         need("AX218-3 toggle:%s:%d"
              % (fn, src.count("\n", 0, m.start()) + 1),
-             "accessibilityLabel" in win)
+             "accessibilityLabel" in _chain)
 
 # AX218-4 onTapGesture 处置普查（已治/遮罩隐藏/登记豁免）
 TAP_TOKENS = ("accessibilityHidden(true)",
@@ -4030,10 +4043,18 @@ need("SH223-3 face-grid",
 # SH223-4 负对照：旧裸 Color 选中底全仓零残
 # 留——色值字面全仓恰一处（单点本体）、多选
 # 文件内无三元裸色 background 形态。
+# 改判（2026-12-27 锁定批）：accent 8% 另有
+# 登记面——锁定封面占位浅染（NoteLockCover-
+# Face 方案 A），与选中高亮不同面；字面恰一
+# 认选中面全集（NoteLock 外恰一 + NoteLock
+# 内恰一逐名），选中裸色回潮仍红。
 hits = 0
 for p in glob.glob("*.swift"):
-    hits += rd(p).count("T.accent.opacity(0.08)")
-need("SH223-4 literal-once", hits == 1)
+    if p != "MomentNoteLock.swift":
+        hits += rd(p).count("T.accent.opacity(0.08)")
+need("SH223-4 literal-once", hits == 1
+     and rd("MomentNoteLock.swift").count(
+         "T.accent.opacity(0.08)") == 1)
 need("SH223-4 no-bare-ternary",
      re.search(r"selection\.contains\(memo\.id\)\s*"
                r"\?\s*T\.accent", multi) is None)
@@ -4972,10 +4993,10 @@ def rd(p):
 ctx = rd("MomentExportContext.swift")
 emodel = rd("MomentEditorModel.swift") \
     + rd("MomentEditorModelDragExport.swift")
-multi = rd("MomentHomeMultiSelect.swift") + rd("MomentHomeGridSwipe.swift")
+multi = rd("MomentHomeMultiSelect.swift") + rd("MomentMultiSelectStore.swift") + rd("MomentHomeGridSwipe.swift")  # SZ216 拆分合读
 core = rd("MomentMultiExportCore.swift")
 home = rd("MomentHome.swift")
-grid = rd("MomentHomeGrid.swift")
+grid = rd("MomentHomeGridView.swift") + rd("MomentHomeGrid.swift")  # SZ216 拆分合读
 rows = rd("MomentHomeListRows.swift") + rd("MomentHomeMultiSelect.swift")
 dele = rd("MomentLibraryDeletion.swift")
 lib = rd("MomentLibrary.swift")
@@ -8947,7 +8968,7 @@ def need(name, cond):
 need("GLASSSUB-1 token-values", "dyn(0x626267, 0xD8D8DE)" in tok and "var glassSubtitle" in tok)
 need("GLASSSUB-2 light-no-regress", "dyn(0x626267, 0x98989D)" in tok)
 consumers = ["MomentEditorHeader.swift","MomentHomeHeader.swift","MomentEditorMenus.swift",
- "MomentEditorViewPanels.swift","MomentExportPanel.swift","MomentSettingsBackup.swift","MomentRecycleBin.swift",
+ "MomentEditorViewPanels.swift","MomentEditorFindBar.swift","MomentExportPanel.swift","MomentSettingsBackup.swift","MomentRecycleBin.swift",
  "MomentHomeMultiSelect.swift","MomentEditorBlockRow.swift","MomentMdBlockViews.swift",
  "MomentBlockViews.swift"]
 # 线 AT 改判：弱字形两面（菜单 chevron/斜杠空态图标）改走 panelGlyphMuted，
@@ -9349,7 +9370,7 @@ need("SELFVERIFY-4 search-gap-token", "duo.kbCapsuleGap" in src.get("MomentHomeH
 need("SELFVERIFY-5 export-rollback-asserts", all(k in sv for k in ["fallback-valid", "file-rollback", "lib-rollback", "inject-cleared", "success-control"]))
 need("SELFVERIFY-6 avatar-realpress", "anchor-target" in sv and "picker-presented" in sv and "avatar press attach" in sv)
 need("SELFVERIFY-7 memo-bg-chain-exempt", 'accessibilityIdentifier = "memo-background"' in src.get("MomentMemoBackground.swift", "") and '"memo-background"' in src.get("MomentStatusBarRoot.swift", ""))
-need("SELFVERIFY-8 grid-empty-reveal", "ScrollViewReader" in src.get("MomentHomeGrid.swift", "") and 'scrollTo("gridEmpty"' in src.get("MomentHomeGrid.swift", "") and "HOME grid empty reveal" in src.get("MomentDiagCoverage.swift", ""))
+need("SELFVERIFY-8 grid-empty-reveal", "ScrollViewReader" in src.get("MomentHomeGridView.swift", "") and 'scrollTo("gridEmpty"' in src.get("MomentHomeGridView.swift", "") and "HOME grid empty reveal" in src.get("MomentDiagCoverage.swift", ""))
 wf = open("../../../../.github/workflows/ios-simulator.yml", encoding="utf-8", errors="ignore").read()
 need("SELFVERIFY-9 ipad-icon-prodcar", "sim-ipad-springboard-prodcar.png" in wf and "ipad_icon_scan.py" in wf and "prodcar idiom-pad zero confirmed" in wf and "--target-device iphone" in build)
 print("SELFVERIFY FAIL: " + "; ".join(problems) if problems else "SELFVERIFY OK")

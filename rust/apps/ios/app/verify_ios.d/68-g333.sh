@@ -12,7 +12,7 @@ def strip(p):
         if not ln.lstrip().startswith("//"))
 derive = strip("MomentHomeDerive.swift")
 persist = strip("MomentLibraryPersist.swift")
-panels = strip("MomentEditorViewPanels.swift")
+panels = strip("MomentEditorViewPanels.swift") + strip("MomentEditorFindBar.swift")  # SZ216 拆分合读
 content = strip("MomentEditorViewContent.swift")
 view = strip("MomentEditorView.swift")
 zh = json.load(open("../../web/lang/zh-CN.json"))

@@ -10,7 +10,7 @@ def strip(p):
         ln for ln in open(p).read().split("\n")
         if not ln.lstrip().startswith("//"))
 proto = strip("MomentBridgeProtocol.swift")
-disp = strip("MomentBridgeTools.swift")
+disp = strip("MomentBridgeToolSets.swift") + strip("MomentBridgeTools.swift")  # SZ216 拆分合读
 crypto = strip("MomentBridgeCrypto.swift")
 body = strip("MomentBridgeBodyTools.swift")
 batch = strip("MomentBridgeBatch.swift")

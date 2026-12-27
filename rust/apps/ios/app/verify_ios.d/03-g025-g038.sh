@@ -924,7 +924,8 @@ for i in seg_calls(a, b):
 a, b = find("private func squareCard"), find("var newCardRow")  # 272批G改判：squareTextCard 随 HomeMemoCard 抽出至 memoRow 之后，squareCard 段尾认 newCardRow
 for i in seg_calls(a, b):
     k = key_by_next(i, [("library.togglePin(memo)", "squareCard pin"),
-                        ("library.softRemove(memo)", "squareCard delete")])
+                        ("library.softRemove(memo)", "squareCard delete"),
+                        ("swipeLockToggle(memo)", "squareCard lock")])  # 锁定批三左滑锁定钮辞焦（2026-12-27 改判）
     found[k or f"UNNAMED@{i + 1}"] = i
 a, b = find("func memoRow"), find("private func titleRow")
 for i in seg_calls(a, b):
@@ -954,6 +955,8 @@ for i in mcalls:
         found["memoRow delete"] = i
     elif "library.togglePin(memo)" in nxt:
         found["memoRow pin"] = i
+    elif "onLock()" in nxt:
+        found["memoRow lock"] = i  # 锁定批三左滑锁定钮辞焦
     else:
         found[f"UNNAMED@M{i + 1}"] = i
 REGISTERED = {
@@ -963,6 +966,7 @@ REGISTERED = {
     "header resign wiring",
     "makeRowEntry pin", "makeRowEntry delete",
     "squareCard pin", "squareCard delete",
+    "squareCard lock", "memoRow lock",
     "memoRow delete", "memoRow pin",
     "memoRow resign wiring",
 }
@@ -983,14 +987,14 @@ F30CODE=$?
 [ -n "$F30CENSUS" ] && echo "$F30CENSUS" | sed 's/^/  /'
 if census @e CAP30 "$CAP30" '.focused(searchFocus, equals: fieldID)' PF 'searchCloseSrc = "submit"' PF \
    'searchCloseSrc = "clear"' PF && [ "$F30CODE" = 0 ]; then
-  ok "F30-2 回车/清除/辞焦路径点名集齐全（15 点恒等，含竖栏双形态两点）"
+  ok "F30-2 回车/清除/辞焦路径点名集齐全（17 点恒等，含竖栏双形态两点+左滑锁定两点）"
 else
   bad "F30-2 辞焦路径缺失"
 fi
 # F30-3 键盘同源：窄屏 List 与宽屏 ScrollView均交互式滚动收键盘（辞焦即胶囊回缩）；状态迁移 Diag
 # 两行在位（展开一行、回缩带 src）。
 # 硬编清理 A 路：认双形态文件集派生（窄屏 List/宽屏网格逐面在位）。
-ha_scrollkb=$(partA eqf - '.scrollDismissesKeyboard(.interactively)' MomentHome.swift MomentHomeGrid.swift)
+ha_scrollkb=$(partA eqf - '.scrollDismissesKeyboard(.interactively)' MomentHome.swift MomentHomeGridView.swift MomentHomeGrid.swift)
 if census @e LV "$LV" '.scrollDismissesKeyboard(.interactively)' "=${ha_scrollkb}F" 'APP search capsule open' PF \
    'APP search capsule close src=' PF && [ "$ha_scrollkb" -gt 1 ]; then
   ok "F30-3 滚动收键盘双形态在位 + 迁移打点齐全"
@@ -1380,8 +1384,12 @@ fi
 # SH-3 搜索计算单点：computeSearchHits 出现恰 4 行（定义 1 + 调用 3：search /bridgeSearchIds /
 # 失效刷新）——匹配逻辑全仓一份，旧桥内嵌复制体回潮即红。
 # 硬编清理 A 路：认定义/调用上下文集派生（失效刷新/定义/search/桥逐点在位）。
-ha_compute=$(partA eq "$LIBALL" 'computeSearchHits(query:' 'func refreshSearchHitsIfStale' 'func computeSearchHits' 'func search(_ q: String)' 'func bridgeSearchIds')
-if census @f "$LIBALL" 'computeSearchHits(query:' "=${ha_compute}F" && [ "$ha_compute" -gt 1 ]; then
+# 改判（2026-12-27 锁定批三）：签名增
+# includeSessionUnlocked 形参后定义/两调用多行
+# 化，单行 query 字面只剩桥路——模式改认调用
+# 名本体，四段逐段恰一口径不变。
+ha_compute=$(partA eq "$LIBALL" 'computeSearchHits(' 'func refreshSearchHitsIfStale' 'func computeSearchHits' 'func search(_ q: String)' 'func bridgeSearchIds')
+if census @f "$LIBALL" 'computeSearchHits(' "=${ha_compute}F" && [ "$ha_compute" -gt 1 ]; then
   ok "SH-3 搜索计算单点（定义 1 + 调用 3）"
 else
   bad "SH-3 搜索计算分叉（定义/调用计数漂移）"
@@ -1894,7 +1902,8 @@ assert set(g.LOCALES) == {"zh-Hans","zh-Hant","en","ja","ko"}
 # 映射即红）；短语键在 Swift 中以 \(.applicationName)
 # 形态出现，映射键以 ${applicationName} 形态对账。
 swift = pathlib.Path("MomentIOS27.swift").read_text(
-    encoding="utf-8")
+    encoding="utf-8") + pathlib.Path(
+    "MomentNoteAI.swift").read_text(encoding="utf-8")  # SZ216 拆分：AI dialog 键随 NoteAI 迁册合读
 for key, _ in g.LOCALIZABLE + g.APPSHORTCUTS:
     probe = key.replace("${applicationName}",
                         "\\(.applicationName)")
@@ -2120,7 +2129,7 @@ fi
 # getter 三参）；②属性单投影含
 # textContent+displayName；③IndexedEntityQuery
 # 重建应答同归 SpotlightIndexer 重供；④账本单
-# 飞+cn1 戳（旧 cl1/ck1/cj1 戳残留即红，负对照；
+# 飞+lk1 戳（锁定批一升版自 cr1，旧 cr1/cq1/cn1/cl1/ck1/cj1 戳残留即红，负对照；
 # ⑤探针判读认标识三式+首条标识留痕；⑥处理
 # 器认 indexingKey 与 IndexedEntityQuery，产出
 # entities/queries/actions 三节与 Mac 链收割
@@ -2139,7 +2148,8 @@ if census @f MomentIOS27.swift \
    'func reindexAllEntities' P \
    'resupplyEntities' P \
    @f MomentSpotlight.swift \
-   '"cr1|"' P \
+   '"lk1|"' P \
+   '"cr1|"' A \
    '"cq1|"' A \
    '"cn1|"' A \
    '"cl1|"' A \
@@ -2323,11 +2333,12 @@ fi
 # 删除双面、任一面失败回滚）；②呈现字段补
 # 齐（thumbnailData 必填、过期认一年滚动、
 # distantFuture 零残留负对照）；③账本戳
-# cr1 整集重供；④开关判据退役（判据只认下
+# lk1 整集重供（锁定批一升版自 cr1）；④开关判据退役（判据只认下
 # 拉浮出）；⑤升级延迟复验（重置后 +25s/
 # +90s 系统枚举、missing 检出整集补供）。
 if census @f MomentSpotlight.swift \
-   'cr1|' P \
+   'lk1|' P \
+   'cr1|' A \
    'cq1|' A \
    'item-index-default' P \
    'defaultIndex' P \

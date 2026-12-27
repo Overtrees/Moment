@@ -12,7 +12,7 @@ def strip(p):
         ln for ln in open(p).read().split("\n")
         if not ln.lstrip().startswith("//"))
 events = strip("MomentBridgeEvents.swift")
-tools = strip("MomentBridgeTools.swift")
+tools = strip("MomentBridgeToolSets.swift") + strip("MomentBridgeTools.swift")  # SZ216 拆分合读
 proto = strip("MomentBridgeProtocol.swift")
 diag = strip("MomentDiag.swift")
 psettings = strip("MomentBridgePluginSettings.swift") + strip("MomentBridgeExtUX.swift")
