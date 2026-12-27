@@ -4751,6 +4751,7 @@ fn App() -> Element {
             } else if *page.read() == "settings" {
                 settings::SettingsView {
                     data,
+                    manifest,
                     font_size,
                     closing: closing_name == Some("settings"),
                     on_back: move |_| nav.go_back(""),

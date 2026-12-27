@@ -37,6 +37,8 @@ struct BridgePluginIndexEntry: Identifiable {
     let network: [String]
     /// 系统分享声明（与 manifest share 对账）。
     let share: [String]
+    /// 附件声明（与 manifest attachments 对账）。
+    let attachments: Bool
     let nameI18n: [String: String]
     let descriptionI18n: [String: String]
 
@@ -133,6 +135,9 @@ enum BridgePluginIndex {
                 share: (d["share"] as? [Any])?
                     .compactMap { $0 as? String }
                     ?? [],
+                attachments:
+                    (d["attachments"] as? Bool)
+                    ?? false,
                 nameI18n: (d["nameI18n"]
                     as? [String: String]) ?? [:],
                 descriptionI18n: (d["descriptionI18n"]
@@ -288,6 +293,8 @@ enum BridgePluginIndex {
                               == entry.network.sorted(),
                           m.share.sorted()
                               == entry.share.sorted(),
+                          m.attachments
+                              == entry.attachments,
                           m.publicKey == entry.publicKey,
                           m.iconSymbol
                               == entry.iconSymbol,
@@ -774,15 +781,16 @@ enum BridgePluginCapabilities {
 }
 
 // ── moment.share 契约（二期，features.share
-// 默认关）：manifest share 声明 text/url
+// 默认开）：manifest share 声明 text/url
 // 子集，宿主拉起系统分享面、目标由用户选，
 // 后台/无呈现面拒绝，不冒充直发。双端同形
 // 真源 docs/HOST-API-UPGRADE.md §4.3，Web
 // 同式实现 plugin-host/share.js，conformance
-// 向量锁常量/回码/门序。开关默认关：关时
+// 向量锁常量/回码/门序。276 翻开默认开：
+// 未设值即开，插件页开关行显式关后
 // capabilities.features.share=false、调用回
-// share_disabled，零行为变更（275 合批门）。
-// 开关只认本机 UserDefaults，无远程开启面。
+// share_disabled。开关只认本机 UserDefaults，
+// 无远程开启面。
 enum BridgePluginShare {
     static let kinds = ["text", "url"]
     static let maxPerRun = 3
@@ -791,8 +799,15 @@ enum BridgePluginShare {
     static let urlMaxChars = 2048
     static let waitMaxSeconds: TimeInterval = 180
     static var enabled: Bool {
-        UserDefaults.standard.bool(
-            forKey: "bridgePluginShareEnabled")
+        get {
+            UserDefaults.standard.object(
+                forKey: "bridgePluginShareEnabled")
+                as? Bool ?? true
+        }
+        set {
+            UserDefaults.standard.set(newValue,
+                forKey: "bridgePluginShareEnabled")
+        }
     }
     /// 已校验分享载荷（title 伴随 text/url，
     /// 单独 title 不成立）。

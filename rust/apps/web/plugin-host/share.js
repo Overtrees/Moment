@@ -1,5 +1,5 @@
 // moment.share Web 同形面（宿主 API 二期，
-// features.share 默认关）：与 iOS
+// features.share 默认开）：与 iOS
 // BridgePluginShare（MomentBridgePluginIndex.swift）
 // 同契约——manifest share 声明 text/url 子集、
 // 门序（配额 → 开关 → 声明/载荷校验 → 前台
@@ -29,8 +29,9 @@
     const e = new Error(message || code); e.code = code;
     return e;
   }
-  // 开关默认关：只认宿主显式传入 enabled===true，
-  // 无远程开启面（与 iOS 本机 UserDefaults 同义）。
+  // 开关只认宿主显式传入 enabled===true（面板
+  // 认本机开关默认开 276 翻开），无远程开启面
+  // （与 iOS 本机 UserDefaults 同义）。
   function enabled(opts) {
     return !!(opts && opts.enabled === true);
   }

@@ -398,7 +398,160 @@ fn canonical_json(v: &serde_json::Value) -> String {
     }
 }
 
-pub(crate) fn open(mut data: Signal<BackupFile>) {
+/// 附件单件上限（与 attachment-handles.js
+/// LIMITS.attachmentMaxBytes / iOS 同值，
+/// conformance 对账）。
+const ATTACHMENT_MAX_BYTES: u64 = 33554432;
+
+/// 附件 resolve 真存储面（276）：篇属主校验
+/// （附件须被该篇文档引用）+ 锁定篇只回
+/// locked 不回名/字节 + manifest 名/类型 +
+/// IDB 字节 base64。不存在回 null（面板注册
+/// 表回 attachment_not_found），超限回码。
+async fn attachment_resolve(
+    data: Signal<BackupFile>,
+    note_id: &str,
+    attachment_id: &str,
+) -> Result<serde_json::Value, &'static str> {
+    let (locked, owned) = {
+        let backup = data.read();
+        let Some(memo) = backup.memos.iter()
+            .find(|m| m.id.to_string() == note_id)
+        else {
+            return Ok(serde_json::Value::Null);
+        };
+        (memo.is_locked(),
+         ex::export_doc_file_ids(&memo.doc)
+            .iter().any(|id| id == attachment_id))
+    };
+    if locked {
+        return Ok(serde_json::json!({"locked": true}));
+    }
+    if !owned {
+        return Ok(serde_json::Value::Null);
+    }
+    let manifest_raw = persist::truth_snapshot().await
+        .map(|(_, m)| m).unwrap_or_else(|| "{}".into());
+    let manifest: serde_json::Value =
+        serde_json::from_str(&manifest_raw)
+            .unwrap_or(serde_json::Value::Null);
+    let entry = manifest.get("attachments")
+        .and_then(|a| a.get(attachment_id));
+    let name = entry.and_then(|e| e.get("name"))
+        .and_then(|v| v.as_str())
+        .unwrap_or(attachment_id).to_string();
+    let mime = entry.and_then(|e| e.get("type"))
+        .and_then(|v| v.as_str())
+        .unwrap_or("application/octet-stream")
+        .to_string();
+    let Some(blob) =
+        persist::get_attachment_blob(attachment_id).await
+    else {
+        return Ok(serde_json::Value::Null);
+    };
+    if crate::blobio::blob_size(&blob)
+        > ATTACHMENT_MAX_BYTES
+    {
+        return Err("attachment_too_large");
+    }
+    let buf = wasm_bindgen_futures::JsFuture::from(
+        blob.array_buffer()).await
+        .map_err(|_| "attachment_not_found")?;
+    let bytes = js_sys::Uint8Array::new(&buf).to_vec();
+    Ok(serde_json::json!({
+        "locked": false, "name": name, "mime": mime,
+        "dataB64": moment_core::base64::encode(&bytes),
+    }))
+}
+
+/// 附件 commit 真落块（276）：锁定篇拒、字节
+/// 经入店漏斗（去重+manifest 登记）落 IDB、
+/// 附件块追加篇末并落盘；落盘失败回滚内存
+/// 篇集不假成功。回 {attachmentId, blockId}。
+async fn attachment_commit(
+    mut data: Signal<BackupFile>,
+    manifest: Signal<String>,
+    note_id: &str,
+    name: &str,
+    mime: &str,
+    data_b64: &str,
+) -> Result<serde_json::Value, &'static str> {
+    let locked = {
+        let backup = data.read();
+        let Some(memo) = backup.memos.iter()
+            .find(|m| m.id.to_string() == note_id)
+        else {
+            return Err("attachment_not_found");
+        };
+        memo.is_locked()
+    };
+    if locked {
+        return Err("note_locked");
+    }
+    let bytes = moment_core::base64::decode(data_b64);
+    if moment_core::base64::encode(&bytes) != data_b64 {
+        return Err("invalid_params");
+    }
+    if bytes.len() as u64 > ATTACHMENT_MAX_BYTES {
+        return Err("attachment_too_large");
+    }
+    let Some(blob) =
+        crate::blobio::blob_from_bytes(&bytes, mime)
+    else {
+        return Err("invalid_params");
+    };
+    let stamp = js_sys::Date::now() as u64;
+    let rand = (js_sys::Math::random() * 1e9) as u64;
+    let new_fid = format!("att-plugin-{stamp}-{rand}");
+    let fid = match crate::attach::store_attachment(
+        manifest, name, mime, &blob, new_fid).await
+    {
+        Ok(stored) => stored.fid().to_string(),
+        Err(crate::attach::StoreErr::StorageFull) =>
+            return Err("plugin_quota_exceeded"),
+        Err(_) => return Err("invalid_params"),
+    };
+    let block_id = format!("blk-plugin-{stamp}-{rand}");
+    let node_json = if mime.starts_with("image/") {
+        serde_json::json!({"type": "image",
+            "id": block_id, "children": [],
+            "attrs": {"fileId": fid}})
+    } else {
+        serde_json::json!({"type": "attachment",
+            "id": block_id, "children": [],
+            "attrs": {"fileId": fid},
+            "name": name, "status": "done",
+            "image": false})
+    };
+    let node: moment_core::Node =
+        serde_json::from_value(node_json)
+            .map_err(|_| "invalid_params")?;
+    let prior = data.read().clone();
+    {
+        let mut backup = data.write();
+        let Some(memo) = backup.memos.iter_mut()
+            .find(|m| m.id.to_string() == note_id)
+        else {
+            return Err("attachment_not_found");
+        };
+        memo.doc.push(node);
+    }
+    let backup = data.read().clone();
+    if persist::save_backup_full(&backup).await.is_err() {
+        data.set(prior);
+        return Err("invalid_params");
+    }
+    diag::log("PLUGIN", &format!(
+        "attachment commit note={note_id} fid={fid} \
+         bytes={} src=plugin", bytes.len()));
+    Ok(serde_json::json!({
+        "attachmentId": fid, "blockId": block_id }))
+}
+
+pub(crate) fn open(
+    mut data: Signal<BackupFile>,
+    manifest: Signal<String>,
+) {
     let lang = crate::i18n::current();
     diag::log("PLUGIN",
         &format!("panel open memos={} src=plugin",
@@ -410,6 +563,7 @@ pub(crate) fn open(mut data: Signal<BackupFile>) {
               try {{
                 if (!window.MomentPluginHost) {{
                   for (const name of ['plugin-share.js',
+                      'plugin-attachment-handles.js',
                       'plugin-host.js',
                       'plugin-connection.js',
                       'plugin-panel.js',
@@ -494,6 +648,56 @@ pub(crate) fn open(mut data: Signal<BackupFile>) {
                             &data2.read().clone()).await;
                         let _ = document::eval(&format!(
                             "window.__mnSnapResolve({id},{fresh})"));
+                    });
+                }
+                Some("attachmentResolve") => {
+                    let id = msg.get("id")
+                        .and_then(|v| v.as_u64()).unwrap_or(0);
+                    let note_id = msg.get("noteId")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("").to_string();
+                    let att_id = msg.get("attachmentId")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("").to_string();
+                    let data2 = data;
+                    spawn(async move {
+                        let (ok, value, code) = match
+                            attachment_resolve(
+                                data2, &note_id, &att_id)
+                                .await
+                        {
+                            Ok(v) => (true, v, ""),
+                            Err(c) => (false,
+                                serde_json::Value::Null, c),
+                        };
+                        let _ = document::eval(&format!(
+                            "window.__mnAttResolve({id},\
+                             {ok},{value},{code:?})"));
+                    });
+                }
+                Some("attachmentCommit") => {
+                    let id = msg.get("id")
+                        .and_then(|v| v.as_u64()).unwrap_or(0);
+                    let field = |k: &str| msg.get(k)
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("").to_string();
+                    let (note_id, name, mime, b64) = (
+                        field("noteId"), field("name"),
+                        field("mime"), field("dataB64"));
+                    let data2 = data;
+                    spawn(async move {
+                        let (ok, value, code) = match
+                            attachment_commit(data2, manifest,
+                                &note_id, &name, &mime, &b64)
+                                .await
+                        {
+                            Ok(v) => (true, v, ""),
+                            Err(c) => (false,
+                                serde_json::Value::Null, c),
+                        };
+                        let _ = document::eval(&format!(
+                            "window.__mnAttResolve({id},\
+                             {ok},{value},{code:?})"));
                     });
                 }
                 Some("apply") => {

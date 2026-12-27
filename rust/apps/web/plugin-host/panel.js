@@ -36,8 +36,9 @@
   const LS_PLUGIN_DATA = "moment_web_plugin_data_v1";
   const LS_QUEUE = "moment_web_plugin_queue_v1";
   const LS_CALLS = "moment_web_recent_calls_v1";
-  // moment.share 本机开关（默认关，无远程开启
-  // 面，同 iOS bridgePluginShareEnabled）。
+  // moment.share 本机开关（276 翻开默认开，
+  // 已安装组下方开关行可关，无远程开启面，
+  // 同 iOS bridgePluginShareEnabled）。
   const LS_SHARE = "moment_web_share_enabled_v1";
   const LS_DEV = "moment_web_dev_mode_v1";
   const LANG_CODES = ["zh-CN", "zh-TW", "en-US",
@@ -114,7 +115,7 @@
       recordsDiag: "记录与诊断",
       advSummaryQueue: "队列 {pending} 待执行 · {failed} 失败",
       firstCall: "最近：{source} · {tool} · {result}",
-      runDisabled: "已停用，先启用再运行", backgroundTask: "后台任务", devMode: "开发模式", unsigned: "未签名", devConfirmTitle: "开启开发模式", devConfirmNote: "开启后可安装未签名插件，未签名插件将常驻标记，请只安装可信来源。", adjust: "调整", collapse: "收起", },
+      runDisabled: "已停用，先启用再运行", backgroundTask: "后台任务", devMode: "开发模式", shareMode: "系统分享", sharePerm: "系统分享（由你选择去向）", attPerm: "附件读写（锁定笔记不可读）", unsigned: "未签名", devConfirmTitle: "开启开发模式", devConfirmNote: "开启后可安装未签名插件，未签名插件将常驻标记，请只安装可信来源。", adjust: "调整", collapse: "收起", },
     "zh-TW": { title: "Moment 擴充", store: "外掛商店",
       installed: "已安裝", install: "安裝", run: "執行",
       remove: "移除", close: "關閉", empty: "暫無",
@@ -184,7 +185,7 @@
       recordsDiag: "記錄與診斷",
       advSummaryQueue: "佇列 {pending} 待執行 · {failed} 失敗",
       firstCall: "最近：{source} · {tool} · {result}",
-      runDisabled: "已停用，先啟用再執行", backgroundTask: "背景任務", devMode: "開發模式", unsigned: "未簽名", devConfirmTitle: "開啟開發模式", devConfirmNote: "開啟後可安裝未簽名外掛，未簽名外掛將常駐標記，請只安裝可信來源。", adjust: "調整", collapse: "收起", },
+      runDisabled: "已停用，先啟用再執行", backgroundTask: "背景任務", devMode: "開發模式", shareMode: "系統分享", sharePerm: "系統分享（由你選擇去向）", attPerm: "附件讀寫（鎖定筆記不可讀）", unsigned: "未簽名", devConfirmTitle: "開啟開發模式", devConfirmNote: "開啟後可安裝未簽名外掛，未簽名外掛將常駐標記，請只安裝可信來源。", adjust: "調整", collapse: "收起", },
     "en-US": { title: "Moment Extensions",
       store: "Plugin store", installed: "Installed",
       install: "Install", run: "Run", remove: "Remove",
@@ -267,7 +268,7 @@
       recordsDiag: "Records & diagnostics",
       advSummaryQueue: "Queue {pending} pending · {failed} failed",
       firstCall: "Latest: {source} · {tool} · {result}",
-      runDisabled: "Disabled; enable it before running", backgroundTask: "Background tasks", devMode: "Developer mode", unsigned: "Unsigned", devConfirmTitle: "Turn on developer mode", devConfirmNote: "Unsigned plugins can then be installed and stay marked. Only install from sources you trust.", adjust: "Adjust", collapse: "Show less", },
+      runDisabled: "Disabled; enable it before running", backgroundTask: "Background tasks", devMode: "Developer mode", shareMode: "System share", sharePerm: "System share (you pick the destination)", attPerm: "Attachment read/write (locked notes unreadable)", unsigned: "Unsigned", devConfirmTitle: "Turn on developer mode", devConfirmNote: "Unsigned plugins can then be installed and stay marked. Only install from sources you trust.", adjust: "Adjust", collapse: "Show less", },
     "ja-JP": { title: "Moment 拡張", store: "プラグインストア",
       installed: "インストール済み", install: "インストール",
       run: "実行", remove: "削除", close: "閉じる",
@@ -343,7 +344,7 @@
       recordsDiag: "記録と診断",
       advSummaryQueue: "キュー待機 {pending} · 失敗 {failed}",
       firstCall: "最新：{source} · {tool} · {result}",
-      runDisabled: "無効です。有効化してから実行してください", backgroundTask: "バックグラウンドタスク", devMode: "開発者モード", unsigned: "未署名", devConfirmTitle: "開発者モードを有効化", devConfirmNote: "未署名プラグインをインストールでき、常時マークされます。信頼できる入手元のみにしてください。", adjust: "調整", collapse: "閉じる", },
+      runDisabled: "無効です。有効化してから実行してください", backgroundTask: "バックグラウンドタスク", devMode: "開発者モード", shareMode: "システム共有", sharePerm: "システム共有（送信先はあなたが選択）", attPerm: "添付ファイルの読み書き（ロック中のノートは不可）", unsigned: "未署名", devConfirmTitle: "開発者モードを有効化", devConfirmNote: "未署名プラグインをインストールでき、常時マークされます。信頼できる入手元のみにしてください。", adjust: "調整", collapse: "閉じる", },
     "ko-KR": { title: "Moment 확장", store: "플러그인 스토어",
       installed: "설치됨", install: "설치", run: "실행",
       remove: "제거", close: "닫기", empty: "없음",
@@ -416,7 +417,7 @@
       recordsDiag: "기록 및 진단",
       advSummaryQueue: "대기열 {pending} 대기 · {failed} 실패",
       firstCall: "최근: {source} · {tool} · {result}",
-      runDisabled: "사용 안 함 상태입니다. 먼저 사용으로 바꾸세요", backgroundTask: "백그라운드 작업", devMode: "개발자 모드", unsigned: "서명 없음", devConfirmTitle: "개발자 모드 켜기", devConfirmNote: "서명 없는 플러그인을 설치할 수 있으며 상시 표시됩니다. 신뢰할 수 있는 출처만 설치하세요.", adjust: "조정", collapse: "접기", },
+      runDisabled: "사용 안 함 상태입니다. 먼저 사용으로 바꾸세요", backgroundTask: "백그라운드 작업", devMode: "개발자 모드", shareMode: "시스템 공유", sharePerm: "시스템 공유(대상은 직접 선택)", attPerm: "첨부 파일 읽기/쓰기(잠긴 노트는 불가)", unsigned: "서명 없음", devConfirmTitle: "개발자 모드 켜기", devConfirmNote: "서명 없는 플러그인을 설치할 수 있으며 상시 표시됩니다. 신뢰할 수 있는 출처만 설치하세요.", adjust: "조정", collapse: "접기", },
   };
   const load = (k, d) => {
     try { return JSON.parse(localStorage.getItem(k)) || d; }
@@ -424,6 +425,12 @@
   };
   const save = (k, v) =>
     localStorage.setItem(k, JSON.stringify(v));
+  // share 开关现读：未设默认开，显式关才关。
+  const shareOn = () => {
+    try {
+      return localStorage.getItem(LS_SHARE) !== "false";
+    } catch (_) { return true; }
+  };
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g,
     (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;",
       '"': "&quot;" }[c]));
@@ -661,6 +668,10 @@
       if ((m.network || []).length)
         lines.push(t.network + m.network.join(", ")
           + "。" + t.networkNote);
+      if ((m.share || []).length)
+        lines.push(t.sharePerm);
+      if (m.attachments === true)
+        lines.push(t.attPerm);
       return lines;
     }
     async function installChain(source, o) {
@@ -1449,6 +1460,16 @@
               data-safety="moment.safety.config"
               aria-label="${esc(t.devMode)}"
               ${devMode ? "checked" : ""}>
+          </div>
+          <div data-role="share-mode"
+            style="display:flex;align-items:center;gap:10px;margin-top:10px">
+            <span style="flex:1"><strong>${esc(lt(
+              "bridge.plugin_share", t.shareMode))}</strong>
+            ${note(shareOn() ? t.enabled : t.disabled)}</span>
+            <input type="checkbox" data-act="share-mode"
+              data-safety="moment.safety.config"
+              aria-label="${esc(t.shareMode)}"
+              ${shareOn() ? "checked" : ""}>
           </div>`);
       colEl.querySelector("[data-act=check-updates]")
         .onclick = () => guarded("check-updates", async () => {
@@ -1480,6 +1501,14 @@
           renderInstalled();
         };
       wireUpdateButtons(colEl);
+      colEl.querySelector("[data-act=share-mode]")
+        .onchange = (el) => {
+          save(LS_SHARE, el.target.checked);
+          log("plugin share "
+            + (el.target.checked ? "on" : "off")
+            + " src=plugin-panel");
+          renderInstalled();
+        };
       colEl.querySelectorAll("[data-enable]")
         .forEach((el) => el.onchange = () => {
           const id = el.dataset.enable;
@@ -1515,8 +1544,9 @@
         .forEach((el) => el.onclick = () =>
           runInstalled(el.dataset.run));
     }
-    // moment.share 呈现钩子（275 合批接线）：
-    // 开关认 LS_SHARE 现读默认关，声明认 manifest
+    // moment.share 呈现钩子（275 合批接线，
+    // 276 翻开）：开关认 LS_SHARE 现读默认开，
+    // 声明认 manifest
     // share，门序/回码认 share.js createShare；
     // share.js 未装载回 undefined，宿主回
     // share_disabled 不假成功。呈现期间根层常驻
@@ -1527,7 +1557,7 @@
       const S = global.MomentPluginShare;
       if (!S) return undefined;
       const shareFn = S.createShare({
-        enabled: load(LS_SHARE, false) === true,
+        enabled: shareOn(),
         declared: manifest.share || [],
         onDiag: (line) => log(line
           + " src=plugin:" + manifest.id),
@@ -1542,6 +1572,139 @@
         document.body.appendChild(mark);
         try { return await shareFn(payload); }
         finally { mark.remove(); }
+      };
+    }
+    // moment.attachments 钩子（276 Web 注入）：
+    // 注册表认 attachment-handles.js（声明∩
+    // 授权∩属主∩锁定门单源），字节经
+    // opts.onAttachmentResolve/Commit 接 Rust
+    // 真存储（篇属主+锁定复核在 Rust 侧）；
+    // 模块/通道缺失回 undefined，宿主回
+    // attachment_feature_disabled 不假成功。
+    // resolve 为同步回调：读 op 前预取刷新
+    // 缓存（锁定态每次现核），未声明/未授时
+    // 不预取、直交注册表回 scope_denied 不
+    // 作存在性探针。commit 回调异步真落块，
+    // 失败回码不假成功。Diag 只记 op/code。
+    function makeAttachmentsHook(manifest, grants) {
+      const A = global.MomentAttachmentHandles;
+      if (!A || typeof opts.onAttachmentResolve
+            !== "function"
+          || typeof opts.onAttachmentCommit
+            !== "function")
+        return undefined;
+      const cache = new Map();
+      const handleTargets = new Map();
+      const keyOf = (noteId, attId) =>
+        noteId + "\u0000" + attId;
+      const reg = A.createRegistry({
+        enabled: A.FEATURE_ENABLED === true,
+        resolve: (noteId, attId) =>
+          cache.get(keyOf(noteId, attId)) || null,
+        noteLocked: (noteId) => {
+          const memo = ((opts.snapshot || {}).memos
+            || []).find((m) =>
+              String(m.id) === String(noteId));
+          return !!(memo && memo.locked === true);
+        },
+        commitWrite: async (noteId, name, mime,
+            bytes) => {
+          let bin = "";
+          for (let i = 0; i < bytes.length;
+              i += 8192)
+            bin += String.fromCharCode(
+              ...bytes.subarray(i, i + 8192));
+          return opts.onAttachmentCommit({
+            noteId, name, mime,
+            dataB64: btoa(bin) });
+        },
+      });
+      const ctx = {
+        pluginId: manifest.id,
+        runId: "run-" + Date.now().toString(36)
+          + "-" + Math.random().toString(36)
+            .slice(2, 10),
+        declared: manifest.attachments === true,
+        grants: { read: grants.read === true,
+          write: grants.write === true },
+      };
+      const b64Bytes = (s) => {
+        const bin = atob(s || "");
+        const out = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++)
+          out[i] = bin.charCodeAt(i);
+        return out;
+      };
+      return async (m, op, args) => {
+        args = args || {};
+        try {
+          if ((op === "open" || op === "stat"
+                || op === "readChunk")
+              && ctx.declared && ctx.grants.read) {
+            // stat/readChunk 只持句柄：属主篇/附件
+            // 认打开时登记的缓存键反查预取目标。
+            let noteId = args.noteId;
+            let attId = args.attachmentId;
+            if (op !== "open") {
+              const known = handleTargets
+                .get(args.handle);
+              if (known) {
+                noteId = known.noteId;
+                attId = known.attachmentId;
+              }
+            }
+            if (typeof noteId === "string"
+                && typeof attId === "string") {
+              const got = await opts
+                .onAttachmentResolve(noteId, attId);
+              if (got && got.locked === true)
+                cache.set(keyOf(noteId, attId), {
+                  name: "", mime: "",
+                  bytes: new Uint8Array(0),
+                  locked: true });
+              else if (got)
+                cache.set(keyOf(noteId, attId), {
+                  name: got.name, mime: got.mime,
+                  bytes: b64Bytes(got.dataB64),
+                  locked: false });
+              else cache.delete(keyOf(noteId, attId));
+            }
+          }
+          let out;
+          if (op === "open") {
+            out = reg.open(ctx, args);
+            handleTargets.set(out.handle, {
+              noteId: args.noteId,
+              attachmentId: args.attachmentId });
+          } else if (op === "stat")
+            out = reg.stat(ctx, args.handle);
+          else if (op === "readChunk")
+            out = reg.readChunk(ctx, args.handle,
+              args);
+          else if (op === "close") {
+            out = reg.close(ctx, args.handle);
+            handleTargets.delete(args.handle);
+          } else if (op === "beginWrite")
+            out = reg.beginWrite(ctx, args);
+          else if (op === "writeChunk")
+            out = reg.writeChunk(ctx, args.uploadId,
+              args);
+          else if (op === "commitWrite")
+            out = await reg.commitWrite(ctx,
+              args.uploadId);
+          else if (op === "abortWrite")
+            out = reg.abortWrite(ctx, args.uploadId);
+          else throw err("invalid_params",
+            "unknown attachments op: " + op);
+          log("PLUGIN attachments op=" + op
+            + " ok=1 src=plugin:" + manifest.id);
+          return out;
+        } catch (ex) {
+          log("PLUGIN attachments op=" + op
+            + " code=" + (ex.code || "internal")
+            + " src=plugin:" + manifest.id);
+          throw ex;
+        }
       };
     }
     async function runInstalled(id) {
@@ -1590,8 +1753,9 @@
             rescueOpenReadonly:
               opts.onRescueOpenReadonly || undefined,
             share: makeShareHook(pkg.manifest),
-            shareEnabled:
-              load(LS_SHARE, false) === true,
+            shareEnabled: shareOn(),
+            attachments: makeAttachmentsHook(
+              pkg.manifest, grants),
           });
         const side = await processSideOps(out);
         if ((rec.manifest.uiDrive || []).length

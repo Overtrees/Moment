@@ -164,6 +164,8 @@ function payload(manifest, body) {
           .update(configCanonical(config), "utf8")
           .digest("hex")
       : "")
+    + (manifest.attachments === true
+      ? "\natt:1" : "")
     + (manifest.icon
       ? "\nicon=" + manifest.icon.symbol + ":"
           + manifest.icon.tint + "\n"

@@ -2,15 +2,16 @@
 // bridge/contract/ATTACHMENT-HANDLES.md）──
 // 不透明句柄供 net/share/ai 面消费，字节不
 // 进脚本；确需字节走 readChunk 分块，写入
-// begin/chunk/commit 原子落块。features 开
-// 关默认关：未启用一切入口回
-// attachment_feature_disabled，不查存在性。
-// 宿主经回调注入附件解析/落块，字节留宿主
-// 侧；本模块不直达存储、不注入脚本面（注
-// 入接线待 host.js 在途改动合入后同批）。
+// begin/chunk/commit 原子落块。276 启用批
+// 翻开：FEATURE_ENABLED=true，脚本面经
+// host.js Worker moment.attachments 注入、
+// 面板钩子接真实存储；声明∩授权∩锁定门
+// 不变，锁定篇默认不可读。宿主经回调注入
+// 附件解析/落块，字节留宿主侧；本模块不
+// 直达存储。
 (function (global) {
   "use strict";
-  const FEATURE_ENABLED = false;
+  const FEATURE_ENABLED = true;
   const LIMITS = Object.freeze({
     attachmentChunkBytes: 65536,
     attachmentMaxBytes: 33554432,
@@ -66,14 +67,15 @@
     return out;
   }
   // capabilities 片段单点：host 合并进
-  // features/limits，开关默认关不虚报。
+  // features/limits（host 另认声明∩钩子）。
   function capabilitiesFragment() {
     return {
       features: { attachments: FEATURE_ENABLED },
       limits: { ...LIMITS },
     };
   }
-  // 注册表：enabled 显式开才可用（默认关）；
+  // 注册表：enabled 显式开才可用（面板认
+  // FEATURE_ENABLED 传入，关时回 disabled）；
   // resolve(noteId, attachmentId) 宿主回调回
   // {name,mime,bytes(Uint8Array),locked} 或
   // null；commitWrite(noteId,name,mime,bytes)

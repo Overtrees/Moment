@@ -128,6 +128,7 @@ mv .editor-asset.js "dist/$EDITOR_ASSET"
 cp manifest.json dist/manifest.json
 # 插件宿主资产（首波）：懒加载，不进 SW CORE/冷启路径。
 cp plugin-host/share.js dist/plugin-share.js
+cp plugin-host/attachment-handles.js dist/plugin-attachment-handles.js
 cp plugin-host/host.js dist/plugin-host.js
 cp plugin-host/connection.js dist/plugin-connection.js
 cp plugin-host/panel.js dist/plugin-panel.js

@@ -54,9 +54,15 @@ struct BridgePluginManifest: Identifiable {
     let network: [String]
     /// 系统分享声明（二期 moment.share）：
     /// text/url 子集，空 = 不分享。签名载荷
-    /// 绑定；features.share 默认关，关时调用
-    /// 回 share_disabled 不拉起分享面。
+    /// 绑定；features.share 默认开（276 翻
+    /// 开，本机开关可关），关时调用回
+    /// share_disabled 不拉起分享面。
     let share: [String]
+    /// 附件句柄声明（二期 moment.attachments）：
+    /// true 才可调，签名载荷 att 段绑定。
+    /// iOS 脚本注入未落地，features.attachments
+    /// 恒 false 如实分端（Web 276 已注入）。
+    let attachments: Bool
     /// 特性图标声明（商店/已安装/实况三面同
     /// 源）：SF Symbol 名 + 分类色名
     /// （ops/diag/create/connector），空 =
@@ -184,6 +190,7 @@ enum BridgePluginPackageParser {
             .compactMap { $0 as? String } ?? []
         let share = (dict["share"] as? [Any])?
             .compactMap { $0 as? String } ?? []
+        let attachmentsRaw = dict["attachments"]
         let icon = dict["icon"] as? [String: Any]
         let iconSymbol =
             (icon?["symbol"] as? String) ?? ""
@@ -201,6 +208,8 @@ enum BridgePluginPackageParser {
             apiVersion: str("apiVersion"),
             tools: tools, uiDrive: uiDrive,
             network: network, share: share,
+            attachments:
+                (attachmentsRaw as? Bool) ?? false,
             iconSymbol: iconSymbol,
             iconTint: iconTint,
             config: configFields ?? [],
@@ -290,6 +299,18 @@ enum BridgePluginPackageParser {
             return .failure(.invalidParams(
                 "plugin share declaration invalid"))
         }
+        // attachments 值域：只认 JSON 布尔（与
+        // Web parsePackage 同回码；NSNumber 数字
+        // 不冒充布尔），非布尔整包拒。
+        guard attachmentsRaw == nil
+                || CFGetTypeID(
+                    attachmentsRaw as CFTypeRef)
+                    == CFBooleanGetTypeID()
+        else {
+            return .failure(.invalidParams(
+                "plugin attachments declaration "
+                + "invalid"))
+        }
         // icon 值域：symbol 字符集（小写字母/
         // 数字/点）+ tint 分类集；半声明（只
         // 给一字段）拒载，不静默回落。
@@ -347,6 +368,7 @@ enum BridgePluginPackageParser {
                : "\ncfg:"
                    + BridgePluginConfigSchema
                        .schemaHash(m.config))
+            + (m.attachments ? "\natt:1" : "")
             + (m.iconSymbol.isEmpty ? "\n"
                : "\nicon=" + m.iconSymbol + ":"
                    + m.iconTint + "\n")

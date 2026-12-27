@@ -20,8 +20,10 @@
 // relay 加密帧，diag.stream 须 ops 授权），queue
 // 入队写面、moment.ui（uiDrive 声明∩grants.ui∩
 // hooks.uiDrive）、moment.data 插件隔离区、
-// moment.share（share 声明∩本机开关默认关、
-// hooks.share 呈现）在位，
+// moment.share（share 声明∩本机开关默认开、
+// hooks.share 呈现）、moment.attachments
+// （attachments 声明∩授权、hooks.attachments
+// 面板接真实存储，锁定篇不可读）在位，
 // capabilities/bridge_status 如实标注。
 (function (global) {
   "use strict";
@@ -315,7 +317,8 @@
   // 与 iOS BridgePluginPackageParser 同口径同回码
   // （conformance 行为锁逐项负对照）：字段完整性、
   // 控制字符禁入、id 字符集、apiVersion 主版本、
-  // uiDrive/network/share/icon/config 值域、
+  // uiDrive/network/share/attachments/icon/
+  // config 值域、
   // 正文非空。未签名
   // 包可解析（publicKey/signature 空），验签面
   // 回 plugin_signature_required，不降级放行。
@@ -390,6 +393,14 @@
             !== manifest.share.length)
       throw err("invalid_params",
         "plugin share declaration invalid");
+    // attachments 声明只认布尔（true 进签名
+    // att 段；非布尔整包拒不静默归一）。
+    if (manifest.attachments !== undefined
+        && typeof manifest.attachments !== "boolean")
+      throw err("invalid_params",
+        "plugin attachments declaration invalid");
+    manifest.attachments =
+      manifest.attachments === true;
     const icon = manifest.icon
       && typeof manifest.icon === "object"
       ? manifest.icon : null;
@@ -414,7 +425,9 @@
   }
   // 签名载荷与 iOS signingPayload / 作者工具
   // sign-plugin.mjs 逐字同式：ui/net/share/
-  // cfg/icon 五段非空才追加（cfg 在 share 后、
+  // cfg/att/icon 段非空才追加（cfg 在 share 后、
+  // att 在 cfg 后 icon 前，attachments:true
+  // 追加 att:1；
   // 值为 config schema 哈希），尾换行认 icon
   // 段（无 icon 补单换行）；config 缺省/空时
   // 载荷逐字节不变。缺段即全件带 icon 插件
@@ -442,6 +455,8 @@
         ? "\ncfg:" + sha256HexSync(
             enc.encode(configCanonical(config)))
         : "")
+      + (manifest.attachments === true
+        ? "\natt:1" : "")
       + (manifest.icon
         ? "\nicon=" + manifest.icon.symbol + ":"
             + manifest.icon.tint + "\n"
@@ -512,6 +527,9 @@
             !["text", "url"].includes(k))
         || new Set(shareDecl).size !== shareDecl.length)
       bad.push("share:invalid");
+    if (manifest.attachments !== undefined
+        && typeof manifest.attachments !== "boolean")
+      bad.push("attachments:invalid");
     if (manifest.icon !== undefined
         && manifest.icon !== null) {
       const icon = manifest.icon;
@@ -553,13 +571,18 @@
       && uiDeclared.length > 0
       && typeof hooks.uiDrive === "function";
     // features.share 认本机开关（hooks.shareEnabled，
-    // 面板认 localStorage 默认关，同 iOS
+    // 面板认 localStorage 默认开，同 iOS
     // BridgePluginShare.enabled）∩ share 声明非空
     // ∩ hooks.share 呈现钩子在位；缺一回 false
     // 不虚报（capabilitiesFor 无钩子恒 false）。
     const shareUsable = hooks.shareEnabled === true
       && (manifest.share || []).length > 0
       && typeof hooks.share === "function";
+    // features.attachments 认声明∩面板钩子
+    // （276 Web 启用；iOS 未注入恒 false 如实
+    // 分端）；逐 op 授权/锁定门在注册表核。
+    const attUsable = manifest.attachments === true
+      && typeof hooks.attachments === "function";
     return {
       apiVersion: REGISTRY.apiVersion,
       hostVersion: HOST_VERSION,
@@ -588,12 +611,18 @@
         confirmMaxMs: LIMITS.confirmMaxMs,
         confirmMaxPerRun: LIMITS.confirmMaxPerRun,
         logMaxPerRun: LIMITS.logMaxPerRun,
-        logMaxChars: LIMITS.logMaxChars },
+        logMaxChars: LIMITS.logMaxChars,
+        attachmentChunkBytes: 65536,
+        attachmentMaxBytes: 33554432,
+        attachmentHandleTtlMs: 300000,
+        attachmentMaxHandles: 16,
+        attachmentMaxUploads: 4 },
       features: { call: true, confirm: true, log: true,
         uiDrive: uiUsable, data: true, events: true,
         queue: true, queueDrain: true,
         net: false, share: shareUsable, config: false,
-        ai: false, commands: false, triggers: false },
+        ai: false, commands: false, triggers: false,
+        attachments: attUsable },
       uiDrive: grants.ui === true ? uiDeclared : [],
       implementedTools: [...IMPLEMENTED].sort(),
       events: { transport: "web-local", sealed: false,
@@ -632,6 +661,9 @@
     if (!setEq(e.uiDrive, m.uiDrive)) bad.push("uiDrive");
     if (!setEq(e.network, m.network)) bad.push("network");
     if (!setEq(e.share, m.share)) bad.push("share");
+    if ((e.attachments === true)
+        !== (m.attachments === true))
+      bad.push("attachments");
     const ei = e.icon || null; const mi = m.icon || null;
     if ((ei === null) !== (mi === null)
         || (ei && (ei.symbol !== mi.symbol
@@ -3411,6 +3443,19 @@
             "moment.share is disabled");
         return hooks.share(manifest, payload);
       },
+      // moment.attachments：配额计入 call 共用
+      // 账；声明/授权/属主/锁定/配额门认面板
+      // 钩子内 attachment-handles 注册表（与
+      // iOS 同形状态机）；无钩子回
+      // attachment_feature_disabled 不假成功。
+      async attachments(manifest, op, args) {
+        if (++calls > LIMITS.maxCalls)
+          throw err("plugin_quota_exceeded");
+        if (typeof hooks.attachments !== "function")
+          throw err("attachment_feature_disabled",
+            "moment.attachments is disabled");
+        return hooks.attachments(manifest, op, args);
+      },
       // moment.data 隔离区：命名空间认 manifest.id，
       // 配额/键数/单值上限如实拒。
       data(manifest, op, key, value) {
@@ -3529,6 +3574,34 @@
           capabilities(){return d.capabilities;},
           share(payload){return unwrap(syncRequest(
             {kind:"share",payload:payload||{}}));},
+          attachments:Object.freeze({
+            open(args){return unwrap(syncRequest(
+              {kind:"attachments",op:"open",
+               args:args||{}}));},
+            stat(handle){return unwrap(syncRequest(
+              {kind:"attachments",op:"stat",
+               args:{handle}}));},
+            readChunk(handle,args){return unwrap(
+              syncRequest({kind:"attachments",
+                op:"readChunk",
+                args:{handle,...(args||{})}}));},
+            close(handle){return unwrap(syncRequest(
+              {kind:"attachments",op:"close",
+               args:{handle}}));},
+            beginWrite(args){return unwrap(
+              syncRequest({kind:"attachments",
+                op:"beginWrite",args:args||{}}));},
+            writeChunk(uploadId,args){return unwrap(
+              syncRequest({kind:"attachments",
+                op:"writeChunk",
+                args:{uploadId,...(args||{})}}));},
+            commitWrite(uploadId){return unwrap(
+              syncRequest({kind:"attachments",
+                op:"commitWrite",args:{uploadId}}));},
+            abortWrite(uploadId){return unwrap(
+              syncRequest({kind:"attachments",
+                op:"abortWrite",args:{uploadId}}));},
+          }),
           ui:Object.freeze({
             tap(x,y){return unwrap(syncRequest(
               {kind:"ui",action:"tap",args:{x,y}}));},
@@ -3701,6 +3774,9 @@
                 armTimer();
               }
             }
+            else if (req.kind === "attachments")
+              value = await dispatcher.attachments(
+                pkg.manifest, req.op, req.args);
             else if (req.kind === "confirm") {
               if (++confirmCount
                   > LIMITS.confirmMaxPerRun)
