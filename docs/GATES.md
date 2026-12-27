@@ -278,6 +278,8 @@ workflow 登记 EVIDENCE-ONLY 行、level 恒 NL，
 | 旧头 queued 轮两件（2026-12-27 收口） | GitHub 侧空记录/已取消 | bgqueue 51907608266（feat/bg-queue-shortcuts 331ced24，零 job 约 1060 分钟）经典 PAT 通道 cancel 返回 202、终态 completed/cancelled，销账。subpage-b 51961776333（feat/subpage-dual-b 4de4dd20，attempt 2、零 job 约 560 分钟）cancel 与 force-cancel 均 409「Cannot cancel a workflow re-run that has not yet queued」，updated_at 停 2026-12-26T15:35:00Z，定性 GitHub 侧 re-run 未入队空记录：不占机位、不阻塞新头（同刻 queued 仅此一件、in_progress 0），不再逐轮催办，待平台自行回收或分支删除时随删。经典 PAT 通道实测可用（/user 200、scope 含 repo+workflow），进度报「PAT 401」非此通道、旧账作废 | 主线 | - |
 | 存量登记核现状（2026-12-27） | 登记齐备/出处缺失分列 | quarantine 六景（bridge-export-probe/dual-state/cycles/hashtag-pill/enter-split/crossline）注册表 line-y:2026-12-29 与本册同步、到期处置纪律在册，齐备。ui-polish matrix 待另派：matrix 显式另派机制在册（MATRIX-REDISPATCH 警告点名、不自动占机位），272 dispatch matrix 三形态已 success，余形态面随下批触及面另派，不单独催。锁 309 归属：CC309 在 main（verify_ios.d/44-g309.sh，扩展五组重组锁），CC308 同在 main（43-g308.sh）；两锁为源码结构文本锁带负对照声明，假绿指控无日志证据、按文本锁棘轮存量随硬编判据审计处置，不新开线。diaglink+aiorch G9 bridge relay 步红：仓内 grep 零命中、近 30 failure 轮无对应分支/轮号，出处（run id）缺失无法定性，登记待补 run id 后再处置、不逐轮重复报 | 主线 | 2026-12-29 |
 
+| 32fe4aa6 ios 轮 52064717786 scenes-gate sim-build 红 3 错（2026-12-27 定因根治） | 构建配套真红（非产品）：AppIntents 元数据抽取单编桩漏 locked/sourcedTitle（IOS27:344/477/624），主编译全集与缓存键均无恙；270 桩漂移同型第二度 | 桩补两成员签名镜像真身；静态对账锁 check_appintents_stub_parity.py+verify [348]（原 [345] 与笔记锁定遮蔽段撞号合批改判）入 CI 静态段，漏补桩静态门即红；本机同参复现 3 错、修复后桩单编 exit 0，待新头判定轮复证 | 主线 | 2026-12-29 |
+
 登记纪律：
 
 - 新假红景先入册再隔离：机制类以日志证据定性（失败步+
