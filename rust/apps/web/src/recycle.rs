@@ -549,29 +549,41 @@ fn RecycleCard(
 ) -> Element {
     let mid = memo.id.to_string();
     let pinned = memo.pinned.unwrap_or(false);
+    let locked = memo.is_locked();
     let manifest_raw = manifest.read().clone();
-    let is_image_card = crate::list::has_image(&memo, &manifest_raw);
-    let cover = crate::list::cover_source(&memo, &manifest_raw);
-    let cover_el = match &cover {
-        Some(crate::list::CoverSource::File(fid)) => rsx! {
-            crate::list::CoverImg { file_id: fid.clone(), gen, manifest }
-        },
-        Some(crate::list::CoverSource::Url(u)) => rsx! {
-            img { class: "img-cover", src: "{u}", alt: "", draggable: "false" }
-        },
-        None => rsx! {
-            div { class: "img-cover" }
-        },
-    };
-    let summary = crate::list::summarize(
+    // 卡面单源派生（含锁定遮蔽，list::card_face）：
+    // 回收卡与首页卡同格同布局，锁定篇只保标题与
+    // 删除时间，正文/标签/缩略图遮蔽。
+    let face = crate::list::card_face(
         &memo,
-        if is_image_card { 60 } else { 80 },
+        &manifest_raw,
+        crate::note_lock::session_unlocked(&mid),
     );
-    let title_text = memo
-        .title
-        .clone()
-        .filter(|t| !t.trim().is_empty())
-        .unwrap_or_else(|| i18n::t("list.untitled"));
+    let is_image_card = face.is_image_card;
+    let cover_el = if face.masked {
+        rsx! {
+            div { class: "img-cover img-cover-locked",
+                { icons::Icon(icons::IconProps { name: "lock".to_string(), size: 26, stroke_width: "1.8".to_string(), stroke: "var(--text-secondary)".to_string() }) }
+            }
+        }
+    } else {
+        match &face.cover {
+            Some(crate::list::CoverSource::File(fid)) => rsx! {
+                crate::list::CoverImg { file_id: fid.clone(), gen, manifest }
+            },
+            Some(crate::list::CoverSource::Url(u)) => rsx! {
+                img { class: "img-cover", src: "{u}", alt: "", draggable: "false" }
+            },
+            None => rsx! {
+                div { class: "img-cover" }
+            },
+        }
+    };
+    let summary = crate::list::Summary {
+        preview: face.preview.clone(),
+        tags: face.tags.clone(),
+    };
+    let title_text = face.title.clone();
     let meta_prefix = i18n::tf(
         "recycle.deleted_at",
         &[("when", &deleted_when(at_ms))],
@@ -612,6 +624,11 @@ fn RecycleCard(
                     div { class: "img-body",
                         div { class: "img-text",
                             div { class: "t",
+                                if locked {
+                                    span { class: "lock-badge", aria_hidden: "true",
+                                        { icons::Icon(icons::IconProps { name: "lock".to_string(), size: 13, stroke_width: "2.2".to_string(), stroke: "var(--text-secondary)".to_string() }) }
+                                    }
+                                }
                                 span { class: "img-card-title-text", "{title_text}" }
                                 crate::list::TagList { tags: summary.tags.clone() }
                             }
@@ -628,6 +645,11 @@ fn RecycleCard(
                         div { class: "item-title recycle-card-title",
                             div { class: "item-title-main",
                                 if pinned { span { class: "pin-dot" } }
+                                if locked {
+                                    span { class: "lock-badge", aria_hidden: "true",
+                                        { icons::Icon(icons::IconProps { name: "lock".to_string(), size: 13, stroke_width: "2.2".to_string(), stroke: "var(--text-secondary)".to_string() }) }
+                                    }
+                                }
                                 span { class: "item-title-text", "{title_text}" }
                             }
                             crate::list::TagList { tags: summary.tags.clone() }

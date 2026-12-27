@@ -1325,3 +1325,37 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
    页重载走正常可写加载。 */
 .storage-readonly-reload-btn { display: block; margin: 8px auto 0; padding: 6px 14px; border-radius: 999px; background: transparent; border: 1px solid var(--color-accent); color: var(--color-accent); font-size: var(--font-13); cursor: pointer; }
 .storage-readonly-reload-btn:active { opacity: 0.75; }
+
+/* 笔记锁定（feat_note_lock）：遮蔽态只换内容面——
+   .img-cover-locked 与 .img-cover 同几何（宽高/圆角
+   全认既有规则，含网格形态覆盖），仅居中锁图标；
+   标题行锁徽标不改卡格/列数公式。验证门复用多选
+   底表容器（.multi-sheet-scrim/.multi-sheet），本段
+   只补门内字段与锁定屏。 */
+.img-cover-locked { display: flex; align-items: center; justify-content: center; }
+.lock-badge { display: inline-flex; align-items: center; flex: 0 0 auto; }
+.lock-gate { display: flex; flex-direction: column; gap: 12px; }
+.lock-gate-head { display: flex; align-items: center; gap: 10px; }
+.lock-gate-icon { display: inline-flex; align-items: center; justify-content: center; }
+.lock-gate-title { padding: 0; }
+.lock-gate-note { margin: 0; font-size: var(--font-13); line-height: 1.55; color: var(--text-secondary); }
+.lock-gate-error { margin: 0; font-size: var(--font-13); line-height: 1.5; color: var(--color-danger); }
+.lock-field { display: flex; flex-direction: column; gap: 6px; font-size: var(--font-13); color: var(--text-secondary); }
+.lock-pin-input { width: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: var(--radius-14); border: 0.5px solid var(--glass-overlay-border); background: var(--fill-accent-08); color: var(--text-main); font-size: var(--font-15); font-family: inherit; letter-spacing: 0.35em; }
+.lock-pin-input:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
+.lock-primary, .lock-secondary, .lock-cancel { width: 100%; padding: 13px 16px; border-radius: var(--radius-14); border: none; font-size: var(--font-15); font-weight: var(--font-weight-bold); font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.lock-primary { background: var(--color-accent); color: var(--color-white); }
+.lock-secondary { background: var(--fill-accent-10); color: var(--color-accent); }
+.lock-cancel { background: none; color: var(--text-secondary); font-weight: var(--font-weight-normal); }
+.lock-primary:disabled, .lock-secondary:disabled { opacity: 0.45; }
+.lock-platform-toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 10px 2px; background: none; border: none; color: var(--text-main); font-size: var(--font-14); font-family: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.lock-switch { flex: 0 0 auto; width: 42px; height: 26px; border-radius: 999px; background: var(--fill-accent-20); display: inline-flex; align-items: center; padding: 3px; box-sizing: border-box; transition: background 0.18s ease; }
+.lock-switch.on { background: var(--color-accent); }
+.lock-switch-knob { width: 20px; height: 20px; border-radius: 50%; background: var(--color-white); transition: transform 0.18s ease; }
+.lock-switch.on .lock-switch-knob { transform: translateX(16px); }
+.lock-screen { position: relative; min-height: 100dvh; background: var(--primary-bg); color: var(--text-main); box-sizing: border-box; padding: calc(env(safe-area-inset-top) + 24px) calc(env(safe-area-inset-right) + 24px) calc(env(safe-area-inset-bottom) + 24px) calc(env(safe-area-inset-left) + 24px); }
+.lock-screen-body { min-height: calc(100dvh - 48px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; }
+.lock-screen-icon { display: inline-flex; align-items: center; justify-content: center; }
+.lock-screen-title { font-size: var(--font-15); font-weight: var(--font-weight-bold); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lock-screen-note { margin: 0; font-size: var(--font-13); line-height: 1.55; color: var(--text-secondary); }
+.lock-screen-unlock { width: auto; min-width: 180px; }

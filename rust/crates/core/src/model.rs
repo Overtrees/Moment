@@ -78,13 +78,16 @@ pub struct Memo {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pinned: Option<bool>,
     /// 笔记锁定标记（访问门，非加密；同 pinned
-    /// 形可选布尔，缺失 = 未锁定）：true 时列表
-    /// 保标题遮正文与缩略图、搜索 haystack 只收
-    /// 标题（search 单源），桥/插件默认不可读正文
-    /// （回 note_locked）；解锁只认设备验证的单篇
+    /// 形可选布尔，缺失 = 未锁定、缺省不落键、
+    /// 存量字节不变）：true 时各端列表保标题遮
+    /// 正文与缩略图、搜索 haystack 只收标题
+    /// （search 单源），打开与导出分享先经本机
+    /// 验证，桥/插件默认不可读正文（回
+    /// note_locked）；解锁只认设备验证的单篇
     /// 会话态、不落盘，core 只承载与搜索口径、
-    /// 验证在平台层。备份不加密、此键随 Memo
-    /// JSON 原样往返，缺失不落键（存量字节不变）。
+    /// 验证在平台层。标记本身随备忘整篇序列化
+    /// 进同步与备份、跨端一致；验证凭据不入
+    /// 备忘、不随同步/备份走。备份不加密。
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub locked: Option<bool>,
     #[serde(rename = "createdAt")]
@@ -548,6 +551,52 @@ mod payload_tests {
         assert!(!serde_json::to_string(&plain)
             .unwrap()
             .contains("highlight"));
+    }
+
+    /// locked 字段（feat_note_lock）：与 pinned 同形往返、
+    /// 缺省不落键（存量字节不变）、false 在位保留、
+    /// is_locked 只认在位真值（负对照：缺失/false 皆未锁）。
+    #[test]
+    fn locked_field_roundtrip_and_default_absent() {
+        let locked = memo_of(
+            r#"{"id":"m-l","locked":true,"pinned":false,
+                "createdAt":"2026-01-01T00:00:00.000Z",
+                "updatedAt":"2026-01-01T00:00:00.000Z",
+                "doc":[{"id":"b1","type":"paragraph",
+                         "children":[{"text":"文"}]}]}"#,
+        );
+        assert!(locked.is_locked());
+        let back = serde_json::to_string(&locked).unwrap();
+        assert!(back.contains("\"locked\":true"), "{back}");
+        let reparsed = memo_of(&back);
+        assert_eq!(reparsed.locked, Some(true));
+        let unlocked = memo_of(
+            r#"{"id":"m-u","locked":false,
+                "createdAt":"2026-01-01T00:00:00.000Z",
+                "updatedAt":"2026-01-01T00:00:00.000Z"}"#,
+        );
+        assert!(!unlocked.is_locked());
+        assert!(serde_json::to_string(&unlocked)
+            .unwrap()
+            .contains("\"locked\":false"));
+        let plain = memo_of(
+            r#"{"id":"m-p2",
+                "createdAt":"2026-01-01T00:00:00.000Z",
+                "updatedAt":"2026-01-01T00:00:00.000Z"}"#,
+        );
+        assert!(!plain.is_locked());
+        assert!(!serde_json::to_string(&plain)
+            .unwrap()
+            .contains("locked"));
+        // 随同步/备份：BackupFile 整包往返 locked 不丢
+        // （同步与备份都以备忘整篇为单位，无字段清单）。
+        let mut backup: crate::BackupFile =
+            serde_json::from_str(r#"{"version":1,"memos":[]}"#).unwrap();
+        backup.memos = vec![locked, plain];
+        let raw = serde_json::to_string(&backup).unwrap();
+        let back: crate::BackupFile = serde_json::from_str(&raw).unwrap();
+        assert_eq!(back.memos[0].locked, Some(true));
+        assert_eq!(back.memos[1].locked, None);
     }
 
     /// 代码块文本与 gallery url 条目同计入；
