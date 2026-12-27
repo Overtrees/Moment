@@ -210,6 +210,14 @@ enum BridgeE2E {
 /// 宽；测试专用工具永不入声明集。校验纯函数，
 /// 安装确认页与分发器 declaredTools 门共用。
 enum BridgeToolDeclaration {
+    /// 中继执行四件（宿主 API 一期②）：App 本地
+    /// 不可调（分发器回 unknown_tool），插件
+    /// 声明集与 capabilities.tools 不虚报。
+    static let relayExecutedTools: Set<String> = [
+        "ops_get_sources", "events_poll",
+        "queue_list", "queue_result",
+    ]
+
     /// 某 scope 集下可调工具集（与分发器能力门
     /// 同口径：read 恒可调，write/ops 须授）。
     static func callableTools(
@@ -217,6 +225,9 @@ enum BridgeToolDeclaration {
         BridgeProto.toolNames.filter { name in
             if BridgeDispatcher.bridgeTestTools
                 .contains(name) { return false }
+            if relayExecutedTools.contains(name) {
+                return false
+            }
             if BridgeDispatcher.writeScopeTools
                 .contains(name) {
                 return scopes.contains("write")
@@ -275,6 +286,13 @@ enum BridgeToolDeclaration {
                     code: "scope_denied",
                     message: "test-only tool cannot "
                         + "be declared: \(name)"))
+            }
+            if relayExecutedTools.contains(name) {
+                return .failure(BridgeToolError(
+                    code: "scope_denied",
+                    message: "relay-executed tool "
+                        + "cannot be declared: "
+                        + name))
             }
         }
         return .success(
