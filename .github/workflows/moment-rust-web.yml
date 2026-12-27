@@ -201,6 +201,9 @@ jobs:
       - name: bridge conformance vectors（一期契约）
         if: steps.faces.outputs.bridge == 'true'
         run: node bridge/contract/conformance.mjs
+      - name: bridge net conformance（二期 moment.net 契约）
+        if: steps.faces.outputs.bridge == 'true'
+        run: node bridge/contract/net-conformance.mjs
       - name: bridge dual-script core subset（Web 腿）
         if: steps.faces.outputs.bridge == 'true'
         run: node bridge/contract/dual-script.mjs
