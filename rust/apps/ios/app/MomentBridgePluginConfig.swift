@@ -516,14 +516,18 @@ enum BridgePluginConfigStore {
 // BridgePluginConfigStore.save 单点，值校验失败明示不静默。
 struct BridgePluginConfigForm: View {
     let manifest: BridgePluginManifest
-    @State private var states:
-        [BridgePluginConfigStore.FieldState] = []
-    @State private var textDrafts: [String: String] = [:]
-    @State private var secretDrafts: [String: String] = [:]
-    @State private var secretClears: Set<String> = []
-    @State private var boolDrafts: [String: Bool] = [:]
-    @State private var notice: String?
-    @State private var noticeOk = true
+    // 工具链无 @State 宏插件，表单态走 ObservableObject 盒（全仓纪律）。
+    final class FormUI: ObservableObject {
+        @Published var states:
+            [BridgePluginConfigStore.FieldState] = []
+        @Published var textDrafts: [String: String] = [:]
+        @Published var secretDrafts: [String: String] = [:]
+        @Published var secretClears: Set<String> = []
+        @Published var boolDrafts: [String: Bool] = [:]
+        @Published var notice: String?
+        @Published var noticeOk = true
+    }
+    @StateObject private var ui = FormUI()
     private var f12: CGFloat {
         FontFactory.scaledSize(12, style: .caption1) }
     private var f13: CGFloat {
@@ -536,12 +540,12 @@ struct BridgePluginConfigForm: View {
         VStack(alignment: .leading, spacing: 12) {
             Text(Lang.t("bridge.plugin_config")).font(FontFactory.font(
                     size: f16, weight: .bold)).foregroundStyle(T.textMain)
-            ForEach(states) { fieldRow($0) }
+            ForEach(ui.states) { fieldRow($0) }
             Text(Lang.t("bridge.plugin_config_secret_note")).font(FontFactory.font(
                     size: f12, weight: .regular)).foregroundStyle(T.textSecondary)
-            if let notice {
+            if let notice = ui.notice {
                 Text(notice).font(FontFactory.font(size: f13, weight: .regular))
-                    .foregroundStyle(noticeOk ? T.success : T.warning)
+                    .foregroundStyle(ui.noticeOk ? T.success : T.warning)
             }
             Button(Lang.t("bridge.plugin_config_save")) { save() }
                 .font(FontFactory.font(size: f14, weight: .bold))
@@ -550,23 +554,23 @@ struct BridgePluginConfigForm: View {
         .accessibilityIdentifier("moment.safety.config").onAppear { reload() }
     }
     private func reload() {
-        states = BridgePluginConfigStore.fieldStates(manifest)
-        textDrafts = [:]; secretDrafts = [:]
-        secretClears = []; boolDrafts = [:]
-        for state in states {
+        ui.states = BridgePluginConfigStore.fieldStates(manifest)
+        ui.textDrafts = [:]; ui.secretDrafts = [:]
+        ui.secretClears = []; ui.boolDrafts = [:]
+        for state in ui.states {
             switch state.field.type {
             case .text, .select:
                 if case .string(let v)? = state.value {
-                    textDrafts[state.field.key] = v
+                    ui.textDrafts[state.field.key] = v
                 }
             case .number:
                 if case .number(let v)? = state.value {
-                    textDrafts[state.field.key] = v == v.rounded()
+                    ui.textDrafts[state.field.key] = v == v.rounded()
                         ? String(Int(v)) : String(v)
                 }
             case .boolean:
                 if case .boolean(let v)? = state.value {
-                    boolDrafts[state.field.key] = v
+                    ui.boolDrafts[state.field.key] = v
                 }
             case .secret:
                 break
@@ -603,8 +607,8 @@ struct BridgePluginConfigForm: View {
                         .textInputAutocapitalization(.never).autocorrectionDisabled()
                     if state.hasValue {
                         Button(Lang.t("bridge.plugin_config_clear")) {
-                            secretClears.insert(field.key)
-                            secretDrafts[field.key] = ""
+                            ui.secretClears.insert(field.key)
+                            ui.secretDrafts[field.key] = ""
                         }.font(FontFactory.font(size: f13, weight: .regular))
                         .foregroundStyle(T.danger)
                     }
@@ -626,36 +630,36 @@ struct BridgePluginConfigForm: View {
     }
 
     private func draftBinding(_ key: String) -> Binding<String> {
-        Binding(get: { textDrafts[key] ?? "" }, set: { textDrafts[key] = $0 })
+        Binding(get: { ui.textDrafts[key] ?? "" }, set: { ui.textDrafts[key] = $0 })
     }
     private func secretBinding(_ key: String) -> Binding<String> {
-        Binding(get: { secretDrafts[key] ?? "" }, set: {
-                    secretDrafts[key] = $0
+        Binding(get: { ui.secretDrafts[key] ?? "" }, set: {
+                    ui.secretDrafts[key] = $0
                     if !$0.isEmpty {
-                        secretClears.remove(key)
+                        ui.secretClears.remove(key)
                     }
                 })
     }
     private func boolBinding(_ key: String) -> Binding<Bool> {
-        Binding(get: { boolDrafts[key] ?? false }, set: { boolDrafts[key] = $0 })
+        Binding(get: { ui.boolDrafts[key] ?? false }, set: { ui.boolDrafts[key] = $0 })
     }
 
     private func save() {
         var values: [String: BridgePluginConfigDefault?] = [:]
-        for state in states {
+        for state in ui.states {
             let field = state.field
             switch field.type {
             case .secret:
-                if secretClears.contains(field.key) {
+                if ui.secretClears.contains(field.key) {
                     values[field.key] = .some(nil) } else if let draft =
-                    secretDrafts[field.key], !draft.isEmpty {
+                    ui.secretDrafts[field.key], !draft.isEmpty {
                     values[field.key] = .string(draft)
                 }
             case .text:
-                let draft = textDrafts[field.key] ?? ""
+                let draft = ui.textDrafts[field.key] ?? ""
                 values[field.key] = draft.isEmpty ? .some(nil) : .string(draft)
             case .select:
-                if let draft = textDrafts[field.key], !draft.isEmpty {
+                if let draft = ui.textDrafts[field.key], !draft.isEmpty {
                     values[field.key] = .string(draft)
                 }
             case .number:
@@ -664,8 +668,8 @@ struct BridgePluginConfigForm: View {
                 if draft.isEmpty {
                     values[field.key] = .some(nil) } else if let v = Double(draft) {
                     values[field.key] = .number(v) } else {
-                    notice = Lang.t("bridge.plugin_config_invalid")
-                    noticeOk = false
+                    ui.notice = Lang.t("bridge.plugin_config_invalid")
+                    ui.noticeOk = false
                     return
                 }
             case .boolean:
@@ -674,12 +678,12 @@ struct BridgePluginConfigForm: View {
         }
         switch BridgePluginConfigStore.save(manifest, values: values) {
         case .success:
-            notice = Lang.t("bridge.plugin_config_saved")
-            noticeOk = true
+            ui.notice = Lang.t("bridge.plugin_config_saved")
+            ui.noticeOk = true
             reload()
         case .failure:
-            notice = Lang.t("bridge.plugin_config_invalid")
-            noticeOk = false
+            ui.notice = Lang.t("bridge.plugin_config_invalid")
+            ui.noticeOk = false
         }
     }
 }
