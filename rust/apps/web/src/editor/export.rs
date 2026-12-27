@@ -740,6 +740,9 @@ const EXPORT_FALLBACK_CSS: &str = r#":root{color-scheme:light dark;--primary-bg:
 /// §73 锁）：@page 16mm 边距量 + 打印 shell 横向 padding 16px = 61.35
 /// （612 纸宽口径，与原生 MomentExportStyles calc(16mm + 16px) 同账）；
 /// 屏面 padding 24px 16px 40px 与窄屏面不在此列、不许随改。
+/// 标题胶囊 -webkit- 滤镜字面量前置（fix_web_glass_frost：
+/// WebKit 前缀版对 var() 静默失效，字面量 = control 档
+/// 浅色首定义，verify §24 锁）。
 const EXPORT_SHELL_CSS: &str = r#".moment-export-shell{box-sizing:border-box;width:min(100%,1120px);margin:0 auto;padding:24px 16px 40px;color:var(--text-main,CanvasText)}
 .moment-export-shell math{font-family:"STIX Two Math","Cambria Math","Latin Modern Math","Noto Sans Math",math,serif}
 .moment-export-header{position:relative;box-sizing:border-box;display:block;width:100vw;height:185px;margin:0 0 28px calc(50% - 50vw);padding:0}
@@ -755,7 +758,7 @@ const EXPORT_SHELL_CSS: &str = r#".moment-export-shell{box-sizing:border-box;wid
 .moment-export-avatar{box-sizing:border-box;width:72px;height:72px;overflow:hidden;border:0.5px solid var(--glass-control-border,var(--border-color,rgba(0,0,0,.14)));border-radius:50%;background:var(--glass-control-bg,Canvas);display:flex;align-items:flex-end;justify-content:center}
 .moment-export-avatar img{display:block;width:100%;height:100%;object-fit:cover}
 .moment-export-avatar-fallback{display:flex;width:100%;height:100%;align-items:flex-end;justify-content:center;overflow:hidden}
-.moment-export-title-pill{box-sizing:border-box;display:flex;align-items:center;justify-content:center;min-width:66px;max-width:100%;height:66px;overflow:hidden;padding:0 20px;border:0.5px solid var(--glass-control-border,var(--border-color,rgba(0,0,0,.14)));border-radius:var(--radius-33,33px);background:var(--glass-control-bg,Canvas);backdrop-filter:var(--glass-control-filter);-webkit-backdrop-filter:var(--glass-control-filter)}
+.moment-export-title-pill{box-sizing:border-box;display:flex;align-items:center;justify-content:center;min-width:66px;max-width:100%;height:66px;overflow:hidden;padding:0 20px;border:0.5px solid var(--glass-control-border,var(--border-color,rgba(0,0,0,.14)));border-radius:var(--radius-33,33px);background:var(--glass-control-bg,Canvas);-webkit-backdrop-filter:blur(12px) saturate(1.5);backdrop-filter:var(--glass-control-filter)}
 .moment-export-title-pill .note-title{box-sizing:border-box;max-width:100%;margin:0;color:var(--text-main,CanvasText);font:700 14px/1.3 var(--font-family-base,-apple-system,BlinkMacSystemFont,sans-serif);letter-spacing:-.2px;text-align:center;overflow-wrap:anywhere}
 .moment-export-meta{width:100%;color:var(--text-secondary,GrayText);font:var(--font-10,10px)/1.2 var(--font-family-base,-apple-system,BlinkMacSystemFont,sans-serif);text-align:center;white-space:nowrap}
 @media(max-width:560px){.moment-export-shell{padding:18px 14px 32px}.moment-export-header{margin-bottom:24px}}

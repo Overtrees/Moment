@@ -350,7 +350,13 @@
 
 /* 玻璃材质：为 iOS/WebKit、桌面浏览器和旧 Android WebView 做渐进增强。
    标准与 -webkit 前缀滤镜已同时保留在各玻璃组件上；不支持任一 backdrop-filter 的环境
-   退化为更实的底色，避免半透明玻璃在无模糊时显得发灰、不可读。 */
+   退化为更实的底色，避免半透明玻璃在无模糊时显得发灰、不可读。
+   发出形态（fix_web_glass_frost，2026-12-27 内置浏览器
+   实报半透明透字无磨砂）：WebKit 前缀版 backdrop-filter
+   对 var() 值静默失效且别名后置覆盖标准版，源成对
+   var() 声明由构建期展开（build.rs/build.sh）为
+   -webkit- 字面量前置 + 标准 var() 后置，勿在源里
+   手写字面量或改序绕过展开。 */
 @supports not (backdrop-filter: blur(1px)) and not (-webkit-backdrop-filter: blur(1px)) {
     :root {
         --glass-filter: none;
@@ -375,6 +381,10 @@
 }
 
 @media (prefers-reduced-transparency: reduce) {
+    /* -webkit- 字面量展开版不认令牌 none（fix_web_
+       glass_frost），减少透明时全局关断前缀版；
+       标准版认令牌 none 同步关断。 */
+    * { -webkit-backdrop-filter: none !important; }
     :root {
         --glass-filter: none;
         --glass-filter-soft: none;

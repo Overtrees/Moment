@@ -41,7 +41,15 @@
   alpha 0.84、原生反推值浅色 0.60 / 深色约 0.543；旧 26/10/16
   分档仅作回退备选。原生面纱上限在此档下不构成约束。常驻降级
   横幅为例外，见第六节。
-  验证：verify 玻璃断言；probe_ephemeral_banner。
+  **Web 发出形态**（2026-12-27 内置浏览器实报半透明
+  透字无磨砂、Chromium 同面正常后定）：WebKit 前缀版
+  `backdrop-filter` 对 `var()` 值静默失效且别名后置
+  覆盖标准版，源成对 `var()` 声明构建期展开为
+  `-webkit-` 令牌浅色字面量前置 + 标准 `var()` 后置
+  （build.rs/build.sh 双展开，令牌仍单源；减少透明
+  时前缀版全局关断）。源里勿手写字面量或改序。
+  验证：verify §24 玻璃锁；probe_glass_frost；
+  probe_ephemeral_banner。
 - **全局字重两档随系统**（2026-11-29 定）：只留正常（Regular）
   与粗体（Bold）两档，自定梯度（650、semibold、medium 等）退役；
   原生经 FontFactory/FontHub 单点按系统 legibility 派生，不写死粗体

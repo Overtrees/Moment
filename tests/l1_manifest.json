@@ -1791,6 +1791,16 @@
    "ios_slice": null,
    "contract": "probe",
    "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_glass_frost",
+   "file": "tests/probe_glass_frost.mjs",
+   "level": "L2",
+   "tier": "ondemand",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
   }
  ],
  "ios_scenes": [

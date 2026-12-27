@@ -366,6 +366,137 @@ fn expand_dark_theme(src: &str) -> String {
     })
 }
 
+/// 玻璃滤镜 WebKit 展开（fix_web_glass_frost，用户
+/// 2026-12-27 内置浏览器实报导出菜单半透明透字无
+/// 磨砂、云端 Chromium 同面正常）：WebKit 前缀版
+/// backdrop-filter 实现对 var()/calc() 值静默失效
+/// （接受声明、不绘制），且 -webkit- 别名写在标准
+/// 声明之后会覆盖标准版——源 CSS 全玻璃面皆
+/// `backdrop-filter: var(--glass-*-filter);
+/// -webkit-backdrop-filter: var(--glass-*-filter)`
+/// 成对，WebKit 下整面只剩半透明底。构建期整替
+/// 发出形态：-webkit- 版展开为令牌浅色字面量并
+/// 前置、标准版保留 var() 后置（新引擎标准版胜
+/// 出、深色 saturate 认令牌；旧 WebKit 标准版被
+/// 丢弃、-webkit- 字面量生效，深色 saturate 取浅
+/// 色值仅饱和度微差）。字面量由 tokens.css 令牌
+/// 首定义（浅色）解析、var 链跟随，源单源不变；
+/// editor.css 外置资产同口径展开在 build.sh。
+/// none 成对只换序。未成对的 backdrop 声明构建
+/// 期硬失败，不静默漏面。
+fn glass_filter_literals(tokens: &str) -> std::collections::HashMap<String, String> {
+    let mut raw: std::collections::HashMap<String, String> = Default::default();
+    for decl in tokens.split(';') {
+        if let Some((name, value)) = decl.split_once(':') {
+            let name = name.trim();
+            // 首定义 = 浅色基础段；后续深色/@supports
+            // 覆写不入字面量表。
+            if name.starts_with("--") && name.contains("-filter") {
+                raw.entry(name.to_string())
+                    .or_insert_with(|| value.trim().to_string());
+            }
+        }
+    }
+    fn resolve(
+        name: &str,
+        raw: &std::collections::HashMap<String, String>,
+        depth: usize,
+    ) -> String {
+        let v = raw
+            .get(name)
+            .unwrap_or_else(|| panic!("玻璃滤镜令牌 {name} 在 tokens.css 无首定义"));
+        if let Some(inner) = v
+            .strip_prefix("var(")
+            .and_then(|s| s.strip_suffix(')'))
+        {
+            assert!(depth < 8, "玻璃滤镜令牌 var 链过深：{name}");
+            resolve(inner.trim(), raw, depth + 1)
+        } else {
+            v.clone()
+        }
+    }
+    raw.keys()
+        .map(|k| (k.clone(), resolve(k, &raw, 0)))
+        .collect()
+}
+
+fn expand_webkit_backdrop(
+    src: &str,
+    literals: &std::collections::HashMap<String, String>,
+) -> String {
+    // 成对形态扫描：backdrop-filter: <值>; 紧随
+    // -webkit-backdrop-filter: <同值>（空白任意）。
+    let mut out = String::with_capacity(src.len());
+    let mut rest = src;
+    loop {
+        let Some(at) = rest.find("backdrop-filter:") else {
+            out += rest;
+            break;
+        };
+        // -webkit- 前缀声明本身不作对首（对首恒为
+        // 标准声明）；@supports 条件内的 backdrop-
+        // filter: blur(1px) 非声明、跳过。
+        let is_webkit = rest[..at].ends_with("-webkit-");
+        let after = &rest[at + "backdrop-filter:".len()..];
+        let value_end = after.find([';', '}']);
+        let (value, tail) = match value_end {
+            Some(e) if after.as_bytes()[e] == b';' => (after[..e].trim(), &after[e + 1..]),
+            _ => ("", after),
+        };
+        let tail_trim = tail.trim_start();
+        // 源成对两序皆认（绝大多数标准在前、个别
+        // -webkit- 在前），输出恒 -webkit- 字面量
+        // 在前、标准 var() 在后。
+        let partner = if is_webkit {
+            "backdrop-filter:"
+        } else {
+            "-webkit-backdrop-filter:"
+        };
+        let pair_tail = tail_trim.strip_prefix(partner).and_then(|t| {
+            let e = t.find([';', '}'])?;
+            (t[..e].trim() == value).then(|| &t[e..])
+        });
+        if value.is_empty() || pair_tail.is_none() {
+            // 非成对出现：@supports 条件放行，其余
+            // 硬失败防漏面（声明形态漂移须同步本函
+            // 数与 build.sh 双胞胎）。
+            let ctx = &rest[at.saturating_sub(40)..at];
+            assert!(
+                ctx.contains("@supports") || value.starts_with("blur(1px)"),
+                "backdrop-filter 未成对声明（构建展开无法处理）：…{ctx}backdrop-filter:{value}"
+            );
+            out += &rest[..at + "backdrop-filter:".len()];
+            rest = after;
+            continue;
+        }
+        let tail = pair_tail.unwrap();
+        out += &rest[..at - if is_webkit { "-webkit-".len() } else { 0 }];
+        if value == "none" {
+            out += "-webkit-backdrop-filter: none; backdrop-filter: none";
+        } else if let Some(name) = value
+            .strip_prefix("var(")
+            .and_then(|s| s.strip_suffix(')'))
+        {
+            let literal = literals
+                .get(name.trim())
+                .unwrap_or_else(|| panic!("玻璃滤镜令牌 {} 无字面量", name.trim()));
+            out += &format!(
+                "-webkit-backdrop-filter: {literal}; backdrop-filter: var({})",
+                name.trim()
+            );
+        } else {
+            panic!("backdrop-filter 值形态未登记（只认 var(--*-filter)/none）：{value}");
+        }
+        rest = tail;
+    }
+    assert!(
+        !out.contains("-webkit-backdrop-filter: var(")
+            && !out.contains("-webkit-backdrop-filter:var("),
+        "展开后仍残留 -webkit-backdrop-filter var() 形态"
+    );
+    out
+}
+
 fn main() {
     // 编辑器资产指纹名（B 件分片）：build.sh 生成资产
     // 后经环境变量注入；无注入落 dev 名（资产缺失走
@@ -390,13 +521,19 @@ fn main() {
     println!("cargo:rustc-env=MOMENT_VERSION={version}");
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).to_path_buf();
     let out = Path::new(&std::env::var("OUT_DIR").expect("OUT_DIR")).to_path_buf();
+    let tokens_src =
+        std::fs::read_to_string(root.join("styles/tokens.css")).expect("读令牌源");
+    let literals = glass_filter_literals(&strip_css_comments(&tokens_src));
     for m in ["tokens", "base", "editor", "panels", "splash"] {
         let p = root.join(format!("styles/{m}.css"));
         println!("cargo:rerun-if-changed={}", p.display());
         let src = std::fs::read_to_string(&p).expect("读样式源");
         std::fs::write(
             out.join(format!("{m}.css")),
-            minify_css(&expand_dark_theme(&strip_css_comments(&src))),
+            minify_css(&expand_webkit_backdrop(
+                &expand_dark_theme(&strip_css_comments(&src)),
+                &literals,
+            )),
         )
         .expect("写加工后样式副本");
     }
