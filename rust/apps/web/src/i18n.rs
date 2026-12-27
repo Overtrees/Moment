@@ -17,9 +17,9 @@ pub struct LangMeta {
     pub code: &'static str,
     pub native: &'static str,
     pub english: &'static str,
-    /// 语言页代码徽章（2026-12-27 重设计，双端
+    /// 语言页代码字标（2026-12-27 修正，双端
     /// 同值 iOS LangCodeBadge）：小写两字母 +
-    /// 国旗色类后缀，圆形无正方形框。
+    /// 国旗主色类后缀，单色无包裹。
     pub badge: &'static str,
 }
 

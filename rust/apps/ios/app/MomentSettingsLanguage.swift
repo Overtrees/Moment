@@ -127,9 +127,9 @@ struct LanguageView: View {
         .buttonStyle(CardPressStyle())
     }
 
-    /// 行卡形态：前置语言代码徽章（2026-12-27
-    /// 重设计：zh/tw/us/jp/kr 小写代码圆形徽章、
-    /// 底/字认国旗色、无正方形框；跟随系统非
+    /// 行卡形态：前置语言代码字标（2026-12-27
+    /// 修正：zh/tw/us/jp/kr 小写代码单色、无
+    /// 包裹底/环，字色认国旗主色；跟随系统非
     /// 语言保留 globe）+ 名 16 粗体 + 英文名
     /// 副文案 12 次级；选中勾选在尾。
     private func rowCard(badge: String?,
@@ -171,53 +171,41 @@ struct LanguageView: View {
     }
 }
 
-/// 语言代码徽章单源（双端同值，Web .lang-badge
-/// 同表）：代码取地区俗称小写两字母，底/字认
-/// 国旗主色；圆形无框、槽 28 与行图标同几何。
+/// 语言代码字标单源（双端同值，Web .lang-badge
+/// 同表）：代码取地区俗称小写两字母，单色无
+/// 包裹（无底/环/框），字色认国旗主色，同色系
+/// 明度微差区分（zh 正红/jp 绯红、tw 深蓝/
+/// us 海军灰蓝/kr 宝蓝）；槽 28 与行图标同几何。
 struct LangCodeBadge: View {
     let code: String
-    private var spec: (label: String, bg: Color,
-                       fg: Color, ring: Color) {
+    private var spec: (label: String, fg: Color) {
         switch code {
-        case "zh-CN": // 红底黄字
+        case "zh-CN": // 国旗红
             return ("zh", Color(red: 0.871, green: 0.161,
-                                blue: 0.063),
-                    Color(red: 1, green: 0.871, blue: 0),
-                    .clear)
-        case "zh-TW": // 青天白日满地红：蓝底白字红环
+                                blue: 0.063))
+        case "zh-TW": // 青天深蓝
             return ("tw", Color(red: 0, green: 0,
-                                blue: 0.584),
-                    .white,
-                    Color(red: 0.996, green: 0, blue: 0))
-        case "en-US": // 星条旗：海军蓝底白字红环
+                                blue: 0.584))
+        case "en-US": // 星条海军蓝
             return ("us", Color(red: 0.235, green: 0.231,
-                                blue: 0.431),
-                    .white,
-                    Color(red: 0.698, green: 0.133,
-                          blue: 0.203))
-        case "ja-JP": // 日之丸：白底红字
-            return ("jp", .white,
-                    Color(red: 0.737, green: 0, blue: 0.176),
-                    Color(red: 0.737, green: 0, blue: 0.176)
-                        .opacity(0.35))
-        case "ko-KR": // 太极旗：白底蓝字红环
-            return ("kr", .white,
-                    Color(red: 0, green: 0.278, blue: 0.627),
-                    Color(red: 0.8, green: 0.184, blue: 0.227)
-                        .opacity(0.45))
+                                blue: 0.431))
+        case "ja-JP": // 日之丸绯红
+            return ("jp", Color(red: 0.737, green: 0,
+                                blue: 0.176))
+        case "ko-KR": // 太极宝蓝
+            return ("kr", Color(red: 0, green: 0.278,
+                                blue: 0.627))
         default:
             return (String(code.prefix(2)).lowercased(),
-                    T.accent, .white, .clear)
+                    T.accent)
         }
     }
     var body: some View {
         let s = spec
         Text(s.label)
-            .font(FontFactory.font(size: 11, weight: .bold))
+            .font(FontFactory.font(size: 13, weight: .bold))
             .foregroundStyle(s.fg)
             .frame(width: 28, height: 28)
-            .background(Circle().fill(s.bg))
-            .overlay(Circle().stroke(s.ring, lineWidth: 1.5))
             .accessibilityHidden(true)
     }
 }

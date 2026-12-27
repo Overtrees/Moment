@@ -254,15 +254,16 @@
    测），AA 口径由 --text-secondary 令牌单点治理、消费
    面不再乘 opacity。锁 §49 + probe S4。 */
 .settings-footer { font-style: italic; font-size: var(--font-12); color: var(--text-secondary); text-align: center; margin-top: 12px; margin-bottom: 4px; }
-/* 语言代码徽章（2026-12-27，双端同值 iOS
-   LangCodeBadge）：28 圆槽小写代码，底/字/环
-   认国旗色，无正方形框。 */
-.lang-badge { width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: var(--font-weight-bold); flex-shrink: 0; box-sizing: border-box; }
-.lang-badge-zh { background: #de2910; color: #ffde00; }
-.lang-badge-tw { background: #000095; color: #fff; border: 1.5px solid #fe0000; }
-.lang-badge-us { background: #3c3b6e; color: #fff; border: 1.5px solid #b22234; }
-.lang-badge-jp { background: #fff; color: #bc002d; border: 1.5px solid rgba(188,0,45,.35); }
-.lang-badge-kr { background: #fff; color: #0047a0; border: 1.5px solid rgba(205,46,58,.45); }
+/* 语言代码字标（2026-12-27 修正，双端同值 iOS
+   LangCodeBadge）：28 槽小写代码单色无包裹
+   （无底/环/框），字色认国旗主色，同色系
+   明度微差区分。 */
+.lang-badge { width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: var(--font-weight-bold); flex-shrink: 0; box-sizing: border-box; }
+.lang-badge-zh { color: #de2910; }
+.lang-badge-tw { color: #000095; }
+.lang-badge-us { color: #3c3b6e; }
+.lang-badge-jp { color: #bc002d; }
+.lang-badge-kr { color: #0047a0; }
 .lang-state { font-size: var(--font-12); color: var(--text-secondary); flex-shrink: 0; }
 .lang-state.cur { color: var(--color-accent); font-weight: var(--font-weight-bold); }
 /* 备份页状态行与确认弹窗 */

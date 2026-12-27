@@ -9980,7 +9980,7 @@ PYEOF160
 [ $? -ne 0 ] && FAIL=1
 
 
-echo "§161 语言页代码徽章（2026-12-27：zh/tw/us/jp/kr 小写圆形徽章国旗色双端同值，跟随系统保留 globe）"
+echo "§161 语言页代码字标（2026-12-27 修正：zh/tw/us/jp/kr 小写单色无包裹国旗主色双端同值，跟随系统保留 globe）"
 python3 - <<'PYEOF161'
 import pathlib, sys
 fail=[]
@@ -9995,12 +9995,16 @@ for code,badge,hexcol in pairs:
     if f".lang-badge-{badge}" not in css or hexcol not in css: fail.append(f"Web旗色缺 {badge} {hexcol}")
 if "LangCodeBadge(code: badge)" not in ios: fail.append("iOS行未接徽章")
 if "lang-badge-{lang.badge}" not in main: fail.append("Web行未接徽章")
-if "border-radius: 50%" not in css: fail.append("徽章非圆形")
+import re
+for m in re.finditer(r"\.lang-badge[^{]*\{[^}]*\}", css):
+    if "background:" in m.group(0) or "border:" in m.group(0) or "border-radius" in m.group(0):
+        fail.append("字标包裹回潮: "+m.group(0)[:60])
+if "Circle()" in ios: fail.append("iOS字标圆形包裹回潮")
 # 负对照：语言行全 globe 旧形态回潮即红（globe 只许跟随系统一处）
 if ios.count("Icons.globe") != 1: fail.append("globe 残留非跟随系统单处")
 if fail:
     print("§161 FAIL: " + "; ".join(fail)); sys.exit(1)
-print("✓ §161 五语代码徽章双端同值+国旗色+圆形无框+globe仅跟随系统")
+print("✓ §161 五语代码字标双端同值+国旗主色单色无包裹+globe仅跟随系统")
 PYEOF161
 [ $? -ne 0 ] && FAIL=1
 
