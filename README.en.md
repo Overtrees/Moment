@@ -78,7 +78,7 @@ Details live in the [user guide](./docs/user/guide.en.md); current behavior is s
 - **Interface language**: Simplified Chinese, Traditional Chinese, English, Japanese, and Korean, or follow the system
 - **Backgrounds and frosted glass**: a range of colors and per-note background images; follows system light/dark, falling back to solid colors with Reduce Transparency
 - **Avatar**: a dinosaur by default and customizable; per-note avatars move with backups, the home profile avatar stays on this device
-- **Weather**: home-screen weather needs network access; the Data section in Settings shows status and accepts your own weather service key
+- **Weather**: home-screen weather needs network access; the General group in Settings shows status and accepts your own weather service key
 
 ### Screenshots
 
