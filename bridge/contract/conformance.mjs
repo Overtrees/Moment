@@ -1499,8 +1499,10 @@ check("Web 宿主可直载且导出一期面",
     !webHost.includes("32/32"));
 }
 
-// 附件句柄（二期线 D，契约 ATTACHMENT-HANDLES.md）：
-// Web 模块实跑向量 + iOS 常量/错误码/开关对账。
+// 附件句柄（二期线 D，契约 ATTACHMENT-HANDLES.md，
+// 276 Web 注入翻开）：Web 模块实跑向量 + host/
+// panel/connection/Rust 接线 + iOS 常量/错误码/
+// 声明对账（iOS 注入未落地 features 恒 false）。
 // 负对照：开关关/未声明/未授/跨属主/purpose 错/
 // 锁定/过期/超块/写入未齐，逐项必拒且不泄字节。
 {
@@ -1533,10 +1535,10 @@ check("Web 宿主可直载且导出一期面",
     declared: true, grants: { read: true, write: true } };
   const openArgs = { noteId: "n1", attachmentId: "a1",
     purpose: "read" };
-  check("附件句柄开关默认关且不查存在性",
-    A.FEATURE_ENABLED === false
+  check("附件句柄开关翻开且关时不查存在性",
+    A.FEATURE_ENABLED === true
     && A.capabilitiesFragment().features.attachments
-      === false
+      === true
     && codeOf(() => mk(false).open(ctx,
       { ...openArgs, attachmentId: "nope" }))
       === "attachment_feature_disabled");
@@ -1636,19 +1638,140 @@ check("Web 宿主可直载且导出一期面",
       "rust/apps/ios/app/MomentBridgePluginIndex.swift");
   const contract = read(
     "bridge/contract/ATTACHMENT-HANDLES.md");
-  check("附件句柄 iOS 同形（开关关/上限/错误码）",
+  check("附件句柄 iOS 同形（注入未落地开关关/上限/错误码）",
     swift.includes("static let featureEnabled = false")
     && swift.includes('"attachments":')
     && A.ERRORS.every((c) => swift.includes(
       '"' + c + '"') && contract.includes(c))
     && Object.values(A.LIMITS).every((v) =>
       swift.includes("= " + v)));
+  // Web 注入（276）：manifest attachments 声明
+  // 值域、签名 att 段序、capabilities 认声明∩
+  // 钩子+limits 同值、dispatcher 委托/无钩子拒、
+  // 索引对账漂移、面板/连接/Rust/资产接线。
+  const srcAtt = (att) => "/* moment-plugin\n"
+    + JSON.stringify({ id: "x.att", name: "a",
+        version: "1.0.0", apiVersion: "1.0",
+        author: "t", tools: ["notes_list"],
+        attachments: att })
+    + "\n*/\n(function(){return 1;})()";
+  const parseAtt = (att) => {
+    try {
+      return H.parsePackage(srcAtt(att))
+        .manifest.attachments;
+    } catch (e) { return e.code; }
+  };
+  check("附件 Web parsePackage 认声明拒非布尔",
+    parseAtt(true) === true
+    && parseAtt(false) === false
+    && parseAtt("yes") === "invalid_params"
+    && parseAtt(1) === "invalid_params");
+  const attPayload = new TextDecoder().decode(
+    H.signaturePayload({ id: "x.att", name: "a",
+      version: "1.0.0", apiVersion: "1.0",
+      author: "t", publicKey: "pk",
+      tools: ["notes_list"], uiDrive: [],
+      network: [], share: ["text"],
+      attachments: true,
+      icon: { symbol: "doc.text", tint: "ops" } },
+      "body"));
+  const attPayloadOff = new TextDecoder().decode(
+    H.signaturePayload({ id: "x.att", name: "a",
+      version: "1.0.0", apiVersion: "1.0",
+      author: "t", publicKey: "pk",
+      tools: ["notes_list"], uiDrive: [],
+      network: [], share: ["text"],
+      attachments: false,
+      icon: { symbol: "doc.text", tint: "ops" } },
+      "body"));
+  check("附件 Web 签名 att 段序 share 后 icon 前",
+    attPayload.includes(
+      "\nshare:text\natt:1\nicon=")
+    && !attPayloadOff.includes("att:"));
+  const attHook = async () => ({});
+  const capAtt = (manifest, hooks) =>
+    H.capabilities(manifest, { read: true }, hooks);
+  check("附件 Web capabilities 认声明∩钩子+limits",
+    capAtt({ tools: ["notes_list"],
+        attachments: true },
+      { attachments: attHook })
+        .features.attachments === true
+    && capAtt({ tools: ["notes_list"],
+        attachments: true }, {})
+        .features.attachments === false
+    && capAtt({ tools: ["notes_list"],
+        attachments: false },
+      { attachments: attHook })
+        .features.attachments === false
+    && H.capabilitiesFor({ tools: ["notes_list"],
+        attachments: true }, { read: true })
+        .features.attachments === false
+    && Object.entries(A.LIMITS).every(([k, v]) =>
+      capAtt({ tools: ["notes_list"] }, {})
+        .limits[k] === v));
+  const attDisp = H.makeDispatcher({ memos: [] },
+    { read: true }, { attachments:
+      async (m, op, args) => ({ op,
+        echo: args.noteId }) });
+  const attDispOut = await attDisp.attachments(
+    { id: "x.att", attachments: true }, "open",
+    { noteId: "n1" });
+  const attNoHook = H.makeDispatcher({ memos: [] },
+    { read: true }, {});
+  let attNoHookCode = "ok";
+  try {
+    await attNoHook.attachments(
+      { id: "x.att", attachments: true }, "open", {});
+  } catch (e) { attNoHookCode = e.code; }
+  check("附件 Web dispatcher 委托与无钩子拒",
+    attDispOut.op === "open"
+    && attDispOut.echo === "n1"
+    && attNoHookCode
+      === "attachment_feature_disabled");
+  check("附件 Web 索引对账漂移点名",
+    H.indexEntryMismatch(
+      { id: "x.att", attachments: true },
+      { id: "x.att", attachments: false })
+      .includes("attachments")
+    && !H.indexEntryMismatch(
+      { id: "x.att", attachments: true },
+      { id: "x.att", attachments: true })
+      .includes("attachments"));
+  check("附件 Web 面板/连接/Rust/Worker 接线在位",
+    read("rust/apps/web/plugin-host/panel.js")
+      .includes("makeAttachmentsHook")
+    && read("rust/apps/web/plugin-host/panel.js")
+      .includes("onAttachmentResolve")
+    && read("rust/apps/web/plugin-host/connection.js")
+      .includes("attachmentResolve")
+    && read("rust/apps/web/src/plugin_host.rs")
+      .includes("attachment_resolve")
+    && read("rust/apps/web/src/plugin_host.rs")
+      .includes("attachment_commit")
+    && read("rust/apps/web/src/plugin_host.rs")
+      .includes("plugin-attachment-handles.js")
+    && webSrc.includes('kind:"attachments"')
+    && webSrc.includes("attachments:Object.freeze"));
+  check("附件 Web 资产装载衔接",
+    read("rust/apps/web/build.sh").includes(
+      "cp plugin-host/attachment-handles.js "
+      + "dist/plugin-attachment-handles.js"));
+  // iOS 声明/签名对账：manifest attachments
+  // 字段、att 段、索引对账在位（注入未落地）。
+  const iosPlugin = read(
+    "rust/apps/ios/app/MomentBridgePlugin.swift");
+  check("附件 iOS 声明与 att 签名段对账",
+    iosPlugin.includes("let attachments: Bool")
+    && iosPlugin.includes('"\\natt:1"')
+    && swift.includes("m.attachments")
+    && read("bridge/plugins/sign-plugin.mjs")
+      .includes("att:1"));
 }
 
 // moment.share 二期向量（features.share 默认
-// 关）：Web share.js 实跑全门 + 负对照，iOS
-// 常量/门序/安全面静态对账（行为面在 Web
-// 实跑，iOS 段缺失即红）。
+// 开，276 翻开）：Web share.js 实跑全门 + 负
+// 对照，iOS 常量/门序/安全面/开关行静态对账
+// （行为面在 Web 实跑，iOS 段缺失即红）。
 {
   eval(read("rust/apps/web/plugin-host/share.js"));
   const S = globalThis.MomentPluginShare;
@@ -1659,9 +1782,10 @@ check("Web 宿主可直载且导出一期面",
   check("share 模块导出齐",
     !!(S && S.createShare && S.validatePayload
       && S.present && S.signatureSegment));
-  // 默认关：未传 enabled / enabled 非 true 恒拒，
-  // 且开关门先于声明/载荷门（门序锁）。
-  check("share 默认关 share_disabled（负对照）",
+  // 模块门：未传 enabled / enabled 非 true 恒拒
+  // （宿主默认开由面板/iOS 开关现读传入），且
+  // 开关门先于声明/载荷门（门序锁）。
+  check("share 未启用 share_disabled（负对照）",
     await codeOf(S.createShare(
       { declared: ["text"] })({ text: "hi" }))
       === "share_disabled"
@@ -1744,7 +1868,7 @@ check("Web 宿主可直载且导出一期面",
     && S.signatureSegment({ share: ["url", "text"] })
       === "\nshare:text,url"
     && S.signatureSegment({}) === "");
-  // iOS 对账：常量同值、开关默认关、注入面与
+  // iOS 对账：常量同值、开关默认开、注入面与
   // 安全面标记在位、capabilities 认开关。
   const iosShare = read(
     "rust/apps/ios/app/MomentBridgePluginIndex.swift");
@@ -1761,9 +1885,13 @@ check("Web 宿主可直载且导出一期面",
     && num("textMaxBytes") === S.LIMITS.textMaxBytes
     && num("urlMaxChars") === S.LIMITS.urlMaxChars
     && iosShare.includes('kinds = ["text", "url"]'));
-  check("share iOS 开关默认关 + 注入 + 安全面",
+  check("share iOS 开关默认开 + 注入 + 安全面",
     iosShare.includes(
       'forKey: "bridgePluginShareEnabled")')
+    && iosShare.includes("as? Bool ?? true")
+    && read("rust/apps/ios/app/"
+        + "MomentBridgePluginSettings.swift")
+      .includes("BridgePluginShare.enabled")
     && iosShare.includes("BridgePluginShare.enabled")
     && iosHost.includes("__momentShare")
     && iosHost.includes("share: function")
@@ -1848,9 +1976,13 @@ check("Web 宿主可直载且导出一期面",
       { id: "x.share", share: ["text"] },
       { id: "x.share", share: ["text"] })
       .includes("share"));
-  check("share Web 面板标记与 Worker 注入在位",
+  check("share Web 面板标记/默认开开关行与 Worker 注入在位",
     read("rust/apps/web/plugin-host/panel.js")
       .includes('data-safety="moment.safety.share"')
+    && read("rust/apps/web/plugin-host/panel.js")
+      .includes('data-act="share-mode"')
+    && read("rust/apps/web/plugin-host/panel.js")
+      .includes("shareOn()")
     && webSrc.includes('kind:"share"')
     && webSrc.includes("share(payload)"));
   // Web 装载衔接：build 拷贝 + 懒加载清单在位。

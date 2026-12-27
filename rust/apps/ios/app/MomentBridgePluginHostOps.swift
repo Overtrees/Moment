@@ -64,7 +64,7 @@ func net(argsJSON: String) -> String {
     return outcome.envelope
 }
 
-/// moment.share（二期，features.share 默认关）：
+/// moment.share（二期，features.share 默认开）：
 /// 门序与 Web share.js 同式——取消/deadline/配额
 /// → 开关 → 声明/载荷校验 → 前台呈现。目标由
 /// 用户选，后台/无呈现面回 share_unavailable 不

@@ -300,6 +300,7 @@ fn SetRowIcon(name: &'static str, color: &'static str) -> Element {
 #[component]
 pub(crate) fn SettingsView(
     data: Signal<BackupFile>,
+    manifest: Signal<String>,
     font_size: Signal<String>,
     /// 离页态（Nav::go_back 出场窗口）：为 true 时本实例
     /// 正在出场——内容层挂 slideOut、本页仍为当前页，提
@@ -464,7 +465,7 @@ pub(crate) fn SettingsView(
                 div { class: "set-group set-g-extensions",
                 div { class: "backup-card",
                     div { class: "set-row",
-                        onclick: move |_| crate::plugin_host::open(data),
+                        onclick: move |_| crate::plugin_host::open(data, manifest),
                         SetRowIcon { name: "hub", color: "var(--icon-connect)" }
                         div { class: "item-left",
                             div { class: "item-title",

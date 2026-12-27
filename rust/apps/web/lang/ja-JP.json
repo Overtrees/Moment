@@ -167,6 +167,8 @@
   "bridge.plugin_import_failed": "プラグインファイルを読めませんでした",
   "bridge.plugin_devmode": "開発者モード",
   "bridge.plugin_devmode_note": "開発者モード有効：未署名プラグインをインストールでき、常時表示されます。",
+  "bridge.plugin_share": "システム共有",
+  "bridge.plugin_share_note": "プラグインがシステム共有シートを開けます。送信先はあなたが選びます。",
   "bridge.plugin_install_title": "プラグインをインストール",
   "bridge.plugin_cancel": "キャンセル",
   "bridge.plugin_signed": "署名済み",

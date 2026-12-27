@@ -24,17 +24,16 @@
 //   moment-plugin-v1\n<id>\n<name>\n<version>\n
 //   <apiVersion>\n<author>\n<publicKey b64>\n
 //   <tools 排序后逗号连接>\n<正文原文>
-// 可选声明段按序插入 tools 段与正文之间：
-// uiDrive 非空追加 \nui:<排序逗号连接>，
-// network 非空追加 \nnet:<排序逗号连接>，
-// net 声明非空在 icon 段后追加
-// \nnet2:<逐条目规范 JSON>（NET.md §2），
-// config 非空追加 \ncfg:<schema 哈希>（规范形
-// sha256 小写 hex，见 BridgePluginConfigSchema），
-// icon 非空追加 \nicon=<symbol>:<tint>；
-// 全缺省时载荷与上式逐字节一致（存量签名
-// 不失效）。正文 = manifest 注释块 */ 之后的
-// 全部字节原文。
+// 可选声明段按序插入 tools 与正文之间，段序
+// ui/net/share/cfg/att/icon/net2：ui/net/share
+// 非空追加 \n<段>:<排序逗号连接>，config 非空
+// 追加 \ncfg:<schema 规范形 sha256 小写 hex>
+// （见 BridgePluginConfigSchema），attachments
+// 为 true 追加 \natt:1，icon 非空追加
+// \nicon=<symbol>:<tint>，net 非空追加
+// \nnet2:<逐条目规范 JSON>（NET.md §2）；全缺
+// 省时载荷与上式逐字节一致（存量签名不失效）。
+// 正文 = manifest 注释块 */ 之后的全部字节原文。
 
 import Foundation
 import CryptoKit
@@ -49,31 +48,31 @@ struct BridgePluginManifest: Identifiable {
     /// 界面操控逐项声明（uiDrive 第四层）：
     /// tap/scroll/input 子集，空 = 不驱动。
     let uiDrive: [String]
-    /// 网络去向声明（连接器形态）：目标域
-    /// 白名单，空 = 不出网。签名载荷绑定；
-    /// 宿主 moment.net 代理与凭据面落地前
-    /// 仅声明与安装明示，不冒充可直连。
+    /// 网络去向声明（连接器形态）：目标域白名单，
+    /// 空 = 不出网，签名载荷 net 段绑定；精确条目
+    /// 认下方 net 声明。
     let network: [String]
-    /// 系统分享声明（二期 moment.share）：
-    /// text/url 子集，空 = 不分享。签名载荷
-    /// 绑定；features.share 默认关，关时调用
-    /// 回 share_disabled 不拉起分享面。
+    /// 系统分享声明（二期 moment.share）：text/url
+    /// 子集，空 = 不分享，签名载荷绑定；
+    /// features.share 默认开（276 翻开，本机开关可
+    /// 关），关时调用回 share_disabled 不拉起分享面。
     let share: [String]
-    /// 网络声明（二期 moment.net）：精确
-    /// 域名/方法/路径/凭据槽逐条目，空 =
-    /// 不出网。签名载荷 net2 段绑定；第五
-    /// 维授权默认关 + 逐次确认才可外发。
+    /// 网络声明（二期 moment.net）：精确域名/方法/
+    /// 路径/凭据槽逐条目，空 = 不出网，签名载荷
+    /// net2 段绑定；第五维授权默认关 + 逐次确认。
     let net: [BridgePluginNetEntry]
-    /// 特性图标声明（商店/已安装/实况三面同
-    /// 源）：SF Symbol 名 + 分类色名
-    /// （ops/diag/create/connector），空 =
-    /// 未声明回落统一拼图徽章。签名载荷绑定。
+    /// 附件句柄声明（二期 moment.attachments）：
+    /// true 才可调，签名载荷 att 段绑定；iOS 注入
+    /// 未落地恒 false 分端（Web 276 已注入）。
+    let attachments: Bool
+    /// 特性图标声明（商店/已安装/实况三面同源）：
+    /// SF Symbol 名 + 分类色名（ops/diag/create/
+    /// connector），空 = 回落拼图徽章，载荷绑定。
     let iconSymbol: String
     let iconTint: String
-    /// 配置声明（≤32 项，空 = 未声明）：
-    /// schema 哈希进签名载荷 cfg 段，声明
-    /// 变更即签名失效；宿主原生渲染表单 +
-    /// 密钥存储认 BridgePluginConfigStore。
+    /// 配置声明（≤32 项，空 = 未声明）：schema
+    /// 哈希进签名载荷 cfg 段，变更即签名失效；
+    /// 原生渲染 + 密钥存储认 BridgePluginConfigStore。
     let config: [BridgePluginConfigField]
     let author: String
     /// Ed25519 公钥 base64（32 字节 raw）；未签名
@@ -192,6 +191,7 @@ enum BridgePluginPackageParser {
             .compactMap { $0 as? String } ?? []
         let share = (dict["share"] as? [Any])?
             .compactMap { $0 as? String } ?? []
+        let attachmentsRaw = dict["attachments"]
         let icon = dict["icon"] as? [String: Any]
         let iconSymbol =
             (icon?["symbol"] as? String) ?? ""
@@ -214,6 +214,7 @@ enum BridgePluginPackageParser {
             tools: tools, uiDrive: uiDrive,
             network: network, share: share,
             net: netEntries ?? [],
+            attachments: (attachmentsRaw as? Bool) ?? false,
             iconSymbol: iconSymbol,
             iconTint: iconTint,
             config: configFields ?? [],
@@ -303,6 +304,18 @@ enum BridgePluginPackageParser {
             return .failure(.invalidParams(
                 "plugin share declaration invalid"))
         }
+        // attachments 值域：只认 JSON 布尔（与
+        // Web parsePackage 同回码；NSNumber 数字
+        // 不冒充布尔），非布尔整包拒。
+        guard attachmentsRaw == nil
+                || CFGetTypeID(
+                    attachmentsRaw as CFTypeRef)
+                    == CFBooleanGetTypeID()
+        else {
+            return .failure(.invalidParams(
+                "plugin attachments declaration "
+                + "invalid"))
+        }
         // icon 值域：symbol 字符集（小写字母/
         // 数字/点）+ tint 分类集；半声明（只
         // 给一字段）拒载，不静默回落。
@@ -366,6 +379,7 @@ enum BridgePluginPackageParser {
                : "\ncfg:"
                    + BridgePluginConfigSchema
                        .schemaHash(m.config))
+            + (m.attachments ? "\natt:1" : "")
             + (m.iconSymbol.isEmpty ? ""
                : "\nicon=" + m.iconSymbol + ":"
                    + m.iconTint)

@@ -802,6 +802,33 @@
       }, 5000);
       send({ type: "snapshot", id });
     });
+    // 附件真存储通道（276）：resolve/commit 经
+    // send 到 plugin_host.rs，篇属主与锁定复核
+    // 在 Rust 侧；超时回码不挂面板。
+    global.__mnAttWaiters = global.__mnAttWaiters || {};
+    global.__mnAttResolve = (id, ok, value, code) => {
+      const w = global.__mnAttWaiters[id];
+      if (!w) return;
+      delete global.__mnAttWaiters[id];
+      if (ok) w.resolve(value);
+      else w.reject(Object.assign(
+        new Error(code || "attachment_failed"),
+        { code: code || "attachment_failed" }));
+    };
+    const attachmentCall = (msg) => new Promise(
+      (resolve, reject) => {
+        const id = ++global.__mnApplySeq;
+        global.__mnAttWaiters[id] = { resolve, reject };
+        setTimeout(() => {
+          if (global.__mnAttWaiters[id]) {
+            delete global.__mnAttWaiters[id];
+            reject(Object.assign(
+              new Error("attachment_timeout"),
+              { code: "attachment_timeout" }));
+          }
+        }, 30000);
+        send({ ...msg, id });
+      });
     const liveGrants = () => {
       const scopes = global.MomentRelayClient
         .getState().scopes || [];
@@ -924,6 +951,12 @@
           baseMemos || snap.memos);
         snap = { ...snap, memos };
       },
+      onAttachmentResolve: (noteId, attachmentId) =>
+        attachmentCall({ type: "attachmentResolve",
+          noteId, attachmentId }),
+      onAttachmentCommit: (payload) =>
+        attachmentCall({ type: "attachmentCommit",
+          ...payload }),
       onClose: () => send({ type: "closed" }),
     });
     const st0 = global.MomentRelayClient.getState();

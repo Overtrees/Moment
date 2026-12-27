@@ -2,10 +2,11 @@
 
 宿主 API 二期附件句柄面真源（分期口径见
 `docs/HOST-API-UPGRADE.md` §4.4，对齐规格见
-`WEB-HOST.md`）。契约先行：双端同形状态机
-已落码，`features.attachments` 默认关，未
-启用前不注入脚本面、不回假成功；启用批再
-接真实附件存储与 `moment.attachments` 注入。
+`WEB-HOST.md`）。276 Web 启用批已翻开：
+Worker 注入 `moment.attachments`、面板钩子
+接 Rust 真存储； iOS 同形状态机在位、脚本
+注入未落地，`features.attachments` iOS 恒
+`false` 如实分端，不回假成功。
 
 ## 形态
 
@@ -54,13 +55,15 @@ moment.attachments.abortWrite(uploadId)
 
 每次 open/read/write 全核，不只铸造时核：
 
-1. 功能开关：`features.attachments=false`
-   时一切入口先回
+1. 功能开关：Web 已启用（模块
+   `FEATURE_ENABLED=true`）；无钩子/未注入端
+   一切入口先回
    `attachment_feature_disabled`，不查附件
    存在性（不作存在性探针）。
 2. 声明：插件须声明附件面（manifest
-   `attachments:true`，启用批进签名载荷；
-   本批声明不构成授权），未声明回
+   `attachments:true`，签名载荷 `att:1` 段
+   绑定，段序 cfg 后 icon 前，索引同字段
+   对账；声明不构成授权），未声明回
    `scope_denied`。
 3. 授权：open/stat/readChunk/consume 须
    read 授权，beginWrite 须 write 授权，
@@ -110,8 +113,8 @@ moment.attachments.abortWrite(uploadId)
 
 ## capabilities
 
-`features.attachments=false`（默认关，缺面
-回 false 不缺键）；`limits` 加
+`features.attachments` Web 认声明∩面板钩子
+（缺一回 false 不缺键），iOS 恒 false；`limits` 加
 `attachmentChunkBytes:65536`、
 `attachmentMaxBytes:33554432`、
 `attachmentHandleTtlMs:300000`、
@@ -122,14 +125,22 @@ moment.attachments.abortWrite(uploadId)
 
 - Web：`rust/apps/web/plugin-host/attachment-handles.js`
   独立模块（宿主回调注入 resolve/commit，
-  字节留宿主侧）；host.js 注入接线待其在
-  途改动合入后同批完成，本批不冒充已注入。
+  字节留宿主侧）；host.js parsePackage/签名
+  att 段/capabilities/dispatcher/Worker 注入、
+  panel.js 注册表钩子（预取刷新锁定态）、
+  connection.js 通道、plugin_host.rs 真存储
+  （篇属主引用校验、锁定只回 locked、commit
+  经入店漏斗原子落块）276 全接线，资产
+  `plugin-attachment-handles.js` 懒加载。
 - iOS：`MomentBridgeToolSets.swift` 内
   `BridgeAttachmentHandles` 同形状态机 +
-  `MomentBridgePluginIndex.swift` capabilities
-  键；脚本注入待启用批。
+  manifest attachments 声明/att 签名段/索引
+  对账 + capabilities 键恒 false；脚本注入
+  待后续批。
 - conformance：`bridge/contract/conformance.mjs`
-  附件句柄节实跑 Web 模块向量（开关关、
-  不透明、跨属主、purpose、锁定、过期、
-  分块重组、写入原子）+ iOS 常量/错误码/
-  开关静态对账。iOS 行为实跑待启用批景。
+  附件句柄节实跑 Web 模块向量（开关翻开/关
+  负对照、不透明、跨属主、purpose、锁定、
+  过期、分块重组、写入原子）+ Web 注入向量
+  （声明/签名段序/capabilities/dispatcher/
+  索引/接线）+ iOS 常量/错误码/声明静态
+  对账。iOS 行为实跑待注入批景。

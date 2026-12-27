@@ -167,6 +167,8 @@
   "bridge.plugin_import_failed": "插件文件读取失败",
   "bridge.plugin_devmode": "开发者模式",
   "bridge.plugin_devmode_note": "开发者模式开启：可安装未签名插件，未签名插件将常驻标记。",
+  "bridge.plugin_share": "系统分享",
+  "bridge.plugin_share_note": "插件可拉起系统分享面，去向由你选择。",
   "bridge.plugin_install_title": "安装插件",
   "bridge.plugin_cancel": "取消",
   "bridge.plugin_signed": "已签名",

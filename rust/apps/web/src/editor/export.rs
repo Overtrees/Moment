@@ -584,7 +584,7 @@ fn export_gallery_ids(node: &Node) -> Vec<String> {
 
 /// 文档引用附件 id 全集（导出收集与体积估算共
 /// 用单点）：文件承载块 + 画廊条目，去重保序。
-fn export_doc_file_ids(doc: &[Node]) -> Vec<String> {
+pub(crate) fn export_doc_file_ids(doc: &[Node]) -> Vec<String> {
     let mut ids: Vec<String> = Vec::new();
     let mut push_id = |id: Option<String>| {
         if let Some(id) = id {

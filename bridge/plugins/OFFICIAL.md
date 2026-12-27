@@ -121,9 +121,10 @@ api.weixin.qq.com（签名载荷 net 行绑定、
 公众号后台/freepublish 资质为准。
 音乐联动两件（2026-12-26 裁定）：音乐分享
 卡（notes_list、export_note）把最近一篇整
-理成分享卡载荷供社区动态平台分享拉起，宿
-主 moment.share 面未落地、只回待分享载荷
-不冒充已拉起；Spotify 引用（notes_list、
+理成分享卡载荷供社区动态平台分享拉起；宿
+主 moment.share 面已落地默认开（276），本
+件现行仍只回待分享载荷、待升级 share 声明
+后直拉系统分享面，不冒充已拉起；Spotify 引用（notes_list、
 notes_get、editor_insert_block）识别
 open.spotify.com 与 spotify: URI 两形链接，
 确认后追加 quote 引用卡块、幂等跳过已含

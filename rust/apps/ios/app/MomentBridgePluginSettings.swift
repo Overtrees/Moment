@@ -285,6 +285,40 @@ struct BridgePluginSectionView: View {
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 14)
+                HStack(alignment: .top, spacing: 12) {
+                    VStack(alignment: .leading,
+                           spacing: 4) {
+                        Text(Lang.t(
+                            "bridge.plugin_share"))
+                            .font(FontFactory.font(
+                                size: f16,
+                                weight: .bold))
+                            .foregroundStyle(
+                                T.textMain)
+                        Text(Lang.t(
+                            "bridge.plugin_share_note"))
+                            .font(FontFactory.font(
+                                size: f12,
+                                weight: .regular))
+                            .foregroundStyle(
+                                T.textSecondary)
+                    }
+                    Spacer()
+                    Toggle("", isOn: Binding(
+                        get: {
+                            BridgePluginShare.enabled
+                        },
+                        set: {
+                            BridgePluginShare.enabled
+                                = $0
+                        }))
+                        .labelsHidden()
+                        .tint(T.accent)
+                        .accessibilityLabel(Lang.t(
+                            "bridge.plugin_share"))
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 14)
                 if store.developerMode {
                     Text(Lang.t(
                         "bridge.plugin_devmode_note"))

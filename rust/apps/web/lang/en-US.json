@@ -167,6 +167,8 @@
   "bridge.plugin_import_failed": "Could not read plugin file",
   "bridge.plugin_devmode": "Developer mode",
   "bridge.plugin_devmode_note": "Developer mode on: unsigned plugins can be installed and stay marked.",
+  "bridge.plugin_share": "System share",
+  "bridge.plugin_share_note": "Plugins can open the system share sheet; you pick the destination.",
   "bridge.plugin_install_title": "Install plugin",
   "bridge.plugin_cancel": "Cancel",
   "bridge.plugin_signed": "Signed",

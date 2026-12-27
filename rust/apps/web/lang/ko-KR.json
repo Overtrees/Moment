@@ -167,6 +167,8 @@
   "bridge.plugin_import_failed": "플러그인 파일을 읽을 수 없습니다",
   "bridge.plugin_devmode": "개발자 모드",
   "bridge.plugin_devmode_note": "개발자 모드 켜짐: 서명 없는 플러그인을 설치할 수 있으며 상시 표시됩니다.",
+  "bridge.plugin_share": "시스템 공유",
+  "bridge.plugin_share_note": "플러그인이 시스템 공유 시트를 열 수 있으며 대상은 직접 선택합니다.",
   "bridge.plugin_install_title": "플러그인 설치",
   "bridge.plugin_cancel": "취소",
   "bridge.plugin_signed": "서명됨",
