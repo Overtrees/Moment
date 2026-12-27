@@ -462,7 +462,9 @@ fn expand_webkit_backdrop(
             // 数与 build.sh 双胞胎）。
             let ctx = &rest[at.saturating_sub(40)..at];
             assert!(
-                ctx.contains("@supports") || value.starts_with("blur(1px)"),
+                ctx.contains("@supports")
+                    || value.starts_with("blur(1px)")
+                    || value == "none !important",
                 "backdrop-filter 未成对声明（构建展开无法处理）：…{ctx}backdrop-filter:{value}"
             );
             out += &rest[..at + "backdrop-filter:".len()];

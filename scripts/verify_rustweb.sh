@@ -1589,6 +1589,8 @@ if "def expand(m):" not in build_sh or "pair.sub(expand, css)" not in build_sh:
 base = (web / "styles/base.css").read_text(encoding="utf-8")
 if "* { -webkit-backdrop-filter: none !important; }" not in base:
     fail.append("§24 base.css 减少透明段缺 -webkit- 全局关断（字面量展开版不认令牌 none）")
+if 'value == "none !important"' not in build_rs:
+    fail.append("§24 build.rs 展开器未放行减少透明全局关断的未成对 none !important（构建必 panic）")
 for f in fail:
     print("✗ " + f)
 sys.exit(1 if fail else 0)
