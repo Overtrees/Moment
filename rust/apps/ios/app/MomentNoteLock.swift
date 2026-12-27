@@ -410,12 +410,19 @@ final class NoteLockSession: ObservableObject {
             "LOCK session relock id=\(id) src=\(src)")
     }
 
-    /// 切后台重锁全部 + 遮屏；回前台遮屏 120ms
-    /// 淡出（会话已清，编辑门验证挂淡完拍、
-    /// 单时钟，淡出只揭门面不揭正文）。
-    /// inactive 当拍零动画上屏：mounted/
-    /// opacity 同拍落定、无过渡，快照面零正
-    /// 文帧。
+    /// 遮屏收窄（2026-12-27 裁定，与 Web
+    /// shield_worthy 同口径）：仅会话非空——
+    /// 锁定正文在屏才遮，首页/设置不遮。
+    static func shieldWorthy(sessionCount: Int) -> Bool {
+        sessionCount > 0
+    }
+
+    /// 切后台重锁全部 + 遮屏（仅正文在屏）；
+    /// 回前台遮屏 120ms 淡出（会话已清，编辑
+    /// 门验证挂淡完拍、单时钟，淡出只揭门面
+    /// 不揭正文）。inactive 当拍零动画上屏：
+    /// mounted/opacity 同拍落定、无过渡，快照
+    /// 面零正文帧。
     func noteScenePhase(_ phase: ScenePhase) {
         switch phase {
         case .background:
@@ -424,10 +431,10 @@ final class NoteLockSession: ObservableObject {
             // 新代次不符、stale 丢弃不塞回会话。
             authEpoch += 1
             raiseShield()
-            // 批二：后台失效导出票据+解锁时刻，
-            // 并置待自动验证标记（回前台编辑门
-            // 复位自动标记、自动验证一次）。
-            pendingBackgroundAutoVerify = true
+            // 批二：后台失效票据+解锁时刻；待
+            // 自动验证仅正文在屏才置（收窄）。
+            pendingBackgroundAutoVerify = Self.shieldWorthy(
+                sessionCount: unlockedIds.count)
             unlockedAt = [:]
             if exportTicketExpiry != nil {
                 DiagLog.shared.log(.info,
@@ -474,6 +481,9 @@ final class NoteLockSession: ObservableObject {
     }
 
     private func raiseShield() {
+        // 收窄单点：会话空不升屏，三路同门。
+        guard Self.shieldWorthy(
+            sessionCount: unlockedIds.count) else { return }
         privacyShield = true
         shieldFadeToken += 1
         var txn = Transaction()
