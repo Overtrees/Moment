@@ -265,7 +265,12 @@ fi
 # 预算吸收编译器漂移；结构性下降候选（wasm-opt、editor.js minifier）
 # 启用时同笔下调。SQLITE 津贴 = storage-worker 产物面（Worker wasm+胶水）。
 DIST_BUDGET=5740044
-WASM_BUDGET=4127206
+WASM_BUDGET=4130675
+# 2026-12-27 Web AI 连接面本地实测（rustc 1.99.0
+# 钉版）主 wasm 4,127,675 B（较基线实测+3,469，
+# 归因 apply 并发规范比对/回执与快照通道入链；
+# 连接 UI/胶水/五语文案装载外置 connection.js
+# 懒加载不入 wasm），预算实测+3,000。
 # 2026-12-27 导出字形合入后合并构建本地实测
 # （rustc 1.99.0 钉版）主 wasm 4,124,206 B，预算实测+3,000。
 # 2026-12-27 页内查找+外观三档合入272基线合并构建
@@ -9125,11 +9130,16 @@ for needle in ("mn-uidrive-banner", "ui_drive_stopped",
                "data-moment-safety"):
     if needle not in host:
         fail.append("host 缺 " + needle)
-for needle in ("plugin-connection.js", "liveGrants",
-               "elementFromPoint", "ui_drive_safety_surface",
-               "concurrent_edit", "connection_strings"):
+for needle in ("plugin-connection.js",
+               "MomentConnection.bootstrap",
+               "concurrent_edit"):
     if needle not in plug:
         fail.append("plugin_host 缺 " + needle)
+for needle in ("bootstrap", "loadStrings",
+               "elementFromPoint", "ui_drive_safety_surface",
+               "liveGrants"):
+    if needle not in conn:
+        fail.append("connection 缺 " + needle)
 if "plugin-connection.js" not in build:
     fail.append("build 缺 plugin-connection.js")
 if "MomentConnection.mount" not in panel \
@@ -9141,7 +9151,7 @@ for bad, src, name in (
         ("LS_GRANTS", panel, "panel"),
         ("renderRelay", panel, "panel"),
         ("read: true", plug, "plugin_host"),
-        ("args.selector", plug, "plugin_host"),
+        ("args.selector", plug + conn, "plugin_host/connection"),
         ('layer !== "read"', host, "host"),
         ("relayState.state === 'paired'", plug, "plugin_host"),
         ("拓展", conn + panel, "connection/panel")):

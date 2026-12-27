@@ -792,5 +792,212 @@
     return { render: () => render() };
   }
 
-  global.MomentConnection = { mount, qrMatrix, qrSvg };
+  // 五语文案装载：lang 包与 i18n.rs 同源同回落
+  // （当前语言包覆盖 zh-CN 保底），只取 bridge.*
+  // 键；fetch 失败认 localStorage 语言包缓存。
+  async function loadStrings(lang) {
+    const fetchPack = async (code) => {
+      try {
+        const resp = await fetch("./lang/" + code + ".json");
+        if (resp.ok) return await resp.json();
+      } catch (_) {}
+      try {
+        return JSON.parse(localStorage.getItem(
+          "moment_pack_" + code) || "null") || {};
+      } catch (_) { return {}; }
+    };
+    const zh = await fetchPack("zh-CN");
+    const pack = lang && lang !== "zh-CN"
+      ? { ...zh, ...(await fetchPack(lang)) } : zh;
+    const out = {};
+    for (const [k, v] of Object.entries(pack))
+      if (k.startsWith("bridge.")) out[k] = v;
+    return out;
+  }
+
+  // 面板装配单点（主线 plugin_host.rs 只传快照/
+  // 语言/send 通道，胶水外置懒加载不入 wasm）：
+  // relay 分发认实时有效集+调用前快照刷新+apply
+  // 回执（并发拒绝不假成功）；界面操控认坐标命
+  // 中+安全面免疫；已开启已配对开面板即恢复连接。
+  async function bootstrap(opts) {
+    const send = opts.send;
+    let snap = opts.snapshot;
+    const strings = await loadStrings(opts.lang);
+    global.__mnApplyWaiters = global.__mnApplyWaiters || {};
+    global.__mnApplySeq = global.__mnApplySeq || 0;
+    global.__mnApplyAck = (id, ok, code) => {
+      const w = global.__mnApplyWaiters[id];
+      if (!w) return;
+      delete global.__mnApplyWaiters[id];
+      if (ok) w.resolve();
+      else w.reject(Object.assign(
+        new Error(code || "apply_rejected"),
+        { code: code || "apply_rejected" }));
+    };
+    const applyAndWait = (memos, ops, baseMemos) =>
+      new Promise((resolve, reject) => {
+        const id = ++global.__mnApplySeq;
+        global.__mnApplyWaiters[id] = { resolve, reject };
+        setTimeout(() => {
+          if (global.__mnApplyWaiters[id]) {
+            delete global.__mnApplyWaiters[id];
+            reject(Object.assign(
+              new Error("apply_timeout"),
+              { code: "apply_timeout" }));
+          }
+        }, 10000);
+        send({ type: "apply", id, memos, ops, baseMemos });
+      });
+    global.__mnSnapWaiters = global.__mnSnapWaiters || {};
+    global.__mnSnapResolve = (id, fresh) => {
+      const w = global.__mnSnapWaiters[id];
+      if (!w) return;
+      delete global.__mnSnapWaiters[id];
+      w(fresh);
+    };
+    const freshSnapshot = () => new Promise((resolve) => {
+      const id = ++global.__mnApplySeq;
+      global.__mnSnapWaiters[id] = resolve;
+      setTimeout(() => {
+        if (global.__mnSnapWaiters[id]) {
+          delete global.__mnSnapWaiters[id];
+          resolve(snap);
+        }
+      }, 5000);
+      send({ type: "snapshot", id });
+    });
+    const liveGrants = () => {
+      const scopes = global.MomentRelayClient
+        .getState().scopes || [];
+      return { read: scopes.includes("read"),
+        write: scopes.includes("write"),
+        ops: scopes.includes("ops"),
+        ui: scopes.includes("ui") };
+    };
+    const relayDispatcher = async (tool, args) => {
+      snap = await freshSnapshot();
+      const d = global.MomentPluginHost
+        .makeDispatcher(snap, liveGrants(), {});
+      const manifest = { id: "relay",
+        tools: global.MomentPluginHost
+          .REGISTRY.implemented };
+      const out = await d.call(manifest, tool, args);
+      const changed = JSON.stringify(d.memos)
+        !== JSON.stringify(snap.memos);
+      if (changed || d.ops.length)
+        await applyAndWait(d.memos, d.ops, snap.memos);
+      snap = { ...snap, memos: d.memos };
+      return out;
+    };
+    global.MomentRelayClient.configure(
+      { dispatcher: relayDispatcher });
+    let lastConnState = "";
+    global.MomentPluginPanel.openPanel({
+      snapshot: snap,
+      lang: opts.lang,
+      connectionStrings: strings,
+      grantsProvider: liveGrants,
+      uiBannerText: strings["bridge.uidrive_banner"],
+      uiStopText: strings["bridge.uidrive_stop"],
+      onConnectionState: (st) => {
+        const sig = st.state + "/" + st.reason
+          + "/" + (st.scopes || []).join(",");
+        if (sig === lastConnState) return;
+        lastConnState = sig;
+        send({ type: "log", msg:
+          "connection state=" + st.state
+          + " reason=" + (st.reason || "")
+          + " paired=" + (st.paired ? 1 : 0)
+          + " enabled=" + (st.enabled ? 1 : 0)
+          + " scopes=" + (st.scopes || []).join(",")
+          + " src=connection" });
+      },
+      onUiDrive: async (action, args) => {
+        const safety = (el) => !!(el && el.closest
+          && el.closest("#mn-plugin-panel,"
+            + "#mn-uidrive-banner,[data-moment-safety],"
+            + "[role=alertdialog]"));
+        const noTarget = () => Object.assign(
+          new Error("ui_drive_no_target"),
+          { code: "ui_drive_no_target" });
+        const safetyErr = () => Object.assign(
+          new Error("ui_drive_safety_surface"),
+          { code: "ui_drive_safety_surface" });
+        if (action === "tap") {
+          const el = document.elementFromPoint(args.x, args.y);
+          if (!el) throw noTarget();
+          if (safety(el)) throw safetyErr();
+          const target = el.closest(
+            "button,a,input,select,textarea,label,"
+            + "[role=button]");
+          if (!target || target.disabled) throw noTarget();
+          if (safety(target)) throw safetyErr();
+          target.click();
+          return { action, ok: true };
+        }
+        if (action === "scroll") {
+          const el = document.elementFromPoint(
+            window.innerWidth / 2, window.innerHeight / 2);
+          if (safety(el)) throw safetyErr();
+          let node = el;
+          while (node && node !== document.body) {
+            const st = getComputedStyle(node);
+            if (/(auto|scroll)/.test(
+                st.overflowY + st.overflowX)
+                && (node.scrollHeight > node.clientHeight
+                  || node.scrollWidth > node.clientWidth))
+              break;
+            node = node.parentElement;
+          }
+          const scroller = node && node !== document.body
+            ? node : document.scrollingElement;
+          if (!scroller) throw noTarget();
+          scroller.scrollBy(args.dx || 0, args.dy || 0);
+          return { action, ok: true };
+        }
+        if (action === "input") {
+          const el = document.activeElement;
+          const editable = el && (el.isContentEditable
+            || el.tagName === "INPUT"
+            || el.tagName === "TEXTAREA");
+          if (!editable) throw noTarget();
+          if (safety(el)) throw safetyErr();
+          el.focus();
+          if (!document.execCommand("insertText",
+              false, String(args.text || ""))) {
+            if (el.isContentEditable)
+              el.textContent += String(args.text || "");
+            else {
+              el.value += String(args.text || "");
+              el.dispatchEvent(new Event("input",
+                { bubbles: true }));
+            }
+          }
+          return { action, ok: true };
+        }
+        throw Object.assign(new Error("ui_drive_unknown"),
+          { code: "ui_drive_unknown" });
+      },
+      onLog: (msg) => send({ type: "log", msg }),
+      snapshotProvider: async () => {
+        snap = await freshSnapshot();
+        return snap;
+      },
+      onApply: async (memos, ops, baseMemos) => {
+        await applyAndWait(memos, ops,
+          baseMemos || snap.memos);
+        snap = { ...snap, memos };
+      },
+      onClose: () => send({ type: "closed" }),
+    });
+    const st0 = global.MomentRelayClient.getState();
+    if (st0.enabled && st0.paired)
+      global.MomentRelayClient.connect();
+    else if (st0.enabled && st0.pending)
+      global.MomentRelayClient.revalidatePairing();
+  }
+
+  global.MomentConnection = { mount, qrMatrix, qrSvg,
+    bootstrap, loadStrings };
 })(window);

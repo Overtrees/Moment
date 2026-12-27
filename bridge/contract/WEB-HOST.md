@@ -203,3 +203,4 @@ events seq/dropped、queue 空态），conformance
 | 离线队列 | 本地形态只读查询在位（queue_list/queue_result，空队列如实回） | 入队写面在位（pending 上限 50/TTL 钳制/过期） |
 | export_note | MD 形态在位（core 导出同源快照，512KiB 上限）；HTML 形态在 `snapshot.html`（id→html 映射）在位时回传 | Rust 快照供 html（最近 50 篇/4MiB 截断标注）+settings/rescue/ops/backup 供数；editor 在席信号未暴露恒 null |
 | 一致性测试 | conformance 四方对账（iOS/relay/Web/索引）+ Web 探针 32/32 | 双端同脚本对照跑未建 |
+| AI 连接面（2026-12-27） | hero 唯一入口+状态合成句+启用开关+未配对引导；配对确认/二维码同会话两路、四层勾选（查看必选锁定、修改/维护/界面操控默认不勾）、过期重开/取消/失败回落、一次性客户端密钥卡；安全卡指纹+两段断开吊销+吊销结果；权限行+调整（期望∩配对上限）；有效集单源（relay-client enabled/desired/relay cap），AI 与插件同受约束，未配对查看层亦拒；界面操控运行时横幅+一键停止（后续动作回 `ui_drive_stopped`）、坐标命中、安全面（面板/横幅/`data-moment-safety`/alertdialog）免疫；主页无最近动态行（recentCalls 数据在 relay-client 记账封顶 20，高级记录 UI 未建）；apply 回执+并发编辑拒绝、调用前快照刷新 | 真 relay 配对/真 AI 客户端密钥登记/真机 WebKit 未验；页面刷新后须打开扩展面板才装载宿主恢复连接（面板关闭后 socket 常驻），与 iOS 启动即连不同；iOS 系统权限页/实况活动/快捷指令在 Web 无对应物，不冒充；高级记录（最近调用）UI 未建 |

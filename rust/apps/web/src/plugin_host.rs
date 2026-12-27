@@ -364,77 +364,6 @@ async fn apply_side_ops(
     }
 }
 
-/// 连接面五语文案单源：lang bridge.* 键注入
-/// connection.js，本文件不另立文案表。
-fn connection_strings() -> serde_json::Value {
-    serde_json::json!({
-        "bridge.cap_view": crate::i18n::t("bridge.cap_view"),
-        "bridge.cap_edit": crate::i18n::t("bridge.cap_edit"),
-        "bridge.cap_maintain": crate::i18n::t("bridge.cap_maintain"),
-        "bridge.cap_uidrive": crate::i18n::t("bridge.cap_uidrive"),
-        "bridge.disconnect": crate::i18n::t("bridge.disconnect"),
-        "bridge.disconnect_confirm": crate::i18n::t("bridge.disconnect_confirm"),
-        "bridge.disconnect_note": crate::i18n::t("bridge.disconnect_note"),
-        "bridge.enable": crate::i18n::t("bridge.enable"),
-        "bridge.fingerprint": crate::i18n::t("bridge.fingerprint"),
-        "bridge.group_permissions": crate::i18n::t("bridge.group_permissions"),
-        "bridge.hero_connect_note": crate::i18n::t("bridge.hero_connect_note"),
-        "bridge.hero_connect_title": crate::i18n::t("bridge.hero_connect_title"),
-        "bridge.hero_enable_note": crate::i18n::t("bridge.hero_enable_note"),
-        "bridge.key_copied": crate::i18n::t("bridge.key_copied"),
-        "bridge.key_copy": crate::i18n::t("bridge.key_copy"),
-        "bridge.key_note": crate::i18n::t("bridge.key_note"),
-        "bridge.key_saved": crate::i18n::t("bridge.key_saved"),
-        "bridge.key_title": crate::i18n::t("bridge.key_title"),
-        "bridge.pair_cancel": crate::i18n::t("bridge.pair_cancel"),
-        "bridge.pair_cap_edit_note": crate::i18n::t("bridge.pair_cap_edit_note"),
-        "bridge.pair_cap_maintain_note": crate::i18n::t("bridge.pair_cap_maintain_note"),
-        "bridge.pair_cap_uidrive_note": crate::i18n::t("bridge.pair_cap_uidrive_note"),
-        "bridge.pair_cap_view_note": crate::i18n::t("bridge.pair_cap_view_note"),
-        "bridge.pair_confirm": crate::i18n::t("bridge.pair_confirm"),
-        "bridge.pair_confirm_failed": crate::i18n::t("bridge.pair_confirm_failed"),
-        "bridge.pair_expired": crate::i18n::t("bridge.pair_expired"),
-        "bridge.pair_expires": crate::i18n::t("bridge.pair_expires"),
-        "bridge.pair_fingerprint_hint": crate::i18n::t("bridge.pair_fingerprint_hint"),
-        "bridge.pair_grant_title": crate::i18n::t("bridge.pair_grant_title"),
-        "bridge.pair_plugin_note": crate::i18n::t("bridge.pair_plugin_note"),
-        "bridge.pair_qr_hint": crate::i18n::t("bridge.pair_qr_hint"),
-        "bridge.pair_qr_or_scan": crate::i18n::t("bridge.pair_qr_or_scan"),
-        "bridge.pair_qr_same_session": crate::i18n::t("bridge.pair_qr_same_session"),
-        "bridge.pair_qr_show": crate::i18n::t("bridge.pair_qr_show"),
-        "bridge.pair_required": crate::i18n::t("bridge.pair_required"),
-        "bridge.pair_restart": crate::i18n::t("bridge.pair_restart"),
-        "bridge.pair_start": crate::i18n::t("bridge.pair_start"),
-        "bridge.pair_start_failed_note": crate::i18n::t("bridge.pair_start_failed_note"),
-        "bridge.pair_status_expired": crate::i18n::t("bridge.pair_status_expired"),
-        "bridge.pair_status_pending": crate::i18n::t("bridge.pair_status_pending"),
-        "bridge.pair_waiting": crate::i18n::t("bridge.pair_waiting"),
-        "bridge.permission_adjust": crate::i18n::t("bridge.permission_adjust"),
-        "bridge.permission_adjust_title": crate::i18n::t("bridge.permission_adjust_title"),
-        "bridge.plugin_cancel": crate::i18n::t("bridge.plugin_cancel"),
-        "bridge.reason_network": crate::i18n::t("bridge.reason_network"),
-        "bridge.reason_timeout": crate::i18n::t("bridge.reason_timeout"),
-        "bridge.reason_unknown": crate::i18n::t("bridge.reason_unknown"),
-        "bridge.revoke_confirmed": crate::i18n::t("bridge.revoke_confirmed"),
-        "bridge.revoke_pending": crate::i18n::t("bridge.revoke_pending"),
-        "bridge.revoke_unconfirmed": crate::i18n::t("bridge.revoke_unconfirmed"),
-        "bridge.scope_editor_note": crate::i18n::t("bridge.scope_editor_note"),
-        "bridge.scope_read_locked": crate::i18n::t("bridge.scope_read_locked"),
-        "bridge.scope_save": crate::i18n::t("bridge.scope_save"),
-        "bridge.scopes_none": crate::i18n::t("bridge.scopes_none"),
-        "bridge.state_backoff": crate::i18n::t("bridge.state_backoff"),
-        "bridge.state_connecting": crate::i18n::t("bridge.state_connecting"),
-        "bridge.state_off": crate::i18n::t("bridge.state_off"),
-        "bridge.state_pairing": crate::i18n::t("bridge.state_pairing"),
-        "bridge.state_revoked": crate::i18n::t("bridge.state_revoked"),
-        "bridge.state_unpaired": crate::i18n::t("bridge.state_unpaired"),
-        "bridge.status_connected_caps": crate::i18n::t("bridge.status_connected_caps"),
-        "bridge.status_paired_link": crate::i18n::t("bridge.status_paired_link"),
-        "bridge.status_paired_off": crate::i18n::t("bridge.status_paired_off"),
-        "bridge.status_unpaired": crate::i18n::t("bridge.status_unpaired")
-    })
-}
-
 /// 规范 JSON 串（键排序+数字归一）：apply 并发
 /// 守卫比对现值与调用方基准，JS 往返不误判。
 fn canonical_json(v: &serde_json::Value) -> String {
@@ -461,9 +390,6 @@ fn canonical_json(v: &serde_json::Value) -> String {
 
 pub(crate) fn open(mut data: Signal<BackupFile>) {
     let lang = crate::i18n::current();
-    let strings = connection_strings().to_string();
-    let banner = crate::i18n::t("bridge.uidrive_banner");
-    let stop = crate::i18n::t("bridge.uidrive_stop");
     diag::log("PLUGIN",
         &format!("panel open memos={} src=plugin",
             data.read().memos.len()));
@@ -482,207 +408,15 @@ pub(crate) fn open(mut data: Signal<BackupFile>) {
                     (0, eval)(code);
                   }}
                 }}
-                let snap = {snapshot};
-                // apply 回执：落盘成功/并发拒绝回告
-                // JS，调用方不假成功（AI 与插件同路）。
-                window.__mnApplyWaiters =
-                  window.__mnApplyWaiters || {{}};
-                window.__mnApplySeq =
-                  (window.__mnApplySeq || 0);
-                window.__mnApplyAck = (id, ok, code) => {{
-                  const w = window.__mnApplyWaiters[id];
-                  if (!w) return;
-                  delete window.__mnApplyWaiters[id];
-                  if (ok) w.resolve();
-                  else w.reject(Object.assign(
-                    new Error(code || 'apply_rejected'),
-                    {{code: code || 'apply_rejected'}}));
-                }};
-                const applyAndWait = (memos, ops, baseMemos) =>
-                  new Promise((resolve, reject) => {{
-                    const id = ++window.__mnApplySeq;
-                    window.__mnApplyWaiters[id] =
-                      {{resolve, reject}};
-                    setTimeout(() => {{
-                      if (window.__mnApplyWaiters[id]) {{
-                        delete window.__mnApplyWaiters[id];
-                        reject(Object.assign(
-                          new Error('apply_timeout'),
-                          {{code: 'apply_timeout'}}));
-                      }}
-                    }}, 10000);
-                    dioxus.send({{type: 'apply', id,
-                      memos, ops, baseMemos}});
-                  }});
-                // 快照刷新：AI 调用前向 Rust 取现值，
-                // 不认面板打开时的陈旧快照。
-                window.__mnSnapWaiters =
-                  window.__mnSnapWaiters || {{}};
-                window.__mnSnapResolve = (id, fresh) => {{
-                  const w = window.__mnSnapWaiters[id];
-                  if (!w) return;
-                  delete window.__mnSnapWaiters[id];
-                  w(fresh);
-                }};
-                const freshSnapshot = () =>
-                  new Promise((resolve) => {{
-                    const id = ++window.__mnApplySeq;
-                    window.__mnSnapWaiters[id] = resolve;
-                    setTimeout(() => {{
-                      if (window.__mnSnapWaiters[id]) {{
-                        delete window.__mnSnapWaiters[id];
-                        resolve(snap);
-                      }}
-                    }}, 5000);
-                    dioxus.send({{type: 'snapshot', id}});
-                  }});
-                const liveGrants = () => {{
-                  const scopes = window.MomentRelayClient
-                    .getState().scopes || [];
-                  return {{ read: scopes.includes('read'),
-                    write: scopes.includes('write'),
-                    ops: scopes.includes('ops'),
-                    ui: scopes.includes('ui') }};
-                }};
-                const relayDispatcher = async (tool, args) => {{
-                  snap = await freshSnapshot();
-                  const d = window.MomentPluginHost
-                    .makeDispatcher(snap, liveGrants(), {{}});
-                  const manifest = {{ id: 'relay',
-                    tools: window.MomentPluginHost
-                      .REGISTRY.implemented }};
-                  const out = await d.call(manifest, tool, args);
-                  const changed = JSON.stringify(d.memos)
-                    !== JSON.stringify(snap.memos);
-                  if (changed || d.ops.length)
-                    await applyAndWait(d.memos, d.ops,
-                      snap.memos);
-                  snap = {{...snap, memos: d.memos}};
-                  return out;
-                }};
-                window.MomentRelayClient.configure(
-                  {{dispatcher: relayDispatcher}});
-                let lastConnState = '';
-                window.MomentPluginPanel.openPanel({{
-                  snapshot: snap,
+                await window.MomentConnection.bootstrap({{
+                  snapshot: {snapshot},
                   lang: {lang:?},
-                  connectionStrings: {strings},
-                  grantsProvider: liveGrants,
-                  uiBannerText: {banner:?},
-                  uiStopText: {stop:?},
-                  onConnectionState: (st) => {{
-                    const sig = st.state + '/' + st.reason
-                      + '/' + (st.scopes || []).join(',');
-                    if (sig === lastConnState) return;
-                    lastConnState = sig;
-                    dioxus.send({{type: 'log', msg:
-                      'connection state=' + st.state
-                      + ' reason=' + (st.reason || '')
-                      + ' paired=' + (st.paired ? 1 : 0)
-                      + ' enabled=' + (st.enabled ? 1 : 0)
-                      + ' scopes='
-                      + (st.scopes || []).join(',')
-                      + ' src=connection'}});
-                  }},
-                  onUiDrive: async (action, args) => {{
-                    // 安全面免疫：连接面/横幅/面板内
-                    // 一律落空拒绝（同 iOS moment.safety.*）。
-                    const safety = (el) => !!(el && el.closest
-                      && el.closest('#mn-plugin-panel,'
-                        + '#mn-uidrive-banner,'
-                        + '[data-moment-safety],'
-                        + '[role=alertdialog]'));
-                    const noTarget = () => Object.assign(
-                      new Error('ui_drive_no_target'),
-                      {{code: 'ui_drive_no_target'}});
-                    const safetyErr = () => Object.assign(
-                      new Error('ui_drive_safety_surface'),
-                      {{code: 'ui_drive_safety_surface'}});
-                    if (action === 'tap') {{
-                      const el = document.elementFromPoint(
-                        args.x, args.y);
-                      if (!el) throw noTarget();
-                      if (safety(el)) throw safetyErr();
-                      const target = el.closest(
-                        'button,a,input,select,textarea,'
-                        + 'label,[role=button]');
-                      if (!target || target.disabled)
-                        throw noTarget();
-                      if (safety(target)) throw safetyErr();
-                      target.click();
-                      return {{action, ok: true}};
-                    }}
-                    if (action === 'scroll') {{
-                      const el = document.elementFromPoint(
-                        window.innerWidth / 2,
-                        window.innerHeight / 2);
-                      if (safety(el)) throw safetyErr();
-                      let node = el;
-                      while (node && node !== document.body) {{
-                        const st = getComputedStyle(node);
-                        if (/(auto|scroll)/.test(
-                            st.overflowY + st.overflowX)
-                            && (node.scrollHeight
-                                > node.clientHeight
-                              || node.scrollWidth
-                                > node.clientWidth))
-                          break;
-                        node = node.parentElement;
-                      }}
-                      const scroller = node
-                        && node !== document.body
-                        ? node : document.scrollingElement;
-                      if (!scroller) throw noTarget();
-                      scroller.scrollBy(args.dx || 0,
-                        args.dy || 0);
-                      return {{action, ok: true}};
-                    }}
-                    if (action === 'input') {{
-                      const el = document.activeElement;
-                      const editable = el && (el.isContentEditable
-                        || el.tagName === 'INPUT'
-                        || el.tagName === 'TEXTAREA');
-                      if (!editable) throw noTarget();
-                      if (safety(el)) throw safetyErr();
-                      el.focus();
-                      if (!document.execCommand('insertText',
-                          false, String(args.text || ''))) {{
-                        if (el.isContentEditable)
-                          el.textContent += String(args.text || '');
-                        else {{
-                          el.value += String(args.text || '');
-                          el.dispatchEvent(new Event('input',
-                            {{bubbles: true}}));
-                        }}
-                      }}
-                      return {{action, ok: true}};
-                    }}
-                    throw Object.assign(
-                      new Error('ui_drive_unknown'),
-                      {{code: 'ui_drive_unknown'}});
-                  }},
-                  onLog: (msg) => dioxus.send({{type:'log', msg}}),
-                  snapshotProvider: async () => {{
-                    snap = await freshSnapshot();
-                    return snap;
-                  }},
-                  onApply: async (memos, ops, baseMemos) => {{
-                    await applyAndWait(memos, ops,
-                      baseMemos || snap.memos);
-                    snap = {{...snap, memos}};
-                  }},
-                  onClose: () => dioxus.send({{type:'closed'}}),
+                  send: (m) => dioxus.send(m),
                 }});
-                // 已开启且已配对/待配对：开面板即
-                // 恢复连接/校准（同 iOS 进页校准）。
-                const st0 = window.MomentRelayClient.getState();
-                if (st0.enabled && st0.paired)
-                  window.MomentRelayClient.connect();
-                else if (st0.enabled && st0.pending)
-                  window.MomentRelayClient.revalidatePairing();
               }} catch (e) {{
                 dioxus.send({{type:'log',
-                  msg:'panel load failed ' + (e && e.message || e)}});
+                  msg:'panel load failed '
+                    + (e && e.message || e)}});
                 dioxus.send({{type:'closed'}});
               }}
             }})();"#
@@ -737,7 +471,7 @@ pub(crate) fn open(mut data: Signal<BackupFile>) {
                             != canonical_json(base)
                         {
                             diag::log_warn("PLUGIN",
-                                "apply rejected concurrent                                  edit src=plugin");
+                                "apply rejected concurrent edit src=plugin");
                             ack(false, "concurrent_edit");
                             continue;
                         }
