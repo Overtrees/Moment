@@ -23,7 +23,7 @@ struct BridgeStatusView: View {
             MomentLiveOps.notifyEnabled
         @Published var liveOn =
             MomentLiveOps.liveActivityEnabled
-        // 推送授权态（CC342 回调刷新消费面）：
+        // 推送授权态（CC346 回调刷新消费面，原 CC342 撞号顺延）：
         // 授权行已随融合迁设置权限面，本页只以
         // 通知行警示色承拒绝态即时呈现。
         @Published var authStatus = "notDetermined"

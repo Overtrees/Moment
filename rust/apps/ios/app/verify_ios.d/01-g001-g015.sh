@@ -1237,7 +1237,7 @@ fi
 
 echo "[10] 审计二轮 G+H 与追加项（0.9.43）"
 # G 分组序（扩展融合改判 2026-12-27）：通用→扩展→数据→权限→其他，
-# 定义序认组函数、展示序由 [346] 锁 body 组装。
+# 定义序认组函数、展示序由 [348] 锁 body 组装（原 [344] 撞号顺延）。
 ln_app=$(grep -n 'generalSection' "$SETALL" | head -1 | cut -d: -f1)
 ln_ext=$(grep -n 'extensionsSection' "$SETALL" | head -1 | cut -d: -f1)
 ln_dat=$(grep -n 'dataSection' "$SETALL" | head -1 | cut -d: -f1)
@@ -1247,7 +1247,7 @@ if [ -n "$ln_app" ] && [ -n "$ln_ext" ] \
    && [ "$ln_app" -lt "$ln_ext" ] \
    && [ "$ln_ext" -lt "$ln_dat" ] \
    && [ "$ln_dat" -lt "$ln_oth" ]; then
-  ok "G 设置组序 通用<扩展<数据<其他（权限展示序见346）"
+  ok "G 设置组序 通用<扩展<数据<其他（权限展示序见348）"
 else
   bad "G 设置组序不对：通用=$ln_app 扩展=$ln_ext 数据=$ln_dat 其他=$ln_oth"
 fi
@@ -1362,7 +1362,7 @@ if "DiagView(library:" not in adv:
     ok = False
 if '"openDiag"' not in seg:
     ok = False
-exp = {"zh-CN": "通用", "zh-TW": "通用",
+exp = {"zh-CN": "通用", "zh-TW": "一般",
        "en-US": "General", "ja-JP": "一般",
        "ko-KR": "일반"}
 d = pathlib.Path(sys.argv[1])

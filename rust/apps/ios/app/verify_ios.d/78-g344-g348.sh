@@ -78,7 +78,10 @@ if [ "$ord344" = "CC344 OK" ]; then
 else
   bad "CC344 笔记锁定漂移：$ord344"
 fi
-# verify_ios 分段 78：组 [345]（笔记锁定 iOS
+# verify_ios 分段 78：组 [347]（原 [344] 与
+# 笔记锁定桥组 [344] 撞号、后到顺延 [347]，
+# 2026-12-27 静态门抽取 duplicate 根治，断言
+# 内容不变；笔记锁定 iOS
 # 面，feat/note-lock-ios）：locked 契约往返、
 # 卡派生遮蔽、编辑门、系统面零正文、导出/
 # 多选先验证、会话重锁。负对照：任一遮蔽点
@@ -87,8 +90,8 @@ fi
 # core search 测试（锁定正文不命中/标题命中
 # /未锁定对照）与真机 Face ID 终判锁，本组
 # 锁 iOS 源码面不漂移。
-echo "[345] 笔记锁定遮蔽零泄漏（负对照：摘任一遮蔽点即红）"
-ord345=$(python3 - <<'PYEOF'
+echo "[347] 笔记锁定遮蔽零泄漏（负对照：摘任一遮蔽点即红）"
+ord347=$(python3 - <<'PYEOF'
 def code(p):
     return "\n".join(
         ln for ln in open(p).read().split("\n")
@@ -101,6 +104,7 @@ eview = code("MomentEditorView.swift")
 panels = code("MomentEditorViewPanels.swift")
 persist = code("MomentLibraryPersist.swift")
 types = code("MomentLibraryTypes.swift")
+persist = code("MomentLibraryPersist.swift")
 app = code("MomentApp.swift")
 checks = {
   # 契约：MemoItem locked + makeItem 读键 +
@@ -167,26 +171,29 @@ checks["build_list"] = (
         in build
     and "notelock.o" in build)
 bad = [k for k, v in checks.items() if not v]
-print("NL345 FAIL " + ",".join(bad) if bad
-      else "NL345 OK")
+print("NL347 FAIL " + ",".join(bad) if bad
+      else "NL347 OK")
 PYEOF
 )
-if [ "$ord345" = "NL345 OK" ]; then
-  ok "NL345 笔记锁定（契约/验证口径/卡遮蔽/编辑门/重锁/系统面/导出守卫/菜单行/构建名单）"
+if [ "$ord347" = "NL347 OK" ]; then
+  ok "NL347 笔记锁定（契约/验证口径/卡遮蔽/编辑门/重锁/系统面/导出守卫/菜单行/构建名单）"
 else
-  bad "NL345 笔记锁定漂移：$ord345"
+  bad "NL347 笔记锁定漂移：$ord347"
 fi
-# 锁号改判唯一（2026-12-27 笔记锁定合批对账）：桥/安全/指南 [344]、iOS 遮蔽 [345]、扩展融合 [346]，原三段同号 [344] 撞号清零。
-# 下为扩展融合分面段 [346]。
-# verify_ios 分段 78：组 [346]（扩展融合
+# 原同号 [344] 三段并存已唯一化（2026-12-27
+# 静态门抽取 duplicate 根治）：桥/安全/指南保
+# [344]、iOS 遮蔽顺延 [347]、下扩展融合顺延
+# [348]，断言内容不变。
+# verify_ios 分段 78：组 [348]（原 [344] 撞号
+# 顺延；扩展融合
 # iOS，2026-12-27 用户裁定）。负对照：设置
 # 高级页/旧路由回潮、五组乱序、双栏开关入
 # 设置、应用权限与 AI 四层混面、2×2 格退
 # 行、正式符号散用 SF、诊断双入口/双引擎/
 # 筛选缺档、通知授权回扩展面、推送不标来
 # 源、灵动岛授权偏好混面、五语缺键即红。
-echo "[346] 扩展融合分面（负对照：高级页回潮/权限混面/诊断双入口/通知混面即红）"
-ord346=$(python3 - <<'PYEOF'
+echo "[348] 扩展融合分面（负对照：高级页回潮/权限混面/诊断双入口/通知混面即红）"
+ord348=$(python3 - <<'PYEOF'
 import glob, json, re
 def code(p):
     return "\n".join(
@@ -345,5 +352,5 @@ print(",".join(k for k, v in checks.items()
                if not v))
 PYEOF
 )
-[ -z "$ord346" ] && ok "CC346 扩展融合分面在位" \
-  || bad "CC346 缺项：$ord346"
+[ -z "$ord348" ] && ok "CC348 扩展融合分面在位" \
+  || bad "CC348 缺项：$ord348"

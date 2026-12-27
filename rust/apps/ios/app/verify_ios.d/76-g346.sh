@@ -1,4 +1,7 @@
-# verify_ios 分段 76：组 [347]（原 [342] 与宿主 API 一期撞号，2026-12-27 合批改判唯一；高级页推送
+# verify_ios 分段 76：组 [346]（原 [342] 与
+# 宿主 API 一期 iOS 组 [342] 撞号、后到顺延
+# [346]，2026-12-27 静态门抽取 duplicate 根
+# 治，断言内容不变；高级页推送
 # 开关授权状态文本即时刷新，2026-12-27 真机
 # 报：开启/关闭后状态文本不即时、返回重进才
 # 变）。机制：开关写者 setNotifyEnabled 在系统
@@ -7,8 +10,8 @@
 # 调用后抢先读授权态（弹窗未答读旧态）。负对
 # 照：回调丢弃、消费方抢先读、完成不写状态
 # 文本，任一即红。
-echo "[347] 推送开关授权态即时刷新（负对照：回调丢弃/抢先读旧态即红）"
-ord347=$(python3 - <<'PYEOF'
+echo "[346] 推送开关授权态即时刷新（负对照：回调丢弃/抢先读旧态即红）"
+ord346=$(python3 - <<'PYEOF'
 def code(p):
     return "\n".join(
         ln for ln in open(p).read().split("\n")
@@ -59,12 +62,12 @@ checks = {
       and "MomentRelayClient.getState()" in host,
 }
 bad = [k for k, v in checks.items() if not v]
-print("CC347 FAIL " + ",".join(bad) if bad
-      else "CC347 OK")
+print("CC346 FAIL " + ",".join(bad) if bad
+      else "CC346 OK")
 PYEOF
 )
-if [ "$ord347" = "CC347 OK" ]; then
-  ok "CC347 推送开关授权态即时刷新（回调落定重读回交/消费方不抢先读旧态）"
+if [ "$ord346" = "CC346 OK" ]; then
+  ok "CC346 推送开关授权态即时刷新（回调落定重读回交/消费方不抢先读旧态）"
 else
-  bad "CC347 推送开关授权态刷新漂移：$ord347"
+  bad "CC346 推送开关授权态刷新漂移：$ord346"
 fi
