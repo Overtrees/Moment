@@ -183,6 +183,11 @@ localStorage.removeItem(k);
 })();
 </script>
 <script>(function () {
+try {
+if (location.search.indexOf('__mnupd=') >= 0) {
+history.replaceState(null, '', location.pathname + location.hash);
+}
+} catch (e) {}
 if (!('serviceWorker' in navigator)) return;
 var PENDING_KEY = 'moment_swupd_pending_v1';
 var DISMISS_KEY = 'moment_swupd_dismissed_v1';
@@ -219,6 +224,9 @@ return m ? m[1] : '';
 var shown = false;
 function showPrompt(ver) {
 if (shown) return;
+try {
+if (ver && sessionStorage.getItem('mn_swupd_reloaded') === ver) return;
+} catch (e) {}
 var dismissed = null;
 try { dismissed = localStorage.getItem(DISMISS_KEY); } catch (e) {}
 if (ver && dismissed === ver) return;
@@ -235,13 +243,18 @@ btn.className = 'mn-swupd-btn';
 btn.textContent = s.btn;
 btn.addEventListener('click', function () {
 stage('clicked', ver);
+try {
+var ctl = navigator.serviceWorker.controller;
+if (ctl) ctl.postMessage({ type: 'PRECACHE_ABORT' });
+} catch (e) {}
 var done = false;
 function go() {
 if (done) return;
 done = true;
-location.reload();
+try { sessionStorage.setItem('mn_swupd_reloaded', ver || '1'); } catch (e) {}
+location.replace('./?__mnupd=' + encodeURIComponent(ver || Date.now()));
 }
-var timer = setTimeout(go, 5000);
+var timer = setTimeout(go, 30000);
 navigator.serviceWorker.addEventListener('controllerchange', function () {
 clearTimeout(timer);
 go();
@@ -249,7 +262,8 @@ go();
 navigator.serviceWorker.getRegistration().then(function (reg) {
 var w = reg && (reg.waiting || reg.installing);
 if (w) w.postMessage({ type: 'SKIP_WAITING' });
-else { clearTimeout(timer); go(); }
+clearTimeout(timer);
+go();
 }).catch(function () { clearTimeout(timer); go(); });
 });
 var close = document.createElement('button');
@@ -287,6 +301,9 @@ return hadControllerAtLoad || (!!activeAtRegister && activeAtRegister !== nw);
 }
 if (reg.waiting && isUpdate(reg.waiting)) onUpdateReady();
 reg.addEventListener('updatefound', function () {
+try {
+if (reg.active) reg.active.postMessage({ type: 'PRECACHE_ABORT' });
+} catch (e) {}
 var nw = reg.installing;
 if (!nw) return;
 if (reg.active && reg.active !== nw) activeAtRegister = reg.active;
@@ -317,7 +334,8 @@ try { ready = !!boot && JSON.parse(boot).s === 'ready'; } catch (e) {}
 var splashOn = !!(document.getElementById('mn-splash-static')
 || document.getElementById('mn-splash'));
 if (!ready || splashOn) return;
-var w = reg.active || reg.waiting || reg.installing;
+if (reg.waiting || reg.installing) return;
+var w = reg.active;
 if (!w) return;
 precacheSent = true;
 clearInterval(precachePoll);
