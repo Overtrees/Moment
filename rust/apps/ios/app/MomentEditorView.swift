@@ -172,9 +172,13 @@ struct EditorView: View {
                             src: "editor-gate")
                     },
                     onBack: { onClose?() ?? dismiss() })
+                // 进入不叠淡入（进入闪根治）：push
+                // 系统转场是唯一动画，门面首帧完整
+                // 随页滑入；旧 160ms 淡入与 push
+                // 叠演、图标先淡后实呈闪烁。立即
+                // 锁定靠正文 removal 淡出交叉。
                 .transition(.asymmetric(
-                    insertion: .opacity.animation(
-                        .easeOut(duration: 0.16)),
+                    insertion: .identity,
                     removal: .opacity.animation(
                         .easeOut(duration: 0.18))))
             } else {

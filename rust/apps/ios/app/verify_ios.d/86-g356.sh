@@ -115,6 +115,18 @@ checks = {
       "duration: 0.16", ".offset(y: 8)",
       "reduceMotion"))
       and eview.count(".easeOut") >= 3,
+  # 进入不闪（2026-12-27 真机反馈）：门插入
+  # identity 不叠 push 淡入、验证在飞 inactive
+  # 不升遮屏、遮屏无第二图标、authIcon 缓存
+  # 恒定、验证钮图标槽固定文案恒定。任一回
+  # 潮即红（负对照）。
+  "entry_no_flash": "insertion: .identity" in eview
+      and "if !authInFlight { raiseShield() }"
+          in lock
+      and "cachedAuthIcon" in lock
+      and ".frame(width: 20, height: 20)" in lock
+      and lock.count("Icons.lockFill") >= 1
+      and "NoteLockPrivacyShieldView" in lock,
   # 五语新键齐 + 菜单项数含立即锁定行。
   "five_lang": all(
       all(packs[c].get(k) for k in keys)

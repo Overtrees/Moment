@@ -144,15 +144,27 @@ final class NoteLockSession: ObservableObject {
     /// touchid、无生物识别（仅密码）显 lock——
     /// 不再恒 faceid 误示。canEvaluatePolicy
     /// 后 biometryType 才有真值。
+    /// 图标恒定单值（进入闪根治）：生物型别
+    /// 设备恒定，首读缓存——旧实现每帧重算，
+    /// 验证期 inactive 时 canEvaluate 暂不可
+    /// 评估、biometryType 回落 none，图标在
+    /// faceid↔lock 间翻转闪烁。
+    private var cachedAuthIcon: String?
     var authIcon: String {
+        if let cachedAuthIcon { return cachedAuthIcon }
         let ctx = LAContext()
-        _ = ctx.canEvaluatePolicy(
+        let evaluable = ctx.canEvaluatePolicy(
             .deviceOwnerAuthentication, error: nil)
+        let icon: String
         switch ctx.biometryType {
-        case .faceID: return Icons.faceid
-        case .touchID: return Icons.touchid
-        default: return Icons.lock
+        case .faceID: icon = Icons.faceid
+        case .touchID: icon = Icons.touchid
+        default: icon = Icons.lock
         }
+        // 不可评估期不缓存回落值，恢复后重读
+        // 真型别再恒定。
+        if evaluable { cachedAuthIcon = icon }
+        return icon
     }
     /// 首次锁定说明（锁定批三）：首个锁定动作
     /// 成功后弹一次（标题可见/离开重锁/非加
@@ -376,7 +388,13 @@ final class NoteLockSession: ObservableObject {
                 setIds([])
             }
         case .inactive:
-            raiseShield()
+            // 验证在飞不升遮屏（进入闪根治）：
+            // Face ID 系统提示本身触发 inactive
+            // 且覆盖画面，升遮屏会在门面锁图标
+            // 上再叠第二枚锁图标、回 active 淡
+            // 出，双图标闪。真切后台走
+            // background 支照常升屏，快照面不漏。
+            if !authInFlight { raiseShield() }
         case .active:
             privacyShield = false
             shieldFadeToken += 1
@@ -486,17 +504,22 @@ struct NoteLockGateView: View {
                 }
                 Button(action: onUnlock) {
                     HStack(spacing: 8) {
-                        if lockSession.authInFlight {
-                            ProgressView()
-                                .tint(T.onAccent)
-                            Text(Lang.t(
-                                "lock.verifying"))
-                        } else {
-                            Image(systemName:
-                                lockSession.authIcon)
-                            Text(Lang.t(
-                                "lock.gate_unlock"))
+                        // 图标槽恒定同位（进入闪根
+                        // 治）：验证中转圈只换槽内
+                        // 内容、文案恒定，按钮不因
+                        // 图标/文案互换跳宽闪烁。
+                        ZStack {
+                            if lockSession.authInFlight {
+                                ProgressView()
+                                    .tint(T.onAccent)
+                            } else {
+                                Image(systemName:
+                                    lockSession.authIcon)
+                            }
                         }
+                        .frame(width: 20, height: 20)
+                        Text(Lang.t(
+                            "lock.gate_unlock"))
                     }
                     .font(FontFactory.font(
                         size: f17, weight: .bold))
@@ -541,15 +564,13 @@ struct NoteLockGateView: View {
 /// 藏，根内容 VO 树由挂载点同拍隐藏。
 struct NoteLockPrivacyShieldView: View {
     var body: some View {
-        ZStack {
-            T.bg
-            Image(systemName: Icons.lockFill)
-                .font(FontFactory.font(
-                    size: 44, weight: .regular))
-                .foregroundStyle(T.panelIcon)
-        }
-        .ignoresSafeArea()
-        .accessibilityHidden(true)
+        // 纯底色无图标（进入闪根治）：遮屏锁图
+        // 标与门面锁图标位置不同，淡出时图标
+        // 跳位闪烁；遮屏只遮不表意，图标单源
+        // 留门面。
+        T.bg
+            .ignoresSafeArea()
+            .accessibilityHidden(true)
     }
 }
 
