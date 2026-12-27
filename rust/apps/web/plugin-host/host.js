@@ -36,7 +36,7 @@
   };
   const LIMITS = { timeoutMs: 5000, maxCalls: 200,
     scriptBytes: 262144, resultBytes: 262144,
-    exportBytes: 524288 };
+    exportBytes: 524288, payloadBytes: 261120 };
   const TOOLSET = new Set(REGISTRY.tools);
   const WRITE = new Set(REGISTRY.write);
   const OPS = new Set(REGISTRY.ops);
@@ -76,6 +76,46 @@
   async function docHashOf(memo) {
     return sha256Hex(enc.encode(canonical(memo)));
   }
+  // ── 字节守卫与分块（一期契约）──
+  function jsonBytes(v) {
+    return enc.encode(JSON.stringify(v)).length;
+  }
+  // UTF-8 字节分片：offset 须落在码点边界，
+  // 切片尾不拆码点；回 {text,returnedBytes,
+  // nextOffset|null}，非法偏移抛 invalid_params。
+  function utf8Slice(str, offset, maxBytes) {
+    const bytes = enc.encode(str);
+    if (!Number.isInteger(offset) || offset < 0
+        || offset > bytes.length)
+      throw err("invalid_params",
+        "offset out of range: " + offset);
+    if (offset > 0 && offset < bytes.length
+        && (bytes[offset] & 0xc0) === 0x80)
+      throw err("invalid_params",
+        "offset inside a UTF-8 code point: " + offset);
+    let end = Math.min(bytes.length, offset + maxBytes);
+    while (end > offset && end < bytes.length
+        && (bytes[end] & 0xc0) === 0x80) end--;
+    return { text: dec.decode(bytes.subarray(offset, end)),
+      returnedBytes: end - offset,
+      nextOffset: end < bytes.length ? end : null,
+      totalBytes: bytes.length };
+  }
+  function parseChunkArgs(args) {
+    const hasMax = args.maxBytes !== undefined;
+    const hasOff = args.offset !== undefined;
+    if (!hasMax && !hasOff) return null;
+    const maxBytes = hasMax ? args.maxBytes : 131072;
+    if (!Number.isInteger(maxBytes)
+        || maxBytes < 1024 || maxBytes > 262144)
+      throw err("invalid_params",
+        "maxBytes must be an integer 1024...262144");
+    const offset = hasOff ? args.offset : 0;
+    if (!Number.isInteger(offset) || offset < 0)
+      throw err("invalid_params",
+        "offset must be an integer >= 0");
+    return { offset, maxBytes };
+  }
 
   // ── 包解析与验签 ──
   function parsePackage(source) {
@@ -97,12 +137,22 @@
     return { manifest, body: source.slice(close + 2) };
   }
   function signaturePayload(manifest, body) {
+    // 载荷与 iOS signingPayload / sign-plugin
+    // 同式：ui/net/icon 段在位才入、缺段不
+    // 占位，尾换行只由 icon 段或缺省段带。
     const head = ["moment-plugin-v1", manifest.id,
       manifest.name, manifest.version, manifest.apiVersion,
       manifest.author, manifest.publicKey,
       [...manifest.tools].sort().join(",")].join("\n")
       + ((manifest.uiDrive || []).length
-        ? "\nui:" + [...manifest.uiDrive].sort().join(",") + "\n"
+        ? "\nui:" + [...manifest.uiDrive].sort().join(",")
+        : "")
+      + ((manifest.network || []).length
+        ? "\nnet:" + [...manifest.network].sort().join(",")
+        : "")
+      + (manifest.icon
+        ? "\nicon=" + manifest.icon.symbol + ":"
+          + manifest.icon.tint + "\n"
         : "\n");
     const hb = enc.encode(head); const bb = enc.encode(body);
     const out = new Uint8Array(hb.length + bb.length);
@@ -377,7 +427,7 @@
     if (changed) lsSet(LS_QUEUE, entries);
     return entries.filter((e) => e && e.queueId);
   }
-  function enqueueQueue(tool, args, ttlMs) {
+  function enqueueQueue(tool, args, ttlMs, owner) {
     if (!TOOLSET.has(tool))
       throw err("invalid_params", "unknown tool: " + tool);
     if (TESTONLY.has(tool))
@@ -401,6 +451,7 @@
     const clean = { ...(args || {}) };
     delete clean._queue;
     entries.push({ queueId, tool, args: clean,
+      owner: owner || "",
       status: "pending", enqueuedAt: now,
       expiresAt: now + ttl, attempts: 0 });
     while (entries.length > QUEUE_ENTRIES_MAX) {
@@ -433,6 +484,55 @@
     lsSet(LS_QUEUE, entries);
     return { queueId, tool: e.tool, status: e.status,
       executedAt: e.executedAt };
+  }
+
+  // ── 幂等回放账（一期契约）：作用域=来源+
+  // 工具+键，落 localStorage，上限 200 条、
+  // TTL 7 天；只登记成功，结果 ≤32KiB 存全
+  // 文、超限只存哈希与目标标识明示省略。
+  const LS_IDEM = "moment_web_plugin_idem_v1";
+  const IDEM_MAX_ENTRIES = 200;
+  const IDEM_TTL_MS = 7 * 24 * 3600 * 1000;
+  const IDEM_RESULT_BYTES = 32768;
+  const IDEM_TOOLS = new Set([...WRITE,
+    "notes_delete_permanent", "rescue_arm_safe_mode",
+    "backup_restore_snapshot", "ops_command_issue"]);
+  function loadIdem() {
+    const raw = lsGet(LS_IDEM);
+    const entries = Array.isArray(raw) ? raw : [];
+    const now = Date.now();
+    return entries.filter((e) => e && e.scope
+      && now - (e.ts || 0) <= IDEM_TTL_MS);
+  }
+  function idemScope(source, tool, key) {
+    return source + "\u0000" + tool + "\u0000" + key;
+  }
+  function idemLookup(scope, hash) {
+    const e = loadIdem().find((x) => x.scope === scope);
+    if (!e) return null;
+    if (e.hash !== hash)
+      throw err("idempotency_conflict",
+        "same idempotencyKey with different params");
+    if (e.result !== undefined)
+      return { ...e.result, deduped: true,
+        idempotentReplay: true };
+    return { deduped: true, idempotentReplay: true,
+      resultOmitted: true,
+      ...(e.targetId ? { targetId: e.targetId } : {}) };
+  }
+  function idemRecord(scope, hash, result) {
+    const entries = loadIdem()
+      .filter((e) => e.scope !== scope);
+    const entry = { scope, hash, ts: Date.now() };
+    if (result && typeof result === "object"
+        && jsonBytes(result) <= IDEM_RESULT_BYTES)
+      entry.result = result;
+    else if (result && result.targetId)
+      entry.targetId = result.targetId;
+    entries.push(entry);
+    while (entries.length > IDEM_MAX_ENTRIES)
+      entries.shift();
+    lsSet(LS_IDEM, entries);
   }
 
   // ── 插件数据隔离区（moment.data）：按 plugin id
@@ -525,7 +625,7 @@
     //   diag:[...]}；memo 为落盘态 JSON。
     const memos = JSON.parse(JSON.stringify(snapshot.memos || []));
     const md = snapshot.md || {}; const html = snapshot.html || {};
-    const ops = []; const idem = new Set();
+    const ops = [];
     let calls = 0;
     const byId = (id) => memos.find((m) => m.id === id);
     // 本地状态账（ops/rescue/settings）：账为真源
@@ -600,7 +700,8 @@
     async function paramsHash(args) {
       const a = { ...(args || {}) };
       delete a.dryRun; delete a.actionToken;
-      delete a._queue;
+      delete a._queue; delete a._queueId;
+      delete a.idempotencyKey;
       return sha256Hex(enc.encode(canonical(a)));
     }
     async function twoStageGate(tool, args) {
@@ -645,6 +746,35 @@
       if (m.deletedAt) s.deletedAt = m.deletedAt;
       return s;
     }
+    // 单件摘要超预算：截标题/摘要/标签并明示
+    // truncated，不静默截断（一期契约）。
+    function fitSummary(item) {
+      if (jsonBytes(item) <= LIMITS.payloadBytes)
+        return item;
+      const out = { ...item, snippet: "", tags: [],
+        truncated: true };
+      let title = out.title || "";
+      while (title && jsonBytes(out)
+          > LIMITS.payloadBytes) {
+        title = utf8Slice(title, 0,
+          Math.max(0, enc.encode(title).length
+            - (jsonBytes(out) - LIMITS.payloadBytes)
+            - 16)).text;
+        out.title = title;
+        if (!title) break;
+      }
+      return out;
+    }
+    // 列表页字节裁页：至少留 1 件，裁掉的经
+    // nextCursor 续读不丢件。
+    function trimPage(items, makeOut) {
+      const page = [...items];
+      while (page.length > 1
+          && jsonBytes(makeOut(page))
+            > LIMITS.payloadBytes) page.pop();
+      if (page.length === 1) page[0] = fitSummary(page[0]);
+      return page;
+    }
     function checkHash(m, args) {
       return docHashOf(m).then((h) => {
         if (args.expectedDocHash
@@ -653,11 +783,11 @@
         return h;
       });
     }
-    function idemOnce(args) {
-      if (!args.idempotencyKey) return false;
-      if (idem.has(args.idempotencyKey)) return true;
-      idem.add(args.idempotencyKey); return false;
-    }
+    // 幂等收口在 dispatcher.call（作用域+
+    // 哈希+落盘回放）；handler 内旧 idemOnce
+    // 调用点保留形、恒不拦截——失败不烧键，
+    // 成功由分发器登记。
+    function idemOnce(_args) { return false; }
     // 事件产出：写面直发 + 宿主入口快照差分（插件
     // 外变更在下次宿主运行时补发给既有订阅；首见
     // 只建基线不洪泛，与 iOS attach 基线同口径）。
@@ -799,9 +929,13 @@
           args.limit || 20));
         const offset = Math.max(0,
           parseInt(args.cursor || "0", 10) || 0);
-        const page = items.slice(offset, offset + limit);
-        const out = { items: await Promise.all(page.map(summary)),
-          total: items.length };
+        const slice = items.slice(offset, offset + limit);
+        const summaries = await Promise.all(
+          slice.map(summary));
+        const page = trimPage(summaries, (pg) => ({
+          items: pg, total: items.length,
+          nextCursor: String(offset + pg.length) }));
+        const out = { items: page, total: items.length };
         if (offset + page.length < items.length)
           out.nextCursor = String(offset + page.length);
         return out;
@@ -809,8 +943,50 @@
       async notes_get(args) {
         const m = byId(args.id);
         if (!m) throw err("note_not_found");
-        const s = await summary(m);
-        s.blocks = m.doc || [];
+        const s = fitSummary(await summary(m));
+        const all = m.doc || [];
+        const offset = Math.max(0,
+          Number.isInteger(args.blockCursor)
+            ? args.blockCursor : 0);
+        const maxBlocks = Math.min(100, Math.max(1,
+          args.maxBlocks || 50));
+        const textOffset = Math.max(0,
+          Number.isInteger(args.blockTextOffset)
+            ? args.blockTextOffset : 0);
+        s.totalBlocks = all.length;
+        // 单块文本续读：blockTextOffset>0 或首块
+        // 本身超预算时回文本分片形（一期契约）。
+        const first = all[offset];
+        if (first && (textOffset > 0
+            || jsonBytes({ ...s, blocks: [first] })
+              > LIMITS.payloadBytes)) {
+          const text = nodeText(first);
+          const chunk = utf8Slice(text, textOffset,
+            Math.max(1024, LIMITS.payloadBytes - 4096));
+          const block = { id: first.id,
+            type: first.type || "", index: offset,
+            text: chunk.text, textTruncated: true,
+            textBytes: chunk.totalBytes };
+          if (chunk.nextOffset !== null) {
+            block.nextTextOffset = chunk.nextOffset;
+            s.blocks = [block];
+            s.nextBlockCursor = offset;
+            s.nextBlockTextOffset = chunk.nextOffset;
+          } else {
+            s.blocks = [block];
+            if (offset + 1 < all.length)
+              s.nextBlockCursor = offset + 1;
+          }
+          return s;
+        }
+        let page = all.slice(offset, offset + maxBlocks);
+        while (page.length > 1 && jsonBytes(
+            { ...s, blocks: page,
+              nextBlockCursor: offset + page.length })
+            > LIMITS.payloadBytes) page.pop();
+        s.blocks = page;
+        if (offset + page.length < all.length)
+          s.nextBlockCursor = offset + page.length;
         return s;
       },
       async export_note(args) {
@@ -828,11 +1004,32 @@
           throw err("tool_unavailable_on_web",
             "export " + format + " not in snapshot");
         const bytes = enc.encode(content).length;
-        if (bytes > LIMITS.exportBytes)
+        // 分块续读（一期契约）：带 offset/maxBytes
+        // 逐块有界、总长不受 512KiB 单回上限；
+        // metaOnly（导出线）时不回 content，
+        // 分块参数忽略——本面 md/html 先行同形。
+        const chunkArgs = args.metaOnly
+          ? null : parseChunkArgs(args);
+        if (chunkArgs) {
+          const chunk = utf8Slice(content,
+            chunkArgs.offset, chunkArgs.maxBytes);
+          const out = { id: m.id, title: m.title || "",
+            format, content: chunk.text, bytes,
+            offset: chunkArgs.offset,
+            returnedBytes: chunk.returnedBytes,
+            docHash: await docHashOf(m),
+            missingFiles: [] };
+          if (chunk.nextOffset !== null)
+            out.nextOffset = chunk.nextOffset;
+          return out;
+        }
+        if (!args.metaOnly && bytes > LIMITS.exportBytes)
           throw err("export_too_large");
-        return { id: m.id, title: m.title || "", format,
-          content, bytes, docHash: await docHashOf(m),
+        const out = { id: m.id, title: m.title || "",
+          format, bytes, docHash: await docHashOf(m),
           missingFiles: [] };
+        if (!args.metaOnly) out.content = content;
+        return out;
       },
       async app_state() {
         const active = memos.filter((m) => !m.deletedAt);
@@ -977,9 +1174,18 @@
             || plainText(m).toLowerCase().includes(needle)));
         const limit = Math.min(100, Math.max(1,
           args.limit || 20));
-        return { items: await Promise.all(
-            matched.slice(0, limit).map(summary)),
+        const offset = Math.max(0,
+          parseInt(args.cursor || "0", 10) || 0);
+        const summaries = await Promise.all(matched
+          .slice(offset, offset + limit).map(summary));
+        const page = trimPage(summaries, (pg) => ({
+          items: pg, totalMatched: matched.length,
+          nextCursor: String(offset + pg.length) }));
+        const out = { items: page,
           totalMatched: matched.length };
+        if (offset + page.length < matched.length)
+          out.nextCursor = String(offset + page.length);
+        return out;
       },
       async diag_tail(args) {
         const all = diagEntries(args);
@@ -1317,14 +1523,12 @@
             tools: list.map((o) => o.tool), targetIds,
             destructive: list.some(
               (o) => o.tool === "editor_delete_block") };
-        if (idem.has(args.idempotencyKey))
-          return { deduped: true };
         // 全成全败：批前深拷贝，任一失败整批回滚
-        // （memos/ops/幂等账同回，事件不发）。
+        // （memos/ops 同回，事件不发；批级幂等
+        // 由分发器在整批成功后登记，失败不留账）。
         const backupMemos =
           JSON.parse(JSON.stringify(memos));
         const backupOps = ops.length;
-        const backupIdem = new Set(idem);
         const results = []; const createdIds = [];
         const affected = new Map();
         emitDepth++;
@@ -1355,13 +1559,10 @@
           memos.length = 0;
           memos.push(...backupMemos);
           ops.length = backupOps;
-          idem.clear();
-          for (const k of backupIdem) idem.add(k);
           throw e;
         } finally {
           emitDepth--;
         }
-        idem.add(args.idempotencyKey);
         for (const [id, kind] of affected)
           emitNotes(kind, id);
         return { targetId: targetIds[0]
@@ -1408,18 +1609,22 @@
         lsSet(LS_EVENTS, store);
         return subPayload(store, sub);
       },
-      async events_unsubscribe(args) {
+      async events_unsubscribe(args, manifest) {
         if (!args.subscriptionId)
           throw err("invalid_params",
             "subscriptionId required");
         const store = loadEvents();
-        const existed = !!store.subs[args.subscriptionId];
-        delete store.subs[args.subscriptionId];
+        const sub = store.subs[args.subscriptionId];
+        // owner 隔离（一期契约）：他人订阅不可
+        // 删，回 removed:false 不泄存在性。
+        const existed = !!sub
+          && (sub.owner || "") === (manifest?.id || "");
+        if (existed) delete store.subs[args.subscriptionId];
         lsSet(LS_EVENTS, store);
         return { subscriptionId: args.subscriptionId,
           removed: existed };
       },
-      async events_poll(args) {
+      async events_poll(args, manifest) {
         if (!args.subscriptionId
             || typeof args.subscriptionId !== "string"
             || args.subscriptionId.length > 256)
@@ -1432,7 +1637,8 @@
         const read = () => {
           const store = loadEvents();
           const sub = store.subs[args.subscriptionId];
-          if (!sub)
+          if (!sub || (sub.owner || "")
+              !== (manifest?.id || ""))
             return { subscriptionId: args.subscriptionId,
               events: [], dropped: 0, nextSeq: afterSeq,
               serverTs: Date.now(),
@@ -1975,12 +2181,10 @@
           const r = await hooks.editorNav(
             "open", { memoId });
           if (r && typeof r === "object") return r;
-          return { seated: true, memoId,
-            title: m.title || "", focusBlockId: null,
-            editingBlockId: null, draggingId: null,
-            blocks: (m.doc || []).map(
-              (b) => ({ id: b.id, type: b.type })),
-            columnsActive: false };
+          // 钩子无回执不假报已入席（side-op
+          // 回执分档）：如实回 nav_unavailable。
+          throw err("nav_unavailable",
+            "navigation hook returned no receipt");
         }
         throw err("nav_unavailable",
           "navigation channel not wired "
@@ -2083,16 +2287,22 @@
         if (typeof hooks.backupRestore === "function") {
           const r = await hooks.backupRestore(
             snapshotId, rec);
-          return { ...base, restored: true,
-            ...(r && typeof r === "object" ? r : {}) };
+          return { ...base,
+            ...(r && typeof r === "object" ? r : {}),
+            restored: true };
         }
         return { ...base, restored: false,
           queued: true, hostApply: "ops_queue",
           note: "restore request recorded in ops "
             + "for host execution" };
       },
-      async queue_list() {
-        const entries = loadQueue();
+      async queue_list(args, manifest) {
+        // owner 隔离：插件只见自有条目；relay
+        // 来源（配对身份）见全集。
+        const own = hooks.source === "relay"
+          ? null : (manifest?.id || "");
+        const entries = loadQueue().filter(
+          (e) => own === null || (e.owner || "") === own);
         const items = entries.map((e) => ({
           queueId: e.queueId, tool: e.tool,
           status: e.status, enqueuedAt: e.enqueuedAt,
@@ -2104,14 +2314,17 @@
             (e) => e.status === "pending").length,
           serverTs: Date.now(), transport: "web-local" };
       },
-      async queue_result(args) {
+      async queue_result(args, manifest) {
         if (!args.queueId
             || typeof args.queueId !== "string"
             || args.queueId.length > 128)
           throw err("invalid_params",
             "queueId must be a string");
+        const own = hooks.source === "relay"
+          ? null : (manifest?.id || "");
         const e = loadQueue().find(
-          (x) => x.queueId === args.queueId);
+          (x) => x.queueId === args.queueId
+            && (own === null || (x.owner || "") === own));
         if (!e)
           throw err("queue_not_found",
             "unknown queueId: " + args.queueId);
@@ -2263,19 +2476,52 @@
         if (!IMPLEMENTED.has(tool))
           throw err("tool_unavailable_on_web", tool);
         const a = args || {};
+        // batch 子 op 逐件认声明（一期契约）：
+        // 只声明 notes_batch 不扩权到子工具。
+        if (tool === "notes_batch"
+            && Array.isArray(a.ops)) {
+          for (const [i, op] of a.ops.entries())
+            if (op && op.tool
+                && !(manifest.tools || [])
+                  .includes(op.tool))
+              throw err("scope_denied",
+                "batch op " + i + " tool not declared: "
+                + op.tool);
+        }
         // _queue 标记：显式入队不即时执行，回排队
-        // 回执（TTL 取 _queue.ttlMs、钳制同 relay）。
+        // 回执（TTL 取 _queue.ttlMs、钳制同 relay；
+        // owner 绑 manifest.id，幂等在执行时认）。
         if (a._queue) {
           const ttlMs = a._queue
               && typeof a._queue === "object"
             ? a._queue.ttlMs : undefined;
-          const out = enqueueQueue(tool, a, ttlMs);
+          const out = enqueueQueue(tool, a, ttlMs,
+            manifest.id || "");
           hooks.onCall && hooks.onCall(tool, layer);
           return out;
         }
         const dry = await twoStageGate(tool, a);
         if (dry) return dry;
+        // 幂等回放（一期契约）：作用域=来源+
+        // 工具+键；同参回首次结果、异参冲突；
+        // 只登记成功，失败不烧键。
+        let idemCtx = null;
+        if (IDEM_TOOLS.has(tool)
+            && typeof a.idempotencyKey === "string"
+            && a.idempotencyKey) {
+          const source = hooks.source
+            || (manifest.id
+              ? "plugin:" + manifest.id : "web-local");
+          const scope = idemScope(source, tool,
+            a.idempotencyKey);
+          const hash = await paramsHash(a);
+          const replay = idemLookup(scope, hash);
+          if (replay) return replay;
+          idemCtx = { scope, hash };
+        }
         const out = await handlers[tool](a, manifest);
+        if (idemCtx)
+          idemRecord(idemCtx.scope, idemCtx.hash, out);
         if (enc.encode(JSON.stringify(out)).length
             > LIMITS.resultBytes)
           throw err("plugin_result_too_large");
@@ -2283,10 +2529,11 @@
         return out;
       },
       // 宿主入队写面：ttl 可为毫秒数或 {ttlMs}。
-      enqueue(tool, args, ttl) {
+      enqueue(tool, args, ttl, owner) {
         const ttlMs = ttl && typeof ttl === "object"
           ? ttl.ttlMs : ttl;
-        return enqueueQueue(tool, args || {}, ttlMs);
+        return enqueueQueue(tool, args || {}, ttlMs,
+          owner || "");
       },
       completeQueue(queueId, outcome) {
         return completeQueue(queueId, outcome);
@@ -2326,8 +2573,10 @@
             "input requires text string");
         const r = await hooks.uiDrive(
           action, a, manifest);
-        return (r && typeof r === "object")
-          ? r : { action };
+        if (!r || typeof r !== "object" || r.ok === false)
+          throw err("ui_unavailable",
+            "uiDrive hook returned no success receipt");
+        return r;
       },
       // moment.data 隔离区：命名空间认 manifest.id，
       // 配额/键数/单值上限如实拒。
@@ -2390,6 +2639,41 @@
     };
   }
 
+  // capabilities 单点（一期契约形状）：双端
+  // 同键集，缺面回 false/null 不缺键；数值
+  // 回实际生效上限。conformance 实跑本函数。
+  function capabilitiesFor(manifest, grants) {
+    const g = grants || {};
+    return {
+      apiVersion: REGISTRY.apiVersion,
+      platform: "web",
+      tools: effectiveTools(manifest, g),
+      implementedTools: [...IMPLEMENTED].sort(),
+      timeoutSeconds: LIMITS.timeoutMs / 1000,
+      maxCalls: LIMITS.maxCalls,
+      uiDrive: g.ui === true
+        ? [...(manifest.uiDrive || [])] : [],
+      limits: { scriptBytes: LIMITS.scriptBytes,
+        resultBytes: LIMITS.resultBytes,
+        exportBytes: LIMITS.exportBytes,
+        payloadBytes: LIMITS.payloadBytes },
+      features: { confirm: true, data: true,
+        queue: true, events: true },
+      events: { transport: "web-local", sealed: false,
+        topics: [...EVENT_TOPICS],
+        queueCap: EVENT_QUEUE_CAP },
+      queue: { transport: "web-local", enqueue: true,
+        pendingMax: QUEUE_PENDING_MAX,
+        ttlMinMs: QUEUE_TTL_MIN_MS,
+        ttlMaxMs: QUEUE_TTL_MAX_MS,
+        ttlDefaultMs: QUEUE_TTL_DEFAULT_MS },
+      data: { namespace: "plugin",
+        quotaBytes: DATA_QUOTA_BYTES,
+        maxKeys: DATA_MAX_KEYS,
+        valueBytes: DATA_VALUE_BYTES },
+    };
+  }
+
   // ── Worker 沙箱（SAB 同步桥）──
   // 布局：Int32[0]=状态(0空闲1请求2响应) [1]=字节长；
   // 字节区偏移 8 起，容量 1MiB。
@@ -2438,29 +2722,7 @@
             {kind:"confirm",title,message}));},
           log(message){syncRequest(
             {kind:"log",message:String(message)});},
-          capabilities(){return {
-            apiVersion:${JSON.stringify(REGISTRY.apiVersion)},
-            platform:"web",
-            tools:d.effectiveTools,
-            implementedTools:${JSON.stringify(
-              [...IMPLEMENTED].sort())},
-            timeoutSeconds:${LIMITS.timeoutMs / 1000},
-            maxCalls:${LIMITS.maxCalls},
-            uiDrive:(d.grants&&d.grants.ui===true)
-              ?(d.manifest.uiDrive||[]):[],
-            events:{transport:"web-local",sealed:false,
-              topics:${JSON.stringify(EVENT_TOPICS)},
-              queueCap:${EVENT_QUEUE_CAP}},
-            queue:{transport:"web-local",
-              enqueue:true,
-              pendingMax:${QUEUE_PENDING_MAX},
-              ttlMinMs:${QUEUE_TTL_MIN_MS},
-              ttlMaxMs:${QUEUE_TTL_MAX_MS},
-              ttlDefaultMs:${QUEUE_TTL_DEFAULT_MS}},
-            data:{namespace:"plugin",
-              quotaBytes:${DATA_QUOTA_BYTES},
-              maxKeys:${DATA_MAX_KEYS},
-              valueBytes:${DATA_VALUE_BYTES}}};},
+          capabilities(){return d.capabilities;},
           ui:Object.freeze({
             tap(x,y){return unwrap(syncRequest(
               {kind:"ui",action:"tap",args:{x,y}}));},
@@ -2568,6 +2830,7 @@
       const pumpDone = pump();
       worker.postMessage({ sab, body: pkg.body,
         manifest: pkg.manifest, grants,
+        capabilities: capabilitiesFor(pkg.manifest, grants),
         effectiveTools: effectiveTools(pkg.manifest, grants) });
       const out = await done;
       pumping = false;
@@ -2587,7 +2850,8 @@
   global.MomentPluginHost = { REGISTRY, LIMITS, parsePackage,
     verifyPackage, declarationCheck, effectiveTools,
     makeDispatcher, runPlugin, sha256Hex, docHashOf,
-    toolLayer, clearPluginData,
+    toolLayer, clearPluginData, capabilitiesFor,
+    signaturePayload, utf8Slice,
     DATA_LIMITS: { quotaBytes: DATA_QUOTA_BYTES,
       maxKeys: DATA_MAX_KEYS,
       valueBytes: DATA_VALUE_BYTES },

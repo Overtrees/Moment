@@ -45,9 +45,9 @@ for (let i = 0; i < 20 && !diagText.includes('panel open'); i++) {
 await page.click('#mn-plugin-panel [data-act=close]');
 
 const tagAudit = fs.readFileSync(
-  'bridge/plugins/examples/tag-audit.moment-plugin.js', 'utf8');
+  'bridge/plugins/examples/tag-audit.mplugin', 'utf8');
 const batchTag = fs.readFileSync(
-  'bridge/plugins/examples/batch-tag.moment-plugin.js', 'utf8');
+  'bridge/plugins/examples/batch-tag.mplugin', 'utf8');
 
 const out = await page.evaluate(async ({ tagAudit, batchTag }) => {
   const res = {};
@@ -247,8 +247,13 @@ const out = await page.evaluate(async ({ tagAudit, batchTag }) => {
     call('queue_result', { queueId: 'nope' }));
   localStorage.setItem('moment_web_plugin_queue_v1',
     JSON.stringify([{ queueId: 'q1', tool: 'notes_list',
+      owner: 'x.probe',
       status: 'done', enqueuedAt: 1, expiresAt: 9999999999999,
-      executedAt: 2, result: { total: 3 } }]));
+      executedAt: 2, result: { total: 3 } },
+    { queueId: 'q-other', tool: 'notes_list',
+      owner: 'x.other', status: 'done', enqueuedAt: 1,
+      expiresAt: 9999999999999, executedAt: 2,
+      result: { total: 99 } }]));
   res.queueSeeded = await call('queue_list', {});
   res.queueResult = await call('queue_result',
     { queueId: 'q1' });
@@ -280,6 +285,97 @@ const out = await page.evaluate(async ({ tagAudit, batchTag }) => {
     ? d.enqueue('notes_list', {}, 60000) : null;
   res.queueAfterEnqueue = await call('queue_list', {});
   localStorage.removeItem('moment_web_plugin_queue_v1');
+  // ── 一期契约：分块/幂等/owner/子声明 ──
+  localStorage.removeItem('moment_web_plugin_idem_v1');
+  const bigMd = '甲'.repeat(200000) + 'END';
+  const snapBig = { memos: [{ id: 'big', title: '大篇',
+      createdAt: '2026-01-01T00:00:00Z',
+      updatedAt: '2026-01-01T00:00:00Z',
+      doc: [{ id: 'big-b0', type: 'paragraph',
+        children: [{ text: 'x'.repeat(300000) }] }] }],
+    md: { big: bigMd }, diag: [] };
+  const dBig = H.makeDispatcher(snapBig, grants, hooks);
+  const callBig = (t, a) => dBig.call(man, t, a);
+  let joined = ''; let off = 0; let chunks = 0;
+  for (;;) {
+    const c = await callBig('export_note',
+      { id: 'big', format: 'md', offset: off,
+        maxBytes: 32768 });
+    joined += c.content; chunks++;
+    if (c.nextOffset === undefined) break;
+    off = c.nextOffset;
+    if (chunks > 40) break;
+  }
+  res.exportChunkJoined = joined === bigMd;
+  res.exportChunkCount = chunks;
+  res.exportChunkBadOffset = await codeOf(callBig(
+    'export_note', { id: 'big', format: 'md',
+      offset: 1, maxBytes: 32768 }));
+  res.exportNoChunkTooLarge = await codeOf(callBig(
+    'export_note', { id: 'big', format: 'md' }));
+  // 大块回读分片 + 续读
+  const getBig = await callBig('notes_get', { id: 'big' });
+  res.getBigTruncated = getBig.blocks[0].textTruncated
+    === true && getBig.nextBlockTextOffset > 0;
+  const getBig2 = await callBig('notes_get',
+    { id: 'big', blockCursor: 0,
+      blockTextOffset: getBig.nextBlockTextOffset });
+  res.getBigContinue = getBig2.blocks[0].text.length > 0
+    && getBig2.blocks[0].textTruncated === true;
+  // 幂等：同参回放首次、异参冲突、异工具不干扰、
+  // 失败不烧键
+  const dIdem = H.makeDispatcher(snap2, grants, hooks);
+  const c1 = await dIdem.call(man, 'notes_create',
+    { title: '幂等篇', idempotencyKey: 'probe-idem-1',
+      blocks: [{ type: 'paragraph', text: 'hi' }] });
+  const c2 = await dIdem.call(man, 'notes_create',
+    { title: '幂等篇', idempotencyKey: 'probe-idem-1',
+      blocks: [{ type: 'paragraph', text: 'hi' }] });
+  res.idemReplay = c2.idempotentReplay === true
+    && c2.targetId === c1.targetId;
+  res.idemConflict = await codeOf(dIdem.call(man,
+    'notes_create', { title: '异参',
+      idempotencyKey: 'probe-idem-1', blocks: [] }));
+  res.idemOtherTool = await codeOf(dIdem.call(man,
+    'settings_set_toggle', { key: 'diagAutodel',
+      value: false, idempotencyKey: 'probe-idem-1' }));
+  res.idemFailFirst = await codeOf(dIdem.call(man,
+    'editor_update_block', { memoId: 'a',
+      blockId: 'nope', text: 'x',
+      idempotencyKey: 'probe-idem-fail' }));
+  res.idemFailRetry = await codeOf(dIdem.call(man,
+    'editor_update_block', { memoId: 'a',
+      blockId: 'a-b0', text: '重试成功',
+      idempotencyKey: 'probe-idem-fail' }));
+  // owner 负对照：他人订阅 poll 空/unsub 不删
+  const manOther = { id: 'x.other',
+    tools: H.REGISTRY.implemented };
+  const subOwn = await dIdem.call(man, 'events_subscribe',
+    { topics: ['notes.changed'] });
+  res.ownerPollOther = await dIdem.call(manOther,
+    'events_poll', { subscriptionId: subOwn.subscriptionId,
+      afterSeq: 0 });
+  res.ownerUnsubOther = await dIdem.call(manOther,
+    'events_unsubscribe',
+    { subscriptionId: subOwn.subscriptionId });
+  localStorage.setItem('moment_web_plugin_queue_v1',
+    JSON.stringify([{ queueId: 'q1', tool: 'notes_list',
+      owner: 'x.probe', status: 'done', enqueuedAt: 1,
+      expiresAt: 9999999999999, executedAt: 2,
+      result: { total: 3 } }]));
+  res.ownerQueueOwn = await codeOf(dIdem.call(man,
+    'queue_result', { queueId: 'q1' }));
+  res.ownerQueueOther = await codeOf(dIdem.call(manOther,
+    'queue_result', { queueId: 'q1' }));
+  localStorage.removeItem('moment_web_plugin_queue_v1');
+  // batch 子声明负对照：只声明 notes_batch 不扩权
+  const manBatchOnly = { id: 'x.batchonly',
+    tools: ['notes_batch'] };
+  res.batchSubDecl = await codeOf(dIdem.call(
+    manBatchOnly, 'notes_batch',
+    { idempotencyKey: 'probe-batch-subdecl', ops: [
+      { tool: 'notes_create',
+        arguments: { title: '越权' } }] }));
   // capabilities 如实标注本地形态（Worker 内实读）
   const capPkg = { manifest: { id: 'x.cap', name: 'cap',
       tools: [] },
@@ -562,10 +658,33 @@ ok('queue seeded entry list/result',
     && out.queueSeeded.items[0].queueId === 'q1'
     && !('result' in out.queueSeeded.items[0])
     && out.queueResult.result.total === 3);
+ok('export chunk reassembly + bad offset + no-chunk cap',
+  out.exportChunkJoined === true
+    && out.exportChunkCount > 1
+    && out.exportChunkBadOffset === 'invalid_params'
+    && out.exportNoChunkTooLarge === 'export_too_large');
+ok('notes_get oversize block text chunk + continue',
+  out.getBigTruncated === true
+    && out.getBigContinue === true);
+ok('idempotency replay/conflict/other-tool/fail-retry',
+  out.idemReplay === true
+    && out.idemConflict === 'idempotency_conflict'
+    && out.idemOtherTool === 'ok'
+    && out.idemFailFirst === 'block_not_found'
+    && out.idemFailRetry === 'ok');
+ok('events/queue owner negative control',
+  out.ownerPollOther.events.length === 0
+    && out.ownerUnsubOther.removed === false
+    && out.ownerQueueOwn === 'ok'
+    && out.ownerQueueOther === 'queue_not_found');
+ok('batch sub-tool declaration enforced',
+  out.batchSubDecl === 'scope_denied');
 ok('capabilities events/queue web-local unsealed',
   out.capabilities.events.transport === 'web-local'
     && out.capabilities.events.sealed === false
-    && out.capabilities.queue.enqueue === true);
+    && out.capabilities.queue.enqueue === true
+    && out.capabilities.limits.resultBytes === 262144
+    && out.capabilities.features.data === true);
 ok('update check button present', ui.checkBtn);
 ok('update badge shows newer index version', ui.badge);
 ok('downgrade index entry offers no update',
