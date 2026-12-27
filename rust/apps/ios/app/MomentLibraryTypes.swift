@@ -712,9 +712,14 @@ struct MemoItem: Identifiable {
     var title: String
     var pinned: Bool
     /// 笔记锁定（Memo JSON `locked` 可选布尔同
-    /// pinned 形，缺失=false）：遮蔽判据认
+    /// pinned 形，缺失=false，访问门非加密）：
+    /// 存储字段为单一真源——makeItem 解析入、
+    /// 编辑器翻转写、persist 落键/摘键回 raw
+    /// （不另设 raw 计算形双声明）。遮蔽判据认
     /// NoteLockSession.isMasked 单点（会话解锁
-    /// 态不入本字段、不落盘）。
+    /// 态不入本字段、不落盘）；桥/插件读面据
+    /// 此拒绝正文（note_locked），列表只回标题
+    /// 与锁定标记。
     var locked: Bool = false
     var createdAt: String
     var updatedAt: String
@@ -740,15 +745,6 @@ struct MemoItem: Identifiable {
     /// 模型）。
     var deletedAtMs: Int64? {
         (raw["deletedAt"] as? NSNumber)?.int64Value
-    }
-
-    /// 笔记锁定标记（Memo JSON locked 可选布尔，
-    /// 访问门非加密）：仅 true 为锁定，缺失/
-    /// false 未锁定。桥/插件读面据此拒绝正文
-    /// （note_locked），列表只回标题与锁定标记。
-    var locked: Bool {
-        (raw["locked"] as? NSNumber)?.boolValue
-            == true
     }
 
     var snippet: String {

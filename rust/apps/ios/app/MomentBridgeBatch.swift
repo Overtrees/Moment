@@ -268,6 +268,11 @@ enum BridgeBatchTools {
                 title: raw["title"] as? String ?? "",
                 pinned: raw["pinned"] as? Bool
                     ?? false,
+                // locked 存储形单源：回滚恢复同
+                // makeItem 解析，不靠 raw 计算形，
+                // 防 persist 摘键丢锁。
+                locked: raw["locked"] as? Bool
+                    ?? false,
                 createdAt: raw["createdAt"]
                     as? String ?? "",
                 updatedAt: raw["updatedAt"]
