@@ -401,7 +401,19 @@ pub(crate) fn open(mut data: Signal<BackupFile>) {
                   const manifest = {{ id: 'relay',
                     tools: window.MomentPluginHost
                       .REGISTRY.implemented }};
-                  const out = await d.call(manifest, tool, args);
+                  let out;
+                  try {{
+                    out = await d.call(manifest, tool, args);
+                    if (window.MomentPluginPanel)
+                      window.MomentPluginPanel.recordCall(
+                        'AI', tool, true);
+                  }} catch (e) {{
+                    if (window.MomentPluginPanel)
+                      window.MomentPluginPanel.recordCall(
+                        'AI', tool, false,
+                        e && e.code || 'failed');
+                    throw e;
+                  }}
                   if (d.ops.length) dioxus.send(
                     {{type:'apply', memos: d.memos,
                       ops: d.ops}});
@@ -414,6 +426,12 @@ pub(crate) fn open(mut data: Signal<BackupFile>) {
                     paired: relayState.state === 'paired',
                     connected: !!relayState.connected,
                     deviceId: relayState.fingerprint || '',
+                    // 主页状态实时读：配对/断开/队列
+                    // 计数变化后重渲染认现值，不认
+                    // 打开面板时的快照。
+                    getState: () => window.MomentRelayClient
+                      ? window.MomentRelayClient.getState()
+                      : relayState,
                     onPair: async () => {{
                       await window.MomentRelayClient
                         .startPairing(

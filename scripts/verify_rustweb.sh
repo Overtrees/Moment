@@ -9092,6 +9092,41 @@ print("✓ §149 插件商店/已安装五语取文+展示字段落盘+工具名
 PYEOF149
 [ $? -ne 0 ] && FAIL=1
 
+echo "§150 Web 扩展面状态优先与分段语义（2026-12-27：主页连接唯一入口、商店管获得/已安装管生命周期、高级队列记录单处）"
+python3 - <<'PYEOF150'
+import sys
+from pathlib import Path
+panel = Path("rust/apps/web/plugin-host/panel.js").read_text(encoding="utf-8")
+probe = Path("tests/probe_web_plugin_host.mjs").read_text(encoding="utf-8")
+fail = []
+for needle in ("data-nav=\"plugins\"", "data-nav=\"advanced\"",
+               "data-cat=", "data-enable=", "data-view-installed",
+               "recordCall", "moment_web_recent_calls_v1",
+               "bridge.plugin_cat_", "toolLabel"):
+    if needle not in panel:
+        fail.append("panel 缺 " + needle)
+# 负对照：商店更新执行/已安装侧载/确认直显工具名回潮即红
+for bad in ("wireUpdateButtons(listEl);\n      listEl.querySelectorAll(\"[data-cat]\")",
+            "m.tools.join", "uiDrive.join(\", \") + \"\\n\""):
+    if bad in panel:
+        fail.append("panel 旧形态残留 " + bad)
+store_seg = panel.split("async function renderStore")[1].split("function renderAdvanced")[0]
+if "data-update=" in store_seg:
+    fail.append("商店段残留更新执行入口")
+inst_seg = panel.split("function renderInstalled")[1].split("async function runInstalled")[0]
+if "link-url" in inst_seg or "file-import" in inst_seg:
+    fail.append("已安装段残留侧载入口")
+for needle in ("home status-first", "store segment has no update execution",
+               "category chips filter", "disable plugin blocks run",
+               "advanced queue/calls empty"):
+    if needle not in probe:
+        fail.append("probe 缺断言 " + needle)
+if fail:
+    print("§150 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §150 Web 扩展主页状态优先/分段语义/启停/高级单处+负对照")
+PYEOF150
+[ $? -ne 0 ] && FAIL=1
+
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"
