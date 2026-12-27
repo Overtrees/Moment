@@ -1,0 +1,52 @@
+name: spike-plugin-isolation
+on:
+  workflow_dispatch:
+  push:
+    branches: ['spike/plugin-isolation']
+    paths: ['spike/**', '.github/workflows/spike-plugin-isolation.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select Xcode 27
+        run: |
+          ls /Applications | grep -i xcode || true
+          X=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | sort -V | tail -1)
+          if [ -z "$X" ]; then echo "no Xcode 27"; exit 1; fi
+          sudo xcode-select -s "$X"
+          xcodebuild -version
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate and build unsigned
+        working-directory: spike
+        run: |
+          xcodegen generate
+          xcodebuild -project PluginSpike.xcodeproj -scheme PluginSpike \
+            -configuration Release -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            build 2>&1 | tee build.log | tail -40
+      - name: Inspect bundle and package IPA
+        working-directory: spike
+        run: |
+          APP=$(find build -name 'PluginSpike.app' -path '*Release-iphoneos*' | head -1)
+          echo "APP=$APP"
+          find "$APP" -maxdepth 3 | sort
+          echo '--- appext files ---'
+          find "$APP" -name '*.appext' -exec ls -la {} \; -exec sh -c 'file "$1"; plutil -p "$1" 2>/dev/null || strings "$1" | head -20' _ {} \;
+          echo '--- ext Info.plist ---'
+          plutil -p "$APP/Extensions/PluginExt.appex/Info.plist" || plutil -p "$APP/PlugIns/PluginExt.appex/Info.plist"
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -qry PluginSpike-unsigned.ipa Payload
+          ls -la PluginSpike-unsigned.ipa
+          shasum -a 256 PluginSpike-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plugin-spike-ipa
+          path: |
+            spike/PluginSpike-unsigned.ipa
+            spike/build.log
