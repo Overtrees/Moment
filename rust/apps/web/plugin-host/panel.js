@@ -6,21 +6,20 @@
 // 可更新、一键更新）四入口共用同一校验链：
 // sha256 对账→Ed25519 验签→声明校验→用户
 // 确认→落盘；任一失败逐项五语明示、不落盘、
-// 更新失败保留旧版。授权四层勾选（查看恒授，
-// 修改/维护/界面驱动默认不授，与配对勾选
-// 同义）。运行后新 ops（settings 写/rescue
+// 更新失败保留旧版。AI 连接面（hero/配对/安全
+// 卡/权限行）由 connection.js 单点呈现，插件
+// 授权实时认配对有效集（opts.grantsProvider），
+// 本文件不另立 grants 账。运行后新 ops（settings 写/rescue
 // 动作/editor 导航/backup 恢复/永久删除）
 // 经 opts 回调或 localStorage 真执行，能力
 // 不足逐项五语如实呈现不假成功；卸载清插件
-// 数据隔离区；relay 配对入口预留，opts.relay
-// 由主线注入时呈现状态与配对/解除动作。
+// 数据隔离区。
 (function (global) {
   "use strict";
   const H = global.MomentPluginHost;
   const INDEX_URL = "https://raw.githubusercontent.com/"
     + "Overtrees/Moment/main/bridge/plugins/index.json";
   const LS_PLUGINS = "moment_web_plugins_v1";
-  const LS_GRANTS = "moment_web_plugin_grants_v1";
   // 插件数据隔离区：{pluginId: {...}}，卸载
   // 随插件删除（契约 WEB-HOST 沙箱隔离节）。
   const LS_PLUGIN_DATA = "moment_web_plugin_data_v1";
@@ -29,9 +28,7 @@
   const STR = {
     "zh-CN": { title: "Moment 扩展", store: "插件商店",
       installed: "已安装", install: "安装", run: "运行",
-      remove: "卸载", close: "关闭", empty: "暂无",
-      grants: "授权", read: "查看", write: "修改",
-      ops: "维护", loading: "加载中…", failed: "失败",
+      remove: "卸载", close: "关闭", empty: "暂无", loading: "加载中…", failed: "失败",
       confirmInstall: "安装此插件？声明工具：",
       confirmUpdate: "更新此插件？声明工具：",
       result: "运行结果",
@@ -55,20 +52,14 @@
       errDowngrade: "版本低于已安装版，拒绝降级",
       errIndex: "商店索引拉取或解析失败",
       errMismatch: "插件与商店条目不一致，已拒绝",
-      ui: "界面驱动", relay: "Relay 配对",
-      relayPaired: "已配对", relayUnpaired: "未配对",
-      relayUnavailable: "Web 端尚未接入", pair: "配对",
-      unpair: "解除配对",
       confirmRemove: "卸载此插件并清除其隔离数据？",
       opDone: "已执行", opUnavailable: "此能力在 Web 端不可用",
       opFailed: "执行失败",
       confirmDeletePermanent: "永久删除此笔记？此操作不可撤销。",
-      uiDrive: "界面驱动声明：" },
+      uiDrive: "界面操控声明：" },
     "zh-TW": { title: "Moment 擴充", store: "外掛商店",
       installed: "已安裝", install: "安裝", run: "執行",
-      remove: "移除", close: "關閉", empty: "暫無",
-      grants: "授權", read: "查看", write: "修改",
-      ops: "維護", loading: "載入中…", failed: "失敗",
+      remove: "移除", close: "關閉", empty: "暫無", loading: "載入中…", failed: "失敗",
       confirmInstall: "安裝此外掛？宣告工具：",
       confirmUpdate: "更新此外掛？宣告工具：",
       result: "執行結果",
@@ -92,20 +83,15 @@
       errDowngrade: "版本低於已安裝版，拒絕降級",
       errIndex: "商店索引拉取或解析失敗",
       errMismatch: "外掛與商店條目不一致，已拒絕",
-      ui: "介面驅動", relay: "Relay 配對",
-      relayPaired: "已配對", relayUnpaired: "未配對",
-      relayUnavailable: "Web 端尚未接入", pair: "配對",
-      unpair: "解除配對",
       confirmRemove: "移除此外掛並清除其隔離資料？",
       opDone: "已執行", opUnavailable: "此能力在 Web 端不可用",
       opFailed: "執行失敗",
       confirmDeletePermanent: "永久刪除此筆記？此操作不可復原。",
-      uiDrive: "介面驅動宣告：" },
+      uiDrive: "介面操控宣告：" },
     "en-US": { title: "Moment Extensions",
       store: "Plugin store", installed: "Installed",
       install: "Install", run: "Run", remove: "Remove",
-      close: "Close", empty: "None", grants: "Permissions",
-      read: "View", write: "Modify", ops: "Maintain",
+      close: "Close", empty: "None",
       loading: "Loading…", failed: "Failed",
       confirmInstall: "Install this plugin? Declared tools:",
       confirmUpdate: "Update this plugin? Declared tools:",
@@ -137,10 +123,6 @@
       errIndex: "Failed to fetch or parse the store index",
       errMismatch:
         "Plugin does not match the store entry, rejected",
-      ui: "UI drive", relay: "Relay pairing",
-      relayPaired: "Paired", relayUnpaired: "Not paired",
-      relayUnavailable: "Not available on Web yet",
-      pair: "Pair", unpair: "Unpair",
       confirmRemove:
         "Remove this plugin and clear its isolated data?",
       opDone: "Done",
@@ -148,12 +130,11 @@
       opFailed: "Failed",
       confirmDeletePermanent:
         "Permanently delete this note? This cannot be undone.",
-      uiDrive: "UI-drive declaration: " },
+      uiDrive: "Interface control declaration: " },
     "ja-JP": { title: "Moment 拡張", store: "プラグインストア",
       installed: "インストール済み", install: "インストール",
       run: "実行", remove: "削除", close: "閉じる",
-      empty: "なし", grants: "権限", read: "表示",
-      write: "変更", ops: "保守", loading: "読み込み中…",
+      empty: "なし", loading: "読み込み中…",
       failed: "失敗",
       confirmInstall: "このプラグインをインストールしますか？宣言ツール：",
       confirmUpdate: "このプラグインを更新しますか？宣言ツール：",
@@ -179,23 +160,16 @@
       errDowngrade: "インストール済みより古い版です。ダウングレードを拒否しました",
       errIndex: "ストア索引の取得または解析に失敗",
       errMismatch: "ストア項目と一致しません。拒否しました",
-      ui: "UI 駆動", relay: "Relay ペアリング",
-      relayPaired: "ペアリング済み",
-      relayUnpaired: "未ペアリング",
-      relayUnavailable: "Web では未対応",
-      pair: "ペアリング", unpair: "解除",
       confirmRemove:
         "このプラグインを削除し、隔離データを消去しますか？",
       opDone: "実行済み", opUnavailable: "Web では利用不可",
       opFailed: "実行失敗",
       confirmDeletePermanent:
         "このノートを完全に削除しますか？取り消せません。",
-      uiDrive: "UI 駆動宣言：" },
+      uiDrive: "インターフェース操作宣言：" },
     "ko-KR": { title: "Moment 확장", store: "플러그인 스토어",
       installed: "설치됨", install: "설치", run: "실행",
-      remove: "제거", close: "닫기", empty: "없음",
-      grants: "권한", read: "보기", write: "수정",
-      ops: "유지", loading: "로딩 중…", failed: "실패",
+      remove: "제거", close: "닫기", empty: "없음", loading: "로딩 중…", failed: "실패",
       confirmInstall: "이 플러그인을 설치할까요? 선언 도구:",
       confirmUpdate: "이 플러그인을 업데이트할까요? 선언 도구:",
       result: "실행 결과",
@@ -219,17 +193,13 @@
       errDowngrade: "설치된 버전보다 오래되어 다운그레이드를 거부했습니다",
       errIndex: "스토어 색인을 가져오거나 해석하지 못했습니다",
       errMismatch: "스토어 항목과 일치하지 않아 거부했습니다",
-      ui: "UI 구동", relay: "Relay 페어링",
-      relayPaired: "페어링됨", relayUnpaired: "페어링 안 됨",
-      relayUnavailable: "Web에서는 아직 지원 안 함",
-      pair: "페어링", unpair: "페어링 해제",
       confirmRemove:
         "이 플러그인을 제거하고 격리 데이터를 지울까요?",
       opDone: "실행됨", opUnavailable: "Web에서 사용할 수 없음",
       opFailed: "실행 실패",
       confirmDeletePermanent:
         "이 노트를 영구 삭제할까요? 되돌릴 수 없습니다.",
-      uiDrive: "UI 구동 선언: " },
+      uiDrive: "인터페이스 제어 선언: " },
   };
   const load = (k, d) => {
     try { return JSON.parse(localStorage.getItem(k)) || d; }
@@ -268,10 +238,12 @@
         || p.descriptionI18n["zh-CN"]))
       || (p && p.description) || "";
     let plugins = load(LS_PLUGINS, {});
-    let grants = Object.assign(
-      { read: true, write: false, ops: false, ui: false },
-      load(LS_GRANTS, {}));
-    grants.read = true;
+    // 授权实时认配对有效集：未配对全假（只读
+    // 插件亦拒），配对/调整后即时生效不重开面板。
+    const liveGrants = () => opts.grantsProvider
+      ? opts.grantsProvider()
+      : { read: false, write: false, ops: false,
+          ui: false };
     let updates = {}; // id -> 索引条目（版本高于已装）
     let busy = false;
     const log = (msg) => opts.onLog && opts.onLog(msg);
@@ -317,8 +289,7 @@
         align-items:center">
         <strong style="font-size:17px">${esc(t.title)}</strong>
         <button data-act="close">${esc(t.close)}</button></div>
-      <div data-role="grants" style="margin:12px 0"></div>
-      <div data-role="relay" style="margin:12px 0"></div>
+      <div data-role="connection"></div>
       <div style="display:flex;gap:8px">
         <button data-tab="store">${esc(t.store)}</button>
         <button data-tab="installed">${esc(t.installed)}</button>
@@ -341,8 +312,8 @@
     document.body.appendChild(root);
     const listEl = root.querySelector("[data-role=list]");
     const resultEl = root.querySelector("[data-role=result]");
-    const grantsEl = root.querySelector("[data-role=grants]");
-    const relayEl = root.querySelector("[data-role=relay]");
+    const connectionEl =
+      root.querySelector("[data-role=connection]");
     const showResult = (v) => {
       resultEl.textContent = t.result + "\n"
         + (typeof v === "string" ? v
@@ -535,61 +506,6 @@
       return installChain(source, {
         expectedSha: entry.sha256, entry, isUpdate: true,
         src: "update", sourceLabel: entry.url });
-    }
-    function renderGrants() {
-      grantsEl.innerHTML = `<span>${esc(t.grants)}</span> `
-        + ["read", "write", "ops", "ui"].map((layer) =>
-          `<label style="margin-left:10px">
-            <input type="checkbox" data-grant="${layer}"
-              ${grants[layer] ? "checked" : ""}
-              ${layer === "read" ? "disabled" : ""}>
-            ${esc(t[layer])}</label>`).join("");
-      grantsEl.querySelectorAll("[data-grant]")
-        .forEach((el) => el.onchange = () => {
-          grants[el.dataset.grant] = el.checked;
-          save(LS_GRANTS, grants);
-        });
-    }
-    // relay 配对入口预留：opts.relay 由主线注入
-    // （{paired/connected, deviceName/deviceId,
-    // onPair, onUnpair}）时呈现状态与动作；未
-    // 注入如实呈现未接入、按钮禁用，不假入口。
-    function renderRelay() {
-      const relay = opts.relay || null;
-      if (!relay) {
-        relayEl.innerHTML = `<span>${esc(t.relay)}</span> `
-          + `<span style="opacity:.65;margin-left:10px">`
-          + `${esc(t.relayUnavailable)}</span> `
-          + `<button disabled style="margin-left:10px">`
-          + `${esc(t.pair)}</button>`;
-        return;
-      }
-      const paired = !!(relay.paired || relay.connected);
-      const device = relay.deviceName || relay.deviceId || "";
-      const act = paired ? relay.onUnpair : relay.onPair;
-      relayEl.innerHTML = `<span>${esc(t.relay)}</span> `
-        + `<span style="opacity:.65;margin-left:10px">`
-        + `${esc(paired ? t.relayPaired : t.relayUnpaired)}`
-        + `${device ? " · " + esc(device) : ""}</span> `
-        + `<button data-act="relay-toggle" `
-        + `${act ? "" : "disabled"} style="margin-left:10px">`
-        + `${esc(paired ? t.unpair : t.pair)}</button>`;
-      const btn = relayEl.querySelector(
-        "[data-act=relay-toggle]");
-      if (btn && act) btn.onclick = async () => {
-        btn.disabled = true;
-        try {
-          await act();
-          log("plugin relay " + (paired ? "unpair" : "pair")
-            + " ok src=plugin-panel");
-        } catch (ex) {
-          log("plugin relay toggle failed "
-            + (ex.code || ex.message || ex)
-            + " src=plugin-panel");
-          showResult(errText(ex));
-        }
-        renderRelay();
-      };
     }
     // 卸载清隔离区：插件数据仓条目 + 前缀键 +
     // events 订阅（owner=id）+ queue 条目
@@ -878,7 +794,12 @@
       listEl.querySelectorAll("[data-run]")
         .forEach((el) => el.onclick = async () => {
           const rec = plugins[el.dataset.run];
+          const grants = liveGrants();
           try {
+            // 运行前刷新快照：不认面板打开时陈旧值，
+            // apply 基准随之对齐现值。
+            if (opts.snapshotProvider)
+              opts.snapshot = await opts.snapshotProvider();
             const pkg = H.parsePackage(rec.source);
             await H.verifyPackage(pkg);
             const out = await H.runPlugin(pkg, opts.snapshot,
@@ -904,6 +825,8 @@
                 backupRestore: opts.onRestoreSnapshot
                   || undefined,
                 uiDrive: opts.onUiDrive || undefined,
+                uiBannerText: opts.uiBannerText,
+                uiStopText: opts.uiStopText,
                 rescueClearCaches:
                   opts.onRescueClearCaches || undefined,
                 rescueOpenReadonly:
@@ -914,15 +837,18 @@
                 && !grants.ui) {
               log("plugin:" + rec.manifest.id
                 + " uiDrive declared but ui not granted");
-              side.notes.push("uiDrive: "
+              side.notes.push(t.uiDrive
                 + t.opUnavailable);
             }
+            const baseMemos =
+              (opts.snapshot || {}).memos || [];
             if (side.forward.length && opts.onApply)
-              await opts.onApply(side.memos, side.forward);
+              await opts.onApply(side.memos,
+                side.forward, baseMemos);
             else if (opts.onApply && JSON.stringify(
-                side.memos) !== JSON.stringify(
-                (opts.snapshot || {}).memos || []))
-              await opts.onApply(side.memos, []);
+                side.memos) !== JSON.stringify(baseMemos))
+              await opts.onApply(side.memos, [],
+                baseMemos);
             showResult(out.result);
             if (side.notes.length)
               resultEl.textContent += "\n"
@@ -965,8 +891,14 @@
     root.querySelectorAll("[data-tab]").forEach((el) =>
       el.onclick = () => el.dataset.tab === "store"
         ? renderStore() : renderInstalled());
-    renderGrants();
-    renderRelay();
+    if (global.MomentConnection
+        && opts.connectionStrings) {
+      global.MomentConnection.mount(connectionEl, {
+        strings: opts.connectionStrings,
+        onLog: log,
+        onState: opts.onConnectionState,
+      });
+    }
     renderInstalled();
     return root;
   }

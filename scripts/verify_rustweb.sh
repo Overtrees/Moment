@@ -9092,6 +9092,77 @@ print("✓ §149 插件商店/已安装五语取文+展示字段落盘+工具名
 PYEOF149
 [ $? -ne 0 ] && FAIL=1
 
+echo "§150 Web AI 连接面（2026-12-27：hero 唯一入口/配对确认与二维码同会话/四层勾选/有效集=期望∩上限/未配对只读拒/横幅一键停止+安全面免疫）"
+python3 - <<'PYEOF150'
+import sys
+from pathlib import Path
+conn = Path("rust/apps/web/plugin-host/connection.js").read_text(encoding="utf-8")
+relay = Path("rust/apps/web/plugin-host/relay-client.js").read_text(encoding="utf-8")
+host = Path("rust/apps/web/plugin-host/host.js").read_text(encoding="utf-8")
+panel = Path("rust/apps/web/plugin-host/panel.js").read_text(encoding="utf-8")
+plug = Path("rust/apps/web/src/plugin_host.rs").read_text(encoding="utf-8")
+build = Path("rust/apps/web/build.sh").read_text(encoding="utf-8")
+probe = Path("tests/probe_web_ai_connection.mjs").read_text(encoding="utf-8")
+fail = []
+for needle in ("data-role=\"status-text\"", "pair-qr",
+               "data-moment-safety=\"pairing-scopes\"",
+               "data-moment-safety=\"pairing-confirm\"",
+               "data-moment-safety=\"revoke\"",
+               "data-moment-safety=\"scope-editor\"",
+               "moment_web_plugin_grants_v1",
+               "qrMatrix"):
+    if needle not in conn:
+        fail.append("connection 缺 " + needle)
+for needle in ("effectiveScopes", "desiredScopes",
+               "relayScopes", "setEnabled",
+               "confirmPairing", "cancelPairing",
+               "dismissClientKey", "updateScopes",
+               "bridge_disabled", "requires read scope",
+               "recentCalls"):
+    if needle not in relay:
+        fail.append("relay 缺 " + needle)
+for needle in ("mn-uidrive-banner", "ui_drive_stopped",
+               "data-moment-safety"):
+    if needle not in host:
+        fail.append("host 缺 " + needle)
+for needle in ("plugin-connection.js", "liveGrants",
+               "elementFromPoint", "ui_drive_safety_surface",
+               "concurrent_edit", "connection_strings"):
+    if needle not in plug:
+        fail.append("plugin_host 缺 " + needle)
+if "plugin-connection.js" not in build:
+    fail.append("build 缺 plugin-connection.js")
+if "MomentConnection.mount" not in panel \
+        or "liveGrants" not in panel:
+    fail.append("panel 缺连接面挂载/实时授权")
+# 负对照：旧形态回潮即红（独立 grants 账、read
+# 恒授、静态 relay 状态、选择器驱动、安全面只认面板）
+for bad, src, name in (
+        ("LS_GRANTS", panel, "panel"),
+        ("renderRelay", panel, "panel"),
+        ("read: true", plug, "plugin_host"),
+        ("args.selector", plug, "plugin_host"),
+        ('layer !== "read"', host, "host"),
+        ("relayState.state === 'paired'", plug, "plugin_host"),
+        ("拓展", conn + panel, "connection/panel")):
+    if bad in src:
+        fail.append(f"{name} 旧形态残留 {bad}")
+for needle in ("hero unpaired guide present",
+               "unpaired read tool scope_denied",
+               "four layers read locked others default off",
+               "qr same session rendered wide",
+               "confirm scopes exact read+write+ui",
+               "scope adjust effective is desired intersect cap",
+               "uidrive stop rejects subsequent tap",
+               "re-pair after revoke reselects from default off"):
+    if needle not in probe:
+        fail.append("probe 缺断言 " + needle)
+if fail:
+    print("§150 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §150 Web AI 连接面 hero/配对双路/四层勾选/有效集交集/未配对只读拒/横幅停止/安全面免疫/旧形态零残留")
+PYEOF150
+[ $? -ne 0 ] && FAIL=1
+
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"
