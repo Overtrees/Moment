@@ -239,6 +239,13 @@
 .set-row { padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; transition: background-color 0.15s ease; }
 .set-row:active { background: var(--fill-hover); }
 .set-row .item-meta { margin-top: 2px; }
+/* 扩展融合设置行：前导正式符号无框分类色（槽认
+   --icon-row-slot、标题左缘统一），状态值次级色；
+   诊断来源筛选片行与等级段同族。 */
+.set-row-icon { flex: 0 0 var(--icon-row-slot); width: var(--icon-row-slot); display: inline-flex; align-items: center; justify-content: center; }
+.set-row .item-left, .list-item .item-left { flex: 1; min-width: 0; }
+.set-row-state { color: var(--text-secondary); font-size: var(--font-13); white-space: nowrap; margin-left: 8px; }
+.diag-source-row { padding: 4px 0 8px; }
 /* 备份页导出/导入行首的蓝色描边图标（原版 BackupView） */
 .backup-row-icon { flex-shrink: 0; width: var(--icon-row-slot); color: var(--cat-ops); display: flex; align-items: center; justify-content: flex-start; }
 .about-div { height: 0.5px; background: var(--border-color); margin-left: 16px; margin-right: 16px; }
@@ -301,14 +308,6 @@
    16、字 14 粗体；行卡沿 .backup-card 呈现，行内布局
    与设置行同构（item-left/item-title/item-meta）。 */
 .recycle-page { background: var(--primary-bg); min-height: 100vh; }
-/* 高级页（P-07 运维面收纳）：根层与 .diag-page /
-   .recycle-page 同口径（根背景 + 全高，§39 F-2
-   内联样式棘轮下新页不带内联）；标题胶囊恒显三值
-   由本页作用域类规则承接（与设置族各页内联同值：
-   visibility visible / opacity 1 / pointer-events
-   none，后两值 .page-title.compact 本已同值）。 */
-.advanced-page { background: var(--primary-bg); min-height: 100vh; }
-.advanced-page .page-title.compact { visibility: visible; opacity: 1; pointer-events: none; }
 /* 指南页（Web 四组+搜索）：图标无框分类色，
    与 iOS 同体系；无内联样式。 */
 .guide-page { background: var(--primary-bg); min-height: 100vh; }
@@ -547,8 +546,7 @@
 /* 子页双列（2026-12-26 S+M C 线整替）：容器
    查询认 .page-content 内容盒宽，双族同认
    --subpage-col-min 202（iOS 同源）封顶双
-   列——表单族（设置/诊断平衡多列、备份/
-   高级双列网格）槽距 --subpage-gap 28、
+   列——表单族（设置/诊断平衡多列、备份双列网格）槽距 --subpage-gap 28、
    触发 ≥2×202+28=432；独立卡族（手势/
    语言/指南）槽距 --subpage-card-gap
    20、触发 ≥2×202+20=424，固定双轨
@@ -576,11 +574,6 @@
     .backup-history { display: flex; flex-direction: column; }
     .backup-history .backup-card { flex: 1; }
     .backup-history-empty { display: flex; align-items: center; justify-content: center; }
-    /* 高级页单卡入格：Web 仅诊断一项，宽档占
-       左列同列宽，不再整宽冒充适配（右轨为
-       iOS 权限/天气同位预留、不填假内容）。 */
-    .advanced-groups { display: grid; grid-template-columns: repeat(2, minmax(var(--subpage-col-min), 1fr)); gap: var(--subpage-gap); align-items: start; }
-    .advanced-groups .backup-card { margin-bottom: 0; }
     .set-groups .page-gap, .diag-side .page-gap { display: none; }
     .diag-history-head { padding-top: 4px; }
     .backup-history .backup-section-title { margin-top: 0; }
@@ -626,8 +619,6 @@
         .backup-history { display: flex; flex-direction: column; }
         .backup-history .backup-card { flex: 1; }
         .backup-history-empty { display: flex; align-items: center; justify-content: center; }
-        .advanced-groups { display: grid; grid-template-columns: repeat(2, minmax(var(--subpage-col-min), 1fr)); gap: var(--subpage-gap); align-items: start; }
-        .advanced-groups .backup-card { margin-bottom: 0; }
         .set-groups .page-gap, .diag-side .page-gap { display: none; }
         .diag-history-head { padding-top: 4px; }
         .backup-history .backup-section-title { margin-top: 0; }

@@ -4476,10 +4476,9 @@ fn App() -> Element {
                             nav.go_back(if cur == "diaglog" {
                                 "diag"
                             } else if cur == "diag" {
-                                // P-07：诊断返回目标随
-                                // 收纳改高级页（与 Diag-
-                                // View on_back 同点）。
-                                "advanced"
+                                // 扩展融合：诊断入口在
+                                // 设置扩展组，返回设置。
+                                "settings"
                             } else if cur == "settings" || cur == "image" {
                                 ""
                             } else {
@@ -4655,9 +4654,9 @@ fn App() -> Element {
             if *page.read() == "diag" {
                 DiagView {
                     closing: closing_name == Some("diag"),
-                    // 返回改回高级页（P-07 收纳：诊断
-                    // 入口自设置数据组迁高级页）。
-                    on_back: move |_| nav.go_back("advanced"),
+                    // 扩展融合：诊断入口单一在设置
+                    // 扩展组，返回设置页。
+                    on_back: move |_| nav.go_back("settings"),
                     on_open_log: move |req| {
                         diag_view.set(Some(req));
                         nav.go("diaglog");
@@ -4709,15 +4708,6 @@ fn App() -> Element {
                     closing: closing_name == Some("guide"),
                     on_back: move |_| nav.go_back("settings"),
                 }
-            } else if *page.read() == "advanced" {
-                // 高级页（P-07 运维面收纳）：设置数据
-                // 组末位高级行进入，卡内诊断行进诊断
-                // 页；返回回设置页。
-                settings::AdvancedView {
-                    closing: closing_name == Some("advanced"),
-                    on_back: move |_| nav.go_back("settings"),
-                    on_diag: move |_| nav.go("diag"),
-                }
             } else if *page.read() == "settings" {
                 settings::SettingsView {
                     data,
@@ -4727,9 +4717,8 @@ fn App() -> Element {
                     on_backup: move |_| nav.go("backup"),
                     on_recycle: move |_| nav.go("recycle"),
                     on_language: move |_| nav.go("language"),
-                    on_gestures: move |_| nav.go("gestures"),
                     on_guide: move |_| nav.go("guide"),
-                    on_advanced: move |_| nav.go("advanced"),
+                    on_diag: move |_| nav.go("diag"),
                 }
             } else if *page.read() == "image" {
                 // 图片页（与设置等页同级）：内容取当前请
@@ -5984,6 +5973,9 @@ fn DiagView(
     // 落偏好 + 记决策行（原生 Diag 页同行）。
     let mut trace_on = use_signal(diag::trace_enabled);
     let mut level = use_signal(diag::level_filter);
+    // 来源分视图（扩展融合）：全部/应用/扩展，
+    // 同一引擎筛选，偏好与视窗页共用。
+    let mut source = use_signal(diag::source_filter);
     let mut level_open = use_signal(|| false);
     // 归档表/当天正文的刷新计次：开关切换（可能清归
     // 档）与等级切换后自增，驱动本页重算快照。
@@ -5994,7 +5986,9 @@ fn DiagView(
     let cur_level = *level.read();
     let level_name = diag_level_label(cur_level);
     let archives = diag::archives();
-    let today_lines = diag::filter_lines(&diag::lines(), cur_level);
+    let cur_source = *source.read();
+    let today_lines = diag::filter_lines_source(
+        &diag::lines(), cur_level, cur_source);
     let today_text = if today_lines.is_empty() {
         i18n::t("diag.empty")
     } else {
@@ -6099,6 +6093,21 @@ fn DiagView(
                     div { class: "diag-note", "{i18n::t(\"diag.trace_note\")}" }
                 }
                 div { class: "page-gap" }
+                div { class: "seg-row diag-source-row",
+                    for (f, label) in [(diag::SourceFilter::All, "diag.source_all"), (diag::SourceFilter::App, "diag.source_app"), (diag::SourceFilter::Extension, "diag.source_extension")] {
+                        button {
+                            class: if cur_source == f { "seg-btn sel" } else { "seg-btn" },
+                            key: "{f.key()}",
+                            onclick: move |_| {
+                                diag::set_source_filter(f);
+                                source.set(f);
+                                let t = *tick.read();
+                                tick.set(t.wrapping_add(1));
+                            },
+                            "{i18n::t(label)}"
+                        }
+                    }
+                }
                 div { class: "section-header diag-today-head", "{i18n::t(\"diag.today\")}" }
                 // 当天卡：绿字黑底既有形态，整卡可点进
                 // 视窗页（标题取打开时刻 + .log）。空态
@@ -6177,7 +6186,8 @@ fn DiagLogPage(
     closing: bool,
     on_back: EventHandler<()>,
 ) -> Element {
-    let shown = diag::filter_lines(&req.lines, diag::level_filter());
+    let shown = diag::filter_lines_source(
+        &req.lines, diag::level_filter(), diag::source_filter());
     let body = if shown.is_empty() {
         i18n::t("diag.empty")
     } else {

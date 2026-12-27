@@ -265,7 +265,13 @@ fi
 # 预算吸收编译器漂移；结构性下降候选（wasm-opt、editor.js minifier）
 # 启用时同笔下调。SQLITE 津贴 = storage-worker 产物面（Worker wasm+胶水）。
 DIST_BUDGET=5740044
-WASM_BUDGET=4131152
+WASM_BUDGET=4177224
+# 2026-12-27 合并包融合 Web 合入取大：扩展融合
+# Web（设置五组/权限分面/诊断分视图/双栏形态
+# 入 wasm）本地实测主 wasm 4,174,224 B（较导出
+# 字形基线 +50,018），预算实测+3,000；合并后
+# 叠加 Web 扩展面消费方对齐增量（下条）尚未
+# 合并构建实测，预算红待对账、不在此放宽迁就。
 # 2026-12-27 Web 扩展面消费方对齐（指南九条行表/
 # plugin_host 调用账接线入 wasm，panel/host JS
 # 外置不入）本地实测（rustc 1.99.0）主 wasm
@@ -1605,37 +1611,41 @@ sys.exit(1 if fail else 0)
 PYEOF
 [ $FAIL -eq 0 ] && ok "玻璃单点锁：三档罩层级联结构与 alpha 档序、滤镜 blur/saturate 档序、@supports 守卫在位、三样式文件 backdrop-filter 标准/前缀成对可展开、内联字面量认 control 令牌、构建双展开与减少透明关断在位"
 
-# --- 25) 设置页分区重组锁（fix_settings_reorg，2026-11-28 定案；节号沿革：本线自带 §24，0.9.69 合并时玻璃先到留 §24、本节改号 §25） ---
-# 分区归属（与原生同构）：外观（文字大小/语言）→ 数据（备份/
-# 诊断）→ 使用技巧（独立栏）→ 关于。锁 SettingsView 段内键序：
-# appearance 组头 < 语言行 < data 组头 < 手势组头 < 手势行
-# 手势栏组头键 = settings.tips 恰一（栏标签「使用技巧」，用户
+# --- 25) 设置页分区锁（2026-12-27 扩展融合改判，
+# 取代 2026-11-28 外观/数据/使用技巧/关于四区）：
+# 通用[文字大小→语言→天气]→扩展→数据→权限→其他
+# [指南→诊断→关于]，高级页整删、通知不单独成组。
 SET="$WEB/src/settings.rs"
 SETSPAN=$(awk '/fn SettingsView/,/fn GesturesView/' "$SET")
 sp_ln() { echo "$SETSPAN" | grep -n "$1" | head -1 | cut -d: -f1; }
 sp_cnt() { echo "$SETSPAN" | grep -c "$1"; }
-sp_app=$(sp_ln 'settings.appearance')
+sp_gen=$(sp_ln 'settings.general')
+sp_font=$(sp_ln 'settings.font_size')
 sp_lang=$(sp_ln 'settings.language')
+sp_wea=$(sp_ln 'settings.weather_web_sub')
+sp_ext=$(sp_ln 'settings.extensions_group')
 sp_dat=$(sp_ln 'settings.data')
-sp_ges=$(sp_ln 'settings.tips')
-sp_gsub=$(sp_ln 'guide.settings_sub')
+sp_perm=$(sp_ln 'perm.title')
+sp_oth=$(sp_ln 'settings.other')
+sp_diag=$(sp_ln 'on_diag.call')
 sp_abo=$(sp_ln 'settings.about')
-if [ -n "$sp_app" ] && [ -n "$sp_lang" ] && [ -n "$sp_dat" ] \
-   && [ -n "$sp_ges" ] && [ -n "$sp_gsub" ] && [ -n "$sp_abo" ] \
-   && [ "$sp_app" -lt "$sp_lang" ] && [ "$sp_lang" -lt "$sp_dat" ] \
-   && [ "$sp_dat" -lt "$sp_ges" ] && [ "$sp_ges" -lt "$sp_gsub" ] \
-   && [ "$sp_gsub" -lt "$sp_abo" ] \
+if [ -n "$sp_gen" ] && [ -n "$sp_font" ] && [ -n "$sp_lang" ] \
+   && [ -n "$sp_wea" ] && [ -n "$sp_ext" ] && [ -n "$sp_dat" ] \
+   && [ -n "$sp_perm" ] && [ -n "$sp_oth" ] && [ -n "$sp_diag" ] \
+   && [ -n "$sp_abo" ] \
+   && [ "$sp_gen" -lt "$sp_font" ] && [ "$sp_font" -lt "$sp_lang" ] \
+   && [ "$sp_lang" -lt "$sp_wea" ] && [ "$sp_wea" -lt "$sp_ext" ] \
+   && [ "$sp_ext" -lt "$sp_dat" ] && [ "$sp_dat" -lt "$sp_perm" ] \
+   && [ "$sp_perm" -lt "$sp_oth" ] && [ "$sp_oth" -lt "$sp_diag" ] \
+   && [ "$sp_diag" -lt "$sp_abo" ] \
    && [ "$(sp_cnt 'settings.language')" = 1 ] \
-   && [ "$(sp_cnt 'settings.gesture_quick_view')" = 0 ] \
-   && [ "$(sp_cnt 'gestures.title')" = 0 ] \
-   && [ "$(grep -c 'gestures.title' "$SET")" = 1 ] \
-   && [ "$(sp_cnt 'settings.tips')" = 1 ] \
+   && [ "$(sp_cnt 'settings.tips')" = 0 ] \
+   && [ "$(sp_cnt 'settings.appearance')" = 0 ] \
    && [ "$(sp_cnt 'on_language')" = 2 ] \
-   && [ "$(sp_cnt 'on_gestures')" = 1 ] \
-   && echo "$SETSPAN" | grep 'settings.tips' | head -1 | grep -q 'section-header'; then
-  ok "设置分区重组锁：外观<语言<数据<使用技巧栏<关于（语言∈外观、手势独立栏、组头 tips/行速览键/页题 gestures 三分、各行恰一）"
+   && [ "$(sp_cnt 'on_diag')" = 2 ]; then
+  ok "设置分区融合锁：通用[文字大小<语言<天气]<扩展<数据<权限<其他[诊断<关于]（高级页删、通知不单独成组）"
 else
-  bad "设置分区重组漂移：外观=$sp_app 语言=$sp_lang 数据=$sp_dat 手势头=$sp_ges 手势行=$sp_gsub 关于=$sp_abo"
+  bad "设置分区漂移：通用=$sp_gen 字号=$sp_font 语言=$sp_lang 天气=$sp_wea 扩展=$sp_ext 数据=$sp_dat 权限=$sp_perm 其他=$sp_oth 诊断=$sp_diag 关于=$sp_abo"
 fi
 # §24 附 手势三级命名值锁（与原生 SR-4 同账）：行键
 # settings.gesture_quick_view 五语 = 手势速览组、页标题键
@@ -2645,7 +2655,6 @@ for frag in (f"right: calc({RAIL_CENTER} + var(--rail-safe-right) - var(--chrome
              ".set-groups > *, .diag-groups > * { break-inside: avoid; }",
              # 备份双列网格拉伸（右栏空洞根治）+ 高级单卡入格
              ".backup-groups { display: grid; grid-template-columns: repeat(2, minmax(var(--subpage-col-min), 1fr)); gap: var(--subpage-gap); align-items: stretch; }",
-             ".advanced-groups { display: grid; grid-template-columns: repeat(2, minmax(var(--subpage-col-min), 1fr)); gap: var(--subpage-gap); align-items: start; }",
              ".backup-history .backup-card { flex: 1; }",
              f"body:has(.page-content) .editor-fab.right, body .recycle-page .editor-fab.right {{ right: max(calc(({VW39} - var(--subpage-cap)) / 2 + {AXIS}), env(safe-area-inset-right)); }}",
              ".diag-body::-webkit-scrollbar { display: none; }",
@@ -2706,9 +2715,9 @@ for frag in ('safe_var("--mn-safe-left")', 'safe_var("--mn-safe-right")',
 # （CSS 几何上方 frag 锁、rsx 分组此处锁；任一退回
 # 单列平铺即红）。
 _set = read("src/settings.rs")
-for frag in ('div { class: "backup-groups"', 'div { class: "backup-main"', 'div { class: "backup-history"', 'div { class: "advanced-groups"'):
+for frag in ('div { class: "backup-groups"', 'div { class: "backup-main"', 'div { class: "backup-history"'):
     if frag not in _set:
-        bad("备份/高级页双列分组缺失: %s" % frag)
+        bad("备份页双列分组缺失: %s" % frag)
 if "平衡多列（panels.css .backup-groups" in _set:
     bad("备份注释过期残留（backup-groups 为双列网格非平衡多列）")
 for frag in ('div { class: "diag-groups"', 'div { class: "diag-main"', 'div { class: "diag-side"'):
@@ -5580,7 +5589,7 @@ icons = read("src/icons.rs")
 # 不再认 GesturesView 函数体内联行表旧形态）。
 seg = settings.split("const GESTURE_ROWS", 1)[1].split("];", 1)[0]
 _guide72 = read("src/guide.rs")
-if "GESTURE_ROWS" not in settings.split("fn GesturesView", 1)[1].split("fn AdvancedView", 1)[0]:
+if "GESTURE_ROWS" not in settings.split("fn GesturesView", 1)[1].split("fn BackupView", 1)[0]:
     bad("GesturesView 未消费 GESTURE_ROWS 单源")
 if "GESTURE_ROWS" not in _guide72:
     bad("GuideView 未消费 GESTURE_ROWS 单源")
@@ -7175,7 +7184,7 @@ _gutters97 = {k: float(v) for k, v in re.findall(
     r"static let (\w+Gutter): CGFloat = ([0-9.]+)", swift)}
 for _var, _env in (("cardColumns", _cardgap97),
                    ("settingsTwoColumn", _gap97), ("backupTwoColumn", _gap97),
-                   ("diagTwoColumn", _gap97), ("advancedTwoColumn", _gap97)):
+                   ("diagTwoColumn", _gap97)):
     _m = re.search(_var + r"[^}]*?gutter: (?:Self\.(\w+)|([0-9.]+))", swift, re.S)
     _val97 = _gutters97.get(_m.group(1)) if _m and _m.group(1) \
         else float(_m.group(2)) if _m else None
@@ -7219,7 +7228,6 @@ for n in ("max-width: var(--subpage-cap); margin-inline: auto;",
           f"@container (min-width: {_contcard97})",
           "columns: 2; column-gap: var(--subpage-gap);",
           ".backup-groups { display: grid; grid-template-columns: repeat(2, minmax(var(--subpage-col-min), 1fr)); gap: var(--subpage-gap); align-items: stretch; }",
-          ".advanced-groups { display: grid; grid-template-columns: repeat(2, minmax(var(--subpage-col-min), 1fr)); gap: var(--subpage-gap); align-items: start; }",
           ".gesture-grid, .lang-group { display: grid; grid-template-columns: repeat(2, minmax(var(--subpage-col-min), 1fr)); gap: var(--subpage-card-gap);",
           ".guide-grid { display: grid; grid-template-columns: repeat(2, minmax(var(--subpage-col-min), 1fr)); gap: var(--subpage-card-gap);",
           ".recycle-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));",
@@ -7237,7 +7245,6 @@ for n in ("max-width: var(--subpage-cap); margin-inline: auto;",
     if n not in pan: fail.append(f"panels 缺 {n}")
 # 降级双段同体：关键网格规则须容器段+降级段各一
 for n in (".backup-groups { display: grid;",
-          ".advanced-groups { display: grid;",
           ".gesture-grid, .lang-group { display: grid;",
           ".guide-grid { display: grid;",
           ".set-groups .seg-row, .diag-groups .seg-row { flex-wrap: wrap;"):
@@ -9200,7 +9207,7 @@ print("✓ §149 插件商店/已安装五语取文+展示字段落盘+工具名
 PYEOF149
 [ $? -ne 0 ] && FAIL=1
 
-echo "§152 Web 扩展面状态优先与分段语义（2026-12-27：主页连接唯一入口、商店管获得/已安装管生命周期、高级队列记录单处）"
+echo "§152 Web 扩展面状态优先与分段语义（2026-12-27：主页连接唯一入口、商店管获得/已安装管生命周期、运行状态队列记录单处）"
 python3 - <<'PYEOF152'
 import sys
 from pathlib import Path
@@ -9231,7 +9238,7 @@ for needle in ("home status-first", "store segment has no update execution",
         fail.append("probe 缺断言 " + needle)
 if fail:
     print("§152 FAIL: " + "; ".join(fail)); sys.exit(1)
-print("✓ §152 Web 扩展主页状态优先/分段语义/启停/高级单处+负对照")
+print("✓ §152 Web 扩展主页状态优先/分段语义/启停/运行状态单处+负对照")
 PYEOF152
 [ $? -ne 0 ] && FAIL=1
 
@@ -9303,6 +9310,106 @@ for lang,b in base.items():
 if fail: print('§150 FAIL: '+'; '.join(fail)); sys.exit(1)
 print('✓ §150 文案符号棘轮')
 PYEOF150
+[ $? -ne 0 ] && FAIL=1
+
+echo "§153 扩展融合 Web（2026-12-27 裁定：设置五组/高级页删/权限分面/诊断分视图；原 §150 与现行 §150 符号棘轮/§152 扩展锁撞号，合入顺延 §153）"
+python3 - <<'PYEOF153'
+import json, sys
+from pathlib import Path
+fail = []
+def rd(p): return Path(p).read_text(encoding="utf-8")
+settings = rd("rust/apps/web/src/settings.rs")
+main = rd("rust/apps/web/src/main.rs")
+diag = rd("rust/apps/web/src/diag.rs")
+icons = rd("rust/apps/web/src/icons.rs")
+panel = rd("rust/apps/web/plugin-host/panel.js")
+panels = rd("rust/apps/web/styles/panels.css")
+# 设置五组序位：通用<扩展<数据<权限<其他（行为序位锁）
+groups = ["set-g-general", "set-g-extensions", "set-g-data",
+          "set-g-permissions", "set-g-other"]
+pos = [settings.find(g) for g in groups]
+if any(x < 0 for x in pos) or pos != sorted(pos):
+    fail.append(f"设置五组序位不符 {pos}")
+# 入口单一：诊断行/扩展面板各一处消费
+if settings.count("on_diag.call") != 1:
+    fail.append("诊断入口非单一")
+if settings.count("plugin_host::open") != 1:
+    fail.append("扩展面板入口非单一")
+# 权限分面：应用权限留设置（通知/定位真状态），
+# AI 四层只在扩展面板 2x2 格
+for needle in ("notification_permission", "perm.item_notifications",
+               "perm.item_location", "perm.split_line", "perm.web_note",
+               "perm.notify_source_sub"):
+    if needle not in settings:
+        fail.append("设置权限面缺 " + needle)
+for needle in ('data-role="cap-grid"', "grid-template-columns:1fr 1fr",
+               "CAP_ICONS", "permNote", "readDesc", "uiDesc"):
+    if needle not in panel:
+        fail.append("扩展面板四层缺 " + needle)
+# 四层图标同路径：panel 与 icons.rs 路径字面一致
+for frag in ("M2 12s3.5-7 10-7", "M14.7 6.3a4.5", "M22 2 11 13"):
+    if frag not in panel or frag not in icons:
+        fail.append("四层图标路径不同源 " + frag)
+# 诊断分视图同一引擎 + 今日预览摘要
+for needle in ("SourceFilter", "line_is_extension",
+               "filter_lines_source", "today_summary"):
+    if needle not in diag:
+        fail.append("诊断引擎缺 " + needle)
+if "diag.source_extension" not in main or "settings.diag_summary" not in settings:
+    fail.append("诊断分视图/今日摘要未接线")
+# 诊断在其他组直达（扩展组之后、其他组之内）
+if not (settings.find("set-g-other") < settings.find("on_diag.call")):
+    fail.append("诊断入口不在其他组")
+# 通用组序：文字大小→语言→天气
+_gen = [settings.find(k) for k in
+        ("settings.font_size", "settings.language", "settings.weather_web_sub")]
+if any(x < 0 for x in _gen) or _gen != sorted(_gen):
+    fail.append(f"通用组序位不符 {_gen}")
+# 原扩展高级页承接面定名「运行状态」
+if "runStatus" not in panel:
+    fail.append("扩展面板缺运行状态面")
+# 天气行留通用组（在扩展组之前），不硬搬
+if not (0 <= settings.find("settings.weather_web_sub")
+        < settings.find("set-g-extensions")):
+    fail.append("天气行不在通用组")
+# 五语新键齐平
+codes = ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]
+packs = {c: json.loads(rd(f"rust/apps/web/lang/{c}.json")) for c in codes}
+keysets = [set(v) for v in packs.values()]
+if any(k != keysets[0] for k in keysets):
+    fail.append("五语键集不齐平")
+for k in ("settings.general", "settings.extensions_group",
+          "settings.other", "diag.source_app", "perm.web_note"):
+    if any(k not in packs[c] for c in codes):
+        fail.append("五语缺键 " + k)
+# 新建笔记副标题不动
+if packs["zh-CN"].get("list.new_note_sub") != "点击记录你的瞬间":
+    fail.append("新建笔记副标题被改")
+# 负对照：高级页/旧组/双栏入设置/通知单独成组回潮即红
+for bad in ("AdvancedView", "advanced-page", "advanced-groups",
+            "on_advanced", "set-g-appearance", "set-g-tips",
+            "set-g-about", "menu.twopane", "editor-column-mode-toggle"):
+    if bad in settings or bad in main or bad in panels:
+        fail.append("融合旧形态残留 " + bad)
+if settings.count('class: "set-group ') != 5:
+    fail.append("设置组数非五（通知不得单独成组）")
+# 双栏形态（2026-12-27）：手机横屏默认关手动开、
+# 窄屏竖屏隐藏、Duo/iPad 默认可开；设置不重复放
+cols = rd("rust/apps/web/src/editor/hooks/columns.rs")
+edcss = rd("rust/apps/web/styles/editor.css")
+for needle in ("PaneForm::PhoneLandscape", "pane_form",
+               "PaneForm::Large",
+               "phone-landscape", "twopane.set(false)"):
+    if needle not in cols:
+        fail.append("双栏形态缺 " + needle)
+if edcss.count("(orientation: landscape) and (min-width: 600px) and (max-height: 599px)") != 2:
+    fail.append("双栏横屏 CSS 谓词非两处（开关+流式栏）")
+if "editor-column-mode-toggle" in settings:
+    fail.append("双栏开关重复入设置")
+if fail:
+    print("§153 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §153 设置五组序位+入口单一+权限分面+四层2x2同路径+诊断分视图+天气留通用+五语齐平+高级页零残留")
+PYEOF153
 [ $? -ne 0 ] && FAIL=1
 
 echo "---"

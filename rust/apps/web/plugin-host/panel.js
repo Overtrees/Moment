@@ -59,6 +59,10 @@
       errIndex: "商店索引拉取或解析失败",
       errMismatch: "插件与商店条目不一致，已拒绝",
       ui: "界面操控", relay: "连接 AI 助手",
+      readDesc: "读取笔记与附件", writeDesc: "新建与编辑笔记",
+      opsDesc: "备份、清理与诊断", uiDesc: "代为点击与输入",
+      runStatus: "运行状态",
+      permScopeNote: "四层授权只约束 AI 与插件；应用权限在设置「权限」中。",
       relayPaired: "已配对", relayUnpaired: "未配对",
       relayConnected: "已连接", relayConnecting: "连接中",
       relayUnavailable: "Web 端尚未接入", pair: "开始配对",
@@ -68,7 +72,7 @@
       opFailed: "执行失败", opQueued: "已排队待宿主执行",
       confirmDeletePermanent: "永久删除此笔记？此操作不可撤销。",
       uiDrive: "界面操控声明：",
-      back: "返回", plugins: "插件", advanced: "高级",
+      back: "返回", plugins: "插件",
       fingerprint: "设备指纹",
       disconnectNote: "断开后当前配对立即失效，需要重新配对才能再接入。",
       heroNote: "在此开始配对，勾选要授予的能力。AI 助手与插件同受此勾选约束；正文端到端加密，中继不可读。",
@@ -131,6 +135,10 @@
       errIndex: "商店索引拉取或解析失敗",
       errMismatch: "外掛與商店條目不一致，已拒絕",
       ui: "介面操控", relay: "連接 AI 助手",
+      readDesc: "讀取筆記與附件", writeDesc: "新建與編輯筆記",
+      opsDesc: "備份、清理與診斷", uiDesc: "代為點擊與輸入",
+      runStatus: "運行狀態",
+      permScopeNote: "四層授權只約束 AI 與外掛；應用權限在設定「權限」中。",
       relayPaired: "已配對", relayUnpaired: "未配對",
       relayConnected: "已連接", relayConnecting: "連接中",
       relayUnavailable: "Web 端尚未接入", pair: "開始配對",
@@ -140,7 +148,7 @@
       opFailed: "執行失敗", opQueued: "已排隊待宿主執行",
       confirmDeletePermanent: "永久刪除此筆記？此操作不可復原。",
       uiDrive: "介面操控宣告：",
-      back: "返回", plugins: "外掛", advanced: "進階",
+      back: "返回", plugins: "外掛",
       fingerprint: "裝置指紋",
       disconnectNote: "斷開後目前配對立即失效，需要重新配對才能再接入。",
       heroNote: "在此開始配對，勾選要授予的能力。AI 助手與外掛同受此勾選約束；正文端到端加密，中繼不可讀。",
@@ -211,6 +219,12 @@
       errMismatch:
         "Plugin does not match the store entry, rejected",
       ui: "UI control", relay: "Connect AI assistant",
+      readDesc: "Read notes and attachments",
+      writeDesc: "Create and edit notes",
+      opsDesc: "Backup, cleanup and diagnostics",
+      uiDesc: "Tap and type for you",
+      runStatus: "Running status",
+      permScopeNote: "These four layers bind AI and plugins only; app permissions live in Settings.",
       relayPaired: "Paired", relayUnpaired: "Not paired",
       relayConnected: "Connected",
       relayConnecting: "Connecting",
@@ -225,7 +239,6 @@
         "Permanently delete this note? This cannot be undone.",
       uiDrive: "UI-control declaration: ",
       back: "Back", plugins: "Plugins",
-      advanced: "Advanced",
       fingerprint: "Device fingerprint",
       disconnectNote: "Disconnecting revokes this pairing at once; pair again to reconnect.",
       heroNote: "Start pairing here and tick the capabilities to grant. The AI assistant and plugins share this grant; note bodies are end-to-end encrypted and unreadable to the relay.",
@@ -291,6 +304,10 @@
       errIndex: "ストア索引の取得または解析に失敗",
       errMismatch: "ストア項目と一致しません。拒否しました",
       ui: "UI 操作", relay: "AI アシスタントを接続",
+      readDesc: "ノートと添付を読む", writeDesc: "ノートを作成・編集",
+      opsDesc: "バックアップ・整理・診断", uiDesc: "代わりにタップと入力",
+      runStatus: "実行状態",
+      permScopeNote: "四層は AI とプラグインのみを制限し、アプリ権限は設定にあります。",
       relayPaired: "ペアリング済み",
       relayUnpaired: "未ペアリング",
       relayConnected: "接続済み", relayConnecting: "接続中",
@@ -304,7 +321,6 @@
         "このノートを完全に削除しますか？取り消せません。",
       uiDrive: "UI 操作宣言：",
       back: "戻る", plugins: "プラグイン",
-      advanced: "詳細",
       fingerprint: "デバイス指紋",
       disconnectNote: "切断すると現在のペアリングは即時失効します。再接続には再ペアリングが必要です。",
       heroNote: "ここでペアリングを開始し、付与する能力にチェックします。AI アシスタントとプラグインは同じ付与に従い、本文はエンドツーエンド暗号化され中継では読めません。",
@@ -368,6 +384,10 @@
       errIndex: "스토어 색인을 가져오거나 해석하지 못했습니다",
       errMismatch: "스토어 항목과 일치하지 않아 거부했습니다",
       ui: "UI 조작", relay: "AI 어시스턴트 연결",
+      readDesc: "노트와 첨부 읽기", writeDesc: "노트 생성과 편집",
+      opsDesc: "백업, 정리와 진단", uiDesc: "대신 탭하고 입력",
+      runStatus: "실행 상태",
+      permScopeNote: "네 단계는 AI와 플러그인만 제한하며, 앱 권한은 설정에 있습니다.",
       relayPaired: "페어링됨", relayUnpaired: "페어링 안 됨",
       relayConnected: "연결됨", relayConnecting: "연결 중",
       relayUnavailable: "Web에서는 아직 지원 안 함",
@@ -380,7 +400,6 @@
         "이 노트를 영구 삭제할까요? 되돌릴 수 없습니다.",
       uiDrive: "UI 조작 선언: ",
       back: "뒤로", plugins: "플러그인",
-      advanced: "고급",
       fingerprint: "기기 지문",
       disconnectNote: "연결을 해제하면 현재 페어링이 즉시 만료되며 다시 페어링해야 합니다.",
       heroNote: "여기서 페어링을 시작하고 부여할 기능을 선택하세요. AI 어시스턴트와 플러그인은 같은 부여를 따르며 본문은 종단 간 암호화되어 중계에서 읽을 수 없습니다.",
@@ -769,6 +788,32 @@
         expectedSha: entry.sha256, entry, isUpdate: true,
         src: "update", sourceLabel: entry.url });
     }
+    // AI 四层 2×2 格（扩展融合，与 iOS 同路径同色）：
+    // 查看 eye 蓝 / 修改 edit 粉 / 维护 wrench 青 /
+    // 界面操控 navigation 橙；图标路径与 icons.rs
+    // 同源字面，色认令牌回落值。
+    const CAP_ICONS = {
+      read: ["var(--color-accent,#007aff)",
+        "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z|M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"],
+      write: ["var(--cat-create,#d6336c)",
+        "M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"],
+      ops: ["var(--cat-diag,#008080)",
+        "M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3z"],
+      ui: ["var(--color-warning,#ff9500)",
+        "M22 2 11 13|M22 2l-7 20-4-9-9-4z"],
+    };
+    const capSvg = (layer) => {
+      const [color, d] = CAP_ICONS[layer];
+      const paths = d.split("|").map((seg) =>
+        `<path d="${seg}" stroke="${color}" stroke-width="2.2"`
+        + ` stroke-linecap="round" stroke-linejoin="round"`
+        + ` fill="none"/>`).join("");
+      return `<svg viewBox="0 0 24 24" width="22" height="22"`
+        + ` fill="none" aria-hidden="true">${paths}</svg>`;
+    };
+    // 卸载清隔离区：插件数据仓条目 + 前缀键 +
+    // events 订阅（owner=id）+ queue 条目
+    // （owner/pluginId=id），回清除计数记 Diag。
     function clearPluginData(id) {
       let cleared = 0;
       const data = load(LS_PLUGIN_DATA, {});
@@ -1005,7 +1050,7 @@
     function render() {
       titleEl.textContent = view === "plugins"
         ? t.plugins : view === "advanced"
-          ? t.advanced : t.title;
+          ? t.runStatus : t.title;
       if (view === "plugins") renderPlugins();
       else if (view === "advanced") renderAdvanced();
       else renderHome();
@@ -1030,9 +1075,6 @@
         : paired ? t.relayPaired
         : st.state === "connecting" || st.state === "pairing"
           ? t.relayConnecting : t.relayUnpaired;
-      const caps = ["read", "write", "ops", "ui"]
-        .map((layer) => t[layer]
-          + (grants[layer] ? " ✓" : " —")).join(" · ");
       const ids = Object.keys(plugins);
       const enabledN = ids.filter((id) =>
         plugins[id].enabled !== false).length;
@@ -1059,18 +1101,41 @@
             ? note(t.fingerprint + " · " + st.fingerprint)
             : ""}
           ${paired ? note(t.disconnectNote) : ""}`)
+        // AI 四层 2×2 格（扩展融合）：图标/色认
+        // CAP_ICONS 同源字面，勾选仍认 data-grant
+        // 单写者（下方 onchange 落盘+日志+重渲染）。
         + card(head(t.grants)
-          + `<div data-safety="moment.safety.config"
-              style="margin-top:8px">`
+          + `<div data-role="cap-grid"
+              data-safety="moment.safety.config"
+              style="display:grid;
+              grid-template-columns:1fr 1fr;gap:10px;
+              margin-top:8px">`
           + ["read", "write", "ops", "ui"].map((layer) =>
-            `<label style="margin-right:12px">
+            `<label style="display:block;padding:12px;
+              border-radius:16px;
+              background:var(--glass-content-bg,rgba(127,127,127,.12));
+              cursor:${layer === "read"
+                ? "default" : "pointer"}">
+              <span style="display:flex;align-items:center;gap:8px">
+                ${capSvg(layer)}
+                <strong>${esc(t[layer])}</strong>
+                <span style="margin-left:auto;font-size:12px;
+                  color:${grants[layer]
+                    ? "var(--color-success,#34c759)"
+                    : "var(--text-secondary,#888)"}">
+                  ${esc(grants[layer]
+                    ? t.granted : t.notGranted)}</span>
+              </span>
+              <span style="display:block;margin-top:6px;
+                font-size:12px;opacity:.75">
+                ${esc(t[layer + "Desc"])}</span>
               <input type="checkbox" data-grant="${layer}"
+                style="margin-top:8px"
                 ${grants[layer] ? "checked" : ""}
                 ${layer === "read" ? "disabled" : ""}>
-              ${esc(t[layer])}</label>`).join("")
-          + `</div><div style="font-size:12px;opacity:.65;
-              margin-top:6px">${esc(caps)}</div>`
-          + note(t.permNote))
+            </label>`).join("")
+          + `</div>`
+          + note(t.permNote) + note(t.permScopeNote))
         + card(`<button data-nav="plugins"
             style="width:100%;text-align:left;background:none;
               border:none;color:inherit;font:inherit;cursor:pointer;
@@ -1085,7 +1150,7 @@
             style="width:100%;text-align:left;background:none;
               border:none;color:inherit;font:inherit;cursor:pointer;
               padding:0">
-            ${head(t.advanced)}
+            ${head(t.runStatus)}
             ${note(tf(t.advSummaryQueue, counts)
               + (first ? " · " + tf(t.firstCall, {
                   source: first.source,
