@@ -1,14 +1,17 @@
-// 诊断页（上帝文件拆分 B4 自 MomentApp.swift 迁出，
-// 纯搬移零行为变更；拆分总图见 docs/reports/
-// plan_godfile_split.md）。DiagView（诊断页：
-// 设置卡 + 当天卡 + 历史归档）+ DiagLogPage
-// （日志视窗页）整段迁出（含原节注释头）。
+// 诊断页：DiagView（设置卡 + 当天摘要 +
+// 历史归档）+ DiagLogPage（日志视窗页）。
+// 同一日志引擎分视图，入口面认 initialFilter。
 import Foundation
 import SwiftUI
 
 // ── 诊断页（Web 口径：设置卡 + 当天卡 + 历史归档） ──
 struct DiagView: View {
     @ObservedObject var library: Library
+    /// 入口面（诊断归位）：设置其他组直达
+    /// 应用面 .app、扩展记录段直达扩展面
+    /// .ext，默认 .all 兼容既有单入口；
+    /// 只种子日志页筛选胶囊，不双写不双存。
+    var initialFilter: DiagViewFilter = .all
     @EnvironmentObject private var langStore: LangStore
     // 呈现快照（fix_diag_page_perf）：快照存
     // DiagUI，init/onAppear 捕一次、页内结构
@@ -46,15 +49,8 @@ struct DiagView: View {
     }
 
     final class DiagUI: ObservableObject {
-        #if MOMENT_SIM_SCREENSHOTS
-        // 模拟器景预置（线 AI）：日志页景直达
-        // 当天视窗页（与行点按 open 同体）。预置
-        // 不在 init 同步置 route：二级 push 呈现
-        // 注册竞态下 isPresented 初值 true 会被
-        // 吞（#1348 diaglog 目的地呈 EmptyView
-        // 空白页两轮同红）；改 onAppear 经 open
-        // 推进，与用户点按同序。
-        #endif
+        // 模拟器景预置在 onAppear 经 open 推进
+        // （init 同步置 route 会被呈现竞态吞）。
         @Published var levelOpen = false
         // trace 流水档开关现值（波次 2 Diag 分级）：
         // 初值取单例缓存，切换经 setTraceEnabled
@@ -447,13 +443,8 @@ struct DiagView: View {
                         }
                         .frame(minHeight: 44)
                         .padding(.top, 6)
-                        // 手动救援入口（救援完整性批，
-                        // P2-3）：正常模式下主动进安全
-                        // 模式页，与 Web ?rescue=1 等
-                        // 价——App 能跑但劣化时不必等
-                        // streak 攒满。点击即经根分流切
-                        // 换（enterRescueManually），不
-                        // 动任何数据。
+                        // 手动救援入口：经根分流切
+                        // 安全模式，不动任何数据。
                         SetRow(
                             title: Lang.t(
                                 "diag.enter_rescue"),
@@ -553,22 +544,20 @@ struct DiagView: View {
                     stamp: Fmt.fullStamp(
                         Date().timeIntervalSince1970),
                     entries: DiagLog.shared.today,
-                    isTodayPage: true)
+                    isTodayPage: true,
+                    initialFilter: initialFilter)
             case .archive(let idx)
                 where idx < DiagLog.shared.archives.count:
                 DiagLogPage(
                     stamp: DiagLog.shared.archives[idx].stamp,
                     entries: DiagLog.shared
-                        .archives[idx].entries)
+                        .archives[idx].entries,
+                    initialFilter: initialFilter)
             default:
                 EmptyView()
             }
         }
-        // 自检驱动注册（U5）：诊断页状态腿——自
-        // 动清理开关动作与页内 Toggle 的 set 同
-        // 体（写 AppStorage + applyAutodelete +
-        // DIAG 留痕）；日志页经 openToday 同体进
-        // 入（ui.route 写与行点按同）。
+        // 自检驱动注册：动作与页内同体。
         .background(UITestAnchor(
             providesFrame: false) {
             UITestSurfaceEntry(
@@ -609,6 +598,7 @@ struct DiagView: View {
                         "\(DiagEntry.lineFormatCount)"
                     },
                     "route": { ui.route?.id ?? "" },
+                    "facet": { initialFilter.rawValue },
                 ])
         })
     }
@@ -622,12 +612,8 @@ struct DiagView: View {
         ui.archSnap = DiagLog.shared.archives
     }
 
-    /// 导出环境头（G9）：导出文件自带设备/系统/库状
-    /// 态，省去排障时回问机型版本。机型取 utsname
-    /// machine（UIDevice.model 只有粗名不够定案）；
-    /// 只入导出文件、不单独记 Diag 行。静态形供
-    /// RescueView 共用（S3：安全模式导出走同一链）；
-    /// library 未开库时 hash/计数走空值回退，不开库。
+    /// 导出环境头：设备/系统/库状态，
+    /// RescueView 共用同一链，不开库。
     static func envHeaderText(library: Library)
         -> String {
         let info = Bundle.main.infoDictionary ?? [:]
@@ -653,11 +639,8 @@ struct DiagView: View {
         """
     }
 
-    /// 全量导出组装（实例面与 RescueView 共用同一
-    /// 链，S3）：环境头 + 归档旧→新 + 当天 + 附加段
-    /// （救援侧传哨兵摘要段），写 tmp 返回 URL；失
-    /// 败记 error 行返回 nil。只读 DiagLog 文件域，
-    /// 不打开资料库。
+    /// 全量导出组装：环境头 + 归档旧→新
+    /// + 当天 + 附加段，失败记行回 nil。
     static func buildExportFile(
         library: Library,
         extraSections: [String]) -> URL? {
@@ -734,6 +717,20 @@ struct DiagLogPage: View {
     // 改动作时刻直读（当天读 today、归档按
     // stamp 回查，查无回退快照）。
     var isTodayPage = false
+    /// 入口面种子（DiagView.initialFilter
+    /// 直传）：构造即落筛选，首帧不闪全部面。
+    var initialFilter: DiagViewFilter = .all
+
+    init(stamp: String, entries: [DiagEntry],
+         isTodayPage: Bool = false,
+         initialFilter: DiagViewFilter = .all) {
+        self.stamp = stamp
+        self.entries = entries
+        self.isTodayPage = isTodayPage
+        self.initialFilter = initialFilter
+        _ui = StateObject(wrappedValue:
+            PageUI(filter: initialFilter))
+    }
 
     private var liveEntries: [DiagEntry] {
         if isTodayPage { return DiagLog.shared.today }
@@ -743,7 +740,7 @@ struct DiagLogPage: View {
     }
     @EnvironmentObject private var langStore: LangStore
     @Environment(\.dismiss) private var dismiss
-    @StateObject private var ui = PageUI()
+    @StateObject private var ui: PageUI
     // 安全区观察（线 AI）：卡底距认 DuoChrome
     // insets 单点（根探针量测），旋转/折叠
     // 即时重排（旧 GeometryReader 自持已退役）。
@@ -772,7 +769,10 @@ struct DiagLogPage: View {
         @Published var exportFrame: CGRect = .zero
         /// 分视图筛选（全部/应用/扩展/警告/
         /// 错误）：只滤呈现，导出恒全量。
-        @Published var filter: DiagViewFilter = .all
+        @Published var filter: DiagViewFilter
+        init(filter: DiagViewFilter) {
+            self.filter = filter
+        }
     }
 
     private var shownEntries: [DiagEntry] {
@@ -788,7 +788,13 @@ struct DiagLogPage: View {
                 ForEach(DiagViewFilter.allCases,
                         id: \.self) { f in
                     Button {
-                        ui.filter = f
+                        if ui.filter != f {
+                            ui.filter = f
+                            DiagLog.shared.log(.info,
+                                "DIAG filter -> "
+                                + f.rawValue
+                                + " src=diag-view")
+                        }
                     } label: {
                         Text(f.title)
                             .font(FontFactory.font(
@@ -846,15 +852,8 @@ struct DiagLogPage: View {
     }
 
     var body: some View {
-        // 页眉走 ChromeView 单点（线 AI，用户
-        // 2026-12-19 实报：横屏页眉未按其他页
-        // 同款适配）——旧自持 HStack 页头不认
-        // 竖栏形态：横屏/Duo 下返回钮仍贴左上
-        // 内容列缘、钮心不对齐中心线，且无
-        // NavSwipeBackProbe。改走骨架后竖栏形
-        // 态返回上/导出下入右栏列、钮心认 48，
-        // inline 形态钮贴内容列缘逐值不变；
-        // 标题认 CompactTitle 同点（文件名）。
+        // 页眉走 ChromeView 单点（竖栏
+        // 形态入右栏列，inline 逐值不变）。
         ChromeView(title: fileName,
                    onBack: { dismiss() },
                    trailing: AnyView(exportButton),
@@ -895,11 +894,7 @@ struct DiagLogPage: View {
                 .frame(maxWidth: .infinity,
                        alignment: .leading)
             }
-            // 滚动指示器隐藏（线 AI，用户
-            // 2026-12-19 照片实报：黑底卡滚动条
-            // 贴右缘压圆角）——与诊断页当天卡/
-            // 桥最近调用卡同口径；只隐指示器，
-            // 滚动行为不变。
+            // 滚动指示器隐藏（不压圆角）。
             .scrollIndicators(.hidden, axes: .vertical)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .foregroundStyle(T.termText)

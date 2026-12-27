@@ -350,3 +350,100 @@ PYEOF
 )
 [ -z "$ord348" ] && ok "CC348 扩展融合分面在位" \
   || bad "CC348 缺项：$ord348"
+
+# 组 [352] 诊断分视图差项（2026-12-27）：
+# 入口面 initialFilter 种子日志页胶囊（设置
+# 其他组 .app / 扩展记录段 .ext / 默认 .all），
+# 分类判据双端同表（行首族优先、末位 src=、
+# ops 精确值），同一引擎只滤呈现导出恒全量。
+# 负对照：判据表双端漂移、ops-rescue 误入扩
+# 展、正文内嵌 src= 抢判、入口面未直传两构
+# 造点、导出被筛选、五语面名同文即红。
+echo "[352] 诊断分视图差项（负对照：判据漂移/入口面未直传/导出被筛选即红）"
+ord352=$(python3 - <<'PYEOF'
+import json, re
+def code(p):
+    return "\n".join(
+        ln for ln in open(p).read().split("\n")
+        if not ln.lstrip().startswith("//"))
+diag = code("MomentDiagView.swift")
+shared = code("MomentSettingsAdvanced.swift")
+web = open("../../web/src/diag.rs").read()
+packs = {c: json.load(open(
+    "../../web/lang/%s.json" % c))
+    for c in ("zh-CN", "zh-TW", "en-US",
+              "ja-JP", "ko-KR")}
+def table(src, name):
+    m = re.search(name + r".*?=\s*\[(.*?)\]",
+                  src, re.S)
+    return set(re.findall(r'"([^"]+)"',
+                          m.group(1))) if m else set()
+tags = table(shared, "diagExtTags")
+prefs = table(shared, "diagExtSrcPrefixes")
+exact = table(shared, "diagExtSrcExact")
+def is_ext(text):
+    if any(text == t or text.startswith(t + " ")
+           for t in tags):
+        return True
+    m = None
+    for mm in re.finditer(r" src=([A-Za-z0-9_-]+)",
+                          text):
+        m = mm
+    if not m:
+        return False
+    src = m.group(1)
+    return (any(src.startswith(p) for p in prefs)
+            or src in exact)
+cases = {
+  "EDIT md apply src=editor": False,
+  "PLUGIN apply ok src=plugin": True,
+  "QUEUE retry src=queue": True,
+  "BACKUP export ok": False,
+  "BRIDGE connect src=diag-view": True,
+  "OPS suite done src=ops": True,
+  "INTENT fetch src=intent": True,
+  "RELAY poll src=relay": True,
+  "RESCUE cache-clear src=ops-rescue": False,
+  "EDIT note src=bridge quoted src=editor": False,
+  "BRIDGEOPS tick": True,
+  "LIVE end src=liveops": True,
+}
+checks = {
+  "tables_parity": bool(tags) and bool(prefs)
+      and bool(exact)
+      and tags == table(web, "EXT_TAGS")
+      and prefs == table(web, "EXT_SRC_PREFIXES")
+      and exact == table(web, "EXT_SRC_EXACT"),
+  "classify_cases": all(
+      is_ext(t) == want for t, want in cases.items()),
+  "entry_facet": (
+      "var initialFilter: DiagViewFilter = .all"
+          in diag
+      and diag.count(
+          "initialFilter: initialFilter") == 2
+      and "PageUI(filter: initialFilter)" in diag
+      and '"facet": { initialFilter.rawValue }'
+          in diag
+      and '"DIAG filter -> "' in diag),
+  "single_engine_export_all": (
+      "DiagLog(" not in diag
+      and diag.count("diagViewFiltered(") == 1
+      and "diag.today.map" in diag
+      and "liveEntries.map" in diag),
+  "five_lang_faces": all(
+      all(k in p for k in (
+          "diag.filter_app", "diag.filter_ext",
+          "diag.today_breakdown", "diag.entry_sub"))
+      and p["diag.filter_app"]
+          != p["diag.filter_ext"]
+      for p in packs.values()),
+  "diagview_size": len(open(
+      "MomentDiagView.swift").read()
+      .split("\n")) <= 1001,
+}
+print(",".join(k for k, v in checks.items()
+               if not v))
+PYEOF
+)
+[ -z "$ord352" ] && ok "CC352 诊断分视图差项在位" \
+  || bad "CC352 缺项：$ord352"

@@ -362,10 +362,15 @@ enum DiagViewFilter: String, CaseIterable {
     }
 }
 
-/// 来源面 src= 令牌提取（无则 nil）。
+/// 来源面 src= 令牌提取（无则 nil）：认
+/// 末位「 src=」（与 Web diag.rs rfind 同
+/// 口径），正文内嵌 src= 字面不抢判。
 func diagSrc(_ e: DiagEntry) -> String? {
-    guard let r = e.text.range(of: "src=")
-    else { return nil }
+    let r = e.text.range(of: " src=",
+                         options: .backwards)
+        ?? (e.text.hasPrefix("src=")
+            ? e.text.range(of: "src=") : nil)
+    guard let r else { return nil }
     let tail = e.text[r.upperBound...]
     let token = tail.prefix {
         $0.isLetter || $0.isNumber
@@ -374,20 +379,31 @@ func diagSrc(_ e: DiagEntry) -> String? {
     return token.isEmpty ? nil : String(token)
 }
 
-/// 扩展面判据：src 认 bridge/plugin/queue/
-/// intent 前缀或 ops/continued/liveops，
-/// 无 src 认 BRIDGE/PLUGIN/OPS 行首族；
-/// 其余归应用面。
+/// 扩展面判据单源（双端同表，Web diag.rs
+/// EXT_* 常量镜像，锁 [352] 对账）：行首族
+/// BRIDGE/BRIDGEOPS/PLUGIN/OPS/QUEUE/
+/// INTENT 优先（带应用 src 亦归扩展），
+/// 否则 src 认 bridge/plugin/queue/intent/
+/// relay 前缀或 ops/continued/liveops 精
+/// 确值（ops-rescue 救援行归应用不误入）；
+/// 其余（含无 src 存量行）归应用面。
+let diagExtTags = ["BRIDGE", "BRIDGEOPS",
+    "PLUGIN", "OPS", "QUEUE", "INTENT"]
+let diagExtSrcPrefixes = ["bridge", "plugin",
+    "queue", "intent", "relay"]
+let diagExtSrcExact = ["ops", "continued",
+    "liveops"]
 func diagIsExt(_ e: DiagEntry) -> Bool {
-    if let src = diagSrc(e) {
-        return ["bridge", "plugin", "queue",
-                "intent"].contains {
-            src.hasPrefix($0)
-        } || ["ops", "continued", "liveops"]
-            .contains(src)
+    if diagExtTags.contains(where: {
+        e.text == $0
+            || e.text.hasPrefix($0 + " ")
+    }) { return true }
+    guard let src = diagSrc(e) else {
+        return false
     }
-    return ["BRIDGE", "PLUGIN", "OPS"]
-        .contains { e.text.hasPrefix($0) }
+    return diagExtSrcPrefixes.contains {
+        src.hasPrefix($0)
+    } || diagExtSrcExact.contains(src)
 }
 
 func diagViewFiltered(

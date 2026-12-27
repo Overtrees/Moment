@@ -287,9 +287,11 @@ mod trace_level_tests {
         assert_eq!(filter_lines(&lines, LevelFilter::Warn).len(), 1);
     }
 
-    /// 来源分视图负对照（扩展融合）：扩展行只进扩展
-    /// 视图、应用行只进应用视图，全部视图并集不丢行；
-    /// 无 src 存量行归应用不误入扩展。
+    /// 来源分视图负对照（扩展融合 + 双端同表
+    /// [352]）：扩展行只进扩展视图、应用行只进
+    /// 应用视图，全部并集不丢行；行首族带应用
+    /// src 仍归扩展，ops-rescue/正文内嵌 src=
+    /// /无 src 存量行归应用不误入扩展。
     #[test]
     fn source_filter_splits_app_extension() {
         let lines: Vec<String> = [
@@ -297,24 +299,35 @@ mod trace_level_tests {
             "[01:02:04] PLUGIN apply ok src=plugin",
             "[01:02:05 W] QUEUE retry src=queue",
             "[01:02:06] BACKUP export ok",
+            "[01:02:07] BRIDGE connect src=diag-view",
+            "[01:02:08] OPS suite done src=ops",
+            "[01:02:09] INTENT fetch src=intent",
+            "[01:02:10] RELAY poll src=relay",
+            "[01:02:11] RESCUE cache-clear src=ops-rescue",
+            "[01:02:12] EDIT note src=bridge quoted src=editor",
+            "[01:02:13] BRIDGEOPS tick",
+            "[01:02:14] LIVE end src=liveops",
         ]
         .iter()
         .map(|s| s.to_string())
         .collect();
-        assert!(!line_is_extension(&lines[0]));
-        assert!(line_is_extension(&lines[1]));
-        assert!(line_is_extension(&lines[2]));
-        assert!(!line_is_extension(&lines[3]));
+        let expect_ext = [
+            false, true, true, false, true, true, true, true,
+            false, false, true, true,
+        ];
+        for (line, want) in lines.iter().zip(expect_ext) {
+            assert_eq!(line_is_extension(line), want, "{line}");
+        }
         let app = filter_lines_source(
             &lines, LevelFilter::All, SourceFilter::App);
         let ext = filter_lines_source(
             &lines, LevelFilter::All, SourceFilter::Extension);
-        assert_eq!(app.len(), 2);
-        assert_eq!(ext.len(), 2);
+        assert_eq!(app.len(), 4);
+        assert_eq!(ext.len(), 8);
         assert_eq!(
             filter_lines_source(
                 &lines, LevelFilter::All, SourceFilter::All).len(),
-            4);
+            12);
     }
 }
 
@@ -1099,9 +1112,13 @@ pub fn filter_lines(lines: &[String], f: LevelFilter) -> Vec<String> {
 }
 
 /// 来源维（扩展融合 2026-12-27）：同一日志引擎分视图
-/// 筛选应用/扩展，不双写不双存。扩展行判据单点：标签
-/// PLUGIN/BRIDGE，或正文 src= 属扩展面（plugin/bridge/
-/// queue/relay 族）；其余（含无 src 存量行）归应用。
+/// 筛选应用/扩展，不双写不双存。扩展行判据双端同表
+/// （iOS diagExt* 常量镜像，锁 [352] 对账）：行首族
+/// BRIDGE/BRIDGEOPS/PLUGIN/OPS/QUEUE/INTENT 优先
+/// （带应用 src 亦归扩展），否则末位 src= 认
+/// bridge/plugin/queue/intent/relay 前缀或
+/// ops/continued/liveops 精确值（ops-rescue 救援行
+/// 归应用）；其余（含无 src 存量行）归应用。
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum SourceFilter {
     All,
@@ -1126,20 +1143,29 @@ impl SourceFilter {
     }
 }
 
+pub const EXT_TAGS: [&str; 6] = [
+    "BRIDGE", "BRIDGEOPS", "PLUGIN", "OPS", "QUEUE", "INTENT",
+];
+pub const EXT_SRC_PREFIXES: [&str; 5] = [
+    "bridge", "plugin", "queue", "intent", "relay",
+];
+pub const EXT_SRC_EXACT: [&str; 3] = ["ops", "continued", "liveops"];
+
 /// 一行是否扩展来源（判据见 SourceFilter 注）。
 pub fn line_is_extension(line: &str) -> bool {
     let Some(end) = line.find(']') else { return false };
     let rest = line.get(end + 2..).unwrap_or("");
     let tag = rest.split(' ').next().unwrap_or("");
-    if tag == "PLUGIN" || tag == "BRIDGE" {
+    if EXT_TAGS.contains(&tag) {
         return true;
     }
     let Some(pos) = rest.rfind(" src=") else { return false };
-    let src = rest[pos + 5..].split_whitespace().next().unwrap_or("");
-    src.starts_with("plugin")
-        || src.starts_with("bridge")
-        || src.starts_with("queue")
-        || src.starts_with("relay")
+    let src: String = rest[pos + 5..]
+        .chars()
+        .take_while(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_')
+        .collect();
+    EXT_SRC_PREFIXES.iter().any(|p| src.starts_with(p))
+        || EXT_SRC_EXACT.contains(&src.as_str())
 }
 
 const SOURCE_KEY: &str = "moment_diag_source_v1";
