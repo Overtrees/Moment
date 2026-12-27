@@ -1623,7 +1623,7 @@ body.mn-banner-present .editor-find-bar { bottom: calc(env(safe-area-inset-botto
 .editor-export-choice { box-sizing: border-box; width: 100%; min-height: calc(56px * var(--chrome-scale)); border: 0; border-radius: var(--radius-17); background: transparent; display: flex; align-items: center; gap: 11px; padding: 8px 10px; color: var(--text-main); font: inherit; text-align: left; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: transform 150ms ease, background-color 150ms ease; }
 .editor-export-choice:hover { background: var(--fill-hover); }
 .editor-export-choice:active { transform: scale(0.975); background: var(--fill-hover-strong); }
-.export-badge { flex: 0 0 40px; height: 40px; border-radius: var(--radius-12); background: var(--fill-accent-10); color: var(--editor-menu-icon-color); display: flex; align-items: center; justify-content: center; font-size: var(--font-12); font-weight: var(--font-weight-bold); font-family: var(--font-family-mono); }
+/* 导出格式字形槽见 panels.css .export-glyph（旧 .export-badge 文字胶囊 2026-12-27 退役）。 */
 /* 背景色浮动底表（原版 BgSheet 度量） */
 .sheet-scrim { position: fixed; inset: 0; z-index: var(--z-sheet-scrim); background: transparent; }
 .sheet-wrap { position: fixed; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 14px); z-index: var(--z-sheet); display: flex; justify-content: center; padding: 0 14px; pointer-events: none; opacity: 1; transform: translateY(0); transition: opacity var(--motion-sheet-fade) ease, transform var(--motion-sheet) var(--motion-spring); }

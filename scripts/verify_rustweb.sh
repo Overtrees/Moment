@@ -2354,7 +2354,8 @@ B, N = "var(--font-weight-bold)", "var(--font-weight-normal)"
 # base.css bold 14→17、editor.css 42→39：共用面（空状态标题/钮、
 # 分区头三处粗体）随返回钮等整替回 base 内嵌首帧（2026-12-23，
 # 6e7b5df8），普查登记随迁、总量守恒。
-REG = {"styles/base.css": {B: 17, N: 2}, "styles/editor.css": {B: 39},
+# base.css bold 17→16、editor.css 39→38：2026-12-27 导出格式字形去框退徽章粗体字各 -1
+REG = {"styles/base.css": {B: 16, N: 2}, "styles/editor.css": {B: 38},
        "styles/panels.css": {B: 18, N: 2}, "styles/splash.css": {}, "styles/tokens.css": {},
        "index.html": {"400": 2, "700": 5},
        "src/settings.rs": {B: 2}, "src/editor/export.rs": {B: 12}}  # 线AE2 callout 头行 chip/标题两处粗体变量入册 10→12
@@ -9008,6 +9009,44 @@ if fail:
 print("✓ §147 查找菜单/Cmd+F/高亮+外观三档单源展开+五语键+备份 danger 选择器同步")
 PYEOF147
 [ $? -ne 0 ] && FAIL=1
+
+echo "§148 导出格式字形无框统一（2026-12-27重设计，与iOS ExportGlyph同路径同色，锁340；原§147与页内查找锁撞号顺延）"
+python3 - <<'PYEOF148'
+import sys
+from pathlib import Path
+icons = Path("rust/apps/web/src/icons.rs").read_text(encoding="utf-8")
+layers = Path("rust/apps/web/src/editor/layers.rs").read_text(encoding="utf-8")
+main = Path("rust/apps/web/src/main.rs").read_text(encoding="utf-8")
+panels = Path("rust/apps/web/styles/panels.css").read_text(encoding="utf-8")
+base = Path("rust/apps/web/styles/base.css").read_text(encoding="utf-8")
+fail = []
+for name in ("export-markdown", "export-html", "export-pdf",
+             "export-card", "export-zip", "export-merge"):
+    if f'"{name}"' not in icons:
+        fail.append("icons 缺字形 " + name)
+for cls in ("export-glyph cat-diag", "export-glyph cat-connector",
+            "export-glyph cat-create", "export-glyph cat-ops"):
+    if cls not in layers:
+        fail.append("导出菜单缺行 " + cls)
+for cls in ("multi-glyph cat-diag", "multi-glyph cat-connector",
+            "multi-glyph cat-create", "multi-glyph cat-ops"):
+    if cls not in main:
+        fail.append("多选导出缺行 " + cls)
+# 槽宽认行档 --icon-row-slot（标题左缘统一收敛）；负对照：
+# 文字胶囊徽章类回潮即红
+if ".export-glyph { flex: 0 0 var(--icon-row-slot);" not in panels:
+    fail.append("panels export-glyph 槽宽漂移")
+if ".multi-glyph { flex: 0 0 var(--icon-row-slot);" not in base:
+    fail.append("base multi-glyph 槽宽漂移")
+for bad in ("export-badge", "multi-badge"):
+    if bad in layers or bad in main:
+        fail.append("文字胶囊徽章残留 " + bad)
+if fail:
+    print("§148 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §148 导出格式字形无框/分类色/行档槽统一收敛/徽章零残留")
+PYEOF148
+[ $? -ne 0 ] && FAIL=1
+
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"

@@ -966,7 +966,7 @@ pub(super) fn MenuLayer(
                                     },
                                     "data-export-format": "markdown",
                                     aria_label: "{crate::i18n::tf(\"export.as\", &[(\"label\", &crate::i18n::t(\"export.md\"))])}",
-                                    span { class: "export-badge", "MD" }
+                                    span { class: "export-glyph cat-diag", dangerous_inner_html: "{crate::icons::svg_markup(\"export-markdown\", 22, \"2\", \"currentColor\")}" }
                                     span { class: "export-copy",
                                         span { class: "export-label", "{crate::i18n::t(\"export.md\")}" }
                                         span { class: "export-detail", "{md_detail_text}" }
@@ -977,7 +977,7 @@ pub(super) fn MenuLayer(
                                     onclick: move |_| export_sub.set(2),
                                     "data-export-format": "html",
                                     aria_label: "{crate::i18n::tf(\"export.as\", &[(\"label\", &crate::i18n::t(\"export.html\"))])}",
-                                    span { class: "export-badge", "<>" }
+                                    span { class: "export-glyph cat-connector", dangerous_inner_html: "{crate::icons::svg_markup(\"export-html\", 22, \"2\", \"currentColor\")}" }
                                     span { class: "export-copy",
                                         span { class: "export-label", "{crate::i18n::t(\"export.html\")}" }
                                         span { class: "export-detail", "{crate::i18n::t(\"export.html_detail\")}" }
@@ -987,7 +987,7 @@ pub(super) fn MenuLayer(
                                 button { class: "editor-export-choice", onclick: export_pdf,
                                     "data-export-format": "pdf",
                                     aria_label: "{crate::i18n::tf(\"export.as\", &[(\"label\", &crate::i18n::t(\"export.pdf\"))])}",
-                                    span { class: "export-badge sm", "PDF" }
+                                    span { class: "export-glyph cat-create", dangerous_inner_html: "{crate::icons::svg_markup(\"export-pdf\", 22, \"2\", \"currentColor\")}" }
                                     span { class: "export-copy",
                                         span { class: "export-label", "{crate::i18n::t(\"export.pdf\")}" }
                                         span { class: "export-detail", "{crate::i18n::t(\"export.pdf_detail\")}" }
@@ -996,7 +996,7 @@ pub(super) fn MenuLayer(
                                 button { class: "editor-export-choice", onclick: export_card,
                                     "data-export-format": "card",
                                     aria_label: "{crate::i18n::tf(\"export.as\", &[(\"label\", &crate::i18n::t(\"export.card\"))])}",
-                                    span { class: "export-badge", dangerous_inner_html: "{crate::icons::svg_markup(\"export\", 20, \"2.5\", \"currentColor\")}" }
+                                    span { class: "export-glyph cat-ops", dangerous_inner_html: "{crate::icons::svg_markup(\"export-card\", 22, \"2\", \"currentColor\")}" }
                                     span { class: "export-copy",
                                         span { class: "export-label", "{crate::i18n::t(\"export.card\")}" }
                                         span { class: "export-detail", "{crate::i18n::t(\"export.card_detail\")}" }
