@@ -77,7 +77,8 @@ function swiftSet(src, name) {
 }
 
 const protoSrc = read("rust/apps/ios/app/MomentBridgeProtocol.swift");
-const toolsSrc = read("rust/apps/ios/app/MomentBridgeTools.swift");
+const toolsSrc = read("rust/apps/ios/app/MomentBridgeTools.swift")
+  + read("rust/apps/ios/app/MomentBridgeToolSets.swift");
 const cryptoSrc = read("rust/apps/ios/app/MomentBridgeCrypto.swift");
 
 const iosTools = swiftSet(protoSrc, "toolNames");
@@ -1415,6 +1416,152 @@ check("Web 宿主可直载且导出一期面",
   const webHost = read("bridge/contract/WEB-HOST.md");
   check("WEB-HOST 无过期 32/32 登记",
     !webHost.includes("32/32"));
+}
+
+// 附件句柄（二期线 D，契约 ATTACHMENT-HANDLES.md）：
+// Web 模块实跑向量 + iOS 常量/错误码/开关对账。
+// 负对照：开关关/未声明/未授/跨属主/purpose 错/
+// 锁定/过期/超块/写入未齐，逐项必拒且不泄字节。
+{
+  (0, eval)(read(
+    "rust/apps/web/plugin-host/attachment-handles.js"));
+  const A = globalThis.MomentAttachmentHandles;
+  const codeOf = (fn) => {
+    try { fn(); return "ok"; }
+    catch (e) { return e.code; }
+  };
+  const payload = new Uint8Array(150000);
+  for (let i = 0; i < payload.length; i++)
+    payload[i] = i % 251;
+  let locked = false;
+  let clock = 1000000;
+  const committed = [];
+  const mk = (enabled) => A.createRegistry({
+    enabled, now: () => clock,
+    resolve: (noteId, attId) => attId === "a1"
+      ? { name: "报告.pdf", mime: "application/pdf",
+          bytes: payload, locked }
+      : null,
+    noteLocked: () => locked,
+    commitWrite: (noteId, name, mime, bytes) => {
+      committed.push({ noteId, name, mime, bytes });
+      return { attachmentId: "a2", blockId: "b2" };
+    },
+  });
+  const ctx = { pluginId: "x.att", runId: "r1",
+    declared: true, grants: { read: true, write: true } };
+  const openArgs = { noteId: "n1", attachmentId: "a1",
+    purpose: "read" };
+  check("附件句柄开关默认关且不查存在性",
+    A.FEATURE_ENABLED === false
+    && A.capabilitiesFragment().features.attachments
+      === false
+    && codeOf(() => mk(false).open(ctx,
+      { ...openArgs, attachmentId: "nope" }))
+      === "attachment_feature_disabled");
+  const reg = mk(true);
+  check("附件句柄未声明/未授双拒",
+    codeOf(() => reg.open({ ...ctx, declared: false },
+      openArgs)) === "scope_denied"
+    && codeOf(() => reg.open(
+      { ...ctx, grants: { write: true } }, openArgs))
+      === "scope_denied");
+  const opened = reg.open(ctx, openArgs);
+  check("附件句柄不透明且只回元数据",
+    /^att_[0-9a-f]{32}$/.test(opened.handle)
+    && !opened.handle.includes("n1")
+    && opened.bytes === payload.length
+    && !("dataB64" in opened));
+  const parts = [];
+  let off = 0;
+  for (let guard = 0; guard < 10; guard++) {
+    const c = reg.readChunk(ctx, opened.handle,
+      { offset: off });
+    parts.push(Buffer.from(c.dataB64, "base64"));
+    if (c.nextOffset === undefined) break;
+    off = c.nextOffset;
+  }
+  check("附件分块续读重组全集",
+    Buffer.concat(parts).equals(Buffer.from(payload)));
+  check("附件超块/越界负对照拒",
+    codeOf(() => reg.readChunk(ctx, opened.handle,
+      { offset: 0, maxBytes: 65537 }))
+      === "attachment_chunk_too_large"
+    && codeOf(() => reg.readChunk(ctx, opened.handle,
+      { offset: payload.length + 1 }))
+      === "invalid_params");
+  check("附件跨属主/跨运行不泄存在性",
+    codeOf(() => reg.stat(
+      { ...ctx, pluginId: "x.other" }, opened.handle))
+      === "attachment_handle_not_found"
+    && codeOf(() => reg.stat(
+      { ...ctx, runId: "r2" }, opened.handle))
+      === "attachment_handle_not_found");
+  const netH = reg.open(ctx,
+    { ...openArgs, purpose: "net" });
+  check("附件 purpose 绑定（read 拒/net 消费行）",
+    codeOf(() => reg.readChunk(ctx, netH.handle, {}))
+      === "attachment_purpose_mismatch"
+    && reg.consume(ctx, netH.handle, "net")
+      .attachmentId === "a1"
+    && codeOf(() => reg.consume(ctx, netH.handle,
+      "share")) === "attachment_purpose_mismatch");
+  locked = true;
+  check("锁定篇附件默认不可读且吊销句柄",
+    codeOf(() => reg.open(ctx, openArgs))
+      === "note_locked"
+    && codeOf(() => reg.stat(ctx, opened.handle))
+      === "note_locked"
+    && codeOf(() => reg.stat(ctx, opened.handle))
+      === "attachment_handle_not_found");
+  locked = false;
+  const expH = reg.open(ctx, openArgs);
+  clock += A.LIMITS.attachmentHandleTtlMs;
+  check("附件句柄过期拒并清除",
+    codeOf(() => reg.stat(ctx, expH.handle))
+      === "attachment_handle_expired"
+    && codeOf(() => reg.stat(ctx, expH.handle))
+      === "attachment_handle_not_found");
+  clock = 1000000;
+  const up = reg.beginWrite(ctx,
+    { noteId: "n1", name: "图.png", mime: "image/png",
+      totalBytes: 5 });
+  check("附件写入乱序/未齐 commit 不落块",
+    codeOf(() => reg.writeChunk(ctx, up.uploadId,
+      { seq: 1, dataB64: "aGk=" })) === "invalid_params"
+    && reg.writeChunk(ctx, up.uploadId,
+      { seq: 0, dataB64: "aGVs" }).receivedBytes === 3
+    && codeOf(() => reg.commitWrite(ctx, up.uploadId))
+      === "attachment_upload_incomplete"
+    && committed.length === 0);
+  reg.writeChunk(ctx, up.uploadId,
+    { seq: 1, dataB64: "bG8=" });
+  const done = reg.commitWrite(ctx, up.uploadId);
+  check("附件写入 commit 原子落块",
+    done.attachmentId === "a2"
+    && committed.length === 1
+    && Buffer.from(committed[0].bytes)
+      .toString() === "hello");
+  const up2 = reg.beginWrite(ctx,
+    { noteId: "n1", name: "x", totalBytes: 1 });
+  check("附件 revokeAll 全清句柄与上传",
+    reg.revokeAll("x.att") >= 1
+    && codeOf(() => reg.writeChunk(ctx, up2.uploadId,
+      { seq: 0, dataB64: "aGk=" }))
+      === "attachment_upload_not_found");
+  const swift = read(
+    "rust/apps/ios/app/MomentBridgeToolSets.swift")
+    + read(
+      "rust/apps/ios/app/MomentBridgePluginIndex.swift");
+  const contract = read(
+    "bridge/contract/ATTACHMENT-HANDLES.md");
+  check("附件句柄 iOS 同形（开关关/上限/错误码）",
+    swift.includes("static let featureEnabled = false")
+    && swift.includes('"attachments":')
+    && A.ERRORS.every((c) => swift.includes(
+      '"' + c + '"') && contract.includes(c))
+    && Object.values(A.LIMITS).every((v) =>
+      swift.includes("= " + v)));
 }
 
 console.log(failures === 0

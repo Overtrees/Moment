@@ -56,7 +56,7 @@
 1. **配置与密钥**：manifest 配置声明、宿主原生渲染、密钥只回句柄供网络与 AI 面注入、配置 schema 哈希进签名载荷。iOS 存 Keychain；Web 存 WebCrypto 并明示同源风险；密钥永不同步。
 2. **`moment.net`**：精确域名、方法与凭据槽声明，宿主拼 URL 并注入凭据，HTTPS-only，防 SSRF 与重定向换域；独立第五维授权默认关，外发默认确认。先以 Telegram 连接器打样。Web 不经中继代理，CORS 不可达如实标注。
 3. **`moment.share`**：系统分享面，用户手势触发、目标由用户选、后台拒绝；无发布 API 的平台只做分享拉起，不冒充直发。
-4. **附件句柄**：不透明句柄供网络、AI、分享面消费，字节不进脚本；确需字节时分块传输，写入走 begin/chunk/commit 原子落块。
+4. **附件句柄**：不透明句柄供网络、AI、分享面消费，字节不进脚本；确需字节时分块传输，写入走 begin/chunk/commit 原子落块。契约与落码状态见 [`bridge/contract/ATTACHMENT-HANDLES.md`](../bridge/contract/ATTACHMENT-HANDLES.md)（双端同形状态机已落、`features.attachments` 默认关、锁定篇默认不可读，注入与真实存储接线待启用批）。
 
 ## 5 三期：生态
 

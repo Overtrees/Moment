@@ -697,6 +697,21 @@ enum BridgePluginCapabilities {
                     BridgePluginHost
                         .maxLogsPerRun,
                 "logMaxChars": 512,
+                "attachmentChunkBytes":
+                    BridgeAttachmentHandles
+                        .chunkBytes,
+                "attachmentMaxBytes":
+                    BridgeAttachmentHandles
+                        .maxBytes,
+                "attachmentHandleTtlMs":
+                    BridgeAttachmentHandles
+                        .handleTtlMs,
+                "attachmentMaxHandles":
+                    BridgeAttachmentHandles
+                        .maxHandles,
+                "attachmentMaxUploads":
+                    BridgeAttachmentHandles
+                        .maxUploads,
             ] as [String: Any],
             "features": [
                 "call": true, "confirm": true,
@@ -711,6 +726,9 @@ enum BridgePluginCapabilities {
                 "config": false, "ai": false,
                 "commands": false,
                 "triggers": false,
+                "attachments":
+                    BridgeAttachmentHandles
+                        .featureEnabled,
             ] as [String: Any],
             "events": [
                 "transport": "relay-sealed",
