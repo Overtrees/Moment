@@ -1,0 +1,85 @@
+/* moment-plugin
+{"id":"app.moment.contract.core-subset","name":"双端核心子集","version":"1.0.0","apiVersion":"1.0","tools":["notes_list","notes_search","notes_get","notes_create","editor_insert_block","notes_batch","notes_soft_delete","export_note"],"author":"Moment 契约","publicKey":"","signature":""}
+*/
+(function () {
+  // 双端同脚本核心子集（一期出口判据）：
+  // 同一脚本双端跑，结果摘要逐项一致
+  // （platform 除外）。前置夹具：库中有一篇
+  // 标题 core-subset-fixture 的笔记，正文
+  // 含标记 CORE-FIXTURE-END 且导出文本
+  // >32KiB（Web 腿由 harness 快照供数，
+  // iOS 腿由运行器预置同名篇）。
+  var out = {};
+  var caps = moment.capabilities();
+  out.capsKeys = ["apiVersion", "platform", "tools",
+    "implementedTools", "timeoutSeconds", "maxCalls",
+    "uiDrive", "limits", "features", "events",
+    "queue", "data"].every(function (k) {
+      return k in caps;
+    });
+  out.platform = caps.platform;
+  out.resultBytes = caps.limits.resultBytes;
+  var stamp = String(Date.now());
+  var title = "core-subset-" + stamp;
+  var key = "core-subset-" + stamp;
+  var created = moment.call("notes_create", {
+    title: title, idempotencyKey: key,
+    blocks: [{ type: "paragraph", text: "core body" }],
+  });
+  out.created = !!created.targetId;
+  var replay = moment.call("notes_create", {
+    title: title, idempotencyKey: key,
+    blocks: [{ type: "paragraph", text: "core body" }],
+  });
+  out.idemReplay = replay.idempotentReplay === true
+    && replay.targetId === created.targetId;
+  var found = moment.call("notes_search",
+    { query: title, limit: 5 });
+  out.searchHit = found.items.some(function (it) {
+    return it.id === created.targetId;
+  });
+  var got = moment.call("notes_get",
+    { id: created.targetId, maxBlocks: 10 });
+  out.getBlocks = (got.blocks || []).length >= 1;
+  var batch = moment.call("notes_batch", {
+    idempotencyKey: key + "-batch",
+    ops: [{ tool: "editor_insert_block",
+      arguments: { memoId: created.targetId,
+        block: { type: "paragraph",
+          text: "batch inserted" } } }],
+  });
+  out.batchOk = batch.opCount === 1;
+  var fixture = moment.call("notes_search",
+    { query: "core-subset-fixture", limit: 5 });
+  out.fixtureFound = fixture.items.length >= 1;
+  if (out.fixtureFound) {
+    var fid = fixture.items[0].id;
+    var joined = "";
+    var off = 0;
+    var chunks = 0;
+    for (;;) {
+      var c = moment.call("export_note", {
+        id: fid, format: "md", offset: off,
+        maxBytes: 32768,
+      });
+      joined += c.content;
+      chunks++;
+      if (c.nextOffset === undefined) break;
+      off = c.nextOffset;
+      if (chunks > 64) break;
+    }
+    out.exportMultiChunk = chunks > 1;
+    out.exportMarker =
+      joined.indexOf("CORE-FIXTURE-END") >= 0;
+  } else {
+    out.exportMultiChunk = false;
+    out.exportMarker = false;
+  }
+  var del = moment.call("notes_soft_delete", {
+    memoId: created.targetId,
+    idempotencyKey: key + "-del",
+  });
+  out.cleaned = !!del.targetId;
+  moment.log("core-subset done");
+  return JSON.stringify(out);
+})()

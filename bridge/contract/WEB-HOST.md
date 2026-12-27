@@ -186,16 +186,167 @@ relay 加密帧：
   空队列如实回 `{items:[],pending:0}`，
   未知 queueId 回 `queue_not_found`，过期
   pending 读时转 `expired`；入队写面
-  （`_queue` 标记）Web 未建，capabilities
-  以 `queue.enqueue:false` 标注。
+  （`_queue` 标记）Web 本地形态在位
+  （pending 上限 50、TTL 钳制、owner 绑
+  manifest.id，见一期契约），capabilities
+  以 `queue.enqueue:true` 如实标注；本地
+  队列无常驻排空，条目由宿主执行收口
+  （completeQueue）转 done/failed，不冒充
+  relay 回前台自动下发。
+
+## 一期契约（2026-12-27 用户批准）
+
+本节为宿主 API 一期正确性契约，双端与
+relay 同口径；与上文冲突时以本节为准。
+出口判据：双端同脚本对照核心子集绿
+（`bridge/contract/dual-script.mjs`）。
+
+### 字节预算与分块续读
+
+- 插件单次 `moment.call` 回包上限
+  262144B（256KiB）双端同值；超限回
+  `plugin_result_too_large`，不截断冒充
+  成功。脚本返回值超限同码拒绝。
+- 读面工具载荷预算 261120B（上限减
+  1KiB 信封余量）：`notes_list` /
+  `notes_search` / `notes_get` 按字节裁
+  页并回续读游标（`nextCursor` /
+  `nextBlockCursor`），裁页不丢件——游标
+  续读必达全集。`notes_search` 认
+  `cursor` 入参（与 list 同形字符串偏移）。
+- 单件摘要本身超预算（超长标题等）：截
+  标题/摘要并置 `truncated:true` 明示，
+  不静默截断；全文经 `notes_get` /
+  `export_note` 分块取。
+- 单块本身超预算：回文本分片形
+  `{id,type,text,textTruncated:true,
+  textBytes,nextTextOffset}`，以
+  `blockCursor` + `blockTextOffset` 续读
+  同块，读尽后 `nextBlockCursor` 进下一
+  块。分片按 UTF-8 字节切、不拆码点。
+- `export_note` 文本格式（md/html）分块：
+  入参 `offset`（UTF-8 字节偏移，缺省
+  0）+ `maxBytes`（1024..262144）；回包
+  加 `offset` / `returnedBytes`，未读尽
+  回 `nextOffset`，读尽不回该键。带
+  `maxBytes` 时总长不受 512KiB 单回上限
+  约束（逐块有界）；不带分块参数时维持
+  512KiB 上限、超限 `export_too_large`。
+  `offset` 落码点内或超总长回
+  `invalid_params`。插件面建议
+  `maxBytes≤131072`（JSON 转义膨胀余量）。
+  与导出线四格式衔接：pdf/card 只回元
+  数据不分块；`metaOnly:true` 时不回
+  content，分块参数忽略。
+- 帧上限 1MiB（1048576B）：入帧超限回
+  `frame_too_large` 错误帧（能取 id 时带
+  原 id）；出帧超限不静默丢——以同 id
+  小错误帧 `frame_too_large` 回代。relay
+  转发前同查。
+
+### 幂等语义（双端同口径）
+
+- 辖面：数据写工具（write 层 +
+  `notes_delete_permanent` /
+  `rescue_arm_safe_mode` /
+  `backup_restore_snapshot` /
+  `ops_command_issue`）。键由调用方给
+  `idempotencyKey`，必填工具维持必填。
+- 作用域 = 来源 + 工具名 + 键。来源：
+  插件为 `plugin:<manifest.id>`（不用
+  插件名），MCP 远程为配对身份，Web
+  本地宿主为 `web-local`。同键异工具或
+  异来源互不干扰、不冲突。
+- 参数哈希 = sha256(规范 JSON(参数剔除
+  `dryRun`/`actionToken`/`_queue`/
+  `_queueId`/`idempotencyKey`))。
+- 同作用域同哈希：回首次结果并置
+  `idempotentReplay:true`（兼容旧消费方
+  同置 `deduped:true`），不重复执行。
+  同作用域异哈希：回
+  `idempotency_conflict`，不执行。
+- 只登记成功执行；失败不烧键，同键可
+  重试。`notes_batch` 只登记批级键，
+  子 op 派生键为内部账、不对外回放；
+  整批回滚不留幂等登记。
+- 回放表落盘：上限 200 条、TTL 7 天，
+  超限丢最旧、过期不回放。结果载荷
+  ≤32KiB 存全文回放；超限只存哈希与
+  目标标识，回放回 `resultOmitted:true`
+  明示不冒充全文。
+
+### 声明、owner 与回执
+
+- `notes_batch` 子 op 逐个认声明：插件
+  须逐件声明所用子工具，只声明
+  `notes_batch` 不扩权；未声明子 op 回
+  `scope_denied` 点名。MCP 直调无声明
+  集时不适用此门（scope 门照常）。
+- events/queue owner 隔离：订阅与本地
+  队列条目绑 `manifest.id`；跨插件
+  `events_poll` 回空（不泄存在性）、
+  `events_unsubscribe` 回
+  `removed:false`、`queue_list` 只见自
+  有条目、`queue_result` 他人条目回
+  `queue_not_found`。`diag.stream` 订阅
+  仍须 ops 授权。
+- side-op 回执分档：`done` 只认已真执
+  行；转发宿主待执行的记 `queued`，无
+  通道记 `unavailable`，失败记
+  `failed`。面板呈现与 Diag 同认此分档，
+  转发前不得报 done。
+- 签名载荷含 ui/net/icon 三段（组合任
+  一在位即入载荷，缺段不占位），双端验
+  签与作者工具同式。`sign-plugin` 私钥
+  不经 argv：经环境变量
+  `MOMENT_PLUGIN_PRIVATE_KEY`、私钥文件
+  `--key-file` 或 stdin 传入；argv 带私
+  钥一律拒绝并提示。
+
+### capabilities 形状
+
+双端恒回同键集，缺面回 false/null 不
+缺键：`apiVersion` / `platform` /
+`tools`（有效可调集排序）/
+`implementedTools`（宿主实现集排序）/
+`timeoutSeconds` / `maxCalls` /
+`uiDrive` / `limits{scriptBytes,
+resultBytes,exportBytes}` /
+`features{confirm,data,queue,events}` /
+`events{transport,sealed,topics,
+queueCap}` / `queue{transport,enqueue,
+pendingMax}` / `data`（隔离区配额对象
+或 null）。数值回实际生效上限。
+
+### relay 队列死信
+
+- 设备回包 `isError:true` 记 `failed`
+  不记 `done`，错误码/消息入条目供
+  `queue_result` 拉取。
+- 下发无回包（超时/断线）：attempts
+  递增并退避（30s 起指数、封顶
+  30min，`nextAttemptAt` 落盘）；退避中
+  条目不堵 FIFO，后续到期条目照常下发。
+- attempts 上限 5：达限转死信
+  `status:"dead"`（终态），
+  `queue_list`/`queue_result` 如实回，
+  不再下发。过期仍转 `expired`。
 
 ## 一致性测试清单
 
 双端同脚本对照跑 + 负对照；每项标验证层级，
 未跑项不记通过。静态对账先行：
 `node bridge/contract/conformance.mjs`（清单/
-scope/requiredTools/插件索引实读对账，exit code
-判绿）。
+scope/requiredTools/插件索引实读对账 + 一期
+向量：签名组合/capabilities 形状/entry
+mismatch/batch 子声明/queue-events owner
+负对照，exit code 判绿，进 CI bridge 面）。
+双端同脚本核心子集：
+`node bridge/contract/dual-script.mjs`
+（Web 腿实跑宿主；iOS 腿经
+`MOMENT_DUAL_PLUGIN_RUNNER` 设备/模拟器
+运行器，未配置时如实报 static-only、
+不冒充 iOS 实跑）。
 
 | # | 项 | 判据 |
 |---|---|---|
@@ -207,11 +358,15 @@ scope/requiredTools/插件索引实读对账，exit code
 | 6 | 签名篡改 | 改 manifest 任一字段/正文一字节验签必拒；索引条目与 manifest 不一致必拒；sha256 对账不等必拒；未签名非开发者模式必拒、开发者模式常驻标记 |
 | 7 | 超时配额 | 死循环插件 5s 回 `plugin_timeout` 且宿主不崩、后续插件可跑；call 超 200 回 `plugin_quota_exceeded`；脚本/回包超 256KB 拒绝；单并发闸占位语义双端一致 |
 | 8 | 事件 seq/背压/断线恢复 | seq 单调续增不回退（含跨进程）；队列超 200 丢最旧且 `dropped` 计数准；seq 跳变触发全量重同步；断线重连 flush 不丢不重（或重复可由 seq 去重）；吊销清订阅且不再产事件 |
-| 9 | export_note 形态 | read 层单篇 MD/HTML 回传 `{id,title,format,content,bytes,docHash,missingFiles}`；上限与插件回包上限口径统一（一期），超限回错误码不截断冒充完整；与生产导出同链同口径（区别于测试面 export_probe）；加密帧可选覆盖 |
-| 10 | 同脚本对照 | 同一插件包双端可装可跑，核心子集同脚本同判绿（一期出口）；签名组合、`capabilities` 形状、队列与事件属主负对照双端同拒 |
-| 11 | 计划面不冒充 | `net/share/ai`、命令位、触发未落地前双端不注入、不虚报 `capabilities`；连接器只回待发载荷不冒充直发 |
+| 9 | export_note 形态 | read 层单篇 MD/HTML 回传 `{id,title,format,content,bytes,docHash,missingFiles}`；不带分块参数上限 512KiB 超限回 `export_too_large`；`offset`+`maxBytes` 分块续读逐块有界、`nextOffset` 续达全集、码点内偏移拒；pdf/card/metaOnly 口径见导出线；加密帧可选覆盖 |
+| 10 | 字节守卫与帧 | list/search/get 载荷 ≤261120B 裁页回游标、续读达全集，单件/单块超预算明示截断或文本分片；帧超 1MiB 回 `frame_too_large` 不静默丢 |
+| 11 | 幂等 | 作用域=来源+工具+键；同参回放首次结果+`idempotentReplay`、异参 `idempotency_conflict`、异工具/异来源不干扰、失败不烧键、落盘 200 条/7 天 |
+| 12 | owner 与子声明 | batch 子 op 逐件认声明；events/queue 跨插件不可见（poll 空/unsubscribe removed:false/queue 他人不可见） |
+| 13 | relay 队列 | isError 记 failed 不记 done；无回包退避不堵 FIFO；attempts 封顶 5 转 dead 死信 |
+| 14 | 双端同脚本 | core-subset 同一脚本双端跑、结果摘要逐项一致（平台字段除外）；未跑腿如实标注层级 |
 
-## Web 现状缺口登记
+## Web 现状缺口登记（2026-12-27 一期契约批后）
+| 15 | 计划面不冒充 | `net/share/ai`、命令位、触发未落地前双端不注入、不虚报 `capabilities`；连接器只回待发载荷不冒充直发 |
 
 以下逐项未实现，不冒充已对齐；落码后逐项销账
 并附验证层级。补齐批销账：`notes_batch`
@@ -224,10 +379,12 @@ scope/requiredTools/插件索引实读对账，exit code
 （语言/开关读本地真源、天气 key 只报状态）、
 `editor_get_state`（快照在席面，无在席回
 `seated:false`）、events/queue 本地形态
-（见上节）；implemented 为生产面全集，件数以
-契约清单实读为准。验证层：探针
-`tests/probe_web_plugin_host.mjs` 与 conformance
-四方对账以实跑结果为准，不在本文写死通过数。
+（见上节）；implemented 现行 46 件（生产面全集，59−13 测试专用）。验证层：
+探针 `tests/probe_web_plugin_host.mjs`
+（Playwright 本地 dist，断言数以探针输出
+为准、不在本文写死；含 batch 回滚负对照、
+events seq/dropped、queue 空态），conformance
+四方对账 + 一期向量全绿（CI bridge 面）。
 
 | 面 | 现状 | 缺口 |
 |---|---|---|
@@ -239,4 +396,4 @@ scope/requiredTools/插件索引实读对账，exit code
 | 事件订阅 | 本地形态在位（localStorage 订阅/seq/200 背压 dropped/双主题，未知主题拒） | relay 封帧与 diag.stream（ops 门）在位；本地形态常驻实时监听仍无（宿主运行时刻差分） |
 | 离线队列 | 本地形态只读查询在位（queue_list/queue_result，空队列如实回） | 入队写面在位（pending 上限 50/TTL 钳制/过期） |
 | export_note | MD 形态在位（core 导出同源快照，512KiB 上限）；HTML 形态在 `snapshot.html`（id→html 映射）在位时回传 | Rust 快照供 html（最近 50 篇/4MiB 截断标注）+settings/rescue/ops/backup 供数；editor 在席信号未暴露恒 null |
-| 一致性测试 | conformance 四方对账（iOS/relay/Web/索引）+ Web 探针 | 双端同脚本对照跑未建（一期出口） |
+| 一致性测试 | conformance 四方对账 + 一期向量（CI bridge 面）+ Web 探针（断言数以输出为准）+ dual-script 机制（Web 腿实跑） | iOS 腿待设备/模拟器运行器实跑，未跑不记通过 |

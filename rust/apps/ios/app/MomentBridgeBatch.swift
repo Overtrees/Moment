@@ -90,12 +90,28 @@ enum BridgeBatchTools {
     }
 
     static func runBatch(
-        _ args: [String: Any], library: Library
+        _ args: [String: Any], library: Library,
+        declaredTools: Set<String>? = nil
     ) -> Result<[String: Any], BridgeToolError> {
         guard let batchKey = args["idempotencyKey"]
                 as? String, !batchKey.isEmpty else {
             return .failure(.invalidParams(
                 "idempotencyKey required"))
+        }
+        // batch 子 op 逐件认声明（一期契约）：
+        // 插件只声明 notes_batch 不扩权到子工具；
+        // MCP 直调 declaredTools=nil 不适用此门。
+        if let declaredTools,
+           let rawOps = args["ops"] as? [[String: Any]] {
+            for (i, op) in rawOps.enumerated() {
+                if let t = op["tool"] as? String,
+                   !declaredTools.contains(t) {
+                    return .failure(BridgeToolError(
+                        code: "scope_denied",
+                        message: "batch op \(i) tool "
+                            + "not declared: \(t)"))
+                }
+            }
         }
         let ops: [(tool: String, args: [String: Any])]
         switch parseOps(args) {

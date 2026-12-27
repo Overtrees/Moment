@@ -257,6 +257,80 @@ enum BridgeReadTools {
         return s
     }
 
+    // ── 字节守卫与分块（一期契约）──
+
+    static func payloadBytes(
+        _ payload: [String: Any]) -> Int {
+        BridgeCanonical.data(payload)?.count ?? Int.max
+    }
+
+    /// UTF-8 字节分片：offset 须落码点边界，
+    /// 切片尾不拆码点；非法偏移回 nil。
+    static func utf8Slice(
+        _ str: String, offset: Int, maxBytes: Int
+    ) -> (text: String, returnedBytes: Int,
+          nextOffset: Int?)? {
+        let bytes = Array(str.utf8)
+        guard offset >= 0, offset <= bytes.count
+        else { return nil }
+        if offset > 0, offset < bytes.count,
+           bytes[offset] & 0xC0 == 0x80 {
+            return nil
+        }
+        var end = min(bytes.count, offset + maxBytes)
+        while end > offset, end < bytes.count,
+              bytes[end] & 0xC0 == 0x80 {
+            end -= 1
+        }
+        let text = String(
+            decoding: bytes[offset..<end], as: UTF8.self)
+        return (text, end - offset,
+                end < bytes.count ? end : nil)
+    }
+
+    /// 单件摘要超预算：截标题/摘要/标签并明示
+    /// truncated，不静默截断。
+    static func fitSummary(
+        _ item: [String: Any]) -> [String: Any] {
+        guard payloadBytes(item)
+                > BridgeProto.maxPayloadBytes
+        else { return item }
+        var out = item
+        out["snippet"] = ""
+        out["tags"] = [String]()
+        out["truncated"] = true
+        var title = out["title"] as? String ?? ""
+        while !title.isEmpty,
+              payloadBytes(out)
+                > BridgeProto.maxPayloadBytes {
+            let over = payloadBytes(out)
+                - BridgeProto.maxPayloadBytes + 16
+            let keep = max(0, title.utf8.count - over)
+            title = utf8Slice(title, offset: 0,
+                              maxBytes: keep)?.text ?? ""
+            out["title"] = title
+        }
+        return out
+    }
+
+    /// 摘要页字节裁页：至少留 1 件，裁掉的经
+    /// nextCursor 续读不丢件。
+    static func trimSummaryPage(
+        _ items: [[String: Any]],
+        makeOut: ([[String: Any]]) -> [String: Any]
+    ) -> [[String: Any]] {
+        var page = items
+        while page.count > 1,
+              payloadBytes(makeOut(page))
+                > BridgeProto.maxPayloadBytes {
+            page.removeLast()
+        }
+        if page.count == 1 {
+            page[0] = fitSummary(page[0])
+        }
+        return page
+    }
+
     static func notesList(
         _ args: [String: Any],
         library: Library) -> [String: Any] {
@@ -273,14 +347,19 @@ enum BridgeReadTools {
             (args["limit"] as? NSNumber)?.intValue ?? 20))
         let offset = max(0, Int(
             args["cursor"] as? String ?? "0") ?? 0)
-        let page = Array(items.dropFirst(offset)
+        let slice = Array(items.dropFirst(offset)
             .prefix(limit))
+        // 读面口径（fix_persist_premutation_
+        // leak）：摘要恒落盘态（persistedView）。
+        let summaries = slice.map {
+            memoSummary(library.persistedView($0))
+        }
+        let page = trimSummaryPage(summaries) { pg in
+            ["items": pg, "total": items.count,
+             "nextCursor": String(offset + pg.count)]
+        }
         var payload: [String: Any] = [
-            // 读面口径（fix_persist_premutation_
-            // leak）：摘要恒落盘态（persistedView）。
-            "items": page.map {
-                memoSummary(library.persistedView($0))
-            },
+            "items": page,
             "total": items.count,
         ]
         if offset + page.count < items.count {
@@ -304,17 +383,29 @@ enum BridgeReadTools {
         }
         let limit = min(100, max(1,
             (args["limit"] as? NSNumber)?.intValue ?? 20))
+        let offset = max(0, Int(
+            args["cursor"] as? String ?? "0") ?? 0)
         let byId = Dictionary(
             uniqueKeysWithValues: allMemos(library)
                 .map { ($0.id, $0) })
-        let items = ids.prefix(limit)
+        let items = ids.dropFirst(offset).prefix(limit)
             .compactMap { byId[$0] }
-        return .success([
-            "items": items.map {
-                memoSummary(library.persistedView($0))
-            },
+        let summaries = items.map {
+            memoSummary(library.persistedView($0))
+        }
+        let page = trimSummaryPage(summaries) { pg in
+            ["items": pg, "totalMatched": ids.count,
+             "nextCursor": String(offset + pg.count)]
+        }
+        var payload: [String: Any] = [
+            "items": page,
             "totalMatched": ids.count,
-        ])
+        ]
+        if offset + page.count < ids.count {
+            payload["nextCursor"] =
+                String(offset + page.count)
+        }
+        return .success(payload)
     }
 
     static func notesGet(
@@ -342,9 +433,75 @@ enum BridgeReadTools {
             (args["blockCursor"] as? NSNumber)?.intValue ?? 0)
         let maxBlocks = min(100, max(1,
             (args["maxBlocks"] as? NSNumber)?.intValue ?? 50))
-        let blocks = Array(item.blocks.dropFirst(offset)
+        let textOffset = max(0,
+            (args["blockTextOffset"] as? NSNumber)?
+                .intValue ?? 0)
+        var payload = fitSummary(memoSummary(item))
+        payload["totalBlocks"] = item.blocks.count
+        // 单块文本续读（一期契约）：blockText-
+        // Offset>0 或首块本身超预算时回文本分片
+        // 形，nextBlockTextOffset 续同块、读尽
+        // nextBlockCursor 进下一块。
+        if offset < item.blocks.count {
+            let first = blockDict(
+                item.blocks[offset], index: offset)
+            var probe = payload
+            probe["blocks"] = [first]
+            if textOffset > 0
+                || payloadBytes(probe)
+                    > BridgeProto.maxPayloadBytes {
+                let text = (first["text"] as? String)
+                    ?? ((first["items"]
+                        as? [[String: Any]] ?? [])
+                        .compactMap {
+                            $0["text"] as? String
+                        }.joined(separator: "\n"))
+                guard let chunk = utf8Slice(
+                    text, offset: textOffset,
+                    maxBytes: max(1024,
+                        BridgeProto.maxPayloadBytes - 4096))
+                else {
+                    return .failure(.invalidParams(
+                        "blockTextOffset out of range"))
+                }
+                var block: [String: Any] = [
+                    "id": first["id"] ?? "",
+                    "type": first["type"] ?? "",
+                    "index": offset,
+                    "text": chunk.text,
+                    "textTruncated": true,
+                    "textBytes": text.utf8.count,
+                ]
+                if let next = chunk.nextOffset {
+                    block["nextTextOffset"] = next
+                    payload["nextBlockCursor"] = offset
+                    payload["nextBlockTextOffset"] = next
+                } else if offset + 1 < item.blocks.count {
+                    payload["nextBlockCursor"] = offset + 1
+                }
+                payload["blocks"] = [block]
+                if let editor = EditorSeatRegistry.shared
+                    .currentEditor, editor.item.id == id,
+                   BridgeEditorSeat.isDiverged(
+                       editor: editor, library: library) {
+                    payload["editorDirty"] = true
+                }
+                return .success(payload)
+            }
+        }
+        var blocks = Array(item.blocks.dropFirst(offset)
             .prefix(maxBlocks))
-        var payload = memoSummary(item)
+        while blocks.count > 1 {
+            var probe = payload
+            probe["blocks"] = blocks.enumerated().map {
+                (i, b) in blockDict(b, index: offset + i)
+            }
+            probe["nextBlockCursor"] =
+                offset + blocks.count
+            if payloadBytes(probe)
+                <= BridgeProto.maxPayloadBytes { break }
+            blocks.removeLast()
+        }
         payload["blocks"] = blocks.enumerated().map {
             (i, b) in blockDict(b, index: offset + i)
         }
@@ -404,26 +561,81 @@ enum BridgeReadTools {
             ? ExportMarkdown.document(ctx: ctx)
             : ExportHtml.document(ctx: ctx)
         let bytes = content.utf8.count
-        guard bytes <= 512 * 1024 else {
+        // 分块续读（一期契约，与导出线四格式/
+        // metaOnly 衔接：metaOnly 时不回 content
+        // 分块忽略，pdf/card 只回元数据不分块；
+        // 本面 md/html 先行同形，合并时 chunk
+        // 逻辑移入 md/html 支复用本 helper）。
+        let metaOnly =
+            (args["metaOnly"] as? NSNumber)?.boolValue
+            ?? false
+        if !metaOnly,
+           args["maxBytes"] != nil
+            || args["offset"] != nil {
+            let maxBytes =
+                (args["maxBytes"] as? NSNumber)?
+                    .intValue ?? 131072
+            let offset =
+                (args["offset"] as? NSNumber)?
+                    .intValue ?? 0
+            guard (1024...262144).contains(maxBytes),
+                  offset >= 0 else {
+                return .failure(.invalidParams(
+                    "maxBytes must be 1024...262144 "
+                    + "and offset >= 0"))
+            }
+            guard let chunk = utf8Slice(
+                content, offset: offset,
+                maxBytes: maxBytes) else {
+                return .failure(.invalidParams(
+                    "offset out of range or inside "
+                    + "a UTF-8 code point"))
+            }
+            var out: [String: Any] = [
+                "id": item.id,
+                "title": item.title,
+                "format": format,
+                "content": chunk.text,
+                "bytes": bytes,
+                "offset": offset,
+                "returnedBytes": chunk.returnedBytes,
+                "docHash": BridgeDocHash.of(item) ?? "",
+                "missingFiles": ctx.missingFiles,
+            ]
+            if let next = chunk.nextOffset {
+                out["nextOffset"] = next
+            }
+            DiagLog.shared.log(.info,
+                "BRIDGE export_note id=\(id) "
+                + "format=\(format) bytes=\(bytes) "
+                + "chunk=\(offset)+"
+                + "\(chunk.returnedBytes) "
+                + "src=bridge-export")
+            return .success(out)
+        }
+        guard metaOnly
+            || bytes <= BridgeProto.maxExportBytes else {
             return .failure(BridgeToolError(
                 code: "export_too_large",
                 message: "export is \(bytes) bytes, "
                     + "over the 512KiB bridge "
-                    + "return cap; use in-app export"))
+                    + "return cap; use offset/maxBytes "
+                    + "chunked read or in-app export"))
         }
         DiagLog.shared.log(.info,
             "BRIDGE export_note id=\(id) "
             + "format=\(format) bytes=\(bytes) "
             + "src=bridge-export")
-        return .success([
+        var out: [String: Any] = [
             "id": item.id,
             "title": item.title,
             "format": format,
-            "content": content,
             "bytes": bytes,
             "docHash": BridgeDocHash.of(item) ?? "",
             "missingFiles": ctx.missingFiles,
-        ])
+        ]
+        if !metaOnly { out["content"] = content }
+        return .success(out)
     }
 
     /// 块回读形态：文本块回正文/runs/勾选；列表块

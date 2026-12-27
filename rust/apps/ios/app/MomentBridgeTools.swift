@@ -942,7 +942,8 @@ final class BridgeDispatcher {
                 fail(.libraryUnavailable); return
             }
             switch BridgeBatchTools.runBatch(
-                args, library: library) {
+                args, library: library,
+                declaredTools: declaredTools) {
             case .success(let p): ok(p)
             case .failure(let e): fail(e)
             }

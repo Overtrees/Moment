@@ -3,16 +3,23 @@
 //   node sign-plugin.mjs keygen
 //     生成 Ed25519 密钥对（私钥只打印一次，
 //     自行保管，切勿提交仓库）。
-//   node sign-plugin.mjs sign <plugin.mplugin> <私钥b64>
-//     读入带 manifest 头的插件源（publicKey/
-//     signature 可为空），填入公钥与签名后
-//     原地写回。
+//   MOMENT_PLUGIN_PRIVATE_KEY=<私钥b64> \
+//     node sign-plugin.mjs sign <plugin.mplugin>
+//   node sign-plugin.mjs sign <plugin.mplugin> \
+//     --key-file <私钥文件>
+//   node sign-plugin.mjs sign <plugin.mplugin> \
+//     --key-stdin   （私钥 b64 经 stdin 传入）
+//     私钥不经 argv（一期契约：argv 可见于
+//     进程表与 shell 历史）；读入带 manifest
+//     头的插件源（publicKey/signature 可为
+//     空），填入公钥与签名后原地写回。
 //   node sign-plugin.mjs verify <plugin.mplugin>
 //     按宿主同口径验签（载荷定义见
 //     MomentBridgePlugin.swift 文件头）。
 import { generateKeyPairSync, createPrivateKey,
   createPublicKey, sign, verify } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
+import { pathToFileURL } from "node:url";
 
 const HEADER = "/* moment-plugin";
 
@@ -71,7 +78,44 @@ function rawPubB64(keyObject) {
     .toString("base64");
 }
 
-const [cmd, file, privB64] = process.argv.slice(2);
+export { parse, payload };
+const isMain = process.argv[1]
+  && import.meta.url
+    === pathToFileURL(process.argv[1]).href;
+const [cmd, file, ...rest] = isMain
+  ? process.argv.slice(2) : [];
+// 私钥来源单点：env / --key-file / --key-stdin，
+// argv 位置参数带私钥一律拒绝（不回显其值）。
+function privateKeyB64() {
+  let keyFile = null;
+  let keyStdin = false;
+  for (let i = 0; i < rest.length; i++) {
+    if (rest[i] === "--key-file" && rest[i + 1]) {
+      keyFile = rest[++i];
+    } else if (rest[i] === "--key-stdin") {
+      keyStdin = true;
+    } else {
+      console.error("私钥不得经 argv 传入；用 "
+        + "MOMENT_PLUGIN_PRIVATE_KEY 环境变量、"
+        + "--key-file <文件> 或 --key-stdin");
+      process.exit(2);
+    }
+  }
+  let raw = "";
+  if (keyFile) raw = readFileSync(keyFile, "utf8");
+  else if (keyStdin) raw = readFileSync(0, "utf8");
+  else raw = process.env.MOMENT_PLUGIN_PRIVATE_KEY || "";
+  const m = raw.match(
+    /privateKey:\s*([A-Za-z0-9+/=]+)/)
+    || raw.trim().match(/^([A-Za-z0-9+/=]+)$/m);
+  if (!m) {
+    console.error("未取得私钥：设 "
+      + "MOMENT_PLUGIN_PRIVATE_KEY 或用 "
+      + "--key-file/--key-stdin");
+    process.exit(2);
+  }
+  return m[1];
+}
 // 后缀口径（2026-12-26 裁定 .mplugin）：
 // sign/verify 认 .mplugin；旧
 // .moment-plugin.js 兼容一版可验可签，
@@ -85,7 +129,9 @@ if (file && !file.toLowerCase().endsWith(".mplugin")) {
     process.exit(2);
   }
 }
-if (cmd === "keygen") {
+if (!isMain) {
+  // 被 import（conformance 向量）时不执行 CLI。
+} else if (cmd === "keygen") {
   const { publicKey, privateKey } =
     generateKeyPairSync("ed25519");
   const privDer = privateKey.export(
@@ -96,6 +142,7 @@ if (cmd === "keygen") {
       .toString("base64"));
   console.log("私钥只打印这一次，自行保管。");
 } else if (cmd === "sign") {
+  const privB64 = privateKeyB64();
   const source = readFileSync(file, "utf8");
   const { manifest, body } = parse(source);
   // 私钥 raw 32B -> PKCS8 DER（固定前缀）。

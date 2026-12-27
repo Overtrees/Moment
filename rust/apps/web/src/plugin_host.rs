@@ -359,7 +359,13 @@ async fn apply_side_ops(
                     "op {name} unavailable on web \
                      src=plugin"));
             }
-            _ => {}
+            _ => {
+                // 未知 side-op 不静默吞：如实记
+                // unavailable（回执分档，一期契约）。
+                diag::log_warn("PLUGIN", &format!(
+                    "op {name} unavailable \
+                     (unknown side-op) src=plugin"));
+            }
         }
     }
 }
@@ -397,7 +403,7 @@ pub(crate) fn open(mut data: Signal<BackupFile>) {
                     ui: (relayState.scopes || [])
                       .includes('ui') }};
                   const d = window.MomentPluginHost
-                    .makeDispatcher(snap, grants, {{}});
+                    .makeDispatcher(snap, grants, {{ source: 'relay' }});
                   const manifest = {{ id: 'relay',
                     tools: window.MomentPluginHost
                       .REGISTRY.implemented }};

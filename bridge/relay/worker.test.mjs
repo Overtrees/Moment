@@ -751,9 +751,14 @@ test("阶段五清单：四新工具 read 配对可见、形态与受理口径",
   // − write15 − ops9 − uitest4 = read 可见 30
   assert.equal(tools.length, 30);
   const exp = byName.get("export_note").inputSchema;
-  assert.deepEqual(exp.properties.format.enum, ["md", "html"]);
-  assert.ok(exp.properties.id && exp.properties._e2e,
-    "export_note 须带 id 与可选 _e2e");
+  // 一期+导出线改判：四格式 + metaOnly/分块
+  // 参数入 schema（旧断言只认 md/html）。
+  assert.deepEqual(exp.properties.format.enum,
+    ["md", "html", "pdf", "card"]);
+  assert.ok(exp.properties.id && exp.properties._e2e
+    && exp.properties.metaOnly && exp.properties.offset
+    && exp.properties.maxBytes,
+    "export_note 须带 id/可选 _e2e/metaOnly/分块参数");
   for (const name of ["events_subscribe", "events_unsubscribe"]) {
     const schema = byName.get(name).inputSchema;
     assert.deepEqual(Object.keys(schema.properties), ["_e2e"], name);
@@ -1006,4 +1011,83 @@ test("队列：过期不下发、pending 满回 queue_full、吊销清队列", a
   assert.equal(resp.status, 200, JSON.stringify(resp.data));
   assert.equal(store.get("queue"), undefined);
   void sockets;
+});
+
+test("队列一期：isError 记 failed 不记 done", async () => {
+  const { room, sockets, store } = makeRoom();
+  await pair(room, ["read"]);
+  const now = Date.now();
+  store.set("queue", [{
+    queueId: "q-err", tool: "bridge_status", args: {},
+    status: "pending", enqueuedAt: now,
+    expiresAt: now + 60000, attempts: 0 }]);
+  const ws = attachAuthed(room, sockets, (msg) => ({
+    jsonrpc: "2.0", id: msg.id,
+    result: { content: [{ type: "text",
+      text: JSON.stringify({ code: "scope_denied",
+        message: "no" }) }], isError: true },
+  }));
+  await room.drainQueue(ws);
+  const e = store.get("queue")[0];
+  assert.equal(e.status, "failed");
+  assert.equal(e.error.code, "scope_denied");
+});
+
+test("队列一期：毒丸退避不堵 FIFO、attempts 封顶死信", async () => {
+  const { room, sockets, store } = makeRoom();
+  await pair(room, ["read"]);
+  room._queueTimeoutOverrideMs = 30;
+  room._queueBackoffBaseMs = 60000;
+  const now = Date.now();
+  store.set("queue", [
+    { queueId: "q-poison", tool: "bridge_status",
+      args: {}, status: "pending", enqueuedAt: now,
+      expiresAt: now + 3600000, attempts: 4 },
+    { queueId: "q-next", tool: "bridge_status",
+      args: {}, status: "pending", enqueuedAt: now,
+      expiresAt: now + 3600000, attempts: 0 },
+  ]);
+  // 设备只回 q-next，毒丸不应答
+  const ws = attachAuthed(room, sockets, (msg) =>
+    msg.id === "q-q-next" ? {
+      jsonrpc: "2.0", id: msg.id,
+      result: { content: [{ type: "text",
+        text: '{"ok":true}' }], isError: false },
+    } : null);
+  await room.drainQueue(ws);
+  let entries = store.get("queue");
+  // attempts 4+1=5 达封顶 → dead；后续条目照常 done
+  assert.equal(entries[0].status, "dead");
+  assert.equal(entries[0].error.code, "queue_dead_letter");
+  assert.equal(entries[1].status, "done");
+  // 退避中条目不堵 FIFO
+  store.set("queue", [
+    { queueId: "q-backoff", tool: "bridge_status",
+      args: {}, status: "pending", enqueuedAt: now,
+      expiresAt: now + 3600000, attempts: 1,
+      nextAttemptAt: now + 60000 },
+    { queueId: "q-after", tool: "bridge_status",
+      args: {}, status: "pending", enqueuedAt: now,
+      expiresAt: now + 3600000, attempts: 0 },
+  ]);
+  const ws2 = attachAuthed(room, sockets);
+  await room.drainQueue(ws2);
+  entries = store.get("queue");
+  assert.equal(entries[0].status, "pending");
+  assert.equal(entries[1].status, "done");
+  const summary = room.queueSummary(entries);
+  assert.equal(summary.dead, 0);
+  assert.equal(summary.pending, 1);
+});
+
+test("帧一期：出帧超限回 frame_too_large 不下发", async () => {
+  const { room, sockets } = makeRoom();
+  const { secret } = await pair(room, ["read"]);
+  const ws = attachAuthed(room, sockets);
+  const big = "x".repeat(1100000);
+  const { data } = await mcp(room, secret,
+    call("notes_search", { query: big }));
+  assert.equal(toolCode(data), "frame_too_large");
+  assert.equal(ws.sent.filter(
+    (m) => m.method === "tools/call").length, 0);
 });
