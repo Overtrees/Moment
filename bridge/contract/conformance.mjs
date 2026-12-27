@@ -27,7 +27,8 @@ import { createHash, createPublicKey, verify,
 import { spawnSync } from "node:child_process";
 import { payload as signPayload }
   from "../plugins/sign-plugin.mjs";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync }
+  from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -373,6 +374,297 @@ for (const entry of index.plugins || []) {
   check(`${tag} Ed25519 验签`,
     verify(null, payload, pub,
       Buffer.from(manifest.signature, "base64")));
+}
+
+// Web 宿主实跑（2026-12-27 宿主 API 一期）：
+// 直接加载 host.js 本体，验签函数验全部示例包
+// （带 icon/network 段载荷与 iOS 逐字同义）、
+// 篡改负对照、capabilities 形状、read 门。
+// 负对照：改 icon tint / 加 network 域 / 改正文
+// 一字节，Web 验签必拒（漏段实现会在此红）。
+{
+  (0, eval)(webSrc);
+  const H = globalThis.MomentPluginHost;
+  check("Web 宿主本体可加载", !!H);
+  const files = readdirSync(join(ROOT,
+    "bridge/plugins/examples"))
+    .filter((f) => f.endsWith(".mplugin")).sort();
+  let verified = 0;
+  const verifyFails = [];
+  for (const f of files) {
+    const src = read("bridge/plugins/examples/" + f);
+    try {
+      await H.verifyPackage(H.parsePackage(src));
+      verified++;
+    } catch (e) { verifyFails.push(f + ":" + e.code); }
+  }
+  check(`Web 验签实跑示例包全过 (${verified}/${files.length})`,
+    verified === files.length && files.length > 0,
+    verifyFails.join(", "));
+  const sample = read(
+    "bridge/plugins/examples/batch-tag.mplugin");
+  const tamperCode = async (src) => {
+    try {
+      await H.verifyPackage(H.parsePackage(src));
+      return "ok";
+    } catch (e) { return e.code; }
+  };
+  check("Web 验签负对照 icon 篡改必拒",
+    await tamperCode(sample.replace(
+      '"tint":"create"', '"tint":"ops"'))
+      === "plugin_signature_invalid");
+  check("Web 验签负对照 network 增声明必拒",
+    await tamperCode(sample.replace(
+      '"icon":', '"network":["evil.example.com"],"icon":'))
+      === "plugin_signature_invalid");
+  check("Web 验签负对照正文一字节必拒",
+    await tamperCode(sample + " ")
+      === "plugin_signature_invalid");
+  // capabilities 形状：hostVersion/features/limits
+  // 在位，缺面回 false 不缺键，tools 只回真可调集
+  // （声明∩授权含 read∩实现）。
+  const capMan = { id: "x.cap", tools: ["notes_list",
+    "notes_create", "ops_refresh", "uitest_run"] };
+  const caps = H.capabilities(capMan,
+    { read: true, write: false, ops: false }, {});
+  check("capabilities hostVersion/features/limits 在位",
+    typeof caps.hostVersion === "string"
+    && caps.features.net === false
+    && caps.features.share === false
+    && caps.features.config === false
+    && caps.features.ai === false
+    && caps.features.call === true
+    && caps.limits.resultBytes > 0
+    && caps.limits.scriptBytes > 0);
+  check("capabilities tools 只回真可调集",
+    JSON.stringify(caps.tools) === '["notes_list"]'
+    && caps.declaredTools.length === 4
+    && JSON.stringify(caps.layers.read)
+      === '["notes_list"]',
+    JSON.stringify(caps.tools));
+  const capsNoRead = H.capabilities(capMan,
+    { read: false, write: true, ops: true }, {});
+  check("capabilities 未授 read 有效集无只读件",
+    !capsNoRead.tools.includes("notes_list")
+    && capsNoRead.tools.includes("notes_create"));
+  // read 门强制：未授 read 分发器拒只读工具，
+  // 授 read 放行（负对照成对）。
+  const snap = { memos: [], md: {}, html: {}, diag: [] };
+  const dNo = H.makeDispatcher(snap,
+    { read: false, write: true, ops: true }, {});
+  let readGateCode = "ok";
+  try { await dNo.call(capMan, "notes_list", {}); }
+  catch (e) { readGateCode = e.code; }
+  const dYes = H.makeDispatcher(snap,
+    { read: true }, {});
+  const listed = await dYes.call(capMan, "notes_list", {});
+  check("Web read 门强制（未授拒/授后行）",
+    readGateCode === "scope_denied"
+    && Array.isArray(listed.items));
+  // events owner 核验：A 订阅，B poll 回空、B
+  // unsubscribe 不删、A 仍可 poll/unsubscribe。
+  const manA = { id: "x.owner-a",
+    tools: H.REGISTRY.implemented };
+  const manB = { id: "x.owner-b",
+    tools: H.REGISTRY.implemented };
+  const dA = H.makeDispatcher(snap,
+    { read: true, write: true, ops: true }, {});
+  const subA = await dA.call(manA, "events_subscribe",
+    { topics: ["notes.changed"] });
+  const pollB = await dA.call(manB, "events_poll",
+    { subscriptionId: subA.subscriptionId, afterSeq: 0 });
+  const unsubB = await dA.call(manB,
+    "events_unsubscribe",
+    { subscriptionId: subA.subscriptionId });
+  const unsubA = await dA.call(manA,
+    "events_unsubscribe",
+    { subscriptionId: subA.subscriptionId });
+  check("events poll/unsubscribe 核 owner",
+    pollB.events.length === 0
+    && unsubB.removed === false
+    && unsubA.removed === true);
+  // 队列闭环：入队封存（落盘无明文标记）、owner
+  // 隔离 list/result、排空真执行、破坏性 fresh
+  // confirm 取消零写/确认执行、授权撤销排空拒。
+  const qSnap = { memos: [{ id: "m1", title: "甲",
+      createdAt: "2026-01-01T00:00:00Z",
+      updatedAt: "2026-01-01T00:00:00Z",
+      doc: [{ id: "m1-b0", type: "paragraph",
+        children: [{ text: "正文" }] }] }],
+    md: {}, html: {}, diag: [] };
+  const qMan = { id: "x.queue", name: "QueueProbe",
+    tools: ["notes_create", "notes_soft_delete",
+      "queue_list", "queue_result"] };
+  const qGrants = { read: true, write: true };
+  const dQ = H.makeDispatcher(qSnap, qGrants, {});
+  const enq = await dQ.call(qMan, "notes_create",
+    { title: "排队篇SECRET-MARKER", blocks: [],
+      idempotencyKey: "conf-q1",
+      _queue: { ttlMs: 60000 } });
+  const rawEntry = H.queueSnapshot()
+    .find((e) => e.queueId === enq.queueId);
+  check("队列参数封存不明文落盘",
+    !!rawEntry && !!rawEntry.sealedArgs
+    && !JSON.stringify(rawEntry)
+        .includes("SECRET-MARKER")
+    && rawEntry.owner === "x.queue");
+  const listB = await dQ.call(manB, "queue_list", {});
+  let crossCode = "ok";
+  try {
+    await dQ.call(manB, "queue_result",
+      { queueId: enq.queueId });
+  } catch (e) { crossCode = e.code; }
+  check("队列 list/result 核 owner",
+    !listB.items.some((i) => i.queueId === enq.queueId)
+    && crossCode === "queue_not_found");
+  const drained = await H.drainQueue({
+    snapshot: qSnap, grants: qGrants,
+    resolveManifest: (id) =>
+      id === qMan.id ? qMan : null,
+    hooks: { confirm: () => true } });
+  const qResult = await dQ.call(qMan, "queue_result",
+    { queueId: enq.queueId });
+  check("队列排空真执行并回结果",
+    drained.results.some((r) =>
+      r.queueId === enq.queueId && r.status === "done")
+    && drained.memos.some(
+      (m) => m.title === "排队篇SECRET-MARKER")
+    && qResult.status === "done"
+    && !!qResult.result.targetId);
+  // 破坏性：取消 fresh confirm 零写，确认才删。
+  const enqDel = await dQ.call(qMan, "notes_soft_delete",
+    { memoId: "m1", idempotencyKey: "conf-q2",
+      _queue: true });
+  const drainDeclined = await H.drainQueue({
+    snapshot: qSnap, grants: qGrants,
+    resolveManifest: () => qMan,
+    hooks: { confirm: () => false } });
+  check("队列破坏性取消 fresh confirm 零写",
+    drainDeclined.results.some((r) =>
+      r.queueId === enqDel.queueId
+      && r.status === "failed"
+      && r.code === "confirmation_declined")
+    && !drainDeclined.memos
+        .find((m) => m.id === "m1").deletedAt);
+  const enqDel2 = await dQ.call(qMan,
+    "notes_soft_delete",
+    { memoId: "m1", idempotencyKey: "conf-q3",
+      _queue: true });
+  const drainAccepted = await H.drainQueue({
+    snapshot: qSnap, grants: qGrants,
+    resolveManifest: () => qMan,
+    hooks: { confirm: () => true } });
+  check("队列破坏性确认后执行",
+    drainAccepted.results.some((r) =>
+      r.queueId === enqDel2.queueId
+      && r.status === "done")
+    && !!drainAccepted.memos
+        .find((m) => m.id === "m1").deletedAt);
+  // 授权撤销后排空重核拒绝，不执行。
+  const enqRevoked = await dQ.call(qMan, "notes_create",
+    { title: "不应创建", blocks: [],
+      idempotencyKey: "conf-q4", _queue: true });
+  const drainRevoked = await H.drainQueue({
+    snapshot: qSnap, grants: { read: true },
+    resolveManifest: () => qMan,
+    hooks: { confirm: () => true } });
+  check("队列排空重核授权（撤销即拒）",
+    drainRevoked.results.some((r) =>
+      r.queueId === enqRevoked.queueId
+      && r.status === "failed"
+      && r.code === "scope_denied")
+    && !drainRevoked.memos
+        .some((m) => m.title === "不应创建"));
+  // 超限回码不静默：export 内容 300KiB 在
+  // exportBytes 内、超 resultBytes，插件面必回
+  // plugin_result_too_large（不截断报成功）；
+  // capabilities limits 暴露双上限供插件预判。
+  const bigSnap = { memos: [{ id: "big", title: "大",
+      createdAt: "2026-01-01T00:00:00Z",
+      updatedAt: "2026-01-01T00:00:00Z", doc: [] }],
+    md: { big: "x".repeat(300000) }, html: {}, diag: [] };
+  const dBig = H.makeDispatcher(bigSnap,
+    { read: true }, {});
+  let bigCode = "ok";
+  try {
+    await dBig.call({ id: "x.big",
+      tools: ["export_note"] }, "export_note",
+      { id: "big", format: "md" });
+  } catch (e) { bigCode = e.code; }
+  const capLimits = H.capabilities(capMan,
+    { read: true }, {}).limits;
+  check("超限回码不静默截断 + limits 双上限暴露",
+    bigCode === "plugin_result_too_large"
+    && capLimits.exportBytes > capLimits.resultBytes
+    && capLimits.confirmMaxMs === 180000
+    && capLimits.confirmMaxPerRun > 0
+    && capLimits.logMaxPerRun > 0);
+  // 索引全字段对账：真条目全过，逐字段变异必
+  // 点名（负对照覆盖 tools/icon/network/i18n）。
+  const entry0 = index.plugins[0];
+  const man0 = H.parsePackage(read(
+    "bridge/plugins/examples/"
+    + basename(entry0.url))).manifest;
+  check("索引全字段对账真条目通过",
+    H.indexEntryMismatch(entry0, man0).length === 0,
+    H.indexEntryMismatch(entry0, man0).join(","));
+  const mutations = [
+    ["tools", { ...entry0,
+      tools: [...entry0.tools, "notes_search"] }],
+    ["icon", { ...entry0,
+      icon: { ...entry0.icon, tint: "ops" } }],
+    ["network", { ...entry0,
+      network: ["evil.example.com"] }],
+    ["author", { ...entry0, author: "别人" }],
+    ["nameI18n", { ...entry0,
+      nameI18n: { ...entry0.nameI18n,
+        "zh-CN": "漂移" } }],
+  ];
+  const mutationFails = mutations.filter(
+    ([field, mutated]) =>
+      !H.indexEntryMismatch(mutated, man0)
+        .includes(field));
+  check("索引对账逐字段变异点名",
+    mutationFails.length === 0,
+    mutationFails.map(([f]) => f).join(","));
+  // 安全面注册表静态扫描：六面登记齐，DOM 面
+  // 标记在 panel/layers 在位，驱动钩子认
+  // data-safety；删标记变异必红（负对照）。
+  const panelSrc = read(
+    "rust/apps/web/plugin-host/panel.js");
+  const layersSrc = read(
+    "rust/apps/web/src/editor/layers.rs");
+  const pluginHostSrc = read(
+    "rust/apps/web/src/plugin_host.rs");
+  const scanSafety = (panel, layers, hook) => {
+    const missing = [];
+    for (const surf of H.SAFETY_SURFACES) {
+      if (surf.kind === "native") continue;
+      if (!panel.includes(surf.marker)
+          && !layers.includes(surf.marker))
+        missing.push(surf.id);
+    }
+    if (!hook.includes("[data-safety]"))
+      missing.push("hook");
+    return missing;
+  };
+  check("安全面注册表六面齐",
+    H.SAFETY_SURFACES.length === 6
+    && ["install", "pairing", "revoke", "config",
+        "share", "confirm"].every((id) =>
+      H.SAFETY_SURFACES.some((x) => x.id === id)));
+  check("安全面标记静态扫描通过",
+    scanSafety(panelSrc, layersSrc,
+      pluginHostSrc).length === 0,
+    scanSafety(panelSrc, layersSrc,
+      pluginHostSrc).join(","));
+  check("安全面扫描负对照删标记必红",
+    scanSafety(
+      panelSrc.replaceAll("moment.safety.config", ""),
+      layersSrc, pluginHostSrc).includes("config")
+    && scanSafety(panelSrc, layersSrc,
+      pluginHostSrc.replaceAll("[data-safety]", ""))
+        .includes("hook"));
 }
 
 // 批量打标签确认行为锁（2026-12-27 补确认）：

@@ -445,11 +445,24 @@ pub(crate) fn open(mut data: Signal<BackupFile>) {
                     }},
                   }},
                   onUiDrive: async (action, args) => {{
-                    const el = args && args.selector
-                      ? document.querySelector(args.selector)
-                      : document.activeElement;
+                    // 安全面注册表（host.js
+                    // SAFETY_SURFACES）：安装/配对/
+                    // 吊销/配置/分享以 data-safety
+                    // 标记，插件面板整面同拒；坐标
+                    // 语义与 iOS 同（tap/scroll 认
+                    // x/y 落点元素，不认 selector）。
+                    const atPoint = () => {{
+                      if (args && typeof args.x === 'number'
+                          && typeof args.y === 'number')
+                        return document.elementFromPoint(
+                          args.x, args.y);
+                      return document.activeElement;
+                    }};
+                    const el = action === 'input'
+                      ? document.activeElement : atPoint();
                     if (el && el.closest
-                        && el.closest('#mn-plugin-panel'))
+                        && (el.closest('[data-safety]')
+                          || el.closest('#mn-plugin-panel')))
                       throw Object.assign(
                         new Error('ui_drive_safety'),
                         {{code: 'ui_drive_safety'}});

@@ -317,7 +317,7 @@
         align-items:center">
         <strong style="font-size:17px">${esc(t.title)}</strong>
         <button data-act="close">${esc(t.close)}</button></div>
-      <div data-role="grants" style="margin:12px 0"></div>
+      <div data-role="grants" data-safety="moment.safety.config" style="margin:12px 0"></div>
       <div data-role="relay" style="margin:12px 0"></div>
       <div style="display:flex;gap:8px">
         <button data-tab="store">${esc(t.store)}</button>
@@ -327,9 +327,11 @@
         <input data-role="link-url" type="url" inputmode="url"
           placeholder="${esc(t.linkPlaceholder)}"
           style="flex:1;min-width:0">
-        <button data-act="link-install">
+        <button data-act="link-install"
+          data-safety="moment.safety.install">
           ${esc(t.linkInstall)}</button>
-        <button data-act="file-import">
+        <button data-act="file-import"
+          data-safety="moment.safety.install">
           ${esc(t.fileImport)}</button>
         <input data-role="file-input" type="file"
           accept=".mplugin,.js" style="display:none">
@@ -422,10 +424,17 @@
           "version/tools/apiVersion invalid");
       await H.verifyPackage(pkg);
       H.declarationCheck(m);
-      if (o.entry && (m.id !== o.entry.id
-          || m.version !== o.entry.version
-          || m.publicKey !== o.entry.publicKey))
-        throw err("plugin_index_mismatch");
+      if (o.entry) {
+        const mismatch =
+          H.indexEntryMismatch(o.entry, m);
+        if (mismatch.length) {
+          log("plugin index mismatch fields="
+            + mismatch.join(",")
+            + " src=plugin-panel");
+          throw err("plugin_index_mismatch",
+            mismatch.join(","));
+        }
+      }
       const existing = plugins[m.id];
       if (existing
           && cmpSemver(m.version,
@@ -560,7 +569,7 @@
         relayEl.innerHTML = `<span>${esc(t.relay)}</span> `
           + `<span style="opacity:.65;margin-left:10px">`
           + `${esc(t.relayUnavailable)}</span> `
-          + `<button disabled style="margin-left:10px">`
+          + `<button disabled data-safety="moment.safety.pairing" style="margin-left:10px">`
           + `${esc(t.pair)}</button>`;
         return;
       }
@@ -572,6 +581,9 @@
         + `${esc(paired ? t.relayPaired : t.relayUnpaired)}`
         + `${device ? " · " + esc(device) : ""}</span> `
         + `<button data-act="relay-toggle" `
+        + `data-safety="${paired
+            ? "moment.safety.revoke"
+            : "moment.safety.pairing"}" `
         + `${act ? "" : "disabled"} style="margin-left:10px">`
         + `${esc(paired ? t.unpair : t.pair)}</button>`;
       const btn = relayEl.querySelector(
@@ -818,12 +830,14 @@
         refreshUpdates(entries);
         listEl.innerHTML = entries.map((p) => {
           const btn = updates[p.id]
-            ? `<button data-update="${esc(p.id)}">
+            ? `<button data-update="${esc(p.id)}"
+                data-safety="moment.safety.install">
                 ${esc(t.update)} ${esc(p.version)}</button>`
             : plugins[p.id]
               ? `<button disabled>${esc(t.installed)}
                   ${esc(plugins[p.id].manifest.version)}</button>`
-              : `<button data-install="${esc(p.id)}">
+              : `<button data-install="${esc(p.id)}"
+                  data-safety="moment.safety.install">
                   ${esc(t.install)}</button>`;
           return row(locName(p), locDesc(p),
             `${p.version} · ${p.author}`, btn);
@@ -868,9 +882,11 @@
           disp ? locDesc(disp) : "",
           `${m.version} · ${m.author}`,
           `<button data-run="${esc(id)}">${esc(t.run)}</button>
-           ${up ? `<button data-update="${esc(id)}">
+           ${up ? `<button data-update="${esc(id)}"
+             data-safety="moment.safety.install">
              ${esc(t.update)}</button>` : ""}${badge}
-           <button data-remove="${esc(id)}">
+           <button data-remove="${esc(id)}"
+             data-safety="moment.safety.install">
              ${esc(t.remove)}</button>`);
       }).join("") : esc(t.empty));
       listEl.querySelector("[data-act=check-updates]")
@@ -999,6 +1015,62 @@
     renderGrants();
     renderRelay();
     renderInstalled();
+    // 离线队列排空闭环：开面板即排空 pending
+    // （owner 绑已装插件、执行前重核声明∩当前
+    // 授权、破坏性 fresh confirm、参数封存解
+    // 封全在 host.drainQueue）；结果 ops/memos
+    // 与手动运行同路回宿主落盘。无 pending 时
+    // drainQueue 零副作用快回。
+    (async () => {
+      try {
+        const out = await H.drainQueue({
+          snapshot: opts.snapshot, grants,
+          resolveManifest: (id) => plugins[id]
+            ? plugins[id].manifest : null,
+          hooks: {
+            confirm: (manifest, title, message) =>
+              confirm(manifest.name + "\n" + title
+                + "\n" + message),
+            log: (manifest, message) =>
+              opts.onLog && opts.onLog(
+                "plugin:" + manifest.id + " " + message),
+            onCall: (tool) => opts.onLog && opts.onLog(
+              "plugin queue drain call " + tool),
+            editorNav: opts.onNavigate
+              ? (action, args) => opts.onNavigate(
+                  args && args.memoId,
+                  { op: action, ...args })
+              : undefined,
+            backupRestore: opts.onRestoreSnapshot
+              || undefined,
+            uiDrive: opts.onUiDrive || undefined,
+            rescueClearCaches:
+              opts.onRescueClearCaches || undefined,
+            rescueOpenReadonly:
+              opts.onRescueOpenReadonly || undefined,
+          },
+        });
+        if (out.drained > 0) {
+          log("plugin queue drained n=" + out.drained
+            + " src=plugin-panel");
+          const side = await processSideOps(out);
+          if (side.forward.length && opts.onApply)
+            await opts.onApply(side.memos, side.forward);
+          else if (opts.onApply && JSON.stringify(
+              side.memos) !== JSON.stringify(
+              (opts.snapshot || {}).memos || []))
+            await opts.onApply(side.memos, []);
+          showResult(out.results);
+          if (side.notes.length)
+            resultEl.textContent += "\n"
+              + side.notes.join("\n");
+        }
+      } catch (ex) {
+        log("plugin queue drain failed code="
+          + (ex.code || ex.message || ex)
+          + " src=plugin-panel");
+      }
+    })();
     return root;
   }
   global.MomentPluginPanel = { openPanel };

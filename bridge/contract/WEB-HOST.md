@@ -14,18 +14,18 @@
 
 插件运行环境只注入冻结的 `moment` 对象。现行
 已落地：iOS 注入 `call/log/confirm/capabilities/ui`，
-Web 另有 `data` 隔离区（iOS 补齐属一期正确性
-项）；同名面双端同义：
+双端均有 `data` 隔离区（一期补齐）；同名面双端同义：
 
 ```js
 moment.call(tool, args)   // 同步语义，见下
 moment.log(message)
 moment.confirm(title, message)
-moment.capabilities()     // -> {apiVersion, platform,
-                          //     tools, timeoutSeconds,
-                          //     maxCalls, ...}
+moment.capabilities()     // -> {apiVersion, hostVersion,
+                          //     platform, tools, layers,
+                          //     grants, features, limits,
+                          //     timeoutSeconds, maxCalls}
 moment.ui                 // 界面操控，独立第四层授权
-moment.data               // Web 已落地；iOS 一期补齐
+moment.data               // 双端隔离区同语义同配额
 ```
 
 - `moment.call(tool, args)`：与 MCP 工具同路
@@ -44,10 +44,16 @@ moment.data               // Web 已落地；iOS 一期补齐
   `src=plugin:<id>`，导出可见级与 iOS 一致。
 - `moment.capabilities()`：`apiVersion` 与 iOS
   同值同义（宿主 API 版本，非插件声明值）；
+  `hostVersion` 为宿主 API 实现版本；
   `platform` Web 回 `"web"`（iOS 回 `"ios"`）；
-  `tools` 为本插件当前有效工具集排序数组；
-  `timeoutSeconds`/`maxCalls` 回实际生效上限，
-  不回名义值。
+  `tools` 只回真可调集（声明 ∩ 授权含 read 门
+  ∩ 本端实现）排序数组，`declaredTools` 回声明
+  全集、`layers` 按 read/write/ops 拆有效集；
+  `features` 缺面回 `false` 不缺键（net/share/
+  config/ai/commands/triggers 现行 false）；
+  `limits` 回实际生效上限全集（含 confirm/log/
+  data/queue/event 上限），`timeoutSeconds`/
+  `maxCalls` 兼容保留。
 
 ## 分期计划面（未落地）
 
@@ -88,7 +94,9 @@ moment.data               // Web 已落地；iOS 一期补齐
   失败拒绝）。未签名仅开发者模式可装、常驻标记，
   与 iOS 同口径。
 - 运行时有效集 = 声明 ∩ 配对授权 ∩ 桥总开关，
-  只收紧不放宽；未声明工具宿主门与分发器声明门
+  只收紧不放宽；read 门强制（未授 read 只读
+  工具亦拒，与 iOS callableTools 同口径）；
+  未声明工具宿主门与分发器声明门
   双拒（`scope_denied`）；测试专用工具（uitest/
   scenarios/metrics/export_probe 族）永不入声明
   集、永不进插件 API。现行授权四层为查看、修
@@ -120,6 +128,29 @@ moment.data               // Web 已落地；iOS 一期补齐
   `plugin_script_error`。
 - 插件数据隔离区随卸载删除，插件间互不可见；
   存储配额与键命名空间按 plugin id 隔离。
+- confirm/log/超限统一语义（同 iOS）：
+  `moment.confirm` 等待不计执行超时、单次上限
+  180s（超时/无呈现面回 false）、单次运行限
+  10 次（超限 `plugin_quota_exceeded`，双端同值），标题
+  截 80 字、正文截 2000 字；`moment.log` 单次
+  运行限 100 条、单条截 512 字，超限丢弃并
+  记 dropped 汇总行；工具回包/脚本返回值超
+  256KB 回 `plugin_result_too_large` 不静默
+  截断（export_note 512KiB 上限与回包上限双
+  值经 capabilities.limits 暴露供预判）。
+- 安全面注册表：安装/配对/吊销/配置/分享以
+  `data-safety="moment.safety.<id>"` 标记 DOM
+  （面板 + 导出面），uiDrive 坐标落点命中即
+  `ui_drive_safety` 拒；确认面为原生 confirm
+  对话框登记在册。注册表单源 host.js
+  SAFETY_SURFACES，conformance 静态扫描标记
+  在位（删标记负对照）。
+- 索引对账全字段：条目与 manifest 共有字段
+  （id/name/version/apiVersion/author/
+  publicKey/tools/uiDrive/network/icon）逐项
+  比 + 五语 zh-CN 自洽，单点
+  `indexEntryMismatch` 面板安装链与
+  conformance 共用，变异逐字段点名。
 
 ## 事件订阅（同契约）
 
@@ -180,19 +211,23 @@ relay 加密帧：
   无常驻监听，实时性止于宿主运行时刻，
   `dropped>0`/seq 跳变仍以 `notes_list`
   全量重同步。
-- 离线队列两件同为本地形态：`queue_list`/
-  `queue_result` 只读 localStorage
-  （`moment_web_plugin_queue_v1`）条目，
-  空队列如实回 `{items:[],pending:0}`，
-  未知 queueId 回 `queue_not_found`，过期
-  pending 读时转 `expired`；入队写面
-  （`_queue` 标记）Web 本地形态在位
-  （pending 上限 50、TTL 钳制、owner 绑
-  manifest.id，见一期契约），capabilities
-  以 `queue.enqueue:true` 如实标注；本地
-  队列无常驻排空，条目由宿主执行收口
-  （completeQueue）转 done/failed，不冒充
-  relay 回前台自动下发。
+- 离线队列本地形态闭环（2026-12-27 一期）：
+  `queue_list`/`queue_result` 按 owner
+  （manifest.id）隔离，跨插件不可见、未知或
+  他人 queueId 回 `queue_not_found`；入队
+  （`_queue` 标记）条目绑 owner，参数与结果
+  AES-GCM 封存落 localStorage
+  （`moment_web_plugin_queue_v1`），密钥为
+  IndexedDB 不可导出 CryptoKey，不明文落盘、
+  crypto 不可用拒入队不降级；排空
+  `drainQueue` 面板开页触发，执行前重核插件
+  仍安装 + 声明 ∩ 当前授权，破坏性 fresh
+  confirm（取消即 failed 不重试），两段工具
+  confirm 后现铸令牌；执行中中断转
+  `outcome_unknown` 不自动重跑防双执行。
+  events poll/unsubscribe 同核 owner，
+  diag.stream 订阅在 ops 授权撤销后 poll
+  回空。
 
 ## 一期契约（2026-12-27 用户批准）
 
@@ -306,16 +341,26 @@ relay 同口径；与上文冲突时以本节为准。
 ### capabilities 形状
 
 双端恒回同键集，缺面回 false/null 不
-缺键：`apiVersion` / `platform` /
+缺键：`apiVersion` / `hostVersion` /
+`platform` / `transport` /
 `tools`（有效可调集排序）/
+`declaredTools` / `layers` / `grants` /
 `implementedTools`（宿主实现集排序）/
 `timeoutSeconds` / `maxCalls` /
-`uiDrive` / `limits{scriptBytes,
-resultBytes,exportBytes}` /
-`features{confirm,data,queue,events}` /
+`uiDrive` / `limits{timeoutMs,maxCalls,
+scriptBytes,resultBytes,exportBytes,
+payloadBytes,dataQuotaBytes,dataMaxKeys,
+dataValueBytes,queuePendingMax,
+eventQueueCap,confirmMaxMs,
+confirmMaxPerRun:10,logMaxPerRun:100,
+logMaxChars:512}`（双端同值）/
+`features{call,confirm,log,uiDrive,data,
+events,queue,queueDrain,net,share,config,
+ai,commands,triggers}`（未落地 false）/
 `events{transport,sealed,topics,
 queueCap}` / `queue{transport,enqueue,
-pendingMax}` / `data`（隔离区配额对象
+drain,pendingMax,ttlMinMs,ttlMaxMs,
+ttlDefaultMs}` / `data`（隔离区配额对象
 或 null）。数值回实际生效上限。
 
 ### relay 队列死信
@@ -331,7 +376,6 @@ pendingMax}` / `data`（隔离区配额对象
   `status:"dead"`（终态），
   `queue_list`/`queue_result` 如实回，
   不再下发。过期仍转 `expired`。
-
 ## 一致性测试清单
 
 双端同脚本对照跑 + 负对照；每项标验证层级，
@@ -365,9 +409,9 @@ mismatch/batch 子声明/queue-events owner
 | 13 | relay 队列 | isError 记 failed 不记 done；无回包退避不堵 FIFO；attempts 封顶 5 转 dead 死信 |
 | 14 | 双端同脚本 | core-subset 同一脚本双端跑、结果摘要逐项一致（平台字段除外）；未跑腿如实标注层级 |
 
-## Web 现状缺口登记（2026-12-27 一期契约批后）
 | 15 | 计划面不冒充 | `net/share/ai`、命令位、触发未落地前双端不注入、不虚报 `capabilities`；连接器只回待发载荷不冒充直发 |
 
+## Web 现状缺口登记（2026-12-27 宿主 API 一期合入后）
 以下逐项未实现，不冒充已对齐；落码后逐项销账
 并附验证层级。补齐批销账：`notes_batch`
 （白名单子 op 六件、1..50、全成全败回滚回
@@ -390,10 +434,10 @@ events seq/dropped、queue 空态），conformance
 |---|---|---|
 | MCP 桥宿主 | 本地插件分发器（生产面全集）+ relay 设备端（配对/WSS/E2E 加密帧/events 封帧/queue 去重）+ 两段提交令牌 | 真 relay 联调与真浏览器 IDB 不可导出路径未验 |
 | `bridge_wire` | `rust/apps/web/src/editor/hooks/bridge_wire.rs` 为编辑器内桥接线（持久化句柄、标题会话、桥消息循环等编辑器内部 hooks） | 非 MCP 面、非插件宿主，不得以其存在记 Web 桥已实现 |
-| 脚本宿主 | Worker 沙箱+SAB 同步桥、验签/声明/超时配额/confirm/log/capabilities 在位 | uiDrive 四门（声明∩grants.ui∩宿主钩子，安全面拒）与 moment.data 隔离区在位 |
+| 脚本宿主 | Worker 沙箱+SAB 同步桥、验签载荷 net/icon 段与 iOS 逐字同义（28 件 Web 可验）、read 门强制、capabilities hostVersion/features/limits、confirm 暂停计时+限次/log 限速/超限回码 | uiDrive 四门 + 安全面注册表标记扫描与 moment.data 隔离区在位；双路端测（云端+内置浏览器）待部署后 |
 | 插件分发 | 商店索引拉取→下载→sha256→验签→声明→确认链在位 | 链接直装/文件导入/更新检查在位（同校验链、semver 只升不降） |
 | 加密帧 | 无 E2E 密钥对、无 `_e2e` 帧编解码 | relay 面 requiredTools 七件强制加密帧在位（本地插件豁免同 iOS localCall） |
 | 事件订阅 | 本地形态在位（localStorage 订阅/seq/200 背压 dropped/双主题，未知主题拒） | relay 封帧与 diag.stream（ops 门）在位；本地形态常驻实时监听仍无（宿主运行时刻差分） |
-| 离线队列 | 本地形态只读查询在位（queue_list/queue_result，空队列如实回） | 入队写面在位（pending 上限 50/TTL 钳制/过期） |
+| 离线队列 | 本地闭环在位（owner 隔离/封存落盘/排空重核/破坏性 fresh confirm） | 面板开页排空；常驻后台排空无（Web 形态如实） |
 | export_note | MD 形态在位（core 导出同源快照，512KiB 上限）；HTML 形态在 `snapshot.html`（id→html 映射）在位时回传 | Rust 快照供 html（最近 50 篇/4MiB 截断标注）+settings/rescue/ops/backup 供数；editor 在席信号未暴露恒 null |
-| 一致性测试 | conformance 四方对账 + 一期向量（CI bridge 面）+ Web 探针（断言数以输出为准）+ dual-script 机制（Web 腿实跑） | iOS 腿待设备/模拟器运行器实跑，未跑不记通过 |
+| 一致性测试 | conformance 四方对账 + 一期向量 + 实跑 Web 宿主本体（28 件验签/篡改负对照/capabilities/read 门/events·queue owner/排空/索引变异/安全面扫描）+ Web 探针 + dual-script 机制（Web 腿实跑） | iOS 腿待设备/模拟器运行器实跑，未跑不记通过；探针待 dist 实跑 |
