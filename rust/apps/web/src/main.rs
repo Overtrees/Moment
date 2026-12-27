@@ -6060,27 +6060,30 @@ fn ImagePage(
     }
 }
 
-/// 等级门槛的显示名（Diag 页等级行现值与四档选项共
-/// 用；rsx 格式化段内不能放 match，故收在普通函数）。
-fn diag_level_label(f: diag::LevelFilter) -> String {
+/// 日志分类的显示名（Diag 页分类行现值、五档选项
+/// 与当日摘要行共用；rsx 格式化段内不能放 match，
+/// 故收在普通函数）。键认既有五语：全部/应用/扩展/
+/// 警告/错误，不新造同义键。
+fn diag_category_label(f: diag::CategoryFilter) -> String {
     i18n::t(match f {
-        diag::LevelFilter::All => "diag.level_all",
-        diag::LevelFilter::Info => "diag.level_info",
-        diag::LevelFilter::Warn => "diag.level_warn",
-        diag::LevelFilter::Error => "diag.level_error",
+        diag::CategoryFilter::All => "diag.level_all",
+        diag::CategoryFilter::App => "diag.filter_app",
+        diag::CategoryFilter::Extension => "diag.filter_ext",
+        diag::CategoryFilter::Warn => "diag.level_warn",
+        diag::CategoryFilter::Error => "diag.level_error",
     })
 }
 
-/// 诊断页（2026-11-25 改版，用户定案）：旧三钮（刷
-/// 新/复制全部/清空）整套退役，导出改由日志视窗页承
-/// 接。本页自上而下：设置卡（自动删除行——标签+开关
-/// +行下说明；等级行——显示当前门槛、点开四档选项，
-/// 门槛存偏好、控本页与视窗页的显示过滤）、当天日志
-/// 卡（绿字黑底既有形态，整卡可点进视窗页）、历史归
-/// 档区（按天冻结的归档以胶囊流式排布，胶囊文本 =
-/// 冻结时刻「YYYY-MM-DD HH:mm」，点进视窗页）。离页
-/// 态口径与同级页一致（内容层 slide、根层与 PageHead
-/// 静止，D-1 收敛）。
+/// 诊断页（2026-11-25 改版；2026-12-27 用户四条）：
+/// 本页自上而下：设置卡（自动删除行+说明；日志分类
+/// 行——全部/应用/扩展/警告/错误五档，存偏好、统一
+/// 控当日摘要/当天预览/视窗页显示过滤，预览胶囊已
+/// 删；详细日志行+说明；导出全部日志行，详细日志
+/// 项下方同卡）、当日摘要卡（全部显四分类数量与最
+/// 近新增，选分类只显该分类）、当天日志卡（绿字黑
+/// 底，整卡可点进视窗页）、历史归档区（日期卡点进
+/// 视窗页）。离页态口径与同级页一致（内容层 slide、
+/// 根层与 PageHead 静止，D-1 收敛）。
 #[component]
 fn DiagView(
     closing: bool,
@@ -6092,23 +6095,24 @@ fn DiagView(
     // 与自动删除行同形态，切换经 set_trace_enabled
     // 落偏好 + 记决策行（原生 Diag 页同行）。
     let mut trace_on = use_signal(diag::trace_enabled);
-    let mut level = use_signal(diag::level_filter);
-    // 来源分视图（扩展融合）：全部/应用/扩展，
-    // 同一引擎筛选，偏好与视窗页共用。
-    let mut source = use_signal(diag::source_filter);
-    let mut level_open = use_signal(|| false);
+    // 日志分类单维（全部/应用/扩展/警告/错误）：
+    // 同一引擎筛选，偏好与视窗页共用，预览不再
+    // 另设胶囊。
+    let mut category = use_signal(diag::category_filter);
+    let mut category_open = use_signal(|| false);
     // 归档表/当天正文的刷新计次：开关切换（可能清归
-    // 档）与等级切换后自增，驱动本页重算快照。
+    // 档）与分类切换后自增，驱动本页重算快照。
     let mut tick = use_signal(|| 0u32);
     let _ = tick.read();
     let autodel_on = *autodel.read();
     let trace_is_on = *trace_on.read();
-    let cur_level = *level.read();
-    let level_name = diag_level_label(cur_level);
+    let cur_category = *category.read();
+    let category_name = diag_category_label(cur_category);
     let archives = diag::archives();
-    let cur_source = *source.read();
-    let today_lines = diag::filter_lines_source(
-        &diag::lines(), cur_level, cur_source);
+    let all_today = diag::lines();
+    let summaries = diag::category_summaries(&all_today, cur_category);
+    let today_lines = diag::filter_lines_category(
+        &all_today, cur_category);
     let today_text = if today_lines.is_empty() {
         i18n::t("diag.empty")
     } else {
@@ -6157,32 +6161,32 @@ fn DiagView(
                     div {
                         class: "set-row",
                         onclick: move |_| {
-                            let open = *level_open.read();
-                            level_open.set(!open);
+                            let open = *category_open.read();
+                            category_open.set(!open);
                         },
                         div { class: "item-left",
                             div { class: "item-title",
-                                span { class: "item-title-text", "{i18n::t(\"diag.level\")}" }
+                                span { class: "item-title-text", "{i18n::t(\"diag.category\")}" }
                             }
                         }
-                        span { class: "diag-level-value", "{level_name}" }
-                        crate::icons::RowChevron { expanded: *level_open.read() }
+                        span { class: "diag-category-value", "{category_name}" }
+                        crate::icons::RowChevron { expanded: *category_open.read() }
                     }
-                    if *level_open.read() {
-                        div { class: "diag-level-opts",
+                    if *category_open.read() {
+                        div { class: "diag-category-opts",
                             div { class: "seg-row",
-                                for f in [diag::LevelFilter::All, diag::LevelFilter::Info, diag::LevelFilter::Warn, diag::LevelFilter::Error] {
+                                for f in diag::CategoryFilter::ALL {
                                     button {
-                                        class: if cur_level == f { "seg-btn sel" } else { "seg-btn" },
+                                        class: if cur_category == f { "seg-btn sel" } else { "seg-btn" },
                                         key: "{f.key()}",
                                         onclick: move |_| {
-                                            diag::set_level_filter(f);
-                                            level.set(f);
-                                            level_open.set(false);
+                                            diag::set_category_filter(f);
+                                            category.set(f);
+                                            category_open.set(false);
                                             let t = *tick.read();
                                             tick.set(t.wrapping_add(1));
                                         },
-                                        "{diag_level_label(f)}"
+                                        "{diag_category_label(f)}"
                                     }
                                 }
                             }
@@ -6211,24 +6215,47 @@ fn DiagView(
                         }
                     }
                     div { class: "diag-note", "{i18n::t(\"diag.trace_note\")}" }
+                    div { class: "about-div" }
+                    // 导出全部日志行（用户四条之二）：
+                    // 并入自动删除同卡、详细日志项下方；
+                    // 导出恒全量不认分类（diag::export_all）。
+                    div { class: "set-row",
+                        onclick: move |_| diag::export_all(),
+                        div { class: "item-left",
+                            div { class: "item-title",
+                                span { class: "item-title-text", "{i18n::t(\"diag.export_all\")}" }
+                            }
+                            div { class: "item-meta", "{i18n::t(\"diag.export_all_sub\")}" }
+                        }
+                        span { class: "diag-category-value", "{i18n::t(\"diag.export\")}" }
+                    }
                 }
                 div { class: "page-gap" }
-                div { class: "seg-row diag-source-row",
-                    for (f, label) in [(diag::SourceFilter::All, "diag.source_all"), (diag::SourceFilter::App, "diag.source_app"), (diag::SourceFilter::Extension, "diag.source_extension")] {
-                        button {
-                            class: if cur_source == f { "seg-btn sel" } else { "seg-btn" },
-                            key: "{f.key()}",
-                            onclick: move |_| {
-                                diag::set_source_filter(f);
-                                source.set(f);
-                                let t = *tick.read();
-                                tick.set(t.wrapping_add(1));
-                            },
-                            "{i18n::t(label)}"
+                div { class: "section-header diag-today-head", "{i18n::t(\"diag.today\")}" }
+                // 当日摘要卡（用户四条之三）：认日志
+                // 分类——全部四行详情，选分类只一行；
+                // 每行数量 + 最近新增时刻（无行显
+                // 暂无新增，不造时刻）。
+                div { class: "backup-card diag-summary-card",
+                    for sum in summaries.iter() {
+                        div { class: "set-row diag-summary-row",
+                            key: "{sum.category.key()}",
+                            div { class: "item-left",
+                                div { class: "item-title",
+                                    span { class: "item-title-text", "{diag_category_label(sum.category)}" }
+                                }
+                            }
+                            span { class: "diag-category-value",
+                                if let Some(when) = &sum.latest {
+                                    "{i18n::tf(\"diag.summary_detail\", &[(\"count\", &sum.count.to_string()), (\"when\", when)])}"
+                                } else {
+                                    "{i18n::tf(\"diag.summary_detail_none\", &[(\"count\", &sum.count.to_string())])}"
+                                }
+                            }
                         }
                     }
                 }
-                div { class: "section-header diag-today-head", "{i18n::t(\"diag.today\")}" }
+                div { class: "page-gap" }
                 // 当天卡：绿字黑底既有形态，整卡可点进
                 // 视窗页（标题取打开时刻 + .log）。空态
                 // （过滤后无行）加 is-empty：空文居中。
@@ -6293,12 +6320,12 @@ fn DiagView(
 /// 日志视窗页（2026-11-25 新增，与图片页同级）：顶部
 /// 区 = 返回钮 + 标题「YYYY-MM-DD HH:mm.log」+ 导出钮
 /// （PageHead 承担返回与标题、导出钮同位右上，走
-/// panels.css 全局类）；正文 = 该份日志全量行经等级
-/// 门槛过滤后的绿字黑底终端卡（与当天卡同款 .diag-
+/// panels.css 全局类）；正文 = 该份日志全量行经日志
+/// 分类过滤后的绿字黑底终端卡（与当天卡同款 .diag-
 /// body、纵向撑满可滚动）。导出走系统分享链（diag::
 /// export_log：File → canShare → share、下载兜底、结
 /// 局记 DIAG export 结果行），导出内容为全量行、不
-/// 受门槛过滤（取证口径）。返回经 go_back 回 Diag 页
+/// 受分类过滤（取证口径）。返回经 go_back 回 Diag 页
 /// （DiagView 重挂时自偏好与存储现读现算，状态自洽）。
 #[component]
 fn DiagLogPage(
@@ -6306,8 +6333,8 @@ fn DiagLogPage(
     closing: bool,
     on_back: EventHandler<()>,
 ) -> Element {
-    let shown = diag::filter_lines_source(
-        &req.lines, diag::level_filter(), diag::source_filter());
+    let shown = diag::filter_lines_category(
+        &req.lines, diag::category_filter());
     let body = if shown.is_empty() {
         i18n::t("diag.empty")
     } else {

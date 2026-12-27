@@ -32,9 +32,14 @@ const MAX_ARCHIVES: usize = 60;
 /// 过 AUTODEL_DAYS 天的归档。
 const AUTODEL_KEY: &str = "moment_diag_autodel_v1";
 const AUTODEL_DAYS: i64 = 30;
-/// 等级门槛偏好键（all/info/warn/error，缺失 = all）：
-/// 只控 Diag 页与日志视窗页的显示过滤，原文不删。
-const LEVEL_KEY: &str = "moment_diag_level_v1";
+/// 日志分类偏好键（all/app/ext/warn/error，缺失 =
+/// all，与原生 DiagViewFilter rawValue 同值）：只控
+/// Diag 页当日摘要/预览与日志视窗页的显示过滤，原文
+/// 不删。旧等级/来源双键只作迁移读（见 category_
+/// filter），新写只落本键。
+const CATEGORY_KEY: &str = "moment_diag_category_v1";
+const LEGACY_LEVEL_KEY: &str = "moment_diag_level_v1";
+const LEGACY_SOURCE_KEY: &str = "moment_diag_source_v1";
 /// trace 档开关偏好键（"1" 开，缺失/其余 = 关，默认关；
 /// 波次 2 Diag 分级，审计 §4.2）：流水类记行（相位/呈现/
 /// 开合/焦点/几何/量测）迁 trace 档，关时零记行、决策点
@@ -259,13 +264,14 @@ pub fn now_stamp() -> String {
 #[cfg(test)]
 mod trace_level_tests {
     use super::{
-        filter_lines, filter_lines_source, line_is_extension, line_level, Level,
-        LevelFilter, SourceFilter,
+        category_summaries, filter_lines_category, line_is_extension, line_level,
+        CategoryFilter, Level,
     };
 
     /// trace 档负对照（波次 2 Diag 分级）：T 标记行解析
-    /// 为 Trace；All 档可见、Info 档隐藏流水而决策行
-    /// （info/warn/error）两档都在——关档/过滤不吞决策链。
+    /// 为 Trace；全部/应用分类含流水行，警告分类只含
+    /// warn+error、错误分类不含 warn——分类过滤不吞
+    /// 决策链、也不把 warn 误升 error。
     #[test]
     fn trace_parse_and_filter() {
         assert_eq!(line_level("[01:02:03 T] SPLASH phase show"), Level::Trace);
@@ -274,17 +280,23 @@ mod trace_level_tests {
         assert_eq!(line_level("[01:02:03 E] ERR boom"), Level::Error);
         let lines: Vec<String> = [
             "[01:02:03 T] SPLASH phase show",
-            "[01:02:03] EDIT md apply",
-            "[01:02:03 W] DIAG cap",
+            "[01:02:04] EDIT md apply",
+            "[01:02:05 W] DIAG cap",
+            "[01:02:06] ERR boom",
         ]
         .iter()
         .map(|s| s.to_string())
         .collect();
-        assert_eq!(filter_lines(&lines, LevelFilter::All).len(), 3);
-        let info = filter_lines(&lines, LevelFilter::Info);
-        assert_eq!(info.len(), 2);
-        assert!(info.iter().all(|l| !l.contains(" T]")));
-        assert_eq!(filter_lines(&lines, LevelFilter::Warn).len(), 1);
+        assert_eq!(filter_lines_category(&lines, CategoryFilter::All).len(), 4);
+        assert_eq!(filter_lines_category(&lines, CategoryFilter::App).len(), 4);
+        assert_eq!(
+            filter_lines_category(&lines, CategoryFilter::Extension).len(), 0);
+        let warn = filter_lines_category(&lines, CategoryFilter::Warn);
+        assert_eq!(warn.len(), 2);
+        assert!(warn.iter().all(|l| !l.contains(" T]")));
+        let err = filter_lines_category(&lines, CategoryFilter::Error);
+        assert_eq!(err.len(), 1);
+        assert!(err[0].contains("ERR boom"));
     }
 
     /// 来源分视图负对照（扩展融合 + 双端同表
@@ -293,7 +305,7 @@ mod trace_level_tests {
     /// src 仍归扩展，ops-rescue/正文内嵌 src=
     /// /无 src 存量行归应用不误入扩展。
     #[test]
-    fn source_filter_splits_app_extension() {
+    fn category_splits_app_extension() {
         let lines: Vec<String> = [
             "[01:02:03] EDIT md apply src=editor",
             "[01:02:04] PLUGIN apply ok src=plugin",
@@ -318,16 +330,66 @@ mod trace_level_tests {
         for (line, want) in lines.iter().zip(expect_ext) {
             assert_eq!(line_is_extension(line), want, "{line}");
         }
-        let app = filter_lines_source(
-            &lines, LevelFilter::All, SourceFilter::App);
-        let ext = filter_lines_source(
-            &lines, LevelFilter::All, SourceFilter::Extension);
+        let app = filter_lines_category(&lines, CategoryFilter::App);
+        let ext = filter_lines_category(&lines, CategoryFilter::Extension);
         assert_eq!(app.len(), 4);
         assert_eq!(ext.len(), 8);
         assert_eq!(
-            filter_lines_source(
-                &lines, LevelFilter::All, SourceFilter::All).len(),
-            12);
+            filter_lines_category(&lines, CategoryFilter::All).len(), 12);
+        // 警告分类含扩展 warn 行（QUEUE W），不含 info
+        // 扩展行；错误分类为空（负对照：来源不冒充等级）。
+        assert_eq!(
+            filter_lines_category(&lines, CategoryFilter::Warn).len(), 1);
+        assert_eq!(
+            filter_lines_category(&lines, CategoryFilter::Error).len(), 0);
+    }
+
+    /// 当日摘要负对照：全部给四分类详情（数量+最近
+    /// 新增时刻，警告含错误、应用+扩展=总量），选
+    /// 分类只给该分类一行，空分类最近为 None 不造时
+    /// 刻；旧双键迁移认来源优先于等级、info 回全部。
+    #[test]
+    fn category_summary_and_legacy_migration() {
+        let lines: Vec<String> = [
+            "[01:00:01] EDIT a src=editor",
+            "[01:00:02] PLUGIN a src=plugin",
+            "[01:00:03 W] EDIT slow src=editor",
+            "[01:00:04] ERR boom",
+            "[01:00:05] PLUGIN b src=plugin",
+        ]
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
+        let all = category_summaries(&lines, CategoryFilter::All);
+        assert_eq!(all.len(), 4);
+        let got: Vec<(CategoryFilter, usize, Option<&str>)> = all
+            .iter()
+            .map(|s| (s.category, s.count, s.latest.as_deref()))
+            .collect();
+        assert_eq!(got, vec![
+            (CategoryFilter::App, 3, Some("01:00:04")),
+            (CategoryFilter::Extension, 2, Some("01:00:05")),
+            (CategoryFilter::Warn, 2, Some("01:00:04")),
+            (CategoryFilter::Error, 1, Some("01:00:04")),
+        ]);
+        let one = category_summaries(&lines, CategoryFilter::Extension);
+        assert_eq!(one.len(), 1);
+        assert_eq!(one[0].count, 2);
+        let empty = category_summaries(&lines[..1], CategoryFilter::Error);
+        assert_eq!(empty.len(), 1);
+        assert_eq!(empty[0].count, 0);
+        assert_eq!(empty[0].latest, None);
+        assert_eq!(
+            CategoryFilter::from_legacy(Some("extension"), Some("warn")),
+            CategoryFilter::Extension);
+        assert_eq!(
+            CategoryFilter::from_legacy(Some("all"), Some("error")),
+            CategoryFilter::Error);
+        assert_eq!(
+            CategoryFilter::from_legacy(None, Some("info")),
+            CategoryFilter::All);
+        assert_eq!(CategoryFilter::from_key("ext"), CategoryFilter::Extension);
+        assert_eq!(CategoryFilter::from_key("bogus"), CategoryFilter::All);
     }
 }
 
@@ -1045,104 +1107,130 @@ pub fn line_level(line: &str) -> Level {
     Level::Info
 }
 
-/// 等级门槛（Diag 页等级行的四档）：All 与 Info 同效
-/// （全显），Warn 起只显 warn+error，Error 只显 error。
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub enum LevelFilter {
+/// 日志分类（用户 2026-12-27 四条之一）：旧等级行
+/// 与来源胶囊双维收敛为单维五档——全部/应用/扩展/
+/// 警告/错误，与原生 DiagViewFilter 同值同序（key =
+/// all/app/ext/warn/error）。应用/扩展按来源面分，
+/// 警告含 warn+error、错误只含 error（原生
+/// diagViewFiltered 同语义）；只滤呈现，导出恒全量。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CategoryFilter {
     All,
-    Info,
+    App,
+    Extension,
     Warn,
     Error,
 }
 
-impl LevelFilter {
+impl CategoryFilter {
+    pub const ALL: [CategoryFilter; 5] = [
+        CategoryFilter::All,
+        CategoryFilter::App,
+        CategoryFilter::Extension,
+        CategoryFilter::Warn,
+        CategoryFilter::Error,
+    ];
+    /// 当日摘要在「全部」下的详情分类（不含全部本身）。
+    pub const DETAIL: [CategoryFilter; 4] = [
+        CategoryFilter::App,
+        CategoryFilter::Extension,
+        CategoryFilter::Warn,
+        CategoryFilter::Error,
+    ];
+
     pub fn key(self) -> &'static str {
         match self {
-            LevelFilter::All => "all",
-            LevelFilter::Info => "info",
-            LevelFilter::Warn => "warn",
-            LevelFilter::Error => "error",
+            CategoryFilter::All => "all",
+            CategoryFilter::App => "app",
+            CategoryFilter::Extension => "ext",
+            CategoryFilter::Warn => "warn",
+            CategoryFilter::Error => "error",
         }
     }
 
-    pub fn from_key(s: &str) -> LevelFilter {
+    pub fn from_key(s: &str) -> CategoryFilter {
         match s {
-            "info" => LevelFilter::Info,
-            "warn" => LevelFilter::Warn,
-            "error" => LevelFilter::Error,
-            _ => LevelFilter::All,
+            "app" => CategoryFilter::App,
+            "ext" | "extension" => CategoryFilter::Extension,
+            "warn" => CategoryFilter::Warn,
+            "error" => CategoryFilter::Error,
+            _ => CategoryFilter::All,
         }
     }
 
-    fn min_level(self) -> Level {
-        match self {
-            LevelFilter::All => Level::Trace,
-            LevelFilter::Info => Level::Info,
-            LevelFilter::Warn => Level::Warn,
-            LevelFilter::Error => Level::Error,
+    /// 旧双键迁移：来源已选应用/扩展时认来源（入口
+    /// 预置面），否则认旧等级 warn/error，info/all/
+    /// 缺失回全部（info 与全部同效全显）。
+    fn from_legacy(source: Option<&str>, level: Option<&str>) -> CategoryFilter {
+        match source {
+            Some("app") => return CategoryFilter::App,
+            Some("extension") => return CategoryFilter::Extension,
+            _ => {}
+        }
+        match level {
+            Some("warn") => CategoryFilter::Warn,
+            Some("error") => CategoryFilter::Error,
+            _ => CategoryFilter::All,
         }
     }
 }
 
-/// 当前等级门槛偏好（每次现读，Diag 页与视窗页同值）。
-pub fn level_filter() -> LevelFilter {
-    storage()
-        .and_then(|s| s.get_item(LEVEL_KEY).ok().flatten())
-        .map(|v| LevelFilter::from_key(&v))
-        .unwrap_or(LevelFilter::All)
+/// 当前日志分类偏好（每次现读，Diag 页与视窗页同
+/// 值）；新键缺失时按旧双键迁移读，不写回（用户改
+/// 选时才落新键）。
+pub fn category_filter() -> CategoryFilter {
+    let Some(s) = storage() else {
+        return CategoryFilter::All;
+    };
+    if let Ok(Some(v)) = s.get_item(CATEGORY_KEY) {
+        return CategoryFilter::from_key(&v);
+    }
+    let source = s.get_item(LEGACY_SOURCE_KEY).ok().flatten();
+    let level = s.get_item(LEGACY_LEVEL_KEY).ok().flatten();
+    CategoryFilter::from_legacy(source.as_deref(), level.as_deref())
 }
 
-/// 设等级门槛：落偏好 + 记结果行（等级变更属用户动
-/// 作，按硬规矩留痕）。
-pub fn set_level_filter(f: LevelFilter) {
+/// 设日志分类：落偏好 + 记结果行（分类变更属用户
+/// 动作，按硬规矩留痕）。
+pub fn set_category_filter(f: CategoryFilter) {
     if let Some(s) = storage() {
-        let _ = s.set_item(LEVEL_KEY, f.key());
+        let _ = s.set_item(CATEGORY_KEY, f.key());
     }
-    log("DIAG", &format!("level {}", f.key()));
+    log("DIAG", &format!("category {} src=diag-view", f.key()));
 }
 
-/// 按门槛过滤出行列（原文不动，只影响呈现）。
-pub fn filter_lines(lines: &[String], f: LevelFilter) -> Vec<String> {
-    let min = f.min_level();
+/// 一行是否属某分类（判据见 CategoryFilter 注）。
+pub fn line_in_category(line: &str, f: CategoryFilter) -> bool {
+    match f {
+        CategoryFilter::All => true,
+        CategoryFilter::App => !line_is_extension(line),
+        CategoryFilter::Extension => line_is_extension(line),
+        CategoryFilter::Warn => line_level(line) >= Level::Warn,
+        CategoryFilter::Error => line_level(line) == Level::Error,
+    }
+}
+
+/// 按分类过滤出行列（原文不动，只影响呈现；Diag
+/// 页预览与视窗页共用同一引擎）。
+pub fn filter_lines_category(
+    lines: &[String],
+    f: CategoryFilter,
+) -> Vec<String> {
     lines
         .iter()
-        .filter(|l| line_level(l) >= min)
+        .filter(|l| line_in_category(l, f))
         .cloned()
         .collect()
 }
 
-/// 来源维（扩展融合 2026-12-27）：同一日志引擎分视图
-/// 筛选应用/扩展，不双写不双存。扩展行判据双端同表
-/// （iOS diagExt* 常量镜像，锁 [352] 对账）：行首族
-/// BRIDGE/BRIDGEOPS/PLUGIN/OPS/QUEUE/INTENT 优先
-/// （带应用 src 亦归扩展），否则末位 src= 认
+/// 扩展来源判据（扩展融合 2026-12-27）：同一日志引
+/// 擎分视图筛选应用/扩展，不双写不双存。判据双端
+/// 同表（iOS diagExt* 常量镜像，锁 [352] 对账）：行
+/// 首族 BRIDGE/BRIDGEOPS/PLUGIN/OPS/QUEUE/INTENT
+/// 优先（带应用 src 亦归扩展），否则末位 src= 认
 /// bridge/plugin/queue/intent/relay 前缀或
 /// ops/continued/liveops 精确值（ops-rescue 救援行
 /// 归应用）；其余（含无 src 存量行）归应用。
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub enum SourceFilter {
-    All,
-    App,
-    Extension,
-}
-
-impl SourceFilter {
-    pub fn key(self) -> &'static str {
-        match self {
-            SourceFilter::All => "all",
-            SourceFilter::App => "app",
-            SourceFilter::Extension => "extension",
-        }
-    }
-    pub fn from_key(s: &str) -> SourceFilter {
-        match s {
-            "app" => SourceFilter::App,
-            "extension" => SourceFilter::Extension,
-            _ => SourceFilter::All,
-        }
-    }
-}
-
 pub const EXT_TAGS: [&str; 6] = [
     "BRIDGE", "BRIDGEOPS", "PLUGIN", "OPS", "QUEUE", "INTENT",
 ];
@@ -1151,7 +1239,7 @@ pub const EXT_SRC_PREFIXES: [&str; 5] = [
 ];
 pub const EXT_SRC_EXACT: [&str; 3] = ["ops", "continued", "liveops"];
 
-/// 一行是否扩展来源（判据见 SourceFilter 注）。
+/// 一行是否扩展来源（判据见上注）。
 pub fn line_is_extension(line: &str) -> bool {
     let Some(end) = line.find(']') else { return false };
     let rest = line.get(end + 2..).unwrap_or("");
@@ -1168,34 +1256,45 @@ pub fn line_is_extension(line: &str) -> bool {
         || EXT_SRC_EXACT.contains(&src.as_str())
 }
 
-const SOURCE_KEY: &str = "moment_diag_source_v1";
-
-pub fn source_filter() -> SourceFilter {
-    storage()
-        .and_then(|s| s.get_item(SOURCE_KEY).ok().flatten())
-        .map(|v| SourceFilter::from_key(&v))
-        .unwrap_or(SourceFilter::All)
+/// 当日摘要一分类详情：数量 + 最近新增时刻
+/// （HH:MM:SS，无行 None 不造时刻）。
+pub struct CategorySummary {
+    pub category: CategoryFilter,
+    pub count: usize,
+    pub latest: Option<String>,
 }
 
-pub fn set_source_filter(f: SourceFilter) {
-    if let Some(s) = storage() {
-        let _ = s.set_item(SOURCE_KEY, f.key());
-    }
-    log("DIAG", &format!("source {}", f.key()));
+fn line_clock(line: &str) -> Option<String> {
+    line.strip_prefix('[')
+        .and_then(|r| r.split(']').next())
+        .map(|h| h.trim_end_matches([' ', 'T', 'W', 'E']).to_string())
+        .filter(|h| !h.is_empty())
 }
 
-/// 等级×来源同一引擎过滤（Diag 页与视窗页共用）。
-pub fn filter_lines_source(
+/// 当日摘要按分类筛选（用户四条之三）：全部显示四
+/// 分类详情（数量、最近新增），选分类只显示该分
+/// 类；计数认 line_in_category 同一判据（警告含错
+/// 误、应用+扩展=总量），不另造分账口径。
+pub fn category_summaries(
     lines: &[String],
-    f: LevelFilter,
-    src: SourceFilter,
-) -> Vec<String> {
-    filter_lines(lines, f)
-        .into_iter()
-        .filter(|l| match src {
-            SourceFilter::All => true,
-            SourceFilter::App => !line_is_extension(l),
-            SourceFilter::Extension => line_is_extension(l),
+    selected: CategoryFilter,
+) -> Vec<CategorySummary> {
+    let cats: &[CategoryFilter] = if selected == CategoryFilter::All {
+        &CategoryFilter::DETAIL
+    } else {
+        std::slice::from_ref(&selected)
+    };
+    cats.iter()
+        .map(|&category| {
+            let mut count = 0usize;
+            let mut latest = None;
+            for line in lines {
+                if line_in_category(line, category) {
+                    count += 1;
+                    latest = line_clock(line).or(latest);
+                }
+            }
+            CategorySummary { category, count, latest }
         })
         .collect()
 }
@@ -1205,11 +1304,7 @@ pub fn filter_lines_source(
 pub fn today_summary() -> Option<(String, &'static str)> {
     let all = lines();
     let last = all.last()?;
-    let when = last
-        .strip_prefix('[')
-        .and_then(|r| r.split(']').next())
-        .map(|h| h.trim_end_matches([' ', 'T', 'W', 'E']).to_string())
-        .unwrap_or_default();
+    let when = line_clock(last).unwrap_or_default();
     let level_key = match line_level(last) {
         Level::Error => "diag.level_error",
         Level::Warn => "diag.level_warn",
@@ -1844,4 +1939,30 @@ pub fn export_log(stamp: &str, lines: &[String]) {
     } else {
         log("DIAG", &format!("export err {fname} download-failed src=diag"));
     }
+}
+
+/// 导出全部日志（用户四条之二，Diag 页设置卡详细
+/// 日志项下方）：归档旧→新逐段带冻结戳头 + 当天段，
+/// 一文件走 export_log 同链；导出恒全量、不认分类
+/// 筛选（取证口径，与原生 exportEverything 同语义，
+/// 段头认日期戳不写死语种文案）。
+pub fn export_all() {
+    let arch = archives();
+    let today = lines();
+    log(
+        "DIAG",
+        &format!(
+            "export-all archives={} today={} src=diag-view",
+            arch.len(),
+            today.len()
+        ),
+    );
+    let mut out: Vec<String> = Vec::new();
+    for a in &arch {
+        out.push(format!("==== {} ====", stamp_of(a.at)));
+        out.extend(a.lines.iter().cloned());
+    }
+    out.push(format!("==== {} ====", today_str()));
+    out.extend(today);
+    export_log(&format!("{}-diag", today_str()), &out);
 }

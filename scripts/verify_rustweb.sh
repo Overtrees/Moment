@@ -3158,9 +3158,9 @@ if 'return "none".to_string()' not in iz:
 if "#[cfg(test)]" not in iz:
     bad("imgzoom 单元测试缺失")
 
-# ImagePage 接线段（fn ImagePage → fn diag_level_label）。
+# ImagePage 接线段（fn ImagePage → fn diag_category_label）。
 i = main.find("fn ImagePage(")
-j = main.find("fn diag_level_label", i)
+j = main.find("fn diag_category_label", i)
 seg = main[i:j] if i >= 0 and j > i else ""
 if not seg:
     bad("ImagePage 段定位失败")
@@ -7317,7 +7317,7 @@ for n in ("max-width: var(--subpage-cap); margin-inline: auto;",
           ".recycle-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }",
           f".guide-search, .guide-empty-card, .empty-tip {{ max-width: calc(({os.environ['CSS_FULL']} - var(--subpage-card-gap)) / 2); }}",
           f".set-groups .seg-row, .diag-groups .seg-row {{ flex-wrap: wrap; max-width: {os.environ['CSS_FULL']}; }}",
-          ".diag-groups .diag-level-opts .seg-btn { flex: 1 1 0; min-width: 0; }",
+          ".diag-groups .diag-category-opts .seg-btn { flex: 1 1 0; min-width: 0; }",
           ".empty-tip { margin-top: 0;",
           f".backup-modal {{ width: {os.environ['CSS_FULL']}; max-width: var(--sheet-cap);",
           ".backup-history .backup-card { flex: 1; }",
@@ -9441,11 +9441,11 @@ for frag in ("M2 12s3.5-7 10-7", "M14.7 6.3a4.5", "M22 2 11 13"):
     if frag not in panel or frag not in icons:
         fail.append("四层图标路径不同源 " + frag)
 # 诊断分视图同一引擎 + 今日预览摘要
-for needle in ("SourceFilter", "line_is_extension",
-               "filter_lines_source", "today_summary"):
+for needle in ("CategoryFilter", "line_is_extension",
+               "filter_lines_category", "today_summary"):
     if needle not in diag:
         fail.append("诊断引擎缺 " + needle)
-if "diag.source_extension" not in main or "settings.diag_summary" not in settings:
+if "diag.filter_ext" not in main or "settings.diag_summary" not in settings:
     fail.append("诊断分视图/今日摘要未接线")
 # 诊断在其他组直达（扩展组之后、其他组之内）
 if not (settings.find("set-g-other") < settings.find("on_diag.call")):
@@ -9470,7 +9470,7 @@ for needle in ("autopurge_enabled", "settings.storage_usage",
 if "bridge.subtitle" in settings:
     fail.append("死键 bridge.subtitle 回潮")
 # 诊断行预置应用筛选
-if "SourceFilter::App" not in settings:
+if "CategoryFilter::App" not in settings:
     fail.append("诊断行未预置应用筛选")
 # 原扩展高级页承接面定名「运行状态」
 if "runStatus" not in panel:
@@ -9485,7 +9485,7 @@ keysets = [set(v) for v in packs.values()]
 if any(k != keysets[0] for k in keysets):
     fail.append("五语键集不齐平")
 for k in ("settings.general", "settings.extensions_group",
-          "settings.other", "diag.source_app", "perm.web_note"):
+          "settings.other", "diag.category", "perm.web_note"):
     if any(k not in packs[c] for c in codes):
         fail.append("五语缺键 " + k)
 # 新建笔记副标题不动
@@ -9764,6 +9764,77 @@ if fail:
     print("§157 FAIL: " + "; ".join(fail)); sys.exit(1)
 print("✓ §157 主钮直调WebAuthn+PIN折叠次钮+长说明只首次含无找回+凭据管理三动作先验证+错5冷却翻倍封顶持久化+新PIN下限6+PBKDF2 310k+blur遮屏60s/无操作5min重锁+失败分型红字五语")
 PYEOF157
+[ $? -ne 0 ] && FAIL=1
+
+echo "§158 诊断日志四条（2026-12-27：日志分类五档单维/导出全部入设置卡详细日志下方/当日摘要认分类/预览胶囊删统一分类控）"
+python3 - <<'PYEOF158'
+import json, sys
+from pathlib import Path
+fail = []
+def rd(p): return Path(p).read_text(encoding="utf-8")
+main = rd("rust/apps/web/src/main.rs")
+diag = rd("rust/apps/web/src/diag.rs")
+settings = rd("rust/apps/web/src/settings.rs")
+panels = rd("rust/apps/web/styles/panels.css")
+# 一 分类五档同值同序（原生 DiagViewFilter rawValue）
+for needle in ('CategoryFilter::All => "all"', 'CategoryFilter::App => "app"',
+               'CategoryFilter::Extension => "ext"',
+               'CategoryFilter::Warn => "warn"',
+               'CategoryFilter::Error => "error"',
+               "pub const ALL: [CategoryFilter; 5]",
+               "moment_diag_category_v1", "from_legacy"):
+    if needle not in diag:
+        fail.append("分类引擎缺 " + needle)
+if "diag.category" not in main or "CategoryFilter::ALL" not in main:
+    fail.append("分类行未接线")
+# 警告含错误、错误只含错误（行为语义锁）
+if "CategoryFilter::Warn => line_level(line) >= Level::Warn" not in diag:
+    fail.append("警告分类语义漂移")
+if "CategoryFilter::Error => line_level(line) == Level::Error" not in diag:
+    fail.append("错误分类语义漂移")
+# 二 导出全部入卡：序位 详细日志 < 导出全部 < 当天节
+pos = [main.find(k) for k in ("diag.trace_note", "diag.export_all",
+                              "diag-today-head")]
+if any(x < 0 for x in pos) or pos != sorted(pos):
+    fail.append(f"导出行序位不符 {pos}")
+if "diag::export_all()" not in main or "pub fn export_all()" not in diag:
+    fail.append("导出全部未接线")
+# 三 当日摘要认分类：全部四详情/选一，数量+最近
+for needle in ("category_summaries", "CategoryFilter::DETAIL",
+               "diag.summary_detail", "diag.summary_detail_none",
+               "diag-summary-card"):
+    if needle not in diag and needle not in main:
+        fail.append("当日摘要缺 " + needle)
+# 四 预览胶囊删：视窗页与预览同认 category_filter
+if main.count("diag::category_filter()") < 1:
+    fail.append("视窗页未认分类")
+if "filter_lines_category(\n        &all_today, cur_category)" not in main:
+    fail.append("当天预览未认分类")
+# 负对照：旧双维/胶囊/旧键回潮即红
+for bad in ("LevelFilter", "SourceFilter", "level_filter", "source_filter",
+            "filter_lines_source", "diag-source-row", "diag-level-opts",
+            '"diag.level"', '"diag.source_'):
+    if bad in main or bad in diag or bad in settings or bad in panels:
+        fail.append("旧形态残留 " + bad)
+# 五语新键齐平、退役键零残留
+codes = ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]
+packs = {c: json.loads(rd(f"rust/apps/web/lang/{c}.json")) for c in codes}
+if len({tuple(sorted(v)) for v in packs.values()}) != 1:
+    fail.append("五语键集不齐平")
+for k in ("diag.category", "diag.summary_detail",
+          "diag.summary_detail_none", "diag.export_all"):
+    if any(k not in packs[c] for c in codes):
+        fail.append("五语缺键 " + k)
+for k in ("diag.level", "diag.source_all", "diag.source_app",
+          "diag.source_extension", "diag.today_breakdown"):
+    if any(k in packs[c] for c in codes):
+        fail.append("退役键残留 " + k)
+if packs["zh-CN"].get("diag.category") != "日志分类":
+    fail.append("zh 分类名不符")
+if fail:
+    print("§158 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §158 分类五档同值+警告含错误+导出入卡序位+摘要认分类+胶囊零残留+五语齐平退役键清零")
+PYEOF158
 [ $? -ne 0 ] && FAIL=1
 
 echo "---"

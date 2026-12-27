@@ -651,9 +651,9 @@ pub(crate) fn SettingsView(
                     div { class: "about-div" }
                     div { class: "set-row", onclick: move |_| {
                         // 设置其他组诊断行预置应用
-                        // 筛选（扩展视图归扩展面板）。
-                        diag::set_source_filter(
-                            diag::SourceFilter::App);
+                        // 分类（扩展分类归扩展面板）。
+                        diag::set_category_filter(
+                            diag::CategoryFilter::App);
                         on_diag.call(());
                     },
                         SetRowIcon { name: "activity", color: "var(--cat-diag)" }

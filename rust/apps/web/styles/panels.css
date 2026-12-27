@@ -241,11 +241,10 @@
 .set-row .item-meta { margin-top: 2px; }
 /* 扩展融合设置行：前导正式符号无框分类色（槽认
    --icon-row-slot、标题左缘统一），状态值次级色；
-   诊断来源筛选片行与等级段同族。 */
+   诊断分类段同族。 */
 .set-row-icon { flex: 0 0 var(--icon-row-slot); width: var(--icon-row-slot); display: inline-flex; align-items: center; justify-content: center; }
 .set-row .item-left, .list-item .item-left { flex: 1; min-width: 0; }
 .set-row-state { color: var(--text-secondary); font-size: var(--font-13); white-space: nowrap; margin-left: 8px; }
-.diag-source-row { padding: 4px 0 8px; }
 /* 备份页导出/导入行首的蓝色描边图标（原版 BackupView） */
 .backup-row-icon { flex-shrink: 0; width: var(--icon-row-slot); color: var(--cat-ops); display: flex; align-items: center; justify-content: flex-start; }
 .about-div { height: 0.5px; background: var(--border-color); margin-left: 16px; margin-right: 16px; }
@@ -445,8 +444,11 @@
    不变；仅 Diag 页作用域，不动编辑器菜单内的轨道）。 */
 .diag-page .editor-column-toggle-track { position: relative; }
 .diag-page .editor-column-toggle-track::after { content: ""; position: absolute; inset: -7px 0; }
-.diag-level-value { color: var(--text-secondary); font-size: var(--font-14); margin-left: auto; padding-right: 6px; }
-.diag-level-opts { padding: 0 16px 14px; }
+/* 当日摘要行只读（数量+最近新增），不冒充可点行。 */
+.diag-summary-row { cursor: default; }
+.diag-summary-row:active { background: transparent; }
+.diag-category-value { color: var(--text-secondary); font-size: var(--font-14); margin-left: auto; padding-right: 6px; }
+.diag-category-opts { padding: 0 16px 14px; }
 /* 当天日志节标题上距收紧（2026-11-25 用户观感）：
    .section-header 默认 padding-top 24px 使设置卡下沿
    到标题达 52px（盒口径：卡 margin-bottom 16 +
@@ -591,12 +593,12 @@
     .about-contact { flex-direction: column; align-items: flex-start; gap: 6px; }
     .about-contact .about-val { white-space: nowrap; }
     /* 双列窄列 segmented 防溢出裁切：触发区
-       列宽 202 起，设置文字大小三段/诊断等级
-       四段总宽超列宽且卡 overflow:hidden 裁
+       列宽 202 起，设置文字大小三段/诊断分类
+       五段总宽超列宽且卡 overflow:hidden 裁
        切——段行可换行、段钮均分收缩，窄档
        单列逐值不变。 */
     .set-groups .seg-row, .diag-groups .seg-row { flex-wrap: wrap; max-width: 100%; }
-    .diag-groups .diag-level-opts .seg-btn { flex: 1 1 0; min-width: 0; }
+    .diag-groups .diag-category-opts .seg-btn { flex: 1 1 0; min-width: 0; }
 }
 .backup-history-empty { padding: 28px 16px; text-align: center; color: var(--glass-label-color); font-size: var(--font-14); }
 @container (min-width: 424px) {
@@ -636,7 +638,7 @@
         .about-contact { flex-direction: column; align-items: flex-start; gap: 6px; }
         .about-contact .about-val { white-space: nowrap; }
         .set-groups .seg-row, .diag-groups .seg-row { flex-wrap: wrap; max-width: 100%; }
-        .diag-groups .diag-level-opts .seg-btn { flex: 1 1 0; min-width: 0; }
+        .diag-groups .diag-category-opts .seg-btn { flex: 1 1 0; min-width: 0; }
     }
     @media (min-width: 464px) {
         .gesture-grid, .lang-group { display: grid; grid-template-columns: repeat(2, minmax(var(--subpage-col-min), 1fr)); gap: var(--subpage-card-gap); background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; border: none; border-radius: 0; overflow: visible; }
