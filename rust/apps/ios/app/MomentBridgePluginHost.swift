@@ -10,11 +10,15 @@
 // 仅限本宿主单点传入，分发器锁 [304] 核）。
 //
 // 资源上限：执行超时 5s（watchdog 判超时回
-// plugin_timeout；JSC 无公开中断 API，纯计算
-// 死循环线程无法强杀——deadline 门使一切
-// moment.call 在超时后必拒、单并发闸使超时未
-// 退出的插件占住运行位直至线程退出或 App 重
-// 启，CPU 档位 utility 限影响面）、单次运行
+// plugin_timeout 并持久停用该插件——宿主
+// API 一期③短期口径：手动在扩展页再启用才
+// 可再跑，横幅点名呈现；JSC 无公开中断
+// API，纯计算死循环线程无法强杀——deadline
+// 门使一切 moment.call/data/ui 在超时后必
+// 拒、单并发闸使超时未退出的插件占住运行
+// 位直至线程退出或 App 重启，CPU 档位
+// utility 限影响面。进程隔离/可中断引擎
+// 为远期项，未批准不开）、单次运行
 // moment.call 配额 200、脚本体积上限见包解析
 // （256KB）、回包载荷上限 256KB。脚本异常经
 // exceptionHandler 隔离回 plugin_script_error，
@@ -195,7 +199,16 @@ final class BridgePluginHost: ObservableObject {
                 "PLUGIN run_timeout id=\(pkg.id) "
                 + "limit=\(Int(Self.timeoutSeconds))s "
                 + "src=plugin:\(pkg.id)")
+            // 超时即持久停用（一期③）：落盘启
+            // 用集移除，手动再启用才可再跑；横
+            // 幅保留至用户知悉，不随线程退出清。
             DispatchQueue.main.async { [weak self] in
+                BridgePluginStore.shared
+                    .setEnabled(pkg.id, false)
+                DiagLog.shared.log(.warn,
+                    "PLUGIN timeout_auto_disabled "
+                    + "id=\(pkg.id) "
+                    + "src=plugin:\(pkg.id)")
                 self?.timeoutNotice = (
                     id: pkg.id,
                     name: pkg.manifest.name)
@@ -222,13 +235,9 @@ final class BridgePluginHost: ObservableObject {
                     .endSession(id: pkg.id)
             }
             gate.signal()
-            // 线程真退出即清超时态（运行位已释，
-            // 横幅解围使命完成）。
-            DispatchQueue.main.async { [weak self] in
-                if self?.timeoutNotice?.id == pkg.id {
-                    self?.timeoutNotice = nil
-                }
-            }
+            // 超时横幅不随线程退出清（一期③）：
+            // 插件已被持久停用，横幅保留至用户
+            // 知悉关闭，扩展页开关呈停用态。
             let ms = Int(
                 Date().timeIntervalSince(t0) * 1000)
             DiagLog.shared.log(

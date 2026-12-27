@@ -398,22 +398,17 @@ struct BridgePluginSectionView: View {
                 .font(FontFactory.font(
                     size: f12, weight: .regular))
                 .foregroundStyle(T.textSecondary)
+            // 超时已持久停用（一期③）：横幅只
+            // 留知悉关闭，再启用走本页开关手动
+            // 打开（停用态在列表/详情同步呈现）。
             HStack(spacing: 16) {
-                Button(Lang.t(
-                    "bridge.plugin_timeout_disable")) {
-                    store.setEnabled(notice.id, false)
-                    host.clearTimeoutNotice()
-                }
-                .font(FontFactory.font(
-                    size: f13, weight: .bold))
-                .foregroundStyle(T.warning)
                 Button(Lang.t(
                     "bridge.plugin_timeout_dismiss")) {
                     host.clearTimeoutNotice()
                 }
                 .font(FontFactory.font(
-                    size: f13, weight: .regular))
-                .foregroundStyle(T.textMain)
+                    size: f13, weight: .bold))
+                .foregroundStyle(T.warning)
             }
         }
         .padding(12)
