@@ -266,6 +266,11 @@ struct BridgePluginSectionView: View {
         let signed: Bool
         let iconSymbol: String
         let iconTint: String
+        /// 作者公钥指纹（待安装确认显，换钥
+        /// 时 previousFingerprint 为已装旧钥
+        /// 指纹、非空即换钥警示，一期⑤）。
+        var fingerprint: String = ""
+        var previousFingerprint: String = ""
     }
     /// 可更新判定单点（已安装段生命周期面）：
     /// 商店索引同 id 且版本更高才算可更新，
@@ -812,7 +817,10 @@ struct BridgePluginSectionView: View {
         }
     }
     func install(_ pkg: BridgePluginPackage) {
-        switch store.install(pkg) {
+        // 唯一安装入口为待安装详情确认（指纹
+        // 已全值呈现，一期⑤），故传换钥确认。
+        switch store.install(
+            pkg, confirmKeyChange: true) {
         case .success:
             showToast(Lang.tf(
                 "bridge.plugin_installed",

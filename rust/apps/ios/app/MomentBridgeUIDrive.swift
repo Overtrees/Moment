@@ -6,6 +6,33 @@ import Combine
 import SwiftUI
 import UIKit
 
+/// 安全面注册表（宿主 API 一期⑦）：不可被
+/// 界面操控驱动的面全集单源——标记面以
+/// accessibilityIdentifier=moment.safety.*
+/// 落各呈现文件，系统面（确认 alert/分享
+/// UIActivityViewController）由引擎按呈现
+/// 类判定。静态扫描锁核注册表与源码标记
+/// 双向一致（漏标/未登记标记即红）。
+enum BridgeSafetySurface {
+    /// 标记面 id 全集（安装/配对/吊销/配置/
+    /// 确认/横幅）。
+    static let markedIds: Set<String> = [
+        "moment.safety.plugin-install-confirm",
+        "moment.safety.pairing-scopes",
+        "moment.safety.pairing-confirm",
+        "moment.safety.revoke",
+        "moment.safety.scope-editor",
+        "moment.safety.plugin-detail-actions",
+        "moment.safety.client-key",
+        "moment.safety.uidrive-banner",
+    ]
+    /// 系统呈现安全面类名（确认/分享）。
+    static let presentedClassNames: Set<String> = [
+        "UIAlertController",
+        "UIActivityViewController",
+    ]
+}
+
 final class BridgeUIDriveEngine: ObservableObject {
     static let shared = BridgeUIDriveEngine()
 
@@ -71,12 +98,16 @@ final class BridgeUIDriveEngine: ObservableObject {
         return false
     }
 
+    /// 系统安全面呈现判定（一期⑦）：确认
+    /// alert 与分享 sheet 呈现中全拒驱动。
     private func alertPresented() -> Bool {
         guard let root = keyWindow()?
             .rootViewController else { return false }
         var vc: UIViewController? = root
         while let presented = vc?.presentedViewController {
-            if presented is UIAlertController {
+            if presented is UIAlertController
+                || presented
+                    is UIActivityViewController {
                 return true
             }
             vc = presented

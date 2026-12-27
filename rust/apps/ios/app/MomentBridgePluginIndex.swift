@@ -262,9 +262,24 @@ enum BridgePluginIndex {
                 case .failure(let e):
                     completion(.failure(e))
                 case .success(let pkg):
+                    // 全字段对账（一期⑤）：索引与
+                    // manifest 共有字段逐项一致
+                    // 才放行（description/i18n 为
+                    // 索引侧字段、manifest 无此项，
+                    // 不入对账）；任一不符整包拒。
                     let m = pkg.manifest
                     guard m.id == entry.id,
+                          m.name == entry.name,
                           m.version == entry.version,
+                          m.apiVersion
+                              == entry.apiVersion,
+                          m.author == entry.author,
+                          m.tools.sorted()
+                              == entry.tools.sorted(),
+                          m.uiDrive.sorted()
+                              == entry.uiDrive.sorted(),
+                          m.network.sorted()
+                              == entry.network.sorted(),
                           m.publicKey == entry.publicKey,
                           m.iconSymbol
                               == entry.iconSymbol,

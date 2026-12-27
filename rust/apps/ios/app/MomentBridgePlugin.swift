@@ -287,6 +287,26 @@ enum BridgePluginPackageParser {
         return Data(head.utf8) + Data(package.body.utf8)
     }
 
+    /// 作者公钥指纹（换钥确认呈现单点，
+    /// 一期⑤）：sha256(公钥 raw) 前 16 hex
+    /// 大写四位分组，与设备指纹同式；未签
+    /// 名/形态坏回空串。
+    static func keyFingerprint(
+        publicKeyB64: String) -> String {
+        guard let raw = Data(
+                base64Encoded: publicKeyB64),
+              raw.count == 32 else { return "" }
+        let hex = BridgeHash.sha256Hex(raw)
+            .uppercased()
+        let head = String(hex.prefix(16))
+        var out = ""
+        for (i, ch) in head.enumerated() {
+            if i > 0 && i % 4 == 0 { out += " " }
+            out.append(ch)
+        }
+        return out
+    }
+
     /// Ed25519 验签：公钥/签名形态坏或验签不
     /// 过一律 plugin_signature_invalid，绝不
     /// 降级为未签名安装。
@@ -542,10 +562,34 @@ final class BridgePluginStore: ObservableObject {
             declared: pkg.manifest.tools,
             scopes: scopes) {
         case .success:
-            return .success(pkg)
+            break
         case .failure(let e):
             return .failure(e)
         }
+        // 同 id 降级拒绝（一期⑤）：已装版本
+        // 更高时旧包不入确认页、不自动覆盖。
+        if let existing = installed.first(
+            where: { $0.id == pkg.id }),
+           BridgePluginIndex.compareVersion(
+               pkg.manifest.version,
+               existing.package.manifest
+                   .version) < 0 {
+            DiagLog.shared.log(.warn,
+                "PLUGIN downgrade_rejected "
+                + "id=\(pkg.id) "
+                + "from="
+                + "\(existing.package.manifest.version)"
+                + " to=\(pkg.manifest.version) "
+                + "src=plugin:\(pkg.id)")
+            return .failure(BridgeToolError(
+                code: "plugin_downgrade_rejected",
+                message: "plugin downgrade "
+                    + "rejected: "
+                    + "\(existing.package.manifest.version)"
+                    + " -> "
+                    + pkg.manifest.version))
+        }
+        return .success(pkg)
     }
 
     /// 安装（确认页点按后）：原文落盘、默认启
@@ -553,8 +597,41 @@ final class BridgePluginStore: ObservableObject {
     /// preview 校验，落盘前复验签名防预览后
     /// 篡改）。
     func install(
-        _ package: BridgePluginPackage
+        _ package: BridgePluginPackage,
+        confirmKeyChange: Bool = false
     ) -> Result<Void, BridgeToolError> {
+        // 降级/换钥门（一期⑤，落盘前复核防
+        // 预览后状态变化）：降级恒拒；同 id
+        // 公钥变化（含签↔未签）须确认页显
+        // 指纹全量确认后才放行，默认拒。
+        if let existing = installed.first(
+            where: { $0.id == package.id }) {
+            let old = existing.package.manifest
+            if BridgePluginIndex.compareVersion(
+                package.manifest.version,
+                old.version) < 0 {
+                return .failure(BridgeToolError(
+                    code: "plugin_downgrade_rejected",
+                    message: "plugin downgrade "
+                        + "rejected: \(old.version)"
+                        + " -> "
+                        + package.manifest.version))
+            }
+            if old.publicKey
+                != package.manifest.publicKey,
+               !confirmKeyChange {
+                DiagLog.shared.log(.warn,
+                    "PLUGIN key_change_unconfirmed "
+                    + "id=\(package.id) "
+                    + "src=plugin:\(package.id)")
+                return .failure(BridgeToolError(
+                    code: "plugin_key_change_"
+                        + "confirmation_required",
+                    message: "plugin signing key "
+                        + "changed; fingerprint "
+                        + "confirmation required"))
+            }
+        }
         if package.manifest.isSigned,
            case .failure(let e) =
             BridgePluginPackageParser

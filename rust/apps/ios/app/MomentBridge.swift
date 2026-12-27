@@ -983,11 +983,9 @@ final class BridgeCoordinator: ObservableObject {
             lastPongAtPub = lastPongAt
             finishProbeIfSatisfied()
         case "revoke-notice":
-            identity.clearPairing()
-            BridgeEventHub.shared.clearAll()
-            scopes = []
-            stopHeartbeat()
-            transport.close(suppressNotify: true)
+            // 与 App 主动吊销同收口单点（一期
+            // ⑨）：设备钥/E2E 钥双路径一致删。
+            revokeLocalCleanup()
             DiagLog.shared.log(.warn,
                 "BRIDGE revoked via=relay")
             setState("revoked", reason: "relay")
