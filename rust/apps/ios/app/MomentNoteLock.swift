@@ -40,10 +40,25 @@ final class NoteLockSession: ObservableObject {
         unlockedIds = new
     }
     @Published private(set) var privacyShield = false
+    /// 过渡节拍单源（锁定过渡优化批一）：遮屏
+    /// 回前台 120ms 淡完才触发自动验证（单时
+    /// 钟，不与淡出同拍）；编辑门自动验证等
+    /// push 落定后 +60ms 再弹系统提示（push
+    /// 与提示串行）。两值行为常数、断言锁 360。
+    static let shieldFadeDuration = 0.12
+    static let gateSettleDelayMs = 60
+    /// 验证代次（批一竞态防护）：切后台/离开
+    /// 重锁递增；authenticate 发起时捕获、成
+    /// 功落账前校验——Face ID 成功回调迟到于
+    /// relock-all 时转 .stale 丢弃，解锁入会
+    /// 话/导出票据/批量落锁全消费方同经此门、
+    /// 零免验证揭示。inactive（提示本身）不
+    /// 递增，不自锁。
+    private(set) var authEpoch = 0
     /// 遮屏呈现态（锁定批一）：mounted/opacity
     /// 与 privacyShield 分工——inactive 当拍零
     /// 动画 mounted+opacity=1（任务切换器快照
-    /// 前落定），回 active 后 160ms 淡出再卸
+    /// 前落定），回 active 后 120ms 淡出再卸
     /// 载（后台已重锁、编辑门验证在淡出之后，
     /// 淡出不放行正文）。根视图专用面消费。
     @Published private(set) var shieldMounted = false
@@ -128,10 +143,13 @@ final class NoteLockSession: ObservableObject {
     /// 消（静默）、failed=验证失败（红字/红
     /// 条）、unavailable=无设备密码不可评估
     /// （常驻说明+去设置）、busy=已有验证在飞
-    /// （静默，防双点误报失败）。
+    /// （静默，防双点误报失败）、stale=验证期
+    /// 间已切后台/离开、代次不符成功作废（批
+    /// 一，静默不落账；编辑门据此在前台重排
+    /// 自动验证一次）。
     enum AuthResult {
         case success, cancelled, failed
-        case unavailable, busy
+        case unavailable, busy, stale
     }
     /// 无设备密码判据（门常驻说明面）：只查可
     /// 评估性、不弹系统提示。
@@ -208,6 +226,9 @@ final class NoteLockSession: ObservableObject {
         }
         authInFlight = true
         defer { authInFlight = false }
+        // 代次捕获（批一）：发起拍记 authEpoch，
+        // 成功回账前与现值比对（见下方 stale）。
+        let epochAtStart = authEpoch
         let outcome = await withCheckedContinuation {
             (cont: CheckedContinuation<
                 (Bool, Int?), Never>) in
@@ -221,7 +242,18 @@ final class NoteLockSession: ObservableObject {
             }
         }
         let result: AuthResult
-        if outcome.0 {
+        if outcome.0, epochAtStart != authEpoch {
+            // 成功迟到于切后台/离开重锁：作废不
+            // 落账（会话入集/票据/批量翻标记全
+            // 在消费方 success 支，stale 同取消
+            // 静默），决策行带双代次可判读。
+            DiagLog.shared.log(.info,
+                "LOCK auth discard epoch"
+                + " start=\(epochAtStart)"
+                + " now=\(authEpoch) src=\(src)"
+                + " purpose=\(purpose.diagName)")
+            result = .stale
+        } else if outcome.0 {
             result = .success
         } else {
             switch outcome.1 ?? -1 {
@@ -306,7 +338,7 @@ final class NoteLockSession: ObservableObject {
                 + " n=\(ids.count) ttl=60 src=\(src)")
             successHaptic(src: src)
             return true
-        case .cancelled, .busy:
+        case .cancelled, .busy, .stale:
             return false
         case .failed:
             FailToast.shared.showError(
@@ -328,7 +360,7 @@ final class NoteLockSession: ObservableObject {
         else { return true }
         switch await authenticate(src: src) {
         case .success: return true
-        case .cancelled, .busy: return false
+        case .cancelled, .busy, .stale: return false
         case .failed:
             FailToast.shared.showError(
                 Lang.t("lock.failed"))
@@ -348,9 +380,13 @@ final class NoteLockSession: ObservableObject {
         unlockedAt[id] = Date()
     }
 
-    /// 重锁单篇（离开编辑页/菜单立即锁定）：
-    /// 会话集、解锁时刻、导出票据同清该篇。
+    /// 重锁单篇（真正离开编辑页/菜单立即锁
+    /// 定）：会话集、解锁时刻、导出票据同清
+    /// 该篇；代次递增作废在飞验证的迟到成功
+    /// （批一，未入会话集也递增——门面验证中
+    /// 离开同防）。
     func relock(_ id: String, src: String) {
+        authEpoch += 1
         unlockedAt[id] = nil
         exportTicketIds.remove(id)
         guard unlockedIds.contains(id) else { return }
@@ -359,14 +395,19 @@ final class NoteLockSession: ObservableObject {
             "LOCK session relock id=\(id) src=\(src)")
     }
 
-    /// 切后台重锁全部 + 遮屏；回前台遮屏 160ms
-    /// 淡出（会话已清，编辑门重新验证，淡出只
-    /// 揭门面不揭正文）。inactive 当拍零动画上
-    /// 屏：mounted/opacity 同拍落定、无过渡，
-    /// 快照面零正文帧。
+    /// 切后台重锁全部 + 遮屏；回前台遮屏 120ms
+    /// 淡出（会话已清，编辑门验证挂淡完拍、
+    /// 单时钟，淡出只揭门面不揭正文）。
+    /// inactive 当拍零动画上屏：mounted/
+    /// opacity 同拍落定、无过渡，快照面零正
+    /// 文帧。
     func noteScenePhase(_ phase: ScenePhase) {
         switch phase {
         case .background:
+            // 代次递增先于 relock-all（批一）：
+            // 在飞验证成功回调无论落在哪拍都与
+            // 新代次不符、stale 丢弃不塞回会话。
+            authEpoch += 1
             raiseShield()
             // 批二：后台失效导出票据+解锁时刻，
             // 并置待自动验证标记（回前台编辑门
@@ -399,11 +440,14 @@ final class NoteLockSession: ObservableObject {
             privacyShield = false
             shieldFadeToken += 1
             let token = shieldFadeToken
-            withAnimation(.easeOut(duration: 0.16)) {
+            withAnimation(.easeOut(
+                duration: Self.shieldFadeDuration)) {
                 shieldOpacity = 0
             }
             DispatchQueue.main.asyncAfter(
-                deadline: .now() + 0.16) { [weak self] in
+                deadline: .now()
+                    + Self.shieldFadeDuration) {
+                [weak self] in
                 guard let self,
                       self.shieldFadeToken == token,
                       !self.privacyShield else { return }
@@ -730,7 +774,7 @@ extension EditorView {
                                 .noteFirstLockIfNeeded(
                                     src: "editor-menu")
                         }
-                    case .cancelled, .busy:
+                    case .cancelled, .busy, .stale:
                         break
                     case .failed:
                         FailToast.shared.showError(
@@ -884,7 +928,7 @@ extension ListView {
                         src: src)
                 }
                 done(true)
-            case .cancelled, .busy:
+            case .cancelled, .busy, .stale:
                 done(false)
             case .failed:
                 FailToast.shared.showError(

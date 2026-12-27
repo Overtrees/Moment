@@ -130,20 +130,52 @@ struct EditorView: View {
                 ui.lockGateFailed = false
             case .cancelled, .busy:
                 break
+            case .stale:
+                // 成功作废于切后台/离开（批一代
+                // 次）：已回前台且门仍在位则复位
+                // 自动标记、按落定节拍重排一次；
+                // 仍在后台/遮屏期不排，回前台路
+                // 径（遮屏淡完）自会触发。
+                ui.lockAutoTried = false
+                if !lockSession.privacyShield {
+                    autoUnlockIfGated(
+                        afterMs: NoteLockSession
+                            .gateSettleDelayMs)
+                }
             }
         }
     }
-    /// 锁定门自动验证：门在位、前台、本会话未
-    /// 自动试过才触发一次系统验证。无密码时不
-    /// 弹提示、只呈常驻说明+去设置。
-    func autoUnlockIfGated() {
-        guard lockGated, !lockSession.privacyShield,
-              !ui.lockAutoTried else { return }
+    /// 锁定门自动验证排程（批一节拍）：门在
+    /// 位、本会话未自动试过才排；延迟到拍复
+    /// 查门/遮屏/在飞——push 落定 +60ms（入
+    /// 页路）或遮屏 120ms 淡完（回前台路）才
+    /// 弹系统提示，转场/淡出与提示串行不同
+    /// 拍。排程即置自动标记防双排；到拍遮屏
+    /// 在位（又切走）复位标记待回前台路重排。
+    /// 无密码时不弹提示、只呈常驻说明+去设
+    /// 置。
+    func autoUnlockIfGated(afterMs: Int) {
+        guard lockGated, !ui.lockAutoTried
+        else { return }
         ui.lockAutoTried = true
         ui.lockGateUnavailable =
             !lockSession.canAuthenticate()
         guard !ui.lockGateUnavailable else { return }
-        performGateUnlock(src: "editor-gate-auto")
+        ui.lockAutoSeq += 1
+        let seq = ui.lockAutoSeq
+        DispatchQueue.main.asyncAfter(
+            deadline: .now()
+                + .milliseconds(afterMs)) {
+            guard ui.lockAutoSeq == seq,
+                  lockGated else { return }
+            if lockSession.privacyShield {
+                ui.lockAutoTried = false
+                return
+            }
+            guard !lockSession.authInFlight
+            else { return }
+            performGateUnlock(src: "editor-gate-auto")
+        }
     }
 
     // 编辑页口径（Web .detail/.editor-fab/.editor-title-dock）：
@@ -195,7 +227,23 @@ struct EditorView: View {
                         .easeOut(duration: 0.16))))
             }
         }
-        .onAppear { autoUnlockIfGated() }
+        // 自动验证等 push 落定（批一）：onAppear
+        // 在转场窗内不即弹——已落定呈现（图片
+        // 页返回/关联替换后）settleTick>0 按
+        // +60ms 排，未落定等下方 settleTick 落
+        // 定拍同排，push 与系统提示串行。
+        .onAppear {
+            if editor.settleTick > 0 {
+                autoUnlockIfGated(
+                    afterMs: NoteLockSession
+                        .gateSettleDelayMs)
+            }
+        }
+        .onChange(of: editor.settleTick) { _ in
+            autoUnlockIfGated(
+                afterMs: NoteLockSession
+                    .gateSettleDelayMs)
+        }
         .onChange(of: lockSession.privacyShield) {
             shield in
             guard !shield else { return }
@@ -203,7 +251,10 @@ struct EditorView: View {
             // 标记并自动验证一次（Face ID 提示
             // 的 inactive 回 active 不复位，取消
             // 后不循环弹）；无密码态同拍刷新，
-            // 自设置返回设好密码即可手动/自动验。
+            // 自设置返回设好密码即可手动/自动
+            // 验。验证挂遮屏淡完拍（批一单时
+            // 钟：120ms 淡完再触发，不与淡出同
+            // 拍）。
             if lockSession
                 .consumeBackgroundAutoVerify() {
                 ui.lockAutoTried = false
@@ -212,12 +263,15 @@ struct EditorView: View {
                 ui.lockGateUnavailable =
                     !lockSession.canAuthenticate()
             }
-            autoUnlockIfGated()
+            autoUnlockIfGated(
+                afterMs: Int(NoteLockSession
+                    .shieldFadeDuration * 1000))
         }
-        .onDisappear {
-            lockSession.relock(editor.item.id,
-                               src: "editor-leave")
-        }
+        // 离开重锁不在此（批一）：onDisappear
+        // 图片页压栈同触发、看图返回会被迫重
+        // 验——重锁挂宿主 endSession 真正离开
+        // （pop 到根/替换，图片页压栈不达），
+        // 门面/正文两路入图节拍统一。
     }
 
     /// 正文尾修饰链独立成段（动画/对话框/
@@ -813,10 +867,10 @@ struct EditorView: View {
             editor.clearDocSelectAll(
                 reason: "leave")
             editor.saveNow()
-            // 离开重锁（单篇会话解锁收口）：回列
-            // 表/切篇后卡面与再打开恒重新验证。
-            lockSession.relock(editor.item.id,
-                               src: "editor-leave")
+            // 离开重锁不在此（批一）：图片页压栈
+            // 同触发 onDisappear、看图返回保持会
+            // 话；真离开重锁挂宿主 endSession
+            // （pop 到根/替换）单点。
             // Spotlight 批量提交点（线 CP 裁定
             // ⑤）：离开编辑器即落盘批量点，防抖
             // 待提交快照立即提交，不等防抖窗。

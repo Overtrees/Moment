@@ -473,6 +473,14 @@ final class EditorTransitionHost {
         // 会话真终点收口（手势返回/桥关闭/关联
         // 替换同经此点，图片页压栈不达）：新建空
         // 笔记在此判丢弃，存量篇 saveNow 不变。
+        // 离开重锁挂此真正离开点（批一）：图片
+        // 页压栈只触发编辑页 onDisappear 不达本
+        // 点、看图返回保持会话免重验；pop 到根/
+        // 替换才重锁并递增验证代次（在飞成功迟
+        // 到作废）。门面/正文两路同此单点。
+        NoteLockSession.shared.relock(
+            session.editor.item.id,
+            src: "editor-leave")
         session.editor.closeSession(via: "session-end")
         // 在飞兜底清（fix_create_transition_
         // flicker）：会话收口时其转场必已落定，
