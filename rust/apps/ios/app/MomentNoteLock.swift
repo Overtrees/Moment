@@ -511,17 +511,12 @@ struct NoteLockGateView: View {
     let unavailable: Bool
     let onUnlock: () -> Void
     let onBack: () -> Void
-    @ObservedObject private var lockSession =
-        NoteLockSession.shared
+    @ObservedObject private var lockSession = NoteLockSession.shared
     @EnvironmentObject private var langStore: LangStore
-    @ScaledMetric(relativeTo: .title3)
-    private var f20: CGFloat = 20
-    @ScaledMetric(relativeTo: .body)
-    private var f17: CGFloat = 17
-    @ScaledMetric(relativeTo: .footnote)
-    private var f13: CGFloat = 13
-    @ScaledMetric(relativeTo: .subheadline)
-    private var f15Gate: CGFloat = 15
+    @ScaledMetric(relativeTo: .title3) private var f20: CGFloat = 20
+    @ScaledMetric(relativeTo: .body) private var f17: CGFloat = 17
+    @ScaledMetric(relativeTo: .footnote) private var f13: CGFloat = 13
+    @ScaledMetric(relativeTo: .subheadline) private var f15Gate: CGFloat = 15
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -567,7 +562,7 @@ struct NoteLockGateView: View {
                      : failed ? Lang.t("lock.failed") : " ")
                     .font(FontFactory.font(
                         size: f13, weight: .bold))
-                    .foregroundStyle(T.iconSafeDanger)
+                    .foregroundStyle(T.iconDanger)
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
                     .opacity(unavailable || failed ? 1 : 0)
