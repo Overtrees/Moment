@@ -67,7 +67,10 @@ checks = {
       and 'IconCategory.color("ops")' in perm
       and 'IconCategory.color("diag")' in perm
       and 'IconCategory.color("connector")' in perm
-      and ".settingsTwoColumn ? 16 : 24" in perm
+      # 改判（351 权限两面）：摘要卡在上，
+      # 双/单列栏顶统一 16，不再 16/24 分档。
+      and 'PermKind.activeKinds, 16)' in perm
+      and ".settingsTwoColumn ? 16 : 24" not in perm
       and "statusWord(kind, status)" in perm
       and "spacing: 11" not in perm
       and "color: T.accent" not in perm,

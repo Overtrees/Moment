@@ -42,7 +42,8 @@ keys = ("lock.bar_lock", "lock.bar_remove",
         "lock.done_locked_n",
         "lock.done_removed_n",
         "lock.first_title", "lock.first_body",
-        "lock.hint_open", "lock.hint_unlocked",
+        # hint_unlocked 随已解锁 label 整替退役。
+        "lock.hint_open",
         "lock.aria_masked",
         "lock.aria_unlocked",
         "lock.bridge_refused_n")

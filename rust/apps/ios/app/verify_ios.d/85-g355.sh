@@ -61,7 +61,9 @@ checks = {
       and "lockedBackupCount" in backup
       and backup.find("verifyForLockedAction")
           < backup.find("exportZipAsync")
-      and 'src: "backup-export"' in backup,
+      # 批三确认面重排后 src: 与值跨行，
+      # 认值字面+验证序位，不锁排版。
+      and '"backup-export"' in backup,
   # 根遮屏：不透明专用面挂根全屏+VO 树隐藏，
   # inactive 零动画、回前台淡出（过渡批一
   # 改判 120ms 单时钟常量，血统 360）；编辑

@@ -968,7 +968,7 @@
   "guide.g3_title": "Moment Extensions",
   "guide.g3_sub": "Pairing, plugins, queue, shortcuts",
   "bridge.cap_uidrive": "Interface control",
-  "bridge.pair_cap_uidrive_note": "Tap and type for you, except confirmation screens",
+  "bridge.pair_cap_uidrive_note": "Tap/type for you, except confirmations",
   "bridge.uidrive_banner": "Plugin “{name}” is controlling the interface",
   "bridge.uidrive_stop": "Stop",
   "bridge.plugin_uidrive_declared": "Declares interface control: {caps} (requires the Interface control pairing option)",

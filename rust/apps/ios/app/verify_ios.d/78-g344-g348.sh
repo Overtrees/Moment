@@ -20,6 +20,7 @@ editor_tools = code(
     "MomentBridgeEditorTools.swift")
 uidrive = code("MomentBridgeUIDrive.swift")
 types = code("MomentLibraryTypes.swift")
+persist = code("MomentLibraryPersist.swift")
 guide = code("MomentUserGuide.swift")
 packs = {}
 for c in ("zh-CN", "zh-TW", "en-US",
@@ -33,8 +34,10 @@ guide_keys = all(
     for c in packs)
 checks = {
   # Memo JSON locked 读面（raw 可选布尔）。
+  # 改判：locked 读键在 Persist makeItem
+  # （m["locked"]），类型面只承字段。
   "memo_locked_read": "var locked: Bool" in types
-      and 'raw["locked"]' in types,
+      and 'locked: m["locked"] as? Bool' in persist,
   # 列表最小形：锁定分支只回 id/title/locked，
   # 且在完整摘要构造之前。
   "list_minimal": "if item.locked {" in read_tools
@@ -238,8 +241,11 @@ checks = {
           "generalSection", "extensionsSection",
           "dataSection", "permissionsSection",
           "otherSection"))
+      # 改判（354）：天气归扩展，通用组
+      # 语言行在扩展组之前、根页无天气行。
       and root.rfind('"settings.language"')
-          < root.rfind('"settings.weather"')
+          < root.rfind('"settings.extensions_group"')
+      and '"settings.weather"' not in root
       and "toggleTwoPane" not in root
       and "twoPaneRow" not in root),
   # 旧高级页路由零残留（扩展运行状态除外）

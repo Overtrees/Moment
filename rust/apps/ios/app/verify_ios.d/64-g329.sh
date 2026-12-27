@@ -55,9 +55,14 @@ checks = {
   # 面板锚认 moreBtnFrame 实测帧：顶=钮底
   # +6、右缘齐钮、帧缺失回落59/16；菜单
   # 与导出同消费，写死59退役
+  # 改判（横屏菜单多移根治）：锚认编辑
+  # ZStack 本地帧 moreBtnLocalFrame，定义
+  # 单点在 Panels、菜单与导出同消费。
   "panel_anchor":
-      "ui.moreBtnFrame" in panels
+      "ui.moreBtnLocalFrame" in panels
       and "f.maxY" in panels
+      and "menuPanelTopPad" in panels
+      and "menuPanelTrailingPad" in panels
       and "menuPanelTopPad" in export
       and "menuPanelTrailingPad" in export
       and ".padding(.top, 59)" not in panels

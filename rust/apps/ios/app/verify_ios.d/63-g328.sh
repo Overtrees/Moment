@@ -19,10 +19,14 @@ checks = {
       and '"openAdvanced"' not in root
       and "advancedTwoColumn" not in strip(
           "MomentSubpageLayout.swift"),
+  # 改判（354 设置分组差项）：天气归扩展、
+  # 设置根不重复入口；扩展页承天气行+子页。
   "weather_in_general":
-      root.rfind('"settings.general"')
-      < root.rfind('"settings.weather"')
-      < root.rfind('"settings.extensions"'),
+      '"settings.weather"' not in root
+      and root.rfind('"settings.general"')
+          < root.rfind('"settings.extensions_group"')
+      and '"settings.weather"' in strip(
+          "MomentBridgeSettings.swift"),
   "perm_in_permissions":
       root.rfind("dataSection")
       < root.rfind("permissionsSection")

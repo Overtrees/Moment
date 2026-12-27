@@ -24,7 +24,9 @@ ext = code("MomentBridgeExtUX.swift")
 # 合并包合入改判，判据强度不变）。
 setadv = code("MomentSettings.swift")
 panel = open("../../web/plugin-host/panel.js").read()
-host = open("../../web/src/plugin_host.rs").read()
+# 改判：Web 胶水外置 connection.js，
+# host 现读面随迁（plugin_host.rs 只装载）。
+host = open("../../web/plugin-host/connection.js").read()
 setter = live.split("static func setNotifyEnabled")[1] \
     .split("static var notifyEnabled")[0]
 toggle = adv.split("bridge.notify\"")[1] \
@@ -53,12 +55,16 @@ checks = {
   # 快照 paired 只作 host 回落字段、panel
   # 不消费；host 双 getter 现读
   # MomentRelayClient.getState()。
+  # 改判：panel 现读优先、快照字段只作
+  # 无现读注入时回落（序位锁）；connection
+  # 现读 MomentRelayClient.getState()。
   "web_relay_live":
-      "relay.getState" in panel
-      and "relay.getState()" in panel
-      and "relay.paired" not in panel
-      and "getState: () =>" in host
-      and "MomentRelayClient.getState()" in host,
+      "relay.getState()" in panel
+      and panel.index("relay.getState()")
+          < panel.index("relay.paired")
+      and "MomentRelayClient.getState()" in panel
+      and "MomentRelayClient" in host
+      and ".getState()" in host,
 }
 bad = [k for k, v in checks.items() if not v]
 print("CC346 FAIL " + ",".join(bad) if bad

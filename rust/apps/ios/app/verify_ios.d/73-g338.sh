@@ -23,7 +23,9 @@ joined = "\n".join(allswift.values())
 consumers = {
   "MomentSettingsAdvanced.swift": 1,
   "MomentUserGuide.swift": 3,
-  "MomentPermissionsView.swift": 3,
+  # 改判（351）：未授组退役，权限页
+  # RowChevron 消费 3→2。
+  "MomentPermissionsView.swift": 2,
   "MomentBridgePluginSettings.swift": 3,
   "MomentBridgeAdvanced.swift": 1,
   "MomentBridgeExtUX.swift": 1,
@@ -58,12 +60,15 @@ checks = {
       and all(
           "Icons.chevronDown" not in src
           for f, src in allswift.items()
+          # 查找上下钮随 FindBar 拆分迁出
+          # Panels，白名单随迁（同面同钮）。
           if f not in ("MomentEditorViewPanels.swift",
+                       "MomentEditorFindBar.swift",
                        "MomentMdBlockViews.swift")),
   "expanded_single": all(k in joined for k in (
       "RowChevron(expanded: ui.showQueueDetail)",
       "RowChevron(expanded: ui.showOtherInstall)",
-      "RowChevron(expanded: ui.showUnused)",
+      # showUnused 展开行随未授组退役（351）。
       "RowChevron(expanded: ui.categoryOpen)",
       "RowChevron(expanded: model.expanded)")),
   "line_cap": all(

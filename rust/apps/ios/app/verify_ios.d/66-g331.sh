@@ -34,7 +34,9 @@ for c in ("zh-CN", "zh-TW", "en-US",
 # 27/30/24/50 须在对应键五语同现。
 num_keys = {
     "guide.s2_body": ["26"],
-    "guide.s4_body": ["768", "1100"],
+    # 改判：双栏口径认 6.1 寸机型（旧
+    # 768/1100 宽度档文案已整替）。
+    "guide.s4_body": ["6.1"],
     "guide.s6c_body": ["27"],
     "guide.recycle_body": ["30"],
     "guide.queue_body": ["24", "50"],
@@ -62,7 +64,9 @@ checks = {
   "home_search": "searchCatalog" in setall
       and "settings.search_placeholder" in setall
       and "diag.entry_sub" in setall
-      and "settings.diag_summary" in setall,
+      # 改判（359 日志分类）：diag_summary
+      # 退役，摘要认 diag.summary_detail。
+      and "diag.summary_detail" in setall,
   "danger_toast": all(k in setall for k in (
       "backup.replace_consequence",
       "settings.weather_clear_consequence",
