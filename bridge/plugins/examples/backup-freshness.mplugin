@@ -1,0 +1,86 @@
+/* moment-plugin
+{"id":"app.moment.official.backup-freshness","name":"备份新鲜度提醒","version":"1.0.0","apiVersion":"1.0","tools":["app_state","notes_list"],"config":[{"key":"last_backup_date","type":"text","label":"上次备份日期（YYYY-MM-DD）","required":false}],"author":"Moment 官方","publicKey":"IYDxwijRKnIo6Y7lDNDEqrM2VZDKvnpt6b9AZMKaYI8=","signature":"83LfF8hYnw4FkuOzHHsx9KouV3CGfXtOScSWMCd1ltcOWyTc+4Jpd4rdBaoUEGDFQTlpIegUcrOdLAar4CfZAg==","icon":{"symbol":"clock.arrow.circlepath","tint":"ops"}}
+*/
+// 官方运维插件：备份新鲜度提醒。工具面无备
+// 份文件清单与备份时刻，认配置里用户记录的
+// 上次备份日期算距今天数（超 7 天提醒、超
+// 30 天强提醒），并对账最近编辑距今、待删
+// 集与库哈希在位；未填日期如实回
+// last_backup_unknown，不冒充已备份。只读。
+(function () {
+  function configValue(key) {
+    try {
+      var cfg = moment.config;
+      if (!cfg) return undefined;
+      if (typeof cfg.get === "function") {
+        var v = cfg.get(key);
+        if (v !== undefined && v !== null) return v;
+      }
+      if (typeof cfg === "function") return cfg(key);
+      if (cfg.values && cfg.values[key] !== undefined) {
+        return cfg.values[key];
+      }
+      return cfg[key];
+    } catch (e) { return undefined; }
+  }
+  var app = moment.call("app_state", {});
+  var page = moment.call("notes_list", { limit: 100 });
+  var items = (page.items || []).filter(function (it) {
+    return !it.locked && typeof it.updatedAt === "number";
+  });
+  var latestEdit = items.length
+    ? Math.max.apply(null, items.map(function (it) {
+        return it.updatedAt;
+      }))
+    : null;
+  var now = Date.now();
+  var dayMs = 86400000;
+  var raw = configValue("last_backup_date");
+  var backupAt = null, backupDays = null;
+  if (typeof raw === "string"
+      && /^\d{4}-\d{2}-\d{2}$/.test(raw.trim())) {
+    var parsed = Date.parse(raw.trim() + "T00:00:00");
+    if (isFinite(parsed)) {
+      backupAt = parsed;
+      backupDays = Math.floor((now - parsed) / dayMs);
+    }
+  }
+  var level = "unknown";
+  if (backupDays !== null) {
+    level = backupDays > 30 ? "overdue"
+      : backupDays > 7 ? "remind" : "fresh";
+  }
+  var warnings = [];
+  if (backupDays === null) {
+    warnings.push("last_backup_unknown");
+  } else if (level !== "fresh") {
+    warnings.push("backup_" + level + ":" + backupDays + "d");
+  }
+  if (latestEdit !== null && backupAt !== null
+      && latestEdit > backupAt + dayMs) {
+    warnings.push("edits_after_backup");
+  }
+  if ((app.pendingDeletionCount || 0) > 0) {
+    warnings.push("pending_deletions:"
+      + app.pendingDeletionCount);
+  }
+  if (!app.libraryHash) warnings.push("library_hash_missing");
+  if (app.loadFailed) warnings.push("load_failed");
+  var report = {
+    level: level,
+    lastBackupDate: backupAt !== null
+      ? String(raw).trim() : null,
+    daysSinceBackup: backupDays,
+    latestEditAt: latestEdit,
+    daysSinceLatestEdit: latestEdit !== null
+      ? Math.floor((now - latestEdit) / dayMs) : null,
+    memoCount: app.memoCount,
+    listTotal: page.total,
+    pendingDeletionCount: app.pendingDeletionCount || 0,
+    libraryHashPresent: !!app.libraryHash,
+    warnings: warnings
+  };
+  moment.log("backup-freshness level=" + level
+    + " days=" + backupDays);
+  return JSON.stringify(report);
+})();

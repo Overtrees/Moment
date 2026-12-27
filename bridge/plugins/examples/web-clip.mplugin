@@ -1,0 +1,71 @@
+/* moment-plugin
+{"id":"app.moment.official.web-clip","name":"网页剪藏连接器","version":"1.0.0","apiVersion":"1.0","tools":["notes_create"],"config":[{"key":"page_url","type":"text","label":"网页地址（https）","required":true}],"author":"Moment 官方","publicKey":"IYDxwijRKnIo6Y7lDNDEqrM2VZDKvnpt6b9AZMKaYI8=","signature":"eovkJvm3ZbG7hj2U6ZPVKV8jgL3PEQUQpCNkuvee0n7Nab12Yai8203MKKJucNB2p+FNkc557wvGL/Ad0/DQBw==","icon":{"symbol":"scissors","tint":"connector"}}
+*/
+// 官方连接器插件：网页剪藏。读配置网页地址
+// 校验 https 后建剪藏篇骨架（来源链接与摘录
+// 位，同地址幂等）。诚实边界：网络声明须逐
+// 域名精确声明，任意网页无法预声明，本件先
+// 登记来源，不抓取正文、不冒充已剪藏全文；
+// 正文抓取随逐站声明与网络面同批升级。
+(function () {
+  function configValue(key) {
+    try {
+      var cfg = moment.config;
+      if (!cfg) return undefined;
+      if (typeof cfg.get === "function") {
+        var v = cfg.get(key);
+        if (v !== undefined && v !== null) return v;
+      }
+      if (typeof cfg === "function") return cfg(key);
+      if (cfg.values && cfg.values[key] !== undefined) {
+        return cfg.values[key];
+      }
+      return cfg[key];
+    } catch (e) { return undefined; }
+  }
+  var raw = configValue("page_url");
+  if (typeof raw !== "string" || !raw.trim()) {
+    return { ready: false,
+      reason: "plugin_config_missing",
+      missing: ["page_url"] };
+  }
+  var url = raw.trim();
+  var m = url.match(
+    /^https:\/\/([a-z0-9-]+(?:\.[a-z0-9-]+)+)(\/\S*)?$/i);
+  if (!m) {
+    return { ready: false, reason: "page_url_invalid" };
+  }
+  var host = m[1].toLowerCase();
+  var title = "网页剪藏 · " + host;
+  var blocks = [
+    { type: "heading", text: title },
+    { type: "paragraph", text: "来源：" + url },
+    { type: "heading", text: "摘录" },
+    { type: "paragraph", text: "" },
+    { type: "paragraph",
+      text: "状态：已登记来源，正文抓取待逐站网络声明后开启。" }
+  ];
+  var made;
+  try {
+    made = moment.call("notes_create", {
+      title: title,
+      idempotencyKey: "web-clip:" + url,
+      blocks: blocks
+    });
+  } catch (e) {
+    if (e && e.code === "idempotency_conflict") {
+      return { ready: true, created: false,
+        reason: "already_clipped",
+        title: title, host: host };
+    }
+    throw e;
+  }
+  if (typeof moment.log === "function") {
+    moment.log("web-clip host=" + host);
+  }
+  return { ready: true,
+    created: !(made && made.idempotentReplay),
+    memoId: made ? (made.targetId || made.id || null)
+      : null,
+    title: title, host: host, fetched: false };
+})();

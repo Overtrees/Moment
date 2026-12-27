@@ -1,0 +1,69 @@
+/* moment-plugin
+{"id":"app.moment.official.sync-inventory","name":"同步状态盘点","version":"1.0.0","apiVersion":"1.0","tools":["bridge_status","app_state","notes_list"],"author":"Moment 官方","publicKey":"IYDxwijRKnIo6Y7lDNDEqrM2VZDKvnpt6b9AZMKaYI8=","signature":"eA6ZXkKY0UpkVSnqAeJ8h8D7I9i+UNqA9kqwKwWsUOSG0QIVa3iuweQpDf8V0hK8vj9VBAO1DB0xyh91rRhkCg==","icon":{"symbol":"arrow.triangle.2.circlepath","tint":"diag"}}
+*/
+// 官方诊断插件：同步状态盘点。汇总连接链路
+// 态、配对与授权层、库计数对账、待删集、
+// 最近编辑与库哈希在位，异常逐项点名。工具
+// 面无云端同步时刻，不冒充已同步到云端。
+// 只读不写。
+(function () {
+  var bridge = moment.call("bridge_status", {});
+  var app = moment.call("app_state", {});
+  var page = moment.call("notes_list", { limit: 100 });
+  var items = page.items || [];
+  var unlocked = items.filter(function (it) {
+    return !it.locked;
+  });
+  var latestEdit = null;
+  unlocked.forEach(function (it) {
+    if (typeof it.updatedAt === "number"
+        && (latestEdit === null
+          || it.updatedAt > latestEdit)) {
+      latestEdit = it.updatedAt;
+    }
+  });
+  var warnings = [];
+  if (!bridge.enabled) warnings.push("bridge_disabled");
+  if (!bridge.paired) warnings.push("bridge_unpaired");
+  if (bridge.opsDisabled) warnings.push("ops_disabled");
+  if (bridge.linkState
+      && bridge.linkState !== "connected"
+      && bridge.linkState !== "online") {
+    warnings.push("link_state_" + bridge.linkState);
+  }
+  if (!app.dbOpen) warnings.push("db_not_open");
+  if (!app.didLoad) warnings.push("library_not_loaded");
+  if (app.loadFailed) warnings.push("load_failed");
+  if (app.memoCount !== page.total) {
+    warnings.push("memo_count_mismatch:"
+      + app.memoCount + "!=" + page.total);
+  }
+  if ((app.pendingDeletionCount || 0) > 0) {
+    warnings.push("pending_deletions:"
+      + app.pendingDeletionCount);
+  }
+  if (!app.libraryHash) warnings.push("library_hash_missing");
+  var report = {
+    healthy: warnings.length === 0,
+    warnings: warnings,
+    linkState: bridge.linkState || null,
+    paired: !!bridge.paired,
+    scopes: bridge.scopes || [],
+    protocolVersion: bridge.protocolVersion || null,
+    scene: app.scene,
+    dbOpen: !!app.dbOpen,
+    didLoad: !!app.didLoad,
+    memoCount: app.memoCount,
+    listTotal: page.total,
+    sampled: items.length,
+    lockedInSample: items.length - unlocked.length,
+    latestEditAt: latestEdit,
+    pendingDeletionCount: app.pendingDeletionCount || 0,
+    libraryHashPresent: !!app.libraryHash,
+    cloudSyncAt: null,
+    cloudSyncNote: "no_cloud_sync_timestamp_tool"
+  };
+  moment.log("sync-inventory healthy=" + report.healthy
+    + " warnings=" + warnings.join(","));
+  return JSON.stringify(report);
+})();

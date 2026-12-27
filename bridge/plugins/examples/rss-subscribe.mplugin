@@ -1,0 +1,69 @@
+/* moment-plugin
+{"id":"app.moment.official.rss-subscribe","name":"RSS 订阅连接器","version":"1.0.0","apiVersion":"1.0","tools":["notes_create"],"config":[{"key":"feed_url","type":"text","label":"RSS 订阅地址（https）","required":true}],"author":"Moment 官方","publicKey":"IYDxwijRKnIo6Y7lDNDEqrM2VZDKvnpt6b9AZMKaYI8=","signature":"VWAIDtvNHxppRzkFzCe8C18xnbjHHjoSC+ME5rbju9Xni9yA2J19dxN27ETcaLLepl/lwruQDYArIWjsXl9BAg==","icon":{"symbol":"dot.radiowaves.up.forward","tint":"connector"}}
+*/
+// 官方连接器插件：RSS 订阅。读配置订阅地址
+// 校验 https 后建订阅登记篇（同地址幂等）。
+// 诚实边界：网络声明须逐域名精确声明，任意
+// 订阅源无法预声明，本件先登记订阅与来源，
+// 不抓取条目、不冒充已订阅更新；逐源声明与
+// 抓取随网络面同批升级。
+(function () {
+  function configValue(key) {
+    try {
+      var cfg = moment.config;
+      if (!cfg) return undefined;
+      if (typeof cfg.get === "function") {
+        var v = cfg.get(key);
+        if (v !== undefined && v !== null) return v;
+      }
+      if (typeof cfg === "function") return cfg(key);
+      if (cfg.values && cfg.values[key] !== undefined) {
+        return cfg.values[key];
+      }
+      return cfg[key];
+    } catch (e) { return undefined; }
+  }
+  var raw = configValue("feed_url");
+  if (typeof raw !== "string" || !raw.trim()) {
+    return { ready: false,
+      reason: "plugin_config_missing",
+      missing: ["feed_url"] };
+  }
+  var url = raw.trim();
+  var m = url.match(
+    /^https:\/\/([a-z0-9-]+(?:\.[a-z0-9-]+)+)(\/\S*)?$/i);
+  if (!m) {
+    return { ready: false, reason: "feed_url_invalid" };
+  }
+  var host = m[1].toLowerCase();
+  var title = "RSS 订阅 · " + host;
+  var blocks = [
+    { type: "heading", text: title },
+    { type: "paragraph", text: "订阅地址：" + url },
+    { type: "paragraph",
+      text: "状态：已登记，条目抓取待逐源网络声明后开启。" }
+  ];
+  var made;
+  try {
+    made = moment.call("notes_create", {
+      title: title,
+      idempotencyKey: "rss-subscribe:" + url,
+      blocks: blocks
+    });
+  } catch (e) {
+    if (e && e.code === "idempotency_conflict") {
+      return { ready: true, created: false,
+        reason: "already_subscribed",
+        title: title, host: host };
+    }
+    throw e;
+  }
+  if (typeof moment.log === "function") {
+    moment.log("rss-subscribe host=" + host);
+  }
+  return { ready: true,
+    created: !(made && made.idempotentReplay),
+    memoId: made ? (made.targetId || made.id || null)
+      : null,
+    title: title, host: host, fetching: false };
+})();

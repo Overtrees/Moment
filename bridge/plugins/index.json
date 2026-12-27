@@ -1181,8 +1181,229 @@
         "ja-JP": "最近100件から外部リンクのドメイン分布を抽出。リンク先にはアクセスしません。",
         "ko-KR": "최근 100개에서 외부 링크 도메인 분포를 추출합니다. 링크에 접속하지 않습니다."
       }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "抽样最近 100 篇按附件引用数排名列大户篇，只读不删附件。",
+      "id": "app.moment.official.attachment-heavy",
+      "name": "附件大户盘点",
+      "publicKey": "IYDxwijRKnIo6Y7lDNDEqrM2VZDKvnpt6b9AZMKaYI8=",
+      "sha256": "fcf6b9152c2f0bc3113b915194f3ac50fff597ad3c7d5ee8190817c75683c80b",
+      "tools": [
+        "notes_list",
+        "notes_get"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/attachment-heavy.mplugin",
+      "version": "1.0.0",
+      "icon": {
+        "symbol": "paperclip",
+        "tint": "ops"
+      },
+      "nameI18n": {
+        "zh-CN": "附件大户盘点",
+        "zh-TW": "附件大戶盤點",
+        "en-US": "Heavy Attachment Inventory",
+        "ja-JP": "添付の多いノート一覧",
+        "ko-KR": "첨부 많은 노트 목록"
+      },
+      "descriptionI18n": {
+        "zh-CN": "抽样最近 100 篇按附件引用数排名列大户篇，只读不删附件。",
+        "zh-TW": "抽樣最近 100 篇按附件引用數排名列大戶篇，只讀不刪附件。",
+        "en-US": "Samples the 100 most recent notes and ranks those with the most attachment references. Read-only.",
+        "ja-JP": "最近100件から添付参照の多いノートを順位付け。読み取り専用。",
+        "ko-KR": "최근 100개에서 첨부 참조가 많은 노트를 순위별로 나열합니다. 읽기 전용."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "按记录的上次备份日期算新鲜度并提醒，超 7 天提醒、超 30 天强提醒，只读。",
+      "id": "app.moment.official.backup-freshness",
+      "name": "备份新鲜度提醒",
+      "publicKey": "IYDxwijRKnIo6Y7lDNDEqrM2VZDKvnpt6b9AZMKaYI8=",
+      "sha256": "5996377862374ea356a61260bfa4f1b11bfd4db8c15f39fc201d1fef01a1904c",
+      "tools": [
+        "app_state",
+        "notes_list"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/backup-freshness.mplugin",
+      "version": "1.0.0",
+      "icon": {
+        "symbol": "clock.arrow.circlepath",
+        "tint": "ops"
+      },
+      "nameI18n": {
+        "zh-CN": "备份新鲜度提醒",
+        "zh-TW": "備份新鮮度提醒",
+        "en-US": "Backup Freshness Reminder",
+        "ja-JP": "バックアップ鮮度リマインダー",
+        "ko-KR": "백업 최신성 알림"
+      },
+      "descriptionI18n": {
+        "zh-CN": "按记录的上次备份日期算新鲜度并提醒，超 7 天提醒、超 30 天强提醒，只读。",
+        "zh-TW": "按記錄的上次備份日期算新鮮度並提醒，超 7 天提醒、超 30 天強提醒，只讀。",
+        "en-US": "Checks backup freshness from your recorded last-backup date; reminds after 7 days, strongly after 30. Read-only.",
+        "ja-JP": "記録した前回バックアップ日から鮮度を判定し、7日超で通知、30日超で強く通知。読み取り専用。",
+        "ko-KR": "기록한 마지막 백업 날짜로 최신성을 판정해 7일 초과 시 알리고 30일 초과 시 강하게 알립니다. 읽기 전용."
+      },
+      "config": [
+        {
+          "key": "last_backup_date",
+          "type": "text",
+          "label": "上次备份日期（YYYY-MM-DD）",
+          "required": false
+        }
+      ]
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "汇总连接链路、配对授权与库计数对账，异常逐项点名，只读。",
+      "id": "app.moment.official.sync-inventory",
+      "name": "同步状态盘点",
+      "publicKey": "IYDxwijRKnIo6Y7lDNDEqrM2VZDKvnpt6b9AZMKaYI8=",
+      "sha256": "ecd6fa4d1d535088a0212d7d39ee1de1b26436de1aaf1fcf9e74f55811a8fbf6",
+      "tools": [
+        "bridge_status",
+        "app_state",
+        "notes_list"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/sync-inventory.mplugin",
+      "version": "1.0.0",
+      "icon": {
+        "symbol": "arrow.triangle.2.circlepath",
+        "tint": "diag"
+      },
+      "nameI18n": {
+        "zh-CN": "同步状态盘点",
+        "zh-TW": "同步狀態盤點",
+        "en-US": "Sync Status Inventory",
+        "ja-JP": "同期状態一覧",
+        "ko-KR": "동기화 상태 목록"
+      },
+      "descriptionI18n": {
+        "zh-CN": "汇总连接链路、配对授权与库计数对账，异常逐项点名，只读。",
+        "zh-TW": "彙總連接鏈路、配對授權與資料庫計數對帳，異常逐項點名，只讀。",
+        "en-US": "Summarizes link state, pairing, scopes, and library count reconciliation, naming any issues. Read-only.",
+        "ja-JP": "接続状態・ペアリング・権限・ライブラリ数の照合を集計し、異常を個別に指摘。読み取り専用。",
+        "ko-KR": "연결 상태, 페어링, 권한, 라이브러리 수 대조를 요약하고 이상을 항목별로 알립니다. 읽기 전용."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "抽标题词逐篇回搜核命中率，验证搜索索引健康，只读。",
+      "id": "app.moment.official.search-index-health",
+      "name": "搜索索引健康",
+      "publicKey": "IYDxwijRKnIo6Y7lDNDEqrM2VZDKvnpt6b9AZMKaYI8=",
+      "sha256": "df29b0804216e2afa47024f3f2eed9b6fbc2c3d217289321e12eb8ca48689ef0",
+      "tools": [
+        "notes_list",
+        "notes_search"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/search-index-health.mplugin",
+      "version": "1.0.0",
+      "icon": {
+        "symbol": "magnifyingglass",
+        "tint": "diag"
+      },
+      "nameI18n": {
+        "zh-CN": "搜索索引健康",
+        "zh-TW": "搜尋索引健康",
+        "en-US": "Search Index Health",
+        "ja-JP": "検索インデックス健全性",
+        "ko-KR": "검색 인덱스 상태"
+      },
+      "descriptionI18n": {
+        "zh-CN": "抽标题词逐篇回搜核命中率，验证搜索索引健康，只读。",
+        "zh-TW": "抽標題詞逐篇回搜核命中率，驗證搜尋索引健康，只讀。",
+        "en-US": "Searches title terms back note by note to verify search index hit rate. Read-only.",
+        "ja-JP": "タイトル語で1件ずつ再検索し、検索インデックスのヒット率を検証。読み取り専用。",
+        "ko-KR": "제목 단어로 노트별 재검색해 검색 인덱스 적중률을 검증합니다. 읽기 전용."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "登记 RSS 订阅地址建订阅篇，条目抓取待逐源开启，暂不抓取。",
+      "id": "app.moment.official.rss-subscribe",
+      "name": "RSS 订阅连接器",
+      "publicKey": "IYDxwijRKnIo6Y7lDNDEqrM2VZDKvnpt6b9AZMKaYI8=",
+      "sha256": "d9ae54ac8f7d4da4542cbac28fc277e3a45622c3e6bd0ace339e4ab6286164e9",
+      "tools": [
+        "notes_create"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/rss-subscribe.mplugin",
+      "version": "1.0.0",
+      "icon": {
+        "symbol": "dot.radiowaves.up.forward",
+        "tint": "connector"
+      },
+      "nameI18n": {
+        "zh-CN": "RSS 订阅连接器",
+        "zh-TW": "RSS 訂閱連接器",
+        "en-US": "RSS Subscription Connector",
+        "ja-JP": "RSS購読連携",
+        "ko-KR": "RSS 구독 커넥터"
+      },
+      "descriptionI18n": {
+        "zh-CN": "登记 RSS 订阅地址建订阅篇，条目抓取待逐源开启，暂不抓取。",
+        "zh-TW": "登記 RSS 訂閱地址建訂閱篇，條目抓取待逐源開啟，暫不抓取。",
+        "en-US": "Registers an RSS feed address as a subscription note; item fetching is not enabled yet.",
+        "ja-JP": "RSSフィードアドレスを購読ノートとして登録。記事取得はまだ有効ではありません。",
+        "ko-KR": "RSS 피드 주소를 구독 노트로 등록합니다. 항목 가져오기는 아직 활성화되지 않았습니다."
+      },
+      "config": [
+        {
+          "key": "feed_url",
+          "type": "text",
+          "label": "RSS 订阅地址（https）",
+          "required": true
+        }
+      ]
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "登记网页来源建剪藏篇骨架，正文抓取待逐站开启，暂不抓取全文。",
+      "id": "app.moment.official.web-clip",
+      "name": "网页剪藏连接器",
+      "publicKey": "IYDxwijRKnIo6Y7lDNDEqrM2VZDKvnpt6b9AZMKaYI8=",
+      "sha256": "d889ab12da3e240a865c185ba429685232b1fb2ffde0d5d01136dc1e226c11b6",
+      "tools": [
+        "notes_create"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/web-clip.mplugin",
+      "version": "1.0.0",
+      "icon": {
+        "symbol": "scissors",
+        "tint": "connector"
+      },
+      "nameI18n": {
+        "zh-CN": "网页剪藏连接器",
+        "zh-TW": "網頁剪藏連接器",
+        "en-US": "Web Clip Connector",
+        "ja-JP": "Webクリップ連携",
+        "ko-KR": "웹 클립 커넥터"
+      },
+      "descriptionI18n": {
+        "zh-CN": "登记网页来源建剪藏篇骨架，正文抓取待逐站开启，暂不抓取全文。",
+        "zh-TW": "登記網頁來源建剪藏篇骨架，正文抓取待逐站開啟，暫不抓取全文。",
+        "en-US": "Registers a web page source as a clip note skeleton; full-text fetching is not enabled yet.",
+        "ja-JP": "Webページの出典をクリップノートの骨格として登録。全文取得はまだ有効ではありません。",
+        "ko-KR": "웹페이지 출처를 클립 노트 골격으로 등록합니다. 본문 가져오기는 아직 활성화되지 않았습니다."
+      },
+      "config": [
+        {
+          "key": "page_url",
+          "type": "text",
+          "label": "网页地址（https）",
+          "required": true
+        }
+      ]
     }
   ],
-  "updatedAt": "2026-12-27T20:10:36+08:00",
+  "updatedAt": "2026-12-27T20:15:35+08:00",
   "version": 1
 }

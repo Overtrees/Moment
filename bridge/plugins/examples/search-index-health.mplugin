@@ -1,0 +1,56 @@
+/* moment-plugin
+{"id":"app.moment.official.search-index-health","name":"搜索索引健康","version":"1.0.0","apiVersion":"1.0","tools":["notes_list","notes_search"],"author":"Moment 官方","publicKey":"IYDxwijRKnIo6Y7lDNDEqrM2VZDKvnpt6b9AZMKaYI8=","signature":"FQaNoxBt3nc56Sj7z2H7cxi3oQGSrMxFs3ScvG9s6F+4k1LO2T1J3yOetgEPVSsp9WAxYDc9fvuCJUKVyJV6AA==","icon":{"symbol":"magnifyingglass","tint":"diag"}}
+*/
+// 官方诊断插件：搜索索引健康。抽最近笔记取
+// 标题词逐篇回搜，核命中集含原篇，算命中
+// 率；锁定篇跳过（正文不进搜索面），标题太
+// 短无可用词跳过并计数。只读不写。
+(function () {
+  var page = moment.call("notes_list", { limit: 100 });
+  var items = page.items || [];
+  var checked = 0, hits = 0, skippedLocked = 0;
+  var skippedShort = 0, misses = [], failed = [];
+  function queryOf(title) {
+    var t = (title || "").trim();
+    if (t.length < 4) return null;
+    return t.slice(0, Math.min(12, t.length));
+  }
+  items.forEach(function (it) {
+    if (checked >= 10) return;
+    if (it.locked) { skippedLocked++; return; }
+    var q = queryOf(it.title);
+    if (!q) { skippedShort++; return; }
+    var out;
+    try {
+      out = moment.call("notes_search",
+        { query: q, limit: 100 });
+    } catch (e) {
+      failed.push(it.id + ":" + (e.code || e));
+      return;
+    }
+    checked++;
+    var found = (out.items || []).some(function (hit) {
+      return hit.id === it.id;
+    });
+    if (found) hits++;
+    else misses.push({ memoId: it.id,
+      title: it.title || "", query: q,
+      totalMatched: out.totalMatched || 0 });
+  });
+  var report = {
+    sampled: items.length,
+    checked: checked,
+    hits: hits,
+    hitRate: checked ? hits / checked : null,
+    healthy: checked > 0 && misses.length === 0
+      && failed.length === 0,
+    skippedLocked: skippedLocked,
+    skippedShortTitle: skippedShort,
+    misses: misses,
+    searchFailed: failed
+  };
+  moment.log("search-index-health checked=" + checked
+    + " hits=" + hits
+    + " healthy=" + report.healthy);
+  return JSON.stringify(report);
+})();
