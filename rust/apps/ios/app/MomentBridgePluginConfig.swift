@@ -591,7 +591,7 @@ struct BridgePluginConfigForm: View {
                 }
                 Spacer()
                 if field.type == .secret {
-                    Text(Lang.t(state.hasValue && !secretClears.contains(field.key)
+                    Text(Lang.t(state.hasValue && !ui.secretClears.contains(field.key)
                         ? "bridge.plugin_config_set" : "bridge.plugin_config_unset"))
                         .font(FontFactory.font(size: f12, weight: .regular))
                         .foregroundStyle(T.textSecondary)
@@ -663,7 +663,7 @@ struct BridgePluginConfigForm: View {
                     values[field.key] = .string(draft)
                 }
             case .number:
-                let draft = (textDrafts[field.key] ?? "")
+                let draft = (ui.textDrafts[field.key] ?? "")
                     .trimmingCharacters(in: .whitespaces)
                 if draft.isEmpty {
                     values[field.key] = .some(nil) } else if let v = Double(draft) {
@@ -673,7 +673,7 @@ struct BridgePluginConfigForm: View {
                     return
                 }
             case .boolean:
-                values[field.key] = .boolean(boolDrafts[field.key] ?? false)
+                values[field.key] = .boolean(ui.boolDrafts[field.key] ?? false)
             }
         }
         switch BridgePluginConfigStore.save(manifest, values: values) {
