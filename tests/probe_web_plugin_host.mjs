@@ -437,7 +437,7 @@ const out = await page.evaluate(async ({ tagAudit, batchTag }) => {
     onClose: () => {} });
   res.panel = !!document.getElementById('mn-plugin-panel');
   res.panelText = document.getElementById('mn-plugin-panel')
-    ?.innerText.slice(0, 200);
+    ?.innerText.slice(0, 400);
   return res;
 }, { tagAudit, batchTag });
 
@@ -509,6 +509,19 @@ await page.evaluate(({ tagAudit, batchTag }) => {
     onClose: () => {} });
 }, { tagAudit, batchTag });
 const ui = {};
+ui.homeStatusFirst = await page.$('#mn-plugin-panel [data-role=status]') !== null
+  && await page.$('#mn-plugin-panel [data-nav=plugins]')
+    !== null
+  && await page.$('#mn-plugin-panel [data-nav=advanced]')
+    !== null
+  // 负对照：主页不直陈商店列表/侧载入口
+  && await page.$('#mn-plugin-panel [data-role=link-url]')
+    === null;
+await page.click('#mn-plugin-panel [data-nav=plugins]');
+ui.installedNoSideload = await page.$(
+  '#mn-plugin-panel [data-role=link-url]') === null
+  && await page.$('#mn-plugin-panel [data-act=file-import]')
+    === null;
 ui.checkBtn = await page.$(
   '#mn-plugin-panel [data-act=check-updates]') !== null;
 await page.click('#mn-plugin-panel [data-act=check-updates]');
@@ -523,9 +536,21 @@ await page.click('#mn-plugin-panel [data-tab=store]');
 ui.storeLoaded = await waitPanel(tagM.name);
 ui.badSemverSkipped = !(await panelText())
   .includes('BadSemverEntry');
-ui.storeInstalledState = (await panelText())
-  .includes('已安装 ' + tagM.version);
-await page.click('#mn-plugin-panel [data-tab=installed]');
+ui.storeInstalledState = await page.$(
+  '#mn-plugin-panel [data-view-installed]') !== null;
+// 负对照：商店段无更新执行入口（只在已安装段）
+ui.storeNoUpdateExec = await page.$$eval(
+  '#mn-plugin-panel [data-update]', (els) => els.length) === 0;
+ui.chips = await page.$$eval('#mn-plugin-panel [data-cat]',
+  (els) => els.map((e) => e.dataset.cat));
+await page.click('#mn-plugin-panel [data-cat=diag]');
+await new Promise((r) => setTimeout(r, 300));
+ui.chipFilterEmpty = !(await page.$eval('#mn-plugin-panel [data-role=list]', (e) => e.innerText)).includes(tagM.name);
+await page.click('#mn-plugin-panel [data-cat=all]');
+ui.chipFilterAll = await waitPanel(tagM.name);
+// 侧载只在商店段：展开其他安装方式后链接/文件在位
+await page.click('#mn-plugin-panel [data-act=other-install]');
+
 const linkInstall = async (url) => {
   await page.fill('#mn-plugin-panel [data-role=link-url]', url);
   await page.click('#mn-plugin-panel [data-act=link-install]');
@@ -544,6 +569,9 @@ ui.linkTooLarge = await waitPanel('超过 256KB 上限');
 await linkInstall('https://example.test/'
   + 'tag-audit.moment-plugin.js#sha256=' + sha256(tagAudit));
 ui.linkOk = await waitPanel('已安装 ' + tagM.name);
+// 链接安装后落已安装段；文件导入回商店段侧载区
+await page.click('#mn-plugin-panel [data-tab=store]');
+await page.click('#mn-plugin-panel [data-act=other-install]');
 const fileInput = '#mn-plugin-panel [data-role=file-input]';
 await page.setInputFiles(fileInput, { name: 'x.txt',
   mimeType: 'text/plain', buffer: Buffer.from(batchTag) });
@@ -569,12 +597,68 @@ await page.evaluate((batchId) => {
     onLog: () => {}, onApply: async () => {},
     onClose: () => {} });
 }, batchM.id);
+await page.click('#mn-plugin-panel [data-nav=plugins]');
+await page.click('#mn-plugin-panel [data-tab=store]');
+await page.click('#mn-plugin-panel [data-act=other-install]');
 await page.setInputFiles(fileInput, {
   name: 'batch-tag.moment-plugin.js',
   mimeType: 'text/javascript',
   buffer: Buffer.from(batchTag) });
 ui.fileDowngrade = await waitPanel('拒绝降级')
   && await storedVersion(batchM.id) === '2.0.0';
+// 高级页：队列/记录空态与种子明细、系统独有说明
+await page.evaluate(() => {
+  localStorage.removeItem('moment_web_plugin_queue_v1');
+  localStorage.removeItem('moment_web_recent_calls_v1');
+  window.MomentPluginPanel.openPanel({
+    snapshot: { memos: [] }, lang: 'zh-CN',
+    onLog: () => {}, onApply: async () => {},
+    onClose: () => {} });
+});
+await page.click('#mn-plugin-panel [data-nav=advanced]');
+ui.advEmpty = await page.$(
+    '#mn-plugin-panel [data-role=queue-empty]') !== null
+  && await page.$('#mn-plugin-panel [data-role=calls-empty]')
+    !== null
+  && (await panelText()).includes('iOS 系统独有');
+await page.evaluate(() => {
+  localStorage.setItem('moment_web_plugin_queue_v1',
+    JSON.stringify([{ queueId: 'q9', tool: 'notes_list',
+      status: 'pending', enqueuedAt: Date.now(),
+      expiresAt: Date.now() + 3600000 }]));
+  window.MomentPluginPanel.recordCall('批量打标签',
+    'notes_list', true);
+  window.MomentPluginPanel.openPanel({
+    snapshot: { memos: [] }, lang: 'zh-CN',
+    onLog: () => {}, onApply: async () => {},
+    onClose: () => {} });
+});
+await page.click('#mn-plugin-panel [data-nav=advanced]');
+ui.advSeeded = (await panelText()).includes('待执行')
+  && (await panelText()).includes('批量打标签')
+  && await page.$('#mn-plugin-panel [data-role=queue-empty]')
+    === null;
+await page.evaluate(() => {
+  localStorage.removeItem('moment_web_plugin_queue_v1');
+  localStorage.removeItem('moment_web_recent_calls_v1');
+});
+// 启停：停用后运行钮禁用（负对照），再启用恢复
+await page.evaluate(() =>
+  window.MomentPluginPanel.openPanel({
+    snapshot: { memos: [] }, lang: 'zh-CN',
+    onLog: () => {}, onApply: async () => {},
+    onClose: () => {} }));
+await page.click('#mn-plugin-panel [data-nav=plugins]');
+const enableBox = '#mn-plugin-panel [data-enable="'
+  + batchM.id + '"]';
+await page.click(enableBox);
+ui.runDisabledWhenOff = await page.$eval(
+  '#mn-plugin-panel [data-run="' + batchM.id + '"]',
+  (e) => e.disabled);
+await page.click(enableBox);
+ui.runEnabledWhenOn = await page.$eval(
+  '#mn-plugin-panel [data-run="' + batchM.id + '"]',
+  (e) => !e.disabled);
 // 五语巡检：三入口文案齐、无 undefined 漏出
 ui.langs = {};
 for (const lang of ['zh-CN', 'zh-TW', 'en-US', 'ja-JP',
@@ -584,6 +668,10 @@ for (const lang of ['zh-CN', 'zh-TW', 'en-US', 'ja-JP',
       snapshot: { memos: [] }, lang: l,
       onLog: () => {}, onApply: async () => {},
       onClose: () => {} }), lang);
+  await page.click('#mn-plugin-panel [data-nav=plugins]');
+  await page.click('#mn-plugin-panel [data-tab=store]');
+  await page.click('#mn-plugin-panel [data-act=other-install]');
+  await new Promise((r) => setTimeout(r, 400));
   const text = await panelText();
   const linkBtn = await page.$eval(
     '#mn-plugin-panel [data-act=link-install]',
@@ -593,7 +681,7 @@ for (const lang of ['zh-CN', 'zh-TW', 'en-US', 'ja-JP',
   if (lang === 'en-US')
     ui.langs.enText = text.includes('Install from link')
       && text.includes('Import from file')
-      && text.includes('Check for updates');
+      && text.includes('Other ways to install');
 }
 
 ok('implemented 46 production tools (59-13 test-only)',
@@ -762,6 +850,22 @@ ok('file import tampered signature rejected', ui.fileTamper);
 ok('file import .mplugin succeeds', ui.fileOk);
 ok('file import downgrade rejected, old kept',
   ui.fileDowngrade);
+ok('home status-first with plugin/advanced entries',
+  ui.homeStatusFirst);
+ok('installed segment has no sideload entry',
+  ui.installedNoSideload);
+ok('store segment has no update execution',
+  ui.storeNoUpdateExec);
+ok('category chips filter store list',
+  JSON.stringify(ui.chips)
+    === JSON.stringify(['all','ops','diag','create','connector'])
+  && ui.chipFilterEmpty && ui.chipFilterAll);
+ok('advanced queue/calls empty + iOS-only notes',
+  ui.advEmpty);
+ok('advanced queue detail + recent calls seeded',
+  ui.advSeeded);
+ok('disable plugin blocks run, enable restores',
+  ui.runDisabledWhenOff && ui.runEnabledWhenOn);
 ok('panel strings complete in five languages',
   Object.values(ui.langs).every(Boolean));
 ok('no page errors', errors.length === 0);
