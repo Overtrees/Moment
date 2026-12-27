@@ -280,8 +280,13 @@ fi
 # 8,399,469 B、主 wasm 4,361,593 B；增量归因
 # 设置扩展12条/语义色/权限三条 Web 面入 wasm。
 # DIST 基数=总-津贴2,365,536+3,000，WASM 不变。
-DIST_BUDGET=6036933
-WASM_BUDGET=4363285
+# 2026-12-27 宿主二三期实现合入 CI 实测
+# （61c30414 rust轮52116318812）：dist 总
+# 8,636,290 B、主 wasm 4,391,099 B；增量归因
+# 配置/net/share/附件/命令触发AI Web 面入 wasm。
+# DIST 基数=总-津贴2,365,536+3,000，WASM=实测+3,000。
+DIST_BUDGET=6273754
+WASM_BUDGET=4394099
 # 2026-12-27 合并包合并构建 CI 实测（76481dc6
 # rust轮52059842159）：dist 总 8,140,838 B、主
 # wasm 4,155,845 B；DIST 基数=总-津贴2,365,536
@@ -9421,8 +9426,10 @@ zh = langs["zh-CN"]["guide.s6_web_body"]
 for bad in ("无配对", "授权三层", "不提供"):
     if bad in zh:
         fail.append("s6_web_body 旧话术残留 " + bad)
-if "35" not in langs["zh-CN"]["guide.s6c_body"]:
-    fail.append("官方插件计数与索引 35 件口径漂移")
+_idx = json.loads(Path("bridge/plugins/index.json").read_text(encoding="utf-8"))
+_n = len(_idx.get("plugins", _idx))
+if str(_n) not in langs["zh-CN"]["guide.s6c_body"]:
+    fail.append(f"官方插件计数与索引 {_n} 件口径漂移")
 if fail:
     print("§151 FAIL: " + "; ".join(fail)); sys.exit(1)
 print("✓ §151 Web 指南扩展九条/Web正文/五语齐/旧话术零残留")
