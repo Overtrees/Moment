@@ -238,7 +238,7 @@
         eventQueueCap: EVENT_QUEUE_CAP },
       features: { call: true, confirm: true, log: true,
         uiDrive: uiUsable, data: true, events: true,
-        queue: true, queueDrain: false,
+        queue: true, queueDrain: true,
         net: false, share: false, config: false,
         ai: false, commands: false, triggers: false },
       uiDrive: grants.ui === true ? uiDeclared : [],
@@ -247,7 +247,7 @@
         topics: [...EVENT_TOPICS],
         queueCap: EVENT_QUEUE_CAP },
       queue: { transport: "web-local", enqueue: true,
-        drain: false,
+        drain: true, sealedAtRest: true,
         pendingMax: QUEUE_PENDING_MAX,
         ttlMinMs: QUEUE_TTL_MIN_MS,
         ttlMaxMs: QUEUE_TTL_MAX_MS,
@@ -471,31 +471,148 @@
         (s) => OPS_UNGUARDED_STEPS.includes(s)) };
   }
 
-  // ── 离线队列本地形态写面：pending 上限 50、条
-  // 目总上限 100（超限丢最旧终态、pending 满回
+  // ── 离线队列本地形态：pending 上限 50、条目
+  // 总上限 100（超限丢最旧终态、pending 满回
   // queue_full 不静默丢）、TTL 缺省 24h 钳
   // 5min..7d、过期 pending 读/入队时转 expired。
-  // 与 relay enqueueCall 同口径，落 localStorage。
+  // owner 隔离：条目绑 manifest.id，list/result/
+  // drain 全核 owner，跨插件不可见。参数与结果
+  // 不明文落盘：AES-GCM 封存，密钥为 IndexedDB
+  // 内不可导出 CryptoKey（无 IDB 环境回落内存
+  // 钥，跨进程不可解即 fail-closed）；crypto
+  // 不可用拒入队，不降级明文。排空闭环见
+  // drainQueue（执行前重核声明∩授权、破坏性
+  // fresh confirm、两段令牌现铸）。
   const QUEUE_PENDING_MAX = 50;
   const QUEUE_ENTRIES_MAX = 100;
   const QUEUE_TTL_DEFAULT_MS = 24 * 3600 * 1000;
   const QUEUE_TTL_MIN_MS = 5 * 60 * 1000;
   const QUEUE_TTL_MAX_MS = 7 * 24 * 3600 * 1000;
+  const QUEUE_EXECUTING_STALE_MS = 10 * 60 * 1000;
+  // 两段提交工具集单源（分发器与队列排空共用）。
+  const TWO_STAGE_TOOLS = new Set([
+    "notes_delete_permanent",
+    "rescue_try_normal_start", "rescue_arm_safe_mode",
+    "backup_restore_snapshot", "ops_command_issue",
+    "ops_command_revoke", "rescue_clear_caches",
+    "rescue_open_readonly"]);
+  // 破坏性集：排空执行前须 fresh confirm。
+  const QUEUE_DESTRUCTIVE = new Set([
+    ...TWO_STAGE_TOOLS, "notes_soft_delete",
+    "editor_delete_block"]);
   let queueSeq = 0;
+  function bytesToB64(bytes) {
+    let bin = "";
+    for (const b of bytes) bin += String.fromCharCode(b);
+    return btoa(bin);
+  }
+  let sealKeyPromise = null;
+  function queueSealKey() {
+    if (sealKeyPromise) return sealKeyPromise;
+    sealKeyPromise = (async () => {
+      if (!global.crypto?.subtle)
+        throw err("queue_unavailable",
+          "WebCrypto unavailable; refusing plaintext queue");
+      const gen = () => crypto.subtle.generateKey(
+        { name: "AES-GCM", length: 256 }, false,
+        ["encrypt", "decrypt"]);
+      try {
+        if (typeof indexedDB === "undefined")
+          return await gen();
+        const db = await new Promise((resolve, reject) => {
+          const req = indexedDB.open(
+            "moment-plugin-host", 1);
+          req.onupgradeneeded = () =>
+            req.result.createObjectStore("keys");
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+        const store = () => db.transaction(
+          "keys", "readwrite").objectStore("keys");
+        const existing = await new Promise(
+          (resolve, reject) => {
+            const req = store().get("queue-seal-v1");
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error);
+          });
+        if (existing) return existing;
+        const key = await gen();
+        await new Promise((resolve, reject) => {
+          const req = store().put(key, "queue-seal-v1");
+          req.onsuccess = () => resolve();
+          req.onerror = () => reject(req.error);
+        });
+        return key;
+      } catch (e) {
+        if (e && e.code) throw e;
+        return gen();
+      }
+    })();
+    return sealKeyPromise;
+  }
+  async function sealQueueValue(value) {
+    const key = await queueSealKey();
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = await crypto.subtle.encrypt(
+      { name: "AES-GCM", iv }, key,
+      enc.encode(JSON.stringify(value ?? null)));
+    return { v: 1, iv: bytesToB64(iv),
+      ct: bytesToB64(new Uint8Array(ct)) };
+  }
+  async function unsealQueueValue(sealed) {
+    if (!sealed || sealed.v !== 1)
+      throw err("queue_unseal_failed",
+        "queue entry has no sealed payload");
+    const key = await queueSealKey();
+    try {
+      const plain = await crypto.subtle.decrypt(
+        { name: "AES-GCM", iv: b64ToBytes(sealed.iv) },
+        key, b64ToBytes(sealed.ct));
+      return JSON.parse(dec.decode(plain));
+    } catch (_) {
+      throw err("queue_unseal_failed",
+        "queue entry cannot be unsealed on this device");
+    }
+  }
   function loadQueueEntries() {
     const raw = lsGet(LS_QUEUE);
     const entries = Array.isArray(raw) ? raw : [];
     let changed = false;
     const now = Date.now();
-    for (const e of entries)
-      if (e && e.status === "pending"
+    for (const e of entries) {
+      if (!e) continue;
+      if (e.status === "pending"
           && e.expiresAt && e.expiresAt <= now) {
         e.status = "expired"; changed = true;
+      } else if (e.status === "executing"
+          && now - (e.startedAt || 0)
+            > QUEUE_EXECUTING_STALE_MS) {
+        // 执行中崩溃/关页：结果未知，不自动重跑
+        // （防破坏性动作双执行），如实终态。
+        e.status = "failed";
+        e.error = { code: "outcome_unknown",
+          message: "queue execution interrupted; "
+            + "outcome unknown, not retried" };
+        e.executedAt = now; changed = true;
       }
+    }
     if (changed) lsSet(LS_QUEUE, entries);
     return entries.filter((e) => e && e.queueId);
   }
-  function enqueueQueue(tool, args, ttlMs) {
+  function saveQueueEntries(entries) {
+    while (entries.length > QUEUE_ENTRIES_MAX) {
+      const idx = entries.findIndex(
+        (e) => e.status !== "pending"
+          && e.status !== "executing");
+      if (idx < 0) break;
+      entries.splice(idx, 1);
+    }
+    lsSet(LS_QUEUE, entries);
+  }
+  async function enqueueQueue(tool, args, ttlMs, owner) {
+    if (!owner || typeof owner !== "string")
+      throw err("invalid_params",
+        "queue owner (plugin id) required");
     if (!TOOLSET.has(tool))
       throw err("invalid_params", "unknown tool: " + tool);
     if (TESTONLY.has(tool))
@@ -518,39 +635,156 @@
       + Math.random().toString(36).slice(2, 6);
     const clean = { ...(args || {}) };
     delete clean._queue;
-    entries.push({ queueId, tool, args: clean,
+    // 两段令牌 60s 必过期，不入队携带；排空时
+    // fresh confirm 后现铸（见 drainQueue）。
+    delete clean.actionToken;
+    delete clean.dryRun;
+    const sealedArgs = await sealQueueValue(clean);
+    entries.push({ queueId, owner, tool, sealedArgs,
       status: "pending", enqueuedAt: now,
       expiresAt: now + ttl, attempts: 0 });
-    while (entries.length > QUEUE_ENTRIES_MAX) {
-      const idx = entries.findIndex(
-        (e) => e.status !== "pending");
-      if (idx < 0) break;
-      entries.splice(idx, 1);
-    }
-    lsSet(LS_QUEUE, entries);
+    saveQueueEntries(entries);
     return { queued: true, queueId, tool,
       enqueuedAt: now, expiresAt: now + ttl,
       position: pending + 1, transport: "web-local" };
   }
   // 宿主执行收口：done/failed 落账供 queue_result
-  // 拉取；终态条目不可重复收口。
-  function completeQueue(queueId, outcome) {
+  // 拉取（结果封存）；终态条目不可重复收口。
+  async function completeQueue(queueId, outcome) {
     const entries = loadQueueEntries();
     const e = entries.find((x) => x.queueId === queueId);
     if (!e)
       throw err("queue_not_found",
         "unknown queueId: " + queueId);
-    if (e.status !== "pending")
+    if (e.status !== "pending" && e.status !== "executing")
       throw err("invalid_params",
         "queue entry already terminal: " + e.status);
     const o = outcome || {};
     e.status = o.error ? "failed" : "done";
     e.executedAt = Date.now();
-    if (o.error) e.error = o.error;
-    else e.result = o.result ?? null;
-    lsSet(LS_QUEUE, entries);
+    delete e.args; delete e.result;
+    if (o.error)
+      e.error = { code: o.error.code || "internal",
+        message: String(o.error.message || o.error)
+          .slice(0, 512) };
+    else e.sealedResult =
+      await sealQueueValue(o.result ?? null);
+    saveQueueEntries(entries);
     return { queueId, tool: e.tool, status: e.status,
       executedAt: e.executedAt };
+  }
+  // 排空闭环：FIFO 逐条执行 pending。执行前重核
+  // owner 插件仍安装（resolveManifest）+ 声明∩
+  // 当前授权（经分发器同门）；破坏性 fresh
+  // confirm（hooks.confirm，取消即 failed 不重
+  // 试）；两段工具 confirm 后现铸令牌执行。
+  // 单条失败不挡后续；回逐条账 + ops/memos 供
+  // 宿主落盘（与 runPlugin 同形）。
+  let draining = false;
+  async function drainQueue(opts) {
+    opts = opts || {};
+    if (draining)
+      return { drained: 0, busy: true, results: [],
+        ops: [], memos: opts.snapshot?.memos || [] };
+    draining = true;
+    try {
+      const grants = opts.grants || {};
+      const hooks = opts.hooks || {};
+      const dispatcher = makeDispatcher(
+        opts.snapshot || { memos: [] }, grants, hooks);
+      const pending = loadQueueEntries()
+        .filter((e) => e.status === "pending")
+        .sort((a, b) => a.enqueuedAt - b.enqueuedAt);
+      const results = [];
+      for (const entry of pending) {
+        const fail = async (code, message) => {
+          await completeQueue(entry.queueId,
+            { error: { code, message } })
+            .catch(() => {});
+          results.push({ queueId: entry.queueId,
+            tool: entry.tool, status: "failed", code });
+        };
+        const manifest = entry.owner
+          && typeof opts.resolveManifest === "function"
+          ? opts.resolveManifest(entry.owner) : null;
+        if (!manifest) {
+          await fail("plugin_not_installed",
+            "queue owner plugin not installed: "
+            + (entry.owner || "(none)"));
+          continue;
+        }
+        if (!(manifest.tools || []).includes(entry.tool)) {
+          await fail("scope_denied",
+            entry.tool + " not in declared tool set");
+          continue;
+        }
+        if (grants[toolLayer(entry.tool)] !== true) {
+          await fail("scope_denied",
+            toolLayer(entry.tool) + " not granted");
+          continue;
+        }
+        let args;
+        try {
+          args = await unsealQueueValue(entry.sealedArgs);
+        } catch (e) {
+          await fail(e.code || "queue_unseal_failed",
+            e.message);
+          continue;
+        }
+        if (QUEUE_DESTRUCTIVE.has(entry.tool)
+            || (entry.tool === "notes_batch"
+              && (args.ops || []).some((o) =>
+                o && o.tool === "editor_delete_block"))) {
+          const ok = typeof hooks.confirm === "function"
+            ? await hooks.confirm(manifest,
+                "Queued action",
+                entry.tool + " queued by "
+                + manifest.name
+                + " will run now. Continue?")
+            : false;
+          if (!ok) {
+            await fail("confirmation_declined",
+              "destructive queued action declined "
+              + "at drain time");
+            continue;
+          }
+        }
+        // 占位落盘后执行：崩溃由 stale 规则收口
+        // outcome_unknown，不双执行。
+        const entries = loadQueueEntries();
+        const live = entries.find(
+          (x) => x.queueId === entry.queueId);
+        if (!live || live.status !== "pending") continue;
+        live.status = "executing";
+        live.startedAt = Date.now();
+        live.attempts = (live.attempts || 0) + 1;
+        saveQueueEntries(entries);
+        try {
+          let out;
+          if (TWO_STAGE_TOOLS.has(entry.tool)) {
+            const dry = await dispatcher.call(manifest,
+              entry.tool, { ...args, dryRun: true });
+            out = await dispatcher.call(manifest,
+              entry.tool,
+              { ...args, actionToken: dry.actionToken });
+          } else {
+            out = await dispatcher.call(
+              manifest, entry.tool, args);
+          }
+          await completeQueue(entry.queueId,
+            { result: out });
+          results.push({ queueId: entry.queueId,
+            tool: entry.tool, status: "done" });
+        } catch (e) {
+          await fail(e.code || "internal",
+            String(e.message || e));
+        }
+      }
+      return { drained: results.length, results,
+        ops: dispatcher.ops, memos: dispatcher.memos };
+    } finally {
+      draining = false;
+    }
   }
 
   // ── 插件数据隔离区（moment.data）：按 plugin id
@@ -709,12 +943,7 @@
     // 两段提交令牌（同 iOS：绑工具名+参数哈希、
     // 60s、一次性；缺/错参/过期/复用一律
     // confirmation_required）。令牌只驻内存。
-    const TWO_STAGE = new Set([
-      "notes_delete_permanent",
-      "rescue_try_normal_start", "rescue_arm_safe_mode",
-      "backup_restore_snapshot", "ops_command_issue",
-      "ops_command_revoke", "rescue_clear_caches",
-      "rescue_open_readonly"]);
+    const TWO_STAGE = TWO_STAGE_TOOLS;
     const actionTokens = new Map();
     async function paramsHash(args) {
       const a = { ...(args || {}) };
@@ -974,6 +1203,8 @@
           eventTopics: [...EVENT_TOPICS],
           queueTransport: "web-local",
           queueEnqueue: true,
+          queueDrain: true,
+          queueSealedAtRest: true,
           queuePendingMax: QUEUE_PENDING_MAX,
           uiDriveAvailable: typeof hooks.uiDrive
             === "function",
@@ -1527,18 +1758,23 @@
         lsSet(LS_EVENTS, store);
         return subPayload(store, sub);
       },
-      async events_unsubscribe(args) {
+      async events_unsubscribe(args, manifest) {
         if (!args.subscriptionId)
           throw err("invalid_params",
             "subscriptionId required");
         const store = loadEvents();
-        const existed = !!store.subs[args.subscriptionId];
-        delete store.subs[args.subscriptionId];
-        lsSet(LS_EVENTS, store);
+        const sub = store.subs[args.subscriptionId];
+        // owner 核验：他人订阅不可退、不泄露存在性。
+        const existed = !!sub
+          && sub.owner === (manifest?.id || "");
+        if (existed) {
+          delete store.subs[args.subscriptionId];
+          lsSet(LS_EVENTS, store);
+        }
         return { subscriptionId: args.subscriptionId,
           removed: existed };
       },
-      async events_poll(args) {
+      async events_poll(args, manifest) {
         if (!args.subscriptionId
             || typeof args.subscriptionId !== "string"
             || args.subscriptionId.length > 256)
@@ -1551,7 +1787,14 @@
         const read = () => {
           const store = loadEvents();
           const sub = store.subs[args.subscriptionId];
-          if (!sub)
+          // owner 核验：跨插件 poll 回空（不泄露
+          // 事件/dropped）；diag.stream 订阅在 ops
+          // 授权撤销后同样回空。
+          if (!sub
+              || sub.owner !== (manifest?.id || "")
+              || ((sub.topics || [])
+                    .includes("diag.stream")
+                  && grants.ops !== true))
             return { subscriptionId: args.subscriptionId,
               events: [], dropped: 0, nextSeq: afterSeq,
               serverTs: Date.now(),
@@ -2210,8 +2453,9 @@
           note: "restore request recorded in ops "
             + "for host execution" };
       },
-      async queue_list() {
-        const entries = loadQueue();
+      async queue_list(args, manifest) {
+        const entries = loadQueue().filter(
+          (e) => e.owner === (manifest?.id || ""));
         const items = entries.map((e) => ({
           queueId: e.queueId, tool: e.tool,
           status: e.status, enqueuedAt: e.enqueuedAt,
@@ -2223,14 +2467,15 @@
             (e) => e.status === "pending").length,
           serverTs: Date.now(), transport: "web-local" };
       },
-      async queue_result(args) {
+      async queue_result(args, manifest) {
         if (!args.queueId
             || typeof args.queueId !== "string"
             || args.queueId.length > 128)
           throw err("invalid_params",
             "queueId must be a string");
         const e = loadQueue().find(
-          (x) => x.queueId === args.queueId);
+          (x) => x.queueId === args.queueId
+            && x.owner === (manifest?.id || ""));
         if (!e)
           throw err("queue_not_found",
             "unknown queueId: " + args.queueId);
@@ -2239,8 +2484,9 @@
           expiresAt: e.expiresAt,
           ...(e.executedAt
             ? { executedAt: e.executedAt } : {}),
-          ...(e.result !== undefined
-            ? { result: e.result } : {}),
+          ...(e.sealedResult !== undefined
+            ? { result: await unsealQueueValue(
+                e.sealedResult) } : {}),
           ...(e.error !== undefined
             ? { error: e.error } : {}) };
       },
@@ -2390,7 +2636,8 @@
           const ttlMs = a._queue
               && typeof a._queue === "object"
             ? a._queue.ttlMs : undefined;
-          const out = enqueueQueue(tool, a, ttlMs);
+          const out = await enqueueQueue(
+            tool, a, ttlMs, manifest.id);
           hooks.onCall && hooks.onCall(tool, layer);
           return out;
         }
@@ -2404,10 +2651,10 @@
         return out;
       },
       // 宿主入队写面：ttl 可为毫秒数或 {ttlMs}。
-      enqueue(tool, args, ttl) {
+      enqueue(tool, args, ttl, owner) {
         const ttlMs = ttl && typeof ttl === "object"
           ? ttl.ttlMs : ttl;
-        return enqueueQueue(tool, args || {}, ttlMs);
+        return enqueueQueue(tool, args || {}, ttlMs, owner);
       },
       completeQueue(queueId, outcome) {
         return completeQueue(queueId, outcome);
@@ -2688,7 +2935,10 @@
     parsePackage, signaturePayload,
     verifyPackage, declarationCheck, effectiveTools,
     capabilities,
-    makeDispatcher, runPlugin, sha256Hex, docHashOf,
+    makeDispatcher, runPlugin, drainQueue,
+    queueSnapshot: () => loadQueueEntries()
+      .map((e) => ({ ...e })),
+    sha256Hex, docHashOf,
     toolLayer, clearPluginData,
     DATA_LIMITS: { quotaBytes: DATA_QUOTA_BYTES,
       maxKeys: DATA_MAX_KEYS,

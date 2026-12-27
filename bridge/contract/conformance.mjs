@@ -458,6 +458,120 @@ for (const entry of index.plugins || []) {
   check("Web read 门强制（未授拒/授后行）",
     readGateCode === "scope_denied"
     && Array.isArray(listed.items));
+  // events owner 核验：A 订阅，B poll 回空、B
+  // unsubscribe 不删、A 仍可 poll/unsubscribe。
+  const manA = { id: "x.owner-a",
+    tools: H.REGISTRY.implemented };
+  const manB = { id: "x.owner-b",
+    tools: H.REGISTRY.implemented };
+  const dA = H.makeDispatcher(snap,
+    { read: true, write: true, ops: true }, {});
+  const subA = await dA.call(manA, "events_subscribe",
+    { topics: ["notes.changed"] });
+  const pollB = await dA.call(manB, "events_poll",
+    { subscriptionId: subA.subscriptionId, afterSeq: 0 });
+  const unsubB = await dA.call(manB,
+    "events_unsubscribe",
+    { subscriptionId: subA.subscriptionId });
+  const unsubA = await dA.call(manA,
+    "events_unsubscribe",
+    { subscriptionId: subA.subscriptionId });
+  check("events poll/unsubscribe 核 owner",
+    pollB.events.length === 0
+    && unsubB.removed === false
+    && unsubA.removed === true);
+  // 队列闭环：入队封存（落盘无明文标记）、owner
+  // 隔离 list/result、排空真执行、破坏性 fresh
+  // confirm 取消零写/确认执行、授权撤销排空拒。
+  const qSnap = { memos: [{ id: "m1", title: "甲",
+      createdAt: "2026-01-01T00:00:00Z",
+      updatedAt: "2026-01-01T00:00:00Z",
+      doc: [{ id: "m1-b0", type: "paragraph",
+        children: [{ text: "正文" }] }] }],
+    md: {}, html: {}, diag: [] };
+  const qMan = { id: "x.queue", name: "QueueProbe",
+    tools: ["notes_create", "notes_soft_delete",
+      "queue_list", "queue_result"] };
+  const qGrants = { read: true, write: true };
+  const dQ = H.makeDispatcher(qSnap, qGrants, {});
+  const enq = await dQ.call(qMan, "notes_create",
+    { title: "排队篇SECRET-MARKER", blocks: [],
+      idempotencyKey: "conf-q1",
+      _queue: { ttlMs: 60000 } });
+  const rawEntry = H.queueSnapshot()
+    .find((e) => e.queueId === enq.queueId);
+  check("队列参数封存不明文落盘",
+    !!rawEntry && !!rawEntry.sealedArgs
+    && !JSON.stringify(rawEntry)
+        .includes("SECRET-MARKER")
+    && rawEntry.owner === "x.queue");
+  const listB = await dQ.call(manB, "queue_list", {});
+  let crossCode = "ok";
+  try {
+    await dQ.call(manB, "queue_result",
+      { queueId: enq.queueId });
+  } catch (e) { crossCode = e.code; }
+  check("队列 list/result 核 owner",
+    !listB.items.some((i) => i.queueId === enq.queueId)
+    && crossCode === "queue_not_found");
+  const drained = await H.drainQueue({
+    snapshot: qSnap, grants: qGrants,
+    resolveManifest: (id) =>
+      id === qMan.id ? qMan : null,
+    hooks: { confirm: () => true } });
+  const qResult = await dQ.call(qMan, "queue_result",
+    { queueId: enq.queueId });
+  check("队列排空真执行并回结果",
+    drained.results.some((r) =>
+      r.queueId === enq.queueId && r.status === "done")
+    && drained.memos.some(
+      (m) => m.title === "排队篇SECRET-MARKER")
+    && qResult.status === "done"
+    && !!qResult.result.targetId);
+  // 破坏性：取消 fresh confirm 零写，确认才删。
+  const enqDel = await dQ.call(qMan, "notes_soft_delete",
+    { memoId: "m1", idempotencyKey: "conf-q2",
+      _queue: true });
+  const drainDeclined = await H.drainQueue({
+    snapshot: qSnap, grants: qGrants,
+    resolveManifest: () => qMan,
+    hooks: { confirm: () => false } });
+  check("队列破坏性取消 fresh confirm 零写",
+    drainDeclined.results.some((r) =>
+      r.queueId === enqDel.queueId
+      && r.status === "failed"
+      && r.code === "confirmation_declined")
+    && !drainDeclined.memos
+        .find((m) => m.id === "m1").deletedAt);
+  const enqDel2 = await dQ.call(qMan,
+    "notes_soft_delete",
+    { memoId: "m1", idempotencyKey: "conf-q3",
+      _queue: true });
+  const drainAccepted = await H.drainQueue({
+    snapshot: qSnap, grants: qGrants,
+    resolveManifest: () => qMan,
+    hooks: { confirm: () => true } });
+  check("队列破坏性确认后执行",
+    drainAccepted.results.some((r) =>
+      r.queueId === enqDel2.queueId
+      && r.status === "done")
+    && !!drainAccepted.memos
+        .find((m) => m.id === "m1").deletedAt);
+  // 授权撤销后排空重核拒绝，不执行。
+  const enqRevoked = await dQ.call(qMan, "notes_create",
+    { title: "不应创建", blocks: [],
+      idempotencyKey: "conf-q4", _queue: true });
+  const drainRevoked = await H.drainQueue({
+    snapshot: qSnap, grants: { read: true },
+    resolveManifest: () => qMan,
+    hooks: { confirm: () => true } });
+  check("队列排空重核授权（撤销即拒）",
+    drainRevoked.results.some((r) =>
+      r.queueId === enqRevoked.queueId
+      && r.status === "failed"
+      && r.code === "scope_denied")
+    && !drainRevoked.memos
+        .some((m) => m.title === "不应创建"));
 }
 
 // 批量打标签确认行为锁（2026-12-27 补确认）：

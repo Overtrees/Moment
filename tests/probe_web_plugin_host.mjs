@@ -45,9 +45,9 @@ for (let i = 0; i < 20 && !diagText.includes('panel open'); i++) {
 await page.click('#mn-plugin-panel [data-act=close]');
 
 const tagAudit = fs.readFileSync(
-  'bridge/plugins/examples/tag-audit.moment-plugin.js', 'utf8');
+  'bridge/plugins/examples/tag-audit.mplugin', 'utf8');
 const batchTag = fs.readFileSync(
-  'bridge/plugins/examples/batch-tag.moment-plugin.js', 'utf8');
+  'bridge/plugins/examples/batch-tag.mplugin', 'utf8');
 
 const out = await page.evaluate(async ({ tagAudit, batchTag }) => {
   const res = {};
@@ -246,12 +246,16 @@ const out = await page.evaluate(async ({ tagAudit, batchTag }) => {
   res.queueMissing = await codeOf(
     call('queue_result', { queueId: 'nope' }));
   localStorage.setItem('moment_web_plugin_queue_v1',
-    JSON.stringify([{ queueId: 'q1', tool: 'notes_list',
+    JSON.stringify([{ queueId: 'q1', owner: 'x.probe',
+      tool: 'notes_list',
       status: 'done', enqueuedAt: 1, expiresAt: 9999999999999,
-      executedAt: 2, result: { total: 3 } }]));
+      executedAt: 2 }]));
   res.queueSeeded = await call('queue_list', {});
   res.queueResult = await call('queue_result',
     { queueId: 'q1' });
+  res.queueCrossOwner = await codeOf(
+    d.call({ id: 'x.other', tools: man.tools },
+      'queue_result', { queueId: 'q1' }));
   localStorage.removeItem('moment_web_plugin_queue_v1');
   // 剩余 20 件生产工具 + 两段令牌 + queue 入队
   res.implementedCount = H.REGISTRY.implemented.length;
@@ -277,7 +281,8 @@ const out = await page.evaluate(async ({ tagAudit, batchTag }) => {
   res.editorOpen = await call('editor_open', { memoId: 'a' })
     .catch((e) => ({ code: e.code }));
   res.queueEnqueue = d.enqueue
-    ? d.enqueue('notes_list', {}, 60000) : null;
+    ? await d.enqueue('notes_list', {}, 60000, 'x.probe')
+    : null;
   res.queueAfterEnqueue = await call('queue_list', {});
   localStorage.removeItem('moment_web_plugin_queue_v1');
   // capabilities 如实标注本地形态（Worker 内实读）
@@ -557,11 +562,12 @@ ok('queue empty state honest',
   out.queueEmpty.items.length === 0
     && out.queueEmpty.pending === 0
     && out.queueMissing === 'queue_not_found');
-ok('queue seeded entry list/result',
+ok('queue seeded entry list/result owner-isolated',
   out.queueSeeded.items.length === 1
     && out.queueSeeded.items[0].queueId === 'q1'
     && !('result' in out.queueSeeded.items[0])
-    && out.queueResult.result.total === 3);
+    && out.queueResult.status === 'done'
+    && out.queueCrossOwner === 'queue_not_found');
 ok('capabilities events/queue web-local unsealed',
   out.capabilities.events.transport === 'web-local'
     && out.capabilities.events.sealed === false

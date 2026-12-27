@@ -968,6 +968,62 @@
     renderGrants();
     renderRelay();
     renderInstalled();
+    // 离线队列排空闭环：开面板即排空 pending
+    // （owner 绑已装插件、执行前重核声明∩当前
+    // 授权、破坏性 fresh confirm、参数封存解
+    // 封全在 host.drainQueue）；结果 ops/memos
+    // 与手动运行同路回宿主落盘。无 pending 时
+    // drainQueue 零副作用快回。
+    (async () => {
+      try {
+        const out = await H.drainQueue({
+          snapshot: opts.snapshot, grants,
+          resolveManifest: (id) => plugins[id]
+            ? plugins[id].manifest : null,
+          hooks: {
+            confirm: (manifest, title, message) =>
+              confirm(manifest.name + "\n" + title
+                + "\n" + message),
+            log: (manifest, message) =>
+              opts.onLog && opts.onLog(
+                "plugin:" + manifest.id + " " + message),
+            onCall: (tool) => opts.onLog && opts.onLog(
+              "plugin queue drain call " + tool),
+            editorNav: opts.onNavigate
+              ? (action, args) => opts.onNavigate(
+                  args && args.memoId,
+                  { op: action, ...args })
+              : undefined,
+            backupRestore: opts.onRestoreSnapshot
+              || undefined,
+            uiDrive: opts.onUiDrive || undefined,
+            rescueClearCaches:
+              opts.onRescueClearCaches || undefined,
+            rescueOpenReadonly:
+              opts.onRescueOpenReadonly || undefined,
+          },
+        });
+        if (out.drained > 0) {
+          log("plugin queue drained n=" + out.drained
+            + " src=plugin-panel");
+          const side = await processSideOps(out);
+          if (side.forward.length && opts.onApply)
+            await opts.onApply(side.memos, side.forward);
+          else if (opts.onApply && JSON.stringify(
+              side.memos) !== JSON.stringify(
+              (opts.snapshot || {}).memos || []))
+            await opts.onApply(side.memos, []);
+          showResult(out.results);
+          if (side.notes.length)
+            resultEl.textContent += "\n"
+              + side.notes.join("\n");
+        }
+      } catch (ex) {
+        log("plugin queue drain failed code="
+          + (ex.code || ex.message || ex)
+          + " src=plugin-panel");
+      }
+    })();
     return root;
   }
   global.MomentPluginPanel = { openPanel };
