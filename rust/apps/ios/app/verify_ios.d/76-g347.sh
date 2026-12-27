@@ -1,4 +1,4 @@
-# verify_ios 分段 76：组 [342]（高级页推送
+# verify_ios 分段 76：组 [347]（原 [342] 与宿主 API 一期撞号，2026-12-27 合批改判唯一；高级页推送
 # 开关授权状态文本即时刷新，2026-12-27 真机
 # 报：开启/关闭后状态文本不即时、返回重进才
 # 变）。机制：开关写者 setNotifyEnabled 在系统
@@ -7,8 +7,8 @@
 # 调用后抢先读授权态（弹窗未答读旧态）。负对
 # 照：回调丢弃、消费方抢先读、完成不写状态
 # 文本，任一即红。
-echo "[342] 推送开关授权态即时刷新（负对照：回调丢弃/抢先读旧态即红）"
-ord342=$(python3 - <<'PYEOF'
+echo "[347] 推送开关授权态即时刷新（负对照：回调丢弃/抢先读旧态即红）"
+ord347=$(python3 - <<'PYEOF'
 def code(p):
     return "\n".join(
         ln for ln in open(p).read().split("\n")
@@ -21,7 +21,8 @@ ext = code("MomentBridgeExtUX.swift")
 # 合并包合入改判，判据强度不变）。
 setadv = code("MomentSettings.swift")
 panel = open("../../web/plugin-host/panel.js").read()
-host = open("../../web/src/plugin_host.rs").read()
+host = open(
+    "../../web/plugin-host/connection.js").read()
 setter = live.split("static func setNotifyEnabled")[1] \
     .split("static var notifyEnabled")[0]
 toggle = adv.split("bridge.notify\"")[1] \
@@ -45,25 +46,25 @@ checks = {
       "onChange(of: scenePhase)" in setadv
       and "permCenter.refreshAll()" in setadv,
   # Web 扩展消费面改判（2026-12-27 合并包
-  # 合入）：panel 现读认 relay.getState()
-  # 单一真源（旧 relay.state() 形态退役），
-  # 快照 paired 只作 host 回落字段、panel
-  # 不消费；host 双 getter 现读
-  # MomentRelayClient.getState()。
+  # 合入、笔记锁定合批再对账）：panel 现读
+  # 先认 relay.getState() 单一真源、paired
+  # 只作无 getState 时的回落（序位锁），
+  # connection 现读 MomentRelayClient
+  # .getState() 不认打开时快照。
   "web_relay_live":
-      "relay.getState" in panel
-      and "relay.getState()" in panel
-      and "relay.paired" not in panel
-      and "getState: () =>" in host
+      "relay.getState()" in panel
+      and "relay.paired" in panel
+      and panel.index("relay.getState()")
+          < panel.index("relay.paired")
       and "MomentRelayClient.getState()" in host,
 }
 bad = [k for k, v in checks.items() if not v]
-print("CC342 FAIL " + ",".join(bad) if bad
-      else "CC342 OK")
+print("CC347 FAIL " + ",".join(bad) if bad
+      else "CC347 OK")
 PYEOF
 )
-if [ "$ord342" = "CC342 OK" ]; then
-  ok "CC342 推送开关授权态即时刷新（回调落定重读回交/消费方不抢先读旧态）"
+if [ "$ord347" = "CC347 OK" ]; then
+  ok "CC347 推送开关授权态即时刷新（回调落定重读回交/消费方不抢先读旧态）"
 else
-  bad "CC342 推送开关授权态刷新漂移：$ord342"
+  bad "CC347 推送开关授权态刷新漂移：$ord347"
 fi

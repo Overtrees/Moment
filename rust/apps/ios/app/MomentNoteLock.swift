@@ -231,6 +231,9 @@ struct NoteLockGateView: View {
             .frame(maxWidth: .infinity,
                    maxHeight: .infinity)
         }
+        // 验证面整面入安全面注册表：界面操控
+        // 不得代点解锁钮（系统验证提示为系统面）。
+        .noteLockVerifySafetySurface()
     }
 }
 
@@ -238,6 +241,7 @@ struct NoteLockGateView: View {
 /// 只换内容——锁形图标居中于玻璃面，布局/列
 /// 数/格高零变更（各形态同卡同公式）。
 struct NoteLockCoverFace: View {
+    @EnvironmentObject private var langStore: LangStore
     @ScaledMetric(relativeTo: .title3)
     private var f20: CGFloat = 20
     var body: some View {

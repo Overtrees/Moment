@@ -7,15 +7,6 @@
 
 use super::*;
 
-/// 笔记锁定验证面安全标记（安全面注册表双端
-/// 同 id，host.js SAFETY_SURFACES）：锁定验证
-/// 呈现整面以 data-safety=本值标记，界面操控
-/// tap/scroll/input 命中即拒，不得代点验证面。
-/// 验证面 UI 落地时整面套用，不得只标按钮。
-#[allow(dead_code)]
-pub(crate) const NOTE_LOCK_VERIFY_SAFETY: &str =
-    "moment.safety.note-lock-verify";
-
 /// 页头坞：返回/菜单 fab 之间的头像钮 + 标题胶囊行。
 #[component]
 pub(super) fn TitleDock(

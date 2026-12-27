@@ -20,6 +20,7 @@ editor_tools = code(
     "MomentBridgeEditorTools.swift")
 uidrive = code("MomentBridgeUIDrive.swift")
 types = code("MomentLibraryTypes.swift")
+persist = code("MomentLibraryPersist.swift")
 guide = code("MomentUserGuide.swift")
 packs = {}
 for c in ("zh-CN", "zh-TW", "en-US",
@@ -32,9 +33,10 @@ guide_keys = all(
     and packs[c].get("guide.lock_body")
     for c in packs)
 checks = {
-  # Memo JSON locked 读面（raw 可选布尔）。
+  # Memo JSON locked 读面（存储形 + makeItem
+  # 解析可选布尔，合批对账指向现行落点）。
   "memo_locked_read": "var locked: Bool" in types
-      and 'raw["locked"]' in types,
+      and 'locked: m["locked"] as? Bool' in persist,
   # 列表最小形：锁定分支只回 id/title/locked，
   # 且在完整摘要构造之前。
   "list_minimal": "if item.locked {" in read_tools
@@ -76,7 +78,7 @@ if [ "$ord344" = "CC344 OK" ]; then
 else
   bad "CC344 笔记锁定漂移：$ord344"
 fi
-# verify_ios 分段 78：组 [344]（笔记锁定 iOS
+# verify_ios 分段 78：组 [345]（笔记锁定 iOS
 # 面，feat/note-lock-ios）：locked 契约往返、
 # 卡派生遮蔽、编辑门、系统面零正文、导出/
 # 多选先验证、会话重锁。负对照：任一遮蔽点
@@ -85,8 +87,8 @@ fi
 # core search 测试（锁定正文不命中/标题命中
 # /未锁定对照）与真机 Face ID 终判锁，本组
 # 锁 iOS 源码面不漂移。
-echo "[344] 笔记锁定遮蔽零泄漏（负对照：摘任一遮蔽点即红）"
-ord344b=$(python3 - <<'PYEOF'
+echo "[345] 笔记锁定遮蔽零泄漏（负对照：摘任一遮蔽点即红）"
+ord345=$(python3 - <<'PYEOF'
 def code(p):
     return "\n".join(
         ln for ln in open(p).read().split("\n")
@@ -127,10 +129,12 @@ checks = {
       and "Icons.lockFill" in grid
       and "memo.title" in grid,
   # 编辑门：gated 时只呈门、正文子树不构建
-  # （if/else 分支，非 overlay 盖字）。
+  # （if/else 分支，非 overlay 盖字）；验证面
+  # 整面套安全标记（界面操控不得代点解锁）。
   "editor_gate": "lockGated" in eview
       and "NoteLockGateView(" in eview
-      and "if lockGated {" in eview,
+      and "if lockGated {" in eview
+      and ".noteLockVerifySafetySurface()" in lock,
   # 离开/后台重锁 + inactive 遮屏。
   "relock": "relock(editor.item.id" in eview
       and "noteScenePhase(phase)" in app
@@ -163,26 +167,26 @@ checks["build_list"] = (
         in build
     and "notelock.o" in build)
 bad = [k for k, v in checks.items() if not v]
-print("NL344 FAIL " + ",".join(bad) if bad
-      else "NL344 OK")
+print("NL345 FAIL " + ",".join(bad) if bad
+      else "NL345 OK")
 PYEOF
 )
-if [ "$ord344b" = "NL344 OK" ]; then
-  ok "NL344 笔记锁定（契约/验证口径/卡遮蔽/编辑门/重锁/系统面/导出守卫/菜单行/构建名单）"
+if [ "$ord345" = "NL345 OK" ]; then
+  ok "NL345 笔记锁定（契约/验证口径/卡遮蔽/编辑门/重锁/系统面/导出守卫/菜单行/构建名单）"
 else
-  bad "NL344 笔记锁定漂移：$ord344b"
+  bad "NL345 笔记锁定漂移：$ord345"
 fi
-# 同号 [344] 三段并存（2026-12-27 合并包合入对账）：
-# 上为笔记锁定两段（桥/安全/指南 + iOS 遮蔽），下为扩展融合分面段。
-# verify_ios 分段 78：组 [344]（扩展融合
+# 锁号改判唯一（2026-12-27 笔记锁定合批对账）：桥/安全/指南 [344]、iOS 遮蔽 [345]、扩展融合 [346]，原三段同号 [344] 撞号清零。
+# 下为扩展融合分面段 [346]。
+# verify_ios 分段 78：组 [346]（扩展融合
 # iOS，2026-12-27 用户裁定）。负对照：设置
 # 高级页/旧路由回潮、五组乱序、双栏开关入
 # 设置、应用权限与 AI 四层混面、2×2 格退
 # 行、正式符号散用 SF、诊断双入口/双引擎/
 # 筛选缺档、通知授权回扩展面、推送不标来
 # 源、灵动岛授权偏好混面、五语缺键即红。
-echo "[344] 扩展融合分面（负对照：高级页回潮/权限混面/诊断双入口/通知混面即红）"
-ord344c=$(python3 - <<'PYEOF'
+echo "[346] 扩展融合分面（负对照：高级页回潮/权限混面/诊断双入口/通知混面即红）"
+ord346=$(python3 - <<'PYEOF'
 import glob, json, re
 def code(p):
     return "\n".join(
@@ -341,5 +345,5 @@ print(",".join(k for k, v in checks.items()
                if not v))
 PYEOF
 )
-[ -z "$ord344c" ] && ok "CC344 扩展融合分面在位" \
-  || bad "CC344 缺项：$ord344c"
+[ -z "$ord346" ] && ok "CC346 扩展融合分面在位" \
+  || bad "CC346 缺项：$ord346"

@@ -26,7 +26,7 @@
   "lock.pin_invalid": "PIN은 4–8자리 숫자여야 합니다.",
   "lock.pin_mismatch": "PIN이 일치하지 않습니다.",
   "lock.pin_wrong": "PIN이 올바르지 않습니다.",
-  "lock.unavailable": "이 환경에서는 보안 인증을 사용할 수 없습니다(HTTPS 보안 컨텍스트 필요).",
+  "lock.web_unavailable": "이 환경에서는 보안 인증을 사용할 수 없습니다(HTTPS 보안 컨텍스트 필요).",
   "lock.done_locked": "잠겼습니다",
   "lock.done_removed": "잠금이 제거되었습니다",
   "lock.export_verify_title": "내보내기 전 인증",

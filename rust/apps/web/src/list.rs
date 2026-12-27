@@ -367,14 +367,16 @@ thread_local! {
 }
 
 /// 双形态 haystack 的缓存取用（构造单源在
-/// core::search_haystack；缓存键含 title——标题改
-/// 动不 bump updatedAt 的路径亦不吃旧 haystack）。
+/// core::search_haystack；缓存键含 title 与
+/// locked——标题改动/锁定翻转不 bump updatedAt
+/// 的路径亦不吃旧 haystack）。
 fn search_haystack_cached(memo: &Memo) -> moment_core::SearchHaystack {
     let key = format!(
-        "{}|{}|{}",
+        "{}|{}|{}|{}",
         memo.id,
         memo.updated_at.to_millis().unwrap_or(0),
-        memo.title.as_deref().unwrap_or("")
+        memo.title.as_deref().unwrap_or(""),
+        memo.is_locked()
     );
     if let Some(hit) = SEARCH_CACHE.with(|c| c.borrow_mut().get(&key)) {
         return hit;
@@ -2269,15 +2271,22 @@ mod note_lock_face_tests {
         assert!(open.preview.contains("机密正文串"));
     }
 
-    /// 搜索遮蔽：锁定未解锁只认标题——正文/标签词
-    /// 不命中（负对照：解锁后命中、标题恒命中）。
+    /// 搜索遮蔽：锁定篇只认标题——正文/标签词
+    /// 不命中，会话解锁不改索引口径（core
+    /// search_haystack 定版：解锁态不落盘、索引
+    /// 面恒按锁定态收口；合批对账改判本断言）。
+    /// 负对照：摘 locked 后正文命中、标题恒命中。
     #[test]
     fn masked_search_title_only() {
-        let memo = locked_memo();
+        let mut memo = locked_memo();
         assert!(search_hit(&memo, "公开", false), "标题恒可搜");
         assert!(!search_hit(&memo, "机密正文串", false), "正文不得命中");
         assert!(!search_hit(&memo, "机密标签", false), "标签不得命中");
-        assert!(search_hit(&memo, "机密正文串", true), "解锁后正文命中恢复");
+        assert!(!search_hit(&memo, "机密正文串", true),
+            "会话解锁不恢复正文索引命中");
+        memo.locked = None;
+        assert!(search_hit(&memo, "机密正文串", false),
+            "负对照摘锁定后正文命中");
     }
 }
 

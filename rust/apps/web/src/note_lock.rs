@@ -23,6 +23,13 @@ use serde::{Deserialize, Serialize};
 
 use crate::{diag, i18n, icons};
 
+/// 笔记锁定验证面安全标记（安全面注册表双端
+/// 同 id，host.js SAFETY_SURFACES）：AuthGate
+/// 整面以 data-safety=本值标记，界面操控
+/// tap/scroll/input 命中即拒，不得代点验证面。
+pub(crate) const NOTE_LOCK_VERIFY_SAFETY: &str =
+    "moment.safety.note-lock-verify";
+
 /// 本机会话解锁集（单篇粒度）。GlobalSignal 读即订阅：
 /// 卡片/编辑器门随解锁/重锁自动重渲染。
 static SESSION: GlobalSignal<HashSet<String>> = Signal::global(HashSet::new);
@@ -305,7 +312,7 @@ pub(crate) fn AuthGate(
             };
             if hash.is_empty() {
                 busy.set(false);
-                error.set(Some("lock.unavailable"));
+                error.set(Some("lock.web_unavailable"));
                 diag::log("APP", "note lock setup unavailable reason=no-subtle src=note-lock");
                 return;
             }
@@ -317,7 +324,7 @@ pub(crate) fn AuthGate(
             };
             if !save_store(&next) {
                 busy.set(false);
-                error.set(Some("lock.unavailable"));
+                error.set(Some("lock.web_unavailable"));
                 diag::log("APP", "note lock setup save failed src=note-lock");
                 return;
             }
@@ -365,7 +372,7 @@ pub(crate) fn AuthGate(
                 diag::log("APP", "note lock verify ok route=pin src=note-lock");
                 on_success.call(());
             } else if hash.is_empty() {
-                error.set(Some("lock.unavailable"));
+                error.set(Some("lock.web_unavailable"));
                 diag::log("APP", "note lock verify unavailable reason=no-subtle src=note-lock");
             } else {
                 error.set(Some("lock.pin_wrong"));
@@ -403,6 +410,7 @@ pub(crate) fn AuthGate(
     rsx! {
         div {
             class: "multi-sheet-scrim lock-gate-scrim",
+            "data-safety": NOTE_LOCK_VERIFY_SAFETY,
             onclick: move |_| on_cancel.call(()),
             div {
                 class: "multi-sheet lock-gate",

@@ -26,7 +26,7 @@
   "lock.pin_invalid": "PIN 须为 4–8 位数字。",
   "lock.pin_mismatch": "两次 PIN 不一致。",
   "lock.pin_wrong": "PIN 不正确。",
-  "lock.unavailable": "当前环境不支持安全验证（需要 HTTPS 安全上下文），无法继续。",
+  "lock.web_unavailable": "当前环境不支持安全验证（需要 HTTPS 安全上下文），无法继续。",
   "lock.done_locked": "已锁定",
   "lock.done_removed": "已移除锁定",
   "lock.export_verify_title": "导出前验证",

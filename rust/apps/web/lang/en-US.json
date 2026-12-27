@@ -26,7 +26,7 @@
   "lock.pin_invalid": "PIN must be 4–8 digits.",
   "lock.pin_mismatch": "PINs do not match.",
   "lock.pin_wrong": "Incorrect PIN.",
-  "lock.unavailable": "Secure verification is unavailable here (an HTTPS secure context is required).",
+  "lock.web_unavailable": "Secure verification is unavailable here (an HTTPS secure context is required).",
   "lock.done_locked": "Locked",
   "lock.done_removed": "Lock removed",
   "lock.export_verify_title": "Verify Before Export",

@@ -45,6 +45,73 @@ use crate::persist;
 const HTML_MAX_MEMOS: usize = 50;
 const HTML_MAX_BYTES: usize = 4 * 1024 * 1024;
 
+/// 快照锁定遮蔽（与桥 notes 面同门）：锁定篇
+/// 只分发列表最小形（id/标题/locked + 时间戳
+/// 与 deletedAt 供宿主排序/回收过滤），正文
+/// doc/布局/背景一律不入快照；md/html 同跳过
+/// （见 snapshot_json）。未锁定篇原样分发。
+fn masked_memo_value(memo: &moment_core::Memo)
+    -> serde_json::Value
+{
+    let full = serde_json::to_value(memo)
+        .unwrap_or_default();
+    if !memo.is_locked() {
+        return full;
+    }
+    let mut out = serde_json::Map::new();
+    if let Some(obj) = full.as_object() {
+        for key in ["id", "title", "locked",
+                    "createdAt", "updatedAt",
+                    "deletedAt"] {
+            if let Some(v) = obj.get(key) {
+                out.insert(key.to_string(), v.clone());
+            }
+        }
+    }
+    serde_json::Value::Object(out)
+}
+
+fn masked_memos_value(memos: &[moment_core::Memo])
+    -> serde_json::Value
+{
+    serde_json::Value::Array(
+        memos.iter().map(masked_memo_value).collect())
+}
+
+/// apply 回填：快照中锁定篇为最小形，插件回写
+/// 数组里的锁定篇（或其缺席）一律以现值整篇
+/// 回填——插件不得经 apply 改/删锁定篇（与
+/// host 写面 note_locked 同门），正文不因最小
+/// 形回灌丢失。未锁定篇认插件回写原样。
+fn rehydrate_locked(
+    incoming: Vec<moment_core::Memo>,
+    current: &[moment_core::Memo],
+) -> Vec<moment_core::Memo> {
+    let locked: std::collections::HashMap<String,
+        moment_core::Memo> = current.iter()
+        .filter(|m| m.is_locked())
+        .map(|m| (m.id.to_string(), m.clone()))
+        .collect();
+    if locked.is_empty() {
+        return incoming;
+    }
+    let mut seen = std::collections::HashSet::new();
+    let mut out: Vec<moment_core::Memo> = incoming
+        .into_iter()
+        .map(|m| {
+            seen.insert(m.id.to_string());
+            locked.get(&m.id.to_string())
+                .cloned().unwrap_or(m)
+        })
+        .collect();
+    for m in current.iter().filter(|m| m.is_locked()) {
+        if !seen.contains(&m.id.to_string()) {
+            out.push(m.clone());
+        }
+    }
+    out
+}
+
 fn local_get(key: &str) -> Option<String> {
     web_sys::window()
         .and_then(|w| w.local_storage().ok().flatten())
@@ -88,7 +155,9 @@ async fn snapshot_json(data: &BackupFile) -> String {
         callout_caution: crate::i18n::t("callout.caution"),
     };
     let mut md = serde_json::Map::new();
-    for memo in &data.memos {
+    for memo in data.memos.iter()
+        .filter(|m| !m.is_locked())
+    {
         let doc = serde_json::to_value(&memo.doc)
             .unwrap_or(serde_json::Value::Array(Vec::new()));
         let text = moment_core::memo_to_markdown(
@@ -110,8 +179,11 @@ async fn snapshot_json(data: &BackupFile) -> String {
     let manifest_missing = manifest_raw.is_none();
     let manifest_raw = manifest_raw.unwrap_or_else(|| "{}".into());
     let att_names = ex::manifest_att_names(&manifest_raw);
+    let locked_masked = data.memos.iter()
+        .filter(|m| m.is_locked()).count();
     let mut recent: Vec<&moment_core::Memo> =
-        data.memos.iter().collect();
+        data.memos.iter()
+            .filter(|m| !m.is_locked()).collect();
     recent.sort_by_key(|m| {
         std::cmp::Reverse(m.updated_at.to_millis().unwrap_or(0))
     });
@@ -172,18 +244,20 @@ async fn snapshot_json(data: &BackupFile) -> String {
             .unwrap_or_default();
     serde_json::json!({
         "generatedAt": js_sys::Date::now() as i64,
-        "memos": data.memos,
+        "memos": masked_memos_value(&data.memos),
         "md": md,
         "html": html,
         "htmlMeta": {
             "provided": html_provided,
-            "total": data.memos.len(),
-            "truncated": html_provided < data.memos.len(),
+            "total": data.memos.len() - locked_masked,
+            "truncated": html_provided
+                < data.memos.len() - locked_masked,
             "order": "updatedAt desc",
             "maxMemos": HTML_MAX_MEMOS,
             "maxBytes": HTML_MAX_BYTES,
             "bytes": html_bytes,
             "manifestMissing": manifest_missing,
+            "lockedMasked": locked_masked,
         },
         // 在席信号未暴露给本模块（见文件头），
         // 如实 null，不猜测。
@@ -506,9 +580,10 @@ pub(crate) fn open(mut data: Signal<BackupFile>) {
                         continue;
                     };
                     if let Some(base) = msg.get("baseMemos") {
-                        let current = serde_json::to_value(
-                            &data.read().memos)
-                            .unwrap_or_default();
+                        // 基准为快照分发形（锁定篇
+                        // 最小形），现值同形遮蔽后比对。
+                        let current = masked_memos_value(
+                            &data.read().memos);
                         if canonical_json(&current)
                             != canonical_json(base)
                         {
@@ -522,6 +597,10 @@ pub(crate) fn open(mut data: Signal<BackupFile>) {
                         .get("ops")
                         .and_then(|v| v.as_array())
                         .cloned().unwrap_or_default();
+                    // 锁定篇以现值回填（最小形不回灌、
+                    // 插件改/删锁定篇不生效）。
+                    let memos = rehydrate_locked(
+                        memos, &data.read().memos.clone());
                     data.write().memos = memos;
                     let backup = data.read().clone();
                     match persist::save_backup_full(&backup).await {
@@ -543,4 +622,60 @@ pub(crate) fn open(mut data: Signal<BackupFile>) {
             }
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn memo(id: &str, locked: Option<bool>)
+        -> moment_core::Memo
+    {
+        serde_json::from_value(serde_json::json!({
+            "id": id, "title": "题", "locked": locked,
+            "createdAt": "2026-01-01T00:00:00.000Z",
+            "updatedAt": "2026-01-01T00:00:00.000Z",
+            "doc": [{"id": "b1", "type": "paragraph",
+                     "children": [{"text": "正文"}]}]
+        })).unwrap()
+    }
+
+    /// 快照遮蔽：锁定篇最小形零正文；负对照
+    /// 未锁定篇 doc 原样分发。
+    #[test]
+    fn snapshot_masks_locked_body_only() {
+        let locked = masked_memo_value(
+            &memo("a", Some(true)));
+        assert_eq!(locked["locked"], true);
+        assert_eq!(locked["title"], "题");
+        assert!(locked.get("doc").is_none());
+        assert!(!locked.to_string().contains("正文"));
+        let plain = masked_memo_value(&memo("b", None));
+        assert!(plain.to_string().contains("正文"));
+    }
+
+    /// apply 回填：最小形/缺席/改标题的锁定篇
+    /// 均以现值整篇回填；负对照未锁定篇认回写。
+    #[test]
+    fn apply_rehydrates_locked_from_current() {
+        let current = vec![
+            memo("a", Some(true)), memo("b", None)];
+        let mut tampered = memo("a", Some(true));
+        tampered.title = Some("改".into());
+        tampered.doc.clear();
+        let mut edited = memo("b", None);
+        edited.title = Some("新题".into());
+        let out = rehydrate_locked(
+            vec![tampered, edited], &current);
+        assert_eq!(out[0].title.as_deref(), Some("题"));
+        assert!(!out[0].doc.is_empty());
+        assert_eq!(out[1].title.as_deref(),
+                   Some("新题"));
+        // 锁定篇缺席（插件删）亦回填不丢。
+        let out = rehydrate_locked(
+            vec![memo("b", None)], &current);
+        assert_eq!(out.len(), 2);
+        assert!(out.iter().any(|m| m.is_locked()
+            && !m.doc.is_empty()));
+    }
 }

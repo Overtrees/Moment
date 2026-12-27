@@ -9546,6 +9546,7 @@ editor = read("rust/apps/web/src/editor.rs")
 layers = read("rust/apps/web/src/editor/layers.rs")
 main = read("rust/apps/web/src/main.rs")
 lock = read("rust/apps/web/src/note_lock.rs")
+plugin_host = read("rust/apps/web/src/plugin_host.rs")
 fail = []
 # core 契约：locked 与 pinned 同形（default+skip none）随备忘整篇走
 if "pub locked: Option<bool>" not in model:
@@ -9589,6 +9590,21 @@ for k in lock_keys:
         fail.append(f"{k} 五语不齐")
 if "Face ID" not in packs["zh-CN"].get("lock.web_note", ""):
     fail.append("lock.web_note 未明示 Face ID 对应物缺失")
+# 验证面安全标记整面套用（常量单源在 note_lock，
+# 负对照：常量回 layers 挂 allow(dead_code) 即红）
+if '"data-safety": NOTE_LOCK_VERIFY_SAFETY' not in lock:
+    fail.append("AuthGate 未整面套 data-safety 验证标记")
+if "NOTE_LOCK_VERIFY_SAFETY" in layers:
+    fail.append("验证标记常量残留 layers 双源")
+# 插件快照锁定遮蔽：memos 最小形 + md/html 跳过
+# + apply 回填（负对照：快照直分发 data.memos 即红）
+for needle in ("masked_memos_value(&data.memos)",
+               "rehydrate_locked(",
+               "filter(|m| !m.is_locked())"):
+    if needle not in plugin_host:
+        fail.append("插件快照锁定遮蔽缺 " + needle)
+if '"memos": data.memos' in plugin_host:
+    fail.append("插件快照直分发全量 memos 泄锁定正文")
 if fail:
     print("§155 FAIL: " + "; ".join(fail)); sys.exit(1)
 print("✓ §155 locked 同形随同步备份+卡面遮蔽单源（回收直派生负对照）+搜索标题单认+编辑器门/离开与切后台重锁+锁定/导出/多选三验证门+WebAuthn 平台凭据与 PIN 双路+五语文案")

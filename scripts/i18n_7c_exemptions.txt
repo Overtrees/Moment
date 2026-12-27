@@ -78,6 +78,7 @@ zh-TW:callout.warning
 zh-TW:common.back_aria
 zh-TW:diag.level_all
 zh-TW:diag.level_warn
+zh-TW:diag.source_all
 zh-TW:editor.done_aria
 zh-TW:editor.inline_seed
 zh-TW:editor.meta_line
@@ -129,6 +130,7 @@ zh-TW:settings.font_step_m
 zh-TW:settings.font_step_xl
 zh-TW:settings.font_step_xs
 zh-TW:settings.font_step_xxxl
+zh-TW:settings.general
 zh-TW:settings.other
 zh-TW:settings.theme_dark
 zh-TW:settings.version

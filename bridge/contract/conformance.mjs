@@ -628,21 +628,26 @@ for (const entry of index.plugins || []) {
     mutationFails.length === 0,
     mutationFails.map(([f]) => f).join(","));
   // 安全面注册表静态扫描：七面登记齐（含笔记
-  // 锁定验证面），DOM 面
-  // 标记在 panel/layers 在位，驱动钩子认
-  // data-safety；删标记变异必红（负对照）。
+  // 锁定验证面），DOM 面标记在呈现源
+  // panel/layers/note_lock 在位（验证标记常量
+  // 单源在 note_lock、AuthGate 整面套用），驱动
+  // 钩子认 data-safety；删标记变异必红（负对照）。
   const panelSrc = read(
     "rust/apps/web/plugin-host/panel.js");
   const layersSrc = read(
     "rust/apps/web/src/editor/layers.rs");
+  const noteLockSrc = read(
+    "rust/apps/web/src/note_lock.rs");
   const pluginHostSrc = read(
     "rust/apps/web/src/plugin_host.rs");
-  const scanSafety = (panel, layers, hook) => {
+  const scanSafety = (panel, layers, hook,
+      noteLock = noteLockSrc) => {
     const missing = [];
     for (const surf of H.SAFETY_SURFACES) {
       if (surf.kind === "native") continue;
       if (!panel.includes(surf.marker)
-          && !layers.includes(surf.marker))
+          && !layers.includes(surf.marker)
+          && !noteLock.includes(surf.marker))
         missing.push(surf.id);
     }
     if (!hook.includes("[data-safety]"))
@@ -667,10 +672,11 @@ for (const entry of index.plugins || []) {
     && scanSafety(panelSrc, layersSrc,
       pluginHostSrc.replaceAll("[data-safety]", ""))
         .includes("hook")
-    && scanSafety(panelSrc,
-      layersSrc.replaceAll(
-        "moment.safety.note-lock-verify", ""),
-      pluginHostSrc).includes("note-lock-verify"));
+    && scanSafety(panelSrc, layersSrc,
+      pluginHostSrc,
+      noteLockSrc.replaceAll(
+        "moment.safety.note-lock-verify", ""))
+        .includes("note-lock-verify"));
   // 笔记锁定桥读拒绝行为锁：锁定篇列表只回
   // id+标题+locked，搜索正文命中不回、标题
   // 命中回最小形，notes_get/export/写/代开

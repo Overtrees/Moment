@@ -26,7 +26,7 @@
   "lock.pin_invalid": "PIN は 4–8 桁の数字にしてください。",
   "lock.pin_mismatch": "PIN が一致しません。",
   "lock.pin_wrong": "PIN が正しくありません。",
-  "lock.unavailable": "この環境では安全な認証を利用できません（HTTPS の安全なコンテキストが必要です）。",
+  "lock.web_unavailable": "この環境では安全な認証を利用できません（HTTPS の安全なコンテキストが必要です）。",
   "lock.done_locked": "ロックしました",
   "lock.done_removed": "ロックを解除しました",
   "lock.export_verify_title": "書き出し前の認証",

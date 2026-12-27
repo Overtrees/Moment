@@ -989,5 +989,16 @@ enum DiagCoverage {
             decision: ["SYS27 ai", "SYS27 open missing id="],
             decisionNote: "Foundation Models 不可用/失败逐因落 SYS27 ai unavailable/failed 行（机型/系统/模型三守卫），降级不静默；Spotlight 索引/删除差分逐点有行",
             mcp: "diag:SYS27"),
+        DiagCoverageEntry(
+            module: "note-lock",
+            files: ["MomentNoteLock.swift"],
+            surfaces: [], probes: [],
+            anchors: ["LOCK auth",
+                      "LOCK session"],
+            readout: [],
+            failNote: "", exempt: "", cover: "",
+            decision: ["LOCK auth unavailable"],
+            decisionNote: "设备验证不可评估（无设备密码）落 LOCK auth unavailable warn 行带 src 与 LAError 码、拒绝锁定/保持遮蔽 fail-closed；验证成败与会话解锁/重锁逐点 LOCK 行带 src，不记凭据值",
+            mcp: "diag:LOCK"),
     ]
 }
