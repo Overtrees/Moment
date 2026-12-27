@@ -702,7 +702,7 @@ D7_PHRASES = [
     ("同笔落", "R36", "WORKFLOW"),
     ("重跑 bindgen", "R37", "WORKFLOW"),
     ("覆盖安装", "R46", "WORKFLOW"),
-    ("透出率统一", "R41", "DESIGN"),
+    ("玻璃透出分档", "R41", "DESIGN"),
     ("字重两档", "R42", "DESIGN"),
     ("常态点图面", "R43", "DESIGN"),
     ("设置高级页退役", "R47", "DESIGN"),
