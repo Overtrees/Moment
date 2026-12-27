@@ -251,6 +251,41 @@ for (const entry of index.plugins || []) {
     (entry.network || []).every((d) =>
       /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(d)),
     JSON.stringify(entry.network || []));
+  // 五语展示名/说明必备（2026-12-27 补齐全件
+  // 后由可选升必备）：每件五语齐非空，zh-CN
+  // 与 name/description 逐字一致，宿主按当前
+  // 语言取文回落 zh-CN。负对照：删任一语或
+  // zh-CN 与本体漂移即 FAIL。
+  for (const field of ["nameI18n", "descriptionI18n"]) {
+    const codes = ["zh-CN", "zh-TW", "en-US",
+      "ja-JP", "ko-KR"];
+    const missingCodes = codes.filter(
+      (c) => !((entry[field] || {})[c] || "").trim());
+    check(`${tag} ${field} 五语齐`,
+      missingCodes.length === 0,
+      missingCodes.length
+        ? "缺 " + missingCodes.join(", ") : "");
+    const base = field === "nameI18n"
+      ? entry.name : entry.description;
+    check(`${tag} ${field} zh-CN 与本体一致`,
+      (entry[field] || {})["zh-CN"] === base);
+  }
+  // 用户面描述禁用内部话术（2026-12-27 连接器
+  // 族改用户话后锁）：打样/宿主面/载荷类内部
+  // 说法回潮即 FAIL，五语同查。
+  const banned = ["打样", "打樣", "宿主", "载荷",
+    "載荷", "payload", "ペイロード", "페이로드",
+    "prototype", "プロトタイプ", "프로토타입",
+    "网络代理", "網路代理", "network proxy",
+    "ネットワーク代理", "네트워크 프록시"];
+  const userText = [entry.name, entry.description,
+    ...Object.values(entry.nameI18n || {}),
+    ...Object.values(entry.descriptionI18n || {})]
+    .join("\n");
+  const hitBanned = banned.filter((w) =>
+    userText.toLowerCase().includes(w.toLowerCase()));
+  check(`${tag} 描述无内部话术`,
+    hitBanned.length === 0, hitBanned.join(", "));
   // 本地文件对账：url 指向本仓 examples 时实算。
   const localRel = "bridge/plugins/examples/"
     + basename(entry.url || "");
@@ -300,19 +335,6 @@ for (const entry of index.plugins || []) {
     && ["ops", "diag", "create", "connector"]
         .includes(entry.icon.tint),
     JSON.stringify(entry.icon || null));
-  // 五语展示名/说明（可选字段，出现即须五语齐
-  // 非空，宿主按 LangStore.code 取文回落 zh-CN）。
-  for (const field of ["nameI18n", "descriptionI18n"]) {
-    if (entry[field] === undefined) continue;
-    const codes = ["zh-CN", "zh-TW", "en-US",
-      "ja-JP", "ko-KR"];
-    const missingCodes = codes.filter(
-      (c) => !(entry[field][c] || "").trim());
-    check(`${tag} ${field} 五语齐`,
-      missingCodes.length === 0,
-      missingCodes.length
-        ? "缺 " + missingCodes.join(", ") : "");
-  }
   check(`${tag} 条目与 manifest 一致`,
     mismatched.length === 0,
     mismatched.length ? "不一致: " + mismatched.join(", ") : "");
@@ -348,6 +370,49 @@ for (const entry of index.plugins || []) {
   check(`${tag} Ed25519 验签`,
     verify(null, payload, pub,
       Buffer.from(manifest.signature, "base64")));
+}
+
+// 批量打标签确认行为锁（2026-12-27 补确认）：
+// 假宿主实跑插件本体，取消零写、确认才写；
+// 负对照即取消路径本身（旧版无 confirm 直接
+// 写会在此红）。
+{
+  const src = read(
+    "bridge/plugins/examples/batch-tag.mplugin");
+  const body = src.slice(src.indexOf("*/") + 2);
+  const runBatch = (confirmOk) => {
+    const writes = [];
+    const items = [
+      { id: "a", title: "甲", tags: [], docHash: "h1" },
+      { id: "b", title: "乙", tags: ["x"], docHash: "h2" },
+      { id: "c", title: "丙", tags: [], docHash: "h3" },
+    ];
+    const moment = {
+      call: (tool, args) => {
+        if (tool === "notes_list") return { items };
+        writes.push([tool, args]);
+        return {};
+      },
+      confirm: () => confirmOk,
+      log: () => {},
+    };
+    globalThis.moment = moment;
+    const out = eval(body);
+    delete globalThis.moment;
+    return { writes, out: JSON.parse(out) };
+  };
+  const declined = runBatch(false);
+  check("批量打标签取消零写",
+    declined.writes.length === 0
+    && declined.out.declined === true
+    && declined.out.planned === 2,
+    JSON.stringify(declined.out));
+  const accepted = runBatch(true);
+  check("批量打标签确认后逐篇写",
+    accepted.writes.length === 2
+    && accepted.out.tagged === 2
+    && accepted.out.skipped === 1,
+    JSON.stringify(accepted.out));
 }
 
 console.log(failures === 0

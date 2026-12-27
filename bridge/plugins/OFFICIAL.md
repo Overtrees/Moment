@@ -62,13 +62,13 @@ scope。续批全只读、最小声明：
 工具面无备份文件清单，核导出完整性与
 回收站恢复点，不冒充备份文件校验。
 
-权限口径（2026-12-26 13:23 裁定）：插件
-权限统一跟随配对页，首次配对（注销后再
-配对算首次）所选候选权限（read/write/
-ops 全量可选）即插件可用上限，不做只读
-限制。有效权限 = 声明 ∩ 配对授权；声明
-write/ops 在已授时可运行，未授部分运行
-时拒绝、授予后生效。运维插件按实际需要
+权限口径（2026-12-26 裁定）：插件权限
+统一跟随配对页，首次配对（注销后再配对
+算首次）所选候选权限（查看/修改/维护/
+界面操控四层，界面操控独立勾选）即插件
+可用上限，不做只读限制。有效权限 =
+声明 ∩ 配对授权；已授部分可运行，未授
+部分运行时拒绝、授予后生效。运维插件按实际需要
 声明，不自我限只读（本批三件实际只需
 只读面）。安装确认页明示所需/已授/未授。
 
@@ -98,7 +98,7 @@ nameI18n/descriptionI18n，宿主按当前语言
 | 插件 | id | 声明工具 | 口径 |
 |---|---|---|---|
 | 重复笔记检测 | `app.moment.official.duplicate-detect` | notes_list | 只读分组建议保留最新 |
-| 附件孤儿清理 | `app.moment.official.attachment-orphan-cleanup` | notes_list、notes_get | 只读嫌疑清单，工具面无附件删除不冒充清理 |
+| 附件孤儿检查 | `app.moment.official.attachment-orphan-cleanup` | notes_list、notes_get | 只读嫌疑清单，工具面无附件删除不冒充清理 |
 | 回收站到期提醒 | `app.moment.official.recycle-expiry-reminder` | notes_list | 30 天阈值，7 天内/逾期只读提醒 |
 | 大笔记拆分建议 | `app.moment.official.large-note-split` | notes_list、notes_get | 标题界拆分点只读 |
 | 周报汇总 | `app.moment.official.weekly-report` | notes_list、notes_create | 同周幂等建篇 |
@@ -110,8 +110,8 @@ nameI18n/descriptionI18n，宿主按当前语言
 | 标签自动归类 | `app.moment.official.tag-auto-classify` | notes_list、editor_insert_block | confirm 预览后逐篇追加，上限 20 |
 | 双链补全建议 | `app.moment.official.wikilink-suggest` | notes_list、notes_get | 只读建议配对 |
 | 过期待办扫描 | `app.moment.official.overdue-todos` | notes_list、notes_get | 过期/陈旧只读报告 |
-公众号草稿（2026-12-26）：连接器第二件，
-索引共十三件；manifest network 声明
+公众号草稿（2026-12-26）：扩批后新增，
+索引共二十六件；manifest network 声明
 api.weixin.qq.com（签名载荷 net 行绑定、
 安装确认明示五语），导出截标题/摘要/正文
 经确认回 draft/add 待发载荷。新钥签名、
@@ -132,5 +132,15 @@ moment.net 代理与 Spotify 凭据面，不冒充
 已同步。网易云/QQ 音乐无开放个人发布
 API、社区动态无开放读取 API，只走分享拉
 起。新钥签名、私钥丢弃；索引条目带五语
-nameI18n/descriptionI18n（宿主未消费、仅
-登记，商店呈现仍认 name/description）。
+nameI18n/descriptionI18n，双端宿主按当前
+语言取文回落 zh-CN。索引合计二十八件
+（官方二十七加示例一，2026-12-27 五语
+补齐全件、描述范围与连接器用户话改准）。
+
+描述审计落码（2026-12-27 用户放行）：索引
+二十八件五语名/说明补齐，描述范围按实现
+上限改准，连接器族改用户话；附件孤儿清理
+改名附件孤儿检查升 1.1.0、批量打标签补
+confirm 预览确认升 1.2.0，两件新钥重签、
+私钥丢弃，已装用户经更新提示全量确认后
+升级（换钥不沿用旧授权静默更新）。
