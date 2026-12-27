@@ -36,7 +36,15 @@
   };
   const LIMITS = { timeoutMs: 5000, maxCalls: 200,
     scriptBytes: 262144, resultBytes: 262144,
-    exportBytes: 524288 };
+    exportBytes: 524288, payloadBytes: 261120,
+    // confirm/log 统一语义（双端同值）：confirm
+    // 等待不计执行超时、单次上限 180s、单次运行
+    // 限 10 次；log 单次运行限速 + 单条截断。
+    confirmMaxMs: 180000, confirmMaxPerRun: 10,
+    logMaxPerRun: 100, logMaxChars: 512 };
+  // 宿主 API 实现版本（capabilities.hostVersion；
+  // 与 apiVersion 同步演进，非 App 营销版本）。
+  const HOST_VERSION = "1.0";
   const TOOLSET = new Set(REGISTRY.tools);
   const WRITE = new Set(REGISTRY.write);
   const OPS = new Set(REGISTRY.ops);
@@ -76,6 +84,46 @@
   async function docHashOf(memo) {
     return sha256Hex(enc.encode(canonical(memo)));
   }
+  // ── 字节守卫与分块（一期契约）──
+  function jsonBytes(v) {
+    return enc.encode(JSON.stringify(v)).length;
+  }
+  // UTF-8 字节分片：offset 须落在码点边界，
+  // 切片尾不拆码点；回 {text,returnedBytes,
+  // nextOffset|null}，非法偏移抛 invalid_params。
+  function utf8Slice(str, offset, maxBytes) {
+    const bytes = enc.encode(str);
+    if (!Number.isInteger(offset) || offset < 0
+        || offset > bytes.length)
+      throw err("invalid_params",
+        "offset out of range: " + offset);
+    if (offset > 0 && offset < bytes.length
+        && (bytes[offset] & 0xc0) === 0x80)
+      throw err("invalid_params",
+        "offset inside a UTF-8 code point: " + offset);
+    let end = Math.min(bytes.length, offset + maxBytes);
+    while (end > offset && end < bytes.length
+        && (bytes[end] & 0xc0) === 0x80) end--;
+    return { text: dec.decode(bytes.subarray(offset, end)),
+      returnedBytes: end - offset,
+      nextOffset: end < bytes.length ? end : null,
+      totalBytes: bytes.length };
+  }
+  function parseChunkArgs(args) {
+    const hasMax = args.maxBytes !== undefined;
+    const hasOff = args.offset !== undefined;
+    if (!hasMax && !hasOff) return null;
+    const maxBytes = hasMax ? args.maxBytes : 131072;
+    if (!Number.isInteger(maxBytes)
+        || maxBytes < 1024 || maxBytes > 262144)
+      throw err("invalid_params",
+        "maxBytes must be an integer 1024...262144");
+    const offset = hasOff ? args.offset : 0;
+    if (!Number.isInteger(offset) || offset < 0)
+      throw err("invalid_params",
+        "offset must be an integer >= 0");
+    return { offset, maxBytes };
+  }
 
   // ── 包解析与验签 ──
   function parsePackage(source) {
@@ -94,15 +142,54 @@
         "author","tools","publicKey","signature"])
       if (manifest[f] === undefined || manifest[f] === "")
         throw err("plugin_bad_package", "missing " + f);
+    // 字段形态与 iOS 解析同口径：字符串字段非空、
+    // tools 非空字符串数组、控制字符禁入（签名载荷
+    // 拼接歧义防线）、id 字符集、apiVersion 主
+    // 版本兼容矩阵（仅认主版本 1）。
+    const fields = [manifest.id, manifest.name,
+      manifest.version, manifest.apiVersion,
+      manifest.author];
+    if (!fields.every((f) => typeof f === "string" && f
+          && ![...f].some((c) => c.codePointAt(0) < 0x20
+            || c.codePointAt(0) === 0x7f))
+        || !Array.isArray(manifest.tools)
+        || !manifest.tools.length
+        || !manifest.tools.every(
+          (t) => typeof t === "string" && t)
+        || !/^[\p{L}\p{N}._-]+$/u.test(manifest.id))
+      throw err("plugin_bad_package",
+        "plugin manifest fields invalid");
+    if (String(manifest.apiVersion).split(".")[0]
+        !== REGISTRY.apiVersion.split(".")[0])
+      throw err("plugin_api_incompatible",
+        "plugin apiVersion " + manifest.apiVersion
+        + " not supported by host "
+        + REGISTRY.apiVersion);
     return { manifest, body: source.slice(close + 2) };
   }
+  // 签名载荷单点：与 iOS signingPayload / 作者工具
+  // sign-plugin payload 逐字同义——ui/net 段仅在
+  // 声明非空时出现，icon 段在位时以 \n 收尾、
+  // 缺席时单 \n 收尾。漏段即带 icon/network 包
+  // 全拒（2026-12-27 一期修复，conformance 实跑
+  // 本函数验 28 件 + 篡改负对照）。
   function signaturePayload(manifest, body) {
+    // 载荷与 iOS signingPayload / sign-plugin
+    // 同式：ui/net/icon 段在位才入、缺段不
+    // 占位，尾换行只由 icon 段或缺省段带。
     const head = ["moment-plugin-v1", manifest.id,
       manifest.name, manifest.version, manifest.apiVersion,
       manifest.author, manifest.publicKey,
       [...manifest.tools].sort().join(",")].join("\n")
       + ((manifest.uiDrive || []).length
-        ? "\nui:" + [...manifest.uiDrive].sort().join(",") + "\n"
+        ? "\nui:" + [...manifest.uiDrive].sort().join(",")
+        : "")
+      + ((manifest.network || []).length
+        ? "\nnet:" + [...manifest.network].sort().join(",")
+        : "")
+      + (manifest.icon
+        ? "\nicon=" + manifest.icon.symbol + ":"
+            + manifest.icon.tint + "\n"
         : "\n");
     const hb = enc.encode(head); const bb = enc.encode(body);
     const out = new Uint8Array(hb.length + bb.length);
@@ -130,16 +217,153 @@
     for (const u of manifest.uiDrive || [])
       if (!["tap","scroll","input"].includes(u))
         bad.push("uiDrive:" + u);
+    // network 域值域与 icon 值域同 iOS 解析：
+    // 小写域名形态、symbol 字符集 + tint 分类集，
+    // 半声明（只给一字段）拒，不静默回落。
+    for (const d of manifest.network || [])
+      if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(d))
+        bad.push("network:" + d);
+    if (manifest.icon !== undefined
+        && manifest.icon !== null) {
+      const icon = manifest.icon;
+      if (typeof icon !== "object"
+          || !/^[a-z0-9.]+$/.test(icon.symbol || "")
+          || !["ops","diag","create","connector"]
+              .includes(icon.tint))
+        bad.push("icon:invalid");
+    }
     if (bad.length)
       throw err("plugin_declaration_rejected", bad.join(", "));
     return true;
   }
+  // 有效集 = 声明 ∩ 授权（含 read 门：未授 read
+  // 只读工具亦不可调，与 iOS callableTools 同
+  // 口径）∩ 本端真实现集。capabilities.tools
+  // 只回此集，不虚报未实现/未授权件。
   function effectiveTools(manifest, grants) {
-    return (manifest.tools || []).filter((t) => {
-      const layer = toolLayer(t);
-      return layer === "read" || grants[layer] === true;
-    }).sort();
+    grants = grants || {};
+    return (manifest.tools || []).filter((t) =>
+      IMPLEMENTED.has(t)
+      && grants[toolLayer(t)] === true).sort();
   }
+  // capabilities 单点（Worker 注入与 conformance
+  // 同读此函数）：hostVersion/features/limits
+  // 加性扩展，缺面回 false 不缺键；tools 只回真
+  // 可调集（声明∩授权∩实现），declaredTools 回
+  // 声明全集供插件自查差集；layers 按层拆有效集。
+  function capabilities(manifest, grants, hooks) {
+    grants = grants || {}; hooks = hooks || {};
+    const tools = effectiveTools(manifest, grants);
+    const layers = { read: [], write: [], ops: [] };
+    for (const t of tools) layers[toolLayer(t)].push(t);
+    const uiDeclared = [...(manifest.uiDrive || [])];
+    const uiUsable = grants.ui === true
+      && uiDeclared.length > 0
+      && typeof hooks.uiDrive === "function";
+    return {
+      apiVersion: REGISTRY.apiVersion,
+      hostVersion: HOST_VERSION,
+      platform: "web",
+      transport: "web-local",
+      tools,
+      declaredTools: [...(manifest.tools || [])].sort(),
+      layers,
+      grants: { read: grants.read === true,
+        write: grants.write === true,
+        ops: grants.ops === true,
+        ui: grants.ui === true },
+      timeoutSeconds: LIMITS.timeoutMs / 1000,
+      maxCalls: LIMITS.maxCalls,
+      limits: { timeoutMs: LIMITS.timeoutMs,
+        maxCalls: LIMITS.maxCalls,
+        scriptBytes: LIMITS.scriptBytes,
+        resultBytes: LIMITS.resultBytes,
+        exportBytes: LIMITS.exportBytes,
+        payloadBytes: LIMITS.payloadBytes,
+        dataQuotaBytes: DATA_QUOTA_BYTES,
+        dataMaxKeys: DATA_MAX_KEYS,
+        dataValueBytes: DATA_VALUE_BYTES,
+        queuePendingMax: QUEUE_PENDING_MAX,
+        eventQueueCap: EVENT_QUEUE_CAP,
+        confirmMaxMs: LIMITS.confirmMaxMs,
+        confirmMaxPerRun: LIMITS.confirmMaxPerRun,
+        logMaxPerRun: LIMITS.logMaxPerRun,
+        logMaxChars: LIMITS.logMaxChars },
+      features: { call: true, confirm: true, log: true,
+        uiDrive: uiUsable, data: true, events: true,
+        queue: true, queueDrain: true,
+        net: false, share: false, config: false,
+        ai: false, commands: false, triggers: false },
+      uiDrive: grants.ui === true ? uiDeclared : [],
+      implementedTools: [...IMPLEMENTED].sort(),
+      events: { transport: "web-local", sealed: false,
+        topics: [...EVENT_TOPICS],
+        queueCap: EVENT_QUEUE_CAP, poll: true },
+      queue: { transport: "web-local", enqueue: true,
+        drain: true, sealedAtRest: true,
+        pendingMax: QUEUE_PENDING_MAX,
+        ttlMinMs: QUEUE_TTL_MIN_MS,
+        ttlMaxMs: QUEUE_TTL_MAX_MS,
+        ttlDefaultMs: QUEUE_TTL_DEFAULT_MS },
+      data: { namespace: "plugin",
+        quotaBytes: DATA_QUOTA_BYTES,
+        maxKeys: DATA_MAX_KEYS,
+        valueBytes: DATA_VALUE_BYTES },
+    };
+  }
+
+  // 索引条目全字段对账单点（面板安装链与
+  // conformance 共用）：条目与 manifest 共有字段
+  // 逐项比（集合字段排序比、icon 逐字段比），
+  // 条目内五语 zh-CN 与本体一致性同查。回不一
+  // 致字段名数组，空 = 全对账通过。description
+  // 为索引独有展示字段、无 manifest 对应物，
+  // 只查其 i18n 自洽，不冒充双源对账。
+  function indexEntryMismatch(entry, manifest) {
+    const bad = [];
+    const e = entry || {}; const m = manifest || {};
+    for (const f of ["id", "name", "version",
+        "apiVersion", "author", "publicKey"])
+      if (e[f] !== m[f]) bad.push(f);
+    const setEq = (a, b) => JSON.stringify(
+      [...(a || [])].sort())
+      === JSON.stringify([...(b || [])].sort());
+    if (!setEq(e.tools, m.tools)) bad.push("tools");
+    if (!setEq(e.uiDrive, m.uiDrive)) bad.push("uiDrive");
+    if (!setEq(e.network, m.network)) bad.push("network");
+    const ei = e.icon || null; const mi = m.icon || null;
+    if ((ei === null) !== (mi === null)
+        || (ei && (ei.symbol !== mi.symbol
+            || ei.tint !== mi.tint)))
+      bad.push("icon");
+    if (e.nameI18n
+        && e.nameI18n["zh-CN"] !== e.name)
+      bad.push("nameI18n");
+    if (e.descriptionI18n
+        && e.descriptionI18n["zh-CN"] !== e.description)
+      bad.push("descriptionI18n");
+    return bad;
+  }
+  // 安全面注册表（uiDrive 不可驱动面单源）：
+  // 安装/配对/吊销/配置/分享以 data-safety=
+  // moment.safety.<id> 标记 DOM，驱动钩子命中
+  // 即拒（plugin_host.rs）；确认面为原生
+  // confirm() 对话框，DOM 驱动无从命中、注册
+  // 登记其形态。conformance 静态扫描标记在位。
+  const SAFETY_SURFACES = [
+    { id: "install", kind: "dom",
+      marker: "moment.safety.install" },
+    { id: "pairing", kind: "dom",
+      marker: "moment.safety.pairing" },
+    { id: "revoke", kind: "dom",
+      marker: "moment.safety.revoke" },
+    { id: "config", kind: "dom",
+      marker: "moment.safety.config" },
+    { id: "share", kind: "dom",
+      marker: "moment.safety.share" },
+    { id: "confirm", kind: "native",
+      marker: "moment.safety.confirm" },
+  ];
 
   // ── 分发器（快照面，写面记录 ops 待宿主落盘）──
   function plainText(memo) {
@@ -353,31 +577,148 @@
         (s) => OPS_UNGUARDED_STEPS.includes(s)) };
   }
 
-  // ── 离线队列本地形态写面：pending 上限 50、条
-  // 目总上限 100（超限丢最旧终态、pending 满回
+  // ── 离线队列本地形态：pending 上限 50、条目
+  // 总上限 100（超限丢最旧终态、pending 满回
   // queue_full 不静默丢）、TTL 缺省 24h 钳
   // 5min..7d、过期 pending 读/入队时转 expired。
-  // 与 relay enqueueCall 同口径，落 localStorage。
+  // owner 隔离：条目绑 manifest.id，list/result/
+  // drain 全核 owner，跨插件不可见。参数与结果
+  // 不明文落盘：AES-GCM 封存，密钥为 IndexedDB
+  // 内不可导出 CryptoKey（无 IDB 环境回落内存
+  // 钥，跨进程不可解即 fail-closed）；crypto
+  // 不可用拒入队，不降级明文。排空闭环见
+  // drainQueue（执行前重核声明∩授权、破坏性
+  // fresh confirm、两段令牌现铸）。
   const QUEUE_PENDING_MAX = 50;
   const QUEUE_ENTRIES_MAX = 100;
   const QUEUE_TTL_DEFAULT_MS = 24 * 3600 * 1000;
   const QUEUE_TTL_MIN_MS = 5 * 60 * 1000;
   const QUEUE_TTL_MAX_MS = 7 * 24 * 3600 * 1000;
+  const QUEUE_EXECUTING_STALE_MS = 10 * 60 * 1000;
+  // 两段提交工具集单源（分发器与队列排空共用）。
+  const TWO_STAGE_TOOLS = new Set([
+    "notes_delete_permanent",
+    "rescue_try_normal_start", "rescue_arm_safe_mode",
+    "backup_restore_snapshot", "ops_command_issue",
+    "ops_command_revoke", "rescue_clear_caches",
+    "rescue_open_readonly"]);
+  // 破坏性集：排空执行前须 fresh confirm。
+  const QUEUE_DESTRUCTIVE = new Set([
+    ...TWO_STAGE_TOOLS, "notes_soft_delete",
+    "editor_delete_block"]);
   let queueSeq = 0;
+  function bytesToB64(bytes) {
+    let bin = "";
+    for (const b of bytes) bin += String.fromCharCode(b);
+    return btoa(bin);
+  }
+  let sealKeyPromise = null;
+  function queueSealKey() {
+    if (sealKeyPromise) return sealKeyPromise;
+    sealKeyPromise = (async () => {
+      if (!global.crypto?.subtle)
+        throw err("queue_unavailable",
+          "WebCrypto unavailable; refusing plaintext queue");
+      const gen = () => crypto.subtle.generateKey(
+        { name: "AES-GCM", length: 256 }, false,
+        ["encrypt", "decrypt"]);
+      try {
+        if (typeof indexedDB === "undefined")
+          return await gen();
+        const db = await new Promise((resolve, reject) => {
+          const req = indexedDB.open(
+            "moment-plugin-host", 1);
+          req.onupgradeneeded = () =>
+            req.result.createObjectStore("keys");
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+        const store = () => db.transaction(
+          "keys", "readwrite").objectStore("keys");
+        const existing = await new Promise(
+          (resolve, reject) => {
+            const req = store().get("queue-seal-v1");
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error);
+          });
+        if (existing) return existing;
+        const key = await gen();
+        await new Promise((resolve, reject) => {
+          const req = store().put(key, "queue-seal-v1");
+          req.onsuccess = () => resolve();
+          req.onerror = () => reject(req.error);
+        });
+        return key;
+      } catch (e) {
+        if (e && e.code) throw e;
+        return gen();
+      }
+    })();
+    return sealKeyPromise;
+  }
+  async function sealQueueValue(value) {
+    const key = await queueSealKey();
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = await crypto.subtle.encrypt(
+      { name: "AES-GCM", iv }, key,
+      enc.encode(JSON.stringify(value ?? null)));
+    return { v: 1, iv: bytesToB64(iv),
+      ct: bytesToB64(new Uint8Array(ct)) };
+  }
+  async function unsealQueueValue(sealed) {
+    if (!sealed || sealed.v !== 1)
+      throw err("queue_unseal_failed",
+        "queue entry has no sealed payload");
+    const key = await queueSealKey();
+    try {
+      const plain = await crypto.subtle.decrypt(
+        { name: "AES-GCM", iv: b64ToBytes(sealed.iv) },
+        key, b64ToBytes(sealed.ct));
+      return JSON.parse(dec.decode(plain));
+    } catch (_) {
+      throw err("queue_unseal_failed",
+        "queue entry cannot be unsealed on this device");
+    }
+  }
   function loadQueueEntries() {
     const raw = lsGet(LS_QUEUE);
     const entries = Array.isArray(raw) ? raw : [];
     let changed = false;
     const now = Date.now();
-    for (const e of entries)
-      if (e && e.status === "pending"
+    for (const e of entries) {
+      if (!e) continue;
+      if (e.status === "pending"
           && e.expiresAt && e.expiresAt <= now) {
         e.status = "expired"; changed = true;
+      } else if (e.status === "executing"
+          && now - (e.startedAt || 0)
+            > QUEUE_EXECUTING_STALE_MS) {
+        // 执行中崩溃/关页：结果未知，不自动重跑
+        // （防破坏性动作双执行），如实终态。
+        e.status = "failed";
+        e.error = { code: "outcome_unknown",
+          message: "queue execution interrupted; "
+            + "outcome unknown, not retried" };
+        e.executedAt = now; changed = true;
       }
+    }
     if (changed) lsSet(LS_QUEUE, entries);
     return entries.filter((e) => e && e.queueId);
   }
-  function enqueueQueue(tool, args, ttlMs) {
+  function saveQueueEntries(entries) {
+    while (entries.length > QUEUE_ENTRIES_MAX) {
+      const idx = entries.findIndex(
+        (e) => e.status !== "pending"
+          && e.status !== "executing");
+      if (idx < 0) break;
+      entries.splice(idx, 1);
+    }
+    lsSet(LS_QUEUE, entries);
+  }
+  async function enqueueQueue(tool, args, ttlMs, owner) {
+    if (!owner || typeof owner !== "string")
+      throw err("invalid_params",
+        "queue owner (plugin id) required");
     if (!TOOLSET.has(tool))
       throw err("invalid_params", "unknown tool: " + tool);
     if (TESTONLY.has(tool))
@@ -400,39 +741,205 @@
       + Math.random().toString(36).slice(2, 6);
     const clean = { ...(args || {}) };
     delete clean._queue;
-    entries.push({ queueId, tool, args: clean,
+    // 两段令牌 60s 必过期，不入队携带；排空时
+    // fresh confirm 后现铸（见 drainQueue）。
+    delete clean.actionToken;
+    delete clean.dryRun;
+    const sealedArgs = await sealQueueValue(clean);
+    entries.push({ queueId, owner, tool, sealedArgs,
       status: "pending", enqueuedAt: now,
       expiresAt: now + ttl, attempts: 0 });
-    while (entries.length > QUEUE_ENTRIES_MAX) {
-      const idx = entries.findIndex(
-        (e) => e.status !== "pending");
-      if (idx < 0) break;
-      entries.splice(idx, 1);
-    }
-    lsSet(LS_QUEUE, entries);
+    saveQueueEntries(entries);
     return { queued: true, queueId, tool,
       enqueuedAt: now, expiresAt: now + ttl,
       position: pending + 1, transport: "web-local" };
   }
   // 宿主执行收口：done/failed 落账供 queue_result
-  // 拉取；终态条目不可重复收口。
-  function completeQueue(queueId, outcome) {
+  // 拉取（结果封存）；终态条目不可重复收口。
+  async function completeQueue(queueId, outcome) {
     const entries = loadQueueEntries();
     const e = entries.find((x) => x.queueId === queueId);
     if (!e)
       throw err("queue_not_found",
         "unknown queueId: " + queueId);
-    if (e.status !== "pending")
+    if (e.status !== "pending" && e.status !== "executing")
       throw err("invalid_params",
         "queue entry already terminal: " + e.status);
     const o = outcome || {};
     e.status = o.error ? "failed" : "done";
     e.executedAt = Date.now();
-    if (o.error) e.error = o.error;
-    else e.result = o.result ?? null;
-    lsSet(LS_QUEUE, entries);
+    delete e.args; delete e.result;
+    if (o.error)
+      e.error = { code: o.error.code || "internal",
+        message: String(o.error.message || o.error)
+          .slice(0, 512) };
+    else e.sealedResult =
+      await sealQueueValue(o.result ?? null);
+    saveQueueEntries(entries);
     return { queueId, tool: e.tool, status: e.status,
       executedAt: e.executedAt };
+  }
+  // 排空闭环：FIFO 逐条执行 pending。执行前重核
+  // owner 插件仍安装（resolveManifest）+ 声明∩
+  // 当前授权（经分发器同门）；破坏性 fresh
+  // confirm（hooks.confirm，取消即 failed 不重
+  // 试）；两段工具 confirm 后现铸令牌执行。
+  // 单条失败不挡后续；回逐条账 + ops/memos 供
+  // 宿主落盘（与 runPlugin 同形）。
+  let draining = false;
+  async function drainQueue(opts) {
+    opts = opts || {};
+    if (draining)
+      return { drained: 0, busy: true, results: [],
+        ops: [], memos: opts.snapshot?.memos || [] };
+    draining = true;
+    try {
+      const grants = opts.grants || {};
+      const hooks = opts.hooks || {};
+      const dispatcher = makeDispatcher(
+        opts.snapshot || { memos: [] }, grants, hooks);
+      const pending = loadQueueEntries()
+        .filter((e) => e.status === "pending")
+        .sort((a, b) => a.enqueuedAt - b.enqueuedAt);
+      const results = [];
+      for (const entry of pending) {
+        const fail = async (code, message) => {
+          await completeQueue(entry.queueId,
+            { error: { code, message } })
+            .catch(() => {});
+          results.push({ queueId: entry.queueId,
+            tool: entry.tool, status: "failed", code });
+        };
+        const manifest = entry.owner
+          && typeof opts.resolveManifest === "function"
+          ? opts.resolveManifest(entry.owner) : null;
+        if (!manifest) {
+          await fail("plugin_not_installed",
+            "queue owner plugin not installed: "
+            + (entry.owner || "(none)"));
+          continue;
+        }
+        if (!(manifest.tools || []).includes(entry.tool)) {
+          await fail("scope_denied",
+            entry.tool + " not in declared tool set");
+          continue;
+        }
+        if (grants[toolLayer(entry.tool)] !== true) {
+          await fail("scope_denied",
+            toolLayer(entry.tool) + " not granted");
+          continue;
+        }
+        let args;
+        try {
+          args = await unsealQueueValue(entry.sealedArgs);
+        } catch (e) {
+          await fail(e.code || "queue_unseal_failed",
+            e.message);
+          continue;
+        }
+        if (QUEUE_DESTRUCTIVE.has(entry.tool)
+            || (entry.tool === "notes_batch"
+              && (args.ops || []).some((o) =>
+                o && o.tool === "editor_delete_block"))) {
+          const ok = typeof hooks.confirm === "function"
+            ? await hooks.confirm(manifest,
+                "Queued action",
+                entry.tool + " queued by "
+                + manifest.name
+                + " will run now. Continue?")
+            : false;
+          if (!ok) {
+            await fail("confirmation_declined",
+              "destructive queued action declined "
+              + "at drain time");
+            continue;
+          }
+        }
+        // 占位落盘后执行：崩溃由 stale 规则收口
+        // outcome_unknown，不双执行。
+        const entries = loadQueueEntries();
+        const live = entries.find(
+          (x) => x.queueId === entry.queueId);
+        if (!live || live.status !== "pending") continue;
+        live.status = "executing";
+        live.startedAt = Date.now();
+        live.attempts = (live.attempts || 0) + 1;
+        saveQueueEntries(entries);
+        try {
+          let out;
+          if (TWO_STAGE_TOOLS.has(entry.tool)) {
+            const dry = await dispatcher.call(manifest,
+              entry.tool, { ...args, dryRun: true });
+            out = await dispatcher.call(manifest,
+              entry.tool,
+              { ...args, actionToken: dry.actionToken });
+          } else {
+            out = await dispatcher.call(
+              manifest, entry.tool, args);
+          }
+          await completeQueue(entry.queueId,
+            { result: out });
+          results.push({ queueId: entry.queueId,
+            tool: entry.tool, status: "done" });
+        } catch (e) {
+          await fail(e.code || "internal",
+            String(e.message || e));
+        }
+      }
+      return { drained: results.length, results,
+        ops: dispatcher.ops, memos: dispatcher.memos };
+    } finally {
+      draining = false;
+    }
+  }
+
+  // ── 幂等回放账（一期契约）：作用域=来源+
+  // 工具+键，落 localStorage，上限 200 条、
+  // TTL 7 天；只登记成功，结果 ≤32KiB 存全
+  // 文、超限只存哈希与目标标识明示省略。
+  const LS_IDEM = "moment_web_plugin_idem_v1";
+  const IDEM_MAX_ENTRIES = 200;
+  const IDEM_TTL_MS = 7 * 24 * 3600 * 1000;
+  const IDEM_RESULT_BYTES = 32768;
+  const IDEM_TOOLS = new Set([...WRITE,
+    "notes_delete_permanent", "rescue_arm_safe_mode",
+    "backup_restore_snapshot", "ops_command_issue"]);
+  function loadIdem() {
+    const raw = lsGet(LS_IDEM);
+    const entries = Array.isArray(raw) ? raw : [];
+    const now = Date.now();
+    return entries.filter((e) => e && e.scope
+      && now - (e.ts || 0) <= IDEM_TTL_MS);
+  }
+  function idemScope(source, tool, key) {
+    return source + "\u0000" + tool + "\u0000" + key;
+  }
+  function idemLookup(scope, hash) {
+    const e = loadIdem().find((x) => x.scope === scope);
+    if (!e) return null;
+    if (e.hash !== hash)
+      throw err("idempotency_conflict",
+        "same idempotencyKey with different params");
+    if (e.result !== undefined)
+      return { ...e.result, deduped: true,
+        idempotentReplay: true };
+    return { deduped: true, idempotentReplay: true,
+      resultOmitted: true,
+      ...(e.targetId ? { targetId: e.targetId } : {}) };
+  }
+  function idemRecord(scope, hash, result) {
+    const entries = loadIdem()
+      .filter((e) => e.scope !== scope);
+    const entry = { scope, hash, ts: Date.now() };
+    if (result && typeof result === "object"
+        && jsonBytes(result) <= IDEM_RESULT_BYTES)
+      entry.result = result;
+    else if (result && result.targetId)
+      entry.targetId = result.targetId;
+    entries.push(entry);
+    while (entries.length > IDEM_MAX_ENTRIES)
+      entries.shift();
+    lsSet(LS_IDEM, entries);
   }
 
   // ── 插件数据隔离区（moment.data）：按 plugin id
@@ -521,11 +1028,12 @@
   }
 
   function makeDispatcher(snapshot, grants, hooks) {
+    grants = grants || {}; hooks = hooks || {};
     // snapshot: {memos:[memo...], md:{id:md}, html:{id:html},
     //   diag:[...]}；memo 为落盘态 JSON。
     const memos = JSON.parse(JSON.stringify(snapshot.memos || []));
     const md = snapshot.md || {}; const html = snapshot.html || {};
-    const ops = []; const idem = new Set();
+    const ops = [];
     let calls = 0;
     const byId = (id) => memos.find((m) => m.id === id);
     // 本地状态账（ops/rescue/settings）：账为真源
@@ -590,17 +1098,13 @@
     // 两段提交令牌（同 iOS：绑工具名+参数哈希、
     // 60s、一次性；缺/错参/过期/复用一律
     // confirmation_required）。令牌只驻内存。
-    const TWO_STAGE = new Set([
-      "notes_delete_permanent",
-      "rescue_try_normal_start", "rescue_arm_safe_mode",
-      "backup_restore_snapshot", "ops_command_issue",
-      "ops_command_revoke", "rescue_clear_caches",
-      "rescue_open_readonly"]);
+    const TWO_STAGE = TWO_STAGE_TOOLS;
     const actionTokens = new Map();
     async function paramsHash(args) {
       const a = { ...(args || {}) };
       delete a.dryRun; delete a.actionToken;
-      delete a._queue;
+      delete a._queue; delete a._queueId;
+      delete a.idempotencyKey;
       return sha256Hex(enc.encode(canonical(a)));
     }
     async function twoStageGate(tool, args) {
@@ -645,6 +1149,35 @@
       if (m.deletedAt) s.deletedAt = m.deletedAt;
       return s;
     }
+    // 单件摘要超预算：截标题/摘要/标签并明示
+    // truncated，不静默截断（一期契约）。
+    function fitSummary(item) {
+      if (jsonBytes(item) <= LIMITS.payloadBytes)
+        return item;
+      const out = { ...item, snippet: "", tags: [],
+        truncated: true };
+      let title = out.title || "";
+      while (title && jsonBytes(out)
+          > LIMITS.payloadBytes) {
+        title = utf8Slice(title, 0,
+          Math.max(0, enc.encode(title).length
+            - (jsonBytes(out) - LIMITS.payloadBytes)
+            - 16)).text;
+        out.title = title;
+        if (!title) break;
+      }
+      return out;
+    }
+    // 列表页字节裁页：至少留 1 件，裁掉的经
+    // nextCursor 续读不丢件。
+    function trimPage(items, makeOut) {
+      const page = [...items];
+      while (page.length > 1
+          && jsonBytes(makeOut(page))
+            > LIMITS.payloadBytes) page.pop();
+      if (page.length === 1) page[0] = fitSummary(page[0]);
+      return page;
+    }
     function checkHash(m, args) {
       return docHashOf(m).then((h) => {
         if (args.expectedDocHash
@@ -653,11 +1186,11 @@
         return h;
       });
     }
-    function idemOnce(args) {
-      if (!args.idempotencyKey) return false;
-      if (idem.has(args.idempotencyKey)) return true;
-      idem.add(args.idempotencyKey); return false;
-    }
+    // 幂等收口在 dispatcher.call（作用域+
+    // 哈希+落盘回放）；handler 内旧 idemOnce
+    // 调用点保留形、恒不拦截——失败不烧键，
+    // 成功由分发器登记。
+    function idemOnce(_args) { return false; }
     // 事件产出：写面直发 + 宿主入口快照差分（插件
     // 外变更在下次宿主运行时补发给既有订阅；首见
     // 只建基线不洪泛，与 iOS attach 基线同口径）。
@@ -799,9 +1332,13 @@
           args.limit || 20));
         const offset = Math.max(0,
           parseInt(args.cursor || "0", 10) || 0);
-        const page = items.slice(offset, offset + limit);
-        const out = { items: await Promise.all(page.map(summary)),
-          total: items.length };
+        const slice = items.slice(offset, offset + limit);
+        const summaries = await Promise.all(
+          slice.map(summary));
+        const page = trimPage(summaries, (pg) => ({
+          items: pg, total: items.length,
+          nextCursor: String(offset + pg.length) }));
+        const out = { items: page, total: items.length };
         if (offset + page.length < items.length)
           out.nextCursor = String(offset + page.length);
         return out;
@@ -809,8 +1346,50 @@
       async notes_get(args) {
         const m = byId(args.id);
         if (!m) throw err("note_not_found");
-        const s = await summary(m);
-        s.blocks = m.doc || [];
+        const s = fitSummary(await summary(m));
+        const all = m.doc || [];
+        const offset = Math.max(0,
+          Number.isInteger(args.blockCursor)
+            ? args.blockCursor : 0);
+        const maxBlocks = Math.min(100, Math.max(1,
+          args.maxBlocks || 50));
+        const textOffset = Math.max(0,
+          Number.isInteger(args.blockTextOffset)
+            ? args.blockTextOffset : 0);
+        s.totalBlocks = all.length;
+        // 单块文本续读：blockTextOffset>0 或首块
+        // 本身超预算时回文本分片形（一期契约）。
+        const first = all[offset];
+        if (first && (textOffset > 0
+            || jsonBytes({ ...s, blocks: [first] })
+              > LIMITS.payloadBytes)) {
+          const text = nodeText(first);
+          const chunk = utf8Slice(text, textOffset,
+            Math.max(1024, LIMITS.payloadBytes - 4096));
+          const block = { id: first.id,
+            type: first.type || "", index: offset,
+            text: chunk.text, textTruncated: true,
+            textBytes: chunk.totalBytes };
+          if (chunk.nextOffset !== null) {
+            block.nextTextOffset = chunk.nextOffset;
+            s.blocks = [block];
+            s.nextBlockCursor = offset;
+            s.nextBlockTextOffset = chunk.nextOffset;
+          } else {
+            s.blocks = [block];
+            if (offset + 1 < all.length)
+              s.nextBlockCursor = offset + 1;
+          }
+          return s;
+        }
+        let page = all.slice(offset, offset + maxBlocks);
+        while (page.length > 1 && jsonBytes(
+            { ...s, blocks: page,
+              nextBlockCursor: offset + page.length })
+            > LIMITS.payloadBytes) page.pop();
+        s.blocks = page;
+        if (offset + page.length < all.length)
+          s.nextBlockCursor = offset + page.length;
         return s;
       },
       async export_note(args) {
@@ -828,11 +1407,32 @@
           throw err("tool_unavailable_on_web",
             "export " + format + " not in snapshot");
         const bytes = enc.encode(content).length;
-        if (bytes > LIMITS.exportBytes)
+        // 分块续读（一期契约）：带 offset/maxBytes
+        // 逐块有界、总长不受 512KiB 单回上限；
+        // metaOnly（导出线）时不回 content，
+        // 分块参数忽略——本面 md/html 先行同形。
+        const chunkArgs = args.metaOnly
+          ? null : parseChunkArgs(args);
+        if (chunkArgs) {
+          const chunk = utf8Slice(content,
+            chunkArgs.offset, chunkArgs.maxBytes);
+          const out = { id: m.id, title: m.title || "",
+            format, content: chunk.text, bytes,
+            offset: chunkArgs.offset,
+            returnedBytes: chunk.returnedBytes,
+            docHash: await docHashOf(m),
+            missingFiles: [] };
+          if (chunk.nextOffset !== null)
+            out.nextOffset = chunk.nextOffset;
+          return out;
+        }
+        if (!args.metaOnly && bytes > LIMITS.exportBytes)
           throw err("export_too_large");
-        return { id: m.id, title: m.title || "", format,
-          content, bytes, docHash: await docHashOf(m),
+        const out = { id: m.id, title: m.title || "",
+          format, bytes, docHash: await docHashOf(m),
           missingFiles: [] };
+        if (!args.metaOnly) out.content = content;
+        return out;
       },
       async app_state() {
         const active = memos.filter((m) => !m.deletedAt);
@@ -855,6 +1455,8 @@
           eventTopics: [...EVENT_TOPICS],
           queueTransport: "web-local",
           queueEnqueue: true,
+          queueDrain: true,
+          queueSealedAtRest: true,
           queuePendingMax: QUEUE_PENDING_MAX,
           uiDriveAvailable: typeof hooks.uiDrive
             === "function",
@@ -977,9 +1579,18 @@
             || plainText(m).toLowerCase().includes(needle)));
         const limit = Math.min(100, Math.max(1,
           args.limit || 20));
-        return { items: await Promise.all(
-            matched.slice(0, limit).map(summary)),
+        const offset = Math.max(0,
+          parseInt(args.cursor || "0", 10) || 0);
+        const summaries = await Promise.all(matched
+          .slice(offset, offset + limit).map(summary));
+        const page = trimPage(summaries, (pg) => ({
+          items: pg, totalMatched: matched.length,
+          nextCursor: String(offset + pg.length) }));
+        const out = { items: page,
           totalMatched: matched.length };
+        if (offset + page.length < matched.length)
+          out.nextCursor = String(offset + page.length);
+        return out;
       },
       async diag_tail(args) {
         const all = diagEntries(args);
@@ -1317,14 +1928,12 @@
             tools: list.map((o) => o.tool), targetIds,
             destructive: list.some(
               (o) => o.tool === "editor_delete_block") };
-        if (idem.has(args.idempotencyKey))
-          return { deduped: true };
         // 全成全败：批前深拷贝，任一失败整批回滚
-        // （memos/ops/幂等账同回，事件不发）。
+        // （memos/ops 同回，事件不发；批级幂等
+        // 由分发器在整批成功后登记，失败不留账）。
         const backupMemos =
           JSON.parse(JSON.stringify(memos));
         const backupOps = ops.length;
-        const backupIdem = new Set(idem);
         const results = []; const createdIds = [];
         const affected = new Map();
         emitDepth++;
@@ -1355,13 +1964,10 @@
           memos.length = 0;
           memos.push(...backupMemos);
           ops.length = backupOps;
-          idem.clear();
-          for (const k of backupIdem) idem.add(k);
           throw e;
         } finally {
           emitDepth--;
         }
-        idem.add(args.idempotencyKey);
         for (const [id, kind] of affected)
           emitNotes(kind, id);
         return { targetId: targetIds[0]
@@ -1408,18 +2014,23 @@
         lsSet(LS_EVENTS, store);
         return subPayload(store, sub);
       },
-      async events_unsubscribe(args) {
+      async events_unsubscribe(args, manifest) {
         if (!args.subscriptionId)
           throw err("invalid_params",
             "subscriptionId required");
         const store = loadEvents();
-        const existed = !!store.subs[args.subscriptionId];
-        delete store.subs[args.subscriptionId];
-        lsSet(LS_EVENTS, store);
+        const sub = store.subs[args.subscriptionId];
+        // owner 核验：他人订阅不可退、不泄露存在性。
+        const existed = !!sub
+          && sub.owner === (manifest?.id || "");
+        if (existed) {
+          delete store.subs[args.subscriptionId];
+          lsSet(LS_EVENTS, store);
+        }
         return { subscriptionId: args.subscriptionId,
           removed: existed };
       },
-      async events_poll(args) {
+      async events_poll(args, manifest) {
         if (!args.subscriptionId
             || typeof args.subscriptionId !== "string"
             || args.subscriptionId.length > 256)
@@ -1432,7 +2043,14 @@
         const read = () => {
           const store = loadEvents();
           const sub = store.subs[args.subscriptionId];
-          if (!sub)
+          // owner 核验：跨插件 poll 回空（不泄露
+          // 事件/dropped）；diag.stream 订阅在 ops
+          // 授权撤销后同样回空。
+          if (!sub
+              || sub.owner !== (manifest?.id || "")
+              || ((sub.topics || [])
+                    .includes("diag.stream")
+                  && grants.ops !== true))
             return { subscriptionId: args.subscriptionId,
               events: [], dropped: 0, nextSeq: afterSeq,
               serverTs: Date.now(),
@@ -1975,12 +2593,10 @@
           const r = await hooks.editorNav(
             "open", { memoId });
           if (r && typeof r === "object") return r;
-          return { seated: true, memoId,
-            title: m.title || "", focusBlockId: null,
-            editingBlockId: null, draggingId: null,
-            blocks: (m.doc || []).map(
-              (b) => ({ id: b.id, type: b.type })),
-            columnsActive: false };
+          // 钩子无回执不假报已入席（side-op
+          // 回执分档）：如实回 nav_unavailable。
+          throw err("nav_unavailable",
+            "navigation hook returned no receipt");
         }
         throw err("nav_unavailable",
           "navigation channel not wired "
@@ -2083,16 +2699,18 @@
         if (typeof hooks.backupRestore === "function") {
           const r = await hooks.backupRestore(
             snapshotId, rec);
-          return { ...base, restored: true,
-            ...(r && typeof r === "object" ? r : {}) };
+          return { ...base,
+            ...(r && typeof r === "object" ? r : {}),
+            restored: true };
         }
         return { ...base, restored: false,
           queued: true, hostApply: "ops_queue",
           note: "restore request recorded in ops "
             + "for host execution" };
       },
-      async queue_list() {
-        const entries = loadQueue();
+      async queue_list(args, manifest) {
+        const entries = loadQueueEntries().filter(
+          (e) => e.owner === (manifest?.id || ""));
         const items = entries.map((e) => ({
           queueId: e.queueId, tool: e.tool,
           status: e.status, enqueuedAt: e.enqueuedAt,
@@ -2104,14 +2722,15 @@
             (e) => e.status === "pending").length,
           serverTs: Date.now(), transport: "web-local" };
       },
-      async queue_result(args) {
+      async queue_result(args, manifest) {
         if (!args.queueId
             || typeof args.queueId !== "string"
             || args.queueId.length > 128)
           throw err("invalid_params",
             "queueId must be a string");
-        const e = loadQueue().find(
-          (x) => x.queueId === args.queueId);
+        const e = loadQueueEntries().find(
+          (x) => x.queueId === args.queueId
+            && x.owner === (manifest?.id || ""));
         if (!e)
           throw err("queue_not_found",
             "unknown queueId: " + args.queueId);
@@ -2120,8 +2739,9 @@
           expiresAt: e.expiresAt,
           ...(e.executedAt
             ? { executedAt: e.executedAt } : {}),
-          ...(e.result !== undefined
-            ? { result: e.result } : {}),
+          ...(e.sealedResult !== undefined
+            ? { result: await unsealQueueValue(
+                e.sealedResult) } : {}),
           ...(e.error !== undefined
             ? { error: e.error } : {}) };
       },
@@ -2246,10 +2866,8 @@
         out.shift();
       return out;
     }
-    // 本地离线队列读面：入队写面见模块级
-    // enqueueQueue（dispatcher.enqueue/_queue）；
-    // 过期 pending 读时转 expired 并落盘。
-    function loadQueue() { return loadQueueEntries(); }
+    // 本地离线队列读面认模块级 loadQueueEntries
+    // （过期 pending 读时转 expired 并落盘）。
     return {
       ops, memos,
       async call(manifest, tool, args) {
@@ -2258,24 +2876,59 @@
         if (!(manifest.tools || []).includes(tool))
           throw err("scope_denied", "undeclared " + tool);
         const layer = toolLayer(tool);
-        if (layer !== "read" && grants[layer] !== true)
+        // read 门强制（同 iOS callableTools）：未授
+        // read 只读工具亦拒，不恒授放行。
+        if (grants[layer] !== true)
           throw err("scope_denied", layer + " not granted");
         if (!IMPLEMENTED.has(tool))
           throw err("tool_unavailable_on_web", tool);
         const a = args || {};
+        // batch 子 op 逐件认声明（一期契约）：
+        // 只声明 notes_batch 不扩权到子工具。
+        if (tool === "notes_batch"
+            && Array.isArray(a.ops)) {
+          for (const [i, op] of a.ops.entries())
+            if (op && op.tool
+                && !(manifest.tools || [])
+                  .includes(op.tool))
+              throw err("scope_denied",
+                "batch op " + i + " tool not declared: "
+                + op.tool);
+        }
         // _queue 标记：显式入队不即时执行，回排队
-        // 回执（TTL 取 _queue.ttlMs、钳制同 relay）。
+        // 回执（TTL 取 _queue.ttlMs、钳制同 relay；
+        // owner 绑 manifest.id，幂等在执行时认）。
         if (a._queue) {
           const ttlMs = a._queue
               && typeof a._queue === "object"
             ? a._queue.ttlMs : undefined;
-          const out = enqueueQueue(tool, a, ttlMs);
+          const out = await enqueueQueue(
+            tool, a, ttlMs, manifest.id);
           hooks.onCall && hooks.onCall(tool, layer);
           return out;
         }
         const dry = await twoStageGate(tool, a);
         if (dry) return dry;
+        // 幂等回放（一期契约）：作用域=来源+
+        // 工具+键；同参回首次结果、异参冲突；
+        // 只登记成功，失败不烧键。
+        let idemCtx = null;
+        if (IDEM_TOOLS.has(tool)
+            && typeof a.idempotencyKey === "string"
+            && a.idempotencyKey) {
+          const source = hooks.source
+            || (manifest.id
+              ? "plugin:" + manifest.id : "web-local");
+          const scope = idemScope(source, tool,
+            a.idempotencyKey);
+          const hash = await paramsHash(a);
+          const replay = idemLookup(scope, hash);
+          if (replay) return replay;
+          idemCtx = { scope, hash };
+        }
         const out = await handlers[tool](a, manifest);
+        if (idemCtx)
+          idemRecord(idemCtx.scope, idemCtx.hash, out);
         if (enc.encode(JSON.stringify(out)).length
             > LIMITS.resultBytes)
           throw err("plugin_result_too_large");
@@ -2283,10 +2936,10 @@
         return out;
       },
       // 宿主入队写面：ttl 可为毫秒数或 {ttlMs}。
-      enqueue(tool, args, ttl) {
+      enqueue(tool, args, ttl, owner) {
         const ttlMs = ttl && typeof ttl === "object"
           ? ttl.ttlMs : ttl;
-        return enqueueQueue(tool, args || {}, ttlMs);
+        return enqueueQueue(tool, args || {}, ttlMs, owner);
       },
       completeQueue(queueId, outcome) {
         return completeQueue(queueId, outcome);
@@ -2326,8 +2979,10 @@
             "input requires text string");
         const r = await hooks.uiDrive(
           action, a, manifest);
-        return (r && typeof r === "object")
-          ? r : { action };
+        if (!r || typeof r !== "object" || r.ok === false)
+          throw err("ui_unavailable",
+            "uiDrive hook returned no success receipt");
+        return r;
       },
       // moment.data 隔离区：命名空间认 manifest.id，
       // 配额/键数/单值上限如实拒。
@@ -2390,6 +3045,12 @@
     };
   }
 
+  // capabilitiesFor 为 conformance/旧消费方别名，
+  // 单源认 capabilities（双端同键集同值）。
+  function capabilitiesFor(manifest, grants) {
+    return capabilities(manifest, grants, {});
+  }
+
   // ── Worker 沙箱（SAB 同步桥）──
   // 布局：Int32[0]=状态(0空闲1请求2响应) [1]=字节长；
   // 字节区偏移 8 起，容量 1MiB。
@@ -2438,29 +3099,7 @@
             {kind:"confirm",title,message}));},
           log(message){syncRequest(
             {kind:"log",message:String(message)});},
-          capabilities(){return {
-            apiVersion:${JSON.stringify(REGISTRY.apiVersion)},
-            platform:"web",
-            tools:d.effectiveTools,
-            implementedTools:${JSON.stringify(
-              [...IMPLEMENTED].sort())},
-            timeoutSeconds:${LIMITS.timeoutMs / 1000},
-            maxCalls:${LIMITS.maxCalls},
-            uiDrive:(d.grants&&d.grants.ui===true)
-              ?(d.manifest.uiDrive||[]):[],
-            events:{transport:"web-local",sealed:false,
-              topics:${JSON.stringify(EVENT_TOPICS)},
-              queueCap:${EVENT_QUEUE_CAP}},
-            queue:{transport:"web-local",
-              enqueue:true,
-              pendingMax:${QUEUE_PENDING_MAX},
-              ttlMinMs:${QUEUE_TTL_MIN_MS},
-              ttlMaxMs:${QUEUE_TTL_MAX_MS},
-              ttlDefaultMs:${QUEUE_TTL_DEFAULT_MS}},
-            data:{namespace:"plugin",
-              quotaBytes:${DATA_QUOTA_BYTES},
-              maxKeys:${DATA_MAX_KEYS},
-              valueBytes:${DATA_VALUE_BYTES}}};},
+          capabilities(){return d.capabilities;},
           ui:Object.freeze({
             tap(x,y){return unwrap(syncRequest(
               {kind:"ui",action:"tap",args:{x,y}}));},
@@ -2508,17 +3147,38 @@
     const worker = new Worker(URL.createObjectURL(
       new Blob([workerSource()], { type: "text/javascript" })));
     running = true;
+    // 执行超时账：confirm 等待期暂停计时（用户
+    // 思考不计执行超时，同 iOS deadline 顺延），
+    // 其余时间照常累计强杀。
+    let remainMs = LIMITS.timeoutMs;
+    let armStart = 0;
+    let timer = null;
+    let rejectDone = null;
+    let confirmCount = 0;
+    let logCount = 0;
+    let logDropped = 0;
+    const armTimer = () => {
+      armStart = Date.now();
+      timer = setTimeout(() => {
+        worker.terminate();
+        if (rejectDone) rejectDone(err("plugin_timeout"));
+      }, Math.max(0, remainMs));
+    };
+    const pauseTimer = () => {
+      if (timer) clearTimeout(timer);
+      timer = null;
+      remainMs -= Date.now() - armStart;
+    };
     try {
       const done = new Promise((resolve, reject) => {
-        const timer = setTimeout(() => {
-          worker.terminate();
-          reject(err("plugin_timeout"));
-        }, LIMITS.timeoutMs);
+        rejectDone = reject;
+        armTimer();
         worker.onmessage = (e) => {
-          clearTimeout(timer); resolve(e.data);
+          if (timer) clearTimeout(timer);
+          resolve(e.data);
         };
         worker.onerror = (e) => {
-          clearTimeout(timer);
+          if (timer) clearTimeout(timer);
           reject(err("plugin_script_error",
             String(e.message || e)));
         };
@@ -2546,11 +3206,43 @@
               value = dispatcher.data(
                 pkg.manifest, req.op, req.key,
                 req.value);
-            else if (req.kind === "confirm")
-              value = await hooks.confirm(
-                pkg.manifest, req.title, req.message);
-            else if (req.kind === "log") {
-              hooks.log(pkg.manifest, req.message);
+            else if (req.kind === "confirm") {
+              if (++confirmCount
+                  > LIMITS.confirmMaxPerRun)
+                throw err("plugin_quota_exceeded",
+                  "confirm limit "
+                  + LIMITS.confirmMaxPerRun
+                  + " per run exceeded");
+              pauseTimer();
+              try {
+                // 单次上限 180s、无呈现面回 false
+                // （默认拒绝，同 iOS）；标题/正文
+                // 截断防冒充刷屏（80/2000 同 iOS）。
+                value = typeof hooks.confirm
+                    === "function"
+                  ? await Promise.race([
+                      Promise.resolve(hooks.confirm(
+                        pkg.manifest,
+                        String(req.title || "")
+                          .slice(0, 80),
+                        String(req.message || "")
+                          .slice(0, 2000))),
+                      new Promise((r) => setTimeout(
+                        () => r(false),
+                        LIMITS.confirmMaxMs)),
+                    ])
+                  : false;
+              } finally {
+                armTimer();
+              }
+              value = !!value;
+            } else if (req.kind === "log") {
+              if (++logCount > LIMITS.logMaxPerRun)
+                logDropped++;
+              else if (typeof hooks.log === "function")
+                hooks.log(pkg.manifest,
+                  String(req.message)
+                    .slice(0, LIMITS.logMaxChars));
               value = null;
             }
             resp = { value: value === undefined ? null : value };
@@ -2558,7 +3250,14 @@
             resp = { __error: { code: ex.code || "internal",
               message: String(ex.message || ex) } };
           }
-          const bytes = enc.encode(JSON.stringify(resp));
+          let bytes = enc.encode(JSON.stringify(resp));
+          // 回包超 SAB 容量回码不静默截断/不挂泵。
+          if (bytes.length > 1048576)
+            bytes = enc.encode(JSON.stringify({
+              __error: {
+                code: "plugin_result_too_large",
+                message: "tool result exceeds host "
+                  + "channel capacity" } }));
           u8.set(bytes, 8);
           Atomics.store(i32, 1, bytes.length);
           Atomics.store(i32, 0, 2);
@@ -2568,9 +3267,14 @@
       const pumpDone = pump();
       worker.postMessage({ sab, body: pkg.body,
         manifest: pkg.manifest, grants,
-        effectiveTools: effectiveTools(pkg.manifest, grants) });
+        capabilities: capabilities(
+          pkg.manifest, grants, hooks) });
       const out = await done;
       pumping = false;
+      if (logDropped > 0
+          && typeof hooks.log === "function")
+        hooks.log(pkg.manifest,
+          "log rate limited dropped=" + logDropped);
       await pumpDone.catch(() => {});
       if (!out.ok) throw err(out.code, out.message);
       if (enc.encode(JSON.stringify(out.result)).length
@@ -2584,9 +3288,15 @@
     }
   }
 
-  global.MomentPluginHost = { REGISTRY, LIMITS, parsePackage,
+  global.MomentPluginHost = { REGISTRY, LIMITS, HOST_VERSION,
+    parsePackage, signaturePayload,
     verifyPackage, declarationCheck, effectiveTools,
-    makeDispatcher, runPlugin, sha256Hex, docHashOf,
+    capabilities, capabilitiesFor,
+    indexEntryMismatch, SAFETY_SURFACES,
+    makeDispatcher, runPlugin, drainQueue,
+    queueSnapshot: () => loadQueueEntries()
+      .map((e) => ({ ...e })),
+    sha256Hex, docHashOf, utf8Slice,
     toolLayer, clearPluginData,
     DATA_LIMITS: { quotaBytes: DATA_QUOTA_BYTES,
       maxKeys: DATA_MAX_KEYS,

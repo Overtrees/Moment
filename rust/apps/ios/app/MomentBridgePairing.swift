@@ -329,17 +329,30 @@ extension BridgeCoordinator {
     /// 发）直接 unconfirmed 并记 skipped。回执
     /// 纯属事后可见性：本地清除不等回执、无等
     /// 待无重试，安全姿态与旧实现一字不变。
-    func disconnectAndRevoke() {
-        dropPending()
-        // 事件订阅随吊销清（客户端公钥不留）。
+    /// 吊销本地收口单点（宿主 API 一期⑨）：
+    /// App 主动吊销与中继 revoke-notice 双
+    /// 路径同走此点——事件订阅、密钥卡、心
+    /// 跳/重连/传输、配对记录（含恢复令牌）、
+    /// 设备签名钥、E2E 私钥、scope/会话全
+    /// 清，不再双路径不一致（旧中继路径漏
+    /// 删设备钥/E2E 钥）。状态词由调用方按
+    /// 路径置（unpaired/off vs revoked）。
+    func revokeLocalCleanup() {
         BridgeEventHub.shared.clearAll()
-        // 吊销即密钥卡作废（配对 App 内确认批：
-        // oneTimeClientKey 清除点之二）。
         oneTimeClientKey = nil
         stopHeartbeat()
         cancelReconnect()
         sessionUpAt = nil
         transport.close(suppressNotify: true)
+        identity.clearPairing()
+        identity.deleteDeviceKey()
+        BridgeE2E.deleteKey()
+        scopes = []
+        appSessionId = ""
+    }
+
+    func disconnectAndRevoke() {
+        dropPending()
         if let pid = identity.pairingId,
            let sig = identity.sign(
                Data("revoke:\(pid)".utf8)) {
@@ -388,11 +401,7 @@ extension BridgeCoordinator {
                 "BRIDGE revoke relay=skipped "
                 + "reason=\(why) src=bridge-pairing")
         }
-        identity.clearPairing()
-        identity.deleteDeviceKey()
-        BridgeE2E.deleteKey()
-        scopes = []
-        appSessionId = ""
+        revokeLocalCleanup()
         DiagLog.shared.log(.warn, "BRIDGE revoked via=app")
         setState(enabled ? "unpaired" : "off",
                  reason: "revoke")

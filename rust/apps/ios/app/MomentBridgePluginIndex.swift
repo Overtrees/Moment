@@ -262,9 +262,24 @@ enum BridgePluginIndex {
                 case .failure(let e):
                     completion(.failure(e))
                 case .success(let pkg):
+                    // 全字段对账（一期⑤）：索引与
+                    // manifest 共有字段逐项一致
+                    // 才放行（description/i18n 为
+                    // 索引侧字段、manifest 无此项，
+                    // 不入对账）；任一不符整包拒。
                     let m = pkg.manifest
                     guard m.id == entry.id,
+                          m.name == entry.name,
                           m.version == entry.version,
+                          m.apiVersion
+                              == entry.apiVersion,
+                          m.author == entry.author,
+                          m.tools.sorted()
+                              == entry.tools.sorted(),
+                          m.uiDrive.sorted()
+                              == entry.uiDrive.sorted(),
+                          m.network.sorted()
+                              == entry.network.sorted(),
                           m.publicKey == entry.publicKey,
                           m.iconSymbol
                               == entry.iconSymbol,
@@ -577,5 +592,155 @@ enum BridgePluginLink {
                 finish(.success(buffer))
             }
         }
+    }
+}
+
+// ── capabilities 双端同键集同值（宿主 API
+// 一期合并裁决；自 PluginHost 拆出守单文件
+// 1000 行上限）：缺面回 false 不缺键，数值
+// 回实际生效上限，tools 只回真可调集。
+enum BridgePluginCapabilities {
+    static func payload(
+        package: BridgePluginPackage,
+        effectiveTools: Set<String>,
+        scopes: [String]
+    ) -> [String: Any] {
+        let relayOnly: Set<String> = [
+            "ops_get_sources", "events_poll",
+            "queue_list", "queue_result",
+        ]
+        let uiGranted = scopes.contains("ui")
+        let tools = effectiveTools.sorted()
+        let layers: [String: Any] = [
+            "read": tools.filter {
+                !BridgeDispatcher.writeScopeTools
+                    .contains($0)
+                && !BridgeDispatcher.opsScopeTools
+                    .contains($0)
+            },
+            "write": tools.filter {
+                BridgeDispatcher.writeScopeTools
+                    .contains($0)
+            },
+            "ops": tools.filter {
+                BridgeDispatcher.opsScopeTools
+                    .contains($0)
+            },
+        ]
+        return [
+            "apiVersion":
+                BridgePluginPackageParser
+                    .hostApiVersion,
+            "hostVersion":
+                BridgePluginPackageParser
+                    .hostApiVersion,
+            "platform": "ios",
+            "transport": "relay",
+            "tools": tools,
+            "declaredTools":
+                package.manifest.tools
+                    .sorted(),
+            "layers": layers,
+            "grants": [
+                "read": scopes.contains("read"),
+                "write": scopes.contains("write"),
+                "ops": scopes.contains("ops"),
+                "ui": uiGranted,
+            ] as [String: Any],
+            "timeoutSeconds":
+                BridgePluginHost.timeoutSeconds,
+            "maxCalls":
+                BridgePluginHost.maxCallsPerRun,
+            "uiDrive": uiGranted
+                ? package.manifest.uiDrive
+                : [],
+            "implementedTools": BridgeProto.toolNames
+                .filter {
+                    !relayOnly.contains($0)
+                    && !BridgeDispatcher
+                        .bridgeTestTools.contains($0)
+                }.sorted(),
+            "limits": [
+                "timeoutMs": Int(
+                    BridgePluginHost
+                        .timeoutSeconds * 1000),
+                "maxCalls":
+                    BridgePluginHost
+                        .maxCallsPerRun,
+                "scriptBytes":
+                    BridgePluginPackageParser
+                        .maxSourceBytes,
+                "resultBytes":
+                    BridgePluginHost.maxResultBytes,
+                "exportBytes":
+                    BridgeProto.maxExportBytes,
+                "payloadBytes":
+                    BridgeProto.maxPayloadBytes,
+                "dataQuotaBytes":
+                    BridgePluginDataStore
+                        .quotaBytes,
+                "dataMaxKeys":
+                    BridgePluginDataStore.maxKeys,
+                "dataValueBytes":
+                    BridgePluginDataStore
+                        .valueBytes,
+                "queuePendingMax": 50,
+                "eventQueueCap":
+                    BridgeEventHub.queueCap,
+                "confirmMaxMs": Int(
+                    BridgePluginHost
+                        .confirmWaitSeconds * 1000),
+                "confirmMaxPerRun":
+                    BridgePluginHost
+                        .maxConfirmsPerRun,
+                "logMaxPerRun":
+                    BridgePluginHost
+                        .maxLogsPerRun,
+                "logMaxChars": 512,
+            ] as [String: Any],
+            "features": [
+                "call": true, "confirm": true,
+                "log": true,
+                "uiDrive": uiGranted
+                    && !self.package.manifest
+                        .uiDrive.isEmpty,
+                "data": true, "events": true,
+                "queue": false,
+                "queueDrain": false,
+                "net": false, "share": false,
+                "config": false, "ai": false,
+                "commands": false,
+                "triggers": false,
+            ] as [String: Any],
+            "events": [
+                "transport": "relay-sealed",
+                "sealed": true,
+                "topics": BridgeEventTopic.all
+                    .sorted(),
+                "queueCap":
+                    BridgeEventHub.queueCap,
+                "poll": false,
+            ] as [String: Any],
+            "queue": [
+                "transport": "relay",
+                "enqueue": false,
+                "drain": false,
+                "pendingMax": 50,
+                "ttlMinMs": 5 * 60 * 1000,
+                "ttlMaxMs": 7 * 24 * 3600 * 1000,
+                "ttlDefaultMs": 24 * 3600 * 1000,
+            ] as [String: Any],
+            "data": [
+                "namespace": "plugin",
+                "quotaBytes":
+                    BridgePluginDataStore
+                        .quotaBytes,
+                "maxKeys":
+                    BridgePluginDataStore.maxKeys,
+                "valueBytes":
+                    BridgePluginDataStore
+                        .valueBytes,
+            ] as [String: Any],
+        ]
     }
 }

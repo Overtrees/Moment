@@ -61,7 +61,7 @@
       unpair: "解除配对",
       confirmRemove: "卸载此插件并清除其隔离数据？",
       opDone: "已执行", opUnavailable: "此能力在 Web 端不可用",
-      opFailed: "执行失败",
+      opFailed: "执行失败", opQueued: "已排队待宿主执行",
       confirmDeletePermanent: "永久删除此笔记？此操作不可撤销。",
       uiDrive: "界面驱动声明：" },
     "zh-TW": { title: "Moment 擴充", store: "外掛商店",
@@ -98,7 +98,7 @@
       unpair: "解除配對",
       confirmRemove: "移除此外掛並清除其隔離資料？",
       opDone: "已執行", opUnavailable: "此能力在 Web 端不可用",
-      opFailed: "執行失敗",
+      opFailed: "執行失敗", opQueued: "已排隊待宿主執行",
       confirmDeletePermanent: "永久刪除此筆記？此操作不可復原。",
       uiDrive: "介面驅動宣告：" },
     "en-US": { title: "Moment Extensions",
@@ -145,7 +145,7 @@
         "Remove this plugin and clear its isolated data?",
       opDone: "Done",
       opUnavailable: "Not available on Web",
-      opFailed: "Failed",
+      opFailed: "Failed", opQueued: "Queued for host execution",
       confirmDeletePermanent:
         "Permanently delete this note? This cannot be undone.",
       uiDrive: "UI-drive declaration: " },
@@ -187,7 +187,7 @@
       confirmRemove:
         "このプラグインを削除し、隔離データを消去しますか？",
       opDone: "実行済み", opUnavailable: "Web では利用不可",
-      opFailed: "実行失敗",
+      opFailed: "実行失敗", opQueued: "ホスト実行待ち",
       confirmDeletePermanent:
         "このノートを完全に削除しますか？取り消せません。",
       uiDrive: "UI 駆動宣言：" },
@@ -226,7 +226,7 @@
       confirmRemove:
         "이 플러그인을 제거하고 격리 데이터를 지울까요?",
       opDone: "실행됨", opUnavailable: "Web에서 사용할 수 없음",
-      opFailed: "실행 실패",
+      opFailed: "실행 실패", opQueued: "호스트 실행 대기 중",
       confirmDeletePermanent:
         "이 노트를 영구 삭제할까요? 되돌릴 수 없습니다.",
       uiDrive: "UI 구동 선언: " },
@@ -317,7 +317,7 @@
         align-items:center">
         <strong style="font-size:17px">${esc(t.title)}</strong>
         <button data-act="close">${esc(t.close)}</button></div>
-      <div data-role="grants" style="margin:12px 0"></div>
+      <div data-role="grants" data-safety="moment.safety.config" style="margin:12px 0"></div>
       <div data-role="relay" style="margin:12px 0"></div>
       <div style="display:flex;gap:8px">
         <button data-tab="store">${esc(t.store)}</button>
@@ -327,9 +327,11 @@
         <input data-role="link-url" type="url" inputmode="url"
           placeholder="${esc(t.linkPlaceholder)}"
           style="flex:1;min-width:0">
-        <button data-act="link-install">
+        <button data-act="link-install"
+          data-safety="moment.safety.install">
           ${esc(t.linkInstall)}</button>
-        <button data-act="file-import">
+        <button data-act="file-import"
+          data-safety="moment.safety.install">
           ${esc(t.fileImport)}</button>
         <input data-role="file-input" type="file"
           accept=".mplugin,.js" style="display:none">
@@ -422,10 +424,17 @@
           "version/tools/apiVersion invalid");
       await H.verifyPackage(pkg);
       H.declarationCheck(m);
-      if (o.entry && (m.id !== o.entry.id
-          || m.version !== o.entry.version
-          || m.publicKey !== o.entry.publicKey))
-        throw err("plugin_index_mismatch");
+      if (o.entry) {
+        const mismatch =
+          H.indexEntryMismatch(o.entry, m);
+        if (mismatch.length) {
+          log("plugin index mismatch fields="
+            + mismatch.join(",")
+            + " src=plugin-panel");
+          throw err("plugin_index_mismatch",
+            mismatch.join(","));
+        }
+      }
       const existing = plugins[m.id];
       if (existing
           && cmpSemver(m.version,
@@ -560,7 +569,7 @@
         relayEl.innerHTML = `<span>${esc(t.relay)}</span> `
           + `<span style="opacity:.65;margin-left:10px">`
           + `${esc(t.relayUnavailable)}</span> `
-          + `<button disabled style="margin-left:10px">`
+          + `<button disabled data-safety="moment.safety.pairing" style="margin-left:10px">`
           + `${esc(t.pair)}</button>`;
         return;
       }
@@ -572,6 +581,9 @@
         + `${esc(paired ? t.relayPaired : t.relayUnpaired)}`
         + `${device ? " · " + esc(device) : ""}</span> `
         + `<button data-act="relay-toggle" `
+        + `data-safety="${paired
+            ? "moment.safety.revoke"
+            : "moment.safety.pairing"}" `
         + `${act ? "" : "disabled"} style="margin-left:10px">`
         + `${esc(paired ? t.unpair : t.pair)}</button>`;
       const btn = relayEl.querySelector(
@@ -653,6 +665,20 @@
       let memos = out.memos || [];
       const forward = [];
       const notes = [];
+      // side-op 回执分档（一期契约）：done 只
+      // 认已真执行；转发宿主待执行记 queued，
+      // 无通道 unavailable，失败 failed。呈现
+      // 文案与 receipts 同源，不先报 done。
+      const receipts = [];
+      const note = (name, status, suffix) => {
+        receipts.push({ op: name, status });
+        const label = status === "done" ? t.opDone
+          : status === "queued" ? t.opQueued
+          : status === "unavailable" ? t.opUnavailable
+          : t.opFailed;
+        notes.push(name + ": " + label
+          + (suffix ? " (" + suffix + ")" : ""));
+      };
       const snapMemos = (opts.snapshot
         && opts.snapshot.memos) || [];
       const restoreMemo = (id) => {
@@ -672,11 +698,10 @@
               + " (" + code + ")");
           } else if (opts.onApply) {
             forward.push(op);
-            notes.push(name + ": " + t.opDone);
+            note(name, "queued");
           } else {
             localStorage.setItem("moment_lang", code);
-            notes.push(name + ": " + t.opDone
-              + " (next launch)");
+            note(name, "done", "next launch");
           }
         } else if (name === "settings_set_toggle"
             || name === "set_toggle") {
@@ -686,19 +711,22 @@
               + " (" + (op.key || "") + ")");
           } else if (opts.onApply) {
             forward.push(op);
-            notes.push(name + ": " + t.opDone);
+            note(name, "queued");
           } else {
             localStorage.setItem("moment_diag_autodel_v1",
               op.value ? "1" : "0");
-            notes.push(name + ": " + t.opDone);
+            note(name, "done");
           }
         } else if (name === "settings_clear_weather_key"
             || name === "clear_weather_key") {
           // host 已清自填覆盖键；部署注入仍在
           // 时来源回 bundle，如实标注不假清。
-          if (opts.onApply) forward.push(op);
-          notes.push(name + ": " + t.opDone
-            + " (bundle key unchanged)");
+          if (opts.onApply) {
+            forward.push(op);
+            note(name, "queued", "bundle key unchanged");
+          } else {
+            note(name, "done", "bundle key unchanged");
+          }
         } else if (name === "delete_permanent"
             || name === "notes_delete_permanent") {
           const orig = snapMemos.find((m) => m.id === id);
@@ -715,9 +743,9 @@
             restoreMemo(id);
             if (opts.onApply) {
               forward.push(op);
-              notes.push(name + ": " + t.opDone);
+              note(name, "queued");
             } else {
-              notes.push(name + ": " + t.opUnavailable);
+              note(name, "unavailable");
             }
           }
         } else if (name === "editor_open"
@@ -725,12 +753,13 @@
             || name === "editor_save_now"
             || name === "open_editor") {
           if (opts.onNavigate) {
-            // 运行期已经 editorNav hook 真执行，
-            // 此处只呈现不重复导航。
-            notes.push(name + ": " + t.opDone);
+            // 运行期已经 editorNav hook 真执行
+            // 并回执（无回执 host 已拒），此处
+            // 只呈现不重复导航。
+            note(name, "done");
           } else {
             if (opts.onApply) forward.push(op);
-            notes.push(name + ": " + t.opUnavailable);
+            note(name, "unavailable");
           }
         } else if (name === "backup_restore_snapshot"
             || name === "restore_snapshot") {
@@ -741,10 +770,10 @@
               || s.snapshotId === op.snapshotId));
           if (known && opts.onRestoreSnapshot) {
             // 运行期已经 backupRestore hook 执行。
-            notes.push(name + ": " + t.opDone);
+            note(name, "done");
           } else {
             if (opts.onApply) forward.push(op);
-            notes.push(name + ": " + t.opUnavailable);
+            note(name, "unavailable");
           }
         } else if (name.startsWith("rescue_")
             || name.startsWith("ops_")) {
@@ -753,14 +782,22 @@
           // panel 只呈现并记行，不重复执行；
           // 无宿主通道的如实面在 host 回码与
           // capabilities 标注，不在此假报。
-          log("plugin op " + name + " done (host local)"
-            + " src=plugin-panel");
-          notes.push(name + ": " + t.opDone);
+          // host 本地账已执行者（ops 命令/刷新
+          // 落账）记 done；rescue 类含宿主待执
+          // 行面记 queued，不一律报 done。
+          const doneLocal = name === "ops_refresh"
+            || name === "ops_command_issue"
+            || name === "ops_command_revoke";
+          log("plugin op " + name + " "
+            + (doneLocal ? "done" : "queued")
+            + " (host local) src=plugin-panel");
+          note(name, doneLocal ? "done" : "queued");
         } else {
           forward.push(op);
+          receipts.push({ op: name, status: "queued" });
         }
       }
-      return { memos, forward, notes };
+      return { memos, forward, notes, receipts };
     }
     function row(name, desc, meta, buttons) {
       return `<div style="padding:12px 0;border-bottom:
@@ -793,12 +830,14 @@
         refreshUpdates(entries);
         listEl.innerHTML = entries.map((p) => {
           const btn = updates[p.id]
-            ? `<button data-update="${esc(p.id)}">
+            ? `<button data-update="${esc(p.id)}"
+                data-safety="moment.safety.install">
                 ${esc(t.update)} ${esc(p.version)}</button>`
             : plugins[p.id]
               ? `<button disabled>${esc(t.installed)}
                   ${esc(plugins[p.id].manifest.version)}</button>`
-              : `<button data-install="${esc(p.id)}">
+              : `<button data-install="${esc(p.id)}"
+                  data-safety="moment.safety.install">
                   ${esc(t.install)}</button>`;
           return row(locName(p), locDesc(p),
             `${p.version} · ${p.author}`, btn);
@@ -843,9 +882,11 @@
           disp ? locDesc(disp) : "",
           `${m.version} · ${m.author}`,
           `<button data-run="${esc(id)}">${esc(t.run)}</button>
-           ${up ? `<button data-update="${esc(id)}">
+           ${up ? `<button data-update="${esc(id)}"
+             data-safety="moment.safety.install">
              ${esc(t.update)}</button>` : ""}${badge}
-           <button data-remove="${esc(id)}">
+           <button data-remove="${esc(id)}"
+             data-safety="moment.safety.install">
              ${esc(t.remove)}</button>`);
       }).join("") : esc(t.empty));
       listEl.querySelector("[data-act=check-updates]")
@@ -923,6 +964,12 @@
                 side.memos) !== JSON.stringify(
                 (opts.snapshot || {}).memos || []))
               await opts.onApply(side.memos, []);
+            else if (!opts.onApply && (side.forward.length
+                || JSON.stringify(side.memos)
+                  !== JSON.stringify(
+                    (opts.snapshot || {}).memos || [])))
+              side.notes.push("apply: "
+                + t.opUnavailable);
             showResult(out.result);
             if (side.notes.length)
               resultEl.textContent += "\n"
@@ -968,6 +1015,62 @@
     renderGrants();
     renderRelay();
     renderInstalled();
+    // 离线队列排空闭环：开面板即排空 pending
+    // （owner 绑已装插件、执行前重核声明∩当前
+    // 授权、破坏性 fresh confirm、参数封存解
+    // 封全在 host.drainQueue）；结果 ops/memos
+    // 与手动运行同路回宿主落盘。无 pending 时
+    // drainQueue 零副作用快回。
+    (async () => {
+      try {
+        const out = await H.drainQueue({
+          snapshot: opts.snapshot, grants,
+          resolveManifest: (id) => plugins[id]
+            ? plugins[id].manifest : null,
+          hooks: {
+            confirm: (manifest, title, message) =>
+              confirm(manifest.name + "\n" + title
+                + "\n" + message),
+            log: (manifest, message) =>
+              opts.onLog && opts.onLog(
+                "plugin:" + manifest.id + " " + message),
+            onCall: (tool) => opts.onLog && opts.onLog(
+              "plugin queue drain call " + tool),
+            editorNav: opts.onNavigate
+              ? (action, args) => opts.onNavigate(
+                  args && args.memoId,
+                  { op: action, ...args })
+              : undefined,
+            backupRestore: opts.onRestoreSnapshot
+              || undefined,
+            uiDrive: opts.onUiDrive || undefined,
+            rescueClearCaches:
+              opts.onRescueClearCaches || undefined,
+            rescueOpenReadonly:
+              opts.onRescueOpenReadonly || undefined,
+          },
+        });
+        if (out.drained > 0) {
+          log("plugin queue drained n=" + out.drained
+            + " src=plugin-panel");
+          const side = await processSideOps(out);
+          if (side.forward.length && opts.onApply)
+            await opts.onApply(side.memos, side.forward);
+          else if (opts.onApply && JSON.stringify(
+              side.memos) !== JSON.stringify(
+              (opts.snapshot || {}).memos || []))
+            await opts.onApply(side.memos, []);
+          showResult(out.results);
+          if (side.notes.length)
+            resultEl.textContent += "\n"
+              + side.notes.join("\n");
+        }
+      } catch (ex) {
+        log("plugin queue drain failed code="
+          + (ex.code || ex.message || ex)
+          + " src=plugin-panel");
+      }
+    })();
     return root;
   }
   global.MomentPluginPanel = { openPanel };

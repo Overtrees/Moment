@@ -67,6 +67,12 @@ On both platforms you export/import ZIP backups under **Settings → Data → Ba
 - **Picking the file to import**: on iOS you choose the ZIP with the system file picker; on Web you click Import and pick a local file. Both platforms validate the whole package before importing.
 - **Note**: after validation, you can choose to **merge** (preview additions first, skip identical content, and bring conflicts in as copies) or **replace all** data on the current device. Before choosing full replacement, export a copy of your current content as a fallback. Details in [Data Safety](./data-safety.en.md).
 
+## Moment Extensions and Plugins (form differs by platform)
+
+- **iOS**: after you turn on "Moment Extensions" in Settings and pair, only AI assistants and plugins you trust can access your notes. Permissions come in four layers — view, edit, maintain, and UI control — and a plugin can use only the overlap of what it declares and what you grant; note bodies are end-to-end encrypted and the relay cannot read them.
+- **Web**: plugins run locally with no pairing, under three layers — view, edit, and maintain; the offline queue and UI control are native-app only.
+- **Current connector boundary**: connector plugins currently only prepare content to send or open the system share sheet; they do not post to external platforms for you. Direct sending, a separate network permission layer, and in-app AI generation (on-device first, with your own key) are phased plans, not yet available. Timed runs never pre-authorize sending or deleting; they skip or wait for your confirmation in the foreground. The Extensions section of the in-app guide walks through each step.
+
 ## Two Small Notes
 
 - **Web only**: you can edit in only one browser tab at a time. Opening a second tab shows "already open in another tab" — close the first tab before continuing; the iOS app has no such limit.

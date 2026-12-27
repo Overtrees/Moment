@@ -62,6 +62,13 @@ final class BridgeDispatcher {
         // 同门；未授回 scope_denied。
         "diag_stream_snapshot",
     ]
+    /// 诊断回读两件（一期⑥）：含隐私面归
+    /// ops 层（安全模式救援豁免）；不入
+    /// opsScopeTools 四方对账集，本地门与
+    /// 声明交集同认此集。
+    static let diagOpsTools: Set<String> = [
+        "diag_tail", "diag_search",
+    ]
     /// UI 自检驱动工具（U 批，方案
     /// plan_ui_selftest_driver.md §2.2）：全件
     /// 归 ops 层（现配对已授，落地即用）；安全
@@ -265,10 +272,8 @@ final class BridgeDispatcher {
         // ops_get_sources 由中继侧执行（origin=relay）；
         // 若帧误达 App，诚实回 unknown_tool。
         // events_poll 同为中继执行（事件环在中继）。
-        if name == "ops_get_sources"
-            || name == "events_poll"
-            || name == "queue_list"
-            || name == "queue_result" {
+        if BridgeToolDeclaration
+            .relayExecutedTools.contains(name) {
             fail(BridgeToolError(
                 code: "unknown_tool",
                 message: "\(name) is relay-executed"))
@@ -309,6 +314,7 @@ final class BridgeDispatcher {
         // 不可跑只读插件。
         if !Self.writeScopeTools.contains(name),
            !Self.opsScopeTools.contains(name),
+           !Self.diagOpsTools.contains(name),
            !Self.uiTestScopeTools.contains(name),
            !Self.bridgeTestTools.contains(name),
            !coordinator.scopes.contains("read") {
@@ -332,6 +338,15 @@ final class BridgeDispatcher {
             return
         }
         if Self.uiTestScopeTools.contains(name),
+           !coordinator.scopes.contains("ops") {
+            fail(BridgeToolError(
+                code: "scope_denied",
+                message: "\(name) requires ops scope"))
+            return
+        }
+        // 诊断回读核 ops（一期⑥，救援豁免）。
+        if Self.diagOpsTools.contains(name),
+           !limited,
            !coordinator.scopes.contains("ops") {
             fail(BridgeToolError(
                 code: "scope_denied",
@@ -540,6 +555,7 @@ final class BridgeDispatcher {
             idemKey = key
             idemHash = Self.paramsHash(args)
             switch BridgeWriteSupport.shared.replay(
+                tool: name, source: source,
                 key: key, hash: idemHash) {
             case .hit(let prior):
                 var p = prior
@@ -579,7 +595,8 @@ final class BridgeDispatcher {
             if Self.dataWriteTools.contains(name) {
                 BridgeWriteSupport.shared
                     .recordCompletion(
-                        tool: name, idemKey: idemKey,
+                        tool: name, source: source,
+                        idemKey: idemKey,
                         idemHash: idemHash, payload: payload)
             }
             if let e2eSession,
@@ -942,7 +959,8 @@ final class BridgeDispatcher {
                 fail(.libraryUnavailable); return
             }
             switch BridgeBatchTools.runBatch(
-                args, library: library) {
+                args, library: library,
+                declaredTools: declaredTools) {
             case .success(let p): ok(p)
             case .failure(let e): fail(e)
             }
@@ -957,13 +975,14 @@ final class BridgeDispatcher {
             }
         case "events_subscribe":
             switch BridgeEventHub.shared.subscribe(
-                args: args) {
+                args: args, owner: source) {
             case .success(let p): ok(p)
             case .failure(let e): fail(e)
             }
         case "events_unsubscribe":
             switch BridgeEventHub.shared
-                .unsubscribe(args: args) {
+                .unsubscribe(args: args,
+                             owner: source) {
             case .success(let p): ok(p)
             case .failure(let e): fail(e)
             }

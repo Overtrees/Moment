@@ -830,8 +830,8 @@ final class BridgeCoordinator: ObservableObject {
     // ── 帧处理 ──
 
     private func handleFrame(_ text: String) {
-        guard text.utf8.count <= BridgeProto.maxFrameBytes,
-              let obj = BridgeJSON.parseObject(text)
+        if rejectOversizeFrame(text) { return }
+        guard let obj = BridgeJSON.parseObject(text)
         else { return }
         DispatchQueue.main.async { [weak self] in
             self?.handleFrameOnMain(obj)
@@ -861,7 +861,7 @@ final class BridgeCoordinator: ObservableObject {
                     "result": result,
                 ]
                 if let text = BridgeJSON.stringify(resp) {
-                    _ = self?.transport.send(text)
+                    self?.sendResponseFrame(text, id: id)
                 }
             }
         } else if obj["id"] != nil {
@@ -983,11 +983,9 @@ final class BridgeCoordinator: ObservableObject {
             lastPongAtPub = lastPongAt
             finishProbeIfSatisfied()
         case "revoke-notice":
-            identity.clearPairing()
-            BridgeEventHub.shared.clearAll()
-            scopes = []
-            stopHeartbeat()
-            transport.close(suppressNotify: true)
+            // 与 App 主动吊销同收口单点（一期
+            // ⑨）：设备钥/E2E 钥双路径一致删。
+            revokeLocalCleanup()
             DiagLog.shared.log(.warn,
                 "BRIDGE revoked via=relay")
             setState("revoked", reason: "relay")

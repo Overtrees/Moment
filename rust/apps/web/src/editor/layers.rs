@@ -940,7 +940,7 @@ pub(super) fn MenuLayer(
                         // 给 auto 会让关闭态的值残留到打开态、面板
                         // 整体点不动（出场链探针实证）。
                         style: if export_is_closing { "opacity:0;transform:translateY(-10px) scale(0.94);transition:opacity 180ms ease,transform 220ms cubic-bezier(0.34,1.56,0.64,1);will-change:opacity,transform;pointer-events:none" } else { "opacity:1;transform:translateY(0) scale(1);transition:opacity 180ms ease,transform 220ms cubic-bezier(0.34,1.56,0.64,1);will-change:opacity,transform;pointer-events:auto" },
-                        div { class: "export-inner",
+                        div { class: "export-inner", "data-safety": "moment.safety.share",
                             div { class: "export-head",
                                 button {
                                     class: "export-back",

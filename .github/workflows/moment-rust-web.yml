@@ -183,6 +183,12 @@ jobs:
       - name: bridge relay behavior tests（G9）
         if: steps.faces.outputs.bridge == 'true'
         run: node --test bridge/relay/worker.test.mjs
+      - name: bridge conformance vectors（一期契约）
+        if: steps.faces.outputs.bridge == 'true'
+        run: node bridge/contract/conformance.mjs
+      - name: bridge dual-script core subset（Web 腿）
+        if: steps.faces.outputs.bridge == 'true'
+        run: node bridge/contract/dual-script.mjs
       # iOS 断言静态段（二三批·线A，审计 E-H3）：verify_
       # ios.sh 的 217 组中，源码形态/普查/清单类组由抽
       # 取器逐字切片在本 runner 独立跑（普通 Linux 无

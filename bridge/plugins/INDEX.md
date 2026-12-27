@@ -113,7 +113,10 @@ Diag 只记 host，不记完整链接。
 
 1. 作者本地用 `sign-plugin.mjs keygen` 生成
    Ed25519 密钥对，私钥自持、永不提交仓库；
-   用 `sign` 对插件单文件签名，`verify` 自验。
+   用 `sign` 对插件单文件签名（私钥经
+   `MOMENT_PLUGIN_PRIVATE_KEY` 环境变量、
+   `--key-file` 或 `--key-stdin` 传入，不经
+   argv），`verify` 自验。
 2. 提 PR：插件文件入仓（`bridge/plugins/examples/`
    为示例位，第三方插件文件可放本仓约定目录或
    作者自有 https 地址）+ `index.json` 增/改
