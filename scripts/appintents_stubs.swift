@@ -92,3 +92,19 @@ final class BridgePluginHost {
              completion: @escaping
                  (BridgePluginRunResult) -> Void) {}
 }
+// NoteAI 单编桩（SZ216 拆分后真身在
+// MomentNoteAI.swift，抽取面只补签名）。
+import AppIntents
+enum AIUnavailableReason {
+    case generic
+    var dialog: IntentDialog { "" }
+}
+enum AIOutcome {
+    case ok(String)
+    case unavailable(AIUnavailableReason)
+}
+enum NoteAI {
+    static func availabilityNote() -> String { "" }
+    static func summarizeOutcome(_ text: String)
+        async -> AIOutcome { .unavailable(.generic) }
+}
