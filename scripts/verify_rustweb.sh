@@ -9410,7 +9410,7 @@ PYEOF150
 
 echo "§153 扩展融合 Web（2026-12-27 裁定：设置五组/高级页删/权限分面/诊断分视图；原 §150 与现行 §150 符号棘轮/§152 扩展锁撞号，合入顺延 §153）"
 python3 - <<'PYEOF153'
-import json, sys
+import json, re, sys
 from pathlib import Path
 fail = []
 def rd(p): return Path(p).read_text(encoding="utf-8")
