@@ -817,22 +817,41 @@
         if (!args.id)
           throw err("invalid_params", "id required");
         const format = args.format || "md";
-        if (format !== "md" && format !== "html")
+        if (!["md", "html", "pdf", "card"]
+            .includes(format))
           throw err("invalid_params",
-            "format must be md or html");
+            "format must be md, html, pdf or card");
         const m = byId(args.id);
         if (!m) throw err("note_not_found");
+        // pdf/card 宿主面 Web 无对应生产链（打印/
+        // 原生合成），诚实回平台不可用不冒充核对。
+        if (format === "pdf" || format === "card")
+          throw err("tool_unavailable_on_web",
+            "export " + format
+            + " not available on web host");
         const content = format === "html"
           ? (html[m.id] ?? null) : (md[m.id] ?? null);
         if (content === null)
           throw err("tool_unavailable_on_web",
             "export " + format + " not in snapshot");
         const bytes = enc.encode(content).length;
-        if (bytes > LIMITS.exportBytes)
+        const metaOnly = !!args.metaOnly;
+        if (!metaOnly && bytes > LIMITS.exportBytes)
           throw err("export_too_large");
-        return { id: m.id, title: m.title || "", format,
-          content, bytes, docHash: await docHashOf(m),
-          missingFiles: [] };
+        const out = { id: m.id, title: m.title || "",
+          format, bytes,
+          docHash: await docHashOf(m),
+          missingFiles: [],
+          audit: {
+            nonEmpty: content.trim().length > 0,
+            noDeadRef:
+              !content.includes("attachment://"),
+            hasBom: content.charCodeAt(0) === 0xFEFF,
+            hasChrome: content.includes(
+              "moment-export-header"),
+          } };
+        if (!metaOnly) out.content = content;
+        return out;
       },
       async app_state() {
         const active = memos.filter((m) => !m.deletedAt);
