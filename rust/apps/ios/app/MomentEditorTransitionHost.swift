@@ -507,9 +507,13 @@ final class EditorTransitionHost {
         // 点、看图返回保持会话免重验；pop 到根/
         // 替换才重锁并递增验证代次（在飞成功迟
         // 到作废）。门面/正文两路同此单点。
-        NoteLockSession.shared.relock(
-            session.editor.item.id,
-            src: "editor-leave")
+        // onRemoved 恒主线程（viewDidDisappear），
+        // 同步重锁须在 closeSession 前落定。
+        MainActor.assumeIsolated {
+            NoteLockSession.shared.relock(
+                session.editor.item.id,
+                src: "editor-leave")
+        }
         session.editor.closeSession(via: "session-end")
         // 在飞兜底清（fix_create_transition_
         // flicker）：会话收口时其转场必已落定，
