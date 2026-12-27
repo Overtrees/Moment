@@ -9127,6 +9127,53 @@ print("✓ §150 Web 扩展主页状态优先/分段语义/启停/高级单处+�
 PYEOF150
 [ $? -ne 0 ] && FAIL=1
 
+echo "§151 Web 指南扩展条目对账（2026-12-27：九条与iOS同数、Web专属正文、系统独有明说）"
+python3 - <<'PYEOF151'
+import json, sys
+from pathlib import Path
+guide = Path("rust/apps/web/src/guide.rs").read_text(encoding="utf-8")
+fail = []
+for key in ("guide.s6_web_body", "guide.s6b_web_body",
+            "guide.s6c_body", "guide.queue_web_body",
+            "guide.shortcuts_web_body",
+            "guide.notify_web_body",
+            "guide.continued_web_body",
+            "guide.s6d_web_body", "guide.s6e_web_body"):
+    if key not in guide:
+        fail.append("guide.rs 缺 " + key)
+# 负对照：iOS 正文直挂 Web 指南回潮即红
+for bad in ('"guide.s6b_body"', '"guide.queue_body"',
+            '"guide.notify_body"', '"guide.shortcuts_body"',
+            '"guide.continued_body"', '"guide.s6d_body"',
+            '"guide.s6e_body"'):
+    if bad in guide:
+        fail.append("guide.rs 残留 iOS 正文 " + bad)
+codes = ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]
+langs = {c: json.loads(Path(
+    f"rust/apps/web/lang/{c}.json").read_text(encoding="utf-8"))
+    for c in codes}
+if len({len(v) for v in langs.values()}) != 1:
+    fail.append("五语键数不齐平")
+for c, d in langs.items():
+    for key in ("guide.s6b_web_body", "guide.queue_web_body",
+                "guide.notify_web_body",
+                "guide.shortcuts_web_body",
+                "guide.continued_web_body",
+                "guide.s6d_web_body", "guide.s6e_web_body"):
+        if not (d.get(key) or "").strip():
+            fail.append(f"{c} 缺 {key}")
+zh = langs["zh-CN"]["guide.s6_web_body"]
+for bad in ("无配对", "授权三层", "不提供"):
+    if bad in zh:
+        fail.append("s6_web_body 旧话术残留 " + bad)
+if "27" not in langs["zh-CN"]["guide.s6c_body"]:
+    fail.append("官方插件计数与索引 28 件口径漂移")
+if fail:
+    print("§151 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §151 Web 指南扩展九条/Web正文/五语齐/旧话术零残留")
+PYEOF151
+[ $? -ne 0 ] && FAIL=1
+
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"

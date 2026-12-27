@@ -52,10 +52,14 @@ pub(crate) fn GuideView(
             "guide.g3_title",
             &[
                 ("extensions", "link", "guide.s6_title", "guide.s6_web_body"),
-                ("plugin-permissions", "lock", "guide.s6b_title", "guide.s6b_body"),
+                ("plugin-permissions", "lock", "guide.s6b_title", "guide.s6b_web_body"),
                 ("official-plugins", "code", "guide.s6c_title", "guide.s6c_body"),
-                ("queue", "clock", "guide.queue_title", "guide.queue_body"),
-                ("notify", "clock", "guide.notify_title", "guide.notify_body"),
+                ("queue", "clock", "guide.queue_title", "guide.queue_web_body"),
+                ("shortcuts", "clock", "guide.shortcuts_title", "guide.shortcuts_web_body"),
+                ("notify", "clock", "guide.notify_title", "guide.notify_web_body"),
+                ("continued", "clock", "guide.continued_title", "guide.continued_web_body"),
+                ("offline-shortcuts", "link", "guide.s6d_title", "guide.s6d_web_body"),
+                ("uidrive-diag", "lock", "guide.s6e_title", "guide.s6e_web_body"),
             ],
         ),
         (
