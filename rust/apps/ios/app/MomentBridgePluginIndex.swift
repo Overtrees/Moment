@@ -1,14 +1,11 @@
 // ── Moment 扩展插件 Git 索引分发（阶段五，
 // 裁定 B）──
-// 自有 Git 仓库索引，不自建服务器：客户端拉
-// index.json（格式见 bridge/plugins/INDEX.md）
-// → 下载单文件插件 → sha256 与索引对账 →
-// 既有 preview（Ed25519 验签 + 逐工具声明校
-// 验）→ 用户确认安装。任一步失败拒绝并点名
-// 错误码，不降级、不静默。索引只承载元数据
-// 与下载地址，代码真值以签名 + 哈希双锁。
-// 更新提示：索引版本 semver 大于已装版本即
-// 在管理面标「可更新」，不自动安装。
+// 自有 Git 仓库索引，不自建服务器：客户端拉 index.json（格式见
+// bridge/plugins/INDEX.md）→ 下载单文件插件 → sha256 与索引对账 →既有
+// preview（Ed25519 验签 + 逐工具声明校验）→ 用户确认安装。任一步失败拒
+// 绝并点名错误码，不降级、不静默。索引只承载元数据与下载地址，代码真值
+// 以签名 + 哈希双锁。更新提示：索引版本 semver 大于已装版本即在管理面标
+// 「可更新」，不自动安装。
 
 import Foundation
 import CryptoKit
@@ -25,23 +22,23 @@ struct BridgePluginIndexEntry: Identifiable {
     let publicKey: String
     let url: String
     let sha256: String
-    /// 商店呈现图标（与 manifest icon 对账，
-    /// 下载后不一致拒绝，见 download）。
+    /// 商店呈现图标（与 manifest icon 对账，下载后不一致拒绝，见
+    /// download）。
     let iconSymbol: String
     let iconTint: String
-    /// 五语展示名/说明（索引侧可选字段，
-    /// 键为语言码 zh-CN/zh-TW/en-US/ja-JP/
-    /// ko-KR；缺失回落 name/description，
+    /// 五语展示名/说明（索引侧可选字段，键为语言码
+    /// zh-CN/zh-TW/en-US/ja-JP/ko-KR；缺失回落 name/description，
     /// manifest 本体不承载本地化）。
     let uiDrive: [String]
     let network: [String]
     /// 系统分享声明（与 manifest share 对账）。
     let share: [String]
-    /// 网络声明（与 manifest net 对账，认
-    /// net2 规范段同式）。
+    /// 网络声明（与 manifest net 对账，认 net2 规范段同式）。
     let net: [BridgePluginNetEntry]
     /// 附件声明（与 manifest attachments 对账）。
     let attachments: Bool
+    /// 三期声明（与 manifest phase3 规范形对账；nil = 条目声明不合规，下载对账必拒，不整索引拒绝同 share 口径）。
+    let phase3: BridgePluginPhase3?
     let nameI18n: [String: String]
     let descriptionI18n: [String: String]
 
@@ -63,9 +60,8 @@ enum BridgePluginIndex {
         + "index.json"
     static let maxIndexBytes = 512 * 1024
 
-    /// semver 比较：a<b 回 -1，a==b 回 0，a>b
-    /// 回 1；非数字段按 0 计（更新判定只认
-    /// 数字段，不因后缀误报更新）。
+    /// semver 比较：a<b 回 -1，a==b 回 0，a>b 回 1；非数字段按 0 计（更
+    /// 新判定只认数字段，不因后缀误报更新）。
     static func compareVersion(
         _ a: String, _ b: String
     ) -> Int {
@@ -84,10 +80,9 @@ enum BridgePluginIndex {
         return 0
     }
 
-    /// 索引解析 + 结构校验（纯函数）：version
-    /// 须 1、条目字段齐全、url 须 https、sha256
-    /// 须 64 位小写 hex、tools 非空。坏条目整
-    /// 索引拒绝（不部分呈现，避免半真清单）。
+    /// 索引解析 + 结构校验（纯函数）：version 须 1、条目字段齐全、url
+    /// 须 https、sha256 须 64 位小写 hex、tools 非空。坏条目整索引拒绝
+    /// （不部分呈现，避免半真清单）。
     static func parse(
         _ data: Data
     ) -> Result<[BridgePluginIndexEntry],
@@ -111,6 +106,8 @@ enum BridgePluginIndex {
             func str(_ k: String) -> String {
                 (d[k] as? String) ?? ""
             }
+            let entryNetwork = (d["network"] as? [Any])?
+                .compactMap { $0 as? String } ?? []
             let entry = BridgePluginIndexEntry(
                 id: str("id"), name: str("name"),
                 version: str("version"),
@@ -132,26 +129,25 @@ enum BridgePluginIndex {
                 uiDrive: (d["uiDrive"] as? [Any])?
                     .compactMap { $0 as? String }
                     ?? [],
-                network: (d["network"] as? [Any])?
-                    .compactMap { $0 as? String }
-                    ?? [],
+                network: entryNetwork,
                 share: (d["share"] as? [Any])?
                     .compactMap { $0 as? String }
                     ?? [],
                 net: BridgePluginNet.parse(
-                    d["net"],
-                    network: (d["network"] as? [Any])?
-                        .compactMap { $0 as? String }
-                        ?? []) ?? [],
+                    d["net"], network: entryNetwork) ?? [],
                 attachments:
                     (d["attachments"] as? Bool)
                     ?? false,
+                phase3: BridgePluginPhase3Schema.parse(
+                    contributes: d["contributes"],
+                    triggers: d["triggers"], ai: d["ai"],
+                    network: entryNetwork,
+                    config: [], indexEntry: true),
                 nameI18n: (d["nameI18n"]
                     as? [String: String]) ?? [:],
                 descriptionI18n: (d["descriptionI18n"]
                     as? [String: String]) ?? [:])
-            // net 声明坏形态整索引拒绝（不
-            // 部分呈现半真清单）。
+            // net 声明坏形态整索引拒绝（不部分呈现半真清单）。
             let netOK = BridgePluginNet.parse(
                 d["net"], network: entry.network)
                 != nil
@@ -160,8 +156,7 @@ enum BridgePluginIndex {
                     $0.isNumber
                         || ("a"..."f").contains($0)
                 }
-            // url 后缀门：.mplugin 现行、旧
-            // .moment-plugin.js 兼容一版，
+            // url 后缀门：.mplugin 现行、旧.moment-plugin.js 兼容一版，
             // 其余整索引拒绝（与导入同单点）。
             let urlPath = URL(string: entry.url)?
                 .path ?? ""
@@ -186,8 +181,7 @@ enum BridgePluginIndex {
         return .success(out)
     }
 
-    /// 拉取索引（用户点按刷新时才联网，不后台
-    /// 轮询）。完成回主线。
+    /// 拉取索引（用户点按刷新时才联网，不后台轮询）。完成回主线。
     static func fetch(
         urlString: String = defaultIndexURL,
         completion: @escaping (
@@ -221,10 +215,9 @@ enum BridgePluginIndex {
         }.resume()
     }
 
-    /// 下载条目插件并对账：sha256 须与索引逐
-    /// 字一致、manifest id/version/publicKey
-    /// 须与索引一致，再走既有 preview（验签 +
-    /// 声明）。回待确认包，安装仍须用户点按。
+    /// 下载条目插件并对账：sha256 须与索引逐字一致、manifest
+    /// id/version/publicKey 须与索引一致，再走既有 preview（验签 +声明）。
+    /// 回待确认包，安装仍须用户点按。
     static func download(
         entry: BridgePluginIndexEntry,
         scopes: [String],
@@ -286,11 +279,9 @@ enum BridgePluginIndex {
                 case .failure(let e):
                     completion(.failure(e))
                 case .success(let pkg):
-                    // 全字段对账（一期⑤）：索引与
-                    // manifest 共有字段逐项一致
-                    // 才放行（description/i18n 为
-                    // 索引侧字段、manifest 无此项，
-                    // 不入对账）；任一不符整包拒。
+                    // 全字段对账（一期⑤）：索引与 manifest 共有字段逐项
+                    // 一致才放行（description/i18n 为索引侧字段、
+                    // manifest 无此项，不入对账）；任一不符整包拒。
                     let m = pkg.manifest
                     guard m.id == entry.id,
                           m.name == entry.name,
@@ -313,6 +304,8 @@ enum BridgePluginIndex {
                                       entry.net),
                           m.attachments
                               == entry.attachments,
+                          entry.phase3?.canonicalForm
+                              == m.phase3.canonicalForm,
                           m.publicKey == entry.publicKey,
                           m.iconSymbol
                               == entry.iconSymbol,
@@ -340,14 +333,11 @@ enum BridgePluginIndex {
 }
 
 // ── 链接直装第三方插件（2026-12-26 裁定补）──
-// 插件子页粘贴链接 → HTTPS 下载（重定向降级
-// 拒、体积上限流式截断）→ sha256 对账（链接
-// 可附 #sha256=<64hex> 片段，附则必对账；
-// 未附只记摘要账不冒充对账）→ 既有 preview
-// （Ed25519 验签 + 声明三拒）→ 既有安装确认
-// 页。任一步失败逐项点名错误码，不降级为
-// 未签名、不静默。Diag 只记 host 不记完整
-// 链接（查询串可能带凭据）。
+// 插件子页粘贴链接 → HTTPS 下载（重定向降级拒、体积上限流式截断）→
+// sha256 对账（链接可附 #sha256=<64hex> 片段，附则必对账；未附只记摘要
+// 账不冒充对账）→ 既有 preview （Ed25519 验签 + 声明三拒）→ 既有安装确
+// 认页。任一步失败逐项点名错误码，不降级为未签名、不静默。Diag 只记
+// host 不记完整链接（查询串可能带凭据）。
 
 enum BridgePluginLink {
     struct Target {
@@ -355,11 +345,9 @@ enum BridgePluginLink {
         let expectedSHA256: String?
     }
 
-    /// 链接解析（纯函数）：空/无 host 回
-    /// plugin_link_invalid；非 https（含 http）
-    /// 回 plugin_link_https_required；#sha256=
-    /// 片段形态坏回 plugin_link_invalid。片段
-    /// 不进请求（剥离后下载）。
+    /// 链接解析（纯函数）：空/无 host 回 plugin_link_invalid；非 https
+    /// （含 http）回 plugin_link_https_required；#sha256=片段形态坏回
+    /// plugin_link_invalid。片段不进请求（剥离后下载）。
     static func parse(
         _ raw: String
     ) -> Result<Target, BridgeToolError> {
@@ -414,8 +402,8 @@ enum BridgePluginLink {
             url: url, expectedSHA256: expected))
     }
 
-    /// 下载 + 全链校验，回待确认包（安装仍须
-    /// 用户在确认页点按）。完成回主线。
+    /// 下载 + 全链校验，回待确认包（安装仍须用户在确认页点按）。完成回
+    /// 主线。
     static func download(
         raw: String, scopes: [String],
         completion: @escaping (
@@ -499,11 +487,9 @@ enum BridgePluginLink {
         }
     }
 
-    /// 流式下载器：体积超限即取消并回
-    /// plugin_download_too_large（不等整包下
-    /// 完）；重定向到非 https 即拒并回
-    /// plugin_link_https_required；非 200 回
-    /// plugin_download_failed。完成恰一次。
+    /// 流式下载器：体积超限即取消并回 plugin_download_too_large（不等整
+    /// 包下完）；重定向到非 https 即拒并回 plugin_link_https_required；
+    /// 非 200 回 plugin_download_failed。完成恰一次。
     private final class LinkLoader: NSObject,
         URLSessionDataDelegate {
         private let done: (
@@ -563,8 +549,7 @@ enum BridgePluginLink {
             completionHandler: @escaping (
                 URLSession.ResponseDisposition) -> Void
         ) {
-            // 重定向降级已记 failure：保留原码，
-            // 不被 3xx 状态覆盖。
+            // 重定向降级已记 failure：保留原码，不被 3xx 状态覆盖。
             if failure != nil {
                 completionHandler(.cancel)
                 return
@@ -629,9 +614,8 @@ enum BridgePluginLink {
 }
 
 // ── capabilities 双端同键集同值（宿主 API
-// 一期合并裁决；自 PluginHost 拆出守单文件
-// 1000 行上限）：缺面回 false 不缺键，数值
-// 回实际生效上限，tools 只回真可调集。
+// 一期合并裁决；自 PluginHost 拆出守单文件 1000 行上限）：缺面回 false
+// 不缺键，数值回实际生效上限，tools 只回真可调集。
 enum BridgePluginCapabilities {
     static func payload(
         package: BridgePluginPackage,
@@ -764,8 +748,7 @@ enum BridgePluginCapabilities {
                 "net": netCap.featuresNet,
                 "share": BridgePluginShare.enabled
                     && !package.manifest.share.isEmpty,
-                // config 渲染/密钥存储/脚本面
-                // 齐备（二期实现段）翻 true；
+                // config 渲染/密钥存储/脚本面齐备（二期实现段）翻 true；
                 // secret 明文永不回脚本。
                 "config": true, "ai": false,
                 "commands": false,
@@ -809,16 +792,12 @@ enum BridgePluginCapabilities {
 }
 
 // ── moment.share 契约（二期，features.share
-// 默认开）：manifest share 声明 text/url
-// 子集，宿主拉起系统分享面、目标由用户选，
-// 后台/无呈现面拒绝，不冒充直发。双端同形
-// 真源 docs/HOST-API-UPGRADE.md §4.3，Web
-// 同式实现 plugin-host/share.js，conformance
-// 向量锁常量/回码/门序。276 翻开默认开：
-// 未设值即开，插件页开关行显式关后
-// capabilities.features.share=false、调用回
-// share_disabled。开关只认本机 UserDefaults，
-// 无远程开启面。
+// 默认开）：manifest share 声明 text/url 子集，宿主拉起系统分享面、目标
+// 由用户选，后台/无呈现面拒绝，不冒充直发。双端同形真源
+// docs/HOST-API-UPGRADE.md §4.3，Web 同式实现 plugin-host/share.js，
+// conformance 向量锁常量/回码/门序。276 翻开默认开：未设值即开，插件页
+// 开关行显式关后 capabilities.features.share=false、调用回
+// share_disabled。开关只认本机 UserDefaults，无远程开启面。
 enum BridgePluginShare {
     static let kinds = ["text", "url"]
     static let maxPerRun = 3
@@ -837,17 +816,15 @@ enum BridgePluginShare {
                 forKey: "bridgePluginShareEnabled")
         }
     }
-    /// 已校验分享载荷（title 伴随 text/url，
-    /// 单独 title 不成立）。
+    /// 已校验分享载荷（title 伴随 text/url，单独 title 不成立）。
     struct Payload {
         let title: String
         let text: String
         let url: URL?
     }
-    /// 载荷校验单点：未知键/类型错/空载荷/
-    /// 超限/坏 URL 回 invalid_params；字段
-    /// 超出 manifest 声明回 scope_denied。
-    /// URL 只认 http/https 且禁内嵌凭据。
+    /// 载荷校验单点：未知键/类型错/空载荷/超限/坏 URL 回 invalid_params；
+    /// 字段超出 manifest 声明回 scope_denied。URL 只认 http/https 且禁
+    /// 内嵌凭据。
     static func validate(
         declared: [String],
         args: [String: Any]
@@ -902,12 +879,11 @@ enum BridgePluginShare {
             url: url))
     }
 
-    /// 系统分享面衔接单点（宿主面唯一入口）：
-    /// UIActivityViewController 拉起、目标由用户
-    /// 选；安全面标记 moment.safety.share 使界面
-    /// 操控不可驱动；iPad popover 锚点防崩。完成
-    /// 回 {presented,completed,target}（target 为
-    /// activity rawValue，无则 null，与 Web 同形）。
+    /// 系统分享面衔接单点（宿主面唯一入口）：UIActivityViewController
+    /// 拉起、目标由用户选；安全面标记 moment.safety.share 使界面操控不
+    /// 可驱动；iPad popover 锚点防崩。完成回
+    /// {presented,completed,target}（target 为 activity rawValue，无则
+    /// null，与 Web 同形）。
     static func present(
         _ payload: Payload, from top: UIViewController,
         completion: @escaping ([String: Any]) -> Void

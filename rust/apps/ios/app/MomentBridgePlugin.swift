@@ -1,15 +1,11 @@
 // ── Moment 扩展脚本插件包：manifest/验签/存储 ──
-// 阶段四（docs/MCP-BRIDGE-UPGRADE.md §2.2/§2.3）：
-// 单文件 .mplugin，头部 manifest 注释块
-// 逐工具声明（裁定 C），Ed25519 作者签名，宿主
-// 验签后才安装；未签名仅开发者模式可装且常驻
-// 标记。权限只收紧：声明校验认
-// BridgeToolDeclaration（未知/测试专用/超配对
-// scope 三拒），运行时有效集 = 声明 ∩ 配对可调
-// 集 ∩ 桥总开关（宿主面 MomentBridgePluginHost）。
+// 阶段四（docs/MCP-BRIDGE-UPGRADE.md §2.2/§2.3）：单文件 .mplugin，头部
+// manifest 注释块逐工具声明（裁定 C），Ed25519 作者签名，宿主验签后才安
+// 装；未签名仅开发者模式可装且常驻标记。权限只收紧：声明校验认
+// BridgeToolDeclaration（未知/测试专用/超配对 scope 三拒），运行时有效
+// 集 = 声明 ∩ 配对可调集 ∩ 桥总开关（宿主面 MomentBridgePluginHost）。
 //
-// 包格式（作者工具 bridge/plugins/sign-plugin.mjs
-// 同口径，跨端契约）：
+// 包格式（作者工具 bridge/plugins/sign-plugin.mjs 同口径，跨端契约）：
 //   /* moment-plugin
 //   {"id":"...","name":"...","version":"1.0.0",
 //    "apiVersion":"1.0","tools":["notes_list"],
@@ -19,21 +15,18 @@
 //     "label":"API Key","required":true}]}
 //   */
 //   <脚本正文>
-// 签名载荷（UTF-8，字段以 \n 分隔、禁控制字符
-// 防拼接歧义）：
+// 签名载荷（UTF-8，字段以 \n 分隔、禁控制字符防拼接歧义）：
 //   moment-plugin-v1\n<id>\n<name>\n<version>\n
 //   <apiVersion>\n<author>\n<publicKey b64>\n
 //   <tools 排序后逗号连接>\n<正文原文>
 // 可选声明段按序插入 tools 与正文之间，段序
-// ui/net/share/cfg/att/icon/net2：ui/net/share
-// 非空追加 \n<段>:<排序逗号连接>，config 非空
-// 追加 \ncfg:<schema 规范形 sha256 小写 hex>
-// （见 BridgePluginConfigSchema），attachments
-// 为 true 追加 \natt:1，icon 非空追加
-// \nicon=<symbol>:<tint>，net 非空追加
-// \nnet2:<逐条目规范 JSON>（NET.md §2）；全缺
-// 省时载荷与上式逐字节一致（存量签名不失效）。
-// 正文 = manifest 注释块 */ 之后的全部字节原文。
+// ui/net/share/cfg/att/p3/icon/net2：ui/net/share 非空追加 \n<段>:<排序
+// 逗号连接>，config 非空追加\ncfg:<schema 规范形 sha256 小写 hex>（BridgePluginConfigSchema），
+// attachments 为 true 追加 \natt:1，三期声明非空追加 \np3:<规范形哈希>
+// （BridgePluginPhase3，PHASE3.md），icon 非空追加
+// \nicon=<symbol>:<tint>，net 非空追加 \nnet2:<逐条目规范 JSON>（NET.md
+// §2）；全缺省时载荷与上式逐字节一致（存量签名不失效）。正文 = manifest
+// 注释块 */ 之后的全部字节原文。
 
 import Foundation
 import CryptoKit
@@ -45,41 +38,36 @@ struct BridgePluginManifest: Identifiable {
     let version: String
     let apiVersion: String
     let tools: [String]
-    /// 界面操控逐项声明（uiDrive 第四层）：
-    /// tap/scroll/input 子集，空 = 不驱动。
+    /// 界面操控逐项声明（uiDrive 第四层）：tap/scroll/input 子集，空 =
+    /// 不驱动。
     let uiDrive: [String]
-    /// 网络去向声明（连接器形态）：目标域白名单，
-    /// 空 = 不出网，签名载荷 net 段绑定；精确条目
-    /// 认下方 net 声明。
+    /// 网络去向声明（连接器形态）：目标域白名单，空 = 不出网，签名载荷
+    /// net 段绑定；精确条目认下方 net 声明。
     let network: [String]
-    /// 系统分享声明（二期 moment.share）：text/url
-    /// 子集，空 = 不分享，签名载荷绑定；
-    /// features.share 默认开（276 翻开，本机开关可
-    /// 关），关时调用回 share_disabled 不拉起分享面。
+    /// 系统分享声明（二期 moment.share）：text/url 子集，空 = 不分享，
+    /// 签名载荷绑定；features.share 默认开（276 翻开，本机开关可关），
+    /// 关时调用回 share_disabled 不拉起分享面。
     let share: [String]
-    /// 网络声明（二期 moment.net）：精确域名/方法/
-    /// 路径/凭据槽逐条目，空 = 不出网，签名载荷
-    /// net2 段绑定；第五维授权默认关 + 逐次确认。
+    /// 网络声明（二期 moment.net）：精确域名/方法/路径/凭据槽逐条目，空
+    /// = 不出网，签名载荷 net2 段绑定；第五维授权默认关 + 逐次确认。
     let net: [BridgePluginNetEntry]
-    /// 附件句柄声明（二期 moment.attachments）：
-    /// true 才可调，签名载荷 att 段绑定；iOS 注入
-    /// 未落地恒 false 分端（Web 276 已注入）。
+    /// 附件句柄声明（二期 moment.attachments）：true 才可调，签名载荷
+    /// att 段绑定；iOS 注入未落地恒 false 分端（Web 276 已注入）。
     let attachments: Bool
-    /// 特性图标声明（商店/已安装/实况三面同源）：
-    /// SF Symbol 名 + 分类色名（ops/diag/create/
-    /// connector），空 = 回落拼图徽章，载荷绑定。
+    /// 特性图标声明（商店/已安装/实况三面同源）：SF Symbol 名 + 分类色
+    /// 名（ops/diag/create/connector），空 = 回落拼图徽章，载荷绑定。
     let iconSymbol: String
     let iconTint: String
-    /// 配置声明（≤32 项，空 = 未声明）：schema
-    /// 哈希进签名载荷 cfg 段，变更即签名失效；
-    /// 原生渲染 + 密钥存储认 BridgePluginConfigStore。
+    /// 配置声明（≤32 项，空 = 未声明）：schema 哈希进签名载荷 cfg 段，
+    /// 变更即签名失效；原生渲染 + 密钥存储认 BridgePluginConfigStore。
     let config: [BridgePluginConfigField]
+    /// 三期声明（命令位/触发/AI，空 = 未声明）：规范形哈希进签名载荷 p3
+    /// 段；渲染/调度/AI 注入未落地，features 恒 false。
+    let phase3: BridgePluginPhase3
     let author: String
-    /// Ed25519 公钥 base64（32 字节 raw）；未签名
-    /// 包为空串。
+    /// Ed25519 公钥 base64（32 字节 raw）；未签名包为空串。
     let publicKey: String
-    /// Ed25519 签名 base64（64 字节）；未签名包
-    /// 为空串。
+    /// Ed25519 签名 base64（64 字节）；未签名包为空串。
     let signature: String
 
     var isSigned: Bool {
@@ -106,35 +94,30 @@ struct BridgePluginInstalled: Identifiable {
     var id: String { package.id }
 }
 
-/// 插件图标分类色（运维/诊断/创作/连接器
-/// 分色，商店/已安装/实况三面同源单点）。
+/// 插件图标分类色（运维/诊断/创作/连接器分色，商店/已安装/实况三面同源
+/// 单点）。
 enum BridgePluginIconTint {
     static let all: Set<String> = [
         "ops", "diag", "create", "connector"]
 }
 
 enum BridgePluginPackageParser {
-    /// 宿主 API 版本（主版本兼容矩阵：仅认主
-    /// 版本 1，apiVersion 主版本不符拒载明示）。
+    /// 宿主 API 版本（主版本兼容矩阵：仅认主版本 1，apiVersion 主版本不
+    /// 符拒载明示）。
     static let hostApiVersion = "1.0"
     /// 脚本体积上限（内存面硬上限之一）。
     static let maxSourceBytes = 256 * 1024
-    /// 插件文件后缀单源（2026-12-26 用户
-    /// 裁定 .mplugin）：导入/链接直装/商店
-    /// 索引/落盘存储全认此。旧后缀
-    /// .moment-plugin.js 兼容一版：导入与
-    /// 已装存储可读、落盘自动迁新名，下一
-    /// 版退役。文件头标识 /* moment-plugin
-    /// 与签名载荷 moment-plugin-v1 是格式
-    /// 标识非后缀，不随后缀改（改则存量
-    /// 签名全失效）。
+    /// 插件文件后缀单源（2026-12-26 用户裁定 .mplugin）：导入/链接直装/
+    /// 商店索引/落盘存储全认此。旧后缀.moment-plugin.js 兼容一版：导入
+    /// 与已装存储可读、落盘自动迁新名，下一版退役。文件头标识 /*
+    /// moment-plugin 与签名载荷 moment-plugin-v1 是格式标识非后缀，不随
+    /// 后缀改（改则存量签名全失效）。
     static let fileExtension = "mplugin"
     static let legacyFileSuffix =
         ".moment-plugin.js"
 
-    /// 文件名后缀判定单点（大小写不敏感）：
-    /// 新后缀或兼容期旧后缀才算插件文件，
-    /// 其余（含裸 .js）拒绝。
+    /// 文件名后缀判定单点（大小写不敏感）：新后缀或兼容期旧后缀才算插件
+    /// 文件，其余（含裸 .js）拒绝。
     static func isPluginFileName(
         _ name: String
     ) -> Bool {
@@ -150,8 +133,8 @@ enum BridgePluginPackageParser {
 
     private static let headerMark = "/* moment-plugin"
 
-    /// 解析 + 结构校验（不含签名/声明校验，
-    /// 两者在安装面按序执行、逐项点名拒绝）。
+    /// 解析 + 结构校验（不含签名/声明校验，两者在安装面按序执行、逐项点
+    /// 名拒绝）。
     static func parse(
         _ source: String
     ) -> Result<BridgePluginPackage, BridgeToolError> {
@@ -197,16 +180,19 @@ enum BridgePluginPackageParser {
             (icon?["symbol"] as? String) ?? ""
         let iconTint =
             (icon?["tint"] as? String) ?? ""
-        // config 声明解析（nil = 不合规，整包
-        // 拒的判定在 icon 值域之后按序执行，
-        // 不抢先既有错误码次序）。
+        // config 声明解析（nil = 不合规，整包拒的判定在 icon 值域之后按
+        // 序执行，不抢先既有错误码次序）。
         let configFields =
             BridgePluginConfigSchema
                 .parse(dict["config"])
-        // net 声明解析（nil = 不合规，整包拒
-        // 判定在 config 值域之后按序执行）。
+        // net 声明解析（nil = 不合规，整包拒判定在 config 值域之后按序
+        // 执行）。
         let netEntries = BridgePluginNet.parse(
             dict["net"], network: network)
+        // 三期声明解析（nil = 不合规，整包拒判定在 config/net 值域之后按序执行）。
+        let phase3Decl = BridgePluginPhase3Schema.parse(
+            contributes: dict["contributes"], triggers: dict["triggers"],
+            ai: dict["ai"], network: network, config: configFields ?? [])
         let manifest = BridgePluginManifest(
             id: str("id"), name: str("name"),
             version: str("version"),
@@ -218,12 +204,12 @@ enum BridgePluginPackageParser {
             iconSymbol: iconSymbol,
             iconTint: iconTint,
             config: configFields ?? [],
+            phase3: phase3Decl ?? BridgePluginPhase3(commands: [], triggers: [], ai: nil),
             author: str("author"),
             publicKey: str("publicKey"),
             signature: str("signature"))
-        // 字段完整性 + 控制字符禁入（签名载荷
-        // 拼接歧义防线）+ id 字符集（落盘文件名
-        // 与 Diag src 面共用，禁路径分隔）。
+        // 字段完整性 + 控制字符禁入（签名载荷拼接歧义防线）+ id 字符集
+        // （落盘文件名与 Diag src 面共用，禁路径分隔）。
         let fields = [manifest.id, manifest.name,
                       manifest.version,
                       manifest.apiVersion,
@@ -244,8 +230,8 @@ enum BridgePluginPackageParser {
             return .failure(.invalidParams(
                 "plugin manifest fields invalid"))
         }
-        // version semver 三段（更新判定单源，
-        // 与 Web parsePackage 同口径同回码）。
+        // version semver 三段（更新判定单源，与 Web parsePackage 同口径
+        // 同回码）。
         let versionParts = manifest.version
             .split(separator: ".")
         guard versionParts.count == 3,
@@ -268,8 +254,7 @@ enum BridgePluginPackageParser {
                     + "supported by host "
                     + hostApiVersion))
         }
-        // uiDrive 能力值域（未知能力拒载，
-        // 与 conformance 同口径）。
+        // uiDrive 能力值域（未知能力拒载，与 conformance 同口径）。
         guard manifest.uiDrive.allSatisfy({
             BridgeUIDriveCapability.all
                 .contains($0)
@@ -278,9 +263,8 @@ enum BridgePluginPackageParser {
                 "plugin uiDrive capability "
                 + "unknown"))
         }
-        // network 域值域：小写域名形态（字母/
-        // 数字/连字符/点，含点、无首尾点），
-        // 未知形态拒载，与 conformance 同口径。
+        // network 域值域：小写域名形态（字母/数字/连字符/点，含点、无首
+        // 尾点），未知形态拒载，与 conformance 同口径。
         guard manifest.network.allSatisfy({ d in
             d.contains(".")
                 && !d.hasPrefix(".") && !d.hasSuffix(".")
@@ -292,9 +276,8 @@ enum BridgePluginPackageParser {
             return .failure(.invalidParams(
                 "plugin network domain invalid"))
         }
-        // share 值域：text/url 子集且无重复
-        // （重复使签名段与解析集分叉，拒载；
-        // 与 Web share.js validateManifest 同式）。
+        // share 值域：text/url 子集且无重复（重复使签名段与解析集分叉，
+        // 拒载；与 Web share.js validateManifest 同式）。
         guard Set(manifest.share).count
                 == manifest.share.count,
               manifest.share.allSatisfy({
@@ -304,9 +287,8 @@ enum BridgePluginPackageParser {
             return .failure(.invalidParams(
                 "plugin share declaration invalid"))
         }
-        // attachments 值域：只认 JSON 布尔（与
-        // Web parsePackage 同回码；NSNumber 数字
-        // 不冒充布尔），非布尔整包拒。
+        // attachments 值域：只认 JSON 布尔（与 Web parsePackage 同回码；
+        // NSNumber 数字不冒充布尔），非布尔整包拒。
         guard attachmentsRaw == nil
                 || CFGetTypeID(
                     attachmentsRaw as CFTypeRef)
@@ -316,9 +298,8 @@ enum BridgePluginPackageParser {
                 "plugin attachments declaration "
                 + "invalid"))
         }
-        // icon 值域：symbol 字符集（小写字母/
-        // 数字/点）+ tint 分类集；半声明（只
-        // 给一字段）拒载，不静默回落。
+        // icon 值域：symbol 字符集（小写字母/数字/点）+ tint 分类集；半
+        // 声明（只给一字段）拒载，不静默回落。
         guard manifest.iconSymbol.isEmpty
                 == manifest.iconTint.isEmpty,
               manifest.iconSymbol.allSatisfy({
@@ -332,17 +313,21 @@ enum BridgePluginPackageParser {
             return .failure(.invalidParams(
                 "plugin icon declaration invalid"))
         }
-        // config 值域（与 network/icon 同式：
-        // 任一不合规整包拒）。
+        // config 值域（与 network/icon 同式：任一不合规整包拒）。
         guard configFields != nil else {
             return .failure(.invalidParams(
                 "plugin config declaration invalid"))
         }
-        // net 值域（与 config 同式：任一不合规
-        // 整包拒，含 legacy network 同集对账）。
+        // net 值域（与 config 同式：任一不合规整包拒，含 legacy network
+        // 同集对账）。
         guard netEntries != nil else {
             return .failure(.invalidParams(
                 "plugin net declaration invalid"))
+        }
+        // 三期声明值域（命令位/触发/AI，同式）。
+        guard phase3Decl != nil else {
+            return .failure(.invalidParams(
+                "plugin phase3 declaration invalid"))
         }
         let body = String(source[close.upperBound...])
         guard !body.trimmingCharacters(
@@ -380,6 +365,7 @@ enum BridgePluginPackageParser {
                    + BridgePluginConfigSchema
                        .schemaHash(m.config))
             + (m.attachments ? "\natt:1" : "")
+            + (m.phase3.isEmpty ? "" : "\np3:" + m.phase3.schemaHash)
             + (m.iconSymbol.isEmpty ? ""
                : "\nicon=" + m.iconSymbol + ":"
                    + m.iconTint)
@@ -388,10 +374,8 @@ enum BridgePluginPackageParser {
         return Data(head.utf8) + Data(package.body.utf8)
     }
 
-    /// 作者公钥指纹（换钥确认呈现单点，
-    /// 一期⑤）：sha256(公钥 raw) 前 16 hex
-    /// 大写四位分组，与设备指纹同式；未签
-    /// 名/形态坏回空串。
+    /// 作者公钥指纹（换钥确认呈现单点，一期⑤）：sha256(公钥 raw) 前 16
+    /// hex 大写四位分组，与设备指纹同式；未签名/形态坏回空串。
     static func keyFingerprint(
         publicKeyB64: String) -> String {
         guard let raw = Data(
@@ -408,9 +392,8 @@ enum BridgePluginPackageParser {
         return out
     }
 
-    /// Ed25519 验签：公钥/签名形态坏或验签不
-    /// 过一律 plugin_signature_invalid，绝不
-    /// 降级为未签名安装。
+    /// Ed25519 验签：公钥/签名形态坏或验签不过一律
+    /// plugin_signature_invalid，绝不降级为未签名安装。
     static func verifySignature(
         _ package: BridgePluginPackage
     ) -> Result<Void, BridgeToolError> {
@@ -447,26 +430,23 @@ enum BridgePluginPackageParser {
     }
 }
 
-/// 插件存储单点：Application Support/MomentPlugins
-/// 下每插件一文件（原文落盘、运行前复验签名与
-/// 声明，落盘后篡改必拒）；启停/未签名标记走
-/// UserDefaults。卸载删文件 + 标记（数据隔离区
-/// 随删——本阶段插件无自有持久区，阶段五事件
-/// 面再议）。
+/// 插件存储单点：Application Support/MomentPlugins 下每插件一文件（原文
+/// 落盘、运行前复验签名与声明，落盘后篡改必拒）；启停/未签名标记走
+/// UserDefaults。卸载删文件 + 标记（数据隔离区随删——本阶段插件无自有持
+/// 久区，阶段五事件面再议）。
 final class BridgePluginStore: ObservableObject {
     static let shared = BridgePluginStore()
 
     @Published private(set) var installed:
         [BridgePluginInstalled] = []
-    /// 商店索引共享态（状态优先批）：主页面
-    /// 摘要与插件子页同源，进页自动拉取一次，
-    /// 失败留标记供重试行呈现。
+    /// 商店索引共享态（状态优先批）：主页面摘要与插件子页同源，进页自动
+    /// 拉取一次，失败留标记供重试行呈现。
     @Published var indexEntries:
         [BridgePluginIndexEntry] = []
     @Published var indexLoading = false
     @Published var indexFailed = false
-    /// 索引更新时刻（新鲜度呈现）：失败不更新，
-    /// 旧索引保留时以此标陈旧，不冒充新数据。
+    /// 索引更新时刻（新鲜度呈现）：失败不更新，旧索引保留时以此标陈旧，
+    /// 不冒充新数据。
     @Published var indexUpdatedAt: Date?
     var updateCount: Int {
         indexEntries.filter { entry in
@@ -529,8 +509,7 @@ final class BridgePluginStore: ObservableObject {
                 .storedFileName(id: id))
     }
 
-    /// 兼容期旧后缀落盘位（迁移/卸载清理
-    /// 用，下一版随旧后缀退役整删）。
+    /// 兼容期旧后缀落盘位（迁移/卸载清理用，下一版随旧后缀退役整删）。
     private func legacyFileURL(id: String) -> URL? {
         directory?.appendingPathComponent(
             id + BridgePluginPackageParser
@@ -561,9 +540,8 @@ final class BridgePluginStore: ObservableObject {
         }
     }
 
-    /// 重读已装集：解析失败的文件不呈现、不静
-    /// 默删除（Diag 记行，处置归用户卸载面外
-    /// 的文件清理——呈现面只认完好包）。
+    /// 重读已装集：解析失败的文件不呈现、不静默删除（Diag 记行，处置归
+    /// 用户卸载面外的文件清理——呈现面只认完好包）。
     func reload() {
         guard let dir = directory,
               let names = try? FileManager.default
@@ -572,10 +550,9 @@ final class BridgePluginStore: ObservableObject {
             installed = []
             return
         }
-        // 兼容期迁移：旧后缀落盘文件改名新
-        // 后缀（内容不变、签名不受影响）；新
-        // 名已存在时旧文件不覆盖、不删除，
-        // 下方按 id 去重只呈现新名一份。
+        // 兼容期迁移：旧后缀落盘文件改名新后缀（内容不变、签名不受影响）；
+        // 新名已存在时旧文件不覆盖、不删除，下方按 id 去重只呈现新名一
+        // 份。
         for name in names where name.hasSuffix(
             BridgePluginPackageParser
                 .legacyFileSuffix) {
@@ -636,9 +613,8 @@ final class BridgePluginStore: ObservableObject {
         installed = out
     }
 
-    /// 导入预览：解析 + 签名 + 声明三校验全过
-    /// 才回包供确认页呈现（声明认当前配对
-    /// scope，越权声明在此拒绝、点名工具）。
+    /// 导入预览：解析 + 签名 + 声明三校验全过才回包供确认页呈现（声明认
+    /// 当前配对 scope，越权声明在此拒绝、点名工具）。
     func preview(
         source: String, scopes: [String]
     ) -> Result<BridgePluginPackage, BridgeToolError> {
@@ -667,8 +643,8 @@ final class BridgePluginStore: ObservableObject {
         case .failure(let e):
             return .failure(e)
         }
-        // 同 id 降级拒绝（一期⑤）：已装版本
-        // 更高时旧包不入确认页、不自动覆盖。
+        // 同 id 降级拒绝（一期⑤）：已装版本更高时旧包不入确认页、不自动
+        // 覆盖。
         if let existing = installed.first(
             where: { $0.id == pkg.id }),
            BridgePluginIndex.compareVersion(
@@ -693,18 +669,15 @@ final class BridgePluginStore: ObservableObject {
         return .success(pkg)
     }
 
-    /// 安装（确认页点按后）：原文落盘、默认启
-    /// 用；同 id 覆盖即升级（签名与声明已在
-    /// preview 校验，落盘前复验签名防预览后
-    /// 篡改）。
+    /// 安装（确认页点按后）：原文落盘、默认启用；同 id 覆盖即升级（签名
+    /// 与声明已在 preview 校验，落盘前复验签名防预览后篡改）。
     func install(
         _ package: BridgePluginPackage,
         confirmKeyChange: Bool = false
     ) -> Result<Void, BridgeToolError> {
-        // 降级/换钥门（一期⑤，落盘前复核防
-        // 预览后状态变化）：降级恒拒；同 id
-        // 公钥变化（含签↔未签）须确认页显
-        // 指纹全量确认后才放行，默认拒。
+        // 降级/换钥门（一期⑤，落盘前复核防预览后状态变化）：降级恒拒；
+        // 同 id 公钥变化（含签↔未签）须确认页显指纹全量确认后才放行，默
+        // 认拒。
         if let existing = installed.first(
             where: { $0.id == package.id }) {
             let old = existing.package.manifest
@@ -750,8 +723,7 @@ final class BridgePluginStore: ObservableObject {
             try package.source.write(
                 to: url, atomically: true,
                 encoding: .utf8)
-            // 升级落盘清兼容期旧后缀残留，
-            // 防同 id 双份。
+            // 升级落盘清兼容期旧后缀残留，防同 id 双份。
             if let legacy = legacyFileURL(
                 id: package.id) {
                 try? FileManager.default
@@ -762,9 +734,8 @@ final class BridgePluginStore: ObservableObject {
                 code: "plugin_install_failed",
                 message: "plugin file write failed"))
         }
-        // 配置对账：同 key 同 type 保留值，
-        // type 变更/key 消失删项，同 id 换
-        // 签名钥清全部 secret（防冒名继承）。
+        // 配置对账：同 key 同 type 保留值，type 变更/key 消失删项，同
+        // id 换签名钥清全部 secret（防冒名继承）。
         let previous = installed.first(
             where: { $0.id == package.id })?
             .package.manifest
@@ -806,10 +777,8 @@ final class BridgePluginStore: ObservableObject {
     }
 
     func uninstall(_ id: String) {
-        // 数据隔离区随卸载删除（与 Web
-        // clearPluginData 同口径）；配置与
-        // 密钥同随卸载清（永不同步、卸载
-        // 零残留）。
+        // 数据隔离区随卸载删除（与 Web clearPluginData 同口径）；配置与
+        // 密钥同随卸载清（永不同步、卸载零残留）。
         BridgePluginDataStore.clear(pluginId: id)
         // 第五维授权随卸载清（重装不继承）。
         BridgePluginNet.clearGrant(pluginId: id)
@@ -836,16 +805,12 @@ final class BridgePluginStore: ObservableObject {
 }
 
 // ── 插件数据隔离区（moment.data，宿主 API
-// 一期①）：与 Web host.js 同语义同配额——
-// 按 manifest.id 命名空间隔离、单插件
-// 256KiB/256 键、单值 64KiB、键长 1..128，
-// get 缺键回 null、set 回 {key,bytes,
-// totalBytes}、delete 回 {key,deleted}、
-// keys 排序回；超限回
-// plugin_data_quota_exceeded 不静默截断。
-// 落盘 Application Support/MomentPlugins/
-// data/<id>.json（规范 JSON 原子写），卸载
-// 随删（uninstall 单点调 clear）；升级同 id
+// 一期①）：与 Web host.js 同语义同配额——按 manifest.id 命名空间隔离、单
+// 插件 256KiB/256 键、单值 64KiB、键长 1..128，get 缺键回 null、set 回
+// {key,bytes,totalBytes}、delete 回 {key,deleted}、keys 排序回；超限回
+// plugin_data_quota_exceeded 不静默截断。落盘 Application
+// Support/MomentPlugins/data/<id>.json（规范 JSON 原子写），卸载随删（uninstall
+// 单点调 clear）；升级同 id
 // 保留。调用计入单次运行配额（宿主门）。──
 enum BridgePluginDataStore {
     static let quotaBytes = 262144
@@ -856,8 +821,8 @@ enum BridgePluginDataStore {
 
     private static func fileURL(
         pluginId: String) -> URL? {
-        // id 字符集已在 manifest 解析单点校验；
-        // 此处再守一层防路径穿越（落盘面纵深）。
+        // id 字符集已在 manifest 解析单点校验；此处再守一层防路径穿越（落
+        // 盘面纵深）。
         guard !pluginId.isEmpty,
               pluginId.allSatisfy({
                   $0.isLetter || $0.isNumber
@@ -911,10 +876,9 @@ enum BridgePluginDataStore {
         }
     }
 
-    /// 单点执行（宿主注入面唯一入口）：op 为
-    /// get/set/delete/keys；set 的 valueJSON
-    /// 为 JS JSON.stringify 原文（字节口径与
-    /// Web 一致），解析失败回 invalid_params。
+    /// 单点执行（宿主注入面唯一入口）：op 为 get/set/delete/keys；set
+    /// 的 valueJSON 为 JS JSON.stringify 原文（字节口径与 Web 一致），
+    /// 解析失败回 invalid_params。
     static func perform(
         pluginId: String, op: String, key: String,
         valueJSON: String

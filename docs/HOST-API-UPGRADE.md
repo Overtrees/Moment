@@ -18,7 +18,7 @@
 
 已落地：iOS 注入 `moment.call/log/confirm/capabilities/ui`，Web 另有 `moment.data` 隔离区；工具面分查看/修改/维护三层，界面操控为独立第四层；有效权限 = 插件声明 ∩ 配对授权，验签、两段提交、离线队列、事件封帧在位。双端上限同值：执行超时 5 秒、单次运行调用 200 次、脚本与回包各 256KB、单并发。工具清单与件数以契约清单实读为准，不在本文写死。
 
-未落地（分期计划，不得写成已实现）：`moment.ai` 生成面、声明式命令扩展位、触发声明。配置与密钥面契约段与实现段已落地（manifest 声明校验 + schema 哈希进签名载荷 + 双端原生渲染/密钥存储/脚本只读面/凭据槽解析），`features.config` 双端回 `true`（见 §4.1）。`moment.net` 网络代理双端已接线（第五维授权默认关、逐次确认，见 §4.2）；`moment.share` 系统分享面双端已接线并默认开（276 翻开，插件页本机开关可关）；附件句柄 Web 已注入启用（276）、iOS 注入未落地如实分端。连接器插件现行只回待发载荷，不直发。
+未落地（分期计划，不得写成已实现）：`moment.ai` 生成面、声明式命令扩展位渲染、触发调度。三期命令位/触发/AI 声明契约段已落地（manifest 双端校验 + 规范形哈希进签名载荷 p3 段 + 索引对账，规格见 `bridge/contract/PHASE3.md`），渲染/调度/AI 注入未落地，`features.commands/triggers/ai` 仍回 `false`。配置与密钥面契约段与实现段已落地（manifest 声明校验 + schema 哈希进签名载荷 + 双端原生渲染/密钥存储/脚本只读面/凭据槽解析），`features.config` 双端回 `true`（见 §4.1）。`moment.net` 网络代理双端已接线（第五维授权默认关、逐次确认，见 §4.2）；`moment.share` 系统分享面双端已接线并默认开（276 翻开，插件页本机开关可关）；附件句柄 Web 已注入启用（276）、iOS 注入未落地如实分端。连接器插件现行只回待发载荷，不直发。
 
 ## 2 裁定口径
 
@@ -54,7 +54,7 @@
 按依赖序推进，每件双端同语义、形态差异如实标注：
 
 1. **配置与密钥**：manifest 配置声明、宿主原生渲染、密钥只回句柄供网络与 AI 面注入、配置 schema 哈希进签名载荷。iOS 存 Keychain；Web 存 WebCrypto 并明示同源风险；密钥永不同步。
-   - 本段落地状态（契约段）：manifest `config` 声明规格与双端校验、schema 规范形哈希进签名载荷 cfg 段（段序 ui/net/share/cfg/att/icon/net2，缺省载荷不变）已落地，规格见 `bridge/contract/WEB-HOST.md` 二期配置契约节，一致性向量进 conformance（带声明签名包 Web 验签实跑 + iOS 源码静态对账、篡改拒、声明负例同拒、存量载荷不变）。
+   - 本段落地状态（契约段）：manifest `config` 声明规格与双端校验、schema 规范形哈希进签名载荷 cfg 段（段序 ui/net/share/cfg/att/p3/icon/net2，缺省载荷不变）已落地，规格见 `bridge/contract/WEB-HOST.md` 二期配置契约节，一致性向量进 conformance（带声明签名包 Web 验签实跑 + iOS 源码静态对账、篡改拒、声明负例同拒、存量载荷不变）。
    - 实现段落地状态（随 276 合批）：宿主原生渲染配置表单（双端详情面，安全标记 `moment.safety.config`，secret 掩码不回显、已存只显已设置与清除）、密钥存储（iOS Keychain ThisDeviceOnly 不同步 / Web WebCrypto AES-GCM 密文 + IDB non-extractable 密钥并明示同源风险）、脚本面 `moment.config.get/has` 只读非密（secret 恒 `null`）、required 未填运行拒 `plugin_config_missing`、更新对账（同 key 同 type 保留、type 变更/key 消失删、同 id 换钥清 secret）、卸载清全部、凭据槽绑定解析 `resolveCredential`（单 secret 默认绑全部槽、多字段显式绑定、无绑/未填回 `net_credential_missing`）供 net 凭据槽消费、AI 面待 ai 落地同认此解析点。`capabilities.features.config` 双端回 `true`（Web 认 config.js 模块在位）。规格与负对照见 `bridge/contract/WEB-HOST.md` 二期配置节，conformance 实现段向量 + iOS 锁 [369] / Web 锁 §164。
    - 天气插件化接口预留：首页天气仍为宿主内置数据源、不迁移存量 key；官方天气插件已认 config 面（`lat`/`lon` 必填 + `units` default，脚本 `moment.config.get` 只读），带 key 服务商预留 config secret 字段 `qweather_key`/`caiyun_key` + net 凭据槽 `qweatherKey`/`caiyunKey` 经 `resolveCredential` 注入，不新增 `features.weather`（规格见 WEB-HOST 天气插件化接口预留节）。
 2. **`moment.net`**：精确域名、方法与凭据槽声明，宿主拼 URL 并注入凭据，HTTPS-only，防 SSRF 与重定向换域；独立第五维授权默认关，外发默认确认。先以 Telegram 连接器打样。Web 不经中继代理，CORS 不可达如实标注。契约与落码状态见 [`bridge/contract/NET.md`](../bridge/contract/NET.md)：276 合批四段开关翻开、双端注入 `moment.net.request` + 确认面 + 传输（iOS URLSession/Web fetch），第五维授权默认关逐条目勾选、逐次确认，凭据认配置密钥面；授权勾选 UI 归设置/扩展面属主线，Telegram 直发升级待授权/凭据/重签名同批。
@@ -62,6 +62,8 @@
 4. **附件句柄**：不透明句柄供网络、AI、分享面消费，字节不进脚本；确需字节时分块传输，写入走 begin/chunk/commit 原子落块。契约与落码状态见 [`bridge/contract/ATTACHMENT-HANDLES.md`](../bridge/contract/ATTACHMENT-HANDLES.md)（双端同形状态机已落、锁定篇默认不可读；276 Web 注入启用：manifest `attachments:true` 声明进签名 att 段、Worker `moment.attachments` 注入、面板钩子接 Rust 真存储（篇属主+锁定复核、commit 原子落块），`features.attachments` Web 认声明∩钩子、iOS 注入未落地恒 `false` 如实分端）。
 
 ## 5 三期：生态
+
+本段落地状态（契约段，随 276 合批）：命令位、触发、AI 三面 manifest 声明规格与双端校验、规范形哈希进签名载荷 p3 段（cfg/att 后、icon 前，缺省载荷不变）、索引对账、作者工具 `validate` 与类型声明已落地，规格见 `bridge/contract/PHASE3.md`，conformance 向量锁声明负例/篡改/换序同哈希/存量不变。剩余（启用段，不得写成整段完成）：宿主渲染四位、触发调度器与运行账、AI 独立授权与提供商注入、作者工具初始化/模拟/测试；三面齐备前 `capabilities.features.commands/triggers/ai` 双端恒回 `false`，开关默认关、零行为变更。
 
 - 声明式命令扩展位 `contributes.commands`：斜杠、编辑工具栏、笔记菜单、首页四位，宿主渲染、点击即手势，不需界面操控层；禁插件自绘 HTML。
 - 触发声明 `triggers`（定时、事件、快捷指令）：宿主调度、幂等 runId、确认策略三选（跳过、延前台、非破坏动作类预授权），事件防自激环；Web 只报打开时补跑，不冒充后台。

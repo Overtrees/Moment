@@ -25,7 +25,9 @@
 import { createHash, createPublicKey, verify,
   generateKeyPairSync, sign } from "node:crypto";
 import { spawnSync } from "node:child_process";
-import { payload as signPayload }
+import { payload as signPayload,
+  validatePhase3 as signValidatePhase3,
+  phase3Canonical as signPhase3Canonical }
   from "../plugins/sign-plugin.mjs";
 import { existsSync, readFileSync, readdirSync }
   from "node:fs";
@@ -225,6 +227,27 @@ function entryMismatches(entry, manifest) {
   if (JSON.stringify(manifest.icon || null)
       !== JSON.stringify(entry.icon || null))
     out.push("icon");
+  // 三期声明对账认规范形（条目侧不承载
+  // config，只查槽名形态）。
+  const rowsOf = (x, prefix, isEntry) => {
+    try {
+      return signPhase3Canonical(
+        signValidatePhase3(x,
+          isEntry ? { indexEntry: true } : null))
+        .split("\n")
+        .filter((r) => r.startsWith(prefix))
+        .join("\n");
+    } catch (_) { return null; }
+  };
+  if (rowsOf(entry, "cmd|", true)
+      !== rowsOf(manifest, "cmd|", false))
+    out.push("contributes");
+  if (rowsOf(entry, "trg|", true)
+      !== rowsOf(manifest, "trg|", false))
+    out.push("triggers");
+  if (rowsOf(entry, "ai|", true)
+      !== rowsOf(manifest, "ai|", false))
+    out.push("ai");
   return out;
 }
 
@@ -263,6 +286,47 @@ function configHash(config) {
     .update(configCanonical(config), "utf8")
     .digest("hex");
 }
+// 三期声明规范形（conformance 自有式，与
+// 双端/作者工具逐字节对账在三期向量块）：
+// cmd/trg/ai 行，集合排序 \u001f 连接、
+// 缺省 -、按 id 排序，sha256 进 p3 段
+// （cfg 后、icon 前）；全缺省不占位。
+function phase3Canonical(manifest) {
+  const rows = [];
+  const cmds = [...((manifest.contributes || {})
+    .commands || [])]
+    .sort((a, b) => (a.id < b.id ? -1 : 1));
+  for (const c of cmds)
+    rows.push(["cmd", c.id, c.title,
+      [...c.placements].sort().join("\u001f"),
+      c.icon || "-",
+      (c.keywords || []).length
+        ? [...c.keywords].sort().join("\u001f")
+        : "-"].join("|"));
+  const trgs = [...(manifest.triggers || [])]
+    .sort((a, b) => (a.id < b.id ? -1 : 1));
+  for (const t of trgs)
+    rows.push(["trg", t.id, t.kind,
+      t.commandId || "-",
+      t.confirmPolicy || "defer",
+      t.everyMinutes ? String(t.everyMinutes)
+        : "-",
+      t.dailyAt || "-", t.topic || "-"]
+      .join("|"));
+  if (manifest.ai) {
+    const a = manifest.ai;
+    rows.push(["ai",
+      [...a.modes].sort().join("\u001f"),
+      a.credentialSlot || "-", a.host || "-",
+      a.model || "-"].join("|"));
+  }
+  return rows.join("\n");
+}
+function p3Segment(manifest) {
+  const rows = phase3Canonical(manifest);
+  return rows ? "\np3:" + createHash("sha256")
+    .update(rows, "utf8").digest("hex") : "";
+}
 function cfgSegment(manifest) {
   return (manifest.config || []).length
     ? "\ncfg:" + configHash(manifest.config) : "";
@@ -290,6 +354,7 @@ function contractPayload(manifest, body) {
           .join(",")
       : "")
     + cfgSegment(manifest)
+    + p3Segment(manifest)
     + (manifest.icon
       ? "\nicon=" + manifest.icon.symbol + ":"
           + manifest.icon.tint + "\n"
@@ -2994,6 +3059,326 @@ check("Web 宿主可直载且导出一期面",
           "bridge.plugin_net_body"]
           .every((k) => !!pack[k]);
       }));
+}
+
+
+// ---------- 三期契约向量（命令位/触发/AI）----------
+// 带三面声明签名包双端同判：Web parse+验签
+// 实跑、作者工具载荷同式；iOS 无本地运行器，
+// 以源码静态对账 p3 段序/值域字面/错误文案
+// （证据层如实标注，不冒充 iOS 实跑）。
+// 渲染/调度/AI 注入待启用段：features 三面
+// 恒 false 亦在此锁，防契约段虚报整面。
+{
+  const { publicKey, privateKey } =
+    generateKeyPairSync("ed25519");
+  const der = publicKey.export(
+    { format: "der", type: "spki" });
+  const pubB64 = der.subarray(der.length - 32)
+    .toString("base64");
+  const body = "\n(function(){return 1;})()";
+  const base = { id: "x.p3", name: "p3",
+    version: "1.0.0", apiVersion: "1.0",
+    author: "t", tools: ["notes_list"],
+    network: ["api.openai.com"],
+    icon: { symbol: "doc.text", tint: "ops" },
+    config: [{ key: "ai_key", type: "secret",
+      label: "AI 密钥", required: true },
+      { key: "ai_key2", type: "secret",
+        label: "备用密钥" }],
+    publicKey: pubB64 };
+  const phase3 = {
+    contributes: { commands: [
+      { id: "summarize", title: "总结本篇",
+        placements: ["noteMenu", "slash"],
+        icon: "text.bubble",
+        keywords: ["摘要", "总结"] },
+      { id: "daily", title: "今日回顾",
+        placements: ["home"] },
+    ] },
+    triggers: [
+      { id: "morning", kind: "schedule",
+        dailyAt: "08:30", commandId: "daily" },
+      { id: "on-change", kind: "event",
+        topic: "notes.changed",
+        confirmPolicy: "preauthorized" },
+      { id: "quick", kind: "shortcut",
+        commandId: "summarize" },
+    ],
+    ai: { modes: ["byok", "on-device"],
+      credentialSlot: "ai_key",
+      host: "api.openai.com", model: "gpt-x" },
+  };
+  const signedSource = (manifest) => {
+    const m = { ...manifest };
+    let payload;
+    try { payload = contractPayload(m, body); }
+    catch (_) { payload = Buffer.from(body, "utf8"); }
+    m.signature = sign(null, payload, privateKey)
+      .toString("base64");
+    return "/* moment-plugin\n"
+      + JSON.stringify(m) + "\n*/" + body;
+  };
+  const runCode = async (source) => {
+    try {
+      await H.verifyPackage(H.parsePackage(source));
+      return "ok";
+    } catch (e) {
+      return e.code + ":" + (e.message || "");
+    }
+  };
+  const full = { ...base, ...phase3 };
+  const fullSource = signedSource(full);
+  check("三期 带三面声明签名包 Web 解析+验签过",
+    await runCode(fullSource) === "ok");
+  // 规范形不认声明序/集合序/confirmPolicy
+  // 缺省写法：换序后同一签名仍过。
+  const reordered = JSON.parse(fullSource.slice(
+    fullSource.indexOf("{"), fullSource.indexOf("\n*/")));
+  reordered.contributes.commands.reverse();
+  reordered.contributes.commands[1].placements
+    .reverse();
+  reordered.contributes.commands[1].keywords
+    .reverse();
+  reordered.triggers.reverse();
+  reordered.triggers.find(
+    (t) => t.id === "morning").confirmPolicy
+    = "defer";
+  reordered.ai.modes.reverse();
+  check("三期 换序/缺省规范形同哈希",
+    await runCode("/* moment-plugin\n"
+      + JSON.stringify(reordered) + "\n*/" + body)
+      === "ok");
+  // 篡改任一面验签必拒；删段/给存量包加声明
+  // 同拒（p3 段真绑定，非装饰段）。
+  const tamper = (mutate) => {
+    const m = JSON.parse(fullSource.slice(
+      fullSource.indexOf("{"), fullSource.indexOf("\n*/")));
+    mutate(m);
+    return "/* moment-plugin\n"
+      + JSON.stringify(m) + "\n*/" + body;
+  };
+  const sigInvalid = "plugin_signature_invalid";
+  for (const [name, mutate] of [
+    ["命令 title", (m) => {
+      m.contributes.commands[0].title = "别的"; }],
+    ["命令 placements", (m) => {
+      m.contributes.commands[0].placements
+        = ["home"]; }],
+    ["触发 dailyAt", (m) => {
+      m.triggers[0].dailyAt = "09:00"; }],
+    ["触发 confirmPolicy", (m) => {
+      m.triggers[1].confirmPolicy = "skip"; }],
+    ["AI model", (m) => { m.ai.model = "gpt-y"; }],
+    ["AI credentialSlot", (m) => {
+      m.ai.credentialSlot = "ai_key2"; }],
+    ["删 triggers", (m) => { delete m.triggers; }],
+    ["删 ai", (m) => { delete m.ai; }],
+    ["删 contributes+triggers", (m) => {
+      delete m.contributes; delete m.triggers; }],
+  ]) {
+    check(`三期 篡改${name}验签拒`,
+      (await runCode(tamper(mutate)))
+        .startsWith(sigInvalid));
+  }
+  const plainSource = signedSource(base);
+  // 单删 contributes 使触发 commandId 悬空：
+  // 声明面先拒（invalid_params），不进验签。
+  check("三期 删 contributes 悬空引用声明拒",
+    (await runCode(tamper((m) => {
+      delete m.contributes;
+    }))) === "invalid_params:"
+      + "plugin phase3 declaration invalid");
+  check("三期 存量包加声明验签拒",
+    (await runCode(plainSource.replace(
+      '"publicKey":',
+      '"triggers":' + JSON.stringify(phase3.triggers)
+        + ',"contributes":'
+        + JSON.stringify(phase3.contributes)
+        + ',"publicKey":'))).startsWith(sigInvalid));
+  // 存量不变：无三面声明载荷与旧式逐字节等；
+  // 空声明（commands/triggers 空数组）不占位。
+  check("三期 缺省存量载荷逐字节不变",
+    contractPayload(base, body).equals(
+      signPayload(base, body))
+    && contractPayload({ ...base,
+        contributes: { commands: [] },
+        triggers: [] }, body)
+        .equals(contractPayload(base, body))
+    && await runCode(plainSource) === "ok");
+  check("三期 作者工具载荷同式",
+    signPayload(full, body)
+      .equals(contractPayload(full, body)));
+  // 索引对账：条目镜像三面同值零漂移，任一面
+  // 漂移点名（条目不承载 config 亦可对账）。
+  const entry = { ...base, ...phase3 };
+  delete entry.config;
+  check("三期 索引条目三面零漂移",
+    entryMismatches(entry, full).length === 0
+    && H.indexEntryMismatch(entry, full)
+        .length === 0);
+  for (const [field, mutate] of [
+    ["contributes", (e) => {
+      e.contributes = { commands: [] }; }],
+    ["triggers", (e) => { e.triggers = []; }],
+    ["ai", (e) => { delete e.ai; }],
+  ]) {
+    const forged = JSON.parse(JSON.stringify(entry));
+    mutate(forged);
+    check(`三期 索引 ${field} 漂移点名`,
+      entryMismatches(forged, full).includes(field)
+      && H.indexEntryMismatch(forged, full)
+          .includes(field));
+  }
+  // 声明负例同拒：invalid_params + 同文案，
+  // 作者工具同拒；正对照即上带声明包过。
+  const invalid = "invalid_params:"
+    + "plugin phase3 declaration invalid";
+  const badDecls = [
+    ["命令 id 重复", { contributes: { commands: [
+      { id: "a", title: "甲", placements: ["home"] },
+      { id: "a", title: "乙", placements: ["home"] },
+    ] } }],
+    ["命令 placements 未知位",
+      { contributes: { commands: [
+        { id: "a", title: "甲",
+          placements: ["dock"] }] } }],
+    ["命令 placements 空",
+      { contributes: { commands: [
+        { id: "a", title: "甲", placements: [] }] } }],
+    ["命令 title 含竖线",
+      { contributes: { commands: [
+        { id: "a", title: "甲|乙",
+          placements: ["home"] }] } }],
+    ["命令未知键", { contributes: { commands: [
+      { id: "a", title: "甲", placements: ["home"],
+        html: "<b>x</b>" }] } }],
+    ["contributes 未知键",
+      { contributes: { views: [] } }],
+    ["命令超 16 件", { contributes: { commands:
+      Array.from({ length: 17 }, (_, i) => ({
+        id: "c" + i, title: "项" + i,
+        placements: ["home"] })) } }],
+    ["触发 commandId 悬空", { triggers: [
+      { id: "t", kind: "shortcut",
+        commandId: "nope" }] }],
+    ["触发 schedule 双时形态", { triggers: [
+      { id: "t", kind: "schedule",
+        everyMinutes: 60, dailyAt: "08:00" }] }],
+    ["触发 schedule 间隔过密", { triggers: [
+      { id: "t", kind: "schedule",
+        everyMinutes: 5 }] }],
+    ["触发 dailyAt 形态坏", { triggers: [
+      { id: "t", kind: "schedule",
+        dailyAt: "24:00" }] }],
+    ["触发 event 隐私主题", { triggers: [
+      { id: "t", kind: "event",
+        topic: "diag.stream" }] }],
+    ["触发 shortcut 带策略", { triggers: [
+      { id: "t", kind: "shortcut",
+        confirmPolicy: "preauthorized" }] }],
+    ["触发 confirmPolicy 未知", { triggers: [
+      { id: "t", kind: "event",
+        topic: "notes.changed",
+        confirmPolicy: "always" }] }],
+    ["触发超 8 件", { triggers:
+      Array.from({ length: 9 }, (_, i) => ({
+        id: "t" + i, kind: "shortcut" })) }],
+    ["AI modes 未知", { ai: { modes: ["cloud"] } }],
+    ["AI byok 缺槽", { ai: { modes: ["byok"],
+      host: "api.openai.com" } }],
+    ["AI byok 槽非 secret", { ai: { modes: ["byok"],
+      credentialSlot: "nope",
+      host: "api.openai.com" } }],
+    ["AI byok 域名未声明", { ai: { modes: ["byok"],
+      credentialSlot: "ai_key",
+      host: "evil.example.com" } }],
+    ["AI 无 byok 带域名",
+      { ai: { modes: ["on-device"],
+        host: "api.openai.com" } }],
+    ["AI 端侧带 model",
+      { ai: { modes: ["on-device"],
+        model: "gpt-x" } }],
+    ["AI 未知键", { ai: { modes: ["mcp"],
+      endpoint: "https://x.example.com" } }],
+  ];
+  for (const [name, decl] of badDecls) {
+    const manifest = { ...base, ...phase3, ...decl };
+    check(`三期 负例 ${name} 同拒`,
+      await runCode(signedSource(manifest))
+        === invalid);
+    let signMsg = "ok";
+    try { signPayload(manifest, body); }
+    catch (e) { signMsg = e.message || ""; }
+    check(`三期 负例 ${name} 作者工具同拒`,
+      signMsg
+        === "plugin phase3 declaration invalid");
+  }
+  // 绕解析构造的坏声明在运行门同拒。
+  let declCode = "ok";
+  try {
+    H.declarationCheck({ ...full,
+      triggers: [{ id: "t", kind: "event",
+        topic: "diag.stream" }] });
+  } catch (e) { declCode = e.code; }
+  check("三期 declarationCheck 坏声明拒",
+    declCode === "plugin_declaration_rejected");
+  // 本段只落契约：带三面声明 capabilities
+  // 仍报三面 false（不渲染不调度不注入）。
+  const caps = H.capabilitiesFor(full,
+    { read: true, write: false, ops: false });
+  check("三期 features 三面仍 false",
+    caps.features.commands === false
+    && caps.features.triggers === false
+    && caps.features.ai === false);
+  // 作者工具链：validate 子命令与类型声明
+  // 在位且明示开关（类型不冒充注入）。
+  const signSrc = read("bridge/plugins/sign-plugin.mjs");
+  const dts = read("bridge/plugins/moment.d.ts");
+  check("三期 作者工具 validate 与类型声明",
+    signSrc.includes('cmd === "validate"')
+    && dts.includes("MomentInvocation")
+    && dts.includes("generate(args")
+    && dts.includes("features.commands"));
+  // iOS 静态对账：p3 段序 cfg 后 icon 前、
+  // 错误文案、三面值域字面、features 恒
+  // false。文件集实读插件族不写死文件名。
+  const iosPluginSrc = readdirSync(join(ROOT,
+    "rust/apps/ios/app"))
+    .filter((f) => /^MomentBridgePlugin.*\.swift$/
+      .test(f))
+    .map((f) => read("rust/apps/ios/app/" + f))
+    .join("\n");
+  const payloadAt = iosPluginSrc
+    .indexOf("signingPayload");
+  const payloadSeg = iosPluginSrc.slice(payloadAt,
+    payloadAt + 3000);
+  const cfgAt = payloadSeg.indexOf('"\\ncfg:"');
+  const p3At = payloadSeg.indexOf('"\\np3:"');
+  const iconAt = payloadSeg.indexOf('"\\nicon=');
+  check("三期 iOS p3 段静态对账（cfg 后 icon 前）",
+    cfgAt >= 0 && p3At > cfgAt && iconAt > p3At);
+  const iosMissing = [
+    "plugin phase3 declaration invalid",
+    '"slash"', '"toolbar"', '"noteMenu"',
+    '"home"', '"schedule"', '"shortcut"',
+    '"preauthorized"', '"notes.changed"',
+    '"on-device"', '"byok"', '"mcp"',
+    '"commands": false', '"triggers": false',
+    '"ai": false',
+  ].filter((k) => !iosPluginSrc.includes(k));
+  check("三期 iOS 值域/文案/features 静态对账",
+    iosMissing.length === 0, iosMissing.join(", "));
+  const webPayloadAt = webSrc
+    .indexOf("function signaturePayload");
+  const webPayloadSeg = webSrc.slice(webPayloadAt,
+    webPayloadAt + 3000);
+  const webCfgAt = webPayloadSeg.indexOf('"\\ncfg:"');
+  const webP3At = webPayloadSeg.indexOf('"\\np3:"');
+  const webIconAt = webPayloadSeg.indexOf('"\\nicon=');
+  check("三期 Web p3 段静态对账（cfg 后 icon 前）",
+    webCfgAt >= 0 && webP3At > webCfgAt
+    && webIconAt > webP3At);
 }
 
 console.log(failures === 0

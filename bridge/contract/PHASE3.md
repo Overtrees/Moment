@@ -1,0 +1,263 @@
+# 三期契约：命令位 / 触发 / AI 与作者工具链
+
+裁定真源 `docs/HOST-API-UPGRADE.md` §2/§5：
+声明式命令扩展位宿主渲染禁自绘 HTML、触发
+宿主调度且后台预授权只许非破坏动作类、AI
+端侧优先且云端走用户自带密钥独立授权。
+本文为契约先行落码：manifest 三面声明双端
+同形校验、规范形哈希进签名载荷、索引全字段
+对账、作者工具同式校验，conformance 向量
+锁门。**现行状态：开关默认全关，双端不渲染
+命令位、不调度触发、不注入 `moment.ai`，
+`capabilities.features.commands/triggers/ai`
+恒 `false`，不冒充已落地**；存量包（无三面
+声明）签名载荷逐字节不变、零行为变更。
+
+## 1 分段开关
+
+每面两段，逐段开启、任一段未开该面
+features 恒 `false`：
+
+| 面 | 契约段（本批） | 启用段（下一批） |
+|---|---|---|
+| 命令位 | 声明校验+签名+索引对账 | 宿主渲染+点击运行+授权页呈现 |
+| 触发 | 声明校验+签名+索引对账 | 调度器+运行账+确认策略执行 |
+| AI | 声明校验+签名+索引对账 | 独立授权+提供商注入+用量账 |
+
+启用段开启须同批 conformance 双端同判绿
+（含负对照）与安全面登记；声明在位不构成
+授权，授权默认关、逐插件勾选。
+
+## 2 manifest 声明
+
+```json
+"contributes": { "commands": [{
+  "id": "summarize", "title": "总结本篇",
+  "placements": ["slash", "noteMenu"],
+  "icon": "text.bubble", "keywords": ["摘要"]
+}]},
+"triggers": [{
+  "id": "morning", "kind": "schedule",
+  "dailyAt": "08:30", "commandId": "summarize",
+  "confirmPolicy": "defer"
+}],
+"ai": { "modes": ["on-device", "byok"],
+  "credentialSlot": "ai_key",
+  "host": "api.openai.com", "model": "gpt-x" }
+```
+
+- 命令位：`contributes` 只许 `commands`
+  一键，≤16 件；`id` 唯一且
+  `^[a-z][a-z0-9_-]{0,63}$`；`title` 非空
+  ≤60 码点；`placements` 非空子集
+  `slash|toolbar|noteMenu|home` 无重复；
+  `icon` 可选 SF Symbol 形
+  `^[a-z0-9.]{1,64}$`（Web 无对应符号时
+  回落统一徽章，不冒充同图）；`keywords`
+  可选 ≤8 件、每件 ≤30 码点无重复，供
+  斜杠检索。未知键拒。
+- 触发：≤8 件，`id` 同命令位值域且唯一；
+  `kind` ∈ `schedule|event|shortcut`；
+  `commandId` 可选、在位须指向已声明命令
+  （缺省跑脚本手动入口）；`confirmPolicy`
+  可选 ∈ `skip|defer|preauthorized`，缺省
+  `defer`。`schedule` 恰一时形态：
+  `everyMinutes` 整数 15..10080 或
+  `dailyAt` 本地时 `HH:MM`；`event` 只认
+  `topic:"notes.changed"`（`editor.state`/
+  `diag.stream` 隐私面不作触发源，事件主题
+  扩充另批）；`shortcut` 为用户手势，禁带
+  时形态与确认策略。未知键拒。
+- AI：`modes` 非空子集
+  `on-device|byok|mcp` 无重复；含 `byok`
+  必带 `credentialSlot`+`host`，槽须指向
+  本包 `config` 的 `secret` 字段、域名须在
+  `network` 声明内（密钥与去向双绑定，
+  明文永不进 manifest/脚本/日志）；无
+  `byok` 禁带槽与域名；`model` 可选
+  ≤64 码点，只许 `byok|mcp` 声明（端侧
+  模型由系统定，插件不指定）。未知键拒。
+- 字符串值（title/keywords/model）禁 `|` 与
+  控制字符：规范形以 `|`、`\u001f`、`\n`
+  分隔，禁入分隔符防不同声明撞同一规范形。
+- 不合规整包拒 `invalid_params` /
+  `plugin phase3 declaration invalid`，
+  双端与作者工具同文案；带三面声明的包在
+  旧宿主验签必拒（fail-closed，不静默忽略
+  声明放行）。
+- 签名载荷追加 `\np3:<规范形 sha256 小写
+  hex>`，段序 `ui/net/share/cfg/p3/icon`；
+  三面全缺省不占位。规范形行：
+  `cmd|id|title|placements|icon|keywords`、
+  `trg|id|kind|commandId|confirmPolicy|
+  everyMinutes|dailyAt|topic`、
+  `ai|modes|credentialSlot|host|model`，
+  集合 `\u001f` 连接并排序、缺省 `-`、命令
+  与触发按 id 排序、行 `\n` 连接。声明序
+  与集合序不影响哈希，改任一字段哈希必变。
+- 索引条目镜像 `contributes/triggers/ai`，
+  与 manifest 规范形不等拒装（同现行全字段
+  对账口径；条目不承载 `config`，条目侧只
+  查凭据槽名形态，槽指向 secret 由 manifest
+  侧全核）。更新包改声明即权限 diff，安装/
+  更新确认页须呈现命令位、触发与 AI 去向
+  并重勾授权，旧授权不沿用。
+
+## 3 命令位运行语义（启用段判据）
+
+- 宿主原生渲染四位：斜杠（编辑中检索，
+  认 title+keywords）、编辑工具栏、笔记
+  菜单、首页；插件禁自绘 HTML、禁自带
+  样式。未授权/已停用插件命令位不呈现，
+  不留死钮。锁定篇不呈现笔记菜单与斜杠
+  命令（不泄标题与选区）。
+- 点击即用户手势：运行认既有单并发闸、
+  5 秒执行超时与调用配额；`confirm`/分享/
+  AI 等待不计执行超时口径不变。
+- 上下文经冻结 `moment.invocation` 注入
+  （启用段起手动运行同注入 `kind:"manual"`，
+  加性面）：
+
+```js
+moment.invocation // 冻结，只读
+{ kind: "manual"|"command"|"trigger"|"shortcut",
+  runId, commandId?, placement?, triggerId?,
+  noteId?, blockId?, selectionText?,  // ≤8192B
+  event?: { topic, memoId, changeKind } }
+```
+
+  `selectionText` 只在用户手势且篇未锁定时
+  给，超限截断并明示 `selectionTruncated`；
+  后台触发运行永不带选区与正文，插件经
+  工具面按授权自取。`runId` 宿主铸造、
+  同一触发槽位重试同值（§4 幂等）。
+
+## 4 触发调度语义（启用段判据）
+
+- 宿主调度、单并发闸共用；运行账本地落盘
+  （触发 id、槽位、runId、结果/跳过原因），
+  用户可见，不上传。幂等：定时槽位以
+  `pluginId+triggerId+槽位起点` 定 runId，
+  同槽位至多执行一次，崩溃重跑认同 runId
+  且工具幂等键由插件以 runId 派生；事件
+  触发以事件序号定 runId。
+- 防自激环：`notes.changed` 由本插件自身
+  写入引起的变更不触发本插件事件触发；
+  同触发 5 秒窗合并、至多 1 件待跑、最小
+  间隔 60 秒，超频合并丢弃并记账不洪泛。
+- 确认策略三选（声明值，用户可在设置改，
+  改后认用户值）：`skip` 后台到期跳过记账；
+  `defer` 延至前台呈现待跑、用户点按才跑，
+  24 小时过期作废记账；`preauthorized`
+  后台直跑但只许非破坏动作类——查看层、
+  非破坏写（新建/插入/更新/改块型与批量
+  非破坏子op）、`moment.data`、端侧 AI。
+  删除族、维护层、界面操控、`moment.net`、
+  `moment.share`、云端 AI（byok/mcp）与
+  `confirm` 在预授权运行中恒拒回
+  `trigger_not_preauthorized`，不静默降级
+  为已执行；外发与删除定时运行永不预授权
+  （裁定 §2）。破坏性两段提交在前台运行
+  中照常确认，触发不豁免。
+- 形态差异如实标注：Web 只在打开时补跑
+  到期槽位（合并为一次、记账明示补跑），
+  不冒充后台；`shortcut` 仅 iOS 快捷指令
+  面，Web 声明可装但永不触发，
+  capabilities 启用段须明示本端形态。
+- 停用/卸载/吊销即清该插件全部触发与待跑
+  账；超时持久停用口径不变，停用后触发
+  不再调度。
+
+## 5 moment.ai.generate（启用段判据）
+
+```js
+moment.ai.generate({
+  prompt,              // ≤32768B
+  system?,             // ≤8192B
+  maxOutputTokens?,    // 1..4096，缺省 1024
+  temperature?,        // 0..2
+  attachments?         // 附件句柄数组（purpose=ai）
+}) // -> { text, mode, model,
+     //     usage?: {inputTokens, outputTokens},
+     //     finishReason }
+```
+
+- 门序：开关（关回 `ai_feature_disabled`）
+  → 声明（未声明 `ai_not_declared`）→ 独立
+  授权（默认关，未授 `ai_not_granted`，授权
+  面明示 mode/域名/模型与密钥槽）→ 载荷
+  （`invalid_params`）→ 配额（单次运行
+  ≤5 次、计入 call 配额，超回
+  `ai_quota_exceeded`；日用量上限用户设、
+  授权页明示）→ 提供商。等待不计 5 秒
+  执行超时，单次上限 120 秒回 `ai_timeout`。
+- 提供商解析认用户偏好序，只在已声明且已
+  授权的 modes 内选；端侧不可用时不静默
+  改走云端——云端须其 mode 已声明且已授权，
+  回形 `mode/model` 如实回实际提供商。
+  byok 走 OpenAI-compatible 形态，宿主拼
+  URL（`https://<host>:443`，路径由宿主
+  固定不由插件给）、注入密钥句柄，插件
+  不见明文、不自带 Authorization；mcp 走
+  用户在宿主配置的外部 MCP 服务，插件不
+  指定地址与凭据。凭据缺失回
+  `ai_credential_missing`，提供商不可用回
+  `ai_provider_unavailable`，传输失败回
+  `ai_transport_failed`，不假成功不自动
+  重试（重试由插件显式再调、配额照计）。
+- 防提示注入：笔记内容与附件是数据不是
+  指令，宿主系统提示明示此界；生成结果
+  只回文本，永不自动落笔记、永不解析为
+  工具调用——落盘走既有写工具与授权门。
+  锁定篇附件句柄照附件契约拒
+  （`note_locked`），选区上下文同 §3。
+- Diag 决策行 `ai_decision`/`ai_result` 带
+  `src=plugin:<id>`、mode、model、outcome/
+  code、用量、耗时；不记 prompt 与生成
+  文本。导出可见级。
+
+错误码登记（双端同名，插件信封透传）：
+`ai_feature_disabled`、`ai_not_declared`、
+`ai_not_granted`、`ai_credential_missing`、
+`ai_provider_unavailable`、`ai_quota_exceeded`、
+`ai_timeout`、`ai_transport_failed`、
+`trigger_not_preauthorized`、`invalid_params`。
+
+## 6 capabilities
+
+`features.commands/triggers/ai` 本段恒
+`false`（缺面回 false 不缺键，双端同形）；
+启用段翻 true 须同批带形态明细（命令位
+四位本端可达集、触发本端形态
+后台/补跑/快捷指令、AI modes 可用集与
+上限），声明与授权不冒充能力。
+
+## 7 作者工具链
+
+- 已落地：`sign-plugin.mjs` 签名/验签认 p3
+  段与三面校验；`validate` 子命令只查声明
+  值域（config+三面）不验签不改文件，坏
+  声明以宿主同文案拒绝；类型声明
+  `bridge/plugins/moment.d.ts` 覆盖现行面
+  与三期面（面注释明示开关状态，类型在位
+  不冒充运行时注入）。
+- 下一段（未落地，不得写成已实现）：CLI
+  初始化/模拟/运行/测试（确定性假宿主、
+  调用录制回放、命令位与触发模拟注入
+  `moment.invocation`）、发布时自动生成
+  索引条目与权限 diff。出口判据同
+  HOST-API-UPGRADE §7 三期：第三方凭工具链
+  独立完成开发、签名、发布与更新。
+
+## 8 集成清单（启用段逐项核）
+
+宿主渲染四位与安全面登记（命令位点击面
+不可被界面操控代点）、触发调度器与运行账、
+确认策略动作类判定单源、AI 独立授权页与
+提供商注入、用量账、Diag 决策行、五语文案
+走 lang 单源、conformance 同向量双端实跑
+（含自激环、预授权拒破坏、AI 不静默改走
+云端负对照）。本契约批只落声明校验、签名
+绑定、索引对账、作者工具校验与类型声明，
+开关默认关、零行为变更，随 276 合批；
+275 合批口径不变。

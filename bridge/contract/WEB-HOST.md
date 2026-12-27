@@ -49,8 +49,9 @@ moment.data               // 双端隔离区同语义同配额
   `tools` 只回真可调集（声明 ∩ 授权含 read 门
   ∩ 本端实现）排序数组，`declaredTools` 回声明
   全集、`layers` 按 read/write/ops 拆有效集；
-  `features` 缺面回 `false` 不缺键（net/share/
-  config/ai/commands/triggers 现行 false）；
+  `features` 缺面回 `false` 不缺键（ai/
+  commands/triggers 现行 false；net/share/
+  config/attachments 认声明∩开关/模块/钩子）；
   `limits` 回实际生效上限全集（含 confirm/log/
   data/queue/event 上限），`timeoutSeconds`/
   `maxCalls` 兼容保留。
@@ -74,11 +75,12 @@ moment.data               // 双端隔离区同语义同配额
   syncRequest 到 hooks.net、确认面带
   `data-safety="moment.safety.net-confirm"`，
   详见 `bridge/contract/NET.md`）。
-- 配置与密钥面（二期）：声明契约与签名绑定
-  已落地（见下「二期配置契约」节）；宿主原生
-  渲染、密钥存储（iOS Keychain / Web
-  WebCrypto 并明示同源风险）、句柄注入待下
-  一段，密钥只回句柄、永不同步。
+- 配置与密钥面（二期）：声明契约、签名绑定、
+  宿主原生渲染、密钥存储（iOS Keychain / Web
+  WebCrypto 并明示同源风险）、脚本只读面与
+  凭据槽解析已落地（见下「二期配置与密钥」
+  节），`features.config` 双端回 true（Web
+  认模块在位）；密钥只回句柄、永不同步。
 - `moment.share`（二期）：系统分享面，用户手
   势触发、目标用户选、后台拒绝。契约与
   Web 同形模块 `plugin-host/share.js` 已落
@@ -101,13 +103,19 @@ moment.data               // 双端隔离区同语义同配额
   false 如实分端。
 - 声明式命令扩展位（三期）：斜杠、工具栏、
   菜单、首页，宿主渲染禁自绘 HTML；自定义
-  块型远期。
+  块型远期。声明契约段已落地（双端校验 +
+  签名 p3 段 + 索引对账，见 `PHASE3.md`），
+  渲染未落地、`features.commands` 恒 false。
 - 触发声明（三期）：后台预授权只许非破坏动
   作类，外发与删除定时运行不预授权；Web 只
-  报打开时补跑，不冒充后台。
+  报打开时补跑，不冒充后台。声明契约段同上
+  已落地，调度未落地、`features.triggers`
+  恒 false。
 - `moment.ai.generate`（三期）：端侧优先，用
   户自带密钥 OpenAI-compatible 先行，独立授
-  权明示提供商。
+  权明示提供商。声明契约段同上已落地（byok
+  槽指向 config secret、域名在 network 内），
+  注入未落地、`features.ai` 恒 false。
 
 ## 权限模型（声明 ∩ 配对）
 
@@ -371,10 +379,13 @@ relay 同口径；与上文冲突时以本节为准。
   通道记 `unavailable`，失败记
   `failed`。面板呈现与 Diag 同认此分档，
   转发前不得报 done。
-- 签名载荷含 ui/net/icon 三段（组合任
-  一在位即入载荷，缺段不占位），双端验
-  签与作者工具同式；二期 config 声明另加
-  cfg 段（share 后、icon 前，见下节）。
+- 签名载荷含 ui/net/share/cfg/att/p3/icon/
+  net2 八段（组合任一在位即入载荷，缺段不
+  占位），双端验签与作者工具同式；cfg/att
+  为二期 config/attachments 声明段（见下
+  节与 `ATTACHMENT-HANDLES.md`），p3 为三期
+  命令位/触发/AI 声明段（见 `PHASE3.md`），
+  net2 为 net 声明规范段（见 `NET.md`）。
   `sign-plugin` 私钥
   不经 argv：经环境变量
   `MOMENT_PLUGIN_PRIVATE_KEY`、私钥文件
@@ -399,7 +410,8 @@ confirmMaxPerRun:10,logMaxPerRun:100,
 logMaxChars:512}`（双端同值）/
 `features{call,confirm,log,uiDrive,data,
 events,queue,queueDrain,net,share,config,
-ai,commands,triggers}`（未落地 false）/
+ai,commands,triggers,attachments}`
+（ai/commands/triggers 未落地恒 false）/
 `events{transport,sealed,topics,
 queueCap,poll}` / `queue{transport,enqueue,
 drain,pendingMax,ttlMinMs,ttlMaxMs,
@@ -486,8 +498,9 @@ schema 哈希。规范形以 `|`、U+001F、`\n`
 `plugin config declaration invalid`。
 number 规范值双端已对齐，不另加范围限制。
 
-签名载荷在 share 段后、icon 段前追加
-（段序 ui/net/share/cfg/icon）
+签名载荷在 share 段后、att/p3/icon/net2
+段前追加（段序 ui/net/share/cfg/att/p3/
+icon/net2）
 `\ncfg:<schema 哈希>`；config 缺省或为空
 不占位，存量包载荷逐字节不变、旧签名照常
 验过。声明序与 required 缺省写法不影响
@@ -613,9 +626,10 @@ bridge 面）。
 | 13 | relay 队列 | isError 记 failed 不记 done；无回包退避不堵 FIFO；attempts 封顶 5 转 dead 死信 |
 | 14 | 双端同脚本 | core-subset 同一脚本双端跑、结果摘要逐项一致（平台字段除外）；未跑腿如实标注层级 |
 
-| 15 | 计划面不冒充 | `net/share/ai`、命令位、触发未落地前双端不注入、不虚报 `capabilities`；连接器只回待发载荷不冒充直发 |
+| 15 | 计划面不冒充 | `ai`、命令位、触发启用段未落地前双端不注入、不虚报 `capabilities`（`features.commands/triggers/ai` 恒 false）；连接器只回待发载荷不冒充直发 |
 | 16 | config 契约 | 带 config 声明签名包 Web 解析+验签过、换序同哈希；篡改 schema/整段增删验签拒；secret 带 default/key 重复/未知键/select options 缺失/label 与 option 含竖线/text default 含换行或竖线等负例同拒 `invalid_params`（作者工具同文案拒）；缺省 config 存量载荷逐字节不变；iOS cfg 段位置序、文案与竖线禁入源码静态对账（非 iOS 实跑）；`features.config` 实现段落地后双端回 true（Web 认模块在位） |
 | 17 | config 实现 | Web config.js 实跑：非密存读/default 预填、secret AES-GCM 密文落盘无明文、脚本 get secret 恒 null/未声明 undefined、has/missingRequired、required 未填运行拒 `plugin_config_missing`、值校验负例（超 8192/select 越界/number 非有限/未声明 key 整批拒）、更新对账（type 变更删/换钥清 secret 非密保留）、卸载清全部、凭据槽绑定（单 secret 默认绑/多字段无绑 `net_credential_missing`/未填同码）、面板表单安全标记与同源风险注文案静态在位；iOS Keychain ThisDeviceOnly/表单标记/脚本面源码静态对账（非 iOS 实跑） |
+| 18 | 三期契约 | 带命令位/触发/AI 声明签名包 Web 解析+验签过、换序同哈希；篡改任一面/整段增删验签拒、删 contributes 悬空引用声明拒；命令位未知位/触发隐私主题/预授权 shortcut/AI byok 缺槽或域名未声明等负例同拒 `invalid_params`（作者工具同文案拒）；缺省三面存量载荷逐字节不变；索引三面漂移点名；iOS p3 段位置序与值域字面源码静态对账（非 iOS 实跑）；`features.commands/triggers/ai` 启用段落地前恒 false |
 
 ## 一致共享审计收敛（2026-12-27）
 
