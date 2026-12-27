@@ -71,6 +71,8 @@ checks = {
       and const_int(plugin, "maxKeys") == 256
       and const_int(plugin, "valueBytes") == 64 * 1024
       and "__momentData" in host
+      and host.count(
+          'forKeyedSubscript: "__momentData"') == 1
       and "data: Object.freeze" in host,
   # ② capabilities 全形+缺面 false+不虚报
   "capabilities": all(k in host for k in (
