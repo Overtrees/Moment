@@ -13,7 +13,11 @@ def code(p):
 net = code("MomentBridgePluginNet.swift")
 transport = code(
     "MomentBridgePluginNetTransport.swift")
-host = code("MomentBridgePluginHost.swift")
+# 取材面随拆分迁移：__momentNet 注入在 Host、
+# BridgePluginNet.run 调用在 HostOps（守单文件
+# 1000 行拆出），合读两件（275 前置根治）。
+host = code("MomentBridgePluginHost.swift") \
+    + code("MomentBridgePluginHostOps.swift")
 plugin = code("MomentBridgePlugin.swift")
 index = code("MomentBridgePluginIndex.swift")
 packs = {c: json.load(open(

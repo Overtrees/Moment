@@ -15,7 +15,12 @@ def code(p):
         ln for ln in open(p).read().split("\n")
         if not ln.lstrip().startswith("//"))
 plugin = code("MomentBridgePlugin.swift")
+# 取材面随拆分迁移：confirm/net/share/config/
+# data 原生侧在 HostOps（守单文件 1000 行拆出），
+# capabilities 在 Index；host 合读三件，漏读
+# 任一即 confirm 限次等行为假红（275 前置根治）。
 host = code("MomentBridgePluginHost.swift") \
+    + code("MomentBridgePluginHostOps.swift") \
     + code("MomentBridgePluginIndex.swift")
 crypto = code("MomentBridgeCrypto.swift")
 tools = code("MomentBridgeTools.swift")
@@ -82,7 +87,11 @@ checks = {
   # ② capabilities 全形+缺面 false+不虚报
   "capabilities": all(k in host for k in (
       '"hostVersion"', '"features"', '"limits"',
-      '"queue": false', '"net": false',
+      '"queue": false',
+      # net 改判认分段（276 翻开，面锁 [370]）：
+      # features.net = netCap.featuresNet
+      # （分段开关单源），不再恒 false。
+      '"net": netCap.featuresNet',
       # share 改判认开关（275 合批）：features.share
       # = BridgePluginShare.enabled ∩ share 声明，
       # 不再恒 false；开关默认关仍不虚报。
@@ -91,8 +100,18 @@ checks = {
       # features.config 渲染/存储齐备翻
       # true，面锁 [369]，不再恒 false。
       '"config": true',
-      '"ai": false', '"poll": false',
+      # ai 改判认声明∩独立授权（276 启用段，
+      # 面锁 [371]）：features.ai =
+      # aiCap.featuresAi，不再恒 false。
+      '"ai": aiCap.featuresAi',
+      '"poll": false',
       '"enqueue": false'))
+      # 负对照：net/ai 恒 true 虚报或恒 false
+      # 关回任一即红，只认 capability 单源值。
+      and '"net": false' not in host
+      and '"net": true' not in host
+      and '"ai": false' not in host
+      and '"ai": true' not in host
       and "relayExecutedTools" in crypto
       and "relay-executed tool" in crypto
       and "relayExecutedTools.contains(name)"
