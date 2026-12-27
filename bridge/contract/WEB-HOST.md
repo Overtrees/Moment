@@ -173,6 +173,48 @@ scope/requiredTools/插件索引实读对账，exit code
 | 8 | 事件 seq/背压/断线恢复 | seq 单调续增不回退（含跨进程）；队列超 200 丢最旧且 `dropped` 计数准；seq 跳变触发全量重同步；断线重连 flush 不丢不重（或重复可由 seq 去重）；吊销清订阅且不再产事件 |
 | 9 | export_note 形态 | read 层单篇 MD/HTML 回传 `{id,title,format,content,bytes,docHash,missingFiles}`；上限 512KiB 超限回 `export_too_large` 不截断冒充完整；与生产导出同链同口径（区别于测试面 export_probe）；加密帧可选覆盖 |
 
+## 一致共享审计收敛（2026-12-27）
+
+双端逐面对照后收敛的漂移（conformance 行为
+锁扩至 556 项实跑判定，含负对照）：
+
+- Web 签名载荷缺 `net:`/`icon=` 段，索引
+  28 件带 icon 插件 Web 验签全拒（旧宿主实
+  测 0/28）；载荷式与 iOS/作者工具逐字对齐，
+  conformance 以 Web 验签实跑全件锁。
+- Web 包解析与 iOS parser 同口径同回码：字段/
+  控制字符/id 字符集/apiVersion 主版本
+  （`plugin_api_incompatible`）/uiDrive/
+  network/icon 值域/空正文；未签名回
+  `plugin_signature_required`，畸形钥/签回
+  `plugin_signature_invalid`。
+- Web 分发门序与 iOS 插件路同序同码：声明
+  （`scope_denied`）→未知（`unknown_tool`）→
+  测试面（`bridge_tests_disabled`）→安全模式
+  受限集（`safe_mode_limited`，旧 Web 缺门）→
+  层授权（read 亦须授，旧 Web read 恒放）→
+  只读数据写（`read_only_mode`）；批量含删块
+  入两段提交（旧 Web 可绕令牌直删）。
+  safeLimited/twoStage/dataWrite 三集入
+  REGISTRY 与 iOS 同名集 conformance 对账。
+- iOS 补 `moment.data` 隔离区（旧 iOS 缺面、
+  Web 独有）：同配额（256KiB/256 键/单值
+  64KiB/键长 128）同回码，卸载随清，
+  capabilities 双端同报 data 面。
+- 导出菜单箭头语义双端一致（MD/HTML 入选项
+  子面带 chevron，PDF/内容卡直接动作无）；
+  MD/HTML 副标题明示「点按选形态与压缩/
+  点按选压缩」自解释，五语单源 lang。
+
+未收敛登记：Web capabilities 附加面
+（implementedTools/events/queue 传输标注）为
+诚实标注的加法面，iOS 无对应键；插件脚本
+探询须容缺。Web 无开发者模式未签名安装面
+（panel 恒验签拒绝），iOS 有；panel 错误文案
+未覆盖新回码（invalid_params/
+plugin_api_incompatible/
+plugin_signature_required）走消息回落。
+
 ## Web 现状缺口登记（2026-12-26 工具分发补齐批后）
 
 以下逐项未实现，不冒充已对齐；落码后逐项销账

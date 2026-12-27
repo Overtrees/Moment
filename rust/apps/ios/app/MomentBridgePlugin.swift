@@ -612,6 +612,9 @@ final class BridgePluginStore: ObservableObject {
     }
 
     func uninstall(_ id: String) {
+        // 数据隔离区随卸载删除（与 Web
+        // clearPluginData 同口径）。
+        BridgePluginDataStore.clear(pluginId: id)
         if let url = fileURL(id: id) {
             try? FileManager.default.removeItem(at: url)
         }

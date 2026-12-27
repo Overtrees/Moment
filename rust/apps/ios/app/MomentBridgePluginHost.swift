@@ -372,6 +372,15 @@ private final class PluginRunSession {
                     .contains("ui")
                     ? self.package.manifest.uiDrive
                     : [],
+                "data": [
+                    "namespace": "plugin",
+                    "quotaBytes":
+                        BridgePluginDataStore.quotaBytes,
+                    "maxKeys":
+                        BridgePluginDataStore.maxKeys,
+                    "valueBytes":
+                        BridgePluginDataStore.valueBytes,
+                ],
             ]
             return BridgeJSON.stringify(caps) ?? "{}"
         }
@@ -394,6 +403,21 @@ private final class PluginRunSession {
             uiBlock,
             forKeyedSubscript: "__momentUI"
                 as NSString)
+        let dataBlock: @convention(block)
+            (String, String, String) -> String = {
+            [weak self] op, key, valueJSON in
+            guard let self else {
+                return Self.envelopeError(
+                    code: "plugin_host_unavailable",
+                    message: "host session ended")
+            }
+            return self.dataOp(
+                op: op, key: key, valueJSON: valueJSON)
+        }
+        context.setObject(
+            dataBlock,
+            forKeyedSubscript: "__momentData"
+                as NSString)
         context.evaluateScript("""
         (function () {
           var call = __momentCall;
@@ -401,6 +425,20 @@ private final class PluginRunSession {
           var confirm = __momentConfirm;
           var caps = __momentCapabilities;
           var ui = __momentUI;
+          var data = __momentData;
+          function dataCall(op, key, value) {
+            var raw = data(op, String(key || ""),
+              value === undefined ? ""
+                : JSON.stringify(value));
+            var env = JSON.parse(raw);
+            if (!env.ok) {
+              var e = new Error(
+                env.message || env.code);
+              e.code = env.code;
+              throw e;
+            }
+            return env.result;
+          }
           function drive(action, args) {
             var env = JSON.parse(ui(action,
               JSON.stringify(args || {})));
@@ -446,6 +484,26 @@ private final class PluginRunSession {
                 return drive("input",
                   {text: String(text)});
               }
+            }),
+            data: Object.freeze({
+              get: function (key) {
+                return dataCall("get", key);
+              },
+              set: function (key, value) {
+                if (value === undefined) {
+                  var e = new Error(
+                    "value must be JSON-serializable");
+                  e.code = "invalid_params";
+                  throw e;
+                }
+                return dataCall("set", key, value);
+              },
+              delete: function (key) {
+                return dataCall("delete", key);
+              },
+              keys: function () {
+                return dataCall("keys", "");
+              }
             })
           });
         })();
@@ -458,6 +516,52 @@ private final class PluginRunSession {
             "ok": false, "code": code,
             "message": message,
         ]) ?? "{\"ok\":false,\"code\":\"internal\"}"
+    }
+
+    /// moment.data 原生侧：与 Web 隔离区同面
+    /// 同配额同回码（键长 1...128、单值 64KiB、
+    /// 256 键、总量 256KiB，超限
+    /// plugin_data_quota_exceeded）；配额与
+    /// deadline 门与 call/ui 共用。命名空间认
+    /// manifest.id，插件间互不可见，卸载清区
+    /// （BridgePluginStore.uninstall 同步清）。
+    private func dataOp(
+        op: String, key: String,
+        valueJSON: String) -> String {
+        if cancelled {
+            return Self.envelopeError(
+                code: "plugin_cancelled",
+                message: "plugin run cancelled "
+                    + "by user or system")
+        }
+        guard Date() < currentDeadline else {
+            return Self.envelopeError(
+                code: "plugin_timeout",
+                message: "plugin execution "
+                    + "deadline exceeded")
+        }
+        callCount += 1
+        onProgress?(callCount)
+        guard callCount
+            <= BridgePluginHost.maxCallsPerRun
+        else {
+            return Self.envelopeError(
+                code: "plugin_quota_exceeded",
+                message: "call quota exceeded")
+        }
+        switch BridgePluginDataStore.apply(
+            pluginId: package.id, op: op, key: key,
+            valueJSON: valueJSON) {
+        case .success(let result):
+            return BridgeJSON.stringify([
+                "ok": true, "result": result,
+            ]) ?? Self.envelopeError(
+                code: "internal",
+                message: "result encode failed")
+        case .failure(let e):
+            return Self.envelopeError(
+                code: e.code, message: e.message)
+        }
     }
 
     /// moment.ui 原生侧四门：deadline/配额
@@ -748,4 +852,128 @@ enum BridgeUIDriveCapability {
     /// accessibilityIdentifier 标记，驱动命中
     /// 即落空。
     static let safetyPrefix = "moment.safety."
+}
+
+/// 插件数据隔离区存储单点（moment.data）：
+/// Application Support/MomentPlugins/data/
+/// <id>.json 每插件一文件；配额常量与 Web
+/// DATA_* 同值（conformance 对账）。
+enum BridgePluginDataStore {
+    static let quotaBytes = 262144
+    static let maxKeys = 256
+    static let valueBytes = 65536
+
+    private static func fileURL(
+        pluginId: String) -> URL? {
+        guard let base = FileManager.default.urls(
+            for: .applicationSupportDirectory,
+            in: .userDomainMask).first
+        else { return nil }
+        let dir = base
+            .appendingPathComponent(
+                "MomentPlugins", isDirectory: true)
+            .appendingPathComponent(
+                "data", isDirectory: true)
+        try? FileManager.default.createDirectory(
+            at: dir, withIntermediateDirectories: true)
+        return dir.appendingPathComponent(
+            pluginId + ".json")
+    }
+
+    private static func load(
+        pluginId: String) -> [String: Any] {
+        guard let url = fileURL(pluginId: pluginId),
+              let data = try? Data(contentsOf: url),
+              let obj = try? JSONSerialization
+                .jsonObject(with: data)
+                as? [String: Any]
+        else { return [:] }
+        return obj
+    }
+
+    private static func save(
+        pluginId: String, store: [String: Any]) {
+        guard let url = fileURL(pluginId: pluginId),
+              let data = try? JSONSerialization
+                .data(withJSONObject: store)
+        else { return }
+        try? data.write(to: url, options: .atomic)
+    }
+
+    static func clear(pluginId: String) {
+        if let url = fileURL(pluginId: pluginId) {
+            try? FileManager.default.removeItem(at: url)
+        }
+    }
+
+    static func apply(
+        pluginId: String, op: String, key: String,
+        valueJSON: String
+    ) -> Result<Any, BridgeToolError> {
+        var store = load(pluginId: pluginId)
+        if op == "keys" {
+            return .success(store.keys.sorted())
+        }
+        guard !key.isEmpty, key.count <= 128 else {
+            return .failure(BridgeToolError(
+                code: "invalid_params",
+                message: "key must be a string of "
+                    + "1...128 chars"))
+        }
+        switch op {
+        case "get":
+            return .success(store[key] ?? NSNull())
+        case "delete":
+            let existed = store[key] != nil
+            store.removeValue(forKey: key)
+            save(pluginId: pluginId, store: store)
+            return .success([
+                "key": key, "deleted": existed])
+        case "set":
+            guard let raw = valueJSON.data(
+                    using: .utf8),
+                  let value = try? JSONSerialization
+                    .jsonObject(
+                        with: raw,
+                        options: [.fragmentsAllowed])
+            else {
+                return .failure(BridgeToolError(
+                    code: "invalid_params",
+                    message: "value must be "
+                        + "JSON-serializable"))
+            }
+            let bytes = valueJSON.utf8.count
+            guard bytes <= valueBytes else {
+                return .failure(BridgeToolError(
+                    code: "plugin_data_quota_exceeded",
+                    message: "value exceeds "
+                        + "\(valueBytes) bytes"))
+            }
+            guard store[key] != nil
+                    || store.count < maxKeys else {
+                return .failure(BridgeToolError(
+                    code: "plugin_data_quota_exceeded",
+                    message: "too many keys (max "
+                        + "\(maxKeys))"))
+            }
+            var next = store
+            next[key] = value
+            let total = (try? JSONSerialization.data(
+                withJSONObject: next))?.count ?? 0
+            guard total <= quotaBytes else {
+                return .failure(BridgeToolError(
+                    code: "plugin_data_quota_exceeded",
+                    message: "plugin data quota "
+                        + "exceeded (\(quotaBytes) bytes)"))
+            }
+            save(pluginId: pluginId, store: next)
+            return .success([
+                "key": key, "bytes": bytes,
+                "totalBytes": total])
+        default:
+            return .failure(BridgeToolError(
+                code: "invalid_params",
+                message: "unknown data op: " + op))
+        }
+    }
 }
