@@ -265,11 +265,13 @@ fi
 # 预算吸收编译器漂移；结构性下降候选（wasm-opt、editor.js minifier）
 # 启用时同笔下调。SQLITE 津贴 = storage-worker 产物面（Worker wasm+胶水）。
 DIST_BUDGET=5740044
-WASM_BUDGET=4127541
-# 2026-12-27 合并包对账：导出字形合入后实测主 wasm
-# 4,124,206 B、Siri五语支实测 4,124,541 B，两增量叠加
-# 后以 CI 合并构建实测为准重定（预算=实测+3,000），
-# 先取较大值，超预算按 CI 实测数调整不预填。
+WASM_BUDGET=4131152
+# 2026-12-27 Web 扩展面消费方对齐（指南九条行表/
+# plugin_host 调用账接线入 wasm，panel/host JS
+# 外置不入）本地实测（rustc 1.99.0）主 wasm
+# 4,128,152 B，预算实测+3,000。
+# 2026-12-27 导出字形合入后合并构建本地实测
+# （rustc 1.99.0 钉版）主 wasm 4,124,206 B，预算实测+3,000。
 # 2026-12-27 页内查找+外观三档合入272基线合并构建
 # 本地实测（rustc 1.99.0 钉版）主 wasm 4,121,412 B
 # （272实测4,117,469 + 查找/主题入链增量）；预算取实测+3,000。
@@ -9196,6 +9198,88 @@ if fail:
     print("§149 FAIL: " + "; ".join(fail)); sys.exit(1)
 print("✓ §149 插件商店/已安装五语取文+展示字段落盘+工具名不直显+索引五语齐")
 PYEOF149
+[ $? -ne 0 ] && FAIL=1
+
+echo "§152 Web 扩展面状态优先与分段语义（2026-12-27：主页连接唯一入口、商店管获得/已安装管生命周期、高级队列记录单处）"
+python3 - <<'PYEOF152'
+import sys
+from pathlib import Path
+panel = Path("rust/apps/web/plugin-host/panel.js").read_text(encoding="utf-8")
+probe = Path("tests/probe_web_plugin_host.mjs").read_text(encoding="utf-8")
+fail = []
+for needle in ("data-nav=\"plugins\"", "data-nav=\"advanced\"",
+               "data-cat=", "data-enable=", "data-view-installed",
+               "recordCall", "moment_web_recent_calls_v1",
+               "bridge.plugin_cat_", "toolLabel"):
+    if needle not in panel:
+        fail.append("panel 缺 " + needle)
+# 负对照：商店更新执行/已安装侧载/确认直显工具名回潮即红
+for bad in ("wireUpdateButtons(listEl);\n      listEl.querySelectorAll(\"[data-cat]\")",
+            "m.tools.join", "uiDrive.join(\", \") + \"\\n\""):
+    if bad in panel:
+        fail.append("panel 旧形态残留 " + bad)
+store_seg = panel.split("async function renderStore")[1].split("function renderAdvanced")[0]
+if "data-update=" in store_seg:
+    fail.append("商店段残留更新执行入口")
+inst_seg = panel.split("function renderInstalled")[1].split("async function runInstalled")[0]
+if "link-url" in inst_seg or "file-import" in inst_seg:
+    fail.append("已安装段残留侧载入口")
+for needle in ("home status-first", "store segment has no update execution",
+               "category chips filter", "disable plugin blocks run",
+               "advanced queue/calls empty"):
+    if needle not in probe:
+        fail.append("probe 缺断言 " + needle)
+if fail:
+    print("§152 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §152 Web 扩展主页状态优先/分段语义/启停/高级单处+负对照")
+PYEOF152
+[ $? -ne 0 ] && FAIL=1
+
+echo "§151 Web 指南扩展条目对账（2026-12-27：九条与iOS同数、Web专属正文、系统独有明说）"
+python3 - <<'PYEOF151'
+import json, sys
+from pathlib import Path
+guide = Path("rust/apps/web/src/guide.rs").read_text(encoding="utf-8")
+fail = []
+for key in ("guide.s6_web_body", "guide.s6b_web_body",
+            "guide.s6c_body", "guide.queue_web_body",
+            "guide.shortcuts_web_body",
+            "guide.notify_web_body",
+            "guide.continued_web_body",
+            "guide.s6d_web_body", "guide.s6e_web_body"):
+    if key not in guide:
+        fail.append("guide.rs 缺 " + key)
+# 负对照：iOS 正文直挂 Web 指南回潮即红
+for bad in ('"guide.s6b_body"', '"guide.queue_body"',
+            '"guide.notify_body"', '"guide.shortcuts_body"',
+            '"guide.continued_body"', '"guide.s6d_body"',
+            '"guide.s6e_body"'):
+    if bad in guide:
+        fail.append("guide.rs 残留 iOS 正文 " + bad)
+codes = ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]
+langs = {c: json.loads(Path(
+    f"rust/apps/web/lang/{c}.json").read_text(encoding="utf-8"))
+    for c in codes}
+if len({len(v) for v in langs.values()}) != 1:
+    fail.append("五语键数不齐平")
+for c, d in langs.items():
+    for key in ("guide.s6b_web_body", "guide.queue_web_body",
+                "guide.notify_web_body",
+                "guide.shortcuts_web_body",
+                "guide.continued_web_body",
+                "guide.s6d_web_body", "guide.s6e_web_body"):
+        if not (d.get(key) or "").strip():
+            fail.append(f"{c} 缺 {key}")
+zh = langs["zh-CN"]["guide.s6_web_body"]
+for bad in ("无配对", "授权三层", "不提供"):
+    if bad in zh:
+        fail.append("s6_web_body 旧话术残留 " + bad)
+if "27" not in langs["zh-CN"]["guide.s6c_body"]:
+    fail.append("官方插件计数与索引 28 件口径漂移")
+if fail:
+    print("§151 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §151 Web 指南扩展九条/Web正文/五语齐/旧话术零残留")
+PYEOF151
 [ $? -ne 0 ] && FAIL=1
 
 echo "§150 文案符号棘轮（2026-12-27 全页面符号审计：确认标题无问号、菜单无箭头、无三点省略、间隔号只减不增）"

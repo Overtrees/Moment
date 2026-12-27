@@ -1,19 +1,20 @@
-// Moment Web 插件商店/已安装面：
-// 商店索引安装、链接直装（HTTPS-only、256KB
-// 流式截断、#sha256= 片段对账）、文件导入
-// （.mplugin 与旧 .moment-plugin.js 兼容）、
-// 更新检查（索引 semver 只升不降、已安装显
-// 可更新、一键更新）四入口共用同一校验链：
-// sha256 对账→Ed25519 验签→声明校验→用户
-// 确认→落盘；任一失败逐项五语明示、不落盘、
-// 更新失败保留旧版。授权四层勾选（查看恒授，
-// 修改/维护/界面驱动默认不授，与配对勾选
-// 同义）。运行后新 ops（settings 写/rescue
-// 动作/editor 导航/backup 恢复/永久删除）
-// 经 opts 回调或 localStorage 真执行，能力
-// 不足逐项五语如实呈现不假成功；卸载清插件
-// 数据隔离区；relay 配对入口预留，opts.relay
-// 由主线注入时呈现状态与配对/解除动作。
+// Moment Web 扩展面（与 iOS 同语义）：
+// 主页状态优先（连接唯一入口/安全指纹/权限行/
+// 插件与高级入口摘要），插件子面商店管获得
+// （分类 chips、侧载文件/链接只在商店段）、
+// 已安装管生命周期（运行/启停/卸载、更新徽章
+// 与更新执行只在已安装段），高级子面队列/
+// 通知/最近调用单处执行面 + 快捷指令与持续
+// 处理系统独有说明。安装四入口共用同一校验
+// 链：sha256 对账→Ed25519 验签→声明校验→
+// 用户确认（权限用户话，不露工具名）→落盘；
+// 任一失败逐项五语明示、不落盘、更新失败保
+// 留旧版。授权四层（查看恒授，修改/维护/
+// 界面操控默认不授），有效集=声明∩授权。
+// 共享文案认 lang/<code>.json 的 bridge.*/
+// tool.* 单源（与 iOS 同键），面板专属串在
+// STR 五语；lang 拉取失败回落 STR 层名摘要，
+// 不直显工具名。
 (function (global) {
   "use strict";
   const H = global.MomentPluginHost;
@@ -21,19 +22,21 @@
     + "Overtrees/Moment/main/bridge/plugins/index.json";
   const LS_PLUGINS = "moment_web_plugins_v1";
   const LS_GRANTS = "moment_web_plugin_grants_v1";
-  // 插件数据隔离区：{pluginId: {...}}，卸载
-  // 随插件删除（契约 WEB-HOST 沙箱隔离节）。
   const LS_PLUGIN_DATA = "moment_web_plugin_data_v1";
+  const LS_QUEUE = "moment_web_plugin_queue_v1";
+  const LS_CALLS = "moment_web_recent_calls_v1";
   const LANG_CODES = ["zh-CN", "zh-TW", "en-US",
     "ja-JP", "ko-KR"];
+  const CATEGORIES = ["all", "ops", "diag",
+    "create", "connector"];
   const STR = {
     "zh-CN": { title: "Moment 扩展", store: "插件商店",
       installed: "已安装", install: "安装", run: "运行",
       remove: "卸载", close: "关闭", empty: "暂无",
       grants: "授权", read: "查看", write: "修改",
       ops: "维护", loading: "加载中…", failed: "失败",
-      confirmInstall: "安装此插件？声明工具：",
-      confirmUpdate: "更新此插件？声明工具：",
+      confirmInstall: "安装此插件？所需权限：",
+      confirmUpdate: "更新此插件？所需权限：",
       result: "运行结果",
       linkInstall: "从链接安装",
       linkPlaceholder: "粘贴插件链接（https://…，可带 #sha256=…）",
@@ -55,22 +58,57 @@
       errDowngrade: "版本低于已安装版，拒绝降级",
       errIndex: "商店索引拉取或解析失败",
       errMismatch: "插件与商店条目不一致，已拒绝",
-      ui: "界面驱动", relay: "Relay 配对",
+      ui: "界面操控", relay: "连接 AI 助手",
       relayPaired: "已配对", relayUnpaired: "未配对",
-      relayUnavailable: "Web 端尚未接入", pair: "配对",
-      unpair: "解除配对",
+      relayConnected: "已连接", relayConnecting: "连接中",
+      relayUnavailable: "Web 端尚未接入", pair: "开始配对",
+      unpair: "断开连接",
       confirmRemove: "卸载此插件并清除其隔离数据？",
       opDone: "已执行", opUnavailable: "此能力在 Web 端不可用",
       opFailed: "执行失败", opQueued: "已排队待宿主执行",
       confirmDeletePermanent: "永久删除此笔记？此操作不可撤销。",
-      uiDrive: "界面驱动声明：" },
+      uiDrive: "界面操控声明：",
+      back: "返回", plugins: "插件", advanced: "高级",
+      fingerprint: "设备指纹",
+      disconnectNote: "断开后当前配对立即失效，需要重新配对才能再接入。",
+      heroNote: "在此开始配对，勾选要授予的能力。AI 助手与插件同受此勾选约束；正文端到端加密，中继不可读。",
+      permNote: "查看为必选；插件可用权限以此处勾选为上限（声明与授权的交集）。",
+      enabled: "已启用", disabled: "已停用",
+      detail: "详情", declaredPerms: "所需权限",
+      granted: "已授予", notGranted: "未授予",
+      signed: "已签名", network: "会连接：",
+      networkNote: "现阶段只准备待发送内容，不会直接联网。",
+      storeEmpty: "暂无可用插件，点刷新重试。",
+      installedEmpty: "暂无已安装插件，去商店安装。",
+      refresh: "刷新商店", otherInstall: "其他安装方式",
+      queueTitle: "离线队列",
+      queueEmpty: "队列为空",
+      queueNote: "Web 端在页面打开或回到前台时按顺序执行排队指令；关闭标签页后暂停，重新打开自动继续。过期指令自动失效不补跑。",
+      queuePending: "待执行", queueDone: "已完成",
+      queueFailed: "失败", queueExpired: "已过期",
+      recentCalls: "最近调用",
+      callsEmpty: "暂无调用，运行插件或配对后这里会显示结果。",
+      callOk: "成功", callFailed: "未完成",
+      notifyTitle: "通知",
+      notifyNote: "页面打开时，完成结果在此呈现；浏览器通知需你授权，关闭标签页后不再推送。",
+      notifyGranted: "浏览器通知已授权",
+      notifyDenied: "浏览器通知已拒绝，可在浏览器站点设置中开启",
+      notifyDefault: "浏览器通知尚未请求",
+      notifyAsk: "请求通知授权",
+      automationTitle: "自动化",
+      shortcutsNote: "快捷指令自动化是 iOS 系统独有能力，Web 端无对应入口；在 iPhone/iPad 上可用定时、充电或到达地点触发运行运维套件、拉取离线指令或运行指定插件。",
+      continuedNote: "持续处理（前台发起、切后台续跑）是 iOS 系统独有能力；Web 端长任务在页面打开期间运行，关闭标签页即中断。",
+      pluginsSummary: "已安装 {installed} · 已启用 {enabled} · 可更新 {updates} · 商店 {store} 件",
+      advSummaryQueue: "队列 {pending} 待执行 · {failed} 失败",
+      firstCall: "最近：{source} · {tool} · {result}",
+      runDisabled: "已停用，先启用再运行" },
     "zh-TW": { title: "Moment 擴充", store: "外掛商店",
       installed: "已安裝", install: "安裝", run: "執行",
       remove: "移除", close: "關閉", empty: "暫無",
       grants: "授權", read: "查看", write: "修改",
       ops: "維護", loading: "載入中…", failed: "失敗",
-      confirmInstall: "安裝此外掛？宣告工具：",
-      confirmUpdate: "更新此外掛？宣告工具：",
+      confirmInstall: "安裝此外掛？所需權限：",
+      confirmUpdate: "更新此外掛？所需權限：",
       result: "執行結果",
       linkInstall: "從連結安裝",
       linkPlaceholder: "貼上外掛連結（https://…，可帶 #sha256=…）",
@@ -92,23 +130,58 @@
       errDowngrade: "版本低於已安裝版，拒絕降級",
       errIndex: "商店索引拉取或解析失敗",
       errMismatch: "外掛與商店條目不一致，已拒絕",
-      ui: "介面驅動", relay: "Relay 配對",
+      ui: "介面操控", relay: "連接 AI 助手",
       relayPaired: "已配對", relayUnpaired: "未配對",
-      relayUnavailable: "Web 端尚未接入", pair: "配對",
-      unpair: "解除配對",
+      relayConnected: "已連接", relayConnecting: "連接中",
+      relayUnavailable: "Web 端尚未接入", pair: "開始配對",
+      unpair: "斷開連接",
       confirmRemove: "移除此外掛並清除其隔離資料？",
       opDone: "已執行", opUnavailable: "此能力在 Web 端不可用",
       opFailed: "執行失敗", opQueued: "已排隊待宿主執行",
       confirmDeletePermanent: "永久刪除此筆記？此操作不可復原。",
-      uiDrive: "介面驅動宣告：" },
+      uiDrive: "介面操控宣告：",
+      back: "返回", plugins: "外掛", advanced: "進階",
+      fingerprint: "裝置指紋",
+      disconnectNote: "斷開後目前配對立即失效，需要重新配對才能再接入。",
+      heroNote: "在此開始配對，勾選要授予的能力。AI 助手與外掛同受此勾選約束；正文端到端加密，中繼不可讀。",
+      permNote: "查看為必選；外掛可用權限以此處勾選為上限（宣告與授權的交集）。",
+      enabled: "已啟用", disabled: "已停用",
+      detail: "詳情", declaredPerms: "所需權限",
+      granted: "已授予", notGranted: "未授予",
+      signed: "已簽名", network: "會連接：",
+      networkNote: "現階段只準備待傳送內容，不會直接連網。",
+      storeEmpty: "暫無可用外掛，點重新整理重試。",
+      installedEmpty: "暫無已安裝外掛，去商店安裝。",
+      refresh: "重新整理商店", otherInstall: "其他安裝方式",
+      queueTitle: "離線佇列",
+      queueEmpty: "佇列為空",
+      queueNote: "Web 端在頁面開啟或回到前景時依序執行排隊指令；關閉分頁後暫停，重新開啟自動繼續。過期指令自動失效不補跑。",
+      queuePending: "待執行", queueDone: "已完成",
+      queueFailed: "失敗", queueExpired: "已過期",
+      recentCalls: "最近呼叫",
+      callsEmpty: "暫無呼叫，執行外掛或配對後這裡會顯示結果。",
+      callOk: "成功", callFailed: "未完成",
+      notifyTitle: "通知",
+      notifyNote: "頁面開啟時，完成結果在此呈現；瀏覽器通知需你授權，關閉分頁後不再推送。",
+      notifyGranted: "瀏覽器通知已授權",
+      notifyDenied: "瀏覽器通知已拒絕，可在瀏覽器網站設定中開啟",
+      notifyDefault: "瀏覽器通知尚未請求",
+      notifyAsk: "請求通知授權",
+      automationTitle: "自動化",
+      shortcutsNote: "捷徑自動化是 iOS 系統獨有能力，Web 端無對應入口；在 iPhone/iPad 上可用定時、充電或到達地點觸發執行維運套件、拉取離線指令或執行指定外掛。",
+      continuedNote: "持續處理（前景發起、切背景續跑）是 iOS 系統獨有能力；Web 端長任務在頁面開啟期間執行，關閉分頁即中斷。",
+      pluginsSummary: "已安裝 {installed} · 已啟用 {enabled} · 可更新 {updates} · 商店 {store} 件",
+      advSummaryQueue: "佇列 {pending} 待執行 · {failed} 失敗",
+      firstCall: "最近：{source} · {tool} · {result}",
+      runDisabled: "已停用，先啟用再執行" },
     "en-US": { title: "Moment Extensions",
       store: "Plugin store", installed: "Installed",
       install: "Install", run: "Run", remove: "Remove",
       close: "Close", empty: "None", grants: "Permissions",
       read: "View", write: "Modify", ops: "Maintain",
       loading: "Loading…", failed: "Failed",
-      confirmInstall: "Install this plugin? Declared tools:",
-      confirmUpdate: "Update this plugin? Declared tools:",
+      confirmInstall: "Install this plugin? Permissions needed:",
+      confirmUpdate: "Update this plugin? Permissions needed:",
       result: "Result",
       linkInstall: "Install from link",
       linkPlaceholder:
@@ -137,10 +210,12 @@
       errIndex: "Failed to fetch or parse the store index",
       errMismatch:
         "Plugin does not match the store entry, rejected",
-      ui: "UI drive", relay: "Relay pairing",
+      ui: "UI control", relay: "Connect AI assistant",
       relayPaired: "Paired", relayUnpaired: "Not paired",
+      relayConnected: "Connected",
+      relayConnecting: "Connecting",
       relayUnavailable: "Not available on Web yet",
-      pair: "Pair", unpair: "Unpair",
+      pair: "Start pairing", unpair: "Disconnect",
       confirmRemove:
         "Remove this plugin and clear its isolated data?",
       opDone: "Done",
@@ -148,15 +223,51 @@
       opFailed: "Failed", opQueued: "Queued for host execution",
       confirmDeletePermanent:
         "Permanently delete this note? This cannot be undone.",
-      uiDrive: "UI-drive declaration: " },
+      uiDrive: "UI-control declaration: ",
+      back: "Back", plugins: "Plugins",
+      advanced: "Advanced",
+      fingerprint: "Device fingerprint",
+      disconnectNote: "Disconnecting revokes this pairing at once; pair again to reconnect.",
+      heroNote: "Start pairing here and tick the capabilities to grant. The AI assistant and plugins share this grant; note bodies are end-to-end encrypted and unreadable to the relay.",
+      permNote: "View is required; plugin access is capped by these ticks (declared ∩ granted).",
+      enabled: "Enabled", disabled: "Disabled",
+      detail: "Details", declaredPerms: "Permissions needed",
+      granted: "Granted", notGranted: "Not granted",
+      signed: "Signed", network: "Connects to: ",
+      networkNote: "For now it only prepares content; it does not go online directly.",
+      storeEmpty: "No plugins available. Refresh to retry.",
+      installedEmpty: "No plugins installed yet. Get some from the store.",
+      refresh: "Refresh store",
+      otherInstall: "Other ways to install",
+      queueTitle: "Offline queue",
+      queueEmpty: "Queue is empty",
+      queueNote: "On Web, queued commands run in order while the page is open or returns to the foreground; closing the tab pauses them and reopening resumes. Expired commands are dropped, not replayed.",
+      queuePending: "Pending", queueDone: "Done",
+      queueFailed: "Failed", queueExpired: "Expired",
+      recentCalls: "Recent calls",
+      callsEmpty: "No calls yet. Run a plugin or pair an assistant and results will appear here.",
+      callOk: "Succeeded", callFailed: "Not completed",
+      notifyTitle: "Notifications",
+      notifyNote: "While the page is open, results appear here; browser notifications need your permission and stop when the tab closes.",
+      notifyGranted: "Browser notifications allowed",
+      notifyDenied: "Browser notifications denied; enable them in site settings",
+      notifyDefault: "Browser notifications not requested yet",
+      notifyAsk: "Request notification permission",
+      automationTitle: "Automation",
+      shortcutsNote: "Shortcuts automation is iOS-only and has no Web entry; on iPhone/iPad it can run the ops suite, pull offline commands, or run a plugin on schedule, charging, or arrival.",
+      continuedNote: "Continued processing (start in foreground, keep running in background) is iOS-only; on Web long tasks run while the page stays open and stop when the tab closes.",
+      pluginsSummary: "Installed {installed} · Enabled {enabled} · {updates} to update · Store {store}",
+      advSummaryQueue: "Queue {pending} pending · {failed} failed",
+      firstCall: "Latest: {source} · {tool} · {result}",
+      runDisabled: "Disabled; enable it before running" },
     "ja-JP": { title: "Moment 拡張", store: "プラグインストア",
       installed: "インストール済み", install: "インストール",
       run: "実行", remove: "削除", close: "閉じる",
       empty: "なし", grants: "権限", read: "表示",
       write: "変更", ops: "保守", loading: "読み込み中…",
       failed: "失敗",
-      confirmInstall: "このプラグインをインストールしますか？宣言ツール：",
-      confirmUpdate: "このプラグインを更新しますか？宣言ツール：",
+      confirmInstall: "このプラグインをインストールしますか？必要な権限：",
+      confirmUpdate: "このプラグインを更新しますか？必要な権限：",
       result: "実行結果",
       linkInstall: "リンクからインストール",
       linkPlaceholder:
@@ -179,25 +290,62 @@
       errDowngrade: "インストール済みより古い版です。ダウングレードを拒否しました",
       errIndex: "ストア索引の取得または解析に失敗",
       errMismatch: "ストア項目と一致しません。拒否しました",
-      ui: "UI 駆動", relay: "Relay ペアリング",
+      ui: "UI 操作", relay: "AI アシスタントを接続",
       relayPaired: "ペアリング済み",
       relayUnpaired: "未ペアリング",
+      relayConnected: "接続済み", relayConnecting: "接続中",
       relayUnavailable: "Web では未対応",
-      pair: "ペアリング", unpair: "解除",
+      pair: "ペアリング開始", unpair: "切断",
       confirmRemove:
         "このプラグインを削除し、隔離データを消去しますか？",
       opDone: "実行済み", opUnavailable: "Web では利用不可",
       opFailed: "実行失敗", opQueued: "ホスト実行待ち",
       confirmDeletePermanent:
         "このノートを完全に削除しますか？取り消せません。",
-      uiDrive: "UI 駆動宣言：" },
+      uiDrive: "UI 操作宣言：",
+      back: "戻る", plugins: "プラグイン",
+      advanced: "詳細",
+      fingerprint: "デバイス指紋",
+      disconnectNote: "切断すると現在のペアリングは即時失効します。再接続には再ペアリングが必要です。",
+      heroNote: "ここでペアリングを開始し、付与する能力にチェックします。AI アシスタントとプラグインは同じ付与に従い、本文はエンドツーエンド暗号化され中継では読めません。",
+      permNote: "表示は必須です。プラグインの権限はこのチェックが上限です（宣言∩付与）。",
+      enabled: "有効", disabled: "無効",
+      detail: "詳細", declaredPerms: "必要な権限",
+      granted: "付与済み", notGranted: "未付与",
+      signed: "署名済み", network: "接続先：",
+      networkNote: "現段階では送信内容の準備のみで、直接オンラインにはなりません。",
+      storeEmpty: "利用可能なプラグインがありません。更新して再試行してください。",
+      installedEmpty: "インストール済みプラグインがありません。ストアから入手してください。",
+      refresh: "ストアを更新",
+      otherInstall: "その他のインストール方法",
+      queueTitle: "オフラインキュー",
+      queueEmpty: "キューは空です",
+      queueNote: "Web ではページを開いている間、または前面に戻ったときにキュー指令を順に実行します。タブを閉じると一時停止し、再度開くと再開します。期限切れは破棄され再実行されません。",
+      queuePending: "待機中", queueDone: "完了",
+      queueFailed: "失敗", queueExpired: "期限切れ",
+      recentCalls: "最近の呼び出し",
+      callsEmpty: "呼び出しはまだありません。プラグイン実行やペアリング後に結果が表示されます。",
+      callOk: "成功", callFailed: "未完了",
+      notifyTitle: "通知",
+      notifyNote: "ページを開いている間、結果はここに表示されます。ブラウザ通知には許可が必要で、タブを閉じると止まります。",
+      notifyGranted: "ブラウザ通知は許可済み",
+      notifyDenied: "ブラウザ通知は拒否されています。サイト設定で有効化してください",
+      notifyDefault: "ブラウザ通知は未リクエスト",
+      notifyAsk: "通知許可をリクエスト",
+      automationTitle: "自動化",
+      shortcutsNote: "ショートカット自動化は iOS 専用で Web には入口がありません。iPhone/iPad ではスケジュール・充電・到着で運用スイート、オフライン指令取得、指定プラグイン実行ができます。",
+      continuedNote: "継続処理（前面で開始し背景で続行）は iOS 専用です。Web ではページを開いている間だけ実行され、タブを閉じると中断します。",
+      pluginsSummary: "インストール済み {installed} · 有効 {enabled} · 更新 {updates} · ストア {store} 件",
+      advSummaryQueue: "キュー待機 {pending} · 失敗 {failed}",
+      firstCall: "最新：{source} · {tool} · {result}",
+      runDisabled: "無効です。有効化してから実行してください" },
     "ko-KR": { title: "Moment 확장", store: "플러그인 스토어",
       installed: "설치됨", install: "설치", run: "실행",
       remove: "제거", close: "닫기", empty: "없음",
       grants: "권한", read: "보기", write: "수정",
       ops: "유지", loading: "로딩 중…", failed: "실패",
-      confirmInstall: "이 플러그인을 설치할까요? 선언 도구:",
-      confirmUpdate: "이 플러그인을 업데이트할까요? 선언 도구:",
+      confirmInstall: "이 플러그인을 설치할까요? 필요한 권한:",
+      confirmUpdate: "이 플러그인을 업데이트할까요? 필요한 권한:",
       result: "실행 결과",
       linkInstall: "링크에서 설치",
       linkPlaceholder: "플러그인 링크 붙여넣기(https://…, #sha256=… 가능)",
@@ -219,17 +367,54 @@
       errDowngrade: "설치된 버전보다 오래되어 다운그레이드를 거부했습니다",
       errIndex: "스토어 색인을 가져오거나 해석하지 못했습니다",
       errMismatch: "스토어 항목과 일치하지 않아 거부했습니다",
-      ui: "UI 구동", relay: "Relay 페어링",
+      ui: "UI 조작", relay: "AI 어시스턴트 연결",
       relayPaired: "페어링됨", relayUnpaired: "페어링 안 됨",
+      relayConnected: "연결됨", relayConnecting: "연결 중",
       relayUnavailable: "Web에서는 아직 지원 안 함",
-      pair: "페어링", unpair: "페어링 해제",
+      pair: "페어링 시작", unpair: "연결 해제",
       confirmRemove:
         "이 플러그인을 제거하고 격리 데이터를 지울까요?",
       opDone: "실행됨", opUnavailable: "Web에서 사용할 수 없음",
       opFailed: "실행 실패", opQueued: "호스트 실행 대기 중",
       confirmDeletePermanent:
         "이 노트를 영구 삭제할까요? 되돌릴 수 없습니다.",
-      uiDrive: "UI 구동 선언: " },
+      uiDrive: "UI 조작 선언: ",
+      back: "뒤로", plugins: "플러그인",
+      advanced: "고급",
+      fingerprint: "기기 지문",
+      disconnectNote: "연결을 해제하면 현재 페어링이 즉시 만료되며 다시 페어링해야 합니다.",
+      heroNote: "여기서 페어링을 시작하고 부여할 기능을 선택하세요. AI 어시스턴트와 플러그인은 같은 부여를 따르며 본문은 종단 간 암호화되어 중계에서 읽을 수 없습니다.",
+      permNote: "보기는 필수이며 플러그인 권한은 이 선택이 상한입니다(선언∩부여).",
+      enabled: "사용 중", disabled: "사용 안 함",
+      detail: "세부 정보", declaredPerms: "필요한 권한",
+      granted: "부여됨", notGranted: "부여 안 됨",
+      signed: "서명됨", network: "연결 대상: ",
+      networkNote: "현재는 보낼 내용만 준비하며 직접 온라인에 연결하지 않습니다.",
+      storeEmpty: "사용 가능한 플러그인이 없습니다. 새로고침해 다시 시도하세요.",
+      installedEmpty: "설치된 플러그인이 없습니다. 스토어에서 설치하세요.",
+      refresh: "스토어 새로고침",
+      otherInstall: "다른 설치 방법",
+      queueTitle: "오프라인 대기열",
+      queueEmpty: "대기열이 비어 있습니다",
+      queueNote: "Web에서는 페이지가 열려 있거나 전경으로 돌아올 때 대기 명령을 순서대로 실행합니다. 탭을 닫으면 일시 중지되고 다시 열면 재개됩니다. 만료된 명령은 버려지며 다시 실행되지 않습니다.",
+      queuePending: "대기 중", queueDone: "완료",
+      queueFailed: "실패", queueExpired: "만료됨",
+      recentCalls: "최근 호출",
+      callsEmpty: "아직 호출이 없습니다. 플러그인을 실행하거나 페어링하면 결과가 표시됩니다.",
+      callOk: "성공", callFailed: "완료되지 않음",
+      notifyTitle: "알림",
+      notifyNote: "페이지가 열려 있는 동안 결과가 여기에 표시됩니다. 브라우저 알림은 권한이 필요하며 탭을 닫으면 중단됩니다.",
+      notifyGranted: "브라우저 알림 허용됨",
+      notifyDenied: "브라우저 알림 거부됨. 사이트 설정에서 켜세요",
+      notifyDefault: "브라우저 알림 미요청",
+      notifyAsk: "알림 권한 요청",
+      automationTitle: "자동화",
+      shortcutsNote: "단축어 자동화는 iOS 전용이며 Web에는 진입점이 없습니다. iPhone/iPad에서는 일정·충전·도착 시 운영 도구 실행, 오프라인 명령 가져오기, 지정 플러그인 실행이 가능합니다.",
+      continuedNote: "지속 처리(전경에서 시작해 배경에서 계속)는 iOS 전용입니다. Web에서는 페이지가 열려 있는 동안만 실행되며 탭을 닫으면 중단됩니다.",
+      pluginsSummary: "설치됨 {installed} · 사용 중 {enabled} · 업데이트 {updates} · 스토어 {store}개",
+      advSummaryQueue: "대기열 {pending} 대기 · {failed} 실패",
+      firstCall: "최근: {source} · {tool} · {result}",
+      runDisabled: "사용 안 함 상태입니다. 먼저 사용으로 바꾸세요" },
   };
   const load = (k, d) => {
     try { return JSON.parse(localStorage.getItem(k)) || d; }
@@ -242,8 +427,6 @@
       '"': "&quot;" }[c]));
   const err = (code, message) =>
     Object.assign(new Error(message || code), { code });
-  // semver 只认 MAJOR.MINOR.PATCH 数字三段；
-  // 非法回 null（条目整条忽略、不猜测比较）。
   const parseSemver = (s) => {
     const m = /^(\d+)\.(\d+)\.(\d+)$/.exec(String(s || ""));
     return m ? [+m[1], +m[2], +m[3]] : null;
@@ -255,11 +438,17 @@
       if (pa[i] !== pb[i]) return pa[i] < pb[i] ? -1 : 1;
     return 0;
   };
+  // 最近调用账（高级记录组单源）：插件运行逐
+  // 工具调用与 relay 分发共用此账，上限 50。
+  function recordCall(source, tool, ok, code) {
+    const calls = load(LS_CALLS, []);
+    calls.unshift({ ts: Date.now(), source, tool,
+      ok: !!ok, code: code || (ok ? "ok" : "failed") });
+    save(LS_CALLS, calls.slice(0, 50));
+  }
 
   function openPanel(opts) {
     const t = STR[opts.lang] || STR["zh-CN"];
-    // 索引展示名/说明按当前语言取文，回落 zh-CN
-    // 再回落 name/description（与 iOS 宿主同链）。
     const locName = (p) => (p && p.nameI18n
       && (p.nameI18n[opts.lang] || p.nameI18n["zh-CN"]))
       || (p && p.name) || "";
@@ -267,13 +456,31 @@
       && (p.descriptionI18n[opts.lang]
         || p.descriptionI18n["zh-CN"]))
       || (p && p.description) || "";
+    // 共享文案单源：lang/<code>.json bridge.*/
+    // tool.*；拉取失败 L 为空，toolLabel 回落
+    // 层名摘要（不直显工具名）。
+    let L = {};
+    const lt = (key, fallback) => L[key] || fallback || key;
+    const tf = (tpl, vars) => String(tpl).replace(
+      /\{(\w+)\}/g, (_, k) => vars[k] ?? "");
+    const toolLabel = (name) => L["tool." + name]
+      || t[H.toolLayer ? H.toolLayer(name) : "read"]
+      || t.read;
     let plugins = load(LS_PLUGINS, {});
     let grants = Object.assign(
       { read: true, write: false, ops: false, ui: false },
       load(LS_GRANTS, {}));
     grants.read = true;
-    let updates = {}; // id -> 索引条目（版本高于已装）
+    let updates = {};
+    let storeEntries = null;
+    let storeError = null;
     let busy = false;
+    let view = "home"; // home | plugins | advanced
+    let tab = Object.keys(plugins).length
+      ? "installed" : "store";
+    let category = "all";
+    let showOther = false;
+    let detailId = null;
     const log = (msg) => opts.onLog && opts.onLog(msg);
     const ERR_TEXT = {
       plugin_link_https_only: t.errHttps,
@@ -295,7 +502,6 @@
       const code = ex && ex.code;
       let msg = ERR_TEXT[code]
         || (ex && ex.message) || String(ex);
-      // 声明拒绝逐项点名（未知/测试专用工具清单）
       if (code === "plugin_declaration_rejected"
           && ex.message && ex.message !== code)
         msg += "：" + ex.message;
@@ -309,48 +515,39 @@
     root.style.cssText = "position:fixed;inset:0;z-index:7000;"
       + "background:rgba(0,0,0,.35);display:flex;"
       + "align-items:flex-end;justify-content:center";
-    root.innerHTML = `<div style="background:var(--primary-bg,#fff);
+    root.innerHTML = `<style>
+      #mn-plugin-panel button{font:inherit;color:inherit;
+        background:rgba(128,128,128,.14);
+        border:.5px solid rgba(128,128,128,.35);
+        border-radius:999px;padding:6px 14px;cursor:pointer}
+      #mn-plugin-panel button:disabled{opacity:.45;cursor:default}
+      #mn-plugin-panel input[type=url]{font:inherit;color:inherit;
+        background:rgba(128,128,128,.1);
+        border:.5px solid rgba(128,128,128,.35);
+        border-radius:10px;padding:6px 10px}
+      </style><div style="background:var(--primary-bg,#fff);
       color:var(--text-main,#111);width:min(var(--sheet-cap,600px),100%);
       max-height:88vh;overflow:auto;border-radius:24px 24px 0 0;
       padding:20px;box-sizing:border-box">
       <div style="display:flex;justify-content:space-between;
         align-items:center">
-        <strong style="font-size:17px">${esc(t.title)}</strong>
+        <strong data-role="panel-title" style="font-size:17px">
+          ${esc(t.title)}</strong>
         <button data-act="close">${esc(t.close)}</button></div>
-      <div data-role="grants" data-safety="moment.safety.config" style="margin:12px 0"></div>
-      <div data-role="relay" style="margin:12px 0"></div>
-      <div style="display:flex;gap:8px">
-        <button data-tab="store">${esc(t.store)}</button>
-        <button data-tab="installed">${esc(t.installed)}</button>
-      </div>
-      <div style="display:flex;gap:8px;margin-top:12px">
-        <input data-role="link-url" type="url" inputmode="url"
-          placeholder="${esc(t.linkPlaceholder)}"
-          style="flex:1;min-width:0">
-        <button data-act="link-install"
-          data-safety="moment.safety.install">
-          ${esc(t.linkInstall)}</button>
-        <button data-act="file-import"
-          data-safety="moment.safety.install">
-          ${esc(t.fileImport)}</button>
-        <input data-role="file-input" type="file"
-          accept=".mplugin,.js" style="display:none">
-      </div>
-      <div data-role="list" style="margin-top:12px">
+      <div data-role="body" style="margin-top:12px">
         ${esc(t.loading)}</div>
       <pre data-role="result" style="white-space:pre-wrap;
         font-size:12px"></pre></div>`;
     document.body.appendChild(root);
-    const listEl = root.querySelector("[data-role=list]");
+    const bodyEl = root.querySelector("[data-role=body]");
     const resultEl = root.querySelector("[data-role=result]");
-    const grantsEl = root.querySelector("[data-role=grants]");
-    const relayEl = root.querySelector("[data-role=relay]");
+    const titleEl = root.querySelector(
+      "[data-role=panel-title]");
     const showResult = (v) => {
       resultEl.textContent = t.result + "\n"
         + (typeof v === "string" ? v
           : JSON.stringify(v, null, 2));
     };
-    // 同一时刻只跑一条安装/更新/检查链，防双击竞态。
     async function guarded(src, fn) {
       if (busy) return;
       busy = true;
@@ -361,8 +558,6 @@
         showResult(errText(ex));
       } finally { busy = false; }
     }
-    // HTTPS 下载 + 256KB 流式截断：超限即取消
-    // 读取整单拒绝，不下完整包再判。
     async function downloadSource(url) {
       if (url.protocol !== "https:")
         throw err("plugin_link_https_only");
@@ -402,9 +597,33 @@
           .decode(bytes);
       } catch (_) { throw err("plugin_bad_package", "not utf8"); }
     }
-    // 共用校验链：sha 对账→解析→验签→声明→
-    // 条目一致→只升不降→用户确认→落盘。
-    // 回 manifest；用户取消回 null；失败抛带码错。
+    // 权限用户话清单：按层分组、工具名经
+    // tool.* 映射，未授层点名（有效集交集）。
+    function permLines(m) {
+      const byLayer = {};
+      for (const tool of m.tools || []) {
+        const layer = H.toolLayer
+          ? H.toolLayer(tool) : "read";
+        (byLayer[layer] = byLayer[layer] || [])
+          .push(toolLabel(tool));
+      }
+      const lines = ["read", "write", "ops"]
+        .filter((layer) => byLayer[layer])
+        .map((layer) => t[layer] + "："
+          + byLayer[layer].join("、")
+          + (layer !== "read" && !grants[layer]
+            ? "（" + t.notGranted + "）" : ""));
+      if ((m.uiDrive || []).length)
+        lines.push(t.ui + "："
+          + m.uiDrive.map((u) => lt(
+            "bridge.plugin_uidrive_" + u, u)).join("、")
+          + (!grants.ui
+            ? "（" + t.notGranted + "）" : ""));
+      if ((m.network || []).length)
+        lines.push(t.network + m.network.join(", ")
+          + "。" + t.networkNote);
+      return lines;
+    }
     async function installChain(source, o) {
       const bytes = new TextEncoder().encode(source);
       if (bytes.length > H.LIMITS.scriptBytes)
@@ -440,26 +659,24 @@
           && cmpSemver(m.version,
                existing.manifest.version) < 0)
         throw err("plugin_downgrade_rejected");
-      // 同 id 换公钥按新插件全量确认，不沿用旧授权口径
       const keyChanged = existing
         && existing.manifest.publicKey !== m.publicKey;
       const head = o.isUpdate && !keyChanged
         ? t.confirmUpdate : t.confirmInstall;
-      const uiLine = (m.uiDrive || []).length
-        ? "\n" + t.uiDrive + m.uiDrive.join(", ") : "";
       if (!confirm(head + "\n" + m.name + " " + m.version
           + " · " + m.author + "\n"
-          + m.tools.join(", ") + uiLine + "\n"
+          + permLines(m).join("\n") + "\n"
           + t.source + o.sourceLabel)) return null;
-      // 索引展示字段随安装落盘供已安装段取文；
-      // 非商店安装保留既有展示，无则回落空。
       const display = o.entry ? {
         name: o.entry.name,
         description: o.entry.description,
         nameI18n: o.entry.nameI18n,
         descriptionI18n: o.entry.descriptionI18n,
+        icon: o.entry.icon || null,
       } : (existing && existing.display) || null;
-      plugins[m.id] = { manifest: m, source, display };
+      plugins[m.id] = { manifest: m, source, display,
+        enabled: existing
+          ? existing.enabled !== false : true };
       save(LS_PLUGINS, plugins);
       delete updates[m.id];
       log("plugin install id=" + m.id + " version="
@@ -472,7 +689,6 @@
       catch (_) { throw err("plugin_link_invalid"); }
       if (url.protocol !== "https:")
         throw err("plugin_link_https_only");
-      // #sha256=<64 hex> 片段对账（可选，带了必验）
       let expectedSha = null;
       const frag = new URLSearchParams(url.hash.slice(1));
       if (frag.has("sha256")) {
@@ -501,8 +717,6 @@
       return installChain(source, { src: "file",
         sourceLabel: name });
     }
-    // 拉商店索引：格式版本须 1；坏条目（非 semver/
-    // 非 https/sha 形制不对）整条忽略并记行。
     async function fetchIndex() {
       let index;
       try {
@@ -527,8 +741,6 @@
         return okEntry;
       });
     }
-    // 更新判定：索引版 semver 高于已装才可更新；
-    // 等于/低于不提示（索引回滚不触发降级）。
     function refreshUpdates(entries) {
       updates = {};
       for (const p of entries) {
@@ -539,75 +751,24 @@
       }
       return updates;
     }
+    async function loadStore(force) {
+      if (storeEntries && !force) return storeEntries;
+      try {
+        storeEntries = await fetchIndex();
+        storeError = null;
+        refreshUpdates(storeEntries);
+      } catch (ex) {
+        storeError = ex;
+        if (!storeEntries) storeEntries = [];
+      }
+      return storeEntries;
+    }
     async function updateFromEntry(entry) {
       const source = await downloadSource(new URL(entry.url));
       return installChain(source, {
         expectedSha: entry.sha256, entry, isUpdate: true,
         src: "update", sourceLabel: entry.url });
     }
-    function renderGrants() {
-      grantsEl.innerHTML = `<span>${esc(t.grants)}</span> `
-        + ["read", "write", "ops", "ui"].map((layer) =>
-          `<label style="margin-left:10px">
-            <input type="checkbox" data-grant="${layer}"
-              ${grants[layer] ? "checked" : ""}
-              ${layer === "read" ? "disabled" : ""}>
-            ${esc(t[layer])}</label>`).join("");
-      grantsEl.querySelectorAll("[data-grant]")
-        .forEach((el) => el.onchange = () => {
-          grants[el.dataset.grant] = el.checked;
-          save(LS_GRANTS, grants);
-        });
-    }
-    // relay 配对入口：opts.relay 由主线注入
-    // （{state(), onPair, onUnpair}），状态每次
-    // 渲染现读 state() 单一真源，不认打开时快照
-    // （快照恒旧态，2026-12-27 同族审计）；未
-    // 注入如实呈现未接入、按钮禁用，不假入口。
-    function renderRelay() {
-      const relay = opts.relay || null;
-      if (!relay) {
-        relayEl.innerHTML = `<span>${esc(t.relay)}</span> `
-          + `<span style="opacity:.65;margin-left:10px">`
-          + `${esc(t.relayUnavailable)}</span> `
-          + `<button disabled data-safety="moment.safety.pairing" style="margin-left:10px">`
-          + `${esc(t.pair)}</button>`;
-        return;
-      }
-      const live = relay.state ? relay.state() : {};
-      const paired = !!live.paired;
-      const device = live.fingerprint || "";
-      const act = paired ? relay.onUnpair : relay.onPair;
-      relayEl.innerHTML = `<span>${esc(t.relay)}</span> `
-        + `<span style="opacity:.65;margin-left:10px">`
-        + `${esc(paired ? t.relayPaired : t.relayUnpaired)}`
-        + `${device ? " · " + esc(device) : ""}</span> `
-        + `<button data-act="relay-toggle" `
-        + `data-safety="${paired
-            ? "moment.safety.revoke"
-            : "moment.safety.pairing"}" `
-        + `${act ? "" : "disabled"} style="margin-left:10px">`
-        + `${esc(paired ? t.unpair : t.pair)}</button>`;
-      const btn = relayEl.querySelector(
-        "[data-act=relay-toggle]");
-      if (btn && act) btn.onclick = async () => {
-        btn.disabled = true;
-        try {
-          await act();
-          log("plugin relay " + (paired ? "unpair" : "pair")
-            + " ok src=plugin-panel");
-        } catch (ex) {
-          log("plugin relay toggle failed "
-            + (ex.code || ex.message || ex)
-            + " src=plugin-panel");
-          showResult(errText(ex));
-        }
-        renderRelay();
-      };
-    }
-    // 卸载清隔离区：插件数据仓条目 + 前缀键 +
-    // events 订阅（owner=id）+ queue 条目
-    // （owner/pluginId=id），回清除计数记 Diag。
     function clearPluginData(id) {
       let cleared = 0;
       const data = load(LS_PLUGIN_DATA, {});
@@ -638,31 +799,17 @@
         if (changed)
           save("moment_web_plugin_events_v1", events);
       }
-      const queue = load("moment_web_plugin_queue_v1", null);
+      const queue = load(LS_QUEUE, null);
       if (Array.isArray(queue)) {
         const kept = queue.filter((e) => !(e
           && (e.owner === id || e.pluginId === id)));
         if (kept.length !== queue.length) {
           cleared += queue.length - kept.length;
-          save("moment_web_plugin_queue_v1", kept);
+          save(LS_QUEUE, kept);
         }
       }
       return cleared;
     }
-    // 新 ops 执行面：memos 类 op 原样转发
-    // opts.onApply（Rust 落盘）；settings 写有
-    // onApply 时转发 Rust 真源执行、无则写
-    // localStorage 真源键（下次启动生效，如实
-    // 标注）；delete_permanent 须用户确认且仅
-    // 限已软删篇，待删篇保留在 memos 内转发
-    // Rust 定删漏斗摘行（不经整表替换绕漏斗）；
-    // editor 导航经 opts.onNavigate、backup
-    // 恢复经 opts.onRestoreSnapshot（快照须在
-    // snapshot.backupSnapshots 在册），未注入
-    // 如实呈现不可用；rescue_clear_caches 真
-    // 清 Cache Storage，其余 rescue/ops 动作
-    // Web 无此机制如实呈现。转发 ops 同时供
-    // Rust 记 Diag 决策行。
     async function processSideOps(out) {
       let memos = out.memos || [];
       const forward = [];
@@ -801,15 +948,207 @@
       }
       return { memos, forward, notes, receipts };
     }
-    function row(name, desc, meta, buttons) {
+    const card = (inner) =>
+      `<div style="border:.5px solid rgba(128,128,128,.3);
+        border-radius:16px;padding:14px;margin-bottom:12px">
+        ${inner}</div>`;
+    const note = (s) =>
+      `<div style="font-size:12px;opacity:.65;margin-top:6px">
+        ${esc(s)}</div>`;
+    const head = (s) =>
+      `<div style="font-weight:700;font-size:15px">${esc(s)}</div>`;
+    function row(name, desc, meta, buttons, extra) {
       return `<div style="padding:12px 0;border-bottom:
         .5px solid rgba(128,128,128,.3)">
         <div style="font-weight:600">${esc(name)}</div>
         <div style="font-size:13px;opacity:.75">
           ${esc(desc)}</div>
         <div style="font-size:12px;opacity:.6">${esc(meta)}</div>
-        <div style="margin-top:8px;display:flex;gap:8px">
-          ${buttons}</div></div>`;
+        <div style="margin-top:8px;display:flex;gap:8px;
+          flex-wrap:wrap;align-items:center">
+          ${buttons}</div>${extra || ""}</div>`;
+    }
+    function detailHtml(m, desc) {
+      return `<div data-role="detail" style="margin-top:8px;
+        font-size:13px">
+        ${desc ? `<div>${esc(desc)}</div>` : ""}
+        <div style="font-weight:600;margin-top:8px">
+          ${esc(t.declaredPerms)}</div>
+        ${permLines(m).map((s) =>
+          `<div style="opacity:.8">${esc(s)}</div>`).join("")}
+        <div style="opacity:.6;margin-top:6px">
+          ${esc(m.version)} · ${esc(m.author)} · ${esc(t.signed)}
+        </div></div>`;
+    }
+    function relayState() {
+      const relay = opts.relay || null;
+      if (!relay) return null;
+      const live = relay.getState
+        ? relay.getState() : null;
+      return live || relay;
+    }
+    function queueCounts() {
+      const local = load(LS_QUEUE, []);
+      const counts = { pending: 0, done: 0,
+        failed: 0, expired: 0 };
+      for (const e of Array.isArray(local) ? local : [])
+        if (e && counts[e.status] !== undefined)
+          counts[e.status]++;
+      const st = relayState();
+      const remote = st && st.queueStatus;
+      if (remote)
+        for (const k of Object.keys(counts))
+          counts[k] += remote[k] | 0;
+      return { counts, local: Array.isArray(local)
+        ? local : [] };
+    }
+    function render() {
+      titleEl.textContent = view === "plugins"
+        ? t.plugins : view === "advanced"
+          ? t.advanced : t.title;
+      if (view === "plugins") renderPlugins();
+      else if (view === "advanced") renderAdvanced();
+      else renderHome();
+    }
+    function backBtn() {
+      return `<button data-nav="home" style="margin-bottom:10px">
+        ← ${esc(t.back)}</button>`;
+    }
+    function wireNav(scope) {
+      scope.querySelectorAll("[data-nav]").forEach((el) =>
+        el.onclick = () => { view = el.dataset.nav; render(); });
+    }
+    function renderHome() {
+      const st = relayState();
+      const paired = !!(st && (st.paired
+        || st.state === "paired"
+        || st.state === "connected"));
+      const connected = !!(st
+        && (st.connected || st.state === "connected"));
+      const status = !st ? t.relayUnavailable
+        : connected ? t.relayConnected
+        : paired ? t.relayPaired
+        : st.state === "connecting" || st.state === "pairing"
+          ? t.relayConnecting : t.relayUnpaired;
+      const caps = ["read", "write", "ops", "ui"]
+        .map((layer) => t[layer]
+          + (grants[layer] ? " ✓" : " —")).join(" · ");
+      const ids = Object.keys(plugins);
+      const enabledN = ids.filter((id) =>
+        plugins[id].enabled !== false).length;
+      const { counts } = queueCounts();
+      const calls = load(LS_CALLS, []);
+      const first = calls[0];
+      bodyEl.innerHTML =
+        card(`<div style="display:flex;align-items:center;
+            gap:10px">
+            <span style="width:10px;height:10px;border-radius:50%;
+              background:${connected ? "#34c759"
+                : paired ? "#ff9f0a" : "rgba(128,128,128,.6)"}">
+            </span>
+            <strong data-role="status">${esc(status)}</strong>
+            <span style="flex:1"></span>
+            ${st ? `<button data-act="relay-toggle"
+              data-safety="${paired
+                ? "moment.safety.revoke"
+                : "moment.safety.pairing"}">
+              ${esc(paired ? t.unpair : t.pair)}</button>` : ""}
+          </div>
+          ${note(t.heroNote)}
+          ${st && st.fingerprint
+            ? note(t.fingerprint + " · " + st.fingerprint)
+            : ""}
+          ${paired ? note(t.disconnectNote) : ""}`)
+        + card(head(t.grants)
+          + `<div data-safety="moment.safety.config"
+              style="margin-top:8px">`
+          + ["read", "write", "ops", "ui"].map((layer) =>
+            `<label style="margin-right:12px">
+              <input type="checkbox" data-grant="${layer}"
+                ${grants[layer] ? "checked" : ""}
+                ${layer === "read" ? "disabled" : ""}>
+              ${esc(t[layer])}</label>`).join("")
+          + `</div><div style="font-size:12px;opacity:.65;
+              margin-top:6px">${esc(caps)}</div>`
+          + note(t.permNote))
+        + card(`<button data-nav="plugins"
+            style="width:100%;text-align:left;background:none;
+              border:none;color:inherit;font:inherit;cursor:pointer;
+              padding:0">
+            ${head(t.plugins)}
+            ${note(tf(t.pluginsSummary, {
+              installed: ids.length, enabled: enabledN,
+              updates: Object.keys(updates).length,
+              store: storeEntries ? storeEntries.length : "…" }))}
+          </button>`)
+        + card(`<button data-nav="advanced"
+            style="width:100%;text-align:left;background:none;
+              border:none;color:inherit;font:inherit;cursor:pointer;
+              padding:0">
+            ${head(t.advanced)}
+            ${note(tf(t.advSummaryQueue, counts)
+              + (first ? " · " + tf(t.firstCall, {
+                  source: first.source,
+                  tool: toolLabel(first.tool),
+                  result: first.ok ? t.callOk : t.callFailed })
+                : ""))}
+          </button>`);
+      wireNav(bodyEl);
+      bodyEl.querySelectorAll("[data-grant]")
+        .forEach((el) => el.onchange = () => {
+          grants[el.dataset.grant] = el.checked;
+          save(LS_GRANTS, grants);
+          log("plugin grants " + el.dataset.grant
+            + "=" + el.checked + " src=plugin-panel");
+          renderHome();
+        });
+      const btn = bodyEl.querySelector(
+        "[data-act=relay-toggle]");
+      if (btn) btn.onclick = async () => {
+        btn.disabled = true;
+        try {
+          await (paired ? opts.relay.onUnpair()
+            : opts.relay.onPair());
+          log("plugin relay " + (paired ? "unpair" : "pair")
+            + " ok src=plugin-panel");
+        } catch (ex) {
+          log("plugin relay toggle failed "
+            + (ex.code || ex.message || ex)
+            + " src=plugin-panel");
+          showResult(errText(ex));
+        }
+        render();
+      };
+    }
+    function renderPlugins() {
+      const ids = Object.keys(plugins);
+      const seg = `<div style="display:flex;gap:8px">
+        <button data-tab="installed" aria-pressed="${tab === "installed"}"
+          style="${tab === "installed" ? "font-weight:700" : ""}">
+          ${esc(lt("bridge.plugin_tab_installed_count",
+            t.installed + " {count}").replace(
+              "{count}", ids.length))
+          }${Object.keys(updates).length
+            ? " · " + Object.keys(updates).length + " "
+              + esc(t.update) : ""}</button>
+        <button data-tab="store" aria-pressed="${tab === "store"}"
+          style="${tab === "store" ? "font-weight:700" : ""}">
+          ${esc(lt("bridge.plugin_tab_store_count",
+            t.store + " {count}").replace("{count}",
+              storeEntries ? storeEntries.length : "…"))}
+        </button></div>`;
+      bodyEl.innerHTML = backBtn() + seg
+        + `<div data-role="list" style="margin-top:8px">
+            ${esc(t.loading)}</div>`;
+      wireNav(bodyEl);
+      bodyEl.querySelectorAll("[data-tab]").forEach((el) =>
+        el.onclick = () => {
+          tab = el.dataset.tab;
+          detailId = null;
+          renderPlugins();
+        });
+      if (tab === "installed") renderInstalled();
+      else renderStore();
     }
     function wireUpdateButtons(scope) {
       scope.querySelectorAll("[data-update]")
@@ -819,82 +1158,62 @@
             if (!entry) return;
             const m = await updateFromEntry(entry);
             if (m) {
-              renderInstalled();
+              tab = "installed";
+              renderPlugins();
               showResult(t.updatedOk + " " + m.name
                 + " " + m.version);
             }
           }));
     }
-    async function renderStore() {
-      listEl.textContent = t.loading;
-      try {
-        const entries = await fetchIndex();
-        refreshUpdates(entries);
-        listEl.innerHTML = entries.map((p) => {
-          const btn = updates[p.id]
-            ? `<button data-update="${esc(p.id)}"
-                data-safety="moment.safety.install">
-                ${esc(t.update)} ${esc(p.version)}</button>`
-            : plugins[p.id]
-              ? `<button disabled>${esc(t.installed)}
-                  ${esc(plugins[p.id].manifest.version)}</button>`
-              : `<button data-install="${esc(p.id)}"
-                  data-safety="moment.safety.install">
-                  ${esc(t.install)}</button>`;
-          return row(locName(p), locDesc(p),
-            `${p.version} · ${p.author}`, btn);
-        }).join("") || esc(t.empty);
-        listEl.querySelectorAll("[data-install]")
-          .forEach((el) => el.onclick = () =>
-            guarded("store", async () => {
-              const entry = entries.find(
-                (p) => p.id === el.dataset.install);
-              const source = await downloadSource(
-                new URL(entry.url));
-              const m = await installChain(source, {
-                expectedSha: entry.sha256, entry,
-                src: "store", sourceLabel: entry.url });
-              if (m) {
-                renderInstalled();
-                showResult(t.installedOk + " " + m.name
-                  + " " + m.version);
-              }
-            }));
-        wireUpdateButtons(listEl);
-      } catch (ex) {
-        listEl.textContent = errText(ex);
-      }
-    }
     function renderInstalled() {
+      const listEl = bodyEl.querySelector("[data-role=list]");
       const ids = Object.keys(plugins);
-      const head = `<div style="display:flex;
+      const headHtml = `<div style="display:flex;
         justify-content:flex-end">
         <button data-act="check-updates">
           ${esc(t.checkUpdates)}</button></div>`;
-      listEl.innerHTML = head + (ids.length ? ids.map((id) => {
-        const m = plugins[id].manifest;
-        const up = updates[id];
-        const badge = up
-          ? `<span data-role="update-badge"
-              style="font-size:12px;align-self:center">
-              ${esc(t.updateAvailable)} ${esc(up.version)}</span>`
-          : "";
-        const disp = plugins[id].display;
-        return row(disp ? locName(disp) : m.name,
-          disp ? locDesc(disp) : "",
-          `${m.version} · ${m.author}`,
-          `<button data-run="${esc(id)}">${esc(t.run)}</button>
-           ${up ? `<button data-update="${esc(id)}"
-             data-safety="moment.safety.install">
-             ${esc(t.update)}</button>` : ""}${badge}
-           <button data-remove="${esc(id)}"
-             data-safety="moment.safety.install">
-             ${esc(t.remove)}</button>`);
-      }).join("") : esc(t.empty));
+      listEl.innerHTML = headHtml + (ids.length
+        ? ids.map((id) => {
+          const rec = plugins[id];
+          const m = rec.manifest;
+          const up = updates[id];
+          const enabled = rec.enabled !== false;
+          const badge = up
+            ? `<span data-role="update-badge"
+                style="font-size:12px;align-self:center">
+                ${esc(t.updateAvailable)} ${esc(up.version)}</span>`
+            : "";
+          const disp = rec.display;
+          return row(disp ? locName(disp) : m.name,
+            disp ? locDesc(disp) : "",
+            `${m.version} · ${m.author} · `
+              + (enabled ? t.enabled : t.disabled),
+            `<button data-run="${esc(id)}"
+               ${enabled ? "" : "disabled"}>${esc(t.run)}</button>
+             <label style="font-size:13px">
+               <input type="checkbox" data-enable="${esc(id)}"
+                 ${enabled ? "checked" : ""}>
+               ${esc(enabled ? t.enabled : t.disabled)}</label>
+             ${up ? `<button data-update="${esc(id)}"
+               data-safety="moment.safety.install">
+               ${esc(t.update)}</button>` : ""}${badge}
+             <button data-detail="${esc(id)}">
+               ${esc(t.detail)}</button>
+             <button data-remove="${esc(id)}"
+               data-safety="moment.safety.install">
+               ${esc(t.remove)}</button>`,
+            detailId === id
+              ? detailHtml(m, disp ? locDesc(disp) : "")
+              : "");
+        }).join("")
+        : `<div data-role="installed-empty"
+            style="padding:16px 0;opacity:.7">
+            ${esc(t.installedEmpty)}</div>`);
       listEl.querySelector("[data-act=check-updates]")
         .onclick = () => guarded("check-updates", async () => {
-          refreshUpdates(await fetchIndex());
-          renderInstalled();
+          await loadStore(true);
+          if (storeError) throw storeError;
+          renderPlugins();
           const n = Object.keys(updates).length;
           showResult(n
             ? Object.values(updates).map((p) =>
@@ -903,6 +1222,21 @@
             : t.upToDate);
         });
       wireUpdateButtons(listEl);
+      listEl.querySelectorAll("[data-enable]")
+        .forEach((el) => el.onchange = () => {
+          const id = el.dataset.enable;
+          plugins[id].enabled = el.checked;
+          save(LS_PLUGINS, plugins);
+          log("plugin " + (el.checked ? "enable" : "disable")
+            + " id=" + id + " src=plugin-panel");
+          renderInstalled();
+        });
+      listEl.querySelectorAll("[data-detail]")
+        .forEach((el) => el.onclick = () => {
+          detailId = detailId === el.dataset.detail
+            ? null : el.dataset.detail;
+          renderInstalled();
+        });
       listEl.querySelectorAll("[data-remove]")
         .forEach((el) => el.onclick = () => {
           const id = el.dataset.remove;
@@ -919,104 +1253,303 @@
           renderInstalled();
         });
       listEl.querySelectorAll("[data-run]")
-        .forEach((el) => el.onclick = async () => {
-          const rec = plugins[el.dataset.run];
-          try {
-            const pkg = H.parsePackage(rec.source);
-            await H.verifyPackage(pkg);
-            const out = await H.runPlugin(pkg, opts.snapshot,
-              grants, {
-                confirm: (manifest, title, message) =>
-                  confirm(manifest.name + "\n" + title
-                    + "\n" + message),
-                log: (manifest, message) =>
-                  opts.onLog && opts.onLog(
-                    "plugin:" + manifest.id + " " + message),
-                onCall: (tool) => opts.onLog && opts.onLog(
-                  "plugin:" + rec.manifest.id
-                  + " call " + tool),
-                // 主线注入回调接 host hook 面：
-                // editor 导航/backup 恢复/ui 驱动/
-                // rescue 动作，未注入 host 如实回
-                // nav_unavailable 等错误码。
-                editorNav: opts.onNavigate
-                  ? (action, args) => opts.onNavigate(
-                      args && args.memoId,
-                      { op: action, ...args })
-                  : undefined,
-                backupRestore: opts.onRestoreSnapshot
-                  || undefined,
-                uiDrive: opts.onUiDrive || undefined,
-                rescueClearCaches:
-                  opts.onRescueClearCaches || undefined,
-                rescueOpenReadonly:
-                  opts.onRescueOpenReadonly || undefined,
-              });
-            const side = await processSideOps(out);
-            if ((rec.manifest.uiDrive || []).length
-                && !grants.ui) {
-              log("plugin:" + rec.manifest.id
-                + " uiDrive declared but ui not granted");
-              side.notes.push("uiDrive: "
-                + t.opUnavailable);
+        .forEach((el) => el.onclick = () =>
+          runInstalled(el.dataset.run));
+    }
+    async function runInstalled(id) {
+      const rec = plugins[id];
+      if (!rec) return;
+      if (rec.enabled === false) {
+        showResult(t.runDisabled);
+        return;
+      }
+      try {
+        const pkg = H.parsePackage(rec.source);
+        await H.verifyPackage(pkg);
+        const out = await H.runPlugin(pkg, opts.snapshot,
+          grants, {
+            confirm: (manifest, title, message) =>
+              confirm(manifest.name + "\n" + title
+                + "\n" + message),
+            log: (manifest, message) =>
+              opts.onLog && opts.onLog(
+                "plugin:" + manifest.id + " " + message),
+            onCall: (tool) => {
+              recordCall(rec.manifest.name, tool, true);
+              opts.onLog && opts.onLog(
+                "plugin:" + rec.manifest.id
+                + " call " + tool);
+            },
+            editorNav: opts.onNavigate
+              ? (action, args) => opts.onNavigate(
+                  args && args.memoId,
+                  { op: action, ...args })
+              : undefined,
+            backupRestore: opts.onRestoreSnapshot
+              || undefined,
+            uiDrive: opts.onUiDrive || undefined,
+            rescueClearCaches:
+              opts.onRescueClearCaches || undefined,
+            rescueOpenReadonly:
+              opts.onRescueOpenReadonly || undefined,
+          });
+        const side = await processSideOps(out);
+        if ((rec.manifest.uiDrive || []).length
+            && !grants.ui) {
+          log("plugin:" + rec.manifest.id
+            + " uiDrive declared but ui not granted");
+          side.notes.push("uiDrive: " + t.opUnavailable);
+        }
+        if (side.forward.length && opts.onApply)
+          await opts.onApply(side.memos, side.forward);
+        else if (opts.onApply && JSON.stringify(
+            side.memos) !== JSON.stringify(
+            (opts.snapshot || {}).memos || []))
+          await opts.onApply(side.memos, []);
+        showResult(out.result);
+        if (side.notes.length)
+          resultEl.textContent += "\n"
+            + side.notes.join("\n");
+      } catch (ex) {
+        recordCall(rec.manifest.name, "plugin_run",
+          false, ex.code || "failed");
+        showResult(errText(ex));
+      }
+    }
+    async function renderStore() {
+      const listEl = bodyEl.querySelector("[data-role=list]");
+      if (!listEl) return;
+      listEl.textContent = t.loading;
+      await loadStore(false);
+      if (view !== "plugins" || tab !== "store") return;
+      const entries = storeEntries || [];
+      const chips = `<div data-role="chips"
+          style="display:flex;gap:8px;overflow-x:auto;
+            padding:4px 0 10px">`
+        + CATEGORIES.map((cat) =>
+          `<button data-cat="${cat}"
+            aria-pressed="${category === cat}"
+            style="border-radius:999px;padding:6px 14px;
+              white-space:nowrap;${category === cat
+                ? "font-weight:700" : "opacity:.75"}">
+            ${esc(lt("bridge.plugin_cat_" + cat, cat))}
+          </button>`).join("") + `</div>`;
+      const visible = entries.filter((p) =>
+        category === "all"
+        || (p.icon && p.icon.tint) === category);
+      const other = `<div style="margin-top:16px">
+        <button data-act="other-install" aria-expanded="${showOther}">
+          ${esc(t.otherInstall)} ${showOther ? "▾" : "▸"}</button>
+        <div data-role="other" style="display:${showOther
+          ? "block" : "none"};margin-top:10px">
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <input data-role="link-url" type="url" inputmode="url"
+              placeholder="${esc(t.linkPlaceholder)}"
+              style="flex:1;min-width:180px">
+            <button data-act="link-install"
+              data-safety="moment.safety.install">
+              ${esc(t.linkInstall)}</button>
+            <button data-act="file-import"
+              data-safety="moment.safety.install">
+              ${esc(t.fileImport)}</button>
+            <input data-role="file-input" type="file"
+              accept=".mplugin,.js" style="display:none">
+          </div>
+          ${note(lt("bridge.plugin_link_note", ""))}
+        </div></div>`;
+      listEl.innerHTML =
+        `<div style="display:flex;justify-content:space-between;
+            align-items:center">
+          <strong>${esc(t.store)}</strong>
+          <button data-act="refresh-store">${esc(t.refresh)}</button>
+        </div>`
+        + chips
+        + (storeError && !entries.length
+          ? `<div data-role="store-error" style="padding:12px 0">
+              ${esc(errText(storeError))}</div>`
+          : visible.length ? visible.map((p) => {
+            const inst = plugins[p.id];
+            // 商店只显状态徽章（点按跳已安装段），
+            // 更新执行只在已安装段，不留第二入口。
+            const btn = !inst
+              ? `<button data-install="${esc(p.id)}"
+                  data-safety="moment.safety.install">
+                  ${esc(t.install)}</button>`
+              : `<button data-view-installed="${esc(p.id)}">
+                  ${esc(updates[p.id]
+                    ? lt("bridge.plugin_badge_updatable",
+                        t.updateAvailable)
+                    : t.installed)}
+                  ${esc(inst.manifest.version)}</button>`;
+            const pseudo = { tools: p.tools || [],
+              uiDrive: p.uiDrive || [],
+              network: p.network || [],
+              version: p.version, author: p.author };
+            return row(locName(p), locDesc(p),
+              `${p.version} · ${p.author}`,
+              btn + `<button data-detail="${esc(p.id)}">
+                ${esc(t.detail)}</button>`,
+              detailId === p.id
+                ? detailHtml(pseudo, locDesc(p)) : "");
+          }).join("")
+          : `<div data-role="store-empty"
+              style="padding:16px 0;opacity:.7">
+              ${esc(t.storeEmpty)}</div>`)
+        + other;
+      listEl.querySelector("[data-act=refresh-store]")
+        .onclick = () => guarded("store-refresh", async () => {
+          await loadStore(true);
+          renderPlugins();
+          if (storeError) throw storeError;
+        });
+      listEl.querySelectorAll("[data-cat]")
+        .forEach((el) => el.onclick = () => {
+          category = el.dataset.cat;
+          detailId = null;
+          renderStore();
+        });
+      listEl.querySelectorAll("[data-detail]")
+        .forEach((el) => el.onclick = () => {
+          detailId = detailId === el.dataset.detail
+            ? null : el.dataset.detail;
+          renderStore();
+        });
+      listEl.querySelectorAll("[data-view-installed]")
+        .forEach((el) => el.onclick = () => {
+          tab = "installed";
+          detailId = el.dataset.viewInstalled;
+          renderPlugins();
+        });
+      listEl.querySelectorAll("[data-install]")
+        .forEach((el) => el.onclick = () =>
+          guarded("store", async () => {
+            const entry = entries.find(
+              (p) => p.id === el.dataset.install);
+            const source = await downloadSource(
+              new URL(entry.url));
+            const m = await installChain(source, {
+              expectedSha: entry.sha256, entry,
+              src: "store", sourceLabel: entry.url });
+            if (m) {
+              tab = "installed";
+              renderPlugins();
+              showResult(t.installedOk + " " + m.name
+                + " " + m.version);
             }
-            if (side.forward.length && opts.onApply)
-              await opts.onApply(side.memos, side.forward);
-            else if (opts.onApply && JSON.stringify(
-                side.memos) !== JSON.stringify(
-                (opts.snapshot || {}).memos || []))
-              await opts.onApply(side.memos, []);
-            else if (!opts.onApply && (side.forward.length
-                || JSON.stringify(side.memos)
-                  !== JSON.stringify(
-                    (opts.snapshot || {}).memos || [])))
-              side.notes.push("apply: "
-                + t.opUnavailable);
-            showResult(out.result);
-            if (side.notes.length)
-              resultEl.textContent += "\n"
-                + side.notes.join("\n");
-          } catch (ex) {
-            showResult(errText(ex));
+          }));
+      const otherBtn = listEl.querySelector(
+        "[data-act=other-install]");
+      otherBtn.onclick = () => {
+        showOther = !showOther;
+        renderStore();
+      };
+      const linkBtn = listEl.querySelector(
+        "[data-act=link-install]");
+      if (linkBtn) linkBtn.onclick = () =>
+        guarded("link", async () => {
+          const input = listEl.querySelector(
+            "[data-role=link-url]");
+          const m = await installFromLink(input.value);
+          if (m) {
+            tab = "installed";
+            renderPlugins();
+            showResult(t.installedOk + " " + m.name
+              + " " + m.version);
           }
         });
+      const fileInput = listEl.querySelector(
+        "[data-role=file-input]");
+      const fileBtn = listEl.querySelector(
+        "[data-act=file-import]");
+      if (fileBtn && fileInput) {
+        fileBtn.onclick = () => fileInput.click();
+        fileInput.onchange = () => {
+          const file = fileInput.files && fileInput.files[0];
+          fileInput.value = "";
+          if (!file) return;
+          guarded("file", async () => {
+            const m = await installFromFile(file);
+            if (m) {
+              tab = "installed";
+              renderPlugins();
+              showResult(t.installedOk + " " + m.name
+                + " " + m.version);
+            }
+          });
+        };
+      }
     }
-    root.querySelector("[data-act=link-install]").onclick =
-      () => guarded("link", async () => {
-        const input = root.querySelector("[data-role=link-url]");
-        const m = await installFromLink(input.value);
-        if (m) {
-          input.value = "";
-          renderInstalled();
-          showResult(t.installedOk + " " + m.name
-            + " " + m.version);
-        }
-      });
-    const fileInput =
-      root.querySelector("[data-role=file-input]");
-    root.querySelector("[data-act=file-import]").onclick =
-      () => fileInput.click();
-    fileInput.onchange = () => {
-      const file = fileInput.files && fileInput.files[0];
-      fileInput.value = "";
-      if (!file) return;
-      guarded("file", async () => {
-        const m = await installFromFile(file);
-        if (m) {
-          renderInstalled();
-          showResult(t.installedOk + " " + m.name
-            + " " + m.version);
-        }
-      });
-    };
+    function renderAdvanced() {
+      const { counts, local } = queueCounts();
+      const calls = load(LS_CALLS, []);
+      const statusLabel = { pending: t.queuePending,
+        done: t.queueDone, failed: t.queueFailed,
+        expired: t.queueExpired };
+      const queueDetail = local.length
+        ? local.slice().reverse().map((e) =>
+          `<div style="font-size:13px;padding:6px 0;
+              border-bottom:.5px solid rgba(128,128,128,.25)">
+            ${esc(toolLabel(e.tool || ""))}
+            · ${esc(statusLabel[e.status] || e.status || "")}
+            ${e.enqueuedAt ? " · " + esc(new Date(
+              e.enqueuedAt).toLocaleString()) : ""}
+          </div>`).join("")
+        : `<div data-role="queue-empty" style="opacity:.7;
+            padding:8px 0">${esc(t.queueEmpty)}</div>`;
+      const notifyPerm = typeof Notification !== "undefined"
+        ? Notification.permission : "denied";
+      bodyEl.innerHTML = backBtn()
+        + card(head(t.queueTitle)
+          + note(tf(t.advSummaryQueue, counts)
+            + " · " + t.queueDone + " " + counts.done
+            + " · " + t.queueExpired + " " + counts.expired)
+          + queueDetail + note(t.queueNote))
+        + card(head(t.automationTitle)
+          + note(t.shortcutsNote) + note(t.continuedNote))
+        + card(head(t.notifyTitle) + note(t.notifyNote)
+          + note(notifyPerm === "granted"
+            ? t.notifyGranted
+            : notifyPerm === "denied"
+              ? t.notifyDenied : t.notifyDefault)
+          + (notifyPerm === "default"
+            ? `<button data-act="notify-ask"
+                style="margin-top:8px">${esc(t.notifyAsk)}</button>`
+            : ""))
+        + card(head(t.recentCalls)
+          + (calls.length ? calls.map((c) =>
+            `<div style="font-size:13px;padding:6px 0;
+                border-bottom:.5px solid rgba(128,128,128,.25)">
+              ${esc(c.source)} · ${esc(toolLabel(c.tool))}
+              · ${esc(c.ok ? t.callOk : t.callFailed)}
+              <span style="opacity:.6"> · ${esc(new Date(
+                c.ts).toLocaleString())}</span>
+            </div>`).join("")
+            : `<div data-role="calls-empty" style="opacity:.7;
+                padding:8px 0">${esc(t.callsEmpty)}</div>`));
+      wireNav(bodyEl);
+      const ask = bodyEl.querySelector("[data-act=notify-ask]");
+      if (ask) ask.onclick = async () => {
+        try { await Notification.requestPermission(); }
+        catch (_) {}
+        renderAdvanced();
+      };
+    }
     root.querySelector("[data-act=close]").onclick =
       () => { root.remove(); opts.onClose && opts.onClose(); };
-    root.querySelectorAll("[data-tab]").forEach((el) =>
-      el.onclick = () => el.dataset.tab === "store"
-        ? renderStore() : renderInstalled());
-    renderGrants();
-    renderRelay();
-    renderInstalled();
+    // 首渲染：共享文案与商店索引并行拉取，
+    // 主页状态先行呈现（索引只补摘要计数）。
+    render();
+    (async () => {
+      try {
+        const code = LANG_CODES.includes(opts.lang)
+          ? opts.lang : "zh-CN";
+        const resp = await fetch("./lang/" + code + ".json");
+        if (resp.ok) L = await resp.json();
+      } catch (_) { L = {}; }
+      await loadStore(false);
+      if (document.getElementById("mn-plugin-panel") === root)
+        render();
+    })();
     // 离线队列排空闭环：开面板即排空 pending
     // （owner 绑已装插件、执行前重核声明∩当前
     // 授权、破坏性 fresh confirm、参数封存解
@@ -1075,5 +1608,5 @@
     })();
     return root;
   }
-  global.MomentPluginPanel = { openPanel };
+  global.MomentPluginPanel = { openPanel, recordCall };
 })(window);
