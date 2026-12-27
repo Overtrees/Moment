@@ -480,9 +480,13 @@ struct UserGuideView: View {
         } label: {
             HStack(alignment: .top, spacing: IconToken.rowSpacing(
                 scale: SubpageLayout.tier.chromeScale)) {
-                iconBadge(group.2.first?.icon
-                          ?? Icons.lightbulb,
-                          group: gi)
+                if let first = group.2.first {
+                    iconBadge(first)
+                } else {
+                    Image(systemName: Icons.lightbulb)
+                        .iconToken(.row, color: T.iconCreate)
+                        .accessibilityHidden(true)
+                }
                 VStack(alignment: .leading, spacing: 6) {
                     Text(Lang.t(group.0))
                         .font(boldFont(f16))
