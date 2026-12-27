@@ -673,7 +673,7 @@ extension ListView {
                 .padding(.bottom, 8)
             if multiSelect.sheetStage == .format {
                 multiExportRow(
-                    badge: "MD",
+                    glyph: .markdown,
                     title: Lang.t("export.md"),
                     detail: Lang.t("export.md_detail")) {
                     multiSelect.mdFormBundle =
@@ -682,20 +682,20 @@ extension ListView {
                     multiSelect.sheetStage = .mdOptions
                 }
                 multiExportRow(
-                    badge: "<>",
+                    glyph: .html,
                     title: Lang.t("export.html"),
                     detail: Lang.t("export.html_detail")) {
                     multiSelect.sheetStage = .htmlOptions
                 }
                 multiExportRow(
-                    badge: "PDF",
+                    glyph: .pdf,
                     title: Lang.t("export.pdf"),
                     detail: Lang.t("export.pdf_detail")) {
                     chooseMultiFormat("pdf")
                 }
             } else {
                 multiExportRow(
-                    badge: "ZIP",
+                    glyph: .zip,
                     title: Lang.t("list.multi_zip"),
                     detail: Lang.t(multiSelect.format == "md-bundle"
                         ? "list.multi_md_bundle_zip_detail"
@@ -703,7 +703,7 @@ extension ListView {
                     chooseMultiPackage(.zip)
                 }
                 multiExportRow(
-                    badge: "≡",
+                    glyph: .merge,
                     title: Lang.t("list.multi_merge"),
                     detail: Lang.t(multiSelect.format == "md-bundle"
                         ? "list.multi_md_bundle_merge_detail"
@@ -718,22 +718,25 @@ extension ListView {
     }
 
     private func multiExportRow(
-        badge: String, title: String, detail: String,
+        glyph: ExportGlyph, title: String,
+        detail: String,
         action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 12) {
-                // 徽章与编辑页导出选择同形（线 BT：
-                // 玻璃控件胶囊底+主色字，深浅对比
-                // 17.4/13.7）。
-                Text(badge)
-                    .font(FontFactory.font(
-                        size: groupFontSize - 3,
-                        weight: .bold))
-                    .foregroundStyle(T.textMain)
-                    .padding(.horizontal, 7)
-                    .padding(.vertical, 4)
-                    .glassTag(radius: Radius.pill)
-                    .frame(width: 34, height: 34)
+                // 图标与编辑页导出选择同形同源
+                // （ExportGlyph 格式字形无框，
+                // 2026-12-27 重设计）；槽认
+                // IconToken 行档 28、间距 12 与
+                // 其他页面行档收敛，标题与副标
+                // 题共同左缘随之左移 6。
+                ExportFormatIcon(glyph: glyph)
+                    .frame(
+                        width: IconToken.row.slotSize(
+                            scale: SubpageLayout.tier
+                                .chromeScale),
+                        height: IconToken.row.slotSize(
+                            scale: SubpageLayout.tier
+                                .chromeScale))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
                         .font(FontFactory.font(

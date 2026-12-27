@@ -2368,13 +2368,14 @@ if census @+ "=${ha_marker}F" 'frame(width: markerW' @f "$SRC" @f "$BVIEWSALL" @
 else
   bad "DT36-4 列表标记同源缩放缺失或旧定宽残留"
 fi
-# DT36-5 导出徽章盒同源缩放：盒随徽章字（caption2同源 f34）缩放、旧定尺寸 34 零残留。沿革：拆分 B13
-# 后导出徽章随 EditorHeader-View 迁 MomentEditorView.swift，正腿改指
+# DT36-5 导出字形槽同源缩放（2026-12-27 格式字形重设计：
+# 徽章盒 f34 退役，槽认 IconToken 行档 slotSize 乘
+# chromeScale、旧定尺寸 34 与 f34 盒零残留）。
 if census @+ =0F 'frame(width: 34, height: 34)' @f "$SRC" @f "$EVIEWALL" @. \
-   && census @f "$EVIEWALL" 'frame(width: f34, height: f34)' =1F; then
-  ok "DT36-5 导出徽章盒 f34 同源缩放"
+   && census @f "$EVIEWALL" 'IconToken.row.slotSize(' PF 'frame(width: f34, height: f34)' AF; then
+  ok "DT36-5 导出字形槽行档同源缩放"
 else
-  bad "DT36-5 导出徽章盒未同源或旧定尺寸残留"
+  bad "DT36-5 导出字形槽未同源或旧徽章盒残留"
 fi
 # DT36-6 面板/底表限高内滚三点：背景底表（实测高回写 bgSheetH 段内 ≥3 处 + 帧高上限 视口− 28）、
 # 导出面板（exportPanelH 同机制 + 上限视口 − 67）、链接表单（斜杠层 maxH 传入限高）。

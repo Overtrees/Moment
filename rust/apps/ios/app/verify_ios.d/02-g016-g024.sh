@@ -1113,9 +1113,10 @@ else
 fi
 # J20-3 标题胶囊字距（F01）：呈现 tracking + 量测kern 同步。沿革：拆分 B13 后两腿随
 # EditorHeaderView迁 MomentEditorView.swift，改指 $EVIEW。
-# 硬编清理 A 路：下限认双呈现面文件集派生（标题胶囊/导出徽章逐面在位）。
-ha_j203=$(partA gef - 'tracking(-0.2)' MomentEditorHeader.swift MomentExportPanel.swift)
-if census @f "$EVIEWALL" '.kern: -0.2' P 'tracking(-0.2)' ">=$ha_j203" && [ "$ha_j203" -gt 1 ]; then
+# 硬编清理 A 路：下限认标题胶囊呈现面派生（导出徽章
+# 2026-12-27 格式字形去框退役，不再承 tracking 面）。
+ha_j203=$(partA gef - 'tracking(-0.2)' MomentEditorHeader.swift)
+if census @f "$EVIEWALL" '.kern: -0.2' P 'tracking(-0.2)' ">=$ha_j203" && [ "$ha_j203" -ge 1 ]; then
   ok "J20-3 标题胶囊 tracking/kern -0.2 双落点"
 else
   bad "J20-3 标题字距缺失（呈现或量测）"

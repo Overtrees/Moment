@@ -380,3 +380,120 @@ struct RowChevron: View {
                 accessibilityLabel == nil)
     }
 }
+
+/// 导出格式字形（2026-12-27 用户裁定：图标
+/// 按导出格式重新设计、去框收敛、四行统一）。
+/// 整组自绘同一设计语言：24 坐标系、描边 2、
+/// 圆头圆角，与 Web icons.rs export-* 同路径
+/// 同色（双端单源口径：改形双端同改，锁
+/// [340] 对账）。字形盒 22 居中于 IconToken
+/// 行档槽 28、间距认 rowSpacing 12，与其他
+/// 页面行档统一收敛（用户同日裁定）。
+/// - markdown：M + 向下箭头（Markdown 标志
+///   语汇）。
+/// - html：</> 代码尖括号。
+/// - pdf：折角页 + 版式线条。
+/// - card：横卡 + 标题/正文线（内容卡）。
+/// - zip / merge：多选打包同族（归档盒 /
+///   叠页），与四格式同笔画同槽。
+enum ExportGlyph {
+    case markdown, html, pdf, card, zip, merge
+
+    /// 分类色逐行区分（认 IconCategory 同源
+    /// cat* 令牌，深浅双值）。
+    var color: Color {
+        switch self {
+        case .markdown, .zip: return T.catDiag
+        case .html: return T.catConnector
+        case .pdf: return T.catCreate
+        case .card, .merge: return T.catOps
+        }
+    }
+
+    /// 24 坐标系折线段（与 Web 同路径数据）。
+    var segments: [[CGPoint]] {
+        switch self {
+        case .markdown:
+            return [
+                [(3.5, 18), (3.5, 6), (8, 11),
+                 (12.5, 6), (12.5, 18)],
+                [(17.5, 6), (17.5, 15)],
+                [(14, 12), (17.5, 15.5), (21, 12)],
+            ].map { $0.map { CGPoint(x: $0.0, y: $0.1) } }
+        case .html:
+            return [
+                [(8.5, 7), (4, 12), (8.5, 17)],
+                [(15.5, 7), (20, 12), (15.5, 17)],
+                [(13.5, 5.5), (10.5, 18.5)],
+            ].map { $0.map { CGPoint(x: $0.0, y: $0.1) } }
+        case .pdf:
+            return [
+                [(7, 3.5), (13, 3.5), (18, 8.5),
+                 (18, 20.5), (7, 20.5), (7, 3.5)],
+                [(13, 3.5), (13, 8.5), (18, 8.5)],
+                [(9.5, 13), (14.5, 13)],
+                [(9.5, 16.5), (14.5, 16.5)],
+            ].map { $0.map { CGPoint(x: $0.0, y: $0.1) } }
+        case .card:
+            return [
+                [(7.5, 9.5), (13.5, 9.5)],
+                [(7.5, 13), (16.5, 13)],
+                [(7.5, 16.5), (12.5, 16.5)],
+            ].map { $0.map { CGPoint(x: $0.0, y: $0.1) } }
+        case .zip:
+            return [
+                [(4, 9), (4, 20), (20, 20), (20, 9)],
+                [(3, 4), (21, 4), (21, 9), (3, 9),
+                 (3, 4)],
+                [(10, 13), (14, 13)],
+            ].map { $0.map { CGPoint(x: $0.0, y: $0.1) } }
+        case .merge:
+            return [
+                [(9, 4), (19, 4), (19, 16)],
+                [(5, 8), (5, 20), (16, 20)],
+                [(8.5, 13), (13.5, 13)],
+                [(8.5, 16.5), (13.5, 16.5)],
+            ].map { $0.map { CGPoint(x: $0.0, y: $0.1) } }
+        }
+    }
+}
+
+/// 导出格式图标单点：字形盒 22、无框无底，
+/// 调用方给行档槽 28 帧居中。
+struct ExportFormatIcon: View {
+    let glyph: ExportGlyph
+    var body: some View {
+        Canvas { ctx, size in
+            let k = size.width / 24
+            var path = Path()
+            if glyph == .card {
+                path.addRoundedRect(
+                    in: CGRect(x: 4 * k, y: 5 * k,
+                               width: 16 * k,
+                               height: 14 * k),
+                    cornerSize: CGSize(
+                        width: 1.5 * k,
+                        height: 1.5 * k))
+            }
+            for seg in glyph.segments {
+                guard let first = seg.first
+                else { continue }
+                path.move(to: CGPoint(
+                    x: first.x * k, y: first.y * k))
+                for pt in seg.dropFirst() {
+                    path.addLine(to: CGPoint(
+                        x: pt.x * k, y: pt.y * k))
+                }
+            }
+            ctx.stroke(
+                path,
+                with: .color(glyph.color),
+                style: StrokeStyle(
+                    lineWidth: 2 * k,
+                    lineCap: .round,
+                    lineJoin: .round))
+        }
+        .frame(width: 22, height: 22)
+        .accessibilityHidden(true)
+    }
+}

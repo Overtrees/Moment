@@ -145,15 +145,16 @@ checks = {
       and ".byTruncatingTail" in card
       and ".truncatesLastVisibleLine" in card
       and "font.lineHeight" in card,
-  # 徽章不截断：内容卡行认图标徽章（Web 同
-  # 行 export 图标同口径）、无 CARD 长字徽章、
-  # 徽章盒 f34 同宽、五语标签键齐（图标无
-  # 字长面，五语同形）
+  # 字形不截断：内容卡行认 ExportGlyph.card
+  # 自绘字形（2026-12-27 格式字形重设计，
+  # Web 同行 export-card 同口径）、无 CARD
+  # 长字徽章、行档槽同宽、五语标签键齐
+  # （字形无字长面，五语同形）
   "badge_icon_no_truncate":
-      "badgeIcon: Icons.squareAndArrowUp" in panel
+      "glyph: .card" in panel
       and 'badge: "CARD"' not in panel
-      and "Image(systemName: badgeIcon)" in panel
-      and "frame(width: f34, height: f34)" in panel
+      and "ExportFormatIcon(glyph: glyph)" in panel
+      and "IconToken.row.slotSize(" in panel
       and all("export.card" in d
               for d in langs.values()),
   # 卡面令牌：深浅解析认 T 单源、无色值字面
