@@ -1530,7 +1530,70 @@ for CSSF in base.css editor.css panels.css; do
   WEBKITBF=$(grep -o '\-webkit-backdrop-filter:' "$WEB/styles/$CSSF" | wc -l)
   [ $((ALLBF - WEBKITBF)) -eq "$WEBKITBF" ] || bad "§24 $CSSF backdrop-filter 标准/前缀声明不成对（标准 $((ALLBF - WEBKITBF)) vs -webkit $WEBKITBF）"
 done
-[ $FAIL -eq 0 ] && ok "玻璃单点锁：三档罩层级联结构与 alpha 档序、滤镜 blur/saturate 档序、@supports 守卫在位、三样式文件 backdrop-filter 标准/前缀成对"
+# WebKit 展开锁（fix_web_glass_frost）：前缀版对 var()
+# 静默失效，构建期展开 -webkit- 字面量前置+标准 var
+# 后置（build.rs 内嵌四模块/build.sh editor 资产双
+# 胞胎）。锁源成对形态全覆盖（展开总性）、内联字面
+# 量与 control 令牌浅色首定义逐值、减少透明全局关
+# 断在位；字面量期望直读 tokens 单源不抄数值。
+gate python3 - "$WEB" <<'PYEOF'
+import re, sys
+from pathlib import Path
+web = Path(sys.argv[1])
+fail = []
+def strip(s):
+    return re.sub(r"/\*.*?\*/", " ", s, flags=re.S)
+tokens = strip((web / "styles/tokens.css").read_text(encoding="utf-8"))
+raw = {}
+for decl in tokens.split(";"):
+    if ":" in decl:
+        name, value = decl.split(":", 1)
+        name = name.strip()
+        if name.startswith("--") and "-filter" in name:
+            raw.setdefault(name, value.strip())
+def resolve(name, depth=0):
+    if name not in raw or depth > 8:
+        return None
+    m = re.fullmatch(r"var\((--[\w-]+)\)", raw[name])
+    return resolve(m.group(1), depth + 1) if m else raw[name]
+pair = re.compile(
+    r"(?:backdrop-filter:\s*(?P<v1>var\(--[\w-]+\)|none)\s*;\s*-webkit-backdrop-filter:\s*(?P=v1)"
+    r"|-webkit-backdrop-filter:\s*(?P<v2>var\(--[\w-]+\)|none)\s*;\s*backdrop-filter:\s*(?P=v2))"
+    r"(?=\s*[;}])")
+for f in ("base.css", "editor.css", "panels.css"):
+    src = strip((web / f"styles/{f}").read_text(encoding="utf-8"))
+    decls = len(re.findall(r"(?<!-webkit-)backdrop-filter:", src)) \
+        - len(re.findall(r"@supports[^{]*backdrop-filter:", src))
+    pairs = pair.findall(src)
+    if decls != len(pairs):
+        fail.append(f"§24 {f} backdrop 声明 {decls} 处、成对可展开 {len(pairs)} 对（未成对面构建展开硬失败）")
+    for v1, v2 in pairs:
+        v = v1 or v2
+        if v != "none":
+            name = re.fullmatch(r"var\((--[\w-]+)\)", v).group(1)
+            if resolve(name) is None:
+                fail.append(f"§24 {f} {name} 无令牌字面量可展开")
+control = resolve("--glass-control-filter")
+for rel in ("src/list.rs", "src/editor/export.rs"):
+    src = (web / rel).read_text(encoding="utf-8")
+    if f"-webkit-backdrop-filter:{control};backdrop-filter:var(--glass-control-filter)" not in src:
+        fail.append(f"§24 {rel} 内联 -webkit- 字面量应为 control 令牌浅色值 {control} 前置+标准 var 后置")
+    if "-webkit-backdrop-filter:var(" in src:
+        fail.append(f"§24 {rel} 残留 -webkit-backdrop-filter var() 形态")
+build_rs = (web / "build.rs").read_text(encoding="utf-8")
+build_sh = (web / "build.sh").read_text(encoding="utf-8")
+if "fn expand_webkit_backdrop" not in build_rs or "expand_webkit_backdrop(" not in build_rs.split("fn main()")[-1]:
+    fail.append("§24 build.rs 玻璃 WebKit 展开未接入主循环")
+if "def expand(m):" not in build_sh or "pair.sub(expand, css)" not in build_sh:
+    fail.append("§24 build.sh editor 资产玻璃 WebKit 展开双胞胎缺失")
+base = (web / "styles/base.css").read_text(encoding="utf-8")
+if "* { -webkit-backdrop-filter: none !important; }" not in base:
+    fail.append("§24 base.css 减少透明段缺 -webkit- 全局关断（字面量展开版不认令牌 none）")
+for f in fail:
+    print("✗ " + f)
+sys.exit(1 if fail else 0)
+PYEOF
+[ $FAIL -eq 0 ] && ok "玻璃单点锁：三档罩层级联结构与 alpha 档序、滤镜 blur/saturate 档序、@supports 守卫在位、三样式文件 backdrop-filter 标准/前缀成对可展开、内联字面量认 control 令牌、构建双展开与减少透明关断在位"
 
 # --- 25) 设置页分区重组锁（fix_settings_reorg，2026-11-28 定案；节号沿革：本线自带 §24，0.9.69 合并时玻璃先到留 §24、本节改号 §25） ---
 # 分区归属（与原生同构）：外观（文字大小/语言）→ 数据（备份/

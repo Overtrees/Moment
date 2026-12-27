@@ -78,7 +78,7 @@ pub(super) fn TitleDock(
                     class: "editor-avatar-button",
                     r#type: "button",
                     aria_label: "{crate::i18n::t(\"editor.avatar_aria\")}",
-                    style: if avatar_state.is_some() { "border:none;background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none" } else { "" },
+                    style: if avatar_state.is_some() { "border:none;background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none" } else { "" },
                     onclick: move |_| {
                         spawn(async move {
                             let mut eval = document::eval(

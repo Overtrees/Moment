@@ -29,12 +29,45 @@ cargo run --quiet -p moment-gen-index -- --check
 # 桥本体逐字不变、仅包函数形态供 dioxus 通道调用；
 # CSS 以 JSON 串注入占位 style#mn-editor-css。
 EDITOR_ASSET=$(WEB_DIR="$WEB_DIR" python3 - <<'PYEOF'
-import hashlib, json, os, pathlib
+import hashlib, json, os, pathlib, re
 web = pathlib.Path(os.environ["WEB_DIR"])
 bridge = "".join(
     (web / f"src/editor/js/{n}.js").read_text(encoding="utf-8")
     for n in ("core", "selection", "md-session", "canvas", "apply", "drag"))
 css = (web / "styles/editor.css").read_text(encoding="utf-8")
+# 玻璃滤镜 WebKit 展开（fix_web_glass_frost，build.rs
+# expand_webkit_backdrop 双胞胎）：WebKit 前缀版
+# backdrop-filter 对 var() 静默失效且别名后置覆盖
+# 标准版，-webkit- 版展开为 tokens.css 令牌浅色
+# 字面量并前置、标准版保留 var() 后置。未成对
+# 声明硬失败，不静默漏面。
+tokens = re.sub(r"/\*.*?\*/", " ", (web / "styles/tokens.css").read_text(encoding="utf-8"), flags=re.S)
+raw = {}
+for decl in tokens.split(";"):
+    if ":" in decl:
+        name, value = decl.split(":", 1)
+        name = name.strip()
+        if name.startswith("--") and "-filter" in name:
+            raw.setdefault(name, value.strip())
+def resolve(name, depth=0):
+    assert name in raw, f"玻璃滤镜令牌 {name} 在 tokens.css 无首定义"
+    assert depth < 8, f"玻璃滤镜令牌 var 链过深：{name}"
+    m = re.fullmatch(r"var\((--[\w-]+)\)", raw[name])
+    return resolve(m.group(1), depth + 1) if m else raw[name]
+literals = {k: resolve(k) for k in raw}
+pair = re.compile(
+    r"(?:backdrop-filter:\s*(?P<v1>var\(--[\w-]+\)|none)\s*;\s*-webkit-backdrop-filter:\s*(?P=v1)"
+    r"|-webkit-backdrop-filter:\s*(?P<v2>var\(--[\w-]+\)|none)\s*;\s*backdrop-filter:\s*(?P=v2))"
+    r"(?=\s*[;}])")
+def expand(m):
+    value = m.group("v1") or m.group("v2")
+    if value == "none":
+        return "-webkit-backdrop-filter: none; backdrop-filter: none"
+    name = re.fullmatch(r"var\((--[\w-]+)\)", value).group(1)
+    assert name in literals, f"玻璃滤镜令牌 {name} 无字面量"
+    return f"-webkit-backdrop-filter: {literals[name]}; backdrop-filter: var({name})"
+css = pair.sub(expand, css)
+assert "-webkit-backdrop-filter: var(" not in css, "展开后仍残留 -webkit-backdrop-filter var() 形态"
 body = (
     "window.__mnEditorAssetGen='__GEN__';\n"
     "(function(){var s=document.getElementById('mn-editor-css');"

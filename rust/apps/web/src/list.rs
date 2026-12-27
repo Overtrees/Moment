@@ -1477,7 +1477,12 @@ pub(crate) fn AvatarContent(remount_gen: u32, src_gen: u32) -> Element {
         } else {
             div {
                 key: "{remount_gen}",
-                style: "width:var(--home-avatar);height:var(--home-avatar);backdrop-filter:var(--glass-control-filter);-webkit-backdrop-filter:var(--glass-control-filter);border-radius:var(--radius-circle);background:var(--glass-control-bg);border:0.5px solid var(--glass-control-border);display:block;overflow:hidden;",
+                // -webkit- 版字面量前置（fix_web_glass_frost：
+                // WebKit 前缀版 backdrop-filter 对 var() 静默
+                // 失效，字面量 = --glass-control-filter 浅色
+                // 首定义，verify §24 锁逐值；标准版 var 后置
+                // 认令牌深浅）。
+                style: "width:var(--home-avatar);height:var(--home-avatar);-webkit-backdrop-filter:blur(12px) saturate(1.5);backdrop-filter:var(--glass-control-filter);border-radius:var(--radius-circle);background:var(--glass-control-bg);border:0.5px solid var(--glass-control-border);display:block;overflow:hidden;",
                 span {
                     class: "dino-avatar-face",
                     dangerous_inner_html: "{dino}"
