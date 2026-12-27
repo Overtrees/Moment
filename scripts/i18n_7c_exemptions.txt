@@ -102,17 +102,14 @@ zh-TW:settings.tips
 zh-TW:settings.version
 zh-TW:slash.bold
 zh-TW:slash.callout_sub
-zh-TW:slash.divider_sub
 zh-TW:slash.formula
 zh-TW:slash.highlight
 zh-TW:slash.no_match
 zh-TW:slash.panel_label
-zh-TW:slash.paragraph_sub
 zh-TW:slash.quote
 zh-TW:slash.recent
 zh-TW:slash.recent_pill
 zh-TW:slash.table
-zh-TW:slash.table_sub
 zh-TW:time.am
 zh-TW:time.pm
 zh-TW:weather.cond.clear
