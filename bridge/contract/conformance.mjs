@@ -24,7 +24,8 @@
 //     Ed25519 验签）
 import { createHash, createPublicKey, verify }
   from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync }
+  from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -370,6 +371,93 @@ for (const entry of index.plugins || []) {
   check(`${tag} Ed25519 验签`,
     verify(null, payload, pub,
       Buffer.from(manifest.signature, "base64")));
+}
+
+// Web 宿主实跑（2026-12-27 宿主 API 一期）：
+// 直接加载 host.js 本体，验签函数验全部示例包
+// （带 icon/network 段载荷与 iOS 逐字同义）、
+// 篡改负对照、capabilities 形状、read 门。
+// 负对照：改 icon tint / 加 network 域 / 改正文
+// 一字节，Web 验签必拒（漏段实现会在此红）。
+{
+  (0, eval)(webSrc);
+  const H = globalThis.MomentPluginHost;
+  check("Web 宿主本体可加载", !!H);
+  const files = readdirSync(join(ROOT,
+    "bridge/plugins/examples"))
+    .filter((f) => f.endsWith(".mplugin")).sort();
+  let verified = 0;
+  const verifyFails = [];
+  for (const f of files) {
+    const src = read("bridge/plugins/examples/" + f);
+    try {
+      await H.verifyPackage(H.parsePackage(src));
+      verified++;
+    } catch (e) { verifyFails.push(f + ":" + e.code); }
+  }
+  check(`Web 验签实跑示例包全过 (${verified}/${files.length})`,
+    verified === files.length && files.length > 0,
+    verifyFails.join(", "));
+  const sample = read(
+    "bridge/plugins/examples/batch-tag.mplugin");
+  const tamperCode = async (src) => {
+    try {
+      await H.verifyPackage(H.parsePackage(src));
+      return "ok";
+    } catch (e) { return e.code; }
+  };
+  check("Web 验签负对照 icon 篡改必拒",
+    await tamperCode(sample.replace(
+      '"tint":"create"', '"tint":"ops"'))
+      === "plugin_signature_invalid");
+  check("Web 验签负对照 network 增声明必拒",
+    await tamperCode(sample.replace(
+      '"icon":', '"network":["evil.example.com"],"icon":'))
+      === "plugin_signature_invalid");
+  check("Web 验签负对照正文一字节必拒",
+    await tamperCode(sample + " ")
+      === "plugin_signature_invalid");
+  // capabilities 形状：hostVersion/features/limits
+  // 在位，缺面回 false 不缺键，tools 只回真可调集
+  // （声明∩授权含 read∩实现）。
+  const capMan = { id: "x.cap", tools: ["notes_list",
+    "notes_create", "ops_refresh", "uitest_run"] };
+  const caps = H.capabilities(capMan,
+    { read: true, write: false, ops: false }, {});
+  check("capabilities hostVersion/features/limits 在位",
+    typeof caps.hostVersion === "string"
+    && caps.features.net === false
+    && caps.features.share === false
+    && caps.features.config === false
+    && caps.features.ai === false
+    && caps.features.call === true
+    && caps.limits.resultBytes > 0
+    && caps.limits.scriptBytes > 0);
+  check("capabilities tools 只回真可调集",
+    JSON.stringify(caps.tools) === '["notes_list"]'
+    && caps.declaredTools.length === 4
+    && JSON.stringify(caps.layers.read)
+      === '["notes_list"]',
+    JSON.stringify(caps.tools));
+  const capsNoRead = H.capabilities(capMan,
+    { read: false, write: true, ops: true }, {});
+  check("capabilities 未授 read 有效集无只读件",
+    !capsNoRead.tools.includes("notes_list")
+    && capsNoRead.tools.includes("notes_create"));
+  // read 门强制：未授 read 分发器拒只读工具，
+  // 授 read 放行（负对照成对）。
+  const snap = { memos: [], md: {}, html: {}, diag: [] };
+  const dNo = H.makeDispatcher(snap,
+    { read: false, write: true, ops: true }, {});
+  let readGateCode = "ok";
+  try { await dNo.call(capMan, "notes_list", {}); }
+  catch (e) { readGateCode = e.code; }
+  const dYes = H.makeDispatcher(snap,
+    { read: true }, {});
+  const listed = await dYes.call(capMan, "notes_list", {});
+  check("Web read 门强制（未授拒/授后行）",
+    readGateCode === "scope_denied"
+    && Array.isArray(listed.items));
 }
 
 // 批量打标签确认行为锁（2026-12-27 补确认）：

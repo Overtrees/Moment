@@ -37,6 +37,9 @@
   const LIMITS = { timeoutMs: 5000, maxCalls: 200,
     scriptBytes: 262144, resultBytes: 262144,
     exportBytes: 524288 };
+  // 宿主 API 实现版本（capabilities.hostVersion；
+  // 与 apiVersion 同步演进，非 App 营销版本）。
+  const HOST_VERSION = "1.0";
   const TOOLSET = new Set(REGISTRY.tools);
   const WRITE = new Set(REGISTRY.write);
   const OPS = new Set(REGISTRY.ops);
@@ -94,15 +97,51 @@
         "author","tools","publicKey","signature"])
       if (manifest[f] === undefined || manifest[f] === "")
         throw err("plugin_bad_package", "missing " + f);
+    // 字段形态与 iOS 解析同口径：字符串字段非空、
+    // tools 非空字符串数组、控制字符禁入（签名载荷
+    // 拼接歧义防线）、id 字符集、apiVersion 主
+    // 版本兼容矩阵（仅认主版本 1）。
+    const fields = [manifest.id, manifest.name,
+      manifest.version, manifest.apiVersion,
+      manifest.author];
+    if (!fields.every((f) => typeof f === "string" && f
+          && ![...f].some((c) => c.codePointAt(0) < 0x20
+            || c.codePointAt(0) === 0x7f))
+        || !Array.isArray(manifest.tools)
+        || !manifest.tools.length
+        || !manifest.tools.every(
+          (t) => typeof t === "string" && t)
+        || !/^[\p{L}\p{N}._-]+$/u.test(manifest.id))
+      throw err("plugin_bad_package",
+        "plugin manifest fields invalid");
+    if (String(manifest.apiVersion).split(".")[0]
+        !== REGISTRY.apiVersion.split(".")[0])
+      throw err("plugin_api_incompatible",
+        "plugin apiVersion " + manifest.apiVersion
+        + " not supported by host "
+        + REGISTRY.apiVersion);
     return { manifest, body: source.slice(close + 2) };
   }
+  // 签名载荷单点：与 iOS signingPayload / 作者工具
+  // sign-plugin payload 逐字同义——ui/net 段仅在
+  // 声明非空时出现，icon 段在位时以 \n 收尾、
+  // 缺席时单 \n 收尾。漏段即带 icon/network 包
+  // 全拒（2026-12-27 一期修复，conformance 实跑
+  // 本函数验 28 件 + 篡改负对照）。
   function signaturePayload(manifest, body) {
     const head = ["moment-plugin-v1", manifest.id,
       manifest.name, manifest.version, manifest.apiVersion,
       manifest.author, manifest.publicKey,
       [...manifest.tools].sort().join(",")].join("\n")
       + ((manifest.uiDrive || []).length
-        ? "\nui:" + [...manifest.uiDrive].sort().join(",") + "\n"
+        ? "\nui:" + [...manifest.uiDrive].sort().join(",")
+        : "")
+      + ((manifest.network || []).length
+        ? "\nnet:" + [...manifest.network].sort().join(",")
+        : "")
+      + (manifest.icon
+        ? "\nicon=" + manifest.icon.symbol + ":"
+            + manifest.icon.tint + "\n"
         : "\n");
     const hb = enc.encode(head); const bb = enc.encode(body);
     const out = new Uint8Array(hb.length + bb.length);
@@ -130,15 +169,94 @@
     for (const u of manifest.uiDrive || [])
       if (!["tap","scroll","input"].includes(u))
         bad.push("uiDrive:" + u);
+    // network 域值域与 icon 值域同 iOS 解析：
+    // 小写域名形态、symbol 字符集 + tint 分类集，
+    // 半声明（只给一字段）拒，不静默回落。
+    for (const d of manifest.network || [])
+      if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(d))
+        bad.push("network:" + d);
+    if (manifest.icon !== undefined
+        && manifest.icon !== null) {
+      const icon = manifest.icon;
+      if (typeof icon !== "object"
+          || !/^[a-z0-9.]+$/.test(icon.symbol || "")
+          || !["ops","diag","create","connector"]
+              .includes(icon.tint))
+        bad.push("icon:invalid");
+    }
     if (bad.length)
       throw err("plugin_declaration_rejected", bad.join(", "));
     return true;
   }
+  // 有效集 = 声明 ∩ 授权（含 read 门：未授 read
+  // 只读工具亦不可调，与 iOS callableTools 同
+  // 口径）∩ 本端真实现集。capabilities.tools
+  // 只回此集，不虚报未实现/未授权件。
   function effectiveTools(manifest, grants) {
-    return (manifest.tools || []).filter((t) => {
-      const layer = toolLayer(t);
-      return layer === "read" || grants[layer] === true;
-    }).sort();
+    grants = grants || {};
+    return (manifest.tools || []).filter((t) =>
+      IMPLEMENTED.has(t)
+      && grants[toolLayer(t)] === true).sort();
+  }
+  // capabilities 单点（Worker 注入与 conformance
+  // 同读此函数）：hostVersion/features/limits
+  // 加性扩展，缺面回 false 不缺键；tools 只回真
+  // 可调集（声明∩授权∩实现），declaredTools 回
+  // 声明全集供插件自查差集；layers 按层拆有效集。
+  function capabilities(manifest, grants, hooks) {
+    grants = grants || {}; hooks = hooks || {};
+    const tools = effectiveTools(manifest, grants);
+    const layers = { read: [], write: [], ops: [] };
+    for (const t of tools) layers[toolLayer(t)].push(t);
+    const uiDeclared = [...(manifest.uiDrive || [])];
+    const uiUsable = grants.ui === true
+      && uiDeclared.length > 0
+      && typeof hooks.uiDrive === "function";
+    return {
+      apiVersion: REGISTRY.apiVersion,
+      hostVersion: HOST_VERSION,
+      platform: "web",
+      transport: "web-local",
+      tools,
+      declaredTools: [...(manifest.tools || [])].sort(),
+      layers,
+      grants: { read: grants.read === true,
+        write: grants.write === true,
+        ops: grants.ops === true,
+        ui: grants.ui === true },
+      timeoutSeconds: LIMITS.timeoutMs / 1000,
+      maxCalls: LIMITS.maxCalls,
+      limits: { timeoutMs: LIMITS.timeoutMs,
+        maxCalls: LIMITS.maxCalls,
+        scriptBytes: LIMITS.scriptBytes,
+        resultBytes: LIMITS.resultBytes,
+        exportBytes: LIMITS.exportBytes,
+        dataQuotaBytes: DATA_QUOTA_BYTES,
+        dataMaxKeys: DATA_MAX_KEYS,
+        dataValueBytes: DATA_VALUE_BYTES,
+        queuePendingMax: QUEUE_PENDING_MAX,
+        eventQueueCap: EVENT_QUEUE_CAP },
+      features: { call: true, confirm: true, log: true,
+        uiDrive: uiUsable, data: true, events: true,
+        queue: true, queueDrain: false,
+        net: false, share: false, config: false,
+        ai: false, commands: false, triggers: false },
+      uiDrive: grants.ui === true ? uiDeclared : [],
+      implementedTools: [...IMPLEMENTED].sort(),
+      events: { transport: "web-local", sealed: false,
+        topics: [...EVENT_TOPICS],
+        queueCap: EVENT_QUEUE_CAP },
+      queue: { transport: "web-local", enqueue: true,
+        drain: false,
+        pendingMax: QUEUE_PENDING_MAX,
+        ttlMinMs: QUEUE_TTL_MIN_MS,
+        ttlMaxMs: QUEUE_TTL_MAX_MS,
+        ttlDefaultMs: QUEUE_TTL_DEFAULT_MS },
+      data: { namespace: "plugin",
+        quotaBytes: DATA_QUOTA_BYTES,
+        maxKeys: DATA_MAX_KEYS,
+        valueBytes: DATA_VALUE_BYTES },
+    };
   }
 
   // ── 分发器（快照面，写面记录 ops 待宿主落盘）──
@@ -521,6 +639,7 @@
   }
 
   function makeDispatcher(snapshot, grants, hooks) {
+    grants = grants || {}; hooks = hooks || {};
     // snapshot: {memos:[memo...], md:{id:md}, html:{id:html},
     //   diag:[...]}；memo 为落盘态 JSON。
     const memos = JSON.parse(JSON.stringify(snapshot.memos || []));
@@ -2258,7 +2377,9 @@
         if (!(manifest.tools || []).includes(tool))
           throw err("scope_denied", "undeclared " + tool);
         const layer = toolLayer(tool);
-        if (layer !== "read" && grants[layer] !== true)
+        // read 门强制（同 iOS callableTools）：未授
+        // read 只读工具亦拒，不恒授放行。
+        if (grants[layer] !== true)
           throw err("scope_denied", layer + " not granted");
         if (!IMPLEMENTED.has(tool))
           throw err("tool_unavailable_on_web", tool);
@@ -2438,29 +2559,7 @@
             {kind:"confirm",title,message}));},
           log(message){syncRequest(
             {kind:"log",message:String(message)});},
-          capabilities(){return {
-            apiVersion:${JSON.stringify(REGISTRY.apiVersion)},
-            platform:"web",
-            tools:d.effectiveTools,
-            implementedTools:${JSON.stringify(
-              [...IMPLEMENTED].sort())},
-            timeoutSeconds:${LIMITS.timeoutMs / 1000},
-            maxCalls:${LIMITS.maxCalls},
-            uiDrive:(d.grants&&d.grants.ui===true)
-              ?(d.manifest.uiDrive||[]):[],
-            events:{transport:"web-local",sealed:false,
-              topics:${JSON.stringify(EVENT_TOPICS)},
-              queueCap:${EVENT_QUEUE_CAP}},
-            queue:{transport:"web-local",
-              enqueue:true,
-              pendingMax:${QUEUE_PENDING_MAX},
-              ttlMinMs:${QUEUE_TTL_MIN_MS},
-              ttlMaxMs:${QUEUE_TTL_MAX_MS},
-              ttlDefaultMs:${QUEUE_TTL_DEFAULT_MS}},
-            data:{namespace:"plugin",
-              quotaBytes:${DATA_QUOTA_BYTES},
-              maxKeys:${DATA_MAX_KEYS},
-              valueBytes:${DATA_VALUE_BYTES}}};},
+          capabilities(){return d.capabilities;},
           ui:Object.freeze({
             tap(x,y){return unwrap(syncRequest(
               {kind:"ui",action:"tap",args:{x,y}}));},
@@ -2568,7 +2667,8 @@
       const pumpDone = pump();
       worker.postMessage({ sab, body: pkg.body,
         manifest: pkg.manifest, grants,
-        effectiveTools: effectiveTools(pkg.manifest, grants) });
+        capabilities: capabilities(
+          pkg.manifest, grants, hooks) });
       const out = await done;
       pumping = false;
       await pumpDone.catch(() => {});
@@ -2584,8 +2684,10 @@
     }
   }
 
-  global.MomentPluginHost = { REGISTRY, LIMITS, parsePackage,
+  global.MomentPluginHost = { REGISTRY, LIMITS, HOST_VERSION,
+    parsePackage, signaturePayload,
     verifyPackage, declarationCheck, effectiveTools,
+    capabilities,
     makeDispatcher, runPlugin, sha256Hex, docHashOf,
     toolLayer, clearPluginData,
     DATA_LIMITS: { quotaBytes: DATA_QUOTA_BYTES,
