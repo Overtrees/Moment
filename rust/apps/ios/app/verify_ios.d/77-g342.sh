@@ -87,7 +87,10 @@ checks = {
       # = BridgePluginShare.enabled ∩ share 声明，
       # 不再恒 false；开关默认关仍不虚报。
       '"share": BridgePluginShare.enabled',
-      '"config": false',
+      # 血统改判（配置实现段随 276）：
+      # features.config 渲染/存储齐备翻
+      # true，面锁 [369]，不再恒 false。
+      '"config": true',
       '"ai": false', '"poll": false',
       '"enqueue": false'))
       and "relayExecutedTools" in crypto

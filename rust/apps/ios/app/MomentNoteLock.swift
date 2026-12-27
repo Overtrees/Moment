@@ -518,117 +518,116 @@ struct NoteLockGateView: View {
     @ScaledMetric(relativeTo: .footnote) private var f13: CGFloat = 13
     @ScaledMetric(relativeTo: .subheadline) private var f15Gate: CGFloat = 15
 
+    // 类型推断根治（CI sim-build：body 整树 failed
+    // to produce diagnostic）：body 只拼子视图，各
+    // 子视图独立 some View 分段推断、派生值显式定
+    // 型；层级/修饰序/值全同原样，行为视觉零变更。
     var body: some View {
         ZStack(alignment: .topLeading) {
             T.bg.ignoresSafeArea()
-            Button(action: onBack) {
-                Image(systemName: Icons.chevronLeft)
-                    .font(FontFactory.font(
-                        size: f20, weight: .bold))
-                    .foregroundStyle(T.textMain)
-                    .frame(width: 46, height: 46)
-                    .glassControl(radius: Radius.pill)
-                    .accessibilityHidden(true) // 批三图标统一
-            }
-            // 返回钮文案认通用「返回」（锁定批
-            // 三：旧 export.back_aria「返回更多
-            // 菜单」与门面语义不符）。
-            .accessibilityLabel(
-                Lang.t("common.back_aria"))
-            .padding(.leading, 16)
-            .padding(.top, 7)
-            VStack(spacing: 14) {
-                Image(systemName: Icons.lockFill)
-                    .font(FontFactory.font(
-                        size: 44, weight: .regular))
-                    .foregroundStyle(T.iconSafe)
-                    .accessibilityHidden(true)
-                Text(title.isEmpty
-                     ? Lang.t("list.untitled") : title)
-                    .font(FontFactory.font(
-                        size: f20, weight: .bold))
-                    .foregroundStyle(T.textMain)
-                    .lineLimit(2)
-                    .multilineTextAlignment(.center)
-                Text(Lang.t("lock.gate_sub"))
-                    .font(FontFactory.font(
-                        size: f13, weight: .regular))
-                    .foregroundStyle(T.glassSubtitle)
-                    .multilineTextAlignment(.center)
-                // 红字防跳（过渡批二）：恒占一行
-                // 高，出现只 180ms 淡入不推挤钮。
-                Text(unavailable
-                     ? Lang.t("lock.unavailable")
-                     : failed ? Lang.t("lock.failed") : " ")
-                    .font(FontFactory.font(
-                        size: f13, weight: .bold))
-                    .foregroundStyle(T.iconDanger)
-                    .multilineTextAlignment(.center)
-                    .lineLimit(2)
-                    .opacity(unavailable || failed ? 1 : 0)
-                    .animation(.easeOut(duration: 0.18),
-                        value: unavailable || failed)
-                    .accessibilityHidden(
-                        !(unavailable || failed))
-                Button(action: onUnlock) {
-                    HStack(spacing: 8) {
-                        // 图标槽恒定同位：转圈只换
-                        // 槽内、文案恒定不跳宽；切换
-                        // 150ms 淡入淡出不瞬切（过
-                        // 渡批二），整钮变暗同拍。
-                        ZStack {
-                            if lockSession.authInFlight {
-                                ProgressView()
-                                    .tint(T.onAccent)
-                                    .transition(.opacity)
-                            } else {
-                                Image(systemName:
-                                    lockSession.authIcon)
-                                    .transition(.opacity)
-                            }
-                        }
-                        .frame(width: 20, height: 20)
-                        .accessibilityHidden(true) // 批三图标统一
-                        Text(Lang.t(
-                            "lock.gate_unlock"))
-                    }
-                    .font(FontFactory.font(
-                        size: f17, weight: .bold))
-                    .foregroundStyle(T.onAccent)
-                    .padding(.horizontal, 22)
-                    .frame(minHeight: 48)
-                    .dialogButtonGlass(tint: T.accent)
-                    .opacity(lockSession.authInFlight
-                             || unavailable ? 0.55 : 1)
-                    .animation(.easeOut(duration: 0.15),
-                        value: lockSession.authInFlight)
-                    .animation(.easeOut(duration: 0.15),
-                        value: unavailable)
-                }
-                .buttonStyle(.plain)
-                .disabled(lockSession.authInFlight
-                          || unavailable)
-                .padding(.top, 6)
-                if unavailable {
-                    Button(Lang.t(
-                        "lock.open_settings")) {
-                        if let url = URL(string:
-                            UIApplication
-                            .openSettingsURLString) {
-                            UIApplication.shared
-                                .open(url)
-                        }
-                    }
-                    .font(FontFactory.font(
-                        size: f15Gate, weight: .bold))
-                    .foregroundStyle(T.iconSafe)
-                    .buttonStyle(.plain)
-                }
-            }
-            .padding(.horizontal, 32)
-            .frame(maxWidth: .infinity,
-                   maxHeight: .infinity)
+            backButton
+            gateContent
         }
+    }
+    private var statusVisible: Bool { unavailable || failed }
+    private var statusText: String { (unavailable
+        ? Lang.t("lock.unavailable")
+        : failed ? Lang.t("lock.failed") : " ") }
+    private var backButton: some View {
+        // 返回钮文案认通用「返回」（锁定批三：
+        // 旧 export.back_aria 与门面语义不符）。
+        Button(action: onBack) {
+            Image(systemName: Icons.chevronLeft)
+                .font(FontFactory.font(size: f20, weight: .bold))
+                .foregroundStyle(T.textMain)
+                .frame(width: 46, height: 46)
+                .glassControl(radius: Radius.pill)
+                .accessibilityHidden(true) // 批三图标统一
+        }
+        .accessibilityLabel(Lang.t("common.back_aria"))
+        .padding(.leading, 16).padding(.top, 7)
+    }
+    private var gateContent: some View {
+        VStack(spacing: 14) {
+            lockHeader
+            statusLine
+            unlockButton
+            if unavailable { settingsButton }
+        }
+        .padding(.horizontal, 32)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+    @ViewBuilder private var lockHeader: some View {
+        Image(systemName: Icons.lockFill)
+            .font(FontFactory.font(size: 44, weight: .regular))
+            .foregroundStyle(T.iconSafe)
+            .accessibilityHidden(true)
+        Text(title.isEmpty ? Lang.t("list.untitled") : title)
+            .font(FontFactory.font(size: f20, weight: .bold))
+            .foregroundStyle(T.textMain)
+            .lineLimit(2)
+            .multilineTextAlignment(.center)
+        Text(Lang.t("lock.gate_sub"))
+            .font(FontFactory.font(size: f13, weight: .regular))
+            .foregroundStyle(T.glassSubtitle)
+            .multilineTextAlignment(.center)
+    }
+    private var statusLine: some View {
+        // 红字防跳（过渡批二）：恒占一行高，出现
+        // 只 180ms 淡入不推挤钮。
+        Text(statusText)
+            .font(FontFactory.font(size: f13, weight: .bold))
+            .foregroundStyle(T.iconDanger)
+            .multilineTextAlignment(.center)
+            .lineLimit(2)
+            .opacity(statusVisible ? 1.0 : 0.0)
+            .animation(.easeOut(duration: 0.18), value: statusVisible)
+            .accessibilityHidden(!statusVisible)
+    }
+    @ViewBuilder private var unlockIcon: some View {
+        if lockSession.authInFlight {
+            ProgressView().tint(T.onAccent).transition(.opacity)
+        } else {
+            Image(systemName: lockSession.authIcon)
+                .transition(.opacity)
+        }
+    }
+    private var unlockButton: some View {
+        Button(action: onUnlock) {
+            HStack(spacing: 8) {
+                // 图标槽恒定同位：转圈只换槽内、文案
+                // 恒定不跳宽；切换 150ms 淡入淡出不
+                // 瞬切（过渡批二），整钮变暗同拍。
+                ZStack { unlockIcon }
+                    .frame(width: 20, height: 20)
+                    .accessibilityHidden(true) // 批三图标统一
+                Text(Lang.t("lock.gate_unlock"))
+            }
+            .font(FontFactory.font(size: f17, weight: .bold))
+            .foregroundStyle(T.onAccent)
+            .padding(.horizontal, 22)
+            .frame(minHeight: 48)
+            .dialogButtonGlass(tint: T.accent)
+            .opacity(lockSession.authInFlight
+                     || unavailable ? 0.55 : 1.0)
+            .animation(.easeOut(duration: 0.15),
+                       value: lockSession.authInFlight)
+            .animation(.easeOut(duration: 0.15), value: unavailable)
+        }
+        .buttonStyle(.plain)
+        .disabled(lockSession.authInFlight || unavailable)
+        .padding(.top, 6)
+    }
+    private var settingsButton: some View {
+        Button(Lang.t("lock.open_settings")) {
+            if let url = URL(string:
+                UIApplication.openSettingsURLString) {
+                UIApplication.shared.open(url)
+            }
+        }
+        .font(FontFactory.font(size: f15Gate, weight: .bold))
+        .foregroundStyle(T.iconSafe)
+        .buttonStyle(.plain)
     }
 }
 

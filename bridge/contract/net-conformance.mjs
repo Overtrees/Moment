@@ -137,6 +137,21 @@ check("声明字段变更条目键必变（授权不沿用）",
     ...decl.entries[0], methods: ["GET", "POST"] }));
 
 // ── 授权判定 ──
+check("GET 带正文拒（负对照）",
+  (() => {
+    const m = { ...telegram, net: [{
+      ...telegram.net[0],
+      methods: ["GET", "POST"] }] };
+    const g = { net: true, netEntries:
+      validateNetDeclaration(m).entries
+        .map(entryKey) };
+    return authorizeNetRequest({
+      manifest: m, grants: g, segments: allOn,
+      platform: "ios",
+      request: { ...tgRequest, method: "GET" },
+      context: { foreground: true } }).code
+      === "net_invalid_request";
+  })());
 check("合规请求默认逐次确认（不直放行）",
   auth({}).outcome === "confirm");
 check("用户改设 granted 前台免逐次确认",

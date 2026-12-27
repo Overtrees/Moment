@@ -9421,8 +9421,8 @@ zh = langs["zh-CN"]["guide.s6_web_body"]
 for bad in ("无配对", "授权三层", "不提供"):
     if bad in zh:
         fail.append("s6_web_body 旧话术残留 " + bad)
-if "27" not in langs["zh-CN"]["guide.s6c_body"]:
-    fail.append("官方插件计数与索引 28 件口径漂移")
+if "35" not in langs["zh-CN"]["guide.s6c_body"]:
+    fail.append("官方插件计数与索引 35 件口径漂移")
 if fail:
     print("§151 FAIL: " + "; ".join(fail)); sys.exit(1)
 print("✓ §151 Web 指南扩展九条/Web正文/五语齐/旧话术零残留")
@@ -10246,6 +10246,41 @@ if fail:
     print("§163 FAIL: "+"; ".join(fail)); raise SystemExit(1)
 print("✓ §163 全页图标语义色令牌+设置/指南/斜杠/菜单/锁定消费在位")
 PYEOF163
+[ $? -ne 0 ] && FAIL=1
+
+echo "§164 Web 配置与密钥实现段（2026-12-27 二期随276：config.js 渲染数据面/AES-GCM密文存储/脚本只读/对账卸载/凭据槽，features.config翻开）"
+python3 - <<'PYEOF164'
+from pathlib import Path
+cfg=Path("rust/apps/web/plugin-host/config.js").read_text()
+host=Path("rust/apps/web/plugin-host/host.js").read_text()
+panel=Path("rust/apps/web/plugin-host/panel.js").read_text()
+build=Path("rust/apps/web/build.sh").read_text()
+phost=Path("rust/apps/web/src/plugin_host.rs").read_text()
+fail=[]
+# 密钥存储：AES-GCM + IDB non-extractable 密钥、密文前缀键、零同步面
+for needle in ("AES-GCM","indexedDB","generateKey","moment_web_plugin_secret_v1:","resolveCredential","net_credential_missing","plugin_config_missing"):
+    if needle not in cfg: fail.append("config.js 缺 "+needle)
+if "extractable: true" in cfg or ", true," in cfg.split("generateKey")[1].split(")")[0]:
+    fail.append("WebCrypto 密钥可导出回潮")
+# 脚本面与开关：moment.config 注入、features.config 认模块在位、required 运行门
+for needle in ("config:Object.freeze","kind:\"config\"","config: configUsable","MomentPluginConfig"):
+    if needle not in host: fail.append("host.js 缺 "+needle)
+if "config: false" in host: fail.append("features.config 回退 false")
+# 面板表单：安全标记/掩码/同源风险注/保存清除接线/卸载与对账接线
+for needle in ('data-safety="moment.safety.config"','type="password"',"configSecretNote","data-config-save","clearPlugin(id)","reconcile("):
+    if needle not in panel: fail.append("panel.js 缺 "+needle)
+# 资产装载：build 拷贝 + 懒加载 config 先于 host
+if "cp plugin-host/config.js dist/plugin-config.js" not in build:
+    fail.append("build.sh 缺 config 拷贝")
+if not (0 <= phost.find("'plugin-config.js'") < phost.find("'plugin-host.js'")):
+    fail.append("plugin_host.rs config 装载序漂移")
+# 负对照：secret 明文落盘形态（localStorage 直存 secret 值）回潮即红
+if "LS_SECRET_PREFIX + pluginId, plain" in cfg:
+    fail.append("secret 明文落盘回潮")
+if fail:
+    print("§164 FAIL: "+"; ".join(fail)); raise SystemExit(1)
+print("✓ §164 Web配置实现段密文存储+脚本只读+表单安全标记+装载序在位")
+PYEOF164
 [ $? -ne 0 ] && FAIL=1
 
 echo "---"

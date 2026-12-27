@@ -410,6 +410,8 @@ pub(crate) fn open(mut data: Signal<BackupFile>) {
               try {{
                 if (!window.MomentPluginHost) {{
                   for (const name of ['plugin-share.js',
+                      'plugin-config.js',
+                      'plugin-net.js',
                       'plugin-host.js',
                       'plugin-connection.js',
                       'plugin-panel.js',

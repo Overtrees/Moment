@@ -27,6 +27,8 @@
 // 可选声明段按序插入 tools 段与正文之间：
 // uiDrive 非空追加 \nui:<排序逗号连接>，
 // network 非空追加 \nnet:<排序逗号连接>，
+// net 声明非空在 icon 段后追加
+// \nnet2:<逐条目规范 JSON>（NET.md §2），
 // config 非空追加 \ncfg:<schema 哈希>（规范形
 // sha256 小写 hex，见 BridgePluginConfigSchema），
 // icon 非空追加 \nicon=<symbol>:<tint>；
@@ -57,6 +59,11 @@ struct BridgePluginManifest: Identifiable {
     /// 绑定；features.share 默认关，关时调用
     /// 回 share_disabled 不拉起分享面。
     let share: [String]
+    /// 网络声明（二期 moment.net）：精确
+    /// 域名/方法/路径/凭据槽逐条目，空 =
+    /// 不出网。签名载荷 net2 段绑定；第五
+    /// 维授权默认关 + 逐次确认才可外发。
+    let net: [BridgePluginNetEntry]
     /// 特性图标声明（商店/已安装/实况三面同
     /// 源）：SF Symbol 名 + 分类色名
     /// （ops/diag/create/connector），空 =
@@ -65,7 +72,8 @@ struct BridgePluginManifest: Identifiable {
     let iconTint: String
     /// 配置声明（≤32 项，空 = 未声明）：
     /// schema 哈希进签名载荷 cfg 段，声明
-    /// 变更即签名失效；宿主原生渲染下一段。
+    /// 变更即签名失效；宿主原生渲染表单 +
+    /// 密钥存储认 BridgePluginConfigStore。
     let config: [BridgePluginConfigField]
     let author: String
     /// Ed25519 公钥 base64（32 字节 raw）；未签名
@@ -195,12 +203,17 @@ enum BridgePluginPackageParser {
         let configFields =
             BridgePluginConfigSchema
                 .parse(dict["config"])
+        // net 声明解析（nil = 不合规，整包拒
+        // 判定在 config 值域之后按序执行）。
+        let netEntries = BridgePluginNet.parse(
+            dict["net"], network: network)
         let manifest = BridgePluginManifest(
             id: str("id"), name: str("name"),
             version: str("version"),
             apiVersion: str("apiVersion"),
             tools: tools, uiDrive: uiDrive,
             network: network, share: share,
+            net: netEntries ?? [],
             iconSymbol: iconSymbol,
             iconTint: iconTint,
             config: configFields ?? [],
@@ -312,6 +325,12 @@ enum BridgePluginPackageParser {
             return .failure(.invalidParams(
                 "plugin config declaration invalid"))
         }
+        // net 值域（与 config 同式：任一不合规
+        // 整包拒，含 legacy network 同集对账）。
+        guard netEntries != nil else {
+            return .failure(.invalidParams(
+                "plugin net declaration invalid"))
+        }
         let body = String(source[close.upperBound...])
         guard !body.trimmingCharacters(
             in: .whitespacesAndNewlines).isEmpty
@@ -347,9 +366,11 @@ enum BridgePluginPackageParser {
                : "\ncfg:"
                    + BridgePluginConfigSchema
                        .schemaHash(m.config))
-            + (m.iconSymbol.isEmpty ? "\n"
+            + (m.iconSymbol.isEmpty ? ""
                : "\nicon=" + m.iconSymbol + ":"
-                   + m.iconTint + "\n")
+                   + m.iconTint)
+            + BridgePluginNet.canonicalSegment(m.net)
+            + "\n"
         return Data(head.utf8) + Data(package.body.utf8)
     }
 
@@ -727,6 +748,18 @@ final class BridgePluginStore: ObservableObject {
                 code: "plugin_install_failed",
                 message: "plugin file write failed"))
         }
+        // 配置对账：同 key 同 type 保留值，
+        // type 变更/key 消失删项，同 id 换
+        // 签名钥清全部 secret（防冒名继承）。
+        let previous = installed.first(
+            where: { $0.id == package.id })?
+            .package.manifest
+        BridgePluginConfigStore.reconcile(
+            old: previous,
+            new: package.manifest,
+            keyChanged: previous != nil
+                && previous!.publicKey
+                    != package.manifest.publicKey)
         var enabled = enabledIds
         enabled.insert(package.id)
         enabledIds = enabled
@@ -760,8 +793,14 @@ final class BridgePluginStore: ObservableObject {
 
     func uninstall(_ id: String) {
         // 数据隔离区随卸载删除（与 Web
-        // clearPluginData 同口径）。
+        // clearPluginData 同口径）；配置与
+        // 密钥同随卸载清（永不同步、卸载
+        // 零残留）。
         BridgePluginDataStore.clear(pluginId: id)
+        // 第五维授权随卸载清（重装不继承）。
+        BridgePluginNet.clearGrant(pluginId: id)
+        BridgePluginConfigStore.clear(
+            pluginId: id)
         if let url = fileURL(id: id) {
             try? FileManager.default.removeItem(at: url)
         }

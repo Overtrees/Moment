@@ -37,6 +37,9 @@ struct BridgePluginIndexEntry: Identifiable {
     let network: [String]
     /// 系统分享声明（与 manifest share 对账）。
     let share: [String]
+    /// 网络声明（与 manifest net 对账，认
+    /// net2 规范段同式）。
+    let net: [BridgePluginNetEntry]
     let nameI18n: [String: String]
     let descriptionI18n: [String: String]
 
@@ -133,10 +136,20 @@ enum BridgePluginIndex {
                 share: (d["share"] as? [Any])?
                     .compactMap { $0 as? String }
                     ?? [],
+                net: BridgePluginNet.parse(
+                    d["net"],
+                    network: (d["network"] as? [Any])?
+                        .compactMap { $0 as? String }
+                        ?? []) ?? [],
                 nameI18n: (d["nameI18n"]
                     as? [String: String]) ?? [:],
                 descriptionI18n: (d["descriptionI18n"]
                     as? [String: String]) ?? [:])
+            // net 声明坏形态整索引拒绝（不
+            // 部分呈现半真清单）。
+            let netOK = BridgePluginNet.parse(
+                d["net"], network: entry.network)
+                != nil
             let shaOK = entry.sha256.count == 64
                 && entry.sha256.allSatisfy {
                     $0.isNumber
@@ -156,7 +169,7 @@ enum BridgePluginIndex {
                     .isPluginFileName(
                         (urlPath as NSString)
                             .lastPathComponent),
-                  shaOK
+                  shaOK, netOK
             else {
                 return .failure(BridgeToolError(
                     code: "plugin_index_invalid",
@@ -288,6 +301,11 @@ enum BridgePluginIndex {
                               == entry.network.sorted(),
                           m.share.sorted()
                               == entry.share.sorted(),
+                          BridgePluginNet
+                              .canonicalSegment(m.net)
+                              == BridgePluginNet
+                                  .canonicalSegment(
+                                      entry.net),
                           m.publicKey == entry.publicKey,
                           m.iconSymbol
                               == entry.iconSymbol,
@@ -618,6 +636,11 @@ enum BridgePluginCapabilities {
             "queue_list", "queue_result",
         ]
         let uiGranted = scopes.contains("ui")
+        let netGrants = BridgePluginNet.loadGrants(
+            pluginId: package.id)
+        let netCap = BridgePluginNet.capability(
+            manifest: package.manifest,
+            grants: netGrants)
         let tools = effectiveTools.sorted()
         let layers: [String: Any] = [
             "read": tools.filter {
@@ -654,6 +677,7 @@ enum BridgePluginCapabilities {
                 "write": scopes.contains("write"),
                 "ops": scopes.contains("ops"),
                 "ui": uiGranted,
+                "net": netCap.grantsNet,
             ] as [String: Any],
             "timeoutSeconds":
                 BridgePluginHost.timeoutSeconds,
@@ -730,10 +754,13 @@ enum BridgePluginCapabilities {
                 "data": true, "events": true,
                 "queue": false,
                 "queueDrain": false,
-                "net": false,
+                "net": netCap.featuresNet,
                 "share": BridgePluginShare.enabled
                     && !package.manifest.share.isEmpty,
-                "config": false, "ai": false,
+                // config 渲染/密钥存储/脚本面
+                // 齐备（二期实现段）翻 true；
+                // secret 明文永不回脚本。
+                "config": true, "ai": false,
                 "commands": false,
                 "triggers": false,
                 "attachments":
@@ -758,6 +785,7 @@ enum BridgePluginCapabilities {
                 "ttlMaxMs": 7 * 24 * 3600 * 1000,
                 "ttlDefaultMs": 24 * 3600 * 1000,
             ] as [String: Any],
+            "net": netCap.net,
             "data": [
                 "namespace": "plugin",
                 "quotaBytes":

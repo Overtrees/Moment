@@ -1,7 +1,7 @@
 // ── Moment 扩展脚本宿主（JavaScriptCore 沙箱）──
 // 阶段四（docs/MCP-BRIDGE-UPGRADE.md §1.4/§2.3）：
 // JSC 系统框架零打包；无 DOM/文件/网络，宿主只
-// 注入 moment 对象（call/log/confirm/capabilities/ui/data/share）。
+// 注入 moment 对象（call/log/confirm/capabilities/ui/data/share/config/net）。
 // moment.call 与 MCP 工具同路分发：同一
 // BridgeDispatcher、同一 scope 门、同一两段提交
 // 与快照管线、同一 Diag 记行（src=plugin:<id>），
@@ -104,6 +104,22 @@ final class BridgePluginHost: ObservableObject {
         }
         guard item.enabled else {
             reject("plugin_disabled")
+            return
+        }
+        // required 配置未填拒运行（可安装、
+        // 不静默以空值执行）；补填走详情
+        // 配置表单。
+        let missingConfig =
+            BridgePluginConfigStore
+                .missingRequired(pkg.manifest)
+        guard missingConfig.isEmpty else {
+            DiagLog.shared.log(.warn,
+                "PLUGIN config_missing "
+                + "id=\(pkg.id) keys="
+                + missingConfig.joined(
+                    separator: ",")
+                + " src=plugin:\(pkg.id)")
+            reject("plugin_config_missing")
             return
         }
         if pkg.manifest.isSigned {
@@ -255,16 +271,17 @@ final class BridgePluginHost: ObservableObject {
 
 /// 单次运行会话（插件线程独占）：JSC 上下文、
 /// moment 注入、调用计数与 deadline 门。
-private final class PluginRunSession {
-    private let package: BridgePluginPackage
+final class PluginRunSession {
+    let package: BridgePluginPackage
     private let effectiveTools: Set<String>
     private let coordinator: BridgeCoordinator
     private var deadline: Date
     private let deadlineLock = NSLock()
     private var callCount = 0
     private var logCount = 0
-    private var confirmCount = 0
-    private var shareCount = 0
+    var confirmCount = 0
+    var shareCount = 0
+    var netCount = 0
     /// 持续处理取消面：系统进度 UI 取消/过期
     /// 单点置位，后续 call/ui 全拒
     /// plugin_cancelled（锁 [316]）。
@@ -285,7 +302,7 @@ private final class PluginRunSession {
         return deadline
     }
 
-    private func extendDeadline(by seconds: TimeInterval) {
+    func extendDeadline(by seconds: TimeInterval) {
         deadlineLock.lock()
         deadline = deadline.addingTimeInterval(seconds)
         deadlineLock.unlock()
@@ -431,6 +448,33 @@ private final class PluginRunSession {
             shareBlock,
             forKeyedSubscript: "__momentShare"
                 as NSString)
+        let netBlock: @convention(block)
+            (String) -> String = { [weak self] argsJSON in
+            guard let self else {
+                return Self.envelopeError(
+                    code: "plugin_host_unavailable",
+                    message: "host session ended")
+            }
+            return self.net(argsJSON: argsJSON)
+        }
+        context.setObject(
+            netBlock,
+            forKeyedSubscript: "__momentNet"
+                as NSString)
+        let configBlock: @convention(block)
+            (String, String) -> String = {
+            [weak self] op, key in
+            guard let self else {
+                return Self.envelopeError(
+                    code: "plugin_host_unavailable",
+                    message: "host session ended")
+            }
+            return self.configOp(op, key: key)
+        }
+        context.setObject(
+            configBlock,
+            forKeyedSubscript: "__momentConfig"
+                as NSString)
         let capsBlock: @convention(block)
             () -> String = { [weak self] in
             guard let self else { return "{}" }
@@ -470,6 +514,20 @@ private final class PluginRunSession {
           var ui = __momentUI;
           var data = __momentData;
           var share = __momentShare;
+          var net = __momentNet;
+          var config = __momentConfig;
+          function configOp(op, key) {
+            var env = JSON.parse(config(op,
+              String(key || "")));
+            if (!env.ok) {
+              var e = new Error(
+                env.message || env.code);
+              e.code = env.code;
+              throw e;
+            }
+            return env.undefined
+              ? undefined : env.result;
+          }
           function dataOp(op, key, value) {
             var raw = data(op, String(key || ""),
               value === undefined ? ""
@@ -540,6 +598,19 @@ private final class PluginRunSession {
               }
               return env.result;
             },
+            net: Object.freeze({
+              request: function (payload) {
+                var env = JSON.parse(net(
+                  JSON.stringify(payload || {})));
+                if (!env.ok) {
+                  var e = new Error(
+                    env.message || env.code);
+                  e.code = env.code;
+                  throw e;
+                }
+                return env.result;
+              }
+            }),
             data: Object.freeze({
               get: function (key) {
                 return dataOp("get", key);
@@ -560,18 +631,82 @@ private final class PluginRunSession {
               keys: function () {
                 return dataOp("keys", "");
               }
+            }),
+            config: Object.freeze({
+              get: function (key) {
+                return configOp("get", key);
+              },
+              has: function (key) {
+                return configOp("has", key);
+              }
             })
           });
         })();
         """)
     }
 
-    private static func envelopeError(
+    static func envelopeError(
         code: String, message: String) -> String {
         BridgeJSON.stringify([
             "ok": false, "code": code,
             "message": message,
         ]) ?? "{\"ok\":false,\"code\":\"internal\"}"
+    }
+
+    /// moment.config 原生侧：只读非密值，
+    /// secret 恒 null、未声明/未填 undefined
+    /// （信封 undefined 位区分 null）；deadline/
+    /// 配额门与 moment.call 同口径。
+    private func configOp(
+        _ op: String, key: String) -> String {
+        if cancelled {
+            return Self.envelopeError(
+                code: "plugin_cancelled",
+                message: "plugin run cancelled "
+                    + "by user or system")
+        }
+        guard Date() < currentDeadline else {
+            return Self.envelopeError(
+                code: "plugin_timeout",
+                message: "plugin execution "
+                    + "deadline exceeded")
+        }
+        callCount += 1
+        onProgress?(callCount)
+        guard callCount
+            <= BridgePluginHost.maxCallsPerRun
+        else {
+            return Self.envelopeError(
+                code: "plugin_quota_exceeded",
+                message: "call quota exceeded")
+        }
+        switch op {
+        case "get":
+            let value = BridgePluginConfigStore
+                .scriptValue(package.manifest,
+                             key: key)
+            return BridgeJSON.stringify([
+                "ok": true,
+                "result": value ?? NSNull(),
+                "undefined": value == nil,
+            ]) ?? Self.envelopeError(
+                code: "internal",
+                message: "result encode failed")
+        case "has":
+            return BridgeJSON.stringify([
+                "ok": true,
+                "result": BridgePluginConfigStore
+                    .scriptHas(package.manifest,
+                               key: key),
+            ]) ?? Self.envelopeError(
+                code: "internal",
+                message: "result encode failed")
+        default:
+            return Self.envelopeError(
+                code: "invalid_params",
+                message: "unknown config op: "
+                    + op)
+        }
     }
 
     /// moment.data 原生侧：deadline/配额门与
@@ -721,145 +856,7 @@ private final class PluginRunSession {
             message: "result encode failed")
     }
 
-    /// moment.share（二期，features.share 默认关）：
-    /// 门序与 Web share.js 同式——取消/deadline/配额
-    /// → 开关 → 声明/载荷校验 → 前台呈现。目标由
-    /// 用户选，后台/无呈现面回 share_unavailable 不
-    /// 冒充直发；等待顺延 deadline（同 confirm），
-    /// 单次运行限 maxPerRun。回 {presented,
-    /// completed,target}，取消 completed=false 不抛
-    /// 错。Diag 只记 completed，不记正文与 URL。
-    private func share(argsJSON: String) -> String {
-        func fail(_ code: String, _ msg: String) -> String {
-            Self.envelopeError(code: code, message: msg)
-        }
-        if cancelled {
-            return fail("plugin_cancelled",
-                "plugin run cancelled by user or system")
-        }
-        guard Date() < currentDeadline else {
-            return fail("plugin_timeout",
-                "plugin execution deadline exceeded")
-        }
-        callCount += 1; shareCount += 1
-        onProgress?(callCount)
-        guard callCount <= BridgePluginHost.maxCallsPerRun,
-              shareCount <= BridgePluginShare.maxPerRun
-        else { return fail("plugin_quota_exceeded",
-                    "share quota exceeded") }
-        guard BridgePluginShare.enabled else {
-            DiagLog.shared.log(.warn, "PLUGIN share_refused "
-                + "code=share_disabled src=plugin:\(package.id)")
-            return fail("share_disabled",
-                "moment.share is disabled")
-        }
-        guard let args = BridgeJSON.parseObject(argsJSON)
-        else { return fail("invalid_params",
-                    "share payload must be a JSON object") }
-        let payload: BridgePluginShare.Payload
-        switch BridgePluginShare.validate(
-            declared: package.manifest.share, args: args) {
-        case .success(let v): payload = v
-        case .failure(let e): return fail(e.code, e.message)
-        }
-        let sem = DispatchSemaphore(value: 0)
-        var outcome: [String: Any]?
-        let started = Date()
-        DispatchQueue.main.async {
-            // 后台拒绝：非前台活跃不拉起。
-            guard UIApplication.shared.applicationState
-                    == .active,
-                  let top = Self.topViewController()
-            else { sem.signal(); return }
-            BridgePluginShare.present(payload, from: top) {
-                outcome = $0; sem.signal()
-            }
-        }
-        _ = sem.wait(timeout: .now()
-            + BridgePluginShare.waitMaxSeconds)
-        extendDeadline(
-            by: Date().timeIntervalSince(started))
-        guard let outcome else {
-            DiagLog.shared.log(.warn, "PLUGIN share_refused "
-                + "code=share_unavailable "
-                + "src=plugin:\(package.id)")
-            return fail("share_unavailable",
-                "system share sheet unavailable "
-                + "(background or no presenter)")
-        }
-        DiagLog.shared.log(.info, "PLUGIN share_result "
-            + "completed=\((outcome["completed"] as? Bool) == true ? 1 : 0) "
-            + "src=plugin:\(package.id)")
-        return BridgeJSON.stringify(
-            ["ok": true, "result": outcome])
-            ?? fail("internal", "result encode failed")
-    }
-
-    /// moment.confirm：删除类插件两段确认单点
-    /// （预览清单→用户确认执行，不静默删）。
-    /// 主队列弹系统 alert 阻塞插件线程等用户
-    /// 裁定；等待时长顺延 deadline（思考时间
-    /// 不计执行超时）；无呈现面/超时未答一律
-    /// 回 false（默认拒绝）。标题带插件名防冒充
-    /// 系统提示，正文截断防刷屏。
-    private func confirm(
-        title: String, message: String) -> Bool {
-        // 限次（一期⑧）：超限回 false 默认
-        // 拒绝，不再弹窗刷扰用户。
-        confirmCount += 1
-        guard confirmCount
-            <= BridgePluginHost.maxConfirmsPerRun
-        else {
-            DiagLog.shared.log(.warn,
-                "PLUGIN confirm_rate_limited "
-                + "id=\(package.id) limit="
-                + "\(BridgePluginHost.maxConfirmsPerRun)"
-                + " src=plugin:\(package.id)")
-            return false
-        }
-        let sem = DispatchSemaphore(value: 0)
-        var accepted = false
-        let started = Date()
-        DiagLog.shared.log(.info,
-            "PLUGIN confirm_shown id=\(package.id) "
-            + "src=plugin:\(package.id)")
-        DispatchQueue.main.async {
-            let alert = UIAlertController(
-                title: self.package.manifest.name
-                    + " · " + String(title.prefix(80)),
-                message: String(message.prefix(2000)),
-                preferredStyle: .alert)
-            alert.addAction(UIAlertAction(
-                title: Lang.t("action.cancel"),
-                style: .cancel) { _ in sem.signal() })
-            alert.addAction(UIAlertAction(
-                title: Lang.t(
-                    "bridge.plugin_confirm_execute"),
-                style: .destructive) { _ in
-                accepted = true
-                sem.signal()
-            })
-            guard let top = Self.topViewController()
-            else {
-                sem.signal()
-                return
-            }
-            top.present(alert, animated: true)
-        }
-        _ = sem.wait(
-            timeout: .now()
-                + BridgePluginHost
-                    .confirmWaitSeconds)
-        extendDeadline(
-            by: Date().timeIntervalSince(started))
-        DiagLog.shared.log(.info,
-            "PLUGIN confirm_result id=\(package.id) "
-            + "accepted=\(accepted ? 1 : 0) "
-            + "src=plugin:\(package.id)")
-        return accepted
-    }
-
-    private static func topViewController()
+    static func topViewController()
         -> UIViewController? {
         let scene = UIApplication.shared
             .connectedScenes

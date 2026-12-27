@@ -27,6 +27,7 @@ enum BridgeSafetySurface {
         "moment.safety.uidrive-banner",
         "moment.safety.note-lock-verify",
         "moment.safety.share",
+        "moment.safety.config",
     ]
     /// 系统呈现安全面类名（确认/分享）。
     static let presentedClassNames: Set<String> = [

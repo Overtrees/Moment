@@ -21,7 +21,9 @@
 // 入队写面、moment.ui（uiDrive 声明∩grants.ui∩
 // hooks.uiDrive）、moment.data 插件隔离区、
 // moment.share（share 声明∩本机开关默认关、
-// hooks.share 呈现）在位，
+// hooks.share 呈现）、moment.net（net 声明∩
+// 第五维授权默认关∩逐次确认，net.js 判定+
+// fetch 传输、hooks.net 呈现确认面）在位，
 // capabilities/bridge_status 如实标注。
 (function (global) {
   "use strict";
@@ -142,10 +144,12 @@
   }
 
   // ── config 声明（二期契约段）──
-  // manifest 可选 config 数组 ≤32 项，宿主原生
-  // 渲染/密钥存储下一段，本段只做声明校验与
-  // schema 哈希进签名载荷（capabilities
-  // features.config 保持 false 不虚报）。校验与
+  // manifest 可选 config 数组 ≤32 项，本文件
+  // 做声明校验与 schema 哈希进签名载荷；
+  // 宿主原生渲染/密钥存储/脚本面认
+  // config.js（MomentPluginConfig 先于本
+  // 文件装载，features.config 认模块在位）。
+  // 校验与
   // 规范形与 iOS/作者工具 sign-plugin.mjs 同式：
   // 不合规整包拒 invalid_params。规范形按 key
   // 排序，每行 key|type|label|required(1/0)|
@@ -356,6 +360,21 @@
       uiDrive: strList("uiDrive"),
       network: strList("network"),
       share: strList("share") };
+    // net 声明（二期线 B）：判定认 net.js 单源
+    // （MomentPluginNet 先于本文件装载）；模块
+    // 缺席而声明在位整包拒（fail-closed，旧
+    // 宿主不静默忽略声明放行，NET.md §2）。
+    const netDecl = global.MomentPluginNet
+      ? global.MomentPluginNet
+          .validateDeclaration(manifest)
+      : (manifest.net === undefined
+          || manifest.net === null
+        ? { ok: true, entries: [] }
+        : { ok: false, entries: [] });
+    if (!netDecl.ok)
+      throw err("invalid_params",
+        "plugin net declaration invalid");
+    manifest.net = netDecl.entries;
     const fields = [manifest.id, manifest.name,
       manifest.version, manifest.apiVersion,
       manifest.author];
@@ -414,9 +433,10 @@
   }
   // 签名载荷与 iOS signingPayload / 作者工具
   // sign-plugin.mjs 逐字同式：ui/net/share/
-  // cfg/icon 五段非空才追加（cfg 在 share 后、
-  // 值为 config schema 哈希），尾换行认 icon
-  // 段（无 icon 补单换行）；config 缺省/空时
+  // cfg/icon/net2 六段非空才追加（cfg 在
+  // share 后、值为 config schema 哈希；net2
+  // 为 manifest.net 声明规范段、在 icon 后
+  // 尾换行前，NET.md §2）；config/net 缺省时
   // 载荷逐字节不变。缺段即全件带 icon 插件
   // 验签必拒（2026-12-27 一致共享审计定因，
   // conformance 以 Web 验签实跑索引全件锁此）。
@@ -425,6 +445,19 @@
     // parsePackage 直调本函数的不合规声明
     // 同样整包拒，不产出 undefined 规范形。
     const config = validateConfig(manifest.config);
+    // net2 段认 net.js 单源；声明在位而模块
+    // 缺席拒产载荷（不静默漏段验签放行）。
+    let netSegment = "";
+    if (manifest.net !== undefined
+        && manifest.net !== null
+        && !(Array.isArray(manifest.net)
+            && manifest.net.length === 0)) {
+      if (!global.MomentPluginNet)
+        throw err("invalid_params",
+          "plugin net declaration invalid");
+      netSegment = global.MomentPluginNet
+        .signatureSegment(manifest);
+    }
     const head = ["moment-plugin-v1", manifest.id,
       manifest.name, manifest.version, manifest.apiVersion,
       manifest.author, manifest.publicKey,
@@ -444,8 +477,9 @@
         : "")
       + (manifest.icon
         ? "\nicon=" + manifest.icon.symbol + ":"
-            + manifest.icon.tint + "\n"
-        : "\n");
+            + manifest.icon.tint
+        : "")
+      + netSegment + "\n";
     const hb = enc.encode(head); const bb = enc.encode(body);
     const out = new Uint8Array(hb.length + bb.length);
     out.set(hb); out.set(bb, hb.length);
@@ -506,12 +540,27 @@
         bad.push("network:" + d);
     // share 值域同 parsePackage（绕解析构造的
     // manifest 在运行门同拒，不静默放行）。
+    // net 声明同 parsePackage（绕解析构造的
+    // manifest 在运行门同拒；模块缺席而声明
+    // 在位同拒，不静默放行）。
+    if (manifest.net !== undefined
+        && manifest.net !== null
+        && !(Array.isArray(manifest.net)
+            && manifest.net.length === 0)
+        && (!global.MomentPluginNet
+            || !global.MomentPluginNet
+                .validateDeclaration(manifest).ok))
+      bad.push("net:invalid");
     const shareDecl = manifest.share || [];
     if (!Array.isArray(shareDecl)
         || shareDecl.some((k) =>
             !["text", "url"].includes(k))
         || new Set(shareDecl).size !== shareDecl.length)
       bad.push("share:invalid");
+    // config 声明同 parsePackage（绕解析
+    // 构造的 manifest 在运行门同拒）。
+    try { validateConfig(manifest.config); }
+    catch (_) { bad.push("config:invalid"); }
     if (manifest.icon !== undefined
         && manifest.icon !== null) {
       const icon = manifest.icon;
@@ -560,6 +609,26 @@
     const shareUsable = hooks.shareEnabled === true
       && (manifest.share || []).length > 0
       && typeof hooks.share === "function";
+    // features.config 认 config.js 模块在位
+    // （渲染/密钥存储/脚本面齐备，二期实现
+    // 段）；模块缺席恒 false 不虚报。
+    const configUsable =
+      !!global.MomentPluginConfig;
+    // features.net 认分段开关全开（net.js
+    // SEGMENTS，本批翻开）∩ hooks.net 传输钩
+    // 子在位；授权/声明另行如实回 grants.net
+    // 与 net 对象，不以授权冒充能力（NET.md
+    // §6）。模块/钩子缺席恒 false 不虚报。
+    const netMod = global.MomentPluginNet;
+    const netCap = netMod
+      ? netMod.capability({ manifest,
+          platform: "web",
+          grants: hooks.netGrants || {},
+          segments: netMod.SEGMENTS })
+      : null;
+    const netUsable = !!(netCap
+      && netCap.featuresNet
+      && typeof hooks.net === "function");
     return {
       apiVersion: REGISTRY.apiVersion,
       hostVersion: HOST_VERSION,
@@ -571,7 +640,8 @@
       grants: { read: grants.read === true,
         write: grants.write === true,
         ops: grants.ops === true,
-        ui: grants.ui === true },
+        ui: grants.ui === true,
+        net: !!(netCap && netCap.grantsNet) },
       timeoutSeconds: LIMITS.timeoutMs / 1000,
       maxCalls: LIMITS.maxCalls,
       limits: { timeoutMs: LIMITS.timeoutMs,
@@ -592,9 +662,17 @@
       features: { call: true, confirm: true, log: true,
         uiDrive: uiUsable, data: true, events: true,
         queue: true, queueDrain: true,
-        net: false, share: shareUsable, config: false,
+        net: netUsable, share: shareUsable,
+        config: configUsable,
         ai: false, commands: false, triggers: false },
       uiDrive: grants.ui === true ? uiDeclared : [],
+      net: netCap ? netCap.net : {
+        declared: [], grantedHosts: [],
+        confirmPolicy: "always",
+        transport: "browser-fetch", cors: "browser",
+        limits: { requestBodyBytes: 262144,
+          responseBodyBytes: 262144,
+          timeoutMs: 15000, maxRequestsPerRun: 20 } },
       implementedTools: [...IMPLEMENTED].sort(),
       events: { transport: "web-local", sealed: false,
         topics: [...EVENT_TOPICS],
@@ -632,6 +710,17 @@
     if (!setEq(e.uiDrive, m.uiDrive)) bad.push("uiDrive");
     if (!setEq(e.network, m.network)) bad.push("network");
     if (!setEq(e.share, m.share)) bad.push("share");
+    // net 条目对账认规范段同式（条目与
+    // manifest 声明逐字段同集才过；任一侧
+    // 声明坏形态亦点名，不静默回落）。
+    const netSegOf = (x) => {
+      if (!global.MomentPluginNet) return "absent";
+      try {
+        return global.MomentPluginNet
+          .signatureSegment(x || {});
+      } catch (_) { return "invalid"; }
+    };
+    if (netSegOf(e) !== netSegOf(m)) bad.push("net");
     const ei = e.icon || null; const mi = m.icon || null;
     if ((ei === null) !== (mi === null)
         || (ei && (ei.symbol !== mi.symbol
@@ -646,7 +735,7 @@
     return bad;
   }
   // 安全面注册表（uiDrive 不可驱动面单源）：
-  // 安装/配对/吊销/配置/分享/笔记锁定验证面
+  // 安装/配对/吊销/配置/分享/网络确认/锁定面
   // 以 data-safety=moment.safety.<id> 标记
   // DOM，驱动钩子命中即拒（plugin_host.rs）；
   // 确认面为原生 confirm() 对话框，DOM 驱动
@@ -664,6 +753,8 @@
       marker: "moment.safety.config" },
     { id: "share", kind: "dom",
       marker: "moment.safety.share" },
+    { id: "net-confirm", kind: "dom",
+      marker: "moment.safety.net-confirm" },
     { id: "confirm", kind: "native",
       marker: "moment.safety.confirm" },
     { id: "note-lock-verify", kind: "dom",
@@ -3411,6 +3502,39 @@
             "moment.share is disabled");
         return hooks.share(manifest, payload);
       },
+      // moment.net：配额计入 call 共用账（同
+      // iOS callCount），判定/授权/确认/传输
+      // 认 hooks.net（面板以 net.js createNet
+      // 构造，门序同 iOS）；无钩子回
+      // net_feature_disabled 不假成功
+      // （features.net 同认此钩子）。
+      async net(manifest, payload) {
+        if (++calls > LIMITS.maxCalls)
+          throw err("plugin_quota_exceeded");
+        if (typeof hooks.net !== "function")
+          throw err("net_feature_disabled",
+            "moment.net is disabled");
+        return hooks.net(manifest, payload);
+      },
+      // moment.config 只读面：非密回有效值、
+      // secret 恒 null、未声明/未填 undefined；
+      // 配额计入 call 共用账。config.js 缺席
+      // 回 plugin_config_unavailable 不假成功
+      // （features.config 同认模块在位）。
+      config(manifest, op, key) {
+        if (++calls > LIMITS.maxCalls)
+          throw err("plugin_quota_exceeded");
+        const C = global.MomentPluginConfig;
+        if (!C)
+          throw err("plugin_config_unavailable",
+            "moment.config is unavailable");
+        if (op === "get")
+          return C.scriptGet(manifest, key);
+        if (op === "has")
+          return C.scriptHas(manifest, key);
+        throw err("invalid_params",
+          "unknown config op: " + op);
+      },
       // moment.data 隔离区：命名空间认 manifest.id，
       // 配额/键数/单值上限如实拒。
       data(manifest, op, key, value) {
@@ -3507,7 +3631,8 @@
         if(r&&r.__error)throw Object.assign(
           new Error(r.__error.message||r.__error.code),
           {code:r.__error.code});
-        return r?r.value:undefined;
+        return r&&r.undefined?undefined
+          :(r?r.value:undefined);
       }
       // 沙箱收紧：无网络、无第二段代码、无存储直达。
       for(const k of ["fetch","importScripts","XMLHttpRequest",
@@ -3529,6 +3654,16 @@
           capabilities(){return d.capabilities;},
           share(payload){return unwrap(syncRequest(
             {kind:"share",payload:payload||{}}));},
+          net:Object.freeze({
+            request(payload){return unwrap(syncRequest(
+              {kind:"net",payload:payload||{}}));},
+          }),
+          config:Object.freeze({
+            get(key){return unwrap(syncRequest(
+              {kind:"config",op:"get",key}));},
+            has(key){return unwrap(syncRequest(
+              {kind:"config",op:"has",key}));},
+          }),
           ui:Object.freeze({
             tap(x,y){return unwrap(syncRequest(
               {kind:"ui",action:"tap",args:{x,y}}));},
@@ -3565,11 +3700,27 @@
   }
   async function runPlugin(pkg, snapshot, grants, hooks) {
     if (running) throw err("plugin_busy");
+    declarationCheck(pkg.manifest);
+    // required 配置未填拒运行（可安装、不
+    // 静默以空值执行）；config.js 缺席而
+    // 声明 required 同拒不放行。门序在宿主
+    // 可用性之前：配置缺失是插件态问题，
+    // 先于环境问题点名。
+    const cfgMissing = global.MomentPluginConfig
+      ? global.MomentPluginConfig
+          .missingRequired(pkg.manifest)
+      : (pkg.manifest.config || [])
+          .filter((f) => f.required
+            && f.default === undefined)
+          .map((f) => f.key);
+    if (cfgMissing.length)
+      throw err("plugin_config_missing",
+        "plugin config missing: "
+        + cfgMissing.join(","));
     if (typeof SharedArrayBuffer === "undefined"
         || !global.crossOriginIsolated)
       throw err("plugin_host_unavailable",
         "cross-origin isolation required");
-    declarationCheck(pkg.manifest);
     hooks = hooks || {};
     // 界面操控运行时横幅（四门之三）：声明
     // uiDrive 的插件运行期间根层常驻，停止键
@@ -3680,6 +3831,9 @@
               value = dispatcher.data(
                 pkg.manifest, req.op, req.key,
                 req.value);
+            else if (req.kind === "config")
+              value = dispatcher.config(
+                pkg.manifest, req.op, req.key);
             else if (req.kind === "share") {
               // 分享等待不计执行超时（同 confirm
               // 顺延），单次上限认 confirmMaxMs
@@ -3696,6 +3850,26 @@
                       "system share sheet unavailable "
                       + "(background or no presenter)")),
                       LIMITS.confirmMaxMs)),
+                ]);
+              } finally {
+                armTimer();
+              }
+            }
+            else if (req.kind === "net") {
+              // 确认+网络等待不计执行超时（同
+              // confirm 顺延）；单次上限认确认
+              // 180s + 传输 15s×(1+3 跳) 上界，
+              // 超时回 net_timeout 不挂泵。
+              pauseTimer();
+              try {
+                value = await Promise.race([
+                  dispatcher.net(pkg.manifest,
+                    req.payload),
+                  new Promise((_, reject) =>
+                    setTimeout(() => reject(err(
+                      "net_timeout",
+                      "net request timed out")),
+                      LIMITS.confirmMaxMs + 60000)),
                 ]);
               } finally {
                 armTimer();
@@ -3740,7 +3914,9 @@
                     .slice(0, LIMITS.logMaxChars));
               value = null;
             }
-            resp = { value: value === undefined ? null : value };
+            resp = value === undefined
+              ? { value: null, undefined: true }
+              : { value };
           } catch (ex) {
             resp = { __error: { code: ex.code || "internal",
               message: String(ex.message || ex) } };

@@ -4,18 +4,23 @@
 独立第五维授权默认关、插件逐项声明精确域名
 与方法、外发默认逐次确认、先以 Telegram
 连接器打样、Web 不经中继代理转发、CORS
-不可达如实标注。本文为契约先行落码：判定
-单源 `net-contract.mjs`（纯函数、无网络 I/O），
-用例 `net-conformance.mjs`。**现行状态：
-分段开关默认全关，双端宿主未注入
-`moment.net`，`capabilities.features.net`
-恒 `false`，不冒充已落地**；传输段开启前
-连接器维持只回待发载荷。
+不可达如实标注。判定单源 `net-contract.mjs`（纯函数、无
+网络 I/O），用例 `net-conformance.mjs`。
+**现行状态（276 合批）：四段开关已翻开，
+双端宿主注入 `moment.net.request`，
+`capabilities.features.net` 认分段全开；
+第五维授权默认关 + 按条目勾选 + 外发逐次
+确认仍为真门，授权存储本机账默认空
+（设置/扩展面勾选写入），凭据槽认配置
+密钥面 `resolveCredential`。** Telegram
+连接器维持待发载荷形态，待授权/凭据/
+重签名同批升级直发（§8）。
 
-## 1 分段开关（features 分段默认关）
+## 1 分段开关（276 合批已翻开）
 
-宿主侧四段，逐段开启、任一关判定恒
-`net_feature_disabled`：
+宿主侧四段，任一关判定恒
+`net_feature_disabled`（负对照注入关段
+同判）：
 
 | 段 | 含义 |
 |---|---|
@@ -26,10 +31,10 @@
 
 `features.net` 只认 `declare+confirm+本端
 传输` 全开；授权与声明不冒充能力（§6）。
-开启顺序：declare → confirm → 单端传输 →
-另一端传输；每段开启须同批 conformance
-向量双端同判绿。275 合批口径不变：同批
-出包 L1 全绿门不因本契约放宽。
+开启顺序 declare → confirm → 单端传输 →
+另一端传输已走完（276 合批四段同翻，
+conformance net 向量双端同判）；同批出包
+L1 全绿门不因本契约放宽。
 
 ## 2 manifest 权限声明
 
@@ -68,11 +73,12 @@
   与 `net` 同在须同集（不一致拒装），单独
   在位不构成任何网络授权（现行包行为不变）。
 - 签名载荷追加规范段 `\nnet2:<逐条目规范
-  JSON 排序连接>`，插在现行 ui/net/icon 段
-  之后、尾换行之前；无声明不占位，旧包验签
-  不变。带 `net` 声明的包在旧宿主验签必拒
+  JSON 排序连接>`，段序 ui/net/share/cfg/
+  icon/net2，net2 在 icon 段之后、尾换行
+  之前；无声明不占位，旧包验签不变。带
+  `net` 声明的包在旧宿主验签必拒
   （fail-closed，不静默忽略声明放行）。
-  作者工具与双端验签同批加段后才可签发。
+  作者工具与双端验签已同批加段。
 - 索引条目镜像 `net` 声明，条目与 manifest
   不一致拒装（同现行全字段对账口径）。
 - 第五维授权按条目勾选，绑条目键（host+
@@ -195,8 +201,13 @@ iOS 不回此码）。
   `referrerPolicy:"no-referrer"`、
   `cache:"no-store"`；跨源被拒回
   `net_cors_unreachable` 如实标注，不代理
-  绕过。Worker 内 `fetch` 仍禁用，网络只经
-  宿主消息通道。
+  绕过。浏览器 manual 重定向回
+  opaqueredirect（Location 不可读）：不跟随
+  亦不冒充 3xx 本体，回
+  `net_redirect_blocked`（iOS 回 3xx 本体/
+  same-host 跟随，形态差异如实标注）。
+  Worker 内 `fetch` 仍禁用，网络只经宿主
+  消息通道。
 - Diag 决策行：`net_decision`/`net_result`
   带 `src=plugin:<id>`、host、method、
   outcome/code、status、耗时；不记正文、
@@ -217,14 +228,17 @@ iOS 不回此码）。
 `capabilities.features.net`，不可用回落
 待发载荷不冒充已发。
 
-双端宿主落码集成清单（逐段开关同批核）：
-manifest 解析与声明校验镜像、签名段三方
-（iOS/Web/作者工具）同式、索引对账加
-`net` 字段、第五维授权存储与安装确认页
-（Settings/ExtUX 面由其属主线落，本线
-不碰）、确认面原生渲染与安全面登记、
-capabilities 加性面、传输层 §7、Diag
-决策行、conformance 同向量双端实跑。
-本契约批只落规格+判定单源+用例，
-`net-conformance.mjs` 进 CI bridge 面；
-宿主未落码前 features 恒关。
+双端宿主集成清单（276 合批核销）：manifest
+解析与声明校验镜像 ✓、签名段三方（iOS/
+Web/作者工具）同式 ✓、索引对账 `net`
+字段 ✓、第五维授权存储（本机账默认空，
+双端同形）✓ 与安装确认呈现（Web 面板
+逐条目明示 ✓；iOS 安装页/授权勾选 UI 归
+Settings/ExtUX 属主线）、确认面原生渲染
+与安全面登记 ✓、capabilities 加性面 ✓、
+传输层 §7 ✓、Diag 决策行 ✓、conformance
+同向量（Web 实跑 + iOS 静态对账）✓。
+`net-conformance.mjs` 进 CI bridge 面。
+未闭：授权勾选 UI（属主线）、Telegram
+直发升级（授权+凭据+重签名同批）、真机/
+生产域真外发终判。

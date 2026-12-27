@@ -462,7 +462,11 @@ extension BridgePluginSectionView {
                 network: m.network,
                 signed: m.isSigned,
                 iconSymbol: m.iconSymbol,
-                iconTint: m.iconTint)
+                iconTint: m.iconTint,
+                configLabels: m.config.map {
+                    $0.label
+                        + ($0.required ? " *" : "")
+                })
         case .index(let id):
             guard let e = store.indexEntries
                 .first(where: { $0.id == id })
@@ -501,7 +505,11 @@ extension BridgePluginSectionView {
                             publicKeyB64: existing!
                                 .package.manifest
                                 .publicKey)
-                    : "")
+                    : "",
+                configLabels: m.config.map {
+                    $0.label
+                        + ($0.required ? " *" : "")
+                })
         }
     }
     func scopeName(_ scope: String) -> String {
@@ -706,6 +714,15 @@ extension BridgePluginSectionView {
                         size: f12, weight: .regular))
                     .foregroundStyle(T.warning)
             }
+            if !data.configLabels.isEmpty {
+                Text(Lang.t("bridge.plugin_config")
+                    + "："
+                    + data.configLabels.joined(
+                        separator: " · "))
+                    .font(FontFactory.font(
+                        size: f12, weight: .regular))
+                    .foregroundStyle(T.textSecondary)
+            }
         }
         .padding(16)
         .glassCard(radius: Radius.panel)
@@ -743,6 +760,15 @@ extension BridgePluginSectionView {
                     }
                     .padding(16)
                     .glassCard(radius: Radius.panel)
+                    // 配置表单（宿主原生渲染，
+                    // secret 不回显、安全面标记
+                    // moment.safety.config）。
+                    if !item.package.manifest
+                        .config.isEmpty {
+                        BridgePluginConfigForm(
+                            manifest: item.package
+                                .manifest)
+                    }
                     Button(role: .destructive) {
                         ui.confirmUninstallId = id
                     } label: {

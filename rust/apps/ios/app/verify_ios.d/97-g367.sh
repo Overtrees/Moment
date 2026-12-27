@@ -5,8 +5,8 @@
 # 二期配置与密钥·契约段 iOS 路，2026-12-27
 # 用户批准：manifest config 声明解析校验 +
 # schema 规范形哈希进签名载荷 cfg 段；
-# 渲染/Keychain 下一段，features.config
-# 不翻 true）。
+# 渲染/Keychain 实现段随 276 落地，
+# features.config 翻 true 改判见 [369]）。
 # 负对照：config 未结构化入 manifest、声明
 # 值域放宽（未知键/超 32/secret 带 default/
 # 非 select 带 options/select options 越界/
@@ -15,12 +15,11 @@
 # \n 分隔，禁入分隔符防不同 schema 撞同一
 # 规范形）、规范形排序/分隔符漂移、cfg
 # 段缺失或序位不在 net 与 icon 之间、缺省
-# config 载荷与存量不一致、features.config
-# 虚报 true，任一即红。改 schema 必改哈希
+# config 载荷与存量不一致，任一即红。改 schema 必改哈希
 # 与载荷、缺省 config 载荷不变两项行为以
 # 规范形算术负对照锁（下方 python 按规格
 # 公式复算，段序认源码实测序位）。
-echo "[367] 宿主API二期配置契约iOS（负对照：声明值域放宽/规范形漂移/cfg段缺失错序/缺省载荷变化/config虚报即红）"
+echo "[367] 宿主API二期配置契约iOS（负对照：声明值域放宽/规范形漂移/cfg段缺失错序/缺省载荷变化即红）"
 ord367=$(python3 - <<'PYEOF'
 import hashlib
 def code(p):
@@ -90,7 +89,9 @@ checks = {
       all(i >= 0 for i in seg_order)
       and seg_order == sorted(seg_order)
       and "m.config.isEmpty" in payload
-      and '"config": false' in index,
+      # 血统改判（实现段随 276）：features.
+      # config 翻 true，渲染/存储面锁 [369]。
+      and '"config": true' in index,
 }
 # 行为负对照：按规格公式复算规范形/哈希/
 # 载荷——改任一 schema 字段哈希必变，缺省

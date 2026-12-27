@@ -92,6 +92,12 @@
       granted: "已授予", notGranted: "未授予",
       signed: "已签名", network: "会连接：",
       networkNote: "现阶段只准备待发送内容，不会直接联网。",
+      netNote: "联网需单独授权，每次发送前都会请你确认。",
+      netConfirm: "{name} 请求联网发送",
+      netPurpose: "用途：", netTarget: "目标：",
+      netCredential: "凭据槽：", netBody: "正文（{bytes} 字节）：",
+      netBodyTruncated: "（正文已截断预览）",
+      netQueryKeys: "查询参数：",
       storeEmpty: "暂无可用插件，点刷新重试。",
       installedEmpty: "暂无已安装插件，去商店安装。",
       refresh: "刷新商店", otherInstall: "其他安装方式",
@@ -114,7 +120,7 @@
       recordsDiag: "记录与诊断",
       advSummaryQueue: "队列 {pending} 待执行 · {failed} 失败",
       firstCall: "最近：{source} · {tool} · {result}",
-      runDisabled: "已停用，先启用再运行", backgroundTask: "后台任务", devMode: "开发模式", unsigned: "未签名", devConfirmTitle: "开启开发模式", devConfirmNote: "开启后可安装未签名插件，未签名插件将常驻标记，请只安装可信来源。", adjust: "调整", collapse: "收起", },
+      runDisabled: "已停用，先启用再运行", backgroundTask: "后台任务", devMode: "开发模式", unsigned: "未签名", devConfirmTitle: "开启开发模式", devConfirmNote: "开启后可安装未签名插件，未签名插件将常驻标记，请只安装可信来源。", adjust: "调整", collapse: "收起",  config: "插件配置", configSave: "保存配置", configSaved: "配置已保存", configClear: "清除", configSet: "已设置", configUnset: "未设置", configRequired: "必填", configSecretNote: "密钥只存本机并加密保存，永不同步；同源脚本理论上可读取，请只安装可信插件。插件脚本看不到密钥明文。", configMissing: "必填配置未填写，请先在插件详情中补填。", configInvalid: "配置值不合规，未保存。", },
     "zh-TW": { title: "Moment 擴充", store: "外掛商店",
       installed: "已安裝", install: "安裝", run: "執行",
       remove: "移除", close: "關閉", empty: "暫無",
@@ -162,6 +168,12 @@
       granted: "已授予", notGranted: "未授予",
       signed: "已簽名", network: "會連接：",
       networkNote: "現階段只準備待傳送內容，不會直接連網。",
+      netNote: "連網需單獨授權，每次傳送前都會請你確認。",
+      netConfirm: "{name} 請求連網傳送",
+      netPurpose: "用途：", netTarget: "目標：",
+      netCredential: "憑據槽：", netBody: "正文（{bytes} 位元組）：",
+      netBodyTruncated: "（正文已截斷預覽）",
+      netQueryKeys: "查詢參數：",
       storeEmpty: "暫無可用外掛，點重新整理重試。",
       installedEmpty: "暫無已安裝外掛，去商店安裝。",
       refresh: "重新整理商店", otherInstall: "其他安裝方式",
@@ -184,7 +196,7 @@
       recordsDiag: "記錄與診斷",
       advSummaryQueue: "佇列 {pending} 待執行 · {failed} 失敗",
       firstCall: "最近：{source} · {tool} · {result}",
-      runDisabled: "已停用，先啟用再執行", backgroundTask: "背景任務", devMode: "開發模式", unsigned: "未簽名", devConfirmTitle: "開啟開發模式", devConfirmNote: "開啟後可安裝未簽名外掛，未簽名外掛將常駐標記，請只安裝可信來源。", adjust: "調整", collapse: "收起", },
+      runDisabled: "已停用，先啟用再執行", backgroundTask: "背景任務", devMode: "開發模式", unsigned: "未簽名", devConfirmTitle: "開啟開發模式", devConfirmNote: "開啟後可安裝未簽名外掛，未簽名外掛將常駐標記，請只安裝可信來源。", adjust: "調整", collapse: "收起",  config: "外掛設定", configSave: "儲存設定", configSaved: "設定已儲存", configClear: "清除", configSet: "已設定", configUnset: "未設定", configRequired: "必填", configSecretNote: "密鑰只存本機並加密保存，永不同步；同源腳本理論上可讀取，請只安裝可信外掛。外掛腳本看不到密鑰明文。", configMissing: "必填設定未填寫，請先在外掛詳情中補填。", configInvalid: "設定值不合規，未儲存。", },
     "en-US": { title: "Moment Extensions",
       store: "Plugin store", installed: "Installed",
       install: "Install", run: "Run", remove: "Remove",
@@ -244,6 +256,13 @@
       granted: "Granted", notGranted: "Not granted",
       signed: "Signed", network: "Connects to: ",
       networkNote: "For now it only prepares content; it does not go online directly.",
+      netNote: "Network access needs separate permission, and you confirm before every send.",
+      netConfirm: "{name} wants to send over the network",
+      netPurpose: "Purpose: ", netTarget: "Target: ",
+      netCredential: "Credential slot: ",
+      netBody: "Body ({bytes} bytes):",
+      netBodyTruncated: "(body preview truncated)",
+      netQueryKeys: "Query keys: ",
       storeEmpty: "No plugins available. Refresh to retry.",
       installedEmpty: "No plugins installed yet. Get some from the store.",
       refresh: "Refresh store",
@@ -267,7 +286,7 @@
       recordsDiag: "Records & diagnostics",
       advSummaryQueue: "Queue {pending} pending · {failed} failed",
       firstCall: "Latest: {source} · {tool} · {result}",
-      runDisabled: "Disabled; enable it before running", backgroundTask: "Background tasks", devMode: "Developer mode", unsigned: "Unsigned", devConfirmTitle: "Turn on developer mode", devConfirmNote: "Unsigned plugins can then be installed and stay marked. Only install from sources you trust.", adjust: "Adjust", collapse: "Show less", },
+      runDisabled: "Disabled; enable it before running", backgroundTask: "Background tasks", devMode: "Developer mode", unsigned: "Unsigned", devConfirmTitle: "Turn on developer mode", devConfirmNote: "Unsigned plugins can then be installed and stay marked. Only install from sources you trust.", adjust: "Adjust", collapse: "Show less",  config: "Plugin settings", configSave: "Save settings", configSaved: "Settings saved", configClear: "Clear", configSet: "Set", configUnset: "Not set", configRequired: "Required", configSecretNote: "Secrets are encrypted on this device and never sync. Same-origin scripts could theoretically read them, so only install plugins you trust. Plugin scripts never see secret values.", configMissing: "Required settings are missing. Fill them in the plugin details first.", configInvalid: "Invalid setting value; not saved.", },
     "ja-JP": { title: "Moment 拡張", store: "プラグインストア",
       installed: "インストール済み", install: "インストール",
       run: "実行", remove: "削除", close: "閉じる",
@@ -320,6 +339,13 @@
       granted: "付与済み", notGranted: "未付与",
       signed: "署名済み", network: "接続先：",
       networkNote: "現段階では送信内容の準備のみで、直接オンラインにはなりません。",
+      netNote: "ネットワーク接続には別途許可が必要で、送信のたびに確認します。",
+      netConfirm: "{name} がネットワーク送信を要求しています",
+      netPurpose: "用途：", netTarget: "送信先：",
+      netCredential: "認証情報スロット：",
+      netBody: "本文（{bytes} バイト）：",
+      netBodyTruncated: "（本文プレビューは省略）",
+      netQueryKeys: "クエリキー：",
       storeEmpty: "利用可能なプラグインがありません。更新して再試行してください。",
       installedEmpty: "インストール済みプラグインがありません。ストアから入手してください。",
       refresh: "ストアを更新",
@@ -343,7 +369,7 @@
       recordsDiag: "記録と診断",
       advSummaryQueue: "キュー待機 {pending} · 失敗 {failed}",
       firstCall: "最新：{source} · {tool} · {result}",
-      runDisabled: "無効です。有効化してから実行してください", backgroundTask: "バックグラウンドタスク", devMode: "開発者モード", unsigned: "未署名", devConfirmTitle: "開発者モードを有効化", devConfirmNote: "未署名プラグインをインストールでき、常時マークされます。信頼できる入手元のみにしてください。", adjust: "調整", collapse: "閉じる", },
+      runDisabled: "無効です。有効化してから実行してください", backgroundTask: "バックグラウンドタスク", devMode: "開発者モード", unsigned: "未署名", devConfirmTitle: "開発者モードを有効化", devConfirmNote: "未署名プラグインをインストールでき、常時マークされます。信頼できる入手元のみにしてください。", adjust: "調整", collapse: "閉じる",  config: "プラグイン設定", configSave: "設定を保存", configSaved: "設定を保存しました", configClear: "消去", configSet: "設定済み", configUnset: "未設定", configRequired: "必須", configSecretNote: "シークレットはこの端末に暗号化保存され同期されません。同一オリジンのスクリプトからは理論上読めるため、信頼できるプラグインのみ入れてください。プラグインスクリプトは値を参照できません。", configMissing: "必須設定が未入力です。プラグイン詳細で入力してください。", configInvalid: "設定値が不正なため保存しませんでした。", },
     "ko-KR": { title: "Moment 확장", store: "플러그인 스토어",
       installed: "설치됨", install: "설치", run: "실행",
       remove: "제거", close: "닫기", empty: "없음",
@@ -393,6 +419,13 @@
       granted: "부여됨", notGranted: "부여 안 됨",
       signed: "서명됨", network: "연결 대상: ",
       networkNote: "현재는 보낼 내용만 준비하며 직접 온라인에 연결하지 않습니다.",
+      netNote: "네트워크 연결은 별도 권한이 필요하며, 보낼 때마다 확인합니다.",
+      netConfirm: "{name}이(가) 네트워크 전송을 요청합니다",
+      netPurpose: "용도: ", netTarget: "대상: ",
+      netCredential: "자격 증명 슬롯: ",
+      netBody: "본문({bytes}바이트):",
+      netBodyTruncated: "(본문 미리보기 잘림)",
+      netQueryKeys: "쿼리 키: ",
       storeEmpty: "사용 가능한 플러그인이 없습니다. 새로고침해 다시 시도하세요.",
       installedEmpty: "설치된 플러그인이 없습니다. 스토어에서 설치하세요.",
       refresh: "스토어 새로고침",
@@ -416,7 +449,7 @@
       recordsDiag: "기록 및 진단",
       advSummaryQueue: "대기열 {pending} 대기 · {failed} 실패",
       firstCall: "최근: {source} · {tool} · {result}",
-      runDisabled: "사용 안 함 상태입니다. 먼저 사용으로 바꾸세요", backgroundTask: "백그라운드 작업", devMode: "개발자 모드", unsigned: "서명 없음", devConfirmTitle: "개발자 모드 켜기", devConfirmNote: "서명 없는 플러그인을 설치할 수 있으며 상시 표시됩니다. 신뢰할 수 있는 출처만 설치하세요.", adjust: "조정", collapse: "접기", },
+      runDisabled: "사용 안 함 상태입니다. 먼저 사용으로 바꾸세요", backgroundTask: "백그라운드 작업", devMode: "개발자 모드", unsigned: "서명 없음", devConfirmTitle: "개발자 모드 켜기", devConfirmNote: "서명 없는 플러그인을 설치할 수 있으며 상시 표시됩니다. 신뢰할 수 있는 출처만 설치하세요.", adjust: "조정", collapse: "접기",  config: "플러그인 설정", configSave: "설정 저장", configSaved: "설정이 저장되었습니다", configClear: "지우기", configSet: "설정됨", configUnset: "설정 안 됨", configRequired: "필수", configSecretNote: "비밀 값은 이 기기에 암호화되어 저장되며 동기화되지 않습니다. 동일 출처 스크립트가 이론상 읽을 수 있으니 신뢰할 수 있는 플러그인만 설치하세요. 플러그인 스크립트는 비밀 값을 볼 수 없습니다.", configMissing: "필수 설정이 비어 있습니다. 플러그인 상세에서 먼저 입력하세요.", configInvalid: "설정 값이 올바르지 않아 저장하지 않았습니다.", },
   };
   const load = (k, d) => {
     try { return JSON.parse(localStorage.getItem(k)) || d; }
@@ -520,6 +553,8 @@
       plugin_index_invalid: t.errIndex,
       plugin_index_fetch_failed: t.errIndex,
       plugin_index_mismatch: t.errMismatch,
+      plugin_config_missing: t.configMissing,
+      plugin_config_unavailable: t.configMissing,
     };
     const errText = (ex) => {
       const code = ex && ex.code;
@@ -544,7 +579,11 @@
         border:.5px solid rgba(128,128,128,.35);
         border-radius:999px;padding:6px 14px;cursor:pointer}
       #mn-plugin-panel button:disabled{opacity:.45;cursor:default}
-      #mn-plugin-panel input[type=url]{font:inherit;color:inherit;
+      #mn-plugin-panel input[type=url],
+      #mn-plugin-panel input[type=text],
+      #mn-plugin-panel input[type=password],
+      #mn-plugin-panel input[type=number],
+      #mn-plugin-panel select{font:inherit;color:inherit;
         background:rgba(128,128,128,.1);
         border:.5px solid rgba(128,128,128,.35);
         border-radius:10px;padding:6px 10px}
@@ -658,9 +697,27 @@
             "bridge.plugin_uidrive_" + u, u)).join("、")
           + (!grants.ui
             ? "（" + t.notGranted + "）" : ""));
-      if ((m.network || []).length)
+      if ((m.net || []).length) {
+        // net 声明逐条目明示 host/方法/用途
+        // （安装确认面，NET.md §2）；授权勾选
+        // 归设置/扩展面，本面只呈现不代勾。
+        for (const e of m.net)
+          lines.push(t.network + e.host + " "
+            + (e.methods || []).join("/")
+            + " " + (e.paths || []).join(" ")
+            + "。" + t.netPurpose + e.purpose);
+        lines.push(t.netNote);
+      } else if ((m.network || []).length)
         lines.push(t.network + m.network.join(", ")
           + "。" + t.networkNote);
+      // config 声明明示标签与必填（安装确认
+      // 面，secret 只列标签不显值）。
+      if ((m.config || []).length)
+        lines.push(t.config + "："
+          + m.config.map((f) => f.label
+            + (f.required
+              ? "（" + t.configRequired + "）"
+              : "")).join("、"));
       return lines;
     }
     async function installChain(source, o) {
@@ -714,6 +771,13 @@
         descriptionI18n: o.entry.descriptionI18n,
         icon: o.entry.icon || null,
       } : (existing && existing.display) || null;
+      // 配置对账：同 key 同 type 保留值，
+      // type 变更/key 消失删项，同 id 换
+      // 签名钥清全部 secret（防冒名继承）。
+      if (global.MomentPluginConfig)
+        global.MomentPluginConfig.reconcile(
+          existing ? existing.manifest : null,
+          m, { keyChanged: !!keyChanged });
       plugins[m.id] = { manifest: m, source, display,
         enabled: existing
           ? existing.enabled !== false : true };
@@ -836,6 +900,14 @@
     // events 订阅（owner=id）+ queue 条目
     // （owner/pluginId=id），回清除计数记 Diag。
     function clearPluginData(id) {
+      // 第五维授权随卸载清（重装不继承旧勾选）。
+      if (global.MomentPluginNet)
+        global.MomentPluginNet.clearGrant(id);
+      // 配置与密钥随卸载清（永不同步、
+      // 卸载零残留）。
+      if (global.MomentPluginConfig)
+        global.MomentPluginConfig
+          .clearPlugin(id);
       let cleared = 0;
       const data = load(LS_PLUGIN_DATA, {});
       if (data && typeof data === "object" && id in data) {
@@ -1035,7 +1107,75 @@
           flex-wrap:wrap;align-items:center">
           ${buttons}</div>${extra || ""}</div>`;
     }
-    function detailHtml(m, desc) {
+    // 配置表单（宿主原生渲染，字段按声明
+    // 序）：secret 掩码输入、已存只显已设置
+    // 与清除入口永不回显明文，非密 default
+    // 预填；整面挂安全标记 moment.safety.
+    // config，界面操控不可驱动。保存认
+    // config.js save 单点，Diag 只记 key 名。
+    function configFormHtml(m) {
+      const C = global.MomentPluginConfig;
+      if (!C || !(m.config || []).length)
+        return "";
+      const rows = C.fieldStates(m).map((s) => {
+        const req = s.required
+          ? ` <span style="opacity:.65">`
+            + `${esc(t.configRequired)}</span>`
+          : "";
+        let control = "";
+        if (s.type === "secret") {
+          control = `<input type="password"
+              data-config-key="${esc(s.key)}"
+              data-config-type="secret"
+              autocomplete="off"
+              placeholder="${esc(s.hasValue
+                ? t.configSet : t.configUnset)}"
+              style="flex:1;min-width:160px">`
+            + (s.hasValue
+              ? `<button data-config-clear="${esc(s.key)}">`
+                + `${esc(t.configClear)}</button>`
+              : "");
+        } else if (s.type === "boolean") {
+          control = `<input type="checkbox"
+            data-config-key="${esc(s.key)}"
+            data-config-type="boolean"
+            ${s.value === true ? "checked" : ""}>`;
+        } else if (s.type === "select") {
+          control = `<select
+              data-config-key="${esc(s.key)}"
+              data-config-type="select">`
+            + s.options.map((o) =>
+              `<option value="${esc(o)}"`
+              + (o === s.value ? " selected" : "")
+              + `>${esc(o)}</option>`).join("")
+            + `</select>`;
+        } else {
+          control = `<input type="${s.type === "number"
+              ? "number" : "text"}"
+            data-config-key="${esc(s.key)}"
+            data-config-type="${esc(s.type)}"
+            value="${esc(s.value ?? "")}"
+            style="flex:1;min-width:160px">`;
+        }
+        return `<div style="margin-top:10px">
+          <div style="font-weight:600">`
+          + `${esc(s.label)}${req}</div>
+          <div style="display:flex;gap:8px;
+            align-items:center;margin-top:4px">`
+          + control + `</div></div>`;
+      }).join("");
+      return `<div data-role="plugin-config"
+          data-plugin="${esc(m.id)}"
+          data-safety="moment.safety.config"
+          style="margin-top:12px">
+        <div style="font-weight:600">`
+        + `${esc(t.config)}</div>` + rows
+        + note(t.configSecretNote)
+        + `<div style="margin-top:10px">
+            <button data-config-save="${esc(m.id)}">`
+        + `${esc(t.configSave)}</button></div></div>`;
+    }
+    function detailHtml(m, desc, installedId) {
       return `<div data-role="detail" style="margin-top:8px;
         font-size:13px">
         ${desc ? `<div>${esc(desc)}</div>` : ""}
@@ -1045,7 +1185,7 @@
           `<div style="opacity:.8">${esc(s)}</div>`).join("")}
         <div style="opacity:.6;margin-top:6px">
           ${esc(m.version)} · ${esc(m.author)} · ${esc(t.signed)}
-        </div></div>`;
+        </div>${installedId ? configFormHtml(m) : ""}</div>`;
     }
     // relay 状态现读单一真源：opts.relay 的
     // getState/state 双读优先（注入面兼容），
@@ -1429,7 +1569,7 @@
                data-safety="moment.safety.install">
                ${esc(t.remove)}</button>`,
             detailId === id
-              ? detailHtml(m, disp ? locDesc(disp) : "")
+              ? detailHtml(m, disp ? locDesc(disp) : "", id)
               : "");
         }).join("")
         : `<div data-role="installed-empty"
@@ -1514,6 +1654,74 @@
       colEl.querySelectorAll("[data-run]")
         .forEach((el) => el.onclick = () =>
           runInstalled(el.dataset.run));
+      // 配置表单接线：清除只标记待清（保存
+      // 时落盘），保存收集全字段认 config.js
+      // save 单点；secret 空输入保持现值。
+      colEl.querySelectorAll("[data-config-clear]")
+        .forEach((el) => el.onclick = () => {
+          const form = el.closest(
+            "[data-role=plugin-config]");
+          const input = form.querySelector(
+            "[data-config-key=\""
+            + el.dataset.configClear + "\"]");
+          if (input) {
+            input.value = "";
+            input.dataset.configCleared = "1";
+            input.placeholder = t.configUnset;
+          }
+          el.remove();
+        });
+      colEl.querySelectorAll("[data-config-save]")
+        .forEach((el) => el.onclick = () =>
+          guarded("config-save", async () => {
+            const id = el.dataset.configSave;
+            const rec = plugins[id];
+            const C = global.MomentPluginConfig;
+            if (!rec || !C) return;
+            const form = el.closest(
+              "[data-role=plugin-config]");
+            const values = {};
+            form.querySelectorAll(
+              "[data-config-key]").forEach(
+              (input) => {
+                const key =
+                  input.dataset.configKey;
+                const type =
+                  input.dataset.configType;
+                if (type === "secret") {
+                  if (input.dataset
+                      .configCleared)
+                    values[key] = null;
+                  else if (input.value)
+                    values[key] = input.value;
+                } else if (type === "boolean") {
+                  values[key] = input.checked;
+                } else if (type === "number") {
+                  const raw = input.value.trim();
+                  if (!raw) values[key] = null;
+                  else if (Number.isFinite(
+                      Number(raw)))
+                    values[key] = Number(raw);
+                  else throw err(
+                    "invalid_params",
+                    t.configInvalid);
+                } else if (type === "text") {
+                  values[key] = input.value
+                    ? input.value : null;
+                } else {
+                  values[key] = input.value;
+                }
+              });
+            const out = await C.save(
+              rec.manifest, values);
+            log("plugin config_save id=" + id
+              + " saved=" + out.saved.join(",")
+              + " cleared="
+              + out.cleared.join(",")
+              + " src=plugin:" + id);
+            showResult(t.configSaved);
+            renderInstalled();
+          }));
     }
     // moment.share 呈现钩子（275 合批接线）：
     // 开关认 LS_SHARE 现读默认关，声明认 manifest
@@ -1543,6 +1751,68 @@
         try { return await shareFn(payload); }
         finally { mark.remove(); }
       };
+    }
+    // moment.net 钩子（276 合批接线）：判定/
+    // 授权/传输认 net.js createNet，授权现读
+    // 本机账（默认关、逐条目勾选，设置/扩展
+    // 面写入），确认面原生 confirm() 呈现
+    // preview 单源（凭据只显槽名、路径打码、
+    // query 只显键名、正文截断明示）；呈现
+    // 期间根层常驻安全面标记
+    // data-safety="moment.safety.net-confirm"，
+    // 界面操控落点命中即拒。凭据槽认配置密钥
+    // 面 resolveCredential（单 secret 默认
+    // 绑定；未填/未绑回
+    // net_credential_missing，不白确认）。
+    // net.js 未装载回 undefined，宿主回
+    // net_feature_disabled 不假成功。
+    function makeNetHook(manifest) {
+      const N = global.MomentPluginNet;
+      if (!N) return undefined;
+      const netFn = N.createNet({
+        manifest,
+        grantsProvider: () => N.loadGrants(manifest.id),
+        credential: (slot) =>
+          global.MomentPluginConfig
+            ? global.MomentPluginConfig
+                .resolveCredential(manifest, slot)
+            : null,
+        foreground: () =>
+          document.visibilityState === "visible",
+        confirm: (preview) => {
+          const mark = document.createElement("div");
+          mark.setAttribute("data-safety",
+            "moment.safety.net-confirm");
+          mark.setAttribute("aria-hidden", "true");
+          mark.style.cssText = "position:fixed;inset:0;"
+            + "z-index:9001;background:transparent";
+          document.body.appendChild(mark);
+          try {
+            const lines = [
+              tf(t.netConfirm,
+                { name: preview.pluginName
+                    || preview.pluginId }),
+              t.netPurpose + preview.purpose,
+              t.netTarget + preview.method + " "
+                + preview.host + preview.pathDisplay];
+            if (preview.queryKeys.length)
+              lines.push(t.netQueryKeys
+                + preview.queryKeys.join(", "));
+            if (preview.credentialSlot)
+              lines.push(t.netCredential
+                + preview.credentialSlot);
+            lines.push(tf(t.netBody,
+              { bytes: preview.bodyBytes }));
+            if (preview.bodyPreview)
+              lines.push(preview.bodyPreview);
+            if (preview.bodyTruncated)
+              lines.push(t.netBodyTruncated);
+            return confirm(lines.join("\n"));
+          } finally { mark.remove(); }
+        },
+        onDiag: (line) => log(line),
+      });
+      return async (m, payload) => netFn(payload);
     }
     async function runInstalled(id) {
       const rec = plugins[id];
@@ -1592,6 +1862,11 @@
             share: makeShareHook(pkg.manifest),
             shareEnabled:
               load(LS_SHARE, false) === true,
+            net: makeNetHook(pkg.manifest),
+            netGrants: global.MomentPluginNet
+              ? global.MomentPluginNet
+                  .loadGrants(pkg.manifest.id)
+              : { net: false, netEntries: [] },
           });
         const side = await processSideOps(out);
         if ((rec.manifest.uiDrive || []).length

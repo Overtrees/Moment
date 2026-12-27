@@ -399,6 +399,8 @@ export function authorizeNetRequest(input) {
   let bodyText;
   try { bodyText = requestBodyText(request.body); }
   catch (_) { return deny("net_invalid_request"); }
+  if (method === "GET" && bodyText !== "")
+    return deny("net_invalid_request");
   if (byteLen(bodyText)
       > NET_LIMITS.requestBodyBytes)
     return deny("net_request_too_large");

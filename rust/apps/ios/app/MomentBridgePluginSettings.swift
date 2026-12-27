@@ -329,6 +329,9 @@ struct BridgePluginSectionView: View {
         /// 指纹、非空即换钥警示，一期⑤）。
         var fingerprint: String = ""
         var previousFingerprint: String = ""
+        /// 配置声明标签（安装确认/详情明示，
+        /// secret 项同列标签不显值）。
+        var configLabels: [String] = []
     }
     /// 可更新判定单点（已安装组生命周期面）：
     /// 商店索引同 id 且版本更高才算可更新，

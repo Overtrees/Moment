@@ -60,11 +60,20 @@ moment.data               // 双端隔离区同语义同配额
 以下为分期计划，现行宿主不注入、不回假成功，
 `capabilities` 不得虚报：
 
-- `moment.net`（二期）：精确域名与方法声明、
-  宿主拼 URL 并注入凭据、HTTPS-only、防 SSRF
-  与重定向换域；独立第五维授权默认关，外发
-  默认确认。Web 不经中继代理转发，保本地优
-  先；受 CORS 限制不可达的目标如实标注。
+- `moment.net`（二期，276 合批已落地）：
+  精确域名与方法声明、宿主拼 URL 并注入凭据、
+  HTTPS-only、防 SSRF 与重定向换域；独立第
+  五维授权默认关逐条目勾选，外发逐次确认。
+  Web 同形模块 `plugin-host/net.js`（判定镜
+  像契约单源、fetch 直连不经中继、CORS 不
+  可达回 `net_cors_unreachable`、不透明重定
+  向回 `net_redirect_blocked`）；host.js/
+  panel.js 注入接线同批（parsePackage 认
+  net、签名 net2 段、capabilities 认分段∩
+  钩子、Worker `moment.net.request` 经
+  syncRequest 到 hooks.net、确认面带
+  `data-safety="moment.safety.net-confirm"`，
+  详见 `bridge/contract/NET.md`）。
 - 配置与密钥面（二期）：声明契约与签名绑定
   已落地（见下「二期配置契约」节）；宿主原生
   渲染、密钥存储（iOS Keychain / Web
@@ -406,27 +415,29 @@ ttlDefaultMs}` / `data`（隔离区配额对象
   `status:"dead"`（终态），
   `queue_list`/`queue_result` 如实回，
   不再下发。过期仍转 `expired`。
-## 二期配置契约（本段已落地）
+## 二期配置与密钥（契约 + 实现段已落地）
 
-配置与密钥面分段推进，本段只落契约层，
-不写成整面完成：
+配置与密钥面分段推进：契约段（声明校验 +
+schema 哈希进签名载荷）随 275 合批，实现
+段（渲染 + 存储 + 脚本面 + 句柄解析）随
+276 合批：
 
 | 层 | 状态 |
 |---|---|
 | manifest `config` 声明 + 双端校验 | 已落地 |
 | schema 哈希进签名载荷（cfg 段） | 已落地 |
-| 宿主原生渲染配置表单 | 待下一段 |
-| 密钥存储（iOS Keychain / Web WebCrypto） | 待下一段 |
-| 密钥句柄注入（供 net/AI 面消费） | 待下一段 |
+| 宿主原生渲染配置表单 | 已落地（双端详情面，安全标记 `moment.safety.config`） |
+| 密钥存储（iOS Keychain / Web WebCrypto） | 已落地（永不同步） |
+| 脚本面 `moment.config.get/has` | 已落地（只读非密，secret 恒 `null`） |
+| 密钥句柄注入（供 net/AI 面消费） | 解析点已落地（`resolveCredential` 槽绑定）；net 消费随 net 面、AI 消费待 ai 面 |
 
-渲染与存储未落地前，插件声明了 config 也
-无处填值、脚本拿不到配置与密钥，故
-`capabilities.features.config` 双端恒回
-`false` 不虚报；下一段渲染+存储+句柄齐备
-后才翻 `true`。配置面安全标记
+渲染、存储、脚本面与句柄解析齐备，
+`capabilities.features.config` 双端回
+`true`（Web 认 config.js 模块在位，模块
+缺席恒 `false` 不虚报）。配置面安全标记
 `moment.safety.config` 已登记在册（见安全
-面注册表），渲染落地时表单须挂此标记、
-不可被界面操控驱动。
+面注册表），表单挂此标记、界面操控不可
+驱动。
 
 ### 声明规格
 
@@ -483,12 +494,12 @@ required/options 等）或整段增删，验签必拒
 载荷式同式（见一致性清单第 16 项）。
 
 
-### 渲染与密钥存储规格（下一段，未落地）
+### 渲染与密钥存储（实现段已落地）
 
-本节为下一段实现规格，落地前不得写成已
-实现；`features.config` 双端各自在渲染、
-存储、句柄注入三件齐备后才翻 `true`，任
-一端未齐该端恒回 `false`。
+本节为实现规格与落地口径：双端详情面
+原生表单 + 本机存储 + 脚本只读面 +
+宿主内部句柄解析，`features.config`
+双端回 `true`。
 
 - **渲染**：宿主原生表单（禁插件自绘），
   字段按声明序；表单挂安全标记
@@ -533,10 +544,33 @@ required/options 等）或整段增删，验签必拒
   发回 `net_credential_missing`（与
   `NET.md` 同码）。句柄不跨插件、不可序
   列化传出脚本。
-- **下一段负对照**：secret 回显/进日志/
-  进同步、required 未填静默执行、换钥继
-  承 secret、卸载残留、界面操控驱动配置
-  表单、Web 未明示同源风险，任一即红。
+- **负对照**：secret 回显/进日志/进同步、
+  required 未填静默执行、换钥继承 secret、
+  卸载残留、界面操控驱动配置表单、Web
+  未明示同源风险，任一即红（conformance
+  实现段向量 + iOS 锁 [369] / Web 锁 §164）。
+
+### 天气插件化接口预留
+
+现行首页天气为宿主内置数据源（设置页
+天气 key + 首页卡），本段不迁移存量
+key、不改内置天气行为。官方天气插件
+（`app.moment.official.weather`）已认
+本面：manifest config 声明 `lat`/`lon`
+必填文本与 `units` 选择（default 摄氏），
+脚本经 `moment.config.get` 只读非密值，
+required 未填运行拒
+`plugin_config_missing`。带 key 的天气
+服务商插件化接口预留：config secret
+字段 `qweather_key` / `caiyun_key`（均
+非 required）与 net 条目凭据槽
+`qweatherKey` / `caiyunKey`，宿主经
+`resolveCredential` 按槽绑定解析注入
+（多 secret 字段须显式绑定表，不猜），
+脚本永不见 key 明文；未填槽回
+`net_credential_missing`，不静默回落
+内置 key。不新增 `features.weather`、
+不把内置天气写成插件已实现。
 
 ## 一致性测试清单
 
@@ -576,7 +610,8 @@ bridge 面）。
 | 14 | 双端同脚本 | core-subset 同一脚本双端跑、结果摘要逐项一致（平台字段除外）；未跑腿如实标注层级 |
 
 | 15 | 计划面不冒充 | `net/share/ai`、命令位、触发未落地前双端不注入、不虚报 `capabilities`；连接器只回待发载荷不冒充直发 |
-| 16 | config 契约 | 带 config 声明签名包 Web 解析+验签过、换序同哈希；篡改 schema/整段增删验签拒；secret 带 default/key 重复/未知键/select options 缺失/label 与 option 含竖线/text default 含换行或竖线等负例同拒 `invalid_params`（作者工具同文案拒）；缺省 config 存量载荷逐字节不变；iOS cfg 段位置序、文案与竖线禁入源码静态对账（非 iOS 实跑）；`features.config` 渲染存储落地前恒 false |
+| 16 | config 契约 | 带 config 声明签名包 Web 解析+验签过、换序同哈希；篡改 schema/整段增删验签拒；secret 带 default/key 重复/未知键/select options 缺失/label 与 option 含竖线/text default 含换行或竖线等负例同拒 `invalid_params`（作者工具同文案拒）；缺省 config 存量载荷逐字节不变；iOS cfg 段位置序、文案与竖线禁入源码静态对账（非 iOS 实跑）；`features.config` 实现段落地后双端回 true（Web 认模块在位） |
+| 17 | config 实现 | Web config.js 实跑：非密存读/default 预填、secret AES-GCM 密文落盘无明文、脚本 get secret 恒 null/未声明 undefined、has/missingRequired、required 未填运行拒 `plugin_config_missing`、值校验负例（超 8192/select 越界/number 非有限/未声明 key 整批拒）、更新对账（type 变更删/换钥清 secret 非密保留）、卸载清全部、凭据槽绑定（单 secret 默认绑/多字段无绑 `net_credential_missing`/未填同码）、面板表单安全标记与同源风险注文案静态在位；iOS Keychain ThisDeviceOnly/表单标记/脚本面源码静态对账（非 iOS 实跑） |
 
 ## 一致共享审计收敛（2026-12-27）
 
@@ -643,7 +678,7 @@ events seq/dropped、queue 空态），conformance
 |---|---|---|
 | MCP 桥宿主 | 本地插件分发器（生产面全集）+ relay 设备端（配对/WSS/E2E 加密帧/events 封帧/queue 去重）+ 两段提交令牌 | 真 relay 联调与真浏览器 IDB 不可导出路径未验 |
 | `bridge_wire` | `rust/apps/web/src/editor/hooks/bridge_wire.rs` 为编辑器内桥接线（持久化句柄、标题会话、桥消息循环等编辑器内部 hooks） | 非 MCP 面、非插件宿主，不得以其存在记 Web 桥已实现 |
-| 脚本宿主 | Worker 沙箱+SAB 同步桥、验签载荷 net/icon 段与 iOS 逐字同义（28 件 Web 可验）、read 门强制、capabilities hostVersion/features/limits、confirm 暂停计时+限次/log 限速/超限回码、config 声明校验+cfg 载荷段（二期契约段） | uiDrive 四门 + 安全面注册表标记扫描与 moment.data 隔离区在位；配置渲染/密钥存储/句柄注入待下一段（features.config 恒 false）；双路端测（云端+内置浏览器）待部署后 |
+| 脚本宿主 | Worker 沙箱+SAB 同步桥、验签载荷 net/icon 段与 iOS 逐字同义（28 件 Web 可验）、read 门强制、capabilities hostVersion/features/limits、confirm 暂停计时+限次/log 限速/超限回码、config 声明校验+cfg 载荷段、配置渲染/密钥存储（WebCrypto AES-GCM+IDB non-extractable 密钥）/脚本只读面/凭据槽解析（二期实现段，features.config 回 true） | uiDrive 四门 + 安全面注册表标记扫描与 moment.data 隔离区在位；双路端测（云端+内置浏览器）待部署后 |
 | 插件分发 | 商店索引拉取→下载→sha256→验签→声明→确认链在位 | 链接直装/文件导入/更新检查在位（同校验链、semver 只升不降） |
 | 加密帧 | 无 E2E 密钥对、无 `_e2e` 帧编解码 | relay 面 requiredTools 七件强制加密帧在位（本地插件豁免同 iOS localCall） |
 | 事件订阅 | 本地形态在位（localStorage 订阅/seq/200 背压 dropped/双主题，未知主题拒） | relay 封帧与 diag.stream（ops 门）在位；本地形态常驻实时监听仍无（宿主运行时刻差分） |

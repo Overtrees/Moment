@@ -290,10 +290,9 @@ manifest 注释块逐工具声明，签名载荷 =
 apiVersion/author/publicKey/排序工具集 +
 正文原文（字段 \n 分隔、禁控制字符）；
 作者工具 `bridge/plugins/sign-plugin.mjs`
-（keygen/sign/verify），示例插件
-`bridge/plugins/examples/batch-tag.mplugin`
-（批量打标签，已签名，声明 notes_list +
-editor_insert_block）。未签名仅开发者模式
+（keygen/sign/verify），官方插件
+`bridge/plugins/examples/tag-audit.mplugin`
+（标签审计，已签名，声明 notes_list）。未签名仅开发者模式
 可装、常驻标记、运行须标记与开发者模式
 双条件。
 

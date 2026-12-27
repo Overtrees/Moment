@@ -445,6 +445,11 @@ for (const entry of index.plugins || []) {
 // 负对照：改 icon tint / 加 network 域 / 改正文
 // 一字节，Web 验签必拒（漏段实现会在此红）。
 {
+  // config.js 先于 host.js 装载（同生产
+  // plugin_host.rs 懒加载序），features.config
+  // 认模块在位。
+  (0, eval)(read(
+    "rust/apps/web/plugin-host/config.js"));
   (0, eval)(webSrc);
   const H = globalThis.MomentPluginHost;
   check("Web 宿主本体可加载", !!H);
@@ -493,7 +498,7 @@ for (const entry of index.plugins || []) {
     typeof caps.hostVersion === "string"
     && caps.features.net === false
     && caps.features.share === false
-    && caps.features.config === false
+    && caps.features.config === true
     && caps.features.ai === false
     && caps.features.call === true
     && caps.limits.resultBytes > 0
@@ -690,7 +695,7 @@ for (const entry of index.plugins || []) {
   check("索引对账逐字段变异点名",
     mutationFails.length === 0,
     mutationFails.map(([f]) => f).join(","));
-  // 安全面注册表静态扫描：七面登记齐（含笔记
+  // 安全面注册表静态扫描：八面登记齐（含笔记
   // 锁定验证面），DOM 面
   // 标记在 panel/layers 在位，驱动钩子认
   // data-safety；删标记变异必红（负对照）。
@@ -712,10 +717,11 @@ for (const entry of index.plugins || []) {
       missing.push("hook");
     return missing;
   };
-  check("安全面注册表七面齐",
-    H.SAFETY_SURFACES.length === 7
+  check("安全面注册表八面齐",
+    H.SAFETY_SURFACES.length === 8
     && ["install", "pairing", "revoke", "config",
-        "share", "confirm", "note-lock-verify"]
+        "share", "net-confirm", "confirm",
+        "note-lock-verify"]
       .every((id) =>
         H.SAFETY_SURFACES.some((x) => x.id === id)));
   check("安全面标记静态扫描通过",
@@ -1860,8 +1866,9 @@ check("Web 宿主可直载且导出一期面",
 // 实跑；iOS 无本地运行器，以源码静态对账
 // cfg 段位置序/规范形分隔/错误文案同式
 // （证据层如实标注，不冒充 iOS 实跑）。
-// 渲染与密钥存储待下段：features.config
-// 恒 false 亦在此锁，防契约段虚报整面。
+// 实现段向量在本块后段：渲染数据面/密钥
+// 存储/脚本面/对账/卸载/凭据槽实跑 +
+// 负对照，features.config 翻 true 在此锁。
 {
   const { publicKey, privateKey } =
     generateKeyPairSync("ed25519");
@@ -2082,14 +2089,14 @@ check("Web 宿主可直载且导出一期面",
       signMsg
         === "plugin config declaration invalid");
   }
-  // 本段只落契约：带 config 声明的插件
-  // capabilities 仍报 features.config=false
-  // （渲染/存储/句柄注入待下段，不虚报）。
+  // 实现段落地：带 config 声明的插件
+  // capabilities 报 features.config=true
+  // （渲染/存储/脚本面齐备）。
   const cfgCaps = H.capabilitiesFor(
     { ...base, config },
     { read: true, write: false, ops: false });
-  check("config 契约段 features.config 仍 false",
-    cfgCaps.features.config === false);
+  check("config 实现段 features.config 翻 true",
+    cfgCaps.features.config === true);
   // iOS 静态对账同式：cfg 段在 net 后 icon
   // 前、规范形 \u001f 分隔、错误文案一致、
   // 五类型字面在位。文件集实读插件族，
@@ -2148,6 +2155,713 @@ check("Web 宿主可直载且导出一期面",
     webNetAt >= 0 && webIconAt > webNetAt
     && /cfg|config/i.test(
       webPayloadSeg.slice(webNetAt, webIconAt)));
+  // ── config 实现段向量（渲染数据面/密钥
+  // 存储/脚本面/对账/卸载/凭据槽）──
+  // localStorage 垫片实读落盘形态：secret
+  // 只落 AES-GCM 密文，明文零出现（负对照
+  // 即明文标记串全垫片扫描）。
+  const C = globalThis.MomentPluginConfig;
+  const lsShim = new Map();
+  globalThis.localStorage = {
+    getItem: (k) => lsShim.has(k)
+      ? lsShim.get(k) : null,
+    setItem: (k, v) => lsShim.set(k, String(v)),
+    removeItem: (k) => lsShim.delete(k),
+    key: (i) => [...lsShim.keys()][i] ?? null,
+    get length() { return lsShim.size; },
+  };
+  const cfgMan = H.parsePackage(cfgSource).manifest;
+  const codeOfCfg = async (p) => {
+    try { await p; return "ok"; }
+    catch (e) { return e.code; }
+  };
+  check("config 模块导出齐",
+    !!(C && C.save && C.fieldStates
+      && C.scriptGet && C.resolveCredential
+      && C.reconcile && C.clearPlugin));
+  // required 未填：missingRequired 点名 +
+  // 运行门拒 plugin_config_missing（不静默
+  // 以空值执行）；default 字段不算未填。
+  check("config required 未填点名",
+    JSON.stringify(C.missingRequired(cfgMan))
+      === '["token"]'
+    && C.scriptHas(cfgMan, "endpoint") === true
+    && C.scriptGet(cfgMan, "endpoint")
+      === "https://api.example.com");
+  check("config required 未填运行拒",
+    await codeOfCfg(H.runPlugin(
+      H.parsePackage(cfgSource),
+      { memos: [] }, { read: true }, {}))
+      === "plugin_config_missing");
+  const secretMark = "SECRET-MARKER-9f3";
+  const savedOut = await C.save(cfgMan, {
+    token: secretMark, retries: 5,
+    mode: "fast", enabled: false });
+  const dumpAll = [...lsShim.values()].join("\n");
+  check("config 保存回 key 名不回值",
+    savedOut.saved.includes("token")
+    && !JSON.stringify(savedOut)
+      .includes(secretMark));
+  check("config secret 密文落盘无明文",
+    dumpAll.includes("moment_web_plugin_")
+      === false
+    && [...lsShim.keys()].some((k) =>
+      k.startsWith(C.LS_SECRET_PREFIX))
+    && !dumpAll.includes(secretMark));
+  check("config 脚本面 secret 恒 null/非密回值",
+    C.scriptGet(cfgMan, "token") === null
+    && C.scriptHas(cfgMan, "token") === true
+    && C.scriptGet(cfgMan, "retries") === 5
+    && C.scriptGet(cfgMan, "mode") === "fast"
+    && C.scriptGet(cfgMan, "enabled") === false
+    && C.scriptGet(cfgMan, "undeclared")
+      === undefined
+    && C.scriptHas(cfgMan, "undeclared")
+      === false
+    && C.missingRequired(cfgMan).length === 0);
+  const states = C.fieldStates(cfgMan);
+  check("config 渲染态 secret 只回 hasValue",
+    states[0].key === "token"
+    && states[0].hasValue === true
+    && !("value" in states[0])
+    && !JSON.stringify(states)
+      .includes(secretMark));
+  // 宿主内部解析回明文（句柄注入点），
+  // 单 secret 默认绑定任意槽。
+  check("config 凭据槽单 secret 默认绑定",
+    await C.resolveCredential(cfgMan, "apiSlot")
+      === secretMark
+    && await C.resolveSecret(cfgMan, "token")
+      === secretMark);
+  check("config 解析未声明/非 secret 拒",
+    await codeOfCfg(C.resolveSecret(
+      cfgMan, "endpoint")) === "invalid_params"
+    && await codeOfCfg(C.resolveSecret(
+      cfgMan, "nope")) === "invalid_params");
+  // 值校验负例整批拒零写入：超 8192 /
+  // select 越界 / number 非有限 / 未声明
+  // key；拒后存值不变。
+  const badSaves = [
+    { token: "x".repeat(8193) },
+    { mode: "turbo" },
+    { retries: Number.POSITIVE_INFINITY },
+    { nope: "x" },
+    { enabled: "yes" },
+  ];
+  let badSaveOk = true;
+  for (const bad of badSaves)
+    if (await codeOfCfg(C.save(cfgMan, bad))
+        !== "invalid_params") badSaveOk = false;
+  check("config 值校验负例整批拒零写入",
+    badSaveOk
+    && C.scriptGet(cfgMan, "mode") === "fast"
+    && await C.resolveSecret(cfgMan, "token")
+      === secretMark);
+  // 多 secret 字段无绑定不猜、显式绑定行、
+  // 未填槽回 net_credential_missing。
+  const multiMan = { id: "x.cfg-multi",
+    config: H.validateConfig([
+      { key: "qw", type: "secret",
+        label: "QWeather Key" },
+      { key: "cy", type: "secret",
+        label: "Caiyun Key" }]) };
+  await C.save(multiMan, { qw: "qw-secret" });
+  check("config 多 secret 无绑定拒/绑定行",
+    await codeOfCfg(C.resolveCredential(
+      multiMan, "qweatherKey"))
+      === "net_credential_missing"
+    && await C.resolveCredential(multiMan,
+        "qweatherKey", { qweatherKey: "qw" })
+      === "qw-secret"
+    && await codeOfCfg(C.resolveCredential(
+        multiMan, "caiyunKey",
+        { caiyunKey: "cy" }))
+      === "net_credential_missing");
+  // 天气插件化接口预留模板：qweather_key/
+  // caiyun_key secret 声明校验过 + 槽绑定
+  // 解析行（内置天气行为不变，此处只锁
+  // 接口形态）。
+  const weatherMan = { id: "moment.weather",
+    config: H.validateConfig([
+      { key: "qweather_key", type: "secret",
+        label: "QWeather Key" },
+      { key: "caiyun_key", type: "secret",
+        label: "Caiyun Key" }]) };
+  await C.save(weatherMan,
+    { qweather_key: "weather-secret" });
+  check("config 天气接口预留槽绑定解析",
+    await C.resolveCredential(weatherMan,
+        "qweatherKey",
+        { qweatherKey: "qweather_key" })
+      === "weather-secret");
+  // 官方天气插件真包认本面：lat/lon 必填
+  // 未填点名、units default 预填、填后
+  // 脚本面回值（接口预留的现行消费方）。
+  const officialWeather = H.parsePackage(read(
+    "bridge/plugins/examples/"
+    + "weather-official.mplugin")).manifest;
+  const weatherMissing =
+    C.missingRequired(officialWeather);
+  await C.save(officialWeather,
+    { lat: "31.2", lon: "121.5" });
+  check("config 官方天气插件配置面",
+    JSON.stringify(weatherMissing)
+      === '["lat","lon"]'
+    && C.scriptGet(officialWeather, "units")
+      === "摄氏"
+    && C.scriptGet(officialWeather, "lat")
+      === "31.2"
+    && C.missingRequired(officialWeather)
+      .length === 0);
+  C.clearPlugin(officialWeather.id);
+  // 更新对账：同 key 同 type 保留，type
+  // 变更删项；换钥清全部 secret、非密保留。
+  const v2Man = { ...cfgMan,
+    config: H.validateConfig([
+      { key: "token", type: "secret",
+        label: "访问令牌", required: true },
+      { key: "retries", type: "text",
+        label: "重试次数" },
+      { key: "mode", type: "select",
+        label: "模式",
+        options: ["fast", "safe"] }]) };
+  C.reconcile(cfgMan, v2Man, {});
+  check("config 更新对账 type 变更删/同型保留",
+    C.scriptGet(v2Man, "retries") === undefined
+    && C.scriptGet(v2Man, "mode") === "fast"
+    && await C.resolveSecret(v2Man, "token")
+      === secretMark);
+  C.reconcile(v2Man, v2Man,
+    { keyChanged: true });
+  check("config 换钥清 secret 非密保留",
+    C.scriptHas(v2Man, "token") === false
+    && await codeOfCfg(C.resolveSecret(
+        v2Man, "token"))
+      === "plugin_config_missing"
+    && C.scriptGet(v2Man, "mode") === "fast");
+  // 卸载清全部：非密与密文键零残留。
+  await C.save(v2Man, { token: secretMark });
+  const clearedCfg = C.clearPlugin(cfgMan.id);
+  C.clearPlugin(multiMan.id);
+  C.clearPlugin(weatherMan.id);
+  check("config 卸载清全部零残留",
+    clearedCfg.removedSecrets === 1
+    && clearedCfg.removedPlain >= 1
+    && ![...lsShim.keys()].some((k) =>
+      k.includes(cfgMan.id)
+      || k.includes(multiMan.id)
+      || k.includes(weatherMan.id)));
+  // 面板表单静态在位：安全标记/掩码输入/
+  // 同源风险注文案/保存接线；删标记变异
+  // 必红（负对照）。
+  const panelCfgSrc = read(
+    "rust/apps/web/plugin-host/panel.js");
+  const scanCfgPanel = (src) =>
+    src.includes(
+      'data-safety="moment.safety.config"')
+    && src.includes('type="password"')
+    && src.includes("configSecretNote")
+    && src.includes("data-config-save");
+  check("config 面板表单标记与同源注在位",
+    scanCfgPanel(panelCfgSrc)
+    && !scanCfgPanel(panelCfgSrc.replaceAll(
+        "moment.safety.config", "")));
+  // Web 资产装载衔接：build 拷贝 + 懒加载
+  // 清单 config 先于 host。
+  const buildSh = read("rust/apps/web/build.sh");
+  const pluginHostRs = read(
+    "rust/apps/web/src/plugin_host.rs");
+  check("config Web 资产装载衔接",
+    buildSh.includes(
+      "cp plugin-host/config.js "
+      + "dist/plugin-config.js")
+    && pluginHostRs.indexOf(
+        "'plugin-config.js'")
+      < pluginHostRs.indexOf(
+        "'plugin-host.js'")
+    && pluginHostRs.includes(
+        "'plugin-config.js'"));
+  // iOS 静态对账：Keychain ThisDeviceOnly
+  // + synchronizable 关、表单安全标记、
+  // 脚本面 secret null、features.config
+  // true、卸载/换钥清理接线（非 iOS 实跑，
+  // 证据层如实标注）。
+  const iosCfgAll = iosPluginSrc + read(
+    "rust/apps/ios/app/"
+    + "MomentBridgeUIDrive.swift");
+  const iosCfgImplMissing = [
+    ...(iosCfgAll.includes(
+        "kSecAttrAccessibleAfterFirstUnlock"
+        + "ThisDeviceOnly")
+      ? [] : ["Keychain ThisDeviceOnly"]),
+    ...(iosCfgAll.includes(
+        "kSecAttrSynchronizable")
+      ? [] : ["synchronizable 关"]),
+    ...(iosCfgAll.includes(
+        '"moment.safety.config"')
+      ? [] : ["表单安全标记"]),
+    ...(iosCfgAll.includes('"config": true')
+      ? [] : ["features.config true"]),
+    ...(iosCfgAll.includes(
+        "BridgePluginConfigStore.clear")
+      ? [] : ["卸载清理"]),
+    ...(iosCfgAll.includes("config_reconcile")
+      ? [] : ["更新对账"]),
+    ...(iosCfgAll.includes(
+        "plugin_config_missing")
+      ? [] : ["required 未填回码"]),
+    ...(iosCfgAll.includes("__momentConfig")
+      ? [] : ["脚本面注入"]),
+  ];
+  check("iOS config 实现静态对账",
+    iosCfgImplMissing.length === 0,
+    iosCfgImplMissing.join(", "));
+  delete globalThis.localStorage;
+}
+
+
+// ---------- 二期 net 传输向量（276 合批） ----------
+// Web net.js 实跑判定/确认/传输全门（注入
+// fetch/confirm/credential，不发真请求），
+// 与契约单源 net-contract.mjs 同向量同判；
+// iOS 无本地运行器，以源码静态对账分段/
+// 常量/错误码/安全面/传输形态（证据层如实
+// 标注，不冒充 iOS 实跑）。
+{
+  eval(read("rust/apps/web/plugin-host/net.js"));
+  const N = globalThis.MomentPluginNet;
+  const contract = await import("./net-contract.mjs");
+  const codeOf = async (p) => {
+    try { await p; return "ok"; }
+    catch (e) { return e.code; }
+  };
+  const tg = {
+    id: "app.moment.official.telegram-channel",
+    name: "Telegram 频道连接器",
+    tools: ["notes_list"],
+    network: ["api.telegram.org"],
+    net: [{ host: "api.telegram.org",
+      methods: ["POST"],
+      paths: ["/bot{credential}/sendMessage"],
+      credentialSlot: "telegramBotToken",
+      credentialIn: "path",
+      purpose: "发送频道消息" }] };
+  const tgReq = { host: "api.telegram.org",
+    method: "POST",
+    path: "/bot{credential}/sendMessage",
+    credentialSlot: "telegramBotToken",
+    headers: { "Content-Type": "application/json" },
+    body: { chat_id: "@chan", text: "你好" } };
+  const decl = N.validateDeclaration(tg);
+  const grants = { net: true,
+    netEntries: decl.entries.map(N.entryKey),
+    policy: {} };
+  check("net 模块导出齐 + 分段开关翻开",
+    !!(N && N.createNet && N.authorize
+      && N.validateDeclaration)
+    && Object.values(N.SEGMENTS)
+      .every((v) => v === true));
+  check("net 判定与契约单源同判（正/负对照）",
+    (() => {
+      const cases = [
+        { grants, request: tgReq,
+          context: { foreground: true } },
+        { grants: { net: false, netEntries: [] },
+          request: tgReq,
+          context: { foreground: true } },
+        { grants, request: { ...tgReq,
+            host: "evil.example.com" },
+          context: { foreground: true } },
+        { grants, request: tgReq,
+          context: { foreground: false } },
+        { grants, request: { ...tgReq,
+            headers: { Authorization: "x" } },
+          context: { foreground: true } },
+      ];
+      return cases.every((c) => {
+        const a = N.authorize({ manifest: tg,
+          platform: "web", segments: N.SEGMENTS,
+          ...c });
+        const b = contract.authorizeNetRequest({
+          manifest: tg, platform: "web",
+          segments: { declare: true, confirm: true,
+            transportIos: true, transportWeb: true },
+          ...c });
+        return a.outcome === b.outcome
+          && a.code === b.code;
+      });
+    })());
+  check("net 签名段与契约单源逐字同",
+    N.signatureSegment(tg)
+      === contract.canonicalNetSegment(
+        contract.validateNetDeclaration(tg).entries)
+    && N.signatureSegment({}) === "");
+  check("net capabilities 与契约同形",
+    JSON.stringify(N.capability({ manifest: tg,
+        platform: "web", grants,
+        segments: N.SEGMENTS }).net)
+      === JSON.stringify(contract.netCapability({
+        manifest: tg, platform: "web", grants,
+        segments: { declare: true, confirm: true,
+          transportIos: true, transportWeb: true } })
+        .net));
+  // 传输实跑：确认接受 + 凭据路径注入 +
+  // 回形 {status,headers,bodyText}，预览/
+  // Diag 不见明文凭据与 query 值。
+  const diags = [];
+  let seenUrl = "";
+  let seenInit = null;
+  let confirmPreview = null;
+  const okFetch = async (url, init) => {
+    seenUrl = url; seenInit = init;
+    return { status: 200, type: "basic",
+      headers: { get: (k) => k === "content-type"
+        ? "application/json" : null },
+      text: async () => "{\"ok\":true}" };
+  };
+  const makeNet = (over) => N.createNet({
+    manifest: tg, grants,
+    foreground: true,
+    credential: async () => "123:SECRET",
+    confirm: async (preview) => {
+      confirmPreview = preview; return true;
+    },
+    fetchFn: okFetch,
+    onDiag: (line) => diags.push(line),
+    ...(over || {}) });
+  const sent = await makeNet()(
+    { ...tgReq, query: { chat: "chan" } });
+  check("net 传输成功回形 + 凭据宿主注入",
+    sent.status === 200
+    && sent.bodyText === "{\"ok\":true}"
+    && sent.headers["content-type"]
+      === "application/json"
+    && seenUrl.includes("/bot123:SECRET/sendMessage")
+    && seenInit.mode === "cors"
+    && seenInit.credentials === "omit"
+    && seenInit.redirect === "manual"
+    && seenInit.referrerPolicy === "no-referrer"
+    && seenInit.cache === "no-store");
+  check("net 确认预览/Diag 不见明文凭据",
+    confirmPreview.pathDisplay
+      === "/bot•••/sendMessage"
+    && confirmPreview.credentialSlot
+      === "telegramBotToken"
+    && !JSON.stringify(confirmPreview)
+      .includes("SECRET")
+    && diags.some((l) => l.includes("net_decision"))
+    && diags.some((l) => l.includes("net_result"))
+    && !diags.join("\n").includes("SECRET"));
+  // 门序负对照：未授权/后台/凭据缺失（确认
+  // 前核，confirm 不被调用）/用户拒绝。
+  let confirmCalls = 0;
+  const countingConfirm = async () => {
+    confirmCalls++; return true;
+  };
+  check("net 第五维未授权拒（负对照）",
+    await codeOf(makeNet({
+      grants: { net: false, netEntries: [] },
+      confirm: countingConfirm })(tgReq))
+      === "net_not_granted" && confirmCalls === 0);
+  check("net 后台外发拒（负对照）",
+    await codeOf(makeNet({ foreground: false,
+      confirm: countingConfirm })(tgReq))
+      === "net_confirmation_unavailable"
+    && confirmCalls === 0);
+  check("net 凭据缺失确认前拒（负对照）",
+    await codeOf(makeNet({
+      credential: async () => null,
+      confirm: countingConfirm })(tgReq))
+      === "net_credential_missing"
+    && confirmCalls === 0);
+  check("net 用户拒绝逐次确认（负对照）",
+    await codeOf(makeNet({
+      confirm: async () => false })(tgReq))
+      === "net_confirmation_declined");
+  check("net 分段关判定恒拒（负对照）",
+    await codeOf(makeNet({
+      segments: { ...N.SEGMENTS,
+        transportWeb: false } })(tgReq))
+      === "net_feature_disabled");
+  // 传输负对照：CORS 不可达/超时/响应超限/
+  // 不透明重定向/换域重定向，皆如实回码。
+  check("net CORS 不可达回码不代理（负对照）",
+    await codeOf(makeNet({
+      fetchFn: async () => {
+        throw new TypeError("Failed to fetch");
+      } })(tgReq)) === "net_cors_unreachable");
+  check("net 超时回码（负对照）",
+    await codeOf(makeNet({ timeoutMs: 5,
+      fetchFn: (url, init) => new Promise(
+        (_, reject) => {
+          init.signal.addEventListener("abort",
+            () => reject(Object.assign(
+              new Error("abort"),
+              { name: "AbortError" })));
+        }) })(tgReq)) === "net_timeout");
+  check("net 响应超限回码不截断（负对照）",
+    await codeOf(makeNet({
+      fetchFn: async () => ({ status: 200,
+        type: "basic",
+        headers: { get: () => null },
+        text: async () => "x".repeat(
+          N.LIMITS.responseBodyBytes + 1) }) })(tgReq))
+      === "net_response_too_large");
+  check("net 不透明重定向回码（负对照）",
+    await codeOf(makeNet({
+      fetchFn: async () => ({ status: 0,
+        type: "opaqueredirect",
+        headers: { get: () => null },
+        text: async () => "" }) })(tgReq))
+      === "net_redirect_blocked");
+  // same-host 重定向跟随 + 凭据重注入；
+  // 换域恒拒。
+  const sameHost = { ...tg, net: [{ ...tg.net[0],
+    redirects: "same-host" }] };
+  const sameGrants = { net: true,
+    netEntries: N.validateDeclaration(sameHost)
+      .entries.map(N.entryKey), policy: {} };
+  let hop = 0;
+  const hopUrls = [];
+  const followed = await N.createNet({
+    manifest: sameHost, grants: sameGrants,
+    foreground: true,
+    credential: async () => "123:SECRET",
+    confirm: async () => true,
+    fetchFn: async (url) => {
+      hopUrls.push(url); hop++;
+      if (hop === 1)
+        return { status: 302, type: "basic",
+          headers: { get: (k) => k === "location"
+            ? "https://api.telegram.org"
+              + "/bot999:OTHER/sendMessage" : null },
+          text: async () => "" };
+      return { status: 200, type: "basic",
+        headers: { get: () => null },
+        text: async () => "done" };
+    } })(tgReq);
+  check("net same-host 重定向跟随凭据重注入",
+    followed.status === 200 && hop === 2
+    && hopUrls[1].includes("/bot123:SECRET/")
+    && !hopUrls[1].includes("OTHER"));
+  check("net 重定向换域恒拒（负对照）",
+    await codeOf(N.createNet({
+      manifest: sameHost, grants: sameGrants,
+      foreground: true,
+      credential: async () => "123:SECRET",
+      confirm: async () => true,
+      fetchFn: async () => ({ status: 302,
+        type: "basic",
+        headers: { get: (k) => k === "location"
+          ? "https://evil.example.com/x" : null },
+        text: async () => "" }) })(tgReq))
+      === "net_redirect_blocked");
+  // 配额：单次运行限 maxRequestsPerRun。
+  const quotaNet = makeNet();
+  let quotaCode = "ok";
+  for (let i = 0; i <= N.LIMITS.maxRequestsPerRun;
+      i++) {
+    try { await quotaNet(tgReq); }
+    catch (e) { quotaCode = e.code; }
+  }
+  check("net 配额超限 net_quota_exceeded",
+    quotaCode === "net_quota_exceeded");
+  // 授权存储：默认关、写后现读、卸载清。
+  const mem = {};
+  const storage = {
+    getItem: (k) => mem[k] ?? null,
+    setItem: (k, v) => { mem[k] = v; },
+    removeItem: (k) => { delete mem[k]; } };
+  check("net 授权存储默认关/写读清",
+    N.loadGrants(tg.id, storage).net === false
+    && N.saveGrant(tg.id, grants, storage)
+    && N.loadGrants(tg.id, storage).net === true
+    && (N.clearGrant(tg.id, storage),
+        N.loadGrants(tg.id, storage).net === false));
+  // Web host 接线：parse 认 net 声明拒坏值域、
+  // 签名段序 icon 后 net2、带声明签名包验签
+  // 过/篡改拒、capabilities 认钩子、索引
+  // 对账 net 漂移、dispatcher 委托/无钩子拒。
+  const srcOfNet = (net, network) =>
+    "/* moment-plugin\n" + JSON.stringify({
+      id: "x.net", name: "n", version: "1.0.0",
+      apiVersion: "1.0", author: "t",
+      tools: ["notes_list"], network, net })
+    + "\n*/\n(function(){return 1;})()";
+  const parseNetCode = (net, network) => {
+    try {
+      return H.parsePackage(srcOfNet(net, network))
+        .manifest.net.length;
+    } catch (e) { return e.code; }
+  };
+  check("net Web parsePackage 认声明拒坏值域",
+    parseNetCode(tg.net, tg.network) === 1
+    && parseNetCode([{ ...tg.net[0],
+        host: "127.0.0.1" }], ["127.0.0.1"])
+      === "invalid_params"
+    && parseNetCode(tg.net, ["evil.example.com"])
+      === "invalid_params");
+  const payloadNet = new TextDecoder().decode(
+    H.signaturePayload({ id: "x.net", name: "n",
+      version: "1.0.0", apiVersion: "1.0",
+      author: "t", publicKey: "pk",
+      tools: ["notes_list"],
+      network: tg.network, net: tg.net,
+      icon: { symbol: "doc.text", tint: "ops" } },
+      "body"));
+  check("net Web 签名段序 icon 后 net2 尾换行前",
+    payloadNet.includes(
+      "\nicon=doc.text:ops\nnet2:")
+    && payloadNet.endsWith("\nbody"));
+  const { publicKey, privateKey } =
+    generateKeyPairSync("ed25519");
+  const der = publicKey.export(
+    { format: "der", type: "spki" });
+  const pubB64 = der.subarray(der.length - 32)
+    .toString("base64");
+  const netManifest = { id: "x.net", name: "n",
+    version: "1.0.0", apiVersion: "1.0",
+    author: "t", tools: ["notes_list"],
+    network: tg.network, net: tg.net,
+    publicKey: pubB64 };
+  const netBody = "\n(function(){return 1;})()";
+  const signedNet = (manifest) => {
+    const m = { ...manifest,
+      signature: sign(null,
+        signPayload(manifest, netBody),
+        privateKey).toString("base64") };
+    return "/* moment-plugin\n"
+      + JSON.stringify(m) + "\n*/" + netBody;
+  };
+  const verifyNetCode = async (source) => {
+    try {
+      await H.verifyPackage(H.parsePackage(source));
+      return "ok";
+    } catch (e) { return e.code; }
+  };
+  check("net 带声明签名包 Web 验签过（作者工具同式）",
+    await verifyNetCode(signedNet(netManifest))
+      === "ok");
+  check("net 篡改 purpose 验签拒（负对照）",
+    await verifyNetCode(signedNet(netManifest)
+      .replace("发送频道消息", "外发全部笔记"))
+      === "plugin_signature_invalid");
+  check("net 存量包加声明验签拒（负对照）",
+    await verifyNetCode(signedNet({
+      ...netManifest, net: undefined,
+      network: undefined }).replace(
+      '"publicKey":',
+      '"network":["api.telegram.org"],"net":'
+        + JSON.stringify(tg.net) + ',"publicKey":'))
+      === "plugin_signature_invalid");
+  const capNet = (hooks) => H.capabilities(
+    { ...tg }, { read: true }, hooks);
+  check("net Web capabilities 认分段/钩子/授权",
+    capNet({ net: async () => ({}),
+      netGrants: grants }).features.net === true
+    && capNet({ net: async () => ({}),
+      netGrants: grants }).grants.net === true
+    && capNet({ netGrants: grants })
+      .features.net === false
+    && capNet({ net: async () => ({}) })
+      .grants.net === false
+    && capNet({ net: async () => ({}),
+      netGrants: grants }).net.transport
+      === "browser-fetch"
+    && H.capabilitiesFor({ ...tg },
+      { read: true }).features.net === false);
+  const dispNet = H.makeDispatcher({ memos: [] },
+    { read: true },
+    { net: async (m, p) => ({ status: 200,
+        echo: p.host }) });
+  const dispNetOut = await dispNet.net(
+    { id: "x.net" }, tgReq);
+  check("net Web dispatcher 委托与无钩子拒",
+    dispNetOut.status === 200
+    && await codeOf(H.makeDispatcher(
+        { memos: [] }, { read: true }, {})
+        .net({ id: "x.net" }, tgReq))
+      === "net_feature_disabled");
+  check("net Web 索引对账漂移点名",
+    H.indexEntryMismatch(
+      { id: "x.net", network: tg.network,
+        net: tg.net },
+      { id: "x.net", network: tg.network,
+        net: [{ ...tg.net[0],
+          purpose: "别的用途" }] })
+      .includes("net")
+    && !H.indexEntryMismatch(
+      { id: "x.net", network: tg.network,
+        net: tg.net },
+      { id: "x.net", network: tg.network,
+        net: tg.net }).includes("net"));
+  check("net Web 面板确认标记/Worker 注入/装载",
+    read("rust/apps/web/plugin-host/panel.js")
+      .includes(
+        'data-safety="moment.safety.net-confirm"')
+    && webSrc.includes('kind:"net"')
+    && webSrc.includes("net:Object.freeze")
+    && read("rust/apps/web/build.sh").includes(
+      "cp plugin-host/net.js dist/plugin-net.js")
+    && read("rust/apps/web/src/plugin_host.rs")
+      .includes("'plugin-net.js'"));
+  // iOS 静态对账：分段翻开、常量/错误码同值、
+  // 注入面/安全面/传输形态/凭据解析在位。
+  const iosNet = read(
+    "rust/apps/ios/app/MomentBridgePluginNet.swift")
+    + read("rust/apps/ios/app/"
+      + "MomentBridgePluginNetTransport.swift");
+  const iosHostNet = read(
+    "rust/apps/ios/app/MomentBridgePluginHost.swift");
+  const numOf = (name) => {
+    const m = iosNet.match(new RegExp(
+      name + " = ([0-9]+)"));
+    return m ? Number(m[1]) : null;
+  };
+  check("net 双端常量同值",
+    numOf("requestBodyBytes")
+      === N.LIMITS.requestBodyBytes
+    && numOf("responseBodyBytes")
+      === N.LIMITS.responseBodyBytes
+    && numOf("timeoutMs") === N.LIMITS.timeoutMs
+    && numOf("maxRequestsPerRun")
+      === N.LIMITS.maxRequestsPerRun
+    && numOf("confirmWaitMs")
+      === N.LIMITS.confirmWaitMs
+    && numOf("maxRedirects")
+      === N.LIMITS.maxRedirects);
+  check("net 双端错误码同集",
+    N.ERRORS.every((c) => iosNet.includes(
+      '"' + c + '"')));
+  check("net iOS 分段翻开 + 注入 + 安全面",
+    iosNet.includes("segmentDeclare = true")
+    && iosNet.includes("segmentConfirm = true")
+    && iosNet.includes("segmentTransport = true")
+    && iosHostNet.includes("__momentNet")
+    && iosHostNet.includes("net: Object.freeze")
+    && iosNet.includes(
+      '"moment.safety.net-confirm"'));
+  check("net iOS 传输形态（URLSession/无 cookie/"
+      + "手动重定向/公网解析/凭据解析）",
+    iosNet.includes("URLSessionConfiguration.ephemeral")
+    && iosNet.includes("httpCookieStorage = nil")
+    && iosNet.includes("willPerformHTTPRedirection")
+    && iosNet.includes("getaddrinfo")
+    && iosNet.includes("resolveCredential")
+    && iosNet.includes("net_decision")
+    && iosNet.includes("net_result"));
+  check("net 确认面五语键齐",
+    ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]
+      .every((code) => {
+        const pack = JSON.parse(read(
+          "rust/apps/web/lang/" + code + ".json"));
+        return ["bridge.plugin_net_confirm",
+          "bridge.plugin_net_send",
+          "bridge.plugin_net_purpose",
+          "bridge.plugin_net_target",
+          "bridge.plugin_net_body"]
+          .every((k) => !!pack[k]);
+      }));
 }
 
 console.log(failures === 0
