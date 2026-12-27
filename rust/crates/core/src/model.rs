@@ -82,9 +82,10 @@ pub struct Memo {
     /// 保标题遮正文与缩略图、搜索 haystack 只收
     /// 标题（search 单源），桥/插件默认不可读正文
     /// （回 note_locked）；解锁只认设备验证的单篇
-    /// 会话态、不落盘，core 只承载与搜索口径、
-    /// 验证在平台层。备份不加密、此键随 Memo
-    /// JSON 原样往返，缺失不落键（存量字节不变）。
+    /// 会话态、不落盘，验证凭据不入备忘、不随
+    /// 同步/备份走，core 只承载与搜索口径、验证
+    /// 在平台层。备份不加密、此键随 Memo JSON
+    /// 原样往返，缺失不落键（存量字节不变）。
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub locked: Option<bool>,
     #[serde(rename = "createdAt")]
@@ -550,6 +551,52 @@ mod payload_tests {
             .contains("highlight"));
     }
 
+    /// locked 字段（feat_note_lock）：与 pinned 同形往返、
+    /// 缺省不落键（存量字节不变）、false 在位保留、
+    /// is_locked 只认在位真值（负对照：缺失/false 皆未锁）。
+    #[test]
+    fn locked_field_roundtrip_and_default_absent() {
+        let locked = memo_of(
+            r#"{"id":"m-l","locked":true,"pinned":false,
+                "createdAt":"2026-01-01T00:00:00.000Z",
+                "updatedAt":"2026-01-01T00:00:00.000Z",
+                "doc":[{"id":"b1","type":"paragraph",
+                         "children":[{"text":"文"}]}]}"#,
+        );
+        assert!(locked.is_locked());
+        let back = serde_json::to_string(&locked).unwrap();
+        assert!(back.contains("\"locked\":true"), "{back}");
+        let reparsed = memo_of(&back);
+        assert_eq!(reparsed.locked, Some(true));
+        let unlocked = memo_of(
+            r#"{"id":"m-u","locked":false,
+                "createdAt":"2026-01-01T00:00:00.000Z",
+                "updatedAt":"2026-01-01T00:00:00.000Z"}"#,
+        );
+        assert!(!unlocked.is_locked());
+        assert!(serde_json::to_string(&unlocked)
+            .unwrap()
+            .contains("\"locked\":false"));
+        let plain = memo_of(
+            r#"{"id":"m-p2",
+                "createdAt":"2026-01-01T00:00:00.000Z",
+                "updatedAt":"2026-01-01T00:00:00.000Z"}"#,
+        );
+        assert!(!plain.is_locked());
+        assert!(!serde_json::to_string(&plain)
+            .unwrap()
+            .contains("locked"));
+        // 随同步/备份：BackupFile 整包往返 locked 不丢
+        // （同步与备份都以备忘整篇为单位，无字段清单）。
+        let mut backup: crate::BackupFile =
+            serde_json::from_str(r#"{"version":1,"memos":[]}"#).unwrap();
+        backup.memos = vec![locked, plain];
+        let raw = serde_json::to_string(&backup).unwrap();
+        let back: crate::BackupFile = serde_json::from_str(&raw).unwrap();
+        assert_eq!(back.memos[0].locked, Some(true));
+        assert_eq!(back.memos[1].locked, None);
+    }
+
     /// 代码块文本与 gallery url 条目同计入；
     /// gallery 的 fileId 条目不计。
     #[test]
@@ -565,36 +612,5 @@ mod payload_tests {
         );
         // 代码 12B + url 条目 12B。
         assert_eq!(m.content_payload_bytes(), 24);
-    }
-
-    /// locked 契约：true 往返保真且 is_locked；
-    /// 负对照缺失/false 均未锁定、缺失不落键
-    /// （存量字节不变）。
-    #[test]
-    fn locked_optional_bool_roundtrip() {
-        let m = memo_of(
-            r#"{"id":"m-l","locked":true,
-                "createdAt":"2026-01-01T00:00:00.000Z",
-                "updatedAt":"2026-01-01T00:00:00.000Z","doc":[]}"#,
-        );
-        assert!(m.is_locked());
-        assert!(serde_json::to_string(&m)
-            .unwrap()
-            .contains("\"locked\":true"));
-        let plain = memo_of(
-            r#"{"id":"m-u",
-                "createdAt":"2026-01-01T00:00:00.000Z",
-                "updatedAt":"2026-01-01T00:00:00.000Z","doc":[]}"#,
-        );
-        assert!(!plain.is_locked());
-        assert!(!serde_json::to_string(&plain)
-            .unwrap()
-            .contains("locked"));
-        let off = memo_of(
-            r#"{"id":"m-f","locked":false,
-                "createdAt":"2026-01-01T00:00:00.000Z",
-                "updatedAt":"2026-01-01T00:00:00.000Z","doc":[]}"#,
-        );
-        assert!(!off.is_locked());
     }
 }

@@ -316,6 +316,8 @@ pub fn normalize_value(backup: &mut Value) -> MigrationStats {
                 stats.fields_normalized += 1;
             }
         }
+        // pinned / locked 同形布尔标记：
+        // 非布尔值剔除，否则类型化模型解析期拒整包。
         for key in ["pinned", "locked"] {
             if memo.get(key).map(|v| !v.is_boolean()).unwrap_or(false) {
                 memo.remove(key);

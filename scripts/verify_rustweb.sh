@@ -265,7 +265,13 @@ fi
 # 预算吸收编译器漂移；结构性下降候选（wasm-opt、editor.js minifier）
 # 启用时同笔下调。SQLITE 津贴 = storage-worker 产物面（Worker wasm+胶水）。
 DIST_BUDGET=5778302
-WASM_BUDGET=4158845
+WASM_BUDGET=4199967
+# 2026-12-27 笔记锁定合批取大：锁定 Web 路本地
+# 实测主 wasm 4,196,967 B（较其基线 +72,761，
+# note_lock 验证门/锁定屏/WebAuthn+PIN JS、卡面
+# 遮蔽单源、五语文案与锁定 CSS 入 wasm），预算
+# 实测+3,000 大于合并包预算 4,158,845，取大不
+# 叠加；合并构建实测待 CI 对账重定。
 # 2026-12-27 合并包合并构建 CI 实测（76481dc6
 # rust轮52059842159）：dist 总 8,140,838 B、主
 # wasm 4,155,845 B；DIST 基数=总-津贴2,365,536
@@ -291,6 +297,7 @@ WASM_BUDGET=4158845
 # 归因 apply 并发规范比对/回执与快照通道入链；
 # 连接 UI/胶水/五语文案装载外置 connection.js
 # 懒加载不入 wasm），预算实测+3,000。
+
 # 2026-12-27 导出字形合入后合并构建本地实测
 # （rustc 1.99.0 钉版）主 wasm 4,124,206 B，预算实测+3,000。
 # 2026-12-27 页内查找+外观三档合入272基线合并构建
@@ -2472,7 +2479,8 @@ B, N = "var(--font-weight-bold)", "var(--font-weight-normal)"
 # 分区头三处粗体）随返回钮等整替回 base 内嵌首帧（2026-12-23，
 # 6e7b5df8），普查登记随迁、总量守恒。
 # base.css bold 17→16、editor.css 39→38：2026-12-27 导出格式字形去框退徽章粗体字各 -1
-REG = {"styles/base.css": {B: 16, N: 2}, "styles/editor.css": {B: 38},
+# base.css bold 16→18、normal 2→3：笔记锁定验证门主钮/锁定屏标题粗体两处+取消钮 normal 一处入册（feat_note_lock）
+REG = {"styles/base.css": {B: 18, N: 3}, "styles/editor.css": {B: 38},
        "styles/panels.css": {B: 18, N: 2}, "styles/splash.css": {}, "styles/tokens.css": {},
        "index.html": {"400": 2, "700": 5},
        "src/settings.rs": {B: 2}, "src/editor/export.rs": {B: 12}}  # 线AE2 callout 头行 chip/标题两处粗体变量入册 10→12
@@ -2758,13 +2766,15 @@ for frag in ('div { class: "diag-groups"', 'div { class: "diag-main"', 'div { cl
 # 回收改版接线（2026-12-26）：瘦条/分组/首页卡
 # 单源在场，旧概要卡入网格与行卡形态零残留（负
 # 对照：任一回潮即红）；计数认 count_label 日志
-# 单源、分组认 core recycle_group。
+# 单源、分组认 core recycle_group。卡面派生 2026-12-27
+# 改判认 list::card_face 单源（feat_note_lock 遮蔽
+# 收敛：摘要/封面直派生退役，§150 负对照锁直派生
+# 不回潮）。
 _rec = read("src/recycle.rs")
 for frag in ('"recycle-body empty"', 'recycle-slimbar',
              '"recycle-group-head"', '"recycle-grid"',
              "count_label(entry_count", "recycle_group(",
-             "recycle.deleted_at", "crate::list::summarize",
-             "crate::list::cover_source"):
+             "recycle.deleted_at", "crate::list::card_face"):
     if frag not in _rec:
         bad("回收改版接线缺失: %s" % frag)
 for frag in ("recycle-entries", "recycle-summary-card",
@@ -9522,6 +9532,67 @@ if fail:
     print("§154 FAIL: " + "; ".join(fail)); sys.exit(1)
 print("✓ §154 Web AI 连接面 hero/配对双路/四层勾选/有效集交集/未配对只读拒/横幅停止/安全面免疫/旧形态零残留")
 PYEOF154
+[ $? -ne 0 ] && FAIL=1
+
+echo "§155 笔记锁定 core+Web（原 §150 与现行 §150 符号棘轮撞号，合批顺延 §155：遮蔽单源+验证门+会话重锁+五语）"
+python3 - <<'PYEOF155'
+import json, sys
+from pathlib import Path
+def read(p): return Path(p).read_text(encoding="utf-8")
+model = read("rust/crates/core/src/model.rs")
+lst = read("rust/apps/web/src/list.rs")
+recycle = read("rust/apps/web/src/recycle.rs")
+editor = read("rust/apps/web/src/editor.rs")
+layers = read("rust/apps/web/src/editor/layers.rs")
+main = read("rust/apps/web/src/main.rs")
+lock = read("rust/apps/web/src/note_lock.rs")
+fail = []
+# core 契约：locked 与 pinned 同形（default+skip none）随备忘整篇走
+if "pub locked: Option<bool>" not in model:
+    fail.append("core Memo 缺 locked 字段")
+# 卡面遮蔽单源：首页/搜索 MemoRow 与回收卡同认 card_face
+for name, src in (("list", lst), ("recycle", recycle)):
+    if "card_face(" not in src:
+        fail.append(f"{name} 未消费 card_face 单源")
+if "i18n::t(\"lock.masked_preview\")" not in lst:
+    fail.append("card_face 遮蔽占位缺失")
+# 负对照：回收卡不得绕过单源直派生摘要/封面（旧形态回潮即红）
+for bad in ("list::summarize(", "list::cover_source(", "list::has_image("):
+    if bad in recycle:
+        fail.append("recycle 绕过遮蔽单源直派生 " + bad)
+# 搜索遮蔽：锁定未解锁只认标题
+if "fn search_hit" not in lst or "is_masked(memo, unlocked)" not in lst:
+    fail.append("搜索标题单认谓词缺失")
+# 编辑器门：未解锁只挂锁定屏、离开重锁
+if "LockScreen" not in editor or 'session_relock(&memo_id_drop, "leave-editor")' not in editor:
+    fail.append("编辑器锁定门/离开重锁缺失")
+# 切后台重锁守望
+if "visibilitychange" not in lock or "session_relock_all" not in lock:
+    fail.append("切后台重锁守望缺失")
+# 验证门三处：菜单锁定行、编辑页导出、多选导出
+if "lock.menu_lock" not in layers or "auth_purpose.set(Some(2))" not in layers:
+    fail.append("编辑页锁定行/导出验证门缺失")
+if "selection_needs_auth" not in main or "multi_auth_open.set(true)" not in main:
+    fail.append("多选导出验证门缺失")
+# WebAuthn 平台凭据 + PIN 双路、明示无 Face ID 对应物（文案键在位）
+for needle in ("navigator.credentials.create", "navigator.credentials.get",
+               "userVerification: 'required'", "authenticatorAttachment: 'platform'"):
+    if needle not in lock:
+        fail.append("WebAuthn 平台凭据缺 " + needle)
+codes = ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]
+packs = {c: json.loads(read(f"rust/apps/web/lang/{c}.json")) for c in codes}
+lock_keys = [k for k in packs["zh-CN"] if k.startswith("lock.")]
+if len(lock_keys) < 20:
+    fail.append(f"lock.* 文案键过少 {len(lock_keys)}")
+for k in lock_keys:
+    if any(not (packs[c].get(k) or "").strip() for c in codes):
+        fail.append(f"{k} 五语不齐")
+if "Face ID" not in packs["zh-CN"].get("lock.web_note", ""):
+    fail.append("lock.web_note 未明示 Face ID 对应物缺失")
+if fail:
+    print("§155 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §155 locked 同形随同步备份+卡面遮蔽单源（回收直派生负对照）+搜索标题单认+编辑器门/离开与切后台重锁+锁定/导出/多选三验证门+WebAuthn 平台凭据与 PIN 双路+五语文案")
+PYEOF155
 [ $? -ne 0 ] && FAIL=1
 
 echo "---"
