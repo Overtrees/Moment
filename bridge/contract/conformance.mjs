@@ -596,6 +596,72 @@ for (const entry of index.plugins || []) {
     && capLimits.confirmMaxMs === 180000
     && capLimits.confirmMaxPerRun > 0
     && capLimits.logMaxPerRun > 0);
+  // 索引全字段对账：真条目全过，逐字段变异必
+  // 点名（负对照覆盖 tools/icon/network/i18n）。
+  const entry0 = index.plugins[0];
+  const man0 = H.parsePackage(read(
+    "bridge/plugins/examples/"
+    + basename(entry0.url))).manifest;
+  check("索引全字段对账真条目通过",
+    H.indexEntryMismatch(entry0, man0).length === 0,
+    H.indexEntryMismatch(entry0, man0).join(","));
+  const mutations = [
+    ["tools", { ...entry0,
+      tools: [...entry0.tools, "notes_search"] }],
+    ["icon", { ...entry0,
+      icon: { ...entry0.icon, tint: "ops" } }],
+    ["network", { ...entry0,
+      network: ["evil.example.com"] }],
+    ["author", { ...entry0, author: "别人" }],
+    ["nameI18n", { ...entry0,
+      nameI18n: { ...entry0.nameI18n,
+        "zh-CN": "漂移" } }],
+  ];
+  const mutationFails = mutations.filter(
+    ([field, mutated]) =>
+      !H.indexEntryMismatch(mutated, man0)
+        .includes(field));
+  check("索引对账逐字段变异点名",
+    mutationFails.length === 0,
+    mutationFails.map(([f]) => f).join(","));
+  // 安全面注册表静态扫描：六面登记齐，DOM 面
+  // 标记在 panel/layers 在位，驱动钩子认
+  // data-safety；删标记变异必红（负对照）。
+  const panelSrc = read(
+    "rust/apps/web/plugin-host/panel.js");
+  const layersSrc = read(
+    "rust/apps/web/src/editor/layers.rs");
+  const pluginHostSrc = read(
+    "rust/apps/web/src/plugin_host.rs");
+  const scanSafety = (panel, layers, hook) => {
+    const missing = [];
+    for (const surf of H.SAFETY_SURFACES) {
+      if (surf.kind === "native") continue;
+      if (!panel.includes(surf.marker)
+          && !layers.includes(surf.marker))
+        missing.push(surf.id);
+    }
+    if (!hook.includes("[data-safety]"))
+      missing.push("hook");
+    return missing;
+  };
+  check("安全面注册表六面齐",
+    H.SAFETY_SURFACES.length === 6
+    && ["install", "pairing", "revoke", "config",
+        "share", "confirm"].every((id) =>
+      H.SAFETY_SURFACES.some((x) => x.id === id)));
+  check("安全面标记静态扫描通过",
+    scanSafety(panelSrc, layersSrc,
+      pluginHostSrc).length === 0,
+    scanSafety(panelSrc, layersSrc,
+      pluginHostSrc).join(","));
+  check("安全面扫描负对照删标记必红",
+    scanSafety(
+      panelSrc.replaceAll("moment.safety.config", ""),
+      layersSrc, pluginHostSrc).includes("config")
+    && scanSafety(panelSrc, layersSrc,
+      pluginHostSrc.replaceAll("[data-safety]", ""))
+        .includes("hook"));
 }
 
 // 批量打标签确认行为锁（2026-12-27 补确认）：

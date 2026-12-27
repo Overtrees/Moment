@@ -268,6 +268,59 @@
     };
   }
 
+  // 索引条目全字段对账单点（面板安装链与
+  // conformance 共用）：条目与 manifest 共有字段
+  // 逐项比（集合字段排序比、icon 逐字段比），
+  // 条目内五语 zh-CN 与本体一致性同查。回不一
+  // 致字段名数组，空 = 全对账通过。description
+  // 为索引独有展示字段、无 manifest 对应物，
+  // 只查其 i18n 自洽，不冒充双源对账。
+  function indexEntryMismatch(entry, manifest) {
+    const bad = [];
+    const e = entry || {}; const m = manifest || {};
+    for (const f of ["id", "name", "version",
+        "apiVersion", "author", "publicKey"])
+      if (e[f] !== m[f]) bad.push(f);
+    const setEq = (a, b) => JSON.stringify(
+      [...(a || [])].sort())
+      === JSON.stringify([...(b || [])].sort());
+    if (!setEq(e.tools, m.tools)) bad.push("tools");
+    if (!setEq(e.uiDrive, m.uiDrive)) bad.push("uiDrive");
+    if (!setEq(e.network, m.network)) bad.push("network");
+    const ei = e.icon || null; const mi = m.icon || null;
+    if ((ei === null) !== (mi === null)
+        || (ei && (ei.symbol !== mi.symbol
+            || ei.tint !== mi.tint)))
+      bad.push("icon");
+    if (e.nameI18n
+        && e.nameI18n["zh-CN"] !== e.name)
+      bad.push("nameI18n");
+    if (e.descriptionI18n
+        && e.descriptionI18n["zh-CN"] !== e.description)
+      bad.push("descriptionI18n");
+    return bad;
+  }
+  // 安全面注册表（uiDrive 不可驱动面单源）：
+  // 安装/配对/吊销/配置/分享以 data-safety=
+  // moment.safety.<id> 标记 DOM，驱动钩子命中
+  // 即拒（plugin_host.rs）；确认面为原生
+  // confirm() 对话框，DOM 驱动无从命中、注册
+  // 登记其形态。conformance 静态扫描标记在位。
+  const SAFETY_SURFACES = [
+    { id: "install", kind: "dom",
+      marker: "moment.safety.install" },
+    { id: "pairing", kind: "dom",
+      marker: "moment.safety.pairing" },
+    { id: "revoke", kind: "dom",
+      marker: "moment.safety.revoke" },
+    { id: "config", kind: "dom",
+      marker: "moment.safety.config" },
+    { id: "share", kind: "dom",
+      marker: "moment.safety.share" },
+    { id: "confirm", kind: "native",
+      marker: "moment.safety.confirm" },
+  ];
+
   // ── 分发器（快照面，写面记录 ops 待宿主落盘）──
   function plainText(memo) {
     const parts = [];
@@ -3007,7 +3060,7 @@
   global.MomentPluginHost = { REGISTRY, LIMITS, HOST_VERSION,
     parsePackage, signaturePayload,
     verifyPackage, declarationCheck, effectiveTools,
-    capabilities,
+    capabilities, indexEntryMismatch, SAFETY_SURFACES,
     makeDispatcher, runPlugin, drainQueue,
     queueSnapshot: () => loadQueueEntries()
       .map((e) => ({ ...e })),
