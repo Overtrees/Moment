@@ -1346,9 +1346,33 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
 .lock-skel .lock-skel-bar:nth-child(3) { width: 54%; display: none; }
 .lock-skel-row .lock-skel-bar { width: 46%; }
 .backup-locked-note { margin-top: 8px; color: var(--color-danger); }
-.lock-shield { position: fixed; inset: 0; z-index: var(--z-top); background: var(--primary-bg); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
+.lock-shield { position: fixed; inset: 0; z-index: var(--z-top); background: var(--primary-bg); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; border: none; font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.lock-shield:focus-visible { outline: 3px solid var(--color-accent); outline-offset: -3px; }
+/* 门 160ms 淡入 / 120ms 淡出（整表同拍、无位移） */
+@keyframes lockGateIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes lockGateOut { from { opacity: 1; } to { opacity: 0; } }
+.lock-gate-scrim { animation: lockGateIn 160ms ease both; }
+.lock-gate-scrim.closing { animation: lockGateOut 120ms ease both; pointer-events: none; }
+/* 揭示交叉淡入 180ms 零位移：内层淡入 + 面纱淡出 */
+@keyframes lockRevealIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes lockVeilOut { from { opacity: 1; } to { opacity: 0; } }
+#editor-root.page-anim-reveal { animation: lockRevealIn 180ms ease both; }
+.lock-reveal-veil { position: fixed; inset: 0; z-index: var(--z-sheet); background: var(--primary-bg); display: flex; align-items: center; justify-content: center; pointer-events: none; animation: lockVeilOut 180ms ease both; }
+.lock-sr-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* idle 预警横幅：fixed 不占布局流，续期不丢滚动位 */
+.lock-idle-warn { position: fixed; left: 16px; right: 16px; bottom: calc(env(safe-area-inset-bottom) + 16px); z-index: var(--z-multi-sheet); display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: var(--radius-14); background: var(--glass-overlay-bg); backdrop-filter: var(--glass-overlay-filter); -webkit-backdrop-filter: var(--glass-overlay-filter); border: 0.5px solid var(--glass-overlay-border); box-shadow: var(--glass-shadow); animation: lockGateIn 160ms ease both; }
+.lock-idle-warn-text { flex: 1; min-width: 0; font-size: var(--font-13); line-height: 1.5; color: var(--text-main); }
+.lock-idle-keep { flex: 0 0 auto; padding: 8px 14px; border-radius: var(--radius-999); border: none; background: var(--color-accent); color: var(--color-white); font-size: var(--font-14); font-weight: var(--font-weight-bold); font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .lock-no-recovery { color: var(--color-danger); }
-.lock-gate { display: flex; flex-direction: column; gap: 12px; animation: none; }
+.lock-gate { display: flex; flex-direction: column; gap: 12px; animation: none; max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 28px); overflow-y: auto; overscroll-behavior: contain; }
+.lock-gate-head-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.lock-gate-subtitle { font-size: var(--font-13); line-height: 1.45; color: var(--text-secondary); }
+/* 错误槽预留一行高：红字/status 出现不推布局 */
+.lock-error-slot { min-height: calc(var(--font-13) * 1.5); display: flex; align-items: flex-start; }
+/* PIN 展开 180ms 高度过渡（grid 行高插值） */
+.lock-pin-expand { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 180ms ease, opacity 180ms ease; }
+.lock-pin-expand.open { grid-template-rows: 1fr; opacity: 1; }
+.lock-pin-expand-inner { overflow: hidden; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
 .lock-gate-head { display: flex; align-items: center; gap: 10px; }
 .lock-gate-icon { display: inline-flex; align-items: center; justify-content: center; }
 .lock-gate-title { padding: 0; }
@@ -1367,7 +1391,7 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
 .lock-switch.on { background: var(--color-accent); }
 .lock-switch-knob { width: 20px; height: 20px; border-radius: 50%; background: var(--color-white); transition: transform 0.18s ease; }
 .lock-switch.on .lock-switch-knob { transform: translateX(16px); }
-.lock-screen { position: relative; min-height: 100dvh; background: var(--primary-bg); color: var(--text-main); box-sizing: border-box; padding: calc(env(safe-area-inset-top) + 24px) calc(env(safe-area-inset-right) + 24px) calc(env(safe-area-inset-bottom) + 24px) calc(env(safe-area-inset-left) + 24px); }
+.lock-screen { position: relative; min-height: 100dvh; animation: slideInFromRight var(--motion-page-transition, 280ms) cubic-bezier(0.22,0.61,0.36,1) backwards; background: var(--primary-bg); color: var(--text-main); box-sizing: border-box; padding: calc(env(safe-area-inset-top) + 24px) calc(env(safe-area-inset-right) + 24px) calc(env(safe-area-inset-bottom) + 24px) calc(env(safe-area-inset-left) + 24px); }
 .lock-screen-body { min-height: calc(100dvh - 48px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; }
 .lock-screen-icon { display: inline-flex; align-items: center; justify-content: center; }
 .lock-screen-title { font-size: var(--font-15); font-weight: var(--font-weight-bold); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

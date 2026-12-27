@@ -13,7 +13,7 @@
 
 ## 未发布
 
-（无）
+- Web 锁定过渡批二：锁定屏同编辑页 280ms 滑入、解锁揭示 180ms 交叉淡入零位移、验证门 160ms 淡入/120ms 淡出；遮屏真 button + 背景 inert 键盘可达，仅会话解锁集非空才 blur/idle 遮，idle 前 30s 预警横幅续期不丢滚动位，揭屏后自动开门；错误槽预留高不推布局、PIN 展开 180ms 高度过渡、设置底表 max-height 滚动；PIN autofocus/Enter/数字过滤/清错，冷却 1s tick + 钮禁用、文案按有无平台凭据分型；门焦点陷阱/Escape 取消/关门焦点归还，平台自动调起延迟至淡入后 160ms，门头副题带场景与 N 篇。验证门拆 note_lock_gate.rs（单文件 1000 行限）。verify §159 新增、438 ✓ 全绿，cargo check（wasm）绿，锁定单测 15 绿。
 
 ## Web 生产终局（现行实现，线上 canopies-moment.pages.dev）
 

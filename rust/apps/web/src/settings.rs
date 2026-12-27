@@ -1383,6 +1383,10 @@ pub(crate) fn BackupView(
             if *export_auth.read() {
                 crate::note_lock::AuthGate {
                     title: i18n::t("lock.backup_verify_title"),
+                    subtitle: i18n::tf(
+                        "lock.backup_locked_msg",
+                        &[("n", &locked_n.to_string())],
+                    ),
                     on_success: move |_| {
                         export_auth.set(false);
                         diag::log_modal("backup", "close");

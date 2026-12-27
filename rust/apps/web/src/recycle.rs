@@ -1125,6 +1125,10 @@ pub(crate) fn RecycleBinView(
             if *purge_auth.read() {
                 crate::note_lock::AuthGate {
                     title: i18n::t("lock.purge_verify_title"),
+                    subtitle: i18n::tf(
+                        "lock.purge_locked_msg",
+                        &[("n", &sel_locked_n.to_string())],
+                    ),
                     on_success: move |_| {
                         purge_auth.set(false);
                         confirm_purge.set(false);

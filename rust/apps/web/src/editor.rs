@@ -155,6 +155,18 @@ pub fn Editor(
     use_drop(move || {
         crate::note_lock::session_relock(&memo_id_drop, "leave-editor");
     });
+    {
+        let memo_id = memo_id.clone();
+        use_effect(move || {
+            if crate::note_lock::reveal_pending(&memo_id) {
+                let memo_id = memo_id.clone();
+                spawn(async move {
+                    crate::weather::sleep_ms(180).await;
+                    crate::note_lock::clear_reveal(&memo_id);
+                });
+            }
+        });
+    }
     // peek 不订阅总数据（逐键 persist 写 data 不惊动门
     // 派生）；门状态变化恒伴随会话集变化（解锁/重锁/
     // 锁定/移除锁定都写 SESSION），订阅面在
@@ -176,9 +188,14 @@ pub fn Editor(
             }
         };
     }
+    // 揭示交叉淡入（180ms 零位移）：锁定屏验证
+    // 成功置揭示标记，内层淡入 + 锁定面纱淡出
+    // 同拍交叉；180ms 后清标记摘纱。普通进编辑
+    // 页无标记、认 280ms 滑入不变。
+    let revealing = crate::note_lock::reveal_pending(&memo_id);
     rsx! {
         EditorInner {
-            memo_id,
+            memo_id: memo_id.clone(),
             data,
             manifest,
             gen,
@@ -186,6 +203,17 @@ pub fn Editor(
             on_open_wiki,
             new_note_fp,
             closing,
+            reveal_fade: revealing,
+        }
+        if revealing {
+            div { class: "lock-reveal-veil", aria_hidden: "true",
+                span { class: "lock-screen-icon",
+                    { crate::icons::Icon(crate::icons::IconProps { name: "lock".to_string(), size: 34, stroke_width: "1.8".to_string(), stroke: "var(--color-accent)".to_string() }) }
+                }
+            }
+            div { class: "lock-sr-status", role: "status",
+                "{crate::i18n::t(\"lock.done_unlocked\")}"
+            }
         }
     }
 }
@@ -211,6 +239,8 @@ fn EditorInner(
     /// main.rs Nav 注释）。实例恒以当前态挂载（closing 只在
     /// 关闭后由 App 翻 true），故挂载期读到的恒为 false。
     closing: bool,
+    /// 锁定揭示淡入（180ms 零位移，替 280ms 滑入）。
+    reveal_fade: bool,
 ) -> Element {
     // 备忘交接（更严口径，用户 2026-11-25 定）：备忘自打开
     // 起全程由本实例自有——挂载首查一次性把备忘与本篇头
@@ -347,7 +377,7 @@ fn EditorInner(
     // slideIn 播完 320ms 摘除（page_anim_done）；出场由
     // closing prop 派生（App 栈式交接在原地翻 prop 播
     // slideOut 并计时卸载），不再有内部 page_closing 信号。
-    let page_anim_done = use_signal(|| false);
+    let page_anim_done = use_signal(|| reveal_fade);
     let SheetSignals { text_sheet, sheet_edit, sheet_draft, text_sheet_closing, text_sheet_gen } = hooks::use_sheet_signals();
 
     let bg_init = memo.bg_color.clone();
@@ -850,6 +880,8 @@ fn EditorInner(
     // 相同。
     let page_anim = if closing {
         "page-anim-out"
+    } else if reveal_fade {
+        "page-anim-reveal"
     } else if *page_anim_done.read() {
         "page-anim-none"
     } else {

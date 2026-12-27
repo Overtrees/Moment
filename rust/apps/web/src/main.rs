@@ -24,6 +24,7 @@ mod imgzoom;
 mod list;
 mod new_note;
 mod note_lock;
+mod note_lock_gate;
 mod note_lock_admin;
 mod occupied_snapshot;
 mod persist;
@@ -5720,6 +5721,23 @@ fn App() -> Element {
         if *multi_auth_open.read() {
             note_lock::AuthGate {
                 title: i18n::t("lock.export_verify_title"),
+                subtitle: i18n::tf(
+                    "lock.reason_export",
+                    &[(
+                        "n",
+                        &data
+                            .read()
+                            .memos
+                            .iter()
+                            .filter(|m| {
+                                multi_sel.read().contains(&m.id.to_string())
+                                    && m.is_locked()
+                                    && m.deleted_at.is_none()
+                            })
+                            .count()
+                            .to_string(),
+                    )],
+                ),
                 on_success: move |_| {
                     multi_auth_open.set(false);
                     multi_stage.set(1);
@@ -5730,6 +5748,15 @@ fn App() -> Element {
         if let Some((target, ids, from_multi)) = lock_auth.read().clone() {
             note_lock::AuthGate {
                 title: i18n::t(if target { "lock.menu_lock" } else { "lock.menu_remove" }),
+                subtitle: format!(
+                    "{} · {}",
+                    i18n::t(if target {
+                        "lock.reason_lock"
+                    } else {
+                        "lock.reason_remove"
+                    }),
+                    ids.len()
+                ),
                 on_success: move |_| {
                     lock_auth.set(None);
                     // 一次验证覆盖 N 篇（锁定批三）：
@@ -5797,6 +5824,7 @@ fn App() -> Element {
         failtoast::FailToastOverlay {}
         // 失焦遮屏（锁定批二）：不透明盖全屏，挂 App
         // 根与页面同级、层级最高。
+        note_lock_admin::IdleWarnBanner {}
         note_lock_admin::ShieldOverlay {}
     }
 }

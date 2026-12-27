@@ -1318,6 +1318,13 @@ pub(super) fn MenuLayer(
                         } else {
                             crate::i18n::t("lock.menu_lock")
                         },
+                        subtitle: if purpose == 2 {
+                            crate::i18n::tf("lock.reason_export", &[("n", "1")])
+                        } else if locked_state {
+                            crate::i18n::t("lock.reason_remove")
+                        } else {
+                            crate::i18n::t("lock.reason_lock")
+                        },
                         on_success: move |_| {
                             auth_purpose.set(None);
                             if purpose == 2 {

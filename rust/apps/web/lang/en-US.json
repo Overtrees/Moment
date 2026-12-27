@@ -80,7 +80,6 @@
   "lock.first_title": "About Locked Notes",
   "lock.first_body": "Titles stay visible while locked; bodies are hidden in lists. Leaving a note or switching to the background locks it again. Locking is only an access gate — note content itself is not encrypted.",
   "lock.hint_open": "Tap to verify and open",
-  "lock.hint_unlocked": "Unlocked",
   "lock.aria_masked": "locked, tap to verify and open",
   "lock.aria_unlocked": "unlocked",
   "lock.bridge_refused_n": "{n} locked notes were not read by the bridge/plugin",
@@ -885,7 +884,6 @@
   "guide.s7_body": "Swipe, multi-select, and search live on home.\n1. Swipe a row left to pin or delete.\n2. Deletes go to recycle, kept 30 days.\n3. Long-press a note for multi-select.\n4. Tap avatar for Settings; search finds notes.\n5. System search can open notes directly.\nIf it fails: return to the list first.",
   "guide.s5_web_body": "On Web, single and multi-select both export.\n1. Open a note and tap export.\n2. Choose 「Markdown」, 「HTML」, or 「PDF」.\n3. Pick 「Content Card」 to share a summary.\n4. Without share support, it copies instead.\n5. Multi-select can merge-export as ZIP.\nIf it fails: allow downloads in the browser.",
   "guide.s6_web_body": "Web extensions cover local plugins and AI pairing.\n1. Open Settings → Moment Extensions and check the home status first.\n2. Pair an AI assistant here, ticking capabilities layer by layer.\n3. View is required; Modify, Maintain and UI control are off by default.\n4. Install plugins in the Plugins view; the store handles getting them.\n5. Installed handles run, enable/disable, updates and removal.\n6. Note bodies are end-to-end encrypted; the relay cannot read them.\nIf pairing fails, disconnect the old pairing and retry.",
-
   "guide.s7_web_body": "Swipe, multi-select, and search live on home.\n1. Swipe a row left to pin or delete.\n2. Deletes go to recycle, kept 30 days.\n3. Long-press a note for multi-select.\n4. Tap avatar for Settings; search finds notes.\n5. Desktop supports keyboard shortcuts.\nIf it fails: return to the list first.",
   "bridge.queue_status": "Offline queue: {pending} pending · {done} done · {failed} failed",
   "bridge.intent_ops_title": "Run Ops Suite",
@@ -1144,5 +1142,11 @@
   "guide.s6d_web_body": "Web relies on the queue; Shortcuts rely on iOS.\nRequires: paired extensions.\n1. With the page away, commands queue automatically.\n2. Return to the page and they run in order.\n3. iOS Shortcuts can pull offline commands.\n4. They can also run the ops suite or a chosen plugin.\n5. Web has no schedule/charging/location triggers.\nIf nothing ran, check the Extensions home status.",
   "guide.s6e_web_body": "UI control needs its own grant; diagnostics need Maintain.\nRequires: plugin installed and enabled.\n1. Tick UI control separately in the home permission row.\n2. The plugin must also declare it to drive the UI.\n3. Safety surfaces like confirm/disconnect cannot be driven.\n4. Diagnostic plugins also need the Maintain grant.\n5. Diagnostics may include note titles/ids, stated at install.\nIf it does not work, check each requirement above.",
   "bridge.scope_over_cap": "Not granted at pairing",
-  "perm.ai_in_extensions": "AI access lives in Extensions"
+  "perm.ai_in_extensions": "AI access lives in Extensions",
+  "lock.idle_warn": "Locked notes will lock again in {s}s",
+  "lock.idle_keep": "Keep Using",
+  "lock.pin_cooldown_pinonly": "Too many incorrect PIN attempts. Try again in {s}s.",
+  "lock.pin_cooldown_short": "Retry in {s}s",
+  "lock.gate_sub_platform": "Verify with platform credential or PIN",
+  "lock.gate_sub_pin": "Verify with your local PIN"
 }

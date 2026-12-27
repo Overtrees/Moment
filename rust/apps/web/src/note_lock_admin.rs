@@ -9,9 +9,11 @@
 use dioxus::prelude::*;
 
 use crate::note_lock::{
-    abort_inflight, hash_pin, load_store, platform_available, platform_error_key,
+    abort_inflight, begin_reveal, clear_idle_warn, hash_pin, idle_warn_until,
+    load_store, now_ms, pin_digits, platform_available, platform_error_key,
     random_hex, remove_store, save_store, session_relock_all, session_unlock,
-    set_shield, shielded, webauthn_create, AuthGate, GenToken, PBKDF2_ITERS,
+    set_shield, shield_gen, shielded, webauthn_create, AuthGate, GenToken,
+    PBKDF2_ITERS,
 };
 use crate::{diag, i18n, icons};
 
@@ -28,15 +30,23 @@ pub(crate) fn CredentialManage(on_close: EventHandler<()>) -> Element {
     let mut pin = use_signal(String::new);
     let mut pin2 = use_signal(String::new);
     let mut gen = use_signal(GenToken::default);
+    let closing = use_signal(|| false);
     let store = load_store();
     let has_store = store.is_some();
     let has_cred = store.as_ref().map(|s| s.cred_id.is_some()).unwrap_or(false);
 
-    let cancel = move |_| {
+    // 关表认门同款 120ms 淡出 + 焦点陷阱/Escape/
+    // 焦点归还（与 AuthGate 共用单点）。
+    let cancel = move || {
+        if *closing.read() {
+            return;
+        }
         gen.write().bump();
         abort_inflight();
-        on_close.call(());
+        crate::note_lock_gate::finish_gate(closing, on_close);
     };
+    use_hook(move || crate::note_lock_gate::spawn_gate_trap(cancel));
+    use_drop(crate::note_lock_gate::remove_gate_trap);
 
     // 验证通过后按 action 执行：改 PIN 进新 PIN 形；
     // 重登记直接调平台登记同笔写；移除清仓+全重锁。
@@ -111,7 +121,7 @@ pub(crate) fn CredentialManage(on_close: EventHandler<()>) -> Element {
         }
     };
 
-    let submit_new_pin = move |_| {
+    let submit_new_pin = move || {
         if *busy.read() {
             return;
         }
@@ -168,6 +178,7 @@ pub(crate) fn CredentialManage(on_close: EventHandler<()>) -> Element {
         return rsx! {
             AuthGate {
                 title: i18n::t("lock.manage_verify_title"),
+                subtitle: i18n::t(crate::note_lock::credential_status_key()),
                 on_success: after_verify,
                 on_cancel: move |_| stage.set(0),
             }
@@ -176,11 +187,13 @@ pub(crate) fn CredentialManage(on_close: EventHandler<()>) -> Element {
 
     rsx! {
         div {
-            class: "multi-sheet-scrim lock-gate-scrim",
-            onclick: cancel,
+            class: if *closing.read() { "multi-sheet-scrim lock-gate-scrim closing" } else { "multi-sheet-scrim lock-gate-scrim" },
+            onclick: move |_| { let mut f = cancel; f(); },
             div {
-                class: "multi-sheet lock-gate",
+                class: "multi-sheet lock-gate lock-manage-sheet",
+                id: "lock-gate-dialog",
                 role: "dialog",
+                tabindex: -1,
                 aria_modal: "true",
                 aria_label: "{i18n::t(\"lock.manage_title\")}",
                 onclick: move |e| e.stop_propagation(),
@@ -192,41 +205,67 @@ pub(crate) fn CredentialManage(on_close: EventHandler<()>) -> Element {
                         "{i18n::t(\"lock.manage_title\")}"
                     }
                 }
-                if let Some(msg) = done.read().clone() {
-                    p { class: "lock-gate-note", role: "status", "{msg}" }
-                }
-                if let Some(msg) = error.read().clone() {
-                    p { class: "lock-gate-error", role: "alert", "{msg}" }
+                // 状态/错误槽预留高：播报出现不推布局。
+                div { class: "lock-error-slot",
+                    if let Some(msg) = error.read().clone() {
+                        p { class: "lock-gate-error", role: "alert", "{msg}" }
+                    } else if let Some(msg) = done.read().clone() {
+                        p { class: "lock-gate-note", role: "status", "{msg}" }
+                    }
                 }
                 if *stage.read() == 2 {
                     label { class: "lock-field",
                         span { "{i18n::t(\"lock.new_pin_label\")}" }
                         input {
                             class: "lock-pin-input",
+                            id: "lock-new-pin-input",
+                            "data-lock-autofocus": "true",
+                            autofocus: true,
                             r#type: "password",
                             inputmode: "numeric",
                             autocomplete: "new-password",
                             maxlength: "8",
                             value: "{pin}",
-                            oninput: move |e| pin.set(e.value()),
+                            oninput: move |e| {
+                                pin.set(pin_digits(&e.value()));
+                                error.set(None);
+                            },
+                            onkeydown: move |e: Event<KeyboardData>| {
+                                if e.key() == Key::Enter {
+                                    e.prevent_default();
+                                    let _ = document::eval(
+                                        "const el = document.getElementById('lock-new-pin2-input'); if (el) el.focus();",
+                                    );
+                                }
+                            },
                         }
                     }
                     label { class: "lock-field",
                         span { "{i18n::t(\"lock.pin_confirm\")}" }
                         input {
                             class: "lock-pin-input",
+                            id: "lock-new-pin2-input",
                             r#type: "password",
                             inputmode: "numeric",
                             autocomplete: "new-password",
                             maxlength: "8",
                             value: "{pin2}",
-                            oninput: move |e| pin2.set(e.value()),
+                            oninput: move |e| {
+                                pin2.set(pin_digits(&e.value()));
+                                error.set(None);
+                            },
+                            onkeydown: move |e: Event<KeyboardData>| {
+                                if e.key() == Key::Enter {
+                                    e.prevent_default();
+                                    { let mut f = submit_new_pin; f(); }
+                                }
+                            },
                         }
                     }
                     button {
                         class: "lock-primary",
                         disabled: *busy.read(),
-                        onclick: submit_new_pin,
+                        onclick: move |_| { let mut f = submit_new_pin; f(); },
                         "{i18n::t(\"lock.manage_change_pin\")}"
                     }
                 } else if *stage.read() == 3 {
@@ -286,7 +325,8 @@ pub(crate) fn CredentialManage(on_close: EventHandler<()>) -> Element {
                 }
                 button {
                     class: "lock-cancel",
-                    onclick: cancel,
+                    disabled: *closing.read(),
+                    onclick: move |_| { let mut f = cancel; f(); },
                     "{i18n::t(\"action.cancel\")}"
                 }
             }
@@ -294,24 +334,101 @@ pub(crate) fn CredentialManage(on_close: EventHandler<()>) -> Element {
     }
 }
 
-/// 遮屏浮层（App 根挂载）：不透明盖全屏、吞点按，
-/// 点按即解除（用户在场）；会话解锁集不动——重锁
-/// 由守望按 blur60s/idle5min/hidden 另行处置。
+/// 遮屏浮层（App 根挂载）：真 button 全屏不透明，
+/// 背景 inert（键盘/读屏不可达正文），挂载即聚
+/// 焦本钮——点按/Enter/空格解除；会话解锁集不
+/// 动，重锁由守望另行处置，揭屏世代供锁定屏
+/// 自动开门。
 #[component]
 pub(crate) fn ShieldOverlay() -> Element {
-    if !shielded() {
+    let on = shielded();
+    use_effect(move || {
+        if on {
+            let _ = document::eval(
+                "const el = document.getElementById('lock-shield'); \
+                 if (el) { let n = el; \
+                   while (n && n.parentElement) { \
+                     Array.prototype.forEach.call(n.parentElement.children, (c) => { \
+                       if (c !== n && !c.dataset.mnShieldInert) { c.dataset.mnShieldInert = '1'; c.inert = true; } \
+                     }); \
+                     n = n.parentElement; \
+                   } \
+                   try { el.focus({ preventScroll: true }); } catch (_) { el.focus(); } \
+                 }",
+            );
+        } else {
+            let _ = document::eval(
+                "document.querySelectorAll('[data-mn-shield-inert]').forEach((c) => { c.inert = false; delete c.dataset.mnShieldInert; });",
+            );
+        }
+    });
+    use_drop(|| {
+        let _ = document::eval(
+            "document.querySelectorAll('[data-mn-shield-inert]').forEach((c) => { c.inert = false; delete c.dataset.mnShieldInert; });",
+        );
+    });
+    if !on {
         return rsx! {};
     }
     rsx! {
-        div {
+        button {
             class: "lock-shield",
-            role: "button",
+            id: "lock-shield",
+            r#type: "button",
             aria_label: "{i18n::t(\"lock.shield_note\")}",
             onclick: move |_| set_shield(false, "tap"),
-            span { class: "lock-screen-icon",
+            span { class: "lock-screen-icon", aria_hidden: "true",
                 { icons::Icon(icons::IconProps { name: "lock".to_string(), size: 34, stroke_width: "1.8".to_string(), stroke: "var(--color-accent)".to_string() }) }
             }
-            p { class: "lock-screen-note", "{i18n::t(\"lock.shield_note\")}" }
+            span { class: "lock-screen-note", "{i18n::t(\"lock.shield_note\")}" }
+        }
+    }
+}
+
+/// idle 预警横幅（到期前 30s，App 根挂载）：fixed
+/// 呈现不占布局流、续期不丢滚动位；任一活动经
+/// 守望续期自动收起，「继续」钮同路续期。剩余
+/// 秒逐秒 tick，role=status 播报。
+#[component]
+pub(crate) fn IdleWarnBanner() -> Element {
+    let until = idle_warn_until();
+    let mut tick = use_signal(now_ms);
+    let alive = use_signal(|| true);
+    {
+        let mut alive = alive;
+        use_drop(move || alive.set(false));
+    }
+    use_hook(move || {
+        spawn(async move {
+            loop {
+                crate::weather::sleep_ms(1000).await;
+                if !*alive.read() {
+                    break;
+                }
+                tick.set(now_ms());
+            }
+        });
+    });
+    let Some(until) = until else {
+        return rsx! {};
+    };
+    let remain = crate::note_lock::cooldown_remaining_s(until, *tick.read());
+    rsx! {
+        div { class: "lock-idle-warn", role: "status",
+            span { class: "lock-idle-warn-text",
+                "{i18n::tf(\"lock.idle_warn\", &[(\"s\", &remain.to_string())])}"
+            }
+            button {
+                class: "lock-idle-keep",
+                onclick: move |_| {
+                    clear_idle_warn();
+                    let _ = document::eval(
+                        "if (window.__mnLockArmIdle) window.__mnLockArmIdle();",
+                    );
+                    diag::log("APP", "note lock idle renew src=idle-warn");
+                },
+                "{i18n::t(\"lock.idle_keep\")}"
+            }
         }
     }
 }
@@ -326,11 +443,28 @@ pub(crate) fn LockScreen(
     on_close: EventHandler<()>,
 ) -> Element {
     let mut gate_open = use_signal(|| false);
+    // 揭屏自动开门：挂载时记遮屏世代，挂载后世
+    // 代递增（揭屏）即开门省一 tap；立即锁定/首
+    // 入无世代变化不自动开（认手动）。
+    let mut seen_gen = use_signal(shield_gen);
+    use_effect(move || {
+        let gen = shield_gen();
+        if gen > *seen_gen.read() {
+            seen_gen.set(gen);
+            gate_open.set(true);
+            diag::log("APP", "note lock gate auto after shield src=note-lock");
+        }
+    });
     let title_text = if title.trim().is_empty() {
         i18n::t("list.untitled")
     } else {
         title.clone()
     };
+    let unlock_aria = format!(
+        "{}, {}",
+        title_text,
+        i18n::t("lock.aria_masked")
+    );
     rsx! {
         div { class: "lock-screen",
             button {
@@ -340,13 +474,14 @@ pub(crate) fn LockScreen(
                 span { dangerous_inner_html: "{icons::back_markup()}" }
             }
             div { class: "lock-screen-body",
-                span { class: "lock-screen-icon",
+                span { class: "lock-screen-icon", aria_hidden: "true",
                     { icons::Icon(icons::IconProps { name: "lock".to_string(), size: 34, stroke_width: "1.8".to_string(), stroke: "var(--color-accent)".to_string() }) }
                 }
                 div { class: "lock-screen-title", "{title_text}" }
                 p { class: "lock-screen-note", "{i18n::t(\"lock.locked_note\")}" }
                 button {
                     class: "lock-primary lock-screen-unlock",
+                    aria_label: "{unlock_aria}",
                     onclick: move |_| gate_open.set(true),
                     "{i18n::t(\"lock.unlock\")}"
                 }
@@ -354,10 +489,14 @@ pub(crate) fn LockScreen(
             if *gate_open.read() {
                 AuthGate {
                     title: i18n::t("lock.unlock_title"),
+                    subtitle: i18n::t("lock.reason_unlock"),
                     on_success: {
                         let memo_id = memo_id.clone();
                         move |_| {
                             gate_open.set(false);
+                            // 先置揭示标记再解锁：Editor
+                            // 认 180ms 交叉淡入零位移。
+                            begin_reveal(&memo_id);
                             session_unlock(&memo_id);
                         }
                     },

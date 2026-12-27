@@ -16,28 +16,56 @@
 //! 列表卡随之恢复遮蔽。Diag 只记事件与篇 id，绝不
 //! 记 PIN/凭据值。
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use dioxus::prelude::*;
 use serde::{Deserialize, Serialize};
 
-use crate::{diag, i18n, icons};
+use crate::{diag, i18n};
+
+pub(crate) use crate::note_lock_gate::AuthGate;
 
 /// 本机会话解锁集（单篇粒度）。GlobalSignal 读即订阅：
 /// 卡片/编辑器门随解锁/重锁自动重渲染。
 static SESSION: GlobalSignal<HashSet<String>> = Signal::global(HashSet::new);
+/// 会话解锁时刻账（导出免二次认解锁 ≤30s，与
+/// iOS 同档）：重锁同清、不落盘。
+static UNLOCKED_AT: GlobalSignal<HashMap<String, i64>> = Signal::global(HashMap::new);
+/// 导出验证票据（60s 覆盖当次锁定集，与 iOS
+/// 同档）：重锁/切后台失效、不落盘。
+static EXPORT_TICKET: GlobalSignal<Option<(HashSet<String>, i64)>> =
+    Signal::global(|| None);
 
 pub(crate) fn session_unlocked(memo_id: &str) -> bool {
     SESSION.read().contains(memo_id)
 }
 
+pub(crate) fn session_nonempty() -> bool {
+    !SESSION.read().is_empty()
+}
+
+/// 遮屏值得升起判定（纯函数负对照）：会话解锁
+/// 集非空才 blur/idle 遮——集空时正文本就遮蔽，
+/// 遮屏只添一 tap。
+pub(crate) fn shield_worthy(session_len: usize) -> bool {
+    session_len > 0
+}
+
 pub(crate) fn session_unlock(memo_id: &str) {
+    UNLOCKED_AT
+        .write()
+        .insert(memo_id.to_string(), now_ms());
     if SESSION.write().insert(memo_id.to_string()) {
         diag::log("APP", &format!("note lock session unlock {memo_id} src=note-lock"));
     }
 }
 
 pub(crate) fn session_relock(memo_id: &str, why: &str) {
+    UNLOCKED_AT.write().remove(memo_id);
+    if let Some((ids, _)) = EXPORT_TICKET.write().as_mut() {
+        ids.remove(memo_id);
+    }
+    clear_reveal(memo_id);
     if SESSION.write().remove(memo_id) {
         diag::log(
             "APP",
@@ -47,6 +75,8 @@ pub(crate) fn session_relock(memo_id: &str, why: &str) {
 }
 
 pub(crate) fn session_relock_all(why: &str) {
+    UNLOCKED_AT.write().clear();
+    *EXPORT_TICKET.write() = None;
     let n = SESSION.read().len();
     if n > 0 {
         SESSION.write().clear();
@@ -57,16 +87,97 @@ pub(crate) fn session_relock_all(why: &str) {
     }
 }
 
-/// 失焦遮屏态：blur/idle/hidden 立即不透明遮全屏
-/// （防旁窥/截屏残影），回焦/点按遮屏解除。
+/// 导出免二次判定（纯函数负对照，与 iOS 同档）：
+/// ①锁定篇全在会话且解锁 ≤30s；②60s 票据覆盖
+/// 当次锁定集（子集）。空集直通（无锁定）。
+pub(crate) fn export_skip_decision(
+    unlocked_at: &HashMap<String, i64>,
+    ticket: Option<&(HashSet<String>, i64)>,
+    ids: &HashSet<String>,
+    now: i64,
+) -> bool {
+    if ids.is_empty() {
+        return true;
+    }
+    if ids.iter().all(|id| {
+        unlocked_at
+            .get(id)
+            .map(|at| now - at <= 30_000)
+            .unwrap_or(false)
+    }) {
+        return true;
+    }
+    ticket
+        .map(|(covered, expiry)| *expiry > now && ids.is_subset(covered))
+        .unwrap_or(false)
+}
+
+pub(crate) fn export_skip(ids: &HashSet<String>) -> bool {
+    let skip = export_skip_decision(
+        &UNLOCKED_AT.read(),
+        EXPORT_TICKET.read().as_ref(),
+        ids,
+        now_ms(),
+    );
+    if skip && !ids.is_empty() {
+        diag::log(
+            "APP",
+            &format!("note lock export skip n={} src=note-lock", ids.len()),
+        );
+    }
+    skip
+}
+
+pub(crate) fn issue_export_ticket(ids: HashSet<String>) {
+    if ids.is_empty() {
+        return;
+    }
+    diag::log(
+        "APP",
+        &format!("note lock export ticket issue n={} ttl=60 src=note-lock", ids.len()),
+    );
+    *EXPORT_TICKET.write() = Some((ids, now_ms() + 60_000));
+}
+
+/// 揭示交叉淡入态：锁定屏验证成功先置本标记再
+/// 会话解锁，Editor 据此 180ms 交叉淡入（零位
+/// 移）而非编辑页 280ms 滑入；180ms 后清。
+static REVEAL: GlobalSignal<Option<String>> = Signal::global(|| None);
+
+pub(crate) fn begin_reveal(memo_id: &str) {
+    *REVEAL.write() = Some(memo_id.to_string());
+}
+
+pub(crate) fn reveal_pending(memo_id: &str) -> bool {
+    REVEAL.read().as_deref() == Some(memo_id)
+}
+
+pub(crate) fn clear_reveal(memo_id: &str) {
+    if reveal_pending(memo_id) {
+        *REVEAL.write() = None;
+    }
+}
+
+/// 失焦遮屏态：会话非空时 blur/idle/hidden 立即
+/// 不透明遮全屏（防旁窥/截屏残影），回焦/点按/
+/// 键盘解除。解除世代供锁定屏自动开门（揭屏后
+/// 省一 tap；锁定屏挂载后世代递增才触发，存量
+/// 世代不误开）。
 static SHIELDED: GlobalSignal<bool> = Signal::global(|| false);
+static SHIELD_GEN: GlobalSignal<u64> = Signal::global(|| 0);
 
 pub(crate) fn shielded() -> bool {
     *SHIELDED.read()
 }
 
+pub(crate) fn shield_gen() -> u64 {
+    *SHIELD_GEN.read()
+}
+
 pub(crate) const BLUR_RELOCK_MS: i64 = 60_000;
 pub(crate) const IDLE_RELOCK_MS: i64 = 300_000;
+/// idle 预警提前量：到期前 30s 出续期横幅。
+pub(crate) const IDLE_WARN_MS: i64 = 30_000;
 
 /// 重锁到期判定（纯函数负对照）：达到阈值即到期。
 pub(crate) fn relock_due(elapsed_ms: i64, threshold_ms: i64) -> bool {
@@ -76,6 +187,9 @@ pub(crate) fn relock_due(elapsed_ms: i64, threshold_ms: i64) -> bool {
 pub(crate) fn set_shield(on: bool, why: &str) {
     if *SHIELDED.read() != on {
         *SHIELDED.write() = on;
+        if !on {
+            *SHIELD_GEN.write() += 1;
+        }
         diag::log(
             "APP",
             &format!("note lock shield {} why={why} src=note-lock", if on { "on" } else { "off" }),
@@ -83,12 +197,29 @@ pub(crate) fn set_shield(on: bool, why: &str) {
     }
 }
 
+/// idle 预警态（到期时刻 ms；None=无预警）。
+/// 横幅 fixed 呈现不占布局流，续期/滚动位零扰。
+static IDLE_WARN_UNTIL: GlobalSignal<Option<i64>> = Signal::global(|| None);
+
+pub(crate) fn idle_warn_until() -> Option<i64> {
+    *IDLE_WARN_UNTIL.read()
+}
+
+pub(crate) fn clear_idle_warn() {
+    if IDLE_WARN_UNTIL.read().is_some() {
+        *IDLE_WARN_UNTIL.write() = None;
+    }
+}
+
 /// 切后台/失焦/无操作重锁守望（App 挂载装一次）：
-/// hidden/pagehide 即重锁+遮屏；window blur 立即遮
-/// 屏、失焦满 60s 重锁；无操作 5min 重锁+遮屏。
-/// 编辑器在场则当场退回锁定屏（Editor 门派生）。
+/// hidden/pagehide 即重锁（会话非空才遮屏）；
+/// window blur 会话非空才遮屏、失焦满 60s 重锁；
+/// 无操作到期前 30s 预警、5min 重锁+遮屏，任
+/// 一活动续期（预警期活动只报一次续期，不洪泛
+/// 通道）。编辑器在场则当场退回锁定屏。
 pub(crate) fn spawn_relock_watch() {
     spawn(async move {
+        let warn_at = IDLE_RELOCK_MS - IDLE_WARN_MS;
         let js = format!(
             "if (!window.__mnNoteLockWatch) {{ window.__mnNoteLockWatch = true; \
              const f = () => {{ dioxus.send(document.visibilityState === 'hidden' ? 'hidden' : 'visible'); }}; \
@@ -99,10 +230,13 @@ pub(crate) fn spawn_relock_watch() {
              window.addEventListener('blur', () => {{ dioxus.send('blur'); \
                clearTimeout(blurTimer); blurTimer = setTimeout(() => dioxus.send('blur-timeout'), {BLUR_RELOCK_MS}); }}); \
              window.addEventListener('focus', () => {{ clearTimeout(blurTimer); dioxus.send('focus'); }}); \
-             let idleTimer = null; \
-             const armIdle = () => {{ clearTimeout(idleTimer); \
-               idleTimer = setTimeout(() => dioxus.send('idle'), {IDLE_RELOCK_MS}); }}; \
-             ['pointerdown', 'keydown', 'touchstart', 'wheel'].forEach((t) => \
+             let idleTimer = null; let warnTimer = null; let warned = false; \
+             const armIdle = () => {{ clearTimeout(idleTimer); clearTimeout(warnTimer); \
+               if (warned) {{ warned = false; dioxus.send('idle-renew'); }} \
+               warnTimer = setTimeout(() => {{ warned = true; dioxus.send('idle-warn'); }}, {warn_at}); \
+               idleTimer = setTimeout(() => {{ warned = false; dioxus.send('idle'); }}, {IDLE_RELOCK_MS}); }}; \
+             window.__mnLockArmIdle = armIdle; \
+             ['pointerdown', 'keydown', 'touchstart', 'wheel', 'scroll'].forEach((t) => \
                window.addEventListener(t, armIdle, {{ passive: true }})); \
              armIdle(); }}"
         );
@@ -124,7 +258,9 @@ pub(crate) fn spawn_relock_watch() {
                 match why.as_str() {
                     "blur" => {
                         blur_at = Some(now_ms());
-                        set_shield(true, "blur");
+                        if shield_worthy(SESSION.read().len()) {
+                            set_shield(true, "blur");
+                        }
                     }
                     "focus" => {
                         if let Some(at) = blur_at.take() {
@@ -135,16 +271,41 @@ pub(crate) fn spawn_relock_watch() {
                         set_shield(false, "focus");
                     }
                     "blur-timeout" => session_relock_all("blur-60s"),
+                    "idle-warn" => {
+                        if shield_worthy(SESSION.read().len()) {
+                            *IDLE_WARN_UNTIL.write() =
+                                Some(now_ms() + IDLE_WARN_MS);
+                            diag::log(
+                                "APP",
+                                "note lock idle warn src=note-lock",
+                            );
+                        }
+                    }
+                    "idle-renew" => {
+                        clear_idle_warn();
+                        diag::log(
+                            "APP",
+                            "note lock idle renew src=note-lock",
+                        );
+                    }
                     "idle" => {
+                        clear_idle_warn();
+                        let worthy = shield_worthy(SESSION.read().len());
                         session_relock_all("idle-5min");
-                        set_shield(true, "idle");
+                        if worthy {
+                            set_shield(true, "idle");
+                        }
                     }
                     "visible" => set_shield(false, "visible"),
-                    // hidden / pagehide：即重锁 + 遮屏，
-                    // 回前台见遮屏/锁定屏，不露正文残影。
+                    // hidden / pagehide：即重锁，会话
+                    // 非空才遮屏，回前台见遮屏/锁定
+                    // 屏，不露正文残影。
                     _ => {
+                        let worthy = shield_worthy(SESSION.read().len());
                         session_relock_all(&why);
-                        set_shield(true, &why);
+                        if worthy {
+                            set_shield(true, &why);
+                        }
                     }
                 }
             }
@@ -210,6 +371,24 @@ pub(crate) fn selection_needs_auth<'a>(
 /// 下限）。
 pub(crate) fn pin_valid(pin: &str) -> bool {
     (6..=8).contains(&pin.len()) && pin.bytes().all(|b| b.is_ascii_digit())
+}
+
+/// PIN 输入过滤（纯函数负对照）：只留 ASCII 数
+/// 字、截 8 位——粘贴/中文输入法混入字母零入账。
+pub(crate) fn pin_digits(raw: &str) -> String {
+    raw.chars()
+        .filter(|c| c.is_ascii_digit())
+        .take(8)
+        .collect()
+}
+
+/// 冷却剩余秒（向上取整；到期/无冷却回 0）。
+pub(crate) fn cooldown_remaining_s(until_ms: i64, now: i64) -> i64 {
+    if until_ms <= now {
+        0
+    } else {
+        (until_ms - now + 999) / 1000
+    }
 }
 
 /// PBKDF2 迭代下限（OWASP SHA-256 口径 310k）。
@@ -297,7 +476,7 @@ pub(crate) fn credential_status_key() -> &'static str {
 
 /// 错 PIN 记账：计数+1、达阈置冷却，持久化后回
 /// (计数, 冷却截止)。写失败不假装已记（Diag 明示）。
-fn record_pin_failure(current: &LockStore) -> (u32, i64) {
+pub(crate) fn record_pin_failure(current: &LockStore) -> (u32, i64) {
     let fail = current.fail_count.saturating_add(1);
     let until = now_ms() + cooldown_ms(fail);
     let mut next = current.clone();
@@ -310,7 +489,7 @@ fn record_pin_failure(current: &LockStore) -> (u32, i64) {
 }
 
 /// 验证成功清失败账（有账才写，避免无谓落盘）。
-fn record_verify_success(current: &LockStore) {
+pub(crate) fn record_verify_success(current: &LockStore) {
     if current.fail_count == 0 && current.cooldown_until_ms == 0 {
         return;
     }
@@ -426,7 +605,7 @@ pub(crate) async fn webauthn_create(user_handle_hex: &str) -> String {
 
 /// 平台凭据验证（allowCredentials 限本机登记凭据、
 /// userVerification=required）：系统验证通过回 ok。
-async fn webauthn_get(cred_id: &str) -> String {
+pub(crate) async fn webauthn_get(cred_id: &str) -> String {
     let js = format!(
         "(async () => {{ try {{ {B64URL_JS} \
            const ac = new AbortController(); window.__mnLockAbort = ac; \
@@ -463,405 +642,6 @@ fn hex_to_b64url(hex: &str) -> String {
         }
     }
     out
-}
-
-/// 平台凭据验证执行体（主钮直调与开门自动共用）：
-/// 世代守卫回程、成功清失败账、失败分型红字并展
-/// 开 PIN 次路。
-fn verify_platform(
-    store: Signal<Option<LockStore>>,
-    mut busy: Signal<bool>,
-    mut error: Signal<Option<String>>,
-    mut pin_open: Signal<bool>,
-    gen: Signal<GenToken>,
-    on_success: EventHandler<()>,
-) {
-    if *busy.read() {
-        return;
-    }
-    let Some(cred_id) = store.read().as_ref().and_then(|s| s.cred_id.clone()) else {
-        return;
-    };
-    busy.set(true);
-    error.set(None);
-    let captured = *gen.read();
-    spawn(async move {
-        let outcome = webauthn_get(&cred_id).await;
-        if !gen.read().is_current(captured) {
-            return;
-        }
-        busy.set(false);
-        if outcome == "ok" {
-            if let Some(current) = store.read().clone() {
-                record_verify_success(&current);
-            }
-            diag::log("APP", "note lock verify ok route=platform src=note-lock");
-            on_success.call(());
-        } else {
-            let name = outcome.strip_prefix("ERR:").unwrap_or("unknown");
-            pin_open.set(true);
-            error.set(Some(i18n::t(platform_error_key(name, false))));
-            diag::log(
-                "APP",
-                &format!("note lock verify failed route=platform {name} src=note-lock"),
-            );
-        }
-    });
-}
-
-/// 验证门底表：未设置凭据时走设置（PIN 必设、平台
-/// 凭据可选同批登记），已设置走验证（平台凭据优先
-/// 钮 + PIN 回落）。成功经 on_success 回报，调用方
-/// 执行被门控动作（锁定/解锁/导出）；取消零副作用。
-#[component]
-pub(crate) fn AuthGate(
-    title: String,
-    on_success: EventHandler<()>,
-    on_cancel: EventHandler<()>,
-) -> Element {
-    let mut store = use_signal(load_store);
-    let mut pin = use_signal(String::new);
-    let mut pin2 = use_signal(String::new);
-    // 红字已本地化成文（含冷却秒数/剩余次数参数）。
-    let mut error = use_signal(|| Option::<String>::None);
-    // PIN 次钮：有平台凭据时 PIN 折叠、点次钮展开；
-    // 无平台凭据时 PIN 为主路恒展开。
-    let mut pin_open = use_signal(|| {
-        load_store().map(|s| s.cred_id.is_none()).unwrap_or(true)
-    });
-    let mut busy = use_signal(|| false);
-    // 取消世代：取消钮/点遮罩递增 + AbortController
-    // 中止系统提示，在飞验证回程世代不符即丢弃。
-    let mut gen = use_signal(GenToken::default);
-    let cancel = move |_| {
-        gen.write().bump();
-        abort_inflight();
-        diag::log("APP", "note lock gate cancel src=note-lock");
-        on_cancel.call(());
-    };
-    let mut use_platform = use_signal(|| true);
-    let mut platform_avail = use_signal(|| Option::<bool>::None);
-    use_hook(|| {
-        spawn(async move {
-            platform_avail.set(Some(platform_available().await));
-        });
-    });
-    let setup = store.read().is_none();
-    let has_cred = store
-        .read()
-        .as_ref()
-        .and_then(|s| s.cred_id.clone())
-        .is_some();
-    let avail = platform_avail.read().unwrap_or(false);
-
-    let submit_setup = move |_| {
-        if *busy.read() {
-            return;
-        }
-        let p1 = pin.read().clone();
-        let p2 = pin2.read().clone();
-        if !pin_valid(&p1) {
-            error.set(Some(i18n::t("lock.pin_invalid")));
-            return;
-        }
-        if p1 != p2 {
-            error.set(Some(i18n::t("lock.pin_mismatch")));
-            return;
-        }
-        busy.set(true);
-        error.set(None);
-        let want_platform = *use_platform.read() && avail;
-        let captured = *gen.read();
-        spawn(async move {
-            // PIN 落盘推迟同笔写：盐/摘要/平台登记齐备
-            // 后单次 save_store，中途取消零落盘。
-            let salt = random_hex(16).await;
-            let hash = if salt.is_empty() {
-                String::new()
-            } else {
-                hash_pin(&salt, &p1, PBKDF2_ITERS).await
-            };
-            if !gen.read().is_current(captured) {
-                return;
-            }
-            if hash.is_empty() {
-                busy.set(false);
-                error.set(Some(i18n::t("lock.web_unavailable")));
-                diag::log("APP", "note lock setup unavailable reason=no-subtle src=note-lock");
-                return;
-            }
-            let mut next = LockStore {
-                pin_salt: salt,
-                pin_hash: hash,
-                cred_id: None,
-                user_handle: random_hex(16).await,
-                pin_iters: PBKDF2_ITERS,
-                ..Default::default()
-            };
-            let mut register_failed: Option<String> = None;
-            if want_platform {
-                let cred = webauthn_create(&next.user_handle).await;
-                if !gen.read().is_current(captured) {
-                    return;
-                }
-                match cred.strip_prefix("ERR:") {
-                    Some(name) => register_failed = Some(name.to_string()),
-                    None => next.cred_id = Some(cred),
-                }
-            }
-            if !gen.read().is_current(captured) {
-                return;
-            }
-            // 同笔单写：PIN 与平台凭据一次落盘。
-            if !save_store(&next) {
-                busy.set(false);
-                error.set(Some(i18n::t("lock.save_failed")));
-                diag::log("APP", "note lock setup save failed src=note-lock");
-                return;
-            }
-            diag::log("APP", "note lock pin set src=note-lock");
-            if let Some(name) = register_failed {
-                // PIN 同笔已落盘：切验证态明示平台登记
-                // 失败，用户以 PIN 继续，不假装平台启用。
-                diag::log(
-                    "APP",
-                    &format!("note lock platform register failed {name} src=note-lock"),
-                );
-                store.set(Some(next));
-                pin.set(String::new());
-                pin2.set(String::new());
-                busy.set(false);
-                error.set(Some(i18n::t(platform_error_key(&name, true))));
-                return;
-            }
-            if want_platform {
-                diag::log("APP", "note lock platform registered src=note-lock");
-            }
-            store.set(Some(next));
-            busy.set(false);
-            on_success.call(());
-        });
-    };
-
-    let submit_pin = move |_| {
-        if *busy.read() {
-            return;
-        }
-        let Some(current) = store.read().clone() else {
-            return;
-        };
-        // 冷却中 PIN 路封死（平台路仍可验），红字报
-        // 剩余秒数。
-        let remain = current.cooldown_until_ms - now_ms();
-        if remain > 0 {
-            error.set(Some(i18n::tf(
-                "lock.pin_cooldown",
-                &[("s", &((remain + 999) / 1000).to_string())],
-            )));
-            diag::log("APP", "note lock pin blocked cooldown src=note-lock");
-            return;
-        }
-        let p = pin.read().clone();
-        busy.set(true);
-        error.set(None);
-        let captured = *gen.read();
-        spawn(async move {
-            let hash = hash_pin(&current.pin_salt, &p, current.pin_iters).await;
-            if !gen.read().is_current(captured) {
-                return;
-            }
-            if !hash.is_empty() && hash == current.pin_hash {
-                // 存量 SHA 摘要成功即升级 PBKDF2 同笔写
-                // （含清失败账）；升级失败不挡本次验证。
-                if current.pin_iters < PBKDF2_ITERS {
-                    let salt = random_hex(16).await;
-                    let upgraded = if salt.is_empty() {
-                        String::new()
-                    } else {
-                        hash_pin(&salt, &p, PBKDF2_ITERS).await
-                    };
-                    if !gen.read().is_current(captured) {
-                        return;
-                    }
-                    if !upgraded.is_empty() {
-                        let mut next = current.clone();
-                        next.pin_salt = salt;
-                        next.pin_hash = upgraded;
-                        next.pin_iters = PBKDF2_ITERS;
-                        next.fail_count = 0;
-                        next.cooldown_until_ms = 0;
-                        if save_store(&next) {
-                            store.set(Some(next));
-                            diag::log("APP", "note lock pin kdf upgraded src=note-lock");
-                        }
-                    }
-                } else {
-                    record_verify_success(&current);
-                }
-                busy.set(false);
-                diag::log("APP", "note lock verify ok route=pin src=note-lock");
-                on_success.call(());
-            } else if hash.is_empty() {
-                busy.set(false);
-                error.set(Some(i18n::t("lock.web_unavailable")));
-                diag::log("APP", "note lock verify unavailable reason=no-subtle src=note-lock");
-            } else {
-                busy.set(false);
-                let (fail, until) = record_pin_failure(&current);
-                let remain = until - now_ms();
-                if remain > 0 {
-                    error.set(Some(i18n::tf(
-                        "lock.pin_cooldown",
-                        &[("s", &((remain + 999) / 1000).to_string())],
-                    )));
-                } else {
-                    error.set(Some(i18n::tf(
-                        "lock.pin_wrong_left",
-                        &[("n", &(5u32.saturating_sub(fail)).to_string())],
-                    )));
-                }
-                diag::log(
-                    "APP",
-                    &format!("note lock verify failed route=pin fail={fail} src=note-lock"),
-                );
-            }
-        });
-    };
-
-    let submit_platform = move |_| {
-        verify_platform(store, busy, error, pin_open, gen, on_success);
-    };
-
-    // 主钮直调：有平台凭据时开门即调 WebAuthn（触发
-    // 钮的用户激活在效期内），失败/取消红字分型并展
-    // 开 PIN 次路；只自动一次，重试认主钮。
-    let mut auto_tried = use_signal(|| false);
-    use_effect(move || {
-        if has_cred && !*auto_tried.read() {
-            auto_tried.set(true);
-            verify_platform(store, busy, error, pin_open, gen, on_success);
-        }
-    });
-
-    rsx! {
-        div {
-            class: "multi-sheet-scrim lock-gate-scrim",
-            onclick: cancel,
-            div {
-                class: "multi-sheet lock-gate",
-                role: "dialog",
-                aria_modal: "true",
-                aria_label: "{title}",
-                onclick: move |e| e.stop_propagation(),
-                div { class: "lock-gate-head",
-                    span { class: "lock-gate-icon",
-                        { icons::Icon(icons::IconProps { name: "lock".to_string(), size: 22, stroke_width: "2".to_string(), stroke: "var(--color-accent)".to_string() }) }
-                    }
-                    span { class: "multi-sheet-title lock-gate-title",
-                        if setup { "{i18n::t(\"lock.setup_title\")}" } else { "{title}" }
-                    }
-                }
-                if setup {
-                    // 长说明只首次（设置态）；验证态只出
-                    // 主钮/PIN 次钮/红字，不重复教育。
-                    p { class: "lock-gate-note", "{i18n::t(\"lock.web_note\")}" }
-                    p { class: "lock-gate-note", "{i18n::t(\"lock.setup_note\")}" }
-                    p { class: "lock-gate-note lock-no-recovery", "{i18n::t(\"lock.no_recovery_note\")}" }
-                    label { class: "lock-field",
-                        span { "{i18n::t(\"lock.pin_label\")}" }
-                        input {
-                            class: "lock-pin-input",
-                            r#type: "password",
-                            inputmode: "numeric",
-                            autocomplete: "new-password",
-                            maxlength: "8",
-                            value: "{pin}",
-                            oninput: move |e| pin.set(e.value()),
-                        }
-                    }
-                    label { class: "lock-field",
-                        span { "{i18n::t(\"lock.pin_confirm\")}" }
-                        input {
-                            class: "lock-pin-input",
-                            r#type: "password",
-                            inputmode: "numeric",
-                            autocomplete: "new-password",
-                            maxlength: "8",
-                            value: "{pin2}",
-                            oninput: move |e| pin2.set(e.value()),
-                        }
-                    }
-                    if avail {
-                        button {
-                            class: "lock-platform-toggle",
-                            role: "switch",
-                            aria_checked: if *use_platform.read() { "true" } else { "false" },
-                            onclick: move |_| {
-                                let next = !*use_platform.read();
-                                use_platform.set(next);
-                            },
-                            span { "{i18n::t(\"lock.platform_use\")}" }
-                            span { class: if *use_platform.read() { "lock-switch on" } else { "lock-switch" },
-                                span { class: "lock-switch-knob" }
-                            }
-                        }
-                    }
-                    if let Some(msg) = error.read().clone() {
-                        p { class: "lock-gate-error", role: "alert", "{msg}" }
-                    }
-                    button {
-                        class: "lock-primary",
-                        disabled: *busy.read(),
-                        onclick: submit_setup,
-                        "{i18n::t(\"lock.pin_set\")}"
-                    }
-                } else {
-                    if has_cred {
-                        button {
-                            class: "lock-primary",
-                            disabled: *busy.read(),
-                            onclick: submit_platform,
-                            if *busy.read() { "{i18n::t(\"lock.verifying\")}" } else { "{i18n::t(\"lock.platform_verify\")}" }
-                        }
-                    }
-                    if let Some(msg) = error.read().clone() {
-                        p { class: "lock-gate-error", role: "alert", "{msg}" }
-                    }
-                    if *pin_open.read() {
-                        label { class: "lock-field",
-                            span { "{i18n::t(\"lock.pin_label\")}" }
-                            input {
-                                class: "lock-pin-input",
-                                r#type: "password",
-                                inputmode: "numeric",
-                                autocomplete: "current-password",
-                                maxlength: "8",
-                                value: "{pin}",
-                                oninput: move |e| pin.set(e.value()),
-                            }
-                        }
-                        button {
-                            class: if has_cred { "lock-secondary" } else { "lock-primary" },
-                            disabled: *busy.read(),
-                            onclick: submit_pin,
-                            "{i18n::t(\"lock.pin_verify\")}"
-                        }
-                    } else {
-                        button {
-                            class: "lock-secondary",
-                            onclick: move |_| pin_open.set(true),
-                            "{i18n::t(\"lock.pin_verify\")}"
-                        }
-                    }
-                }
-                button {
-                    class: "lock-cancel",
-                    onclick: cancel,
-                    "{i18n::t(\"action.cancel\")}"
-                }
-            }
-        }
-    }
 }
 
 #[cfg(test)]
@@ -983,6 +763,62 @@ mod tests {
         assert!(relock_due(IDLE_RELOCK_MS, IDLE_RELOCK_MS));
         assert_eq!(BLUR_RELOCK_MS, 60_000);
         assert_eq!(IDLE_RELOCK_MS, 300_000);
+    }
+
+    /// 遮屏只认会话非空；负对照——集空不遮。
+    #[test]
+    fn shield_only_when_session_nonempty() {
+        assert!(!shield_worthy(0));
+        assert!(shield_worthy(1));
+        assert_eq!(IDLE_WARN_MS, 30_000);
+    }
+
+    /// 导出免二次：会话解锁 ≤30s / 60s 票据子集
+    /// 放行；负对照——31s、票据过期、超集不放行。
+    #[test]
+    fn export_skip_session30_and_ticket60() {
+        let ids: HashSet<String> = ["a".to_string()].into_iter().collect();
+        let at: HashMap<String, i64> = [("a".to_string(), 0)].into_iter().collect();
+        assert!(export_skip_decision(&at, None, &ids, 30_000));
+        assert!(!export_skip_decision(&at, None, &ids, 30_001));
+        let ticket = (ids.clone(), 60_000);
+        assert!(export_skip_decision(
+            &HashMap::new(),
+            Some(&ticket),
+            &ids,
+            59_999
+        ));
+        assert!(!export_skip_decision(
+            &HashMap::new(),
+            Some(&ticket),
+            &ids,
+            60_000
+        ));
+        let superset: HashSet<String> =
+            ["a".to_string(), "b".to_string()].into_iter().collect();
+        assert!(!export_skip_decision(
+            &HashMap::new(),
+            Some(&ticket),
+            &superset,
+            1_000
+        ));
+        assert!(export_skip_decision(
+            &HashMap::new(),
+            None,
+            &HashSet::new(),
+            1_000
+        ));
+    }
+
+    /// PIN 过滤只留数字截 8；冷却秒向上取整。
+    #[test]
+    fn pin_filter_and_cooldown_seconds() {
+        assert_eq!(pin_digits("12a3 456789"), "12345678");
+        assert_eq!(pin_digits("中文"), "");
+        assert_eq!(cooldown_remaining_s(0, 1_000), 0);
+        assert_eq!(cooldown_remaining_s(1_000, 1_000), 0);
+        assert_eq!(cooldown_remaining_s(1_001, 1_000), 1);
+        assert_eq!(cooldown_remaining_s(31_000, 1_000), 30);
     }
 
     #[test]

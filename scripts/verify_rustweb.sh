@@ -2496,7 +2496,8 @@ B, N = "var(--font-weight-bold)", "var(--font-weight-normal)"
 # 6e7b5df8），普查登记随迁、总量守恒。
 # base.css bold 17→16、editor.css 39→38：2026-12-27 导出格式字形去框退徽章粗体字各 -1
 # base.css bold 16→18、normal 2→3：笔记锁定验证门主钮/锁定屏标题粗体两处+取消钮 normal 一处入册（feat_note_lock）
-REG = {"styles/base.css": {B: 18, N: 3}, "styles/editor.css": {B: 38},
+# base.css bold 18→19：idle 预警「继续使用」钮粗体入册（锁定过渡批二）
+REG = {"styles/base.css": {B: 19, N: 3}, "styles/editor.css": {B: 38},
        "styles/panels.css": {B: 18, N: 2}, "styles/splash.css": {}, "styles/tokens.css": {},
        "index.html": {"400": 2, "700": 5},
        "src/settings.rs": {B: 2}, "src/editor/export.rs": {B: 12}}  # 线AE2 callout 头行 chip/标题两处粗体变量入册 10→12
@@ -9618,7 +9619,7 @@ recycle = read("rust/apps/web/src/recycle.rs")
 editor = read("rust/apps/web/src/editor.rs")
 layers = read("rust/apps/web/src/editor/layers.rs")
 main = read("rust/apps/web/src/main.rs")
-lock = read("rust/apps/web/src/note_lock.rs")
+lock = read("rust/apps/web/src/note_lock.rs") + read("rust/apps/web/src/note_lock_gate.rs")  # 门拆分改判
 fail = []
 # core 契约：locked 与 pinned 同形（default+skip none）随备忘整篇走
 if "pub locked: Option<bool>" not in model:
@@ -9673,7 +9674,7 @@ python3 - <<'PYEOF156'
 import sys
 from pathlib import Path
 def read(p): return Path(p).read_text(encoding="utf-8")
-lock = read("rust/apps/web/src/note_lock.rs")
+lock = read("rust/apps/web/src/note_lock.rs") + read("rust/apps/web/src/note_lock_gate.rs")  # 门拆分改判
 settings = read("rust/apps/web/src/settings.rs")
 recycle = read("rust/apps/web/src/recycle.rs")
 plugin = read("rust/apps/web/src/plugin_host.rs")
@@ -9714,7 +9715,7 @@ python3 - <<'PYEOF157'
 import json, sys
 from pathlib import Path
 def read(p): return Path(p).read_text(encoding="utf-8")
-lock = read("rust/apps/web/src/note_lock.rs")
+lock = read("rust/apps/web/src/note_lock.rs") + read("rust/apps/web/src/note_lock_gate.rs")  # 门拆分改判
 admin = read("rust/apps/web/src/note_lock_admin.rs")
 settings = read("rust/apps/web/src/settings.rs")
 main = read("rust/apps/web/src/main.rs")
@@ -9835,6 +9836,75 @@ if fail:
     print("§158 FAIL: " + "; ".join(fail)); sys.exit(1)
 print("✓ §158 分类五档同值+警告含错误+导出入卡序位+摘要认分类+胶囊零残留+五语齐平退役键清零")
 PYEOF158
+[ $? -ne 0 ] && FAIL=1
+
+echo "§159 锁定过渡批二（滑入280/揭示180零位移/门160-120/遮屏button+inert/会话非空才遮/idle预警/揭屏自动开门/预留高/PIN展开180/冷却tick/陷阱Escape归还/副题N篇）"
+python3 - <<'PYEOF159'
+import json, sys
+from pathlib import Path
+fail = []
+def rd(p): return Path(p).read_text(encoding="utf-8")
+lock = rd("rust/apps/web/src/note_lock.rs")
+gate = rd("rust/apps/web/src/note_lock_gate.rs")
+admin = rd("rust/apps/web/src/note_lock_admin.rs")
+editor = rd("rust/apps/web/src/editor.rs")
+main = rd("rust/apps/web/src/main.rs")
+base = rd("rust/apps/web/styles/base.css")
+for needle in ("slideInFromRight var(--motion-page-transition, 280ms)",
+               "lockRevealIn 180ms", "lockVeilOut 180ms",
+               "lockGateIn 160ms", "lockGateOut 120ms",
+               "grid-template-rows 180ms",
+               ".lock-error-slot { min-height:",
+               "max-height: calc(100dvh", "overflow-y: auto"):
+    if needle not in base:
+        fail.append("过渡CSS缺 " + needle)
+if "transform" in base.split("@keyframes lockRevealIn")[1].split("}")[0]:
+    fail.append("揭示淡入含位移")
+for needle in ('class: "lock-shield"', "c.inert = true",
+               "IdleWarnBanner", 'role: "status"'):
+    if needle not in admin:
+        fail.append("遮屏/预警缺 " + needle)
+if "button {" not in admin.split("fn ShieldOverlay")[1].split("fn IdleWarnBanner")[0]:
+    fail.append("遮屏非真button")
+for needle in ("shield_worthy(SESSION.read().len())", "IDLE_WARN_MS: i64 = 30_000",
+               "'idle-warn'", "'idle-renew'", "shield_gen"):
+    if needle not in lock:
+        fail.append("守望缺 " + needle)
+if "IdleWarnBanner {}" not in main:
+    fail.append("idle预警未挂App根")
+if "gate auto after shield" not in admin or "begin_reveal" not in admin:
+    fail.append("揭屏自动开门/揭示标记缺")
+if "reveal_pending" not in editor or "lock.done_unlocked" not in editor:
+    fail.append("Editor揭示/已解锁播报缺")
+for needle in ("__mnLockTrap", "__mnLockPrevFocus", "sleep_ms(160)",
+               "sleep_ms(120)", "pin_digits(&e.value())", "Key::Enter",
+               "cooldown_remaining_s", "cooldown_s > 0", "subtitle: String",
+               "lock.gate_sub_platform", "lock.gate_sub_pin",
+               "lock.pin_cooldown_pinonly", '"alert"', '"status"'):
+    if needle not in gate:
+        fail.append("门缺 " + needle)
+for name, src in (("main", main), ("editor-layers", rd("rust/apps/web/src/editor/layers.rs")),
+                  ("settings", rd("rust/apps/web/src/settings.rs")),
+                  ("recycle", rd("rust/apps/web/src/recycle.rs"))):
+    if "subtitle:" not in src:
+        fail.append(name + " 门副题未接")
+if "lock.reason_export" not in main:
+    fail.append("多选导出副题未带N")
+# 负对照：旧形态回潮即红
+if 'role: "button"' in admin.split("fn ShieldOverlay")[1].split("fn IdleWarnBanner")[0]:
+    fail.append("遮屏旧div role=button回潮")
+if ".lock-gate { display: flex; flex-direction: column; gap: 12px; animation: none; }" in base:
+    fail.append("门无max-height旧形态回潮")
+codes = ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]
+packs = {c: json.loads(rd(f"rust/apps/web/lang/{c}.json")) for c in codes}
+for k in ("lock.idle_warn", "lock.idle_keep", "lock.pin_cooldown_pinonly",
+          "lock.pin_cooldown_short", "lock.gate_sub_platform", "lock.gate_sub_pin"):
+    if any(not (packs[c].get(k) or "").strip() for c in codes):
+        fail.append(k + " 五语不齐")
+if fail:
+    print("§159 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §159 锁定屏280滑入+揭示180交叉淡入零位移+门160/120+遮屏真button/inert/会话非空才遮+idle前30s预警续期+揭屏自动开门+错误槽预留/PIN展开180/底表max-height滚动+PIN autofocus/Enter/过滤清错+冷却1s tick钮禁用文案分型+陷阱Escape焦点归还+自动调起延迟160+副题带N篇")
+PYEOF159
 [ $? -ne 0 ] && FAIL=1
 
 echo "---"
