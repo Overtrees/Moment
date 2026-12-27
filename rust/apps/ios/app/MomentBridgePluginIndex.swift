@@ -702,7 +702,7 @@ enum BridgePluginCapabilities {
                 "call": true, "confirm": true,
                 "log": true,
                 "uiDrive": uiGranted
-                    && !self.package.manifest
+                    && !package.manifest
                         .uiDrive.isEmpty,
                 "data": true, "events": true,
                 "queue": false,
