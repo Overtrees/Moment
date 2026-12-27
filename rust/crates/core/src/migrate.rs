@@ -316,9 +316,13 @@ pub fn normalize_value(backup: &mut Value) -> MigrationStats {
                 stats.fields_normalized += 1;
             }
         }
-        if memo.get("pinned").map(|v| !v.is_boolean()).unwrap_or(false) {
-            memo.remove("pinned");
-            stats.fields_normalized += 1;
+        // pinned / locked 同形布尔标记（feat_note_lock）：
+        // 非布尔值剔除，否则类型化模型解析期拒整包。
+        for key in ["pinned", "locked"] {
+            if memo.get(key).map(|v| !v.is_boolean()).unwrap_or(false) {
+                memo.remove(key);
+                stats.fields_normalized += 1;
+            }
         }
         if let Some(d) = memo.get("deletedAt") {
             if d.as_i64().is_none() {

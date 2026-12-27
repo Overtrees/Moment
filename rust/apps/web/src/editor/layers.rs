@@ -380,6 +380,7 @@ pub(super) fn MenuLayer(
     ed_kind: Signal<&'static str>,
     layout_sig: Signal<Option<moment_core::MemoLayout>>,
     find_open: Signal<bool>,
+    locked: Signal<bool>,
 ) -> Element {
     let ed_status = crate::settings::Toast {
         msg: ed_msg,
@@ -896,10 +897,65 @@ pub(super) fn MenuLayer(
         });
     };
 
+    // 笔记锁定验证门（feat_note_lock）：1=锁定/移除锁定、
+    // 2=导出/分享。锁定先验证、移除锁定先验证、锁定篇
+    // 导出分享先验证（不论会话已解锁与否，导出恒重新
+    // 验证）；验证取消零副作用、菜单保持原样。
+    let mut auth_purpose = use_signal(|| Option::<u8>::None);
+    let locked_state = *locked.read();
+    let apply_lock_toggle = {
+        let memo_id = memo_id.clone();
+        move || {
+            let next = !*locked.read();
+            let mut memo = persist::memo_clone(&data.read(), &memo_id);
+            if let Some(m) = memo.as_mut() {
+                m.locked = if next { Some(true) } else { None };
+            }
+            if let Some(m) = &memo {
+                apply_memo_to_data(data, m);
+            }
+            let mut locked_sig = locked;
+            locked_sig.set(next);
+            // 会话集同笔写（Editor 门订阅面）：锁定后本
+            // 会话续看、离开/切后台重锁；移除锁定清会话
+            // 条目。次序在数据写后，门派生 peek 见新值。
+            if next {
+                crate::note_lock::session_unlock(&memo_id);
+            } else {
+                crate::note_lock::session_relock(&memo_id, "remove-lock");
+            }
+            diag::log(
+                "EDIT",
+                &format!(
+                    "note lock {} memo={memo_id} src=note-lock",
+                    if next { "locked" } else { "removed" }
+                ),
+            );
+            ed_status.show(
+                "success",
+                crate::i18n::t(if next { "lock.done_locked" } else { "lock.done_removed" }),
+            );
+            let envelope = persist::Envelope::of(&data.read());
+            spawn(async move {
+                if let Some(m) = memo {
+                    let delta = persist::MemoDelta {
+                        upsert: Some(m),
+                        delete: None,
+                        avatars_changed: false,
+                        envelope,
+                    };
+                    save_memo_delta(&delta).await;
+                }
+            });
+        }
+    };
+
     // 打开导出面板（原版 openExportPanel 时序）：先让菜
     // 单播满 220ms 出场，完成后才由 begin_export_open 挂
-    // 面板并弹簧入场（面板侧开场见 export.rs）。
-    let open_export = move |_| {
+    // 面板并弹簧入场（面板侧开场见 export.rs）。锁定篇
+    // 先过验证门，验证通过才走同一开面板路（内容卡
+    // 分享在面板内、同门覆盖）。
+    let proceed_export = move || {
         animate_menu_close(
             menu_open,
             menu_closing,
@@ -911,6 +967,14 @@ pub(super) fn MenuLayer(
             export_anim,
             bg_open,
         );
+    };
+    let open_export = move |_| {
+        if *locked.read() {
+            diag::log("EDIT", "export auth gate src=note-lock");
+            auth_purpose.set(Some(2));
+        } else {
+            proceed_export();
+        }
     };
     if menu_state {
         rsx! {
@@ -1218,6 +1282,43 @@ pub(super) fn MenuLayer(
                             }
                             crate::icons::RowChevron {}
                         }
+                        button {
+                            class: "menu-item menu-item-spaced",
+                            onclick: move |_| {
+                                diag::log("EDIT", "note lock toggle auth gate src=note-lock");
+                                auth_purpose.set(Some(1));
+                            },
+                            span { class: "menu-icon", crate::icons::Icon { name: "lock".to_string(), size: 20, stroke_width: "2.2".to_string(), stroke: "var(--editor-menu-icon-color)".to_string() } }
+                            span { class: "menu-copy",
+                                span { class: "menu-title",
+                                    if locked_state { "{crate::i18n::t(\"lock.menu_remove\")}" } else { "{crate::i18n::t(\"lock.menu_lock\")}" }
+                                }
+                                span { class: "menu-sub",
+                                    if locked_state { "{crate::i18n::t(\"lock.menu_remove_sub\")}" } else { "{crate::i18n::t(\"lock.menu_lock_sub\")}" }
+                                }
+                            }
+                        }
+                    }
+                }
+                if let Some(purpose) = *auth_purpose.read() {
+                    crate::note_lock::AuthGate {
+                        title: if purpose == 2 {
+                            crate::i18n::t("lock.export_verify_title")
+                        } else if locked_state {
+                            crate::i18n::t("lock.menu_remove")
+                        } else {
+                            crate::i18n::t("lock.menu_lock")
+                        },
+                        on_success: move |_| {
+                            auth_purpose.set(None);
+                            if purpose == 2 {
+                                proceed_export();
+                            } else {
+                                apply_lock_toggle();
+                                animate_menu_close(menu_open, menu_closing, menu_gen, MenuAfter::None, show_export, export_closing, export_gen, export_anim, bg_open);
+                            }
+                        },
+                        on_cancel: move |_| auth_purpose.set(None),
                     }
                 }
         }

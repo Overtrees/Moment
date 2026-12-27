@@ -59,6 +59,7 @@ pub(in crate::editor) fn use_new_note_watch(
     title: Signal<String>,
     bg: Signal<Option<String>>,
     avatar_url: Signal<Option<String>>,
+    locked: Signal<bool>,
     data: Signal<BackupFile>,
     persist: PersistHandle,
 ) {
@@ -78,6 +79,7 @@ pub(in crate::editor) fn use_new_note_watch(
             &title.read(),
             &bg.read(),
             &avatar_url.read(),
+            *locked.read(),
         );
         let equal = now == *initial;
         let prev = prev_equal.replace(Some(equal));
