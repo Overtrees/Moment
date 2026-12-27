@@ -665,17 +665,29 @@ final class MomentLiveOps {
         }
     }
 
-    static func setNotifyEnabled(_ on: Bool) {
+    /// 开关写者单点：开启走系统授权请求，请求
+    /// 回调落定后才重读授权态回交消费方（与权限
+    /// 页 finishRequest 同机制）；关闭只记偏好后
+    /// 即重读。消费方不得在调用后抢先读授权态——
+    /// 系统弹窗未答时读到的是旧态，页面状态文本
+    /// 不即时（2026-12-27 真机报）。
+    static func setNotifyEnabled(
+        _ on: Bool,
+        completion: @escaping (String) -> Void) {
         migrateNotifyPrefs()
         UserDefaults.standard.set(on, forKey: notifyPrefKey)
         if on {
             #if canImport(UserNotifications)
             UNUserNotificationCenter.current()
                 .requestAuthorization(
-                    options: [.alert, .sound, .badge]) { _, _ in
+                    options: [.alert, .sound, .badge]
+                ) { _, _ in
+                    notificationAuthStatus(completion)
                 }
+            return
             #endif
         }
+        notificationAuthStatus(completion)
     }
 
     static var notifyEnabled: Bool {

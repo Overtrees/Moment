@@ -1,0 +1,59 @@
+# verify_ios 分段 76：组 [342]（高级页推送
+# 开关授权状态文本即时刷新，2026-12-27 真机
+# 报：开启/关闭后状态文本不即时、返回重进才
+# 变）。机制：开关写者 setNotifyEnabled 在系统
+# 授权请求回调落定后才重读授权态回交消费方，
+# 与权限页 finishRequest 同机制；消费方不得在
+# 调用后抢先读授权态（弹窗未答读旧态）。负对
+# 照：回调丢弃、消费方抢先读、完成不写状态
+# 文本，任一即红。
+echo "[342] 推送开关授权态即时刷新（负对照：回调丢弃/抢先读旧态即红）"
+ord342=$(python3 - <<'PYEOF'
+def code(p):
+    return "\n".join(
+        ln for ln in open(p).read().split("\n")
+        if not ln.lstrip().startswith("//"))
+live = code("MomentLiveOps.swift")
+adv = code("MomentBridgeAdvanced.swift")
+ext = code("MomentBridgeExtUX.swift")
+setadv = code("MomentSettingsAdvanced.swift")
+panel = open("../../web/plugin-host/panel.js").read()
+host = open("../../web/src/plugin_host.rs").read()
+setter = live.split("static func setNotifyEnabled")[1] \
+    .split("static var notifyEnabled")[0]
+toggle = adv.split("bridge.notify\"")[1] \
+    .split("divider")[0]
+checks = {
+  "callback_reread":
+      "requestAuthorization" in setter
+      and "notificationAuthStatus(completion)"
+          in setter,
+  "off_reread":
+      setter.count(
+          "notificationAuthStatus(completion)") >= 2,
+  "consumer_waits":
+      "setNotifyEnabled(" in toggle
+      and "ui.authStatus = $0" in toggle
+      and ".notificationAuthStatus" not in toggle,
+  "hero_no_caps_dup":
+      "status_connected_caps" not in ext
+      and 'Lang.t("bridge.state_connected")' in ext,
+  "summary_scenephase":
+      "onChange(of: scenePhase)" in setadv
+      and "permCenter.refreshAll()" in setadv,
+  "web_relay_live":
+      "relay.state ? relay.state()" in panel
+      and "relay.paired" not in panel
+      and "getState()" in host
+      and "state === 'paired'" not in host,
+}
+bad = [k for k, v in checks.items() if not v]
+print("CC342 FAIL " + ",".join(bad) if bad
+      else "CC342 OK")
+PYEOF
+)
+if [ "$ord342" = "CC342 OK" ]; then
+  ok "CC342 推送开关授权态即时刷新（回调落定重读回交/消费方不抢先读旧态）"
+else
+  bad "CC342 推送开关授权态刷新漂移：$ord342"
+fi

@@ -832,7 +832,6 @@
   "tool.queue_list": "オフラインキュー表示",
   "tool.queue_result": "キュー結果表示",
   "tool.diag_stream_snapshot": "診断ストリーム読取",
-  "bridge.status_connected_caps": "接続中 · {names}可能",
   "bridge.status_paired_off": "ペアリング済み · オフ",
   "bridge.status_paired_link": "ペアリング済み · {link}",
   "bridge.status_unpaired": "未ペアリング",

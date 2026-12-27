@@ -417,9 +417,9 @@ pub(crate) fn open(mut data: Signal<BackupFile>) {
                   snapshot: snap,
                   lang: {lang:?},
                   relay: {{
-                    paired: relayState.state === 'paired',
-                    connected: !!relayState.connected,
-                    deviceId: relayState.fingerprint || '',
+                    state: () => window.MomentRelayClient
+                      ? window.MomentRelayClient.getState()
+                      : {{}},
                     onPair: async () => {{
                       await window.MomentRelayClient
                         .startPairing(

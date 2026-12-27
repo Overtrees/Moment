@@ -23,13 +23,10 @@ enum BridgeStatusSummary {
             return Lang.t("bridge.status_paired_off")
         }
         if linkState == "connected" {
-            let names = scopes.isEmpty
-                ? Lang.t("bridge.scopes_none")
-                : scopes.map(scopeName)
-                    .joined(separator: " · ")
-            return Lang.tf(
-                "bridge.status_connected_caps",
-                ["names": names])
+            // 顶部卡只留连接状态；授权清单只认
+            // 权限行一处，不同页复述（2026-12-27
+            // 用户点名重复描述）。
+            return Lang.t("bridge.state_connected")
         }
         return Lang.tf("bridge.status_paired_link",
                        ["link": Lang.t(bridge.linkStateKey)])
