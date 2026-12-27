@@ -427,7 +427,7 @@ pub(crate) fn SettingsView(
                 div { class: "set-groups",
                 div { class: "set-group set-g-general",
                 div { class: "section-header section-head-tight", "{i18n::t(\"settings.general\")}" }
-                div { class: "section-header section-head-tight", style: "font-size:0.75rem;padding-top:8px;", "{i18n::t(\"settings.appearance_group\")}" }
+                div { class: "section-header section-head-tight set-subhead", "{i18n::t(\"settings.appearance_group\")}" }
                 div { class: "list-group",
                     div { class: "swipe-wrapper",
                         div { class: "list-item list-item-static",
@@ -493,7 +493,7 @@ pub(crate) fn SettingsView(
                         }
                     }
                 }
-                div { class: "section-header section-head-tight", style: "font-size:0.75rem;padding-top:16px;", "{i18n::t(\"settings.notify_group\")}" }
+                div { class: "section-header section-head-tight set-subhead set-subhead-spaced", "{i18n::t(\"settings.notify_group\")}" }
                 div { class: "backup-card",
                     div { class: "set-row",
                         onclick: move |_| {

@@ -1275,7 +1275,7 @@ pub(crate) fn MemoRow(
                                     span { "{ago}" }
                                 } else {
                                     span { "{ago}" }
-                                    span { class: "glass-label", style: "overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;", "· {summary.preview}" }
+                                    span { class: "glass-label card-meta-text", "· {summary.preview}" }
                                 }
                                 if let Some(et) = expand_text.clone() {
                                     button {
@@ -1422,7 +1422,7 @@ pub(crate) fn MemoRow(
                             }
                             TagList { tags: summary.tags.clone() }
                         }
-                        div { class: "item-meta lock-meta", style: "display:flex;align-items:center;gap:6px;",
+                        div { class: "item-meta lock-meta",
                             if face.masked {
                                 span { class: "lock-skel", aria_hidden: "true",
                                     span { class: "lock-skel-bar" }
@@ -1431,7 +1431,7 @@ pub(crate) fn MemoRow(
                                 }
                                 span { "{ago}" }
                             } else {
-                                span { style: "overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;", "{ago}\u{00a0}\u{00a0}{summary.preview}" }
+                                span { class: "card-meta-text", "{ago}\u{00a0}\u{00a0}{summary.preview}" }
                             }
                             if let Some(et) = expand_text.clone() {
                                 button {

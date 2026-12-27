@@ -264,12 +264,14 @@ fi
 # 规则：升级工具链/功能增量须同笔按实测重定预算并注归因，不许以放宽
 # 预算吸收编译器漂移；结构性下降候选（wasm-opt、editor.js minifier）
 # 启用时同笔下调。SQLITE 津贴 = storage-worker 产物面（Worker wasm+胶水）。
-# 2026-12-27 笔记锁定Web+SW连升合批 dist 实测
-# 8,221,964 B（含 sqlite 津贴面），预算实测+3,000。
-DIST_BUDGET=5859428
-WASM_BUDGET=4229085
-# 2026-12-27 同批主 wasm 实测 4,226,085 B（笔记
-# 锁定 note_lock/遮蔽/验证门入 wasm），预算实测+3,000。
+# 2026-12-27 锁定批一二三+设置分组差项合批 CI 实测
+# （fa2d2351 rust轮52083143924）：dist 总 8,322,222 B、
+# 主 wasm 4,299,355 B；增量归因 Web 锁定批一（取消世代/
+# 备份定删门）批二（凭据管理/PBKDF2/遮屏重锁）批三
+# （多选左滑锁定/aria）与设置三子组入 wasm。DIST 基数=
+# 总-津贴2,365,536+3,000，WASM=实测+3,000。
+DIST_BUDGET=5959686
+WASM_BUDGET=4302355
 # 2026-12-27 合并包合并构建 CI 实测（76481dc6
 # rust轮52059842159）：dist 总 8,140,838 B、主
 # wasm 4,155,845 B；DIST 基数=总-津贴2,365,536
@@ -1655,40 +1657,50 @@ PYEOF
 [ $FAIL -eq 0 ] && ok "玻璃单点锁：三档罩层级联结构与 alpha 上限≤0.66+内容最透（负对照在位）、滤镜 blur/saturate 档序、@supports 守卫在位、三样式文件 backdrop-filter 标准/前缀成对可展开、内联字面量认 control 令牌、构建双展开与减少透明关断在位"
 
 # --- 25) 设置页分区锁（2026-12-27 扩展融合改判，
-# 取代 2026-11-28 外观/数据/使用技巧/关于四区）：
-# 通用[外观主题→文字大小→语言/通知]→扩展→数据→权限→其他
-# [指南→诊断.app→关于]，高级页整删、天气归扩展。
+# 取代 2026-11-28 外观/数据/使用技巧/关于四区；
+# 同日分组差项批定版通用三子组、清账批随改判）：
+# 通用[外观子组(主题→文字大小→语言)→通知子组]→扩展→
+# 数据→权限→其他[指南→诊断.app→关于]，高级页整删、
+# 天气归扩展。判据锁分组行为序位不锁行号；语言键全
+# 精确键匹配（键名+闭引号）：旧顶层外观区键
+# settings.appearance 须零残留，而通用内外观子组键
+# settings.appearance_group 为定版形态不得子串误判
+# （负对照：真 appearance 键回潮恰红、子组键在位绿）。
 SET="$WEB/src/settings.rs"
 SETSPAN=$(awk '/fn SettingsView/,/fn GesturesView/' "$SET")
 sp_ln() { echo "$SETSPAN" | grep -n "$1" | head -1 | cut -d: -f1; }
 sp_cnt() { echo "$SETSPAN" | grep -c "$1"; }
-sp_gen=$(sp_ln 'settings.general')
-sp_font=$(sp_ln 'settings.font_size')
-sp_lang=$(sp_ln 'settings.language')
-sp_wea=$(sp_ln 'settings.weather') # 分组差项批：天气归扩展，设置零残留
-sp_ext=$(sp_ln 'settings.extensions_group')
-sp_dat=$(sp_ln 'settings.data')
-sp_perm=$(sp_ln 'perm.title')
-sp_oth=$(sp_ln 'settings.other')
+sp_gen=$(sp_ln 'settings\.general\\"')
+sp_appg=$(sp_ln 'settings\.appearance_group\\"')
+sp_font=$(sp_ln 'settings\.font_size\\"')
+sp_lang=$(sp_ln 'settings\.language\\"')
+sp_notg=$(sp_ln 'settings\.notify_group\\"')
+sp_wea=$(sp_ln 'settings\.weather\\"') # 分组差项批：天气归扩展，设置零残留
+sp_ext=$(sp_ln 'settings\.extensions_group\\"')
+sp_dat=$(sp_ln 'settings\.data\\"')
+sp_perm=$(sp_ln 'perm\.title\\"')
+sp_oth=$(sp_ln 'settings\.other\\"')
 sp_diag=$(sp_ln 'on_diag.call')
-sp_abo=$(sp_ln 'settings.about')
-if [ -n "$sp_gen" ] && [ -n "$sp_font" ] && [ -n "$sp_lang" ] \
+sp_abo=$(sp_ln 'settings\.about\\"')
+if [ -n "$sp_gen" ] && [ -n "$sp_appg" ] && [ -n "$sp_font" ] \
+   && [ -n "$sp_lang" ] && [ -n "$sp_notg" ] \
    && [ -z "$sp_wea" ] && [ -n "$sp_ext" ] && [ -n "$sp_dat" ] \
    && [ -n "$sp_perm" ] && [ -n "$sp_oth" ] && [ -n "$sp_diag" ] \
    && [ -n "$sp_abo" ] \
-   && [ "$sp_gen" -lt "$sp_font" ] && [ "$sp_font" -lt "$sp_lang" ] \
-   && [ "$sp_lang" -lt "$sp_ext" ] \
+   && [ "$sp_gen" -lt "$sp_appg" ] && [ "$sp_appg" -lt "$sp_font" ] \
+   && [ "$sp_font" -lt "$sp_lang" ] && [ "$sp_lang" -lt "$sp_notg" ] \
+   && [ "$sp_notg" -lt "$sp_ext" ] \
    && [ "$sp_ext" -lt "$sp_dat" ] && [ "$sp_dat" -lt "$sp_perm" ] \
    && [ "$sp_perm" -lt "$sp_oth" ] && [ "$sp_oth" -lt "$sp_diag" ] \
    && [ "$sp_diag" -lt "$sp_abo" ] \
-   && [ "$(sp_cnt 'settings.language')" = 1 ] \
-   && [ "$(sp_cnt 'settings.tips')" = 0 ] \
-   && [ "$(sp_cnt 'settings.appearance')" = 0 ] \
+   && [ "$(sp_cnt 'settings\.language\\"')" = 1 ] \
+   && [ "$(sp_cnt 'settings\.tips\\"')" = 0 ] \
+   && [ "$(sp_cnt 'settings\.appearance\\"')" = 0 ] \
    && [ "$(sp_cnt 'on_language')" = 2 ] \
    && [ "$(sp_cnt 'on_diag')" = 2 ]; then
-  ok "设置分区融合锁：通用[主题<文字大小<语言/通知]<扩展<数据<权限<其他[诊断<关于]（高级页删、天气归扩展）"
+  ok "设置分区融合锁：通用[外观子组(主题<文字大小<语言)<通知子组]<扩展<数据<权限<其他[诊断<关于]（高级页删、天气归扩展、旧外观区键零残留）"
 else
-  bad "设置分区漂移：通用=$sp_gen 字号=$sp_font 语言=$sp_lang 天气=$sp_wea 扩展=$sp_ext 数据=$sp_dat 权限=$sp_perm 其他=$sp_oth 诊断=$sp_diag 关于=$sp_abo"
+  bad "设置分区漂移：通用=$sp_gen 外观子组=$sp_appg 字号=$sp_font 语言=$sp_lang 通知子组=$sp_notg 天气=$sp_wea 扩展=$sp_ext 数据=$sp_dat 权限=$sp_perm 其他=$sp_oth 诊断=$sp_diag 关于=$sp_abo"
 fi
 # §24 附 手势三级命名值锁（与原生 SR-4 同账）：行键
 # settings.gesture_quick_view 五语 = 手势速览组、页标题键
@@ -2611,9 +2623,9 @@ ceil = {
     "src/editor/layers.rs": 3,
     "src/editor/render.rs": 2,  # 3->2 选区浮条整删（2026-12-09 用户裁定），余 slash-panel 两处动态几何
     "src/icons.rs": 1,
-    "src/list.rs": 12,  # 13->12 标签胶囊静态样式迁 .item-tag（线 AJ F-2 棘轮，--swipe-off 动态变量 +1 净减）
+    "src/list.rs": 10,  # 13->12 标签胶囊迁 .item-tag（线 AJ）；13->10 锁定卡三处静态内联迁 panels .card-meta-text/.lock-meta（2026-12-27 清账，余动态几何）
     "src/main.rs": 11,
-    "src/settings.rs": 20,
+    "src/settings.rs": 20,  # 通用子组头两处内联迁 panels .set-subhead 回基线 20（2026-12-27 清账，不抬棘轮）
 }
 for p in sorted(glob.glob(
         os.path.join(web, "src/**/*.rs"), recursive=True)):
@@ -2624,6 +2636,12 @@ for p in sorted(glob.glob(
             % (rel, n, ceil.get(rel, 0)))
 if ".section-head-tight" not in read("styles/panels.css"):
     bad("F-2 section-head-tight 落点缺失")
+# 2026-12-27 清账迁移落点（负对照：删类规则而
+# rsx 仍引用即恰红，防样式静默丢失）：
+for _cls in (".section-header.set-subhead", ".section-header.set-subhead-spaced",
+             ".card-meta-text", ".lock-meta"):
+    if _cls not in read("styles/panels.css"):
+        bad("F-2 %s 落点缺失" % _cls)
 if ".menu-item-spaced" not in read("styles/editor.css"):
     bad("F-2 menu-item-spaced 落点缺失")
 if not _re39.search(r"\.glass-search-input \{ width: calc\([0-9.]+[a-z%]+ \* var\(--chrome-scale\)\);",
