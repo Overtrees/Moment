@@ -398,10 +398,17 @@ struct DiagView: View {
                     // 库状态读数：真实库实时事实。
                     SectionHeader(text: Lang.t("diag.store"))
                     VStack(alignment: .leading, spacing: 6) {
-                        DiagLine(Lang.t("diag.store_memos"),
-                                 "\(library.memos.count)")
-                        DiagLine(Lang.t("diag.store_attachments"),
-                                 "\(library.attachmentCount())")
+                        // 状态一句（资料库卡精简）：
+                        // 篇数与附件数同行，不再两行
+                        // 标签-数值堆叠。
+                        HStack(spacing: 6) {
+                            Image(systemName: Icons.archivebox)
+                                .font(FontFactory.font(size: f13, weight: .bold))
+                                .foregroundStyle(T.accent)
+                            Text("\(Lang.t("diag.store_memos")) \(library.memos.count) · \(Lang.t("diag.store_attachments")) \(library.attachmentCount())")
+                                .font(FontFactory.font(size: f13, weight: .regular))
+                                .foregroundStyle(T.textMain)
+                        }
                         // 数据自救三钮（G14+Spotlight
                         // 探针）：窄列纵排（272 批双列
                         // 右栏 VStack），单列横排不变；
@@ -443,19 +450,25 @@ struct DiagView: View {
                         }
                         .frame(minHeight: 44)
                         .padding(.top, 6)
-                        // 手动救援入口：经根分流切
-                        // 安全模式，不动任何数据。
-                        SetRow(
-                            title: Lang.t(
-                                "diag.enter_rescue"),
-                            meta: Lang.t(
-                                "diag.rescue_consequence"),
-                            icon: Icons.warning,
-                            iconColor: T.danger,
-                            danger: true) {
+                        // 手动救援入口：危险动作下沉
+                        // 为紧凑行，后果说明只在确认
+                        // 面出现（confirmationDialog
+                        // 已带 rescue_consequence）。
+                        Button {
                             ui.confirmRescue = true
+                        } label: {
+                            HStack(spacing: 6) {
+                                Image(systemName: Icons.warning)
+                                    .font(FontFactory.font(size: f13, weight: .bold))
+                                Text(Lang.t("diag.enter_rescue"))
+                                    .font(FontFactory.font(size: f13, weight: .bold))
+                                Spacer(minLength: 0)
+                            }
+                            .foregroundStyle(T.danger)
+                            .contentShape(Rectangle())
                         }
-                        .padding(.top, 10)
+                        .frame(minHeight: 44)
+                        .padding(.top, 2)
                     }
                     .frame(maxWidth: .infinity,
                            alignment: .leading)
