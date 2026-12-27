@@ -429,11 +429,13 @@ for (const entry of index.plugins || []) {
     H.REGISTRY.apiVersion === iosApi
     && H.REGISTRY.protocolVersion === iosProtoVer,
     `${iosApi}/${iosProtoVer}`);
-  const iosDataQuota = num(hostSwift,
+  // 配额常量在存储层（MomentBridgePlugin），
+  // 宿主沙箱文件恒无 FS 原语（CC304）。
+  const iosDataQuota = num(pluginSwift,
     /static let quotaBytes = (\d+)/);
-  const iosDataKeys = num(hostSwift,
+  const iosDataKeys = num(pluginSwift,
     /static let maxKeys = (\d+)/);
-  const iosDataValue = num(hostSwift,
+  const iosDataValue = num(pluginSwift,
     /static let valueBytes = (\d+)/);
   check("moment.data 配额 iOS == Web",
     H.DATA_LIMITS.quotaBytes === iosDataQuota
