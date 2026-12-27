@@ -68,7 +68,17 @@ moment.data               // 双端隔离区同语义同配额
 - 配置与密钥面（二期）：宿主原生渲染配置，密
   钥只回句柄、永不同步；Web 明示同源风险。
 - `moment.share`（二期）：系统分享面，用户手
-  势触发、目标用户选、后台拒绝。
+  势触发、目标用户选、后台拒绝。契约与
+  Web 同形模块 `plugin-host/share.js` 已落
+  （manifest `share` 声明 text/url、门序/回码/
+  回形与 iOS 同，`features.share` 默认关）；
+  host.js/panel.js 注入接线已随 275 合批落地
+  （parsePackage 认 share、签名载荷 share 段、
+  capabilities 认本机开关、Worker `moment.share`
+  经 syncRequest 到 hooks.share、面板呈现面带
+  `data-safety="moment.safety.share"`；开关默认
+  关时回 `share_disabled` 不虚报，详见
+  `docs/HOST-API-UPGRADE.md` §4.3）。
 - 附件句柄（二期线 D）：契约见
   `ATTACHMENT-HANDLES.md`，双端同形状态机
   已落、`features.attachments` 默认关、锁定

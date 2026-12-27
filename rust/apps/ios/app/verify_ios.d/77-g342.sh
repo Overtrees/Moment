@@ -83,7 +83,11 @@ checks = {
   "capabilities": all(k in host for k in (
       '"hostVersion"', '"features"', '"limits"',
       '"queue": false', '"net": false',
-      '"share": false', '"config": false',
+      # share 改判认开关（275 合批）：features.share
+      # = BridgePluginShare.enabled ∩ share 声明，
+      # 不再恒 false；开关默认关仍不虚报。
+      '"share": BridgePluginShare.enabled',
+      '"config": false',
       '"ai": false', '"poll": false',
       '"enqueue": false'))
       and "relayExecutedTools" in crypto
@@ -111,7 +115,8 @@ checks = {
       "m.author == entry.author",
       "m.tools.sorted()",
       "m.uiDrive.sorted()",
-      "m.network.sorted()"))
+      "m.network.sorted()",
+      "m.share.sorted()"))
       and all(k in plugin for k in (
           "plugin_downgrade_rejected",
           "confirmKeyChange: Bool = false",

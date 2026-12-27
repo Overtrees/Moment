@@ -409,7 +409,8 @@ pub(crate) fn open(mut data: Signal<BackupFile>) {
             r#"(async () => {{
               try {{
                 if (!window.MomentPluginHost) {{
-                  for (const name of ['plugin-host.js',
+                  for (const name of ['plugin-share.js',
+                      'plugin-host.js',
                       'plugin-connection.js',
                       'plugin-panel.js',
                       'plugin-relay-client.js']) {{

@@ -15,7 +15,7 @@ import UIKit
 /// 双向一致（漏标/未登记标记即红）。
 enum BridgeSafetySurface {
     /// 标记面 id 全集（安装/配对/吊销/配置/
-    /// 确认/横幅/笔记锁定验证面）。
+    /// 确认/横幅/笔记锁定验证/系统分享面）。
     static let markedIds: Set<String> = [
         "moment.safety.plugin-install-confirm",
         "moment.safety.pairing-scopes",
@@ -26,6 +26,7 @@ enum BridgeSafetySurface {
         "moment.safety.client-key",
         "moment.safety.uidrive-banner",
         "moment.safety.note-lock-verify",
+        "moment.safety.share",
     ]
     /// 系统呈现安全面类名（确认/分享）。
     static let presentedClassNames: Set<String> = [

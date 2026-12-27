@@ -1,7 +1,7 @@
 // ── Moment 扩展脚本宿主（JavaScriptCore 沙箱）──
 // 阶段四（docs/MCP-BRIDGE-UPGRADE.md §1.4/§2.3）：
 // JSC 系统框架零打包；无 DOM/文件/网络，宿主只
-// 注入 moment 对象（call/log/confirm/capabilities/ui/data）。
+// 注入 moment 对象（call/log/confirm/capabilities/ui/data/share）。
 // moment.call 与 MCP 工具同路分发：同一
 // BridgeDispatcher、同一 scope 门、同一两段提交
 // 与快照管线、同一 Diag 记行（src=plugin:<id>），
@@ -264,6 +264,7 @@ private final class PluginRunSession {
     private var callCount = 0
     private var logCount = 0
     private var confirmCount = 0
+    private var shareCount = 0
     /// 持续处理取消面：系统进度 UI 取消/过期
     /// 单点置位，后续 call/ui 全拒
     /// plugin_cancelled（锁 [316]）。
@@ -417,6 +418,19 @@ private final class PluginRunSession {
             dataBlock,
             forKeyedSubscript: "__momentData"
                 as NSString)
+        let shareBlock: @convention(block)
+            (String) -> String = { [weak self] argsJSON in
+            guard let self else {
+                return Self.envelopeError(
+                    code: "plugin_host_unavailable",
+                    message: "host session ended")
+            }
+            return self.share(argsJSON: argsJSON)
+        }
+        context.setObject(
+            shareBlock,
+            forKeyedSubscript: "__momentShare"
+                as NSString)
         let capsBlock: @convention(block)
             () -> String = { [weak self] in
             guard let self else { return "{}" }
@@ -455,6 +469,7 @@ private final class PluginRunSession {
           var caps = __momentCapabilities;
           var ui = __momentUI;
           var data = __momentData;
+          var share = __momentShare;
           function dataOp(op, key, value) {
             var raw = data(op, String(key || ""),
               value === undefined ? ""
@@ -514,6 +529,17 @@ private final class PluginRunSession {
                   {text: String(text)});
               }
             }),
+            share: function (payload) {
+              var env = JSON.parse(share(
+                JSON.stringify(payload || {})));
+              if (!env.ok) {
+                var e = new Error(
+                  env.message || env.code);
+                e.code = env.code;
+                throw e;
+              }
+              return env.result;
+            },
             data: Object.freeze({
               get: function (key) {
                 return dataOp("get", key);
@@ -693,6 +719,80 @@ private final class PluginRunSession {
         ]) ?? Self.envelopeError(
             code: "internal",
             message: "result encode failed")
+    }
+
+    /// moment.share（二期，features.share 默认关）：
+    /// 门序与 Web share.js 同式——取消/deadline/配额
+    /// → 开关 → 声明/载荷校验 → 前台呈现。目标由
+    /// 用户选，后台/无呈现面回 share_unavailable 不
+    /// 冒充直发；等待顺延 deadline（同 confirm），
+    /// 单次运行限 maxPerRun。回 {presented,
+    /// completed,target}，取消 completed=false 不抛
+    /// 错。Diag 只记 completed，不记正文与 URL。
+    private func share(argsJSON: String) -> String {
+        func fail(_ code: String, _ msg: String) -> String {
+            Self.envelopeError(code: code, message: msg)
+        }
+        if cancelled {
+            return fail("plugin_cancelled",
+                "plugin run cancelled by user or system")
+        }
+        guard Date() < currentDeadline else {
+            return fail("plugin_timeout",
+                "plugin execution deadline exceeded")
+        }
+        callCount += 1; shareCount += 1
+        onProgress?(callCount)
+        guard callCount <= BridgePluginHost.maxCallsPerRun,
+              shareCount <= BridgePluginShare.maxPerRun
+        else { return fail("plugin_quota_exceeded",
+                    "share quota exceeded") }
+        guard BridgePluginShare.enabled else {
+            DiagLog.shared.log(.warn, "PLUGIN share_refused "
+                + "code=share_disabled src=plugin:\(package.id)")
+            return fail("share_disabled",
+                "moment.share is disabled")
+        }
+        guard let args = BridgeJSON.parseObject(argsJSON)
+        else { return fail("invalid_params",
+                    "share payload must be a JSON object") }
+        let payload: BridgePluginShare.Payload
+        switch BridgePluginShare.validate(
+            declared: package.manifest.share, args: args) {
+        case .success(let v): payload = v
+        case .failure(let e): return fail(e.code, e.message)
+        }
+        let sem = DispatchSemaphore(value: 0)
+        var outcome: [String: Any]?
+        let started = Date()
+        DispatchQueue.main.async {
+            // 后台拒绝：非前台活跃不拉起。
+            guard UIApplication.shared.applicationState
+                    == .active,
+                  let top = Self.topViewController()
+            else { sem.signal(); return }
+            BridgePluginShare.present(payload, from: top) {
+                outcome = $0; sem.signal()
+            }
+        }
+        _ = sem.wait(timeout: .now()
+            + BridgePluginShare.waitMaxSeconds)
+        extendDeadline(
+            by: Date().timeIntervalSince(started))
+        guard let outcome else {
+            DiagLog.shared.log(.warn, "PLUGIN share_refused "
+                + "code=share_unavailable "
+                + "src=plugin:\(package.id)")
+            return fail("share_unavailable",
+                "system share sheet unavailable "
+                + "(background or no presenter)")
+        }
+        DiagLog.shared.log(.info, "PLUGIN share_result "
+            + "completed=\((outcome["completed"] as? Bool) == true ? 1 : 0) "
+            + "src=plugin:\(package.id)")
+        return BridgeJSON.stringify(
+            ["ok": true, "result": outcome])
+            ?? fail("internal", "result encode failed")
     }
 
     /// moment.confirm：删除类插件两段确认单点

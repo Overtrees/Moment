@@ -12,6 +12,7 @@
 
 import Foundation
 import CryptoKit
+import UIKit
 
 struct BridgePluginIndexEntry: Identifiable {
     let id: String
@@ -34,6 +35,8 @@ struct BridgePluginIndexEntry: Identifiable {
     /// manifest 本体不承载本地化）。
     let uiDrive: [String]
     let network: [String]
+    /// 系统分享声明（与 manifest share 对账）。
+    let share: [String]
     let nameI18n: [String: String]
     let descriptionI18n: [String: String]
 
@@ -125,6 +128,9 @@ enum BridgePluginIndex {
                     .compactMap { $0 as? String }
                     ?? [],
                 network: (d["network"] as? [Any])?
+                    .compactMap { $0 as? String }
+                    ?? [],
+                share: (d["share"] as? [Any])?
                     .compactMap { $0 as? String }
                     ?? [],
                 nameI18n: (d["nameI18n"]
@@ -280,6 +286,8 @@ enum BridgePluginIndex {
                               == entry.uiDrive.sorted(),
                           m.network.sorted()
                               == entry.network.sorted(),
+                          m.share.sorted()
+                              == entry.share.sorted(),
                           m.publicKey == entry.publicKey,
                           m.iconSymbol
                               == entry.iconSymbol,
@@ -722,7 +730,9 @@ enum BridgePluginCapabilities {
                 "data": true, "events": true,
                 "queue": false,
                 "queueDrain": false,
-                "net": false, "share": false,
+                "net": false,
+                "share": BridgePluginShare.enabled
+                    && !package.manifest.share.isEmpty,
                 "config": false, "ai": false,
                 "commands": false,
                 "triggers": false,
@@ -760,5 +770,128 @@ enum BridgePluginCapabilities {
                         .valueBytes,
             ] as [String: Any],
         ]
+    }
+}
+
+// ── moment.share 契约（二期，features.share
+// 默认关）：manifest share 声明 text/url
+// 子集，宿主拉起系统分享面、目标由用户选，
+// 后台/无呈现面拒绝，不冒充直发。双端同形
+// 真源 docs/HOST-API-UPGRADE.md §4.3，Web
+// 同式实现 plugin-host/share.js，conformance
+// 向量锁常量/回码/门序。开关默认关：关时
+// capabilities.features.share=false、调用回
+// share_disabled，零行为变更（275 合批门）。
+// 开关只认本机 UserDefaults，无远程开启面。
+enum BridgePluginShare {
+    static let kinds = ["text", "url"]
+    static let maxPerRun = 3
+    static let titleMaxChars = 200
+    static let textMaxBytes = 32768
+    static let urlMaxChars = 2048
+    static let waitMaxSeconds: TimeInterval = 180
+    static var enabled: Bool {
+        UserDefaults.standard.bool(
+            forKey: "bridgePluginShareEnabled")
+    }
+    /// 已校验分享载荷（title 伴随 text/url，
+    /// 单独 title 不成立）。
+    struct Payload {
+        let title: String
+        let text: String
+        let url: URL?
+    }
+    /// 载荷校验单点：未知键/类型错/空载荷/
+    /// 超限/坏 URL 回 invalid_params；字段
+    /// 超出 manifest 声明回 scope_denied。
+    /// URL 只认 http/https 且禁内嵌凭据。
+    static func validate(
+        declared: [String],
+        args: [String: Any]
+    ) -> Result<Payload, BridgeToolError> {
+        func bad(_ m: String)
+            -> Result<Payload, BridgeToolError> {
+            .failure(.invalidParams(m))
+        }
+        guard Set(args.keys).isSubset(
+            of: ["title", "text", "url"])
+        else { return bad("share keys invalid") }
+        func field(_ k: String) -> String? {
+            guard let v = args[k] else { return "" }
+            return v as? String
+        }
+        guard let title = field("title"),
+              let text = field("text"),
+              let urlText = field("url")
+        else { return bad("share fields must be strings") }
+        let hasText = !text.trimmingCharacters(
+            in: .whitespacesAndNewlines).isEmpty
+        let hasURL = !urlText.isEmpty
+        guard hasText || hasURL else {
+            return bad("share text or url required")
+        }
+        if hasText, !declared.contains("text") {
+            return .failure(BridgeToolError(
+                code: "scope_denied",
+                message: "share text not declared"))
+        }
+        if hasURL, !declared.contains("url") {
+            return .failure(BridgeToolError(
+                code: "scope_denied",
+                message: "share url not declared"))
+        }
+        guard title.count <= titleMaxChars,
+              text.utf8.count <= textMaxBytes,
+              urlText.count <= urlMaxChars
+        else { return bad("share payload too large") }
+        var url: URL?
+        if hasURL {
+            guard let u = URL(string: urlText),
+                  u.scheme == "http"
+                    || u.scheme == "https",
+                  u.host != nil, u.user == nil,
+                  u.password == nil
+            else { return bad("share url invalid") }
+            url = u
+        }
+        return .success(Payload(
+            title: title, text: hasText ? text : "",
+            url: url))
+    }
+
+    /// 系统分享面衔接单点（宿主面唯一入口）：
+    /// UIActivityViewController 拉起、目标由用户
+    /// 选；安全面标记 moment.safety.share 使界面
+    /// 操控不可驱动；iPad popover 锚点防崩。完成
+    /// 回 {presented,completed,target}（target 为
+    /// activity rawValue，无则 null，与 Web 同形）。
+    static func present(
+        _ payload: Payload, from top: UIViewController,
+        completion: @escaping ([String: Any]) -> Void
+    ) {
+        var items: [Any] = []
+        if !payload.title.isEmpty {
+            items.append(payload.title) }
+        if !payload.text.isEmpty {
+            items.append(payload.text) }
+        if let url = payload.url { items.append(url) }
+        let vc = UIActivityViewController(
+            activityItems: items,
+            applicationActivities: nil)
+        vc.view.accessibilityIdentifier =
+            "moment.safety.share"
+        vc.completionWithItemsHandler = {
+            activity, completed, _, _ in
+            completion(["presented": true,
+                "completed": completed,
+                "target": activity?.rawValue ?? NSNull()])
+        }
+        vc.popoverPresentationController?.sourceView =
+            top.view
+        vc.popoverPresentationController?.sourceRect =
+            CGRect(x: top.view.bounds.midX,
+                   y: top.view.bounds.midY,
+                   width: 1, height: 1)
+        top.present(vc, animated: true)
     }
 }

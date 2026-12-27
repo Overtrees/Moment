@@ -19,7 +19,9 @@
 // Web 本地形态（localStorage 落盘、明文事件、无
 // relay 加密帧，diag.stream 须 ops 授权），queue
 // 入队写面、moment.ui（uiDrive 声明∩grants.ui∩
-// hooks.uiDrive）、moment.data 插件隔离区在位，
+// hooks.uiDrive）、moment.data 插件隔离区、
+// moment.share（share 声明∩本机开关默认关、
+// hooks.share 呈现）在位，
 // capabilities/bridge_status 如实标注。
 (function (global) {
   "use strict";
@@ -139,7 +141,7 @@
   // 与 iOS BridgePluginPackageParser 同口径同回码
   // （conformance 行为锁逐项负对照）：字段完整性、
   // 控制字符禁入、id 字符集、apiVersion 主版本、
-  // uiDrive/network/icon 值域、正文非空。未签名
+  // uiDrive/network/share/icon 值域、正文非空。未签名
   // 包可解析（publicKey/signature 空），验签面
   // 回 plugin_signature_required，不降级放行。
   function parsePackage(source) {
@@ -177,7 +179,8 @@
       signature: str("signature"),
       tools: strList("tools"),
       uiDrive: strList("uiDrive"),
-      network: strList("network") };
+      network: strList("network"),
+      share: strList("share") };
     const fields = [manifest.id, manifest.name,
       manifest.version, manifest.apiVersion,
       manifest.author];
@@ -207,6 +210,15 @@
         !/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(d)))
       throw err("invalid_params",
         "plugin network domain invalid");
+    // share 值域：text/url 子集且无重复（重复使
+    // 签名段与解析集分叉），与 iOS parse /
+    // share.js validateManifest 同回码。
+    if (manifest.share.some((k) =>
+        !["text", "url"].includes(k))
+        || new Set(manifest.share).size
+            !== manifest.share.length)
+      throw err("invalid_params",
+        "plugin share declaration invalid");
     const icon = manifest.icon
       && typeof manifest.icon === "object"
       ? manifest.icon : null;
@@ -229,14 +241,14 @@
     return { manifest, body };
   }
   // 签名载荷与 iOS signingPayload / 作者工具
-  // sign-plugin.mjs 逐字同式：ui/net/icon 三段
+  // sign-plugin.mjs 逐字同式：ui/net/share/icon 四段
   // 非空才追加，尾换行认 icon 段（无 icon 补
   // 单换行）。缺段即全件带 icon 插件验签必拒
   // （2026-12-27 一致共享审计定因，conformance
   // 以 Web 验签实跑索引全件锁此）。
   function signaturePayload(manifest, body) {
     // 载荷与 iOS signingPayload / sign-plugin
-    // 同式：ui/net/icon 段在位才入、缺段不
+    // 同式：ui/net/share/icon 段在位才入、缺段不
     // 占位，尾换行只由 icon 段或缺省段带。
     const head = ["moment-plugin-v1", manifest.id,
       manifest.name, manifest.version, manifest.apiVersion,
@@ -247,6 +259,9 @@
         : "")
       + ((manifest.network || []).length
         ? "\nnet:" + [...manifest.network].sort().join(",")
+        : "")
+      + ((manifest.share || []).length
+        ? "\nshare:" + [...manifest.share].sort().join(",")
         : "")
       + (manifest.icon
         ? "\nicon=" + manifest.icon.symbol + ":"
@@ -302,6 +317,14 @@
     for (const d of manifest.network || [])
       if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(d))
         bad.push("network:" + d);
+    // share 值域同 parsePackage（绕解析构造的
+    // manifest 在运行门同拒，不静默放行）。
+    const shareDecl = manifest.share || [];
+    if (!Array.isArray(shareDecl)
+        || shareDecl.some((k) =>
+            !["text", "url"].includes(k))
+        || new Set(shareDecl).size !== shareDecl.length)
+      bad.push("share:invalid");
     if (manifest.icon !== undefined
         && manifest.icon !== null) {
       const icon = manifest.icon;
@@ -342,6 +365,14 @@
     const uiUsable = grants.ui === true
       && uiDeclared.length > 0
       && typeof hooks.uiDrive === "function";
+    // features.share 认本机开关（hooks.shareEnabled，
+    // 面板认 localStorage 默认关，同 iOS
+    // BridgePluginShare.enabled）∩ share 声明非空
+    // ∩ hooks.share 呈现钩子在位；缺一回 false
+    // 不虚报（capabilitiesFor 无钩子恒 false）。
+    const shareUsable = hooks.shareEnabled === true
+      && (manifest.share || []).length > 0
+      && typeof hooks.share === "function";
     return {
       apiVersion: REGISTRY.apiVersion,
       hostVersion: HOST_VERSION,
@@ -374,7 +405,7 @@
       features: { call: true, confirm: true, log: true,
         uiDrive: uiUsable, data: true, events: true,
         queue: true, queueDrain: true,
-        net: false, share: false, config: false,
+        net: false, share: shareUsable, config: false,
         ai: false, commands: false, triggers: false },
       uiDrive: grants.ui === true ? uiDeclared : [],
       implementedTools: [...IMPLEMENTED].sort(),
@@ -413,6 +444,7 @@
     if (!setEq(e.tools, m.tools)) bad.push("tools");
     if (!setEq(e.uiDrive, m.uiDrive)) bad.push("uiDrive");
     if (!setEq(e.network, m.network)) bad.push("network");
+    if (!setEq(e.share, m.share)) bad.push("share");
     const ei = e.icon || null; const mi = m.icon || null;
     if ((ei === null) !== (mi === null)
         || (ei && (ei.symbol !== mi.symbol
@@ -3179,6 +3211,19 @@
             "uiDrive hook returned no success receipt");
         return r;
       },
+      // moment.share：配额计入 call 共用账（同
+      // iOS callCount），开关/声明/载荷/呈现门序
+      // 认 hooks.share（面板以 share.js createShare
+      // 构造，门序同 iOS）；无钩子回 share_disabled
+      // 不假成功（features.share 同认此钩子）。
+      async share(manifest, payload) {
+        if (++calls > LIMITS.maxCalls)
+          throw err("plugin_quota_exceeded");
+        if (typeof hooks.share !== "function")
+          throw err("share_disabled",
+            "moment.share is disabled");
+        return hooks.share(manifest, payload);
+      },
       // moment.data 隔离区：命名空间认 manifest.id，
       // 配额/键数/单值上限如实拒。
       data(manifest, op, key, value) {
@@ -3295,6 +3340,8 @@
           log(message){syncRequest(
             {kind:"log",message:String(message)});},
           capabilities(){return d.capabilities;},
+          share(payload){return unwrap(syncRequest(
+            {kind:"share",payload:payload||{}}));},
           ui:Object.freeze({
             tap(x,y){return unwrap(syncRequest(
               {kind:"ui",action:"tap",args:{x,y}}));},
@@ -3446,6 +3493,27 @@
               value = dispatcher.data(
                 pkg.manifest, req.op, req.key,
                 req.value);
+            else if (req.kind === "share") {
+              // 分享等待不计执行超时（同 confirm
+              // 顺延），单次上限认 confirmMaxMs
+              // （180s，与 share waitMaxMs 同值）；
+              // 超时回 share_unavailable 不挂泵。
+              pauseTimer();
+              try {
+                value = await Promise.race([
+                  dispatcher.share(pkg.manifest,
+                    req.payload),
+                  new Promise((_, reject) =>
+                    setTimeout(() => reject(err(
+                      "share_unavailable",
+                      "system share sheet unavailable "
+                      + "(background or no presenter)")),
+                      LIMITS.confirmMaxMs)),
+                ]);
+              } finally {
+                armTimer();
+              }
+            }
             else if (req.kind === "confirm") {
               if (++confirmCount
                   > LIMITS.confirmMaxPerRun)

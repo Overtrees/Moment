@@ -53,6 +53,10 @@ function payload(manifest, body) {
       ? "\nnet:" + [...manifest.network].sort()
           .join(",")
       : "")
+    + ((manifest.share || []).length
+      ? "\nshare:" + [...manifest.share].sort()
+          .join(",")
+      : "")
     + (manifest.icon
       ? "\nicon=" + manifest.icon.symbol + ":"
           + manifest.icon.tint + "\n"

@@ -220,6 +220,8 @@ function entryMismatches(entry, manifest) {
     out.push("uiDrive");
   if (!setEq(manifest.network, entry.network))
     out.push("network");
+  if (!setEq(manifest.share, entry.share))
+    out.push("share");
   if (JSON.stringify(manifest.icon || null)
       !== JSON.stringify(entry.icon || null))
     out.push("icon");
@@ -273,6 +275,14 @@ for (const entry of index.plugins || []) {
 
   // network 域白名单值域（小写域名形态，
   // 与宿主解析同口径）。
+  // share 声明值域（text/url 子集无重复，
+  // 与宿主解析同口径）。
+  check(`${tag} share 声明值域`,
+    (entry.share || []).every((k) =>
+      ["text", "url"].includes(k))
+    && new Set(entry.share || []).size
+      === (entry.share || []).length,
+    JSON.stringify(entry.share || []));
   check(`${tag} network 域值域`,
     (entry.network || []).every((d) =>
       /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(d)),
@@ -357,6 +367,10 @@ for (const entry of index.plugins || []) {
         : "")
       + ((manifest.network || []).length
         ? "\nnet:" + [...manifest.network].sort()
+            .join(",")
+        : "")
+      + ((manifest.share || []).length
+        ? "\nshare:" + [...manifest.share].sort()
             .join(",")
         : "")
       + (manifest.icon
@@ -1189,8 +1203,10 @@ check("Web 宿主可直载且导出一期面",
     ["net", { network: ["api.example.com"] }],
     ["icon", { icon: { symbol: "doc.text",
       tint: "ops" } }],
+    ["share", { share: ["text", "url"] }],
     ["all", { uiDrive: ["tap", "scroll"],
       network: ["api.example.com"],
+      share: ["url"],
       icon: { symbol: "doc.text", tint: "ops" } }],
   ];
   for (const [name, extra] of combos) {
@@ -1201,6 +1217,8 @@ check("Web 宿主可直载且导出一期面",
     manifest.signature = sign(null,
       signPayload(manifest, body), privateKey)
       .toString("base64");
+    // share 段 Web host.js 已接线（275 合批）：
+    // 带 share 组合与余组合同走 Web 验签实跑。
     let okRun = true;
     try {
       await H.verifyPackage({ manifest, body });
@@ -1213,7 +1231,8 @@ check("Web 宿主可直载且导出一期面",
         { manifest, body: body + " " });
     } catch (_) { tamperBody = true; }
     const forged = { ...manifest,
-      network: ["evil.example.com"] };
+      network: ["evil.example.com"],
+      share: ["text"] };
     let tamperSeg = false;
     try {
       await H.verifyPackage({ manifest: forged, body });
@@ -1225,9 +1244,10 @@ check("Web 宿主可直载且导出一期面",
   // 实跑，iOS 段缺失即红）
   const pluginSwift = read(
     "rust/apps/ios/app/MomentBridgePlugin.swift");
-  check("iOS 签名载荷含 ui/net/icon 三段",
+  check("iOS 签名载荷含 ui/net/share/icon 四段",
     pluginSwift.includes('"\\nui:"')
     && pluginSwift.includes('"\\nnet:"')
+    && pluginSwift.includes('"\\nshare:"')
     && pluginSwift.includes('"\\nicon="'));
 }
 
@@ -1284,14 +1304,14 @@ check("Web 宿主可直载且导出一期面",
   const entry = { id: "x.e", name: "E", version: "1.0.0",
     apiVersion: "1.0", author: "t",
     tools: ["notes_list"], uiDrive: ["tap"],
-    network: ["api.example.com"],
+    network: ["api.example.com"], share: ["text"],
     icon: { symbol: "doc.text", tint: "ops" },
     publicKey: "pk" };
   const manifest = { ...entry };
   check("entry mismatch 同值零漂移",
     entryMismatches(entry, manifest).length === 0);
   for (const field of ["version", "tools", "uiDrive",
-      "network", "icon", "publicKey"]) {
+      "network", "share", "icon", "publicKey"]) {
     const forged = { ...manifest,
       [field]: field === "icon"
         ? { symbol: "star", tint: "ops" }
@@ -1562,6 +1582,222 @@ check("Web 宿主可直载且导出一期面",
       '"' + c + '"') && contract.includes(c))
     && Object.values(A.LIMITS).every((v) =>
       swift.includes("= " + v)));
+}
+
+// moment.share 二期向量（features.share 默认
+// 关）：Web share.js 实跑全门 + 负对照，iOS
+// 常量/门序/安全面静态对账（行为面在 Web
+// 实跑，iOS 段缺失即红）。
+{
+  eval(read("rust/apps/web/plugin-host/share.js"));
+  const S = globalThis.MomentPluginShare;
+  const codeOf = async (p) => {
+    try { await p; return "ok"; }
+    catch (e) { return e.code; }
+  };
+  check("share 模块导出齐",
+    !!(S && S.createShare && S.validatePayload
+      && S.present && S.signatureSegment));
+  // 默认关：未传 enabled / enabled 非 true 恒拒，
+  // 且开关门先于声明/载荷门（门序锁）。
+  check("share 默认关 share_disabled（负对照）",
+    await codeOf(S.createShare(
+      { declared: ["text"] })({ text: "hi" }))
+      === "share_disabled"
+    && await codeOf(S.createShare(
+      { enabled: "yes", declared: [] })({}))
+      === "share_disabled");
+  // 声明门：未声明字段 scope_denied。
+  const on = (declared, presenter) => S.createShare(
+    { enabled: true, declared, presenter });
+  const okPresenter = async () => (
+    { presented: true, completed: true,
+      target: null });
+  check("share 未声明 scope_denied（负对照）",
+    await codeOf(on(["url"], okPresenter)
+      ({ text: "hi" })) === "scope_denied"
+    && await codeOf(on([], okPresenter)
+      ({ url: "https://example.com" }))
+      === "scope_denied");
+  // 载荷门：空/title 单独/未知键/类型/坏 URL/
+  // 内嵌凭据/超限逐项 invalid_params。
+  const badPayloads = [{}, { title: "t" },
+    { text: "hi", files: [] }, { text: 1 },
+    { url: "ftp://example.com" },
+    { url: "https://u:p@example.com" },
+    { url: "not a url" },
+    { text: "x".repeat(32769) },
+    { title: "t".repeat(201), text: "hi" }];
+  let badAll = true;
+  for (const bp of badPayloads) {
+    if (await codeOf(on(["text", "url"],
+        okPresenter)(bp)) !== "invalid_params")
+      badAll = false;
+  }
+  check("share 载荷负对照全 invalid_params", badAll);
+  // 成功/取消回形同 iOS。
+  check("share 成功回形 presented/completed/target",
+    JSON.stringify(await on(["text", "url"],
+      okPresenter)({ title: "t", text: "hi",
+        url: "https://example.com" }))
+      === JSON.stringify({ presented: true,
+        completed: true, target: null }));
+  check("share 取消 completed=false 不抛错",
+    (await S.present({ title: "", text: "hi",
+        url: "" },
+      { navigator: { share: async () => {
+          const e = new Error("abort");
+          e.name = "AbortError"; throw e; } },
+        document: { visibilityState: "visible" } }))
+      .completed === false);
+  // 后台/无呈现面 share_unavailable。
+  check("share 后台拒绝（负对照）",
+    await codeOf(S.present(
+      { title: "", text: "hi", url: "" },
+      { navigator: { share: async () => {} },
+        document: { visibilityState: "hidden" } }))
+      === "share_unavailable"
+    && await codeOf(S.present(
+      { title: "", text: "hi", url: "" },
+      { navigator: {}, document:
+        { visibilityState: "visible" } }))
+      === "share_unavailable");
+  // 配额：单次运行限 maxPerRun，超限拒。
+  const quotaShare = on(["text"], okPresenter);
+  for (let i = 0; i < S.LIMITS.maxPerRun; i++)
+    await quotaShare({ text: "hi" });
+  check("share 配额超限 plugin_quota_exceeded",
+    await codeOf(quotaShare({ text: "hi" }))
+      === "plugin_quota_exceeded");
+  // manifest 值域 + 签名段式。
+  const manifestCode = (m) => {
+    try { S.validateManifest(m); return "ok"; }
+    catch (e) { return e.code; }
+  };
+  check("share manifest 值域（未知/重复拒）",
+    manifestCode({ share: ["text", "url"] }) === "ok"
+    && manifestCode({ share: ["files"] })
+      === "invalid_params"
+    && manifestCode({ share: ["text", "text"] })
+      === "invalid_params"
+    && S.signatureSegment({ share: ["url", "text"] })
+      === "\nshare:text,url"
+    && S.signatureSegment({}) === "");
+  // iOS 对账：常量同值、开关默认关、注入面与
+  // 安全面标记在位、capabilities 认开关。
+  const iosShare = read(
+    "rust/apps/ios/app/MomentBridgePluginIndex.swift");
+  const iosHost = read(
+    "rust/apps/ios/app/MomentBridgePluginHost.swift");
+  const num = (name) => {
+    const m = iosShare.match(new RegExp(
+      name + " = ([0-9]+)"));
+    return m ? Number(m[1]) : null;
+  };
+  check("share 双端常量同值",
+    num("maxPerRun") === S.LIMITS.maxPerRun
+    && num("titleMaxChars") === S.LIMITS.titleMaxChars
+    && num("textMaxBytes") === S.LIMITS.textMaxBytes
+    && num("urlMaxChars") === S.LIMITS.urlMaxChars
+    && iosShare.includes('kinds = ["text", "url"]'));
+  check("share iOS 开关默认关 + 注入 + 安全面",
+    iosShare.includes(
+      'forKey: "bridgePluginShareEnabled")')
+    && iosShare.includes("BridgePluginShare.enabled")
+    && iosHost.includes("__momentShare")
+    && iosHost.includes("share: function")
+    && iosShare.includes('"moment.safety.share"')
+    && iosShare.includes("UIActivityViewController"));
+  // Web host/panel 接线（275 合批）：parsePackage
+  // 认 share 值域、签名段序、capabilities 认开关
+  // 四格、dispatcher.share 委托/无钩子拒、索引
+  // 对账 share 漂移、面板安全标记与 Worker 注入。
+  const srcOf = (share) => "/* moment-plugin\n"
+    + JSON.stringify({ id: "x.share", name: "s",
+        version: "1.0.0", apiVersion: "1.0",
+        author: "t", tools: ["notes_list"], share })
+    + "\n*/\n(function(){return 1;})()";
+  const parseCode = (share) => {
+    try {
+      return H.parsePackage(srcOf(share))
+        .manifest.share.join(",");
+    } catch (e) { return e.code; }
+  };
+  check("share Web parsePackage 认声明拒坏值域",
+    parseCode(["text", "url"]) === "text,url"
+    && parseCode([]) === ""
+    && parseCode(["files"]) === "invalid_params"
+    && parseCode(["text", "text"])
+      === "invalid_params");
+  const payloadText = new TextDecoder().decode(
+    H.signaturePayload({ id: "x.share", name: "s",
+      version: "1.0.0", apiVersion: "1.0",
+      author: "t", publicKey: "pk",
+      tools: ["notes_list"], uiDrive: ["tap"],
+      network: ["api.example.com"],
+      share: ["url", "text"],
+      icon: { symbol: "doc.text", tint: "ops" } },
+      "body"));
+  check("share Web 签名段序 net 后 icon 前",
+    payloadText.includes(
+      "\nnet:api.example.com\nshare:text,url\nicon="));
+  const capShare = (manifest, hooks) =>
+    H.capabilities(manifest, { read: true }, hooks)
+      .features.share;
+  const shareHook = async () => ({});
+  check("share Web capabilities 认开关四格",
+    capShare({ tools: ["notes_list"],
+        share: ["text"] },
+      { share: shareHook, shareEnabled: true })
+      === true
+    && capShare({ tools: ["notes_list"],
+        share: ["text"] },
+      { share: shareHook, shareEnabled: false })
+      === false
+    && capShare({ tools: ["notes_list"],
+        share: ["text"] },
+      { shareEnabled: true }) === false
+    && capShare({ tools: ["notes_list"], share: [] },
+      { share: shareHook, shareEnabled: true })
+      === false
+    && H.capabilitiesFor({ tools: ["notes_list"],
+        share: ["text"] }, { read: true })
+        .features.share === false);
+  const disp = H.makeDispatcher({ memos: [] },
+    { read: true }, { share: async (m, p) => ({
+      presented: true, completed: true,
+      target: null, echo: p.text }) });
+  const dispOut = await disp.share(
+    { id: "x.share", share: ["text"] },
+    { text: "hi" });
+  const dispNoHook = H.makeDispatcher({ memos: [] },
+    { read: true }, {});
+  check("share Web dispatcher 委托与无钩子拒",
+    dispOut.completed === true
+    && dispOut.echo === "hi"
+    && await codeOf(dispNoHook.share(
+        { id: "x.share", share: ["text"] },
+        { text: "hi" })) === "share_disabled");
+  check("share Web 索引对账漂移点名",
+    H.indexEntryMismatch(
+      { id: "x.share", share: ["text"] },
+      { id: "x.share", share: ["url"] })
+      .includes("share")
+    && !H.indexEntryMismatch(
+      { id: "x.share", share: ["text"] },
+      { id: "x.share", share: ["text"] })
+      .includes("share"));
+  check("share Web 面板标记与 Worker 注入在位",
+    read("rust/apps/web/plugin-host/panel.js")
+      .includes('data-safety="moment.safety.share"')
+    && webSrc.includes('kind:"share"')
+    && webSrc.includes("share(payload)"));
+  // Web 装载衔接：build 拷贝 + 懒加载清单在位。
+  check("share Web 资产装载衔接",
+    read("rust/apps/web/build.sh").includes(
+      "cp plugin-host/share.js dist/plugin-share.js")
+    && read("rust/apps/web/src/plugin_host.rs")
+      .includes("'plugin-share.js'"));
 }
 
 console.log(failures === 0

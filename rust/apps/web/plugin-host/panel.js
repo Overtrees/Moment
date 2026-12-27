@@ -29,6 +29,9 @@
   const LS_PLUGIN_DATA = "moment_web_plugin_data_v1";
   const LS_QUEUE = "moment_web_plugin_queue_v1";
   const LS_CALLS = "moment_web_recent_calls_v1";
+  // moment.share 本机开关（默认关，无远程开启
+  // 面，同 iOS bridgePluginShareEnabled）。
+  const LS_SHARE = "moment_web_share_enabled_v1";
   const LANG_CODES = ["zh-CN", "zh-TW", "en-US",
     "ja-JP", "ko-KR"];
   const CATEGORIES = ["all", "ops", "diag",
@@ -1483,6 +1486,35 @@
         .forEach((el) => el.onclick = () =>
           runInstalled(el.dataset.run));
     }
+    // moment.share 呈现钩子（275 合批接线）：
+    // 开关认 LS_SHARE 现读默认关，声明认 manifest
+    // share，门序/回码认 share.js createShare；
+    // share.js 未装载回 undefined，宿主回
+    // share_disabled 不假成功。呈现期间根层常驻
+    // 安全面标记 data-safety="moment.safety.share"
+    // （同 iOS 分享面标记），界面操控落点命中即
+    // 拒；Diag 只记 completed/code 不记正文。
+    function makeShareHook(manifest) {
+      const S = global.MomentPluginShare;
+      if (!S) return undefined;
+      const shareFn = S.createShare({
+        enabled: load(LS_SHARE, false) === true,
+        declared: manifest.share || [],
+        onDiag: (line) => log(line
+          + " src=plugin:" + manifest.id),
+      });
+      return async (m, payload) => {
+        const mark = document.createElement("div");
+        mark.setAttribute("data-safety",
+          "moment.safety.share");
+        mark.setAttribute("aria-hidden", "true");
+        mark.style.cssText = "position:fixed;inset:0;"
+          + "z-index:9001;background:transparent";
+        document.body.appendChild(mark);
+        try { return await shareFn(payload); }
+        finally { mark.remove(); }
+      };
+    }
     async function runInstalled(id) {
       const rec = plugins[id];
       if (!rec) return;
@@ -1527,6 +1559,9 @@
               opts.onRescueClearCaches || undefined,
             rescueOpenReadonly:
               opts.onRescueOpenReadonly || undefined,
+            share: makeShareHook(pkg.manifest),
+            shareEnabled:
+              load(LS_SHARE, false) === true,
           });
         const side = await processSideOps(out);
         if ((rec.manifest.uiDrive || []).length

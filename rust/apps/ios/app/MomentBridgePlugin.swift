@@ -42,6 +42,11 @@ struct BridgePluginManifest: Identifiable {
     /// 宿主 moment.net 代理与凭据面落地前
     /// 仅声明与安装明示，不冒充可直连。
     let network: [String]
+    /// 系统分享声明（二期 moment.share）：
+    /// text/url 子集，空 = 不分享。签名载荷
+    /// 绑定；features.share 默认关，关时调用
+    /// 回 share_disabled 不拉起分享面。
+    let share: [String]
     /// 特性图标声明（商店/已安装/实况三面同
     /// 源）：SF Symbol 名 + 分类色名
     /// （ops/diag/create/connector），空 =
@@ -163,6 +168,8 @@ enum BridgePluginPackageParser {
             .compactMap { $0 as? String } ?? []
         let network = (dict["network"] as? [Any])?
             .compactMap { $0 as? String } ?? []
+        let share = (dict["share"] as? [Any])?
+            .compactMap { $0 as? String } ?? []
         let icon = dict["icon"] as? [String: Any]
         let iconSymbol =
             (icon?["symbol"] as? String) ?? ""
@@ -173,7 +180,7 @@ enum BridgePluginPackageParser {
             version: str("version"),
             apiVersion: str("apiVersion"),
             tools: tools, uiDrive: uiDrive,
-            network: network,
+            network: network, share: share,
             iconSymbol: iconSymbol,
             iconTint: iconTint,
             author: str("author"),
@@ -250,6 +257,18 @@ enum BridgePluginPackageParser {
             return .failure(.invalidParams(
                 "plugin network domain invalid"))
         }
+        // share 值域：text/url 子集且无重复
+        // （重复使签名段与解析集分叉，拒载；
+        // 与 Web share.js validateManifest 同式）。
+        guard Set(manifest.share).count
+                == manifest.share.count,
+              manifest.share.allSatisfy({
+                  BridgePluginShare.kinds.contains($0)
+              })
+        else {
+            return .failure(.invalidParams(
+                "plugin share declaration invalid"))
+        }
         // icon 值域：symbol 字符集（小写字母/
         // 数字/点）+ tint 分类集；半声明（只
         // 给一字段）拒载，不静默回落。
@@ -293,6 +312,9 @@ enum BridgePluginPackageParser {
                    .joined(separator: ","))
             + (m.network.isEmpty ? ""
                : "\nnet:" + m.network.sorted()
+                   .joined(separator: ","))
+            + (m.share.isEmpty ? ""
+               : "\nshare:" + m.share.sorted()
                    .joined(separator: ","))
             + (m.iconSymbol.isEmpty ? "\n"
                : "\nicon=" + m.iconSymbol + ":"

@@ -55,7 +55,7 @@
 
 1. **配置与密钥**：manifest 配置声明、宿主原生渲染、密钥只回句柄供网络与 AI 面注入、配置 schema 哈希进签名载荷。iOS 存 Keychain；Web 存 WebCrypto 并明示同源风险；密钥永不同步。
 2. **`moment.net`**：精确域名、方法与凭据槽声明，宿主拼 URL 并注入凭据，HTTPS-only，防 SSRF 与重定向换域；独立第五维授权默认关，外发默认确认。先以 Telegram 连接器打样。Web 不经中继代理，CORS 不可达如实标注。
-3. **`moment.share`**：系统分享面，用户手势触发、目标由用户选、后台拒绝；无发布 API 的平台只做分享拉起，不冒充直发。
+3. **`moment.share`**：系统分享面，用户手势触发、目标由用户选、后台拒绝；无发布 API 的平台只做分享拉起，不冒充直发。契约（2026-12-27 二期线 C 落码，`features.share` 默认关）：manifest 声明 `"share":["text","url"]` 子集（无重复，签名载荷 `share:` 段绑定，索引条目同字段对账）；`moment.share({title?,text?,url?})` 同步语义，title 伴随 text/url、单独不成立，text ≤32768B、title ≤200 字、url ≤2048 字且只认 http/https 禁内嵌凭据；门序配额（单次运行限 3、计入 call 配额）→ 开关（关回 `share_disabled`）→ 声明（超声明 `scope_denied`）/载荷（`invalid_params`）→ 前台呈现（后台/无呈现面 `share_unavailable`），等待不计执行超时上限 180s；回 `{presented,completed,target}`，用户取消 `completed:false` 不抛错，Web `target:null` 不虚报。iOS 注入面与 `UIActivityViewController` 衔接在位（安全面标记 `moment.safety.share`，开关只认本机设置默认关）；Web 同形模块 `plugin-host/share.js`（`navigator.share` 衔接）已随资产装载，host.js/panel.js 注入接线已随 275 合批落地（Web 带 share 声明包按 share 段验签、`capabilities.features.share` 双端认本机开关∩声明、开关默认关不冒充已启用）。conformance share 向量锁门序/回码/常量双端同值与 Web 接线。
 4. **附件句柄**：不透明句柄供网络、AI、分享面消费，字节不进脚本；确需字节时分块传输，写入走 begin/chunk/commit 原子落块。契约与落码状态见 [`bridge/contract/ATTACHMENT-HANDLES.md`](../bridge/contract/ATTACHMENT-HANDLES.md)（双端同形状态机已落、`features.attachments` 默认关、锁定篇默认不可读，注入与真实存储接线待启用批）。
 
 ## 5 三期：生态
