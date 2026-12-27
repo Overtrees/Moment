@@ -782,10 +782,13 @@ for (const entry of index.plugins || []) {
       missing.push("hook");
     return missing;
   };
-  check("安全面注册表八面齐",
-    H.SAFETY_SURFACES.length === 8
+  // 血统：命令位启用段加 commands 面、
+  // AI 段加 ai-grant 面，八面改判十面。
+  check("安全面注册表十面齐",
+    H.SAFETY_SURFACES.length === 10
     && ["install", "pairing", "revoke", "config",
-        "share", "net-confirm", "confirm",
+        "share", "net-confirm", "ai-grant",
+        "commands", "confirm",
         "note-lock-verify"]
       .every((id) =>
         H.SAFETY_SURFACES.some((x) => x.id === id)));
@@ -3062,13 +3065,365 @@ check("Web 宿主可直载且导出一期面",
 }
 
 
+// ---------- 三期 AI 启用段向量 ----------
+// Web ai.js 实跑判定/授权/提供商/用量账全
+// 门（注入 fetch/credential/onDevice，不发
+// 真请求、不碰真密钥），负对照成对：分段
+// 关/未声明/未授权/指纹漂移/载荷坏/配额/
+// 预授权云端/凭据缺失/端侧不可用不冒充/
+// 重定向/回显不透传。iOS 无本地运行器，
+// 以源码静态对账常量/错误码/注入/安全面/
+// 传输形态（证据层如实标注）。
+{
+  eval(read("rust/apps/web/plugin-host/ai.js"));
+  const A = globalThis.MomentPluginAI;
+  const codeOf = async (p) => {
+    try { await p; return "ok"; }
+    catch (e) { return e.code; }
+  };
+  const memStorage = () => {
+    const map = new Map();
+    return { getItem: (k) =>
+        map.has(k) ? map.get(k) : null,
+      setItem: (k, v) => map.set(k, String(v)),
+      removeItem: (k) => map.delete(k) };
+  };
+  const aiMan = { id: "x.ai", name: "AI 插件",
+    tools: ["notes_list"],
+    network: ["api.example.com"],
+    config: [{ key: "ai_key", type: "secret",
+      label: "AI Key", required: true }],
+    ai: { modes: ["on-device", "byok"],
+      credentialSlot: "ai_key",
+      host: "api.example.com", model: "gpt-x" } };
+  const store = memStorage();
+  check("ai 模块导出齐 + 分段开关翻开",
+    !!(A && A.createAI && A.authorize
+      && A.capability && A.saveGrant)
+    && Object.values(A.SEGMENTS)
+      .every((v) => v === true));
+  // 独立授权默认关：无账 features/判定恒拒。
+  const noGrant = A.loadGrant(aiMan.id, store);
+  check("ai 独立授权默认关（负对照）",
+    noGrant.ai === false
+    && A.capability({ manifest: aiMan,
+        platform: "web", grant: noGrant,
+        segments: A.SEGMENTS }).featuresAi
+      === false
+    && A.authorize({ manifest: aiMan,
+        platform: "web", grant: noGrant,
+        segments: A.SEGMENTS,
+        args: { prompt: "hi" }, runCount: 1,
+        usage: { calls: 0 } }).code
+      === "ai_not_granted");
+  // 授权写入：只认声明子集、指纹绑定。
+  A.saveGrant(aiMan, { ai: true,
+    modes: ["byok", "mcp"], dailyLimit: 3 }, store);
+  const grant = A.loadGrant(aiMan.id, store);
+  check("ai 授权只认声明子集 + 指纹绑定",
+    grant.ai === true
+    && JSON.stringify(grant.modes) === '["byok"]'
+    && grant.fingerprint
+      === A.fingerprint(A.declarationOf(aiMan))
+    && grant.dailyLimit === 3);
+  check("ai features 认声明∩授权",
+    A.capability({ manifest: aiMan,
+        platform: "web", grant,
+        segments: A.SEGMENTS }).featuresAi === true
+    && A.capability({ manifest: { id: "x.none" },
+        platform: "web", grant,
+        segments: A.SEGMENTS }).featuresAi
+      === false
+    && A.capability({ manifest: aiMan,
+        platform: "web", grant,
+        segments: { ...A.SEGMENTS,
+          grant: false } }).featuresAi === false);
+  // 声明变更指纹漂移：旧授权不沿用。
+  const drifted = { ...aiMan, ai: { ...aiMan.ai,
+    model: "gpt-y" } };
+  check("ai 声明变更旧授权失效（负对照）",
+    A.effectiveModes(drifted, grant).length === 0
+    && A.authorize({ manifest: drifted,
+        platform: "web", grant,
+        segments: A.SEGMENTS,
+        args: { prompt: "hi" }, runCount: 1,
+        usage: { calls: 0 } }).code
+      === "ai_not_granted");
+  // 门序负对照：开关/未声明/载荷/配额。
+  const auth = (over) => A.authorize({
+    manifest: aiMan, platform: "web", grant,
+    segments: A.SEGMENTS,
+    args: { prompt: "hi" }, runCount: 1,
+    usage: { calls: 0 }, ...over });
+  check("ai 门序负对照（关/未声明/载荷/配额）",
+    auth({ segments: { declare: true } }).code
+      === "ai_feature_disabled"
+    && auth({ manifest: { id: "x.none" } }).code
+      === "ai_not_declared"
+    && auth({ args: { prompt: "" } }).code
+      === "invalid_params"
+    && auth({ args: { prompt: "hi",
+        maxOutputTokens: 99999 } }).code
+      === "invalid_params"
+    && auth({ args: { prompt: "hi",
+        endpoint: "https://evil.example.com" } })
+      .code === "invalid_params"
+    && auth({ runCount: A.LIMITS.maxPerRun + 1 })
+      .code === "ai_quota_exceeded"
+    && auth({ usage: { calls: 3 } }).code
+      === "ai_quota_exceeded"
+    && auth({}).outcome === "allow");
+  // 预授权运行：云端恒拒、端侧可跑。
+  A.saveGrant(aiMan, { ai: true,
+    modes: ["on-device", "byok"],
+    dailyLimit: 100 }, store);
+  const bothGrant = A.loadGrant(aiMan.id, store);
+  check("ai 预授权云端恒拒端侧可跑（负对照）",
+    A.authorize({ manifest: aiMan,
+        platform: "web", grant,
+        segments: A.SEGMENTS, preauthorized: true,
+        args: { prompt: "hi" }, runCount: 1,
+        usage: { calls: 0 } }).code
+      === "trigger_not_preauthorized"
+    && JSON.stringify(A.authorize({
+        manifest: aiMan, platform: "web",
+        grant: bothGrant, segments: A.SEGMENTS,
+        preauthorized: true,
+        args: { prompt: "hi" }, runCount: 1,
+        usage: { calls: 0 } }).modes)
+      === '["on-device"]');
+  // byok 实跑：宿主拼 URL/注入密钥，回形如
+  // 实，Diag/回包/用量账不见密钥与 prompt。
+  const diags = [];
+  let seenUrl = "";
+  let seenInit = null;
+  const okFetch = async (url, init) => {
+    seenUrl = url; seenInit = init;
+    return { status: 200, type: "basic",
+      headers: { get: () => "application/json" },
+      text: async () => JSON.stringify({
+        model: "gpt-x",
+        choices: [{ message: { content: "你好" },
+          finish_reason: "stop" }],
+        usage: { prompt_tokens: 11,
+          completion_tokens: 7 } }) };
+  };
+  const makeAI = (over) => A.createAI({
+    manifest: aiMan, grant,
+    storage: store,
+    credential: async () => "sk-SECRET",
+    fetchFn: okFetch,
+    onDevice: async () => {
+      throw Object.assign(
+        new Error("unavailable"),
+        { code: "ai_provider_unavailable" });
+    },
+    onDiag: (line) => diags.push(line),
+    ...(over || {}) });
+  const generated = await makeAI()(
+    { prompt: "总结这篇笔记" });
+  check("ai byok 成功回形 + 宿主拼 URL 注入密钥",
+    generated.text === "你好"
+    && generated.mode === "byok"
+    && generated.model === "gpt-x"
+    && generated.usage.inputTokens === 11
+    && generated.usage.outputTokens === 7
+    && seenUrl
+      === "https://api.example.com:443"
+        + "/v1/chat/completions"
+    && seenInit.headers.Authorization
+      === "Bearer sk-SECRET"
+    && seenInit.credentials === "omit"
+    && seenInit.redirect === "manual"
+    && !seenInit.body.includes("sk-SECRET"));
+  const usageAfter = A.loadUsage(aiMan.id, store);
+  check("ai 用量账记账且不见密钥/prompt",
+    usageAfter.calls === 1
+    && usageAfter.inputTokens === 11
+    && usageAfter.outputTokens === 7
+    && usageAfter.modes.byok === 1
+    && diags.some((l) => l.includes("ai_decision"))
+    && diags.some((l) => l.includes("ai_result"))
+    && !diags.join("\n").includes("sk-SECRET")
+    && !diags.join("\n").includes("总结这篇笔记")
+    && !JSON.stringify(generated)
+      .includes("sk-SECRET"));
+  // 端侧优先 + 不可用不冒充：只授端侧回错
+  // 误；双授改走 byok 回形 mode 如实。
+  A.saveGrant(aiMan, { ai: true,
+    modes: ["on-device"], dailyLimit: 100 },
+    store);
+  const deviceGrant = A.loadGrant(aiMan.id, store);
+  check("ai 端侧不可用诚实回落不冒充（负对照）",
+    await codeOf(makeAI({ grant: deviceGrant })(
+      { prompt: "hi" }))
+      === "ai_provider_unavailable");
+  const deviceOk = await makeAI({
+    grant: bothGrant,
+    onDevice: async () => ({ text: "端侧结果",
+      model: "on-device", finishReason: "stop" }),
+  })({ prompt: "hi" });
+  check("ai 端侧优先回形 mode 如实",
+    deviceOk.mode === "on-device"
+    && deviceOk.text === "端侧结果");
+  // 凭据缺失/传输失败/重定向/回显不透传。
+  check("ai 凭据缺失拒（负对照）",
+    await codeOf(makeAI({
+      credential: async () => null })(
+      { prompt: "hi" }))
+      === "ai_credential_missing");
+  const callsBefore = A.loadUsage(aiMan.id, store)
+    .calls;
+  check("ai 传输失败回码且计入日账（负对照）",
+    await codeOf(makeAI({
+      fetchFn: async () => {
+        throw new Error("network down");
+      } })({ prompt: "hi" }))
+      === "ai_transport_failed"
+    && A.loadUsage(aiMan.id, store).calls
+      === callsBefore + 1);
+  check("ai 重定向不跟随（负对照）",
+    await codeOf(makeAI({
+      storage: memStorage(),
+      fetchFn: async () => ({ status: 302,
+        type: "basic",
+        headers: { get: () => null },
+        text: async () => "" }) })(
+      { prompt: "hi" }))
+      === "ai_transport_failed");
+  let echoMessage = "";
+  try {
+    await makeAI({
+      storage: memStorage(),
+      fetchFn: async () => ({ status: 401,
+        type: "basic",
+        headers: { get: () => "application/json" },
+        text: async () =>
+          "bad key sk-SECRET prompt-echo" }) })(
+      { prompt: "hi" });
+  } catch (e) { echoMessage = e.message || ""; }
+  check("ai 提供商错误正文不透传脚本（负对照）",
+    echoMessage.includes("401")
+    && !echoMessage.includes("sk-SECRET")
+    && !echoMessage.includes("prompt-echo"));
+  // mcp 无宿主配置 + 附件未接线诚实回错。
+  const mcpMan = { id: "x.mcp",
+    ai: { modes: ["mcp"], model: "m" } };
+  A.saveGrant(mcpMan, { ai: true, modes: ["mcp"],
+    dailyLimit: 10 }, store);
+  check("ai mcp/附件无可用诚实回错（负对照）",
+    await codeOf(A.createAI({ manifest: mcpMan,
+      grant: A.loadGrant(mcpMan.id, store),
+      storage: store })({ prompt: "hi" }))
+      === "ai_provider_unavailable"
+    && await codeOf(makeAI({
+        storage: memStorage() })({ prompt: "hi",
+        attachments: ["handle-1"] }))
+      === "ai_provider_unavailable");
+  // host capabilities 集成：声明∩授权∩钩子。
+  const capsAi = H.capabilities(aiMan,
+    { read: true }, { ai: async () => ({}),
+      aiGrant: grant });
+  const capsAiNoGrant = H.capabilities(aiMan,
+    { read: true }, { ai: async () => ({}),
+      aiGrant: noGrant });
+  check("ai host capabilities 声明∩授权∩钩子",
+    capsAi.features.ai === true
+    && capsAi.grants.ai === true
+    && capsAi.ai.host === "api.example.com"
+    && capsAi.ai.credentialSlot === "ai_key"
+    && capsAiNoGrant.features.ai === false
+    && H.capabilitiesFor(aiMan, { read: true })
+        .features.ai === false);
+  check("ai Web 面板授权标记/Worker 注入/装载",
+    read("rust/apps/web/plugin-host/panel.js")
+      .includes(
+        'data-safety="moment.safety.ai-grant"')
+    && webSrc.includes('kind:"ai"')
+    && webSrc.includes("ai:Object.freeze")
+    && read("rust/apps/web/build.sh").includes(
+      "cp plugin-host/ai.js dist/plugin-ai.js")
+    && read("rust/apps/web/src/plugin_host.rs")
+      .includes("'plugin-ai.js'"));
+  // iOS 静态对账：分段翻开、常量/错误码同
+  // 值、注入面/安全面/传输形态/凭据解析。
+  const iosAI = read(
+    "rust/apps/ios/app/MomentBridgePluginAI.swift")
+    + read("rust/apps/ios/app/"
+      + "MomentBridgePluginAIUI.swift");
+  const iosHostAI = read(
+    "rust/apps/ios/app/MomentBridgePluginHost.swift");
+  const numOfAI = (name) => {
+    const m = iosAI.match(new RegExp(
+      name + " = ([0-9]+)"));
+    return m ? Number(m[1]) : null;
+  };
+  check("ai 双端常量同值",
+    numOfAI("promptBytes")
+      === A.LIMITS.promptBytes
+    && numOfAI("systemBytes")
+      === A.LIMITS.systemBytes
+    && numOfAI("maxOutputTokens")
+      === A.LIMITS.maxOutputTokens
+    && numOfAI("maxPerRun") === A.LIMITS.maxPerRun
+    && numOfAI("timeoutMs") === A.LIMITS.timeoutMs
+    && numOfAI("responseBytes")
+      === A.LIMITS.responseBytes
+    && numOfAI("defaultDailyLimit")
+      === A.LIMITS.defaultDailyLimit);
+  check("ai 双端错误码同集",
+    A.ERRORS.every((c) => iosAI.includes(
+      '"' + c + '"')));
+  check("ai iOS 分段翻开 + 注入 + 安全面",
+    iosAI.includes("segmentDeclare = true")
+    && iosAI.includes("segmentGrant = true")
+    && iosAI.includes("segmentTransport = true")
+    && iosHostAI.includes("__momentAI")
+    && iosHostAI.includes("ai: Object.freeze")
+    && iosAI.includes(
+      '"moment.safety.ai-grant"'));
+  check("ai iOS 传输形态（端侧/URLSession/"
+      + "无 cookie/手动重定向/公网解析/凭据）",
+    iosAI.includes("FoundationModels")
+    && iosAI.includes("SystemLanguageModel")
+    && iosAI.includes(
+      "URLSessionConfiguration.ephemeral")
+    && iosAI.includes("httpCookieStorage = nil")
+    && iosAI.includes("willPerformHTTPRedirection")
+    && iosAI.includes("resolvesToPublicAddress")
+    && iosAI.includes("resolveSecret")
+    && iosAI.includes("ai_decision")
+    && iosAI.includes("ai_result"));
+  check("ai 授权面五语键齐",
+    ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]
+      .every((code) => {
+        const pack = JSON.parse(read(
+          "rust/apps/web/lang/" + code + ".json"));
+        return ["bridge.plugin_ai_title",
+          "bridge.plugin_ai_note",
+          "bridge.plugin_ai_on_device",
+          "bridge.plugin_ai_byok",
+          "bridge.plugin_ai_daily_limit",
+          "bridge.plugin_ai_usage"]
+          .every((k) => !!pack[k]);
+      }));
+  // 卸载清理：授权与用量账随删。
+  A.clearGrant(aiMan.id, store);
+  A.clearUsage(aiMan.id, store);
+  check("ai 卸载清授权与用量账",
+    A.loadGrant(aiMan.id, store).ai === false
+    && A.loadUsage(aiMan.id, store).calls === 0);
+}
+
+
 // ---------- 三期契约向量（命令位/触发/AI）----------
 // 带三面声明签名包双端同判：Web parse+验签
 // 实跑、作者工具载荷同式；iOS 无本地运行器，
 // 以源码静态对账 p3 段序/值域字面/错误文案
 // （证据层如实标注，不冒充 iOS 实跑）。
-// 渲染/调度/AI 注入待启用段：features 三面
-// 恒 false 亦在此锁，防契约段虚报整面。
+// 触发/AI/命令位启用段已翻开（见各向量
+// 块）；命令位只开 slash 一面双端，
+// features.commands 认声明∩逐插件授权。
 {
   const { publicKey, privateKey } =
     generateKeyPairSync("ed25519");
@@ -3323,14 +3678,31 @@ check("Web 宿主可直载且导出一期面",
   } catch (e) { declCode = e.code; }
   check("三期 declarationCheck 坏声明拒",
     declCode === "plugin_declaration_rejected");
-  // 本段只落契约：带三面声明 capabilities
-  // 仍报三面 false（不渲染不调度不注入）。
+  // 触发启用段：triggers.js 未装载时
+  // features.triggers 恒 false 不虚报；装载
+  // 后翻 true 并带形态明细，commands/ai
+  // 仍 false（不渲染不注入）。
+  const capsNoMod = H.capabilitiesFor(full,
+    { read: true, write: false, ops: false });
+  check("三期 triggers 模块缺席恒 false",
+    capsNoMod.features.triggers === false
+    && capsNoMod.triggers.schedule === false);
+  (0, eval)(read(
+    "rust/apps/web/plugin-host/triggers.js"));
   const caps = H.capabilitiesFor(full,
     { read: true, write: false, ops: false });
-  check("三期 features 三面仍 false",
+  // 血统：命令位启用段后 commands 模块
+  // 缺席仍恒 false（不虚报），翻开认交集
+  // 见命令位向量块。
+  check("三期 features.triggers 翻开 commands 模块缺席 false、ai 无钩子/无授权 false",
     caps.features.commands === false
-    && caps.features.triggers === false
-    && caps.features.ai === false);
+    && caps.features.triggers === true
+    && caps.features.ai === false
+    && caps.triggers.form === "catch-up-on-open"
+    && caps.triggers.schedule === true
+    && caps.triggers.event === true
+    && caps.triggers.shortcut === false
+    && caps.triggers.granted === false);
   // 作者工具链：validate 子命令与类型声明
   // 在位且明示开关（类型不冒充注入）。
   const signSrc = read("bridge/plugins/sign-plugin.mjs");
@@ -3364,8 +3736,22 @@ check("Web 宿主可直载且导出一期面",
     '"home"', '"schedule"', '"shortcut"',
     '"preauthorized"', '"notes.changed"',
     '"on-device"', '"byok"', '"mcp"',
-    '"commands": false', '"triggers": false',
-    '"ai": false',
+    // 血统：命令位启用段 features.commands
+    // 改认声明∩授权，旧恒 false 锁退役。
+    '"commands": BridgePluginCommands',
+    "bridgePluginCommandGrantsV1",
+    "command_not_declared",
+    "command_not_granted",
+    "moment.safety.commands",
+    '"ai": aiCap.featuresAi',
+    // 触发启用段 iOS 静态对账：调度/账/策
+    // 略/预授权门字面在位（实跑证据归模拟
+    // 器/真机，不冒充）。
+    '"triggers": BridgePluginTriggers',
+    "trigger_not_preauthorized",
+    "foreground-tick-catch-up",
+    "bridgePluginTriggersV1",
+    "outcome_unknown",
   ].filter((k) => !iosPluginSrc.includes(k));
   check("三期 iOS 值域/文案/features 静态对账",
     iosMissing.length === 0, iosMissing.join(", "));
@@ -3379,6 +3765,532 @@ check("Web 宿主可直载且导出一期面",
   check("三期 Web p3 段静态对账（cfg 后 icon 前）",
     webCfgAt >= 0 && webP3At > webCfgAt
     && webIconAt > webP3At);
+}
+
+
+// ---------- 命令位启用段向量（PHASE3 §3）----------
+// Web commands.js 实跑：可见集声明∩授权∩
+// 启用∩slash 位、锁定恒空、检索、运行门
+// 三码、invocation 冻结/选区截断、授权账
+// 默认关；host capabilities 注入授权翻开
+// 带形态明细（负对照无授权/模块缺席恒
+// false 见三期块）。iOS 以源码静态对账
+// （证据层如实标注，不冒充实跑）。
+{
+  (0, eval)(read(
+    "rust/apps/web/plugin-host/commands.js"));
+  const C = globalThis.MomentPluginCommands;
+  check("命令位 模块在位只开 slash 一面",
+    !!C && JSON.stringify(C.REACHABLE)
+      === '["slash"]'
+    && C.SAFETY_SURFACE
+      === "moment.safety.commands");
+  const cmdMan = { id: "x.cmd", name: "cmd",
+    contributes: { commands: [
+      { id: "summarize", title: "总结本篇",
+        placements: ["noteMenu", "slash"],
+        keywords: ["摘要"] },
+      { id: "daily", title: "今日回顾",
+        placements: ["home"] },
+    ] } };
+  const plugins = { "x.cmd":
+    { manifest: cmdMan, enabled: true } };
+  const granted = { "x.cmd": { commands: true } };
+  check("命令位 可见集认声明∩授权∩slash 位",
+    C.visibleCommands(plugins,
+      { grants: granted }).map((x) => x.commandId)
+      .join(",") === "summarize");
+  check("命令位 未授权不呈现（负对照）",
+    C.visibleCommands(plugins,
+      { grants: {} }).length === 0
+    && C.visibleCommands(plugins,
+      { grants: { "x.cmd": { commands: false } } })
+      .length === 0);
+  check("命令位 停用/锁定/非可达位不呈现（负对照）",
+    C.visibleCommands(
+      { "x.cmd": { manifest: cmdMan,
+          enabled: false } },
+      { grants: granted }).length === 0
+    && C.visibleCommands(plugins,
+      { grants: granted, locked: true })
+      .length === 0
+    && C.visibleCommands(plugins,
+      { grants: granted, placement: "home" })
+      .length === 0);
+  check("命令位 检索 title/keywords 命中与不中",
+    C.visibleCommands(plugins,
+      { grants: granted, query: "摘要" })
+      .length === 1
+    && C.visibleCommands(plugins,
+      { grants: granted, query: "总结" })
+      .length === 1
+    && C.visibleCommands(plugins,
+      { grants: granted, query: "不存在" })
+      .length === 0);
+  check("命令位 capability 声明∩授权四组合",
+    C.capability(cmdMan, { commands: true })
+        .featuresCommands === true
+    && C.capability(cmdMan, { commands: false })
+        .featuresCommands === false
+    && C.capability({ id: "x.none" },
+        { commands: true })
+        .featuresCommands === false
+    && C.capability({ id: "x.home",
+          contributes: { commands: [
+            { id: "daily", title: "今日",
+              placements: ["home"] }] } },
+        { commands: true })
+        .featuresCommands === false);
+  const capShape = C.capability(cmdMan,
+    { commands: true }).commands;
+  check("命令位 capability 形态明细如实",
+    JSON.stringify(capShape.placements)
+      === '["slash"]'
+    && capShape.declared.join(",")
+      === "summarize,daily"
+    && capShape.granted === true);
+  const gateCode = (fn) => {
+    try { fn(); return "ok"; }
+    catch (e) { return e.code; }
+  };
+  check("命令位 运行门三码",
+    gateCode(() => C.assertCommandRun(
+      cmdMan, "summarize", "slash",
+      { commands: true }, true)) === "ok"
+    && gateCode(() => C.assertCommandRun(
+      cmdMan, "nope", "slash",
+      { commands: true }, true))
+      === "command_not_declared"
+    && gateCode(() => C.assertCommandRun(
+      cmdMan, "daily", "home",
+      { commands: true }, true))
+      === "command_not_declared"
+    && gateCode(() => C.assertCommandRun(
+      cmdMan, "summarize", "slash",
+      { commands: false }, true))
+      === "command_not_granted"
+    && gateCode(() => C.assertCommandRun(
+      cmdMan, "summarize", "slash",
+      { commands: true }, false))
+      === "command_not_granted");
+  const inv = C.buildInvocation({
+    kind: "command", commandId: "summarize",
+    placement: "slash", noteId: "n1",
+    blockId: "b1", selectionText: "选区" });
+  check("命令位 invocation 冻结注入",
+    inv.kind === "command"
+    && inv.commandId === "summarize"
+    && inv.placement === "slash"
+    && inv.selectionText === "选区"
+    && Object.isFrozen(inv));
+  const longInv = C.buildInvocation({
+    kind: "command",
+    selectionText: "字".repeat(4000) });
+  check("命令位 选区 8192B 截断明示",
+    longInv.selectionTruncated === true
+    && new TextEncoder()
+        .encode(longInv.selectionText).length
+      <= 8192);
+  check("命令位 锁定不给选区（负对照）",
+    C.buildInvocation({ kind: "command",
+        selectionText: "密", locked: true })
+      .selectionText === undefined);
+  const store = new Map();
+  const fake = {
+    getItem: (k) => store.get(k) ?? null,
+    setItem: (k, v) => store.set(k, v),
+  };
+  check("命令位 授权账默认关/save/clear",
+    C.loadGrant("x.cmd", fake).commands === false
+    && C.saveGrant("x.cmd",
+        { commands: true }, fake).commands
+      === true
+    && C.loadGrant("x.cmd", fake).commands
+      === true
+    && (C.clearGrant("x.cmd", fake),
+        C.loadGrant("x.cmd", fake).commands
+          === false));
+  const capsOn = H.capabilities(cmdMan,
+    { read: true },
+    { commandGrant: { commands: true } });
+  const capsOff = H.capabilities(cmdMan,
+    { read: true },
+    { commandGrant: { commands: false } });
+  check("命令位 host features 翻开认交集+明细",
+    capsOn.features.commands === true
+    && capsOn.grants.commands === true
+    && JSON.stringify(
+        capsOn.commands.placements) === '["slash"]'
+    && capsOff.features.commands === false
+    && capsOff.commands.granted === false);
+  // Web 接线静态对账：斜杠行面/点击运行/
+  // headless 复用/装载序/构建拷贝。
+  const panelSrc2 = read(
+    "rust/apps/web/plugin-host/panel.js");
+  const connSrc = read(
+    "rust/apps/web/plugin-host/connection.js");
+  const renderSrc = read(
+    "rust/apps/web/src/editor/render.rs");
+  const slashSrc = read(
+    "rust/apps/web/src/editor/hooks/slash.rs");
+  const pluginHostRs = read(
+    "rust/apps/web/src/plugin_host.rs");
+  const buildSh = read("rust/apps/web/build.sh");
+  const webMissing = [
+    [panelSrc2, "data-command-grant"],
+    [panelSrc2, "moment.safety.commands"],
+    [panelSrc2, "assertCommandRun"],
+    [connSrc, "runCommand"],
+    [connSrc, "headless"],
+    [renderSrc, "plugin_slash_rows"],
+    [renderSrc, "data-plugin-command"],
+    [renderSrc, "moment.safety.commands"],
+    [slashSrc, "run_command"],
+    [pluginHostRs, "plugin-commands.js"],
+    [buildSh, "plugin-host/commands.js"],
+  ].filter(([src, k]) => !src.includes(k))
+    .map(([, k]) => k);
+  check("命令位 Web 接线静态对账",
+    webMissing.length === 0,
+    webMissing.join(", "));
+  // iOS 接线静态对账：新文件/菜单段/详情
+  // 勾选/安全面登记/名单 primary。
+  const iosCmd = read(
+    "rust/apps/ios/app/"
+    + "MomentBridgePluginCommands.swift");
+  const iosMenus = read(
+    "rust/apps/ios/app/MomentEditorMenus.swift");
+  const iosExtUx = read(
+    "rust/apps/ios/app/MomentBridgeExtUX.swift");
+  const iosDrive = read(
+    "rust/apps/ios/app/MomentBridgeUIDrive.swift");
+  const iosLists = readdirSync(join(ROOT,
+    "rust/apps/ios/app/build-app2.d"))
+    .filter((f) => f.endsWith(".sh"))
+    .map((f) => read(
+      "rust/apps/ios/app/build-app2.d/" + f))
+    .join("\n");
+  const iosMissing2 = [
+    [iosCmd, "bridgePluginCommandGrantsV1"],
+    [iosCmd, "pluginSlashSection"],
+    [iosCmd, "BridgePluginCommandGrantView"],
+    [iosCmd, "command_not_granted"],
+    [iosMenus, "pluginSlashSection"],
+    [iosExtUx, "BridgePluginCommandGrantView"],
+    [iosDrive, '"moment.safety.commands"'],
+    [iosLists,
+      '-primary-file "$HERE/'
+      + 'MomentBridgePluginCommands.swift"'],
+    [iosLists, "bridge_plugincommands.o"],
+  ].filter(([src, k]) => !src.includes(k))
+    .map(([, k]) => k);
+  check("命令位 iOS 接线静态对账",
+    iosMissing2.length === 0,
+    iosMissing2.join(", "));
+  check("命令位 授权面五语键齐",
+    ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]
+      .every((code) => {
+        const pack = JSON.parse(read(
+          "rust/apps/web/lang/" + code + ".json"));
+        return !!pack["bridge.plugin_commands"]
+          && !!pack["bridge.plugin_commands_note"];
+      }));
+}
+
+// ---------- 触发启用段向量（PHASE3 §4）----------
+// Web triggers.js 实跑：槽位/runId 幂等、
+// 策略三选、defer 待跑/过期、事件合并/自激
+// 环/最小间隔、未授权记账、预授权动作类门
+// （dispatcher 同路）；iOS 以源码静态对账名
+// 单与常量（证据层如实标注）。
+{
+  const T = globalThis.MomentPluginTriggers;
+  check("触发 模块在位分段开关",
+    !!T && T.SEGMENTS.schedule === true
+    && T.SEGMENTS.event === true
+    && T.SEGMENTS.shortcut === false);
+  // 槽位：dailyAt 未到认昨日、已过认今日；
+  // everyMinutes 纪元对齐；runId 同槽同值。
+  const at = (d, h, m) => {
+    const x = new Date(2026, 0, d, h, m, 0, 0);
+    return x.getTime();
+  };
+  const daily = { id: "morning",
+    kind: "schedule", dailyAt: "08:30",
+    confirmPolicy: "defer" };
+  check("触发 dailyAt 槽位",
+    T.slotFor(daily, at(2, 9, 0)) === at(2, 8, 30)
+    && T.slotFor(daily, at(2, 8, 0))
+      === at(1, 8, 30));
+  const every = { id: "hourly",
+    kind: "schedule", everyMinutes: 60,
+    confirmPolicy: "skip" };
+  check("触发 everyMinutes 槽位与 runId 幂等",
+    T.slotFor(every, at(2, 9, 37))
+      === Math.floor(at(2, 9, 37) / 3600000)
+        * 3600000
+    && T.runIdFor("x.p", "morning", 123)
+      === "trg:x.p:morning:123"
+    && T.eventRunIdFor("x.p", "ev", 7)
+      === "trg:x.p:ev:e7");
+  // 预授权动作类：允许名单与拒绝族负对照。
+  const allow = [
+    { kind: "call", tool: "notes_list" },
+    { kind: "call", tool: "notes_create" },
+    { kind: "call", tool: "editor_update_block" },
+    { kind: "call", tool: "notes_batch",
+      args: { ops: [{ tool: "notes_create" },
+        { tool: "editor_set_block_type" }] } },
+    { kind: "data", op: "set" },
+    { kind: "config", op: "get" },
+    { kind: "ai", mode: "on-device" },
+  ];
+  const deny = [
+    { kind: "call", tool: "notes_soft_delete" },
+    { kind: "call", tool: "notes_delete_permanent" },
+    { kind: "call", tool: "editor_delete_block" },
+    { kind: "call", tool: "notes_batch",
+      args: { ops: [{ tool: "notes_create" },
+        { tool: "editor_delete_block" }] } },
+    { kind: "call", tool: "ops_refresh" },
+    { kind: "call", tool: "settings_set_toggle" },
+    { kind: "call", tool: "export_note" },
+    { kind: "call", tool: "diag_tail" },
+    { kind: "ui", action: "tap" },
+    { kind: "net" }, { kind: "share" },
+    { kind: "confirm" },
+    { kind: "attachments", op: "commitWrite" },
+    { kind: "ai", mode: "byok" },
+    { kind: "ai", mode: "mcp" },
+  ];
+  check("触发 预授权允许非破坏类",
+    allow.every((a) => T.preauthorizedAllowed(a)));
+  check("触发 预授权拒破坏/外发/维护类（负对照）",
+    deny.every((a) => !T.preauthorizedAllowed(a)));
+  // dispatcher 同路门：预授权运行删篇拒
+  // trigger_not_preauthorized、新建放行；
+  // 非预授权运行删篇不被本门拦（两段/确认
+  // 照常，此处只判不回预授权码）。
+  const man = { id: "x.trg",
+    tools: ["notes_create", "notes_soft_delete",
+      "notes_list"] };
+  const grantsAll = { read: true, write: true,
+    ops: true, ui: true };
+  const dPre = H.makeDispatcher({ memos: [] },
+    grantsAll, { preauthorized: true });
+  const codeOf = async (fn) => {
+    try { await fn(); return "ok"; }
+    catch (e) { return e.code || "failed"; }
+  };
+  check("触发 dispatcher 预授权新建放行",
+    await codeOf(() => dPre.call(man,
+      "notes_create", { title: "t" })) === "ok");
+  check("触发 dispatcher 预授权删除拒（负对照）",
+    await codeOf(() => dPre.call(man,
+      "notes_soft_delete", { memoId: "m1" }))
+      === "trigger_not_preauthorized");
+  check("触发 dispatcher 预授权 ui/net/share 拒",
+    await codeOf(() => dPre.uiDrive(man, "tap",
+      { x: 1, y: 1 })) === "trigger_not_preauthorized"
+    && await codeOf(() => dPre.net(man, {}))
+      === "trigger_not_preauthorized"
+    && await codeOf(() => dPre.share(man, {}))
+      === "trigger_not_preauthorized");
+  const dFg = H.makeDispatcher({ memos: [] },
+    grantsAll, {});
+  check("触发 前台运行不被预授权门拦",
+    await codeOf(() => dFg.call(man,
+      "notes_soft_delete", { memoId: "m1" }))
+      !== "trigger_not_preauthorized");
+  // 调度器：假时钟 + 内存账。
+  const mkSched = (triggers, opts = {}) => {
+    let now = opts.now ?? at(1, 9, 0);
+    const runs = [];
+    const store = T.createStore(
+      T.memoryStorage());
+    const manifest = { id: "x.trg", triggers };
+    const sched = T.createScheduler({
+      store,
+      now: () => now,
+      foreground: () => opts.foreground !== false,
+      listPlugins: () => [{ manifest,
+        enabled: opts.enabled !== false }],
+      run: async (r) => { runs.push(r); },
+    });
+    return { sched, store, runs, manifest,
+      setNow: (v) => { now = v; },
+      now: () => now };
+  };
+  // 未授权：到期只记账不运行。
+  {
+    const { sched, runs, setNow } = mkSched(
+      [{ ...daily }]);
+    await sched.tick();
+    setNow(at(2, 9, 0));
+    await sched.tick();
+    const led = sched.ledger("x.trg");
+    check("触发 未授权到期记账不运行（负对照）",
+      runs.length === 0 && led.length === 1
+      && led[0].status === "skipped"
+      && led[0].reason === "trigger_not_granted");
+  }
+  // preauthorized：授权基线不补跑、次日槽
+  // 位补跑一次、同槽不重跑、账面 catchUp。
+  {
+    const { sched, store, runs, setNow } =
+      mkSched([{ ...daily,
+        confirmPolicy: "preauthorized" }]);
+    store.setGrant("x.trg", true,
+      [{ ...daily }], at(1, 9, 0));
+    await sched.tick();
+    check("触发 授权基线不 retroactive 补跑",
+      runs.length === 0);
+    setNow(at(3, 10, 0));
+    await sched.tick();
+    await sched.tick();
+    const led = sched.ledger("x.trg");
+    check("触发 preauthorized 补跑合并一次幂等",
+      runs.length === 1
+      && runs[0].preauthorized === true
+      && runs[0].invocation.kind === "trigger"
+      && runs[0].invocation.runId
+        === T.runIdFor("x.trg", "morning",
+          at(3, 8, 30))
+      && led.length === 1
+      && led[0].status === "ran"
+      && led[0].catchUp === true);
+  }
+  // defer：入待跑不直跑、点按才跑；过期作废。
+  {
+    const { sched, store, runs, setNow } =
+      mkSched([{ ...daily }]);
+    store.setGrant("x.trg", true,
+      [{ ...daily }], at(1, 9, 0));
+    setNow(at(2, 9, 0));
+    await sched.tick();
+    const pend = sched.pending("x.trg");
+    check("触发 defer 入待跑不直跑",
+      runs.length === 0 && pend.length === 1
+      && sched.ledger("x.trg")[0].status
+        === "deferred");
+    const out = await sched.runPending(
+      pend[0].runId);
+    check("触发 defer 点按运行全动作类",
+      out.ok === true && runs.length === 1
+      && runs[0].preauthorized === false
+      && sched.pending("x.trg").length === 0
+      && sched.ledger("x.trg")[0].status
+        === "ran");
+    setNow(at(3, 9, 0));
+    await sched.tick();
+    setNow(at(4, 9, 0, ) + 1000);
+    await sched.tick();
+    const led = sched.ledger("x.trg");
+    check("触发 defer 24h 过期作废记账",
+      led.some((e) => e.status === "expired"
+        && e.reason === "defer_expired"));
+  }
+  // skip：后台跳过记账、前台直跑；用户策
+  // 略覆盖声明值。
+  {
+    const bg = mkSched([{ ...daily,
+      confirmPolicy: "skip" }],
+      { foreground: false });
+    bg.store.setGrant("x.trg", true,
+      [{ ...daily }], at(1, 9, 0));
+    bg.setNow(at(2, 9, 0));
+    await bg.sched.tick();
+    check("触发 skip 后台跳过记账",
+      bg.runs.length === 0
+      && bg.sched.ledger("x.trg")[0].reason
+        === "background_skip");
+    const fg = mkSched([{ ...daily,
+      confirmPolicy: "preauthorized" }]);
+    fg.store.setGrant("x.trg", true,
+      [{ ...daily }], at(1, 9, 0));
+    fg.store.setPolicy("x.trg", "morning",
+      "defer");
+    fg.setNow(at(2, 9, 0));
+    await fg.sched.tick();
+    check("触发 用户策略覆盖声明值",
+      fg.runs.length === 0
+      && fg.sched.pending("x.trg").length === 1);
+  }
+  // 事件：自激环抑制、5s 合并、60s 最小间隔。
+  {
+    const ev = { id: "on-change", kind: "event",
+      topic: "notes.changed",
+      confirmPolicy: "preauthorized" };
+    const { sched, store, runs, setNow, now } =
+      mkSched([ev]);
+    store.setGrant("x.trg", true, [ev], now());
+    sched.onNotesChanged({ memoId: "m1",
+      changeKind: "updated",
+      sourcePluginId: "x.trg" });
+    await sched.flushEvents(true);
+    check("触发 事件自激环抑制（负对照）",
+      runs.length === 0
+      && sched.ledger("x.trg").length === 0);
+    sched.onNotesChanged({ memoId: "m1",
+      changeKind: "updated" });
+    sched.onNotesChanged({ memoId: "m2",
+      changeKind: "created" });
+    await sched.flushEvents(false);
+    check("触发 事件 5s 窗内不即跑",
+      runs.length === 0);
+    setNow(now() + 6000);
+    await sched.flushEvents(false);
+    check("触发 事件合并一次运行带 event 上下文",
+      runs.length === 1
+      && runs[0].invocation.event.topic
+        === "notes.changed"
+      && runs[0].invocation.event.memoId === "m2");
+    sched.onNotesChanged({ memoId: "m3",
+      changeKind: "updated" });
+    setNow(now() + 6000);
+    await sched.flushEvents(false);
+    check("触发 事件 60s 最小间隔合并丢弃记账",
+      runs.length === 1
+      && sched.ledger("x.trg").some(
+        (e) => e.status === "coalesced"));
+  }
+  // 停用清账：clearPlugin 清授权与待跑。
+  {
+    const { sched, store, setNow } = mkSched(
+      [{ ...daily }]);
+    store.setGrant("x.trg", true,
+      [{ ...daily }], at(1, 9, 0));
+    setNow(at(2, 9, 0));
+    await sched.tick();
+    store.clearPlugin("x.trg");
+    check("触发 停用清授权与待跑",
+      store.grantOf("x.trg").granted === false
+      && sched.pending("x.trg").length === 0);
+  }
+  // iOS 静态对账：预授权名单/常量/策略同值。
+  const iosTrg = read(
+    "rust/apps/ios/app/MomentBridgePluginTriggers.swift");
+  const iosMissing = [
+    ...T.PREAUTH_TOOLS.map((t) => '"' + t + '"'),
+    ...T.PREAUTH_BATCH_OPS.map((t) => '"' + t + '"'),
+    '"skip"', '"defer"', '"preauthorized"',
+    "trigger_not_preauthorized",
+    "deferExpireMs", "eventCoalesceMs",
+    "eventMinIntervalMs", "runShortcut",
+    "onNotesChanged", "runPending",
+  ].filter((k) => !iosTrg.includes(k));
+  check("触发 iOS 名单/常量静态对账",
+    iosMissing.length === 0,
+    iosMissing.join(", "));
+  const panelSrc = read(
+    "rust/apps/web/plugin-host/panel.js");
+  const buildSrc = read("rust/apps/web/build.sh");
+  check("触发 Web 面板/构建接线在位",
+    panelSrc.includes("data-trigger-grant")
+    && panelSrc.includes("runPending")
+    && buildSrc.includes(
+      "cp plugin-host/triggers.js "
+      + "dist/plugin-triggers.js"));
 }
 
 console.log(failures === 0

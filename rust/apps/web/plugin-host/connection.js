@@ -755,10 +755,10 @@
   // relay 分发认实时有效集+调用前快照刷新+apply
   // 回执（并发拒绝不假成功）；界面操控认坐标命
   // 中+安全面免疫；已开启已配对开面板即恢复连接。
-  async function bootstrap(opts) {
+  // 面板环境单点：bootstrap/runCommand 共用。
+  function makeEnv(opts, strings) {
     const send = opts.send;
     let snap = opts.snapshot;
-    const strings = await loadStrings(opts.lang);
     global.__mnApplyWaiters = global.__mnApplyWaiters || {};
     global.__mnApplySeq = global.__mnApplySeq || 0;
     global.__mnApplyAck = (id, ok, code) => {
@@ -855,7 +855,7 @@
     global.MomentRelayClient.configure(
       { dispatcher: relayDispatcher });
     let lastConnState = "";
-    global.MomentPluginPanel.openPanel({
+    return {
       snapshot: snap,
       lang: opts.lang,
       connectionStrings: strings,
@@ -958,14 +958,43 @@
         attachmentCall({ type: "attachmentCommit",
           ...payload }),
       onClose: () => send({ type: "closed" }),
-    });
+    };
+  }
+  async function bootstrap(opts) {
+    const strings = await loadStrings(opts.lang);
+    global.MomentPluginPanel.openPanel(
+      makeEnv(opts, strings));
     const st0 = global.MomentRelayClient.getState();
     if (st0.enabled && st0.paired)
       global.MomentRelayClient.connect();
     else if (st0.enabled && st0.pending)
       global.MomentRelayClient.revalidatePairing();
   }
+  // 斜杠命令无头运行（PHASE3 §3）：同 env、
+  // 面板 headless 只跑不呈现，门在面板复核。
+  async function runCommand(opts) {
+    const strings = await loadStrings(opts.lang);
+    const C = global.MomentPluginCommands;
+    const invocation = C
+      ? C.buildInvocation({ kind: "command",
+          commandId: opts.commandId,
+          placement: opts.placement || "slash",
+          noteId: opts.noteId,
+          blockId: opts.blockId,
+          selectionText: opts.selectionText,
+          locked: opts.locked === true })
+      : { kind: "command",
+          commandId: opts.commandId,
+          placement: opts.placement || "slash",
+          noteId: opts.noteId,
+          blockId: opts.blockId };
+    global.MomentPluginPanel.openPanel({
+      ...makeEnv(opts, strings),
+      headless: true,
+      autoRun: { id: opts.pluginId, invocation },
+    });
+  }
 
-  global.MomentConnection = { mount, qrMatrix, qrSvg,
-    bootstrap, loadStrings };
+  global.MomentConnection = { mount, qrMatrix,
+    qrSvg, bootstrap, runCommand, loadStrings };
 })(window);

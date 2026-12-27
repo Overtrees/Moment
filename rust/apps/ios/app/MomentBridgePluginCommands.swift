@@ -1,0 +1,505 @@
+// ── Moment 命令位启用段（宿主 API 三期，
+// 规格 bridge/contract/PHASE3.md §3/§6）：
+// 宿主渲染声明命令、点击运行对应 commandId、
+// 授权默认关逐插件勾选。本批只开 slash 一面
+// （编辑中检索 title+keywords），toolbar/
+// noteMenu/home 声明可装但本端不渲染，
+// capabilities.commands.placements 如实只回
+// ["slash"] 不虚报四位。可见集 = 声明 ∩
+// 逐插件授权 ∩ 插件启用 ∩ 本端可达位，锁定
+// 篇恒空；features.commands 认同一交集。
+// 插件禁自绘：行面认编辑器斜杠面板原生渲染
+// （MomentEditorMenus 钩子），授权勾选认插件
+// 详情原生 Toggle。点击/勾选面安全标记
+// moment.safety.commands，界面操控不可代点
+// （BridgeSafetySurface 登记）。触发/AI 面
+// 不在本文件，features.triggers/ai 不动。
+import Foundation
+import SwiftUI
+import UIKit
+
+enum BridgePluginCommands {
+    /// 本端可达位（启用段逐面开，扩面同批改
+    /// 双端 + capabilities 形态明细）。
+    static let reachable = ["slash"]
+    static let safetySurface =
+        "moment.safety.commands"
+    static let selectionMaxBytes = 8192
+
+    /// 可见命令一项（斜杠面板行面真值）。
+    struct Entry: Identifiable {
+        let pluginId: String
+        let pluginName: String
+        let command: BridgePluginCommand
+        var id: String {
+            pluginId + "/" + command.id
+        }
+    }
+
+    // ── 逐插件授权存储（本机账，默认全关）──
+    // 形 {<pluginId>:{commands:bool}} 与 Web
+    // moment_web_command_grants_v1 同形；详情
+    // 页勾选经 saveGrant 写、卸载 clearGrant
+    // 随删、更新改声明清授权不沿用（store
+    // install 判），无远程开启面。
+    private static let grantsKey =
+        "bridgePluginCommandGrantsV1"
+    private static func grantBook()
+        -> [String: Any] {
+        guard let raw = UserDefaults.standard
+                .string(forKey: grantsKey),
+              let book = BridgeJSON.parseObject(raw)
+        else { return [:] }
+        return book
+    }
+    static func granted(pluginId: String) -> Bool {
+        guard let rec = grantBook()[pluginId]
+                as? [String: Any],
+              let num = rec["commands"] as? NSNumber
+        else { return false }
+        return num.boolValue
+            && String(cString: num.objCType) == "c"
+    }
+    static func saveGrant(
+        pluginId: String, on: Bool) {
+        var book = grantBook()
+        book[pluginId] = ["commands": on]
+        if let raw = BridgeJSON.stringify(book) {
+            UserDefaults.standard.set(
+                raw, forKey: grantsKey)
+        }
+        DiagLog.shared.log(.info,
+            "PLUGIN command grant "
+            + (on ? "on" : "off")
+            + " id=\(pluginId) src=plugin:\(pluginId)")
+    }
+    static func clearGrant(pluginId: String) {
+        var book = grantBook()
+        guard book.removeValue(forKey: pluginId)
+                != nil
+        else { return }
+        if let raw = BridgeJSON.stringify(book) {
+            UserDefaults.standard.set(
+                raw, forKey: grantsKey)
+        }
+    }
+
+    /// 斜杠检索：title+keywords 小写包含，空
+    /// 查询全显（与 Web commands.js 同口径）。
+    static func matches(
+        _ command: BridgePluginCommand,
+        query: String) -> Bool {
+        let q = query.trimmingCharacters(
+            in: .whitespaces).lowercased()
+        if q.isEmpty { return true }
+        if command.title.lowercased().contains(q) {
+            return true
+        }
+        return command.keywords.contains {
+            $0.lowercased().contains(q)
+        }
+    }
+
+    /// 可见集单点：声明 ∩ 授权 ∩ 启用 ∩
+    /// 可达位 ∩ 检索；锁定篇恒空（不泄标题
+    /// 与选区），未授权/已停用不呈现。
+    static func visible(
+        installed: [BridgePluginInstalled],
+        placement: String = "slash",
+        query: String = "",
+        locked: Bool = false) -> [Entry] {
+        if locked
+            || !reachable.contains(placement) {
+            return []
+        }
+        var out: [Entry] = []
+        for item in installed.sorted(
+            by: { $0.id < $1.id }) {
+            guard item.enabled,
+                  granted(pluginId: item.id)
+            else { continue }
+            for command in item.package.manifest
+                .phase3.commands
+            where command.placements
+                .contains(placement)
+                && matches(command, query: query) {
+                out.append(Entry(
+                    pluginId: item.id,
+                    pluginName: item.package
+                        .manifest.name,
+                    command: command))
+            }
+        }
+        return out
+    }
+
+    /// capabilities 形态（双端同形）：features
+    /// 认声明（可达位）∩授权，明细回可达位/
+    /// 声明 id 集/授权现值。
+    static func featuresCommands(
+        manifest: BridgePluginManifest) -> Bool {
+        granted(pluginId: manifest.id)
+            && manifest.phase3.commands.contains {
+                $0.placements.contains {
+                    reachable.contains($0)
+                }
+            }
+    }
+    static func capability(
+        manifest: BridgePluginManifest)
+        -> [String: Any] {
+        [
+            "placements": reachable,
+            "declared": manifest.phase3.commands
+                .map { $0.id },
+            "granted": granted(
+                pluginId: manifest.id),
+        ]
+    }
+
+    /// 运行门（点击后、执行前复核）：未声明/
+    /// 位不可达回 command_not_declared，未
+    /// 授权/已停用回 command_not_granted，
+    /// 双端同码（PHASE3.md §3 登记）。
+    static func assertRun(
+        item: BridgePluginInstalled,
+        commandId: String,
+        placement: String) -> String? {
+        guard let command = item.package.manifest
+                .phase3.commands.first(
+                    where: { $0.id == commandId }),
+              reachable.contains(placement),
+              command.placements.contains(placement)
+        else { return "command_not_declared" }
+        guard item.enabled,
+              granted(pluginId: item.id)
+        else { return "command_not_granted" }
+        return nil
+    }
+
+    /// 选区截断：≤8192B、UTF-8 码点边界，
+    /// 超限明示 truncated（PHASE3.md §3）。
+    static func truncateSelection(
+        _ text: String)
+        -> (text: String, truncated: Bool) {
+        let bytes = Array(text.utf8)
+        guard bytes.count > selectionMaxBytes
+        else { return (text, false) }
+        var end = selectionMaxBytes
+        while end > 0
+            && (bytes[end] & 0xC0) == 0x80 {
+            end -= 1
+        }
+        return (String(decoding: bytes[..<end],
+                        as: UTF8.self), true)
+    }
+
+    /// 命令点击运行单点：复核门后认既有单
+    /// 并发闸/5 秒超时/配额（host.run），
+    /// invocation 冻结注入 kind:"command"；
+    /// 锁定篇不带选区（呈现面已恒空，此处
+    /// 纵深再守）。
+    static func run(
+        entry: Entry,
+        noteId: String,
+        blockId: String,
+        selectionText: String,
+        locked: Bool) {
+        guard let item = BridgePluginStore.shared
+                .installed.first(
+                    where: { $0.id == entry.pluginId })
+        else {
+            DiagLog.shared.log(.warn,
+                "PLUGIN command run_rejected "
+                + "id=\(entry.pluginId) "
+                + "code=plugin_not_installed "
+                + "src=plugin:\(entry.pluginId)")
+            return
+        }
+        if let code = assertRun(
+            item: item,
+            commandId: entry.command.id,
+            placement: "slash") {
+            DiagLog.shared.log(.warn,
+                "PLUGIN command run_rejected "
+                + "id=\(entry.pluginId) "
+                + "command=\(entry.command.id) "
+                + "code=\(code) "
+                + "src=plugin:\(entry.pluginId)")
+            return
+        }
+        var invocation = BridgeTriggerInvocation(
+            kind: "command",
+            runId: "run-" + String(
+                Int(Date().timeIntervalSince1970),
+                radix: 36))
+        invocation.commandId = entry.command.id
+        invocation.placement = "slash"
+        invocation.noteId = noteId
+        invocation.blockId = blockId
+        if !locked, !selectionText.isEmpty {
+            let cut = truncateSelection(
+                selectionText)
+            invocation.selectionText = cut.text
+            invocation.selectionTruncated =
+                cut.truncated
+        }
+        BridgePluginHost.shared.run(
+            item,
+            coordinator: BridgeCoordinator.shared,
+            invocation: invocation) { result in
+            DiagLog.shared.log(
+                result.ok ? .info : .warn,
+                "PLUGIN command run_end "
+                + "id=\(entry.pluginId) "
+                + "command=\(entry.command.id) "
+                + "ok=\(result.ok) "
+                + "calls=\(result.calls) "
+                + "ms=\(result.ms) "
+                + "src=plugin:\(entry.pluginId)")
+        }
+    }
+}
+
+/// 插件详情命令位段：逐插件授权勾选（默认
+/// 关）+ 声明命令清单（标题/位）。安全面
+/// 标记 moment.safety.commands，界面操控
+/// 不可代勾。无声明不呈现。
+struct BridgePluginCommandGrantView: View {
+    let manifest: BridgePluginManifest
+    @State private var on: Bool
+    var f13: CGFloat {
+        FontFactory.scaledSize(
+            13, style: .footnote)
+    }
+    var f14: CGFloat {
+        FontFactory.scaledSize(14, style: .body)
+    }
+    var f16: CGFloat {
+        FontFactory.scaledSize(
+            16, style: .callout)
+    }
+
+    init(manifest: BridgePluginManifest) {
+        self.manifest = manifest
+        _on = State(initialValue:
+            BridgePluginCommands.granted(
+                pluginId: manifest.id))
+    }
+
+    var body: some View {
+        if !manifest.phase3.commands.isEmpty {
+            VStack(alignment: .leading,
+                   spacing: 8) {
+                Text(Lang.t(
+                    "bridge.plugin_commands"))
+                    .font(FontFactory.font(
+                        size: f16, weight: .bold))
+                    .foregroundStyle(T.textMain)
+                ForEach(manifest.phase3.commands) {
+                    command in
+                    Text(command.title + "（"
+                        + command.placements
+                            .joined(separator: "/")
+                        + "）")
+                        .font(FontFactory.font(
+                            size: f13,
+                            weight: .regular))
+                        .foregroundStyle(
+                            T.textSecondary)
+                }
+                HStack {
+                    Text(Lang.t(
+                        "bridge.plugin_commands_note"))
+                        .font(FontFactory.font(
+                            size: f13,
+                            weight: .regular))
+                        .foregroundStyle(
+                            T.textSecondary)
+                    Spacer()
+                    Toggle("", isOn: $on)
+                        .labelsHidden()
+                        .tint(T.accent)
+                        .accessibilityLabel(Lang.t(
+                            "bridge.plugin_commands"))
+                        .onChange(of: on) { value in
+                            BridgePluginCommands
+                                .saveGrant(
+                                    pluginId:
+                                        manifest.id,
+                                    on: value)
+                        }
+                }
+            }
+            .padding(16)
+            .glassCard(radius: Radius.panel)
+            .accessibilityIdentifier(
+                BridgePluginCommands.safetySurface)
+        }
+    }
+}
+
+extension EditorModel {
+    /// 插件命令点击消费斜杠会话：剥令牌（整
+    /// 块撤销边界同内置命令）、回选区文本
+    /// （浏览入口选区，令牌入口为空）与块 id；
+    /// 目标消失/浏览活选区不符回 nil 不运行。
+    func consumeSlashForPluginCommand()
+        -> (blockId: String,
+            selectionText: String)? {
+        guard let bid = slashBlockId else {
+            return nil
+        }
+        var target: BlockState?
+        if let b = blocks.first(
+            where: { $0.id == bid }) {
+            target = b
+        } else {
+            for list in blocks where list.isList {
+                if let item = list.itemStates.first(
+                    where: { $0.id == bid }) {
+                    target = item
+                    break
+                }
+            }
+        }
+        guard let target else {
+            invalidateSlashSession(
+                reason: "targetMissing")
+            return nil
+        }
+        guard browseLiveRefreshOrClose()
+        else { return nil }
+        var selection = ""
+        if slashSession.selLen > 0 {
+            let chars = Array(target.text)
+            let lo = max(0, min(
+                slashSession.selStart, chars.count))
+            let hi = max(lo, min(
+                lo + slashSession.selLen,
+                chars.count))
+            selection = String(chars[lo..<hi])
+        }
+        if let tv = tvForBlock(target.id),
+           tv.markedTextRange != nil {
+            tv.setMarkedText(
+                "", selectedRange: NSRange(
+                    location: 0, length: 0))
+        }
+        consumeSlashTriggerIfNeeded(target)
+        invalidateSlashSession(reason: "execute")
+        if slashTokenLen > 0 {
+            pushHistoryForSlashToken(
+                target: target)
+        }
+        removeRunRange(
+            target, start: slashTokenStart,
+            len: slashTokenLen)
+        focusBlockId = target.id
+        focusCaretEnd = false
+        pendingCaretOffset = min(
+            slashTokenStart, target.text.count)
+        scheduleSave()
+        DiagLog.shared.log(.info,
+            "EDIT slash plugin command "
+            + "\(target.id) src=editor-slash")
+        return (target.id, selection)
+    }
+}
+
+extension EditorView {
+    /// 斜杠面板插件命令段（宿主原生行）：
+    /// 组头 + 逐行标题/插件名，点击剥令牌后
+    /// 运行对应 commandId；安全面标记使界面
+    /// 操控不可代点。无可见命令整段不呈现。
+    @ViewBuilder
+    var pluginSlashSection: some View {
+        let locked = editor.locked
+            && !NoteLockSession.shared
+                .isUnlocked(editor.item.id)
+        let entries = BridgePluginCommands.visible(
+            installed: BridgePluginStore.shared
+                .installed,
+            query: editor.slashQuery,
+            locked: locked)
+        if !entries.isEmpty {
+            Text(Lang.t("bridge.plugin_commands"))
+                .font(FontFactory.font(
+                    size: f11, weight: .bold))
+                .tracking(0.385)
+                .textCase(.uppercase)
+                .foregroundStyle(
+                    T.glassSubtitle.opacity(0.8))
+                .padding(.horizontal, 8)
+                .padding(.top, 6)
+                .padding(.bottom, 4)
+                .frame(maxWidth: .infinity,
+                       alignment: .leading)
+            ForEach(entries) { entry in
+                Button {
+                    let noteId = editor.item.id
+                    guard let consumed = editor
+                        .consumeSlashForPluginCommand()
+                    else { return }
+                    BridgePluginCommands.run(
+                        entry: entry,
+                        noteId: noteId,
+                        blockId: consumed.blockId,
+                        selectionText:
+                            consumed.selectionText,
+                        locked: locked)
+                } label: {
+                    HStack(spacing: 10) {
+                        Image(systemName:
+                            pluginCommandIcon(
+                                entry.command.icon))
+                            .font(FontFactory.font(
+                                size: min(f20, 24),
+                                weight: .regular))
+                            .foregroundStyle(
+                                T.iconPlugin)
+                            .frame(width: 24,
+                                   height: 24)
+                        VStack(alignment: .leading,
+                               spacing: 2) {
+                            Text(entry.command.title)
+                                .font(FontFactory.font(
+                                    size: f14,
+                                    weight: .bold))
+                                .foregroundStyle(
+                                    T.textMain)
+                            Text(entry.pluginName)
+                                .font(FontFactory.font(
+                                    size: f12,
+                                    weight: .regular))
+                                .foregroundStyle(
+                                    T.glassSubtitle)
+                                .lineLimit(1)
+                        }
+                        Spacer()
+                    }
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 7)
+                    .frame(minHeight: 48)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier(
+                    BridgePluginCommands
+                        .safetySurface)
+                .padding(.vertical, 1)
+            }
+        }
+    }
+
+    /// 声明 icon 为 SF Symbol 形；本端无此
+    /// 符号回落统一徽章，不冒充同图。
+    private func pluginCommandIcon(
+        _ icon: String) -> String {
+        if !icon.isEmpty,
+           UIImage(systemName: icon) != nil {
+            return icon
+        }
+        return "puzzlepiece.extension"
+    }
+}

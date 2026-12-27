@@ -549,13 +549,60 @@ async fn attachment_commit(
 }
 
 pub(crate) fn open(
+    data: Signal<BackupFile>,
+    manifest: Signal<String>,
+) {
+    launch(data, manifest, None);
+}
+
+/// 斜杠命令点击运行（PHASE3 §3）：同懒加载
+/// + env 通道，面板 headless 只跑不呈现；
+/// 命令门（声明∩授权∩启用）在面板
+/// runInstalled 执行前复核。
+pub(crate) fn run_command(
+    data: Signal<BackupFile>,
+    manifest: Signal<String>,
+    plugin_id: String,
+    command_id: String,
+    note_id: String,
+    block_id: String,
+) {
+    launch(data, manifest,
+        Some((plugin_id, command_id,
+            note_id, block_id)));
+}
+
+fn launch(
     mut data: Signal<BackupFile>,
     manifest: Signal<String>,
+    command: Option<(String, String, String, String)>,
 ) {
     let lang = crate::i18n::current();
     diag::log("PLUGIN",
-        &format!("panel open memos={} src=plugin",
-            data.read().memos.len()));
+        &format!("panel open memos={} command={} src=plugin",
+            data.read().memos.len(),
+            command.as_ref().map(|c| c.1.as_str())
+                .unwrap_or("-")));
+    let entry = match &command {
+        None => "await window.MomentConnection.bootstrap"
+            .to_string(),
+        Some(_) => "await window.MomentConnection.runCommand"
+            .to_string(),
+    };
+    let cmd_args = match &command {
+        None => String::new(),
+        Some((pid, cid, nid, bid)) => format!(
+            ", pluginId: {}, commandId: {}, \
+             noteId: {}, blockId: {}",
+            serde_json::to_string(pid)
+                .unwrap_or_default(),
+            serde_json::to_string(cid)
+                .unwrap_or_default(),
+            serde_json::to_string(nid)
+                .unwrap_or_default(),
+            serde_json::to_string(bid)
+                .unwrap_or_default()),
+    };
     spawn(async move {
         let snapshot = snapshot_json(&data.read().clone()).await;
         let script = format!(
@@ -566,6 +613,9 @@ pub(crate) fn open(
                       'plugin-config.js',
                       'plugin-net.js',
                       'plugin-attachment-handles.js',
+                      'plugin-commands.js',
+                      'plugin-triggers.js',
+                      'plugin-ai.js',
                       'plugin-host.js',
                       'plugin-connection.js',
                       'plugin-panel.js',
@@ -617,10 +667,10 @@ pub(crate) fn open(
                   }};
                   panelApi.__mnSafetyWrapped = true;
                 }}
-                await window.MomentConnection.bootstrap({{
+                {entry}({{
                   snapshot: {snapshot},
                   lang: {lang:?},
-                  send: (m) => dioxus.send(m),
+                  send: (m) => dioxus.send(m){cmd_args},
                 }});
               }} catch (e) {{
                 dioxus.send({{type:'log',

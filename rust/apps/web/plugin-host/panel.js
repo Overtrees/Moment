@@ -452,6 +452,86 @@
       firstCall: "최근: {source} · {tool} · {result}",
       runDisabled: "사용 안 함 상태입니다. 먼저 사용으로 바꾸세요", backgroundTask: "백그라운드 작업", devMode: "개발자 모드", shareMode: "시스템 공유", sharePerm: "시스템 공유(대상은 직접 선택)", attPerm: "첨부 파일 읽기/쓰기(잠긴 노트는 불가)", unsigned: "서명 없음", devConfirmTitle: "개발자 모드 켜기", devConfirmNote: "서명 없는 플러그인을 설치할 수 있으며 상시 표시됩니다. 신뢰할 수 있는 출처만 설치하세요.", adjust: "조정", collapse: "접기",  config: "플러그인 설정", configSave: "설정 저장", configSaved: "설정이 저장되었습니다", configClear: "지우기", configSet: "설정됨", configUnset: "설정 안 됨", configRequired: "필수", configSecretNote: "비밀 값은 이 기기에 암호화되어 저장되며 동기화되지 않습니다. 동일 출처 스크립트가 이론상 읽을 수 있으니 신뢰할 수 있는 플러그인만 설치하세요. 플러그인 스크립트는 비밀 값을 볼 수 없습니다.", configMissing: "필수 설정이 비어 있습니다. 플러그인 상세에서 먼저 입력하세요.", configInvalid: "설정 값이 올바르지 않아 저장하지 않았습니다.", },
   };
+  // 触发启用段文案（PHASE3 §4）：授权勾选/
+  // 确认策略/待跑/运行账五语，面板专属串。
+  const TRG_STR = {
+    "zh-CN": { title: "自动触发", grant: "允许自动触发（默认关）",
+      note: "仅在本页打开时补跑到期触发，不在后台运行。",
+      pending: "待运行", runNow: "运行", dismiss: "忽略",
+      ledger: "最近触发记录", skip: "后台跳过",
+      defer: "待我确认后运行", preauthorized: "后台自动运行（仅非破坏动作）",
+      schedule: "定时", event: "笔记变更时", shortcut: "快捷指令（本端不可用）" },
+    "zh-TW": { title: "自動觸發", grant: "允許自動觸發（預設關）",
+      note: "僅在本頁開啟時補跑到期觸發，不在背景執行。",
+      pending: "待執行", runNow: "執行", dismiss: "忽略",
+      ledger: "最近觸發記錄", skip: "背景跳過",
+      defer: "待我確認後執行", preauthorized: "背景自動執行（僅非破壞動作）",
+      schedule: "定時", event: "筆記變更時", shortcut: "快捷指令（本端不可用）" },
+    "en-US": { title: "Automatic triggers", grant: "Allow automatic triggers (off by default)",
+      note: "Due triggers catch up only while this page is open; nothing runs in the background.",
+      pending: "Waiting to run", runNow: "Run", dismiss: "Dismiss",
+      ledger: "Recent trigger runs", skip: "Skip in background",
+      defer: "Ask me first", preauthorized: "Run automatically (non-destructive actions only)",
+      schedule: "Schedule", event: "When notes change", shortcut: "Shortcut (unavailable here)" },
+    "ja-JP": { title: "自動トリガー", grant: "自動トリガーを許可（既定オフ）",
+      note: "期限切れトリガーはこのページを開いている間のみ補完実行され、バックグラウンドでは動きません。",
+      pending: "実行待ち", runNow: "実行", dismiss: "無視",
+      ledger: "最近のトリガー記録", skip: "バックグラウンドでスキップ",
+      defer: "確認してから実行", preauthorized: "自動実行（非破壊アクションのみ）",
+      schedule: "スケジュール", event: "ノート変更時", shortcut: "ショートカット（この端末では不可）" },
+    "ko-KR": { title: "자동 트리거", grant: "자동 트리거 허용(기본 꺼짐)",
+      note: "기한이 지난 트리거는 이 페이지를 연 동안에만 보충 실행되며 백그라운드에서는 실행되지 않습니다.",
+      pending: "실행 대기", runNow: "실행", dismiss: "무시",
+      ledger: "최근 트리거 기록", skip: "백그라운드에서 건너뛰기",
+      defer: "확인 후 실행", preauthorized: "자동 실행(비파괴 동작만)",
+      schedule: "예약", event: "노트 변경 시", shortcut: "단축어(이 기기에서 불가)" },
+  };
+  // AI 启用段文案（PHASE3 §5）：独立授权
+  // 逐 mode 勾选/去向明示/日上限/用量账
+  // 五语，面板专属串（iOS 认 lang 单源
+  // bridge.plugin_ai_* 同义）。
+  const AI_STR = {
+    "zh-CN": { title: "AI 生成", note: "独立授权，默认关。云端走你自带密钥，插件看不到密钥明文。",
+      onDevice: "端侧模型", byok: "自带密钥（云端）", mcp: "外部 MCP 服务",
+      target: "去向", model: "模型", slot: "密钥槽",
+      dailyLimit: "每日上限（次）", usage: "今日已用" },
+    "zh-TW": { title: "AI 生成", note: "獨立授權，預設關。雲端走你自帶金鑰，外掛看不到金鑰明文。",
+      onDevice: "端側模型", byok: "自帶金鑰（雲端）", mcp: "外部 MCP 服務",
+      target: "去向", model: "模型", slot: "金鑰槽",
+      dailyLimit: "每日上限（次）", usage: "今日已用" },
+    "en-US": { title: "AI generation", note: "Separate permission, off by default. Cloud uses your own key; the plugin never sees it.",
+      onDevice: "On-device model", byok: "Your own key (cloud)", mcp: "External MCP service",
+      target: "Destination", model: "Model", slot: "Key slot",
+      dailyLimit: "Daily limit (calls)", usage: "Used today" },
+    "ja-JP": { title: "AI 生成", note: "独立した許可で既定オフ。クラウドは自分のキーを使い、プラグインはキーを参照できません。",
+      onDevice: "端末内モデル", byok: "自分のキー（クラウド）", mcp: "外部 MCP サービス",
+      target: "送信先", model: "モデル", slot: "キー枠",
+      dailyLimit: "1日の上限（回）", usage: "本日の使用" },
+    "ko-KR": { title: "AI 생성", note: "별도 권한이며 기본 꺼짐. 클라우드는 본인 키를 쓰며 플러그인은 키를 볼 수 없습니다.",
+      onDevice: "기기 내 모델", byok: "본인 키(클라우드)", mcp: "외부 MCP 서비스",
+      target: "대상", model: "모델", slot: "키 슬롯",
+      dailyLimit: "일일 한도(회)", usage: "오늘 사용" },
+  };
+  // 命令位启用段文案（PHASE3 §3）：逐插件
+  // 授权勾选（默认关）五语，面板专属串；
+  // 共享键 bridge.plugin_commands 同文。
+  const CMD_STR = {
+    "zh-CN": { title: "命令位",
+      grant: "在斜杠菜单显示此插件命令（默认关）",
+      note: "勾选后，声明为斜杠位的命令会出现在编辑斜杠菜单中，点击即运行此插件。" },
+    "zh-TW": { title: "命令位",
+      grant: "在斜線選單顯示此外掛命令（預設關）",
+      note: "勾選後，宣告為斜線位的命令會出現在編輯斜線選單中，點按即執行此外掛。" },
+    "en-US": { title: "Commands",
+      grant: "Show this plugin's commands in the slash menu (off by default)",
+      note: "When on, commands declared for the slash placement appear in the editor slash menu; tapping one runs this plugin." },
+    "ja-JP": { title: "コマンド",
+      grant: "スラッシュメニューにこのプラグインのコマンドを表示（既定オフ）",
+      note: "オンにすると、スラッシュ配置で宣言されたコマンドが編集スラッシュメニューに表示され、タップでこのプラグインを実行します。" },
+    "ko-KR": { title: "명령",
+      grant: "슬래시 메뉴에 이 플러그인 명령 표시(기본 꺼짐)",
+      note: "켜면 슬래시 위치로 선언된 명령이 편집 슬래시 메뉴에 나타나며, 누르면 이 플러그인이 실행됩니다." },
+  };
   const load = (k, d) => {
     try { return JSON.parse(localStorage.getItem(k)) || d; }
     catch (_) { return d; }
@@ -529,6 +609,35 @@
         ops: scopes.includes("ops"),
         ui: scopes.includes("ui") };
     };
+    // 触发调度器（triggers.js）：面板打开即
+    // 补跑到期槽位、打开期间 60s tick；关闭面
+    // 板停 tick（Web 不冒充后台）。run 认
+    // runInstalled 同路（单并发闸/快照/落盘）。
+    let triggerStore = null;
+    let triggerSched = null;
+    let triggerTimer = null;
+    function ensureTriggers() {
+      const T = global.MomentPluginTriggers;
+      if (!T) return null;
+      if (!triggerSched) {
+        triggerStore = T.createStore();
+        triggerSched = T.createScheduler({
+          store: triggerStore,
+          foreground: () =>
+            document.visibilityState === "visible",
+          listPlugins: () => Object.values(plugins)
+            .map((rec) => ({ manifest: rec.manifest,
+              enabled: rec.enabled !== false })),
+          run: ({ manifest, invocation,
+              preauthorized }) =>
+            runInstalled(manifest.id,
+              { invocation, preauthorized,
+                quiet: true }),
+          onDiag: (line) => log("PLUGIN " + line),
+        });
+      }
+      return triggerSched;
+    }
     let updates = {};
     let storeEntries = null;
     let storeError = null;
@@ -729,6 +838,53 @@
         lines.push(t.sharePerm);
       if (m.attachments === true)
         lines.push(t.attPerm);
+      // 命令位声明明示（PHASE3 §2）：标题+
+      // 位，授权默认关须详情页勾选，安装
+      // 确认不代勾。
+      const ct = CMD_STR[opts.lang]
+        || CMD_STR["zh-CN"];
+      const cmdDecl = global.MomentPluginCommands
+        ? global.MomentPluginCommands
+            .declaredCommands(m)
+        : ((m.contributes || {}).commands || []);
+      for (const c of cmdDecl)
+        lines.push(ct.title + "：" + c.title
+          + "（" + (c.placements || [])
+              .join("/") + "）");
+      // 触发声明明示（PHASE3 §2）：种类+时形
+      // 态+确认策略，授权默认关须详情页勾选，
+      // 安装确认不代勾。
+      const tt = TRG_STR[opts.lang]
+        || TRG_STR["zh-CN"];
+      for (const trg of m.triggers || [])
+        lines.push(tt.title + "：" + trg.id
+          + "（" + (tt[trg.kind] || trg.kind)
+          + (trg.dailyAt ? " " + trg.dailyAt : "")
+          + (trg.everyMinutes
+            ? " " + trg.everyMinutes + "min" : "")
+          + "，" + (tt[trg.confirmPolicy
+              || "defer"] || "") + "）");
+      // AI 声明明示（PHASE3 §5）：mode/域名/
+      // 模型/密钥槽，独立授权默认关须详情页
+      // 勾选，安装确认不代勾、密钥不显值。
+      if (m.ai && Array.isArray(m.ai.modes)) {
+        const at = AI_STR[opts.lang]
+          || AI_STR["zh-CN"];
+        const modeLabel = (mode) =>
+          mode === "on-device" ? at.onDevice
+            : mode === "byok" ? at.byok : at.mcp;
+        lines.push(at.title + "："
+          + m.ai.modes.map(modeLabel).join("、")
+          + (m.ai.host
+            ? "，" + at.target + " " + m.ai.host
+            : "")
+          + (m.ai.model
+            ? "，" + at.model + " " + m.ai.model
+            : "")
+          + (m.ai.credentialSlot
+            ? "，" + at.slot + " "
+              + m.ai.credentialSlot : ""));
+      }
       return lines;
     }
     async function installChain(source, o) {
@@ -789,6 +945,22 @@
         global.MomentPluginConfig.reconcile(
           existing ? existing.manifest : null,
           m, { keyChanged: !!keyChanged });
+      // 触发声明变更即权限 diff：清旧授权与
+      // 待跑，须重新勾选（PHASE3 §2）。
+      if (existing && ensureTriggers()
+          && JSON.stringify(
+              existing.manifest.triggers || [])
+            !== JSON.stringify(m.triggers || []))
+        triggerStore.clearPlugin(m.id);
+      // 命令声明变更即权限 diff：清旧授权，
+      // 须重新勾选（PHASE3 §2，旧授权不沿用）。
+      if (existing && global.MomentPluginCommands
+          && JSON.stringify(
+              existing.manifest.contributes || null)
+            !== JSON.stringify(
+              m.contributes || null))
+        global.MomentPluginCommands
+          .clearGrant(m.id);
       plugins[m.id] = { manifest: m, source, display,
         enabled: existing
           ? existing.enabled !== false : true };
@@ -914,6 +1086,11 @@
       // 第五维授权随卸载清（重装不继承旧勾选）。
       if (global.MomentPluginNet)
         global.MomentPluginNet.clearGrant(id);
+      // AI 独立授权与用量账随卸载清。
+      if (global.MomentPluginAI) {
+        global.MomentPluginAI.clearGrant(id);
+        global.MomentPluginAI.clearUsage(id);
+      }
       // 配置与密钥随卸载清（永不同步、
       // 卸载零残留）。
       if (global.MomentPluginConfig)
@@ -1196,7 +1373,166 @@
           `<div style="opacity:.8">${esc(s)}</div>`).join("")}
         <div style="opacity:.6;margin-top:6px">
           ${esc(m.version)} · ${esc(m.author)} · ${esc(t.signed)}
-        </div>${installedId ? configFormHtml(m) : ""}</div>`;
+        </div>${installedId ? configFormHtml(m) : ""}
+        ${installedId ? aiGrantHtml(m) : ""}
+        ${installedId ? commandHtml(m) : ""}
+        ${installedId ? triggerHtml(m) : ""}</div>`;
+    }
+    // AI 详情段：独立授权逐 mode 勾选（默
+    // 认关）+ 去向/模型/密钥槽明示 + 日上
+    // 限与今日用量。安全面标记
+    // moment.safety.ai-grant，界面操控不可
+    // 代勾；ai.js 缺席不呈现。
+    function aiGrantHtml(m) {
+      const A = global.MomentPluginAI;
+      const decl = A ? A.declarationOf(m) : null;
+      if (!decl) return "";
+      const at = AI_STR[opts.lang]
+        || AI_STR["zh-CN"];
+      const grant = A.loadGrant(m.id);
+      const effective = A.effectiveModes(m, grant);
+      const usage = A.loadUsage(m.id);
+      const modeLabel = (mode) =>
+        mode === "on-device" ? at.onDevice
+          : mode === "byok" ? at.byok : at.mcp;
+      const rows = decl.modes.map((mode) =>
+        `<label style="display:flex;gap:8px;
+          align-items:center;margin-top:6px">
+          <input type="checkbox"
+            data-ai-mode="${esc(m.id)}:${esc(mode)}"
+            data-safety="moment.safety.ai-grant"
+            ${effective.includes(mode)
+              ? "checked" : ""}>
+          <span>${esc(modeLabel(mode))}</span>
+        </label>`).join("");
+      const target = [
+        decl.host
+          ? at.target + " " + decl.host : "",
+        decl.model
+          ? at.model + " " + decl.model : "",
+        decl.credentialSlot
+          ? at.slot + " " + decl.credentialSlot
+          : ""].filter(Boolean).join(" · ");
+      return `<div data-role="plugin-ai"
+        data-safety="moment.safety.ai-grant"
+        style="margin-top:10px">
+        <div style="font-weight:600">${esc(
+          at.title)}</div>
+        <div style="opacity:.7">${esc(at.note)}</div>
+        ${target ? `<div style="opacity:.7">${esc(
+          target)}</div>` : ""}
+        ${rows}
+        <label style="display:flex;gap:8px;
+          align-items:center;margin-top:6px">
+          <span>${esc(at.dailyLimit)}</span>
+          <input type="number" min="1" max="10000"
+            data-ai-limit="${esc(m.id)}"
+            data-safety="moment.safety.ai-grant"
+            value="${grant.dailyLimit}"
+            style="width:90px"></label>
+        <div style="opacity:.7;margin-top:6px">${esc(
+          at.usage)} ${usage.calls} / ${
+          grant.dailyLimit} · in ${
+          usage.inputTokens} · out ${
+          usage.outputTokens}</div></div>`;
+    }
+    // 命令位详情段：逐插件授权勾选（默认
+    // 关）+ 声明命令清单（标题/位）。安全面
+    // 标记 moment.safety.commands，界面操控
+    // 不可代勾。commands.js 缺席不呈现。
+    function commandHtml(m) {
+      const C = global.MomentPluginCommands;
+      if (!C) return "";
+      const declared = C.declaredCommands(m);
+      if (!declared.length) return "";
+      const ct = CMD_STR[opts.lang]
+        || CMD_STR["zh-CN"];
+      const grant = C.loadGrant(m.id);
+      const rows = declared.map((c) =>
+        `<div style="opacity:.8">${esc(c.title)}`
+        + `（${esc(c.placements.join("/"))}）</div>`)
+        .join("");
+      return `<div data-role="plugin-commands"
+          data-plugin="${esc(m.id)}"
+          data-safety="moment.safety.commands"
+          style="margin-top:12px">
+        <div style="font-weight:600">`
+        + `${esc(lt("bridge.plugin_commands",
+            ct.title))}</div>` + rows
+        + `<label style="display:flex;gap:8px;
+            align-items:center;margin-top:8px">
+            <input type="checkbox"
+              data-command-grant="${esc(m.id)}"
+              ${grant.commands ? "checked" : ""}>
+            <span>${esc(ct.grant)}</span></label>`
+        + note(ct.note) + `</div>`;
+    }
+    // 触发详情段：授权勾选（默认关）+ 逐触发
+    // 确认策略 + defer 待跑点按 + 运行账最近
+    // 5 条。安全面标记 config 同级，界面操控
+    // 不可代勾/代点。
+    function triggerHtml(m) {
+      const sched = ensureTriggers();
+      if (!sched || !(m.triggers || []).length)
+        return "";
+      const tt = TRG_STR[opts.lang]
+        || TRG_STR["zh-CN"];
+      const grant = triggerStore.grantOf(m.id);
+      const pending = sched.pending(m.id);
+      const ledger = sched.ledger(m.id).slice(-5)
+        .reverse();
+      const rows = m.triggers.map((trg) => {
+        const policy = triggerStore.policyOf(
+          m.id, trg);
+        const optsHtml = ["skip", "defer",
+          "preauthorized"].map((pol) =>
+          `<option value="${pol}"${pol === policy
+            ? " selected" : ""}>${esc(tt[pol])}</option>`)
+          .join("");
+        return `<div style="display:flex;gap:8px;
+          align-items:center;margin-top:6px">
+          <span style="flex:1">${esc(trg.id)}（${esc(
+            tt[trg.kind] || trg.kind)}${trg.dailyAt
+            ? " " + esc(trg.dailyAt) : ""}${trg
+            .everyMinutes ? " " + trg.everyMinutes
+            + "min" : ""}）</span>
+          ${trg.kind === "shortcut" ? ""
+            : `<select data-trigger-policy="${esc(m.id)}:${esc(trg.id)}"
+              data-safety="moment.safety.config"
+              aria-label="${esc(trg.id)}">${optsHtml}</select>`}
+          </div>`;
+      }).join("");
+      const pendHtml = pending.map((pd) =>
+        `<div style="display:flex;gap:8px;
+          align-items:center;margin-top:6px">
+          <span style="flex:1">${esc(tt.pending)}：${esc(
+            pd.triggerId)}</span>
+          <button data-trigger-run="${esc(pd.runId)}"
+            data-safety="moment.safety.config">${esc(
+            tt.runNow)}</button>
+          <button data-trigger-dismiss="${esc(pd.runId)}"
+            data-safety="moment.safety.config">${esc(
+            tt.dismiss)}</button></div>`).join("");
+      const ledHtml = ledger.map((e) =>
+        `<div style="opacity:.7">${esc(e.triggerId)}
+          · ${esc(e.status)}${e.reason
+          ? " · " + esc(e.reason) : ""}${e.catchUp
+          ? " · catch-up" : ""}</div>`).join("");
+      return `<div data-role="plugin-triggers"
+        style="margin-top:10px">
+        <div style="font-weight:600">${esc(tt.title)}</div>
+        <div style="opacity:.7">${esc(tt.note)}</div>
+        <label style="display:flex;gap:8px;
+          align-items:center;margin-top:6px">
+          <input type="checkbox"
+            data-trigger-grant="${esc(m.id)}"
+            data-safety="moment.safety.config"
+            ${grant.granted ? "checked" : ""}>
+          <span>${esc(tt.grant)}</span></label>
+        ${rows}${pendHtml}
+        ${ledger.length ? `<div style="font-weight:600;
+          margin-top:8px">${esc(tt.ledger)}</div>
+          ${ledHtml}` : ""}</div>`;
     }
     // relay 状态现读单一真源：opts.relay 的
     // getState/state 双读优先（注入面兼容），
@@ -1654,6 +1990,9 @@
           const id = el.dataset.enable;
           plugins[id].enabled = el.checked;
           save(LS_PLUGINS, plugins);
+          // 停用即清触发授权与待跑（PHASE3 §4）。
+          if (!el.checked && ensureTriggers())
+            triggerStore.clearPlugin(id);
           log("plugin " + (el.checked ? "enable" : "disable")
             + " id=" + id + " src=plugin-panel");
           renderInstalled();
@@ -1672,6 +2011,12 @@
           if (!confirm(t.confirmRemove + "\n" + name))
             return;
           const cleared = clearPluginData(id);
+          if (global.MomentPluginCommands)
+            global.MomentPluginCommands
+              .clearGrant(id);
+          if (ensureTriggers())
+            triggerStore.clearPlugin(id,
+              { ledger: true });
           delete plugins[id];
           delete updates[id];
           save(LS_PLUGINS, plugins);
@@ -1683,6 +2028,104 @@
       colEl.querySelectorAll("[data-run]")
         .forEach((el) => el.onclick = () =>
           runInstalled(el.dataset.run));
+      colEl.querySelectorAll("[data-command-grant]")
+        .forEach((el) => el.onchange = () => {
+          const id = el.dataset.commandGrant;
+          const C = global.MomentPluginCommands;
+          if (!C || !plugins[id]) return;
+          C.saveGrant(id,
+            { commands: el.checked });
+          log("plugin command grant "
+            + (el.checked ? "on" : "off")
+            + " id=" + id + " src=plugin-panel");
+          renderInstalled();
+        });
+      colEl.querySelectorAll("[data-trigger-grant]")
+        .forEach((el) => el.onchange = () => {
+          const id = el.dataset.triggerGrant;
+          const rec = plugins[id];
+          if (!rec || !ensureTriggers()) return;
+          triggerStore.setGrant(id, el.checked,
+            rec.manifest.triggers || [],
+            Date.now());
+          log("plugin trigger grant id=" + id
+            + " on=" + (el.checked ? 1 : 0)
+            + " src=plugin-panel");
+          renderInstalled();
+        });
+      // AI 独立授权接线：逐 mode 勾选与日上
+      // 限认 ai.js saveGrant 单点（指纹现算
+      // 绑定、越声明 mode 不放大）。
+      colEl.querySelectorAll("[data-ai-mode]")
+        .forEach((el) => el.onchange = () => {
+          const [id, mode] = el.dataset.aiMode
+            .split(":");
+          const rec = plugins[id];
+          const A = global.MomentPluginAI;
+          if (!rec || !A) return;
+          const grant = A.loadGrant(id);
+          const modes = new Set(
+            A.effectiveModes(rec.manifest, grant));
+          if (el.checked) modes.add(mode);
+          else modes.delete(mode);
+          A.saveGrant(rec.manifest, {
+            ai: modes.size > 0,
+            modes: [...modes],
+            dailyLimit: grant.dailyLimit });
+          log("plugin ai grant id=" + id
+            + " mode=" + mode
+            + " on=" + (el.checked ? 1 : 0)
+            + " src=plugin-panel");
+          renderInstalled();
+        });
+      colEl.querySelectorAll("[data-ai-limit]")
+        .forEach((el) => el.onchange = () => {
+          const id = el.dataset.aiLimit;
+          const rec = plugins[id];
+          const A = global.MomentPluginAI;
+          if (!rec || !A) return;
+          const grant = A.loadGrant(id);
+          const limit = Number.parseInt(
+            el.value, 10);
+          A.saveGrant(rec.manifest, {
+            ai: grant.ai,
+            modes: A.effectiveModes(
+              rec.manifest, grant),
+            dailyLimit: Number.isInteger(limit)
+              ? limit : grant.dailyLimit });
+          log("plugin ai daily_limit id=" + id
+            + " src=plugin-panel");
+          renderInstalled();
+        });
+      colEl.querySelectorAll(
+        "[data-trigger-policy]")
+        .forEach((el) => el.onchange = () => {
+          const [id, tid] = el.dataset
+            .triggerPolicy.split(":");
+          if (!ensureTriggers()) return;
+          triggerStore.setPolicy(id, tid, el.value);
+          log("plugin trigger policy id=" + id
+            + " trigger=" + tid + " policy="
+            + el.value + " src=plugin-panel");
+          renderInstalled();
+        });
+      colEl.querySelectorAll("[data-trigger-run]")
+        .forEach((el) => el.onclick = () =>
+          guarded("trigger-run", async () => {
+            const sched = ensureTriggers();
+            if (!sched) return;
+            await sched.runPending(
+              el.dataset.triggerRun);
+            renderInstalled();
+          }));
+      colEl.querySelectorAll(
+        "[data-trigger-dismiss]")
+        .forEach((el) => el.onclick = () => {
+          const sched = ensureTriggers();
+          if (sched) sched.dismissPending(
+            el.dataset.triggerDismiss);
+          renderInstalled();
+        });
       // 配置表单接线：清除只标记待清（保存
       // 时落盘），保存收集全字段认 config.js
       // save 单点；secret 空输入保持现值。
@@ -1844,6 +2287,33 @@
       });
       return async (m, payload) => netFn(payload);
     }
+    // moment.ai 钩子（三期 AI 启用段）：判定/
+    // 独立授权/提供商/用量账认 ai.js
+    // createAI，授权现读本机账（默认关、逐
+    // mode 勾选、绑声明指纹），凭据认配置
+    // 密钥面 resolveSecret 精确字段（ai 声
+    // 明 credentialSlot 直指 config secret
+    // key，不认单 secret 默认绑定猜测；未填
+    // 回 ai_credential_missing）。预授权运
+    // 行云端恒拒认 ai.js mode 过滤。ai.js
+    // 未装载回 undefined，宿主回
+    // ai_feature_disabled 不假成功。
+    function makeAIHook(manifest, preauthorized) {
+      const A = global.MomentPluginAI;
+      if (!A) return undefined;
+      const aiFn = A.createAI({
+        manifest,
+        grantProvider: () => A.loadGrant(manifest.id),
+        preauthorized: preauthorized === true,
+        credential: (slot) =>
+          global.MomentPluginConfig
+            ? global.MomentPluginConfig
+                .resolveSecret(manifest, slot)
+            : null,
+        onDiag: (line) => log(line),
+      });
+      return async (m, payload) => aiFn(payload);
+    }
     // moment.attachments 钩子（276 Web 注入）：
     // 注册表认 attachment-handles.js（声明∩
     // 授权∩属主∩锁定门单源），字节经
@@ -1977,14 +2447,29 @@
         }
       };
     }
-    async function runInstalled(id) {
+    async function runInstalled(id, runOpts) {
+      runOpts = runOpts || {};
       const rec = plugins[id];
-      if (!rec) return;
+      if (!rec)
+        throw err("plugin_not_installed", id);
       if (rec.enabled === false) {
-        showResult(t.runDisabled);
-        return;
+        if (!runOpts.quiet)
+          showResult(t.runDisabled);
+        throw err("plugin_disabled", id);
       }
       const grants = liveGrants();
+      // 命令点击运行门（PHASE3 §3）：执行前
+      // 复核声明∩授权∩启用，不认渲染快照；
+      // 未授/未声明回码不静默降级手动运行。
+      const inv = runOpts.invocation;
+      if (inv && inv.kind === "command") {
+        const C = global.MomentPluginCommands;
+        if (!C) throw err("command_not_declared",
+          "commands module unavailable");
+        C.assertCommandRun(rec.manifest,
+          inv.commandId, inv.placement,
+          undefined, rec.enabled !== false);
+      }
       try {
         // 运行前刷新快照：不认面板打开时陈旧值，
         // apply 基准随之对齐现值（并发拒绝不假
@@ -2029,8 +2514,32 @@
               ? global.MomentPluginNet
                   .loadGrants(pkg.manifest.id)
               : { net: false, netEntries: [] },
+            ai: makeAIHook(pkg.manifest,
+              runOpts.preauthorized === true),
+            aiGrant: global.MomentPluginAI
+              ? global.MomentPluginAI
+                  .loadGrant(pkg.manifest.id)
+              : { ai: false, modes: [] },
             attachments: makeAttachmentsHook(
               pkg.manifest, grants),
+            // 触发运行上下文：invocation 冻结注
+            // 入、预授权动作类门、事件源标记
+            // （自激环抑制）同批接线。
+            invocation: runOpts.invocation,
+            commandGrant:
+              global.MomentPluginCommands
+                ? global.MomentPluginCommands
+                    .loadGrant(id)
+                : { commands: false },
+            preauthorized:
+              runOpts.preauthorized === true,
+            sourcePluginId: id,
+            triggerStore: ensureTriggers()
+              ? triggerStore : null,
+            onNotesChanged: (e) => {
+              const sched = ensureTriggers();
+              if (sched) sched.onNotesChanged(e);
+            },
           });
         const side = await processSideOps(out);
         if ((rec.manifest.uiDrive || []).length
@@ -2048,14 +2557,18 @@
             side.memos) !== JSON.stringify(baseMemos))
           await opts.onApply(side.memos, [],
             baseMemos);
-        showResult(out.result);
-        if (side.notes.length)
-          resultEl.textContent += "\n"
-            + side.notes.join("\n");
+        if (!runOpts.quiet) {
+          showResult(out.result);
+          if (side.notes.length)
+            resultEl.textContent += "\n"
+              + side.notes.join("\n");
+        }
+        return out;
       } catch (ex) {
         recordCall(rec.manifest.name, "plugin_run",
           false, ex.code || "failed");
-        showResult(errText(ex));
+        if (!runOpts.quiet) showResult(errText(ex));
+        throw ex;
       }
     }
     async function renderStore() {
@@ -2287,11 +2800,41 @@
       };
     }
     root.querySelector("[data-act=close]").onclick =
-      () => { root.remove(); opts.onClose && opts.onClose(); };
+      () => {
+        if (triggerTimer) clearInterval(triggerTimer);
+        triggerTimer = null;
+        root.remove(); opts.onClose && opts.onClose();
+      };
+    // 触发补跑闭环：开面板即 tick（到期槽位
+    // 合并补跑一次、defer 入待跑、过期作废记
+    // 账），打开期间 60s tick 续跑并 flush
+    // 事件合并窗；未授权/未启用只记账不运行。
+    // tick 后若在插件页重渲染待跑与账面。
+    (async () => {
+      if (opts.headless) return;
+      const sched = ensureTriggers();
+      if (!sched) return;
+      const runTick = async () => {
+        try {
+          await sched.tick();
+          if (view === "plugins"
+              && document.getElementById(
+                "mn-plugin-panel") === root)
+            renderInstalled();
+        } catch (e) {
+          log("plugin trigger tick failed code="
+            + ((e && e.code) || "failed")
+            + " src=plugin-panel");
+        }
+      };
+      await runTick();
+      triggerTimer = setInterval(runTick, 60000);
+    })();
     // 首渲染：共享文案与商店索引并行拉取，
     // 主页状态先行呈现（索引只补摘要计数）。
-    render();
+    if (!opts.headless) render();
     (async () => {
+      if (opts.headless) return;
       try {
         const code = LANG_CODES.includes(opts.lang)
           ? opts.lang : "zh-CN";
@@ -2312,6 +2855,7 @@
     // 留待配对后开面板再排，不以 scope_denied
     // 终局失败收口存量指令。
     (async () => {
+      if (opts.headless) return;
       try {
         const grants = liveGrants();
         if (!grants.read) {
@@ -2374,6 +2918,30 @@
           + " src=plugin-panel");
       }
     })();
+    // 无头命令运行（斜杠点击，PHASE3 §3）：
+    // 不呈现面板、不补跑触发/不排空队列，
+    // 只认 runInstalled 同路（单并发闸/快照/
+    // 落盘/命令门），结果记 Diag 后关面。
+    if (opts.headless && opts.autoRun) {
+      root.style.display = "none";
+      const { id, invocation } = opts.autoRun;
+      runInstalled(id, { invocation, quiet: true })
+        .then((out) => log(
+          "plugin command run ok id=" + id
+          + " command="
+          + (invocation.commandId || "")
+          + " src=plugin:" + id))
+        .catch((ex) => log(
+          "plugin command run failed id=" + id
+          + " command="
+          + (invocation.commandId || "")
+          + " code=" + (ex.code || "failed")
+          + " src=plugin:" + id))
+        .finally(() => {
+          root.remove();
+          if (opts.onClose) opts.onClose();
+        });
+    }
     return root;
   }
   global.MomentPluginPanel = { openPanel, recordCall };

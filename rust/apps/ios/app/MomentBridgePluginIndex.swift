@@ -632,6 +632,8 @@ enum BridgePluginCapabilities {
         let netCap = BridgePluginNet.capability(
             manifest: package.manifest,
             grants: netGrants)
+        let aiCap = BridgePluginAIHost.capability(
+            manifest: package.manifest)
         let tools = effectiveTools.sorted()
         let layers: [String: Any] = [
             "read": tools.filter {
@@ -669,6 +671,10 @@ enum BridgePluginCapabilities {
                 "ops": scopes.contains("ops"),
                 "ui": uiGranted,
                 "net": netCap.grantsNet,
+                "ai": aiCap.grantsAi,
+                "commands": BridgePluginCommands
+                    .granted(
+                        pluginId: package.id),
             ] as [String: Any],
             "timeoutSeconds":
                 BridgePluginHost.timeoutSeconds,
@@ -677,6 +683,9 @@ enum BridgePluginCapabilities {
             "uiDrive": uiGranted
                 ? package.manifest.uiDrive
                 : [],
+            "commands": BridgePluginCommands
+                .capability(
+                    manifest: package.manifest),
             "implementedTools": BridgeProto.toolNames
                 .filter {
                     !relayOnly.contains($0)
@@ -749,10 +758,22 @@ enum BridgePluginCapabilities {
                 "share": BridgePluginShare.enabled
                     && !package.manifest.share.isEmpty,
                 // config 渲染/密钥存储/脚本面齐备（二期实现段）翻 true；
-                // secret 明文永不回脚本。
-                "config": true, "ai": false,
-                "commands": false,
-                "triggers": false,
+                // secret 明文永不回脚本。ai 启用段
+                // 认声明∩独立授权（形态明细 ai 键）。
+                "config": true, "ai": aiCap.featuresAi,
+                // 命令位启用段翻开 slash 一面：
+                // 认声明∩逐插件授权（默认关），
+                // 形态明细 commands 键。
+                "commands": BridgePluginCommands
+                    .featuresCommands(
+                        manifest: package.manifest),
+                // 触发启用段翻开（调度/运行账/
+                // 策略/预授权门在位，形态明细
+                // triggers 键）。
+                "triggers": BridgePluginTriggers
+                    .scheduleEnabled
+                    && BridgePluginTriggers
+                        .eventEnabled,
                 "attachments":
                     BridgeAttachmentHandles
                         .featureEnabled,
@@ -776,6 +797,10 @@ enum BridgePluginCapabilities {
                 "ttlDefaultMs": 24 * 3600 * 1000,
             ] as [String: Any],
             "net": netCap.net,
+            "ai": aiCap.ai,
+            "triggers": BridgePluginTriggers
+                .capability(
+                    manifest: package.manifest),
             "data": [
                 "namespace": "plugin",
                 "quotaBytes":

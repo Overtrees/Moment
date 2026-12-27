@@ -22,6 +22,8 @@ pub(in crate::editor) fn use_slash_click(
     hist_idx: Signal<usize>,
     hist_clock: Signal<(f64, bool)>,
     layout_sig: Signal<Option<moment_core::MemoLayout>>,
+    manifest: Signal<String>,
+    memo_id: String,
 ) {
 // 斜杠面板的点击在 Editor 作用域里执行（SlashPanel 点击后
 // 立即卸载，它自己 spawn 的异步会被一并取消——踩过）。
@@ -33,6 +35,66 @@ pub(in crate::editor) fn use_slash_click(
         let click = slash_click.read().clone();
         if let Some((bid, act)) = click {
             slash_click.set(None);
+            // 插件命令位点击（PHASE3 §3）：剥斜杠
+            // 令牌落盘后无头运行对应 commandId，
+            // 不入最近使用、不走内置命令分流；
+            // 命令门在面板执行前复核声明∩授权。
+            if let Some(rest) =
+                act.strip_prefix("plugin\u{1f}")
+            {
+                let mut parts = rest.split('\u{1f}');
+                if let (Some(pid), Some(cid)) =
+                    (parts.next(), parts.next())
+                {
+                    let (pid, cid) =
+                        (pid.to_string(), cid.to_string());
+                    let persist = persist.clone();
+                    let memo_id = memo_id.clone();
+                    spawn_forever(async move {
+                        let js = format!(
+                            "dioxus.send(window.__mnStripSlash ? window.__mnStripSlash({}) : '');",
+                            serde_json::to_string(&bid)
+                                .unwrap_or_default()
+                        );
+                        let mut eval =
+                            document::eval(&js);
+                        let raw = eval
+                            .recv::<String>().await
+                            .unwrap_or_default();
+                        let html =
+                            serde_json::from_str::<Value>(
+                                &raw)
+                            .ok()
+                            .and_then(|v| v.get("html")
+                                .and_then(|h| h.as_str())
+                                .map(|h| h.to_string()))
+                            .unwrap_or(raw);
+                        let mut d = doc.read().clone();
+                        if let Some(loc) =
+                            find_loc(&d, &bid)
+                        {
+                            node_at_mut(&mut d, loc)
+                                .children = Some(
+                                editor_html_to_inlines(
+                                    &html));
+                            doc.set(d.clone());
+                            persist.call(
+                                d,
+                                title.read().clone(),
+                                data);
+                        }
+                        crate::diag::log("PLUGIN",
+                            &format!(
+                            "command click plugin={pid} \
+                             command={cid} note={memo_id} \
+                             block={bid} src=editor-slash"));
+                        crate::plugin_host::run_command(
+                            data, manifest, pid, cid,
+                            memo_id, bid);
+                    });
+                }
+                return;
+            }
             slash_record_recent(&act);
             let persist = persist.clone();
             if INLINE_ACTS.contains(&act.as_str()) {

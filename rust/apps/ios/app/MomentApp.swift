@@ -165,6 +165,10 @@ struct MomentApp: App {
     init() {
         MomentLiveOps.registerBackgroundTasks()
         MomentLiveOps.scheduleBackgroundTasks()
+        // 触发调度器启动（前台 tick + 回前台
+        // 补跑，PHASE3 §4）。
+        BridgePluginTriggerScheduler.shared
+            .start()
     }
 
     // 语言 store 先于 Library 声明：其 init 的存量

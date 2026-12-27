@@ -465,7 +465,20 @@ final class BridgeEventHub {
             ])
         }
         snapshot = now
-        for e in events { emit(e) }
+        for e in events {
+            emit(e)
+            // 触发事件源：notes.changed 差分
+            // 同步喂调度器（自激环抑制在调度
+            // 器认自身写入登记）。
+            if let memoId = e["memoId"]
+                as? String {
+                BridgePluginTriggerScheduler.shared
+                    .onNotesChanged(
+                        memoId: memoId,
+                        changeKind: e["kind"]
+                            as? String ?? "updated")
+            }
+        }
     }
 
     private func editorSeatChanged() {

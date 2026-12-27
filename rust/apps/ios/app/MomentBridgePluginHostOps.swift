@@ -17,6 +17,9 @@ func net(argsJSON: String) -> String {
         -> String {
         Self.envelopeError(code: code, message: msg)
     }
+    if let denied = preauthGate(kind: "net") {
+        return denied
+    }
     if cancelled {
         return fail("plugin_cancelled",
             "plugin run cancelled by user or system")
@@ -64,6 +67,40 @@ func net(argsJSON: String) -> String {
     return outcome.envelope
 }
 
+/// moment.ai（三期 AI 启用段）：门序取消/
+/// deadline/配额 → BridgePluginAIHost.run
+/// （声明/独立授权/载荷/日用量/提供商，
+/// 预授权运行云端恒拒认 run 内 mode 过
+/// 滤）；AI 等待顺延 deadline，单次运行
+/// 限 maxPerRun 且计入 call 配额。
+func ai(argsJSON: String) -> String {
+    func fail(_ code: String, _ msg: String)
+        -> String {
+        Self.envelopeError(code: code, message: msg)
+    }
+    if cancelled {
+        return fail("plugin_cancelled",
+            "plugin run cancelled by user or system")
+    }
+    guard Date() < currentDeadline else {
+        return fail("plugin_timeout",
+            "plugin execution deadline exceeded")
+    }
+    callCount += 1; aiCount += 1
+    onProgress?(callCount)
+    guard callCount
+            <= BridgePluginHost.maxCallsPerRun
+    else { return fail("plugin_quota_exceeded",
+                "call quota exceeded") }
+    let outcome = BridgePluginAIHost.run(
+        manifest: package.manifest,
+        argsJSON: argsJSON,
+        preauthorized: preauthorized,
+        runCount: aiCount)
+    extendDeadline(by: outcome.elapsed)
+    return outcome.envelope
+}
+
 /// moment.share（二期，features.share 默认开）：
 /// 门序与 Web share.js 同式——取消/deadline/配额
 /// → 开关 → 声明/载荷校验 → 前台呈现。目标由
@@ -75,6 +112,9 @@ func net(argsJSON: String) -> String {
 func share(argsJSON: String) -> String {
     func fail(_ code: String, _ msg: String) -> String {
         Self.envelopeError(code: code, message: msg)
+    }
+    if let denied = preauthGate(kind: "share") {
+        return denied
     }
     if cancelled {
         return fail("plugin_cancelled",
@@ -147,6 +187,16 @@ func share(argsJSON: String) -> String {
 /// 系统提示，正文截断防刷屏。
 func confirm(
     title: String, message: String) -> Bool {
+    // 预授权运行 confirm 恒拒（PHASE3 §4）：
+    // Bool 面回 false 默认拒绝不弹窗，Diag
+    // 记 trigger_not_preauthorized 点名。
+    if preauthorized {
+        DiagLog.shared.log(.warn,
+            "PLUGIN trigger_not_preauthorized "
+            + "id=\(package.id) kind=confirm "
+            + "src=plugin:\(package.id)")
+        return false
+    }
     // 限次（一期⑧）：超限回 false 默认
     // 拒绝，不再弹窗刷扰用户。
     confirmCount += 1
@@ -202,4 +252,105 @@ func confirm(
     return accepted
 }
 
+    /// moment.config 原生侧：只读非密值，
+    /// secret 恒 null、未声明/未填 undefined
+    /// （信封 undefined 位区分 null）；deadline/
+    /// 配额门与 moment.call 同口径。
+    func configOp(
+        _ op: String, key: String) -> String {
+        if let denied = preauthGate(
+            kind: "config") { return denied }
+        if cancelled {
+            return Self.envelopeError(
+                code: "plugin_cancelled",
+                message: "plugin run cancelled "
+                    + "by user or system")
+        }
+        guard Date() < currentDeadline else {
+            return Self.envelopeError(
+                code: "plugin_timeout",
+                message: "plugin execution "
+                    + "deadline exceeded")
+        }
+        callCount += 1
+        onProgress?(callCount)
+        guard callCount
+            <= BridgePluginHost.maxCallsPerRun
+        else {
+            return Self.envelopeError(
+                code: "plugin_quota_exceeded",
+                message: "call quota exceeded")
+        }
+        switch op {
+        case "get":
+            let value = BridgePluginConfigStore
+                .scriptValue(package.manifest,
+                             key: key)
+            return BridgeJSON.stringify([
+                "ok": true,
+                "result": value ?? NSNull(),
+                "undefined": value == nil,
+            ]) ?? Self.envelopeError(
+                code: "internal",
+                message: "result encode failed")
+        case "has":
+            return BridgeJSON.stringify([
+                "ok": true,
+                "result": BridgePluginConfigStore
+                    .scriptHas(package.manifest,
+                               key: key),
+            ]) ?? Self.envelopeError(
+                code: "internal",
+                message: "result encode failed")
+        default:
+            return Self.envelopeError(
+                code: "invalid_params",
+                message: "unknown config op: "
+                    + op)
+        }
+    }
+
+    /// moment.data 原生侧：deadline/配额门与
+    /// moment.call 同口径（Web data 计配额），
+    /// 隔离区存储单点 BridgePluginDataStore。
+    func dataOp(
+        _ op: String, key: String,
+        valueJSON: String) -> String {
+        if let denied = preauthGate(
+            kind: "data") { return denied }
+        if cancelled {
+            return Self.envelopeError(
+                code: "plugin_cancelled",
+                message: "plugin run cancelled "
+                    + "by user or system")
+        }
+        guard Date() < currentDeadline else {
+            return Self.envelopeError(
+                code: "plugin_timeout",
+                message: "plugin execution "
+                    + "deadline exceeded")
+        }
+        callCount += 1
+        onProgress?(callCount)
+        guard callCount
+            <= BridgePluginHost.maxCallsPerRun
+        else {
+            return Self.envelopeError(
+                code: "plugin_quota_exceeded",
+                message: "call quota exceeded")
+        }
+        switch BridgePluginDataStore.perform(
+            pluginId: package.id, op: op,
+            key: key, valueJSON: valueJSON) {
+        case .success(let result):
+            return BridgeJSON.stringify([
+                "ok": true, "result": result,
+            ]) ?? Self.envelopeError(
+                code: "internal",
+                message: "result encode failed")
+        case .failure(let e):
+            return Self.envelopeError(
+                code: e.code, message: e.message)
+        }
+    }
 }

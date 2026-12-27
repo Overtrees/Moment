@@ -61,8 +61,8 @@ struct BridgePluginManifest: Identifiable {
     /// 配置声明（≤32 项，空 = 未声明）：schema 哈希进签名载荷 cfg 段，
     /// 变更即签名失效；原生渲染 + 密钥存储认 BridgePluginConfigStore。
     let config: [BridgePluginConfigField]
-    /// 三期声明（命令位/触发/AI，空 = 未声明）：规范形哈希进签名载荷 p3
-    /// 段；渲染/调度/AI 注入未落地，features 恒 false。
+    /// 三期声明（命令位/触发/AI）：规范形哈希进 p3 段；三面启用段
+    /// 已落，features 各认声明∩授权/模块（PHASE3.md）。
     let phase3: BridgePluginPhase3
     let author: String
     /// Ed25519 公钥 base64（32 字节 raw）；未签名包为空串。
@@ -739,6 +739,35 @@ final class BridgePluginStore: ObservableObject {
         let previous = installed.first(
             where: { $0.id == package.id })?
             .package.manifest
+        // 触发声明变更即权限 diff：清旧授权
+        // 与待跑须重勾（PHASE3 §2）。
+        if let previous,
+           previous.phase3.triggers.map({
+               "\($0.id)|\($0.kind)|"
+                   + "\($0.commandId)|"
+                   + "\($0.confirmPolicy)|"
+                   + "\($0.everyMinutes)|"
+                   + "\($0.dailyAt)|\($0.topic)"
+           }) != package.manifest.phase3.triggers
+            .map({
+                "\($0.id)|\($0.kind)|"
+                    + "\($0.commandId)|"
+                    + "\($0.confirmPolicy)|"
+                    + "\($0.everyMinutes)|"
+                    + "\($0.dailyAt)|\($0.topic)"
+            }) {
+            BridgePluginTriggerStore.clearPlugin(
+                package.id)
+        }
+        // 命令声明变更即权限 diff：清旧授权
+        // 须重新勾选（PHASE3 §2，不沿用）。
+        if let previous,
+           previous.phase3.canonicalForm
+               != package.manifest.phase3
+                   .canonicalForm {
+            BridgePluginCommands.clearGrant(
+                pluginId: package.id)
+        }
         BridgePluginConfigStore.reconcile(
             old: previous,
             new: package.manifest,
@@ -768,7 +797,11 @@ final class BridgePluginStore: ObservableObject {
     func setEnabled(_ id: String, _ on: Bool) {
         var enabled = enabledIds
         if on { enabled.insert(id) }
-        else { enabled.remove(id) }
+        else {
+            enabled.remove(id)
+            // 停用即清触发授权与待跑（§4）。
+            BridgePluginTriggerStore.clearPlugin(id)
+        }
         enabledIds = enabled
         DiagLog.shared.log(.info,
             "PLUGIN \(on ? "enable" : "disable") "
@@ -779,17 +812,21 @@ final class BridgePluginStore: ObservableObject {
     func uninstall(_ id: String) {
         // 数据隔离区随卸载删除（与 Web clearPluginData 同口径）；配置与
         // 密钥同随卸载清（永不同步、卸载零残留）。
+        // 隔离区/各面授权/触发账/AI 用量账/
+        // 配置密钥随卸载清（重装不继承）。
         BridgePluginDataStore.clear(pluginId: id)
-        // 第五维授权随卸载清（重装不继承）。
         BridgePluginNet.clearGrant(pluginId: id)
-        BridgePluginConfigStore.clear(
-            pluginId: id)
+        BridgePluginCommands.clearGrant(pluginId: id)
+        BridgePluginTriggerStore.clearPlugin(
+            id, ledger: true)
+        BridgePluginAIHost.clearGrant(pluginId: id)
+        BridgePluginAIHost.clearUsage(pluginId: id)
+        BridgePluginConfigStore.clear(pluginId: id)
         if let url = fileURL(id: id) {
             try? FileManager.default.removeItem(at: url)
         }
         if let legacy = legacyFileURL(id: id) {
-            try? FileManager.default
-                .removeItem(at: legacy)
+            try? FileManager.default.removeItem(at: legacy)
         }
         var enabled = enabledIds
         enabled.remove(id)
@@ -798,8 +835,7 @@ final class BridgePluginStore: ObservableObject {
         unsigned.remove(id)
         unsignedIds = unsigned
         DiagLog.shared.log(.info,
-            "PLUGIN uninstall id=\(id) "
-            + "src=plugin:\(id)")
+            "PLUGIN uninstall id=\(id) src=plugin:\(id)")
         reload()
     }
 }

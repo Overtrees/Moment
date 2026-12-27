@@ -481,11 +481,23 @@ extension EditorView {
             if case .cmd = $0 { return true }
             return false
         }
+        // 插件命令位可见数（PHASE3 §3）：空态
+        // 认内置∪插件，插件段本体认
+        // pluginSlashSection 自隐。
+        let hasPluginCmd = !BridgePluginCommands
+            .visible(
+                installed: BridgePluginStore.shared
+                    .installed,
+                query: q,
+                locked: editor.locked
+                    && !NoteLockSession.shared
+                        .isUnlocked(editor.item.id))
+            .isEmpty
         return VStack(alignment: .leading, spacing: 0) {
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
-                        if !hasCmd {
+                        if !hasCmd && !hasPluginCmd {
                             slashEmptyState
                         } else {
                             ForEach(Array(rows.enumerated()),
@@ -506,6 +518,7 @@ extension EditorView {
                                         .id("slash-row-\(cidx)")
                                 }
                             }
+                            pluginSlashSection
                         }
                     }
                     .padding(8)

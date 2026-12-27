@@ -7,10 +7,22 @@
 本文为契约先行落码：manifest 三面声明双端
 同形校验、规范形哈希进签名载荷、索引全字段
 对账、作者工具同式校验，conformance 向量
-锁门。**现行状态：开关默认全关，双端不渲染
-命令位、不调度触发、不注入 `moment.ai`，
-`capabilities.features.commands/triggers/ai`
-恒 `false`，不冒充已落地**；存量包（无三面
+锁门。**现行状态：触发面启用段已落（调度器
+schedule dailyAt/everyMinutes + event
+notes.changed + iOS shortcut、运行账、
+confirmPolicy 三选执行、后台预授权只许非
+破坏动作类，`features.triggers` 翻开并带
+形态明细）；AI 面启用段已落（双端注入
+`moment.ai.generate`、独立授权默认关逐
+mode 勾选绑声明指纹、端侧优先/byok 自带
+密钥、用量账，`features.ai` 认声明∩授
+权）；命令位启用段已落 slash 一面双端
+（宿主原生渲染斜杠行、点击运行对应
+commandId、逐插件授权默认关，
+`features.commands` 认声明∩授权并带形态
+明细 `capabilities.commands`，toolbar/
+noteMenu/home 声明可装但本批不渲染、
+placements 如实只回 `["slash"]`）**；存量包（无三面
 声明）签名载荷逐字节不变、零行为变更。
 
 ## 1 分段开关
@@ -20,9 +32,9 @@ features 恒 `false`：
 
 | 面 | 契约段（本批） | 启用段（下一批） |
 |---|---|---|
-| 命令位 | 声明校验+签名+索引对账 | 宿主渲染+点击运行+授权页呈现 |
-| 触发 | 声明校验+签名+索引对账 | 调度器+运行账+确认策略执行 |
-| AI | 声明校验+签名+索引对账 | 独立授权+提供商注入+用量账 |
+| 命令位 | 声明校验+签名+索引对账 | 宿主渲染+点击运行+授权页呈现（slash 已落） |
+| 触发 | 声明校验+签名+索引对账 | 调度器+运行账+确认策略执行（已落） |
+| AI | 声明校验+签名+索引对账 | 独立授权+提供商注入+用量账（已落） |
 
 启用段开启须同批 conformance 双端同判绿
 （含负对照）与安全面登记；声明在位不构成
@@ -131,6 +143,21 @@ moment.invocation // 冻结，只读
   后台触发运行永不带选区与正文，插件经
   工具面按授权自取。`runId` 宿主铸造、
   同一触发槽位重试同值（§4 幂等）。
+- 现行形态（启用段首批）：只开 slash 一面
+  双端（Web 斜杠面板插件组 / iOS 斜杠面板
+  插件段，组头与授权文案五语走 lang 单
+  源）；toolbar/noteMenu/home 声明可装但
+  不渲染。授权逐插件勾选默认关（插件详情
+  原生勾选，安全面 `moment.safety.commands`
+  登记、界面操控不可代点代勾），本机账
+  Web `moment_web_command_grants_v1` /
+  iOS `bridgePluginCommandGrantsV1` 同形；
+  卸载清授权、更新改声明清授权重勾。点击
+  剥斜杠令牌落盘后运行，执行前复核声明∩
+  授权∩启用：未声明/位不可达回
+  `command_not_declared`，未授权/已停用回
+  `command_not_granted`（双端同码登记，
+  不静默降级手动运行）。
 
 ## 4 触发调度语义（启用段判据）
 
@@ -164,6 +191,15 @@ moment.invocation // 冻结，只读
   不冒充后台；`shortcut` 仅 iOS 快捷指令
   面，Web 声明可装但永不触发，
   capabilities 启用段须明示本端形态。
+  现行形态值：Web `catch-up-on-open`
+  （扩展面板打开补跑 + 打开期间 60s
+  tick）、iOS `foreground-tick-catch-up`
+  （前台 60s tick + 回前台补跑，后台不冒
+  充系统定时唤醒，preauthorized 到期未被
+  唤起待回前台补跑、动作类限制不变）。
+  授权逐插件勾选默认关（详情页），勾选以
+  当前槽位为基线不补跑授权前槽位；触发声
+  明变更/停用/卸载清授权与待跑。
 - 停用/卸载/吊销即清该插件全部触发与待跑
   账；超时持久停用口径不变，停用后触发
   不再调度。
@@ -215,6 +251,21 @@ moment.ai.generate({
   `src=plugin:<id>`、mode、model、outcome/
   code、用量、耗时；不记 prompt 与生成
   文本。导出可见级。
+- 现行落地形态：独立授权逐插件逐 mode
+  勾选（详情页，默认关），授权账绑声明指
+  纹（p3 规范形 ai 行），改声明旧授权失
+  效须重勾；日用量上限默认 100 次、授权
+  页可设（1..10000），用量账本机当日
+  （calls/inputTokens/outputTokens/逐
+  mode），卸载随清。byok 路径宿主固定
+  `/v1/chat/completions`，凭据认
+  `credentialSlot` 直指的 config secret
+  精确字段（不认单 secret 默认绑定猜测），
+  重定向不跟随、提供商错误正文不透传脚
+  本。端侧 iOS 认 FoundationModels、Web
+  认浏览器内置 LanguageModel，无可用回
+  `ai_provider_unavailable`；mcp 宿主配置
+  面与附件句柄消费未接线，同回此码明示。
 
 错误码登记（双端同名，插件信封透传）：
 `ai_feature_disabled`、`ai_not_declared`、
@@ -225,12 +276,28 @@ moment.ai.generate({
 
 ## 6 capabilities
 
-`features.commands/triggers/ai` 本段恒
-`false`（缺面回 false 不缺键，双端同形）；
-启用段翻 true 须同批带形态明细（命令位
-四位本端可达集、触发本端形态
-后台/补跑/快捷指令、AI modes 可用集与
-上限），声明与授权不冒充能力。
+`features.commands` 已翻开 slash 一面，
+认声明（可达位）∩逐插件授权（缺面回
+false 不缺键，双端同形），同批带形态明细
+`capabilities.commands`
+（placements 本端可达集/declared 声明
+id 集/granted 授权现值）与
+`grants.commands`；
+`features.triggers` 已翻 `true`（调度模块
+在位才真，Web 模块缺席恒 false）并同批带
+形态明细 `capabilities.triggers`
+（form/schedule/event/shortcut/declared/
+granted/ledgerPersistent/policies/
+deferExpireMs），声明与授权不冒充能力。
+`features.ai` 已翻开，认分段全开 ∩ 声明
+∩ 独立授权（Web 另认注入钩子在位），同批
+带形态明细 `capabilities.ai`
+（declaredModes/grantedModes/host/model/
+credentialSlot/dailyLimit/usageToday/
+onDeviceAvailable/limits）与
+`grants.ai`；命令位启用段翻 true 须同批
+带形态明细（四位本端可达集，现行
+placements 只回 `["slash"]`）。
 
 ## 7 作者工具链
 
@@ -252,12 +319,32 @@ moment.ai.generate({
 ## 8 集成清单（启用段逐项核）
 
 宿主渲染四位与安全面登记（命令位点击面
-不可被界面操控代点）、触发调度器与运行账、
-确认策略动作类判定单源、AI 独立授权页与
-提供商注入、用量账、Diag 决策行、五语文案
-走 lang 单源、conformance 同向量双端实跑
-（含自激环、预授权拒破坏、AI 不静默改走
-云端负对照）。本契约批只落声明校验、签名
-绑定、索引对账、作者工具校验与类型声明，
-开关默认关、零行为变更，随 276 合批；
-275 合批口径不变。
+不可被界面操控代点；slash 一面双端已落：
+Web plugin-host/commands.js + 斜杠面板
+插件组、iOS MomentBridgePluginCommands.swift
++ 斜杠面板插件段，授权勾选默认关、安全面
+`moment.safety.commands` 双端登记，
+conformance 命令位向量含未授权/停用/锁定/
+非可达位负对照，iOS 静态对账、实跑证据归
+模拟器/真机；toolbar/noteMenu/home 未开）、触发调度器与运行账
+（已落：Web triggers.js / iOS
+MomentBridgePluginTriggers.swift，确认策略
+动作类判定双端同名单单源、conformance
+向量含自激环/预授权拒破坏/defer 过期/
+未授权记账负对照，iOS 静态对账、实跑证据
+归模拟器/真机）、AI 独立授权页与提供商注
+入、用量账、Diag 决策行、五语文案走 lang
+单源、conformance 同向量双端实跑（含 AI
+不静默改走云端负对照）（AI 已落：Web
+plugin-host/ai.js / iOS
+MomentBridgePluginAI.swift，授权段安全面
+`moment.safety.ai-grant` 登记，端侧
+iOS FoundationModels / Web 浏览器内置
+LanguageModel 无可用回
+`ai_provider_unavailable`、mcp 无宿主配置
+同回、附件句柄消费未接线回同码明示不静
+默丢弃，conformance AI 向量含负对照，
+iOS 静态对账、实跑证据归模拟器/真机）。
+契约批落声明校验、
+签名绑定、索引对账、作者工具校验与类型声
+明，随 276 合批；275 合批口径不变。

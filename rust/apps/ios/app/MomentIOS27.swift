@@ -763,6 +763,41 @@ struct RunPluginIntent: AppIntent {
     }
 }
 
+/// 触发 shortcut 面（PHASE3 §4）：用户在
+/// 快捷指令 App 自建自动化调用，参数插件
+/// id + 触发 id；须声明 kind=shortcut 且
+/// 已授权已启用，调度器单点判。
+struct RunPluginTriggerIntent: AppIntent {
+    static var title: LocalizedStringResource =
+        "Run Plugin Trigger"
+    static var description = IntentDescription(
+        "Run a plugin shortcut trigger by id.")
+    static var openAppWhenRun: Bool = false
+
+    @Parameter(title: "Plugin ID")
+    var pluginId: String
+    @Parameter(title: "Trigger ID")
+    var triggerId: String
+
+    func perform() async throws
+        -> some IntentResult & ProvidesDialog {
+        let detail = await BridgePluginTriggerScheduler
+            .shared.runShortcut(
+                pluginId: pluginId,
+                triggerId: triggerId)
+        let ok = detail == "ok"
+        let text = Lang.tf(
+            ok ? "bridge.intent_done"
+               : "bridge.intent_failed",
+            ["detail": detail])
+        BridgeIntentRunner.notify(
+            title: Lang.t(
+                "bridge.intent_plugin_title"),
+            ok: ok)
+        return .result(dialog: "\(text)")
+    }
+}
+
 struct MomentShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         // 短语集覆盖自然话术（线 BR）：Linux 链无

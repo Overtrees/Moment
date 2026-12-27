@@ -1,7 +1,7 @@
 // ── Moment 扩展脚本宿主（JavaScriptCore 沙箱）──
 // 阶段四（docs/MCP-BRIDGE-UPGRADE.md §1.4/§2.3）：
 // JSC 系统框架零打包；无 DOM/文件/网络，宿主只
-// 注入 moment 对象（call/log/confirm/capabilities/ui/data/share/config/net）。
+// 注入 moment 对象（call/log/confirm/capabilities/ui/data/share/config/net/ai）。
 // moment.call 与 MCP 工具同路分发：同一
 // BridgeDispatcher、同一 scope 门、同一两段提交
 // 与快照管线、同一 Diag 记行（src=plugin:<id>），
@@ -86,6 +86,9 @@ final class BridgePluginHost: ObservableObject {
     func run(
         _ item: BridgePluginInstalled,
         coordinator: BridgeCoordinator,
+        invocation: BridgeTriggerInvocation =
+            .manual(),
+        preauthorized: Bool = false,
         completion: @escaping (BridgePluginRunResult)
             -> Void
     ) {
@@ -179,7 +182,9 @@ final class BridgePluginHost: ObservableObject {
         let session = PluginRunSession(
             package: pkg, effectiveTools: effective,
             coordinator: coordinator,
-            deadline: deadline)
+            deadline: deadline,
+            invocation: invocation,
+            preauthorized: preauthorized)
         // 持续处理+实况（iOS 26）：前台发起登记，
         // 切后台续跑、系统 UI 可取消（取消断
         // session 后续调用）；后台触发降级呈现。
@@ -275,13 +280,19 @@ final class PluginRunSession {
     let package: BridgePluginPackage
     private let effectiveTools: Set<String>
     private let coordinator: BridgeCoordinator
+    /// 调用上下文与预授权位（PHASE3 §3/§4）：
+    /// 手动运行 manual/假，触发运行认调度器。
+    let invocation: BridgeTriggerInvocation
+    let preauthorized: Bool
     private var deadline: Date
     private let deadlineLock = NSLock()
-    private var callCount = 0
+    // internal：HostOps extension 跨文件同会话计数。
+    var callCount = 0
     private var logCount = 0
     var confirmCount = 0
     var shareCount = 0
     var netCount = 0
+    var aiCount = 0
     /// 持续处理取消面：系统进度 UI 取消/过期
     /// 单点置位，后续 call/ui 全拒
     /// plugin_cancelled（锁 [316]）。
@@ -312,11 +323,44 @@ final class PluginRunSession {
     init(package: BridgePluginPackage,
          effectiveTools: Set<String>,
          coordinator: BridgeCoordinator,
-         deadline: Date) {
+         deadline: Date,
+         invocation: BridgeTriggerInvocation =
+             .manual(),
+         preauthorized: Bool = false) {
         self.package = package
         self.effectiveTools = effectiveTools
         self.coordinator = coordinator
         self.deadline = deadline
+        self.invocation = invocation
+        self.preauthorized = preauthorized
+    }
+
+    /// 预授权动作类门（PHASE3 §4）：判定单
+    /// 源 BridgePluginTriggers；非预授权运行
+    /// 恒放行（破坏性两段确认照常）。回错误
+    /// 信封或 nil。
+    func preauthGate(
+        kind: String, tool: String = "",
+        batchOps: [String] = []
+    ) -> String? {
+        guard preauthorized else { return nil }
+        guard BridgePluginTriggers
+            .preauthorizedAllowed(
+                kind: kind, tool: tool,
+                batchOps: batchOps)
+        else {
+            DiagLog.shared.log(.warn,
+                "PLUGIN trigger_not_preauthorized "
+                + "id=\(package.id) kind=\(kind) "
+                + "tool=\(tool) "
+                + "src=plugin:\(package.id)")
+            return Self.envelopeError(
+                code: "trigger_not_preauthorized",
+                message: "action not allowed in "
+                    + "preauthorized trigger run: "
+                    + (tool.isEmpty ? kind : tool))
+        }
+        return nil
     }
 
     func execute() -> (ok: Bool, detail: String,
@@ -461,6 +505,19 @@ final class PluginRunSession {
             netBlock,
             forKeyedSubscript: "__momentNet"
                 as NSString)
+        let aiBlock: @convention(block)
+            (String) -> String = { [weak self] argsJSON in
+            guard let self else {
+                return Self.envelopeError(
+                    code: "plugin_host_unavailable",
+                    message: "host session ended")
+            }
+            return self.ai(argsJSON: argsJSON)
+        }
+        context.setObject(
+            aiBlock,
+            forKeyedSubscript: "__momentAI"
+                as NSString)
         let configBlock: @convention(block)
             (String, String) -> String = {
             [weak self] op, key in
@@ -505,6 +562,11 @@ final class PluginRunSession {
             uiBlock,
             forKeyedSubscript: "__momentUI"
                 as NSString)
+        context.setObject(
+            BridgeJSON.stringify(
+                invocation.jsonObject) ?? "{}",
+            forKeyedSubscript: "__momentInvocation"
+                as NSString)
         context.evaluateScript("""
         (function () {
           var call = __momentCall;
@@ -515,7 +577,10 @@ final class PluginRunSession {
           var data = __momentData;
           var share = __momentShare;
           var net = __momentNet;
+          var ai = __momentAI;
           var config = __momentConfig;
+          var invocation = Object.freeze(
+            JSON.parse(__momentInvocation));
           function configOp(op, key) {
             var env = JSON.parse(config(op,
               String(key || "")));
@@ -553,6 +618,7 @@ final class PluginRunSession {
             return env.result;
           }
           this.moment = Object.freeze({
+            invocation: invocation,
             call: function (tool, args) {
               var raw = call(String(tool),
                 JSON.stringify(args || {}));
@@ -611,6 +677,14 @@ final class PluginRunSession {
                 return env.result;
               }
             }),
+            ai: Object.freeze({ generate:
+              function (payload) {
+                var env = JSON.parse(ai(JSON
+                  .stringify(payload || {})));
+                if (!env.ok) { var e = new Error(
+                  env.message || env.code);
+                  e.code = env.code; throw e; }
+                return env.result; } }),
             data: Object.freeze({
               get: function (key) {
                 return dataOp("get", key);
@@ -653,104 +727,6 @@ final class PluginRunSession {
         ]) ?? "{\"ok\":false,\"code\":\"internal\"}"
     }
 
-    /// moment.config 原生侧：只读非密值，
-    /// secret 恒 null、未声明/未填 undefined
-    /// （信封 undefined 位区分 null）；deadline/
-    /// 配额门与 moment.call 同口径。
-    private func configOp(
-        _ op: String, key: String) -> String {
-        if cancelled {
-            return Self.envelopeError(
-                code: "plugin_cancelled",
-                message: "plugin run cancelled "
-                    + "by user or system")
-        }
-        guard Date() < currentDeadline else {
-            return Self.envelopeError(
-                code: "plugin_timeout",
-                message: "plugin execution "
-                    + "deadline exceeded")
-        }
-        callCount += 1
-        onProgress?(callCount)
-        guard callCount
-            <= BridgePluginHost.maxCallsPerRun
-        else {
-            return Self.envelopeError(
-                code: "plugin_quota_exceeded",
-                message: "call quota exceeded")
-        }
-        switch op {
-        case "get":
-            let value = BridgePluginConfigStore
-                .scriptValue(package.manifest,
-                             key: key)
-            return BridgeJSON.stringify([
-                "ok": true,
-                "result": value ?? NSNull(),
-                "undefined": value == nil,
-            ]) ?? Self.envelopeError(
-                code: "internal",
-                message: "result encode failed")
-        case "has":
-            return BridgeJSON.stringify([
-                "ok": true,
-                "result": BridgePluginConfigStore
-                    .scriptHas(package.manifest,
-                               key: key),
-            ]) ?? Self.envelopeError(
-                code: "internal",
-                message: "result encode failed")
-        default:
-            return Self.envelopeError(
-                code: "invalid_params",
-                message: "unknown config op: "
-                    + op)
-        }
-    }
-
-    /// moment.data 原生侧：deadline/配额门与
-    /// moment.call 同口径（Web data 计配额），
-    /// 隔离区存储单点 BridgePluginDataStore。
-    private func dataOp(
-        _ op: String, key: String,
-        valueJSON: String) -> String {
-        if cancelled {
-            return Self.envelopeError(
-                code: "plugin_cancelled",
-                message: "plugin run cancelled "
-                    + "by user or system")
-        }
-        guard Date() < currentDeadline else {
-            return Self.envelopeError(
-                code: "plugin_timeout",
-                message: "plugin execution "
-                    + "deadline exceeded")
-        }
-        callCount += 1
-        onProgress?(callCount)
-        guard callCount
-            <= BridgePluginHost.maxCallsPerRun
-        else {
-            return Self.envelopeError(
-                code: "plugin_quota_exceeded",
-                message: "call quota exceeded")
-        }
-        switch BridgePluginDataStore.perform(
-            pluginId: package.id, op: op,
-            key: key, valueJSON: valueJSON) {
-        case .success(let result):
-            return BridgeJSON.stringify([
-                "ok": true, "result": result,
-            ]) ?? Self.envelopeError(
-                code: "internal",
-                message: "result encode failed")
-        case .failure(let e):
-            return Self.envelopeError(
-                code: e.code, message: e.message)
-        }
-    }
-
     /// moment.ui 原生侧四门：deadline/配额
     /// 共用、manifest 逐项声明、配对 ui
     /// scope、引擎停止/安全面（引擎内判）。
@@ -758,6 +734,8 @@ final class PluginRunSession {
     private func driveUI(
         _ action: String,
         argsJSON: String) -> String {
+        if let denied = preauthGate(
+            kind: "ui") { return denied }
         if cancelled {
             return Self.envelopeError(
                 code: "plugin_cancelled",
@@ -915,6 +893,14 @@ final class PluginRunSession {
                 code: "invalid_params",
                 message: "args must be a JSON object")
         }
+        let batchOps = (args["ops"]
+            as? [[String: Any]] ?? [])
+            .compactMap { $0["tool"] as? String }
+        if let denied = preauthGate(
+            kind: "call", tool: tool,
+            batchOps: batchOps) {
+            return denied
+        }
         let sem = DispatchSemaphore(value: 0)
         var outcome: [String: Any]?
         let coordinator = self.coordinator
@@ -961,6 +947,21 @@ final class PluginRunSession {
         }
         let payload = BridgeJSON.parseObject(text)
             ?? [:]
+        // 自身写入登记（触发自激环抑制源）：
+        // 写面成功按目标篇登记，事件差分命中
+        // 近窗同篇不触发本插件。
+        if !isError,
+           BridgeDispatcher.dataWriteTools
+            .contains(tool),
+           let memoId = (args["memoId"]
+               as? String)
+               ?? (payload["id"] as? String)
+               ?? (payload["memoId"] as? String) {
+            BridgePluginTriggerScheduler.shared
+                .noteSelfWrite(
+                    pluginId: package.id,
+                    memoId: memoId)
+        }
         if isError {
             return Self.envelopeError(
                 code: payload["code"] as? String

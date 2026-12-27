@@ -3,8 +3,9 @@
 # 2026-12-27 派单，随 276 合批；275 合批
 # 口径不变）：manifest 三面声明解析校验 +
 # 规范形哈希进签名载荷 p3 段 + 索引对账；
-# 渲染/调度/AI 注入下一段，features 三面
-# 不翻 true。
+# 渲染/调度/AI 注入启用段已落地，
+# features 三面认声明∩授权/模块在位
+# （命令位只开 slash，见 PHASE3 §3）。
 # 负对照：三面未结构化入 manifest、声明
 # 值域放宽（未知键/命令超 16/触发超 8/
 # placements 未知位/触发隐私主题/shortcut
@@ -62,9 +63,9 @@ checks = {
       all(i >= 0 for i in seg_order)
       and seg_order == sorted(seg_order)
       and "m.phase3.isEmpty" in payload
-      and '"commands": false' in index
-      and '"triggers": false' in index
-      and '"ai": false' in index,
+      and '"commands": BridgePluginCommands' in index
+      and '"triggers": BridgePluginTriggers' in index
+      and '"ai": aiCap.featuresAi' in index,
   "index_reconcile":
       "entry.phase3?.canonicalForm" in index
       and "indexEntry: true" in index,
@@ -139,7 +140,7 @@ print("CC369 FAIL " + ",".join(bad) if bad
 PYEOF
 )
 if [ "$ord369" = "CC369 OK" ]; then
-  ok "CC369 宿主API三期契约iOS在位（manifest结构化phase3/声明值域/规范形哈希/p3段序位与缺省不变/索引对账/features恒false）"
+  ok "CC369 宿主API三期契约iOS在位（manifest结构化phase3/声明值域/规范形哈希/p3段序位与缺省不变/索引对账/features认声明∩授权）"
 else
   bad "CC369 宿主API三期契约漂移：$ord369"
 fi

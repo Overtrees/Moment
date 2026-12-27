@@ -769,6 +769,18 @@ extension BridgePluginSectionView {
                             manifest: item.package
                                 .manifest)
                     }
+                    // 命令位逐插件授权（默认关，
+                    // PHASE3 §3；无声明不呈现）。
+                    BridgePluginCommandGrantView(
+                        manifest: item.package
+                            .manifest)
+                    // AI 段（独立授权逐 mode 勾
+                    // 选/日上限/用量账，PHASE3 §5）。
+                    BridgePluginAISection(item: item)
+                    // 触发段（授权勾选/策略/待跑/
+                    // 运行账，PHASE3 §4）。
+                    BridgePluginTriggerSection(
+                        item: item)
                     Button(role: .destructive) {
                         ui.confirmUninstallId = id
                     } label: {

@@ -28,6 +28,7 @@ enum BridgeSafetySurface {
         "moment.safety.note-lock-verify",
         "moment.safety.share",
         "moment.safety.config",
+        "moment.safety.commands",
     ]
     /// 系统呈现安全面类名（确认/分享）。
     static let presentedClassNames: Set<String> = [

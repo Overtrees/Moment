@@ -485,7 +485,7 @@ fn EditorInner(
 
     hooks::use_focus_requests(focus_req, dom_set);
 
-    hooks::use_slash_click(doc, title, data, slash_click, focus_req, md_edit, dom_set, persist.clone(), active_edit, hist, hist_idx, hist_clock, layout_sig);
+    hooks::use_slash_click(doc, title, data, slash_click, focus_req, md_edit, dom_set, persist.clone(), active_edit, hist, hist_idx, hist_clock, layout_sig, manifest, memo_id.clone());
     hooks::use_link_submit(doc, title, data, link_click, link_for, persist.clone(), focus_req, active_edit, panel, hist, hist_idx, hist_clock, layout_sig);
 
     hooks::use_scroll_watch(panel, title_editing, ed_scroll, show_export, export_closing, menu_open, export_gen, export_anim, export_to_menu, menu_closing, menu_gen, bg_open);
@@ -1189,9 +1189,9 @@ fn EditorInner(
             }
             TextSheetLayer { text_sheet, text_sheet_closing, text_sheet_gen, sheet_edit, sheet_draft, doc, title, data, persist: persist.clone() }
             if let Some((bid, filter, ax, atop, abottom)) = panel_state {
-                SlashPanel { bid, filter, anchor_x: ax, anchor_top: atop, anchor_bottom: abottom, panel, slash_click, link_for, link_pos, link_click }
+                SlashPanel { bid, filter, locked: *locked_sig.read() && !crate::note_lock::session_unlocked(&memo_id), anchor_x: ax, anchor_top: atop, anchor_bottom: abottom, panel, slash_click, link_for, link_pos, link_click }
             } else if let Some(bid) = link_state {
-                SlashPanel { bid, filter: String::new(), anchor_x: link_x, anchor_top: link_top, anchor_bottom: link_bottom, panel, slash_click, link_for, link_pos, link_click }
+                SlashPanel { bid, filter: String::new(), locked: *locked_sig.read() && !crate::note_lock::session_unlocked(&memo_id), anchor_x: link_x, anchor_top: link_top, anchor_bottom: link_bottom, panel, slash_click, link_for, link_pos, link_click }
             }
         }
     }

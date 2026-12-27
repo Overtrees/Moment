@@ -131,6 +131,9 @@ cp plugin-host/share.js dist/plugin-share.js
 cp plugin-host/config.js dist/plugin-config.js
 cp plugin-host/net.js dist/plugin-net.js
 cp plugin-host/attachment-handles.js dist/plugin-attachment-handles.js
+cp plugin-host/commands.js dist/plugin-commands.js
+cp plugin-host/triggers.js dist/plugin-triggers.js
+cp plugin-host/ai.js dist/plugin-ai.js
 cp plugin-host/host.js dist/plugin-host.js
 cp plugin-host/connection.js dist/plugin-connection.js
 cp plugin-host/panel.js dist/plugin-panel.js

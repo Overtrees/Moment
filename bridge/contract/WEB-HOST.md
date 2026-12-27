@@ -49,9 +49,11 @@ moment.data               // 双端隔离区同语义同配额
   `tools` 只回真可调集（声明 ∩ 授权含 read 门
   ∩ 本端实现）排序数组，`declaredTools` 回声明
   全集、`layers` 按 read/write/ops 拆有效集；
-  `features` 缺面回 `false` 不缺键（ai/
-  commands/triggers 现行 false；net/share/
-  config/attachments 认声明∩开关/模块/钩子）；
+  `features` 缺面回 `false` 不缺键（commands
+  认声明∩逐插件授权、只开 slash 一面并带
+  `capabilities.commands` 形态明细；
+  net/share/config/attachments 认声明∩
+  开关/模块/钩子）；
   `limits` 回实际生效上限全集（含 confirm/log/
   data/queue/event 上限），`timeoutSeconds`/
   `maxCalls` 兼容保留。
@@ -101,21 +103,33 @@ moment.data               // 双端隔离区同语义同配额
   钩子接 Rust 真存储、锁定篇默认不可读）；
   iOS 注入未落地 `features.attachments` 恒
   false 如实分端。
-- 声明式命令扩展位（三期）：斜杠、工具栏、
-  菜单、首页，宿主渲染禁自绘 HTML；自定义
-  块型远期。声明契约段已落地（双端校验 +
-  签名 p3 段 + 索引对账，见 `PHASE3.md`），
-  渲染未落地、`features.commands` 恒 false。
-- 触发声明（三期）：后台预授权只许非破坏动
-  作类，外发与删除定时运行不预授权；Web 只
-  报打开时补跑，不冒充后台。声明契约段同上
-  已落地，调度未落地、`features.triggers`
-  恒 false。
-- `moment.ai.generate`（三期）：端侧优先，用
-  户自带密钥 OpenAI-compatible 先行，独立授
-  权明示提供商。声明契约段同上已落地（byok
-  槽指向 config secret、域名在 network 内），
-  注入未落地、`features.ai` 恒 false。
+- 声明式命令扩展位（三期启用段 slash 已
+  落）：斜杠面板宿主原生渲染插件组、点击
+  运行对应 commandId、逐插件授权默认关
+  （详情勾选，安全面
+  `moment.safety.commands`），判定单源
+  plugin-host/commands.js；工具栏/菜单/
+  首页声明可装但未渲染，placements 如实
+  只回 `["slash"]`。规格见 `PHASE3.md` §3。
+- 触发（三期启用段已落）：后台预授权只许
+  非破坏动作类，外发与删除定时运行不预授
+  权；Web 只报打开时补跑（catch-up-on-open，
+  面板打开补跑 + 打开期间 60s tick），不冒
+  充后台，shortcut 本端永不触发。
+  `features.triggers` 认 triggers.js 模块在
+  位翻开并带形态明细，授权逐插件勾选默认
+  关。详见 `PHASE3.md` §4。
+- `moment.ai.generate`（三期启用段已落）：
+  端侧优先（Web 浏览器内置 LanguageModel，
+  无可用回 `ai_provider_unavailable` 不冒
+  充），用户自带密钥 OpenAI-compatible
+  （宿主拼 `https://<host>:443/v1/chat/
+  completions`、凭据认 config secret 精确
+  字段注入，插件不见明文），独立授权默认
+  关逐 mode 勾选绑声明指纹、用量账本机当
+  日。`features.ai` 认声明∩授权∩钩子，
+  形态明细认 `capabilities.ai`。判定单源
+  plugin-host/ai.js，规格见 `PHASE3.md` §5。
 
 ## 权限模型（声明 ∩ 配对）
 
@@ -411,7 +425,8 @@ logMaxChars:512}`（双端同值）/
 `features{call,confirm,log,uiDrive,data,
 events,queue,queueDrain,net,share,config,
 ai,commands,triggers,attachments}`
-（ai/commands/triggers 未落地恒 false）/
+（commands 认声明∩授权、形态明细
+`commands{placements,declared,granted}`）/
 `events{transport,sealed,topics,
 queueCap,poll}` / `queue{transport,enqueue,
 drain,pendingMax,ttlMinMs,ttlMaxMs,
@@ -626,10 +641,10 @@ bridge 面）。
 | 13 | relay 队列 | isError 记 failed 不记 done；无回包退避不堵 FIFO；attempts 封顶 5 转 dead 死信 |
 | 14 | 双端同脚本 | core-subset 同一脚本双端跑、结果摘要逐项一致（平台字段除外）；未跑腿如实标注层级 |
 
-| 15 | 计划面不冒充 | `ai`、命令位、触发启用段未落地前双端不注入、不虚报 `capabilities`（`features.commands/triggers/ai` 恒 false）；连接器只回待发载荷不冒充直发 |
+| 15 | 计划面不冒充 | 三期三面启用段已落（命令位 slash 一面、触发调度、AI 注入），features 认声明∩授权/模块在位带形态明细，未开面（toolbar/noteMenu/home、shortcut 本端）不虚报；连接器只回待发载荷不冒充直发 |
 | 16 | config 契约 | 带 config 声明签名包 Web 解析+验签过、换序同哈希；篡改 schema/整段增删验签拒；secret 带 default/key 重复/未知键/select options 缺失/label 与 option 含竖线/text default 含换行或竖线等负例同拒 `invalid_params`（作者工具同文案拒）；缺省 config 存量载荷逐字节不变；iOS cfg 段位置序、文案与竖线禁入源码静态对账（非 iOS 实跑）；`features.config` 实现段落地后双端回 true（Web 认模块在位） |
 | 17 | config 实现 | Web config.js 实跑：非密存读/default 预填、secret AES-GCM 密文落盘无明文、脚本 get secret 恒 null/未声明 undefined、has/missingRequired、required 未填运行拒 `plugin_config_missing`、值校验负例（超 8192/select 越界/number 非有限/未声明 key 整批拒）、更新对账（type 变更删/换钥清 secret 非密保留）、卸载清全部、凭据槽绑定（单 secret 默认绑/多字段无绑 `net_credential_missing`/未填同码）、面板表单安全标记与同源风险注文案静态在位；iOS Keychain ThisDeviceOnly/表单标记/脚本面源码静态对账（非 iOS 实跑） |
-| 18 | 三期契约 | 带命令位/触发/AI 声明签名包 Web 解析+验签过、换序同哈希；篡改任一面/整段增删验签拒、删 contributes 悬空引用声明拒；命令位未知位/触发隐私主题/预授权 shortcut/AI byok 缺槽或域名未声明等负例同拒 `invalid_params`（作者工具同文案拒）；缺省三面存量载荷逐字节不变；索引三面漂移点名；iOS p3 段位置序与值域字面源码静态对账（非 iOS 实跑）；`features.commands/triggers/ai` 启用段落地前恒 false |
+| 18 | 三期契约 | 带命令位/触发/AI 声明签名包 Web 解析+验签过、换序同哈希；篡改任一面/整段增删验签拒、删 contributes 悬空引用声明拒；命令位未知位/触发隐私主题/预授权 shortcut/AI byok 缺槽或域名未声明等负例同拒 `invalid_params`（作者工具同文案拒）；缺省三面存量载荷逐字节不变；索引三面漂移点名；iOS p3 段位置序与值域字面源码静态对账（非 iOS 实跑）；启用段向量见 PHASE3 §3/§4/§5（命令位 slash 双端、触发调度、AI 注入，含负对照） |
 
 ## 一致共享审计收敛（2026-12-27）
 

@@ -26,8 +26,10 @@
 // 面板接真实存储，锁定篇不可读）、moment.net
 // （net 声明∩第五维授权默认关∩逐次确认，
 // net.js 判定+fetch 传输、hooks.net 呈现
-// 确认面）、moment.config（config 声明、
-// 脚本只读非密）在位，
+// 确认面）、moment.ai（ai 声明∩独立授权
+// 默认关，ai.js 判定+端侧/byok 传输、
+// hooks.ai 注入）、moment.config（config
+// 声明、脚本只读非密）在位，
 // capabilities/bridge_status 如实标注。
 (function (global) {
   "use strict";
@@ -249,11 +251,16 @@
   // ── 三期声明（命令位/触发/AI 契约段）──
   // manifest 可选 contributes.commands /
   // triggers / ai，规格真源 bridge/contract/
-  // PHASE3.md。本段只做声明校验、规范形哈希
-  // 进签名载荷 p3 段与索引对账；宿主渲染、
-  // 调度与 moment.ai 注入未落地，
-  // features.commands/triggers/ai 恒 false
-  // 不虚报，存量包零行为变更。校验与规范形
+  // PHASE3.md。本段做声明校验、规范形哈希
+  // 进签名载荷 p3 段与索引对账；触发启用段
+  // （调度/运行账/确认策略/预授权动作类）认
+  // triggers.js，features.triggers 随模块在
+  // 位翻开；AI 启用段认 ai.js（独立授权+
+  // 提供商注入+用量账），features.ai 认声
+  // 明∩授权；命令位 slash 一面双端已启用
+  // （commands.js 判定单源，features 认
+  // 声明∩授权），存
+  // 量包零行为变更。校验与规范形
   // 与 iOS/作者工具 sign-plugin.mjs 同式：
   // 不合规整包拒 invalid_params。规范形行：
   // cmd|id|title|placements(\u001f 连接)|
@@ -665,8 +672,8 @@
     // 三期声明校验（命令位/触发/AI）：只校验
     // 不回填规范形（manifest 保作者原文，签名
     // p3 段与索引对账各自规范化同认一式）；
-    // features 恒 false 不渲染不调度不注入
-    // （契约段，见 PHASE3.md）。
+    // 启用段 features 各认其面（见
+    // PHASE3.md 分段开关）。
     validatePhase3(manifest);
     const body = source.slice(close + 2);
     if (!body.trim())
@@ -895,6 +902,41 @@
     // 分端）；逐 op 授权/锁定门在注册表核。
     const attUsable = manifest.attachments === true
       && typeof hooks.attachments === "function";
+    // features.commands 认声明（本端可达位
+    // slash）∩逐插件授权（默认关，commands.js
+    // 单点判定）；模块缺席恒 false 不虚报。
+    const cmdMod = global.MomentPluginCommands;
+    const cmdCap = cmdMod
+      ? cmdMod.capability(manifest,
+          hooks.commandGrant)
+      : null;
+    // features.triggers 认 triggers.js 调度模
+    // 块在位（schedule/event 翻开、shortcut 本
+    // 端恒关，形态 catch-up-on-open 如实标注，
+    // PHASE3 §6）；授权另回 triggers.granted，
+    // 不以声明/授权冒充能力。模块缺席恒 false。
+    const trgMod = global.MomentPluginTriggers;
+    const trgCap = trgMod
+      ? trgMod.capability(manifest,
+          hooks.triggerStore || null)
+      : null;
+    // features.ai 认 ai.js 分段全开 ∩ 声明
+    // ∩ 独立授权（默认关、绑声明指纹）∩
+    // hooks.ai 注入钩子在位；缺一回 false
+    // 不虚报（capabilitiesFor 无钩子恒
+    // false）。授权/用量另回 ai 对象。
+    const aiMod = global.MomentPluginAI;
+    const aiCap = aiMod
+      ? aiMod.capability({ manifest,
+          platform: "web",
+          grant: hooks.aiGrant
+            || aiMod.loadGrant(manifest.id),
+          usage: aiMod.loadUsage(manifest.id),
+          segments: aiMod.SEGMENTS })
+      : null;
+    const aiUsable = !!(aiCap
+      && aiCap.featuresAi
+      && typeof hooks.ai === "function");
     return {
       apiVersion: REGISTRY.apiVersion,
       hostVersion: HOST_VERSION,
@@ -907,7 +949,10 @@
         write: grants.write === true,
         ops: grants.ops === true,
         ui: grants.ui === true,
-        net: !!(netCap && netCap.grantsNet) },
+        net: !!(netCap && netCap.grantsNet),
+        ai: !!(aiCap && aiCap.grantsAi),
+        commands: !!(cmdCap
+          && cmdCap.commands.granted) },
       timeoutSeconds: LIMITS.timeoutMs / 1000,
       maxCalls: LIMITS.maxCalls,
       limits: { timeoutMs: LIMITS.timeoutMs,
@@ -935,9 +980,24 @@
         queue: true, queueDrain: true,
         net: netUsable, share: shareUsable,
         config: configUsable,
-        ai: false, commands: false, triggers: false,
+        ai: aiUsable,
+        commands: !!(cmdCap
+          && cmdCap.featuresCommands),
+        triggers: !!(trgCap
+          && trgCap.featuresTriggers),
         attachments: attUsable },
       uiDrive: grants.ui === true ? uiDeclared : [],
+      commands: cmdCap ? cmdCap.commands : {
+        placements: [], declared: [],
+        granted: false },
+      triggers: trgCap ? trgCap.triggers : {
+        form: "catch-up-on-open", schedule: false,
+        event: false, shortcut: false,
+        declared: [], granted: false,
+        ledgerPersistent: false,
+        policies: ["skip", "defer",
+          "preauthorized"],
+        deferExpireMs: 86400000 },
       net: netCap ? netCap.net : {
         declared: [], grantedHosts: [],
         confirmPolicy: "always",
@@ -945,6 +1005,15 @@
         limits: { requestBodyBytes: 262144,
           responseBodyBytes: 262144,
           timeoutMs: 15000, maxRequestsPerRun: 20 } },
+      ai: aiCap ? aiCap.ai : {
+        declaredModes: [], grantedModes: [],
+        host: null, model: null,
+        credentialSlot: null, dailyLimit: 100,
+        usageToday: null, onDeviceAvailable: null,
+        limits: { promptBytes: 32768,
+          systemBytes: 8192,
+          maxOutputTokens: 4096, maxPerRun: 5,
+          timeoutMs: 120000 } },
       implementedTools: [...IMPLEMENTED].sort(),
       events: { transport: "web-local", sealed: false,
         topics: [...EVENT_TOPICS],
@@ -1062,6 +1131,10 @@
       marker: "moment.safety.share" },
     { id: "net-confirm", kind: "dom",
       marker: "moment.safety.net-confirm" },
+    { id: "ai-grant", kind: "dom",
+      marker: "moment.safety.ai-grant" },
+    { id: "commands", kind: "dom",
+      marker: "moment.safety.commands" },
     { id: "confirm", kind: "native",
       marker: "moment.safety.confirm" },
     { id: "note-lock-verify", kind: "dom",
@@ -1845,6 +1918,22 @@
       actionTokens.delete(args.actionToken);
       return null;
     }
+    // 预授权动作类门（PHASE3 §4）：后台预授
+    // 权运行只许非破坏类，判定单源
+    // triggers.js classifyAction；模块缺席而
+    // 预授权运行一律拒（fail-closed，不静默
+    // 放行破坏动作）。前台/手动/defer 点按运
+    // 行 hooks.preauthorized 假，本门不介入，
+    // 破坏性两段确认照常。
+    function preauthGate(action) {
+      if (!hooks.preauthorized) return;
+      const T = global.MomentPluginTriggers;
+      if (!T || !T.preauthorizedAllowed(action))
+        throw err("trigger_not_preauthorized",
+          "action not allowed in preauthorized "
+          + "trigger run: "
+          + (action.tool || action.kind));
+    }
     function requireIdemKey(args) {
       if (!args.idempotencyKey
           || typeof args.idempotencyKey !== "string")
@@ -1953,6 +2042,16 @@
       emitEvent(store, "notes.changed", { kind, memoId });
       store.signatures = signaturesOf(memos);
       lsSet(LS_EVENTS, store);
+      // 触发事件源：写面变更标本插件来源
+      // （hooks.sourcePluginId 由运行钩子供，
+      // 调度器据此抑制自激环）；外部差分变更
+      // 在 diffOnEntry 另行上报无来源。
+      if (typeof hooks.onNotesChanged
+          === "function")
+        hooks.onNotesChanged({ memoId,
+          changeKind: kind,
+          sourcePluginId:
+            hooks.sourcePluginId || null });
     }
     (function diffOnEntry() {
       const store = loadEvents();
@@ -3701,6 +3800,7 @@
                 "batch op " + i + " tool not declared: "
                 + op.tool);
         }
+        preauthGate({ kind: "call", tool, args: a });
         // _queue 标记：显式入队不即时执行，回排队
         // 回执（TTL 取 _queue.ttlMs、钳制同 relay；
         // owner 绑 manifest.id，幂等在执行时认）。
@@ -3756,6 +3856,7 @@
       // 横幅一键停止后后续动作全拒 ui_drive_stopped
       // （即时断，不依赖插件配合，同 iOS 引擎）。
       async uiDrive(manifest, action, args) {
+        preauthGate({ kind: "ui", action });
         if (++calls > LIMITS.maxCalls)
           throw err("plugin_quota_exceeded");
         if (typeof hooks.uiStopped === "function"
@@ -3802,6 +3903,7 @@
       // 构造，门序同 iOS）；无钩子回 share_disabled
       // 不假成功（features.share 同认此钩子）。
       async share(manifest, payload) {
+        preauthGate({ kind: "share" });
         if (++calls > LIMITS.maxCalls)
           throw err("plugin_quota_exceeded");
         if (typeof hooks.share !== "function")
@@ -3816,6 +3918,7 @@
       // net_feature_disabled 不假成功
       // （features.net 同认此钩子）。
       async net(manifest, payload) {
+        preauthGate({ kind: "net" });
         if (++calls > LIMITS.maxCalls)
           throw err("plugin_quota_exceeded");
         if (typeof hooks.net !== "function")
@@ -3823,12 +3926,30 @@
             "moment.net is disabled");
         return hooks.net(manifest, payload);
       },
+      // moment.ai：配额计入 call 共用账（同
+      // iOS callCount），判定/独立授权/提供
+      // 商/用量账认 hooks.ai（面板以 ai.js
+      // createAI 构造，门序同 iOS）；预授权
+      // 运行云端恒拒认 ai.js authorize 的
+      // mode 过滤（classifyAction 同口径，
+      // 本面不另判 mode）；无钩子回
+      // ai_feature_disabled 不假成功
+      // （features.ai 同认此钩子）。
+      async ai(manifest, payload) {
+        if (++calls > LIMITS.maxCalls)
+          throw err("plugin_quota_exceeded");
+        if (typeof hooks.ai !== "function")
+          throw err("ai_feature_disabled",
+            "moment.ai is disabled");
+        return hooks.ai(manifest, payload);
+      },
       // moment.config 只读面：非密回有效值、
       // secret 恒 null、未声明/未填 undefined；
       // 配额计入 call 共用账。config.js 缺席
       // 回 plugin_config_unavailable 不假成功
       // （features.config 同认模块在位）。
       config(manifest, op, key) {
+        preauthGate({ kind: "config", op });
         if (++calls > LIMITS.maxCalls)
           throw err("plugin_quota_exceeded");
         const C = global.MomentPluginConfig;
@@ -3848,6 +3969,7 @@
       // iOS 同形状态机）；无钩子回
       // attachment_feature_disabled 不假成功。
       async attachments(manifest, op, args) {
+        preauthGate({ kind: "attachments", op });
         if (++calls > LIMITS.maxCalls)
           throw err("plugin_quota_exceeded");
         if (typeof hooks.attachments !== "function")
@@ -3858,6 +3980,7 @@
       // moment.data 隔离区：命名空间认 manifest.id，
       // 配额/键数/单值上限如实拒。
       data(manifest, op, key, value) {
+        preauthGate({ kind: "data", op });
         if (++calls > LIMITS.maxCalls)
           throw err("plugin_quota_exceeded");
         const pluginId = manifest?.id;
@@ -3965,6 +4088,7 @@
         u8=new Uint8Array(sab);
         manifest=d.manifest;grants=d.grants;
         const moment=Object.freeze({
+          invocation:Object.freeze(d.invocation||{kind:"manual"}),
           call(tool,args){return unwrap(syncRequest(
             {kind:"call",tool,args:args||{}}));},
           confirm(title,message){return unwrap(syncRequest(
@@ -3977,6 +4101,10 @@
           net:Object.freeze({
             request(payload){return unwrap(syncRequest(
               {kind:"net",payload:payload||{}}));},
+          }),
+          ai:Object.freeze({
+            generate(payload){return unwrap(syncRequest(
+              {kind:"ai",payload:payload||{}}));},
           }),
           config:Object.freeze({
             get(key){return unwrap(syncRequest(
@@ -4223,10 +4351,37 @@
                 armTimer();
               }
             }
+            else if (req.kind === "ai") {
+              // AI 等待不计执行超时（PHASE3
+              // §5，同 confirm 顺延）；单次上限
+              // 120s 认 ai.js，泵侧上界留余量
+              // 回 ai_timeout 不挂泵。
+              pauseTimer();
+              try {
+                value = await Promise.race([
+                  dispatcher.ai(pkg.manifest,
+                    req.payload),
+                  new Promise((_, reject) =>
+                    setTimeout(() => reject(err(
+                      "ai_timeout",
+                      "ai generation timed out")),
+                      125000)),
+                ]);
+              } finally {
+                armTimer();
+              }
+            }
             else if (req.kind === "attachments")
               value = await dispatcher.attachments(
                 pkg.manifest, req.op, req.args);
             else if (req.kind === "confirm") {
+              // 预授权运行 confirm 恒拒（PHASE3
+              // §4），不弹窗不降级为已确认。
+              if (hooks.preauthorized)
+                throw err(
+                  "trigger_not_preauthorized",
+                  "confirm not allowed in "
+                  + "preauthorized trigger run");
               if (++confirmCount
                   > LIMITS.confirmMaxPerRun)
                 throw err("plugin_quota_exceeded",
@@ -4289,6 +4444,14 @@
       const pumpDone = pump();
       worker.postMessage({ sab, body: pkg.body,
         manifest: pkg.manifest, grants,
+        // 调用上下文冻结注入（PHASE3 §3）：手
+        // 动运行 kind:"manual"，触发运行认调度
+        // 器 invocation（runId/triggerId/event，
+        // 后台永不带选区与正文）。
+        invocation: hooks.invocation
+          || { kind: "manual",
+               runId: "manual-" + Date.now()
+                 .toString(36) },
         capabilities: capabilities(
           pkg.manifest, grants, hooks) });
       const out = await done;

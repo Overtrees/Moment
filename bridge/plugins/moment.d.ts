@@ -1,9 +1,15 @@
 // Moment 扩展脚本类型声明（作者工具链，
 // 三期契约 bridge/contract/PHASE3.md §7）。
-// 类型在位不冒充运行时注入：命令位/触发/AI
-// 面开关默认关，features.commands/triggers/
-// ai 恒 false 时宿主不渲染、不调度、不注入
-// moment.ai 与 moment.invocation；插件须先探
+// 类型在位不冒充运行时注入：触发面已启用
+// （features.triggers 认调度模块在位，形态
+// 明细 capabilities.triggers，授权默认关逐
+// 插件勾选），moment.invocation 已注入；
+// 命令位已启用 slash 一面（features.commands
+// 认声明∩逐插件授权，授权默认关，形态明细
+// capabilities.commands）；AI 已启用
+// （features.ai 认声明∩独立授权，授权默认
+// 关逐 mode 勾选，形态明细
+// capabilities.ai）；插件须先探
 // moment.capabilities().features 再用。
 
 interface MomentCapabilities {
@@ -15,7 +21,9 @@ interface MomentCapabilities {
   layers: { read: string[]; write: string[];
     ops: string[] };
   grants: { read: boolean; write: boolean;
-    ops: boolean; ui: boolean };
+    ops: boolean; ui: boolean;
+    net?: boolean; ai?: boolean;
+    commands?: boolean };
   features: {
     call: boolean; confirm: boolean;
     log: boolean; uiDrive: boolean;
@@ -25,6 +33,17 @@ interface MomentCapabilities {
     config: boolean; ai: boolean;
     commands: boolean; triggers: boolean;
     attachments?: boolean;
+  };
+  commands?: {
+    placements: string[];
+    declared: string[]; granted: boolean;
+  };
+  triggers?: {
+    form: string; schedule: boolean;
+    event: boolean; shortcut: boolean;
+    declared: string[]; granted: boolean;
+    ledgerPersistent: boolean;
+    policies: string[]; deferExpireMs: number;
   };
   limits: Record<string, number>;
   timeoutSeconds: number;
@@ -91,7 +110,9 @@ interface MomentPluginApi {
     text?: string; url?: string }):
     { presented: boolean; completed: boolean;
       target: string | null };
-  /** AI 生成面（三期，features.ai 默认关）。 */
+  /** AI 生成面（三期启用段，features.ai
+   * 认声明∩独立授权、默认关；端侧无可用
+   * 回 ai_provider_unavailable 不冒充）。 */
   ai?: {
     generate(args: MomentAiGenerateArgs):
       MomentAiGenerateResult;
