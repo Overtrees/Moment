@@ -81,7 +81,8 @@ pub use mathml::{
 };
 pub use save_gen::{CancelOutcome, SaveGenMachine, SaveTicket, SubmitDecision, SubmitOutcome};
 pub use search::{
-    normalize_search_query, search_haystack, search_matches, SearchHaystack,
+    normalize_search_query, search_haystack, search_haystack_unlocked, search_matches,
+    SearchHaystack,
 };
 pub use slash_spec::{
     slash_source_spec, slash_spec, slash_table_source, SlashSourceSpec, SlashSpec,
