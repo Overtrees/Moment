@@ -168,7 +168,8 @@
    "probe_editor_scrollbars",
    "probe_web_visual_consistency",
    "probe_web_plugin_host",
-   "probe_find_theme"
+   "probe_find_theme",
+   "probe_glass_frost"
   ]
  },
  "retired_20261207": [

@@ -1528,7 +1528,11 @@ grep -qF "@supports (backdrop-filter: blur($CSS_HAIRLINE)) or (-webkit-backdrop-
 for CSSF in base.css editor.css panels.css; do
   ALLBF=$(grep -o 'backdrop-filter:' "$WEB/styles/$CSSF" | wc -l)
   WEBKITBF=$(grep -o '\-webkit-backdrop-filter:' "$WEB/styles/$CSSF" | wc -l)
-  [ $((ALLBF - WEBKITBF)) -eq "$WEBKITBF" ] || bad "§24 $CSSF backdrop-filter 标准/前缀声明不成对（标准 $((ALLBF - WEBKITBF)) vs -webkit $WEBKITBF）"
+  # 减少透明全局关断是唯一合法未成对 -webkit- 行
+  # （标准版认令牌 none 同步关断，fix_web_glass_frost）：
+  # 计数先扣该行，余下仍须严格成对。
+  UNPAIRED=$(grep -cF '* { -webkit-backdrop-filter: none !important; }' "$WEB/styles/$CSSF" || true)
+  [ $((ALLBF - WEBKITBF)) -eq $((WEBKITBF - UNPAIRED)) ] || bad "§24 $CSSF backdrop-filter 标准/前缀声明不成对（标准 $((ALLBF - WEBKITBF)) vs -webkit $WEBKITBF，未成对关断 $UNPAIRED）"
 done
 # WebKit 展开锁（fix_web_glass_frost）：前缀版对 var()
 # 静默失效，构建期展开 -webkit- 字面量前置+标准 var
