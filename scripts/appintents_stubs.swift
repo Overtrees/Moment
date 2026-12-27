@@ -24,6 +24,7 @@ struct MemoItem {
     var updatedAt: String = ""
     var updatedDate: Date { Date() }
     var blocks: [BlockState] = []
+    var locked: Bool = false
     var deletedAtMs: Int64? { nil }
 }
 enum Clock {
@@ -59,6 +60,10 @@ enum Lang {
 }
 enum MomentLiveOps {
     static var notifyEnabled: Bool { false }
+    static func sourcedTitle(
+        _ source: NotifySource,
+        _ title: String) -> String { title }
+    enum NotifySource { case ext, app }
 }
 final class BridgeCoordinator {
     static let shared = BridgeCoordinator()
