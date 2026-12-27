@@ -55,7 +55,10 @@
       errDowngrade: "版本低于已安装版，拒绝降级",
       errIndex: "商店索引拉取或解析失败",
       errMismatch: "插件与商店条目不一致，已拒绝",
-      ui: "界面驱动", relay: "Relay 配对",
+      ui: "界面操控", granted: "已授予", notGranted: "未授予",
+      readDesc: "读取笔记与附件", writeDesc: "新建与编辑笔记",
+      opsDesc: "备份、清理与诊断", uiDesc: "代为点击与输入",
+      runStatus: "运行状态", permNote: "四层授权只约束 AI 与插件；应用权限在设置「权限」中。", relay: "Relay 配对",
       relayPaired: "已配对", relayUnpaired: "未配对",
       relayUnavailable: "Web 端尚未接入", pair: "配对",
       unpair: "解除配对",
@@ -92,7 +95,10 @@
       errDowngrade: "版本低於已安裝版，拒絕降級",
       errIndex: "商店索引拉取或解析失敗",
       errMismatch: "外掛與商店條目不一致，已拒絕",
-      ui: "介面驅動", relay: "Relay 配對",
+      ui: "介面操控", granted: "已授予", notGranted: "未授予",
+      readDesc: "讀取筆記與附件", writeDesc: "新建與編輯筆記",
+      opsDesc: "備份、清理與診斷", uiDesc: "代為點擊與輸入",
+      runStatus: "運行狀態", permNote: "四層授權只約束 AI 與外掛；應用權限在設定「權限」中。", relay: "Relay 配對",
       relayPaired: "已配對", relayUnpaired: "未配對",
       relayUnavailable: "Web 端尚未接入", pair: "配對",
       unpair: "解除配對",
@@ -137,7 +143,12 @@
       errIndex: "Failed to fetch or parse the store index",
       errMismatch:
         "Plugin does not match the store entry, rejected",
-      ui: "UI drive", relay: "Relay pairing",
+      ui: "UI control", granted: "Granted", notGranted: "Not granted",
+      readDesc: "Read notes and attachments",
+      writeDesc: "Create and edit notes",
+      opsDesc: "Backup, cleanup and diagnostics",
+      uiDesc: "Tap and type for you",
+      runStatus: "Runtime status", permNote: "These four layers bind AI and plugins only; app permissions live in Settings.", relay: "Relay pairing",
       relayPaired: "Paired", relayUnpaired: "Not paired",
       relayUnavailable: "Not available on Web yet",
       pair: "Pair", unpair: "Unpair",
@@ -179,7 +190,10 @@
       errDowngrade: "インストール済みより古い版です。ダウングレードを拒否しました",
       errIndex: "ストア索引の取得または解析に失敗",
       errMismatch: "ストア項目と一致しません。拒否しました",
-      ui: "UI 駆動", relay: "Relay ペアリング",
+      ui: "UI 操作", granted: "付与済み", notGranted: "未付与",
+      readDesc: "ノートと添付を読む", writeDesc: "ノートを作成・編集",
+      opsDesc: "バックアップ・整理・診断", uiDesc: "代わりにタップと入力",
+      runStatus: "実行状態", permNote: "四層は AI とプラグインのみを制限し、アプリ権限は設定にあります。", relay: "Relay ペアリング",
       relayPaired: "ペアリング済み",
       relayUnpaired: "未ペアリング",
       relayUnavailable: "Web では未対応",
@@ -219,7 +233,10 @@
       errDowngrade: "설치된 버전보다 오래되어 다운그레이드를 거부했습니다",
       errIndex: "스토어 색인을 가져오거나 해석하지 못했습니다",
       errMismatch: "스토어 항목과 일치하지 않아 거부했습니다",
-      ui: "UI 구동", relay: "Relay 페어링",
+      ui: "UI 조작", granted: "부여됨", notGranted: "부여 안 됨",
+      readDesc: "노트와 첨부 읽기", writeDesc: "노트 생성과 편집",
+      opsDesc: "백업, 정리와 진단", uiDesc: "대신 탭하고 입력",
+      runStatus: "실행 상태", permNote: "네 단계는 AI와 플러그인만 제한하며, 앱 권한은 설정에 있습니다.", relay: "Relay 페어링",
       relayPaired: "페어링됨", relayUnpaired: "페어링 안 됨",
       relayUnavailable: "Web에서는 아직 지원 안 함",
       pair: "페어링", unpair: "페어링 해제",
@@ -318,7 +335,8 @@
         <strong style="font-size:17px">${esc(t.title)}</strong>
         <button data-act="close">${esc(t.close)}</button></div>
       <div data-role="grants" data-safety="moment.safety.config" style="margin:12px 0"></div>
-      <div data-role="relay" style="margin:12px 0"></div>
+      <div style="font-weight:600;margin:12px 0 4px">${esc(t.runStatus)}</div>
+      <div data-role="relay" style="margin:4px 0 12px"></div>
       <div style="display:flex;gap:8px">
         <button data-tab="store">${esc(t.store)}</button>
         <button data-tab="installed">${esc(t.installed)}</button>
@@ -545,18 +563,64 @@
         expectedSha: entry.sha256, entry, isUpdate: true,
         src: "update", sourceLabel: entry.url });
     }
+    // AI 四层 2×2 格（扩展融合，与 iOS 同路径同色）：
+    // 查看 eye 蓝 / 修改 edit 粉 / 维护 wrench 青 /
+    // 界面操控 navigation 橙；图标路径与 icons.rs
+    // 同源字面，色认令牌回落值。
+    const CAP_ICONS = {
+      read: ["var(--color-accent,#007aff)",
+        "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z|M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"],
+      write: ["var(--cat-create,#d6336c)",
+        "M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"],
+      ops: ["var(--cat-diag,#008080)",
+        "M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3z"],
+      ui: ["var(--color-warning,#ff9500)",
+        "M22 2 11 13|M22 2l-7 20-4-9-9-4z"],
+    };
+    const capSvg = (layer) => {
+      const [color, d] = CAP_ICONS[layer];
+      const paths = d.split("|").map((seg) =>
+        `<path d="${seg}" stroke="${color}" stroke-width="2.2"`
+        + ` stroke-linecap="round" stroke-linejoin="round"`
+        + ` fill="none"/>`).join("");
+      return `<svg viewBox="0 0 24 24" width="22" height="22"`
+        + ` fill="none" aria-hidden="true">${paths}</svg>`;
+    };
     function renderGrants() {
-      grantsEl.innerHTML = `<span>${esc(t.grants)}</span> `
+      grantsEl.innerHTML =
+        `<div style="font-weight:600;margin-bottom:8px">`
+        + `${esc(t.grants)}</div>`
+        + `<div data-role="cap-grid" style="display:grid;`
+        + `grid-template-columns:1fr 1fr;gap:10px">`
         + ["read", "write", "ops", "ui"].map((layer) =>
-          `<label style="margin-left:10px">
-            <input type="checkbox" data-grant="${layer}"
-              ${grants[layer] ? "checked" : ""}
-              ${layer === "read" ? "disabled" : ""}>
-            ${esc(t[layer])}</label>`).join("");
+          `<label style="display:block;padding:12px;`
+          + `border-radius:16px;background:var(--glass-content-bg,rgba(127,127,127,.12));`
+          + `cursor:${layer === "read" ? "default" : "pointer"}">`
+          + `<span style="display:flex;align-items:center;gap:8px">`
+          + capSvg(layer)
+          + `<strong>${esc(t[layer])}</strong>`
+          + `<span style="margin-left:auto;font-size:12px;`
+          + `color:${grants[layer]
+              ? "var(--color-success,#34c759)"
+              : "var(--text-secondary,#888)"}">`
+          + `${esc(grants[layer] ? t.granted : t.notGranted)}</span>`
+          + `</span>`
+          + `<span style="display:block;margin-top:6px;`
+          + `font-size:12px;opacity:.75">`
+          + `${esc(t[layer + "Desc"])}</span>`
+          + `<input type="checkbox" data-grant="${layer}"`
+          + ` style="margin-top:8px"`
+          + ` ${grants[layer] ? "checked" : ""}`
+          + ` ${layer === "read" ? "disabled" : ""}>`
+          + `</label>`).join("")
+        + `</div>`
+        + `<div style="margin-top:8px;font-size:12px;opacity:.75">`
+        + `${esc(t.permNote)}</div>`;
       grantsEl.querySelectorAll("[data-grant]")
         .forEach((el) => el.onchange = () => {
           grants[el.dataset.grant] = el.checked;
           save(LS_GRANTS, grants);
+          renderGrants();
         });
     }
     // relay 配对入口预留：opts.relay 由主线注入

@@ -15,6 +15,38 @@ pub(in crate::editor) struct Columns {
     pub(in crate::editor) wide: Signal<bool>,
 }
 
+/// 视口形态（2026-12-27 双栏裁定，Web 按视口同口径）：
+/// Large=Duo/iPad/桌面（双栏默认可开、沿用记录）；PhoneLandscape=
+/// 手机横屏（开关在更多菜单、默认关手动开）；
+/// Narrow=窄屏竖屏（开关隐藏、双栏不生效）。
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(in crate::editor) enum PaneForm {
+    Narrow,
+    PhoneLandscape,
+    Large,
+}
+
+pub(in crate::editor) fn pane_form(w: f64, h: f64) -> PaneForm {
+    if (w >= 768.0 && h >= 600.0) || w >= 1100.0 {
+        PaneForm::Large
+    } else if w > h && w >= 600.0 && h < 600.0 {
+        PaneForm::PhoneLandscape
+    } else {
+        PaneForm::Narrow
+    }
+}
+
+fn current_form() -> PaneForm {
+    web_sys::window()
+        .map(|w| {
+            pane_form(
+                w.inner_width().ok().and_then(|v| v.as_f64()).unwrap_or(0.0),
+                w.inner_height().ok().and_then(|v| v.as_f64()).unwrap_or(0.0),
+            )
+        })
+        .unwrap_or(PaneForm::Narrow)
+}
+
 pub(in crate::editor) fn use_columns(
     mut data: Signal<BackupFile>,
     memo_id: String,
@@ -32,7 +64,13 @@ let avatar_url = use_signal(|| avatar_init);
 let dom_set = use_signal(|| Option::<(String, String, usize)>::None);
 // 背景色 / 双栏：存 memo 类型字段（bgColor、layout）。
 let bg = use_signal(|| bg_init);
-let twopane = use_signal(|| {
+let form_init = current_form();
+let mut twopane = use_signal(|| {
+    // 手机横屏默认关（手动开）：不认 layout/全局偏好
+    // 的开态，进横屏亦由形态监听关断（见下）。
+    if form_init == PaneForm::PhoneLandscape {
+        return false;
+    }
     let layout = layout_init.as_ref();
     if let Some(mode) = layout.and_then(|l| l.mode.as_deref()) {
         return mode == "independent";
@@ -51,40 +89,32 @@ let twopane = use_signal(|| {
         .and_then(|w| w.local_storage().ok().flatten())
         .and_then(|st| st.get_item("sj_editor_independent_scroll").ok().flatten())
         .map(|v| v == "1")
+        // Duo/iPad/桌面默认可开：开关常驻、开后沿用
+        // 偏好/layout；无记录默认关不擅自改阅读形态。
         .unwrap_or(false)
 });
-// 宽屏判定（原版双栏媒体查询）：(min-width:768px 且
-// min-height:600px) 或 min-width:1100px；matchMedia 监听
-let mut wide = use_signal(|| {
-    web_sys::window()
-        .map(|w| {
-            w.match_media("(min-width: 768px) and (min-height: 600px), (min-width: 1100px)")
-                .ok()
-                .flatten()
-                .map(|m| m.matches())
-                .unwrap_or(false)
-        })
-        .unwrap_or(false)
-});
+// 可双栏判定（形态单源 pane_form）：Large 与手机
+// 横屏可双栏（开关可见），窄屏竖屏不可（开关 CSS
+// 同谓词隐藏）。matchMedia 三形态监听 + resize 兜底
+// 以形态码回送；进手机横屏关断双栏（默认关手动开，
+// 不沿用大屏/偏好的开态）。
+let mut wide = use_signal(|| form_init != PaneForm::Narrow);
 use_effect(move || {
     spawn(async move {
         let mut eval = document::eval(
-            // change 监听具名登记（页面副作用审计·泄漏 3）：
-            // 旧实现匿名 addEventListener，每次挂载 +1 且永
-            // 不摘除、卸载后仍向死通道 send。改走具名
-            // handler + window.__mnWideCleanup 幂等清理：
-            // 重挂载先调上一代清理，卸载时 sync_editor_
-            // cleanup 同步直调，与桥清理并入同一次卸载清理。
-            "(() => { if (window.__mnWideCleanup) window.__mnWideCleanup(); const mq = window.matchMedia('(min-width: 768px) and (min-height: 600px), (min-width: 1100px)'); const h = (e) => dioxus.send(e.matches); mq.addEventListener('change', h); window.__mnWideCleanup = () => { mq.removeEventListener('change', h); window.__mnWideCleanup = null; }; dioxus.send(mq.matches); })();",
+            "(() => { if (window.__mnWideCleanup) window.__mnWideCleanup(); const form = () => { const w = innerWidth, h = innerHeight; return ((w >= 768 && h >= 600) || w >= 1100) ? 'large' : (w > h && w >= 600 && h < 600) ? 'phone-landscape' : 'narrow'; }; let last = form(); const h = () => { const f = form(); if (f !== last) { last = f; dioxus.send(f); } }; addEventListener('resize', h); window.__mnWideCleanup = () => { removeEventListener('resize', h); window.__mnWideCleanup = null; }; dioxus.send(last); })();",
         );
-        while let Ok(v) = eval.recv::<bool>().await {
-            // PERF（第八批 T2）：初值回送与现值相同（窄屏
-            // false = 初始值）时不 set——Signal::set 无条件
-            // 通知订阅者，同值 set 会让整个 Editor 在挂载
-            // 后多渲一遍（实测渲染遍数 2→1、打开长任务
-            // 173→128ms）；值真变化时照旧 set，行为不变。
-            if *wide.peek() != v {
-                wide.set(v);
+        while let Ok(v) = eval.recv::<String>().await {
+            let can = v != "narrow";
+            if *wide.peek() != can {
+                wide.set(can);
+            }
+            if v == "phone-landscape" && *twopane.peek() {
+                twopane.set(false);
+                crate::diag::trace(
+                    "EDIT",
+                    "twopane off (phone landscape default)",
+                );
             }
         }
     });
@@ -152,4 +182,23 @@ let mut col_anchor_done = use_signal(|| false);
     });
 }
     Columns { avatar_url, dom_set, bg, twopane, wide }
+}
+
+#[cfg(test)]
+mod pane_form_tests {
+    use super::{pane_form, PaneForm};
+
+    /// 双栏形态负对照（2026-12-27 裁定）：手机横屏
+    /// 可开但非大屏、窄屏竖屏不可、Duo/iPad 大屏。
+    #[test]
+    fn form_classification() {
+        assert_eq!(pane_form(852.0, 393.0), PaneForm::PhoneLandscape);
+        assert_eq!(pane_form(667.0, 375.0), PaneForm::PhoneLandscape);
+        assert_eq!(pane_form(393.0, 852.0), PaneForm::Narrow);
+        assert_eq!(pane_form(540.0, 720.0), PaneForm::Narrow);
+        assert_eq!(pane_form(1114.0, 720.0), PaneForm::Large);
+        assert_eq!(pane_form(820.0, 1180.0), PaneForm::Large);
+        assert_eq!(pane_form(1180.0, 820.0), PaneForm::Large);
+        assert_eq!(pane_form(1280.0, 800.0), PaneForm::Large);
+    }
 }

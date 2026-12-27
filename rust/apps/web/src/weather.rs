@@ -167,6 +167,12 @@ fn injected_key(field: &str) -> String {
         .unwrap_or_default()
 }
 
+/// 天气来源在位（设置通用组天气行）：任一部署注入
+/// key 在位即内置来源，只回布尔、key 值不出本模块。
+pub fn source_injected() -> bool {
+    !qweather_key().is_empty() || !caiyun_key().is_empty()
+}
+
 /// 和风 key（部署注入点）。
 fn qweather_key() -> String {
     injected_key("QWEATHER_API_KEY")

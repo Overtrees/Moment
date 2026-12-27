@@ -1173,7 +1173,10 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
   }
 }
 
-/* 独立滚动双栏是可选模式；窄屏上包装层退化为透明流，保留单栏编辑。 */
+/* 独立滚动双栏是可选模式；窄屏竖屏包装层退化为透明流。
+   双栏形态（2026-12-27）：手机横屏开关在更多菜单默认关
+   手动开、窄屏竖屏隐藏、Duo/iPad 默认可开，谓词与
+   columns.rs pane_form 同源。 */
 .editor-body.is-independent-scroll > .editor-column {
   display: contents;
 }
@@ -1230,7 +1233,7 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
   font-size: var(--font-11);
 }
 
-@media (min-width: 768px) and (min-height: 600px), (min-width: 1100px) {
+@media (min-width: 768px) and (min-height: 600px), (min-width: 1100px), (orientation: landscape) and (min-width: 600px) and (max-height: 599px) {
   .editor-column-mode-toggle { display: flex !important; }
   /* 独立双栏外层滚动条呈现隐藏（fix_editor_scrollbars，
      2026-12-26 用户定口径）：独立模式外层页面滚动
@@ -1332,7 +1335,7 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
    览器按实测高平衡：卡片骨架→成卡、图片加载都会推动分
    界，回来再进来块跨栏迁移；column-span 还让媒体卡横跨
    两栏，与「左右各自独立容器」的口径不符。 */
-@media (min-width: 768px) and (min-height: 600px), (min-width: 1100px) {
+@media (min-width: 768px) and (min-height: 600px), (min-width: 1100px), (orientation: landscape) and (min-width: 600px) and (max-height: 599px) {
   .editor-spread > .editor-body.is-flow-columns {
     box-sizing: border-box;
     display: grid;
@@ -1464,7 +1467,7 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
    附近；同一存储横幅在首页/设置页等诸页同式悬浮皆无恙、
    唯编辑页——全站窗口滚动页中唯本层以动态视口单位定整页
    高，即差集本体）。改判 100vh 与全站同构：body 与各页包
-   裹（.recycle-page/.advanced-page/.diag-page/子页根 div）
+   裹（.recycle-page/.diag-page/子页根 div）
    恒以 100vh（大视口高、滚动中不变）定尺，文档高度在滚动
    中恒定、无手势中重绘。100dvh 路线已于 2026-11-20 安全
    区定案否决，本层为其残存实例、就此清零（浮层 caps 的

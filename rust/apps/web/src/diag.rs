@@ -258,7 +258,10 @@ pub fn now_stamp() -> String {
 
 #[cfg(test)]
 mod trace_level_tests {
-    use super::{filter_lines, line_level, Level, LevelFilter};
+    use super::{
+        filter_lines, filter_lines_source, line_is_extension, line_level, Level,
+        LevelFilter, SourceFilter,
+    };
 
     /// trace 档负对照（波次 2 Diag 分级）：T 标记行解析
     /// 为 Trace；All 档可见、Info 档隐藏流水而决策行
@@ -282,6 +285,36 @@ mod trace_level_tests {
         assert_eq!(info.len(), 2);
         assert!(info.iter().all(|l| !l.contains(" T]")));
         assert_eq!(filter_lines(&lines, LevelFilter::Warn).len(), 1);
+    }
+
+    /// 来源分视图负对照（扩展融合）：扩展行只进扩展
+    /// 视图、应用行只进应用视图，全部视图并集不丢行；
+    /// 无 src 存量行归应用不误入扩展。
+    #[test]
+    fn source_filter_splits_app_extension() {
+        let lines: Vec<String> = [
+            "[01:02:03] EDIT md apply src=editor",
+            "[01:02:04] PLUGIN apply ok src=plugin",
+            "[01:02:05 W] QUEUE retry src=queue",
+            "[01:02:06] BACKUP export ok",
+        ]
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
+        assert!(!line_is_extension(&lines[0]));
+        assert!(line_is_extension(&lines[1]));
+        assert!(line_is_extension(&lines[2]));
+        assert!(!line_is_extension(&lines[3]));
+        let app = filter_lines_source(
+            &lines, LevelFilter::All, SourceFilter::App);
+        let ext = filter_lines_source(
+            &lines, LevelFilter::All, SourceFilter::Extension);
+        assert_eq!(app.len(), 2);
+        assert_eq!(ext.len(), 2);
+        assert_eq!(
+            filter_lines_source(
+                &lines, LevelFilter::All, SourceFilter::All).len(),
+            4);
     }
 }
 
@@ -1058,6 +1091,100 @@ pub fn filter_lines(lines: &[String], f: LevelFilter) -> Vec<String> {
         .collect()
 }
 
+/// 来源维（扩展融合 2026-12-27）：同一日志引擎分视图
+/// 筛选应用/扩展，不双写不双存。扩展行判据单点：标签
+/// PLUGIN/BRIDGE，或正文 src= 属扩展面（plugin/bridge/
+/// queue/relay 族）；其余（含无 src 存量行）归应用。
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum SourceFilter {
+    All,
+    App,
+    Extension,
+}
+
+impl SourceFilter {
+    pub fn key(self) -> &'static str {
+        match self {
+            SourceFilter::All => "all",
+            SourceFilter::App => "app",
+            SourceFilter::Extension => "extension",
+        }
+    }
+    pub fn from_key(s: &str) -> SourceFilter {
+        match s {
+            "app" => SourceFilter::App,
+            "extension" => SourceFilter::Extension,
+            _ => SourceFilter::All,
+        }
+    }
+}
+
+/// 一行是否扩展来源（判据见 SourceFilter 注）。
+pub fn line_is_extension(line: &str) -> bool {
+    let Some(end) = line.find(']') else { return false };
+    let rest = line.get(end + 2..).unwrap_or("");
+    let tag = rest.split(' ').next().unwrap_or("");
+    if tag == "PLUGIN" || tag == "BRIDGE" {
+        return true;
+    }
+    let Some(pos) = rest.rfind(" src=") else { return false };
+    let src = rest[pos + 5..].split_whitespace().next().unwrap_or("");
+    src.starts_with("plugin")
+        || src.starts_with("bridge")
+        || src.starts_with("queue")
+        || src.starts_with("relay")
+}
+
+const SOURCE_KEY: &str = "moment_diag_source_v1";
+
+pub fn source_filter() -> SourceFilter {
+    storage()
+        .and_then(|s| s.get_item(SOURCE_KEY).ok().flatten())
+        .map(|v| SourceFilter::from_key(&v))
+        .unwrap_or(SourceFilter::All)
+}
+
+pub fn set_source_filter(f: SourceFilter) {
+    if let Some(s) = storage() {
+        let _ = s.set_item(SOURCE_KEY, f.key());
+    }
+    log("DIAG", &format!("source {}", f.key()));
+}
+
+/// 等级×来源同一引擎过滤（Diag 页与视窗页共用）。
+pub fn filter_lines_source(
+    lines: &[String],
+    f: LevelFilter,
+    src: SourceFilter,
+) -> Vec<String> {
+    filter_lines(lines, f)
+        .into_iter()
+        .filter(|l| match src {
+            SourceFilter::All => true,
+            SourceFilter::App => !line_is_extension(l),
+            SourceFilter::Extension => line_is_extension(l),
+        })
+        .collect()
+}
+
+/// 今日预览摘要（设置扩展组诊断行副标题）：最近一行
+/// 时刻 + 等级名键；无行回 None（调用方显静态副标题）。
+pub fn today_summary() -> Option<(String, &'static str)> {
+    let all = lines();
+    let last = all.last()?;
+    let when = last
+        .strip_prefix('[')
+        .and_then(|r| r.split(']').next())
+        .map(|h| h.trim_end_matches([' ', 'T', 'W', 'E']).to_string())
+        .unwrap_or_default();
+    let level_key = match line_level(last) {
+        Level::Error => "diag.level_error",
+        Level::Warn => "diag.level_warn",
+        _ => "diag.level_info",
+    };
+    Some((when, level_key))
+}
+
 fn persist_archives() {
     let arch = ARCHIVES.lock().unwrap();
     if let Some(s) = storage() {
@@ -1435,7 +1562,7 @@ const SCROLLTRACE_THROTTLE_MS: f64 = 100.0;
 /// 采样脚本：返回「pg= sy= vvh= vvot= ov= ih= det= doc=」
 /// 一行串（t= 由记行侧补 performance.now）。ov = 过滚标
 /// 志（sy<0 或 sy+ih>doc+1 时 1）；pg = 页面签名（edit/
-/// advanced/recycle/diag/imgpage/settings/home 粗分，够
+/// recycle/diag/imgpage/settings/home 粗分，够
 /// 跨页对照与分段封顶）。
 const SCROLLTRACE_JS: &str = r#"(() => {
   const de = document.documentElement;
@@ -1447,7 +1574,6 @@ const SCROLLTRACE_JS: &str = r#"(() => {
   const ov = (sy < 0 || sy + ih > doc + 1) ? 1 : 0;
   let pg = 'home';
   if (det) pg = 'edit';
-  else if (document.querySelector('.advanced-page')) pg = 'advanced';
   else if (document.querySelector('.recycle-page')) pg = 'recycle';
   else if (document.querySelector('.diag-page')) pg = 'diag';
   else if (document.querySelector('.img-page')) pg = 'imgpage';
