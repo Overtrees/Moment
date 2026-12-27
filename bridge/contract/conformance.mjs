@@ -464,7 +464,7 @@ for (const entry of index.plugins || []) {
     verified === files.length && files.length > 0,
     verifyFails.join(", "));
   const sample = read(
-    "bridge/plugins/examples/batch-tag.mplugin");
+    "bridge/plugins/examples/tag-audit.mplugin");
   const tamperCode = async (src) => {
     try {
       await H.verifyPackage(H.parsePackage(src));
@@ -473,7 +473,7 @@ for (const entry of index.plugins || []) {
   };
   check("Web 验签负对照 icon 篡改必拒",
     await tamperCode(sample.replace(
-      '"tint":"create"', '"tint":"ops"'))
+      '"tint":"ops"', '"tint":"create"'))
       === "plugin_signature_invalid");
   check("Web 验签负对照 network 增声明必拒",
     await tamperCode(sample.replace(
@@ -674,7 +674,8 @@ for (const entry of index.plugins || []) {
     ["tools", { ...entry0,
       tools: [...entry0.tools, "notes_search"] }],
     ["icon", { ...entry0,
-      icon: { ...entry0.icon, tint: "ops" } }],
+      icon: { ...entry0.icon,
+        tint: entry0.icon.tint === "ops" ? "create" : "ops" } }],
     ["network", { ...entry0,
       network: ["evil.example.com"] }],
     ["author", { ...entry0, author: "别人" }],
@@ -938,7 +939,7 @@ for (const entry of index.plugins || []) {
     `${verified} 件`);
   // 篡改正文一字节必拒；未签名回 required
   const sample = read(
-    "bridge/plugins/examples/batch-tag.mplugin");
+    "bridge/plugins/examples/tag-audit.mplugin");
   const tampered = H.parsePackage(sample + "\n//x");
   let code = "";
   try { await H.verifyPackage(tampered); }
@@ -1180,20 +1181,26 @@ for (const entry of index.plugins || []) {
   }
 }
 
-// 批量打标签确认行为锁（2026-12-27 补确认）：
-// 假宿主实跑插件本体，取消零写、确认才写；
-// 负对照即取消路径本身（旧版无 confirm 直接
-// 写会在此红）。
+// 陈旧批量清理确认行为锁（2026-12-27 续批，
+// 示例退役后行为锁改认本件）：假宿主实跑插件
+// 本体，取消零删、确认才删；负对照即取消路径
+// 本身（无 confirm 直接删会在此红）。
 {
   const src = read(
-    "bridge/plugins/examples/batch-tag.mplugin");
+    "bridge/plugins/examples/stale-batch-cleanup.mplugin");
   const body = src.slice(src.indexOf("*/") + 2);
+  const DAY = 86400000, now = Date.now();
   const runBatch = (confirmOk) => {
     const writes = [];
     const items = [
-      { id: "a", title: "甲", tags: [], docHash: "h1" },
-      { id: "b", title: "乙", tags: ["x"], docHash: "h2" },
-      { id: "c", title: "丙", tags: [], docHash: "h3" },
+      { id: "a", title: "甲", pinned: false,
+        updatedAt: now - 200 * DAY, docHash: "h1" },
+      { id: "b", title: "乙", pinned: true,
+        updatedAt: now - 200 * DAY, docHash: "h2" },
+      { id: "c", title: "丙", pinned: false,
+        updatedAt: now - 10 * DAY, docHash: "h3" },
+      { id: "d", title: "丁", pinned: false,
+        updatedAt: now - 300 * DAY, docHash: "h4" },
     ];
     const moment = {
       call: (tool, args) => {
@@ -1210,16 +1217,17 @@ for (const entry of index.plugins || []) {
     return { writes, out: JSON.parse(out) };
   };
   const declined = runBatch(false);
-  check("批量打标签取消零写",
+  check("陈旧批量清理取消零删",
     declined.writes.length === 0
     && declined.out.declined === true
-    && declined.out.planned === 2,
+    && declined.out.candidates === 2,
     JSON.stringify(declined.out));
   const accepted = runBatch(true);
-  check("批量打标签确认后逐篇写",
+  check("陈旧批量清理确认后逐篇软删",
     accepted.writes.length === 2
-    && accepted.out.tagged === 2
-    && accepted.out.skipped === 1,
+    && accepted.writes.every(
+      (w) => w[0] === "notes_soft_delete")
+    && accepted.out.deleted === 2,
     JSON.stringify(accepted.out));
 }
 
