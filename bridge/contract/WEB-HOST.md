@@ -65,8 +65,11 @@ moment.data               // 双端隔离区同语义同配额
   与重定向换域；独立第五维授权默认关，外发
   默认确认。Web 不经中继代理转发，保本地优
   先；受 CORS 限制不可达的目标如实标注。
-- 配置与密钥面（二期）：宿主原生渲染配置，密
-  钥只回句柄、永不同步；Web 明示同源风险。
+- 配置与密钥面（二期）：声明契约与签名绑定
+  已落地（见下「二期配置契约」节）；宿主原生
+  渲染、密钥存储（iOS Keychain / Web
+  WebCrypto 并明示同源风险）、句柄注入待下
+  一段，密钥只回句柄、永不同步。
 - `moment.share`（二期）：系统分享面，用户手
   势触发、目标用户选、后台拒绝。契约与
   Web 同形模块 `plugin-host/share.js` 已落
@@ -357,7 +360,9 @@ relay 同口径；与上文冲突时以本节为准。
   转发前不得报 done。
 - 签名载荷含 ui/net/icon 三段（组合任
   一在位即入载荷，缺段不占位），双端验
-  签与作者工具同式。`sign-plugin` 私钥
+  签与作者工具同式；二期 config 声明另加
+  cfg 段（share 后、icon 前，见下节）。
+  `sign-plugin` 私钥
   不经 argv：经环境变量
   `MOMENT_PLUGIN_PRIVATE_KEY`、私钥文件
   `--key-file` 或 stdin 传入；argv 带私
@@ -401,6 +406,138 @@ ttlDefaultMs}` / `data`（隔离区配额对象
   `status:"dead"`（终态），
   `queue_list`/`queue_result` 如实回，
   不再下发。过期仍转 `expired`。
+## 二期配置契约（本段已落地）
+
+配置与密钥面分段推进，本段只落契约层，
+不写成整面完成：
+
+| 层 | 状态 |
+|---|---|
+| manifest `config` 声明 + 双端校验 | 已落地 |
+| schema 哈希进签名载荷（cfg 段） | 已落地 |
+| 宿主原生渲染配置表单 | 待下一段 |
+| 密钥存储（iOS Keychain / Web WebCrypto） | 待下一段 |
+| 密钥句柄注入（供 net/AI 面消费） | 待下一段 |
+
+渲染与存储未落地前，插件声明了 config 也
+无处填值、脚本拿不到配置与密钥，故
+`capabilities.features.config` 双端恒回
+`false` 不虚报；下一段渲染+存储+句柄齐备
+后才翻 `true`。配置面安全标记
+`moment.safety.config` 已登记在册（见安全
+面注册表），渲染落地时表单须挂此标记、
+不可被界面操控驱动。
+
+### 声明规格
+
+manifest 可选 `config` 数组，≤32 项；缺省
+或空数组即无配置声明。每项只许下表六键，
+出现未知键整包拒：
+
+| 键 | 必填 | 值域 |
+|---|---|---|
+| `key` | 是 | `^[a-z][a-z0-9_]{0,63}$`，项间唯一 |
+| `type` | 是 | `text` / `secret` / `number` / `boolean` / `select` |
+| `label` | 是 | 非空、≤80 字符、禁含 `\|` 与控制字符（<0x20、0x7f） |
+| `required` | 否 | 布尔，缺省 `false` |
+| `options` | select 必填 | 2..32 个唯一字符串，每项非空、≤80 字符、禁含 `\|` 与控制字符；非 select 禁带 |
+| `default` | 否 | `secret` 禁带；其余须与 type 同型，select 须在 options 内；text/select 字符串值禁含 `\|` 与控制字符 |
+
+任一不合规整包拒绝，回 `invalid_params`、
+消息 `plugin config declaration invalid`，
+双端同码同文案；不做部分接受或静默丢项。
+
+### 规范形与签名载荷
+
+schema 规范形：字段按 `key` 排序，每项一
+行，行式为
+`key|type|label|required|options|default`，
+其中 required 回 `1`/`0`（缺省同 `false`
+回 `0`），options 仅 select 以 U+001F 连接、
+非 select 回 `-`，default 缺省回 `-`、在位
+回 `=` + 规范值（text/select 原文、number
+最短十进制、boolean `true`/`false`；`=` 前
+缀防 text default 恰为 `-` 与缺省撞形）。
+label/options 的 ≤80 按 Unicode 码点计，
+双端同口径。行以 `\n`
+连接，UTF-8 编码后 sha256 取小写 hex 为
+schema 哈希。规范形以 `|`、U+001F、`\n`
+为分隔，故 label/options 与 text/select
+的 default 字符串值一律禁含 `|` 与控制
+字符（<0x20、0x7f，含 U+001F 与换行），
+防不同 schema 撞同一规范形；双端宿主与
+作者工具三端同式校验、同回
+`invalid_params` /
+`plugin config declaration invalid`。
+number 规范值双端已对齐，不另加范围限制。
+
+签名载荷在 share 段后、icon 段前追加
+（段序 ui/net/share/cfg/icon）
+`\ncfg:<schema 哈希>`；config 缺省或为空
+不占位，存量包载荷逐字节不变、旧签名照常
+验过。声明序与 required 缺省写法不影响
+哈希；篡改任一声明字段（label/default/
+required/options 等）或整段增删，验签必拒
+`plugin_signature_invalid`。双端验签、
+作者工具 `sign-plugin.mjs` 与 conformance
+载荷式同式（见一致性清单第 16 项）。
+
+
+### 渲染与密钥存储规格（下一段，未落地）
+
+本节为下一段实现规格，落地前不得写成已
+实现；`features.config` 双端各自在渲染、
+存储、句柄注入三件齐备后才翻 `true`，任
+一端未齐该端恒回 `false`。
+
+- **渲染**：宿主原生表单（禁插件自绘），
+  字段按声明序；表单挂安全标记
+  `moment.safety.config`，界面操控不可驱
+  动。secret 掩码输入，已存只显「已设置」
+  与清除入口，永不回显明文；非密 default
+  预填。值校验与声明同型：select 须在
+  options 内、number 须有限、text/secret
+  UTF-8 ≤8192 字节，超限拒绝保存并明示。
+  required 未填可安装，依赖该配置的运行/
+  外发拒绝并回 `plugin_config_missing`，
+  不静默以空值执行。
+- **存储**：按插件 id + key 隔离。iOS
+  secret 存 Keychain（ThisDeviceOnly、不
+  进 iCloud 同步与备份导出），非密存本机
+  插件隔离区；Web secret 以 WebCrypto
+  AES-GCM 加密存本机，解密密钥
+  non-extractable 存 IndexedDB，授权面明
+  示同源风险（只防静态泄漏，不防同源脚本
+  执行）。密钥永不同步、不进笔记备份/导
+  出/诊断日志，Diag 只记 key 名与结果，
+  不记值与长度。
+- **生命周期**：卸载删该插件全部配置与
+  密钥；更新时同 key 同 type 保留值，type
+  变更或 key 消失删该项，新增 required
+  提示补填；同 id 换签名钥清全部 secret
+  （防冒名继承凭据），非密保留；停用/吊
+  销不删，用户可在配置表单手动清除。
+- **脚本面**：`moment.config.get(key)` 只
+  读回非密值（未声明或未填回 `undefined`，
+  secret 恒回 `null`），`has(key)` 回是否
+  已填布尔；脚本永不见 secret 明文。
+- **句柄注入**：`moment.net` 凭据槽
+  （`NET.md` 的 `credentialSlot` 槽名）与
+  `moment.ai` 凭据的值由本插件 secret 型
+  config 字段供给：槽名与字段 key 是两个
+  命名空间，绑定表在安装确认面呈现（槽
+  名→secret 字段 label），单 secret 字段
+  默认绑定全部槽，多字段由用户逐槽选
+  择；宿主在外发拼装时按绑定注入，确认
+  面只显槽名与目标域；未绑定/未填拒绝外
+  发回 `net_credential_missing`（与
+  `NET.md` 同码）。句柄不跨插件、不可序
+  列化传出脚本。
+- **下一段负对照**：secret 回显/进日志/
+  进同步、required 未填静默执行、换钥继
+  承 secret、卸载残留、界面操控驱动配置
+  表单、Web 未明示同源风险，任一即红。
+
 ## 一致性测试清单
 
 双端同脚本对照跑 + 负对照；每项标验证层级，
@@ -409,7 +546,11 @@ ttlDefaultMs}` / `data`（隔离区配额对象
 scope/requiredTools/插件索引实读对账 + 一期
 向量：签名组合/capabilities 形状/entry
 mismatch/batch 子声明/queue-events owner
-负对照，exit code 判绿，进 CI bridge 面）。
+负对照 + 二期 config 向量：带声明签名包
+Web 解析验签实跑、篡改 schema 拒、声明
+负例同拒、缺省存量载荷不变、iOS cfg 段
+源码静态对账，exit code 判绿，进 CI
+bridge 面）。
 双端同脚本核心子集：
 `node bridge/contract/dual-script.mjs`
 （Web 腿实跑宿主；iOS 腿经
@@ -435,6 +576,7 @@ mismatch/batch 子声明/queue-events owner
 | 14 | 双端同脚本 | core-subset 同一脚本双端跑、结果摘要逐项一致（平台字段除外）；未跑腿如实标注层级 |
 
 | 15 | 计划面不冒充 | `net/share/ai`、命令位、触发未落地前双端不注入、不虚报 `capabilities`；连接器只回待发载荷不冒充直发 |
+| 16 | config 契约 | 带 config 声明签名包 Web 解析+验签过、换序同哈希；篡改 schema/整段增删验签拒；secret 带 default/key 重复/未知键/select options 缺失/label 与 option 含竖线/text default 含换行或竖线等负例同拒 `invalid_params`（作者工具同文案拒）；缺省 config 存量载荷逐字节不变；iOS cfg 段位置序、文案与竖线禁入源码静态对账（非 iOS 实跑）；`features.config` 渲染存储落地前恒 false |
 
 ## 一致共享审计收敛（2026-12-27）
 
@@ -501,7 +643,7 @@ events seq/dropped、queue 空态），conformance
 |---|---|---|
 | MCP 桥宿主 | 本地插件分发器（生产面全集）+ relay 设备端（配对/WSS/E2E 加密帧/events 封帧/queue 去重）+ 两段提交令牌 | 真 relay 联调与真浏览器 IDB 不可导出路径未验 |
 | `bridge_wire` | `rust/apps/web/src/editor/hooks/bridge_wire.rs` 为编辑器内桥接线（持久化句柄、标题会话、桥消息循环等编辑器内部 hooks） | 非 MCP 面、非插件宿主，不得以其存在记 Web 桥已实现 |
-| 脚本宿主 | Worker 沙箱+SAB 同步桥、验签载荷 net/icon 段与 iOS 逐字同义（28 件 Web 可验）、read 门强制、capabilities hostVersion/features/limits、confirm 暂停计时+限次/log 限速/超限回码 | uiDrive 四门 + 安全面注册表标记扫描与 moment.data 隔离区在位；双路端测（云端+内置浏览器）待部署后 |
+| 脚本宿主 | Worker 沙箱+SAB 同步桥、验签载荷 net/icon 段与 iOS 逐字同义（28 件 Web 可验）、read 门强制、capabilities hostVersion/features/limits、confirm 暂停计时+限次/log 限速/超限回码、config 声明校验+cfg 载荷段（二期契约段） | uiDrive 四门 + 安全面注册表标记扫描与 moment.data 隔离区在位；配置渲染/密钥存储/句柄注入待下一段（features.config 恒 false）；双路端测（云端+内置浏览器）待部署后 |
 | 插件分发 | 商店索引拉取→下载→sha256→验签→声明→确认链在位 | 链接直装/文件导入/更新检查在位（同校验链、semver 只升不降） |
 | 加密帧 | 无 E2E 密钥对、无 `_e2e` 帧编解码 | relay 面 requiredTools 七件强制加密帧在位（本地插件豁免同 iOS localCall） |
 | 事件订阅 | 本地形态在位（localStorage 订阅/seq/200 背压 dropped/双主题，未知主题拒） | relay 封帧与 diag.stream（ops 门）在位；本地形态常驻实时监听仍无（宿主运行时刻差分） |

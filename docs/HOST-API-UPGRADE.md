@@ -18,7 +18,7 @@
 
 已落地：iOS 注入 `moment.call/log/confirm/capabilities/ui`，Web 另有 `moment.data` 隔离区；工具面分查看/修改/维护三层，界面操控为独立第四层；有效权限 = 插件声明 ∩ 配对授权，验签、两段提交、离线队列、事件封帧在位。双端上限同值：执行超时 5 秒、单次运行调用 200 次、脚本与回包各 256KB、单并发。工具清单与件数以契约清单实读为准，不在本文写死。
 
-未落地（分期计划，不得写成已实现）：`moment.net` 网络代理、`moment.share` 系统分享面、`moment.ai` 生成面、配置与密钥面、声明式命令扩展位、触发声明、附件句柄面。连接器插件现行只回待发载荷，不直发。
+未落地（分期计划，不得写成已实现）：`moment.net` 网络代理、`moment.share` 系统分享面、`moment.ai` 生成面、声明式命令扩展位、触发声明、附件句柄面。配置与密钥面契约段已落地（manifest 声明校验 + schema 哈希进签名载荷），原生渲染、密钥存储与句柄注入未落地，`features.config` 仍回 `false`（见 §4.1）。连接器插件现行只回待发载荷，不直发。
 
 ## 2 裁定口径
 
@@ -54,6 +54,8 @@
 按依赖序推进，每件双端同语义、形态差异如实标注：
 
 1. **配置与密钥**：manifest 配置声明、宿主原生渲染、密钥只回句柄供网络与 AI 面注入、配置 schema 哈希进签名载荷。iOS 存 Keychain；Web 存 WebCrypto 并明示同源风险；密钥永不同步。
+   - 本段落地状态（契约段）：manifest `config` 声明规格与双端校验、schema 规范形哈希进签名载荷 cfg 段（share 后、icon 前，缺省载荷不变）已落地，规格见 `bridge/contract/WEB-HOST.md` 二期配置契约节，一致性向量进 conformance（带声明签名包 Web 验签实跑 + iOS 源码静态对账、篡改拒、声明负例同拒、存量载荷不变）。
+   - 剩余（下一段，不得写成整段完成）：宿主原生渲染配置表单、密钥存储（iOS Keychain / Web WebCrypto 并明示同源风险）、密钥句柄注入供网络与 AI 面消费。渲染/存储/句柄规格已定（`bridge/contract/WEB-HOST.md` 二期配置契约节：原生表单挂安全标记、secret 不回显、required 未填回 `plugin_config_missing`、卸载清全部、同 id 换钥清 secret、脚本只读非密值、凭据槽引用 secret key 宿主注入），实现未落地；三件齐备前 `capabilities.features.config` 双端恒回 `false`，插件声明 config 亦无处填值、脚本拿不到密钥。275 合批口径：本契约段随 275 出包，开关分段不变。
 2. **`moment.net`**：精确域名、方法与凭据槽声明，宿主拼 URL 并注入凭据，HTTPS-only，防 SSRF 与重定向换域；独立第五维授权默认关，外发默认确认。先以 Telegram 连接器打样。Web 不经中继代理，CORS 不可达如实标注。
 3. **`moment.share`**：系统分享面，用户手势触发、目标由用户选、后台拒绝；无发布 API 的平台只做分享拉起，不冒充直发。契约（2026-12-27 二期线 C 落码，`features.share` 默认关）：manifest 声明 `"share":["text","url"]` 子集（无重复，签名载荷 `share:` 段绑定，索引条目同字段对账）；`moment.share({title?,text?,url?})` 同步语义，title 伴随 text/url、单独不成立，text ≤32768B、title ≤200 字、url ≤2048 字且只认 http/https 禁内嵌凭据；门序配额（单次运行限 3、计入 call 配额）→ 开关（关回 `share_disabled`）→ 声明（超声明 `scope_denied`）/载荷（`invalid_params`）→ 前台呈现（后台/无呈现面 `share_unavailable`），等待不计执行超时上限 180s；回 `{presented,completed,target}`，用户取消 `completed:false` 不抛错，Web `target:null` 不虚报。iOS 注入面与 `UIActivityViewController` 衔接在位（安全面标记 `moment.safety.share`，开关只认本机设置默认关）；Web 同形模块 `plugin-host/share.js`（`navigator.share` 衔接）已随资产装载，host.js/panel.js 注入接线已随 275 合批落地（Web 带 share 声明包按 share 段验签、`capabilities.features.share` 双端认本机开关∩声明、开关默认关不冒充已启用）。conformance share 向量锁门序/回码/常量双端同值与 Web 接线。
 4. **附件句柄**：不透明句柄供网络、AI、分享面消费，字节不进脚本；确需字节时分块传输，写入走 begin/chunk/commit 原子落块。契约与落码状态见 [`bridge/contract/ATTACHMENT-HANDLES.md`](../bridge/contract/ATTACHMENT-HANDLES.md)（双端同形状态机已落、`features.attachments` 默认关、锁定篇默认不可读，注入与真实存储接线待启用批）。

@@ -17,7 +17,8 @@
 //     按宿主同口径验签（载荷定义见
 //     MomentBridgePlugin.swift 文件头）。
 import { generateKeyPairSync, createPrivateKey,
-  createPublicKey, sign, verify } from "node:crypto";
+  createPublicKey, createHash, sign, verify }
+  from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
@@ -38,7 +39,108 @@ function parse(source) {
   };
 }
 
+// config 声明校验与规范形（二期契约段）：
+// 与 Web host.js / iOS 同式，不合规拒签/拒验
+// （宿主回 invalid_params /
+// "plugin config declaration invalid"）。
+// 规范形按 key 排序，每行 key|type|label|
+// required(1/0)|options 以 \u001f 连接或 -|
+// default 在位回 =规范值、缺省回 -（防 text
+// default "-" 与缺省撞形），行以 \n 连接；default
+// 字符串原文、布尔 true/false、number 最短
+// 十进制（String(n)）。规范形以 |、\u001f、
+// \n 分隔，故 label/options 与 text/select
+// 的 default 字符串值一律禁含 | 与控制字符
+// （<0x20、0x7f），防不同 schema 撞同一
+// 规范形；三端同式同回码。schema 哈希 =
+// sha256(规范形 UTF-8) 小写 hex，载荷 cfg 段
+// 在 share 后、icon 前（段序 ui/net/
+// share/cfg/icon）；缺省载荷逐字节不变。
+const CONFIG_TYPES = ["text", "secret", "number",
+  "boolean", "select"];
+const CONFIG_KEYS = ["key", "type", "label",
+  "required", "options", "default"];
+const hasControl = (s) => [...s].some((c) => {
+  const v = c.codePointAt(0);
+  return v < 0x20 || v === 0x7f;
+});
+const hasCanonicalSeparator = (s) =>
+  hasControl(s) || s.includes("|");
+function validateConfig(raw) {
+  const bad = () => {
+    throw new Error(
+      "plugin config declaration invalid");
+  };
+  if (raw === undefined) return [];
+  if (!Array.isArray(raw) || raw.length > 32) bad();
+  const seen = new Set();
+  return raw.map((item) => {
+    if (!item || typeof item !== "object"
+        || Array.isArray(item)) bad();
+    for (const k of Object.keys(item))
+      if (!CONFIG_KEYS.includes(k)) bad();
+    const { key, type, label } = item;
+    if (typeof key !== "string"
+        || !/^[a-z][a-z0-9_]{0,63}$/.test(key)
+        || seen.has(key)) bad();
+    seen.add(key);
+    if (!CONFIG_TYPES.includes(type)) bad();
+    if (typeof label !== "string" || !label
+        || [...label].length > 80
+        || hasCanonicalSeparator(label)) bad();
+    if (item.required !== undefined
+        && typeof item.required !== "boolean") bad();
+    const out = { key, type, label,
+      required: item.required === true };
+    if (type === "select") {
+      const options = item.options;
+      if (!Array.isArray(options)
+          || options.length < 2
+          || options.length > 32) bad();
+      const optSeen = new Set();
+      for (const v of options) {
+        if (typeof v !== "string" || !v
+            || [...v].length > 80
+            || hasCanonicalSeparator(v)
+            || optSeen.has(v)) bad();
+        optSeen.add(v);
+      }
+      out.options = [...options];
+    } else if (item.options !== undefined) bad();
+    if (item.default !== undefined) {
+      const d = item.default;
+      if (type === "secret") bad();
+      else if (type === "text"
+          && (typeof d !== "string"
+            || hasCanonicalSeparator(d))) bad();
+      else if (type === "select"
+          && (typeof d !== "string"
+            || hasCanonicalSeparator(d)
+            || !out.options.includes(d))) bad();
+      else if (type === "number"
+          && (typeof d !== "number"
+            || !Number.isFinite(d))) bad();
+      else if (type === "boolean"
+          && typeof d !== "boolean") bad();
+      out.default = d;
+    }
+    return out;
+  });
+}
+function configCanonical(config) {
+  return [...config]
+    .sort((a, b) => (a.key < b.key ? -1 : 1))
+    .map((f) => [f.key, f.type, f.label,
+      f.required ? "1" : "0",
+      f.type === "select"
+        ? f.options.join("\u001f") : "-",
+      f.default === undefined ? "-"
+        : "=" + String(f.default),
+    ].join("|")).join("\n");
+}
+
 function payload(manifest, body) {
+  const config = validateConfig(manifest.config);
   const head = [
     "moment-plugin-v1", manifest.id, manifest.name,
     manifest.version, manifest.apiVersion,
@@ -56,6 +158,11 @@ function payload(manifest, body) {
     + ((manifest.share || []).length
       ? "\nshare:" + [...manifest.share].sort()
           .join(",")
+      : "")
+    + (config.length
+      ? "\ncfg:" + createHash("sha256")
+          .update(configCanonical(config), "utf8")
+          .digest("hex")
       : "")
     + (manifest.icon
       ? "\nicon=" + manifest.icon.symbol + ":"
@@ -82,7 +189,8 @@ function rawPubB64(keyObject) {
     .toString("base64");
 }
 
-export { parse, payload };
+export { parse, payload, validateConfig,
+  configCanonical };
 const isMain = process.argv[1]
   && import.meta.url
     === pathToFileURL(process.argv[1]).href;
