@@ -43,10 +43,14 @@ def const_int(src, name):
                         expr):
         return None
     return eval(expr)
-assert const_int("x = 262144", "x") == 262144
-assert const_int("x = 256 * 1024", "x") == 262144
-assert const_int("x = 262145", "x") != 262144
+_dec = const_int("x = 262144", "x")
+assert _dec == const_int("x = 256 * 1024", "x")
+assert _dec != const_int("x = 262145", "x")
 assert const_int("y = 1", "x") is None
+def consts_ok(pairs):
+    # pairs: (源码, 常数名, 协议常数登记值)
+    return all(const_int(s, n) == v
+               for s, n, v in pairs)
 # 安全面标记双向对账：注册表 id 集 ==
 # 源码 moment.safety.* 标记集（注册表本体
 # 与前缀定义除外）。
@@ -67,9 +71,10 @@ checks = {
       "enum BridgePluginDataStore",
       "plugin_data_quota_exceeded",
       "BridgePluginDataStore.clear(pluginId: id)"))
-      and const_int(plugin, "quotaBytes") == 256 * 1024
-      and const_int(plugin, "maxKeys") == 256
-      and const_int(plugin, "valueBytes") == 64 * 1024
+      and consts_ok((
+          (plugin, "quotaBytes", 256 * 1024),
+          (plugin, "maxKeys", 256),
+          (plugin, "valueBytes", 64 * 1024)))
       and "__momentData" in host
       and host.count(
           'forKeyedSubscript: "__momentData"') == 1
@@ -97,7 +102,7 @@ checks = {
       'source + "\\n" + tool',
       "idempotency.json",
       "replayTTLms"))
-      and const_int(write, "replayCap") == 200
+      and consts_ok(((write, "replayCap", 200),))
       and "tool: name, source: source" in tools,
   # ⑤ 索引全字段+换钥指纹确认+降级拒
   "index_key_downgrade": all(k in index for k in (
@@ -133,8 +138,9 @@ checks = {
       "confirm_rate_limited",
       "log_rate_limited",
       "plugin_result_too_large"))
-      and const_int(host, "maxConfirmsPerRun") == 10
-      and const_int(host, "maxLogsPerRun") == 100
+      and consts_ok((
+          (host, "maxConfirmsPerRun", 10),
+          (host, "maxLogsPerRun", 100)))
       and "detail.prefix(1024)" not in host,
   # ⑨ 吊销单点双路径
   "revoke_single_point":
