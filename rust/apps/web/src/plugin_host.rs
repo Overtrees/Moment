@@ -359,20 +359,36 @@ async fn apply_side_ops(
                     "op {name} unavailable on web \
                      src=plugin"));
             }
-            _ => {
-                // 未知 side-op 不静默吞：如实记
-                // unavailable（回执分档，一期契约）。
-                diag::log_warn("PLUGIN", &format!(
-                    "op {name} unavailable \
-                     (unknown side-op) src=plugin"));
-            }
+            _ => {}
         }
     }
 }
 
+/// 规范 JSON 串（键排序+数字归一）：apply 并发
+/// 守卫比对现值与调用方基准，JS 往返不误判。
+fn canonical_json(v: &serde_json::Value) -> String {
+    match v {
+        serde_json::Value::Object(map) => {
+            let mut keys: Vec<&String> = map.keys().collect();
+            keys.sort();
+            let inner: Vec<String> = keys.iter()
+                .map(|k| format!("{:?}:{}",
+                    k, canonical_json(&map[*k])))
+                .collect();
+            format!("{{{}}}", inner.join(","))
+        }
+        serde_json::Value::Array(items) => format!(
+            "[{}]",
+            items.iter().map(canonical_json)
+                .collect::<Vec<_>>().join(",")),
+        serde_json::Value::Number(n) => n.as_f64()
+            .map(|f| format!("{f}"))
+            .unwrap_or_else(|| n.to_string()),
+        other => other.to_string(),
+    }
+}
+
 pub(crate) fn open(mut data: Signal<BackupFile>) {
-    let snapshot_memos = serde_json::to_string(&data.read().memos)
-        .unwrap_or_default();
     let lang = crate::i18n::current();
     diag::log("PLUGIN",
         &format!("panel open memos={} src=plugin",
@@ -383,144 +399,66 @@ pub(crate) fn open(mut data: Signal<BackupFile>) {
             r#"(async () => {{
               try {{
                 if (!window.MomentPluginHost) {{
-                  const h = await (await fetch('./plugin-host.js')).text();
-                  (0, eval)(h);
-                  const p = await (await fetch('./plugin-panel.js')).text();
-                  (0, eval)(p);
-                  const r = await (await fetch(
-                    './plugin-relay-client.js')).text();
-                  (0, eval)(r);
-                }}
-                const snap = {snapshot};
-                const relayState = window.MomentRelayClient
-                  ? window.MomentRelayClient.getState() : {{}};
-                const relayDispatcher = async (tool, args) => {{
-                  const grants = {{ read: true,
-                    write: (relayState.scopes || [])
-                      .includes('write'),
-                    ops: (relayState.scopes || [])
-                      .includes('ops'),
-                    ui: (relayState.scopes || [])
-                      .includes('ui') }};
-                  const d = window.MomentPluginHost
-                    .makeDispatcher(snap, grants, {{ source: 'relay' }});
-                  const manifest = {{ id: 'relay',
-                    tools: window.MomentPluginHost
-                      .REGISTRY.implemented }};
-                  let out;
-                  try {{
-                    out = await d.call(manifest, tool, args);
-                    if (window.MomentPluginPanel)
-                      window.MomentPluginPanel.recordCall(
-                        'AI', tool, true);
-                  }} catch (e) {{
-                    if (window.MomentPluginPanel)
-                      window.MomentPluginPanel.recordCall(
-                        'AI', tool, false,
-                        e && e.code || 'failed');
-                    throw e;
+                  for (const name of ['plugin-host.js',
+                      'plugin-connection.js',
+                      'plugin-panel.js',
+                      'plugin-relay-client.js']) {{
+                    const code = await (await fetch(
+                      './' + name)).text();
+                    (0, eval)(code);
                   }}
-                  if (d.ops.length) dioxus.send(
-                    {{type:'apply', memos: d.memos,
-                      ops: d.ops}});
-                  return out;
-                }};
-                window.MomentPluginPanel.openPanel({{
-                  snapshot: snap,
+                }}
+                // 安全面注册表识别（host.js
+                // SAFETY_SURFACES）：安装/配对/吊销/
+                // 配置/分享/锁定验证以 data-safety
+                // 标记，界面操控落点命中即拒。连接
+                // 面 bootstrap 钩子判面板整面/横幅/
+                // data-moment-safety/alertdialog，
+                // 此处包裹 openPanel 补注册表标记
+                // 识别，两判据并集不互替。
+                const panelApi = window.MomentPluginPanel;
+                if (panelApi && !panelApi.__mnSafetyWrapped) {{
+                  const origOpen = panelApi.openPanel;
+                  panelApi.openPanel = (opts) => {{
+                    const inner = opts.onUiDrive;
+                    return origOpen({{ ...opts,
+                      onUiDrive: async (action, args) => {{
+                        const el = action === 'input'
+                          ? document.activeElement
+                          : (args
+                              && typeof args.x === 'number'
+                              && typeof args.y === 'number')
+                            ? document.elementFromPoint(
+                                args.x, args.y)
+                            : action === 'scroll'
+                              ? document.elementFromPoint(
+                                  window.innerWidth / 2,
+                                  window.innerHeight / 2)
+                              : null;
+                        if (el && el.closest
+                            && el.closest('[data-safety]'))
+                          throw Object.assign(
+                            new Error(
+                              'ui_drive_safety_surface'),
+                            {{code:
+                              'ui_drive_safety_surface'}});
+                        if (!inner) throw Object.assign(
+                          new Error('ui_drive_unknown'),
+                          {{code: 'ui_drive_unknown'}});
+                        return inner(action, args);
+                      }} }});
+                  }};
+                  panelApi.__mnSafetyWrapped = true;
+                }}
+                await window.MomentConnection.bootstrap({{
+                  snapshot: {snapshot},
                   lang: {lang:?},
-                  relay: {{
-                    paired: relayState.state === 'paired',
-                    connected: !!relayState.connected,
-                    deviceId: relayState.fingerprint || '',
-                    // 主页状态实时读：配对/断开/队列
-                    // 计数变化后重渲染认现值，不认
-                    // 打开面板时的快照。
-                    getState: () => window.MomentRelayClient
-                      ? window.MomentRelayClient.getState()
-                      : relayState,
-                    state: () => window.MomentRelayClient
-                      ? window.MomentRelayClient.getState()
-                      : {{}},
-                    onPair: async () => {{
-                      await window.MomentRelayClient
-                        .startPairing(
-                          {{dispatcher: relayDispatcher}});
-                      const g = JSON.parse(localStorage
-                        .getItem(
-                          'moment_web_plugin_grants_v1')
-                        || '{{}}');
-                      const scopes = ['read'];
-                      if (g.write) scopes.push('write');
-                      if (g.ops) scopes.push('ops');
-                      if (g.ui) scopes.push('ui');
-                      await window.MomentRelayClient
-                        .startPairing(
-                          {{confirmScopes: scopes,
-                            dispatcher: relayDispatcher}});
-                      await window.MomentRelayClient
-                        .connect(
-                          {{dispatcher: relayDispatcher}});
-                    }},
-                    onUnpair: async () => {{
-                      await window.MomentRelayClient.revoke();
-                    }},
-                  }},
-                  onUiDrive: async (action, args) => {{
-                    // 安全面注册表（host.js
-                    // SAFETY_SURFACES）：安装/配对/
-                    // 吊销/配置/分享以 data-safety
-                    // 标记，插件面板整面同拒；坐标
-                    // 语义与 iOS 同（tap/scroll 认
-                    // x/y 落点元素，不认 selector）。
-                    const atPoint = () => {{
-                      if (args && typeof args.x === 'number'
-                          && typeof args.y === 'number')
-                        return document.elementFromPoint(
-                          args.x, args.y);
-                      return document.activeElement;
-                    }};
-                    const el = action === 'input'
-                      ? document.activeElement : atPoint();
-                    if (el && el.closest
-                        && (el.closest('[data-safety]')
-                          || el.closest('#mn-plugin-panel')))
-                      throw Object.assign(
-                        new Error('ui_drive_safety'),
-                        {{code: 'ui_drive_safety'}});
-                    if (action === 'tap') {{
-                      if (!el) throw Object.assign(
-                        new Error('ui_drive_no_target'),
-                        {{code: 'ui_drive_no_target'}});
-                      el.click();
-                      return {{action, ok: true}};
-                    }}
-                    if (action === 'scroll') {{
-                      (el || window).scrollBy(
-                        args.dx || 0, args.dy || 0);
-                      return {{action, ok: true}};
-                    }}
-                    if (action === 'input') {{
-                      if (!el) throw Object.assign(
-                        new Error('ui_drive_no_target'),
-                        {{code: 'ui_drive_no_target'}});
-                      el.focus();
-                      document.execCommand('insertText',
-                        false, String(args.text || ''));
-                      return {{action, ok: true}};
-                    }}
-                    throw Object.assign(
-                      new Error('ui_drive_unknown'),
-                      {{code: 'ui_drive_unknown'}});
-                  }},
-                  onLog: (msg) => dioxus.send({{type:'log', msg}}),
-                  onApply: async (memos, ops) => {{
-                    dioxus.send({{type:'apply', memos, ops}});
-                  }},
-                  onClose: () => dioxus.send({{type:'closed'}}),
+                  send: (m) => dioxus.send(m),
                 }});
               }} catch (e) {{
                 dioxus.send({{type:'log',
-                  msg:'panel load failed ' + (e && e.message || e)}});
+                  msg:'panel load failed '
+                    + (e && e.message || e)}});
                 dioxus.send({{type:'closed'}});
               }}
             }})();"#
@@ -536,14 +474,27 @@ pub(crate) fn open(mut data: Signal<BackupFile>) {
                     diag::log("PLUGIN",
                         &format!("{text} src=plugin"));
                 }
+                Some("snapshot") => {
+                    let id = msg.get("id")
+                        .and_then(|v| v.as_u64()).unwrap_or(0);
+                    let data2 = data;
+                    spawn(async move {
+                        let fresh = snapshot_json(
+                            &data2.read().clone()).await;
+                        let _ = document::eval(&format!(
+                            "window.__mnSnapResolve({id},{fresh})"));
+                    });
+                }
                 Some("apply") => {
-                    let current = serde_json::to_string(
-                        &data.read().memos).unwrap_or_default();
-                    if current != snapshot_memos {
-                        diag::log_warn("PLUGIN",
-                            "apply rejected concurrent edit src=plugin");
-                        continue;
-                    }
+                    let id = msg.get("id")
+                        .and_then(|v| v.as_u64()).unwrap_or(0);
+                    let ack = |ok: bool, code: &str| {
+                        let _ = document::eval(&format!(
+                            "window.__mnApplyAck({id},{ok},                             {code:?})"));
+                    };
+                    // 并发守卫：现值与调用方基准
+                    // （快照刷新时刻 memos）规范比对，
+                    // 第三方改动即拒不静默覆盖。
                     let Some(memos) = msg.get("memos")
                         .cloned()
                         .and_then(|v| serde_json::from_value::<
@@ -551,8 +502,22 @@ pub(crate) fn open(mut data: Signal<BackupFile>) {
                     else {
                         diag::log_warn("PLUGIN",
                             "apply rejected bad memos src=plugin");
+                        ack(false, "apply_bad_memos");
                         continue;
                     };
+                    if let Some(base) = msg.get("baseMemos") {
+                        let current = serde_json::to_value(
+                            &data.read().memos)
+                            .unwrap_or_default();
+                        if canonical_json(&current)
+                            != canonical_json(base)
+                        {
+                            diag::log_warn("PLUGIN",
+                                "apply rejected concurrent edit src=plugin");
+                            ack(false, "concurrent_edit");
+                            continue;
+                        }
+                    }
                     let ops: Vec<serde_json::Value> = msg
                         .get("ops")
                         .and_then(|v| v.as_array())
@@ -565,9 +530,13 @@ pub(crate) fn open(mut data: Signal<BackupFile>) {
                                 "apply ok ops={} src=plugin",
                                 ops.len()));
                             apply_side_ops(data, &ops).await;
+                            ack(true, "");
                         }
-                        Err(e) => diag::log_warn("PLUGIN",
-                            &format!("apply save failed {e:?} src=plugin")),
+                        Err(e) => {
+                            diag::log_warn("PLUGIN",
+                                &format!("apply save failed {e:?} src=plugin"));
+                            ack(false, "apply_save_failed");
+                        }
                     }
                 }
                 _ => break,

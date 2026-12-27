@@ -1,16 +1,21 @@
 // Moment Web 扩展面（与 iOS 同语义）：
-// 主页状态优先（连接唯一入口/安全指纹/权限行/
-// 插件与高级入口摘要），插件子面商店管获得
-// （分类 chips、侧载文件/链接只在商店段）、
-// 已安装管生命周期（运行/启停/卸载、更新徽章
-// 与更新执行只在已安装段），高级子面队列/
-// 通知/最近调用单处执行面 + 快捷指令与持续
-// 处理系统独有说明。安装四入口共用同一校验
-// 链：sha256 对账→Ed25519 验签→声明校验→
-// 用户确认（权限用户话，不露工具名）→落盘；
-// 任一失败逐项五语明示、不落盘、更新失败保
-// 留旧版。授权四层（查看恒授，修改/维护/
-// 界面操控默认不授），有效集=声明∩授权。
+// 主页状态优先（AI 连接 hero 唯一入口由
+// connection.js 单点呈现：配对确认/二维码同
+// 会话、四层勾选、安全卡、权限行；四层 2×2
+// 格认同一有效集、插件与高级入口摘要），
+// 插件子面商店管获得（分类 chips、侧载文件/
+// 链接只在商店段）、已安装管生命周期（运行/
+// 启停/卸载、更新徽章与更新执行只在已安装
+// 段），高级子面队列/通知/最近调用单处执行
+// 面 + 快捷指令与持续处理系统独有说明。安装
+// 四入口共用同一校验链：sha256 对账→
+// Ed25519 验签→声明校验→用户确认（权限用户
+// 话，不露工具名）→落盘；任一失败逐项五语
+// 明示、不落盘、更新失败保留旧版。授权单源
+// 认配对有效集（期望∩配对上限，relay
+// getState 现读）：未配对四层全假、只读插件
+// 亦拒，旧独立 grants 账退役不继承；有效集
+// =声明∩授权∩本端实现。
 // 共享文案认 lang/<code>.json 的 bridge.*/
 // tool.* 单源（与 iOS 同键），面板专属串在
 // STR 五语；lang 拉取失败回落 STR 层名摘要，
@@ -21,7 +26,6 @@
   const INDEX_URL = "https://raw.githubusercontent.com/"
     + "Overtrees/Moment/main/bridge/plugins/index.json";
   const LS_PLUGINS = "moment_web_plugins_v1";
-  const LS_GRANTS = "moment_web_plugin_grants_v1";
   const LS_PLUGIN_DATA = "moment_web_plugin_data_v1";
   const LS_QUEUE = "moment_web_plugin_queue_v1";
   const LS_CALLS = "moment_web_recent_calls_v1";
@@ -76,7 +80,7 @@
       fingerprint: "设备指纹",
       disconnectNote: "断开后当前配对立即失效，需要重新配对才能再接入。",
       heroNote: "在此开始配对，勾选要授予的能力。AI 助手与插件同受此勾选约束；正文端到端加密，中继不可读。",
-      permNote: "查看为必选；插件可用权限以此处勾选为上限（声明与授权的交集）。",
+      permNote: "查看为必选；此处呈现配对有效集（期望与配对上限的交集），已配对可点格调整期望，未配对须先在上方配对勾选。",
       enabled: "已启用", disabled: "已停用",
       detail: "详情", declaredPerms: "所需权限",
       granted: "已授予", notGranted: "未授予",
@@ -152,7 +156,7 @@
       fingerprint: "裝置指紋",
       disconnectNote: "斷開後目前配對立即失效，需要重新配對才能再接入。",
       heroNote: "在此開始配對，勾選要授予的能力。AI 助手與外掛同受此勾選約束；正文端到端加密，中繼不可讀。",
-      permNote: "查看為必選；外掛可用權限以此處勾選為上限（宣告與授權的交集）。",
+      permNote: "查看為必選；此處呈現配對有效集（期望與配對上限的交集），已配對可點格調整期望，未配對須先在上方配對勾選。",
       enabled: "已啟用", disabled: "已停用",
       detail: "詳情", declaredPerms: "所需權限",
       granted: "已授予", notGranted: "未授予",
@@ -242,7 +246,7 @@
       fingerprint: "Device fingerprint",
       disconnectNote: "Disconnecting revokes this pairing at once; pair again to reconnect.",
       heroNote: "Start pairing here and tick the capabilities to grant. The AI assistant and plugins share this grant; note bodies are end-to-end encrypted and unreadable to the relay.",
-      permNote: "View is required; plugin access is capped by these ticks (declared ∩ granted).",
+      permNote: "View is required; this grid shows the paired effective set (desired ∩ pairing cap). When paired, tap a tile to adjust; when unpaired, tick scopes in pairing above.",
       enabled: "Enabled", disabled: "Disabled",
       detail: "Details", declaredPerms: "Permissions needed",
       granted: "Granted", notGranted: "Not granted",
@@ -324,7 +328,7 @@
       fingerprint: "デバイス指紋",
       disconnectNote: "切断すると現在のペアリングは即時失効します。再接続には再ペアリングが必要です。",
       heroNote: "ここでペアリングを開始し、付与する能力にチェックします。AI アシスタントとプラグインは同じ付与に従い、本文はエンドツーエンド暗号化され中継では読めません。",
-      permNote: "表示は必須です。プラグインの権限はこのチェックが上限です（宣言∩付与）。",
+      permNote: "表示は必須です。この格子はペアリング有効集（希望∩上限）を示します。ペアリング済みはタップで希望を調整、未ペアリングは上で選択してください。",
       enabled: "有効", disabled: "無効",
       detail: "詳細", declaredPerms: "必要な権限",
       granted: "付与済み", notGranted: "未付与",
@@ -403,7 +407,7 @@
       fingerprint: "기기 지문",
       disconnectNote: "연결을 해제하면 현재 페어링이 즉시 만료되며 다시 페어링해야 합니다.",
       heroNote: "여기서 페어링을 시작하고 부여할 기능을 선택하세요. AI 어시스턴트와 플러그인은 같은 부여를 따르며 본문은 종단 간 암호화되어 중계에서 읽을 수 없습니다.",
-      permNote: "보기는 필수이며 플러그인 권한은 이 선택이 상한입니다(선언∩부여).",
+      permNote: "보기는 필수이며 이 격자는 페어링 유효 집합(희망∩상한)을 보여줍니다. 페어링 후 탭해 조정하고, 미페어링 시 위에서 선택하세요.",
       enabled: "사용 중", disabled: "사용 안 함",
       detail: "세부 정보", declaredPerms: "필요한 권한",
       granted: "부여됨", notGranted: "부여 안 됨",
@@ -486,10 +490,26 @@
       || t[H.toolLayer ? H.toolLayer(name) : "read"]
       || t.read;
     let plugins = load(LS_PLUGINS, {});
-    let grants = Object.assign(
-      { read: true, write: false, ops: false, ui: false },
-      load(LS_GRANTS, {}));
-    grants.read = true;
+    // 旧独立 grants 账退役：授权只认配对勾选，
+    // 存量勾选不继承（注销重配算首次、同 iOS）。
+    try {
+      localStorage.removeItem(
+        "moment_web_plugin_grants_v1");
+    } catch (_) {}
+    // 授权实时认配对有效集单源：bootstrap 注入
+    // grantsProvider 优先，回落 relay 现读
+    // scopes；未配对全假（只读插件亦拒），配对/
+    // 调整后即时生效不重开面板。
+    const liveGrants = () => {
+      if (opts.grantsProvider)
+        return opts.grantsProvider();
+      const st = relayState();
+      const scopes = (st && st.scopes) || [];
+      return { read: scopes.includes("read"),
+        write: scopes.includes("write"),
+        ops: scopes.includes("ops"),
+        ui: scopes.includes("ui") };
+    };
     let updates = {};
     let storeEntries = null;
     let storeError = null;
@@ -619,6 +639,7 @@
     // 权限用户话清单：按层分组、工具名经
     // tool.* 映射，未授层点名（有效集交集）。
     function permLines(m) {
+      const grants = liveGrants();
       const byLayer = {};
       for (const tool of m.tools || []) {
         const layer = H.toolLayer
@@ -630,7 +651,7 @@
         .filter((layer) => byLayer[layer])
         .map((layer) => t[layer] + "："
           + byLayer[layer].join("、")
-          + (layer !== "read" && !grants[layer]
+          + (!grants[layer]
             ? "（" + t.notGranted + "）" : ""));
       if ((m.uiDrive || []).length)
         lines.push(t.ui + "："
@@ -1025,12 +1046,39 @@
           ${esc(m.version)} · ${esc(m.author)} · ${esc(t.signed)}
         </div></div>`;
     }
+    // relay 状态现读单一真源：opts.relay 的
+    // getState/state 双读优先（注入面兼容），
+    // 回落 MomentRelayClient.getState 现值，
+    // 不认打开面板时的快照；皆无回 null 如实
+    // 呈现未接入。
     function relayState() {
       const relay = opts.relay || null;
-      if (!relay) return null;
-      const live = relay.getState
-        ? relay.getState() : null;
-      return live || relay;
+      if (relay) {
+        const live = relay.getState
+          ? relay.getState()
+          : relay.state ? relay.state() : null;
+        if (live) return live;
+        if (relay.paired !== undefined
+            || relay.connected !== undefined)
+          return relay;
+      }
+      return global.MomentRelayClient
+        ? global.MomentRelayClient.getState() : null;
+    }
+    // 最近调用合并账：插件调用账（LS_CALLS）
+    // 与 relay recentCalls（AI 调用、封顶 20）
+    // 按时间合并，高级记录面与主页摘要同读。
+    function mergedCalls() {
+      const local = load(LS_CALLS, []).map((c) => ({
+        ts: c.ts || 0, source: c.source,
+        tool: c.tool, ok: !!c.ok }));
+      const st = relayState();
+      const remote = ((st && st.recentCalls) || [])
+        .map((c) => ({ ts: c.atMs || 0,
+          source: "AI", tool: c.tool,
+          ok: c.code === "ok" }));
+      return [...local, ...remote]
+        .sort((a, b) => b.ts - a.ts).slice(0, 50);
     }
     function queueCounts() {
       const local = load(LS_QUEUE, []);
@@ -1047,7 +1095,39 @@
       return { counts, local: Array.isArray(local)
         ? local : [] };
     }
+    // AI 连接面持久挂载：mount 一次、节点随
+    // 主页重渲染搬移不重建，配对会话勾选与
+    // 连接面内部状态不因切视图/文案装载丢失；
+    // 状态变化经 onState 回主页刷新 2×2 与
+    // 入口摘要（连接面自身渲染认其闭包）。
+    let connectionEl = null;
+    function mountConnection() {
+      if (!global.MomentConnection
+          || !opts.connectionStrings) return null;
+      if (!connectionEl) {
+        connectionEl = document.createElement("div");
+        connectionEl.setAttribute(
+          "data-role", "connection");
+        global.MomentConnection.mount(connectionEl, {
+          strings: opts.connectionStrings,
+          onLog: log,
+          onState: (st) => {
+            if (opts.onConnectionState)
+              opts.onConnectionState(st);
+            if (view === "home"
+                && document.getElementById(
+                  "mn-plugin-panel") === root)
+              renderHome();
+          },
+        });
+      }
+      return connectionEl;
+    }
     function render() {
+      // 切视图前摘下连接面节点保活（innerHTML
+      // 整替会销毁子节点，搬移回主页再挂回）。
+      if (connectionEl && connectionEl.parentNode)
+        connectionEl.remove();
       titleEl.textContent = view === "plugins"
         ? t.plugins : view === "advanced"
           ? t.runStatus : t.title;
@@ -1064,7 +1144,11 @@
         el.onclick = () => { view = el.dataset.nav; render(); });
     }
     function renderHome() {
+      if (connectionEl && connectionEl.parentNode)
+        connectionEl.remove();
       const st = relayState();
+      const grants = liveGrants();
+      const connEl = mountConnection();
       const paired = !!(st && (st.paired
         || st.state === "paired"
         || st.state === "connected"));
@@ -1079,10 +1163,14 @@
       const enabledN = ids.filter((id) =>
         plugins[id].enabled !== false).length;
       const { counts } = queueCounts();
-      const calls = load(LS_CALLS, []);
-      const first = calls[0];
+      const first = mergedCalls()[0];
       bodyEl.innerHTML =
-        card(`<div style="display:flex;align-items:center;
+        // 连接面在位认 hero 唯一入口（connection
+        // 单点呈现状态/配对/安全卡/权限行）；
+        // 未注入连接文案时回落状态摘要卡（配对/
+        // 吊销安全面标记在位、动作认 opts.relay）。
+        (connEl ? `<div data-role="connection-slot"></div>`
+        : card(`<div style="display:flex;align-items:center;
             gap:10px">
             <span style="width:10px;height:10px;border-radius:50%;
               background:${connected ? "#34c759"
@@ -1100,22 +1188,32 @@
           ${st && st.fingerprint
             ? note(t.fingerprint + " · " + st.fingerprint)
             : ""}
-          ${paired ? note(t.disconnectNote) : ""}`)
+          ${paired ? note(t.disconnectNote) : ""}`))
         // AI 四层 2×2 格（扩展融合）：图标/色认
-        // CAP_ICONS 同源字面，勾选仍认 data-grant
-        // 单写者（下方 onchange 落盘+日志+重渲染）。
+        // CAP_ICONS 同源字面，格面认配对有效集
+        // 现值；已配对点格调整期望（updateScopes
+        // 单写者、有效集=期望∩上限），未配对只
+        // 读呈现、勾选只在配对会话内（data-grant
+        // 只属连接面，不在此另立勾选账）。
         + card(head(t.grants)
           + `<div data-role="cap-grid"
               data-safety="moment.safety.config"
               style="display:grid;
               grid-template-columns:1fr 1fr;gap:10px;
               margin-top:8px">`
-          + ["read", "write", "ops", "ui"].map((layer) =>
-            `<label style="display:block;padding:12px;
-              border-radius:16px;
+          + ["read", "write", "ops", "ui"].map((layer) => {
+            const adjustable = paired && layer !== "read"
+              && global.MomentRelayClient
+              && global.MomentRelayClient.updateScopes;
+            return `<button type="button" data-cap="${layer}"
+              ${adjustable ? "" : "disabled"}
+              aria-pressed="${!!grants[layer]}"
+              style="display:block;padding:12px;text-align:left;
+              border-radius:16px;border:0;font:inherit;
+              color:inherit;
               background:var(--glass-content-bg,rgba(127,127,127,.12));
-              cursor:${layer === "read"
-                ? "default" : "pointer"}">
+              cursor:${adjustable ? "pointer" : "default"};
+              opacity:1">
               <span style="display:flex;align-items:center;gap:8px">
                 ${capSvg(layer)}
                 <strong>${esc(t[layer])}</strong>
@@ -1129,11 +1227,7 @@
               <span style="display:block;margin-top:6px;
                 font-size:12px;opacity:.75">
                 ${esc(t[layer + "Desc"])}</span>
-              <input type="checkbox" data-grant="${layer}"
-                style="margin-top:8px"
-                ${grants[layer] ? "checked" : ""}
-                ${layer === "read" ? "disabled" : ""}>
-            </label>`).join("")
+            </button>`; }).join("")
           + `</div>`
           + note(t.permNote) + note(t.permScopeNote))
         + card(`<button data-nav="plugins"
@@ -1159,12 +1253,25 @@
                 : ""))}
           </button>`);
       wireNav(bodyEl);
-      bodyEl.querySelectorAll("[data-grant]")
-        .forEach((el) => el.onchange = () => {
-          grants[el.dataset.grant] = el.checked;
-          save(LS_GRANTS, grants);
-          log("plugin grants " + el.dataset.grant
-            + "=" + el.checked + " src=plugin-panel");
+      if (connEl) {
+        const slot = bodyEl.querySelector(
+          "[data-role=connection-slot]");
+        if (slot) slot.appendChild(connEl);
+      }
+      bodyEl.querySelectorAll("[data-cap]")
+        .forEach((el) => el.onclick = () => {
+          const layer = el.dataset.cap;
+          const cur = relayState();
+          const base = (cur && (cur.desiredScopes
+            || cur.scopes)) || ["read"];
+          const sel = base.includes(layer)
+            ? base.filter((s) => s !== layer)
+            : [...base, layer];
+          if (!sel.includes("read")) sel.unshift("read");
+          global.MomentRelayClient.updateScopes(sel);
+          log("plugin scope adjust " + layer
+            + " desired=" + sel.join(",")
+            + " src=plugin-panel");
           renderHome();
         });
       const btn = bodyEl.querySelector(
@@ -1328,7 +1435,13 @@
         showResult(t.runDisabled);
         return;
       }
+      const grants = liveGrants();
       try {
+        // 运行前刷新快照：不认面板打开时陈旧值，
+        // apply 基准随之对齐现值（并发拒绝不假
+        // 成功，宿主回执判）。
+        if (opts.snapshotProvider)
+          opts.snapshot = await opts.snapshotProvider();
         const pkg = H.parsePackage(rec.source);
         await H.verifyPackage(pkg);
         const out = await H.runPlugin(pkg, opts.snapshot,
@@ -1353,6 +1466,8 @@
             backupRestore: opts.onRestoreSnapshot
               || undefined,
             uiDrive: opts.onUiDrive || undefined,
+            uiBannerText: opts.uiBannerText,
+            uiStopText: opts.uiStopText,
             rescueClearCaches:
               opts.onRescueClearCaches || undefined,
             rescueOpenReadonly:
@@ -1363,14 +1478,17 @@
             && !grants.ui) {
           log("plugin:" + rec.manifest.id
             + " uiDrive declared but ui not granted");
-          side.notes.push("uiDrive: " + t.opUnavailable);
+          side.notes.push(t.uiDrive + t.opUnavailable);
         }
+        const baseMemos =
+          (opts.snapshot || {}).memos || [];
         if (side.forward.length && opts.onApply)
-          await opts.onApply(side.memos, side.forward);
+          await opts.onApply(side.memos,
+            side.forward, baseMemos);
         else if (opts.onApply && JSON.stringify(
-            side.memos) !== JSON.stringify(
-            (opts.snapshot || {}).memos || []))
-          await opts.onApply(side.memos, []);
+            side.memos) !== JSON.stringify(baseMemos))
+          await opts.onApply(side.memos, [],
+            baseMemos);
         showResult(out.result);
         if (side.notes.length)
           resultEl.textContent += "\n"
@@ -1546,7 +1664,7 @@
     }
     function renderAdvanced() {
       const { counts, local } = queueCounts();
-      const calls = load(LS_CALLS, []);
+      const calls = mergedCalls();
       const statusLabel = { pending: t.queuePending,
         done: t.queueDone, failed: t.queueFailed,
         expired: t.queueExpired };
@@ -1620,9 +1738,20 @@
     // 授权、破坏性 fresh confirm、参数封存解
     // 封全在 host.drainQueue）；结果 ops/memos
     // 与手动运行同路回宿主落盘。无 pending 时
-    // drainQueue 零副作用快回。
+    // drainQueue 零副作用快回。未配对（有效集
+    // 无查看层）延后排空不烧队列：pending 保
+    // 留待配对后开面板再排，不以 scope_denied
+    // 终局失败收口存量指令。
     (async () => {
       try {
+        const grants = liveGrants();
+        if (!grants.read) {
+          log("plugin queue drain deferred unpaired"
+            + " src=plugin-panel");
+          return;
+        }
+        if (opts.snapshotProvider)
+          opts.snapshot = await opts.snapshotProvider();
         const out = await H.drainQueue({
           snapshot: opts.snapshot, grants,
           resolveManifest: (id) => plugins[id]
@@ -1644,6 +1773,8 @@
             backupRestore: opts.onRestoreSnapshot
               || undefined,
             uiDrive: opts.onUiDrive || undefined,
+            uiBannerText: opts.uiBannerText,
+            uiStopText: opts.uiStopText,
             rescueClearCaches:
               opts.onRescueClearCaches || undefined,
             rescueOpenReadonly:
@@ -1654,12 +1785,15 @@
           log("plugin queue drained n=" + out.drained
             + " src=plugin-panel");
           const side = await processSideOps(out);
+          const baseMemos =
+            (opts.snapshot || {}).memos || [];
           if (side.forward.length && opts.onApply)
-            await opts.onApply(side.memos, side.forward);
+            await opts.onApply(side.memos,
+              side.forward, baseMemos);
           else if (opts.onApply && JSON.stringify(
-              side.memos) !== JSON.stringify(
-              (opts.snapshot || {}).memos || []))
-            await opts.onApply(side.memos, []);
+              side.memos) !== JSON.stringify(baseMemos))
+            await opts.onApply(side.memos, [],
+              baseMemos);
           showResult(out.results);
           if (side.notes.length)
             resultEl.textContent += "\n"

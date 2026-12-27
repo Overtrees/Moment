@@ -168,6 +168,7 @@
    "probe_editor_scrollbars",
    "probe_web_visual_consistency",
    "probe_web_plugin_host",
+   "probe_web_ai_connection",
    "probe_find_theme",
    "probe_glass_frost",
    "probe_banner_sw"
@@ -1777,6 +1778,16 @@
   {
    "name": "probe_web_plugin_host",
    "file": "tests/probe_web_plugin_host.mjs",
+   "level": "L2",
+   "tier": "ondemand",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_web_ai_connection",
+   "file": "tests/probe_web_ai_connection.mjs",
    "level": "L2",
    "tier": "ondemand",
    "live": true,

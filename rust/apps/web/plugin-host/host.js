@@ -315,8 +315,9 @@
       throw err("plugin_declaration_rejected", bad.join(", "));
     return true;
   }
-  // 有效集 = 声明 ∩ 授权（四层同门，read 亦须
-  // grants.read，与 iOS callableTools 同口径）
+  // 有效集 = 声明 ∩ 配对授权（四层同门，read
+  // 亦须 grants.read：未配对 grants 全假、只读
+  // 工具亦拒，与 iOS callableTools 同口径）
   // ∩ 本端真实现集；测试专用永不入集、声明去重。
   // capabilities.tools 只回此集，不虚报。
   function effectiveTools(manifest, grants) {
@@ -3114,10 +3115,16 @@
       },
       // moment.ui 四门：配额共用、manifest 逐项声
       // 明、grants.ui 授权、hooks.uiDrive 宿主执行
-      // （无钩子 ui_unavailable 拒，不假成功）。
+      // （无钩子 ui_unavailable 拒，不假成功）；
+      // 横幅一键停止后后续动作全拒 ui_drive_stopped
+      // （即时断，不依赖插件配合，同 iOS 引擎）。
       async uiDrive(manifest, action, args) {
         if (++calls > LIMITS.maxCalls)
           throw err("plugin_quota_exceeded");
+        if (typeof hooks.uiStopped === "function"
+            && hooks.uiStopped())
+          throw err("ui_drive_stopped",
+            "stopped by user from banner");
         if (!["tap", "scroll", "input"].includes(action))
           throw err("invalid_params",
             "unknown ui action: " + action);
@@ -3309,7 +3316,51 @@
       throw err("plugin_host_unavailable",
         "cross-origin isolation required");
     declarationCheck(pkg.manifest);
-    const dispatcher = makeDispatcher(snapshot, grants, hooks);
+    hooks = hooks || {};
+    // 界面操控运行时横幅（四门之三）：声明
+    // uiDrive 的插件运行期间根层常驻，停止键
+    // 真实点按即时断后续驱动；横幅自身安全面
+    // 标记，驱动落点命中一律拒（宿主钩子判）。
+    let uiStopped = false;
+    let banner = null;
+    if ((pkg.manifest.uiDrive || []).length
+        && typeof document !== "undefined") {
+      const text = (hooks.uiBannerText
+        || "Plugin is controlling the interface")
+        .replace("{name}", pkg.manifest.name
+          || pkg.manifest.id || "");
+      banner = document.createElement("div");
+      banner.id = "mn-uidrive-banner";
+      banner.setAttribute("role", "status");
+      banner.setAttribute("data-moment-safety",
+        "uidrive-banner");
+      banner.style.cssText = "position:fixed;top:8px;"
+        + "left:50%;transform:translateX(-50%);"
+        + "z-index:9000;display:flex;gap:12px;"
+        + "align-items:center;padding:10px 14px;"
+        + "border-radius:12px;max-width:92vw;"
+        + "background:var(--primary-bg,#fff);"
+        + "color:var(--text-main,#111);"
+        + "box-shadow:0 4px 24px rgba(0,0,0,.25);"
+        + "font-size:13px;font-weight:600";
+      const label = document.createElement("span");
+      label.textContent = text;
+      const stop = document.createElement("button");
+      stop.type = "button";
+      stop.textContent = hooks.uiStopText || "Stop";
+      stop.setAttribute("data-act", "uidrive-stop");
+      stop.onclick = () => {
+        uiStopped = true;
+        label.textContent = text;
+        stop.disabled = true;
+        if (hooks.onUiStop) hooks.onUiStop(pkg.manifest);
+        if (hooks.log) hooks.log(pkg.manifest,
+          "uiDrive stopped_by_user");
+      };
+      banner.append(label, stop);
+    }
+    const dispatcher = makeDispatcher(snapshot, grants, {
+      ...hooks, uiStopped: () => uiStopped });
     const sab = new SharedArrayBuffer(SAB_BYTES);
     const i32 = new Int32Array(sab); const u8 = new Uint8Array(sab);
     const worker = new Worker(URL.createObjectURL(
@@ -3338,6 +3389,7 @@
       remainMs -= Date.now() - armStart;
     };
     try {
+      if (banner) document.body.appendChild(banner);
       const done = new Promise((resolve, reject) => {
         rejectDone = reject;
         armTimer();
@@ -3453,6 +3505,7 @@
     } finally {
       running = false;
       worker.terminate();
+      if (banner) banner.remove();
     }
   }
 

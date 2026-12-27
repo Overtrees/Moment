@@ -266,6 +266,12 @@ fi
 # 启用时同笔下调。SQLITE 津贴 = storage-worker 产物面（Worker wasm+胶水）。
 DIST_BUDGET=5740044
 WASM_BUDGET=4177224
+# 2026-12-27 合并包 AI 连接支合入取大：融合
+# Web 实测预算 4,177,224（下条）大于 AI 连接
+# 面实测预算 4,130,675（再下条），取大不叠加
+# 放宽；合并后叠加 apply 并发规范比对/回执与
+# 快照通道、安全面包裹接线增量尚未合并构建
+# 实测，预算红待对账、不在此放宽迁就。
 # 2026-12-27 合并包融合 Web 合入取大：扩展融合
 # Web（设置五组/权限分面/诊断分视图/双栏形态
 # 入 wasm）本地实测主 wasm 4,174,224 B（较导出
@@ -276,6 +282,11 @@ WASM_BUDGET=4177224
 # plugin_host 调用账接线入 wasm，panel/host JS
 # 外置不入）本地实测（rustc 1.99.0）主 wasm
 # 4,128,152 B，预算实测+3,000。
+# 2026-12-27 Web AI 连接面本地实测（rustc 1.99.0
+# 钉版）主 wasm 4,127,675 B（较基线实测+3,469，
+# 归因 apply 并发规范比对/回执与快照通道入链；
+# 连接 UI/胶水/五语文案装载外置 connection.js
+# 懒加载不入 wasm），预算实测+3,000。
 # 2026-12-27 导出字形合入后合并构建本地实测
 # （rustc 1.99.0 钉版）主 wasm 4,124,206 B，预算实测+3,000。
 # 2026-12-27 页内查找+外观三档合入272基线合并构建
@@ -9410,6 +9421,83 @@ if fail:
     print("§153 FAIL: " + "; ".join(fail)); sys.exit(1)
 print("✓ §153 设置五组序位+入口单一+权限分面+四层2x2同路径+诊断分视图+天气留通用+五语齐平+高级页零残留")
 PYEOF153
+[ $? -ne 0 ] && FAIL=1
+
+
+echo "§154 Web AI 连接面（2026-12-27：原 §150 与现行 §150 符号棘轮/§152 扩展锁/§153 融合锁撞号，合并包合入顺延 §154；hero 唯一入口/配对确认与二维码同会话/四层勾选/有效集=期望∩上限/未配对只读拒/横幅一键停止+安全面免疫）"
+python3 - <<'PYEOF154'
+import sys
+from pathlib import Path
+conn = Path("rust/apps/web/plugin-host/connection.js").read_text(encoding="utf-8")
+relay = Path("rust/apps/web/plugin-host/relay-client.js").read_text(encoding="utf-8")
+host = Path("rust/apps/web/plugin-host/host.js").read_text(encoding="utf-8")
+panel = Path("rust/apps/web/plugin-host/panel.js").read_text(encoding="utf-8")
+plug = Path("rust/apps/web/src/plugin_host.rs").read_text(encoding="utf-8")
+build = Path("rust/apps/web/build.sh").read_text(encoding="utf-8")
+probe = Path("tests/probe_web_ai_connection.mjs").read_text(encoding="utf-8")
+fail = []
+for needle in ("data-role=\"status-text\"", "pair-qr",
+               "data-moment-safety=\"pairing-scopes\"",
+               "data-moment-safety=\"pairing-confirm\"",
+               "data-moment-safety=\"revoke\"",
+               "data-moment-safety=\"scope-editor\"",
+               "moment_web_plugin_grants_v1",
+               "qrMatrix"):
+    if needle not in conn:
+        fail.append("connection 缺 " + needle)
+for needle in ("effectiveScopes", "desiredScopes",
+               "relayScopes", "setEnabled",
+               "confirmPairing", "cancelPairing",
+               "dismissClientKey", "updateScopes",
+               "bridge_disabled", "requires read scope",
+               "recentCalls"):
+    if needle not in relay:
+        fail.append("relay 缺 " + needle)
+for needle in ("mn-uidrive-banner", "ui_drive_stopped",
+               "data-moment-safety"):
+    if needle not in host:
+        fail.append("host 缺 " + needle)
+for needle in ("plugin-connection.js",
+               "MomentConnection.bootstrap",
+               "concurrent_edit"):
+    if needle not in plug:
+        fail.append("plugin_host 缺 " + needle)
+for needle in ("bootstrap", "loadStrings",
+               "elementFromPoint", "ui_drive_safety_surface",
+               "liveGrants"):
+    if needle not in conn:
+        fail.append("connection 缺 " + needle)
+if "plugin-connection.js" not in build:
+    fail.append("build 缺 plugin-connection.js")
+if "MomentConnection.mount" not in panel \
+        or "liveGrants" not in panel:
+    fail.append("panel 缺连接面挂载/实时授权")
+# 负对照：旧形态回潮即红（独立 grants 账、read
+# 恒授、静态 relay 状态、选择器驱动、安全面只认面板）
+for bad, src, name in (
+        ("LS_GRANTS", panel, "panel"),
+        ("renderRelay", panel, "panel"),
+        ("read: true", plug, "plugin_host"),
+        ("args.selector", plug + conn, "plugin_host/connection"),
+        ('layer !== "read"', host, "host"),
+        ("relayState.state === 'paired'", plug, "plugin_host"),
+        ("拓展", conn + panel, "connection/panel")):
+    if bad in src:
+        fail.append(f"{name} 旧形态残留 {bad}")
+for needle in ("hero unpaired guide present",
+               "unpaired read tool scope_denied",
+               "four layers read locked others default off",
+               "qr same session rendered wide",
+               "confirm scopes exact read+write+ui",
+               "scope adjust effective is desired intersect cap",
+               "uidrive stop rejects subsequent tap",
+               "re-pair after revoke reselects from default off"):
+    if needle not in probe:
+        fail.append("probe 缺断言 " + needle)
+if fail:
+    print("§154 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §154 Web AI 连接面 hero/配对双路/四层勾选/有效集交集/未配对只读拒/横幅停止/安全面免疫/旧形态零残留")
+PYEOF154
 [ $? -ne 0 ] && FAIL=1
 
 echo "---"

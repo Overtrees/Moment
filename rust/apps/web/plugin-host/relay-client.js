@@ -22,11 +22,21 @@
 //   变更回调。opts.label 配对标签（缺省
 //   "Moment Web"）。
 // 配对两段（同 iOS begin/confirm 分工）：
-//   startPairing() 起 pending + 轮询；用户勾选
-//   scopes 后再调 startPairing({confirmScopes:
-//   ["write","ops"]}) 走 pair/confirm，clientKey
-//   一次性存内存（getState().oneTimeClientKey，
-//   不落盘；disconnect/revoke/新一轮配对清）。
+//   startPairing() 起 pending + 轮询（自动开启
+//   扩展）；用户勾选 scopes 后调
+//   confirmPairing(scopes) 走 pair/confirm，
+//   clientKey 一次性存内存
+//   （getState().oneTimeClientKey，不落盘；
+//   dismissClientKey/revoke/新一轮配对清）。
+//   二维码路与 App 内确认同 pending 会话：
+//   pairingUrl 供扫码页确认，轮询收敛单点。
+// 授权单源（与 iOS BridgeCoordinator 同义）：
+//   relayScopes=配对上限（welcome/status 回带）、
+//   desiredScopes=本地期望（updateScopes 原地
+//   调整）、scopes=有效集（desired∩relay，未配
+//   对恒空集——未配对不可跑只读插件/AI 工具）。
+//   enabled 为扩展总开关（落盘、默认关）：关即
+//   断连，工具分发 fail-closed。
 (function (global) {
   "use strict";
 
@@ -129,7 +139,11 @@
   let lastError = null;
   let pairStartFailed = false;
   let pairConfirmError = null;
+  let pairConfirming = false;
   let oneTimeClientKey = null;
+  // 最近调用留痕（上限 20，同 iOS recentCalls；
+  // 只供高级记录面消费，主页不设动态行）。
+  let recentCalls = [];
   let revokeOutcome = null; // pending|confirmed|unconfirmed
   let appSessionId = "";
   let queueStatus = null;
@@ -137,9 +151,26 @@
   // 落盘账（meta）：配对/pending/scopes/resume/
   // 队列已执行集/事件订阅。私钥不在此（见密钥段）。
   let meta = { pairingId: null, pending: null,
-    scopes: [], resumeToken: null, resumeExpMs: 0,
+    scopes: [], relayScopes: [], desiredScopes: null,
+    enabled: false,
+    resumeToken: null, resumeExpMs: 0,
     queueExecuted: [], subs: [], keyStorage: null,
     signPubB64: "", e2ePubB64: "", fingerprint: "" };
+  const SCOPE_UNIVERSE = ["read", "write", "ops", "ui"];
+  // 有效集单点：未配对恒空；desired 未设认上限
+  // 全集；上限未回带（空）认 desired（如实呈现
+  // scopes_none 由呈现层判 relayScopes 空）。
+  function effectiveScopes() {
+    if (!meta.pairingId) return [];
+    const cap = meta.relayScopes || [];
+    const desired = meta.desiredScopes;
+    if (!desired) return [...cap];
+    if (!cap.length) return [...desired];
+    return desired.filter((s) => cap.includes(s));
+  }
+  function syncScopes() {
+    meta.scopes = effectiveScopes();
+  }
   let signPair = null; // {privateKey, publicKey}
   let e2ePair = null;
   let ws = null;
@@ -181,6 +212,17 @@
       s && now - (s.createdAtMs || 0) < EVENT_TTL_MS);
     meta.queueExecuted = meta.queueExecuted || [];
     meta.scopes = meta.scopes || [];
+    meta.relayScopes = meta.relayScopes || [];
+    // 存量迁移：旧账只有 scopes（配对实授），
+    // 上限与期望同认该集，不放大不缩小。
+    if (meta.pairingId && !meta.relayScopes.length
+        && meta.scopes.length) {
+      meta.relayScopes = [...meta.scopes];
+      if (!meta.desiredScopes)
+        meta.desiredScopes = [...meta.scopes];
+    }
+    meta.enabled = meta.enabled === true;
+    syncScopes();
   }
 
   // ── 密钥：IndexedDB 不可导出优先 ──
@@ -370,9 +412,14 @@
     meta.pairingId = pid;
     // status 缺 scopes 不虚构 read（fail-closed，
     // welcome 以中继实授覆盖）——iOS 同口径。
-    meta.scopes = Array.isArray(granted) ? granted : [];
+    meta.relayScopes = Array.isArray(granted)
+      ? granted.filter((s) => SCOPE_UNIVERSE.includes(s))
+      : [];
+    meta.desiredScopes = [...meta.relayScopes];
+    syncScopes();
     saveMeta();
-    connectNow("paired");
+    if (meta.enabled) connectNow("paired");
+    else setState("off", "paired");
   }
   async function queryPairingStatus() {
     const p = meta.pending;
@@ -408,31 +455,64 @@
   }
   async function confirmPairing(selected) {
     const p = meta.pending;
-    if (!p) return;
+    if (!p || pairConfirming) return getState();
     const granted = ["read"];
     for (const s of ["write", "ops", "ui"])
       if ((selected || []).includes(s)) granted.push(s);
+    pairConfirming = true;
     pairConfirmError = null;
-    const { status, obj } = await httpJSON("POST",
-      "/pair/confirm", { pairingId: p.id,
-        fingerprint: meta.fingerprint, scopes: granted });
-    if (!meta.pending || meta.pending.id !== p.id)
-      return;
-    if (status === 200 && obj && obj.clientKey) {
-      oneTimeClientKey = obj.clientKey; // 仅内存
-      await queryPairingStatus(); // 收敛单点同轮询
-      return;
+    if (onState) { try { onState(getState()); } catch (_) {} }
+    try {
+      const { status, obj } = await httpJSON("POST",
+        "/pair/confirm", { pairingId: p.id,
+          fingerprint: meta.fingerprint, scopes: granted });
+      if (!meta.pending || meta.pending.id !== p.id)
+        return getState();
+      if (status === 200 && obj && obj.clientKey) {
+        oneTimeClientKey = obj.clientKey; // 仅内存
+        await queryPairingStatus(); // 收敛单点同轮询
+        return getState();
+      }
+      const code = (obj && obj.error) || ("http_" + status);
+      if (code === "expired") {
+        dropPending();
+        setState("unpaired", "pair_expired");
+      } else if (code === "already_paired") {
+        await queryPairingStatus();
+      } else {
+        pairConfirmError = code;
+        setState("pairing", "pair_confirm_failed");
+      }
+      return getState();
+    } finally {
+      pairConfirming = false;
+      if (onState) { try { onState(getState()); } catch (_) {} }
     }
-    const code = (obj && obj.error) || ("http_" + status);
-    if (code === "expired") {
-      dropPending();
-      setState("unpaired", "pair_expired");
-    } else if (code === "already_paired") {
-      await queryPairingStatus();
-    } else {
-      pairConfirmError = code;
-      setState("pairing", "pair_confirm_failed");
-    }
+  }
+  function cancelPairing() {
+    dropPending();
+    pairConfirmError = null;
+    pairStartFailed = false;
+    setState(meta.enabled ? "unpaired" : "off",
+      "pair_cancel");
+    return getState();
+  }
+  function dismissClientKey() {
+    oneTimeClientKey = null;
+    if (onState) { try { onState(getState()); } catch (_) {} }
+    return getState();
+  }
+  // 原地补授/收回（同 iOS updateScopes）：只动
+  // 本地期望集，有效集认配对上限交集，不换密钥。
+  function updateScopes(desired) {
+    const sel = ["read"];
+    for (const s of ["write", "ops", "ui"])
+      if ((desired || []).includes(s)) sel.push(s);
+    meta.desiredScopes = sel;
+    syncScopes();
+    saveMeta();
+    if (onState) { try { onState(getState()); } catch (_) {} }
+    return getState();
   }
   function applyOpts(opts) {
     if (!opts) return;
@@ -452,6 +532,9 @@
     pairConfirmError = null;
     pairStartFailed = false;
     oneTimeClientKey = null;
+    // 开始配对自动开启扩展（同 iOS beginPairing
+    // 内 setEnabled(true)）。
+    if (!meta.enabled) { meta.enabled = true; saveMeta(); }
     if (meta.pairingId) { // 已配对不冲掉旧 pid
       connectNow("begin_guard");
       return getState();
@@ -504,6 +587,10 @@
     catch (_) { return false; }
   }
   function connectNow(reason) {
+    if (!meta.enabled) {
+      setState("off", reason);
+      return;
+    }
     if (!meta.pairingId) {
       setState("unpaired", reason);
       return;
@@ -556,8 +643,10 @@
     if (probeTimer) clearTimeout(probeTimer);
     probeTimer = null;
     appSessionId = "";
-    if (!wantConnected || !meta.pairingId) {
-      setState(meta.pairingId ? "unpaired" : "off",
+    if (!wantConnected || !meta.pairingId
+        || !meta.enabled) {
+      setState(meta.enabled && meta.pairingId
+        ? "unpaired" : meta.enabled ? "unpaired" : "off",
         reason);
       return;
     }
@@ -626,8 +715,16 @@
           if (typeof obj.resumeExpMs === "number")
             meta.resumeExpMs = obj.resumeExpMs;
         }
-        if (Array.isArray(obj.scopes))
-          meta.scopes = obj.scopes;
+        if (Array.isArray(obj.scopes)) {
+          // welcome 回带为配对上限；有效集 =
+          // 本地期望 ∩ 上限（同 iOS welcome）。
+          meta.relayScopes = obj.scopes.filter(
+            (s) => SCOPE_UNIVERSE.includes(s));
+          if (!meta.desiredScopes
+              || !meta.desiredScopes.length)
+            meta.desiredScopes = [...meta.relayScopes];
+          syncScopes();
+        }
         saveMeta();
         backoffAttempt = 0;
         setState("connected", "welcome");
@@ -927,7 +1024,7 @@
       // （dispatcher 的本地形态值不冒充 relay 面）。
       await ensureKeys();
       out = { ...out,
-        enabled: true, linkState,
+        enabled: meta.enabled, linkState,
         paired: !!meta.pairingId, scopes: [...meta.scopes],
         protocolVersion: PROTOCOL_VERSION,
         manifestHash: await manifestHashOf(),
@@ -953,7 +1050,17 @@
         queueId });
     const pairingId = meta.pairingId || "";
     let e2eKey = null;
-    const done = (result) => {
+    const t0 = Date.now();
+    const record = (code) => {
+      recentCalls.unshift({ tool: name, code,
+        ms: Date.now() - t0, atMs: Date.now(),
+        source: "ai" });
+      if (recentCalls.length > 20)
+        recentCalls.length = 20;
+    };
+    const done = (result, code) => {
+      record(code || (result && result.isError
+        ? "error" : "ok"));
       if (queueId) markQueueExecuted(queueId);
       return result;
     };
@@ -966,10 +1073,10 @@
             e2eKey, name, pairingId);
           const r = resultOk(sealed);
           r.isError = true;
-          return done(r);
+          return done(r, e.code);
         } catch (_) { /* 落明文错误码 */ }
       }
-      return done(resultError(e));
+      return done(resultError(e), e.code);
     };
     try {
       if (!TOOLSET.has(name))
@@ -982,6 +1089,17 @@
         return fail(toolError("bridge_tests_disabled",
           "bridge test tools are not compiled " +
           "into this build"));
+      // 总开关门 + 查看层 read 门（同 iOS 分发器
+      // 能力门序）：未开启/未配对/有效集无 read
+      // 一律明确回码，不静默放行只读工具。
+      if (!meta.enabled)
+        return fail(toolError("bridge_disabled",
+          "Moment extensions are turned off"));
+      if (!WRITE_TOOLS.has(name)
+          && !OPS_TOOLS.has(name)
+          && !meta.scopes.includes("read"))
+        return fail(toolError("scope_denied",
+          name + " requires read scope"));
       if (WRITE_TOOLS.has(name) &&
           !meta.scopes.includes("write"))
         return fail(toolError("scope_denied",
@@ -1054,6 +1172,8 @@
   function clearPairingLedger() {
     meta.pairingId = null;
     meta.scopes = [];
+    meta.relayScopes = [];
+    meta.desiredScopes = null;
     meta.resumeToken = null;
     meta.resumeExpMs = 0;
     meta.pending = null;
@@ -1104,7 +1224,8 @@
     clearPairingLedger();
     await deleteKeys();
     saveMeta();
-    setState("unpaired", "revoke");
+    setState(meta.enabled ? "unpaired" : "off",
+      "revoke");
     return getState();
   }
 
@@ -1112,13 +1233,22 @@
   function getState() {
     return {
       state: linkState, reason: lastReason,
+      enabled: meta.enabled,
+      connected: linkState === "connected",
       paired: !!meta.pairingId,
       pairingId: meta.pairingId,
       fingerprint: meta.fingerprint || null,
       pairingUrl: pairingURL(),
+      pending: meta.pending ? { id: meta.pending.id,
+        expiresAtMs: meta.pending.expiresAtMs } : null,
       pendingExpiresAtMs: meta.pending
         ? meta.pending.expiresAtMs : null,
+      pairConfirming,
       scopes: [...meta.scopes],
+      relayScopes: [...(meta.relayScopes || [])],
+      desiredScopes: meta.desiredScopes
+        ? [...meta.desiredScopes] : null,
+      recentCalls: recentCalls.map((c) => ({ ...c })),
       appSessionId, bootSessionId,
       queueStatus, revokeOutcome,
       pairStartFailed, pairConfirmError,
@@ -1133,17 +1263,60 @@
         seq: s.seq })),
     };
   }
+  // 注入面登记（不连接）：dispatcher/onState
+  // 单点登记，连接动作与注入解耦。
+  function configure(opts) {
+    applyOpts(opts);
+    return getState();
+  }
   async function connect(opts) {
     applyOpts(opts);
     await ready;
+    if (!meta.enabled) {
+      setState("off", "connect");
+      return getState();
+    }
     if (!meta.pairingId) {
-      setState("unpaired", "connect");
+      setState(meta.pending ? "pairing" : "unpaired",
+        "connect");
       return getState();
     }
     connectNow("manual");
     return getState();
   }
+  // 启用开关单点（同 iOS setEnabled）：开→已配
+  // 对连接/待配对校准/未配对呈现；关→断连落
+  // off（配对与授权账保留，再开恢复）。
+  async function setEnabled(on) {
+    await ready;
+    meta.enabled = !!on;
+    saveMeta();
+    if (meta.enabled) {
+      if (meta.pairingId) connectNow("toggle");
+      else if (meta.pending) {
+        setState("pairing", "toggle");
+        startPairingPoll();
+        await queryPairingStatus();
+      } else setState("unpaired", "toggle");
+    } else {
+      wantConnected = false;
+      stopHeartbeat();
+      if (reconnectTimer) clearTimeout(reconnectTimer);
+      reconnectTimer = null;
+      if (probeTimer) clearTimeout(probeTimer);
+      probeTimer = null;
+      wsGen += 1;
+      if (ws) { try { ws.close(); } catch (_) {} }
+      ws = null;
+      appSessionId = "";
+      setState("off", "toggle");
+    }
+    return getState();
+  }
+  // 断开即关开关（无第二断开语义，与 iOS 同）。
   function disconnect() {
+    meta.enabled = false;
+    saveMeta();
     wantConnected = false;
     stopHeartbeat();
     if (reconnectTimer) clearTimeout(reconnectTimer);
@@ -1153,9 +1326,19 @@
     wsGen += 1;
     if (ws) { try { ws.close(); } catch (_) {} }
     ws = null;
-    oneTimeClientKey = null;
-    setState(meta.pairingId ? "unpaired" : "off",
-      "disconnect");
+    setState("off", "disconnect");
+    return getState();
+  }
+  // 进页校准（同 iOS revalidatePairing）：待配对
+  // 会话向中继查一次按事实收敛，不凭本地时钟判死。
+  async function revalidatePairing() {
+    await ready;
+    if (!meta.enabled || meta.pairingId
+        || !meta.pending) return getState();
+    await ensureKeys();
+    setState("pairing", "revalidate");
+    startPairingPoll();
+    await queryPairingStatus();
     return getState();
   }
 
@@ -1191,8 +1374,9 @@
   }
 
   loadMeta();
-  linkState = meta.pairingId ? "unpaired"
-    : meta.pending ? "pairing" : "off";
+  linkState = !meta.enabled ? "off"
+    : meta.pairingId ? "unpaired"
+    : meta.pending ? "pairing" : "unpaired";
   const ready = (async () => {
     if (!subtle) {
       lastError = "webcrypto_unavailable";
@@ -1206,6 +1390,9 @@
   })();
 
   global.MomentRelayClient = {
-    startPairing, getState, connect, disconnect, revoke,
+    startPairing, confirmPairing, cancelPairing,
+    dismissClientKey, updateScopes, setEnabled,
+    configure, revalidatePairing,
+    getState, connect, disconnect, revoke,
   };
 })(window);
