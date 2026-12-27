@@ -35,7 +35,7 @@ await page.click('.set-row:has-text("备份与恢复")');
 await page.waitForSelector('#file-import', { state: 'attached', timeout: 15000 });
 await page.setInputFiles('#file-import', { name: 'md_blur_commit.zip', mimeType: 'application/zip', buffer: fixtureZip });
 await page.waitForSelector('.backup-modal', { timeout: 15000 });
-await page.click('.backup-modal .backup-btn.secondary');
+await page.click('.backup-modal .backup-btn.danger');
 await page.waitForFunction(() => !!document.querySelector('.backup-toast'), null, { timeout: 30000 });
 ok('夹具导入成功', true);
 

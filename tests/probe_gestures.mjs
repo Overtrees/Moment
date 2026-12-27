@@ -43,7 +43,7 @@ for (const sec of ['左滑一行', '长按拖拽排序', '斜杠插入', '双栏
   ok(`① 指南含「${sec}」节`, bodyText.includes(sec));
 }
 ok('① 指南含可试手势的待办行', bodyText.includes('试一试：长按这行'));
-ok('① 指南含多选试行条（dg13）', bodyText.includes('试一试：长按列表里任意一篇备忘进入多选'));
+ok('① 指南含多选试行条（dg13）', bodyText.includes('试一试：长按列表里任意一篇笔记进入多选'));
 
 // ② 编辑器首次提示（首次打开编辑器即本次）
 const hint = page.locator('.gesture-hint');

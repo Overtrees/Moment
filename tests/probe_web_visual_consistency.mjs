@@ -49,7 +49,7 @@ async function openHome(vp, scheme, independent) {
   await page.waitForSelector('#file-import', { state: 'attached', timeout: 8000 });
   await page.setInputFiles('#file-import', zipPath);
   await page.waitForSelector('.backup-modal', { timeout: 8000 });
-  await page.click('.backup-modal .backup-btn.secondary:has-text("替换导入")');
+  await page.click('.backup-modal .backup-btn.danger:has-text("替换导入")');
   await page.waitForFunction(
     () => document.querySelector('.backup-toast')?.innerText.includes('已导入'),
     { timeout: 60000 },

@@ -27,7 +27,7 @@ await page.click('.set-row:has-text("备份与恢复")');
 await page.waitForSelector('#file-import', { state: 'attached', timeout: 8000 });
 await page.setInputFiles('#file-import', { name: 'sub.zip', mimeType: 'application/zip', buffer: fixtureZip });
 await page.waitForSelector('.backup-modal', { timeout: 8000 });
-await page.click('.backup-modal .backup-btn.secondary:has-text("替换导入")');
+await page.click('.backup-modal .backup-btn.danger:has-text("替换导入")');
 await page.waitForFunction(() => document.querySelector('.backup-toast')?.innerText.includes('已导入'), null, { timeout: 15000 });
 await page.goto(base + '?open=sub-1', { waitUntil: 'load' });
 await page.waitForFunction(() => document.querySelector('.mn-runin'), null, { timeout: 20000 });

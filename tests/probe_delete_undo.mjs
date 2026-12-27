@@ -60,7 +60,7 @@ await swipeDelete('装修踩坑清单');
 ok('① 删除后行消失', (await rowByTitle('装修踩坑清单').count()) === 0);
 const toast = page.locator('.backup-toast.has-action');
 ok('① 撤销 toast 出现', (await toast.count()) === 1);
-ok('① toast 文案', (await toast.innerText()).includes('备忘已删除'));
+ok('① toast 文案', (await toast.innerText()).includes('笔记已删除'));
 ok('① Diag 记软删入回收页', await diagHas('(swipe, recycle bin)'));
 
 // ② 撤销恢复（回收页恢复同核心）

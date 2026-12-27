@@ -78,7 +78,7 @@ async function importAndOpen(page) {
   await page.waitForSelector('#file-import', { state: 'attached', timeout: 8000 });
   await page.setInputFiles('#file-import', { name: 'export_rich.zip', mimeType: 'application/zip', buffer: fixtureZip });
   await page.waitForSelector('.backup-modal', { timeout: 8000 });
-  await page.click('.backup-modal .backup-btn.secondary:has-text("替换导入")');
+  await page.click('.backup-modal .backup-btn.danger:has-text("替换导入")');
   await page.waitForFunction(() => document.querySelector('.backup-toast')?.innerText.includes('已导入'), null, { timeout: 15000 });
   await page.goto(base + '?open=rich1', { waitUntil: 'load' });
   await page.waitForSelector('.editor-body [data-bid]', { timeout: 15000 });
@@ -361,7 +361,7 @@ for (const format of ['pdf', 'markdown', 'html']) {
   await page.waitForSelector('#file-import', { state: 'attached', timeout: 8000 });
   await page.setInputFiles('#file-import', { name: 'as.zip', mimeType: 'application/zip', buffer: asZip });
   await page.waitForSelector('.backup-modal', { timeout: 8000 });
-  await page.click('.backup-modal .backup-btn.secondary:has-text("替换导入")');
+  await page.click('.backup-modal .backup-btn.danger:has-text("替换导入")');
   await page.waitForFunction(() => document.querySelector('.backup-toast')?.innerText.includes('已导入'), null, { timeout: 15000 });
   await page.goto(base + '?open=as1', { waitUntil: 'load' });
   await page.waitForSelector('.editor-body [data-bid]', { timeout: 15000 });
@@ -488,7 +488,7 @@ for (const format of ['pdf', 'markdown', 'html']) {
   await page.waitForSelector('#file-import', { state: 'attached', timeout: 8000 });
   await page.setInputFiles('#file-import', { name: 'export_rich.zip', mimeType: 'application/zip', buffer: fixtureZip });
   await page.waitForSelector('.backup-modal', { timeout: 8000 });
-  await page.click('.backup-modal .backup-btn.secondary:has-text("替换导入")');
+  await page.click('.backup-modal .backup-btn.danger:has-text("替换导入")');
   let imported = false;
   for (let i = 0; i < 80 && !imported; i++) {
     imported = await page.evaluate(() => (localStorage.getItem('moment_diag_v1') || '').includes('IMPORT ok'));

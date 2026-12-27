@@ -609,7 +609,7 @@ if (!arg) {
   await page.waitForSelector('#file-import', { state: 'attached' });
   await page.setInputFiles('#file-import', { name: 'kb.zip', mimeType: 'application/zip', buffer: zip });
   await page.waitForSelector('.backup-modal');
-  await page.$eval('.backup-modal .backup-btn.secondary', (e) => e.click());
+  await page.$eval('.backup-modal .backup-btn.danger', (e) => e.click());
   await page.waitForFunction(() => !!document.querySelector('.backup-toast'), null, { timeout: 30000 });
   await page.goto(base + '?open=kb-note', { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('[data-bid="kb-target"]');

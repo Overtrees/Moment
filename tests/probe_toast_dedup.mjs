@@ -147,7 +147,7 @@ try {
   await page.waitForSelector('#file-import', { state: 'attached', timeout: 10000 });
   await page.setInputFiles('#file-import', { name: 'toast_dedup.zip', mimeType: 'application/zip', buffer: fixtureZip });
   await page.waitForSelector('.backup-modal', { timeout: 10000 });
-  await page.click('.backup-modal .backup-btn.secondary:has-text("替换导入")');
+  await page.click('.backup-modal .backup-btn.danger:has-text("替换导入")');
   await page.waitForFunction(() => document.querySelector('.backup-toast')?.innerText.includes('已导入'), null, { timeout: 20000 });
   await page.goto(base + '?open=td-memo', { waitUntil: 'load' });
   await page.waitForSelector('.editor-body [data-wrapbid="td-gal"]', { timeout: 20000 });

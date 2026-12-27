@@ -107,14 +107,28 @@ const attKeys = () => page.evaluate(() => new Promise((resolve) => {
   };
   req.onerror = () => resolve([]);
 })).catch(() => []);
-const rowTitles = async () => page.locator('.recycle-row .item-title-text').allInnerTexts();
+// 272 回收改首页式网格卡（.recycle-card-wrap），旧行形态 .recycle-row 为已部署归档面：双形态并集认卡面标题，部署新戳后旧形态退役可收窄。
+const rowTitles = async () => page.locator('.recycle-row .item-title-text, .recycle-card-wrap .item-title-text').allInnerTexts();
 // 列表标题读数：文本行标题在 .item-title-text、图文卡
 // 标题在 .img-card-title-text（list.rs 两形态），两类
 // 都收；「新建笔记」新建卡与文本行同用 .item-title-text
 // 类，按文案排除（量法口径，勿把卡面形态误判为缺行）。
 const listTitles = async () => {
-  const ts = await page.locator('.item-title-text, .img-card-title-text').allInnerTexts();
-  return ts.map((t) => t.trim()).filter((t) => t && t !== '新建笔记');
+  // 虚拟列表只渲染视口行：滚动收集全量标题后回顶。
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await sleep(400);
+  for (const b of await page.locator('button:has-text("展开")').all()) { await b.click().catch(() => {}); await sleep(300); }
+  const seen = new Set();
+  for (let i = 0; i < 12; i++) {
+    const ts = await page.locator('.item-title-text, .img-card-title-text').allInnerTexts();
+    ts.map((t) => t.trim()).filter((t) => t && t !== '新建笔记').forEach((t) => seen.add(t));
+    const moved = await page.evaluate(() => { const y = window.scrollY; window.scrollBy(0, window.innerHeight); return window.scrollY !== y; });
+    await sleep(250);
+    if (!moved) break;
+  }
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await sleep(250);
+  return [...seen];
 };
 const gotoSettings = async () => {
   await page.$eval('h1.page-title', (e) => e.click());
@@ -123,7 +137,7 @@ const gotoSettings = async () => {
 };
 const openRecycle = async () => {
   await page.locator('.set-row', { hasText: '回收页' }).first().click();
-  await page.waitForSelector('.recycle-row, .recycle-empty', { timeout: 10000 });
+  await page.waitForSelector('.recycle-row, .recycle-card-wrap, .recycle-empty', { timeout: 10000 });
   await sleep(500);
 };
 
@@ -161,7 +175,7 @@ await page.locator('.editor-fab.right').click();
 await sleep(400);
 ok('③ Diag select_begin', await diagHas('RECYCLE select_begin n=3'));
 ok('③ 未选时恢复钮置灰', await page.locator('.recycle-action-btn.restore').isDisabled());
-await page.locator('.recycle-row', { hasText: '回收丙' }).first().click();
+await page.locator('.recycle-row, .recycle-card-wrap', { hasText: '回收丙' }).first().click();
 await sleep(300);
 ok('③ 勾选后恢复钮可用', await page.locator('.recycle-action-btn.restore').isEnabled());
 await page.locator('.recycle-action-btn.restore').click();
@@ -209,6 +223,7 @@ await sleep(1000);
   const keys = await attKeys();
   ok('⑤ att-del 已回收、att-keep 保留', !keys.includes('att-del') && keys.includes('att-keep'), keys.join(','));
   ok('⑤ Diag ATTACH reclaim n=1 ids=att-del', await diagHas('ATTACH reclaim n=1 ids=att-del'));
+  await page.waitForFunction(() => document.querySelectorAll('.item-title-text, .img-card-title-text').length >= 4, null, { timeout: 15000 }).catch(() => {});
   const titles = await listTitles();
   ok('⑤ 列表恰存续篇、回收丙与追加种子篇（定删篇不复活、种子不重追加）',
     JSON.stringify([...titles].sort()) === JSON.stringify(['周末小旅行计划', '阳台小花园手记', '存续篇', '回收丙'].sort()), titles.join(','));

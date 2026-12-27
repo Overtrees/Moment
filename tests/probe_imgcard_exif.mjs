@@ -88,7 +88,7 @@ await page.click('.set-row:has-text("备份与恢复")');
 await page.waitForSelector('#file-import', { state: 'attached' });
 await page.setInputFiles('#file-import', { name: 'ih.zip', mimeType: 'application/zip', buffer: zip });
 await page.waitForSelector('.backup-modal');
-await page.$eval('.backup-modal .backup-btn.secondary', (e) => e.click());
+await page.$eval('.backup-modal .backup-btn.danger', (e) => e.click());
 await page.waitForFunction(() => !!document.querySelector('.backup-toast'), null, { timeout: 30000 });
 L('IMPORT ok');
 

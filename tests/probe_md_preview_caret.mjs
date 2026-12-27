@@ -43,7 +43,7 @@ await page.$eval('.set-row:has-text("备份与恢复")', (e) => e.click());
 await page.waitForSelector('#file-import', { state: 'attached', timeout: 8000 });
 await page.setInputFiles('#file-import', { name: 'md_preview_caret_fixture.zip', mimeType: 'application/zip', buffer: fixtureZip });
 await page.waitForSelector('.backup-modal', { timeout: 8000 });
-await page.$eval('.backup-modal .backup-btn.secondary:has-text("替换导入")', (e) => e.click());
+await page.$eval('.backup-modal .backup-btn.danger:has-text("替换导入")', (e) => e.click());
 await page.waitForFunction(() => document.querySelector('.backup-toast')?.innerText.includes('已导入'), null, { timeout: 15000 });
 ok('夹具导入成功', true);
 

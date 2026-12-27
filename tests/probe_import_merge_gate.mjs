@@ -216,7 +216,7 @@ await bootList();
 await openBackup();
 await feedZip(stockZip, 'mg_stock.zip');
 await page.waitForSelector('.backup-modal', { timeout: 10000 });
-await page.click('.backup-modal .backup-btn.secondary:has-text("替换导入")');
+await page.click('.backup-modal .backup-btn.danger:has-text("替换导入")');
 const toast1 = await waitToast('已导入');
 ok('① 替换导入 toast 报 3 篇 2 附件', /3/.test(toast1) && /2/.test(toast1), toast1.trim());
 let lib = await readSettled(page);
@@ -232,7 +232,7 @@ await feedZip(mergeZip, 'mg_merge.zip');
 await page.waitForSelector('.backup-modal', { timeout: 10000 });
 const modalMsg = await page.locator('.backup-modal-msg').innerText();
 ok('② 预览摘要：1 新增 / 1 相同 / 1 冲突',
-  modalMsg.includes('1 篇新备忘') && modalMsg.includes('1 篇相同跳过') && modalMsg.includes('1 篇冲突'),
+  modalMsg.includes('1 篇新笔记') && modalMsg.includes('1 篇相同跳过') && modalMsg.includes('1 篇冲突'),
   modalMsg.trim());
 const conflictItems = await page.locator('.merge-conflict-item').allInnerTexts();
 ok('② 预览冲突清单点名冲突篇',
@@ -293,7 +293,7 @@ await feedZip(mergeZip, 'mg_merge.zip');
 await page.waitForSelector('.backup-modal', { timeout: 10000 });
 const modalMsg3 = await page.locator('.backup-modal-msg').innerText();
 ok('③ 二次预览：0 新增 / 0 冲突（副本已合并命中）',
-  modalMsg3.includes('0 篇新备忘') && modalMsg3.includes('0 篇冲突'),
+  modalMsg3.includes('0 篇新笔记') && modalMsg3.includes('0 篇冲突'),
   modalMsg3.trim());
 ok('③ 二次预览无冲突清单', (await page.locator('.merge-conflict-item').count()) === 0);
 await page.click('.backup-modal .backup-btn.primary:has-text("合并导入")');

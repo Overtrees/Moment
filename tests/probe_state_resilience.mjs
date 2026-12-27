@@ -161,7 +161,7 @@ ok(`${tag} loaded persisted memos=${expectMemos}`, lines.some((l) => l.includes(
 ok(`${tag} persisted state applied`, lines.some((l) => l.includes('persisted state applied')));
 ok(`${tag} 无 parse err`,!lines.some((l) => l.includes('persisted memos_json parse err')));
 ok(`${tag} 无 load-error`,!lines.some((l) => l.includes('load-error')));
-ok(`${tag} 页面无「备忘加载失败」`,!bodyText.includes('备忘加载失败'));
+ok(`${tag} 页面无「备忘加载失败」`,!bodyText.includes('笔记加载失败'));
 for (const t of ['韧性甲篇', '韧性乙篇', '韧性丙篇']) {
 ok(`${tag} 列表可见「${t}」`, bodyText.includes(t));
 }
@@ -298,7 +298,7 @@ const seedOf = (ls, stock) => ({ ls, memosJson: typeof stock === 'string'? stock
   const { lines, bodyText } = b;
   ok('S6 loaded persisted memos=3', lines.some((l) => l.includes('loaded persisted memos=3')));
   ok('S6 persisted state applied', lines.some((l) => l.includes('persisted state applied')));
-  ok('S6 无 load-error / 页面无加载失败', !lines.some((l) => l.includes('load-error')) && !bodyText.includes('备忘加载失败'));
+  ok('S6 无 load-error / 页面无加载失败', !lines.some((l) => l.includes('load-error')) && !bodyText.includes('笔记加载失败'));
   const mig = lines.find((l) => l.includes('MIGRATE d3'));
   ok('S6 MIGRATE d3 行在场', !!mig, mig || '');
   if (mig) {
@@ -335,7 +335,7 @@ for (const [name, mutate] of s7variants) {
   const b = await boot(seedOf({}, stock));
   const { page, lines, bodyText } = b;
   ok(`${name} 无 load-error 行`, !lines.some((l) => l.includes('load-error')));
-  ok(`${name} 页面无「备忘加载失败」`, !bodyText.includes('备忘加载失败'));
+  ok(`${name} 页面无「备忘加载失败」`, !bodyText.includes('笔记加载失败'));
   ok(`${name} 好篇甲/丙可见`, bodyText.includes('韧性甲篇') && bodyText.includes('韧性丙篇'));
   const pt = await tapPoint(page, '韧性甲篇');
   ok(`${name} 好篇卡可定位`, !!pt);
@@ -359,7 +359,7 @@ const s8variants = [
 for (const [name, rawStock] of s8variants) {
   const b = await boot(seedOf({}, rawStock));
   const { page, lines, bodyText } = b;
-  ok(`${name} 失败态呈现（页面有「备忘加载失败」）`, bodyText.includes('备忘加载失败'));
+  ok(`${name} 失败态呈现（页面有「备忘加载失败」）`, bodyText.includes('笔记加载失败'));
   ok(`${name} Diag 有 parse err 行`, lines.some((l) => l.includes('persisted memos_json parse err')),
     lines.filter((l) => l.includes('parse')).join(' | ').slice(0, 140));
   ok(`${name} Diag 有 load-error 空态行`, lines.some((l) => l.includes('load-error')));

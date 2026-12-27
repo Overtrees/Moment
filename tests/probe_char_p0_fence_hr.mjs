@@ -38,7 +38,7 @@ await page.click('.set-row:has-text("备份与恢复")');
 await page.waitForSelector('#file-import', { state: 'attached', timeout: 8000 });
 await page.setInputFiles('#file-import', { name: 'p0.zip', mimeType: 'application/zip', buffer: zip });
 await page.waitForSelector('.backup-modal', { timeout: 8000 });
-await page.click('.backup-modal .backup-btn.secondary');
+await page.click('.backup-modal .backup-btn.danger');
 await page.waitForFunction(() => !!document.querySelector('.backup-toast'), null, { timeout: 15000 });
 
 const { ok, done } = makeChecker('probe-inline');

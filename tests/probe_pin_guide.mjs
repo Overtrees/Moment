@@ -199,7 +199,7 @@ const pinOf = (backup, id) => (backup.memos.find((m) => m.id === id) || {}).pinn
         if (!m.doc.some((n) => n.id === 'dg13')) {
           m.doc.push({
             id: 'dg13', type: 'paragraph',
-            children: [{ text: '- [ ] 试一试：长按列表里任意一篇备忘进入多选，勾选几篇一起导出或删除' }],
+            children: [{ text: '- [ ] 试一试：长按列表里任意一篇笔记进入多选，勾选几篇一起导出或删除' }],
           });
         }
       }

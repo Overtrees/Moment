@@ -50,7 +50,7 @@ await page.click('.set-row:has-text("备份与恢复")');
 await page.waitForSelector('#file-import', { state: 'attached', timeout: 15000 });
 await page.setInputFiles('#file-import', { name: 'cv.zip', mimeType: 'application/zip', buffer: fixtureZip });
 await page.waitForSelector('.backup-modal', { timeout: 15000 });
-await page.$eval('.backup-modal .backup-btn.secondary', (e) => e.click());
+await page.$eval('.backup-modal .backup-btn.danger', (e) => e.click());
 await page.waitForFunction(() => !!document.querySelector('.backup-toast'), null, { timeout: 30000 });
 await page.goto(base + '?open=cv-quote', { waitUntil: 'domcontentloaded' });
 await page.waitForSelector('[data-bid="cv-quote-p"]', { timeout: 20000 });

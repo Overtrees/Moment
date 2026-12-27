@@ -77,7 +77,7 @@ await page.reload({ waitUntil: 'load' });
 await page.waitForTimeout(1500);
 st = page.locator('.empty-state');
 ok('② 空库状态出现', (await st.count()) === 1);
-ok('② 空库标题', (await st.locator('.empty-state-title').innerText()).includes('还没有备忘'));
+ok('② 空库标题', (await st.locator('.empty-state-title').innerText()).includes('还没有笔记'));
 ok('② Diag 记 empty-library', await diagHas('empty state shown: empty-library'));
 await st.locator('.empty-state-btn').click();
 await page.waitForTimeout(1200);

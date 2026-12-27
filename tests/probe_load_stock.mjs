@@ -98,7 +98,7 @@ if (mig) {
   ok('boot1 归一覆盖数字 id 与毫秒时间戳', (s.num_id || 0) >= 1 && (s.millis_ts || 0) >= 12, `num_id=${s.num_id} millis_ts=${s.millis_ts}`);
 }
 const bodyText = await page.evaluate(() => document.body.innerText).catch(() => '');
-ok('boot1 页面无「备忘加载失败」', !bodyText.includes('备忘加载失败'));
+ok('boot1 页面无「备忘加载失败」', !bodyText.includes('笔记加载失败'));
 ok('boot1 无 PANIC / ERR 行', !lines.some((l) => l.includes('PANIC') || l.includes('] ERR ')), lines.filter((l) => l.includes('PANIC') || l.includes('] ERR ')).join(' | ').slice(0, 160));
 ok('boot1 moment_panic_v1 为空', !(await page.evaluate(() => localStorage.getItem('moment_panic_v1')).catch(() => '?')));
 

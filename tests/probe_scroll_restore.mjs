@@ -69,7 +69,7 @@ for (const vp of [
   await page.waitForSelector('#file-import', { state: 'attached', timeout: 8000 });
   await page.setInputFiles('#file-import', '/tmp/probe-scroll-restore.zip');
   await page.waitForSelector('.backup-modal', { timeout: 8000 });
-  await page.click('.backup-modal .backup-btn.secondary:has-text("替换导入")');
+  await page.click('.backup-modal .backup-btn.danger:has-text("替换导入")');
   await page.waitForFunction(
     () => document.querySelector('.backup-toast')?.innerText.includes('已导入'),
     { timeout: 60000 },
@@ -145,7 +145,7 @@ for (const vp of [
   await page.waitForSelector('#file-import', { state: 'attached', timeout: 8000 });
   await page.setInputFiles('#file-import', '/tmp/probe-scroll-restore.zip');
   await page.waitForSelector('.backup-modal', { timeout: 8000 });
-  await page.click('.backup-modal .backup-btn.secondary:has-text("替换导入")');
+  await page.click('.backup-modal .backup-btn.danger:has-text("替换导入")');
   await page.waitForFunction(
     () => document.querySelector('.backup-toast')?.innerText.includes('已导入'),
     { timeout: 60000 },
