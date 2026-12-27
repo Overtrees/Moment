@@ -8939,7 +8939,10 @@ for needle in ("precacheBig", "isUpdate", "update precache: main wasm missing"):
     if needle not in sw:
         fail.append("sw 缺更新代预缓存门 " + needle)
 install = sw.split("addEventListener('install'")[1].split("addEventListener('message'")[0]
-if "precacheBig()" not in install or install.index("precacheBig()") > install.index("await self.skipWaiting"):
+# skipWaiting 不 await（其 promise 激活完成才 resolve，
+# 横幅支定版），判据认行为序位：预缓存调用在
+# skipWaiting 调用之前，不锁 await 拼写。
+if "precacheBig()" not in install or "self.skipWaiting()" not in install or install.index("precacheBig()") > install.index("self.skipWaiting()"):
     fail.append("sw install 未在 skipWaiting 前预缓存 BIG（旧形态回潮）")
 shell = (web.parent.parent / "tools/gen-index/src/shell_js.rs").read_text(encoding="utf-8")
 for needle in ("splashLimit = st ? 8000 : 90000", "loadAt + 90000"):
