@@ -291,7 +291,8 @@ if (done) return;
 var w = reg && (reg.waiting || reg.installing);
 if (w && w !== skipSent) { skipSent = w; try { w.postMessage({ type: 'SKIP_WAITING' }); } catch (e) {} }
 var act = reg && reg.active;
-if (act && act !== oldCtl && act.state === 'activated' && !(reg && reg.waiting)) { goPlain(); return; }
+if (act && act !== oldCtl && act.state === 'activated'
+&& !(reg && reg.waiting)) { goPlain(); return; }
 if (!w && !oldCtl) { goPlain(); return; }
 if (Date.now() >= deadline) { stayAlive(); return; }
 setTimeout(awaitActivation, 200);
