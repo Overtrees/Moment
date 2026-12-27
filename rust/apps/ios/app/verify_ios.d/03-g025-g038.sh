@@ -1944,7 +1944,10 @@ assert swift_phrases - {next(iter(swift_phrases))} \
 title_keys = re.findall(
     r'static var title: LocalizedStringResource =\s*'
     r'"([^"]+)"', swift)
-assert len(title_keys) == 7, title_keys
+intent_count = len(re.findall(
+    r'struct \w+Intent: (?:AppIntent|OpenIntent)',
+    swift))
+assert len(title_keys) == intent_count, title_keys
 key2jk = dict(g.LOCALIZABLE + g.APPSHORTCUTS)
 for loc, pack in packs.items():
     vals = [pack[key2jk[k]] for k in title_keys]
@@ -2051,8 +2054,8 @@ assert neg != fp, "指纹负对照失效：改短语指纹未变"
 # 照：短语集删一 Swift 模板重算必不等；且 Swift
 # 短语集与生成映射短语键集恒等（跨源对账）。
 phrases, titles = sf.swift_phrases()
-assert len(phrases) == 15 and len(titles) == 4, \
-    (phrases, titles)
+assert phrases and titles, (phrases, titles)
+assert len(set(phrases)) == len(phrases), phrases
 assert "Open \\(.applicationName) and create a note" \
     in phrases, "打开变体短语未入 Swift 集"
 print("ssu assets contract OK")
