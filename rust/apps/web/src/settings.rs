@@ -1393,7 +1393,12 @@ pub(crate) fn BackupView(
                         modal.set(None);
                         start_backup_export(data, manifest, toast);
                     },
-                    on_cancel: move |_| export_auth.set(false),
+                    // 取消保留确认表态（与 iOS 同档）：
+                    // 只关门、modal/暂存不动，可重试。
+                    on_cancel: move |_| {
+                        export_auth.set(false);
+                        diag::log("BACKUP", "backup export auth cancel retained src=note-lock");
+                    },
                 }
             }
             // 确认弹窗呈现期间底栏 toast 隐藏（线 BS

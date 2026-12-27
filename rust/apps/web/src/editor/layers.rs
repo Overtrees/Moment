@@ -908,8 +908,8 @@ pub(super) fn MenuLayer(
 
     // 笔记锁定验证门（feat_note_lock）：1=锁定/移除锁定、
     // 2=导出/分享。锁定先验证、移除锁定先验证、锁定篇
-    // 导出分享先验证（不论会话已解锁与否，导出恒重新
-    // 验证）；验证取消零副作用、菜单保持原样。
+    // 导出分享先验证（免二次认会话30s/票据60s）；
+    // 验证取消零副作用、菜单保持原样。
     let mut auth_purpose = use_signal(|| Option::<u8>::None);
     let locked_state = *locked.read();
     let apply_lock_toggle = {
@@ -977,8 +977,15 @@ pub(super) fn MenuLayer(
             bg_open,
         );
     };
+    let export_memo_id = memo_id.clone();
     let open_export = move |_| {
-        if *locked.read() {
+        // 导出免二次（与 iOS 同档）：会话解锁 ≤30s
+        // 或 60s 票据覆盖即直通，否则先过验证门。
+        let skip = *locked.read()
+            && crate::note_lock::export_skip(
+                &std::collections::HashSet::from([export_memo_id.clone()]),
+            );
+        if *locked.read() && !skip {
             diag::log("EDIT", "export auth gate src=note-lock");
             auth_purpose.set(Some(2));
         } else {
@@ -1297,13 +1304,38 @@ pub(super) fn MenuLayer(
                                 diag::log("EDIT", "note lock toggle auth gate src=note-lock");
                                 auth_purpose.set(Some(1));
                             },
-                            span { class: "menu-icon", crate::icons::Icon { name: "lock".to_string(), size: 20, stroke_width: "2.2".to_string(), stroke: "var(--editor-menu-icon-color)".to_string() } }
+                            span { class: "menu-icon", crate::icons::Icon { name: if locked_state { "lock-open".to_string() } else { "lock".to_string() }, size: 20, stroke_width: "2.2".to_string(), stroke: "var(--editor-menu-icon-color)".to_string() } }
                             span { class: "menu-copy",
                                 span { class: "menu-title",
                                     if locked_state { "{crate::i18n::t(\"lock.menu_remove\")}" } else { "{crate::i18n::t(\"lock.menu_lock\")}" }
                                 }
                                 span { class: "menu-sub",
                                     if locked_state { "{crate::i18n::t(\"lock.menu_remove_sub\")}" } else { "{crate::i18n::t(\"lock.menu_lock_sub\")}" }
+                                }
+                            }
+                        }
+                        // 立即锁定（批三，与 iOS 同位）：已
+                        // 锁定且会话解锁中免验证回锁定门，
+                        // 不自动开门（认手动/揭屏）。
+                        if locked_state {
+                            button {
+                                class: "menu-item menu-item-spaced",
+                                onclick: {
+                                    let memo_id = memo_id.clone();
+                                    move |_| {
+                                        animate_menu_close(menu_open, menu_closing, menu_gen, MenuAfter::None, show_export, export_closing, export_gen, export_anim, bg_open);
+                                        crate::note_lock::session_relock(&memo_id, "lock-now");
+                                        diag::log("EDIT", "note lock now src=note-lock");
+                                        ed_status.show(
+                                            "success",
+                                            crate::i18n::t("lock.done_locked"),
+                                        );
+                                    }
+                                },
+                                span { class: "menu-icon", crate::icons::Icon { name: "lock".to_string(), size: 20, stroke_width: "2.2".to_string(), stroke: "var(--editor-menu-icon-color)".to_string() } }
+                                span { class: "menu-copy",
+                                    span { class: "menu-title", "{crate::i18n::t(\"lock.menu_lock_now\")}" }
+                                    span { class: "menu-sub", "{crate::i18n::t(\"lock.menu_lock_now_sub\")}" }
                                 }
                             }
                         }
@@ -1328,6 +1360,9 @@ pub(super) fn MenuLayer(
                         on_success: move |_| {
                             auth_purpose.set(None);
                             if purpose == 2 {
+                                crate::note_lock::issue_export_ticket(
+                                    std::collections::HashSet::from([memo_id.clone()]),
+                                );
                                 proceed_export();
                             } else {
                                 apply_lock_toggle();

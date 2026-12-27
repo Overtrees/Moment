@@ -5516,7 +5516,20 @@ fn App() -> Element {
                             data.read().memos.iter(),
                             &multi_sel.read(),
                         );
-                        if needs_auth {
+                        // 导出免二次（与 iOS 同档）：会话
+                        // 解锁 ≤30s 或 60s 票据覆盖直通。
+                        let locked_ids: std::collections::HashSet<String> = data
+                            .read()
+                            .memos
+                            .iter()
+                            .filter(|m| {
+                                multi_sel.read().contains(&m.id.to_string())
+                                    && m.is_locked()
+                                    && m.deleted_at.is_none()
+                            })
+                            .map(|m| m.id.to_string())
+                            .collect();
+                        if needs_auth && !note_lock::export_skip(&locked_ids) {
                             diag::log("APP", "multi export auth gate src=note-lock");
                             multi_auth_open.set(true);
                         } else {
@@ -5740,6 +5753,18 @@ fn App() -> Element {
                 ),
                 on_success: move |_| {
                     multi_auth_open.set(false);
+                    let locked_ids: std::collections::HashSet<String> = data
+                        .read()
+                        .memos
+                        .iter()
+                        .filter(|m| {
+                            multi_sel.read().contains(&m.id.to_string())
+                                && m.is_locked()
+                                && m.deleted_at.is_none()
+                        })
+                        .map(|m| m.id.to_string())
+                        .collect();
+                    note_lock::issue_export_ticket(locked_ids);
                     multi_stage.set(1);
                 },
                 on_cancel: move |_| multi_auth_open.set(false),

@@ -9907,6 +9907,63 @@ print("✓ §159 锁定屏280滑入+揭示180交叉淡入零位移+门160/120+�
 PYEOF159
 [ $? -ne 0 ] && FAIL=1
 
+echo "§160 锁定批三Web（立即锁定+图标分态/导出免二次同iOS档/备份取消保留/取消中性/status-alert/已解锁label/减动效）"
+python3 - <<'PYEOF160'
+import sys
+from pathlib import Path
+fail = []
+def rd(p): return Path(p).read_text(encoding="utf-8")
+lock = rd("rust/apps/web/src/note_lock.rs")
+gate = rd("rust/apps/web/src/note_lock_gate.rs")
+admin = rd("rust/apps/web/src/note_lock_admin.rs")
+layers = rd("rust/apps/web/src/editor/layers.rs")
+main = rd("rust/apps/web/src/main.rs")
+settings = rd("rust/apps/web/src/settings.rs")
+lst = rd("rust/apps/web/src/list.rs")
+base = rd("rust/apps/web/styles/base.css")
+tokens = rd("rust/apps/web/styles/tokens.css")
+# 立即锁定入口 + 图标分态（移除=开锁形/锁定与立即锁定=闭锁形）
+for needle in ("lock.menu_lock_now", "lock.menu_lock_now_sub",
+               'session_relock(&memo_id, "lock-now")',
+               'if locked_state { "lock-open".to_string() }'):
+    if needle not in layers:
+        fail.append("立即锁定/分态缺 " + needle)
+# 导出免二次与 iOS 同档：会话30s + 票据60s，单篇与多选同接
+for needle in ("export_skip_decision", "30_000", "now_ms() + 60_000",
+               "issue_export_ticket"):
+    if needle not in lock:
+        fail.append("免二次引擎缺 " + needle)
+if layers.count("export_skip") < 1 or layers.count("issue_export_ticket") < 1:
+    fail.append("编辑页导出免二次未接")
+if main.count("export_skip") < 1 or main.count("issue_export_ticket") < 1:
+    fail.append("多选导出免二次未接")
+# 备份取消保留态：只关门不清 modal
+seg = settings.split("lock.backup_verify_title")[1][:900]
+if "auth cancel retained" not in seg or "modal.set(None)" not in seg.split("on_cancel")[0]:
+    fail.append("备份取消保留态漂移")
+if "modal.set(None)" in seg.split("on_cancel")[1].split("},")[0]:
+    fail.append("备份取消清了确认表")
+# 取消反馈中性色 status + 展开 PIN；失败 alert
+for needle in ('notice.set(Some(msg))', "pin_open.set(true)", '"alert"', '"status"'):
+    if needle not in gate:
+        fail.append("取消中性/播报缺 " + needle)
+# 已解锁入 label：卡面 aria + 锁定屏 label + 揭示 status
+if "lock.aria_unlocked" not in lst or "lock.aria_masked" not in admin:
+    fail.append("已解锁/锁定 label 缺")
+# 减动效已合格核保持：全局熔断 + 页面过渡令牌归零
+if "prefers-reduced-motion: reduce" not in base:
+    fail.append("减动效全局熔断缺")
+if "--motion-page-transition: 0ms" not in tokens:
+    fail.append("减动效页面过渡归零缺")
+# 负对照：导出恒验证旧口径回潮即红
+if "导出/分享恒先验证" in lock:
+    fail.append("导出恒验证旧口径残留")
+if fail:
+    print("§160 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §160 立即锁定入口免验证回门+菜单图标分态+导出免二次会话30s/票据60s同iOS档单篇多选同接+备份取消保留确认表+平台取消中性status展开PIN失败alert+已解锁入卡面/锁定屏label+减动效全局熔断与令牌归零保持")
+PYEOF160
+[ $? -ne 0 ] && FAIL=1
+
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"

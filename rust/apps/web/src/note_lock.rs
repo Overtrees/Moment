@@ -355,8 +355,8 @@ pub(crate) fn abort_inflight() {
     );
 }
 
-/// 多选导出验证判定：勾选集中任一篇锁定（不论会话
-/// 解锁与否，导出/分享恒先验证）→ 先过验证门。
+/// 多选导出验证判定：勾选集中任一篇锁定→候选
+/// 验证（免二次认 export_skip 会话30s/票据60s）。
 pub(crate) fn selection_needs_auth<'a>(
     memos: impl Iterator<Item = &'a moment_core::Memo>,
     selected: &HashSet<String>,
